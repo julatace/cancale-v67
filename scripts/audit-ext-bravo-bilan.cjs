@@ -118,6 +118,8 @@ const ecrits = (f, avant) => Object.entries(f.lignes).filter(([k, v]) => JSON.st
   dit(lu && lu.ok && f.lignes[`vrm_bravo_${OWNER}`] && f.lignes[`vrm_bravo_${OWNER}`].lundi[UID] === LUN, 'L3 « OK » est rangé AU SERVEUR (`vrm_bravo_{compte VRM}`)', f.lignes[`vrm_bravo_${OWNER}`]);
   c = await f.ctx.lundiPourCarte(UID, NOW + 2 * J);
   dit(c === null, 'L3 après « OK » : plus de carte cette semaine', c);
+  { const f4 = monter(); f4.lignes[`vrm_bravo_${OWNER}`] = { lundi: { [UID]: LUN } }; await f4.ctx.bilanSemaineTick(NOW); const c4 = await f4.ctx.lundiPourCarte(UID, NOW);
+    dit(c4 === null, 'L3 « OK » donné sur un AUTRE navigateur (rangé au serveur) ⇒ pas de carte ici non plus', c4); }
   { const f2 = monter({ lectureKO: (u) => /vrm_bravo_/.test(u) }); await f2.ctx.bilanSemaineTick(NOW); dit(await f2.ctx.lundiPourCarte(UID, NOW) === null, 'L3 état illisible ⇒ aucune carte (jamais deux fois)'); }
   { const f3 = monter({ maintenant: NOW + 7 * J }); f3.lignes[`vrm_bravo_${OWNER}`] = { lundi: { [UID]: LUN } }; await f3.ctx.bilanSemaineTick(NOW + 7 * J); const c3 = await f3.ctx.lundiPourCarte(UID, NOW + 7 * J); dit(c3 && c3.de === LUN + 7 * J, 'L3 la semaine suivante : une nouvelle carte (la sienne)', c3 && c3.de); }
 
@@ -226,7 +228,7 @@ function prouver() {
     ['le prix dans la file', "file.push({ uid: String(uid), tx, titre: String(v.titre || '').slice(0, 80), ts, t: maintenant });", "file.push({ uid: String(uid), tx, titre: String(v.titre || '').slice(0, 80), ts, t: maintenant, prixC: v.prixC });"],
     ['le CA envoyé au serveur', "apresMessage: b.apresMessage, apresRepublication: b.apresRepublication, aVerifier: b.aVerifier, auMoins: b.auMoins, apresAuMoins: !!b.apresAuMoins };", "apresMessage: b.apresMessage, apresRepublication: b.apresRepublication, aVerifier: b.aVerifier, auMoins: b.auMoins, apresAuMoins: !!b.apresAuMoins, ca: b.ca };"],
     ['le CA dans la ligne de tous les jours', "  const { ca, ...sans } = b; void ca;\n  return sans;", "  return b;"],
-    ['« OK » oublié', "  if (!st || st.etat.lundi[String(uid)] === de) return null;", "  if (!st) return null;"],
+    ['« OK » du serveur oublié', "  if (st.etat.lundi[String(uid)] === de) { await noterLundiVuLocal(uid, de); return null; }", ''],
     ['commande non prouvée comptée', "datees.filter((d) => d.ts >= lun && pr.tx.has(d.tx)).filter((d) => d.ts < fin)", "datees.filter((d) => d.ts >= lun).filter((d) => d.ts < fin)"],
     ['autre devise convertie', "if (v.devise && v.devise !== 'EUR') { autres++; continue; }", ''],
     ['offre comptée deux fois', "if (vo.has(k)) return; vo.add(k);", ''],

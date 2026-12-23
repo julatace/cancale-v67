@@ -41036,18 +41036,25 @@ async function lundiPourCarte(uid, maintenant = Date.now()) {
   const de = bsSemainePassee(maintenant);
   const b = (await lireLocal(BILAN_LUNDI))[String(uid)];
   if (!b || Number(b.de) !== de) return null;
+  // Déjà lue (noté ici après SON « OK » ou après l'avoir lu au serveur) : aucune lecture de plus à chaque ouverture du panneau.
+  if (Number((await lireLocal(LUNDI_VU))[String(uid)]) === de) return null;
   const st = await lireEtatBravo();
-  if (!st || st.etat.lundi[String(uid)] === de) return null;
+  if (!st) return null;
+  if (st.etat.lundi[String(uid)] === de) { await noterLundiVuLocal(uid, de); return null; }
   return { de, a: b.a, republications: b.republications, messages: b.messages, offres: b.offres, ventes: b.ventes, auMoins: !!b.auMoins,
     temps: b.temps || bsTempsGagne(b), ca: b.ca || null, minutes: BS_MINUTES };
 }
+const LUNDI_VU = 'vrmLundiVu';
+async function noterLundiVuLocal(uid, de) { try { const m = await lireLocal(LUNDI_VU); m[String(uid)] = Number(de); await chrome.storage.local.set({ [LUNDI_VU]: m }); } catch (_) {} }
 async function lundiLu(uid, de) {
   if (!/^\d{1,20}$/.test(String(uid || '')) || !Number.isFinite(Number(de))) return { ok: false };
   const st = await lireEtatBravo();
   if (!st) return { ok: false, raison: 'pas-su' };
   st.etat.lundi[String(uid)] = Number(de);
   for (const k of Object.keys(st.etat.lundi)) if (Date.now() - st.etat.lundi[k] > 60 * 864e5) delete st.etat.lundi[k];
-  return { ok: await ecrireEtatBravo(st.owner, st.etat) };
+  const ok = await ecrireEtatBravo(st.owner, st.etat);
+  if (ok) await noterLundiVuLocal(uid, de);
+  return { ok };
 }
 // ══ 5.791 (23 déc., `bravovente`) — « BRAVO POUR TA VENTE » <bravo-vente-fond> ═══════════════════════════════════════════
 //  Julien (23 déc.) : à une vente PROUVÉE (<preuve-vente-regle> : `lireVentesProuvees`, la même preuve que partout), une petite
