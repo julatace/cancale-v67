@@ -14,6 +14,10 @@
 @keyframes na-v-entre { from { opacity: 0; transform: translateY(6px); } }
 .na-galerie-p .na-balayage { animation-duration: var(--n-anim-balayage); }
 .na-galerie-p .na-badge { max-width: calc(100% - 20px); }
+/* La gravure « VRM » du filigrane en bas à droite : jamais sous le badge du haut. */
+.na-galerie-p .na-tampon { top: auto; right: 10px; bottom: 10px; padding: 5px 9px; font-size: 14px; }
+/* La ligne de progression de l'analyse, alignée sur la fiche. */
+[data-na-flux] > .na-analyse-dit { margin: -4px var(--n-marge) 0; }
 
 /* ── La barre du robot : collée en haut pendant qu'il écrit ─────────────────────────────────── */
 .na-rb { position: sticky; top: 0; z-index: 3; margin: 0 var(--n-marge); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
@@ -43,9 +47,10 @@
 .na-reprise button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--n-encre); font: 600 14px/1 var(--n-police); border-radius: 10px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .na-plusieurs { align-self: flex-start; margin: -4px var(--n-marge) 0; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--n-encre-2); font: 600 14px/1 var(--n-police); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-/* L'ordinateur : la galerie en 6 colonnes (la coque d'ordinateur, MQ_ORDINATEUR de src/coque.js, mot pour mot). */
+/* L'ordinateur : la principale sur 3 colonnes sur 5, les autres en deux colonnes à côté (la coque d'ordinateur, MQ_ORDINATEUR de src/coque.js, mot pour mot). */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
-  .na-galerie { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .na-galerie { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .na-galerie-p { grid-column: span 3; grid-row: span 3; }
   .na-galerie.is-seule .na-galerie-p { grid-column: span 3; }
 }
 

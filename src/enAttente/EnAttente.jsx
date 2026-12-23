@@ -692,7 +692,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         if (!battements) etatRb({ etat: 'ecrit', cle: x.cle, texte: x.valeur, pauseSur: '' });
         poserRobot(x);
         etatRb({ etat: R.pause ? 'pause' : 'ecrit', cle: R.pause ? '' : x.cle, texte: x.valeur, pauseSur: R.pauseSur });
-        if (!calme && !R.pause) await dormir(battements ? 140 : 260);
+        // Mouvement réduit : posé d'un coup, sans lettre à lettre, mais un champ après l'autre (il voit où en est VRM).
+        if (!R.pause) await dormir(calme ? 60 : battements ? 140 : 260);
       }
     } finally { R.court = false; }
   };
@@ -1155,7 +1156,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       </>) : null}
       {etape === 'details' ? (<>
         {reprise ? <p className="na-reprise" data-na-reprise=""><span>{tr('na.rb.repris')}</span><button type="button" onClick={recommencer} data-na-recommencer="">{tr('na.rb.recommencer')}</button></p> : null}
-        {total ? <Galerie photos={photos.filter((p) => p.img || p.apercu).map((p) => ({ cle: p.cle, src: p.img || p.apercu }))} lecture={an.etat === 'encours'} filigrane={!!marquer && filigraneIci().ok}
+        {total ? <Galerie photos={photos.filter((p) => p.img || p.apercu).map((p) => ({ cle: p.cle, src: p.img || p.apercu }))} lecture={rbEtat === 'regarde'} filigrane={!!marquer && filigraneIci().ok}
           nom={an.etat === 'encours' ? '' : [v.marque, v.modele].map((x) => String(x || '').trim()).filter(Boolean).join(' ')} mode={motIA} onPrincipale={couverture}/>
           : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>}
         {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0}/> : null}
