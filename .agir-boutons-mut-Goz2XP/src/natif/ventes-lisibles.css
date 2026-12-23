@@ -1,0 +1,279 @@
+/* ── src/natif/ventes-lisibles.css — Ventes lisibles (21 nov. 2026) ──────────────────────────────────────────────────────────
+   Julien : « je t'avais dit de faire des icônes devant plus petites mais là c'est beaucoup trop petit, on ne voit même pas ce que
+   c'est, il n'y a même pas le nom de la paire en entier avec la taille » ; « on est obligé d'appuyer sur les points (⋯) pour remplir
+   le prix d'achat ou relier un achat » ; « toujours dans le style Vintex » (la page Commandes : rangées fines, vignette à gauche,
+   titre complet, la phrase d'état en gris, prix · date · transporteur · étiquette douce).
+   · Téléphone : vignette de 64, titre ENTIER sur toute la largeur (deux lignes au plus), « logo · N° · Marque · T42 », puis la ligne
+     prix · étiquette · transporteur · date ; au pied, l'achat (Relier, prix d'achat) en un toucher.
+   · Ordinateur : vignette de 56 dans le tableau, titre sur deux lignes (jamais une ligne coupée à 20 caractères), cellule « Achat »
+     à deux gestes. Les places sont RÉSERVÉES (tailles fixes) : rien ne saute pendant le chargement.
+   Jetons seulement (src/natif/jetons.css) ; ni `!important`, ni `:has()`. */
+@layer vrm-natif {
+  /* ── La ligne sous le titre (téléphone) ── */
+  /* (25 nov., régressions — capture iPhone de Julien : prix, « Livrée » et logo EMPILÉS, une rangée de 360 px) La ligne porte AUSSI
+     `.n-vt-valeur` (la colonne du tableau, src/natif/tableau.css, MÊME couche) : seul l'ORDRE des feuilles départageait. Quand
+     cette feuille (morceau à la demande) arrive AVANT celle de l'app — la copie de l'écran la pose avant l'app
+     (src/copieEcran.js `feuillesDocument`), un préchargement au repos aussi — la colonne gagnait. La ligne gagne par sa
+     spécificité (`.n-vt-valeur.n-vt-ligne`), quel que soit l'ordre (banc regressions-25nov R). */
+  /* Le titre d'une vente : 15/20 fort (l'information principale de la rangée), deux lignes entières puis « … ». */
+  .n-rangee[data-n-tete="vignette-64"] .n-rangee-titre { font: var(--n-t-second-fort); }
+  .n-rangee[data-n-tete="vignette-64"] .n-rangee-sous { gap: 6px; }
+  .n-rangee[data-n-tete="vignette-64"] .n-logo-site { margin-inline-end: 0; }
+  .n-rangee[data-n-tete="vignette-64"] .n-rangee-bloc { row-gap: 3px; }
+
+  /* ── L'achat : « Relier » (les maillons) et le champ « Prix d'achat », côte à côte ; reliée : « Acheté 30 € » ── */
+  .n-vt-achat { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; white-space: nowrap; }
+  .n-vt-achat .n-vt-relier { gap: 6px; min-height: 36px; padding: 0 12px 0 4px; border-radius: var(--n-r-bouton); background: var(--n-carte); color: var(--n-encre);
+    box-shadow: inset 0 0 0 1px var(--n-bord); font: var(--n-t-controle); }   /* (21 nov., style Vintex) contour fin, à l'encre */
+  .n-vt-achat .n-vt-relier-rond { width: 28px; height: 28px; background: transparent; }
+  .n-vt-achat .n-vt-relier:hover, .n-vt-achat .n-vt-relier:focus-visible { background: var(--n-appui); color: var(--n-encre); }
+  .n-vt-achat .n-vt-relier:hover .n-vt-relier-rond, .n-vt-achat .n-vt-relier:focus-visible .n-vt-relier-rond { background: transparent; color: inherit; }
+  .n-vt-achat[data-vt-achat="relie"] .n-vt-relier, .n-vt-achat[data-vt-achat="prix"] .n-vt-relier { background: transparent; box-shadow: none; color: var(--n-encre); font: var(--n-t-second-fort); padding-inline-end: 6px; }
+  .n-vt-achat[data-vt-achat="relie"] .n-vt-relier-rond, .n-vt-achat[data-vt-achat="prix"] .n-vt-relier-rond { color: var(--n-encre-2); }
+  .n-vt-achat[data-vt-achat="relie"] .n-vt-relier:hover, .n-vt-achat[data-vt-achat="prix"] .n-vt-relier:hover { background: var(--n-carte-2); color: var(--n-encre); }
+  .n-vt-relier-mot { white-space: nowrap; }
+  .n-vt-prix { position: relative; display: inline-flex; align-items: center; margin: 0; }
+  .n-vt-prix-champ { box-sizing: border-box; width: 120px; height: 36px; margin: 0; padding: 0 24px 0 12px; border: 1px solid var(--n-bord); border-radius: var(--n-r-bouton);
+    background: var(--n-carte); color: var(--n-encre); font: var(--n-t-second); font-variant-numeric: tabular-nums; outline: none; }
+  .n-vt-prix-champ::placeholder { color: var(--n-encre-2); opacity: 1; }
+  .n-vt-prix-champ:focus { border-color: var(--n-accent); box-shadow: 0 0 0 3px var(--n-teinte); }
+  .n-vt-prix[data-vt-faux="1"] .n-vt-prix-champ { border-color: var(--n-ambre); }
+  .n-vt-prix-eur { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: var(--n-t-second); color: var(--n-encre-2); pointer-events: none; }
+  .n-vt-prix-aide { position: absolute; top: calc(100% + 4px); right: 0; z-index: 4; padding: 4px 8px; border-radius: 8px; background: var(--n-carte); box-shadow: var(--n-ombre);
+    font: var(--n-t-legende-fort); color: var(--n-ambre); white-space: nowrap; }
+  /* Au doigt : 44 de haut, et 16 px au moins dans le champ (iOS ne zoome pas la page). */
+  @media (pointer: coarse) {
+    .n-vt-achat .n-vt-relier { min-height: var(--n-cible); }
+    .n-vt-prix-champ { height: var(--n-cible); font-size: 16px; width: 132px; }
+  }
+  /* Au pied d'une rangée du téléphone : à gauche, aligné sur le texte (l'œil le lit avec la rangée). */
+  .n-rangee-pied .n-vt-achat { justify-content: flex-start; }
+  .n-rangee[data-n-a-pied] .n-rangee-pied { justify-content: flex-start; }
+
+  /* ── Ordinateur : la vignette de 56 et le titre sur deux lignes dans les tableaux de Ventes ── */
+  [data-vn="ventes"] .n-tt-td-article .n-vignette, [data-ventes-tableau] .n-tt-td-article .n-vignette { width: 56px; height: 56px; }
+  [data-vn="ventes"] .n-tt-td, [data-ventes-tableau] .n-tt-td { height: 76px; }
+  [data-vn="ventes"] .n-tt-article, [data-ventes-tableau] .n-tt-article { max-width: 460px; }
+  [data-vn="ventes"] .n-tt-article-titre, [data-ventes-tableau] .n-tt-article-titre { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow-wrap: anywhere; line-height: 20px; }
+  [data-vn="ventes"] .n-tt-transporteur > [data-transporteur-logo] svg, [data-ventes-tableau] .n-tt-transporteur > [data-transporteur-logo] svg { width: 100%; height: 100%; border-radius: 0; }
+  [data-vn="ventes"] [data-tt-col="site"] .n-logo-site, [data-ventes-tableau] [data-tt-col="site"] .n-logo-site { width: 22px; height: 22px; }
+}
+
+/* (21 nov., après la 1re capture) Le tableau tient sans couper le titre : la cellule « Achat » en COMPACT (les maillons seuls, le nom
+   pour le lecteur d'écran et au survol ; « Prix payé » dans le champ), le titre a 260 px au moins, le nom du transporteur se replie
+   derrière son logo quand le tableau est étroit (le logo reste, le nom est lu et montré au survol). */
+@layer vrm-natif {
+  .n-tt-td .n-vt-achat .n-vt-relier[data-vt-relier="libre"] { width: 36px; padding: 0; justify-content: center; }
+  .n-tt-td .n-vt-achat .n-vt-relier[data-vt-relier="libre"] .n-vt-relier-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .n-tt-td .n-vt-prix-champ { width: 104px; }
+  .n-tt-td .n-vt-achat { gap: 6px; }
+  @container tt (min-width: 1161px) { [data-vn="ventes"] .n-tt-th-article, [data-ventes-tableau] .n-tt-th-article { min-width: 260px; } }
+  /* Tableau étroit (le détail ouvert à côté, un écran de 1280) : le titre garde 200 px (la vignette en plus) sur deux lignes, le champ se resserre,
+     la vignette reste de 56 — le tableau tient sans glisser sous le détail (banc ventes-tableau « V »). */
+  @container tt (max-width: 1160px) {
+    [data-vn="ventes"] .n-tt-th-article, [data-ventes-tableau] .n-tt-th-article { min-width: 276px; }
+    [data-vn="ventes"] .n-tt-article, [data-ventes-tableau] .n-tt-article { max-width: 300px; }
+    [data-vn="ventes"] .n-tt-td-article .n-vignette, [data-ventes-tableau] .n-tt-td-article .n-vignette { width: 56px; height: 56px; }
+    .n-tt-td .n-vt-prix-champ { width: 68px; padding: 0 18px 0 8px; font: var(--n-t-legende); }
+    [data-vn="ventes"] .n-tt-th, [data-vn="ventes"] .n-tt-td { padding-inline: 4px; }
+    .n-tt-td .n-vt-prix-eur { right: 7px; font: var(--n-t-legende); }
+    .n-tt-td .n-vt-achat { gap: 4px; }
+    /* (22 nov., dernière passe — banc ventes-retours 1280) Avec Site ET Achat, « Date limite · 1 avant demain » sur une ligne
+       poussait le tableau de 24 px hors du cadre (le « ⋯ » coupé) : l'en-tête de la date limite passe sur deux lignes. */
+    [data-vn="ventes"] [data-tt-th="limite"] { white-space: normal; max-width: 112px; }
+    [data-vn="ventes"] [data-tt-th="limite"] * { white-space: normal; }
+  }
+  @container tt (max-width: 1400px) {
+    [data-vn="ventes"] .n-tt-transporteur > span:last-child, [data-ventes-tableau] .n-tt-transporteur > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+  /* Téléphone : la case à gauche, le corps à droite, le pied SOUS le corps (jamais la case seule sur sa ligne). */
+  .n-rangee[data-n-case][data-n-a-pied] { display: grid; grid-template-columns: 48px minmax(0, 1fr); }
+  .n-rangee[data-n-case][data-n-a-pied] > .n-rangee-case { grid-column: 1; grid-row: 1; }
+  .n-rangee[data-n-case][data-n-a-pied] > .n-rangee-corps { grid-column: 2; grid-row: 1; }
+  .n-rangee[data-n-case][data-n-a-pied] > .n-rangee-pied { grid-column: 1 / -1; grid-row: 2; }
+  .n-rangee[data-n-a-pied] > .n-rangee-actions { bottom: auto; height: 100%; }
+}
+
+/* ── « Lier à un achat », façon Bleam (src/natif/ecrans/LierAchatGrille.jsx) : recherche, filtres Marque · Prix, la grille des
+   photos des achats arrivés, la barre « Relier à cet achat ? Non · Oui ». Les cases ont leur place réservée (carré fixe). ── */
+@layer vrm-natif {
+  .n-la { display: flex; flex-direction: column; min-height: 0; color: var(--n-encre); }
+  .n-la-haut { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; }
+  .n-la-recherche input { box-sizing: border-box; width: 100%; height: var(--n-cible, 44px); padding: 0 12px; border: .5px solid var(--n-trait); border-radius: var(--n-r-bouton, 10px);
+    background: var(--n-carte); color: var(--n-encre); font: var(--n-t-corps, 400 17px/22px system-ui); outline: none; }
+  .n-la-recherche input:focus { border-color: var(--n-accent); box-shadow: 0 0 0 3px var(--n-teinte); }
+  .n-la-filtres { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .n-la-filtres::-webkit-scrollbar { display: none; }
+  .n-la-pilule { position: relative; flex: none; min-height: var(--n-cible, 44px); max-width: 70vw; padding: 0 12px 0 14px; border-radius: 22px; display: inline-flex; align-items: center; gap: 6px;
+    border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: var(--n-t-second-fort); cursor: pointer; box-sizing: border-box; }
+  .n-la-pilule[aria-pressed="true"] { background: var(--n-encre); color: var(--n-carte); border-color: var(--n-encre); }
+  .n-la-pilule-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-la-pilule-chev { flex: none; opacity: .6; }
+  .n-la-pilule > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; -webkit-appearance: none; appearance: none; border: 0; }
+  .n-la-pilule:focus-within { box-shadow: 0 0 0 3px var(--n-teinte); }
+  .n-la-plus { flex: none; min-height: var(--n-cible, 44px); padding: 0 12px; border: 0; background: transparent; color: var(--n-accent); font: var(--n-t-second-fort); cursor: pointer; }
+  .n-la-compte { font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-la-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px 8px; padding-bottom: 12px; }
+  .n-la-case { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+  .n-la-photo { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: var(--n-r-carte, 12px); overflow: hidden; background: rgb(120 120 128 / .16); box-sizing: border-box; border: 2px solid transparent; }
+  .n-la-photo > img, .n-la-photo > picture, .n-la-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .n-la-case[data-la-choisi] .n-la-photo { border-color: var(--n-accent); }
+  .n-la-coche { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 12px; background: var(--n-accent); color: var(--n-sur-plein, #fff); display: flex; align-items: center; justify-content: center; }
+  .n-la-prix { margin-top: 4px; font: var(--n-t-second-fort); font-variant-numeric: tabular-nums; }
+  .n-la-titre { font: var(--n-t-legende); color: var(--n-encre); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .n-la-date { font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-la-case-attente { cursor: default; }
+  .n-la-vide { padding: 24px 0; text-align: center; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-la-fin { display: flex; justify-content: center; padding: 4px 0 12px; }
+  .n-la-confirme { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 -14px -14px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--n-carte); border-top: .5px solid var(--n-trait); }
+  .n-la-confirme-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .n-la-confirme-q { font: var(--n-t-second-fort); }
+  .n-la-confirme-titre { font: var(--n-t-legende); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-la-non { flex: none; min-height: var(--n-cible, 44px); padding: 0 14px; border: 0; border-radius: 22px; background: rgb(120 120 128 / .16); color: var(--n-encre); font: var(--n-t-second-fort); cursor: pointer; }
+  .n-la-oui { flex: none; min-height: var(--n-cible, 44px); min-width: 72px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--n-accent); color: var(--n-sur-plein, #fff); font: var(--n-t-second-fort); cursor: pointer; }
+  .n-la-oui[disabled] { opacity: .6; }
+  @media (min-width: 900px) { .n-la-grille { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); } }
+  /* (2 déc., Julien : « Ici je veux pouvoir mettre en liste ») Grille · Liste. La liste : les MÊMES cases en lignes compactes
+     (photo 44 px, titre sur deux lignes, état · compte dessous, prix à droite) ; la ligne entière se touche (≥ 44 px). */
+  .n-la-ligne-compte { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .n-la-vues { flex: none; display: inline-flex; gap: 2px; padding: 2px; border-radius: 22px; background: rgb(120 120 128 / .16); }
+  .n-la-vue { min-height: var(--n-cible, 44px); padding: 0 12px; border: 0; border-radius: 20px; background: transparent; color: var(--n-encre); font: var(--n-t-second-fort);
+    display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .n-la-vue[aria-pressed="true"] { background: var(--n-encre); color: var(--n-carte); }
+  .n-la-vue:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .n-la-grille[data-la-vue="liste"] { display: flex; flex-direction: column; gap: 0; }
+  .n-la-grille[data-la-vue="liste"] .n-la-case { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 1px; align-items: center;
+    min-height: 56px; padding: 6px 2px; border-bottom: .5px solid var(--n-trait); }
+  .n-la-grille[data-la-vue="liste"] .n-la-photo { grid-column: 1; grid-row: 1 / span 2; width: 44px; height: 44px; border-radius: 8px; }
+  .n-la-grille[data-la-vue="liste"] .n-la-coche { top: 2px; right: 2px; width: 18px; height: 18px; }
+  .n-la-grille[data-la-vue="liste"] .n-la-titre { grid-column: 2; grid-row: 1; align-self: end; font: var(--n-t-second-fort); }
+  .n-la-grille[data-la-vue="liste"] .n-la-date { grid-column: 2; grid-row: 2; align-self: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-la-grille[data-la-vue="liste"] .n-la-prix { grid-column: 3; grid-row: 1 / span 2; margin: 0; }
+  .n-la-grille[data-la-vue="liste"] .n-la-case[data-la-choisi] { background: var(--n-teinte); border-radius: 10px; }
+}
+/* La photo d'une case ne s'agrandit pas au toucher (la visionneuse de <PhotoVinted>) : le toucher CHOISIT l'achat. */
+@layer vrm-natif { .n-la-photo > *, .n-la-photo img { pointer-events: none; } }
+/* Tableau très étroit (≤ 860 px : le détail ouvert sur un écran de 1512 ou moins ; un écran de 1280 sans détail n'y est pas) : le champ « Payé » se réduit à son « € » (44 px) et
+   s'ouvre PAR-DESSUS au toucher (un toucher : le champ prend la main) ; le titre garde 180 px. */
+@layer vrm-natif {
+  @container tt (max-width: 860px) {
+    [data-vn="ventes"] .n-tt-th-article, [data-ventes-tableau] .n-tt-th-article { min-width: 180px; }
+    [data-vn="ventes"] .n-tt-article, [data-ventes-tableau] .n-tt-article { max-width: 200px; }
+    [data-vn="ventes"] .n-tt-th, [data-vn="ventes"] .n-tt-td { padding-inline: 3px; }
+    .n-tt-td .n-vt-prix { width: 44px; height: 36px; }
+    .n-tt-td .n-vt-prix-champ { width: 44px; padding: 0 0 0 44px; }
+    .n-tt-td .n-vt-prix-champ::placeholder { color: transparent; }
+    .n-tt-td .n-vt-prix-eur { right: 0; left: 0; text-align: center; }
+    .n-tt-td .n-vt-prix-champ:focus { position: absolute; right: 0; top: 0; z-index: 5; width: 120px; padding: 0 24px 0 10px; }
+    .n-tt-td .n-vt-prix-champ:focus + .n-vt-prix-eur { left: auto; right: 10px; z-index: 6; }
+  }
+}
+
+/* ── (25 nov., lot ventes-rangee) LA RANGÉE COMPACTE D'UNE VENTE au téléphone (src/natif/ecrans/rangeeVente.jsx) ─────────────────
+   Julien, capture iPhone de Ventes → « En route » : « c'est atroce, c'est moche, la mise en page est catastrophique » (~260 px par
+   vente, vignette vide, titre coupé, état écrit deux fois, logo du transporteur coupé, frise géante, Relier · + prix partout).
+   Maintenant : photo 56 · titre 14/19 fort sur deux lignes au plus · prix 15 fort à droite (chiffres tabulaires) · UNE ligne
+   « site · N° · taille · état · … · transporteur » dont chaque morceau reste ENTIER (la ligne passe à la ligne entre deux morceaux,
+   jamais au milieu, jamais rognée) ; le logo du transporteur, entier, au bout. ~80–100 px. Jetons seulement, ni `:has()`. */
+@layer vrm-natif {
+  .n-rangee.n-vr .n-rangee-corps { align-items: center; gap: 12px; min-height: 76px; padding-block: 10px; }
+  .n-rangee.n-vr .n-vignette { width: 56px; height: 56px; border-radius: var(--n-r-vignette); }
+  .n-rangee.n-vr .n-rangee-bloc { align-self: center; row-gap: 6px; column-gap: 10px; }
+  .n-rangee.n-vr .n-rangee-titre { font: var(--n-t-second-fort); font-size: 14px; line-height: 19px; color: var(--n-encre); }   /* (1er déc., typo-15) EXCEPTION GARDÉE : à 390 la colonne du titre (case + photo 56 + prix) ne tient pas « New Balance xt-6 taille 40 » en 15 ; au corps 15 la rangée passait de 84 à 106 px (banc natif-ventes). À revoir avec l'écran Ventes (prix sur la ligne du bas). */
+  .n-rangee.n-vr .n-rangee-valeurs { align-self: start; min-height: 19px; }
+  .n-vr-prix { font: var(--n-t-corps-fort); line-height: 19px; font-variant-numeric: var(--n-chiffres); color: var(--n-encre); white-space: nowrap; }
+  .n-rangee.n-vr .n-rangee-sous { grid-column: 1 / -1; flex-wrap: wrap; overflow: visible; white-space: normal; }
+  .n-vr-meta { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; min-height: 20px; /* (8 déc.) la hauteur d'une plaque, N° arrivé ou pas : la rangée ne bouge pas quand il arrive (WebKit +4 px) */ font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
+  .n-vr-meta > * { flex: none; white-space: nowrap; }
+  .n-vr-meta .n-logo-site { margin: 0; }
+  .n-vr-etat { display: inline-flex; align-items: center; gap: 6px; font: var(--n-t-legende-fort); color: var(--n-encre); }
+  .n-vr-frise { display: inline-flex; align-items: center; gap: 2px; }
+  .n-vr-frise > i { display: block; width: 7px; height: 3px; border-radius: 2px; background: var(--n-bord); }
+  .n-vr-frise > i[data-fait="1"] { background: var(--n-encre-2); }
+  .n-vr-meta .n-vt-limite[data-vt-ambre="1"] { font: var(--n-t-legende-fort); color: var(--n-encre); }
+  /* Le transporteur : son logo ENTIER (18 px), au bout de la ligne — les logos s'alignent d'une vente à l'autre. */
+  .n-vr-logo { display: inline-flex; align-items: center; flex: none; margin-inline-start: auto; line-height: 0; }
+  .n-vr-logo > [data-transporteur-logo] { flex: none; }
+  /* Sans photo : un repli DISCRET (un contour fin et l'icône effacée), jamais un grand carré gris plein. */
+  .n-rangee.n-vr .n-vignette-vide { background: transparent; box-shadow: inset 0 0 0 1px var(--n-trait); }
+  .n-rangee.n-vr .n-vignette-vide > .n-glyphe { opacity: .35; transform: scale(.8); }
+  /* Le champ « Prix d'achat » ouvert au balayage : sous la rangée, aligné sur le texte. */
+  .n-rangee.n-vr > .n-rangee-pied { justify-content: flex-start; padding-top: 0; }
+}
+/* « Terminées » au téléphone : la liste native est posée DANS la carte de la liste d'avant (`.vrm-toutes-liste`) — une carte dans
+   une carte, décalée de 16 px (capture du 25 nov.). Le groupe s'y fond : une seule carte, bord à bord. */
+@layer vrm-natif {
+  .vrm-toutes-liste > .n-groupe[data-vt-liste-tel] { margin: 0; }
+  .vrm-toutes-liste > .n-groupe[data-vt-liste-tel] > .n-groupe-carte { border: 0; box-shadow: none; background: transparent; border-radius: inherit; }
+}
+/* L'étiquette d'état de la rangée compacte : son élément à elle (une <Pastille>, le mot retenu), dessinée DISCRÈTE — le mot en
+   gras à l'encre, sans pilule (une pilule par vente élargissait la ligne et repoussait le logo du transporteur à la ligne).
+   Hors couche et plus précise que la pilule des styles au choix (styles-choix.css), pour la même raison dans chaque style. */
+.n-rangee.n-vr .n-vr-etat .n-pastille { min-width: 0; height: auto; padding: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--n-encre); font: var(--n-t-legende-fort); }
+
+/* ── (8 déc., ventes-moins-texte — Julien : « le moins de phrases possible », « du coup que des boutons sinon ») ─────────────────
+   1. UNE ligne de boutons au-dessus de la liste du téléphone (« À régler · N », « N sans bordereau », « ⋯ ») au lieu de deux
+      rangées empilées (banc natif-ventes : 1re vente ≤ 340 px) ; l'en-tête de la liste ne garde que son texte, collé dessous.
+   2. « Relier un achat » (l'icône) DANS la rangée, au bout de la ligne d'état : plus de ligne de pied de ~50 px par vente
+      (banc ventes-rangee : rangée ≤ 104 px). La ligne d'état garde sa place (40 px réservés à droite), rien n'est recouvert.
+   3. Le point « à vérifier » de l'en-tête (`PointDit`, src/natif/texte-commun.css), à côté de son nombre. */
+@layer vrm-net {
+  /* (dans vrm-net : la marge du haut de finitions.css est en !important, et pour un !important la couche la plus TÔT gagne) */
+  .vrm-main[data-ecran="ventes"] .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete.n-groupe-tete.n-groupe-tete { margin-top: 0 !important; }
+  .vrm-main .n-rangee.n-vr.n-vr-relier-dans > .n-rangee-pied .vrm-vl-pied.vrm-vl-pied { padding: 0 !important; margin: 0 !important; }
+}
+@layer vrm-natif {
+  .n-vn-raccourcis { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0 var(--n-marge, 16px) 8px; min-width: 0; }
+  .n-vn-raccourci { flex: 0 1 auto; min-width: 0; display: inline-flex; }
+  .n-vn-raccourci > .n-bouton-bloc { min-width: 0; max-width: 100%; }
+  .n-vn-raccourci .n-bouton.n-bouton { min-height: 44px; min-width: 0; max-width: 100%; padding-inline: 10px; gap: 6px; font-size: 14px; }
+  .n-vn-raccourci .n-bouton-libelle { min-width: 0; white-space: normal; text-align: start; line-height: 1.15; }
+  .n-vn-raccourci-n { margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
+  .n-vn-raccourcis-fin { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; flex: none; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete { align-items: center; flex-wrap: wrap; row-gap: 0; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-pourquoi { padding: 0; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-pourquoi > summary { min-height: 18px; position: relative; font-size: 13px; line-height: 18px; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-pourquoi > summary::before { content: ''; position: absolute; inset: -13px -6px; }   /* 44 px au doigt */
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-groupe-action:has(> .n-pourquoi[open]) { flex: 1 0 100%; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-pourquoi[open] > .n-pourquoi-texte { padding: 6px 0 4px; }
+  .n-vn-legende { display: inline-flex; align-items: center; gap: 5px; }
+  .n-vn-legende > .n-point-dit { margin: 0; }
+
+  .n-rangee.n-vr.n-vr-relier-dans { position: relative; }
+  .n-rangee.n-vr.n-vr-relier-dans.n-vr-relier-dans > .n-rangee-pied { position: absolute; right: 10px; bottom: 6px; left: auto; top: auto; width: auto; min-width: 0; padding: 0; margin: 0;
+    background: transparent; flex: none; grid-column: auto; grid-row: auto; z-index: 3; }
+  .n-rangee.n-vr.n-vr-relier-dans.n-vr-relier-dans[data-n-a-pied] > .n-rangee-corps { padding-bottom: 8px; }
+  .n-rangee.n-vr.n-vr-relier-dans .n-rangee-sous { padding-inline-end: 40px; box-sizing: border-box; }
+  /* En route : l'icône dans la colonne du chevron (réservée par `.n-vr-relier-place`), au milieu de la rangée. */
+  .n-vr-relier-place { display: block; width: 36px; height: 36px; }
+  .n-rangee.n-vr.n-vr-relier-fin .n-rangee-sous { padding-inline-end: 0; }
+  .n-rangee.n-vr.n-vr-relier-fin.n-vr-relier-fin > .n-rangee-pied { bottom: auto; top: calc(50% - 22px); right: 12px; height: 44px; display: flex; align-items: center; }   /* jamais un transform : le balayage pose le sien */
+}
+
+/* (10 déc., ventes-email-plateformes) Le groupe « Reçues par e-mail » (src/ventes/VentesEmailSites.jsx) : le logo du site au
+   centre de la vignette (places fixes : rien ne bouge quand la liste arrive), la phrase du geste une fois sous le groupe. */
+@layer vrm-natif {
+  .n-vem { margin-block-end: 28px; }
+  .n-vem-logo { display: flex; align-items: center; justify-content: center; inline-size: 100%; block-size: 100%; }
+  .n-vem-geste { margin-block-start: 8px; }
+}
+
+/* (10 déc.) Le guide « Recevoir tes ventes par e-mail » (src/GuideVentesEmail.jsx) et sa rangée proposée dans un espace. */
+@layer vrm-natif {
+  .n-gve-bloc { margin-block: 12px 20px; display: grid; gap: 10px; }
+  .n-gve-adresse { font-size: 15px; overflow-wrap: anywhere; color: var(--n-encre); margin: 0; }
+  .n-gve-propose { margin-block-end: 20px; }
+  .n-gve-plus-tard { margin-inline-start: 22px; min-block-size: 44px; }
+  .n-gve-etapes { list-style: none; margin: 0 22px 20px; padding: 6px 16px; display: grid; gap: 14px; background: var(--n-v3-surface); border-radius: 18px; }
+  .n-gve-etape { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; font-size: 15px; line-height: 1.4; color: var(--n-encre); padding-block: 8px; }
+  .n-gve-n { inline-size: 26px; block-size: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--n-v3-surface-2); }
+}
+
+/* (17 déc., lot-annule) « Annulation reçue par e-mail ? Vérifie » : UNE ligne discrète sous le transport de la rangée (une suggestion,
+   rien retiré) ; le geste est dans la fiche. Gris faible, aucune couleur d'accent. Le candidat d'un e-mail dans « Pourquoi ? ». */
+@layer vrm-natif {
+  :root:root body .n-lan-indice { display: block; margin-top: 4px; font-size: 13px; line-height: 1.35; font-weight: 400; color: var(--n-v3-gris); white-space: normal; }
+  .n-lan-cand { display: grid; gap: 8px; margin-block: 8px 12px; }
+}

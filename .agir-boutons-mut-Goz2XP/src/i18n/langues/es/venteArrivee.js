@@ -1,0 +1,23 @@
+// es · La vente qui arrive (9 déc., Vestiaire) — src/ecrans/VenteArrivee.jsx.
+export default {
+  "va.titre": "Nueva venta",
+  "va.capte": "Venta captada",
+  "va.pourToi": "Para ti",
+  "va.pasSu": "Importe aún no leído",
+  "va.imprimer": "Imprimir la etiqueta",
+  "va.voir": "Ver la venta",
+  "va.fermer": "Más tarde",
+  "va.sansBordereau": "Etiqueta aún no recibida",
+  "va.sansBordereauPourquoi": "Abre esta venta en Vestiaire: la extensión trae la etiqueta.",
+  "va.limite": "Enviar antes del {date}",
+  "va.autres": {"one": "+ {n} venta más", "other": "+ {n} ventas más"},
+  "va.num": "N.º {n}",
+  "va.sansNum": "N.º pendiente",
+  "va.annonce": "Nueva venta en {site}: {titre}",
+  "va.imprimeErreur": "Etiqueta no abierta. Vuelve a intentarlo.",
+  "nv.venteArrivee.titre": "Nueva venta al abrir VRM",
+  "nv.venteArrivee.texte": "Una venta de Vestiaire captada se abre en grande, con la etiqueta lista.",
+  "vv.fiche.vendueLe": "Vendida el",
+  "vv.fiche.envoi": "Envío",
+  "vv.fiche.transporteur": "Transportista",
+};

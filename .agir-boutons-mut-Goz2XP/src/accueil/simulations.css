@@ -1,0 +1,192 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   LES SIMULATIONS DE LA PAGE D'ACCUEIL (1er déc., accueil-public) — src/accueil/Simulations.jsx
+   Chargées avec leur morceau (jamais dans le premier écran). Couleurs de la page (graphite, vert rare, papier blanc
+   pour le bordereau). Mouvement : transform et opacity seulement ; [data-joue="0"] = avant, "1" = joue, "fini" = l'état
+   final immobile (« Réduire les animations »).
+   ════════════════════════════════════════════════════════════════════════════ */
+.av-simulations{display:flex;flex-direction:column;gap:120px;margin-top:88px}
+.av-sim-ligne{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:64px;align-items:center}
+.av-sim-inverse{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}
+.av-sim-inverse .av-sim-texte{order:2}
+.av-sim-texte{max-width:440px;justify-self:center}
+.av-sim-texte h3{font-size:clamp(26px,2.8vw,38px);line-height:1.08;font-weight:700;letter-spacing:-.035em;color:var(--encre);text-wrap:balance}
+.av-sim-texte p{margin-top:14px;font-size:18px;line-height:1.5;color:var(--gris);text-wrap:pretty}
+.av-sim{position:relative;min-height:440px;border-radius:32px;background:var(--carte);overflow:hidden;isolation:isolate;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .05)}
+.av-sim:before{content:"";position:absolute;inset:auto -20% -40% -20%;height:70%;background:radial-gradient(closest-side,rgb(91 214 143 / .10),transparent);z-index:-1}
+.av-sim-exemple{position:absolute;left:18px;bottom:14px;font-size:12px;font-weight:600;color:var(--gris)}
+.av-sim-compteur{font-variant-numeric:tabular-nums}
+.av-sim{--cd:cubic-bezier(.22,.8,.24,1)}
+
+/* ── 1 · Le bordereau ─────────────────────────────────────────────────────── */
+.s1-notif{position:absolute;left:50%;top:26px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:14px;
+  background:var(--fond);border:1px solid var(--bord);font-size:14px;color:var(--texte);white-space:nowrap;box-shadow:0 10px 24px -14px rgb(0 0 0 / .7)}
+.s1-notif b{color:var(--encre)}
+.s1-point{width:8px;height:8px;border-radius:50%;background:#5BD68F}
+.s1-fente{position:absolute;left:14%;right:14%;top:84px;height:10px;border-radius:6px;background:rgb(0 0 0 / .45);box-shadow:inset 0 2px 3px rgb(0 0 0 / .6)}
+.s1-etiquette{position:absolute;left:50%;top:92px;width:min(340px,78%);margin-left:calc(min(340px,78%) / -2);padding:14px 16px 16px;border-radius:6px;background:#FFFFFF;color:#111;
+  box-shadow:0 20px 40px -16px rgb(0 0 0 / .7);font-size:12px;line-height:1.35;transform-origin:50% 0}
+.s1-tete{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:8px;border-bottom:2px solid #111}
+.s1-tete b{font-size:15px;letter-spacing:.01em;font-weight:800}
+.s1-tete span{font-size:12px;font-weight:600;color:#333}
+.s1-zone{display:flex;flex-direction:column;padding:8px 0;border-bottom:1px solid #DDD}
+.s1-zone small{font-size:12px;font-weight:700;color:#555}
+.s1-zone b{font-size:14px}
+.s1-zone span{color:#333}
+.s1-code{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:10px}
+.s1-barres{display:flex;width:100%;height:46px}
+.s1-barres i{display:block;height:100%;background:#111}
+.s1-code > span:last-child{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;letter-spacing:.06em;color:#222}
+.s1-bande{margin:10px -16px -16px;padding:10px 16px 12px;border-top:1px dashed #BBB;display:flex;justify-content:center}
+.s1-tampon{display:flex;flex-direction:column;align-items:center;padding:5px 14px 6px;border:2.5px solid #111;border-radius:8px;color:#111;background:#FFFFFF}
+.s1-tampon b{font-size:26px;font-weight:900;letter-spacing:-.02em;line-height:1}
+.s1-tampon small{font-size:12px;font-weight:700;max-width:12em;text-align:center;line-height:1.2}
+.s1-pile{position:absolute;right:34px;bottom:58px;width:110px;height:76px}
+.s1-pile-carte{position:absolute;inset:0;border-radius:5px;background:#FFFFFF;box-shadow:0 6px 14px -8px rgb(0 0 0 / .6);padding:7px 8px;display:flex;flex-direction:column;gap:5px}
+.s1-pile-carte i{display:block;height:4px;border-radius:2px;background:#CFCFCF}
+.s1-pile-carte i:nth-child(3){width:64%}
+.s1-pile-carte .s1-mini-tete{height:3px;background:#111;margin-bottom:2px}
+.s1-pile-carte .s1-mini-code{margin-top:auto;height:16px;border-radius:0;background:repeating-linear-gradient(90deg,#111 0 2px,#fff 2px 3px,#111 3px 4px,#fff 4px 6px,#111 6px 9px,#fff 9px 10px)}
+.s1-pile-carte:first-child{transform:rotate(-6deg) translate(-6px,4px);opacity:.75}
+.s1-pile-carte:nth-child(2){transform:rotate(3deg)}
+.s1-pile b{position:absolute;left:0;right:0;bottom:-30px;text-align:center;font-size:14px;color:var(--encre);white-space:nowrap}
+.s1-n{display:inline-grid}
+.s1-n>span{grid-area:1/1}
+.s1-avant{opacity:0}
+
+[data-joue="0"].av-sim-bord .s1-notif,[data-joue="0"].av-sim-bord .s1-etiquette,[data-joue="0"].av-sim-bord .s1-tampon{opacity:0}
+[data-joue="0"].av-sim-bord .s1-avant{opacity:1}
+[data-joue="0"].av-sim-bord .s1-apres{opacity:0}
+[data-joue="1"].av-sim-bord .s1-notif{animation:s-entre-haut 520ms var(--cd) both}
+[data-joue="1"].av-sim-bord .s1-etiquette{animation:s1-sort 900ms var(--cd) 600ms both,s1-part 700ms cubic-bezier(.5,0,.8,.4) 3300ms forwards}
+[data-joue="1"].av-sim-bord .s1-tampon{animation:s1-tampon 520ms cubic-bezier(.3,1.5,.5,1) 1700ms both}
+[data-joue="1"].av-sim-bord .s1-etiquette .s1-zone,[data-joue="1"].av-sim-bord .s1-etiquette .s1-code{animation:s1-choc 200ms ease-out 1900ms both}
+[data-joue="1"].av-sim-bord .s1-avant{opacity:1;animation:s-cache-op 200ms ease 3900ms forwards}
+[data-joue="1"].av-sim-bord .s1-apres{animation:s-compte 360ms var(--cd) 3900ms both}
+[data-joue="1"].av-sim-bord .s1-pile{animation:s1-pile 360ms var(--cd) 3850ms both}
+@keyframes s-entre-haut{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes s1-sort{from{opacity:0;transform:translateY(-70%) scaleY(.4)}60%{opacity:1}to{opacity:1;transform:none}}
+@keyframes s1-tampon{0%{opacity:0;transform:scale(1.9)}70%{opacity:1;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
+@keyframes s1-choc{0%{transform:none}40%{transform:translateY(2px)}100%{transform:none}}
+@keyframes s1-part{to{opacity:0;transform:translate(48%,62%) scale(.32) rotate(4deg)}}
+@keyframes s1-pile{0%{transform:none}40%{transform:translateY(4px)}100%{transform:none}}
+@keyframes s-compte{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ── 2 · Le reliage et le bénéfice ────────────────────────────────────────── */
+.av-sim-reli{display:flex;flex-direction:column;justify-content:center;gap:28px;padding:36px 24px 48px}
+.s2-rang{display:grid;grid-template-columns:1fr 92px 1.15fr 92px 1fr;align-items:center}
+.s2-carte{position:relative;display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:16px;background:var(--fond);border:1px solid var(--bord);font-size:13px;color:var(--texte);min-height:118px}
+.s2-carte small{font-size:12px;font-weight:700;color:var(--gris)}
+.s2-carte b{font-size:14px;color:var(--encre);line-height:1.25}
+.s2-photo{display:block;height:44px;border-radius:10px;margin-bottom:6px;background:linear-gradient(135deg,#F1F4F2 0 46%,#555 46% 54%,#F1F4F2 54%);opacity:.92}
+.s2-annonce{border-color:#5BD68F}
+.s2-plaque{position:absolute;right:10px;top:10px;padding:3px 8px;border-radius:6px;background:#F1F4F2;color:#111;font-size:13px;font-weight:800;letter-spacing:.02em}
+.s2-fil{position:relative;height:2px;background:#5BD68F;transform-origin:left center}
+.s2-fil span{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;max-width:88px;text-align:center;font-size:12px;font-weight:600;color:var(--gris);line-height:1.2}
+.s2-fil-2{transform-origin:right center}
+.s2-calcul{display:grid;grid-template-columns:auto auto;justify-content:center;gap:6px 28px;padding:16px 22px;border-radius:16px;background:var(--fond);border:1px solid var(--bord);font-size:15px;color:var(--texte);align-self:center;min-width:min(320px,100%)}
+.s2-calcul b{text-align:right;color:var(--encre);font-variant-numeric:tabular-nums}
+.s2-total{padding-top:8px;border-top:1px solid var(--bord);font-weight:700}
+.s2-vert{color:#5BD68F!important;font-size:20px}
+[data-joue="0"].av-sim-reli .s2-carte,[data-joue="0"].av-sim-reli .s2-calcul,[data-joue="0"].av-sim-reli .s2-plaque{opacity:0}
+[data-joue="0"].av-sim-reli .s2-fil{transform:scaleX(0)}
+[data-joue="0"].av-sim-reli .s2-fil span{opacity:0}
+[data-joue="1"].av-sim-reli .s2-vente{animation:s-monte 520ms var(--cd) 0ms both}
+[data-joue="1"].av-sim-reli .s2-annonce{animation:s-monte 520ms var(--cd) 150ms both}
+[data-joue="1"].av-sim-reli .s2-achat{animation:s-monte 520ms var(--cd) 300ms both}
+[data-joue="1"].av-sim-reli .s2-fil-1{animation:s-fil 600ms var(--cd) 800ms both}
+[data-joue="1"].av-sim-reli .s2-fil-2{animation:s-fil 600ms var(--cd) 1200ms both}
+[data-joue="1"].av-sim-reli .s2-fil-1 span{animation:s-apparait 300ms ease 1300ms both}
+[data-joue="1"].av-sim-reli .s2-fil-2 span{animation:s-apparait 300ms ease 1700ms both}
+[data-joue="1"].av-sim-reli .s2-plaque{animation:s1-tampon 480ms cubic-bezier(.3,1.5,.5,1) 1900ms both}
+[data-joue="1"].av-sim-reli .s2-calcul{animation:s-monte 520ms var(--cd) 2100ms both}
+@keyframes s-monte{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes s-fil{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes s-apparait{from{opacity:0}to{opacity:1}}
+
+/* ── 3 · La compta datée au versement ─────────────────────────────────────── */
+.av-sim-compta{padding:28px 24px 48px;display:flex;flex-direction:column;gap:18px}
+.s3-mois{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;height:250px}
+.s3-col{border-radius:16px;border:1px dashed var(--bord);display:flex;align-items:flex-end;justify-content:center;padding:10px;font-size:13px;font-weight:700;color:var(--gris)}
+.s3-courant{border-style:solid;border-color:#5BD68F;color:var(--encre)}
+.s3-chips{position:absolute;left:24px;right:24px;top:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;pointer-events:none}
+.s3-chip{grid-column:2;display:flex;flex-direction:column;gap:1px;margin:0 8px;padding:8px 10px;border-radius:12px;background:var(--fond);border:1px solid var(--bord);font-size:12px;color:var(--gris);box-shadow:0 8px 18px -12px rgb(0 0 0 / .7)}
+.s3-chip b{font-size:15px;color:var(--encre)}
+.s3-c1{margin-top:6px}.s3-c2,.s3-c3{margin-top:6px}
+.s3-total{display:grid;grid-template-columns:1fr auto auto;align-items:end;gap:20px;padding:14px 18px;border-radius:16px;background:var(--fond);border:1px solid var(--bord)}
+.s3-total small{display:block;font-size:12px;font-weight:700;color:var(--gris)}
+.s3-total b{font-size:22px;color:var(--encre);font-variant-numeric:tabular-nums}
+.s3-etiquette{align-self:center;justify-self:start;padding:5px 10px;border-radius:999px;background:rgb(91 214 143 / .14);color:#7BE8BE;font-size:13px;font-weight:700}
+[data-joue="0"].av-sim-compta .s3-chip,[data-joue="0"].av-sim-compta .s3-total{opacity:0}
+[data-joue="1"].av-sim-compta .s3-c1{animation:s3-tombe-ailleurs 1400ms var(--cd) 200ms both}
+[data-joue="1"].av-sim-compta .s3-c2{animation:s3-tombe 620ms var(--cd) 1500ms both}
+[data-joue="1"].av-sim-compta .s3-c3{animation:s3-tombe 620ms var(--cd) 1850ms both}
+[data-joue="1"].av-sim-compta .s3-total{animation:s-monte 520ms var(--cd) 2400ms both}
+/* La 1re vente (vendue en octobre, versée en novembre) tombe d'abord au-dessus d'octobre, puis glisse dans novembre. */
+@keyframes s3-tombe-ailleurs{0%{opacity:0;transform:translate(calc(-100% - 28px),-40px)}30%{opacity:1;transform:translate(calc(-100% - 28px),0)}55%{opacity:1;transform:translate(calc(-100% - 28px),0)}100%{opacity:1;transform:none}}
+@keyframes s3-tombe{from{opacity:0;transform:translateY(-40px)}to{opacity:1;transform:none}}
+
+/* ── 4 · Le code de retrait ───────────────────────────────────────────────── */
+.av-sim-retrait{display:flex;flex-direction:column;justify-content:center;gap:28px;padding:36px 28px 48px}
+.s4-route{position:relative;height:96px;container-type:inline-size}
+.s4-trait{position:absolute;left:28px;right:40px;top:40px;border-top:2px dashed var(--bord)}
+.s4-colis{--s4-fin:calc(100cqw - 104px);position:absolute;left:0;top:18px;width:46px;height:46px;border-radius:12px;background:var(--fond);border:1px solid var(--bord);display:grid;place-items:center}
+.s4-colis svg,.s4-pin svg{width:24px;height:24px;fill:none;stroke:var(--encre);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.s4-pin{position:absolute;right:0;top:14px;width:52px;height:52px;border-radius:50%;background:rgb(91 214 143 / .16);display:grid;place-items:center}
+.s4-pin svg{stroke:#7BE8BE}
+.s4-statut{position:absolute;top:72px;font-size:13px;font-weight:700;color:var(--gris)}
+.s4-enroute{left:0}.s4-arrive{right:0;color:#7BE8BE}
+.s4-carte{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:12px 20px;padding:18px;border-radius:20px;background:var(--fond);border:1px solid var(--bord)}
+.s4-relais{grid-column:1/-1;display:flex;flex-direction:column;font-size:13px;color:var(--gris)}
+.s4-relais b{font-size:16px;color:var(--encre)}
+.s4-code small{display:block;font-size:12px;font-weight:700;color:var(--gris)}
+.s4-code b{display:block;font-size:40px;letter-spacing:.04em;font-weight:800;color:var(--encre);font-variant-numeric:tabular-nums;line-height:1.1}
+.s4-code span{font-size:13px;color:var(--gris)}
+.s4-qr{width:104px;height:104px;padding:8px;border-radius:10px;background:#FFFFFF;display:grid;grid-template-columns:repeat(21,1fr)}
+.s4-qr i{display:block}.s4-qr i.p{background:#111}
+[data-joue="0"].av-sim-retrait .s4-carte,[data-joue="0"].av-sim-retrait .s4-arrive{opacity:0}
+[data-joue="0"].av-sim-retrait .s4-colis{transform:translateX(0)}
+[data-joue="1"].av-sim-retrait .s4-colis{animation:s4-roule 1500ms cubic-bezier(.45,0,.2,1) 200ms both}
+[data-joue="1"].av-sim-retrait .s4-enroute{animation:s-cache-op 300ms ease 1500ms forwards}
+[data-joue="1"].av-sim-retrait .s4-arrive{animation:s-apparait 300ms ease 1700ms both}
+[data-joue="1"].av-sim-retrait .s4-pin{animation:s4-pin 520ms cubic-bezier(.3,1.5,.5,1) 1650ms both}
+[data-joue="1"].av-sim-retrait .s4-carte{animation:s-monte 560ms var(--cd) 2000ms both}
+[data-joue="1"].av-sim-retrait .s4-qr{animation:s4-qr 520ms var(--cd) 2400ms both}
+/* La route : de 0 à « 100 % − la largeur du colis − le repère » (transform seul). */
+@keyframes s4-roule{from{transform:translateX(0)}to{transform:translateX(var(--s4-fin,300px))}}
+@keyframes s4-pin{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes s4-qr{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes s-cache-op{to{opacity:0}}
+/* Fini : le colis est arrivé. */
+[data-joue="fini"].av-sim-retrait .s4-colis{transform:translateX(var(--s4-fin,300px))}
+[data-joue="fini"].av-sim-retrait .s4-enroute{opacity:0}
+[data-joue="fini"].av-sim-bord .s1-etiquette{opacity:1}
+
+@media (max-width:900px){
+  .av-simulations{gap:72px;margin-top:56px}
+  .av-sim-ligne{grid-template-columns:1fr;gap:24px}
+  .av-sim-inverse .av-sim-texte{order:0}
+  .av-sim-texte{justify-self:start}
+  .av-sim-texte p{font-size:17px}
+  .av-sim{min-height:420px;border-radius:26px}
+  .s2-rang{grid-template-columns:1fr;grid-template-rows:auto 44px auto 44px auto;justify-items:stretch}
+  .s2-fil{width:2px;height:100%;justify-self:center;transform-origin:center top}
+  .s2-fil-2{transform-origin:center bottom}
+  .s2-fil span{left:14px;top:50%;bottom:auto;transform:translateY(-50%);max-width:160px;text-align:left}
+  [data-joue="0"].av-sim-reli .s2-fil{transform:scaleY(0)}
+  [data-joue="1"].av-sim-reli .s2-fil-1,[data-joue="1"].av-sim-reli .s2-fil-2{animation-name:s-fil-v}
+  .s2-carte{min-height:0}
+  .s3-mois{height:370px}
+  .av-sim-bord{min-height:580px}
+  .s1-etiquette{width:86%;margin-left:-43%}
+  .s1-pile{right:18px;bottom:48px;width:90px;height:62px}
+  .av-sim-inverse{grid-template-columns:1fr}
+  .s3-chip{margin:0 2px;font-size:12px}
+  .s3-total{grid-template-columns:1fr 1fr}
+  .s3-etiquette{grid-column:1/-1}
+  .s4-code b{font-size:32px}
+  .s4-qr{width:88px;height:88px}
+}
+@keyframes s-fil-v{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.av-sim *{animation:none!important;transition:none!important}}
+.s3-col small{font-size:13px}

@@ -21216,6 +21216,7 @@ async function visiteVintedUnPassage() {
       noterDiag('visite_prudence');
       await autoAccepterOffres(uid);
       await agentTick(uid);   // 5.421 : l'agent VRM (éteint par défaut) — mêmes gardes, prudence comprise
+      await absenceTick(uid);   // 5.751 : la réponse d'absence pendant SES vacances (une fois par conversation)
       await raTick(uid);      // 22 déc. : répondre aux acheteurs (éteint par défaut) — mêmes gardes
       await capterRetraits(uid);
       await envoyerNotifsRetrait();
@@ -21252,6 +21253,7 @@ async function visiteVintedUnPassage() {
     await autoAccepterOffres(uid);
     // 5.421 : l'agent VRM puis « Relancer seul » (éteints par défaut ; mêmes garde-fous que le moteur d'offres).
     await agentTick(uid);
+    await absenceTick(uid);   // 5.751 : la réponse d'absence pendant SES vacances
     await raTick(uid);   // 22 déc. (`reponsesia`) : répondre aux acheteurs — éteint par défaut, ESSAI par défaut
     await relanceOffresAuto(uid);
     // 5.438 (choix 6 et 11) : le lot proposé SEUL aux favoris, puis UN brouillon préparé seul (éteints par défaut).
@@ -29969,14 +29971,14 @@ async function cadenceCompte(uid) {
 }
 // 5.469 (« Mode ordinateur allumé ») : avant de compter un geste, le TOUR d'écriture des profils de l'ordinateur (un seul compte
 //    agit à la fois). Mode éteint ⇒ rien ne change. Un autre profil a le tour, ou pas su ⇒ rien n'est compté, rien ne part.
-function compterAction(uid, plafond = ACTIONS_MAX_HEURE, n = 1, essai = false) {
-  if (essai) return unCompteurALaFois(() => compterActionUn(uid, plafond, n, essai));
+function compterAction(uid, plafond = ACTIONS_MAX_HEURE, n = 1, essai = false, opts = null) {
+  if (essai) return unCompteurALaFois(() => compterActionUn(uid, plafond, n, essai, opts));
   return tourAvantEcriture(String(uid), 'action').then((tr) => (tr && tr.refus
     ? { ok: false, code: 'tour', n: 0, resteMs: Number(tr.resteMs) || 60000, tour: tr }
-    : unCompteurALaFois(() => compterActionUn(uid, plafond, n, essai))), () => ({ ok: false, code: 'tour', n: 0, resteMs: 60000 }));
+    : unCompteurALaFois(() => compterActionUn(uid, plafond, n, essai, opts))), () => ({ ok: false, code: 'tour', n: 0, resteMs: 60000 }));
 }
 // (5.406) `essai` : la MÊME règle, sans rien prendre ni écrire — « une place est-elle libre, et sinon dans combien ? »
-async function compterActionUn(uid, plafond, n = 1, essai = false) {
+async function compterActionUn(uid, plafond, n = 1, essai = false, opts = null) {
   try {
     const cle = 'vrmActions';
     const cur = (await chrome.storage.local.get(cle))[cle] || {};
@@ -30005,7 +30007,8 @@ async function compterActionUn(uid, plafond, n = 1, essai = false) {
     //    autre du compte) ⇒ AUCUN geste automatique tant qu'il n'a pas touché « Reprendre ».
     //    Ses clics (plafond entier) passent.
     if (decal > 0 && /^\d{1,20}$/.test(String(uid))) {
-      const ta = await toutArreteDepuis(autres);
+      // 5.751 : la réponse d'absence (et elle seule) passe l'arrêt quand c'est CELUI des vacances.
+      const ta = (opts && opts.absence === true && await arretEstVacances(autres)) ? 0 : await toutArreteDepuis(autres);
       if (ta) return { ok: false, code: 'tout-arrete', depuis: ta, n: list.length };
       const cap = await captchaEnCours(String(uid), autres);
       if (cap) return { ok: false, code: 'verification', depuis: cap, arret: await quoiArret(String(uid)), n: list.length };
@@ -30746,7 +30749,8 @@ async function porteDiscretion(uid, sorte, opts = {}) {
   const t = Date.now();
   // Les autres Chrome du compte : lus seulement pour une sorte limitée (favoris, offres) — Vinted seulement.
   const autres = opts.autres || (SORTES_LIMITEES.includes(sorte) && siteDiscretion(u) === 'vinted' ? await actionsAutresNavigateurs(u) : null);
-  const ta = await toutArreteDepuis(autres);
+  // 5.751 : la réponse d'absence (sorte « message », drapeau `absence`) passe l'arrêt quand c'est CELUI des vacances.
+  const ta = (opts.absence === true && sorte === 'message' && await arretEstVacances(autres)) ? 0 : await toutArreteDepuis(autres);
   if (ta) return { ok: false, code: 'tout-arrete', depuis: ta, attendreMs: 0, error: phraseArret('tout') };
   // 5.433 (`pauseapres`) : la file en pause (« Pause après celle-ci ») — les moteurs attendent SON « Reprendre », rien ne se perd.
   if (await filePausee().catch(() => false)) return { ok: false, code: 'discretion', quoi: 'file-pause', attendreMs: 60000, jusqua: t + 60000, error: PHRASE_FILE_PAUSE };
@@ -46688,7 +46692,7 @@ async function retirerPartoutTickUn() {
 }
 // Pause / réactivation AUTOMATIQUE d'UNE annonce Leboncoin (le chemin de `pauseLbcDepuisApp`, mais : onglet leboncoin.fr
 // OUVERT sur le compte de l'annonce exigé, sécurité du compte en mode « auto », « Tout arrêter », réserve de 5 gestes).
-async function retraitLbcAuto(id, quoi) {
+async function retraitLbcAuto(id, quoi, opts = {}) {
   if (!/^\d{6,12}$/.test(String(id || '')) || !['pause', 'reprise'].includes(quoi)) return { accepte: false, code: 'invalide' };
   if (PAUSE_LBC_EN_VOL) return { accepte: false, code: 'en-cours' };
   PAUSE_LBC_EN_VOL = true;
@@ -46702,7 +46706,8 @@ async function retraitLbcAuto(id, quoi) {
     if (quoi === 'pause' && ad.pauseAt && Date.now() - Date.parse(ad.pauseAt) < 600000) return { accepte: false, code: 'deja' };
     const o = await ongletLbcDuCompte(compte);
     if (!o.ok) return { accepte: false, code: o.code || (o.autres && o.autres.length ? 'autre-compte' : 'onglet') };
-    try { if ((await toutArreteDepuis(null)) > 0) return { accepte: false, code: 'tout-arrete' }; } catch (_) { return { accepte: false, code: 'stockage' }; }
+    // 5.751 : la pause / reprise DES VACANCES (et elle seule) passe l'arrêt quand c'est CELUI des vacances (le départ le pose).
+    try { if (!(opts && opts.vacances === true && await arretEstVacances(null)) && (await toutArreteDepuis(null)) > 0) return { accepte: false, code: 'tout-arrete' }; } catch (_) { return { accepte: false, code: 'stockage' }; }
     { const rb = await secuRobotDit('leboncoin', compte); if (rb) return { accepte: false, code: rb.code }; }
     if (await pauseLbcMsg()) return { accepte: false, code: 'lbc-pause' };
     const ui = await uiLbc(quoi);
@@ -47003,7 +47008,7 @@ async function garde(uid, acc, opts = {}) {
   //    c'est le geste (`repondreOffre`) qui compte la sienne. Avant : chaque passage
   //    du moteur prenait une action, même sans offre, et chaque acceptation deux.
   // 5.370 (discrétion) : la porte des gestes automatiques (`sorte`, et le rythme si demandé).
-  if (opts && opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, sansPrendre: opts.compter === false, cle: opts.cle }); if (p) return { ...p, code: p.code === 'verification' ? 'verification' : 'discretion' }; }
+  if (opts && opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, sansPrendre: opts.compter === false, cle: opts.cle, absence: opts.absence === true }); if (p) return { ...p, code: p.code === 'verification' ? 'verification' : 'discretion' }; }
   if (opts && opts.compter === false) return null;
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES);
   // 5.529 : `opts.recu` reçoit la place prise (son horodatage exact) et la sorte notée, pour que le geste la RENDE
@@ -53134,6 +53139,109 @@ async function agentTick(uid) {
     { const f2 = freinArret(r); if (f2) await agentArreter(uid, f2); }
     logActivity(`🤖 Agent VRM : ${du.geste === 'accepter' ? 'offre acceptée' : du.geste === 'contre' ? `contre-offre à ${rrEuros(du.prix)}` : du.geste === 'refuser' ? 'offre refusée' : 'réponse envoyée'} — ${etat === 'fait' ? 'fait' : etat === 'incertain' ? 'pas confirmé' : 'refusé'}.`);
     return etat === 'fait' ? 1 : 0;
+  } catch (_) { return 0; }
+  finally { await lacherVerrouStock(OFFRES_VERROU, verrou); }
+}
+// ══ LA RÉPONSE D'ABSENCE (5.751.0, `absencevacances`, 22 déc. — Julien : « un acheteur qui écrit reçoit une réponse
+//    automatique UNE fois par conversation ») ═══════════════════════════════════════════════════════════════════════
+// Le séjour est `main.vrm_vacances_sejour` (Réglages → Mode vacances, SON « Je pars ») : `parti.at`, `au`, `repondre`
+// (sa case, allumée par défaut) et `texteAbsence` (le texte rangé par l'APP dans SA langue VRM, ou SON message). Ici on
+// ne fabrique AUCUN texte : on envoie le sien, tel quel, par le chemin des messages de l'agent (`interfaceVinted`).
+// « Une fois par conversation » : la mémoire `vrmAbsenceVacances[uid] = { sejour, base, c:{conv:n}, r:{conv:at} }` est
+// écrite AVANT l'envoi (un worker tué ne rejoue jamais). Au premier passage du séjour, chaque conversation de la boîte
+// est NOTÉE (son nombre de messages) sans réponse : on ne répond qu'à ce qu'un acheteur écrit APRÈS le départ.
+// L'agent ne négocie pas pendant ce temps : le départ pose « Tout en pause » (vacances), qui arrête tous les moteurs ;
+// la réponse d'absence est la SEULE exception, et seulement quand l'arrêt en cours EST celui des vacances (un « Tout
+// arrêter » posé à part, ou depuis la carte du logo, plus récent, l'arrête aussi). Vérification, pause de Vinted, compte
+// de l'onglet, plafonds de l'heure et du jour : inchangés.
+// <absence-vacances-regle>
+function absenceSejourActif(sej, maintenant) {
+  const s = sej && typeof sej === 'object' ? sej : null;
+  const pa = s && s.parti && Number(s.parti.at) > 0 ? Number(s.parti.at) : 0;
+  if (!pa) return null;
+  if (s.rentre && Number(s.rentre.at) >= pa) return null;
+  if (s.repondre === false) return null;
+  const texte = typeof s.texteAbsence === 'string' ? s.texteAbsence.trim().slice(0, 600) : '';
+  if (!texte) return null;
+  const fin = /^\d{4}-\d{2}-\d{2}$/.test(String(s.au || '')) ? Date.parse(String(s.au) + 'T23:59:59Z') + 14 * 3600000 : NaN;
+  if (Number.isFinite(fin) && maintenant > fin) return null;
+  return { parti: pa, texte };
+}
+// Une conversation : 'noter' (première vue du séjour) · 'repondre' · 'rien' (+ raison).
+function absenceDecision({ actif, memo, conv, n, dernierDeMoi }) {
+  if (!actif) return { geste: 'rien', raison: 'pas_parti' };
+  const m = memo && memo.sejour === actif.parti ? memo : null;
+  if (!m || !m.base) return { geste: 'noter', raison: 'premiere_vue' };
+  if (m.r && m.r[conv]) return { geste: 'rien', raison: 'deja_repondu' };
+  const base = m.c && Number.isFinite(Number(m.c[conv])) ? Number(m.c[conv]) : 0;
+  if (!(Number(n) > base)) return { geste: 'rien', raison: 'rien_de_neuf' };
+  if (dernierDeMoi !== false) return { geste: 'rien', raison: dernierDeMoi === true ? 'deja_ecrit' : 'pas_su' };
+  return { geste: 'repondre', raison: 'ecrit_pendant_absence' };
+}
+// </absence-vacances-regle>
+const ABSENCE_MEMO = 'vrmAbsenceVacances';
+// L'arrêt en cours est-il CELUI des vacances (même heure que `vinted_discretion.vacances`) ? Pas su ⇒ non.
+async function arretEstVacances(autres) {
+  try {
+    const m = await lireMain(['vinted_discretion']);
+    const d = m && m.vinted_discretion && typeof m.vinted_discretion === 'object' ? m.vinted_discretion : null;
+    const v = d && d.vacances && d.vacances.on === true && Number(d.vacances.at) > 0 ? Number(d.vacances.at) : 0;
+    if (!v) return false;
+    const ta = await toutArreteDepuis(autres || null);
+    return ta === v;
+  } catch (_) { return false; }
+}
+async function absenceSejourLu() {
+  let m = null; try { m = await lireMain(['vrm_vacances_sejour']); } catch (_) { m = null; }
+  if (!m) return null;
+  return absenceSejourActif(m.vrm_vacances_sejour, Date.now());
+}
+async function absenceTick(uid) {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return 0;
+  const verrou = await prendreVerrouStock(OFFRES_VERROU, OFFRES_VERROU_MS);
+  if (!verrou) return 0;
+  try {
+    const actif = await absenceSejourLu();
+    if (!actif) return 0;
+    const accts = await getStoredAccounts({ ouNull: true });
+    const acc = accts && accts.find((a) => String(a.vinted_user_id) === String(uid));
+    if (!acc) return 0;
+    const lm = await sbGet(`app_data?id=eq.harvest_${uid}_inbox&select=${idxCarte('c', 'data->payload->conversations', CARTE_LISTE_MAX).replace(/(c\d+:data->payload->conversations->\d+)/g, '$1->>id')}`);
+    if (!Array.isArray(lm)) return 0;                                           // boîte pas lue : rien (jamais « personne n'a écrit »)
+    const ids = lm[0] ? [...new Set(Object.values(lm[0]).map(String).filter((v) => /^[1-9]\d{0,19}$/.test(v)))].slice(0, 15) : [];
+    const tout = (await chrome.storage.local.get(ABSENCE_MEMO))[ABSENCE_MEMO] || {};
+    let memo = tout[String(uid)];
+    if (!memo || memo.sejour !== actif.parti) memo = { sejour: actif.parti, base: false, c: {}, r: {} };
+    const fils = [];
+    for (const conv of ids) { const f = await filVintedRange(String(uid), conv); if (f) fils.push(f); }
+    if (!memo.base) {
+      for (const f of fils) memo.c[f.conv] = f.messages.length;
+      memo.base = true; tout[String(uid)] = memo; await chrome.storage.local.set({ [ABSENCE_MEMO]: tout });
+      noterDiag('absence_base_' + fils.length);
+      return 0;
+    }
+    let due = null;
+    for (const f of fils) {
+      const der = f.messages.length ? f.messages[f.messages.length - 1] : null;
+      const dec = absenceDecision({ actif, memo, conv: f.conv, n: f.messages.length, dernierDeMoi: der ? der.deMoi : null });
+      if (dec.geste === 'repondre') { due = f; break; }
+    }
+    if (!due) return 0;
+    if (MESSAGE_SUR.risquesMessage(actif.texte, 'vinted').length) { noterDiag('absence_texte_risque'); return 0; }
+    const stop = await garde(uid, acc, { compter: false, sorte: 'message', rythme: true, absence: true });
+    if (stop) return 0;
+    { const sc = await secuGeste('vinted', uid, 'message', 'auto'); if (sc) return 0; }
+    const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES, 1, false, { absence: true });
+    if (!c.ok) return 0;
+    // Noté AVANT l'envoi : une conversation ne reçoit JAMAIS deux réponses d'absence.
+    memo.r[due.conv] = Date.now(); memo.c[due.conv] = due.messages.length; tout[String(uid)] = memo;
+    await chrome.storage.local.set({ [ABSENCE_MEMO]: tout });
+    const r = await interfaceVinted(acc, 'message', { conv: due.conv, texte: actif.texte });
+    const ok = !!(r && r.ok === true);
+    noterDiag(ok ? 'absence_envoyee' : 'absence_pas_partie');
+    try { noterJournal(String(uid), 'absence', { conv: due.conv, e: ok ? 'fait' : 'incertain' }); } catch (_) {}
+    logActivity(ok ? '🏖 Réponse d’absence envoyée (une fois pour cette conversation).' : '🏖 Réponse d’absence : pas sûr qu’elle soit partie — elle ne sera pas renvoyée.');
+    return ok ? 1 : 0;
   } catch (_) { return 0; }
   finally { await lacherVerrouStock(OFFRES_VERROU, verrou); }
 }
@@ -71134,7 +71242,7 @@ async function vacancesLbcTickUn() {
     const p = await prochainPasse(PARITE_PROCHAIN, 'vac:' + compte, t); if (p === null) return { saute: 'stockage' }; if (p > t) return { saute: 'espace' };
     await poserProchain(PARITE_PROCHAIN, 'vac:' + compte, t + tirerEntre(40000, 120000));
     const id = plan.ids[0];
-    const r = await retraitLbcAuto(id, plan.quoi);
+    const r = await retraitLbcAuto(id, plan.quoi, { vacances: true });
     const etape = r && r.accepte === true ? String(r.etape || '') : '';
     const code = String((r && (r.code || r.etape)) || 'sans-reponse').slice(0, 40);
     await noter((e2) => {

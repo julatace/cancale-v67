@@ -1,0 +1,4 @@
+/* Le robot qui conseille (src/conseils/LigneConseil.jsx) — (12 déc., notifs-iphone) PLUS DE LIGNE : ce qu'il a à dire arrive
+   comme une notification d'iPhone (src/natif/Ile.jsx). Il ne reste dans l'écran qu'un repère invisible, SANS hauteur : rien
+   n'est réservé, aucune bande en tête (banc notifs-iphone N4). */
+.vrm-rc-place, .vrm-rc-ici { display: block; height: 0; min-height: 0; margin: 0; padding: 0; overflow: hidden; }

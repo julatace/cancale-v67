@@ -1,0 +1,21 @@
+// en · le délai de vente d’un modèle, site par site (15 déc., lot vitesse-par-site) — src/VitesseSites.jsx.
+export default {
+  "vit.titre": "How fast this model sells",
+  "vit.peuModele": "Too few sales of this model",
+  "vit.sur": {"one": "from {n} sale", "other": "from {n} sales"},
+  "vit.trop": {"one": "{n} dated sale", "other": "{n} dated sales"},
+  "vit.jours": "{n} d",
+  "vit.moinsUnJour": "< 1 d",
+  "vit.pasLu": "not read",
+  "vit.morceau": "{j} on {site}",
+  "vit.phrase": {"one": "This model sells in {liste}, from {n} sale", "other": "This model sells in {liste}, from {n} sales"},
+  "vit.pourquoi": "The median number of days between listing and sale, from your sales of “{modele}”. The model is read from the title: it is a statistic, not an identity — no item is linked by this grouping. A sale only counts if the listing date of ITS listing has been read. Fewer than {min} dated sales on a site: “—”. No price is suggested.",
+  "vit.pasLus": "Not read yet: {sites}. Their delay is not “0”, it is unknown.",
+  "vit.carte.titre": "Time to sell by site",
+  "vit.carte.droite": "your sales, by model",
+  "vit.carte.modele": "Model",
+  "vit.carte.passu": "Your sales have not been read yet",
+  "vit.carte.peu": "Not enough dated sales yet",
+  "vit.carte.pourquoi": "For each model, the median number of days between listing and sale, site by site, since the start. The small number under each delay is the number of dated sales. The model is read from the title: a statistic, not an identity. Fewer than {min} dated sales: “—”. No price is suggested.",
+  "vit.carte.autres": {"one": "{n} other model has enough sales: the best sellers are shown.", "other": "{n} other models have enough sales: the best sellers are shown."},
+};

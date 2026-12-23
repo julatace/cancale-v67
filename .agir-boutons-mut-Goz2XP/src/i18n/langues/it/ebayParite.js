@@ -1,0 +1,22 @@
+// (1 dic., ebay-parite) eBay come Vinted.
+export default {
+  "ebpar.action.terminer": "Chiudi su eBay",
+  "ebpar.action.terminer.phrase": "Chiude l’inserzione eBay. Una alla volta.",
+  "ebpar.action.remettre": "Rimetti in vendita",
+  "ebpar.action.remettre.phrase": "Rimette in vendita l’inserzione chiusa.",
+  "ebpar.terminer.titre": "Chiudere questa inserzione su eBay?",
+  "ebpar.terminer.desc": "«{titre}» non sarà più in vendita su eBay. Definitivo: andrebbe ripubblicata.",
+  "ebpar.terminer.oui": "Sì, chiudi",
+  "ebpar.terminer.ok": "Inserzione chiusa su eBay.",
+  "ebpar.remettre.titre": "Rimettere in vendita il N° {n}?",
+  "ebpar.remettre.desc": "«{titre}» · {prix} · spedizione gestita da eBay · commissioni eBay: {frais}",
+  "ebpar.remettre.oui": "Rimetti in vendita",
+  "ebpar.remettre.ok": "Di nuovo in vendita su eBay.",
+  "ebpar.remettre.aRelire": "Di nuovo in vendita: controlla su eBay.",
+  "ebpar.incertain": "eBay non ha risposto: controlla su eBay prima di riprovare.",
+  "ebpar.refus": "eBay ha rifiutato: nulla è cambiato.",
+  "ebpar.pasRepondu": "eBay non ha risposto: non è stato inviato nulla.",
+  "ebpar.raison.frais": "commissioni eBay non lette",
+  "ebpar.raison.montant": "importo ricevuto non letto",
+  "ebpar.raison.devise": "in {devise}, non contato",
+};

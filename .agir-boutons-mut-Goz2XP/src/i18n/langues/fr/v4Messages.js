@@ -1,0 +1,31 @@
+// (9 déc.) Messages, une conversation, Favoris, E-mails, Retours au dessin v4 (maquettes 19–22, 46)
+export default {
+  "v4.retours.titre": "Retours",
+  "v4.fav.semaine": "Cette semaine",
+  "v4.fav.ecrits": "Écrits",
+  "v4.fav.ecrire": {"one": "Écrire à {n} personne", "other": "Écrire à {n} personnes"},
+  "v4.fav.aEcrire": "À écrire",
+  "v4.fav.personne": "Personne à écrire",
+  "v4.fav.pasLus": "Favoris pas lus",
+  "v4.fav.min": "{n} min",
+  "v4.fav.h": "{n} h",
+  "v4.fav.j": "{n} j",
+  "v4.msg.message": "Message",
+  "v4.msg.envoyer": "Envoyer",
+  "v4.msg.offre": "Offre · prix {p}",
+  "v4.msg.accepter": "Accepter",
+  "v4.msg.contrer": "Contrer",
+  "v4.ret.anciens": "Anciens",
+  "v4.msg.actualiser": "Actualiser",
+  "v4.em.tous": "Tout",   // (15 déc., revue-parfaite-c) le même mot qu’à l’ordinateur (v2.mail.tout)
+  "v4.em.colis": "Colis",
+  "v4.em.verifier": "À vérifier",
+  "v4.em.boite": "Ma boîte e-mail",
+  "v4.em.reliee": "Reliée",
+  "v4.em.aRelier": "À relier",
+  "v4.em.aujourdhui": "Aujourd’hui",
+  "v4.em.hier": "Hier",
+  "v4.ret.enCours": "En cours",
+  "v4.ret.regles": "Réglés",
+  "v4.ret.reglesRecemment": "Réglés récemment"
+};

@@ -825,3 +825,11 @@
 .vrm-conv-choix { padding: 8px 16px; }
 .vrm-conv-vide { margin: 0; padding: 12px 16px; font-size: 14px; color: var(--n-gris); }
 .vrm-conv-tout { display: block; min-height: 44px; padding: 0 16px; }
+/* (22 déc., bilan-vacances) « Mon mois avec VRM » (src/natif/BilanPartage.jsx) : la phrase partagée et le retour d'un geste. */
+.n-bilan-phrase { margin: 4px 16px 12px; font-size: 15px; line-height: 1.4; color: var(--n-texte); }
+.n-bilan-info { margin: 8px 16px; font-size: 14px; color: var(--n-texte); }
+[data-bilan-partage] .n-segmente { margin: 0 16px 12px; }
+/* (22 déc.) La cible au doigt de « Partager l'image » / « Copier le texte » : 44 px aussi à l'ordinateur. */
+[data-bilan-partage] .n-actions .n-action { min-height: 44px; }
+/* (22 déc., reprise) Une règle de coque à « !important » la ramenait à 40 px à 1512 (banc bilan-partage) : la cible gagne. */
+html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { min-height: 44px !important; }

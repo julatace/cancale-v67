@@ -1,0 +1,6 @@
+/* (16 déc., lot litiges-cout) « 20 € − 5 € remboursés = 15 € » : une carte à elle, le calcul lu EN ENTIER, le geste à côté (ou dessous au téléphone). */
+.n-remb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; margin: 8px 0; border-radius: 14px; background: var(--n-carte); color: var(--n-encre); box-sizing: border-box; max-width: 100%; }
+.n-remb-calc { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.n-remb-titre { font: 600 15px/20px var(--n-police); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.n-remb-sous { font: 400 12.5px/16px var(--n-police); color: var(--n-encre-2); overflow-wrap: anywhere; }
+.n-remb > button { flex: none; min-height: 44px; }

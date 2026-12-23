@@ -1,0 +1,21 @@
+// fr · le délai de vente d’un modèle, site par site (15 déc., lot vitesse-par-site) — src/VitesseSites.jsx.
+export default {
+  "vit.titre": "Délai de vente de ce modèle",
+  "vit.peuModele": "Trop peu de ventes de ce modèle",
+  "vit.sur": {"one": "sur {n} vente", "other": "sur {n} ventes"},
+  "vit.trop": {"one": "{n} vente datée", "other": "{n} ventes datées"},
+  "vit.jours": "{n} j",
+  "vit.moinsUnJour": "< 1 j",
+  "vit.pasLu": "pas lu",
+  "vit.morceau": "{j} sur {site}",
+  "vit.phrase": {"one": "Ce modèle part en {liste}, sur {n} vente", "other": "Ce modèle part en {liste}, sur {n} ventes"},
+  "vit.pourquoi": "Le nombre médian de jours entre la mise en ligne et la vente, d’après tes ventes de « {modele} ». Le modèle est lu dans le titre : c’est une statistique, pas une identité — aucun article n’est relié par ce regroupement. Une vente compte seulement si la date de mise en ligne de SON annonce est lue. Moins de {min} ventes datées sur un site : « — ». Aucun prix n’est conseillé.",
+  "vit.pasLus": "Pas lus pour l’instant : {sites}. Leur délai n’est pas « 0 », il n’est pas su.",
+  "vit.carte.titre": "Délai de vente par site",
+  "vit.carte.droite": "tes ventes, par modèle",
+  "vit.carte.modele": "Modèle",
+  "vit.carte.passu": "Tes ventes ne sont pas encore lues",
+  "vit.carte.peu": "Pas encore assez de ventes datées",
+  "vit.carte.pourquoi": "Pour chaque modèle, le nombre médian de jours entre la mise en ligne et la vente, site par site, depuis le début. Le petit nombre sous chaque délai est le nombre de ventes datées. Le modèle est lu dans le titre : une statistique, pas une identité. Moins de {min} ventes datées : « — ». Aucun prix n’est conseillé.",
+  "vit.carte.autres": {"one": "{n} autre modèle a assez de ventes : les plus vendus sont montrés.", "other": "{n} autres modèles ont assez de ventes : les plus vendus sont montrés."},
+};

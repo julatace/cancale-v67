@@ -1,0 +1,26 @@
+// de · importer ses annonces d'un autre outil (1er déc., lot import-autre-outil-2) — la source : fr/importAutreOutil.js.
+export default {
+  "imps.champ.marque": "Marke",
+  "imps.champ.taille": "Größe",
+  "imps.champ.annonce": "Anzeigen-ID",
+  "imps.champ.lien": "Anzeigen-Link",
+  "imps.taille": "Größe {t}",
+  "imps.annonceIdentifiee": "Anzeige erkannt",
+  "imps.regleStock": "Dieselbe Anzeige (Link oder ID) kommt nie doppelt; eine Nummer, die schon in VRM ist, wird nie überschrieben; eine Zeile ohne Nummer bekommt die nächste neue.",
+  "imps.ouDescription": " oder „Beschreibung“",
+  "imps.neuf": "Neue Nr.",
+  "imps.neufs": {"one": "{n} mit neuer Nummer", "other": "{n} mit neuer Nummer"},
+  "imps.neufsToast1": "Nr. {n}: auf deinem Artikel notieren",
+  "imps.neufsToast": "Nr. {de} bis {a}: auf deinen Artikeln notieren",
+  // (11 déc., accueil-vendeurs)
+  "imps.colle.ouvrir": "Aus meiner Tabelle einfügen",
+  "imps.colle.lib": "Füge deine Zeilen samt Spaltenköpfen ein",
+  "imps.colle.exemple": "Nr.\tTitel\tMarke\tGröße\tEinkaufspreis\n12\tAir Max 90\tNike\t42\t35",
+  "imps.colle.lire": "Vorschau ansehen",
+  "imps.colle.vide": "Nötig sind die Kopfzeile und mindestens eine Zeile.",
+  "imps.colle.nom": "Eingefügte Zeilen",
+  "imps.fait": {"one": "{n} Zeile importiert", "other": "{n} Zeilen importiert"},
+  "imps.fait.annuler": "Rückgängig",
+  "imps.fait.retirer": {"one": "{n} Zeile entfernen", "other": "Die {n} Zeilen entfernen"},
+  "imps.photos": "Fotos: die der Anzeige, sobald verknüpft.",
+};

@@ -1,0 +1,37 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   CE QUI RESTE DE L'HABILLAGE « VRM » DU 18 NOV. (supprimé le 19 nov., décision « VRM natif », docs/design/NATIF.md).
+   Les feuilles src/designV2/interface/vrm-*.css (2 600 lignes, ~1 600 `!important`) repeignaient toute l'app ; elles
+   portaient AUSSI la disposition de quatre composants que rien d'autre ne stylait (§4.11 : vérifié sur ce qui reste,
+   scratchpad seules.py). Ces règles-là sont gardées ici, hors couche, sans couleur en dur :
+     · Leboncoin → « choisir l'annonce Vinted » (src/AnnoncesLeboncoin.jsx : `.vrm-lbc-choix*`, `.vrm-lbc-lien-*`) ;
+     · la passe de retrait : la photo de l'article, le compte, les pages (src/designV2/PassesRetrait.jsx).
+   Les couleurs viennent des jetons du natif (`--ap-*` = `--n-*`, src/natif/anciens-ecrans.css).
+   ════════════════════════════════════════════════════════════════════════════ */
+
+.v2-passe .v2-passe-photo {
+  width: 68px;
+  height: 68px;
+  flex: none;
+  border-radius: 10px;
+}
+
+.v2-passe-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* La passe de retrait : la disposition seule (le fond, l'ombre et le rayon sont à anciens-ecrans.css §11). */
+.v2-passe[data-v2-passe] { min-width: 0; }
+.v2-passe[data-v2-passe] .v2-passe-compte { padding: 4px 9px; border-radius: 8px; background: rgb(255 255 255 / .16); }
+.v2-passe[data-v2-passe] .v2-passe-photo { width: 72px; height: 72px; background: var(--ap-remplir); overflow: hidden; }
+.v2-passe[data-v2-passe] .v2-ticket-code { max-width: 100%; font-size: clamp(26px, 8vw, 38px); overflow-wrap: anywhere; }
+.v2-passe[data-v2-passe] [data-v2-en-grand] { width: 100%; }
+@media (max-width: 360px) {
+  .v2-passe[data-v2-passe] [data-v2-retire] { width: 100%; }
+}
+
+/* Leboncoin : l'état du lien, « À retirer » (ambre : un geste à faire), l'action. */
+.vrm-lbc-lien-etat { display: inline-block; align-self: flex-start; padding: 4px 8px; margin-top: 3px; border-radius: 8px; background: var(--ap-remplir); color: var(--ap-encre); }
+.vrm-lbc-lien-retrait { display: inline-block; padding: 4px 8px; margin-top: 3px; border-radius: 8px; background: var(--ap-ambre-fond); color: var(--ap-ambre); }
+.vrm-lbc-lien-action { border-radius: 12px; border-color: transparent; background: var(--ap-teinte); color: var(--ap-bleu-teinte); }
