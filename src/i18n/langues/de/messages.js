@@ -168,4 +168,7 @@ export default {
   "msg.siteLien": "Nur {site}",
   "msg.siteLienTout": "Alle zeigen",
   "msg.aucuneIci": "Hier gibt es keine Unterhaltung.",
+  "mclair.voirToutes": "Alle Unterhaltungen anzeigen",
+  "mclair.videEbay": "Noch keine eBay-Nachrichten. Sie erscheinen hier, sobald dir ein Käufer schreibt.",
+  "mclair.videVinted": "Keine Vinted-Nachrichten. Öffne vinted.fr: Die Erweiterung holt sie ab.",
 };

@@ -235,6 +235,10 @@
   :root:root body .n-v3-tete .n-v3-titre[data-v3-serre="1"] { font-size: 28px !important; letter-spacing: -.6px !important; }
   :root:root body .n-v3-tete .n-v3-titre[data-v3-serre="2"] { font-size: 22px !important; letter-spacing: -.4px !important; }
   :root:root body .n-v3-tete .n-barre-droite { gap: 4px !important; margin: 0 -3px 0 0 !important; }
+  /* (23 déc., messages-design) 3ᵉ palier : le titre à 19 px et les ronds serrés (0 entre deux, chacun garde ses 44 px au doigt) —
+     « Annonc… » à 375 px avec cinq ronds (voyant, +, Messages, ⋯, menu). Jamais coupé. */
+  :root:root body .n-v3-tete .n-v3-titre[data-v3-serre="3"] { font-size: 19px !important; letter-spacing: -.3px !important; }
+  :root:root body .n-v3-tete:has(.n-v3-titre[data-v3-serre="3"]) .n-barre-droite { gap: 0 !important; margin-right: -6px !important; }
   :root:root body .n-v3-tete .n-barre-droite > button::before { inset: 3px !important; border: 0 !important; background: var(--n-v3-surface) !important; }
   :root:root body .n-v3-tete .n-barre-droite > button > .n-bouton-icone { position: relative !important; z-index: 1 !important; }
   :root:root body .n-v3-tete .n-barre-droite > button svg { width: 18px !important; height: 18px !important; }

@@ -198,6 +198,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
     de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
   },
+  'messages-plus-clairs': {
+    en: ['Clearer messages', 'Clean bubbles, offers as cards, the site on each conversation.'],
+    es: ['Mensajes más claros', 'Burbujas nítidas, ofertas en tarjeta, el sitio en cada conversación.'],
+    it: ['Messaggi più chiari', 'Bolle nitide, offerte in scheda, il sito su ogni conversazione.'],
+    de: ['Klarere Nachrichten', 'Klare Blasen, Angebote als Karte, die Plattform an jeder Unterhaltung.'],
+  },
   'design-partout-23dec': {
     en: ['Cleaner screens: nothing cut off', 'Money, Sales, Statistics, Today: aligned and readable.'],
     es: ['Pantallas más limpias: nada cortado', 'Dinero, Ventas, Estadísticas, Hoy: alineados y legibles.'],
