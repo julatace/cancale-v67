@@ -21,6 +21,7 @@ import React from 'react';
 import { MQ_ORDINATEUR } from '../coque.js';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
+import { iaHorsOffreIci, BoutonIaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc.) l'IA hors offre : visible, éteinte, la raison
 import { Glyphe } from '../natif/icones.jsx';
 import { Plaque } from '../natif/Plaque.jsx';
 import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
@@ -484,7 +485,8 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
                   <Pilule onClick={lancerIA} desactive={ia.travail} icone={<Glyphe nom="spark" taille={14}/>} attrs={{ 'data-atv-ia-remplir': '' }}>{tr('atv.ia.remplir')}</Pilule>
                 </div>
                 {ia.dit ? <p className="atv-dit" role="status">{ia.dit}</p> : null}
-              </div>) : null}
+              </div>) : ordinateur && ia.etat === 'absente' && iaHorsOffreIci() ? (
+              <div className="atv-ia" data-atv-ia="hors-offre"><BoutonIaHorsOffre ecran="atelier"/></div>) : null}
             {!ordinateur ? (
               <div className="atv-mini-bande" aria-hidden="true">{(f0.vignettes || []).slice(0, 6).map((s) => <Vignette key={String(s).slice(-48)} src={s}/>)}</div>) : null}
             <div className="atv-carte atv-champs">

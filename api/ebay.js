@@ -2647,7 +2647,7 @@ async function handleApp(req, res) {
     const pPf = accPf ? await planServeur(owner, { proprietaire: accPf.proprietaire, obligatoire: accPf.obligatoire }) : null;
     if (!pPf || pPf.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'est parti. Réessaie dans un instant." }); return; }
     // (22 déc., grille) La RÈGLE (plan + SA plateforme choisie) : 10 € et 20 € eBay, ou 25 €.
-    if (!plateformeDansOffre(pPf.plan == null ? null : pPf.regle, 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-plateforme', error: 'eBay n’est pas dans ton offre : choisis eBay comme plateforme, ou passe à Vinted et eBay (25 €). Rien n’est parti.' }); return; }
+    if (!plateformeDansOffre(pPf.plan == null ? null : pPf.regle, 'ebay')) { res.status(403).json({ ok: false, reason: 'offre-plateforme', error: 'eBay n’est pas dans ton offre : choisis eBay comme plateforme, ou passe à Vinted et eBay (24,99 €). Rien n’est parti.' }); return; }
   }
   // (18 déc., ebay-vendu-direct) LA VENTE eBAY VUE EN DIRECT, SERVIE À L'APP. Depuis la migration 058, la RLS cache au
   // navigateur toute ligne `ebay_tokens*` (jetons eBay) : l'app ne pouvait plus lire `ebay_tokens_vendu_direct` et recevait

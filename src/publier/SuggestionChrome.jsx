@@ -14,6 +14,8 @@ export default function SuggestionChrome({ M, attrs = null }) {
     let vivant = true;
     (async () => {
       if (!M || typeof M.load !== 'function') return;
+      // (23 déc., parcours 9,99 €) « Avec Chrome, l'IA de VRM écrit tes annonces » ne se promet pas à une offre sans IA.
+      try { const H = await import('../abonnement/IaHorsOffre.jsx'); if (H.iaHorsOffre()) return; } catch (_) {}
       let iaIci = false; try { const m = await import('../atelier/iaFiche.js'); iaIci = (await m.etatIA()) !== 'absente'; } catch (_) { iaIci = false; }
       let fiches = []; try { fiches = Object.values(M.load('vrm_fiches_neuves', {}) || {}); } catch (_) { fiches = []; }
       const memo = M.load(CLE_SUGGESTION_CHROME, null);

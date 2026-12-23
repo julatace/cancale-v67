@@ -17,7 +17,7 @@ import { entetesVendeur } from './session.js';
 import {
   PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLAN_ILLIMITE, PLATEFORMES_EXTENSION, illimiteOuvertAuxClients, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
   planEffectif, planValide, regleVentes, decisionGeste, periodeQuota, plateformeValide, plateformeDe, essaiEnCours,
-  droitsDuPlan, decisionCompte, uidValide,
+  droitsDuPlan, decisionCompte, uidValide, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES,
 } from './plan-regle.js';
 import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './plateformes-ouvertes.js';   // (22 déc., Julien) « Bientôt »
 import { ESSAI_JOURS } from './essai-regle.js';
@@ -233,14 +233,23 @@ export async function libererPlace(owner, compte, plateforme = 'vinted') {
 // Les phrases (le texte de l'écran passe par tr() dans l'app et l'extension, par `raison` ; celles-ci sont le repli).
 const MOTS_PERIODE = { jour: 'aujourd’hui', mois: 'ce mois-ci', semaine: 'cette semaine' };
 const NOMS_ACTION = { republication: 'republications', offre: 'offres acceptées', favori: 'messages aux favoris' };
+// (23 déc., parcours 9,99 €) Les PRIX viennent de la source (plan-offres.js) — plus jamais « 10 € » ou « 20 € » écrits ici
+// (le refus du 6e compte disait « Extension (10 €) … Tout VRM (20 €) » au client qui paie 9,99 €). Les noms sont ceux de l'écran
+// des offres (`offres.nom.*` : Essentiel, Tout VRM).
+const eur = (c) => `${(Number(c) / 100).toFixed(2).replace('.', ',')} €`;
+const ESSENTIEL = `l’offre Essentiel (${eur(PRIX_EXTENSION_CENTIMES)})`, TOUT_VRM = `Tout VRM (${eur(PRIX_PRO_CENTIMES)})`;
 const PHRASES = {
   plateforme: 'Cette plateforme n’est pas dans ton offre : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
-  plan: 'Ce geste fait partie des offres payantes : rien n’est parti. L’offre Extension (10 €) l’ouvre sans limite.',
-  quota: (a) => `Limite de l’offre Gratuit atteinte (${QUOTAS_GRATUIT[a].plafond} ${NOMS_ACTION[a]} ${MOTS_PERIODE[QUOTAS_GRATUIT[a].periode]}) : rien n’est parti. L’offre Extension (10 €) les ouvre sans limite.`,
+  plan: `Ce geste fait partie des offres payantes : rien n’est parti. ${ESSENTIEL[0].toUpperCase()}${ESSENTIEL.slice(1)} l’ouvre sans limite.`,
+  quota: (a) => `Limite de l’offre Gratuit atteinte (${QUOTAS_GRATUIT[a].plafond} ${NOMS_ACTION[a]} ${MOTS_PERIODE[QUOTAS_GRATUIT[a].periode]}) : rien n’est parti. ${ESSENTIEL[0].toUpperCase()}${ESSENTIEL.slice(1)} les ouvre sans limite.`,
   pasSu: 'Je n’ai pas pu compter ce geste : rien n’est parti. Réessaie dans un moment.',
   // (21 déc.) Les comptes Vinted de l'offre, Kops, et l'extension qui ne dit pas quel compte agit.
-  comptes: (max) => `Ton offre sert ${max} compte${max > 1 ? 's' : ''} Vinted : rien n’est parti pour celui-ci. Extension (10 €) : 5 comptes ; Tout VRM (20 €) : sans limite.`,
-  kops: 'Kops est dans l’offre Tout VRM (20 €) : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
+  // (23 déc.) Le refus d'un compte au-delà des places dit l'offre SUIVANTE et son prix (Gratuit ⇒ Essentiel, 5 comptes ;
+  // Essentiel ⇒ Tout VRM, comptes illimités), et que rien n'est supprimé.
+  comptes: (max) => (max > 1
+    ? `Ton offre sert ${max} comptes Vinted : rien n’est parti pour celui-ci, rien n’est supprimé. Passe à ${TOUT_VRM} pour des comptes illimités (Paramètres → Abonnement).`
+    : `Ton offre sert ${max} compte Vinted : rien n’est parti pour celui-ci, rien n’est supprimé. Passe à ${ESSENTIEL} (5 comptes) ou à ${TOUT_VRM} (comptes illimités), dans Paramètres → Abonnement.`),
+  kops: `Kops est dans l’offre ${TOUT_VRM} : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).`,
   filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   compteInconnu: 'L’extension n’a pas dit quel compte Vinted agit : rien n’est parti. Mets l’extension à jour.',
 };
