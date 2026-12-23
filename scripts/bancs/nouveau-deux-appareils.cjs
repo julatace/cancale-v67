@@ -114,8 +114,10 @@ const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { co
     }
     const V2 = vusMessages();
     dire(V2.size > V.size, `C le téléphone a vu ${V2.size - V.size} conversations de plus (nuage : ${V2.size})`);
-    await signalNuage(o.pg);
-    const nC = await attendre(async () => { const n = await diode(o.pg, 'messages'); return n === totalConv - V2.size ? n : null; }, 10000) ?? await diode(o.pg, 'messages');
+    // Le signal de la veille (« nuage » a changé) ; la relecture peut céder le pas à un envoi en cours (relireNuage) : comme la sonde
+    // de 60 s de l'app, on redonne le signal toutes les 3 s, 30 s au plus.
+    let nTour = 0;
+    const nC = await attendre(async () => { if (nTour++ % 10 === 0) await signalNuage(o.pg); const n = await diode(o.pg, 'messages'); return n === totalConv - V2.size ? n : null; }, 30000) ?? await diode(o.pg, 'messages');
     await cap(o.pg, 'deux-appareils-4-ordinateur-ouvert');
     dire(nC === totalConv - V2.size, `C l'ordinateur resté ouvert suit le nuage : diode ${nMsg} → ${nC} (attendu ${totalConv - V2.size})`);
 
@@ -132,8 +134,8 @@ const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { co
       const nD = await diode(o.pg, 'messages');
       dire(nD === nC, `D relecture ratée au milieu de la session : la diode ne bouge pas (${nC} → ${nD})`);
       b.refuser = null;
-      await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:actualiser', { detail: {} })));
-      const nD2 = await attendre(async () => { const n = await diode(o.pg, 'messages'); return n === 0 ? 0 : null; }, 10000);
+      let k = 0;
+      const nD2 = await attendre(async () => { if (k++ % 10 === 0) await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:actualiser', { detail: {} }))); const n = await diode(o.pg, 'messages'); return n === 0 ? 0 : null; }, 30000);
       dire(nD2 === 0 || tout.length === 0, `D la base revient : tout vu ailleurs ⇒ la diode s'éteint (${nD2 == null ? await diode(o.pg, 'messages') : nD2})`);
       b.main[0].data.vrm_captes_vus = avant;   // on remet l'état d'avant (la suite de A2/B2)
       await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:actualiser', { detail: {} })));
