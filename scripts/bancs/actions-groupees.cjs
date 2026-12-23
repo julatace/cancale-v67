@@ -263,6 +263,11 @@ const mesurer = (pg, tel) => pg.evaluate((tel) => {
           const s = await lireFeuille(pg);
           dit(s && s.part === '200' && Date.now() - t0 < 15000, `G6 ${nom} 200 annonces : la feuille s’ouvre et compte 200 qui partent (−10 % au-dessus du plancher)`, JSON.stringify(s && { part: s.part, saute: s.saute, ms: Date.now() - t0 }));
           await photo(pg, `ag-200-feuille-${nom}`);
+          // (23 déc., ext-gestes) 200 qui partent, 50/h moins la réserve de 5 ⇒ « Au moins 155 attendront l'heure suivante (45 par heure) », dit AVANT « Lancer ».
+          await geste(pg, mobile, '[data-ag-continuer]');
+          const pl = await attendreQue(pg, () => { const e = document.querySelector('[data-ag-plafond]'); return e ? { n: e.getAttribute('data-ag-plafond'), max: e.getAttribute('data-ag-plafond-max'), t: e.innerText.trim(), lancer: !!document.querySelector('[data-ag-lancer]') } : null; }, null, 8000);
+          dit(pl && pl.n === '155' && pl.max === '45' && /155/.test(pl.t) && /45/.test(pl.t) && pl.lancer, `G6 ${nom} 200 annonces : le plafond est DIT avant « Lancer » (155 attendront, 45 par heure)`, JSON.stringify(pl));
+          await photo(pg, `ag-200-plafond-${nom}`);
         } finally { await ctx.close(); }
       }
     }

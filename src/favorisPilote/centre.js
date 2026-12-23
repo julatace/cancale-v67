@@ -36,7 +36,7 @@ export const FC_FILTRES_DEFAUT = Object.freeze({ site: 'tous', article: '', depu
 // Le temps d'UN favori pour l'extension (ouverture, écriture, envoi) — `FAVORI_DUREE_MS` de background.js (l'audit compare).
 export const FC_DUREE_FAVORI_MS = 15000;
 // Les défauts de SA cadence quand rien n'est posé — `RA_CADENCE_DEFAUT` de background.js et de src/reglagesAutoLigne.js.
-export const FC_CADENCE_DEFAUT = Object.freeze({ favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60 });
+export const FC_CADENCE_DEFAUT = Object.freeze({ favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30 });   // 23 déc. : + repubJour (30 par défaut), la même que RA_CADENCE_DEFAUT
 // « Plus prudent » : 2 à 4 min (`RYTHMES_FAVORIS.prudent`, api/_lib/favoris-file.js).
 export const FC_PRUDENT = Object.freeze({ pauseMin: 120, pauseMax: 240 });
 
