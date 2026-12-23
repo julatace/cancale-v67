@@ -1,7 +1,7 @@
 // fr · « Tout mettre en pause » et le plafond des actions groupées (23 déc., ext. 5.778) — docs/passation/2026-12-23-ext-gestes.md
 export default {
   "pt.titre": "Tout mettre en pause",
-  "pt.pause": "Tout mettre en pause",
+  "pt.pause": "Pause",
   "pt.reprendre": "Reprendre",
   "pt.on": "Tout est en pause depuis {h}",
   "pt.note": "Tous les comptes, tous les sites. VRM continue de lire.",
