@@ -9,7 +9,7 @@
     "octets": 3418418,
     "doublons": 27,
     "entieres": 0,
-    "js": 2170,
+    "js": 2140,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
@@ -782,13 +782,6 @@
     "achats"
    ],
    "raison": "train eBay : le préchargement de Comptabilité (App.jsx `prechargerTetes`, inchangé, 292 Ko + ses modules) tombe dans la fenêtre de mesure selon la course — même dist mesuré 1618 puis 2092 Ko (94 fichiers contre 18) ; a touché Ventes puis Achats en CI ; plafond 2050 → 2110 comme Ventes, à redescendre quand la course sera fermée"
-  },
-  {
-   "date": "2026-12-23",
-   "ecrans": [
-    "journee"
-   ],
-   "raison": "train eBay : Ma journée précharge Comptabilité (`prechargerTetes`) ; ce morceau a grossi avec le train (étiquette eBay, statistiques, N° attendu) — mesuré en CI 2144 Ko (meilleur de 3), plafond 2140 → 2170"
   }
  ]
 }
