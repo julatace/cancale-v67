@@ -40,6 +40,16 @@ seulement Kops… ça me fait chier… mets ça dans le filtre, mieux ».
    par la vitrine (marque de lecture `outil`), hors de « Toutes » (un outil lit des achats Vinted, il n'en ajoute pas). Une
    source choisie sans aucun achat : une ligne le dit, avec le geste (`data-av-source-vide`).
 
+6. **Au téléphone, les sources en tête des filtres** (feuille du « ⋯ ») : Vinted · Leboncoin · Vestiaire · Kops au-dessus de
+   Période (avant : en bas de la feuille). Kops n'entre pas dans « un article sur deux sites compte pour chacun ».
+7. **Frictions n° 4, 5, 14 du « regard revendeur »** (`2026-12-22-regard-revendeur.md`) : banc `scripts/bancs/achats-revendeur.cjs`
+   (bases de Léa et Karim). Sur l'écran SERVI elles sont absentes (« Chercher » dans le premier écran, un seul chiffre
+   « À retirer », aucune rangée collée à 390) ; elles venaient du DOM d'échafaudage des bancs (`vrm_banc_dom_ancien`, que la
+   porte des bancs pose par défaut et que personne ne voit) — `DOM=ancien` les rejoue en rouge. ⚠️ Le banc regard-revendeur
+   mesure ce DOM-là : ses autres frictions d'écran sont à revérifier sur l'écran servi. Trouvé à la place : un **morceau eBay
+   monté dans Achats** (« En route · Je n'ai pas pu lire tes achats eBay ») malgré la décision du 19 déc. ⇒ retiré
+   (`siteDansAchats` sur les sites reliés, `audit-achats-sans-ebay` S6, banc R6).
+
 ## Ce qui n'est PAS fait, et pourquoi
 
 - **Porte d'offre « relier = 20 € seulement, 5/mois en gratuit »** demandée par le coordinateur : contredit

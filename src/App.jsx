@@ -2237,6 +2237,7 @@ import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte, filtreTableau,
 import { TOUTES as TOUTES_PLATEFORMES, nombresPlateformes, optionsPlateformes, choixEffectif as choixPlateformeEffectif, filtrerPlateforme, sitesPasLus, comptesDeLignes, choixCompteEffectif, filtrerCompte, optionsSites, sitesEffectifs, filtrerSites, optionsComptes, comptesEffectifs, filtrerComptes } from "./filtrePlateforme.js";
 // ⟦→ ecrans/VentesToutes.jsx #5⟧   // (5 déc.) « Toutes » et « Annulées » : leurs nombres, pour le segmenté
 import { FiltreAchats, MorceauSite, useChoixAchats, poserVendeurAchats, ComptesAchatsRangee, SitesAchatsFeuille } from "./achats/FiltreAchats.jsx";
+import { siteDansAchats } from "./achats/sitesAchats.js";   // (22 déc.) eBay hors d’Achats : aucun morceau eBay sous les achats
 import { FiltresTuilesAchats } from "./achats/FiltresTuilesAchats.jsx";   // (22 déc., achats-plateformes) période, montant, article relié — en tuiles   // (25 nov.) le filtre par plateforme d'Achats
 import PucesAchats from "./achats/PucesAchats.jsx";   // (8 déc., Achats v3) « ● À jour 13:52 » · « Données du … ? » sous le titre
 // (19 nov.) « VRM natif » : la coque (docs/design/NATIF.md)
@@ -36816,7 +36817,9 @@ function AppCoeur() {
                         {gesteA('trier', 'filter', tr('av.trierPar'), () => { try { window.dispatchEvent(new Event('vrm:av4-trier')); } catch (_) {} }, { 'data-av4-trier': '' })}
                       </Natif.Groupe> : null}
                       {/* (22 déc., achats-plateformes) Les filtres en TUILES (période, montant, article relié), sous Chercher · Trier. */}
-                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtres-tuiles=""><FiltresTuilesAchats/></div> : null}
+                      {/* (22 déc., Julien : « seulement Kops… mets ça dans le filtre, mieux ») Les SOURCES (Vinted · Leboncoin · Vestiaire · Kops) en tête
+                          des filtres, au même rang : plus en bas de la feuille. */}
+                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtres-tuiles=""><SitesAchatsFeuille/><FiltresTuilesAchats/></div> : null}
                       <Natif.Groupe>
                         {gesteA('ajouter', 'plus', tr('ahp.ajouterCourt'), () => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }, { 'data-v2-principal': 'ajouter-achat' })}
                         {gesteA('retrouver', 'scan', tr('scan.r.bouton'), () => ouvrirRetrouver(t), { 'data-scan-retrouver-bouton': t })}
@@ -36847,7 +36850,7 @@ function AppCoeur() {
                           deux groupes). La rangée « Menu » est retirée : le ⊞ de la tête ouvre déjà le Menu (le même libellé, deux fois). */}
                       {/* (17 déc., achats-comptes) « À jour » et, s'il y en a plusieurs, les sites : SOUS les groupes. Ils arrivent avec la lecture ;
                           posés entre deux groupes, ils y creusaient un trou vide (et l'agrandissaient en arrivant). Ici, rien ne bouge au-dessus. */}
-                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtre-feuille=""><SitesAchatsFeuille/><PucesAchats/></div> : null}
+                      {vitrineAchatsCoque && !ordi ? <div data-av4-filtre-feuille=""><PucesAchats/></div> : null}
                       {site==='vinted' && nCptA > 1 && !(vitrineAchatsCoque && !ordi) ? <div data-ach-compte=""><SelecteurCompte accounts={comptesChoisissables} sel={compteSel} setSel={setCompteSel} connecte={compteConnecte}/></div> : null}
                       <div className="v2-aide" data-ach-aide=""><PhraseEcran cle={t}/></div>
                     </div>
@@ -36971,7 +36974,9 @@ function AppCoeur() {
           : rendreVestiaire(t)}
         {/* (20 nov. soir, plus de sélecteur de plateforme) Achats mélange ses sites : sous les achats Vinted (et TOUS les colis à
             retirer, déjà mêlés), les achats de chaque autre site relié, chacun sous son nom et son logo. */}
-        {t==='achats' && site==='vinted' && !libre && !baseKO ? (SITES_RELIES_COQUE.v||[]).filter((x)=>x!=='vinted').map((x)=>(
+        {/* (22 déc., banc achats-revendeur) eBay est HORS d'Achats (décision du 19 déc., src/achats/sitesAchats.js) : son morceau n'y est
+            plus monté — il affichait « En route · Je n'ai pas pu lire tes achats eBay » sous les achats. Ses achats : l'onglet eBay. */}
+        {t==='achats' && site==='vinted' && !libre && !baseKO ? (SITES_RELIES_COQUE.v||[]).filter((x)=>x!=='vinted' && siteDansAchats(x)).map((x)=>(
           /* (21 nov., captures de Julien) Plus de grand intertitre à logo par site (trois logos avec rien dessous) : chaque site rend ses
              groupes seulement s'il a des achats, son nom dans le titre du groupe (src/achats/AchatsSite.jsx). */
           /* (25 nov.) Sous le filtre par plateforme d'Achats : montré sous « Toutes » et sous SON site, caché (monté) sinon. */

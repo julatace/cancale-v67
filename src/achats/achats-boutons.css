@@ -197,6 +197,11 @@ html:root:root:root:root:root:root body .av3-outils .av3-tri > select { backgrou
   .av3-afa-panneau .afa-tuiles { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
   /* La feuille du « ⋯ » au téléphone : le même panneau, dans la marge de la feuille. */
   [data-av4-filtres-tuiles] { padding: 4px 16px 8px; }
+  /* (22 déc.) Les sources en tête des filtres, dans la feuille : ni collées ni rognées, un espace avant « Période ». */
+  /* (le même motif que [data-msg-v4-filtres], src/natif/v4-messages.css : la rangée défilante de la barre y est rendue en grille) */
+  :root:root body [data-av4-filtres-tuiles] > .n-fsc-colle { position: static !important; background: none !important; padding: 0 0 14px !important; }
+  :root:root body [data-av4-filtres-tuiles] .n-fsc { padding: 0 !important; margin: 0 !important; align-items: flex-start !important; }
+  :root:root body [data-av4-filtres-tuiles] .n-fsc-defile { flex-wrap: wrap !important; overflow: visible !important; padding: 4px 0 !important; row-gap: 8px !important; gap: 8px !important; -webkit-mask-image: none !important; mask-image: none !important; }
   /* Le logo du site sur chaque rangée (plusieurs sites seulement : sinon la même marque sur chaque ligne, §7). */
   .av3-site-logo { display: inline-flex; align-items: center; flex: none; color: var(--n-encre-2); }
 }
