@@ -5,13 +5,15 @@ require('./_porte-banc.cjs');
 //    E1 parrain, mode crédit : le héros (gagné au total, ce mois, 12 barres), le lien,
 //       Partager (partage natif, ou copie), Copier (presse-papiers = LE lien), le QR
 //       (dessiné ici), les 3 étapes, 4 tuiles, l'historique par mois SANS identité ;
-//    E2 le choix : « Virement » ⇒ POST { action:'choix', mode:'virement' } ; l'IBAN
-//       saisi dans une feuille, refus DIT, puis rendu MASQUÉ ; jamais en clair ;
+//    E2 le choix : « Virement » ⇒ POST { action:'choix', mode:'virement' } ; (22 déc.) plus d'IBAN :
+//       aucune rangée ni feuille ; dès 50 €, « Retirer mes gains » ⇒ « Demande envoyée. VRM te contacte… » ;
 //    E3 aucun filleul : l'état vide et le bouton Partager ;
 //    E4 programme fermé : « Bientôt disponible » ; E5 lecture : squelette ; E6 panne : « — » + raison ;
 //    E7 filleul : « Offert par Marc : −10 % … » sur l'écran, et la remise AVANT de payer ;
-//    E8 Julien : « Parrains à verser » (total, IBAN, « Versé » confirmé ⇒ POST verse-parrain) ;
-//    E9 le lien ouvert sans session : « Offert par Julie », « −10 % … 1 semaine offerte ».
+//    E8 Julien : « Parrains à verser » (total, référence du virement, « Payé » confirmé ⇒ POST verse-parrain,
+//       puis grisé ; même montant < 30 j ⇒ demande ; 409 ⇒ dit) ;
+//    E9 le lien ouvert sans session : « Offert par Julie », « 3 jours offerts, puis −10 % sur ton premier mois » (22 déc.).
+//    E11 (22 déc.) le code TAPÉ à l'inscription : prérempli par le lien, inconnu ⇒ dit et rien gardé, valide ⇒ gardé.
 //  390 px tactile (clair ET sombre) et 1512 px ; rien ne déborde ; aucune erreur de page.
 //  Captures : $BANC_CAPTURES (défaut : un dossier temporaire), chemins écrits à la fin.
 // ════════════════════════════════════════════════════════════════════════════
@@ -25,8 +27,8 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 const UID = '11111111-2222-3333-4444-555555555555';
 const SESSION_BANC = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: UID, email: 'vendeuse@exemple.test' } };
 const CODE = 'K7MQ4RZP', LIEN = 'https://vrm.center/r/' + CODE;
-const ABO = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prix: { montant: 16.99, devise: 'eur', intervalle: 'month' }, prixConforme: true, statut: 'active', finPeriode: new Date(Date.now() + 20 * 864e5).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: require('./_prix-offres.cjs').ESSAI_JOURS, prixAbonnement: { montant: 16.99, devise: 'eur', intervalle: 'month', texte: '16,99 € / mois' } };
-const REGLE = { pourcent: 20, remise: 10, joursOfferts: 7, seuilCentimes: 5000, delaiJours: 14 };
+const ABO = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prix: { montant: 16.99, devise: 'eur', intervalle: 'month' }, prixConforme: true, statut: 'active', finPeriode: new Date(Date.now() + 20 * 864e5).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: { montant: 16.99, devise: 'eur', intervalle: 'month', texte: '16,99 € / mois' } };
+const REGLE = { pourcent: 20, remise: 10, seuilCentimes: 5000, delaiJours: 14 };
 const mois = (k) => { const d = new Date(); const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - k, 15)); return t.toISOString().slice(0, 7); };
 const PAR_MOIS = Array.from({ length: 12 }, (_, i) => { const k = 11 - i; const c = [0, 0, 0, 0, 0, 0, 339, 339, 678, 1017, 1356, 877][i]; return { mois: mois(k), centimes: c, n: Math.round(c / 339) }; });
 const HISTO = [
@@ -39,30 +41,45 @@ const HISTO = [
 const CHIFFRES = { filleulsPayants: 3, filleulsAyantPaye: 4, moisCentimes: 877, totalCentimes: 5145, attenteCentimes: 478, crediteCentimes: 4667, aCrediterCentimes: 0, verseCentimes: 0, aVerserCentimes: 0, tropVerseCentimes: 0, seuilCentimes: 5000, virementPret: false, parMois: PAR_MOIS, historique: HISTO };
 const pay = (le, paye, part, etat) => ({ payeLe: le, dueLe: le, payeCentimes: paye, partCentimes: part, etat, raison: null });
 const FILLEULS = [
-  { rang: 1, nom: null, etat: 'paie', plan: 'solo', inscritLe: '2026-09-02', depuis: mois(2), jusquau: null, le: null, moisPayes: 3, gagneCentimes: 1017, prochainCentimes: 339, pourraitCentimes: null,
+  { rang: 1, nom: null, etat: 'paie', plan: 'solo', offre: { plan: 'extension', intervalle: 'mensuel', partCentimes: 200 }, inscritLe: '2026-09-02', depuis: mois(2), jusquau: null, le: null, moisPayes: 3, gagneCentimes: 1017, prochainCentimes: 339, pourraitCentimes: null,
     paiements: [pay(mois(2) + '-05', 1699, 339, 'credite'), pay(mois(1) + '-05', 1699, 339, 'credite'), pay(mois(0) + '-05', 1699, 339, 'attente')] },
-  { rang: 2, nom: 'Léa', etat: 'paie', plan: 'pro', inscritLe: '2026-10-09', depuis: mois(1), jusquau: null, le: null, moisPayes: 2, gagneCentimes: 798, prochainCentimes: 399, pourraitCentimes: null,
+  { rang: 2, nom: 'Léa', etat: 'paie', plan: 'pro', offre: { plan: 'pro', intervalle: 'mensuel', partCentimes: 400 }, inscritLe: '2026-10-09', depuis: mois(1), jusquau: null, le: null, moisPayes: 2, gagneCentimes: 798, prochainCentimes: 399, pourraitCentimes: null,
     paiements: [pay(mois(1) + '-12', 1999, 399, 'credite'), pay(mois(0) + '-12', 1999, 399, 'attente')] },
   { rang: 3, nom: null, etat: 'essai', plan: 'pro', inscritLe: '2026-11-19', depuis: null, jusquau: new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10), le: null, moisPayes: 0, gagneCentimes: 0, prochainCentimes: null, pourraitCentimes: 399, paiements: [] },
   { rang: 4, nom: null, etat: 'inscrit', plan: null, inscritLe: '2026-11-20', depuis: null, jusquau: null, le: null, moisPayes: 0, gagneCentimes: 0, prochainCentimes: null, pourraitCentimes: 339, paiements: [] },
   { rang: 5, nom: null, etat: 'arrete', plan: 'solo', inscritLe: '2026-08-20', depuis: null, jusquau: null, le: '2026-10-28', moisPayes: 1, gagneCentimes: 339, prochainCentimes: null, pourraitCentimes: null, paiements: [pay('2026-09-28', 1699, 339, 'credite')] },
   { rang: 6, nom: null, etat: 'rembourse', plan: 'solo', inscritLe: '2026-10-01', depuis: null, jusquau: null, le: null, moisPayes: 0, gagneCentimes: 0, prochainCentimes: null, pourraitCentimes: null, paiements: [pay('2026-10-05', 0, 0, 'annule')] },
 ];
+// (22 déc.) Les statistiques du parrain (données fictives) : la cagnotte, sa courbe, les prochains gains, les offres.
+const COURBE = (() => { let c = 0; return PAR_MOIS.slice(6).map((x) => { c += x.centimes; return { mois: x.mois, centimes: x.centimes, cumul: c }; }); })();
+const CAGNOTTE = { totalCentimes: 5145, disponibleCentimes: 0, attenteCentimes: 478, deduitCentimes: 4667, verseCentimes: 0 };
+const dansJ = (j) => new Date(Date.now() + j * 864e5).toISOString().slice(0, 10);
+const PROCHAINS = { estimation: true, auMoinsCentimes: 200 + 400 + 360, nInconnus: 1, lignes: [
+  { rang: 1, nom: null, date: dansJ(4), centimes: 200, essai: false, plan: 'extension', intervalle: 'mensuel' },
+  { rang: 3, nom: null, date: dansJ(3), centimes: 360, essai: true, plan: 'pro', intervalle: 'mensuel' },
+  { rang: 2, nom: 'Léa', date: dansJ(11), centimes: 400, essai: false, plan: 'pro', intervalle: 'mensuel' },
+] };
+const EVENEMENTS = [
+  { rang: 2, le: mois(0) + '-02', sens: 'hausse', de: { plan: 'extension', intervalle: 'mensuel' }, vers: { plan: 'pro', intervalle: 'mensuel' }, deltaCentimes: 200 },
+  { rang: 5, le: '2026-10-28', sens: 'resiliation', de: { plan: 'solo', intervalle: 'mensuel' }, vers: { plan: 'gratuit', intervalle: null }, deltaCentimes: -300 },
+  { rang: 1, le: '2026-09-02', sens: 'debut', de: null, vers: { plan: 'extension', intervalle: 'mensuel' }, deltaCentimes: 0 },
+];
+const VERSEMENTS = [{ le: '2026-11-30', centimes: 5085, reference: 'VRM P-K7MQ4R-1' }];
 const POTENTIEL = { estimation: true, moisCentimes: 738, siTousCentimes: 738 + 399 + 339, nPayants: 2, nPossibles: 2 };
 const PARRAIN = {
-  ok: true, installe: true, ouvert: true, code: CODE, modeTest: false, moisCentimes: 1699, semaineCentimes: 396, regle: REGLE, nom: 'Julie',
+  ok: true, installe: true, ouvert: true, code: CODE, modeTest: false, moisCentimes: 1699, regle: REGLE, nom: 'Julie',
   suivi: { inscrits: 4, payes: 3, moisOfferts: 1, enAttente: 0 },
   filleuls: [{ rang: 1, inscritLe: '2026-10-02', etat: 'offert' }, { rang: 2, inscritLe: '2026-10-09', etat: 'paye' }, { rang: 3, inscritLe: '2026-11-02', etat: 'paye' }, { rang: 4, inscritLe: '2026-11-20', etat: 'inscrit' }],
-  filleul: null, gains: { installe: true, mode: 'credit', iban: null, chiffres: CHIFFRES, filleuls: FILLEULS, potentiel: POTENTIEL },
+  filleul: null, gains: { installe: true, mode: 'credit', iban: null, chiffres: CHIFFRES, filleuls: FILLEULS, potentiel: POTENTIEL, cagnotte: CAGNOTTE, courbe: COURBE, prochains: PROCHAINS, evenements: EVENEMENTS, versements: VERSEMENTS },
 };
 const VIDE = { ...PARRAIN, nom: null, suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], gains: { installe: true, mode: 'credit', iban: null, filleuls: [], potentiel: { estimation: true, moisCentimes: 0, siTousCentimes: 0, nPayants: 0, nPossibles: 0 }, chiffres: { ...CHIFFRES, filleulsPayants: 0, filleulsAyantPaye: 0, moisCentimes: 0, totalCentimes: 0, attenteCentimes: 0, crediteCentimes: 0, parMois: PAR_MOIS.map((x) => ({ ...x, centimes: 0, n: 0 })), historique: [] } } };
 const FILLEUL = { ...VIDE, filleul: { parraine: true, moisOffert: false, paye: false, offertPar: 'Marc', attendVinted: false }, montrer: { montrer: false, nom: null } };
-const ADMIN = { ok: true, installe: true, totalCentimes: 4268, seuilCentimes: 5000,
-  tous: [{ parrain: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'camille@exemple.test', nom: 'Camille', filleuls: 6, payants: 2, gagneCentimes: 2154 }, { parrain: 'aaaaaaaa-0000-4000-8000-000000000003', email: 'sam@exemple.test', nom: 'Sam', filleuls: 2, payants: 1, gagneCentimes: 678 }],
+const ADMIN = { ok: true, installe: true, totalCentimes: 4268, duCentimes: 4946, nPrets: 2, seuilCentimes: 5000,
+  tous: [{ parrain: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'camille@exemple.test', nom: 'Camille', filleuls: 6, payants: 2, payantsActifs: 2, duCentimes: 2034, parOffre: { gratuit: 3, essai: 1, extension: 1, solo: 0, pro: 1 }, gagneCentimes: 2154 }, { parrain: 'aaaaaaaa-0000-4000-8000-000000000003', email: 'sam@exemple.test', nom: 'Sam', filleuls: 2, payants: 1, payantsActifs: null, duCentimes: 678, parOffre: null, gagneCentimes: 678 }],
   parrains: [
-  { parrain: 'aaaaaaaa-0000-4000-8000-000000000001', centimes: 2034, pret: true, depuis: '2026-10-31', gains: 6, email: 'camille@exemple.test', nom: 'Camille', iban: 'FR7630006000011234567890189', titulaire: 'Camille Martin' },
-  { parrain: 'aaaaaaaa-0000-4000-8000-000000000002', centimes: 2234, pret: true, depuis: '2026-11-04', gains: 7, email: 'leo@exemple.test', nom: null, iban: null, titulaire: null },
-  { parrain: 'aaaaaaaa-0000-4000-8000-000000000003', centimes: 678, pret: false, depuis: '2026-11-12', gains: 2, email: 'sam@exemple.test', nom: 'Sam', iban: null, titulaire: null },
+  { parrain: 'aaaaaaaa-0000-4000-8000-000000000001', centimes: 2034, pret: true, depuis: '2026-10-31', gains: 6, email: 'camille@exemple.test', nom: 'Camille', versements: 0, reference: 'VRM P-K7MQ4R-1', recentMemeMontant: null },
+  { parrain: 'aaaaaaaa-0000-4000-8000-000000000002', centimes: 2234, pret: true, depuis: '2026-11-04', gains: 7, email: 'leo@exemple.test', nom: null, versements: 1, reference: 'VRM P-W3XN8T-2', recentMemeMontant: new Date(Date.now() - 12 * 864e5).toISOString() },
+  { parrain: 'aaaaaaaa-0000-4000-8000-000000000003', centimes: 678, pret: false, depuis: '2026-11-12', gains: 2, email: 'sam@exemple.test', nom: 'Sam', versements: 0, reference: 'VRM P-Q9RT2M-1', recentMemeMontant: null },
 ] };
 
 let ko = 0, ok = 0;
@@ -132,19 +149,16 @@ async function ouvrir(nav, { chemin = '/?tab=parrainage', largeur = 390, sombre 
       appels.push({ m, u, corps });
       if (/vue=parrains/.test(u)) return json(admin);
       if (/vue=parrain&/.test(u)) return json({ ok: true, parrain: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'camille@exemple.test', nom: 'Camille', vue: { ...PARRAIN.gains, filleuls: FILLEULS.map((f, i) => ({ ...f, nom: `filleul${i + 1}@exemple.test` })) } });
-      if (m === 'POST') return json({ ok: true });
+      if (m === 'POST') { const deja = appels.filter((a) => a.m === 'POST' && /verse-parrain/.test(a.corps)).length > 1; return deja ? json({ ok: false, raison: 'deja-verse' }, 409) : json({ ok: true }); }
       return json({ ok: true, installe: true, partenaires: [], commissionCentimes: 300, delaiJours: 14, stripe: true, au: new Date().toISOString() });
     }
     if (/mode=parrainage/.test(u)) {
       appels.push({ m, u, corps });
-      if (m === 'GET' && /[?&]code=/.test(u)) return json(apercu);
+      if (m === 'GET' && /[?&]code=/.test(u)) return json(typeof apercu === 'function' ? apercu(decodeURIComponent((/[?&]code=([^&]*)/.exec(u) || [])[1] || '')) : apercu);
       if (m === 'POST') {
         let b = {}; try { b = JSON.parse(corps); } catch (_) {}
         if (b.action === 'choix') { etat.gains.mode = b.mode; return json({ ok: true, mode: b.mode }); }
-        if (b.action === 'iban') {
-          if (!/^FR76\s?3000/.test(b.iban || '') || /188$/.test(String(b.iban).replace(/\s/g, ''))) return json({ ok: false, raison: 'iban', message: 'IBAN incomplet ou faux.' }, 400);
-          etat.gains.iban = 'FR76 •••• 0189'; return json({ ok: true, iban: 'FR76 •••• 0189' });
-        }
+        if (b.action === 'iban') return json({ ok: false, raison: 'retire' }, 410);
         if (b.action === 'nom') { etat.nom = b.nom || null; return json({ ok: true, nom: etat.nom }); }
         if (b.action === 'montrer') { etat.montrer = { montrer: b.montrer === true, nom: b.montrer ? b.nom : null }; return json({ ok: true, montrer: b.montrer === true, nom: etat.montrer.nom }); }
         return json({ ok: false }, 400);
@@ -176,7 +190,8 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           const g = document.querySelector('[data-parrainage="ouvert"]'); if (!g) return null;
           const t = (s) => { const e = g.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; };
           return { heros: t('[data-parrainage-heros]'), lien: t('[data-lien-parrainage]'), barres: g.querySelectorAll('[data-n-barre]').length,
-            etapes: g.querySelectorAll('.vrm-pr-etape').length, tuiles: [...g.querySelectorAll('[data-tuile]')].map((x) => x.getAttribute('data-tuile')),
+            etapes: g.querySelectorAll('.vrm-pr-etape').length, cagnotte: [...g.querySelectorAll('[data-cagnotte]')].map((x) => x.getAttribute('data-cagnotte')),
+            repart: [...g.querySelectorAll('[data-repartition]')].map((x) => x.getAttribute('data-repartition') + ':' + x.getAttribute('data-n')),
             gains: [...g.querySelectorAll('[data-gain]')].map((x) => x.getAttribute('data-gain')), histo: t('.vrm-pr-historique'), texte: g.innerText,
             ronds: [...g.querySelectorAll('.n-action-ronde')].map((b) => Math.round(b.getBoundingClientRect().height)), choix: g.getAttribute('data-mode') };
         });
@@ -184,7 +199,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         dit(r && r.barres === 12, '  12 barres (un an), le mois en cours choisi', r && r.barres);
         dit(r && r.lien === 'vrm.center/r/' + CODE, '  le lien en grand', r && r.lien);
         dit(r && r.etapes === 3 && /Filleul 1/.test(r.histo) && r.gains.length === 5, '  3 étapes, l’historique par mois (« Filleul 1 »)', r && r.gains.join(','));
-        dit(r && r.tuiles.join(',') === 'payants,mois,attente,credite', '  4 tuiles : payants · ce mois · en attente · crédité', r && r.tuiles.join(','));
+        dit(r && r.cagnotte.join(',') === 'disponible,attente,deduit,verse' && r.repart.join(',') === 'inscrits:1,essai:1,abonnes:2,partis:2', '  (22 déc.) filleuls : inscrits 1 · en essai 1 · abonnés 2 · partis 2 ; cagnotte : disponible · en attente · déduit · versé', r && JSON.stringify([r.cagnotte, r.repart]));
         dit(r && !/@|[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texte), '  aucune adresse ni identifiant de filleul');
         dit(r && r.ronds.every((h) => h >= 44), '  WhatsApp, Messages, Copier, QR : cibles ≥ 44 px', r && r.ronds.join(','));
         dit((await deborde(pg)) <= 0, '  rien ne déborde');
@@ -224,8 +239,8 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           return { lignes, pot: pot && { c: pot.getAttribute('data-centimes'), t: pot.innerText.replace(/\s+/g, ' ') }, tous: tous && { c: tous.getAttribute('data-centimes'), t: tous.innerText.replace(/\s+/g, ' ') }, total };
         });
         dit(r.lignes.map((x) => x.e).join(',') === 'paie,paie,essai,inscrit,arrete,rembourse', `(${s}) une ligne PAR filleul : paie · paie · en essai · inscrit · a arrêté · remboursé`, r.lignes.map((x) => x.e).join(','));
-        dit(/Filleul 1/.test(r.lignes[0].t) && /Paie depuis/.test(r.lignes[0].t) && /\+3,39 € le mois prochain/.test(r.lignes[0].t), '  « Filleul 1 · Paie depuis … · Solo · +3,39 € le mois prochain »', r.lignes[0].t);
-        dit(/^Léa/.test(r.lignes[1].t) && /Pro/.test(r.lignes[1].t) && /\+3,99 €/.test(r.lignes[1].t), '  le prénom QU’IL a choisi de montrer (Léa, Pro, +3,99 €)', r.lignes[1].t);
+        dit(/Filleul 1/.test(r.lignes[0].t) && /Paie depuis/.test(r.lignes[0].t) && /Extension · au mois/.test(r.lignes[0].t) && /\+3,39 € le mois prochain/.test(r.lignes[0].t), '  « Filleul 1 · Paie depuis … · Solo · +3,39 € le mois prochain »', r.lignes[0].t);
+        dit(/^Léa/.test(r.lignes[1].t) && /Toutes les plateformes · au mois/.test(r.lignes[1].t) && /\+3,99 €/.test(r.lignes[1].t), '  le prénom QU’IL a choisi de montrer (Léa, Toutes les plateformes au mois, +3,99 €)', r.lignes[1].t);
         dit(/En essai jusqu’au/.test(r.lignes[2].t) && /~3,99 €\/mois possible/.test(r.lignes[2].t) && /~3,39 €\/mois possible/.test(r.lignes[3].t) && /A arrêté le/.test(r.lignes[4].t), '  en essai jusqu’au … (~3,99 €/mois possible) · inscrit (~3,39 €) · a arrêté le …');
         dit(r.pot && r.pot.c === '738' && /estimé/.test(r.pot.t) && /~7,38/.test(r.pot.t) && r.tous && r.tous.c === '1476' && /estimé/.test(r.tous.t), '« Potentiel / mois ~7,38 € · estimé » et « Si tous payaient ~14,76 € · estimé »', JSON.stringify([r.pot, r.tous]));
         dit(r.total === '5145', '  le gagné (51,45 €) reste le gagné : l’estimation n’y est jamais ajoutée', r.total);
@@ -267,6 +282,10 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
     await essaie('admin : tous les parrains', async () => {
       const { ctx, pg } = await ouvrir(nav, { abo: { ...ABO, proprietaire: true } });
       await attendre(pg, '[data-parrains-tous]');
+      const cl = await pg.evaluate(() => [...document.querySelectorAll('[data-parrain-tous]')].map((x) => ({ p: x.getAttribute('data-parrain-payants'), du: x.getAttribute('data-parrain-du'), t: x.innerText.replace(/\s+/g, ' ') })));
+      dit(cl.length === 2 && cl[0].p === '2' && cl[0].du === '2034' && /6 filleuls · 2 payants · dû 20,34/.test(cl[0].t) && /1 en essai · 1 Extension · 1 Toutes les plateformes · 3 Gratuit/.test(cl[0].t) && /— payants/.test(cl[1].t), '(22 déc.) le classement : payants, dû, répartition par offre ; « — » quand pas su', JSON.stringify(cl.map((x) => x.t)));
+      await pg.locator('[data-parrains-tous]').scrollIntoViewIfNeeded();
+      await capture(pg, 'admin-classement-390-clair', false);
       await pg.click('[data-parrain-tous="aaaaaaaa-0000-4000-8000-000000000001"]');
       const vu = await attendre(pg, '[data-parrain-detail] [data-filleul-rang]', 6000);
       const t = vu ? await pg.innerText('[data-parrain-detail]') : '';
@@ -276,34 +295,80 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       await ctx.close();
     });
 
-    console.log('\n── E2 le choix : virement, IBAN masqué');
+    console.log('\n── E12 (22 déc.) les statistiques : code, courbe, prochains gains, offres, virements');
+    for (const [largeur, sombre] of [[390, false], [390, true], [1512, false], [1512, true]]) {
+      const s = `${largeur}-${sombre ? 'sombre' : 'clair'}`;
+      await essaie('statistiques ' + s, async () => {
+        const { ctx, pg, erreurs } = await ouvrir(nav, { largeur, sombre });
+        await attendre(pg, '[data-parrainage-courbe]');
+        const r = await pg.evaluate(() => {
+          const t = (sel) => { const e = document.querySelector(sel); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; };
+          const pr = document.querySelector('[data-parrainage-prochains]');
+          return {
+            code: (document.querySelector('[data-parrainage-code]') || {}).getAttribute ? document.querySelector('[data-parrainage-code]').getAttribute('data-parrainage-code') : null,
+            courbe: document.querySelector('[data-parrainage-courbe]').getAttribute('data-parrainage-courbe'), cumul: document.querySelector('[data-parrainage-courbe]').getAttribute('data-cumul-final'),
+            ligne: !!document.querySelector('.vrm-pr-courbe-ligne'), table: document.querySelectorAll('.vrm-pr-courbe ~ * , .vrm-pr-courbe table tbody tr').length, detail: t('[data-courbe-mois]'),
+            prochains: pr && { n: pr.getAttribute('data-parrainage-prochains'), total: pr.getAttribute('data-au-moins-centimes'), t: pr.innerText.replace(/\s+/g, ' ') },
+            evol: [...document.querySelectorAll('[data-evolution]')].map((x) => x.getAttribute('data-evolution')), evolT: t('[data-parrainage-evolutions]'),
+            vir: t('[data-parrainage-virements]'), texte: document.querySelector('[data-parrainage="ouvert"]').innerText,
+            cibles: [...document.querySelectorAll('[data-copier-code]')].map((b) => Math.round(b.getBoundingClientRect().height)),
+          };
+        });
+        dit(r.code === 'K7MQ4RZP' && r.cibles.every((h) => h >= 44), `${s} : le code lisible, « Copier » ≥ 44 px`, JSON.stringify([r.code, r.cibles]));
+        dit(r.courbe === '6' && r.cumul === '4606' && r.ligne && /au total/.test(r.detail), '  la courbe : 6 mois cumulés, dernier point 46,06 €, lu dessous', JSON.stringify([r.courbe, r.cumul, r.detail]));
+        dit(r.prochains && r.prochains.n === '3' && r.prochains.total === '960' && /au moins 9,60/.test(r.prochains.t) && /Estimés/.test(r.prochains.t) && /~2,00/.test(r.prochains.t) && /après l’essai, −10 %/.test(r.prochains.t) && /1 sans date connue/.test(r.prochains.t), '  prochains gains : « au moins 9,60 € », estimés, l’essai à −10 %, l’inconnu dit', r.prochains && r.prochains.t.slice(0, 220));
+        dit(r.evol.join(',') === 'hausse,resiliation,debut' && /Passé à Toutes les plateformes · au mois : \+2,00 € par mois pour toi/.test(r.evolT) && /Revenu à l’offre gratuite/.test(r.evolT), '  les offres : « Passé à Toutes les plateformes · au mois : +2,00 € par mois pour toi », le retour au gratuit', r.evolT.slice(0, 200));
+        dit(/Référence VRM P-K7MQ4R-1/.test(r.vir) && /50,85/.test(r.vir), '  le virement reçu, avec sa référence', r.vir);
+        dit(!/@|[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texte) && !/\bpaire/i.test(r.texte), '  aucune adresse, aucun identifiant, jamais « paire »', (r.texte.match(/.{0,40}(@|[0-9a-f]{8}-[0-9a-f]{4}-|\bpaire).{0,40}/i) || [''])[0]);
+        dit((await deborde(pg)) <= 0 && !erreurs.length, '  rien ne déborde, aucune erreur', erreurs.join('|'));
+        await pg.locator('[data-parrainage-courbe]').scrollIntoViewIfNeeded();
+        await capture(pg, `stats-courbe-${s}`, false);
+        await pg.locator('[data-parrainage-prochains]').scrollIntoViewIfNeeded();
+        await capture(pg, `stats-prochains-${s}`, false);
+        if (largeur === 390 && !sombre) {
+          const box = await pg.locator('.vrm-pr-courbe-svg').boundingBox();
+          await pg.mouse.click(box.x + 4, box.y + box.height / 2); await pg.waitForTimeout(150);
+          const d = await pg.evaluate(() => document.querySelector('[data-courbe-mois]').getAttribute('data-courbe-cumul'));
+          dit(d === '339', '  toucher le début de la courbe : le 1er mois (3,39 € cumulés)', d);
+          await pg.click('[data-copier-code]'); await pg.waitForTimeout(200);
+          const presse = await pg.evaluate(() => navigator.clipboard.readText().catch(() => null));
+          dit(presse === 'K7MQ4RZP', '  « Copier » le code : le presse-papiers reçoit LE code', presse);
+        }
+        await ctx.close();
+      });
+    }
+
+    console.log('\n── E2 le choix : virement, plus d’IBAN, « Retirer mes gains »');
+    const PRET = JSON.parse(JSON.stringify(PARRAIN));
+    Object.assign(PRET.gains.chiffres, { aVerserCentimes: 5085, virementPret: true });
     for (const sombre of [false, true]) {
       await essaie('virement ' + (sombre ? 'sombre' : 'clair'), async () => {
-        const { ctx, pg, appels, erreurs } = await ouvrir(nav, { sombre });
+        const { ctx, pg, appels, erreurs } = await ouvrir(nav, { sombre, parrain: PRET });
         await attendre(pg, '[data-choix="virement"]');
         await pg.click('[data-choix="virement"]'); await pg.waitForTimeout(500);
         const post = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps));
         dit(post.length === 1 && post[0].action === 'choix' && post[0].mode === 'virement' && !('owner' in post[0]), 'un toucher « Virement » ⇒ POST { action:choix, mode:virement }', JSON.stringify(post));
-        const v = await pg.evaluate(() => ({ mode: document.querySelector('[data-parrainage-choix]') && document.querySelector('[data-parrainage-choix]').getAttribute('data-parrainage-choix'), tuile: !!document.querySelector('[data-tuile="verse"]'), iban: !!document.querySelector('[data-parrainage-iban]') }));
-        dit(v.mode === 'virement' && v.tuile && v.iban, '  la carte passe en virement : seuil, prêt, IBAN ; la tuile « Versé »', JSON.stringify(v));
-        await pg.click('[data-parrainage-iban]');
-        await attendre(pg, '[data-parrainage-iban-form] input', 4000);
-        const champs = await pg.$$('[data-parrainage-iban-form] input');
-        await champs[0].fill('FR76 3000 6000 0112 3456 7890 188'); await champs[1].fill('Julie Martin');
-        await pg.click('[data-parrainage-iban-enregistrer]');
-        const refus = await attendre(pg, '[data-parrainage-iban-refus]', 4000);
-        dit(refus && /IBAN/.test(await pg.innerText('[data-parrainage-iban-refus]')), '  un IBAN faux : refusé, la raison DITE');
-        if (!sombre) await capture(pg, 'parrain-iban-refus-390-clair', false);
-        await champs[0].fill('FR76 3000 6000 0112 3456 7890 189');
-        await pg.click('[data-parrainage-iban-enregistrer]'); await pg.waitForTimeout(700);
-        const ib = await pg.evaluate(() => { const e = document.querySelector('[data-parrainage-iban]'); return e && e.getAttribute('data-parrainage-iban'); });
-        const txt = await pg.evaluate(() => document.body.innerText);
-        dit(ib === 'FR76 •••• 0189' && !/30006000011234567890/.test(txt), '  enregistré : affiché « FR76 •••• 0189 », jamais en clair', ib);
+        const v = await pg.evaluate(() => ({ mode: document.querySelector('[data-parrainage-choix]') && document.querySelector('[data-parrainage-choix]').getAttribute('data-parrainage-choix'), tuile: !!document.querySelector('[data-cagnotte="verse"]'), iban: !!document.querySelector('[data-parrainage-iban]'), texte: document.body.innerText }));
+        dit(v.mode === 'virement' && v.tuile && !v.iban && !/IBAN/.test(v.texte), '  la carte passe en virement : seuil, prêt, la tuile « Versé » ; AUCUN IBAN demandé', JSON.stringify({ m: v.mode, t: v.tuile, i: v.iban }));
+        await pg.locator('[data-parrainage-retirer]').scrollIntoViewIfNeeded().catch(() => {});
+        const bouton = await attendre(pg, '[data-parrainage-retirer]', 4000);
+        dit(bouton, '  dès 50 € : « Retirer mes gains »');
+        if (bouton) await pg.click('[data-parrainage-retirer]');
+        const phrase = await attendre(pg, '[data-parrainage-retrait="demande"]', 3000);
+        const t = phrase ? await pg.innerText('[data-parrainage-retrait="demande"]') : '';
+        dit(t === 'Demande envoyée. VRM te contacte pour le virement.' && appels.filter((a) => a.m === 'POST').length === 1, '  toucher ⇒ « Demande envoyée. VRM te contacte pour le virement. » (rien d’autre n’est envoyé)', t);
         dit((await deborde(pg)) <= 0 && !erreurs.length, '  rien ne déborde, aucune erreur', erreurs.join('|'));
         await capture(pg, `parrain-virement-390-${sombre ? 'sombre' : 'clair'}`);
         await ctx.close();
       });
     }
+    await essaie('virement sous le seuil', async () => {
+      const { ctx, pg } = await ouvrir(nav, {});
+      await attendre(pg, '[data-choix="virement"]');
+      await pg.click('[data-choix="virement"]'); await pg.waitForTimeout(500);
+      dit(!(await pg.$('[data-parrainage-retirer]')), '  sous 50 € : pas de « Retirer mes gains »');
+      await ctx.close();
+    });
 
     console.log('\n── E3 à E6 : vide, fermé, lecture, panne');
     for (const sombre of [false, true]) {
@@ -372,7 +437,7 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const { ctx, pg } = await ouvrir(nav, { sombre, parrain: FILLEUL });
         await attendre(pg, '[data-parraine]');
         const t = (await pg.innerText('[data-parraine]')).replace(/\s+/g, ' ');
-        dit(/Offert par Marc/.test(t) && /−10 % sur ton 1er mois \+ 1 semaine offerte/.test(t), `écran (${s}) : « Offert par Marc : −10 % sur ton 1er mois + 1 semaine offerte »`, t);
+        dit(/Offert par Marc/.test(t) && /3 jours offerts, puis −10 % sur ton premier mois/.test(t) && !/semaine/.test(t), `écran (${s}) : « Offert par Marc : 3 jours offerts, puis −10 % sur ton premier mois »`, t);
         await capture(pg, `filleul-ecran-390-${s}`);
         await ctx.close();
       });
@@ -395,9 +460,10 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const { ctx, pg, appels, erreurs } = await ouvrir(nav, { largeur, sombre, abo: { ...ABO, proprietaire: true } });
         const vu = await attendre(pg, '[data-parrains-verser]');
         await pg.locator('[data-parrains-verser]').scrollIntoViewIfNeeded().catch(() => {});
-        const r = await pg.evaluate(() => { const g = document.querySelector('[data-parrains-verser]'); return g && { total: g.getAttribute('data-total-centimes'), pret: g.querySelectorAll('[data-parrain-verser="pret"]').length, sous: g.querySelectorAll('[data-parrain-verser="sous-seuil"]').length, iban: (g.querySelector('[data-parrain-iban]') || { getAttribute: () => null }).getAttribute('data-parrain-iban'), boutons: g.querySelectorAll('[data-parrain-verse]').length, texte: g.innerText }; });
+        const r = await pg.evaluate(() => { const g = document.querySelector('[data-parrains-verser]'); return g && { total: g.getAttribute('data-total-centimes'), pret: g.querySelectorAll('[data-parrain-verser="pret"]').length, sous: g.querySelectorAll('[data-parrain-verser="sous-seuil"]').length, iban: !!g.querySelector('[data-parrain-iban]'), refs: [...g.querySelectorAll('[data-parrain-reference]')].map((e) => e.getAttribute('data-parrain-reference')), recents: g.querySelectorAll('[data-parrain-recent]').length, boutons: g.querySelectorAll('[data-parrain-verse]').length, texte: g.innerText }; });
         dit(vu && r && r.total === '4268' && /42,68/.test(r.texte) && r.pret === 2 && r.sous === 1, `${largeur} px : total « 42,68 € à verser », 2 prêts, 1 sous le seuil`, JSON.stringify(r && { t: r.total, p: r.pret, s: r.sous }));
-        dit(r && r.iban === 'FR7630006000011234567890189' && r.boutons === 2, '  Julien lit l’IBAN en clair (pour verser) ; « Versé » sur les seuls prêts');
+        dit(r && !r.iban && !/IBAN/.test(r.texte) && r.boutons === 2, '  plus d’IBAN ; « Payé » sur les seuls prêts', JSON.stringify(r && { i: r.iban, b: r.boutons }));
+        dit(r && r.refs.join('|') === 'VRM P-K7MQ4R-1|VRM P-W3XN8T-2' && r.recents === 1, '  la référence du virement sur chaque prêt ; « même montant déjà payé » dit une fois', JSON.stringify(r && [r.refs, r.recents]));
         await capture(pg, `admin-${largeur}-${sombre ? 'sombre' : 'clair'}`);
         if (largeur === 390 && !sombre) {
           await pg.click('[data-parrain-verse]'); await pg.waitForTimeout(200);
@@ -406,6 +472,17 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
           await pg.click('[data-parrain-verse-confirmer]'); await pg.waitForTimeout(500);
           const post = appels.filter((a) => a.m === 'POST' && /partenaires/.test(a.u)).map((a) => JSON.parse(a.corps));
           dit(post.length === 1 && post[0].action === 'verse-parrain' && post[0].centimes === 2034 && /^\d{4}-\d{2}-\d{2}$/.test(post[0].le), '  confirmé ⇒ POST verse-parrain (20,34 €, daté du jour)', JSON.stringify(post));
+          const grise = await pg.evaluate(() => { const b = document.querySelector('[data-parrain-verser="pret"] [data-parrain-verse="fait"]'); return b ? b.getAttribute('aria-disabled') || (b.disabled ? 'true' : '') : null; });
+          dit(grise === 'true', '  après succès : « Payé » grisé (un 2e toucher ne part pas)', String(grise));
+          await pg.click('[data-parrain-verse="fait"]', { force: true }).catch(() => {}); await pg.waitForTimeout(300);
+          dit(appels.filter((a) => a.m === 'POST' && /verse-parrain/.test(a.corps)).length === 1, '  un 2e toucher sur le grisé : aucun envoi');
+          // Le 2e parrain : un versement du MÊME montant il y a 12 jours ⇒ la question avant d'envoyer.
+          let question = '';
+          pg.once('dialog', (d) => { question = d.message(); d.dismiss(); });
+          const deux = pg.locator('[data-parrain-verser="pret"]').nth(1);
+          await deux.locator('[data-parrain-verse]').click(); await pg.waitForTimeout(200);
+          await deux.locator('[data-parrain-verse-confirmer]').click(); await pg.waitForTimeout(400);
+          dit(/déjà noté 22,34/.test(question.replace(/\u202f|\u00a0/g, ' ')) && appels.filter((a) => a.m === 'POST' && /verse-parrain/.test(a.corps)).length === 1, '  même montant < 30 j : la question d’abord ; « Annuler » ⇒ rien n’est envoyé', question);
         }
         dit(!erreurs.length && (await deborde(pg)) <= 0, '  aucune erreur, rien ne déborde', erreurs.join('|'));
         await ctx.close();
@@ -417,10 +494,36 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
       const { ctx, pg } = await ouvrir(nav, { session: false, chemin: `/r/${CODE}`, sombre: true });
       const vu = await attendre(pg, '[data-parrain-offert]');
       const t = vu ? (await pg.innerText('[data-parrain-offert]')).replace(/\s+/g, ' ') : '';
-      dit(vu && /Offert par Julie/.test(t) && /−10 %/.test(t) && /1 semaine offerte/.test(t), '« Offert par Julie » : −10 % et 1 semaine offerte', t);
+      dit(vu && /Offert par Julie/.test(t) && /3 jours offerts, puis −10 % sur ton premier mois/.test(t) && !/semaine/.test(t), '« Offert par Julie » : 3 jours offerts, puis −10 % sur ton premier mois', t);
       await capture(pg, 'filleul-lien-390-sombre', false);
       await ctx.close();
     });
+    // (22 déc., Julien : « à la création du compte, il faut mettre un code de parrainage »)
+    console.log('\n── E11 le code tapé à l’inscription');
+    for (const sombre of [false, true]) {
+      await essaie('code inscription ' + (sombre ? 'sombre' : 'clair'), async () => {
+        const apercu = (c) => (c === CODE ? { ok: true, ouvert: true, connu: true, nom: 'Julie' } : { ok: true, ouvert: true, connu: false, nom: null });
+        const { ctx, pg, erreurs } = await ouvrir(nav, { session: false, chemin: `/r/${CODE}`, sombre, apercu });
+        const champ = '[data-cx-code-parrain] input';
+        const vu = await attendre(pg, champ, 15000);
+        const pre = vu ? await pg.inputValue(champ) : '';
+        dit(vu && pre === CODE, 'inscription : le champ « Code de parrainage » prérempli par le lien', pre);
+        await pg.locator(champ).scrollIntoViewIfNeeded().catch(() => {});
+        await pg.waitForSelector('[data-cx-code-parrain-phrase="ok"]', { timeout: 4000 }).catch(() => {});
+        dit(await pg.$('[data-cx-code-parrain-phrase="ok"]'), '  le code du lien : « Code valide »');
+        await pg.fill(champ, 'zz99-zz99');
+        await pg.waitForSelector('[data-cx-code-parrain-phrase="inconnu"]', { timeout: 4000 }).catch(() => {});
+        const r = await pg.evaluate(() => ({ v: document.querySelector('[data-cx-code-parrain] input').value, p: (document.querySelector('[data-cx-code-parrain-phrase]') || {}).innerText || '', garde: localStorage.getItem('vrm_parrain_code'), offert: !!document.querySelector('[data-parrain-offert]'), bouton: !!document.querySelector('[data-auth-valider]') }));
+        dit(r.v === 'ZZ99ZZ99' && /Code inconnu/.test(r.p) && r.garde === null && !r.offert && r.bouton, '  un code inconnu tapé : dit, rien gardé, plus d’« Offert par », l’inscription reste possible', JSON.stringify(r));
+        await pg.fill(champ, CODE.toLowerCase());
+        await pg.waitForSelector('[data-cx-code-parrain-phrase="ok"]', { timeout: 4000 }).catch(() => {});
+        const g = await pg.evaluate(() => localStorage.getItem('vrm_parrain_code'));
+        dit(g === CODE && !!(await pg.$('[data-parrain-offert]')), '  un code valide tapé (minuscules) : rangé comme le lien, « Offert par Julie »', g);
+        dit((await deborde(pg)) <= 0 && !erreurs.length, '  rien ne déborde, aucune erreur', erreurs.join('|'));
+        await capture(pg, `inscription-code-390-${sombre ? 'sombre' : 'clair'}`);
+        await ctx.close();
+      });
+    }
   } catch (e) { dit(false, 'le banc s’exécute', String(e && e.message || e).slice(0, 160)); }
   finally {
     await nav.close(); srv.close();

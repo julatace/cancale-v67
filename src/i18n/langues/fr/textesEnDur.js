@@ -706,6 +706,8 @@ export default {
   "aideF.autreMot": "Essaie un autre mot : « bordereau », « URSSAF », « vacances ».",
   "aideF.plusPosees": "Les questions les plus posées",
   "aideF.centre": "Tout le centre d’aide",
+  "aideF.vingt": "Voir les 20 questions",
+  "aideF.vingtPublic": "Les 20 questions, page à partager",
   "aideF.marchePas": "Quelque chose ne marche pas comme prévu ?",
   "aideF.signaler": "Signaler un problème",
   "aideF.ecran.journee": "Ma journée",

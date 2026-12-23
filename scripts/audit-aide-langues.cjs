@@ -28,6 +28,9 @@ async function juger(S) {
   for (const k in ETAPES_ECRANS) for (const x of ETAPES_ECRANS[k]) textes.add(x);
   for (const k in AIDE_ECRANS) for (const [q, r] of AIDE_ECRANS[k].questions) { textes.add(q); textes.add(r); }
   for (const k in ARTICLES_AIDE) textes.add(ARTICLES_AIDE[k]);
+  // (22 déc., train app 5) les 3 questions du support et leurs étapes (src/i18n/aideSupport.js) : traduites elles aussi.
+  const { TEXTES_SUPPORT } = await import(pathToFileURL(path.join(R, 'src/i18n/aideSupport.js')).href);
+  for (const k in TEXTES_SUPPORT) { textes.add(TEXTES_SUPPORT[k].q); for (const e of TEXTES_SUPPORT[k].etapes) textes.add(e); }
   let T = null;
   try { T = (await importer('src/i18n/aideContenu.js', S.table)).AIDE_TRADUITE; } catch (e) { dit(false, '1 src/i18n/aideContenu.js absent ou illisible : ' + e.message.slice(0, 60)); }
   if (T) for (const l of L4) {

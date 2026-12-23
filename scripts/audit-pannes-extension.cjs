@@ -79,8 +79,8 @@ const INVENTAIRE = [
   { cas: 'Double : offre, contre-offre, acceptation (moteur)', risque: 'irreversible', etat: 'gere', audits: ['ext-reprise-offres'], note: 'tué à CHAQUE écriture, arrivée ou pas : jamais deux fois' },
   { cas: 'Double : message, acceptation, contre-offre envoyés depuis l’app (relais, à distance)', risque: 'irreversible', etat: 'gere', audits: ['relais', 'a-distance'], note: 'relais : worker tué entre l’envoi et l’accusé ⇒ UN message (« déjà pris » rangé avant l’envoi ; prouvé par mutation, 23 déc.)' },
   { cas: 'Double : suppression et mise en ligne (republication)', risque: 'irreversible', etat: 'gere', audits: ['pannes-extension', 'republier-sans-risque'], note: '« parti » noté avant chaque geste, ancienne / brouillon relus à la reprise' },
-  { cas: 'Double : modification d’annonce, baisse de prix', risque: 'irreversible', etat: 'gere', audits: ['prix-attente', 'modifier-annonce-vintex'], note: 'relue avant le PUT : prix déjà posé ⇒ « fait » sans PUT (K2), prix changé depuis ⇒ aucun PUT (M4)' },
-  { cas: 'Double : Vestiaire (offres aux « j’aime », messages), Leboncoin (offre acceptée)', risque: 'irreversible', etat: 'gere', audits: ['favoris-sites', 'vc-favoris-messages', 'lbc-accepter-offre'], note: 'A8 : une offre EN VOL à la reprise ⇒ rien ne part, c’est dit' },
+  { cas: 'Double : modification d’annonce, baisse de prix', risque: 'irreversible', etat: 'corrige', audits: ['pannes-extension', 'prix-attente', 'modifier-annonce-vintex'], note: 'M1–M6 (23 déc.) : « parti » rangé avant le PUT (sinon rien ne part) ; tué entre le PUT et la relecture ⇒ dit « à vérifier » une fois au réveil, jamais rejoué ; la même demande relit Vinted : déjà faite ⇒ « fait », aucun second PUT ; PUT jamais arrivé ⇒ part une fois' },
+  { cas: 'Double : Vestiaire (offres aux « j’aime », messages), Leboncoin (offre acceptée)', risque: 'irreversible', etat: 'gere', audits: ['favoris-sites', 'vc-favoris-messages', 'lbc-accepter-offre'], note: 'messages : V19 (23 déc.) worker tué entre l’envoi et l’accusé ⇒ un seul message, « à vérifier » sur la rangée (mutation envolRejoue) ; A8 : une offre EN VOL à la reprise ⇒ rien ne part, c’est dit' },
   // Cas ajoutés (23 déc.)
   { cas: 'Stockage de l’extension plein (QUOTA_BYTES)', risque: 'irreversible', etat: 'gere', audits: ['pannes-extension', 'republier-plusieurs-chrome'], note: 'S1 ici ; le compteur se ferme (aucun geste non compté)' },
   { cas: 'Horloge de l’ordinateur fausse ou changement d’heure', risque: 'confort', etat: 'corrige', audits: ['pannes-extension', 'frein-vinted'], note: 'H1 ici ; la pause Vinted était déjà bornée à 24 h (5.520)' },
@@ -100,6 +100,9 @@ const MUTATIONS = {
   'phrase-contradictoire': [["function sansRienTouche(t) { return String(t || '').replace(", "function sansRienTouche(t) { return String(t || ''); String(t || '').replace("]],
   'horloge-future': [['function horlogeRamenee(l, t) { return (Array.isArray(l) ? l : []).map((x) => (Number(x) > t + 60000 ? t : Number(x)))', 'function horlogeRamenee(l, t) { return (Array.isArray(l) ? l : []).map((x) => Number(x))']],
   'recul-fixe': [['function reculRelecture(echecs) { const n = Math.max(1, Math.min(10, Number(echecs) || 1));', 'function reculRelecture(echecs) { const n = 1;']],
+  'modif-sans-marque': [["  if (!(await noterModifEnVol(id, { uid: String((acc && acc.vinted_user_id) || ''), apres: b.apres }))) return rien('stockage', RAISON_STOCKAGE);\n", '']],
+  'modif-marque-ignoree': [['    if (envol && m && m.rienParti && (', '    if (false && (']],
+  'modif-pas-dite': [["  lance('modifenvol', () => direModifsEnVol());", '  0;']],
   'supprime-sur-flou': [["  if (!rb || rb.status === 0 || rb.status >= 500) {\n    noterDiag(`repub_req_brouillon_flou_", "  if (false) {\n    noterDiag(`repub_req_brouillon_flou_"]],
 };
 const argMut = (() => { const i = process.argv.indexOf('--mutation'); return i > 0 ? process.argv[i + 1] : ''; })();
@@ -277,6 +280,60 @@ async function essais() {
     dit(c && c.ok === false && Number(c.resteMs) > 0 && Number(c.resteMs) <= 3600000, 'H1 60 gestes notés « demain » (horloge reculée) : toujours comptés, l’attente dite ≤ 1 h (jamais un jour)', JSON.stringify(c)); }
 }
 
+// ── 2 bis. LA MODIFICATION D'ANNONCE TUÉE ENTRE LE PUT ET LA RELECTURE ──────
+// Le même Vinted, le même stockage du navigateur : f1 envoie le PUT et meurt avant la réponse ; f2 (worker neuf) se réveille.
+const MID = '91010001', MCH = `/api/v2/item_upload/items/${MID}`;
+function mondeModif() { return { et: { title: 'Nike Air Max 1 blanche', description: 'Très bon état.', price: '60.0' }, store: { __modifRequetes: true }, j: [] }; }
+function monterModif(mm, o = {}) {
+  mm.store.__modifRequetes = true;   // le défaut (les requêtes de la page), redemandé à chaque worker neuf
+  const f = faireFond({ src: BG, connecte: UID, comptes: [{ vinted_user_id: UID, domain: 'www.vinted.fr', access_token: 'jeton' }], store: mm.store, lignes: { [`coffre_${UID}_${MID}`]: { id: MID, photos: ['a'] } },
+    vinted: (e) => {
+      mm.j.push(o.nom + ' ' + e.methode);
+      if (e.methode === 'GET' && e.chemin === MCH) return { status: 200, body: { item: { id: Number(MID), title: mm.et.title, description: mm.et.description, price: { amount: mm.et.price, currency_code: 'EUR' }, currency: 'EUR', brand_id: 53, catalog_id: 1242, color_ids: [1], item_attributes: [{ code: 'size', ids: [206] }, { code: 'status', ids: [2] }], package_size_id: 3, temp_uuid: 'u-1', photos: [{ id: 501, orientation: 0, url: 'https://images1.vinted.net/x.jpg' }] } } };
+      if (e.methode === 'POST' && e.chemin === '/api/v2/item_upload/attributes') return { status: 200, body: { attributes: [{ code: 'size', configuration: { options: [{ id: 206, title: '42' }] } }, { code: 'status', configuration: { options: [{ id: 2, title: 'Très bon état' }] } }] } };
+      if (e.methode === 'PUT' && e.chemin === MCH) {
+        if (o.tuer !== 'avant') { try { const b = JSON.parse(e.corps).item; mm.et.title = b.title; } catch (_) {} }   // Vinted l'a reçu
+        if (o.tuer) return BLOQUE();
+        return { status: 200, body: { item: { id: Number(MID) } } };
+      }
+      return { status: 404, body: {} };
+    } });
+  f.ctx.document = { cookie: 'anon_id=a', querySelector: (q) => (q === 'meta[name="csrf-token"]' ? { getAttribute: () => JETON } : null), scripts: [] };
+  return f;
+}
+const modif = (f, titre) => f.ctx.modifierAnnonceVinted({ uid: UID, id: MID, confirme: true, prixAvant: 60, titre }).catch((e) => ({ erreur: String(e && e.stack || e) }));
+async function essaisModif() {
+  console.log('\nM · modifier une annonce : worker tué entre le PUT et la relecture');
+  const PUTS = (mm) => mm.j.filter((x) => / PUT$/.test(x)).length;
+  { const mm = mondeModif(); const f1 = monterModif(mm, { nom: 'f1', tuer: 'apres' });
+    modif(f1, 'Nike Air Max 1 blanche 42'); for (let i = 0; i < 400 && !PUTS(mm); i++) await pause(10); await pause(30);
+    const marque = (mm.store.vrmModifEnVol || {})[MID];
+    dit(PUTS(mm) === 1 && marque && marque.apres && marque.apres.titre === 'Nike Air Max 1 blanche 42', 'M1 « parti » rangé dans le navigateur AVANT le PUT (identifiant, ce qui change)', JSON.stringify({ j: mm.j, marque }));
+    const f2 = monterModif(mm, { nom: 'f2' });
+    const r = await modif(f2, 'Nike Air Max 1 blanche 42');
+    dit(PUTS(mm) === 1 && r && r.etape === 'fait' && r.deja === true && /rien n'a été renvoyé/.test(r.raison || '') && !(mm.store.vrmModifEnVol || {})[MID], 'M2 la même demande rejouée : Vinted relu, déjà modifiée ⇒ « fait », AUCUN second PUT, et c’est dit', JSON.stringify({ r, j: mm.j })); }
+  { const mm = mondeModif(); const f1 = monterModif(mm, { nom: 'f1', tuer: 'apres' });
+    modif(f1, 'Titre coupé'); for (let i = 0; i < 400 && !PUTS(mm); i++) await pause(10); await pause(30);
+    if ((mm.store.vrmModifEnVol || {})[MID]) mm.store.vrmModifEnVol[MID].at = Date.now() - 3 * 60000;   // 3 min plus tard, le worker se réveille (réveil quelconque)
+    const f2 = monterModif(mm, { nom: 'f2' }); f2.ctx.surAlarme({ name: 'vrm-relais' }); await pause(300);
+    const dits = () => JSON.stringify(f2.j.evts || []) + JSON.stringify(mm.store.vrmActivity || mm.store.activityLog || '') + JSON.stringify(mm.store);
+    const n1 = (dits().match(/coupée pendant son envoi/g) || []).length;
+    f2.ctx.surAlarme({ name: 'vrm-relais' }); await pause(300);
+    const marque = (mm.store.vrmModifEnVol || {})[MID];
+    dit(PUTS(mm) === 1 && n1 > 0 && marque && marque.dit > 0, 'M3 au réveil, la modification coupée est DITE « à vérifier » (« regarde l’annonce sur Vinted »), jamais rejouée', JSON.stringify({ j: mm.j, marque, n1 }));
+    const avant = marque && marque.dit; await pause(20); f2.ctx.surAlarme({ name: 'vrm-relais' }); await pause(200);
+    dit(((mm.store.vrmModifEnVol || {})[MID] || {}).dit === avant && PUTS(mm) === 1, 'M4 dite UNE fois (réveils suivants : rien de plus, rien d’envoyé)', JSON.stringify(mm.store.vrmModifEnVol)); }
+  { const mm = mondeModif(); const f1 = monterModif(mm, { nom: 'f1', tuer: 'avant' });
+    modif(f1, 'Titre jamais arrivé'); for (let i = 0; i < 400 && !PUTS(mm); i++) await pause(10); await pause(30);
+    const f2 = monterModif(mm, { nom: 'f2' }); const r = await modif(f2, 'Titre jamais arrivé');
+    dit(PUTS(mm) === 2 && r && r.etape === 'fait' && !r.deja && mm.et.title === 'Titre jamais arrivé', 'M5 le PUT n’était pas arrivé (Vinted inchangé) : SA demande rejouée part UNE fois, relue', JSON.stringify({ r, j: mm.j })); }
+  { const mm = mondeModif(); mm.store.vrmModifEnVol = {}; const f = monterModif(mm, { nom: 'f' });
+    const orig = f.ctx.chrome.storage.local.set;
+    f.ctx.chrome.storage.local.set = async (o) => { if (o && 'vrmModifEnVol' in o) throw new Error('QUOTA_BYTES quota exceeded'); return orig(o); };
+    const r = await modif(f, 'Sans marque');
+    dit(PUTS(mm) === 0 && r && r.accepte === false, 'M6 « parti » impossible à ranger (stockage plein) ⇒ AUCUN PUT, dit', JSON.stringify({ r, j: mm.j })); }
+}
+
 // ── 3. LE CONTRÔLE DE L'INVENTAIRE ──────────────────────────────────────────
 function controleInventaire() {
   console.log('\nI · l’inventaire des pannes : chaque audit nommé existe et exécute le vrai fond');
@@ -298,6 +355,7 @@ function controleInventaire() {
   console.log('AUDIT — les pannes de l’extension (`pannesext`, 23 déc.)');
   const audits = controleInventaire();
   await essais();
+  await essaisModif();
   if (process.argv.includes('--lancer')) {
     console.log('\nL · chaque audit de l’inventaire, lancé');
     for (const a of audits.filter((x) => x !== 'pannes-extension')) {

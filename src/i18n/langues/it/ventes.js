@@ -54,7 +54,7 @@ export default {
   "ventes.sansVrm": "Senza N° VRM",
   "ventes.route": "in viaggio",
   "ventes.deposeesEncoreLivrees": "Consegnate al corriere, non ancora recapitate",
-  "ventes.payer": "da incassare",
+  "ventes.payer": "da pagare",
   "ventes.livreesArgentArrive": "Recapitate: i soldi arrivano quando l’acquirente conferma",
   "ventes.resultats": { one: "{n} risultato", other: "{n} risultati" },
   "ventes.nonDisponible": "Non disponibile",

@@ -52,6 +52,7 @@ import { navigateursServis, NAVS_ORDINATEUR_TEXTE as NAVS_ORDI } from './navigat
 const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
 const Simulations = lazySur(() => import('./accueil/Simulations.jsx'));
 // (3 déc.) Pas d'Inter sur la page publique : la police du système (src/accueil/accueil.css, `--police`).
+import { PLATEFORMES_BIENTOT_PUBLIC } from './plateformesOuvertesApp.js';   // (22 déc.) Leboncoin, eBay, Vestiaire « Bientôt »
 import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
 import './abonnement/choixForfait.css';   // (21 déc. soir) les cartes d'offres à la VTools, portée `data-offres-vtools`
 const SERVIS = navigateursServis();
@@ -319,9 +320,14 @@ export default function Accueil({ onEntrer }) {
               <div className="av-marques" data-marques="">
                 <span className="av-marques-label">{tr('accueil.marques.label')}</span>
                 <span className="av-marque-site av-marque-vinted"><i aria-hidden="true" />Vinted</span>
-                <span className="av-marque-site">Leboncoin</span>
-                <span className="av-marque-site av-marque-ebay" role="img" aria-label="eBay"><i aria-hidden="true" /></span>
-                <span className="av-marque-site">Vestiaire Collective</span>
+                {/* (22 déc., Julien) Leboncoin, eBay et Vestiaire Collective : « Bientôt » (api/_lib/plateformes-ouvertes.js, la vue
+                    d'un client) — jamais présentés comme déjà disponibles. */}
+                <span className="av-marques-bientot" data-marques-bientot={PLATEFORMES_BIENTOT_PUBLIC.join(',')}>
+                  <span className="av-marques-bientot-mot">{tr('accueil.marques.bientot')}</span>
+                  {PLATEFORMES_BIENTOT_PUBLIC.includes('leboncoin') ? <span className="av-marque-site" data-plateforme-bientot="leboncoin">Leboncoin</span> : null}
+                  {PLATEFORMES_BIENTOT_PUBLIC.includes('ebay') ? <span className="av-marque-site av-marque-ebay" role="img" aria-label="eBay" data-plateforme-bientot="ebay"><i aria-hidden="true" /></span> : null}
+                  {PLATEFORMES_BIENTOT_PUBLIC.includes('vestiaire') ? <span className="av-marque-site" data-plateforme-bientot="vestiaire">Vestiaire Collective</span> : null}
+                </span>
               </div>
             </div>
             <figure className="av-scene" data-scene-haut="">

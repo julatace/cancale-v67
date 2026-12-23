@@ -18,9 +18,10 @@ import { CLE_STOCK_IMPORTE } from '../importStockCles.js';
 import { importeesPourRecherche } from '../stockImporteVue.js';
 import { LogoSite } from '../SelecteurSites.jsx';
 import { actionsPour } from '../annulerCommandes.js';
+import { chercherEcrans } from '../rechercheEcransReglages.js';   // (22 déc., recherche-unique) les écrans et les réglages
 import { tr, localeCourante } from '../i18n/index.js';
 import { rechercheParNumero, lbcAnnulee, commandeEbayEngagee } from '../App.jsx';   // (12 déc., une-verite) les actions d'un N° VENDU
-import { C, CARRIERS, DEMANDE_EBAY_CIBLE, DEMANDE_STOCK_CHERCHE, FermeAuRetour, Icon, ONGLETS_DEPLACES, PROFIL_VENDEUR, PhotoVinted, Pourquoi, _acctCache, aLaDemande, archiveNumeros, carrierKey, casesDe, cleNum, comptesRecherche, demanderVue, dimsMeuble, etapeAchat, etapeVente, graviteCases, lireStockImporte, load, meubleACases, nomCase, normalizePlan, numEbayLu, numLigneEbay, numeroLbcIdentite, orderPhoto, ouvrirAtelier, poserCible, prefixeNumeros, prixCourt, vendActuel } from '../App.jsx';
+import { C, CARRIERS, DEMANDE_EBAY_CIBLE, DEMANDE_REGLAGE_SOUS, DEMANDE_STOCK_CHERCHE, FermeAuRetour, Icon, ONGLETS_DEPLACES, PROFIL_VENDEUR, PhotoVinted, Pourquoi, _acctCache, aLaDemande, archiveNumeros, carrierKey, casesDe, cleNum, comptesRecherche, demanderVue, dimsMeuble, etapeAchat, etapeVente, graviteCases, lireStockImporte, load, meubleACases, nomCase, normalizePlan, numEbayLu, numLigneEbay, numeroLbcIdentite, orderPhoto, ouvrirAtelier, poserCible, prefixeNumeros, prixCourt, vendActuel } from '../App.jsx';
 
 // ⟦← App.jsx #2⟧
 import { ligneEmail, siteExpediteur, monogramme } from "../boiteEmails.js";
@@ -297,6 +298,18 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
             {ligneTexte(f.q, f.etapes[0])}
             <span style={{fontSize:17,color:C.muted}}>›</span>
           </button>))}</div> : null;
+        // (22 déc., recherche-unique) « Écrans et réglages » : un mot (« imprimante », « notifications », « colis ») ouvre l'écran
+        // ou le PANNEAU du réglage directement (src/rechercheEcransReglages.js) — rien n'est écrit. Pas pour un N° ni un montant.
+        const ecransGs = q && !estNumQ ? chercherEcrans(qBrut, { trad: tr, max: 4 }) : [];
+        const ouvrirEcranGs = (r) => { if (qBrut.trim()) setGsRecents(noterRecent(qBrut.trim())); setGsOpen(false);
+          if (r.type === 'reglage') { DEMANDE_REGLAGE_SOUS.id = r.id; setTab('settings'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} }, 0); return; }
+          setTab(r.id); };
+        const blocEcrans = ecransGs.length ? <div data-recherche-groupe="ecran" data-recherche-n={ecransGs.length}>{entete(tr('rechu.groupe'), null, 'ecran')}{ecransGs.map((r)=>(
+          <button key={r.type + '-' + r.id} type="button" className="vrm-recherche-ligne" onClick={()=>ouvrirEcranGs(r)} data-recherche-resultat={r.type} data-recherche-ecran={r.type === 'ecran' ? r.id : undefined} data-recherche-reglage={r.type === 'reglage' ? r.id : undefined} title={r.nom} style={styleLigne}>
+            {thumb(null, <Icon name={r.icone} size={18} style={{color:C.text}}/>)}
+            {ligneTexte(r.nom, r.type === 'reglage' ? tr('rechu.sous.reglage') : tr('rechu.sous.ecran'))}
+            <span style={{fontSize:17,color:C.muted}}>›</span>
+          </button>))}</div> : null;
         const blocActions = actionsGs.length ? <div data-recherche-groupe="action" data-recherche-n={actionsGs.length}>{entete('Actions', null, 'action')}{actionsGs.map(ligneAction)}</div> : null;
         // (26 nov., Julien : « c'est moche ») Les actions d'UN N° : des tuiles (icône + verbe court) — le nom complet reste
         // celui que lit le lecteur d'écran ; mêmes attributs, même geste (`lancerActionRecherche`) que la ligne.
@@ -433,8 +446,9 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
             {aucuneIdentite && <div data-recherche-aucune-identite="" style={{padding:'10px 2px 0',color:C.text,fontSize:13,lineHeight:1.45}}>{tr('rech.code.aucun', { q: qBrut.trim() })}</div>}
             {q && !estNumQ && <LigneCouleurLoupe q={qBrut} onOuvrir={(f)=>{ setGsOpen(false); ouvrirAtelier('couleur', { famille: f }); }}/>}
             {q && !estNumQ && blocActions}
+            {q && blocEcrans}
             {q && blocAide}
-            {q && total===0 && !aucuneIdentite && !nPhrase && !estNumQ && !actionsGs.length && !fichesGs.length && !(mails && mails.liste === undefined) && <div data-recherche-rien="" style={{padding:'14px 12px',textAlign:'left',color:C.muted,fontSize:13,lineHeight:1.45}}>{gsData?<>Aucun résultat pour « {qBrut.trim()} ».<br/>Essaie un N° (« B125 »), un pseudo, un suivi ou deux mots.</>:'Je lis tes ventes, achats et colis…'}</div>}
+            {q && total===0 && !aucuneIdentite && !nPhrase && !estNumQ && !actionsGs.length && !fichesGs.length && !ecransGs.length && !(mails && mails.liste === undefined) && <div data-recherche-rien="" style={{padding:'14px 12px',textAlign:'left',color:C.muted,fontSize:13,lineHeight:1.45}}>{gsData?<>Aucun résultat pour « {qBrut.trim()} ».<br/>Essaie un N° (« B125 »), un pseudo, un suivi ou deux mots.</>:'Je lis tes ventes, achats et colis…'}</div>}
             {q && estNumQ && exacteNumero && <div data-recherche-exacte-numero="" style={{padding:'8px 2px 0',fontSize:12,color:C.muted,lineHeight:1.4}}>Correspondance exacte · trouvé par son N° — pas par ressemblance.</div>}
             {q && estNumQ && <ToutSurLeNumero q={qBrut} achatDuNum={achatDuNum} numData={numData} comptes={vintedAccounts} onNav={(tab,cible)=>{ setGsOpen(false); if(cible) poserCible(cible, redirigerOnglet(tab, null, ONGLETS_DEPLACES).tab); setTab(tab); }} onFiche={(n)=>{ ficheDeLoupe.current=String(n); setFicheNum(String(n)); setGsOpen(false); /* (12 déc., une-verite) la fiche s'ouvre SEULE : la liste ne reste plus devant, son « Retour » rouvre la loupe */ }} onChercher={(n)=>setGsQ(String(n))} onStock={(n)=>{ setGsOpen(false); setGarageLocate(String(n)); DEMANDE_STOCK_CHERCHE.nums=[String(n)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); }}/>}
             {q && estNumQ && blocActionsNum}

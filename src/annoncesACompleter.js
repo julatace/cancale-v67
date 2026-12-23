@@ -24,6 +24,7 @@
 // Fonctions PURES : scripts/audit-annonces-a-completer.cjs les exécute.
 // ─────────────────────────────────────────────────────────────────────────────
 import { lectureRecue } from './numeroEcrit.js';
+import { qualiteAnnonce, moyenneQualite } from './qualiteAnnonce.js';   // (22 déc., concurrents-vinted) la note de l'annonce
 
 export const MIN_PHOTOS = 5;
 
@@ -112,8 +113,10 @@ export function annoncesACompleter(annonces, opts = {}) {
       vinted: r.manques.some((m) => OU_MANQUE[m.cle] === 'vinted'), achat: r.manques.some((m) => m.cle === 'achat'),
       brouillon: r.manques.some((m) => m.cle === 'titre' || m.cle === 'prix' || m.cle === 'description'),
       lien: lienModifier(id, a.domaine),
+      qualite: qualiteAnnonce(a),   // (22 déc.) la note sur SES données lues (src/qualiteAnnonce.js) ; null = rien lu
     });
   }
   items.sort((x, y) => (y.ts - x.ts) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
-  return { etat: 'lu', total, n: items.length, items, parManque, pasSu };
+  // (22 déc., concurrents-vinted) La note moyenne de TOUTES ses annonces en ligne (pas seulement celles à compléter).
+  return { etat: 'lu', total, n: items.length, items, parManque, pasSu, qualite: moyenneQualite(annonces.filter((a) => a && a.id != null)) };
 }

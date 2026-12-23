@@ -1,4 +1,5 @@
 import './_lib/sans-bruit.js';
+import { plateformesOuvertes, estProprietaireInstallation } from './_lib/plateformes-ouvertes.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import {routeProfilAvatar,routeAvatarPublic} from './_lib/profil-avatar.js';
 import { avatarPublicVerifie } from './_lib/avatar-discord.js';
 import {configurationAuthPublique} from './_lib/auth-public.js';
@@ -125,6 +126,7 @@ import { routeAdmin } from './_lib/admin-comptes.js';
 import { routeTableauAdmin, FONCTIONS_API } from './_lib/admin-tableau.js';
 import { routeVintedAdmin } from './_lib/admin-vinted.js';   // (22 déc.) « Vinted a changé ? » : les écarts vus par les extensions, propriétaire seul   // (7 déc.) Administration lot 3 : « tout ce qui se passe »
 import { routeTechniqueAdmin } from './_lib/admin-technique.js';   // (19 déc.) « Technique et statistiques » : base, services, comptes, produit, limites
+import { routeStatsAdmin } from './_lib/admin-stats.js';   // (22 déc., lot admin-stats) Statistiques : ventes anonymes, retours, visites, départs, place
 import { recevoirVisite } from './_lib/visites-accueil.js';   // (5 déc.) Administration lot 2   // (5 déc.) Administration, lot 1
 import { recevoirMesures, listerMesures } from './_lib/mesures-terrain.js';
 import { etatPublic } from './_lib/etat-public.js';
@@ -149,8 +151,8 @@ import { codeDe, suiviDe, parrainageOuvert, rattacher, factureFilleulPayee, aper
 // (15 nov.) LE PROGRAMME PARTENAIRE : 3 € par mois et par client payant (api/_lib/partenaires.js, migration 043).
 // (25 nov.) LE PARRAINAGE À 20 % : −10 % le 1er mois du filleul, 20 % de chaque facture payée au parrain
 // (api/_lib/parrainage-gains.js, règle api/_lib/parrainage-regle.js, migration 049).
-import { gainFacturePayee, annulerGains, reglerGains, parrainDe, vueGains, regleAffichee, poserChoix, poserIban, listeAVerser, noterVerseParrain, remiseFilleul, lireMontrer, poserMontrer, vueParrainAdmin } from './_lib/parrainage-gains.js';
-import { creditSemaine } from './_lib/parrainage-regle.js';
+import { gainFacturePayee, annulerGains, reglerGains, parrainDe, vueGains, regleAffichee, poserChoix, poserIban, listeAVerser, noterVerseParrain, remiseFilleul, lireMontrer, poserMontrer, vueParrainAdmin, suivreOffreDuFilleul } from './_lib/parrainage-gains.js';
+import { annoncerGain } from './_lib/parrainage-suivi.js';   // (22 déc.) « Ton filleul a payé » : une notification par facture
 import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire, enregistrerClic } from './_lib/partenaires.js';
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
 // (19 déc., offres 20/25) Solo = UNE plateforme (`META_PLATEFORME`), Pro = toutes ; le compte de plus n'existe plus.
@@ -787,8 +789,9 @@ async function webhook(req, res) {
     const owner = await proprietaireFacture(obj, client);
     if (owner === undefined) return repondre(res, 503, { erreur: 'propriétaire pas su', reessayer: true });
     if (!owner) { console.warn('[stripe] invoice.paid sans propriétaire VRM', String(obj.id || '').slice(0, 40)); return repondre(res, 200, { recu: true, ignore: 'sans-proprietaire' }); }   // (11 nov., B133) journalisé
-    // (25 nov.) Le mois offert devient UNE SEMAINE offerte (au parrain et au filleul, au 1er paiement réel).
-    const p = await factureFilleulPayee(owner, client, obj, creditSemaine(PRIX_CGV.centimes));
+    // (22 déc., Julien : « c'est juste les 20 % ») Plus de semaine offerte : au 1er paiement réel, seulement les
+    // vérifications « pas soi-même » (qui libèrent les 20 % du parrain) ; aucun crédit.
+    const p = await factureFilleulPayee(owner, client, obj);
     // (15 nov.) LE PROGRAMME PARTENAIRE : une commission de 3 € par facture réelle d'un client
     // rattaché à un code (une par facture, une par mois). Pas rangée ⇒ 503, Stripe rejoue.
     const c = await commissionFacturePayee(owner, obj);
@@ -797,6 +800,9 @@ async function webhook(req, res) {
     if (!p.ok) return repondre(res, 503, { erreur: 'parrainage non crédité', reessayer: true });
     if (!c.ok) return repondre(res, 503, { erreur: 'commission partenaire non rangée', reessayer: true });
     if (!g.ok) return repondre(res, 503, { erreur: 'gain de parrainage non rangé', reessayer: true });
+    // (22 déc., Julien : « une notification quand son filleul paye ») Le gain vient d'être CRÉÉ : le parrain est
+    // prévenu, une fois par facture (journal), sans e-mail. Jamais bloquant, jamais une raison de rejouer.
+    if (g.cree) await mailCycleBorne(() => annoncerGain(g.cree));
     // (20 déc.) L'OFFRE DE LANCEMENT : au premier paiement réussi, une des 100 places (−10 % à vie), prise par la base
     // sous verrou, une fois par compte. Pas rangée ⇒ 503 (Stripe rejoue ; la place déjà prise est rendue à l'identique).
     const lc = await remiseLancement(owner, obj, stripeApi);
@@ -864,6 +870,9 @@ async function webhook(req, res) {
     if (type === 'customer.subscription.updated' || type === 'customer.subscription.deleted') {
       await mailCycleBorne(() => mailDuWebhook({ type, obj: sub, prev: (ev.data && ev.data.previous_attributes) || null, owner, livemode: !!ev.livemode }));
     }
+    // (22 déc., Julien : « il doit aussi suivre l'évolution, si les personnes prennent un abonnement au-dessus ») Un
+    // FILLEUL : son offre notée chez son parrain ; une offre plus chère ⇒ une notification (une par changement).
+    if (type.startsWith('customer.subscription.')) await mailCycleBorne(() => suivreOffreDuFilleul(owner, sub, ligneDeLAbonnement(sub, !!ev.livemode).plan, String(ev.id || '')));
   }
   return repondre(res, 200, { recu: true });
 }
@@ -876,6 +885,18 @@ function annuelApp(o, mensuelOuvert, proprietaire) {
     raison: proprietaire ? (o && !o.ouvert ? o.raison : (!mensuelOuvert ? 'mensuel-ferme' : null)) : undefined,
     texteStripe: proprietaire ? ((o && o.texteStripe) || null) : undefined };
 }
+// (22 déc., admin-visible) « EST-CE LE PROPRIÉTAIRE ? » SEUL : la MÊME source que `abonnement` (`vrm_acces`, lue avec le jeton du
+// vendeur), sans Stripe, ni quotas, ni mentions, ni offres. L'app la lit d'abord (src/App.jsx `lireProprietaire`) : l'entrée
+// « Administration » ne dépend plus de la route la plus lourde de l'installation (celle du propriétaire fait le plus d'appels).
+// Pas su ⇒ 503 (jamais `false` deviné), sans session ⇒ 401.
+async function proprietaireSeul(req, res) {
+  const u = await utilisateurDe(req);
+  if (!u) return repondre(res, 401, { erreur: 'session' });
+  const acc = await accesDe(req);
+  if (acc === undefined) return repondre(res, 503, { erreur: 'base-injoignable' });
+  return repondre(res, 200, { ok: true, proprietaire: acc.proprietaire === true });
+}
+
 // (21 déc., premier lancement) POST /api/compte?mode=liberer-place { compte } — libère la place d'UN compte Vinted de
 // l'offre, au nom du compte VRM de la SESSION (jamais d'un identifiant envoyé par le navigateur). La base (065) gèle la
 // place 7 jours pour tout autre compte. Pas su ⇒ 503 et rien n'a changé ; ce compte sans place ⇒ 404.
@@ -1010,6 +1031,9 @@ async function abonnement(req, res) {
       : (!acc.proprietaire && plan === PLAN_SOLO && ps.regle && ps.regle.plateforme ? { id: ps.regle.plateforme, le: null, prochainChangement: null } : null),
     // (20 déc., offres 10/15/20) Ce que l'offre ouvre (`droitsDuPlan`), les quotas du Gratuit (« 3/5 ce mois-ci »),
     // l'essai sans carte, la coupure d'un ancien abonné (ce qui date d'après est flouté), l'offre de lancement.
+    // (22 déc., Julien : Leboncoin, Vestiaire et eBay « Bientôt ») les plateformes OUVERTES à ce compte (api/_lib/plateformes-ouvertes.js) :
+    // le propriétaire de l'installation, les quatre ; tout autre compte, Vinted seul. Les autres s'affichent « Bientôt ».
+    ouvertes: plateformesOuvertes({ proprietaire: estProprietaireInstallation({ uid: u.id, acces: acc }) }),
     droits: droitsDuPlan(plan),
     plateformesExtension: PLATEFORMES_EXTENSION,
     // (21 déc. soir) Chaque plateforme dans l'offre ? `plateformeDansOffre` (plan-regle.js), la règle de l'extension et d'eBay.
@@ -1047,7 +1071,7 @@ async function abonnement(req, res) {
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
 // 19 décembre (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € = une plateforme, tous ses comptes ; Pro 25,00 € =
 //   toutes les plateformes ; à l'année 200,00 € / 250,00 € ; plus de compte vendeur de plus — `CGV_PLANS_DEPUIS`.
-const CGV_VERSION = '2026-12-22';   // (22 déc., IA en ligne) offre Illimité 25,00 € (250,00 € / an), l'IA en ligne comprise dans Tout VRM (25 annonces et 500 réponses par mois) et Illimité (usage raisonnable), données envoyées au fournisseur d'IA. (21 déc., décision finale) TROIS offres : Gratuit (1 compte Vinted, 5 republications et 10 messages aux favoris par mois), Extension 10,00 € (5 comptes Vinted, l'extension sans limite, VRM essentiel sans CRM ni Kops), Tout VRM 20,00 € (tout, comptes illimités, Kops) ; annuel 100/200 € ; essai de 3 jours sans carte sur Tout VRM. Plus d'offre à 15 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
+const CGV_VERSION = '2026-12-22';   // (22 déc.) parrainage : plus de semaine offerte, 20 % du montant payé, −10 % du 1er mois payé après l'essai ; (21 déc., décision finale) TROIS offres : Gratuit (1 compte Vinted, 5 republications et 10 messages aux favoris par mois), Extension 10,00 € (5 comptes Vinted, l'extension sans limite, VRM essentiel sans CRM ni Kops), Tout VRM 20,00 € (tout, comptes illimités, Kops) ; annuel 100/200 € ; essai de 3 jours sans carte sur Tout VRM. Plus d'offre à 15 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)   // (22 déc., IA en ligne) offre Illimité 25,00 € (250,00 € / an), l'IA en ligne comprise dans Tout VRM (25 annonces et 500 réponses par mois) et Illimité (usage raisonnable), données envoyées au fournisseur d'IA. (21 déc., décision finale) TROIS offres : Gratuit (1 compte Vinted, 5 republications et 10 messages aux favoris par mois), Extension 10,00 € (5 comptes Vinted, l'extension sans limite, VRM essentiel sans CRM ni Kops), Tout VRM 20,00 € (tout, comptes illimités, Kops) ; annuel 100/200 € ; essai de 3 jours sans carte sur Tout VRM. Plus d'offre à 15 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
 const CASE_CGV_STRIPE = {
   fr: (u) => `J'accepte les [conditions générales de vente de VRM](${u}).`,
@@ -1387,7 +1411,7 @@ async function parrainage(req, res) {
       const r = await poserNom(u.id, corps.nom);
       return repondre(res, r.http || (r.ok ? 200 : 400), { ok: r.ok, nom: r.ok ? r.nom : undefined, raison: r.raison, message: r.message });
     }
-    // (25 nov.) Le choix du parrain (crédit sur l'abonnement / virement) et l'IBAN du virement.
+    // (25 nov.) Le choix du parrain (crédit sur l'abonnement / virement).
     if (corps && corps.action === 'choix') {
       const r = await poserChoix(u.id, String(corps.mode || ''));
       return repondre(res, r.http, { ok: r.ok, mode: r.mode, raison: r.raison });
@@ -1398,10 +1422,11 @@ async function parrainage(req, res) {
       const r = await poserMontrer(u.id, corps.montrer, corps.nom);
       return repondre(res, r.http, { ok: r.ok, montrer: r.montrer, nom: r.ok ? r.nom : undefined, raison: r.raison, message: r.message });
     }
+    // (22 déc., Julien : « je demanderai à la personne de me contacter et on échangera ») Plus d'IBAN :
+    // la route répond « retiré » (410) sans rien lire ni écrire.
     if (corps && corps.action === 'iban') {
-      if (typeof corps.iban !== 'string' || corps.iban.length > 60 || (corps.titulaire != null && (typeof corps.titulaire !== 'string' || corps.titulaire.length > 120))) return repondre(res, 400, { ok: false, raison: 'iban' });
-      const r = await poserIban(u.id, corps.iban, corps.titulaire);
-      return repondre(res, r.http, { ok: r.ok, iban: r.iban, raison: r.raison, message: r.message });
+      const r = await poserIban();
+      return repondre(res, r.http, { ok: false, raison: r.raison, message: r.message });
     }
     if (!corps || corps.action !== 'rattacher') return repondre(res, 400, { ok: false, raison: 'action' });
     const [ligne, idsVinted] = await Promise.all([ligneDe(req), lireVintedIds(u.id)]);
@@ -1423,10 +1448,10 @@ async function parrainage(req, res) {
   const filleuls = await filleulsDe(u.id, ligne === undefined ? null : !!(ligne && ligne.client_stripe));
   // (25 nov.) Les 20 % : ce qui est dû part d'abord sur le solde (mode crédit), puis les NOMBRES.
   if (ouvert) { try { await reglerGains(u.id); } catch (_) {} }
-  const gains = await vueGains(u.id, Date.now(), { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV && PRIX_PRO_CGV.centimes });
+  const gains = await vueGains(u.id, Date.now(), { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV && PRIX_PRO_CGV.centimes, extension: PRIX_EXTENSION_CGV.centimes }, null, code);
   const montrer = filleul && filleul.parraine ? await lireMontrer(u.id) : undefined;
   // (11 nov.) `modeTest` : Stripe en clé de test (ou pas encore branché) — l'écran le DIT.
-  return repondre(res, 200, { ok: true, installe: true, ouvert, code, suivi, filleuls: filleuls || null, nom: nom === undefined ? undefined : nom, filleul: filleul || null, semaineCentimes: creditSemaine(PRIX_CGV.centimes), moisCentimes: PRIX_CGV.centimes, regle: regleAffichee(), gains: gains === undefined ? null : gains, montrer: montrer === undefined ? null : montrer, modeTest: !stripePret() || stripeModeTest() });
+  return repondre(res, 200, { ok: true, installe: true, ouvert, code, suivi, filleuls: filleuls || null, nom: nom === undefined ? undefined : nom, filleul: filleul || null, moisCentimes: PRIX_CGV.centimes, regle: regleAffichee(), gains: gains === undefined ? null : gains, montrer: montrer === undefined ? null : montrer, modeTest: !stripePret() || stripeModeTest() });
 }
 
 // ── LE PROGRAMME PARTENAIRE (15 nov., api/_lib/partenaires.js) ──────────────
@@ -1476,7 +1501,7 @@ async function partenairesAdmin(req, res) {
     }
     // (25 nov.) « Parrains à verser » (mode virement) : la vue de Julien.
     if (req.query && req.query.vue === 'parrains') { const v = await listeAVerser(); return repondre(res, v.http, v.corps); }
-    if (req.query && req.query.vue === 'parrain') { const v = await vueParrainAdmin(String(req.query.id || ''), { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV && PRIX_PRO_CGV.centimes }); return repondre(res, v.http, v.corps); }
+    if (req.query && req.query.vue === 'parrain') { const v = await vueParrainAdmin(String(req.query.id || ''), { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV && PRIX_PRO_CGV.centimes, extension: PRIX_EXTENSION_CGV.centimes }); return repondre(res, v.http, v.corps); }
     const l = await listeAdmin();
     return repondre(res, l.http, l.corps);
   }
@@ -2723,6 +2748,7 @@ export default async function handler(req, res) {
   if (mode === 'vinted-pris') return m === 'GET' ? vintedPris(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'webhook') return m === 'POST' ? webhook(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'abonnement') return m === 'GET' ? abonnement(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
+  if (mode === 'proprietaire') return m === 'GET' ? proprietaireSeul(req, res) : repondre(res, 405, { erreur: 'GET seulement' });   // (22 déc., admin-visible)
   if (mode === 'checkout') return m === 'POST' ? checkout(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'portail') return m === 'POST' ? portail(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'compte-vendeur') return m === 'POST' ? compteVendeur(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
@@ -2801,8 +2827,9 @@ export default async function handler(req, res) {
     if (!utilisateur) return;
     res.setHeader('Cache-Control', 'no-store');
     // (15 nov.) `&quoi=parcours` : Réglages → Nouveaux comptes (api/_lib/parcours-comptes.js), même garde.
+    // (22 déc., lot admin-stats) `&quoi=stats` dans la même chaîne : api/_lib/admin-stats.js, même garde.
     const quoi = req.query && req.query.quoi;
-    const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : quoi === 'tableau' ? await routeTableauAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'vinted' ? await routeVintedAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'usage' ? await routeUsageAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'technique' ? await routeTechniqueAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1'), fonctions: FONCTIONS_API.length, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } }) : await routePilotage({ utilisateur, prix: { extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CGV.centimes } });
+    const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : quoi === 'tableau' ? await routeTableauAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'vinted' ? await routeVintedAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'usage' ? await routeUsageAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'stats' ? await routeStatsAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'technique' ? await routeTechniqueAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1'), fonctions: FONCTIONS_API.length, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } }) : await routePilotage({ utilisateur, prix: { extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CGV.centimes } });
     return repondre(res, r.code, r.corps);
   }
   if (mode === 'mesures') return (m === 'GET' || m === 'POST') ? mesures(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });

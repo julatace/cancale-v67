@@ -378,10 +378,10 @@ export function SilhouetteV4() {
   if (vendReel() !== 'sneakers') return <svg className="n-v4-silhouette" viewBox="0 0 40 20" aria-hidden="true" data-v4-forme="carton"><path d="M10 7l3-4h14l3 4v12H10z"/></svg>;
   return <svg className="n-v4-silhouette" viewBox="0 0 40 20" aria-hidden="true"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z"/></svg>;
 }
-export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attrs = null }) {
+export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attrs = null, reduire = false }) {   // (22 déc.) `reduire` : la plus petite taille connue qui suffit
   const [ko, setKo] = React.useState(false);
   React.useEffect(() => { setKo(false); }, [src]);
-  const [nette, surCharge] = usePhotoNette(src, taille);
+  const [nette, surCharge] = usePhotoNette(src, taille, { reduire });
   const style = taille ? { width: taille, height: taille, ...(rayon != null ? { borderRadius: rayon } : {}) } : (rayon != null ? { borderRadius: rayon } : undefined);
   return (
     <span className={cx('n-v4-vig', !taille && 'n-v4-vig-plein')} style={style} data-v4-vig={src && !ko ? 'photo' : 'vide'} {...(attrs || {})}>

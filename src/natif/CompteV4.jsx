@@ -15,6 +15,7 @@
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) la marque unique
 import React from 'react';
 import { cx } from './outils.js';
+import { tr } from '../i18n/index.js';
 
 // (15 déc., rendu-sites) Le badge du site : la marque unique (src/plateformes/MarqueSite.jsx), plus une lettre.
 const SITES = { vinted: 'vinted', leboncoin: 'leboncoin', lbc: 'leboncoin', ebay: 'ebay', vestiaire: 'vestiaire', vc: 'vestiaire' };
@@ -103,6 +104,35 @@ export function usePhotoSiteCompte(cle) {
   return cle ? avatars.get(cle) || '' : '';
 }
 
+// (22 déc., Julien : « un badge discret Pro sur l'avatar du compte, partout où les comptes sont listés ») LE TYPE LU de chaque compte
+// (src/comptePro.js : Vinted par son profil, eBay par l'API officielle) — posé par l'app (`poserLecteurTypesPro`), lu une fois.
+// Le badge ne se montre QUE pour un compte LU pro : « pas su » ou particulier ⇒ rien (jamais deviné).
+let typesPro = null;                 // { vinted: { uid: type }, ebay: { ref: type } } une fois lu
+let etatTypes = 'rien', lecteurTypes = null;
+const abonnesTypes = new Set();
+export function poserLecteurTypesPro(fn) { lecteurTypes = typeof fn === 'function' ? fn : null; }
+function chargerTypes() {
+  if (etatTypes !== 'rien' || !lecteurTypes) return;
+  etatTypes = 'encours';
+  Promise.resolve().then(lecteurTypes).then((t) => { typesPro = t && typeof t === 'object' ? t : null; etatTypes = 'lu'; for (const f of abonnesTypes) { try { f(); } catch (_) {} } }, () => { etatTypes = 'passu'; });
+}
+// Le compte est-il LU pro ? `c.type` posé par l'écran (registre eBay) d'abord, sinon la table lue.
+export function compteLuPro(c, t = typesPro) {
+  if (!c) return false;
+  if (c.type === 'pro') return true;
+  if (c.type === 'particulier') return false;
+  const site = String(c.site || 'vinted').toLowerCase();
+  const ref = c.ref != null ? String(c.ref) : (c.uid != null ? String(c.uid) : '');
+  if (!t || !ref) return false;
+  const table = site === 'ebay' ? t.ebay : site === 'vinted' ? t.vinted : null;
+  return !!(table && table[ref] === 'pro');
+}
+function useComptePro(c) {
+  const [, maj] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => { abonnesTypes.add(maj); chargerTypes(); return () => { abonnesTypes.delete(maj); }; }, []);
+  return compteLuPro(c);
+}
+
 export function initialeDe(login) { const s = String(login || '').replace(/^[^0-9a-zA-ZÀ-ÿ]+/, ''); return s ? s.charAt(0).toLocaleUpperCase() : '?'; }
 
 export function AvatarCompte({ compte = null, taille = 28, site = true }) {
@@ -113,12 +143,14 @@ export function AvatarCompte({ compte = null, taille = 28, site = true }) {
   // Un petit avatar sans photo (≤ 22 px) : la marque du site AU CENTRE, à la place de l'initiale — un badge
   // de 12 px y recouvrirait l'initiale (vu au banc rendu-sites, Messages).
   const petitSansPhoto = !!marque && taille <= 22 && !(url && !ko);
+  const pro = useComptePro(c);
   return (
     <span className="n-v4-av vrm-sensible" style={{ '--v4-av': taille + 'px' }} data-v4-av={url && !ko ? 'photo' : 'initiale'} aria-hidden="true">
       {url && !ko ? (PhotoRendu && SITE_PHOTO_VINTED.test(url)
         ? <PhotoRendu src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} repli={<b>{initialeDe(c.login)}</b>} onError={() => setKo(true)}/>
         : <img src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} referrerPolicy="no-referrer" onError={() => setKo(true)}/>) : petitSansPhoto ? <MarqueSite site={marque} taille={12}/> : <b>{initialeDe(c.login)}</b>}
       {marque && !petitSansPhoto ? <i className="n-v4-av-site" data-v4-av-site={marque}><MarqueSite site={marque} taille={12}/></i> : null}
+      {pro && taille > 22 ? <i className="n-v4-av-pro" data-v4-av-pro="">{tr('cpro.badge')}</i> : null}
     </span>
   );
 }

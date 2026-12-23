@@ -2747,3 +2747,6 @@ Julien ; S8b/S10b (plus rien reçu ⇒ sonne) ; mutation `rien-ne-manque` ajout�
 Non traité : la cause du double envoi (deux e-mails identiques à 19:00) n'est pas mesurée.
 
 - **16 déc. · Connexion : mot de passe 10 signes, déconnexion fermée chez Supabase, lien muet** · `2026-12-16-securite-connexion.md` · geste : réglages Supabase §4.
+
+### Déplacé de CLAUDE.md §9 le 22 déc. (taille)
+- **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.

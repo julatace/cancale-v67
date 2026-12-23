@@ -21,6 +21,9 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+// (22 déc., précompte eBay) Le CA eBay est publié PAR COMPTE (`compteEbay: identiteCompteVente('ebay', e)`, src/plateformes.js) :
+// le bloc exécuté seul n'a pas cet import ; la règle du compte est jugée par audit-urssaf-precompte.cjs.
+const STUB_COMPTE = "var identiteCompteVente = (typeof identiteCompteVente === 'function') ? identiteCompteVente : (() => null);\n";
 const RACINE = path.join(__dirname, '..');
 const SRC = require("./_source-app.cjs").sourceAppDe(path.join(RACINE, 'src', 'App.jsx'));
 // (revue argent, 20 oct.) la règle d'engagement eBay que ventesDeclarables
@@ -64,7 +67,7 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
     },
   };
   const EXPORTE = "\n;Object.assign(this, { tauxUrssaf, moisDeVente, venteFinalisee, caUrssafParMois });";
-  vm.createContext(ctx); vm.runInContext((/const montantCommandeLu = /.test(bloc) ? '' : (ENGAGEE_SRC.match(/const montantCommandeLu = [\s\S]*?\n\};\n/) || [''])[0]) + bloc + EXPORTE, ctx);
+  vm.createContext(ctx); vm.runInContext(STUB_COMPTE + (/const montantCommandeLu = /.test(bloc) ? '' : (ENGAGEE_SRC.match(/const montantCommandeLu = [\s\S]*?\n\};\n/) || [''])[0]) + bloc + EXPORTE, ctx);
 
   // Les statuts RÉELLEMENT présents en base (relevé du 2 septembre).
   const cas = [
@@ -106,13 +109,13 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
   // Le taux est un réglage, pas une constante.
   const ctx2 = Object.assign({}, ctx);
   ctx2.load = (k, d) => (k === 'vinted_urssaf_taux' ? '12,3' : d);
-  vm.createContext(ctx2); vm.runInContext(bloc + EXPORTE, ctx2);
+  vm.createContext(ctx2); vm.runInContext(STUB_COMPTE + bloc + EXPORTE, ctx2);
   ctx2.tauxUrssaf() === 12.3
     ? ok('le taux de cotisations vient du réglage (virgule acceptée)')
     : nok('le taux vient du réglage', 'obtenu ' + ctx2.tauxUrssaf());
   const ctx3 = Object.assign({}, ctx);
   ctx3.load = (k, d) => (k === 'vinted_urssaf_taux' ? 'nawak' : d);
-  vm.createContext(ctx3); vm.runInContext(bloc + EXPORTE, ctx3);
+  vm.createContext(ctx3); vm.runInContext(STUB_COMPTE + bloc + EXPORTE, ctx3);
   ctx3.tauxUrssaf() === 12.4   // (27 oct.) le défaut est le taux officiel de l'achat-revente
     ? ok('un taux illisible retombe sur le défaut, jamais sur zéro')
     : nok('un taux illisible retombe sur le défaut', 'obtenu ' + ctx3.tauxUrssaf());
@@ -137,7 +140,7 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
   let r = null;
   try {
     vm.createContext(ctxP);
-    vm.runInContext(lbcSrc + '\n' + bloc + "\n;Object.assign(this, { ventesDeclarables, caDeclarableParMois, caUrssafParMois });", ctxP);
+    vm.runInContext(STUB_COMPTE + lbcSrc + '\n' + bloc + "\n;Object.assign(this, { ventesDeclarables, caDeclarableParMois, caUrssafParMois });", ctxP);
     const VINTED = [
       { transaction_id: 1, date: '2026-09-10T12:00:00+02:00', price: { amount: '80.0' }, status: 'Commande finalisée' },
       { transaction_id: 2, date: '2026-09-11T12:00:00+02:00', price: { amount: '45.0' }, status: 'Paiement validé' },
@@ -205,7 +208,7 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
   };
   try {
     vm.createContext(c);
-    vm.runInContext(lbcSrc + '\n' + bloc + "\n;Object.assign(this, { ventesDeclarables, caDeclarableParMois });", c);
+    vm.runInContext(STUB_COMPTE + lbcSrc + '\n' + bloc + "\n;Object.assign(this, { ventesDeclarables, caDeclarableParMois });", c);
     const V = [
       { transaction_id: 21, date: '2026-09-02T12:00:00+02:00', price: { amount: '50.0' }, status: 'Commande finalisée', _acc: { vinted_user_id: 'garde' } },
       { transaction_id: 22, date: '2026-09-03T12:00:00+02:00', price: { amount: '70.0' }, status: 'Commande finalisée', _acc: { vinted_user_id: 'exclu' } },
@@ -284,7 +287,7 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
   };
   try {
     vm.createContext(c);
-    vm.runInContext(lbcSrc + '\n' + bloc + "\n;Object.assign(this, { ventesDeclarables, caDeclarableParMois });", c);
+    vm.runInContext(STUB_COMPTE + lbcSrc + '\n' + bloc + "\n;Object.assign(this, { ventesDeclarables, caDeclarableParMois });", c);
     const V = [
       { transaction_id: 11, date: '2026-08-28T12:00:00+02:00', price: { amount: '90.0' }, status: 'Commande finalisée' },
       { transaction_id: 12, date: '2026-09-02T12:00:00+02:00', price: { amount: '40.0' }, status: 'Commande finalisée' },
@@ -358,7 +361,7 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
   const essaie = (nom, f) => { try { f(); } catch (e) { nok(nom, 'a levé : ' + e.message); } };
   essaie('le registre des déclarations s\'exécute', () => {
     vm.createContext(c);
-    vm.runInContext(lbcSrc + '\n' + bloc + "\n;Object.assign(this, { ventesDeclarables, caDeclarableParMois });", c);
+    vm.runInContext(STUB_COMPTE + lbcSrc + '\n' + bloc + "\n;Object.assign(this, { ventesDeclarables, caDeclarableParMois });", c);
     // 11 : vendue fin août, versée en septembre — déclarée en AOÛT (ancienne règle).
     // 14 : versée en août, absente de la déclaration d'août ⇒ à régulariser.
     // 15 : versée en septembre, rien de déclaré pour septembre ⇒ normale.
@@ -458,7 +461,7 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
   const essaie = (nom, f) => { try { f(); } catch (e) { nok(nom, 'a levé : ' + e.message); } };
   try {
     vm.createContext(c);
-    vm.runInContext(lbcSrc + '\n' + bloc + "\n;Object.assign(this, { ventesDeclarables, caDeclarableParMois, joursVenduRecu, ymDeTs });"
+    vm.runInContext(STUB_COMPTE + lbcSrc + '\n' + bloc + "\n;Object.assign(this, { ventesDeclarables, caDeclarableParMois, joursVenduRecu, ymDeTs });"
       + "\ntry { Object.assign(this, { recuDuMois, lectureIncomplete }); } catch (_) {}", c);
   } catch (e) { nok('la règle se charge', e.message); }
 
@@ -571,7 +574,7 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
     const run = (declarables, lbcLu, ebayCmd) => {
       // (1er nov.) + `ventesVc` (les ventes Vestiaire, lues à part) : aucune ici.
       c.__arg = { declarables, lbcLu, lbcVentes: { ventes: [{ txId: 'A', isSeller: true, price: 7500, stepLabel: 'Paiement effectué', dateVente: '2026-10-02T10:00:00+02:00', title: 'lbc' }] }, ebayCmd, declUrssaf: {}, ventesVc: [], excluAutre: null, ventesImp: [] };   // (11 nov.) + les ventes importées (Paramètres → Importer) : aucune ici   // (3 nov.) aucun compte d'un autre site écarté
-      return vm.runInContext(`(() => { const { declarables, lbcLu, lbcVentes, ebayCmd, declUrssaf, ventesVc, excluAutre, ventesImp } = __arg; const datesLbc = {}; const avecDatesLbc = (v) => v; const ventesAilleursDe = () => []; /* (12 nov.) « vendu ailleurs » : aucune ici */ return (${corps})(); })()`, c);
+      return vm.runInContext(STUB_COMPTE + `(() => { const { declarables, lbcLu, lbcVentes, ebayCmd, declUrssaf, ventesVc, excluAutre, ventesImp } = __arg; const datesLbc = {}; const avecDatesLbc = (v) => v; const ventesAilleursDe = () => []; /* (12 nov.) « vendu ailleurs » : aucune ici */ return (${corps})(); })()`, c);
     };
     const EB = [{ orderId: 'E1', orderPaymentStatus: 'PAID', creationDate: '2026-10-03T10:00:00.000Z', pricingSummary: { total: { value: '72.00', currency: 'EUR' } }, paymentSummary: { totalDueSeller: { value: '66.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '6.00', currency: 'EUR' } }];
     const pasSu = run(null, true, EB);

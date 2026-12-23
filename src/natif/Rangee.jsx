@@ -39,6 +39,7 @@
 //
 // `Vignette` : la photo (rayon 10) ; sans photo ⇒ un fond calme et l'icône « image » (jamais un trou).
 // `Interrupteur` : l'interrupteur seul, pour un usage hors rangée (rare).
+import { photoAssez, facteurEcran } from '../photoTaille.js';
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { cx, mouvementReduit } from './outils.js';
@@ -56,7 +57,10 @@ import { Interrupteur } from './Interrupteur.jsx';
 let _Photo = null;
 export function poserPhoto(f) { _Photo = typeof f === 'function' ? f : null; }
 export function photoParApp(src) { try { return src && _Photo ? _Photo(src) : null; } catch (_) { return null; } }
-export function Vignette({ src = '', alt = '', taille = 56, icone = null, image: imageDonnee = null, className = '' }) {
+export function Vignette({ src: srcRecu = '', alt = '', taille = 56, icone = null, image: imageDonnee = null, className = '', reduire = false }) {
+  // (22 déc., stock-rapide) `reduire` : la plus petite taille DÉJÀ LUE du même fichier qui suffit (`photoAssez`) — une liste de 3 000
+  // articles ne télécharge pas des f800 pour des vignettes de 56 pt.
+  const src = reduire && srcRecu ? photoAssez(srcRecu, Math.ceil(facteurEcran() * (Number(taille) || 56))) : srcRecu;
   const image = imageDonnee || photoParApp(src);
   const [rate, setRate] = React.useState(false);
   React.useEffect(() => { setRate(false); }, [src]);

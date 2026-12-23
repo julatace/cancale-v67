@@ -92,6 +92,7 @@ export default {
   "lat.comptes": {"one": "{n} cuenta de Vinted", "other": "{n} cuentas de Vinted"},
   "ext.maj.titre": "Hay una actualización lista",
   "ext.maj.texte": "Se instala en tu navegador; tus ajustes se quedan.",
+  "ext.maj.autorisation": "Chrome pedirá permitir los sitios de Vinted de otros países del euro: acepta, nada más cambia.",
   "ext.maj.retard": "Esta versión es demasiado antigua para actuar desde VRM.",
   "ext.maj.bouton": "Actualizar ({de} → {a})",
   "majext.titre": "Actualiza tu extensión",

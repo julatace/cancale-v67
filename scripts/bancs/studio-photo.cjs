@@ -308,7 +308,10 @@ const mots = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
         // fond qui ne porte aucune image. Il est mis à part seulement s'il ne contient RIEN de l'image (ni `data:image`, ni base64, ni
         // un corps de plus de 4 Ko) ; toute autre requête, et toute requête qui porterait l'image, reste rouge.
         const fondEbay = (r) => r.m === 'POST' && /^https?:\/\/(localhost|127\.)[^/]*\/api\/ebay(\?|$)/.test(r.url) && !/data:image|base64|iVBORw0KGgo/i.test(r.corps || '') && String(r.corps || '').length < 4096;
-        const sortis = journal.slice(avantImport).filter((r) => (r.m !== 'GET' || !/^https?:\/\/(localhost|127\.|[a-z0-9]+\.supabase\.co\/)/.test(r.url)) && !fondEbay(r));
+        // (22 déc.) Le lot ANONYME des mesures d'usage (src/mesuresCollecte.js, une fois par minute, des comptes dans des cases
+        // fermées) part vers SA route : ni image ni base64, court — comme la veille eBay, il ne porte rien de la photo.
+        const lotMesures = (r) => r.m === 'POST' && /^https?:\/\/(localhost|127\.)[^/]*\/api\/compte\?mode=mesures(&|$)/.test(r.url) && !/data:image|base64|iVBORw0KGgo|blob:/i.test(r.corps || '') && String(r.corps || '').length < 4096;
+        const sortis = journal.slice(avantImport).filter((r) => (r.m !== 'GET' || !/^https?:\/\/(localhost|127\.|[a-z0-9]+\.supabase\.co\/)/.test(r.url)) && !fondEbay(r) && !lotMesures(r));
         dit(sortis.length === 0, 'l’image importée ne part NULLE PART pendant l’aperçu', sortis.map((r) => r.m + ' ' + r.url).slice(0, 3).join(' '));
         const ombre0 = await pg.locator('[data-tuto-ombre]').getAttribute('data-tuto-ombre');
         await pg.locator('[data-tuto-ombre]').click();
