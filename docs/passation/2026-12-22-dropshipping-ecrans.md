@@ -43,14 +43,20 @@ Branche `claude/dropshipping-ecrans-22dec` (partie de `claude/dropshipping-22dec
 déprécié (fin le 30 juin 2027 → Inventory/Listing API) ; 2 000 révisions par mois et par annonce.
 
 ## Vérifié
-- `node scripts/audit-ebay-lots.cjs` : 81 contrôles ; `--prouve` : 31 mutations toutes rouges (dont 9 nouvelles : quantité
+- `node scripts/audit-ebay-lots.cjs` : 82 contrôles ; `--prouve` : 31 mutations toutes rouges (dont 9 nouvelles : quantité
   comparée, brouillon écrasé, GPSR hors UE, fiche incomplète envoyée, non payée surveillée, frais du retour devinés, écart
   partiel, doublon du catalogue, modèle du vendeur pas en premier).
 - Verts : `audit-traduction`, `audit-quoi-de-neuf`, `audit-fonctions-api` (12), `audit-espace-ebay`,
   `audit-ebay-accompagnement`, `audit-icones`, `audit-boutons`, `audit-style-vintex`, `audit-coherence`,
   `audit-article-pas-paire`, `audit-vocabulaire-article`.
-- Banc `scripts/bancs/ebay-outils.cjs` (vraie route `api/ebay.js` exécutée contre un faux eBay) : 390 tactile et 1512, clair et
-  sombre — voir le résultat ci-dessous.
+- Banc `scripts/bancs/ebay-outils.cjs` (vraie route `api/ebay.js` exécutée contre un faux eBay : niveau, limites, frais du mois,
+  coûts, Dropshipping, GPSR ; transporteurs, rupture, argent, retours, commande à la forme des modules serveur) : 390 tactile et
+  1512, clair et sombre — **vert** (80 contrôles), captures regardées. `VUES=390-clair` pour une seule vue.
+- Le banc a ÉCHOUÉ sur du vrai code avant d'être vert, et chaque fois c'était un vrai défaut corrigé : l'écran Outils tombait sur
+  le garde-fou (`FAMILLES_NIV` non importée) ; les interrupteurs (Dropshipping, « aucun avertissement ») et le segment « Mois
+  dernier » ne marchaient pas (API des composants : `interrupteur={{ actif, onChange }}`, options `{ cle }`) ; la fiche GPSR
+  sans nom disait « tout manque » (le nom du fabricant en tient lieu maintenant). Relus à l'écran : date promise écrite deux
+  fois, pluriels (« 1 commandes »), avertissement tronqué, phrases collées au bord des feuilles — corrigés.
 
 ## Ce qu'il faut savoir
 - **Hérité, pas de ce lot** : `audit-offres-serveur` (8 rouges) et `audit-offres-finales` (M0) sont rouges à cause du commit
