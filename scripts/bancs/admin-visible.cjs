@@ -68,25 +68,38 @@ async function scenario(nav, W, sc) {
       dit(W < 600 ? /^Admin$/.test(lib) : /^Administration$/.test(lib), `${nom} : elle se nomme « ${W < 600 ? 'Admin' : 'Administration'} » (un mot entier dans la tuile)`, lib);
       const coupe = await pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getBoundingClientRect().width > 0); if (!e) return true; const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (!/Admin/.test(n.textContent)) continue; const r = document.createRange(); r.selectNodeContents(n); const lignes = new Set([...r.getClientRects()].map((x) => Math.round(x.top))); if (lignes.size > 1) return true; } return false; }, SEL_ENTREE);
       dit(!coupe, `${nom} : le nom tient sur une ligne`);
+      // (23 déc., parametres-coherence) « Admin » a SON groupe « Propriétaire » : en tête du Menu au téléphone, nommé dans la colonne.
+      const grp = await pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getBoundingClientRect().width > 0); const g = e && e.closest('[data-n-menu-groupe], [data-nav-groupe], [data-n-groupe]'); const tous = [...document.querySelectorAll('[data-n-menu-groupe]')].filter((x) => x.getBoundingClientRect().width > 0).map((x) => x.getAttribute('data-n-menu-groupe')); return { g: g ? (g.getAttribute('data-n-menu-groupe') || g.getAttribute('data-nav-groupe') || g.getAttribute('data-n-groupe')) : '', tous }; }, SEL_ENTREE);
+      if (W < 600) dit(grp.g === 'proprietaire' && grp.tous[0] === 'proprietaire', `${nom} : « Admin » est dans le groupe « Propriétaire », en tête du Menu`, JSON.stringify(grp));
       const h = await pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getBoundingClientRect().width > 0); return e ? e.getBoundingClientRect().height : 0; }, SEL_ENTREE);
       dit(h >= (W < 600 ? 44 : 32), `${nom} : cible ≥ ${W < 600 ? 44 : 32} px`, h);
       await pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.getBoundingClientRect().width > 0); e.click(); }, SEL_ENTREE);
       const ecran = await attendre(() => pg.evaluate(() => { const e = document.querySelector('[data-admin-ecran]'); return e ? e.getAttribute('data-admin-ecran') : ''; }).then((v) => v === 'oui'), 10000);
       dit(ecran, `${nom} : un toucher ouvre l'écran Administration`);
       const onglets = await pg.evaluate(() => [...document.querySelectorAll('[data-admin-onglet]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getAttribute('data-admin-onglet')));
-      dit(onglets.join(',') === 'pilotage,stats,usage,technique,paiements', `${nom} : ses cinq onglets (dont « Stats », lot admin-stats)`, onglets.join(','));
+      // (23 déc., parametres-coherence) Des SECTIONS nommées (rangées à chevron) au lieu de six onglets : au téléphone la liste puis la
+      // section, à l'ordinateur la liste à gauche et la section à droite. `data-admin-onglet` garde la clé d'hier.
+      dit(onglets.join(',') === 'pilotage,paiements,stats,affiliation,usage,technique', `${nom} : ses six sections, dans l'ordre (Comptes et abonnés d'abord)`, onglets.join(','));
+      const petites = await pg.evaluate(() => [...document.querySelectorAll('[data-admin-onglet], [data-admin-autres-ouvrir]')].filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height < 44).map((e) => e.getAttribute('data-admin-onglet') || 'autres'));
+      dit(!petites.length, `${nom} : chaque section est une rangée entière d'au moins 44 px`, petites.join(','));
+      const ouvrirSection = async (k) => {
+        await pg.evaluate(() => { const r = document.querySelector('[data-admin-retour-liste]'); if (r && r.getBoundingClientRect().width > 0) r.click(); });
+        await pg.waitForTimeout(150);
+        await pg.evaluate((x) => { const e = document.querySelector(`[data-admin-onglet="${x}"]`); if (e) e.click(); }, k);
+      };
       await pg.waitForTimeout(1200);
       await capture(pg, `${nom}-ecran`);
       // Un autre onglet se montre.
-      await pg.evaluate(() => { const e = document.querySelector('[data-admin-onglet="technique"]'); if (e) e.click(); });
+      await ouvrirSection('technique');
       const tech = await attendre(() => visible(pg, '[data-admin-panneau="technique"]'), 6000);
-      dit(tech, `${nom} : l'onglet « Technique » montre son panneau`);
+      dit(tech, `${nom} : la section « Santé du service » montre son panneau`);
+      if (W < 600) { const seule = await pg.evaluate(() => !document.querySelector('[data-admin-sections]')); dit(seule, `${nom} : au téléphone, la section ouverte occupe l'écran (la liste revient par « ‹ Administration »)`); }
       // (admin-stats) L'onglet « Stats » monte l'écran des statistiques (onze onglets, dont « Coûts et recettes »).
-      await pg.evaluate(() => { const e = document.querySelector('[data-admin-onglet="stats"]'); if (e) e.click(); });
+      await ouvrirSection('stats');
       const stats = await attendre(() => visible(pg, '[data-admin-panneau="stats"] [data-admin-stats]'), 10000);
-      dit(stats, `${nom} : l'onglet « Stats » montre les statistiques`);
-      const depasse = await pg.evaluate(() => { const s = document.querySelector('[data-admin-onglet="paiements"]'); if (!s) return 'absent'; const b = s.getBoundingClientRect(); return b.right > window.innerWidth + 0.5 ? b.right : ''; });
-      dit(!depasse, `${nom} : les cinq onglets tiennent dans la largeur`, depasse);
+      dit(stats, `${nom} : la section « Statistiques » montre les statistiques`);
+      const depasse = await pg.evaluate(() => { const d = document.documentElement; return d.scrollWidth > window.innerWidth + 1 ? d.scrollWidth : ''; });
+      dit(!depasse, `${nom} : rien ne déborde en largeur`, depasse);
       await pg.waitForTimeout(1500);
       await capture(pg, `${nom}-stats`);
     }
