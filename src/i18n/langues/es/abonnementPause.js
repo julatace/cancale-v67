@@ -13,7 +13,7 @@ export default {
   "abopause.erreur": "No ha cambiado nada. Inténtalo de nuevo en un momento.",
   "abopause.posee": "Pausa guardada. Se reanuda el {date}.",
   "abopause.reprendre.titre": "¿Reanudar ahora?",
-  "abopause.reprendre.desc": "{prix} cobrados hoy, tu precio congelado. Tu mes empieza hoy y VRM vuelve enseguida.",
+  "abopause.reprendre.desc": "{prix} pagados hoy, tu precio congelado. Tu mes empieza hoy y VRM vuelve enseguida.",
   "abopause.reprendre.ok": "Reanudar ahora",
   "abopause.annulerGeste": "Ahora no",
   "abopause.annuler.titre": "¿Anular la pausa?",

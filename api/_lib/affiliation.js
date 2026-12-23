@@ -281,6 +281,18 @@ async function lireT(chemin) {
     return Array.isArray(j) ? { ok: true, lignes: j } : { ok: false, absent: false };
   } catch (_) { return { ok: false, absent: false }; }
 }
+// (23 déc., chasse-bugs) TOUT, par pages de 1 000 avec un ordre stable (Supabase coupe à 1 000 lignes sans le dire, §4.5) :
+// le tableau, le relevé et les virements comptent TOUTES les lignes. Une page ratée ⇒ la lecture entière est ratée.
+async function lireTout(chemin, ordre) {
+  const tout = [];
+  for (let page = 0; page < 200; page++) {
+    const r = await lireT(`${chemin}&order=${ordre}&limit=1000&offset=${page * 1000}`);
+    if (!r.ok) return r;
+    tout.push(...r.lignes);
+    if (r.lignes.length < 1000) return { ok: true, lignes: tout };
+  }
+  return { ok: false, absent: false };
+}
 async function ecrire(methode, chemin, corps, prefer) {
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL()}/rest/v1/${chemin}`, { method: methode, headers: { ...sbCle(service()), 'Content-Type': 'application/json', Prefer: prefer || 'return=minimal' }, body: JSON.stringify(corps) });
@@ -408,22 +420,22 @@ async function comptesVrm() {
 }
 export async function donneesTableau() {
   const [partenaires, pFilleuls, commissions, pVersements, codesParrain, parrainages, gains, rVersements, abos, alias, clics, pClics, comptes] = await Promise.all([
-    lireT('partenaires?id=not.is.null&select=id,code,nom,contact,type,pause_le,acces_compte,connect_compte,connect_pret&limit=5000'),
-    lireT('partenaire_filleuls?filleul=not.is.null&select=filleul,partenaire,inscrit&limit=50000'),
-    lireT('partenaire_commissions?facture=not.is.null&select=partenaire,filleul,mois,montant_centimes,facture_centimes,rembourse_centimes,paye_le,due_le,annulee_le,annulee_raison&limit=100000'),
-    lireT('partenaire_versements?partenaire=not.is.null&select=partenaire,mois,montant_centimes,verse_le&limit=50000'),
-    lireT('parrainage_codes?owner=not.is.null&select=owner,code&limit=50000'),
-    lireT('parrainages?filleul=not.is.null&select=filleul,parrain,inscrit,refus&limit=50000'),
-    lireT('parrainage_gains?facture=not.is.null&select=parrain,filleul,mois,montant_centimes,facture_centimes,rembourse_centimes,paye_le,due_le,annulee_le,annulee_raison,credite_le,credit_centimes&limit=100000'),
-    lireT('parrainage_versements?parrain=not.is.null&select=parrain,montant_centimes,verse_le&limit=50000'),
-    lireT('abonnements?owner=not.is.null&statut=in.(active,trialing,past_due)&select=owner&limit=50000'),
-    lireT('affiliation_codes?code=not.is.null&select=code,sorte,cible,canal,principal&limit=50000'),
-    lireT('affiliation_clics?code=not.is.null&select=code,jour,n&limit=100000'),
-    lireT('partenaire_clics?partenaire=not.is.null&select=partenaire,jour,n&limit=100000'),
+    lireTout('partenaires?id=not.is.null&select=id,code,nom,contact,type,pause_le,acces_compte,connect_compte,connect_pret', 'id.asc'),
+    lireTout('partenaire_filleuls?filleul=not.is.null&select=filleul,partenaire,inscrit', 'filleul.asc'),
+    lireTout('partenaire_commissions?facture=not.is.null&select=partenaire,filleul,mois,montant_centimes,facture_centimes,rembourse_centimes,paye_le,due_le,annulee_le,annulee_raison', 'facture.asc'),
+    lireTout('partenaire_versements?partenaire=not.is.null&select=partenaire,mois,montant_centimes,verse_le', 'id.asc'),
+    lireTout('parrainage_codes?owner=not.is.null&select=owner,code', 'code.asc'),
+    lireTout('parrainages?filleul=not.is.null&select=filleul,parrain,inscrit,refus', 'filleul.asc'),
+    lireTout('parrainage_gains?facture=not.is.null&select=parrain,filleul,mois,montant_centimes,facture_centimes,rembourse_centimes,paye_le,due_le,annulee_le,annulee_raison,credite_le,credit_centimes', 'facture.asc'),
+    lireTout('parrainage_versements?parrain=not.is.null&select=parrain,montant_centimes,verse_le', 'id.asc'),
+    lireTout('abonnements?owner=not.is.null&statut=in.(active,trialing,past_due)&select=owner', 'owner.asc'),
+    lireTout('affiliation_codes?code=not.is.null&select=code,sorte,cible,canal,principal', 'code.asc'),
+    lireTout('affiliation_clics?code=not.is.null&select=code,jour,n', 'code.asc,jour.asc'),
+    lireTout('partenaire_clics?partenaire=not.is.null&select=partenaire,jour,n', 'partenaire.asc,jour.asc'),
     comptesVrm(),
   ]);
   // Le taux propre à chaque lien (072) : lu à part (colonne absente avant la 072 ⇒ taux commun).
-  const taux = await lireT('partenaires?id=not.is.null&select=id,pourcentage&limit=5000');
+  const taux = await lireTout('partenaires?id=not.is.null&select=id,pourcentage', 'id.asc');
   const ps = liste(partenaires);
   if (ps && taux.ok) { const t = new Map(taux.lignes.map((x) => [String(x.id), x.pourcentage])); for (const p of ps) p.pourcentage = t.get(String(p.id)) ?? null; }
   return {
@@ -502,7 +514,7 @@ export async function lireJournal() {
   return r.ok ? r.lignes : r.absent ? [] : null;
 }
 export async function lireAttributions() {
-  const r = await lireT('affiliation_attributions?owner=not.is.null&select=owner,utm_source,utm_campaign,lien_sorte,lien_code&limit=100000');
+  const r = await lireTout('affiliation_attributions?owner=not.is.null&select=owner,utm_source,utm_campaign,lien_sorte,lien_code', 'owner.asc');
   return r.ok ? r.lignes : r.absent ? [] : null;
 }
 export { lireT as _lireT, ecrire as _ecrire };

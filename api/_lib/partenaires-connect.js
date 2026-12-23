@@ -36,6 +36,19 @@ async function lireT(chemin) {
     return Array.isArray(j) ? { ok: true, lignes: j } : { ok: false, absent: false };
   } catch (_) { return { ok: false, absent: false }; }
 }
+// (23 déc., chasse-bugs) TOUT, par pages de 1 000 avec un ORDRE stable (Supabase coupe à 1 000 lignes sans le dire, §4.5) :
+// le montant d'un virement se calcule sur TOUTES les commissions et TOUS les versements — une page coupée ⇒ argent faux.
+// Une page ratée ⇒ { ok: false } (rien n'est versé sur une lecture partielle).
+async function lireTout(chemin, ordre) {
+  const tout = [];
+  for (let page = 0; page < 200; page++) {
+    const r = await lireT(`${chemin}&order=${ordre}&limit=1000&offset=${page * 1000}`);
+    if (!r.ok) return r;
+    tout.push(...r.lignes);
+    if (r.lignes.length < 1000) return { ok: true, lignes: tout };
+  }
+  return { ok: false, absent: false };
+}
 async function ecrire(methode, chemin, corps, prefer) {
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL()}/rest/v1/${chemin}`, { method: methode, headers: { ...sbCle(service()), 'Content-Type': 'application/json', Prefer: prefer || 'return=minimal' }, body: JSON.stringify(corps) });
@@ -213,14 +226,14 @@ export async function passagePartenaires({ maintenant = Date.now(), envoyerMail 
   const proprio = await lireT('vrm_reglages?cle=eq.proprietaire&select=valeur&limit=1');
   const julien = proprio.ok && proprio.lignes[0] && UUID.test(String(proprio.lignes[0].valeur || '')) ? String(proprio.lignes[0].valeur) : '';
   const dire = async (owner, cs, ct, vars) => { if (!envoyerMailCle || !UUID.test(String(owner || ''))) return false; try { return !!(await envoyerMailCle(owner, cs, ct, vars)); } catch (_) { return false; } };
-  const ps = await lireT('partenaires?id=not.is.null&select=id,code,type,pause_le,acces_compte,acces_echeance,acces_ferme_le,acces_raison,prevenu_j7_le,prevenu_j0_le,connect_compte,connect_pret&limit=5000');
+  const ps = await lireTout('partenaires?id=not.is.null&select=id,code,type,pause_le,acces_compte,acces_echeance,acces_ferme_le,acces_raison,prevenu_j7_le,prevenu_j0_le,connect_compte,connect_pret', 'id.asc');
   if (!ps.ok) return { ...out, fait: ps.absent, raison: ps.absent ? 'sans-069' : 'pas-su' };
   for (const p of ps.lignes) {
     if (typePartenaire(p) === 'interne') continue;
     const [com, ver, trs] = await Promise.all([
-      lireT(`partenaire_commissions?partenaire=eq.${enc(p.id)}&select=facture,partenaire,filleul,mois,montant_centimes,facture_centimes,rembourse_centimes,paye_le,due_le,annulee_le,annulee_raison&limit=10000`),
-      lireT(`partenaire_versements?partenaire=eq.${enc(p.id)}&select=mois,montant_centimes,verse_le&limit=10000`),
-      lireT(`partenaire_transferts?partenaire=eq.${enc(p.id)}&select=cle,etat&limit=10000`),
+      lireTout(`partenaire_commissions?partenaire=eq.${enc(p.id)}&select=facture,partenaire,filleul,mois,montant_centimes,facture_centimes,rembourse_centimes,paye_le,due_le,annulee_le,annulee_raison`, 'facture.asc'),
+      lireTout(`partenaire_versements?partenaire=eq.${enc(p.id)}&select=mois,montant_centimes,verse_le`, 'id.asc'),
+      lireTout(`partenaire_transferts?partenaire=eq.${enc(p.id)}&select=cle,etat`, 'cle.asc'),
     ]);
     if (!com.ok) continue;                              // pas su ⇒ rien d'écrit pour lui (demain)
     // 1. La règle du premier mois.
@@ -266,8 +279,8 @@ export async function passagePartenaires({ maintenant = Date.now(), envoyerMail 
   // 3. Les parrains (« les petits ») en mode virement : la même décision, le même chemin, le même interrupteur.
   if (reg.versementAuto && listeParrains) {
     const lp = await listeParrains();
-    const cx = await lireT('parrainage_connect?parrain=not.is.null&select=parrain,connect_compte,connect_pret&limit=10000');
-    const trs = await lireT('parrainage_transferts?cle=not.is.null&select=cle,parrain,etat&limit=10000');
+    const cx = await lireTout('parrainage_connect?parrain=not.is.null&select=parrain,connect_compte,connect_pret', 'parrain.asc');
+    const trs = await lireTout('parrainage_transferts?cle=not.is.null&select=cle,parrain,etat', 'cle.asc');
     if (lp && lp.ok && cx.ok && trs.ok) {
       const comptes = new Map(cx.lignes.map((x) => [String(x.parrain), x]));
       for (const x of lp.parrains || []) {
