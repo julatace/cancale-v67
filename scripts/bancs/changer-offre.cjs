@@ -74,7 +74,7 @@ const lire = (pg) => pg.evaluate(() => {
     : (btnFerme ? { raison: 'compta', cible: btnFerme.getAttribute('data-calculs-ferme-offre'), forme: 'calculs-ferme' } : null);
   return { porte: porte ? porte.getAttribute('data-porte-compta') : (c ? 'ferme' : 'ouvert'), carte: c, gabaritFaux, nMontants: montants.length, montants: montants.slice(0, 4) };
 });
-
+const aller = (pg, q) => pg.evaluate((q) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })), q);
 const attendreArgent = (pg, ferme) => pg.waitForFunction((ferme) => {
   const c = !!document.querySelector('[data-porte-compta="ferme"] [data-proposer-offre], [data-calculs-ferme] [data-calculs-ferme-offre]');
   if (ferme) return c;
