@@ -40,6 +40,7 @@ const MUTATIONS = {
   plancher: ['src/ebay/marketing.js', "if (g.raisons.includes('zero') || g.raisons.includes('plancher'))", 'if (false)'],
   defaut: ['src/ebay/marketing.js', 'promo: Object.freeze({ actif: false, plafond: null })', 'promo: Object.freeze({ actif: true, plafond: 100 })'],
   plafond: ['src/ebay/marketing.js', 'if (t > r.promo.plafond) return', 'if (false) return'],
+  campagnecoupee: ['api/_lib/ebay-marketing.js', '(hausse(b) ? await budget(ctx) : null)', '(await budget(ctx))'],
   garde: ['api/ebay.js', 'promouvoir:(ctx)=>marketingEbay.promouvoir(b,ctx),', 'promouvoir:(ctx)=>apresVenteEbay.promouvoir(b,ctx),'],
 };
 if (MUT) {
@@ -243,12 +244,23 @@ const ecrituresMarketing = (j) => j.filter((x) => x.m === 'POST' && x.u.includes
     reset(); await allumer('8');
     lignes = lignes.filter((r) => r.id !== 'ebay_pub_budget');
     const r = await app({ action: 'promouvoir', listingId: A, taux: '6', confirme: true });
-    dit(r.code === 409 && r.j.reason === 'plafond-absent' && /dépense/.test(r.j.error) && !ecrituresMarketing(r.journal).length, 'C6 sans SON plafond de dépense ⇒ 409, AUCUNE écriture chez eBay', JSON.stringify({ c: r.code, j: r.j }));
+    dit(r.code === 409 && r.j.reason === 'plafond-absent' && /plafond/.test(r.j.error) && !ecrituresMarketing(r.journal).length, 'C6 sans SON plafond de dépense ⇒ 409, AUCUNE écriture chez eBay', JSON.stringify({ c: r.code, j: r.j }));
     lignes.push({ owner: J, id: 'ebay_pub_budget', data: { plafondC: 900 } });   // 9 € ; dépensé ce mois : 6 € + 4 € = 10 €
     const r2 = await app({ action: 'promouvoir', listingId: A, taux: '6', confirme: true });
     dit(r2.code === 409 && r2.j.reason === 'plafond-atteint' && !ecrituresMarketing(r2.journal).length, 'C7 dépense du mois (10 €) ≥ SON plafond (9 €) ⇒ 409, rien envoyé', JSON.stringify({ c: r2.code, j: r2.j }));
     const r3 = await app({ action: 'pubbudgetlire' });
     dit(r3.code === 200 && r3.j.depenseC === 1000 && r3.j.plafondC === 900 && r3.j.refus === 'plafond-atteint', 'C8 la route rend la dépense lue et SON plafond', JSON.stringify(r3.j));
+  });
+  await essaie('C ter. une campagne qui tourne n’est jamais coupée faute de plafond', async () => {
+    reset(); await allumer('8');
+    const r0 = await app({ action: 'promouvoir', listingId: A, taux: '6', confirme: true });
+    lignes = lignes.filter((r) => r.id !== 'ebay_pub_budget');   // le plafond retiré APRÈS : la campagne tourne
+    const r1 = await app({ action: 'changertaux', listingId: A, taux: '5.5', tauxVu: '6', confirme: true });
+    dit(r0.code === 200 && r1.code === 200 && ads[0] && ads[0].taux === '5.5', 'C9 sans plafond, BAISSER le taux d’une campagne qui tourne passe (jamais bloquée)', JSON.stringify({ r0: r0.j, r1: r1.j, ads }));
+    const r2 = await app({ action: 'changertaux', listingId: A, taux: '7', tauxVu: '5.5', confirme: true });
+    dit(r2.code === 409 && r2.j.reason === 'plafond-absent' && !ecrituresMarketing(r2.journal).length, 'C10 sans plafond, une HAUSSE (plus de dépense) ⇒ 409, rien envoyé', JSON.stringify(r2.j));
+    const r3 = await app({ action: 'pubbudgetlire' });
+    dit(r3.code === 200 && !ecrituresMarketing(r3.journal).length && ads.length === 1, 'C11 lire le plafond absent n’arrête ni ne modifie rien chez eBay', JSON.stringify({ j: r3.j, ads }));
   });
   await essaie('D. soldes : le plancher, jamais franchi', async () => {
     reset();

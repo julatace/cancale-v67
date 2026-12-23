@@ -151,7 +151,10 @@ export function creerMarketingEbay({ refusBudget = null, lireDonnee, modifierDon
   // (22 déc., lot ebay-complet) puis SON plafond de DÉPENSE du mois (`refusBudget`, api/_lib/ebay-complet.js).
   const budget = async (ctx) => (refusBudget ? refusBudget(ctx) : null);
   async function promouvoir(b, ctx) { return (await garde(b, ctx)) || (await budget(ctx)) || apresVente.promouvoir(b, ctx); }
-  async function changerTaux(b, ctx) { return (await garde(b, ctx)) || (await budget(ctx)) || apresVente.changerTaux(b, ctx); }
+  // (22 déc., coordinateur) Une campagne qui tourne déjà chez eBay n'est JAMAIS arrêtée ni modifiée parce que le plafond manque :
+  // baisser son taux (ou l'arrêter, `arreterpromo`) passe toujours ; seule une HAUSSE (plus de dépense) demande SON plafond.
+  const hausse = (b) => Number(String(b && b.taux).replace(',', '.')) > Number(String(b && b.tauxVu).replace(',', '.'));
+  async function changerTaux(b, ctx) { return (await garde(b, ctx)) || (hausse(b) ? await budget(ctx) : null) || apresVente.changerTaux(b, ctx); }
 
   // ── « Promotion eBay rentable ? » (lecture seule) ───────────────────────
   async function json(url, token) {

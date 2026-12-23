@@ -475,7 +475,7 @@ export function creerEbayComplet({ fetcher, accessToken, tradingCall, apiOrigin,
     if (bu === undefined) return echec("Je n'ai pas pu relire ton plafond de pub — rien n'a été envoyé.", 503, 'pas-su');
     const { dep } = await depenseMois(ctx);
     const refus = jugerBudget(bu.plafondC, dep);
-    if (refus) return echec({ 'plafond-absent': "Pose d'abord ton plafond de dépense pub par mois — rien n'a été envoyé.", 'plafond-atteint': "Ton plafond de pub du mois est atteint — rien n'a été envoyé.", 'depense-pas-su': "Je n'ai pas pu relire ta dépense pub du mois — rien n'a été envoyé.", 'depense-incomplete': "Ta dépense pub du mois n'est pas lue en entier — rien n'a été envoyé." }[refus], 409, refus);
+    if (refus) return echec({ 'plafond-absent': "Pose ton plafond pour sponsoriser de nouvelles annonces — rien n'a été envoyé (tes campagnes en cours continuent).", 'plafond-atteint': "Ton plafond de pub du mois est atteint — rien n'a été envoyé.", 'depense-pas-su': "Je n'ai pas pu relire ta dépense pub du mois — rien n'a été envoyé.", 'depense-incomplete': "Ta dépense pub du mois n'est pas lue en entier — rien n'a été envoyé." }[refus], 409, refus);
     return null;
   }
 
