@@ -41,6 +41,11 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., ext-accueil, ext. 5.783) Idées validées par Julien (« vas-y fais tout ») : premiers pas guidés, réponses de chaque
+  // article, lots proposés aux favoris, mode vacances en un clic.
+  { id: 'lots-favoris', date: '2026-12-23', titre: 'Un lot proposé à qui aime plusieurs articles', phrase: 'Jamais sous tes planchers ; envoyé sur ton toucher.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-lotg]' },
+  { id: 'vacances-un-clic', date: '2026-12-23', titre: 'Vacances en un clic dans l’extension', phrase: 'Vinted en vacances, VRM en pause ; le retour en un toucher.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'reponses-article', date: '2026-12-23', titre: 'Tes réponses notées pour chaque article', phrase: 'La réponse automatique les utilise mot pour mot.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (23 déc., ext-mesure, ext. 5.779) Idées validées par Julien : le bilan de la semaine (identité seule), exclure un membre de tout
   // automatisme, l'alerte au téléphone quand l'extension s'arrête et ne repart pas seule.
   { id: 'bilan-semaine', date: '2026-12-23', titre: 'Le bilan de ta semaine', phrase: 'Republications, messages, ventes, et ce qui a fait vendre.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-bilan-semaine]' },

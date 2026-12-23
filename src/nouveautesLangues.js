@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'lots-favoris': {
+    en: ['A bundle offered to whoever likes several items', 'Never below your floors; sent on your tap.'],
+    es: ['Un lote para quien le gustan varios artículos', 'Nunca por debajo de tus mínimos; enviado con tu toque.'],
+    it: ['Un lotto a chi ama più articoli', 'Mai sotto i tuoi minimi; inviato con il tuo tocco.'],
+    de: ['Ein Paket für alle, die mehrere Artikel mögen', 'Nie unter deinen Mindestpreisen; gesendet auf deinen Tipp.'],
+  },
+  'vacances-un-clic': {
+    en: ['One-click holiday in the extension', 'Vinted on holiday, VRM paused; back in one tap.'],
+    es: ['Vacaciones en un clic en la extensión', 'Vinted de vacaciones, VRM en pausa; la vuelta en un toque.'],
+    it: ['Vacanza in un clic nell’estensione', 'Vinted in vacanza, VRM in pausa; il ritorno in un tocco.'],
+    de: ['Urlaub mit einem Klick in der Erweiterung', 'Vinted im Urlaub, VRM pausiert; zurück mit einem Tipp.'],
+  },
+  'reponses-article': {
+    en: ['Your saved answers for each item', 'Automatic replies use them word for word.'],
+    es: ['Tus respuestas anotadas para cada artículo', 'La respuesta automática las usa palabra por palabra.'],
+    it: ['Le tue risposte annotate per ogni articolo', 'La risposta automatica le usa parola per parola.'],
+    de: ['Deine notierten Antworten für jeden Artikel', 'Automatische Antworten nutzen sie Wort für Wort.'],
+  },
   'bilan-semaine': {
     en: ['Your week in review', 'Relists, messages, sales, and what made them sell.'],
     es: ['El resumen de tu semana', 'Republicaciones, mensajes, ventas y lo que hizo vender.'],
