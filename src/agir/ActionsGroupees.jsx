@@ -19,7 +19,9 @@ import { texteRaison, IssueOuSuivi } from './Agir.jsx';
 import { bilanSerie } from './issueSerie.js';
 import { planBaisse, planMasquer, commandesBaisse, commandesMasquer, resumePlan, lireReglage, attentePlafond } from './groupees.js';
 import { cadenceDe } from '../reglagesAutoLigne.js';
-import { load } from '../App.jsx';
+// (train ext 16) Pas d'import d'App.jsx ici : ce composant est aussi monté par le banc de priorités (outils/prio-recherche),
+//    qui n'embarque pas l'app entière. Même lecture que gardeApp.js : localStorage.getItem (suivi des clés lues), sinon null.
+const lireCadence = () => { try { const v = typeof localStorage !== 'undefined' ? localStorage.getItem('vinted_cadence') : null; return v == null ? null : JSON.parse(v); } catch (_) { return null; } };
 import { ouvrirCompleter } from '../completer/porte.js';
 import { IcoV4 } from '../natif/ecrans/AnnoncesV4.jsx';
 import './agir.css';
@@ -80,7 +82,7 @@ export default function FeuilleGroupee({ action = 'baisser', articles = [], onFe
   const reglage = lireReglage({ mode, valeur });
   const cmds = masquer ? commandesMasquer(plan) : commandesBaisse(plan);
   // 23 déc. (idée 6) : combien attendront l'heure suivante (SA cadence par compte, réserve 5) — dit avant le lancement.
-  const plafondAg = attentePlafond(cmds, (uid) => { try { return cadenceDe(load('vinted_cadence', null), uid).actionsHeure; } catch (_) { return null; } });
+  const plafondAg = attentePlafond(cmds, (uid) => { try { return cadenceDe(lireCadence(), uid).actionsHeure; } catch (_) { return null; } });
   const lancer = async () => {
     if (!cmds.length) return;
     setPhase('suivi');
