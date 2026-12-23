@@ -292,7 +292,8 @@ async function verifier(racine, { muet = false } = {}) {
     ['src/App.jsx', 'recherche : « une paire » pour tous', "aria-label={mobile ? 'Rechercher : N°, pseudo, suivi, code, titre' : `Rechercher ${motsArticle(MOT_DE_TOUS).un}`}", "aria-label={mobile ? 'Rechercher : N°, pseudo, suivi, code, titre' : 'Rechercher une paire'}"],
     ['src/ecrans/Comptabilite.jsx', '« Pointure » pour tous',   // (26 nov.) le champ a déménagé avec la découpe d'App.jsx
      "placeholder={motTaille(vendActuel())} inputMode=\"decimal\"", 'placeholder="Pointure" inputMode="decimal"'],
-    ['src/aTrancher.js', '« sur leurs cartons » remis', "à écrire là où ${pl(n, 'l’article est rangé', 'les articles sont rangés')}`", "à écrire sur ${pl(n, 'son carton', 'leurs cartons')}`"],
+    // (23 déc.) « N° à écrire » a été retiré le 11 déc. : la même phrase vit dans « N° à vérifier » (src/aTrancher.js).
+    ['src/aTrancher.js', '« sur leurs cartons » remis', "à vérifier là où ${pl(n, 'l’article est rangé', 'les articles sont rangés')}`", "à vérifier sur ${pl(n, 'son carton', 'leurs cartons')}`"],
     ['src/PreparerColis.jsx', '« vérifie sur son carton » remis', '`Le N°${n} est à vérifier là où l’article est rangé.`', '`Le N°${n} est à vérifier sur son carton.`'],
     ['src/ecrans/Stock.jsx', 'Stock : « Paires » pour tous', '<StatBox label={motsStock.noms.charAt(0).toUpperCase() + motsStock.noms.slice(1)} value={counts.all}/>', '<StatBox label="Paires" value={counts.all}/>'],
     ['src/ebayRecherche.jsx', 'eBay : « ex. salomon xt-6 » pour tous', "placeholder={sn ? 'ex. salomon xt-6' : (exemple || 'ex. lampe vintage').replace(/^ex : /, 'ex. ')}", 'placeholder="ex. salomon xt-6"'],
