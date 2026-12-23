@@ -10,11 +10,11 @@
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
 import { appelerEbay } from '../../ebayRequetes.js';
-import { Groupe, Rangee, Feuille, Pourquoi, Actions, Glyphe } from '../../natif/index.js';
+import { Groupe, Rangee, Feuille, Pourquoi, Actions, Glyphe, Segmente } from '../../natif/index.js';
 import { EcranCalculsFerme } from '../../abonnement/ChiffreFerme.jsx';
 import { erreurEbayClaire } from '../erreursClaires.js';
 import { cfgFiche, ecouterCfg, oublierCfg, lireCfgPartagee, poserCfg, VIDE, migrerAncienne } from '../../facturePro/fiche.js';
-import { annulable, listePro, MOTIFS_RETOUR, PAYS_MAX, avisARepondre } from './regles.js';
+import { annulable, listePro, MOTIFS_RETOUR, PAYS_MAX, avisARepondre, IMPAYES_DELAIS } from './regles.js';
 import './gerer.css';
 
 // Les gestes de cet écran dont le journal dit le nom (les autres : leur nom d'action, tel quel).
@@ -109,15 +109,18 @@ function FeuilleAnnonce({ a, compte, appel, confirm, calculs, onFermer, onFait }
 }
 
 // ── La feuille des réglages : suivi auto, enchères, retour auto (éteint par défaut) ─────────────────────────────────────
-function FeuilleReglages({ reglages, appel, onFermer, onFait }) {
-  const [r, setR] = React.useState(reglages);
+function FeuilleReglages({ reglages, appel, confirm, onFermer, onFait }) {
+  const [r, setR] = React.useState({ annulation: { actif: false }, enchereFixe: { actif: false, prix: 'reserve' }, ...reglages });
   const [max, setMax] = React.useState(reglages.retour.montantMaxC != null ? String(reglages.retour.montantMaxC / 100) : '');
   const [msg, setMsg] = React.useState('');
   const poser = (x) => setR((v) => ({ ...v, ...x }));
   const motif = (m) => setR((v) => ({ ...v, retour: { ...v.retour, motifs: v.retour.motifs.includes(m) ? v.retour.motifs.filter((y) => y !== m) : [...v.retour.motifs, m] } }));
   const enregistrer = async () => {
     const corps = { ...r, retour: { ...r.retour, montantMaxC: centimesDe(max) } };
-    const x = await appel('gererregler', { reglages: corps }, true);
+    // (24 déc., ebay-lancement) Allumer ce qui agit chez eBay sans lui : SA confirmation d'abord (le serveur l'exige aussi).
+    const allume = ['annulation', 'enchereFixe'].filter((k) => corps[k] && corps[k].actif && !(reglages[k] && reglages[k].actif));
+    if (allume.length && typeof confirm === 'function' && !(await confirm({ title: tr('ebl.conf.titre'), desc: allume.map((k) => tr('ebl.conf.' + k)).join(' '), ok: tr('ebl.conf.ok'), cancel: tr('ebg.non') }))) return;
+    const x = await appel('gererregler', { reglages: corps, ...(allume.length ? { confirme: true } : {}) }, true);
     setMsg(x && x.ok ? tr('ebg.fait') : (x && x.error) || tr('ebg.pasSu'));
     if (x && x.ok) onFait(x.reglages);
   };
@@ -136,10 +139,52 @@ function FeuilleReglages({ reglages, appel, onFermer, onFait }) {
             <label className="ebg-champ ebg-champ-large">{tr('ebg.r.max')}<input inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} data-ebg-max=""/>€</label>
           </Groupe>
         ) : null}
+        {/* (24 déc., ebay-lancement) Après la vente, seul — éteints par défaut, chacun SON interrupteur et SON « Pourquoi ? ». */}
+        <Groupe titre={tr('ebl.g.apres')}>
+          <Rangee titre={tr('ebl.annulation')} sousTitre={tr('ebl.annulation.sous')} interrupteur={{ actif: r.annulation.actif, onChange: (v) => poser({ annulation: { actif: v } }), libelle: tr('ebl.annulation'), attrs: { 'data-ebg-reglage': 'annulation' } }}/>
+          <Rangee titre={tr('ebl.enchere')} sousTitre={tr('ebl.enchere.sous')} interrupteur={{ actif: r.enchereFixe.actif, onChange: (v) => poser({ enchereFixe: { ...r.enchereFixe, actif: v } }), libelle: tr('ebl.enchere'), attrs: { 'data-ebg-reglage': 'enchereFixe' } }}/>
+          {r.enchereFixe.actif ? (
+            <div className="ebg-champ ebg-champ-large" data-ebg-enchere-prix={r.enchereFixe.prix}>
+              <Segmente libelle={tr('ebl.enchere.prix')} valeur={r.enchereFixe.prix} onChange={(v) => poser({ enchereFixe: { ...r.enchereFixe, prix: v } })}
+                options={[{ cle: 'reserve', libelle: tr('ebl.enchere.reserve') }, { cle: 'depart', libelle: tr('ebl.enchere.depart') }]}/>
+            </div>
+          ) : null}
+          <Pourquoi>{tr('ebl.pourquoi')}</Pourquoi>
+        </Groupe>
         <Actions elements={[{ cle: 'enregistrer', icone: <Glyphe nom='check'/>, libelle: tr('ebg.enregistrer'), plein: true, onClick: enregistrer }]}/>
         {msg ? <p className="ebg-msg" role="status">{msg}</p> : null}
+        <ImpayesEbay appel={appel} confirm={confirm}/>
       </div>
     </Feuille>
+  );
+}
+
+// ── (24 déc., ebay-lancement) LES IMPAYÉS : le réglage d'eBay lui-même (lu chez eBay ; changé sur SON toucher, relu) ────────
+function ImpayesEbay({ appel, confirm }) {
+  const [lu, setLu] = React.useState(undefined);          // undefined en cours · null pas su · { actif, delai, remettre }
+  const [v, setV] = React.useState(null);
+  const [msg, setMsg] = React.useState('');
+  React.useEffect(() => { let m = true; appel('impayeslire', {}).then((x) => { if (!m) return; const i = x && x.ok ? x.impayes || null : null; setLu(i); if (i) setV({ actif: i.actif === true, delai: IMPAYES_DELAIS.includes(i.delai) ? i.delai : 7, remettre: i.remettre === true }); }); return () => { m = false; }; }, [appel]);
+  const change = !!(lu && v && (v.actif !== (lu.actif === true) || (v.actif && (v.delai !== lu.delai || v.remettre !== (lu.remettre === true)))));
+  const appliquer = async () => {
+    if (typeof confirm === 'function' && !(await confirm({ title: tr('ebl.imp.titre'), desc: tr('ebl.imp.conf'), ok: tr('ebl.imp.appliquer'), cancel: tr('ebg.non') }))) return;
+    const x = await appel('impayesregler', { impayes: v, confirme: true }, true);
+    setMsg(x && x.ok ? tr('ebg.fait') : (x && x.error) || tr('ebg.pasSu'));
+    if (x && x.impayes) setLu(x.impayes);
+  };
+  return (
+    <Groupe titre={tr('ebl.imp.titre')} attrs={{ 'data-ebg-impayes': lu === undefined ? 'attente' : lu === null ? 'pas-su' : 'lu' }}>
+      {lu === undefined ? <Rangee titre={tr('ebg.lecture')} indisponible/> : lu === null ? <Rangee titre={tr('ebl.imp.passu')} attrs={{ 'data-ebg-etat': 'pas-su' }}/> : (<>
+        <Rangee titre={tr('ebl.imp.auto')} interrupteur={{ actif: v.actif, onChange: (x) => setV((y) => ({ ...y, actif: x })), libelle: tr('ebl.imp.auto'), attrs: { 'data-ebg-reglage': 'impayes' } }}/>
+        {v.actif ? (<>
+          <div className="ebg-champ ebg-champ-large"><Segmente libelle={tr('ebl.imp.delai')} valeur={String(v.delai)} onChange={(d) => setV((y) => ({ ...y, delai: Number(d) }))} options={IMPAYES_DELAIS.map((d) => ({ cle: String(d), libelle: tr('ebl.imp.jours', { n: d }) }))}/></div>
+          <Rangee titre={tr('ebl.imp.remettre')} interrupteur={{ actif: v.remettre, onChange: (x) => setV((y) => ({ ...y, remettre: x })), libelle: tr('ebl.imp.remettre'), attrs: { 'data-ebg-reglage': 'impayesRemettre' } }}/>
+        </>) : null}
+        {change ? <Actions elements={[{ cle: 'impayes', icone: <Glyphe nom='check'/>, libelle: tr('ebl.imp.appliquer'), onClick: appliquer }]}/> : null}
+      </>)}
+      <Pourquoi>{tr('ebl.imp.pourquoi')}</Pourquoi>
+      {msg ? <p className="ebg-msg" role="status">{msg}</p> : null}
+    </Groupe>
   );
 }
 
@@ -315,7 +360,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
 
       {msg ? <p className="ebg-msg" role="status" data-ebg-msg="">{msg}</p> : null}
       {ouverte ? <FeuilleAnnonce a={ouverte} compte={compte} appel={appel} confirm={confirm} calculs={calculs} onFermer={() => setOuverte(null)} onFait={relire}/> : null}
-      {feuille === 'reglages' && reglages && !reglages.error ? <FeuilleReglages reglages={reglages} appel={appel} onFermer={() => setFeuille('')} onFait={(r) => { setReglages(r); }}/> : null}
+      {feuille === 'reglages' && reglages && !reglages.error ? <FeuilleReglages reglages={reglages} appel={appel} confirm={confirm} onFermer={() => setFeuille('')} onFait={(r) => { setReglages(r); }}/> : null}
       {feuille === 'port' ? <FeuillePort appel={appel} confirm={confirm} onFermer={() => setFeuille('')}/> : null}
     </div>
   );

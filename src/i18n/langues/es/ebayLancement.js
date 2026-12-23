@@ -1,0 +1,25 @@
+// eBay → Gérer : les automatismes du lancement (24 déc. 2026, lot ebay-lancement) — src/ebay/gerer/GererEbay.jsx.
+export default {
+  "ebl.g.apres": "Tras la venta, solo",
+  "ebl.annulation": "Aceptar cancelaciones",
+  "ebl.annulation.sous": "Solo antes del envío",
+  "ebl.enchere": "Subasta sin pujas ⇒ precio fijo",
+  "ebl.enchere.sous": "Nunca por debajo de tu mínimo",
+  "ebl.enchere.prix": "Precio usado",
+  "ebl.enchere.reserve": "Precio de reserva",
+  "ebl.enchere.depart": "Precio de salida",
+  "ebl.pourquoi": "Cancelación: aceptada solo si el comprador la pide, el pedido no ha salido en eBay y VRM no conoce ninguna etiqueta. Subasta: una subasta terminada sin pujas se vuelve a publicar una vez a precio fijo, al precio elegido, nunca por debajo de tu mínimo (si no, compra + 10 %); sin mínimo conocido, solo tu precio de reserva. Como máximo 5 cancelaciones y 3 subastas por hora; cada gesto va al registro y se te avisa una vez.",
+  "ebl.conf.titre": "¿Dejar que VRM actúe solo?",
+  "ebl.conf.annulation": "VRM aceptará en eBay las cancelaciones pedidas antes del envío: el comprador recibe el reembolso.",
+  "ebl.conf.enchereFixe": "VRM volverá a publicar a precio fijo cada subasta terminada sin pujas, nunca por debajo de tu mínimo.",
+  "ebl.conf.ok": "Sí, activar",
+  "ebl.imp.titre": "Impagos",
+  "ebl.imp.passu": "No se sabe: eBay no devolvió este ajuste.",
+  "ebl.imp.auto": "Cancelar impagos automáticamente",
+  "ebl.imp.delai": "Después de",
+  "ebl.imp.jours": "{n} d",
+  "ebl.imp.remettre": "Volver a publicar el artículo",
+  "ebl.imp.appliquer": "Aplicar en eBay",
+  "ebl.imp.conf": "Es el ajuste de eBay: eBay cancelará el impago y, si lo eliges, volverá a publicar el artículo.",
+  "ebl.imp.pourquoi": "El ajuste «asistente de impagos» de eBay, leído en eBay y releído tras cada cambio. eBay acepta de 4 a 30 días. VRM no cancela nada por sí mismo: lo hace eBay."
+};

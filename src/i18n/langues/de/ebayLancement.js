@@ -1,0 +1,25 @@
+// eBay → Gérer : les automatismes du lancement (24 déc. 2026, lot ebay-lancement) — src/ebay/gerer/GererEbay.jsx.
+export default {
+  "ebl.g.apres": "Nach dem Verkauf, automatisch",
+  "ebl.annulation": "Stornierungen annehmen",
+  "ebl.annulation.sous": "Nur vor dem Versand",
+  "ebl.enchere": "Auktion ohne Gebote ⇒ Festpreis",
+  "ebl.enchere.sous": "Nie unter deinem Mindestpreis",
+  "ebl.enchere.prix": "Verwendeter Preis",
+  "ebl.enchere.reserve": "Mindestpreis der Auktion",
+  "ebl.enchere.depart": "Startpreis",
+  "ebl.pourquoi": "Stornierung: nur angenommen, wenn der Käufer sie anfragt, die Bestellung bei eBay nicht versendet ist und VRM kein Versandetikett dafür kennt. Auktion: eine ohne Gebote beendete Auktion wird einmal zum Festpreis neu eingestellt, zum gewählten Preis, nie unter deinem Mindestpreis (sonst Einkauf + 10 %); ohne bekannten Mindestpreis nur zu deinem Mindestpreis der Auktion. Höchstens 5 Stornierungen und 3 Auktionen pro Stunde; jede Aktion steht im Verlauf und du wirst einmal benachrichtigt.",
+  "ebl.conf.titre": "VRM automatisch handeln lassen?",
+  "ebl.conf.annulation": "VRM nimmt bei eBay vor dem Versand angefragte Stornierungen an: der Käufer wird erstattet.",
+  "ebl.conf.enchereFixe": "VRM stellt jede ohne Gebote beendete Auktion zum Festpreis neu ein, nie unter deinem Mindestpreis.",
+  "ebl.conf.ok": "Ja, einschalten",
+  "ebl.imp.titre": "Unbezahlte Artikel",
+  "ebl.imp.passu": "Unbekannt: eBay hat diese Einstellung nicht geliefert.",
+  "ebl.imp.auto": "Unbezahlte automatisch stornieren",
+  "ebl.imp.delai": "Nach",
+  "ebl.imp.jours": "{n} T",
+  "ebl.imp.remettre": "Artikel neu einstellen",
+  "ebl.imp.appliquer": "Bei eBay übernehmen",
+  "ebl.imp.conf": "Das ist die eBay-Einstellung: eBay storniert die unbezahlte Bestellung und stellt den Artikel auf Wunsch neu ein.",
+  "ebl.imp.pourquoi": "Die eBay-Einstellung „Assistent für unbezahlte Artikel“, bei eBay gelesen und nach jeder Änderung erneut gelesen. eBay erlaubt 4 bis 30 Tage. VRM storniert nichts selbst: das macht eBay."
+};

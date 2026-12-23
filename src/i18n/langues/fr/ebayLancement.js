@@ -1,0 +1,25 @@
+// eBay → Gérer : les automatismes du lancement (24 déc. 2026, lot ebay-lancement) — src/ebay/gerer/GererEbay.jsx.
+export default {
+  "ebl.g.apres": "Après la vente, seul",
+  "ebl.annulation": "Accepter les annulations",
+  "ebl.annulation.sous": "Seulement avant l’envoi",
+  "ebl.enchere": "Enchère sans offre ⇒ prix fixe",
+  "ebl.enchere.sous": "Jamais sous ton prix mini",
+  "ebl.enchere.prix": "Prix remis",
+  "ebl.enchere.reserve": "Prix de réserve",
+  "ebl.enchere.depart": "Prix de départ",
+  "ebl.pourquoi": "Annulation : acceptée seulement si l’acheteur la demande, que la commande n’est pas partie chez eBay et qu’aucun bordereau n’est connu de VRM. Enchère : une enchère finie sans aucune offre est remise une fois à prix fixe, au prix choisi, jamais sous ton prix mini (sinon achat + 10 %) ; sans plancher connu, seulement ton prix de réserve. Au plus 5 annulations et 3 enchères par heure ; chaque geste va au journal et te prévient une fois.",
+  "ebl.conf.titre": "Laisser VRM agir seul ?",
+  "ebl.conf.annulation": "VRM acceptera chez eBay les annulations demandées avant l’envoi : l’acheteur est remboursé.",
+  "ebl.conf.enchereFixe": "VRM remettra en vente à prix fixe chaque enchère finie sans offre, jamais sous ton prix mini.",
+  "ebl.conf.ok": "Oui, allumer",
+  "ebl.imp.titre": "Impayés",
+  "ebl.imp.passu": "Pas su : eBay n’a pas rendu ce réglage.",
+  "ebl.imp.auto": "Annuler un impayé seul",
+  "ebl.imp.delai": "Après",
+  "ebl.imp.jours": "{n} j",
+  "ebl.imp.remettre": "Remettre l’article en vente",
+  "ebl.imp.appliquer": "Appliquer chez eBay",
+  "ebl.imp.conf": "Ce réglage est celui d’eBay : c’est eBay qui annulera l’impayé et, si tu le choisis, remettra l’article en vente.",
+  "ebl.imp.pourquoi": "Le réglage « Assistant impayés » d’eBay, lu chez eBay et relu après chaque changement. eBay accepte un délai de 4 à 30 jours. VRM n’annule rien lui-même : c’est eBay qui le fait."
+};
