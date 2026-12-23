@@ -525,6 +525,24 @@ async function appel(dep, chemin, init) {
   try { const r = await (dep.fetch || fetch)(`${dep.base}/${chemin}`, i); return r && r.ok ? r : null; } catch (_) { return null; }
 }
 export { signalFrais };
+// (23 déc., « À distance » à 9,99 €) La même requête, sa réponse rendue telle quelle (ok ou non) : le refus de la base (403, une
+// offre sans écriture directe) se distingue d'une panne. `null` = pas de réponse.
+async function appelBrut(dep, chemin, init) {
+  const i = Object.assign({}, init || {});
+  if (!i.signal) { const s = signalFrais(); if (s) i.signal = s; }
+  try { return (await (dep.fetch || fetch)(`${dep.base}/${chemin}`, i)) || null; } catch (_) { return null; }
+}
+// La route du serveur (même origine que l'app ; `dep.route` dans un banc). Rend { status, j } ou null.
+async function appelRoute(dep, mode, corps) {
+  const url = (dep.route || '/api/compte') + '?mode=' + mode;
+  const s = signalFrais();
+  try {
+    const r = await (dep.fetch || fetch)(url, Object.assign({ method: 'POST', headers: dep.entetes({ 'Content-Type': 'application/json' }), body: JSON.stringify(corps) }, s ? { signal: s } : {}));
+    if (!r) return null;
+    let j = null; try { j = await r.json(); } catch (_) { j = null; }
+    return { status: r.status, j };
+  } catch (_) { return null; }
+}
 async function json(r) { if (!r) return null; try { const x = await r.json(); return Array.isArray(x) ? x : null; } catch (_) { return null; } }
 export async function lireCommandesDistance(dep, maintenant = Date.now()) {
   const rows = await json(await appel(dep, `app_data?id=like.cmd_dist_*&select=${SELECT_DISTANCE}&order=id.desc&limit=80`, { headers: dep.entetes(), cache: 'no-store' }));
@@ -567,10 +585,16 @@ export async function deposerCommandeDistance(dep, commande, maintenant = Date.n
   if (avant === null) return null;
   const vivante = avant.find((l) => { const f = adistFin({ demandeLe: Number(l.demandeLe), expire: Number(l.expire) }); return f && maintenant <= f; });
   if (vivante) return { deja: String(vivante.id) };
-  const r = await appel(dep, `app_data?on_conflict=${dep.conflit}`, { method: 'POST',
+  const r = await appelBrut(dep, `app_data?on_conflict=${dep.conflit}`, { method: 'POST',
     headers: dep.entetes({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }),
     body: JSON.stringify([dep.ligne({ id: commande.id, data: commande.data })]) });
-  return r ? commande : null;
+  if (r && r.ok) return commande;
+  // (23 déc.) La base refuse (9,99 € et Gratuit n'écrivent pas eux-mêmes) ⇒ la route des lignes de geste, qui revérifie la
+  // commande (règle commune, vendeur, offre). Gratuit : { refus: 'offre', phrase } — dit, jamais « envoyé ».
+  if (!r || r.status !== 403) return null;
+  const s = await appelRoute(dep, 'lignes-geste', { lignes: [{ id: commande.id, data: commande.data }] });
+  if (s && s.status === 403 && s.j && s.j.raison === 'offre') return { refus: 'offre', phrase: String(s.j.phrase || '') };
+  return s && s.status === 200 && s.j && s.j.ok === true && Array.isArray(s.j.acceptees) && s.j.acceptees.includes(commande.id) ? commande : null;
 }
 // Annule SOUS CONDITION (elle doit encore attendre). true · false (prise entre-temps) · null (pas su).
 export async function annulerCommandeDistance(dep, id, maintenant = Date.now()) {
@@ -579,9 +603,18 @@ export async function annulerCommandeDistance(dep, id, maintenant = Date.now()) 
   if (!lue) return null;
   const d = lue[0] && lue[0].data;
   if (!d || typeof d !== 'object' || d.etat !== 'attente') return false;
-  const r = await json(await appel(dep, `app_data?id=eq.${enc(id)}&meta->>etat=eq.attente&select=id`, { method: 'PATCH',
+  const data = { ...d, etat: 'annulee', finiLe: maintenant };
+  const brut = await appelBrut(dep, `app_data?id=eq.${enc(id)}&meta->>etat=eq.attente&select=id`, { method: 'PATCH',
     headers: dep.entetes({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
-    body: JSON.stringify({ data: { ...d, etat: 'annulee', finiLe: maintenant }, updated_at: new Date(maintenant).toISOString() }) }));
+    body: JSON.stringify({ data, updated_at: new Date(maintenant).toISOString() }) });
+  // (23 déc.) La base refuse (9,99 €) ⇒ le même passage demandé au serveur, en comparer-et-échanger (« attente » → « annulee »).
+  if (brut && brut.status === 403) {
+    const s = await appelRoute(dep, 'commande-etat', { id, de: 'attente', data });
+    if (!s || !s.j) return null;
+    if (s.status === 200 && s.j.ok === true) return s.j.ecrit === true;
+    return s.status === 400 || s.status === 403 || s.status === 404 ? false : null;
+  }
+  const r = await json(brut && brut.ok ? brut : null);
   return r ? r.length > 0 : null;
 }
 

@@ -30,6 +30,7 @@ export const RAISONS_OFFRE = Object.freeze({
   kops: { cible: OFFRE_CIBLE_BOTS, icone: 'kops' },
   calculs: { cible: OFFRE_CIBLE_CALCULS, icone: 'compta' },   // (23 déc.) une somme, une statistique, une analyse
   sites: { cible: 'illimite', icone: 'sites' },   // (22 déc., grille) plusieurs plateformes = l'offre Vinted et eBay
+  distance: { cible: 'extension', icone: 'distance' },   // (23 déc.) « À distance est inclus à 9,99 €, pas au Gratuit »
   apercu: { cible: 'pro', icone: 'apercu' },
 });
 export const AVANTAGES = Object.freeze({
@@ -42,6 +43,7 @@ export const AVANTAGES = Object.freeze({
   calculs: ['po.av.compta.ca', 'po.av.compta.benefice', 'po.av.compta.stats'],
   kops: ['po.av.kops.relie', 'po.av.kops.achats', 'po.av.kops.crm'],
   sites: ['po.av.sites.trois', 'po.av.sites.publier', 'po.av.sites.retirer'],
+  distance: ['po.av.dist.gestes', 'po.av.dist.ordi', 'po.av.dist.suivi'],
 });
 export const cibleDe = (raison, plan) => {
   const r = RAISONS_OFFRE[raison] || RAISONS_OFFRE.apercu;
@@ -60,6 +62,7 @@ const ICONES = {
   kops: <><path d="M6 7h12l-1 12.5H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></>,
   sites: <><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.6 3.5 5.4 3.5 8.5s-1.1 5.9-3.5 8.5c-2.4-2.6-3.5-5.4-3.5-8.5S9.6 6.1 12 3.5z"/></>,
   apercu: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></>,
+  distance: <><rect x="3.5" y="4.5" width="17" height="11.5" rx="2"/><path d="M9 20h6M12 16v4"/><path d="M10 10.2l1.6 1.6 3-3.2"/></>,
   cadenas: <><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></>,
 };
 export const IconeOffre = ({ nom, taille = 22 }) => <svg viewBox="0 0 24 24" width={taille} height={taille} aria-hidden="true" {...S}>{ICONES[nom] || ICONES.apercu}</svg>;

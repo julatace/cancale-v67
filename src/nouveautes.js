@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., « À distance est inclus à 9,99 €, pas au Gratuit ») dépôt et annulation par le serveur à 9,99 €.
+  { id: 'a-distance-999', date: '2026-12-23', titre: 'À distance, dès l’offre à 9,99 €', phrase: 'Tes gestes depuis le téléphone, faits par ton ordinateur.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., Julien : « il vaut mieux les garder fermés… On laisse le bouton, mais on met Arrive bientôt. »)
   { id: 'sites-arrive-bientot', date: '2026-12-23', titre: 'Leboncoin et Vestiaire : arrive bientôt', phrase: 'Leur bouton reste dans le Menu, marqué « Arrive bientôt ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., ext-pilotage) Interrupteurs par fonction, version d'abord pour lui, retour en un clic, pannes anonymes.

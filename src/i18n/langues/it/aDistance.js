@@ -115,6 +115,7 @@ export default {
   "adist.relireEnvoye": "Rilettura chiesta al tuo computer",
   "adist.deja": "Questa azione aspetta già il tuo computer",
   "adist.base": "Il database non ha risposto: non è partito niente. Riprova.",
+  "adist.offre": "A distanza è incluso dall’offerta da 9,99 €: non è partito niente.",
   "adist.groupe.messages": "Messaggi",
   "adist.messages.lu": "Posta letta {age}",
   "adist.messages.vide": "Nessuna conversazione letta per questo account",

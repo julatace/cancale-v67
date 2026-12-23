@@ -56,6 +56,10 @@ import { useComptesAjoutes, FeuilleAjout, FeuilleConnecter, EtiquetteAjout, Coch
 import { useComptesMails, GroupeVusParMails, FeuilleCompteMail, servirDemandeCompteMail } from '../comptesMails/ComptesMails.jsx';
 import { connectesDepuis } from '../comptesParMails.js';
 import { reglePlanCourante } from '../abonnement/planVentes.js';
+// (23 déc., « À distance est inclus à 9,99 €, pas au Gratuit ») la même liste que le serveur ; au Gratuit, la carte de l'offre.
+import { distanceDansOffreApp } from '../abonnement/distanceOffre.js';
+import { abonnementPublie, suivreAbonnement } from '../abonnement/etatAbonnement.js';
+import { ProposerOffre } from '../abonnement/ProposerOffre.jsx';
 import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
 import { sourcesComptes, kopsSeul, infosOutil, etiquetteOutil, lignesOutilPosees } from '../comptesKopsSeul.js';   // (11 déc., ext. 5.619) « Kops · achats »
@@ -495,6 +499,9 @@ function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRe
 
 // `comptesVinted` : la table `vinted_accounts` du vendeur (undefined = on lit) ; `ecarte(uid)` : un compte retiré de ses totaux.
 export default function EcranADistance({ comptesVinted, ecarte = () => false, onNav = null, setComptesVinted = null, baseKO = false, vue = '' }) {
+  const [abo, setAbo] = React.useState(() => abonnementPublie());
+  React.useEffect(() => suivreAbonnement(setAbo), []);
+  const distOffre = distanceDansOffreApp(abo);   // 'oui' · 'non' · 'pas-su' (« pas su » ne bride jamais)
   // (9 déc., maquette v4 30 « Mes comptes ») Ouvert depuis Paramètres : les comptes seuls, en deux listes groupées (Vinted · dans
   // les totaux ; Autres sites), un rond de taille fixe + le pseudo, l'interrupteur « dans les totaux ». L'onglet « À distance »
   // (`vue` vide) garde tout le reste : ordinateurs, file, suivi des outils — rien ne disparaît.
@@ -731,12 +738,14 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
 
   // UN geste ⇒ une commande, déposée et montrée tout de suite. true = partie vers la base.
   const envoyer = async ({ geste, site, compte, args, confirme = false, avant = null, num = '' }) => {
+    if (distOffre.etat === 'non') { setToast({ id: Date.now(), message: tr('adist.offre') }); return false; }   // (23 déc.) rien ne part hors de l'offre
     const owner = AUTH.user && AUTH.user.id;
     const c = nouvelleCommandeDistance({ geste, site, compte, args, owner, confirme, avant, num, alea: alea() });
     if (!c) { setToast({ id: Date.now(), message: tr('adist.base') }); return false; }
     ajouter(c);
     const r = await deposerCommandeDistance(dep(), c).catch(() => null);
     if (!r) { retirer(c.id); setToast({ id: Date.now(), message: tr('adist.base') }); return false; }
+    if (r.refus) { retirer(c.id); setToast({ id: Date.now(), message: tr('adist.offre') }); return false; }   // (23 déc.) le serveur a dit : hors de l'offre
     if (r.deja) { retirer(c.id); setToast({ id: Date.now(), message: tr('adist.deja') }); relireFile(); return false; }
     setSeg('attente'); setSuivi(c.id);
     setToast({ id: c.id, message: geste === 'relire' ? tr('adist.relireEnvoye') : tr('adist.envoyeToast'), annuler: c.id });
@@ -912,6 +921,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         </Pourquoi>
       </Groupe>
 
+      {distOffre.etat === 'non' ? <ProposerOffre raison="distance" plan="gratuit" attrs={{ 'data-adist-offre': distOffre.raison || 'offre' }}/> : null}
       <Groupe titre={tr('adist.groupe.file')} attrs={{ 'data-adist-groupe': 'file' }}>
         <div className="n-adist-segment">
           {/* (14 déc.) le segmenté (4 choix à parts égales) au lieu d'une rangée de pilules qui débordait de sa carte (« Refusé » coupé) */}

@@ -330,6 +330,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
     de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
   },
+  'a-distance-999': {
+    en: ['Remote, from the €9.99 plan', 'Your actions from the phone, done by your computer.'],
+    es: ['A distancia, desde la oferta de 9,99 €', 'Tus acciones desde el móvil, hechas por tu ordenador.'],
+    it: ['A distanza, dall’offerta da 9,99 €', 'Le tue azioni dal telefono, fatte dal tuo computer.'],
+    de: ['Aus der Ferne, ab dem Angebot für 9,99 €', 'Deine Aktionen vom Handy, erledigt von deinem Computer.'],
+  },
   'offres-compta-1999': {
     en: ['The plans, said more clearly', 'Totals, analytics and accounting from €19.99.'],
     es: ['Las ofertas, dichas con más claridad', 'Totales, análisis y contabilidad desde 19,99 €.'],

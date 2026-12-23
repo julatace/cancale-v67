@@ -1,5 +1,6 @@
 // de · « Agir seulement si l'extension est connectée » (24 nov.) — docs/passation/2026-11-24-agir-si-connecte.md
 export default {
+  "agir.raison.offre": "Aus der Ferne ist ab dem Angebot für 9,99 € enthalten: nichts wurde gesendet",
   "agir.raison.site": "Aktion hier nicht erlaubt",
   "agir.raison.geste": "Aktion hier nicht erlaubt",
   "agir.raison.compte": "Unbekanntes Konto: nichts wird gesendet",
