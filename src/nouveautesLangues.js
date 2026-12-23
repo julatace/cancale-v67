@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'notif-fin-lot': {
+    en: ['A notification when each batch ends', 'Favourites: 12 messages sent, 2 not sent and why.'],
+    es: ['Un aviso al terminar cada lote', 'Favoritos: 12 mensajes enviados, 2 sin enviar y por qué.'],
+    it: ['Una notifica alla fine di ogni lotto', 'Preferiti: 12 messaggi inviati, 2 non inviati e perché.'],
+    de: ['Eine Mitteilung am Ende jeder Serie', 'Favoriten: 12 gesendet, 2 nicht gesendet und warum.'],
+  },
   'ext-semaine-bravo': {
     en: ['Your week with VRM, every Monday', 'Time saved, sales, and a cheer for each sale.'],
     es: ['Tu semana con VRM, cada lunes', 'Tiempo ahorrado, ventas y un bravo en cada venta.'],

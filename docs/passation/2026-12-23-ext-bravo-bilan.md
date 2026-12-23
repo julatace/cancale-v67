@@ -73,3 +73,19 @@ Pas de PR (consigne) : le train 18 fusionne.
   ne range rien, bulle qui ne se referme pas).
 - `audit-bilan-semaine-ext`, `audit-extension-feuille`, `audit-prix-extension`, `audit-quoi-de-neuf`, `audit-coherence` (avec le
   manifeste 5.791.0).
+
+## Ajout : la notification de fin d'un lot (23 déc., demandé par Julien au coordinateur)
+Julien : « quand je fais des envois de messages aux favoris, des choses comme ça, ouais, je voudrais bien une petite notif ».
+- Il y en avait déjà une (28 oct. / 19 déc.) : elle est refaite sur les règles demandées. **UNE par lot terminé** (clé
+  `favoris-fin-{lot}`, appelée une fois à la transition active → finie de `terminerFile`), **aucune si rien n'est parti ni n'a
+  échoué** (tout sauté, rien lu), les nombres du **bilan serveur** (`fin.bilan` = `bilanFavoris` du lot) ; sans bilan, les
+  compteurs lus de la fin, jamais un « total − envoyés » deviné.
+- Texte : titre « Favoris : 12 messages envoyés » (40 caractères au plus, la règle des notifications : « · 2 non envoyés » ne
+  tenait pas dans le titre), corps « 2 non envoyés : texte refusé par Vinted · 1 à vérifier sur Vinted ». ✅ quand tout est parti.
+- Cinq langues : `api/_lib/fin-lot-textes.js` (règles pures), sortes `finFavoris` et `finLot` de `notif-redaction.js` ; une
+  série de republications commandée de l'app (`distance-notif.js` `notifierLot`) passe aussi par `finLot`.
+- Porte et regroupement : `sendPushToAll` (catégorie `favoris` de `push_prefs`, allumée par défaut ; « Fin de série » de
+  Réglages → Notifications range sans sonner quand tout est parti). Toucher ⇒ Messages → Favoris (le bilan).
+- Pas fait ici : la fin d'une série de republications lancée DEPUIS LE PANNEAU de l'extension (atelier local, sans commande
+  serveur) — le serveur ne voit pas ces lots ; il faudrait que l'extension pose un lot serveur (lot suivant).
+- Preuve : `scripts/audit-fin-series.cjs` F6 (exécute la vraie `notifierFinFavoris` et `rediger`) 18 verts, `--mutations` 10/10.

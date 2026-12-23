@@ -163,7 +163,7 @@ function prouver() {
     ['la bulle ne s’étire pas', 'vrm-badge.js', '.ile[data-etat="pilule"] { width: min(300px, calc(100vw - 24px)); height: 44px;', '.ile[data-etat="pilule"] { width: 120px; height: 44px;'],
     ['étirement malgré reduced-motion', 'vrm-badge.js', '.ile, .ile[data-etat="sortie"] { transition: opacity 160ms ease-out !important; transform: translateX(-50%) !important; }', '.mot { }'],
     ['« OK » ne range rien', 'vrm-badge.js', "chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'lundiLu',", "chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'rien',"],
-    ['la bulle ne se referme pas', 'vrm-badge.js', 'else armer(5000);', ''],
+    ['la bulle ne se referme pas', 'vrm-badge.js', 'function fermer() { clearTimeout(minuteur);', 'function fermer() { return; clearTimeout(minuteur);'],
   ];
   for (const [nom, fichier, avant, apres] of MUT) {
     const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'ext-bravo-mut-'));

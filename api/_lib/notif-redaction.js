@@ -27,7 +27,8 @@
 // ────────────────────────────────────────────────────────────────────────────
 
 import { redigerBilanMois, redigerSeuil, redigerBilanSemaine } from './argent-notif.js';   // (15 nov., lot argent-plus) · (7 déc.) + la semaine
-import { redigerColisMatin, redigerResumeSoir } from './colis-rappel-textes.js';   // (7 déc., lot notifs-serveur)
+import { redigerColisMatin, redigerResumeSoir } from './colis-rappel-textes.js';
+import { redigerFinFavoris, redigerFinLot } from './fin-lot-textes.js';   // (23 déc., ext. 5.791) la fin d'un lot   // (7 déc., lot notifs-serveur)
 
 export const TITRE_MAX = 40;
 export const CORPS_MAX = 90;
@@ -760,6 +761,9 @@ SORTES.controleNuit = (d, T) => {
 // limite d'une session du 15 nov., jamais une décision de Julien : le 11 nov., « VRM se traduit »).
 // Chaque émetteur garde son texte français en repli ; `sendPushToAll` le refait ici.
 SORTES.colisMatin = (d, T, ctx) => redigerColisMatin(d, ctx.langue);
+// (23 déc., ext. 5.791) La fin d'un LOT d'automatisation : les favoris (nombres du bilan serveur), une série de republications.
+SORTES.finFavoris = (d, T, ctx) => redigerFinFavoris(d, ctx.langue);
+SORTES.finLot = (d, T, ctx) => redigerFinLot(d, ctx.langue);
 SORTES.resumeSoir = (d, T, ctx) => redigerResumeSoir(d, ctx.langue);
 const T2 = {
   fr: {
