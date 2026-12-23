@@ -56,6 +56,13 @@ export const ZONES_EXTENSION = Object.freeze({
 // Les onglets de vue de la liste des colis (« À envoyer · Envoyés · Toutes ») : toujours touchables, pour revenir aux colis.
 export const NAV_ZONES = '[data-colis-onglet-choix]';
 
+// (23 déc., Julien, gratuit ET 9,99 € : « tu peux voir tes achats et tes ventes, mais pas la somme de tout ça » ; « tu peux
+// voir retours et litiges, tu peux faire tout ça » ; les bordereaux s'impriment) Le Gratuit voit NETS et utilisables ses
+// écrans de DÉTAIL : chaque vente et chaque achat avec son montant, les colis et bordereaux, les retours et litiges, ses
+// annonces, ses comptes. Toute somme y est un faux gabarit (src/abonnement/calculsOffre.js) ; les écrans de calculs ne sont
+// pas montés (App.jsx `ECRANS_CALCULS`, `EcranCalculsFerme`). Le reste (stock, messages vus comme clients, CRM, autres sites)
+// reste en aperçu flouté.
+export const ECRANS_DETAIL_GRATUIT = Object.freeze(['journee', 'ventes', 'sales', 'achats', 'litiges', 'annonces', 'vintedaccounts', 'dashboard', 'semaine', 'compta', 'comptabilite']);
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };
   const e = etatAbonnement(x === null ? undefined : x);
@@ -66,6 +73,7 @@ export function apercuDeLEcran(x, tab) {
   // par `iaPermise`, le CRM et Kops par leurs droits, une autre plateforme par le serveur (`mode=permis`).
   // `ECRANS_EXTENSION` / `ZONES_EXTENSION` ne servent plus (l'ancienne offre « essentiel » du 21-22 déc.).
   if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };
+  if (plan === 'gratuit' && !(x && x.finAncien) && ECRANS_DETAIL_GRATUIT.includes(String(tab || ''))) return { actif: false, raison: null };
   if (e.lectureSeule || plan === 'gratuit') return { actif: true, raison: x && x.finAncien ? 'ancien' : 'fin' };
   return { actif: false, raison: null };
 }

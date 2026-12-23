@@ -869,6 +869,7 @@ import { pagesEnPng } from '../App.jsx';   // (9 déc., lot thermique-imprimante
 import { lireAchatsImportes, ecrireAchatsImportes, lireLiensKops } from '../App.jsx';
 import { achatsSelonOffreKops, ecritureLienKops, estKops, kopsSeul, montantKops, acheteViaKops, prixSaisiMain } from '../venteAchatKops.js';   // (21 déc., lot vente-achat-kops)
 import { kopsDansOffreApp } from '../abonnement/kopsOffre.js';
+import { BotsHorsOffre } from '../abonnement/BotsHorsOffre.jsx';   // (23 déc.) Kops, V-Tools, Souk hors offre : visibles, menant à l'offre
 import { abonnementPublie, suivreAbonnement } from '../abonnement/etatAbonnement.js';   // (3 déc., lot import-achats-csv)
 import { fusionAchatsImportes, ventilationImport, relaisOutilDeAchat, relaisAvecOutil } from '../importAchatsCsv.js';
 // (20 déc., suite-trains) La feuille « Importer un fichier » ne s'ouvre que sur SON toucher : chargée à la demande (son français part
@@ -29091,6 +29092,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             return res.some((r) => !r || !r.ok) ? null : res.flatMap((r) => (Array.isArray(r.items) ? r.items : [])); }}
           captes={Array.isArray(buys.items) && !buys.error ? buys.items.filter((o) => o && !o._importe) : null} ecrire={ecrireAchatsImportes} Retour={FermeAuRetour}/>}
         {!retraitsOutils && <NoAcc/>}
+        {/* (23 déc., Julien : « si on appuie sur Kops, ça renvoie vers le forfait ») Les bots d'achat hors offre : une rangée chacun. */}
+        {only === 'achats' && !modeRetraits && !baseKO ? <BotsHorsOffre ecran="achats"/> : null}
         {/* (17 déc., lot lots-achetes) La feuille « Suivi du lot » (src/natif/ecrans/LotAchete.jsx), chargée à son ouverture. */}
         {lotSuiviTx ? (()=>{ const a = buysBase.find((x) => String(x.transaction_id) === String(lotSuiviTx)); if (!a) return null;
           const r = suivisLots.get(String(lotSuiviTx)) || { suivi: { etat: Array.isArray(buys.items) ? 'passu' : 'encours' }, prixSource: null };

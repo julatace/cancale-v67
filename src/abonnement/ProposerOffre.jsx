@@ -15,6 +15,7 @@ import React from 'react';
 import { PRIX_OFFRES_CENTIMES, cleNomOffre } from './offresInclus.js';
 import { montantCourt } from './PlansSoloPro.jsx';
 import { ouvrirOffres } from './ouvrirOffres.js';
+import { OFFRE_CIBLE_BOTS, OFFRE_CIBLE_CALCULS } from './calculsOffre.js';   // (23 déc.) les offres cibles : UNE ligne de plan-regle
 import { tr } from '../i18n/index.js';
 import { Feuille, Rangee } from '../natif/index.js';
 import './choixForfait.css';
@@ -25,8 +26,9 @@ export const RAISONS_OFFRE = Object.freeze({
   comptes: { cible: null, icone: 'comptes' },
   filigrane: { cible: 'pro', icone: 'filigrane' },
   numeros: { cible: 'pro', icone: 'numero' },
-  compta: { cible: 'pro', icone: 'compta' },
-  kops: { cible: 'pro', icone: 'kops' },
+  compta: { cible: OFFRE_CIBLE_CALCULS, icone: 'compta' },
+  kops: { cible: OFFRE_CIBLE_BOTS, icone: 'kops' },
+  calculs: { cible: OFFRE_CIBLE_CALCULS, icone: 'compta' },   // (23 déc.) une somme, une statistique, une analyse
   sites: { cible: 'illimite', icone: 'sites' },   // (22 déc., grille) plusieurs plateformes = l'offre Vinted et eBay
   apercu: { cible: 'pro', icone: 'apercu' },
 });
@@ -37,6 +39,7 @@ export const AVANTAGES = Object.freeze({
   filigrane: ['po.av.fil.marque', 'po.av.fil.ancienne', 'po.av.fil.numero'],
   numeros: ['po.av.num.chaque', 'po.av.num.achats', 'po.av.num.compta'],
   compta: ['po.av.compta.ca', 'po.av.compta.benefice', 'po.av.compta.stats'],
+  calculs: ['po.av.compta.ca', 'po.av.compta.benefice', 'po.av.compta.stats'],
   kops: ['po.av.kops.relie', 'po.av.kops.achats', 'po.av.kops.crm'],
   sites: ['po.av.sites.trois', 'po.av.sites.publier', 'po.av.sites.retirer'],
 });
