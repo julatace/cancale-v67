@@ -4892,22 +4892,22 @@ const VIGIE_SEUIL_OBJET = 3, VIGIE_MAX = 30, VIGIE_REVENU_MS = 7 * 864e5, VIGIE_
 // [noms acceptés (le premier nomme le chemin), genre]. `liste` : la clé de la liste (noms acceptés) ; `objet` : la clé de
 // l'objet (`racine` : l'objet peut aussi être la réponse elle-même).
 const VIGIE_POINTS = Object.freeze([
-  { p: 'boite', f: 'conversations', c: '/api/v2/inbox', re: /^\/api\/v2\/inbox$/, liste: ['conversations'], champs: [[['id'], 'id']] },
-  { p: 'conversation', f: 'conversations', c: '/api/v2/conversations/:id', re: /^\/api\/v2\/conversations\/:(?:n|uuid)$/, objet: 'conversation', racine: true, parObjet: true, champs: [[['messages'], 'liste']] },
-  { p: 'transaction', f: 'transactions', c: '/api/v2/transactions/:id', re: /^\/api\/v2\/transactions\/:n$/, objet: 'transaction', parObjet: true, champs: [[['status'], 'nombre']] },
-  { p: 'commandes', f: 'transactions', c: '/api/v2/my_orders', re: /^\/api\/v2\/my_orders$/, liste: ['my_orders'], champs: [[['transaction_id'], 'id']] },
-  { p: 'commandes_escrow', f: 'transactions', c: '/escrow-orders/api/v2/current-user/escrow-orders', re: /^\/escrow-orders\/api\/v2\/current-user\/escrow-orders$/, liste: ['my_orders', 'orders', 'escrow_orders'], champs: [[['transaction_id', 'transactionId', 'id'], 'id']] },
-  { p: 'annonces', f: 'dressing', c: '/api/v2/wardrobe/:id/items', re: /^\/api\/v2\/wardrobe\/:n\/items$/, liste: ['items'], champs: [[['id'], 'id'], [['price'], 'prix'], [['title'], 'texte']] },
-  { p: 'annonce', f: 'dressing', c: '/api/v2/items/:id', re: /^\/api\/v2\/items\/:n$/, objet: 'item', racine: true, parObjet: true, champs: [[['id'], 'id'], [['photos'], 'liste']] },
-  { p: 'profil', f: 'profil', c: '/api/v2/users/current', re: /^\/api\/v2\/users\/current$/, objet: 'user', champs: [[['id'], 'id']] },
-  { p: 'favoris', f: 'favoris', c: '/inbox-notifications/v1/notifications', re: /^\/inbox-notifications\/v1\/notifications$/, liste: ['notifications'], champs: [[['id'], 'id']] },
-  { p: 'avis', f: 'avis', c: '/api/v2/user_feedbacks', re: /^\/api\/v2\/user_feedbacks$/, liste: ['user_feedbacks'], champs: [[['id'], 'id']] },
+  { p: 'boite', c: '/api/v2/inbox', f: 'conversations', re: /^\/api\/v2\/inbox$/, liste: ['conversations'], champs: [[['id'], 'id']] },
+  { p: 'conversation', c: '/api/v2/conversations/:id', f: 'conversations', re: /^\/api\/v2\/conversations\/:(?:n|uuid)$/, objet: 'conversation', racine: true, parObjet: true, champs: [[['messages'], 'liste']] },
+  { p: 'transaction', c: '/api/v2/transactions/:id', f: 'transactions', re: /^\/api\/v2\/transactions\/:n$/, objet: 'transaction', parObjet: true, champs: [[['status'], 'nombre']] },
+  { p: 'commandes', c: '/api/v2/my_orders', f: 'transactions', re: /^\/api\/v2\/my_orders$/, liste: ['my_orders'], champs: [[['transaction_id'], 'id']] },
+  { p: 'commandes_escrow', c: '/escrow-orders/api/v2/current-user/escrow-orders', f: 'transactions', re: /^\/escrow-orders\/api\/v2\/current-user\/escrow-orders$/, liste: ['my_orders', 'orders', 'escrow_orders'], champs: [[['transaction_id', 'transactionId', 'id'], 'id']] },
+  { p: 'annonces', c: '/api/v2/wardrobe/:id/items', f: 'dressing', re: /^\/api\/v2\/wardrobe\/:n\/items$/, liste: ['items'], champs: [[['id'], 'id'], [['price'], 'prix'], [['title'], 'texte']] },
+  { p: 'annonce', c: '/api/v2/items/:id', f: 'dressing', re: /^\/api\/v2\/items\/:n$/, objet: 'item', racine: true, parObjet: true, champs: [[['id'], 'id'], [['photos'], 'liste']] },
+  { p: 'profil', c: '/api/v2/users/current', f: 'profil', re: /^\/api\/v2\/users\/current$/, objet: 'user', champs: [[['id'], 'id']] },
+  { p: 'favoris', c: '/inbox-notifications/v1/notifications', f: 'favoris', re: /^\/inbox-notifications\/v1\/notifications$/, liste: ['notifications'], champs: [[['id'], 'id']] },
+  { p: 'avis', c: '/api/v2/user_feedbacks', f: 'avis', re: /^\/api\/v2\/user_feedbacks$/, liste: ['user_feedbacks'], champs: [[['id'], 'id']] },
   // 23 déc. (ext. 5.774, `formeporte`) : ce que lisent la MODIFICATION (l'annonce relue avant d'écrire), la CRÉATION (le brouillon
   //   rendu : son identifiant) et la demande d'un FAVORI (la conversation créée). Une écriture (`m: 'POST'`) n'est jugée que sur
   //   sa réponse acceptée (2xx) : un refus (400, 422…) n'est pas une forme.
-  { p: 'edition', f: 'edition', c: '/api/v2/item_upload/items/:id', re: /^\/api\/v2\/item_upload\/items\/:n$/, objet: 'item', autres: ['draft'], parObjet: true, champs: [[['id'], 'id']] },
-  { p: 'brouillon', f: 'creation', m: 'POST', c: '/api/v2/item_upload/drafts', re: /^\/api\/v2\/item_upload\/drafts$/, objet: 'draft', autres: ['item'], champs: [[['id'], 'id']] },
-  { p: 'favori_demande', f: 'favoris', m: 'POST', c: '/messaging/main/inquiries', re: /^\/messaging\/main\/inquiries$/, objet: 'conversation', racine: true, champs: [[['conversation_id', 'id'], 'id']] },
+  { p: 'edition', c: '/api/v2/item_upload/items/:id', f: 'edition', re: /^\/api\/v2\/item_upload\/items\/:n$/, objet: 'item', autres: ['draft'], parObjet: true, champs: [[['id'], 'id']] },
+  { p: 'brouillon', c: '/api/v2/item_upload/drafts', f: 'creation', m: 'POST', re: /^\/api\/v2\/item_upload\/drafts$/, objet: 'draft', autres: ['item'], champs: [[['id'], 'id']] },
+  { p: 'favori_demande', c: '/messaging/main/inquiries', f: 'favoris', m: 'POST', re: /^\/messaging\/main\/inquiries$/, objet: 'conversation', racine: true, champs: [[['conversation_id', 'id'], 'id']] },
 ]);
 const VIGIE_STATUTS = Object.freeze([400, 404, 410]);   // 401/403/429/5xx : une session ou un frein, pas une adresse changée
 const RE_VIGIE_CLE = /^[a-z_][a-z0-9_]{0,39}$/i;
@@ -5047,9 +5047,8 @@ function vigieRequete(quoi, req, r) {
     if (req.m === 'POST') {
       const pt = vigiePoint(req.c);
       if (!pt || pt.m !== 'POST' || !['www', 'api'].includes(req.h) || !['api', 'favori'].includes(quoi)) return null;
-      const st0 = Number(r.status) || 0;
-      if (!(st0 >= 200 && st0 < 300) || !r.json || typeof r.json !== 'object') return null;
-      return vigieObserver(req.c, st0, r.json, 'POST');
+      if (!r.json || typeof r.json !== 'object') return null;
+      return vigieObserver(req.c, Number(r.status) || 0, r.json, 'POST');   // un refus (4xx) n'y est jamais jugé (2xx seulement)
     }
     if (req.m !== 'GET' || !['www', 'api'].includes(req.h) || !['api', 'cookie'].includes(quoi)) return null;
     const st = Number(r.status) || 0;
