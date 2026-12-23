@@ -229,12 +229,14 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   await page.locator('[data-na-saisie="titre"]').scrollIntoViewIfNeeded().catch(() => {});
   await toucher('[data-na-saisie="titre"]').catch(() => {});
   await page.fill('[data-na-saisie="titre"]', MON_TITRE).catch(() => {});
-  await page.locator('[data-na-saisie="marque"]').scrollIntoViewIfNeeded().catch(() => {});
-  await page.fill('[data-na-saisie="marque"]', MA_MARQUE).catch(() => {});
   await page.waitForTimeout(250);
   e = await etat();
   dit(e.robot && e.robot.etat === 'pause' && e.robot.champ === 'titre' && e.reprendre && e.pleins === 1, `${nom} I. toucher le titre ARRÊTE le robot sur le titre ; « Continuer » (le seul plein)`, { robot: e.robot, reprendre: e.reprendre, pleins: e.pleins });
   await photo('2-pause');
+  // Puis SA marque, toujours pendant la lecture (l'analyse rendra « Nike »).
+  await page.locator('[data-na-saisie="marque"]').scrollIntoViewIfNeeded().catch(() => {});
+  await page.fill('[data-na-saisie="marque"]', MA_MARQUE).catch(() => {});
+  await page.waitForTimeout(150);
   relacher();
   await page.waitForFunction(() => { const r = document.querySelector('[data-na-robot-etat]'); return r && Number(r.getAttribute('data-na-robot-total')) > 0; }, null, { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(500);
