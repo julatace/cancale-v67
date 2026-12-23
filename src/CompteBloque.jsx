@@ -13,7 +13,7 @@
 // `N` : le compteur de la dernière lecture du dressing (`meta->>nItems`, scalaire).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { load, save, SUPABASE_URL, sbAuth } from './App.jsx';
+import { load, save, SUPABASE_URL, sbAuth, questionPosee, noterQuestion } from './App.jsx';
 import { tr, date as dateLangue } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { CLE_COMPTES_BLOQUES, cartesComptesBloques, choixPose, choixClos } from './compteBloque.js';
@@ -58,7 +58,8 @@ export default function CompteBloque({ comptes = [] }) {
     return () => { mort = true; };
   }, [aLire]);
   const [vues, setVues] = React.useState(lireVues);
-  const cartesR = React.useMemo(() => cartesRestriction({ etats, comptes, vues, maintenant }), [etats, comptes, vues, maintenant]);
+  // (23 déc.) « OK » vaut sur tous ses appareils : la réponse vit aussi dans le registre synchronisé (src/questionsPosees.js).
+  const cartesR = React.useMemo(() => cartesRestriction({ etats, comptes, vues, maintenant }).filter((c) => !questionPosee('restriction:' + c.cle)), [etats, comptes, vues, maintenant]);
   if (!cartes.length && !cartesR.length) return null;
   const labels = load('vinted_account_labels', {}) || {};
   const nomDe = (uid) => labels[uid] || ((comptes || []).find((a) => String(a && a.vinted_user_id) === uid) || {}).login || `n° ${uid}`;
@@ -71,7 +72,7 @@ export default function CompteBloque({ comptes = [] }) {
   };
   const choisir = (c, quoi) => ecrire(c.uid, choixPose(quoi, etats && etats[c.uid], c.n, Date.now()));
   const clore = (c) => ecrire(c.uid, choixClos((load(CLE_COMPTES_BLOQUES, {}) || {})[c.uid], Date.now()));
-  const vu = (c) => { poserVue(c.cle); setVues(lireVues()); };
+  const vu = (c) => { poserVue(c.cle); noterQuestion('restriction:' + c.cle, 'vu'); setVues(lireVues()); };
   return <div className="vrm-cb" data-compte-bloque-cartes={cartes.length} data-compte-restreint-cartes={cartesR.length}>
     {cartesR.map((c) => {
       const nom = nomDe(c.uid);

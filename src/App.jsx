@@ -19,7 +19,7 @@ const SANS_REGLER_VITRINE = ['retrait-a-verifier', 'retrait-en-verification'];
 const ConfigurationDepart = aLaDemandeFeuille(() => import('./ConfigurationDepart.jsx'));
 import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVendsAOuvrir, ecritureVendsVu } from './configurationDepart.js';
 import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } from './profilFiscal.js';
-import { CLE_PAYS, paysLu, paysEffectif, horsFrance, valeurPays, paysDevine } from './pays.js';   // (22 déc., international-22dec) le pays du vendeur
+import { CLE_PAYS, paysLu, paysEffectif, horsFrance, valeurPays, paysDevine, urssafPour as urssafPourPays } from './pays.js';   // (22 déc., international-22dec) le pays du vendeur
 import { dac7ParPlateforme } from './seuilsAnnee.js';
 import { CLE_PLATEFORMES, lirePlateformes, plateformesAffichees } from './plateformesAffichage.js';
 import { poserProprioPlateformes, poserOuvertesServeur, poserCleSessionPO, usePlateformesOuvertes, ouvertesPour, filtrerOuvertes, plateformePO } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
@@ -2148,7 +2148,8 @@ import { CLE_PRIX_PARTOUT, reglagePrix, CLE_PARAMS_PARTOUT, reglageParams, ligne
 // ⟦→ ecrans/Feuilles.jsx #5⟧
 import { precomptePour, typesEbayDuRegistre, lireReleve, CLE_RELEVE_PRECOMPTE } from "./urssafPrecompte.js";
 import { typesVintedDesProfils } from "./comptePro.js";
-import { CLE_COMPTES_PRO, lireRegistre as lireRegistreComptesPro } from "./comptesEntreprise.js";   // (22 déc.) Vinted comme eBay : le type LU de chaque compte
+import { CLE_COMPTES_PRO, lireRegistre as lireRegistreComptesPro, paysDuDomaineVinted } from "./comptesEntreprise.js";
+import { CLE_QUESTIONS, estPosee as estQuestionPosee, noterPosee as noterQuestionPosee } from "./questionsPosees.js";   // (23 déc.) une question répondue ne revient jamais   // (22 déc.) Vinted comme eBay : le type LU de chaque compte
 import { lireProfilsComptes as lireProfilsComptesApp } from "./lectureProfils.js";   // (22 déc.) précompte eBay
 import { optionsSelecteur, nomCompteVente, identiteCompteVente, annuaireLbc, ongletSansDonnee, nomPlateforme, logoPlateforme } from "./plateformes.js";
 // ⟦→ ecrans/Comptabilite.jsx #104⟧
@@ -4824,6 +4825,8 @@ const SYNC_KEYS = [
   // (22 déc.) Les comptes pro : le moment « compte pro détecté » vu, et les comptes RELIÉS à son entreprise par SON toucher
   // (src/comptesEntreprise.js) — vu sur un appareil, vu partout ; relié partout.
   'vrm_comptes_pro',
+  'vrm_cycle_plus_tard',    // (23 déc.) « Plus tard » de « Toujours chez toi ? » : rangé dans le nuage, plus jamais redemandé
+  'vrm_questions_posees',   // (23 déc.) une question répondue ne revient jamais d'elle-même (src/questionsPosees.js)
   // (2 nov., soir) VESTIAIRE comme Vinted et Leboncoin : le N° donné à chaque
   // annonce Vestiaire qui n'en portait pas ({ [productId]: { numero, numberedAt,
   // auto } }, src/numerosVestiaire.js — fusionné comme les fiches, §5), « Colis
@@ -6984,6 +6987,10 @@ const save = (k,v,quand) => {
 // (16 nov., lot compta-donnees) LA FILE PAR CLÉ (src/modifierCle.js) : un geste part de la valeur
 // EN ATTENTE de sa clé (500 ms), jamais de la carte d'avant le geste précédent.
 // Une écriture calculée sur la valeur COURANTE (le geste annulable, `_ecrivainVrm`) : `save`, sans la garde des liens.
+// (23 déc., « des messages répétitifs, c'est pas normal ») LES QUESTIONS QUI S'OUVRENT D'ELLES-MÊMES : posée une fois par
+// sujet, réponse rangée dans le nuage (src/questionsPosees.js). `questionPosee` lit la valeur courante (en attente comprise).
+export const questionPosee = (id) => estQuestionPosee(Object.prototype.hasOwnProperty.call(_saveEnAttente, CLE_QUESTIONS) ? _saveEnAttente[CLE_QUESTIONS] : load(CLE_QUESTIONS, null), id);
+export const noterQuestion = (id, reponse = 'vu') => { const base = Object.prototype.hasOwnProperty.call(_saveEnAttente, CLE_QUESTIONS) ? _saveEnAttente[CLE_QUESTIONS] : load(CLE_QUESTIONS, null); if (estQuestionPosee(base, id)) return; save(CLE_QUESTIONS, noterQuestionPosee(base, id, reponse)); };
 const saveFrais = (k, v, quand) => save(k, v, Object.assign((ok, raison) => { if (typeof quand === 'function') quand(ok, raison); }, { frais: true }));
 // La garde, branchée sur `save` (voir plus haut) : l'état des liens voulus, de la sauvegarde en attente et de son vendeur.
 save.garde = {
@@ -31954,7 +31961,23 @@ const ecrireReglage = async (id, data, avant) => {
 const DEPS_COMPTE_PRO = { pays: () => paysFiscal(), lireTout, lireReglage, lireReglageMontage, ecrireReglage, chercherEntreprise, typeCompteVinted, load, save, isCloudReady, z: Z_CONFIRMATION };
 // (22 déc.) Le moment « compte pro détecté » (src/vu/MomentPro.jsx) : les types LUS (Vinted, eBay), la fiche « Ma facture »
 // (l'entreprise saisie UNE fois), le registre synchronisé des comptes reliés.
-const DEPS_MOMENT_PRO = { typesVinted: () => lireTypesVinted(false), typesEbay: () => lireComptesEbay(false).then((e) => (e ? typesEbayDuRegistre(e) : null)).catch(() => null), lireFiche: () => lireReglageMontage('vrm_pro_facture'), load, save, isCloudReady, estRelie: (k) => !!(lireRegistreComptesPro(load(CLE_COMPTES_PRO, null)).liens[k]), z: Z_CONFIRMATION };
+const DEPS_MOMENT_PRO = { typesVinted: () => lireTypesVinted(false), typesEbay: () => lireComptesEbay(false).then((e) => (e ? typesEbayDuRegistre(e) : null)).catch(() => null), lireFiche: () => lireReglageMontage('vrm_pro_facture'), load, save, isCloudReady, estRelie: (k) => !!(lireRegistreComptesPro(load(CLE_COMPTES_PRO, null)).liens[k]), z: Z_CONFIRMATION,
+  questionPosee: (id) => questionPosee(id), noterQuestion: (id, r) => noterQuestion(id, r),
+  // (23 déc.) Le pays LU de chaque compte Vinted (son domaine) et l'URSSAF du pays où il déclare (src/pays.js `urssafPour`).
+  paysComptes: () => { const l = load('vinted_accounts', []); return Object.fromEntries((Array.isArray(l) ? l : []).filter((x) => x && x.vinted_user_id != null).map((x) => ['vinted:' + x.vinted_user_id, paysDuDomaineVinted(x.domain)])); },
+  urssafIci: () => urssafPourPays(paysEffectif(load(CLE_PAYS, null), AUTH.user && AUTH.user.user_metadata ? AUTH.user.user_metadata.pays : null)),
+  // (23 déc., « ça me demande encore ») SA réponse relue DANS LE NUAGE avant tout affichage (une seule clé projetée, jamais `data`) :
+  // `undefined` = pas su (rien n'est montré) · `null` = jamais répondu · l'objet rangé.
+  lireRegistreNuage: async () => {
+    if (!CLOISONNE) return load(CLE_COMPTES_PRO, null);
+    const owner = AUTH.user?.id;
+    if (!owner || !AUTH.session?.access_token) return undefined;
+    const r = await fetchBorne(fetch, `${SUPABASE_URL}/rest/v1/app_data?id=eq.${SUPABASE_ROW}&owner=eq.${encodeURIComponent(owner)}&select=r:data->${CLE_COMPTES_PRO}`, { headers: sbAuth(), cache: 'no-store' }, DELAI_LECTURE_MS);
+    if (!r.ok) return undefined;
+    const rows = await r.json();
+    if (!Array.isArray(rows) || rows.length > 1) return undefined;
+    return rows[0] && rows[0].r != null ? rows[0].r : null;
+  } };
 // (14 nov.) L'ACCUEIL DES NOUVEAUX (src/accueilNouveaux/AccueilNouveaux.jsx) : ce qu'il lit et écrit
 // passe par ici — les règles de l'app (VENDU `bilanLignes`, `aExpedierPourCarte`), jamais une copie.
 const DEPS_ACCUEIL_NOUVEAUX = { load, save, isCloudReady, onCloudReady, exempleActif: () => exempleActif(), enTeteSession, FermeAuRetour,

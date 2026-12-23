@@ -8,6 +8,7 @@ import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton n
 import { Pourquoi } from './natif/Actions.jsx';
 import { tr, date as dateLoc } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
+import { questionPosee, noterQuestion } from './App.jsx';   // (23 déc.) « Masquer » rangé dans le nuage (src/questionsPosees.js)
 
 // (7 déc., revue textes/boutons) Les mots dans la langue affichée : UNE phrase courte, le reste sous « Pourquoi ? ».
 // La règle et ses mots d'origine restent dans src/vintedDejaRelie.js (audit-deja-relie) ; ici, l'écran.
@@ -29,9 +30,11 @@ export function AlerteDejaRelie({ lire, comptes, contact = '', onChangerCompte, 
     return () => { mort = true; };
   }, [lire]);
   if (!lu || !Array.isArray(lu.litiges)) return null;
-  const montrer = litigesAAfficher(lu.litiges, comptes, masques);
+  // (23 déc.) « Masquer » vaut sur tous ses appareils : la réponse vit aussi dans le registre synchronisé (un litige NOUVEAU, autre date, revient).
+  const qid = (l) => `dejaRelie:${l.vid}:${l.at || ''}`;
+  const montrer = litigesAAfficher(lu.litiges, comptes, masques).filter((l) => !questionPosee(qid(l)));
   if (!montrer.length) return null;
-  const masquer = (l) => { const m = { ...lireMasques(), [l.vid]: l.at }; try { localStorage.setItem(CLE_MASQUES, JSON.stringify(m)); } catch (_) {} setMasques(m); };
+  const masquer = (l) => { const m = { ...lireMasques(), [l.vid]: l.at }; try { localStorage.setItem(CLE_MASQUES, JSON.stringify(m)); } catch (_) {} noterQuestion(qid(l), 'vu'); setMasques(m); };
   return (
     <div data-deja-relie-liste={montrer.length} data-deja-relie-ou={ou || undefined}>
       {montrer.map((l) => {

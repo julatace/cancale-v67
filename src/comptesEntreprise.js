@@ -27,12 +27,32 @@ export function cleCompte(site, ref) {
   return s && r ? s + ':' + r : '';
 }
 
+// ⚠️ (23 déc., Julien : « ça me demande encore ») LA RÉPONSE EST RANGÉE, et le moment ne revient JAMAIS de lui-même :
+//   · `vus[cle]` = il a RÉPONDU pour ce compte (« Relier », « Plus tard », la croix) — avant le 23 déc., « Relier » n'écrivait
+//     que `liens` : la feuille revenait à chaque ouverture tant qu'il ne l'avait pas fermée par « Plus tard » ;
+//   · UNE SEULE FOIS par compte vendeur, quelle que soit la réponse (Julien : « avec le compte pro, c'est une fois, pas tout
+//     le temps ») : seul un AUTRE compte détecté pro, jamais répondu, rouvre le moment — pour lui seul. Aucun délai de retour.
+//   · un compte RELIÉ (par Paramètres du compte) n'est jamais proposé.
 export function lireRegistre(brut) {
   const b = objet(brut) ? brut : {};
   const vus = {}, liens = {};
   if (objet(b.vus)) for (const [k, v] of Object.entries(b.vus)) if (/^(vinted|ebay):./.test(k) && Number.isFinite(Number(v))) vus[k] = Number(v);
   if (objet(b.liens)) for (const [k, v] of Object.entries(b.liens)) if (/^(vinted|ebay):./.test(k) && objet(v) && v.par === 'toucher') liens[k] = { at: Number(v.at) || 0, par: 'toucher' };
   return { v: 1, vus, liens };
+}
+
+// Deux copies du registre (celle de l'appareil, celle relue dans le nuage) : rien de ce qui a été répondu ne se perd —
+// l'union des réponses et des liens. `undefined` (pas su) d'un côté ⇒ l'autre seul.
+export function unirRegistres(a, b) {
+  const x = lireRegistre(a), y = lireRegistre(b);
+  const out = { v: 1, vus: { ...y.vus, ...x.vus }, liens: { ...y.liens, ...x.liens } };
+  for (const k of Object.keys(y.vus)) if (x.vus[k]) out.vus[k] = Math.min(x.vus[k], y.vus[k]);
+  return out;
+}
+
+// SA réponse au moment ('relier', 'plusTard', 'croix', 'saisir') : la même trace pour toutes — répondu, jamais rejoué.
+export function noterReponse(registre, cles, reponse, maintenant = Date.now()) {
+  return marquerVus(registre, cles, maintenant);
 }
 
 // Les comptes LUS pro (types : Vinted { uid: type }, eBay { ref: type }) — `null`/`undefined` (pas su, en lecture) ⇒ aucun.
@@ -45,10 +65,10 @@ export function comptesLusPro({ typesVinted, typesEbay }) {
   return out;
 }
 
-// Les comptes pro jamais montrés (le moment « compte pro détecté »).
+// Les comptes pro jamais répondus et jamais reliés (le moment « compte pro détecté »).
 export function comptesProAMontrer({ typesVinted, typesEbay, registre }) {
   const r = lireRegistre(registre);
-  return comptesLusPro({ typesVinted, typesEbay }).filter((c) => c.cle && !r.vus[c.cle]);
+  return comptesLusPro({ typesVinted, typesEbay }).filter((c) => c.cle && !r.vus[c.cle] && !r.liens[c.cle]);
 }
 
 export function marquerVus(registre, cles, maintenant = Date.now()) {
@@ -117,4 +137,21 @@ export function caEntrepriseDuMois(entree, registre) {
     }
   }
   return { caC, n, partiel, relies: Object.keys(r.liens).length };
+}
+
+// ── (23 déc., Julien : « un espagnol, un allemand doit pouvoir recevoir ce message s'il a un compte pro ») LE PAYS DU COMPTE ──
+// LU sur le domaine du compte Vinted (`vinted_accounts.domain`, celui que l'extension a lu : « www.vinted.es » ⇒ ES), jamais
+// deviné ; eBay ou domaine illisible ⇒ null (texte neutre, sans organisme). Les codes sont ceux de src/pays.js (`PAYS`).
+const DOMAINE_PAYS = Object.freeze({ fr: 'FR', be: 'BE', lu: 'LU', es: 'ES', it: 'IT', de: 'DE', at: 'AT', nl: 'NL', pt: 'PT', ie: 'IE', 'co.uk': 'GB' });
+export function paysDuDomaineVinted(domaine) {
+  const m = /(?:^|\.)vinted\.(co\.uk|[a-z]{2})$/i.exec(String(domaine || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, ''));
+  return m ? DOMAINE_PAYS[m[1].toLowerCase()] || null : null;
+}
+// Les lignes « ce qui change » du moment, selon le pays : la France (le compte ET le pays où il déclare : `urssafPour` de
+// src/pays.js, la règle de l'agent international) ⇒ URSSAF, précompte, factures Pro ; ailleurs ou pas su ⇒ neutres, aucun
+// organisme nommé, aucun calcul promis. `urssafIci` = urssafPour(pays déclaré), passé par l'appelant (une seule règle).
+export function lignesMomentPro(paysComptes, urssafIci) {
+  const p = Array.isArray(paysComptes) ? paysComptes : [];
+  const toutFrance = p.length > 0 && p.every((x) => x === 'FR') && urssafIci === true;
+  return toutFrance ? ['cpro.c1', 'cpro.c2', 'cpro.c3'] : ['cpro.n1', 'cpro.n2', 'cpro.n3'];
 }
