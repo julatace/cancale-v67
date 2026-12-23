@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».
+  { id: 'retraits-ou-aller', date: '2026-12-23', titre: 'À retirer : où aller, le QR', phrase: 'Itinéraire, suivi, « Afficher le QR », date estimée.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-lieu]' },
   // (22 déc., saisie-serie-prix) CLAUDE.md §5 : le chiffre faux redevient la porte — « Coût d'achat · N/M » ouvre la saisie en série.
   { id: 'saisie-serie-prix-ventes', date: '2026-12-22', titre: 'Coût d’achat : tout compléter d’un toucher', phrase: 'Depuis Ventes, la fiche, Argent ou Paramètres.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., ticket-achat) Julien (idée validée) : « photo d'un ticket de caisse ⇒ prix d'achat ». Lu sur l'appareil ; chaque
@@ -150,6 +152,8 @@ export const NOUVEAUTES = Object.freeze([
   // (22 déc., detecteur-vinted) « Vinted a changé ? » : en tête de l'Administration, propriétaire seul ; aucun e-mail.
   { id: 'vinted-a-change', date: '2026-12-22', titre: 'Administration : Vinted a changé ?', phrase: 'Un changement de Vinted, vu ici seulement.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   { id: 'ia-chrome-remplit', date: '2026-12-22', titre: 'L’IA de Chrome remplit tout', phrase: 'Catégorie, marque, taille : choisies dans les listes de Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
+  // (22 déc., retrait-lieu-exact) Julien : « chaque carte doit montrer le lieu exact … avec un bouton Itinéraire ».
+  { id: 'retrait-lieu-exact', date: '2026-12-22', titre: 'À retirer : le lieu exact', phrase: 'Adresse, horaires, et Itinéraire.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-lieu]' },
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
   { id: 'arrivees-en-mouvement', date: '2026-12-22', titre: 'Les nouvelles lignes arrivent en douceur', phrase: 'Achats, Annonces, Ventes : ce qui arrive glisse à sa place.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vrm-nouveau]' },
   { id: 'achats-sans-confirmer-vieux', date: '2026-12-22', titre: 'Achats : plus de vieux « à confirmer »', phrase: 'Reçus il y a longtemps : sûrement finalisés.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av4-groupe="probables"]' },

@@ -220,7 +220,7 @@ export function lieuLisibleDepuisExtrait(extrait) {
 // Colissimo / La Poste (« Bureau de poste », « Point de retrait »), UPS Access Point, DPD Pickup, GLS
 // ParcelShop, Shop2Shop, Vinted Go (« Adresse »), avec ou sans « Votre / Ton », un numéro de point ou des
 // deux-points. Seul sur sa ligne : `EN_TETE_LIEU` ; suivi du nom : `EN_TETE_EN_LIGNE`.
-const TYPE_POINT = String.raw`(?:point\s+(?:relais|de\s+retrait|retrait|pickup|de\s+collecte|shop2shop)|relais(?:\s+(?:pickup|colis))?|pickup(?:\s+(?:station|point))?|locker(?:\s*24\s*\/?\s*7)?(?:\s+inpost)?|consigne(?:\s+(?:automatique|pickup|vinted\s*go))?|casier(?:\s+(?:inpost|automatique))?|inpost(?:\s+locker)?|(?:gls\s+)?parcel\s*shop|(?:ups\s+)?access\s+point|dpd\s+pickup|bureau\s+de\s+poste|lieu\s+de\s+retrait|shop2shop|adresse(?:\s+(?:de\s+retrait|du\s+point(?:\s+(?:relais|de\s+retrait))?|du\s+relais|du\s+casier))?)`;
+const TYPE_POINT = String.raw`(?:point\s+(?:relais|de\s+retrait|retrait|pickup|de\s+collecte|shop2shop)|relais(?:\s+(?:pickup|colis|vinted\s*go))?|pickup(?:\s+(?:station|point))?|locker(?:\s*24\s*\/?\s*7)?(?:\s+inpost)?|consigne(?:\s+(?:automatique|pickup|vinted\s*go))?|casier(?:\s+(?:inpost|automatique))?|inpost(?:\s+locker)?|(?:gls\s+)?parcel\s*shop|(?:ups\s+)?access\s+point|dpd\s+pickup|bureau\s+de\s+poste|lieu\s+de\s+retrait|shop2shop|adresse(?:\s+(?:de\s+retrait|du\s+point(?:\s+(?:relais|de\s+retrait))?|du\s+relais|du\s+casier))?)`;
 const AVANT_POINT = String.raw`(?:(?:votre|ton|le|la|mon|ma)\s+)?`;
 const NUM_POINT = String.raw`(?:\s+(?:n°|no\.?|num[ée]ro)\s*[A-Z0-9-]{2,12})?`;
 const EN_TETE_LIEU_TOUS = new RegExp(`^${AVANT_POINT}(?:nouveau\\s+)?${TYPE_POINT}${NUM_POINT}\\b[\\s:：–-]*$`, 'i');
@@ -270,13 +270,34 @@ export function lieuSousEnTete(txt0) {
   }
   return lieuSousEnTeteNu(txt);
 }
+// (22 déc., Julien : « pour un point Vinted Go c'est juste marqué "Van…" : on a la ville, pas l'endroit exact ») MESURÉ (lecture
+// seule) : l'e-mail Vinted Go « Nouveau relais : il est temps de récupérer ton colis ! » écrit « Adresse », puis UNE PHRASE (« Nous
+// avons livré ton colis dans un autre relais… »), puis « *Relais Vinted Go* / * <Commerce> * / * <n° Rue> / (vide) / *<Ville> » : la
+// phrase arrêtait la lecture au premier en-tête (« colis ») et le lieu restait VIDE (le commerce et la rue perdus). Désormais :
+//   · chaque en-tête du texte est essayé dans l'ordre, jusqu'au premier qui donne un lieu (le premier gagne toujours s'il en donne un) ;
+//   · un en-tête qui NOMME le réseau Vinted Go (« Relais Vinted Go », « Consigne Vinted Go ») est gardé en tête du lieu, comme dans
+//     l'e-mail d'arrivée (« Consigne Vinted Go, <Commerce>, <rue> ») : l'écran en tire la SORTE du point, jamais son nom ;
+//   · la VILLE écrite seule sous la rue (Vinted Go n'écrit pas de code postal) est lue : une ligne de lettres seulement, juste après
+//     la rue (lignes vides et gras franchis), qui n'est ni une rubrique de l'e-mail ni un mot d'arrêt. Sans rue lue : rien.
+const RUBRIQUE_EMAIL = /^(?:d[ée]tails|code|horaires|adresse|num[ée]ro|scanne|bonjour|merci|l['’]\s*[ée]quipe|suivi|commande|ton\s+colis|votre\s+colis|vinted)\b/i;
+const VILLE_SEULE = /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’ -]{1,39}$/;
+const RUE_LUE = (s) => /^\d{1,4}(?:\s*(?:bis|ter))?[\s,]+[A-Za-zÀ-ÿ]/.test(s) || VOIE_SANS_NUMERO.test(s);
 function lieuSousEnTeteNu(txt) {
   // (12 nov.) Un tableau HTML aplati met le nom, la rue et « CP Ville » sur UNE ligne, séparés par des
   // tabulations ou de grands blancs : chaque cellule redevient une ligne.
   const lines = String(txt || '').split('\n').flatMap((l) => l.split(/\t+|\s{3,}|\s\|\s/)).map((l) => l.trim());
   const enTete = (l) => l.replace(/®|™|©|[*_]+/g, ' ').replace(/\s+/g, ' ').trim();
-  let idx = lines.findIndex((l) => EN_TETE_LIEU.test(enTete(l)));
+  // (22 déc.) Tous les en-têtes, dans l'ordre : le premier qui donne un lieu.
+  const tetes = lines.map((l, i) => (EN_TETE_LIEU.test(enTete(l)) ? i : -1)).filter((i) => i >= 0);
+  for (const i of tetes) { const l = lieuApresEnTete(lines, i, enTete); if (l) return l; }
+  if (tetes.length) return null;
+  return lieuApresEnTete(lines, -1, enTete);
+}
+function lieuApresEnTete(lines, idx0, enTete) {
+  let idx = idx0;
   const parts = [];
+  // (22 déc.) L'en-tête qui nomme le réseau Vinted Go reste en tête du lieu (la sorte du point, lue par l'écran).
+  if (idx >= 0 && /vinted\s*go/i.test(enTete(lines[idx])) && !/^adresse/i.test(enTete(lines[idx]))) parts.push(enTete(lines[idx]));
   // (12 nov.) L'en-tête et le nom sur la MÊME ligne (« Point Relais : TABAC DU PORT », « Votre casier InPost :
   // … ») : le texte après les deux-points est le premier morceau.
   if (idx < 0) {
@@ -292,6 +313,13 @@ function lieuSousEnTeteNu(txt) {
     if (!l) {
       if (!parts.length) continue;
       if (parts.some(cpVille)) break;
+      // (22 déc.) La VILLE seule sous la rue (Vinted Go) : lignes vides et gras seuls franchis, une ligne de lettres seulement.
+      if (RUE_LUE(parts[parts.length - 1])) {
+        let k = i + 1;
+        while (k < lines.length && !enTete(lines[k])) k++;
+        const v = k < lines.length ? enTete(lines[k]) : '';
+        if (v && VILLE_SEULE.test(v) && !STOP_LIEU.test(v) && !RUBRIQUE_EMAIL.test(v) && !EN_TETE_LIEU.test(v)) { parts.push(v); break; }
+      }
       const j = suivante(i);
       if (j < lines.length && cpVille(lines[j])) { i = j - 1; continue; }
       // La ligne « CP Ville » arrive dans les lignes suivantes (une ligne vide
@@ -314,7 +342,8 @@ function lieuSousEnTeteNu(txt) {
     const propre = l.replace(/[*_]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (propre) parts.push(propre);
   }
-  if (!parts.length) return null;
+  const avecTete = parts.length && idx0 >= 0 && /vinted\s*go/i.test(enTete(lines[idx0])) && parts[0] === enTete(lines[idx0]) ? 1 : 0;
+  if (parts.length <= avecTete) return null;
   return parts.join(', ').replace(/®|™|©/g, '').replace(/\s+(super\s*pratique|retrouvez).*$/i, '').replace(/\s{2,}/g, ' ').trim() || null;
 }
 

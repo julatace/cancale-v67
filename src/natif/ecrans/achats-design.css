@@ -159,3 +159,18 @@
   html:root:root:root:root:root:root body .av3-ordi .av3-carte-retrait .av3-code-bloc { flex-wrap: wrap !important; justify-content: flex-start !important; }
   html:root:root:root:root:root:root body .av3-ordi .av3-carte-retrait .av3-code-bloc > .av3-plaque { margin-left: auto !important; }
 }
+/* (23 déc., capture de Julien : « QR » en très gros, « Date limite pas sue », « Colis Vinted Go ») Le retrait par QR : « Afficher le QR »
+   (la vignette du QR fourni + le verbe, une touche de 44 px, à droite du talon) ; sans image : où le trouver, une ligne grise ; la date
+   ESTIMÉE (« Vers le … ») garde le gris de « pas sue » ; « Relier » sous la carte, aligné sur le texte. Aucune couleur neuve. */
+@layer vrm-v3 {
+  html:root:root:root:root:root:root body .av3-carte-retrait .av3-talon > .av3-qr-afficher,
+  html:root:root:root:root:root:root body .av3-carte-retrait .av3-talon > .av3-qr-ou { margin-left: auto !important; }
+  html:root:root:root:root:root:root body .av3-qr-afficher { display: inline-flex !important; align-items: center !important; gap: 8px !important; min-height: 44px !important; padding: 0 12px 0 6px !important; box-sizing: border-box !important; white-space: nowrap !important; font: 600 14px/18px var(--n-police) !important; }
+  html:root:root:root:root:root:root body .av3-qr-afficher img { display: block !important; width: 32px !important; height: 32px !important; padding: 2px !important; box-sizing: border-box !important; border-radius: 6px !important; background: #FFFFFF !important; image-rendering: pixelated !important; }
+  html:root:root:root:root:root:root body .av3-qr-ou { font: 500 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; text-align: right !important; white-space: normal !important; max-width: 100% !important; }
+  html:root:root:root:root:root:root body .av3-date[data-av-date-bloc="estimee"] .av3-date-texte { color: var(--n-v3-gris) !important; }
+  html:root:root:root:root:root:root body .n-v3-ligne.av3-carte-retrait > .av3-relier-ligne { flex: 0 0 100% !important; box-sizing: border-box !important; padding: 0 4px 10px 90px !important; margin-top: -4px !important; }
+  html:root:root:root:root:root:root body .av3-ordi .n-v3-ligne.av3-carte-retrait > .av3-relier-ligne { padding-left: 94px !important; }
+  @media (max-width: 359px) { html:root:root:root:root:root:root body .n-v3-ligne.av3-carte-retrait > .av3-relier-ligne { padding-left: 76px !important; } }
+  html:root:root:root:root:root:root body .av3-relier-colis { min-height: 44px !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; }
+}

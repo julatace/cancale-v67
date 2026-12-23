@@ -96,8 +96,11 @@ export function texteContenu(c, tr) {
 // se confondent jamais : une rangée dit « avant le 24 » pour une date lue, « vers le 24 » pour une estimée.
 // La même préséance que la barre de délai de la ligne (`delaiColisRetrait`, App.jsx) : lue, puis « vers », puis la garde.
 const jourIso = (v) => { const s = String(v == null ? '' : v).slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; };
-export function limiteDuColis({ limite = '', limiteAt = '', vers = '', estimation = null } = {}) {
-  if (limite || limiteAt) return { jour: jourIso(limite), at: limiteAt ? String(limiteAt) : '', source: 'lue' };
+// (22 déc.) `origine` : d'où vient la date LUE ('transporteur' · 'email' · 'vinted' · '') et `ecart` : l'autre date sûre quand l'e-mail et le
+// site du transporteur se contredisent ({ email, transporteur, carrier, gagne } — api/_lib/suivi-colis.js `fusionTransporteur`).
+export function limiteDuColis({ limite = '', limiteAt = '', vers = '', estimation = null, origine = '', ecart = null } = {}) {
+  if (limite || limiteAt) return { jour: jourIso(limite), at: limiteAt ? String(limiteAt) : '', source: 'lue', origine: ['transporteur', 'email', 'vinted'].includes(origine) ? origine : '',
+    ecart: ecart && jourIso(ecart.email) && jourIso(ecart.transporteur) ? { email: jourIso(ecart.email), transporteur: jourIso(ecart.transporteur), carrier: String(ecart.carrier || ''), gagne: ecart.gagne === 'email' ? 'email' : 'transporteur' } : null };
   if (jourIso(vers)) return { jour: jourIso(vers), at: '', source: 'estimee' };
   if (estimation && jourIso(estimation.jour)) return { jour: jourIso(estimation.jour), at: '', source: 'estimee', garde: Number.isFinite(Number(estimation.garde)) ? Number(estimation.garde) : null };
   return { jour: '', at: '', source: 'inconnue' };
