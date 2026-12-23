@@ -12,6 +12,7 @@
 // Exécuté par scripts/audit-a-distance.cjs (section O).
 // ═══════════════════════════════════════════════════════════════════════════
 import { plancherBaisse } from '../reglesAuto.js';
+import { prixReferenceDe } from '../plancherPrix.js';   // (23 déc.) la base de SA règle générale : le prix de référence
 
 export const MIROIR_N = 15;   // 15 par page : l’adresse projetée reste sous 7 Ko
 const num = (v) => { const x = Number(v); return v == null || v === '' || !Number.isFinite(x) ? null : x; };
@@ -28,8 +29,10 @@ export function selectAnnoncesVinted(debut = 0, n = MIROIR_N) {
   }
   return c.join(',');
 }
-// `fiches` : `vinted_annonce_numeros` (par identifiant d'annonce) ; `achatParNum` : `vinted_buyprice_by_num`.
-export function annoncesVintedDe(row, { uid, debut = 0, n = MIROIR_N, fiches = {}, achatParNum = {} } = {}) {
+// `fiches` : `vinted_annonce_numeros` (par identifiant d'annonce). (23 déc.) `regle` : SA règle générale (`vrm_regle_prix`),
+// `prixRefs` : la ligne `vrm_prix_ref` — sans prix mini, le plancher est la règle sur le PRIX DE RÉFÉRENCE ; le prix d'achat
+// n'en est plus un (`achatParNum` ignoré).
+export function annoncesVintedDe(row, { uid, debut = 0, n = MIROIR_N, fiches = {}, regle = null, prixRefs = null } = {}) {
   if (!row || typeof row !== 'object') return null;
   const items = [];
   let lignes = 0;
@@ -40,7 +43,7 @@ export function annoncesVintedDe(row, { uid, debut = 0, n = MIROIR_N, fiches = {
     if (vrai(row['c' + i]) || vrai(row['d' + i])) continue;          // vendue / fermée, brouillon : pas une annonce à piloter
     const f0 = fiches && fiches[String(id)];
     const fiche = f0 && typeof f0 === 'object' && (f0.accountId == null || String(f0.accountId) === String(uid)) ? f0 : null;
-    const pl = fiche ? plancherBaisse(fiche, achatParNum) : null;
+    const pl = fiche ? plancherBaisse(fiche, { prixC: prixReferenceDe(prixRefs, 'vinted:' + String(id), Number(num(row['p' + i])) > 0 ? Math.round(num(row['p' + i]) * 100) : null), regle }) : null;
     items.push({ id: String(id), titre: String(row['t' + i] || '').slice(0, 120), taille: String(row['s' + i] || '').slice(0, 20), prix: num(row['p' + i]),
       etat: vrai(row['h' + i]) ? 'masquee' : vrai(row['r' + i]) ? 'reservee' : 'enligne', photo: /^https:\/\/[^\s]+$/.test(String(row['f' + i] || '')) ? String(row['f' + i]) : '',
       num: fiche && fiche.numero != null ? String(fiche.numero).slice(0, 12) : '', plancher: pl ? { c: pl.c, de: pl.de } : null });

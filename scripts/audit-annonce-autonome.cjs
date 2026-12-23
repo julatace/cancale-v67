@@ -129,8 +129,10 @@ async function lancer(B) {
   dit(rMarque.source === 'ventes' && rMarque.niveau === 'marque' && rMarque.prix === 30, 'C sans modèle sûr : même MARQUE lue (5 ventes datées), médiane', rMarque);
   const rMix = PD.prixDepart({ marque: 'Nike', titre: 'Sweat Nike' }, [V(20, { titre: 'Nike pull' }), V(25, { titre: 'Nike tee' }), V(30, { titre: 'Nike short' }), V(35, { titre: 'Nike veste' }), V(90, { marque: 'Adidas', titre: 'Adidas sac' }), V(95, { marque: 'Adidas', titre: 'Adidas veste' })]);
   dit(rMix.prix === null, 'C 4 ventes de SA marque + 2 d’une autre marque ⇒ pas assez : aucun prix (une autre marque ne compte jamais)', rMix);
-  const rp = PD.prixDepart(art, [V(40), V(45), V(48), V(55), V(60)], { prixAchat: 60 });
-  dit(rp.prix >= 66 && rp.min >= 66, 'C jamais sous l’achat + 10 %', rp);
+  // (23 déc.) le plancher du prix de départ est SON prix mini ; le prix d'achat n'en est plus un (l'achat + 10 % est retiré).
+  const rp = PD.prixDepart(art, [V(40), V(45), V(48), V(55), V(60)], { prixMini: 66 });
+  const rpA = PD.prixDepart(art, [V(40), V(45), V(48), V(55), V(60)], { prixAchat: 60 });
+  dit(rp.prix >= 66 && rp.min >= 66 && rpA.prix < 66, 'C jamais sous SON prix mini ; le prix d’achat seul ne remonte plus le prix', [rp, rpA]);
   const rpm = PD.prixDepart(art, [V(40), V(45), V(48), V(55), V(60)], { prixAchat: 60, prixMini: 80 });
   dit(rpm.prix >= 80 && rpm.plancher === 80, 'C le prix mini posé est LE plancher (avant l’achat + 10 %)', rpm);
   const rm = PD.prixDepart(art, [V(40)], { prixAchat: 30 });

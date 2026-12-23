@@ -464,7 +464,10 @@ async function controles({ bg, appTexte, notif = path.join(RACINE, 'api', '_lib'
       'O2 annonces : N° et prix mini par IDENTITÉ, masquée dite, la vendue absente', a.items);
     dit(x('91010004').num === '' && x('91010004').plancher === null, 'O3 la fiche d’un AUTRE compte (même annonce) n’est jamais prise : ni N°, ni plancher', x('91010004'));
     const b = Mi.annoncesVintedDe({ i0: '91010001', p0: '85' }, { uid: UID, n: 1, fiches: { '91010001': { numero: '134', buyPrice: '50' } } });
-    dit(b.items[0].plancher && b.items[0].plancher.c === 5500 && b.items[0].plancher.de === 'achat', 'O4 sans prix mini : le plancher est l’achat + 10 % (55 €)', b.items[0].plancher);
+    const bR = Mi.annoncesVintedDe({ i0: '91010001', p0: '85' }, { uid: UID, n: 1, fiches: { '91010001': { numero: '134', buyPrice: '50' } }, regle: { v: 1, pct: 80 } });
+    const bRef = Mi.annoncesVintedDe({ i0: '91010001', p0: '85' }, { uid: UID, n: 1, fiches: { '91010001': { numero: '134', buyPrice: '50' } }, regle: { v: 1, pct: 80 }, prixRefs: { 'vinted:91010001': 10000 } });
+    dit(b.items[0].plancher === null && bR.items[0].plancher && bR.items[0].plancher.c === 6800 && bR.items[0].plancher.de === 'regle' && bRef.items[0].plancher && bRef.items[0].plancher.c === 8000,
+      'O4 (23 déc.) sans prix mini : le prix d’achat ne fait plus de plancher ; SA règle générale (80 % de 85 € = 68 €), sur le prix de référence (100 € ⇒ 80 €)', [b.items[0].plancher, bR.items[0].plancher, bRef.items[0].plancher]);
     dit(Mi.prixVoulu('75', { prix: 85, plancher: { c: 8000 } }).raison === 'plancher' && Mi.prixVoulu('90', { prix: 85 }).raison === 'hausse' && Mi.prixVoulu('81', { prix: 85, plancher: { c: 8000 } }).c === 8100 && Mi.prixVoulu('0,5', { prix: 85 }).raison === 'minimum',
       'O5 changer le prix : sous le plancher refusé, hausse refusée, 1 € au moins, 81 € accepté');
     const v = Mi.ventesVintedDe({ cap: 'x', x0: '1', s0: 'Bordereau envoyé au vendeur', u0: 'needs_action', x1: '2', s1: 'Colis expédié', u1: 'waiting', x2: '3', s2: 'Commande finalisée', u2: 'completed' }, { n: 3, aExpedier: (o) => o.transaction_user_status === 'needs_action' });

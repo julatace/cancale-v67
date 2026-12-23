@@ -16,6 +16,7 @@
 // sans elle, l'écran relit toutes les 2 s pendant qu'un geste est en vol — et le DIT.
 // ═══════════════════════════════════════════════════════════════════════════
 import { manqueVinted } from '../colisCouverture.js';
+import { regleGeneraleApp, PRIX_REF_LIGNE } from '../plancherPrix.js';   // (23 déc.) règle générale, prix de référence
 import React from 'react';
 import { tr, heure as heureLoc, date as dateLoc, dateRelative, monnaie } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Vignette, Bouton, Attente, Segmente, Feuille, Toast, PagePoussee, Champ, LogoSite, poserIcone, iconePosee, AvatarCompte } from '../natif/index.js';
@@ -237,11 +238,12 @@ function useAnnonces(compte, pages) {
   const site = compte ? compte.site : '', id = compte ? compte.id : '';
   return useLecture(compte ? `annonces:${site}:${id}:${pages}` : '', async () => {
     if (site === 'vinted') {
-      const fiches = load('vinted_annonce_numeros', {}) || {}, achatParNum = load('vinted_buyprice_by_num', {}) || {};
+      const fiches = load('vinted_annonce_numeros', {}) || {}, regle = regleGeneraleApp(), ref = await lireLignes(`id=eq.${PRIX_REF_LIGNE}&select=refs:data->refs`);
+      const prixRefs = ref && ref[0] && ref[0].refs && typeof ref[0].refs === 'object' ? ref[0].refs : null;   // (23 déc.) prix de référence
       const morceaux = await Promise.all(Array.from({ length: pages }, (_, k) => lireLignes(`id=eq.harvest_${encodeURIComponent(id)}_listings&select=${selectAnnoncesVinted(k * MIROIR_N)}`)));
       if (morceaux.some((x) => x === null)) return null;
       if (!morceaux[0][0]) return { capte: null, items: [], suite: false };
-      const lus = morceaux.map((r, k) => annoncesVintedDe(r[0], { uid: id, debut: k * MIROIR_N, fiches, achatParNum }));
+      const lus = morceaux.map((r, k) => annoncesVintedDe(r[0], { uid: id, debut: k * MIROIR_N, fiches, regle, prixRefs }));
       return { capte: lus[0].capte, items: lus.flatMap((x) => x.items), suite: lus[lus.length - 1].suite };
     }
     if (site === 'leboncoin') {

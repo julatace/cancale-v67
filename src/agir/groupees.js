@@ -15,6 +15,7 @@
 // La SUPPRESSION n'est pas une action groupée (§3 : toujours son toucher, une annonce à la fois) : `ACTIONS_GROUPEES`
 // ne la contient pas, et `envoyerSerie` la refuse de toute façon.
 import { plancherBaisse } from '../reglesAuto.js';
+import { prixReferenceDe } from '../plancherPrix.js';   // (23 déc.) la base de SA règle générale
 
 export const ACTIONS_GROUPEES = Object.freeze(['baisser', 'republier', 'masquer', 'modifier']);
 // Les sites où une baisse part par la file (`GESTES_AGIR[site].baisser`, dist `prix`).
@@ -23,9 +24,13 @@ const compteDe = (site, c) => (site === 'leboncoin' ? String(c == null ? '' : c)
 const cents = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null; };
 
 // Le plancher d'UN article : { c, de: 'mini' | 'achat' } ou null.
-export function plancherArticle(a) {
+// (23 déc., Julien : « Prix d'achat plus 10 %, tu enlèves totalement cette règle ») le prix mini, sinon SA règle générale
+//    (`regle`) sur le PRIX DE RÉFÉRENCE de CETTE annonce `x` (`prixRefs`, ligne synchronisée `vrm_prix_ref`) ; jamais l'achat.
+export function plancherArticle(a, x = null, { regle = null, prixRefs = null } = {}) {
   if (!a || typeof a !== 'object') return null;
-  return plancherBaisse({ min: a.prixMini, buyPrice: a.achat, numero: a.numero }, null);
+  const pC = x ? cents(x.prix) : null;
+  const cle = x ? String(x.site) + ':' + String(x.id) : '';
+  return plancherBaisse({ min: a.prixMini, numero: a.numero }, { prixC: cle ? prixReferenceDe(prixRefs, cle, pC) : pC, regle });
 }
 
 // Le réglage tapé : { mode: 'pct' | 'eur', valeur } ⇒ { ok, mode, v } (v en % ou en centimes) ou { ok: false }.
@@ -63,14 +68,14 @@ const base = (a, x) => ({ cle: x ? x.site + ':' + compteDe(x.site, x.compte) + '
 
 // LE PLAN D'UNE BAISSE GROUPÉE. `juger(site, compte, geste)` → le verdict de la porte (`agirMaintenant(…, 'file')`).
 // Rend [{ cle, article, site, compte, id, numero, titre, avantC, versC?, remonte?, etat: 'part'|'saute', raison?, verdict? }].
-export function planBaisse(articles, reglageBrut, juger) {
+export function planBaisse(articles, reglageBrut, juger, opts = {}) {
   const reglage = lireReglage(reglageBrut);
   const out = [];
   for (const a of Array.isArray(articles) ? articles : []) {
     const enLigne = (a && Array.isArray(a.annonces) ? a.annonces : []).filter((x) => x && x.etat === 'enligne');
     if (!enLigne.length) { out.push({ ...base(a, null), avantC: null, etat: 'saute', raison: 'pas-en-ligne' }); continue; }
-    const plancher = plancherArticle(a);
     for (const x of enLigne) {
+      const plancher = plancherArticle(a, x, opts);
       const l = { ...base(a, x), avantC: cents(x.prix), plancher };
       if (!SITES_BAISSE.includes(x.site)) { out.push({ ...l, etat: 'saute', raison: 'site' }); continue; }
       if (x.verif) { out.push({ ...l, etat: 'saute', raison: 'verif' }); continue; }
