@@ -479,7 +479,9 @@ function outilsServeur(d, horloge) {
   const jetonCtx = (ctx) => d.accessToken(ctx.owner, (ctx.compte && ctx.compte.suffixe) || '');
   const trading = async (token, appel, inner) => {
     const r = await appelTrading(token, appel, inner, fetcher);
-    return { ...r, erreurs: (r.erreurs || []).map((e) => ({ ...e, code: '' })) };
+    // appelTrading ne rend pas le code d'erreur : il est relu ici dans le XML (même ordre que `erreurs`), pour le 488 et le geste en clair.
+    const codes = [...String(r.xml || '').matchAll(/<Errors>([\s\S]*?)<\/Errors>/g)].map((m) => (/<ErrorCode>(\d+)<\/ErrorCode>/.exec(m[1]) || [])[1] || '');
+    return { ...r, erreurs: (r.erreurs || []).map((e, i) => ({ ...e, code: codes[i] || '' })) };
   };
   const ebayJson = async (url, token) => { try { const r = await fetcher(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }); const t = await r.text(); let data = null; try { data = JSON.parse(t); } catch (_) {} return { status: r.status, ok: r.ok, data }; } catch (_) { return { status: 0, ok: false, data: null }; } };
   const gestion = creerGestionEbay({ fetcher, accessToken: jetonCtx, ebayJson, tradingCall: trading, apiOrigin: API });
