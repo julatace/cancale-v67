@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., navigation « comme Boursorama ») Julien : « un onglet Ma journée, Vinted, eBay, Stock, Argent […] remplacé par les onglets ».
+  { id: 'navigation-sites', date: '2026-12-23', titre: 'Un espace par site, sa barre', phrase: 'Touche Vinted ou eBay : leurs onglets, ‹ pour revenir.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'messages-photo-partout', date: '2026-12-23', titre: 'Envoyer une photo, Messages partout', phrase: 'Le « + » du champ ; Messages en haut de chaque écran.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».
   { id: 'design-partout-23dec', date: '2026-12-23', titre: 'Écrans plus nets : rien de coupé', phrase: 'Argent, Ventes, Statistiques, Aujourd’hui : alignés et lisibles.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },

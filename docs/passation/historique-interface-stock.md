@@ -4759,3 +4759,8 @@ pas la loupe : aucun conflit.
 banc onglets-v3) — la recherche n'y était joignable par aucun toucher. Ajouté : « Chercher dans VRM » en tête du Menu (le rond du
 Menu est sur chaque onglet), la même loupe que ⌘K (`vrm:recherche-ouvrir`).
 Preuves : `scripts/audit-recherche-ecrans.cjs` (`--prouve` : 10 mutations rouges) ; banc `scripts/bancs/recherche-reglages.cjs`.
+
+
+## Règle §3 « Onglets de site » du 19 déc. (déplacée de CLAUDE.md §3 le 23 déc., telle quelle — remplacée par la navigation « comme Boursorama »)
+
+| **Onglets de site** | 19 déc. (« pour les personnes qui ont que Vinted, faire un truc global ; plusieurs plateformes, des onglets de plateforme ») + audit design §1.4 : la barre est FIXE (Aujourd'hui · Annonces · Ventes · Achats · Argent), un site n'y entre JAMAIS (un site posé est retiré, Argent revient) ; 2 sites PROUVÉS ou plus ⇒ un groupe « Sites » en tête de Plus et de la colonne (`sitesEspaces`, `src/sitesUtilises.js`) ; l'écran d'un site ne recopie aucune liste, il ouvre l'écran commun filtré ; « en ligne » lu chez Annonces (`audit-onglets-sites`). |

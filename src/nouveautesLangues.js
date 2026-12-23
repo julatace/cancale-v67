@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'navigation-sites': {
+    en: ['One space per site, its own bar', 'Tap Vinted or eBay: their tabs, ‹ to go back.'],
+    es: ['Un espacio por sitio, su barra', 'Toca Vinted o eBay: sus pestañas, ‹ para volver.'],
+    it: ['Uno spazio per sito, la sua barra', 'Tocca Vinted o eBay: le loro schede, ‹ per tornare.'],
+    de: ['Ein Bereich pro Seite, eigene Leiste', 'Tippe auf Vinted oder eBay: ihre Tabs, ‹ zurück.'],
+  },
   'ebay-etiquettes': {
     en: ['eBay: your labels from VRM', 'Turn it on yourself, paid on your eBay account.'],
     es: ['eBay: tus etiquetas desde VRM', 'Actívalo tú, pagadas en tu cuenta de eBay.'],
