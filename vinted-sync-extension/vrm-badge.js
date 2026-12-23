@@ -2253,6 +2253,22 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .fav6 .ag6-int { min-height: 56px; padding: 8px 0; }
   .carte[data-grand] .fav6 .ag6-t b { font: 600 14px/20px var(--n-police); color: var(--n-encre); }
   .carte[data-grand] .fav6 .ag6-t small { font: 400 12px/16px var(--n-police); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  /* 5.782 (ext-qualite) : « Ne plaisent pas », « Publiée deux fois », « Exporter mes annonces » — jetons --n-* seulement. */
+  .carte .q6b { margin: 12px 16px 0; padding: 0 14px; border: 1px solid var(--n-trait); border-radius: 12px; background: var(--n-carte); }
+  .carte .q6b > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; font: 600 15px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); }
+  .carte .q6b > summary::-webkit-details-marker { display: none; }
+  .carte .q6b > summary b { margin-left: auto; font-weight: 600; color: var(--n-encre-2); }
+  .carte .q6b .q6r { display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid var(--n-trait); }
+  .carte .q6b .q6r .vig { width: 36px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; background: var(--n-carte-2, rgba(127,127,127,.15)); }
+  .carte .q6b .q6t { display: grid; min-width: 0; flex: 1 1 auto; }
+  .carte .q6b .q6t b { font: 600 14px/19px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .carte .q6b .q6t small { font: 400 12px/16px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .carte .q6b .q6g { flex: none; min-height: 44px; padding: 0 10px; border: 0; background: none; font: 600 13px/1 var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .carte .q6b .q6n { margin: 8px 0 10px; font: 400 13px/18px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .carte .q6x { margin: 12px 16px 0; display: grid; gap: 8px; }
+  .carte .q6x .q6x-b { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .carte .q6x .vu-btn { min-height: 44px; }
+  .carte .q6x progress { width: 100%; height: 6px; accent-color: var(--n-encre); }
   .carte[data-grand] .pq6 { margin: 14px 16px 0; }
   .carte[data-grand] .pq6 > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font: 600 15px/20px var(--n-police); color: var(--n-encre); }
   .carte[data-grand] .pq6 > summary::-webkit-details-marker { display: none; }
@@ -6036,6 +6052,52 @@ function vrmVerifVisible(sel) {
       + `<button type="button" class="vu-lien" data-ann-rien>${esc(TU('fl_rien'))}</button></div>`;
   }
   let annPlusOuvert = false;
+  // ══ 5.782 (23 déc., `annoncesfroides` · `deuxfoispanneau` · `exportannonces`) — LA QUALITÉ DES ANNONCES DE CE COMPTE ══════
+  //    Calculé par le fond avec les règles de l'app (GARDES_APP) sur le dressing RANGÉ : « Ne plaisent pas » (vues et favoris
+  //    LUS) et « Publiée deux fois » (la même PHOTO EXACTE ; jamais le titre ni le N° seul). `null` = pas su ⇒ rien n'est montré.
+  //    Deux listes REPLIÉES (jamais une carte qui revient). « Garder celle-ci » : SON choix ; l'autre passe par « Supprimer »
+  //    (le chemin existant : UNE annonce, SA confirmation « sans retour »). Rien ne part d'ici tout seul.
+  let froidesOuvert6 = false, deuxOuvert6 = false;
+  function qualiteHtml6(a) {
+    let h = '';
+    const fr = a && a.froides;
+    if (fr && Array.isArray(fr.liste) && fr.liste.length) {
+      h += `<details class="q6b" data-q-froides="${fr.n}" data-q-froides-pas-su="${Number(fr.pasSu) || 0}"${froidesOuvert6 ? ' open' : ''}><summary>${esc(TU('q_fr_titre'))}<b>${fr.n}</b></summary>`
+        + fr.liste.map((x) => `<div class="q6r" data-q-froide="${esc(x.id)}" data-q-vues="${x.vues}" data-q-favoris="${x.favoris}" data-q-jours="${x.jours}">${vignette(x.photo)}<span class="q6t"><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || '')}</b><small>${esc(TU(x.favoris === 0 ? 'q_fr_ligne0' : 'q_fr_ligne1', { v: x.vues, j: x.jours }))}</small></span><button type="button" class="q6g" data-fiche-b="a:${esc(x.id)}" data-q-voir="${esc(x.id)}">${esc(TU('q_voir'))}</button></div>`).join('')
+        + `<p class="q6n" data-q-conseil>${esc(TU('q_fr_conseil'))}</p><details class="pq6" data-q-froides-pourquoi><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><p class="note5">${esc(TU('q_fr_pourquoi', { v: fr.seuils ? fr.seuils.vues : 150, f: fr.seuils ? fr.seuils.favoris : 1, j: fr.seuils ? fr.seuils.jours : 7 }))}${fr.pasSu ? ' ' + esc(TU('q_fr_pas_su', { n: fr.pasSu })) : ''}</p></details></details>`;
+    }
+    const df = a && a.deuxFois;
+    if (df && Array.isArray(df.groupes) && df.groupes.length) {
+      h += `<details class="q6b" data-q-deux="${df.groupes.length}"${deuxOuvert6 ? ' open' : ''}><summary>${esc(TU('q_df_titre'))}<b>${df.groupes.length}</b></summary>`
+        + df.groupes.map((g) => `<div data-q-groupe="${esc(g.cle)}"><p class="q6n">${esc(TU('q_df_phrase'))}</p>${g.annonces.map((x) => `<div class="q6r" data-q-deux-annonce="${esc(x.id)}">${vignette(x.photo)}<span class="q6t"><b>${x.numero ? plaque(x.numero) + ' ' : ''}${esc(x.titre || '')}</b><small>${esc(eurosL(x.prix))} · ${esc(x.id)}</small></span><button type="button" class="q6g" data-q-garder="${esc(x.id)}" data-q-de="${esc(g.cle)}">${esc(TU('q_df_garder'))}</button></div>`).join('')}</div>`).join('')
+        + `<details class="pq6" data-q-deux-pourquoi><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><p class="note5">${esc(TU('q_df_pourquoi'))}</p></details></details>`;
+    }
+    return h;
+  }
+  let exportEtat6 = null, exportLu6 = 0, exportEnVol6 = false, exportMinuteur6 = 0;
+  function chargerExport6(force) {
+    if (!force && Date.now() - exportLu6 < 4000) return; exportLu6 = Date.now();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'exportAnnonces', quoi: 'etat' }, (r) => { void chrome.runtime.lastError; exportEtat6 = r && r.ok ? r : exportEtat6; rendre(); suivreExport6(); }); } catch (_) {}
+  }
+  function suivreExport6() {
+    if (exportMinuteur6) { clearTimeout(exportMinuteur6); exportMinuteur6 = 0; }
+    if (exportEtat6 && exportEtat6.etat === 'cours') exportMinuteur6 = setTimeout(() => { exportMinuteur6 = 0; if (carte && carte.classList.contains('on')) chargerExport6(true); }, 1500);
+  }
+  function demanderExport6(quoi) {
+    if (exportEnVol6) return; exportEnVol6 = true; rendre();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'exportAnnonces', quoi }, (r) => { void chrome.runtime.lastError; exportEnVol6 = false; exportEtat6 = r && r.ok ? r : { ok: false, etat: 'ko', code: (r && r.code) || 'erreur' }; rendre(); suivreExport6(); }); } catch (_) { exportEnVol6 = false; }
+  }
+  function exportHtml6() {
+    const e = exportEtat6, dis = exportEnVol6 ? ' disabled' : '';
+    const btn = (q, k, plein) => `<button type="button" class="vu-btn ${plein ? 'vu-plein' : 'vu-sec'}" data-q-export="${q}"${dis}>${esc(TU(k))}</button>`;
+    if (!e || e.etat === 'rien') return `<div class="q6x" data-q-export-etat="rien"><div class="q6x-b">${btn('demarrer', 'q_ex_bouton')}<span class="note5">${esc(TU('q_ex_note'))}</span></div></div>`;
+    if (e.etat === 'ko') return `<div class="q6x" data-q-export-etat="ko"><p class="note5" role="status">${esc(TU('q_ex_ko_' + (['lecture', 'vide', 'compte', 'session', 'stockage'].includes(e.code) ? e.code : 'autre')))}</p><div class="q6x-b">${btn('demarrer', 'q_ex_bouton')}</div></div>`;
+    const prog = `<progress max="${Math.max(1, e.photos)}" value="${e.faites + e.ko}" aria-label="${esc(TU('q_ex_cours', { f: e.faites + e.ko, n: e.photos }))}"></progress>`;
+    if (e.etat === 'cours') return `<div class="q6x" data-q-export-etat="cours" data-q-export-f="${e.faites}" data-q-export-n="${e.photos}"><p class="note5" role="status">${esc(TU('q_ex_cours', { f: e.faites + e.ko, n: e.photos }))}</p>${prog}<div class="q6x-b">${btn('annuler', 'q_ex_arreter')}</div></div>`;
+    if (e.etat === 'coupe') return `<div class="q6x" data-q-export-etat="coupe" data-q-export-raison="${esc(e.raison)}"><p class="note5" role="status">${esc(TU('q_ex_coupe', { f: e.faites + e.ko, n: e.photos }))} ${esc(TU(e.raison === 'frein' ? 'q_ex_frein' : e.raison === 'pause' || e.raison === 'sas' ? 'q_ex_pause' : 'q_ex_reprends'))}</p>${prog}<div class="q6x-b">${btn('reprendre', 'q_ex_reprendre', true)}${btn('annuler', 'q_ex_annuler')}</div></div>`;
+    const b = e.bilan || { annonces: 0, photos: 0, photosManquantes: 0, sansDescription: 0 };
+    return `<div class="q6x" data-q-export-etat="fait" data-q-export-manque="${b.photosManquantes}" data-q-export-sans-desc="${b.sansDescription}"><p class="note5" role="status">${esc(TU('q_ex_fait', { a: b.annonces, p: b.photos }))}${e.parties > 1 ? ' ' + esc(TU('q_ex_parties', { k: e.parties })) : ''}${b.photosManquantes ? ' ' + esc(TU('q_ex_manque', { m: b.photosManquantes })) : ''}${b.sansDescription ? ' ' + esc(TU('q_ex_sans_desc', { d: b.sansDescription })) : ''}</p><div class="q6x-b">${btn('demarrer', 'q_ex_refaire')}</div></div>`;
+  }
   function annoncesGrandHtml(e) {
     const a = listes.annonces;
     const ici = ORIGINE_ICI || 'https://www.vinted.fr';
@@ -6084,7 +6146,8 @@ function vrmVerifVisible(sel) {
     if (depot && site === 'vinted') depot.charger(false);
     const pubV = publierVue();
     if (pubV && ['vinted', 'leboncoin', 'vestiaire'].includes(site)) pubV.charger(false);
-    const haut = (pubV && ['vinted', 'leboncoin', 'vestiaire'].includes(site) ? pubV.html() : '') + (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + actions + vcPasAppris + aussiIciHtml6() + miniIciHtml6() + conf + res + (site === 'leboncoin' ? lbcRepubHtml6() : '') + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + ligneN;
+    if (site === 'vinted') chargerExport6(false);   // 5.782 : l'état de l'export (lu toutes les 4 s au plus ; 1,5 s pendant qu'il tourne)
+    const haut = (pubV && ['vinted', 'leboncoin', 'vestiaire'].includes(site) ? pubV.html() : '') + (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + actions + vcPasAppris + aussiIciHtml6() + miniIciHtml6() + conf + res + (site === 'leboncoin' ? lbcRepubHtml6() : '') + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + (site === 'vinted' ? qualiteHtml6(a) + exportHtml6() : '') + ligneN;
     if (!vus.length) return haut + `<div class="val gris vide6" data-annonces-filtre="0">${esc(TU('a_aucune'))}</div>`;
     if (annVue === 'grille') {
       return haut + `<label class="tout5"><input type="checkbox" data-ann-tout${tout ? ' checked' : ''}> ${esc(TU('a_tout'))}</label><ul class="grille5" data-annonces="${vus.length}" data-vue="grille">${vus.map((x) => `<li${annSel.has(x.id) ? ' data-coche' : ''}><label class="case5"><input type="checkbox" data-ann-sel="${esc(x.id)}"${annSel.has(x.id) ? ' checked' : ''} aria-label="${esc(x.titre || '')}"></label><button type="button" class="carte5" data-annonce="${esc(x.id)}" data-fiche-b="a:${esc(x.id)}">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="vig"></span>'}<span class="ti">${esc(x.titre || '')}</span><span class="me">${x.num ? plaque(x.num) : ''} ${esc(eurosL(x.prix))} · ${etiquette5(x.statut || '', TU('s_' + (x.statut || 'a_confirmer')))}</span></button></li>`).join('')}</ul>`
@@ -6693,6 +6756,18 @@ function vrmVerifVisible(sel) {
         });
       } catch (_) { annEnVol = false; annConfirme = null; annResultat = { ok: false, texte: TU(c.k === 'masquer' ? 'a_masque_ko' : 'a_affiche_ko', { n: 0 }) }; rendre(); }
     });
+    // 5.782 (ext-qualite) : les deux listes repliées gardent leur état ; « Garder celle-ci » ⇒ la suppression de L'AUTRE (le chemin
+    //    existant : une annonce, SA confirmation « sans retour ») ; l'export : démarrer, reprendre, annuler (SON toucher).
+    { const d1 = racine.querySelector('[data-q-froides]'); if (d1) d1.addEventListener('toggle', () => { froidesOuvert6 = d1.open; }); }
+    { const d2 = racine.querySelector('[data-q-deux]'); if (d2) d2.addEventListener('toggle', () => { deuxOuvert6 = d2.open; }); }
+    racine.querySelectorAll('[data-q-garder]').forEach((b) => b.addEventListener('click', () => {
+      const garde = b.getAttribute('data-q-garder'), cle = b.getAttribute('data-q-de');
+      const g = ((listes && listes.annonces && listes.annonces.deuxFois && listes.annonces.deuxFois.groupes) || []).find((x) => x.cle === cle);
+      const autre = g ? g.annonces.find((x) => String(x.id) !== String(garde)) : null;
+      if (!autre) return;
+      annSel.clear(); annSel.add(String(autre.id)); demanderSuppression6([String(autre.id)]);
+    }));
+    racine.querySelectorAll('[data-q-export]').forEach((b) => b.addEventListener('click', () => { if (!b.disabled) demanderExport6(b.getAttribute('data-q-export')); }));
     { const pl = racine.querySelector('[data-ann-plus]'); if (pl) pl.addEventListener('toggle', () => { annPlusOuvert = pl.open; }); }
     { const rn = racine.querySelector('[data-ann-rien]'); if (rn) rn.addEventListener('click', () => { annSel.clear(); annConfirme = null; rendre(); }); }
     racine.querySelectorAll('[data-ann-geste]').forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; annPlusOuvert = false; gesteAnn6(b.getAttribute('data-ann-geste')); }));

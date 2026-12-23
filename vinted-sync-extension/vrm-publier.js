@@ -19,6 +19,16 @@
   const esc = UI ? UI.esc : (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LANGUE = UI ? UI.langue() : 'fr';
   const MOTS = {
+    // 5.782 (23 déc., `photosavant`) : « Tes photos » — mesurées sans IA (sombre, floue, petite), un conseil, jamais bloquant.
+    ph_titre: { fr: "Tes photos", en: "Your photos", es: "Tus fotos", it: "Le tue foto", de: "Deine Fotos" },
+    ph_calcul: { fr: "Je regarde tes photos…", en: "Checking your photos…", es: "Revisando tus fotos…", it: "Controllo le tue foto…", de: "Fotos werden geprüft…" },
+    ph_ok: { fr: "Nettes, claires, bonne taille.", en: "Sharp, bright, good size.", es: "Nítidas, claras, buen tamaño.", it: "Nitide, chiare, buona misura.", de: "Scharf, hell, gute Größe." },
+    ph_revoir1: { fr: "1 photo à revoir, si tu veux.", en: "1 photo to check, if you like.", es: "1 foto por revisar, si quieres.", it: "1 foto da rivedere, se vuoi.", de: "1 Foto prüfen, wenn du willst." },
+    ph_revoirN: { fr: "{n} photos à revoir, si tu veux.", en: "{n} photos to check, if you like.", es: "{n} fotos por revisar, si quieres.", it: "{n} foto da rivedere, se vuoi.", de: "{n} Fotos prüfen, wenn du willst." },
+    ph_photo: { fr: "Photo {n}", en: "Photo {n}", es: "Foto {n}", it: "Foto {n}", de: "Foto {n}" },
+    ph_sombre: { fr: "trop sombre", en: "too dark", es: "demasiado oscura", it: "troppo scura", de: "zu dunkel" },
+    ph_floue: { fr: "floue", en: "blurry", es: "borrosa", it: "sfocata", de: "unscharf" },
+    ph_petite: { fr: "petite · {w} × {h} px", en: "small · {w} × {h} px", es: "pequeña · {w} × {h} px", it: "piccola · {w} × {h} px", de: "klein · {w} × {h} px" },
     titre: { fr: 'À publier', en: 'To publish', es: 'Por publicar', it: 'Da pubblicare', de: 'Zu veröffentlichen' },
     sous0: { fr: 'Rien en attente', en: 'Nothing waiting', es: 'Nada pendiente', it: 'Niente in attesa', de: 'Nichts wartet' },
     sous1: { fr: '1 article numéroté', en: '1 numbered item', es: '1 artículo numerado', it: '1 articolo numerato', de: '1 nummerierter Artikel' },
@@ -178,10 +188,16 @@
   .pb-frise li[data-pas-etat="erreur"] i { background: repeating-linear-gradient(90deg, var(--vu-encre) 0 4px, transparent 4px 7px); }
   @keyframes pb-entre { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @keyframes pb-avance { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  .pb-qph { margin: 0 14px 10px; padding: 8px 12px; border-radius: 12px; background: var(--vu-carte-2, rgba(127,127,127,.08)); display: grid; gap: 4px; }
+  .pb-qph b { font-size: 14px; font-weight: 600; color: var(--vu-encre); }
+  .pb-qph small { font-size: 13px; color: var(--vu-encre-2, var(--vu-encre)); }
+  .pb-qph li { list-style: none; font-size: 13px; color: var(--vu-encre); font-weight: 600; min-height: 22px; }
+  .pb-qph ul { margin: 0; padding: 0; }
   @media (prefers-reduced-motion: reduce) { .pb-bilan, .pb-frise li i { animation: none !important; } }`;
 
   function creer({ demander, rendre }) {
     let reps = {};
+    const qualPhotos = {};   // 5.782 : N° ⇒ undefined (pas demandé) · 'vol' · null (pas su) · { aRevoir, mesurees, n }
     let articles, site = '', compte = '', erreur = false, ouvert = false, choisi = '', enVol = false, statut = null, arbre = null, envoi = false, focusChamp = '';
     const art = () => (Array.isArray(articles) ? articles.find((a) => a.id === choisi) : null) || null;
     function charger(force) {
@@ -233,6 +249,19 @@
       else jusqua(et.brouillon ? 'enligne' : et.photos ? 'brouillon' : 'photos', 'erreur');
       return `<ol class="pb-frise" aria-label="${esc(T('p_titre'))}" data-pret-frise="${P.map((p) => o[p]).join(',')}">${P.map((p) => `<li data-pas="${p}" data-pas-etat="${o[p]}"><i aria-hidden="true"></i><span>${esc(T('p_' + p))}</span></li>`).join('')}</ol>`;
     }
+    // 5.782 (`photosavant`) : « Tes photos » — le fond mesure les photos du dossier studio du N° (la règle de l'app, GARDES_APP :
+    //   sombre, floue, petite) ; un conseil NOMMÉ par photo, jamais bloquant (aucun bouton éteint). Pas su ⇒ rien n'est dit.
+    function qualPhotosHtml(a) {
+      const k = String(a.numero || ''); if (!k) return '';
+      const q = qualPhotos[k];
+      if (q === undefined) { qualPhotos[k] = 'vol'; demander({ from: 'vrm-badge', action: 'pretQualitePhotos', numero: k }, (r) => { qualPhotos[k] = r && r.ok ? r : null; rendre(); }); }
+      if (q === undefined || q === 'vol') return `<div class="pb-qph" data-pret-photos="calcul" role="status"><b>${esc(T('ph_titre'))}</b><small>${esc(T('ph_calcul'))}</small></div>`;
+      if (!q || !(q.mesurees > 0)) return '';
+      const n = q.aRevoir.length;
+      const mot = (m, p) => (m === 'petite' && p.w && p.h ? T('ph_petite', { w: p.w, h: p.h }) : T('ph_' + m));
+      return `<div class="pb-qph" data-pret-photos="${n ? 'revoir' : 'ok'}" data-pret-photos-n="${n}" role="status"><b>${esc(T('ph_titre'))}</b><small>${esc(n ? T(n === 1 ? 'ph_revoir1' : 'ph_revoirN', { n }) : T('ph_ok'))}</small>`
+        + (n ? `<ul>${q.aRevoir.map((p) => `<li data-pret-photo="${p.i + 1}" data-pret-photo-mots="${esc(p.mots.join(' '))}">${esc(T('ph_photo', { n: p.i + 1 }))} · ${esc(p.mots.map((m) => mot(m, p)).join(' · '))}</li>`).join('')}</ul>` : '') + '</div>';
+    }
     function ficheHtml(a) {
       const c = a.champs, mq = new Set(a.manque);
       const rp = a.remplis && typeof a.remplis === 'object' ? a.remplis : {};
@@ -251,6 +280,7 @@
       return `<div class="pb-fiche" data-pret-fiche="${esc(a.id)}" data-pret-manque="${esc(a.manque.join(' '))}">`
         + `<div class="pb-haut"><button type="button" class="pb-retour" data-pret-retour aria-label="${esc(T('retour'))}">‹</button>${a.photo ? `<img class="pb-ph" src="${esc(a.photo)}" alt="">` : '<i class="pb-ph" aria-hidden="true"></i>'}${etiquette(a.numero)}<span class="pb-txt"><b>${esc(c.titre || '—')}</b><small data-pret-etat${etatLigne(a).fort ? ' data-fort' : ''}>${esc(etatLigne(a).t)}</small></span></div>`
         + (nRp ? `<p class="pb-bilan" role="status" data-pret-bilan="${nRp}/${vRp}">${esc(T('bilan', { n: nRp, v: vRp }))}</p>` : '')
+        + qualPhotosHtml(a)
         + friseHtml(t)
         + row('titre', T('c_titre'), champTexte('titre', c.titre, ' maxlength="200"'))
         + `<div class="pb-champ" data-pret-ligne="categorie"${mq.has('categorie') ? ' data-manque' : ''}${marque('categorie') ? ` data-pret-marque="${marque('categorie')}"` : ''}><span>${esc(T('c_categorie'))}${marqueHtml('categorie')}</span><span class="pb-cat"><output data-pret-cat>${esc(c.categorie || '—')}</output><button type="button" class="vu-btn vu-sec" data-pret-cat-choisir aria-expanded="${arbre ? 'true' : 'false'}">${esc(T('choisir'))}</button></span></div>`
