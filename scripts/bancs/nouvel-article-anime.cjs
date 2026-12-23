@@ -59,6 +59,7 @@ const MUTATIONS = {
   'pause-ignoree': { fichier: 'src/enAttente/EnAttente.jsx', de: "        if (R.pause) { etatRb({ etat: 'pause', cle: '', texte: '', pauseSur: R.pauseSur }); return; }", vers: '' },
   'sans-brouillon': { fichier: 'src/enAttente/EnAttente.jsx', de: '    const b = lireBrouillon(); if (!brouillonUtile(b)) return false;', vers: '    const b = null; if (!brouillonUtile(b)) return false;' },
   'etat-strict': { fichier: 'src/publier/etatTolerant.js', de: "  return { valeur: ETAT_PAR_DEFAUT, sur: true, par: 'regles',", vers: "  if (p) return { valeur: p, sur: false, par: 'ia' }; return { valeur: '', sur: false, par: 'regles'," },
+  'sans-deja': { fichier: 'src/enAttente/SourcesPhotos.jsx', de: "    const f = x && x.fiche; if (!f || !f.numero || !onArticle) return;", vers: '    return;' },
   'sans-galerie': { fichier: 'src/enAttente/Remplissage.jsx', de: '      {autres.map((p, i) => (', vers: '      {[].map((p, i) => (' },
 };
 function construire({ ancien = false, mutation = '' } = {}) {
@@ -143,6 +144,37 @@ const CIBLES = () => {
   return out;
 };
 const ORDRE_ROBOT = ['titre', 'description', 'categorie', 'marque', 'modele', 'taille', 'etat', 'couleur', 'couleur2', 'matiere', 'motsCles', 'colis'];
+
+// S. (23 déc., créer-une-annonce — Julien : « avec des photos de la galerie, des photos à prendre ou les articles qu'on a déjà pris
+// en photo dans VRM ») La 1re étape : TROIS tuiles égales, entières, dans le premier écran ; « Déjà photographiés » montre les
+// ARTICLES du Studio (une fiche avec son N°, jamais une photo seule) et choisir l'un reprend SA fiche (son N°, son titre).
+async function passeSources(nav, { largeur, hauteur, tactile, theme }) {
+  const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: tactile ? 2 : 1, colorScheme: theme, ...(tactile ? { userAgent: UA_IPHONE } : {}) });
+  const page = await ctx.newPage(); const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
+  const nom = `${largeur}-${theme}`; const toucher = (sel) => (tactile ? page.tap(sel) : page.click(sel));
+  await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&habitudes=1&deja=1`);
+  await page.waitForSelector('nav[data-n-onglets] [data-nav-plus]', { timeout: 15000 });
+  await toucher('[data-nav-plus]'); await page.waitForSelector('[data-nv-action="preparer"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(350);
+  await toucher('[data-nv-action="preparer"]'); await page.waitForSelector('[data-na-sources]', { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(600);
+  const t = await page.evaluate(() => [...document.querySelectorAll('[data-na-sources] [data-na-source]')].filter((b) => b.getClientRects().length).map((b) => {
+    const q = b.getBoundingClientRect(); return { s: b.getAttribute('data-na-source'), w: Math.round(q.width), h: Math.round(q.height), haut: Math.round(q.top), bas: Math.round(q.bottom), texte: (b.innerText || '').replace(/\s+/g, ' ').trim() }; }));
+  const egales = t.length === 3 && Math.max(...t.map((x) => x.w)) - Math.min(...t.map((x) => x.w)) <= 2 && Math.max(...t.map((x) => x.h)) - Math.min(...t.map((x) => x.h)) <= 2;
+  dit(egales && t.map((x) => x.s).join(',') === 'galerie,prendre,vrm' && t.every((x) => x.h >= 44 && x.haut >= 0 && x.bas <= hauteur && x.texte.length > 3),
+    `${nom} S. trois tuiles égales (Galerie · Prendre des photos · Déjà photographiés), entières dans le premier écran`, t);
+  if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `0-sources-${nom}.png`) });
+  await toucher('[data-na-source="vrm"]').catch(() => {});
+  await page.waitForSelector('[data-na-deja] [data-stu-prep-ligne]', { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const lignes = await page.evaluate(() => [...document.querySelectorAll('[data-na-deja] [data-stu-prep-ligne]')].map((e) => e.getAttribute('data-stu-prep-ligne')));
+  dit(lignes.includes('230') && lignes.every((n) => n && n.trim()), `${nom} S. « Déjà photographiés » liste les ARTICLES du Studio, chacun par son N°`, lignes);
+  if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `0-deja-${nom}.png`) });
+  await page.locator('[data-na-deja] [data-stu-prep-ligne="230"]').first().click({ timeout: 6000 }).catch(() => {});
+  await page.waitForSelector('[data-na-existant]', { timeout: 8000 }).catch(() => {});
+  const ex = await page.evaluate(() => { const e = document.querySelector('[data-na-existant]'); return e ? e.getAttribute('data-na-existant') : null; });
+  dit(ex === '230', `${nom} S. choisir l'article reprend SA fiche (N° 230 gardé, pas un N° neuf)`, ex);
+  dit(!erreurs.length, `${nom} S. aucune erreur de page`, erreurs);
+  await ctx.close();
+}
 
 async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit = false }) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: tactile ? 2 : 1, colorScheme: theme,
@@ -274,7 +306,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
       const essais = [['ancien', { ancien: true }, passes[0]], ...Object.keys(MUTATIONS).map((m) => [m, { mutation: m }, m === 'etat-strict' ? passes[2] : passes[0]])];
       for (const [nomE, opt, p] of essais) {
         await construire(opt); rouges = 0; verts = 0;
-        try { await passe(nav, p); } catch (err) { rouges++; }
+        try { if (nomE === 'sans-deja') await passeSources(nav, p); else await passe(nav, p); } catch (err) { rouges++; }
         console.log(rouges ? `  ✅ ${nomE} : ${rouges} rouge(s)` : `  ❌ ${nomE} : passe (le banc ne le voit pas)`);
         if (!rouges) echec++;
       }
@@ -282,6 +314,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
     } else {
       await construire({});
       for (const p of (process.env.PASSES ? process.env.PASSES.split(',').map(Number).map((i) => passes[i]) : passes)) await passe(nav, p);
+      if (!process.env.PASSES || process.env.SOURCES) for (const i of [0, 3]) await passeSources(nav, passes[i]);
     }
   } catch (err) { rouges++; console.log('❌ ' + (err && err.stack || err)); }
   await nav.close(); serveur.close();
