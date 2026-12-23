@@ -56,12 +56,14 @@ async function page(c, url, sonde) { const p = await c.newPage(); try { await p.
       const ext = path.join(racine, 'ext'); fs.cpSync(SRC, ext, { recursive: true });
       const avant = SF.manifesteComplet(SRC); avant.version = '5.786.0';
       fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(avant, null, 2));
+      // Le code d'avant porte SA version (sinon `rechargerSiCodePerime` se recharge : code ≠ manifeste).
+      fs.writeFileSync(path.join(ext, 'background.js'), fs.readFileSync(path.join(SRC, 'background.js'), 'utf8').replace(/const CODE_VERSION = '[^']+'/, "const CODE_VERSION = '5.786.0'"));
       const { c, cdp, ev } = await navigateur(path.join(racine, 'profil-maj'));
       try {
         const a = await cdp.send('Extensions.loadUnpacked', { path: ext });
         const e0 = await ev(a.id, etat);
         dit(e0.version === '5.786.0' && e0.lbc === true && e0.vc === true, '1a la version d’avant : Leboncoin et Vestiaire accordés à l’installation (obligatoires)', JSON.stringify(e0));
-        fs.copyFileSync(path.join(SRC, 'manifest.json'), path.join(ext, 'manifest.json'));   // la 5.793, même dossier
+        for (const f of ['manifest.json', 'background.js']) fs.copyFileSync(path.join(SRC, f), path.join(ext, f));   // la 5.793, même dossier
         const b = await cdp.send('Extensions.loadUnpacked', { path: ext });
         dit(a.id === b.id, '1b la 5.793 remplace la même extension (même identifiant : une mise à jour)');
         const e1 = await attendreScripts(ev, b.id, 9);
