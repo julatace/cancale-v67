@@ -763,6 +763,10 @@ SORTES.colisMatin = (d, T, ctx) => redigerColisMatin(d, ctx.langue);
 SORTES.resumeSoir = (d, T, ctx) => redigerResumeSoir(d, ctx.langue);
 const T2 = {
   fr: {
+    // (23 déc., ext. 5.779 `arretpush`) L'extension s'est arrêtée seule et ne repart pas sans lui : le geste à faire.
+    arretFrein: 'Vinted freine VRM', arretFreinCorps: (h) => `rien ne part jusqu’à ${h} ; ne relance rien, VRM reprend seul.`,
+    arretForme: 'Vinted a changé une page', arretFormeCorps: 'VRM ne lit plus cette page ; installe la mise à jour dès que VRM la propose.',
+    arretUrgence: 'Tout est encore arrêté', arretUrgenceCorps: 'aucun geste automatique ; touche Reprendre dans VRM.',
     dernier: 'Dernier jour', demain: 'Demain dernier jour', colisDe: (n) => `Colis ${n}`,
     aujourdhui: 'À retirer aujourd’hui', demainQuand: 'À retirer demain', avantH: (h) => ` avant ${h}`,
     jusquau: (j, h) => `À retirer jusqu’au ${j}${h ? ` à ${h}` : ''}`, code: (c) => `code ${c}`, numero: (nom, s) => `${nom} n°${s}`,
@@ -777,6 +781,9 @@ const T2 = {
     revient: 'Ta vente revient', revientCorps: 'Le transporteur renvoie le colis chez toi. Vérifie la vente sur Vinted.',
   },
   en: {
+    arretFrein: 'Vinted is slowing VRM down', arretFreinCorps: (h) => `nothing goes out until ${h}; don’t restart anything, VRM resumes alone.`,
+    arretForme: 'Vinted changed a page', arretFormeCorps: 'VRM can’t read this page; install the update as soon as VRM offers it.',
+    arretUrgence: 'Everything is still stopped', arretUrgenceCorps: 'no automatic action; tap Resume in VRM.',
     dernier: 'Last day', demain: 'Last day tomorrow', colisDe: (n) => `${n} parcel`,
     aujourdhui: 'Pick up today', demainQuand: 'Pick up tomorrow', avantH: (h) => ` by ${h}`,
     jusquau: (j, h) => `Pick up by ${j}${h ? `, ${h}` : ''}`, code: (c) => `code ${c}`, numero: (nom, s) => `${nom} ${s}`,
@@ -790,7 +797,10 @@ const T2 = {
     revient: 'Your sale is coming back', revientCorps: 'The carrier is sending the parcel back to you. Check the sale on Vinted.',
   },
   es: {
-    dernier: 'Último día', demain: 'Mañana último día', colisDe: (n) => `Paquete ${n}`,
+    arretFrein: 'Vinted frena a VRM', arretFreinCorps: (h) => `nada sale hasta las ${h}; no relances nada, VRM sigue solo.`,
+    arretForme: 'Vinted cambió una página', arretFormeCorps: 'VRM ya no lee esta página; instala la actualización cuando VRM la proponga.',
+    arretUrgence: 'Todo sigue parado', arretUrgenceCorps: 'ningún gesto automático; toca Reanudar en VRM.',
+     dernier: 'Último día', demain: 'Mañana último día', colisDe: (n) => `Paquete ${n}`,
     aujourdhui: 'Recoger hoy', demainQuand: 'Recoger mañana', avantH: (h) => ` antes de las ${h}`,
     jusquau: (j, h) => `Recoger hasta el ${j}${h ? ` a las ${h}` : ''}`, code: (c) => `código ${c}`, numero: (nom, s) => `${nom} ${s}`,
     attend: (s) => `${s} te espera`, tonColis: 'Tu paquete', tonColisDe: (t) => `Tu paquete ${t}`, jusquaL: (l, h, vers) => `${vers ? 'hacia el' : 'hasta el'} ${l}${h ? ` a las ${h}` : ''}`, auPoint: 'En el punto de recogida',
@@ -803,6 +813,9 @@ const T2 = {
     revient: 'Tu venta vuelve', revientCorps: 'El transportista te devuelve el paquete. Revisa la venta en Vinted.',
   },
   it: {
+    arretFrein: 'Vinted rallenta VRM', arretFreinCorps: (h) => `non parte nulla fino alle ${h}; non rilanciare, VRM riprende da solo.`,
+    arretForme: 'Vinted ha cambiato una pagina', arretFormeCorps: 'VRM non legge più questa pagina; installa l’aggiornamento appena VRM lo propone.',
+    arretUrgence: 'È ancora tutto fermo', arretUrgenceCorps: 'nessun gesto automatico; tocca Riprendi in VRM.',
     dernier: 'Ultimo giorno', demain: 'Domani ultimo giorno', colisDe: (n) => `Pacco ${n}`,
     aujourdhui: 'Da ritirare oggi', demainQuand: 'Da ritirare domani', avantH: (h) => ` entro le ${h}`,
     jusquau: (j, h) => `Da ritirare entro ${j}${h ? `, ${h}` : ''}`, code: (c) => `codice ${c}`, numero: (nom, s) => `${nom} ${s}`,
@@ -816,6 +829,9 @@ const T2 = {
     revient: 'La tua vendita torna indietro', revientCorps: 'Il corriere ti rimanda il pacco. Controlla la vendita su Vinted.',
   },
   de: {
+    arretFrein: 'Vinted bremst VRM', arretFreinCorps: (h) => `bis ${h} geht nichts raus; nichts neu starten, VRM macht allein weiter.`,
+    arretForme: 'Vinted hat eine Seite geändert', arretFormeCorps: 'VRM liest diese Seite nicht mehr; installiere das Update, sobald VRM es anbietet.',
+    arretUrgence: 'Alles ist noch gestoppt', arretUrgenceCorps: 'keine automatische Aktion; tippe in VRM auf Fortsetzen.',
     dernier: 'Letzter Tag', demain: 'Morgen letzter Tag', colisDe: (n) => `Paket ${n}`,
     aujourdhui: 'Heute abholen', demainQuand: 'Morgen abholen', avantH: (h) => ` bis ${h}`,
     jusquau: (j, h) => `Abholen bis ${j}${h ? `, ${h}` : ''}`, code: (c) => `Code ${c}`, numero: (nom, s) => `${nom} ${s}`,
@@ -910,6 +926,17 @@ SORTES.verification = (d, T, ctx) => {
     return { title: W.deco, body: corps.length <= CORPS_MAX ? corps : `${morceaux.join(' · ')}${morceaux.length ? sep : ''}${W.decoGeste}`, ligne: nom };
   }
   return { title: `🛑 ${deco ? W.deco : W.verif}`, body: `${nom ? nom + (ctx.langue === 'fr' ? ' : ' : ': ') : ''}${deco ? W.decoCorps : W.verifCorps}`, ligne: nom };
+};
+// (23 déc., ext. 5.779 `arretpush`) L'extension s'est arrêtée et ne repart pas seule (frein long de Vinted, page changée,
+// « Tout arrêter » resté posé) : api/_lib/arret-extension-notif.js. `heure` = l'heure de reprise (HH:MM, Paris) pour le frein.
+SORTES.arret = (d, T, ctx) => {
+  const W = T2[ctx.langue];
+  const nom = espaces(d.compte).slice(0, 30);
+  const sep = ctx.langue === 'fr' ? ' : ' : ': ';
+  const q = d.quoi === 'frein' ? 'Frein' : d.quoi === 'forme' ? 'Forme' : 'Urgence';
+  const corps0 = q === 'Frein' ? W.arretFreinCorps(str(d.heure).slice(0, 5) || '—') : W['arret' + q + 'Corps'];
+  const corps = `${nom ? nom + sep : ''}${corps0}`;
+  return { title: W['arret' + q], body: corps.length <= CORPS_MAX ? corps : corps0, ligne: nom };
 };
 // Une paire vendue, encore en ligne sur un autre site depuis 30 min : le geste TIENT dans les 90 caractères.
 // `mots` : le vocabulaire du vendeur en français (« paire » / « article », motsServeur).

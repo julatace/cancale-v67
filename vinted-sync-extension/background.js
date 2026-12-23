@@ -18891,7 +18891,7 @@ function surAlarme(a) {
   else if (a.name === TIERS_ALARME_VT) lance('tiersrelecturevt', () => tiersRelectureVtTick());   // 7 déc. : le tour entre la grande et la petite   // 5.577 : la relecture de fond de l'outil de ses comptes d'achat
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
-  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('declencheurs', () => declencheursTick()); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('txlbc', () => transactionsLbcTick('alarme')); lance('relecturefond', () => relectureFondTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
+  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('declencheurs', () => declencheursTick()); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('txlbc', () => transactionsLbcTick('alarme')); lance('relecturefond', () => relectureFondTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('arretspush', () => arretsPushTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
   else if (a.name === 'vrm-lbc') lance('lbc', () => relireLbcEnFond());
   else if (a.name === 'vrm-offres') { lance('battement', () => noterBattement()); lance('offres', () => offresTick()); lance('baisses', () => baissesTick()); lance('favoriattente', () => reprendreMessagesFavoris()); lance('vcaimes', () => reprendreOffresAimesVc()); lance('lbcinteresses', () => reprendreInteressesLbc()); lance('photosvrm', () => rangerPhotosVrm()); }   // 5.372 : un message au favori qui attendait après l'offre   // 5.370 : les baisses programmées
   // 5.290 : le statut des colis chez le transporteur (voir `transpTick`).
@@ -29166,6 +29166,9 @@ async function publierActions(uid, list) {
     try { const e = (await lireLocal('vrmCaptcha'))[String(uid)] || {}; const c = Number(e.depuis); if (c > 0) { disc.captcha = c; disc.arret = ARRETS.includes(e.quoi) ? e.quoi : 'captcha'; } } catch (_) {}
     try { const so = {}; for (const k of SORTES_LIMITEES) so[k] = await sortesHeure(String(uid), k, t); disc.so = so; } catch (_) {}
     try { const l = await lireLocal('vrmToutArrete'); if (Number(l.at) > 0) disc.ta = { on: l.on === true, at: Number(l.at) }; } catch (_) {}
+    // 5.779 (`arretpush`) : le frein de Vinted EN COURS dans ce Chrome (fin, palier, depuis — des heures et un chiffre) : la preuve
+    //    que relit /api/push (action `arret`) avant de dire « Vinted freine VRM » une fois.
+    try { const pz = await lirePauseVinted(); if (Number(pz.jusqua) > t && Number(pz.depuis) > 0) disc.frein = { h: Number(pz.jusqua), n: Number(pz.niveau) || 1, d: Number(pz.depuis) }; } catch (_) {}
     try { disc.ev = await carnetDe(String(uid)); } catch (_) {}
     // 5.438 (`santenote`) : la note, ses points (sorte, nombres, ce qu'ils retirent), la cadence appliquée — pour « Mes comptes »
     //    de l'app. Rien de personnel ; pas su ⇒ `n: null`.
@@ -39758,6 +39761,54 @@ function pousserCapte(plateforme, compte, sorte, ids, maintenant = Date.now()) {
   });
 }
 function pushCapteTick(maintenant = Date.now()) { return pushCapteEnchaine(() => envoyerCapteSiDu(maintenant)); }
+// ══ 5.779 (23 déc., `arretpush`, idée 5 validée par Julien) — « PRÉVIENS-MOI SUR LE TÉLÉPHONE QUAND L'EXTENSION S'ARRÊTE » ══
+//  Ce qui sonnait déjà ne bouge pas : la vérification (captcha) et la déconnexion (`signalerVerification`, action
+//  `verification`). S'ajoutent, une fois par arrêt, les arrêts qui ne repartent pas sans lui :
+//    · `frein`   : la pause posée sur un 403/429 a atteint le palier de 2 h (`ARRET_FREIN_PALIER`) — une pause plus courte se
+//                  répare seule et n'est jamais dite ;
+//    · `forme`   : une page de Vinted n'a plus la forme que VRM lit (le détecteur `formeBloque`) — le serveur exige 30 min ;
+//    · `urgence` : « Tout arrêter » encore posé 2 h après (`ARRET_URGENCE_MS`).
+//  Ce Chrome ne demande qu'une fois par arrêt (`vrmArretsDits`, clé de l'arrêt) et au plus une fois par 15 min tant que le
+//  serveur répond « pas encore prouvé » ; le serveur relit SES lignes (la jauge republiée juste avant) et réserve la clé dans
+//  `vrm_arret_dit` : deux Chrome, un seul téléphone qui sonne. Rien n'est arrêté ni levé ici.
+const ARRETS_DITS_LOCAL = 'vrmArretsDits', ARRET_FREIN_PALIER = 4, ARRET_URGENCE_MS = 2 * 3600000, ARRET_REESSAI_MS = 15 * 60000;
+function arretsCandidats(uid, { pause, ta, formes }, t = Date.now()) {
+  const out = [];
+  if (pause && Number(pause.jusqua) > t && Number(pause.niveau) >= ARRET_FREIN_PALIER && Number(pause.depuis) > 0) out.push({ quoi: 'frein', cle: `frein:${uid}:${Number(pause.depuis)}` });
+  if (ta && ta.on === true && Number(ta.at) > 0 && t - Number(ta.at) >= ARRET_URGENCE_MS) out.push({ quoi: 'urgence', cle: `urgence:${Number(ta.at)}` });
+  for (const [type, f] of Object.entries(formes || {})) if (f && Number(f.at) > 0 && t - Number(f.at) <= 2 * 3600000) out.push({ quoi: 'forme', cle: `forme:${uid}:${type}:${String(f.sig || '').slice(0, 80)}` });
+  return out;
+}
+async function arretsPushTick(maintenant = Date.now()) {
+  const uid = await compteConnecte('www.vinted.fr').catch(() => null);
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return { saute: 'compte' };
+  const pause = await lirePauseVinted(), ta = await lireLocal('vrmToutArrete'), formes = ((await lireLocal(FORMES_VUES))[String(uid)]) || {};
+  const cands = arretsCandidats(String(uid), { pause, ta, formes }, maintenant);
+  const dits = await lireLocal(ARRETS_DITS_LOCAL);
+  for (const k of Object.keys(dits)) if (maintenant - Number((dits[k] && dits[k].at) || 0) > 14 * 864e5) delete dits[k];
+  const faits = [];
+  for (const c of cands) {
+    const d = dits[c.cle];
+    if (d && (d.fini || maintenant - Number(d.at || 0) < ARRET_REESSAI_MS)) continue;
+    if (c.quoi !== 'forme') await publierJaugeMaintenant(String(uid));   // la preuve du serveur à jour (frein, Tout arrêter)
+    const r = await signalerArret(String(uid), c.quoi);
+    const fini = !!(r && (r.envoye || /déjà dit/.test(String(r.raison || ''))));
+    dits[c.cle] = { at: maintenant, ...(fini ? { fini: true } : {}) };
+    faits.push({ quoi: c.quoi, fini });
+    noterDiag(`arret_push_${c.quoi}_${fini ? 'dit' : 'attend'}`);
+  }
+  try { await chrome.storage.local.set({ [ARRETS_DITS_LOCAL]: dits }); } catch (_) {}
+  return { lu: true, faits };
+}
+async function signalerArret(uid, quoi) {
+  try {
+    const session = await authToken();
+    if (!session || !session.access_token) return null;
+    const r = await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'arret', uid: String(uid), quoi }) });
+    if (!r || !r.ok) return null;
+    return await r.json().catch(() => null);
+  } catch (_) { return null; }
+}
 // (Appelé DANS la chaîne.) Envoie la file si les 2 min depuis la dernière sonnerie sont passées.
 async function envoyerCapteSiDu(maintenant = Date.now()) {
   const st = await pushCapteLu();
