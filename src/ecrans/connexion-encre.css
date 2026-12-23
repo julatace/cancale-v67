@@ -153,3 +153,13 @@
   }
 }
 @keyframes vrmCxEncre { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+
+/* (23 déc., train 6) Prénom | Pays sur une ligne (l'inscription tient dans 844 px avec le pays et la case 18 ans). */
+.vrm-cx-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; align-items: start; }
+.vrm-cx-duo > .vrm-cx-champ { min-width: 0; }
+.vrm-cx-duo > .vrm-cx-champ select, .vrm-cx-duo > .vrm-cx-champ input { min-width: 0; width: 100%; }
+.vrm-cx-duo-aide { grid-column: 1 / -1; margin: -8px 0 12px 4px; display: block; }
+/* (23 déc., train 6) Arrivé par un lien de parrainage : la carte « Offert par … » remplace le logo (une marque par écran),
+   l'aide du pays reste lue par le lecteur d'écran — « Créer mon compte » visible sans défiler (parcours-inconnu D3). */
+.vrm-cx[data-cx-avec-parrain] .vrm-cx-haut .vrm-cx-logo { display: none; }
+.vrm-cx[data-cx-avec-parrain] .vrm-cx-duo-aide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

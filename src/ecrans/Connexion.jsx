@@ -690,7 +690,7 @@ function AuthScreen() {
   // un en-tête de marque sur téléphone. La logique ne change pas.
   return (
     // (18 déc. soir) La direction « Encre » (src/ecrans/connexion-encre.css) : une colonne, le logo, une phrase, UN plein.
-    <div className="vrm-cx" data-espace="autres" data-connexion="" data-cx-direction="encre" data-cx-mode={mode}>
+    <div className="vrm-cx" data-espace="autres" data-connexion="" data-cx-direction="encre" data-cx-mode={mode} data-cx-avec-parrain={mode==='up' && apercuParrain && apercuParrain.ouvert && apercuParrain.connu ? '' : undefined}>
       <style>{`
 .vrm-cx{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;background:${C.bg}}
 .vrm-cx-marque{position:relative;overflow:hidden;background:#1D1D1F;color:#F5F5F7;padding:calc(18px + env(safe-area-inset-top)) 20px 64px}
@@ -877,19 +877,21 @@ function AuthScreen() {
               fait. À la création du compte, c'est la question la plus naturelle
               du monde. Facultatif : un champ obligatoire de plus pour un
               bonjour serait un péage. */}
+          {/* (23 déc., train 6) Prénom et pays CÔTE À CÔTE : avec le pays et la case 18 ans, « Créer mon compte » reste visible
+              sans défiler à 390 × 844 (banc parcours-inconnu D3) ; l'aide du pays dessous, une fois. */}
           {mode==='up' && (
-            <label className="vrm-cx-champ"><span>{tr('auth.champ.prenom')} <span style={{fontWeight:400,color:C.muted}}>{tr('auth.champ.facultatif')}</span></span>
-              <input type="text" autoComplete="given-name" placeholder={tr('auth.champ.prenomPlaceholder')}
-                disabled={busy} value={prenom} onChange={e=>setPrenom(e.target.value.slice(0,24))} style={field}/>
-            </label>
-          )}
-          {mode==='up' && (
-            <label className="vrm-cx-champ" data-inscription-pays={paysInscr}><span>{tr('pays.lib')}</span>
-              <select autoComplete="country" disabled={busy} value={paysInscr} onChange={e=>setPaysInscr(e.target.value)} style={field} aria-describedby="vrm-cx-pays-aide">
-                {paysOrdonnes(localeCourante()).map((p) => <option key={p} value={p}>{nomPays(p, localeCourante())}</option>)}
-              </select>
-              <small id="vrm-cx-pays-aide" style={{color:C.muted}}>{tr('pays.inscription.aide')}</small>
-            </label>
+            <div className="vrm-cx-duo">
+              <label className="vrm-cx-champ"><span>{tr('auth.champ.prenom')} <span style={{fontWeight:400,color:C.muted}}>{tr('auth.champ.facultatif')}</span></span>
+                <input type="text" autoComplete="given-name" placeholder={tr('auth.champ.prenomPlaceholder')}
+                  disabled={busy} value={prenom} onChange={e=>setPrenom(e.target.value.slice(0,24))} style={field}/>
+              </label>
+              <label className="vrm-cx-champ" data-inscription-pays={paysInscr}><span>{tr('pays.lib')}</span>
+                <select autoComplete="country" disabled={busy} value={paysInscr} onChange={e=>setPaysInscr(e.target.value)} style={field} aria-describedby="vrm-cx-pays-aide">
+                  {paysOrdonnes(localeCourante()).map((p) => <option key={p} value={p}>{nomPays(p, localeCourante())}</option>)}
+                </select>
+              </label>
+              <small id="vrm-cx-pays-aide" className="vrm-cx-duo-aide" style={{color:C.muted}}>{tr('pays.inscription.aide')}</small>
+            </div>
           )}
           {mode!=='newpw' && (
             <label className="vrm-cx-champ"><span>{tr('auth.champ.email')}</span>
@@ -918,13 +920,12 @@ function AuthScreen() {
 
           {/* (22 déc.) Le code de parrainage, facultatif, tapé ou prérempli par le lien. */}
           {mode==='up' && (
-            <label className="vrm-cx-champ" data-cx-code-parrain={etatCodeParrain}><span>{tr('auth.parrain.code')} <span style={{fontWeight:400,color:C.muted}}>{tr('auth.champ.facultatif')}</span></span>
+            <label className="vrm-cx-champ" data-cx-code-parrain={etatCodeParrain}><span>{tr('auth.parrain.code')} <span style={{fontWeight:400,color:C.muted}}>{tr('auth.champ.facultatif')}</span>{/* (23 déc.) le verdict du code sur la ligne du libellé (l'inscription tient sans défiler) */}{etatCodeParrain && etatCodeParrain !== 'court' && <span id="vrm-cx-code-parrain" role="status" aria-live="polite" data-cx-code-parrain-phrase={etatCodeParrain} style={{display:'inline',marginLeft:6,fontWeight:etatCodeParrain==='ok'?600:400,color:C.muted,lineHeight:1.4,overflowWrap:'anywhere'}}>{tr('auth.parrain.code.' + etatCodeParrain)}</span>}</span>
               <input type="text" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={12} inputMode="text"
                 aria-describedby={etatCodeParrain && etatCodeParrain !== 'court' ? 'vrm-cx-code-parrain' : undefined}
                 aria-invalid={etatCodeParrain === 'inconnu' || etatCodeParrain === 'ferme' ? 'true' : undefined}
                 placeholder={tr('auth.parrain.codePlaceholder')} disabled={busy} value={codeParrain}
                 onChange={e=>setCodeParrain(codeParrainSaisi(e.target.value))} style={{...field,letterSpacing:'.08em'}}/>
-              {etatCodeParrain && etatCodeParrain !== 'court' && <span id="vrm-cx-code-parrain" role="status" aria-live="polite" data-cx-code-parrain-phrase={etatCodeParrain} style={{display:'block',fontWeight:etatCodeParrain==='ok'?600:400,color:C.muted,marginTop:6,lineHeight:1.4,overflowWrap:'anywhere'}}>{tr('auth.parrain.code.' + etatCodeParrain)}</span>}
             </label>
           )}
           {mode==='up' && <CaseMajeur coche={majeur} onChange={(v)=>{setMajeur(v);setErr('');}} disabled={busy}/>}

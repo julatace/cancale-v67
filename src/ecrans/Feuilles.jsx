@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { estBientotIci } from '../plateformesOuvertesApp.js';   // (23 déc.) eBay « Bientôt » au démarrage
 import { CLE_PLATEFORMES, lirePlateformes } from '../plateformesAffichage.js';
 import { refusPanneau } from '../actionsExtension.js';
 import { champsFacultatifs } from '../profilVendeur.js';
@@ -482,7 +483,7 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
       onChoisirPlateformes={(s) => { const v = reglagePlateformes(s); return v ? ecrire(CLE_PLATEFORMES, v) : Promise.resolve(false); }}
       onBrancher={navExt && navExt.geste === 'brancher' ? () => { brancherExtensionApp(); setTimeout(() => setTour((t) => t + 1), 1500); } : null}
       onExemple={bacASableEtape() ? null : () => entrerModeExemple()}
-      onEbay={() => allerAilleurs('?tab=plat_ebay&section=compte')}
+      onEbay={estBientotIci('ebay') ? null : () => allerAilleurs('?tab=plat_ebay&section=compte')}   // (23 déc., train 6) eBay « Bientôt » : pas proposé
       onImporter={bacASableEtape() ? null : () => allerAilleurs('?tab=settings&section=importer')}
       onDetailsExtension={() => { ranger('aller', ici || 'extension'); if (onFermer) onFermer('plusTard'); setTimeout(ouvrirPageExtension, 0); }}
     /></Suspense></>;

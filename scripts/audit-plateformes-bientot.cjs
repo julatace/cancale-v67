@@ -194,6 +194,7 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
     const cf = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
     const nc = cf.match(/tr\('offres\.nomCourt\.[^\n]*/g) || [];
     dit(nc.length === 1 && /\{bientot\(cle\) \? <span className="vf-tuile-nom" data-tuile-bientot="">\{tr\('offres\.nomCourt\.' \+ cle\)\}<small className="vf-tuile-bientot">\{tr\('pf\.bientot'\)\}<\/small>/.test(cf), 'O la tuile 24,99 : le nom court seulement avec « Bientôt » dessous');
+    dit(/onEbay=\{estBientotIci\('ebay'\) \? null :/.test(sansCommentaires(lire('src/ecrans/Feuilles.jsx'))), 'O « Bien démarrer » : eBay pas proposé tant qu’il est « Bientôt »');
     const ps = sansCommentaires(lire('src/abonnement/PlansSoloPro.jsx'));
     dit(/const bientot = !PLATEFORMES_EXTENSION\.includes\(p\) && !coche;/.test(ps) && /disabled=\{desactive \|\| bientot \|\|/.test(ps), 'O le choix de plateforme : eBay « bientôt », ne se choisit pas');
   } catch (e) { dit(false, 'O les règles d’offre se chargent', e.message); }

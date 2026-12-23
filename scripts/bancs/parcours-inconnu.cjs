@@ -215,7 +215,7 @@ async function contexte(nav, W, base, { sombre = false } = {}) {
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 945 } }), userAgent: tel ? UA_IPHONE : UA_CHROME, colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
   await brancher(ctx, base);
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);   // (23 déc.) la case 18 ans, cochée comme la personne
   const journal = { erreurs: [] };
   pg.on('pageerror', (e) => journal.erreurs.push(String(e.message || e).slice(0, 200)));
   // Un INCONNU n'a rien vu : la porte des bancs (`_porte-banc.cjs`) marque Bienvenue, la visite et « Tu vends quoi ? » comme
@@ -253,7 +253,7 @@ async function avantCompte(nav, W, { parrain }) {
     // [D1] Chaque offre porte SON geste (avant : aucune carte ne se touchait, il fallait remonter en haut de page).
     const cartes = await pg.$$eval('[data-offre]', (l) => l.map((c) => { const a = c.querySelector('a[data-offre-cta]'); const r = a && a.getBoundingClientRect();
       return { offre: c.getAttribute('data-offre'), href: a ? a.getAttribute('href') : '', h: r ? Math.round(r.height) : 0, plein: !!(a && a.matches('[data-n-variante="plein"], .vrm-b-primaire')) }; }));
-    dit(cartes.length === 3 && cartes.every((c) => /inscription/.test(c.href) && c.h >= 44 && !c.plein), `${etq} 2 [D1] chaque offre a son bouton « Commencer » (contour, 44 px) vers l'inscription`, JSON.stringify(cartes));
+    dit(cartes.length === 4 && cartes.every((c) => /inscription/.test(c.href) && c.h >= 44 && !c.plein), `${etq} 2 [D1] chaque offre (quatre, 22 déc.) a son bouton « Commencer » (contour, 44 px) vers l'inscription`, JSON.stringify(cartes));
     const cta = pg.locator('[data-offre-cta]').first().or(pg.locator('a[href*="inscription"]').first()).first();
     const aCta = await cta.count();
     dit(aCta > 0, `${etq} 2 les tarifs mènent à l'inscription`);
