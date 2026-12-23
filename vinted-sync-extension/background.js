@@ -34081,7 +34081,7 @@ function pqEntree(x) {
   if (GARDES_APP.RJ_SITES.includes(x.w)) o.w = x.w;
   return o;
 }
-const rpFile = (r, err) => (err || !r ? '' : (r.rienParti || r.rien || r.sansPage) && !r.parti ? 'non' : (r.parti === true || /^\d{4,15}$/.test(String(r.draftId || ''))) ? 'oui' : '');
+function rpFile(r, err) { return err || !r ? '' : (r.rienParti || r.rien || r.sansPage) && !r.parti ? 'non' : (r.parti === true || /^\d{4,15}$/.test(String(r.draftId || ''))) ? 'oui' : ''; }
 const issueFile = (r, err) => (err ? 'erreur' : !r ? 'incertaine' : (r.ok === true || r.accepte === true) && !(r.etape && ['echec', 'incertain'].includes(r.etape)) ? 'faite' : r.rienParti || r.rien || r.sansPage ? 'pas-partie' : r.incertain ? 'incertaine' : 'refusee');
 // La raison d'une action faite : celle posée au dépôt ; un message aux favoris (ou un lot) dit s'il l'a lancé ou si c'est son envoi
 //   automatique (la file le sait : `manuel`). Rien d'autre n'est deviné.
