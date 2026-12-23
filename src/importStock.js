@@ -45,14 +45,17 @@ export { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS };
 export const TRANCHE = 250;   // lignes par passage (l'écran respire entre deux)
 
 // (1er déc., lot import-autre-outil-2) + marque, taille, identifiant et lien de l'annonce (ses annonces d'un autre outil).
-export const CHAMPS_STOCK = ['numero', 'titre', 'marque', 'taille', 'prix', 'date', 'annonce', 'lien', 'emplacement', 'notes'];
+// (22 déc., concurrents-vinted — « importer son catalogue depuis un autre outil ») + prix de VENTE, description, état, catégorie,
+// photos : chaque article importé est une FICHE EN BROUILLON (`brouillon: true`, rien n'est publié) ; le prix de vente n'est
+// JAMAIS un prix d'achat (il ne va pas dans `couts`), le prix d'achat reste celui de SA colonne « Prix d'achat », jamais deviné.
+export const CHAMPS_STOCK = ['numero', 'titre', 'marque', 'taille', 'prix', 'date', 'annonce', 'lien', 'emplacement', 'notes', 'vente', 'description', 'etat', 'categorie', 'photos'];
 export const CHAMPS_VENTES = ['date', 'titre', 'prix', 'plateforme', 'versement', 'ref', 'numero'];
 // (1er déc.) Le stock exige le N° OU la description : une ligne sans N° reçoit un N° NEUF, pris au-dessus du
 // plus haut N° servi (jamais un trou, jamais un N° déjà servi, §5) — dit sur la ligne avant « Importer ».
 export const OBLIGATOIRES = { stock: [], ventes: ['date', 'prix'] };
 export const UN_DES = { stock: ['numero', 'titre'], ventes: [] };
 export const NOMS = {
-  stock: { numero: 'N°', titre: 'Description', marque: 'Marque', taille: 'Taille', prix: "Prix d'achat", date: "Date d'achat", annonce: "Identifiant d'annonce", lien: "Lien de l'annonce", emplacement: 'Emplacement', notes: 'Notes', '': 'Ignorer' },
+  stock: { numero: 'N°', titre: 'Description', marque: 'Marque', taille: 'Taille', prix: "Prix d'achat", date: "Date d'achat", annonce: "Identifiant d'annonce", lien: "Lien de l'annonce", vente: 'Prix de vente', description: 'Description longue', etat: 'État', categorie: 'Catégorie', photos: 'Photos', emplacement: 'Emplacement', notes: 'Notes', '': 'Ignorer' },
   ventes: { date: 'Date de vente', titre: 'Description', prix: 'Prix de vente', plateforme: 'Plateforme', versement: 'Date de réception', ref: 'N° de commande', numero: 'N°', '': 'Ignorer' },
 };
 export const champsDe = (mode) => (mode === 'ventes' ? CHAMPS_VENTES : CHAMPS_STOCK);
@@ -65,6 +68,12 @@ const NUMERO = /^(n|no|nr|num|numero|number|n vrm|numero vrm|n rangement|numero 
 const MOTS = {
   stock: [
     ['numero', NUMERO],
+    // (22 déc.) Le prix de VENTE (le catalogue d'un autre outil) : AVANT tout motif de prix ; « Prix » seul n'est ni l'un ni l'autre.
+    ['vente', /^(prix de vente|prix vente|prix affiche|prix en ligne|prix annonce|prix de l annonce|prix public|selling price|sale price|listing price|list price|asking price|retail price)$/],
+    ['vente', /\b(prix de vente|selling price|listing price|sale price)\b/],
+    ['etat', /^(etat|etat de l article|etat article|condition|item condition|etat du produit|statut produit)$/],
+    ['categorie', /^(categorie|categories|category|categories path|type|type d article|rubrique|famille)$/],
+    ['photos', /^(photos?|images?|image urls?|photo urls?|urls? photos?|urls? images?|pictures?|picture urls?|photo 1|image 1|photo principale|main image)$/],
     ['prix', /^(prix d achat|prix achat|prix paye|cout|cout d achat|cout achat|achat|achete|paye|purchase price|buy price|cost|cost price|unit cost|prix de revient)$/],
     ['date', /^(date|date d achat|date achat|achete le|date de l achat|date d entree|entree|date d ajout|ajoute le|purchase date|bought|bought on|date added|added)$/],
     ['date', /\bdate\b/],
@@ -103,15 +112,25 @@ export function champDeColonne(mode, entete) {
   for (const [champ, re] of MOTS[mode === 'ventes' ? 'ventes' : 'stock']) if (re.test(n)) return champ;
   return '';
 }
+// (22 déc.) Un catalogue a souvent un TITRE et une DESCRIPTION : le titre va au titre, la description à la description longue
+// (une « Description » seule reste le titre, comme avant).
+const TITRE_STRICT = /^(titre|title|nom|name|intitule|nom du produit|product name|titre de l annonce|listing title)$/;
+const DESCRIPTION_LONGUE = /^(description|descriptif|description longue|details|texte|texte de l annonce|body|description de l annonce)$/;
 export function reconnaitreColonnes(mode, entetes) {
   const pris = new Set();
-  return (Array.isArray(entetes) ? entetes : []).map((e) => {
-    const c = champDeColonne(mode, e);
+  const L = Array.isArray(entetes) ? entetes : [];
+  const deux = mode !== 'ventes' && L.some((e) => TITRE_STRICT.test(net(e))) && L.some((e) => DESCRIPTION_LONGUE.test(net(e)));
+  return L.map((e) => {
+    let c = champDeColonne(mode, e);
+    if (deux && DESCRIPTION_LONGUE.test(net(e))) c = 'description';
+    else if (deux && TITRE_STRICT.test(net(e))) c = 'titre';
     if (!c || pris.has(c)) return '';
     pris.add(c);
     return c;
   });
 }
+// (22 déc.) Les photos d'une cellule : des adresses https seulement (séparées par virgule, point-virgule, barre ou espace), 20 au plus.
+export const photosDe = (v) => [...new Set(String(v == null ? '' : v).split(/[\s,;|]+/).map((x) => x.trim()).filter((x) => { try { const u = new URL(x); return u.protocol === 'https:' && x.length <= 600; } catch (_) { return false; } }))].slice(0, 20);
 export const colonnesManquantes = (mode, colonnes) => {
   const m = mode === 'ventes' ? 'ventes' : 'stock';
   const manque = OBLIGATOIRES[m].filter((c) => !(colonnes || []).includes(c));
@@ -213,7 +232,11 @@ export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris 
     }
     for (const k of ids) if (idsFichier.has(k)) return { ...L, etat: 'conflit', raison: 'Même annonce deux fois dans le fichier', apercu };
     ids.forEach((k) => idsFichier.add(k));
-    const extra = { marque: texte(val(r, 'marque'), 40), taille: texte(val(r, 'taille'), 16), annonce, lien, identites: ids.length ? ids : '' };
+    // (22 déc.) Le catalogue : la fiche part EN BROUILLON ; le prix de vente est lu à part (jamais le prix d'achat, jamais `couts`).
+    const pv = I.vente >= 0 ? prixDuFichier(val(r, 'vente')) : { ok: true, prix: '' };
+    const photos = I.photos >= 0 ? photosDe(val(r, 'photos')) : [];
+    const extra = { marque: texte(val(r, 'marque'), 40), taille: texte(val(r, 'taille'), 16), annonce, lien, identites: ids.length ? ids : '',
+      vente: pv.ok ? pv.prix : '', description: texte(val(r, 'description'), 1500), etat: texte(val(r, 'etat'), 40), categorie: texte(val(r, 'categorie'), 60), photos: photos.length ? photos : '', brouillon: true };
     if (!brut) {
       if (!numerosNeufs) return { ...L, etat: 'ecartee', raison: 'N° vide', apercu };
       const dBrut0 = val(r, 'date');

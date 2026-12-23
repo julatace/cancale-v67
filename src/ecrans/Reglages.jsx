@@ -194,7 +194,7 @@ import {conflitAdresseCompte} from '../receptionEmail.js';
 // ⟦← App.jsx #8⟧
 import EspaceEmails from '../EspaceEmails.jsx';
 // ⟦← App.jsx #9⟧
-import { feuillesExport, fichiersExport, zipStocke, nomExport } from "../exportDonnees.js";
+import { feuillesExport, fichiersExport, zipStocke, nomExport, fichierSheets, FEUILLES_SHEETS } from "../exportDonnees.js";
 import { toutesMesDonnees } from "../exportRgpd.js";
 import { SauvegardeDonnees } from '../SauvegardeDonnees.jsx';
 import { lecteurPdfBordereau, lireSauvegarde, zipSauvegarde } from '../sauvegardeDonnees.js';   // (15 nov., lot argent-plus) « Télécharger toutes mes données »   // (12 nov.) RGPD : toutes ses données
@@ -1725,6 +1725,35 @@ async function exporterMesDonnees() {
     else acc.fini({ nom: nomExport() });
   } catch (e) { acc.echec(e, { reessayer: () => exporterMesDonnees() }); }
 }
+// ── (22 déc., concurrents-vinted) « OUVRIR DANS GOOGLE SHEETS » ─────────────
+// Les MÊMES feuilles que « Exporter mes données » (`feuillesExport`, aucun calcul), une par fichier CSV au format que Google Sheets
+// importe sans question (virgule, point décimal : `csvSheets`). Rien ne part chez Google : le fichier est téléchargé, la feuille
+// vierge s'ouvre (sheets.new), il l'importe lui-même (Fichier → Importer).
+function ExportSheets() {
+  const [enCours, setEnCours] = useState('');
+  const telecharger = async (nom) => {
+    if (enCours) return; setEnCours(nom);
+    try {
+      const f = fichierSheets(feuillesExport(await sourcesExportDonnees()), nom);
+      if (!f) { toast(tr('sheets.rate')); return; }
+      telechargerFichier(new Blob([f.texte], { type: 'text/csv;charset=utf-8' }), f.nom, 'text/csv');
+      toast(tr('sheets.fait', { nom: f.nom }));
+    } catch (_) { toast(tr('sheets.rate')); }
+    finally { setEnCours(''); }
+  };
+  return (
+    <div data-export-sheets="">
+      <p className="vrm-np-relance" style={{ marginTop: 0 }}>{tr('sheets.mode')}</p>
+      {FEUILLES_SHEETS.map((k) => (
+        <div key={k} className="vrm-np-ligne">
+          <span className="vrm-np-lib">{tr('sheets.f.' + k)}</span>
+          <button type="button" className="sb-touche" data-export-sheets-feuille={k} disabled={!!enCours} aria-busy={enCours === k ? 'true' : undefined} onClick={() => telecharger(k)}>{tr('sheets.telecharger')}</button>
+        </div>
+      ))}
+      <div className="vrm-np-ligne"><a className="sb-lien" href="https://sheets.new" target="_blank" rel="noopener noreferrer" data-export-sheets-ouvrir="">{tr('sheets.ouvrir')}</a></div>
+    </div>
+  );
+}
 // ⟦← App.jsx #35⟧
 
 // ── LES E-MAILS DE L'ESSAI GRATUIT (5 nov., api/_lib/relances-essai.js) ─────
@@ -2977,6 +3006,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     { id:'sauvegarde', avance:true, titre:tr('reglages.groupe.sauvegarde'), items:[
       { id:'securite', type:'panneau', ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
       { id:'donnees', type:'action', ic:'doc', lib:tr('reglages.donnees.lib'), desc:tr('reglages.donnees.desc'), onClick:exporterMesDonnees, data:{ 'data-exporter-donnees':'' } },
+      // (22 déc., concurrents-vinted) « Ouvrir dans Google Sheets » : un CSV par feuille, prêt à importer, à côté de l'export.
+      { id:'sheets', type:'panneau', ic:'doc', lib:tr('sheets.lib'), desc:tr('sheets.desc'), data:{ 'data-reglage-sheets':'' }, el:<ExportSheets/> },
       // (11 nov.) Il arrive d'un tableur ou d'un autre logiciel : son stock (N°, emplacement, prix d'achat) et ses ventes passées.
       { id:'importer', type:'panneau', nu:true, ic:'copy', lib:tr('reglages.importer.lib'), desc:tr('reglages.importer.desc'), data:{ 'data-reglage-importer':'' }, el:<ImporterSetting/> },
       { id:'export', type:'action', ic:'archive', lib:tr('reglages.export.lib'), desc:tr('reglages.export.desc'), onClick:onExport, data:{ 'data-reglage-sauvegarde':'' } },
