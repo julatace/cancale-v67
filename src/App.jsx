@@ -33751,7 +33751,9 @@ function AppCoeur() {
   React.useLayoutEffect(() => { annoncerEspacePage(); }, [cleEspace, idsBarreCourante.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Le dernier écran du NIVEAU 1 (là où « ‹ » ramène quand le retour du navigateur ne peut pas) et le dernier onglet de chaque espace.
   const dernierN1Ref = React.useRef('journee');
-  if (!espace && tab !== 'menu') dernierN1Ref.current = tab;
+  // (23 déc.) Seul un écran qui n'appartient à AUCUN espace est noté (un écran d'espace vu avant que les sites soient lus — lien profond,
+  // premier chargement — n'est pas le niveau 1 : « ‹ » y ramenait).
+  if (!espace && tab !== 'menu' && !ongletDeLEcran(tab, platSub)) dernierN1Ref.current = tab;
   React.useEffect(() => { if (espace && espace.onglet) { try { noterDernierOnglet(window.localStorage, espace.site, espace.onglet); } catch (_) {} } }, [cleEspace]);   // eslint-disable-line react-hooks/exhaustive-deps
   const espaceRef = React.useRef(espace); espaceRef.current = espace;
   const sitesN1Ref = React.useRef(sitesN1); sitesN1Ref.current = sitesN1;
