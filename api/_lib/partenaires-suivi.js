@@ -22,6 +22,7 @@
 // Trois états partout : une valeur lue · `null` pas su (l'écran dit « — ») · jamais un 0 pour « pas su ».
 // ═══════════════════════════════════════════════════════════════════════════
 import { commissionNette, etatCommission, moisParis, RE_MOIS, typePartenaire } from './partenaires-regle.js';
+import { REGLAGES_AFFILIATION } from './affiliation-reglages.js';
 
 const JOUR_MS = 86400000;
 
@@ -36,7 +37,7 @@ export function moisAccesDe(v) {
   return n >= 1 && n <= ACCES_MOIS_MAX ? n : ACCES_MOIS_DEFAUT;
 }
 export const CLE_SEUIL = 'partenaire_seuil_versement';
-export const SEUIL_DEFAUT_CENTIMES = 5000;
+export const SEUIL_DEFAUT_CENTIMES = REGLAGES_AFFILIATION.seuilVersementCentimes;   // (23 déc.) affiliation-reglages.js
 export function seuilDe(v) {
   const t = String(v == null ? '' : v).trim();
   if (!/^\d{1,7}$/.test(t)) return SEUIL_DEFAUT_CENTIMES;
@@ -419,7 +420,16 @@ export function statsSources({ payants = null, partenaires = new Map(), rattache
 // lecture a raté · un versement auto est en suspens (préparé sans réponse, refusé, à vérifier) · un mois est trop
 // versé (Julien règle) · le dû est sous le seuil.
 export const ETATS_SUSPENS = ['prepare', 'refuse', 'a-verifier'];
-export function decisionVersementAuto({ allume = false, stripe = false, beneficiaire = null, mois = null, transferts = null, seuilCentimes = SEUIL_DEFAUT_CENTIMES }) {
+// (23 déc., Julien : « à partir de 50 € et ça peut être des virements automatiques ») :
+//   · UN virement par bénéficiaire et par MOIS (heure de Paris) au plus : la clé d'idempotence porte le mois
+//     (`vrm-pt-<id>-<AAAAMM>-<n>`, n = l'essai du mois : 1, puis 2 si Julien a réglé un refus) ; un virement déjà
+//     ENVOYÉ ce mois-ci ⇒ rien (« deja-ce-mois »), même si le passage est rejoué ;
+//   · une commission annulée APRÈS avoir été versée (remboursement, litige) n'arrête plus tout : elle est DÉDUITE du
+//     solde suivant (le net de tous les mois) ; un net négatif n'est jamais « versé » : il est dit (« a-reprendre »,
+//     avec le montant), et repris sur les commissions des mois suivants ;
+//   · sous le seuil (50 € par défaut) ⇒ reporté au mois suivant (« sous-seuil », le montant dit).
+export const cleMoisVersement = (cle) => { const m = /^vrm-p[tr]-[A-Za-z0-9]{1,32}-(\d{6})-\d{1,9}$/.exec(String(cle || '')); return m ? m[1] : ''; };
+export function decisionVersementAuto({ allume = false, stripe = false, beneficiaire = null, mois = null, transferts = null, seuilCentimes = SEUIL_DEFAUT_CENTIMES, maintenant = Date.now() }) {
   if (allume !== true) return { rien: 'eteint' };
   if (stripe !== true) return { rien: 'stripe' };
   if (!beneficiaire || !beneficiaire.id) return { rien: 'inconnu' };
@@ -428,14 +438,26 @@ export function decisionVersementAuto({ allume = false, stripe = false, benefici
   if (beneficiaire.connect_pret !== true) return { rien: 'compte-pas-pret' };
   if (!Array.isArray(mois) || !Array.isArray(transferts)) return { rien: 'pas-su' };
   if (transferts.some((t) => t && ETATS_SUSPENS.includes(t.etat))) return { rien: 'en-suspens' };
-  if (mois.some((m) => m && Number(m.resteCentimes) < 0)) return { rien: 'trop-verse' };
-  const lignes = mois.filter((m) => m && RE_MOIS.test(String(m.mois || '')) && Number.isInteger(Number(m.resteCentimes)) && Number(m.resteCentimes) > 0)
-    .map((m) => ({ mois: m.mois, centimes: Number(m.resteCentimes) })).sort((a, b) => a.mois.localeCompare(b.mois));
-  const centimes = lignes.reduce((s, x) => s + x.centimes, 0);
-  if (centimes < seuilCentimes) return { rien: 'sous-seuil', centimes };
-  const n = transferts.length + 1;
-  const cle = `vrm-${beneficiaire.type === 'parrain' ? 'pr' : 'pt'}-${String(beneficiaire.id).replace(/[^A-Za-z0-9]/g, '').slice(0, 32)}-${n}-${centimes}`;
-  return { verser: { centimes, mois: lignes, cle } };
+  const ceMois = moisParis(maintenant).replace('-', '');
+  if (!ceMois) return { rien: 'pas-su' };
+  if (transferts.some((t) => t && t.etat === 'envoye' && cleMoisVersement(t.cle) === ceMois)) return { rien: 'deja-ce-mois' };
+  const propres = mois.filter((m) => m && RE_MOIS.test(String(m.mois || '')) && Number.isInteger(Number(m.resteCentimes)));
+  const net = propres.reduce((s, m) => s + Number(m.resteCentimes), 0);
+  if (net < 0) return { rien: 'a-reprendre', centimes: net };
+  if (net < seuilCentimes) return { rien: 'sous-seuil', centimes: net };
+  // Le net est réparti sur les mois positifs, du plus ancien au plus récent (« Versé » noté mois par mois) ; le mois
+  // négatif reste dit, compensé par la part non versée du dernier mois couvert.
+  let reste = net;
+  const lignes = [];
+  for (const m of propres.filter((x) => Number(x.resteCentimes) > 0).sort((a, b) => a.mois.localeCompare(b.mois))) {
+    if (reste <= 0) break;
+    const c = Math.min(reste, Number(m.resteCentimes));
+    lignes.push({ mois: m.mois, centimes: c });
+    reste -= c;
+  }
+  const n = transferts.filter((t) => t && cleMoisVersement(t.cle) === ceMois).length + 1;
+  const cle = `vrm-${beneficiaire.type === 'parrain' ? 'pr' : 'pt'}-${String(beneficiaire.id).replace(/[^A-Za-z0-9]/g, '').slice(0, 32)}-${ceMois}-${n}`;
+  return { verser: { centimes: net, mois: lignes, cle } };
 }
 // La réponse de Stripe à un transfert ⇒ l'état rangé. 'envoye' (un `tr_…`) · 'refuse' (une erreur 4xx dite) ·
 // 'a-verifier' (aucune réponse sûre : coupure, 5xx — on NE RETENTE PAS, Julien regarde).

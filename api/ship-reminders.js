@@ -99,7 +99,8 @@ import { bilanMoisVendeur, partBilan, prendrePartBilan, rendrePartBilan, ID_CHOI
 // (15 nov., lot argent-plus) Le bilan de fin de mois en NOTIFICATION, et les seuils de l'année (80 % puis 100 %).
 import { passeBilanMoisPush, passeSeuilsPush, ID_BILAN_PUSH, ID_SEUILS, MAIN_ARGENT } from './_lib/argent-passes.js';
 import { envoyerSmtp } from './_lib/smtp.js';
-import { passagePartenaires } from './_lib/partenaires-connect.js';   // (22 déc.) créateurs : premier mois, versements Connect
+import { passagePartenaires } from './_lib/partenaires-connect.js';
+import { tm, eurosMail, moisMail } from './_lib/mail-textes.js';   // (23 déc.) les e-mails des virements créateurs   // (22 déc.) créateurs : premier mois, versements Connect
 import { listeAVerser } from './_lib/parrainage-gains.js';
 import { lireMentions } from './_lib/mentions-legales.js';
 // (5 nov.) « Compte Vinted pas relu » : la règle (api/_lib/comptes-a-relire.js).
@@ -2613,6 +2614,21 @@ async function passageDuCron(req, res, moment, bailEtat) {
             const v = await envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
               de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte: g.texte, html: g.html, entetes: { 'Auto-Submitted': 'auto-generated' } });
             return !!v && (v.issue === 'envoye' || v.issue === 'incertain');
+          },
+          // (23 déc.) Le relevé d'un virement et l'échec : dans la langue du compte qui reçoit.
+          envoyerMailCle: async (owner, cleSujet, cleTexte, vars = {}) => {
+            const cfg = configurationRelances(process.env);
+            if (!cfg.pret) return false;
+            const adr = await adresseDuCompte(owner);
+            if (!adr || adr.etat !== 'ok') return false;
+            const L = adr.langue || 'fr';
+            const v = { ...vars, montant: eurosMail(Number(vars.centimes) / 100, L), mois: moisMail(vars.mois, L) || '' };
+            const sujet = tm(L, cleSujet, v), texte = tm(L, cleTexte, v);
+            if (!sujet || !texte) return false;
+            const g = gabaritMail({ titre: sujet, paras: [texte], famille: 'compte' });
+            const e = await envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
+              de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte: g.texte, html: g.html, entetes: { 'Auto-Submitted': 'auto-generated' } });
+            return !!e && (e.issue === 'envoye' || e.issue === 'incertain');
           },
           listeParrains: async () => { const l = await listeAVerser(debutCron); return l && l.corps && l.corps.ok && l.corps.installe ? { ok: true, parrains: (l.corps.parrains || []).map((x) => ({ parrain: x.parrain, centimes: x.centimes })) } : { ok: false }; },
         });
