@@ -131,8 +131,15 @@ const SCH = {
 };
 const FERMEES = new Set(['partenaires', 'partenaire_filleuls', 'partenaire_commissions', 'partenaire_annulations', 'partenaire_versements', 'partenaire_clics', 'partenaire_transferts', 'parrainage_connect', 'parrainage_transferts']);
 let db, stripe, stripeVeut, cartes, comptesExpress, transfertsFaits;
-const reset = () => {
-  db = fauxPostgrest({ schemas: SCH, absentes: new Set(), fermees: FERMEES,
+// (23 déc.) `sans069` : la base telle qu'elle est AUJOURD'HUI en production — la 069 n'est PAS appliquée (colonnes et
+// tables neuves absentes, fonction `vrm_partenaire_acces` absente). Tout doit rester fermé, sans une erreur.
+const COLONNES_069 = {
+  partenaires: ['type', 'acces_compte', 'acces_echeance', 'acces_ferme_le', 'acces_raison', 'prevenu_j7_le', 'prevenu_j0_le', 'conditions_version', 'conditions_le', 'connect_compte', 'connect_pret', 'connect_maj'],
+  partenaire_commissions: ['taux_pourcent', 'intervalle', 'frais_centimes'],
+  partenaire_versements: ['transfert_cle'],
+};
+const reset = (sans069 = false) => {
+  db = fauxPostgrest({ schemas: SCH, absentes: new Set(sans069 ? ['partenaire_transferts', 'parrainage_connect', 'parrainage_transferts'] : []), fermees: FERMEES, colonnesAbsentes: sans069 ? COLONNES_069 : {},
     estService: (h) => !String(h.Authorization || '').startsWith('Bearer jt.'),
     rlsVendeur: { abonnements: (h) => { const id = String(h.Authorization).slice('Bearer jt.x.'.length); return (l) => l.owner === id; } } });
   db.t.vrm_reglages.push({ cle: 'proprietaire', valeur: JULIEN }, { cle: 'parrainage', valeur: '0' }, { cle: 'partenaire_pourcentage', valeur: '20' });
@@ -418,6 +425,37 @@ const facture = (client, o = {}) => {
     dit(n && n.rentabilite && Number.isInteger(n.rentabilite.brutCentimes) && n.rentabilite.verdict && n.suivi && n.suivi.abonnes.length >= 14, 'par créateur : la rentabilité (verdict) et le même suivi que sa page', JSON.stringify(n && n.rentabilite && { b: n.rentabilite.brutCentimes, v: n.rentabilite.verdict }));
     dit(l.sources && l.sources.createur && l.sources.interne && l.sources['sans-code'], 'd’où viennent les abonnés : interne, créateur, parrainage, sans code');
     dit((await appel({ mode: 'partenaires', headers: session(NINA_VRM) })).code === 403, 'un autre compte ne lit pas l’Administration (403)');
+  });
+
+  // ── K9 SANS LA 069 (l'état réel de la production le 23 déc.) : tout fermé, aucune erreur, rien d'inventé ──
+  await essaie('K9 sans la 069', async () => {
+    reset(true);
+    const l = await appel({ mode: 'partenaires', headers: session(JULIEN) });
+    dit(l.code === 200 && l.corps.ok === true && l.corps.v069 === false, 'l’Administration se lit, et dit « migration à appliquer » (v069 = false)', JSON.stringify({ c: l.code, v: l.corps && l.corps.v069 }));
+    const c = await admin({ action: 'creer', nom: 'Sans Base', code: 'SANSBASE' });
+    const pc = db.t.partenaires.find((x) => x.code === 'SANSBASE');
+    dit(c.code === 200 && pc && c.corps.accesPose !== true && !pc.acces_echeance, 'un créateur se crée SANS accès gratuit (rien d’ouvert sans la base)', JSON.stringify(c.corps).slice(0, 200));
+    const ci = await admin({ action: 'creer', nom: 'Interne', code: 'INTSANS', type: 'interne' });
+    dit(ci.code === 409 && ci.corps.raison === 'sans-069' && !db.t.partenaires.some((x) => x.code === 'INTSANS'), 'un code interne est refusé, dit « sans-069 » (il n’existe pas sans elle)', JSON.stringify(ci.corps));
+    const pg = await appel({ mode: 'partenaire', query: { j: (c.corps.lienPrive || '').split('/pa/')[1] || 'x' } });
+    dit(pg.code === 200 && pg.corps && pg.corps.ok === true, 'la page du créateur se lit (200), sans erreur', JSON.stringify({ c: pg.code, r: pg.corps && pg.corps.raison }));
+    const acces = await appel({ method: 'POST', mode: 'partenaire', headers: session(NINA_VRM), corps: { action: 'acces', j: (c.corps.lienPrive || '').split('/pa/')[1], conditions: VERSION } });
+    dit(acces.code >= 400 && acces.code < 500 && !(acces.corps && acces.corps.ok), 'ouvrir l’accès gratuit : refusé proprement (4xx), rien d’ouvert', JSON.stringify({ c: acces.code, r: acces.corps && acces.corps.raison }));
+    const plan = await planServeur(NINA_VRM, {});
+    dit(plan && plan.plan !== 'pro' && plan.plan !== 'illimite', 'planServeur : aucun accès offert sans la base (son plan reste le sien)', JSON.stringify(plan && plan.plan));
+    const k = nouveauCompte(901);
+    const ra = await rattacher(k, 'SANSBASE');
+    dit(ra.code === 200 || ra.code === 409, 'un client prend le code : réponse propre (pas de 500)', String(ra.code));
+    abonne(k, 'cus_k901');
+    const w = await webhook('invoice.paid', facture('cus_k901', { id: 'in_k901', le: NOW - 2 * J }));
+    dit(w.code === 200, 'le webhook d’une facture payée répond 200 (Stripe ne rejoue pas en boucle)', String(w.code));
+    stripe = [];
+    let p = null, err = null; try { p = await passer(NOW); } catch (e) { err = e; }
+    dit(!err && !stripe.some((x) => x.chemin === 'transfers' && x.m === 'POST'), 'le passage du soir : aucune erreur, aucun virement', err ? err.message : JSON.stringify(p).slice(0, 160));
+    const pa = await appel({ mode: 'parrainage', headers: session(AUTRE) });
+    dit(pa.code === 200 && (pa.corps.connect === null || pa.corps.connect === undefined || pa.corps.connect === 'aucun'), 'l’écran Parrainage se lit (Connect « — »)', JSON.stringify({ c: pa.code, connect: pa.corps && pa.corps.connect }));
+    const co = await appel({ method: 'POST', mode: 'checkout', headers: session(k), corps: { cgv: true, accesImmediat: true } });
+    dit(co.code === 200 || co.code === 409, 'le paiement du client s’ouvre (ou refuse proprement), jamais une erreur serveur', String(co.code) + ' ' + JSON.stringify(co.corps).slice(0, 160));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s).`);

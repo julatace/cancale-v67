@@ -11,7 +11,9 @@
 'use strict';
 const crypto = require('crypto');
 
-function fauxPostgrest({ schemas = {}, absentes = new Set(), fermees = new Set(), estService = () => true, rlsVendeur = {} } = {}) {
+// (23 déc.) `colonnesAbsentes` : { table: ['col', …] } — une migration PAS appliquée : nommer une de ces colonnes (select,
+// filtre, corps écrit) répond comme PostgREST, 400 « column … does not exist » (42703).
+function fauxPostgrest({ schemas = {}, absentes = new Set(), fermees = new Set(), estService = () => true, rlsVendeur = {}, colonnesAbsentes = {} } = {}) {
   const t = {};
   for (const nom of Object.keys(schemas)) t[nom] = [];
   const pannes = new Map();   // `${table}:${methode}` → nombre d'échecs à servir
@@ -83,6 +85,17 @@ function fauxPostgrest({ schemas = {}, absentes = new Set(), fermees = new Set()
     const service = estService(h);
     if (!service && fermees.has(nom)) return rep({ code: '42501', message: `permission denied for table ${nom}` }, 401);
     if (!t[nom]) return rep({ code: 'PGRST205', message: 'table inconnue du faux PostgREST : ' + nom }, 404);
+    if (colonnesAbsentes[nom] && colonnesAbsentes[nom].length) {
+      const nommees = new Set();
+      for (const [k, v] of new URL(url).searchParams.entries()) {
+        if (k === 'select') String(v).split(',').forEach((x) => nommees.add(x.split(':').pop().split('->')[0].trim()));
+        else if (k === 'on_conflict' || k === 'order') String(v).split(',').forEach((x) => nommees.add(x.split('.')[0].trim()));
+        else if (k !== 'limit' && k !== 'offset') nommees.add(k);
+      }
+      if (opts.body) { try { const b = JSON.parse(opts.body); (Array.isArray(b) ? b : [b]).forEach((o) => o && typeof o === 'object' && Object.keys(o).forEach((k) => nommees.add(k))); } catch (_) {} }
+      const manque = colonnesAbsentes[nom].find((c) => nommees.has(c));
+      if (manque) return rep({ code: '42703', message: `column ${nom}.${manque} does not exist` }, 400);
+    }
     const cle = `${nom}:${m}`;
     if (pannes.get(cle) > 0) { pannes.set(cle, pannes.get(cle) - 1); return rep({ message: 'panne simulée' }, 503); }
     const params = [...u.searchParams.entries()];
