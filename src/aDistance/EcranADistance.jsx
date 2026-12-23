@@ -71,6 +71,7 @@ const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Fir
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
 // (16 déc., ext. 5.670) « Maintenant » : ce que fait l'extension, en tête de Mes comptes — chargé à la demande.
 const RobotMaintenant = lazySur(() => import('../robot/RobotMaintenant.jsx'));
+const BilanSemaine = lazySur(() => import('../semaine/BilanSemaine.jsx'));   // (23 déc., ext. 5.779 `bilansemaine`) « Cette semaine », une rangée
 const CompteVestiaireLazy = lazySur(() => import('../vestiaire/CompteVestiaire.jsx'));   // (11 déc.) chargé à l'ouverture d'un compte Vestiaire
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 const VIEUX_MS = 48 * 3600000;
@@ -841,6 +842,10 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
           par compte : vu par l'extension (son étiquette de « Brancher VRM ») ou ajouté à la main (« Pas encore connecté »). */}
       {/* (17 déc., lot-annule) « Ventes de shop pas relues depuis 26 j » : un compte dont les ventes font un total, lu il y a plus de 3 jours. */}
       {comptesV4 ? <NoteVentesVieilles lieu="comptes"/> : null}
+      {/* (23 déc., ext. 5.779 `bilansemaine`) « Cette semaine : N republications, M messages aux favoris, V ventes, dont X après… » :
+          les lignes `vrm_semaine_{uid}` de l'extension, additionnées pour les comptes SÉLECTIONNÉS (src/semaine/BilanSemaine.jsx). */}
+      {comptesV4 && Array.isArray(comptesVinted) ? <React.Suspense fallback={null}><BilanSemaine lireTout={lireTout} Icon={Icon} useSignal={useSignal}
+        comptes={comptesVinted.filter((a) => a && a.vinted_user_id != null && !ecarte(String(a.vinted_user_id))).map((a) => String(a.vinted_user_id))}/></React.Suspense> : null}
       {comptesV4 ? groupesComptesV4() : onNav ? <Groupe attrs={{ 'data-adist-groupe': 'vers-comptes' }}>
         <Rangee icone={<Icon name="users" size={22}/>} titre={tr('v4.pm.l.mes-comptes')} valeur={comptesVinted === undefined ? '' : String(nListe)} fin="chevron"
           onClick={() => { try { onNav('vintedaccounts'); } catch (_) {} }} attrs={{ 'data-adist-vers-comptes': String(nListe) }}/>

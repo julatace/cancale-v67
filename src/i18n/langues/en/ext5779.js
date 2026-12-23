@@ -1,0 +1,25 @@
+// en · « Ext. 5.779 » : bilan de la semaine, membres exclus (23 déc.) — docs/passation/2026-12-23-ext-mesure.md
+export default {
+  "bs.titre": "This week",
+  "bs.phrase": "{r} relists, {m} messages to favourites, {v} sales, {x} of them after a message or a relist",
+  "bs.auMoins": "at least {n}",
+  "bs.passu": "— : the extension hasn’t made this week’s summary yet.",
+  "bs.pq": "A sale counts as “after” if it is the same listing, sold to the member who got the message, or the new listing of a relist, within {j} days before the sale. Never by resemblance.",
+  "bs.sur": "Counted on {k} of {n} accounts (the others have no recent summary).",
+  "bs.aVerifier": "{n} sale(s) without a known buyer: not counted.",
+  "excl.titre": "Excluded members",
+  "excl.bouton": "Exclude this member",
+  "excl.feuille.titre": "Exclude this member?",
+  "excl.feuille.texte": "No more messages to favourites, automatic offers, reminders or automatic replies.",
+  "excl.tous": "On all my accounts",
+  "excl.ceCompte": "On this account only",
+  "excl.fait": "Member excluded",
+  "excl.reintegrer": "Reinstate",
+  "excl.vide": "No excluded member",
+  "excl.portee.tous": "All accounts",
+  "excl.portee.compte": "Account {nom}",
+  "excl.erreur": "Not saved: try again.",
+  "excl.membre": "Member no. {id}",
+  "excl.pq": "Your choice, reversible. Recognised by their Vinted member number, never by their username.",
+  "excl.dejaExclu": "Already excluded"
+};

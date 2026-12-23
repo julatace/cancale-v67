@@ -18891,7 +18891,7 @@ function surAlarme(a) {
   else if (a.name === TIERS_ALARME_VT) lance('tiersrelecturevt', () => tiersRelectureVtTick());   // 7 déc. : le tour entre la grande et la petite   // 5.577 : la relecture de fond de l'outil de ses comptes d'achat
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
-  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('declencheurs', () => declencheursTick()); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('txlbc', () => transactionsLbcTick('alarme')); lance('relecturefond', () => relectureFondTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('arretspush', () => arretsPushTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
+  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('declencheurs', () => declencheursTick()); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('txlbc', () => transactionsLbcTick('alarme')); lance('relecturefond', () => relectureFondTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('arretspush', () => arretsPushTick()); lance('bilansemaine', () => bilanSemaineTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
   else if (a.name === 'vrm-lbc') lance('lbc', () => relireLbcEnFond());
   else if (a.name === 'vrm-offres') { lance('battement', () => noterBattement()); lance('offres', () => offresTick()); lance('baisses', () => baissesTick()); lance('favoriattente', () => reprendreMessagesFavoris()); lance('vcaimes', () => reprendreOffresAimesVc()); lance('lbcinteresses', () => reprendreInteressesLbc()); lance('photosvrm', () => rangerPhotosVrm()); }   // 5.372 : un message au favori qui attendait après l'offre   // 5.370 : les baisses programmées
   // 5.290 : le statut des colis chez le transporteur (voir `transpTick`).
@@ -39434,6 +39434,8 @@ async function etatSite(url,tabId) {
     // 5.775 (`resteheure`) : « Encore N actions cette heure · M en file, prochaine vers HH:MM » — la même règle que la fenêtre
     //   de l'icône et l'app (le compteur en essai, rien pris) ; pas su ⇒ null, la carte écrit « — ».
     site.heure = await resteHeure(String(site.id)).catch(() => null);
+    // 5.779 (`bilansemaine`) : le bilan GARDÉ de la semaine (calculé au réveil, aucune lecture ici) ; pas de bilan ⇒ null, rien n'est écrit.
+    site.semaine = await bilanSemaineGarde(String(site.id)).catch(() => null);
     site.arret = await arretCompteCarte(String(site.id));
   }
   const maj = await etatMiseAJour().catch(() => null);
@@ -39761,6 +39763,119 @@ function pousserCapte(plateforme, compte, sorte, ids, maintenant = Date.now()) {
   });
 }
 function pushCapteTick(maintenant = Date.now()) { return pushCapteEnchaine(() => envoyerCapteSiDu(maintenant)); }
+// ══ 5.779 (23 déc., `bilansemaine`, idée 1 validée par Julien) — « BILAN DE LA SEMAINE » ═══════════════════════════════════
+//  « Cette semaine : N republications, M messages aux favoris, V ventes, dont X après un message ou une republication. »
+//  La règle est `<bilan-semaine-regle>` (src/bilanSemaine.js, copiée ici par `audit-bilan-semaine-ext.cjs --recopie`).
+//  Les entrées, toutes par IDENTITÉ et de CE compte :
+//    · les messages aux favoris PARTIS (les lignes `favoris_reponses_{uid}_*` de TOUS ses navigateurs + ceux de ce Chrome,
+//      une fois chacun : heure, annonce, destinataire) ;
+//    · les republications (`journal_vrm_{uid}_*` de tous ses navigateurs + le journal de ce Chrome : `republiee`, nouvelle annonce) ;
+//    · les ventes PROUVÉES (`lireVentesProuvees`, la même preuve que partout) de la liste « Mes commandes vendues » (date de
+//      la commande), l'annonce et l'acheteur LUS sur SA transaction. La liste ne remonte pas jusqu'au lundi ⇒ « au moins ».
+//  Une lecture ratée ⇒ la partie vaut null (« — »), jamais 0. Calculé au plus toutes les 30 min (réveil `vrm-relais`), sur
+//  le compte de l'onglet ; gardé dans `vrmBilanSemaine` (le panneau le lit, aucune lecture à l'ouverture) et publié dans
+//  la ligne `vrm_semaine_{uid}` (des nombres seulement) que « Mes comptes » de l'app additionne. Aucune notification.
+// <bilan-semaine-regle>
+const BS_JOURS = 14;
+const BS_JOUR_MS = 864e5;
+function bsDebutSemaine(t) { const d = new Date(Number(t)); const j = (d.getDay() + 6) % 7; return new Date(d.getFullYear(), d.getMonth(), d.getDate() - j).getTime(); }
+function bsId(v) { const s = String(v == null ? '' : v).trim(); return /^\d{1,20}$/.test(s) ? s : ''; }
+function bilanSemaine({ envois, republications, ventes, ventesCompletes = true, maintenant = Date.now() } = {}) {
+  const de = bsDebutSemaine(maintenant), a = new Date(new Date(de).getFullYear(), new Date(de).getMonth(), new Date(de).getDate() + 7).getTime();
+  const dans = (t) => Number.isFinite(Number(t)) && Number(t) >= de && Number(t) < a;
+  const E = Array.isArray(envois) ? envois.filter((e) => e && Number.isFinite(Number(e.t))) : null;
+  const R = Array.isArray(republications) ? republications.filter((r) => r && Number.isFinite(Number(r.t))) : null;
+  const out = { de, a, jours: BS_JOURS, messages: E ? E.filter((e) => dans(e.t)).length : null, republications: R ? R.filter((r) => dans(r.t)).length : null,
+    ventes: null, apres: null, apresMessage: null, apresRepublication: null, aVerifier: 0, auMoins: false };
+  if (!Array.isArray(ventes)) return out;
+  const fen = BS_JOURS * BS_JOUR_MS;
+  const avant = (t, v) => v >= Number(t) && v - Number(t) <= fen;
+  const V = ventes.filter((v) => v && bsId(v.item) && dans(v.ts));
+  let parMsg = 0, parRep = 0, l1 = 0;
+  for (const v of V) {
+    const item = bsId(v.item), ach = bsId(v.acheteur), ts = Number(v.ts);
+    const m = !!(E && ach && E.some((e) => bsId(e.i) === item && bsId(e.a) === ach && avant(e.t, ts)));
+    const r = !!(R && R.some((x) => bsId(x.b) === item && avant(x.t, ts)));
+    if (!m && !ach && E && E.some((e) => bsId(e.i) === item && avant(e.t, ts))) out.aVerifier++;
+    if (m) parMsg++; if (r) parRep++; if (m || r) l1++;
+  }
+  out.ventes = V.length;
+  out.apres = E || R ? l1 : null;
+  out.apresMessage = E ? parMsg : null;
+  out.apresRepublication = R ? parRep : null;
+  out.auMoins = !ventesCompletes;
+  out.apresAuMoins = !ventesCompletes || !E || !R || out.aVerifier > 0;
+  return out;
+}
+// </bilan-semaine-regle>
+const BILAN_SEMAINE = 'vrmBilanSemaine', BILAN_SEMAINE_MS = 30 * 60000, BILAN_VENTES_N = 60;
+async function entreesBilanSemaine(uid) {
+  const u = String(uid);
+  const vus = new Set();
+  const envois = [];
+  const pousserE = (e) => { if (!e || !Number.isFinite(Number(e.t))) return; const k = Number(e.t) + ':' + (e.i || '') + ':' + (e.a || ''); if (vus.has(k)) return; vus.add(k); envois.push({ t: Number(e.t), i: e.i || '', a: e.a || '' }); };
+  const fr = await sbGetTout(`app_data?id=like.favoris_reponses_${u}_%25&select=id,e:data->e`);
+  let E = null;
+  if (Array.isArray(fr)) {
+    for (const r of fr) if (new RegExp(`^favoris_reponses_${u}_`).test(String(r && r.id || '')) && Array.isArray(r.e)) r.e.forEach(pousserE);
+    try { const loc = ((await chrome.storage.local.get(FAV_ENVOIS))[FAV_ENVOIS] || {})[u]; (Array.isArray(loc) ? loc : []).forEach(pousserE); E = envois; } catch (_) { E = null; }
+  }
+  const jr = await sbGetTout(`app_data?id=like.${JOURNAL_LIGNE}${u}_%25&select=id,e:data->e`);
+  let R = null;
+  if (Array.isArray(jr)) {
+    const vr = new Set(), rep = [];
+    const pousserR = (e) => { if (!e || e.s !== 'republiee' || !Number.isFinite(Number(e.t)) || !/^\d{1,20}$/.test(String(e.b || ''))) return; const k = Number(e.t) + ':' + e.b; if (vr.has(k)) return; vr.add(k); rep.push({ t: Number(e.t), a: String(e.a || ''), b: String(e.b) }); };
+    for (const r of jr) if (new RegExp(`^${JOURNAL_LIGNE}${u}_`).test(String(r && r.id || '')) && Array.isArray(r.e)) r.e.forEach(pousserR);
+    try { const loc = ((await chrome.storage.local.get('vrmJournal')).vrmJournal || {})[u]; (Array.isArray(loc) ? loc : []).forEach(pousserR); R = rep; } catch (_) { R = null; }
+  }
+  // Les ventes prouvées de ce compte, datées par la commande.
+  let ventes = null, completes = true;
+  const v = await sbGet(`app_data?id=eq.harvest_${u}_orders_sold&select=${idxCarte('o', 'data->payload->my_orders', BILAN_VENTES_N)}`);
+  const pr = v === null ? null : await lireVentesProuvees().catch(() => null);
+  if (v !== null && pr && !pr.echec && pr.tx) {
+    const r0 = (v && v[0]) || null;
+    const cmds = r0 ? Array.from({ length: BILAN_VENTES_N }, (_, i) => r0['o' + i]).filter((x) => x && typeof x === 'object' && /^\d{1,20}$/.test(String(x.transaction_id == null ? '' : x.transaction_id))) : [];
+    const lun = bsDebutSemaine(Date.now());
+    const datees = cmds.map((o) => ({ tx: String(o.transaction_id), ts: Date.parse(String(o.date || '')) || 0 }));
+    // La liste couvre la semaine si elle n'est pas pleine, ou si sa plus ancienne commande est d'avant lundi.
+    completes = !!r0 && (cmds.length < BILAN_VENTES_N || datees.some((d) => d.ts > 0 && d.ts < lun));
+    const semaine = datees.filter((d) => d.ts >= lun && pr.tx.has(d.tx));
+    const det = semaine.length ? await sbGet(`app_data?id=in.(${semaine.map((d) => `harvest_${u}_txn_${d.tx}`).join(',')})&select=id,it:meta->>item_id,ach:data->payload->transaction->buyer->>id`) : [];
+    if (det !== null) {
+      const parTx = new Map((det || []).map((r) => [(/_txn_(\d+)$/.exec(String(r.id || '')) || [])[1], r]));
+      ventes = semaine.map((d) => { const r = parTx.get(d.tx) || {}; return { tx: d.tx, ts: d.ts, item: r.it ? String(r.it) : '', acheteur: r.ach ? String(r.ach) : '' }; });
+      // Une vente prouvée dont l'annonce n'est pas lue compte dans V (elle est vendue) mais ne peut rien expliquer.
+      ventes = ventes.map((x) => (x.item ? x : Object.assign({}, x, { item: '0' })));
+    }
+  }
+  return { envois: E, republications: R, ventes, ventesCompletes: completes };
+}
+async function bilanSemaineCompte(uid, maintenant = Date.now()) {
+  const x = await entreesBilanSemaine(uid);
+  const b = bilanSemaine(Object.assign({}, x, { maintenant }));
+  return Object.assign(b, { uid: String(uid), at: new Date(maintenant).toISOString() });
+}
+async function bilanSemaineTick(maintenant = Date.now()) {
+  const uid = await compteConnecte('www.vinted.fr').catch(() => null);
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return { saute: 'compte' };
+  const cache = await lireLocal(BILAN_SEMAINE);
+  const avant = cache[String(uid)];
+  if (avant && maintenant - Number(avant.calcule || 0) < BILAN_SEMAINE_MS && Number(avant.de) === bsDebutSemaine(maintenant)) return { saute: 'espace' };
+  const b = await bilanSemaineCompte(String(uid), maintenant);
+  cache[String(uid)] = Object.assign({}, b, { calcule: maintenant });
+  for (const k of Object.keys(cache)) if (!/^\d{1,20}$/.test(k) || maintenant - Number((cache[k] && cache[k].calcule) || 0) > 14 * 864e5) delete cache[k];
+  try { await chrome.storage.local.set({ [BILAN_SEMAINE]: cache }); } catch (_) {}
+  const data = { uid: b.uid, de: b.de, a: b.a, jours: b.jours, at: b.at, v: CODE_VERSION, messages: b.messages, republications: b.republications, ventes: b.ventes, apres: b.apres,
+    apresMessage: b.apresMessage, apresRepublication: b.apresRepublication, aVerifier: b.aVerifier, auMoins: b.auMoins, apresAuMoins: !!b.apresAuMoins };
+  const ok = await supabaseUpsert('app_data', [{ id: `vrm_semaine_${b.uid}`, data }], 'id').catch(() => false);
+  if (ok === false) noterDiag('bilan_semaine_pas_ecrit');
+  return { lu: true, bilan: data };
+}
+// Le panneau : le bilan GARDÉ de ce compte, s'il est de cette semaine (aucune lecture à l'ouverture).
+async function bilanSemaineGarde(uid, maintenant = Date.now()) {
+  const b = (await lireLocal(BILAN_SEMAINE))[String(uid)];
+  return b && Number(b.de) === bsDebutSemaine(maintenant) ? b : null;
+}
 // ══ 5.779 (23 déc., `arretpush`, idée 5 validée par Julien) — « PRÉVIENS-MOI SUR LE TÉLÉPHONE QUAND L'EXTENSION S'ARRÊTE » ══
 //  Ce qui sonnait déjà ne bouge pas : la vérification (captcha) et la déconnexion (`signalerVerification`, action
 //  `verification`). S'ajoutent, une fois par arrêt, les arrêts qui ne repartent pas sans lui :

@@ -1,0 +1,25 @@
+// it · « Ext. 5.779 » : bilan de la semaine, membres exclus (23 déc.) — docs/passation/2026-12-23-ext-mesure.md
+export default {
+  "bs.titre": "Questa settimana",
+  "bs.phrase": "{r} ripubblicazioni, {m} messaggi ai preferiti, {v} vendite, di cui {x} dopo un messaggio o una ripubblicazione",
+  "bs.auMoins": "almeno {n}",
+  "bs.passu": "— : l’estensione non ha ancora fatto il riepilogo di questa settimana.",
+  "bs.pq": "Una vendita conta «dopo» se è lo stesso annuncio, venduto al membro che ha ricevuto il messaggio, o il nuovo annuncio di una ripubblicazione, nei {j} giorni prima della vendita. Mai per somiglianza.",
+  "bs.sur": "Contato su {k} di {n} account (gli altri non hanno un riepilogo recente).",
+  "bs.aVerifier": "{n} vendita/e senza acquirente letto: non contata/e.",
+  "excl.titre": "Membri esclusi",
+  "excl.bouton": "Escludi questo membro",
+  "excl.feuille.titre": "Escludere questo membro?",
+  "excl.feuille.texte": "Niente più messaggi ai preferiti, offerte automatiche, solleciti né risposte automatiche.",
+  "excl.tous": "Su tutti i miei account",
+  "excl.ceCompte": "Solo su questo account",
+  "excl.fait": "Membro escluso",
+  "excl.reintegrer": "Riammetti",
+  "excl.vide": "Nessun membro escluso",
+  "excl.portee.tous": "Tutti gli account",
+  "excl.portee.compte": "Account {nom}",
+  "excl.erreur": "Non salvato: riprova.",
+  "excl.membre": "Membro n. {id}",
+  "excl.pq": "Scelto da te, reversibile. Riconosciuto dal numero di membro Vinted, mai dallo pseudonimo.",
+  "excl.dejaExclu": "Già escluso"
+};

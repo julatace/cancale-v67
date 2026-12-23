@@ -8534,8 +8534,8 @@ function vrmVerifVisible(sel) {
         //   HH:MM » (les nombres du fond, `site.heure`) ; « — » s'ils manquent. Un fond qui ne rend pas `heure` garde l'ancienne jauge.
         const st = e.site || {};
         const hr = st.id && st.heure && typeof st.heure === 'object' ? phraseReste(st.heure) : null;
-        if (hr) return `<p class="note5" data-accueil-jauge data-q4="jauge" data-q4-reste="${hr.reste}" data-q4-file="${hr.file}">${esc(hr.t)}</p>`;
-        return j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : '';
+        if (hr) return `<p class="note5" data-accueil-jauge data-q4="jauge" data-q4-reste="${hr.reste}" data-q4-file="${hr.file}">${esc(hr.t)}</p>` + semaineHtml(st.semaine);
+        return semaineHtml(st.semaine) + (j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : '');
       })()}</section>` : ''}
       ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
       ${capte === null || (!capte.length && !impEtat) ? '' : `<section class="sec6" data-accueil-capte-sec><h3>${esc(TU('v6_capte'))}</h3>${impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : ''}${capte === null ? `<p class="note5">—</p>` : capte.length ? capte.map((x) => { const vt = (x.s === 'ventes' || x.s === 'bordereaux') && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.find((y) => y.tx === String(x.id || '').split(':')[0]) : null;
@@ -9144,6 +9144,16 @@ function vrmVerifVisible(sel) {
   // les mêmes marques `data-q4*` (bancs), « pas su » ⇒ « — ». Le nom de la fonction reste
   // `quatreLignes` (capacité `carte4`).
   // 5.775 : « Encore N actions cette heure · M en file, prochaine vers HH:MM » (même phrase que la fenêtre de l'icône et l'app).
+  // 5.779 (`bilansemaine`) : « Cette semaine : N republications, M messages aux favoris, V ventes, dont X après… » — les nombres du
+  //   fond (`site.semaine`, la règle <bilan-semaine-regle>) ; « — » = pas su ; « au moins » quand la liste ne couvre pas tout.
+  function semaineHtml(b) {
+    if (!b || typeof b !== 'object') return '';
+    const n = (x) => (Number.isInteger(x) && x >= 0 ? nbFr(x) : '—');
+    const v = Number.isInteger(b.ventes) && b.auMoins ? TU('c_au_moins', { n: nbFr(b.ventes) }) : n(b.ventes);
+    const x = Number.isInteger(b.apres) && b.apresAuMoins ? TU('c_au_moins', { n: nbFr(b.apres) }) : n(b.apres);
+    const t = TU('c_semaine', { r: n(b.republications), m: n(b.messages), v, x });
+    return `<p class="note5" data-accueil-semaine data-r="${esc(String(b.republications ?? ''))}" data-m="${esc(String(b.messages ?? ''))}" data-v="${esc(String(b.ventes ?? ''))}" data-x="${esc(String(b.apres ?? ''))}" title="${esc(TU('c_semaine_pq', { j: Number(b.jours) || 14 }))}">${esc(t)}</p>`;
+  }
   function phraseReste(h) {
     const ent = (x, max) => (Number.isInteger(x) && x >= 0 && x <= max ? x : null);
     const reste = h && typeof h === 'object' ? ent(h.reste, 1000) : null, file = h && typeof h === 'object' ? ent(h.file, 10000) : null;

@@ -1,0 +1,25 @@
+// fr · « Ext. 5.779 » : bilan de la semaine, membres exclus (23 déc.) — docs/passation/2026-12-23-ext-mesure.md
+export default {
+  "bs.titre": "Cette semaine",
+  "bs.phrase": "{r} republications, {m} messages aux favoris, {v} ventes, dont {x} après un message ou une republication",
+  "bs.auMoins": "au moins {n}",
+  "bs.passu": "— : l’extension n’a pas encore fait le bilan de cette semaine.",
+  "bs.pq": "Une vente compte « après » si c’est la même annonce, vendue au membre qui a reçu le message, ou la nouvelle annonce d’une republication, dans les {j} jours avant la vente. Jamais par ressemblance.",
+  "bs.sur": "Compté sur {k} de {n} comptes (les autres n’ont pas de bilan récent).",
+  "bs.aVerifier": "{n} vente(s) sans acheteur lu : pas comptée(s).",
+  "excl.titre": "Membres exclus",
+  "excl.bouton": "Exclure ce membre",
+  "excl.feuille.titre": "Exclure ce membre ?",
+  "excl.feuille.texte": "Plus de message aux favoris, d’offre automatique, de relance ni de réponse automatique.",
+  "excl.tous": "Sur tous mes comptes",
+  "excl.ceCompte": "Sur ce compte seulement",
+  "excl.fait": "Membre exclu",
+  "excl.reintegrer": "Réintégrer",
+  "excl.vide": "Aucun membre exclu",
+  "excl.portee.tous": "Tous les comptes",
+  "excl.portee.compte": "Compte {nom}",
+  "excl.erreur": "Pas enregistré : réessaie.",
+  "excl.membre": "Membre n° {id}",
+  "excl.pq": "Choisi par toi, réversible. Reconnu par son numéro de membre Vinted, jamais par son pseudo.",
+  "excl.dejaExclu": "Déjà exclu"
+};

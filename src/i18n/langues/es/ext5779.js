@@ -1,0 +1,25 @@
+// es · « Ext. 5.779 » : bilan de la semaine, membres exclus (23 déc.) — docs/passation/2026-12-23-ext-mesure.md
+export default {
+  "bs.titre": "Esta semana",
+  "bs.phrase": "{r} republicaciones, {m} mensajes a favoritos, {v} ventas, {x} tras un mensaje o una republicación",
+  "bs.auMoins": "al menos {n}",
+  "bs.passu": "— : la extensión aún no ha hecho el resumen de esta semana.",
+  "bs.pq": "Una venta cuenta como «después» si es el mismo anuncio, vendido al miembro que recibió el mensaje, o el anuncio nuevo de una republicación, en los {j} días antes de la venta. Nunca por parecido.",
+  "bs.sur": "Contado en {k} de {n} cuentas (las demás no tienen resumen reciente).",
+  "bs.aVerifier": "{n} venta(s) sin comprador leído: no contada(s).",
+  "excl.titre": "Miembros excluidos",
+  "excl.bouton": "Excluir a este miembro",
+  "excl.feuille.titre": "¿Excluir a este miembro?",
+  "excl.feuille.texte": "Ni mensajes a favoritos, ni ofertas automáticas, ni recordatorios, ni respuestas automáticas.",
+  "excl.tous": "En todas mis cuentas",
+  "excl.ceCompte": "Solo en esta cuenta",
+  "excl.fait": "Miembro excluido",
+  "excl.reintegrer": "Readmitir",
+  "excl.vide": "Ningún miembro excluido",
+  "excl.portee.tous": "Todas las cuentas",
+  "excl.portee.compte": "Cuenta {nom}",
+  "excl.erreur": "No guardado: inténtalo de nuevo.",
+  "excl.membre": "Miembro n.º {id}",
+  "excl.pq": "Elegido por ti, reversible. Reconocido por su número de miembro de Vinted, nunca por su seudónimo.",
+  "excl.dejaExclu": "Ya excluido"
+};
