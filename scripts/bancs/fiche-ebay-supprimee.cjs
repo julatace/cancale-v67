@@ -70,12 +70,29 @@ async function fiche(pg) {
       await pg.route('**/api/compte**', (r) => (/mode=abonnement/.test(r.request().url())
         ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, ouvertes: ['vinted', 'ebay'], plan: 'illimite', statut: 'active' }) })
         : r.fallback()));
-      await pg.goto(`http://localhost:${S.PORT}/?tab=plat_ebay`, { waitUntil: 'domcontentloaded' });
-      await pg.waitForSelector(`[data-ebay-carte-ouvrir="${ID}"]`, { timeout: 30000 }).catch(() => {});
-      await pg.waitForTimeout(1500);
-      for (let i = 0; i < 3; i++) { const f = pg.locator('button:has-text("Fermer")').first(); if (await f.isVisible().catch(() => false)) { await f.click().catch(() => {}); await pg.waitForTimeout(300); } }
-      const carte = pg.locator(`[data-ebay-carte-ouvrir="${ID}"]`).first();
-      dit(await carte.count() > 0, `${T} l'annonce eBay N° 1 est listée`);
+      // Le chemin d'un vendeur (le même que ebay-regle-offre) : Annonces › eBay › « Fiche de l'annonce ».
+      await pg.goto(`http://localhost:${S.PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+      await pg.waitForTimeout(2500);
+      for (let i = 0; i < 3; i++) { const f = pg.locator('button:has-text("Fermer")').filter({ visible: true }).first(); if (await f.count()) { await f.click().catch(() => {}); await pg.waitForTimeout(300); } }
+      await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'annonces' })));
+      await pg.waitForTimeout(600);
+      const filtre = pg.locator('[data-filtre-site] button[data-site="ebay"]');
+      if (await filtre.count() && (await filtre.first().getAttribute('aria-pressed')) !== 'true') await filtre.first().click({ timeout: 8000 }).catch(() => {});
+      await pg.waitForTimeout(800);
+      if (!(await pg.locator(`[data-ebay-carte-plus="${ID}"]`).count())) {
+        const vu = (q) => pg.locator(q).filter({ visible: true }).first();
+        if (!(await vu('[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) await vu('[data-v4-rond="menu"]').click({ timeout: 5000 }).catch(() => {});
+        if (!(await vu('[data-eg-ecran-site="ebay"]').isVisible().catch(() => false))) { await vu('[data-eg-actions]').click({ timeout: 8000 }).catch(() => {}); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
+        await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 }).catch(() => {});
+        await pg.waitForSelector('#vrm-sel-compte-ebay', { timeout: 15000 }).catch(() => {});
+        await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'annonces' })));
+        await pg.waitForTimeout(600);
+        const c = pg.locator('[data-tache-sous] [data-section="annonces"]'); if (await c.count()) await c.first().click().catch(() => {});
+        await pg.waitForTimeout(900);
+      }
+      const carte = pg.locator(`[data-ebay-carte-plus="${ID}"]`).first();
+      await carte.waitFor({ timeout: 20000 }).catch(() => {});
+      dit(await carte.count() > 0, `${T} l'annonce eBay N° 1 est listée (geste « Fiche de l'annonce »)`);
       await carte.click().catch(() => {});
       await pg.waitForSelector(`[data-ebay-fiche="${ID}"]`, { timeout: 15000 }).catch(() => {});
       await pg.waitForTimeout(1500);
@@ -83,7 +100,7 @@ async function fiche(pg) {
       dit(av.bloc, `${T} la fiche montre le bloc de l'annonce eBay`, av);
       dit(av.ebayEtats.includes('en-ligne'), `${T} avant : la rangée eBay dit « en ligne »`, av.ebayEtats);
       dit(av.aConfirmer && !/lue il y a/i.test(av.regleTexte), `${T} F4 règle lue il y a 12 j : « à confirmer », pas « lue il y a 12 j »`, av.regleTexte);
-      dit(!av.regleBoutons.some((b) => /^(Modifier|Relire)$/i.test(b)), `${T} F5 aucun « Modifier » ni « Relire » dans la ligne des offres`, av.regleBoutons);
+      dit(av.bloc && av.regle === 1 && !av.regleBoutons.some((b) => /^(Modifier|Relire)$/i.test(b)), `${T} F5 aucun « Modifier » ni « Relire » dans la ligne des offres`, av.regleBoutons);
       dit(av.vc.length > 0 && av.vc.every((r) => r.bientot && !r.publier), `${T} F6 Vestiaire fermé : « Bientôt », jamais « Publier »`, av.vc);
       dit(/Autry/.test(av.marque || av.marqueTexte) && !/autry/.test(av.marque || av.marqueTexte), `${T} F7 la puce Marque dit « Autry »`, av.marque || av.marqueTexte);
       if (SHOTS) { const el = await pg.$(`[data-ebay-fiche="${ID}"]`); if (el) await el.scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `fiche-ebay-${th}-1-avant-suppression.png`) }); }
