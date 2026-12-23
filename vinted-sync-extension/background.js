@@ -24358,6 +24358,10 @@ function messagesEcritsMessagerie(liste, moi = '') {
 // Le prix de l'offre au format de la page (Vintex : « 45.0 », « 42.5 ») — un nombre sûr, sinon rien.
 function prixOffrePage(p) { const n = Math.round(Number(p) * 100) / 100; if (!(n > 0) || n > 100000) return ''; return Number.isInteger(n) ? n.toFixed(1) : String(n); }
 // Une republication refusée faute d'onglet : la phrase dite à l'app.
+// 23 déc. (`pannesext`, « tu dois être sûr que tout fonctionne ») : APRÈS un brouillon rangé, la phrase de l'onglet ne dit plus
+//    « Rien n'a été touché » (faux : le brouillon existe) — la suite de la phrase dit ce qui est vrai (l'ancienne en ligne, le
+//    brouillon qui attend « Reprendre »). Mesuré au banc : onglet fermé, ou compte changé, entre le brouillon et la suppression.
+function sansRienTouche(t) { return String(t || '').replace(/\s*Rien n['’](?:a été touché|est parti)\.?\s*$/, ''); }
 function raisonSansPage(r) {
   if (!r || !r.sansPage) return '';
   if (r.travailFerme) return RAISON_TRAVAIL_FERME;
@@ -27053,7 +27057,7 @@ async function recreerParRequetes(c) {
     if (pasParti(rd) || (rd && rd.rienParti)) {
       noterDiag('repub_req_suppression_pas_partie');
       await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'suppression-pas-partie', envoi: null });
-      return fin({ accepte: true, etape: 'echec', refaire: true, draftId, raison: `${rd && rd.sansPage ? raisonSansPage(rd) : ((rd && rd.raison) || 'Vinted demande de ralentir')} — l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend (« Reprendre »).` });
+      return fin({ accepte: true, etape: 'echec', refaire: true, draftId, raison: `${rd && rd.sansPage ? sansRienTouche(raisonSansPage(rd)) : ((rd && rd.raison) || 'Vinted demande de ralentir')} — l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend (« Reprendre »).` });
     }
     envoyes++;
     suppIncertaine = !rd || rd.status === 0 || rd.status >= 500;
@@ -29934,6 +29938,12 @@ async function cadenceCompte(uid) {
 }
 // 5.469 (« Mode ordinateur allumé ») : avant de compter un geste, le TOUR d'écriture des profils de l'ordinateur (un seul compte
 //    agit à la fois). Mode éteint ⇒ rien ne change. Un autre profil a le tour, ou pas su ⇒ rien n'est compté, rien ne part.
+// 23 déc. (`pannesext`, l'horloge de l'ordinateur reculée — changement d'heure à la main, pile de l'horloge, autre fuseau) :
+//    un geste noté « dans le futur » restait compté tant que l'horloge ne l'avait pas rattrapé — des heures, des jours :
+//    « Réessaie dans 1 440 min ». Il est ramené à MAINTENANT : toujours compté (jamais oublié, le plafond tient), pendant
+//    une heure au plus. Une horloge avancée ne change rien ici (les gestes sortent plus tôt de l'heure : le plafond de
+//    Vinted, la pause 429/403 et le captcha restent ceux du serveur et de la page).
+function horlogeRamenee(l, t) { return (Array.isArray(l) ? l : []).map((x) => (Number(x) > t + 60000 ? t : Number(x))).filter((x) => Number.isFinite(x)); }
 function compterAction(uid, plafond = ACTIONS_MAX_HEURE, n = 1, essai = false) {
   if (essai) return unCompteurALaFois(() => compterActionUn(uid, plafond, n, essai));
   return tourAvantEcriture(String(uid), 'action').then((tr) => (tr && tr.refus
@@ -29946,7 +29956,7 @@ async function compterActionUn(uid, plafond, n = 1, essai = false) {
     const cle = 'vrmActions';
     const cur = (await chrome.storage.local.get(cle))[cle] || {};
     const t = Date.now(), ilYaUneHeure = t - 3600000;
-    const list = (cur[uid] || []).filter(x => x > ilYaUneHeure).sort((a, b) => a - b);
+    const list = horlogeRamenee(cur[uid], t).filter(x => x > ilYaUneHeure).sort((a, b) => a - b);
     // 5.410 : le plafond de l'heure est SA cadence (50 par défaut, 10 à 100) ; un geste automatique garde sa réserve
     //    (`decal` : 5 sous le plafond, comme avant) ; ses clics prennent le plafond entier.
     // 5.438 (`santenote`, `precieux`) : la cadence APPLIQUÉE — SA cadence, réduite par le palier de la note de santé et par
@@ -30807,7 +30817,7 @@ async function compterLectureUn(uid, plafond) {
     const cle = 'vrmLectures';
     const cur = (await chrome.storage.local.get(cle))[cle] || {};
     const t = Date.now(), ilYaUneHeure = t - 3600000;
-    const list = (cur[uid] || []).filter(x => x > ilYaUneHeure);
+    const list = horlogeRamenee(cur[uid], t).filter(x => x > ilYaUneHeure);
     // ⚠️ 5.362 (revue, moyenne 33) : le budget de lecture est celui du COMPTE, tous
     //    Chrome confondus (comme les actions depuis la 5.312) — deux Chrome ne lisent
     //    plus 20 + 20 par heure. Autres illisibles ⇒ la moitié pour CE Chrome.
