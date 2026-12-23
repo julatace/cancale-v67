@@ -92,7 +92,23 @@ const coeurMonte = (pg) => pg.evaluate(() => !!document.querySelector('.vrm-app-
 // ligne d'un vendeur) et lit les moyens de connexion (`/auth/v1/settings`) : rien de
 // la boutique. Tout le reste compte.
 const deBoutique = (x) => !/mode=confidentialite/.test(x.u) && !/auth\/v1\/settings/.test(x.u) && !/app_data\?select=owner&limit=1$/.test(x.u);
-const bandeau = (pg) => pg.locator('[data-hors-ligne-froid]').count();
+// (23 déc.) Le signe « ouvert hors ligne » : le bandeau d'avant (`data-hors-ligne-froid`) a été remplacé le 17 déc. par LE badge
+// flottant « Hors ligne » (`data-hors-ligne-badge`, Julien : « un petit logo Wi-Fi barré, et c'est tout », commit 82007d806d) ;
+// le contrôle juge le signe montré aujourd'hui, l'ancien reste accepté.
+const SIGNE_HORS_LIGNE = '[data-hors-ligne-froid], [data-hors-ligne-badge]';
+const bandeau = (pg) => pg.locator(SIGNE_HORS_LIGNE).count();
+// (23 déc.) LES RÉESSAIS RÉELS DE LA PORTE (src/PorteConfidentialite.jsx, 21 déc.) : sans réponse du réseau, elle réessaie après
+// chaque délai de `DELAIS_REESSAI_MS` (chaque essai borné à `DELAI_ESSAI_MS`) avant de rendre son verdict. Lus dans le code, jamais
+// recopiés : l'attente du banc (4,5 s) était plus courte que ces réessais (1+2+4+8 s), les cas B à H lisaient « verification ».
+const DELAIS_PORTE = (() => {
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'PorteConfidentialite.jsx'), 'utf8');
+  const essais = JSON.parse((/DELAIS_REESSAI_MS=[^:]*:(\[[\d,\s]+\])/.exec(src) || [])[1] || 'null');
+  const essai = Number((/DELAI_ESSAI_MS=[^:]*:(\d+)/.exec(src) || [])[1]);
+  if (!Array.isArray(essais) || !Number.isFinite(essai)) throw new Error('délais de la porte introuvables dans src/PorteConfidentialite.jsx');
+  return { essais, essai, pire: essais.reduce((a, b) => a + b, 0) + (essais.length + 1) * essai };
+})();
+// Le verdict de la porte (elle quitte « verification ») : attendu jusqu'au pire cas de SES réessais, l'état et non un délai fixe.
+const verdictPorte = (pg) => pg.waitForFunction(() => { const m = document.querySelector('[data-confidentialite]'); return !m || m.getAttribute('data-confidentialite') !== 'verification'; }, null, { timeout: DELAIS_PORTE.pire }).catch(() => {});
 
 (async () => {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('dist absent : npm run build'); process.exit(2); }
@@ -137,10 +153,12 @@ const bandeau = (pg) => pg.locator('[data-hors-ligne-froid]').count();
         await essaie(`${id} ${w}`, async () => {
           const st = base(extra); for (const k of Object.keys(st)) if (st[k] === null) delete st[k];
           const { ctx, pg, etat } = await ouvrir(nav, viewport, st);
+          await verdictPorte(pg);
           const p = await porte(pg);
           dit(p && p.etat === 'indisponible' && p.raison === raison, `${id} ${w} : ${nom} ⇒ rien ne passe (${raison})`, JSON.stringify(p));
           dit(!(await coeurMonte(pg)) && (await bandeau(pg)) === 0, `${id} ${w} : le cœur n'est pas monté`);
-          dit(etat.requetes.filter(deBoutique).length === 0, `${id} ${w} : aucune lecture de boutique`);
+          const lues = etat.requetes.filter(deBoutique);
+          dit(lues.length === 0, `${id} ${w} : aucune lecture de boutique`, lues.slice(0, 4).map((x) => x.m + ' ' + x.u.replace(/^https?:\/\/[^/]+/, '').slice(0, 90)).join(' | '));
           await ctx.close();
         });
       }
@@ -178,7 +196,7 @@ const bandeau = (pg) => pg.locator('[data-hors-ligne-froid]').count();
         const avant = await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).at, 'vrm_porte_ok_' + UID);
         etat.reseau = true; etat.verdict = 'ok';
         await pg.evaluate(() => window.dispatchEvent(new Event('online')));
-        await pg.waitForFunction(() => !document.querySelector('[data-hors-ligne-froid]'), null, { timeout: 8000 });
+        await pg.waitForFunction((sel) => !document.querySelector(sel), SIGNE_HORS_LIGNE, { timeout: 8000 });
         dit(await porte(pg) === null && await coeurMonte(pg), `K ${w} : retour du réseau, vérifié ⇒ l'app ouverte, bandeau parti`);
         const apres = await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).at, 'vrm_porte_ok_' + UID);
         dit(apres > avant, `K ${w} : le drapeau est redaté par la vérification réussie`);

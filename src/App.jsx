@@ -4167,7 +4167,10 @@ const authBoot = async () => {
   // (15 nov.) Puis la langue de l'app (cinq langues) rangée sur le compte — celle des
   // notifications push (api/_lib/push.js) ; et de nouveau à chaque changement de langue.
   const alignerLangue = () => { if (RECOVERY_PENDING) return; const s3 = AUTH.session; alignerLangueCompte({ url: SUPABASE_URL, cle: SUPABASE_KEY, jeton: s3 && s3.access_token, uid: s3 && s3.user && s3.user.id, langue: langueCourante() }).catch(() => {}); };
-  setTimeout(() => { if (RECOVERY_PENDING) return; const s2 = AUTH.session; poserLangueUneFois({ url: SUPABASE_URL, cle: SUPABASE_KEY, jeton: s2 && s2.access_token, uid: s2 && s2.user && s2.user.id, stockage: (() => { try { return localStorage; } catch (_) { return null; } })() }).catch(() => {}).then(alignerLangue); }, 8000);
+  // (23 déc., hors-ligne-22dec — banc hors-ligne-froid B–H) Rien du compte n'est lu ni écrit avant la porte de confidentialité :
+  // la langue attend qu'elle soit passée pour CE compte (`_confidentialiteUid`, la même règle que les lectures), puis le nuage prêt.
+  const apresPorteLangue = (f) => { if (MULTI_USER && (!AUTH.user?.id || _confidentialiteUid !== AUTH.user.id)) onCloudReady(f); else f(); };
+  setTimeout(() => apresPorteLangue(() => { if (RECOVERY_PENDING) return; const s2 = AUTH.session; poserLangueUneFois({ url: SUPABASE_URL, cle: SUPABASE_KEY, jeton: s2 && s2.access_token, uid: s2 && s2.user && s2.user.id, stockage: (() => { try { return localStorage; } catch (_) { return null; } })() }).catch(() => {}).then(alignerLangue); }), 8000);
   if (!_langueAbonnee) { _langueAbonnee = true; try { abonnerLangue(() => setTimeout(alignerLangue, 500)); } catch (_) {} }
 };
 // ── LE PREMIER ÉCRAN N'ATTEND PLUS SON PROPRE RENDU (16 octobre) ─────────────
