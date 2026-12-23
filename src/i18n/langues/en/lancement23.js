@@ -10,7 +10,7 @@ export default {
   "lc.abo.monte.desc": "Everything unlocks as soon as the payment goes through. You only pay the difference until your next charge.",
   "lc.abo.monte.titre": "Switch to {nom} now?",
   "lc.abo.pasChange": "Nothing changed. Try again in a moment.",
-  "lc.abo.prevu": "Done: you switch to {nom} on {date}.",
+  "lc.abo.prevu": "Done: you switch to €{prix} ({nom}) on {date}. You keep everything until then.",
   "lc.abo.prevuDetail": "You keep everything until then.",
   "lc.abo.prevuLigne": "You switch to €{prix} ({nom}) on {date}",
   "lc.abo.prevuSans": "Done: you switch to {nom} at the end of the paid period.",

@@ -10,7 +10,7 @@ export default {
   "lc.abo.monte.desc": "Tutto si sblocca appena il pagamento va a buon fine. Paghi solo la differenza fino al prossimo addebito.",
   "lc.abo.monte.titre": "Passare a {nom} ora?",
   "lc.abo.pasChange": "Non è cambiato nulla. Riprova tra un attimo.",
-  "lc.abo.prevu": "Fatto: passi a {nom} il {date}.",
+  "lc.abo.prevu": "Fatto: passi a {prix} € ({nom}) il {date}. Tieni tutto fino ad allora.",
   "lc.abo.prevuDetail": "Tieni tutto fino ad allora.",
   "lc.abo.prevuLigne": "Passi a {prix} € ({nom}) il {date}",
   "lc.abo.prevuSans": "Fatto: passi a {nom} alla fine del periodo pagato.",

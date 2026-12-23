@@ -10,7 +10,7 @@ export default {
   "lc.abo.monte.desc": "Tout s’ouvre dès que le paiement passe. Tu paies seulement la différence jusqu’à ton prochain prélèvement.",
   "lc.abo.monte.titre": "Passer à {nom} maintenant ?",
   "lc.abo.pasChange": "Rien n’a changé. Réessaie dans un instant.",
-  "lc.abo.prevu": "C’est noté : tu passes à {nom} le {date}.",
+  "lc.abo.prevu": "C’est noté : tu passes à {prix} € ({nom}) le {date}. Tu gardes tout jusque-là.",
   "lc.abo.prevuDetail": "Tu gardes tout jusque-là.",
   "lc.abo.prevuLigne": "Tu passes à {prix} € ({nom}) le {date}",
   "lc.abo.prevuSans": "C’est noté : tu passes à {nom} à la fin de la période payée.",

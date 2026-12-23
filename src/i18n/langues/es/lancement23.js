@@ -10,7 +10,7 @@ export default {
   "lc.abo.monte.desc": "Todo se abre en cuanto se confirme el pago. Solo pagas la diferencia hasta tu próximo cobro.",
   "lc.abo.monte.titre": "¿Pasar a {nom} ahora?",
   "lc.abo.pasChange": "No ha cambiado nada. Vuelve a intentarlo en un momento.",
-  "lc.abo.prevu": "Hecho: pasas a {nom} el {date}.",
+  "lc.abo.prevu": "Hecho: pasas a {prix} € ({nom}) el {date}. Lo conservas todo hasta entonces.",
   "lc.abo.prevuDetail": "Lo conservas todo hasta entonces.",
   "lc.abo.prevuLigne": "Pasas a {prix} € ({nom}) el {date}",
   "lc.abo.prevuSans": "Hecho: pasas a {nom} al final del periodo pagado.",

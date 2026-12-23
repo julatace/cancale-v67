@@ -4640,7 +4640,7 @@ function MonAbonnement() {
       if (r.ok && j && j.ok) {
         const x = await lireAbonnement({ frais: true });
         if (x) { setE(x); publierAbonnement(x); }
-        if (j.effet === 'fin-periode') toast(j.prochainChangement && j.prochainChangement.le ? tr('lc.abo.prevu', { nom, date: dateLisible(j.prochainChangement.le) }) : tr('lc.abo.prevuSans', { nom }));
+        if (j.effet === 'fin-periode') toast(j.prochainChangement && j.prochainChangement.le ? tr('lc.abo.prevu', { nom, prix: ((PRIX_OFFRES_CENTIMES[plan] || 0) / 100).toFixed(2).replace('.', ','), date: dateLisible(j.prochainChangement.le) }) : tr('lc.abo.prevuSans', { nom }));
         else if (j.effet === 'en-attente') { setMsg(tr('lc.abo.enAttente')); if (typeof j.lienPaiement === 'string' && /^https:\/\/invoice\.stripe\.com\//.test(j.lienPaiement)) { try { window.location.assign(j.lienPaiement); } catch (_) {} } }
         else toast(tr('offres.change', { nom }));
       } else {

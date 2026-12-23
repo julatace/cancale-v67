@@ -10,7 +10,7 @@ export default {
   "lc.abo.monte.desc": "Alles wird freigeschaltet, sobald die Zahlung durch ist. Du zahlst nur die Differenz bis zur nächsten Abbuchung.",
   "lc.abo.monte.titre": "Jetzt zu {nom} wechseln?",
   "lc.abo.pasChange": "Nichts hat sich geändert. Versuch es gleich noch einmal.",
-  "lc.abo.prevu": "Erledigt: Du wechselst am {date} zu {nom}.",
+  "lc.abo.prevu": "Erledigt: Du wechselst am {date} zu {prix} € ({nom}). Bis dahin behältst du alles.",
   "lc.abo.prevuDetail": "Bis dahin behältst du alles.",
   "lc.abo.prevuLigne": "Wechsel zu {prix} € ({nom}) am {date}",
   "lc.abo.prevuSans": "Erledigt: Du wechselst am Ende des bezahlten Zeitraums zu {nom}.",
