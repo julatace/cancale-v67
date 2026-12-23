@@ -460,6 +460,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · eBay : l'IA remplit l'annonce (catégorie, état officiel, titre 80, description mobile, caractéristiques, mesures, photos, ce que tu recevras, semblable, plusieurs, lot, voix), Tout VRM 19,99 + 10 offertes à 9,99, éteint visible sinon ; un champ touché jamais réécrit** · `2026-12-23-ebay-publier-ia.md` · geste : aucun.
 - **23 déc. · « Publier sur 2 sites » : Vinted + eBay, deux colonnes (onglets au téléphone), chaque site indépendant (Vinted en file si l'extension n'est pas là, eBay par son API, livraison eBay jamais gratuite)** · `2026-12-23-publier-deux-sites.md` · banc `publier-deux-sites` · geste : aucun.
 - **23 déc. · Vinted + eBay : fiche eBay à un seul état, formulaire eBay aux trois sources communes ; 3 architectures À VALIDER (A recommandée)** · `2026-12-23-vinted-ebay-archi.md` · geste : choisir A, B ou C.
 

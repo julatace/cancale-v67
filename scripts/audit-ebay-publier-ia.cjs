@@ -61,6 +61,9 @@ async function charger(mutation) {
     mod('GR', P + 'groupe.js'), mod('PX', P + 'prix.js'), mod('VO', P + 'vocal.js'), mod('PF', 'src/ebay/prixMemeNet.js'), mod('PRG', 'api/_lib/plan-regle.js')].join('\n'));
   const out = path.join(dir, 'b.cjs'); const m = mutation ? MUTATIONS[mutation] : null;
   if (m && !fs.readFileSync(path.join(R, m[0]), 'utf8').includes(m[1])) throw new Error('mutation introuvable : ' + mutation);
+  // Sur l'arbre d'AVANT (modules absents) : un rouge dit, jamais une pile d'erreur muette.
+  const manquants = ['porte.js', 'passe.js', 'moteur.js', 'prix.js'].filter((f) => !fs.existsSync(path.join(R, P + f)));
+  if (manquants.length) { fs.rmSync(dir, { recursive: true, force: true }); console.log('❌ P0 les règles de l’IA eBay n’existent pas : ' + manquants.join(', ')); console.log('❌ 1 rouge(s)'); process.exit(1); }
   await esbuild.build({ entryPoints: [entree], bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'silent',
     plugins: [{ name: 'm', setup(b) {
       if (m) b.onLoad({ filter: /\.js$/ }, (a) => (a.path === path.join(R, m[0]) ? { contents: fs.readFileSync(a.path, 'utf8').replace(m[1], m[2]), loader: 'js' } : undefined));
