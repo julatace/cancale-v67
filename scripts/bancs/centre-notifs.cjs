@@ -72,6 +72,13 @@ async function ouvrirCentre(pg, { parParametres = false } = {}) {
     const reg = await vis('[data-n-plus-entree="settings"]'); if (reg) { await reg.click(); await pg.waitForTimeout(900); }
     const cat = await vis('[data-categorie-ouvrir="notifications"]'); if (cat) { await cat.click(); await pg.waitForTimeout(800); }
     voir = await vis('[data-np-voir-centre]');
+    // Paramètres rouvre la dernière sous-page (« Sur le téléphone »…) : un retour, puis la catégorie
+    for (let k = 0; !voir && k < 3; k++) {
+      const retour = await vis(':is(.n-barre-retour, [data-v3-retour], [aria-label="Retour"])', 1500); if (!retour) break;
+      await retour.click(); await pg.waitForTimeout(700);
+      const c2 = await vis('[data-categorie-ouvrir="notifications"]', 1500); if (c2) { await c2.click(); await pg.waitForTimeout(800); }
+      voir = await vis('[data-np-voir-centre]', 1500);
+    }
   }
   if (!voir) return { par: null, bb: null };
   await voir.scrollIntoViewIfNeeded().catch(() => {});
@@ -260,38 +267,40 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           // (11 nov., décision C8) L'heure du résumé du soir : défaut inchangé, réglable de 18 h à 22 h.
           // (14 nov., passe design 3) Le choix est le segmenté du système (plus un `<select>` natif) : ses segments portent
           // `data-np-soir-opt` (« Auto » = le défaut, puis 18 à 22 h) ; on touche le segment, la règle jugée est la même.
-          const sel = pg.locator('[data-np-soir-choix]');
+          // (23 déc.) au téléphone la page porte AUSSI une copie cachée de ces réglages : le doigt ne touche que ce qui se voit
+          const Vs = (q) => pg.locator(q).filter({ visible: true });
+          const sel = Vs('[data-np-soir-choix]');
           const opts = await sel.evaluate((e) => [...e.querySelectorAll('[data-np-soir-opt]')].map((o) => o.getAttribute('data-np-soir-opt'))).catch(() => []);
-          const choisir = async (v) => { await pg.locator(`[data-np-soir-choix] [data-np-soir-opt="${v}"]`).first().click().catch(() => {}); };
-          dit(await pg.locator('[data-np-soir="defaut"]').count() === 1 && opts.join(',') === ',18,19,20,21,22,off', `${T} · C8 « Résumé du soir » : Auto (20 h, Paris), puis 18 à 22 h, puis Éteint (9 déc.)`, opts.join(','));
+          const choisir = async (v) => { await Vs(`[data-np-soir-choix] [data-np-soir-opt="${v}"]`).first().click().catch(() => {}); };
+          dit(await Vs('[data-np-soir="defaut"]').count() === 1 && opts.join(',') === ',18,19,20,21,22,off', `${T} · C8 « Résumé du soir » : Auto (20 h, Paris), puis 18 à 22 h, puis Éteint (9 déc.)`, opts.join(','));
           const hSel = await sel.evaluate((e) => Math.round(Math.min(...[...e.querySelectorAll('[data-np-soir-opt]')].map((o) => o.getBoundingClientRect().height)))).catch(() => 0);
           if (mobile) dit(hSel >= 44, `${T} · C8 le choix fait 44 px`, String(hSel));
           ecrits.length = 0;
           await choisir('22'); await pg.waitForTimeout(600);
           const ps = ecrits.find((l) => l.id === 'push_prefs');
           dit(!!ps && ps.data.soirHeure === 22 && ps.data.familles && ps.data.familles.messages === false && !('soir' in ps.data && typeof ps.data.soir === 'object'), `${T} · C8 22 h ⇒ push_prefs.soirHeure:22 écrit, le reste de la ligne GARDÉ`, JSON.stringify(ps && ps.data));
-          dit(await pg.locator('[data-np-soir-calme]').count() === 1, `${T} · C8 22 h tombe dans les heures calmes (22 h → 8 h) : dit en une phrase`);
-          if (SHOTS) await pg.locator('[data-np-reglages]').screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-soir.png`) }).catch(() => {});
+          dit(await Vs('[data-np-soir-calme]').count() === 1, `${T} · C8 22 h tombe dans les heures calmes (22 h → 8 h) : dit en une phrase`);
+          if (SHOTS) await Vs('[data-np-reglages]').screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-soir.png`) }).catch(() => {});
           ecrits.length = 0;
           await choisir(''); await pg.waitForTimeout(600);
           const pd = ecrits.find((l) => l.id === 'push_prefs');
-          dit(!!pd && !('soirHeure' in pd.data) && await pg.locator('[data-np-soir-calme]').count() === 0, `${T} · C8 revenir au défaut retire l’heure choisie`, JSON.stringify(pd && pd.data));
+          dit(!!pd && !('soirHeure' in pd.data) && await Vs('[data-np-soir-calme]').count() === 0, `${T} · C8 revenir au défaut retire l’heure choisie`, JSON.stringify(pd && pd.data));
           // (9 déc., lot resume-soir-20h) « Éteint » : push_prefs.soirActif = false (lu par le serveur), rallumé ⇒ la clé part.
           ecrits.length = 0;
           await choisir('off'); await pg.waitForTimeout(600);
           const po = ecrits.find((l) => l.id === 'push_prefs');
-          dit(!!po && po.data.soirActif === false && await pg.locator('[data-np-soir="eteint"]').count() === 1, `${T} · « Résumé du soir » · Éteint ⇒ push_prefs.soirActif:false écrit`, JSON.stringify(po && po.data));
+          dit(!!po && po.data.soirActif === false && await Vs('[data-np-soir="eteint"]').count() === 1, `${T} · « Résumé du soir » · Éteint ⇒ push_prefs.soirActif:false écrit`, JSON.stringify(po && po.data));
           ecrits.length = 0;
           await choisir(''); await pg.waitForTimeout(600);
           const pr = ecrits.find((l) => l.id === 'push_prefs');
-          dit(!!pr && !('soirActif' in pr.data) && await pg.locator('[data-np-soir="defaut"]').count() === 1, `${T} · Auto rallume le résumé (soirActif retiré)`, JSON.stringify(pr && pr.data));
+          dit(!!pr && !('soirActif' in pr.data) && await Vs('[data-np-soir="defaut"]').count() === 1, `${T} · Auto rallume le résumé (soirActif retiré)`, JSON.stringify(pr && pr.data));
           ecrits.length = 0;
-          const calme = pg.locator('[data-np-calme] [role="switch"]');
+          const calme = Vs('[data-np-calme] [role="switch"]');
           dit(await calme.count() === 1, `${T} · F2 l’interrupteur « Heures calmes » est là`);
           // (8 nov.) Allumées PAR DÉFAUT (22 h → 8 h) sans rien posé : les heures se voient
           // d'emblée ; le toucher les COUPE et l'écrit, le reste de la ligne gardé.
-          const heures = await pg.locator('[data-np-heures] input[type="time"]').count();
-          const avant = await pg.locator('[data-np-calme]').getAttribute('data-np-calme').catch(() => null);
+          const heures = await Vs('[data-np-heures] input[type="time"]').count();
+          const avant = await Vs('[data-np-calme]').getAttribute('data-np-calme').catch(() => null);
           dit(heures === 2 && avant === 'on', `${T} · F4 heures calmes allumées par défaut, début et fin visibles`, `${heures} ${avant}`);
           await calme.first().click().catch(() => {});
           await pg.waitForTimeout(500);
@@ -299,44 +308,44 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           dit(!!p && p.data.calme && p.data.calme.actif === false && p.data.familles && p.data.familles.messages === false, `${T} · F3 heures calmes coupées ⇒ push_prefs.calme.actif:false écrit, le reste de la ligne GARDÉ`, JSON.stringify(p && p.data));
           // (11 nov., lot `notifs-groupees`) Regrouper : Non · 15 · 30 · 60 min (15 par défaut).
           // Chaque choix écrit la ligne entière.
-          const fen0 = await pg.locator('[data-np-fenetre]').getAttribute('data-np-fenetre').catch(() => null);
-          const choix = await pg.locator('[data-np-fenetre-choix]').evaluateAll((l) => l.map((e) => e.getAttribute('data-np-fenetre-choix')));
+          const fen0 = await Vs('[data-np-fenetre]').getAttribute('data-np-fenetre').catch(() => null);
+          const choix = await Vs('[data-np-fenetre-choix]').evaluateAll((l) => l.map((e) => e.getAttribute('data-np-fenetre-choix')));
           dit(fen0 === '15' && choix.join(',') === 'non,15,30,60', `${T} · F5 « Regrouper » : 15 min par défaut ; Non · 15 · 30 · 60`, `${fen0} · ${choix}`);
           ecrits.length = 0;
-          await pg.locator('[data-np-fenetre-choix="30"]').click().catch(() => {});
+          await Vs('[data-np-fenetre-choix="30"]').click().catch(() => {});
           await pg.waitForTimeout(500);
           const g30 = ecrits.filter((l) => l.id === 'push_prefs').pop();
           dit(!!g30 && g30.data.groupe && g30.data.groupe.fenetre === 30 && g30.data.regrouper === true && g30.data.familles && g30.data.familles.messages === false
-            && await pg.locator('[data-np-fenetre="30"]').count() === 1, `${T} · F5b « 30 min » ⇒ push_prefs.groupe.fenetre:30, le reste GARDÉ`, JSON.stringify(g30 && g30.data));
-          await pg.locator('[data-np-fenetre-choix="non"]').click().catch(() => {});
+            && await Vs('[data-np-fenetre="30"]').count() === 1, `${T} · F5b « 30 min » ⇒ push_prefs.groupe.fenetre:30, le reste GARDÉ`, JSON.stringify(g30 && g30.data));
+          await Vs('[data-np-fenetre-choix="non"]').click().catch(() => {});
           await pg.waitForTimeout(500);
           const gnon = ecrits.filter((l) => l.id === 'push_prefs').pop();
-          dit(!!gnon && gnon.data.regrouper === false && await pg.locator('[data-np-regrouper="off"]').count() === 1, `${T} · F5c « Non » ⇒ regrouper:false (chaque notification seule)`, JSON.stringify(gnon && gnon.data));
+          dit(!!gnon && gnon.data.regrouper === false && await Vs('[data-np-regrouper="off"]').count() === 1, `${T} · F5c « Non » ⇒ regrouper:false (chaque notification seule)`, JSON.stringify(gnon && gnon.data));
           // (11 nov.) Jours calmes : week-end, jours cochés, congés — la ligne `calme` gardée entière.
           ecrits.length = 0;
-          dit(await pg.locator('[data-np-weekend="off"]').count() === 1 && await pg.locator('[data-np-jour]').count() === 7, `${T} · F10 « Week-end calme » éteint par défaut, sept jours à cocher`);
-          await pg.locator('[data-np-weekend] [role="switch"]').click().catch(() => {});
+          dit(await Vs('[data-np-weekend="off"]').count() === 1 && await Vs('[data-np-jour]').count() === 7, `${T} · F10 « Week-end calme » éteint par défaut, sept jours à cocher`);
+          await Vs('[data-np-weekend] [role="switch"]').click().catch(() => {});
           await pg.waitForTimeout(500);
           const we = ecrits.filter((l) => l.id === 'push_prefs').pop();
           dit(!!we && we.data.calme && JSON.stringify(we.data.calme.jours) === '["sam","dim"]' && we.data.calme.actif === false && we.data.familles && we.data.familles.messages === false
-            && await pg.locator('[data-np-jour="sam"][aria-pressed="true"]').count() === 1, `${T} · F11 week-end calme ⇒ calme.jours [sam, dim], heures calmes et types GARDÉS`, JSON.stringify(we && we.data));
-          await pg.locator('[data-np-jour="mer"]').click().catch(() => {});
+            && await Vs('[data-np-jour="sam"][aria-pressed="true"]').count() === 1, `${T} · F11 week-end calme ⇒ calme.jours [sam, dim], heures calmes et types GARDÉS`, JSON.stringify(we && we.data));
+          await Vs('[data-np-jour="mer"]').click().catch(() => {});
           await pg.waitForTimeout(500);
           const me = ecrits.filter((l) => l.id === 'push_prefs').pop();
           dit(!!me && JSON.stringify(me.data.calme.jours) === '["sam","dim","mer"]', `${T} · F12 cocher mercredi l’ajoute`, JSON.stringify(me && me.data.calme));
-          await pg.locator('[data-np-conges-du]').fill('2026-12-20').catch(() => {});
+          await Vs('[data-np-conges-du]').fill('2026-12-20').catch(() => {});
           await pg.waitForTimeout(400);
-          await pg.locator('[data-np-conges-au]').fill('2026-12-27').catch(() => {});
+          await Vs('[data-np-conges-au]').fill('2026-12-27').catch(() => {});
           await pg.waitForTimeout(500);
           const cg = ecrits.filter((l) => l.id === 'push_prefs').pop();
-          dit(!!cg && cg.data.calme.conges && cg.data.calme.conges.du === '2026-12-20' && cg.data.calme.conges.au === '2026-12-27' && await pg.locator('[data-np-conges="2026-12-20_2026-12-27"]').count() === 1,
+          dit(!!cg && cg.data.calme.conges && cg.data.calme.conges.du === '2026-12-20' && cg.data.calme.conges.au === '2026-12-27' && await Vs('[data-np-conges="2026-12-20_2026-12-27"]').count() === 1,
             `${T} · F13 congés du 20 au 27 déc. écrits`, JSON.stringify(cg && cg.data.calme));
-          if (SHOTS) await pg.locator('[data-np-reglages]').screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-jours.png`) }).catch(() => {});
-          await pg.locator('[data-np-conges-effacer]').click().catch(() => {});
+          if (SHOTS) await Vs('[data-np-reglages]').screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-jours.png`) }).catch(() => {});
+          await Vs('[data-np-conges-effacer]').click().catch(() => {});
           await pg.waitForTimeout(500);
           const ef = ecrits.filter((l) => l.id === 'push_prefs').pop();
           dit(!!ef && ef.data.calme.conges === null && JSON.stringify(ef.data.calme.jours) === '["sam","dim","mer"]', `${T} · F14 « Effacer » retire les congés, les jours restent`, JSON.stringify(ef && ef.data.calme));
-          await pg.locator('[data-np-fenetre-choix="15"]').click().catch(() => {});
+          await Vs('[data-np-fenetre-choix="15"]').click().catch(() => {});
           await pg.waitForTimeout(400);
           const rel = await pg.evaluate(() => { const e = document.querySelector('[data-relances-essai]'); return e ? { etat: e.getAttribute('data-relances-essai'), codes: e.querySelectorAll('code').length } : null; });
           dit(!!rel && rel.etat === 'non-configure' && rel.codes === 4, `${T} · F6 e-mails de l’essai : « pas configurés » et ce qui manque (au propriétaire)`, JSON.stringify(rel));
