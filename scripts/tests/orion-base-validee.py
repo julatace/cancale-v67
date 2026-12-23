@@ -195,10 +195,10 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
             out.append(h)
             if h == 'https://*.vinted.de/*': out.extend(VINTED_EURO)
         return out
-    m_ancien['permissions'] = _avec_euro(m_ancien['permissions'])
-    # Le bloc propre à Orion (orion-main.js, document_start) reste sur ses hôtes d'origine : le paquet Orion ne l'étend pas.
-    for c in m_ancien['content_scripts']:
-        if 'orion-main.js' not in c['js']: c['matches'] = _avec_euro(c['matches'])
+    # ⚠️ (23 déc., « Orion ne veut pas installer l'extension ») ces 12 hôtes n'entrent PAS dans le paquet Orion
+    # (scripts/zip-extension.cjs `PAYS_EURO_HORS_ORION`) : son manifeste reste celui de la 5.764. Une réintroduction ⇒ rouge.
+    assert not any(h in m_nouveau['permissions'] for h in VINTED_EURO), 'Les pays Vinted en euros sont revenus dans le manifeste Orion'
+    assert not any(h in c['matches'] for c in m_nouveau['content_scripts'] for h in VINTED_EURO), 'Les pays Vinted en euros sont revenus dans les scripts Orion'
     # Hôtes que la base commune a RETIRÉS depuis la référence (jamais ajoutés).
     hotes_communs = set(commun.get('host_permissions', [])) | {h for c in commun['content_scripts'] for h in c['matches']}
     retires = {h for h in m_ancien['permissions'] if h.startswith('https://') and h not in hotes_communs}
@@ -224,6 +224,10 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     cle = lambda c: json.dumps(c, sort_keys=True)
     # 5.455.2 : la police du panneau, ressource accessible au panneau (FontFace de vrm-ui.js) — exactement elle, à la fin.
     m_ancien['web_accessible_resources'] = [*m_ancien['web_accessible_resources'], 'inter-vrm.woff2']
+    # (23 déc.) Les blocs repris de la base commune y portent les pays en euros : retirés pour Orion (voir plus haut).
+    m_ancien['permissions'] = [h for h in m_ancien['permissions'] if h not in VINTED_EURO]
+    for c in m_ancien['content_scripts']:
+        c['matches'] = [h for h in c['matches'] if h not in VINTED_EURO]
     m_ancien['content_scripts'] = sorted(m_ancien['content_scripts'], key=cle)
     m_nouveau['content_scripts'] = sorted(m_nouveau['content_scripts'], key=cle)
     assert m_ancien == m_nouveau, 'Le manifeste Orion a changé de forme (permissions, hôtes, scripts, ressources) par rapport à la référence installable'
