@@ -153,7 +153,10 @@ async function brancher(ctx, base) {
 const PONT = ([email, uid, version]) => {
   const etat = () => { try { return localStorage.getItem('banc_ext') || ''; } catch (_) { return ''; } };
   const post = (m) => window.postMessage(m, '*');
-  window.__bancExt = (e) => { try { localStorage.setItem('banc_ext', e); } catch (_) {} post({ __vmr: 'ready', version }); };
+  // (23 déc.) Comme la vraie : quand elle se LIE au compte VRM, elle le dit à la page (`notifierApp({ type: 'session', etat: 'liee' })`,
+  // background.js, relayé par bridge.js en `{ __vmr: 'evt', evt }`) — l'app relit son état tout de suite. Sans ce signal, l'app ne
+  // l'apprenait qu'au battement suivant (20 s) : rouge une fois sur deux à 1512 (« n'est pas encore branchée »).
+  window.__bancExt = (e) => { try { localStorage.setItem('banc_ext', e); } catch (_) {} post({ __vmr: 'ready', version }); if (e === 'connectee') post({ __vmr: 'evt', evt: { type: 'session', etat: 'liee', email } }); };
   window.addEventListener('message', (ev) => {
     const d = ev.data; if (ev.source !== window || !d || typeof d !== 'object' || !etat()) return;
     const connecte = etat() === 'connectee';

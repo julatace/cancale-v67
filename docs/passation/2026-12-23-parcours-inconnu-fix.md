@@ -1,0 +1,46 @@
+# 23 déc. — banc « parcours d'un inconnu » remis au vert (branche `claude/parcours-inconnu-fix-23dec`)
+
+Banc : `scripts/bancs/parcours-inconnu.cjs` (job bloquant « comptes-et-reception »). Aucun seuil baissé.
+Sur l'arbre de départ (`origin/claude/train-app-6-23dec`, c7b93609a5) : 282 verts, 6 rouges. Après : 340 verts, 0 rouge
+(390 tactile et 1512, avec et sans lien de parrainage).
+
+## Vrais défauts, corrigés dans le code
+
+1. **Inscription par un lien de parrainage : « Créer mon compte » sous l'écran** (900 px pour ≤ 844 à 390 ; 1026 pour ≤ 945
+   à 1512). La carte « Offert par » ET un champ « Code de parrainage » prérempli s'additionnaient. Maintenant le code ARRIVÉ
+   PAR LE LIEN et reconnu se lit dans la carte, sur la ligne du titre (« Offert par Sami · K7M4QX2P · Changer ») ; « Changer »
+   rouvre le champ, prérempli, avec le focus. Un code TAPÉ ne se replie jamais. Le pays et la case 18 ans restent.
+   Mesuré : bas du bouton 810 px (390) et 936 px (1512), clair et sombre ; « Changer » : 44 px.
+   `src/ecrans/Connexion.jsx` (`codeDansCarte`), clés `auth.parrain.codeCarte`, `auth.parrain.changer` (5 langues).
+2. **« Ces fonctions marchent sur ordinateur, avec Chrome. Pas sur téléphone. » dit à un client Gratuit DÉJÀ sur Chrome à
+   l'ordinateur.** Depuis le 22 déc., `apiModele` lit aussi la porte du plan (Gratuit et 9,99 € sans IA) : la phrase de
+   l'APPAREIL servait à dire une limite du PLAN. `iaIci` juge l'appareil seul ; le plan a sa propre phrase
+   (`iao.offre` : « Comprise dans l'offre Tout VRM. », 5 langues) — `src/parcoursNouveau/IaOrdinateur.jsx`.
+3. **Un Gratuit qui n'a jamais payé voyait « Ton abonnement a pris fin · Reprendre l'abonnement »** sur chaque écran en
+   aperçu. `etatAbonnement` : plan `gratuit`, aucun statut, aucun client Stripe, aucune fin d'ancien ⇒ `nouveau` (« Bienvenue
+   sur VRM · Voir l'offre »). `src/abonnement/etatAbonnement.js`.
+
+## Hypothèses du banc périmées, corrigées dans le banc
+
+- Au téléphone, le plein de l'étape extension est « Installer Orion » (un lien qui sort de VRM) : l'inconnue avance par
+  « Passer cette étape » (`data-pn-continuer`), et le banc vérifie maintenant qu'il SE VOIT (≥ 44 px, dans l'écran). Un vrai
+  inconnu pouvait déjà avancer (« Passer cette étape » et « Plus tard » visibles) : pas de défaut de code.
+- La rangée d'une conversation : `data-conv` ou, dans le fil « Tous » (FilsTous, l'écran actuel), `data-fil` + `data-cible`.
+  L'ancien sélecteur (`data-conv-id`) ne désignait rien.
+- L'inconnue continue en Gratuit : Messages est en aperçu (décision du 21 déc.). L'étape 10 vérifie que toucher la
+  conversation montre LA carte d'offre d'une nouvelle cliente (jamais « a pris fin »), avec un seul geste.
+- La feuille « compte relié » (src/CompteRelie.jsx) s'ouvre après « Bien démarrer » : mesurée comme un écran, puis fermée.
+- À 1512, la fausse extension (postMessage `etat` / `authEtat`) est bien vue branchée sur l'arbre actuel (« Elle répond ») :
+  le rouge « n'est pas encore branchée » relevé par le train ne s'est pas reproduit ; le pont n'a pas été changé. L'accord des
+  jetons (5.706) est un choix DANS l'extension (ce qu'elle écrit dans `vinted_accounts`) : rien ne passe par la page, le banc
+  pose directement le compte capté.
+- `parrainage-ecran.cjs` (hors CI) suit le nouveau dessin (E11 : code dans la carte, « Changer ») et la phrase courte de
+  l'inscription (E9). Ses deux rouges E7 « remise visible avant S'abonner » existaient avant et ne touchent pas ce lot.
+
+## Preuves
+
+- Avant : les 6 rouges sur l'arbre de départ (D3 900/1026, D4 « ailleurs » à 1512, étapes 8 et 10).
+- Mutations (une construction, 1512) : `codeDansCarte` forcé à faux ⇒ D3 rouge ; `iaIci` relit la porte du plan ⇒ D4
+  rouge ; la ligne `nouveau` du Gratuit retirée ⇒ étape 10 rouge.
+- Audits verts : traduction, article-pas-paire, parrainage-22dec (regex suivie), abonnement-propre, acces-payeur,
+  plans-solo-pro, parrainage-carte, premier-lancement, ia-sans-cle.
