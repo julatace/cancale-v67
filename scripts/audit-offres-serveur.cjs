@@ -89,7 +89,7 @@ const MUTATIONS = [
   ['écran : 1er mois au prix plein', 'src/abonnement/recapPaiement.js', '  const p = remises.premier;', '  const p = null;'],
   ['écran : l’année à 10 × le mois (199,90 € au lieu de 199,99 €)', 'src/abonnement/recapPaiement.js', "annuel ? { cle: 'paiement.recap.an', centimes: an }", "annuel ? { cle: 'paiement.recap.an', centimes: c * 10 }"],
   ['écran : à vie oublié', 'src/abonnement/recapPaiement.js', '  const v = remises.vie;', '  const v = null;'],
-  ['écran : la remise du serveur pas lue', 'src/ecrans/Reglages.jsx', 'recapPaiement(offre, annuel, remisesDe(x, annuel))', 'recapPaiement(offre, annuel)'],
+  ['écran : la remise du serveur pas lue', 'src/abonnement/RecapPaiement.jsx', 'recapPaiement(offre, annuel, remisesDe(x, annuel))', 'recapPaiement(offre, annuel)'],
   ['paiement : autre règle que l’écran', 'api/compte.js', '  if (remise1) {\n    params.discounts = [{ coupon: remise1.coupon }];', '  if (remise1 && false) {\n    params.discounts = [{ coupon: remise1.coupon }];'],
   ['app : quota pas su = 0', 'src/abonnement/offresApp.js', '    const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : null;', '    const utilise = Number.isInteger(l.utilise) ? Math.min(l.utilise, plafond) : 0;'],
 ];
@@ -548,7 +548,8 @@ const req = ({ mode, jwt, corps }) => {
     dit(rAn.premier === null && rAn.centimes === 19999 && rPart.premier && rPart.premier.centimes === null && rPart.premier.cle === 'paiement.recap.remiseAutre' && rExt.premier.centimes === 899 && rExt.vie.centimes === 699,
       'à l’année : aucune remise du 1er mois ; une remise de plus d’un mois : dite sans chiffre inventé ; 9,99 € : 8,99 € puis 6,99 € à vie', JSON.stringify([rAn.premier, rPart.premier, rExt.premier, rExt.vie]));
     const regl = fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Reglages.jsx'), 'utf8');
-    dit(/recapPaiement\(offre, annuel, remisesDe\(x, annuel\)\)/.test(regl) && (regl.match(/<RecapPaiement x=\{e\} offre=/g) || []).length === 2,
+    const rcomp = fs.readFileSync(path.join(RACINE, 'src', 'abonnement', 'RecapPaiement.jsx'), 'utf8');
+    dit(/recapPaiement\(offre, annuel, remisesDe\(x, annuel\)\)/.test(rcomp) && (regl.match(/<RecapPaiement x=\{e\} offre=/g) || []).length === 2,
       'l’écran : chaque récapitulatif avant « S’abonner » lit la remise du serveur');
   });
 

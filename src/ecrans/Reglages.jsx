@@ -110,7 +110,7 @@ import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement
 import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js';
 // (19 déc., offres 20/25) Solo et Pro : deux cartes ; Solo = une plateforme, choisie en un toucher.
 import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie, montantCourt } from '../abonnement/PlansSoloPro.jsx';
-import { recapPaiement, remisesDe } from '../abonnement/recapPaiement.js';
+import { RecapPaiement } from '../abonnement/RecapPaiement.jsx';   // (23 déc.) le prix payé : UN composant pour tous les écrans de paiement
 import { OffresSoloPro, phraseEssai, joursEssai } from '../abonnement/OffresVitrine.jsx';
 import { illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';   // (23 déc.) 24,99 « Bientôt » tant qu'eBay l'est
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc. soir) « Choisis ton offre »   // (21 déc.) les offres à l'écran, hors du démarrage
@@ -4470,15 +4470,6 @@ function LigneContact() {
 // (15 déc., essai de 3 jours) `sur` : la durée de CET essai (lue : 3, ou 7 pour un essai d'avant) — jamais un 7 écrit en dur ;
 // pas sue ⇒ aucune jauge (le titre dit déjà les jours restants).
 // (22 déc., audit-legal) Prix, durée, renouvellement : dits JUSTE AVANT le bouton qui ouvre le paiement (src/abonnement/recapPaiement.js).
-function RecapPaiement({ x, offre, annuel }) {
-  const r = recapPaiement(offre, annuel, remisesDe(x, annuel));
-  if (!r) return null;
-  const prix = montantCourt(r.centimes);
-  return <p className="vf-petit" data-paiement-recap={offre} data-paiement-recap-formule={annuel ? 'annuel' : 'mensuel'} data-paiement-recap-centimes={r.centimes}
-    data-paiement-premier-centimes={r.premier && r.premier.centimes != null ? r.premier.centimes : undefined} data-paiement-vie-centimes={r.vie ? r.vie.centimes : undefined}>
-    {r.premier ? tr(r.premier.cle, { prix1: r.premier.centimes != null ? montantCourt(r.premier.centimes) : '', p: r.premier.pourcent, prix }) : tr(r.cle, { prix })}
-    {r.vie ? <> {tr(r.vie.cle, { n: r.vie.places, p: r.vie.pourcent, prix: montantCourt(r.vie.centimes) })}</> : null} {tr('paiement.recap.suite')}</p>;
-}
 function Tete({ etat, titre, phrase, children, jauge, sur }) {
   return (
     <div className="vrm-abo-tete">
@@ -4547,6 +4538,8 @@ function MonAbonnement() {
   const [msg, setMsg] = React.useState('');
   // (21 déc., premier lancement) Après « Libérer cette place » : relire ce que le serveur dit (jamais supposer).
   const relireAbo = () => { lireAbonnement({ frais: true }).then((x) => { if (x) setE(x); }).catch(() => {}); };
+  // (23 déc.) Un code partenaire rattaché au toucher « S'abonner » : la remise change, le prix affiché est relu.
+  React.useEffect(() => { const f = () => relireAbo(); window.addEventListener('vrm-abonnement-relire', f); return () => window.removeEventListener('vrm-abonnement-relire', f); }, []);
   React.useEffect(() => {
     let mort = false;
     (async () => {
@@ -4829,7 +4822,7 @@ function MonAbonnement() {
     return (<>
       <div data-abonnement="expire" data-abonnement-etat="expire" data-lecture-seule={et.lectureSeule ? '' : undefined}>
         <Tete etat="Abonnement terminé" titre={et.impaye ? "Ton prélèvement n'est pas passé" : 'Ton abonnement a pris fin'}
-          phrase={`Tes données sont là, rien n’est supprimé : ${e.lecture === true ? 'un aperçu reste visible, le reste est masqué' : 'elles reviennent telles quelles'}. Pour tout retrouver et agir à nouveau, ${et.impaye ? 'mets ta carte à jour' : `reprends l’abonnement${portePaiementFerme ? '' : ` : ${prixLisible(e.prix)}, sans engagement`}`}.`}>
+          phrase={`Tes données sont là, rien n’est supprimé : ${e.lecture === true ? 'un aperçu reste visible, le reste est masqué' : 'elles reviennent telles quelles'}. Pour tout retrouver et agir à nouveau, ${et.impaye ? 'mets ta carte à jour' : `reprends l’abonnement${portePaiementFerme ? '' : ', sans engagement'}`}.`}>
           {et.impaye
             ? <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={() => agir('portail')}>{occupe ? 'Ouverture…' : 'Mettre à jour ma carte'}</Bouton></div>
             : portePaiementFerme

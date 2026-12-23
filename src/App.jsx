@@ -2273,6 +2273,7 @@ import { langueNavigateur, poserLangueUneFois, alignerLangueCompte } from "./lan
 // ⟦→ ecrans/Connexion.jsx #1⟧
 import { BandeauSecours } from "./secours/BandeauSecours.jsx";   // (22 déc.) le mode secours : Vinted bloque ou casse l'extension ⇒ lecture claire, une phrase
 import { PastilleEtat } from "./natif/PastilleEtat.jsx";   // (10 déc., pop-ups v4) les états de la coque en pastille flottante
+import { RecapPaiement } from './abonnement/RecapPaiement.jsx';   // (23 déc.) le prix payé, dit avant « S'abonner » (porte comprise)
 import { tr, trOu, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle } from "./i18n/index.js";
 // ⟦→ ecrans/Comptabilite.jsx #113⟧
 // La partie « app » du dictionnaire français arrive AVEC l'app (le fichier d'entrée reste léger).
@@ -32153,6 +32154,11 @@ async function ouvrirStripe(mode, extra) {
       const rr = await fetch('/api/compte?mode=partenaire', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'rattacher', code: CODE_CREATEUR_TAPE.v }) });
       const jj = await rr.json().catch(() => ({}));
       if (!rr.ok && !(jj && jj.raison === 'deja-rattache')) return (jj && jj.message) || tr('partenaires.codeCreateur.refus');
+      // (23 déc., piège légal n° 5) Un code NOUVELLEMENT rattaché change la remise que le paiement posera : on ne part
+      // PAS chez Stripe sur un prix qui n'est plus celui affiché. L'écran relit l'abonnement (`vrm-abonnement-relire`),
+      // dit le nouveau prix, et c'est le toucher suivant qui ouvre le paiement.
+      CODE_CREATEUR_TAPE.v = '';
+      if (rr.ok) { try { window.dispatchEvent(new Event('vrm-abonnement-relire')); } catch (_) {} return tr('paiement.codeApplique'); }
     } catch (_) { return tr('cx.reseau.coupe'); }
   }
   try {
@@ -32264,6 +32270,12 @@ function PorteAbonnement({ uid, children }) {
     });
     return () => { mort = true; };
   }, [uid]);
+  // (23 déc.) Un code partenaire rattaché au toucher « S'abonner » : la porte relit l'abonnement (le prix payé change).
+  React.useEffect(() => {
+    const relire = () => { lireAbonnement({ frais: true }).then((x) => { if (x) { publierAbonnement(x); setInfo(x); } }).catch(() => {}); };
+    window.addEventListener('vrm-abonnement-relire', relire);
+    return () => window.removeEventListener('vrm-abonnement-relire', relire);
+  }, [uid]);
   // L'invitation ne s'ouvre plus d'elle-même (21 oct. : « je ne comprends rien ») :
   // la double vérification se propose dans Réglages → Mon compte, sur son geste.
   if (!bloque) return <React.Fragment key={sigPlan}>{children}</React.Fragment>;
@@ -32313,7 +32325,7 @@ function AbonnementRequis({ info }) {
     if (paiementFerme) return;
     if (!impaye && !cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
     setOccupe(true); setMsg('');
-    const m = await ouvrirStripe(impaye ? 'portail' : 'checkout', impaye ? null : { cgv: true, accesImmediat: true });
+    const m = await ouvrirStripe(impaye ? 'portail' : 'checkout', impaye ? null : { cgv: true, accesImmediat: true, plan: 'pro' });   // (23 déc.) l'offre dont le prix est dit (RecapPaiement offre="pro")
     if (m) { setMsg(m); setOccupe(false); }
   };
   return (
@@ -32328,19 +32340,22 @@ function AbonnementRequis({ info }) {
               // (12 déc., premier-contact) Un inconnu lisait « Paiement pas encore ouvert » sous « Ton abonnement » :
               // il croyait devoir payer. Dit en clair : le compte existe, rien n'est prélevé, revenir plus tard.
               ? tr('auth.porte.fermee.phrase')
-              : info && info.essaiDispo
-                ? <><b>{info.essaiJours || ESSAI_JOURS_PN} jours gratuits</b>, puis {prixLisible(info.prix)}, sans engagement, résiliable à tout moment.</>
-                : `${prixLisible(info && info.prix)}, sans engagement, résiliable à tout moment.`}
+              // (23 déc., piège légal n° 5) Plus de prix calculé ICI (il disait le prix de la clé `vrm_mensuel`, et
+              // « 3 jours gratuits » alors que le paiement n'ouvre plus d'essai chez Stripe depuis le 20 déc.) : le prix
+              // PAYÉ est dit par `RecapPaiement`, juste avant le bouton, avec la remise que le serveur posera.
+              : tr('porte.offre', { nom: tr('offres.nom.pro') })}
         </div>
         {/* (1er nov., vendeur neuf) L'essai (3 jours depuis le 15 déc.) que promettent les CGV se dit
             AUSSI sur la porte — `essaiDispo` vient du serveur (une règle, la même
             que la carte de Paramètres) : jamais annoncé s'il ne peut pas être tenu. */}
-        {!impaye && !paiementFerme && info && info.essaiDispo && <div data-porte-essai="" style={{ fontSize: 12, color: C.muted, marginTop: 6, lineHeight: 1.5 }}>Essai gratuit <b>une seule fois</b> — par adresse e-mail et par compte Vinted. Ta carte n'est débitée qu'après {info.essaiJours || ESSAI_JOURS_PN} jours ; tu peux résilier avant sans rien payer.</div>}
+        {/* (23 déc.) « Essai gratuit une seule fois » retiré d'ici : ce bouton paie (mode=checkout, plus d'essai chez Stripe) ;
+            l'essai sans carte se lance dans Réglages → Abonnement. */}
         {!paiementFerme && info && info.modeTest && <div style={{ fontSize: 12, color: C.muted, marginTop: 8 }}>Mode test : aucune vraie carte n'est débitée.</div>}
         {!impaye && !paiementFerme && <CaseCgv cases={cases} onChange={setCases} avecCode/>}
+        {!impaye && !paiementFerme && <RecapPaiement x={info} offre="pro" style={{ marginTop: 12 }}/>}
         {!paiementFerme && (
           <Bouton variante="primaire" plein disabled={occupe || (!impaye && !cgv)} data-sabonner="" onClick={agir}  style={{ marginTop: 18 }} title={!impaye && !cgv ? 'Coche d’abord les conditions de vente' : undefined}>
-            {occupe ? 'Ouverture du paiement…' : (impaye ? 'Mettre à jour ma carte' : info && info.essaiDispo ? `Commencer l'essai gratuit de ${info.essaiJours || ESSAI_JOURS_PN} jours` : "S'abonner")}
+            {occupe ? 'Ouverture du paiement…' : (impaye ? 'Mettre à jour ma carte' : "S'abonner")}
           </Bouton>
         )}
         {msg && !paiementFerme && <div style={{ fontSize: 13, color: C.warn, marginTop: 8 }}>{msg}</div>}

@@ -712,6 +712,8 @@ export default {
   "paiement.recap.remiseAutre": "{prix} par mois avant ta remise (montant et durée sur la page suivante), renouvelé chaque mois jusqu’à résiliation.",
   "paiement.recap.vieMois": "Si tu es parmi les {n} premiers à payer : −{p} % à vie, soit {prix} par mois dès le 2e paiement.",
   "paiement.recap.vieAn": "Si tu es parmi les {n} premiers à payer : −{p} % à vie, soit {prix} par an dès le 2e paiement.",
+  "porte.offre": "{nom}, sans engagement, résiliable à tout moment.",
+  "paiement.codeApplique": "Code appliqué : vérifie le nouveau prix, puis appuie de nouveau sur « S’abonner ».",
   "paiement.recap.suite": "Le paiement se valide sur la page suivante (Stripe).",
   "auth.champ.email": "Adresse e-mail",
   "auth.champ.emailPlaceholder": "toi@exemple.fr",

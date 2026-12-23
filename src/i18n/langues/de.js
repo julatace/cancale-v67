@@ -707,6 +707,8 @@ export default {
   "paiement.recap.remiseAutre": "{prix} pro Monat vor deinem Rabatt (Betrag und Dauer auf der nächsten Seite), monatlich verlängert bis zur Kündigung.",
   "paiement.recap.vieMois": "Wenn du unter den ersten {n} Zahlenden bist: −{p} % lebenslang, also {prix} pro Monat ab der 2. Zahlung.",
   "paiement.recap.vieAn": "Wenn du unter den ersten {n} Zahlenden bist: −{p} % lebenslang, also {prix} pro Jahr ab der 2. Zahlung.",
+  "porte.offre": "{nom}, ohne Bindung, jederzeit kündbar.",
+  "paiement.codeApplique": "Code angewendet: Prüfe den neuen Preis und tippe dann erneut auf „Abonnieren“.",
   "paiement.recap.suite": "Die Zahlung wird auf der nächsten Seite bestätigt (Stripe).",
   "auth.champ.email": "E-Mail-Adresse",
   "auth.champ.emailPlaceholder": "du@beispiel.de",
