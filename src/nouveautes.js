@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., lancement) Julien : « gérer son abonnement, upgrader, descendre » ; la montée tout de suite, la descente à la fin de la période payée.
+  { id: 'changer-offre-soi-meme', date: '2026-12-23', titre: 'Changer d’offre toi-même', phrase: 'Monter tout de suite ; descendre à la fin du mois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },
+  // (23 déc., lancement) « Aide » sur chaque écran : « Écrire à VRM » avec une capture, sur ton accord (case visible).
+  { id: 'ecrire-vrm-capture', date: '2026-12-23', titre: 'Écrire à VRM, avec une capture', phrase: 'Touche « ? », puis « Écrire à VRM ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., nouvel-article-anime) Julien : « le robot qui remplit tout, en continuité », « interrompre et reprendre ».
   { id: 'robot-remplit-article', date: '2026-12-23', titre: 'Créer une annonce : le robot remplit tout', phrase: 'Touche un champ pour l’arrêter, il reprend ensuite.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., accueil-parcours) Le parcours de démarrage : les premiers gestes de l'essai ajoutés à Premiers pas (src/parcoursEssai/).

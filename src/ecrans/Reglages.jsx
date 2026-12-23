@@ -1,3 +1,4 @@
+import { PRIX_OFFRES_CENTIMES } from '../abonnement/offresInclus.js';   // (23 déc., lancement) « Tu passes à 9,99 € le … »
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
 import { revoirAideRecto } from '../impression/aideRecto.js';   // (22 déc.) « Revoir l'aide » recto verso
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
@@ -127,7 +128,8 @@ import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js'
 import { ChoixFormule, annuelDe, choisirPlateforme, plateformeChoisie, montantCourt } from '../abonnement/PlansSoloPro.jsx';
 import { RecapPaiement } from '../abonnement/RecapPaiement.jsx';   // (23 déc.) le prix payé : UN composant pour tous les écrans de paiement
 import { OffresSoloPro, phraseEssai, joursEssai } from '../abonnement/OffresVitrine.jsx';
-import { illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';   // (23 déc.) 24,99 « Bientôt » tant qu'eBay l'est
+import { illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';
+import { sensChangement } from '../../api/_lib/changement-offre.js';   // (23 déc., lancement) monter tout de suite, descendre en fin de période
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc. soir) « Choisis ton offre »   // (21 déc.) les offres à l'écran, hors du démarrage
 import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresApp.js';   // (20 déc.) « 3/5 ce mois-ci » du Gratuit ; (21 déc.) comptes Vinted, offre suivante
 import { ProposerOffre } from '../abonnement/ProposerOffre.jsx';   // (21 déc. nuit) LA proposition d'offre de l'app
@@ -4736,13 +4738,20 @@ function MonAbonnement() {
   // (9 nov.) SOLO ⇄ PRO : le prix change chez Stripe (prorata), CGV cochées avant.
   // (19 déc., offres 20/25) Vers Solo : la plateforme choisie sur la carte part avec le changement.
   // (21 déc., décision finale) Extension ⇄ Tout VRM, seulement.
+  // (23 déc., lancement — Julien : « si j'augmente, toutes les fonctionnalités payées ; si je redescends, je perds ce que j'avais »)
+  // LA MÊME règle que le serveur (api/_lib/changement-offre.js `sensChangement`) dit, AVANT la confirmation, quand ça change :
+  // monter = tout de suite (prorata payé maintenant) ; descendre = à la fin de la période payée (« tu gardes tout jusque-là »).
   const changerOffre = async (plan) => {
     if (!['pro', 'extension', 'illimite'].includes(plan)) return;   // (22 déc.) + 25 €
     if (plan === 'illimite' && !illimiteOuvertAuxClients()) { setMsg(tr('pf.bientot')); return; }   // (23 déc.) eBay « Bientôt »
     if (!cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de changer d'offre."); return; }
-    const oui = await askConfirm(plan !== 'extension'
-      ? { title: tr('plans20.confPro.titre'), desc: tr('plans20.confPro.desc'), ok: tr('offres.passer', { nom: tr('offres.nom.' + plan) }), cancel: tr('plans20.annuler') }
-      : { title: tr('offres.confExtension.titre'), desc: tr('offres.confExtension.desc'), ok: tr('offres.passer', { nom: tr('offres.nom.extension') }), cancel: tr('plans20.annuler') });
+    const nom = tr('offres.nom.' + plan);
+    const iv = e && e.prixAbonnement && e.prixAbonnement.intervalle;
+    const sens = sensChangement({ planActuel: e && e.plan, intervalleActuel: iv, planCible: plan, intervalleCible: iv });
+    const finTxt = e && e.finPeriode ? dateLisible(e.finPeriode) : '';
+    const oui = await askConfirm(sens === 'descend'
+      ? { title: tr('lc.abo.descend.titre', { nom }), desc: finTxt ? tr('lc.abo.descend.desc', { nom, date: finTxt }) : tr('lc.abo.descend.descSans', { nom }), ok: tr('offres.passer', { nom }), cancel: tr('plans20.annuler') }
+      : { title: tr('lc.abo.monte.titre', { nom }), desc: tr('lc.abo.monte.desc', { nom }), ok: tr('offres.passer', { nom }), cancel: tr('plans20.annuler') });
     if (!oui) return;
     setOccupe(plan); setMsg('');
     try {
@@ -4751,7 +4760,9 @@ function MonAbonnement() {
       if (r.ok && j && j.ok) {
         const x = await lireAbonnement({ frais: true });
         if (x) { setE(x); publierAbonnement(x); }
-        toast(tr('offres.change', { nom: tr('offres.nom.' + plan) }));
+        if (j.effet === 'fin-periode') toast(j.prochainChangement && j.prochainChangement.le ? tr('lc.abo.prevu', { nom, prix: ((PRIX_OFFRES_CENTIMES[plan] || 0) / 100).toFixed(2).replace('.', ','), date: dateLisible(j.prochainChangement.le) }) : tr('lc.abo.prevuSans', { nom }));
+        else if (j.effet === 'en-attente') { setMsg(tr('lc.abo.enAttente')); if (typeof j.lienPaiement === 'string' && /^https:\/\/invoice\.stripe\.com\//.test(j.lienPaiement)) { try { window.location.assign(j.lienPaiement); } catch (_) {} } }
+        else toast(tr('offres.change', { nom }));
       } else {
         setMsg((j && j.message) || "Ton offre n'a pas changé. Réessaie dans un instant.");
         // (12 déc., lot abonnement) l'écran montre l'offre RELUE (un double toucher a pu la changer quand même).
@@ -4759,6 +4770,19 @@ function MonAbonnement() {
         if (x) { setE(x); publierAbonnement(x); }
       }
     } catch (_) { setMsg('Pas de connexion : je ne sais pas si ton offre a changé. Regarde-la dans un instant.'); }
+    setOccupe('');
+  };
+  // (23 déc., lancement) « Garder mon offre » : annule la descente prévue (rien n'est prélevé, rien ne change d'ici là).
+  const garderOffre = async () => {
+    if (!e || !e.plan) return;
+    setOccupe('garder'); setMsg('');
+    try {
+      const r = await fetch('/api/compte?mode=changer-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan: e.plan, garder: true }) });
+      const j = await r.json().catch(() => ({}));
+      const x = await lireAbonnement({ frais: true }).catch(() => null);
+      if (x) { setE(x); publierAbonnement(x); }
+      if (r.ok && j && j.ok) toast(tr('lc.abo.garde', { nom: tr('offres.nom.' + e.plan) })); else setMsg((j && j.message) || tr('lc.abo.pasChange'));
+    } catch (_) { setMsg(tr('lc.abo.pasChange')); }
     setOccupe('');
   };
   // (19 déc.) Changer la plateforme de SON Solo : un toucher sur une pastille, une confirmation (30 jours).
@@ -4880,6 +4904,7 @@ function MonAbonnement() {
       <RangeeIos titre={occupe === 'portail' ? 'Ouverture…' : 'Gérer chez Stripe'} detail="Factures, moyen de paiement, adresse de facturation" onClick={occupe ? undefined : () => agir('portail')} data-rangee-portail=""/>
     </GroupeIos>
   );
+  const pc = e && e.prochainChangementOffre && e.prochainChangementOffre.plan && e.prochainChangementOffre.le ? e.prochainChangementOffre : null;
   if (et.etat === 'essai' || et.etat === 'essai-resilie' || et.etat === 'actif' || et.etat === 'resilie') {
     const annule = !!e.annuleFinPeriode;
     const fin = e.finPeriode ? dateLisible(e.finPeriode) : '';
@@ -4916,6 +4941,12 @@ function MonAbonnement() {
           </div>
         )}
         {!annule && !et.pause ? groupeFormule : null}
+        {pc && !annule && !et.pause ? (
+          <GroupeIos titre={tr('lc.abo.prevuTitre')} data-abo-prevu={pc.plan} data-abo-prevu-le={pc.le}>
+            <RangeeIos titre={tr('lc.abo.prevuLigne', { nom: tr('offres.nom.' + pc.plan), prix: ((PRIX_OFFRES_CENTIMES[pc.plan] || 0) / 100).toFixed(2).replace('.', ','), date: dateLisible(pc.le) })} detail={tr('lc.abo.prevuDetail')}/>
+            <RangeeIos titre={occupe === 'garder' ? tr('plans20.unInstant') : tr('lc.abo.garder', { nom: tr('offres.nom.' + e.plan) })} onClick={occupe ? undefined : garderOffre} data-abo-garder=""/>
+          </GroupeIos>
+        ) : null}
         {groupePaiement}
         {!annule && (
           <GroupeIos titre={tr('td.t.resiliation')} pied={enEssai

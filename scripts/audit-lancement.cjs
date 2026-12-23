@@ -44,7 +44,12 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
       // (7 déc., fix-premiere-connexion) la langue des e-mails de compte = celle affichée (src/ecrans/Connexion.jsx).
       'langueInscription'];
     const appels = [];
-    const ctx = vm.createContext({ paysLu: () => null /* (22 déc.) aucun pays confirmé ici */, AbortController, setTimeout, clearTimeout,
+    // (23 déc., train 7 — international-ebay) langueInscription passe par LA règle `langueDesMails` (src/langueCompte.js) :
+    // la VRAIE fonction, choix de langue fermé comme en production (CHOIX_LANGUE_OUVERT = false), navigateur français.
+    const LC = await import('file://' + path.join(R, 'src', 'langueCompte.js'));
+    const I18 = lire('src/i18n/index.js') || '';
+    const choixOuvert = /CHOIX_LANGUE_OUVERT\s*=\s*true/.test(I18);
+    const ctx = vm.createContext({ langueDesMails: (o) => LC.langueDesMails({ ...o, nav: 'fr-FR' }), langueChoisie: () => null, choixLangueOuvert: () => choixOuvert, paysLu: () => null /* (22 déc.) aucun pays confirmé ici */, AbortController, setTimeout, clearTimeout,
       SUPABASE_URL: 'https://base.test', SUPABASE_KEY: 'cle-publique', AUTH: { session: { access_token: 'a.b.c' } },
       writeSession: () => {}, sessionFrom: (x) => x, encodeURIComponent, JSON, String, Promise,
       // src/captcha.js tel qu'il est livré (clé de site vide : rien ne change)

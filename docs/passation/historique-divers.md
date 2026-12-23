@@ -4551,3 +4551,6 @@ saisie vocale · traduction des messages · mode équipe — les fonctions payan
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 7, fusion de vinted-ebay-archi, taille)
 - **23 déc. · « Voir comme » : le propriétaire voit VRM comme un client (Gratuit, 9,99, 19,99, 24,99, créateur, ancien), le serveur décide** · `2026-12-23-voir-comme.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 7, fusion de lancement, taille)
+- **23 déc. · Gratuit, 9,99 € : détail net, sommes au faux gabarit, bots vers 19,99 €** · `2026-12-23-achats-sans-kops.md` · geste : aucun.

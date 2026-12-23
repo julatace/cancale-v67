@@ -465,8 +465,8 @@ sans la fonction.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
+- **23 déc. · Lancement** : changer d'offre (montée au paiement, descente en fin de période), Écrire à VRM + capture, mails J0/J2/J7, Installer 1×/compte, /statut sites · `2026-12-23-lancement.md` · geste : CGV v8, SMTP.
 
-- **23 déc. · Gratuit, 9,99 € : détail net, sommes au faux gabarit, bots vers 19,99 €** · `2026-12-23-achats-sans-kops.md` · geste : aucun.
 
 **Extension servie : 5.780.0** (23 déc., train ext 16, `historique-divers.md`, « Train ext 16 (ext. 5.780.0) » ; 5.772 à 5.779 jamais servies ; 5.771 et avant : `historique-divers.md`, « Extension servie — 5.771 »). Passations générales à lire : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.

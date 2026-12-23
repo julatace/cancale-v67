@@ -59,6 +59,8 @@ export default {
   "tarifs.cmp.gestes": "Neu einstellen, Angebote, Favoriten",
   "tarifs.cmp.ia": "KI",
   "tarifs.cmp.non": "—",
+  "tarifs.gerer": "Mein Abo verwalten",
+  "tarifs.offre.changer": "Zu diesem Angebot wechseln",
   "tarifs.prixGele": "Dein Preis bleibt fest, solange du abonniert bist.",
   "tarifs.apres.pause.titre": "1 bis 3 Monate Pause",
   "tarifs.apres.pause.texte": "Beim Kündigen: nichts wird abgebucht, deine Daten bleiben erhalten, es geht automatisch zum gleichen Preis weiter.",

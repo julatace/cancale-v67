@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'changer-offre-soi-meme': {
+    en: ['Change your plan yourself', 'Upgrade right away; downgrade at period end.'],
+    es: ['Cambia de plan tú mismo', 'Subir al instante; bajar al final del periodo.'],
+    it: ['Cambia piano da solo', 'Sali subito; scendi a fine periodo.'],
+    de: ['Tarif selbst wechseln', 'Sofort hoch; runter zum Ende des Zeitraums.'],
+  },
+  'ecrire-vrm-capture': {
+    en: ['Write to VRM, with a screenshot', 'Tap “?”, then “Write to VRM”.'],
+    es: ['Escribe a VRM, con una captura', 'Toca «?», luego «Escribir a VRM».'],
+    it: ['Scrivi a VRM, con uno screenshot', 'Tocca «?», poi «Scrivi a VRM».'],
+    de: ['An VRM schreiben, mit einem Screenshot', 'Tippe „?“, dann „An VRM schreiben“.'],
+  },
   'ebay-etiquettes': {
     en: ['eBay: your labels from VRM', 'Turn it on yourself, paid on your eBay account.'],
     es: ['eBay: tus etiquetas desde VRM', 'Actívalo tú, pagadas en tu cuenta de eBay.'],

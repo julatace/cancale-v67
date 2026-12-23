@@ -74,7 +74,13 @@ export function semaineVide(s) {
 
 // ── LE TEXTE ────────────────────────────────────────────────────────────────
 // Les lignes de chiffres (partagées avec l'e-mail « pendant ton absence » de l'essai, api/_lib/cycle-mails.js).
-export function lignesSemaine(s, langue = 'fr') {
+// (23 déc., lancement) `sansMontants` : les rangées en euros (vendu, bénéfice) retirées — l'e-mail de bienvenue d'un compte sous
+// l'offre à 19,99 € (les totaux d'argent sont à partir de 19,99 €).
+export function lignesSemaine(s, langue = 'fr', { sansMontants = false } = {}) {
+  const l = lignesSemaineToutes(s, langue);
+  return sansMontants ? [l[0], l[3], l[4]] : l;
+}
+function lignesSemaineToutes(s, langue = 'fr') {
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
   const eur = (x) => eurosMail(x, L);
   const auMoins = (x) => T('c.auMoins', { x });

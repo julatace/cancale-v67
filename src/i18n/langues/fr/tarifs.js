@@ -59,6 +59,8 @@ export default {
   "tarifs.cmp.gestes": "Republier, offres, favoris",
   "tarifs.cmp.ia": "IA",
   "tarifs.cmp.non": "—",
+  "tarifs.gerer": "Gérer mon abonnement",
+  "tarifs.offre.changer": "Changer pour cette offre",
   "tarifs.prixGele": "Ton prix est gelé tant que tu restes abonné.",
   "tarifs.apres.pause.titre": "Une pause de 1 à 3 mois",
   "tarifs.apres.pause.texte": "Au moment de résilier : rien n’est prélevé, tes données restent intactes, reprise automatique au même prix.",

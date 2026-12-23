@@ -11,6 +11,7 @@ export default {
   "installer.iphone.partager": "Share",
   "installer.iphone.puis": "Then",
   "installer.iphone.ecranAccueil": "Add to Home Screen",
+  "installer.ordinateur.texte": "Its own window, opened from your Dock or taskbar.",   // (23 déc., lancement)
   "installer.android.texte": "One icon, and VRM opens full screen.",
   "installer.maj.texte": "New version of VRM.",
   "installer.maj.oui": "Update",

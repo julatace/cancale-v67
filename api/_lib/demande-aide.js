@@ -29,7 +29,9 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { proprietaireInstallation } from './signalement.js';
 import { modifierLigneCas } from './cas.js';
-import { normaliserDemandeAide, PREFIXE_AIDE, DEMANDES_PAR_HEURE, ID_AIDE, CHAMPS_AIDE } from '../../src/demandeAide.js';
+import { normaliserDemandeAide, PREFIXE_AIDE, DEMANDES_PAR_HEURE, DEMANDES_PAR_JOUR, ID_AIDE, CHAMPS_AIDE, CHAMPS_AIDE_V1, CHAMPS_DIAG, PREFIXE_CAPTURE, estCaptureValable } from '../../src/demandeAide.js';
+import { envoyerSmtp } from './smtp.js';
+import { configurationRelances } from './relances-essai.js';
 
 export const ID_SUIVI = 'demandes_aide_suivi';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,7 +46,10 @@ const b64url = (x) => x.toString('base64').replace(/\+/g, '-').replace(/\//g, '_
 export function sceauDemande(owner, id, d, service) {
   if (!service || !d) return null;
   const cle = crypto.createHmac('sha256', String(service)).update('vrm-demande-aide-v1').digest();
-  const corps = [String(owner).toLowerCase(), id, d.at || '', ...CHAMPS_AIDE.map((c) => (d[c] == null ? '' : String(d[c])))].join('\u0001');
+  // (23 déc., lancement) Les champs de diagnostic n'entrent dans le sceau que s'ils sont remplis : une demande d'avant
+  // (sans eux) garde son sceau valable.
+  const diag = CHAMPS_DIAG.filter((c) => d[c] != null && d[c] !== '').map((c) => `${c}=${d[c]}`);
+  const corps = [String(owner).toLowerCase(), id, d.at || '', ...CHAMPS_AIDE_V1.map((c) => (d[c] == null ? '' : String(d[c]))), ...diag].join('\u0001');
   return b64url(crypto.createHmac('sha256', cle).update(corps).digest()).slice(0, 32);
 }
 function sceauValable(owner, id, d, service) {
@@ -83,14 +88,26 @@ async function relayerDiscord(d, id, { env, fetcher }) {
 // ── POST (session) : envoyer ────────────────────────────────────────────────
 // `utilisateur` = SA session (api/_lib/session.js) ; `pousser(notif, proprio)`
 // ouvre le contexte du propriétaire (la route le fournit).
-export async function envoyerDemandeAide({ utilisateur, corps, env = process.env, fetcher = fetchAvecDelai, pousser = null, maintenant = Date.now() }) {
+export async function envoyerDemandeAide({ utilisateur, corps, env = process.env, fetcher = fetchAvecDelai, pousser = null, mailer = null, maintenant = Date.now() }) {
   const { url, service } = cfg(env);
   if (!service) return { code: 503, corps: { ok: false, raison: 'non-configure' } };
   const owner = String((utilisateur && utilisateur.id) || '').toLowerCase();
   if (!UUID.test(owner)) return { code: 401, corps: { ok: false, raison: 'session' } };
   const d = normaliserDemandeAide(corps);
   if (!d) return { code: 400, corps: { ok: false, raison: 'texte' } };
+  // (23 déc.) « jointe » seulement si l'image est là et valable (jamais sur le seul mot du corps).
+  const image = estCaptureValable(corps.capture) ? corps.capture : null;
+  d.capture = image ? 'oui' : '';
   const at = new Date(maintenant).toISOString();
+  // (23 déc., lancement) 10 par jour et par compte, comme « Signaler » : compté sur SES lignes du jour (UTC).
+  const jour = heureDe(maintenant).slice(0, 8);
+  let duJour;
+  try {
+    const rj = await fetcher(`${url}/rest/v1/app_data?owner=eq.${owner}&id=like.${PREFIXE_AIDE}${jour}*&select=id&limit=${DEMANDES_PAR_JOUR + 1}`, { headers: sbCle(service) });
+    duJour = rj.ok ? await rj.json().catch(() => null) : null;
+  } catch (_) { duJour = null; }
+  if (!Array.isArray(duJour)) return { code: 503, corps: { ok: false, raison: 'base' } };
+  if (duJour.length >= DEMANDES_PAR_JOUR) return { code: 429, corps: { ok: false, raison: 'jour', max: DEMANDES_PAR_JOUR } };
   let id = null;
   for (let k = 1; k <= DEMANDES_PAR_HEURE && !id; k++) {
     const essai = idDemande(maintenant, k);
@@ -110,6 +127,26 @@ export async function envoyerDemandeAide({ utilisateur, corps, env = process.env
     if (j.length === 1) id = essai;            // la place était libre : écrite (sinon : prise, la suivante)
   }
   if (!id) return { code: 429, corps: { ok: false, raison: 'trop', max: DEMANDES_PAR_HEURE, reessayerDans: 60 - new Date(maintenant).getUTCMinutes() } };
+  // (23 déc.) La capture, rangée À PART chez lui (même suffixe que la demande) : tentée ; un échec ne retire pas la demande.
+  let captureRangee = null;
+  if (image) {
+    try {
+      const rc = await fetcher(`${url}/rest/v1/app_data?on_conflict=owner,id`, {
+        method: 'POST', headers: { ...sbCle(service), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify([{ owner, id: idCapture(id), data: { image, at, demande: id }, updated_at: at }]),
+      });
+      captureRangee = !!rc.ok;
+    } catch (_) { captureRangee = false; }
+  }
+  // (23 déc.) L'e-mail au propriétaire, si l'envoi est configuré : tenté, jamais une raison de dire « pas envoyé ».
+  let mail = null;
+  if (mailer) {
+    try {
+      const proprio = await proprietaireInstallation({ env, fetcher });
+      const a = proprio ? await adresseCompte(proprio, { env, fetcher }) : null;
+      mail = a ? await mailer(mailDemandeAide(d, id, a)) : null;
+    } catch (_) { mail = false; }
+  }
   // La notification au propriétaire : tentée, jamais une raison de dire « pas envoyé ».
   let notifie = null;
   if (pousser) {
@@ -125,7 +162,44 @@ export async function envoyerDemandeAide({ utilisateur, corps, env = process.env
   // (1er déc.) Le salon Discord du propriétaire : SEULEMENT sur SA case cochée (`corps.discord === true`) ; une panne de
   // Discord ne fait jamais dire « pas envoyé » (la demande est rangée).
   const discord = corps && corps.discord === true ? await relayerDiscord(d, id, { env, fetcher }) : null;
-  return { code: 200, corps: { ok: true, id, at, notifie, discord } };
+  return { code: 200, corps: { ok: true, id, at, notifie, discord, capture: captureRangee, mail } };
+}
+
+export const idCapture = (id) => PREFIXE_CAPTURE + String(id).slice(PREFIXE_AIDE.length);
+// L'e-mail au propriétaire : le texte DÉJÀ masqué et les faits de diagnostic ; jamais la capture (elle reste dans VRM).
+export function mailDemandeAide(d, id, a) {
+  const lignes = [
+    `Une demande d’aide est arrivée dans VRM (n° …${String(id).slice(-4)}).`, '',
+    d.texte, '',
+    `Écran : ${d.ecran || '—'} · app ${d.version || '—'} · extension ${d.extension || '—'}${d.extEtat ? ` (${d.extEtat})` : ''}`,
+    `Navigateur : ${d.navigateur} · langue : ${d.langue || '—'} · offre : ${d.plan || '—'}${d.capture === 'oui' ? ' · capture jointe dans VRM' : ''}`, '',
+    'Lire et répondre : https://vrm.center/?tab=administration&onglet=demandes',
+  ];
+  return { a, sujet: `Demande d’aide VRM · ${d.ecran || 'écran inconnu'}`, texte: lignes.join('\n') };
+}
+// Le vrai envoi (la route le passe) : l'adresse d'envoi des relances, sinon rien (null : pas configuré).
+export function mailerSmtp(env = process.env, envoyer = envoyerSmtp) {
+  const cfgM = configurationRelances(env);
+  if (!cfgM.pret) return null;
+  return async (m) => {
+    const v = await envoyer({ hote: env.RELANCES_SMTP_HOTE, port: cfgM.port, utilisateur: env.RELANCES_SMTP_UTILISATEUR, motDePasse: env.RELANCES_SMTP_MOT_DE_PASSE,
+      de: env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: m.a, sujet: m.sujet, texte: m.texte, entetes: { 'Auto-Submitted': 'auto-generated' } });
+    return !!(v && v.issue === 'envoye');
+  };
+}
+
+// ── GET capture=<de>:<id> (PROPRIÉTAIRE seulement) : l'image d'une demande ────
+export async function lireCaptureAide({ utilisateur, cle, env = process.env, fetcher = fetchAvecDelai }) {
+  const p = await exigerProprio({ utilisateur, env, fetcher });
+  if (!p.proprio) return p;
+  const [de, id] = String(cle || '').split(':');
+  if (!UUID.test(String(de || '')) || !ID_AIDE.test(String(id || ''))) return { code: 400, corps: { ok: false, raison: 'id' } };
+  const { url, service } = cfg(env);
+  const rows = await lireJson(fetcher, `${url}/rest/v1/app_data?owner=eq.${de.toLowerCase()}&id=eq.${idCapture(id)}&select=image:data->>image&limit=1`, sbCle(service));
+  if (!rows) return { code: 503, corps: { ok: false, raison: 'base' } };
+  const image = rows[0] && rows[0].image;
+  if (!estCaptureValable(image)) return { code: 404, corps: { ok: false, raison: 'absente' } };
+  return { code: 200, corps: { ok: true, image } };
 }
 
 // L'adresse du compte d'un vendeur (Supabase Auth admin), pour « Répondre ».

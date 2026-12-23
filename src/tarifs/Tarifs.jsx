@@ -28,7 +28,9 @@ import en from '../i18n/langues/en/tarifs.js';
 import es from '../i18n/langues/es/tarifs.js';
 import it from '../i18n/langues/it/tarifs.js';
 import de from '../i18n/langues/de/tarifs.js';
-import { suivreVisites } from '../accueil/visite.js';   // (5 déc.) le trafic, anonyme, listes fermées
+import { suivreVisites } from '../accueil/visite.js';
+import { jetonSession } from '../aideInstallation.js';   // (23 déc., lancement) client connecté : « Gérer mon abonnement »
+export const LIEN_GERER = '/?tab=settings&reglage=abonnement';   // (5 déc.) le trafic, anonyme, listes fermées
 import './tarifs.css';
 import '../abonnement/choixForfait.css';   // (21 déc. soir) l'exception de palette de l'écran des offres, portée `data-offres-vtools`
 import '../design/studio-reste-public.css';   // (14 nov., Studio bleu clair) le bleu clair, le plein d'encre
@@ -78,6 +80,7 @@ export default function Tarifs() {
   const langue = useLangue();
   const editeur = useEditeur();
   const premiers = usePlacesPremiers();
+  const [connecte] = React.useState(() => !!jetonSession());
   // (21 déc., landing-seo) Le titre dit les offres et leurs montants (de la source), comme celui que le build écrit dans tarifs.html.
   const nomsOffres = () => ({ nomGratuit: tr('offres.nom.gratuit'), nomExt: tr('offres.nom.extension'), nomPro: tr('offres.nom.pro') });
   React.useEffect(() => { try { document.title = tr('tarifs.titrePage', { ...nomsOffres(), ext: montantCourt(PRIX_EXTENSION_CENTIMES, langue), pro: montantCourt(PRIX_PRO_CENTIMES, langue) }); } catch (_) {} }, [langue]);
@@ -102,7 +105,11 @@ export default function Tarifs() {
       </ul>
       {/* (22 déc., parcours-inconnu) Un inconnu lit une offre et veut la prendre : chaque carte porte SON geste (un contour,
           le plein reste celui du bas). Avant, aucune carte ne se touchait : il fallait remonter au « Essayer » du haut. */}
-      <a href="/?inscription" className="vt-btn vt-btn-neutre vt-offre-cta" data-offre-cta={cle} aria-label={tr('tarifs.offre.commencerNom', { nom: tr('offres.nom.' + cle) })}>{tr('tarifs.offre.commencer')}</a>
+      {/* (23 déc., lancement — Julien : « on doit pouvoir le retrouver dans le site ») Un client CONNECTÉ : chaque carte mène à SON
+          abonnement (Paramètres → Abonnement), où il monte ou descend — jamais une 2e inscription. */}
+      {connecte
+        ? <a href={LIEN_GERER} className="vt-btn vt-btn-neutre vt-offre-cta" data-offre-cta={cle} data-offre-gerer="">{tr('tarifs.offre.changer')}</a>
+        : <a href="/?inscription" className="vt-btn vt-btn-neutre vt-offre-cta" data-offre-cta={cle} aria-label={tr('tarifs.offre.commencerNom', { nom: tr('offres.nom.' + cle) })}>{tr('tarifs.offre.commencer')}</a>}
     </article>
   );
   return (
@@ -111,8 +118,9 @@ export default function Tarifs() {
       <header className="vt-nav">
         <a className="vt-marque" href="/"><img src="/vrm-logo-v5-96.png" srcSet="/vrm-logo-v5-96.png 1x, /vrm-logo-v5-192.png 2x" alt="" width="28" height="28" /><b>VRM</b></a>
         <nav className="vt-nav-droite" aria-label={tr('accueil.nav.sections')}>
+          {connecte ? <a href={LIEN_GERER} className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="gerer-abonnement">{tr('tarifs.gerer')}</a> : <>
           <a href="/?connexion" className="vt-lien" data-cta-nav="connexion">{tr('auth.titre.in')}</a>
-          <a href="/?inscription" className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="inscription-nav">{tr('accueil.cta.court')}</a>
+          <a href="/?inscription" className="vt-btn vt-btn-petit vt-btn-neutre" data-cta="inscription-nav">{tr('accueil.cta.essayer')}</a></>}
         </nav>
       </header>
       <main className="vt-in">

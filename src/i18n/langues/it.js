@@ -388,6 +388,7 @@ import ecran_conseils from './it/conseils.js';   // (23 déc., ext-conseils) mei
 import ecran_gestes_23dec from './it/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
 import ecran_retraits22 from './it/retraits22.js';
 import ecran_ia_cinq from './it/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
+import ecran_lancement23 from './it/lancement23.js';   // (23 déc., lancement)
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3125,6 +3126,7 @@ export default {
   ...ecran_retraits23,
   ...ecran_ebay_plus_22,
   ...ecran_ebay_fini_22,
+  ...ecran_lancement23,
   ...ecran_conseils,
   ...ecran_concurrents,
   ...ecran_gestes_23dec,

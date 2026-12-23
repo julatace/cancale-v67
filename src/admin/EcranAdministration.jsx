@@ -29,10 +29,19 @@ const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'))
 const OuvrirPaiements = lazySur(() => import('../composants/OuvrirPaiements.jsx').then((m) => ({ default: m.OuvrirPaiements })));
 const Statistiques = lazySur(() => import('./Statistiques.jsx'));
 const TableauAffiliation = lazySur(() => import('../affiliation/TableauAffiliation.jsx'));   // (23 déc.) l'affiliation : parrains, créateurs, virements du mois
+const DemandesAideRecues = lazySur(() => import('../composants/EcrireSupport.jsx').then((m) => ({ default: m.DemandesAideRecues })));
 
-export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'stats', 'affiliation', 'usage', 'technique', 'paiements']);
+// (23 déc., lancement) + « Demandes » : les demandes « Écrire à VRM » (texte masqué, diagnostic, capture sur SON accord).
+// (23 déc., affiliation) + « Affiliation » : parrains, créateurs, virements du mois.
+export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'demandes', 'stats', 'affiliation', 'usage', 'technique', 'paiements']);
 const CLE_ONGLET = 'vrm_admin_onglet';   // une commodité de CET appareil (l'onglet rouvert), jamais une donnée
-const ongletMemorise = () => { try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_ADMIN.includes(v) ? v : 'pilotage'; } catch (_) { return 'pilotage'; } };
+// L'onglet demandé par le lien (l'e-mail d'une demande : `?onglet=demandes`), sinon celui rouvert sur CET appareil.
+const ongletMemorise = () => {
+  try { const u = new URLSearchParams(window.location.search).get('onglet'); if (ONGLETS_ADMIN.includes(u)) return u; } catch (_) {}
+  // L'adresse est nettoyée par l'app avant que l'écran (chargé à la demande) monte : l'onglet du lien y est gardé (App.jsx).
+  try { const l = sessionStorage.getItem('vrm_admin_onglet_lien'); sessionStorage.removeItem('vrm_admin_onglet_lien'); if (ONGLETS_ADMIN.includes(l)) return l; } catch (_) {}
+  try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_ADMIN.includes(v) ? v : 'pilotage'; } catch (_) { return 'pilotage'; }
+};
 
 function autresOutils() {
   DEMANDE_REGLAGE_SOUS.id = 'aide-admin';
@@ -53,11 +62,13 @@ export default function EcranAdministration() {
         action={<Bouton variante="teinte" onClick={relireProprietaire} attrs={{ 'data-admin-reessayer': '' }}>{tr('adm.reessayer')}</Bouton>}/> : null}
       {proprio === false ? <Vide icone={<Icon name="key" size={28}/>} phrase={tr('adm.reserve')}/> : null}
       {proprio === true ? (<>
-        <Segmente libelle={tr('adm.onglets')} valeur={onglet} onChange={choisir}
+        {/* (23 déc., lancement) six onglets : la rangée de pilules qui défile (le segmenté capsule tient 2 à 5 choix) */}
+        <Segmente forme="pilules" libelle={tr('adm.onglets')} valeur={onglet} onChange={choisir}
           options={ONGLETS_ADMIN.map((k) => ({ cle: k, libelle: tr('adm.o.' + k), attrs: { 'data-admin-onglet': k } }))}/>
         <div className="vrm-admin-panneau" data-admin-panneau={onglet} style={{ margin: '12px 16px 0' }}>
           <React.Suspense fallback={<Vide phrase={tr('adm.verif')}/>}>
             {onglet === 'pilotage' ? <TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} sansTete/> : null}
+            {onglet === 'demandes' ? <DemandesAideRecues entetes={enTeteSession} PanneEl={EtatPanne}/> : null}
             {onglet === 'usage' ? <><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></> : null}
             {onglet === 'stats' ? <Statistiques entetes={enTeteSession}/> : null}
             {onglet === 'affiliation' ? <TableauAffiliation entetes={enTeteSession}/> : null}

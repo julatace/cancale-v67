@@ -20,6 +20,7 @@
   var TOUCHE = { base: 'Base de données', emails: 'Réception des e-mails', notifications: 'Notifications', extension: 'Extension', autre: 'Autre', connexion: 'Connexion', envoi: 'Envoi des e-mails' };
   var COMPOSANTS = ['base', 'connexion', 'emails', 'envoi', 'notifications', 'extension'];
   var ETATS = ['ok', 'degrade', 'pas_su'];
+  var EXTERNES = ['vinted', 'ebay'];
   var RAISONS = ['repond', 'configure', 'recent', 'erreur-http', 'cle-absente', 'silence', 'collecteur-arrete', 'identifiants-refuses', 'reponse-illisible', 'sans-reponse', 'dependance', 'historique-court', 'jamais-vu', 'non-configure', 'pas-sonde', 'sondes-arretees'];
   var PERIME_MS = 45 * 60000;
   var RESOLUS_JOURS = 30;
@@ -98,7 +99,14 @@
       if (fin != null && now - fin > RESOLUS_JOURS * 86400000) return;
       incidents.push({ composant: x.composant, debut: debut, fin: fin, dureeMin: nombre(x.dureeMin) });
     });
-    return { at: at, perime: perime, composants: composants, jours: jours, incidents: incidents.slice(0, 40) };
+    // (23 déc., lancement) Les sites (Vinted, eBay) : à part, des mots connus seulement ; périmé ⇒ « pas su ».
+    var externes = {};
+    var srcX = s.externes && typeof s.externes === 'object' ? s.externes : {};
+    EXTERNES.forEach(function (c) {
+      var x = srcX[c] && typeof srcX[c] === 'object' ? srcX[c] : {};
+      externes[c] = { etat: !perime && dans(ETATS, x.etat) ? x.etat : 'pas_su', okA: perime ? null : date(x.okA) };
+    });
+    return { at: at, perime: perime, composants: composants, jours: jours, incidents: incidents.slice(0, 40), externes: externes };
   }
 
   if (typeof window !== 'undefined') window.VRM_STATUT = { incidentsSurs: incidentsSurs, statutSur: statutSur };
@@ -225,6 +233,19 @@
     });
   }
 
+  // (23 déc., lancement) Vinted, eBay : « Répond » · « Ne répond pas bien » · « — » (pas mesuré ou pas de réponse).
+  function poserExternes(st) {
+    EXTERNES.forEach(function (c) {
+      var li = document.querySelector('[data-statut-site="' + c + '"]');
+      if (!li) return;
+      var x = st && st.externes ? st.externes[c] : { etat: 'pas_su', okA: null };
+      li.setAttribute('data-etat', x.etat);
+      li.querySelector('.mot').textContent = x.etat === 'ok' ? 'Répond' : x.etat === 'degrade' ? 'Ne répond pas bien' : '—';
+      var d = li.querySelector('.detail');
+      if (d) d.textContent = x.etat === 'ok' ? '' : x.etat === 'degrade' ? 'Le site répond par une erreur : ses pages peuvent ne pas s’ouvrir.' + (x.okA ? ' Répondait ' + ilYa(x.okA) + '.' : '') : 'Pas mesuré pour l’instant.';
+    });
+  }
+
   function poserTete(st, sante) {
     var main = document.querySelector('main');
     var titre = document.getElementById('titre'), phrase = document.getElementById('phrase'), maj = document.getElementById('maj');
@@ -305,6 +326,7 @@
       etatAffiche = { st: st, sante: sante };
       poserComposants(st, sante ? sante.etat : null);
       poserTete(st, sante);
+      poserExternes(st);
       afficherIncidents(st ? st.incidents : [], r[1]);
       var ver = document.getElementById('version-ext');
       if (ver) ver.textContent = r[2] ? 'Version de l’extension à installer : ' + r[2] + '.' : '';
