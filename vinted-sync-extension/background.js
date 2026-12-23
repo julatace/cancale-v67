@@ -52866,6 +52866,11 @@ const MAIN_FILE = ['vinted_account_labels', 'vinted_accounts', 'vinted_accounts_
   'vinted_accounts_hidden', 'vinted_annonce_numeros', 'vinted_pairs_lost', 'vrm_lbc_liens', 'vrm_numerotation', 'vrm_ville'];
 // Rend la ligne projetée (les clés absentes valent `null`), ou `null` si la base
 // n'a pas répondu — « rien lu » ne vaut pas « rien ».
+// <reponses-rapides-mots>
+const RR_MERCI = ['merci', 'bien recu*', 'recu merci', 'super merci', 'top merci', 'parfait merci', 'thanks', 'thank you', 'received', 'gracias', 'recibid*', 'grazie', 'ricevut*', 'danke', 'erhalten'];
+const RR_HOSTILE = ['arnaque*', 'escroc*', 'voleur', 'voleuse', 'c est du vol', 'du vol', 'honteux', 'honte', 'connard', 'connasse', 'abruti', 'debile', 'scam*', 'rip off', 'estafa*', 'truffa*', 'betrug*', 'abzocke'];
+const RR_COUPE = ['taille grand', 'taille petit', 'taillent grand', 'taillent petit', 'taille t elle', 'taillent elles', 'tailler grand', 'tailler petit', 'taille normalement', 'taillent normalement', 'true to size', 'run small', 'run big', 'runs small', 'runs big', 'tts', 'horma pequena', 'horma grande', 'calza piccol*', 'calza grand*', 'fallt klein', 'fallt gross', 'fallen klein', 'fallen gross'];
+// </reponses-rapides-mots>
 // <reponses-rapides-regle> — la RÈGLE, recopiée telle quelle dans background.js (node scripts/audit-reponses-rapides.cjs --recopie).
 const RR_LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 const RR_CATEGORIES = ['dispo', 'taille', 'envoi', 'lot', 'prix', 'etat', 'authenticite', 'photos', 'echange'];
@@ -52983,9 +52988,8 @@ function rrLangue(texte) {
 //  · un message HOSTILE (« arnaqueur », « c'est du vol ») — jamais une réponse de prix : il revient au vendeur ;
 //  · une question de COUPE (« elle taille grand ? ») : la taille de l'annonce n'y répond pas (la « Réponse proposée » la lit
 //    dans la description, sinon « je vérifie »).
-const RR_MERCI = ['merci', 'bien recu*', 'recu merci', 'super merci', 'top merci', 'parfait merci', 'thanks', 'thank you', 'received', 'gracias', 'recibid*', 'grazie', 'ricevut*', 'danke', 'erhalten'];
-const RR_HOSTILE = ['arnaque*', 'escroc*', 'voleur', 'voleuse', 'c est du vol', 'du vol', 'honteux', 'honte', 'connard', 'connasse', 'abruti', 'debile', 'scam*', 'rip off', 'estafa*', 'truffa*', 'betrug*', 'abzocke'];
-const RR_COUPE = ['taille grand', 'taille petit', 'taillent grand', 'taillent petit', 'taille t elle', 'taillent elles', 'tailler grand', 'tailler petit', 'taille normalement', 'taillent normalement', 'true to size', 'run small', 'run big', 'runs small', 'runs big', 'tts', 'horma pequena', 'horma grande', 'calza piccol*', 'calza grand*', 'fallt klein', 'fallt gross', 'fallen klein', 'fallen gross'];
+// Les MOTS reconnus (RR_MERCI, RR_HOSTILE, RR_COUPE : jamais affichés) sont des données de langue : bloc <reponses-rapides-mots>
+// de src/i18n/reponsesRapidesMots.js, recopié lui aussi dans background.js, juste avant cette règle.
 function rrRemerciement(texte) {
   const s = String(texte == null ? '' : texte); if (/\?/.test(s)) return false;
   const n = rrNormaliser(s); return RR_MERCI.some((m) => rrContient(n, m));
