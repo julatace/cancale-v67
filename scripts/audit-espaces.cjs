@@ -9,6 +9,7 @@
 //   A6 SA barre : 3 à 5 places, un site prouvé après le choix entre, un site perdu sort, téléphone ≠ ordinateur, « Rétablir » ;
 //   A7 le rond Messages : retiré seulement si un onglet Messages est dans la barre en cours ;
 //   A8 le dernier onglet : celui de SA barre, sinon le premier.
+//   A9 « Admin » dans SA barre : le propriétaire seul (catalogue ET barre rangée).
 // `--prouve` : chaque règle réaffaiblie (le texte du module modifié) doit faire rougir l'audit.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -51,10 +52,24 @@ async function juger(fichier) {
   dit(E.ongletMessagesVisible() === false, 'A7 niveau 1 sans Messages : le rond reste');
   dit(E.ongletEntree('vinted', ['annonces', 'ventes', 'achats'], 'ventes') === 'ventes', 'A8 le dernier onglet ouvert, s’il est dans la barre');
   dit(E.ongletEntree('vinted', ['annonces', 'ventes', 'achats'], 'favoris') === 'annonces', 'A8 sinon le premier de SA barre');
+  // A9 · « Admin » dans SA barre : le PROPRIÉTAIRE seul (décidé par le serveur, posé par la coque) ; un autre compte ne l'a ni dans le
+  // catalogue, ni dans sa barre même si la barre RANGÉE le contient.
+  const rangee = { v: 1, tel: { n1: { ids: ['journee', 'administration', 'vinted', 'compta'], connus: ['vinted'] } } };
+  E.poserProprietaireBarre(false);
+  dit(!E.catalogueBarre('n1', ['vinted']).includes('administration'), 'A9 autre compte : « Admin » absent des onglets possibles');
+  dit(!E.barreDe(rangee, { sites: ['vinted'] }).ids.includes('administration'), 'A9 autre compte : une barre rangée avec « Admin » l’ignore');
+  E.poserProprietaireBarre(true);
+  dit(E.catalogueBarre('n1', ['vinted']).includes('administration'), 'A9 propriétaire : « Admin » proposable');
+  dit(eq(E.barreDe(rangee, { sites: ['vinted'] }).ids, ['journee', 'administration', 'vinted', 'compta']), 'A9 propriétaire : « Admin » affiché à SA place');
+  E.poserProprietaireBarre('oui');
+  dit(!E.catalogueBarre('n1', ['vinted']).includes('administration'), 'A9 « pas su » / autre valeur que true : pas propriétaire');
+  E.poserProprietaireBarre(false);
   return r;
 }
 
 const MUTATIONS = [
+  ['A9 « Admin » pour tous', "...(proprietaireBarre ? [ID_ADMIN] : [])", "ID_ADMIN"],
+  ['A9 « pas su » vaut propriétaire', "export function poserProprietaireBarre(v) { proprietaireBarre = v === true; }", "export function poserProprietaireBarre(v) { proprietaireBarre = !!v; }"],
   ['A1 un site non prouvé au niveau 1', "export const sitesNiveau1 = (sites) => (Array.isArray(sites) ? SITES_ESPACE.filter((s) => sites.includes(s)) : []);", "export const sitesNiveau1 = (sites) => (Array.isArray(sites) ? SITES_ESPACE.filter((s) => sites.includes(s) || s === 'ebay') : []);"],
   ['A2 « Toutes » devient un espace', "    if (s.length !== 1) return null;", "    if (s.length < 1) return null;"],
   ['A5 l’espace empile entre ses onglets', "if (zoneApres !== 'n1' && zoneAvant === zoneApres) return 'remplacer';", "if (zoneApres !== 'n1' && zoneAvant === zoneApres) return 'empiler';"],

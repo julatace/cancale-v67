@@ -1245,7 +1245,7 @@ import { sitesUtilises, sitesAuMoins } from "./sitesUtilises.js";   // (19 déc.
 import { sitesEspaces, CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe, poserContexteOnglets, ONGLETS_DEFAUT, annoncerSiteEnCours, poserSiteEnCours, suivreSiteEnCours, siteAllumePour, useSiteEnCours } from "./ongletsChoix.js";
 // ⚠️⚠️ (23 déc., navigation « comme Boursorama » — Julien : « Vas-y, c'est incroyable ») LES ESPACES DE SITE : la règle (src/navigation/espaces.js),
 // le dessin (src/navigation/EspaceUI.jsx), les lecteurs (src/navigation/hooks.js), les réglages par site (src/navigation/reglagesSites.js).
-import { ongletDeLEcran } from './navigation/espaces.js';
+import { ongletDeLEcran, ID_ADMIN, poserProprietaireBarre, proprietaireDeLaBarre } from './navigation/espaces.js';
 import { catalogueBarre, sectionsSousOnglet, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, ongletMessagesVisible, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES } from "./navigation/espaces.js";
 import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre, useArcPublication } from "./navigation/EspaceUI.jsx";
 import { useSitesN1, useSitesAuMoins, useBarres } from "./navigation/hooks.js";
@@ -19907,6 +19907,7 @@ const entreeNiveau1 = (id) => {
   if (SITES_ESPACE.includes(id)) return { id, site: id, icon: ICONE_SITE[id] || 'shop', get label() { return tr('onglets.site.' + id); } };
   if (id === 'journee') return BOTTOM_TABS.find((t) => t.id === 'journee') || null;
   if (id === 'compta') return ONGLET_ARGENT;
+  if (id === ID_ADMIN) return proprietaireDeLaBarre() ? { id: ID_ADMIN, icon: 'key', get label() { return tr('adm.menu'); } } : null;   // (23 déc.) propriétaire seul
   return ENTREE_NAV(id) || null;
 };
 // (23 déc.) `attente` : les sites prouvés ne sont pas encore tous lus (premier chargement sur un appareil, aucun souvenir) — la barre du
@@ -33730,6 +33731,9 @@ function AppCoeur() {
   // pour ses lecteurs (rond Messages) DANS le rendu (idempotent), annoncée après. Les barres : SON choix (`vrm_barres`), téléphone et
   // ordinateur séparés.
   const sitesN1 = useSitesN1();
+  // (23 déc.) « Admin » proposable dans SA barre : le propriétaire, lu du serveur (posé avant le calcul de la barre). Un autre compte ne l'a jamais.
+  const proprioBarre = useEstProprietaire();
+  poserProprietaireBarre(proprioBarre === true);
   // (23 déc.) Au premier chargement sur un appareil (aucun souvenir), tant que tous les sites ne sont pas lus : l'ESPACE d'un écran
   // s'ouvre déjà sur les sites prouvés (« au moins » : Vinted dès ses comptes lus) — l'écran ne saute pas quand la tête arrive.
   const sitesAuMoinsN1 = useSitesAuMoins();
@@ -33741,6 +33745,9 @@ function AppCoeur() {
   const [collantEsp, setCollantEsp] = useState(null);
   React.useEffect(() => { if (collantEsp && collantEsp.tab !== tab) setCollantEsp(null); }, [tab, collantEsp]);
   const espace = espaceCourant({ tab, sub: platSub, zone: tab === 'messages' ? zoneMsgEsp : '', sites: sitesEsp, collant: collantEsp });
+  // (23 déc.) Premier chargement, sites pas encore lus, sur un écran d'espace : la tête se dessine comme dans l'espace (sa place tenue,
+  // ses ronds d'espace) — rien ne saute quand l'espace arrive.
+  const attenteEsp = !ordi && !espace && !Array.isArray(sitesN1) && !!ongletDeLEcran(tab, platSub);
   const titreEspace = (() => { const k = titreOngletEspace(espace); return k ? tr(k) : ''; })();   // le titre = l'onglet choisi
   const appareilBarre = ordi ? 'ordi' : 'tel';
   const barreN1 = barreEspaceDe(barresEsp.brut, { appareil: appareilBarre, barre: 'n1', sites: sitesN1 });
@@ -37378,7 +37385,9 @@ function AppCoeur() {
   const rendreTache=(t,{ libre: libre0 = false } = {})=>{
     // (12 déc., une-verite) Un site demandé exprès (`vueSite`) : l'écran de CE site, comme « Tout l'écran Leboncoin » (`libre`).
     // (23 déc.) Dans l'ESPACE d'un site, la tête de l'espace dit déjà le site : pas de 2e bandeau « logo · nom · Tous les sites ».
-    const vueSiteIci = !!(vueSite && siteDeTache(t, platSub) === vueSite.site) && !(lireEspacePage().espace && lireEspacePage().espace.site);
+    // Le site demandé (`vueSite`) GARDE l'écran sur ce site (`libre`) ; seul le bandeau est retiré dans un espace (`bandeauVueSite`).
+    const vueSiteIci = !!(vueSite && siteDeTache(t, platSub) === vueSite.site);
+    const bandeauVueSite = vueSiteIci && !(lireEspacePage().espace && lireEspacePage().espace.site);
     const libre = libre0 || vueSiteIci;
     // (20 nov. soir, plus de sélecteur de plateforme) Une tâche montre TOUJOURS tous ses sites (le défaut de `siteDeTache`) ;
     // seule une SOUS-SECTION propre à un site (eBay : Tableau, À traiter, Offres…) garde son site, et l'écran d'un site
@@ -37408,7 +37417,7 @@ function AppCoeur() {
     return (
       <section className="vrm-tache" data-tache={t} data-natif={natifV ? '1' : undefined} data-tache-site={site} data-tache-section={sec} aria-label={TITRES_TACHE[t]} data-espace={t==='annonces' ? 'paires' : (t === 'ventes' || t === 'achats' ? 'ventes' : undefined)}>
         {/* (12 déc., une-verite) L'écran d'un site demandé exprès DIT son site (logo + nom), et un geste pour revoir tous les sites. */}
-        {vueSiteIci ? <div className="vrm-vue-site" data-tache-vue-site={site} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 16px 4px',minHeight:44}}>
+        {bandeauVueSite ? <div className="vrm-vue-site" data-tache-vue-site={site} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 16px 4px',minHeight:44}}>
           <LogoSite site={site}/><strong style={{fontSize:17}}>{nomPlateforme(site)}</strong>
           <button type="button" className="sb-lien" style={{marginLeft:'auto',minHeight:44}} onClick={()=>{ setVueSite(null); if(t==='annonces'){ setAnnoncesAncien(null); setPlatSub(null); } }} data-tache-vue-site-tous="">{tr('uv.tousSites')}</button>
         </div> : null}
@@ -38440,7 +38449,7 @@ function AppCoeur() {
           onAutre={(x) => { revenirSurOnglet(); allerEspace(x, ''); }} onPlus={() => setPlusEspOuvert(true)} plusOuvert={plusEspOuvert} Icone={Icon}/> : null}
         {/* (23 déc.) Premier chargement sur un appareil, sites pas encore lus, sur un écran qui appartient à un espace (Ventes, Annonces…) : la
             place de la tête de l'espace est TENUE (invisible) — quand l'espace arrive, l'écran ne saute pas de 107 px (onglets-v3 V1). */}
-        {!ordi && !espace && !Array.isArray(sitesN1) && ongletDeLEcran(tab, platSub) ? <div aria-hidden="true" inert="" data-esp-attente="" style={{ visibility: 'hidden' }}>
+        {attenteEsp ? <div aria-hidden="true" inert="" data-esp-attente="" style={{ visibility: 'hidden' }}>
           <BandeauEspace site="vinted" autres={[]} onRetour={() => {}} onAutre={() => {}} onPlus={() => {}} plusOuvert={false} Icone={Icon}/></div> : null}
         {espace ? <FeuillePlusEspace site={espace.site} ouverte={plusEspOuvert} onFermer={() => setPlusEspOuvert(false)} Icone={Icon}
           horsBarre={ongletsEspace(espace.site).map((o) => o.id).filter((id) => !idsBarreCourante.includes(id))} plus={(PLUS_ESPACE[espace.site] || []).map((o) => o.id)}
@@ -38451,7 +38460,7 @@ function AppCoeur() {
           return <FeuilleModifierBarre ouverte onFermer={() => setModBarre('')} titre={b === 'n1' ? tr('esp.mod.titre') : tr('esp.mod.titre') + ' · ' + tr('onglets.site.' + b)} appareil={appareilBarre}
             ids={cour.ids} perso={cour.perso} catalogue={catalogueBarre(b, sitesN1)} libelle={lib} icone={ic}
             onPoser={(ids) => barresEsp.poser({ appareil: appareilBarre, barre: b, ids, sites: sitesN1 })} onRetablir={() => barresEsp.poser({ appareil: appareilBarre, barre: b, ids: [], sites: sitesN1 })}/>; })() : null}
-        {(!ordi || ECRANS_NATIFS.has(tab)) && <TeteNative tab={tab} setTab={setTab} ordi={ordi} titre={titreEspace || titreCourant} enEspace={!!espace} pageArgent={tab === 'compta' && platSub === 'factures' ? 'factures' : tab === 'dashboard' ? (platSub === 'prix' ? 'prix' : 'stats') : ''} sansRecherche={(tab === 'ventes' && !estListeVentes(ongletColis)) || ECRANS_AVEC_RECHERCHE.has(tab) || (tab === 'compta' && platSub === 'factures')} nonLus={nMessagesPastille}
+        {(!ordi || ECRANS_NATIFS.has(tab)) && <TeteNative tab={tab} setTab={setTab} ordi={ordi} titre={titreEspace || titreCourant} enEspace={!!espace || attenteEsp} pageArgent={tab === 'compta' && platSub === 'factures' ? 'factures' : tab === 'dashboard' ? (platSub === 'prix' ? 'prix' : 'stats') : ''} sansRecherche={(tab === 'ventes' && !estListeVentes(ongletColis)) || ECRANS_AVEC_RECHERCHE.has(tab) || (tab === 'compta' && platSub === 'factures')} nonLus={nMessagesPastille}
           rechercheOuverte={gsOpen} ouvrirRecherche={ouvrirRecherche}
           // (11 nov., gardé le 19 nov.) L'APPUI LONG sur le champ de recherche ouvre la loupe ET écoute (dictée, sans clé) ;
           // le relâcher ne la referme pas. Mêmes gestes que l'ancienne loupe de l'en-tête, posés sur le champ natif.

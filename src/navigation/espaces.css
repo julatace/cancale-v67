@@ -75,7 +75,8 @@
   /* (23 déc.) La colonne du niveau 1 en attente des sites prouvés : les entrées (tête et groupes) se montrent une fois, à leur place. */
   [data-lat-attente] .n-laterale-entree, [data-lat-attente] .n-laterale-groupe { visibility: hidden !important; }
 }
-@layer vrm-natif {
-  /* (23 déc.) La zone sûre du haut est dans la tête de l'espace (au-dessus) : la barre du titre ne la reprend pas (onglets-v3 V8). */
+@layer vrm-v3 {
+  /* (23 déc.) La zone sûre du haut est dans la tête de l'espace (au-dessus) : la barre du titre ne la reprend pas (onglets-v3 V8).
+     Dans la couche vrm-v3 (déclarée AVANT vrm-natif, index.html) : son !important est celui de v4.css, la spécificité départage. */
   :root:root:root[data-vrm-espace] body .n-barre-titre.n-v3-tete { height: 66px !important; padding-top: 17px !important; }
 }

@@ -27,6 +27,14 @@ export const COULEUR_SITE = Object.freeze({ vinted: '#5EC8CF', ebay: '#8FA8D6', 
 // (recommandation n° 3).
 export const N1_FIXES = Object.freeze(['journee', 'garage', 'compta']);
 export const N1_AJOUTABLES = Object.freeze(['messages']);
+// (23 déc., demande de Julien) « Admin » (`administration`) : un onglet qu'on peut poser dans la barre du NIVEAU 1, pour le PROPRIÉTAIRE
+// de l'installation SEULEMENT — décidé par le serveur (la règle propriétaire d'App.jsx, `useEstProprietaire`, posée ici par
+// `poserProprietaireBarre`). Tout autre compte : absent du catalogue, donc ignoré même si SA barre rangée le contient (`barreDe` ne
+// garde que le catalogue) ; « pas su » = pas propriétaire. La route reste refusée côté serveur quoi qu'il arrive.
+export const ID_ADMIN = 'administration';
+let proprietaireBarre = false;
+export function poserProprietaireBarre(v) { proprietaireBarre = v === true; }
+export const proprietaireDeLaBarre = () => proprietaireBarre;
 export const PLACES_MIN = 3;
 export const PLACES_MAX = 5;
 
@@ -156,7 +164,7 @@ export const APPAREILS = Object.freeze(['tel', 'ordi']);
 
 // Le catalogue d'une barre (ce que « Modifier » propose) et son défaut.
 export const catalogueBarre = (barre, sites) => (barre === 'n1'
-  ? ['journee', ...sitesNiveau1(sites), 'garage', 'compta', ...N1_AJOUTABLES]
+  ? ['journee', ...sitesNiveau1(sites), 'garage', 'compta', ...N1_AJOUTABLES, ...(proprietaireBarre ? [ID_ADMIN] : [])]
   : [...barreEspaceDefaut(barre), ...(PLUS_ESPACE[barre] || []).map((o) => o.id).filter((id) => id !== 'reglages')]);
 export const defautBarre = (barre, sites) => (barre === 'n1' ? barreN1Defaut(sites) : barreEspaceDefaut(barre));
 
