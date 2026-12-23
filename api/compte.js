@@ -1542,7 +1542,10 @@ async function changerPlan(req, res) {
   const [acc, ligne] = await Promise.all([accesDe(req), ligneDe(req)]);
   if (acc === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Rien n'a changé ; réessaie dans un instant." });
   if (acc.proprietaire) return repondre(res, 409, { erreur: 'proprietaire', message: 'Ton compte est Pro, gratuit : rien à changer.' });
-  if (!corps || corps.cgv !== true) return repondre(res, 400, { erreur: 'cgv', message: "Coche « J'accepte les conditions générales de vente » avant de changer d'offre." });
+  // (23 déc., lancement) `garder: true` : GARDER son offre actuelle (annuler une descente prévue) — rien de nouveau n'est accepté
+  // ni prélevé, la case des CGV n'est pas redemandée ; seulement vers SON plan actuel (vérifié plus bas).
+  const garder = !!(corps && corps.garder === true);
+  if (!corps || (corps.cgv !== true && !garder)) return repondre(res, 400, { erreur: 'cgv', message: "Coche « J'accepte les conditions générales de vente » avant de changer d'offre." });
   let prix;
   if (cible === PLAN_PRO) {
     const pro = await offrePro();
@@ -1577,6 +1580,7 @@ async function changerPlan(req, res) {
   // (23 déc., lancement — Julien : « si j'augmente, toutes les fonctionnalités payées ; si je redescends, je perds ce que
   // j'avais ») MONTÉE : immédiate, appliquée seulement si le prorata est PAYÉ ; DESCENTE : à la fin de la période payée
   // (calendrier Stripe) ; même offre avec une descente prévue : la descente est annulée. La règle : api/_lib/changement-offre.js.
+  if (garder && lu.plan !== cible) return repondre(res, 400, { erreur: 'garder', message: "« Garder mon offre » ne change pas d'offre : rien n'a changé." });
   const intervalleCible = actuel && actuel.intervalle === 'year' ? 'year' : (actuel && actuel.intervalle) || 'month';
   const meta = { cgv_version: CGV_VERSION, cgv_acceptees_le: le, vrm_plan: cible, vrm_plan_change_le: le, ...(pfSolo ? { [META_PLATEFORME]: pfSolo } : {}) };
   const ch = await appliquerChangement({ sub, actuel: { plan: lu.plan, prixId: lu.prixId, articleId: lu.articleId, intervalle: actuel && actuel.intervalle },

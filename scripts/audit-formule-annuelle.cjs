@@ -163,7 +163,7 @@ async function serveur() {
     dit(r.code === 503 && r.corps.erreur === 'annuel-ferme' && posts().length === 0, 'A7 Extension annuelle → Tout VRM sans Tout VRM annuel : refusé, rien changé (jamais basculé en mensuel)', `HTTP ${r.code} · ${r.corps && r.corps.erreur}`);
     annuels.vrm_toutes_annuel = prixS('price_pa', 'vrm_toutes_annuel', 19999, 'year');
     r = await appel({ method: 'POST', mode: 'changer-plan', corps: { plan: 'pro', cgv: true } });
-    const p = posts().pop();
+    const p = posts().find((x) => x.corps.get('items[0][price]'));   // (23 déc., lancement) le prix, puis les métadonnées (2e écriture)
     dit(r.code === 200 && p && p.corps.get('items[0][price]') === 'price_pa' && r.corps.plan === 'pro', 'A7b Extension annuelle → Tout VRM : le prix annuel Tout VRM, au prorata', p ? p.corps.toString().slice(0, 160) : `HTTP ${r.code}`);
     sub.items.data[0].price = prixS('price_ea', 'vrm_extension_annuel', 9999, 'year');
     // (19 déc., offres 20/25) le supplément par compte est RETIRÉ : rien à mêler à un Solo annuel, rien prélevé.

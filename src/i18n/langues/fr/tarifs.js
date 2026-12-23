@@ -57,4 +57,6 @@ export default {
   "tarifs.cmp.gestes": "Republier, offres, favoris",
   "tarifs.cmp.ia": "IA",
   "tarifs.cmp.non": "—",
+  "tarifs.gerer": "Gérer mon abonnement",
+  "tarifs.offre.changer": "Changer pour cette offre",
 };

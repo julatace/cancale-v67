@@ -57,4 +57,6 @@ export default {
   "tarifs.cmp.gestes": "Neu einstellen, Angebote, Favoriten",
   "tarifs.cmp.ia": "KI",
   "tarifs.cmp.non": "—",
+  "tarifs.gerer": "Mein Abo verwalten",
+  "tarifs.offre.changer": "Zu diesem Angebot wechseln",
 };

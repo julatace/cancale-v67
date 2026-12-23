@@ -57,4 +57,6 @@ export default {
   "tarifs.cmp.gestes": "Relist, offers, likers",
   "tarifs.cmp.ia": "AI",
   "tarifs.cmp.non": "—",
+  "tarifs.gerer": "Manage my subscription",
+  "tarifs.offre.changer": "Switch to this plan",
 };

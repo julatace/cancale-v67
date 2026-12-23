@@ -177,8 +177,8 @@ export async function appliquerChangement({ sub, actuel, cible, intervalleCible,
     if (!r || !r.ok || !r.data) return { ok: false, erreur: 'stripe', status: r && r.status, data: r && r.data };
     if (r.data.pending_update) return { ok: true, effet: 'en-attente' };
     // Les CGV acceptées et le plan visé : une 2e écriture (Stripe refuse `metadata` avec `pending_if_incomplete`).
-    await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, { metadata: meta }, `${cle}-meta`);
-    return { ok: true, effet: 'immediat', sub: r.data };
+    const m = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, { metadata: meta }, `${cle}-meta`);
+    return { ok: true, effet: 'immediat', sub: m && m.ok && m.data && m.data.id ? m.data : { ...r.data, metadata: { ...(r.data.metadata || {}), ...meta } } };
   }
   // DESCENTE : à la fin de la période payée.
   const fin = finPeriodeS(sub);

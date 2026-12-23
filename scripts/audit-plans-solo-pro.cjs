@@ -388,15 +388,19 @@ const MUTATIONS = [
       let r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro' } });
       dit(r.code === 400 && postsSub().length === 0, 'sans les CGV cochées : refusé');
       r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true } });
-      const p = postsSub().pop();
-      dit(r.code === 200 && r.corps.plan === 'pro' && p && p.corps.get('items[0][price]') === 'price_pro' && p.corps.get('proration_behavior') === 'create_prorations',
-        'Solo → Pro : le prix de son abonnement change chez Stripe (20,00 €), au prorata', p ? p.corps.toString().slice(0, 160) : `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
+      // (23 déc., lancement) une MONTÉE : tout de suite, prorata facturé et appliqué seulement s'il est payé (audit-changer-offre).
+      const p = postsSub().find((x) => x.corps.get('items[0][price]'));
+      dit(r.code === 200 && r.corps.plan === 'pro' && p && p.corps.get('items[0][price]') === 'price_pro' && p.corps.get('proration_behavior') === 'always_invoice',
+        'Solo → Pro : le prix de son abonnement change chez Stripe (20,00 €), au prorata payé tout de suite', p ? p.corps.toString().slice(0, 160) : `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
       const k0 = postsSub().length;
       r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'solo', cgv: true, plateforme: 'leboncoin' } });
       dit(r.code === 400 && postsSub().length === k0, '(21 déc.) Tout VRM → « Une plateforme » : refusé (offre plus vendue), rien chez Stripe', `HTTP ${r.code}`);
+      const k1 = postsSub().filter((x) => x.corps.get('items[0][price]')).length;
+      sub.items.data[0].current_period_end = Math.floor(Date.now() / 1000) + 20 * 86400;   // la fin de la période payée
       r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', cgv: true } });
-      const s = postsSub().pop();
-      dit(r.code === 200 && s && s.corps.get('items[0][price]') === 'price_ext' && r.corps.plan === 'extension', 'Tout VRM → Extension : prix Extension, au prorata', s ? s.corps.toString().slice(0, 200) : `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
+      // (23 déc., lancement) une DESCENTE : rien ne change maintenant ; un calendrier Stripe la pose à la fin de la période payée.
+      const cal = stripe.find((x) => x.m === 'POST' && x.chemin === 'subscription_schedules' && x.corps.get('from_subscription') === 'sub_A');
+      dit(postsSub().filter((x) => x.corps.get('items[0][price]')).length === k1 && sub.items.data[0].price.id === 'price_pro' && !!cal, 'Tout VRM → Extension : rien ne change maintenant, un calendrier Stripe pour la fin de période', `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
     });
     await essaie('webhook', async () => {
       reset();
