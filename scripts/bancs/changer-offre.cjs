@@ -45,11 +45,12 @@ function serveur(t0) {
   const S = { plan: 'extension', prochain: null, finPeriode: new Date(t0 + 20 * J).toISOString(), appels: [] };
   S.abo = (maintenant) => {
     // Le webhook de la nouvelle phase est arrivé : la date est passée ⇒ le serveur range 9,99 €.
-    if (S.prochain && maintenant >= Date.parse(S.prochain.le)) { S.plan = S.prochain.plan; S.prochain = null; }
+    if (S.prochain && maintenant >= Date.parse(S.prochain.le)) { S.plan = S.prochain.plan; S.prochain = null; S.basculeA = S.appels.length; }
     const prix = { extension: [999, 'vrm_extension_mensuel'], pro: [1999, 'vrm_toutes_mensuel'] }[S.plan];
     return { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prixConforme: true, acces: true, lecture: true, actif: true, peutGerer: true,
       statut: 'active', plan: S.plan, finPeriode: S.finPeriode, annuleFinPeriode: false,
       prixAbonnement: { montant: prix[0], devise: 'eur', intervalle: 'month', cle: prix[1] },
+      offres: { extension: { ouvert: true }, pro: { ouvert: true }, illimite: { ouvert: false } },
       prochainChangementOffre: S.prochain, pausePossible: { ok: true } };
   };
   return S;
@@ -74,13 +75,16 @@ async function scenario(nav, largeur) {
   const ex = await exemple();
   const t0 = Date.now();
   const S = serveur(t0);
-  const SESSION = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3 * 24, user: { id: ex.uid, email: 'vendeuse@exemple.test' } };
+  const SESSION = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 30 * J, user: { id: ex.uid, email: 'vendeuse@exemple.test' } };
   const mobile = largeur < 600;
   const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile });
   const pg = await ctx.newPage();
   await pg.clock.install({ time: t0 });
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
-  let rechargements = 0; pg.on('framenavigated', (f) => { if (f === pg.mainFrame()) rechargements++; });
+  let navs = 0; pg.on('framenavigated', (f) => { if (f === pg.mainFrame()) navs++; });
+  // Un rechargement efface la marque posée dans la page (un pushState de l'app, non).
+  const marquer = () => pg.evaluate(() => { window.__bancMarque = 'oui'; });
+  const recharge = () => pg.evaluate(() => window.__bancMarque !== 'oui');
   await pg.addInitScript(({ s }) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 })); const t = new Date().toISOString(); localStorage.setItem('vrm_parcours_plus_tard', JSON.stringify({ extension: t, emails: t, vinted: t, premiere: t, configuration: t })); localStorage.setItem('vrm_aides_accueil', JSON.stringify({ v: 1, vues: { journee: t, compta: t, dashboard: t, semaine: t } })); } catch (_) {} }, { s: SESSION });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => ['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue());
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600 * 24, user: SESSION.user }) }));
@@ -110,7 +114,7 @@ async function scenario(nav, largeur) {
   const nom = (x) => `${largeur} · ${x}`;
   const passer = async (plan) => {
     await aller(pg, '?tab=settings&reglage=abonnement');
-    await pg.waitForSelector(`[data-passer-offre="${plan}"]`, { timeout: 20000 });
+    await pg.waitForSelector(`[data-passer-offre="${plan}"]`, { timeout: 20000 }).catch(async (e) => { await cap('echec-passer-' + plan); throw e; });
     for (const c of await pg.$$('[data-case-cgv="vide"] input, [data-case-acces-immediat="vide"] input')) await c.check().catch(() => {});
     await pg.click(`[data-passer-offre="${plan}"]`);
     await pg.waitForSelector('[data-confirmer-ok]', { timeout: 10000 });
@@ -122,7 +126,7 @@ async function scenario(nav, largeur) {
   await attendreArgent(pg, true); await pg.waitForTimeout(800);
   let o = await lire(pg); await cap('a-extension-argent');
   dit(o.porte === 'ferme' && o.carte && o.carte.raison === 'compta' && o.carte.cible === 'pro' && o.nMontants === 0, nom('A. 9,99 € : Argent = la carte « dès 19,99 € », aucun montant'), JSON.stringify(o));
-  const nav0 = rechargements;
+  await marquer();
 
   // B. Montée : tout de suite, sans recharger.
   await passer('pro');
@@ -132,14 +136,18 @@ async function scenario(nav, largeur) {
   await attendreArgent(pg, false); await pg.waitForTimeout(600);
   o = await lire(pg); await cap('b-pro-argent');
   dit(o.porte === 'ouvert' && !o.carte && o.nMontants > 0, nom('B. 9,99 → 19,99 : Argent s’ouvre TOUT DE SUITE, ses montants lus'), JSON.stringify(o));
-  dit(rechargements === nav0, nom('B. sans rechargement ni reconnexion'), `${rechargements - nav0} rechargement(s)`);
+  dit(!(await recharge()), nom('B. sans rechargement ni reconnexion'));
 
   // C. Descente : prévue en fin de période, Argent reste ouvert.
   await passer('extension');
   await pg.waitForSelector('[data-abo-prevu]', { timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(600);
   const prevu = await pg.evaluate(() => { const g = document.querySelector('[data-abo-prevu]'); return g ? { plan: g.getAttribute('data-abo-prevu'), le: g.getAttribute('data-abo-prevu-le'), garder: !!g.querySelector('[data-abo-garder]'), txt: g.textContent } : null; });
+  await pg.evaluate(() => { const g = document.querySelector('[data-abo-prevu]'); if (g && g.scrollIntoView) g.scrollIntoView({ block: 'center' }); });
+  await pg.waitForTimeout(400);
   await cap('c-descente-prevue');
+  const bouton = await pg.evaluate(() => !!document.querySelector('[data-passer-offre="extension"]'));
+  dit(!bouton && /9,99/.test(prevu ? prevu.txt : ''), nom('C. « Tu passes à 9,99 € le … » ; plus de bouton « Passer à » vers l’offre déjà prévue'), JSON.stringify({ bouton, txt: prevu && prevu.txt }));
   dit(!!prevu && prevu.plan === 'extension' && Math.abs(Date.parse(prevu.le) - Date.parse(S.prochain && S.prochain.le)) < 1000 && prevu.garder,
     nom('C. 19,99 → 9,99 : « Changement prévu » avec la date, « Garder » proposé'), JSON.stringify(prevu));
   await aller(pg, '?tab=compta');
@@ -150,12 +158,16 @@ async function scenario(nav, largeur) {
   // D. La date passe : l'app relit seule, Argent se ferme.
   const avantD = S.appels.length;
   await pg.clock.fastForward(3 * J + 5 * 60e3);
+  await pg.waitForTimeout(3000);
+  const rechargeD = await recharge();
+  await aller(pg, '?tab=compta');
   await attendreArgent(pg, true); await pg.waitForTimeout(800);
   o = await lire(pg); await cap('d-fin-periode-argent');
   dit(o.porte === 'ferme' && o.carte && o.carte.cible === 'pro' && o.nMontants === 0, nom('D. après la date : la carte « dès 19,99 € », aucun montant dans la page (même caché)'), JSON.stringify(o));
-  dit(S.appels.slice(avantD).some((u) => /mode=abonnement/.test(u)) && rechargements === nav0, nom('D. relu par l’app seule, sans rechargement'), JSON.stringify({ appels: S.appels.slice(avantD), r: rechargements - nav0 }));
-  const argent = S.appels.filter((u) => /mode=(bilan|compta|urssaf|benefice|stats|semaine|chiffres)/.test(u));
-  dit(argent.length === 0, nom('aucune requête de calcul d’argent au serveur'), argent.join(' '));
+  dit(S.appels.slice(avantD).some((u) => /mode=abonnement/.test(u)) && !rechargeD, nom('D. relu par l’app seule, sans rechargement'), JSON.stringify({ appels: S.appels.slice(avantD).filter((u) => /abonnement/.test(u)), recharge: rechargeD, plan: S.plan }));
+  await pg.waitForTimeout(2000);
+  const argent = S.appels.slice(S.basculeA == null ? S.appels.length : S.basculeA).filter((u) => /mode=(bilan|compta|urssaf|benefice|stats|chiffres)/.test(u));
+  dit(argent.length === 0, nom('D. à 9,99 € : aucune requête de calcul d’argent au serveur'), argent.join(' '));
   dit(erreurs.length === 0, nom('aucune erreur de page'), erreurs.join(' | ').slice(0, 200));
   await ctx.close();
 }

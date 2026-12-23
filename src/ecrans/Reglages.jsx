@@ -1,3 +1,4 @@
+import { PRIX_OFFRES_CENTIMES } from '../abonnement/offresInclus.js';   // (23 déc., lancement) « Tu passes à 9,99 € le … »
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
 import { revoirAideRecto } from '../impression/aideRecto.js';   // (22 déc.) « Revoir l'aide » recto verso
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
@@ -4846,7 +4847,7 @@ function MonAbonnement() {
         {!annule ? groupeFormule : null}
         {pc && !annule ? (
           <GroupeIos titre={tr('lc.abo.prevuTitre')} data-abo-prevu={pc.plan} data-abo-prevu-le={pc.le}>
-            <RangeeIos titre={tr('lc.abo.prevuLigne', { nom: tr('offres.nom.' + pc.plan), date: dateLisible(pc.le) })} detail={tr('lc.abo.prevuDetail')}/>
+            <RangeeIos titre={tr('lc.abo.prevuLigne', { nom: tr('offres.nom.' + pc.plan), prix: ((PRIX_OFFRES_CENTIMES[pc.plan] || 0) / 100).toFixed(2).replace('.', ','), date: dateLisible(pc.le) })} detail={tr('lc.abo.prevuDetail')}/>
             <RangeeIos titre={occupe === 'garder' ? tr('plans20.unInstant') : tr('lc.abo.garder', { nom: tr('offres.nom.' + e.plan) })} onClick={occupe ? undefined : garderOffre} data-abo-garder=""/>
           </GroupeIos>
         ) : null}

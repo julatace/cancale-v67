@@ -12,7 +12,7 @@ export default {
   "lc.abo.pasChange": "Nichts hat sich geändert. Versuch es gleich noch einmal.",
   "lc.abo.prevu": "Erledigt: Du wechselst am {date} zu {nom}.",
   "lc.abo.prevuDetail": "Bis dahin behältst du alles.",
-  "lc.abo.prevuLigne": "Wechsel zu {nom} am {date}",
+  "lc.abo.prevuLigne": "Wechsel zu {prix} € ({nom}) am {date}",
   "lc.abo.prevuSans": "Erledigt: Du wechselst am Ende des bezahlten Zeitraums zu {nom}.",
   "lc.abo.prevuTitre": "Geplante Änderung",
   "lc.aide.capture": "Bildschirmfoto anhängen",

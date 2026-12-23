@@ -12,7 +12,7 @@ export default {
   "lc.abo.pasChange": "Non è cambiato nulla. Riprova tra un attimo.",
   "lc.abo.prevu": "Fatto: passi a {nom} il {date}.",
   "lc.abo.prevuDetail": "Tieni tutto fino ad allora.",
-  "lc.abo.prevuLigne": "Passi a {nom} il {date}",
+  "lc.abo.prevuLigne": "Passi a {prix} € ({nom}) il {date}",
   "lc.abo.prevuSans": "Fatto: passi a {nom} alla fine del periodo pagato.",
   "lc.abo.prevuTitre": "Cambio previsto",
   "lc.aide.capture": "Allega uno screenshot",
