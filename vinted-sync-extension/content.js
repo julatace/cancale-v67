@@ -240,7 +240,7 @@
     if(m?.vrm!=='favoriPage'||window.top!==window)return false;
     if(sender?.id&&sender.id!==chrome.runtime.id)return false;
     if(!/^f[a-f0-9]{32}$/.test(String(m.id||''))||!['sonder','ouvrir','cloche_sonder','cloche_ouvrir'].includes(m.action))return false;
-    try{const u=new URL(m.cible);if(u.origin!==location.origin||u.protocol!=='https:'||!/^\/items\/[1-9]\d{0,19}\/[a-z_-]{1,40}\/new\/?$/.test(u.pathname)||! /^(?:www\.)?vinted\.(fr|com|it|de)$/.test(u.hostname)||u.href.length>2000||u.username||u.password)return false;}catch{return false;}
+    try{const u=new URL(m.cible);if(u.origin!==location.origin||u.protocol!=='https:'||!/^\/items\/[1-9]\d{0,19}\/[a-z_-]{1,40}\/new\/?$/.test(u.pathname)||! /^(?:www\.)?vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(u.hostname)||u.href.length>2000||u.username||u.password)return false;}catch{return false;}
     if(attentesFavoris.has(m.id)||attentesFavoris.size)return false;
     const timer=setTimeout(()=>{attentesFavoris.delete(m.id);sendResponse(null);},3000);
     attentesFavoris.set(m.id,r=>{
@@ -299,7 +299,7 @@
    releverParcours({type:'clic',balise:tags.includes(t.localName)?t.localName:'autre',role:['button','link','listitem'].includes(t.getAttribute('role'))?t.getAttribute('role'):'autre',nom:/^notifications?\b/.test(nom)?'notifications':/favori/.test(nom)?'favori':'autre',affichage:['contents','block','inline','inline-block','flex','grid','none'].includes(dis)?dis:'autre',attributs,route:url?parcoursRoute(url.href)||'autre':'autre',parametres:params,ancres:Math.min(10000,t.querySelectorAll('a[href]').length),exacts:a?Math.min(10000,[...document.querySelectorAll('a[href]')].filter(x=>x.href===a.href).length):0});
   }
   function demarrerParcoursPage(c){
-   if(window.top!==window||!/^https:\/\/(?:www\.)?vinted\.(fr|com|it|de)$/.test(location.origin)||typeof c.nonce!=='string'||!/^[a-f0-9-]{36}$/.test(c.nonce)||!Number.isFinite(c.fin)||c.fin<=Date.now()||c.fin>Date.now()+181000)return false;
+   if(window.top!==window||!/^https:\/\/(?:www\.)?vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(location.origin)||typeof c.nonce!=='string'||!/^[a-f0-9-]{36}$/.test(c.nonce)||!Number.isFinite(c.fin)||c.fin<=Date.now()||c.fin>Date.now()+181000)return false;
    arreterParcoursPage();parcoursActif={nonce:c.nonce,fin:c.fin};parcoursPage=location.href;
    document.addEventListener('click',clicParcours,true);
    releverParcours({type:'page',route:parcoursRoute(location.href)||'autre'});
@@ -317,4 +317,27 @@
   }
   // Resume only the tab explicitly selected by the user, after a full navigation.
   try{chrome.runtime.sendMessage({from:'vrm-parcours',action:'etat'},r=>{void chrome.runtime.lastError;if(r?.actif===true)demarrerParcoursPage(r);});}catch{}
+
+  // ── 5.775 (23 déc., `copieseule`) — DEUX EXTENSIONS VRM DANS LE MÊME NAVIGATEUR (le zip ET la boutique) ───────────
+  // Chaque copie s'annonce sur la page (son identifiant, son origine, sa version — rien d'autre, aucune donnée) et note
+  // celles qu'elle voit ; le fond décide laquelle agit (`copieGagne`, la même règle des deux côtés). Aucune requête.
+  // Le « moi » dit aussi au fond que le script de contenu TOURNE dans cet onglet (`navcompat` : un bloqueur qui l'empêche se voit).
+  try {
+    if (window.top === window) {
+      const COPIE = 'VRM_COPIE';
+      let moi = null, dites = 0;
+      const annoncer = () => { if (!moi || dites > 6) return; dites++; try { window.postMessage({ __tag: COPIE, id: moi.id, origine: moi.origine, version: moi.version }, location.origin); } catch (_) {} };
+      window.addEventListener('message', (ev) => {
+        try {
+          if (ev.source !== window || ev.origin !== location.origin) return;
+          const d = ev.data; if (!d || d.__tag !== COPIE || !extVivante()) return;
+          if (!/^[a-p]{32}$/.test(String(d.id || '')) || d.id === chrome.runtime.id) return;
+          chrome.runtime.sendMessage({ from: 'vrm-copie', action: 'vue', id: String(d.id), origine: d.origine === 'boutique' ? 'boutique' : 'main', version: String(d.version || '').slice(0, 20) }, () => { void chrome.runtime.lastError; });
+          if (!d.reponse && moi) { try { window.postMessage({ __tag: COPIE, id: moi.id, origine: moi.origine, version: moi.version, reponse: true }, location.origin); } catch (_) {} }
+        } catch (_) {}
+      }, false);
+      chrome.runtime.sendMessage({ from: 'vrm-copie', action: 'moi' }, (r) => { void chrome.runtime.lastError; if (r && r.ok && r.id) { moi = { id: r.id, origine: r.origine, version: r.version }; annoncer(); } });
+      minuterieVivante(annoncer, 5 * 60000);
+    }
+  } catch (_) {}
 })();

@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// CHANGER D'OFFRE SOI-MÊME — MONTÉE, DESCENTE, PAUSE, PORTAIL (23 déc., lancement — Julien, mot pour mot :
+// CHANGER D'OFFRE SOI-MÊME — MONTÉE, DESCENTE, PORTAIL (la pause : api/_lib/pause-regle.js) (23 déc., lancement — Julien, mot pour mot :
 // « pouvoir upgrader, pouvoir descendre d'abonnement ; si j'augmente, je dois avoir toutes les fonctionnalités que j'ai
 // payées ; si je redescends à 10 €, je perds ce que j'avais et je n'ai que celles à 10 € »).
 // Récit : docs/passation/2026-12-23-lancement.md.
@@ -19,19 +19,12 @@
 // ⚠️ LA VÉRITÉ EST LE SERVEUR : le plan est toujours relu du prix de SON abonnement chez Stripe (webhook, route
 //    `abonnement`) ; jamais d'un champ du navigateur. Rien de ses données n'est supprimé à une descente : ce qui sort
 //    de l'offre passe en aperçu (CGV, src/abonnement/apercu.js).
-// ⚠️ LA PAUSE (un mois, offre MENSUELLE seulement, une fois par 6 mois) : `pause_collection: void` chez Stripe — aucun
-//    prélèvement pendant la pause, et VRM passe en aperçu (le webhook range le statut `paused`, qui n'est pas un
-//    abonnement vivant). Elle reprend seule à la date dite, ou sur SON toucher « Reprendre ».
-// Pur sauf `appliquerChangement`, `pauser` et `assurerConfigurationPortail`, qui reçoivent `stripeApi` (injecté :
+// Pur sauf `appliquerChangement` et `assurerConfigurationPortail`, qui reçoivent `stripeApi` (injecté :
 // le banc les exécute sur un Stripe simulé, aucun appel réel).
 // ══════════════════════════════════════════════════════════════════════════════
 
 // Le rang d'une offre : ce qu'elle ouvre. `solo` (ancien, 15 €) = une plateforme, tout VRM ⇒ rang de `pro`.
 export const RANG_OFFRE = Object.freeze({ gratuit: 0, extension: 1, solo: 2, pro: 2, illimite: 3 });
-export const JOURS_ENTRE_PAUSES = 182;      // « une fois par 6 mois »
-export const JOURS_PAUSE = 30;               // un mois
-export const META_PAUSE = 'vrm_pause_le';    // la date de la dernière pause (métadonnée de SON abonnement)
-const JOUR_MS = 86400000;
 
 // 'monte' · 'descend' · 'meme' · null (pas su : rien ne change).
 export function sensChangement({ planActuel, intervalleActuel, planCible, intervalleCible }) {
@@ -79,25 +72,6 @@ export function phasesDescente({ prixActuel, prixCible, debut, fin, metadata = {
   };
 }
 
-// La pause : permise ? { ok } ou { ok:false, raison, le? }. `derniere` = date ISO de la dernière pause (métadonnée).
-export function pausePermise({ statut, intervalle, annule, enPause, derniere, maintenant = Date.now() }) {
-  if (enPause) return { ok: false, raison: 'deja' };
-  if (statut !== 'active') return { ok: false, raison: 'statut' };
-  if (annule) return { ok: false, raison: 'resilie' };
-  if (intervalle !== 'month') return { ok: false, raison: 'annuel' };
-  const t = Date.parse(derniere || '');
-  if (Number.isFinite(t) && maintenant - t < JOURS_ENTRE_PAUSES * JOUR_MS) return { ok: false, raison: 'six-mois', le: new Date(t + JOURS_ENTRE_PAUSES * JOUR_MS).toISOString() };
-  return { ok: true };
-}
-// L'état de pause lu sur SON abonnement : { reprendLe (ISO) } ou null.
-export function pauseDe(sub) {
-  const p = sub && sub.pause_collection;
-  if (!p || typeof p !== 'object') return null;
-  const r = Number(p.resumes_at);
-  return { reprendLe: Number.isFinite(r) && r > 0 ? new Date(r * 1000).toISOString() : null };
-}
-// Le statut RANGÉ dans `abonnements` : une pause de prélèvement n'est pas un abonnement vivant (aperçu).
-export const statutRange = (sub) => (sub && sub.pause_collection && String(sub.status || '') === 'active' ? 'paused' : String((sub && sub.status) || 'incomplete'));
 
 // ── LE PORTAIL CLIENT : sa configuration, limitée aux prix ACTUELS de la grille ─────────────────────────────────
 // `prix` : [{ id, product }] — les prix OUVERTS (mensuels et annuels), lus chez Stripe par le serveur.
@@ -206,16 +180,3 @@ export async function appliquerChangement({ sub, actuel, cible, intervalleCible,
   return { ok: true, effet: 'fin-periode', le: new Date(fin * 1000).toISOString() };
 }
 
-// Pause ou reprise (Stripe injecté). Rend { ok, reprendLe? , erreur? }.
-export async function pauser({ sub, reprendre = false, maintenant = Date.now(), stripeApi, cle }) {
-  if (reprendre) {
-    const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, { pause_collection: '' }, `${cle}-reprise`);
-    return r && r.ok ? { ok: true } : { ok: false, erreur: 'stripe' };
-  }
-  const reprend = Math.floor((maintenant + JOURS_PAUSE * JOUR_MS) / 1000);
-  const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, {
-    pause_collection: { behavior: 'void', resumes_at: reprend },
-    metadata: { [META_PAUSE]: new Date(maintenant).toISOString() },
-  }, `${cle}-pause`);
-  return r && r.ok ? { ok: true, reprendLe: new Date(reprend * 1000).toISOString() } : { ok: false, erreur: 'stripe' };
-}

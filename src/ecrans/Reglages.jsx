@@ -22,6 +22,20 @@ const buildLisible = () => { if (BUILD_ID === 'inconnue' || langueCourante() ===
 const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8).replace(/[-_]+$/, '') : ''; /* (15 déc.) jamais « Df66Axq- » : le code court ne finit pas par un tiret */ return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: buildLisible(), code }) : buildLisible(); };
 const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   // (5 déc., audit-site-3) l'espace démo du propriétaire
 const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));   // (4 déc., chantier F1) « Offres acceptées seules »
+// (23 déc., ext-conseils, idées 7 et 8 de « Les 8 ») chargés à la demande, jamais au démarrage.
+const VenirDe = lazySur(() => import('../venirDe/VenirDe.jsx'));
+const AideExtension = lazySur(() => import('../aideExtension/AideExtension.jsx'));
+// Ce que « Venir de » lit et écrit : SA base seulement (ses annonces moissonnées, sa ligne de réglages) — aucune lecture Vinted.
+const DEP_VENIR_DE = {
+  base: SUPABASE_URL, headers: () => sbAuth(), owner: () => AUTH.user?.id, load, cleNum,
+  confirmer: (o) => askConfirm(o),
+  lireAnnonces: async (acc) => {
+    if (!acc) return null;
+    try { const r = await fetchVintedListings(acc, 1, { moissonSeule: true }); if (!r || !r.ok || !Array.isArray(r.items)) return null;
+      return r.items.map((it) => ({ id: it.id, title: it.title || '', price: it.price }));
+    } catch (_) { return null; }
+  },
+};
 const VacancesPartout = lazySur(() => import('../vacances/VacancesPartout.jsx'));   // (9 déc., lot mode-vacances) partout en un geste ; remplace `VacancesAgir` (24 nov.)
 import '../natif/ecrans/parametres-visuel.css';   // (24 nov., visuel-argent) médaillons des sections, interrupteurs clairs
 import { useEssentiel } from '../AttenteEcran.jsx';   // (9 déc., rien-ne-bouge)
@@ -105,7 +119,7 @@ import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReg
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, FORMES as FORMES_ETIQUETTE, QUESTIONS as QUESTIONS_ETIQUETTE, ANNONCE_EXEMPLE, lireReglageEtiquette, etiquetteDe, poserEtiquette, proposition as propositionEtiquette } from '../etiquetteNumero.js';
 import { bilanThermique } from '../App.jsx';   // (11 nov., lot thermique) ce que l'aperçu a fait
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, mesureCoupee as mesureCoupeeLue } from '../mesureDemarrage.js';   // (16 nov., satisfaction-clients)
-import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse } from '../App.jsx';
+import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, fetchVintedListings, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse, askChoix } from '../App.jsx';
 
 // (8 nov.) En tête (hors des morceaux recollés) : App.jsx importe déjà ces deux noms ; recollé
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
@@ -116,7 +130,6 @@ import { RecapPaiement } from '../abonnement/RecapPaiement.jsx';   // (23 déc.)
 import { OffresSoloPro, phraseEssai, joursEssai } from '../abonnement/OffresVitrine.jsx';
 import { illimiteOuvertAuxClients } from '../../api/_lib/plan-regle.js';
 import { sensChangement } from '../../api/_lib/changement-offre.js';   // (23 déc., lancement) monter tout de suite, descendre en fin de période
-const RAISONS_PAUSE = ['annuel', 'six-mois', 'resilie', 'deja', 'statut'];   // (23 déc., lancement) raisons d'une pause refusée (api/_lib/changement-offre.js pausePermise)
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc. soir) « Choisis ton offre »   // (21 déc.) les offres à l'écran, hors du démarrage
 import { lignesQuotas, ligneComptes, offreSuivante } from '../abonnement/offresApp.js';   // (20 déc.) « 3/5 ce mois-ci » du Gratuit ; (21 déc.) comptes Vinted, offre suivante
 import { ProposerOffre } from '../abonnement/ProposerOffre.jsx';   // (21 déc. nuit) LA proposition d'offre de l'app
@@ -131,6 +144,7 @@ import { prendreDemandeResiliation } from '../abonnement/resilierDirect.js';   /
 
 // (8 nov.) « Vérifier mon installation » : le même contrôle que le guide de démarrage (src/guideDemarrage.js).
 import { VerifierInstallationApp } from '../App.jsx';
+import { ChoixVoirComme } from '../abonnement/VoirComme.jsx';   // (23 déc.) « Voir comme », propriétaire seul
 
 // ⟦← App.jsx #1⟧
 import SuiviComptes from '../SuiviComptes.jsx';
@@ -208,7 +222,7 @@ import {conflitAdresseCompte} from '../receptionEmail.js';
 // ⟦← App.jsx #8⟧
 import EspaceEmails from '../EspaceEmails.jsx';
 // ⟦← App.jsx #9⟧
-import { feuillesExport, fichiersExport, zipStocke, nomExport } from "../exportDonnees.js";
+import { feuillesExport, fichiersExport, zipStocke, nomExport, fichierSheets, FEUILLES_SHEETS } from "../exportDonnees.js";
 import { toutesMesDonnees } from "../exportRgpd.js";
 import { SauvegardeDonnees } from '../SauvegardeDonnees.jsx';
 import { lecteurPdfBordereau, lireSauvegarde, zipSauvegarde } from '../sauvegardeDonnees.js';   // (15 nov., lot argent-plus) « Télécharger toutes mes données »   // (12 nov.) RGPD : toutes ses données
@@ -1740,6 +1754,35 @@ async function exporterMesDonnees() {
     else acc.fini({ nom: nomExport() });
   } catch (e) { acc.echec(e, { reessayer: () => exporterMesDonnees() }); }
 }
+// ── (22 déc., concurrents-vinted) « OUVRIR DANS GOOGLE SHEETS » ─────────────
+// Les MÊMES feuilles que « Exporter mes données » (`feuillesExport`, aucun calcul), une par fichier CSV au format que Google Sheets
+// importe sans question (virgule, point décimal : `csvSheets`). Rien ne part chez Google : le fichier est téléchargé, la feuille
+// vierge s'ouvre (sheets.new), il l'importe lui-même (Fichier → Importer).
+function ExportSheets() {
+  const [enCours, setEnCours] = useState('');
+  const telecharger = async (nom) => {
+    if (enCours) return; setEnCours(nom);
+    try {
+      const f = fichierSheets(feuillesExport(await sourcesExportDonnees()), nom);
+      if (!f) { toast(tr('sheets.rate')); return; }
+      telechargerFichier(new Blob([f.texte], { type: 'text/csv;charset=utf-8' }), f.nom, 'text/csv');
+      toast(tr('sheets.fait', { nom: f.nom }));
+    } catch (_) { toast(tr('sheets.rate')); }
+    finally { setEnCours(''); }
+  };
+  return (
+    <div data-export-sheets="">
+      <p className="vrm-np-relance" style={{ marginTop: 0 }}>{tr('sheets.mode')}</p>
+      {FEUILLES_SHEETS.map((k) => (
+        <div key={k} className="vrm-np-ligne">
+          <span className="vrm-np-lib">{tr('sheets.f.' + k)}</span>
+          <BoutonNatif variante="secondaire" indisponible={!!enCours && enCours !== k} chargement={enCours === k} onClick={() => telecharger(k)} attrs={{ 'data-export-sheets-feuille': k }}>{tr('sheets.telecharger')}</BoutonNatif>
+        </div>
+      ))}
+      <div className="vrm-np-ligne"><a className="sb-lien" href="https://sheets.new" target="_blank" rel="noopener noreferrer" data-export-sheets-ouvrir="">{tr('sheets.ouvrir')}</a></div>
+    </div>
+  );
+}
 // ⟦← App.jsx #35⟧
 
 // ── LES E-MAILS DE L'ESSAI GRATUIT (5 nov., api/_lib/relances-essai.js) ─────
@@ -2993,10 +3036,16 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       !(sansSourisR && etroit) && { id:'raccourcis-clavier', type:'action', ic:'clavier', lib:tr('reglages.raccourcis-clavier.lib'), desc:tr('reglages.raccourcis-clavier.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:raccourcis-clavier')); } catch (_) {} }, data:{ 'data-reglage-raccourcis-clavier':'' } },
     ]},
     { id:'sauvegarde', avance:true, titre:tr('reglages.groupe.sauvegarde'), items:[
+      // (23 déc., Julien : « un mode gratuit, 9,99, 19,99 et 24,99 … on est que sur mon compte administrateur ») « Voir comme » : propriétaire seul (le serveur refuse tout autre compte).
+      proprioInst && { id:'voir-comme', type:'panneau', nu:true, ic:'eye', lib:tr('vc.titre'), desc:tr('vc.desc'), data:{ 'data-reglage-voir-comme':'' }, el:<ChoixVoirComme ecran="reglages"/> },
       { id:'securite', type:'panneau', ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
       { id:'donnees', type:'action', ic:'doc', lib:tr('reglages.donnees.lib'), desc:tr('reglages.donnees.desc'), onClick:exporterMesDonnees, data:{ 'data-exporter-donnees':'' } },
+      // (22 déc., concurrents-vinted) « Ouvrir dans Google Sheets » : un CSV par feuille, prêt à importer, à côté de l'export.
+      { id:'sheets', type:'panneau', ic:'tableur', lib:tr('sheets.lib'), desc:tr('sheets.desc'), data:{ 'data-reglage-sheets':'' }, el:<ExportSheets/> },
       // (11 nov.) Il arrive d'un tableur ou d'un autre logiciel : son stock (N°, emplacement, prix d'achat) et ses ventes passées.
       { id:'importer', type:'panneau', nu:true, ic:'copy', lib:tr('reglages.importer.lib'), desc:tr('reglages.importer.desc'), data:{ 'data-reglage-importer':'' }, el:<ImporterSetting/> },
+      // (23 déc., idée 7 de « Les 8 ») Venir de Vintex ou Bleam : messages types, prix mini PAR IDENTIFIANT d'annonce, rythme — aperçu avant d'écrire (src/venirDe/).
+      { id:'venir-de', type:'panneau', nu:true, ic:'entrer', lib:tr('vdi.lib'), desc:tr('vdi.desc'), data:{ 'data-reglage-venir-de':'' }, el:<React.Suspense fallback={null}><VenirDe comptes={comptes||[]} dep={DEP_VENIR_DE}/></React.Suspense> },
       { id:'export', type:'action', ic:'archive', lib:tr('reglages.export.lib'), desc:tr('reglages.export.desc'), onClick:onExport, data:{ 'data-reglage-sauvegarde':'' } },
       // (11 nov.) Revenir en arrière : des points posés tout seuls (avant une action en série, un
       // import, chaque jour) ou une sauvegarde complète ⇒ aperçu précis ⇒ choisir quoi ⇒ confirmer (src/restauration.js).
@@ -3023,6 +3072,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     {id:'aide',titre:tr('reglages.groupe.aide'),items:[
       // (20 nov.) « Bien démarrer » : le parcours de 5 minutes (src/parcoursNouveau/Demarrage.jsx), rouvert à son sommaire.
       { id:'bien-demarrer', type:'action', ic:'drapeau', lib:tr('dm.reglage.lib'), desc:<OuJenSuisParcours/>, descCourte:true, onClick:()=>{ try { window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'sommaire' })); } catch (_) {} }, data:{ 'data-reglage-bien-demarrer':'' } },
+      // (23 déc., idée 8 de « Les 8 ») L'aide de l'extension, hors ligne, avec recherche ; la même que le panneau (src/aideExtension/).
+      { id:'aide-extension', type:'panneau', nu:true, ic:'livre', lib:tr('aidext.lib'), desc:tr('aidext.desc'), data:{ 'data-reglage-aide-extension':'' }, el:<React.Suspense fallback={null}><AideExtension/></React.Suspense> },
       // (8 nov.) Un geste : extension (présente, version, connectée à CE compte), comptes, boîte e-mail, dernière relecture — et ce qui manque.
       { id:'verifier', type:'panneau', nu:true, ic:'scan', lib:tr('reglages.verifier.lib'), desc:tr('reglages.verifier.desc'), data:{ 'data-reglage-verifier':'' }, el:<VerifierInstallationApp comptes={comptes} onNav={setTab} seule/> },
       // (2 nov.) La visite en bulles, rejouée sur son clic (src/VisiteBulles.jsx).
@@ -3701,6 +3752,22 @@ async function choisirResiliation(reprendre) {
     if (r.ok && j && j.ok) return { ok: true, annuleFinPeriode: !!j.annuleFinPeriode, finPeriode: j.finPeriode || null };
     return { ok: false, message: (j && j.message) || "Stripe n'a pas répondu. Réessaie dans un instant." };
   } catch (_) { return { ok: false, message: 'Pas de connexion. Réessaie dans un instant.' }; }
+}
+// (23 déc., Julien : « Oui, 1 à 3 mois ») LA PAUSE : la demander (1, 2 ou 3 mois) ou la retirer (« Reprendre maintenant »,
+// « Annuler la pause »). Le serveur décide tout (api/_lib/pause-abonnement.js) ; ici, la réponse seulement.
+async function demanderPause(mois) {
+  try {
+    const r = await fetch('/api/compte?mode=pause', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ mois }) });
+    const j = await r.json().catch(() => ({}));
+    return r.ok && j && j.ok ? { ok: true } : { ok: false, raison: (j && j.raison) || null, message: (j && j.message) || null };
+  } catch (_) { return { ok: false, message: null }; }
+}
+async function retirerPause() {
+  try {
+    const r = await fetch('/api/compte?mode=reprendre-pause', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: '{}' });
+    const j = await r.json().catch(() => ({}));
+    return r.ok && j && j.ok ? { ok: true, enCours: !!j.enCours } : { ok: false, message: (j && j.message) || null };
+  } catch (_) { return { ok: false, message: null }; }
 }
 const montantLisible = (n, devise) => {
   if (!Number.isFinite(Number(n))) return '—';
@@ -4590,10 +4657,59 @@ function MonAbonnement() {
   // (publié par elle) se relit ici tout de suite ; et les comptes des autres plateformes
   // (lus seulement en Solo) disent quelles rangées montrer.
   React.useEffect(() => suivreAbonnement((x) => { if (x && typeof x === 'object' && x.ok !== false) setE((p) => (p ? { ...p, plateformeSolo: x.plateformeSolo !== undefined ? x.plateformeSolo : p.plateformeSolo } : p)); }), []);
+  // (23 déc.) Le montant prélevé à la reprise : celui que le serveur a lu de SON abonnement (remise à vie comprise), sinon
+  // le prix de son abonnement ; jamais un montant deviné.
+  const montantReprise = (pz) => (pz && pz.montant ? montantLisible(pz.montant.centimes / 100, pz.montant.devise) : (etatAbonnement(e).prixAbonnement || '—'));
+  // « Plutôt faire une pause ? » — proposée UNIQUEMENT ici, dans le parcours de résiliation, à un abonnement qui y a droit.
+  // Rend true si une pause a été posée (la résiliation s'arrête là), false pour continuer vers « Résilier », null = rien.
+  const proposerPause = async () => {
+    const pp = etatAbonnement(e).pausePossible;
+    if (!pp || !pp.ok || !pp.propositions.length) return false;
+    const choix = await askChoix({ title: tr('abopause.offre.titre'), desc: tr('abopause.offre.desc'),
+      options: [...pp.propositions.map((q) => [String(q.mois), tr(q.mois === 1 ? 'abopause.offre.un' : 'abopause.offre.n', { n: q.mois, date: dateLisible(q.prelevement) })]), ['resilier', tr('abopause.offre.non')]],
+      cancel: tr('abopause.garder') });
+    if (choix == null) return null;
+    if (choix === 'resilier') return false;
+    const q = pp.propositions.find((x) => String(x.mois) === String(choix));
+    if (!q) return null;
+    const oui = await askConfirm({ title: tr(q.mois === 1 ? 'abopause.conf.titreUn' : 'abopause.conf.titre', { n: q.mois }),
+      desc: tr('abopause.conf.desc', { debut: dateLisible(q.debut), reprise: dateLisible(q.prelevement), prix: montantReprise(q) }),
+      ok: tr('abopause.conf.ok'), cancel: tr('abopause.garder') });
+    if (!oui) return null;
+    setOccupe('pause'); setMsg('');
+    const r = await demanderPause(q.mois);
+    setOccupe('');
+    if (!r.ok) { setMsg(r.message || tr('abopause.erreur')); return null; }
+    const x = await lireAbonnement({ frais: true }).catch(() => null);
+    if (x) { setE(x); publierAbonnement(x); }
+    toast(tr('abopause.posee', { date: dateLisible(q.prelevement) }));
+    return true;
+  };
+  const reprendreDePause = async () => {
+    const pz = etatAbonnement(e).pause;
+    if (!pz) return;
+    const oui = await askConfirm(pz.enCours
+      ? { title: tr('abopause.reprendre.titre'), desc: tr('abopause.reprendre.desc', { prix: montantReprise(pz) }), ok: tr('abopause.reprendre.ok'), cancel: tr('abopause.annulerGeste') }
+      : { title: tr('abopause.annuler.titre'), desc: tr('abopause.annuler.desc', { date: e && e.finPeriode ? dateLisible(e.finPeriode) : '—' }), ok: tr('abopause.annuler.ok'), cancel: tr('abopause.annulerGeste') });
+    if (!oui) return;
+    setOccupe('reprendre-pause'); setMsg('');
+    const r = await retirerPause();
+    setOccupe('');
+    if (!r.ok) { setMsg(r.message || tr('abopause.erreur')); return; }
+    const x = await lireAbonnement({ frais: true }).catch(() => null);
+    if (x) { setE(x); publierAbonnement(x); }
+    toast(tr(r.enCours ? 'abopause.reprise' : 'abopause.annulee'));
+  };
   const resilierOuReprendre = async (reprendre) => {
+    if (!reprendre && !enEssai) {
+      const p = await proposerPause();
+      if (p !== false) return;
+    }
     if (!reprendre) {
       const fin = e && e.finPeriode ? dateLisible(e.finPeriode) : 'la fin du mois payé';
-      const oui = await askConfirm({ title: enEssai ? 'Résilier ton essai ?' : 'Résilier ton abonnement ?',
+      // (23 déc.) En pause : rien n'est prélevé jusqu'à la fin, et l'abonnement s'arrête au lieu de reprendre.
+      const enPause = etatAbonnement(e).etat === 'pause';
+      const oui = await askConfirm(enPause ? { title: tr('abopause.resilierConf.titre'), desc: tr('abopause.resilierConf.desc'), ok: tr('abopause.resilier'), cancel: tr('abopause.garder'), danger: true } : { title: enEssai ? 'Résilier ton essai ?' : 'Résilier ton abonnement ?',
         desc: enEssai
           ? `Tu gardes VRM jusqu'au ${fin}, et rien ne sera prélevé : aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`
           : `Tu gardes VRM jusqu'au ${fin}, et aucun autre prélèvement ne partira. Tes données restent intactes. Tu peux changer d'avis jusqu'à cette date.`,
@@ -4662,23 +4778,6 @@ function MonAbonnement() {
       const x = await lireAbonnement({ frais: true }).catch(() => null);
       if (x) { setE(x); publierAbonnement(x); }
       if (r.ok && j && j.ok) toast(tr('lc.abo.garde', { nom: tr('offres.nom.' + e.plan) })); else setMsg((j && j.message) || tr('lc.abo.pasChange'));
-    } catch (_) { setMsg(tr('lc.abo.pasChange')); }
-    setOccupe('');
-  };
-  // (23 déc., lancement) LA PAUSE : un mois sans prélèvement (offre mensuelle, une fois tous les 6 mois) ; VRM en aperçu pendant ce temps.
-  const pauserAbo = async (reprendre) => {
-    if (!reprendre) {
-      const oui = await askConfirm({ title: tr('lc.pause.conf.titre'), desc: tr('lc.pause.conf.desc'), ok: tr('lc.pause.conf.ok'), cancel: tr('plans20.annuler') });
-      if (!oui) return;
-    }
-    setOccupe(reprendre ? 'reprendre-pause' : 'pause'); setMsg('');
-    try {
-      const r = await fetch('/api/compte?mode=pause', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: reprendre ? 'reprendre' : 'pause' }) });
-      const j = await r.json().catch(() => ({}));
-      const x = await lireAbonnement({ frais: true }).catch(() => null);
-      if (x) { setE(x); publierAbonnement(x); }
-      if (r.ok && j && j.ok) toast(reprendre ? tr('lc.pause.reprise') : tr('lc.pause.faite', { date: j.reprendLe ? dateLisible(j.reprendLe) : '—' }));
-      else setMsg(j && j.raison ? tr('lc.pause.refus.' + (RAISONS_PAUSE.includes(j.raison) ? j.raison : 'statut'), { date: j.le ? dateLisible(j.le) : '—' }) : ((j && j.message) || tr('lc.abo.pasChange')));
     } catch (_) { setMsg(tr('lc.abo.pasChange')); }
     setOccupe('');
   };
@@ -4802,19 +4901,6 @@ function MonAbonnement() {
     </GroupeIos>
   );
   const pc = e && e.prochainChangementOffre && e.prochainChangementOffre.plan && e.prochainChangementOffre.le ? e.prochainChangementOffre : null;
-  // (23 déc., lancement) EN PAUSE : aucun prélèvement, VRM en aperçu ; « Reprendre maintenant » (un toucher).
-  if (e && e.statut === 'paused' && e.pause) {
-    return (<>
-      <div data-abonnement="pause" data-abonnement-etat="pause">
-        <Tete etat={tr('lc.pause.etat')} titre={e.pause.reprendLe ? tr('lc.pause.jusqua', { date: dateLisible(e.pause.reprendLe) }) : tr('lc.pause.enPause')} phrase={tr('lc.pause.phrase')}>
-          <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={() => pauserAbo(true)} data-abo-reprendre-pause="">{occupe === 'reprendre-pause' ? tr('plans20.unInstant') : tr('lc.pause.reprendre')}</Bouton></div>
-        </Tete>
-        {groupePaiement}
-        {erreur}
-      </div>
-      {listeFactures}
-    </>);
-  }
   if (et.etat === 'essai' || et.etat === 'essai-resilie' || et.etat === 'actif' || et.etat === 'resilie') {
     const annule = !!e.annuleFinPeriode;
     const fin = e.finPeriode ? dateLisible(e.finPeriode) : '';
@@ -4830,9 +4916,15 @@ function MonAbonnement() {
       tete = <Tete etat="Essai gratuit · résilié" titre={fin ? `Fin le ${fin}` : 'Essai résilié'} phrase={`Résilié : VRM reste ouvert jusqu'au ${fin || 'la fin de l’essai'}, et rien ne sera prélevé. ${apresFin}`}/>;
     } else if (annule) {
       tete = <Tete etat="Abonnement résilié" titre={fin ? `Fin le ${fin}` : 'Résilié'} phrase={`Résilié : VRM reste ouvert jusqu'au ${fin || 'la fin du mois payé'}, aucun autre prélèvement. ${apresFin}`}/>;
+    } else if (et.pause && !et.pause.enCours) {
+      // (23 déc.) UNE PAUSE PRÉVUE : elle commence à la fin du mois payé ; les dates et le montant de la reprise, lus du serveur.
+      tete = <Tete etat={tr('abopause.prevue.etat')} titre={<span data-pause-titre="prevue">{tr('abopause.prevue.titre', { debut: dateLisible(et.pause.debut), reprise: dateLisible(et.pause.prelevement) })}</span>}
+        phrase={<span data-pause-reprise="">{tr('abopause.prevue.phrase', { date: dateLisible(et.pause.prelevement), prix: montantReprise(et.pause) })}</span>}>
+        <div className="vrm-abo-actions"><Bouton variante="secondaire" disabled={!!occupe} onClick={reprendreDePause} data-pause-annuler="">{occupe === 'reprendre-pause' ? tr('abopause.instant') : tr('abopause.annuler.ok')}</Bouton></div>
+      </Tete>;
     } else {
       tete = <Tete etat={tr('ta17.d.abo.ton')} titre={<span data-prix-abonnement={prix ? '' : undefined}>Abonné{prix ? ` · ${prix}` : ''}</span>}
-        phrase={fin ? `Prochain prélèvement le ${fin}.` : 'Sans engagement, résiliable à tout moment.'}/>;
+        phrase={<>{fin ? `Prochain prélèvement le ${fin}.` : 'Sans engagement, résiliable à tout moment.'} <span data-prix-gele="">{tr('abopause.prixGele')}</span></>}/>;
     }
     return (<>
       <div data-abonnement="actif" data-abonnement-etat={et.etat} data-resilie={annule ? '' : undefined} data-essai-jours={enEssai && Number.isInteger(et.jours) ? et.jours : undefined}>
@@ -4844,24 +4936,46 @@ function MonAbonnement() {
             <Bouton variante="primaire" plein disabled={!!occupe} onClick={() => resilierOuReprendre(true)}  style={{ marginTop: 12 }}>{occupe === 'reprendre' ? 'Un instant…' : 'Reprendre mon abonnement'}</Bouton>
           </div>
         )}
-        {!annule ? groupeFormule : null}
-        {pc && !annule ? (
+        {!annule && !et.pause ? groupeFormule : null}
+        {pc && !annule && !et.pause ? (
           <GroupeIos titre={tr('lc.abo.prevuTitre')} data-abo-prevu={pc.plan} data-abo-prevu-le={pc.le}>
             <RangeeIos titre={tr('lc.abo.prevuLigne', { nom: tr('offres.nom.' + pc.plan), prix: ((PRIX_OFFRES_CENTIMES[pc.plan] || 0) / 100).toFixed(2).replace('.', ','), date: dateLisible(pc.le) })} detail={tr('lc.abo.prevuDetail')}/>
             <RangeeIos titre={occupe === 'garder' ? tr('plans20.unInstant') : tr('lc.abo.garder', { nom: tr('offres.nom.' + e.plan) })} onClick={occupe ? undefined : garderOffre} data-abo-garder=""/>
           </GroupeIos>
         ) : null}
         {groupePaiement}
-        {!annule && !enEssai && e.pausePossible ? (
-          <GroupeIos titre={tr('lc.pause.titre')} pied={e.pausePossible.ok ? tr('lc.pause.pied') : tr('lc.pause.refus.' + (RAISONS_PAUSE.includes(e.pausePossible.raison) ? e.pausePossible.raison : 'statut'), { date: e.pausePossible.le ? dateLisible(e.pausePossible.le) : '—' })}>
-            <RangeeIos titre={occupe === 'pause' ? tr('plans20.unInstant') : tr('lc.pause.bouton')} onClick={occupe || !e.pausePossible.ok ? undefined : () => pauserAbo(false)} data-abo-pause={e.pausePossible.ok ? 'possible' : e.pausePossible.raison}/>
-          </GroupeIos>
-        ) : null}
         {!annule && (
           <GroupeIos titre={tr('td.t.resiliation')} pied={enEssai
             ? `Pendant l'essai : rien n'est prélevé, VRM reste ouvert jusqu'au ${fin || 'dernier jour'}. ${apresFin}`
             : `Effet à la fin de la période payée${fin ? `, le ${fin}` : ''}, plus aucun prélèvement.`}>
             <RangeeIos titre={occupe === 'resilier' ? 'Un instant…' : 'Résilier'} onClick={occupe ? undefined : () => resilierOuReprendre(false)} data-rangee-resilier=""/>
+          </GroupeIos>
+        )}
+        {rappel}
+        {erreur}
+        {test}
+        {pied}
+      </div>
+      {listeFactures}
+    </>);
+  }
+  // (23 déc., Julien : « Oui, 1 à 3 mois ») EN PAUSE : rien n'est prélevé, VRM en aperçu (comme sans abonnement), les données
+  // intactes. La date et le montant de la reprise (SON prix gelé, sa remise à vie comprise), « Reprendre maintenant », et la
+  // résiliation reste possible (aucun prélèvement ne partira).
+  if (et.etat === 'pause') {
+    const pz = et.pause;
+    const finP = e.finPeriode ? dateLisible(e.finPeriode) : '';
+    return (<>
+      <div data-abonnement="pause" data-abonnement-etat="pause" data-resilie={e.annuleFinPeriode ? '' : undefined}>
+        <Tete etat={tr('abopause.etat')} titre={<span data-pause-titre="en-cours">{pz ? tr('abopause.titre', { date: dateLisible(pz.prelevement) }) : tr('abopause.etat')}</span>}
+          phrase={<span data-pause-reprise="">{e.annuleFinPeriode ? tr('abopause.phraseResilie', { date: finP || '—' }) : pz ? tr('abopause.phrase', { date: dateLisible(pz.prelevement), prix: montantReprise(pz) }) : tr('abopause.phraseSansDate')}</span>}>
+          {pz && !e.annuleFinPeriode ? <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={reprendreDePause} data-pause-reprendre="">{occupe === 'reprendre-pause' ? tr('abopause.instant') : tr('abopause.reprendre.ok')}</Bouton></div> : null}
+        </Tete>
+        <div className="vrm-ios-groupe-pied" data-prix-gele="" style={{ margin: '8px 16px 0' }}>{tr('abopause.prixGele')}</div>
+        {groupePaiement}
+        {!e.annuleFinPeriode && (
+          <GroupeIos titre={tr('td.t.resiliation')} pied={tr('abopause.resilierPied')}>
+            <RangeeIos titre={occupe === 'resilier' ? tr('abopause.instant') : tr('abopause.resilier')} onClick={occupe ? undefined : () => resilierOuReprendre(false)} data-rangee-resilier=""/>
           </GroupeIos>
         )}
         {rappel}

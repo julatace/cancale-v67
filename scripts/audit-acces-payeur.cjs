@@ -86,7 +86,8 @@ const MODES = {
   equipe: ['base', null, 'fonctions SQL 016 : vrm_acces_pour'], communaute: ['base', null, 'fonctions SQL 018-047 : vrm_acces_pour'],
   // libre : permis sans abonnement, chacun sa raison
   abonnement: ['libre', null, 'lire son abonnement'], checkout: ['libre', null, 'payer'], portail: ['libre', null, 'gérer son paiement'],
-  'changer-plan': ['libre', null, 'changer d’offre'], pause: ['libre', null, 'mettre son abonnement en pause (23 déc.)'], resilier: ['libre', null, 'résilier'], reprendre: ['libre', null, 'reprendre'],
+  'changer-plan': ['libre', null, 'changer d’offre'], resilier: ['libre', null, 'résilier'], reprendre: ['libre', null, 'reprendre'],
+  pause: ['libre', null, 'mettre en pause (23 déc.)'], 'reprendre-pause': ['libre', null, 'reprendre après une pause'],
   factures: ['libre', null, 'ses factures VRM (Stripe)'], subscription: ['libre', null, 'abonnement (ancien nom)'], webhook: ['libre', null, 'Stripe → serveur'],
   'stripe-lien': ['libre', null, 'lien de paiement'], parrainage: ['libre', null, 'son code de parrainage'], partenaire: ['libre', null, 'programme partenaire'],
   partenaires: ['libre', null, 'propriétaire seulement'], 'compte-vendeur': ['libre', null, 'son compte'], supprimer: ['libre', null, 'supprimer son compte (RGPD art. 17)'],

@@ -141,6 +141,8 @@ export default {
   "atvp.suivre": "Suivre la publication",
   "atvp.e.enligne": "En ligne",
   "atvp.e.cours": "En cours",
+  "atvp.e.enlignePartiel": "En ligne · relue en partie",   // (23 déc., ext-publication)
+  "atvp.e.pasRelue": "Publiée · ouvre tes annonces {site} pour la relire",
   "atvp.e.lecture": "Relecture…",
   "atvp.e.photos": "Photos…",
   "atvp.e.file": "En file",
@@ -477,7 +479,7 @@ export default {
   "fs.propose.parIa": "Proposé par VRM d’après le titre, la description et la photo. Rien n’est posé sans ton toucher.",
   "fs.propose.parRegles": "Proposé d’après les mots du titre et de la description, dans les catégories du site. Rien n’est posé sans ton toucher.",
   "pubr.g.seul": "Publier tout seul",
-  "pubr.seulOffre": "Avec l’offre à 20 €",
+  "pubr.seulOffre": "Avec l’offre à 19,99 €",
   "pubr.seulLib": "Publier tout seul pour {compte}",
   "pubr.marge": "Ta marge",
   "pubr.margeSous": "Sans ventes comparables : achat × {x}",

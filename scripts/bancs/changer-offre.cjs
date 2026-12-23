@@ -51,7 +51,7 @@ function serveur(t0) {
       statut: 'active', plan: S.plan, finPeriode: S.finPeriode, annuleFinPeriode: false,
       prixAbonnement: { montant: prix[0], devise: 'eur', intervalle: 'month', cle: prix[1] },
       offres: { extension: { ouvert: true }, pro: { ouvert: true }, illimite: { ouvert: false } },
-      prochainChangementOffre: S.prochain, pausePossible: { ok: true } };
+      prochainChangementOffre: S.prochain };
   };
   return S;
 }

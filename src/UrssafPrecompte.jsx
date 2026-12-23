@@ -19,7 +19,12 @@ export function usePrecompte() {
   const comptes = useComptesEbay();
   const typesVinted = useTypesVinted();   // (22 déc., Vinted comme eBay) le type LU de chaque compte Vinted (src/comptePro.js)
   const [brut, pret] = useLigneSynchro(CLE_RELEVE_PRECOMPTE, lireBrut);
-  return { types: typesEbayDuRegistre(comptes), typesVinted, releve: lireReleve(pret ? brut : null), brut: pret ? brut : null, pret };
+  // (23 déc., train app 5) des valeurs STABLES d'un rendu à l'autre : Comptabilité (toujours montée) ne recalcule pas son
+  // précompte à chaque rendu (banc rendus-moteur M3).
+  const types = React.useMemo(() => typesEbayDuRegistre(comptes), [comptes]);
+  const b = pret ? brut : null;
+  const releve = React.useMemo(() => lireReleve(b), [b]);
+  return React.useMemo(() => ({ types, typesVinted, releve, brut: b, pret }), [types, typesVinted, releve, b, pret]);
 }
 
 const eur = (c) => (c == null ? '—' : fmt(c / 100));

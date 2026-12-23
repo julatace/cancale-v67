@@ -77,7 +77,7 @@ Connect the user's own reseller accounts (Vinted, Leboncoin, eBay, Vestiaire Col
 
 | site | justification |
 |---|---|
-| `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*` | The user's Vinted accounts: read their activity, carry out their actions. |
+| `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*`, `https://*.vinted.si/*`, `https://*.vinted.lv/*`, `https://*.vinted.ee/*` | The user's Vinted accounts: read their activity, carry out their actions. |
 | `https://*.vinted.net/*` | The photos of their Vinted listings (Vinted image server), to attach them to the same listing on another site. |
 | `https://*.amazonaws.com/*` | Vinted and Vestiaire Collective serve shipping-label PDFs from Amazon S3 storage; the extension downloads them to file them with the sale. |
 | `https://*.leboncoin.fr/*` | The user's Leboncoin accounts. |

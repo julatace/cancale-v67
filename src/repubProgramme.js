@@ -7,7 +7,7 @@
 //
 // ⚠️ LES CONDITIONS SE VÉRIFIENT AU DÉPART (dites à l'avance) : onglet vinted.fr ouvert
 //    sur LE compte de la programmation, extension à jour, place dans les 50 actions/h,
-//    aucun frein de Vinted, place dans les 50 republications du jour, aucun autre travail
+//    aucun frein de Vinted, place dans les republications du jour (30 par défaut), aucun autre travail
 //    en cours. Une seule manque — ou n'est PAS SUE (« pas su » ≠ « oui ») — ⇒ RIEN ne part,
 //    la programmation passe « pas partie » avec la raison et le geste, et il est prévenu.
 // ⚠️ UNE SEULE PROGRAMMATION EN ATTENTE PAR COMPTE ; modifiable / annulable jusqu'au départ.
@@ -25,11 +25,13 @@ export const FENETRE_DEPART_MS = 10 * 60000;      // départ accepté de l'heure
 export const ATTENTE_AUTRE_APPAREIL_MS = 90000;   // un appareil « pas le bon » attend qu'un autre parte
 export const AVANCE_MIN_MS = 2 * 60000;           // au moins 2 min devant soi
 export const AVANCE_MAX_MS = 7 * 86400000;        // au plus 7 jours
-export const MAX_PAIRES = 50;                     // REPUB_PAR_JOUR (extension)
-export const REPUB_PAR_JOUR = 50;
+export const MAX_PAIRES = 50;                     // REPUB_PAR_JOUR_MAX (extension) : jamais plus de 50 d'un coup
+// (23 déc. — Julien : « 30 par défaut ») 30 republications par jour et par compte PAR DÉFAUT ; SA cadence (`repubJour`,
+// jusqu'à 50, confirmée) le remplace — `plafondJour` ci-dessous.
+export const REPUB_PAR_JOUR = 30;
 export const GESTES_PAR_REPUB = 3;                // une republication réserve 3 gestes
 export const ACTIONS_PROGRAMMABLES = ['recreer', 'versBrouillon', 'modifier', 'enLigne'];
-// Ce qui compte dans les 50 republications du jour (une suppression d'annonce).
+// Ce qui compte dans les republications du jour (une suppression d'annonce) : 30 par défaut, SA cadence sinon.
 export const ACTIONS_QUOTA = ['recreer', 'versBrouillon'];
 export const ETATS = ['attente', 'partie', 'pas-partie', 'annulee', 'finie'];
 
@@ -136,7 +138,9 @@ export function appareilDepart(prog, ext) {
 // jour  : nombre de republications du compte ces 24 h | null (pas su)
 // occupe: un autre travail tourne (SuiviTravail)
 // Rend { ok, manques: [{ cle, detail }] } — CHAQUE condition qui manque ou n'est pas sue.
-export function conditionsDepart({ prog, ext, jauge, jour, occupe = false, maintenant = Date.now() }) {
+// plafondJour : SON plafond de republications du jour (1–50) ; absent ou illisible ⇒ 30.
+export function conditionsDepart({ prog, ext, jauge, jour, occupe = false, maintenant = Date.now(), plafondJour = null }) {
+  const pj = Number.isInteger(Number(plafondJour)) && Number(plafondJour) >= 1 && Number(plafondJour) <= MAX_PAIRES ? Number(plafondJour) : REPUB_PAR_JOUR;
   const m = [];
   const e = ext || {};
   if (!e.present) m.push({ cle: 'extension' });
@@ -156,7 +160,7 @@ export function conditionsDepart({ prog, ext, jauge, jour, occupe = false, maint
   else if (Number(jauge.pourApp) - Number(jauge.n) < GESTES_PAR_REPUB) m.push({ cle: 'plafond', detail: `${Number(jauge.n)}` });
   if (ACTIONS_QUOTA.includes(prog.action)) {
     if (jour == null || !Number.isFinite(Number(jour))) m.push({ cle: 'jour-passu' });
-    else if (Number(jour) + prog.ids.length > REPUB_PAR_JOUR) m.push({ cle: 'jour', detail: `${Math.max(0, REPUB_PAR_JOUR - Number(jour))}` });
+    else if (Number(jour) + prog.ids.length > pj) m.push({ cle: 'jour', detail: `${Math.max(0, pj - Number(jour))}` });
   }
   if (occupe) m.push({ cle: 'occupe' });
   return { ok: m.length === 0, manques: m };

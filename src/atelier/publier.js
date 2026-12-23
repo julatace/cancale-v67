@@ -77,6 +77,16 @@ export function centimes(v) {
 // Rend { etat: 'enligne' | 'cours' | 'file' | 'geste' | 'arret' | 'attente', geste, champ, code, progres }.
 export function etatSite(site, x = {}) {
   const v = x || {};
+  // (23 déc., ext-publication) Publiée, mais RELUE autrement que ce qui devait partir (`ecarts` posés par l'extension après la
+  // relecture de l'annonce par son identifiant) : le geste « vérifier », les champs nommés — même vue dans le dressing.
+  { const t0 = v.tache; if (site !== 'ebay' && t0 && t0.etat === 'fait' && Array.isArray(t0.ecarts) && t0.ecarts.length) return { etat: 'geste', geste: 'verifier', code: 'ecart', ecarts: t0.ecarts.slice(0, 12).map(str) }; }
+  // (23 déc., ext-publication) Leboncoin, Vestiaire : l'annonce publiée est RELUE EN LIGNE par l'extension (`relecture` sur la tâche).
+  //   Pas encore relue ⇒ jamais « en ligne » (même vue dans une liste) ; relue en partie ⇒ « en ligne » et ce que le site ne montre pas.
+  { const t1 = v.tache; if ((site === 'leboncoin' || site === 'vestiaire') && t1 && t1.etat === 'fait' && t1.relecture) {
+    if (t1.relecture === 'attente') return { etat: 'cours', code: 'relecture' };
+    if (t1.relecture === 'partiel') return { etat: 'enligne', code: 'partiel', nonRelus: (Array.isArray(t1.nonRelus) ? t1.nonRelus : []).slice(0, 12).map(str) };
+    if (t1.relecture === 'ok') return { etat: 'enligne', code: 'relue' };
+  } }
   if (v.enLigne === true) return { etat: 'enligne', code: 'vue' };
   const av = v.avant;
   if (av && av.code === 'choisir') return { etat: 'geste', geste: 'choisir', champ: str((av.champs || [])[0]) || 'categorie', code: 'avant' };

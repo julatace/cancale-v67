@@ -19,7 +19,8 @@ import { useLangue } from '../i18n/react.js';
 import { Page, Groupe, Rangee, Segmente, Vide, Bouton, Pourquoi } from '../natif/index.js';
 import { enTeteSession, useProprietaireLu, relireProprietaire, DEMANDE_REGLAGE_SOUS, Icon } from '../App.jsx';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
-import { lazySur } from '../chargementSur.js';   // jamais un React.lazy nu (audit-ouverture) : un morceau raté se relance, « Mettre à jour VRM » sinon
+import { lazySur } from '../chargementSur.js';
+import { ChoixVoirComme } from '../abonnement/VoirComme.jsx';   // (23 déc.) « Voir comme » un client d'une offre   // jamais un React.lazy nu (audit-ouverture) : un morceau raté se relance, « Mettre à jour VRM » sinon
 
 const TableauProprietaire = lazySur(() => import('../composants/TableauProprietaire.jsx').then((m) => ({ default: m.TableauProprietaire })));
 const VueEnsemble = lazySur(() => import('./VueEnsemble.jsx'));
@@ -72,6 +73,7 @@ export default function EcranAdministration() {
             {onglet === 'paiements' ? <OuvrirPaiements entetes={enTeteSession}/> : null}
           </React.Suspense>
         </div>
+        <div style={{ marginTop: 16 }}><ChoixVoirComme ecran="admin"/></div>
         <Groupe attrs={{ 'data-admin-autres': '' }}>
           <Rangee icone={<Icon name="menu" size={22}/>} titre={tr('adm.autres')} sousTitre={tr('adm.autres.sous')} fin="chevron" onClick={autresOutils} attrs={{ 'data-admin-autres-ouvrir': '' }}/>
         </Groupe>

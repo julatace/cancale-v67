@@ -9,7 +9,7 @@ depuis les bancs.
 Julien : « si j'augmente, je dois avoir toutes les fonctionnalités que j'ai payées ; si je redescends à 10 €, je dois perdre
 ce que j'avais et juste avoir celle à 10 € ».
 
-- **Serveur** (`api/_lib/changement-offre.js`, nouveau ; `api/compte.js` `changer-plan`, `pause`, `abonnement`, webhook) :
+- **Serveur** (`api/_lib/changement-offre.js`, nouveau ; `api/compte.js` `changer-plan`, `abonnement`, webhook) :
   - **montée** (9,99 → 19,99, mensuel → annuel) : tout de suite, prorata facturé aussitôt (`proration_behavior: always_invoice`,
     `payment_behavior: pending_if_incomplete`). Les droits changent quand le paiement est confirmé (le webhook range le nouveau
     plan). Un paiement à confirmer (3-D Secure) renvoie `202 en-attente` avec le lien de la facture Stripe
@@ -17,17 +17,19 @@ ce que j'avais et juste avoir celle à 10 € ».
   - **descente** : un calendrier d'abonnement Stripe (subscription schedule) passe au nouveau prix à la FIN de la période payée.
     Jusque-là il garde tout. `prochainChangementOffre { plan, le }` est rendu par `mode=abonnement`. « Garder mon offre »
     (`garder: true`) relâche le calendrier ;
-  - **pause** : un mois (`pause_collection`), une fois tous les 6 mois, mensuel seulement. En pause : l'aperçu, rien n'est
-    supprimé ;
+  - **pause** : PAS ici. Au train 7, la pause de 1 à 3 mois de `claude/pause-prix-gele-23dec` (`api/_lib/pause-regle.js`,
+    statut `en_pause`, `audit-pause-abonnement`) a été gardée ; la pause d'un mois de cette branche a été retirée. Une pause
+    en cours bloque le changement d'offre (409, « reprends d'abord »), et l'écran cache alors « Changement prévu » ;
   - **portail Stripe** : une configuration créée par le serveur, limitée aux prix de la grille du moment (`vrm_grille`),
     réutilisée tant que la grille ne change pas ;
   - webhook rejoué ⇒ aucun double changement (audit).
 - **Écran** (Paramètres → Abonnement, `src/ecrans/Reglages.jsx`) : la montée et la descente sont dites avant de confirmer. Une
   descente prévue montre « Changement prévu · Tu passes à 9,99 € (Essentiel) le … · Tu gardes tout jusque-là » avec « Garder ».
-  La pause a sa rangée. `/tarifs` connecté mène à « Gérer mon abonnement ».
+  `/tarifs` connecté mène à « Gérer mon abonnement ».
 - **L'app relit seule** (`src/App.jsx`, après l'effet `vrm-abonnement-relire`) : au retour sur l'onglet (plus de 30 s), et à la
   date du changement prévu + 90 s (`MARGE_WEBHOOK_MS`), sans rechargement ni reconnexion.
-- **CGV version 7** (`public/legal/cgv.html`, `CGV_VERSION = '2026-12-23.7'`) : « Changer d'offre » et « Pause ».
+- **CGV** : le paragraphe « Changer d'offre » est réécrit dans la version 8 du train 7 (`CGV_VERSION = '2026-12-23.8'`), sans
+  renuméroter.
 - Preuves : `scripts/audit-changer-offre.cjs --prouve` (29 contrôles, 7 mutations) ; banc `scripts/bancs/changer-offre.cjs`
   (Stripe simulé, horloge avancée ; 390 et 1512 ; A : carte « dès 19,99 € », aucun montant ; B : montée ⇒ Argent ouvert tout
   de suite ; C : descente prévue, Argent encore ouvert ; D : après la date, l'app relit seule, Argent fermé, aucun montant, aucune
@@ -81,7 +83,7 @@ notification, jamais dans « Tout fonctionne ». La version de l'extension et l'
 
 ## Gestes de Julien
 
-- Relire la CGV version 7 (changer d'offre, pause).
+- Relire la CGV version 8 (paragraphe « Changer d'offre »).
 - Stripe : le webhook doit recevoir `customer.subscription.updated`, `invoice.paid` et `subscription_schedule.*`. La
   configuration du portail est créée par le serveur.
 - `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` pour que les e-mails de bienvenue et les e-mails de demande d'aide partent.

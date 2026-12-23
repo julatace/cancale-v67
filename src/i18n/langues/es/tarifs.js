@@ -59,4 +59,7 @@ export default {
   "tarifs.cmp.non": "—",
   "tarifs.gerer": "Gestionar mi suscripción",
   "tarifs.offre.changer": "Cambiar a esta oferta",
+  "tarifs.prixGele": "Tu precio está congelado mientras sigas suscrito.",
+  "tarifs.apres.pause.titre": "Una pausa de 1 a 3 meses",
+  "tarifs.apres.pause.texte": "Al cancelar: no se cobra nada, tus datos siguen intactos y se reanuda sola al mismo precio.",
 };

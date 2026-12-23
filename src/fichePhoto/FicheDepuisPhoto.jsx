@@ -7,6 +7,7 @@
 import React from 'react';
 import { Groupe, Rangee, Bouton, Pourquoi } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
+import { iaHorsOffre, BoutonIaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc.) hors offre : visible, éteint, la raison
 import { etatPhoto, proposerDepuisPhoto, enPropositions, valider, CHAMPS_PHOTO } from './regles.js';
 // Styles : src/depot/preparer.css (la feuille qui l'accueille ; aucun fichier CSS de plus).
 
@@ -18,6 +19,13 @@ export default function FicheDepuisPhoto({ photos = [], onValider }) {
   const [dit, setDit] = React.useState('');
   React.useEffect(() => { let vivant = true; etatPhoto().then((e) => { if (vivant) setEtat(e); }, () => { if (vivant) setEtat('absente'); }); return () => { vivant = false; }; }, []);
   if (etat === 'inconnu' || etat === 'mobile') return null;
+  // (23 déc., parcours 9,99 €) L'offre ferme l'IA (sur un ordinateur) : le bouton reste, éteint, avec l'offre qui l'ouvre —
+  // jamais « absente sur cet appareil » (ce n'est pas l'appareil).
+  if (etat !== 'pret' && iaHorsOffre()) {
+    return <Groupe titre={tr('fp.titre')} attrs={{ 'data-fp-etat': 'hors-offre' }}>
+      <BoutonIaHorsOffre ecran="fiche-photo">{tr('iaHo.photo')}</BoutonIaHorsOffre>
+    </Groupe>;
+  }
   if (etat !== 'pret') {
     return <Groupe titre={tr('fp.titre')} attrs={{ 'data-fp-etat': 'absente' }}>
       <Rangee titre={tr('fp.absente')} attrs={{ 'data-fp-absente': '' }}/>

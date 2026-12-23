@@ -564,8 +564,19 @@ const req = ({ mode, jwt, corps }) => {
     // (21 déc., Julien) Gratuit ET Extension : VRM en aperçu, Aujourd'hui compris ; seuls les écrans sans donnée restent nets.
     const DONNEES = ['journee', 'ventes', 'achats', 'compta', 'stats', 'annonces', 'messages', 'stock', 'colis'];
     const SANS = ['settings', 'menu', 'premierspas', 'parrainage', 'extension', 'connexions', 'adistance'];
-    dit(DONNEES.every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif),
-      'Gratuit : tout VRM en aperçu (Aujourd’hui, Ventes, Achats, Compta, Annonces…), écrans sans donnée ouverts');
+    // (23 déc., option B, Julien : « c'est à partir de 19,99 la compta ») l'Argent (compta, Statistiques, Ma semaine) n'est plus
+    //    un aperçu flouté au Gratuit : la carte « dès 19,99 € » le REMPLACE (porteCompta, aucun montant dans la page).
+    const PORTE = ['compta', 'dashboard', 'semaine', 'comptabilite'];
+    // (23 déc. soir, lot achats-sans-kops — Julien : « tu peux voir le détail, mais pas la somme et les calculs qui vont avec »)
+    //    le DÉTAIL du Gratuit est NET (`ECRANS_DETAIL_GRATUIT` : Aujourd'hui, Ventes, Achats, litiges, Annonces, comptes) ; les
+    //    autres écrans à données (messages, stock, colis) restent en aperçu ; ancien abonné : tout en aperçu « ancien ».
+    const DETAIL = A.ECRANS_DETAIL_GRATUIT.filter((t) => !PORTE.includes(t));
+    dit(['journee', 'ventes', 'achats', 'annonces'].every((t) => DETAIL.includes(t))
+      && DETAIL.every((t) => { const r = ap(gratuit, t); return !r.actif && r.raison == null; })
+      && DONNEES.filter((t) => !PORTE.includes(t) && !DETAIL.includes(t)).every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif)
+      && PORTE.every((t) => { const r = ap(gratuit, t); return !r.actif && r.raison === 'compta'; })
+      && ['journee', 'ventes', 'achats', 'annonces'].every((t) => ap({ ...gratuit, finAncien: '2026-12-01T00:00:00.000Z' }, t).raison === 'ancien'),
+      'Gratuit : le détail net (Aujourd’hui, Ventes, Achats, Annonces), l’Argent remplacé par la carte « dès 19,99 € », messages, stock et colis en aperçu, écrans sans donnée ouverts');
     // (21 déc. soir, Julien) Extension : ses colis et l'impression de ses bordereaux nets (Colis, bordereaux, expédition,
     //    retraits) ; ventes, achats, annonces, Aujourd'hui, compta, stats, messages, stock en aperçu avec SA carte.
     // (22 déc., QA D1) Ces colis vivent dans Ventes (« À envoyer ») et Achats (« À retirer ») : deux écrans RÉELS en aperçu avec
@@ -575,8 +586,8 @@ const req = ({ mode, jwt, corps }) => {
     // (22 déc. soir, grille du 22 déc.) 9,99 € = tout VRM sans IA : AUCUN écran en aperçu, aucune carte d'offre ; la base dit
     //    « pas d'accès » (068 pas appliquée) ⇒ la règle du 8 nov. (lecture seule), jamais SA carte « Dans l'offre Tout VRM ».
     const ZONES = ['achats'];
-    dit(DONNEES.every((t) => !ap(ext, t).actif) && SANS.every((t) => !ap(ext, t).actif) && ['ventes', 'annonces'].every((t) => ap(gratuit, t).actif),
-      '9,99 € : TOUS les écrans nets (Aujourd’hui, Ventes, Achats, Argent, Annonces, Stock…), floutés au Gratuit', JSON.stringify(DONNEES.filter((t) => ap(ext, t).actif)));
+    dit(DONNEES.every((t) => !ap(ext, t).actif) && SANS.every((t) => !ap(ext, t).actif) && ['messages', 'stock'].every((t) => ap(gratuit, t).actif),
+      '9,99 € : TOUS les écrans nets (Aujourd’hui, Ventes, Achats, Argent, Annonces, Stock…), messages et stock floutés au Gratuit', JSON.stringify(DONNEES.filter((t) => ap(ext, t).actif)));
     dit(ZONES.every((t) => !ap(gratuit, t).zoneNette), 'Gratuit : aucune zone nette');
     dit(DONNEES.every((t) => ap({ ...ext, acces: false }, t).raison !== 'extension'), '9,99 €, la base dit « pas d’accès VRM » : jamais la carte « Dans l’offre Tout VRM »');
     dit(!ap(gratuit, 'automatisations').actif && !ap(ext, 'automatisations').actif,

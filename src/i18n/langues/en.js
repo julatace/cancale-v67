@@ -8,6 +8,7 @@ import ecran_guidesPremiereFois from './en/guidesPremiereFois.js';   // Les guid
 import ecran_admin_emails_ia from './en/adminEmailsIa.js';   // (22 déc., lot emails-ia) « E-mails à mieux lire »
 import ecran_admin_banc_ia from './en/adminBancIa.js';   // (22 déc., lot ia-banc-prod) « Tester l’IA »   // (22 déc., lot emails-ia) « E-mails à mieux lire »
 import ecran_admin_vinted from './en/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
+import ecran_ext_pilotage from './en/extPilotage.js';   // (23 déc.) pilotage de l'extension chez les clients   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './en/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './en/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
 import ecran_favoris_centre from './en/favorisCentre.js';   // (17 déc., favoris-app-17dec) les favoris : tout voir, mieux choisir
@@ -50,11 +51,13 @@ import ecran_robot_favoris_15dec from './en/robotFavoris15dec.js';   // (15 déc
 import ecran_robot_journal from './en/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_automatismes_clairs from './en/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ecran_robot_ia from './en/robotIA.js';   // (22 déc., robot-ia) le robot, visage de l'IA
+import ecran_ext_pratique from './en/extPratique.js';   // (23 déc., ext. 5.775) l’extension pratique
 import reponses_ia from './en/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ecran_fete_vente from './en/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './en/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
 import ecran_une_verite from './en/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_lots_achetes from './en/lotsAchetes.js';   // (17 déc., lots-achetes) le suivi des lots achetés
+import ecran_concurrents from './en/concurrents.js';   // (22 déc., concurrents-vinted)
 import ecran_stats_achats from './en/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './en/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_supprimer_compte from './en/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
@@ -331,6 +334,9 @@ import ecran_parrainage20 from './en/parrainage.js';   // (25 nov.) le parrainag
 import ecran_une_question from './en/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './en/avisClients.js';   // (1er déc.) avis de vrais clients
 import ecran_formule_annuelle from './en/formuleAnnuelle.js';
+import ecran_abonnement_pause from './en/abonnementPause.js';   // (23 déc.) la pause d'abonnement, le prix gelé
+import ecran_calculs_offre from './en/calculsOffre.js';   // (23 déc.) sommes hors offre, bots d'achat
+import ecran_voir_comme from './en/voirComme.js';   // (23 déc.) « Voir comme »
 import ecran_offres_2025 from './en/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './en/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './en/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
@@ -371,6 +377,8 @@ import ecran_recap_pdf_entree from './en/recapPdfEntree.js';   // (17 déc.) la 
 import ecran_retrait_lieu_exact from './en/retraitLieuExact.js';   // (22 déc., retrait-lieu-exact) le lieu exact d’un point
 import ecran_retraits23 from './en/retraits23.js';   // (23 déc.) cartes à retirer : où aller, le QR, la date estimée
 import ecran_indicateur_extension from './en/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_conseils from './en/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
+import ecran_gestes_23dec from './en/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
 import ecran_retraits22 from './en/retraits22.js';
 import ecran_ia_cinq from './en/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
 import ecran_lancement23 from './en/lancement23.js';   // (23 déc., lancement)
@@ -2950,6 +2958,9 @@ export default {
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
   ...ecran_offres_2025,
+  ...ecran_abonnement_pause,
+  ...ecran_calculs_offre,
+  ...ecran_voir_comme,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
@@ -3052,6 +3063,7 @@ export default {
   ...ecran_retouche_photos,
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,
+  ...ecran_ext_pratique,
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,
@@ -3064,7 +3076,6 @@ export default {
   ...ecran_captes_nouveaux,
   ...ecran_retraits22,
   ...ecran_colis_couverture,
-  ...ecran_captes_nouveaux,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
@@ -3088,6 +3099,7 @@ export default {
   ...ecran_admin_vinted,
   ...ecran_admin_emails_ia,
   ...ecran_admin_banc_ia,
+  ...ecran_ext_pilotage,
   ...ecran_premiersPasSites,
   ...ecran_guidesPremiereFois,
   ...ecran_demos,
@@ -3099,4 +3111,7 @@ export default {
   ...ecran_retrait_lieu_exact,
   ...ecran_retraits23,
   ...ecran_lancement23,
+  ...ecran_conseils,
+  ...ecran_concurrents,
+  ...ecran_gestes_23dec,
 };

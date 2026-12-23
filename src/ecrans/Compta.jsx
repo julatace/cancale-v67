@@ -39,6 +39,7 @@ import CalendrierFiscalCarte from '../composants/CalendrierFiscal.jsx';   // (16
 import { xlsxClasseur } from '../xlsxSimple.js';
 import { tr, localeCourante, nombre as nombreLoc } from '../i18n/index.js';
 import { comparaisonMemePoint } from '../comparaisonMemePoint.js';
+import { comparaisonVendu } from '../comparaisonVendu.js';   // (22 déc., concurrents-vinted) le vendu comparé à la période d'avant
 import { serieJours, serieMois, herosBenefice, annuleesPeriode } from '../argentGraphes.js';   // (10 déc. après-midi) Argent : le graphique, le bénéfice en tête
 import { jourVente } from '../ventesJours.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
@@ -4387,6 +4388,16 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const mois = new Date(C.prev.de).toLocaleDateString(localeCourante(), { month: 'short' });
     return { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), suite: tr('v4.ar.vsMois', { mois, j: C.jour }), bon: C.pct > 0, pct: C.pct, raison: '' };
   })();
+  // (22 déc., concurrents-vinted) « Vendu en décembre · +12 % vs nov. au 22 » : le VENDU comparé au même point de la période d'avant,
+  // par la MÊME règle que la rangée (`valeurChiffre('vendu')` sur une plage, les mêmes comptes) ; pas sûr ⇒ la ligne se tait.
+  const venduEntre = (de, a) => sansCompteSur(valeurChiffre('vendu', { id: 'vendu', p: { de, a, label: '' } }, S, { ...sel, periode: { de, a, label: '' } }, REGLES_CARTE), S);
+  const vsVendu = (mode, x) => {
+    const C = comparaisonVendu({ mode, cur: x ? { valeur: x.valeur, partiel: !!x.partiel } : null, lire: venduEntre, lignes: S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null });
+    if (C.pct == null) return { texte: '', raison: C.raison };
+    const suite = mode === 'annee' ? tr('v4.ar.vsAnnee', { annee: String(C.anneePrev), date: new Date(C.prev.a).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) })
+      : tr('v4.ar.vsMois', { mois: new Date(C.prev.de).toLocaleDateString(localeCourante(), { month: 'short' }), j: C.jour });
+    return { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), suite, bon: C.pct > 0, pct: C.pct, raison: '' };
+  };
   // Le bénéfice : la règle de la case d'hier (le net ; sinon le brut des ventes au prix connu, jamais « au moins »).
   const vb = v('benefice');
   const Bn = vb && vb.B ? vb.B : null;
@@ -4635,7 +4646,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       const nFin = pubG && BS && Number.isFinite(BS.n) ? BS.n : null;
       const enCoursN = nV != null && nFin != null && nV > nFin ? nV - nFin : 0;
       return { libelle: tr('v4g.venduMois', { p: pM }), valeur: qV.valeur == null ? (S.vendu === undefined ? undefined : null) : qV.valeur, partiel: !!qV.partiel,
-        couverture: qV.valeur != null && qV.partiel ? (qV.note || tr('v4ns.partiel')) : enCoursN > 0 ? tr('v4g.pasFinalisees', { n: enCoursN }) : '', n: nV, enCours: enCoursN };
+        couverture: qV.valeur != null && qV.partiel ? (qV.note || tr('v4ns.partiel')) : enCoursN > 0 ? tr('v4g.pasFinalisees', { n: enCoursN }) : '', n: nV, enCours: enCoursN, vs: vsVendu('mois', vVendu) };
     })();
     const mois = { mode: 'mois', cle: ymSel, periode: pM,
       choix: { valeur: ymSel, libelle: maj(nomMois(ymSel, true)), options, onChoisir: (k) => setYmSel(k) },
@@ -4661,7 +4672,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       if (!x) return null;
       const nX = sansCompteSur(valeurChiffre('ventes', { id: 'ventes', p: 'annee' }, S, sel, REGLES_CARTE), S);
       return { libelle: tr('v4g.venduMois', { p: String(yNow) }), valeur: x.valeur == null ? (S.vendu === undefined ? undefined : null) : x.valeur, partiel: !!x.partiel,
-        couverture: x.valeur != null && x.partiel ? (Array.isArray(x.manque) && x.manque.length ? manqueCourt(x.manque) : tr('v4ns.partiel')) : '', n: nX && nX.valeur != null && !nX.partiel ? Number(nX.valeur) : null, enCours: 0 };
+        couverture: x.valeur != null && x.partiel ? (Array.isArray(x.manque) && x.manque.length ? manqueCourt(x.manque) : tr('v4ns.partiel')) : '', n: nX && nX.valeur != null && !nX.partiel ? Number(nX.valeur) : null, enCours: 0, vs: vsVendu('annee', x) };
     })();
     const an = { mode: 'annee', cle: String(yNow), periode: String(yNow),
       heros: herosDe(BA2, annee.etatB), vendu: venduA,

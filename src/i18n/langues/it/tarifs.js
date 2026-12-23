@@ -59,4 +59,7 @@ export default {
   "tarifs.cmp.non": "—",
   "tarifs.gerer": "Gestisci il mio abbonamento",
   "tarifs.offre.changer": "Passa a questa offerta",
+  "tarifs.prixGele": "Il tuo prezzo è bloccato finché resti abbonato.",
+  "tarifs.apres.pause.titre": "Una pausa da 1 a 3 mesi",
+  "tarifs.apres.pause.texte": "Al momento di disdire: nessun addebito, i tuoi dati restano intatti, riprende da sola allo stesso prezzo.",
 };

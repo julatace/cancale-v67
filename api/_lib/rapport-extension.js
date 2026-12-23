@@ -26,6 +26,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PLATEFORMES = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
 const NAVIGATEURS = ['Chrome', 'Edge', 'Opera', 'Vivaldi', 'Firefox', 'Orion', 'inconnu'];
 const SESSIONS = ['connectee', 'expiree', 'morte', 'absente', 'pas-su'];
+const OS = ['Windows', 'macOS', 'Linux', 'ChromeOS', 'iOS', 'Android', 'inconnu'];
 const cfg = (env) => ({ url: env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co', service: env.SUPABASE_SERVICE_KEY || '' });
 
 // Une étiquette technique : minuscules, sans espace, sans « @ », sans nom de domaine ;
@@ -70,8 +71,18 @@ export function normaliserRapportExt(c, maintenant = Date.now()) {
     comptes: c.comptes == null ? null : entier(c.comptes, 1000),
     remplace: liste(c.remplace), indispo: liste(c.indispo),
     flux, compteurs, erreurs,
-    files: { commandes, reseau: entier(c.files && c.files.reseau, 100) },
+    files: { commandes, reseau: entier(c.files && c.files.reseau, 100), ...(c.files && c.files.miseEnLigne != null ? { miseEnLigne: entier(c.files.miseEnLigne, 1000) } : {}) },
     pauses: { vinted: heure(p.vinted, maintenant + 86400000), toutArrete: p.toutArrete === true, republication: heure(p.republication, maintenant) },
+    // (23 déc., ext. 5.775 `diagnostic`) « Envoyer le diagnostic » : le système, la cadence (des NOMBRES, aucun compte), les
+    // 20 dernières pannes comptées par type (étiquettes), la copie seule ou en retrait. Tout autre champ tombe.
+    ...(c.diagnostic === true ? {
+      diagnostic: true,
+      os: OS.includes(c.os) ? c.os : 'inconnu',
+      majeure: c.majeure == null ? null : entier(c.majeure, 999),
+      cadence: (Array.isArray(c.cadence) ? c.cadence : []).slice(0, 3).map((x) => ({ actionsHeure: entier(x && x.actionsHeure, 1000), favorisHeure: entier(x && x.favorisHeure, 1000), parJour: entier(x && x.parJour, 10000), pauseMin: entier(x && x.pauseMin, 3600), pauseMax: entier(x && x.pauseMax, 3600) })),
+      pannesParType: Object.fromEntries(Object.entries(c.pannesParType && typeof c.pannesParType === 'object' && !Array.isArray(c.pannesParType) ? c.pannesParType : {}).slice(0, 20).map(([k, v]) => [etiquette(k), entier(v, 20)])),
+      copie: c.copie === 'retrait' ? 'retrait' : 'seule',
+    } : {}),
     // (24 nov., ext. 5.440.3) « Envoyer l'observation » : qu'une observation de Vinted est rangée (sa ligne
     // `observation_vinted_*`), combien d'entrées, de quand à quand — jamais la frise elle-même.
     ...(c.observation && typeof c.observation === 'object' && !Array.isArray(c.observation)

@@ -793,6 +793,45 @@
     "compta"
    ],
    "raison": "Train app 6 (#2415), décision de Julien du 23 déc. (« Pour le 1 ok » : limite au poids actuel, tout part ce soir, puis allègement). Mesure juste (VITESSE_HONNETE=1), sans marge : le plus haut de 3 mesures locales du build du train (3 identiques), arrondi à la dizaine supérieure, APRÈS la correction de la lecture en double (le signal d'ouverture des gratuits légers vidait les lectures en vol : transactions relues ×2 sur 8 écrans ; corrigé, non compté ici) et la fusion de compta-allegee — Ma journée 2596 ⇒ 2600 (+80 sur le train 5), Ventes 2684 ⇒ 2690 (+80 sur le train 5), Annonces 2671 ⇒ 2680 (+80 sur le train 5), Achats 2688 ⇒ 2690 (+80 sur le train 5), Stock 2125 ⇒ 2130 (+80 sur le train 5), Messages 2542 ⇒ 2550 (+90 sur le train 5), Argent 2296 ⇒ 2300 (+80 sur le train 5) Ko. Ce qui les ajoute, en plus du train 5 : ~+50 Ko pour gratuits-légers (offres 10/20/25 €, porte IA, signal d'ouverture), partenaires-créateurs (bandeau du code), parcours-inconnu et son correctif (prix avant paiement, RecapPaiement), premier-résultat, premier-lancement, guides-première-fois, achats-ia, achats-plateformes, stats-automatismes, ticket-achat et saisie-série-prix, filigrane-reconnu, ia-trois/cinq-idées, corrections-audit ; ~+30 Ko pour l'intégration IA (ia-integration 1154978e6e : IA en ligne derrière le verdict PRÊT et le palier payant, consignes, CGV v5). Stock passe aussi (2 125 > 2 050) : compta-allegee n'apporte qu'un audit, le correctif d'onglet y était déjà ; E-mails (2 036) reste sous 2 050. À redescendre par l'allègement."
+  },
+  {
+   "date": "2026-12-23",
+   "ecrans": [
+    "annonces",
+    "messages",
+    "compta"
+   ],
+   "raison": "Train ext 14 (#2410), décision de Julien du 23 déc. (« Pour le 1 ok » : limite au poids actuel, tout part ce soir, puis allègement), la même règle qu'aux trains app 5 et 6. Mesure juste (VITESSE_HONNETE=1), sans marge : le plus haut de 3 mesures locales du build du train après allègement (223eb7086b : cloud.js, styles de la carte recto et du Cloud, textes de l'IA en ligne sortis du démarrage ; les 3 identiques), arrondi à la dizaine supérieure — Annonces 2571 ⇒ 2580 (+10), Messages 2433 ⇒ 2440 (+10), Argent 2192 ⇒ 2200 (+10) Ko. Ajouté par rapport à budget-stable : le morceau App (+2 Ko : carte « une seule face », Cloud, réponses aux acheteurs, capacités 5.762-5.764), Comptabilite (Cloud, réponse proposée), index (offres « IA en ligne »), Quoi de neuf. Ma journée 2498, Ventes 2578, Achats 2589 : sous leurs plafonds, inchangés."
+  },
+  {
+   "date": "2026-12-23",
+   "ecrans": [
+    "ventes",
+    "achats"
+   ],
+   "raison": "Train ext 15 (#2413), décision de Julien du 23 déc. (« Pour le 1 ok » : limite au poids actuel, tout part ce soir, puis allègement), la même règle qu'aux trains app 5 et 6 et au train ext 14. Mesure juste (VITESSE_HONNETE=1), sans marge : le plus haut de 3 mesures locales du build du train (35be47bfc9, les 3 identiques), arrondi à la dizaine supérieure — Ventes 2581 ⇒ 2590 (+10), Achats 2592 ⇒ 2600 (+10) Ko. Ajouté par le train : comparaison du vendu à la période d'avant (concurrents-vinted), mode vacances partout, pays en euros, bilan des vacances. Les autres écrans sous leurs plafonds (Ma journée 2500, Annonces 2577, Messages 2437, Argent 2196, Stock 2033, E-mails 1945), inchangés."
+  },
+  {
+   "date": "2026-12-23",
+   "ecrans": [
+    "journee",
+    "ventes",
+    "annonces",
+    "achats",
+    "garage",
+    "messages",
+    "compta"
+   ],
+   "raison": "Train app 5 (#2400) après le vrai merge de main (e1e583118e + import de tr unique), décision de Julien du 23 déc. (« Pour le 1 ok » : limite au poids actuel, tout part ce soir, puis allègement), la même règle qu'aux trains ext 14 et 15. Mesure juste (VITESSE_HONNETE par défaut), sans marge : le plus haut de 3 mesures locales du build du train (les 3 identiques), arrondi à la dizaine supérieure — Ma journée 2523 ⇒ 2530 (+10), Ventes 2609 ⇒ 2610 (+20), Annonces 2599 ⇒ 2600 (+20), Achats 2614 ⇒ 2620 (+20), Stock 2055 ⇒ 2060 (+10), Messages 2460 ⇒ 2460 (+20), Argent 2225 ⇒ 2230 (+30) Ko. Ajouté par le train : précompte URSSAF eBay et Vinted Pro, comptes pro reliés, arrivées en mouvement (src/vu/), plateformes « Bientôt », recherche des réglages, statistiques de l'Administration. E-mails sous son plafond, inchangé."
+  },
+  {
+   "date": "2026-12-23",
+   "ecrans": [
+    "ventes",
+    "annonces",
+    "messages"
+   ],
+   "raison": "Train ext 16 (#2416, extension 5.780.0) après le vrai merge du train app 5 : mesures de la CI (run 3 essais identiques, VITESSE_HONNETE) Ventes 2612, Annonces 2603, Messages 2462 Ko, arrondies à la dizaine au-dessus ; décision de Julien du 23 déc. (« Pour le 1 ok »), la même règle qu'aux trains ext 14, 15 et app 5."
   }
  ]
 }

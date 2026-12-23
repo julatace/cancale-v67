@@ -9,7 +9,7 @@ import { localeCourante } from '../i18n/index.js';
 // `acces` et `lecture` viennent de la base.
 //
 //   chargement · pas-su · proprietaire · non-branche · sans · essai ·
-//   essai-resilie · actif · resilie · impaye · expire
+//   essai-resilie · actif · resilie · impaye · expire · pause (23 déc.)
 //
 // À l'EXPIRATION (essai fini sans paiement, abonnement arrêté, impayé > 14 j,
 // quand l'abonnement est obligatoire) — Julien, 8 nov. : « on lui montre un
@@ -37,6 +37,17 @@ export const dansJours = (j) => j === 0 ? "aujourd'hui" : j === 1 ? 'demain' : `
 
 const STATUTS_TERMINES = new Set(['canceled', 'incomplete_expired', 'incomplete', 'paused']);
 
+// (23 déc., Julien : « Oui, 1 à 3 mois ») LA PAUSE telle que le serveur la rend (lue de SON abonnement chez Stripe) :
+// { debut, reprise, prelevement, mois, enCours, montant: { centimes, devise, remise } | null }, ou null. Dates illisibles ⇒ null.
+export function pauseLue(p) {
+  if (!p || typeof p !== 'object') return null;
+  const ok = (v) => typeof v === 'string' && Number.isFinite(Date.parse(v));
+  if (!ok(p.debut) || !ok(p.reprise) || !ok(p.prelevement) || ![1, 2, 3].includes(p.mois)) return null;
+  const m = p.montant && typeof p.montant === 'object' && Number.isInteger(p.montant.centimes) && typeof p.montant.devise === 'string' && /^[a-z]{3}$/i.test(p.montant.devise)
+    ? { centimes: p.montant.centimes, devise: p.montant.devise.toUpperCase(), remise: Number.isFinite(p.montant.remise) ? p.montant.remise : null } : null;
+  return { debut: p.debut, reprise: p.reprise, prelevement: p.prelevement, mois: p.mois, enCours: p.enCours === true, montant: m };
+}
+
 export function etatAbonnement(x, maintenant = Date.now()) {
   if (x === undefined) return { etat: 'chargement' };
   if (!x || typeof x !== 'object') return { etat: 'pas-su' };
@@ -47,13 +58,19 @@ export function etatAbonnement(x, maintenant = Date.now()) {
   const pa = x.prixAbonnement && typeof x.prixAbonnement === 'object' ? x.prixAbonnement : null;
   const prixDetail = pa && Number.isFinite(Number(pa.montant)) && pa.montant != null && typeof pa.devise === 'string' && /^[a-z]{3}$/i.test(pa.devise)
     ? { montant: Number(pa.montant), devise: pa.devise.toUpperCase(), intervalle: typeof pa.intervalle === 'string' ? pa.intervalle : '', nIntervalles: Number.isInteger(pa.nIntervalles) && pa.nIntervalles > 1 ? pa.nIntervalles : 1 } : null;
-  const base = { lectureSeule, acces: x.acces, prixAbonnement: prixAbo, prixDetail, finPeriode: x.finPeriode || null };
+  const pause = pauseLue(x.pause);
+  const pp = x.pausePossible && typeof x.pausePossible === 'object' ? x.pausePossible : null;
+  const base = { lectureSeule, acces: x.acces, prixAbonnement: prixAbo, prixDetail, finPeriode: x.finPeriode || null, pause,
+    pausePossible: pp ? { ok: pp.ok === true, raison: typeof pp.raison === 'string' ? pp.raison : null, prochaine: typeof pp.prochaine === 'string' ? pp.prochaine : null,
+      propositions: Array.isArray(pp.propositions) ? pp.propositions.map((q) => pauseLue(q)).filter(Boolean) : [] } : null };
   if (x.proprietaire) return { ...base, etat: 'proprietaire', lectureSeule: false };
   const statut = String(x.statut || '');
   if (statut === 'trialing') {
     const jours = joursAvant(x.finPeriode, maintenant);
     return { ...base, etat: x.annuleFinPeriode ? 'essai-resilie' : 'essai', jours, finLe: x.finPeriode ? dateCourte(x.finPeriode) : '' };
   }
+  // (23 déc.) EN PAUSE : abonné, rien n'est prélevé, VRM comme sans abonnement jusqu'à la reprise (la base refuse d'écrire).
+  if (statut === 'en_pause') return { ...base, etat: 'pause', finLe: pause ? dateCourte(pause.reprise) : '' };
   if (statut === 'active') return { ...base, etat: x.annuleFinPeriode ? 'resilie' : 'actif', finLe: x.finPeriode ? dateCourte(x.finPeriode) : '' };
   if (statut === 'past_due' || statut === 'unpaid') return { ...base, etat: x.acces === false ? 'expire' : 'impaye', impaye: true };
   // (12 nov., ouverture aux clients) JAMAIS ABONNÉ (aucun statut, aucun client

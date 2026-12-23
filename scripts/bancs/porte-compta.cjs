@@ -75,7 +75,7 @@ async function ouvrir(nav, abo, tab, largeur) {
   });
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   // Attendre l'état RENDU (la carte, ou l'écran avec un montant), jamais un délai seul.
-  await pg.waitForFunction(() => !!document.querySelector('[data-porte-compta="ferme"] [data-proposer-offre]') || /\d[\d\s ]*[,.]\d{2}\s?€/.test((document.querySelector('.vrm-main') || document.body).innerText), null, { timeout: 20000 }).catch(() => {});
+  await pg.waitForFunction(() => !!document.querySelector('[data-porte-compta="ferme"] [data-proposer-offre]') || /\d[\d\s ]*(?:[,.]\d{1,2})?\s?€/.test((document.querySelector('.vrm-main') || document.body).innerText), null, { timeout: 20000 }).catch(() => {});
   await pg.waitForTimeout(1500);
   return { ctx, pg, erreurs };
 }
@@ -86,7 +86,7 @@ const lire = (pg, tab) => pg.evaluate((tab) => {
   const clone = main.cloneNode(true);
   clone.querySelectorAll('[data-proposer-offre]').forEach((e) => e.remove());
   // Tout le texte de la page (même caché, même flouté) : textContent, pas innerText.
-  const montants = (clone.textContent || '').match(/\d[\d\s  ]*[,.]\d{2}\s?€|€\s?\d+/g) || [];
+  const montants = (clone.textContent || '').match(/\d[\d\s  ]*(?:[,.]\d{1,2})?\s?€|€\s?\d+/g) || [];
   return {
     porte: porte ? porte.getAttribute('data-porte-compta') : null,
     carte: carte ? { raison: carte.getAttribute('data-proposer-offre'), cible: carte.getAttribute('data-proposer-cible') } : null,

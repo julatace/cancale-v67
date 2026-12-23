@@ -73,6 +73,17 @@ inoffensives, c'est RLS (§1), active sur toutes les tables depuis octobre.
 - **Le pont app ↔ extension** vérifie l'origine avant d'accepter une session.
 - **OAuth en PKCE**, jamais en implicite (le jeton ne passe pas par l'URL).
 
+- **Pilotage de l'extension (23 déc.)** — `api/_lib/pilotage-extension.js` : les portes publiques
+  (`?mode=config-extension`, champ `coupees` ; `&quoi=pilotage`) ne disent que des codes de fonction coupés et des
+  numéros de version (aucune donnée d'un vendeur) ; la liste lue par l'extension est TOUJOURS signée par la clé de la
+  configuration distante (sans clé, aucune liste) ; une coupure ne peut que COUPER (jamais allumer, monter un plafond
+  ou viser un autre hôte). L'Administration (`?mode=pilotage&quoi=extension`) est
+  réservée au propriétaire de l'installation (403 sinon), chaque geste journalisé. Les signaux de panne
+  (`?mode=rapport-extension&quoi=panne`, session exigée) sont ANONYMES : liste blanche stricte (fonction, version, type,
+  champ technique, nombre ; tout le lot refusé au moindre identifiant de 4 chiffres ou « @ »), vendeur réduit à une
+  empreinte HMAC à clé secrète, 30 lignes par vendeur et par heure (serveur ET base), 30 jours. Table `vrm_ext_pannes`
+  (migration 070) : RLS sans politique, clé de service seule.
+
 ---
 
 ## 5. Avant d'ouvrir l'outil à d'autres vendeurs

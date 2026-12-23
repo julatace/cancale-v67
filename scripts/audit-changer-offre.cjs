@@ -9,7 +9,7 @@
 //      la nouvelle phase, puis `extension` ; « Garder » libère le calendrier, sans case CGV ;
 //   3. le portail : configuration limitée aux prix OUVERTS de la grille (jamais 24,99 tant qu'eBay est fermé), descentes en
 //      fin de période ; retrouvée au 2e passage (pas de seconde création) ;
-//   4. la pause : mensuel seulement, une fois tous les 6 mois ; le webhook range `paused` (aperçu) ;
+//   4. (la pause : celle du train 7, api/_lib/pause-regle.js — audit-pause-abonnement)
 //   5. résilier avec une descente prévue : le calendrier est libéré d'abord.
 // `--prouve` : rejoue des MUTATIONS de api/_lib/changement-offre.js (chacune doit rendre du rouge).
 // Aucune donnée réelle : tout est inventé ici.
@@ -172,6 +172,12 @@ async function controles(racine) {
     r = await appel({ mode: 'abonnement', headers: A_ });
     dit(r.code === 200 && r.corps.plan === 'pro' && r.corps.prochainChangementOffre && r.corps.prochainChangementOffre.plan === 'extension' && Date.parse(r.corps.prochainChangementOffre.le) === FIN * 1000,
       'la route `abonnement` : plan `pro` aujourd’hui, « tu passes à 9,99 € le … »', JSON.stringify({ plan: r.corps.plan, pc: r.corps.prochainChangementOffre }));
+    // (train 7) La pause d'abonnement (api/_lib/pause-regle.js) commencerait à la fin de période, là où la descente bascule :
+    // tant qu'une descente est prévue, la pause n'est ni proposée ni posée (rien écrit chez Stripe).
+    dit(r.corps.pausePossible && r.corps.pausePossible.ok === false && r.corps.pausePossible.raison === 'prevu', 'descente prévue : la pause n’est pas proposée', JSON.stringify(r.corps.pausePossible));
+    const nAvantPause = stripe.filter((x) => x.m === 'POST').length;
+    r = await appel({ method: 'POST', mode: 'pause', headers: A_, corps: { mois: 1 } });
+    dit(r.code === 409 && r.corps.raison === 'prevu' && stripe.filter((x) => x.m === 'POST').length === nAvantPause, 'descente prévue : une pause demandée est refusée, rien écrit', `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
     await webhook(sub, 2000);
     dit(abos[A].plan === 'pro', 'webhook pendant la période payée : le plan reste `pro`');
     // La fin de période : Stripe passe à la phase 2 (le prix de l'article devient 9,99 €), puis le webhook.
@@ -216,26 +222,6 @@ async function controles(racine) {
     dit(r2.code === 401, 'portail sans session : 401');
   });
 
-  await essaie('pause', async () => {
-    reset();
-    let r = await appel({ method: 'POST', mode: 'pause', headers: A_, corps: { action: 'pause' } });
-    const p = posts('subscriptions/sub_A').find((x) => x.corps.get('pause_collection[behavior]'));
-    const reprend = p ? Number(p.corps.get('pause_collection[resumes_at]')) * 1000 : 0;
-    dit(r.code === 200 && p && p.corps.get('pause_collection[behavior]') === 'void' && Math.abs(reprend - Date.now() - 30 * 864e5) < 120e3 && !!sub.metadata.vrm_pause_le, 'pause : aucun prélèvement pendant 30 jours, date de la pause rangée', JSON.stringify(r.corps));
-    await webhook(sub, 4000);
-    dit(abos[A].statut === 'paused', 'webhook : rangé `paused` (pas un abonnement vivant : VRM en aperçu)', abos[A].statut);
-    r = await appel({ mode: 'abonnement', headers: A_ });
-    dit(r.corps.pause && r.corps.pause.reprendLe && r.corps.actif === false, 'la route `abonnement` dit « en pause jusqu’au … »', JSON.stringify({ p: r.corps.pause, a: r.corps.actif }));
-    r = await appel({ method: 'POST', mode: 'pause', headers: A_, corps: { action: 'reprendre' } });
-    dit(r.code === 200 && r.corps.repris && !sub.pause_collection, '« Reprendre maintenant » : la pause est retirée chez Stripe');
-    await webhook(sub, 5000);
-    dit(abos[A].statut === 'active', 'repris : de nouveau `active`');
-    r = await appel({ method: 'POST', mode: 'pause', headers: A_, corps: { action: 'pause' } });
-    dit(r.code === 409 && r.corps.raison === 'six-mois' && !!r.corps.le, 'une 2e pause avant 6 mois : refusée, la date possible est dite', JSON.stringify(r.corps));
-    reset(); sub.items.data[0].price = { ...prix.vrm_toutes_annuel };
-    r = await appel({ method: 'POST', mode: 'pause', headers: A_, corps: { action: 'pause' } });
-    dit(r.code === 409 && r.corps.raison === 'annuel' && !posts('subscriptions/sub_A').length, 'formule annuelle : pas de pause, rien écrit chez Stripe', JSON.stringify(r.corps));
-  });
 }
 
 (async () => {
@@ -248,19 +234,18 @@ async function controles(racine) {
       ['descente immédiate (comme une montée)', (s) => s.replace("if (c < a) return 'descend';", "if (c < a) return 'monte';")],
       ['montée sans exiger le paiement', (s) => s.replace("      payment_behavior: 'pending_if_incomplete',\n", '')],
       ['portail : descente sans fin de période', (s) => s.replace("schedule_at_period_end: { conditions: [{ type: 'decreasing_item_amount' }, { type: 'shortening_interval' }] },", '')],
-      ['pause permise à l’annuel', (s) => s.replace("if (intervalle !== 'month') return { ok: false, raison: 'annuel' };", '')],
-      ['pause sans attendre 6 mois', (s) => s.replace('maintenant - t < JOURS_ENTRE_PAUSES * JOUR_MS', 'false')],
-      ['pause rangée comme vivante', (s) => s.replace("? 'paused' :", "? String(sub.status) :")],
+      ['pause permise sous une descente prévue', (s) => s, 'api/_lib/pause-regle.js', (s) => s.replace("if (sub.schedule) return Object.freeze({ ok: false, raison: 'prevu', prochaine: null });", '')],
       ['« même offre » ne libère pas la descente', (s) => s.replace("return (await liberer()) ? { ok: true, effet: 'annule-prevu' } : { ok: false, erreur: 'stripe' };", "return { ok: true, effet: 'inchange' };")],
     ];
-    for (const [nom, f] of MUT) {
-      const m = f(src);
-      if (m === src) { dit(false, `mutation « ${nom} » applicable`, 'le texte visé a changé'); continue; }
+    for (const [nom, f, fic = 'api/_lib/changement-offre.js', g = null] of MUT) {
+      const base = g ? fs.readFileSync(path.join(RACINE, fic), 'utf8') : src;
+      const m = g ? g(base) : f(src);
+      if (m === base) { dit(false, `mutation « ${nom} » applicable`, 'le texte visé a changé'); continue; }
       // Un arbre neuf par mutation (le cache des modules ES est tenu par l'adresse) : api/ copié, le reste lié.
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'changer-offre-mut-'));
       fs.cpSync(path.join(RACINE, 'api'), path.join(tmp, 'api'), { recursive: true });
       for (const d of ['src', 'public', 'node_modules', 'package.json', 'supabase']) { try { fs.symlinkSync(path.join(RACINE, d), path.join(tmp, d)); } catch (_) {} }
-      fs.writeFileSync(path.join(tmp, 'api', '_lib', 'changement-offre.js'), m);
+      fs.writeFileSync(path.join(tmp, fic), m);
       const avant = ko; silencieux = true;
       try { await controles(tmp); } catch (_) { ko++; }
       silencieux = false;

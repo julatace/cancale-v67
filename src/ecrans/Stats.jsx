@@ -116,7 +116,9 @@ import { tr, nombre as nombreI18n, localeCourante } from '../i18n/index.js';
 import { useLectureBornee } from '../attenteBornee.js';
 import { trj } from '../i18n/react.js';
 import ObjectifDuMois from './ObjectifDuMois.jsx';
-import { StatsQuestions } from '../natif/ecrans/StatsQuestions.jsx';   // (18 déc., stats-comme-journee) Statistiques au téléphone, comme Ma journée
+import { StatsQuestions } from '../natif/ecrans/StatsQuestions.jsx';
+import { conversionAnnonces, annoncesVendues } from '../conversionAnnonces.js';   // (22 déc., concurrents-vinted) vues → favoris → vente
+import ConversionAnnonces from '../composants/ConversionAnnonces.jsx';   // (18 déc., stats-comme-journee) Statistiques au téléphone, comme Ma journée
 import { ListeGroupee as ListeV3, LigneListe as LigneV3 } from '../natif/v3.jsx';   // (13 déc., lot stats-achats) l'entrée « Statistiques d'achats »
 import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { useOrdinateur, Feuille as NFeuilleSt } from '../natif/index.js';   // (5 déc.) rendu dans Argent · Mois ; ici seulement l'écran d'avant le natif
@@ -1979,7 +1981,9 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const b = React.useMemo(() => bornesPeriode(periode, maintenant), [periode, maintenant]);
   const { releve, stock, benef, extras: extrasLu, lignes, autres } = useReleveStats();
   // (19 déc., lot stats-vendeur) « Mes chiffres » : la page s'ouvre par-dessus (téléphone : « Aller plus loin » ; ordinateur : la rangée du haut).
-  const [mesChiffres, setMesChiffres] = React.useState(false);
+  // (22 déc., bilan-vacances) La rangée « Ton bilan de {mois} » d'Aujourd'hui (src/natif/RappelBilanMois.jsx) a posé une
+  // demande d'ouverture (valable 10 min) : Mes chiffres s'ouvre, puis la feuille du mois dernier (StatsVendeur.jsx la consomme).
+  const [mesChiffres, setMesChiffres] = React.useState(() => { try { const d = JSON.parse(localStorage.getItem('vrm_bilan_mois_ouvrir') || 'null'); return !!(d && Number.isFinite(Number(d.t)) && Date.now() - Number(d.t) >= 0 && Date.now() - Number(d.t) <= 600000); } catch (_) { return false; } });
   const fermerMesChiffres = React.useCallback(() => setMesChiffres(false), []);
   const RMC = { releve, stock, benef, extras: extrasLu, lignes };
   const porteMesChiffres = <MesChiffresPorte ouvert={mesChiffres} onFermer={fermerMesChiffres} R={RMC} liveStats={liveStats} onGo={onGo} panelOff={panelOff}/>;
@@ -2098,6 +2102,14 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     });
   }, [ventesCoque, extras, nuage, ecarteStats, b]);
 
+  // (22 déc., concurrents-vinted) VUES → FAVORIS → VENTE, par annonce et par modèle (src/conversionAnnonces.js) : les annonces lues
+  // (`extras.items`), les ventes PROUVÉES par leur transaction (`extras.txn`), le modèle de Statistiques (`modeleSur`) ; le conseil
+  // compare à SA moyenne seulement.
+  const conversion = React.useMemo(() => {
+    if (!extras || !extras.items) return null;
+    const vendus = Array.isArray(ventesCoque) && extras.txn ? annoncesVendues(ventesCoque, extras.txn, { estAnnulee: (o) => classifyOrderStatus(o.status) === 'cancelled', ecarte: (o) => ecarteStats(o && o._acc && o._acc.vinted_user_id) }) : null;
+    return conversionAnnonces({ items: extras.items, vendus, modeleDe: (it) => { const m = modeleSur((it && it.brand) || '', (it && it.title) || ''); return m && m.nom ? m.nom : ''; }, ecarte: (u) => ecarteStats(u), maintenant });
+  }, [extras, ventesCoque, ecarteStats, maintenant]);
   // (21 nov., ext. 5.429) « Boosts du mois » : les comptes Vinted sélectionnés, les annonces lues (compte, prix), la date de
   // chaque vente PROUVÉE de l'annonce (par SA transaction), le « Boost payé » saisi. Le mois en cours.
   const boostsMois = React.useMemo(() => {
@@ -2188,7 +2200,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const tVendu = V == null
     ? tuile('vendu', 'Vendu', '—', vendu === null ? 'ventes pas pu être lues' : 'je lis tes ventes…', { 'data-sv-etat': vendu === null ? 'passu' : 'encours' })
     : tuile('vendu', 'Vendu', `${partielVendu ? 'au moins ' : ''}${fmt(V.eur)}`,
-      <>{V.ecart != null && !partielVendu ? <EcartPuce ecart={ecartSur(V.eur, V.prec.eur)} versQui={nomPrec} attrs={{ title: `Comparé à ${nomPrec}${auMemePoint ? ', au même jour' : ''} : ${fmt(V.prec.eur)}`, 'data-pano-ecart-de': 'vendu' }}/> : null}{pl(V.n, 'vente')}{manque.length ? tr('stats.sans', { x: String(manque.join(', ')) }) : ''}{ncPeriode.length ? tr('stats.nonComptees', { n: String(ncPeriode.length) }) : ''}</>,
+      <>{V.ecart != null && !partielVendu ? <EcartPuce ecart={ecartSur(V.eur, V.prec.eur)} versQui={nomPrec} attrs={{ title: `Comparé à ${nomPrec}${auMemePoint ? ', au même jour' : ''} : ${fmt(V.prec.eur)}`, 'data-pano-ecart-de': 'vendu' }}/> : null}{pl(V.n, 'vente')}{V.ecart != null && !partielVendu && V.prec ? (() => { const eN = ecartSur(V.n, V.prec.n); return eN ? <span className="svd-ecart-n" data-pano-ecart-de="ventes" data-sv-ecart-n={String(eN.pct)}>{' ' + tr('cmp.ventesVs', { pct: (eN.pct > 0 ? '+' : '') + eN.pct, quoi: nomPrec })}</span> : null; })() : null}{manque.length ? tr('stats.sans', { x: String(manque.join(', ')) }) : ''}{ncPeriode.length ? tr('stats.nonComptees', { n: String(ncPeriode.length) }) : ''}</>,
       { 'data-sv-etat': 'lu', 'data-sv-n': V.n, 'data-sv-eur': cents(V.eur), 'data-sv-prec': cents(V.prec.eur), 'data-sv-ecart': V.ecart == null ? '' : V.ecart, 'data-sv-partiel': partielVendu ? '1' : '0', 'data-sv-non-comptees': ncPeriode.length || undefined }, ncPeriode.length ? `Pas dans ce montant : ${phraseNonComptees(ncPeriode)}` : undefined);
   // (7 nov., demande de Julien) LE CA DEPUIS LE DÉBUT : la MÊME source que « Vendu »
   // (`ventesFaites`, date de vente, toutes plateformes, comptes sélectionnés), sans borne
@@ -2288,7 +2300,10 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
     //   mois et année : `chiffreBenefice(BP)`) ; Marge = `margeConnue` ; Délai = `Dl` ; ce qui part vite = `classerSansConclureTropVite`
     //   par modèle ; Où = `repartition` ; Par compte = `comptes` et `compteQuiVendLeMieux` (au nombre de ventes, la règle du 9 nov.).
     const vendu4 = vendu === undefined ? undefined : V == null ? null
-      : { eur: V.eur, n: V.n, ecart: V.ecart == null ? null : ecartSur(V.eur, V.prec.eur), partiel: partielVendu, nomPrec };
+      : { eur: V.eur, n: V.n, ecart: V.ecart == null ? null : ecartSur(V.eur, V.prec.eur), partiel: partielVendu, nomPrec,
+        // (22 déc., concurrents-vinted) Le NOMBRE de ventes comparé à la période d'avant : la MÊME comparabilité que le montant
+        // (`V.ecart` posé ⇔ la période d'avant est lue au même point) ; partiel ⇒ rien (§5 : un écart sur un total partiel ment).
+        ecartN: V.ecart == null || partielVendu || !V.prec ? null : ecartSur(V.n, V.prec.n) };
     const batons4 = (() => {
       if (vendu === undefined) return undefined;
       const grain = b.type === 'semaine' ? 'semaine' : 'mois';
@@ -2300,10 +2315,10 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       return garde.map((x) => ({ de: x.debut, v: x.eur, courant: !!x.enCours, partiel: manque.length > 0 || (!!x.enCours && ncPeriode.length > 0) }));
     })();
     const benef4 = (() => {
-      if (b.type === 'semaine') { if (!benef) return null; const R = chiffreBrut(B); return B ? { valeur: R.valeur, k: B.nCout, n: B.n, brut: true, raison: R.valeur == null ? (B.n === 0 ? 'rien' : 'achats') : '' } : null; }
+      if (b.type === 'semaine') { if (!benef) return null; const R = chiffreBrut(B); return B ? { valeur: R.valeur, k: B.nCout, n: B.n, brut: true, ecart: R.valeur != null ? ecartBenef : null, raison: R.valeur == null ? (B.n === 0 ? 'rien' : 'achats') : '' } : null; }
       if (!BP) return etatBP === 'encours' ? undefined : null;
       const CB = chiffreBenefice(BP, etatBP);
-      return { valeur: CB.valeur, k: BP.nCout, n: BP.n, brut: false, raison: CB.valeur == null ? (['achats', 'frais', 'cotisations', 'rien'].includes(CB.raison) ? CB.raison : 'pasSu') : '' };
+      return { valeur: CB.valeur, k: BP.nCout, n: BP.n, brut: false, ecart: CB.valeur != null ? ecartBenef : null, raison: CB.valeur == null ? (['achats', 'frais', 'cotisations', 'rien'].includes(CB.raison) ? CB.raison : 'pasSu') : '' };
     })();
     const M4 = lp === undefined ? undefined : margeConnue(lp === null ? null : lp);
     const marge4 = M4 === undefined ? undefined : !M4 || M4.marge == null ? null : { marge: M4.marge, k: M4.nCout, n: M4.n };
@@ -2316,7 +2331,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       : { liste: comptes.map((c) => ({ k: c.k, nom: c.nom, site: c.site || '', n: c.n, eur: c.eur })), meilleur: meilleurCompte };
     return <>{porteMesChiffres}<StatsQuestions S={{ ...v4, mesChiffres: () => setMesChiffres(true), periode: b.type, eur: (x) => (Math.abs(x) >= 100 ? fmt(Math.round(x)).replace(/[,.]00(?=\D*$)/, '') : fmt(x)),
       vendu: vendu4, batons: batons4, benefice: benef4, marge: marge4, delai: delai4, rapides: rapides4, rapidesTout: C4tout ? (C4tout.classes || []).map(versRapide) : null,
-      sites: repartition, comptes: comptes4 }}/></>;
+      sites: repartition, comptes: comptes4 }}/><ConversionAnnonces res={conversion}/></>;
   }
   return (
     <div className="vrm-stats-vitrine" data-sv-periode={b.type} data-sv-de={b.de} data-sv-a={b.a}>
@@ -2488,6 +2503,7 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       </div>
       {/* (21 nov., ext. 5.429) « Boosts du mois » : chaque boost relevé par l'extension, pendant contre la même durée avant. */}
       {boostsMois ? <BoostsDuMois base={STUDIO_BASE} {...boostsMois}/> : null}
+      <ConversionAnnonces res={conversion}/>
       <AnnulationsEtNotes b={b} panelOff={panelOff} autres={autresAnnul} sansNotes={sansVintedStats}/>
       <div className="vrm-sv-note vrm-sv-pied">
         {/* (3 nov., critique #4) Plus la phrase de définitions (« Vendu : toutes tes plateformes… ») : restent les seuls MANQUES nommés (§5). */}
