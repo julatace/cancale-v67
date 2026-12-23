@@ -151,7 +151,7 @@ export default {
   "forfait.faq.q2": "Was passiert mit meinen Daten, wenn ich aufhöre?",
   "forfait.faq.r2": "Nichts wird gelöscht. Du findest alles wieder, sobald du weitermachst.",
   "forfait.faq.q3": "Funktioniert die Erweiterung auf Leboncoin und Vestiaire?",
-  "forfait.faq.r3": "Ja, mit dem Angebot Vinted + eBay (24,99 €), sobald sie öffnen.",
+  "forfait.faq.r3": "Ja, mit dem Angebot Tout VRM 2 plateformes (24,99 €), sobald sie öffnen.",
   "vitrine.illimite.ligne": "Vinted und eBay, ganz VRM",
   "vitrine.lancementPremiers": "−30 % lebenslang für die ersten 20, noch {n} übrig",
   "abo.refusPays": "VRM ist für Privatpersonen in deinem Land noch nicht verfügbar. Deine Zahlung wurde erstattet.",
