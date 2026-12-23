@@ -748,6 +748,7 @@ export default {
   "exemple.bandeau.note": "Nichts davon gehört dir, nichts wird gesendet.",
   "exemple.bandeau.creer": "Mein Konto erstellen",
   "exemple.bandeau.connexion": "Ich habe schon ein Konto · Anmelden",
+  "exemple.bandeau.connexionCourt": "Anmelden",
   "exemple.bandeau.vraies": "Zu meinen echten Daten",
   "exemple.cadre": "Beispiel · erfundene Daten",
   "exemple.mot": "Beispiel",

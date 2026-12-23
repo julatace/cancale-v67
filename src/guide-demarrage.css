@@ -236,6 +236,23 @@
   .vrm-exemple-sortir { font-size: 16px; }
   .vrm-exemple-cadre-mot { display: none; }
 }
+/* (23 déc., design-partout) Au téléphone le bandeau prenait 100 px sur CHAQUE écran (la phrase sur deux lignes, « J'ai déjà un
+   compte · Me connecter » sur deux lignes sous « Créer mon compte »). Maintenant : la phrase sur UNE ligne, puis les deux gestes
+   côte à côte (« Me connecter » court, la phrase entière reste son nom accessible) — 72 px. À l'ordinateur, rien ne change. */
+.vrm-exemple-connexion-court { display: none; }
+@media (max-width: 560px) {
+  .vrm-exemple-bandeau[data-exemple-bandeau] { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "texte texte" "lien geste";
+    align-items: center; gap: 0 8px; padding: 6px 4px 6px 16px; padding-top: calc(6px + env(safe-area-inset-top, 0px)); min-height: 0; }
+  .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-texte { grid-area: texte; }
+  .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-phrases b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-gestes { display: contents; }
+  .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-sortir { grid-area: geste; }
+  .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-connexion { grid-area: lien; justify-self: start; margin: 0 0 0 -2px; white-space: nowrap; }
+  .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-connexion-long { display: none; }
+  .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-connexion-court { display: inline; }
+  /* sans « Me connecter » (vendeur déjà connecté), le geste se range à droite de la phrase, sur sa ligne */
+  .vrm-exemple-bandeau[data-exemple-sans-compte="0"] { grid-template-areas: "texte geste"; }
+}
 @media print { .vrm-exemple-cadre { display: none; } }
 
 /* ── (14 nov.) « exemple » sur chaque code et chaque adresse inventés : les éléments que

@@ -997,7 +997,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             attrs={{ 'data-v2-geste-jour': 'ebay-expedier', 'data-v2-ebay-expedier': String(nEbayExp) }}>
             {tr('v4.ebayExpedier', { n: nEbayExp })}
           </BoutonBlanc>
-          : <BoutonBlanc icone={<Icon name="printer" size={19}/>} onClick={peutImprimer ? plein.faire : versBordereaux}
+          : <BoutonBlanc icone={<Icon name="printer" size={19}/>} onClick={peutImprimer ? plein.faire : versBordereaux} etat={rienSu}
             attrs={{ 'data-v2-geste-jour': peutImprimer ? 'imprimer' : panneBords ? 'panne' : rienSu ? 'rien' : versBordereaux ? 'passu' : 'lecture', 'data-v2-principal': peutImprimer ? String(plein.n) : undefined, 'data-v2-principal-exact': peutImprimer ? (plein.exact === false ? '0' : '1') : undefined }}>
             {peutImprimer ? texteImprimer(plein) : panneBords ? tr('v4.imprimerPanne') : rienSu ? tr('v4.rienImprimer') : tr('v4.imprimer')}
           </BoutonBlanc>}
