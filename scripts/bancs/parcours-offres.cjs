@@ -327,7 +327,7 @@ const categorie = (r) => (r.code === 403 && r.corps && r.corps.raison === 'bient
       grille(!!L && L.gratuit && L.gratuit.comptesVinted === 1 && L.extension && L.extension.comptesVinted === 5 && L.pro && L.pro.comptesVinted == null, 'limites : Gratuit 1 compte Vinted, Extension 5, Tout VRM sans limite', L ? JSON.stringify({ g: L.gratuit && L.gratuit.comptesVinted, x: L.extension && L.extension.comptesVinted }) : 'aucune `LIMITES_OFFRES` dans plan-offres.js');
       const vendues = PO.OFFRES_VENDUES || Object.keys(PO.OFFRES || {});
       grille(JSON.stringify(vendues) === JSON.stringify(['gratuit', 'extension', 'pro', 'illimite']), '(22 déc.) quatre offres vendues : Gratuit, 10 €, 20 €, 25 € (plus d’offre à 15 €)', 'lu ' + JSON.stringify(vendues) + (PO.PRIX_SOLO_CENTIMES ? `, PRIX_SOLO_CENTIMES = ${PO.PRIX_SOLO_CENTIMES}` : ''));
-      grille(PO.PRIX_EXTENSION_CENTIMES === 1000 && PO.PRIX_PRO_CENTIMES === 2000, 'prix : 10,00 € et 20,00 € par mois', JSON.stringify([PO.PRIX_EXTENSION_CENTIMES, PO.PRIX_PRO_CENTIMES]));
+      grille(PO.PRIX_EXTENSION_CENTIMES === 999 && PO.PRIX_PRO_CENTIMES === 1999, 'prix : 9,99 € et 19,99 € par mois (22 déc., Julien : « tous les prix un centime de moins »)', JSON.stringify([PO.PRIX_EXTENSION_CENTIMES, PO.PRIX_PRO_CENTIMES]));
       grille(JSON.stringify(PR.PLANS_ESSAI) === JSON.stringify(['extension', 'pro', 'illimite']), '(22 déc., 17 h 53) essai de 3 jours sans carte sur chaque offre payante', 'lu ' + JSON.stringify(PR.PLANS_ESSAI));
       const g = SITUATIONS.gratuit, x = SITUATIONS.extension;
       const c1 = await permis(g, { sorte: 'republier', site: 'vinted', cle: 'repub:61' }, { compte: '70001' });
@@ -394,7 +394,7 @@ const categorie = (r) => (r.code === 403 && r.corps && r.corps.raison === 'bient
           dit(net('changer d’offre (Paramètres)') && net('régler ses automatismes') && !net('voir ses ventes') && !net('l’Argent / la compta'), `${nomS} : Paramètres et Automatismes nets, Ventes et Argent en aperçu`, JSON.stringify(vu.map((v) => [v.t, v.apercu])));
         }
         if (nomS === 'extension') {
-          dit(net('changer d’offre (Paramètres)') && !net('l’Argent / la compta'), 'extension : Paramètres net, Argent en aperçu', JSON.stringify(vu.map((v) => [v.t, v.apercu])));
+          dit(net('changer d’offre (Paramètres)') && net('l’Argent / la compta') && net('voir ses ventes'), 'extension (22 déc. soir, 9,99 = tout VRM sans IA) : Paramètres, Ventes et Argent nets', JSON.stringify(vu.map((v) => [v.t, v.apercu])));
           // Grille du 21 déc. : « Extension : dans VRM, tes colis et tes bordereaux » — l'écran OÙ l'on imprime doit être net.
           grille(net('imprimer un bordereau') && net('voir ses colis à envoyer'), 'Extension : imprimer un bordereau ouvre un écran NET (onglet réel « ' + vers('cat_bord') + ' »)', JSON.stringify(vu.filter((v) => /bordereau|colis|retraits/.test(v.geste)).map((v) => `${v.id} ⇒ ${v.t} : ${v.apercu ? 'aperçu' : 'net'}`)));
           grille(net('voir ses retraits (codes)'), 'Extension : ses retraits (codes de retrait) nets (onglet réel « ' + vers('retraits') + ' »)', `retraits ⇒ ${vers('retraits')}`);
