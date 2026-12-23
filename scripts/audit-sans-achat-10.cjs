@@ -90,6 +90,20 @@ async function juger({ mutSrc = [], mutBg = [] } = {}) {
     const A = await import(pathToFileURL(API).href + '?t=' + Date.now());
     ok(A.gardePlancher(null, 3000) === null && (A.gardePlancher(null, { prixC: 5000, regle: R80 }) || {}).c === 4000, 'A1 serveur : même garde (mini, sinon règle, jamais l’achat)');
   } catch (e) { ok(false, 'A0 api/_lib/garde-prix-regle.js se charge'); }
+  // ── R6 : eBay (serveur) — la même ligne, la même règle : baisse puis contre-offre ⇒ le même plancher ──
+  try {
+    const PR = await import(pathToFileURL(path.join(RACINE, 'api', '_lib', 'prix-reference.js')).href + '?t=' + Date.now());
+    const E = await import(pathToFileURL(path.join(d, 'src', 'ebay', 'automatismes.js')).href);
+    const base = {};
+    const io = { owner: 'o', lireDonnee: async (id) => base[id], modifierDonnee: async (id, o, f) => { base[id] = f(base[id]); return true; } };
+    const p1 = await PR.ouvrirPrixRef(io); p1.de('ebay:55', 10000); await p1.fermer();      // la baisse : vue à 100 €, posée à 85 €
+    const p2 = await PR.ouvrirPrixRef(io);                                                    // la contre-offre, plus tard
+    const pubR = E.planchersAPublier({ a: { numero: '7' } }, {}, null, 1, R80);
+    ok((E.plancherEbay(pubR, '7', 0, p2.de('ebay:55', 8500)) || {}).c === 8000, 'R6 eBay : après la baisse à 85 €, la contre-offre garde le plancher de 80 €');
+    const ENG = fs.readFileSync(path.join(RACINE, 'api', '_lib', 'ebay-automatismes.js'), 'utf8');
+    ok((ENG.match(/plancherDe\(num, refPrixDe\(a, refEtat\(a\.itemId\)\)\)/g) || []).length === 2 && !/plancherDe\(num, centimes\(a\.prix\)\)/.test(ENG) && /k\.prixRef = await ouvrirPrixRef\(/.test(ENG),
+      'R7 eBay : offres aux observateurs et contre-offres lisent le prix de référence (jamais le prix du moment)');
+  } catch (e) { ok(false, 'R6 eBay : le prix de référence se charge (' + String(e.message).slice(0, 90) + ')'); }
   // ── B : le vrai background.js ──
   let srcBg = fs.readFileSync(BG, 'utf8');
   for (const [a, b] of mutBg) { if (!srcBg.includes(a)) { ok(false, 'mutation introuvable dans background.js'); return res; } srcBg = srcBg.replace(a, b); }
@@ -111,6 +125,26 @@ async function juger({ mutSrc = [], mutBg = [] } = {}) {
     ok((await X.plancherPourGarde('vinted', '901', '7', 5000)) === null, 'B8 garde au geste : prix d’achat connu ⇒ aucun plancher');
     X.lireMain = async () => ({ vinted_annonce_numeros: { '901': fiche }, vrm_regle_prix: R80 });
     ok(((await X.plancherPourGarde('vinted', '901', '7', 5000)) || {}).c === 4000, 'B9 garde au geste : la règle générale sert');
+    // ── R : LE PRIX DE RÉFÉRENCE (23 déc., revue) : une baisse faite par VRM ne redescend JAMAIS le plancher de la règle ──
+    //    générale. 100 €, règle 80 % : VRM baisse à 85 € ; une offre, une contre-offre, la garde, eBay ⇒ toujours 80 €.
+    const lignes = {};
+    const F1 = faireFond({ src: fBg, connecte: '111', lignes }); const Y = F1.ctx;
+    await Y.prixReference('vinted:901', 10000);                     // vu à 100 € (avant la baisse)
+    const apres = await Y.prixReference('vinted:901', 8500);         // VRM l'a baissée à 85 €
+    ok(apres === 10000, 'R1 extension : le prix de référence reste le plus haut vu (100 €), pas le prix baissé (85 €)');
+    Y.lireMain = async () => ({ vinted_annonce_numeros: { '901': { numero: '7' } }, vrm_regle_prix: R80 });
+    ok(((await Y.plancherPourGarde('vinted', '901', '7', 8500)) || {}).c === 8000, 'R2 garde au geste (baisse, republication, contre-offre de l’app) après la baisse : 80 €, jamais 68 €');
+    const refs = await Y.prixRefsOuvrir();
+    const q = Y.planchersRef(refs, { mins: {}, regle: R80 }, '901', 85);
+    const pal = Y.palierContreOffre({ prix: 85, ...q, nArticles: 1, offre: 69, joues: [], reglages: { actif: true } });
+    ok(q.mini === 80 && (pal == null || (pal.plancher >= 80 && !pal.accepter)), 'R3 offres et contre-offres auto après la baisse : seuil 80 € (une offre de 69 € jamais acceptée)');
+    await new Promise((r) => setTimeout(r, 30)); await refs.fermer();
+    const ligne = lignes.vrm_prix_ref;
+    ok(ligne && ligne.refs && ligne.refs['vinted:901'] === 10000, 'R4 la référence est rangée dans la ligne SYNCHRONISÉE vrm_prix_ref (pas seulement sur cet ordinateur)');
+    // Un AUTRE ordinateur (stockage vide) qui découvre l'annonce à 85 € repart de la ligne synchronisée : 80 €.
+    const F2 = faireFond({ src: fBg, connecte: '111', lignes: { vrm_prix_ref: { v: 1, refs: { 'vinted:901': 10000 } } } }); const Z = F2.ctx;
+    Z.lireMain = async () => ({ vinted_annonce_numeros: { '901': { numero: '7' } }, vrm_regle_prix: R80 });
+    ok(((await Z.plancherPourGarde('vinted', '901', '7', 8500)) || {}).c === 8000, 'R5 un autre ordinateur (ou une réinstallation) garde la même base : 80 €');
   } catch (e) { ok(false, 'B0 le vrai background.js s’exécute (' + String(e.message).slice(0, 90) + ')'); }
   fs.rmSync(d, { recursive: true, force: true });
   return res;
@@ -123,6 +157,10 @@ const MUTATIONS = [
   ['eBay : prix d’achat repris comme plancher', { mutSrc: [['ebay/automatismes.js', "const mini = Array.isArray(e) && e[0] != null ? plancherBaisse({ min: e[0] / 100 }, null) : null;", "const mini = Array.isArray(e) && (e[0] != null || e[1] != null) ? plancherBaisse({ min: (e[0] != null ? e[0] : Math.ceil(e[1] * 1.1)) / 100 }, null) : null;"]] }],
   ['achat + 10 % remis (paliers, extension)', { mutBg: [["  const s = regle && typeof regle === 'object' ? sansPrixMini({ prixC: Math.round(Number(prix) * 100), regle }) : null;\n  return s ? s.c / 100 : null;\n}", "  const s = regle && typeof regle === 'object' ? sansPrixMini({ prixC: Math.round(Number(prix) * 100), regle }) : null;\n  return s ? s.c / 100 : 33;\n}"]] }],
   ['garde au geste : règle non transmise (extension)', { mutBg: [["return f ? plancherBaisse(f, sansDe(m, prixC)) : deNum(String(num || ''));", "return f ? plancherBaisse(f, sansDe({}, prixC)) : deNum(String(num || ''));"]] }],
+  ['prix du moment (garde, extension)', { mutBg: [["  if (id != null && String(id) !== '') prixC = await prixReference(", "  if (false) prixC = await prixReference("]] }],
+  ['référence jamais rangée dans la ligne synchronisée (extension)', { mutBg: [["try { await modifierLigneCas(PRIX_REF_LIGNE,", "try { if (false) await modifierLigneCas(PRIX_REF_LIGNE,"]] }],
+  ['prix du moment (moteurs recopiés, extension)', { mutBg: [["const s = reg && reg.regle && refs ? sansPrixMini({ prixC: refs.de('vinted:' + String(it), pC), regle: reg.regle }) : null;", "const s = reg && reg.regle && refs ? sansPrixMini({ prixC: pC, regle: reg.regle }) : null;"]] }],
+  ['référence redescendue (règle partagée)', { mutBg: [["const r = Math.max(p, Number.isInteger(v) && v > 0 ? v : 0);", "const r = p || (Number.isInteger(v) && v > 0 ? v : 0);"]] }],
 ];
 (async () => {
   const res = await juger();
