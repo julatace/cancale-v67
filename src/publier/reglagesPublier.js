@@ -10,6 +10,9 @@
 //     préparé pour eux par défaut (il décoche) — un compte restreint, suspendu ou absent n'est JAMAIS coché d'office ;
 //   · `seul` (22 déc. soir) : « Publier tout seul », PAR COMPTE, éteint par défaut (src/publier/publierSeul.js) ; `marge` : SA marge
 //     cible (le prix proposé = achat × marge quand SES ventes ne suffisent pas ; 1,5 par défaut) ;
+//   · `validerPrix` (23 déc., article-pilote) : « Valider le prix », ALLUMÉ par défaut — VRM demande « Tu es d'accord avec ce
+//     prix ? » ; éteint seulement sur SON « Oui » à « Ne plus te demander ? » ou dans Réglages (src/publier/prixAccord.js) ;
+//     `accords` : SES prix acceptés d'affilée sans changement (remis à zéro dès qu'il change un prix, ou s'il refuse la proposition) ;
 //   · `brouillon` : « Brouillon d'abord » (éteint par défaut) : sur Vinted, l'article part en brouillon ; « Mettre en ligne »
 //     est SON toucher (VRM ou le robot), « en ligne » seulement VU.
 // La notification « N° 12 en ligne » est dans Réglages → Notifications (`push_prefs.enligne`, allumée par défaut).
@@ -37,7 +40,10 @@ export function lireReglagesPublier(v) {
   const seul = [...new Set((Array.isArray(o.seul) ? o.seul : []).map((x) => s(x).trim()).filter((x) => /^(vinted|leboncoin|vestiaire|ebay):[\w.@-]{1,64}$/.test(x)))].slice(0, 20);
   const mg = Number(o.marge);
   const marge = Number.isFinite(mg) && mg >= 1.1 && mg <= 4 ? Math.round(mg * 100) / 100 : 1.5;
-  return { v: 1, brouillon: o.brouillon === true, description: { global: typeof d.global === 'string' ? d.global.slice(0, 5000) : '', comptes }, sites, seul, marge };
+  // (23 déc., article-pilote) « Valider le prix » : allumé sauf un `false` écrit ; le compteur d'accords, entier borné.
+  const ac = Number(o.accords);
+  const accords = Number.isInteger(ac) && ac >= 0 ? Math.min(ac, 1000) : 0;
+  return { v: 1, brouillon: o.brouillon === true, description: { global: typeof d.global === 'string' ? d.global.slice(0, 5000) : '', comptes }, sites, seul, marge, validerPrix: o.validerPrix !== false, accords };
 }
 
 // SA description type pour un article de ce site et de ce compte : celle du compte, sinon la globale, sinon ''.
@@ -75,6 +81,8 @@ export function changerReglagePublier(v, quoi, valeur) {
     if (actif === true) l.add(k); else l.delete(k);
     R.seul = [...l];
   } else if (quoi === 'marge') R.marge = Number(valeur);
+  else if (quoi === 'validerPrix') { R.validerPrix = valeur !== false; R.accords = 0; }
+  else if (quoi === 'accords') R.accords = Number(valeur);
   else if (quoi === 'site') {
     const { site, compte, coche } = valeur || {};
     if (!SITES_PUBLIER.includes(site) || !/^[\w.@-]{1,64}$/.test(s(compte))) return R;

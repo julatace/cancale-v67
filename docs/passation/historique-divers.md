@@ -4565,3 +4565,4 @@ saisie vocale · traduction des messages · mode équipe — les fonctions payan
 - **23 déc. · Vinted + eBay : fiche eBay à un seul état, formulaire eBay aux trois sources communes ; 3 architectures À VALIDER (A recommandée)** · `2026-12-23-vinted-ebay-archi.md` · geste : choisir A, B ou C.
 - **23 déc. · eBay utilisable : « Bien démarrer » en 3 étapes, import de TOUTES les annonces (> 1 000, repris), « eBay à jour » + Actualiser, « Annuler » 10 s** · `2026-12-23-ebay-bases.md` · geste : aucun.
 - **23 déc. · eBay : N° VRM + filigrane dès 19,99 € (CGV v9) ; N° d'une annonce eBay gardé / repris par le filigrane / neuf + SKU, liaison qui propose le N° de l'achat relié ; ventes eBay par pays (constat) ; programmer depuis Nouvel article (eBay si gratuit, sinon VRM)** · `2026-12-23-ebay-complet.md` · geste : aucun.
+- **23 déc. · eBay rempli par l'IA** · `2026-12-23-ebay-publier-ia.md`.

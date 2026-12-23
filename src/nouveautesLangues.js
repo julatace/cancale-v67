@@ -84,6 +84,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: gestisci tutto in un posto', 'Offerte, rifiuto al minimo, tracciamento, negozio, registro.'],
     de: ['eBay: alles an einem Ort verwalten', 'Angebote, Ablehnung beim Mindestpreis, Sendungen, Shop, Protokoll.'],
   },
+  'ebay-publier-ia': {
+    en: ['eBay: the AI fills in your listing', 'Category, condition, title, description, item specifics; you check.'],
+    es: ['eBay: la IA rellena tu anuncio', 'Categoría, estado, título, descripción, características; tú revisas.'],
+    it: ['eBay: l’IA compila il tuo annuncio', 'Categoria, condizione, titolo, descrizione, specifiche; tu verifichi.'],
+    de: ['eBay: Die KI füllt dein Angebot aus', 'Kategorie, Zustand, Titel, Beschreibung, Merkmale; du prüfst.'],
+  },
+  'article-pilote-prix': {
+    en: ['The price: VRM asks for your OK', 'Yes or Change; your input is never rewritten.'],
+    es: ['El precio: VRM te pide tu visto bueno', 'Sí o Cambiar; lo que escribes nunca se reescribe.'],
+    it: ['Il prezzo: VRM ti chiede il tuo ok', 'Sì o Cambia; ciò che scrivi non viene mai riscritto.'],
+    de: ['Der Preis: VRM fragt dich vorher', 'Ja oder Ändern; deine Eingabe wird nie überschrieben.'],
+  },
   'publier-deux-sites': {
     en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
     es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],

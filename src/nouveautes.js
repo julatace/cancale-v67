@@ -55,6 +55,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-enchere-depart-bas', date: '2026-12-23', titre: 'Enchère à départ bas, réserve au prix mini', phrase: 'Jamais vendu sous ton prix mini.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., lot idees-dix) eBay → Vinted en un toucher, même N°.
   { id: 'ebay-vers-vinted', date: '2026-12-23', titre: 'Une annonce eBay publiée sur Vinted', phrase: 'Même article, même N° : vendu ici, retiré là.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., ebay-publier-ia) Julien : « l'IA fait tout » sur eBay, à Tout VRM 19,99 (10 annonces offertes à 9,99). src/ebay/publierIa/
+  { id: 'ebay-publier-ia', date: '2026-12-23', titre: 'eBay : l’IA remplit ton annonce', phrase: 'Catégorie, état, titre, description, caractéristiques ; tu vérifies.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-epia-porte]' },
+  // (23 déc., article-pilote) Julien : « on doit pouvoir intervenir à tout moment », « sauf pour le prix : tu es bien d'accord avec ces prix-là ? ».
+  { id: 'article-pilote-prix', date: '2026-12-23', titre: 'Le prix : VRM te demande ton accord', phrase: 'Oui ou Changer ; ta saisie n’est jamais réécrite.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-na-creer="annonces"]' },
   // (23 déc., publier-deux-sites) Julien : « publier à la fois en même temps sur eBay et sur Vinted ». src/publier/PublierDeuxSites.jsx
   { id: 'ebay-retour-revendre', date: '2026-12-23', titre: 'Un retour eBay remis en vente', phrase: 'Reçu et vérifié : il repart sous son N°.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-bordereaux-suite', date: '2026-12-23', titre: 'Étiquettes eBay ouvertes à la suite', phrase: 'Une par toucher, ou toutes sur eBay.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-vn-ebay-etiquettes]' },
