@@ -85,6 +85,16 @@ d'extension à inventer). La branche part donc de `origin/claude/vinted-ebay-arc
   - zone sûre du haut : une fois (la tête de l'espace), drapeau racine `data-vrm-espace` ;
   - Messages posé dans SA barre (`vrm_barres`) : sans rond de retour (`placeDeBarre` lit la barre de la page) ;
   - dans un espace, pas de 2e bandeau « logo · nom · Tous les sites » (`vueSiteIci`).
+- 4e passe (fin de soirée) :
+  - « Admin » (`administration`) dans SA barre : le PROPRIÉTAIRE seul, décidé par le serveur (`useEstProprietaire`, posé par la coque
+    `poserProprietaireBarre`) ; tout autre compte : absent du catalogue, une barre RANGÉE avec « administration » l'ignore (`barreDe`
+    ne garde que le catalogue) ; « pas su » = pas propriétaire ; la route reste refusée côté serveur. audit-espaces A9 (5 contrôles)
+    + 2 mutations rouges. L'écran et son entrée du Menu : agent parametres-coherence (branche claude/parametres-coherence-23dec) ;
+  - l'écran commun (Ventes, Achats…) ouvert dans l'espace d'un site GARDE le filtre de ce site (onglets-choix N4/N5) : seul le bandeau
+    « logo · nom » est retiré (`bandeauVueSite`) ;
+  - « Relié » lit les autres sites PROUVÉS (la source de la barre), plus ceux d'un filtre d'écran (navigation-sites E11) ;
+  - attente des sites sur un écran d'espace : la tête est dessinée comme dans l'espace (`attenteEsp` : `enEspace`, drapeau
+    `data-vrm-espace="attente"`, pas de rond Messages) ; la règle de la zone sûre passe dans la couche `vrm-v3` (celle de v4.css).
 - Rouges d'avant ce lot (identiques sur main, non touchés) : natif-coque K2 (v4.css lit `env()` en direct : la zone sûre simulée du banc
   ne s'applique pas) et K3 (`.n-barre-centre` absent de la tête v4) ; audit-onglets-d C3.
 - Étape 5 : bancs E1–E11 de `navigation-sites` (une ligne du tableau chacun) + audits ; à compléter si une ligne manque.
