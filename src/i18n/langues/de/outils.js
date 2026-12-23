@@ -31,6 +31,7 @@ export default {
   "outil.err.lecture": "VRM nicht erreichbar: neuer Versuch.",
   "outil.err.onglet": "Tab abgelehnt: „Alles lesen“ neu starten.",
   "outil.err.chemins": "Menü nicht gefunden: öffne die Käufe auf {o}.",
+  "outil.err.forme": "Seiten von {o} nicht erkannt: nichts abgelegt, VRM passt sich an.",
   "outil.err.refuse": "Erlaube {o}: VRM-Panel → Einstellungen.",
   "outil.aVerifier": { one: "{n} E-Mail zu prüfen, nichts verknüpft", other: "{n} E-Mails zu prüfen, nichts verknüpft" },
   "outil.ouvrir": "{o} öffnen",

@@ -253,10 +253,16 @@ function fondAvant() {
       await visite(a); await visite(b);
       const nom = orion ? 'Orion' : 'Chrome';
       const attendu = ordreAttendu(a, fs.readFileSync(AVANT, 'utf8'), orion);
-      dit(a.j.posts.length > 0 && attendu === ecritures(b), `T5 ${nom} : hors coffre, les mêmes écritures envoyées à la base (${b.j.posts.length}), même ordre`, `${attendu} ≠ ${ecritures(b)}`);
+      // 22 déc. (vigie « Vinted a changé ? ») : le banc sert 404 à toute lecture active ; `/api/v2/users/current` en 404 est un
+      //   changement que la vigie note (une fois par jour) et publie dans la fiche du navigateur (`vc`, une écriture
+      //   `ext_appareil_` de plus). Hors cette écriture et ce champ, tout doit rester identique.
+      const vigieB = !/\bvigieObserver\b/.test(fs.readFileSync(AVANT, 'utf8')) && Object.values((b.store.vrmVigie && b.store.vrmVigie.e) || {}).some((x) => x && x.dit);
+      const ecrituresB = () => { const l = JSON.parse(ecritures(b)); if (vigieB) { const k = l.map((x) => JSON.stringify(x)).lastIndexOf('["ext_appareil_<id>"]'); if (k >= 0) l.splice(k, 1); } return JSON.stringify(l); };
+      const lignesB = () => (vigieB ? lignesBase({ lignes: Object.fromEntries(Object.entries(b.lignes).map(([k, v]) => [k, /^ext_appareil_/.test(k) && v && typeof v === 'object' ? (({ vc, ...r }) => r)(v) : v])) }) : lignesBase(b));
+      dit(a.j.posts.length > 0 && attendu === ecrituresB(), `T5 ${nom} : hors coffre, les mêmes écritures envoyées à la base (${b.j.posts.length}), même ordre`, `${attendu} ≠ ${ecrituresB()}`);
       if (process.env.MINI_DEBUG) { const A = JSON.parse(lignesBase(a)), B = JSON.parse(lignesBase(b)); for (let i = 0; i < Math.max(A.length, B.length); i++) if (JSON.stringify(A[i]) !== JSON.stringify(B[i])) console.log('   diff', (A[i] || [])[0], (B[i] || [])[0], JSON.stringify(A[i]).slice(0, 300), '\n   ', JSON.stringify(B[i]).slice(0, 300)); }
       const sansJaugeLecture = (x) => (orion && !/\bgardeRelectureDressing\b/.test(fs.readFileSync(AVANT, 'utf8')) && /\bgardeRelectureDressing\b/.test(fs.readFileSync(SRC, 'utf8')) && !Object.keys(b.lignes).some((k) => /^actions_compte_/.test(k)) ? JSON.stringify(JSON.parse(x).filter((r) => !/^actions_compte_/.test(r[0]))) : x);
-      dit(sansJaugeLecture(lignesBase(a)) === lignesBase(b), `T5 ${nom} : hors coffre, la base finale est la même (annonces, ventes, bordereau, journal…)`);
+      dit(sansJaugeLecture(lignesBase(a)) === lignesB(), `T5 ${nom} : hors coffre, la base finale est la même (annonces, ventes, bordereau, journal…)`);
       const ca = coffre(a), cb = coffre(b);
       dit(ca.every((k) => cb.includes(k)), `T5 ${nom} : le coffre d’après garde tout ce que celui d’avant avait (${ca.length} ⊂ ${cb.length})`);
       dit(JSON.stringify(a.j.vinted.map((x) => [x.methode, x.chemin])) === JSON.stringify(b.j.vinted.map((x) => [x.methode, x.chemin])), `T5 ${nom} : les mêmes requêtes à Vinted (${b.j.vinted.length})`);

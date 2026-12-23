@@ -116,7 +116,8 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
         const chemin = u.slice('https://api.stripe.com/v1/'.length).split('?')[0];
         if ((chemin === 'checkout/sessions' || chemin === 'subscriptions') && String((o && o.method) || 'GET').toUpperCase() === 'GET') return rep({ object: 'list', data: [] });   // (16 nov., H19) listes relues avant d'ouvrir un paiement
         appelsStripe.push({ chemin, corps: decodeURIComponent(String(o.body || '')) });
-        if (chemin === 'prices') return rep({ data: [{ id: 'price_banc', unit_amount: 1500, currency: 'eur', recurring: { interval: 'month' } }] });
+        // (21 déc.) Stripe rend le prix sous la clé DEMANDÉE (Tout VRM, la référence des CGV, 20,00 €).
+        if (chemin === 'prices') { const k = decodeURIComponent((/lookup_keys(?:%5B%5D|\[\])=([^&]+)/.exec(u.split('?')[1] || '') || [])[1] || ''); return rep({ data: [{ id: 'price_banc', unit_amount: k === 'vrm_extension_mensuel' ? 1000 : 2000, currency: 'eur', recurring: { interval: 'month' }, lookup_key: k }] }); }
         if (chemin === 'checkout/sessions') return (refusCgv && /consent_collection/.test(decodeURIComponent(String(o.body || ''))))
           ? rep({ error: { message: 'You cannot collect consent to your terms of service unless a URL is set in the Stripe Dashboard.' } }, 400)
           : rep({ id: 'cs_banc', url: 'https://checkout.stripe.com/c/pay/cs_banc' });
@@ -168,22 +169,24 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     // (9 nov.) DEUX offres : Solo (le prix `PRIX_CGV`) et Pro (`PRIX_PRO_CGV`).
     //    Chacune a UN prix, écrit pareil partout ; aucun troisième prix mensuel.
     const prixCgv = [...cgv.matchAll(/(\d+,\d{2}) € par mois/g)].map((m) => m[1]);
-    // (20 déc.) TROIS offres payantes : Extension, Une plateforme (= `solo`, `PRIX_CGV`), Toutes les plateformes
-    //    (= `pro`, `PRIX_PRO_CGV`) — chacune UN prix, écrit pareil dans l'encadré et dans l'article « Offres et prix ».
-    const soloCgv = [...cgv.matchAll(/[Oo]ffre Une plateforme\s*(?::|à)\s*(\d+,\d{2}) € par mois/g)].map((m) => m[1]);
-    const proCgv = [...cgv.matchAll(/[Oo]ffre Toutes les plateformes\s*(?::|à)\s*(\d+,\d{2}) € par mois/g)].map((m) => m[1]);
+    // (21 déc., décision finale) DEUX offres payantes : Extension et Tout VRM (= `pro`, `PRIX_PRO_CGV` = `PRIX_CGV`, la référence)
+    //    — chacune UN prix, écrit pareil dans l'encadré et dans l'article « Offres et prix » ; plus aucune offre à 15 €.
+    const proCgv = [...cgv.matchAll(/[Oo]ffre Tout VRM\s*(?::|à)\s*(\d+,\d{2}) € par mois/g)].map((m) => m[1]);
+    const soloCgv = proCgv;   // le prix de référence (`PRIX_CGV`) est celui de Tout VRM
+    const ancienne = /[Oo]ffre (Une plateforme|Toutes les plateformes)\s*(?::|à)\s*\d/.test(cgv);
     const extCgv = [...cgv.matchAll(/[Oo]ffre Extension\s*(?::|à)\s*(\d+,\d{2}) € par mois/g)].map((m) => m[1]);
     const uniques = [...new Set(soloCgv)], uniquesPro = [...new Set(proCgv)], uniquesExt = [...new Set(extCgv)];
-    dit(soloCgv.length >= 2 && uniques.length === 1 && proCgv.length >= 2 && uniquesPro.length === 1 && extCgv.length >= 2 && uniquesExt.length === 1 && new Set([uniques[0], uniquesPro[0], uniquesExt[0]]).size === 3
+    dit(!ancienne && proCgv.length >= 2 && uniquesPro.length === 1 && extCgv.length >= 2 && uniquesExt.length === 1 && new Set([uniquesPro[0], uniquesExt[0]]).size === 2
       && prixCgv.every((x) => x === uniques[0] || x === uniquesPro[0] || x === uniquesExt[0]),
-      'les CGV annoncent UN prix par offre (Extension, Une plateforme, Toutes — encadré et article « Offres et prix »), aucun autre', `Ext ${extCgv.join(' · ') || 'aucun'} · Une ${soloCgv.join(' · ') || 'aucun'} · Toutes ${proCgv.join(' · ') || 'aucun'} · tous ${prixCgv.join(' · ')}`);
+      'les CGV annoncent UN prix par offre (Extension, Tout VRM — encadré et article « Offres et prix »), aucun autre, plus d’offre « Une plateforme »', `Ext ${extCgv.join(' · ') || 'aucun'} · Tout VRM ${proCgv.join(' · ') || 'aucun'} · ancienne ${ancienne} · tous ${prixCgv.join(' · ')}`);
     {
       const modE = await import('file://' + path.join(R, 'api', 'compte.js')).catch(() => ({}));
       const vE = modE.PRIX_EXTENSION_CGV;
       const extC = uniquesExt.length === 1 ? Math.round(Number(uniquesExt[0].replace(',', '.')) * 100) : NaN;
       dit(!!vE && vE.centimes === extC && vE.devise === 'eur' && vE.intervalle === 'month', 'le serveur compare Stripe au prix Extension des CGV (PRIX_EXTENSION_CGV)', vE ? `serveur ${vE.centimes} c · CGV ${extC} c` : 'PRIX_EXTENSION_CGV introuvable');
-      const regE = (lire('src/accueil-reglages.js') || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
-      const em = (/PRIX_EXTENSION_MOIS\s*=\s*'(\d+,\d{2})'/.exec(regE) || [])[1];
+      // (21 déc.) les prix de l'accueil sont DÉRIVÉS de la source (api/_lib/plan-offres.js) : on lit la valeur EXÉCUTÉE.
+      const regMod = await import('file://' + path.join(R, 'src', 'accueil-reglages.js')).catch(() => ({}));
+      const em = regMod.PRIX_EXTENSION_MOIS;
       dit(em && em === uniquesExt[0], 'l’app et la page d’accueil disent le prix Extension des CGV (PRIX_EXTENSION_MOIS)', `PRIX_EXTENSION_MOIS ${em || '?'} · CGV ${uniquesExt.join('/')}`);
     }
     {
@@ -193,8 +196,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
       const pro = vP ? [null, String(vP.centimes), vP.devise, vP.intervalle] : null;
       const proC = uniquesPro.length === 1 ? Math.round(Number(uniquesPro[0].replace(',', '.')) * 100) : NaN;
       dit(!!pro && Number(pro[1]) === proC && pro[2] === 'eur' && pro[3] === 'month', 'le serveur compare Stripe au prix Pro des CGV (PRIX_PRO_CGV)', pro ? `serveur ${pro[1]} c · CGV ${proC} c` : 'PRIX_PRO_CGV introuvable');
-      const regP = (lire('src/accueil-reglages.js') || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
-      const pm = (/PRIX_PRO_MOIS\s*=\s*'(\d+,\d{2})'/.exec(regP) || [])[1];
+      const pm = (await import('file://' + path.join(R, 'src', 'accueil-reglages.js')).catch(() => ({}))).PRIX_PRO_MOIS;
       dit(pm && pm === uniquesPro[0], 'l’app et la page d’accueil disent le prix Pro des CGV (PRIX_PRO_MOIS)', `PRIX_PRO_MOIS ${pm || '?'} · CGV ${uniquesPro.join('/')}`);
     }
     const cgvCentimes = uniques.length === 1 ? Math.round(Number(uniques[0].replace(',', '.')) * 100) : NaN;
@@ -209,8 +211,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     // répété. On suit la RÈGLE, pas l'orthographe : (a) PRIX_MOIS vaut le prix
     // des CGV, (b) aucun prix MENSUEL écrit en clair dans Accueil.jsx ne le
     // contredit (les montants de la démo, « 52,00 € », ne sont pas mensuels).
-    const reg = (lire('src/accueil-reglages.js') || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
-    const prixMois = (/PRIX_MOIS\s*=\s*'(\d+,\d{2})'/.exec(reg) || [])[1];
+    const prixMois = (await import('file://' + path.join(R, 'src', 'accueil-reglages.js')).catch(() => ({}))).PRIX_MOIS;
     const acc = (lire('src/Accueil.jsx') || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
     const litterauxAcc = [...acc.matchAll(/(\d+,\d{2}) €(?=\s*(?:par mois|\/\s*mois))|className="gros[^"]*">(\d+,\d{2}) €/g)].map((m) => m[1] || m[2]);
     dit(prixMois && uniques.length === 1 && prixMois === uniques[0] && litterauxAcc.every((m) => m === uniques[0] || m === uniquesPro[0] || m === uniquesExt[0]),
@@ -264,7 +265,8 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     // (31 oct.) Julien a posé son adresse : un champ REMPLI s'affiche, un champ VIDE dit « à compléter ».
     //    La règle se juge sur chaque champ selon ce que le fichier porte (jamais « null », jamais inventé).
     const vides = executer((s) => s.replace(/^(\s*\w+):\s*'[^']*',/gm, '$1: null,'));
-    const mauvais = vides.filter((e) => !(e.className === 'todo' && /^à compléter : /.test(e.textContent)) || /null|undefined/.test(e.textContent));
+    // 22 déc. (décision de Julien) : le médiateur vide se dit « en cours de désignation » (VRM_EDITEUR_EN_ATTENTE), jamais inventé.
+    const mauvais = vides.filter((e) => (e.k === 'mediateur' ? e.textContent !== 'en cours de désignation' : !(e.className === 'todo' && /^à compléter : /.test(e.textContent))) || /null|undefined/.test(e.textContent));
     dit(mauvais.length === 0, `editeur.js exécuté : les ${vides.length} champs vides s’affichent « à compléter … », surlignés — jamais « null », jamais inventés`, mauvais.map((e) => `${e.k}=${e.textContent}`).join(', '));
     const tel = executer();
     const faux = tel.filter((e) => /null|undefined/.test(e.textContent) || (e.className !== 'todo' && !e.textContent && !(e.enfants[0] && e.enfants[0].href)));

@@ -78,14 +78,14 @@ export async function lireWebhooksStripe(stripeApi) {
 //   contact     : contactEmail() de src/contact.js ('' = vide)
 //   editeurEmail: le champ `email` d'editeur.js (null = pas su)
 //   cleSolo     : la clé de recherche du prix Solo (STRIPE_PRICE_LOOKUP)
-export function etatOuverture({ cle, modeTest, secret, webhook, soloConforme, soloTexte = null, pro, extension = null, manque, contact, editeurEmail, cleSolo = 'vrm_solo_mensuel' }) {
+// (21 déc., décision finale) Plus d'offre à 15 € : les deux prix vendus (Extension 10 €, Tout VRM 20 €) font la porte.
+export function etatOuverture({ cle, modeTest, secret, webhook, pro, extension = null, manque, contact, editeurEmail }) {
   const e = (ok, pasSu = false) => (pasSu ? 'pas-su' : ok ? 'ok' : 'manque');
   const contactOk = !!contact && typeof editeurEmail === 'string' && editeurEmail.trim().toLowerCase() === String(contact).trim().toLowerCase();
   const etapes = {
     mentions: { etat: manque === null || manque === undefined ? 'pas-su' : e(manque.length === 0), manquants: Array.isArray(manque) ? manque.map((x) => x.libelle || x) : null },
     contact: { etat: editeurEmail === null || editeurEmail === undefined ? (contact ? 'pas-su' : 'manque') : e(contactOk), differents: !!contact && !!editeurEmail && !contactOk },
     cle: { etat: e(!!cle), mode: cle ? (modeTest ? 'test' : 'reel') : null },
-    prixSolo: { etat: !cle ? 'manque' : soloConforme === null || soloConforme === undefined ? 'pas-su' : e(soloConforme === true), texteStripe: soloConforme === false ? soloTexte : null, cle: cleSolo },
     prixPro: { etat: !cle ? 'manque' : pro && pro.ouvert ? 'ok' : pro && pro.raison === 'prix-illisible' ? 'manque' : pro ? 'manque' : 'pas-su', raison: pro ? pro.raison || null : null, texteStripe: pro && pro.texteStripe ? pro.texteStripe : null },
     prixExtension: { etat: !cle ? 'manque' : extension && extension.ouvert ? 'ok' : extension ? 'manque' : 'pas-su', raison: extension ? extension.raison || null : null, texteStripe: extension && extension.texteStripe ? extension.texteStripe : null },
     secret: { etat: e(!!secret) },
@@ -95,7 +95,7 @@ export function etatOuverture({ cle, modeTest, secret, webhook, soloConforme, so
   // Ce qui suffit pour qu'un paiement s'ouvre (en test comme en réel) : la même
   // porte que `checkout` (clé, prix Solo conforme, mentions) + de quoi RECEVOIR
   // le paiement (secret et webhook) — sans eux, un client paie et VRM ne le voit pas.
-  const porte = ['mentions', 'contact', 'cle', 'prixSolo', 'secret', 'webhook'];
+  const porte = ['mentions', 'contact', 'cle', 'prixPro', 'prixExtension', 'secret', 'webhook'];
   const ouvertTest = porte.every((k) => etapes[k].etat === 'ok');
   return { etapes, ouvertTest, ouvertClients: ouvertTest && etapes.modeReel.etat === 'ok' };
 }

@@ -12,6 +12,7 @@
 //   · SON réglage « Marquer mes photos » éteint ⇒ les photos sortent telles quelles, et c'est dit (son choix).
 // L'identifiant est celui de la fiche du N° (`vrm_fiches_neuves`, la table que lit la reconnaissance par la marque) ;
 // sans fiche marquable, une fiche « studio » est posée (src/studioMarque.js `ficheMarqueStudio`).
+import { filigranePermis } from './abonnement/filigraneOffre.js';
 import { CLE_MARQUER, marquerActifLu, ficheMarqueStudio } from './studioMarque.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
@@ -24,6 +25,7 @@ export async function marquerSortiesDossier({ imgs, numero, titre = '', M, cle, 
   const liste = (Array.isArray(imgs) ? imgs : []).filter((x) => typeof x === 'string' && x);
   if (!liste.length) return { ok: false, raison: 'vide' };
   if (!M || typeof M.load !== 'function') return { ok: false, raison: 'base' };
+  if (!filigranePermis()) return { ok: true, imgs: liste, marquee: false, raison: 'offre' };   // (21 déc.) Tout VRM seul
   if (!marquerActifLu(M.load(CLE_MARQUER, null))) return { ok: true, imgs: liste, marquee: false, raison: 'reglage' };
   const c = typeof cle === 'function' ? cle() : null;
   if (!/^[0-9a-f]{64}$/.test(str(c))) return { ok: false, raison: 'cle' };

@@ -31,6 +31,7 @@ export default {
   "outil.err.lecture": "VRM unreachable: retrying.",
   "outil.err.onglet": "Tab refused: start “Read everything” again.",
   "outil.err.chemins": "Menu not found: open its Purchases on {o}.",
+  "outil.err.forme": "{o} pages not recognised: nothing filed, VRM will adapt.",
   "outil.err.refuse": "Allow {o}: VRM panel → Settings.",
   "outil.aVerifier": { one: "{n} email to check, nothing linked", other: "{n} emails to check, nothing linked" },
   "outil.ouvrir": "Open {o}",

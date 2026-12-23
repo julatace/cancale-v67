@@ -987,6 +987,19 @@ async function garderInconnu(corpsBrut, mail, raison, famille, aVerifier = false
   } catch (_) { marquerEcritureRatee(); }
 }
 
+// (21 déc.) « <titre> a été livré » (Vinted) : gardé, jamais une preuve d'arrivée. true ⇒ traité (réponse envoyée).
+export const FAMILLE_LIVRE_SANS_PREUVE = 'colis livré (Vinted) — pas une preuve d’arrivée';
+async function traiterLivreSansPreuve(res, corpsBrut, mail, corpsTexte) {
+  if (!/vinted/i.test(String((mail && mail.from) || ''))) return false;
+  if (/bordereau/i.test(String((mail && mail.subject) || ''))) return false;
+  if (!lireLivreAuPoint(mail, corpsTexte)) return false;
+  const subject = (mail && mail.subject) || '';
+  await garderInconnu(corpsBrut, mail, 'connu, sans action · « a été livré » sans preuve d’arrivée (21 déc.)', FAMILLE_LIVRE_SANS_PREUVE);
+  await logEmail({ type: 'connu-sans-action', subject, from: mail.from, famille: FAMILLE_LIVRE_SANS_PREUVE });
+  await repondre(res, 200, { ok: true, type: 'connu-sans-action', famille: FAMILLE_LIVRE_SANS_PREUVE, livre: true });
+  return true;
+}
+
 async function logEmail(entry) {
   try {
     // ⚠️ Lire-fusionner-réécrire : une lecture RATÉE repartait d'un journal vide
@@ -1438,8 +1451,9 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   // le lien « Consulte les informations de suivi du transporteur » (`links.vinted.com/e/t/<base64>` ⇒
   // `vintedgo.com/tracking/<n°>`). Un seul n° d'un transporteur connu (api/_lib/livre-au-point.js), sinon aucun : la
   // même ligne que l'e-mail Vinted Go du même colis (« un colis, une ligne », par identité).
+  // ⚠️ (21 déc.) « <titre> a été livré » n'est plus une preuve d'arrivée (décision de Julien) : ni n° pris dans son lien,
+  // ni « disponible ». Il n'arrive normalement jamais ici (gardé plus haut) ; s'il y arrive, il reste « info ».
   const livreAuPoint = lireLivreAuPoint(mail, txt);
-  if (!suivi && livreAuPoint) { const s = suiviDesLiens(mail); if (s) suivi = s.suivi; }
   if (!suivi && carrier === 'chronopost') {
     const m = all.match(/\b([A-Z]{2}\d{9}[A-Z]{2})\b/); // format international XX123456789XX
     if (m) suivi = m[1];
@@ -1471,7 +1485,7 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   let lu=etatColisDepuisTexte(mail.subject,txt);
   // (14 déc.) « <titre> a été livré » + un code à taper ou l'invitation à chercher le colis : il ATTEND au point (toutes
   // les langues de Vinted — la règle française d'etat-colis-email.js le dit déjà pour le français).
-  if (livreAuPoint && lu !== 'retour') lu = 'available';
+  if (livreAuPoint && lu !== 'retour') lu = null;   // (21 déc.) jamais « disponible » ni « retiré » : une info
   let status=lu||'info',label=({delivered:'Livré / retiré',available:'Arrivé au point de retrait',transit:'En transit'})[lu]||'Mise à jour';
   // Anti-faux-colis : un vrai « colis disponible » a TOUJOURS un n° de suivi.
   // Sans suivi (emails pub « ton compte évolue », newsletters…), on ne compte
@@ -2345,10 +2359,9 @@ export function detecterTransporteur(mail) {
   // Rangé « aucune règle ne le reconnaît », son code n'atteignait jamais « À retirer ». Le SUJET d'abord (« … a été
   // livré »), puis le corps doit le constater au point (un code, ou l'invitation à le chercher) — sinon rien
   // (api/_lib/livre-au-point.js). Le transporteur est celui du lien de suivi (Vinted Go…), sinon « autre ».
-  if (!carrier && fromVinted && !isBordereauSubject) {
-    const liv = lireLivreAuPoint(mail, corpsTexte);
-    if (liv) carrier = liv.carrier || 'autre';
-  }
+  // ⚠️ (21 déc., Julien : « les articles comme ça, évite de les marquer comme arrivés… on a déjà les vrais mails avec
+  // les codes de retrait ») Cette forme N'EST PLUS un colis : elle est gardée « connu, sans action » plus haut
+  // (`traiterLivreSansPreuve`), jamais une ligne de suivi. Ne pas remettre `carrier = liv.carrier` ici.
   if (isBordereauSubject) return null; // un bordereau n'est pas un suivi
   return carrier;
 }
@@ -2975,16 +2988,25 @@ export async function traiterEmail(req, res) {
     const collective = env.length ? env.every(estAdresseCollectrice) : ['gmail-shared', 'gmail-v2'].includes(corpsBrut && corpsBrut.source);
     if (collective) {
       const verdict = verdictExpediteur(enteteAuthentification(corpsBrut), mail.from);
-      if (verdict === 'absent') {
+      // (22 déc., incident « panne sur la réception » de 16 h 09) « absent » ne veut dire « ancien script »
+      // que si le script n'a PAS envoyé le champ `authentification` : le script d'aujourd'hui l'envoie
+      // toujours (scripts/gmail-forwarder.gs `authentificationGmailVRM`), vide quand Gmail n'a posé AUCUNE
+      // signature sur CE message. Rejouer ce message chaque minute ne la fera jamais apparaître : il
+      // bloquait le collecteur (chaque passage « erreur »), et l'alerte « Recolle le script » mentait.
+      // Il part donc en quarantaine NEUTRE « non authentifié », comme une signature d'un autre domaine :
+      // gardé, jamais chez un vendeur, réclamable par le vendeur qui a PROUVÉ l'adresse (jamais jeté).
+      const scriptAncien = verdict === 'absent' && typeof (corpsBrut && corpsBrut.authentification) !== 'string';
+      if (scriptAncien) {
         await repondre(res, 503, { ok: false, erreur: 'authentification-absente', message: "Le script de la boîte collective n'envoie pas la signature de l'expéditeur : recolle scripts/gmail-forwarder.gs. Rien n'est rangé, l'e-mail reste dans Gmail et sera renvoyé." });
         return;
       }
       if (verdict !== 'ok') {
         // (5 déc.) Ce que Gmail a dit (domaines seuls, aucune adresse) : sans ça, une quarantaine à tort
         // ne se comprenait pas (incident du 5 déc. : 3 e-mails, aucun verdict lisible).
-        await mettreEnQuarantaine(mail, adressesUtiles.filter((a) => !estAdresseCollectrice(a)), 'expéditeur non authentifié par Gmail (boîte collective)',
+        const sansSignature = verdict === 'absent';
+        await mettreEnQuarantaine(mail, adressesUtiles.filter((a) => !estAdresseCollectrice(a)), sansSignature ? 'aucune signature de Gmail sur cet e-mail (boîte collective)' : 'expéditeur non authentifié par Gmail (boîte collective)',
           { nonAuthentifie: true, authentification: resumeAuthentification(enteteAuthentification(corpsBrut)), domaineExpediteur: domaineDe(mail.from) });
-        await repondre(res, 200, { ok: true, quarantaine: true, raison: 'expediteur-non-authentifie' });
+        await repondre(res, 200, { ok: true, quarantaine: true, raison: sansSignature ? 'sans-signature-gmail' : 'expediteur-non-authentifie' });
         return;
       }
     }
@@ -3415,6 +3437,15 @@ export async function traiterEmail(req, res) {
         return;
       }
     }
+
+    // 0-livre) (21 déc., Julien : « les articles comme ça, évite de les marquer comme arrivés, parce qu'on a déjà les
+    // vrais mails avec les codes de retrait ») « <TITRE> A ÉTÉ LIVRÉ » de Vinted (« Ton colis a été livré », « Récupère
+    // ton colis à l'adresse suivante : … », « Accéder à la conversation ») ne nomme pas le transporteur et a fait des
+    // erreurs (mesuré le 21 déc. : il réécrivait le SUJET de la vraie ligne Chronopost du même n°). Il n'est PLUS une
+    // preuve d'arrivée : aucune ligne de suivi (ni « À retirer », ni anneau, ni article relié, ni n° pris dans son
+    // lien) ; l'e-mail est GARDÉ entier (« connu, sans action »), jamais jeté (§5). L'arrivée vient des e-mails du
+    // transporteur (code, QR, date limite). Règle de lecture : api/_lib/livre-au-point.js ; audit-vinted-livre-code.cjs.
+    if (await traiterLivreSansPreuve(res, corpsBrut, mail, corpsTexte)) return;
 
     // 0) SUIVI DE COLIS.
     // Trois provenances : les transporteurs eux-mêmes (Mondial Relay /

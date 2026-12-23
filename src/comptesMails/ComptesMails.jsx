@@ -19,6 +19,8 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Bouton, Feuille, Toast } from '../natif/index.js';
+import { RangeeVerrou } from '../abonnement/ProposerOffre.jsx';   // (21 déc. nuit) Kops : Tout VRM seul, une rangée au cadenas
+import { fonctionFermeeIci } from '../abonnement/plateformeOffre.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { Icon, load, save, lireTout, onCloudReady, fetchVintedAccounts } from '../App.jsx';
 import { OUTILS } from '../outilSuivi.js';
@@ -165,7 +167,7 @@ export function FeuilleCompteMail({ compte: c, comptesVinted = [], emails = {}, 
           </div>
           {achatPossible ? (
             <Groupe attrs={{ 'data-cpm-outils': '' }}>
-              {OUTILS.map((o) => <Rangee key={o.code} icone={<Icon name="bag" size={22}/>} titre={tr(o.via === 'kops' ? 'cpm.kops' : 'cpm.vtools')} fin="chevron"
+              {OUTILS.map((o) => (o.via === 'kops' && fonctionFermeeIci('kops')) ? <RangeeVerrou key={o.code} raison="kops" titre={tr('cpm.kops')} attrs={{ 'data-cpm-choix': 'kops', 'data-cpm-ferme': '' }}/> : <Rangee key={o.code} icone={<Icon name="bag" size={22}/>} titre={tr(o.via === 'kops' ? 'cpm.kops' : o.via === 'souk' ? 'cpm.souk' : 'cpm.vtools')} fin="chevron"
                 onClick={() => choix(o.via, o.url)} attrs={{ 'data-cpm-choix': o.via }}/>)}
             </Groupe>
           ) : null}
