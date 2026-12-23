@@ -284,7 +284,8 @@ function prouver() {
     coupe: ["  for (const w of RAC_COUPE) if (rrContient(n, w) && !rrContient(source, w)) return { ok: false, raison: 'coupe_inventee' };", ''],
     regleConfirmee: ["for (const w of RAC_DELAIS) if (rrContient(n, w) && !rrContient(nReg, w))", "for (const w of RAC_DELAIS) if (rrContient(n, w) && !rrContient(nReg, w) && false)"],
     lotDrapeau: ["  if (c.lot === true) return aJulien('lot');", ''],
-    plancherUnique: ["return Math.ceil(a * (100 + RAC_PCT_DEFAUT) / 100);", "return Math.ceil(a * (100 + (arguments[2] != null ? arguments[2] : RAC_PCT_DEFAUT)) / 100);"],
+    // (23 déc.) l'achat + 10 % remis comme plancher (un nombre à la place de la règle) ⇒ rouge.
+    plancherUnique: ["  const m = raC(mini); if (m) return m;", "  const m = raC(mini); if (m) return m;\n  if (regle != null && typeof regle !== 'object' && raC(regle)) return Math.ceil(raC(regle) * 110 / 100);"],
     filtreIA: ["    if (!f.ok) return { texte: null, raison: 'filtre_' + f.raison };", ''],
     langueRetiree: ["  de: ['rabatt', 'letzter preis', 'verhandelbar', 'gunstiger', 'vb'],\n", ''],
     langueVide: ["  de: ['echt', 'rechnung', 'original*'],", "  de: [],"],

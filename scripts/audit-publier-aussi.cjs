@@ -59,7 +59,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
   // La règle de l'app, depuis une copie (mutable) de src/.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-aussi-'));
   const copier = (rel, txt) => { const d = path.join(dir, rel); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.writeFileSync(d, txt != null ? txt : fs.readFileSync(path.join(R, rel), 'utf8')); };
-  for (const f of ['src/publier/agent.js', 'src/publier/tables.js', 'src/publier/listes.js', 'src/correspondances.js', 'src/annonceVinted.js']) copier(f);
+  for (const f of ['src/publier/agent.js', 'src/publier/tables.js', 'src/publier/listes.js', 'src/correspondances.js', 'src/annonceVinted.js', 'src/plancherPrix.js']) copier(f);
   for (const m of fs.readFileSync(path.join(R, 'src/annonceVinted.js'), 'utf8').matchAll(/from\s+['"](\.\/[^'"]+\.js)['"]/g)) copier(path.posix.join('src', m[1]));
   let aussi = fs.readFileSync(F_AUSSI, 'utf8');
   if (mut) {
@@ -107,7 +107,8 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
     const sous = A.prixAussi(45, 0, pl), egal = A.prixAussi(50, 0, pl), dessus = A.prixAussi(46, 10, pl);
     dit(!sous.ok && sous.code === 'sous-plancher' && egal.ok && dessus.ok && dessus.prix === 51, 'P2 — jamais sous le plancher : 45 € sous 50 € ⇒ refusé, « à choisir »', JSON.stringify([sous, egal, dessus]));
     dit(!A.prixAussi(60, 7, null).ok && !A.prixAussi(60, 50, null).ok && !A.prixAussi(0, 0, null).ok, 'P3 — seulement les taux proposés (0, 5, 10, 15, 20 %) ; un prix pas lu ⇒ rien', JSON.stringify(A.prixAussi(60, 7, null)));
-    dit(JSON.stringify(A.plancherAussi(null, 30)) === JSON.stringify({ valeur: 33, de: 'achat' }) && A.plancherAussi(null, null) === null, 'P4 — le plancher : prix mini, sinon achat + 10 %, sinon aucun', JSON.stringify(A.plancherAussi(null, 30))); }
+    dit(A.plancherAussi(null, 30) === null && JSON.stringify(A.plancherAussi(null, { v: 1, pct: 80 }, 60)) === JSON.stringify({ valeur: 48, de: 'regle' }) && JSON.stringify(A.plancherAussi(52, { v: 1, pct: 80 }, 60)) === JSON.stringify({ valeur: 52, de: 'mini' }) && A.plancherAussi(null, null, 60) === null,
+      'P4 — (23 déc.) le plancher : prix mini, sinon SA règle générale (80 % de 60 € = 48 €), jamais le prix d’achat, sinon aucun', JSON.stringify(A.plancherAussi(null, 30))); }
 
   // ── F : la feuille ──
   const IDS = Array.from({ length: 50 }, (_, i) => String(4100000100 + i * 13));
