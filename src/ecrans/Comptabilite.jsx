@@ -27931,7 +27931,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const tuilesPlacees = placerTuiles(out);
               return (<>
                 {/* (23 déc., créer-une-annonce — Julien : « je vois pas où est l'endroit pour publier ») Une ligne nommée, en vue, jamais une carte de reproche. */}
-                <button type="button" className="n-creer-ligne" onClick={() => ouvrirPreparerPhotos()} data-na-creer="aujourdhui"><Icon name="camera" size={18}/><span>{tr('ea.nouveau')}</span><Icon name="chevron" size={16}/></button>
+                <button type="button" className="n-creer-ligne" onClick={() => ouvrirPreparerPhotos()} data-na-creer="aujourdhui"><Icon name="camera" size={18}/><span>{tr('sj.creerAnnonce')}</span><Icon name="chevron" size={16}/></button>
                 <BentoJournee tuiles={tuilesPlacees} ordi={ordiJournee} FermeAuRetour={FermeAuRetour}
                   colonnes={ordiJournee ? [
                     { cle: 'c1', avant: <>{visibiliteCarte('frise', { reglage: persoJ, mode: PROFIL_VENDEUR.mode }).montree ? <div className="sj-affiche" data-sj-affiche="">{friseJ}</div> : <div hidden data-jp-cachee="frise">{friseJ}</div>}</>, ids: ['mois'] },

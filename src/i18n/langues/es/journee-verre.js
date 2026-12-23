@@ -120,4 +120,6 @@ export default {
   "oe.fermer": "Cerrar",
   "oe.plan": "Plano del mueble, su casilla resaltada",
   "oe.inconnu.pasRange": "No hay ninguna casilla anotada para el N.º{num} en el Stock (aún sin guardar, o ya sacado).",
+  // (23 déc., créer-une-annonce) le même nom que la feuille (ea.nouveau), dans le paquet de CET écran (rien de vide au 1er rendu)
+  "sj.creerAnnonce": "Crear un nuevo anuncio",
 };

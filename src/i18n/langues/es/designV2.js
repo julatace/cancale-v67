@@ -543,5 +543,7 @@ export default {
   "retraits.bd.autres": "Otros puntos",
   "retraits.bd.aria": "{titre} · {mots} · abrir el detalle",
   "retraits.bd.lot": "×{n}",
-  "v2.obj.fixerCourt": "Fijar un objetivo"
+  "v2.obj.fixerCourt": "Fijar un objetivo",
+  // (23 déc., créer-une-annonce) le même nom que la feuille (ea.nouveau), dans le paquet de CET écran (rien de vide au 1er rendu)
+  "v2.creerAnnonce": "Crear un nuevo anuncio",
 };

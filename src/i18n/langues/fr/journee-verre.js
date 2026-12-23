@@ -120,4 +120,6 @@ export default {
   "oe.fermer": "Fermer",
   "oe.plan": "Plan du meuble, sa case allumée",
   "oe.inconnu.pasRange": "Aucune case n’est notée pour le N°{num} dans le Stock (pas encore rangé, ou déjà sorti).",
+  // (23 déc., créer-une-annonce) le même nom que la feuille (ea.nouveau), dans le paquet de CET écran (rien de vide au 1er rendu)
+  "sj.creerAnnonce": "Créer une nouvelle annonce",
 };

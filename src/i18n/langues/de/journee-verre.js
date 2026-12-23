@@ -120,4 +120,6 @@ export default {
   "oe.fermer": "Schließen",
   "oe.plan": "Möbelplan, sein Fach hervorgehoben",
   "oe.inconnu.pasRange": "Für Nr. {num} ist im Lager kein Fach notiert (noch nicht eingeräumt oder schon herausgenommen).",
+  // (23 déc., créer-une-annonce) le même nom que la feuille (ea.nouveau), dans le paquet de CET écran (rien de vide au 1er rendu)
+  "sj.creerAnnonce": "Neue Anzeige erstellen",
 };

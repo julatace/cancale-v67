@@ -49,7 +49,8 @@ const sourcesOuvertes = () => { const s = [...document.querySelectorAll('[data-n
           // E1 : trouvé en moins de 2 s après l'arrivée de l'écran.
           const sel = ou === 'annonces' && !tel ? '[data-eg-publier]' : `[data-na-creer="${ou}"]`;
           const t0 = Date.now(); let m = null;
-          while (Date.now() - t0 < 2000 && !(m && m.dedans)) { m = await pg.evaluate(enVue, sel); if (!(m && m.dedans)) await pg.waitForTimeout(100); }
+          const vu = (x) => !!(x && x.dedans && x.t.length > 10);   // en vue ET nommé (un texte encore vide n'est pas trouvé)
+          while (Date.now() - t0 < 2000 && !vu(m)) { m = await pg.evaluate(enVue, sel); if (!vu(m)) await pg.waitForTimeout(100); }
           const delai = Date.now() - t0;
           dit(!!m && m.dedans && !m.coupe && m.h >= 44 && m.t.length > 10 && delai < 2000, `${vue} E1 ${ou} : « Créer une nouvelle annonce » nommé, entier, en vue, trouvé en ${delai} ms`, m);
           await pg.screenshot({ path: path.join(CAPT, `creer-annonce-${vue}-${ou}.png`) });
@@ -92,9 +93,8 @@ const sourcesOuvertes = () => { const s = [...document.querySelectorAll('[data-n
         }
         if (tel) {
           // E2 (téléphone) : la tuile « Photos » du menu, même règle.
-          // Le menu de l'app : le rond « ▦ » de la tête (`data-v4-rond="plus"`, l'écran Menu), sinon le rond du compte.
-          const rondMenu = (await pg.locator('[data-v4-rond="plus"]').filter({ visible: true }).count()) ? '[data-v4-rond="plus"]' : '[data-v4-rond="menu"]';
-          await pg.locator(rondMenu).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
+          // L'écran Menu de l'app (le rond « ▦ » de la tête y mène) : on y va par le même chemin que l'app (`vrm:aller`).
+          await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=menu' })));
           await pg.waitForSelector('[data-menu-studio]', { timeout: 8000 }).catch(() => {});
           await pg.waitForTimeout(600);
           await pg.screenshot({ path: path.join(CAPT, `creer-annonce-${vue}-menu.png`) });
