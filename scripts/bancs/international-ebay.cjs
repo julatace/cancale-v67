@@ -1,3 +1,4 @@
+process.env.BANC_PROPRIETAIRE = process.env.BANC_PROPRIETAIRE || '1';   // eBay est fermé aux clients (« Bientôt », 22 déc.) : le banc juge l'écran tel que le propriétaire le voit
 // Banc : UN VENDEUR BRITANNIQUE SUR eBay.co.uk (23 déc. 2026, lot international-ebay-23dec), RENDU.
 // Rendu réel (dist/), FAUX eBay, données INVENTÉES (l'infrastructure d'ebay-argent-vente.cjs). 390 px tactile et 1512 px, clair et
 // sombre ; captures dans BANC_CAPTURES (sinon scripts/bancs/captures/, ignoré par git) — à REGARDER (§6.2).

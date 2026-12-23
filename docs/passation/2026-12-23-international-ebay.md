@@ -176,6 +176,17 @@ modèles ET leurs sujets »). Méthode retenue : un modèle unique avec un bloc 
 Contrôle : `scripts/audit-mails-langue.cjs` (L1 règle, L2 inscription et alignement, L3 inventaire des 14 expéditeurs, L4 348
 clés × 5 langues, L5 préavis exécuté dans les 5 langues, L6 12 modèles et sujets, L7 facture à l'acheteur) — `--prouve` 6/6.
 
+## 5 ter. Banc rendu (`scripts/bancs/international-ebay.cjs`)
+Vendeur GB, compte eBay.co.uk, 390 tactile et 1512, clair et sombre : **40 verts, 0 rouge** (captures regardées). eBay → Chiffres →
+Par commande : 85,40 £ compté, la commande en euros « Autre devise (EUR) » à part, les frais inconnus à part ; Argent → Déclarer :
+« Déclarer en Royaume-Uni », reçu eBay en GBP « au moins 85,40 £ », trading allowance (2026-27), reporting, TVA, liens gov.uk, « VRM
+n'est pas un conseiller fiscal », aucune carte URSSAF. Défauts vus sur les captures et corrigés : « £GB » ⇒ « £ » (symbole court),
+« Cette année (2 026) » ⇒ « (2026) ».
+⚠️ **eBay est FERMÉ aux clients** dans la base (« Bientôt », 22 déc., `api/_lib/plateformes-ouvertes.js`) : seul Julien (propriétaire)
+voit l'onglet eBay ; le banc le juge donc en propriétaire (`BANC_PROPRIETAIRE=1`). Tout le travail eBay international ne sera vu
+des clients qu'à l'ouverture d'eBay (sa décision). Reste vu : « Frais eBay par vente » ne compte que les ventes en euros
+(« Aucune vente eBay ce mois-ci » pour un compte en livres) ; « Déclarer en Royaume-Uni » (préposition, texte du 22 déc.).
+
 ## 6. Ce qui reste impossible, et pourquoi
 - **Totaux multi-devises dans Ventes / Aujourd'hui / bilan** : il faudrait changer `ventesFaites` et son miroir serveur (la règle
   française) ; fait à part, dans Argent → Déclarer et l'onglet eBay seulement.

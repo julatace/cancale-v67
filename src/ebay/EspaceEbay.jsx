@@ -57,7 +57,7 @@ function useLectureEbay(action, compte, headers) {
   return [etat.data, () => lire(true), etat.at, !!etat.lecture];
 }
 
-const euros = (m) => (!m ? '—' : monnaie(m.v, m.c));
+const euros = (m) => (!m ? '—' : monnaie(m.v, m.c, m.c && m.c !== 'EUR' ? { currencyDisplay: 'narrowSymbol' } : undefined));   // (23 déc.) « £ », pas « £GB »
 const dateCourte = (iso) => (iso ? dateTr(iso, { day: 'numeric', month: 'short' }) : '');
 const Chevron = () => <svg className="ebt-chevron" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="m1.5 1.5 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 
@@ -395,7 +395,7 @@ export function ArgentEbay({ compte, headers, commandes = null, numDe, onReconne
       </Groupe> : null}
       {hors || horsAutres.length ? <Groupe titre={tr('ebt.argent.horsVente')} attrs={{ 'data-ebt-hors-vente': hors ? hors.total : 0 }} pied={tr('ebt.argent.horsVente.pied')}>
         {hors ? Object.entries(hors.types).map(([k, v]) => <Rangee key={k} nom={tr('ebt.frais.' + (['AD_FEE', 'FINAL_VALUE_FEE', 'INSERTION_FEE', 'BELOW_STANDARD_FEE', 'INTERNATIONAL_FEE'].includes(k) ? k : 'AUTRE'))} valeur={monnaie(v, dev, COURT)}/>) : null}
-        {horsAutres.map(([c, d]) => <Rangee key={c} nom={tr('ebt.argent.autreDevise', { devise: c })} detail={tr('ebt.argent.autreDevise.aide')} valeur={monnaie(d.total, c)} gris/>)}
+        {horsAutres.map(([c, d]) => <Rangee key={c} nom={tr('ebt.argent.autreDevise', { devise: c })} detail={tr('ebt.argent.autreDevise.aide')} valeur={monnaie(d.total, c, { currencyDisplay: 'narrowSymbol' })} gris/>)}
       </Groupe> : null}
       {!rc && apart.length ? <Groupe titre={tr('ebt.argent.apart')} n={apart.length} attrs={{ 'data-ebt-apart': apart.length }} pied={tr('ebt.argent.apart.pied')}>
         {apart.slice(0, 30).map(([id, c]) => <Rangee key={id} nom={tr('ebt.argent.commande', { id })} detail={c.rembourse ? tr('ebt.argent.rembourse') : c.devise && c.devise !== dev ? tr('ebt.argent.autreDevise', { devise: c.devise }) : tr('ebt.argent.pasSur')} valeur={c.net != null ? monnaie(c.net, c.devise || dev) : '—'} gris attrs={{ 'data-ebt-apart-ligne': id }}/>)}
