@@ -24,6 +24,7 @@ export default {
   "od.d.comptes": "The accounts VRM serves, first seen first.",
   "od.l.plateformes": "Selling platforms",
   "od.d.plateformes": "Vinted today; Leboncoin, Vestiaire and eBay are coming soon.",
+  "od.d.plateformes@ebayOuvert": "Vinted and eBay today; Leboncoin and Vestiaire are coming soon.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "od.l.favoris": "Message whoever likes an item",
   "od.d.favoris": "A message, and your offer if you want, for each new like.",
   "od.l.favorisLot": "Message all your likers at once",

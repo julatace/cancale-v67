@@ -5,11 +5,13 @@ export default {
   "tarifs.surtitre": "Precios",
   "tarifs.titre": "Tres ofertas. Sin sorpresas.",
   "tarifs.chapo": "{e} todo VRM sin IA en una plataforma. {p} con IA. {i} todo VRM en Vinted y eBay (pronto).",
+  "tarifs.chapo@ebayOuvert": "{e} todo VRM sin IA en una plataforma. {p} con IA. {i} todo VRM en Vinted y eBay.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.etat.ferme": "El pago aún no está abierto.",
   "tarifs.pro.pourQui": "Para gestionarlo todo en una sola plataforma, con todas tus cuentas.",
   "tarifs.solo.pourQui": "Para vender en una sola plataforma, con todas tus cuentas.",
   "tarifs.inclus.solo1": "Una plataforma a elegir, todas sus cuentas de venta",
   "tarifs.inclus.pro1": "Vinted (eBay pronto), todas sus cuentas de venta",
+  "tarifs.inclus.pro1@ebayOuvert": "Vinted o eBay, todas sus cuentas de venta",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.inclus.commun1": "Cuentas de compra ilimitadas",
   "tarifs.inclus.commun2": "Ventas, paquetes, etiquetas y n.º de almacén",
   "tarifs.inclus.commun3": "Contabilidad e ingresos a declarar",
@@ -24,6 +26,7 @@ export default {
   "tarifs.cmp.oui": "Sí",
   "tarifs.cmp.sites": "Plataformas",
   "tarifs.cmp.sites.valeur": "Vinted · Leboncoin, eBay, Vestiaire: pronto",
+  "tarifs.cmp.sites.valeur@ebayOuvert": "Vinted, eBay · Leboncoin, Vestiaire: pronto",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.essai.titre": "{n} días de prueba gratis",
   "tarifs.essai.j1": "Día 1",
   "tarifs.essai.debut.titre": "Empiezas",
@@ -50,12 +53,16 @@ export default {
   "tarifs.meta": "Ofertas de VRM: {nomGratuit} (0 €), {nomExt} a {ext} al mes y {nomPro} a {pro} al mes, o al año. Prueba gratis, sin compromiso mensual.",
   "tarifs.extension.pourQui": "Para republicar y relanzar sin límite, en una sola plataforma.",
   "tarifs.illimite.pourQui": "Para vender en Vinted y eBay (pronto) a la vez.",
+  "tarifs.illimite.pourQui@ebayOuvert": "Para vender en Vinted y eBay a la vez.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.inclus.ext1": "Vinted (eBay pronto), a elegir",
+  "tarifs.inclus.ext1@ebayOuvert": "Vinted o eBay, a elegir",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.inclus.ext2": "Republicaciones, ofertas, favoritos sin límite",
   "tarifs.inclus.ext3": "Etiquetas de envío. Sin IA",
   "tarifs.inclus.ill1": "Vinted y eBay (pronto), todas tus cuentas",
+  "tarifs.inclus.ill1@ebayOuvert": "Vinted y eBay, todas tus cuentas",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.cmp.sites.une": "1 a elegir",
   "tarifs.cmp.sites.deux": "Vinted + eBay (pronto)",
+  "tarifs.cmp.sites.deux@ebayOuvert": "Vinted + eBay",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.cmp.gestes": "Republicar, ofertas, favoritos",
   "tarifs.cmp.ia": "IA",
   "tarifs.cmp.non": "—",

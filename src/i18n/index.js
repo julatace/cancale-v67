@@ -23,6 +23,8 @@
 // fichier d'entrée a un budget de poids (banc accueil). Les autres langues : leurs deux
 // parties chargées à la demande, ensemble.
 import frAccueil from './langues/fr-accueil.js';
+import { VARIANTE_EBAY_OUVERT, ebayOuvertATous } from '../../api/_lib/plateformes-ouvertes.js';   // (24 déc.) « eBay bientôt » suit la liste ouverte
+const EBAY_OUVERT_TOUS = ebayOuvertATous();
 const fr = { ...frAccueil };
 
 export const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
@@ -311,8 +313,17 @@ const variante = (cle) => {
   // une langue qui a la clé mais pas sa forme « article » garde SA phrase (jamais du français au milieu)
   return dict !== fr && dict[cle] != null ? null : fr[cle + '.art'];
 };
+// (24 déc., ebay-lancement) eBay ouvert à tous ⇒ la forme `<clé>@ebayOuvert` (sans « bientôt » pour eBay), dans la langue,
+// sinon en français si la langue n'a pas la clé de base (jamais du français au milieu d'une langue qui a SA phrase).
+const formeEbayOuvert = (cle) => {
+  if (!EBAY_OUVERT_TOUS || typeof cle !== 'string') return null;
+  const k = cle + VARIANTE_EBAY_OUVERT;
+  if (dict[k] != null) return dict[k];
+  return dict !== fr && dict[cle] != null ? null : fr[k];
+};
 export function t(cle, vars) {
-  let e = variante(cle);
+  let e = formeEbayOuvert(cle);
+  if (e == null) e = variante(cle);
   if (e == null) e = dict[cle];
   if (e == null) e = fr[cle];
   if (e == null) { cleEnAttente(cle); return cle; }

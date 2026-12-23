@@ -74,6 +74,7 @@ export default {
   "accueil.fin": "Demain matin, tu sauras quoi poster, quoi retirer et quoi déclarer.",
   "accueil.hautDePage": "VRM — haut de la page",
   "accueil.hero.sous": "Tes ventes Vinted au même endroit : colis, numéros et compta prêts chaque matin. Leboncoin, eBay et Vestiaire arrivent bientôt.",
+  "accueil.hero.sous@ebayOuvert": "Tes ventes Vinted et eBay au même endroit : colis, numéros et compta prêts chaque matin. Leboncoin et Vestiaire arrivent bientôt.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.hero.titre": "Vends. VRM s’occupe du reste.",
   "accueil.journee.chapo": "Ce que VRM fait pour toi, simulé sur des données d’exemple.",
   "accueil.idees.chapo": "L’app réelle, sur des données d’exemple.",
@@ -128,6 +129,7 @@ export default {
   "accueil.cta.exemple": "Découvrir avec des exemples",
   "accueil.hero.pour": "Pour les revendeurs : tous articles, un ou plusieurs comptes.",
   "accueil.offres.chapo": "Gratuit ; 9,99 € une plateforme ; 19,99 € une plateforme, tout VRM ; 24,99 € Vinted et eBay (bientôt).",
+  "accueil.offres.chapo@ebayOuvert": "Gratuit ; 9,99 € une plateforme ; 19,99 € une plateforme, tout VRM ; 24,99 € Vinted et eBay.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offres.gratuitLong": "Gratuit pour l’instant : tant que l’abonnement n’est pas exigé, VRM ne coûte rien.",
   // ── accueil · le temps que VRM te fait gagner (lot temps-gagne)
   "accueil.temps.titre": "Le temps que VRM te fait gagner",
@@ -170,6 +172,7 @@ export default {
   "accueil.moment.expedier.alt": "Les ventes à expédier de VRM et « Imprimer 1 bordereau ». Données d’exemple.",
   "accueil.moment.comptes.titre": "Tous tes comptes. Toutes tes plateformes.",
   "accueil.moment.comptes.texte": "Tous tes comptes Vinted dans une seule liste ; Leboncoin, eBay et Vestiaire bientôt.",
+  "accueil.moment.comptes.texte@ebayOuvert": "Tous tes comptes Vinted et eBay dans une seule liste ; Leboncoin et Vestiaire bientôt.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.moment.comptes.alt": "Les annonces de VRM, chaque article avec son N° et son prix (Leboncoin bientôt). Données d’exemple.",
   "accueil.moment.extension.titre": "Une extension, installée une fois.",
   "accueil.moment.extension.texte": "Sur ton ordinateur, dans {navigateurs} : elle lit tes comptes là où tu es connecté et les range dans VRM. Aucun mot de passe demandé.",
@@ -230,6 +233,7 @@ export default {
   "accueil.offres.inclus2": "Numéros de rangement",
   "accueil.offres.inclus3": "Bénéfice réel et compta URSSAF",
   "accueil.offres.inclus4": "Vinted (Leboncoin, eBay et Vestiaire : bientôt)",
+  "accueil.offres.inclus4@ebayOuvert": "Vinted ou eBay (Leboncoin et Vestiaire : bientôt)",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.marques.bientot": "Arrive bientôt",   // (22 déc.) « Marche avec » : Leboncoin, eBay et Vestiaire derrière ce mot
   "accueil.marques.label": "Marche avec",
   "accueil.capture.rate": "L’aperçu de l’app ne s’est pas chargé.",
@@ -237,7 +241,9 @@ export default {
   "accueil.faq.blocage.lien": "Est-ce risqué pour mon compte Vinted ? La réponse honnête",
   "accueil.faq.ebay.q": "Je vends seulement sur eBay. VRM me sert ?",
   "accueil.faq.ebay.r1": "Pas encore : eBay arrive bientôt dans VRM.",
+  "accueil.faq.ebay.r1@ebayOuvert": "Oui : relie ton compte eBay dans VRM, tes annonces, ventes et colis arrivent avec ceux de Vinted.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.ebay.r2": "Pour l’instant, VRM sert Vinted ; eBay, Leboncoin et Vestiaire arrivent bientôt.",
+  "accueil.faq.ebay.r2@ebayOuvert": "VRM sert Vinted et eBay ; Leboncoin et Vestiaire arrivent bientôt.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.hero.sousCourt": "Colis, numéros et compta prêts chaque matin.",
   "accueil.prix.soloNom": "Solo {prix}/mois",
   "accueil.prix.soloLigne": " · une plateforme, tous ses comptes",
@@ -254,6 +260,7 @@ export default {
   "accueil.comment.1": "Un e-mail, un mot de passe.",
   "accueil.comment.2.titre": "Relie tes sites",
   "accueil.comment.2": "Vinted par l’extension ; eBay et les autres bientôt.",
+  "accueil.comment.2@ebayOuvert": "Vinted par l’extension, eBay par ton compte relié ; les autres bientôt.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.comment.3.titre": "Tout arrive seul",
   "accueil.comment.3": "Ventes, colis et compta, rangés pour toi.",
   "accueil.comment.besoin": "Ce qu’il te faut",
@@ -317,6 +324,7 @@ export default {
   "offres.cmp.app.complete": "Tout",
   "offres.inclus.vintedSeul": "Vinted seulement",
   "offres.inclus.toutesPlateformes": "Vinted ; Leboncoin, Vestiaire et eBay bientôt",
+  "offres.inclus.toutesPlateformes@ebayOuvert": "Vinted et eBay ; Leboncoin et Vestiaire bientôt",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "pf.offre.ligne": "Leboncoin et Vestiaire : bientôt, avec Tout VRM",
   "pf.offre.pasSu": "Offre pas lue : rien n’est capté ici pour l’instant.",
   "offres.recommande": "Recommandé",
@@ -330,28 +338,38 @@ export default {
   "accueil.prix.extensionLigne": " · une plateforme, sans IA",
   "accueil.prix.illimiteNom": "{prix}/mois",
   "accueil.prix.illimiteLigne": " · Vinted et eBay (bientôt), tout VRM",
+  "accueil.prix.illimiteLigne@ebayOuvert": " · Vinted et eBay, tout VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.extension.court": "Une plateforme au choix, illimitée. Jusqu’à 5 comptes. Sans IA, CRM ni bots d’achat.",
   "accueil.offre.illimite.court": "Vinted et eBay ensemble, bientôt, tout VRM.",
+  "accueil.offre.illimite.court@ebayOuvert": "Vinted et eBay ensemble, tout VRM.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.gratuit.phrase": "1 compte Vinted, 5 republications et 10 messages aux favoris par mois. Tes annonces actuelles, lues quand tu ouvres VRM.",
   "accueil.offre.extension.phrase": "Une plateforme au choix (Vinted ; eBay bientôt), jusqu’à 5 comptes, toutes les automatisations sans limite (republications, favoris, offres). Le détail de tes ventes et de tes achats ; totaux, analyses et comptabilité à partir de 19,99 €. Sans IA, CRM ni bots d’achat.",
+  "accueil.offre.extension.phrase@ebayOuvert": "Une plateforme au choix (Vinted ou eBay), jusqu’à 5 comptes, toutes les automatisations sans limite (republications, favoris, offres). Le détail de tes ventes et de tes achats ; totaux, analyses et comptabilité à partir de 19,99 €. Sans IA, CRM ni bots d’achat.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.solo.phrase": "Une plateforme au choix, tous tes comptes : tout VRM, sans limite, compta comprise.",
   "accueil.offre.pro.phrase": "Une plateforme au choix (Vinted ; eBay bientôt) : tout VRM, comptes illimités, IA, compta, achats reliés, CRM et lecture des bots d’achat.",
+  "accueil.offre.pro.phrase@ebayOuvert": "Une plateforme au choix (Vinted ou eBay) : tout VRM, comptes illimités, IA, compta, achats reliés, CRM et lecture des bots d’achat.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.illimite.phrase": "Vinted et eBay ensemble, bientôt (puis Leboncoin et Vestiaire) : tout VRM, IA comprise, comptes illimités.",
+  "accueil.offre.illimite.phrase@ebayOuvert": "Vinted et eBay ensemble (puis Leboncoin et Vestiaire) : tout VRM, IA comprise, comptes illimités.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.nom.extension": "Essentiel",
   "offres.nom.pro": "Tout VRM",
   "offres.nom.illimite": "Tout VRM 2 plateformes (bientôt)",
+  "offres.nom.illimite@ebayOuvert": "Tout VRM 2 plateformes",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.nomCourt.illimite": "Tout VRM 2 plateformes",
   "offres.court.extension": " · automatisations sans limite, {n} comptes",
   "offres.court.pro": " · une plateforme, tout VRM, IA comprise",
   "offres.court.illimite": " · Vinted et eBay (bientôt), tout VRM",
+  "offres.court.illimite@ebayOuvert": " · Vinted et eBay, tout VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.inclus.unePlateforme": "Une plateforme au choix : Vinted (eBay bientôt)",
+  "offres.inclus.unePlateforme@ebayOuvert": "Une plateforme au choix : Vinted ou eBay",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.inclus.sansIa": "Sans IA",
   "offres.inclus.toutVrmUne": "Absolument tout VRM, sur ta plateforme",
   "offres.inclus.iaComprise": "L’IA comprise, messagerie aussi",
   "offres.inclus.deuxPlateformes": "Vinted et eBay ensemble, bientôt, puis Leboncoin et Vestiaire",
+  "offres.inclus.deuxPlateformes@ebayOuvert": "Vinted et eBay ensemble, puis Leboncoin et Vestiaire",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.plateformes": "Plateformes",
   "offres.cmp.unePlateforme": "Une au choix",
   "offres.cmp.toutes": "Vinted et eBay (bientôt)",
+  "offres.cmp.toutes@ebayOuvert": "Vinted et eBay",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.vinted": "Vinted",
   "offres.cmp.ia": "IA",
   "offres.confExtension.desc": "Une plateforme, jusqu’à 5 comptes, sans IA, ni compta, ni CRM, ni bots d’achat. Tes 5 comptes déjà actifs gardent leur place ; les autres restent en lecture, rien n’est supprimé. Stripe calcule la différence au prorata.",
@@ -360,8 +378,10 @@ export default {
   "offres.inclus.extensionTout": "Toutes les automatisations, sans limite",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.
   "accueil.meta.description": "Pour les revendeurs Vinted : colis et bordereaux, numéros de rangement, compta URSSAF au même endroit. Leboncoin, eBay et Vestiaire arrivent bientôt.",
+  "accueil.meta.description@ebayOuvert": "Pour les revendeurs Vinted et eBay : colis et bordereaux, numéros de rangement, compta URSSAF au même endroit. Leboncoin et Vestiaire arrivent bientôt.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.q": "Qu’est-ce que VRM ?",
   "accueil.faq.quoi.r1": "VRM est l’outil de gestion des revendeurs Vinted : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit. Leboncoin, eBay et Vestiaire Collective arrivent bientôt.",
+  "accueil.faq.quoi.r1@ebayOuvert": "VRM est l’outil de gestion des revendeurs Vinted et eBay : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit. Leboncoin et Vestiaire Collective arrivent bientôt.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extension relie tes comptes depuis ton ordinateur.",
   "accueil.faq.prix.r1": "Quatre offres : {nomGratuit} (0 €), {nomExt} ({ext} par mois ou {extAn} par an), {nomPro} ({pro} par mois ou {proAn} par an) et {nomIll} ({ill} par mois).",
   "accueil.faq.prix.r2": { one: "{n} jour gratuit sur {nomPro} pour commencer. Sans engagement au mois, résiliable depuis l’app.", other: "{n} jours gratuits sur {nomPro} pour commencer. Sans engagement au mois, résiliable depuis l’app." },
@@ -370,6 +390,7 @@ export default {
   "accueil.faq.gratuit.r2": "VRM reste en aperçu flouté, et tes nouvelles ventes Vinted continuent d’être enregistrées.",
   "accueil.faq.sites.q": "Avec quels sites VRM marche-t-il ?",
   "accueil.faq.sites.r1": "Vinted, pour tous les articles : vêtements, chaussures, sacs, objets. Leboncoin, eBay et Vestiaire Collective arrivent bientôt.",
+  "accueil.faq.sites.r1@ebayOuvert": "Vinted et eBay, pour tous les articles : vêtements, chaussures, sacs, objets. Leboncoin et Vestiaire Collective arrivent bientôt.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.sites.r2": "{nomExt} : jusqu’à {n} comptes Vinted. {nomPro} : comptes Vinted illimités.",
   "accueil.faq.urssaf.q": "VRM calcule-t-il ce que je déclare à l’URSSAF ?",
   "accueil.faq.urssaf.r1": "Oui, avec {nomPro} : ton chiffre d’affaires est daté au jour où l’argent est reçu, mois par mois, et ta cotisation est estimée à ton taux.",
