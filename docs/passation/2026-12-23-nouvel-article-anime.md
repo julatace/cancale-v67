@@ -66,9 +66,10 @@ l'agent eBay : `docs/passation/2026-12-23-vinted-ebay-archi.md`). C'est un lot �
 
 ## Bancs
 `nouvel-article-anime` 131/0 (`--prouve` : code d'avant rouge, mutations pause-ignoree, sans-brouillon, etat-strict, sans-deja,
-sans-galerie rouges ; ⚠️ la mutation « écrase » PASSE encore, même en retirant la garde à trois niveaux : le titre qu'il tape
-revient de l'analyse à l'identique, le banc ne voit donc pas la différence — à reprendre : taper un AUTRE champ que l'analyse
-remplit autrement), `creer-annonce-entrees` 30/0 (rouge sur
+sans-galerie rouges ; la mutation « écrase » (garde retirée à trois niveaux) est ROUGE, 2 rouges en 390 sans IA : l'analyse par
+règles rend « Baskets gris », le titre tapé est réécrit ; passes 0 et 3 : 51/0. SA marque « Adidas » (l'analyse dit « Nike ») est
+aussi jugée — en 1512 avec IA, l'analyse garde déjà SA saisie, la mutation n'y change rien ; `MUTER=<nom>` montre une mutation ligne à ligne),
+`creer-annonce-entrees` 30/0 (rouge sur
 origin/main : l'appareil s'ouvrait seul, `viseur:true`), `annonces-nouvel-article` 18/0, `nouvel-article` 165/0,
 `rafale-plus` (l'appareil de la création est le viseur du Studio ; A vert ; M « marque ratée » rouge, même cause que R ci-dessous). `preparer-photos` : B (5 onglets égaux) et R
 (« Marquer mes photos » allumé) sont DÉJÀ rouges sur la base du train (5b9d18a798, mesuré) — pas ce lot.
