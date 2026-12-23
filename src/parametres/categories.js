@@ -47,7 +47,7 @@ export const CATEGORIES = [
   { id: 'extension', ic: 'spark', groupes: [
     { id: 'extension', titre: 'parametres.g.extension', items: ['connexionsext', 'adistance', 'capte'] },
     { id: 'auto', titre: 'parametres.g.auto', items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'offres-auto-sites', 'ebay-recherches'] },
-    { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] },
+    { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'membresexclus', 'vacances', 'santecomptes'] },
   ] },
   // (21 déc., parametres-clairs — Julien : « dans les paramètres c'est assez brouillon, on comprend pas trop ») « Ventes et colis »
   // mélangeait l'imprimante, les numéros et la mise en ligne : DEUX catégories, « Colis et bordereaux » (id `ventes` gardé : liens,
@@ -152,7 +152,7 @@ export const LIENS_PROFONDS = [
   // (15 déc., publier-prepare-robot) Réglages → Mise en ligne (brouillon d'abord, sites par défaut, description type).
   'publier-reglages',
   // `DEMANDE_REGLAGE_SOUS` posé ailleurs (cloche, conseils, ligne de fraîcheur, santé, MFA, sections)
-  'sante', 'santecomptes', 'discretion', 'rappels', 'importer', 'demandes-aide', 'fermer', 'signalements', 'ebay', 'securite-comptes', 'historique', 'copieannonces', 'journal-vrm', 'tes-donnees', 'quoi-de-neuf',
+  'sante', 'santecomptes', 'discretion', 'membresexclus', 'rappels', 'importer', 'demandes-aide', 'fermer', 'signalements', 'ebay', 'securite-comptes', 'historique', 'copieannonces', 'journal-vrm', 'tes-donnees', 'quoi-de-neuf',
   // (13 déc., fix-liens-13dec) les « Voir » du contrôle de nuit (src/controleNuit.js) : Sécurité des données, Pilotage.
   'securite', 'pilotage',
 ];

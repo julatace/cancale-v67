@@ -6,7 +6,7 @@ export default {
   "bs.passu": "— : l’estensione non ha ancora fatto il riepilogo di questa settimana.",
   "bs.pq": "Una vendita conta «dopo» se è lo stesso annuncio, venduto al membro che ha ricevuto il messaggio, o il nuovo annuncio di una ripubblicazione, nei {j} giorni prima della vendita. Mai per somiglianza.",
   "bs.sur": "Contato su {k} di {n} account (gli altri non hanno un riepilogo recente).",
-  "bs.aVerifier": "{n} vendita/e senza acquirente letto: non contata/e.",
+  "bs.aVerifier": {"one": "{n} vendita senza acquirente letto: non contata.", "other": "{n} vendite senza acquirente letto: non contate."},
   "excl.titre": "Membri esclusi",
   "excl.bouton": "Escludi questo membro",
   "excl.feuille.titre": "Escludere questo membro?",

@@ -6,7 +6,7 @@ export default {
   "bs.passu": "— : l’extension n’a pas encore fait le bilan de cette semaine.",
   "bs.pq": "Une vente compte « après » si c’est la même annonce, vendue au membre qui a reçu le message, ou la nouvelle annonce d’une republication, dans les {j} jours avant la vente. Jamais par ressemblance.",
   "bs.sur": "Compté sur {k} de {n} comptes (les autres n’ont pas de bilan récent).",
-  "bs.aVerifier": "{n} vente(s) sans acheteur lu : pas comptée(s).",
+  "bs.aVerifier": {"one": "{n} vente sans acheteur lu : pas comptée.", "other": "{n} ventes sans acheteur lu : pas comptées."},
   "excl.titre": "Membres exclus",
   "excl.bouton": "Exclure ce membre",
   "excl.feuille.titre": "Exclure ce membre ?",

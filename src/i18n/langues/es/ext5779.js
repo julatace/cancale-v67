@@ -6,7 +6,7 @@ export default {
   "bs.passu": "— : la extensión aún no ha hecho el resumen de esta semana.",
   "bs.pq": "Una venta cuenta como «después» si es el mismo anuncio, vendido al miembro que recibió el mensaje, o el anuncio nuevo de una republicación, en los {j} días antes de la venta. Nunca por parecido.",
   "bs.sur": "Contado en {k} de {n} cuentas (las demás no tienen resumen reciente).",
-  "bs.aVerifier": "{n} venta(s) sin comprador leído: no contada(s).",
+  "bs.aVerifier": {"one": "{n} venta sin comprador leído: no contada.", "other": "{n} ventas sin comprador leído: no contadas."},
   "excl.titre": "Miembros excluidos",
   "excl.bouton": "Excluir a este miembro",
   "excl.feuille.titre": "¿Excluir a este miembro?",

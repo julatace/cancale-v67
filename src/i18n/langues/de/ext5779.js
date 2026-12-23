@@ -6,7 +6,7 @@ export default {
   "bs.passu": "— : Die Erweiterung hat die Bilanz dieser Woche noch nicht erstellt.",
   "bs.pq": "Ein Verkauf zählt als „danach“, wenn es dieselbe Anzeige ist, verkauft an das Mitglied mit der Nachricht, oder die neue Anzeige einer Neueinstellung, in den {j} Tagen vor dem Verkauf. Nie nach Ähnlichkeit.",
   "bs.sur": "Gezählt für {k} von {n} Konten (die anderen haben keine aktuelle Bilanz).",
-  "bs.aVerifier": "{n} Verkauf/Verkäufe ohne gelesenen Käufer: nicht gezählt.",
+  "bs.aVerifier": {"one": "{n} Verkauf ohne gelesenen Käufer: nicht gezählt.", "other": "{n} Verkäufe ohne gelesenen Käufer: nicht gezählt."},
   "excl.titre": "Ausgeschlossene Mitglieder",
   "excl.bouton": "Dieses Mitglied ausschließen",
   "excl.feuille.titre": "Dieses Mitglied ausschließen?",

@@ -6,7 +6,7 @@ export default {
   "bs.passu": "— : the extension hasn’t made this week’s summary yet.",
   "bs.pq": "A sale counts as “after” if it is the same listing, sold to the member who got the message, or the new listing of a relist, within {j} days before the sale. Never by resemblance.",
   "bs.sur": "Counted on {k} of {n} accounts (the others have no recent summary).",
-  "bs.aVerifier": "{n} sale(s) without a known buyer: not counted.",
+  "bs.aVerifier": {"one": "{n} sale without a known buyer: not counted.", "other": "{n} sales without a known buyer: not counted."},
   "excl.titre": "Excluded members",
   "excl.bouton": "Exclude this member",
   "excl.feuille.titre": "Exclude this member?",
