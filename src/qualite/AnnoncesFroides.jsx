@@ -8,17 +8,13 @@ import React from 'react';
 import { Groupe, Rangee, Vignette, Plaque, LogoSite } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { tr } from '../i18n/index.js';
-import { FROIDE, annoncesFroides } from './annonces.js';
+import { FROIDE } from './annonces.js';
 
 const CLE_REPLI = 'vrm_froides_ouvert';
 const lireOuvert = () => { try { return localStorage.getItem(CLE_REPLI) === '1'; } catch (_) { return false; } };
 
-// (23 déc., budget-vitesse) `annonces` : les annonces en ligne brutes — la règle est jugée ICI, dans ce morceau chargé à la demande
-// par Annonces (src/ecrans/AnnoncesEgalite.jsx) : la règle et ses imports ne pèsent plus sur l'ouverture d'Annonces. `res` (déjà
-// jugé) reste accepté (banc outils/ext-qualite).
-export default function AnnoncesFroides({ res: resDonne = null, annonces = null, onAnnonce = null }) {
+export default function AnnoncesFroides({ res, onAnnonce = null }) {
   const [ouvert, setOuvert] = React.useState(lireOuvert);
-  const res = React.useMemo(() => resDonne || (Array.isArray(annonces) ? annoncesFroides(annonces) : null), [resDonne, annonces]);
   if (!res || !res.liste || !res.liste.length) return null;
   const basculer = () => setOuvert((o) => { const n = !o; try { localStorage.setItem(CLE_REPLI, n ? '1' : '0'); } catch (_) {} return n; });
   return (

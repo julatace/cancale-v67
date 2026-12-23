@@ -74,9 +74,8 @@ import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau
 import { numerotationReglee, abonnerNumerotation } from '../numerotationEtat.js';
 import { photosEnDouble, numerosEnExemplaires, refuserGroupe, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import PhotoEnDouble from '../natif/ecrans/PhotoEnDouble.jsx';
-// (23 déc., ext-qualite) « Ne plaisent pas » : beaucoup vues, presque pas aimées — chargé À LA DEMANDE avec sa règle
-// (src/qualite/annonces.js et ses imports), hors de l'ouverture d'Annonces (budget-vitesse).
-const AnnoncesFroides = lazySur(() => import('../qualite/AnnoncesFroides.jsx'));
+import { annoncesFroides } from '../qualite/annonces.js';   // (23 déc., ext-qualite) « Ne plaisent pas » : beaucoup vues, presque pas aimées
+import AnnoncesFroides from '../qualite/AnnoncesFroides.jsx';
 // (21 nov., prio-recherche) « À republier en priorité » : LA règle (src/republierPriorite.js), la vue, et ses exclusions.
 import { republierEnPriorite, lireReglagePrio, publierPriorite, CLE_SEUIL_DORMENT, CLE_PAR_JOUR } from '../republierPriorite.js';
 import RepublierPriorite, { usePrioSelection, PleinRepublier } from '../natif/ecrans/RepublierPriorite.jsx';
@@ -763,14 +762,13 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   };
   // (23 déc., ext-qualite, idée 4) « NE PLAISENT PAS » : les annonces Vinted EN LIGNE (état donné par <enligne-regle>) aux vues et
   // favoris LUS — la règle <annonces-froides-regle> (src/qualite/annonces.js). Pas su ⇒ rien. Un groupe replié, jamais une carte.
-  const froidesEntree = React.useMemo(() => {
+  const froidesRes = React.useMemo(() => {
     if (!modele) return null;
-    return (modele.articles.flatMap((a) => a.annonces.filter((x) => x.site === 'vinted' && x.etat === 'enligne')
+    return annoncesFroides(modele.articles.flatMap((a) => a.annonces.filter((x) => x.site === 'vinted' && x.etat === 'enligne')
       .map((x) => ({ id: x.id, compte: x.compte, vues: x.vues, favoris: x.favoris, depuis: x.depuis, titre: x.titre || a.titre, photo: x.photo || a.photo, numero: a.numero || '' }))));
   }, [modele]);
-  // Le morceau juge la règle et ne rend rien sans annonce « froide » (Annonces n'affiche `froides` que s'il est posé).
-  const froides = froidesEntree && froidesEntree.length ? <React.Suspense fallback={null}><AnnoncesFroides annonces={froidesEntree}
-    onAnnonce={(x) => { if (x.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(x.numero) })); } catch (_) {} } else { try { window.open('https://www.vinted.fr/items/' + encodeURIComponent(x.id), '_blank', 'noopener'); } catch (_) {} } }}/></React.Suspense> : null;
+  const froides = froidesRes && froidesRes.liste.length ? <AnnoncesFroides res={froidesRes}
+    onAnnonce={(x) => { if (x.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(x.numero) })); } catch (_) {} } else { try { window.open('https://www.vinted.fr/items/' + encodeURIComponent(x.id), '_blank', 'noopener'); } catch (_) {} } }}/> : null;
   const photoDouble = {
     n: photoRes ? photoRes.groupes.length : undefined,
     contenu: <PhotoEnDouble res={photoRes} euros={(n) => fmt(n)} Icon={Icon} onPasDoublon={pasDoublon} onGarder={garderDouble}
