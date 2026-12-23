@@ -109,8 +109,12 @@ globalThis.fetch = async (url, o = {}) => {
     dit(r.code !== 402 && r.code !== 503 && prises.length === 0, 'Gratuit, 3/10 : « suivant » passe, sans décompte (vérifier ne prend rien)', `HTTP ${r.code} · prises ${prises.length}`);
     prises = [];
     const c = await appeler(V.places, { action: 'consommer', jeton: J, version: '5.734.0' });
-    dit(c.code !== 402 && c.code !== 503 && prises.length === 1 && prises[0].p_action === 'favori' && prises[0].p_plafond === 10 && prises[0].p_cle === 'fav:' + J,
-      'Gratuit, 3/10 : « consommer » décompte UNE place, clé = le jeton du message', `HTTP ${c.code} · ${JSON.stringify(prises)}`);
+    // (23 déc., offres-serveur) le compteur du COMPTE VINTED en plus de celui du compte VRM : une place sur CHACUN, la même clé
+    // (le jeton : un message, un décompte), jamais deux places sur le compte VRM.
+    const duVendeur = prises.filter((p) => p.p_owner === V.places), duCompte = prises.filter((p) => p.p_owner !== V.places);
+    dit(c.code !== 402 && c.code !== 503 && prises.length === 2 && duVendeur.length === 1 && duCompte.length === 1
+      && prises.every((p) => p.p_action === 'favori' && p.p_plafond === 10 && p.p_cle === 'fav:' + J),
+      'Gratuit, 3/10 : « consommer » décompte UNE place (compte VRM, et compte Vinted), clé = le jeton du message', `HTTP ${c.code} · ${JSON.stringify(prises)}`);
   }
   const lu0 = accesLus;
   prises = [];

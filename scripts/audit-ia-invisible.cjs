@@ -17,7 +17,10 @@ const MOTEUR = /IA de Chrome|IA en ligne|Chrome[’']s AI|Chrome AI|online AI|Ch
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 // Les fichiers de textes des résultats IA ; `cles` : un filtre sur la clé (sinon toutes).
 const TEXTES = [
-  { f: 'reponsesIA.js' }, { f: 'enAttente.js' }, { f: 'annonceVinted.js' }, { f: 'robotIA.js' },
+  // (23 déc., ia-verif) `iaEnLigne.*` (compteur de l'abonnement, page du propriétaire : Paramètres → Abonnement,
+  // IaEnLigneCompteur) vit dans reponsesIA.js depuis le train ext 14 : c'est la vitrine de ce qui est vendu, hors périmètre
+  // (en-tête) — toutes les autres clés de ce fichier restent jugées (mutation rac.src.ia).
+  { f: 'reponsesIA.js', cles: /^(?!iaEnLigne\.)/ }, { f: 'enAttente.js' }, { f: 'annonceVinted.js' }, { f: 'robotIA.js' },
   { f: 'atelierVente.js', cles: /^fs\.propose\./ }, { f: 'automatismesClairs.js', cles: /^ac\.a\.repondreAcheteurs/ },
 ];
 let ok = 0, ko = 0;
@@ -51,6 +54,7 @@ process.exitCode = ko ? 1 : 0;
 if (process.argv.includes('--prouve')) {
   const M = [
     ['src/i18n/langues/fr/reponsesIA.js', '"rac.src.ia": "', '"rac.src.ia": "IA de Chrome · '],
+    ['src/i18n/langues/fr/reponsesIA.js', '"rac.ia.ok": "', '"rac.ia.ok": "IA en ligne · '],
     ['src/i18n/langues/de/reponsesIA.js', '"rac.ia.ok": "', '"rac.ia.ok": "Chrome-KI: '],
     ['src/i18n/langues/en/automatismesClairs.js', '"ac.a.repondreAcheteurs.pq": "', '"ac.a.repondreAcheteurs.pq": "Chrome’s AI: '],
     ['vinted-sync-extension/vrm-ui.js', 'rac_ia_ok: { fr: "', 'rac_ia_ok: { fr: "IA en ligne : '],
