@@ -54,9 +54,10 @@ export const CHAMPS_VENTES = ['date', 'titre', 'prix', 'plateforme', 'versement'
 // plus haut N° servi (jamais un trou, jamais un N° déjà servi, §5) — dit sur la ligne avant « Importer ».
 export const OBLIGATOIRES = { stock: [], ventes: ['date', 'prix'] };
 export const UN_DES = { stock: ['numero', 'titre'], ventes: [] };
+const NOM_PRIX_VENTE = 'Prix de vente';   // (23 déc.) la même colonne, au stock et aux ventes
 export const NOMS = {
-  stock: { numero: 'N°', titre: 'Description', marque: 'Marque', taille: 'Taille', prix: "Prix d'achat", date: "Date d'achat", annonce: "Identifiant d'annonce", lien: "Lien de l'annonce", vente: 'Prix de vente', description: 'Description longue', etat: 'État', categorie: 'Catégorie', photos: 'Photos', emplacement: 'Emplacement', notes: 'Notes', '': 'Ignorer' },
-  ventes: { date: 'Date de vente', titre: 'Description', prix: 'Prix de vente', plateforme: 'Plateforme', versement: 'Date de réception', ref: 'N° de commande', numero: 'N°', '': 'Ignorer' },
+  stock: { numero: 'N°', titre: 'Description', marque: 'Marque', taille: 'Taille', prix: "Prix d'achat", date: "Date d'achat", annonce: "Identifiant d'annonce", lien: "Lien de l'annonce", vente: NOM_PRIX_VENTE, description: 'Description longue', etat: 'État', categorie: 'Catégorie', photos: 'Photos', emplacement: 'Emplacement', notes: 'Notes', '': 'Ignorer' },
+  ventes: { date: 'Date de vente', titre: 'Description', prix: NOM_PRIX_VENTE, plateforme: 'Plateforme', versement: 'Date de réception', ref: 'N° de commande', numero: 'N°', '': 'Ignorer' },
 };
 export const champsDe = (mode) => (mode === 'ventes' ? CHAMPS_VENTES : CHAMPS_STOCK);
 

@@ -1747,7 +1747,7 @@ function ExportSheets() {
       {FEUILLES_SHEETS.map((k) => (
         <div key={k} className="vrm-np-ligne">
           <span className="vrm-np-lib">{tr('sheets.f.' + k)}</span>
-          <button type="button" className="sb-touche" data-export-sheets-feuille={k} disabled={!!enCours} aria-busy={enCours === k ? 'true' : undefined} onClick={() => telecharger(k)}>{tr('sheets.telecharger')}</button>
+          <BoutonNatif variante="secondaire" indisponible={!!enCours && enCours !== k} chargement={enCours === k} onClick={() => telecharger(k)} attrs={{ 'data-export-sheets-feuille': k }}>{tr('sheets.telecharger')}</BoutonNatif>
         </div>
       ))}
       <div className="vrm-np-ligne"><a className="sb-lien" href="https://sheets.new" target="_blank" rel="noopener noreferrer" data-export-sheets-ouvrir="">{tr('sheets.ouvrir')}</a></div>
@@ -3007,7 +3007,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'securite', type:'panneau', ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
       { id:'donnees', type:'action', ic:'doc', lib:tr('reglages.donnees.lib'), desc:tr('reglages.donnees.desc'), onClick:exporterMesDonnees, data:{ 'data-exporter-donnees':'' } },
       // (22 déc., concurrents-vinted) « Ouvrir dans Google Sheets » : un CSV par feuille, prêt à importer, à côté de l'export.
-      { id:'sheets', type:'panneau', ic:'doc', lib:tr('sheets.lib'), desc:tr('sheets.desc'), data:{ 'data-reglage-sheets':'' }, el:<ExportSheets/> },
+      { id:'sheets', type:'panneau', ic:'tableur', lib:tr('sheets.lib'), desc:tr('sheets.desc'), data:{ 'data-reglage-sheets':'' }, el:<ExportSheets/> },
       // (11 nov.) Il arrive d'un tableur ou d'un autre logiciel : son stock (N°, emplacement, prix d'achat) et ses ventes passées.
       { id:'importer', type:'panneau', nu:true, ic:'copy', lib:tr('reglages.importer.lib'), desc:tr('reglages.importer.desc'), data:{ 'data-reglage-importer':'' }, el:<ImporterSetting/> },
       { id:'export', type:'action', ic:'archive', lib:tr('reglages.export.lib'), desc:tr('reglages.export.desc'), onClick:onExport, data:{ 'data-reglage-sauvegarde':'' } },

@@ -16996,7 +16996,8 @@ const ICON_PATHS = {
   pulse: <><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></>,
   // (4 déc., A4) « Automatisations · dans l'extension » : la boucle (ça tourne seul) et un petit éclair au centre.
   // (21 déc., parametres-clairs) « Mes automatismes » (Paramètres → Automatismes) : Lucide sliders-horizontal.
-  colonnes: <><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></>,   // (21 déc.) Lucide columns-3 : « un onglet par site »
+  colonnes: <><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/></>,
+  tableur: <><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 9v12"/></>,   // (23 déc.) Lucide sheet : « Ouvrir dans Google Sheets »   // (21 déc.) Lucide columns-3 : « un onglet par site »
   curseurs: <><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></>,
   automatique: <><path d="M20.5 12a8.5 8.5 0 0 1-14.6 6"/><path d="M3.5 12a8.5 8.5 0 0 1 14.6-6"/><path d="M18.5 2.5V6H15M5.5 21.5V18H9"/><path d="m12.6 8.5-2.6 4h3.2l-1.6 3.5"/></>,
   shield: <><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></>,

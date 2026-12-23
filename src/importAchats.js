@@ -28,6 +28,7 @@
 // par scripts/audit-import-achats.cjs.
 // ═══════════════════════════════════════════════════════════════════════════
 import { refAchat } from './achatsDoubles.js';
+import { tr } from './i18n/index.js';
 import { motsVendeur } from './profilVendeur.js';
 import { prixAchatSaisi } from './prixAuNumerotage.js';
 
@@ -242,7 +243,7 @@ export async function lireFichierAchats({ nom = '', octets }) {
   // (22 déc.) Un .json (ou un texte qui commence par « [ » / « { ») : les mêmes lignes qu'un tableur.
   if (/\.json$/i.test(nom) || /^\uFEFF?\s*[[{]/.test(texte)) {
     const rows = lireJson(texte);
-    return rows ? { rows } : { erreur: 'Fichier JSON illisible : il faut une liste d’objets (une annonce par objet).' };
+    return rows ? { rows } : { erreur: tr('aic.erreur.json') };
   }
   return { rows: lireCsv(texte) };
 }

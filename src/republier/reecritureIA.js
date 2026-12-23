@@ -10,6 +10,7 @@
 //  identique à l'original. Hors garde ⇒ rien n'est proposé.
 // ════════════════════════════════════════════════════════════════════════════
 import { etatModele, ouvrirSession, demanderJSON, fermerSession } from '../iaNavigateur.js';
+import { consigneReecritureTitre } from '../i18n/reecritureTitreConsigne.js';
 
 export const TITRE_MAX = 80;
 const nombres = (t) => (String(t || '').match(/\d+(?:[.,]\d+)?/g) || []).map((n) => n.replace(',', '.'));
@@ -28,9 +29,8 @@ export function titreSur(propose, origine, { marque = '' } = {}) {
 }
 
 const SCHEMA = { type: 'object', properties: { titre: { type: 'string' } }, required: ['titre'], additionalProperties: false };
-const consigne = (langue) => `Tu réécris le titre d'une annonce de vente d'occasion, en ${langue === 'fr' ? 'français' : langue}. `
-  + `Garde la marque, le modèle, la taille et l'état tels quels ; n'ajoute aucun chiffre ni aucune information ; ${TITRE_MAX} caractères au plus. `
-  + 'Réponds en JSON : {"titre": "..."}';
+// (23 déc., train ext 15) La consigne donnée à l'IA (jamais affichée) vit dans src/i18n/reecritureTitreConsigne.js.
+const consigne = (langue) => consigneReecritureTitre(langue, TITRE_MAX);
 
 // { ok: true, titre } ou { ok: false, raison: 'offre'|'pas-su'|'absente'|'telechargeable'|'panne'|'garde' }.
 // `porte` : le verdict de reecritureDansOffre ; `ia` remplaçable (audit).
