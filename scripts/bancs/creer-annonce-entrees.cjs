@@ -92,7 +92,9 @@ const sourcesOuvertes = () => { const s = [...document.querySelectorAll('[data-n
         }
         if (tel) {
           // E2 (téléphone) : la tuile « Photos » du menu, même règle.
-          await pg.locator('[data-v4-rond="menu"]').first().click({ timeout: 8000 }).catch(() => {});
+          // Le menu de l'app : le rond « ▦ » de la tête (`data-v4-rond="plus"`, l'écran Menu), sinon le rond du compte.
+          const rondMenu = (await pg.locator('[data-v4-rond="plus"]').filter({ visible: true }).count()) ? '[data-v4-rond="plus"]' : '[data-v4-rond="menu"]';
+          await pg.locator(rondMenu).filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
           await pg.waitForSelector('[data-menu-studio]', { timeout: 8000 }).catch(() => {});
           await pg.waitForTimeout(600);
           await pg.screenshot({ path: path.join(CAPT, `creer-annonce-${vue}-menu.png`) });
