@@ -465,7 +465,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **23 déc. · Extension solide (5.774)** : Vinted change ⇒ la fonction s'arrête, rien ne part ; « Que s'est-il passé ? » ; santé du jour ; fonctions coupées par VRM (signé) · `2026-12-23-ext-solide.md` · geste : aucun.
+- **23 déc. · Train ext 16 (ext. 5.775.0)** : aucune action en double, Vinted change ⇒ arrêt, « Que s'est-il passé ? », santé du jour, fonctions coupées (signé), « Prête ✓ », reste de l'heure · `2026-12-23-pannes-extension.md`, `-ext-solide.md`, `-ext-pratique.md` · geste : installer 5.775.0.
 - **23 déc. · Train ext 15 (ext. 5.771.0)** : pause sur 429 serveur, concurrents, vacances, photo-étiquette retirée (`retirerphotoetiquette`), IA de Chrome gardée par l'offre · `2026-12-22-ia-reponses.md` · geste : installer 5.771.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

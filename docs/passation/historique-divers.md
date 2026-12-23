@@ -4491,3 +4491,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 23 déc. 2026, train ext 16 : taille < 60 000 octets)
 - **22 déc. · Concurrents** : 9 manques, suppression jusqu'à 10 · `2026-12-22-concurrents-vinted.md`.
 - **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, train ext 16 : remplacée par la ligne du train)
+- **23 déc. · Extension solide (5.774)** : Vinted change ⇒ la fonction s'arrête, rien ne part ; « Que s'est-il passé ? » ; santé du jour ; fonctions coupées par VRM (signé) · `2026-12-23-ext-solide.md` · geste : aucun.
