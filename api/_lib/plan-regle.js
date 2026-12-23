@@ -579,12 +579,13 @@ export function abonnementPaye(statut, finPeriode, maintenant = Date.now()) {
 // LES DROITS DU MOIS, depuis la ligne `abonnements` LUE en base ({ plan, statut, fin_periode }). Rend
 // { plan, annonces, reponses, illimiteAffiche, budgetCentimes } — tout à 0 hors abonné PAYÉ d'une offre que `iaPermise`
 // ouvre (la porte unique) ; le propriétaire de l'installation (`proprietaire`, établi par le serveur) aussi.
-// Les QUANTITÉS seules viennent d'`IA_EN_LIGNE` ; un plan ouvert sans ligne de quantités (ancien `solo`, propriétaire)
-// prend celles de 19,99 € (`pro`).
+// Les QUANTITÉS seules viennent d'`IA_EN_LIGNE` ; le propriétaire prend celles de 19,99 € (`pro`).
+// (23 déc., décision du coordinateur) L'ancien `solo` garde l'IA du navigateur (`iaPermise`) mais n'a AUCUN crédit d'IA en
+// ligne : un ancien abonné n'est jamais bridé, mais on ne lui ajoute pas un service qui coûte (pas de ligne dans `IA_EN_LIGNE`).
 export function droitsIa({ abonnement = null, maintenant = Date.now(), proprietaire = false } = {}) {
   const lu = abonnement && typeof abonnement.plan === 'string' && abonnement.plan ? abonnement.plan : null;
   const plan = proprietaire === true ? PLAN_PROPRIETAIRE : (lu && abonnementPaye(abonnement.statut, abonnement.fin_periode, maintenant) ? lu : null);
-  const D = iaPermise(plan) ? (IA_EN_LIGNE[plan] || IA_EN_LIGNE[PLAN_PRO]) : null;
+  const D = plan === PLAN_PROPRIETAIRE ? IA_EN_LIGNE[PLAN_PRO] : (iaPermise(plan) && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) ? IA_EN_LIGNE[plan] : null);
   return Object.freeze(D ? { plan, annonces: D.annonces, reponses: D.reponses, illimiteAffiche: D.illimiteAffiche, budgetCentimes: D.budgetCentimes }
     : { plan: null, annonces: 0, reponses: 0, illimiteAffiche: false, budgetCentimes: 0 });
 }

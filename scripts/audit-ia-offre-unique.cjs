@@ -29,7 +29,9 @@ const MUTATIONS = [
   ['propriétaire fermé', 'api/_lib/plan-regle.js', 'export const iaPermise = (plan) => plan === PLAN_PROPRIETAIRE || ', 'export const iaPermise = (plan) => '],
   ['abonné d’avant (ancien solo) fermé', 'api/_lib/plan-regle.js', "  if (x.planRaison === 'cgv-anterieures') return PLAN_SOLO;\n", ''],
   ['planIaDe lit le plan avant le propriétaire', 'api/_lib/plan-regle.js', '  if (x.proprietaire === true) return PLAN_PROPRIETAIRE;\n', ''],
-  ['droitsIa sur une liste recopiée', 'api/_lib/plan-regle.js', '  const D = iaPermise(plan) ? (IA_EN_LIGNE[plan] || IA_EN_LIGNE[PLAN_PRO]) : null;', '  const D = IA_EN_LIGNE[plan] || null;'],
+  // (« droitsIa sans iaPermise » serait une mutation ÉQUIVALENTE : IA_EN_LIGNE n'a de quantités que pour 19,99 et 24,99 €.)
+  ['ancien solo avec crédits d’IA en ligne', 'api/_lib/plan-regle.js', "Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) ? IA_EN_LIGNE[plan] : null);", "(IA_EN_LIGNE[plan] || IA_EN_LIGNE[PLAN_PRO])) : null;"],
+  ['propriétaire sans crédits', 'api/_lib/plan-regle.js', '  const D = plan === PLAN_PROPRIETAIRE ? IA_EN_LIGNE[PLAN_PRO] : (', '  const D = plan === PLAN_PROPRIETAIRE ? null : ('],
   ['droitsIa sans paiement', 'api/_lib/plan-regle.js', 'abonnementPaye(abonnement.statut, abonnement.fin_periode, maintenant) ? lu : null', 'lu'],
   ['droitsDuPlan hors de la porte', 'api/_lib/plan-regle.js', 'ia: iaPermise(plan),', "ia: offreOuvre(plan, 'ia'),"],
   ['Publier tout seul sur sa propre liste', 'src/publier/publierSeul.js', '  return iaPermise(plan) ? Object.freeze({ ok: true, raison: null })', "  return plan !== 'gratuit' ? Object.freeze({ ok: true, raison: null })"],
@@ -101,13 +103,14 @@ async function jouer(racine) {
   const d = (plan, statut = 'active', fp = fin, proprietaire = false) => R.droitsIa({ abonnement: plan === undefined ? null : { plan, statut, fin_periode: fp }, maintenant: T, proprietaire });
   ok(d('pro').annonces > 0 && d('pro').reponses > 0, 'IA en ligne : 19,99 € payé ⇒ crédits');
   ok(d('illimite').annonces > 0, 'IA en ligne : 24,99 € payé ⇒ crédits');
-  ok(d('solo').annonces > 0, 'IA en ligne : ancien solo payé ⇒ crédits (jamais bridé)');
+  ok(d('solo').annonces === 0 && d('solo').reponses === 0, 'IA en ligne : ancien solo payé ⇒ 0 (il garde l’IA du navigateur, pas un service qui coûte)');
   ok(d('extension').annonces === 0 && d('extension').reponses === 0, 'IA en ligne : 9,99 € ⇒ 0');
   ok(d('gratuit').annonces === 0, 'IA en ligne : gratuit ⇒ 0');
   ok(d('pro', 'trialing').annonces === 0, 'IA en ligne : essai (trialing) ⇒ 0 (rien payé)');
   ok(d('pro', 'past_due').annonces === 0, 'IA en ligne : impayé ⇒ 0');
   ok(d('pro', 'active', passe).annonces === 0, 'IA en ligne : période finie ⇒ 0');
   ok(d(undefined).annonces === 0 && d(null).annonces === 0, 'IA en ligne : pas de ligne / plan vide ⇒ 0 (pas su)');
+  ok(d('__proto__').annonces === 0 && d('constructor').annonces === 0, 'IA en ligne : un plan au nom d’une propriété d’objet ⇒ 0');
   ok(d(undefined, 'active', fin, true).annonces > 0, 'IA en ligne : propriétaire ⇒ ouverte');
   ok(d('pro', 'active', fin, 'oui').plan !== R.PLAN_PROPRIETAIRE, 'IA en ligne : propriétaire seulement si `true`');
 
@@ -159,7 +162,7 @@ async function jouer(racine) {
 (async () => {
   const ko = await jouer(RACINE);
   if (ko.length) console.log('ROUGE audit-ia-offre-unique :\n  - ' + ko.join('\n  - '));
-  else console.log('VERT audit-ia-offre-unique : une seule porte (iaPermise) ; 9,99 €, gratuit et « pas su » fermés ; 19,99 €, 24,99 €, ancien solo, propriétaire ouverts ; IA en ligne derrière « PRÊT ».');
+  else console.log('VERT audit-ia-offre-unique : une seule porte (iaPermise) ; 9,99 €, gratuit et « pas su » fermés ; 19,99 €, 24,99 €, ancien solo, propriétaire ouverts ; IA en ligne derrière « PRÊT », sans crédit pour l’ancien solo.');
   if (!MUTER) process.exit(ko.length ? 1 : 0);
   if (ko.length) process.exit(1);
   let vivantes = 0;

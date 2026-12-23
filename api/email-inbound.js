@@ -1051,6 +1051,8 @@ async function lireJsonIa(chemin) {
   } catch (_) { return undefined; }
 }
 export const depsIaEmail = () => ({
+  // (23 déc.) la lecture de secours par l'IA est ÉTEINTE par défaut (api/_lib/email-ia-secours.js) : seul ce réglage serveur l'allume.
+  allumee: process.env.EMAIL_IA_SECOURS === 'allumee',
   cle: cleIaEnLigne(),
   modele: modeleIaEnLigne(),
   verdictsBanc: () => lireVerdictsBanc(),

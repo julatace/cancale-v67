@@ -34,6 +34,8 @@ const MUTATIONS = {
   'ia-dans-code': ['api/email-inbound.js', 'code: track.code || null, code2: track.code2 || null', 'code: track.code || (iaColis && iaColis.champs.code ? iaColis.champs.code.valeur : null), code2: track.code2 || null'],
   'sans-abonnement': ['api/_lib/email-ia-secours.js', "if (!(droitsIa({ abonnement: ab, maintenant }).annonces > 0)) return { appele: false, raison: 'pas-abonne' };", ''],
   'sans-plafond-vendeur': ['api/_lib/email-ia-secours.js', "if (nv >= IA_EMAIL.parJourVendeur) return { valeur: { ok: false, raison: 'plafond-vendeur' } };", ''],
+  'allumee-par-defaut': ['api/email-inbound.js', "allumee: process.env.EMAIL_IA_SECOURS === 'allumee',", 'allumee: true,'],
+  'interrupteur-ignore': ['api/_lib/email-ia-secours.js', "if (deps.allumee !== true) return { appele: false, raison: 'eteinte' };", ''],
   'sans-cle-appelle': ['api/_lib/email-ia-secours.js', "if (!String(deps.cle || '').trim()) return { appele: false, raison: 'pas-branche' };", ''],
   'neutre-lu': ['api/_lib/email-ia-secours.js', "if (!UUID.test(String(owner)) || String(owner) === NEUTRE) return { appele: false, raison: 'sans-vendeur' };", ''],
   'incoherence-redite': ['api/_lib/email-coherence.js', 'if (!f || !f.cle || vues.has(f.cle) ||', 'if (!f || !f.cle ||'],
@@ -106,7 +108,7 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
 
   console.log('§A sans clé, rien ne change');
   await essaie('A', async () => {
-    f.vider(); appels.length = 0; delete process.env.IA_EN_LIGNE_CLE; reponseIa = { code: '482913' };
+    f.vider(); appels.length = 0; delete process.env.IA_EN_LIGNE_CLE; process.env.EMAIL_IA_SECOURS = 'allumee'; reponseIa = { code: '482913' };   // allumée, mais sans clé
     const r = await recoit(nouveauFormat('41000071', '482913'));
     const l = ligne('email_track_mondialrelay_41000071');
     dit(r.code === 200 && l && l.status === 'available', 'A l’e-mail est rangé comme aujourd’hui (200, à retirer)', `${r.code} · ${J(l)}`);
@@ -115,7 +117,16 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
     dit(!ligne('email_ia_gabarits', NEUTRE) && !ligne('email_ia_plafonds', NEUTRE), 'A rien consigné, aucun plafond entamé');
   });
 
-  process.env.IA_EN_LIGNE_CLE = CLE;
+  // (23 déc., intégration IA) A2 : la clé posée mais la lecture de secours PAS allumée (EMAIL_IA_SECOURS) ⇒ rien n'est appelé.
+  process.env.IA_EN_LIGNE_CLE = CLE; delete process.env.EMAIL_IA_SECOURS;
+  console.log('§A2 clé posée, lecture de secours éteinte par défaut');
+  await essaie('A2', async () => {
+    f.vider(); appels.length = 0; reponseIa = { code: '482913' };
+    const r = await recoit(nouveauFormat('41000072', '482913'));
+    const l = ligne('email_track_mondialrelay_41000072');
+    dit(r.code === 200 && appels.length === 0 && l && !l.ia, 'A2 sans EMAIL_IA_SECOURS=allumee : AUCUN appel, aucune proposition (éteinte par défaut)', `${r.code} · ${appels.length} appel(s) · ${J(l && { ia: l.ia })}`);
+  });
+  process.env.EMAIL_IA_SECOURS = 'allumee';
   console.log('§B avec clé, vendeur abonné : une proposition « lu par l’IA », jamais une identité');
   await essaie('B', async () => {
     f.vider(); appels.length = 0; reponseIa = { code: '482913' };
@@ -176,7 +187,7 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
     const v7 = M.verifierExtraction({ lieu: 'TABAC EXEMPLE, 5 Rue Exemple' }, 'Votre colis est au point relais TABAC EXEMPLE, 5 Rue Exemple');
     dit(!v6.champs.lieu && v6.rejetes[0] && v6.rejetes[0].raison === 'absent-du-texte' && v7.champs.lieu && v7.champs.lieu.source === 'ia', 'D un lieu inventé est rejeté (absent du texte) ; recopié tel quel, il est gardé (source ia)', J([v6, v7]));
     const neutre = await M.lireParIa({ owner: NEUTRE, from: MR, subject: 'Votre colis est disponible', texte: 'Votre colis est disponible au point relais, le code est 482913, à retirer.' },
-      { cle: CLE, fournisseur: async () => { throw new Error('appelé'); }, lireAbonnement: async () => abonnement, prendrePlafond: async () => ({ ok: true }) });
+      { allumee: true, cle: CLE, fournisseur: async () => { throw new Error('appelé'); }, lireAbonnement: async () => abonnement, prendrePlafond: async () => ({ ok: true }) });
     dit(neutre.appele === false && neutre.raison === 'sans-vendeur', 'G l’e-mail en quarantaine (propriétaire neutre) n’est jamais lu par l’IA', J(neutre));
     dit(v1.champs.code && !v2.champs.code && v3.champs.montant && !v4.champs.montant && v5.champs.limite && v5.champs.limite.jour === '2026-12-27',
       'D `verifierExtraction` : annonce ⇒ gardé ; ordre ⇒ rejeté ; montant écrit à côté de € ⇒ gardé, inventé ⇒ rejeté ; date relue par la règle', J([v1, v2, v4.rejetes, v5.champs]));

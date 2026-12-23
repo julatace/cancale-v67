@@ -332,7 +332,7 @@ async function juger(M) {
       dit(r.code === 200 && r.corps.actif === true && r.corps.ouverte === true, 'P6 l\'état dit ouverte après PRÊT', JSON.stringify(r.corps));
       // e-mails
       const email = { owner: CLIENT, from: 'Mondial Relay <noreply@mondialrelay.fr>', subject: 'Votre colis 12345678 est disponible', texte: 'Votre colis est disponible au point relais. Pour le récupérer, le code est 482913.', connus: {} };
-      const depsMail = (verdicts) => ({ cle: CLE, modele: 'gemini-2.5-flash', verdictsBanc: async () => verdicts, fournisseur: async () => { appels.push(1); return { ok: true, texte: '{"code":"482913"}' }; },
+      const depsMail = (verdicts) => ({ allumee: true, cle: CLE, modele: 'gemini-2.5-flash', verdictsBanc: async () => verdicts, fournisseur: async () => { appels.push(1); return { ok: true, texte: '{"code":"482913"}' }; },
         lireAbonnement: async () => ({ plan: 'illimite', statut: 'active', fin_periode: '2099-01-01T00:00:00Z' }), prendrePlafond: async () => ({ ok: true }), lireGabarit: async () => null, consigner: async () => {}, maintenant: () => T });
       appels.length = 0;
       let e = await M.em.lireParIa(email, depsMail(null));

@@ -268,6 +268,9 @@ export async function lireParIa({ owner = '', from = '', subject = '', texte = '
     const manquants = champsManquants(subject, connus);
     if (!manquants.length) return { appele: false, raison: 'regles-ont-su' };
     if (!ressembleUtile({ from, subject })) return { appele: false, raison: 'pas-utile' };
+    // (23 déc., intégration IA) ÉTEINTE PAR DÉFAUT : seulement si le serveur l'allume explicitement (`EMAIL_IA_SECOURS=allumee`,
+    // posé par Julien), en plus du verdict « PRÊT » plus bas. Sans ce réglage, rien n'est appelé.
+    if (deps.allumee !== true) return { appele: false, raison: 'eteinte' };
     if (!String(deps.cle || '').trim()) return { appele: false, raison: 'pas-branche' };
     if (!UUID.test(String(owner)) || String(owner) === NEUTRE) return { appele: false, raison: 'sans-vendeur' };
     // (22 déc., lot ia-banc-prod) Éteinte tant que le banc qualité n'a pas dit « PRÊT » pour le modèle en service

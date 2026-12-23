@@ -239,9 +239,8 @@ async function juger(racine, bavard = true) {
 
       // R2
       { const cas = [['Gratuit (aucun abonnement)', null], ['Extension', actif('extension')], ['essai Stripe', { plan: 'pro', statut: 'trialing', fin_periode: FIN }],
-        ['abonnement échu', { plan: 'pro', statut: 'active', fin_periode: '2026-12-01T00:00:00Z' }], ['impayé', { plan: 'illimite', statut: 'past_due', fin_periode: FIN }]];
-        // (23 déc., intégration IA) l'ancien Solo n'est plus refusé : règle d'offre UNIQUE (`iaPermise`), abonnés d'avant jamais
-        // bridés — il a les quantités de 19,99 € (audit-ia-offre-unique, « IA en ligne : ancien solo payé ⇒ crédits »).
+        ['abonnement échu', { plan: 'pro', statut: 'active', fin_periode: '2026-12-01T00:00:00Z' }], ['impayé', { plan: 'illimite', statut: 'past_due', fin_periode: FIN }],
+        ['ancien Solo', actif('solo')]];   // (23 déc.) il garde l'IA du navigateur, pas l'IA en ligne (un service qui coûte)
         let i = 10;
         for (const [nom, ab] of cas) {
           const o = uid(++i); if (ab) abos.set(o, ab);
