@@ -51,6 +51,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'lots-favoris', date: '2026-12-23', titre: 'Un lot proposé à qui aime plusieurs articles', phrase: 'Jamais sous tes planchers ; envoyé sur ton toucher.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-lotg]' },
   { id: 'vacances-un-clic', date: '2026-12-23', titre: 'Vacances en un clic dans l’extension', phrase: 'Vinted en vacances, VRM en pause ; le retour en un toucher.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'reponses-article', date: '2026-12-23', titre: 'Tes réponses notées pour chaque article', phrase: 'La réponse automatique les utilise mot pour mot.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (23 déc., ext-qualite, ext. 5.782) Idées validées par Julien : les annonces qui ne plaisent pas (vues et favoris lus), les photos
+  // sombres, floues ou petites avant de publier, l'article publié deux fois (photo exacte), l'export de ses annonces.
+  { id: 'qualite-annonces', date: '2026-12-23', titre: 'Les annonces qui ne plaisent pas', phrase: 'Beaucoup de vues, aucun favori : change la photo.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-froides]' },
+  { id: 'exporter-annonces', date: '2026-12-23', titre: 'Exporter mes annonces en zip', phrase: 'Tableau et photos, depuis le panneau de l’extension.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (23 déc., ext-mesure, ext. 5.779) Idées validées par Julien : le bilan de la semaine (identité seule), exclure un membre de tout
   // automatisme, l'alerte au téléphone quand l'extension s'arrête et ne repart pas seule.
   { id: 'bilan-semaine', date: '2026-12-23', titre: 'Le bilan de ta semaine', phrase: 'Republications, messages, ventes, et ce qui a fait vendre.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-bilan-semaine]' },

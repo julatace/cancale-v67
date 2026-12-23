@@ -467,6 +467,7 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **23 déc. · « En vérification » ≠ masquée (`<verification-regle>`) : ni en ligne ni démasquable ; supprimer un brouillon** · `2026-12-23-en-verification.md` · geste : installer 5.786.0.
 - **23 déc. · Ext. 5.783 : compte, offres et paiement Stripe DANS le panneau (grille lue du serveur, droits relus au retour), aucun eBay chez un client, eBay = autorisation facultative (`autoriser.html`, « Autoriser eBay » dans l'app) ; premiers pas, réponses par article, lots, vacances** · `2026-12-23-ext-accueil.md` · geste : installer la 5.783.
+- **23 déc. · Ext. 5.782 qualité des annonces** · `2026-12-23-ext-qualite.md`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
@@ -482,16 +483,10 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - VRM Apprentie (19 déc.) : installer `VRM-Apprentie.zip`, publier une annonce par site avec « Apprendre » (`historique-divers.md`, fin).
 - Supabase → Authentication → Emails : recoller les **12** modèles du kit VRM.center ET leurs sujets (`docs/emails/supabase/LISEZMOI.md`, 18 déc.).
-- Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
-  script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la
-  base avec l'ancienne clé : aucune facture Pro ni lien de preuve d'adresse ne part).
-- Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
-  vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
-- Stripe : créer les 4 prix (10/100 €, 20/200 €) et 2 coupons, archiver les anciens et les `vrm_solo_*` (`2026-12-21-offres-finales.md` ; avant : `2026-12-20-offres-10-15-20.md`, pas à pas) ; ⚠️ les migrations **063 et 064 ne s'appliquent QUE sur sa décision explicite** (ce qu'elles font et le risque : `2026-12-21-offres-finales.md` § Migrations), jamais comme un geste de routine,
-  poser `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET`, régler l'adresse des CGV ; passer en mode réel.
-- Supabase : Site URL `https://vrm.center` et Redirect URLs, SMTP personnalisé,
-  confirmation d'email obligatoire ; (pour Discord) activer le fournisseur Discord et « Allow manual linking » (lot DJ6).
-- Décider : second cron le dimanche soir ; libellés de la barre du bas à 9 px.
+- Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la base avec l'ancienne clé : aucune facture Pro ni lien de preuve d'adresse ne part).
+- Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
+- Stripe : créer les 4 prix (10/100 €, 20/200 €) et 2 coupons, archiver les anciens et les `vrm_solo_*` (`2026-12-21-offres-finales.md` ; avant : `2026-12-20-offres-10-15-20.md`, pas à pas) ; ⚠️ les migrations **063 et 064 ne s'appliquent QUE sur sa décision explicite** (ce qu'elles font et le risque : `2026-12-21-offres-finales.md` § Migrations), jamais comme un geste de routine, poser `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET`, régler l'adresse des CGV ; passer en mode réel.
+- Supabase : Site URL `https://vrm.center` et Redirect URLs, SMTP personnalisé, confirmation d'email obligatoire ; (pour Discord) activer le fournisseur Discord et « Allow manual linking » (lot DJ6).
 
 
 ---

@@ -1,0 +1,22 @@
+// fr · La qualité de ses annonces (23 déc., ext-qualite) — src/qualite/.
+export default {
+  "qual.ph.titre": "Tes photos",
+  "qual.ph.calcul": "Je regarde tes photos…",
+  "qual.ph.ok": "Nettes, claires, bonne taille.",
+  "qual.ph.revoir1": "1 photo à revoir, si tu veux.",
+  "qual.ph.revoirN": "{n} photos à revoir, si tu veux.",
+  "qual.ph.photo": "Photo {n}",
+  "qual.ph.sombre": "trop sombre",
+  "qual.ph.floue": "floue",
+  "qual.ph.petite": "petite · {w} × {h} px",
+  "qual.ph.pourquoi": "Mesuré sur ton appareil, sans IA : la lumière, la netteté, la taille en pixels (moins de 600 px de côté = petite). Un conseil : rien n’est bloqué.",
+  "qual.ph.pasSu": { one: "{n} photo pas lue : pas jugée.", other: "{n} photos pas lues : pas jugées." },
+  "qual.fr.titre": "Ne plaisent pas",
+  "qual.fr.conseil": "Change la 1re photo ou revois le prix.",
+  "qual.fr.ligne0": "{v} vues · 0 favori · {j} j",
+  "qual.fr.ligne1": "{v} vues · 1 favori · {j} j",
+  "qual.fr.pourquoi": "Signalée quand elle a au moins {v} vues, au plus {f} favori, et qu’elle est en ligne depuis {j} jours. Vues, favoris ou date pas lus : rien n’est signalé.",
+  "qual.fr.pasSu": { one: "{n} annonce pas jugée.", other: "{n} annonces pas jugées." },
+  "qual.df.garder": "Garder celle-ci",
+  "qual.df.panneau": "Confirme la suppression de l’autre dans le panneau.",
+};

@@ -6714,6 +6714,15 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     }
     // 5.450 (audit-confiance-publique G5) : un fichier pour LUI (bordereaux PDF, sauvegarde des réglages) se télécharge par
     //    `chrome.downloads` depuis le service worker — plus jamais par un clic simulé (`a.click()`) dans la page de Vinted.
+    // 5.782 (`exportannonces`, `photosavant`) : exporter ses annonces (SON toucher, compte de l'onglet) ; « Tes photos » d'une fiche à publier.
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'exportAnnonces') {
+      exportCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'pretQualitePhotos') {
+      qualitePhotosPanneau(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'telecharger') {
       const url = String(msg.url || ''), nom = String(msg.nom || '').replace(/[^\w.-]/g, '_').slice(0, 80);
       // 5.545 (4 déc., A4) : un refus dit son code (le panneau ne dit « enregistré » qu'après un `ok` du téléchargement).
@@ -42793,6 +42802,228 @@ async function carteAchats(msg, sender) {
   groupes.sort((a, b) => (b.ici - a.ici) || (dernier(b) - dernier(a)) || String(a.nom).localeCompare(String(b.nom)));
   return { ok: true, connecte: true, ici: uidIci || null, comptesPasSu: !Array.isArray(lus), groupes, kops, at: maintenant };
 }
+// ══════════════════════════════════════════════════════════════════════════════
+// 5.782 (23 déc., `exportannonces`) — EXPORTER MES ANNONCES (idée 7, validée par Julien : « vas-y fais tout »)
+// ══════════════════════════════════════════════════════════════════════════════
+// Sur SON toucher (panneau → Annonces → « Exporter mes annonces »), un ZIP téléchargé par CE navigateur : `annonces.csv`
+// (« ; », BOM, pour Excel), `annonces.json`, `LISEZMOI.txt`, et `photos/` (un dossier par annonce). Les règles de l'app,
+// empaquetées (GARDES_APP, src/qualite/annonces.js : `lignesExport`, `csvExport`, `zipStocke`, `decouperParties`).
+//   · CE QUI PART : les annonces du dressing RANGÉ du compte de l'onglet (aucune page Vinted relue pour ça : zéro lecture
+//     prise sur le budget de lecture), la description et les adresses des photos déjà captées (`vinted_item_details`), le N°
+//     posé (`vinted_annonce_numeros`), la date de mise en ligne, le statut selon <enligne-regle>. Rien n'est inventé : une
+//     description pas captée reste vide (comptée), une photo dont l'adresse n'est pas connue manque (comptée).
+//   · LES PHOTOS : téléchargées depuis le site des IMAGES de Vinted, UNE à la fois, dans la file Vinted (`requeteVinted`,
+//     une requête à la fois, la pause Vinted, l'anti-robot et le sas des favoris respectés), une pause au hasard entre deux,
+//     sans cookie. Un « trop de demandes » (429) des images ⇒ l'export s'ARRÊTE (« coupé »), jamais de relance seule.
+//   · LA REPRISE : l'avancement et chaque photo récupérée sont rangés dans `chrome.storage.local` (unlimitedStorage) :
+//     coupé (onglet fermé, service worker tué, pause) ⇒ « Reprendre » (SON toucher) repart de la photo suivante.
+//   · À LA FIN : les ZIP (une partie par ~28 Mo : un téléchargement chacun), puis les photos rangées sont EFFACÉES.
+//   · Aucun envoi programmé (refus du 11 oct.), rien n'est écrit dans la base, l'export RGPD de l'app n'est pas touché.
+const EXPORT_CLE = 'vrmExportAnnonces';
+const EXPORT_PH = 'vrmExportPh:';
+const EXPORT_PAUSE_MS = [300, 900];
+const EXPORT_MAX_OCTETS = 6 * 1024 * 1024;
+const EXPORT_PARTIE_OCTETS = 28 * 1024 * 1024;
+const EXPORT_MUET_MS = 45 * 1000;   // « en cours » sans nouvelle depuis 45 s et aucune boucle ici ⇒ coupé (le worker a été tué)
+let _exportVol = null;
+const exportLire = async () => { try { const v = (await chrome.storage.local.get(EXPORT_CLE))[EXPORT_CLE]; return v && typeof v === 'object' ? v : null; } catch (_) { return undefined; } };
+const exportPoser = async (v) => { try { await chrome.storage.local.set({ [EXPORT_CLE]: v }); return true; } catch (_) { return false; } };
+const exportPhotosDe = (st) => (Array.isArray(st && st.prepa) ? st.prepa.flatMap((p) => (Array.isArray(p.photos) ? p.photos : [])) : []);
+function exportResume(st) {
+  if (!st) return { ok: true, etat: 'rien' };
+  const ph = exportPhotosDe(st), faits = Object.keys(st.faits || {}).length, ko = Object.keys(st.ko || {}).length;
+  return { ok: true, etat: st.etat, uid: st.uid, annonces: Array.isArray(st.prepa) ? st.prepa.length : (st.bilan ? st.bilan.annonces : 0), photos: ph.length || (st.bilan ? st.bilan.photos + st.bilan.photosManquantes : 0),
+    faites: faits, ko, raison: st.raison || '', bilan: st.bilan || null, parties: st.parties || 0, at: st.at || 0, maj: st.maj || 0 };
+}
+// Les photos rangées d'un export : par leurs noms (l'état connu), sinon par les clés du stockage (`getKeys`, sans relire les valeurs).
+async function exportEffacerPhotos(st) {
+  try {
+    let k = exportPhotosDe(st).map((x) => EXPORT_PH + x.fichier);
+    if (!k.length) {
+      const toutes = typeof chrome.storage.local.getKeys === 'function' ? await chrome.storage.local.getKeys() : Object.keys((await chrome.storage.local.get(null)) || {});
+      k = (toutes || []).filter((x) => String(x).startsWith(EXPORT_PH));
+    }
+    if (k.length) await chrome.storage.local.remove(k);
+  } catch (_) {}
+}
+function b64DeOctets(o) { let s = ''; for (let i = 0; i < o.length; i += 0x8000) s += String.fromCharCode.apply(null, o.subarray(i, i + 0x8000)); return btoa(s); }
+function octetsDeB64(b) { const s = atob(String(b || '')); const o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; }
+// Les annonces du compte de l'onglet, telles que VRM les connaît (rien n'est relu chez Vinted). `null` = pas su.
+async function exportPreparer(u) {
+  const d = await donneesInfosPage(u);
+  if (!d) return null;
+  const cap = await sbGet(`app_data?id=eq.harvest_${u}_listings&select=cap:data->>capturedAt`);
+  if (cap === null) return null;
+  const det = await sbGet('app_data?id=eq.vinted_item_details&select=data');
+  if (det === null) return null;
+  const D = det && det[0] && det[0].data && typeof det[0].data === 'object' ? det[0].data : {};
+  const capL = cap && cap[0] ? Date.parse(cap[0].cap || '') : NaN, maintenant = Date.now();
+  const items = Object.values(d.parId || {});
+  const suppC = await suppressionsModeration(u).catch(() => null);
+  const r = enLigneDuCompte({ items, cap: isFinite(capL) ? capL : '' }, null, suppC, maintenant);
+  const enLigne = new Set(r.enLigne.map((it) => String(it.id)));
+  const idsC = items.map((it) => String(it.id)), infos = {};
+  for (let i = 0; i < idsC.length; i += 400) Object.assign(infos, infosDuCompte(d, u, idsC.slice(i, i + 400)));   // infosDuCompte lit 400 ids au plus par appel
+  const statut = (it) => (it.is_draft === true ? 'brouillon' : (it.is_closed === true && it.item_closing_action === 'sold') ? 'vendue' : it.is_closed === true ? 'fermee' : it.is_hidden === true ? 'masquee' : it.is_reserved === true ? 'reservee' : enLigne.has(String(it.id)) ? 'en_vente' : 'a_confirmer');
+  const txt = (v) => (v == null ? '' : typeof v === 'object' ? String(v.title || v.name || '') : String(v));
+  const annonces = items.filter((it) => it && /^\d{4,15}$/.test(String(it.id))).map((it) => {
+    const id = String(it.id), x = D[id] && typeof D[id] === 'object' ? D[id] : null, inf = infos[id] || {};
+    const photos = (x && Array.isArray(x.photos) ? x.photos : []).map((p) => (typeof p === 'string' ? p : (p && (p.url || p.full_size_url)) || '')).filter(urlImageVinted);
+    const couv = it.photo && typeof it.photo === 'object' ? String(it.photo.url || '') : '';
+    return { id, compte: u, numero: inf.numero || '', titre: txt(it.title), description: x && typeof x.description === 'string' ? x.description : null, price: it.price,
+      marque: txt(it.brand_title || it.brand), taille: txt(it.size_title || it.size), etat: txt(it.status), statut: statut(it), url: typeof it.url === 'string' ? it.url : `https://www.vinted.fr/items/${id}`,
+      depuis: inf.depuis || null, lu: isFinite(capL) ? capL : null, nPhotos: it.nPhotos, photos: photos.length ? photos : (urlImageVinted(couv) ? [couv] : []) };
+  }).sort((a, b) => (Number(b.depuis) || 0) - (Number(a.depuis) || 0));
+  return GARDES_APP.lignesExport(annonces, 'vinted');
+}
+async function exportFinir(st) {
+  const prepa = Array.isArray(st.prepa) ? st.prepa : [];
+  const fichiers = exportPhotosDe(st).map((x) => x.fichier).filter((f) => st.faits && st.faits[f]);
+  let stock = {}; try { stock = await chrome.storage.local.get(fichiers.map((f) => EXPORT_PH + f)); } catch (_) { stock = null; }
+  if (!stock) { st.etat = 'coupe'; st.raison = 'stockage'; await exportPoser(st); return; }
+  const faits = new Set(fichiers.filter((f) => typeof stock[EXPORT_PH + f] === 'string'));
+  const lignes = GARDES_APP.lignesFinales(prepa, faits);
+  const bilan = GARDES_APP.bilanExport(lignes);
+  const jour = new Date().toISOString().slice(0, 10);
+  const communs = [{ nom: 'annonces.csv', octets: GARDES_APP.csvExport(lignes) }, { nom: 'annonces.json', octets: JSON.stringify({ exporte: new Date().toISOString(), compte: st.uid, annonces: lignes }, null, 1) },
+    { nom: 'LISEZMOI.txt', octets: GARDES_APP.LISEZMOI_EXPORT(bilan, jour) }];
+  const photos = [...faits].map((f) => ({ nom: f, octets: octetsDeB64(stock[EXPORT_PH + f]) }));
+  const parties = GARDES_APP.decouperParties(photos, EXPORT_PARTIE_OCTETS);
+  let k = 0;
+  for (const part of parties) {
+    k++;
+    const zip = GARDES_APP.zipStocke([...communs, ...part]);
+    const nom = `VRM-annonces-${jour}${parties.length > 1 ? `-${k}-sur-${parties.length}` : ''}.zip`;
+    const ok = await new Promise((fini) => { try { chrome.downloads.download({ url: 'data:application/zip;base64,' + b64DeOctets(zip), filename: nom, saveAs: false, conflictAction: 'uniquify' }, (id) => { void chrome.runtime.lastError; fini(Number.isInteger(id)); }); } catch (_) { fini(false); } });
+    if (!ok) { st.etat = 'coupe'; st.raison = 'telechargement'; await exportPoser(st); return; }
+  }
+  await exportEffacerPhotos(st);
+  await exportPoser({ etat: 'fait', uid: st.uid, at: st.at, maj: Date.now(), bilan, parties: parties.length });
+  noterDiag('export_fait');
+}
+async function exportUnePhoto(st) {
+  const cible = exportPhotosDe(st).find((x) => !(st.faits && st.faits[x.fichier]) && !(st.ko && st.ko[x.fichier]));
+  if (!cible) return 'fin';
+  st.faits = st.faits || {}; st.ko = st.ko || {};
+  // La même adresse déjà récupérée pour une autre annonce (une photo publiée deux fois) : copiée, pas redemandée à Vinted.
+  const jumelle = exportPhotosDe(st).find((x) => x.url === cible.url && x.fichier !== cible.fichier && st.faits[x.fichier]);
+  if (jumelle) {
+    let v = null; try { v = (await chrome.storage.local.get(EXPORT_PH + jumelle.fichier))[EXPORT_PH + jumelle.fichier]; } catch (_) { v = null; }
+    if (typeof v === 'string') { try { await chrome.storage.local.set({ [EXPORT_PH + cible.fichier]: v }); } catch (_) { return 'stockage'; } st.faits[cible.fichier] = 1; return 'suite'; }
+  }
+  const rep = await requeteVinted('image', async () => {
+    try {
+      const res = await fetch(cible.url, { credentials: 'omit', cache: 'no-store' });
+      const type = String((res.headers && res.headers.get && res.headers.get('content-type')) || '');
+      if (!res.ok || !/^image\//i.test(type)) return { ok: false, status: 0, http: res.status || 0 };
+      const buf = new Uint8Array(await res.arrayBuffer());
+      if (!buf.length || buf.length > EXPORT_MAX_OCTETS) return { ok: false, status: 0, http: 413 };
+      return { ok: true, status: 0, http: res.status, buf };
+    } catch (_) { return { ok: false, status: 0, http: 0 }; }
+  });
+  if (rep && rep.pause) return rep.sas ? 'sas' : 'pause';
+  if (rep && Number(rep.http) === 429) return 'frein';
+  if (rep && rep.ok && rep.buf) {
+    try { await chrome.storage.local.set({ [EXPORT_PH + cible.fichier]: b64DeOctets(rep.buf) }); } catch (_) { return 'stockage'; }
+    st.faits[cible.fichier] = 1;
+  } else st.ko[cible.fichier] = rep ? (Number(rep.http) || 'reseau') : 'reseau';
+  return 'suite';
+}
+function exportBoucle(owner) {
+  if (_exportVol) return _exportVol;
+  _exportVol = (async () => {
+    try {
+      for (let n = 0; n < 5000; n++) {
+        const st = await exportLire();
+        if (!st || st.etat !== 'cours') return;
+        if (String((await loadSession())?.user_id || '') !== owner) { st.etat = 'coupe'; st.raison = 'session'; await exportPoser(st); return; }
+        const r = await exportUnePhoto(st);
+        const apres = await exportLire();
+        if (!apres || apres.etat !== 'cours' || apres.id !== st.id) return;   // annulé pendant la photo : rien n'est réécrit
+        if (r === 'fin') { await exportFinir(st); return; }
+        if (r !== 'suite') { st.etat = 'coupe'; st.raison = r; st.maj = Date.now(); await exportPoser(st); return; }
+        st.maj = Date.now(); await exportPoser(st);
+        await new Promise((ok) => setTimeout(ok, EXPORT_PAUSE_MS[0] + Math.floor(Math.random() * (EXPORT_PAUSE_MS[1] - EXPORT_PAUSE_MS[0]))));
+      }
+    } catch (_) {
+      const st = await exportLire(); if (st && st.etat === 'cours') { st.etat = 'coupe'; st.raison = 'erreur'; await exportPoser(st); }
+    } finally { _exportVol = null; }
+  })();
+  return _exportVol;
+}
+// Le panneau : { quoi: 'etat' | 'demarrer' | 'reprendre' | 'annuler' } — compte de l'onglet, session VRM.
+async function exportCarte(msg, sender) {
+  const s = await loadSession();
+  if (!(s && s.user_id && !s.mort)) return { ok: false, code: 'session' };
+  const owner = String(s.user_id);
+  const quoi = String((msg && msg.quoi) || 'etat');
+  let st = await exportLire();
+  if (st === undefined) return { ok: false, code: 'stockage' };
+  // Un « en cours » sans boucle ici et sans nouvelle depuis 45 s : le worker a été arrêté ⇒ coupé (la reprise est SON toucher).
+  if (st && st.etat === 'cours' && !_exportVol && Date.now() - Number(st.maj || 0) > EXPORT_MUET_MS) { st.etat = 'coupe'; st.raison = 'interrompu'; await exportPoser(st); }
+  if (quoi === 'etat') return exportResume(st);
+  if (quoi === 'annuler') { await exportEffacerPhotos(st); try { await chrome.storage.local.remove(EXPORT_CLE); } catch (_) {} return exportResume(null); }
+  if (quoi === 'reprendre') {
+    if (!st || st.etat !== 'coupe') return exportResume(st);
+    if (st.owner && st.owner !== owner) return { ok: false, code: 'session' };
+    st.etat = 'cours'; st.raison = ''; st.maj = Date.now(); await exportPoser(st);
+    exportBoucle(owner);
+    return exportResume(st);
+  }
+  if (quoi !== 'demarrer') return { ok: false, code: 'invalide' };
+  if (st && st.etat === 'cours') return exportResume(st);
+  const o = ongletCarte(sender);
+  let dom = 'www.vinted.fr'; try { dom = new URL(o && o.url).hostname || dom; } catch (_) {}
+  const uid = await compteConnecte(dom);
+  if (!uid) return { ok: false, code: 'compte' };
+  const prepa = await exportPreparer(String(uid));
+  if (!prepa) return { ok: false, code: 'lecture' };
+  if (!prepa.length) return { ok: false, code: 'vide' };
+  await exportEffacerPhotos(st);
+  st = { id: Date.now().toString(36), owner, uid: String(uid), at: Date.now(), maj: Date.now(), etat: 'cours', prepa, faits: {}, ko: {}, raison: '' };
+  if (!(await exportPoser(st))) return { ok: false, code: 'stockage' };
+  exportBoucle(owner);
+  return exportResume(st);
+}
+
+// ══ 5.782 (`photosavant`) — « TES PHOTOS » DANS LA FICHE « À PUBLIER » DU PANNEAU ══════════════════════════════════════
+//    La règle de l'app (GARDES_APP : src/qualitePhoto.js `qualiteDePixels`, `jugerTaille`, `avisPhotos`), calculée ICI sur les
+//    photos du dossier studio du N° (data: URL rangées par VRM : aucune requête vers un site), dessinées à 512 px au plus. Un
+//    conseil nommé par photo, jamais bloquant ; une photo illisible ⇒ « pas su » (rien n'est dit sur elle). Gardé en mémoire.
+const _qualitePhotosMemo = new Map();
+async function qualiteUneImage(src) {
+  try {
+    if (typeof createImageBitmap !== 'function' || typeof OffscreenCanvas !== 'function') return null;
+    const blob = await (await fetch(src)).blob();
+    const bmp = await createImageBitmap(blob);
+    const w0 = bmp.width, h0 = bmp.height;
+    const k = Math.min(1, GARDES_APP.COTE_QUALITE / Math.max(w0, h0)), w = Math.max(3, Math.round(w0 * k)), h = Math.max(3, Math.round(h0 * k));
+    const c = new OffscreenCanvas(w, h), x = c.getContext('2d');
+    try { x.imageSmoothingQuality = 'high'; } catch (_) {}
+    x.drawImage(bmp, 0, 0, w, h);
+    try { bmp.close && bmp.close(); } catch (_) {}
+    const q = GARDES_APP.qualiteDePixels(x.getImageData(0, 0, w, h).data, w, h);
+    const t = GARDES_APP.jugerTaille(w0, h0);
+    return q ? Object.assign({}, q, t ? { taille: t } : {}) : null;
+  } catch (_) { return null; }
+}
+async function qualitePhotosPanneau(msg) {
+  const k = cleNum(msg && msg.numero);
+  if (!/^[A-Za-z0-9]{1,12}$/.test(k)) return { ok: false, code: 'numero' };
+  const ph = await photosStudioToutes(k);
+  if (!Array.isArray(ph)) return { ok: false, code: 'lecture' };
+  const srcs = ph.slice(0, 20).map((p) => { const d = p && typeof p.detoure === 'string' && p.detoureChoisi !== false ? p.detoure : ''; const s = d || (p && typeof p.img === 'string' ? p.img : ''); return /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(s) ? s : ''; });
+  const verdicts = [];
+  for (const s of srcs) {
+    if (!s) { verdicts.push(null); continue; }
+    const cle = s.length + ':' + s.slice(-48);
+    if (!_qualitePhotosMemo.has(cle)) { _qualitePhotosMemo.set(cle, await qualiteUneImage(s)); if (_qualitePhotosMemo.size > 120) _qualitePhotosMemo.delete(_qualitePhotosMemo.keys().next().value); }
+    verdicts.push(_qualitePhotosMemo.get(cle));
+  }
+  const a = GARDES_APP.avisPhotos(verdicts);
+  return { ok: true, n: srcs.length, aRevoir: a.aRevoir, mesurees: a.mesurees, pasSu: a.pasSu, seuilPetite: 600 };
+}
+
 async function carteListes(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'origine' };
@@ -42848,6 +43079,26 @@ async function carteListes(msg, sender) {
     const statuts = { en_vente: 0, brouillon: 0, verification: 0, masque: 0, reserve: 0, vendu: 0, ferme: 0, a_confirmer: 0 };
     for (const x of toutes) statuts[x.statut]++;
     annonces.toutes = toutes.slice(0, CARTE_TOUTES_MAX); annonces.statuts = statuts; annonces.nTous = toutes.length;
+    // ══ 5.782 (23 déc., `annoncesfroides` · `deuxfoispanneau`) — LA QUALITÉ DES ANNONCES DE CE COMPTE, dans le panneau ══════════
+    //    Les règles de l'app, empaquetées (GARDES_APP, src/qualite/annonces.js) : « Ne plaisent pas » (<annonces-froides-regle> :
+    //    vues et favoris LUS, ≥ 150 vues, ≤ 1 favori, ≥ 7 j en ligne) et « Publiée deux fois » (la même PHOTO EXACTE, `photosEnDouble`,
+    //    sur les annonces EN VENTE selon <enligne-regle> ; jamais le titre ni le N° seul). Rien n'est lu chez Vinted pour ça : le
+    //    dressing RANGÉ. Lecture « à confirmer » (trop vieille) ou lecture ratée ⇒ `null` (« pas su » : rien n'est signalé).
+    annonces.froides = null; annonces.deuxFois = null;
+    if (!aConfirmer) {
+      const enVente = toutes.filter((x) => x.statut === 'en_vente');
+      try { const fr = GARDES_APP.annoncesFroides(enVente.map((x) => ({ id: x.id, vues: x.vues, favoris: x.favoris, depuis: x.depuis, titre: x.titre, photo: x.photo, num: x.num })), maintenant);
+        annonces.froides = { liste: fr.liste.slice(0, 100).map((x) => ({ id: x.id, titre: x.titre, photo: x.photo, num: x.num, vues: x.vues, favoris: x.favoris, jours: x.jours })), n: fr.liste.length, jugees: fr.jugees, pasSu: fr.pasSu,
+          seuils: { vues: GARDES_APP.FROIDE.VUES_MIN, favoris: GARDES_APP.FROIDE.FAVORIS_MAX, jours: GARDES_APP.FROIDE.AGE_MIN_J } }; } catch (_) { annonces.froides = null; }
+      try {
+        const pm2 = await lireMain([BLEAM_CLE, 'vrm_photo_double_non']);
+        if (pm2) {
+          const df = GARDES_APP.deuxFoisDuCompte({ annonces: enVente.map((x) => ({ id: x.id, photo: x.photo, titre: x.titre, prix: x.prix, numero: x.num })), uid: u, fiches: d.fiches,
+            bleam: pm2[BLEAM_CLE] || null, refus: pm2.vrm_photo_double_non || null, cle: cleNum });
+          annonces.deuxFois = { groupes: df.groupes.slice(0, 30).map((g) => ({ cle: g.cle, numeros: g.numeros, annonces: g.annonces.slice(0, 6).map((a) => ({ id: a.id, titre: a.titre, photo: a.photo, prix: a.prix, numero: a.numero })) })), ecartes: df.ecartes };
+        }
+      } catch (_) { annonces.deuxFois = null; }
+    }
     // 5.409 (colonne « Place ») : la place au stock du N° (`vrm_slots` → `vrm_meubles`, la règle `ouDansMeubles` de
     // l'app : « Meuble · rangée r, colonne c ») ; pas de place connue ⇒ rien (« — »).
     try {
@@ -56166,10 +56417,13 @@ var __gardesApp = (() => {
   var stdin_exports = {};
   __export(stdin_exports, {
     ACTIONS_QUOTA: () => ACTIONS_QUOTA,
+    COTE_QUALITE: () => COTE_QUALITE,
     COUPABLES: () => COUPABLES,
     FORME_DEPENDANCES: () => FORME_DEPENDANCES,
+    FROIDE: () => FROIDE,
     GESTES_PAR_REPUB: () => GESTES_PAR_REPUB,
     LIGNE_PROGRAMME: () => LIGNE_PROGRAMME,
+    LISEZMOI_EXPORT: () => LISEZMOI_EXPORT,
     NOM_SITE_AUSSI: () => NOM_SITE_AUSSI,
     PANNE_HEURE_MAX: () => PANNE_HEURE_MAX,
     PANNE_LOT_MAX: () => PANNE_LOT_MAX,
@@ -56202,9 +56456,12 @@ var __gardesApp = (() => {
     aDireReconnu: () => aDire,
     adresseMarquesApprise: () => adresseMarquesApprise,
     annonceEnLigneAussi: () => annonceEnLigneAussi,
+    annoncesFroides: () => annoncesFroides,
     apercuRepub: () => apercuRepub,
     appliquerPlanPhotos: () => appliquerPlanPhotos,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
+    avisPhotos: () => avisPhotos,
+    bilanExport: () => bilanExport,
     bornerRetouche: () => bornerRetouche,
     catalogueAGarder: () => catalogueAGarder,
     champsGrilleVinted: () => champsGrilleVinted,
@@ -56217,9 +56474,12 @@ var __gardesApp = (() => {
     crDeFait: () => crDeFait,
     crListe: () => crListe,
     crPhrases: () => crPhrases,
+    csvExport: () => csvExport,
     decision: () => decision,
+    decouperParties: () => decouperParties,
     defautsFavorisSansOffre: () => defautsFavorisSansOffre,
     dejaAussi: () => dejaAussi,
+    deuxFoisDuCompte: () => deuxFoisDuCompte,
     dossierReconnu: () => dossierReconnu,
     envoiPour: () => envoiPour,
     feuilleAussi: () => feuilleAussi,
@@ -56230,9 +56490,12 @@ var __gardesApp = (() => {
     fusionMarques: () => fusionMarques,
     grilleEtat: () => grilleEtat,
     indexAttentes: () => indexAttentes,
+    jugerTaille: () => jugerTaille,
     lancerPermis: () => lancerPermis,
     lienAnnonce: () => lienAnnonce,
     ligneDePanne: () => ligneDePanne,
+    lignesExport: () => lignesExport,
+    lignesFinales: () => lignesFinales,
     manquesDepot: () => manquesDepot,
     marquerFinie: () => marquerFinie,
     marquerPasPartie: () => marquerPasPartie,
@@ -56277,6 +56540,7 @@ var __gardesApp = (() => {
     prixPublicationOk: () => prixPublicationOk,
     problemesAnnonce: () => problemesAnnonce,
     programmesDe: () => programmesDe,
+    qualiteDePixels: () => qualiteDePixels,
     rcComparer: () => rcComparer,
     rcPhraseLue: () => rcPhraseLue,
     rcPhrases: () => rcPhrases,
@@ -56314,7 +56578,8 @@ var __gardesApp = (() => {
     urlMarques: () => urlMarques,
     validerAutoFavoris: () => validerAutoFavoris,
     validerReglagesFavoris: () => validerReglagesFavoris,
-    verifierAvantPublier: () => verifierAvantPublier
+    verifierAvantPublier: () => verifierAvantPublier,
+    zipStocke: () => zipStocke
   });
 
   // src/offresGarde.js
@@ -56349,8 +56614,8 @@ var __gardesApp = (() => {
   var MARQUE = /(?:^|[^0-9A-Za-zÀ-ÿ])(N\s?[°º]|No\.?(?=\s?[:#]?\s?(?:VRM[-\s]?)?[A-Za-z]{0,3}\d)|R[ée]f\.?|#)/gi;
   var CORPS = /^\s{0,2}:?\s{0,2}(VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z])/i;
   var SUITE_INTERDITE = /^\s?(?:[-/]\s?\d|[.,]\d|€|eur\b|euros?\b|%|cm\b|mm\b|kg\b|g\b|ans?\b|paires?\b|pi[eè]ces?\b|x\s?\d)/i;
-  function numerosMarques(texte2) {
-    const t = String(texte2 == null ? "" : texte2);
+  function numerosMarques(texte3) {
+    const t = String(texte3 == null ? "" : texte3);
     const out = [];
     MARQUE.lastIndex = 0;
     let m;
@@ -56375,8 +56640,8 @@ var __gardesApp = (() => {
   }
   var distinctes = (occ) => [...new Set(occ.map((o) => o.cle))];
   var LETTRE_FIN = /\n\s*\n\s*[a-z]\s*$/i;
-  function lireNumeroTexte(texte2, zone = "description") {
-    const t = String(texte2 == null ? "" : texte2);
+  function lireNumeroTexte(texte3, zone = "description") {
+    const t = String(texte3 == null ? "" : texte3);
     if (!t.trim()) return { etat: "rien", raison: "vide" };
     if (zone === "ref") {
       const v2 = t.trim();
@@ -56619,8 +56884,8 @@ var __gardesApp = (() => {
     contrefacon: "Un mot de contrefaçon"
   };
   var CODES_RISQUE = Object.keys(ETIQUETTES);
-  function chercher(texte2, site, famille) {
-    const t = normaliser(texte2);
+  function chercher(texte3, site, famille) {
+    const t = normaliser(texte3);
     if (!t.trim()) return [];
     const out = [];
     const pose = (code, mot) => {
@@ -56646,13 +56911,13 @@ var __gardesApp = (() => {
     if (famille === "annonce") pose("contrefacon", trouver(t, RE_CONTREFACON));
     return out;
   }
-  var risquesMessage = (texte2, site = "vinted") => chercher(texte2, site, "message");
-  var risquesAnnonce = (texte2, site = "vinted") => chercher(texte2, site, "annonce");
+  var risquesMessage = (texte3, site = "vinted") => chercher(texte3, site, "message");
+  var risquesAnnonce = (texte3, site = "vinted") => chercher(texte3, site, "annonce");
   var phraseRisqueAnnonce = (site) => `${nomSite(site)} supprime l’annonce, voire le compte, pour ça`;
   var GESTE_ANNONCE = "Retire-le du titre ou de la description";
   var TEXTE_AUTO_REFUSE = "Ce message ne partira jamais tout seul : retire ce mot.";
-  function erreurMessageAuto(texte2, site = "vinted") {
-    const r = risquesMessage(texte2, site);
+  function erreurMessageAuto(texte3, site = "vinted") {
+    const r = risquesMessage(texte3, site);
     return r.length ? `${r[0].texte}. ${TEXTE_AUTO_REFUSE}` : "";
   }
 
@@ -56699,7 +56964,7 @@ var __gardesApp = (() => {
     const x = a || {};
     const g = GESTES[site] || GESTES.vinted;
     const out = [];
-    const pose = (code, texte2) => out.push({ code, texte: texte2, geste: g[code] });
+    const pose = (code, texte3) => out.push({ code, texte: texte3, geste: g[code] });
     if (x.nPhotos !== void 0) {
       const n = Number(x.nPhotos);
       if (!Number.isFinite(n) || n < PHOTOS_MIN) pose("photos", !Number.isFinite(n) || n <= 0 ? "Aucune photo" : `${n} photo${n > 1 ? "s" : ""} seulement`);
@@ -57423,8 +57688,8 @@ ${lettre[1]}`;
   // src/favorisMessage.js
   var VARIABLES_FAVORI = ["username", "pseudo", "article", "prix"];
   function erreurVariablesFavori(modele) {
-    const texte2 = String(modele || "");
-    const reste = texte2.replace(/\{([^{}]*)\}/g, (tout, dedans) => {
+    const texte3 = String(modele || "");
+    const reste = texte3.replace(/\{([^{}]*)\}/g, (tout, dedans) => {
       if (VARIABLES_FAVORI.includes(dedans)) return "";
       const options = dedans.split("|");
       if (options.length >= 2 && options.every((o) => o.length <= 200)) return "";
@@ -57637,13 +57902,13 @@ ${lettre[1]}`;
     }
     const o = offreFavori({ pourcentage, offreMode, offreValeur, arrondi: arrondi2 });
     const uniques = !message.trim() && o.offreMode && graine != null && String(graine) ? defautsFavorisUniques(String(graine), langue, 1 + Math.min(2, VARIANTES_MAX - 1)) : null;
-    const texte2 = message.trim() ? message : uniques ? uniques[0] : o.offreMode ? MESSAGE_PAR_DEFAUT : "";
+    const texte3 = message.trim() ? message : uniques ? uniques[0] : o.offreMode ? MESSAGE_PAR_DEFAUT : "";
     if (uniques && !autres.length) autres.push(...uniques.slice(1));
-    const m = preparerMessageFavori(texte2, o.pourcentage);
+    const m = preparerMessageFavori(texte3, o.pourcentage);
     if (m.erreur) throw Error(m.erreur);
     if (!m.message) throw Error("Écris un message, ou choisis une offre : sans l’un ni l’autre, il n’y a rien à envoyer.");
     if (autres.length && !message.trim() && !uniques) throw Error("Écris d’abord la 1re version du message.");
-    return { version: 1, message: texte2.trim(), ...autres.length ? { variantes: autres.map((v2) => v2.trim()) } : {}, ...o, intervalleMinutes: Number(intervalle), intervalleMaxMinutes: max, rythme, envoisActifs: false };
+    return { version: 1, message: texte3.trim(), ...autres.length ? { variantes: autres.map((v2) => v2.trim()) } : {}, ...o, intervalleMinutes: Number(intervalle), intervalleMaxMinutes: max, rythme, envoisActifs: false };
   }
 
   // src/favorisAuto.js
@@ -58169,13 +58434,13 @@ ${lettre[1]}`;
     const n = Number(String(p == null ? "" : typeof p === "object" ? p.amount : p).replace(",", "."));
     return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
   };
-  function payloadFiche(fiche, texte2, photos) {
+  function payloadFiche(fiche, texte3, photos) {
     const f = fiche || {};
     const BLANCHE = ["id", "numero", "marque", "taille", "etat", "couleur", "categorie"];
     const out = {};
     for (const k of BLANCHE) out[k] = str3(f[k]);
-    out.titre = str3(texte2 && texte2.titre);
-    out.description = String(texte2 && texte2.description || "");
+    out.titre = str3(texte3 && texte3.titre);
+    out.description = String(texte3 && texte3.description || "");
     out.prix = prixDe(f.prix);
     out.photos = (Array.isArray(photos) ? photos : []).filter((u) => typeof u === "string").slice(0, PHOTOS_MAX);
     return out;
@@ -59517,7 +59782,7 @@ ${lettre[1]}`;
     return [...new Set(l.map(str8).filter(Boolean))].slice(0, 2);
   };
   var RE_VARIABLE = /\{(N°|[a-z_]{2,20})\}/g;
-  var variablesRestantes = (texte2) => [...new Set([...String(texte2 || "").matchAll(RE_VARIABLE)].map((m) => m[1]))];
+  var variablesRestantes = (texte3) => [...new Set([...String(texte3 || "").matchAll(RE_VARIABLE)].map((m) => m[1]))];
   function ordrePhotos(ids, couverture) {
     const l = [...new Set((Array.isArray(ids) ? ids : []).map(str8).filter(Boolean))];
     const c = str8(couverture);
@@ -62229,6 +62494,436 @@ ${desc}`);
     if (!p || !p.numero) return { t0: "rel.pasRelie", t1: "" };
     const t0 = p.raison ? `rel.${p.raison}` : "rel.numero";
     return { t0, t1: p.conseil === "maj" ? "rel.maj" : p.conseil === "recharger" ? "rel.recharger" : "" };
+  }
+
+  // src/photoEnDouble.js
+  var arr3 = (a) => Array.isArray(a) ? a : [];
+  var str11 = (v2) => v2 == null ? "" : String(v2).trim();
+  var cleDefaut3 = (n) => {
+    const s2 = str11(n).toUpperCase().replace(/[\s\-_.]/g, "");
+    return /^\d+$/.test(s2) ? String(parseInt(s2, 10)) : s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+  };
+  var cleGroupe = (ids) => [...new Set(arr3(ids).map(String))].sort().join(",");
+  function numerosEnExemplaires(bleam, cle = cleDefaut3) {
+    const out = /* @__PURE__ */ new Set();
+    const comptes = bleam && typeof bleam === "object" && bleam.comptes && typeof bleam.comptes === "object" ? bleam.comptes : {};
+    for (const c of Object.values(comptes)) {
+      const st = c && c.stockAuto && typeof c.stockAuto === "object" && c.stockAuto.stock && typeof c.stockAuto.stock === "object" ? c.stockAuto.stock : {};
+      for (const [n, q] of Object.entries(st)) if (Number.isInteger(Number(q)) && Number(q) >= 2 && cle(n)) out.add(cle(n));
+    }
+    return out;
+  }
+  function photosEnDouble({ annonces, fiches = null, clePhoto: clePhoto2, cle = cleDefaut3, exemplaires = null, refus = null } = {}) {
+    const F = fiches && typeof fiches === "object" ? fiches : {};
+    const R = refus && typeof refus === "object" ? refus : {};
+    const parts = [], vus = /* @__PURE__ */ new Set();
+    for (const a of arr3(annonces)) {
+      if (!a || a.id == null || vus.has(String(a.id))) continue;
+      vus.add(String(a.id));
+      const f = F[String(a.id)] || {};
+      const cles = [...new Set([typeof clePhoto2 === "function" && a.photo ? clePhoto2(a.photo) : "", str11(f.photoK)].filter(Boolean))];
+      if (!cles.length) continue;
+      parts.push({ ...a, id: String(a.id), numero: str11(f.numero) || str11(a.numero), cles });
+    }
+    const parent = parts.map((_, i) => i);
+    const racine = (i) => {
+      while (parent[i] !== i) {
+        parent[i] = parent[parent[i]];
+        i = parent[i];
+      }
+      return i;
+    };
+    const parCle = /* @__PURE__ */ new Map();
+    parts.forEach((p, i) => {
+      for (const k of p.cles) {
+        if (parCle.has(k)) parent[racine(i)] = racine(parCle.get(k));
+        else parCle.set(k, i);
+      }
+    });
+    const groupes = /* @__PURE__ */ new Map();
+    parts.forEach((p, i) => {
+      const r = racine(i);
+      if (!groupes.has(r)) groupes.set(r, []);
+      groupes.get(r).push(p);
+    });
+    const out = [], ecartes = { exemplaires: 0, refus: 0 };
+    for (const g of groupes.values()) {
+      if (g.length < 2) continue;
+      const c = cleGroupe(g.map((p) => p.id));
+      const nums = [...new Set(g.map((p) => p.numero).filter(Boolean))];
+      if (exemplaires && typeof exemplaires.has === "function" && nums.some((n) => exemplaires.has(cle(n)))) {
+        ecartes.exemplaires++;
+        continue;
+      }
+      if (R[c]) {
+        ecartes.refus++;
+        continue;
+      }
+      const tri = [...g].sort((x, y) => String(x.numero).localeCompare(String(y.numero), "fr", { numeric: true }) || x.id.localeCompare(y.id));
+      out.push({
+        cle: c,
+        numeros: nums.sort((x, y) => x.localeCompare(y, "fr", { numeric: true })),
+        photo: tri[0].photo || null,
+        annonces: tri.map((p) => ({ id: p.id, compte: str11(p.compte), pseudo: str11(p.pseudo), titre: str11(p.titre), photo: p.photo || null, prix: p.prix == null ? null : p.prix, numero: p.numero, url: str11(p.url) }))
+      });
+    }
+    out.sort((a, b) => String(a.numeros[0] || "~").localeCompare(String(b.numeros[0] || "~"), "fr", { numeric: true }) || a.cle.localeCompare(b.cle));
+    return { groupes: out, ecartes };
+  }
+
+  // src/visionneuse.js
+  function clePhoto(url) {
+    const raw = String(url || "").split("?")[0].split("#")[0];
+    if (!raw || /^(blob:|data:)/i.test(raw)) return raw || null;
+    const chemin = raw.replace(/^https?:\/\/[^/]+/i, "");
+    const segs = chemin.split("/").filter(Boolean).filter((s2) => !/^(f\d{2,4}|\d{2,4}x\d{2,4}|thumbnails?)$/i.test(s2));
+    if (!segs.length) return null;
+    return segs.slice(-2).join("/").replace(/\.(jpe?g|png|webp|gif|avif)$/i, "").toLowerCase() || null;
+  }
+
+  // src/qualite/annonces.js
+  var arr4 = (a) => Array.isArray(a) ? a : [];
+  var str12 = (v2) => v2 == null ? "" : String(v2).trim();
+  var FROIDE = Object.freeze({ VUES_MIN: 150, FAVORIS_MAX: 1, AGE_MIN_J: 7 });
+  var JOUR_MS = 864e5;
+  var compteurLu = (v2) => {
+    if (v2 == null || v2 === "" || typeof v2 === "boolean") return null;
+    const n = Number(v2);
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+  };
+  var msLu = (v2) => {
+    const n = Number(v2);
+    return v2 != null && v2 !== "" && Number.isFinite(n) && n > 0 ? n < 1e12 ? n * 1e3 : n : null;
+  };
+  function annoncesFroides(annonces, maintenant = Date.now(), seuils = FROIDE) {
+    const liste = [];
+    let jugees = 0, pasSu = 0;
+    const vus = /* @__PURE__ */ new Set();
+    for (const a of arr4(annonces)) {
+      if (!a || a.id == null || vus.has(String(a.id))) continue;
+      vus.add(String(a.id));
+      const vues = compteurLu(a.vues), favoris = compteurLu(a.favoris), depuis = msLu(a.depuis);
+      if (vues == null || favoris == null || depuis == null || depuis > maintenant) {
+        pasSu++;
+        continue;
+      }
+      jugees++;
+      const jours = Math.floor((maintenant - depuis) / JOUR_MS);
+      if (vues >= seuils.VUES_MIN && favoris <= seuils.FAVORIS_MAX && jours >= seuils.AGE_MIN_J) liste.push({ ...a, id: String(a.id), vues, favoris, jours, conseil: "photo-prix" });
+    }
+    liste.sort((x, y) => y.vues - x.vues || x.favoris - y.favoris || x.id.localeCompare(y.id));
+    return { liste, jugees, pasSu };
+  }
+  function deuxFoisDuCompte({ annonces, uid, fiches = null, bleam = null, refus = null, cle } = {}) {
+    const u = str12(uid);
+    const A = arr4(annonces).filter((a) => a && a.id != null && (!a.compte || str12(a.compte) === u)).map((a) => ({ ...a, compte: u }));
+    return photosEnDouble({ annonces: A, fiches, clePhoto, ...cle ? { cle } : {}, exemplaires: numerosEnExemplaires(bleam, cle), refus });
+  }
+  var COLONNES_EXPORT = [
+    "plateforme",
+    "compte",
+    "id",
+    "numero",
+    "titre",
+    "description",
+    "prix",
+    "devise",
+    "marque",
+    "taille",
+    "etat",
+    "statut",
+    "lien",
+    "mise_en_ligne",
+    "lu_le",
+    "photos",
+    "photos_fichiers",
+    "photos_manquantes"
+  ];
+  var prixLu = (p) => {
+    const v2 = p && typeof p === "object" ? p.amount : p;
+    const n = Number(String(v2 == null ? "" : v2).replace(",", "."));
+    return v2 != null && String(v2).trim() !== "" && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+  };
+  var devise = (p) => p && typeof p === "object" && /^[A-Z]{3}$/.test(String(p.currency_code || "")) ? String(p.currency_code) : prixLu(p) != null ? "EUR" : "";
+  var iso = (ms2) => Number.isFinite(ms2) ? new Date(ms2).toISOString().slice(0, 10) : "";
+  var texte2 = (v2, n = 5e3) => (v2 == null ? "" : String(typeof v2 === "object" ? v2.title || v2.name || "" : v2)).slice(0, n);
+  var nomSur = (s2, n = 40) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, n);
+  function dossierAnnonce(a) {
+    return "photos/" + (nomSur(a.numero, 12) ? "N" + nomSur(a.numero, 12) + "_" : "") + nomSur(a.id, 16) + (nomSur(a.titre, 30) ? "_" + nomSur(a.titre, 30) : "");
+  }
+  function lignesExport(annonces, plateforme = "vinted") {
+    const out = [];
+    for (const a of arr4(annonces)) {
+      if (!a || a.id == null) continue;
+      const photos = [...new Set(arr4(a.photos).map(str12).filter((u) => /^https:\/\//.test(u)))].slice(0, 20);
+      const dossier = dossierAnnonce({ id: a.id, numero: a.numero, titre: a.titre });
+      const attendu = Math.max(photos.length, Math.min(20, compteurLu(a.nPhotos) || 0));
+      out.push({
+        ligne: {
+          plateforme,
+          compte: str12(a.compte),
+          id: str12(a.id),
+          numero: str12(a.numero),
+          titre: texte2(a.titre, 200),
+          description: a.description == null ? null : texte2(a.description),
+          prix: prixLu(a.price != null ? a.price : a.prix),
+          devise: devise(a.price != null ? a.price : a.prix),
+          marque: texte2(a.marque, 80),
+          taille: texte2(a.taille, 60),
+          etat: texte2(a.etat, 60),
+          statut: str12(a.statut),
+          lien: /^https:\/\//.test(str12(a.url)) ? str12(a.url) : "",
+          mise_en_ligne: iso(msLu(a.depuis)),
+          lu_le: iso(msLu(a.lu)),
+          photos: attendu
+        },
+        photos: photos.map((url, i) => ({ url, fichier: `${dossier}/${String(i + 1).padStart(2, "0")}.jpg` }))
+      });
+    }
+    return out;
+  }
+  function lignesFinales(prepa, faits) {
+    const F = faits && typeof faits.has === "function" ? faits : /* @__PURE__ */ new Set();
+    return arr4(prepa).map((p) => {
+      const ok = p.photos.filter((x) => F.has(x.fichier)).map((x) => x.fichier);
+      return { ...p.ligne, photos_fichiers: ok.join(" | "), photos_manquantes: Math.max(0, (Number(p.ligne.photos) || 0) - ok.length) };
+    });
+  }
+  function bilanExport(lignes) {
+    const L2 = arr4(lignes);
+    return {
+      annonces: L2.length,
+      photos: L2.reduce((s2, l) => s2 + (Number(l.photos) || 0) - (Number(l.photos_manquantes) || 0), 0),
+      photosManquantes: L2.reduce((s2, l) => s2 + (Number(l.photos_manquantes) || 0), 0),
+      sansDescription: L2.filter((l) => l.description == null).length,
+      sansPhoto: L2.filter((l) => !(Number(l.photos) > 0)).length
+    };
+  }
+  var cellule = (v2) => {
+    const s2 = v2 == null ? "" : String(v2);
+    return /[";\n\r]/.test(s2) || /^\s|\s$/.test(s2) ? '"' + s2.replace(/"/g, '""') + '"' : s2;
+  };
+  function csvExport(lignes) {
+    return "\uFEFF" + [COLONNES_EXPORT.join(";"), ...arr4(lignes).map((l) => COLONNES_EXPORT.map((c) => cellule(l[c] == null ? "" : typeof l[c] === "number" ? String(l[c]).replace(".", ",") : l[c])).join(";"))].join("\r\n") + "\r\n";
+  }
+  var LISEZMOI_EXPORT = (b, date) => [
+    "VRM — export de mes annonces (" + date + ")",
+    "",
+    "annonces.csv  : une ligne par annonce (Excel : séparateur « ; »).",
+    "annonces.json : les mêmes lignes.",
+    "photos/       : un dossier par annonce.",
+    "",
+    `${b.annonces} annonce(s), ${b.photos} photo(s) récupérée(s).`,
+    b.photosManquantes ? `${b.photosManquantes} photo(s) pas récupérée(s) : colonne « photos_manquantes ».` : "Toutes les photos connues sont là.",
+    b.sansDescription ? `${b.sansDescription} description(s) pas encore lue(s) par l’extension : colonne « description » vide.` : ""
+  ].filter((l, i, t) => l !== "" || i > 0 && t[i - 1] !== "").join("\r\n") + "\r\n";
+  var _crc = null;
+  function crc32(o) {
+    if (!_crc) {
+      _crc = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c2 = n;
+        for (let k = 0; k < 8; k++) c2 = c2 & 1 ? 3988292384 ^ c2 >>> 1 : c2 >>> 1;
+        _crc[n] = c2 >>> 0;
+      }
+    }
+    let c = 4294967295;
+    for (let i = 0; i < o.length; i++) c = _crc[(c ^ o[i]) & 255] ^ c >>> 8;
+    return (c ^ 4294967295) >>> 0;
+  }
+  var utf8 = (s2) => new TextEncoder().encode(String(s2));
+  function zipStocke(fichiers, date = /* @__PURE__ */ new Date()) {
+    const d = date instanceof Date && !isNaN(date) ? date : /* @__PURE__ */ new Date();
+    const heure = (d.getHours() & 31) << 11 | (d.getMinutes() & 63) << 5 | d.getSeconds() >> 1 & 31;
+    const jour = (Math.max(1980, d.getFullYear()) - 1980 & 127) << 9 | (d.getMonth() + 1 & 15) << 5 | d.getDate() & 31;
+    const parts = [], central = [];
+    let pos = 0;
+    for (const f of arr4(fichiers)) {
+      const nom = utf8(f.nom), data = typeof f.octets === "string" ? utf8(f.octets) : f.octets instanceof Uint8Array ? f.octets : new Uint8Array(f.octets || 0);
+      const crc = crc32(data);
+      const l = new DataView(new ArrayBuffer(30));
+      l.setUint32(0, 67324752, true);
+      l.setUint16(4, 20, true);
+      l.setUint16(6, 2048, true);
+      l.setUint16(8, 0, true);
+      l.setUint16(10, heure, true);
+      l.setUint16(12, jour, true);
+      l.setUint32(14, crc, true);
+      l.setUint32(18, data.length, true);
+      l.setUint32(22, data.length, true);
+      l.setUint16(26, nom.length, true);
+      l.setUint16(28, 0, true);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 33639248, true);
+      c.setUint16(4, 20, true);
+      c.setUint16(6, 20, true);
+      c.setUint16(8, 2048, true);
+      c.setUint16(10, 0, true);
+      c.setUint16(12, heure, true);
+      c.setUint16(14, jour, true);
+      c.setUint32(16, crc, true);
+      c.setUint32(20, data.length, true);
+      c.setUint32(24, data.length, true);
+      c.setUint16(28, nom.length, true);
+      c.setUint16(30, 0, true);
+      c.setUint16(32, 0, true);
+      c.setUint16(34, 0, true);
+      c.setUint16(36, 0, true);
+      c.setUint32(38, 0, true);
+      c.setUint32(42, pos, true);
+      parts.push(new Uint8Array(l.buffer), nom, data);
+      central.push(new Uint8Array(c.buffer), nom);
+      pos += 30 + nom.length + data.length;
+    }
+    const tailleC = central.reduce((s2, x) => s2 + x.length, 0);
+    const n = arr4(fichiers).length;
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 101010256, true);
+    e.setUint16(8, n, true);
+    e.setUint16(10, n, true);
+    e.setUint32(12, tailleC, true);
+    e.setUint32(16, pos, true);
+    const tout = [...parts, ...central, new Uint8Array(e.buffer)];
+    const out = new Uint8Array(tout.reduce((s2, x) => s2 + x.length, 0));
+    let k = 0;
+    for (const x of tout) {
+      out.set(x, k);
+      k += x.length;
+    }
+    return out;
+  }
+  function decouperParties(photos, max = 28 * 1024 * 1024) {
+    const out = [];
+    let cur = [], t = 0;
+    for (const p of arr4(photos)) {
+      const n = p && p.octets ? p.octets.length : 0;
+      if (cur.length && t + n > max) {
+        out.push(cur);
+        cur = [];
+        t = 0;
+      }
+      cur.push(p);
+      t += n;
+    }
+    if (cur.length || !out.length) out.push(cur);
+    return out;
+  }
+
+  // src/qualitePhoto.js
+  var V_QUALITE = 1;
+  var COTE_QUALITE = 512;
+  var SEUILS = Object.freeze({
+    nettete: 15,
+    // variance du laplacien (85e centile des cases) sous laquelle la photo est « floue »
+    etendueMin: 6,
+    // écart 2e → 98e centile sous lequel on ne juge pas la netteté (image uniforme)
+    lumMoy: 58,
+    // moyenne de la luminance sous laquelle la photo PEUT être sombre…
+    lumHaute: 150
+    // … si son 95e centile reste sous ce seuil (aucune zone claire)
+  });
+  function luminance(rgba, w, h) {
+    const n = w * h, g = new Float32Array(n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) g[i] = 0.299 * rgba[j] + 0.587 * rgba[j + 1] + 0.114 * rgba[j + 2];
+    return g;
+  }
+  var centile = (arr5, p) => {
+    if (!arr5.length) return 0;
+    const s2 = Float32Array.from(arr5).sort();
+    return s2[Math.min(s2.length - 1, Math.max(0, Math.round(p * (s2.length - 1))))];
+  };
+  function reduireGris(g, w, h, cote = COTE_QUALITE) {
+    const k = Math.max(w, h) / cote;
+    if (k <= 1) return { g, w, h };
+    const W = Math.max(2, Math.round(w / k)), H = Math.max(2, Math.round(h / k));
+    const out = new Float32Array(W * H);
+    for (let Y = 0; Y < H; Y++) {
+      const y0 = Math.floor(Y * h / H), y1 = Math.max(y0 + 1, Math.floor((Y + 1) * h / H));
+      for (let X = 0; X < W; X++) {
+        const x0 = Math.floor(X * w / W), x1 = Math.max(x0 + 1, Math.floor((X + 1) * w / W));
+        let s2 = 0, c = 0;
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+          s2 += g[y * w + x];
+          c++;
+        }
+        out[Y * W + X] = c ? s2 / c : 0;
+      }
+    }
+    return { g: out, w: W, h: H };
+  }
+  function mesurerGris(g0, w0, h0) {
+    if (!(w0 > 2 && h0 > 2) || !g0 || g0.length < w0 * h0) return null;
+    const { g, w, h } = reduireGris(g0, w0, h0);
+    const n = w * h;
+    let s2 = 0, s22 = 0;
+    for (let i = 0; i < n; i++) {
+      s2 += g[i];
+      s22 += g[i] * g[i];
+    }
+    const moy = s2 / n, contraste = Math.sqrt(Math.max(0, s22 / n - moy * moy));
+    const pas = Math.max(1, Math.floor(n / 4e4));
+    const ech = [];
+    for (let i = 0; i < n; i += pas) ech.push(g[i]);
+    const p02 = centile(ech, 0.02), p98 = centile(ech, 0.98), p95 = centile(ech, 0.95);
+    const etendue = p98 - p02;
+    const k = etendue > 1 ? 255 / etendue : 1;
+    const NC = 6, cases = new Float64Array(NC * NC * 3);
+    for (let y = 1; y < h - 1; y++) {
+      const cy = Math.min(NC - 1, Math.floor(y * NC / h));
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        const L2 = k * (g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i]);
+        const c = (cy * NC + Math.min(NC - 1, Math.floor(x * NC / w))) * 3;
+        cases[c] += L2;
+        cases[c + 1] += L2 * L2;
+        cases[c + 2] += 1;
+      }
+    }
+    const vars = [];
+    for (let c = 0; c < NC * NC; c++) {
+      const m = cases[c * 3 + 2];
+      if (!m) continue;
+      const mu = cases[c * 3] / m;
+      vars.push(Math.max(0, cases[c * 3 + 1] / m - mu * mu));
+    }
+    const nettete = centile(vars, 0.85);
+    return { nettete: Math.round(nettete * 10) / 10, lum: Math.round(moy * 10) / 10, p95: Math.round(p95), contraste: Math.round(contraste * 10) / 10, etendue: Math.round(etendue), w, h };
+  }
+  function juger(m, seuils = SEUILS) {
+    if (!m) return { flou: false, sombre: false, juge: "passu", v: V_QUALITE, mesures: null };
+    const sombre = m.lum < seuils.lumMoy && m.p95 < seuils.lumHaute;
+    const jugeable = m.etendue >= seuils.etendueMin;
+    const flou = jugeable && m.nettete < seuils.nettete;
+    const juge = flou && sombre ? "flou-sombre" : flou ? "flou" : sombre ? "sombre" : jugeable ? "ok" : "passu";
+    return { flou, sombre, juge, v: V_QUALITE, mesures: m };
+  }
+  var qualiteDePixels = (rgba, w, h) => juger(mesurerGris(luminance(rgba, w, h), w, h));
+  var TAILLE_MIN = 600;
+  function jugerTaille(w, h, min = TAILLE_MIN) {
+    const W = Number(w), H = Number(h);
+    if (!(Number.isFinite(W) && Number.isFinite(H) && W > 0 && H > 0)) return null;
+    return { petite: Math.min(W, H) < min, w: Math.round(W), h: Math.round(H) };
+  }
+  function avisPhotos(verdicts) {
+    const aRevoir = [];
+    let mesurees = 0, pasSu = 0, enCours = 0;
+    (Array.isArray(verdicts) ? verdicts : []).forEach((q, i) => {
+      if (q === void 0) {
+        enCours++;
+        return;
+      }
+      if (!q) {
+        pasSu++;
+        return;
+      }
+      mesurees++;
+      const mots = [];
+      if (q.v === V_QUALITE && q.sombre) mots.push("sombre");
+      if (q.v === V_QUALITE && q.flou) mots.push("floue");
+      if (q.taille && q.taille.petite) mots.push("petite");
+      if (mots.length) aRevoir.push({ i, mots, w: q.taille ? q.taille.w : null, h: q.taille ? q.taille.h : null });
+    });
+    return { aRevoir, mesurees, pasSu, enCours };
   }
 
   // src/publier/pretRobot.js
