@@ -166,7 +166,8 @@ export function raisonSilence(msg, { memoire, ecran, maintenant, calme = true } 
   const r = m.m[msg.id];
   if (r && r.etat === 'non') return 'non';
   if (r && String(r.ev) === String(msg.evenement)) {
-    if (r.etat === 'plustard') { if (maintenant - Number(r.at) < PLUS_TARD_MS) return 'plustard'; }
+    // (23 déc., « une fois, pas tout le temps ») « Plus tard » ne revient jamais pour CET événement (avant : 7 jours).
+    if (r.etat === 'plustard') return 'plustard';
     else return 'deja-dit';
   }
   if (msg.grace > 0) { const vu = Number(m.vu[cle]); if (!Number.isFinite(vu) || maintenant - vu < msg.grace) return 'grace'; }

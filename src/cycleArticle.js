@@ -243,7 +243,7 @@ export function montantSaisi(t) {
 //                                 d'annonce), et sa case du Stock libérée (`vrm_slots`). Le N°
 //                                 n'est JAMAIS redonné (§5 : il reste pris, rien ne le libère) ;
 //                                 « vendue ailleurs » n'invente ni vente ni montant (§2.3).
-//   · « Plus tard »            ⇒ la question se tait `PLUS_TARD_MS` (sur cet appareil).
+//   · « Plus tard »            ⇒ la question se tait pour toujours (23 déc. ; rangé dans le nuage, SYNC_KEYS).
 // Une vendue PROUVÉE ou une republication (même N°, même photo, table de recréation —
 // `repriseNumero`) n'arrive jamais ici : `etatCycle` ne la rend pas « à demander ».
 // Module PUR : rend les opérations (`{ k, type: 'cle', id, apres, avant }`) que la coque
@@ -258,8 +258,9 @@ export const REPONSES_CHEZ_TOI = Object.freeze({ garde: 'Oui, je l’ai', enleve
 export function repousseeJusqua(plusTard, id, maintenant) {
   const t = Date.parse((plusTard && typeof plusTard === 'object' && plusTard[String(id)]) || '');
   if (!Number.isFinite(t)) return 0;
-  const reste = t + PLUS_TARD_MS - (Number.isFinite(maintenant) ? maintenant : Date.now());
-  return reste > 0 ? reste : 0;
+  // (23 déc., Julien : « une fois, pas tout le temps ») « Plus tard » ne revient JAMAIS de lui-même (avant : 20 h, puis chaque
+  // jour) : l'article reste chez lui, sa fiche (Stock) garde les gestes. `PLUS_TARD_MS` reste exporté pour les anciens lecteurs.
+  return Infinity;
 }
 //   carte     { id, numero, title }
 //   reponse   'garde' | 'enleve' | 'plus-tard'
@@ -286,7 +287,7 @@ export function opsChezToi({ carte, reponse, raison = null, decisions = {}, perd
       ops: [{ k: 'vrm_cycle_decisions', type: 'cle', id, apres: { choix: CHOIX.CHEZ_MOI, numero, at }, avant: D[id] }] };
   }
   if (reponse === 'plus-tard') {
-    return { texte: `N°${numero || '?'} : je te redemande demain`,
+    return { texte: `N°${numero || '?'} : je ne te le redemande plus`,
       ops: [{ k: PLUS_TARD, type: 'cle', id, apres: at, avant: T[id] }] };
   }
   if (reponse !== 'enleve') return null;

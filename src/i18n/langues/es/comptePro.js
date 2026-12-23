@@ -13,5 +13,12 @@ export default {
   "cpro.plusTard": "Más tarde",
   "cpro.relie": "Vinculada a {nom}",
   "cpro.monEntreprise": "mi empresa",
-  "cpro.pourquoi": "VRM lee el tipo de cuenta en la página que la extensión ya leyó (Vinted) o por la API oficial (eBay). Una cuenta vinculada a tu empresa alimenta su contabilidad, su URSSAF, sus facturas Pro y su umbral de IVA. Una cuenta particular nunca se vincula sola."
+  "cpro.pourquoi": "VRM lee el tipo de cuenta en la página que la extensión ya leyó (Vinted) o por la API oficial (eBay). Una cuenta vinculada a tu empresa alimenta su contabilidad, su URSSAF, sus facturas Pro y su umbral de IVA. Una cuenta particular nunca se vincula sola.",
+  "cpro.param.relier": "Vincular a mi empresa",
+  "cpro.param.relie": "Vinculada a mi empresa",
+  "cpro.param.sous": "Su contabilidad, impuestos y facturas Pro",
+  "cpro.n1": "Sus ventas cuentan para tu empresa",
+  "cpro.n2": "Tus cifras de profesional, en Dinero",
+  "cpro.n3": "Lo que pide tu país, con sus enlaces oficiales",
+  "cpro.pourquoiNeutre": "VRM lee el tipo de cuenta en la página que la extensión ya leyó (Vinted) o mediante la API oficial (eBay). Una cuenta vinculada a tu empresa alimenta sus cifras. Las reglas de un país solo se muestran para el país leído de la cuenta; si no, no se supone nada. Una cuenta particular nunca se vincula sola."
 };

@@ -127,7 +127,7 @@ export function compteLuPro(c, t = typesPro) {
   const table = site === 'ebay' ? t.ebay : site === 'vinted' ? t.vinted : null;
   return !!(table && table[ref] === 'pro');
 }
-function useComptePro(c) {
+export function useComptePro(c) {   // (23 déc.) exporté : Paramètres du compte (src/vu/LienEntreprise.jsx)
   const [, maj] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => { abonnesTypes.add(maj); chargerTypes(); return () => { abonnesTypes.delete(maj); }; }, []);
   return compteLuPro(c);

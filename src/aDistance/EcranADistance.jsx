@@ -20,6 +20,7 @@ import React from 'react';
 import { tr, heure as heureLoc, date as dateLoc, dateRelative, monnaie } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Vignette, Bouton, Attente, Segmente, Feuille, Toast, PagePoussee, Champ, LogoSite, poserIcone, iconePosee, AvatarCompte } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
+import LienEntreprise from '../vu/LienEntreprise.jsx';   // (23 déc.) relier un compte pro à son entreprise, dans Paramètres du compte
 import { Pilule } from '../natif/v3.jsx';   // (8 déc., v3) « Ajouter un compte » : le grand bouton de la v3, à la même place (le bas de l'écran)
 import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., brancher-vrm) l'état de chaque compte : la règle de « Brancher VRM »
 import { Etiquette } from '../brancher/Brancher.jsx';
@@ -402,6 +403,8 @@ function ReglagesCompte({ compte, comptesVinted, setComptesVinted, baseKO, autre
           ? <ReglagesVinted mode="fiche" uid={compte.id} accounts={Array.isArray(comptesVinted) ? comptesVinted : []} setAccounts={setComptesVinted || (() => {})} baseKO={!!baseKO} onRetour={onRetour}/>
           : <ReglagesAutres seul={{ site: compte.site, id: compte.id }} lu={autres || {}} relire={relireAutres || (() => {})}/>}
       </React.Suspense>
+      {/* (23 déc.) Un compte LU pro : le relier à SON entreprise, à la main (la feuille « Compte pro détecté » ne revient plus). */}
+      {compte.site === 'vinted' || compte.site === 'ebay' ? <LienEntreprise site={compte.site} refCompte={compte.id} type={compte.type || null} load={load} save={save}/> : null}
     </Groupe>
   );
 }
