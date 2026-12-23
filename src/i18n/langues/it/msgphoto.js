@@ -7,7 +7,7 @@ export default {
   "msgph.article": "Foto dell’articolo",
   "msgph.photoN": "Foto {n}",
   "msgph.ajouterN": "Aggiungi ({n})",
-  "msgph.nb": "{n} foto da inviare",
+  "msgph.nb": {"one": "{n} foto da inviare", "other": "{n} foto da inviare"},
   "msgph.retirer": "Rimuovi la foto {n}",
   "msgph.max": "Massimo {n} foto",
   "msgph.maj": "Aggiorna l’estensione",
