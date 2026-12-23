@@ -18,7 +18,7 @@ const path = require('path'), fs = require('fs'), os = require('os'), cp = requi
 const RACINE = path.join(__dirname, '..');
 let BG = path.join(RACINE, 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
-  'pause-fixe': ['bg', "const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60 };", "const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 20 };"],
+  'pause-fixe': ['bg', "const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30 };", "const RA_CADENCE_DEFAUT = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 20, repubJour: 30 };"],
   'plafond-30': ['bg', 'const FAVORIS_HEURE_MAX = 15;', 'const FAVORIS_HEURE_MAX = 30;'],
   '403-sans-pause': ['bg', "  if (r.status === 403) return 'vinted_frein';", ''],
   'ecriture-hors-file': ['bg', "  return requeteVinted('api', async () => {\n    const pg = await pageVintedPour(acc);\n    if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }\n    try {\n      const res = await executerMain(pg.tabId, async (adr, json, csrfFond, delai) => {", "  return (async (_, f) => f())('api', async () => {\n    const pg = await pageVintedPour(acc);\n    if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }\n    try {\n      const res = await executerMain(pg.tabId, async (adr, json, csrfFond, delai) => {"],
