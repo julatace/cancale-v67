@@ -122,9 +122,11 @@ async function visuels(page, nom, quoi) {
 // Une capture : la machine du banc est parfois chargée (navigateur logiciel) ; deux essais, puis rouge — sans arrêter le parcours.
 async function capture(page, fichier, opts = {}) {
   for (let k = 0; k < 2; k++) { try { await page.screenshot({ path: path.join(SHOTS, fichier), timeout: 90000, ...opts }); return true; } catch (_) {} }
-  dit(false, 'capture ' + fichier + ' : pas prise'); return false;
+  const diag = await page.evaluate(() => new Promise((ok) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 1000) requestAnimationFrame(f); }; requestAnimationFrame(f);
+    setTimeout(() => ok({ images: n, animations: document.getAnimations().length, noeuds: document.querySelectorAll('*').length }), 1500); })).catch((e) => String(e));
+  dit(false, 'capture ' + fichier + ' : pas prise', diag); return false;
 }
-const toucher = async (page, tactile, sel) => { await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); return tactile ? page.tap(sel, { force: true }) : page.click(sel, { force: true }); };
+const toucher = async (page, tactile, sel) => { await page.evaluate((q) => { const e = document.querySelector(q); if (e) e.scrollIntoView({ block: 'center' }); }, sel).catch(() => {}); await page.waitForTimeout(120); return tactile ? page.tap(sel, { force: true }) : page.click(sel, { force: true }); };
 const att = (page, quoi, arg, ms = 60000) => page.waitForFunction(quoi, arg, { timeout: ms });
 const compteur = (page) => page.getAttribute('[data-vrac-compteur]', 'data-vrac-compteur').catch(() => '');
 const groupesVus = (page) => page.evaluate(() => [...document.querySelectorAll('[data-vrac-groupe]')].map((g) => ({ n: Number(g.getAttribute('data-vrac-n')), doute: g.getAttribute('data-vrac-doute') === '1', photos: [...g.querySelectorAll('[data-vrac-photo]')].map((p) => Number(p.getAttribute('data-vrac-photo'))) })));
@@ -190,9 +192,13 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     await toucher(page, tactile, `[data-vrac-choisir="${p0}"]`); await toucher(page, tactile, '[data-vrac-ici="0"]');
     const gr = await groupesVus(page);
     dit(gr[0].photos.includes(p0) && gr.length === gs.length, `${nom} M : et la remettre`);
+    const sousLeDoigt = async (q) => page.evaluate((q) => { const e = document.querySelector(q); if (!e) return 'absent'; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); const h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return { ok: !!h && (h === e || e.contains(h)), dessus: h ? (h.className || h.tagName) + '' : null, actions: !!document.querySelector('[data-vrac-actions]'), b: [Math.round(b.top), Math.round(b.height)] }; }, q);
+    const avantFusion = await sousLeDoigt('[data-vrac-fusion="1"]');
     await toucher(page, tactile, '[data-vrac-fusion="1"]');
+    await page.waitForTimeout(300);
     const gf = await groupesVus(page);
-    dit(gf.length === gs.length - 1 && gf[0].n === gs[0].n + gs[1].n, `${nom} M : fusionner en 1 toucher`, gf.map((g) => g.n));
+    dit(gf.length === gs.length - 1 && gf[0].n === gs[0].n + gs[1].n, `${nom} M : fusionner en 1 toucher`, { n: gf.map((g) => g.n), avantFusion });
     const premiere2 = gs[1].photos[0];
     await toucher(page, tactile, `[data-vrac-choisir="${premiere2}"]`); await toucher(page, tactile, `[data-vrac-couper="${premiere2}"]`);
     const gc = await groupesVus(page);
@@ -229,6 +235,9 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     for (let i = 0; i < nArt; i++) {
       if ((await page.getAttribute(`[data-se-art="${i}"]`, 'data-se-etat')) !== 'verifier') continue;
       await toucher(page, tactile, `[data-se-ouvrir="${i}"]`); await page.waitForSelector('[data-se-relu]');
+      if (await page.$('[data-se-accepter="titre"]')) await toucher(page, tactile, '[data-se-accepter="titre"]');   // SON regard sur le titre proposé
+      const pr = page.locator('[data-se-relu] [data-na-saisie="prix"]');
+      dit((await pr.inputValue()) === String(40 + i * 5), `${nom} P : article ${i + 1} ouvert : le prix saisi dans la grille y est`, await pr.inputValue());
       await toucher(page, tactile, '[data-se-valider]'); await page.waitForSelector('[data-se-vue="grille"]');
     }
     const pret = Number(await page.getAttribute('[data-se-publier]', 'data-se-publier'));

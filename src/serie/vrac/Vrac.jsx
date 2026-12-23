@@ -35,12 +35,17 @@ function useGlisse(actif, mesurer) {
   const photographier = React.useCallback(() => { const m = new Map(); for (const [cle, el] of els.current) m.set(cle, el.getBoundingClientRect()); places.current = m; }, []);
   React.useLayoutEffect(() => {
     if (!mesurer) return;
-    const neuves = new Map();
+    const neuves = new Map(); const H = window.innerHeight || 900; let n = 0;
     for (const [cle, el] of els.current) {
       const r = el.getBoundingClientRect(); neuves.set(cle, r);
       const v = places.current.get(cle);
-      if (actif && v && (Math.abs(v.left - r.left) > 2 || Math.abs(v.top - r.top) > 2) && typeof el.animate === 'function') {
-        el.animate([{ transform: `translate(${v.left - r.left}px, ${v.top - r.top}px) scale(${v.width / Math.max(1, r.width)})` }, { transform: 'none' }],
+      // seules les photos À L'ÉCRAN glissent (au plus 40 à la fois) : 200 calques animés hors de la vue ne montrent rien et
+      // étouffent un téléphone modeste.
+      const vue = r.bottom > -40 && r.top < H + 40 && r.width > 4;
+      if (actif && vue && v && n < 40 && (Math.abs(v.left - r.left) > 2 || Math.abs(v.top - r.top) > 2) && typeof el.animate === 'function') {
+        n++; const k = Math.min(3, Math.max(0.33, v.width / r.width));
+        const dy = Math.max(-H, Math.min(H, v.top - r.top));
+        el.animate([{ transform: `translate(${v.left - r.left}px, ${dy}px) scale(${k})` }, { transform: 'none' }],
           { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
     }
