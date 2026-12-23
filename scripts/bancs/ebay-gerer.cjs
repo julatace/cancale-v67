@@ -8,6 +8,9 @@
 //      « Annuler » non : rien ne part ;
 //   R. les automatismes : retour auto ÉTEINT par défaut ; l'allumer montre les motifs ;
 //   J. le journal : « Annuler » seulement sur un geste réversible réussi ;
+//   S. (23 déc., finitions-ebay) les saisies en FEUILLE VRM, plus de window.prompt : répondre à l'avis (vide ⇒ bouton éteint,
+//      81 caractères ⇒ la raison dite, valable ⇒ SA confirmation ; « Non » ⇒ rien ne part), renommer un rayon (pré-rempli,
+//      même nom ⇒ éteint, nouveau nom ⇒ envoyé) ; champ et boutons ≥ 44 px ; aucun dialogue du navigateur ;
 //   M. aucun défilement horizontal, cibles ≥ 44 px dans l'écran, au plus un bouton plein, aucune erreur de page ; aucun pseudo d'acheteur.
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
@@ -41,6 +44,8 @@ const REP = {
   gereroffreshist: () => ({ ok: true, historique: { offres: [{ id: '5001', etat: 'refusee', prixC: 7000, devise: 'EUR', quand: MAINTENANT - 86400e3 }, { id: '5002', etat: 'acceptee', prixC: 8200, devise: 'EUR', quand: MAINTENANT }], total: 2, acceptees: 1, refusees: 1, expirees: 0, attente: 0, meilleureC: 8200, autresDevises: 0 } }),
   gerercourbe: () => ({ ok: true, courbe: { jours: [{ jour: '2026-12-21', vues: 14, affichages: 120, ventes: 0 }, { jour: '2026-12-22', vues: 9, affichages: 90, ventes: 1 }], vues: { n: 23, partiel: false }, affichages: { n: 210, partiel: false }, ventes: { n: 1, partiel: false } } }),
   gererrefusmini: (b) => { ENVOIS.push(b); return { ok: true, refuseC: 7500, de: 'mini', valeur: 'null' }; },
+  gererrepondreavis: (b) => { ENVOIS.push(b); return { ok: true }; },
+  gererrayon: (b) => { ENVOIS.push(b); return { ok: true }; },
 };
 let ko = 0, okc = 0;
 const dit = (c, m, d) => { if (c) okc++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + String(d).slice(0, 300) : '')); };
@@ -175,6 +180,44 @@ const mesures = (pg) => pg.evaluate(() => {
         dit(!!(await pg.$('[data-ebg-motif="WRONG_SIZE"]')), 'R2. allumé ⇒ les motifs à cocher');
         await capt(pg, nom + '-automatismes');
         dit(!appels.some((a) => /^(gererregler)$/.test(a)), 'R3. rien n’est enregistré sans « Enregistrer »');
+        // ── S : les saisies en feuille ──
+        let dialogue = 0; pg.on('dialog', (d) => { dialogue++; d.dismiss().catch(() => {}); });
+        await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+        ENVOIS.length = 0;
+        await pg.click('[data-ebg-avis="Neutral"]');
+        await pg.waitForSelector('[data-efin-saisie-sorte="avis"] textarea[data-efin-saisie-champ]', { timeout: 8000 });
+        const okVide = await pg.getAttribute('[data-efin-saisie-sorte="avis"] [data-efin-saisie-ok]', 'data-efin-saisie-ok');
+        await pg.fill('[data-efin-saisie-sorte="avis"] [data-efin-saisie-champ]', 'x'.repeat(81));
+        const trop = await pg.evaluate(() => ({ ok: document.querySelector('[data-efin-saisie-sorte="avis"] [data-efin-saisie-ok]').getAttribute('data-efin-saisie-ok'), r: document.querySelector('[data-efin-saisie-sorte="avis"] [data-efin-saisie-raison]').getAttribute('data-efin-saisie-raison'), t: document.querySelector('[data-efin-saisie-sorte="avis"] .efin-saisie-aide').textContent }));
+        dit(okVide === '0' && trop.ok === '0' && trop.r === '1' && /80/.test(trop.t), `S1. ${nom} : avis vide ⇒ bouton éteint ; 81 caractères ⇒ « 80 caractères au plus » dit`, JSON.stringify({ okVide, trop }));
+        await pg.fill('[data-efin-saisie-sorte="avis"] [data-efin-saisie-champ]', 'Merci, le colis est parti le jour même.');
+        const tailles = await pg.evaluate(() => [...document.querySelectorAll('[data-efin-saisie] textarea, [data-efin-saisie] input, [data-efin-saisie] button')].filter((x) => x.getBoundingClientRect().width).map((x) => Math.round(x.getBoundingClientRect().height)));
+        dit(tailles.length >= 3 && tailles.every((h) => h >= 44), `S2. ${nom} : champ et boutons de la feuille ≥ 44 px`, tailles.join(','));
+        await capt(pg, nom + '-saisie-avis');
+        await pg.click('[data-efin-saisie-sorte="avis"] [data-efin-saisie-ok="1"]');
+        const non = await pg.waitForSelector('[data-confirm-cancel], [data-confirmer-non], .vrm-confirm button:not(.is-ok)', { timeout: 5000 }).catch(() => null);
+        if (non) { await non.click(); await pg.waitForTimeout(400); }
+        dit(!!non && ENVOIS.length === 0 && !(await pg.$('[data-efin-saisie-sorte="avis"]')), 'S3. « Répondre » ⇒ SA confirmation ; « Non » ⇒ rien ne part, la feuille est fermée', JSON.stringify(ENVOIS));
+        await pg.click('[data-ebg-avis="Neutral"]');
+        await pg.waitForSelector('[data-efin-saisie-sorte="avis"] [data-efin-saisie-champ]', { timeout: 8000 });
+        await pg.fill('[data-efin-saisie-sorte="avis"] [data-efin-saisie-champ]', 'Merci, le colis est parti le jour même.');
+        await pg.click('[data-efin-saisie-sorte="avis"] [data-efin-saisie-ok="1"]');
+        const oui2 = await pg.waitForSelector('[data-confirm-ok], [data-confirmer-oui], .vrm-confirm .is-ok', { timeout: 5000 }).catch(() => null);
+        if (oui2) { await oui2.click(); await pg.waitForTimeout(600); }
+        dit(ENVOIS.length === 1 && ENVOIS[0].action === 'gererrepondreavis' && ENVOIS[0].feedbackId === '900000000001' && ENVOIS[0].texte === 'Merci, le colis est parti le jour même.' && ENVOIS[0].confirme === true,
+          'S4. confirmé ⇒ une réponse, ce texte, cet avis, `confirme: true`', JSON.stringify(ENVOIS));
+        ENVOIS.length = 0;
+        await pg.click('[data-ebg-rayon="1"]');
+        await pg.waitForSelector('[data-efin-saisie-sorte="rayon"] input[data-efin-saisie-champ]', { timeout: 8000 });
+        const pre = await pg.inputValue('[data-efin-saisie-sorte="rayon"] [data-efin-saisie-champ]');
+        const okPareil = await pg.getAttribute('[data-efin-saisie-sorte="rayon"] [data-efin-saisie-ok]', 'data-efin-saisie-ok');
+        dit(pre === 'Vêtements' && okPareil === '0', 'S5. renommer : le nom actuel pré-rempli, bouton éteint tant qu’il ne change pas', JSON.stringify({ pre, okPareil }));
+        await pg.fill('[data-efin-saisie-sorte="rayon"] [data-efin-saisie-champ]', 'Vêtements femme');
+        await capt(pg, nom + '-saisie-rayon');
+        await pg.press('[data-efin-saisie-sorte="rayon"] [data-efin-saisie-champ]', 'Enter');
+        await pg.waitForTimeout(600);
+        dit(ENVOIS.length === 1 && ENVOIS[0].action === 'gererrayon' && ENVOIS[0].quoi === 'renommer' && ENVOIS[0].rayonId === '1' && ENVOIS[0].nom === 'Vêtements femme', 'S6. « Enregistrer » ⇒ le rayon 1 renommé, ce nom', JSON.stringify(ENVOIS));
+        dit(dialogue === 0, 'S7. aucun dialogue du navigateur (window.prompt) n’a été ouvert', String(dialogue));
         dit(!errs.length, `M4. ${nom} : aucune erreur de page`, errs.join(' | '));
       });
       await ctx.close();

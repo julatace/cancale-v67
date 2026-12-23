@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., finitions-ebay) Les annonces eBay « Prévues » publiées par le serveur à l'heure (app fermée), « En ligne » et
+  // « Pas publiée » en notification ; les saisies de Gérer en feuille VRM (docs/passation/2026-12-23-finitions-ebay.md).
+  { id: 'ebay-prevues-serveur', date: '2026-12-23', titre: 'Annonces eBay prévues, publiées app fermée', phrase: 'Une notification quand elle est en ligne, ou pourquoi pas.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., publier-deux-sites) Julien : « publier à la fois en même temps sur eBay et sur Vinted ». src/publier/PublierDeuxSites.jsx
   { id: 'ebay-programmer', date: '2026-12-23', titre: 'Programmer une annonce eBay', phrase: 'Maintenant ou tel jour, telle heure.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-numero-auto', date: '2026-12-23', titre: 'Un N° pour chaque annonce eBay', phrase: 'Repris par le filigrane, sinon un nouveau.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },

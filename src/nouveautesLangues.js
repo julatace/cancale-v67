@@ -6,6 +6,30 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-prevues-serveur': {
+    en: ['Scheduled eBay listings, published with the app closed', 'A notification when it goes live, or why not.'],
+    es: ['Anuncios de eBay previstos, publicados con la app cerrada', 'Un aviso cuando está en línea, o por qué no.'],
+    it: ['Annunci eBay previsti, pubblicati ad app chiusa', 'Una notifica quando è online, o perché no.'],
+    de: ['Geplante eBay-Anzeigen, auch bei geschlossener App veröffentlicht', 'Eine Mitteilung, wenn sie online ist, oder warum nicht.'],
+  },
+  'ebay-programmer': {
+    en: ['Schedule an eBay listing', 'Now, or on a given day and time.'],
+    es: ['Programar un anuncio de eBay', 'Ahora, o tal día a tal hora.'],
+    it: ['Programmare un annuncio eBay', 'Adesso, o in un giorno e a un’ora precisi.'],
+    de: ['Eine eBay-Anzeige planen', 'Jetzt oder an einem bestimmten Tag zur bestimmten Uhrzeit.'],
+  },
+  'ebay-numero-auto': {
+    en: ['A number for every eBay listing', 'Taken from the watermark, otherwise a new one.'],
+    es: ['Un N.º para cada anuncio de eBay', 'Tomado de la marca de agua, si no uno nuevo.'],
+    it: ['Un N° per ogni annuncio eBay', 'Ripreso dalla filigrana, altrimenti uno nuovo.'],
+    de: ['Eine Nr. für jede eBay-Anzeige', 'Aus dem Wasserzeichen übernommen, sonst eine neue.'],
+  },
+  'ebay-pays': {
+    en: ['Your eBay sales by country', 'How many sales, how much received, by country.'],
+    es: ['Tus ventas de eBay por país', 'Cuántas ventas, cuánto recibido, por país.'],
+    it: ['Le tue vendite eBay per paese', 'Quante vendite, quanto ricevuto, per paese.'],
+    de: ['Deine eBay-Verkäufe nach Land', 'Wie viele Verkäufe, wie viel erhalten, nach Land.'],
+  },
   'ebay-gerer': {
     en: ['eBay: manage everything in one place', 'Offers, auto-decline at minimum, tracking, shop, log.'],
     es: ['eBay: gestionarlo todo en un sitio', 'Ofertas, rechazo al mínimo, seguimiento, tienda, registro.'],

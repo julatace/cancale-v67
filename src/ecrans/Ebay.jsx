@@ -982,7 +982,7 @@ function PrevuesEchouees() {
   };
   return (
     <Natif.Groupe titre={tr('efin.prevue.titre')} attrs={{ 'data-efin-prevues': String(liste.length) }}>
-      {liste.map(({ id, d }) => {
+      {liste.map(({ id, d }, i) => {
         const c = codeEchec(d.prevu.err);
         const titre = String(d.titre || (d.prevu.item && d.prevu.item.title) || '').slice(0, 80) || tr('efin.prevue.sansTitre');
         return (
@@ -991,7 +991,7 @@ function PrevuesEchouees() {
             attrs={{ 'data-efin-prevue': id, 'data-efin-code': c.code }}
             pied={<>
               <Natif.Actions elements={[
-                { cle: 'reessayer', plein: true, libelle: tr('efin.reessayer'), icone: <Icon name="sync" size={18}/>, onClick: () => reessayer(id, d), indisponible: !!occupe, attrs: { 'data-efin-reessayer': id } },
+                { cle: 'reessayer', plein: i === 0, libelle: tr('efin.reessayer'), icone: <Icon name="sync" size={18}/>, onClick: () => reessayer(id, d), indisponible: !!occupe, attrs: { 'data-efin-reessayer': id } },
                 { cle: 'annuler', libelle: tr('efin.annuler'), icone: <Icon name="close" size={18}/>, onClick: () => annuler(id), indisponible: !!occupe, attrs: { 'data-efin-annuler': id } },
               ]}/>
               {msg[id] ? <p role="status" style={{ fontSize: 13, margin: "6px 0 0", color: "var(--n-texte-2, inherit)" }} data-efin-msg={id}>{msg[id]}</p> : null}
