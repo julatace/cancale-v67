@@ -3,8 +3,12 @@
 // ════════════════════════════════════════════════════════════════════════════
 // Récit : docs/passation/2026-12-23-ext-pilotage.md. La règle (pure) : src/extension/pilotageRegle.js.
 //
-// TROIS PORTES, toutes dans api/compte.js (aucune 13e fonction) :
-//   · GET  /api/compte?mode=config-extension&quoi=pilotage — PUBLIQUE, lue par l'extension et l'app : les coupures et la
+// QUATRE PORTES, toutes dans api/compte.js (aucune 13e fonction) :
+//   · GET  /api/compte?mode=config-extension — la configuration signée d'avant, et À CÔTÉ (champ frère, jamais dans
+//     `charge` : `formeConfig` des versions publiées refuse une clé inconnue) la liste SIGNÉE des fonctions coupées,
+//     `coupees: { cle, charge, sig }`, format fixé avec l'extension 5.774 (passation ext-solide §6). Lue par
+//     `rafraichirCoupees` ; sans liste ⇒ rien de coupé ; état pas lu ⇒ 503 (l'extension ne change RIEN).
+//   · GET  /api/compte?mode=config-extension&quoi=pilotage — PUBLIQUE, lue par l'app (src/MajExtension.jsx) : les coupures et la
 //     version proposée à tous / le retour. Signée (ECDSA, la clé de la configuration distante) quand la clé est posée,
 //     `sig: null` sinon. Aucune donnée d'un vendeur. Lecture ratée ⇒ 503 (et l'extension ne coupe RIEN).
 //   · GET/POST /api/compte?mode=pilotage&quoi=extension — le PROPRIÉTAIRE de l'installation seul (403 sinon) : l'état, le
@@ -19,8 +23,8 @@ import crypto from 'crypto';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { proprietaireInstallation } from './signalement.js';
-import { clePriveeConfig, CONFIG_CLE_ID } from './config-extension.js';
-import { FONCTIONS_EXT, raisonCourte, versionOk, cmpVersion, deploiementEffectif, normaliserPannes, grouperPannes, PANNES_PAR_HEURE } from '../../src/extension/pilotageRegle.js';
+import { clePriveeConfig, CONFIG_CLE_ID, enveloppeConfig } from './config-extension.js';
+import { FONCTIONS_EXT, raisonCourte, versionOk, cmpVersion, deploiementEffectif, COUPEES_DUREE_MS, COUPEES_NOM, normaliserPannes, grouperPannes, PANNES_PAR_HEURE } from '../../src/extension/pilotageRegle.js';
 
 export const ID_PILOTAGE = 'vrm_ext_pilotage';
 export const JOURNAL_MAX = 100;
@@ -88,8 +92,40 @@ async function pannesDepuis({ env, fetcher, version, depuis }) {
   } catch (_) { return null; }
 }
 
+// La liste SIGNÉE des fonctions coupées (format de l'extension 5.774) : null sans coupure ou sans clé (une liste non
+// signée serait refusée par l'extension : ne rien servir plutôt qu'un faux « coupé »).
+export function coupeesSignees(etat, { cle = clePriveeConfig(), maintenant = Date.now() } = {}) {
+  const f = Object.keys(normaliserEtat(etat).coupures);
+  if (!f.length || !cle) return null;
+  const charge = JSON.stringify({ format: 1, nom: COUPEES_NOM, emise: maintenant, jusqua: maintenant + COUPEES_DUREE_MS, f: f.slice(0, 20) });
+  const sig = crypto.sign('sha256', Buffer.from(charge, 'utf8'), { key: cle, dsaEncoding: 'ieee-p1363' }).toString('base64');
+  return { cle: CONFIG_CLE_ID, charge, sig };
+}
+
+// GET ?mode=config-extension : la configuration d'avant + `coupees`. Sans clé : 503 `cle_absente` (comme avant). Sans base
+// configurée : la configuration seule (rien n'a pu être coupé). Propriétaire ou état pas lus : 503 — JAMAIS la
+// configuration sans `coupees`, que l'extension lirait « plus rien de coupé ».
+let _memoConfig = null;
+export function oublierConfigCoupees() { _memoConfig = null; }
+export async function routeConfigAvecCoupees({ env = process.env, fetcher = fetchAvecDelai, maintenant = Date.now(), cle } = {}) {
+  const k = cle === undefined ? clePriveeConfig(env) : cle;
+  const base = enveloppeConfig(undefined, k);
+  if (!base) return { code: 503, corps: { ok: false, raison: 'cle_absente' } };
+  if (_memoConfig && maintenant - _memoConfig.at < CACHE_PUBLIC_MS) return { code: 200, corps: _memoConfig.corps };
+  const { service } = cfg(env);
+  if (!service) return { code: 200, corps: base };
+  const proprio = await proprietaireInstallation({ env, fetcher });
+  if (!proprio) return { code: 503, corps: { ok: false, raison: 'proprietaire' } };
+  const ligne = await lireEtat({ env, fetcher, proprio });
+  if (ligne === undefined) return { code: 503, corps: { ok: false, raison: 'base' } };
+  const coupees = coupeesSignees(ligne && ligne.data, { cle: k, maintenant });
+  const corps = coupees ? { ...base, coupees } : base;
+  _memoConfig = { at: maintenant, corps };
+  return { code: 200, corps };
+}
+
 let _memo = null;   // { at, corps } — 60 s : la porte publique est lue par chaque extension
-export function oublierPilotagePublic() { _memo = null; }
+export function oublierPilotagePublic() { _memo = null; _memoConfig = null; }
 export async function routePilotagePublic({ env = process.env, fetcher = fetchAvecDelai, maintenant = Date.now(), cle } = {}) {
   if (_memo && maintenant - _memo.at < CACHE_PUBLIC_MS) return { code: 200, corps: _memo.corps };
   const { service } = cfg(env);

@@ -4,7 +4,7 @@
 //  `?mode=config-extension&quoi=pilotage` sont servies par la VRAIE bibliothèque (api/_lib/pilotage-extension.js :
 //  `appliquerGeste`, `normaliserEtat`, `chargePublique`, `grouperPannes`) sur un état tenu ici ;
 //  scripts/audit-ext-pilotage.cjs exécute la route elle-même (handler, porte, base).
-//  A1  propriétaire : l'Administration porte le bloc ; 10 fonctions « En marche » ; la version pour tous (5.761) et la
+//  A1  propriétaire : l'Administration porte le bloc ; 11 fonctions « En marche » ; la version pour tous (5.761) et la
 //      nouvelle « pour toi seul » ; pannes groupées (vendeurs, version) ; aucune clé brute ; rien ne déborde ; cibles ≥ 44 px ;
 //  A2  « Couper » ⇒ raison ⇒ « Couper pour tous » : la route reçoit la raison, la rangée dit « Coupée pour tous », le journal ;
 //      « Rétablir » la remet ;
@@ -44,7 +44,7 @@ const srv = http.createServer((q, r) => {
 });
 const plusUn = (v) => { const x = v.split('.').map(Number); return `${x[0]}.${x[1] + 1}.0`; };
 
-async function ouvrir(nav, { W, sombre, tab, proprio, etat, extension = null, pannes = 'lu', refus = false }) {
+async function ouvrir(nav, { W, sombre, tab, proprio, etat, extension = null, pannes = 'lu', refus = false, nonSignee = false }) {
   const tel = W < 600;
   const user = { id: UID, email: 'vendeur.banc@exemple.test', created_at: iso(60), totp: [] };
   const SESSION = { access_token: 'jeton-banc', refresh_token: 'r', totp: [], expires_at: Date.now() + 3600e3, user };
@@ -102,7 +102,7 @@ async function ouvrir(nav, { W, sombre, tab, proprio, etat, extension = null, pa
         return rep(200, { ok: true, etat: LIB.normaliserEtat(etat.v) });
       }
       const e = LIB.normaliserEtat(etat.v);
-      return rep(200, { ok: true, etat: e, effectif: { tous: e.deploiement.tous, retour: e.deploiement.retour, auto: false }, pannesNouvelle: pannes === 'lu' ? 2 : null, pannes: pannes === 'lu' ? { etat: 'lu', groupes: LIB.grouperPannes(PANNES) } : { etat: 'migration-070' }, fonctions: LIB.FONCTIONS_EXT || [], signee: false });
+      return rep(200, { ok: true, etat: e, effectif: { tous: e.deploiement.tous, retour: e.deploiement.retour, auto: false }, pannesNouvelle: pannes === 'lu' ? 2 : null, pannes: pannes === 'lu' ? { etat: 'lu', groupes: LIB.grouperPannes(PANNES) } : { etat: 'migration-070' }, fonctions: LIB.FONCTIONS_EXT || [], signee: !nonSignee });
     }
     // Le reste du tableau : « pas su » (503) — son en-tête, où vit le bloc, est rendu dans les trois états.
     if (/mode=pilotage/.test(u)) return proprio ? rep(503, { ok: false, raison: 'banc' }) : rep(403, { ok: false });
@@ -129,7 +129,7 @@ const lireBloc = (pg) => pg.evaluate(() => {
   const b = [...document.querySelectorAll('[data-ep]')].find((e) => e.getBoundingClientRect().height > 0);
   if (!b) return null;
   const petits = [...b.querySelectorAll('button, input, summary')].filter((x) => x.getClientRects().length && (x.type === 'checkbox' ? x.closest('label') : x).getBoundingClientRect().height < 43.5).map((x) => (x.textContent || x.getAttribute('data-ep-auto') || x.tagName).trim().slice(0, 30));
-  return { etat: b.getAttribute('data-ep'), fonctions: b.querySelectorAll('[data-ep-f]').length, marche: b.querySelectorAll('[data-ep-etat="marche"]').length, coupees: [...b.querySelectorAll('[data-ep-etat="coupee"]')].map((x) => x.getAttribute('data-ep-f')),
+  return { nonSignee: !!b.querySelector('[data-ep-non-signee]'), etat: b.getAttribute('data-ep'), fonctions: b.querySelectorAll('[data-ep-f]').length, marche: b.querySelectorAll('[data-ep-etat="marche"]').length, coupees: [...b.querySelectorAll('[data-ep-etat="coupee"]')].map((x) => x.getAttribute('data-ep-f')),
     version: (b.querySelector('[data-ep-version]') || { getAttribute: () => null }).getAttribute('data-ep-version'), nouvelle: (b.querySelector('[data-ep-nouvelle]') || { getAttribute: () => null }).getAttribute('data-ep-nouvelle'),
     retour: (b.querySelector('[data-ep-retour]') || { getAttribute: () => null }).getAttribute('data-ep-retour'), pannes: (b.querySelector('[data-ep-pannes]') || { getAttribute: () => null }).getAttribute('data-ep-pannes'),
     pannesN: b.querySelectorAll('[data-ep-panne]').length, vendeurs: [...b.querySelectorAll('[data-ep-panne-vendeurs]')].map((x) => Number(x.getAttribute('data-ep-panne-vendeurs'))),
@@ -156,22 +156,22 @@ async function admin(nav, W, theme) {
   dit(entre, `${T} A1 l'Administration porte « Extension chez les clients »`, o.journal.erreurs.join(' ¦ '));
   await attendre(o.pg, async () => { const b = await lireBloc(o.pg); return b && b.nouvelle; }, 6000);
   let b = await lireBloc(o.pg);
-  dit(b && b.etat === 'lu' && b.fonctions === 10 && b.marche === 10, `${T} A1 dix fonctions, toutes « En marche »`, JSON.stringify(b && { e: b.etat, f: b.fonctions, m: b.marche }));
+  dit(b && b.etat === 'lu' && b.fonctions === 11 && b.marche === 11 && !b.nonSignee, `${T} A1 onze fonctions (codes de l'extension, « Tout » compris), toutes « En marche », signée`, JSON.stringify(b && { e: b.etat, f: b.fonctions, m: b.marche }));
   dit(b && b.version === '5.747.0' && b.nouvelle === BUILD && o.journal.gestes.some((g) => g.quoi === 'vue' && g.build === BUILD), `${T} A1 la version de son app (${BUILD}) notée « pour toi seul », 5.747 pour tous`, JSON.stringify(b && { v: b.version, n: b.nouvelle, g: o.journal.gestes }));
   dit(b && b.pannes === 'lu' && b.pannesN === 2 && b.vendeurs[0] === 2 && !/aaaa/.test(b.texte), `${T} A1 pannes groupées (2 vendeurs touchés en tête), aucune empreinte`, JSON.stringify(b && { p: b.pannes, n: b.pannesN, v: b.vendeurs }));
   dit(b && !b.brute && !(await deborde(o.pg)) && b.petits.length === 0, `${T} A1 aucune clé brute, rien ne déborde, chaque cible ≥ 44 px`, JSON.stringify(b && { k: b.brute, p: b.petits }));
   await capture(o.pg, `admin-extension-${W}-${theme}`);
   // A2 couper / rétablir
-  await cliquer(o.pg, '[data-ep-couper="republication"]');
+  await cliquer(o.pg, '[data-ep-couper="republier"]');
   await attendre(o.pg, () => visible(o.pg, '[data-ep-raison]'), 3000);
   await o.pg.locator('[data-ep-raison]').fill('Vinted a changé le formulaire');
   if (W > 600) await capture(o.pg, `admin-extension-${W}-${theme}-couper`);
   await cliquer(o.pg, '[data-ep-couper-oui]');
-  await attendre(o.pg, async () => ((await lireBloc(o.pg)) || { coupees: [] }).coupees.includes('republication'), 5000);
+  await attendre(o.pg, async () => ((await lireBloc(o.pg)) || { coupees: [] }).coupees.includes('republier'), 5000);
   b = await lireBloc(o.pg);
   const gc = o.journal.gestes.find((g) => g.quoi === 'couper');
-  dit(gc && gc.f === 'republication' && gc.raison === 'Vinted a changé le formulaire' && b.coupees.join() === 'republication' && /Coupée pour tous/.test(b.texte) && b.journal >= 2, `${T} A2 coupée pour tous, la raison envoyée, au journal`, JSON.stringify({ gc, c: b && b.coupees, j: b && b.journal }));
-  await cliquer(o.pg, '[data-ep-retablir="republication"]');
+  dit(gc && gc.f === 'republier' && gc.raison === 'Vinted a changé le formulaire' && b.coupees.join() === 'republier' && /Coupée pour tous/.test(b.texte) && b.journal >= 2, `${T} A2 coupée pour tous, la raison envoyée, au journal`, JSON.stringify({ gc, c: b && b.coupees, j: b && b.journal }));
+  await cliquer(o.pg, '[data-ep-retablir="republier"]');
   await attendre(o.pg, async () => ((await lireBloc(o.pg)) || { coupees: ['x'] }).coupees.length === 0, 5000);
   dit(((await lireBloc(o.pg)) || {}).coupees.length === 0, `${T} A2 « Rétablir » la remet en marche`);
   // A3 proposer à tous
@@ -196,11 +196,11 @@ async function admin(nav, W, theme) {
   await o.ctx.close();
   void NOUV;
   // A5 070 absente
-  o = await ouvrir(nav, { W, sombre, tab: 'settings', proprio: true, etat: { v: { rev: 1, coupures: { favoris: { coupee: true, raison: 'essai', at: iso(0.3) } }, deploiement: { tous: BUILD }, journal: [] } }, pannes: 'absente' });
+  o = await ouvrir(nav, { W, sombre, tab: 'settings', proprio: true, etat: { v: { rev: 1, coupures: { favoris: { coupee: true, raison: 'essai', at: iso(0.3) } }, deploiement: { tous: BUILD }, journal: [] } }, pannes: 'absente', nonSignee: true });
   await entrer(o);
   await attendre(o.pg, async () => ((await lireBloc(o.pg)) || {}).pannes === 'migration-070', 6000);
   b = await lireBloc(o.pg);
-  dit(b && b.pannes === 'migration-070' && /migration 070/.test(b.texte) && b.coupees.join() === 'favoris', `${T} A5 070 pas appliquée : dit, le reste lu`, JSON.stringify(b && { p: b.pannes, c: b.coupees }));
+  dit(b && b.pannes === 'migration-070' && /migration 070/.test(b.texte) && b.coupees.join() === 'favoris' && b.nonSignee, `${T} A5 070 pas appliquée : dit, le reste lu ; non signée : « les coupures ne partent pas » dit`, JSON.stringify(b && { p: b.pannes, c: b.coupees }));
   if (W < 600) await capture(o.pg, `admin-extension-${W}-${theme}-sans070`);
   dit(!o.journal.erreurs.length, `${T} A5 aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();

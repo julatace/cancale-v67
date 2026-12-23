@@ -136,19 +136,19 @@ async function partieS(handler, lib) {
   dit(r.status === 200 && ch && ch.format === 1 && Object.keys(ch.coupures).length === 0 && ch.deploiement.tous === null && r.body.sig === null, 'S1 porte publique : rien de coupé, rien de posé, `sig: null` sans clé', r);
   dit(/s-maxage=60/.test(String(r.headers['Cache-Control'] || '')), 'S1b gardée 60 s au cache partagé (aucune donnée d’un vendeur)');
   o.moi = AUTRE;
-  r = await appeler(handler, M, { method: 'POST', query: ADM, body: { quoi: 'couper', f: 'republication', raison: 'x' } });
+  r = await appeler(handler, M, { method: 'POST', query: ADM, body: { quoi: 'couper', f: 'republier', raison: 'x' } });
   dit(r.status === 403 && o.ecritures === 0, 'S2 Administration : un autre compte ⇒ 403, rien d’écrit', r);
   o.moi = PROPRIO;
-  r = await appeler(handler, M, { method: 'POST', query: ADM, body: { quoi: 'couper', f: 'republication', raison: 'Vinted a changé le\nformulaire' } });
-  dit(r.status === 200 && o.ligne && o.ligne.coupures.republication && o.ligne.coupures.republication.raison === 'Vinted a changé le formulaire' && o.ownerEcrit === PROPRIO, 'S3 couper : écrit dans SA ligne, raison sur une ligne', r);
-  dit(o.ligne.journal.length === 1 && o.ligne.journal[0].quoi === 'couper' && o.ligne.journal[0].f === 'republication' && !!o.ligne.journal[0].at, 'S4 la coupure est au journal (heure, fonction, raison)', o.ligne.journal);
+  r = await appeler(handler, M, { method: 'POST', query: ADM, body: { quoi: 'couper', f: 'republier', raison: 'Vinted a changé le\nformulaire' } });
+  dit(r.status === 200 && o.ligne && o.ligne.coupures.republier && o.ligne.coupures.republier.raison === 'Vinted a changé le formulaire' && o.ownerEcrit === PROPRIO, 'S3 couper : écrit dans SA ligne, raison sur une ligne', r);
+  dit(o.ligne.journal.length === 1 && o.ligne.journal[0].quoi === 'couper' && o.ligne.journal[0].f === 'republier' && !!o.ligne.journal[0].at, 'S4 la coupure est au journal (heure, fonction, raison)', o.ligne.journal);
   r = await publique();
   ch = JSON.parse(r.body.charge);
-  dit(ch.coupures.republication && ch.coupures.republication.raison && ch.coupures.republication.depuis && !('journal' in ch), 'S5 la porte publique la dit (raison, heure), jamais le journal', ch);
+  dit(ch.coupures.republier && ch.coupures.republier.raison && ch.coupures.republier.depuis && !('journal' in ch), 'S5 la porte publique la dit (raison, heure), jamais le journal', ch);
   r = await appeler(handler, M, { method: 'POST', query: ADM, body: { quoi: 'couper', f: 'piratage', raison: '' } });
   dit(r.status === 400, 'S6 une fonction inconnue ⇒ 400', r);
-  r = await appeler(handler, M, { method: 'POST', query: ADM, body: { quoi: 'retablir', f: 'republication' } });
-  dit(r.status === 200 && !o.ligne.coupures.republication && o.ligne.journal.map((x) => x.quoi).join() === 'couper,retablir', 'S7 réversible : rétablie, et au journal', o.ligne);
+  r = await appeler(handler, M, { method: 'POST', query: ADM, body: { quoi: 'retablir', f: 'republier' } });
+  dit(r.status === 200 && !o.ligne.coupures.republier && o.ligne.journal.map((x) => x.quoi).join() === 'couper,retablir', 'S7 réversible : rétablie, et au journal', o.ligne);
   // Lecture ratée ⇒ rien d'écrit.
   const avantEcr = o.ecritures; o.lectureKo = true;
   r = await appeler(handler, M, { method: 'POST', query: ADM, body: { quoi: 'couper', f: 'favoris' } });
@@ -195,6 +195,36 @@ async function partieS(handler, lib) {
   r = await publique({ VRM_CONFIG_CLE_PRIVEE: privateKey.export({ type: 'pkcs8', format: 'pem' }) });
   const verifie = r.body.sig && crypto.verify('sha256', Buffer.from(r.body.charge, 'utf8'), { key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(r.body.sig, 'base64'));
   dit(verifie === true && r.body.cle === 'c1', 'S21 avec la clé : signée (ECDSA), vérifiable par la clé publique', r.body);
+  // La liste signée des fonctions coupées, champ FRÈRE de la configuration (format de l'extension 5.774, ext-solide §6).
+  const CFG = { mode: 'config-extension' };
+  const PEM = privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const config = async (env) => { lib.oublierPilotagePublic(); return appeler(handler, M, { query: CFG, env }); };
+  r = await config();
+  dit(r.status === 503 && r.body.raison === 'cle_absente', 'K1 configuration sans clé ⇒ 503 cle_absente (comme avant)', r);
+  r = await config({ VRM_CONFIG_CLE_PRIVEE: PEM });
+  const cc = r.body && r.body.coupees ? JSON.parse(r.body.coupees.charge) : null;
+  const ccOk = r.body && r.body.coupees && crypto.verify('sha256', Buffer.from(r.body.coupees.charge, 'utf8'), { key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(r.body.coupees.sig, 'base64'));
+  const cfgCharge = r.body && r.body.charge ? JSON.parse(r.body.charge) : {};
+  dit(r.status === 200 && ccOk === true && r.body.coupees.cle === 'c1' && cc.nom === 'vrm-ext-coupees' && cc.format === 1 && cc.f.join() === 'favoris'
+    && cc.jusqua > Date.now() && cc.jusqua - cc.emise <= 72 * 3600e3 && cc.emise <= Date.now() + 600e3 && r.body.coupees.charge.length <= 4000,
+    'K2 coupée ⇒ `coupees` signé à côté de la configuration (nom, codes, échéance ≤ 72 h), vérifiable', r.body && r.body.coupees);
+  dit(!('coupees' in cfgCharge) && cfgCharge.nom === 'vrm-config-extension', 'K3 jamais dans `charge` (les versions publiées refusent une clé inconnue)', Object.keys(cfgCharge));
+  dit(/s-maxage=60/.test(String(r.headers['Cache-Control'] || '')), 'K4 gardée 60 s au cache partagé');
+  o.lectureKo = true;
+  r = await config({ VRM_CONFIG_CLE_PRIVEE: PEM });
+  dit(r.status === 503 && !(r.body && r.body.charge), 'K5 état pas lu ⇒ 503, JAMAIS la configuration sans `coupees` (« plus rien de coupé »)', r);
+  o.lectureKo = false;
+  await appeler(handler, M, { method: 'POST', query: ADM, body: { quoi: 'retablir', f: 'favoris' } });
+  r = await config({ VRM_CONFIG_CLE_PRIVEE: PEM });
+  dit(r.status === 200 && r.body.charge && !('coupees' in r.body), 'K6 rétablie ⇒ plus de `coupees` (l’extension ne coupe plus rien)', r.body && Object.keys(r.body));
+  await appeler(handler, M, { method: 'POST', query: ADM, body: { quoi: 'couper', f: 'tout', raison: 'urgence' } });
+  r = await config({ VRM_CONFIG_CLE_PRIVEE: PEM });
+  dit(r.body.coupees && JSON.parse(r.body.coupees.charge).f.join() === 'tout', 'K7 « tout » (arrêt d’urgence) part tel quel', r.body.coupees);
+  await appeler(handler, M, { method: 'POST', query: ADM, body: { quoi: 'retablir', f: 'tout' } });
+  r = await appeler(handler, M, { method: 'POST', query: CFG });
+  dit(r.status === 405, 'K8 configuration : GET seulement', r);
+  const sansCle = lib.coupeesSignees({ coupures: { republier: { coupee: true, raison: 'x', at: new Date().toISOString() } } }, { cle: null });
+  dit(sansCle === null, 'K9 sans clé, aucune liste (une liste non signée serait refusée : rien plutôt qu’un faux « coupé »)', sansCle);
   // Admin GET.
   o.pannes = [{ heure: new Date().toISOString(), vendeur: 'd'.repeat(32), fonction: 'favoris', version: '5.762.0', type: 'refus', champ: '', n: 2 }];
   r = await appeler(handler, M, { query: ADM });
@@ -264,6 +294,8 @@ const MUTATIONS = [
   ['lecture ratée ⇒ écrit quand même', 'api/_lib/pilotage-extension.js', "if (ligne === undefined) return { code: 503, corps: { ok: false, raison: 'base' } };   // lecture ratée : rien d'écrit", ''],
   ['plus de propriétaire', 'api/_lib/pilotage-extension.js', 'if (!proprio || proprio !== moi)', 'if (!proprio)'],
   ['l’uid au lieu de l’empreinte', 'api/_lib/pilotage-extension.js', 'p_vendeur: emp,', "p_vendeur: String(utilisateur.id).replace(/-/g, ''),"],
+  ['état pas lu ⇒ configuration sans coupees', 'api/_lib/pilotage-extension.js', "  if (ligne === undefined) return { code: 503, corps: { ok: false, raison: 'base' } };\n  const coupees = coupeesSignees(", "  const coupees = coupeesSignees("],
+  ['coupees non signée servie', 'api/_lib/pilotage-extension.js', "if (!f.length || !cle) return null;", "if (!f.length) return null; if (!cle) return { cle: null, charge: '{}', sig: null };"],
   ['plafond SQL retiré', 'supabase/migrations/070-pannes-extension.sql', 'exit when deja + pris >= 30;', ''],
 ];
 
@@ -277,6 +309,15 @@ const MUTATIONS = [
   const base = echecs;
   console.log(`\n${base ? '❌' : '✅'} audit-ext-pilotage : ${base} échec(s)`);
   if (!process.argv.includes('--prouve')) process.exit(base ? 1 : 0);
+  // Témoin : le routeur des mutations, SANS mutation, doit être vert (sinon une mutation serait rouge pour rien).
+  {
+    echecs = 0; process.env.AUDIT_MUET = '1';
+    const lf = path.join(R, 'api/_lib/.mut-lib.js'); fs.writeFileSync(lf, fs.readFileSync(path.join(R, 'api/_lib/pilotage-extension.js'), 'utf8'));
+    try { const lm = await import(lf + '?t=' + Date.now()); await partieS(routeur(lm), lm); } catch (e) { echecs++; }
+    finally { try { fs.unlinkSync(lf); } catch (_) {} delete process.env.AUDIT_MUET; }
+    console.log(echecs ? `❌ témoin des mutations : ${echecs} échec(s) sans mutation — les mutations ne prouvent rien` : '✅ témoin des mutations : vert sans mutation');
+    if (echecs) process.exit(1);
+  }
   let rouges = 0;
   for (const [nom, fichier, de, vers] of MUTATIONS) {
     const src = fs.readFileSync(path.join(R, fichier), 'utf8');
@@ -314,7 +355,8 @@ function routeur(lm) {
     const q = req.query || {};
     const repondre = (c, b) => res.status(c).json(b);
     const u = { id: (await (await globalThis.fetch('https://lgonxzrzjcqthjtbdpzo.supabase.co/auth/v1/user')).json()).id };
-    if (q.mode === 'config-extension') { const r = await lm.routePilotagePublic(); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60'); return repondre(r.code, r.corps); }
+    if (q.mode === 'config-extension' && q.quoi === 'pilotage') { const r = await lm.routePilotagePublic(); res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60'); return repondre(r.code, r.corps); }
+    if (q.mode === 'config-extension') { if (req.method !== 'GET') return repondre(405, {}); const r = await lm.routeConfigAvecCoupees(); res.setHeader('Cache-Control', r.code === 200 ? 'public, max-age=0, s-maxage=60' : 'no-store'); return repondre(r.code, r.corps); }
     if (q.mode === 'pilotage') { const r = await lm.routePilotageAdmin({ utilisateur: u, methode: req.method, corps: req.body }); return repondre(r.code, r.corps); }
     if (q.mode === 'rapport-extension') { if (req.method !== 'POST') return repondre(405, {}); const r = await lm.recevoirPannes({ utilisateur: u, corps: req.body }); return repondre(r.code, r.corps); }
     return repondre(404, {});

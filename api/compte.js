@@ -90,8 +90,7 @@ import { routeCommunaute } from './_lib/communaute.js';
 import { pagePublique } from './_lib/formateur.js';
 import { debutDiscord, retourDiscord, attenteDiscord } from './_lib/discord.js';
 import { routeOperations } from './_lib/operations.js';
-import { routeConfigExtension } from './_lib/config-extension.js';
-import { routePilotagePublic, routePilotageAdmin, recevoirPannes } from './_lib/pilotage-extension.js';   // (23 déc.) interrupteurs, version par étapes, retour, pannes anonymes   // (11 déc., ext. 5.613) la configuration distante SIGNÉE de l'extension
+import { routePilotagePublic, routePilotageAdmin, recevoirPannes, routeConfigAvecCoupees } from './_lib/pilotage-extension.js';   // (23 déc.) la configuration distante SIGNÉE (11 déc.) + les coupures, version par étapes, retour, pannes anonymes
 import {routeFavoris} from './_lib/favoris.js';
 import { routeCommandes } from './_lib/commandes-leger.js';
 import { routeCommandesLecture } from './_lib/commandes-lecture.js';   // (20 nov., lectures-legeres) ventes et achats lus légers
@@ -2672,7 +2671,13 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', r.code === 200 ? 'public, max-age=0, s-maxage=60' : 'no-store');
     return repondre(res, r.code, r.corps);
   }
-  if (mode === 'config-extension') return routeConfigExtension(req, res, repondre);   // (11 déc., ext. 5.613) public, des données signées
+  // (11 déc., ext. 5.613) public, des données signées ; (23 déc.) + la liste signée des fonctions coupées (`coupees`, ext. 5.774).
+  if (mode === 'config-extension') {
+    if (m !== 'GET') return repondre(res, 405, { ok: false, erreur: 'GET seulement' });
+    const r = await routeConfigAvecCoupees();
+    res.setHeader('Cache-Control', r.code === 200 ? 'public, max-age=0, s-maxage=60' : 'no-store');
+    return repondre(res, r.code, r.corps);
+  }
   if (mode === 'operations') return routeOperations(req, res);
   // (8 nov., extension 5.326) Les ventes/achats envoyés LÉGERS par l'extension :
   // la fenêtre lue en abrégé, fusionnée ici dans la ligne (api/_lib/commandes-leger.js).

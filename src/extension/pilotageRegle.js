@@ -23,8 +23,13 @@ export function cmpVersion(a, b) {
   return 0;
 }
 
-// Les fonctions de l'extension qu'un interrupteur peut couper (l'extension lit ces identifiants : ne jamais en renommer un).
-export const FONCTIONS_EXT = Object.freeze(['republication', 'favoris', 'offres', 'contreoffres', 'modification', 'baisse', 'masquage', 'relances', 'leboncoin', 'vestiaire']);
+// Les fonctions de l'extension qu'un interrupteur peut couper : les CODES que l'extension 5.774 lit (`rafraichirCoupees`,
+// portes Vinted `garde`/`gardeStricte` ; docs/passation/2026-12-23-ext-solide.md §6). « tout » arrête chaque geste Vinted.
+// Ne jamais en renommer un ; Leboncoin et Vestiaire ne lisent pas encore la liste : pas d'interrupteur qui ne coupe rien.
+export const FONCTIONS_EXT = Object.freeze(['tout', 'republier', 'publier', 'favoris', 'offres', 'modifier', 'baisse', 'masquer', 'messages', 'evaluation', 'bordereau']);
+// La liste signée servie à l'extension : valable 72 h au plus (au-delà, l'extension l'ignore).
+export const COUPEES_DUREE_MS = 72 * 3600 * 1000;
+export const COUPEES_NOM = 'vrm-ext-coupees';
 export const RAISON_MAX = 80;
 // Une raison courte, écrite par lui : une ligne, sans caractère de contrôle, 80 signes au plus. Vide ⇒ ''.
 export function raisonCourte(s) {

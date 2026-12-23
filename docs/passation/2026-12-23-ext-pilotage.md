@@ -1,14 +1,14 @@
 # 23 déc. 2026 — Piloter l'extension chez les clients (idées 2 à 5 de « Lance les 8 idées »)
 
 Branche `claude/ext-pilotage-23dec`. Côté serveur, Administration et app. **La lecture côté extension est faite par un
-autre agent** (idées « extension solide », branche `claude/ext-solide-idees-23dec`) : le FORMAT ci-dessous est le
-contrat entre les deux.
+autre agent** (idées « extension solide », branche `claude/ext-solide-idees-23dec`, ext. 5.774) qui a fixé le format
+des coupures (sa passation `2026-12-23-ext-solide.md` §6) : **le serveur sert EXACTEMENT ce format** (ci-dessous).
 
 ## Ce qui est livré
 
 | idée | où | en clair |
 |---|---|---|
-| 2. Interrupteur à distance par fonction | `api/_lib/pilotage-extension.js`, Administration → « Extension chez les clients » | 10 fonctions (republication, favoris, offres, contre-offres, modification, baisse, masquage, relances, Leboncoin, Vestiaire), chacune « coupée pour tous » avec une raison courte et l'heure ; « Rétablir » ; chaque geste au journal |
+| 2. Interrupteur à distance par fonction | `api/_lib/pilotage-extension.js`, Administration → « Extension chez les clients » | les 11 codes que l'extension 5.774 lit (tout, republier, publier, favoris, offres, modifier, baisse, masquer, messages, evaluation, bordereau), chacun « coupé pour tous » avec une raison courte et l'heure ; « Rétablir » ; chaque geste au journal. Leboncoin et Vestiaire ne lisent pas encore la liste : pas d'interrupteur qui ne couperait rien |
 | 3. Nouvelle version d'abord pour le propriétaire | même route + `src/MajExtension.jsx` + `src/extension/pilotageRegle.js` | la version de l'app (EXT_ATTENDUE) n'est proposée qu'à lui ; les clients restent invités à la version « pour tous » ; elle avance sur **SON clic « Proposer à tous » (réglage par défaut)**, ou seule après 24 h sans aucune panne LUE s'il allume « Seule après 24 h sans panne » |
 | 4. Revenir à la version d'avant en un clic | `public/versions/` (zips figés), `scripts/archiver-extension.cjs`, Administration | « Revenir à la X » (confirmé) : tous (lui compris) voient « Reviens à la X » et le pas à pas, avec le zip GARDÉ de X ; « Fin du retour » |
 | 5. Rapport des pannes | `POST /api/compte?mode=rapport-extension&quoi=panne`, migration **070** (pas appliquée) | signaux anonymes, plafonnés, refusés en entier s'ils sont mal formés ; Administration : pannes des 7 jours groupées, vendeurs touchés, version |
@@ -17,36 +17,29 @@ Aucune 13e fonction : tout passe par `api/compte.js` (trois aiguillages, `audit-
 
 ## LE FORMAT (contrat avec l'extension)
 
-### Lire les coupures et la version : `GET https://vrm.center/api/compte?mode=config-extension&quoi=pilotage`
+### Les coupures (lu par l'extension 5.774) : `GET https://vrm.center/api/compte?mode=config-extension`
 
-Publique (aucune session), aucune donnée d'un vendeur, gardée 60 s au cache partagé. Réponse 200 :
+La configuration signée d'avant (`format, cle, charge, sig`), et À CÔTÉ, seulement s'il y a au moins une coupure :
 
-```json
-{ "format": 1, "cle": "c1" | null, "charge": "<JSON en texte>", "sig": "<base64 r||s>" | null }
+```
+coupees: { cle: "c1", charge: "<JSON en texte ≤ 4000>", sig: "<ECDSA P-256 SHA-256, r||s ieee-p1363, base64>" }
+charge = { "format": 1, "nom": "vrm-ext-coupees", "emise": <ms>, "jusqua": <ms> (emise + 72 h), "f": ["republier", …] }
 ```
 
-`charge` (le texte EXACT qui est signé) :
+- Jamais dans `charge` de la configuration (les versions publiées refusent une clé inconnue et jetteraient tout).
+- Pas de `coupees` ⇒ l'extension ne coupe plus rien. Donc **état pas lu (propriétaire, base) ⇒ 503 pour toute la
+  réponse**, jamais la configuration sans `coupees` (l'extension garde alors ce qu'elle avait, au plus 72 h).
+- Clé de signature absente ⇒ 503 `cle_absente` (comme avant), et aucune liste : une liste non signée serait refusée.
+  La clé est posée en production (la configuration répond `cle: "c1"` le 23 déc.).
+- Gardée 60 s au cache partagé ; l'extension relit toutes les 2 h au plus.
 
-```json
-{
-  "format": 1, "nom": "vrm-pilotage-extension", "emise": "2026-12-23T10:00:00.000Z",
-  "coupures": { "republication": { "raison": "Vinted a changé le formulaire", "depuis": "2026-12-23T09:58:00.000Z" } },
-  "deploiement": { "tous": "5.761.0" | null, "retour": "5.747.0" | null }
-}
-```
+### La version pour tous et le retour (lu par l'app) : `GET https://vrm.center/api/compte?mode=config-extension&quoi=pilotage`
 
-- `sig` : ECDSA P-256 / SHA-256, format `ieee-p1363`, **la même clé que la configuration distante**
-  (`VRM_CONFIG_CLE_PRIVEE`, clé publique déjà dans `CONFIG_CLES_PUBLIQUES` de background.js, id `c1`). Clé absente
-  ⇒ `sig: null`, `cle: null`.
-- Règle proposée à l'extension : signature valide ⇒ appliquer ; `sig: null` ⇒ n'appliquer QUE les coupures (elles ne
-  peuvent que couper) ; signature présente mais fausse ⇒ rien. `nom` ≠ `vrm-pilotage-extension` ou `format` ≠ 1 ⇒ rien.
-- Une fonction absente de `coupures` = en marche. **Ce qui n'est pas lu ne coupe rien** (503, réseau, forme) ; une
-  coupure lue reste appliquée jusqu'à la lecture suivante (toutes les heures suggéré ; 6 h au plus).
-- Les identifiants de `coupures` sont FIXES (`FONCTIONS_EXT`, `src/extension/pilotageRegle.js`) : un identifiant
-  inconnu de l'extension est ignoré.
-- `deploiement.tous` / `retour` : à utiliser À LA PLACE de `/extension-version.json` pour la carte « Nouvelle version »
-  (sinon la carte d'une extension revenue à la 5.747 dirait « 5.761 disponible », voir « Boucle » plus bas). Règle :
-  `cibleExtension` de `src/extension/pilotageRegle.js` (recopiable telle quelle).
+Publique, aucune donnée d'un vendeur, 60 s au cache partagé. Réponse 200 :
+`{ format: 1, cle, charge: "<JSON>", sig | null }`, `charge = { format: 1, nom: 'vrm-pilotage-extension', emise, coupures:
+{ <code>: { raison, depuis } }, deploiement: { tous, retour } }`. Lu par `src/MajExtension.jsx` (règle `cibleExtension`
+de `src/extension/pilotageRegle.js`). L'extension ne le lit PAS encore : sa carte « Nouvelle version » lit toujours
+`/extension-version.json` (voir « Boucle »). À faire côté extension : lire `deploiement` à la place.
 
 ### Envoyer une panne : `POST https://vrm.center/api/compte?mode=rapport-extension&quoi=panne`
 
@@ -62,6 +55,9 @@ En-tête `Authorization: Bearer <jeton de la session VRM de l'extension>`, corps
 - `n` : entier ≥ 1 (plafonné à 100 par ligne) ;
 - 1 à 20 lignes par envoi ; **aucune autre clé** (au lot comme à la ligne). Quatre chiffres d'affilée ou « @ » où que ce
   soit ⇒ **tout le lot est refusé** (400 `forme`), rien n'est rangé.
+- **L'extension 5.774 n'envoie pas encore ces signaux** (l'autre agent a choisi la vigie existante, `ext_appareil_{id}.vc`,
+  lue par le bloc « Vinted a changé ? » de l'Administration) : la route est prête, la table 070 aussi ; à brancher dans
+  un train suivant (par exemple sur un refus `code: 'forme'` ou une étape ratée de la file).
 - Réponses : 200 `{ ok, ranges }` · 400 `forme` · 401 session · 429 `plafond` (30 lignes par vendeur et par heure) ·
   **503 `migration-070`, `disponible: false`** tant que la migration n'est pas appliquée (l'extension se tait, ne
   réessaie pas avant 1 h) · 503 `base`.
@@ -114,9 +110,9 @@ reçoit la dernière).
 ## Vérifications
 
 - `node scripts/audit-ext-pilotage.cjs --prouve` : règle (R1-R19), VRAIE route exécutée par `api/compte.js` contre un
-  faux Supabase (S1-S28 : signature vérifiée, 403, lecture ratée ⇒ rien écrit, comparer-et-échanger, chaque geste au
+  faux Supabase (S1-S28, K1-K9 la liste `coupees` au format de l'extension : signature vérifiée, 403, lecture ratée ⇒ rien écrit, comparer-et-échanger, chaque geste au
   journal et réversible, empreinte sans uid, plafond, 070 absente ⇒ 503 propre), migration 070 sur un PostgreSQL
-  jetable (P1-P7) ; **8/8 mutations rouges**. Sur le code d'avant : rouge (modules absents).
+  jetable (P1-P7) ; **10/10 mutations rouges** (témoin sans mutation vert d'abord). Sur le code d'avant : rouge (modules absents).
 - `node scripts/audit-ext-versions-gardees.cjs --prouve` : zips figés (empreinte, un dossier, version, servis par
   `main`, la version d'aujourd'hui gardée) ; 3/3 mutations rouges.
 - `node scripts/audit-ext-retour-donnees.cjs` : retour 5.761 → 5.747 sur les mêmes données locales.
@@ -127,6 +123,6 @@ reçoit la dernière).
 
 1. **Appliquer la migration 070** (`supabase/migrations/070-pannes-extension.sql`, SQL Editor, Run) quand il est
    d'accord : sans elle, rien ne casse (503 propre, l'Administration dit « migration 070 pas appliquée »).
-2. (facultatif) Poser `VRM_CONFIG_CLE_PRIVEE` sur Vercel (déjà demandé le 11 déc.) : sans elle la porte publique n'est
-   pas signée (`sig: null`).
+2. Rien pour la signature : `VRM_CONFIG_CLE_PRIVEE` est déjà posée (sans elle, l'Administration dirait « les coupures
+   ne partent pas »).
 3. Ouvrir une fois Administration → « Extension chez les clients » pour armer le déploiement par étapes.
