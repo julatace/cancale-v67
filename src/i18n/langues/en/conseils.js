@@ -1,13 +1,5 @@
-// en · (23 Dec., ext-conseils) best times per account, "Coming from another tool", the extension help.
+// en · (23 Dec., ext-conseils) "Coming from another tool", the extension help.
 export default {
-  "mhc.phrase": "Sales mostly on {jour}, {debut}:00–{fin}:00",
-  "mhc.couv": {"one": "from {n} sale on this account with a time", "other": "from {n} sales on this account with a time"},
-  "mhc.couvPeu": {"one": "{n} sale with a time; {seuil} needed", "other": "{n} sales with a time; {seuil} needed"},
-  "mhc.peu": "Not enough sales to tell",
-  "mhc.plat": "No time stands out",
-  "mhc.passu": "Best times: — (sales not read)",
-  "mhc.aucune": "Best times: no sale read on this account",
-  "mhc.pourquoi": "Computed from your proven sales on this account over the last 12 months, in Paris time, on the sale day (never the day the money arrives). At least 30 sales with a time are needed. It is a suggestion: in the panel workshop, “Schedule for…” offers this time, you choose.",
 
   "vdi.lib": "Coming from another tool",
   "vdi.desc": "Message templates, minimum prices, pace",

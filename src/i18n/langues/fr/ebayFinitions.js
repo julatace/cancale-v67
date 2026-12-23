@@ -21,4 +21,13 @@ export default {
   "efin.frais.titre": "eBay demande {f} de frais",
   "efin.frais.desc": "Rien ne part sans ton accord.",
   "efin.frais.ok": "Publier",
+  "efin.saisie.vide": "Écris d’abord quelque chose.",
+  "efin.saisie.trop": "{max} caractères au plus.",
+  "efin.saisie.pareil": "C’est déjà ce nom.",
+  "efin.saisie.restant": {"one": "{n} caractère restant", "other": "{n} caractères restants"},
+  "efin.avis.libelle": "Ta réponse, publique ({max} caractères)",
+  "efin.avis.envoyer": "Répondre",
+  "efin.rayon.libelle": "Nom du rayon ({max} caractères)",
+  "efin.rayon.enregistrer": "Enregistrer",
+  "efin.prix.invalide": "Un prix, par exemple 45 ou 45,50.",
 };

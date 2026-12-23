@@ -1,13 +1,5 @@
-// es · (23 dic., ext-conseils) mejores horas por cuenta, «Venir de otra herramienta», la ayuda de la extensión.
+// es · (23 dic., ext-conseils) «Venir de otra herramienta», la ayuda de la extensión.
 export default {
-  "mhc.phrase": "Ventas sobre todo el {jour}, {debut}–{fin} h",
-  "mhc.couv": {"one": "sobre {n} venta de esta cuenta con hora", "other": "sobre {n} ventas de esta cuenta con hora"},
-  "mhc.couvPeu": {"one": "{n} venta con hora; hacen falta {seuil}", "other": "{n} ventas con hora; hacen falta {seuil}"},
-  "mhc.peu": "No hay ventas suficientes para concluir",
-  "mhc.plat": "Ningún momento destaca",
-  "mhc.passu": "Mejores horas: — (ventas no leídas)",
-  "mhc.aucune": "Mejores horas: ninguna venta leída en esta cuenta",
-  "mhc.pourquoi": "Calculado con tus ventas probadas de esta cuenta de los últimos 12 meses, en hora de París, el día de la venta (nunca el día en que llega el dinero). Hacen falta al menos 30 ventas con hora. Es una sugerencia: en el taller del panel, «Programar a las…» propone este momento, tú eliges.",
 
   "vdi.lib": "Venir de otra herramienta",
   "vdi.desc": "Mensajes tipo, precios mínimos, ritmo",

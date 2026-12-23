@@ -21,4 +21,13 @@ export default {
   "efin.frais.titre": "eBay verlangt {f} Gebühren",
   "efin.frais.desc": "Nichts geht ohne dein OK raus.",
   "efin.frais.ok": "Einstellen",
+  "efin.saisie.vide": "Schreib zuerst etwas.",
+  "efin.saisie.trop": "Höchstens {max} Zeichen.",
+  "efin.saisie.pareil": "Das ist schon der Name.",
+  "efin.saisie.restant": {"one": "Noch {n} Zeichen", "other": "Noch {n} Zeichen"},
+  "efin.avis.libelle": "Deine Antwort, öffentlich ({max} Zeichen)",
+  "efin.avis.envoyer": "Antworten",
+  "efin.rayon.libelle": "Name der Kategorie ({max} Zeichen)",
+  "efin.rayon.enregistrer": "Speichern",
+  "efin.prix.invalide": "Ein Preis, zum Beispiel 45 oder 45,50.",
 };

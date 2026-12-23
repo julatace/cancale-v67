@@ -77,11 +77,8 @@ import PhotoEnDouble from '../natif/ecrans/PhotoEnDouble.jsx';
 // (21 nov., prio-recherche) « À republier en priorité » : LA règle (src/republierPriorite.js), la vue, et ses exclusions.
 import { republierEnPriorite, lireReglagePrio, publierPriorite, CLE_SEUIL_DORMENT, CLE_PAR_JOUR } from '../republierPriorite.js';
 import RepublierPriorite, { usePrioSelection, PleinRepublier } from '../natif/ecrans/RepublierPriorite.jsx';
-// (23 déc., ext-conseils, idée 2 de « Les 8 ») Les meilleures heures PAR COMPTE (heure de Paris, ses ventes prouvées), sous chaque
-// compte de « Republier », et publiées pour le panneau (« Programmer à … ») — src/meilleureHeure/publier.js.
-import { useHeuresComptes } from '../meilleureHeure/publier.js';
-import { LiveStatsCarte as LiveStatsHeures, sbAuth as sbAuthHeures, withOwner as withOwnerHeures } from '../App.jsx';
-const DEP_HEURES = { base: SUPABASE_URL, headers: () => sbAuthHeures(), owner: () => AUTH.user?.id, withOwner: (r) => withOwnerHeures(r) };
+// (23 déc., finitions-ebay — décision de Julien) Les « meilleures heures » par compte sont RETIRÉES (src/meilleureHeure/ supprimé ;
+// `scripts/audit-sans-meilleure-heure.cjs`). L'heure de republication, c'est LUI qui la choisit.
 import { comptesPersonnels, CLE_ROLES_COMPTES } from '../rolesComptes.js';
 import { enLitigeConnus, abonnerLitiges } from '../litigesEnCours.js';
 import { ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from '../actionsExtension.js';
@@ -714,7 +711,6 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const qPrio = String(qListe || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const lignesPrio = prio ? (qPrio ? prio.liste.filter((l) => [l.article.titre, l.numero ? 'n' + l.numero + ' ' + l.numero : '', l.annonce.pseudo].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(qPrio)) : prio.liste) : [];
   const selPrio = usePrioSelection(lignesPrio);
-  const heuresPrio = useHeuresComptes(React.useContext(LiveStatsHeures), DEP_HEURES);
   // SON toucher sur « Republier N » : l'atelier Republier du PANNEAU de l'extension, sur vinted.fr, ces annonces cochées. Rien ne part d'ici.
   // (24 nov., lot agir-tout) « Republier N » DEPUIS VRM (la file, UNE confirmation, au nom du compte de la sélection) ;
   // la porte dit non ⇒ le panneau (gardé lui aussi, il dit pourquoi).
@@ -726,7 +722,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const priorite = {
     n: prio ? prio.liste.length : undefined,
     plein: prio && lignesPrio.length ? <PleinRepublier lignes={lignesPrio} coches={selPrio.coches} onRepublier={republierPrio} porte={porteRepub}/> : null,
-    contenu: <RepublierPriorite res={prio} lignes={lignesPrio} heures={heuresPrio} coches={selPrio.coches} onBasculer={selPrio.onBasculer} onTout={selPrio.onTout} onReglage={(r) => { if (r && r.plusVue != null) { poserJoursPV(r.plusVue); return; } poserRegPrio(r); }}
+    contenu: <RepublierPriorite res={prio} lignes={lignesPrio} coches={selPrio.coches} onBasculer={selPrio.onBasculer} onTout={selPrio.onTout} onReglage={(r) => { if (r && r.plusVue != null) { poserJoursPV(r.plusVue); return; } poserRegPrio(r); }}
       onRepublierUne={(l) => republierPrio({ ids: [l.annonce.id], compte: l.annonce.compte })} porte={porteRepub}
       plusVue={{ jours: joursPV, de: (l) => plusVueAnnonce(l.article.annonces.find((x) => x.site === 'vinted' && String(x.id) === String(l.annonce.id)) || null), autres: plusVuesHorsPrio, republier: republierUne }}
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>} Logo={logoDuSite} euros={(n) => fmt(n)} Icon={Icon}/>,

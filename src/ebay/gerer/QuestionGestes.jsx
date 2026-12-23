@@ -11,6 +11,7 @@ import React from 'react';
 import { tr, langueCourante } from '../../i18n/index.js';
 import { appelerEbay } from '../../ebayRequetes.js';
 import { traductionPresente, langueDuTexte } from '../../TraduireLocal.jsx';
+import FeuilleSaisie from './FeuilleSaisie.jsx';   // (23 déc., finitions-ebay) le prix en feuille VRM, plus de window.prompt
 import './gerer.css';
 
 const avecCompte = (p, compte) => ({ ...p, ...(compte && compte !== 'principal' ? { compte } : {}) });
@@ -19,6 +20,7 @@ export default function QuestionGestes({ compte = 'principal', headers, confirm,
   const [langue, setLangue] = React.useState('');
   const [msg, setMsg] = React.useState('');
   const [occupe, setOccupe] = React.useState(false);
+  const [prixOuvert, setPrixOuvert] = React.useState(false);
   React.useEffect(() => { let v = true; langueDuTexte(question).then((l) => { if (v) setLangue(l || ''); }); return () => { v = false; }; }, [question]);
   const ui = langueCourante();
   const peutTraduire = traductionPresente() && langue && langue !== ui && String(reponse).trim();
@@ -37,10 +39,10 @@ export default function QuestionGestes({ compte = 'principal', headers, confirm,
     try { await appelerEbay(action, avecCompte({ itemId, messageId, texte: String(reponse).trim(), ...corps, confirme: true }, compte), headers, { write: true }); setMsg(tr('ebg.fait')); if (onEnvoye) onEnvoye(String(reponse).trim()); }
     catch (e) { setMsg((e && e.message) || tr('ebg.pasSu')); } finally { setOccupe(false); }
   };
-  const proposer = () => {
-    const p = typeof window !== 'undefined' ? window.prompt(tr('ebg.q.prix'), '') : '';
-    if (!p || !String(p).trim()) return;
-    envoyer('gereroffrequestion', { prix: String(p).trim() }, { title: tr('ebg.q.proposer'), desc: tr('ebg.q.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') });
+  const proposer = () => setPrixOuvert(true);
+  const prixValide = (p) => {
+    setPrixOuvert(false);
+    envoyer('gereroffrequestion', { prix: p }, { title: tr('ebg.q.proposer'), desc: tr('ebg.q.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') });
   };
   const vide = !String(reponse).trim();
   return (
@@ -49,6 +51,9 @@ export default function QuestionGestes({ compte = 'principal', headers, confirm,
       <button type="button" className="ebg-q-btn" data-ebg-q="public" disabled={occupe || vide} onClick={() => envoyer('gererrepondrepublic', {}, { title: tr('ebg.public'), desc: tr('ebg.public.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })}>{tr('ebg.public')}</button>
       <button type="button" className="ebg-q-btn" data-ebg-q="prix" disabled={occupe || vide} onClick={proposer}>{tr('ebg.q.proposer')}</button>
       {msg ? <small className="ebg-q-msg" role="status">{msg}</small> : null}
+      {prixOuvert ? <FeuilleSaisie titre={tr('ebg.q.proposer')} libelle={tr('ebg.q.prix')} max={9} inputMode="decimal" placeholder="45,00"
+        verifier={(t) => (/^\d{1,6}(?:[.,]\d{1,2})?$/.test(t) && Number(t.replace(',', '.')) > 0 ? '' : tr('efin.prix.invalide'))}
+        libelleOk={tr('ebg.q.proposer')} icone="euro" onValider={prixValide} onFermer={() => setPrixOuvert(false)} attrs={{ 'data-efin-saisie-sorte': 'prix' }}/> : null}
     </div>
   );
 }
