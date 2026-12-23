@@ -15,7 +15,7 @@
   border-radius: 13px; background: rgba(12, 12, 14, .58); color: #fff; font: 650 12px/1 var(--n-police, system-ui); font-variant-numeric: tabular-nums;
   -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4); pointer-events: none; }
 .gp-points { display: flex; justify-content: center; margin-top: -6px; }
-.gp-point { appearance: none; width: 22px; height: 44px; margin: 0; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.gp-point { appearance: none; position: relative; width: 22px; height: 44px; margin: 0; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .gp-point > span { width: 6px; height: 6px; border-radius: 3px; background: var(--n-v3-trait, rgba(127,127,127,.35)); transition: width 220ms cubic-bezier(.23,1,.32,1), background-color 220ms cubic-bezier(.23,1,.32,1); }
 .gp-point[data-gp-actif] > span { width: 16px; background: var(--n-v3-encre, currentColor); }
 .gp-vignettes { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding: 2px; }
@@ -66,3 +66,6 @@
   html:root:root:root body .gp-vis .gp-vis-cadre .n-v4-vig, html:root:root:root body .gp-vis .gp-vis-cadre .n-v4-vig img { width: 100% !important; height: 100% !important; border-radius: 0 !important; object-fit: contain !important; background: transparent !important; }
   html:root:root:root body .n-v4f .gp-cadre { max-height: min(100vw, 460px); }
 }
+/* (23 déc., audit) chaque point se touche sur 44 × 44 tant que la rangée tient (jusqu'à 7 points à 360 px) ; 8 à 10 points :
+   36 px de large (la rangée reste dans un écran de 360 px), toujours 44 de haut. */
+@layer vrm-v3 { .gp-point { width: 44px; } .gp-points:is([data-gp-points="8"], [data-gp-points="9"], [data-gp-points="10"]) .gp-point { width: 34px; } }

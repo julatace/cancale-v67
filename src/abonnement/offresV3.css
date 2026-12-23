@@ -244,3 +244,7 @@
 @media (min-width: 900px) { .o3 .o3-ordi-suite { margin-top: 16px; } .o3 .o3-offre[data-o3-offre="gratuit"] .o3-offre-pied { padding-bottom: 28px; } }
 .o3 .o3-fond { align-items: baseline; } .o3 .o3-fond .o3-point { transform: translateY(-2px); }
 
+/* (23 déc., audit) « 2 mois offerts » tient sur UNE ligne au téléphone (390, Galaxy S24). */
+.o3-remise { white-space: nowrap; flex: none; }
+.o3-periode button { white-space: nowrap; gap: 6px; padding-inline: 8px; }
+@media (max-width: 400px) { .o3-remise { font-size: 11px; padding: 0 6px; } }

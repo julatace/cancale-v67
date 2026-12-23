@@ -126,7 +126,7 @@ export default {
   "accueil.cta.essayer": "Gratis testen",
   "accueil.cta.exemple": "Mit Beispielen entdecken",
   "accueil.hero.pour": "Für Wiederverkäufer: jeder Artikel, ein oder mehrere Konten.",
-  "accueil.offres.chapo": "Kostenlos; 9,99 € eine Plattform; 19,99 € eine Plattform, ganz VRM; 24,99 € Vinted und eBay (bald).",
+  "accueil.offres.chapo": "Kostenlos; 9,99 € das Wesentliche auf einer Plattform; 19,99 € ganz VRM, mit KI; 24,99 € ganz VRM auf 2 Plattformen (eBay bald).",
   "accueil.offres.gratuitLong": "Vorerst gratis: Solange kein Abo verlangt wird, kostet VRM nichts.",
   // ── accueil · le temps que VRM te fait gagner (lot temps-gagne)
   "accueil.temps.titre": "Die Zeit, die dir VRM spart",

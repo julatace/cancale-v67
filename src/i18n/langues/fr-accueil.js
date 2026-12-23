@@ -126,7 +126,7 @@ export default {
   "accueil.cta.essayer": "Essayer gratuitement",
   "accueil.cta.exemple": "Découvrir avec des exemples",
   "accueil.hero.pour": "Pour les revendeurs : tous articles, un ou plusieurs comptes.",
-  "accueil.offres.chapo": "Gratuit ; 9,99 € une plateforme ; 19,99 € une plateforme, tout VRM ; 24,99 € Vinted et eBay (bientôt).",
+  "accueil.offres.chapo": "Gratuit ; 9,99 € l’essentiel sur une plateforme ; 19,99 € tout VRM, avec l’IA ; 24,99 € tout VRM sur 2 plateformes (eBay bientôt).",
   "accueil.offres.gratuitLong": "Gratuit pour l’instant : tant que l’abonnement n’est pas exigé, VRM ne coûte rien.",
   // ── accueil · le temps que VRM te fait gagner (lot temps-gagne)
   "accueil.temps.titre": "Le temps que VRM te fait gagner",

@@ -26,7 +26,7 @@ export default {
   "o3.g.extension.2": "Favourites and offers on autopilot",
   "o3.g.extension.3": "Up to 5 accounts",
   "o3.g.pro.1": "Your real profit, item by item",
-  "o3.g.pro.2": "Your Kops, V-Tools, Souk purchases read for you",
+  "o3.g.pro.2": "Your Kops, V-Tools, Souk purchases added for you",
   "o3.g.pro.3": "AI writes your listings",
   "o3.g.pro.4": "All of Essential, unlimited accounts",
   "o3.g.illimite.1": "All of VRM on Vinted and eBay",

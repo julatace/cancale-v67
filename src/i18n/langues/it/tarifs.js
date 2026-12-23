@@ -4,7 +4,7 @@ export default {
   "tarifs.titrePage": "Prezzi · VRM",
   "tarifs.surtitre": "Prezzi",
   "tarifs.titre": "Tre offerte. Nessuna sorpresa.",
-  "tarifs.chapo": "{e} tutto VRM senza IA su una piattaforma. {p} con l’IA. {i} tutto VRM su Vinted ed eBay (in arrivo).",
+  "tarifs.chapo": "{e} l’essenziale su una piattaforma. {p} tutto VRM, con l’IA. {i} tutto VRM su 2 piattaforme (eBay in arrivo).",
   "tarifs.etat.ferme": "Il pagamento non è ancora aperto.",
   "tarifs.pro.pourQui": "Per gestire tutto su una sola piattaforma, con tutti i tuoi account.",
   "tarifs.solo.pourQui": "Per vendere su una sola piattaforma, con tutti i tuoi account.",
