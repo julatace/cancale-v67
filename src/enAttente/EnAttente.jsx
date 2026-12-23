@@ -1081,6 +1081,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     setSortie(x === 'sansMarque' ? tr('ea.sortie.sansMarque') : x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) + (r.marquee ? '' : ' · ' + tr('ea.sortie.reglage')) : x === 'annule' ? '' : tr('ea.photosPasSorties')); return '';
   };
   const basculerMarque = (actif) => { setMarquerIci(!!actif); M.save(CLE_MARQUER, { actif: !!actif, at: new Date().toISOString() }); M.emettreClesRelues([CLE_MARQUER]); };
+  // (Loi des hooks : AVANT tout retour anticipé — #300 « moins de hooks » à la fermeture.) Le champ que le robot écrit vient sous ses yeux (sans saut : au plus près ; mouvement réduit : sans glisser).
+  React.useEffect(() => {
+    if (rb.etat !== 'ecrit' || !rb.cle) return;
+    const el = refDefile.current && refDefile.current.querySelector(`[data-na-champ="${rb.cle}"]`);
+    if (el && typeof el.scrollIntoView === 'function') { try { el.scrollIntoView({ block: 'nearest', behavior: mouvementReduit() ? 'auto' : 'smooth' }); } catch (_) {} }
+  }, [rb.etat, rb.cle]);
   if (fait) {
     // (21 déc., nouvel-article — « jamais un cul-de-sac ») ÉTAPE 5 : l'article, ce qui lui manque encore, et LA suite en vue :
     // « Publier » (le seul plein), « Relier à un achat » (le prix d'achat vient de là), les photos, « Article suivant ».
@@ -1146,12 +1152,6 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const manqueOu = manquesDepot(ficheOu, total, 'publier', null).manque;
   const etapeDe = (k) => (k === 'photos' ? 'photos' : k === 'prix' || k === 'colis' ? 'prix' : 'details');
   // (23 déc.) L'état du robot montré : il REGARDE tant que l'analyse court (et qu'il n'est ni en pause ni en train d'écrire).
-  // Le champ que le robot écrit vient sous ses yeux (sans saut : au plus près ; mouvement réduit : sans glisser).
-  React.useEffect(() => {
-    if (rb.etat !== 'ecrit' || !rb.cle) return;
-    const el = refDefile.current && refDefile.current.querySelector(`[data-na-champ="${rb.cle}"]`);
-    if (el && typeof el.scrollIntoView === 'function') { try { el.scrollIntoView({ block: 'nearest', behavior: mouvementReduit() ? 'auto' : 'smooth' }); } catch (_) {} }
-  }, [rb.etat, rb.cle]);
   // Le mot « IA » seulement à l'ordinateur (jamais sur un téléphone, décision du 21 déc.).
   const motIA = an.mode === 'ia' && !estIOS() && !(typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ? 'ia' : 'regles';
   const rbEtat = rb.etat === 'pause' ? 'pause' : an.etat === 'encours' && rb.etat !== 'ecrit' ? 'regarde' : rb.etat === 'ecrit' ? 'ecrit' : an.etat === 'fini' ? 'fini' : 'attente';
