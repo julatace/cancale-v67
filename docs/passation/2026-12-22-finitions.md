@@ -222,3 +222,7 @@ Les bancs `_bt-commun` (dont `regard-revendeur-finitions`) servent l'écran nati
 - **Feuilles empilées** : scénario `empile` sur l'écran servi 8/8 ; sur le code d'avant (`git archive 7a8b685bc2`) 0/8 (deux feuilles
   ouvertes, `pile n=2`).
 - **Banc centre-notifs** : remis au Paramètres actuel (tuile « Notifications », puis la rangée) et à la cloche de la barre du haut.
+  P1, P2, P4, P5 verts par le rendu (1512, clair et sombre ; capture « Les notifications de Vinted » regardée). Restent rouges (48 ✅ /
+  22 ❌) les tests de la CLOCHE (A1, A2, G1, E1, E2, F9) : l'écran servi n'a plus de cloche sur Aujourd'hui (téléphone v4 : scanner,
+  messages, menu ; ordinateur : la cloche de la barre du haut n'est pas posée sur Aujourd'hui), et F11 (week-end calme) — à reprendre
+  dans un lot du centre de notifications, pas dans celui-ci.
