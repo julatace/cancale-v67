@@ -206,3 +206,19 @@ ouvertes (pile de `FermeAuRetour`, `AvecNbFeuilles` dans `src/App.jsx`) ; la car
 attendent qu'il soit à 0 (règle `src/feuillesSeules.js`, verrou « déjà montrée » pour ne pas se fermer sur sa propre feuille). La visite
 et le parcours étaient déjà retenus par la coque ; `FeuilleArrivee` ne pose aucune feuille. Audit `audit-feuilles-seules` (6/6 mutations,
 dont « deux feuilles ouvertes »), banc `compte-pro-siret` scénario `empile` (390 et 1512).
+
+### Vérifié sur l'écran SERVI (natif), 23 déc.
+Les bancs `_bt-commun` (dont `regard-revendeur-finitions`) servent l'écran natif (ils retirent `vrm_banc_dom_ancien`) ; le banc
+`regard-revendeur` de l'autre branche visait `[data-sj-imprimer]`, le bouton de l'ANCIEN écran (`src/ecrans/Comptabilite.jsx`).
+- **n° 6** : n'existe pas sur l'écran servi. Base de Karim (3 comptes, 600 ventes, 600 annonces, 6 bordereaux) à 390 : « Imprimer
+  6 bordereaux » à 378→432 px, barre du bas à 790, à sa place (aucun collage, `.vrm-attente` n'a rien à corriger). Rien changé.
+- **n° 11** (« Prix à baisser · 0 ») : la tuile n'existe que sur l'ancien écran ; la correction y reste, sans effet sur l'écran servi.
+- **n° 2** (« + » sur l'iPhone) : le « + » du haut a été RETIRÉ exprès par la maquette v4 23 validée par Julien (9 déc., « deux ronds au
+  plus en haut ») ; publier passe par Menu → Photos ou Annonces → « + » (2 touchers). Pas de « + » ajouté : ce serait défaire sa décision.
+- **Squelettes** : 600 articles, Aujourd'hui sans squelette 2 ms après le premier geste, Ventes 667 ms (390) et 1 155 ms (1512).
+  « À faire » à 1512 n'existe que sur l'ancien écran. Rien à corriger.
+- **Texte agrandi** (« Très grand ») : réel — le titre affichait « Aujour… » et le bouton « Imprimer 14 bordere… ». Corrigé : 3e palier
+  du grand titre (`src/natif/Page.jsx`, `v4.css`), le bouton blanc passe à la ligne (`src/styles-lisible.css`). Banc R14.
+- **Feuilles empilées** : scénario `empile` sur l'écran servi 8/8 ; sur le code d'avant (`git archive 7a8b685bc2`) 0/8 (deux feuilles
+  ouvertes, `pile n=2`).
+- **Banc centre-notifs** : remis au Paramètres actuel (tuile « Notifications », puis la rangée) et à la cloche de la barre du haut.
