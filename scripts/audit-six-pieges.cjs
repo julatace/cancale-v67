@@ -52,7 +52,7 @@ function controles() {
   {
     const cx = sansCommentaires(lire('src/ecrans/Connexion.jsx'));
     dit(/function CaseMajeur\(/.test(cx) && /mode==='up' && <CaseMajeur\b/.test(cx), 'P1a la case « 18 ans ou plus » est rendue sur l’écran d’inscription');
-    const garde = cx.indexOf("if (mode === 'up' && !majeur)"), appel = cx.indexOf('authSignUp(email, pw, prenom, majeur)');
+    const garde = cx.indexOf("if (mode === 'up' && !majeur)"), appel = cx.search(/authSignUp\(email, pw, prenom,(?: paysInscr,)? majeur\)/);   // (23 déc., train 6) + le pays confirmé (international-22dec)
     dit(garde > 0 && appel > garde, 'P1b sans la case cochée, l’inscription ne part pas (garde avant authSignUp)');
     dit(/majeur === true \? \{ majeur_declare:/.test(cx), 'P1c la déclaration (datée) suit le compte (user_metadata.majeur_declare)');
     const porte = cx.slice(cx.indexOf('function PorteNouveauOAuth('), cx.indexOf('function PorteMfa('));
