@@ -19,6 +19,10 @@
 //
 // Module PUR (aucune lecture, aucun React).
 
+// Les RAISONS sont des codes (jamais affichés tels quels) : l'écran les traduit (`raisonRecuDevise`, App.jsx ; `ebe.raison.*`).
+// « devise XXX » garde la forme de `montantRecuEbay` (une commande dans une autre devise que celle du compte).
+export const RAISON = Object.freeze({ deviseCompte: 'devise-compte', montant: 'montant-recu', frais: 'frais', rembourse: 'rembourse-partiel', pasDatee: 'pas-datee' });
+
 const lu = (m) => (m && typeof m === 'object' && m.value != null && String(m.value).trim() !== '' && isFinite(Number(m.value))) ? m : null;
 const centimes = (m) => Math.round(Number(m.value) * 100);
 
@@ -28,10 +32,10 @@ export function recuEbayEn(o, devise) {
   const dev = String(devise || '').toUpperCase();
   const d = lu(o && o.paymentSummary && o.paymentSummary.totalDueSeller);
   const f = lu(o && o.totalMarketplaceFee);
-  if (!dev) return { montant: null, devise: '', raison: 'devise du compte inconnue' };
-  if (!d) return { montant: null, devise: dev, raison: 'montant reçu inconnu' };
+  if (!dev) return { montant: null, devise: '', raison: RAISON.deviseCompte };
+  if (!d) return { montant: null, devise: dev, raison: RAISON.montant };
   if (d.currency !== dev) return { montant: null, devise: dev, raison: 'devise ' + (d.currency || 'inconnue') };
-  if (!f) return { montant: null, devise: dev, raison: 'frais eBay inconnus' };
+  if (!f) return { montant: null, devise: dev, raison: RAISON.frais };
   if (f.currency !== dev) return { montant: null, devise: dev, raison: 'devise ' + (f.currency || 'inconnue') };
   // §2.8 : le port payé par l'acheteur à eBay n'est pas une recette (même comparaison que `montantRecuEbay`).
   const ps = o && o.pricingSummary, sous = lu(ps && ps.priceSubtotal), port = lu(ps && ps.deliveryCost), remise = lu(ps && ps.deliveryDiscount);
@@ -64,11 +68,11 @@ export function ventesEbayHorsEuro(ebay, { deviseDe, engagee = () => true, exclu
     const dev = String((deviseDe && deviseDe(o)) || '').toUpperCase();
     if (!dev || dev === 'EUR') continue;
     const ts = Date.parse(o.creationDate || '') || null;
-    if (remboursePartiel(o)) { vus.add(String(o.orderId)); nonComptees.push({ devise: dev, raison: 'remboursement partiel — montant à vérifier', ts }); continue; }
+    if (remboursePartiel(o)) { vus.add(String(o.orderId)); nonComptees.push({ devise: dev, raison: RAISON.rembourse, ts }); continue; }
     if (!payee(o) || !engagee(o)) continue;
     vus.add(String(o.orderId));
     const r = recuEbayEn(o, dev);
-    if (r.montant == null || !ts) { nonComptees.push({ devise: dev, raison: r.raison || 'vente pas datée', ts }); continue; }
+    if (r.montant == null || !ts) { nonComptees.push({ devise: dev, raison: r.raison || RAISON.pasDatee, ts }); continue; }
     lignes.push({ ts, montant: r.montant, devise: dev, compte: String(o._pseudo || o._compte || ''), tx: String(o.orderId) });
   }
   return { lignes, nonComptees };

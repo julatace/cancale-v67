@@ -20,7 +20,7 @@ const ConfigurationDepart = aLaDemandeFeuille(() => import('./ConfigurationDepar
 import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVendsAOuvrir, ecritureVendsVu } from './configurationDepart.js';
 import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } from './profilFiscal.js';
 import { CLE_PAYS, paysLu, paysEffectif, horsFrance, valeurPays, paysDevine } from './pays.js';
-import { recuEbayEn } from './ebay/argentDevise.js';   // (23 déc., international-ebay) l'argent eBay dans la devise du compte   // (22 déc., international-22dec) le pays du vendeur
+import { recuEbayEn, RAISON as RAISON_DEVISE } from './ebay/argentDevise.js';   // (23 déc., international-ebay) l'argent eBay dans la devise du compte   // (22 déc., international-22dec) le pays du vendeur
 import { dac7ParPlateforme } from './seuilsAnnee.js';
 import { CLE_PLATEFORMES, lirePlateformes, plateformesAffichees } from './plateformesAffichage.js';
 import { poserProprioPlateformes, poserOuvertesServeur, poserCleSessionPO, usePlateformesOuvertes, ouvertesPour, filtrerOuvertes, plateformePO } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
@@ -1160,7 +1160,9 @@ const RECU_EBAY = Object.freeze({ de: (o) => montantRecuEbay(o), garder: (o) => 
 const recuEbayDuCompte = (ref) => {
   const dev = (marcheEbayDeRef(ref) || {}).devise || 'EUR';
   if (dev === 'EUR') return RECU_EBAY;
-  return { de: (o) => { const r = recuEbayEn(o, dev); return { eur: r.montant, raison: r.raison }; }, garder: RECU_EBAY.garder };
+  // Les codes de `recuEbayEn` ⇒ les raisons que l'onglet sait déjà dire (`raisonRecu`, EspaceEbay.jsx).
+  const raison = (c) => (c === RAISON_DEVISE.montant ? 'montant reçu inconnu' : c === RAISON_DEVISE.frais ? 'frais eBay inconnus' : c);
+  return { de: (o) => { const r = recuEbayEn(o, dev); return { eur: r.montant, raison: raison(r.raison) }; }, garder: RECU_EBAY.garder };
 };
 const REPERES_OFFRES_EBAY = Object.freeze({ numDe: (id) => numEbayLu(null, id, null, null) || '', fiches: () => fichesPourEbay(), achats: () => load('vinted_buyprice_by_num', {}) || {} });
 // (9 déc., lot ebay-dormantes-groupe) eBay › Qui dorment (recréer) et Modifier plusieurs : src/ebay/DormantesGroupeEbay.jsx.
