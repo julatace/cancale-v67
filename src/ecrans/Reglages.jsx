@@ -5462,13 +5462,9 @@ function MotifNumero({ r, vinted, ecrire }) {
   const choix = [['marques', tr('mn.marques')], ['prefixe', tr('mn.prefixe')], ['apresTiret', tr('mn.apresTiret')]];
   return (
     <fieldset data-motif-numero={actuel ? actuel.type : 'marques'} data-motif-candidat={type} style={{border:'none',margin:'12px 0 0',padding:0}}>
-      <legend style={{fontSize:13,fontWeight:700,color:C.text,padding:0,marginBottom:4}}>{tr('mn.titre')}</legend>
-      {choix.map(([k, t]) => (
-        <label key={k} data-motif-choix={k} style={{display:'flex',alignItems:'center',gap:10,minHeight:44,cursor:'pointer',borderTop:`1px solid ${C.border}`}}>
-          <input type="radio" name="vrm-motif-numero" checked={type === k} onChange={() => setType(k)} style={{width:20,height:20,accentColor:C.accent,flexShrink:0}}/>
-          <span style={{fontSize:15,color:C.text}}>{t}</span>
-        </label>
-      ))}
+      <legend style={{fontSize:13,fontWeight:700,color:C.text,padding:0,marginBottom:6}}>{tr('mn.titre')}</legend>
+      <Segmente forme="pilules" label={tr('mn.titre')} plein value={type} onChange={(v) => setType(v)}
+        options={choix.map(([k, t]) => ({ v: k, l: t, data: { 'data-motif-choix': k } }))}/>
       {type === 'prefixe' && <input type="text" value={prefixe} maxLength={12} onChange={(e) => setPrefixe(e.target.value)} aria-label={tr('mn.prefixe')} data-motif-prefixe=""
         style={{width:'100%',boxSizing:'border-box',fontSize:16,padding:'10px 12px',borderRadius:10,border:`1px solid ${C.border}`,background:C.bg,color:C.text,margin:'4px 0 8px'}}/>}
       <div data-motif-apercu={apercu ? 'lu' : 'pas-su'} data-motif-lus={lus == null ? undefined : lus} data-motif-ambigus={amb == null ? undefined : amb} data-motif-doublons={apercu ? apercu.doublons.length : undefined}
