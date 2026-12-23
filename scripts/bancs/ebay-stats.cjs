@@ -131,14 +131,15 @@ async function ouvrir(b, vp, sombre) {
 const capt = async (pg, nom) => { try { await pg.waitForTimeout(700); fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `ebay-stats-${nom}.png`) }); } catch (_) {} };
 // (23 déc., train eBay) `?tab=plat_ebay&section=stats` ouvre maintenant Ventes filtré sur eBay (une-verite, 12 déc. : une section
 // inconnue de PLACE_SECTION n'est pas une place). Le chemin du vendeur : l'onglet eBay, la feuille du « ⋯ », la rubrique « Statistiques »
-// (comme le banc ebay-analyse).
+// (« Tous les outils eBay »).
 const aller = async (pg) => {
   const u = `http://localhost:${PORT}/?tab=ebay`;
   try { await pg.goto(u, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(u, { waitUntil: 'domcontentloaded' }); }
-  await pg.waitForSelector('[data-ebe-tuiles]', { timeout: 30000 });
-  const o = await pg.$('[data-ebe-plus-ordi]');
-  if (o && await o.isVisible()) await o.click(); else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true })));
-  await pg.click('[data-ebe-feuille] [data-ebe-rubrique="stats"]');
+  await pg.waitForSelector('[data-ebe-reglages]', { timeout: 30000 });
+  await pg.click('[data-ebe-reglages]');   // « Tous les outils eBay » ⇒ la feuille des rubriques
+  await pg.click('[data-ebe-rubrique="stats"]', { timeout: 15000 });
+  // La bulle d'accompagnement (une fois, « Compris ») de la rubrique : le vendeur la ferme, le banc aussi.
+  try { await pg.waitForSelector('[data-ebst-tuile="ca"]', { timeout: 30000 }); const ok = await pg.waitForSelector('[data-eba-bulle-ok]', { timeout: 2500 }).catch(() => null); if (ok) { await ok.click(); await pg.waitForTimeout(300); } } catch (_) { /* le contrôle suivant le dira */ }
 };
 const vue = async (pg, v) => { await pg.click(`[data-ebst-vue="${v}"]`); await pg.waitForSelector(`[data-ebst-vue-active="${v}"]`, { timeout: 10000 }); await pg.waitForTimeout(500); };
 const tuile = (pg, k) => pg.$eval(`[data-ebst-tuile="${k}"]`, (x) => ({ n: x.getAttribute('data-n'), t: x.textContent })).catch(() => null);
