@@ -67,6 +67,16 @@ async function cas(nom, f) {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server', '--disable-dev-shm-usage'] });
   try {
+    // C — les captures avant/après d'Annonces et Ventes, sur l'écran RÉEL (`CAPTURES=1` ; `SEUL=captures` : elles seules)
+    if (process.env.CAPTURES === '1' || process.env.SEUL === 'captures') {
+      for (const tab of ['annonces', 'ventes']) for (const W of [390, 1512]) for (const sombre of [false, true]) await cas(`C-${tab}-${W}`, async () => {
+        const o = await ouvrir(nav, { W, sombre, url: '/?tab=' + tab });
+        await o.pg.waitForTimeout(1500);
+        await o.pg.screenshot({ path: path.join(SORTIE, `c-${tab}-${W}-${sombre ? 'sombre' : 'clair'}.png`) }).catch(() => {});
+        await o.ctx.close();
+      });
+    }
+    if (process.env.SEUL !== 'captures') {
     // R3 — « Dorment » en un toucher (390)
     await cas('R3', async () => {
       const o = await ouvrir(nav, { W: 390, url: '/?tab=annonces' });
@@ -140,7 +150,7 @@ async function cas(nom, f) {
         await o.ctx.close();
       });
       for (const tab of ['stock', 'messages']) await cas(`S-${tab}-${W}`, async () => {
-        const o = await ouvrir(nav, { W, sombre, url: '/?tab=' + tab });
+        const o = await ouvrir(nav, { W, sombre, url: '/?tab=' + (tab === 'stock' ? 'stockvinted' : tab) });
         await o.pg.waitForTimeout(1500);
         const m = await o.pg.evaluate((tab) => {
           const v = (e) => !!e && e.getClientRects().length > 0;
@@ -170,6 +180,7 @@ async function cas(nom, f) {
         await o.ctx.close();
       }
     });
+    }
   } finally { await nav.close().catch(() => {}); P.srv.close(); }
   console.log(`\n${rouges ? '❌' : '✅'} regard-plateformes : ${verts} vert(s), ${rouges} rouge(s) — captures dans ${SORTIE}`);
   process.exit(rouges ? 1 : 0);
