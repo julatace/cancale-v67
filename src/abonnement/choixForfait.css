@@ -29,6 +29,7 @@
 [data-offres-vtools] .vf-diode { position: absolute; top: 12px; right: 12px; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.18); }
 [data-offres-vtools] .vf-tuile[data-choisie] .vf-diode { background: var(--vf-vert); box-shadow: 0 0 8px rgba(45,212,191,.9); }
 [data-offres-vtools] .vf-tuile-nom { font-size: 14px; font-weight: 650; padding-right: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+[data-offres-vtools] .vf-tuile-bientot { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: var(--vf-gris); }
 [data-offres-vtools] .vf-tuile-prix { font-size: 13px; color: var(--vf-gris); white-space: nowrap; }
 [data-offres-vtools] .vf-tuile-prix b { color: var(--vf-encre); font-size: 16px; font-weight: 700; margin-right: 2px; font-variant-numeric: tabular-nums; }
 [data-offres-vtools] .vf-formule { margin: 14px auto 0; display: flex; justify-content: center; }
@@ -115,8 +116,10 @@
 [data-offres-vtools] .vf-ic-public { margin-bottom: 14px; }
 /* Téléphone : le nom entier dans sa tuile (« Tout VRM », jamais « Tout V… »). */
 @container (max-width: 480px) {
-  [data-offres-vtools] .vf-tuile { padding: 10px 10px 9px 11px; }
-  [data-offres-vtools] .vf-tuile-nom { font-size: 13px; white-space: normal; line-height: 1.2; overflow: visible; padding-right: 8px; }
+  /* (23 déc., train 6) quatre tuiles à 390 : le nom SOUS la diode, jamais coupé au milieu d'un mot (« Gratui t »). */
+  [data-offres-vtools] .vf-tuile { padding: 18px 7px 9px 9px; }
+  [data-offres-vtools] .vf-diode { top: 8px; right: 8px; }
+  [data-offres-vtools] .vf-tuile-nom { font-size: 12px; white-space: normal; line-height: 1.2; overflow: visible; padding-right: 0; overflow-wrap: normal; word-break: keep-all; hyphens: manual; }
   [data-offres-vtools] .vf-tuile-prix b { font-size: 15px; }
 }
 

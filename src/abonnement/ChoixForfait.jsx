@@ -147,6 +147,7 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
   const piste = React.useRef(null);
   const depuisDefil = React.useRef(false);
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
+  const bientot = (cle) => !!(x && x.offres && x.offres[cle] && x.offres[cle].bientot);
   const prixDe = (cle) => {
     const c = PRIX_OFFRES_CENTIMES[cle];
     const an = cle !== 'gratuit' && formule === 'annuel' && annuelDe(x, cle);
@@ -192,7 +193,9 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
       <button key={cle} type="button" role="radio" aria-checked={choisie} className="vf-tuile" data-tuile={cle} data-choisie={choisie ? '' : undefined} data-actuelle={actuelle === cle ? '' : undefined} onClick={() => onChoix && onChoix(cle)}
         aria-label={tr('plans20.choisirOffre', { nom: tr(cleNomOffre(cle)) })}>
         <span className="vf-diode" aria-hidden="true"/>
-        <span className="vf-tuile-nom">{tr(cleNomOffre(cle))}</span>
+        {/* (23 déc., train 6) 24,99 « Bientôt » (eBay fermé, dit par le serveur) : le nom court, « Bientôt » dessous. */}
+        {bientot(cle) ? <span className="vf-tuile-nom" data-tuile-bientot="">{tr('offres.nomCourt.' + cle)}<small className="vf-tuile-bientot">{tr('pf.bientot')}</small></span>
+          : <span className="vf-tuile-nom">{tr(cleNomOffre(cle))}</span>}
       </button>
     );
   };

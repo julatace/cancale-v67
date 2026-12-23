@@ -84,7 +84,7 @@ const cles = (rel) => { const o = {}; const re = /^\s*"([\w.]+)":\s*"((?:[^"\\]|
 const AUTRES = /leboncoin|vestiaire|ebay/i;
 const BIENTOT = { fr: /bientôt|pas encore|à leur ouverture|ouverte/i, en: /coming soon|not yet|as it opens|as soon as it opens|open platform/i, es: /pronto|próximamente|todavía no|en cuanto abran|abierta/i, it: /presto|in arrivo|non ancora|appena aprono|aperta/i, de: /bald|demnächst|noch nicht|sobald sie öffnen|offenen/i };
 // Les phrases qui NOMMENT une plateforme sans rien promettre : marques des propriétaires, la question de la FAQ.
-const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.ebay.q', 'accueil.faq.vestiaire.q']);
+const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.ebay.q', 'accueil.faq.vestiaire.q', 'offres.nomCourt.illimite']);   // (23 déc.) le nom court de la tuile, rendu SEULEMENT avec « Bientôt » dessous (contrôle O ci-dessous)
 
 (async () => {
   // ── R. la règle ─────────────────────────────────────────────────────────────
@@ -191,6 +191,9 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
     dit(/if \(plan === PLAN_ILLIMITE && !illimiteOuvertAuxClients\(\)\) return repondre\(res, 409, \{ ok: false, raison: 'bientot'/.test(osv), 'O pas d’essai 24,99 tant qu’eBay est fermé');
     const rg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
     dit(/if \(cle === 'illimite' && !e\.proprietaire && !illimiteOuvertAuxClients\(\)\) return <Bouton className="vf-btn" disabled data-forfait-bientot=\{cle\}>\{tr\('pf\.bientot'\)\}<\/Bouton>;/.test(rg), 'O la carte 24,99 : « Bientôt », aucun bouton Payer');
+    const cf = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
+    const nc = cf.match(/tr\('offres\.nomCourt\.[^\n]*/g) || [];
+    dit(nc.length === 1 && /\{bientot\(cle\) \? <span className="vf-tuile-nom" data-tuile-bientot="">\{tr\('offres\.nomCourt\.' \+ cle\)\}<small className="vf-tuile-bientot">\{tr\('pf\.bientot'\)\}<\/small>/.test(cf), 'O la tuile 24,99 : le nom court seulement avec « Bientôt » dessous');
     const ps = sansCommentaires(lire('src/abonnement/PlansSoloPro.jsx'));
     dit(/const bientot = !PLATEFORMES_EXTENSION\.includes\(p\) && !coche;/.test(ps) && /disabled=\{desactive \|\| bientot \|\|/.test(ps), 'O le choix de plateforme : eBay « bientôt », ne se choisit pas');
   } catch (e) { dit(false, 'O les règles d’offre se chargent', e.message); }

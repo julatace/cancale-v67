@@ -325,6 +325,7 @@ export default {
   "offres.nom.extension": "Essential",
   "offres.nom.pro": "All of VRM",
   "offres.nom.illimite": "Vinted + eBay (coming soon)",
+  "offres.nomCourt.illimite": "Vinted + eBay",
   "offres.court.extension": " · one platform, no AI, {n} accounts",
   "offres.court.pro": " · one platform, all of VRM, AI included",
   "offres.court.illimite": " · Vinted and eBay (coming soon), all of VRM",
