@@ -134,7 +134,7 @@ export default function ReglagesVenteEbay({ compte = 'principal', headers, confi
             <Rangee key={a.itemId} titre={a.titre || a.itemId} vignette={<Vignette src={a.photo} alt="" taille={44}/>} plaque={a.num ? <Plaque numero={a.num}/> : null}
               sousTitre={!a.num ? tr('evente.ench.sansSku') : pl ? tr('evente.ench.plancher', { p: eur(pl) }) : tr('evente.ench.sansPlancher')}
               ton={!a.num || !pl ? 'ambre' : 'neutre'} valeur={eur(a.prixC)} fin="chevron"
-              onClick={() => setFiche({ a, plancherC: pl })} attrs={{ 'data-evente-annonce': a.itemId, 'data-evente-plancher-c': pl ? String(pl) : '' }}/>
+              onClick={() => setFiche({ a, plancherC: pl, prixMiniC: Number.isInteger(a.prixMiniC) ? a.prixMiniC : null })} attrs={{ 'data-evente-annonce': a.itemId, 'data-evente-plancher-c': pl ? String(pl) : '' }}/>
           );
         })}
       </Groupe>
@@ -146,17 +146,29 @@ export default function ReglagesVenteEbay({ compte = 'principal', headers, confi
 
 // ── LA FEUILLE D'UNE ENCHÈRE ────────────────────────────────────────────────
 function FeuilleEnchere({ fiche, corpsCompte, headers, confirm, onFermer, onFait }) {
-  const { a, plancherC } = fiche;
+  const { a, plancherC, prixMiniC = null } = fiche;
   const [duree, setDuree] = useState('7');
+  // (23 déc., lot idees-dix) Deux façons : départ AU plancher (sans réserve), ou départ BAS avec la réserve = SON prix mini
+  // (l'article rare qui attire les enchères, jamais vendu sous son prix mini). Sans prix mini : le départ bas est éteint, dit.
+  const miniC = Number.isInteger(prixMiniC) && prixMiniC > 0 ? Math.max(prixMiniC, plancherC || 0) : null;
+  const [facon, setFacon] = useState('plancher');
   const [depart, setDepart] = useState(plancherC ? String(Math.ceil(plancherC / 100)) : '');
   const [reserve, setReserve] = useState('');
+  const choisirFacon = (v) => {
+    if (v === 'bas' && !miniC) return;
+    setFrais(null); setFacon(v);
+    if (v === 'bas' && miniC) { setReserve(String(Math.ceil(miniC / 100))); setDepart('1'); }
+    else { setReserve(''); setDepart(plancherC ? String(Math.ceil(plancherC / 100)) : ''); }
+  };
   const [fin, setFin] = useState(() => enLocal(finProposee(7, Date.now())));
   const [frais, setFrais] = useState(null);           // null pas vus · { ko } · la réponse
   const [uuid] = useState(nouvelUuid);
   const dC = centimes(depart), rC = reserve.trim() ? centimes(reserve) : null;
   // La même règle que la route, dite AVANT : sous le plancher ⇒ le bouton reste éteint, avec la raison.
   const raison = !a.num ? tr('evente.ench.sansSku') : !plancherC ? tr('evente.ench.sansPlancher')
-    : dC == null ? tr('evente.ench.departIllisible') : dC < plancherC ? tr('evente.ench.sousPlancher', { p: eur(plancherC) })
+    : dC == null ? tr('evente.ench.departIllisible')
+    : dC < plancherC && !miniC ? tr('evente.ench.sousPlancher', { p: eur(plancherC) })
+    : dC < plancherC && (rC == null || rC < miniC) ? tr('evente.ench.reserveMini', { p: eur(miniC) })
     : reserve.trim() && rC == null ? tr('evente.ench.reserveIllisible') : rC != null && rC < plancherC ? tr('evente.ench.reserveSous', { p: eur(plancherC) })
     : rC != null && rC <= dC ? tr('evente.ench.reserveBasse') : '';
   const corps = { ...corpsCompte, itemId: a.itemId, duree: Number(duree), depart, reserve: reserve.trim(), fin: fin ? new Date(fin).toISOString() : '', plancherC: plancherC || undefined };
@@ -176,7 +188,11 @@ function FeuilleEnchere({ fiche, corpsCompte, headers, confirm, onFermer, onFait
       <Groupe pied={plancherC ? tr('evente.ench.plancherPied', { p: eur(plancherC) }) : tr('evente.ench.sansPlancher')}>
         <Rangee titre={a.titre || a.itemId} plaque={a.num ? <Plaque numero={a.num}/> : null} valeur={eur(a.prixC)} vignette={<Vignette src={a.photo} alt="" taille={44}/>}/>
       </Groupe>
-      <div className="eauto-choix" data-evente-champs="">
+      <div className="eauto-choix" data-evente-champs="" data-evente-facon={facon} data-evente-mini-c={miniC ? String(miniC) : ''}>
+        <Segmente libelle={tr('evente.ench.facon')} valeur={facon} onChange={choisirFacon}
+          options={[{ cle: 'plancher', libelle: tr('evente.ench.facon.plancher') }, ...(miniC ? [{ cle: 'bas', libelle: tr('evente.ench.facon.bas') }] : [])]}/>
+        {facon === 'bas' && miniC ? <p className="eauto-message" data-evente-facon-dit="">{tr('evente.ench.facon.dit', { p: eur(miniC) })}</p> : null}
+        {!miniC ? <p className="eauto-message" data-evente-sans-mini="">{tr('evente.ench.facon.sansMini')}</p> : null}
         <label className="eauto-champ"><span>{tr('evente.ench.depart')}</span><input value={depart} onChange={(e) => changer(setDepart)(e.target.value)} inputMode="decimal" placeholder={plancherC ? String(plancherC / 100) : ''} data-evente-depart=""/></label>
         <label className="eauto-champ"><span>{tr('evente.ench.reserve')}</span><input value={reserve} onChange={(e) => changer(setReserve)(e.target.value)} inputMode="decimal" placeholder={tr('evente.ench.facultatif')} data-evente-reserve=""/></label>
         {reserve.trim() ? <p className="eauto-message" data-evente-reserve-frais="">{tr('evente.ench.reservePayante')}</p> : null}
