@@ -34570,7 +34570,7 @@ async function changerPrixCarte(msg, sender) {
 //    réglage photo pour toutes (appliqué par le fond, `photoReglee`), la lettre ; « Lancer » range une FILE dans
 //    `chrome.storage.local` (un worker tué ne la perd pas, §4.9) que `atelierRepubTick` déroule une paire à la fois
 //    par `executerCommande` (`recreerVinted` : coffre → brouillon → suppression → mise en ligne, étapes datées,
-//    gardes, 50/jour). Un arrêt (captcha, frein, plafond, Tout arrêter) arrête la file, dit ; « Reprendre » une paire
+//    gardes, 30/jour par défaut, jusqu’à 50 confirmé). Un arrêt (captcha, frein, plafond, Tout arrêter) arrête la file, dit ; « Reprendre » une paire
 //    interrompue = `reprendreRepub` (relit chez Vinted, jamais deux en ligne).
 const ATELIER_CLE = 'vrmAtelierRepub';
 const ATELIER_ESPACE_MIN = [1, 120];       // minutes
@@ -37135,7 +37135,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
 // prendreDepart, marquerPasPartie, marquerFinie, pairesAuDepart, apercuRepub — src/repubProgramme.js et
 // src/republierReglages.js) : à l'heure qu'IL a écrite (fenêtre de 10 min, jamais rattrapée), sur le navigateur dont
 // l'ONGLET vinted.fr est sur le compte de la programmation, chaque condition est vérifiée (onglet, compte, frein de
-// Vinted, place dans les actions de l'heure, place dans les 50 republications du jour, aucun autre travail) ; une
+// Vinted, place dans les actions de l'heure, place dans les republications du jour (30 par défaut, SA cadence jusqu’à 50), aucun autre travail) ; une
 // seule manque — ou n'est pas sue — ⇒ RIEN ne part, « pas partie » avec la raison. Sinon le départ est PRIS
 // (comparer-et-échanger sur `vrm_repub_programme`) et les paires partent une par une, dans SON ordre, par le même
 // chemin que son clic (`executerCommande` : coffre → brouillon → suppression → mise en ligne, gardes comprises),

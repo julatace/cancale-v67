@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., ext-pays-repub) Julien : « 30 par défaut » (republications par jour et par compte) ; + Slovénie, Lettonie, Estonie.
+  { id: 'republier-30-jour', date: '2026-12-23', titre: '30 republications par jour, jusqu’à 50', phrase: 'Réglable dans Paramètres de l’extension. Slovénie, Lettonie, Estonie aussi.', tab: 'republier', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (22 déc., bilan-vacances) « Mon mois avec VRM » : temps gagné (estimation prudente), ventes, dont favoris — partageable sans pseudo.
   { id: 'mon-mois-partage', date: '2026-12-22', titre: 'Partage ton mois avec VRM', phrase: 'Temps gagné, ventes, favoris : une image, sans pseudo.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., bilan-vacances) Mode vacances « tout en pause » : un interrupteur, une ligne sur chaque écran, reprendre en un toucher.

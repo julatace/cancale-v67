@@ -14,7 +14,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const RACINE = path.join(__dirname, '..');
 const EXT = path.join(RACINE, 'vinted-sync-extension');
-const EURO = ['be', 'nl', 'es', 'pt', 'at', 'lu', 'ie', 'fi', 'sk', 'lt', 'gr', 'hr'];
+const EURO = ['be', 'nl', 'es', 'pt', 'at', 'lu', 'ie', 'fi', 'sk', 'lt', 'gr', 'hr', 'si', 'lv', 'ee'];   // 23 déc. : + si, lv, ee
 const AUTRES = ['pl', 'cz', 'co.uk', 'hu', 'ro', 'se', 'dk'];
 
 // Le source d'une fonction (ou d'une constante) du fichier, par son nom : accolades équilibrées.
@@ -30,7 +30,7 @@ async function juger(bg, manifeste, autres) {
   const pb = []; const ok = (c, m) => { if (!c) pb.push(m); };
   let ctx;
   try {
-    const code = ['const VINTED_PAYS_EURO', 'const VINTED_DOMAINS', 'const ONGLETS_VINTED'].map((k) => extraire(bg, k)).join('\n') + '\n'
+    const code = ['const VINTED_PAYS_EURO', 'const VINTED_PAYS_HORS_EURO', 'const VINTED_DOMAINS', 'const ONGLETS_VINTED'].map((k) => extraire(bg, k)).join('\n') + '\n'
       + ['async function activeAccountId', 'async function compteConnecte', 'async function domaineCompteOnglet', 'async function domaineVintedOuvert', 'function plateformeDe', 'function commandeRemettreRetour'].map((k) => extraire(bg, k)).join('\n')
       + '\nthis.X = { VINTED_DOMAINS, ONGLETS_VINTED, compteConnecte, plateformeDe, commandeRemettreRetour };';
     ctx = { onglets: [], cookies: {}, URL, String, Object, Array };
@@ -86,8 +86,8 @@ function app() {
   let pb = [...await juger(bg, man, autres), ...app()];
   if (process.argv.includes('--mutation')) {
     const M = [
-      ['pays retiré', () => [bg.replace("'sk', 'lt', 'gr', 'hr'];", "'sk', 'lt', 'gr'];"), man, autres]],
-      ['pays hors euro ajouté', () => [bg.replace("'gr', 'hr'];", "'gr', 'hr', 'pl'];"), man, autres]],
+      ['pays retiré', () => [bg.replace("'hr', 'si', 'lv', 'ee'];", "'hr', 'si', 'lv'];"), man, autres]],
+      ['pays hors euro ajouté', () => [bg.replace("'lv', 'ee'];", "'lv', 'ee', 'pl'];"), man, autres]],
       ['compte : fr en dur', () => [bg.replace("const d = !domain || domain === 'www.vinted.fr' ? await domaineCompteOnglet() : domain;", "const d = domain || 'www.vinted.fr';"), man, autres]],
       ['compte : onglet avant fr', () => [bg.replace("if ((tabs || []).some((t) => { try { return new URL(t.url).host === 'www.vinted.fr'; } catch (_) { return false; } })) return 'www.vinted.fr';", ''), man, autres]],
       ['remettre sans dupliquer', () => [bg.replace("confirme: !!(d && d.confirme === true), dupliquer: true,", "confirme: !!(d && d.confirme === true),"), man, autres]],
