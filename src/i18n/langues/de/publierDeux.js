@@ -95,7 +95,7 @@ export default {
   "p2.motif.brouillon-arret": "Entwurf auf Vinted gestoppt.",
   "p2.motif.arrete": "Die Erweiterung hat angehalten.",
   "p2.motif.ecriture": "Nicht gespeichert, erneut versuchen.",
-  "p2.voir": "Angebot ansehen",
+  "p2.voir": "Anzeige ansehen",
   "p2.accepterFrais": "{f} Gebühren akzeptieren",
   "p2.verifier": "Prüfen",
   "p2.reessayer": "Erneut versuchen",
