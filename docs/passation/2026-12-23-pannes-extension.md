@@ -5,7 +5,7 @@ Demande de Julien : « tu dois être sûr que tout fonctionne, elle doit s'adapt
 
 ## Ce qui tient l'ensemble
 
-`scripts/audit-pannes-extension.cjs` contient l'INVENTAIRE : 39 cas, chacun avec son risque (irréversible, données,
+`scripts/audit-pannes-extension.cjs` contient l'INVENTAIRE : 38 cas, chacun avec son risque (irréversible, données,
 confort), son état (géré, corrigé, reste à faire) et les audits qui le jouent sur le vrai `background.js`. Le contrôle
 vérifie que chaque audit nommé existe encore et exécute bien le fond. `--lancer` les lance tous ; `--prouve` joue les
 8 mutations, et chacune doit faire passer l'audit au rouge.
