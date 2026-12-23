@@ -397,6 +397,8 @@ import ecran_gestes_23dec from './de/gestes23dec.js';   // (23 déc., ext. 5.778
 import ecran_retraits22 from './de/retraits22.js';
 import ecran_ia_cinq from './de/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
 import ecran_lancement23 from './de/lancement23.js';   // (23 déc., lancement)
+import ecran_ebayErreurs from './de/ebayErreurs.js';   // (23 déc., ebay-gestion) erreurs eBay en clair
+import ecran_ebayGerer from './de/ebayGerer.js';   // (23 déc., ebay-gestion) eBay → Gérer
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3147,4 +3149,6 @@ export default {
   ...ecran_concurrents,
   ...ecran_gestes_23dec,
   ...ecran_msgphoto,
+  ...ecran_ebayErreurs,
+  ...ecran_ebayGerer,
 };

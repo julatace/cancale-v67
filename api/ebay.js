@@ -52,6 +52,7 @@ import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_l
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre, offresDerniereHeure, OFFRES_PAR_HEURE } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
+import { creerGererEbay, fermerSommesArgent, CHEMIN_ETIQUETTES, COMMERCIALES_GERER, ACTIONS_GERER_COMPTA, CREENT_ANNONCE_GERER } from './_lib/ebay-gerer.js';   // (23 déc., lot ebay-gestion) les actions `gerer*`
 import { creerAutomatismesEbay, clientEbay, lectureVendeur, numDeAnnonce, refDe as refCompteAuto } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 import { creerVacancesEbay } from './_lib/ebay-vacances.js';   // (9 déc., lot mode-vacances) le délai d'envoi allongé pendant l'absence, puis remis
 import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international
@@ -2540,6 +2541,25 @@ const analyseEbay=creerAnalyseEbay({fetcher:fetchEbay,accessToken:jetonDe,tradin
 // (28 nov., lot ebay-crm) api/_lib/ebay-crm.js — les commandes rangées de TOUS ses comptes, projetées.
 const lireCommandesCrm=lecteurCommandes({sbUrl:process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co',cle:()=>process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '',portee:porteeEbay,lireComptes,comptesActifs});
 const crmEbay=creerCrmEbay({fetcher:fetchEbay,accessToken:jetonDe,lireDonnee,modifierDonnee,tradingCall,apiOrigin:EBAY_API,lireCommandes:lireCommandesCrm});
+// (23 déc., lot ebay-gestion) eBay → Gérer (api/_lib/ebay-gerer.js) : prix dégressif, offres, refus au prix mini, suivis
+// envoyés par identité, port par pays, boutique, journal, copies, compte pro, analyses (Tout VRM). Les dépendances de la route.
+async function plancherDeSku(sku, ctx, itemId = '') {
+  const lv = await lectureVendeur({ owner: ctx.owner, lireReglageVendeur }).catch(() => ({}));
+  if (!lv || lv.mk === undefined || lv.planchers === undefined) return undefined;
+  const num = numDeAnnonce({ sku: String(sku || ''), itemId: String(itemId || ''), debut: '' }, lv.mk);
+  if (!num) return null;
+  const pd = planchersDit(lv.planchers);
+  if (pd === 'perime') return undefined;
+  if (pd === 'absent') return null;
+  return plancherEbay(lv.planchers, num, majorationDe(lv.majoration, ctx.compte && !ctx.compte.principal && ctx.compte.cle ? String(ctx.compte.cle) : 'principal')) || null;
+}
+const gererEbay = creerGererEbay({ jeton: jetonDe, trading: tradingCall, fetcher: fetchEbay, apiOrigin: EBAY_API, marche: () => marcheCourant(),
+  lireDonnee, modifierDonnee, ligneDe, plancherDeListing: (id, ctx) => plancherOffre(id, ctx), plancherDeSku,
+  transporteurs: (b, ctx) => gestionEbay.transporteurs(b, ctx), expedier: (b, ctx) => gestionEbay.expedier(b, ctx),
+  // Les bordereaux rangés PAR N° DE COMMANDE (e-mail d'eBay, ou pris par l'extension) et leur n° de suivi lu dans le PDF.
+  lireEtiquettes: async (ctx) => { const r = await lireProjection(ctx.owner, CHEMIN_ETIQUETTES); return Array.isArray(r) ? r : null; },
+  listerCopies: async (ctx) => { const r = await lireProjection(ctx.owner, 'app_data?id=like.ebay_copie_*&select=itemId:data->>itemId,titre:data->>titre,at:data->>at,compte:data->>compte,prixC:data->>prixC,photo:data->photos->>0,tronquee:data->>tronquee&order=updated_at.desc&limit=300'); return Array.isArray(r) ? r.map((x) => ({ ...x, at: Number(x.at) || null, prixC: Number(x.prixC) || null, tronquee: x.tronquee === 'true' })) : null; },
+});
 // Le passage des automatismes du CRM, borné (il ne retarde jamais la relecture de plus de 15 s).
 async function passerCrmBorne(ctx){let t;try{return await Promise.race([crmEbay.passer(ctx),new Promise(ok=>{t=setTimeout(()=>ok({fait:false,raison:'delai'}),15000);})]);}catch(_){return {fait:false,raison:'erreur'};}finally{clearTimeout(t);}}
 
@@ -2683,6 +2703,15 @@ async function handleApp(req, res) {
     const pCrm = accCrm ? await planServeur(owner, { proprietaire: accCrm.proprietaire, obligatoire: accCrm.obligatoire }) : null;
     if (!pCrm || pCrm.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'a changé. Réessaie dans un instant." }); return; }
     if (pCrm.plan && droitsDuPlan(pCrm.plan).crm !== true) { res.status(403).json({ ok: false, reason: 'offre-crm', error: 'Le CRM est dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Abonnement.' }); return; }
+  }
+  // (23 déc., lot ebay-gestion — Julien : « 9,99, c'est toutes les automatisations sans IA » ; « ni les analyses ») LES ANALYSES
+  // eBay (courbe d'une annonce, temps de réponse, statistiques) : Tout VRM (19,99 €) et plus — `droitsDuPlan(plan).compta`, la
+  // même ligne que la compta de l'app. Plan lu ICI (jamais du navigateur) ; pas lu ⇒ 503, jamais ouvert.
+  if (ACTIONS_GERER_COMPTA.includes(action) || action === 'stats') {
+    const accC = await accesDeRequete(req);
+    const pC = accC ? await planServeur(owner, { proprietaire: accC.proprietaire, obligatoire: accC.obligatoire }) : null;
+    if (!pC || pC.pasSu) { res.status(503).json({ ok: false, reason: 'pas-su', error: "Je n'ai pas pu lire ton offre : rien n'a été lu. Réessaie dans un instant." }); return; }
+    if (pC.plan && droitsDuPlan(pC.plan).compta !== true) { res.status(403).json({ ok: false, reason: 'offre-compta', error: 'Les analyses sont dans l’offre Tout VRM (19,99 €). Change d’offre dans Paramètres → Abonnement.' }); return; }
   }
   // (21 déc. soir, Julien : « oui eBay aussi à 20 € ») eBAY DANS L'OFFRE : Tout VRM seul (`plateformeDansOffre`, la même règle
   // que l'extension et l'écran). Hors offre, rien de neuf ne part (connexion, publication, prix, promotions, messages…) ;
@@ -2916,7 +2945,11 @@ async function handleApp(req, res) {
       expeditioncreer: (ctx) => expeditionEbay.creer(b, ctx),
       fraisventes: (ctx) => impayesFraisEbay.fraisVentes(b, ctx),
       // (15 nov., eBay complet 2) LECTURE SEULE — api/_lib/ebay-tableau.js.
-      argent: (ctx) => tableauEbay.argent(b, ctx),
+      // (23 déc., lot ebay-gestion — grille de Julien) À 9,99 € : chaque commande en détail, SANS les sommes (frais hors vente
+      // totalisés) — `fermerSommesArgent`. Le plan est lu ICI (jamais du navigateur) ; pas lu ⇒ fermé ; abonné d'avant (plan null) ⇒ ouvert.
+      argent: async (ctx) => { const r = await tableauEbay.argent(b, ctx); if (!r || !r.body || r.body.ok === false) return r;
+        let ouvert = false; try { const acc = await accesDeRequete(req); const p = acc ? await planServeur(owner, { proprietaire: acc.proprietaire, obligatoire: acc.obligatoire }) : null; ouvert = !!(p && !p.pasSu && (p.plan == null || droitsDuPlan(p.plan).compta === true)); } catch (_) { ouvert = false; }
+        return ouvert ? r : { ...r, body: fermerSommesArgent(r.body) }; },
       // (9 déc., lot ebay-paiements-fideles) L'argent EN ATTENTE : retenu (raison, libération lue), prochain versement, derniers — lecture seule.
       paiements: (ctx) => tableauEbay.paiements(b, ctx),
       trafic: (ctx) => tableauEbay.trafic(b, ctx),
@@ -3020,6 +3053,11 @@ async function handleApp(req, res) {
       encherelancer: (ctx) => reglagesVente.enchereLancer(b, ctx),
       faqapercu: (ctx) => faqEbay.apercu(b, ctx),
       faqajouter: (ctx) => faqEbay.ajouter(b, ctx),
+      // (23 déc., lot ebay-gestion) eBay → Gérer : api/_lib/ebay-gerer.js. Les avis reçus (point 31, offre à 9,99 €) passent par le
+      // module du CRM SANS sa porte (`crm*`) : lire, et répondre à un avis négatif ou neutre (RespondToFeedback, SON toucher).
+      ...Object.fromEntries(Object.entries(gererEbay.actions).map(([k, f]) => [k, (ctx) => f(b, ctx)])),
+      gereravis: (ctx) => crmEbay.avis(b, ctx),
+      gererrepondreavis: (ctx) => crmEbay.repondreAvis(b, ctx),
     };
     if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) { res.status(400).json({ ok: false, error: 'action inconnue' }); return; }
     const rc = await resoudreCompte(b.compte, owner);
@@ -3031,14 +3069,14 @@ async function handleApp(req, res) {
     // illisible) ou pas géré par VRM est REFUSÉ : jamais publié en France à la
     // place.
     const marche=marcheDuCompte(rc.compte);
-    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','categories','programmer','relanceverif','relancer','encherefrais','encherelancer','variantesverif','variantespublier','recreer','europeprep','europeverif','europepublier']);
+    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','categories','programmer','relanceverif','relancer','encherefrais','encherelancer','variantesverif','variantespublier','recreer','europeprep','europeverif','europepublier',...CREENT_ANNONCE_GERER]);
     if(creeAnnonce.has(action)&&(!marche||rc.compte.siteInconnu)){
       res.status(!marche?409:503).json({ok:false,reason:!marche?'marche-non-gere':'marche-pas-su',error:!marche
         ?'Ce compte eBay est inscrit sur un site eBay que VRM ne gère pas encore (VRM gère eBay.fr, eBay.co.uk, eBay.com, eBay.de, eBay.it, eBay.es) — rien n\'a été envoyé.'
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['etiquetteretour','etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','retourrevendre','annulervendeur','expeditionmodifier','expeditioncreer']);
+    const commerciales=new Set(['etiquetteretour','etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','retourrevendre','gererrepondreavis','annulervendeur','expeditionmodifier','expeditioncreer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la

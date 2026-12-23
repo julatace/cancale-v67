@@ -78,6 +78,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Un annuncio eBay pubblicato su Vinted', 'Stesso articolo, stesso N°: venduto qui, tolto là.'],
     de: ['Ein eBay-Angebot auf Vinted', 'Gleicher Artikel, gleiche N°: hier verkauft, dort entfernt.'],
   },
+  'ebay-gerer': {
+    en: ['eBay: manage everything in one place', 'Offers, auto-decline at minimum, tracking, shop, log.'],
+    es: ['eBay: gestionarlo todo en un sitio', 'Ofertas, rechazo al mínimo, seguimiento, tienda, registro.'],
+    it: ['eBay: gestisci tutto in un posto', 'Offerte, rifiuto al minimo, tracciamento, negozio, registro.'],
+    de: ['eBay: alles an einem Ort verwalten', 'Angebote, Ablehnung beim Mindestpreis, Sendungen, Shop, Protokoll.'],
+  },
   'publier-deux-sites': {
     en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
     es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],
