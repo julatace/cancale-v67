@@ -121,9 +121,11 @@ Verts : annonce-autonome (44), ia-banc-admin, ia-cinq-idees (72), ia-trois-idees
   prix PROPOSÉ, jamais posé seul, posé par « Prendre ce prix » ; sans ventes ⇒ rien proposé. Mode IA simulé à 1512 :
   le harnais ne chargeait pas `src/abonnement/porteIa.js` (posée par src/main.jsx) ⇒ porte « pas su » ⇒ fermée.
   La marque suit la double lecture du 22 déc. (IA seule ⇒ « à vérifier »).
-- **ia.cjs « ⋯ Outils » vide** : le menu est identique au train 6 ; défaut du BANC (au design natif le menu s'ouvre en
-  feuille par un portail, hors du parent du bouton ; il prenait aussi un bouton masqué). Il lit `[data-outils-annonces]`
-  et écarte les éléments de taille nulle.
+- **ia.cjs « ⋯ Outils » vide** : le menu est identique au train 6 ; défaut du BANC (train 6 compris). « Annonces » est
+  l'écran commun : l'ancien écran Vinted et son ⋯ Outils y sont montés CACHÉS (`CacheSiV2`, taille nulle), le banc
+  cliquait ce bouton invisible. Il ouvre maintenant le menu d'outils MONTRÉ : « Choisir une action » à l'ordinateur
+  (`data-tt-ouvre="action"`), le « ⋯ » de l'en-tête au téléphone (`data-v4-rond="menu"` ⇒ `data-ad-v4-plus-feuille`),
+  écarte les éléments de taille nulle et attend les cartes au lieu d'un délai fixe. Vert au design natif.
 - **Décision de Julien (23 déc., « le 2 oui on garde pour 19 et 24 on fait les deux »)** : IA en ligne gardée pour 19,99 €
   et 24,99 €, en plus de l'IA de Chrome. CLAUDE.md §2.9 porte la nuance ; `audit-ia-sans-cle` §F la juge (droits par
   offre, porte PRÊT, crédits des CGV, confidentialité, palier) avec 9 mutations de plus (24/24 rouges).

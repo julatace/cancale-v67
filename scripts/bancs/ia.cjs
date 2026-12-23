@@ -83,19 +83,26 @@ async function prepare(pg){
 }
 // Ouvre ⋯ Outils (s'il est fermé) et rend ses outils + leur géométrie par
 // rapport à la zone VISIBLE : la fenêtre ET tout ancêtre dont overflow-x coupe.
+// (23 déc., intégration IA) « Annonces » est l'écran COMMUN (AnnoncesEgalite, src/natif/ecrans/Annonces.jsx) ; l'ancien écran
+// Vinted, qui portait « ⋯ Outils » (`data-outils-annonces`), y est monté CACHÉ (`CacheSiV2`, taille nulle) et aucun « écran du
+// site » ne l'ouvre pour Vinted (`ecransMenu` écarte vinted). Le banc cliquait ce ⋯ caché : rien ne s'ouvrait, « 0 outil » (train 6
+// compris : même écran, même banc). Le menu d'outils de l'écran montré est « Actions » (`data-eg-actions` ⇒ feuille
+// `data-eg-menu-actions`), et au tableau « Choisir une action » (src/natif/TableauTravail.jsx : `data-tt-ouvre="action"` ou
+// `data-tt-action-bas` ⇒ `.n-tt-pop-liste[role=menu]`) ; au téléphone (v4) le « ⋯ » de l'en-tête (`data-v4-rond="menu"` ⇒
+// `data-ad-v4-plus-feuille`) ; l'ancien menu reste lu s'il est montré.
 async function ouvreOutils(pg){
   const trouve=await pg.evaluate(()=>{
-    const vis=(x)=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0;}; const b=[...document.querySelectorAll('.vrm-ann-outils > button')].find(vis)||[...document.querySelectorAll('button')].filter(vis).find(x=>/Outils/.test(x.innerText||'')||/^Outils/.test(x.getAttribute('aria-label')||''));
+    const vis=(x)=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0;}; const b=[...document.querySelectorAll('[data-tt-ouvre="action"], [data-tt-action-bas], [data-eg-actions], [data-v4-rond="menu"]')].find(vis)||[...document.querySelectorAll('.vrm-ann-outils > button')].find(vis)||[...document.querySelectorAll('button')].filter(vis).find(x=>/Outils/.test(x.innerText||'')||/^Outils/.test(x.getAttribute('aria-label')||''));
     if(!b) return false; b.click(); return true; });
   await pg.waitForTimeout(500);
   const m=await pg.evaluate(()=>{
-    const vis=(x)=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0;}; const b=[...document.querySelectorAll('.vrm-ann-outils > button')].find(vis)||[...document.querySelectorAll('button')].filter(vis).find(x=>/Outils/.test(x.innerText||'')||/^Outils/.test(x.getAttribute('aria-label')||''));
+    const vis=(x)=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0;}; const b=[...document.querySelectorAll('[data-tt-ouvre="action"], [data-tt-action-bas], [data-eg-actions], [data-v4-rond="menu"]')].find(vis)||[...document.querySelectorAll('.vrm-ann-outils > button')].find(vis)||[...document.querySelectorAll('button')].filter(vis).find(x=>/Outils/.test(x.innerText||'')||/^Outils/.test(x.getAttribute('aria-label')||''));
     // (23 déc.) Le menu porte `data-outils-annonces` ; au design natif (v2) il s'ouvre en FEUILLE par un portail, hors du
     // parent du bouton : le banc ne cherchait que dans le parent et trouvait « 0 outil ». Ses entrées : boutons, liste de tri.
-    const menu=document.querySelector('[data-outils-annonces]');
+    const menu=[...document.querySelectorAll('.n-tt-pop-liste[role="menu"], [data-eg-menu-actions], [data-ad-v4-plus-feuille], [data-outils-annonces]')].find(vis)||null;
     if(!menu&&(!b||!b.parentElement)) return {outils:[]};
     // Un élément de taille nulle (masqué) n'est ni visible ni « coupé » : il est écarté. Le bouton est le ⋯ VISIBLE de la ligne.
-    const outils=(menu?[...menu.querySelectorAll('button, select')]:[...b.parentElement.querySelectorAll('button')].filter(x=>x!==b)).filter(vis);
+    const outils=(menu?[...menu.querySelectorAll('button, select, [role="menuitem"]')]:[...b.parentElement.querySelectorAll('button')].filter(x=>x!==b)).filter(vis);
     return {outils:outils.map(x=>{
       const r=x.getBoundingClientRect(); let gauche=0, droite=innerWidth;
       for(let n=x.parentElement;n&&n!==document.documentElement;n=n.parentElement){
@@ -122,6 +129,7 @@ async function cliqueToutRediger(pg){
   await prepare(pg);
   await pg.goto('http://localhost:4388/?tab=cat_annonces',{waitUntil:'domcontentloaded'});
   await pg.waitForTimeout(4500);
+  await pg.waitForSelector('[data-carte-annonce]',{timeout:20000}).catch(()=>{});   // machine chargée : les cartes, pas un délai fixe
   const ecran=await pg.evaluate(()=>({cartes:document.querySelectorAll('[data-carte-annonce]').length,
     mort:/n'a pas pu s'afficher|Cannot access|is not defined/.test(document.body.innerText||'')}));
   // 1 — ⋯ Outils s'ouvre, liste ses outils, et n'offre plus la rédaction IA.
@@ -187,7 +195,9 @@ async function cliqueToutRediger(pg){
   await prepare(pg390);
   await pg390.goto('http://localhost:4388/?tab=cat_annonces',{waitUntil:'domcontentloaded'});
   await pg390.waitForTimeout(4500);
+  await pg390.waitForSelector('[data-carte-annonce], [data-v4-rond="menu"]',{timeout:20000}).catch(()=>{});
   const menu390=await ouvreOutils(pg390);
+  await pg390.screenshot({path:SC+'/z-ia-390.png'});
   const c1512=coupes(menu1512), c390=coupes(menu390);
   const det=(w,m,c)=>c.length?`${w} px : « ${c[0].txt.slice(0,24)} » ${c[0].left}→${c[0].right} pour une zone visible ${c[0].gauche}→${c[0].droite}`:`${w} px : ${m.outils.length} outil(s) visibles`;
   dit(menu1512.outils.length>0 && menu390.outils.length>0 && c1512.length===0 && c390.length===0,
