@@ -108,6 +108,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Spedizione fuori UE spiegata', 'I documenti, passo per passo, sulla vendita.'],
     de: ['Versand außerhalb der EU erklärt', 'Die Papiere, Schritt für Schritt, beim Verkauf.'],
   },
+  'argent-analyses': {
+    en: ['Money: average basket, stock and turnover', 'One card per question, with its chart.'],
+    es: ['Dinero: ticket medio, stock y rotación', 'Una tarjeta por pregunta, con su gráfico.'],
+    it: ['Soldi: scontrino medio, stock e rotazione', 'Una scheda per domanda, con il suo grafico.'],
+    de: ['Geld: Durchschnittskorb, Bestand und Umschlag', 'Eine Karte pro Frage, mit ihrem Diagramm.'],
+  },
   'publier-deux-sites': {
     en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
     es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],

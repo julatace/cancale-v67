@@ -394,6 +394,7 @@ import ecran_publier_deux from './en/publierDeux.js';   // (23 déc., publier-de
 import ecran_fiche_ebay_23 from './en/ficheEbay23.js';   // (23 déc., fiche eBay)
 import ecran_ebay_fini_22 from './en/ebayFini22.js';   // (22 déc., ebay-fini)   // (22 déc., ebay-plus-22dec)
 import ecran_conseils from './en/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
+import ecran_argent_analyses from './en/argentAnalyses.js';   // (23 déc., lot argent-analyses) Argent › Analyses
 import ecran_gestes_23dec from './en/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
 import ecran_retraits22 from './en/retraits22.js';
 import ecran_ia_cinq from './en/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
@@ -3154,4 +3155,5 @@ export default {
   ...ecran_msgphoto,
   ...ecran_ebayErreurs,
   ...ecran_ebayGerer,
+  ...ecran_argent_analyses,
 };

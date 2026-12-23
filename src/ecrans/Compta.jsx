@@ -83,6 +83,7 @@ import { bornesPeriode as bornesPeriodeExport, raisonUrssaf } from '../exportCom
 import { CLE_JE_VENDS, lireReglageJeVends } from '../profilVendeur.js';
 import { valeurChiffre, raisonCourte, sansCompteSur } from '../design/carteChiffres.js';
 import { questionsArgent } from '../argent.js';
+const AnalysesArgentLazy = lazySur(() => import('../argent/AnalysesArgent.jsx'), { raison: 'fond' });   // (23 déc., lot argent-analyses)
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) le nouveau design, en essai
 import { useAucunCompte } from '../aucunCompte.js';   // (10 déc., bugs iPhone)
 import { VideV4 } from '../natif/v4.jsx';   // (10 déc., bugs iPhone) l'état vide v4
@@ -5710,6 +5711,10 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
         {/* (13 déc., lot compta-estimation — décision de Julien) Chaque année : son reçu, la part ESTIMÉE (ventes finalisées pas encore
             datées, placées au mois de leur vente) et où en est la lecture des dates (src/composants/CaParAnnee.jsx). */}
         {videCompte ? null : <CaParAnnee/>}
+        {/* (23 déc., lot argent-analyses — Julien : « beaucoup plus d'analyses poussées, bien encadré ») La section « Analyses » :
+            une carte par question (panier moyen, bénéfice par article, stock, rotation, offres, jours, sites, pays eBay), sur les
+            règles existantes (src/argent/analyses.js). Chargée à part, sous la ligne de flottaison. */}
+        {videCompte ? null : <React.Suspense fallback={null}><AnalysesArgentLazy liveStats={liveStats} ebayCommandes={ebayCommandes} onNav={onNav}/></React.Suspense>}
         {(() => { const anciens = (<>
         {/* Les quatre réponses : vendu, reçu, bénéfice, à déclarer. Toucher = le détail. */}
         <ArgentQuestions liveStats={liveStats} onNav={onNav} allerVue={allerVue} />
