@@ -1511,6 +1511,20 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools].of8 .of8-parrain summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
   [data-offres-vtools].of8 .of8-pl { display: flex; gap: 8px; }
   [data-offres-vtools].of8 .of8-pl input { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--vf-filet); background: var(--vf-fond); color: var(--vf-encre); font: 15px/1 -apple-system, Inter, system-ui, sans-serif; }
+  /* (23 déc., ext-autonome) Les comptes qui ont une place : une tuile, une rangée par compte (nom · « Libérer »), les places gelées en gris. */
+  [data-offres-vtools].of8 .of8-pl8 { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--vf-fond); box-shadow: inset 0 0 0 1px var(--vf-filet); }
+  [data-offres-vtools].of8 .of8-pl8 h3 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--vf-encre); }
+  [data-offres-vtools].of8 .of8-pll { list-style: none; margin: 6px 0 0; padding: 0; }
+  [data-offres-vtools].of8 .of8-plr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; border-top: 1px solid var(--vf-filet); }
+  [data-offres-vtools].of8 .of8-plr:first-child { border-top: 0; }
+  [data-offres-vtools].of8 .of8-pln { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  [data-offres-vtools].of8 .of8-pln b { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--vf-encre); }
+  [data-offres-vtools].of8 .of8-plg .of8-pln b { color: var(--vf-gris); font-weight: 500; }
+  [data-offres-vtools].of8 .of8-plr small { font-size: 13.5px; color: var(--vf-gris); font-variant-numeric: tabular-nums; }
+  [data-offres-vtools].of8 .of8-plc { flex: 1 1 100%; margin: 4px 0 6px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 13.5px; line-height: 19px; color: var(--vf-encre); }
+  [data-offres-vtools].of8 .of8-plc p { margin: 0 0 8px; }
+  [data-offres-vtools].of8 .of8-plc .outils { display: flex; flex-wrap: wrap; gap: 8px; }
+  [data-offres-vtools].of8 .of8-plc .vu-btn { min-height: 44px; }
   [data-offres-vtools].of8 button:focus-visible, [data-offres-vtools].of8 input:focus-visible, [data-offres-vtools].of8 summary:focus-visible { outline: 2px solid var(--vf-vert); outline-offset: 2px; }
   .of6-carte .of6-voir { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; padding: 0; background: none; border: 0; color: var(--n-encre); font: 600 14px/1.2 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   @keyframes vt6-voile { from { opacity: 0; } }
@@ -9102,7 +9116,23 @@ function vrmVerifVisible(sel) {
     const ferme = !o.paiementOuvert && !o.actif ? `<p class="of8-dit" data-of8-paiement-ferme>${esc(TU('of8_paiement_ferme'))}</p>` : '';
     const etat = of8Etat ? `<p class="of8-r" role="status" data-of8-etat="${of8Etat.ok ? 'ok' : 'ko'}">${esc(of8Etat.texte)}</p>` : '';
     const parrain = !o.actif && o.paiementOuvert ? `<details class="of8-parrain" data-of8-parrain><summary>${esc(TU('of8_parrain'))}</summary><div class="of8-pl"><input type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="${esc(TU('of8_parrain'))}" data-of8-code><button type="button" class="vu-btn of8-b" data-of8-code-ok>${esc(TU('of8_valider'))}</button></div></details>` : '';
-    return tete + retourHtml8(o) + etat + fin + bascule + lanc + ferme + `<ul class="of8-l">${ORDRE8.map((id) => carteOffre8(o, id)).join('')}</ul>` + gerer + parrain;
+    return tete + retourHtml8(o) + etat + fin + bascule + lanc + ferme + `<ul class="of8-l">${ORDRE8.map((id) => carteOffre8(o, id)).join('')}</ul>` + gerer + placesHtml8(o) + parrain;
+  }
+  // (23 déc., ext-autonome, <places-panneau-regle> du fond) LES COMPTES QUI ONT UNE PLACE : chaque compte Vinted qui tient une
+  //    place de SON offre, « Libérer » (SA confirmation, ce qui s'arrête pour ce compte), et chaque place gelée avec le jour où
+  //    elle resservira. Pas su ⇒ une ligne, AUCUN bouton. Sans limite (`undefined`) ⇒ rien. Même règle et mêmes textes que l'app.
+  let of8Lib = null;   // le compte dont la confirmation est ouverte
+  function placesHtml8(o) {
+    const l = o.places;
+    if (l === undefined || (l && !l.places.length && !l.gelees.length)) return '';
+    if (l === null) return `<section class="of8-pl8" data-places="passu"><p class="of8-dit">${esc(TU('pl_passu'))}</p></section>`;
+    const nom = (p) => p.nom || TU('pl_compte', { id: p.compte });
+    const ligne = (p) => {
+      const conf = of8Lib === p.compte ? `<div class="conf5 of8-plc" role="alertdialog" aria-label="${esc(TU('pl_conf_titre', { compte: nom(p) }))}" data-place-confirme="${esc(p.compte)}"><p><b>${esc(TU('pl_conf_titre', { compte: nom(p) }))}</b></p><p>${esc(TU('pl_conf_desc'))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-place-oui="${esc(p.compte)}"${of8EnVol ? ' disabled' : ''}>${esc(TU('pl_conf_ok'))}</button><button type="button" class="vu-btn" data-place-non>${esc(TU('pl_conf_non'))}</button></div></div>` : '';
+      return `<li class="of8-plr" data-place="${esc(p.compte)}" data-place-rang="${Number(p.rang)}"><span class="of8-pln"><b>${esc(nom(p))}</b></span><button type="button" class="vu-btn of8-b" data-place-liberer="${esc(p.compte)}" aria-label="${esc(TU('pl_liberer'))} — ${esc(nom(p))}" aria-expanded="${of8Lib === p.compte}"${of8EnVol ? ' disabled' : ''}>${esc(TU('pl_liberer_court'))}</button>${conf}</li>`;
+    };
+    const gelee = (g) => `<li class="of8-plr of8-plg" data-place-gelee="${Number(g.rang)}"><span class="of8-pln"><b>${esc(TU('pl_gelee'))}</b></span><small>${esc(TU('pl_gelee_le', { date: dateRepart(String(g.jusqua).slice(0, 10)) }))}</small></li>`;
+    return `<section class="of8-pl8" data-places="lu" data-places-n="${l.places.length}" data-places-gelees="${l.gelees.length}"><h3>${esc(TU('pl_groupe'))}</h3><ul class="of8-pll">${l.places.map(ligne).join('')}${l.gelees.map(gelee).join('')}</ul><p class="of8-dit" data-places-regle>${esc(TU('pl_regle'))}</p></section>`;
   }
   function poserFeuilleOffres8() {
     try {
@@ -9148,6 +9178,16 @@ function vrmVerifVisible(sel) {
     sur('[data-of8-essai]', () => {
       if (!of8Essai) { of8Essai = true; poserFeuilleOffres8(); return; }   // SON 2e toucher confirme
       envoiOffres8({ quoi: 'essai', plan: 'pro', confirme: true }, (r) => { of8Essai = false; if (r.ok) { lireOffreApres8(); of8Lire(); } else of8Etat = { ok: false, texte: raisonOffre8(r) }; });
+    });
+    sur('[data-place-liberer]', (b) => { const c = b.getAttribute('data-place-liberer'); of8Lib = of8Lib === c ? null : c; of8Etat = null; poserFeuilleOffres8(); });
+    sur('[data-place-non]', () => { of8Lib = null; poserFeuilleOffres8(); });
+    sur('[data-place-oui]', (b) => {
+      const compte = b.getAttribute('data-place-oui');
+      envoiOffres8({ quoi: 'liberer', compte, confirme: true }, (r) => {
+        of8Lib = null;
+        of8Etat = r && r.issue === 'ok' ? { ok: true, texte: TU('pl_ok', { date: r.libreLe ? dateRepart(String(r.libreLe).slice(0, 10)) : '—' }) } : { ok: false, texte: TU(r && r.issue === 'aucune' ? 'pl_aucune' : 'pl_ko') };
+        if (r && r.issue && r.issue !== 'ko') { of8Lire(); lireOffreApres8(); }
+      });
     });
     sur('[data-of8-code-ok]', () => {
       const code = String((v.querySelector('[data-of8-code]') || {}).value || '').trim();

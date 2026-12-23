@@ -74703,7 +74703,46 @@ async function offresCompteLire() {
     annuleFinPeriode: j.annuleFinPeriode === true, peutGerer: j.peutGerer === true, proprietaire: j.proprietaire === true, configure: j.configure === true,
     paiementOuvert: j.configure === true && j.mentionsCompletes === true && j.prixConforme !== false,
     essaiDispo: j.essaiDispo === true, essaiJours: Number.isInteger(j.essaiJours) ? j.essaiJours : null, essai: j.essaiServeur || null, finEssai: j.finEssai || null,
-    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, retour };
+    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, places: await placesDe(j), retour };
+}
+// ══ (23 déc., ext-autonome) LES PLACES DES COMPTES VINTED, DANS LE PANNEAU <places-panneau-regle> ═══════════════════════════
+//  La MÊME règle que l'app (src/abonnement/places.js `lignesPlaces` / `issueLiberation`, recopiées ici à l'identique et
+//  vérifiées par scripts/audit-ext-autonome.cjs) : ce que le serveur a rendu (`comptesVinted.places` / `gelees`, migrations
+//  064-065) et le NOM de chaque compte tel que l'extension le connaît (jamais une identité devinée). `undefined` = rien à
+//  montrer (sans limite) · `null` = pas su ⇒ AUCUN bouton « Libérer ». Libérer : POST ?mode=liberer-place { compte }, sur
+//  SA confirmation (`confirme`), puis l'offre est relue ; une réponse illisible ⇒ « ko », rien n'est dit fait.
+// </places-panneau-regle>
+const UID_PLACE = /^[1-9][0-9]{0,19}$/;
+function lignesPlacesExt(x, comptes) {
+  const c = x && typeof x === 'object' && x.comptesVinted && typeof x.comptesVinted === 'object' ? x.comptesVinted : null;
+  if (!c || !Number.isInteger(c.plafond)) return undefined;
+  if (!Array.isArray(c.places) || !Array.isArray(c.gelees)) return null;
+  const noms = new Map((Array.isArray(comptes) ? comptes : []).filter((a) => a && a.vinted_user_id != null)
+    .map((a) => [String(a.vinted_user_id), String(a.login || a.username || '').trim()]));
+  const places = c.places.filter((p) => p && UID_PLACE.test(String(p.compte)) && Number.isInteger(p.rang))
+    .map((p) => ({ compte: String(p.compte), nom: noms.get(String(p.compte)) || '', rang: p.rang }));
+  const gelees = c.gelees.filter((g) => g && Number.isInteger(g.rang) && Number.isFinite(Date.parse(g.jusqua || '')))
+    .map((g) => ({ rang: g.rang, jusqua: g.jusqua }));
+  return { plafond: c.plafond, places, gelees };
+}
+function issueLiberationExt(status, corps) {
+  if (status === 200 && corps && corps.ok === true && Number.isInteger(corps.rang) && corps.rang >= 1) return { issue: 'ok', libreLe: typeof corps.libreLe === 'string' ? corps.libreLe : null };
+  if (status === 404 && corps && corps.erreur === 'pas-de-place') return { issue: 'aucune' };
+  return { issue: 'ko' };
+}
+async function placesDe(j) {
+  const accts = await getStoredAccounts({ ouNull: true }).catch(() => null);
+  return lignesPlacesExt(j, Array.isArray(accts) ? accts : []);
+}
+async function libererPlaceExt(msg) {
+  const compte = String((msg && msg.compte) || '');
+  if (!UID_PLACE.test(compte)) return { ok: false, code: 'forme' };
+  if (msg.confirme !== true) return { ok: false, code: 'confirme' };
+  const r = await routeCompteVrm('liberer-place', 'POST', { compte });
+  if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
+  const i = issueLiberationExt(r.status, r.j);
+  if (i.issue !== 'ko') { await oublierOffrePanneau(); await offrePanneau({ frais: true }).catch(() => null); }
+  return { ok: i.issue === 'ok', issue: i.issue, libreLe: i.libreLe || null };
 }
 async function offresCompteCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'lire');
@@ -74745,6 +74784,7 @@ async function offresCompteCarte(msg) {
     try { await chrome.storage.local.set({ [PAIEMENT_RETOUR]: { owner: r.owner, etat: 'essai', plan, vu: o && o.etat === 'lu' ? o.plan : null, at: Date.now() } }); } catch (_) {}
     return { ok: true, essai: true, plan: o && o.etat === 'lu' ? o.plan : null };
   }
+  if (quoi === 'liberer') return libererPlaceExt(msg);
   if (quoi === 'parrain') {
     const code = String((msg && msg.code) || '').trim();
     if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) return { ok: false, code: 'forme' };
