@@ -342,12 +342,10 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
     return { ok: true, status: 200, plan: p.plan, action: d.quota, verifie: true, quota: { utilise: lu, plafond: q.plafond, periode: q.periode } };
   }
   const cleOk = cle && CLE_GESTE.test(String(cle)) ? String(cle) : null;
-  if (ownerV) {
-    const nv = await prendreQuota(ownerV, d.quota, maintenant, cleOk);
-    if (nv === null) return { ok: false, status: 503, plan: planGeste, raison: 'pas-su', message: PHRASES.pasSu };
-    if (nv < 0) return { ok: false, status: 429, plan: planGeste, raison: 'quota', action: d.quota, quota: { utilise: q.plafond, plafond: q.plafond, periode: q.periode }, message: PHRASES.quota(d.quota) };
-  }
-  const n = await prendreQuota(owner, d.quota, maintenant, cle && CLE_GESTE.test(String(cle)) ? String(cle) : null);
+  // Le compteur du compte Vinted d'abord (refusé ⇒ celui du compte VRM n'est pas touché), puis celui du compte VRM.
+  const nV = ownerV ? await prendreQuota(ownerV, d.quota, maintenant, cleOk) : 0;
+  const nO = nV === null || nV < 0 ? nV : await prendreQuota(owner, d.quota, maintenant, cleOk);
+  const n = nO === null || nO < 0 ? nO : Math.max(nO, nV);
   if (n === null) return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
   if (n < 0) return { ok: false, status: 429, plan: p.plan, raison: 'quota', action: d.quota, quota: { utilise: q.plafond, plafond: q.plafond, periode: q.periode }, message: PHRASES.quota(d.quota) };
   return { ok: true, status: 200, plan: p.plan, action: d.quota, quota: { utilise: n, plafond: q.plafond, periode: q.periode } };
@@ -405,7 +403,10 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   const [acc, ligne] = await Promise.all([deps.accesDe(req), deps.ligneDe(req)]);
   if (acc === undefined || ligne === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Je n’ai pas pu lire ton abonnement. Réessaie dans un instant.' });
   if (acc && acc.proprietaire) return repondre(res, 409, { ok: false, raison: 'proprietaire', message: 'Ton compte a déjà tout : rien à essayer.' });
-  if (ligne && ['active', 'trialing', 'past_due'].includes(String(ligne.statut || ''))) return repondre(res, 409, { ok: false, raison: 'deja', message: 'Tu es déjà abonné.' });
+  // (23 déc.) L'abonné EXTENSION en règle (statut `active`) a droit à SON essai de Tout VRM (un par compte VRM et par compte
+  // Vinted, comme tout le monde) ; tout autre abonnement vivant : déjà abonné. Le plan lu de la ligne (`plan`, rangé par le webhook).
+  const abonneExtension = !!ligne && String(ligne.statut || '') === 'active' && ligne.plan === PLAN_EXTENSION;
+  if (ligne && ['active', 'trialing', 'past_due'].includes(String(ligne.statut || '')) && !abonneExtension) return repondre(res, 409, { ok: false, raison: 'deja', message: 'Tu es déjà abonné.' });
   const deja = await lireEssaiSansCarte(u.id);
   if (deja === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'L’essai n’est pas encore ouvert. Réessaie plus tard.' });
   if (deja) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });

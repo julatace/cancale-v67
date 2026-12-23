@@ -44,7 +44,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 const MUTATIONS = [
   ['quota ignoré au plafond', 'api/_lib/offres-serveur.js', '  if (n < 0) return { ok: false, status: 429,', '  if (false) return { ok: false, status: 429,'],
   ['compteur muet ⇒ permis', 'api/_lib/offres-serveur.js', "  if (n === null) return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };", "  if (n === null) return { ok: true, status: 200, plan: p.plan, quota: null };"],
-  ['clé du geste oubliée', 'api/_lib/offres-serveur.js', "  const n = await prendreQuota(owner, d.quota, maintenant, cle && CLE_GESTE.test(String(cle)) ? String(cle) : null);", '  const n = await prendreQuota(owner, d.quota, maintenant, null);'],
+  ['clé du geste oubliée', 'api/_lib/offres-serveur.js', '  const cleOk = cle && CLE_GESTE.test(String(cle)) ? String(cle) : null;', '  const cleOk = null;'],
   ['plan lu de la demande', 'api/_lib/offres-serveur.js', "  const d = await decisionServeur(u.id, acc, sorte, site, {", "  const d = corps && corps.plan === 'pro' ? { ok: true, status: 200 } : await decisionServeur(u.id, acc, sorte, site, {"],
   // (« deux essais sur le même compte » est tenu deux fois : la lecture ET la clé primaire de `essais_sans_carte` ;
   //  retirer l'une laisse l'autre refuser — c'est voulu. On réaffaiblit ici le marquage des AUTRES identités.)

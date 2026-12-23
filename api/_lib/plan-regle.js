@@ -380,7 +380,14 @@ const STATUTS_VIVANTS = Object.freeze(['active', 'trialing', 'past_due']);
 export function planEffectif({ proprietaire = false, obligatoire = false, statut, planAbonnement = null, essai = null, maintenant = Date.now() } = {}) {
   if (proprietaire === true) return PLAN_PRO;
   if (statut === undefined) return null;
-  if (STATUTS_VIVANTS.includes(String(statut || ''))) return planValide(planAbonnement) && planAbonnement !== PLAN_GRATUIT ? planAbonnement : null;
+  if (STATUTS_VIVANTS.includes(String(statut || ''))) {
+    const pa = planValide(planAbonnement) && planAbonnement !== PLAN_GRATUIT ? planAbonnement : null;
+    // (23 déc., Julien : « un abonné à 9,99 qui prend les 3 jours d'essai de 19,99 ») L'abonné EXTENSION en règle peut essayer
+    // Tout VRM : pendant l'essai, les droits de l'essai ; son abonnement continue tel quel (rien prélevé de plus) ; à la fin,
+    // retour SEUL à l'Extension (le plan de son abonnement). Jamais au-dessus d'un autre plan payé.
+    if (String(statut) === 'active' && pa === PLAN_EXTENSION && essaiEnCours(essai, maintenant)) return essai.plan;
+    return pa;
+  }
   if (essaiEnCours(essai, maintenant)) return essai.plan;
   return obligatoire === true ? PLAN_GRATUIT : null;
 }

@@ -27,7 +27,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 
 const MUTATIONS = [
   ['compte d’un autre accepté', "    if (chez && chez !== String(owner)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-autre', message: PHRASES.compteAutre };", ''],
-  ['quota du compte Vinted jamais pris', '    const nv = await prendreQuota(ownerV, d.quota, maintenant, cleOk);', '    const nv = 0;'],
+  ['quota du compte Vinted jamais pris', '  const nV = ownerV ? await prendreQuota(ownerV, d.quota, maintenant, cleOk) : 0;', '  const nV = 0;'],
   ['vérification sans le compteur Vinted', '    const lu = luO === null || luV === null ? null : Math.max(luO, luV);', '    const lu = luO;'],
   ['essai déjà pris ailleurs ignoré', '        if (ailleurs === true) { planGeste = horsEssai; regle = regleVentes({ plan: horsEssai }); }', ''],
   ['registre muet ⇒ permis', "    if (chez === undefined && acc.obligatoire === true && sorte !== 'bordereau') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };", ''],
