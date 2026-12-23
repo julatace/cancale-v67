@@ -186,8 +186,10 @@ const sansCommentaires = (t) => String(t).replace(/\/\*[\s\S]*?\*\//g, '').repla
 
   console.log('— F. Le branchement —');
   const C = sansCommentaires(SRC['ecrans/Comptabilite.jsx']);
-  const iFill = C.indexOf("Prix d'achat à compléter"), iBtn = C.indexOf('data-ticket-ouvrir');
+  const iFill = C.indexOf("Prix d'achat à compléter"), iBtn = iFill > 0 ? C.indexOf('data-ticket-ouvrir', iFill) : -1;
   dit(iFill > 0 && iBtn > iFill && iBtn - iFill < 1500, '« Photo du ticket » est dans la saisie en série (« Prix d’achat à compléter »)');
+  // (22 déc.) Et dans Achats (« ⋯ ») : la même feuille, ouverte par le même état.
+  dit(/achatsOutilsOuverts && dansPlateforme \? <Natif\.Groupe attrs=\{\{ 'data-achats-ticket': '' \}\}>[\s\S]{0,300}onClick=\{\(\) => setTicketOuvert\(true\)\}/.test(C), '« Photo du ticket » est aussi dans Achats (« ⋯ »), la même feuille');
   dit(/const enregistrerTicket = \(ecritures\) => \{[\s\S]{0,400}isCloudReady\(\)/.test(C), 'base pas chargée ⇒ rien n’est écrit');
   dit(/filter\(\(w\) => w && w\.patch && ecritureEncorePermise\(w, numeros\[w\.key\], prixAchatDe\(numeros\[w\.key\], buyByNum\)\)\)/.test(C) && /if \(!ecritureEncorePermise\(w, e, null\)\) continue;/.test(C), 'l’app relit chaque fiche avant d’écrire (et dans la mise à jour)');
   const F = sansCommentaires(SRC['composants/TicketPrixAchat.jsx']);
