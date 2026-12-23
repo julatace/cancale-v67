@@ -25,7 +25,7 @@ const RE_TEL = /(\+\d[\d\s.-]{7,}\d|\b0\d([\s.-]?\d{2}){4}\b)/g;
 
 // Le texte rendu par l'IA, rendu SÛR : sans balise, sans lien / e-mail / téléphone, espaces propres, borné.
 export function nettoyerTexteIa(s, max = DESCRIPTION_IA_MAX) {
-  let t = String(s == null ? '' : s).replace(/<[^>]*>/g, ' ').replace(RE_EMAIL, '').replace(RE_LIEN, '').replace(RE_TEL, '');
+  let t = String(s == null ? '' : s).replace(/<\s*(script|style)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(RE_EMAIL, '').replace(RE_LIEN, '').replace(RE_TEL, '');
   t = t.replace(/\r/g, '').split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   if (t.length > max) { const c = t.slice(0, max); const p = Math.max(c.lastIndexOf('. '), c.lastIndexOf('\n')); t = (p > max * 0.6 ? c.slice(0, p + 1) : c).trim(); }
   return t;
@@ -80,7 +80,8 @@ const REFUS = Object.freeze([
   ['formulaire', /<\s*(form|input|button|select|textarea)\b/i], ['evenement', /\son[a-z]+\s*=/i], ['javascript', /javascript\s*:/i],
   ['lien', /<\s*a\b[^>]*\bhref\s*=/i], ['import', /@import|<\s*link\b|<\s*meta\b|<\s*base\b/i], ['http', /\bsrc\s*=\s*["']?\s*http:/i],
 ]);
+// Seules les BALISES sont jugées (un texte échappé, « &lt;img onerror=… », n'est que du texte affiché).
 export function codeRefuse(html) {
-  const s = String(html == null ? '' : html);
+  const s = (String(html == null ? '' : html).match(/<[^>]*>?/g) || []).join(' ');
   return REFUS.filter(([, re]) => re.test(s)).map(([k]) => k);
 }
