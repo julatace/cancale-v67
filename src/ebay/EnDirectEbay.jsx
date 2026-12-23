@@ -20,6 +20,15 @@ import { Groupe, Rangee, Bouton } from '../natif/index.js';
 const memeJour = (t) => { const a = new Date(Number(t)), b = new Date(); return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
 const quand = (t) => (Number.isFinite(Number(t)) && Number(t) > 0 ? (memeJour(t) ? heureTr(Number(t)) : dateTr(Number(t), { day: 'numeric', month: 'short' }) + ' · ' + heureTr(Number(t))) : '—');
 
+// (23 déc., lot idees-dix) Ce qui est arrivé, en un mot : la sorte (vente, offre, contre-offre, question, retour, litige, fin
+// d'annonce, avis) et, pour un retour ou un avis, son étape ou sa note. PUR, exécuté par le banc.
+export const SORTES_DIRECT = Object.freeze(['vente', 'offre', 'contreoffre', 'message', 'retour', 'litige', 'fin', 'avis']);
+export function sorteTexte(e) {
+  const s = e && SORTES_DIRECT.includes(e.sorte) ? e.sorte : 'message';
+  if (s === 'avis' && e && ['positif', 'neutre', 'negatif'].includes(e.note)) return tr('edirect.avis.' + e.note);
+  return tr('edirect.sorte.' + s);
+}
+
 // L'état à montrer, à partir de la lecture (PUR, exécuté par le banc) :
 //   'lecture' · 'panne' · 'indispo' (clé de signature absente sur le serveur) · 'inconnu' (eBay pas lu) · 'actif' · 'eteint'
 export function etatDirect(l) {
@@ -108,7 +117,7 @@ export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusie
           ? <Rangee titre={tr('edirect.derniere')} valeur={lu.recuLe ? quand(lu.recuLe) : tr('edirect.aucune')} attrs={{ 'data-edirect-recu': lu.recuLe ? '1' : '0' }}/>
           : null}
         {etat === 'actif' && derniers.map((e) => (
-          <Rangee key={(e.sorte || '') + ':' + (e.id || e.at)} titre={e.titre || tr('edirect.sans.titre')} sousTitre={tr('edirect.sorte.' + (['vente', 'offre', 'message'].includes(e.sorte) ? e.sorte : 'message')) + ' · ' + quand(e.at) + (e.sorte === 'vente' && retraitTexte(e.retrait) ? ' · ' + retraitTexte(e.retrait) : '')}
+          <Rangee key={(e.sorte || '') + ':' + (e.id || e.at)} titre={e.titre || tr('edirect.sans.titre')} sousTitre={sorteTexte(e) + ' · ' + quand(e.at) + (e.sorte === 'vente' && retraitTexte(e.retrait) ? ' · ' + retraitTexte(e.retrait) : '')}
             sousLignes={2}
             valeur={e.eur != null ? monnaie(e.eur, 'EUR') : null} attrs={{ 'data-edirect-evenement': e.sorte || '', 'data-edirect-retrait': e.retrait ? (e.retrait.rien ? 'rien' : String((Number(e.retrait.masquer) || 0) + (Number(e.retrait.retirer) || 0))) : '' }}/>
         ))}

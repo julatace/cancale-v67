@@ -66,7 +66,36 @@ export const urlDirect = () => String(process.env.EBAY_DIRECT_URL || 'https://vr
 export function notifObjet(sorte, objet, pseudoCompte) {
   if (sorte === 'vente') return { ...texteVendu(donneesVendu({ site: 'ebay', titre: objet.titre, eur: objet.eur, num: '' })), tag: `vendu-ebay-${objet.id}`, cle: `vendu-ebay-${objet.id}`, url: lienNotif('ventes', { site: 'ebay' }), cat: 'vente', evt: 'vente', site: 'ebay' };
   if (sorte === 'offre') return notifVeille({ sorte: 'offres', id: objet.id, titre: objet.titre, eur: objet.eur, expire: objet.expire || null }, pseudoCompte);
-  return notifVeille({ sorte: 'messages', id: objet.id, titre: objet.titre, extrait: objet.extrait || '' }, pseudoCompte);
+  if (sorte === 'message') return notifVeille({ sorte: 'messages', id: objet.id, titre: objet.titre, extrait: objet.extrait || '' }, pseudoCompte);
+  return notifPlus(sorte, objet);
+}
+
+// (23 déc., lot idees-dix) LES ÉVÉNEMENTS EN PLUS : un texte court, la famille de préférences existante (`cat`), un tag
+// par objet (la même étape ne sonne jamais deux fois ; plusieurs à la fois se GROUPENT par famille dans sendPushToAll,
+// réglage « Regrouper »). Jamais le pseudo ni le texte de l'acheteur. Rend null pour une sorte inconnue (rien ne sonne).
+const TITRES_PLUS = {
+  retour: { ouvert: 'Retour demandé sur eBay', renvoye: 'Retour renvoyé par l’acheteur', arrive: 'Retour arrivé chez toi', ebay: 'Retour transmis à eBay',
+    clos: 'Retour clos sur eBay', attend: 'eBay attend ta réponse (retour)', retard: 'Réponse en retard (retour)', remboursement: 'Remboursement attendu (retour)' },
+  litige: { ouvert: 'Demande ouverte sur eBay', ebay: 'Litige transmis à eBay', clos: 'Litige clos sur eBay', attend: 'Réponds au litige eBay' },
+  fin: { invendue: 'Annonce eBay terminée sans vente', suspendue: 'eBay a suspendu une annonce' },
+  avis: { positif: 'Avis positif reçu sur eBay', neutre: 'Avis neutre reçu sur eBay', negatif: 'Avis négatif reçu sur eBay', 'pas-su': 'Avis reçu sur eBay' },
+};
+export function notifPlus(sorte, objet) {
+  const o = objet || {};
+  const id = String(o.id || '');
+  if (!id) return null;
+  if (sorte === 'contreoffre') {
+    return { title: 'Contre-offre sur eBay', body: [o.titre, o.eur != null ? `${o.eur} €` : ''].filter(Boolean).join(' · ') || 'Réponds dans VRM',
+      cat: 'offre', evt: 'offre', site: 'ebay', tag: `ebay-offre-${id}`, cle: `ebay-offre-${id}`, url: lienNotif('ventes', { site: 'ebay', section: 'offres' }), ...(o.expire ? { echeance: o.expire } : {}) };
+  }
+  const t = TITRES_PLUS[sorte];
+  if (!t) return null;
+  const cle = sorte === 'avis' ? (o.note || 'pas-su') : (o.etape || '');
+  const title = t[cle] || (sorte === 'retour' ? 'Retour mis à jour sur eBay' : sorte === 'litige' ? 'Litige mis à jour sur eBay' : sorte === 'fin' ? 'Annonce eBay terminée' : t['pas-su']);
+  const cat = sorte === 'avis' ? (o.note === 'negatif' || o.note === 'neutre' ? 'avis' : 'vente') : sorte === 'fin' && o.etape === 'invendue' ? 'enligne' : 'vente';
+  const url = sorte === 'fin' ? lienNotif('annonces', { site: 'ebay' }) : lienNotif('ventes', { site: 'ebay', section: 'agent' });
+  const lettre = { retour: 'retour', litige: 'litige', fin: 'fin', avis: 'avis' }[sorte];
+  return { title, body: o.titre || 'Ouvre VRM pour voir', cat, site: 'ebay', tag: `ebay-${lettre}-${id}`, cle: `ebay-${lettre}-${id}`, url };
 }
 
 // Le corps BRUT (la signature porte sur le texte reçu) : le flux s'il est encore lisible, sinon ce que la
