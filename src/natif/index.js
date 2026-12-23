@@ -21,6 +21,7 @@ import './boutons-parfaits.css';   // (15 déc., « version finale ») chaque bo
 import './revolut.css';   // (21 déc., niveau Revolut) Aujourd'hui, Ventes, Annonces : relief, rayons, chiffre qui roule — EN DERNIER
 import './touches-couleur.css';   // (23 déc., décision de Julien) les petites touches sauge · glacier · sable — jamais un aplat
 import './mouvement-v5.css';   // (23 déc.) les 5 règles du mouvement (vidéo de Julien) : 200–300 ms, sortie à 70 %, depuis le toucher
+import './listes-cartes.css';   // (23 déc.) Ventes et Achats au téléphone en petites cartes
 import './origineToucher.js';   // (23 déc.) le point touché, pour la règle 3
 
 export { poserIcone, iconePosee, Glyphe, GLYPHES } from './icones.jsx';
