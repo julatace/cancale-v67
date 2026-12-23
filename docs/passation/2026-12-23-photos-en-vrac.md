@@ -101,6 +101,10 @@ Ce qu'il faut en retenir, sans arrondir :
 - `audit-robot-conseiller` : `src/serie/vrac/Vrac.jsx` ajouté aux endroits permis du robot ; `audit-traduction` vert ;
   Quoi de neuf : `photos-en-vrac` (5 langues).
 - Mesure de vitesse dans le banc (navigateur logiciel, machine partagée) : 70 photos analysées en 15 à 38 s.
+- Résultats : 390-clair 55 verts / 0 rouge ; passage complet (5 apparences) 254 verts, les 5 rouges d'alors corrigés depuis (attente
+  de la publication au téléphone, fermeture avant l'écriture du brouillon) ; `--prouve` 10/10 sur ce 390-clair vert.
+- ⚠️ `budget-vitesse` : NON conclu (coupé à 40 min, machine partagée surchargée). Aucun chemin de démarrage touché (App.jsx
+  inchangé, Serie chargée à la demande) ; seules les chaînes `se.vrac.*` s'ajoutent au dictionnaire. À relancer au train.
 
 ## Reste à faire
 - (d) par l'IA en ligne : une sorte serveur « même article ? » (voir plus haut).
