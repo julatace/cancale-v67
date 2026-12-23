@@ -56,6 +56,7 @@ const termes={
  modeles:'modele texte description annonce',
  'sms-colis':'sms mondial relay casier colis vinted go pickup',
  'carte-merci':'carte remerciement merci colis',
+ 'format-colis':'format colis taille petit moyen grand envoi',
  langue:'langue anglais english espagnol italien allemand traduction',
  apparence:'apparence sombre clair nuit theme couleur',
  sombre:'sombre nuit noir theme',

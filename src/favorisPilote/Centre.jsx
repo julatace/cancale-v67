@@ -12,6 +12,7 @@ import { tr, nombre, localeCourante } from '../i18n/index.js';
 import { Groupe, Rangee, Vignette, Segmente, Feuille, ChampRecherche, LogoSite, Bouton, Pourquoi, Vide } from '../natif/index.js';
 import { FC_FILTRES_DEFAUT, FC_MAX, FC_SITES, filtrerPersonnes, filtrerArticles, articlesFavoris, basculerChoix, toutSelectionner, choisirArticle, gesteRaison } from './centre.js';
 import { heureCourte } from './pilote.js';
+import { allerOnglet } from '../guides/premiereFois.js';   // (22 déc.) un écran vide mène au geste
 import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : un favori capté pas encore vu
 
 const PAGE = 40;
@@ -224,7 +225,8 @@ export default function Centre({ personnes, autres, lecture = false, pasSu = fal
     <div className="vfc-liste" data-fc-liste={vue}>
       {lecture && !liste.length ? <Groupe attrs={{ 'aria-hidden': 'true', 'data-fc-squelette': '' }}>{[0, 1, 2, 3].map((i) => <Rangee key={i} vignette={<Vignette taille={44}/>} titre={'\u00a0'} sousTitre={'\u00a0'}/>)}</Groupe> : null}
       {pasSu && !liste.length ? <Vide phrase={tr('fc.pasSu')} detail={tr('fc.pasSuDetail')}/> : null}
-      {vide && !pasSu ? <Vide phrase={personnes.length ? tr('fc.videFiltre') : tr('fc.vide')} detail={personnes.length ? '' : tr('fc.videDetail')}/> : null}
+      {vide && !pasSu ? <Vide phrase={personnes.length ? tr('fc.videFiltre') : tr('fc.vide')} detail={personnes.length ? '' : tr('fc.videDetail')}
+        action={personnes.length ? null : <Bouton variante="teinte" onClick={() => allerOnglet('annonces')} attrs={{ 'data-vide-geste': 'annonces' }}>{tr('gpf.vide.annonces')}</Bouton>}/> : null}
       {liste.length ? <Groupe attrs={{ 'data-fc-groupe': vue }}>{liste.slice(0, montre).map(vue === 'personnes' ? ligneP : ligneA)}</Groupe> : null}
       {liste.length > montre ? <div className="vfc-plus"><button type="button" className="sb-touche" data-fc-plus="" onClick={() => setMontre((m) => m + PAGE)}>{tr('fc.plus', { n: liste.length - montre })}</button></div> : null}
       {vue === 'personnes' && lignesSites.length ? (

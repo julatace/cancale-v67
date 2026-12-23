@@ -5,6 +5,6 @@ export default {
   "vak.prix.incertain": "Amount uncertain in Kops",
   "vak.prix.absent": "Amount not read in Kops",
   "vak.prix.lot": "Bundle: enter the price",
-  "vak.cache.offre": "Kops purchases hidden ({n}): €20 plan",
+  "vak.cache.offre": "Kops purchases hidden ({n}): All of VRM plan",
   "vak.cache.pasSu": "Kops purchases hidden ({n}): plan not read",
 };

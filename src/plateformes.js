@@ -102,15 +102,9 @@ export const ongletSansDonnee = (site, onglet) => {
 //   vestiaire → `compte` (l'id du compte relevé par l'extension).
 // Un compte connu de l'identité mais sans nom lu ⇒ son identifiant court
 // (« n° 8442aaaa »), jamais un nom deviné ; aucune identité ⇒ ''.
-const idLbc = (v) => String(v == null ? '' : v).trim().replace(/^lbc-account:/i, '');
-export function identiteCompteVente(site, vente) {
-  const v = vente || {};
-  if (site === 'vinted') { const u = v._acc && v._acc.vinted_user_id != null ? String(v._acc.vinted_user_id) : (v.accountId != null ? String(v.accountId) : ''); return u; }
-  if (site === 'leboncoin') return idLbc(v.account);
-  if (site === 'ebay') return v._compte ? String(v._compte) : (v.orderId || v.id ? 'principal' : '');
-  if (site === 'vestiaire') return v.compte != null && /^[\w-]{1,40}$/.test(String(v.compte)) ? String(v.compte) : '';
-  return '';
-}
+// (22 déc.) La règle d'identité vit dans src/identiteCompteVente.js (importée telle quelle par le serveur aussi).
+import { idLbc, identiteCompteVente } from './identiteCompteVente.js';
+export { identiteCompteVente };
 export function nomCompteVente(site, vente, annuaire) {
   const id = identiteCompteVente(site, vente);
   if (!id) return '';

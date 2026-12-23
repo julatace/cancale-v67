@@ -20,7 +20,7 @@ const UID = '11111111-2222-3333-4444-555555555555';
 const SESSION_BANC = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: UID, email: 'vendeuse@exemple.test' } };
 const CODE = 'K7MQ4RZP', LIEN = 'https://vrm.center/r/' + CODE;
 const ABO = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prix: { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month' }, prixConforme: true, statut: 'active', finPeriode: new Date(Date.now() + 20 * 864e5).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: require('./_prix-offres.cjs').ESSAI_JOURS, prixAbonnement: { montant: PX.PRO.montant, devise: 'eur', intervalle: 'month', texte: PX.PRO.texte } };
-const REGLE = { pourcent: 20, remise: 10, joursOfferts: 7, seuilCentimes: 5000, delaiJours: 14 };
+const REGLE = { pourcent: 20, remise: 10, seuilCentimes: 5000, delaiJours: 14 };
 const mois = (k) => { const d = new Date(); const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - k, 15)); return t.toISOString().slice(0, 7); };
 const PAR_MOIS = Array.from({ length: 12 }, (_, i) => { const k = 11 - i; const c = [0, 0, 0, 0, 0, 0, 339, 339, 678, 1017, 1356, 877][i]; return { mois: mois(k), centimes: c, n: Math.round(c / 339) }; });
 const HISTO = [
@@ -44,7 +44,7 @@ const FILLEULS = [
 ];
 const POTENTIEL = { estimation: true, moisCentimes: 738, siTousCentimes: 738 + 399 + 339, nPayants: 2, nPossibles: 2 };
 const PARRAIN = {
-  ok: true, installe: true, ouvert: true, code: CODE, modeTest: false, moisCentimes: PX.PRO.centimes, semaineCentimes: 396, regle: REGLE, nom: 'Julie',
+  ok: true, installe: true, ouvert: true, code: CODE, modeTest: false, moisCentimes: PX.PRO.centimes, regle: REGLE, nom: 'Julie',
   suivi: { inscrits: 4, payes: 3, moisOfferts: 1, enAttente: 0 },
   filleuls: [{ rang: 1, inscritLe: '2026-10-02', etat: 'offert' }, { rang: 2, inscritLe: '2026-10-09', etat: 'paye' }, { rang: 3, inscritLe: '2026-11-02', etat: 'paye' }, { rang: 4, inscritLe: '2026-11-20', etat: 'inscrit' }],
   filleul: null, gains: { installe: true, mode: 'credit', iban: null, chiffres: CHIFFRES, filleuls: FILLEULS, potentiel: POTENTIEL },

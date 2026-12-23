@@ -184,9 +184,9 @@ export function Viseur({ ouvert, etiquette, depart = null, onPrise = null, onFer
               </div>
             </div>) : null}
         </div>
-        <div ref={refBande} className="stu-bande" role="list" aria-label={tr('stu.bande')} data-stu-bande={String(n)}>
+        <div ref={refBande} className="stu-bande" role="group" aria-label={tr('stu.bande')} data-stu-bande={String(n)}>
           {Array.from({ length: cases }, (_, i) => (i < n
-            ? <button key={prises[i].cle} type="button" role="listitem" className={'stu-fente' + (i === revoir ? ' is-on' : '')} onClick={() => setRevoir(i === revoir ? -1 : i)} aria-label={tr('ea.photoN', { n: i + 1 })} aria-pressed={i === revoir ? 'true' : 'false'} data-stu-photo-bande={String(i + 1)}>
+            ? <button key={prises[i].cle} type="button" className={'stu-fente' + (i === revoir ? ' is-on' : '')} onClick={() => setRevoir(i === revoir ? -1 : i)} aria-label={tr('ea.photoN', { n: i + 1 })} aria-pressed={i === revoir ? 'true' : 'false'} data-stu-photo-bande={String(i + 1)}>
                 <img src={prises[i].url} alt="" draggable="false"/></button>
             : <span key={'v' + i} className="stu-fente is-vide" aria-hidden="true" data-stu-fente-vide=""/>))}
         </div>

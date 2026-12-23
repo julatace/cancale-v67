@@ -146,7 +146,7 @@ export default {
   "compta.tableur": "Foglio di calcolo",
   "compta.registres": "Registri",
   "compta.periodeRegistres": "Periodo dei registri",
-  "compta.livreRecettes": "Libro degli incassi",
+  "compta.livreRecettes": "Registro delle entrate",
   "compta.registreAchats": "Registro degli acquisti",
   "compta.monComptable": "Per il mio commercialista",
   "compta.zipTableurRecap": "Uno zip: foglio di calcolo, riepilogo PDF e fatture.",

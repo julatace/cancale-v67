@@ -24,6 +24,7 @@ import { carteAMontrer } from '../premiersPas/regle.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau } from '../parcoursNouveau/regle.js';
 import { SITES_MES_SITES, LIENS_MES_SITES, CLE_MES_SITES, etatSite, etatExtension, gesteSite, sousTitreSite, entreeAMontrer, sitesARelier } from './regle.js';
 import './mes-sites.css';
+import { usePlateformesOuvertes } from '../plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
 
@@ -144,10 +145,14 @@ function RangeeSite({ x, ext, telephone, maintenant, relire }) {
 export function EcranMesSites({ comptesVinted, ecarte }) {
   useLangue();
   const s = useMesSites({ comptesVinted, ecarte });
+  const pf = usePlateformesOuvertes();
   const plateformes = (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null;
   // Ses sites d'abord (« Où vends-tu ? »), dans l'ordre fixe ; les autres dessous. Chaque site a SA place : rien ne bouge.
-  const siens = SITES_MES_SITES.filter((x) => !plateformes || plateformes.includes(x));
-  const autres = SITES_MES_SITES.filter((x) => !siens.includes(x));
+  // (22 déc.) Une plateforme fermée à ce compte : en dernier, « Bientôt », sa marque, AUCUN geste.
+  const ouverts = SITES_MES_SITES.filter((x) => !pf.estBientot(x));
+  const bientot = SITES_MES_SITES.filter((x) => pf.estBientot(x));
+  const siens = ouverts.filter((x) => !plateformes || plateformes.includes(x));
+  const autres = ouverts.filter((x) => !siens.includes(x));
   const relies = SITES_MES_SITES.filter((x) => s.etats[x].etat === 'relie' || s.etats[x].etat === 'arouvrir').length;
   const rangee = (k) => <RangeeSite key={k} x={s.etats[k]} ext={s.ext} telephone={s.telephone} maintenant={s.maintenant} relire={s.relire}/>;
   return (
@@ -155,6 +160,9 @@ export function EcranMesSites({ comptesVinted, ecarte }) {
       {/* Pas d'en-tête « Tes sites » : il répétait le grand titre « Mes sites ». */}
       <Groupe attrs={{ 'data-ms-groupe': 'siens' }}>{siens.map(rangee)}</Groupe>
       {autres.length ? <Groupe titre={tr('ms.g.autres')} attrs={{ 'data-ms-groupe': 'autres' }}>{autres.map(rangee)}</Groupe> : null}
+      {bientot.length ? <Groupe titre={tr('pf.bientot.groupe')} attrs={{ 'data-ms-groupe': 'bientot' }}>{bientot.map((k) => <Rangee key={k}
+        icone={<span className="ms-logo" data-ms-logo={k} aria-hidden="true"><MarqueSite site={k} taille={20} forme="serree" ton="encre"/></span>}
+        titre={nomMarqueSite(k)} fin={<Pastille>{tr('pf.bientot')}</Pastille>} attrs={{ 'data-ms-site': k, 'data-plateforme-bientot': k }}/>)}</Groupe> : null}
       <Pourquoi>{tr('ms.pourquoi')}</Pourquoi>
     </Page>
   );
@@ -164,7 +172,10 @@ export function EcranMesSites({ comptesVinted, ecarte }) {
 function CarteLue({ comptesVinted, onMasquer }) {
   useLangue();
   const s = useMesSites({ comptesVinted });
-  const plateformes = (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null;
+  const pf = usePlateformesOuvertes();
+  // (22 déc.) Jamais « relie ton compte » pour une plateforme « Bientôt » : la liste ne garde que les plateformes ouvertes.
+  const plateformes0 = (lirePlateformes(load(CLE_PLATEFORMES, null)) || {}).sites || null;
+  const plateformes = plateformes0 ? plateformes0.filter((x) => !pf.estBientot(x)) : plateformes0;
   if (!entreeAMontrer({ etats: s.etats, plateformes })) return null;
   const manque = sitesARelier(s.etats, plateformes);
   const noms = manque.map(nomMarqueSite);

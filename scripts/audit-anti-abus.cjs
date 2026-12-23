@@ -16,6 +16,14 @@
 //   P1  « notification d'essai » : 3 par minute, puis 429 ;   P2 un autre vendeur servi ;
 //   V1  renouvellement des jetons Vinted : 6 par minute, puis 429 ;   V2 autre vendeur servi.
 //
+//   F1  (22 déc.) la photo d'une annonce relue pour la page (`mode=photo`) : 120 par minute par vendeur, puis 429 —
+//       et le 121e appel ne sort PAS vers le CDN ;   F2 un autre vendeur est servi ;
+//   T1  (22 déc.) une écriture du serveur dans `app_data` dont une LIGNE dépasse 20 Mo n'est pas envoyée : 413, code
+//       PT413, une phrase en français ; la base n'a rien reçu ;   T2 la même en PATCH ;
+//   T3  une écriture ordinaire (1 Mo) passe, et une écriture de plusieurs lignes moyennes dont le TOTAL dépasse 20 Mo
+//       passe aussi (seule une ligne est bornée) ;   T4 une autre table n'est pas touchée par ce plafond ;
+//   T5  le plafond est celui du brouillon de la base (même chiffre, même code PT413).
+//
 //  Données inventées. `--prouve` : chaque mutation (le frein retiré) rougit (§6.1).
 //  Lancer : node scripts/audit-anti-abus.cjs [--prouve]
 // ════════════════════════════════════════════════════════════════════════════
@@ -31,6 +39,11 @@ const MUTATIONS = {
   'essai push sans débit': [['api/push.js', "{ const d = prendreDebit('push-test', contexteVendeur.getStore()?.owner); if (!d.ok) return refuserTropVite(res, d); }", '']],
   'refresh sans débit': [['api/vinted-refresh.js', "{ const d = prendreDebit('vinted-refresh', u.id); if (!d.ok) return refuserTropVite(res, d); }", '']],
   'débit des routes à session retiré': [['api/_lib/debit-vendeur.js', "  relais: { parMinute: 10, parHeure: 60 },", '']],
+  'photo sans débit': [['api/compte.js', "{ const d = prendreDebit('photo', vendeur.id); if (!d.ok) return refuserTropVite(res, d); }", '']],
+  'photo au débit large (1000/min)': [['api/_lib/debit-vendeur.js', "photo: { parMinute: 120, parHeure: 1500 },", "photo: { parMinute: 1000, parHeure: 15000 },"]],
+  'ligne app_data sans plafond': [['api/_lib/fetch-delai.js', "{ const trop = ligneAppDataTropGrosse(url, options); if (trop) return refusLigneTropGrosse(trop); }", '']],
+  'plafond jugé sur le corps entier': [['api/_lib/fetch-delai.js', "  for (const l of lignes) {\n    if (!l || typeof l !== 'object') continue;", "  return { id: null, octets: total };\n  for (const l of lignes) {\n    if (!l || typeof l !== 'object') continue;"]],
+  'plafond relevé à 200 Mo': [['api/_lib/fetch-delai.js', "export const LIGNE_APP_DATA_OCTETS_MAX = 20 * 1024 * 1024;", "export const LIGNE_APP_DATA_OCTETS_MAX = 200 * 1024 * 1024;"]],
 };
 
 if (process.argv.includes('--prouve')) prouver(__filename, R, MUTATIONS);
@@ -103,6 +116,48 @@ else {
     vrai(cv.every((c) => c !== 429 && c !== 401) && propre429(vr), 'V1 renouvellement des jetons Vinted en boucle : 6 par minute, puis un 429 propre', `${resume(cv)} puis ${vr.code}`);
     const v2 = await refresh(2);
     vrai(v2.code !== 429 && v2.code !== 401, 'V2 … un autre vendeur est servi', String(v2.code));
+
+    // ── F1-F2 : la photo d'une annonce (route à session, trafic sortant) ────
+    vider();
+    const branche = preparer(B);
+    const photo = (i) => appeler(B, 'compte', { method: 'POST', query: { mode: 'photo' }, headers: { ...session(i), 'content-type': 'application/json' }, body: { url: 'https://images1.vinted.net/t/banc/f800/1.jpeg' } }, 'photo');
+    const cf = [];
+    for (let i = 0; i < 120; i++) cf.push((await photo(1)).code);
+    const sortiesAvant = branche.sorties.length;
+    const fr = await photo(1);
+    vrai(cf.every((c) => c !== 429 && c !== 401) && propre429(fr) && branche.sorties.length === sortiesAvant, 'F1 un vendeur qui demande des photos en boucle : 120 par minute, puis un 429 propre, et rien ne sort vers le CDN', `${resume(cf)} puis ${fr.code} ; sorties après le refus : ${branche.sorties.length - sortiesAvant}`);
+    const f2 = await photo(2);
+    vrai(f2.code !== 429 && f2.code !== 401, 'F2 … un autre vendeur est servi', String(f2.code));
+
+    // ── T1-T5 : une ligne `app_data` a une taille maximale (le seul `fetch` du serveur) ──
+    const FD = await import(path.join(R, 'api', '_lib', 'fetch-delai.js'));
+    let recus = 0;
+    const r1 = B.repondre;
+    B.repondre = async (q) => { if (/\/rest\/v1\//.test(q.url) && q.method !== 'GET') recus++; return r1(q); };
+    const MO = 1024 * 1024;
+    const grosse = 'x'.repeat(21 * MO);
+    const ecrire = (corps, method = 'POST', table = 'app_data') => FD.fetchAvecDelai(`${B.url}/rest/v1/${table}${method === 'POST' ? '?on_conflict=owner,id' : '?owner=eq.' + B.owners[1] + '&id=eq.banc_gros'}`, { method, headers: { apikey: B.cleService, Authorization: 'Bearer ' + B.cleService, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(corps) });
+    const lire413 = async (r) => { let j = null; try { j = await r.json(); } catch (_) {} return { code: r.status, j }; };
+    recus = 0;
+    const t1 = await lire413(await ecrire({ owner: B.owners[1], id: 'banc_gros', data: { texte: grosse } }));
+    vrai(t1.code === 413 && t1.j && t1.j.code === 'PT413' && /trop gros/.test(String(t1.j.message)) && recus === 0, 'T1 une ligne de plus de 20 Mo (POST) n\'est pas envoyée : 413, PT413, une phrase, la base n\'a rien reçu', `${t1.code} ${JSON.stringify(t1.j).slice(0, 120)} ; reçus par la base : ${recus}`);
+    recus = 0;
+    const t2 = await lire413(await ecrire({ data: { texte: grosse } }, 'PATCH'));
+    vrai(t2.code === 413 && t2.j && t2.j.code === 'PT413' && recus === 0, 'T2 … la même en PATCH', `${t2.code} ; reçus : ${recus}`);
+    recus = 0;
+    const moyen = 'y'.repeat(MO);
+    const t3a = await ecrire({ owner: B.owners[1], id: 'banc_moyen', data: { texte: moyen } });
+    const lot = Array.from({ length: 25 }, (_, k) => ({ owner: B.owners[1], id: 'banc_lot_' + k, data: { texte: moyen } }));
+    const t3b = await ecrire(lot);
+    vrai(t3a.status !== 413 && t3b.status !== 413 && recus === 2, 'T3 une écriture ordinaire (1 Mo) passe ; 25 lignes de 1 Mo (25 Mo en tout) passent aussi : seule une LIGNE est bornée', `${t3a.status} · ${t3b.status} ; reçus : ${recus}`);
+    recus = 0;
+    const t4 = await ecrire({ owner: B.owners[1], id: 'banc_autre', data: { texte: grosse } }, 'POST', 'vinted_accounts');
+    vrai(t4.status !== 413 && recus === 1, 'T4 une autre table n\'est pas jugée par ce plafond', `${t4.status} ; reçus : ${recus}`);
+    B.repondre = r1;
+    let brouillon = '';
+    try { const fs = require('fs'); const d = path.join(R, 'supabase', 'brouillons'); const f = fs.readdirSync(d).find((x) => /-anti-abus\.sql$/.test(x)); brouillon = f ? fs.readFileSync(path.join(d, f), 'utf8') : ''; } catch (_) {}
+    const plafondBase = (/select\s+(\d+)::bigint/.exec(brouillon) || [])[1];
+    vrai(Number(plafondBase) === FD.LIGNE_APP_DATA_OCTETS_MAX && /errcode = 'PT413'/.test(brouillon), 'T5 le plafond du serveur est celui du brouillon de la base (même chiffre, même code)', `serveur ${FD.LIGNE_APP_DATA_OCTETS_MAX} · base ${plafondBase}`);
 
     console.log(`\n${ko ? '❌' : '✅'} ${ok}/${ok + ko} contrôles`);
     process.exit(ko ? 1 : 0);

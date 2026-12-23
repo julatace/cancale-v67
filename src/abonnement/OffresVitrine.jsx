@@ -4,7 +4,7 @@
 //  démarrage (audit-francais-differe). Les règles restent celles de PlansSoloPro.jsx et d'api/_lib/plan-regle.js.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
+import { PRIX_ANNUEL_CENTIMES } from '../../api/_lib/plan-regle.js';   // (22 déc., 19 h 45) 99,99 / 199,99 / 249,99 €
 import { montantCourt, annuelDe } from './PlansSoloPro.jsx';
 import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre } from './offresInclus.js';
 import { LigneQuotas } from './LigneQuotas.jsx';   // (22 déc., D8, fusion de main) les compteurs du Gratuit sur SA rangée
@@ -22,7 +22,7 @@ import { ESSAI_JOURS as ESSAI_JOURS_PUBLIC } from '../accueil-reglages.js';
 // choisir (`choix`, `onChoix`). Abonné : sa rangée porte « Ton offre » ; l'autre, `onChanger(plan)`.
 // `quotas` : les compteurs du Gratuit (« 3/5 ce mois-ci »), posés sous sa rangée.
 export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 'mensuel', quotas = null }) {
-  const plan = x && (x.plan === 'pro' || x.plan === 'extension') ? x.plan : null;
+  const plan = x && ['pro', 'extension', 'illimite'].includes(x.plan) ? x.plan : null;   // (22 déc.) + 25 €
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
   const choisir = !plan && typeof onChoix === 'function';
   const gratuitActuel = !!(x && x.plan === 'gratuit');
@@ -31,7 +31,7 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
     const an = cle !== 'gratuit' && formule === 'annuel' && annuelDe(x, cle);
     return (
       <div className="vrm-plan-offre-prix" data-prix={cle} data-prix-centimes={c} data-prix-formule={cle === 'gratuit' ? undefined : (an ? 'annuel' : 'mensuel')}>
-        <span className="vrm-plan-montant">{montantCourt(an ? c * MOIS_PAYES_ANNUEL : c)}</span>
+        <span className="vrm-plan-montant">{montantCourt(an ? PRIX_ANNUEL_CENTIMES[cle] : c)}</span>
         {cle === 'gratuit' ? null : <span className="vrm-plan-par">{tr(an ? 'vitrine.parAn' : 'vitrine.parMois')}</span>}
       </div>
     );

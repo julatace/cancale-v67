@@ -4,8 +4,12 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_adminStats from './fr/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
+import ecran_plateformesBientot from './fr/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
+import ecran_pays_22dec from './fr/pays.js';   // (22 déc., international-22dec) le pays du vendeur
 import ecran_captes_nouveaux from './fr/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_vueEnsemble from './fr/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
+import ecran_guidesPremiereFois from './fr/guidesPremiereFois.js';   // Les guides « la première fois » (22 déc.)
 import ecran_admin_vinted from './fr/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './fr/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './fr/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
@@ -115,6 +119,8 @@ import ecran_ebayAccompagnement from './fr/ebayAccompagnement.js';   // (9 déc.
 import ecran_ebayFicheTexte from './fr/ebayFicheTexte.js';   // (9 déc., lot ebay-fiche-texte)
 import ecran_notifSites from './fr/notifSites.js';   // (17 déc.) « Notifications au choix »
 import ecran_notifChoix from './fr/notifChoix.js';   // (20 déc.) « Tes notifications »
+import ecran_bilanPartage from './fr/bilanPartage.js';   // (22 déc.) « Mon mois avec VRM »
+import ecran_pauseVacances from './fr/pauseVacances.js';   // (22 déc.) « Tout en pause »
 import ecran_publierGuide from './fr/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './fr/serie.js';   // (21 déc., lot publier-serie)
 import ecran_atelierVente from './fr/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
@@ -138,6 +144,7 @@ import ecran_etat_comptes from './fr/etatComptes.js';   // (5 déc., sante-compt
 import ecran_premiersPas from './fr/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './fr/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './fr/agir.js';
+import ecran_secours from './fr/secours.js';   // (22 déc.) le mode secours
 import ecran_messages_favoris from './fr/messagesFavoris.js';   // (21 déc.) Messages et favoris dans Messages
 import ecran_favoris_pilote from './fr/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
 import ecran_contre_offre from './fr/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
@@ -155,7 +162,8 @@ import ecran_revueUx from './fr/revueUx.js';   // (23 nov.) revue UX   // (22 no
 import ecran_lotachat from './fr/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
 import ecran_ext5438 from './fr/ext5438.js';   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './fr/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
-import ecran_stats_vendeur from './fr/statsVendeur.js';   // (19 déc., stats-vendeur) « Mes chiffres »
+import ecran_stats_vendeur from './fr/statsVendeur.js';
+import ecran_stats_automatismes from './fr/statsAutomatismes.js';   // (22 déc.) « Mes automatismes »   // (19 déc., stats-vendeur) « Mes chiffres »
 import ecran_argentQuestions from './fr/argentQuestions.js';   // (4 déc.) Argent : un onglet = une question
 import ecran_argentVisuel from './fr/argentVisuel.js';   // (24 nov.) Argent, Messages, Paramètres visuels   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
 import ecran_visuelJeu from './fr/visuelJeu.js';   // (24 nov.) le langage « jeu vidéo »   // (23 nov.) « Vinted a agi » regroupée
@@ -171,6 +179,7 @@ import ecran_achats_colis from './fr/achatsColis.js';
 import ecran_retraits21 from './fr/retraits21.js';
 import ecran_import_achats_csv from './fr/importAchatsCsv.js';   // (3 déc.) importer les achats d'un autre outil (CSV)
 import ecran_achats_kops from './fr/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
+import ecran_achats_plateformes from './fr/achatsPlateformes.js';   // (22 déc.) Achats : filtres en tuiles, relier chaque plateforme
 import ecran_arrive_a from './fr/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
 import ecran_kops_messages from './fr/kopsMessages.js';   // (18 déc.) Messages : Kops par compte
 import ecran_kops_retours from './fr/kopsRetours.js';   // (21 déc.) Kops : litiges, retours, bordereaux de retour
@@ -220,6 +229,7 @@ import ecran_finition from './fr/finition.js';   // (15 nov.) la finition écran
 import ecran_parametres from './fr/parametres.js';   // (15 nov.) Paramètres rangés en dix catégories
 import ecran_numeros_nouvelles from './fr/numeros-nouvelles.js';   // (15 nov.) Les nouvelles annonces sans N°
 import ecran_republie_telephone from './fr/republie-telephone.js';   // (15 nov.) Republiée dans l'app Vinted   // (15 nov.) Les nouvelles annonces sans N°
+import ecran_ia_trois_idees from './fr/iaTroisIdees.js';   // (22 déc.) les trois conseils de l’IA : arnaque, meilleur moment, meilleure photo
 import ecran_securite_ventes from './fr/securite-ventes.js';   // (15 nov.) Sécurité des ventes : arnaque, où vendre, anneau
 import ecran_aide_decision from './fr/aide-decision.js';   // (16 nov.) Aide à la décision : contre-offre, reste, envoi, argent qui dort
 import ecran_parcours_nouveau from './fr/parcoursNouveau.js';   // (15 nov.) le parcours d'un nouveau, « Nouveaux comptes », le suivi d'un signalement   // (15 nov.) Paramètres rangés en dix catégories
@@ -303,6 +313,7 @@ import ecran_prio_recherche from './fr/prioRecherche.js';   // (21 nov., lot pri
 import ecran_roles_comptes from './fr/rolesComptes.js';   // (20 nov., lot bleam-suite)   // (20 nov., lot arrivee-scan)
 import ecran_stock_etiquetage from './fr/stockEtiquetage.js';   // (19 nov., lot stock-etiquetage)   // (17 nov.) le Stock « Ranger » en séance (nouveau design)
 import ecran_premier_lancement from './fr/premierLancement.js';   // (21 déc.) premier lancement en 4 étapes, places des comptes
+import ecran_premier_resultat from './fr/premierResultat.js';   // (22 déc.) « Ton premier résultat », avant l'offre
 import ecran_demarrage from './fr/demarrage.js';   // (20 nov.) « Bien démarrer » et « Tout va bien ? » en rangées
 import ecran_ux_reglages from './fr/uxReglages.js';   // (21 nov.) Paramètres, e-mails, écrans vides, « Nouveau », « Bien démarrer » sur Aujourd'hui
 import ecran_natif from './fr/natif.js';
@@ -348,11 +359,15 @@ import ecran_v4Argent from './fr/v4Argent.js';
 import ecran_statsQuestions from './fr/statsQuestions.js';
 import ecran_ongletsChoix from './fr/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
 import ecran_ebayConnexion from './fr/ebayConnexion.js';
+import ecran_urssafPrecompte from './fr/urssafPrecompte.js';
+import ecran_comptePro from './fr/comptePro.js';
 import ecran_fluide from './fr/fluide.js';   // (9 déc.) fluidité : tirer pour actualiser, hors ligne
 import ecran_rendus_sites from './fr/rendusSites.js';   // (15 déc.) la marque unique d'un site, ses états, l'aperçu
 import ecran_coherence from './fr/coherence.js';   // (11 déc.) la garde de cohérence des données
 import ecran_recap_pdf_entree from './fr/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 import ecran_indicateur_extension from './fr/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_retraits22 from './fr/retraits22.js';
+import ecran_ia_cinq from './fr/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -684,6 +699,15 @@ export default {
   "auth.cgu.2": "conditions d’utilisation",
   "auth.cgu.3": " et tu as pris connaissance de la ",
   "auth.cgu.4": "politique de confidentialité",
+  "auth.majeur.case": "J’ai 18 ans ou plus",
+  "auth.majeur.requis": "Coche « J’ai 18 ans ou plus » : VRM est réservé aux majeurs.",
+  "auth.cgu.mails": "Quelques e-mails de conseils : désinscription en un clic.",
+  "abo.resilierDirect": "Résilier mon abonnement",
+  "cv.afficherCarte": "Afficher la carte",
+  "cv.afficherCarte.pourquoi": "Le fond de carte vient d’OpenFreeMap.",
+  "paiement.recap.mois": "{prix} par mois, renouvelé chaque mois jusqu’à résiliation.",
+  "paiement.recap.an": "{prix} par an, renouvelé chaque année jusqu’à résiliation.",
+  "paiement.recap.suite": "Le paiement se valide sur la page suivante (Stripe).",
   "auth.champ.email": "Adresse e-mail",
   "auth.champ.emailPlaceholder": "toi@exemple.fr",
   "auth.champ.facultatif": "(facultatif)",
@@ -790,7 +814,7 @@ export default {
   "auth.lier.extension": "Connecte-toi ici : l’extension {navigateur} se connecte aussi, rien à taper.",
   "auth.parrain.offertPar": "Offert par {nom}",
   "auth.parrain.offertVendeur": "Offert par un vendeur VRM",
-  "auth.parrain.texte": "−10 % sur ton 1er mois de VRM et 1 semaine offerte à ton premier paiement.",
+  "auth.parrain.texte": "3 jours offerts, puis −10 % le 1er mois.",
   "auth.parrain.texteConnexion": "Déjà un compte ? Connecte-toi : le parrainage est réservé aux nouveaux comptes.",
   "auth.lier.pasOuverte": "La connexion avec {nom} n’est pas encore ouverte sur VRM. Connecte-toi ici avec ton e-mail et ton mot de passe VRM : l’extension sera connectée en même temps.",
   "auth.lier.pasVerifie": "Je n’ai pas pu vérifier la connexion avec {nom}. Réessaie les moyens de connexion ci-dessous, ou connecte-toi avec ton e-mail : l’extension sera connectée en même temps.",
@@ -2180,6 +2204,8 @@ export default {
   "delai.aria.envoiEstime": {"one": "Environ {n} jour pour l’envoyer (date estimée), vers le {date}", "other": "Environ {n} jours pour l’envoyer (date estimée), vers le {date}"},
   "horsligne.badge": "Hors ligne",
   "horsligne.badge.vuA": "Dernières informations captées à {heure}",
+  "horsligne.badge.donnees": "données de {heure}",
+  "horsligne.badge.donneesJour": "données du {jour} à {heure}",
   "horsligne.coque.vuInconnu": "Hors ligne · dernier état gardé sur cet appareil",
   "horsligne.coque.envoi": { one: "Envoi de {n} geste…", other: "Envoi de {n} gestes…" },
   "horsligne.coque.envoyes": "Envoyés ✓",
@@ -2775,6 +2801,8 @@ export default {
   ...ecran_serie,
   ...ecran_notifSites,
   ...ecran_notifChoix,
+  ...ecran_bilanPartage,
+  ...ecran_pauseVacances,
   ...ecran_ebayRetourVideo,
   ...ecran_photoPreuve,
   ...ecran_espaceEbay,
@@ -2845,6 +2873,7 @@ export default {
   ...ecran_argentVisuel,
   ...ecran_argentQuestions,
   ...ecran_stats_vendeur,
+  ...ecran_stats_automatismes,
   ...ecran_cloture_simple,
   ...ecran_argent_simple,
   ...ecran_observation,
@@ -2856,6 +2885,7 @@ export default {
   ...ecran_connexions_ext,
   ...tout_supprimer,
   ...ecran_agir,
+  ...ecran_secours,
   ...ecran_favoris_pilote,
   ...ecran_messages_favoris,
   ...ecran_messagesPro,
@@ -2890,6 +2920,7 @@ export default {
   ...ecran_roles_comptes,
   ...ecran_demarrage,
   ...ecran_premier_lancement,
+  ...ecran_premier_resultat,
   ...ecran_ux_reglages,
   ...ecran_natif,
   ...ecran_menu_onglets,
@@ -2925,6 +2956,7 @@ export default {
   ...ecran_achats_colis,
   ...ecran_retraits21,
   ...ecran_achats_kops,
+  ...ecran_achats_plateformes,
   ...ecran_arrive_a,
   ...ecran_kops_capte,
   ...ecran_venteArrivee,
@@ -2971,6 +3003,8 @@ export default {
   ...ecran_statsQuestions,
   ...ecran_ongletsChoix,
   ...ecran_ebayConnexion,
+  ...ecran_urssafPrecompte,
+  ...ecran_comptePro,
   ...ecran_fluide,
   ...ecran_rendus_sites,
   ...ecran_coherence,
@@ -3012,12 +3046,14 @@ export default {
   ...ecran_mentor,
   ...ecran_espace_carre,
   ...ecran_captes_nouveaux,
+  ...ecran_retraits22,
   ...ecran_colis_couverture,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
   ...ecran_adminTechnique,
   ...ecran_stock_a_ranger,
+  ...ecran_pays_22dec,
   ...ecran_scanner_filigrane,
   ...ecran_scanner_colis,
   ...ecran_mes_sites,
@@ -3028,9 +3064,14 @@ export default {
   ...ecran_parametresPropres,
   ...ecran_automatismes_clairs,
   ...ecran_vueEnsemble,
+  ...ecran_adminStats,
+  ...ecran_plateformesBientot,
   ...ecran_admin_vinted,
   ...ecran_premiersPasSites,
+  ...ecran_guidesPremiereFois,
   ...ecran_demos,
   ...ecran_fete_vente,
   ...ecran_indicateur_extension,
+  ...ecran_ia_trois_idees,
+  ...ecran_ia_cinq,
 };

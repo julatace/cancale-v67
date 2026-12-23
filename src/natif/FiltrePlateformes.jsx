@@ -12,7 +12,7 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { Puce } from './Puce.jsx';
 import { LogoSite } from './LogoSite.jsx';
 import { nomPlateforme } from '../plateformes.js';
-import { TOUTES, lireChoixPlateforme, ecrireChoixPlateforme, lireChoixCompte, ecrireChoixCompte, lireChoixComptes, ecrireChoixComptes, sitesDuChoix, choixDesSites, lireRangement, ecrireRangement, nomSiteOuOutil } from '../filtrePlateforme.js';
+import { TOUTES, lireChoixPlateforme, ecrireChoixPlateforme, lireChoixCompte, ecrireChoixCompte, lireChoixComptes, ecrireChoixComptes, sitesDuChoix, choixDesSites, lireRangement, ecrireRangement, nomSiteOuOutil, OUTILS_ACHAT } from '../filtrePlateforme.js';
 import { Feuille } from './Feuille.jsx';
 import { Groupe } from './Groupe.jsx';
 import { Rangee } from './Rangee.jsx';
@@ -231,10 +231,11 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   };
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
   const nT = Number.isFinite(total) ? total : null;
-  const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
+  // (22 déc.) Un OUTIL (Kops, V-Tools) lit des achats déjà comptés sous Vinted : il n'entre ni dans la somme ni dans « un article sur deux sites ».
+  const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && !OUTILS_ACHAT.includes(o.cle) && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
   // (17 déc., annonces-filtres) `plusieursFixe` : l'écran décide sur ses nombres SANS filtre, pour que la ligne ne vienne ni ne parte
   // quand une marque est cochée (la liste ne bouge pas).
-  const plusieurs = typeof plusieursFixe === 'boolean' && !ensemble ? plusieursFixe : Number.isFinite(nT) && sites.filter((o) => !o.pasLu).length > 1 && sommeSites > nT;
+  const plusieurs = typeof plusieursFixe === 'boolean' && !ensemble ? plusieursFixe : Number.isFinite(nT) && sites.filter((o) => !o.pasLu && !OUTILS_ACHAT.includes(o.cle)).length > 1 && sommeSites > nT;
   // La ligne s'aligne sur les pilules : elle reprend le retrait de la rangée (il change d'un écran à l'autre).
   const [retrait, setRetrait] = React.useState(null);
   React.useLayoutEffect(() => {

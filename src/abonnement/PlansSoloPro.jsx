@@ -16,6 +16,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { PLATEFORMES_EXTENSION } from '../../api/_lib/plan-regle.js';   // (23 déc.) dérivées de la liste « Bientôt »
 import { comptesHorsPlan, venteHorsPlan, OFFRES, PLATEFORMES, NOMS_PLATEFORMES_SOLO, plateformeValide, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
 import { abonnementPublie, publierAbonnement, suivreAbonnement } from './etatAbonnement.js';
 import { reglePlanCourante, suivrePlan } from './planVentes.js';
@@ -58,9 +59,10 @@ function useRegle() {
 }
 
 // Envoie le choix au serveur (qui vérifie tout) ; rend { ok, message }.
-export async function choisirPlateforme(plateforme, enTete) {
+// (22 déc., grille) `confirme` : SON toucher confirmé (exigé par le serveur pour les offres à 10 € et 20 €).
+export async function choisirPlateforme(plateforme, enTete, { confirme = false } = {}) {
   try {
-    const r = await fetch('/api/compte?mode=compte-vendeur', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(enTete ? enTete() : {}) }, body: JSON.stringify({ plateforme }) });
+    const r = await fetch('/api/compte?mode=compte-vendeur', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(enTete ? enTete() : {}) }, body: JSON.stringify({ plateforme, ...(confirme ? { confirme: true } : {}) }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok && j && j.ok && j.plateformeSolo) {
       const x = abonnementPublie();
@@ -72,16 +74,19 @@ export async function choisirPlateforme(plateforme, enTete) {
 }
 
 // Les quatre pastilles de plateforme : UN toucher choisit. `attendre` : un changement trop tôt ⇒ les autres éteintes.
-export function Pastilles({ valeur, onChange, attendre, desactive, logos = false }) {
+// (22 déc.) `liste` : les plateformes proposées (10 € et 20 € : celles ouvertes aux clients ; défaut : les quatre).
+export function Pastilles({ valeur, onChange, attendre, desactive, logos = false, liste = PLATEFORMES }) {
   return (
     <div className={logos ? 'vrm-plan-pf vrm-plan-pf-logos' : 'vrm-plan-pf'} role="radiogroup" aria-label={tr('plans20.plateformeAria')} data-plateformes="">
-      {PLATEFORMES.map((p) => {
+      {liste.map((p) => {
         const coche = valeur === p;
+        // (23 déc., train 6) Une plateforme « Bientôt » (hors `PLATEFORMES_EXTENSION`, dérivée de la liste « Bientôt ») ne se choisit pas.
+        const bientot = !PLATEFORMES_EXTENSION.includes(p) && !coche;
         return (
-          <button type="button" role="radio" aria-checked={coche} key={p} className="vrm-plan-pf-choix" data-plateforme={p} data-coche={coche ? '' : undefined}
-            disabled={desactive || (!!attendre && !coche)} onClick={(e) => { e.stopPropagation(); if (!coche) onChange(p); }}
-            aria-label={nomP(p)} title={logos ? nomP(p) : undefined}>
-            <LogoSite site={p} taille={logos ? 20 : 16}/>{logos ? null : <span aria-hidden="true">{NOM_COURT[p] || nomP(p)}</span>}
+          <button type="button" role="radio" aria-checked={coche} key={p} className="vrm-plan-pf-choix" data-plateforme={p} data-coche={coche ? '' : undefined} data-plateforme-bientot={bientot ? '' : undefined}
+            disabled={desactive || bientot || (!!attendre && !coche)} onClick={(e) => { e.stopPropagation(); if (!coche && !bientot) onChange(p); }}
+            aria-label={bientot ? `${nomP(p)} · ${tr('pf.bientot')}` : nomP(p)} title={logos ? (bientot ? `${nomP(p)} · ${tr('pf.bientot')}` : nomP(p)) : undefined}>
+            <LogoSite site={p} taille={logos ? 20 : 16}/>{logos ? null : <span aria-hidden="true">{NOM_COURT[p] || nomP(p)}{bientot ? <small> · {tr('pf.bientot')}</small> : null}</span>}
           </button>
         );
       })}

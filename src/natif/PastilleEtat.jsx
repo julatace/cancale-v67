@@ -11,10 +11,12 @@ import { createPortal } from 'react-dom';
 
 // (17 déc.) `detail` : le détail dit AU TOUCHER (la ligne reste courte, jamais coupée à 390) ; le texte devient un bouton de 44 px
 // qui déplie une seconde ligne (qui, elle, passe à la ligne). `onToucher` : appelé à chaque toucher (« relancer l'envoi »).
-export function PastilleEtat({ icone = null, texte = '', sous = '', action = null, attrs = null, role = 'status', detail = '', onToucher = null }) {
+export function PastilleEtat({ icone = null, texte = '', sous = '', sousLigne = false, action = null, attrs = null, role = 'status', detail = '', onToucher = null }) {
   const [ouvert, setOuvert] = React.useState(false);
   if (typeof document === 'undefined' || !document.body) return null;
-  const ligne = <><b>{texte}</b>{sous ? <span> · {sous}</span> : null}</>;
+  // (22 déc., hors-ligne-22dec) `sousLigne` : la précision sur SA ligne, sous le titre (« Hors ligne » / « données de 14:32 ») —
+  // sur une seule ligne, à 390 px, l'heure était coupée par les points de suspension, à côté de « Recharger ».
+  const ligne = <><b>{texte}</b>{sous ? (sousLigne ? <span className="n-v4-pastille-sous">{sous}</span> : <span> · {sous}</span>) : null}</>;
   return createPortal(
     <div className="n-v4-pastille" role={role} aria-live="polite" data-pastille-ouverte={detail && ouvert ? '' : undefined} {...(attrs || {})}>
       {icone ? <span className="n-v4-pastille-ic" aria-hidden="true">{icone}</span> : null}

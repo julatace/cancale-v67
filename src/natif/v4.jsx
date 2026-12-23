@@ -190,7 +190,9 @@ export function BoutonBlanc({ icone = null, onClick = null, attrs = null, childr
 export function VideV4({ titre, ligne = '', bouton = '', icone = null, onClick = null, attrs = null }) {
   return (
     <div className="n-v4-vide" {...(attrs || {})}>
-      {titre ? <p className="n-v4-vide-titre">{titre}</p> : null}
+      {/* (22 déc., accessibilite-22dec) Un <div>, pas un <p> grossi (axe « p-as-heading », Stock au téléphone) : l'état vide n'ouvre
+          aucune section, il ne prend pas de niveau de titre (le plan des titres de l'écran reste celui de son h1). */}
+      {titre ? <div className="n-v4-vide-titre">{titre}</div> : null}
       {ligne ? <p className="n-v4-vide-ligne">{ligne}</p> : null}
       {bouton ? <BoutonBlanc icone={icone} onClick={onClick} attrs={{ 'data-v4-vide-geste': '' }}>{bouton}</BoutonBlanc> : null}
     </div>
@@ -242,7 +244,7 @@ export function PhotosQuatre({ children, attrs = null, attente = false, pied = n
   const enfants = React.Children.toArray(children).slice(0, 4);
   return (
     <>
-      <div className="n-v4-photos" role="list" {...(attrs || {})}>
+      <div className="n-v4-photos" role="group" {...(attrs || {})}>
         {/* (17 déc., revue du coordinateur : un 4e carré gris vide à côté de 3 ventes) Lue, une case sans vente n'est PAS rendue : 3 ventes
             = 3 cases (la grille garde ses 4 pistes, les cases leur taille) ; le squelette (`attente`) seul tient les 4 places. */}
         {attente ? [0, 1, 2, 3].map((k) => enfants[k] || <span key={'v' + k} className="n-v4-ph n-v4-ph-vide" aria-hidden="true"/>) : enfants}
@@ -378,10 +380,10 @@ export function SilhouetteV4() {
   if (vendReel() !== 'sneakers') return <svg className="n-v4-silhouette" viewBox="0 0 40 20" aria-hidden="true" data-v4-forme="carton"><path d="M10 7l3-4h14l3 4v12H10z"/></svg>;
   return <svg className="n-v4-silhouette" viewBox="0 0 40 20" aria-hidden="true"><path d="M2 16c6 0 9-9 15-9 3 0 4 3 9 4 5 1 12 1 12 5z"/></svg>;
 }
-export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attrs = null }) {
+export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attrs = null, reduire = false }) {   // (22 déc.) `reduire` : la plus petite taille connue qui suffit
   const [ko, setKo] = React.useState(false);
   React.useEffect(() => { setKo(false); }, [src]);
-  const [nette, surCharge] = usePhotoNette(src, taille);
+  const [nette, surCharge] = usePhotoNette(src, taille, { reduire });
   const style = taille ? { width: taille, height: taille, ...(rayon != null ? { borderRadius: rayon } : {}) } : (rayon != null ? { borderRadius: rayon } : undefined);
   return (
     <span className={cx('n-v4-vig', !taille && 'n-v4-vig-plein')} style={style} data-v4-vig={src && !ko ? 'photo' : 'vide'} {...(attrs || {})}>
@@ -393,8 +395,8 @@ export function VignetteV4({ src = '', alt = '', taille = 50, rayon = null, attr
 // (9 déc., Aujourd'hui v4) « Par site » : une pastille par site (logo + nombre), chacune se touche (Ventes filtré sur ce site).
 export function RangeeSites({ sites = [], libelle = '', onChoisir = null, attrs = null }) {
   return (
-    <div className="n-v4-sites" role="list" aria-label={libelle} {...(attrs || {})}>
-      {sites.map((s) => <button key={s.cle} type="button" role="listitem" className="n-v4-site" onClick={() => onChoisir && onChoisir(s.cle)} aria-label={s.libelle} data-v4-site={s.cle}>{s.icone}{s.texte}</button>)}
+    <div className="n-v4-sites" role="group" aria-label={libelle} {...(attrs || {})}>
+      {sites.map((s) => <button key={s.cle} type="button" className="n-v4-site" onClick={() => onChoisir && onChoisir(s.cle)} aria-label={s.libelle} data-v4-site={s.cle}>{s.icone}{s.texte}</button>)}
     </div>
   );
 }

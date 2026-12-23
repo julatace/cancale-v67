@@ -41,7 +41,8 @@
 .vt-pastille { flex: 0 0 auto; padding: 4px 10px; border-radius: 999px; background: var(--vt-teinte); color: var(--vt-lien); font-size: 13px; font-weight: 600; }
 
 .vt-offres { display: grid; grid-template-columns: 1fr; gap: 16px; }
-@media (min-width: 860px) { .vt-offres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 640px) { .vt-offres { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1100px) { .vt-offres { grid-template-columns: repeat(4, minmax(0, 1fr)); } }   /* (22 déc.) quatre offres : 0, 10, 20, 25 € */
 .vt-offre { position: relative; border-radius: 12px; padding: 28px 24px 26px; background: var(--vt-carte); box-shadow: none; display: flex; flex-direction: column; animation: vt-monte .5s cubic-bezier(.2,.8,.2,1) both; }
 .vt-offre-pro { background: var(--vt-encre-carte); color: #F5F5F7; --vt-gris: rgba(235,235,245,.68); --vt-filet: rgba(255,255,255,.14); overflow: hidden; }   /* (18 déc.) plus de décalage de 80 ms : les deux offres montent ENSEMBLE (src/CLAUDE.md : stagger ≤ 15 ms ; banc accueil-nouveaux T2 « côte à côte ») */
 .vt-offre-pro::after { content: ""; position: absolute; inset: auto -20% -40% auto; width: 70%; height: 70%; background: radial-gradient(circle, rgba(244, 244, 245,.35), transparent 70%); pointer-events: none; }
@@ -54,6 +55,8 @@
 .vt-phrase { margin: 16px 0 0; font-size: 17px; line-height: 1.42; }
 .vt-supplement { margin: 8px 0 0; font-size: 15px; color: var(--vt-gris); }
 .vt-inclus { list-style: none; margin: 20px 0 0; padding: 16px 0 0; border-top: .5px solid var(--vt-filet); display: grid; gap: 10px; }
+.vt-offre-cta { margin-top: auto; align-self: stretch; }
+.vt-inclus { margin-bottom: 20px; }
 .vt-inclus li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.35; }
 .vt-inclus svg { flex: 0 0 auto; margin-top: 2px; color: var(--vt-accent); }
 .vt-offre-pro .vt-inclus svg { color: #F4F4F5; }
@@ -62,7 +65,7 @@
 .vt-h2 { margin: 0 0 18px; font-size: clamp(28px, 5vw, 40px); line-height: 1.08; font-weight: 700; letter-spacing: -.028em; }
 .vt-note { margin: 12px 0 0; font-size: 15px; color: var(--vt-gris); }
 .vt-tableau { background: var(--vt-carte); border-radius: 12px; box-shadow: none; padding: 4px 0; }
-.vt-rangee { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px 18px; position: relative; font-size: 15px; line-height: 1.35; align-items: center; }
+.vt-rangee { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(4, minmax(0, 1fr)); gap: 10px; padding: 14px 18px; position: relative; font-size: 15px; line-height: 1.35; align-items: center; }
 .vt-rangee + .vt-rangee::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; height: .5px; background: var(--vt-filet); }
 .vt-rangee-tete { font-size: 13px; font-weight: 600; color: var(--vt-gris); padding-top: 12px; padding-bottom: 8px; }
 .vt-rangee [role="rowheader"] { font-weight: 600; }
@@ -90,5 +93,5 @@
 .vt-ligne-etat { display: block; margin: 14px auto 0; max-width: 40em; font-size: 15px; line-height: 1.4; text-align: center; color: var(--vt-gris); }
 .vt-ligne-etat + .vt-ligne-etat { margin-top: 4px; }
 .vt-rangee [role="rowheader"] { overflow-wrap: normal; word-break: normal; hyphens: auto; }
-@media (max-width: 520px) { .vt-rangee { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); } .vt-rangee [role="rowheader"] { font-size: 12.5px; } }
+@media (max-width: 520px) { .vt-rangee { grid-template-columns: minmax(0, 1.1fr) repeat(4, minmax(0, 1fr)); gap: 6px; padding: 12px 10px; font-size: 12.5px; } .vt-rangee [role="rowheader"] { font-size: 12.5px; } }
 .vt-h2-essai { text-wrap: balance; }

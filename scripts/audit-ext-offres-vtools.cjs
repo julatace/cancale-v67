@@ -36,8 +36,8 @@ function juger(fichiers, planOffres) {
   const carte = /class="vt6" data-offres-vtools data-upsell=/.test(b), rangee = /class="vt6-l" data-offres-vtools data-upsell=/.test(b);
   res.push([carte && rangee, 'X2 la carte et la rangée de proposition portent data-offres-vtools', { carte, rangee }]);
   const m = /const PRIX_OFFRES6 = \{ extension: (\d+), pro: (\d+) \}/.exec(b);
-  const ext = Number((/PRIX_EXTENSION_CENTIMES = (\d+)/.exec(planOffres) || [])[1]) / 100, pro = Number((/PRIX_PRO_CENTIMES = (\d+)/.exec(planOffres) || [])[1]) / 100;
-  res.push([!!m && Number(m[1]) === ext && Number(m[2]) === pro, `X3 les prix du panneau = plan-offres.js (${ext} € / ${pro} €)`, m && m.slice(1)]);
+  const ext = Number((/PRIX_EXTENSION_CENTIMES = (\d+)/.exec(planOffres) || [])[1]), pro = Number((/PRIX_PRO_CENTIMES = (\d+)/.exec(planOffres) || [])[1]);   // (22 déc.) en centimes
+  res.push([!!m && Number(m[1]) === ext && Number(m[2]) === pro, `X3 les prix du panneau = plan-offres.js (${ext} c / ${pro} c)`, m && m.slice(1)]);
   return res;
 }
 

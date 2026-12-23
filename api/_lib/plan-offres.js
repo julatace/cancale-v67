@@ -4,6 +4,8 @@
 //  La page d'accueil publique ne lit que les noms, les phrases, les montants et les limites :
 //  ce petit module, sans la règle des plans (plan-regle.js les ré-exporte à
 //  l'identique — une seule source, pour l'app, le serveur, l'accueil, les bancs et les audits).
+//  ⚠️⚠️⚠️ 22 déc. 2026, 19 h 45 (Julien : « tous les prix un centime de moins ») : 9,99 / 19,99 / 24,99 € par mois, 99,99 / 199,99 / 249,99 € par an.
+//  ⚠️⚠️⚠️ 22 déc. 2026 (Julien) : 10 € une plateforme sans IA · 20 € une plateforme, tout VRM · 25 € Vinted et eBay (`illimite`).
 //  ⚠️⚠️ 21 déc. 2026, DÉCISION FINALE de Julien (remplace 20/25, 9,99/19,99 et 10/15/20) — TROIS offres, aucune autre :
 //    · Gratuit (0 €) : 1 compte Vinted relié à l'extension ; 5 republications et 10 messages aux favoris PAR MOIS ;
 //      VRM en aperçu (tout flouté) ; ses nouvelles ventes Vinted continuent de s'enregistrer ;
@@ -15,15 +17,27 @@
 //  L'année = 10 × le mois (100 €, 200 € — confirmé par Julien le 20 déc.).
 // Les montants, en centimes : LA valeur (api/compte.js `PRIX_PRO_CGV` / `PRIX_EXTENSION_CGV` les lisent ;
 // src/accueil-reglages.js, les CGV, les bancs (scripts/bancs/_prix-offres.cjs) et audit-offres-finales les vérifient).
-export const PRIX_EXTENSION_CENTIMES = 1000;
-export const PRIX_PRO_CENTIMES = 2000;
+// ⚠️ (22 déc., 19 h 45, Julien : « tous les prix un centime de moins, c'est plus pro ») 9,99 / 19,99 / 24,99 € par mois et
+// 99,99 / 199,99 / 249,99 € par an — créés tels quels chez Stripe (mêmes clés `vrm_*_mensuel` / `vrm_*_annuel`).
+export const PRIX_EXTENSION_CENTIMES = 999;
+export const PRIX_PRO_CENTIMES = 1999;
+// (22 déc., nouvelle grille) Vinted ET eBay (puis Leboncoin, Vestiaire) (`vrm_illimite_*`).
+export const PRIX_ILLIMITE_CENTIMES = 2499;
+// L'ANNÉE n'est plus « 10 × le mois » au centime près (10 × 9,99 = 99,90) : son montant est écrit ici, une fois.
+export const PRIX_EXTENSION_ANNUEL_CENTIMES = 9999;
+export const PRIX_PRO_ANNUEL_CENTIMES = 19999;
+export const PRIX_ILLIMITE_ANNUEL_CENTIMES = 24999;
+export const PRIX_ANNUEL_CENTIMES = Object.freeze({ extension: PRIX_EXTENSION_ANNUEL_CENTIMES, pro: PRIX_PRO_ANNUEL_CENTIMES, illimite: PRIX_ILLIMITE_ANNUEL_CENTIMES });
+// Le prix remisé, arrondi COMME STRIPE (au centime le plus proche, demi vers le haut) : 1999 × 70 % = 1399,3 ⇒ 1399.
+export const prixRemise = (centimes, pourcent) => Math.round(Number(centimes) * (100 - Number(pourcent)) / 100);
 
 // (21 déc., premier lancement) Une place de compte Vinted LIBÉRÉE (Paramètres → Abonnement, migration 065) reste gelée ce
 // nombre de jours pour tout AUTRE compte : une place sert au plus un nouveau compte par 7 jours (pas de rotation).
 export const GEL_PLACE_JOURS = 7;
 
 // LES OFFRES VENDUES, dans l'ordre de l'écran. Il n'y en a pas d'autre.
-export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'pro']);
+// (22 déc., grille 10 / 20 / 25 €) + `illimite` (25 €, Vinted et eBay).
+export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'pro', 'illimite']);
 
 // LES LIMITES DE CHAQUE OFFRE (21 déc.) — lues par la règle (plan-regle.js : `QUOTAS_GRATUIT`, `droitsDuPlan`), le
 // serveur (route `permis` : comptes et quotas), les écrans et les bancs. `null` = sans limite.
@@ -43,15 +57,23 @@ export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'pro']);
 //     soir) : « l'extension marche pour Leboncoin, Vestiaire sur l'offre à 20 euros » ; « oui eBay aussi à 20 € ». La règle :
 //     `plateformeDansOffre(plan, site)` (plan-regle.js), la même au serveur, dans l'extension et à l'écran.
 export const LIMITES_OFFRES = Object.freeze({
-  gratuit: Object.freeze({ comptesVinted: 1, republications: 5, favoris: 10, offresJour: 2, kops: false, crm: false, app: 'apercu', numerosVrm: false, achatsRelies: false, filigrane: false, plateformes: 'vinted' }),
-  extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: false, app: 'essentiel', numerosVrm: false, achatsRelies: false, filigrane: false, plateformes: 'vinted' }),
-  pro: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'toutes' }),
+  gratuit: Object.freeze({ comptesVinted: 1, republications: 5, favoris: 10, offresJour: 2, kops: false, crm: false, app: 'apercu', numerosVrm: false, achatsRelies: false, filigrane: false, plateformes: 'vinted', ia: false }),
+  // (22 déc., grille) 10 € et 20 € : UNE plateforme choisie (`plateformes: 'une'`, Vinted ou eBay, rangée par le serveur) ;
+  // 25 € (`illimite`) : toutes. 20 € = tout VRM sur sa plateforme (Kops, CRM, N° VRM, achats reliés, filigrane, IA).
+  // (22 déc. soir, Julien par le coordinateur) 9,99 € = une plateforme au choix, TOUT VRM en illimité SANS IA (Ventes, Annonces,
+  // Achats, Argent, compta, N° VRM, achats reliés, filigrane, offres, favoris, republication) ; CRM et Kops restent à 19,99 €
+  // (« 20 € … plus le CRM ») ; l'IA à 19,99 et 24,99.
+  extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: false, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'une', ia: false }),
+  pro: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'une', ia: true }),
+  illimite: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'toutes', ia: true }),
 });
 
 // Les offres, en clair : une phrase par offre, la même dans l'app, la page d'accueil et (en substance) les CGV.
 // L'id `pro` reste celui de la base (colonne `abonnements.plan`, migration 028) : seul le nom affiché change.
 export const OFFRES = Object.freeze({
-  gratuit: Object.freeze({ nom: 'Gratuit', phrase: '1 compte Vinted, 5 republications et 10 messages aux favoris par mois. VRM en aperçu.' }),
-  extension: Object.freeze({ nom: 'Extension', phrase: 'L’extension sans limite, jusqu’à 5 comptes Vinted, Vinted seulement. Dans VRM : tes colis et tes bordereaux, à ton numéro ou au titre.' }),
-  pro: Object.freeze({ nom: 'Tout VRM', phrase: 'Absolument tout : comptes illimités, Leboncoin, Vestiaire et eBay, numéros VRM, compta, achats reliés, CRM et Kops.' }),
+  gratuit: Object.freeze({ nom: 'Gratuit', phrase: '1 compte Vinted, 5 republications et 10 messages aux favoris par mois. Tes annonces actuelles, lues quand tu ouvres VRM.' }),
+  extension: Object.freeze({ nom: 'Une plateforme, l’essentiel', phrase: 'Une plateforme au choix (Vinted ; eBay bientôt), jusqu’à 5 comptes : tout VRM sans limite (ventes, compta, numéros VRM, achats reliés, republications, favoris), sans IA, sans CRM ni Kops.' }),
+  solo: Object.freeze({ nom: 'Une plateforme', phrase: 'Une plateforme au choix, tous tes comptes : tout VRM, sans limite, compta comprise.' }),
+  pro: Object.freeze({ nom: 'Tout VRM, une plateforme', phrase: 'Une plateforme au choix (Vinted ; eBay bientôt) : tout VRM, comptes illimités, IA, compta, achats reliés, CRM et Kops.' }),
+  illimite: Object.freeze({ nom: 'Tout VRM, toutes les plateformes', phrase: 'Vinted et eBay ensemble, bientôt (puis Leboncoin et Vestiaire) : tout VRM, IA comprise, comptes illimités.' }),
 });

@@ -33,7 +33,7 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_ILLIMITE_MOIS, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
 import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from './abonnement/offresInclus.js';   // (21 déc.) les trois offres et ce qu'elles comprennent (api/_lib/plan-offres.js)   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
 import { phraseEssaiPrix } from './offrePublique.js';   // (18 déc., B4) l'essai et le prix : UNE phrase pour toutes les pages publiques
@@ -52,6 +52,7 @@ import { navigateursServis, NAVS_ORDINATEUR_TEXTE as NAVS_ORDI } from './navigat
 const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
 const Simulations = lazySur(() => import('./accueil/Simulations.jsx'));
 // (3 déc.) Pas d'Inter sur la page publique : la police du système (src/accueil/accueil.css, `--police`).
+import { PLATEFORMES_BIENTOT_PUBLIC } from './plateformesOuvertesApp.js';   // (22 déc.) Leboncoin, eBay, Vestiaire « Bientôt »
 import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
 import './abonnement/choixForfait.css';   // (21 déc. soir) les cartes d'offres à la VTools, portée `data-offres-vtools`
 const SERVIS = navigateursServis();
@@ -308,7 +309,7 @@ export default function Accueil({ onEntrer }) {
                     viennent d'api/_lib/plan-offres.js (par src/accueil-reglages.js). */}
                 <p className="av-prix-puis" data-prix-offres="">
                   {OFFRES_VENDUES.map((cle) => (
-                    <span key={cle} data-prix-ligne-offre={cle}><b>{tr('offres.nom.' + cle)} {cle === 'gratuit' ? tr('offres.prixGratuit') : tr('offres.prixMois', { prix: prixTexte(cle === 'pro' ? PRIX_PRO_MOIS : PRIX_EXTENSION_MOIS) })}</b>{tr('offres.court.' + cle, { n: LIMITES_OFFRES[cle].comptesVinted })}</span>
+                    <span key={cle} data-prix-ligne-offre={cle}><b>{tr('offres.nom.' + cle)} {cle === 'gratuit' ? tr('offres.prixGratuit') : tr('offres.prixMois', { prix: prixTexte(cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : PRIX_EXTENSION_MOIS) })}</b>{tr('offres.court.' + cle, { n: LIMITES_OFFRES[cle].comptesVinted })}</span>
                   ))}
                 </p>
               </div>
@@ -319,9 +320,14 @@ export default function Accueil({ onEntrer }) {
               <div className="av-marques" data-marques="">
                 <span className="av-marques-label">{tr('accueil.marques.label')}</span>
                 <span className="av-marque-site av-marque-vinted"><i aria-hidden="true" />Vinted</span>
-                <span className="av-marque-site">Leboncoin</span>
-                <span className="av-marque-site av-marque-ebay" role="img" aria-label="eBay"><i aria-hidden="true" /></span>
-                <span className="av-marque-site">Vestiaire Collective</span>
+                {/* (22 déc., Julien) Leboncoin, eBay et Vestiaire Collective : « Bientôt » (api/_lib/plateformes-ouvertes.js, la vue
+                    d'un client) — jamais présentés comme déjà disponibles. */}
+                <span className="av-marques-bientot" data-marques-bientot={PLATEFORMES_BIENTOT_PUBLIC.join(',')}>
+                  <span className="av-marques-bientot-mot">{tr('accueil.marques.bientot')}</span>
+                  {PLATEFORMES_BIENTOT_PUBLIC.includes('leboncoin') ? <span className="av-marque-site" data-plateforme-bientot="leboncoin">Leboncoin</span> : null}
+                  {PLATEFORMES_BIENTOT_PUBLIC.includes('ebay') ? <span className="av-marque-site av-marque-ebay" role="img" aria-label="eBay" data-plateforme-bientot="ebay"><i aria-hidden="true" /></span> : null}
+                  {PLATEFORMES_BIENTOT_PUBLIC.includes('vestiaire') ? <span className="av-marque-site" data-plateforme-bientot="vestiaire">Vestiaire Collective</span> : null}
+                </span>
               </div>
             </div>
             <figure className="av-scene" data-scene-haut="">
@@ -424,7 +430,7 @@ export default function Accueil({ onEntrer }) {
                   qu'elles comprennent : tr('offres.*') ; les nombres et les montants : api/_lib/plan-offres.js (src/abonnement/offresInclus.js) ;
                   audit-offres-finales et le banc accueil les comparent aux CGV et au serveur. Rayon 12, aucune pastille. */}
               {OFFRES_VENDUES.map((cle) => {
-                const prix = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : null;
+                const prix = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : null;   // (22 déc.) + 25 €
                 return (
                   <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix || '0'}>
                     {cle === 'pro' ? <span className="vf-reco" data-plus-choisi="">{tr('offres.recommande')}</span> : null}

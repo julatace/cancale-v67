@@ -958,5 +958,34 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
     : nok('sans identité : rien relié, « à poster », N° intacts', JSON.stringify(r));
 }
 
+// ── (22 déc., lot achats-ia) RELIER UN ACHAT : 50 achats identiques (même titre, même taille, même retrait, MÊME photo) pour
+//      une annonce ⇒ des SUGGESTIONS seulement, aucune « meilleure », aucune mise en avant (pas de duel), même après le
+//      départage par la photo (src/relier/departageAchat.js) et même si l'IA de Chrome en désigne une : un re-classement, jamais
+//      une certitude — c'est SON toucher qui relie.
+{
+  const { execFileSync: ex } = require('child_process');
+  const R0 = path.join(__dirname, '..');
+  const u = (f) => JSON.stringify(require('url').pathToFileURL(path.join(R0, f)).href);
+  const code = `
+    const F = await import(${u('src/relier/feuilleRelier.js')}); const D = await import(${u('src/relier/departageAchat.js')});
+    const marqueDe = (t) => (/adidas/i.test(t) ? 'Adidas' : null), couleursDe = (t) => (/noir/i.test(t) ? ['noir'] : []);
+    const lecture = { marqueDe, couleursDe, modeleDe: () => 'spezial' };
+    const J = 86400e3, T = Date.parse('2026-12-01T10:00:00');
+    const els = Array.from({ length: 50 }, (_, i) => ({ cle: 'a' + i, titre: '${TITRE}', photo: 'p.jpg', prix: 40, t: T, tFrais: T + 3 * J, recuMs: T + 3 * J, recuSource: 'clic' }));
+    const cible = { titre: '${TITRE}', marque: 'adidas', taille: '38', photo: 'q.jpg', avantMs: T + 5 * J, enLigneMs: T + 5 * J, prix: 70 };
+    const s = F.sectionsRelier({ elements: els, cible, lecture, maintenant: T + 6 * J });
+    const espion = { image: 0 };
+    const r = await D.departager({ hesite: s.hesite, cible, candidats: s.suggestions.map((x) => ({ cle: x.el.cle, photo: x.el.photo })),
+      empreinteDe: async () => { espion.image++; return { v: 1 }; }, similarite: () => 0.9, iaChrome: { pret: async () => true, comparer: async () => ({ meme: 'B' }) } });
+    const s2 = F.sectionsRelier({ elements: els, cible, lecture, maintenant: T + 6 * J, departage: r });
+    console.log(JSON.stringify({ n: s.suggestions.length, hesite: s.hesite, egalite: s.egalite, meilleure: s.suggestions.filter((x) => x.meilleure).length,
+      etape: r.etape, n2: s2.suggestions.length, egalite2: s2.egalite, meilleure2: s2.suggestions.filter((x) => x.meilleure || x.sur).length, image: espion.image }));`;
+  let r = null;
+  try { r = JSON.parse(ex(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { r = { erreur: String(e.message || e).slice(0, 300) }; }
+  r && r.n > 1 && r.hesite === true && r.egalite === true && r.meilleure === 0 && r.etape === 'iaChrome' && r.egalite2 === true && r.meilleure2 === 0 && r.n2 === r.n
+    ? ok('relier un achat : 50 achats identiques ⇒ des suggestions « à égalité », aucune mise en avant, même départagées par la photo ou l\'IA de Chrome')
+    : nok('relier un achat : 50 identiques ne doivent JAMAIS donner une proposition présentée comme sûre', JSON.stringify(r));
+}
+
 console.log(ko ? `\n${ko} règle(s) peuvent se tromper.` : '\nAucune règle ne peut désigner la mauvaise paire.');
 process.exit(ko ? 1 : 0);

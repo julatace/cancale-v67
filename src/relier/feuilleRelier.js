@@ -19,7 +19,8 @@
 // Aucune règle d'identité n'est réécrite : le module ne fait que RANGER ce que l'app lui passe.
 // Exécuté par scripts/audit-relier-simple.cjs (avec mutations) et la feuille src/relier/FeuilleRelier.jsx.
 
-import { prochesRelier, MAX_PROCHES } from './prochesRelier.js';
+import { prochesRelier, MAX_PROCHES, ECART_PROCHES } from './prochesRelier.js';
+import { reglesHesitent } from './departageAchat.js';
 
 const sansAccent = (s) => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const cleDe = (x) => (x && x.cle != null ? String(x.cle) : '');
@@ -42,8 +43,12 @@ export function correspond(el, q) {
 // règles de l'app) : après les propositions de la règle pondérée, les éléments PROCHES (src/relier/prochesRelier.js : même
 // marque, un mot du modèle en commun, rien de contradictoire), les plus proches et les plus récents d'abord — 5 au plus.
 // Rend { certains, suggestions: [{ el, meilleure, raison, morceaux, proche }], egalite, liste, total }.
+// (22 déc., lot achats-ia) `departage` : { etape: 'image' | 'iaChrome', ordre: [cles], tete } — le résultat de
+// src/relier/departageAchat.js quand les règles HÉSITENT : il RE-CLASSE les suggestions (la tête porte `departage`), il ne
+// rend JAMAIS une suggestion « meilleure » ni « sûre », et l'égalité reste dite (pas de proposition mise en avant).
+// Rend aussi `hesite` : les règles hésitent (aucune meilleure, les deux premières à moins d'ECART_PROCHES, ou l'égalité de la règle).
 export function sectionsRelier({ elements = [], certains = [], propositions = null, ecartes = null, q = '', max = MAX_PROCHES,
-  cible = null, lecture = null, maintenant = Date.now() } = {}) {
+  cible = null, lecture = null, maintenant = Date.now(), departage = null } = {}) {
   const els = Array.isArray(elements) ? elements.filter((x) => cleDe(x)) : [];
   const parCle = new Map(els.map((x) => [cleDe(x), x]));
   const cert = (Array.isArray(certains) ? certains : []).filter((x) => cleDe(x));
@@ -64,13 +69,23 @@ export function sectionsRelier({ elements = [], certains = [], propositions = nu
     const parCleAutre = new Map(autres.map((s) => [cleDe(s), s]));
     let proches = [];
     try { proches = prochesRelier({ cible, elements: els.filter((x) => !pris.has(cleDe(x)) && !ec.has(cleDe(x))), ...lecture, maintenant, max: els.length }); } catch (_) { proches = []; }
-    for (const pr of proches) { const a = parCleAutre.get(pr.cle); if (a) pousser(a); else pousser({ cle: pr.cle, morceaux: pr.morceaux }, { proche: true }); }
+    for (const pr of proches) { const a = parCleAutre.get(pr.cle); if (a) pousser(a, { score: pr.score }); else pousser({ cle: pr.cle, morceaux: pr.morceaux }, { proche: true, score: pr.score }); }
     for (const s of autres) pousser(s);
   } else for (const s of brutes) pousser(s);
+  // (22 déc., lot achats-ia) Les règles hésitent-elles ? Alors AUCUNE proposition n'est mise en avant (pas de duel), et la photo
+  // peut départager — un re-classement, jamais une certitude.
+  const aMeilleure = suggestions.some((x) => x.meilleure);
+  const hesite = !aMeilleure && suggestions.length >= 2 && (!!p.egalite || reglesHesitent(suggestions, ECART_PROCHES));
+  if (hesite && departage && Array.isArray(departage.ordre) && (departage.etape === 'image' || departage.etape === 'iaChrome')) {
+    const rang = new Map(departage.ordre.map((k, i) => [String(k), i]));
+    suggestions.sort((x, y) => (rang.has(cleDe(x.el)) ? rang.get(cleDe(x.el)) : 1e6) - (rang.has(cleDe(y.el)) ? rang.get(cleDe(y.el)) : 1e6));
+    const t = suggestions.find((x) => cleDe(x.el) === String(departage.tete || ''));
+    if (t) { t.departage = departage.etape; t.morceaux = [...t.morceaux, { cle: departage.etape === 'iaChrome' ? 'photoIa' : 'photoProche', vars: {} }]; }
+  }
   const restants = els.filter((x) => !pris.has(cleDe(x)));
   const liste = restants.filter((x) => correspond(x, q))
     .sort((a, b) => (Number.isFinite(b.t) ? b.t : -Infinity) - (Number.isFinite(a.t) ? a.t : -Infinity));
-  return { certains: cert, suggestions, egalite: !!p.egalite && !suggestions.some((s) => s.meilleure), liste, total: restants.length };
+  return { certains: cert, suggestions, egalite: hesite, hesite, liste, total: restants.length };
 }
 
 // Les touchers d'un lien depuis la feuille ouverte : UN (« Relier » sur la rangée). La feuille n'a AUCUNE étape

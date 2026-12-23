@@ -67,7 +67,11 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
   const monde = { etat: null, relances: [], cronRepond: 200, journal: [] };
   const J = (status, x) => ({ ok: status >= 200 && status < 300, status, headers: { get: () => null }, json: async () => x, text: async () => JSON.stringify(x) });
   const L0 = await import(require('url').pathToFileURL(LIB).href);
-  const etatA = (ilYaMs) => L0.etatApres(null, Object.fromEntries(L0.COMPOSANTS.map((c) => [c, { etat: 'ok', raison: 'repond' }])), Date.now() - ilYaMs).etat;
+  // (22 déc.) La vraie forme : la clé de réception posée (comme en production) et des e-mails jugés par LEUR règle (le
+  // silence : « reçu récemment »), sinon /api/sante voit une sonde qui contredit la règle des e-mails et la relance
+  // (api/_lib/etat-public.js `emailsUniques`, scripts/audit-emails-regle-unique.cjs).
+  process.env.EMAIL_INBOUND_SECRET = 'secret-reception-de-banc';
+  const etatA = (ilYaMs) => L0.etatApres(null, Object.fromEntries(L0.COMPOSANTS.map((c) => [c, c === 'emails' ? { etat: 'ok', raison: 'recent' } : { etat: 'ok', raison: 'repond' }])), Date.now() - ilYaMs).etat;
   global.fetch = async (url, o = {}) => {
     const u = decodeURIComponent(String(url));
     monde.journal.push(u);

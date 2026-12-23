@@ -133,6 +133,11 @@ jobs:
         env:
           NODE_OPTIONS: --require=${{ github.workspace }}/scripts/bancs/_garde-reseau.cjs
           BANC_SORTIE: ${{ github.workspace }}/captures-inscription-parcours
+      - name: Vérifier la première demi-heure d'un inconnu
+        run: node scripts/bancs/parcours-inconnu.cjs
+        env:
+          NODE_OPTIONS: --require=${{ github.workspace }}/scripts/bancs/_garde-reseau.cjs
+          SHOTS: ${{ github.workspace }}/captures-parcours-inconnu
       - name: Vérifier la connexion
         run: |
           node --test scripts/tests/connexion-session.test.mjs scripts/tests/connexion-moyens.test.mjs

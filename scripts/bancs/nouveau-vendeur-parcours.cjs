@@ -165,7 +165,7 @@ const PONT = ([email, uid, version]) => {
 async function ouvrir(nav, { W, sombre, base, connecte = true, langue = 'fr', ext = '' }) {
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 945 } }), userAgent: tel ? UA_IPHONE : UA_CHROME, colorScheme: sombre ? 'dark' : 'light', locale: langue === 'fr' ? 'fr-FR' : langue, timezoneId: 'Europe/Paris' });
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
   const journal = { erreurs: [], horsMachine: [] };
   pg.on('pageerror', (e) => journal.erreurs.push(String(e.message || e).slice(0, 200)));
   pg.on('request', (r) => { const u = r.url(); if (!u.startsWith(ORIGINE) && !/^(data|blob):/.test(u)) journal.horsMachine.push(r.method() + ' ' + u.slice(0, 120)); });

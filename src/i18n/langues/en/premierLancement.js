@@ -36,5 +36,11 @@ export default {
   "pl.places.conf.ok": "Free",
   "pl.places.ok": "Place freed. Open to another account on {date}.",
   "pl.places.ko": "Nothing changed: couldn’t free the place. Try again.",
-  "pl.places.aucune": "This account no longer has a place."
+  "pl.places.aucune": "This account no longer has a place.",
+  "iao.groupe": "VRM’s AI",
+  "iao.annonce": "Full listing from your photos",
+  "iao.reponses": "Automatic replies to buyers",
+  "iao.phrase": "These features work on a computer, with Chrome. Not on a phone.",
+  "iao.lien": "Send me the link for my computer",
+  "iao.copie": "Link copied: open it on your computer"
 };
