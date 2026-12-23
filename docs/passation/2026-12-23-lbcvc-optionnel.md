@@ -63,7 +63,9 @@ Leboncoin / Vestiaire à la demande (`audit-pays-repub` P3).
 - Réparés en passant (hérités de la base) : `audit-transp-ext` (un 2e écouteur `permissions.onAdded` posé par eBay en 5.783 :
   sa trace passe dans l'écouteur unique), `audit-pays-repub` P3 (`node scripts/pays-vinted.cjs` a recopié la liste des pays
   dans le filtre des photos en message, 5.784).
-- Rouges hérités de la base (pas de ce chantier) : `audit-preuve-vente` (`carteListes`), `orion-base-validee.py` /
+- Rouges hérités de la base (pas de ce chantier) : `extension-leboncoin-installee` (après la mise à jour le capteur est bien
+  posé — `injected: true` — mais « la chaîne native n'a pas enregistré le compte » : même échec sur le code de la base aux
+  versions alignées), `audit-preuve-vente` (`carteListes`), `orion-base-validee.py` /
   `orion-garde-regression.py` (le bloc `ebay.js` de la référence Orion disparaît depuis eBay facultatif en 5.783 — à
   trancher par le train : redéclarer eBay pour Orion ou accepter la nouvelle forme).
 - Fiches Web Store (5 langues) et `LISEZMOI` : Leboncoin, Vestiaire (et eBay) marqués facultatifs, demandés seulement
