@@ -7,9 +7,9 @@
 //    · Téléphone : aucune colonne de libellé — le libellé prend toute la largeur, les quatre cases sont DESSOUS, alignées
 //      sous l'en-tête collant (nom court + prix) : les quatre offres restent visibles, aucun défilement de côté.
 //  Une ligne se touche (44 px) : son détail (une phrase) se déplie dessous. Coche = compris ; tiret = pas dans l'offre.
-//  L'offre recommandée (19,99 €) : sa colonne sur un fond un peu plus clair et « Recommandé » dans l'en-tête — rien d'autre.
+//  L'offre recommandée (19,99 €) : sa colonne posée sur une carte et « Recommandé » dans l'en-tête — aucune couleur.
 //  24,99 € « Bientôt » tant que le serveur n'a pas ouvert eBay aux clients (`illimiteOuvertAuxClients`).
-//  Couleurs : celles de l'écran des offres, sous `[data-offres-vtools]` (zone toujours sombre, choixForfait.css, fin du fichier).
+//  Couleurs (23 déc. soir) : celles de SON app, offresDetail.css (noir profond, cartes anthracite, le blanc pour accent).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, langueCourante, ajouterTextes } from '../i18n/index.js';
@@ -20,14 +20,13 @@ import en from '../i18n/langues/en/offresDetail.js';
 import es from '../i18n/langues/es/offresDetail.js';
 import it from '../i18n/langues/it/offresDetail.js';
 import de from '../i18n/langues/de/offresDetail.js';
-import './choixForfait.css';
-// (23 déc.) ses règles sont dans choixForfait.css (le dégradé de l'écran des offres vit dans ce seul fichier, audit-offres-finales V2)
+import './offresDetail.css';
 
 // /tarifs ne charge pas le dictionnaire de l'app : les textes viennent avec le composant (comme tarifs.js).
 ajouterTextes({ fr, en, es, it, de });
 
 export const OFFRE_RECOMMANDEE_CMP = 'pro';
-const PRIX = { gratuit: 0, extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CENTIMES, illimite: PRIX_ILLIMITE_CENTIMES };
+export const PRIX_OFFRES = { gratuit: 0, extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CENTIMES, illimite: PRIX_ILLIMITE_CENTIMES };
 const montant = (c) => {
   const entier = c % 100 === 0;
   try { return new Intl.NumberFormat(langueCourante() === 'en' ? 'en-IE' : langueCourante(), { style: 'currency', currency: 'EUR', minimumFractionDigits: entier ? 0 : 2, maximumFractionDigits: entier ? 0 : 2 }).format(c / 100); } catch (_) { return `${(c / 100).toFixed(entier ? 0 : 2)} €`; }
@@ -70,14 +69,14 @@ function Ligne({ ligne }) {
 
 // `bientot(cle)` : l'appelant qui a la réponse du serveur la donne (Paramètres) ; sinon la règle publique.
 // `onChoisir(cle)` : l'en-tête d'une offre devient un bouton (Paramètres : amener sa carte) ; absent ⇒ texte.
-export default function ComparatifOffres({ bientot = null, onChoisir = null, titre = true, attrs = null }) {
+export default function ComparatifOffres({ bientot = null, onChoisir = null, titre = true, attrs = null, theme = null }) {
   const estBientot = (c) => (typeof bientot === 'function' ? !!bientot(c) : c === 'illimite' && !illimiteOuvertAuxClients());
   const tete = (c) => {
     const reco = c === OFFRE_RECOMMANDEE_CMP; const bt = estBientot(c);
     const dedans = (<>
       {reco ? <span className="oc-reco" data-plus-choisi="">{tr('od.recommande')}</span> : bt ? <span className="oc-bientot" data-oc-bientot="">{tr('od.bientot')}</span> : <span className="oc-reco oc-reco-vide" aria-hidden="true"/>}
       <b className="oc-nom">{nomCourt(c)}</b>
-      <span className="oc-prix" data-oc-prix={PRIX[c]}><b>{montant(PRIX[c])}</b>{c === 'gratuit' ? null : <small>{tr('od.parMois')}</small>}</span>
+      <span className="oc-prix" data-oc-prix={PRIX_OFFRES[c]}><b>{montant(PRIX_OFFRES[c])}</b>{c === 'gratuit' ? null : <small>{tr('od.parMois')}</small>}</span>
     </>);
     return (
       <span key={c} role="columnheader" className="oc-col" data-oc-offre={c} data-reco={reco ? '' : undefined} data-bientot={bt ? '' : undefined}>
@@ -86,8 +85,8 @@ export default function ComparatifOffres({ bientot = null, onChoisir = null, tit
     );
   };
   return (
-    <section className="oc" data-offres-vtools="" data-comparatif-offres="" aria-label={tr('od.titre')} {...(attrs || {})}>
-      {titre ? <div className="oc-intro"><h2 className="oc-titre">{tr('od.titre')}</h2><p className="oc-sous">{tr('od.sous')}</p></div> : null}
+    <section className="od oc" data-od-theme={theme || undefined} data-comparatif-offres="" aria-label={tr('od.titre')} {...(attrs || {})}>
+      {titre ? <div className="oc-intro"><h2 className="od-titre oc-titre">{tr('od.titre')}</h2><p className="oc-sous">{tr('od.sous')}</p></div> : null}
       <div className="oc-table" role="table" aria-label={tr('od.titre')}>
         <div className="oc-entete" role="rowgroup">
           <div role="row" className="oc-entete-r">

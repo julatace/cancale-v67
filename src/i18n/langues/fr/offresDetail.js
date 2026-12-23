@@ -122,4 +122,18 @@ export default {
   "od.v.ia": "{a} annonces · {r} réponses",
 
   "od.onglets": "Choisir l’offre à lire",
+  "od.enPlus": "Ce que {nom} ajoute",
+  "od.dedans": "Ce qui est compris",
+  "od.deja": "Déjà à {prix}",
+  "od.pas": "Pas dans cette offre",
+  "od.comparer": "Comparer toutes les offres",
+  "od.fermer": "Fermer",
+  "od.choisir": "Choisir {nom}",
+  "od.o.gratuit": "Pour essayer, sur un compte Vinted",
+  "od.o.extension": "Toutes les automatisations, sans compta ni IA",
+  "od.o.pro": "Tout VRM : compta, bots d’achat, IA",
+  "od.o.illimite": "Tout VRM, sur Vinted et eBay",
+  "od.tuile.compris": "fonctions comprises",
+  "od.tuile.enPlus": "de plus qu’à {prix}",
+  "od.tuile.sansCarte": "sans carte bancaire",
 };
