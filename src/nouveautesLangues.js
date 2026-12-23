@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'relier-photo-departage': {
+    en: ['Linking: the photo breaks the tie', 'Pickup date, flaws, similar photos; your tap links.'],
+    es: ['Vincular: la foto desempata las compras', 'Fecha de recogida, defectos, fotos parecidas; tu toque vincula.'],
+    it: ['Collegare: la foto decide tra gli acquisti', 'Data di ritiro, difetti, foto simili; il tuo tocco collega.'],
+    de: ['Verknüpfen: das Foto entscheidet', 'Abholdatum, Mängel, ähnliche Fotos; dein Tippen verknüpft.'],
+  },
   'guides-premiere-fois': {
     en: ['A guide, the first time', 'On the real button, only once. “Show again” in Settings.'],
     es: ['Una guía, la primera vez', 'En el botón real, una sola vez. «Volver a ver» en Ajustes.'],

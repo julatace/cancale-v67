@@ -16,6 +16,14 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 import { iaOuverte } from './abonnement/porteIa.js';
+// (22 déc., achats-ia ; unifié le 23 déc., train app 6) Le plan publié par le serveur (`publierAbonnement`) est posé ici ;
+// la règle est la SEULE de plan-regle.js (`iaPermise`, `OFFRE_MINIMALE.ia`) — aucune liste recopiée : Gratuit et
+// Extension (10 €) sans IA ; « pas su » et le propriétaire (plan null) jamais bridés (audit-ia-offre-extension).
+import { iaPermise, PLANS_SANS_IA } from '../api/_lib/plan-regle.js';
+export { PLANS_SANS_IA };
+let _planIA = null;
+export function poserPlanIA(plan) { _planIA = typeof plan === 'string' && plan ? plan : null; }
+export const iaPermiseParOffre = (plan = _planIA) => iaPermise(plan);
 
 // L'API du modèle, ou null. `w` remplaçable (audits, bancs).
 // (22 déc.) LA PORTE DU PLAN d'abord : Gratuit et Extension (10 €) n'ont AUCUNE IA (`iaPermise`, plan-regle.js) — null,
@@ -24,6 +32,7 @@ export function apiModele(w = (typeof window !== 'undefined' ? window : null), p
   try {
     if (!porte()) return null;
     if (!w) return null;
+    if (!iaPermiseParOffre()) return null;
     if (w.LanguageModel && typeof w.LanguageModel.create === 'function') return w.LanguageModel;
     const anc = w.ai && w.ai.languageModel;
     if (anc && typeof anc.create === 'function') return anc;

@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., lot achats-ia) Julien : « relier les achats, un peu d'IA, que ça me coûte le moins possible » — la date de retrait,
+  // les défauts, le prix classent ; à égalité, la photo départage (sur l'appareil, puis l'IA de Chrome si elle est prête). 0 €.
+  { id: 'relier-photo-departage', date: '2026-12-22', titre: 'Relier : la photo départage les achats', phrase: 'Date de retrait, défauts, photos proches ; ton toucher relie.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., guides « la première fois ») Julien : un guide par geste, une seule fois, sur le vrai bouton (src/guides/).
   { id: 'guides-premiere-fois', date: '2026-12-22', titre: 'Un guide, la première fois', phrase: 'Sur le vrai bouton, une seule fois. « Revoir » dans Paramètres.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-guides-revoir]' },
   // (22 déc., parcours-inconnu) La première demi-heure refaite comme un inconnu : chaque offre a son bouton, l'IA dite une fois.
