@@ -3333,8 +3333,9 @@ function vrmVerifVisible(sel) {
       + `<span class="fl-mil"><span class="fl-ti">${esc(x.titre || TU('fl_article'))}</span><span class="fl-me">${esc(qui)}${quand ? ' · ' + esc(quand) : ''}</span>${etat ? `<span class="fl-etat" data-fav-raison-l="${esc(x.raison || x.envoi || '')}">${esc(etat)}</span>` : ''}</span>`
       + `<span class="fl-px">${px}${'mini' in x ? `<span class="fl-mini" data-fav-mini="${x.mini == null ? '' : esc(x.mini)}">${esc(x.mini == null ? TU('fl_mini_rien') : TU('fl_mini', { p: eurosFav(x.mini) }))}</span>` : ''}</span></li>`;
   }
-  const FIXER_MINI_URL = 'https://vrm.center/?tab=annonces';
-  const fixerMini = (n) => `<div class="fl-note fl-sans-mini" data-fav-sans-mini="${n}"><span>${esc(TU('fl_sans_mini', { n }))}</span><a class="vu-lien" data-fav-fixer href="${FIXER_MINI_URL}" target="_blank" rel="noopener">${esc(TU('fl_fixer'))}</a></div>`;
+  // (23 déc., ext-autonome) « Fixer » ouvre la feuille « Prix mini accepté » DU PANNEAU (Articles, geste `mini`), plus l'app :
+  //    le même rangement que partout (`prixMiniCarte` · `poser`, par N° et par annonce). Hors du grand panneau, rien n'est ouvert.
+  const fixerMini = (n) => `<div class="fl-note fl-sans-mini" data-fav-sans-mini="${n}"><span>${esc(TU('fl_sans_mini', { n }))}</span><button type="button" class="vu-lien" data-fav-fixer>${esc(TU('fl_fixer'))}</button></div>`;
   // Le compteur, le bouton et la phrase du bas — remis à jour sur place (aucun redessin de la liste).
   // 15 PAR HEURE (sécurité des comptes, 12 nov.) : un envoi part avec les 15 plus récents cochés ; les
   // autres RESTENT cochés pour l'heure suivante. Après un envoi complet (15), le bouton dit l'heure où
@@ -3692,7 +3693,7 @@ function vrmVerifVisible(sel) {
       <div class="fl-r-t">${esc(n === 1 ? TU('fl_envoyer1') : TU('fl_envoyer', { n }))}</div>
       ${grand6() && favEnv ? envTauxHtml() : ''}
       <ul class="fl-r-l" data-fav-recap-annonces="${parAnnonce.size}">${grand6() && favEnv ? recapLignes(a) : [...parAnnonce.values()].map(({ x, n: k }) => `<li data-fav-recap-item="${esc(x.itemId)}">${photoFav(x.photo)}<span class="fl-mil"><span class="fl-ti">${x.num ? U.etiquette(x.num) + ' ' : ''}${esc(x.titre || TU('fl_article'))}</span><span class="fl-me">${esc(k === 1 ? TU('fr_par1') : TU('fr_par', { n: k }))}${offreR(x) != null ? ' · ' + esc(TU('fr_offre', { p: eurosFav(offreR(x)) })) : m.offre && grand6() ? ' · ' + esc(TU((offreFav6(x, a) || {}).sans || 'f6_sans_offre')) : ''}${'mini' in x ? ' · ' + esc(x.mini == null ? TU('fl_mini_rien') : TU('fl_mini', { p: eurosFav(x.mini) })) : ''}</span>${sous(x) ? `<span class="fl-etat ambre" data-fav-sous-mini="${esc(x.itemId)}">${esc(TU('fr_sous_mini', { o: eurosFav(x.offre), m: eurosFav(x.mini) }))}</span>` : ''}</span><span class="fl-px">${offreR(x) != null ? `<s>${esc(eurosFav(x.prix))}</s>${esc(eurosFav(offreR(x)))}` : esc(eurosFav(x.prix))}</span></li>`).join('')}</ul>
-      ${nSous ? `<div class="fl-alerte" data-fav-sous="${nSous}"><div>${esc(TU('fr_sous_n', { n: nSous }))}</div><div class="fl-alerte-g"><button class="vu-btn vu-sec" data-fav-decocher-sous>${esc(TU('fr_decocher'))}</button><a class="vu-lien" href="${FIXER_MINI_URL}" target="_blank" rel="noopener">${esc(TU('fl_fixer'))}</a></div></div>` : ''}
+      ${nSous ? `<div class="fl-alerte" data-fav-sous="${nSous}"><div>${esc(TU('fr_sous_n', { n: nSous }))}</div><div class="fl-alerte-g"><button class="vu-btn vu-sec" data-fav-decocher-sous>${esc(TU('fr_decocher'))}</button><button type="button" class="vu-lien" data-fav-fixer>${esc(TU('fl_fixer'))}</button></div></div>` : ''}
       ${grand6() && favEnv ? envMessageHtml(a) : `<div class="fl-lbl" data-fav-offre="${m.offre ? esc(m.offre.mode) : 'aucune'}">${esc(m.offre ? TU('fr_offre_mode', { o: offreTxt }) : TU('fr_sans_offre'))}</div>
       <div class="fl-lbl">${esc(TU('fr_message'))}${Number(m.versions) > 1 ? ' · ' + esc(TU('fr_versions', { n: Number(m.versions) })) : ''}</div>
       ${premier ? `<div class="bulle" data-fav-message>${esc(premier.texte)}</div>` : ''}`}
@@ -5241,7 +5242,18 @@ function vrmVerifVisible(sel) {
       <div class="pied6">${fermer}${g.confirme ? '' : `<button type="button" class="vu-btn vu-plein" data-aussi-publier${pret && !g.charge && !geste6EnVol ? '' : ' disabled'}>${esc(TU('pa_publier_n', { n: g.sites.length }))}</button>`}</div></section>`;
   }
   function brancherAussi6(R) {
-    if (PM6 && geste6 && (geste6.k === 'aussi' || geste6.k === 'publier')) PM6.lier(R, geste6.pm = geste6.pm || {}, rendre);
+    if (PM6 && geste6 && (geste6.k === 'aussi' || geste6.k === 'publier' || geste6.k === 'mini')) PM6.lier(R, geste6.pm = geste6.pm || {}, rendre);
+    const mp = R.querySelector('[data-mini-poser]'); if (mp) mp.addEventListener('click', () => {
+      const g = geste6; if (!g || g.k !== 'mini' || geste6EnVol) return;
+      const toutes = (listes && listes.annonces && listes.annonces.toutes) || [];
+      const arts = g.ids.map((id) => { const x = toutes.find((y) => y.id === id) || {}; return { num: x.num || '', item: id, titre: x.titre || '', prix: x.prix }; }).filter((a) => a.num);
+      const rep = PM6 ? PM6.reponses(arts, g.pmProps, g.pm || {}) : [];
+      if (!rep.length) { geste6Etat = { ok: false, texte: TU('mi_rien_change') }; rendre(); return; }
+      envoyer6({ action: 'prixMiniCarte', quoi: 'poser', articles: rep, confirme: true }, (r) => {
+        if (r && r.ok) { geste6Etat = { ok: true, texte: TU('mi_ok', { n: rep.length }) }; g.pm = {}; g.pmLu = false; g.pmProps = undefined; chargerListes(true); }
+        else geste6Etat = { ok: false, texte: TU('pm_ko', { r: (r && r.raison) || '' }) };
+      });
+    });
     R.querySelectorAll('[data-aussi-site-b]').forEach((b) => b.addEventListener('click', () => { const g = geste6; const s = b.getAttribute('data-aussi-site-b'); g.sites = g.sites.includes(s) ? g.sites.filter((x) => x !== s) : SITES_AUSSI6.filter((x) => x === s || g.sites.includes(x)); g.ap = null; if (g.sites.length) aussiCharger6(); else rendre(); }));
     R.querySelectorAll('[data-aussi-pct]').forEach((c) => c.addEventListener('change', () => { geste6.pct[c.getAttribute('data-aussi-pct')] = Number(c.value) || 0; aussiCharger6(); }));
     R.querySelectorAll('[data-aussi-rep]').forEach((c) => c.addEventListener('change', () => { const [id, k] = String(c.getAttribute('data-aussi-rep')).split(/\|(.*)/s); const r = geste6.reponses[id] = geste6.reponses[id] || {}; if (c.value) r[k] = c.value; else delete r[k]; aussiCharger6(); }));
@@ -5326,6 +5338,17 @@ function vrmVerifVisible(sel) {
       const ppChoix = aDesAutres ? `<div class="rg6 pp6-choix" data-pp-choix><label class="pp6-tous"><input type="checkbox" data-pp-tous${tous ? ' checked' : ''}> <b>${esc(TU('pp_tous'))}</b></label>${tous ? `<div class="vu-seg vue5" role="group"><button type="button" data-pp-ajuste="meme" aria-pressed="${geste6.ajuste !== 'plus'}">${esc(TU('pp_meme'))}</button><button type="button" data-pp-ajuste="plus" aria-pressed="${geste6.ajuste === 'plus'}">${esc(TU('pp_plus', { n: Number(geste6.plusN) || 10 }))}</button></div>${geste6.ajuste === 'plus' ? `<input type="number" min="1" max="50" step="1" class="prix6 pp6-n" data-pp-n value="${esc(Number(geste6.plusN) || 10)}" aria-label="%">` : ''}` : ''}</div>` : '';
       const hc = geste6.hausseConf ? `<div class="conf5" role="alertdialog" data-prix-hausse="${geste6.hausseConf.length}">${geste6.hausseConf.map((h) => `<p>${esc(TU('g6_monter_q', { p: euroTxt(h.prix), avant: euroTxt(h.prixVu) }))}${h.num ? ' · N°' + esc(h.num) : ''}</p>`).join('')}<div class="outils"><button type="button" class="vu-btn vu-plein" data-prix-hausse-oui>${esc(TU('g6_monter_oui'))}</button><button type="button" class="vu-btn" data-prix-hausse-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
       return `<section class="geste6" data-geste="prix"><h3>${esc(TU('g6_prix_titre', { n: geste6.ids.length }))}</h3>${etat}${hc}<div class="outils">${[5, 10, 15, 20].map((p) => `<button type="button" class="vu-btn" data-prix-pct="${p}">−${p} %</button>`).join('')}</div>${lignes}${ppChoix}<div class="pied6">${fermer}<button type="button" class="vu-btn vu-plein" data-prix-confirmer${geste6EnVol ? ' disabled' : ''}>${esc(TU('m3_revoir'))}</button></div></section>`;
+    }
+    // (23 déc., ext-autonome) « PRIX MINI ACCEPTÉ » de plusieurs annonces : la ligne partagée (U.PRIX_MINI), une rangée par N° ;
+    //    une annonce sans N° dans VRM est comptée et dite (le moteur ne lit pas de prix mini sans N°). Rien ne part avant SON
+    //    « Enregistrer » ; l'écriture est celle de partout (`prixMiniCarte` · `poser`, confirmée).
+    if (geste6.k === 'mini') {
+      const g = geste6;
+      const arts = g.ids.map((id) => { const x = de(id); return { num: x.num || '', item: id, titre: x.titre || '', prix: x.prix }; });
+      const avec = arts.filter((a) => a.num), sansN = arts.length - avec.length;
+      if (avec.length) pmCharger6(g, avec);
+      const corps = avec.length && PM6 ? PM6.html(avec, g.pmProps === undefined ? undefined : g.pmProps, g.pm || {}) : `<p class="note5" data-mini-rien>${esc(TU('mi_rien'))}</p>`;
+      return `<section class="geste6" data-geste="mini" data-mini-n="${avec.length}" data-mini-sans-num="${sansN}"><h3>${esc(TU('oa_mini_titre'))}</h3>${etat}${corps}${sansN ? `<p class="note5" data-mini-sans-num-note>${esc(TU(sansN === 1 ? 'mi_sans_num_1' : 'mi_sans_num', { n: sansN }))}</p>` : ''}<div class="pied6">${fermer}${avec.length ? `<button type="button" class="vu-btn vu-plein" data-mini-poser${geste6EnVol ? ' disabled' : ''}>${esc(TU('mi_enregistrer'))}</button>` : ''}</div></section>`;
     }
     if (geste6.k === 'atelier') return atelierHtml6(geste6, de, etat, fermer);
     if (geste6.k === 'aussi') return aussiHtml6(geste6, de, etat, fermer);
@@ -9197,6 +9220,19 @@ function vrmVerifVisible(sel) {
   }
   // Après un essai ou un paiement : l'état du panneau (SON offre) est relu, le panneau se redessine sur ce qui s'ouvre.
   function lireOffreApres8() { try { if (typeof rafraichir === 'function') rafraichir(); } catch (_) {} }
+  // (23 déc., ext-autonome) « Fixer » (favoris sans prix mini) : la page Articles du panneau, la feuille « Prix mini accepté »
+  //    sur les annonces de ces favoris (sans prix mini), 20 au plus. Annonces pas lues ⇒ la page Articles seule (rien de deviné).
+  carte.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-fav-fixer]') : null;
+    if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const fav = apercuFav && Array.isArray(apercuFav.tous) ? apercuFav.tous : [];
+    const toutes = (listes && listes.annonces && listes.annonces.toutes) || [];
+    const ids = [...new Set(fav.filter((x) => x && 'mini' in x && x.mini == null).map((x) => String(x.itemId || '')).filter((id) => /^\d{4,15}$/.test(id) && toutes.some((y) => String(y.id) === id)))].slice(0, 20);
+    ongletListe = 'annonces'; ranger({ vrmCarteOnglet: ongletListe });
+    if (ids.length) { geste6 = { k: 'mini', ids, pm: {} }; geste6Etat = null; }
+    rendre();
+  }, true);
   // Tout bouton d'offre du panneau ouvre la feuille (le lien vers vrm.center reste en secours si le panneau n'est pas là).
   carte.addEventListener('click', (ev) => {
     const b = ev.target && ev.target.closest ? ev.target.closest('[data-offre-passer], [data-upsell-voir], [data-offres-ouvrir]') : null;
