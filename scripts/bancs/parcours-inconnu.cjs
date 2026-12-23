@@ -391,6 +391,7 @@ async function apresCompte(pg, etq, base, journal, tel) {
   await pg.goto(ORIGINE + '/?tab=annonces', { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3500);
   await ecran(pg, etq, '09-annonces', null, { unPlein: false });
+  await fermerCompteRelie(pg, etq);
   await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })));
   const pa = await pg.waitForSelector('[data-publier-ailleurs]', { timeout: 10000 }).then(() => true).catch(() => false);
   dit(pa, `${etq} 9 « Publier ailleurs » s'ouvre`);
@@ -404,12 +405,13 @@ async function apresCompte(pg, etq, base, journal, tel) {
   await pg.goto(ORIGINE + '/?tab=messages', { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3500);
   await ecran(pg, etq, '10-messages', null, { unPlein: false });
-  // (23 déc.) La rangée d'une conversation porte `data-conv` (Messages, src/ecrans/Comptabilite.jsx) — l'ancien sélecteur
-  // (`data-conv-id`) ne désignait rien. L'inconnue a continué en GRATUIT : Messages est en APERÇU (src/abonnement/offresApp.js,
+  // (23 déc.) La rangée d'une conversation porte `data-conv` (liste par compte, src/ecrans/Comptabilite.jsx) ou, dans le fil
+  // « Tous » (src/ecrans/FilsTous.jsx, l'écran actuel), `data-fil` + `data-cible` qui nomme ses conversations — l'ancien
+  // sélecteur (`data-conv-id`, `data-conversation`) ne désignait rien. L'inconnue a continué en GRATUIT : Messages est en APERÇU (src/abonnement/offresApp.js,
   // décision du 21 déc.) ; toucher la conversation montre LA carte d'offre, avec les mots d'un début (jamais « a pris fin »).
-  const conv = pg.locator(`[data-conv="${CONV}"]`).first();
+  const conv = pg.locator(`[data-conv="${CONV}"], [data-fil][data-cible*="${CONV}"]`).first();
   const aConv = await attendre(pg, async () => (await conv.count()) > 0, 10000);
-  dit(aConv, `${etq} 10 la conversation de l'offre se trouve dans Messages`);
+  dit(aConv, `${etq} 10 la conversation de l'offre se trouve dans Messages`, aConv ? '' : JSON.stringify(await pg.evaluate(() => ({ convs: [...document.querySelectorAll('[data-conv], [data-fil][data-cible]')].map((e) => e.getAttribute('data-conv') || e.getAttribute('data-cible')).slice(0, 5), rangs: document.querySelectorAll('.vrm-inbox-row').length, vide: (document.querySelector('[data-attente-ecran="messages"]') || document.body).innerText.replace(/\s+/g, ' ').slice(0, 300) }))));
   if (aConv) {
     await conv.click({ force: true }).catch(() => {}); await pg.waitForTimeout(1500);
     const carte = await pg.evaluate(() => { const c = document.querySelector('[data-carte-apercu]'); return c ? { nouveau: !!c.querySelector('[data-apercu-nouveau]'), texte: (c.innerText || '').replace(/\s+/g, ' ').slice(0, 160) } : null; });
@@ -419,6 +421,17 @@ async function apresCompte(pg, etq, base, journal, tel) {
     dit(pleinsCarte === 1, `${etq} 10 la carte d'offre porte UN geste`, pleinsCarte);
   }
   dit(!journal.erreurs.length, `${etq} 5-10 aucune erreur JavaScript`, journal.erreurs.slice(0, 2).join(' | '));
+}
+
+// (23 déc.) « camille_baskets est relié à VRM » (src/CompteRelie.jsx, une fois par compte neuf) s'ouvre par-dessus le premier
+// écran après « Bien démarrer » : l'inconnue la lit (mesurée comme tout écran) puis la ferme, comme elle le ferait.
+async function fermerCompteRelie(pg, etq) {
+  const sel = '[data-compte-relie-feuille]';
+  if (!(await pg.locator(sel).count())) return;
+  await ecran(pg, etq, '09-compte-relie', sel);
+  const fermer = pg.locator(`${sel} [data-cr-fermer], ${sel} button:has-text("Fermer")`).first();
+  if (await fermer.count()) await fermer.click().catch(() => {}); else await pg.keyboard.press('Escape');
+  dit(await attendre(pg, async () => !(await pg.locator(sel).count()), 5000), `${etq} 9 la feuille « compte relié » se ferme`);
 }
 
 // Ce que l'extension écrit après la première visite de vinted.fr (forme réelle, cf. agir-si-connecte, _base-demo-v4) :
