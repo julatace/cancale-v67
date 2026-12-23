@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ext-solide': {
+    en: ['Extension: every failure explained', 'What was sent, what to do; Vinted changes, it stops.'],
+    es: ['Extensión: cada fallo explicado', 'Qué salió, qué hacer; si Vinted cambia, se detiene.'],
+    it: ['Estensione: ogni errore spiegato', 'Cosa è partito, cosa fare; Vinted cambia, si ferma.'],
+    de: ['Erweiterung: jeder Fehler erklärt', 'Was gesendet wurde, was tun; ändert sich Vinted, stoppt sie.'],
+  },
   'ia-reponses': {
     en: ['AI replies to buyers', 'Trial first: you see everything, nothing is sent.'],
     es: ['La IA responde a los compradores', 'Primero la prueba: lo ves todo, no sale nada.'],
