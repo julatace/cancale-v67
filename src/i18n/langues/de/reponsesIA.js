@@ -132,5 +132,7 @@ export default {
   "iaEnLigne.admin.depense": "{d} von {p}",
   "iaEnLigne.admin.arrete": "Obergrenze erreicht: Online-KI gestoppt",
   "iaEnLigne.sansIa": "Dein Tarif hat keine KI, auch nicht die von Chrome",
+  "iaEnLigne.offertes": {"one": "{n} KI-Anzeige diesen Monat geschenkt", "other": "{n} KI-Anzeigen diesen Monat geschenkt"},
+  "iaEnLigne.offertesPied": "Darüber hinaus und für Antworten: Ganz VRM",
   "iaEnLigne.admin.inhabituel": {"one": "{n} Konto mit ungewöhnlicher Nutzung", "other": "{n} Konten mit ungewöhnlicher Nutzung"},
 };

@@ -84,10 +84,10 @@ export const LIMITES_OFFRES = Object.freeze({
 // (23 déc., lot essentiel-leger) Les phrases réécrites : « Vinted ou eBay, au choix » pour 9,99 et 19,99 ; 24,99 = les deux.
 export const OFFRES = Object.freeze({
   gratuit: Object.freeze({ nom: 'Gratuit', phrase: '1 compte Vinted, 5 republications et 10 messages aux favoris par mois. Tes annonces actuelles, lues quand tu ouvres VRM.' }),
-  extension: Object.freeze({ nom: 'Essentiel', phrase: 'Vinted ou eBay, au choix (eBay bientôt), jusqu’à 5 comptes : tes ventes, tes achats, tes messages, tes favoris et les messages aux favoris, tes colis, bordereaux et codes de retrait, toutes les automatisations sans limite. Ton numéro à toi sur tes bordereaux. Stock, numérotation VRM, achats reliés, compta, statistiques, CRM et IA : avec Tout VRM.' }),
+  extension: Object.freeze({ nom: 'Essentiel', phrase: 'Vinted ou eBay, au choix (eBay bientôt), jusqu’à 5 comptes : tes ventes, tes achats, tes messages, tes favoris et les messages aux favoris, tes colis, bordereaux et codes de retrait, toutes les automatisations sans limite, 10 annonces rédigées par l’IA offertes par mois. Ton numéro à toi sur tes bordereaux. Stock, numérotation VRM, achats reliés, compta, statistiques, CRM et le reste de l’IA : avec Tout VRM.' }),
   solo: Object.freeze({ nom: 'Une plateforme', phrase: 'Une plateforme, tous tes comptes : tout VRM, sans limite, compta comprise.' }),
   pro: Object.freeze({ nom: 'Tout VRM', phrase: 'Vinted ou eBay, au choix (eBay bientôt), comptes illimités : tout VRM — stock et numérotation VRM, achats reliés et bénéfice, compta, statistiques, CRM et IA.' }),
-  illimite: Object.freeze({ nom: 'Vinted + eBay', phrase: 'Vinted et eBay ensemble (bientôt) : tout VRM, IA comprise, comptes illimités.' }),
+  illimite: Object.freeze({ nom: 'Tout VRM 2 plateformes', phrase: 'Vinted et eBay ensemble (bientôt) : tout VRM, IA comprise, comptes illimités.' }),
 });
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -105,6 +105,13 @@ export const OFFRES = Object.freeze({
 //  ⚠️ PRIX ET QUANTITÉS PROPOSÉS, À CONFIRMER PAR JULIEN pour les budgets (les quantités sont les siennes).
 // ════════════════════════════════════════════════════════════════════════════
 export const IA_EN_LIGNE = Object.freeze({
+  // (23 déc., Julien, lot essentiel-leger) 9,99 € : l'IA reste à 19,99 €, MAIS 10 ANNONCES rédigées par l'IA sont OFFERTES par
+  // mois civil (heure de Paris), sans report, abonné PAYÉ seulement (jamais pendant l'essai), AUCUNE réponse IA. Une « annonce
+  // IA » = la génération COMPLÈTE d'un article (photos ⇒ tous les champs) : relancer ou ajuster le MÊME article (identité
+  // vérifiée par le serveur) ne recompte pas (`generationsParCredit` 50 : borné, le budget aussi). Budget : 10 annonces ×
+  // ≈ 0,006 € (avec la catégorie cran par cran) ≈ 0,06 €, relances comprises ≈ 0,20 € ; 0,50 € = la marge (~5 % de 9,99 €).
+  // Ni l'IA de Chrome ni aucune autre IA à 9,99 € hors de ces 10 (`iaPermise` reste fermée).
+  extension: Object.freeze({ annonces: 10, reponses: 0, illimiteAffiche: false, budgetCentimes: 50, offertes: true, generationsParCredit: 50 }),
   pro: Object.freeze({ annonces: 25, reponses: 500, illimiteAffiche: false, budgetCentimes: 150 }),
   // (23 déc., correction légale) 24,99 € est PLAFONNÉ (2 000 / 20 000 par mois) : jamais affiché « illimité » (pratique trompeuse) ;
   // le compteur montre le vrai plafond, comme à 19,99 €.

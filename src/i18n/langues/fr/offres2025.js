@@ -151,7 +151,7 @@ export default {
   "forfait.faq.q2": "Que deviennent mes données si j’arrête ?",
   "forfait.faq.r2": "Rien n’est supprimé. Tu les retrouves dès que tu reprends.",
   "forfait.faq.q3": "L’extension marche-t-elle sur Leboncoin et Vestiaire ?",
-  "forfait.faq.r3": "Oui, avec l’offre Vinted + eBay (24,99 €), dès leur ouverture.",
+  "forfait.faq.r3": "Oui, avec l’offre Tout VRM 2 plateformes (24,99 €), dès leur ouverture.",
   "vitrine.illimite.ligne": "Vinted et eBay, tout VRM",
   "vitrine.lancementPremiers": "−30 % à vie pour les 20 premiers, il en reste {n}",
   "abo.refusPays": "VRM n’est pas encore disponible pour les particuliers de ton pays. Ton paiement est remboursé.",

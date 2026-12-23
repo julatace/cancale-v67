@@ -58,7 +58,7 @@ const ICONE_INCLUS = { 'offres.inclus.comptes': 'comptes', 'offres.inclus.republ
   'offres.inclus.essentiel': 'colis', 'offres.inclus.sansCrmKops': 'moins', 'offres.inclus.toutVrm': 'etoile', 'offres.inclus.comptesIllimites': 'comptes',
   'offres.inclus.toutesPlateformes': 'globe', 'offres.inclus.comptaSites': 'compta', 'offres.inclus.filigrane': 'image', 'offres.inclus.kopsCrm': 'sac',
   // (22 déc., grille 10 / 20 / 25 €)
-  'offres.inclus.unePlateforme': 'etiquette', 'offres.inclus.sansIa': 'moins', 'offres.inclus.toutVrmUne': 'etoile', 'offres.inclus.iaComprise': 'etoile', 'offres.inclus.deuxPlateformes': 'globe',
+  'offres.inclus.unePlateforme': 'etiquette', 'offres.inclus.sansIa': 'moins', 'offres.inclus.iaOffertes': 'etoile', 'offres.inclus.toutVrmUne': 'etoile', 'offres.inclus.iaComprise': 'etoile', 'offres.inclus.deuxPlateformes': 'globe',
   // (23 déc., offres détaillées) plus de ligne « Kops » ni « l'extension »
   'offres.inclus.automatisations': 'repeat', 'offres.inclus.autoListe': 'coeur', 'offres.inclus.bordereaux': 'colis', 'offres.inclus.numerosRelies': 'etiquette',
   'offres.inclus.compta': 'compta', 'offres.inclus.bots': 'sac', 'offres.inclus.crm': 'comptes', 'offres.inclus.retirerPartout': 'globe', 'offres.inclus.sansCompta': 'moins',

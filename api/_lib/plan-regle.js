@@ -575,7 +575,9 @@ export function planEffectif({ proprietaire = false, obligatoire = false, statut
 // rien n'est prélevé. Début et fin rangés par le serveur (table `essais_sans_carte`, migration 063).
 // (21 déc.) Plus d'offre à 15 €. (22 déc., 17 h 53, décision de Julien) L'essai sans carte couvre TOUTES les offres
 // payantes : 10, 20 et 25 € — un seul par compte, toutes offres confondues (routeEssaiSansCarte, api/_lib/offres-serveur.js).
-export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);
+// (23 déc., Julien, lot essentiel-leger) L'essai de 3 jours : 9,99 € et 19,99 € SEULEMENT, MÊME quand eBay ouvrira (24,99 € n'a
+// jamais d'essai : fermé ici, pas par « Bientôt »).
+export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);
 export function essaiEnCours(essai, maintenant = Date.now()) {
   if (!essai || typeof essai !== 'object' || !PLANS_ESSAI.includes(essai.plan)) return false;
   const d = Date.parse(essai.debut || ''), f = Date.parse(essai.fin || '');
@@ -668,12 +670,16 @@ export function abonnementPaye(statut, finPeriode, maintenant = Date.now()) {
 // Les QUANTITÉS seules viennent d'`IA_EN_LIGNE` ; le propriétaire prend celles de 19,99 € (`pro`).
 // (23 déc., décision du coordinateur) L'ancien `solo` garde l'IA du navigateur (`iaPermise`) mais n'a AUCUN crédit d'IA en
 // ligne : un ancien abonné n'est jamais bridé, mais on ne lui ajoute pas un service qui coûte (pas de ligne dans `IA_EN_LIGNE`).
+// (23 déc., lot essentiel-leger) Les annonces IA OFFERTES à 9,99 € : une ligne `offertes` dans `IA_EN_LIGNE` (annonces seules).
+export const iaOfferte = (plan) => typeof plan === 'string' && plan !== PLAN_PROPRIETAIRE && !iaPermise(plan)
+  && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) && IA_EN_LIGNE[plan].offertes === true;
 export function droitsIa({ abonnement = null, maintenant = Date.now(), proprietaire = false } = {}) {
   const lu = abonnement && typeof abonnement.plan === 'string' && abonnement.plan ? abonnement.plan : null;
   const plan = proprietaire === true ? PLAN_PROPRIETAIRE : (lu && abonnementPaye(abonnement.statut, abonnement.fin_periode, maintenant) ? lu : null);
-  const D = plan === PLAN_PROPRIETAIRE ? IA_EN_LIGNE[PLAN_PRO] : (iaPermise(plan) && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) ? IA_EN_LIGNE[plan] : null);
-  return Object.freeze(D ? { plan, annonces: D.annonces, reponses: D.reponses, illimiteAffiche: D.illimiteAffiche, budgetCentimes: D.budgetCentimes }
-    : { plan: null, annonces: 0, reponses: 0, illimiteAffiche: false, budgetCentimes: 0 });
+  const D = plan === PLAN_PROPRIETAIRE ? IA_EN_LIGNE[PLAN_PRO] : ((iaPermise(plan) || iaOfferte(plan)) && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) ? IA_EN_LIGNE[plan] : null);
+  return Object.freeze(D ? { plan, annonces: D.annonces, reponses: D.reponses, illimiteAffiche: D.illimiteAffiche, budgetCentimes: D.budgetCentimes,
+      offertes: D.offertes === true, generationsParCredit: Number.isInteger(D.generationsParCredit) && D.generationsParCredit > 0 ? D.generationsParCredit : IA_GENERATIONS_PAR_CREDIT }
+    : { plan: null, annonces: 0, reponses: 0, illimiteAffiche: false, budgetCentimes: 0, offertes: false, generationsParCredit: IA_GENERATIONS_PAR_CREDIT });
 }
 export function generationCoute(sorte, rang) {
   if (sorte !== 'annonce') return true;

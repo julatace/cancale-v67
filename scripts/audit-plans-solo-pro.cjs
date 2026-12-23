@@ -169,7 +169,7 @@ const MUTATIONS = [
   ['Extension d’avant bridée', (s) => s.replace("  if (plan === PLAN_EXTENSION && !(String(m.cgv_version || '') >= CGV_EXTENSION_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }\n", '')],
   ['sans abonnement ⇒ Gratuit même pas obligatoire', (s) => s.replace("  return obligatoire === true ? PLAN_GRATUIT : null;", "  return PLAN_GRATUIT;")],
   ['date inconnue montrée nette', (s) => s.replace("  if (!Number.isFinite(t) || t <= 0) return true;", "  if (!Number.isFinite(t) || t <= 0) return false;")],
-  ['essai retiré de l’Extension', (s) => s.replace('export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);')],
+  ['essai retiré de l’Extension', (s) => s.replace('export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO]);')],
   ['30 jours oubliés', (s) => s.replace('return fin > maintenant ? new Date(fin).toISOString() : null;', 'return null;')],
 ];
 

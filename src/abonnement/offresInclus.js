@@ -5,7 +5,7 @@
 //  (api/_lib/plan-offres.js `LIMITES_OFFRES`, `PRIX_*_CENTIMES`), les MOTS de tr() (clés `offres.*`, 5 langues).
 //  Pur : aucun React, aucune lecture.
 // ════════════════════════════════════════════════════════════════════════════
-import { droitsDuPlan } from '../../api/_lib/plan-regle.js';
+import { droitsDuPlan, iaOfferte, IA_EN_LIGNE } from '../../api/_lib/plan-regle.js';
 import { LIMITES_OFFRES, OFFRES_VENDUES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES } from '../../api/_lib/plan-offres.js';
 
 export { OFFRES_VENDUES, LIMITES_OFFRES };
@@ -40,7 +40,7 @@ export function inclusDe(plan) {
     ['offres.inclus.tonNumero', {}],
     ['offres.inclus.sansStock', {}],
     ['offres.inclus.sansCompta', {}],
-    ['offres.inclus.sansIa', {}],
+    ['offres.inclus.iaOffertes', { n: IA_EN_LIGNE.extension.annonces }],   // (23 déc., Julien) 10 annonces IA offertes par mois
   ];
   if (plan === 'pro') return [
     ['offres.inclus.toutVrmUne', {}],
@@ -73,7 +73,7 @@ export const DROIT_DES_LIGNES = Object.freeze({
   'offres.inclus.messagesColis': 'historique', 'offres.inclus.tonNumero': 'bordereau', 'offres.inclus.sansStock': '!stock',
   'offres.inclus.toutVrmUne': 'compta', 'offres.inclus.stockNumeros': 'stock',
   'offres.inclus.essentiel': 'historique',
-  'offres.inclus.sansCompta': '!compta', 'offres.inclus.sansIa': '!ia',
+  'offres.inclus.sansCompta': '!compta', 'offres.inclus.sansIa': '!ia', 'offres.inclus.iaOffertes': 'iaOffertes',
   'offres.inclus.toutVrm': 'plusieurs',
   'offres.inclus.compta': 'compta', 'offres.inclus.bots': 'bots', 'offres.inclus.iaComprise': 'ia', 'offres.inclus.crm': 'crm',
   'offres.inclus.retirerPartout': 'plusieurs',
@@ -103,7 +103,8 @@ export function lignesComparaison(t, { court = false } = {}) {
     ['filigrane', ...OFFRES_VENDUES.map((c) => (L[c].filigrane ? oui : non))],
     // (23 déc.) Vinted (Gratuit) · Vinted ou eBay au choix (9,99 €, 19,99 €) · les deux (24,99 €) ; l'IA dès 19,99 €.
     ['plateformes', ...OFFRES_VENDUES.map((c) => t(L[c].plateformes === 'toutes' ? 'offres.cmp.toutes' : L[c].plateformes === 'une' ? 'offres.cmp.unePlateforme' : 'offres.cmp.vinted'))],
-    ['ia', ...OFFRES_VENDUES.map((c) => (L[c].ia ? oui : non))],
+    // (23 déc., Julien) 9,99 € : « 10 annonces/mois » offertes (IA_EN_LIGNE.extension, porte serveur `iaOfferte`).
+    ['ia', ...OFFRES_VENDUES.map((c) => (L[c].ia ? oui : iaOfferte(c) ? t(pre + 'iaOffertes', { n: IA_EN_LIGNE[c].annonces }) : non))],
     ['crm', ...OFFRES_VENDUES.map((c) => (L[c].crm ? oui : non))],
     ['kops', ...OFFRES_VENDUES.map((c) => (L[c].kops ? oui : non))],
   ];

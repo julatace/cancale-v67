@@ -21,7 +21,7 @@
 //  ⚠️ Aucune ligne ne s'appelle « Kops » ni « Extension » (audit-offres-detail) : on dit ce que ça FAIT.
 //  Pur : aucun React, aucune lecture.
 // ════════════════════════════════════════════════════════════════════════════
-import { droitsDuPlan, offreOuvre, iaPermise, LIMITES_OFFRES, OFFRES_VENDUES, IA_EN_LIGNE } from '../../api/_lib/plan-regle.js';
+import { droitsDuPlan, offreOuvre, iaPermise, iaOfferte, LIMITES_OFFRES, OFFRES_VENDUES, IA_EN_LIGNE } from '../../api/_lib/plan-regle.js';
 
 export { OFFRES_VENDUES };
 
@@ -58,7 +58,7 @@ export const DROITS = Object.freeze({
   statistiques: (p) => droitsDuPlan(p).statistiques === true,
   export: (p) => droitsDuPlan(p).export === true,
   ia: (p) => iaPermise(p),
-  iaEnLigne: (p) => (iaPermise(p) && IA_EN_LIGNE[p] ? Object.freeze({ annonces: IA_EN_LIGNE[p].annonces, reponses: IA_EN_LIGNE[p].reponses }) : false),
+  iaEnLigne: (p) => ((iaPermise(p) || iaOfferte(p)) && IA_EN_LIGNE[p] ? Object.freeze({ annonces: IA_EN_LIGNE[p].annonces, reponses: IA_EN_LIGNE[p].reponses }) : false),
   crm: (p) => droitsDuPlan(p).crm === true,
   plusieurs: (p) => offreOuvre(p, 'plusieursPlateformes'),
 });
@@ -115,7 +115,7 @@ export const LIGNES_OFFRES = Object.freeze([
   L('iaEnLigne', 'ia', 'iaEnLigne', { offre: 'ia' }),
   // ── Clients (CRM) ──
   L('fiche', 'crm', 'crm', { offre: 'crm' }),
-  L('favorisClients', 'crm', 'crm', { offre: 'crm' }),
+  // (23 déc., arbitrage) « tes favoris vus comme des clients » retiré : pas codé, on ne promet que ce qui existe.
   // ── Plusieurs plateformes ──
   L('retirerPartout', 'sites', 'plusieurs', { offre: 'plusieursPlateformes' }, { autos: ['masquer_ailleurs', 'retirer_partout', 'ebay_retrait'] }),
   L('versAutre', 'sites', 'plusieurs', { offre: 'plusieursPlateformes' }, { autos: ['ebay_vinted'] }),

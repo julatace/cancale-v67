@@ -59,7 +59,7 @@ const MUTATIONS = [
   ['remise avant un paiement réussi', 'api/_lib/offres-serveur.js', "!(montant > 0) || !subId) return { ok: true, rang: null };", "!subId) return { ok: true, rang: null };"],
   ['facture lue à l’ancienne seulement', 'api/_lib/offres-serveur.js', '  const brutSub = (facture && facture.parent && facture.parent.subscription_details && facture.parent.subscription_details.subscription) || (facture && facture.subscription);', '  const brutSub = facture && facture.subscription;'],
   // (22 déc., 17 h 53) L'essai sur TOUTES les offres payantes, UN par compte.
-  ['10 € sans essai', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);'],
+  ['10 € sans essai', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO]);'],
   // (17 h 53) UN essai par compte, toutes offres confondues : trois barrières (ligne du compte, e-mail / compte Vinted marqués,
   // clé primaire `owner`). La mutation les rend TOUTES « par offre » : un second essai d'une autre offre doit être refusé.
   ['second essai possible (autre offre, même compte)', 'api/_lib/offres-serveur.js',

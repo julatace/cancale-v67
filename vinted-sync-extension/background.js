@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.780.0';
+const CODE_VERSION = '5.796.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2118,8 +2118,35 @@ async function reglagesAutoParServeur(avant, apres) {
   noterDiag('automatismes_ranges');
   return true;
 }
+// ══ 5.796 (23 déc., `fluxlegers`) — LES FLUX HORS OFFRE NE PARTENT PAS <flux-hors-offre-ext> ══════════════════════════════
+// Julien (23 déc.) : à 9,99 € et au Gratuit, ni compta ni santé détaillée ⇒ le porte-monnaie (`_billing`), les relevés
+// (`_releve_*`, `_forme_releve`), les versements (`_versement_*`) et les avis LAISSÉS (`_avis_laisses`) ne sont pas envoyés.
+// Copie des motifs de `FLUX_HORS_OFFRE` (api/_lib/plan-regle.js ; `audit-essentiel-leger` compare). Le serveur décide :
+// coupé seulement si `offrePanneau()` a LU un plan sans compta (`droits.compta === false`) ; « pas su », « libre », propriétaire
+// ou ancienne réponse sans le champ ⇒ RIEN n'est coupé. La ligne coupée est dite (robot « Envoi sauté · la compta est dans
+// Tout VRM »), comptée faite (jamais remise en file) ; rien de rangé n'est effacé. `profile`, `feedbacks`, `membres` partent.
+// </flux-hors-offre-ext>
+const FLUX_HORS_OFFRE_EXT = [
+  /^harvest_[1-9]\d{0,19}_(?:billing|forme_releve|releve_[A-Za-z0-9_-]{1,40}|versement_[A-Za-z0-9_-]{1,40})$/,
+  /^harvest_[1-9]\d{0,19}_avis_laisses$/,
+];
+const estFluxHorsOffre = (id) => FLUX_HORS_OFFRE_EXT.some((re) => re.test(String(id || '')));
+function fluxCoupesParOffre(o) {
+  return !!(o && o.etat === 'lu' && (o.plan === 'gratuit' || o.plan === 'extension') && o.droits && o.droits.compta === false);
+}
+async function retirerFluxHorsOffre(list) {
+  if (!list.some((r) => r && estFluxHorsOffre(r.id))) return list;
+  let o = null;
+  try { o = await offrePanneau(); } catch (_) { o = null; }
+  if (!fluxCoupesParOffre(o)) return list;
+  const coupees = list.filter((r) => r && estFluxHorsOffre(r.id));
+  noterDiag('flux_hors_offre_' + coupees.length);
+  try { for (const e of entreesEnvoi(coupees)) sansRejet(noterRobot('saute', { s: e.s, r: 'offre' }, e.p, e.c), 'robot_journal'); } catch (_) {}
+  return list.filter((r) => !(r && estFluxHorsOffre(r.id)));
+}
 async function supabaseUpsert(table, rows, onConflict, ownerAttendu = null, opts = null) {
   let list = Array.isArray(rows) ? rows : [rows];
+  if (table === 'app_data') { list = await retirerFluxHorsOffre(list); if (!list.length) return true; }
   // 20 déc. (<ecriture-si-change>) : les lignes de capture identiques à ce que la base a déjà accepté ne repartent pas.
   let empEcrites = null, ownerEmp = null;
   if (table === 'app_data') {
@@ -47909,7 +47936,9 @@ function offreDeReponse(j, at) {
   if (!plan) return j.obligatoire === false ? { etat: 'libre', plan: null, quotas: null, comptes: null, droits: null, at } : null;
   const dr = j.droits && typeof j.droits === 'object' ? j.droits : null;
   if (!dr) return null;
-  const droits = { plateformes: Array.isArray(dr.plateformes) ? dr.plateformes.map(String) : null, kops: dr.kops === true, filigrane: planTout(plan) ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: planTout(plan) ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: plan === 'pro' ? dr.achatsRelies !== false : dr.achatsRelies === true };
+  const droits = { plateformes: Array.isArray(dr.plateformes) ? dr.plateformes.map(String) : null, kops: dr.kops === true, filigrane: planTout(plan) ? dr.filigrane !== false : dr.filigrane === true, numerosVrm: planTout(plan) ? dr.numerosVrm !== false : dr.numerosVrm === true, achatsRelies: plan === 'pro' ? dr.achatsRelies !== false : dr.achatsRelies === true,
+    // 5.796 (23 déc., essentiel-leger) : la compta et le stock, tels que le serveur les dit (booléen) ; absent ⇒ null (pas su ⇒ rien coupé).
+    compta: typeof dr.compta === 'boolean' ? dr.compta : null, stock: typeof dr.stock === 'boolean' ? dr.stock : null };
   let quotas = null;
   if (plan === 'gratuit') {
     quotas = {};
@@ -59393,7 +59422,7 @@ ${desc}`);
     "lectures"
   ];
   var RJ_ECHECS = ["reseau", "session", "jeton", "refus", "base", "autre"];
-  var RJ_SAUTS = ["budget", "pause", "captcha", "compte", "prudence", "stockage"];
+  var RJ_SAUTS = ["budget", "pause", "captcha", "compte", "prudence", "stockage", "offre"];
   var RJ_ISSUES = ["faite", "refusee", "pas-partie", "incertaine", "retiree", "erreur"];
   var RJ_RAISONS = [
     "plafond",
@@ -59969,6 +59998,7 @@ ${desc}`);
     "e_saute_compte": "Lecture sautée · {l} · pas le compte de l’onglet · ouvre le bon compte",
     "e_saute_prudence": "Lecture sautée · {l} · prudence 24 h · reprend seul",
     "e_saute_stockage": "Lecture sautée · {l} · stockage illisible · relance le navigateur",
+    "e_saute_offre": "Envoi sauté · {l} · la compta est dans Tout VRM · rien à faire",
     "e_rien": "Lu · {l} · rien de neuf",
     "e_forme": "Pas lu · {l} · le site a changé · rien d’écrit",
     "e_nouveau_ventes_1": "1 nouvelle vente Leboncoin · {e} €",
@@ -60264,6 +60294,7 @@ ${desc}`);
     "e_saute_compte": "Read skipped · {l} · not the tab’s account · open the right account",
     "e_saute_prudence": "Read skipped · {l} · 24 h caution · resumes on its own",
     "e_saute_stockage": "Read skipped · {l} · storage unreadable · restart the browser",
+    "e_saute_offre": "Send skipped · {l} · accounting is in All of VRM · nothing to do",
     "e_rien": "Read · {l} · nothing new",
     "e_forme": "Not read · {l} · the site changed · nothing written",
     "e_nouveau_ventes_1": "1 new Leboncoin sale · €{e}",
@@ -60559,6 +60590,7 @@ ${desc}`);
     "e_saute_compte": "Lectura omitida · {l} · no es la cuenta de la pestaña · abre la cuenta correcta",
     "e_saute_prudence": "Lectura omitida · {l} · prudencia 24 h · sigue solo",
     "e_saute_stockage": "Lectura omitida · {l} · almacenamiento ilegible · reinicia el navegador",
+    "e_saute_offre": "Envío omitido · {l} · la contabilidad está en Todo VRM · nada que hacer",
     "e_rien": "Leído · {l} · nada nuevo",
     "e_forme": "No leído · {l} · el sitio cambió · nada escrito",
     "e_nouveau_ventes_1": "1 venta nueva en Leboncoin · {e} €",
@@ -60854,6 +60886,7 @@ ${desc}`);
     "e_saute_compte": "Lettura saltata · {l} · non è l’account della scheda · apri l’account giusto",
     "e_saute_prudence": "Lettura saltata · {l} · prudenza 24 h · riprende da sola",
     "e_saute_stockage": "Lettura saltata · {l} · archivio illeggibile · riavvia il browser",
+    "e_saute_offre": "Invio saltato · {l} · la contabilità è in Tutto VRM · niente da fare",
     "e_rien": "Letto · {l} · niente di nuovo",
     "e_forme": "Non letto · {l} · il sito è cambiato · niente scritto",
     "e_nouveau_ventes_1": "1 nuova vendita Leboncoin · {e} €",
@@ -61149,6 +61182,7 @@ ${desc}`);
     "e_saute_compte": "Lesen übersprungen · {l} · nicht das Konto des Tabs · richtiges Konto öffnen",
     "e_saute_prudence": "Lesen übersprungen · {l} · 24 h Vorsicht · geht von selbst weiter",
     "e_saute_stockage": "Lesen übersprungen · {l} · Speicher unlesbar · Browser neu starten",
+    "e_saute_offre": "Senden übersprungen · {l} · Buchhaltung gibt es mit Ganz VRM · nichts zu tun",
     "e_rien": "Gelesen · {l} · nichts Neues",
     "e_forme": "Nicht gelesen · {l} · Seite geändert · nichts geschrieben",
     "e_nouveau_ventes_1": "1 neuer Leboncoin-Verkauf · {e} €",

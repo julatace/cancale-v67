@@ -161,6 +161,7 @@ export default {
   "rj.e_saute_compte": "Lecture sautée · {l} · pas le compte de l’onglet · ouvre le bon compte",
   "rj.e_saute_prudence": "Lecture sautée · {l} · prudence 24 h · reprend seul",
   "rj.e_saute_stockage": "Lecture sautée · {l} · stockage illisible · relance le navigateur",
+  "rj.e_saute_offre": "Envoi sauté · {l} · la compta est dans Tout VRM · rien à faire",
   "rj.e_rien": "Lu · {l} · rien de neuf",
   "rj.e_forme": "Pas lu · {l} · le site a changé · rien d’écrit",
   "rj.e_nouveau_ventes_1": "1 nouvelle vente Leboncoin · {e} €",

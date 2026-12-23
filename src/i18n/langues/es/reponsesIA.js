@@ -132,5 +132,7 @@ export default {
   "iaEnLigne.admin.depense": "{d} de {p}",
   "iaEnLigne.admin.arrete": "Tope alcanzado: la IA en línea está parada",
   "iaEnLigne.sansIa": "Tu plan no incluye IA, ni la de Chrome",
+  "iaEnLigne.offertes": {"one": "{n} anuncio IA gratis este mes", "other": "{n} anuncios IA gratis este mes"},
+  "iaEnLigne.offertesPied": "Más allá, y para las respuestas: Todo VRM",
   "iaEnLigne.admin.inhabituel": {"one": "{n} cuenta con uso inusual", "other": "{n} cuentas con uso inusual"},
 };

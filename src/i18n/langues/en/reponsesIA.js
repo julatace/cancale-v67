@@ -132,5 +132,7 @@ export default {
   "iaEnLigne.admin.depense": "{d} of {p}",
   "iaEnLigne.admin.arrete": "Cap reached: online AI is stopped",
   "iaEnLigne.sansIa": "Your plan has no AI, not even Chrome’s",
+  "iaEnLigne.offertes": {"one": "{n} free AI listing this month", "other": "{n} free AI listings this month"},
+  "iaEnLigne.offertesPied": "Beyond that, and for replies: All of VRM",
   "iaEnLigne.admin.inhabituel": {"one": "{n} account with unusual use", "other": "{n} accounts with unusual use"},
 };
