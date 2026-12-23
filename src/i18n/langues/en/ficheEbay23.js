@@ -4,5 +4,8 @@ export default {
   "ebfi.remettre": "Relist",
   "ebfi.regle.changer": "Change threshold",
   "ebfi.regle.aConfirmer": "to confirm",
-  "ebfi.regle.verifier": "Check on eBay"
+  "ebfi.regle.verifier": "Check on eBay",
+  "ebp.exemple": "e.g. {t}",
+  "ebp.photos.ordre": "The first one is the cover; ‹ › changes the order.",
+  "ebp.photos.plein": "No more room: {a} added photos at most, {t} in total on eBay."
 };

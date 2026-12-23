@@ -4,5 +4,8 @@ export default {
   "ebfi.remettre": "Wieder einstellen",
   "ebfi.regle.changer": "Schwelle ändern",
   "ebfi.regle.aConfirmer": "zu bestätigen",
-  "ebfi.regle.verifier": "Auf eBay prüfen"
+  "ebfi.regle.verifier": "Auf eBay prüfen",
+  "ebp.exemple": "z. B. {t}",
+  "ebp.photos.ordre": "Das 1. ist das Titelbild; ‹ › ändert die Reihenfolge.",
+  "ebp.photos.plein": "Kein Platz mehr: höchstens {a} hinzugefügte Fotos, {t} insgesamt bei eBay."
 };

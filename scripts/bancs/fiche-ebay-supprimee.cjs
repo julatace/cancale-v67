@@ -60,7 +60,7 @@ async function fiche(pg) {
 
 (async () => {
   await new Promise((ok) => S.srv.listen(S.PORT, ok));
-  const nav = await lancer(PW);
+  const nav = await lancer(PW, { executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   try {
     for (const th of THEMES) {

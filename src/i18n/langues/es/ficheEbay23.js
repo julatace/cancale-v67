@@ -4,5 +4,8 @@ export default {
   "ebfi.remettre": "Volver a poner a la venta",
   "ebfi.regle.changer": "Cambiar el umbral",
   "ebfi.regle.aConfirmer": "por confirmar",
-  "ebfi.regle.verifier": "Comprobar en eBay"
+  "ebfi.regle.verifier": "Comprobar en eBay",
+  "ebp.exemple": "Ej.: {t}",
+  "ebp.photos.ordre": "La 1.ª es la portada; ‹ › cambia el orden.",
+  "ebp.photos.plein": "No queda espacio: {a} fotos añadidas como máximo, {t} en total en eBay."
 };

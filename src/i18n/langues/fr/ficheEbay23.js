@@ -4,5 +4,8 @@ export default {
   "ebfi.remettre": "Remettre en vente",
   "ebfi.regle.changer": "Changer le seuil",
   "ebfi.regle.aConfirmer": "à confirmer",
-  "ebfi.regle.verifier": "Vérifier sur eBay"
+  "ebfi.regle.verifier": "Vérifier sur eBay",
+  "ebp.exemple": "Ex. : {t}",
+  "ebp.photos.ordre": "La 1ʳᵉ sert de couverture ; ‹ › change l’ordre.",
+  "ebp.photos.plein": "Plus de place : {a} photos ajoutées au plus, {t} en tout chez eBay."
 };

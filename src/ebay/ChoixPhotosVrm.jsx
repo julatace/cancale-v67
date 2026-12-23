@@ -30,7 +30,9 @@ function Tuile({ p, rang, onBasculer, onAvant, onApres, premier, dernier }) {
   );
 }
 
-export default function ChoixPhotosVrm({ numero = null, cleNum, base, places = 0, onAjouter }) {
+// `recents` (23 déc.) : faux ⇒ jamais les dossiers d'AUTRES articles (le formulaire eBay : seules les photos de CET article ;
+// un autre article se choisit par « Déjà photographiés », src/enAttente/SourcesPhotos.jsx) ; rien à montrer ⇒ rien.
+export default function ChoixPhotosVrm({ numero = null, cleNum, base, places = 0, onAjouter, recents = true }) {
   const cle = numero != null && numero !== '' ? cleNum(numero) : null;
   const [art, setArt] = React.useState(undefined);          // les photos de l'article connu : undefined · null · []
   const [dossiers, setDossiers] = React.useState(undefined); // les dossiers récents : undefined · null · [{ cle, numero }]
@@ -59,7 +61,7 @@ export default function ChoixPhotosVrm({ numero = null, cleNum, base, places = 0
   }, [cle, essai]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sinon (ou l'article n'a aucune photo préparée) : les dossiers récents, scalaires puis une couverture chacun.
-  const besoinRecents = !cle || (Array.isArray(art) && art.length === 0);
+  const besoinRecents = recents && (!cle || (Array.isArray(art) && art.length === 0));
   React.useEffect(() => {
     if (!besoinRecents) return undefined;
     let vivant = true;
@@ -97,6 +99,7 @@ export default function ChoixPhotosVrm({ numero = null, cleNum, base, places = 0
       onAvant={rangeable ? () => setChoix((c) => deplacer(c, p.id, -1)) : null} onApres={rangeable ? () => setChoix((c) => deplacer(c, p.id, 1)) : null}/>;
   };
 
+  if (!recents && (!cle || (Array.isArray(art) && art.length === 0))) return null;
   let etat, corps = null;
   if (cle && art === undefined) etat = 'encours';
   else if (cle && art === null) etat = 'passu';
