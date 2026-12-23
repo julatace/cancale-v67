@@ -1,0 +1,89 @@
+require('./_porte-banc.cjs');
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+//  LA SAISIE EN SÉRIE DES PRIX D'ACHAT S'OUVRE — ET SE VOIT — DEPUIS LES ÉCRANS NATIFS (22 déc. 2026, saisie-serie-prix)
+//  CLAUDE.md §5 : « le chiffre faux est la porte pour le corriger ». Sur main (22 déc.), la feuille naissait dans l'écran
+//  Annonces d'hier, monté CACHÉ (display:none) : aucune porte ne la montrait. Audit : scripts/audit-saisie-serie-prix.cjs.
+//  390 × 844 tactile et 1512 × 950, clair et sombre (THEMES=…), sur la base INVENTÉE de design-passe. Chaque porte :
+//    P  Paramètres → « Prix d'achat » ;
+//    A  Argent → le chiffre du coût d'achat (« N prix à saisir », « Prix connus N/M ») ;
+//    V  Ventes → « Toutes » → « Coût d'achat · N/M renseignés » ;
+//    F  Ventes → la fiche d'une vente sans prix → « Tous les prix d'achat à compléter ».
+//  La feuille VUE = `[data-fillbuy-feuille] .vrm-feuille` rendue (checkVisibility), dans l'écran, ≥ 120 px de haut, hors
+//  du conteneur caché ; et rien n'est écrit dans `main` par la seule ouverture (aucun prix deviné).
+//  `BANC_DIST=…` juge un autre build (main : rouge attendu). `SHOTS=dossier` garde les captures. Un banc ne meurt pas.
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════
+'use strict';
+const path = require('path'), fs = require('fs'), os = require('os');
+const P = require('./design-passe.cjs');
+const { ouvrir, base, srv, chromium } = P;
+const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-saisie-serie');
+fs.mkdirSync(SHOTS, { recursive: true });
+const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
+const LARG = liste('VUES', '390,1512').map(Number);
+const THEMES = liste('THEMES', 'clair,sombre');
+let ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (!c && d !== undefined ? ' — ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 300) : '')); return c; };
+const attendre = async (pg, f, ms = 20000, arg) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(f, arg).catch(() => false)) return true; await pg.waitForTimeout(300); } return false; };
+const feuilleVue = () => {
+  const f = document.querySelector('[data-fillbuy-feuille] .vrm-feuille'); if (!f) return false;
+  if (f.closest('.v2-cache, [hidden]')) return false;
+  if (f.checkVisibility && !f.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+  const r = f.getBoundingClientRect(); return r.height >= 120 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0;
+};
+const premierVisible = (sels) => { for (const s of sels) for (const e of document.querySelectorAll(s)) { if (e.closest('.v2-cache, [hidden]')) continue; const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) { e.setAttribute('data-banc-porte', ''); return s; } } return null; };
+const toucher = async (pg, sel, tel) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {}); if (tel) await l.tap({ timeout: 8000 }); else await l.click({ timeout: 8000 }); };
+const sansToasts = async (pg) => { await pg.evaluate(() => { for (const t of document.querySelectorAll('.vrm-toast')) t.click(); }).catch(() => {}); };
+
+async function porte(nav, { W, sombre, nom, url, avant = null, sels, shot }) {
+  const b = base(); b.garderEcritures = true;
+  const { ctx, pg, erreurs, tel } = await ouvrir(nav, { W, sombre, b, url, dsf: process.env.SHOTS ? 2 : 1 });
+  try {
+    await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
+    await pg.waitForTimeout(3500); await sansToasts(pg);
+    if (avant) await avant(pg, tel);
+    const ecritAvant = JSON.stringify(b.main[0].data.vinted_buyprice_by_num || {});
+    let sel = null; await attendre(pg, (s) => { const f = (sels) => { for (const x of sels) for (const e of document.querySelectorAll(x)) { if (e.closest('.v2-cache, [hidden]')) continue; const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return x; } return null; }; return !!f(s); }, 15000, sels);
+    sel = await pg.evaluate(premierVisible, sels);
+    if (!dit(!!sel, `${nom} : la porte est là`, sels.join(' | '))) { await pg.screenshot({ path: path.join(SHOTS, `${shot}-sans-porte.png`) }).catch(() => {}); return; }
+    await toucher(pg, '[data-banc-porte]', tel).catch(() => {});
+    const vue = await attendre(pg, feuilleVue, 20000);
+    await pg.waitForTimeout(400);
+    await pg.screenshot({ path: path.join(SHOTS, `${shot}.png`) }).catch(() => {});
+    dit(vue, `${nom} : la saisie en série s'ouvre et se VOIT (${sel})`);
+    dit(JSON.stringify(b.main[0].data.vinted_buyprice_by_num || {}) === ecritAvant, `${nom} : l'ouverture ne pose aucun prix`);
+    dit(!erreurs.length, `${nom} : aucune erreur d'app`, erreurs);
+  } catch (e) { dit(false, `${nom} : le contrôle a pu s'exécuter`, String(e && e.message).split('\n')[0]); }
+  finally { await ctx.close().catch(() => {}); }
+}
+
+const versToutes = async (pg, tel) => {
+  await attendre(pg, () => !!document.querySelector('[data-colis-onglet-choix="toutes"], [data-vn-toutes-ouvrir], [data-vn-v4-toutes]'), 15000);
+  const s = await pg.evaluate(() => { for (const x of ['[data-colis-onglet-choix="toutes"]', '[data-vn-toutes-ouvrir]', '[data-vn-v4-toutes]']) { const e = [...document.querySelectorAll(x)].find((y) => y.getBoundingClientRect().height > 0 && !y.closest('.v2-cache')); if (e) { e.setAttribute('data-banc-toutes', ''); return x; } } return null; });
+  if (s) { await toucher(pg, '[data-banc-toutes]', tel).catch(() => {}); await pg.waitForTimeout(2500); }
+};
+const versFicheSansPrix = async (pg, tel) => {
+  await versToutes(pg, tel);
+  for (let i = 0; i < 8; i++) {
+    const s = await pg.evaluate((k) => { const r = [...document.querySelectorAll('[data-vn-rang]')].filter((x) => x.getBoundingClientRect().height > 0 && !x.closest('.v2-cache'))[k]; if (!r) return null; document.querySelectorAll('[data-banc-rang]').forEach((x) => x.removeAttribute('data-banc-rang')); r.setAttribute('data-banc-rang', ''); return true; }, i);
+    if (!s) return;
+    await toucher(pg, '[data-banc-rang]', tel).catch(() => {}); await pg.waitForTimeout(1200);
+    const la = await pg.evaluate(() => [...document.querySelectorAll('[data-saisie-serie-ouvrir="fiche"]')].some((e) => e.getBoundingClientRect().height > 0));
+    if (la) return;
+    if (tel) { await pg.goBack().catch(() => {}); await pg.waitForTimeout(1200); await versToutes(pg, tel); }
+  }
+};
+
+(async () => {
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] }).catch(() => chromium.launch({ args: ['--no-sandbox'] }));
+  for (const W of LARG) for (const th of THEMES) {
+    const sombre = th === 'sombre', v = `${W}-${th}`;
+    console.log(`══ ${v}`);
+    await porte(nav, { W, sombre, nom: 'P. Paramètres → Prix d\'achat', url: '/?tab=settings&reglage=prixachat', sels: ['[data-reglage-id="prixachat"]'], shot: `parametres-${v}` });
+    await porte(nav, { W, sombre, nom: 'A. Argent → coût d\'achat', url: '/?tab=argent', sels: ['[data-v2-porte="prix"]', '[data-arg-prix-connus]', '[data-benef-porte]'], shot: `argent-${v}` });
+    await porte(nav, { W, sombre, nom: 'V. Ventes → Coût d\'achat · N/M', url: '/?tab=ventes', avant: versToutes, sels: ['[data-saisie-serie-ouvrir="ventes"]'], shot: `ventes-${v}` });
+    await porte(nav, { W, sombre, nom: 'F. fiche d\'une vente sans prix', url: '/?tab=ventes', avant: versFicheSansPrix, sels: ['[data-saisie-serie-ouvrir="fiche"]'], shot: `fiche-${v}` });
+  }
+  await nav.close(); srv.close();
+  console.log(ko ? `❌ saisie-serie-prix : ${ko} rouge(s), ${ok} vert(s) — captures : ${SHOTS}` : `✅ saisie-serie-prix : ${ok} verts — captures : ${SHOTS}`);
+  process.exit(ko ? 1 : 0);
+})();
