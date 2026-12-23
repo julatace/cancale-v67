@@ -114,7 +114,7 @@ export default {
   "accueil.prereq.souris": "La extensión se instala una vez en tu ordenador, en {navigateurs} — sigue siendo necesario para leer Vinted. Tu móvil lo sigue todo.",
   "accueil.prereq.tactile": "Crea tu cuenta aquí y luego instala la extensión una vez en tu ordenador: {navigateurs}.",
   "accueil.prix.parMois": "al mes",
-  "accueil.titrePage": "VRM — tus ventas de Vinted en un solo lugar",
+  "accueil.titrePage": "VRM — tus ventas de Vinted, envíos y cuentas en un lugar",
   // ── reglages
   "reglages.langue.lib": "Idioma",
   // ── legal

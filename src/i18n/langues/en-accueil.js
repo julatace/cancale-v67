@@ -114,7 +114,7 @@ export default {
   "accueil.prereq.souris": "The extension is installed once on your computer, in {navigateurs} — you still need it to read Vinted. Your phone follows everything.",
   "accueil.prereq.tactile": "Create your account here, then install the extension once on your computer: {navigateurs}.",
   "accueil.prix.parMois": "per month",
-  "accueil.titrePage": "VRM — your Vinted sales in one place",
+  "accueil.titrePage": "VRM — your Vinted sales, parcels and books in one place",
   // ── reglages
   "reglages.langue.lib": "Language",
   // ── legal
