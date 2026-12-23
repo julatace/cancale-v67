@@ -96,3 +96,23 @@ de l'exemple → Stripe (mode test : une bande fine et constante, jamais un bloc
 
 Lignes « reste » du tableau §2, dans l'ordre : 11 (doublon de la semaine sur Aujourd'hui, à proposer à Julien), 13 (l'exemple
 sans erreurs), 12, 15, 14, 10, puis les bancs de profils du §4.
+
+## 7. Lot 2 — la carte d'article au téléphone (priorité de Julien, 23 déc. 15 h 30)
+
+« Revois la refonte des annonces, pas très belles sur iPhone ; sur ordinateur c'est parfait. » L'ordinateur ne bouge pas.
+Deux PROPOSITIONS sur la même rangée `RangeeArticle` (v4), choisies par `localStorage.vrm_carte_annonce` (`rangee` · `grille`,
+recopié dans le mode exemple comme un réglage d'affichage) ; rien de posé ⇒ la rangée d'avant, inchangée, en attendant le choix :
+- **rangee** (Airbnb Trips × Réglages d'iOS) : photo 68 rayon 16, titre 15/600 sur 2 lignes, prix d'affiche 17/700 à droite, ♡
+  dessous, ligne d'infos = plaque N° monospace · pastilles de site rondes · âge ; filet au bord du texte ; pas 92 (5 articles visibles).
+- **grille** (l'app Vinted, Depop) : 2 colonnes virtualisées (`GrilleInventaire` sans `ligne`), photo carrée rayon 18, plaque N°,
+  pastilles et âge posés SUR la photo (voile), prix d'affiche puis le titre sur une ligne.
+- Pastilles : PLEINE = en ligne sur ce site, CREUSE = un site du vendeur où il n'est pas, EN COURS (pointillée) si
+  `a.sitesEnCours` ; chacune porte `data-site-pastille="{site}:{plein|creux|encours}"` (demande de l'agent d'architecture, qui
+  réutilisera ce composant dans les espaces Vinted / eBay). Le pas de la liste virtuelle suit la forme (`geoCarteTel`).
+- Reste à faire APRÈS le choix de Julien : poser la forme choisie par défaut au téléphone (retirer le drapeau), banc (pas = hauteur,
+  ≥ 5 articles visibles, aucune pastille hors de sa case, rien de rogné), 375 et 430, clair.
+
+## 8. Lot 2 — le mode exemple ne montre que les sites ouverts
+`src/exempleDonnees.js` filtre les lignes `lbc_*`, `vc_*`, `ebay_*` des sites « Bientôt » (`plateformesBientot`, la règle du
+serveur) : plus de « Ma boutique » Leboncoin, de vente Vestiaire, d'étape Leboncoin dans Premiers pas, ni de « Où je vends ? »
+à trois sites. Contrôle `scripts/audit-exemple-sites-ouverts.cjs` (E1, E2, M1, M2 ; rouge en retirant le filtre).
