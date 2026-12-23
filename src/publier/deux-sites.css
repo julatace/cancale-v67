@@ -2,7 +2,7 @@
    Jetons --n-* seulement. Un seul plein par écran (le pied) ; vert = prêt / en ligne, ambre = geste à faire, gris = en attente.
    À l'ordinateur (≥ 900 px) : la feuille s'élargit, deux colonnes côte à côte ; au téléphone, deux onglets collants. */
 @media (min-width: 1024px) {
-  .n-feuille.p2-feuille { left: 50%; right: auto; width: min(1120px, calc(100vw - 64px)); margin-left: calc(min(1120px, calc(100vw - 64px)) / -2); }
+  .n-feuille.p2-feuille { width: min(1120px, calc(100vw - 64px)); max-height: min(860px, calc(100dvh - 48px)); }
 }
 .p2-feuille .n-feuille-corps { padding-top: 0; }
 .p2-entete { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 10px; padding: 8px var(--n-marge) 10px; background: var(--n-carte); }
@@ -68,10 +68,10 @@
 .p2-apercu-corps { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .p2-apercu-titre { margin: 0; font: var(--n-t-corps-fort); overflow-wrap: anywhere; }
 .p2-apercu-prix { margin: 0; font: var(--n-t-section); font-variant-numeric: tabular-nums; }
-.p2-apercu-dl { margin: 0; display: grid; gap: 2px; }
-.p2-apercu-dl > div { display: flex; gap: 8px; font: var(--n-t-second); }
+.p2-apercu-dl { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
+.p2-apercu-dl > div { display: flex; gap: 8px; min-width: 0; font: var(--n-t-second); }
 .p2-apercu-dl dt { color: var(--n-encre-3); flex: 0 0 auto; }
-.p2-apercu-dl dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p2-apercu-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .p2-manque { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0 10px; }
 .p2-plan { display: inline-flex; align-items: center; gap: 6px; margin: 0; font: var(--n-t-second-fort); }
 .p2-plan small { font: var(--n-t-legende); color: var(--n-encre-3); }

@@ -260,7 +260,9 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   // ── LE RENDU ───────────────────────────────────────────────────────────────────────────────────────────────────────
   const nomEtape = ETAPES_DEUX[etape];
   const sitesVus = SITES_DEUX.filter((s) => choix[s]);
-  const montres = large ? sitesVus : sitesVus.filter((s) => s === (sitesVus.includes(onglet) ? onglet : sitesVus[0]));
+  // L'aperçu final montre les DEUX annonces l'une sous l'autre au téléphone (« voir le côté Vinted, le côté eBay »), sans onglets.
+  const toutVoir = large || nomEtape === 'apercu';
+  const montres = toutVoir ? sitesVus : sitesVus.filter((s) => s === (sitesVus.includes(onglet) ? onglet : sitesVus[0]));
   const manqueSur = (site, champ) => manques[site].some((m) => m.champ === champ || (champ === 'couleur' && m.champ === 'couleurs'));
   const deDit = (vers, champ) => aussiDit[vers + champ] || '';
 
@@ -421,7 +423,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
         </div>
       ) : (
         <>
-          {!large && sitesVus.length > 1 ? (
+          {!toutVoir && sitesVus.length > 1 ? (
             <div className="p2-onglets" role="tablist" aria-label={tr('p2.ouPublier')}>
               {sitesVus.map((s) => { const n = manques[s].filter((m) => m.etape === nomEtape || nomEtape === 'apercu').length;
                 return <button key={s} type="button" role="tab" aria-selected={s === (sitesVus.includes(onglet) ? onglet : sitesVus[0])} className="p2-onglet" data-p2-onglet={s} onClick={() => setOnglet(s)}>
@@ -431,8 +433,8 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
           {!sitesVus.length ? <p className="p2-note p2-vide" data-p2-aucun="">{tr('p2.aucunSite')}</p> : null}
           <div className={'p2-grille' + (large ? ' is-large' : '')} data-p2-colonnes={large ? String(montres.length) : '1'}>
             {montres.map((s) => (
-              <section key={s} className="p2-col" data-p2-col={s} role={!large ? 'tabpanel' : undefined}>
-                {large ? <header className="p2-col-tete"><LogoSite site={s} taille={20} nom=""/><b>{NOMS[s]}</b><PlanLigne site={s}/></header> : null}
+              <section key={s} className="p2-col" data-p2-col={s} role={!toutVoir ? 'tabpanel' : undefined}>
+                {toutVoir ? <header className="p2-col-tete"><LogoSite site={s} taille={20} nom=""/><b>{NOMS[s]}</b><PlanLigne site={s}/></header> : null}
                 {colonne(s)}
               </section>
             ))}
