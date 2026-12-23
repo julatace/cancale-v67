@@ -1,0 +1,72 @@
+/* ── « Reconnu par VRM » : la courte explication du filigrane (src/reconnu/Explication.jsx) et l'historique de « Mes articles »
+   (14 déc., filigrane-dossiers). Le style natif sobre : la carte du thème, l'encre, aucune couleur nouvelle (§7). Transform et
+   opacité seulement, 200 à 400 ms, courbes douces (sortie franche, ressort léger) ; mouvement réduit : fondus seuls. */
+@layer vrm-natif {
+  .rc-voile { position: fixed; inset: 0; display: grid; align-items: end; justify-items: center; padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 12px);
+    background: rgb(0 0 0 / .38); animation: rc-voile 240ms cubic-bezier(.23, 1, .32, 1) both;
+    --rc-doux: cubic-bezier(.23, 1, .32, 1); --rc-ressort: cubic-bezier(.2, .9, .25, 1.15); }
+  @keyframes rc-voile { from { opacity: 0; } }
+  .rc-feuille { width: min(100% - 24px, 380px); box-sizing: border-box; padding: 18px 18px 16px; border-radius: 28px; background: var(--n-carte, #2E3339); color: var(--n-encre, #fff);
+    box-shadow: 0 0 0 .5px rgb(0 0 0 / .08), 0 24px 60px -16px rgb(0 0 0 / .45); display: grid; gap: 12px; justify-items: center;
+    animation: rc-monte 420ms var(--rc-ressort) both; }
+  @keyframes rc-monte { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+  @media (min-width: 1024px) { .rc-voile { align-items: center; padding: 0; } }
+  .rc-toucher-scene { all: unset; display: block; width: 100%; cursor: pointer; border-radius: 20px; }
+  .rc-toucher-scene:focus-visible { outline: 2px solid var(--n-accent, #000); outline-offset: 2px; }
+  .rc-scene { position: relative; container-type: inline-size; width: 100%; height: 168px; border-radius: 20px; background: var(--n-carte-2, #383E45); overflow: hidden; }
+  .rc-carte { position: absolute; top: 22px; width: 84px; display: grid; justify-items: center; gap: 6px; transition: opacity 320ms var(--rc-doux), transform 320ms var(--rc-doux); }
+  .rc-a { left: 22px; } .rc-b { right: 22px; }
+  .rc-photo { position: relative; width: 72px; height: 72px; border-radius: 16px; background: linear-gradient(160deg, color-mix(in srgb, var(--n-encre, #fff) 22%, transparent), color-mix(in srgb, var(--n-encre, #fff) 8%, transparent)); }
+  /* La marque : un petit carré gravé dans le coin (invisible en vrai — ici montrée). */
+  .rc-marque { position: absolute; right: 7px; bottom: 7px; width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--n-encre, #fff);
+    opacity: 0; transform: scale(.7); transition: opacity 260ms var(--rc-doux) 160ms, transform 360ms var(--rc-ressort) 160ms; }
+  .rc-site { font: 600 12px/1 var(--n-police, system-ui); color: var(--n-encre-2, #A8B1AC); }
+  .rc-plaque { position: absolute; left: 64px; bottom: 16px; padding: 5px 9px; border-radius: 8px; font: 700 13px/1 var(--n-police, system-ui); letter-spacing: .02em;
+    background: var(--n-encre, #fff); color: var(--n-carte, #2E3339); opacity: 0; transform: translateX(-50%) scale(.9); transition: opacity 260ms var(--rc-doux), transform 400ms var(--rc-ressort); }
+  .rc-robot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -62%); line-height: 0; }
+  /* 1 · je marque tes photos : A seule, la marque se pose. */
+  .rc-scene[data-rc-etape="marque"] .rc-b { opacity: .22; transform: scale(.94); }
+  .rc-scene[data-rc-etape="marque"] .rc-a .rc-marque { opacity: 1; transform: scale(1); }
+  /* 2 · je les reconnais partout : A et B, la marque lue sur les deux. */
+  .rc-scene[data-rc-etape="partout"] .rc-marque { opacity: 1; transform: scale(1); }
+  .rc-scene[data-rc-etape="partout"] .rc-plaque { opacity: 1; transform: translateX(-50%) scale(1); }
+  /* 3 · ton N° te suit : A s'efface (supprimée), la plaque glisse sous B. */
+  .rc-scene[data-rc-etape="suit"] .rc-a { opacity: .22; transform: scale(.94); }
+  .rc-scene[data-rc-etape="suit"] .rc-b .rc-marque { opacity: 1; transform: scale(1); }
+  .rc-scene[data-rc-etape="suit"] .rc-plaque { opacity: 1; transform: translateX(calc(100cqw - 128px - 50%)) scale(1); }
+  .rc-ex-texte { margin: 2px 0 0; font: 600 19px/1.25 var(--n-police, system-ui); text-align: center; animation: rc-texte 300ms var(--rc-doux) both; }
+  @keyframes rc-texte { from { opacity: 0; transform: translateY(6px); } }
+  .rc-points { display: flex; gap: 6px; }
+  .rc-point { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--n-encre, #fff) 28%, transparent); transition: transform 240ms var(--rc-doux), background-color 240ms ease; }
+  .rc-point.is-on { background: var(--n-encre, #fff); transform: scaleX(2.2); }
+  /* Le seul « plein » de la feuille : la pilule d'encre (la forme `.sb-btn-plein`, posée ici pour ne dépendre d'aucune règle globale). */
+  .rc-compris { min-height: 48px; min-width: 180px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--n-encre, #fff); color: var(--n-carte, #2E3339);
+    font: 600 17px/1 var(--n-police, system-ui); cursor: pointer; transition: transform 140ms cubic-bezier(.23, 1, .32, 1); }
+  .rc-compris:active { transform: scale(.97); }
+  .rc-compris:focus-visible { outline: 2px solid var(--n-encre, #fff); outline-offset: 3px; }
+
+  /* L'historique « Reconnu par VRM » (src/atelier/Articles.jsx) */
+  .rc-histo { display: grid; gap: 0; }
+  .rc-histo-ligne { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; min-height: 44px; color: var(--n-encre); text-align: left; }
+  .rc-revoir { color: var(--n-encre); text-decoration: underline; text-underline-offset: 3px; padding: 0; }
+  .rc-histo-ligne + .rc-histo-ligne { border-top: .5px solid var(--n-separateur, color-mix(in srgb, var(--n-encre, #000) 12%, transparent)); }
+  .rc-histo-ligne .rc-histo-photo { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: var(--n-carte-2, #E9E9E9); display: grid; place-items: center; }
+  .rc-histo-t { min-width: 0; display: grid; gap: 2px; }
+  .rc-histo-t b { color: var(--n-encre); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rc-histo-t span { color: var(--n-encre-2, #555); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rc-histo-ligne[data-rc-defait] b { text-decoration: line-through; text-decoration-thickness: 1px; }
+  .rc-histo-ligne { animation: rc-entre 280ms var(--rc-doux, cubic-bezier(.23, 1, .32, 1)) both; }
+  .rc-histo-ligne:nth-child(2) { animation-delay: 40ms; } .rc-histo-ligne:nth-child(3) { animation-delay: 80ms; } .rc-histo-ligne:nth-child(n+4) { animation-delay: 120ms; }
+  @keyframes rc-entre { from { opacity: 0; transform: translateY(6px); } }
+  /* Le parcours d'un dossier sur Vinted (B en ligne, A remplacée) */
+  .rc-parcours { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; color: var(--n-encre-2, #555); }
+  .rc-parcours [data-rc-role="ancienne"] { text-decoration: line-through; text-decoration-thickness: 1px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rc-voile, .rc-feuille, .rc-ex-texte, .rc-histo-ligne { animation: rc-voile 160ms linear both !important; }
+    .rc-carte, .rc-marque, .rc-plaque, .rc-point { transition: opacity 160ms linear !important; }
+    .rc-scene[data-rc-etape] .rc-carte, .rc-scene[data-rc-etape] .rc-marque, .rc-scene[data-rc-etape] .rc-point { transform: none !important; }
+    .rc-scene[data-rc-etape] .rc-plaque { transform: translateX(-50%) !important; }
+    .rc-scene[data-rc-etape="suit"] .rc-plaque { transform: translateX(calc(100cqw - 128px - 50%)) !important; }
+  }
+}

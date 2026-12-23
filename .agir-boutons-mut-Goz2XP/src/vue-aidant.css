@@ -1,0 +1,23 @@
+/* (16 nov., lot partage-aidant) La page de l'aidant : une liste lisible au téléphone, clair et sombre.
+   (11 déc., reprise #1832) Remise au v4 : les valeurs de src/natif/jetons.css (cette page ne charge pas l'app), titre 22/700,
+   corps 14, méta 12, rangées 56, vignette 48 rayon 10, contrôles au contour fin rayon 8, le plein à l'encre. */
+:root { --aid-fond: #FFFFFF; --aid-carte: #F3F3F3; --aid-encre: #000000; --aid-gris: #555555; --aid-filet: #D6D6D6; --aid-plein: #000000; --aid-sur-plein: #FFFFFF; }
+@media (prefers-color-scheme: dark) { :root { --aid-fond: #22262B; --aid-carte: #2E3339; --aid-encre: #F1F4F2; --aid-gris: #A8B1AC; --aid-filet: #474E56; --aid-plein: #C9D6E3; --aid-sur-plein: #16181D; } }
+html, body { background: var(--aid-fond) !important; color-scheme: light dark; }   /* cette feuille ne se charge que pour la page de l’aidant */
+.vrm-aid { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; color: var(--aid-encre); font: 400 14px/20px -apple-system, "SF Pro Text", "Inter", system-ui, sans-serif; }
+.vrm-aid h1 { font-size: 22px; line-height: 28px; font-weight: 700; margin: 8px 0 4px; color: var(--aid-encre); }
+.vrm-aid-note { color: var(--aid-gris); font-size: 12px; line-height: 16px; margin: 0 0 16px; }
+.vrm-aid-champ { width: 100%; box-sizing: border-box; min-height: 44px; font-size: 16px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--aid-filet); background: var(--aid-fond); color: var(--aid-encre); margin-bottom: 12px; }
+.vrm-aid-champ:focus-visible { outline: 2px solid var(--aid-encre); outline-offset: 2px; }
+.vrm-aid-bouton { min-height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--aid-plein); color: var(--aid-sur-plein); font: inherit; font-weight: 600; }
+.vrm-aid-bouton:focus-visible { outline: 2px solid var(--aid-encre); outline-offset: 2px; }
+.vrm-aid-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; background: var(--aid-carte); border: 1px solid var(--aid-filet); border-radius: 10px; overflow: hidden; }
+.vrm-aid-ligne { display: flex; align-items: center; gap: 12px; padding: 4px 12px; min-height: 56px; }
+.vrm-aid-ligne + .vrm-aid-ligne { border-top: 1px solid var(--aid-filet); }
+.vrm-aid-liste:empty { display: none; }
+.vrm-aid-photo { width: 48px; height: 48px; flex-shrink: 0; border-radius: 10px; overflow: hidden; background: var(--aid-filet); }
+.vrm-aid-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vrm-aid-textes { display: flex; flex-direction: column; min-width: 0; }
+.vrm-aid-num { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vrm-aid-titre { font-size: 12px; line-height: 16px; color: var(--aid-gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-aid-lieu { font-size: 14px; font-weight: 600; color: var(--aid-encre); }   /* le lieu : ce que l'aidant cherche */

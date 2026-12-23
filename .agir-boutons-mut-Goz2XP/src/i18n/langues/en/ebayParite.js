@@ -1,0 +1,22 @@
+// (1 Dec., ebay-parite) eBay like Vinted.
+export default {
+  "ebpar.action.terminer": "End on eBay",
+  "ebpar.action.terminer.phrase": "Ends the eBay listing. One at a time.",
+  "ebpar.action.remettre": "Relist",
+  "ebpar.action.remettre.phrase": "Relists the ended eBay listing.",
+  "ebpar.terminer.titre": "End this listing on eBay?",
+  "ebpar.terminer.desc": "“{titre}” will no longer be for sale on eBay. Final: you would have to list it again.",
+  "ebpar.terminer.oui": "Yes, end it",
+  "ebpar.terminer.ok": "Listing ended on eBay.",
+  "ebpar.remettre.titre": "Relist No.{n}?",
+  "ebpar.remettre.desc": "“{titre}” · {prix} · shipping managed by eBay · eBay fees: {frais}",
+  "ebpar.remettre.oui": "Relist",
+  "ebpar.remettre.ok": "Relisted on eBay.",
+  "ebpar.remettre.aRelire": "Relisted: check it on eBay.",
+  "ebpar.incertain": "eBay didn’t answer: check on eBay before trying again.",
+  "ebpar.refus": "eBay refused: nothing changed.",
+  "ebpar.pasRepondu": "eBay didn’t answer: nothing was sent.",
+  "ebpar.raison.frais": "eBay fees not read",
+  "ebpar.raison.montant": "amount received not read",
+  "ebpar.raison.devise": "in {devise}, not counted",
+};

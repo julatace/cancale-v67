@@ -1,0 +1,23 @@
+// fr · une vérité (12 déc., lot une-verite) — un nom par écran, un verbe, un nombre partout
+export default {
+  "auto.g.favoris": "Messages aux favoris",
+  "auto.g.offres": "Offres et paliers",
+  "auto.g.baisse": "Baisse de prix",
+  "auto.g.apresvente": "Après-vente",
+  "auto.e.on": "Allumé",
+  "auto.e.off": "Éteint",
+  "auto.e.vide": "Aucun automatisme allumé",
+  "auto.e.videDetail": "Ils se règlent dans l’extension.",
+  "auto.e.passu": "— : pas encore lu par l’extension.",
+  "auto.e.passuTous": "Pas encore lu par l’extension.",
+  "cn.panne.quoi": "Tes notifications",
+  "cn.panne.raison": "Pas chargées, réessaie.",
+  "cn.aucuneType": "Aucune de ce type.",
+  "cn.reglages": "Réglages des notifications",
+  "loupe.act.imprimer": "Imprimer",
+  "loupe.act.voirVente": "Voir la vente",
+  "uv.tousSites": "Tous les sites",
+  "uv.aVerifier": "À vérifier",
+  "alertesG.n": {"one":"{n} alerte","other":"{n} alertes"},
+  "uv.comptes.totaux": "Compter {nom} dans mes chiffres",
+};

@@ -1,0 +1,42 @@
+/* (14 déc., simplifier-reglages — revue visuelle #29) « Automatismes » : la colonne d'une liste (720 au plus à l'ordinateur),
+   le geste à la taille de son texte, sous le groupe, aligné sur la gouttière. */
+.n-auto-colonne { max-width: 720px; }
+.n-auto-geste { padding: 4px var(--n-marge, 16px) 24px; }
+.n-auto-geste .vrm-ext-geste { align-items: flex-start; }
+/* (17 déc., automatismes-clairs) La phrase « ce qu'il fait » en tête de la feuille guidée, et le refus dit sous la liste :
+   une ligne courte, le gris du texte secondaire, la gouttière de la liste. */
+.n-auto-fait { margin: 0 0 12px; padding: 0 var(--n-marge, 16px); font-size: 15px; line-height: 1.4; color: var(--n-encre-2); }
+.n-auto-refus { margin: 0 0 16px; padding: 0 var(--n-marge, 16px); font-size: 13px; line-height: 1.35; color: var(--n-encre-2); }
+/* (17 déc., fusion avec #2066) « Aujourd'hui : … » en tête : une ligne qui passe à la ligne, la gouttière de la liste. */
+.n-auto-jour { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; padding: 0 var(--n-marge, 16px); font-size: 15px; color: var(--n-encre-2); }
+.n-auto-jour strong { color: var(--n-encre); font-weight: 600; }
+/* (21 déc., automatismes-perso-21dec) Les réglages d'une règle dans sa feuille : SES versions (zone de texte au contour fin, rayon 8),
+   les variables à insérer (contrôles au contour fin, rayon 8 — jamais une pilule), l'aperçu en direct (un encadré calme). */
+.n-acr-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px var(--n-marge, 16px); }
+.n-acr-libelle { flex: 1 1 100%; font-size: 13px; color: var(--n-encre-2); }
+.n-acr-version { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 8px var(--n-marge, 16px) 0; }
+.n-acr-version > :last-child { align-self: flex-end; }
+.n-acr-texte { box-sizing: border-box; width: 100%; min-height: 72px; resize: vertical; padding: 10px 12px; border: 1px solid var(--n-bord-controle, var(--n-bord)); border-radius: 8px;
+  background: var(--n-fond); color: var(--n-encre); font: inherit; font-size: 15px; line-height: 1.4; }
+.n-acr-texte:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
+.n-acr-version[data-acr-active="1"] .n-acr-texte { border-color: var(--n-encre-2); }
+.n-acr-vars { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px var(--n-marge, 16px); }
+.n-acr-var { min-height: 44px; padding: 0 12px; border: 1px solid var(--n-bord-controle, var(--n-bord)); border-radius: 8px; background: var(--n-carte); color: var(--n-encre);
+  font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.n-acr-var:active { transform: scale(.97); }
+.n-acr-apercu { margin: 8px var(--n-marge, 16px) 4px; padding: 10px 12px; border-radius: 8px; background: var(--n-carte-2, var(--n-fond)); }
+.n-acr-apercu-titre { display: block; margin-bottom: 4px; font-size: 12px; color: var(--n-encre-2); }
+.n-acr-apercu p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--n-encre); overflow-wrap: anywhere; }
+/* (22 déc., ia-reponses-22dec) Répondre aux acheteurs : le choix d'un article et du prix dans l'essai (contour fin, rayon 8, 44 px),
+   l'état de l'IA de Chrome sous « Pourquoi ? », et « Réponse proposée » au-dessus du champ d'une conversation (un encadré calme). */
+.n-rac-choix { box-sizing: border-box; flex: 1 1 160px; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--n-bord-controle, var(--n-bord)); border-radius: 8px;
+  background: var(--n-carte); color: var(--n-encre); font: inherit; font-size: 15px; }
+.n-rac-choix:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }
+.n-rac-ia { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.n-rac-ia p { margin: 0; }
+.n-rac-prop { display: flex; flex-direction: column; gap: 4px; margin: 8px 12px; padding: 10px 12px; border: 1px solid var(--n-bord); border-radius: 10px; background: var(--n-carte); color: var(--n-encre); }
+.n-rac-prop-titre { font-size: 12px; font-weight: 600; color: var(--n-encre-2); }
+.n-rac-prop-texte { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.n-rac-prop-sous { font-size: 13px; color: var(--n-encre-2); }
+.n-rac-prop-gestes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.n-rac-prop .n-pourquoi { margin-top: 2px; }

@@ -1,0 +1,326 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   SCANNER POUR RETROUVER (15 nov.) — src/ScannerRetrouver.jsx
+   « Verre dépoli » (docs/passation/2026-11-15-verre-depoli.md) : la caméra plein écran sous
+   un voile bleu profond, les commandes en verre fumé, la fiche en porcelaine opaque (on y lit
+   de près), la plaque N° en relief, l'encre pour le seul bouton plein, l'ambre pour un geste à
+   faire, l'accent seulement sur un lien. Monté en portail sur <body> : hors de la coque, il
+   porte ses propres valeurs (les mêmes que la maquette), clair et sombre.
+   ════════════════════════════════════════════════════════════════════════════ */
+.vrm-rtv {
+  --rtv-fond: #101012;
+  --rtv-verre: rgb(255 255 255 / .16);
+  --rtv-verre-bord: rgb(255 255 255 / .22);
+  --rtv-clair: #FFFFFF;
+  --rtv-clair-2: #E5E8EC;
+  --rtv-porcelaine: #F9FAFB;
+  --rtv-porcelaine-2: #F1F2F4;
+  --rtv-encre: #1C1C20;
+  --rtv-gris: #3F5468;
+  --rtv-lien: #16181D;
+  /* (24 nov., lot scanner-universel — décision de Julien du 23 nov. : « aucun orange/ambre ») « à faire » = gris clair,
+     filet et texte à l'ARDOISE (l'accent rare, `--n-accent`), le gras du libellé fait le reste. */
+  --rtv-ambre-fond: #EEF0F3;
+  --rtv-ambre-bord: #C9D1DB;
+  --rtv-ambre: #3D4B5B;
+  --rtv-vert-fond: #DDF4E6; --rtv-vert-bord: #C3EAD2; --rtv-vert: #17744A;
+  --rtv-filet: rgb(28 28 32 / .10);
+  /* (8 déc.) L'accent sur la caméra (toujours sombre, clair comme sombre) : l'ardoise claire de VRM, pour la fenêtre
+     qui s'allume au code trouvé. */
+  --rtv-accent: #C9D6E3;
+  /* (8 déc., Julien : « c'est pas ouf » ; son style « Contour actif » validé, scratchpad boutons10/v3.html) : des
+     pilules CALMES — 34 px, rondes (999 px), un filet de 1 px discret, texte 13 px, aucune ombre ; sur la caméra un voile
+     sombre léger sous le filet pour rester lisible sur une image claire. L'ACTIVE est REMPLIE À L'ENCRE (#F4F4F6,
+     texte #141416), comme dans la maquette. La zone de toucher reste de 44 px (le bouton), la pilule est dessinée dedans. */
+  --rtv-rond: rgb(18 18 20 / .24);
+  --rtv-rond-bord: rgb(255 255 255 / .30);
+  --rtv-rond-texte: #EDEDF0;
+  --rtv-encre-cam: #F4F4F6;
+  --rtv-sur-encre-cam: #141416;
+  position: fixed; inset: 0; z-index: 18000;
+  display: flex; flex-direction: column;
+  background: #000; color: var(--rtv-clair);
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior: contain;
+  overflow: hidden;
+}
+:root[data-theme="dark"] .vrm-rtv {
+  --rtv-porcelaine: #212126; --rtv-porcelaine-2: #2D2D33; --rtv-encre: #F1F2F4; --rtv-gris: #9CB0C6; --rtv-lien: #F4F4F5;
+  --rtv-ambre-fond: rgb(241 242 244 / .08); --rtv-ambre-bord: rgb(241 242 244 / .28); --rtv-ambre: #F4F4F5; --rtv-filet: rgb(241 242 244 / .12);
+  --rtv-vert-fond: rgb(63 212 154 / .14); --rtv-vert-bord: rgb(63 212 154 / .26); --rtv-vert: #6FE3B5;
+}
+.vrm-rtv *, .vrm-rtv *::before, .vrm-rtv *::after { box-sizing: border-box; }
+
+/* (8 déc., scanner plein écran) LA CAMÉRA COUVRE TOUT L'ÉCRAN, bord à bord, sous la barre d'état. Sa boîte est
+   calculée (src/ScannerRetrouver.jsx `couvertureDe` : l'image agrandie au plus petit facteur qui couvre l'écran,
+   centrée, posée en style) ; `object-fit: cover` reste le filet tant que l'image n'a pas de taille. Aucun voile en
+   dégradé : le seul voile est AUTOUR de la fenêtre (son ombre), l'intérieur reste net. */
+.vrm-rtv-vue { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.vrm-rtv-vue video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; object-fit: cover; background: #000;
+  opacity: 0; transition: opacity .32s ease; }
+/* (18 déc., vidéo iPhone de Julien : image noire, puis une petite boîte, puis l'image) La vidéo ne se montre qu'une fois
+   l'image ARRIVÉE et posée à sa taille (`a-image`, src/ScannerRetrouver.jsx) : un fondu court, rien avant. */
+.vrm-rtv.a-image .vrm-rtv-vue video { opacity: 1; }
+/* (18 déc.) La caméra rendue pendant qu'une fiche est montrée : l'image du moment reste, figée, à la même place. */
+.vrm-rtv-vue .vrm-rtv-figee { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.vrm-rtv.a-figee .vrm-rtv-vue .vrm-rtv-figee { opacity: 1; }
+.vrm-rtv.sans-camera .vrm-rtv-vue video { display: none; }
+.vrm-rtv.sans-camera { background:
+  radial-gradient(120% 60% at 15% 0%, rgb(244 244 245 / .10) 0%, transparent 55%),
+  linear-gradient(170deg, #16181D 0%, #16181D 45%, #2D2D33 100%); }
+:root[data-theme="dark"] .vrm-rtv.sans-camera { background: linear-gradient(170deg, #36363D 0%, #242428 45%, #101012 100%); }
+
+/* La tête : la croix seule (aucun titre, aucun logo sur la caméra — Julien, 8 déc.). */
+.vrm-rtv-tete { position: relative; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) calc(env(safe-area-inset-right, 0px) + 10px) 6px calc(env(safe-area-inset-left, 0px) + 16px); }
+/* Les pilules « Contour actif » (croix, rafale, lampe, zoom, « Taper le n° ») : le BOUTON est la zone de toucher
+   (44 px, transparent, sans bord) ; la pilule visible (`.vrm-rtv-pil`, 34 px) est dessinée au centre. Rien ne bouge
+   quand une pilule s'allume : seules les couleurs changent (même taille, même graisse). */
+.vrm-rtv-rond, .vrm-rtv-touche.is-verre { position: relative; flex: none; min-width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0 !important;
+  border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
+  display: inline-grid; place-items: center; cursor: pointer; color: var(--rtv-rond-texte); font: inherit; }
+.vrm-rtv-rond { width: 44px; }
+.vrm-rtv-pil { height: 34px; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px;
+  border-radius: 999px; border: 1px solid var(--rtv-rond-bord); background: var(--rtv-rond); color: var(--rtv-rond-texte);
+  font-size: 13px; font-weight: 600; letter-spacing: -0.1px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
+  -webkit-backdrop-filter: saturate(140%) blur(14px); backdrop-filter: saturate(140%) blur(14px);
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .12s ease; }
+.vrm-rtv-rond .vrm-rtv-pil { width: 34px; padding: 0; }
+.vrm-rtv-pil svg { flex: none; }
+.vrm-rtv-rond:active .vrm-rtv-pil, .vrm-rtv-touche.is-verre:active .vrm-rtv-pil { transform: scale(.94); }
+/* L'active (rafale, lampe, 2×) : remplie à l'encre, le filet de la même encre. */
+.vrm-rtv-rond.is-actif .vrm-rtv-pil { background: var(--rtv-encre-cam); border-color: var(--rtv-encre-cam); color: var(--rtv-sur-encre-cam); }
+.vrm-rtv-rond:focus-visible, .vrm-rtv-touche.is-verre:focus-visible { outline: none; }
+.vrm-rtv-rond:focus-visible .vrm-rtv-pil, .vrm-rtv-touche.is-verre:focus-visible .vrm-rtv-pil { outline: 2px solid #F4F4F6; outline-offset: 2px; }
+.vrm-rtv-touche:focus-visible, .vrm-rtv-plein:focus-visible, .vrm-rtv-lien:focus-visible, .vrm-rtv-rangee:focus-visible { outline: 2px solid #F4F4F5; outline-offset: 2px; }
+
+/* LA FENÊTRE DE LECTURE (8 déc.) : un rectangle en paysage (la forme d'un code-barres), posé en pixels par
+   src/ScannerRetrouver.jsx `fenetreDe` — la MÊME boîte que la zone découpée pour la lecture. Dehors, le voile (son
+   ombre) ; dedans, la caméra nette ; quatre coins ; une ligne discrète qui balaie. */
+.vrm-rtv-viseur { position: absolute; z-index: 1; left: 28px; top: 40%; width: calc(100% - 56px); height: 160px; pointer-events: none; border-radius: 18px;
+  /* (18 déc., Julien : « c'est moche ») Un cadre SOBRE : un filet fin continu, quatre coins courts un peu plus marqués,
+     aucune ligne qui balaie. Dehors, le voile (son ombre) ; dedans, la caméra nette. */
+  border: 1px solid rgb(255 255 255 / .34);
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / .42); transition: top .28s cubic-bezier(.2, .9, .3, 1), box-shadow .3s ease, background-color .3s ease, border-color .2s ease; }
+.vrm-rtv-viseur > i { position: absolute; width: 22px; height: 22px; border: 2.5px solid rgb(255 255 255 / .92); transition: border-color .2s ease; }
+.vrm-rtv-viseur > i:nth-child(1) { left: -1.5px; top: -1.5px; border-right: 0; border-bottom: 0; border-top-left-radius: 18px; }
+.vrm-rtv-viseur > i:nth-child(2) { right: -1.5px; top: -1.5px; border-left: 0; border-bottom: 0; border-top-right-radius: 18px; }
+.vrm-rtv-viseur > i:nth-child(3) { left: -1.5px; bottom: -1.5px; border-right: 0; border-top: 0; border-bottom-left-radius: 18px; }
+.vrm-rtv-viseur > i:nth-child(4) { right: -1.5px; bottom: -1.5px; border-left: 0; border-top: 0; border-bottom-right-radius: 18px; }
+/* Avant l'image : le cadre attend, effacé. */
+.vrm-rtv:not(.a-image):not(.sans-camera) .vrm-rtv-viseur { border-color: rgb(255 255 255 / .14); }
+.vrm-rtv:not(.a-image):not(.sans-camera) .vrm-rtv-viseur > i { border-color: rgb(255 255 255 / .38); }
+/* UN CODE LU ET TROUVÉ : le cadre s'allume à l'accent, une coche au centre (650 ms), avec la vibration courte. */
+.vrm-rtv-coche { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 999px; display: grid; place-items: center;
+  background: #F4F4F6; color: #141416; opacity: 0; transform: scale(.7); transition: opacity .16s ease, transform .22s cubic-bezier(.2, .9, .3, 1); }
+.vrm-rtv-viseur.is-flash .vrm-rtv-coche, .vrm-rtv-viseur.is-trouve .vrm-rtv-coche { opacity: 1; transform: none; }
+.vrm-rtv-viseur.is-flash { background-color: rgb(201 214 227 / .16); border-color: var(--rtv-accent); box-shadow: 0 0 0 200vmax rgb(0 0 0 / .56), inset 0 0 0 1.5px var(--rtv-accent); }
+.vrm-rtv-viseur.is-flash > i, .vrm-rtv-viseur.is-trouve > i { border-color: var(--rtv-accent); }
+@media (prefers-reduced-motion: reduce) {
+  .vrm-rtv-viseur, .vrm-rtv-pil, .vrm-rtv-plein, .vrm-rtv-feuille, .vrm-rtv-coche, .vrm-rtv-vue video { transition: none !important; animation: none !important; }
+}
+
+/* L'aide sous la fenêtre : quelques mots, petits (sa hauteur posée par src/ScannerRetrouver.jsx, sous la fenêtre). */
+.vrm-rtv-aide { position: absolute; z-index: 2; left: 16px; right: 16px; top: 62%; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.vrm-rtv-aide button { pointer-events: auto; }
+.vrm-rtv.a-resultat .vrm-rtv-aide { display: none; }
+.vrm-rtv-aide-txt { margin: 0; max-width: 340px; text-align: center; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.35; color: rgb(255 255 255 / .92); text-shadow: 0 1px 2px rgb(0 0 0 / .45); }
+/* (18 déc.) Sans caméra : un panneau calme — une icône, ce qui se passe (≤ 3 mots), le geste (une phrase), « Réessayer ».
+   La saisie (« Taper le n° ») est déjà ouverte en bas. */
+.vrm-rtv-sanscam { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 320px; text-align: center; }
+.vrm-rtv-sanscam-icone { width: 64px; height: 64px; border-radius: 999px; display: grid; place-items: center; margin-bottom: 6px;
+  background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .18); color: #F4F4F6; }
+.vrm-rtv-sanscam-titre { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: #FFFFFF; }
+.vrm-rtv-sanscam-sous { margin: 0; font-size: 15px; line-height: 1.4; color: rgb(255 255 255 / .74); }
+.vrm-rtv-sanscam .vrm-rtv-touche { pointer-events: auto; margin-top: 10px; background: rgb(255 255 255 / .10); border-color: rgb(255 255 255 / .26); color: #F4F4F6; }
+.vrm-rtv-aide-txt.is-indice { padding: 8px 14px; border-radius: 999px; background: rgb(28 28 32 / .55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); text-shadow: none; }
+.vrm-rtv.sans-camera .vrm-rtv-aide { top: 24%; }
+
+/* Le bas : outils (lampe, saisie) ou la feuille du résultat. */
+.vrm-rtv-bas { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 0 calc(env(safe-area-inset-right, 0px) + 12px) calc(env(safe-area-inset-bottom, 0px) + 18px) calc(env(safe-area-inset-left, 0px) + 12px); display: flex; justify-content: center; }
+.vrm-rtv-outils { width: min(100%, 520px); display: flex; align-items: center; justify-content: center; gap: 4px; }
+.vrm-rtv-touche { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 15px; font-weight: 600; border: 1px solid var(--rtv-filet); background: var(--rtv-porcelaine-2); color: var(--rtv-encre); transition: transform .12s ease; }
+.vrm-rtv-touche:active { transform: scale(.97); }
+.vrm-rtv-saisie { flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; padding: 6px; border-radius: 999px; border: 0;
+  background: var(--rtv-verre); -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); }
+.vrm-rtv-saisie input { flex: 1 1 auto; min-width: 0; height: 44px; border: 0; border-radius: 999px; padding: 0 16px; background: var(--rtv-porcelaine); color: var(--rtv-encre);
+  font: inherit; font-size: 17px; font-weight: 500; letter-spacing: .02em; outline: none; font-variant-numeric: tabular-nums; }
+/* (17 déc., sans-bordures — revue « tout ») Le champ du scanner prend le focus tout seul à l'ouverture : plus d'anneau blanc de
+   2 px + liseré de 5 px (la règle générale :focus-visible), un aplat un peu plus clair dit qu'on y écrit. Un anneau FIN seulement
+   au clavier (`html[data-vrm-clavier]`, lot boutons-propres).
+   Dans la couche `vrm-a11y` (nommée la première, index.html) : un `!important` ne passe devant l'anneau général que d'ici. */
+@layer vrm-a11y {
+  :root body .vrm-rtv-saisie input:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; background: var(--rtv-porcelaine-2, var(--rtv-porcelaine)) !important; }
+  html[data-vrm-clavier] body .vrm-rtv-saisie input:focus-visible { outline: 1.5px solid currentColor !important; outline-offset: 2px !important; }
+}
+.vrm-rtv-saisie input::placeholder { color: var(--rtv-gris); letter-spacing: 0; font-weight: 400; }
+.vrm-rtv-saisie button { flex: none; min-width: 64px; height: 44px; border: 0; border-radius: 999px; padding: 0 18px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+  background: #1C1C20; color: #FFFFFF; }
+:root[data-theme="dark"] .vrm-rtv-saisie button { background: #F1F2F4; color: #1C1C20; }
+.vrm-rtv-saisie button:disabled { opacity: .45; cursor: default; }
+
+.vrm-rtv-feuille { width: min(100%, 480px); max-height: calc(100dvh - 120px); overflow: auto; border-radius: 26px; padding: 18px 18px 8px;
+  background: var(--rtv-porcelaine); color: var(--rtv-encre); box-shadow: 0 1px 0 rgb(255 255 255 / .6) inset, 0 18px 50px rgb(0 0 0 / .38);
+  animation: vrm-rtv-monte .28s cubic-bezier(.2, .9, .3, 1.05) both; }
+@keyframes vrm-rtv-monte { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.vrm-rtv-feuille.is-attente { display: flex; align-items: center; gap: 12px; padding: 16px 18px; }
+.vrm-rtv-roue { width: 20px; height: 20px; flex: none; border-radius: 999px; border: 2.5px solid var(--rtv-filet); border-top-color: var(--rtv-encre); animation: vrm-rtv-tourne .8s linear infinite; }
+@keyframes vrm-rtv-tourne { to { transform: rotate(360deg); } }
+
+/* La fiche. */
+.vrm-rtv-fiche-tete { display: flex; gap: 14px; align-items: flex-start; }
+.vrm-rtv-photo { flex: none; width: 52px; height: 52px; border-radius: 12px; overflow: hidden; display: grid; place-items: center;
+  background: var(--rtv-porcelaine-2); color: var(--rtv-gris); }
+.vrm-rtv-photo.is-grande { width: 92px; height: 92px; border-radius: 18px; box-shadow: 0 6px 18px rgb(28 28 32 / .18); }
+.vrm-rtv-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vrm-rtv-fiche-id { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.vrm-rtv-kicker { font-size: 13px; font-weight: 600; color: var(--rtv-gris); }
+.vrm-rtv-plaque { display: inline-flex; align-items: baseline; gap: 1px; padding: 2px 9px; border-radius: 7px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25;
+  color: #1C1C20; background: linear-gradient(180deg, #FFFFFF, #F1F3F5); border: 1px solid #C9D5E2; box-shadow: 0 1px 0 #FFFFFF inset, 0 1px 2px rgb(28 28 32 / .14), 0 2px 6px rgb(28 28 32 / .08);
+  font-variant-numeric: tabular-nums; }
+.vrm-rtv-plaque small { font-size: .72em; font-weight: 650; color: #3F5468; margin-right: 1px; }
+.vrm-rtv-plaque.is-petite { font-size: 13px; padding: 0 6px; margin-right: 6px; vertical-align: 1px; }
+.vrm-rtv-titre { font-size: 20px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; overflow-wrap: anywhere; }
+.vrm-rtv-sous { font-size: 15px; color: var(--rtv-gris); }
+.vrm-rtv-etat { margin-top: 14px; display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--rtv-porcelaine-2); }
+.vrm-rtv-etat-point { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 999px; background: var(--rtv-gris); }
+.vrm-rtv-etat.is-afaire { background: var(--rtv-ambre-fond); box-shadow: 0 0 0 1px var(--rtv-ambre-bord) inset; color: var(--rtv-ambre); }
+.vrm-rtv-etat.is-afaire .vrm-rtv-etat-point { background: var(--rtv-ambre); }
+.vrm-rtv-etat-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vrm-rtv-etat-txt b { font-size: 16px; font-weight: 650; }
+.vrm-rtv-etat-txt small { font-size: 14px; opacity: .9; }
+.vrm-rtv-retrait { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px; background: var(--rtv-porcelaine-2); }
+.vrm-rtv-code { display: flex; align-items: baseline; gap: 10px; }
+.vrm-rtv-code small { font-size: 13px; font-weight: 600; color: var(--rtv-gris); }
+.vrm-rtv-code b { font-size: 28px; font-weight: 700; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.vrm-rtv-lieu { font-size: 14px; color: var(--rtv-gris); overflow-wrap: anywhere; }
+.vrm-rtv-lu { margin: 12px 0 0; font-size: 13px; color: var(--rtv-gris); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.vrm-rtv-mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .02em; }
+.vrm-rtv-plein { margin-top: 14px; width: 100%; min-height: 52px; border: 0; border-radius: 12px; cursor: pointer; font: inherit; font-size: 17px; font-weight: 650;
+  background: #1C1C20; color: #FFFFFF; box-shadow: 0 1px 0 rgb(255 255 255 / .12) inset, 0 6px 16px rgb(28 28 32 / .25); transition: transform .12s ease; }
+:root[data-theme="dark"] .vrm-rtv-plein { background: #F1F2F4; color: #1C1C20; }
+.vrm-rtv-plein:active { transform: scale(.98); }
+.vrm-rtv-lien { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 2px; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 16px; font-weight: 600; color: var(--rtv-lien); }
+.vrm-rtv-retour { justify-content: flex-start; width: auto; margin: -6px 0 6px; padding: 0; font-size: 15px; }
+
+/* Plusieurs, aucun, pas reconnu. */
+.vrm-rtv-msg-titre { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; }
+.vrm-rtv-msg-sous { margin: 6px 0 0; font-size: 15px; color: var(--rtv-gris); line-height: 1.4; }
+.vrm-rtv-liste { list-style: none; margin: 12px 0 0; padding: 0; border-radius: 16px; overflow: hidden; background: var(--rtv-porcelaine-2); }
+.vrm-rtv-liste li + li { border-top: 1px solid var(--rtv-filet); }
+.vrm-rtv-rangee { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 6px 12px; border: 0; background: none; cursor: pointer; text-align: left; color: inherit; font: inherit; }
+.vrm-rtv-rangee > svg { flex: none; color: var(--rtv-gris); }
+.vrm-rtv-rangee-txt { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
+.vrm-rtv-rangee-txt small { font-size: 13px; color: var(--rtv-gris); }
+.vrm-rtv-rangee-txt b { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrm-rtv-lu-detail { margin: 12px 0 0; padding: 10px 14px; border-radius: 16px; background: var(--rtv-porcelaine-2); display: grid; gap: 6px; }
+.vrm-rtv-lu-detail > div { display: flex; justify-content: space-between; gap: 12px; min-width: 0; }
+.vrm-rtv-lu-detail dt { font-size: 14px; color: var(--rtv-gris); }
+.vrm-rtv-lu-detail dd { margin: 0; font-size: 15px; font-weight: 600; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.vrm-rtv-msg .vrm-rtv-touche { margin-top: 12px; width: 100%; }
+
+/* L'ordinateur : la feuille et les outils un peu plus hauts, le viseur plus grand. */
+@media (min-width: 900px) {
+  .vrm-rtv-tete { padding: calc(env(safe-area-inset-top, 0px) + 18px) calc(env(safe-area-inset-right, 0px) + 24px) 8px calc(env(safe-area-inset-left, 0px) + 24px); }
+  .vrm-rtv-bas { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
+}
+
+/* Scanner ouvert : l'app dessous n'est plus dessinée (le scanner la couvre entièrement) — le processeur et la
+   batterie vont à la lecture du code. Rien n'est démonté : elle revient telle quelle à la fermeture. */
+html[data-scan-retrouver] body .vrm-app-shell { visibility: hidden !important; }
+
+/* (16 nov., lot scan-achat) Ce qu'il y a dans le colis d'un achat : la photo en grand, l'article (ou la liste d'un lot),
+   ce qui a été payé, quand, à qui ; « Ranger » plein, « Signaler un problème » et « Ouvrir l'achat » en touches. */
+.vrm-rtv-achat .vrm-rtv-kicker { display: block; margin-bottom: 10px; }
+.vrm-rtv-achat-tete { display: flex; gap: 14px; align-items: flex-start; }
+.vrm-rtv-photo.is-tres-grande { width: 124px; height: 124px; border-radius: 20px; box-shadow: 0 6px 18px rgb(28 28 32 / .18); }
+.vrm-rtv-articles { list-style: none; margin: 0; padding: 0; border-radius: 16px; overflow: hidden; background: var(--rtv-porcelaine-2); }
+.vrm-rtv-article { display: flex; gap: 12px; align-items: center; padding: 10px 12px; min-height: 64px; }
+.vrm-rtv-article + .vrm-rtv-article { border-top: .5px solid rgb(28 28 32 / .1); }
+.vrm-rtv-article-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vrm-rtv-article-txt b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.vrm-rtv-article-txt small { font-size: 13px; color: var(--rtv-gris); }
+.vrm-rtv-achat-infos { margin: 12px 0 0; padding: 10px 14px; border-radius: 16px; background: var(--rtv-porcelaine-2); display: grid; gap: 6px; }
+.vrm-rtv-achat-infos > div { display: flex; justify-content: space-between; gap: 12px; min-width: 0; }
+.vrm-rtv-achat-infos dt { font-size: 14px; color: var(--rtv-gris); }
+.vrm-rtv-achat-infos dd { margin: 0; font-size: 15px; font-weight: 600; text-align: right; overflow-wrap: anywhere; min-width: 0; font-variant-numeric: tabular-nums; }
+.vrm-rtv-gestes { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }   /* (18 déc.) un geste par ligne : aucun libellé coupé à 390 */
+.vrm-rtv-gestes .vrm-rtv-touche { width: 100%; min-height: 44px; text-decoration: none; justify-content: center; text-align: center; }
+.vrm-rtv-gestes .vrm-rtv-touche:only-child { grid-column: 1 / -1; }
+.vrm-rtv-feuille > .vrm-rtv-touche[data-scan-a-relier] { margin-top: 10px; width: 100%; }
+
+/* (17 nov., lot scan-instantane) Un code LU : le viseur le dit à l'instant (avant même la fiche), sans attendre. */
+.vrm-rtv-viseur.is-lu > i { border-color: rgb(188 196 207); }
+.vrm-rtv-viseur.is-lu { border-color: rgb(188 196 207 / .7); }
+/* Le zoom « 2× / 1× » : un rond du même jeu que la lampe, le chiffre au lieu d'une icône. */
+.vrm-rtv-zoom { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+
+/* (23 nov., lot scan-achat) SON N° et le geste suivant : le N° de CET achat sur sa plaque, sa case (notée : vert « fait »,
+   proposée : neutre), la vente qui l'attend (ambre : un geste à faire). Un seul plein dessous, il nomme ce geste. */
+.vrm-rtv-num { margin-top: 12px; }
+.vrm-rtv-num .vrm-rtv-etat-txt b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; }
+.vrm-rtv-num .vrm-rtv-plaque.is-petite { font-size: 15px; padding: 1px 8px; }
+.vrm-rtv-etat.is-fait { background: var(--rtv-vert-fond); box-shadow: 0 0 0 1px var(--rtv-vert-bord) inset; color: var(--rtv-vert); }
+.vrm-rtv-etat.is-fait .vrm-rtv-etat-point { background: var(--rtv-vert); }
+.vrm-rtv-num-ligne { display: flex; align-items: baseline; gap: 2px; flex-wrap: wrap; }
+.vrm-rtv-num-ligne + .vrm-rtv-num-ligne { margin-top: 4px; }
+.vrm-rtv-touche.vrm-rtv-large { margin-top: 10px; width: 100%; }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   (24 nov., lot scanner-universel) LE CODE LU (1 s), L'OUVERTURE DIRECTE, LA RAFALE.
+   Gris clair, aucun orange ; l'ardoise seulement pour le fil d'ouverture. Cibles ≥ 44 px.
+   ════════════════════════════════════════════════════════════════════════════ */
+.vrm-rtv-lu-bandeau { position: relative; z-index: 2; align-self: center; margin: 4px 16px 0; max-width: calc(100% - 32px);
+  display: inline-flex; align-items: baseline; gap: 8px; padding: 8px 14px; border-radius: 999px;
+  background: var(--rtv-porcelaine); color: var(--rtv-encre); box-shadow: 0 6px 18px rgb(0 0 0 / .28);
+  font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; animation: vrm-rtv-lu-entre .14s ease-out; }
+.vrm-rtv-lu-bandeau small { font-size: 13px; font-weight: 600; color: var(--rtv-gris); white-space: nowrap; }
+@keyframes vrm-rtv-lu-entre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-rtv-lu-bandeau { animation: none; } .vrm-rtv-auto-fil > span { transition: none !important; } }
+.vrm-rtv-auto { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.vrm-rtv-auto-fil { flex: 1 1 auto; height: 3px; border-radius: 3px; background: var(--rtv-porcelaine-2); overflow: hidden; }
+.vrm-rtv-auto-fil > span { display: block; height: 100%; width: 0; background: var(--rtv-ambre); transition: width 1s linear; }
+.vrm-rtv-auto.is-parti .vrm-rtv-auto-fil > span { width: 100%; }
+.vrm-rtv-auto .vrm-rtv-lien { flex: none; }
+.vrm-rtv-indice-chercher { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; min-height: 44px; padding: 0 16px;
+  border-radius: 999px; border: 1px solid var(--rtv-verre-bord); background: var(--rtv-verre); color: var(--rtv-clair); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); }
+.vrm-rtv-rafale { width: 100%; border-radius: 22px; padding: 10px 12px 6px; background: var(--rtv-porcelaine); color: var(--rtv-encre);
+  box-shadow: 0 18px 50px rgb(0 0 0 / .38); margin-bottom: 10px; }
+.vrm-rtv-rafale-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.vrm-rtv-rafale-tete b { font-size: 15px; font-weight: 650; }
+.vrm-rtv-rafale .vrm-rtv-liste { margin-top: 4px; max-height: 32vh; overflow-y: auto; }
+.vrm-rtv-rafale .vrm-rtv-rangee { min-height: 56px; }
+.vrm-rtv-rangee.is-muet { cursor: default; }
+.vrm-rtv-rangee .vrm-rtv-mono { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.vrm-rtv-colonne { width: min(100%, 520px); display: flex; flex-direction: column; align-items: stretch; }
+.vrm-rtv-colonne > .vrm-rtv-outils { width: 100%; }
+.vrm-rtv-rafale-tete b { flex: 1 1 auto; min-width: 0; }
+.vrm-rtv-rafale-tete .vrm-rtv-lien { flex: none; width: auto; min-height: 44px; padding: 0 4px; }
+.vrm-rtv.a-rafale .vrm-rtv-aide { display: none; }
+
+/* (21 déc., scanner-colis) La date de l'index hors ligne, sous le résultat : une ligne discrète. */
+.vrm-rtv-perime { margin: 4px 0 0; text-align: center; }
+
+/* (21 déc., scanner-colis — revue du design) Dans la feuille du résultat : des TUILES (rayon ≤ 12, aucun anneau), jamais de
+   capsule ; l'état = une tuile de rayon 10 + UNE diode de 6 px ; les touches = des tuiles .sb-touche (rayon 12, sans contour) ;
+   le seul plein au rayon 12. Le bandeau du code lu (en haut) : une tuile de rayon 10 qui RENVOIE À LA LIGNE, jamais coupée.
+   Banc : scanner-colis-identite (rayon, coupure, numéro une fois). */
+.vrm-rtv-feuille .vrm-rtv-touche:not(.is-verre) { border-radius: 12px; border: 0; }
+.vrm-rtv-feuille .vrm-rtv-plein { border-radius: 12px; }
+.vrm-rtv-feuille .vrm-rtv-etat { border-radius: 10px; box-shadow: none; }
+.vrm-rtv-feuille .vrm-rtv-etat.is-afaire { box-shadow: none; }
+.vrm-rtv-feuille .vrm-rtv-etat-point { width: 6px; height: 6px; margin-top: 8px; }
+.vrm-rtv-feuille .vrm-rtv-retrait, .vrm-rtv-feuille .vrm-rtv-liste, .vrm-rtv-feuille .vrm-rtv-lu-detail, .vrm-rtv-feuille .vrm-rtv-articles,
+.vrm-rtv-feuille .vrm-rtv-achat-infos { border-radius: 12px; }
+.vrm-rtv-feuille .vrm-rtv-photo.is-grande, .vrm-rtv-feuille .vrm-rtv-photo.is-tres-grande { border-radius: 12px; }
+.vrm-rtv-feuille .vrm-rtv-lu-detail dd { overflow-wrap: anywhere; min-width: 0; }
+.vrm-rtv-lu-bandeau { border-radius: 10px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.vrm-rtv-lu-bandeau .vrm-rtv-mono { min-width: 0; overflow-wrap: anywhere; word-break: break-all; }
+.vrm-rtv-pourquoi { margin: 10px 0 0; font-size: 14px; color: var(--rtv-gris); }
+.vrm-rtv-pourquoi > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; list-style: none; }
+.vrm-rtv-pourquoi > summary::-webkit-details-marker { display: none; }
+.vrm-rtv-pourquoi > p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.vrm-rtv-aide-txt.is-indice { border-radius: 10px; overflow-wrap: anywhere; }
+.vrm-rtv-aide-txt.is-indice .vrm-rtv-mono, .vrm-rtv-feuille .vrm-rtv-mono, .vrm-rtv-lu { overflow-wrap: anywhere; word-break: break-all; }

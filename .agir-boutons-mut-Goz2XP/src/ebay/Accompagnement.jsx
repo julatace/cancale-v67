@@ -1,0 +1,364 @@
+// ════════════════════════════════════════════════════════════════════════════
+// L'ACCOMPAGNEMENT eBAY (9 déc., lot ebay-accompagnement) — l'écran. Les règles : src/ebay/accompagnement.js.
+//   · <BullesAide aides onFini/>  : les bulles de la première fois (1 à 3), un projecteur sur ce qu'elles montrent ; un toucher
+//     passe à la suivante, la dernière ferme — l'écran ne les remontre jamais (SES réglages synchronisés, `onFini`) ;
+//   · <AssistantPremierArticle/>  : six étapes, une astuce en bulle à chaque étape, la publication par la route existante
+//     (`pubverify` puis `publish` + `confirme: true`) seulement après SON toucher sur la confirmation ;
+//   · <ApercuAcheteur modele/>    : la page d'annonce comme l'acheteur la verra, NEUTRE (aucun logo ni dessin d'eBay), construite
+//     depuis l'`item` qui part (`apercuDe`).
+// Mouvement : 200–320 ms, courbe cubic-bezier(.32,.72,0,1) ; `prefers-reduced-motion` ⇒ fondus seuls (src/ebay/espace-ebay.css).
+// Tout texte par tr() (clés `eba.*`). Aucun nombre inventé : un frais qu'eBay n'a pas annoncé se dit « pas annoncés ».
+// ════════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { tr, monnaie, nombre } from '../i18n/index.js';
+import { Feuille, Bouton, BoutonIcone, Glyphe, BoutonBlanc, ListeGroupee, LigneListe, Pilule, RangeePilules } from '../natif/index.js';
+import { mouvementReduit } from '../natif/outils.js';
+import { photoEnJpegBase64, estPhotoAjoutee } from '../photosEbayAjout.js';
+import { traduireErreur } from './parametres.js';
+import { ETAPES, TITRE_MAX, PHOTOS_MAX, ETATS_STANDARD, manqueEtape, premiereAFaire, itemAssistant, apercuDe, choixColis, uuidEnvoi, issuePublication, prixLu } from './accompagnement.js';
+import './espace-ebay.css';
+
+// ── LES BULLES D'AIDE ───────────────────────────────────────────────────────────────────────────────────────────────────
+const MARGE = 10;
+function rectDe(sel) {
+  // (10 déc.) Plusieurs cibles séparées par « | » : la PREMIÈRE visible (le « + » de la tête au téléphone, le « ⋯ » du titre à l'ordinateur).
+  if (sel && sel.includes('|')) { for (const s of sel.split('|')) { const r = rectDe(s.trim()); if (r) return r; } return null; }
+  try { const el = sel ? document.querySelector(sel) : null; if (!el) return null; const r = el.getBoundingClientRect(); return r.width || r.height ? { el, x: r.left, y: r.top, l: r.width, h: r.height } : null; } catch (_) { return null; }
+}
+export function BullesAide({ aides = [], onFini }) {
+  const [i, setI] = React.useState(0);
+  const [r, setR] = React.useState(null);
+  const [vw, setVw] = React.useState(() => (typeof window !== 'undefined' ? window.innerWidth : 390));
+  const bouton = React.useRef(null);
+  const a = aides[i] || null;
+  // La cible : amenée dans l'écran une fois, puis suivie (défilement, rotation) à chaque image tant que la bulle est là.
+  React.useEffect(() => {
+    if (!a) return undefined;
+    const c = rectDe(a.cible);
+    if (c && (c.y < 72 || c.y + Math.min(c.h, 200) > window.innerHeight - 120)) { try { c.el.scrollIntoView({ block: 'center', behavior: mouvementReduit() ? 'auto' : 'smooth' }); } catch (_) {} }
+    let id = 0, vivant = true;
+    const suivre = () => { if (!vivant) return; const n = rectDe(a.cible); setR((p) => (!n && !p) || (n && p && Math.abs(n.x - p.x) < .5 && Math.abs(n.y - p.y) < .5 && Math.abs(n.l - p.l) < .5 && Math.abs(n.h - p.h) < .5) ? p : n); setVw(window.innerWidth); id = requestAnimationFrame(suivre); };
+    suivre();
+    return () => { vivant = false; cancelAnimationFrame(id); };
+  }, [a && a.cible]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { try { if (bouton.current) bouton.current.focus({ preventScroll: true }); } catch (_) {} }, [i]);
+  const suivant = React.useCallback(() => { if (i + 1 < aides.length) setI(i + 1); else if (onFini) onFini(); }, [i, aides.length, onFini]);
+  React.useEffect(() => {
+    const k = (e) => { if (e.key === 'Escape') { e.preventDefault(); if (onFini) onFini(); } };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [onFini]);
+  if (!a || typeof document === 'undefined') return null;
+  const vh = window.innerHeight;
+  const largeur = Math.min(320, vw - 32);
+  // Sous la cible s'il y a la place, sinon au-dessus ; sans cible : au haut de l'écran, sans flèche.
+  let haut, dessous = true, fleche = null;
+  if (r) {
+    dessous = r.y + r.h + MARGE + 150 < vh || r.y < 170;
+    haut = dessous ? Math.min(r.y + r.h + MARGE + 8, vh - 170) : Math.max(12, r.y - MARGE - 8);
+    fleche = Math.min(largeur - 26, Math.max(18, r.x + Math.min(r.l, 120) / 2 - Math.max(16, Math.min(vw - largeur - 16, r.x + r.l / 2 - largeur / 2))));
+  } else haut = 96;
+  const gauche = r ? Math.max(16, Math.min(vw - largeur - 16, r.x + r.l / 2 - largeur / 2)) : (vw - largeur) / 2;
+  return createPortal(
+    <div className="eba-voile" data-eba-bulles={String(aides.length)} data-eba-bulle-i={String(i)} onClick={suivant} role="presentation">
+      {r ? <span className="eba-projecteur" aria-hidden="true" style={{ top: r.y - 6, left: r.x - 6, width: r.l + 12, height: r.h + 12 }}/> : <span className="eba-projecteur is-vide" aria-hidden="true"/>}
+      <div key={a.cle} className={'eba-bulle' + (dessous ? ' is-dessous' : ' is-dessus')} role="dialog" aria-modal="true" aria-live="polite" aria-label={tr('eba.aide.titre')}
+        style={{ left: gauche, width: largeur, ...(dessous ? { top: haut } : { bottom: vh - haut }) }} data-eba-bulle={a.cle}>
+        {fleche != null ? <span className="eba-bulle-fleche" aria-hidden="true" style={{ left: fleche }}/> : null}
+        <p className="eba-bulle-texte">{tr(a.cle)}</p>
+        <div className="eba-bulle-pied">
+          {aides.length > 1 ? <span className="eba-points" aria-label={tr('eba.aide.n', { i: i + 1, n: aides.length })}>{aides.map((x, k) => <i key={x.cle} className={k === i ? 'on' : undefined}/>)}</span> : <span/>}
+          <button ref={bouton} type="button" className="sb-lien eba-bulle-ok" data-eba-bulle-ok="" onClick={(e) => { e.stopPropagation(); suivant(); }}>{tr(i + 1 < aides.length ? 'eba.aide.suivant' : 'eba.aide.compris')}</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+// ── L'APERÇU « COMME L'ACHETEUR » ───────────────────────────────────────────────────────────────────────────────────────
+// Un rendu neutre : la galerie (glisser, points), le titre, le prix, l'état, la livraison, les retours, les caractéristiques,
+// la description. Rien n'y est un bouton : c'est une image de ce que l'acheteur verra.
+export function ApercuAcheteur({ modele, attrs = null }) {
+  const [vue, setVue] = React.useState(0);
+  const galerie = React.useRef(null);
+  if (!modele) return null;
+  const m = modele;
+  const etat = m.etat.texte || (m.etat.cle ? tr(m.etat.cle) : '—');
+  const retours = m.retours.cle === 'aucun' ? tr('eba.ap.retours.aucun') : m.retours.cle === 'politique' ? tr('eba.ap.retours.politique')
+    : tr(m.retours.payePar === 'Seller' ? 'eba.ap.retours.vendeur' : 'eba.ap.retours.acheteur', { n: m.retours.jours });
+  const defile = () => { const g = galerie.current; if (g && g.clientWidth) setVue(Math.round(g.scrollLeft / g.clientWidth)); };
+  return (
+    <article className="eba-apercu" aria-label={tr('eba.ap.titre')} data-eba-apercu="" data-titre={m.titre} data-prix={m.prix == null ? '' : String(m.prix)} data-etat={m.etat.id || ''} data-photos={String(m.photos.length)} {...(attrs || {})}>
+      <div className="eba-ap-galerie" ref={galerie} onScroll={defile} data-eba-ap-galerie="">
+        {m.photos.length ? m.photos.map((u, k) => <img key={u} src={u} alt="" loading={k ? 'lazy' : 'eager'} decoding="async" width="390" height="390"/>) : <span className="eba-ap-sansphoto" aria-hidden="true"><Glyphe nom="image" taille={34}/></span>}
+      </div>
+      {m.photos.length > 1 ? <div className="eba-points eba-ap-points" aria-hidden="true">{m.photos.map((u, k) => <i key={u} className={k === vue ? 'on' : undefined}/>)}</div> : null}
+      <div className="eba-ap-corps">
+        <h3 className="eba-ap-titre" data-eba-ap-titre="">{m.titre}</h3>
+        <p className="eba-ap-etat">{etat}</p>
+        <p className="eba-ap-prix" data-eba-ap-prix="">{m.prix == null ? '—' : monnaie(m.prix, 'EUR')}</p>
+        <p className="eba-ap-fixe">{tr(m.offres ? 'eba.ap.fixeOffres' : 'eba.ap.fixe')}</p>
+        <dl className="eba-ap-faits">
+          <div><dt>{tr('eba.ap.livraison')}</dt><dd data-eba-ap-livraison={m.livraison.geree ? 'geree' : 'autre'}>{tr('eba.ap.livraison.geree')}<span>{tr('eba.ap.envoi', { n: m.livraison.delai })}</span></dd></div>
+          <div><dt>{tr('eba.ap.retours')}</dt><dd data-eba-ap-retours={m.retours.cle}>{retours}</dd></div>
+          {m.categorie ? <div><dt>{tr('eba.ap.categorie')}</dt><dd>{m.categorie}</dd></div> : null}
+        </dl>
+        {m.caracteristiques.length ? <>
+          <h4 className="eba-ap-sous">{tr('eba.ap.caracteristiques')}</h4>
+          <dl className="eba-ap-carac" data-eba-ap-carac={String(m.caracteristiques.length)}>{m.caracteristiques.map((c) => <div key={c.nom}><dt>{c.nom}</dt><dd>{c.valeur}</dd></div>)}</dl>
+        </> : null}
+        <h4 className="eba-ap-sous">{tr('eba.ap.description')}</h4>
+        <p className="eba-ap-desc">{m.description}</p>
+      </div>
+    </article>
+  );
+}
+
+// ── L'ASSISTANT « PREMIER ARTICLE » ─────────────────────────────────────────────────────────────────────────────────────
+const ICONES = new Map([['photos', 'camera'], ['titre', 'pencil'], ['etat', 'tag'], ['prix', 'euro'], ['livraison', 'truck'], ['apercu', 'eye']]);
+function Progres({ etape }) {
+  const k = ETAPES.indexOf(etape);
+  return (
+    <div className="eba-progres" data-eba-progres={etape} role="progressbar" aria-valuemin={1} aria-valuemax={ETAPES.length} aria-valuenow={k + 1} aria-valuetext={tr('eba.etape.n', { i: k + 1, n: ETAPES.length }) + ' · ' + tr('eba.etape.' + etape)}>
+      <div className="eba-progres-barres" aria-hidden="true">{ETAPES.map((e, j) => <i key={e} className={j < k ? 'fait' : j === k ? 'on' : undefined}/>)}</div>
+      <p className="eba-progres-texte"><span>{tr('eba.etape.n', { i: k + 1, n: ETAPES.length })}</span><b>{tr('eba.etape.' + etape)}</b></p>
+    </div>
+  );
+}
+function Astuce({ etape }) {
+  return (
+    <aside key={etape} className="eba-astuce" data-eba-astuce={etape}>
+      <span className="eba-astuce-ic" aria-hidden="true"><Glyphe nom="ampoule" taille={18}/></span>
+      <p>{tr('eba.astuce.' + etape)}</p>
+    </aside>
+  );
+}
+const Coche = () => <span className="eba-coche" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg></span>;
+// Un choix dans une liste : la rangée ENTIÈRE se touche (role radio), la coche dit le choix.
+function Choix({ choisi, onChoisir, titre, sous = '', attrs = null }) {
+  return <LigneListe titre={titre} sous={sous || null} onClick={onChoisir} className={choisi ? 'eba-choisi' : ''} fin={choisi ? <Coche/> : null}
+    attrsCorps={{ role: 'radio', 'aria-checked': choisi ? 'true' : 'false', ...(attrs || {}) }}/>;
+}
+
+// `appel(corps)` ⇒ { code, j } (la fonction `appelEbay` de l'app : elle ne lève jamais). `comptes` : [{ ref, nom }] ; `defauts` :
+// SES réglages de publication eBay (Paramètres › eBay) ; `onFini(itemId)` après une publication prouvée.
+export function AssistantPremierArticle({ appel, comptes = [], compte = 'principal', defauts = null, typeCompte = '', corpsCompte = () => ({}), onAnnonces = null }) {
+  const [b, setB] = React.useState(() => ({ photos: [], titre: '', categorie: null, etat: '', requis: [], aspects: {}, description: '', prix: '', colis: choixColis(defauts).defaut }));
+  const [etape, setEtape] = React.useState('photos');
+  const [sens, setSens] = React.useState(1);
+  const [envois, setEnvois] = React.useState([]);          // photos en cours d'envoi chez eBay { id, apercu, etat, raison }
+  const [cats, setCats] = React.useState(undefined);       // undefined pas demandé · 'lecture' · null pas su · [...]
+  const [info, setInfo] = React.useState(null);            // ce qu'eBay dit de la catégorie choisie : { etats, attributs } (null pas su)
+  const [refChoisi, setRefChoisi] = React.useState(compte && compte !== '*' ? compte : ((comptes[0] && comptes[0].ref) || 'principal'));
+  const [conf, setConf] = React.useState(null);            // la feuille de confirmation : { item, frais } · 'verif' · { erreur }
+  const [issue, setIssue] = React.useState(null);          // { etat: 'publiee'|'refusee'|'incertaine', url, phrase }
+  const uuid = React.useRef(uuidEnvoi());
+  const file = React.useRef(Promise.resolve());
+  const tete = React.useRef(null);
+  const maj = (o) => setB((x) => ({ ...x, ...o }));
+  const k = ETAPES.indexOf(etape);
+  const manque = manqueEtape(b, etape);
+  const aller = (e) => { setSens(ETAPES.indexOf(e) >= k ? 1 : -1); setEtape(e); try { if (tete.current) tete.current.scrollIntoView({ block: 'start', behavior: mouvementReduit() ? 'auto' : 'smooth' }); } catch (_) {} };
+  const corps = (x) => ({ ...x, ...corpsCompte(refChoisi) });
+
+  // ── Les photos : envoyées chez eBay une à une (l'URL d'eBay part avec l'annonce, jamais une photo d'ailleurs).
+  const ajouter = (fichiers) => {
+    const place = PHOTOS_MAX - b.photos.length - envois.filter((e) => e.etat !== 'echec').length;
+    for (const f of Array.from(fichiers || []).slice(0, Math.max(0, place))) {
+      const id = 'p' + Math.random().toString(36).slice(2, 9);
+      let apercu = ''; try { apercu = URL.createObjectURL(f); } catch (_) {}
+      setEnvois((l) => [...l, { id, apercu, etat: 'envoi' }]);
+      file.current = file.current.then(async () => {
+        let url = '', raison = '';
+        try {
+          const image = await photoEnJpegBase64(f);
+          const { code, j } = await appel(corps({ action: 'photo', image }));
+          if (j && j.ok && estPhotoAjoutee(j.url)) url = j.url; else raison = tr(code === 0 ? 'eba.photo.reseau' : 'eba.photo.refus');
+        } catch (_) { raison = tr('eba.photo.lecture'); }
+        if (url) { setB((x) => (x.photos.includes(url) ? x : { ...x, photos: [...x.photos, url] })); setEnvois((l) => l.filter((e) => e.id !== id)); try { URL.revokeObjectURL(apercu); } catch (_) {} }
+        else setEnvois((l) => l.map((e) => (e.id === id ? { ...e, etat: 'echec', raison } : e)));
+      }).catch(() => {});
+    }
+  };
+  const vitrine = (u) => setB((x) => ({ ...x, photos: [u, ...x.photos.filter((p) => p !== u)] }));
+  const retirer = (u) => setB((x) => ({ ...x, photos: x.photos.filter((p) => p !== u) }));
+
+  // ── La catégorie : celles qu'eBay PROPOSE pour ce titre ; SON toucher choisit (aucune devinée, §5).
+  const titreCat = React.useRef('');
+  const chercherCats = React.useCallback(async (titre) => {
+    const t = String(titre || '').trim();
+    if (t.length < 4 || t === titreCat.current) return;
+    titreCat.current = t; setCats('lecture');
+    const { j } = await appel(corps({ action: 'pubinfo', title: t }));
+    if (titreCat.current !== t) return;
+    setCats(j && j.ok && Array.isArray(j.categories) ? j.categories.filter((c) => c && /^\d{1,9}$/.test(String(c.categoryId || ''))).slice(0, 5) : null);
+  }, [appel, refChoisi]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (etape !== 'titre') return undefined; const t = setTimeout(() => chercherCats(b.titre), 800); return () => clearTimeout(t); }, [b.titre, etape, chercherCats]);
+  const choisirCat = async (c) => {
+    maj({ categorie: { id: String(c.categoryId), nom: String(c.categoryName || '') }, etat: '', requis: [], aspects: {} });
+    setInfo(undefined);
+    const { j } = await appel(corps({ action: 'pubinfo', title: String(b.titre).trim(), categoryId: String(c.categoryId) }));
+    if (!(j && j.ok)) { setInfo(null); return; }
+    const attributs = (Array.isArray(j.attributs) ? j.attributs : []).filter((a) => a && a.requis && a.nom).slice(0, 8);
+    const etats = Array.isArray(j.conditions) && j.conditions.length ? j.conditions.filter((e) => e && /^\d{4}$/.test(String(e.id))) : null;
+    setInfo({ etats, attributs });
+    maj({ requis: attributs.map((a) => a.nom) });
+  };
+
+  // ── La publication : eBay vérifie à blanc (frais annoncés), puis SA confirmation, puis seulement `publish`.
+  const item = itemAssistant(b, defauts, typeCompte);
+  const verifier = async () => {
+    if (!item) return;
+    setConf('verif');
+    const { code, j } = await appel(corps({ action: 'pubverify', item }));
+    if (!(j && j.ok)) { const t = traduireErreur(j || {}); setConf({ erreur: tr('ebay.err.' + t.cle, { nom: t.nom ? ' « ' + t.nom + ' »' : '' }), brut: (j && j.error) || (code === 0 ? tr('eba.photo.reseau') : '') }); return; }
+    const fr = j.frais && typeof j.frais.total === 'number' ? j.frais.total : (typeof j.fees === 'number' ? j.fees : null);
+    setConf({ item, frais: fr });
+  };
+  // LE SEUL appel `publish` de l'assistant : sur le toucher « Oui, publier » de la confirmation (jamais au montage, jamais seul).
+  const publierConfirme = async () => {
+    const it = conf && conf.item; if (!it) return;
+    const { code, j } = await appel(corps({ action: 'publish', item: it, confirme: true, uuid: uuid.current }));
+    const etat = issuePublication(code, j);
+    setConf(null);
+    setIssue({ etat, url: (j && j.url) || '', phrase: etat === 'refusee' ? (() => { const t = traduireErreur(j || {}); return tr('ebay.err.' + t.cle, { nom: t.nom ? ' « ' + t.nom + ' »' : '' }); })() : '', brut: (j && j.error) || '' });
+  };
+
+  const nomCompte = (comptes.find((c) => c.ref === refChoisi) || {}).nom || '';
+  if (issue && issue.etat === 'publiee') {
+    return (
+      <div className="eba-assistant" data-eba-assistant="publiee">
+        <div className="eba-reussi" data-eba-reussi="">
+          <span className="eba-reussi-rond" aria-hidden="true"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="none" stroke="currentColor" strokeWidth="2.5"/><path d="M17 29l7.5 7.5L40 21" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
+          <h2>{tr('eba.reussi.titre')}</h2>
+          <p>{tr('eba.reussi.sous')}</p>
+        </div>
+        <ApercuAcheteur modele={apercuDe(item, { etats: info && info.etats, categorie: b.categorie && b.categorie.nom })}/>
+        <div className="eba-pied">
+          {issue.url ? <a className="sb-lien eba-lien" href={issue.url} target="_blank" rel="noopener noreferrer" data-eba-voir="">{tr('eba.reussi.voir')}</a> : null}
+          {onAnnonces ? <Bouton variante="texte" onClick={onAnnonces} attrs={{ 'data-eba-annonces': '' }}>{tr('eba.reussi.annonces')}</Bouton> : null}
+        </div>
+      </div>
+    );
+  }
+  const bouton = etape === 'apercu'
+    ? <BoutonBlanc icone={<Glyphe nom="check" taille={19}/>} onClick={item && conf !== 'verif' ? verifier : null} attrs={{ 'data-eba-publier': '' }}>{tr(conf === 'verif' ? 'eba.verif' : 'eba.publier')}</BoutonBlanc>
+    : <BoutonBlanc onClick={manque.length ? null : () => aller(ETAPES[k + 1])} attrs={{ 'data-eba-continuer': etape }}>{tr('eba.continuer')}</BoutonBlanc>;
+  return (
+    <div className="eba-assistant" data-eba-assistant={etape} ref={tete}>
+      <Progres etape={etape}/>
+      <div key={etape} className={'eba-etape' + (sens < 0 ? ' is-retour' : '')} data-eba-etape={etape}>
+        <h2 className="eba-etape-titre"><span className="eba-etape-ic" aria-hidden="true"><Glyphe nom={ICONES.get(etape)} taille={20}/></span>{tr('eba.titre.' + etape)}</h2>
+        <Astuce etape={etape}/>
+
+        {etape === 'photos' ? <>
+          <div className="eba-photos" data-eba-photos={String(b.photos.length)}>
+            {b.photos.map((u, j) => (
+              <figure key={u} className={'eba-photo' + (j === 0 ? ' is-vitrine' : '')} data-eba-photo={String(j)}>
+                <button type="button" className="eba-photo-corps" onClick={() => vitrine(u)} aria-label={j === 0 ? tr('eba.photo.vitrine') : tr('eba.photo.enVitrine')}><img src={u} alt="" loading="lazy" decoding="async" width="120" height="120"/></button>
+                {j === 0 ? <figcaption>{tr('eba.photo.vitrine')}</figcaption> : null}
+                <BoutonIcone libelle={tr('eba.photo.retirer')} icone={<Glyphe nom="close" taille={14}/>} onClick={() => retirer(u)} className="eba-photo-x"/>
+              </figure>
+            ))}
+            {envois.map((e) => (
+              <figure key={e.id} className={'eba-photo is-envoi' + (e.etat === 'echec' ? ' is-echec' : '')} data-eba-envoi={e.etat}>
+                {e.apercu ? <img src={e.apercu} alt="" width="120" height="120"/> : null}
+                <figcaption>{e.etat === 'echec' ? e.raison : tr('eba.photo.envoi')}</figcaption>
+                {e.etat === 'echec' ? <BoutonIcone libelle={tr('eba.photo.retirer')} icone={<Glyphe nom="close" taille={14}/>} onClick={() => setEnvois((l) => l.filter((x) => x.id !== e.id))} className="eba-photo-x"/> : null}
+              </figure>
+            ))}
+            {b.photos.length + envois.length < PHOTOS_MAX ? (
+              <label className="eba-photo eba-photo-ajout" data-eba-ajout="">
+                <input type="file" accept="image/*" multiple onChange={(e) => { ajouter(e.target.files); e.target.value = ''; }} aria-label={tr('eba.photo.ajouter')}/>
+                <Glyphe nom="plus" taille={24}/><span>{tr('eba.photo.ajouter')}</span>
+              </label>
+            ) : null}
+          </div>
+          <p className="eba-note">{tr('eba.photo.note', { n: PHOTOS_MAX })}</p>
+        </> : null}
+
+        {etape === 'titre' ? <>
+          <label className="eba-champ" data-eba-champ="titre">
+            <span className="eba-champ-lib">{tr('eba.champ.titre')}<em>{nombre(String(b.titre).length)} / {TITRE_MAX}</em></span>
+            <input type="text" value={b.titre} maxLength={TITRE_MAX} enterKeyHint="next" autoComplete="off" placeholder={tr('eba.champ.titre.exemple')}
+              onChange={(e) => { const t = e.target.value; maj({ titre: t, ...(b.categorie ? { categorie: null, etat: '', requis: [], aspects: {} } : {}) }); setInfo(undefined); }}/>
+          </label>
+          {cats === 'lecture' ? <p className="eba-note" data-eba-cats="lecture">{tr('eba.cat.lecture')}</p>
+            : cats === null ? <p className="eba-note" data-eba-cats="pas-su">{tr('eba.cat.passu')}</p>
+            : Array.isArray(cats) ? (cats.length ? <ListeGroupee titre={tr('eba.cat.titre')} plate attrs={{ 'data-eba-cats': String(cats.length), role: 'radiogroup', 'aria-label': tr('eba.cat.titre') }}>
+                {cats.map((c) => <Choix key={c.categoryId} choisi={!!b.categorie && b.categorie.id === String(c.categoryId)} onChoisir={() => choisirCat(c)} titre={c.categoryName || c.categoryId} attrs={{ 'data-eba-cat': String(c.categoryId) }}/>)}
+              </ListeGroupee> : <p className="eba-note" data-eba-cats="0">{tr('eba.cat.aucune')}</p>)
+            : null}
+        </> : null}
+
+        {etape === 'etat' ? <>
+          <ListeGroupee titre={tr('eba.champ.etat')} plate attrs={{ 'data-eba-etats': '', role: 'radiogroup', 'aria-label': tr('eba.champ.etat') }}>
+            {((info && info.etats) || ETATS_STANDARD.map((id) => ({ id, label: tr('eba.etat.' + id) }))).map((e) => <Choix key={e.id} choisi={b.etat === String(e.id)} onChoisir={() => maj({ etat: String(e.id) })} titre={e.label} attrs={{ 'data-eba-etat': String(e.id) }}/>)}
+          </ListeGroupee>
+          {info === null ? <p className="eba-note" data-eba-info="pas-su">{tr('eba.info.passu')}</p> : null}
+          {info && info.attributs.length ? <div className="eba-details" data-eba-details={String(info.attributs.length)}>
+            <p className="eba-sous-titre">{tr('eba.champ.details')}</p>
+            {info.attributs.map((a) => (
+              <label key={a.nom} className="eba-champ" data-eba-detail={a.nom}>
+                <span className="eba-champ-lib">{a.nom}</span>
+                {a.mode === 'SELECTION_ONLY' && Array.isArray(a.valeurs) && a.valeurs.length
+                  ? <select value={(b.aspects || {})[a.nom] || ''} onChange={(e) => maj({ aspects: { ...b.aspects, [a.nom]: e.target.value } })}><option value="">{tr('eba.champ.choisir')}</option>{a.valeurs.slice(0, 200).map((v) => <option key={v} value={v}>{v}</option>)}</select>
+                  : <input type="text" value={(b.aspects || {})[a.nom] || ''} autoComplete="off" onChange={(e) => maj({ aspects: { ...b.aspects, [a.nom]: e.target.value } })}/>}
+              </label>
+            ))}
+          </div> : null}
+          <label className="eba-champ" data-eba-champ="description">
+            <span className="eba-champ-lib">{tr('eba.champ.description')}</span>
+            <textarea rows={4} value={b.description} onChange={(e) => maj({ description: e.target.value })} placeholder={tr('eba.champ.description.exemple')}/>
+          </label>
+        </> : null}
+
+        {etape === 'prix' ? <>
+          <label className="eba-champ eba-champ-prix" data-eba-champ="prix">
+            <span className="eba-champ-lib">{tr('eba.champ.prix')}</span>
+            <span className="eba-prix-saisie"><input type="text" inputMode="decimal" value={b.prix} autoComplete="off" placeholder="0" onChange={(e) => maj({ prix: e.target.value })} aria-invalid={b.prix && prixLu(b.prix) == null ? 'true' : undefined}/><em>€</em></span>
+          </label>
+          {b.prix && prixLu(b.prix) == null ? <p className="eba-note" data-eba-prix-illisible="">{tr('eba.prix.illisible')}</p> : null}
+        </> : null}
+
+        {etape === 'livraison' ? <>
+          <ListeGroupee plate attrs={{ 'data-eba-livraison': 'geree' }}>
+            <LigneListe icone={<Glyphe nom="truck" taille={18}/>} titre={tr('eba.liv.geree')} sous={tr('eba.liv.geree.sous')}/>
+          </ListeGroupee>
+          <ListeGroupee titre={tr('eba.liv.colis')} plate attrs={{ 'data-eba-colis': b.colis, role: 'radiogroup', 'aria-label': tr('eba.liv.colis') }}>
+            {choixColis(defauts).options.map((o) => <Choix key={o.cle} choisi={b.colis === o.cle} onChoisir={() => maj({ colis: o.cle })} titre={tr('eba.colis.' + o.cle)}
+              sous={tr('eba.colis.mesure', { kg: nombre(o.colis.poids / 1000, { maximumFractionDigits: 1 }), l: o.colis.longueur, w: o.colis.largeur, h: o.colis.hauteur })} attrs={{ 'data-eba-colis-choix': o.cle }}/>)}
+          </ListeGroupee>
+        </> : null}
+
+        {etape === 'apercu' ? <>
+          {comptes.length > 1 ? <RangeePilules defile libelle={tr('eba.compte')} attrs={{ 'data-eba-comptes': String(comptes.length) }}>
+            {comptes.map((c) => <Pilule key={c.ref} actif={refChoisi === c.ref} onClick={() => setRefChoisi(c.ref)} attrs={{ 'data-eba-compte': c.ref }}>{c.nom || c.ref}</Pilule>)}
+          </RangeePilules> : null}
+          {item ? <ApercuAcheteur modele={apercuDe(item, { etats: info && info.etats, categorie: b.categorie && b.categorie.nom })}/>
+            : <p className="eba-note" data-eba-incomplet="">{tr('eba.incomplet')}</p>}
+          {issue && issue.etat !== 'publiee' ? <p className="eba-note is-fort" role="status" data-eba-issue={issue.etat}>{issue.etat === 'incertaine' ? tr('eba.issue.incertaine') : issue.phrase}{issue.brut ? <span className="eba-brut">{issue.brut}</span> : null}</p> : null}
+        </> : null}
+      </div>
+
+      <div className="eba-pied">
+        {bouton}
+        {k > 0 ? <Bouton variante="texte" onClick={() => aller(ETAPES[k - 1])} attrs={{ 'data-eba-precedent': '' }}>{tr('eba.precedent')}</Bouton> : null}
+        {manque.length && etape !== 'apercu' ? <p className="eba-note eba-manque" data-eba-manque={manque.join(' ')}>{tr(manque[0])}</p> : null}
+        {etape === 'apercu' && premiereAFaire(b) !== 'apercu' ? <Bouton variante="texte" onClick={() => aller(premiereAFaire(b))} attrs={{ 'data-eba-completer': premiereAFaire(b) }}>{tr('eba.completer')}</Bouton> : null}
+      </div>
+
+      <Feuille ouverte={!!conf && conf !== 'verif'} onFermer={() => setConf(null)} titre={tr(conf && conf.erreur ? 'eba.conf.refus' : 'eba.conf.titre')}
+        pied={conf && conf.item ? <Bouton variante="plein" onClick={publierConfirme} attrs={{ 'data-eba-oui': '' }}>{tr('eba.conf.oui')}</Bouton> : null} attrs={{ 'data-eba-conf': conf && conf.erreur ? 'refus' : 'ok' }}>
+        {conf && conf.erreur ? <p className="eba-conf-texte" data-eba-conf-erreur="">{conf.erreur}{conf.brut ? <span className="eba-brut">{conf.brut}</span> : null}</p> : conf && conf.item ? (
+          <ListeGroupee plate attrs={{ 'data-eba-conf-lignes': '' }}>
+            <LigneListe titre={conf.item.title} sous={nomCompte ? tr('eba.conf.compte', { nom: nomCompte }) : null} valeur={monnaie(Number(conf.item.price), 'EUR')}/>
+            <LigneListe titre={tr('eba.conf.frais')} valeur={conf.frais == null ? '—' : monnaie(conf.frais, 'EUR')} sous={conf.frais == null ? tr('eba.conf.frais.passu') : null} attrs={{ 'data-eba-frais': conf.frais == null ? 'pas-su' : String(conf.frais) }}/>
+            <LigneListe titre={tr('eba.liv.geree')} sous={tr('eba.liv.geree.sous')}/>
+          </ListeGroupee>
+        ) : null}
+      </Feuille>
+    </div>
+  );
+}

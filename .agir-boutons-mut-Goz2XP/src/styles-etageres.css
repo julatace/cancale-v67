@@ -1,0 +1,297 @@
+/* ── LE STOCK EN ÉTAGÈRES (15 nov. 2026) ──────────────────────────────────────
+   Des meubles qu'il dessine comme les siens : une FORME (étagère, armoire, casier,
+   pile, bac), une COULEUR par meuble ou par case (la palette nommée de
+   src/stockEtageres.js : ciel, lagon, sauge, sable, terre, ardoise — jamais le rouge,
+   réservé au doublon de N°, jamais le violet), les colonnes en pile marquées ↓.
+   Le jour et la nuit : chaque couleur a sa teinte claire et sa teinte bleu-nuit.
+   Studio bleu clair : boutons aux quatre formes (sb-touche, sb-rond, sb-lien), 44 px
+   au doigt, accent rare. Rien de métier ici : aucune règle, aucun chiffre. */
+
+/* La palette : un fond (la case, le meuble) et un bord (les montants, la bande). */
+[data-couleur="ciel"]    { --etag-fond: #E8EAEE; --etag-bord: #F4F4F5; }
+[data-couleur="lagon"]   { --etag-fond: #D4EFEB; --etag-bord: #4FAEA4; }
+[data-couleur="sauge"]   { --etag-fond: #E2EDDA; --etag-bord: #84AC70; }
+[data-couleur="sable"]   { --etag-fond: #F3EAD7; --etag-bord: #C8A66C; }
+[data-couleur="terre"]   { --etag-fond: #EDE0D6; --etag-bord: #A6826D; }
+[data-couleur="ardoise"] { --etag-fond: #E2E7ED; --etag-bord: #8493A3; }
+:root[data-theme="dark"] [data-couleur="ciel"]    { --etag-fond: #323239; --etag-bord: #838995; }
+:root[data-theme="dark"] [data-couleur="lagon"]   { --etag-fond: #15403C; --etag-bord: #3F9D93; }
+:root[data-theme="dark"] [data-couleur="sauge"]   { --etag-fond: #263B22; --etag-bord: #6F9A5D; }
+:root[data-theme="dark"] [data-couleur="sable"]   { --etag-fond: #3D3322; --etag-bord: #B08F55; }
+:root[data-theme="dark"] [data-couleur="terre"]   { --etag-fond: #3A2C24; --etag-bord: #9A7562; }
+:root[data-theme="dark"] [data-couleur="ardoise"] { --etag-fond: #2A323C; --etag-bord: #7A8797; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-couleur="ciel"]    { --etag-fond: #323239; --etag-bord: #838995; }
+  :root:not([data-theme="light"]) [data-couleur="lagon"]   { --etag-fond: #15403C; --etag-bord: #3F9D93; }
+  :root:not([data-theme="light"]) [data-couleur="sauge"]   { --etag-fond: #263B22; --etag-bord: #6F9A5D; }
+  :root:not([data-theme="light"]) [data-couleur="sable"]   { --etag-fond: #3D3322; --etag-bord: #B08F55; }
+  :root:not([data-theme="light"]) [data-couleur="terre"]   { --etag-fond: #3A2C24; --etag-bord: #9A7562; }
+  :root:not([data-theme="light"]) [data-couleur="ardoise"] { --etag-fond: #2A323C; --etag-bord: #7A8797; }
+}
+
+/* ── Le meuble ───────────────────────────────────────────────────────────── */
+.vrm-etag .vrm-s2d-tete { gap: 6px; }
+.vrm-etag-pastille { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--etag-fond, transparent); box-shadow: inset 0 0 0 2px var(--etag-bord, var(--vrm-line, #C7CDD4)); }
+.vrm-etag-pastille.vrm-etag-gomme { background: linear-gradient(135deg, transparent 45%, var(--vrm-muted, #6E6E73) 45%, var(--vrm-muted, #6E6E73) 55%, transparent 55%); }
+.vrm-etag-rond { width: 44px; height: 44px; min-width: 44px; display: inline-grid; place-items: center; padding: 0; }
+.vrm-etag-rond:disabled { opacity: .32; cursor: default; }
+/* Un meuble coloré : ses montants, son chapeau et son fond prennent sa couleur. */
+.vrm-etag[data-couleur] .vrm-s2d-etagere {
+  background: color-mix(in srgb, var(--etag-fond) 70%, var(--sb-porcelaine, #FFFFFF));
+  box-shadow: inset 6px 0 0 var(--etag-bord), inset -6px 0 0 var(--etag-bord), inset 0 6px 0 var(--etag-bord);
+}
+.vrm-etag[data-couleur] .vrm-s2d-planche, .vrm-etag[data-couleur] .vrm-s2d-socle { background: var(--etag-bord); }
+/* Les formes : une armoire a des montants épais, une pile est un empilement de boîtes,
+   un bac est un contenant, un casier serre ses cases. */
+.vrm-etag[data-meuble-type="armoire"] .vrm-s2d-etagere { padding: 12px 14px 0 8px; box-shadow: inset 9px 0 0 var(--etag-bord, color-mix(in srgb, var(--vrm-muted, #8E8E93) 45%, transparent)), inset -9px 0 0 var(--etag-bord, color-mix(in srgb, var(--vrm-muted, #8E8E93) 45%, transparent)), inset 0 9px 0 var(--etag-bord, color-mix(in srgb, var(--vrm-muted, #8E8E93) 45%, transparent)); }
+.vrm-etag[data-forme-pile] .vrm-s2d-etagere { box-shadow: none; background: transparent; padding-top: 4px; }
+.vrm-etag[data-forme-pile] .vrm-s2d-case { border-radius: 5px; }
+.vrm-etag[data-forme-pile] .vrm-s2d-case:not(.is-vide)::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; z-index: 1; background: rgb(0 0 0 / .10); pointer-events: none; }
+.vrm-etag[data-meuble-type="bac"] .vrm-s2d-etagere { border-radius: 16px; box-shadow: inset 0 0 0 2px var(--etag-bord, color-mix(in srgb, var(--vrm-muted, #8E8E93) 45%, transparent)); padding-top: 8px; }
+.vrm-etag[data-meuble-type="casier"] .vrm-s2d-case { border-radius: 4px; }
+/* Une colonne en pile (quand le meuble ne l'est pas tout entier) : la règle le dit. */
+.vrm-s2d-regle[data-pile] { color: var(--sb-diode, var(--vrm-accent, #16181D)); gap: 1px; }
+.vrm-etag-pile { font-style: normal; font-size: 10px; line-height: 1; }
+
+/* ── La case ─────────────────────────────────────────────────────────────── */
+.vrm-s2d-case.is-vide[data-couleur] { background: var(--etag-fond); box-shadow: inset 0 0 0 1.5px var(--etag-bord); }
+.vrm-s2d-case.is-vide[data-couleur] .vrm-s2d-plus { color: var(--etag-bord); opacity: 1; }
+.vrm-s2d-case[data-couleur]:not(.is-vide)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; z-index: 1; background: var(--etag-bord); pointer-events: none; }
+/* Une case prise par un N° qui n'est pas montré ici (compte écarté, lecture pas encore arrivée) : jamais « libre ». */
+.vrm-s2d-case.is-notee { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--vrm-muted, #8E8E93) 14%, transparent) 0 6px, transparent 6px 12px), var(--sb-porcelaine, #FFFFFF); }
+.vrm-s2d-num.vrm-etag-notee { background: color-mix(in srgb, var(--vrm-muted, #6E6E73) 75%, transparent); }
+/* Deux paires présentes sous ce N° : le SEUL rouge (§5, §7). */
+.vrm-s2d-case.is-double { box-shadow: 0 0 0 3px var(--sb-doublon, var(--vrm-doublon)); z-index: 2; }
+.vrm-s2d-case.is-double .vrm-s2d-num { background: var(--sb-doublon, var(--vrm-doublon)); color: #FFFFFF; }
+
+/* La dernière descente d'une pile, dite sur son meuble. */
+.vrm-etag-descente { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 2px 8px; padding: 6px 4px 6px 12px; border-radius: 12px; font-size: 14px; color: var(--vrm-ink, inherit); background: color-mix(in srgb, var(--sb-diode, #16181D) 9%, transparent); }
+.vrm-etag-descente > span { flex: 1 1 180px; min-width: 0; line-height: 1.4; }
+.vrm-etag-descente .sb-lien { min-height: 44px; }
+
+/* ── L'éditeur ───────────────────────────────────────────────────────────── */
+.vrm-etag-titre { font-size: 13px; font-weight: 700; color: var(--vrm-muted, #6E6E73); margin-bottom: 7px; }
+.vrm-etag-choix { display: flex; flex-wrap: wrap; gap: 8px; }
+.vrm-etag-choix .sb-touche { min-height: 44px; min-width: 44px; padding: 0 14px; }
+.vrm-etag-choix .sb-touche[aria-pressed="true"] { box-shadow: var(--sb-enfonce, inset 0 1px 2px rgb(0 0 0 / .2)); color: var(--sb-diode, #16181D); font-weight: 700; }
+.vrm-etag-defile { overflow-x: auto; overscroll-behavior-x: contain; flex-wrap: nowrap; padding-bottom: 4px; max-width: 100%; }
+.vrm-etag-stepper { display: flex; align-items: center; gap: 6px; }
+.vrm-etag-stepper .sb-touche { width: 44px; height: 44px; min-width: 44px; padding: 0; font-size: 20px; display: inline-grid; place-items: center; }
+.vrm-etag-stepper .sb-touche:disabled { opacity: .35; }
+.vrm-etag-stepper input { width: 64px; min-width: 0; height: 44px; box-sizing: border-box; text-align: center; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; border-radius: 12px; border: 1px solid var(--vrm-line, #D6DCE3); background: var(--sb-porcelaine, #FFFFFF); color: var(--sb-encre, inherit); -moz-appearance: textfield; appearance: textfield; }
+.vrm-etag-stepper input::-webkit-outer-spin-button, .vrm-etag-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.vrm-etag-palette { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.vrm-etag-pastille-btn { width: 44px; height: 44px; min-width: 44px; display: inline-grid; place-items: center; padding: 0; }
+.vrm-etag-pastille-btn .vrm-etag-pastille { width: 24px; height: 24px; }
+.vrm-etag-pastille-btn[aria-checked="true"] { box-shadow: 0 0 0 2px var(--sb-diode, #16181D); }
+.vrm-etag-peindre { margin: 12px 0 8px; }
+.vrm-etag-toile { display: grid; gap: 4px; width: max-content; padding: 6px 2px; }
+.vrm-etag-toile .vrm-etag-regle { width: 44px; height: 44px; min-width: 44px; padding: 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vrm-etag-toile-case { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; cursor: pointer; background: var(--etag-fond, var(--sb-porcelaine, #FFFFFF)); box-shadow: inset 0 0 0 1.5px var(--etag-bord, var(--vrm-line, #D6DCE3)); -webkit-tap-highlight-color: transparent; }
+.vrm-etag-toile-case[data-couleur-propre] { box-shadow: inset 0 0 0 2.5px var(--etag-bord); }
+.vrm-etag-toile-case:focus-visible, .vrm-etag-stepper input:focus-visible { outline: 2px solid var(--sb-diode, #16181D); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .vrm-etag-descente { transition: none; } }
+
+/* ── La pièce (15 nov., reprise du visuel) ─────────────────────────────────────
+   Les meubles POSÉS au sol (alignés par le bas), côte à côte dès que la largeur le permet ; un meuble prend
+   la largeur de ses cases, pas celle de l'écran (une pile reste étroite). À l'ordinateur, la pièce est un plan
+   de verre avec son sol. */
+.vrm-etag-piece { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 22px 18px; min-width: 0; }
+.vrm-etag-piece[data-zoom="pres"] { align-items: stretch; }
+.vrm-etag-place { min-width: 0; max-width: 100%; }
+.vrm-s2d-meuble.vrm-etag { display: flex; flex-direction: column; min-width: 156px; max-width: 100%; margin-bottom: 0; }
+/* La tête et la phrase de descente ne fixent pas la largeur du meuble (largeur 0, puis 100 % de lui). */
+.vrm-etag .vrm-s2d-tete { width: 0; min-width: 100%; box-sizing: border-box; flex-wrap: wrap; row-gap: 4px; align-items: center; }
+.vrm-etag > .vrm-etag-descente { width: 0; min-width: 100%; box-sizing: border-box; }
+.vrm-etag-titre-m { display: flex; flex-direction: column; min-width: 0; flex: 1 1 150px; }
+.vrm-etag-nom-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.vrm-etag-actions { display: flex; gap: 4px; margin-left: auto; flex: none; }
+/* Une pile : des cartons (plus larges que hauts), la base en bas. */
+.vrm-etag[data-forme-pile] .vrm-s2d-case { aspect-ratio: 4 / 3; }
+.vrm-etag[data-forme-pile] .vrm-s2d-case .vrm-s2d-num { left: 3px; bottom: 3px; max-width: calc(100% - 6px); padding: 0 4px; font-size: 11px !important; }
+/* Au téléphone, une pile se lit de côté : les cartons à gauche, son nom, ses gestes et la phrase de descente à
+   droite (plus de grand vide à côté d'une colonne étroite). */
+@media (max-width: 767px) {
+  .vrm-s2d-meuble.vrm-etag[data-forme-pile]:not([data-replie]) { display: grid; grid-template-columns: auto minmax(150px, 1fr); grid-template-rows: auto auto 1fr; column-gap: 14px; min-width: min(100%, 320px); align-items: start; }
+  .vrm-etag[data-forme-pile]:not([data-replie]) > .vrm-s2d-defile { grid-column: 1; grid-row: 1 / 4; margin: 0; padding: 0 0 4px; }
+  .vrm-etag[data-forme-pile]:not([data-replie]) > .vrm-s2d-tete { grid-column: 2; grid-row: 1; }
+  .vrm-etag[data-forme-pile]:not([data-replie]) > .vrm-etag-descente { grid-column: 2; grid-row: 2; }
+  .vrm-etag-place:has(> .vrm-etag[data-forme-pile]) { flex: 1 1 300px !important; }
+}
+/* La phrase de descente dans un meuble étroit : serrée, « Compris » à droite. */
+.vrm-etag[data-forme-pile] > .vrm-etag-descente { font-size: 13px; padding: 4px 4px 4px 10px; gap: 0 6px; }
+.vrm-etag[data-forme-pile] > .vrm-etag-descente > span { flex-basis: 100%; }
+.vrm-etag[data-forme-pile] > .vrm-etag-descente .sb-lien { margin-left: auto; min-height: 44px; }
+@media (min-width: 1024px) {
+  .vrm-etag-piece { padding: 22px 24px 18px; border-radius: var(--sb-r-plan, 28px); background: var(--sb-verre-plan, rgb(255 255 255 / .8)); box-shadow: var(--sb-ombre-plan, none);
+    border-bottom: 10px solid color-mix(in srgb, var(--sb-encre-2, #3F5468) 18%, transparent); gap: 28px 32px; }
+}
+/* La plaque du N° dans une case : lisible sur toute photo — les jetons du studio (porcelaine, encre, ombre posée),
+   redéfinis la nuit et par le style « Verre dépoli » (studio-verre.css) : aucune couleur codée ici. */
+.vrm-etag .vrm-s2d-case .vrm-s2d-num:not([data-vendue]):not([data-hors-ligne]):not(.vrm-etag-notee) { background: color-mix(in srgb, var(--sb-porcelaine, #FFFFFF) 94%, transparent); color: var(--sb-encre, #1C1C20); box-shadow: var(--sb-ombre-pose, 0 .5px 1px rgb(0 0 0 / .25)); font-size: 12px; letter-spacing: -.01em; }
+/* Sans photo : un carton dessiné, discret, jamais une lettre. */
+.vrm-s2d-sansphoto[data-sans-photo] { color: color-mix(in srgb, var(--vrm-muted, #8E8E93) 70%, transparent); }
+/* À l'ordinateur, la barre de recherche de l'app (`.vrm-barre-haut`, 74 px) est collée en haut de `.vrm-main` :
+   la recherche du Stock se colle SOUS elle (la même valeur que la boîte e-mails), jamais dessous. Son voile opaque
+   et son ombre sont ceux des barres collées d'Annonces (src/design/studio-paires.css §16, une règle).
+   Dans la couche `vrm-studio` (posée AVANT `vrm-premium`, index.html) : son !important passe devant le
+   `top: 0 !important` de styles-refonte-ms.css (couche vrm-premium). */
+@layer vrm-studio {
+  .vrm-main[data-vrm-d2] [data-stock-recherche] { top: 74px !important; }
+  .vrm-main[data-vrm-d2] [data-stock-place-barre] { top: 146px !important; }
+}
+/* (15 nov.) Les sites et le compte, sur la case : une plaque en haut à gauche (logos 14 px, pseudo 11 px tronqué),
+   la même matière que la plaque du N° (jetons du studio). */
+.vrm-etag-sites { position: absolute; left: 3px; top: 3px; z-index: 2; display: inline-flex; align-items: center; gap: 2px; max-width: calc(100% - 6px);
+  padding: 1px 4px 1px 3px; border-radius: 6px; background: color-mix(in srgb, var(--sb-porcelaine, #FFFFFF) 92%, transparent); color: var(--sb-encre, #1C1C20);
+  box-shadow: var(--sb-ombre-pose, 0 .5px 1px rgb(0 0 0 / .25)); pointer-events: none; }
+.vrm-etag-sites .vrm-etag-site { flex: none; }
+.vrm-etag-compte { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; line-height: 16px; margin-left: 2px; letter-spacing: -.01em; }
+.vrm-s2d-etagere[data-zoom="loin"] .vrm-etag-compte { font-size: 10.5px; }
+/* La fiche : une ligne par site. */
+.vrm-etag-fiche-sites { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; }
+.vrm-etag-fiche-site { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 4px 10px; min-height: 36px; padding: 2px 4px; color: var(--sb-encre, inherit); }
+.vrm-etag-fiche-site[data-etat]:not([data-etat="enligne"]) > svg { opacity: .45; }
+.vrm-etag-fs-nom { font-size: 15px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrm-etag-fs-compte { font-weight: 500; color: var(--sb-encre-2, inherit); }
+.vrm-etag-fs-meta { font-size: 13px; color: var(--sb-encre-2, inherit); text-align: right; font-variant-numeric: tabular-nums; }
+/* Le pied : l'action, et le lien discret, sur UNE ligne. */
+.vrm-etag-pied { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.vrm-etag-pied .sb-touche { min-height: 44px; padding: 0 18px; }
+.vrm-etag-pied .sb-lien { min-height: 44px; margin-left: auto; }
+
+/* ══ (16 nov., lot stock-mieux — Julien : « tu peux faire mieux ») LE PLAN LISIBLE AU TÉLÉPHONE ══════════════════
+   Mesuré avant (390 px) : un « + » dans chaque case vide (dizaines), « V j… / N… » sur les cases pleines (N° 12 px,
+   pseudo tronqué), la tête gris-bleu sur le fond bleu. Ici : chaque meuble est une CARTE de verre (l'encre sombre
+   s'y lit) ; une case pleine porte son N° EN GRAND sur une plaque opaque pleine largeur ; une case vide est un fond
+   à peine marqué, son « + » ne paraît qu'au survol, à la pose ou sur la case visée ; la barre du plan dit le compte.
+   Les plaques ont leurs propres jetons (jamais le verre translucide) : ≥ 4,5:1 sur toute photo, jour et nuit. */
+:root {
+  --etag-plaque: rgb(255 255 255 / .95); --etag-plaque-encre: #0C1D30;
+  --etag-plaque-vendue: var(--n-ambre); --etag-plaque-vendue-encre: var(--n-sur-ambre);   /* (23 nov.) noir encre : une paire à sortir est un geste ⇒ ambre (§7) */
+  --etag-plaque-hors: var(--n-ambre); --etag-plaque-hors-encre: #FFFFFF;
+  --etag-vide: rgb(120 132 148 / .10); --etag-vide-bord: rgb(120 132 148 / .22);
+}
+:root[data-theme="dark"] {
+  --etag-plaque: rgb(10 20 34 / .92); --etag-plaque-encre: #F2F7FD;
+  --etag-plaque-vendue: var(--n-ambre); --etag-plaque-vendue-encre: var(--n-sur-ambre);
+  --etag-plaque-hors: var(--n-ambre); --etag-plaque-hors-encre: #1D1200;
+  --etag-vide: rgb(180 200 225 / .08); --etag-vide-bord: rgb(180 200 225 / .18);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --etag-plaque: rgb(10 20 34 / .92); --etag-plaque-encre: #F2F7FD;
+    --etag-plaque-vendue: var(--n-ambre); --etag-plaque-vendue-encre: var(--n-sur-ambre);
+    --etag-plaque-hors: var(--n-ambre); --etag-plaque-hors-encre: #1D1200;
+    --etag-vide: rgb(180 200 225 / .08); --etag-vide-bord: rgb(180 200 225 / .18);
+  }
+}
+
+/* Le meuble : une carte (le verre du studio, coins arrondis partout), la tête dedans. */
+.vrm-s2d-meuble.vrm-etag.vrm-etag-carte { border-radius: 22px; padding: 12px 12px 12px; box-sizing: border-box; scroll-margin-top: 88px; }
+.vrm-etag-carte > .vrm-s2d-defile { margin: 0 -12px; padding: 6px 12px 4px; }
+.vrm-etag-carte > .vrm-s2d-tete { margin: 0 0 6px; gap: 8px; position: relative; }
+.vrm-etag-carte .vrm-s2d-nom { font-size: 18px; }
+.vrm-etag-carte .vrm-s2d-compte { font-size: 13px; font-weight: 600; margin-top: 1px; }
+.vrm-etag-carte[data-replie] .vrm-s2d-tete { opacity: 1; }
+.vrm-etag-carte[data-replie] { opacity: .7; }
+.vrm-etag-carte .vrm-s2d-tete .vrm-s2d-pastille:not([data-vide]) { background: var(--etag-plaque-vendue); color: var(--etag-plaque-vendue-encre); font-size: 13px; padding: 3px 10px; }
+.vrm-etag-carte .vrm-s2d-tete .vrm-s2d-pastille[data-vide] { font-size: 13px; }
+.vrm-etag-modifier { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; font-size: 15px; font-weight: 600; }
+.vrm-etag-menu-hote { position: relative; display: inline-flex; }
+.vrm-etag-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 210px; display: flex; flex-direction: column; padding: 6px;
+  border-radius: 16px; background: var(--sv-porcelaine, var(--vrm-surface, #FFFFFF)); box-shadow: 0 10px 30px rgb(8 26 50 / .22), 0 0 0 .5px rgb(8 26 50 / .12);
+  transform-origin: top right; animation: vrm-etag-menu .16s cubic-bezier(.23, 1, .32, 1); }
+.vrm-etag-menu[hidden] { display: none; }
+.vrm-etag-menu > button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--sb-encre, var(--vrm-ink, #0C1D30)); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.vrm-etag-menu > button:disabled { opacity: .4; cursor: default; }
+.vrm-etag-menu > button:not(:disabled):active { background: color-mix(in srgb, var(--vrm-muted, #8E8E93) 14%, transparent); }
+@media (hover: hover) and (pointer: fine) { .vrm-etag-menu > button:not(:disabled):hover { background: color-mix(in srgb, var(--vrm-muted, #8E8E93) 12%, transparent); } }
+@keyframes vrm-etag-menu { from { opacity: 0; transform: scale(.96) translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* La case vide : discrète, sans pointillé ni « + » ; le « + » paraît au survol (souris), à la pose d'une paire
+   (`is-cible`) et sur la case visée (`is-vise`). */
+.vrm-etag .vrm-s2d-case.is-vide { outline: 0; background: var(--etag-vide); box-shadow: inset 0 0 0 1px var(--etag-vide-bord); }
+.vrm-etag .vrm-s2d-case.is-vide[data-couleur] { background: color-mix(in srgb, var(--etag-fond) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--etag-bord) 55%, transparent); }
+.vrm-etag .vrm-s2d-case.is-vide .vrm-s2d-plus { opacity: 0; transition: opacity .15s ease-out; }
+.vrm-etag .vrm-s2d-case.is-vide:is(.is-cible, .is-vise, .is-survol) .vrm-s2d-plus { opacity: .9; color: var(--s2d-accent); }
+.vrm-etag .vrm-s2d-case.is-vide.is-cible { outline: 0; background: color-mix(in srgb, var(--s2d-accent) 9%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--s2d-accent) 55%, transparent); }
+@media (hover: hover) and (pointer: fine) { .vrm-etag .vrm-s2d-case.is-vide:hover .vrm-s2d-plus { opacity: .9; } }
+
+/* La case pleine : la photo nette, la plaque du N° en bas, pleine largeur, opaque. */
+.vrm-etag .vrm-s2d-case .vrm-s2d-num.vrm-etag-plaque {
+  left: 0 !important; right: 0 !important; bottom: 0 !important; max-width: none !important; border-radius: 0 !important; box-shadow: none !important;
+  padding: 2px 2px 3px !important; text-align: center; overflow: hidden; text-overflow: clip; z-index: 2;
+  font-size: 18px !important; font-weight: 700; line-height: 1.12; letter-spacing: -.02em !important; font-variant-numeric: normal;
+  background: var(--etag-plaque) !important; color: var(--etag-plaque-encre) !important; }
+.vrm-etag .vrm-s2d-case .vrm-s2d-num.vrm-etag-plaque[data-long="4"] { font-size: 16px !important; letter-spacing: -.03em !important; }
+.vrm-etag .vrm-s2d-case .vrm-s2d-num.vrm-etag-plaque[data-long="5"] { font-size: 13px !important; letter-spacing: -.03em !important; }
+.vrm-etag .vrm-s2d-case .vrm-s2d-num.vrm-etag-plaque[data-vendue] { background: var(--etag-plaque-vendue) !important; color: var(--etag-plaque-vendue-encre) !important; }
+.vrm-etag .vrm-s2d-case .vrm-s2d-num.vrm-etag-plaque[data-hors-ligne] { background: var(--etag-plaque-hors) !important; color: var(--etag-plaque-hors-encre) !important; }
+.vrm-etag .vrm-s2d-case.is-double .vrm-s2d-num.vrm-etag-plaque { background: var(--sb-doublon, var(--vrm-doublon, #C8102E)) !important; color: #FFFFFF !important; }
+.vrm-s2d-etagere[data-zoom="pres"] .vrm-s2d-num.vrm-etag-plaque { font-size: 22px !important; padding: 4px 2px 5px !important; }
+/* La bande des sites : rien à dire ⇒ rien de dessiné ; une couleur de case ne passe plus sous la plaque. */
+.vrm-etag-sites:not([data-sites-vus]) { display: none; }
+.vrm-etag .vrm-s2d-case[data-couleur]:not(.is-vide)::after { top: 0; bottom: auto; height: 4px; }
+
+/* La barre du plan : le compte, les meubles en onglets, la taille, la légende, l'aide. */
+.vrm-etag-barre { border-radius: 22px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; margin: 0 0 14px; }
+.vrm-etag-somme { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 15px; color: var(--vrm-ink, inherit); }
+.vrm-etag-somme b { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-right: 2px; }
+.vrm-etag-somme-sortir b { color: var(--n-ambre); }
+.vrm-etag-onglets { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -14px; padding: 2px 14px 4px; scrollbar-width: none; }
+.vrm-etag-onglets::-webkit-scrollbar { display: none; }
+.vrm-etag-onglet { flex: none; display: inline-flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; cursor: pointer; font: inherit;
+  background: color-mix(in srgb, var(--vrm-muted, #8E8E93) 12%, transparent); color: var(--vrm-ink, #0C1D30); align-items: center; transition: background-color .15s ease, color .15s ease; }
+.vrm-etag-onglet-nom { font-size: 15px; font-weight: 650; }
+.vrm-etag-onglet-n { font-size: 13px; font-weight: 600; opacity: .8; }
+.vrm-etag-onglet[aria-current="true"] { background: var(--etag-plaque-vendue); color: var(--etag-plaque-vendue-encre); }
+.vrm-etag-onglet:active { transform: scale(.97); }
+.vrm-etag-barre-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.vrm-etag-barre-bas .vrm-s2d-legende-l { flex: 1 1 220px; min-width: 0; color: var(--sb-encre-2, var(--vrm-muted, #4A5868)); }
+.vrm-etag-barre-bas .vrm-etag-aide { min-height: 44px; margin-left: auto; }
+.vrm-etag-barre .vrm-s2d-pastille { min-width: 18px; width: 18px; height: 18px; padding: 0; }
+.vrm-etag-barre .vrm-s2d-pastille.is-libre { outline: 0; background: var(--etag-vide); box-shadow: inset 0 0 0 1px var(--etag-vide-bord); }
+.vrm-etag-barre .vrm-s2d-pastille.is-rangee { background: var(--etag-plaque); box-shadow: inset 0 0 0 1px var(--etag-vide-bord), 0 1px 2px rgb(0 0 0 / .18); }
+.vrm-etag-barre .vrm-s2d-pastille.is-vendue { background: var(--etag-plaque-vendue); }
+.vrm-etag-barre .vrm-s2d-pastille.is-plusenligne { background: var(--etag-plaque-hors); }
+@media (min-width: 1024px) { .vrm-etag-piece .vrm-s2d-meuble.vrm-etag.vrm-etag-carte { box-shadow: none !important; background-image: none !important; background: color-mix(in srgb, var(--sb-porcelaine, #FFFFFF) 55%, transparent) !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .vrm-etag-menu { animation: none; }
+  .vrm-etag .vrm-s2d-case.is-vide .vrm-s2d-plus, .vrm-etag-onglet { transition: none; }
+  .vrm-etag-onglet:active { transform: none; }
+}
+/* La tête sur UNE ligne : nom et « 12 / 32 rangées · 2 à sortir » à gauche, les gestes à droite. */
+.vrm-etag-carte > .vrm-s2d-tete { flex-wrap: nowrap; align-items: center; }
+.vrm-etag-carte .vrm-etag-titre-m { flex: 1 1 auto; }
+.vrm-etag-compte-l { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.vrm-etag-carte .vrm-etag-actions { align-self: center; }
+/* Au téléphone, chaque meuble prend toute la largeur (sa tête n'est plus serrée sur la largeur de ses cases). */
+@media (max-width: 767px) {
+  .vrm-etag-piece > .vrm-etag-place { flex: 1 1 100% !important; }
+  .vrm-etag-carte .vrm-etag-modifier { padding: 0 12px; }
+}
+/* Une petite case (44–56 px) : la plaque se serre (16 px, interligne 1) pour laisser voir la photo. */
+.vrm-etag .vrm-s2d-case:not(.is-vide) { container-type: inline-size; }
+@container (max-width: 58px) {
+  .vrm-etag .vrm-s2d-case .vrm-s2d-num.vrm-etag-plaque { font-size: 16px !important; line-height: 1 !important; padding: 1px 1px 2px !important; letter-spacing: -.03em !important; }
+}
+/* L'aide de la barre : son propre bleu (jamais le bleu clair des titres posés sur le fond) — ≥ 4,5:1 sur la carte. */
+:root { --etag-lien: var(--n-encre); }   /* (23 nov.) noir encre : le lien est à l'encre */
+:root:root:root body .vrm-etag-barre .vrm-etag-aide { color: var(--etag-lien) !important; font-weight: 600; }
+/* La case TROUVÉE (recherche, « Voir au stock ») : un anneau bleu net et sa plaque au bleu — elle se voit d'un coup d'œil. */
+:root:root body .vrm-etag .vrm-s2d-case.is-vise:not(.is-vide) { box-shadow: 0 0 0 3px var(--etag-plaque-vendue), 0 0 0 7px color-mix(in srgb, var(--etag-plaque-vendue) 28%, transparent) !important; z-index: 3; }
+.vrm-etag .vrm-s2d-case.is-vise:not(.is-vendue) .vrm-s2d-num.vrm-etag-plaque { background: var(--etag-plaque-vendue) !important; color: var(--etag-plaque-vendue-encre) !important; }
+/* (16 nov., lot stock-mieux, reprise) Un meuble plus large que l'écran (8 colonnes à 390 px) défile de côté dans sa
+   carte : le bord droit s'efface en fondu tant qu'il reste des cases à droite (`data-deborde`, posé par `suivreDebord`), et les numéros
+   de rangée restent collés à gauche pendant le défilement (à gauche, ce sont eux qui disent le bord). Centré quand il est plus étroit que sa carte. */
+.vrm-etag-carte > .vrm-s2d-defile > .vrm-s2d-etagere { margin-inline: auto; min-width: min-content; }   /* le cadre (montants, socle) entoure TOUTES les colonnes, même quand il défile */
+.vrm-s2d-defile[data-deborde~="droite"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.vrm-s2d-defile[data-deborde] .vrm-s2d-regle[data-regle-rang] { position: sticky; left: 0; z-index: 2; background: inherit; border-radius: 6px; }
+/* Le panneau « À aller chercher » : une plaque opaque (lisible sur la barre bleue), « Fermer » dedans. */
+:root:root:root:root body .vrm-app-shell .vrm-main [data-stock-recherche] > .vrm-etag-cibles, :root:root body .vrm-etag-cibles { background: var(--etag-plaque) !important; border-radius: 16px !important; color: var(--etag-plaque-encre); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.vrm-app-shell .vrm-main .vrm-etag-cibles .vrm-b.vrm-b-discret, .vrm-etag-cibles .vrm-b-discret { margin-block: 0; min-height: 44px; }
+/* Le menu d'un meuble passe AU-DESSUS du meuble suivant (chaque carte de verre est son propre empilement : sans ça,
+   la règle des colonnes du meuble d'en dessous recouvrait « Descendre » quand le meuble est replié). */
+.vrm-s2d-meuble:has(.vrm-etag-menu:not([hidden])) { position: relative; z-index: 30; }

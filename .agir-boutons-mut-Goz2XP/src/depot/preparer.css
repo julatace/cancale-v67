@@ -1,0 +1,39 @@
+/* ── Préparer une fiche (5.429) — jetons natifs seulement (`--n-*`), cibles 44 px ── */
+.prep-etat { margin: 0 0 12px; padding: 0 16px; font-size: 14px; color: var(--n-encre-2); }
+.prep-etat[data-ton="ambre"] { color: var(--n-ambre); font-weight: 600; }
+.prep-vig { width: 44px; height: 58px; object-fit: cover; border-radius: 8px; display: block; background: var(--n-fond); }
+.prep-etoile { font-size: 20px; color: var(--n-encre); }
+.prep-etoile-b { appearance: none; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; font-size: 20px; color: var(--n-encre-2); cursor: pointer; }
+.prep-champs { align-self: stretch; flex: 1 1 100%; display: grid; gap: 10px; padding: 10px 16px; }
+@media (min-width: 900px) { .prep-champs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.prep-choix { align-self: stretch; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
+.prep-choix > button { min-height: 44px; padding: 0 14px; border-radius: 12px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: inherit; font-size: 15px; cursor: pointer; }
+.prep-choix > button[aria-checked="true"] { border-color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-encre); font-weight: 600; }
+.prep-desc { display: block; align-self: stretch; flex: 1 1 100%; width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 16px 14px; }
+[data-preparer] .prep-desc textarea.prep-texte { display: block; width: 100% !important; max-width: none; box-sizing: border-box; min-height: 160px; padding: 10px 12px; border-radius: 12px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: inherit; font-size: 16px; line-height: 1.4; resize: vertical; }
+.prep-utiliser { padding: 4px 16px 0; }
+/* ── (28 nov.) « Avant de publier » (src/publier/AvantPublier.jsx) ; (30 nov.) « Publier aussi » en file (src/enAttente/PublierAussi.jsx) ── */
+.ap-mini { align-self: stretch; flex: 1 1 100%; display: flex; align-items: flex-end; gap: 10px; padding: 10px 16px 4px 0; }
+.ap-mini .n-champ { flex: 1 1 auto; min-width: 0; }
+.ap-mini > button { min-height: 44px; min-width: 64px; flex: 0 0 auto; white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }
+.ap-mini > button *, .ap-mini > .n-bouton-bloc, .ap-mini > .n-bouton-bloc * { white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }
+.ap-mini > .n-bouton-bloc { flex: 0 0 auto; }
+.ap-mini > .n-bouton-bloc > button { min-height: 44px; min-width: 64px; }
+.ap-offres { align-self: stretch; flex: 1 1 100%; margin: 0; padding: 4px 16px 6px; font-size: 14px; color: var(--n-encre-2); }
+.ap-dit { align-self: stretch; flex: 1 1 100%; margin: 0; padding: 0 16px 6px; font-size: 14px; color: var(--n-encre); font-weight: 600; }
+.ap-pourquoi { align-self: stretch; flex: 1 1 100%; padding: 0 16px 10px 0; font-size: 14px; color: var(--n-encre-2); }
+.dap-actions { padding: 4px 16px 12px; }
+.prep-desc select.prep-texte { display: block; width: 100%; box-sizing: border-box; min-height: 44px; margin-top: 6px; padding: 8px 12px; border-radius: 12px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: inherit; font-size: 16px; color-scheme: light dark; }
+.dap-etat { margin: 0; padding: 0 16px 10px; font-size: 14px; color: var(--n-encre-2); }
+.ap-cherche { margin: 0 16px 8px !important; width: auto !important; }
+/* Fiche depuis la photo (9 déc.) — jetons natifs seulement, aucune couleur en dur, aucun orange. */
+.fp-photos { align-self: stretch; display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; scrollbar-width: none; }
+.fp-photo { appearance: none; flex: 0 0 auto; width: 56px; height: 72px; min-width: 44px; min-height: 44px; padding: 0; border: .5px solid var(--n-trait); border-radius: 10px; overflow: hidden; background: var(--n-fond); cursor: pointer; }
+.fp-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fp-photo[aria-checked="true"] { border-color: var(--n-encre); box-shadow: 0 0 0 2px var(--n-encre); }
+.fp-photo:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.fp-action { padding: 4px 16px 10px; }
+.fp-dit { margin: 0; padding: 0 16px 10px; font-size: 14px; color: var(--n-encre-2); }
+.fp-fin { display: flex; align-items: center; gap: 8px; }
+.fp-badge { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--n-encre-2); border: .5px solid var(--n-trait); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.fp-badge[data-fp-valide] { color: var(--n-encre); border-color: var(--n-encre); }

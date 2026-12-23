@@ -1,0 +1,48 @@
+/* ── src/retourAction/retour-action.css — le retour d'une action (ext. 5.599) ───────────────────────────────────────────
+   (12 déc., notifs-iphone — Julien : « Le robot, ce n'est pas du tout ce que je veux », « comme quand je reçois un message ») :
+   une NOTIFICATION D'IPHONE en haut — carte translucide arrondie, l'icône de VRM, « VRM · maintenant », le titre en gras, la
+   ligne ; non bloquante, sans voile. Téléphone : toute la largeur moins 8 px ; ordinateur (≥ 1024 px) : 380 px en haut à droite. */
+.n-retour-bulle {
+  position: fixed; z-index: 19400; left: 8px; right: 8px; top: calc(env(safe-area-inset-top, 0px) + 8px);
+  display: flex; align-items: flex-start; gap: 11px; box-sizing: border-box; padding: 11px 6px 12px 12px; border-radius: 22px;
+  font: 400 14px/1.4 var(--n-police, -apple-system, system-ui, sans-serif);
+  --n-rt-encre: #16181D; --n-rt-encre-2: rgb(22 24 29 / .62); --n-rt-trait: rgb(22 24 29 / .1);
+  color: var(--n-rt-encre); background: rgb(242 242 244 / .96); -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8);
+  box-shadow: 0 0 0 .5px rgb(0 0 0 / .06), 0 10px 30px -8px rgb(0 0 0 / .22);
+  animation: n-retour-arrive .5s cubic-bezier(.2, 1.12, .32, 1) both;
+}
+:root[data-theme="dark"] .n-retour-bulle { --n-rt-encre: #fff; --n-rt-encre-2: rgb(255 255 255 / .6); --n-rt-trait: rgb(255 255 255 / .12);
+  background: rgb(30 30 33 / .96); box-shadow: 0 0 0 .5px rgb(255 255 255 / .08), 0 12px 34px -8px rgb(0 0 0 / .6); }
+.n-retour-app { flex: none; display: block; width: 38px; height: 38px; border-radius: 9px; margin-top: 1px; pointer-events: none; }
+.n-retour-parole { position: relative; flex: 1 1 auto; min-width: 0; box-sizing: border-box; }
+.n-retour-appli { display: flex; align-items: baseline; gap: 8px; padding-right: 48px; font-size: 12.5px; line-height: 16px; color: var(--n-rt-encre-2); }
+.n-retour-nom { font-weight: 600; font-size: 11.5px; letter-spacing: .02em; }
+.n-retour-quand { margin-left: auto; white-space: nowrap; }
+.n-retour-bulle[data-retour-part] { opacity: 0; transform: translateY(-110%); transition: opacity .2s ease, transform .2s ease; }
+.n-retour-tete { position: absolute; top: -10px; right: 0; left: 0; display: flex; align-items: center; justify-content: space-between; min-height: 44px; pointer-events: none; }
+.n-retour-tete > * { pointer-events: auto; }
+.n-retour-ligne { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding-right: 10px; }
+.n-retour-ligne + .n-retour-ligne { margin-top: 10px; padding-top: 10px; border-top: .5px solid var(--n-rt-trait); }
+.n-retour-ligne[data-retour-principale] { margin-top: 1px; padding-right: 40px; }
+.n-retour-bulle:not([data-retour-n="1"]) .n-retour-tete { position: static; margin: 2px 0 4px; }
+.n-retour-quoi { display: block; font-weight: 600; font-size: 15px; line-height: 20px; color: var(--n-rt-encre); }
+.n-retour-phrase { display: block; margin-top: 1px; font-size: 14.5px; line-height: 19px; color: var(--n-rt-encre); }
+/* Le geste et la croix gardent les formes de la maison (`.sb-touche`, `.sb-rond` : leur fond, leur rayon, leur appui) ;
+   ici seulement leur place. La croix : 44 px au doigt, le trait dessiné dans le composant (toujours visible). */
+.n-retour-bulle .n-retour-geste { margin-top: 8px; }
+.n-retour-bulle .n-retour-croix { flex: none; width: 44px; height: 44px; }
+.n-retour-croix-trait { display: block; width: 16px; height: 16px; }
+.n-retour-bulle .n-retour-compte {
+  display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none;
+  color: var(--n-rt-encre-2); font: 600 12px/1 var(--n-police, -apple-system, system-ui, sans-serif); cursor: pointer;
+}
+.n-retour-bulle :is(.n-retour-geste, .n-retour-croix, .n-retour-compte):focus-visible { outline: 2px solid var(--n-rt-encre); outline-offset: 2px; }
+@media (min-width: 1024px) {
+  .n-retour-bulle { right: auto; left: calc(50% + var(--n-l-laterale, 240px) / 2 - 190px); top: 14px; width: 380px; }   /* (revue du 12 déc.) en haut au centre du contenu, comme l'île */
+}
+@keyframes n-retour-arrive { from { opacity: 0; transform: translateY(calc(-100% - 24px)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .n-retour-bulle { animation: n-retour-fondu .2s linear both; }
+  .n-retour-bulle[data-retour-part] { transform: none; }
+}
+@keyframes n-retour-fondu { from { opacity: 0; } to { opacity: 1; } }

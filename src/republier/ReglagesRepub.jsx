@@ -11,6 +11,37 @@ import { tr } from '../i18n/index.js';
 import { TuileRadio, Champ } from '../natif/index.js';
 import { reglagesPropres, titreApres, texteTitre, changes, DELAIS_MIN, PCTS, MODES_TITRE } from './reglagesRepub.js';
 import './retouche.css';
+import { Bouton } from '../natif/index.js';
+import { proposerTitre, reglageTitre } from './reecritureIA.js';   // (22 déc., concurrents-vinted) réécrire le titre, IA du navigateur
+import { reecritureIci } from '../abonnement/reecritureOffre.js';
+
+// (22 déc., concurrents-vinted) « Réécrire le titre » : facultatif, offres IA comprise, l'IA du navigateur ; la proposition est « à
+// vérifier » et ne part que s'il la GARDE (elle devient le réglage « remplacer »). Hors offre : la ligne le dit, sans bouton.
+function ReecrireTitre({ titre, onGarder }) {
+  const porte = reecritureIci();
+  const [etat, setEtat] = React.useState({ phase: 'repos' });
+  if (porte.raison === 'offre') return <p className="vrm-rr-apercu" data-rr-ia="offre">{tr('rria.offre')}</p>;
+  const lancer = async () => {
+    setEtat({ phase: 'calcul' });
+    const r = await proposerTitre({ titre, porte, langue: 'fr' }).catch(() => ({ ok: false, raison: 'panne' }));
+    setEtat(r.ok ? { phase: 'propose', titre: r.titre } : { phase: 'refus', raison: r.raison });
+  };
+  return (
+    <div className="vrm-rr-ia" data-rr-ia={etat.phase}>
+      {etat.phase === 'propose' ? <>
+        <p className="vrm-rr-apercu" data-rr-ia-propose=""><strong>{tr('rria.aVerifier')}</strong> {etat.titre}</p>
+        <div className="vrm-rr-ia-gestes">
+          <Bouton variante="teinte" onClick={() => { onGarder(reglageTitre(titre, etat.titre)); setEtat({ phase: 'garde' }); }} attrs={{ 'data-rr-ia-garder': '' }}>{tr('rria.garder')}</Bouton>
+          <Bouton variante="texte" onClick={() => setEtat({ phase: 'repos' })} attrs={{ 'data-rr-ia-ignorer': '' }}>{tr('rria.ignorer')}</Bouton>
+        </div>
+      </> : <>
+        <Bouton variante="texte" chargement={etat.phase === 'calcul'} indisponible={!porte.ok} raison={porte.ok ? '' : tr('rria.pasSu')} onClick={lancer} attrs={{ 'data-rr-ia-lancer': '' }}>{etat.phase === 'calcul' ? tr('rria.calcul') : tr('rria.lancer')}</Bouton>
+        {etat.phase === 'refus' ? <p className="vrm-rr-apercu" data-rr-ia-refus={etat.raison}>{tr('rria.refus.' + (['absente', 'garde'].includes(etat.raison) ? etat.raison : 'panne'))}</p> : null}
+        {etat.phase === 'garde' ? <p className="vrm-rr-apercu" data-rr-ia-garde="">{tr('rria.garde')}</p> : null}
+      </>}
+    </div>);
+}
+
 
 const pctTexte = (p) => (p === 0 ? tr('rr.prix.inchange') : `${p > 0 ? '+' : '−'}${Math.abs(p)} %`);
 
@@ -50,6 +81,7 @@ export function ReglagesRepub({ valeur, onChange, mode = '', ok = true, titreExe
         {t.mode === 'remplacer' ? <Champ libelle={tr('rr.titre.chercher')} valeur={t.chercher} onChange={(v) => poser({ titre: { ...t, chercher: v } })} attrs={{ 'data-rr-chercher': '', maxLength: 80 }}/> : null}
         {t.mode ? <Champ libelle={tr(t.mode === 'remplacer' ? 'rr.titre.par' : 'rr.titre.texte')} valeur={t.valeur} onChange={(v) => poser({ titre: { ...t, valeur: v } })} attrs={{ 'data-rr-valeur': '', maxLength: 80 }}/> : null}
         {apercu ? <p className="vrm-rr-apercu" data-rr-apercu="">{tr('rr.titre.devient', { t: apercu })}</p> : null}
+        {titreExemple && ok ? <ReecrireTitre titre={titreExemple} onGarder={(tt) => poser({ titre: tt })}/> : null}
       </fieldset>
       <fieldset className="vrm-rr-bloc" disabled={!ok} data-rr-bloc="prix">
         <legend className="vrm-rr-libelle">{tr('rr.prix')}</legend>

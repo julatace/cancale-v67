@@ -1,0 +1,53 @@
+/* (18 déc., sans-cle-detourage) Le tuto du Studio photo et le choix du fond — VRM natif : jetons --n-*, une décision par
+   écran, cibles de 44 px, le seul plein est « Suivant ». Aucun orange, aucun violet (CLAUDE.md §3 Palette). */
+.vrm-tuto { display: flex; flex-direction: column; gap: 14px; min-height: min(640px, 78vh); color: var(--n-texte); }
+.vrm-tuto-tete { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.vrm-tuto-retour { justify-self: start; min-height: 44px; }
+.vrm-tuto-passer { justify-self: end; min-height: 44px; }
+.vrm-tuto-points { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.vrm-tuto-points li { width: 6px; height: 6px; border-radius: 3px; background: var(--n-bord); transition: width .25s ease, background-color .25s ease; }
+.vrm-tuto-points li[data-fait] { background: var(--n-encre-3); }
+.vrm-tuto-points li[data-actif] { width: 18px; background: var(--n-encre); }
+.vrm-tuto-corps { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; animation: vrm-tuto-entre .25s ease both; }
+@keyframes vrm-tuto-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-tuto-corps { animation: none; } .vrm-tuto-points li { transition: none; } }
+.vrm-tuto-dessin { width: min(260px, 70vw); height: auto; color: var(--n-encre); margin-top: 8px; padding: 18px; box-sizing: border-box;
+  background: var(--n-carte); border: 1px solid var(--n-trait); border-radius: 22px; }
+.vrm-tuto-titre { font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; margin: 4px 0 0; max-width: 22ch; outline: none; }
+.vrm-tuto .n-pourquoi { align-self: stretch; text-align: left; }
+.vrm-tuto-pied { position: sticky; bottom: 0; padding-top: 6px; background: linear-gradient(transparent, var(--n-fond) 30%); }
+
+.vrm-tuto-familles { display: flex; gap: 8px; overflow-x: auto; max-width: 100%; padding: 2px; scrollbar-width: none; }
+.vrm-tuto-puce { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--n-bord-controle); background: transparent;
+  color: var(--n-texte); font: inherit; font-size: 15px; white-space: nowrap; cursor: pointer; }
+.vrm-tuto-puce[data-actif] { background: var(--n-pilule-actif); color: var(--n-sur-pilule-actif); border-color: var(--n-pilule-actif); font-weight: 600; }
+.vrm-tuto-angles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.vrm-tuto-angles li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 16px;
+  background: var(--n-carte); border: 1px solid var(--n-trait); font-size: 13px; font-weight: 600; }
+.vrm-tuto-angle-dessin { width: 44px; height: 44px; color: var(--n-encre); }
+
+.vrm-tuto-choix { display: grid; gap: 10px; width: 100%; }
+.vrm-tuto-option { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 14px 16px; border-radius: 16px;
+  border: 1.5px solid var(--n-bord-controle); background: var(--n-carte); color: var(--n-texte); font: inherit; text-align: left; cursor: pointer; }
+.vrm-tuto-option[data-actif] { border-color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-encre); }
+.vrm-tuto-option-titre { font-size: 17px; font-weight: 700; }
+.vrm-tuto-option-sous { font-size: 14px; color: var(--n-encre-2); }
+
+.vrm-tuto-apercu { width: min(220px, 56vw); aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden; border: 1px solid var(--n-trait); background: var(--n-carte); box-shadow: var(--n-ombre-carte); }
+.vrm-tuto-apercu img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vrm-tuto-apercu-vide { display: block; width: 100%; height: 100%; }
+.vrm-tuto-fonds { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.vrm-tuto-pastille { position: relative; width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--n-bord-controle); cursor: pointer;
+  padding: 0; display: inline-flex; align-items: center; justify-content: center; background-size: cover; background-position: center; color: var(--n-texte); font-size: 20px; }
+.vrm-tuto-pastille[data-actif] { box-shadow: 0 0 0 2px var(--n-fond), 0 0 0 4px var(--n-encre); }
+.vrm-tuto-pastille-libre { background: conic-gradient(#d9dce1, #f4f1ea, #c9ced6, #e9e6df, #d9dce1); }
+.vrm-tuto-pastille-libre input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.vrm-tuto-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+.vrm-tuto-interrupteur { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
+.vrm-tuto-note { margin: 0; font-size: 14px; color: var(--n-encre-2); }
+
+/* Le bandeau du réglage, dans le studio. */
+.vrm-studio-detourage { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid var(--n-trait); border-radius: 14px;
+  padding: 10px 12px; margin: 0 0 10px; background: var(--n-carte); }
+.vrm-studio-detourage-pastille { width: 28px; height: 28px; border-radius: 14px; border: 1px solid var(--n-bord-controle); background-size: cover; background-position: center; flex: none; }
+.vrm-studio-detourage-texte { flex: 1; min-width: 140px; font-size: 14px; font-weight: 600; }

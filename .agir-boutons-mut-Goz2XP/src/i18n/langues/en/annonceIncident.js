@@ -1,0 +1,21 @@
+// en · Le bandeau d'incident posé par Julien (18 déc., idée 3) : src/App.jsx BandeauAnnonce, src/composants/AnnonceProprietaire.jsx.
+export default {
+  "annonce.bandeau.titre": "VRM info:",
+  "annonce.proprio.lib": "Incident banner",
+  "annonce.proprio.desc": "One sentence everyone sees",
+  "annonce.proprio.phrase": "Shown at the top of the app for every seller, can be closed.",
+  "annonce.proprio.champ": "Your sentence",
+  "annonce.proprio.exemple": "Vinted changed something, we're fixing it.",
+  "annonce.proprio.duree": "Duration",
+  "annonce.proprio.dh": "{h} h",
+  "annonce.proprio.d72": "3 days",
+  "annonce.proprio.publier": "Publish for everyone",
+  "annonce.proprio.retirer": "Remove",
+  "annonce.proprio.instant": "One moment…",
+  "annonce.proprio.publiee": "Published: every seller sees it.",
+  "annonce.proprio.retiree": "Removed for everyone.",
+  "annonce.proprio.jusqua": "Until {quand}",
+  "annonce.proprio.refus": "Not published ({raison}). Nothing changed.",
+  "annonce.proprio.reseau": "No network. Nothing changed.",
+  "annonce.proprio.pasSu": "Current banner: unknown (server silent).",
+};

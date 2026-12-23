@@ -1,0 +1,104 @@
+// ── src/natif/Segmente.jsx — le contrôle segmenté (2 à 5 choix, UN choisi) ───────────────
+// Props :
+//   options   [{ cle, libelle, n, attrs }]   `n` : un compte discret à côté du libellé (« À envoyer 3 ») — pas une pastille ;
+//             `attrs` (19 nov., ajout) : des data-* posés sur le choix (les bancs d'un écran le désignent par eux)
+//   valeur    la `cle` choisie
+//   onChange  (cle) => …
+//   libelle   le nom du groupe pour le lecteur d'écran (« Filtrer les ventes »)
+//   enAttente (8 déc., cases-fixes-2) vrai tant que les comptes des choix ne sont pas sus : les libellés ne sont pas PEINTS
+//             (le rail reste, sa place est tenue) — un compte qui arrivait après décalait son libellé de 9 px sous le doigt.
+//             Au plus `ATTENTE_SEGMENTE_MS`, puis montrés tels quels.
+// Clavier : ← → changent le choix (Début / Fin vont aux extrémités) ; Tab entre et sort du groupe.
+// Le curseur glisse (transform seulement) ; mouvement réduit ⇒ il se pose.
+// Exemple :
+//   <Segmente libelle="Filtrer les ventes" valeur={filtre} onChange={setFiltre}
+//             options={[{ cle: 'envoyer', libelle: 'À envoyer', n: 3 }, { cle: 'route', libelle: 'En route' }, { cle: 'finies', libelle: 'Finies' }]}/>
+import React from 'react';
+import { cx } from './outils.js';
+import { nombre } from '../i18n/index.js';   // (28 nov., boutons-donnees) « 1 025 », jamais « 1025 »
+
+// (24 nov., main-vert) Un `radio` dit son état par `aria-checked` : un `aria-pressed` venu des anciens appelants (attrs) est
+// INTERDIT sur ce rôle (axe aria-allowed-attr, critique) — il est retiré ici, une fois pour tous les appelants.
+const sansPresse = (a) => { if (!a) return {}; const { 'aria-pressed': _p, ...reste } = a; return reste; };
+// (8 déc., v3 validée par Julien) `forme` : 'capsule' (défaut : le segmenté de la v3, rond cerclé, l'actif plein d'encre) ou
+// 'pilules' (une rangée de pilules qui défile, comme les filtres de Ventes et Jour / Mois d'Aujourd'hui dans la v3). src/natif/v3.css.
+export const ATTENTE_SEGMENTE_MS = 20000;   // (8 déc.) rien n'est bloqué (le rail est là, invisible) : une lecture lente (téléphone chargé) ne fait plus sauter les libellés
+export function Segmente({ options = [], valeur, onChange, libelle = '', className = '', forme = 'capsule', enAttente = false }) {
+  const ref = React.useRef(null);
+  const [assezAttendu, setAssezAttendu] = React.useState(false);
+  React.useEffect(() => { if (!enAttente || assezAttendu) return undefined; const t = setTimeout(() => setAssezAttendu(true), ATTENTE_SEGMENTE_MS); return () => clearTimeout(t); }, [enAttente, assezAttendu]);
+  const cache = !!enAttente && !assezAttendu;
+  const idGroupe = React.useId();
+  const i = Math.max(0, options.findIndex((o) => o.cle === valeur));
+  // (12 déc., parametres-propres) `valeur === null` (strict) : RIEN n'est choisi (ex. le format d'impression jamais posé) ⇒
+  // aucun choix coché, le curseur caché ; le premier reste atteignable au clavier. `undefined` garde l'ancien comportement.
+  const aucun = valeur === null && !options.some((o) => o.cle === null);
+  const choisir = (k) => { const o = options[k]; if (o && o.cle !== valeur && onChange) onChange(o.cle); };
+  const clavier = (e) => {
+    let k = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') k = (i + 1) % options.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') k = (i - 1 + options.length) % options.length;
+    else if (e.key === 'Home') k = 0;
+    else if (e.key === 'End') k = options.length - 1;
+    if (k < 0) return;
+    e.preventDefault();
+    choisir(k);
+    const b = ref.current && ref.current.querySelectorAll('[role="radio"]')[k];
+    if (b) b.focus();
+    // (28 nov., boutons-donnees-2) L'écran qui change de vue peut REMONTER le segmenté : le focus posé ci-dessus partait avec
+    // l'ancien nœud (banc accessibilite-constats F12 : choix fait, focus perdu sur <body>). On le repose sur le choix retenu
+    // du groupe rendu.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      // (un écran qui change de vue peut changer l'arbre : `useId` change aussi ; le groupe se retrouve alors par son nom)
+      const g = document.querySelector(`[data-n-seg-id="${CSS.escape(idGroupe)}"]`)
+        || (libelle ? [...document.querySelectorAll('.n-segmente[role="radiogroup"]')].find((x) => x.getAttribute('aria-label') === libelle) : null);
+      if (!g || g.contains(document.activeElement)) return;
+      const c = g.querySelector('[role="radio"][aria-checked="true"]'); if (c) c.focus();
+    }));
+  };
+  return (
+    <div
+      ref={ref}
+      className={cx('n-segmente', className)}
+      role="radiogroup"
+      data-n-seg-id={idGroupe}
+      aria-label={libelle || undefined}
+      onKeyDown={clavier}
+      data-n-seg-n={options.length >= 4 ? String(options.length) : undefined}
+      data-v3-forme={forme === 'pilules' ? 'pilules' : 'capsule'}
+      data-n-rangee-pilules={forme === 'pilules' ? '' : undefined}
+      data-n-seg-attente={cache ? '' : undefined}
+      data-n-seg-aucun={aucun ? '' : undefined}
+      aria-busy={cache ? 'true' : undefined}
+      style={{ '--n-seg-n': options.length || 1, '--n-seg-i': i }}
+    >
+      <span className="n-segmente-curseur" aria-hidden="true"/>
+      {options.map((o, k) => (
+        <button
+          key={o.cle}
+          type="button"
+          role="radio"
+          className="n-segmente-choix"
+          aria-checked={k === i && !aucun ? 'true' : 'false'}
+          tabIndex={k === i ? 0 : -1}
+          onClick={() => choisir(k)}
+          {...sansPresse(o.attrs)}
+        >
+          <span className="n-segmente-libelle" title={typeof o.libelle === 'string' ? o.libelle : undefined}>{o.libelle}</span>
+          {/* (26 nov.) Un espace avant le compte : le nom lu est « À envoyer 3 », jamais « À envoyer3 » (test controles-finitions-interface). */}
+          {/* (9 déc., v4 « tailles fixes ») `place` : la case du nombre est TOUJOURS là (3 chiffres réservés), vide tant qu'il n'est pas su ou nul —
+              la pilule a la même largeur du premier rendu à la fin (banc onglets-v3 V1). */}
+          {o.n ? <>{' '}<span className={o.place ? 'n-segmente-n n-segmente-n-place' : 'n-segmente-n'}>{typeof o.n === 'number' ? nombre(o.n) : o.n}</span></>
+            : o.place ? <>{' '}<span className="n-segmente-n n-segmente-n-place" aria-hidden="true"/></> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Un choix en TUILE dans un groupe radio (`role="radiogroup"` posé par le parent) : l'aperçu en enfant, coché ou non.
+// (24 nov., style-graphite) Les tuiles de style de Paramètres → Apparence passent par lui, jamais par un <button> brut.
+export function TuileRadio({ choisi = false, onChoisir, className = '', attrs = null, children }) {
+  return <button type="button" role="radio" aria-checked={choisi} className={cx(className)} onClick={onChoisir} {...(attrs || {})}>{children}</button>;
+}
+export default Segmente;

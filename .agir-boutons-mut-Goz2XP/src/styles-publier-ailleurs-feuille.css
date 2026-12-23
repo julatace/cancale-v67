@@ -1,0 +1,132 @@
+/* (20 nov., budget de démarrage) LA FEUILLE « Publier ailleurs » (src/PublierAilleurs.jsx, chargée à la demande) : ses
+   règles partent avec elle ; l'entrée (`.vrm-pa-entree`, posée dans d'autres écrans) reste dans styles-publier-ailleurs.css. */
+/* ── PUBLIER AILLEURS (5 nov.) — src/PublierAilleurs.jsx ───────────────────
+   La feuille des outils d'annonce (styles-annonces-outils.css), une carte par
+   site : frise des quatre étapes, ce qui manque, ce qui part, le geste. Jetons
+   `--fu-*` (clair et sombre). Couleurs : encre et gris ; l'AMBRE seulement pour
+   un manque bloquant (un geste à faire, §7). */
+.vrm-pa-feuille { max-width: 600px; }
+.vrm-pa-article, .vrm-pa-paires button {
+  display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; text-align: left;
+  background: var(--fu-carte, #fff); border-radius: 12px; padding: 10px 12px; color: inherit;
+}
+.vrm-pa-article { margin-bottom: 12px; }
+.vrm-pa-paire-photo { flex: none; width: 48px; height: 60px; border-radius: 12px; overflow: hidden; background: var(--fu-case, #f2f2f7); }
+.vrm-pa-paire-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vrm-pa-paire-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vrm-pa-paire-txt > b { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrm-pa-paire-txt > span { font-size: 13px; color: var(--fu-gris, #6e6e73); overflow-wrap: anywhere; }
+.vrm-pa-partout { white-space: nowrap; margin-left: 6px; color: var(--fu-encre, #1d1d1f); }
+.vrm-pa-paire-prix { flex: none; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vrm-pa-cherche {
+  width: 100%; box-sizing: border-box; min-height: 48px; border-radius: 12px; border: 0; padding: 0 14px; margin-bottom: 10px;
+  background: rgb(118 118 128 / .12); color: inherit; font: inherit; font-size: 17px;
+}
+.vrm-pa-paires { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: var(--fu-carte, #fff); }
+.vrm-pa-paires button { border: 0; border-radius: 0; min-height: 64px; cursor: pointer; font: inherit; }
+/* (20 nov., NATIF §1 bis) UN groupe : un filet décalé entre deux articles, plus de cartes empilées. */
+.vrm-pa-paires > li + li > button { box-shadow: inset 72px .5px 0 -72px var(--fu-filet, rgba(60,60,67,.18)); }
+
+.vrm-pa-site { background: var(--fu-carte, #fff); border-radius: 12px; padding: 12px 14px 14px; margin-bottom: 12px; }
+.vrm-pa-site-tete { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.vrm-pa-site-nom { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; display: flex; align-items: center; }
+.vrm-pa-etat { flex: none; font-size: 13px; font-weight: 700; color: var(--fu-gris, #6e6e73); }
+.vrm-pa-site[data-pa-etat="vue-en-ligne"] .vrm-pa-etat, .vrm-pa-site[data-pa-etat="publiee"] .vrm-pa-etat { color: var(--fu-encre, #1d1d1f); }
+.vrm-pa-etat[data-ton="geste"] { color: var(--fu-ambre-txt, var(--n-ambre)); }
+
+.vrm-pa-frise { list-style: none; margin: 10px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.vrm-pa-frise li { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; color: var(--fu-gris, #6e6e73); }
+.vrm-pa-pastille {
+  width: 26px; height: 26px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; background: var(--fu-case, #f2f2f7); color: var(--fu-gris, #6e6e73); font-variant-numeric: tabular-nums;
+}
+.vrm-pa-etape-nom { font-size: 12px; font-weight: 600; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.vrm-pa-frise li[data-pa-etape-etat="fait"] { color: var(--fu-encre, #1d1d1f); }
+.vrm-pa-frise li[data-pa-etape-etat="fait"] .vrm-pa-pastille { background: var(--fu-encre, #1d1d1f); color: var(--fu-carte, #fff); }
+.vrm-pa-frise li[data-pa-etape-etat="ici"] { color: var(--fu-encre, #1d1d1f); }
+.vrm-pa-frise li[data-pa-etape-etat="ici"] .vrm-pa-pastille { box-shadow: inset 0 0 0 2px var(--fu-encre, #1d1d1f); background: transparent; color: var(--fu-encre, #1d1d1f); }
+.vrm-pa-frise li[data-pa-etape-etat="a-corriger"] { color: var(--fu-ambre-txt, var(--n-ambre)); }
+.vrm-pa-frise li[data-pa-etape-etat="a-corriger"] .vrm-pa-pastille { background: var(--fu-ambre-fond, var(--n-ambre-fond)); color: var(--fu-ambre-txt, var(--n-ambre)); }
+
+.vrm-pa-manques { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.vrm-pa-manques li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 12px; background: var(--fu-case, #f2f2f7); }
+.vrm-pa-manques li[data-bloque="1"] { background: var(--fu-ambre-fond, var(--n-ambre-fond)); color: var(--fu-ambre-txt, var(--n-ambre)); }
+.vrm-pa-manques b { font-size: 15px; font-weight: 700; }
+.vrm-pa-manques small { font-size: 13px; color: var(--fu-gris, #6e6e73); }
+.vrm-pa-manques li[data-bloque="1"] small { color: inherit; }
+.vrm-pa-rien { margin: 4px 0 8px; font-size: 13px; color: var(--fu-gris, #6e6e73); }
+
+.vrm-pa-apercu { border-top: 1px solid var(--fu-filet, rgba(0,0,0,.06)); margin-top: 4px; }
+.vrm-pa-apercu-bouton {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; border: 0; background: transparent;
+  color: inherit; font: inherit; font-size: 15px; font-weight: 700; padding: 0; cursor: pointer;
+}
+.vrm-pa-dl { margin: 0 0 6px; display: flex; flex-direction: column; gap: 8px; }
+.vrm-pa-dl > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: start; }
+.vrm-pa-dl dt { font-size: 13px; color: var(--fu-gris, #6e6e73); font-weight: 600; }
+.vrm-pa-dl dd { margin: 0; font-size: 15px; overflow-wrap: anywhere; min-width: 0; }
+.vrm-pa-dl dd small { color: var(--fu-gris, #6e6e73); font-size: 12px; }
+.vrm-pa-desc dd { white-space: pre-wrap; max-height: 168px; overflow-y: auto; font-size: 13px; line-height: 1.45; background: var(--fu-case, #f2f2f7); border-radius: 12px; padding: 8px 10px; }
+.vrm-pa-vignettes { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.vrm-pa-vignette { width: 36px; height: 46px; border-radius: 6px; overflow: hidden; background: var(--fu-case, #f2f2f7); }
+.vrm-pa-vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vrm-pa-plus { font-size: 13px; font-weight: 700; color: var(--fu-gris, #6e6e73); padding-left: 2px; }
+.vrm-pa-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.vrm-pa-actions .vrm-ao-second { align-self: stretch; }
+.vrm-pa-note { font-size: 12px; color: var(--fu-gris, #6e6e73); }
+@media (max-width: 380px) { .vrm-pa-dl > div { grid-template-columns: 76px minmax(0, 1fr); } }
+
+/* (15 déc., rendu-sites) « N°3267 · [V] • Vinted » sur UNE ligne : la marque serrée et le point « en ligne » à côté du N°,
+   jamais un logo orphelin à la ligne ; seul le titre (au-dessus) s'ellipse. */
+.vrm-pa-paire-txt > span.vrm-pa-partout-ligne { display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; overflow-wrap: normal; }
+.vrm-pa-partout-ligne .vrm-pa-partout { margin-left: 0; flex: 0 1 auto; min-width: 0; color: var(--fu-encre, #1d1d1f); }
+/* (15 déc., rendu-sites) « Avant de publier » (un Groupe natif, marge de 16 px de chaque côté) s'aligne sur les autres cartes
+   de la feuille (déjà dans sa marge de 16) : sans cela il rentrait de 32 px. */
+.vrm-pa-avant > .n-groupe { margin-inline: 0; }
+
+/* ── (20 déc., autre-site) « UNE ANNONCE DÉJÀ EN LIGNE » — src/publier/ChoixAnnonce.jsx ─────────────────────────────────────
+   Une phrase, la recherche, puis SES annonces de chaque site dans UN groupe (rangées 64, vignette 48, filet décalé), le prix et
+   les logos des sites à droite. Un site pas lu : une rangée calme + « Ouvrir » (contour fin) — jamais de l'ambre plein. */
+.vrm-pac { display: flex; flex-direction: column; gap: 12px; }
+.vrm-pac-intro { margin: 0; font-size: 15px; line-height: 1.35; color: var(--fu-gris, #6e6e73); }
+.vrm-pac-paslus { list-style: none; margin: 0; padding: 0; border-radius: 12px; overflow: hidden; background: var(--fu-carte, #fff); }
+.vrm-pac-paslus li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; box-sizing: border-box; }
+.vrm-pac-paslus li + li { box-shadow: inset 44px .5px 0 -44px var(--fu-filet, rgba(60,60,67,.18)); }
+.vrm-pac-paslus-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.vrm-pac-paslus-txt b { font-size: 15px; font-weight: 600; }
+.vrm-pac-paslus-txt small { font-size: 13px; color: var(--fu-gris, #6e6e73); }
+.vrm-pac-ouvrir {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; min-width: 44px; padding: 0 14px; margin: 4px 0;
+  border-radius: 8px; border: 1px solid var(--n-bord-controle, var(--fu-filet, rgba(60,60,67,.29))); color: inherit; text-decoration: none; font-size: 14px; font-weight: 600;
+}
+.vrm-pac-ouvrir:focus-visible, .vrm-pac-rangee:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.vrm-pac-cherche {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 10px;
+  background: rgb(118 118 128 / .12); color: var(--fu-gris, #6e6e73);
+}
+:root body .vrm-pac .vrm-pac-cherche input[type=search]:focus, :root body .vrm-pac .vrm-pac-cherche input[type=search]:focus-visible { outline: none !important; box-shadow: none !important; }
+.vrm-pac-cherche input { flex: 1; min-width: 0; height: 44px; border: 0; background: transparent; color: var(--fu-encre, inherit); font: inherit; font-size: 16px; outline: none; }
+.vrm-pac-cherche:focus-within { box-shadow: 0 0 0 2px var(--fu-encre, currentColor); }
+.vrm-pac-compte { margin: 4px 4px -4px; font-size: 13px; color: var(--fu-gris, #6e6e73); font-variant-numeric: tabular-nums; }
+.vrm-pac-liste { list-style: none; margin: 0; padding: 0; border-radius: 12px; overflow: hidden; background: var(--fu-carte, #fff); }
+.vrm-pac-liste > li + li > .vrm-pac-rangee { box-shadow: inset 72px .5px 0 -72px var(--fu-filet, rgba(60,60,67,.18)); }
+.vrm-pac-rangee {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 10px 12px; box-sizing: border-box; border: 0; border-radius: 0;
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 68px;
+  transition: background-color var(--n-duree-appui, 90ms) ease;
+}
+@media (hover: hover) { .vrm-pac-rangee:hover { background: rgb(118 118 128 / .08); } }
+.vrm-pac-rangee:active { background: rgb(118 118 128 / .14); }
+.vrm-pac-photo { flex: none; width: 48px; height: 48px; border-radius: 10px; overflow: hidden; background: var(--fu-case, #f2f2f7); }
+.vrm-pac-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vrm-pac-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vrm-pac-txt b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrm-pac-txt small { font-size: 13px; color: var(--fu-gris, #6e6e73); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1em; }
+.vrm-pac-fin { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.vrm-pac-prix { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vrm-pac-sites { display: flex; gap: 4px; }
+.vrm-pac-vide { margin: 0; padding: 20px 12px; text-align: center; font-size: 15px; color: var(--fu-gris, #6e6e73); background: var(--fu-carte, #fff); border-radius: 12px; }
+.vrm-pac-squelette { cursor: default; }
+.vrm-pac-squelette .vrm-pac-photo { background: var(--n-squelette, rgb(118 118 128 / .16)); }
+.vrm-pac-squelette .vrm-pac-txt i { display: block; height: 10px; width: 70%; border-radius: 5px; background: var(--n-squelette, rgb(118 118 128 / .16)); }
+.vrm-pac-squelette .vrm-pac-txt i + i { width: 40%; }

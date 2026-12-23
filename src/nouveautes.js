@@ -41,6 +41,20 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., bilan-vacances) « Mon mois avec VRM » : temps gagné (estimation prudente), ventes, dont favoris — partageable sans pseudo.
+  { id: 'mon-mois-partage', date: '2026-12-22', titre: 'Partage ton mois avec VRM', phrase: 'Temps gagné, ventes, favoris : une image, sans pseudo.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (22 déc., bilan-vacances) Mode vacances « tout en pause » : un interrupteur, une ligne sur chaque écran, reprendre en un toucher.
+  { id: 'tout-en-pause', date: '2026-12-22', titre: 'Vacances : tout VRM en pause', phrase: 'Réponse d’absence, puis tes favoris relancés au retour.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (22 déc., concurrents-vinted) Julien : « regarde ce que les concurrents proposent de plus que nous » — ce qui manquait.
+  { id: 'comparer-periode', date: '2026-12-22', titre: 'Comparé à la période d’avant', phrase: 'Vendu et bénéfice : l’écart avec le mois ou l’année précédente.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted','leboncoin','ebay','vestiaire'], cible: '[data-arg-vendu-vs]' },
+  { id: 'vues-favoris-vente', date: '2026-12-22', titre: 'Des vues à la vente, par modèle', phrase: 'Ce qui attire sans vendre, et le geste à faire.', tab: 'stats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-conv]' },
+  { id: 'note-annonce', date: '2026-12-22', titre: 'Une note pour chaque annonce', phrase: 'Photos, titre, description : ce qui manque, en une phrase.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ac-note-moyenne]' },
+  { id: 'google-sheets', date: '2026-12-22', titre: 'Ouvrir tes données dans Google Sheets', phrase: 'Un fichier par feuille, prêt à importer.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-sheets]' },
+  { id: 'retour-remis-en-vente', date: '2026-12-22', titre: 'Un retour remis en vente, un toucher', phrase: 'L’extension republie l’annonce enregistrée, l’ancienne reste intacte.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'supprimer-plusieurs', date: '2026-12-22', titre: 'Supprimer jusqu’à 10 annonces Vinted', phrase: 'Tu choisis, tu confirmes : une à une, arrêt au moindre signal.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'vinted-pays-euro', date: '2026-12-22', titre: 'Les autres pays Vinted en euros', phrase: 'Belgique, Espagne, Pays-Bas… lus comme vinted.fr.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'import-catalogue', date: '2026-12-22', titre: 'Importer le catalogue d’un autre outil', phrase: 'Titre, description, prix de vente, photos : en brouillon.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-imps]' },
+  { id: 'titre-reecrit', date: '2026-12-22', titre: 'Réécrire le titre en republiant', phrase: 'Une proposition à vérifier, gardée seulement si tu veux.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-rr-ia]' },
   // (22 déc., sans-recto-verso) Julien : « quand j'imprime, ça met recto verso d'office […] je veux pas de recto verso » — chaque
   // PDF demande une seule face (aussi le panneau de l'extension), et le geste « Recto verso » est montré au 1er « Imprimer ».
   { id: 'une-seule-face', date: '2026-12-22', titre: 'Bordereaux imprimés sur une seule face', phrase: 'Le PDF le demande ; le geste est montré une fois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-aide-recto-revoir]' },

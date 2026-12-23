@@ -1,0 +1,65 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   « VU DANS TES MAILS » (14 déc., lot comptes-par-mails) — src/comptesMails/ComptesMails.jsx
+   Sobre, natif v4 : jetons --n-*, aucune couleur neuve (vert = connecté seulement, rien d'orange, rien de violet).
+   Mouvement : transform et opacity, 200–300 ms, courbe ease-out (0.23, 1, 0.32, 1) ; repli en grid-template-rows (rien au-dessus
+   ne bouge) ; prefers-reduced-motion ⇒ l'état final, sans mouvement.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@layer vrm-natif {
+  /* Le rond du compte (taille fixe dès la 1re image) et sa diode */
+  .n-cpm-tete { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; }
+  .n-cpm-rond { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-bord);
+    color: var(--n-encre); font: 700 13px/1 var(--n-police, system-ui); }
+  .n-cpm-diode { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--n-encre-3, #9EA3AB);
+    box-shadow: 0 0 0 2px var(--n-carte); transition: background-color 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .n-cpm-diode[data-cpm-diode="allumee"] { background: var(--n-vert); animation: nCpmDiode 520ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  .n-cpm-diode[data-cpm-diode="allumee"]::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; box-shadow: 0 0 0 2px var(--n-vert);
+    opacity: 0; animation: nCpmHalo 700ms 80ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  @keyframes nCpmDiode { from { transform: scale(.6); } 60% { transform: scale(1.18); } to { transform: scale(1); } }
+  @keyframes nCpmHalo { from { opacity: .55; transform: scale(.6); } to { opacity: 0; transform: scale(1.5); } }
+  .n-cpm-ok { display: inline-flex; align-items: center; gap: 8px; }
+  .n-cpm-ok .n-br-etiq { animation: nCpmPose 260ms 560ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  @keyframes nCpmPose { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+
+  /* Le pli : une rangée (ou la suggestion) qui se replie sans saut — la hauteur suit, le contenu s'efface */
+  .n-cpm-pli, .n-cpm-sugg-pli { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 280ms cubic-bezier(0.23, 1, 0.32, 1), opacity 220ms ease-out; }
+  .n-cpm-pli-dedans, .n-cpm-sugg-dedans { min-height: 0; overflow: hidden; }
+  .n-cpm-pli[data-cpm-pli="sort"] { animation: nCpmSort 300ms 1500ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  @keyframes nCpmSort { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
+  .n-cpm-sugg-pli[data-cpm-sugg-pli="ferme"] { grid-template-rows: 0fr; opacity: 0; }
+
+  /* « Rangés pour plus tard » : replié, une ligne */
+  .n-cpm-ranges > summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 var(--n-marge, 16px);
+    color: var(--n-encre-2); font: var(--n-t-corps, 400 15px/22px system-ui); }
+  .n-cpm-ranges > summary::-webkit-details-marker { display: none; }
+  .n-cpm-ranges > summary::after { content: '›'; margin-left: auto; transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .n-cpm-ranges[open] > summary::after { transform: rotate(90deg); }
+
+  /* L'en-tête de la feuille : le rond, une ligne */
+  .n-cpm-entete { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px var(--n-marge, 16px) 16px; }
+  .n-cpm-entete-rond { position: relative; display: inline-grid; place-items: center; }
+  .n-cpm-entete-rond .n-cpm-rond { width: 56px; height: 56px; font-size: 22px; }
+  .n-cpm-entete-rond .n-cpm-diode { width: 14px; height: 14px; right: 1px; bottom: 1px; }
+  .n-cpm-entete-sous { margin: 0; color: var(--n-encre-2); font: var(--n-t-second, 400 13px/18px system-ui); }
+
+  /* La suggestion d'Aujourd'hui : une carte sobre, une ligne, « Voir » et la croix ; elle apparaît (fondu + 8 px), 260 ms */
+  .n-cpm-sugg { position: relative; display: flex; align-items: stretch; background: var(--n-carte); border: 1px solid var(--n-bord); border-radius: var(--n-r-carte, 14px);
+    box-shadow: var(--n-ombre-carte, none); margin: 16px 0 12px; animation: nCpmEntre 260ms 120ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  @keyframes nCpmEntre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .n-cpm-sugg-corps { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 4px 10px 14px; border: 0; background: none;
+    color: inherit; text-align: left; font: inherit; cursor: pointer; border-radius: inherit; -webkit-tap-highlight-color: transparent; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .n-cpm-sugg-corps:active { transform: scale(.985); }
+  .n-cpm-sugg-corps:focus-visible, .n-cpm-sugg-fermer:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-cpm-sugg-textes { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .n-cpm-sugg-titre { color: var(--n-encre); font: var(--n-t-corps-fort, 600 15px/22px system-ui); overflow-wrap: anywhere; }
+  .n-cpm-sugg-sous { color: var(--n-encre-2); font: var(--n-t-second, 400 13px/18px system-ui); overflow-wrap: anywhere; }
+  .n-cpm-sugg-voir { flex: none; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--n-bord); color: var(--n-encre); font: var(--n-t-second-fort, 600 13px/18px system-ui); }
+  .n-cpm-sugg-fermer { flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; border: 0; background: none; color: var(--n-encre-2); cursor: pointer;
+    border-radius: 0 var(--n-r-carte, 14px) var(--n-r-carte, 14px) 0; -webkit-tap-highlight-color: transparent; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .n-cpm-diode, .n-cpm-diode::after, .n-cpm-ok .n-br-etiq, .n-cpm-sugg, .n-cpm-sugg-corps, .n-cpm-ranges > summary::after { animation: none !important; transition: none !important; }
+    .n-cpm-pli, .n-cpm-sugg-pli { transition: none !important; }
+    .n-cpm-pli[data-cpm-pli="sort"] { animation: none !important; }
+    .n-cpm-ok .n-aj-coche, .n-cpm-ok .n-aj-coche > span { animation: none !important; }
+  }
+}

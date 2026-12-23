@@ -1,0 +1,21 @@
+// es · le délai de vente d’un modèle, site par site (15 déc., lot vitesse-par-site) — src/VitesseSites.jsx.
+export default {
+  "vit.titre": "Plazo de venta de este modelo",
+  "vit.peuModele": "Muy pocas ventas de este modelo",
+  "vit.sur": {"one": "de {n} venta", "other": "de {n} ventas"},
+  "vit.trop": {"one": "{n} venta fechada", "other": "{n} ventas fechadas"},
+  "vit.jours": "{n} d",
+  "vit.moinsUnJour": "< 1 d",
+  "vit.pasLu": "sin leer",
+  "vit.morceau": "{j} en {site}",
+  "vit.phrase": {"one": "Este modelo se vende en {liste}, de {n} venta", "other": "Este modelo se vende en {liste}, de {n} ventas"},
+  "vit.pourquoi": "La mediana de días entre la publicación y la venta, según tus ventas de «{modele}». El modelo se lee en el título: es una estadística, no una identidad — ningún artículo se vincula con esta agrupación. Una venta solo cuenta si se ha leído la fecha de publicación de SU anuncio. Menos de {min} ventas fechadas en un sitio: «—». No se sugiere ningún precio.",
+  "vit.pasLus": "Aún sin leer: {sites}. Su plazo no es «0», no se conoce.",
+  "vit.carte.titre": "Plazo de venta por sitio",
+  "vit.carte.droite": "tus ventas, por modelo",
+  "vit.carte.modele": "Modelo",
+  "vit.carte.passu": "Tus ventas aún no se han leído",
+  "vit.carte.peu": "Aún no hay suficientes ventas fechadas",
+  "vit.carte.pourquoi": "Para cada modelo, la mediana de días entre la publicación y la venta, sitio por sitio, desde el principio. El número pequeño bajo cada plazo es el número de ventas fechadas. El modelo se lee en el título: una estadística, no una identidad. Menos de {min} ventas fechadas: «—». No se sugiere ningún precio.",
+  "vit.carte.autres": {"one": "{n} modelo más tiene suficientes ventas: se muestran los más vendidos.", "other": "{n} modelos más tienen suficientes ventas: se muestran los más vendidos."},
+};

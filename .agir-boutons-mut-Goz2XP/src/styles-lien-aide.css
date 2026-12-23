@@ -1,0 +1,83 @@
+/* (2 déc., main-vert) Sorti TEL QUEL de src/styles-confort.css : ces règles ne servent qu'à src/LienAide.jsx, qui se charge à la
+   demande ; styles-confort.css est importé par la coque (morceau App) — les garder là les faisait télécharger à chaque ouverture. */
+/* ══ (1er déc., lien-aide) LA PAGE GUIDÉE DE L'AIDE ET LE RÉGLAGE PROPRE ══════════════════════════════════════════
+   Jetons natifs seulement (--n-*) : clair et sombre suivent l'app. Le billet du code reste BLANC la nuit (comme
+   Retraits : un comptoir scanne mieux un fond clair). Aucune couleur nouvelle, aucun orange, l'accent reste rare. */
+.vrm-lav { display: flex; flex-direction: column; gap: 24px; -webkit-tap-highlight-color: transparent; }
+.vrm-lav-bandeau { margin: 0; padding: 10px 14px; border-radius: var(--n-r-carte, 12px); background: var(--n-teinte); color: var(--n-encre); font: var(--n-t-second-fort); }
+.vrm-lav-tete h1 { margin: 0; font: var(--n-t-grand); font-size: 28px; line-height: 34px; letter-spacing: -.02em; }
+.vrm-lav-intro { margin: 4px 0 0; font: var(--n-t-corps); font-size: 16px; line-height: 22px; color: var(--n-encre-2); }
+.vrm-lav-doux { margin: 0; font: var(--n-t-corps); color: var(--n-encre-2); }
+/* Les deux missions : deux tuiles côte à côte, le chiffre en grand ; toucher = aller à la section. */
+.vrm-lav-missions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vrm-lav-mission { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; row-gap: 6px; align-items: center; min-height: 96px; padding: 14px; border-radius: var(--n-r-carte, 12px); background: var(--n-carte); box-shadow: var(--n-ombre-carte), inset 0 0 0 1px var(--n-bord); color: var(--n-encre); text-decoration: none; }
+.vrm-lav-mission:active { background: var(--n-appui); }
+.vrm-lav-mission:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+.vrm-lav-mission[aria-disabled="true"] { pointer-events: none; opacity: .62; }
+.vrm-lav-mission-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--n-teinte); color: var(--n-encre); }
+.vrm-lav-mission-n { font: var(--n-t-affiche); font-size: 32px; line-height: 36px; font-variant-numeric: tabular-nums; justify-self: end; }
+.vrm-lav-mission-t { grid-column: 1 / -1; font: var(--n-t-second-fort); font-size: 14px; line-height: 19px; }
+.vrm-lav-section { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 16px; }
+.vrm-la .vrm-lav-section > h2, .vrm-lav-section > h2 { margin: 8px 0 0; font: var(--n-t-section); font-size: 19px; line-height: 24px; color: var(--n-encre); }
+.vrm-lav-aide { margin: -6px 0 0; font: var(--n-t-second); color: var(--n-encre-2); }
+.vrm-lav-liste, .vrm-lav-billets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+/* Un colis à envoyer : la photo pour le reconnaître, la plaque du N° pour le TROUVER, puis le bordereau. */
+.vrm-lav-colis { display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: var(--n-r-carte, 12px); background: var(--n-carte); box-shadow: var(--n-ombre-carte), inset 0 0 0 1px var(--n-bord); min-width: 0; }
+.vrm-lav-colis-haut { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.vrm-lav-photo { flex: none; width: 72px; height: 72px; border-radius: var(--n-r-vignette, 10px); overflow: hidden; display: grid; place-items: center; background: var(--n-teinte); color: var(--n-encre-2); box-shadow: inset 0 0 0 1px var(--n-contour-vignette, transparent); }
+.vrm-lav-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vrm-lav-colis-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.vrm-lav-plaque.n-plaque-grand { height: 34px; padding: 0 10px; font-size: 20px; letter-spacing: .01em; }
+.vrm-lav-sans-num { font: var(--n-t-corps-fort); color: var(--n-encre-2); }
+.vrm-lav-titre { font: var(--n-t-corps-fort); font-size: 15px; line-height: 20px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vrm-lav-colis-txt small { font: var(--n-t-second); color: var(--n-encre-2); }
+a.n-bouton.vrm-lav-bord, .vrm-lav-bord { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: var(--n-cible, 44px); text-decoration: none; font: var(--n-t-controle); font-weight: 600; }
+.vrm-lav-bord-off { border-radius: var(--n-r-bouton, 8px); background: var(--n-teinte); color: var(--n-encre-2); }
+.vrm-lav-bord-absent { display: flex; align-items: center; min-height: 32px; padding: 0 0 0 84px; font: var(--n-t-second); color: var(--n-encre-2); }
+/* Un point relais = une carte ; dedans, chaque colis est un billet (code en grand, QR à côté s'il est vrai). */
+.vrm-lav-point { display: flex; flex-direction: column; gap: 12px; padding: 14px 12px 12px; border-radius: var(--n-r-carte, 12px); background: var(--n-carte); box-shadow: var(--n-ombre-carte), inset 0 0 0 1px var(--n-bord); min-width: 0; }
+.vrm-lav-point-tete { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.vrm-lav-point-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--n-teinte); color: var(--n-encre); }
+.vrm-lav-point-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vrm-lav-point-txt b { font: var(--n-t-corps-fort); font-size: 16px; line-height: 21px; overflow-wrap: anywhere; }
+.vrm-lav-point-txt span { font: var(--n-t-corps); color: var(--n-encre); overflow-wrap: anywhere; }
+.vrm-lav-point-txt small { font: var(--n-t-second); color: var(--n-encre-2); }
+.vrm-lav-billet { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px dashed var(--n-bord); min-width: 0; }
+.vrm-lav-billet-titre { margin: 0; font: var(--n-t-second-fort); color: var(--n-encre-2); overflow-wrap: anywhere; }
+.vrm-lav-billet-code { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #FFFFFF; color: #111114; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1); container-type: inline-size; }
+.vrm-lav-billet-code.avec-qr { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 8px 8px 14px; }
+.vrm-lav-code-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vrm-lav-code-mot { font: var(--n-t-legende); color: #55555C; }
+.vrm-lav-code { display: flex; flex-wrap: wrap; column-gap: .32em; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; font-size: clamp(28px, 12cqi, 44px); line-height: 1.1; letter-spacing: .03em; font-variant-numeric: tabular-nums; color: #111114; user-select: all; -webkit-user-select: all; }
+.vrm-lav-code-absent { font: var(--n-t-corps-fort); color: #55555C; }
+.vrm-lav-qr { width: 112px; height: 112px; border-radius: 6px; background: #FFFFFF; image-rendering: pixelated; }
+.vrm-lav-vide { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 40px 16px; border-radius: var(--n-r-carte, 12px); background: var(--n-carte); box-shadow: var(--n-ombre-carte), inset 0 0 0 1px var(--n-bord); }
+.vrm-la .vrm-lav-vide h2, .vrm-lav-vide h2 { color: var(--n-encre); margin: 6px 0 0; font: var(--n-t-grand); font-size: 20px; line-height: 26px; }
+.vrm-lav-vide p { margin: 0 0 6px; font: var(--n-t-corps); color: var(--n-encre-2); }
+.vrm-lav-vide-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--n-vert-fond); color: var(--n-vert); }
+.vrm-lav-vide-ic.is-fin { background: var(--n-teinte); color: var(--n-encre-2); }
+.vrm-lav-tiret { font: var(--n-t-affiche); font-size: 40px; color: var(--n-encre-2); }
+.vrm-lav-pied { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 12px; row-gap: 2px; margin: 0; text-align: center; font: var(--n-t-legende); color: var(--n-encre-2); }
+@media (min-width: 1024px) { .vrm-lav-tete h1 { font-size: 32px; line-height: 38px; } .vrm-lav-liste { display: grid; grid-template-columns: 1fr 1fr; } }
+/* Le réglage du vendeur : une phrase, LE bouton, puis le lien court et ses trois gestes. */
+.vrm-lar { display: flex; flex-direction: column; gap: 12px; }
+.vrm-lar > .n-pourquoi { padding: 0; margin-top: -8px; }
+.vrm-lar-phrase { margin: 0; font: var(--n-t-corps); font-size: 15px; line-height: 21px; color: var(--n-encre); }
+.vrm-lar-doux { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+.vrm-lar-carte { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--n-r-carte, 12px); background: var(--n-carte); box-shadow: var(--n-ombre-carte), inset 0 0 0 1px var(--n-bord); min-width: 0; }
+.vrm-lar-lien { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--n-r-bouton, 8px); background: var(--n-fond); box-shadow: inset 0 0 0 1px var(--n-bord); min-width: 0; }
+.vrm-lar-lien-ic { flex: none; display: grid; color: var(--n-encre-2); }
+.vrm-lar-lien code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 15px; font-weight: 600; color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.vrm-lar-actions.n-actions { padding: 0; }
+.vrm-lar-actions.vrm-lar-pile { grid-template-columns: 1fr; }
+.vrm-lar > .n-bouton-bloc:not(.n-bouton-bloc-large) { align-self: flex-start; margin-inline-start: -8px; }
+.vrm-lav[data-aide-apercu] { padding: 0 16px 24px; }
+.vrm-lar-qr { display: grid; place-items: center; padding: 12px; border-radius: 12px; background: #FFFFFF; }
+.vrm-lar-qr img { width: 208px; height: 208px; image-rendering: pixelated; }
+.vrm-lar-etat { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+.vrm-lar-diode { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--n-vert); }
+.vrm-lar-autre { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--n-t-second); color: var(--n-encre-2); }
+.vrm-lar-anciens { padding: 0; }
+.vrm-lar-anciens-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font: var(--n-t-second); color: var(--n-encre-2); }
+.vrm-lar-anciens-liste b { font-weight: 600; color: var(--n-encre); }
+@media (prefers-reduced-motion: reduce) { .vrm-lav-section { scroll-behavior: auto; } }
