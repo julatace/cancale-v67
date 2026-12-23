@@ -247,7 +247,7 @@
   .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-phrases b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-gestes { display: contents; }
   .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-sortir { grid-area: geste; }
-  .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-connexion { grid-area: lien; justify-self: start; margin: 0 0 0 -2px; white-space: nowrap; }
+  .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-connexion { grid-area: lien; justify-self: start; margin: 0 0 0 -2px; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
   .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-connexion-long { display: none; }
   .vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-connexion-court { display: inline; }
   /* sans « Me connecter » (vendeur déjà connecté), le geste se range à droite de la phrase, sur sa ligne */
