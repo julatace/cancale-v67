@@ -11,6 +11,8 @@ require('./_porte-banc.cjs');
 //    E2  (390) Ventes dans l'espace : la barre reste celle de Vinted, « Ventes » allumé, l'écran = Ventes filtré sur Vinted ;
 //    E3  (390) le retour du navigateur ramène au niveau 1 (Ma journée), sa barre revenue ;
 //    E4  (390) « ‹ » ramène au niveau 1 ; retour dans Vinted ⇒ le DERNIER onglet ouvert (Ventes) ;
+//    E7  (390) dans un espace, le titre = l'onglet, aucune 2e rangée ni carte qui double la barre ;
+//    E8  (390) aucun libellé de la barre coupé ;  E9  « Modifier la barre » : retirer, gardé au rechargement, « Rétablir » ;
 //    E5  (390) lien profond `?tab=plat_ebay&section=offres` ⇒ l'espace eBay sur Offres (vinted-ebay) ;
 //    E6  (390) « ⋯ » de l'espace ⇒ « Réglages Vinted » ⇒ Paramètres ouvert sur les réglages de Vinted, la barre de Vinted gardée ;
 //    C1  (1512) la colonne du niveau 1 : la même tête (+ Messages) ; un clic sur Vinted ⇒ la colonne de l'espace (« ‹ Vinted », ses onglets) ;
@@ -103,6 +105,38 @@ async function telephone(nav, b0, p, erreursTout) {
     const b8 = await barre(pg), e8 = await etat(pg);
     dit(b8 && b8.espace === 'ebay' && b8.actif === 'offres' && e8.bandeau === 'ebay', `E5 ${t} lien profond eBay · Offres : l'espace eBay sur Offres`, { b8, e8 });
     await pg.screenshot({ path: path.join(SHOTS, `${p.id}-390-ebay-offres.png`) });
+    // E7 · dans un espace, le grand titre = l'onglet choisi ; aucune 2e rangée qui répète la barre ; « Retours et litiges » n'est pas une carte en plus.
+    const e9 = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0;
+      const h = [...document.querySelectorAll('[data-tete-native] h1, .n-v3-titre')].find(vis);
+      const act = document.querySelector('[data-n-onglets] [aria-current="page"]');
+      return { titre: h ? h.textContent.trim() : '', actif: act ? (act.getAttribute('aria-label') || (act.querySelector('.n-onglet-libelle') || {}).textContent || '').trim() : '',
+        sous: [...document.querySelectorAll('[data-tache-sous]')].some(vis), litiges: [...document.querySelectorAll('.vrm-entree-litiges-hote')].some((x) => vis(x) && x.textContent.trim()) }; });
+    dit(e9.titre && e9.titre === e9.actif && !e9.sous && !e9.litiges, `E7 ${t} eBay · Offres : le titre est l'onglet, aucune rangée ni carte qui double la barre`, e9);
+  }
+  // E8 · aucun libellé de la barre coupé (375 px de large au plus serré, ici 390) : chaque libellé visible tient dans sa place.
+  for (const site of ['vinted', ...(p.sites || [])]) {
+    if (!p.n1.includes(site)) continue;
+    await toucher(pg, site);
+    const coupes = await pg.evaluate(() => [...document.querySelectorAll('[data-n-onglets] .n-onglet-libelle')].filter((x) => x.getClientRects().length && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent));
+    dit(!coupes.length, `E8 ${t} ${site} : aucun libellé de la barre coupé`, coupes);
+    // E9 · « Modifier la barre » : retirer un onglet le retire de la barre, gardé au rechargement ; « Rétablir » rend la barre par défaut.
+    if (site !== 'vinted') continue;
+    await pg.click('[data-esp-plus]').catch(() => {}); await pg.waitForTimeout(700);
+    await pg.click('[data-esp-modifier]').catch(() => {}); await pg.waitForTimeout(700);
+    const avant = await barre(pg);
+    await pg.click('[data-mb-dans="favoris"] .vrm-mb-bouton:last-child').catch(() => {}); await pg.waitForTimeout(700);
+    const apres = await barre(pg);
+    dit(avant && apres && apres.ids.length === avant.ids.length - 1 && !apres.ids.includes('favoris'), `E9 ${t} Modifier la barre : « Favoris et offres » retiré`, { avant, apres });
+    await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
+    await pg.reload().catch(() => {}); await pret(pg); await toucher(pg, 'vinted');
+    const garde = await barre(pg);
+    dit(garde && garde.espace === 'vinted' && !garde.ids.includes('favoris'), `E9 ${t} la barre posée est gardée au rechargement`, garde);
+    await pg.click('[data-esp-plus]').catch(() => {}); await pg.waitForTimeout(700);
+    await pg.click('[data-esp-modifier]').catch(() => {}); await pg.waitForTimeout(700);
+    await pg.click('[data-mb-retablir]').catch(() => {}); await pg.waitForTimeout(700);
+    const ret = await barre(pg);
+    dit(ret && egal(ret.ids, VINTED), `E9 ${t} « Rétablir » : la barre de Vinted par défaut`, ret);
+    await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
   }
   erreursTout.push(...erreurs.map((e) => `${t} ${e}`));
   await ctx.close();
