@@ -91,6 +91,13 @@ async function passe(mutation) {
   dit(/proposerNePlusDemander\(R1\)/.test(EA) && /noterAccordPrix\(R0\.accords/.test(EA) && /changerReglagePublier\(R0, 'validerPrix', false\)/.test(EA) && /prixPar: 'vrm'/.test(EA) && /data-na-prix-par="vrm"/.test(EA),
     'A6 l’écran compte, propose, éteint sur SON oui, et la fiche porte « prix posé par VRM »');
   dit(/poser\('validerPrix', !!v\)/.test(RG), 'A6 Réglages → Mise en ligne : « Valider le prix » (réversible)');
+  // A7 les textes (5 langues) : jamais l'achat + 10 % comme plancher (retiré le 23 déc.), jamais « nos prix » (VRM ne dit pas « nous »).
+  const cles = /^(na\.qp\.|pubr\.validerPrix|pubr\.seulPq)/; const fautes = [];
+  for (const L of ['fr', 'en', 'es', 'it', 'de']) for (const f of ['enAttente.js', 'atelierVente.js']) {
+    const t = fs.readFileSync(path.join(SRC, 'i18n', 'langues', L, f), 'utf8');
+    for (const m of t.matchAll(/^\s*"([^"]+)":\s*(".*?"|\{.*?\}),?\s*$/gm)) if (cles.test(m[1]) && /\+\s*10\s*%|×\s*1[,.]1\b|\bnos prix\b|\bour prices\b/i.test(m[2])) fautes.push(L + ':' + m[1]);
+  }
+  dit(!fautes.length, 'A7 les textes du prix : jamais « achat + 10 % », jamais « nos prix »', fautes);
   return rouges;
 }
 

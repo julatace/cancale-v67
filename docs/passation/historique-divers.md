@@ -4557,3 +4557,6 @@ saisie vocale · traduction des messages · mode équipe — les fonctions payan
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 7, fusion de publier-deux-sites, taille)
 - **23 déc. · Accueil + parcours de démarrage (« un seul parcours », Premiers pas + 5 premiers gestes, état au serveur `mode=parcours`, fin d'essai une fois) ; un compte Vinted = un compte VRM à la porte des gestes (quotas aussi par compte Vinted) ; l'abonné Extension peut essayer Tout VRM 3 j, retour seul à l'Extension** · `2026-12-23-accueil-parcours.md` · geste : aucun.
+
+### Déplacé de CLAUDE.md §9 « Gestes encore attendus » le 23 déc. (poids du fichier), tel quel
+- **Chrome Web Store** (15 déc.) : compte développeur (5 $), envoyer `VRM-extension-webstore.zip` en « non répertoriée » (pas à pas `docs/web-store/LISEZMOI.md`), puis donner l'adresse de la fiche à une session.
