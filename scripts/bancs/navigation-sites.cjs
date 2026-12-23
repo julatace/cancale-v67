@@ -110,13 +110,21 @@ async function telephone(nav, b0, p, erreursTout) {
       const h = [...document.querySelectorAll('[data-tete-native] h1, .n-v3-titre')].find(vis);
       const act = document.querySelector('[data-n-onglets] [aria-current="page"]');
       return { titre: h ? h.textContent.trim() : '', actif: act ? (act.getAttribute('aria-label') || (act.querySelector('.n-onglet-libelle') || {}).textContent || '').trim() : '',
-        sous: [...document.querySelectorAll('[data-tache-sous]')].some(vis), litiges: [...document.querySelectorAll('.vrm-entree-litiges-hote')].some((x) => vis(x) && x.textContent.trim()) }; });
-    dit(e9.titre && e9.titre === e9.actif && !e9.sous && !e9.litiges, `E7 ${t} eBay · Offres : le titre est l'onglet, aucune rangée ni carte qui double la barre`, e9);
+        sous: [...document.querySelectorAll('[data-tache-sous]')].some(vis), litiges: [...document.querySelectorAll('.vrm-entree-litiges-hote')].some((x) => vis(x) && x.textContent.trim()),
+        tete: [...document.querySelectorAll('[data-site-tete]')].some(vis),
+        // les ronds posés dans le haut de l'écran (sous la tête) : leur nom, pour les nommer s'il y en a un de trop
+        ronds: [...document.querySelectorAll('.vrm-main button')].filter((x) => { if (!vis(x)) return false; const r = x.getBoundingClientRect(); return r.top < 260 && r.left > 280 && r.width < 64; })
+          .map((x) => (x.getAttribute('aria-label') || x.title || '') + ' ' + [...x.attributes].filter((a) => a.name.startsWith('data-')).map((a) => a.name).join(' ') + ' @' + Math.round(x.getBoundingClientRect().top)) }; });
+    dit(e9.titre && e9.titre === e9.actif && !e9.sous && !e9.litiges && !e9.tete && e9.ronds.length <= 1, `E7 ${t} eBay · Offres : le titre est l'onglet, aucune rangée ni carte qui double la barre`, e9);
   }
   // E8 · aucun libellé de la barre coupé (375 px de large au plus serré, ici 390) : chaque libellé visible tient dans sa place.
   for (const site of ['vinted', ...(p.sites || [])]) {
     if (!p.n1.includes(site)) continue;
+    // d'abord le niveau 1 (on peut être dans l'espace d'un AUTRE site), puis le site ; le banc vérifie qu'il y est bien.
+    if (await pg.$('[data-esp-retour]')) { await pg.click('[data-esp-retour]').catch(() => {}); await pg.waitForTimeout(1200); }
     await toucher(pg, site);
+    const dans = await barre(pg);
+    if (!dans || dans.espace !== site) { dit(false, `E8 ${t} ${site} : l'espace ne s'ouvre pas`, dans); continue; }
     const coupes = await pg.evaluate(() => [...document.querySelectorAll('[data-n-onglets] .n-onglet-libelle')].filter((x) => x.getClientRects().length && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent));
     dit(!coupes.length, `E8 ${t} ${site} : aucun libellé de la barre coupé`, coupes);
     // E9 · « Modifier la barre » : retirer un onglet le retire de la barre, gardé au rechargement ; « Rétablir » rend la barre par défaut.

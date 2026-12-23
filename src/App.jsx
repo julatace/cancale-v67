@@ -37691,7 +37691,8 @@ function AppCoeur() {
           {/* (28 nov., sites soignés) La tête des pages propres à eBay : la tuile du logo, le titre, UNE ligne (src/sites/SiteSoigne.jsx).
               Pas sur les listes (Commandes, Annonces, Achats) : la liste d'abord. */}
           {/* (9 déc., espace-ebay v4) Dans l'onglet eBay : UN titre (celui de l'onglet), ni logo ni phrase. */}
-          {!opts.aller && ['tableau','agent','offres','argent','chiffres','sante','trafic','promo','messages','auto','clients'].includes(sec) && <div className="ss-tete-hote"><TeteSite site="ebay" section={sec}/></div>}
+          {/* (23 déc., navigation « comme Boursorama ») Dans l'espace eBay, le grand titre EST l'onglet et la tête dit déjà « eBay » : pas de 2e titre. */}
+          {!opts.aller && !(lireEspacePage().espace&&lireEspacePage().espace.site==='ebay') && ['tableau','agent','offres','argent','chiffres','sante','trafic','promo','messages','auto','clients'].includes(sec) && <div className="ss-tete-hote"><TeteSite site="ebay" section={sec}/></div>}
           {/* Julien : « eBay, je veux tout pareil que Vinted — les onglets achats,
               ventes ». Même structure, dans le skin eBay (noir). Aperçu garde la
               connexion + la publication ; Ventes liste les commandes captées ;

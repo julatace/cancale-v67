@@ -36,6 +36,16 @@ export function lignesComptes(comptes) {
 
 // Le choix par défaut : { [site]: uid } — UN compte par site (sa mémoire d'abord si ce compte est encore là ; '' = il avait
 // éteint ce site), sinon le premier. `peut(site, uid)` : la porte (un compte qui ne peut pas agir n'est pas allumé d'office).
+// (23 déc., navigation « comme Boursorama ») Le « + » d'un ESPACE de site prépare l'article pour CE site : le choix se réduit à lui,
+// avec son compte (celui du choix d'office, sinon le premier compte qui PEUT publier, `peut`). Aucun compte qui peut ⇒ le choix d'office
+// tel quel (rien n'est deviné, rien n'est caché : il coche lui-même). Une publication déjà lancée ne passe jamais par ici.
+export function choixDansEspace(choix, site, lignes, peut = () => true) {
+  const c = choix && typeof choix === 'object' ? choix : {};
+  if (!site) return c;
+  if (c[site] && peut(site, c[site])) return { [site]: c[site] };
+  const l = (lignes || []).find((x) => x.site === site && peut(site, x.uid));
+  return l ? { [site]: l.uid } : c;
+}
 export function choixParDefaut(lignes, memo = null, peut = () => true) {
   const m = memo && typeof memo === 'object' ? memo : {};
   const out = {};

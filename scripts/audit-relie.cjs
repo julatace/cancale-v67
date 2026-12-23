@@ -2,7 +2,7 @@
 // ── scripts/audit-relie.cjs — « Seulement sur <site> / Sur les deux » (23 déc., navigation « comme Boursorama ») ─────────────────────
 // Exécute src/navigation/relie.js : R1 « seulement sur Vinted » = en ligne sur Vinted et sur aucun autre site prouvé ; R2 « sur les
 // deux » = Vinted ET un autre ; R3 un article sans `sites` lisible n'est dans AUCUN choix (« pas su » ≠ « seul ») ; R4 les nombres
-// disent leurs listes ; R5 aucun choix ⇒ la liste entière. `--prouve` : chaque règle réaffaiblie doit rougir.
+// disent leurs listes ; R5 aucun choix ⇒ la liste entière ; R6–R7 le « + » d'un espace prépare l'article pour CE site. `--prouve` : chaque règle réaffaiblie doit rougir.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
 const SRC = path.join(__dirname, '..', 'src', 'navigation', 'relie.js');
@@ -22,13 +22,32 @@ async function juger(f) {
   dit(R.filtrerRelie(A, '', 'vinted', ['ebay']).length === A.length, 'R5 aucun choix : la liste entière');
   return r;
 }
+// R6–R7 · le « + » d'un espace : l'article préparé pour CE site (src/atelier/publier.js, choixDansEspace).
+const PUB = path.join(__dirname, '..', 'src', 'atelier', 'publier.js');
+async function jugerPub(f) {
+  const P = await import('file://' + f + '?t=' + Date.now() + Math.random());
+  const r = []; const dit = (c, m, d) => r.push({ c: !!c, m, d });
+  const lignes = [{ site: 'vinted', uid: '1' }, { site: 'ebay', uid: 'e1' }, { site: 'ebay', uid: 'e2' }];
+  const a = P.choixDansEspace({ vinted: '1', ebay: 'e2' }, 'ebay', lignes);
+  dit(JSON.stringify(a) === JSON.stringify({ ebay: 'e2' }), 'R6 dans l’espace eBay : eBay seul, SON compte gardé', a);
+  const b = P.choixDansEspace({ vinted: '1' }, 'ebay', lignes, (s, u) => u !== 'e1');
+  dit(JSON.stringify(b) === JSON.stringify({ ebay: 'e2' }), 'R7 eBay pas coché d’office : le premier compte qui PEUT publier', b);
+  const c = P.choixDansEspace({ vinted: '1' }, 'ebay', lignes, (s) => s !== 'ebay');
+  dit(JSON.stringify(c) === JSON.stringify({ vinted: '1' }), 'R7 aucun compte eBay qui peut : le choix d’office tel quel', c);
+  dit(JSON.stringify(P.choixDansEspace({ vinted: '1', ebay: 'e1' }, '', lignes)) === JSON.stringify({ vinted: '1', ebay: 'e1' }), 'R7 hors espace : rien ne change');
+  return r;
+}
+const MUT_PUB = [
+  ['R6 le site de l’espace ajouté aux autres', "if (c[site] && peut(site, c[site])) return { [site]: c[site] };", "if (c[site] && peut(site, c[site])) return { ...c, [site]: c[site] };"],
+  ['R7 un compte qui ne peut pas', "const l = (lignes || []).find((x) => x.site === site && peut(site, x.uid));", "const l = (lignes || []).find((x) => x.site === site);"],
+];
 const MUT = [
   ['R1 « seul » ignore les autres sites', "return choix === 'seul' ? !ailleurs", "return choix === 'seul' ? true"],
   ['R3 « pas su » compté seul', "const s = sitesDe(a); if (!s || !s.includes(site)) return false;", "const s = sitesDe(a) || [site]; if (!s.includes(site)) return false;"],
   ['R2 « deux » = n’importe quoi', ": choix === 'deux' ? ailleurs", ": choix === 'deux' ? true"],
 ];
 (async () => {
-  const r = await juger(SRC); let ko = 0;
+  const r = [...await juger(SRC), ...await jugerPub(PUB)]; let ko = 0;
   for (const x of r) { console.log((x.c ? '✅ ' : '❌ ') + x.m + (x.c ? '' : ' — ' + JSON.stringify(x.d))); if (!x.c) ko++; }
   if (process.argv.includes('--prouve')) {
     const src = fs.readFileSync(SRC, 'utf8');
@@ -36,6 +55,15 @@ const MUT = [
       if (!src.includes(a)) { console.log('❌ mutation « ' + nom + ' » : texte introuvable'); ko++; continue; }
       const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'audit-relie-')), 'relie.js'); fs.writeFileSync(f, src.replace(a, b));
       const rouge = (await juger(f)).some((x) => !x.c);
+      console.log((rouge ? '✅' : '❌') + ' mutation « ' + nom + ' » ⇒ ' + (rouge ? 'rouge' : 'RESTÉE VERTE')); if (!rouge) ko++;
+    }
+    const srcP = fs.readFileSync(PUB, 'utf8');
+    for (const [nom, a, b] of MUT_PUB) {
+      if (!srcP.includes(a)) { console.log('❌ mutation « ' + nom + ' » : texte introuvable'); ko++; continue; }
+      const d = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-relie-p-'));
+      // publier.js importe ses voisins : la copie mutée est posée À CÔTÉ de l'original (même dossier), puis retirée
+      const f = path.join(path.dirname(PUB), '.mut-' + path.basename(d) + '.js'); fs.writeFileSync(f, srcP.replace(a, b));
+      let rouge; try { rouge = (await jugerPub(f)).some((x) => !x.c); } finally { fs.unlinkSync(f); }
       console.log((rouge ? '✅' : '❌') + ' mutation « ' + nom + ' » ⇒ ' + (rouge ? 'rouge' : 'RESTÉE VERTE')); if (!rouge) ko++;
     }
   }
