@@ -55,7 +55,8 @@ const fichier = (i) => ({ name: `photo-${i}.png`, mimeType: 'image/png', buffer:
 
 // Les MUTATIONS : la règle réaffaiblie dans le vrai code (le texte visé DOIT exister).
 const MUTATIONS = {
-  ecrase: { fichier: 'src/enAttente/EnAttente.jsx', de: "    if (R.touches.has(k)) return false;\n    if (String(refV.current[k] || '').trim() && !R.refaire.has(k)) return false;\n", vers: '' },
+  ecrase: { fichier: 'src/enAttente/EnAttente.jsx', de: "    if (R.touches.has(k)) return false;\n    if (String(refV.current[k] || '').trim() && !R.refaire.has(k)) return false;\n", vers: '',
+    et: [{ fichier: 'src/enAttente/robotRemplit.js', de: '    if (touches.has(x.cle) || faits.has(x.cle)) continue;\n    if (s(v[x.cle]) && !refaire.has(x.cle)) continue;\n', vers: '    if (faits.has(x.cle)) continue;\n' }] },
   'pause-ignoree': { fichier: 'src/enAttente/EnAttente.jsx', de: "        if (R.pause) { etatRb({ etat: 'pause', cle: '', texte: '', pauseSur: R.pauseSur }); return; }", vers: '' },
   'sans-brouillon': { fichier: 'src/enAttente/EnAttente.jsx', de: '    const b = lireBrouillon(); if (!brouillonUtile(b)) return false;', vers: '    const b = null; if (!brouillonUtile(b)) return false;' },
   'etat-strict': { fichier: 'src/publier/etatTolerant.js', de: "  return { valeur: ETAT_PAR_DEFAUT, sur: true, par: 'regles',", vers: "  if (p) return { valeur: p, sur: false, par: 'ia' }; return { valeur: '', sur: false, par: 'regles'," },
@@ -72,7 +73,8 @@ function construire({ ancien = false, mutation = '' } = {}) {
   const montre = (f) => execFileSync('git', ['show', `${base}:${f}`], { cwd: RACINE, encoding: 'utf8', maxBuffer: 1 << 26 });
   const remplace = {};
   if (ancien) for (const f of ['src/enAttente/EnAttente.jsx', 'src/enAttente/FicheGuidee.jsx', 'src/publier/annonceVinted.js']) remplace[path.join(RACINE, f)] = montre(f);
-  if (mutation) { const M = MUTATIONS[mutation]; const f = path.join(RACINE, M.fichier); const t = fs.readFileSync(f, 'utf8'); if (!t.includes(M.de)) throw new Error('mutation introuvable : ' + mutation); remplace[f] = t.replace(M.de, M.vers); }
+  // Une mutation peut toucher plusieurs endroits (`et`) : la règle tenue À DEUX niveaux (la règle pure ET la garde de l'écran).
+  if (mutation) for (const M of [MUTATIONS[mutation], ...(MUTATIONS[mutation].et || [])]) { const f = path.join(RACINE, M.fichier); const t = remplace[f] || fs.readFileSync(f, 'utf8'); if (!t.includes(M.de)) throw new Error('mutation introuvable : ' + mutation); remplace[f] = t.replace(M.de, M.vers); }
   const muter = { name: 'muter', setup(b) {
     b.onResolve({ filter: /^\.\.\/App\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'app-banc.js') }));
     b.onResolve({ filter: /ecrans[\\/]Ebay\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'app-banc.js') }));
@@ -306,6 +308,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
     if (PROUVE) {
       // Le code d'avant, puis chaque mutation : chacun DOIT rougir (sur la passe qui juge sa règle).
       const essais = [['ancien', { ancien: true }, passes[0]], ...Object.keys(MUTATIONS).map((m) => [m, { mutation: m }, m === 'etat-strict' ? passes[2] : passes[0]])];
+      if (process.env.SEULES) { const garder = new Set(process.env.SEULES.split(',')); for (let i = essais.length - 1; i >= 0; i--) if (!garder.has(essais[i][0])) essais.splice(i, 1); }
       for (const [nomE, opt, p] of essais) {
         await construire(opt); rouges = 0; verts = 0;
         try { if (nomE === 'sans-deja') await passeSources(nav, p); else await passe(nav, p); } catch (err) { rouges++; }
