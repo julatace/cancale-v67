@@ -323,7 +323,7 @@ export function listePro({ facture, identite } = {}) {
   l.push({ cle: 'siret', etat: !f ? 'pas-su' : siretValide(f.siret) ? 'ok' : 'manque' });
   l.push({ cle: 'forme', etat: !f ? 'pas-su' : String(f.forme || '').trim() ? 'ok' : 'manque' });
   l.push({ cle: 'regimeTva', etat: !f ? 'pas-su' : String(f.regimeTva || '').trim() ? 'ok' : 'manque' });
-  const assujetti = f && /assujetti|normal|reel|réel|simplifi/i.test(String(f.regimeTva || '')) && !/franchise|non/i.test(String(f.regimeTva || ''));
+  const assujetti = f && /assujetti|normal|marge|reel|réel|simplifi/i.test(String(f.regimeTva || '')) && !/franchise|non/i.test(String(f.regimeTva || ''));
   if (assujetti) l.push({ cle: 'tva', etat: tvaFrValide(f.tva, f.siret) ? 'ok' : 'manque' });
   l.push({ cle: 'email', etat: !f ? 'pas-su' : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(f.email || '')) ? 'ok' : 'manque' });
   l.push({ cle: 'comptePro', etat: identite === undefined || identite === null ? 'pas-su' : identite.accountType === 'BUSINESS' ? 'ok' : 'manque' });

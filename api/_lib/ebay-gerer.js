@@ -406,6 +406,8 @@ export function creerGererEbay(d) {
     gererreglages: reglages, gererregler: regler, gererrepondrepublic: repondrePublic, gererboutique: boutique, gererrayon: rayon, gererjournal: journal,
     gerercopier: copier, gerercopies: copies, gererremettre: remettre, gererpro: pro, gerercourbe: courbe, gerertempsreponse: tempsReponseAction,
   };
+  // Une écriture chez eBay n'a lieu que sur SON toucher confirmé (`confirme: true` : la route la journalise alors, verrou de 10 min).
+  for (const k of COMMERCIALES_GERER) { const f = actions[k]; actions[k] = (b, ctx) => (b && b.confirme === true ? f(b, ctx) : Promise.resolve(echec(400, 'confirmation', 'Confirme d’abord : rien n’a été envoyé.'))); }
   return { actions, lireAnnonce };
 }
 
@@ -449,7 +451,7 @@ export async function passageGererEbay(d) {
             if (w && w.body && w.body.ok) b.retours++; else b.echecs++;
           }
         }
-        if (r.suivi) { const s = await outils.g.actions.gerersuivis({ auto: true }, ctx); if (s && s.body && s.body.ok) b.suivis += s.body.envoyes.length; }
+        if (r.suivi) { const s = await outils.g.actions.gerersuivis({ auto: true, confirme: true }, ctx); if (s && s.body && s.body.ok) b.suivis += s.body.envoyes.length; }
         if (r.encheres) {
           const a = await outils.g.actions.gererannonces({}, ctx);
           const fin = a && a.body && a.body.ok ? a.body.encheresFin : [];

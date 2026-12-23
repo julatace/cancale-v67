@@ -1,0 +1,22 @@
+/* eBay → Gérer (23 déc., lot ebay-gestion) : les jetons du natif seulement (--n-*), cibles 44 px, rien ne déborde. */
+.ebg { display: flex; flex-direction: column; gap: 24px; padding: 16px; max-width: 760px; margin: 0 auto; box-sizing: border-box; min-width: 0; }
+.ebg-feuille { display: flex; flex-direction: column; gap: 20px; padding: 4px 0 16px; min-width: 0; }
+.ebg-note, .ebg-msg { margin: 8px 16px 0; font-size: 12px; color: var(--n-texte-2, #6b6b73); line-height: 1.4; }
+.ebg-msg { font-size: 14px; color: var(--n-texte, inherit); }
+.ebg-ligne-champs { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px; align-items: center; min-width: 0; }
+.ebg-champ { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; color: var(--n-texte, inherit); min-width: 0; }
+.ebg-champ-large { display: flex; padding: 8px 16px; }
+.ebg-champ input, .ebg-select { min-height: 44px; min-width: 0; box-sizing: border-box; padding: 0 10px; border-radius: 8px; border: 1px solid var(--n-contour, #e4e4e7);
+  background: var(--n-surface, transparent); color: inherit; font: inherit; font-size: 16px; }
+.ebg-champ input { width: 72px; }
+.ebg-champ-large input { flex: 1; width: auto; }
+.ebg-select { flex: 1 1 140px; max-width: 100%; }
+.ebg-courbe { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.ebg-chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ebg-chiffres span { display: flex; flex-direction: column; font-size: 12px; color: var(--n-texte-2, #6b6b73); }
+.ebg-chiffres b { font-size: 22px; font-weight: 700; color: var(--n-texte, inherit); font-variant-numeric: tabular-nums; }
+.ebg-svg { width: 100%; height: 60px; color: var(--n-texte, currentColor); }
+.ebg-q { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; min-width: 0; }
+.ebg-q-btn { min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--n-contour, #e4e4e7); background: transparent; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.ebg-q-btn:disabled { opacity: .5; cursor: default; }
+.ebg-q-msg { flex-basis: 100%; font-size: 12px; color: var(--n-texte-2, #6b6b73); }

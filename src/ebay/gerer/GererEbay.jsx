@@ -1,0 +1,322 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  eBAY → GÉRER (23 déc. 2026, lot ebay-gestion — Julien : « lance tout », pour N'IMPORTE QUEL ARTICLE)
+// ════════════════════════════════════════════════════════════════════════════
+// Un écran, cinq groupes (gabarit « Ma journée » : un titre de groupe, des rangées, une phrase ≤ 8 mots, « Pourquoi ? ») :
+//   Prix et offres · Ventes et envois · Messages · Compte et boutique · Analyses (Tout VRM).
+// Rien n'est calculé ici : la route `gerer*` (api/_lib/ebay-gerer.js) lit chez eBay et applique les règles de
+// src/ebay/gerer/regles.js. Chaque écriture est SON toucher, confirmé (`confirme: true`, journalisé par la route).
+// Trois états partout : undefined = en cours · null = pas su · valeur. Aucune donnée d'acheteur affichée (pseudo compris).
+// ════════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { tr } from '../../i18n/index.js';
+import { appelerEbay } from '../../ebayRequetes.js';
+import { Groupe, Rangee, Feuille, Pourquoi, Actions, Glyphe } from '../../natif/index.js';
+import { EcranCalculsFerme } from '../../abonnement/ChiffreFerme.jsx';
+import { erreurEbayClaire } from '../erreursClaires.js';
+import { cfgFiche, ecouterCfg, oublierCfg, lireCfgPartagee, poserCfg, VIDE, migrerAncienne } from '../../facturePro/fiche.js';
+import { annulable, listePro, MOTIFS_RETOUR, PAYS_MAX, avisARepondre } from './regles.js';
+import './gerer.css';
+
+// Les gestes de cet écran dont le journal dit le nom (les autres : leur nom d'action, tel quel).
+const ACTIONS_LIBELLEES = new Set(['gererdegressif', 'gererdegressifarreter', 'gererrefusmini', 'gereroffres', 'gereroffrequestion', 'gerersuivis', 'gererpolitiqueport', 'gererrepondrepublic', 'gererrayon', 'gererremettre', 'gererrepondreavis']);
+const avecCompte = (p, compte) => ({ ...p, ...(compte && compte !== 'principal' ? { compte } : {}) });
+const TIRET = '—';
+export function montant(c, devise = 'EUR') {
+  if (!Number.isInteger(c)) return TIRET;
+  try { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: devise || 'EUR' }).format(c / 100); } catch (_) { return (c / 100).toFixed(2); }
+}
+const centimesDe = (s) => { const m = /^\s*(\d{1,6})(?:[.,](\d{1,2}))?\s*$/.exec(String(s == null ? '' : s)); return m ? Number(m[1]) * 100 + Number((m[2] || '0').padEnd(2, '0')) : null; };
+
+// Un appel de lecture ou d'écriture ; l'erreur rendue garde la phrase d'eBay et le geste en clair (point 45).
+function useEbay(compte, headers) {
+  return React.useCallback(async (action, corps, ecrire = false) => {
+    try { return await appelerEbay(action, avecCompte(corps || {}, compte), headers, { write: ecrire }); }
+    catch (e) { return { ok: false, error: (e && e.message) || tr('ebg.pasSu'), reason: e && e.reason }; }
+  }, [compte, headers]);
+}
+function Lecture({ etat, children }) {
+  if (etat === undefined) return <Rangee titre={tr('ebg.lecture')} indisponible attrs={{ 'data-ebg-etat': 'attente' }}/>;
+  if (etat === null || (etat && etat.ok === false)) return <Rangee titre={(etat && etat.error) || tr('ebg.pasSu')} attrs={{ 'data-ebg-etat': 'pas-su' }}/>;
+  return children(etat);
+}
+
+// ── La feuille d'UNE annonce : offres, refus au prix mini, prix dégressif, historique, copie, courbe ──────────────────────
+function FeuilleAnnonce({ a, compte, appel, confirm, calculs, onFermer, onFait }) {
+  const [hist, setHist] = React.useState(undefined);
+  const [courbe, setCourbe] = React.useState(undefined);
+  const [msg, setMsg] = React.useState('');
+  const [p2, setP2] = React.useState('5'); const [p3, setP3] = React.useState('10');
+  React.useEffect(() => { let m = true; appel('gereroffreshist', { itemId: a.itemId }).then((r) => { if (m) setHist(r && r.ok ? r.historique : r); }); return () => { m = false; }; }, [a.itemId, appel]);
+  React.useEffect(() => { if (!calculs) return undefined; let m = true; appel('gerercourbe', { itemId: a.itemId }).then((r) => { if (m) setCourbe(r && r.ok ? r.courbe : r); }); return () => { m = false; }; }, [a.itemId, appel, calculs]);
+  const geste = async (action, corps, conf) => {
+    if (conf && !(await confirm(conf))) return;
+    setMsg(tr('ebg.envoi'));
+    const r = await appel(action, { ...corps, confirme: true }, true);
+    const claire = r && !r.ok && Array.isArray(r.erreurs) && r.erreurs[0] ? erreurEbayClaire(r.erreurs[0]) : null;
+    setMsg(r && r.ok ? (r.deja ? tr('ebg.deja') : tr('ebg.fait')) : `${(r && r.error) || tr('ebg.pasSu')}${claire ? ' · ' + tr('eec.' + claire.cle + '.geste') : ''}`);
+    if (r && r.ok) onFait();
+  };
+  const fixe = /^(FixedPriceItem|StoresFixedPrice)$/.test(a.type);
+  return (
+    <Feuille ouverte onFermer={onFermer} titre={a.titre || a.itemId} attrs={{ 'data-ebg-feuille': a.itemId }}>
+      <div className="ebg-feuille">
+        <Groupe titre={tr('ebg.g.prix')}>
+          <Rangee titre={tr('ebg.prixActuel')} valeur={montant(a.prixC, a.devise)}/>
+          {fixe ? <>
+            <Rangee titre={tr('ebg.offres.on')} sousTitre={tr('ebg.offres.on.d')} onClick={() => geste('gereroffres', { itemId: a.itemId, actives: true })} fin="chevron" attrs={{ 'data-ebg-geste': 'offres-on' }}/>
+            <Rangee titre={tr('ebg.offres.off')} sousTitre={tr('ebg.offres.off.d')} onClick={() => geste('gereroffres', { itemId: a.itemId, actives: false }, { title: tr('ebg.offres.off'), desc: tr('ebg.offres.off.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} fin="chevron" attrs={{ 'data-ebg-geste': 'offres-off' }}/>
+            <Rangee titre={tr('ebg.refusMini')} sousTitre={tr('ebg.refusMini.d')} onClick={() => geste('gererrefusmini', { itemId: a.itemId }, { title: tr('ebg.refusMini'), desc: tr('ebg.refusMini.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} fin="chevron" attrs={{ 'data-ebg-geste': 'refus-mini' }}/>
+          </> : <Rangee titre={tr('ebg.pasFixe')}/>}
+          <Pourquoi>{tr('ebg.prix.pourquoi')}</Pourquoi>
+        </Groupe>
+        {fixe && (a.quantite || 0) >= 2 ? (
+          <Groupe titre={tr('ebg.g.degressif')}>
+            <div className="ebg-ligne-champs">
+              <label className="ebg-champ">{tr('ebg.deg.2')}<input inputMode="numeric" value={p2} onChange={(e) => setP2(e.target.value)} data-ebg-palier="2"/>%</label>
+              <label className="ebg-champ">{tr('ebg.deg.3')}<input inputMode="numeric" value={p3} onChange={(e) => setP3(e.target.value)} data-ebg-palier="3"/>%</label>
+            </div>
+            <Actions elements={[{ cle: 'degressif', icone: <Glyphe nom='pencil'/>, libelle: tr('ebg.deg.poser'), onClick: () => geste('gererdegressif', { itemId: a.itemId, prixVuC: a.prixC, paliers: [{ min: 2, pourcent: Number(p2) }, { min: 3, pourcent: Number(p3) }] }, { title: tr('ebg.g.degressif'), desc: tr('ebg.deg.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') }) }]}/>
+            <Pourquoi>{tr('ebg.deg.pourquoi')}</Pourquoi>
+          </Groupe>
+        ) : null}
+        <Groupe titre={tr('ebg.g.hist')}>
+          <Lecture etat={hist}>{(h) => h.total === 0 ? <Rangee titre={tr('ebg.hist.vide')}/> : <>
+            <Rangee titre={tr('ebg.hist.resume', { n: h.total, a: h.acceptees, r: h.refusees })} valeur={h.meilleureC != null ? montant(h.meilleureC) : TIRET} attrs={{ 'data-ebg-hist': h.total }}/>
+            {h.offres.slice(0, 8).map((o) => <Rangee key={o.id} titre={montant(o.prixC, o.devise || 'EUR')} valeur={tr('ebg.etat.' + o.etat)} attrs={{ 'data-ebg-offre': o.etat }}/>)}
+          </>}</Lecture>
+        </Groupe>
+        <Groupe titre={tr('ebg.g.copie')}>
+          <Rangee titre={tr('ebg.copier')} sousTitre={tr('ebg.copier.d')} onClick={() => geste('gerercopier', { itemId: a.itemId })} fin="chevron" attrs={{ 'data-ebg-geste': 'copier' }}/>
+        </Groupe>
+        {calculs ? (
+          <Groupe titre={tr('ebg.g.courbe')}>
+            <Lecture etat={courbe}>{(c) => <div className="ebg-courbe" data-ebg-courbe={c.jours.length}>
+              <div className="ebg-chiffres">
+                <span><b>{c.vues.n}{c.vues.partiel ? '+' : ''}</b>{tr('ebg.vues')}</span>
+                <span><b>{c.affichages.n}{c.affichages.partiel ? '+' : ''}</b>{tr('ebg.affichages')}</span>
+                <span><b>{c.ventes.n}{c.ventes.partiel ? '+' : ''}</b>{tr('ebg.ventesN')}</span>
+              </div>
+              <svg viewBox="0 0 300 60" className="ebg-svg" role="img" aria-label={tr('ebg.g.courbe')}>
+                {(() => { const L = c.jours.map((j) => j.vues || 0); const max = Math.max(1, ...L); return <polyline fill="none" stroke="currentColor" strokeWidth="2" points={L.map((v, i) => `${(i / Math.max(1, L.length - 1)) * 300},${58 - (v / max) * 54}`).join(' ')}/>; })()}
+              </svg>
+            </div>}</Lecture>
+          </Groupe>
+        ) : null}
+        {msg ? <p className="ebg-msg" role="status" data-ebg-msg="">{msg}</p> : null}
+      </div>
+    </Feuille>
+  );
+}
+
+// ── La feuille des réglages : suivi auto, enchères, retour auto (éteint par défaut) ─────────────────────────────────────
+function FeuilleReglages({ reglages, appel, onFermer, onFait }) {
+  const [r, setR] = React.useState(reglages);
+  const [max, setMax] = React.useState(reglages.retour.montantMaxC != null ? String(reglages.retour.montantMaxC / 100) : '');
+  const [msg, setMsg] = React.useState('');
+  const poser = (x) => setR((v) => ({ ...v, ...x }));
+  const motif = (m) => setR((v) => ({ ...v, retour: { ...v.retour, motifs: v.retour.motifs.includes(m) ? v.retour.motifs.filter((y) => y !== m) : [...v.retour.motifs, m] } }));
+  const enregistrer = async () => {
+    const corps = { ...r, retour: { ...r.retour, montantMaxC: centimesDe(max) } };
+    const x = await appel('gererregler', { reglages: corps }, true);
+    setMsg(x && x.ok ? tr('ebg.fait') : (x && x.error) || tr('ebg.pasSu'));
+    if (x && x.ok) onFait(x.reglages);
+  };
+  return (
+    <Feuille ouverte onFermer={onFermer} titre={tr('ebg.reglages')} attrs={{ 'data-ebg-feuille': 'reglages' }}>
+      <div className="ebg-feuille">
+        <Groupe titre={tr('ebg.g.auto')}>
+          <Rangee titre={tr('ebg.r.suivi')} interrupteur={{ actif: r.suivi, onChange: (v) => poser({ suivi: v }), libelle: tr('ebg.r.suivi'), attrs: { 'data-ebg-reglage': 'suivi' } }}/>
+          <Rangee titre={tr('ebg.r.encheres')} interrupteur={{ actif: r.encheres, onChange: (v) => poser({ encheres: v }), libelle: tr('ebg.r.encheres'), attrs: { 'data-ebg-reglage': 'encheres' } }}/>
+          <Rangee titre={tr('ebg.r.retour')} interrupteur={{ actif: r.retour.actif, onChange: (v) => setR((x) => ({ ...x, retour: { ...x.retour, actif: v } })), libelle: tr('ebg.r.retour'), attrs: { 'data-ebg-reglage': 'retour' } }}/>
+          <Pourquoi>{tr('ebg.r.pourquoi')}</Pourquoi>
+        </Groupe>
+        {r.retour.actif ? (
+          <Groupe titre={tr('ebg.g.retour')}>
+            {MOTIFS_RETOUR.map((m) => <Rangee key={m} titre={tr('ebg.motif.' + m)} interrupteur={{ actif: r.retour.motifs.includes(m), onChange: () => motif(m), libelle: tr('ebg.motif.' + m), attrs: { 'data-ebg-motif': m } }}/>)}
+            <label className="ebg-champ ebg-champ-large">{tr('ebg.r.max')}<input inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} data-ebg-max=""/>€</label>
+          </Groupe>
+        ) : null}
+        <Actions elements={[{ cle: 'enregistrer', icone: <Glyphe nom='check'/>, libelle: tr('ebg.enregistrer'), plein: true, onClick: enregistrer }]}/>
+        {msg ? <p className="ebg-msg" role="status">{msg}</p> : null}
+      </div>
+    </Feuille>
+  );
+}
+
+// ── La feuille « port par pays » (24) : un tarif national + 5 pays au plus, jamais 0 (l'acheteur paie le port, §2.8) ────
+function FeuillePort({ appel, confirm, onFermer }) {
+  const [services, setServices] = React.useState(undefined);
+  const [nom, setNom] = React.useState('VRM');
+  const [nat, setNat] = React.useState({ service: '', prix: '' });
+  const [pays, setPays] = React.useState([]);
+  const [msg, setMsg] = React.useState('');
+  React.useEffect(() => { let m = true; appel('gererpolitiques', { services: true }).then((r) => { if (m) setServices(r && r.ok ? r.services || null : null); }); return () => { m = false; }; }, [appel]);
+  const nationaux = (services || []).filter((s) => !s.international), inter = (services || []).filter((s) => s.international);
+  const creer = async () => {
+    const corps = { nom, national: { service: nat.service, prix: centimesDe(nat.prix) }, pays: pays.map((p) => ({ code: p.code.toUpperCase(), service: p.service, prix: centimesDe(p.prix) })) };
+    if (!(await confirm({ title: tr('ebg.port'), desc: tr('ebg.port.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') }))) return;
+    const r = await appel('gererpolitiqueport', { ...corps, confirme: true }, true);
+    setMsg(r && r.ok ? tr('ebg.fait') : (r && r.error) || tr('ebg.pasSu'));
+  };
+  const choix = (l, v, f) => <select value={v} onChange={(e) => f(e.target.value)} className="ebg-select"><option value="">{tr('ebg.service')}</option>{l.map((s) => <option key={s.code} value={s.code}>{s.nom || s.code}</option>)}</select>;
+  return (
+    <Feuille ouverte onFermer={onFermer} titre={tr('ebg.port')} attrs={{ 'data-ebg-feuille': 'port' }}>
+      <div className="ebg-feuille">
+        <Lecture etat={services === undefined ? undefined : services === null ? null : { ok: true }}>{() => <>
+          <Groupe titre={tr('ebg.port.national')}>
+            <label className="ebg-champ ebg-champ-large">{tr('ebg.port.nom')}<input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={64}/></label>
+            <div className="ebg-ligne-champs">{choix(nationaux, nat.service, (v) => setNat({ ...nat, service: v }))}<label className="ebg-champ"><input inputMode="decimal" value={nat.prix} onChange={(e) => setNat({ ...nat, prix: e.target.value })} placeholder="0,00" data-ebg-port="national"/>€</label></div>
+          </Groupe>
+          <Groupe titre={tr('ebg.port.pays')}>
+            {pays.map((p, i) => <div key={i} className="ebg-ligne-champs">
+              <label className="ebg-champ"><input value={p.code} maxLength={2} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))} placeholder="DE" aria-label={tr('ebg.port.code')}/></label>
+              {choix(inter, p.service, (v) => setPays(pays.map((x, j) => (j === i ? { ...x, service: v } : x))))}
+              <label className="ebg-champ"><input inputMode="decimal" value={p.prix} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, prix: e.target.value } : x)))} placeholder="0,00"/>€</label>
+            </div>)}
+            {pays.length < PAYS_MAX ? <Rangee titre={tr('ebg.port.ajouter')} onClick={() => setPays([...pays, { code: '', service: '', prix: '' }])} fin="chevron" attrs={{ 'data-ebg-geste': 'pays-ajouter' }}/> : null}
+            <Pourquoi>{tr('ebg.port.pourquoi')}</Pourquoi>
+          </Groupe>
+          <Actions elements={[{ cle: 'port', icone: <Glyphe nom='plus'/>, libelle: tr('ebg.port.creer'), plein: true, onClick: creer }]}/>
+        </>}</Lecture>
+        {msg ? <p className="ebg-msg" role="status">{msg}</p> : null}
+      </div>
+    </Feuille>
+  );
+}
+
+// La fiche « Ma facture » (src/facturePro/fiche.js, la MÊME lecture partagée que Factures) : undefined · null · objet.
+function useFiche(deps) {
+  const [cfg, setCfg] = React.useState(cfgFiche());
+  React.useEffect(() => {
+    ecouterCfg(setCfg);
+    if (deps && (cfgFiche() === undefined || cfgFiche() === null)) lireCfgPartagee(deps).then((d) => poserCfg(d === null || d === undefined ? null : { ...VIDE, ...migrerAncienne(d) })).catch(() => poserCfg(null));
+    return () => { oublierCfg(setCfg); };
+  }, [deps]);
+  return deps ? cfg : null;
+}
+
+// ── L'ÉCRAN ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// `depsFacture` : de quoi lire la fiche « Ma facture » (DEPS_FACTURE de l'app).
+export default function GererEbay({ compte = 'principal', headers, confirm, calculs = false, depsFacture = null, domaine = 'www.ebay.fr' }) {
+  const appel = useEbay(compte, headers);
+  const facture = useFiche(depsFacture);
+  const [annonces, setAnnonces] = React.useState(undefined);
+  const [reglages, setReglages] = React.useState(undefined);
+  const [politiques, setPolitiques] = React.useState(undefined);
+  const [boutique, setBoutique] = React.useState(undefined);
+  const [journal, setJournal] = React.useState(undefined);
+  const [copies, setCopies] = React.useState(undefined);
+  const [avis, setAvis] = React.useState(undefined);
+  const [identite, setIdentite] = React.useState(undefined);
+  const [temps, setTemps] = React.useState(undefined);
+  const [ouverte, setOuverte] = React.useState(null);
+  const [feuille, setFeuille] = React.useState('');
+  const [msg, setMsg] = React.useState('');
+  const [tour, setTour] = React.useState(0);
+  const relire = () => setTour((t) => t + 1);
+
+  React.useEffect(() => {
+    let m = true;
+    const lire = (action, set, f = (r) => r) => appel(action, {}).then((r) => { if (m) set(r && r.ok ? f(r) : r || null); });
+    lire('gererannonces', setAnnonces); lire('gererreglages', setReglages, (r) => r.reglages);
+    lire('gererpolitiques', setPolitiques, (r) => r.politiques); lire('gererboutique', setBoutique, (r) => ({ boutique: r.boutique }));
+    lire('gererjournal', setJournal, (r) => r.journal); lire('gerercopies', setCopies, (r) => r.copies);
+    lire('gereravis', setAvis, (r) => r.avis); lire('gererpro', setIdentite, (r) => r.identite);
+    if (calculs) lire('gerertempsreponse', setTemps);
+    return () => { m = false; };
+  }, [appel, calculs, tour]);
+
+  const geste = async (action, corps, conf) => {
+    if (conf && !(await confirm(conf))) return;
+    setMsg(tr('ebg.envoi'));
+    const r = await appel(action, { ...corps, confirme: true }, true);
+    setMsg(r && r.ok ? (r.deja ? tr('ebg.deja') : action === 'gerersuivis' ? tr('ebg.suivis.n', { n: (r.envoyes || []).length }) : tr('ebg.fait')) : (r && r.error) || tr('ebg.pasSu'));
+    if (r && r.ok) relire();
+  };
+  const repondreAvis = async (a) => {
+    const t = typeof window !== 'undefined' ? window.prompt(tr('ebg.avis.repondre'), '') : '';
+    if (!t || !t.trim()) return;
+    geste('gererrepondreavis', { feedbackId: a.id, texte: t.trim() }, { title: tr('ebg.avis.repondre'), desc: tr('ebg.avis.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') });
+  };
+  const rayon = async (quoi, r) => {
+    const nom = typeof window !== 'undefined' ? window.prompt(tr(quoi === 'ajouter' ? 'ebg.rayon.ajouter' : 'ebg.rayon.renommer'), r ? r.nom : '') : '';
+    if (!nom || !nom.trim()) return;
+    geste('gererrayon', { quoi, rayonId: r ? r.id : null, nom: nom.trim() });
+  };
+  const pro = listePro({ facture: facture ? { siret: facture.siret, forme: facture.forme, regimeTva: facture.tva_regime, tva: facture.tva, email: facture.email } : facture, identite });
+  const liste = annonces && annonces.ok ? annonces.annonces : [];
+  const encheres = annonces && annonces.ok ? annonces.encheresFin : [];
+  const aRepondre = Array.isArray(avis) ? avisARepondre(avis) : null;
+
+  return (
+    <div className="ebg" data-ebg-ecran="" data-ebg-compte={compte}>
+      <Groupe titre={tr('ebg.g.annonces')} attrs={{ 'data-ebg-groupe': 'prix' }}>
+        <Lecture etat={annonces}>{() => liste.length ? liste.slice(0, 50).map((a) => (
+          <Rangee key={a.itemId} titre={a.titre || a.itemId} sousTitre={a.encheres != null ? tr('ebg.encheresN', { n: a.encheres }) : (a.quantite != null ? tr('ebg.quantite', { n: a.quantite }) : '')}
+            valeur={montant(a.prixC, a.devise)} fin="chevron" onClick={() => setOuverte(a)} attrs={{ 'data-ebg-annonce': a.itemId }}/>
+        )) : <Rangee titre={tr('ebg.annonces.vide')}/>}</Lecture>
+        {annonces && annonces.ok && !annonces.complet ? <p className="ebg-note">{tr('ebg.annonces.partiel')}</p> : null}
+        <Pourquoi>{tr('ebg.annonces.pourquoi')}</Pourquoi>
+      </Groupe>
+
+      <Groupe titre={tr('ebg.g.ventes')} attrs={{ 'data-ebg-groupe': 'ventes' }}>
+        <Rangee titre={tr('ebg.suivis')} sousTitre={tr('ebg.suivis.d')} fin="chevron" onClick={() => geste('gerersuivis', {}, { title: tr('ebg.suivis'), desc: tr('ebg.suivis.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} attrs={{ 'data-ebg-geste': 'suivis' }}/>
+        {encheres.map((x) => <Rangee key={x.itemId} titre={x.titre} sousTitre={tr('ebg.enchereFin', { n: x.minutes })} valeur={x.encheres == null ? TIRET : String(x.encheres)} attrs={{ 'data-ebg-enchere': x.itemId }}/>)}
+        <Rangee titre={tr('ebg.reglages')} valeur={reglages && !reglages.error ? (reglages.retour && reglages.retour.actif ? tr('ebg.retourAuto') : TIRET) : TIRET} fin="chevron" onClick={() => reglages && !reglages.error && setFeuille('reglages')} indisponible={!reglages || !!reglages.error} attrs={{ 'data-ebg-geste': 'reglages' }}/>
+        <Rangee titre={tr('ebg.port')} fin="chevron" onClick={() => setFeuille('port')} attrs={{ 'data-ebg-geste': 'port' }}/>
+        <Lecture etat={politiques}>{(p) => <>
+          {['expedition', 'paiement', 'retour'].map((k) => <Rangee key={k} titre={tr('ebg.pol.' + k)} valeur={Array.isArray(p[k]) ? String(p[k].length) : TIRET} sousTitre={Array.isArray(p[k]) ? p[k].map((x) => x.nom).slice(0, 3).join(' · ') : ''} attrs={{ 'data-ebg-politique': k }}/>)}
+        </>}</Lecture>
+        <Pourquoi>{tr('ebg.ventes.pourquoi')}</Pourquoi>
+      </Groupe>
+
+      <Groupe titre={tr('ebg.g.messages')} attrs={{ 'data-ebg-groupe': 'messages' }}>
+        <Lecture etat={avis === undefined ? undefined : aRepondre === null ? avis : { ok: true }}>{() => aRepondre.length ? aRepondre.slice(0, 10).map((a) => (
+          <Rangee key={a.id} titre={a.texte || a.titre} sousTitre={tr('ebg.avis.' + a.type)} fin="chevron" onClick={() => repondreAvis(a)} attrs={{ 'data-ebg-avis': a.type }}/>
+        )) : <Rangee titre={tr('ebg.avis.aucun')} attrs={{ 'data-ebg-avis': '0' }}/>}</Lecture>
+        <Rangee titre={tr('ebg.bloques')} href={`https://${domaine}/bmgt/BuyerBlock`} fin="chevron" attrs={{ 'data-ebg-lien': 'bloques' }}/>
+        <Rangee titre={tr('ebg.revision')} href={`https://${domaine}/fdbk/feedback_revision_request`} fin="chevron" attrs={{ 'data-ebg-lien': 'revision' }}/>
+        <Pourquoi>{tr('ebg.messages.pourquoi')}</Pourquoi>
+      </Groupe>
+
+      <Groupe titre={tr('ebg.g.compte')} attrs={{ 'data-ebg-groupe': 'compte' }}>
+        <Lecture etat={boutique}>{(b) => b.boutique ? <>
+          <Rangee titre={b.boutique.nom || tr('ebg.boutique')} href={b.boutique.url || ''} fin="chevron" attrs={{ 'data-ebg-boutique': '1' }}/>
+          {b.boutique.rayons.map((r) => <Rangee key={r.id} titre={'\u2003'.repeat(r.niveau) + r.nom} fin="chevron" onClick={() => rayon('renommer', r)} attrs={{ 'data-ebg-rayon': r.id }}/>)}
+          <Rangee titre={tr('ebg.rayon.ajouter')} fin="chevron" onClick={() => rayon('ajouter')} attrs={{ 'data-ebg-geste': 'rayon-ajouter' }}/>
+        </> : <Rangee titre={tr('ebg.boutique.aucune')} attrs={{ 'data-ebg-boutique': '0' }}/>}</Lecture>
+        <Rangee titre={tr('ebg.pro')} valeur={pro.manque ? tr('ebg.pro.manque', { n: pro.manque }) : pro.pasSu ? TIRET : tr('ebg.pro.ok')} attrs={{ 'data-ebg-pro': pro.manque }}/>
+        {pro.lignes.filter((l) => l.etat !== 'ok').map((l) => <Rangee key={l.cle} titre={tr('ebg.pro.' + l.cle)} valeur={l.etat === 'manque' ? tr('ebg.manque') : TIRET} attrs={{ 'data-ebg-pro-ligne': l.cle, 'data-ebg-pro-etat': l.etat }}/>)}
+        <Lecture etat={copies}>{(c) => c.map((x) => <Rangee key={x.itemId} titre={x.titre || x.itemId} sousTitre={tr('ebg.copie')} valeur={montant(x.prixC)} fin="chevron"
+          onClick={() => geste('gererremettre', { itemId: x.itemId }, { title: tr('ebg.remettre'), desc: tr('ebg.remettre.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} attrs={{ 'data-ebg-copie': x.itemId }}/>)}</Lecture>
+        <Pourquoi>{tr('ebg.compte.pourquoi')}</Pourquoi>
+      </Groupe>
+
+      <Groupe titre={tr('ebg.g.journal')} attrs={{ 'data-ebg-groupe': 'journal' }}>
+        <Lecture etat={journal}>{(j) => j.length ? j.slice(0, 15).map((e) => {
+          const inv = annulable(e);
+          return <Rangee key={e.id} titre={ACTIONS_LIBELLEES.has(e.action) ? tr('ebg.action.' + e.action) : e.action} sousTitre={e.entityId}
+            valeur={tr('ebg.j.' + (['reussi', 'echec', 'en_cours', 'incertain'].includes(e.etat) ? e.etat : 'autre'))}
+            actions={inv ? [{ cle: 'annuler', libelle: tr('ebg.annuler'), onClick: () => geste(inv.action, inv.corps, { title: tr('ebg.annuler'), desc: tr('ebg.annuler.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') }) }] : null}
+            attrs={{ 'data-ebg-journal': e.action, 'data-ebg-annulable': inv ? '1' : '0' }}/>;
+        }) : <Rangee titre={tr('ebg.journal.vide')}/>}</Lecture>
+        <Pourquoi>{tr('ebg.journal.pourquoi')}</Pourquoi>
+      </Groupe>
+
+      <Groupe titre={tr('ebg.g.analyses')} attrs={{ 'data-ebg-groupe': 'analyses' }}>
+        {!calculs ? <EcranCalculsFerme ecran="ebay-gerer"/> : <Lecture etat={temps}>{(t) => t.temps ? <>
+          <Rangee titre={tr('ebg.temps')} valeur={t.temps.medianeH == null ? TIRET : tr('ebg.heures', { n: String(t.temps.medianeH).replace('.', ',') })} attrs={{ 'data-ebg-temps': t.temps.medianeH == null ? '' : String(t.temps.medianeH) }}/>
+          <Rangee titre={tr('ebg.temps.sous24')} valeur={`${t.temps.sous24h} / ${t.temps.n}`}/>
+          <Rangee titre={tr('ebg.temps.attente')} valeur={String(t.temps.sansReponse24h)}/>
+          {!t.complet ? <p className="ebg-note">{tr('ebg.temps.partiel')}</p> : null}
+        </> : <Rangee titre={tr('ebg.pasSu')}/>}</Lecture>}
+        <Pourquoi>{tr('ebg.analyses.pourquoi')}</Pourquoi>
+      </Groupe>
+
+      {msg ? <p className="ebg-msg" role="status" data-ebg-msg="">{msg}</p> : null}
+      {ouverte ? <FeuilleAnnonce a={ouverte} compte={compte} appel={appel} confirm={confirm} calculs={calculs} onFermer={() => setOuverte(null)} onFait={relire}/> : null}
+      {feuille === 'reglages' && reglages && !reglages.error ? <FeuilleReglages reglages={reglages} appel={appel} onFermer={() => setFeuille('')} onFait={(r) => { setReglages(r); }}/> : null}
+      {feuille === 'port' ? <FeuillePort appel={appel} confirm={confirm} onFermer={() => setFeuille('')}/> : null}
+    </div>
+  );
+}
