@@ -192,6 +192,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
     de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
   },
+  'achats-detail-net': {
+    en: ['Your purchases and sales, one by one', 'Totals and analyses: in Tout VRM.'],
+    es: ['Tus compras y ventas, una a una', 'Sumas y análisis: en Tout VRM.'],
+    it: ['Acquisti e vendite, uno per uno', 'Totali e analisi: in Tout VRM.'],
+    de: ['Deine Käufe und Verkäufe, einzeln', 'Summen und Analysen: in Tout VRM.'],
+  },
   'retraits-ou-aller': {
     en: ['To pick up: where to go, the QR', 'Directions, tracking, “Show the QR”, estimated date.'],
     es: ['Por recoger: adónde ir, el QR', 'Cómo llegar, seguimiento, «Mostrar el QR», fecha estimada.'],

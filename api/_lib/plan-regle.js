@@ -134,7 +134,13 @@ export const PLATEFORMES_GRATUIT = Object.freeze(['vinted']);
 // (19 déc., coordinateur) LA PLATEFORME D'UNE SOURCE DE LECTURE. Kops, V-Tools, « l'outil » de ses comptes
 // d'achat ne lisent que des comptes VINTED : ils sont rangés sous Vinted, jamais une plateforme à part (un
 // Solo « Vinted » a tous ses comptes Vinted, y compris ceux vus par Kops ou V-Tools). Inconnu ⇒ `null`.
-const SOURCES_VINTED = Object.freeze(['vinted', 'kops', 'vtools', 'v-tools', 'outil']);
+// (23 déc.) Les sources « bots d'achat » : des outils tiers qui lisent des comptes VINTED (Kops, V-Tools, Souk ; un bot
+// ajouté demain s'ajoute ICI). Les achats lus DIRECTEMENT sur Vinted ne sont pas des bots : ouverts à toutes les offres.
+export const BOTS_ACHAT = Object.freeze(['kops', 'vtools', 'souk']);
+export const NOMS_BOTS = Object.freeze({ kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' });
+export const estBotAchat = (s) => { const k = String(s == null ? '' : s).trim().toLowerCase().replace(/^v-tools$/, 'vtools'); return BOTS_ACHAT.includes(k); };
+// (23 déc.) Chaque bot d'achat (`BOTS_ACHAT`, Souk compris) lit des comptes Vinted.
+const SOURCES_VINTED = Object.freeze(['vinted', ...BOTS_ACHAT, 'v-tools', 'outil']);
 export function plateformeDe(source) {
   const s = String(source == null ? '' : source).trim().toLowerCase();
   if (SOURCES_VINTED.includes(s)) return 'vinted';
@@ -351,11 +357,6 @@ export const OFFRE_MINIMALE = Object.freeze({
   leboncoin: PLAN_ILLIMITE,        // quand ils ouvriront
   vestiaire: PLAN_ILLIMITE,
 });
-// (23 déc.) Les sources « bots d'achat » : des outils tiers qui lisent des comptes VINTED (Kops, V-Tools, Souk ; un bot
-// ajouté demain s'ajoute ICI). Les achats lus DIRECTEMENT sur Vinted ne sont pas des bots : ouverts à toutes les offres.
-export const BOTS_ACHAT = Object.freeze(['kops', 'vtools', 'souk']);
-export const NOMS_BOTS = Object.freeze({ kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' });
-export const estBotAchat = (s) => { const k = String(s == null ? '' : s).trim().toLowerCase().replace(/^v-tools$/, 'vtools'); return BOTS_ACHAT.includes(k); };
 // La fonction est-elle ouverte à ce plan ? Plan `null` (pas su, paiements pas ouverts) ⇒ oui : « pas su » ne bride
 // jamais un abonné. Fonction inconnue ⇒ non (liste fermée).
 export function offreOuvre(plan, fonction) {
