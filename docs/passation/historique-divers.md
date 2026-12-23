@@ -4311,3 +4311,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, offres §3, taille)
 - **22 déc. · IA cinq idées + vendu sur un compte Vinted ⇒ masqué sur ses autres comptes Vinted (identité seulement)** : format de colis (réglage Paramètres, le plus petit par défaut), vérifier, relancer + diagnostic, publié deux fois, lots + remise apprise (éteinte) · `docs/passation/2026-12-22-ia-cinq-idees.md` (branchements en tête) · geste : aucun.
+### Déplacé de CLAUDE.md §9 le 22 déc. (taille)
+- **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
+
+### Lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc. (train app 6, budget-stable, taille)
+- **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
