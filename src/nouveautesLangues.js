@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'guides-premiere-fois': {
+    en: ['A guide, the first time', 'On the real button, only once. “Show again” in Settings.'],
+    es: ['Una guía, la primera vez', 'En el botón real, una sola vez. «Volver a ver» en Ajustes.'],
+    it: ['Una guida, la prima volta', 'Sul vero pulsante, una sola volta. «Rivedi» nelle Impostazioni.'],
+    de: ['Eine Anleitung, beim ersten Mal', 'Am echten Knopf, nur einmal. „Erneut zeigen“ in den Einstellungen.'],
+  },
   'parcours-inconnu': {
     en: ['Clearer first steps', 'Each plan has its button; the AI says where it works.'],
     es: ['Primeros pasos más claros', 'Cada plan tiene su botón; la IA dice dónde funciona.'],
