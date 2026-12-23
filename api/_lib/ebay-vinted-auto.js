@@ -49,11 +49,12 @@ const ID_VINTED = /^\d{1,15}$/;
 // `lireP(chemin)` : les lignes de CE vendeur (le filtre `owner` est posé par l'appelant) ou `undefined` (pas su).
 export async function lectureVinted(lireP, maintenant = Date.now()) {
   if (typeof lireP !== 'function') return undefined;
-  const [L, P, S, M] = await Promise.all([
+  const [L, P, S, M, RF] = await Promise.all([
     lireP('app_data?id=like.harvest_%25_listings&select=id,cap:data->>capturedAt,items:data->payload->items'),
     lireP('app_data?id=like.harvest_%25_enligne&select=id,cap:data->>capturedAt,complet:data->complet,ids:data->ids,items:data->items'),
     lireP('app_data?id=like.harvest_%25_supprimees&select=id,ids:data->ids'),
     lireP('app_data?id=eq.main&select=fiches:data->vinted_annonce_numeros,masques:data->vinted_accounts_hidden,agent:data->vrm_agent_publier,corr:data->vrm_correspondances,defaut:data->vrm_ebay_publication_defaut,liv:data->vrm_ebay_livraison,cleMarque:data->vrm_cle_marque->>cle'),
+    Promise.resolve().then(() => lireP('app_data?id=eq.vrm_prix_ref&select=refs:data->refs')).catch(() => null),   // (23 déc.) le prix de référence (base de SA règle générale)
   ]);
   if (!Array.isArray(L) || !Array.isArray(S) || !Array.isArray(M)) return undefined;
   const m0 = M[0] || {};
@@ -75,6 +76,7 @@ export async function lectureVinted(lireP, maintenant = Date.now()) {
   const masques = json(m0.masques);
   return {
     comptes: [...parCompte.entries()].map(([uid, res]) => ({ uid, res })),
+    prixRefs: Array.isArray(RF) && RF[0] && RF[0].refs && typeof RF[0].refs === 'object' ? json(RF[0].refs) : null,
     fiches: fiches || {},
     masques: Array.isArray(masques) ? masques.map(String) : [],
     agent: m0.agent == null ? null : json(m0.agent),
@@ -218,7 +220,7 @@ export async function etapeVintedVersEbay(k, h) {
     }
     const vd = venduDepuis(ventes, num, luDe.get(String(cand.uid)));
     if (vd !== false) { await saute('vinted', id, num, vd === undefined ? 'ventes-pas-sues' : 'vendue-depuis'); continue; }
-    const px = prixPourEbay({ prix: item.price, pct: R.vinted.pct, planchers: k.planchers, num, maintenant: t, choix: k.choixPrix || null });   // (22 déc.) SON choix de prix eBay
+    const px = prixPourEbay({ prix: item.price, pct: R.vinted.pct, planchers: k.planchers, num, maintenant: t, choix: k.choixPrix || null, prixRefs: lu.prixRefs, cleRef: 'vinted:' + String(id) });   // (22 déc.) SON choix de prix eBay
     if (!px.ok) { await saute('vinted', id, num, px.raison, { plancherC: px.plancherC }); continue; }
     const det = obj(details[id]) || null;
     if (!det || !String(det.description || '').trim()) { await saute('vinted', id, num, 'description-pas-lue'); continue; }

@@ -71,7 +71,7 @@ const projette = (r, sel) => {
 // Planchers : N°41 prix mini 80 € ; N°42 achat 50 € (⇒ 55 €) ; N°61 rien.
 const remettreBase = (plus = {}) => {
   lignes = [{ owner: J, id: 'ebay_tokens', data: { refresh_token: 'rt-de-J', saved_at: 1 } },
-    { owner: J, id: 'main', data: { vrm_planchers_ebay: { v: 1, at: T0 - 3600000, parNum: { 41: [8000, null], 42: [null, 5000] }, presents: [], presentsAt: T0 }, ...plus } }];
+    { owner: J, id: 'main', data: { vrm_planchers_ebay: { v: 1, at: T0 - 3600000, parNum: { 41: [8000, null], 42: [null, 5000] }, regle: { v: 1, pct: 92 }, presents: [], presentsAt: T0 }   /* (23 déc.) SA règle générale ; l'achat n'est plus un plancher */, ...plus } }];
 };
 
 // ── le faux eBay ──
@@ -244,10 +244,10 @@ const tousLesCorps = [];
     dit(r4.code === 409 && r4.j.reason === 'en-cours' && !ecrit(r4).length, 'une recréation « incertaine » de moins de 24 h ⇒ rien n’est terminé une 2e fois', JSON.stringify(r4.j));
   });
 
-  await essaie('D. aperçu : 60 € −10 % passerait sous le plancher (achat 50 € + 10 %)', async () => {
+  await essaie('D. aperçu : 60 € −10 % passerait sous le plancher (SA règle 92 % ⇒ 56 €)', async () => {
     remettreBase(); remettreEbay();
     const a = await app({ action: 'groupelire', itemId: '130000000002', changes: { prix: { mode: 'pct', valeur: '-10' } } });
-    dit(a.code === 200 && !a.j.ligne.ok && a.j.ligne.refus[0].raison === 'sous-plancher' && a.j.annonce.plancherC === 5500 && !ecrit(a).length, 'aperçu : 54 € < 55 € ⇒ la ligne est refusée et dite, rien envoyé', JSON.stringify(a.j));
+    dit(a.code === 200 && !a.j.ligne.ok && a.j.ligne.refus[0].raison === 'sous-plancher' && a.j.annonce.plancherC === 5600 && !ecrit(a).length, 'aperçu : 54 € < 56 € ⇒ la ligne est refusée et dite, rien envoyé', JSON.stringify(a.j));
   });
 
   await essaie('E. Modifier plusieurs (route)', async () => {
