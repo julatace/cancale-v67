@@ -17,6 +17,8 @@ import { AdminComptes } from './AdminComptes.jsx';
 import { BlocVinted } from '../admin/BlocVinted.jsx';   // (22 déc.) « Vinted a changé ? » : en tête, propriétaire seul (la route refuse tout autre compte)
 // (7 déc., Administration lot 3) « Tout ce qui se passe » : chargé À LA DEMANDE (son propre morceau, rien au démarrage).
 const AdminActivite = lazySur(() => import('./AdminActivite.jsx'));
+// (23 déc.) « Extension chez les clients » : interrupteurs, version par étapes, retour, pannes (src/admin/BlocExtension.jsx), à la demande.
+const BlocExtension = lazySur(() => import('../admin/BlocExtension.jsx'));
 // (1er déc., lot tableau-entreprise) Tout texte par tr() (cinq langues, src/i18n/langues/*/tableauEntreprise.js) ;
 // inscrits du jour / de la semaine / du mois, passages en payant et départs (refaits depuis Stripe),
 // taux de conversion essai → payant, revenu récurrent calculé sur la base quand Stripe ne se lit pas.
@@ -147,6 +149,7 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
       </header>
       {/* (22 déc.) « Vinted a changé ? » EN TÊTE : « Tout est normal » ou les changements en cours (api/_lib/admin-vinted.js). */}
       <BlocVinted entetes={entetes} fetcher={fetcher}/>
+      <React.Suspense fallback={null}><BlocExtension entetes={entetes} fetcher={fetcher}/></React.Suspense>
       {/* (22 déc.) Pilotage et Technique et statistiques, joignables d'ici (deux rubriques voisines de Paramètres). */}
       {ouvrirReglage ? (
         <nav aria-label={tr('vig.aller')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }} data-adm-aller="">

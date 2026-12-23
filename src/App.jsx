@@ -16379,7 +16379,11 @@ function ChiffreConseilExtension() {
   // (10 déc., lot « Pop-ups v4 ») En retard ⇒ le dialogue v4 « Mets ton extension à jour » (src/MajExtension.jsx, chargé à la demande :
   // rien au démarrage), une fois par jour au plus ; la règle d'état reste celle-ci (`extEstEnRetard`).
   const retard = extEstEnRetard(ext);
-  return <><ChiffreConseil cle="coque.extension" valeur={!ext.on ? 'absente' : retard ? 'retard' : 'ok'}/>{retard ? <React.Suspense fallback={null}><MajExtensionDiff enRetard version={ext.v || ''} attendue={EXT_ATTENDUE}/></React.Suspense> : null}</>;
+  // (23 déc., pilotage de l'extension) Monté dès que l'extension est là (pas seulement en retard) : il lit, à la demande et
+  // après l'app, la version proposée à tous et un éventuel RETOUR à la version d'avant (src/extension/pilotageRegle.js).
+  const uidP = (AUTH.user && AUTH.user.id) || '';
+  const proprio = (PROPRIO_ETAT.uid === uidP && PROPRIO_ETAT.v === true) || proprietaireMemorise(uidP) === true;
+  return <><ChiffreConseil cle="coque.extension" valeur={!ext.on ? 'absente' : retard ? 'retard' : 'ok'}/>{ext.on && ext.v ? <React.Suspense fallback={null}><MajExtensionDiff enRetard={retard} version={ext.v || ''} attendue={EXT_ATTENDUE} proprio={proprio}/></React.Suspense> : retard ? <React.Suspense fallback={null}><MajExtensionDiff enRetard version={ext.v || ''} attendue={EXT_ATTENDUE}/></React.Suspense> : null}</>;
 }
 const MajExtensionDiff = lazySur(() => import('./MajExtension.jsx'));
 // (11 déc., robot-conseiller) Le robot qui conseille : src/conseils/LigneConseil.jsx, chargé à la demande (rien au démarrage).

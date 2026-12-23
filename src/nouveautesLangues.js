@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'extension-pilotage': {
+    en: ['Admin: steer your customers’ extension', 'Switch a feature off, choose the version, see failures.'],
+    es: ['Administración: pilotar la extensión de clientes', 'Corta una función, elige la versión, mira los fallos.'],
+    it: ['Amministrazione: guida l’estensione dei clienti', 'Spegni una funzione, scegli la versione, vedi i guasti.'],
+    de: ['Verwaltung: Erweiterung der Kunden steuern', 'Funktion abschalten, Version wählen, Störungen sehen.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],
