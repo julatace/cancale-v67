@@ -3,8 +3,8 @@
 //  poster un article… toute la publication peut être 100 % autonome »). Règle PURE, exécutée par scripts/audit-publier-seul.cjs.
 //   · UN réglage PAR COMPTE (`vrm_publier_reglages.seul`, ['vinted:123']), ÉTEINT par défaut, rangé dans Réglages → Mise en
 //     ligne, écrit sur SON toucher seulement.
-//   · À partir de l'offre à 20 € (Tout VRM, et Illimité) : `publierSeulDansOffre`, LA porte de plan (comme le filigrane) ;
-//     Gratuit et Extension 10 € ⇒ jamais ; réponse du serveur pas lue ⇒ jamais (pas su ≠ oui).
+//   · L'offre qui ouvre l'IA (`iaPermise` : 19,99 €, 24,99 €, ancien solo, propriétaire) : `publierSeulDansOffre` ;
+//     Gratuit et 9,99 € ⇒ jamais ; réponse du serveur pas lue ⇒ jamais (pas su ≠ oui).
 //   · Allumé, VRM publie SANS validation seulement quand TOUS les champs obligatoires sont lus ou remplis (`manquesDepot`),
 //     sans doute en attente (la question du plan d'annonce), ET que le prix vient de la règle 1 (SES ventes) ou 2 (achat ×
 //     SA marge) — jamais d'une estimation de l'IA seule (src/publier/prixDepart.js `SOURCES_AUTONOMES`).
@@ -15,7 +15,8 @@
 //     d'IA (la source de l'IA n'est jamais affichée).
 //   · Annuler en un toucher : la tâche retirée de la file tant qu'elle n'est pas partie ; partie ⇒ « Modifier » ou « Masquer ».
 // ════════════════════════════════════════════════════════════════════════
-import { planToutVrm } from '../../api/_lib/plan-regle.js';
+// (23 déc., intégration IA) LA porte de l'IA, la seule : `iaPermise(planIaDe(réponse du serveur))` (plan-regle.js).
+import { iaPermise, planIaDe } from '../../api/_lib/plan-regle.js';
 import { SOURCES_AUTONOMES } from './prixDepart.js';
 
 export const CLE_JOURNAL_SEUL = 'vrm_publier_seul_journal';
@@ -27,9 +28,9 @@ export const PROVENANCES = Object.freeze(['lu', 'saisi', 'regles', 'ventes', 'ma
 // LA PORTE DE PLAN. `abo` : la réponse du serveur reçue par l'app ({ ok, plan, obligatoire }).
 export function publierSeulDansOffre(abo) {
   if (!abo || typeof abo !== 'object' || abo.ok === false) return Object.freeze({ ok: false, raison: 'pas-su' });
-  const plan = abo.plan == null || abo.plan === '' ? null : String(abo.plan);
+  const plan = planIaDe(abo);
   if (plan == null) return Object.freeze({ ok: false, raison: abo.obligatoire === true ? 'pas-su' : 'offre' });
-  return planToutVrm(plan) ? Object.freeze({ ok: true, raison: null }) : Object.freeze({ ok: false, raison: 'offre' });
+  return iaPermise(plan) ? Object.freeze({ ok: true, raison: null }) : Object.freeze({ ok: false, raison: 'offre' });
 }
 
 // Le réglage de CE compte (`seul` : liste 'site:compte'). Forme fausse ⇒ éteint.

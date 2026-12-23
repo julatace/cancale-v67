@@ -210,6 +210,11 @@ function etatPublic(droits, compteurs, branche) {
     reponses: { utilise: Math.max(0, Number(compteurs && compteurs.reponse) || 0), total: droits.reponses } };
 }
 
+// Le propriétaire de l'installation (lu par le serveur, jamais du navigateur) ; « pas su » ⇒ non.
+async function proprietaireDe(deps, uid) {
+  try { const p = deps.proprietaire ? await deps.proprietaire() : null; return !!(p && p === uid); } catch (_) { return false; }
+}
+
 export async function routeIaEnLigne(req, res, corps, deps) {
   if (res.setHeader) res.setHeader('Cache-Control', 'no-store');
   const u = await deps.utilisateurDe(req);
@@ -223,7 +228,9 @@ export async function routeIaEnLigne(req, res, corps, deps) {
   if (action === 'etat') {
     const ab = await deps.lireAbonnement(u.id);
     if (ab === undefined) return repondre(res, 503, PAS_SU);
-    const droits = droitsIa({ abonnement: ab, maintenant });
+    // (23 déc.) La porte de l'offre est `iaPermise` (plan-regle.js) : 19,99 €, 24,99 €, ancien solo, propriétaire.
+    const estProprio = await proprietaireDe(deps, u.id);
+    const droits = droitsIa({ abonnement: ab, maintenant, proprietaire: estProprio });
     const cpt = droits.annonces > 0 ? await deps.lireCompteurs(u.id, periode) : { annonce: 0, reponse: 0 };
     if (cpt === undefined) return repondre(res, 503, PAS_SU);
     const corpsR = etatPublic(droits, cpt, branche);
@@ -264,9 +271,9 @@ export async function routeIaEnLigne(req, res, corps, deps) {
   { const f = prendreDebit('ia-en-ligne', u.id); if (!f.ok) return repondre(res, 429, { ok: false, raison: 'trop-vite', reessayerS: f.reessayerS }); }
   const ab = await deps.lireAbonnement(u.id);
   if (ab === undefined) return repondre(res, 503, PAS_SU);
-  const droits = droitsIa({ abonnement: ab, maintenant });
+  const droits = droitsIa({ abonnement: ab, maintenant, proprietaire: await proprietaireDe(deps, u.id) });
   const total = d.sorte === 'annonce' ? droits.annonces : droits.reponses;
-  if (total < 1) return repondre(res, 403, { ok: false, raison: 'non-abonne', message: 'L’IA en ligne est comprise dans Tout VRM et Illimité (abonnement payé).' });
+  if (total < 1) return repondre(res, 403, { ok: false, raison: 'non-abonne', message: 'L’IA en ligne est comprise dans les offres à 19,99 € et 24,99 € (abonnement payé).' });
   // L'IDENTITÉ VÉRIFIÉE chez CE vendeur : seul un article connu regroupe ses demandes (3 générations par crédit, une
   // génération = plusieurs demandes). Inconnu ⇒ un article et une génération tirés au hasard : 1 crédit par demande.
   const idt = lireIdentite(d.article, d.consigne);

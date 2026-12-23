@@ -82,8 +82,8 @@ async function audit() {
   dit(/jamais|abonnements/.test(corpsEff) && /numeros_gardes/.test(corpsEff), 'G5 la fonction SQL revérifie « jamais payé » et garde les numéros de rangement à part');
 
   // G6
-  dit(P.iaPermise('gratuit') === false && P.iaPermise('extension') === false && P.iaPermise('pro') === true && P.iaPermise('illimite') === true && P.iaPermise(null) === true,
-    'G6 l’IA : ni au Gratuit ni à 10 € ; dès 20 € ; « pas su » ne bride pas');
+  dit(P.iaPermise('gratuit') === false && P.iaPermise('extension') === false && P.iaPermise('pro') === true && P.iaPermise('illimite') === true && P.iaPermise(null) === false && P.iaPermise('proprietaire') === true,
+    'G6 l’IA : ni au Gratuit ni à 9,99 € ; dès 19,99 € ; propriétaire oui ; « pas su » fermé (grille du 22 déc.)');
   const w = { LanguageModel: { create: () => ({}) } };
   dit(IA.apiModele(w, () => false) === null && IA.apiModele(w, () => true) === w.LanguageModel, 'G6 l’IA de Chrome : la porte du plan fermée ⇒ aucune session (même si le navigateur en a une)');
   const dE = P.droitsDuPlan('extension');

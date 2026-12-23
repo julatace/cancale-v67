@@ -366,7 +366,7 @@ export function droitsDuPlan(plan) {
   const tout = offreOuvre(plan, 'compta');
   const unePf = PLANS_UNE_PLATEFORME.includes(plan);
   return Object.freeze({ ...commun, app: tout ? 'complete' : L.app, compta: tout, export: tout, statistiques: tout, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null,
-    plateformes: unePf ? PLATEFORMES_EXTENSION : null, ia: offreOuvre(plan, 'ia'), historique: true, captureFond: true, totaux: tout, effacementInactif: false });
+    plateformes: unePf ? PLATEFORMES_EXTENSION : null, ia: iaPermise(plan), historique: true, captureFond: true, totaux: tout, effacementInactif: false });
 }
 // (21 déc.) LE COMPTE VINTED d'un geste est-il dans l'offre ? `rang` : sa place parmi les comptes Vinted que le serveur a
 // vus pour ce compte VRM (1 = le premier ; migration 064 `vrm_compte_offre_prendre`), `-1` = plus de place, `null` = pas su.
@@ -381,11 +381,29 @@ export function decisionCompte(plan, rang) {
 
 // (22 déc., Julien : « l'offre à 10 € n'a AUCUNE IA, ni en ligne ni celle de Chrome ; l'IA est réservée à partir de
 // 20 € ») LA PORTE DE L'IA — la SEULE, lue dans `OFFRE_MINIMALE.ia`. L'app (src/iaNavigateur.js `apiModele`), le serveur
-// (toute IA en ligne) et l'extension la suivent. Gratuit et 10 € : non ; 20 €, 25 €, ancien 15 €, propriétaire : oui ;
-// plan `null` : oui. Sans IA, chaque fonction garde ses RÈGLES (catalogue, champs) : seule l'aide de l'IA se tait.
+// (toute IA en ligne, `droitsIa`) et l'extension la suivent. Aucune autre liste d'offres IA ne doit exister.
+// (23 déc., intégration IA — grille du 22 déc.) :
+//   · FERMÉE : Gratuit, 9,99 € (`extension`), et « PAS SU » (plan `null`, inconnu, illisible) ;
+//   · OUVERTE : 19,99 € (`pro`), 24,99 € (`illimite`), l'ancien `solo` (abonnés d'avant, jamais bridés), le propriétaire
+//     (`PLAN_PROPRIETAIRE`, posé seulement d'après le serveur).
+// Sans IA, chaque fonction garde ses RÈGLES (catalogue, champs) : seule l'aide de l'IA se tait.
 // La traduction intégrée au navigateur (API Translator) n'est pas une IA qui rédige : elle reste.
+// ⚠️ La porte de l'offre ne suffit pas pour l'IA EN LIGNE : elle reste fermée aux clients tant que le banc n'a pas dit
+// « PRÊT » (api/_lib/ia-en-ligne.js `iaOuverteDe`, Administration → « Tester l'IA »).
+export const PLAN_PROPRIETAIRE = 'proprietaire';
 export const PLANS_SANS_IA = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'ia')));
-export const iaPermise = (plan) => offreOuvre(plan, 'ia');
+export const iaPermise = (plan) => plan === PLAN_PROPRIETAIRE || (typeof plan === 'string' && RANG_OFFRE[plan] != null && offreOuvre(plan, 'ia'));
+// Le plan qui décide de l'IA, depuis la RÉPONSE DU SERVEUR (`/api/compte` : `plan`, `planRaison`, `proprietaire`) — jamais
+// d'un champ écrit par le navigateur. Propriétaire ⇒ `PLAN_PROPRIETAIRE` ; un abonnement d'avant les CGV des plans, laissé
+// sans plan pour n'être jamais bridé (`planRaison` « cgv-anterieures », planDeLAbonnement) ⇒ `solo` (rien ne lui est retiré) ;
+// sinon le plan lu ; rien de lisible ⇒ `null` (pas su ⇒ fermée).
+export function planIaDe(x) {
+  if (!x || typeof x !== 'object') return null;
+  if (x.proprietaire === true) return PLAN_PROPRIETAIRE;
+  if (typeof x.plan === 'string' && x.plan) return x.plan;
+  if (x.planRaison === 'cgv-anterieures') return PLAN_SOLO;
+  return null;
+}
 
 // LA PÉRIODE d'un quota, en heure de Paris : `D2026-12-21` (le jour), `M2026-12` (mois civil) ou `S2026-12-14`
 // (le lundi de la semaine).
@@ -559,10 +577,14 @@ export function abonnementPaye(statut, finPeriode, maintenant = Date.now()) {
   return String(statut || '') === 'active' && Number.isFinite(f) && f > maintenant;
 }
 // LES DROITS DU MOIS, depuis la ligne `abonnements` LUE en base ({ plan, statut, fin_periode }). Rend
-// { plan, annonces, reponses, illimiteAffiche, budgetCentimes } — tout à 0 hors abonné payé de Tout VRM ou Illimité.
-export function droitsIa({ abonnement = null, maintenant = Date.now() } = {}) {
-  const plan = abonnement && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, abonnement.plan) ? abonnement.plan : null;
-  const D = plan && abonnementPaye(abonnement.statut, abonnement.fin_periode, maintenant) ? IA_EN_LIGNE[plan] : null;
+// { plan, annonces, reponses, illimiteAffiche, budgetCentimes } — tout à 0 hors abonné PAYÉ d'une offre que `iaPermise`
+// ouvre (la porte unique) ; le propriétaire de l'installation (`proprietaire`, établi par le serveur) aussi.
+// Les QUANTITÉS seules viennent d'`IA_EN_LIGNE` ; un plan ouvert sans ligne de quantités (ancien `solo`, propriétaire)
+// prend celles de 19,99 € (`pro`).
+export function droitsIa({ abonnement = null, maintenant = Date.now(), proprietaire = false } = {}) {
+  const lu = abonnement && typeof abonnement.plan === 'string' && abonnement.plan ? abonnement.plan : null;
+  const plan = proprietaire === true ? PLAN_PROPRIETAIRE : (lu && abonnementPaye(abonnement.statut, abonnement.fin_periode, maintenant) ? lu : null);
+  const D = iaPermise(plan) ? (IA_EN_LIGNE[plan] || IA_EN_LIGNE[PLAN_PRO]) : null;
   return Object.freeze(D ? { plan, annonces: D.annonces, reponses: D.reponses, illimiteAffiche: D.illimiteAffiche, budgetCentimes: D.budgetCentimes }
     : { plan: null, annonces: 0, reponses: 0, illimiteAffiche: false, budgetCentimes: 0 });
 }

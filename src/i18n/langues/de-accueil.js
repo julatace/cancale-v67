@@ -349,7 +349,7 @@ export default {
   "iaEnLigne.reponses": "Antworten",
   "iaEnLigne.chrome": "Die KI von Chrome bleibt kostenlos und unbegrenzt",
   "iaEnLigne.pasBranche": "Noch nicht verbunden",
-  "iaEnLigne.horsOffre": "In VRM komplett und Unbegrenzt enthalten",
+  "iaEnLigne.horsOffre": "Enthalten ab dem Angebot für 19,99 €",
   "iaEnLigne.admin.titre": "Online-KI · Ausgaben diesen Monat",
   "iaEnLigne.admin.depense": "{d} von {p}",
   "iaEnLigne.admin.arrete": "Obergrenze erreicht: Online-KI gestoppt",

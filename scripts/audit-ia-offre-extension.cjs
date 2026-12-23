@@ -3,7 +3,7 @@
 //  audit-ia-offre-extension — L'OFFRE EXTENSION (10 €) ET LE GRATUIT N'ONT AUCUNE IA (22 déc. 2026)
 //  Julien : « simulation 10 balles, il y a pas d'IA ». La porte est UNE : `apiModele` (src/iaNavigateur.js) rend null
 //  quand le plan publié par le serveur est 'gratuit' ou 'extension' ; `publierAbonnement` (src/abonnement/etatAbonnement.js)
-//  la pose ; le propriétaire de l'installation et « pas su » ne sont jamais bridés.
+//  la pose ; le propriétaire de l'installation et l'abonné d'avant ne sont jamais bridés ; « pas su » ⇒ fermée (23 déc.).
 //  Ce banc EXÉCUTE les vrais modules (import ESM) avec un faux `window.LanguageModel`, puis vérifie qu'aucun fichier de
 //  src/ ne lit l'API Prompt de Chrome sans passer par la porte.
 //  `--racine <dossier>` : jouer sur un autre arbre (rouge sur origin/main : la porte n'existe pas).
@@ -21,14 +21,16 @@ const RACINE = iR >= 0 ? path.resolve(args[iR + 1]) : path.resolve(__dirname, '.
 const MUTER = args.includes('--mutations');
 
 const MUTATIONS = [
-  ['porte retirée de apiModele', 'src/iaNavigateur.js', '    if (!iaPermiseParOffre()) return null;\n', ''],
+  // (23 déc.) `porte()` et `iaPermiseParOffre()` lisent le MÊME état (src/abonnement/porteIa.js) : la porte retirée = les deux lignes.
+  ['porte retirée de apiModele', 'src/iaNavigateur.js', '    if (!porte()) return null;\n    if (!w) return null;\n    if (!iaPermiseParOffre()) return null;\n', '    if (!w) return null;\n'],
   // (23 déc., train app 6) La liste n'est plus recopiée : la SEULE règle est `OFFRE_MINIMALE.ia` / `RANG_OFFRE` (plan-regle.js).
   ['extension ouverte à l’IA (règle unique)', 'api/_lib/plan-regle.js', '  ia: PLAN_PRO,', '  ia: PLAN_EXTENSION,'],
   ['gratuit ouvert à l’IA (règle unique)', 'api/_lib/plan-regle.js', 'gratuit: 0, extension: 1,', 'gratuit: 2, extension: 1,'],
-  ['liste recopiée dans l’app', 'src/iaNavigateur.js', 'export const iaPermiseParOffre = (plan = _planIA) => iaPermise(plan);', "export const iaPermiseParOffre = (plan = _planIA) => !['gratuit'].includes(plan);"],
-  ['plan jamais posé par publierAbonnement', 'src/abonnement/etatAbonnement.js', "  poserPlanIA(e.etat === 'proprietaire' ? null : (x && typeof x === 'object' ? x.plan : null));\n", ''],
-  ['propriétaire bridé', 'src/abonnement/etatAbonnement.js', "poserPlanIA(e.etat === 'proprietaire' ? null : (x && typeof x === 'object' ? x.plan : null));", "poserPlanIA(x && typeof x === 'object' ? x.plan : null);"],
-  ['« pas su » bridé', 'src/iaNavigateur.js', 'export const iaPermiseParOffre = (plan = _planIA) => iaPermise(plan);', 'export const iaPermiseParOffre = (plan = _planIA) => plan != null && iaPermise(plan);'],
+  ['liste recopiée dans l’app', 'src/abonnement/porteIa.js', '  try { return iaPermise(plan); } catch (_) { return false; }', "  try { return !['gratuit'].includes(plan); } catch (_) { return false; }"],
+  ['plan jamais posé par publierAbonnement', 'src/abonnement/etatAbonnement.js', "  poserPlanIA(planIaDe(x && typeof x === 'object' ? { ...x, proprietaire: x.proprietaire === true || e.etat === 'proprietaire' } : null));\n", ''],
+  ['propriétaire bridé', 'src/abonnement/etatAbonnement.js', "poserPlanIA(planIaDe(x && typeof x === 'object' ? { ...x, proprietaire: x.proprietaire === true || e.etat === 'proprietaire' } : null));", "poserPlanIA(x && typeof x === 'object' ? x.plan : null);"],
+  // (23 déc., intégration IA — grille du 22 déc.) « pas su » est FERMÉ : l'ouvrir doit rendre le banc rouge.
+  ['« pas su » ouvert', 'src/abonnement/porteIa.js', '  try { return iaPermise(plan); } catch (_) { return false; }', '  try { return plan == null || iaPermise(plan); } catch (_) { return true; }'],
   ['lecture directe de LanguageModel', 'src/ReponsesRapidesApp.jsx', 'const apiIaPresente = () => { try { return !!apiModele(); } catch (_) { return false; } };', "const apiIaPresente = () => !!(typeof window !== 'undefined' && window.LanguageModel);"],
 ];
 
@@ -74,7 +76,11 @@ async function jouer(racine) {
     ok((await ia.ouvrirSession({ w: faux })) === null, `${plan} : aucune session`);
     if (typeof ia.imageDisponible === 'function') ok((await ia.imageDisponible({ w: faux })) === false, `${plan} : image indisponible`);
   }
-  for (const plan of ['solo', 'pro', null, '']) {
+  for (const plan of [null, '', 'inconnu']) {
+    ia.poserPlanIA(plan);
+    ok(ia.apiModele(faux) === null, `${JSON.stringify(plan)} : « pas su » ⇒ aucune IA (grille du 22 déc.)`);
+  }
+  for (const plan of ['solo', 'pro', 'illimite', 'proprietaire']) {
     ia.poserPlanIA(plan);
     ok(ia.apiModele(faux) === faux.LanguageModel, `${JSON.stringify(plan)} : l'IA de Chrome doit rester permise`);
     ok((await ia.etatModele({ w: faux })) === 'disponible', `${JSON.stringify(plan)} : etatModele « disponible »`);
@@ -90,8 +96,10 @@ async function jouer(racine) {
   ok(iaAbo.apiModele(faux) === faux.LanguageModel, 'Pro publié : IA permise');
   pub({ plan: 'extension', proprietaire: true, acces: true });
   ok(iaAbo.apiModele(faux) === faux.LanguageModel, 'propriétaire : jamais bridé');
+  pub({ plan: null, planRaison: 'cgv-anterieures', acces: true, statut: 'active' });
+  ok(iaAbo.apiModele(faux) === faux.LanguageModel, 'abonné d’avant (jamais bridé) : IA permise');
   pub(null);
-  ok(iaAbo.apiModele(faux) === faux.LanguageModel, 'réponse illisible : « pas su » ne bride pas');
+  ok(iaAbo.apiModele(faux) === null, 'réponse illisible : « pas su » ⇒ aucune IA');
   // 3. Aucun fichier ne lit l'API Prompt sans la porte.
   for (const f of listerSources(fichier('src'))) {
     const rel = path.relative(racine, f).split(path.sep).join('/');
@@ -105,7 +113,7 @@ async function jouer(racine) {
 (async () => {
   const ko = await jouer(RACINE);
   if (ko.length) { console.log('ROUGE audit-ia-offre-extension :\n  - ' + ko.join('\n  - ')); }
-  else console.log('VERT audit-ia-offre-extension : Extension (10 €) et Gratuit sans IA ; Solo, Pro, propriétaire, « pas su » libres ; une seule porte.');
+  else console.log('VERT audit-ia-offre-extension : Extension (10 €) et Gratuit sans IA ; 19,99 €, 24,99 €, ancien solo, propriétaire libres ; « pas su » fermé ; une seule porte.');
   if (!MUTER) process.exit(ko.length ? 1 : 0);
   if (ko.length) process.exit(1);
   let vivantes = 0;

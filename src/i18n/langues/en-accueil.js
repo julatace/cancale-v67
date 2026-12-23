@@ -349,7 +349,7 @@ export default {
   "iaEnLigne.reponses": "Replies",
   "iaEnLigne.chrome": "Chrome’s AI stays free and unlimited",
   "iaEnLigne.pasBranche": "Not connected yet",
-  "iaEnLigne.horsOffre": "Included in All of VRM and Unlimited",
+  "iaEnLigne.horsOffre": "Included from the €19.99 plan",
   "iaEnLigne.admin.titre": "Online AI · spend this month",
   "iaEnLigne.admin.depense": "{d} of {p}",
   "iaEnLigne.admin.arrete": "Cap reached: online AI is stopped",

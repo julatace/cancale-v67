@@ -120,8 +120,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'categorie-proposee', date: '2026-12-22', titre: 'Catégorie proposée sur chaque site', phrase: 'Jusqu’à la sous-catégorie ; un toucher pour valider.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., emails-ia) Julien : « je veux que l'IA aide VRM à bien lire les e-mails » ; jamais seule, toujours « à vérifier ».
   { id: 'emails-ia-secours', date: '2026-12-22', titre: 'Un e-mail mal lu ? L’IA aide', phrase: 'Ce qu’elle relève est marqué « à vérifier ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-rp]' },
-  // (22 déc., ia-en-ligne) Julien : l'IA en ligne (téléphone, tout navigateur) dans Tout VRM (25 annonces, 500 réponses) ; Illimité 25 €.
-  { id: 'ia-en-ligne', date: '2026-12-22', titre: 'L’IA en ligne, aussi sur téléphone', phrase: 'Tout VRM : 25 annonces par mois. Illimité, 25 € : sans limite.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia-en-ligne]' },
+  // (22 déc., ia-en-ligne) Julien : l'IA en ligne (téléphone, tout navigateur) à 19,99 € (25 annonces, 500 réponses) et 24,99 € (23 déc. : grille du 22 déc.).
+  { id: 'ia-en-ligne', date: '2026-12-22', titre: 'L’IA en ligne, aussi sur téléphone', phrase: 'Dès 19,99 € : 25 annonces par mois. À 24,99 € : sans limite.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia-en-ligne]' },
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
   // (21 déc., publier-refonte) Julien : « créer une publication c'est de la merde », « pas guidé », « pas les catégories comme sur
   // Vinted », « pas fait par l'IA ». Publier en 4 étapes, la vraie catégorie Vinted, chaque site suivi en direct jusqu'à « en ligne » relue.

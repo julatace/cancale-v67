@@ -349,7 +349,7 @@ export default {
   "iaEnLigne.reponses": "Réponses",
   "iaEnLigne.chrome": "L’IA de Chrome reste gratuite et sans limite",
   "iaEnLigne.pasBranche": "Pas encore branchée",
-  "iaEnLigne.horsOffre": "Comprise dans Tout VRM et Illimité",
+  "iaEnLigne.horsOffre": "Comprise dès l’offre à 19,99 €",
   "iaEnLigne.admin.titre": "IA en ligne · dépense du mois",
   "iaEnLigne.admin.depense": "{d} sur {p}",
   "iaEnLigne.admin.arrete": "Plafond atteint : l’IA en ligne est arrêtée",

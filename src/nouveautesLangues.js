@@ -457,10 +457,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Geld: nach Marke und Land', 'Tippe ein Stück an, um seine Verkäufe zu sehen.'],
   },
   'ia-en-ligne': {
-    en: ['Online AI, on your phone too', 'All of VRM: 25 listings a month. Unlimited, €25: no limit.'],
-    es: ['La IA en línea, también en el móvil', 'Todo VRM: 25 anuncios al mes. Ilimitado, 25 €: sin límite.'],
-    it: ['L’IA online, anche sul telefono', 'Tutto VRM: 25 annunci al mese. Illimitato, 25 €: senza limiti.'],
-    de: ['Online-KI, auch am Handy', 'VRM komplett: 25 Anzeigen pro Monat. Unbegrenzt, 25 €: ohne Limit.'],
+    en: ['Online AI, on your phone too', 'From €19.99: 25 listings a month. At €24.99: no limit.'],
+    es: ['La IA en línea, también en el móvil', 'Desde 19,99 €: 25 anuncios al mes. A 24,99 €: sin límite.'],
+    it: ['L’IA online, anche sul telefono', 'Da 19,99 €: 25 annunci al mese. A 24,99 €: senza limiti.'],
+    de: ['Online-KI, auch am Handy', 'Ab 19,99 €: 25 Anzeigen pro Monat. Für 24,99 €: ohne Limit.'],
   },
   'offres-finales': {
     en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],

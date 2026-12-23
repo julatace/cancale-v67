@@ -15,15 +15,14 @@
 //  Sans modèle : chaque fonction a son moteur par règles (assistant guidé), et l'écran le dit.
 // ════════════════════════════════════════════════════════════════════════════
 
-import { iaOuverte } from './abonnement/porteIa.js';
-// (22 déc., achats-ia ; unifié le 23 déc., train app 6) Le plan publié par le serveur (`publierAbonnement`) est posé ici ;
-// la règle est la SEULE de plan-regle.js (`iaPermise`, `OFFRE_MINIMALE.ia`) — aucune liste recopiée : Gratuit et
-// Extension (10 €) sans IA ; « pas su » et le propriétaire (plan null) jamais bridés (audit-ia-offre-extension).
-import { iaPermise, PLANS_SANS_IA } from '../api/_lib/plan-regle.js';
-export { PLANS_SANS_IA };
-let _planIA = null;
-export function poserPlanIA(plan) { _planIA = typeof plan === 'string' && plan ? plan : null; }
-export const iaPermiseParOffre = (plan = _planIA) => iaPermise(plan);
+import { iaOuverte, poserPlanIA, planIACourant } from './abonnement/porteIa.js';
+// (22 déc., achats-ia ; unifié le 23 déc., intégration IA) Le plan publié par le serveur (`publierAbonnement` →
+// `poserPlanIA(planIaDe(réponse))`) est tenu par src/abonnement/porteIa.js ; la règle est la SEULE de plan-regle.js
+// (`iaPermise`, `OFFRE_MINIMALE.ia`) — aucune liste recopiée : Gratuit et 9,99 € sans IA ; 19,99 €, 24,99 €, ancien solo
+// et propriétaire avec ; « pas su » ⇒ fermée (audit-ia-offre-unique).
+import { PLANS_SANS_IA } from '../api/_lib/plan-regle.js';
+export { PLANS_SANS_IA, poserPlanIA };
+export const iaPermiseParOffre = (plan = planIACourant()) => iaOuverte(plan);
 import { etatEnLigne } from './iaEnLigne.js';
 
 // L'API du modèle, ou null. `w` remplaçable (audits, bancs).

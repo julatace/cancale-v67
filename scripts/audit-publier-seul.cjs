@@ -21,7 +21,7 @@ const PROUVE = process.argv.includes('--prouve');
 const MUTATIONS = {
   'eteint-par-defaut': ['src/publier/publierSeul.js', "  return !!site && !!compte && l.includes(String(site) + ':' + String(compte));", "  return !!site && !!compte && (l.length === 0 || l.includes(String(site) + ':' + String(compte)));"],
   'reglage-defaut-allume': ['src/publier/reglagesPublier.js', "  const seul = [...new Set((Array.isArray(o.seul) ? o.seul : [])", "  const seul = [...new Set((Array.isArray(o.seul) ? o.seul : ['vinted:1'])"],
-  'publier-a-10': ['src/publier/publierSeul.js', '  return planToutVrm(plan) ? Object.freeze({ ok: true, raison: null })', "  return plan !== 'gratuit' ? Object.freeze({ ok: true, raison: null })"],
+  'publier-a-10': ['src/publier/publierSeul.js', '  return iaPermise(plan) ? Object.freeze({ ok: true, raison: null })', "  return plan !== 'gratuit' ? Object.freeze({ ok: true, raison: null })"],
   'champ-manquant': ['src/publier/publierSeul.js', "  if (premier) return { geste: 'brouillon', champ: premier, raison: 'champ' };", ''],
   'estimation-seule': ['src/publier/publierSeul.js', "  if (!prix || prix.prix == null || !SOURCES_AUTONOMES.includes(prix.source) || prix.aVerifier === true)", '  if (!prix || prix.prix == null)'],
   'sous-plancher': ['src/publier/prixDepart.js', '  const auPlancher = (p) => (plancher != null && p < plancher ? arrondiHaut(plancher) : p);', '  const auPlancher = (p) => p;'],
@@ -61,8 +61,8 @@ async function passe(mutation) {
 
   // S2 la porte de plan
   const o = (plan, x = {}) => PS.publierSeulDansOffre({ ok: true, plan, ...x });
-  dit(o('pro').ok && o('illimite').ok && !o('extension').ok && !o('gratuit').ok && !o('solo').ok && !PS.publierSeulDansOffre(null).ok && !PS.publierSeulDansOffre({ ok: false }).ok && !o(null, { obligatoire: true }).ok,
-    'S2 porte de plan : 20 € et 25 € seulement ; 10 €, gratuit, ancien 15 €, pas su ⇒ jamais', { ext: o('extension'), g: o('gratuit') });
+  dit(o('pro').ok && o('illimite').ok && !o('extension').ok && !o('gratuit').ok && o('solo').ok && o(null, { proprietaire: true }).ok && !PS.publierSeulDansOffre(null).ok && !PS.publierSeulDansOffre({ ok: false }).ok && !o(null, { obligatoire: true }).ok,
+    'S2 porte de plan = iaPermise : 19,99 €, 24,99 €, ancien solo, propriétaire ; 9,99 €, gratuit, pas su ⇒ jamais', { ext: o('extension'), g: o('gratuit') });
 
   // S3 la décision
   const OK = o('pro');
