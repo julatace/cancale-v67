@@ -210,7 +210,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
           {...(x.porte ? { 'data-agir': 'lecture', 'data-agir-ligne': 'dedans', 'data-agir-raison': x.porte.code || '', 'aria-disabled': 'true', title: x.porte.long || x.porte.raison } : {})}
           onClick={(e) => { e.stopPropagation(); if (x.porte) return; setOuvert(false); x.onClick(); }}>{Icon && x.icone ? <Icon name={x.icone} size={20}/> : null}<span>{x.libelle}</span>{x.porte ? <small className="vrm-agir-pc" data-agir-pc="">{x.porte.raison}</small> : null}</button>)}
       </span> : null}
-      <span className="n-ar-glisse" ref={corpsRef} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
+      <span className="n-ar-glisse" data-nouveau-hote="" ref={corpsRef} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
         <button type="button" className="n-ar-corps" data-n-famille="rangee" onClick={clic}
           onContextMenu={plusG ? (e) => { e.preventDefault(); setOuvert(false); onGestes(a); } : undefined} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}>
           {selection ? <span className="n-ar-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={16}/> : null}</span> : null}
