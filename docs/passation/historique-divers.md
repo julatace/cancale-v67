@@ -4429,3 +4429,6 @@ Une ligne par chantier.
 
 ## À lire en premier — 22 déc. (déplacé de CLAUDE.md §9 tel quel)
 **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin).
+
+## Déplacé de CLAUDE.md §9 le 23 déc. (fusion budget-stable dans le train eBay, taille), tel quel
+- **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
