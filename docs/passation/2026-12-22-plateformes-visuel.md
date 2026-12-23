@@ -33,7 +33,7 @@ vocabulaire, fiche, listes, écarts E1–E7).
 | 11 | « eBay · Pas relié » avec des annonces eBay à l'écran | `etatSite('ebay', { donnees })` : données lues sans compte au registre ⇒ « connexion à refaire » ; l'onglet eBay montre ce qui est lu au lieu d'un écran vide |
 | 12 | tableau : N° tapé en tête, la ligne ouvre la fiche | `src/natif/numeroEnTete.js` (identité `cleNum`), branché dans `TableauTravail` ; la ligne ouvrait déjà la fiche à l'ordinateur — le banc le vérifie |
 | 13 | « 5 annonces à relier eBay · Vestiaire » | « 5 annonces sans leur N° · sur eBay, Vestiaire » (5 langues ; les noms des sites, jamais leurs clés) |
-| 15 | iPad 820 : bas de la colonne coupé | mesuré par le banc `regard-plateformes` (R15) — voir le compte rendu |
+| 15 | iPad 820 : bas de la colonne coupé | colonne réduite : le voyant de l'extension ne garde que ses ronds (« Ex / ja » coupé, `natif.css`) ; banc R15 (820×1180 et 1180×820) |
 
 Audit : `audit-architecture-sites` section R (8 règles, mutations `ebay-donnees-pasrelie`, `numero-pas-en-tete`,
 `numero-ressemblance`, `dorment-sans-case`, `jargon-relier`, `deux-portes`) ; banc `scripts/bancs/regard-plateformes.cjs`.
@@ -57,3 +57,10 @@ Audit : `audit-architecture-sites` section R (8 règles, mutations `ebay-donnees
 - La scène de la 1re fois montre la vente sur un site et le retrait de l'autre ; le chemin « Connecter eBay » est la tuile elle-même.
 - Fusions faites : `claude/achats-plateformes-22dec`, `claude/ebay-fini-22dec`. Pas fusionnées (trains trop larges ou
   introuvables) : `claude/ebay-stats-22dec`, `claude/concurrents-vinted-22dec`, `claude/stock-rapide-22dec`.
+
+## Après le regard revendeur (23 déc.)
+- Banc `scripts/bancs/regard-plateformes.cjs` : 8 verts (R3, R11, R12 ×2, R15 ×2).
+- Tuiles des sites à l'ordinateur : la pilule commune des touches (`.vrm-main .sb-touche`, couche `vrm-v3`) les écrasait
+  (47 px, nom sous le trait) ; la règle de la tuile vit maintenant dans la MÊME couche (`selecteur.css`, fin).
+- Ventes au téléphone : le sélecteur n'est plus fondu dans la rangée des états (il cassait).
+- Captures : `docs/design/avant-apres/plateformes-*`.
