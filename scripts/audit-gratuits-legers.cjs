@@ -12,7 +12,7 @@
 //   G3 les droits : Gratuit sans historique, sans capture de fond, sans IA ; effacement réservé au Gratuit
 //   G4 l'effacement est ÉTEINT par défaut (réglage absent ⇒ éteint, la 068 pose '0', la fonction SQL relit '1')
 //   G5 un compte qui a payé (ou dont on ne sait pas) n'est jamais effacé
-//   G6 9,99 € (22 déc. soir) : aucune IA (règle + porte de l'app) ; tout VRM net (compta, totaux, N°), aucun écran flouté ; ni CRM ni Kops
+//   G6 9,99 € (22 déc. soir) : aucune IA (règle + porte de l'app) ; N° et achats reliés, aucun écran flouté ; (23 déc.) la compta à 19,99 € ; ni CRM ni Kops
 //   G7 les plafonds par offre (écritures/heure, taille d'une ligne) ; au-delà : refus dit, jamais tronqué
 //   G8 la plateforme : 20 € Vinted refusé sur eBay, 25 € accepté partout, 10 € eBay : ses gestes seulement
 // `--prouve` : rouge sur origin/main (git archive) et sur chaque mutation.
@@ -87,7 +87,9 @@ async function audit() {
   const w = { LanguageModel: { create: () => ({}) } };
   dit(IA.apiModele(w, () => false) === null && IA.apiModele(w, () => true) === w.LanguageModel, 'G6 l’IA de Chrome : la porte du plan fermée ⇒ aucune session (même si le navigateur en a une)');
   const dE = P.droitsDuPlan('extension');
-  dit(dE.compta === true && dE.totaux === true && dE.numerosVrm === true && dE.achatsRelies === true && dE.app === 'complete' && dE.ia === false && dE.crm === false && dE.kops === false, 'G6 9,99 € : compta, totaux, N° VRM, achats reliés ; ni IA ni CRM ni Kops', dE);
+  // (23 déc., train 6, option B validée) La compta, les totaux et les statistiques passent à 19,99 € : 9,99 € garde N° VRM et achats reliés.
+  dit(dE.compta === false && dE.totaux === false && dE.statistiques === false && dE.numerosVrm === true && dE.achatsRelies === true && dE.app === 'complete' && dE.ia === false && dE.crm === false && dE.kops === false
+    && P.droitsDuPlan('pro').compta === true, 'G6 9,99 € : N° VRM, achats reliés ; ni compta ni totaux (dès 19,99 €), ni IA ni CRM ni Kops', dE);
   const ext = { ok: true, obligatoire: true, proprietaire: false, acces: true, lecture: true, plan: 'extension', statut: 'active' };
   const sql68 = lire('supabase/migrations/068-gratuits-legers.sql') || '';
   const acc68 = (sql68.split('create or replace function public.vrm_acces_pour(u uuid)')[1] || '').split('$$;')[0];
@@ -118,8 +120,8 @@ async function audit() {
   const stNon = (r) => P.decisionEbayPlan(r, 'stats').ok === false && P.decisionGeste(r, 'ebay', 'clic', { verifier: true }).ok === false;
   dit(stOk(rv('extension', 'ebay')) && stOk(rv('pro', 'ebay')) && stOk({ plan: 'illimite' }) && stNon(rv('extension', 'vinted')) && stNon(rv('pro', 'vinted')) && stNon({ plan: 'gratuit' }),
     'G8 statistiques eBay : 9,99 € et 19,99 € avec eBay choisi, 24,99 € ; refusées au Gratuit et sans eBay');
-  dit(P.offreOuvre('pro', 'crm') && P.offreOuvre('extension', 'stock') && P.offreOuvre('extension', 'compta') && P.offreOuvre('extension', 'numerosVrm') && !P.offreOuvre('extension', 'crm') && !P.offreOuvre('extension', 'ia') && !P.offreOuvre('pro', 'plusieursPlateformes') && P.offreOuvre('illimite', 'plusieursPlateformes'),
-    'G8 la table fonction → offre : stock, compta, N° dès 9,99 € ; IA et CRM dès 19,99 € ; plusieurs plateformes à 24,99 €');
+  dit(P.offreOuvre('pro', 'crm') && P.offreOuvre('extension', 'stock') && !P.offreOuvre('extension', 'compta') && P.offreOuvre('pro', 'compta') && P.offreOuvre('extension', 'numerosVrm') && !P.offreOuvre('extension', 'crm') && !P.offreOuvre('extension', 'ia') && !P.offreOuvre('pro', 'plusieursPlateformes') && P.offreOuvre('illimite', 'plusieursPlateformes'),
+    'G8 la table fonction → offre : stock, N° dès 9,99 € ; compta, IA et CRM dès 19,99 € ; plusieurs plateformes à 24,99 €');
 }
 
 // ── --prouve : rouge sur origin/main et sur chaque mutation ──

@@ -170,7 +170,7 @@ const PDF = Buffer.from('%PDF-1.4\n% faux\n%%EOF');
   const sansNum = MV.rangeeEnvoyer({ cle: 'e1', site: 'ebay', num: '', numAttendu: false });
   const avecOffre = MV.rangeeEnvoyer({ cle: 'e2', site: 'ebay', num: '' });
   const NO = await import(path.join(RACINE, 'src', 'abonnement', 'numerosOffre.js'));
-  dit(sansNum.numAttendu === false && avecOffre.numAttendu === true && NO.attributionPermise('extension') === false && NO.attributionPermise('extension', { moi: true }) === true,
+  dit(sansNum.numAttendu === false && avecOffre.numAttendu === true && NO.attributionPermise('gratuit') === false && NO.attributionPermise('gratuit', { moi: true }) === true && NO.attributionPermise('extension') === true,   // (23 déc., train 6) les N° VRM dès 9,99 € : l'offre sans numéros est le Gratuit
     'E18 sans N° de VRM (offre sans numéros, il ne numérote pas) : aucune vente ne réclame « N° à poser » ; sinon comme avant', JSON.stringify([sansNum.numAttendu, avecOffre.numAttendu]));
   const comp = fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8');
   const vtx = fs.readFileSync(path.join(RACINE, 'src', 'natif', 'ecrans', 'Ventes.jsx'), 'utf8');
