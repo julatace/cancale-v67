@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-stock-outils': {
+    en: ['eBay: stock, bulk, second chance', 'Estimated stock-out, edit by CSV, ad cap.'],
+    es: ['eBay: stock, masivo, segunda oportunidad', 'Rotura estimada, editar por CSV, tope de anuncios.'],
+    it: ['eBay: stock, massa, seconda possibilità', 'Esaurimento stimato, modifica via CSV, tetto pubblicità.'],
+    de: ['eBay: Bestand, Massen, zweite Chance', 'Geschätzter Ausverkauf, per CSV ändern, Werbelimit.'],
+  },
   'ebay-prix-choix': {
     en: ['eBay: choose your price', 'Same price, same net as Vinted, or + X %.'],
     es: ['eBay: elige tu precio', 'Mismo precio, mismo neto que Vinted, o + X %.'],
