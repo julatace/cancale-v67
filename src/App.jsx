@@ -19,7 +19,8 @@ const SANS_REGLER_VITRINE = ['retrait-a-verifier', 'retrait-en-verification'];
 const ConfigurationDepart = aLaDemandeFeuille(() => import('./ConfigurationDepart.jsx'));
 import { CLE_CONFIGURATION, lireConfiguration, configurationAOuvrir, questionVendsAOuvrir, ecritureVendsVu } from './configurationDepart.js';
 import { CLE_SOCIETE_TVA, cotisationsUrssaf, profilFiscal, rappelDac7Journee } from './profilFiscal.js';
-import { CLE_PAYS, paysLu, paysEffectif, horsFrance, valeurPays, paysDevine } from './pays.js';   // (22 déc., international-22dec) le pays du vendeur
+import { CLE_PAYS, paysLu, paysEffectif, horsFrance, valeurPays, paysDevine } from './pays.js';
+import { recuEbayEn } from './ebay/argentDevise.js';   // (23 déc., international-ebay) l'argent eBay dans la devise du compte   // (22 déc., international-22dec) le pays du vendeur
 import { dac7ParPlateforme } from './seuilsAnnee.js';
 import { CLE_PLATEFORMES, lirePlateformes, plateformesAffichees } from './plateformesAffichage.js';
 import { poserProprioPlateformes, poserOuvertesServeur, poserCleSessionPO, usePlateformesOuvertes, ouvertesPour, filtrerOuvertes, plateformePO } from './plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
@@ -1152,6 +1153,15 @@ const lireAnnoncesEspaceEbay = async (ref) => { const lu = await lireEbayTous('e
 // Le « Reçu par commande » de l'onglet (rubrique Argent) : LA règle `montantRecuEbay`, sur les ventes du CA eBay (payées, pas
 // annulées : `commandeEbayEngagee`). Des flèches : rien n'est lu avant leur déclaration (plus bas dans ce fichier).
 const RECU_EBAY = Object.freeze({ de: (o) => montantRecuEbay(o), garder: (o) => String((o && o.orderPaymentStatus) || '').toUpperCase() === 'PAID' && commandeEbayEngagee(o) });
+// (23 déc., international-ebay) LE REÇU DANS LA DEVISE DU COMPTE : un compte en euros garde `RECU_EBAY` (la règle d'avant, rien
+// ne change en France) ; un compte eBay.co.uk ou eBay.com compte en livres ou en dollars par la MÊME règle écrite pour sa
+// devise (`recuEbayEn`, src/ebay/argentDevise.js — égale à `montantRecuEbay` en euros, audit-ebay-devise). Le champ s'appelle
+// encore `eur` (forme lue par `recuParCommande`) : sa valeur est dans la devise du compte, affichée avec elle (ArgentEbay).
+const recuEbayDuCompte = (ref) => {
+  const dev = (marcheEbayDeRef(ref) || {}).devise || 'EUR';
+  if (dev === 'EUR') return RECU_EBAY;
+  return { de: (o) => { const r = recuEbayEn(o, dev); return { eur: r.montant, raison: r.raison }; }, garder: RECU_EBAY.garder };
+};
 const REPERES_OFFRES_EBAY = Object.freeze({ numDe: (id) => numEbayLu(null, id, null, null) || '', fiches: () => fichesPourEbay(), achats: () => load('vinted_buyprice_by_num', {}) || {} });
 // (9 déc., lot ebay-dormantes-groupe) eBay › Qui dorment (recréer) et Modifier plusieurs : src/ebay/DormantesGroupeEbay.jsx.
 const DormantesGroupeEbay = aLaDemande(() => import('./ebay/DormantesGroupeEbay.jsx'));
@@ -37556,7 +37566,7 @@ function AppCoeur() {
             const numDe=(a)=>{ if(a&&Array.isArray(a.lineItems)){ const l0=a.lineItems[0]||{}; return numEbayLu(l0.sku,l0.legacyItemId||l0.itemId,null,null)||''; } return numEbayLu(a&&a.sku,a&&a.itemId,null,a&&a.debut)||''; };
             return sec==='tableau'?<>{/* (11 déc., ebay-incroyable) Plus de « Reçois tes ventes eBay par e-mail » en tête du tableau : un compte eBay RELIÉ
                 lit ses ventes chez eBay même ; la proposition coiffait l'onglet, au-dessus de ce qu'il y a à faire. */}<TableauEbay key={'tb-'+ref} compte={ref} headers={enTeteSession} domaine={domaine} aExpedier={colis?colis.aPoster.length:null} colis={colis?colis.aPoster:null} commandes={cmd} onSection={allerSec} onMessages={()=>{ setEbayVue(ref); if(opts.aller){ allerSec('messages'); return; } setTab('ebay_messages'); }} onReconnecter={allerComptesEbay} espace={opts.espace?{ ...opts.espace, lireObservateurs: lireObservateursEbay, lireAnnonces: lireAnnoncesEspaceEbay, garder: RECU_EBAY.garder, recuDe: RECU_EBAY.de }:null}/></>
-              :sec==='argent'?<ArgentEbay key={'ar-'+ref} compte={ref} headers={enTeteSession} commandes={cmd} numDe={numDe} onReconnecter={allerComptesEbay} recu={opts.aller?RECU_EBAY:null} owner={(AUTH.user&&AUTH.user.id)||''}/>
+              :sec==='argent'?<ArgentEbay key={'ar-'+ref} compte={ref} headers={enTeteSession} commandes={cmd} numDe={numDe} onReconnecter={allerComptesEbay} recu={opts.aller?recuEbayDuCompte(ref):null} devise={marcheEbayDeRef(ref).devise} owner={(AUTH.user&&AUTH.user.id)||''}/>
               :sec==='trafic'?<TraficEbay key={'tf-'+ref} compte={ref} headers={enTeteSession} numDe={numDe} domaine={domaine} onReconnecter={allerComptesEbay} onPromotion={()=>allerSec('promo')} onAnnonces={()=>allerSec('annonces')} confirm={askConfirm} photosDe={photosFicheEbay}/>
               :<SanteEbay key={'sa-'+ref} compte={ref} headers={enTeteSession} domaine={domaine} onReconnecter={allerComptesEbay} onAnnonces={()=>allerSec('annonces')} confirm={askConfirm} photosDe={photosFicheEbay}/>;
           }}</EbayActionCompte>)}

@@ -64,7 +64,9 @@ import { achatVenteManuelle, beneficeVenteManuelle, totauxVentesManuelles } from
 // (9 nov.) Le profil fiscal (src/profilFiscal.js) : le statut, l'activité du micro, la TVA d'une société.
 import { useProfilFiscal, vendActuel, exemplesActuels, useProfilVendeur, usePaysFiscal } from '../App.jsx';
 import { horsFrance } from '../pays.js';   // (22 déc., international-22dec) hors de France : aucun écran URSSAF
-import { DeclarerPays, FicheEntreprisePays } from '../PaysVendeur.jsx';   // (11 nov., lot DJ2) l'exemple suit ce qu'il vend
+import { DeclarerPays, FicheEntreprisePays } from '../PaysVendeur.jsx';
+import { ventesEbayHorsEuro } from '../ebay/argentDevise.js';   // (23 déc., international-ebay)
+import { marcheEbayDeRef, commandeEbayEngagee } from '../App.jsx';   // (11 nov., lot DJ2) l'exemple suit ce qu'il vend
 import { gesteCorbeille, lireVentesImportees, importeesVendu, useVentesEmailSites, ventesCoqueLues, lireAchatsImportes, achatsMasques } from '../App.jsx';   // (10 nov., lot Y) la corbeille 30 jours
 import { LiveStatsCarte, REGLES_CARTE, useSourcesCarte, ArgentAVenirCarte, useNumAVenir } from '../App.jsx';
 // (11 nov., lot rapport-mois) « Rapport du mois » : le PDF (src/rapportMois.js), les lectures de catégories partagées.
@@ -5334,6 +5336,13 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   // jamais l'URSSAF, la micro-entreprise, la clôture française ni le livre de police (obligation française).
   const paysC = usePaysFiscal();
   const etranger = horsFrance(paysC);
+  // (23 déc., international-ebay) « Cette année » hors de France : la publication de Ventes (le reçu en euros, DAC7) et les ventes
+  // des comptes eBay HORS EURO dans la devise de LEUR compte (src/ebay/argentDevise.js) — lues, jamais converties.
+  const ligneDeclPays = useLigneUrssaf();
+  const excluAutreDecl = useExcluAutre();
+  const horsEuroPays = React.useMemo(() => (!etranger ? undefined : ebayCommandes === undefined ? undefined : !Array.isArray(ebayCommandes) ? null
+    : ventesEbayHorsEuro(ebayCommandes, { deviseDe: (o) => (marcheEbayDeRef(o && o._compte) || {}).devise, engagee: commandeEbayEngagee, exclu: (o) => !!(excluAutreDecl && excluAutreDecl('ebay', o)) })),
+  [etranger, ebayCommandes, excluAutreDecl]);
   const [detailDecl, setDetailDecl] = React.useState(false);
   const [detailFac, setDetailFac] = React.useState(false);
   // (10 déc., suivi-urssaf 390 : « Noter ma déclaration » ouvrait le formulaire dans Ventes SOUS la feuille restée ouverte) Une
@@ -5927,7 +5936,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
       <div className="vrm-argent-partie" data-argent-vue="declarer" hidden={vue !== 'declarer'}>
       {telV4 ? <section className="n-arg-v4dec" data-arg-v4dec="">
         <PilulesArgentV4 valeur="declarer" onChange={(k) => { if (k !== 'declarer') { poserVueArgentV4(k); if (allerVue) allerVue('resume'); else if (onNav) onNav('argent'); } }}/>
-        {etranger ? <DeclarerPays pays={paysC}/> : <DeclarerV4Compta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)}/>}
+        {etranger ? <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/> : <DeclarerV4Compta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)}/>}
       </section> : null}
       {(() => { const avant = (<>
       <section id="compta-urssaf" className="vrm-compta-q" data-compta-q="declarer" data-cible="urssaf" style={{ scrollMarginTop: 72 }}>
@@ -5935,7 +5944,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <h2 className="vrm-compta-question" data-compta-question="declarer">{tr('compta.combienJeDois')}</h2>
         </div>
         {/* (11 nov.) « Clôturer l'année » : de décembre à mai, la liste guidée (src/clotureAnnee.js, lecture et liens). */}
-        {etranger ? (telV4 ? null : <DeclarerPays pays={paysC}/>) : <><ClotureAnnee portes={portesCloture({ onNav })} />
+        {etranger ? (telV4 ? null : <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/>) : <><ClotureAnnee portes={portesCloture({ onNav })} />
         <PrevisionUrssafCarte onNav={onNav} /></>}
         {/* (10 nov., lot BK) « Mois bouclé » : ce qui manque avant de déclarer le mois choisi (src/moisBoucle.js). */}
         <MoisBoucle portes={portesMoisBoucle({ onNav, ouvrirRepli: ouvrirRepliCompta })} />

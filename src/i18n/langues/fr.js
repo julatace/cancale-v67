@@ -6,7 +6,8 @@
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
 import ecran_adminStats from './fr/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
 import ecran_plateformesBientot from './fr/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
-import ecran_pays_22dec from './fr/pays.js';   // (22 déc., international-22dec) le pays du vendeur
+import ecran_pays_22dec from './fr/pays.js';
+import ecran_fisc_23dec from './fr/fisc.js';   // (23 déc., international-ebay) la compta par pays   // (22 déc., international-22dec) le pays du vendeur
 import ecran_captes_nouveaux from './fr/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_vueEnsemble from './fr/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
 import ecran_guidesPremiereFois from './fr/guidesPremiereFois.js';   // Les guides « la première fois » (22 déc.)
@@ -3075,6 +3076,7 @@ export default {
   ...ecran_adminTechnique,
   ...ecran_stock_a_ranger,
   ...ecran_pays_22dec,
+  ...ecran_fisc_23dec,
   ...ecran_scanner_filigrane,
   ...ecran_scanner_colis,
   ...ecran_ticket_prix_achat,

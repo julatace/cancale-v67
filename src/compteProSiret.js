@@ -296,7 +296,7 @@ export function marquerVu(vus, uid) {
 export const CLE_BRAVO_LIGNE = 'vrm_pro_bravo';
 const objet = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // Les champs qu'IL écrit (pas les défauts de la fiche : préfixe « FA », couleur, envoi par VRM…).
-export const CHAMPS_ENTREPRISE = ['nom', 'siret', 'adresse', 'codePostal', 'ville', 'forme', 'tva_regime', 'tva', 'rcs', 'capital', 'email', 'telephone', 'nif', 'partitaIva', 'codiceFiscale', 'rea', 'steuernummer', 'ustIdNr', 'utr', 'vatGb', 'bce', 'kvk', 'btwNl', 'nifPt', 'tvaIntra'];   // (22 déc.) + les numéros des autres pays (src/pays.js)
+export const CHAMPS_ENTREPRISE = ['nom', 'siret', 'adresse', 'codePostal', 'ville', 'forme', 'tva_regime', 'tva', 'rcs', 'capital', 'email', 'telephone', 'nif', 'partitaIva', 'codiceFiscale', 'rea', 'steuernummer', 'ustIdNr', 'utr', 'vatGb', 'bce', 'kvk', 'btwNl', 'nifPt', 'tvaIntra', 'ein'];   // (23 déc.) + l'EIN américain   // (22 déc.) + les numéros des autres pays (src/pays.js)
 export function ficheASiret(fiche) { return objet(fiche) && verifierSiret(String(fiche.siret || '').replace(/[\s.-]/g, '')).etat === 'ok'; }
 export function ficheEntamee(fiche) { return objet(fiche) && CHAMPS_ENTREPRISE.some((c) => propre(fiche[c]) !== ''); }
 const nonVide = (o) => objet(o) && Object.keys(o).length > 0;
