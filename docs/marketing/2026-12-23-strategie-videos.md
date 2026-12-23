@@ -1,28 +1,39 @@
-# Stratégie vidéos — « 25 vidéos par jour, 5 langues, presque tout automatique »
+# Stratégie vidéos — 25 comptes, 25 publications par jour, presque tout automatique
 
 *23 décembre 2026 · pour Julien · document de réflexion : rien n'a été publié, aucun compte n'a été créé,
 aucune donnée réelle n'a été utilisée.*
 
-**Ta demande** (23 déc.) : « réfléchir à une stratégie pour publier 25 vidéos par jour : 5 vidéos dans
-chaque langue, sur chaque plateforme, en presque full automatique. »
+**Ta demande** (23 déc., précisée le même jour) : **5 langues × 5 plateformes = 25 comptes** (un compte par
+langue sur chaque plateforme), **une vidéo par jour sur chaque compte**, soit **25 publications par jour**. En
+pratique : **5 vidéos distinctes par jour, une par langue**, chacune publiée sur les 5 plateformes de sa langue.
+Le tout « en presque full automatique ».
 
 **La réponse courte**
-1. **Publier automatiquement est possible** sur TikTok, YouTube, Instagram, Facebook et Pinterest, mais
-   **chaque plateforme veut d'abord valider ton « application »** (de quelques jours à quelques semaines).
-   Le plus rapide : passer par un outil de planification déjà validé (Metricool, Buffer…), pas par ta propre app.
-2. **25 vidéos différentes par jour, c'est une mauvaise idée** : les plateformes cachent les vidéos
-   « répétitives, faites à la chaîne » et ton compte entier peut perdre sa portée. Ce qui fait venir des
-   clients : **1 à 2 vraies vidéos par jour, en français d'abord**, publiées telles quelles sur 3 ou 4
-   plateformes (soit 3 à 8 publications par jour).
-3. **⚠️ Une incohérence à régler avant de faire des vidéos en anglais, allemand, espagnol ou italien** :
-   VRM **s'ouvre en français** et le choix de la langue est **caché** depuis le 18 déc.
-   (`CHOIX_LANGUE_OUVERT = false`, `src/i18n/index.js`). Un Allemand qui arrive par une vidéo en allemand
-   tombe sur une app en français : la vidéo est perdue. Voir §2.4 pour l'ordre proposé.
-4. La chaîne de fabrication **existe déjà à moitié dans le dépôt** : VRM sait déjà filmer sa propre app avec
-   un revendeur inventé (`scripts/films/`, les vidéos du « ? »). On l'étend pour produire des vidéos verticales.
-5. **Mesurer** : VRM compte déjà les visites de vrm.center **par site d'origine** (TikTok, YouTube, Instagram…),
-   mais **ne lit pas les liens de suivi (UTM)** et ne relie pas une inscription ni un paiement à une vidéo.
-   Voir §5.
+1. **Une vidéo par jour et par compte, c'est une cadence saine.** C'est même la cadence que recommandent
+   les plateformes et les outils de planification. Aucun plafond technique n'est approché (TikTok : environ 15
+   par jour et par compte ; Instagram : 50 ; YouTube : environ 6 envois par jour et par projet avec le quota de
+   départ, et un planificateur a son propre quota).
+2. **Un compte par langue est permis** sur toutes les plateformes, **à deux conditions** : chaque compte publie
+   SON contenu (pas un clone qui republie les mêmes images), et chaque compte a sa propre adresse e-mail (et
+   souvent son propre numéro de téléphone). Ce qui est interdit, c'est le réseau de comptes copies (§2.1).
+3. **Le vrai risque n'est pas le nombre, c'est la traduction plate.** Si la même vidéo est seulement traduite
+   (même image, même voix de robot, sous-titres traduits à la machine), les plateformes peuvent la juger « non
+   originale » et le public d'une langue sent qu'elle n'est pas faite pour lui. Chaque version doit être
+   **vraiment locale** : l'app filmée dans sa langue, une voix native, des exemples du pays, des sous-titres
+   relus par un natif (§2.2).
+4. **Planifier 25 comptes** : un outil déjà validé par TikTok, Meta et Google. Le plus adapté à « 5 langues ×
+   5 réseaux » est **Metricool** (il compte par « marque » = un jeu de réseaux, donc 5 marques) ; **Buffer**
+   compte par compte (25 × 6 $ ≈ 150 $/mois). Prix **à vérifier** (§3.4).
+5. **Ton temps** : environ **45 à 75 min par jour** quand les 5 langues tournent (surtout les commentaires de
+   25 comptes), ou **une demi-journée par semaine** si tout est préparé en lot (§3.5). **Coût** : environ
+   **60 à 250 € par mois** selon le planificateur et la relecture native.
+6. **Ordre de démarrage** : on n'ouvre une langue en vidéo **que quand l'app, la page d'accueil et le paiement
+   sont ouverts dans cette langue**. Le choix de langue de l'app est en cours de réouverture sur une autre
+   branche (« toutes les langues que tu peux ») : tant que ce n'est pas en production, une vidéo en allemand
+   amène un Allemand sur une app en français. **Français d'abord, puis une langue tous les 3 à 7 jours** (§2.4).
+7. **Mesurer** : VRM compte déjà les visites de vrm.center par site d'origine (TikTok, YouTube, Instagram…),
+   mais ni la langue ni le compte, et il ne relie pas une inscription à une vidéo. Un lien de bio par compte est
+   prêt à l'emploi ; ranger la source à l'inscription demande une session (§5).
 
 ---
 
@@ -105,64 +116,98 @@ tu n'as pas d'audit à faire. Construire ta propre app ne vaut le coup que si tu
 
 ---
 
-## 2. Est-ce que 25 vidéos par jour est une bonne idée ?
+## 2. Le cadre : 25 comptes, une vidéo par jour chacun
 
-### 2.1 Ce que veut dire « 25 »
+### 2.1 Plusieurs comptes d'une même marque : ce que disent les règles
 
-« 5 vidéos dans chaque langue, sur chaque plateforme » peut se lire de deux façons :
-- **5 vidéos par jour × 5 langues = 25 vidéos**, chacune publiée sur 5 plateformes ⇒ **125 publications par
-  jour** ;
-- ou **25 publications par jour au total**.
+Les pages officielles n'ont pas pu être ouvertes (réseau refusé) ; ce qui suit vient de recherches web et de
+l'aide des plateformes telle que citée par les moteurs. **À relire sur l'aide officielle avant de créer les
+comptes.**
 
-La première lecture dépasse déjà les plafonds techniques (YouTube : environ 6 envois par jour avec le quota de
-départ ; TikTok : environ 15 par compte) et surtout les seuils où les plateformes jugent un compte « usine ».
+| plateforme | un compte par langue ? | limites de comptes | ce qui est interdit |
+|---|---|---|---|
+| **TikTok** | **Oui** : plusieurs comptes par personne sont permis s'ils respectent tous les règles ; les marques tiennent souvent un compte par pays. | Pas de plafond publié par personne ; **chaque compte = son e-mail ou son numéro**. Dans l'appli, le sélecteur de comptes en garde **3** officiellement (certains disent jusqu'à 5 ou 6 depuis 2025 — **à vérifier**). Passer très vite d'un compte à l'autre déclenche des vérifications. | **Comptes clones qui republient les mêmes vidéos** = spam ; comportement coordonné non authentique ; contenu recopié sans changement créatif (exclu du « Pour toi »). |
+| **Instagram** | **Oui**, comptes professionnels séparés. | **5 comptes** au plus dans le sélecteur de l'appli (**à vérifier**) ; au-delà, il faut un planificateur ou Meta Business Suite (qui gère plusieurs comptes sans limite pratique). | comptes faux ou en réseau, contenu repris sans apport. |
+| **Facebook** | **Oui** : une **Page par langue**, toutes sous TON profil personnel. | Meta exige **un seul profil personnel par personne** ; les Pages, elles, peuvent être nombreuses. | faux profils, Pages qui se partagent les mêmes publications en boucle. |
+| **YouTube** | **Oui** : des chaînes « de marque » sous un même compte Google. | Jusqu'à **100 chaînes** par compte Google (**à vérifier**). | contenu « inauthentique » (répétitif, fait sur un modèle) — non monétisable et moins recommandé. |
+| **Pinterest** (5e plateforme proposée) | **Oui**, profils professionnels séparés. | Plusieurs profils pro rattachables à un même compte (nombre exact **à vérifier**). | épingles en masse identiques. |
 
-### 2.2 Sans complaisance
+**Pourquoi Pinterest plutôt que X en 5e plateforme** : l'API de X est payante à chaque publication et le
+public de revendeurs y est faible en France ; Metricool facture en plus chaque compte X (environ 10 $/mois
+selon une source). Pinterest est gratuit et met un **lien cliquable** sur chaque épingle. À toi de choisir.
 
-- **Personne ne regarde 5 vidéos par jour d'un même logiciel.** Les comptes d'outils qui marchent (SaaS de
-  revendeurs, outils Notion, applis de budget) publient **1 à 2 vidéos par jour**, rarement plus.
-- **Une vidéo vue 50 fois ne vend rien.** Sur TikTok, chaque vidéo est d'abord montrée à un petit groupe ; si
-  les gens décrochent, elle s'arrête et **le compte perd la confiance de l'algorithme**. 25 vidéos moyennes
-  font plus de mal qu'une bonne.
-- **Une vidéo faite entièrement par IA (voix, texte, images) se repère** et est mise de côté (TikTok, YouTube et
-  Meta ont tous durci leurs règles en 2025). Ce qui marche pour un outil : **une vraie personne** (ta voix, tes
-  mains, ton stock de baskets) + **l'écran de l'app**.
-- **Le vrai frein n'est pas le nombre de vidéos** : c'est (1) que la vidéo montre un problème que le revendeur
-  vit (« j'ai 40 colis, je ne sais plus lequel est où »), (2) qu'il puisse **essayer tout de suite** (mode
-  exemple, essai gratuit), (3) qu'on sache **quelle vidéo a amené quel client** (§5).
+**Concrètement, pour rester propre** :
+- 25 comptes, **25 adresses e-mail** (des alias d'une même boîte suffisent souvent, p. ex. `toi+tiktok-de@…`),
+  noms clairs : « VRM · Deutsch », « VRM · Italiano »… La bio dit que c'est le compte officiel de VRM dans
+  cette langue. **Aucun compte ne se fait passer pour un utilisateur.**
+- **Ne pas créer les 25 comptes le même jour depuis le même téléphone** : la création en rafale depuis un même
+  appareil est un signal de « ferme à comptes ». Créer les comptes d'une langue, les utiliser à la main
+  quelques jours (regarder, aimer, une première vidéo publiée depuis l'appli), puis seulement les relier au
+  planificateur.
+- **Publier par le planificateur** (pas en basculant entre 25 comptes sur ton téléphone) : il publie par les
+  API officielles, compte par compte.
 
-### 2.3 La cadence recommandée
+### 2.2 Le risque « non original » quand on traduit, et ce qui rend une version vraiment locale
 
-| période | langues | vidéos nouvelles par jour | publications par jour | plateformes |
+Cinq comptes qui publient **la même vidéo, seulement traduite** (mêmes images, même voix de synthèse, sous-titres
+de traduction automatique) ressemblent à un réseau de clones : TikTok reconnaît les images identiques d'un compte
+à l'autre, et le public allemand décroche dès la 2e seconde s'il entend une voix « traduite ». Les deux
+pénalisent la portée.
+
+**Ce qui rend chaque version vraiment locale** (dans l'ordre d'importance) :
+
+| élément | comment | automatisable ? |
+|---|---|---|
+| **L'app filmée dans SA langue** | le script de tournage ouvre le mode exemple en allemand pour la vidéo allemande : les écrans, boutons et chiffres sont dans la langue (déjà possible dans les bancs) | **oui** |
+| **Une voix native** | voix de synthèse native par langue (**étiquetée**), ou mieux un natif payé à la vidéo ; la tienne en français | oui (synthèse) / non (natif) |
+| **L'accroche réécrite, pas traduite** | une accroche pensée pour le pays (« Kleinanzeigen » n'est pas dans VRM : ne pas en parler ; parler de Vinted.de, d'eBay.de) | à moitié : générée par une session, relue par un natif |
+| **Les exemples du pays** | articles, tailles (EU/UK), marques et montants plausibles du pays ; dates au format local | oui (monde des films par langue) |
+| **Le prix dans la bonne devise et le bon prix** | euros pour DE/IT/ES/FR ; **anglais : VRM écarte aujourd'hui les commandes en livres et en dollars** — ne rien promettre au Royaume-Uni ni aux États-Unis tant que ce n'est pas fait ; prix cité = prix en production ce jour-là (la grille 9,99/19,99/24,99 € est encore sur une branche) | oui, une fois la règle posée |
+| **Ce qu'on promet sur la compta** | la compta de VRM est française (URSSAF) ; la fiscalité par pays est demandée mais pas encore en production — ne pas montrer l'écran URSSAF aux comptes étrangers tant que ce n'est pas fait | règle à poser |
+| **Sous-titres natifs** | transcrits de la voix, relus par un natif (noms propres, tutoiement/vouvoiement : « du » en allemand, « tu » en italien et espagnol) | à moitié |
+| **Heure de publication locale** | le soir du pays (19 h–21 h) | oui (planificateur) |
+| **Mots-clés et musique du pays** | hashtags de la communauté de revendeurs du pays, son tendance local libre de droits | à moitié |
+
+**Variante possible et plus sûre** : ne pas faire le même sujet le même jour dans les 5 langues. Chaque langue
+suit sa propre liste de sujets (le sujet du lundi en français passe le jeudi en allemand, avec d'autres images).
+Les comptes ne se ressemblent plus du tout au même moment.
+
+### 2.3 La montée progressive honnête
+
+Une vidéo par jour et par compte est la **cible**. Mais **un compte neuf n'est pas un compte qui vend** : on
+monte langue par langue, et on ne garde une langue que si elle ramène des visites et des inscriptions.
+
+| étape | quand | comptes actifs | publications par jour | condition pour passer à la suivante |
 |---|---|---|---|---|
-| **Semaines 1–2** | **FR seul** | **1** (2 les bons jours) | 3 à 4 (la même vidéo sur chaque plateforme) | TikTok, Instagram Reels, YouTube Shorts, Facebook (via Meta Business Suite) |
-| Semaines 3–6 | FR + **la 2e langue** (si l'app s'ouvre dans cette langue) | 1 FR + 1 dans la 2e langue | 6 à 8 | idem, **un compte par langue** |
-| Ensuite | jusqu'à 5 langues | 1 par langue, seulement pour les langues où l'app, l'aide et le paiement sont prêts | 10 à 20 | idem + Pinterest si ça rapporte |
+| 0 | J1–J3 | 5 comptes FR créés, utilisés à la main | 0 à 1 (à la main) | comptes « chauds », planificateur relié |
+| 1 | J4–J10 | **5 FR** | **5** (1 vidéo FR × 5 plateformes) | au moins une vidéo au-dessus de la moyenne de vues ; premières visites venues des réseaux dans l'Administration |
+| 2 | dès que la 2e langue est **ouverte dans l'app en production** | 10 (FR + 2e langue) | 10 | la 1re langue ramène des inscriptions mesurées |
+| 3 | +3 à 7 jours par langue | 15, 20, puis **25** | 15, 20, **25** | idem, langue par langue |
+| à tout moment | | | | une langue qui ne ramène **aucune** visite en 3 semaines : on change de format, pas de rythme ; une langue dont la page ou l'aide n'est pas prête : on la met en pause |
 
-**Règle d'or** : on ajoute une vidéo par jour **seulement quand celles d'avant amènent des inscriptions
-mesurées** (§5). Republier la même vidéo sur plusieurs plateformes est permis (c'est TA vidéo) ; la publier
-deux fois sur la même plateforme ne l'est pas.
+Si tu veux **tout ouvrir d'un coup** : c'est faisable techniquement, mais 25 comptes neufs créés et automatisés
+la même semaine, c'est exactement le profil que les plateformes surveillent, et tu ne sauras pas quelle langue
+marche. Le gain de quelques jours ne vaut pas ce risque.
 
-### 2.4 L'ordre des langues — et l'incohérence à régler
+### 2.4 L'ordre des langues, lié à l'ouverture des langues de l'app
 
-- **Aujourd'hui l'app s'ouvre en français et on ne peut pas changer de langue** (décision du 18 déc. pour le
-  lancement ; les textes sont pourtant déjà traduits en anglais, espagnol, italien, allemand). Rouvrir le choix
-  = passer `CHOIX_LANGUE_OUVERT` à `true` (une session, avec ses bancs).
-- **Autres trous pour l'étranger** (à dire honnêtement dans les vidéos, ou à régler avant) :
-  - la **compta est française** (URSSAF, micro-entreprise ; la fiscalité par pays est un lot d'étude, pas fait) ;
-  - **l'argent reste en euros** : une commande en livres ou en dollars est écartée (le Royaume-Uni et les
-    États-Unis sont donc mal servis) ;
-  - les **pages publiques, l'aide, les CGV et les e-mails** sont en français ;
-  - la grille **9,99 / 19,99 / 24,99 €** est sur la branche `claude/train-app-6-23dec`, **pas encore sur `main`**
-    (en production, c'est encore 10 / 15 / 20 €). **Une vidéo ne cite que le prix en ligne le jour où elle
-    sort**, et la remise −30 % des 20 premiers seulement quand elle est en place.
+- **Règle** : une langue démarre en vidéo **le jour où, en production**, l'app s'ouvre dans cette langue (ou se
+  choisit), la page d'accueil et les tarifs sont traduits, et le paiement marche. Avant, la vidéo envoie les
+  gens sur du français.
+- **État au 23 déc.** : en production, le choix de langue est caché (`CHOIX_LANGUE_OUVERT = false`,
+  `src/i18n/index.js`, décision du 18 déc.). Sa réouverture avec « toutes les langues que tu peux » est **en
+  cours sur une autre branche** : à vérifier sur vrm.center avant de lancer une langue.
 - **Ordre proposé** :
-  1. **Français** — ton marché, tes clients du soir, l'app est prête. **Tout commence ici.**
-  2. **Allemand, puis italien, puis espagnol** — gros marchés Vinted, payés en euros. À ouvrir **une langue à la
-     fois**, quand le choix de langue est rouvert, la page d'accueil traduite, et en disant « compta française
-     seulement » tant que la fiscalité du pays n'est pas faite.
-  3. **Anglais en dernier** — Vinted UK et eBay sont en livres/dollars, que VRM écarte aujourd'hui. Utile pour
-     eBay plus tard (le « programme international eBay »), pas pour ce soir.
+  1. **Français** — l'app est prête, c'est ton marché, la compta est la bonne.
+  2. **Allemand** — le plus gros marché Vinted après la France, payé en euros.
+  3. **Italien**, puis **espagnol** — marchés Vinted en euros.
+  4. **Anglais en dernier** — public britannique et américain en livres et en dollars, que VRM écarte
+     aujourd'hui ; utile pour eBay plus tard.
+  - Si l'autre branche ouvre **plus de 5 langues** (néerlandais, polonais, portugais…), elles peuvent remplacer
+    une langue du plan quand leur marché Vinted est plus gros pour toi ; on reste à **5 langues de comptes**
+    tant que la chaîne n'a pas prouvé qu'elle tient.
+- **Ce que chaque langue doit dire honnêtement tant que ce n'est pas fait** : « compta française seulement »,
+  « euros seulement ».
 
 ---
 
@@ -215,30 +260,62 @@ traduction des scripts, la planification. **Ce qui reste à toi** : relire chaqu
 - **À ajouter par une session** (pas fait ici, ce document ne code rien) : un `scripts/films/reseaux.cjs` qui
   reprend la même mécanique pour du **1080 × 1920**, 15–25 s, avec un écran de fin « vrm.center » et la langue
   choisie (l'app traduite filmée en allemand pour la vidéo allemande — possible dès aujourd'hui dans le banc,
-  même si le choix est caché pour les utilisateurs). Sortie **hors du dépôt** (`FILMS_SORTIE=`), jamais de
+  avant même que le choix soit ouvert aux utilisateurs). Sortie **hors du dépôt** (`FILMS_SORTIE=`), jamais de
   vidéo de réseau commitée dans un dépôt public.
 - **Rien qui publie depuis le dépôt** : les jetons d'accès TikTok/Meta/Google ne doivent jamais y entrer (dépôt
   public). La publication se fait depuis l'outil de planification.
 
-### 3.4 Outils possibles et coût réel
+### 3.4 Ce qui est vraiment automatisable pour 5 vidéos distinctes par jour (25 publications)
 
-Prix relevés de mémoire et par recherche, **non vérifiés sur les pages tarifs le 23 déc. (réseau refusé) —
-à vérifier avant de payer**.
-
-| besoin | outil | coût indicatif / mois | remarque |
+| étape | automatique | à relire par toi (ou un natif) | temps par jour |
 |---|---|---|---|
-| Scripts et traductions | une session Claude (ce que tu utilises déjà) | 0 € en plus | relecture native conseillée pour DE/IT/ES |
-| Tournage de l'écran | script Playwright du dépôt | 0 € | déjà en place pour les vidéos du « ? » |
-| Montage simple, musique libre | CapCut (gratuit / Pro) | 0 à ~10 € | les musiques « commerciales » de TikTok sont limitées pour un compte entreprise |
-| Voix | **la tienne** (micro du téléphone) | 0 € | le plus crédible |
-| Voix de synthèse multilingue | ElevenLabs | ~5 à 22 $ | **à étiqueter** ; ne clone ta voix qu'avec ton accord écrit et une mention « voix générée » |
-| Sous-titres | Whisper en local (gratuit) ou CapCut auto | 0 € | toujours relire les noms (Vinted, URSSAF) |
-| Planification multi-plateformes | Metricool, Buffer, Later, Postiz | ~0 à 30 € | déjà validés par TikTok/Meta/Google ⇒ pas d'audit pour toi ; vérifier que l'offre choisie publie **directement** sur TikTok (pas seulement un rappel) |
-| Instagram + Facebook | Meta Business Suite | 0 € | programme les deux d'un coup |
-| Ta propre app de publication | API TikTok + Google + Meta | 0 € d'API, mais **des semaines d'audits** | pas avant d'avoir prouvé que les vidéos amènent des clients |
+| Liste des sujets (une par langue, 30 jours d'avance) | **oui** (session) | toi, une fois par mois : rayer ce qui ne te plaît pas | — |
+| Script de 20 s par langue | **oui** (session, écrit dans la langue, pas traduit mot à mot) | **FR : toi** (2 min) ; **DE/IT/ES/EN : un natif** (5 min chacun) ou, à défaut, une session qui retraduit en français pour que tu vérifies le sens | 2 min pour toi |
+| Tournage de l'écran dans la langue | **oui** (script Playwright, mode exemple traduit) | coup d'œil sur la vidéo finie | — |
+| Voix | **oui** (synthèse native, étiquetée) ; FR : ta voix en lot | 10 min par semaine pour enregistrer tes voix FR | ~2 min |
+| Sous-titres, format 9:16, écran de fin | **oui** (ffmpeg, Whisper local) | rien si le script était relu | — |
+| Légende, hashtags, heure locale | **oui** (session + planificateur) | — | — |
+| Publication sur 25 comptes | **oui** (planificateur) | vérifier le calendrier de la semaine | 5 min par semaine |
+| **Commentaires et messages (25 comptes)** | **non** : réponses proposées par une session, traduites | **toi**, tous les jours ; c'est le poste le plus lourd et le plus important (c'est là que naissent les clients) | **20 à 45 min** |
+| Vidéos « ta vraie journée » (toi, ton stock) | non | toi, au téléphone | 2 par semaine, 15 min chacune |
+| Bilan hebdomadaire | à moitié (chiffres rassemblés par une session) | toi : garder, changer, arrêter | 15 min par semaine |
 
-**Budget de départ réaliste : 0 à 40 € par mois** (planificateur + éventuellement voix de synthèse). La
-dépense qui compte est **ton temps** : environ **30 à 45 min par jour** au début (relire, voix, commentaires).
+**Mieux : tout en lot une fois par semaine.** Une session prépare les 35 vidéos de la semaine (7 jours × 5
+langues), tu relis les 7 scripts FR et la vue d'ensemble en une séance, les natifs relisent les leurs, tout part
+dans le planificateur. Il ne reste alors que les commentaires au quotidien.
+
+### 3.5 Le planificateur pour 25 comptes : lequel, à quel prix
+
+Prix trouvés par recherche web le 23 déc., les pages tarifs n'ont pas pu être ouvertes : **à vérifier sur le
+site avant de payer** (ils ont changé plusieurs fois en 2026).
+
+| outil | comment il compte | pour 5 langues × 5 réseaux | prix indicatif | remarques |
+|---|---|---|---|---|
+| **Metricool** | par **« marque »** = un compte de chaque réseau (TikTok, Instagram, Facebook, YouTube, Pinterest…) | **5 marques** (une par langue) : colle exactement à ton schéma | Starter ~22 $/mois, Advanced ~54 $/mois selon les sources (combien de marques par offre : **à vérifier** — si l'offre Advanced couvre 5 marques, environ **50–70 $/mois**) ; **X en plus ~10 $/compte/mois** | gratuit pour essayer ; statistiques par marque (= par langue) ; publie directement sur TikTok (à vérifier pour l'offre choisie) |
+| **Buffer** | par **compte** (« canal ») | **25 canaux** | ~6 $/canal/mois (Essentials) ⇒ **~150 $/mois**, remise au-delà de 10 canaux | simple ; tarif qui grimpe avec le nombre de comptes |
+| **Postiz** | logiciel libre | 25 comptes | en ligne : prix **à vérifier** ; **auto-hébergé : gratuit mais il faut créer et faire auditer TES apps TikTok, Meta et Google** | auto-hébergé = retour à la case « audits » (§1) : déconseillé pour démarrer |
+| Meta Business Suite | Instagram + Facebook seulement | 10 des 25 comptes | 0 € | utile en appoint, ne fait ni TikTok ni YouTube |
+
+**Recommandation** : **Metricool** (5 marques = 5 langues), à valider sur sa page tarifs ; Buffer si Metricool
+ne publie pas directement sur TikTok dans l'offre visée.
+
+### 3.6 Temps et coût réels, une fois les 25 comptes lancés
+
+| poste | par mois |
+|---|---|
+| Planificateur | **~50 à 150 €** (Metricool ou Buffer) |
+| Voix de synthèse native (ElevenLabs, offre « Creator » ~22 $ : environ 100 000 caractères, assez pour 5 vidéos × 30 jours à ~350 caractères) | **~20 €** (à vérifier) |
+| Relecture native DE/IT/ES/EN | **0 €** si tu acceptes le risque (relecture par une session seule) ; **~100 à 300 €** pour un natif par langue à quelques euros le script (**à vérifier**, plateformes de traducteurs indépendants) |
+| Montage, sous-titres, tournage | 0 € (dans le dépôt, ffmpeg, Whisper local) |
+| **Total** | **~70 à 470 €/mois**, réaliste **~100–200 €** |
+
+| ton temps | |
+|---|---|
+| au quotidien | **45 à 75 min** (commentaires 20–45 min, relecture FR, coup d'œil au calendrier) |
+| par semaine | **1 h à 1 h 30** (lot de scripts, voix FR, 2 vidéos « ta vraie journée », bilan) |
+
+Si c'est trop : réduire les **commentaires** n'est pas une bonne idée (c'est ce qui convertit) ; mieux vaut
+garder 3 langues bien tenues que 5 laissées sans réponse.
 
 ---
 
@@ -246,30 +323,34 @@ dépense qui compte est **ton temps** : environ **30 à 45 min par jour** au dé
 
 | jour | ce qui se fait | qui |
 |---|---|---|
-| **J1** | Créer les comptes **en français seulement** : TikTok (compte Entreprise), Instagram **professionnel**, Page Facebook, chaîne YouTube. Même nom partout (ex. « VRM · outil revendeur »), lien de bio = vrm.center avec son suivi (§5). | **toi** |
-| J1 | Choisir un planificateur (essai gratuit), y relier les 4 comptes. | **toi** (connexion) |
-| J2 | Une session écrit **30 sujets** et **10 scripts** de 20 s (FR), à partir des vrais écrans. | session |
-| J2–J3 | Une session ajoute le tournage vertical (`scripts/films/reseaux.cjs`) et tourne les 10 premières démos sur le mode exemple. | session |
-| J3 | Tu relis les 10 scripts (20 min) et enregistres ta voix (15 min). Tu dis **oui/non** pour chaque chiffre réel. | **toi** |
-| J4 | Première vidéo publiée à la main (pour voir), puis le planificateur prend le relais : **1 vidéo/jour**, à heure fixe (le soir, 19 h–21 h). | toi + outil |
-| J4–J10 | Tu réponds aux commentaires chaque jour (10 min) ; les meilleures questions deviennent des vidéos-réponses. | **toi** |
-| J5 | 2 vidéos « ta vraie journée » tournées au téléphone (ton stock, tes cartons) — sans pseudos ni adresses visibles. | **toi** |
-| J7 | Premier bilan : vues, visites de vrm.center par provenance, inscriptions, paiements (§5). On garde les 2 formats qui marchent, on arrête les autres. | session + toi |
-| J8–J13 | 1 à 2 vidéos/jour selon le bilan. Une session prépare (sans publier) l'ouverture de la 2e langue : choix de langue, page d'accueil traduite, ce qui est dit sur la compta. | session |
-| **J14** | Bilan : coût par client. **Décision** : ouvrir l'allemand (ou non), monter à 2 vidéos/jour (ou non), demander l'audit d'une app à toi (ou rester sur le planificateur). | **toi** |
+| **J1** | Créer les **5 comptes FR** (TikTok Entreprise, Instagram professionnel, Page Facebook, chaîne YouTube de marque, profil Pinterest pro), chacun avec son e-mail, double authentification, bio « compte officiel de VRM », lien de bio avec son suivi (§5). Les utiliser à la main quelques minutes. | **toi** |
+| J1 | Ouvrir l'essai de Metricool (ou Buffer), y créer la marque « VRM · Français ». | **toi** |
+| J2 | Une session écrit 30 sujets et 10 scripts FR à partir des vrais écrans. | session |
+| J2–J3 | Une session ajoute le tournage vertical par langue (`scripts/films/reseaux.cjs`, mode exemple, sortie hors dépôt) et tourne les 10 premières vidéos FR. | session |
+| J3 | Tu relis les scripts (20 min), enregistres ta voix (15 min), dis oui/non à chaque chiffre réel. | **toi** |
+| **J4** | **Étape 1** : 1 vidéo FR par jour sur les 5 comptes FR (5 publications/jour), le soir. | planificateur |
+| J4–J14 | Commentaires chaque jour ; les bonnes questions deviennent des vidéos-réponses. | **toi** |
+| J5 | Vérifier sur vrm.center si le choix de langue est ouvert **en production** (et dans quelles langues). Si oui pour l'allemand : créer les 5 comptes DE (sans les automatiser encore), trouver un relecteur natif. | **toi** + session |
+| J7 | Bilan 1 : vues par compte, visites par provenance dans l'Administration, inscriptions et paiements du jour. On garde les 2 formats qui marchent. | session + toi |
+| J8 | **Étape 2** si les conditions de §2.3 sont remplies : 10 comptes (FR + DE), 10 publications/jour. Sinon on corrige le format FR. | toi |
+| J11–J13 | Préparation de l'italien (comptes créés et utilisés à la main, scripts, relecteur). | session + toi |
+| **J14** | Bilan 2 et décision : ouvrir l'italien (étape 3), puis l'espagnol et l'anglais au même rythme ; passer en production « en lot hebdomadaire ». Les 25 comptes tournent normalement vers **J25–J30**. | **toi** |
 
 ### Ce que tu dois faire toi-même (personne ne peut le faire à ta place)
 
-1. **Créer les comptes** (TikTok, Instagram pro, Page Facebook, YouTube) et activer la double authentification.
-2. **Relier les comptes au planificateur** (c'est toi qui te connectes ; aucun mot de passe dans une session).
-3. Si un jour tu veux ta propre app : **remplir les audits** (TikTok, Google, Meta) — formulaires à ton nom, avec
-   une vidéo de démonstration de l'app et les pages légales remplies (`public/legal/editeur.js` est encore vide).
-4. **Ta voix et/ou ton visage** : c'est ce qui rend les vidéos crédibles. Si tu préfères une voix de synthèse,
-   dis-le, et elle sera étiquetée.
+1. **Créer les 25 comptes**, langue par langue (pas tous le même jour), avec 25 adresses e-mail et la double
+   authentification ; **un seul profil Facebook personnel** (le tien) qui porte les 5 Pages.
+2. **Relier les comptes au planificateur** (c'est toi qui te connectes ; aucun mot de passe dans une session,
+   aucun jeton dans le dépôt public).
+3. **Ta voix et/ou ton visage** en français ; dire si les autres langues passent en voix de synthèse étiquetée
+   ou par des natifs payés.
+4. **Trouver un relecteur natif** par langue (ou accepter le risque d'une relecture par session seule).
 5. **Dire oui ou non** à chaque chiffre réel montré.
-6. **Répondre aux commentaires** (ou valider les réponses proposées).
-7. Avant de citer un prix : vérifier que la grille 9,99 / 19,99 / 24,99 € et la remise −30 % des 20 premiers
-   sont **en ligne** (aujourd'hui elles sont sur une branche), sinon on montre le prix en production.
+6. **Répondre aux commentaires** (ou valider les réponses proposées), tous les jours.
+7. Avant de citer un prix : vérifier qu'il est **en ligne** (la grille 9,99 / 19,99 / 24,99 € et la remise −30 %
+   des 20 premiers sont encore sur une branche le 23 déc.).
+8. Si un jour tu veux ta propre app de publication : remplir les audits TikTok, Google et Meta (à ton nom, avec
+   les pages légales remplies : `public/legal/editeur.js` est encore vide).
 
 ---
 
@@ -292,11 +373,15 @@ dépense qui compte est **ton temps** : environ **30 à 45 min par jour** au dé
 
 ### 5.2 Ce qu'on peut faire sans coder
 
-- **Lien de bio par plateforme et par langue**, par exemple :
-  `https://vrm.center/?utm_source=tiktok&utm_medium=bio&utm_campaign=fr`
-  `https://vrm.center/?utm_source=instagram&utm_medium=bio&utm_campaign=fr`
+- **Un lien de bio par compte** (25 liens), même forme partout : `utm_source` = la plateforme,
+  `utm_campaign` = la langue, par exemple
+  `https://vrm.center/?utm_source=tiktok&utm_medium=bio&utm_campaign=de`
+  `https://vrm.center/?utm_source=instagram&utm_medium=bio&utm_campaign=it`
   `https://vrm.center/?utm_source=youtube&utm_medium=shorts&utm_campaign=fr`
-  (aujourd'hui seule la provenance par site sera comptée, mais les liens seront prêts quand VRM lira les UTM).
+  `https://vrm.center/?utm_source=pinterest&utm_medium=pin&utm_campaign=es` (Pinterest : un lien par épingle,
+  on peut y ajouter `utm_content=` le sujet de la vidéo).
+  Aujourd'hui VRM ne comptera que la plateforme (pas la langue) ; les liens seront prêts quand VRM lira les UTM.
+  La langue de l'app choisie par le visiteur, une fois rouverte, donnera aussi une indication.
 - **Un mot dans la vidéo** pour les vidéos qu'on veut suivre une par une (« tape VRM20 à l'inscription ») —
   ne vaut que si l'inscription sait le lire (voir ci-dessous).
 
@@ -341,6 +426,8 @@ un format à refaire.
   https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/content_publishing_limit
 - Pinterest : https://developers.pinterest.com/docs/key-concepts/access-tiers/ ·
   https://developers.pinterest.com/docs/reference/rate-limits.md
+- Plusieurs comptes (sources tierces, à recouper avec l'aide officielle) : https://socialbee.com/blog/how-to-manage-multiple-tiktok-accounts/ · https://recurpost.com/blog/multiple-tiktok-accounts/ · https://www.lilachbullock.com/how-many-tiktok-accounts-can-you-run-at-once/
+- Planificateurs (prix à vérifier) : https://metricool.com/metricool-vs-buffer/ · https://buffer.com/resources/buffer-vs-metricool/ · https://www.socialpilot.co/insights/metricool-pricing · https://contentstudio.io/blog/metricool-alternatives
 - X : https://developer.x.com/en/products/x-api · https://www.postproxy.dev/blog/x-api-pricing-2026/ (tiers)
 - Concurrents de VRM (prix, plaintes) : `docs/concurrents/2026-12-23-extensions.md` (branche
   `claude/concurrents-extension-23dec`).
