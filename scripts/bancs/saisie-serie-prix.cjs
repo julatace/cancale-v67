@@ -47,6 +47,10 @@ async function porte(nav, { W, sombre, nom, url, avant = null, sels, shot, ebayS
     // et ses prix restent. Sur main l'écran Annonces de Vinted n'est jamais monté : la demande n'était consommée par personne.
     b.accounts.length = 0;
     const m = b.main[0].data; m.vrm_plateformes_affichees = { sites: ['ebay'], at: '2026-11-01T10:00:00.000Z' };
+    // Ses articles à la forme RÉELLE d'une fiche (`numero`, `title`) : la base inventée écrit `num`, que l'app ne complète
+    // qu'à partir des annonces Vinted — qu'un vendeur eBay seul n'a pas.
+    const F = m.vinted_annonce_numeros || {}; let i = 0;
+    for (const k of Object.keys(F)) { const x = F[k] || {}; F[k] = { numero: String(x.numero || x.num || ''), numberedAt: x.numberedAt, title: x.title || `Article eBay ${++i}` }; }
     b.rows = b.rows.filter((r) => !/^(harvest_|coffre_|email_bord_|vinted_item_details)/.test(String(r.id)));
   }
   let o; try { o = await ouvrir(nav, { W, sombre, b, url, dsf: process.env.SHOTS ? 2 : 1 }); } catch (e) { dit(false, `${nom} : la page s'ouvre`, String(e && e.message).split('\n')[0]); return; }
