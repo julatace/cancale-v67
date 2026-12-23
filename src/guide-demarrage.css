@@ -240,6 +240,7 @@
    compte · Me connecter » sur deux lignes sous « Créer mon compte »). Maintenant : la phrase sur UNE ligne, puis les deux gestes
    côte à côte (« Me connecter » court, la phrase entière reste son nom accessible) — 72 px. À l'ordinateur, rien ne change. */
 .vrm-exemple-connexion-court { display: none; }
+.vrm-exemple-bandeau[data-exemple-bandeau] .vrm-exemple-connexion { min-height: 44px; display: inline-flex; align-items: center; }
 @media (max-width: 560px) {
   .vrm-exemple-bandeau[data-exemple-bandeau] { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "texte texte" "lien geste";
     align-items: center; gap: 0 8px; padding: 6px 4px 6px 16px; padding-top: calc(6px + env(safe-area-inset-top, 0px)); min-height: 0; }
