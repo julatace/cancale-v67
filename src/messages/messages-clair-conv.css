@@ -11,6 +11,8 @@
 /* ═══ Partout ═══ */
 /* Le fil : 4 px entre deux bulles d'une même personne, 12 quand la parole change. */
 :root:root:root:root body .vrm-chat-panel .vrm-chat-history { gap: 4px !important; }
+/* Dans le fil (une colonne flex qui défile), rien ne se tasse : une carte d'offre `overflow: hidden` rétrécissait et rognait ses gestes. */
+:root:root:root:root body .vrm-chat-panel .vrm-chat-history > * { flex-shrink: 0 !important; }
 :root:root:root:root body .vrm-chat-panel .vrm-chat-history > .vrm-bulle-l.vrm-bulle-moi + .vrm-bulle-l:not(.vrm-bulle-moi),
 :root:root:root:root body .vrm-chat-panel .vrm-chat-history > .vrm-bulle-l:not(.vrm-bulle-moi) + .vrm-bulle-l.vrm-bulle-moi,
 :root:root:root:root body .vrm-chat-panel .vrm-chat-history > .vrm-chat-offre-traiter + .vrm-bulle-l,
