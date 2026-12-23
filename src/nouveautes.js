@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., stats-automatismes) Julien : « le taux de republication, les messages aux favoris, etc. » — src/statsAutomatismes.js.
+  { id: 'mes-automatismes', date: '2026-12-22', titre: 'Mes automatismes : ce qu’ils rapportent', phrase: 'Republication, favoris, offres, baisses : 7, 30 ou 90 jours.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-svd-entree]' },
   // (22 déc., ia-cinq-idees) Julien : « mets tout le temps le plus petit » — un réglage posé une fois, aucune question par annonce.
   { id: 'format-colis-petit', date: '2026-12-22', titre: 'Format de colis : le plus petit qui convient', phrase: 'Un réglage, posé une fois ; ton choix reste.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-reglage-format-colis]' },
   // (22 déc., ia-cinq-idees) Vendu sur un compte Vinted ⇒ masqué sur ses autres comptes Vinted (même photo, jamais le titre).

@@ -10,6 +10,8 @@
 //     baisses de prix (a = l'annonce), 30 jours ;
 //   · conversations CÔTÉ VENDEUR : l'acheteur, la transaction et les messages (le temps de réponse).
 // ═══════════════════════════════════════════════════════════════════════════
+import { gestesDesJournaux, baissesDesCommandes, reponsesIA } from './statsAutomatismes.js';
+
 const DIX_MIN = 10 * 60 * 1000;
 const memo = new Map();
 async function enMemoire(cle, owner, lire) {
@@ -64,8 +66,11 @@ export function gestesDuJournal(rows) {
   }
   return { republications, baisses };
 }
-export function lireJournalGestes({ lireTout, owner }) {
-  return enMemoire('jrn', owner, async () => gestesDuJournal(await lireTout(SEL_JOURNAL, { strict: true })));
+// (22 déc., Mes automatismes) Les lignes BRUTES du journal, lues une fois (10 min) et partagées : « après une republication »
+// (`gestesDuJournal`) et « Mes automatismes » (src/statsAutomatismes.js `gestesDesJournaux`) ne relisent pas deux fois.
+const lireLignesJournal = ({ lireTout, owner }) => enMemoire('jrnRows', owner, async () => { const r = await lireTout(SEL_JOURNAL, { strict: true }); return Array.isArray(r) ? r : null; });
+export function lireJournalGestes(o) {
+  return lireLignesJournal(o).then((r) => (r ? gestesDuJournal(r) : null));
 }
 // Les republications par IDENTITÉ : le journal des gestes et celui de VRM (`vrm_repub_journal` : nouvelle → { anc, at }),
 // une fois chacune ; `avant` = la mise en ligne LUE de l'ancienne annonce (null = pas su).
@@ -75,6 +80,26 @@ export function evenementsRepublication({ journal, repub, items }) {
   for (const x of (journal && journal.republications) || []) out.set(x.item, { item: x.item, ancien: x.ancien, t: x.t });
   for (const [nid, e] of Object.entries(repub || {})) if (e && e.anc && Number.isFinite(e.at) && !out.has(nid)) out.set(nid, { item: nid, ancien: e.anc, t: e.at });
   return [...out.values()].map((e) => { const it = items && items[e.ancien]; const c = it && Number(it.createdTs); return { ...e, avant: Number.isFinite(c) && c > 0 ? (c < 1e12 ? c * 1000 : c) : null }; });
+}
+// ── (22 déc.) MES AUTOMATISMES — ce que lit le groupe « Mes automatismes » (src/statsAutomatismes.js), projeté, une fois par 10 min.
+//   · le journal Vinted (partagé, ci-dessus) ET celui de Vestiaire (`journal_vc_{compte}_{nav}`) : les offres du moteur ;
+//   · les commandes de prix déposées PAR LA RÈGLE (`cmd_prix_*`, `meta` seulement : jamais `data`) ;
+//   · l'IA (`vrm_ra_{uid}`, `j`) : le texte de chaque réponse est jeté à la lecture (`reponsesIA`), jamais gardé.
+// Une des lectures ratée ⇒ `null` pour SA source seulement (« — » dans SA section).
+export const SEL_JOURNAL_VC = 'id=like.journal_vc_%25&select=id,e:data->e';
+export const SEL_BAISSES_REGLE = 'id=like.cmd_prix_%25&meta->>source=eq.regle&select=id,src:meta->>source,etat:meta->>etat,cle:meta->>cle,uid:meta->>uidRegle,prix:meta->>prix,avant:meta->>prixAvant,fini:meta->>finiLe,dem:meta->>demandeLe';
+export const SEL_IA = 'id=like.vrm_ra_%25&select=id,j:data->j';
+export function lireGestesAutomatismes(o) {
+  return enMemoire('jrnAuto', o.owner, async () => {
+    const [v, c] = await Promise.all([lireLignesJournal(o), o.lireTout(SEL_JOURNAL_VC, { strict: true }).catch(() => null)]);
+    return Array.isArray(v) && Array.isArray(c) ? gestesDesJournaux(v.concat(c)) : null;
+  });
+}
+export function lireBaissesRegle({ lireTout, owner }) {
+  return enMemoire('baisseRegle', owner, async () => baissesDesCommandes(await lireTout(SEL_BAISSES_REGLE, { strict: true })));
+}
+export function lireReponsesIA({ lireTout, owner }) {
+  return enMemoire('ia', owner, async () => reponsesIA(await lireTout(SEL_IA, { strict: true })));
 }
 export function lireConversations({ lireTout, owner }) {
   return enMemoire('conv', owner, async () => {

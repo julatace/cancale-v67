@@ -4298,3 +4298,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, ia-cinq-idees, taille)
 - **22 déc. · Parcours d'un inconnu** : banc `parcours-inconnu` (accueil → offre) ; un bouton par offre aux tarifs, parrainage en 7 mots, « Créer mon compte » visible au téléphone, l'IA dite une fois (« ordinateur, avec Chrome ») · `2026-12-22-parcours-inconnu.md` · geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, stats-automatismes, taille)
+- **22 déc. · Guides « la première fois »** : 9 guides, une fois, au moment du geste, le vrai bouton en lumière (`src/guides/`, mémoire `vrm_guides_vus` synchronisée), « Revoir les guides », écrans vides avec leur geste · `2026-12-22-guides-premiere-fois.md` · geste : aucun.

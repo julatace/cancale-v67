@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'mes-automatismes': {
+    en: ['My automations: what they bring in', 'Reposting, favourites, offers, drops: 7, 30 or 90 days.'],
+    es: ['Mis automatismos: lo que aportan', 'Republicación, favoritos, ofertas, bajadas: 7, 30 o 90 días.'],
+    it: ['I miei automatismi: cosa rendono', 'Ripubblicazione, preferiti, offerte, ribassi: 7, 30 o 90 giorni.'],
+    de: ['Meine Automatiken: was sie bringen', 'Neu einstellen, Favoriten, Angebote, Senkungen: 7, 30 oder 90 Tage.'],
+  },
   'format-colis-petit': {
     en: ['Parcel size: the smallest that fits', 'One setting, set once; your choice stays.'],
     es: ['Tamaño del paquete: el más pequeño que sirve', 'Un ajuste, una sola vez; tu elección se queda.'],
