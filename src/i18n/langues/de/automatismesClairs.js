@@ -51,7 +51,7 @@ export default {
   "ac.f.joursN": "{n} T",
   "ac.f.comptes": "Konten",
   "ac.a.offres.t": "Angebote annehmen",
-  "ac.a.offres.court": "Angebot ≥ Mindestpreis: angenommen",
+  "ac.a.offres.court": "Angebot über der Untergrenze: angenommen",
   "ac.a.offres.fait": "Ein Angebot ab deinem Mindestpreis wird allein angenommen, 3 bis 20 Min. später.",
   "ac.a.offres.pq": "Ohne Mindestpreis wird bei diesem Artikel kein Angebot angenommen. Die Wartezeit ist zufällig. Ein „wertvolles“ Konto, eine schlechte Käuferbewertung oder eine Vinted-Pause stoppen alles.",
   "ac.a.offres.g1": "Nie unter deinem Mindestpreis",

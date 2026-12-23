@@ -31,7 +31,7 @@ const places = (f) => ((f.store.vrmActions || {})[UID] || []).length;
 function monter({ offre = true, apresOffre = null, store } = {}) {
   const conv = { id: 301, opposite_user: { id: 201, login: 'pseudo_banc' }, transaction: { id: 5001, item_id: 101 }, allow_reply: true, messages: [] };
   // (22 nov.) 5.432 : la garde relit le plancher dans `main` (« pas lu » ⇒ aucune offre seule) : la ligne est servie, sans fiche.
-  const f = faireFond({ src: SRC, connecte: UID, comptes: [ACC], lignes: { main: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: {} } }, ...(store ? { store } : {}),
+  const f = faireFond({ src: SRC, connecte: UID, comptes: [ACC], lignes: { main: { capturedAt: new Date().toISOString(), vinted_annonce_numeros: {}, vrm_regle_prix: { v: 1, pct: 60 } } }   /* (23 déc.) SA règle générale : sans elle ni prix mini, aucune offre ne part */, ...(store ? { store } : {}),
     vinted: (e) => {
       if (e.methode === 'POST' && /\/api\/v2\/conversations$/.test(e.chemin)) return { status: 200, body: { conversation: conv, code: 0 } };
       if (e.methode === 'GET' && /\/api\/v2\/transactions\/\d+$/.test(e.chemin)) return { status: 200, body: { transaction: { id: 5001, item_id: 101, item: { id: 101, price: { amount: '50.0', currency_code: 'EUR' } } } } };
