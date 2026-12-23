@@ -247,20 +247,14 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
       await toucher(page, tactile, '[data-se-valider]'); await page.waitForSelector('[data-se-vue="grille"]');
     }
     if (!PROUVE) console.log('     (états après sa relecture : ' + (await page.evaluate(() => [...document.querySelectorAll('[data-se-art]')].map((e) => e.getAttribute('data-se-etat')).join(','))) + ')');
-    if (!tactile) {   // l'ordinateur : l'IA de Chrome (simulée) pose catégorie et état ⇒ tout est prêt après SA relecture
-      const pret = Number(await page.getAttribute('[data-se-publier]', 'data-se-publier'));
-      await toucher(page, tactile, '[data-se-publier]');
-      await att(page, (n) => window.__crees.length >= n, pret, 30000).catch(() => {});
-      const crees = await page.evaluate(() => ({ n: window.__crees.length, nums: window.__crees.map((c) => c.numero), file: Object.keys(window.__file().jobs).length }));
-      dit(pret === nArt && crees.n === nArt && new Set(crees.nums).size === nArt && crees.file >= nArt, `${nom} P : « Tout publier » : ${nArt} articles, un N° chacun, dans la file`, { pret, ...crees });
-      await page.waitForTimeout(700);
-      dit(await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('vrm-photos-vrac'); r.onsuccess = () => { try { const t = r.result.transaction('etat', 'readonly').objectStore('etat').get('courant'); t.onsuccess = () => ok(!t.result); t.onerror = () => ok(false); } catch (_) { ok(false); } }; r.onerror = () => ok(false); })), `${nom} R : tout publié ⇒ le brouillon s'efface`);
-    } else {          // le téléphone : sans IA (règles), la catégorie et l'état restent à SON choix ⇒ rien ne part tant qu'il ne les a pas posés
-      const p0 = await page.evaluate(() => ({ pret: document.querySelector('[data-se-publier]').getAttribute('data-se-publier'), etats: [...document.querySelectorAll('[data-se-art]')].map((e) => e.getAttribute('data-se-etat')) }));
-      await toucher(page, tactile, '[data-se-publier]'); await page.waitForTimeout(500);
-      const n = await page.evaluate(() => window.__crees.length);
-      dit(p0.pret === '0' && p0.etats.every((e) => e === 'verifier') && n === 0, `${nom} P : sans IA, catégorie et état à SON choix : « Tout publier » ne part pas`, { ...p0, n });
-    }
+    // (l'IA de Chrome, simulée, a posé catégorie et état ; lui a relu chaque article et posé la pointure)
+    const pret = Number(await page.getAttribute('[data-se-publier]', 'data-se-publier'));
+    await toucher(page, tactile, '[data-se-publier]');
+    await att(page, (n) => window.__crees.length >= n, pret, 30000).catch(() => {});
+    const crees = await page.evaluate(() => ({ n: window.__crees.length, nums: window.__crees.map((c) => c.numero), file: Object.keys(window.__file().jobs).length }));
+    dit(pret === nArt && crees.n === nArt && new Set(crees.nums).size === nArt && crees.file >= nArt, `${nom} P : « Tout publier » : ${nArt} articles, un N° chacun, dans la file`, { pret, ...crees });
+    await page.waitForTimeout(700);
+    dit(await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('vrm-photos-vrac'); r.onsuccess = () => { try { const t = r.result.transaction('etat', 'readonly').objectStore('etat').get('courant'); t.onsuccess = () => ok(!t.result); t.onerror = () => ok(false); } catch (_) { ok(false); } }; r.onerror = () => ok(false); })), `${nom} R : tout publié ⇒ le brouillon s'efface`);
 
     // ── D/J. Le jeu à pièges : un groupe « à vérifier » bloque ; l'IA (tenue) tranche ──
     await page.goto(url('&juge=1')); await page.waitForSelector('[data-se]');
