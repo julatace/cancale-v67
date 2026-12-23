@@ -34034,7 +34034,7 @@ async function fileGeste(msg, sender) {
   if (/^prog:[a-z0-9]{1,40}$/.test(id) && quoi === 'retirer') { const r = await atelierProgAnnuler({ id: id.slice(5) }, sender).catch(() => null); /* 5.583 (revue, défaut 2) : CE programme-là */ return r && r.ok ? { ok: true, file: await vueFile() } : { ok: false, raison: (r && r.raison) || 'Rien n’a été retiré.' }; }
   const r = await modifierFile((f) => {
     if (quoi === 'pause') { if (f.pause === 'oui') return 'deja'; f.pause = f.entrees.some((x) => x.etat === 'cours') || _fileCourante ? 'apres' : 'oui'; f.pauseAt = Date.now(); return 'ok'; }
-    if (quoi === 'reprendre') { f.pause = ''; f.pauseAt = 0; return 'ok'; }
+    if (quoi === 'reprendre') { if (f.tout) return 'tout'; f.pause = ''; f.pauseAt = 0; return 'ok'; }   // 23 déc. (`pausetout`) : « Tout mettre en pause » ne se lève que par SON « Reprendre »
     const i = f.entrees.findIndex((x) => x.id === id);
     if (i < 0) return 'absente';
     if (f.entrees[i].etat !== 'attente') return 'commencee';
@@ -34047,7 +34047,7 @@ async function fileGeste(msg, sender) {
   reveillerFile();
   if (quoi === 'pause' || quoi === 'reprendre') { try { signalerPresenceFavoris(); } catch (_) {} }   // 5.560 : VRM voit SA pause
   if (r && r.erreur) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
-  const raisons = { absente: 'Cette action n’est plus dans la file.', commencee: 'Cette action est commencée : elle ne se déplace plus (« Tout arrêter » pour l’arrêter).', bord: 'Elle est déjà à ce bout de la file.', deja: 'La file est déjà en pause.' };
+  const raisons = { tout: 'Tout est en pause : touche « Reprendre » (Tout mettre en pause). Rien n’a changé.', absente: 'Cette action n’est plus dans la file.', commencee: 'Cette action est commencée : elle ne se déplace plus (« Tout arrêter » pour l’arrêter).', bord: 'Elle est déjà à ce bout de la file.', deja: 'La file est déjà en pause.' };
   return r === 'ok' ? { ok: true, file: await vueFile() } : { ok: false, code: String(r), raison: raisons[r] || 'Rien n’a changé.' };
 }
 // La vue de la file pour le panneau et l'app : les actions (en cours, en attente), les paires de l'atelier pas encore
@@ -34484,7 +34484,7 @@ async function leverArretsNouvelEnvoi(nouveau) {
   return { ok: true };
 }
 async function leverPauseFile() {
-  try { if (!(await filePausee())) return { ok: true, r: 'rien' }; const r = await modifierFile((f) => { if (f.pause) { f.pause = ''; f.pauseAt = 0; return 'levee'; } return 'rien'; }); return { ok: !(r && r.erreur), r }; } catch (_) { return { ok: false }; }
+  try { if (!(await filePausee())) return { ok: true, r: 'rien' }; const r = await modifierFile((f) => { if (f.tout) return 'tout'; if (f.pause) { f.pause = ''; f.pauseAt = 0; return 'levee'; } return 'rien'; }); if (r === 'tout') return { ok: false, code: 'file-pause', raison: PHRASE_PAUSE_TOUT }; return { ok: !(r && r.erreur), r }; } catch (_) { return { ok: false }; }   // 23 déc. (`pausetout`) : un « Envoyer » ne lève jamais « Tout mettre en pause »
 }
 async function arreterDepuisEcran(sender) {
   const st = await lireEtatFavorisCarte();
@@ -45012,6 +45012,7 @@ async function distPeutPartir(c, ouverts) {
   if (c.geste === 'favorisPilote') return distPiloteIci(c, ouverts);   // 5.560 : la file des favoris, pas une page de Vinted
   // 23 déc. (`pausetout`) : l'ordinateur qui a CE compte dans un onglet pose (ou lève) la pause de TOUT ce navigateur.
   if (c.geste === 'pauseTout') return (ouverts || []).some((o) => o && o.site === 'vinted' && String(o.id) === String(c.compte)) ? {} : { attend: 'absent' };
+  if (await pauseToutActive()) return { attend: 'pause-tout' };   // 23 déc. : aucune autre commande n'est prise pendant la pause
   const ici = ouverts.filter((o) => o.site === c.site);
   if (c.site === 'vinted') {
     if (await pauseVinted()) return { attend: 'pause' };
@@ -45064,6 +45065,8 @@ const DIST_RAISONS_RETENUE = {
   onglet: "l'ordinateur n'a pas pu ouvrir vinted.fr sur ce compte — ouvre Vinted dans Chrome sur l'ordinateur ; rien n'est parti",
   verification: "Vinted demande une vérification sur l'ordinateur — fais-la sur vinted.fr ; rien n'est parti",
   pause: "Vinted a demandé de ralentir — ton message partira tout seul après la pause ; rien n'est parti",
+  // 23 déc. (`pausetout`) : la commande ATTEND (elle n'est pas prise, rien n'est perdu) jusqu'à SON « Reprendre ».
+  'pause-tout': "Tout est en pause sur l'ordinateur — rien ne part avant ton « Reprendre »",
 };
 function distRaisonRetenue(code) { return Object.prototype.hasOwnProperty.call(DIST_RAISONS_RETENUE, code) ? DIST_RAISONS_RETENUE[code] : ''; }
 // Une réponse d'un chemin existant ⇒ { etat: fait|refuse|incertain|attendre, code, raison, ... }.
