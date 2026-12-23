@@ -69,6 +69,7 @@ import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour)
 import { creerAnalyseEbay } from './_lib/ebay-analyse.js';   // (9 déc., lot ebay-analyse) entonnoir, niveau vendeur, caractéristiques de la catégorie
 import { creerStatsEbay } from './_lib/ebay-stats.js';   // (22 déc., lot ebay-stats) trafic par jour/annonce, offres — src/ebay/stats/
 import { creerControleRetourEbay } from './_lib/ebay-retour-controle.js';
+import { creerRetourRevente } from './_lib/ebay-retour-revente.js';   // (23 déc., ebay-parite) l'article revenu d'un retour, remis en vente
 import { creerEtiquetteRetourEbay } from './_lib/ebay-retour-etiquette.js';   // (22 déc., ebay-plus-22dec) SON étiquette de retour (transporteur + suivi saisis), jamais achetée   // (9 déc., lot ebay-retour-video) le retour contrôlé à l'arrivée, la retenue SAISIE
 import { creerVideoEbay } from './_lib/ebay-video.js';   // (9 déc., lot ebay-retour-video) sa vidéo dans l'annonce (API Media)
 import { cleSignature } from './_lib/ebay-signature.js';
@@ -2501,6 +2502,11 @@ const tableauEbay=creerTableauEbay({fetcher:fetchEbay,accessToken:jetonDe,tradin
 // produit du catalogue, photos en écriture, confirmées, relues avant et après, journalisées).
 // (9 déc., lot ebay-retour-video) Le retour contrôlé (lecture + remboursement avec SA retenue) et la vidéo d'une annonce.
 const controleRetourEbay=creerControleRetourEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature()});
+// (23 déc., ebay-parite, chantier 13) L'article revenu d'un retour, remis en vente sous SON N° d'origine (RelistFixedPriceItem,
+// l'identifiant seul), sur SON toucher et SA vérification ; les mêmes gardes que « Remettre en vente » (identité 013, prix vu, déjà en vente).
+const retourRevente=creerRetourRevente({accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,lireDonnee,modifierDonnee,ligneDe,numerotation:numerotationVendeur,
+  json:(url,token)=>ebayJson(url,token,{Authorization:'IAF '+token,'X-EBAY-C-MARKETPLACE-ID':marcheCourant().marketplace}),   // Post-Order v2 : « IAF {jeton} », comme ebay-retour-controle.js
+  deja:(ctx,token,sku,verbe,mk)=>dejaChezEbay(ctx,token,sku,verbe,mk),devise:()=>marcheCourant().devise,lien:(id)=>lienAnnonce(marcheCourant(),id)});
 const videoEbay=creerVideoEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,marketplace:()=>marcheCourant().marketplace});
 const gestesEbay=creerGestesEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,jetonApplication,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace});
 // (9 déc., lot ebay-analyse) « Pourquoi ça ne vend pas », « Ton niveau vendeur », « Annonce plus visible » : lectures,
@@ -2819,6 +2825,8 @@ async function handleApp(req, res) {
       rembourserretour:(ctx)=>apresVenteEbay.rembourserRetour(b,ctx),
       retourcontrole:(ctx)=>controleRetourEbay.retourControle(b,ctx),
       rembourserpartiel:(ctx)=>controleRetourEbay.rembourserPartiel(b,ctx),
+      retourrevendreverif:(ctx)=>retourRevente.verifier(b,ctx),
+      retourrevendre:(ctx)=>retourRevente.revendre(b,ctx),
       videocreer:(ctx)=>videoEbay.creer(b,ctx),
       videomorceau:(ctx)=>videoEbay.morceau(b,ctx),
       videostatut:(ctx)=>videoEbay.statut(b,ctx),
@@ -3002,7 +3010,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['etiquetteretour','etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','annulervendeur','expeditionmodifier','expeditioncreer']);
+    const commerciales=new Set(['etiquetteretour','etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','retourrevendre','annulervendeur','expeditionmodifier','expeditioncreer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la

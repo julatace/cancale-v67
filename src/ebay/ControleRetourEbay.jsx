@@ -23,6 +23,7 @@ import { CASES_CONTROLE, verdictControle, remboursementAvecRetenue, RETENUE_PART
 import { ficheRetourEbay, jugerRemiseRetourEbay, ecrireRemiseRetourEbay } from './retourStock.js';
 import { photosPreuveRetour } from './preuvesRetour.js';
 import { motsVendeur } from '../profilVendeur.js';
+import RevendreRetourEbay from './RevendreRetourEbay.jsx';   // (23 déc., ebay-parite) l'article revenu, remis en vente sous SON N°
 
 const euros = (m) => { if (!m) return '—'; try { return monnaie(Number(m.value), m.currency || 'EUR'); } catch (_) { return `${m.value} ${m.currency || ''}`.trim(); } };
 const RAISON_RETENUE = { site: 'erv.retenue.nonSite', compte: 'erv.retenue.nonCompte', 'pas-lu': 'erv.retenue.pasSu' };
@@ -192,6 +193,8 @@ export function ControleRetourEbay({ retour, appel, confirm, deps = {}, onAssist
               : <Rangee titre={tr('erv.stockSansNum')} sousLignes={2}/>}
         </Groupe>
       )}
+      {/* (23 déc., ebay-parite, chantier 13) Remis en stock ⇒ « Remettre en vente sur eBay » sous SON N° d'origine (SON toucher). */}
+      {stock === 'ok' && fiche && fiche.num && rt.returnId ? <RevendreRetourEbay returnId={rt.returnId} numero={fiche.num} appel={appel} confirm={confirm}/> : null}
       {verdict === 'a-finir' && <p className="erv-note" data-erv-a-finir="">{tr('erv.aFinir')}</p>}
     </Feuille>
   );
