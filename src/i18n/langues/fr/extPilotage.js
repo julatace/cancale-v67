@@ -39,7 +39,7 @@ export default {
   "ep.pannes": "Pannes · 7 jours",
   "ep.aucunePanne": "Aucune panne signalée.",
   "ep.migration": "— la migration 070 n’est pas appliquée.",
-  "ep.panneLigne": "{vendeurs} vendeurs · {n} signaux · {v}",
+  "ep.panneLigne": "Vendeurs touchés : {vendeurs} · signaux : {n} · {v}",
   "ep.panneChamp": "Champ : {champ}",
   "ep.type.champ-manquant": "Champ manquant",
   "ep.type.forme-changee": "Forme changée",

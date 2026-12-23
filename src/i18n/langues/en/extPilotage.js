@@ -39,7 +39,7 @@ export default {
   "ep.pannes": "Failures · 7 days",
   "ep.aucunePanne": "No failure reported.",
   "ep.migration": "— migration 070 is not applied.",
-  "ep.panneLigne": "{vendeurs} sellers · {n} reports · {v}",
+  "ep.panneLigne": "Sellers affected: {vendeurs} · reports: {n} · {v}",
   "ep.panneChamp": "Field: {champ}",
   "ep.type.champ-manquant": "Missing field",
   "ep.type.forme-changee": "Shape changed",

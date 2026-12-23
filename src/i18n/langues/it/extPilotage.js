@@ -39,7 +39,7 @@ export default {
   "ep.pannes": "Guasti · 7 giorni",
   "ep.aucunePanne": "Nessun guasto segnalato.",
   "ep.migration": "— la migrazione 070 non è applicata.",
-  "ep.panneLigne": "{vendeurs} venditori · {n} segnalazioni · {v}",
+  "ep.panneLigne": "Venditori colpiti: {vendeurs} · segnalazioni: {n} · {v}",
   "ep.panneChamp": "Campo: {champ}",
   "ep.type.champ-manquant": "Campo mancante",
   "ep.type.forme-changee": "Forma cambiata",

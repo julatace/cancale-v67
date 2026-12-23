@@ -39,7 +39,7 @@ export default {
   "ep.pannes": "Störungen · 7 Tage",
   "ep.aucunePanne": "Keine Störung gemeldet.",
   "ep.migration": "— Migration 070 ist nicht angewendet.",
-  "ep.panneLigne": "{vendeurs} Verkäufer · {n} Meldungen · {v}",
+  "ep.panneLigne": "Betroffene Verkäufer: {vendeurs} · Meldungen: {n} · {v}",
   "ep.panneChamp": "Feld: {champ}",
   "ep.type.champ-manquant": "Feld fehlt",
   "ep.type.forme-changee": "Form geändert",

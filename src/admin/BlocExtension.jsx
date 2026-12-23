@@ -54,7 +54,7 @@ export function BlocExtension({ entetes, fetcher = (typeof fetch === 'function' 
     try {
       const r = await fetcher(ROUTE, { headers: entetes ? entetes() : {}, cache: 'no-store' });
       const j = await r.json().catch(() => null);
-      if (r.ok && j && j.ok === true) { setD(j); return j; }
+      if (r.ok && j && j.ok === true && j.etat && j.etat.coupures && j.etat.deploiement && Array.isArray(j.etat.journal)) { setD(j); return j; }   // une autre forme ⇒ « pas su »
     } catch (_) {}
     setD(null); return null;
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
