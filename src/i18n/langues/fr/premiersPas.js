@@ -83,9 +83,9 @@ export default {
   "pe.essai.heures": "Essai : encore {n} h",
   "pe.fin.titre": "Tes 3 jours d'essai sont finis",
   "pe.fin.chapo": "Voici ce que VRM a fait pour toi.",
-  "pe.fin.resteGratuit": "Tu restes sur Gratuit : rien n'est supprimé.",
-  "pe.fin.resteExtension": "Tu retrouves ton offre Extension : rien n'est supprimé.",
+  "pe.fin.resteGratuit": "Tu restes sur {nom} : rien n'est supprimé.",
+  "pe.fin.resteExtension": "Tu retrouves ton offre {nom} : rien n'est supprimé.",
   "pe.fin.choisir": "Choisir mon offre",
-  "pe.fin.resterGratuit": "Rester sur Gratuit",
-  "pe.fin.resterExtension": "Garder Extension",
+  "pe.fin.resterGratuit": "Rester sur {nom}",
+  "pe.fin.resterExtension": "Garder {nom}",
 };

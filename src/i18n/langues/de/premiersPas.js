@@ -83,9 +83,9 @@ export default {
   "pe.essai.heures": "Testphase: noch {n} Std.",
   "pe.fin.titre": "Deine 3 Testtage sind vorbei",
   "pe.fin.chapo": "Das hat VRM für dich erledigt.",
-  "pe.fin.resteGratuit": "Du bleibst bei Kostenlos: nichts wird gelöscht.",
-  "pe.fin.resteExtension": "Du bist wieder bei deinem Erweiterungs-Abo: nichts wird gelöscht.",
+  "pe.fin.resteGratuit": "Du bleibst bei {nom}: nichts wird gelöscht.",
+  "pe.fin.resteExtension": "Du bist wieder bei deinem Abo {nom}: nichts wird gelöscht.",
   "pe.fin.choisir": "Mein Abo wählen",
-  "pe.fin.resterGratuit": "Bei Kostenlos bleiben",
-  "pe.fin.resterExtension": "Erweiterung behalten",
+  "pe.fin.resterGratuit": "Bei {nom} bleiben",
+  "pe.fin.resterExtension": "{nom} behalten",
 };

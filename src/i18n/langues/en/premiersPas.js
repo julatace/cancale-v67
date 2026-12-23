@@ -83,9 +83,9 @@ export default {
   "pe.essai.heures": "Trial: {n} h left",
   "pe.fin.titre": "Your 3-day trial is over",
   "pe.fin.chapo": "Here's what VRM did for you.",
-  "pe.fin.resteGratuit": "You stay on Free: nothing is deleted.",
-  "pe.fin.resteExtension": "You're back on your Extension plan: nothing is deleted.",
+  "pe.fin.resteGratuit": "You stay on {nom}: nothing is deleted.",
+  "pe.fin.resteExtension": "You're back on your {nom} plan: nothing is deleted.",
   "pe.fin.choisir": "Choose my plan",
-  "pe.fin.resterGratuit": "Stay on Free",
-  "pe.fin.resterExtension": "Keep Extension",
+  "pe.fin.resterGratuit": "Stay on {nom}",
+  "pe.fin.resterExtension": "Keep {nom}",
 };

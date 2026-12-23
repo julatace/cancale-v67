@@ -158,10 +158,10 @@ function FinEssaiLue() {
           {c.lignes.map((l) => <li key={l.cle} data-pe-fin-ligne={l.cle}><span className="pe-fin-n">{nombre(l.n)}</span> {tr('pe.f.' + l.cle)}</li>)}
         </ul>
         {c.minutes != null ? <p className="pe-fin-temps">{tr(c.auMoins ? 'pe.f.tempsAuMoins' : 'pe.f.temps', { n: c.minutes })}</p> : null}
-        <p className="pe-fin-reste" data-pe-fin-plan={plan}>{tr(plan === 'extension' ? 'pe.fin.resteExtension' : 'pe.fin.resteGratuit')}</p>
+        <p className="pe-fin-reste" data-pe-fin-plan={plan}>{tr(plan === 'extension' ? 'pe.fin.resteExtension' : 'pe.fin.resteGratuit', { nom: tr(plan === 'extension' ? 'offres.nom.extension' : 'offres.nom.gratuit') })}</p>
         <Actions elements={[
           { cle: 'offres', plein: true, icone: <Icon name="chevron" size={18}/>, libelle: tr('pe.fin.choisir'), onClick: choisir, attrs: { 'data-pe-fin-choisir': '' } },
-          { cle: 'rester', icone: <Icon name="check" size={18}/>, libelle: tr(plan === 'extension' ? 'pe.fin.resterExtension' : 'pe.fin.resterGratuit'), onClick: fermer, attrs: { 'data-pe-fin-rester': '' } },
+          { cle: 'rester', icone: <Icon name="check" size={18}/>, libelle: tr(plan === 'extension' ? 'pe.fin.resterExtension' : 'pe.fin.resterGratuit', { nom: tr(plan === 'extension' ? 'offres.nom.extension' : 'offres.nom.gratuit') }), onClick: fermer, attrs: { 'data-pe-fin-rester': '' } },
         ]}/>
       </div>
     </div>, document.body);

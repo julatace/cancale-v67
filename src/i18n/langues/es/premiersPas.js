@@ -83,9 +83,9 @@ export default {
   "pe.essai.heures": "Prueba: quedan {n} h",
   "pe.fin.titre": "Tus 3 días de prueba han terminado",
   "pe.fin.chapo": "Esto es lo que VRM hizo por ti.",
-  "pe.fin.resteGratuit": "Sigues en Gratis: no se borra nada.",
-  "pe.fin.resteExtension": "Vuelves a tu oferta Extensión: no se borra nada.",
+  "pe.fin.resteGratuit": "Sigues en {nom}: no se borra nada.",
+  "pe.fin.resteExtension": "Vuelves a tu oferta {nom}: no se borra nada.",
   "pe.fin.choisir": "Elegir mi oferta",
-  "pe.fin.resterGratuit": "Seguir en Gratis",
-  "pe.fin.resterExtension": "Mantener Extensión",
+  "pe.fin.resterGratuit": "Seguir en {nom}",
+  "pe.fin.resterExtension": "Mantener {nom}",
 };
