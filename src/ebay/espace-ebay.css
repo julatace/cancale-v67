@@ -677,3 +677,5 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   background: var(--n-carte-2); color: var(--n-encre); font: 400 16px/1.45 var(--n-police); resize: vertical; }
 .edso-texte textarea:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
 .edso-bon { margin: 0; padding: 12px 16px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--n-encre); font: 400 14px/1.5 var(--n-police); user-select: text; }
+/* (22 déc., dropshipping-écrans) Dans une feuille, la phrase, les gestes et les champs gardent la marge des groupes (ils touchaient le bord). */
+.n-feuille-corps > :is(.edso-phrase, .edso-actions, .edso-issue, .edso-texte, .edso-segment) { margin-inline: var(--n-marge, 16px); }

@@ -33,7 +33,7 @@ export function AvertissementDs({ onAccepter, onFermer }) {
     <Feuille titre={tr('edso.ds.avert.titre')} onFermer={onFermer} attrs={{ 'data-edso-feuille': 'avertissement' }}>
       <p className="edso-phrase">{tr('edso.ds.avert.phrase')}</p>
       <Groupe>
-        {['permis', 'interdit', 'delai', 'responsable'].map((k) => <Rangee key={k} titre={tr('edso.ds.avert.' + k)} sousLignes={3} lignes={3} attrs={{ 'data-edso-avert': k }}/>)}
+        {['permis', 'interdit', 'delai', 'responsable'].map((k) => <Rangee key={k} titre={tr('edso.ds.avert.t.' + k)} sousTitre={tr('edso.ds.avert.' + k)} sousLignes={2} attrs={{ 'data-edso-avert': k }}/>)}
       </Groupe>
       <div className="edso-actions"><Bouton variante="plein" onClick={onAccepter} attrs={{ 'data-edso-avert-ok': '' }}>{tr('edso.ds.avert.ok')}</Bouton></div>
       <Pourquoi>{tr('edso.ds.avert.pourquoi')}</Pourquoi>
