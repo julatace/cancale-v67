@@ -210,3 +210,34 @@ export function jaugesPays(pays, { eurAnnee = null, eurAnneePrec = null, horsEur
   }
   return out;
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// (23 déc., demande de Julien relayée : la feuille « Compte pro détecté » pour un pro espagnol, allemand…) LES POINTS À DIRE
+// À UN VENDEUR PRO HORS DE FRANCE — une fonction, une source. Trois questions : à quel organisme il déclare, si la plateforme
+// prélève quelque chose pour lui, si une facture est exigée. Seul ce qui a été LU sur une page officielle le 23/12/2026 a une
+// valeur ; le reste vaut `null` (inconnu) et l'écran dit le texte neutre (`fisc.pro.neutre`), jamais une supposition.
+//   organisme   l'administration qui publie la règle lue (sa page citée) ;
+//   prelevement par plateforme : `true` seulement quand la page officielle de la plateforme le dit (eBay.com, sales tax) ;
+//               aucune page lue ne dit qu'eBay ou Vinted prélève l'impôt sur le revenu d'un pro hors de France ⇒ `null` ;
+//   facture     aucune page lue ne dit si une facture est exigée ⇒ `null` partout.
+// La France n'est pas ici : sa feuille (URSSAF prélevé par la plateforme, factures Pro) a ses propres règles.
+// ════════════════════════════════════════════════════════════════════════════
+const regle = (pays, id) => FISCALITE_PAYS[pays].regles.find((r) => r.id === id);
+const ORGANISMES = Object.freeze({
+  GB: { nom: 'HMRC', source: regle('GB', 'gb.trading').source },
+  IT: { nom: 'Agenzia delle Entrate', source: regle('IT', 'it.forfettario').source },
+  NL: { nom: 'Belastingdienst', source: regle('NL', 'nl.kor.annee').source },
+  US: { nom: 'IRS', source: FISCALITE_PAYS.US.declarer },
+});
+const PRELEVEMENTS = Object.freeze({
+  US: { ebay: { valeur: true, quoi: 'salesTax', source: regle('US', 'us.salesTax').source } },
+});
+export function pointsPro(pays, plateforme = null) {
+  if (!pays || pays === 'FR') return null;
+  const organisme = ORGANISMES[pays] || null;
+  const p = plateforme && PRELEVEMENTS[pays] ? PRELEVEMENTS[pays][plateforme] || null : null;
+  const prelevement = p ? { valeur: p.valeur, quoi: p.quoi, source: p.source } : { valeur: null, quoi: null, source: null };
+  const facture = { valeur: null, source: null };
+  const lien = organisme ? organisme.source : (PAS_TROUVE[pays] ? PAS_TROUVE[pays].lien : (FISCALITE_PAYS[pays] ? FISCALITE_PAYS[pays].declarer : null));
+  return { pays, organisme, prelevement, facture, lien, neutre: !organisme || prelevement.valeur === null || facture.valeur === null };
+}

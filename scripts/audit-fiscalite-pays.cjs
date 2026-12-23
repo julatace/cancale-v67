@@ -12,6 +12,7 @@
 //       pas à l'euro (« VRM ne convertit pas ») ;
 //   F7  l'écran : « VRM n'est pas un conseiller fiscal », le lien de chaque seuil, branché dans Argent → Déclarer ;
 //   F8  chaque texte (fisc.*) existe dans les 5 langues ;
+//   F10 points pro hors de France (organisme, prélèvement, facture) : source officielle ou null + texte neutre ;
 //   F9  Leboncoin et Vestiaire restent « Arrive bientôt » (23 déc.) : jamais listés comme ouverts dans la fiscalité d'un autre pays.
 //  `--prouve` : chaque contrôle est réaffaibli sur une copie et doit passer au ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
@@ -29,6 +30,8 @@ const MUTATIONS = {
   'pays-oublie': ['src/fiscalitePays.js', "  HR: { raison: 'hote-ferme'", "  XX: { raison: 'hote-ferme'", 'F5'],
   'convertit': ['src/fiscalitePays.js', "return devise && devise !== regle.devise ? 'devise' : 'auMoins';", "return 'auMoins';", 'F6'],
   'sans-avertissement': ['src/PaysVendeur.jsx', "{tr('fisc.pasConseiller')}", '', 'F7'],
+  'pro-facture-devinee': ['src/fiscalitePays.js', 'const facture = { valeur: null, source: null };', 'const facture = { valeur: true, source: null };', 'F10'],
+  'pro-organisme-sans-source': ['src/fiscalitePays.js', "  NL: { nom: 'Belastingdienst', source: regle('NL', 'nl.kor.annee').source },", "  NL: { nom: 'Belastingdienst', source: null },\n  ES: { nom: 'AEAT', source: null },", 'F10'],
   'sites-fermes-montres': ['src/PaysVendeur.jsx', "plateformes: dac7Brut.plateformes.filter((p) => PLATEFORMES_OUVERTES.includes(p.plateforme))", "plateformes: dac7Brut.plateformes", 'F9'],
 };
 const mut = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
@@ -101,6 +104,20 @@ async function auditer() {
   const fiscTextes = ['fr', 'en', 'es', 'it', 'de'].map((l) => lire(`src/i18n/langues/${l}/fisc.js`)).join('\n');
   dit(/const PLATEFORMES_OUVERTES = \['Vinted', 'eBay'\];/.test(pv) && /plateformes: dac7Brut\.plateformes\.filter\(\(p\) => PLATEFORMES_OUVERTES\.includes\(p\.plateforme\)\)/.test(pv) && !/Leboncoin|Vestiaire/i.test(fiscTextes),
     'F9 hors de France, DAC7 ne liste que Vinted et eBay ; aucun texte fisc.* ne présente Leboncoin ou Vestiaire (« Arrive bientôt »)');
+
+  // F10 — les points pro hors de France : chaque valeur a SA source officielle, sinon null et le texte neutre.
+  {
+    const mauvais = [];
+    for (const pays of Object.keys(F.FISCALITE_PAYS).concat(Object.keys(F.PAS_TROUVE))) for (const pl of ['vinted', 'ebay', null]) {
+      const r = F.pointsPro(pays, pl); if (!r) { mauvais.push(pays + ' rien'); continue; }
+      if (r.organisme && !(r.organisme.source && OFFICIELS.includes(new URL(r.organisme.source.url).host))) mauvais.push(pays + ' organisme sans source');
+      if (r.prelevement.valeur !== null && !(r.prelevement.source && OFFICIELS.includes(new URL(r.prelevement.source.url).host))) mauvais.push(pays + ' prélèvement sans source');
+      if (r.facture.valeur !== null) mauvais.push(pays + ' facture devinée');
+      if ((r.organisme === null || r.prelevement.valeur === null || r.facture.valeur === null) !== r.neutre) mauvais.push(pays + ' neutre');
+    }
+    dit(!mauvais.length && F.pointsPro('FR') === null && F.pointsPro('US', 'ebay').prelevement.valeur === true && F.pointsPro('US', 'vinted').prelevement.valeur === null,
+      'F10 points pro hors de France : organisme et prélèvement seulement avec leur source officielle, facture jamais devinée, inconnu ⇒ neutre', mauvais);
+  }
 
   // F8
   const cles = Object.keys((await import('file://' + path.join(R, 'src/i18n/langues/fr/fisc.js'))).default);

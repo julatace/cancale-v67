@@ -90,12 +90,25 @@ dessous »**. « VRM n'est pas un conseiller fiscal » sur chaque carte.
 **Leboncoin et Vestiaire** (décision de Julien du 23 déc. : « Arrive bientôt ») : hors de France, la liste DAC7 par plateforme ne
 montre que Vinted et eBay (`PLATEFORMES_OUVERTES`, audit-fiscalite-pays F9).
 
+### Points à dire à un vendeur PRO hors de France (feuille « Compte pro détecté »)
+`pointsPro(pays, plateforme)` (src/fiscalitePays.js) — une fonction, une source, pour l'agent qui refait la feuille :
+| pays | organisme | la plateforme prélève ? | facture exigée ? |
+|---|---|---|---|
+| UK | HMRC (gov.uk, trading allowance) | inconnu | inconnu |
+| IT | Agenzia delle Entrate | inconnu | inconnu |
+| NL | Belastingdienst | inconnu | inconnu |
+| US | IRS (« you must report all income ») | **eBay : sales tax calculée, collectée, reversée** (ebay.com) ; Vinted : sans objet | inconnu |
+| DE, ES, BE, PT, LU, AT, IE, FI, GR, SK, LT, HR | inconnu (DE : la loi § 19 UStG ne nomme pas l'organisme dans la phrase lue) | inconnu | inconnu |
+Inconnu ⇒ `neutre: true` ⇒ texte `fisc.pro.neutre` (« VRM ne sait pas encore… vérifie sur le site officiel ») + le lien officiel.
+Aucune page lue ne dit qu'eBay ou Vinted prélève l'impôt sur le revenu d'un pro hors de France, ni qu'une facture est exigée :
+rien n'est dit (audit-fiscalite-pays F10, mutations « facture devinée » et « organisme sans source »).
+
 ## 4. Preuves
 
 | contrôle | quoi | mutation |
 |---|---|---|
 | `scripts/audit-ebay-devise.cjs` | D1 = `montantRecuEbay` en euros · D2 compte en £ · D3 un total par devise · D4 §2.8 en £ · D5 versements · D6 onglet branché · D7 règle d'avant | `--prouve` 6/6 |
-| `scripts/audit-fiscalite-pays.cjs` | F1 source officielle · F2 chiffre = phrase lue · F3 jamais « en dessous » · F4 année fiscale UK · F5 chaque pays · F6 pas de conversion · F7 écran · F8 5 langues · F9 sites fermés | `--prouve` 9/9 |
+| `scripts/audit-fiscalite-pays.cjs` | F1 source officielle · F2 chiffre = phrase lue · F3 jamais « en dessous » · F4 année fiscale UK · F5 chaque pays · F6 pas de conversion · F7 écran · F8 5 langues · F9 sites fermés · F10 points pro | `--prouve` 11/11 |
 | `scripts/audit-langues-pretes.cjs` | B1 la bascule ne s'ouvre que sur des langues complètes · B2 chaque langue offerte a toutes ses clés · B3 « la version française fait foi » | `--prouve` 3/3 |
 | `scripts/bancs/international-ebay.cjs` | vendeur UK, compte eBay.co.uk : G1-G4 reçu en £, l'euro à part ; D1-D3 « Cette année » ; M1-M2 ; 390 / 1512, clair / sombre | — |
 | audits ajustés | `audit-espace-ebay` M10 (l'onglet passe `recuEbayDuCompte(ref)`, qui rend `RECU_EBAY` en euros) ; `audit-politique-hotes` (liens officiels déclarés) | — |
