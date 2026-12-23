@@ -170,7 +170,7 @@ async function passe(nav, p) {
   dit(tenue > 0 && (!ia || nIA === 1) && e.detour === 'oui' && e.detourees === 3 && e.galerieDetouree >= 1 && e.robot !== 'fini' && !e.remplis.length,
     `${nom} H. pendant la génération TENUE : le détourage allumé, 3 photos détourées ICI (la galerie les montre), rien d'écrit`, { tenue, nIA, ...e, file: undefined });
   await photo('1-detour');
-  for (const [k, x] of [['titre', MON_TITRE], ['taille', MA_TAILLE], ['description', MA_DESC]]) {
+  for (const [k, x] of [['titre', MON_TITRE], ['marque', 'Nike'], ['taille', MA_TAILLE], ['description', MA_DESC]]) {
     const sel = `[data-na-saisie="${k}"]`;
     await page.locator(sel).scrollIntoViewIfNeeded().catch(() => {});
     await toucher(sel).catch(() => {}); await page.fill(sel, x).catch(() => {});
@@ -184,7 +184,7 @@ async function passe(nav, p) {
   await page.waitForSelector('[data-na-robot-etat="fini"]', { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(600);
   e = await etat();
-  dit(e.titre === MON_TITRE && e.taille === MA_TAILLE && e.description === MA_DESC && !['titre', 'taille', 'description'].some((k) => e.remplis.includes(k)),
+  dit(e.titre === MON_TITRE && e.taille === MA_TAILLE && e.description === MA_DESC && !['titre', 'marque', 'taille', 'description'].some((k) => e.remplis.includes(k)),
     `${nom} H. la réponse arrivée APRÈS sa saisie est ignorée pour SES champs (titre, taille « ${MA_TAILLE} »${ia ? ' — l’IA disait « 42 »' : ''}, description)`, { titre: e.titre, taille: e.taille, d: e.description, remplis: e.remplis });
   dit(['categorie', 'etat', 'couleur'].every((k) => e.remplis.includes(k)) && e.robot === 'fini' && (!ia || nIA === 1),
     `${nom} H. le robot remplit LE RESTE (catégorie, état, couleur) sans recommencer (une génération)`, { remplis: e.remplis, robot: e.robot, nIA });
