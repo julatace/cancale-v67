@@ -19055,6 +19055,13 @@ function majRelectureFond(fn) {
 }
 async function lireRelectureFond() { try { const e = (await chrome.storage.local.get(RELECTURE_FOND))[RELECTURE_FOND]; return e && e.v === 1 && e.s ? e : { v: 1, s: {}, g: {} }; } catch (_) { return null; } }
 const tirerRelecture = (b) => b[0] + Math.floor(Math.random() * (b[1] - b[0]));
+// 23 déc. (`pannesext`, « elle doit s'adapter si elle rencontre des problèmes ») : une relecture ratée de suite (Vinted en 5xx,
+//    page en maintenance, réponse tronquée, onglet muet) n'est plus retentée toutes les 10–15 min sans fin : l'attente DOUBLE à
+//    chaque échec de suite (10–15, 20–30, 40–60 min), bornée à 60 min, tirée au hasard ; une relecture réussie remet à zéro.
+//    Une pause de Vinted (429/403) garde SA règle (l'heure de la pause), une lecture refusée sans requête (pas d'onglet,
+//    budget) garde la sienne (`noterRelectureRefus`, 2 min, rien n'a été consommé).
+const RELECTURE_RECUL_MAX_MS = 60 * 60000;
+function reculRelecture(echecs) { const n = Math.max(1, Math.min(10, Number(echecs) || 1)); return Math.min(RELECTURE_RECUL_MAX_MS, tirerRelecture(RELECTURE_VINTED_MS) * Math.pow(2, n - 1)); }
 // Un refus SANS lecture : le code dit, l'heure suivante au plus tard dans 2 min (rien n'a été consommé).
 function noterRelectureRefus(cle, code, jusqua) {
   const t = Date.now();
@@ -19154,13 +19161,13 @@ async function relectureVintedUn(domaine, tab, source) {
   if (r === 'abandon') { await noterRelectureRefus(cle, 'autre-compte', 0); return { lu: false, code: 'autre-compte' }; }
   if (!r || !r.complet || !r.stored) {
     const code = p ? 'pause' : !r ? 'muet' : !r.complet ? 'partiel' : 'base';
-    await majRelectureFond((st) => { const e = Object.assign({}, st.s[cle] || {}); e.code = code; e.codeAt = Date.now(); e.jusqua = p ? Number(p.jusqua) || 0 : 0; if (p) e.prochain = Math.max(Number(e.prochain) || 0, Number(p.jusqua) || 0); st.s[cle] = e; });
+    await majRelectureFond((st) => { const e = Object.assign({}, st.s[cle] || {}); e.code = code; e.codeAt = Date.now(); e.jusqua = p ? Number(p.jusqua) || 0 : 0; e.echecs = Math.min(10, (Number(e.echecs) || 0) + 1); if (p) e.prochain = Math.max(Number(e.prochain) || 0, Number(p.jusqua) || 0); else e.prochain = Math.max(Number(e.prochain) || 0, Date.now() + reculRelecture(e.echecs)); st.s[cle] = e; });
     noterDiag('relecture_fond_vinted_' + code);
     return { lu: false, code };
   }
   const ids = ((r.listings && Array.isArray(r.listings.items)) ? r.listings.items : []).map((x) => String(x && x.id)).filter((x) => /^\d{4,20}$/.test(x));
   const fin = Date.now();
-  await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, { lu: fin, code: '', codeAt: 0, jusqua: 0, n: ids.length, p: 'vinted', c: String(uid) }); });
+  await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, { lu: fin, code: '', codeAt: 0, jusqua: 0, echecs: 0, n: ids.length, p: 'vinted', c: String(uid) }); });
   const neufs = await annoncesJamaisVues(cle, ids);
   if (neufs && neufs.length) await annoncerNouvelles('vinted', uid, neufs, domaine, tab.id);
   noterDiag('relecture_fond_vinted_lu');

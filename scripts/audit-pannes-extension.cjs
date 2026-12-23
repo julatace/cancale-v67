@@ -25,6 +25,7 @@
 //       V3 réponse tronquée (JSON coupé) au brouillon ⇒ aucune suppression
 //       V4 503 HTML à la suppression ⇒ « peut-être encore en ligne », aucune mise en ligne (jamais deux en ligne)
 //       P1 photo introuvable ⇒ rien créé, rien supprimé, « intacte »
+//       L1 la relecture du dressing ratée de suite (5xx) : attente qui double, bornée à 60 min, rien écrit (défaut corrigé ici)
 //       H1 horloge de l'ordinateur reculée d'un jour : le plafond tient, mais l'attente dite ne dépasse plus l'heure
 //          (avant : « réessaie dans 1 440 min » — défaut trouvé et corrigé ici)
 //  Usage : node scripts/audit-pannes-extension.cjs [--src bg.js] [--mutation nom | --prouve] [--lancer]
@@ -54,7 +55,7 @@ const INVENTAIRE = [
   { cas: 'Réseau coupé puis rétabli, délai dépassé (requête bornée, déclencheur gardé)', risque: 'donnees', etat: 'gere', audits: ['capture-couverture', 'favoris-revue', 'extension-robuste'] },
   { cas: 'Réponse 5xx / page HTML (maintenance) au milieu d’une republication', risque: 'irreversible', etat: 'gere', audits: ['pannes-extension', 'repub-requetes-vintex'], note: 'V2, V4 ici' },
   { cas: 'JSON tronqué ou forme inconnue (Vinted change un champ) : rien écrit, panne dite', risque: 'donnees', etat: 'gere', audits: ['pannes-extension', 'vigie-vinted', 'routes-adaptatives', 'dressing-jusqu-au-bout'] },
-  { cas: 'Réessais : attente croissante bornée, jamais en boucle', risque: 'confort', etat: 'reste', audits: ['relecture-fond', 'frein-vinted'], note: 'les pauses 429/403 montent par paliers (frein-vinted) ; une lecture ratée sur 5xx réessaie à intervalle FIXE (10–15 min, borné, jamais en rafale) — pas encore croissant' },
+  { cas: 'Réessais : attente croissante bornée, jamais en boucle', risque: 'confort', etat: 'corrige', audits: ['pannes-extension', 'relecture-fond', 'frein-vinted'], note: 'L1–L4 ici : la relecture ratée de suite double son attente (10–15 → 60 min) ; avant : 10–15 min sans fin. Les pauses 429/403 montaient déjà par paliers' },
   // Panne 4 — 429 / 403 / captcha
   { cas: '429 / 403 : pause posée par paliers, reprise à l’heure', risque: 'irreversible', etat: 'gere', audits: ['frein-vinted', 'relecture-fond', 'republier-sans-risque'] },
   { cas: 'Captcha / vérification Vinted : arrêt net, reprise après SA vérification', risque: 'irreversible', etat: 'gere', audits: ['compte-bloque', 'action-continu', 'repub-requetes-vintex'] },
@@ -89,6 +90,7 @@ const MUTATIONS = {
   'attente-oubliee': [['await modifierAttente((cur) => { cur[job.id] = job; });', 'await modifierAttente(() => {});']],
   'phrase-contradictoire': [["function sansRienTouche(t) { return String(t || '').replace(", "function sansRienTouche(t) { return String(t || ''); String(t || '').replace("]],
   'horloge-future': [['function horlogeRamenee(l, t) { return (Array.isArray(l) ? l : []).map((x) => (Number(x) > t + 60000 ? t : Number(x)))', 'function horlogeRamenee(l, t) { return (Array.isArray(l) ? l : []).map((x) => Number(x))']],
+  'recul-fixe': [['function reculRelecture(echecs) { const n = Math.max(1, Math.min(10, Number(echecs) || 1));', 'function reculRelecture(echecs) { const n = 1;']],
   'supprime-sur-flou': [["  if (!rb || rb.status === 0 || rb.status >= 500) {\n    noterDiag(`repub_req_brouillon_flou_", "  if (false) {\n    noterDiag(`repub_req_brouillon_flou_"]],
 };
 const argMut = (() => { const i = process.argv.indexOf('--mutation'); return i > 0 ? process.argv[i + 1] : ''; })();
@@ -229,6 +231,35 @@ async function essais() {
     dit(r && r.etape === 'incertain' && nb(m, 'M') === 0 && !Object.keys(m.store.vrmRepubAttente || {}).length, 'V4 503 HTML à la suppression ⇒ « peut-être encore en ligne », aucune mise en ligne', JSON.stringify({ r, seq: seq(m) })); }
   { const m = monde0(); const r = await recreer(monter(m, { nom: 'f', cdn: () => ({ status: 404 }) }));
     dit(r && nb(m, 'B') === 0 && nb(m, 'S') === 0 && /intacte/.test(r.raison || ''), 'P1 photo introuvable ⇒ rien créé, rien supprimé, « intacte »', JSON.stringify({ r, seq: seq(m) })); }
+
+  console.log('\nL · la relecture du dressing qui échoue de suite (Vinted en 5xx)');
+  { const PID = 5, VIEUX = new Date(Date.now() - 2 * 864e5).toISOString();
+    const art = (id) => ({ id, title: 'Article ' + id, price: { amount: '40.0', currency_code: 'EUR' }, user_id: PID, is_closed: false, is_hidden: false, is_draft: false, photos: [] });
+    const LISTE = Array.from({ length: 10 }, (_, i) => art(1000 + i));
+    const etat = { panne: true };
+    const PER = ['cancale-sync', 'cancale-active', 'vrm-session', 'vrm-photos', 'vrm-relais', 'vrm-lbc', 'vrm-offres', 'vrm-transp', 'vrm-versement', 'vrm-import', 'vrm-empreintes'];
+    const t0 = Date.now();
+    const f = faireFond({ src: BG, connecte: UID, onglets: [{ id: 7, url: 'https://www.vinted.fr/catalog', status: 'complete', active: false }],
+      store: { vrmMinuteries: Object.fromEntries(PER.map((k) => [k, t0])) },
+      lignes: { [`harvest_${UID}_profile`]: { type: 'profile', capturedAt: VIEUX, payload: { user: { id: PID, login: 'compte_banc' } } },
+        [`harvest_${UID}_listings`]: { type: 'listings', uid: UID, capturedAt: VIEUX, nItems: 10, payload: { items: LISTE, pagination: { current_page: 1, per_page: 96, total_pages: 1, total_entries: 10 } } } },
+      vinted: (e) => {
+        if (/\/users\/current/.test(e.chemin)) return { status: 200, body: { user: { id: PID, login: 'compte_banc' } } };
+        if (/\/wardrobe\/\d+\/items/.test(e.chemin)) return etat.panne ? { status: 503, body: '<html>Maintenance</html>' } : { status: 200, body: { items: LISTE, pagination: { current_page: 1, per_page: 40, total_pages: 1, total_entries: 10 }, code: 0 } };
+        return { status: 404, body: {} };
+      } });
+    f.ctx.setTimeout = (fn, ms) => setTimeout(fn, (ms || 0) >= 20000 ? 400 : (ms || 0) >= 3000 ? 20 : Math.min(ms || 0, 2));
+    const e = () => ((f.store.vrmRelectureFond || { s: {} }).s['vinted:' + UID]) || {};
+    const ecarts = [];
+    for (let i = 0; i < 5; i++) { delete f.store.vrmLectures; f.ctx.surAlarme({ name: 'vrm-relais' }); await pause(600); ecarts.push(Math.round((Number(e().prochain) - Date.now()) / 60000)); f.store.vrmRelectureFond.s['vinted:' + UID].prochain = Date.now() - 1000; }
+    const avant = JSON.stringify(f.lignes[`harvest_${UID}_listings`].payload.items.map((x) => x.id));
+    dit(ecarts[0] >= 9 && ecarts[0] <= 15 && ecarts[1] >= 19 && ecarts[1] <= 30 && ecarts[2] >= 39 && ecarts[2] <= 60 && ecarts[3] <= 60 && ecarts[4] <= 60 && ecarts[4] >= 39,
+      'L1 5 relectures ratées de suite : l’attente double (10–15, 20–30, 40–60 min) puis reste bornée à 60 min', JSON.stringify(ecarts));
+    dit(f.lignes[`harvest_${UID}_listings`].capturedAt === VIEUX && avant.length > 10, 'L2 rien d’écrit sur le dressing rangé pendant la panne (« pas su » ≠ « rien »)', avant);
+    dit(e().code && e().code !== '', 'L3 la raison est rangée pour l’app (« Pas relu : … »)', JSON.stringify(e()));
+    etat.panne = false; delete f.store.vrmLectures; f.ctx.surAlarme({ name: 'vrm-relais' }); await pause(600);
+    const r = Math.round((Number(e().prochain) - Date.now()) / 60000);
+    dit(Number(e().echecs || 0) === 0 && r >= 9 && r <= 15 && f.lignes[`harvest_${UID}_listings`].capturedAt !== VIEUX, 'L4 Vinted revenu : relu, rangé, l’attente revient à 10–15 min', JSON.stringify({ r, e: e() })); }
 
   console.log('\nH · l’horloge de l’ordinateur reculée');
   { const m = monde0(); const f = monter(m, { nom: 'f' }); const demain = Date.now() + 86400000;
