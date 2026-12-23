@@ -72,6 +72,15 @@ const INVENTAIRE = [
   { cas: 'Extension désactivée puis réactivée / alarmes perdues', risque: 'irreversible', etat: 'gere', audits: ['pannes-extension', 'relecture-fond'], note: 'R4 : la mise en ligne due repart du stockage (minuterie réarmée au démarrage, filet `vrm-relais`) ; l’atelier programmé : « pas partie » au-delà de 10 min, jamais un départ en retard' },
   // Panne 8 — deux navigateurs
   { cas: 'Deux navigateurs sur le même compte VRM (verrou partagé, plafonds communs)', risque: 'irreversible', etat: 'gere', audits: ['verrou-partage', 'ordinateur-serveur', 'republier-plusieurs-chrome'] },
+  // « Aucune action en double, garanti » (Julien, 23 déc.) : chaque geste irréversible ou vu par un acheteur porte une marque
+  //  rangée AVANT l'envoi (chrome.storage et/ou la base, écriture conditionnelle), vérifiée juste avant ; coupé sans savoir ⇒ relu
+  //  chez Vinted quand c'est possible, sinon « à vérifier » et rien ne repart sans SON clic.
+  { cas: 'Double : message aux favoris (uuid, registre, « envoyé » seulement relu)', risque: 'irreversible', etat: 'gere', audits: ['favoris-requetes-vintex', 'favoris-revue'], note: 'V26c, V29–V32, V59 : worker tué entre l’envoi et l’accusé ⇒ relu, UN message' },
+  { cas: 'Double : offre, contre-offre, acceptation (moteur)', risque: 'irreversible', etat: 'gere', audits: ['ext-reprise-offres'], note: 'tué à CHAQUE écriture, arrivée ou pas : jamais deux fois' },
+  { cas: 'Double : message, acceptation, contre-offre envoyés depuis l’app (relais, à distance)', risque: 'irreversible', etat: 'gere', audits: ['relais', 'a-distance'], note: 'relais : worker tué entre l’envoi et l’accusé ⇒ UN message (« déjà pris » rangé avant l’envoi ; prouvé par mutation, 23 déc.)' },
+  { cas: 'Double : suppression et mise en ligne (republication)', risque: 'irreversible', etat: 'gere', audits: ['pannes-extension', 'republier-sans-risque'], note: '« parti » noté avant chaque geste, ancienne / brouillon relus à la reprise' },
+  { cas: 'Double : modification d’annonce, baisse de prix', risque: 'irreversible', etat: 'gere', audits: ['prix-attente', 'modifier-annonce-vintex'], note: 'relue avant le PUT : prix déjà posé ⇒ « fait » sans PUT (K2), prix changé depuis ⇒ aucun PUT (M4)' },
+  { cas: 'Double : Vestiaire (offres aux « j’aime », messages), Leboncoin (offre acceptée)', risque: 'irreversible', etat: 'gere', audits: ['favoris-sites', 'vc-favoris-messages', 'lbc-accepter-offre'], note: 'A8 : une offre EN VOL à la reprise ⇒ rien ne part, c’est dit' },
   // Cas ajoutés (23 déc.)
   { cas: 'Stockage de l’extension plein (QUOTA_BYTES)', risque: 'irreversible', etat: 'gere', audits: ['pannes-extension', 'republier-plusieurs-chrome'], note: 'S1 ici ; le compteur se ferme (aucun geste non compté)' },
   { cas: 'Horloge de l’ordinateur fausse ou changement d’heure', risque: 'confort', etat: 'corrige', audits: ['pannes-extension', 'frein-vinted'], note: 'H1 ici ; la pause Vinted était déjà bornée à 24 h (5.520)' },
