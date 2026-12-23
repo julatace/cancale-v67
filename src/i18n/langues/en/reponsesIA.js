@@ -99,4 +99,17 @@ export default {
   "rac.prop.rien": "No safe reply: your turn.",
   "rac.prop.pq": "You edit it before sending; what you send teaches the AI. A price goes through an offer, never below your floor.",
   "rac.prop.aucune": "No message waiting for a reply.",
+  // (23 déc., budget de vitesse) l'IA en ligne : des textes de l'app (Réglages, Administration), sortis du dictionnaire public
+  "iaEnLigne.illimite": "Online AI: unlimited",
+  "iaEnLigne.compteur": "Online AI: {n}/{total} this month",
+  "iaEnLigne.titre": "Online AI",
+  "iaEnLigne.annonces": "Listings",
+  "iaEnLigne.reponses": "Replies",
+  "iaEnLigne.chrome": "Chrome’s AI stays free and unlimited",
+  "iaEnLigne.pasBranche": "Not connected yet",
+  "iaEnLigne.horsOffre": "Included in All of VRM and Unlimited",
+  "iaEnLigne.admin.titre": "Online AI · spend this month",
+  "iaEnLigne.admin.depense": "{d} of {p}",
+  "iaEnLigne.admin.arrete": "Cap reached: online AI is stopped",
+  "iaEnLigne.admin.inhabituel": {"one": "{n} account with unusual use", "other": "{n} accounts with unusual use"},
 };

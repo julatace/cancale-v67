@@ -99,4 +99,17 @@ export default {
   "rac.prop.rien": "Ninguna respuesta segura: te toca.",
   "rac.prop.pq": "La modificas antes de enviar; lo que envías enseña a la IA. Un precio pasa por una oferta, nunca bajo tu mínimo.",
   "rac.prop.aucune": "Ningún mensaje esperando respuesta.",
+  // (23 déc., budget de vitesse) l'IA en ligne : des textes de l'app (Réglages, Administration), sortis du dictionnaire public
+  "iaEnLigne.illimite": "IA en línea: ilimitada",
+  "iaEnLigne.compteur": "IA en línea: {n}/{total} este mes",
+  "iaEnLigne.titre": "IA en línea",
+  "iaEnLigne.annonces": "Anuncios",
+  "iaEnLigne.reponses": "Respuestas",
+  "iaEnLigne.chrome": "La IA de Chrome sigue gratis y sin límite",
+  "iaEnLigne.pasBranche": "Aún no conectada",
+  "iaEnLigne.horsOffre": "Incluida en Todo VRM e Ilimitado",
+  "iaEnLigne.admin.titre": "IA en línea · gasto del mes",
+  "iaEnLigne.admin.depense": "{d} de {p}",
+  "iaEnLigne.admin.arrete": "Tope alcanzado: la IA en línea está parada",
+  "iaEnLigne.admin.inhabituel": {"one": "{n} cuenta con uso inusual", "other": "{n} cuentas con uso inusual"},
 };

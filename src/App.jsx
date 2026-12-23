@@ -32658,8 +32658,11 @@ function ongletColisLien(search) {
     return pl || null;
   } catch (_) { return null; }
 }
+// (23 déc., budget-stable) Stock et E-mails aussi (`ECRANS_SANS_COMPTA`) : `?tab=garage` montait d'abord Ma journée (l'onglet par
+// défaut) ~200 ms, le temps que le lien soit lu — et Ma journée demandait Comptabilite et ses 82 morceaux (≈ 500 Ko compressés)
+// pour un écran qui ne la montre pas (mesure juste du banc budget-vitesse, `VITESSE_HONNETE`).
 function ongletLienSimple(search) {
-  try { const p = new URLSearchParams(search || ''); const t = p.get('tab'); if (!t || [...p.keys()].length !== 1) return null; return ECRANS_COPIE.includes(t) ? t : null; } catch (_) { return null; }
+  try { const p = new URLSearchParams(search || ''); const t = p.get('tab'); if (!t || [...p.keys()].length !== 1) return null; return ECRANS_COPIE.includes(t) || ECRANS_SANS_COMPTA.includes(t) ? t : null; } catch (_) { return null; }
 }
 const ESSENTIELS_ECRAN = {
   // (21 nov., lot journee-stats — captures de Julien : « Mis à jour il y a 2 h » et la roue, longtemps) Ma journée n'attend
