@@ -28,7 +28,7 @@ const JOUR_MS = 86400000;
 
 // ── LES RÉGLAGES DU PROPRIÉTAIRE ────────────────────────────────────────────
 export const CLE_ACCES_MOIS = 'partenaire_acces_mois';
-export const ACCES_MOIS_DEFAUT = 1;
+export const ACCES_MOIS_DEFAUT = REGLAGES_AFFILIATION.accesGratuitMois;   // (23 déc.) affiliation-reglages.js
 export const ACCES_MOIS_MAX = 12;
 export function moisAccesDe(v) {
   const t = String(v == null ? '' : v).trim();
@@ -81,8 +81,11 @@ export function etatAcces(p, commissions = [], maintenant = Date.now()) {
   const ech = Date.parse(p.acces_echeance || '');
   if (!Number.isFinite(ech)) return { etat: 'aucun', echeance: null, joursRestants: null, prevenir: null, qualifie: false, raison: null };
   const echeance = new Date(ech).toISOString();
-  const qualifie = (Array.isArray(commissions) ? commissions : []).some((c) => c && String(c.partenaire) === String(p.id)
-    && commissionPayante(c) && commissionNette(c) > 0 && Date.parse(c.paye_le) < ech);
+  // (23 déc.) « Au moins 1 client payant » : le nombre est un réglage (affiliation-reglages.js, `createurMinClients`) ;
+  // des CLIENTS distincts (pas des factures), chacun payé, non remboursé, avant l'échéance.
+  const clients = new Set((Array.isArray(commissions) ? commissions : []).filter((c) => c && String(c.partenaire) === String(p.id)
+    && commissionPayante(c) && commissionNette(c) > 0 && Date.parse(c.paye_le) < ech).map((c) => String(c.filleul || c.facture)));
+  const qualifie = clients.size >= REGLAGES_AFFILIATION.createurMinClients;
   if (p.acces_ferme_le) return { etat: 'ferme', echeance, joursRestants: null, prevenir: null, qualifie, raison: p.acces_raison === 'proprietaire' ? 'proprietaire' : 'premier-mois' };
   if (qualifie) return { etat: 'confirme', echeance, joursRestants: null, prevenir: null, qualifie, raison: null };
   if (maintenant < ech) {

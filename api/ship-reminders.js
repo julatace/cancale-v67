@@ -100,7 +100,7 @@ import { bilanMoisVendeur, partBilan, prendrePartBilan, rendrePartBilan, ID_CHOI
 import { passeBilanMoisPush, passeSeuilsPush, ID_BILAN_PUSH, ID_SEUILS, MAIN_ARGENT } from './_lib/argent-passes.js';
 import { envoyerSmtp } from './_lib/smtp.js';
 import { passagePartenaires } from './_lib/partenaires-connect.js';
-import { tm, eurosMail, moisMail } from './_lib/mail-textes.js';   // (23 déc.) les e-mails des virements créateurs   // (22 déc.) créateurs : premier mois, versements Connect
+import { tm, eurosMail, moisMail, dateMail } from './_lib/mail-textes.js';   // (23 déc.) les e-mails des virements créateurs   // (22 déc.) créateurs : premier mois, versements Connect
 import { listeAVerser } from './_lib/parrainage-gains.js';
 import { lireMentions } from './_lib/mentions-legales.js';
 // (5 nov.) « Compte Vinted pas relu » : la règle (api/_lib/comptes-a-relire.js).
@@ -2622,7 +2622,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
             const adr = await adresseDuCompte(owner);
             if (!adr || adr.etat !== 'ok') return false;
             const L = adr.langue || 'fr';
-            const v = { ...vars, montant: eurosMail(Number(vars.centimes) / 100, L), mois: moisMail(vars.mois, L) || '' };
+            const v = { ...vars, montant: eurosMail(Number(vars.centimes) / 100, L), mois: moisMail(vars.mois, L) || '', date: vars.date ? dateMail(Date.parse(vars.date), L) : '' };
             const sujet = tm(L, cleSujet, v), texte = tm(L, cleTexte, v);
             if (!sujet || !texte) return false;
             const g = gabaritMail({ titre: sujet, paras: [texte], famille: 'compte' });

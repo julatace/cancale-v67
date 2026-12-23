@@ -174,8 +174,11 @@ async function noterVerse({ sorte, idBenef, mois, centimes, cle, maintenant }) {
 }
 
 // ── LE PRÉAVIS (une phrase sobre, par e-mail à l'adresse de SON compte VRM) ──
-async function prevenirCreateur(p, sorte, envoyerMail) {
-  if (!envoyerMail || !p.acces_compte) return false;
+async function prevenirCreateur(p, sorte, envoyerMail, envoyerMailCle = null) {
+  if (!p.acces_compte) return false;
+  // (23 déc.) Dans la langue de SON compte quand l'appelant sait le faire (les mêmes phrases, en 5 langues).
+  if (envoyerMailCle) { try { return !!(await envoyerMailCle(p.acces_compte, `aff.${sorte}.sujet`, `aff.${sorte}.texte`, { date: p.acces_echeance || null, code: p.code })); } catch (_) { return false; } }
+  if (!envoyerMail) return false;
   const date = p.acces_echeance ? new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' }).format(new Date(p.acces_echeance)) : '';
   const texte = PHRASES_PREVENIR[sorte].replace('{date}', date);
   try { return !!(await envoyerMail(p.acces_compte, sorte === 'j7' ? 'Ton accès VRM partenaire' : 'Ton accès VRM partenaire est fermé', texte)); } catch (_) { return false; }
@@ -212,7 +215,7 @@ export async function passagePartenaires({ maintenant = Date.now(), envoyerMail 
     // 1. La règle du premier mois.
     const d = decisionPassageAcces(p, com.lignes, maintenant);
     if (d.prevenir) {
-      const parti = await prevenirCreateur(p, d.prevenir, envoyerMail);
+      const parti = await prevenirCreateur(p, d.prevenir, envoyerMail, envoyerMailCle);
       if (parti) { await ecrire('PATCH', `partenaires?id=eq.${enc(p.id)}`, { [d.prevenir === 'j7' ? 'prevenu_j7_le' : 'prevenu_j0_le']: new Date(maintenant).toISOString() }); out.prevenus++; }
     }
     if (d.fermer) {

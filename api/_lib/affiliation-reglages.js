@@ -35,6 +35,11 @@ export const REGLAGES_AFFILIATION = Object.freeze({
   // Durée de la commission : null = À VIE tant que le client paie (« à chaque paiement »). Un nombre N ⇒ seules les
   // factures payées dans les N mois après le rattachement rapportent.
   dureeMois: null,
+  // (23 déc., Julien) L'accès gratuit du créateur est CONDITIONNEL : au moins 1 client PAYANT (premier paiement réussi,
+  // non remboursé) venu par son lien avant l'échéance (création + 1 mois ≈ 30 jours), sinon l'accès s'arrête (prévenu à
+  // J-7 et le jour même) ; son lien et ses commissions continuent. Règle : api/_lib/partenaires-suivi.js.
+  createurMinClients: 1,
+  accesGratuitMois: 1,
   // Les UTM ne sont rangés qu'à l'inscription : un compte de plus de 7 jours ne se voit plus attribuer de source.
   utmJoursApresInscription: 7,
 });

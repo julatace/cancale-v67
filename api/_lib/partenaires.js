@@ -681,6 +681,15 @@ export async function actionAdmin(corps, maintenant = Date.now()) {
     const w = await ecrire('PATCH', `partenaires?id=eq.${enc(id)}`, champs, 'return=representation');
     return w.ok && Array.isArray(w.json) && w.json.length === 1;
   };
+  if (a === 'taux-lien') {
+    // (23 déc.) LE TAUX D'UN LIEN créateur (1 à 50) ; vide ⇒ le taux commun. Les commissions déjà rangées gardent le leur.
+    if (typePartenaire(lp.p) === 'interne') return { http: 400, corps: { ok: false, raison: 'interne' } };
+    const t = String(corps.pourcentage == null ? '' : corps.pourcentage).replace(/[%\s]/g, '');
+    if (t !== '' && pourcentageDe(t) == null) return { http: 400, corps: { ok: false, raison: 'pourcentage' } };
+    const w = await ecrire('PATCH', `partenaires?id=eq.${enc(id)}`, { pourcentage: t === '' ? null : Number(t) }, 'return=representation');
+    if (!w.ok && w.status === 400 && COLONNE_ABSENTE.test(w.texte)) return { http: 409, corps: { ok: false, raison: 'sans-072' } };
+    return w.ok && Array.isArray(w.json) && w.json.length === 1 ? { http: 200, corps: { ok: true, tauxLien: t === '' ? null : Number(t) } } : { http: 503, corps: { ok: false, raison: 'ecriture' } };
+  }
   if (a === 'pause') {
     const ok = await patch({ pause_le: corps.pause === true ? new Date(maintenant).toISOString() : null });
     return ok ? { http: 200, corps: { ok: true, pause: corps.pause === true } } : { http: 503, corps: { ok: false, raison: 'ecriture' } };

@@ -3,6 +3,10 @@
 // code du lien. Aucun nom de client, aucun e-mail.
 export const TEXTES_AFFILIATION = {
   fr: {
+    'aff.j7.sujet': 'Ton accès VRM offert',
+    'aff.j7.texte': 'Ton accès VRM offert (l’offre complète, valeur 24,99 €/mois) se ferme le {date} si aucun abonné payant n’est venu par ton lien d’ici là. Ton lien et tes commissions continuent dans tous les cas.',
+    'aff.j0.sujet': 'Ton accès VRM offert est fermé',
+    'aff.j0.texte': 'Ton accès VRM offert est fermé aujourd’hui : aucun abonné payant n’est venu par ton lien dans le premier mois. Ton lien et ce que tu as gagné restent. Tu peux t’abonner depuis Réglages → Abonnement.',
     'aff.releve.sujet': 'Ton virement VRM : {montant}',
     'aff.releve.texte': '{montant} viennent de partir vers ton compte relié (commissions jusqu’à {mois}). Le relevé détaillé est sur ta page partenaire. Ces sommes sont à déclarer par toi.',
     'aff.echec.sujet': 'Ton virement VRM n’est pas parti',
@@ -11,6 +15,10 @@ export const TEXTES_AFFILIATION = {
     'aff.echecAdmin.texte': 'Le virement de {montant} vers le lien {code} n’est pas parti ({raison}). Rien n’est retenté : Administration → Partenaires → le versement en suspens.',
   },
   en: {
+    'aff.j7.sujet': 'Your free VRM access',
+    'aff.j7.texte': 'Your free VRM access (the full plan, worth €24.99/month) ends on {date} if no paying subscriber has come through your link by then. Your link and commissions carry on either way.',
+    'aff.j0.sujet': 'Your free VRM access has ended',
+    'aff.j0.texte': 'Your free VRM access ended today: no paying subscriber came through your link in the first month. Your link and what you earned remain. You can subscribe from Settings → Subscription.',
     'aff.releve.sujet': 'Your VRM payout: {montant}',
     'aff.releve.texte': '{montant} has just been sent to your linked account (commissions up to {mois}). The detailed statement is on your partner page. You are responsible for declaring these amounts.',
     'aff.echec.sujet': 'Your VRM payout did not go through',
@@ -19,6 +27,10 @@ export const TEXTES_AFFILIATION = {
     'aff.echecAdmin.texte': 'The payout of {montant} to link {code} did not go through ({raison}). Nothing is retried: Administration → Partners → the pending payout.',
   },
   es: {
+    'aff.j7.sujet': 'Tu acceso gratuito a VRM',
+    'aff.j7.texte': 'Tu acceso gratuito a VRM (la oferta completa, valor 24,99 €/mes) termina el {date} si ningún suscriptor de pago llega por tu enlace antes. Tu enlace y tus comisiones siguen en todo caso.',
+    'aff.j0.sujet': 'Tu acceso gratuito a VRM ha terminado',
+    'aff.j0.texte': 'Tu acceso gratuito a VRM ha terminado hoy: ningún suscriptor de pago llegó por tu enlace en el primer mes. Tu enlace y lo que has ganado se mantienen. Puedes suscribirte en Ajustes → Suscripción.',
     'aff.releve.sujet': 'Tu transferencia de VRM: {montant}',
     'aff.releve.texte': 'Acabamos de enviar {montant} a tu cuenta vinculada (comisiones hasta {mois}). El extracto detallado está en tu página de socio. Te corresponde declarar estas cantidades.',
     'aff.echec.sujet': 'Tu transferencia de VRM no se ha enviado',
@@ -27,6 +39,10 @@ export const TEXTES_AFFILIATION = {
     'aff.echecAdmin.texte': 'La transferencia de {montant} al enlace {code} no se ha enviado ({raison}). No se reintenta: Administración → Socios → la transferencia pendiente.',
   },
   it: {
+    'aff.j7.sujet': 'Il tuo accesso VRM gratuito',
+    'aff.j7.texte': 'Il tuo accesso VRM gratuito (l’offerta completa, valore 24,99 €/mese) termina il {date} se nessun abbonato pagante arriva dal tuo link entro allora. Il tuo link e le tue commissioni continuano comunque.',
+    'aff.j0.sujet': 'Il tuo accesso VRM gratuito è terminato',
+    'aff.j0.texte': 'Il tuo accesso VRM gratuito è terminato oggi: nessun abbonato pagante è arrivato dal tuo link nel primo mese. Il tuo link e quanto hai guadagnato restano. Puoi abbonarti da Impostazioni → Abbonamento.',
     'aff.releve.sujet': 'Il tuo bonifico VRM: {montant}',
     'aff.releve.texte': '{montant} sono appena partiti verso il tuo conto collegato (commissioni fino a {mois}). L’estratto dettagliato è sulla tua pagina partner. Spetta a te dichiarare queste somme.',
     'aff.echec.sujet': 'Il tuo bonifico VRM non è partito',
@@ -35,6 +51,10 @@ export const TEXTES_AFFILIATION = {
     'aff.echecAdmin.texte': 'Il bonifico di {montant} verso il link {code} non è partito ({raison}). Nulla viene ritentato: Amministrazione → Partner → il versamento in sospeso.',
   },
   de: {
+    'aff.j7.sujet': 'Dein kostenloser VRM-Zugang',
+    'aff.j7.texte': 'Dein kostenloser VRM-Zugang (das volle Angebot, Wert 24,99 €/Monat) endet am {date}, wenn bis dahin kein zahlender Abonnent über deinen Link kommt. Dein Link und deine Provisionen laufen in jedem Fall weiter.',
+    'aff.j0.sujet': 'Dein kostenloser VRM-Zugang ist beendet',
+    'aff.j0.texte': 'Dein kostenloser VRM-Zugang endet heute: Im ersten Monat kam kein zahlender Abonnent über deinen Link. Dein Link und dein Verdienst bleiben. Du kannst unter Einstellungen → Abo abonnieren.',
     'aff.releve.sujet': 'Deine VRM-Auszahlung: {montant}',
     'aff.releve.texte': '{montant} wurden gerade auf dein verknüpftes Konto überwiesen (Provisionen bis {mois}). Die ausführliche Abrechnung findest du auf deiner Partnerseite. Diese Beträge musst du selbst angeben.',
     'aff.echec.sujet': 'Deine VRM-Auszahlung ist nicht erfolgt',
