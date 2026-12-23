@@ -92,8 +92,8 @@ function LigneVersement({ l, montant }) {
   </>);
   const attrs = { 'data-v2-argent-versement': l.id, 'data-eur': cents(l.montant) };
   return l.num
-    ? <button type="button" className="v2-rangee v2-ar-v" data-v2-rangee="" role="listitem" {...attrs} onClick={l.onClick}>{corps}</button>
-    : <div className="v2-ar-v" role="listitem" {...attrs}>{corps}</div>;
+    ? <button type="button" className="v2-rangee v2-ar-v" data-v2-rangee="" {...attrs} onClick={l.onClick}>{corps}</button>
+    : <div className="v2-ar-v" {...attrs}>{corps}</div>;
 }
 
 // Le squelette : trois rangées de la forme exacte (titre, étiquette + jour, montant), sans aucun chiffre.
@@ -129,7 +129,7 @@ export default function ArgentMois({ poster, phrase, moisLong, barres, faits, ge
       {versements.etat === 'encours' ? <Squelette/>
         : versements.etat === 'passu' ? <div className="v2-ar-vide" data-v2-argent-versements="passu"><b>{tr('v2.ar.versementsPasSu')}</b></div>
         : !versements.lignes.length ? <div className="v2-ar-vide" data-v2-argent-versements="0"><b>{tr('v2.ar.aucunVersement', { mois: moisLong })}</b></div>
-        : <div className="v2-ar-liste" role="list" data-v2-argent-versements={String(versements.n)}>
+        : <div className="v2-ar-liste" role="group" data-v2-argent-versements={String(versements.n)}>
             {versements.lignes.map((l) => <LigneVersement key={l.id} l={l} montant={montant}/>)}
           </div>}
       {versements.etat === 'lu' && versements.reste > 0 ? <p className="v2-ar-reste">{tr('v2.ar.autres', { n: versements.reste })}</p> : null}

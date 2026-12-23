@@ -198,7 +198,9 @@ export function Revele({ i = 0, arrive = true, as: Balise = 'div', className = '
 // avec son apparition (`revele`). Les écrans propres passent par elle, jamais par un <button> brut.
 export function CaseInventaire({ i = 0, arrive = true, onClick, attrs = null, children }) {
   const p = revele(i, 'n-inventaire-case', arrive);
-  return <button type="button" role="listitem" className={p.className} style={p.style} data-n-revele={p['data-n-revele']} onClick={onClick} {...(attrs || {})}>{children}</button>;
+  // (22 déc., accessibilite-22dec) Un <button> ne peut pas porter `role="listitem"` (axe « aria-allowed-role ») : la rangée qui
+  // les porte est un groupe (`role="group"`, PhotosQuatre et l'inventaire d'Aujourd'hui), chaque case reste un bouton.
+  return <button type="button" className={p.className} style={p.style} data-n-revele={p['data-n-revele']} onClick={onClick} {...(attrs || {})}>{children}</button>;
 }
 export function SqueletteTuile({ taille = 'l', className = '' }) {
   return <span className={cx('n-tuile-paire n-tuile-os', className)} data-n-tuile={taille} aria-hidden="true"><span className="n-os n-tuile-os-fond"/></span>;

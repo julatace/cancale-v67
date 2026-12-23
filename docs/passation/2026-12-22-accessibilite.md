@@ -6,7 +6,13 @@ pièges, noms, rôles, annonces, mouvement réduit, zoom 200 %, textes coupés. 
 `2026-12-12-accessibilite.md`. Base INVENTÉE du socle `scripts/bancs/_a11y.cjs`, aucune donnée réelle, aucune écriture.
 
 ## Mesuré d'abord (dist de `main` 102877e1)
-RESULTATS_AVANT
+Les relevés de la session d'origine (journaux du banc sur le `dist` de `main`) ont été perdus avec son dossier de travail
+(disque saturé, nettoyé). Ce qui en reste, dans les commits : R tombait sur la transition `!important` de la colonne de
+l'ordinateur (771a04f1) ; E sur le design servi relevait des choix en attente sans nom (`button-name`, Messages au téléphone),
+un `<p>` grossi pris pour un titre (`p-as-heading`, Stock au téléphone), des `button role="listitem"` (`aria-allowed-role`),
+un nom qui ne reprenait pas le texte vu (Stock) et l'anneau absent de la recherche d'Achats (813c0dfa). La preuve qui reste
+rejouable : les mutations du banc (`BANC_MUTATION=mouvement` ⇒ R rouge, `annonce` ⇒ T rouge, `contraste|focus|cibles|noms|
+pilule|double` ⇒ E rouge).
 
 ## Ce qui change
 - `src/design/accessibilite.css` : un **filet commun du mouvement réduit** (couche `vrm-mouvement`, posée en TÊTE de la liste
@@ -30,7 +36,15 @@ RESULTATS_AVANT
   d'accessibilité de Chrome. `BANC_MUTATION=annonce` ⇒ rouge.
 - **E** (contraste mesuré sur les pixels, 44 px, noms, ordre et contour du Tab) couvre aussi **Stock** et **Messages**, et
   l'ordinateur **en sombre** (avant : 1512 clair seulement).
-RESULTATS_APRES
+Reprise du 22 déc. soir, `main` fusionnée, build de la branche (390 tactile et 1512, clair et sombre) :
+- **R** 4 ✅ · 0 ❌ (R et R2, aux deux tailles) ; **T** 2 ✅ · 0 ❌ ; **E** 470 ✅ · 0 ❌ (design d'avant ET design servi,
+  axe compris, la fiche « Tout sur le N° »).
+- Captures regardées (`/tmp/banc-accessibilite`, hors dépôt) : Stock 390 sombre net. ⚠️ Ventes 1512 clair (design servi) a été
+  capturé sur sa forme d'attente (squelette) — machine très chargée : pour cet écran-là, E a jugé l'attente, pas la liste ;
+  à rejouer hors charge (`BANC_SEUL=E BANC_ECRANS=ventes BANC_LARGEUR=1512`).
 
 ## Laissé, avec la raison
-LAISSE
+- A (axe sur les 17 écrans) et C (feuilles) : pas rejoués dans la reprise (file d'attente des bancs de plusieurs heures) ; ils
+  n'ont pas changé de code dans ce lot, seuls R, T et E l'ont été.
+- Le zoom 200 % et le clavier seul : `accessibilite-clavier.cjs`, pas touché ici.
+- Ventes 1512 servi jugé sur son squelette (ci-dessus) : à rejouer hors charge.
