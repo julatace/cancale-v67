@@ -30,6 +30,8 @@ export default {
   "pl.places.geleeLe": "Le {date}",
   "pl.places.passu": "Pas pu lire les places",
   "pl.places.regle": "Une place libérée resservira à un autre compte 7 jours plus tard.",
+  "pl.places.sans.groupe": "Comptes sans place",
+  "pl.places.sans.pied": "Rien ne part pour eux, sauf les bordereaux. Rien n’est supprimé.",
   "pl.places.conf.titre": "Libérer la place de {compte} ?",
   "pl.places.conf.desc": "L’extension n’agira plus pour ce compte : ni republication, ni message aux favoris, ni offre. Ce qui est déjà dans VRM reste. Un autre compte pourra prendre cette place dans 7 jours.",
   "pl.places.conf.non": "Annuler",
