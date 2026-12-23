@@ -72,7 +72,9 @@ export default function Vrac({ fichiers = null, reprise = null, juge: jugeFab = 
   const glisseur = useGlisse(!calme, phase !== 'lecture'); const poserGlisse = glisseur.poser;
   const attendrePause = async () => { while (refPause.current && !refFin.current) await new Promise((ok) => { reveil.current = ok; }); };
   const basculerPause = () => { const p = !refPause.current; refPause.current = p; setPause(p); if (!p && reveil.current) { const f = reveil.current; reveil.current = null; f(); } };
-  const changer = (i, patch) => setItems((l) => { const n = l.map((x, k) => (k === i ? { ...x, ...patch } : x)); refItems.current = n; return n; });
+  // La copie de référence change TOUT DE SUITE (l'updater de setState ne tourne qu'au rendu : la dernière photo lue manquait
+  // au regroupement qui suit, sans erreur).
+  const changer = (i, patch) => { const n = refItems.current.map((x, k) => (k === i ? { ...x, ...patch } : x)); refItems.current = n; setItems(n); };
   const sauver = (ph, gs) => garderEtat({ phase: ph, cles: refItems.current.map((x) => x.cle), groupes: gs });
 
   // ── L'ANALYSE (une fois ; reprend où elle s'était arrêtée : les photos déjà lues ne sont pas relues) ──

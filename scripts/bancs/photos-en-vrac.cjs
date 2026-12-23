@@ -43,6 +43,7 @@ const MUTATIONS = {
   'ia-sans-tenue': ['src/serie/vrac/Vrac.jsx', [['let v = null; try { v = await juge.trancher([blob(j - 2), blob(j - 1)], blob(j)); } catch (_) { v = null; }', 'let v = null; try { juge.trancher([blob(j - 2), blob(j - 1)], blob(j)); } catch (_) { v = null; }']]],
   'intercalaire-ignore': ['src/serie/vrac/regrouper.js', [["const intercalaires = on('separateur') ? ordre1.filter((i) => photos[i].emp && photos[i].emp.uni) : [];", 'const intercalaires = [];']]],
   'prix-grille-ignore': ['src/serie/Serie.jsx', [['return { ...o, champs: { ...o.champs, prix: v }, marques: m };', 'return o;']]],
+  'derniere-photo-oubliee': ['src/serie/vrac/Vrac.jsx', [['const changer = (i, patch) => { const n = refItems.current.map((x, k) => (k === i ? { ...x, ...patch } : x)); refItems.current = n; setItems(n); };', 'const changer = (i, patch) => setItems((l) => { const n = l.map((x, k) => (k === i ? { ...x, ...patch } : x)); refItems.current = n; return n; });']]],
   'groupes-sans-valider': ['src/serie/Serie.jsx', [["else if (vue === 'vrac') pied = piedVrac;", "else if (vue === 'vrac') pied = null;"]]],
 };
 function plug(mutation) {
@@ -118,6 +119,11 @@ async function visuels(page, nom, quoi) {
   dit(!(await page.evaluate(CLES_CRUES)).length, `${nom} ${quoi} : aucun texte resté en clé (tr)`, await page.evaluate(CLES_CRUES));
   const p = await page.evaluate(PLEINS); dit(p <= 1, `${nom} ${quoi} : au plus UN bouton plein`, p);
 }
+// Une capture : la machine du banc est parfois chargée (navigateur logiciel) ; deux essais, puis rouge — sans arrêter le parcours.
+async function capture(page, fichier, opts = {}) {
+  for (let k = 0; k < 2; k++) { try { await page.screenshot({ path: path.join(SHOTS, fichier), timeout: 90000, ...opts }); return true; } catch (_) {} }
+  dit(false, 'capture ' + fichier + ' : pas prise'); return false;
+}
 const toucher = async (page, tactile, sel) => { await page.locator(sel).first().scrollIntoViewIfNeeded().catch(() => {}); return tactile ? page.tap(sel, { force: true }) : page.click(sel, { force: true }); };
 const att = (page, quoi, arg, ms = 60000) => page.waitForFunction(quoi, arg, { timeout: ms });
 const compteur = (page) => page.getAttribute('[data-vrac-compteur]', 'data-vrac-compteur').catch(() => '');
@@ -152,7 +158,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     dit(c1 === c2 && c1 !== '', `${nom} H : lecture tenue ⇒ le compteur ne bouge pas (${c1} puis ${c2})`, { c1, c2 });
     dit(tenu.lu === 'lecture' && tenu.balai, `${nom} H : la photo tenue est balayée et PAS « lue »`, tenu);
     dit(Number(tenu.compteur.split('/')[0]) === tenu.nLu, `${nom} H : le compteur = les photos VRAIMENT lues`, tenu);
-    await page.screenshot({ path: path.join(SHOTS, `${nom}-1-analyse-en-cours.png`) });
+    await capture(page, `${nom}-1-analyse-en-cours.png`);
     await visuels(page, nom, 'analyse');
     // Pause / reprise
     await toucher(page, tactile, '[data-vrac-pause-btn="0"]');
@@ -169,15 +175,15 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     const gs = await groupesVus(page);
     const vrais = new Set(J.verite.map((l) => cle(l)));
     const exacts = gs.filter((g) => vrais.has(cle(g.photos))).length;
-    dit(gs.length === J.nArticles && exacts === J.nArticles, `${nom} G : intercalaires ⇒ ${exacts}/${J.nArticles} articles retrouvés exactement`, { n: gs.length, exacts });
+    dit(gs.length === J.nArticles && exacts === J.nArticles, `${nom} G : intercalaires ⇒ ${exacts}/${J.nArticles} articles retrouvés exactement`, { n: gs.length, exacts, gs: gs.map((g) => g.photos.join(',')), verite: J.verite.map((l) => l.join(',')), etats: await page.evaluate(() => [...document.querySelectorAll('[data-vrac-photo]')].filter((x) => x.getAttribute('data-vrac-etat') !== 'lu').map((x) => x.getAttribute('data-vrac-photo') + ':' + x.getAttribute('data-vrac-etat'))) });
     dit(Number(await page.getAttribute('[data-vrac-pellicule]', 'data-vrac-pellicule').catch(() => '0')) === J.fichiers.length - J.verite.flat().length, `${nom} G : les intercalaires sont mis de côté (jamais publiés)`);
-    await page.screenshot({ path: path.join(SHOTS, `${nom}-2-groupes.png`), fullPage: false });
+    await capture(page, `${nom}-2-groupes.png`, { animations: 'disabled' });
     await visuels(page, nom, 'groupes');
     // ── M. Déplacer une photo (2 touchers), la remettre ; fusionner (1 toucher), puis revenir par « couper » ──
     const p0 = gs[0].photos[gs[0].photos.length - 1];
     await toucher(page, tactile, `[data-vrac-choisir="${p0}"]`);
     await page.waitForSelector('[data-vrac-ici="1"]');
-    await page.screenshot({ path: path.join(SHOTS, `${nom}-3-deplacer.png`) });
+    await capture(page, `${nom}-3-deplacer.png`, { animations: 'disabled' });
     await toucher(page, tactile, '[data-vrac-ici="1"]');
     const gm = await groupesVus(page);
     dit(gm[0].n === gs[0].n - 1 && gm[1].n === gs[1].n + 1 && gm[1].photos.includes(p0), `${nom} M : déplacer une photo en 2 touchers`, { avant: [gs[0].n, gs[1].n], apres: [gm[0].n, gm[1].n] });
@@ -210,7 +216,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     await page.waitForTimeout(600);
     const prixPoses = await page.evaluate(() => [...document.querySelectorAll('[data-se-prix-grille]')].map((x) => x.value));
     dit(prixPoses.every((v, i) => v === String(40 + i * 5)), `${nom} P : un prix par article, saisi dans la grille`, prixPoses);
-    await page.screenshot({ path: path.join(SHOTS, `${nom}-4-grille-prix.png`) });
+    await capture(page, `${nom}-4-grille-prix.png`, { animations: 'disabled' });
     await visuels(page, nom, 'grille');
     // R2. Fermer à la grille ⇒ les prix reviennent
     await page.reload(); await page.waitForSelector('[data-se-reprendre]', { timeout: 15000 });
@@ -246,7 +252,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
       await page.waitForTimeout(1000);
       const t = await page.evaluate(() => ({ phase: document.querySelector('[data-vrac]').getAttribute('data-vrac'), appels: window.__jugeAppels, vue: document.querySelectorAll('[data-vrac-ia="1"]').length }));
       dit(t.phase === 'ia' && t.appels === 1 && t.vue >= 1 && phrase1 === 'ia', `${nom} J : la requête de l'IA TENUE bloque l'avancée (une seule à la fois, les photos regardées balayées)`, { ...t, phrase1 });
-      await page.screenshot({ path: path.join(SHOTS, `${nom}-5-ia-tenue.png`) });
+      await capture(page, `${nom}-5-ia-tenue.png`);
       // « pas sûr » à chaque fois : rien ne change, les frontières restent à vérifier
       for (let k = 0; k < 40 && (await page.evaluate(() => window.__jugeTenu)); k++) { await page.evaluate(() => window.__relacherJuge()); await page.waitForTimeout(80); }
     } else dit(false, `${nom} J : l'IA n'a été appelée sur aucune frontière douteuse`);
@@ -257,11 +263,11 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     dit(await page.getAttribute('[data-vrac-valider]', 'data-vrac-valider-ok') === '0', `${nom} D : un groupe douteux BLOQUE « Valider »`);
     await toucher(page, tactile, '[data-vrac-valider]');
     dit(await page.evaluate(() => !!document.querySelector('[data-vrac="groupes"]')), `${nom} D : le toucher de « Valider » bloqué ne fige rien`);
-    await page.screenshot({ path: path.join(SHOTS, `${nom}-6-douteux.png`) });
+    await capture(page, `${nom}-6-douteux.png`, { animations: 'disabled' });
     await visuels(page, nom, 'douteux');
     for (let k = 0; k < 30; k++) { const b = await page.$('[data-vrac-ok]'); if (!b) break; await toucher(page, tactile, '[data-vrac-ok]'); await page.waitForTimeout(60); }
     dit(await page.getAttribute('[data-vrac-valider]', 'data-vrac-valider-ok') === '1', `${nom} D : « C'est bon » sur chacun ⇒ « Valider » permis`);
-  } catch (e) { dit(false, `${nom} : parcours interrompu`, String(e && e.message || e).slice(0, 400)); try { await page.screenshot({ path: path.join(SHOTS, `${nom}-echec.png`) }); } catch (_) {} }
+  } catch (e) { dit(false, `${nom} : parcours interrompu`, String(e && e.message || e).slice(0, 400)); try { await capture(page, `${nom}-echec.png`); } catch (_) {} }
   return { ctx, erreurs };
 }
 
