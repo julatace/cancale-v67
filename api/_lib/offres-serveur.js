@@ -22,7 +22,9 @@ import {
 import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './plateformes-ouvertes.js';   // (22 déc., Julien) « Bientôt »
 import { ESSAI_JOURS } from './essai-regle.js';
 import { etatPlaces, COMPTE_VINTED, GEL_PLACE_JOURS } from './places-offre.js';   // (21 déc., premier lancement)
-import { accesCreateurDe } from './partenaires.js';   // (22 déc.) l'accès gratuit d'un créateur partenaire
+import { accesCreateurDe } from './partenaires.js';
+import { meilleureRemise } from './partenaires-suivi.js';   // (23 déc.) la remise du 1er paiement : une, la meilleure
+import { COUPON_FILLEUL } from './parrainage-regle.js';   // (22 déc.) l'accès gratuit d'un créateur partenaire
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -408,6 +410,41 @@ async function couponsLancementPrets(stripeApi) {
 // Le coupon « premier mois » à poser au paiement (tout nouvel abonné mensuel), ou `null`.
 export async function couponBienvenue(stripeApi) {
   return (await couponConforme(stripeApi, COUPON_BIENVENUE_MOIS, 'once')) ? COUPON_BIENVENUE_MOIS : null;
+}
+// (23 déc., piège légal n° 5 : « avant de payer, le prix qu'il paiera vraiment ») LA REMISE DU PREMIER PAIEMENT, une seule
+// règle lue par le paiement (`mode=checkout`, qui pose le coupon) ET par l'écran (`mode=abonnement`, qui dit le prix
+// réduit juste avant « S'abonner »). Un PREMIER abonnement mensuel seulement (déjà client Stripe ou à l'année ⇒ rien).
+// (22 déc., décision de Julien) « pas de cumul » : UNE remise, la MEILLEURE (`meilleureRemise`), parmi, chacun vérifié :
+// le coupon du partenaire (relu chez Stripe), la remise du filleul d'un parrain (−10 % le 1er mois), le −10 % de tout
+// abonné venu par un code partenaire, l'offre de bienvenue `vrm_bienvenue_mois` (−10 % le 1er mois, s'il existe chez Stripe).
+// `partenaire`, `filleul`, `codePartenaire` : des fonctions qui rendent l'id du coupon, '' (aucun) ou `undefined` (pas su).
+// Rend `{ pasSu: 'partenaire' | 'filleul' | 'code' }` (le paiement refuse, l'écran ne dit aucune remise), `null` (aucune)
+// ou `{ coupon, source, pourcent, premierMoisSeul }` (source : 'partenaire' · 'parrainage' · 'code' · 'lancement').
+export async function remisePremierPaiement({ clientStripe = false, annuel = false, partenaire, filleul, codePartenaire, stripeApi, meilleure = meilleureRemise } = {}) {
+  if (clientStripe || annuel) return null;
+  const lire = async (f) => (typeof f === 'function' ? f() : '');
+  const coupon = await lire(partenaire);
+  if (coupon === undefined) return { pasSu: 'partenaire' };
+  const remise = coupon ? '' : await lire(filleul);
+  if (remise === undefined) return { pasSu: 'filleul' };
+  const candidats = [];
+  if (coupon) {
+    let c = null;
+    try { c = await stripeApi('GET', `coupons/${encodeURIComponent(coupon)}`); } catch (_) { c = null; }
+    if (c && c.ok && c.data && c.data.id === coupon && c.data.valid !== false && Number(c.data.percent_off) > 0) candidats.push({ coupon, pourcent: Number(c.data.percent_off), duree: c.data.duration, mois: c.data.duration_in_months, sorte: 'partenaire' });
+  }
+  const F = { pourcent: COUPON_FILLEUL.percent_off, duree: COUPON_FILLEUL.duration, mois: COUPON_FILLEUL.duration_in_months };
+  if (remise) candidats.push({ coupon: remise, ...F, sorte: 'parrainage' });
+  const remiseCode = await lire(codePartenaire);
+  if (remiseCode === undefined) return { pasSu: 'code' };
+  if (remiseCode) candidats.push({ coupon: remiseCode, ...F, sorte: 'code' });
+  const bienvenue = await couponBienvenue(stripeApi);
+  if (bienvenue) candidats.push({ coupon: bienvenue, pourcent: REMISE_LANCEMENT_POURCENT, duree: 'once', mois: 1, sorte: 'lancement' });
+  const choisi = meilleure(candidats);
+  const g = candidats.find((x) => x.coupon === choisi);
+  if (!g) return null;
+  return { coupon: g.coupon, source: g.sorte, pourcent: g.pourcent > 0 && g.pourcent < 100 ? g.pourcent : null,
+    premierMoisSeul: g.duree === 'once' || (g.duree === 'repeating' && Number(g.mois) === 1) };
 }
 // Les places restantes, ou `null` (pas su / coupons absents) : `{ restantes, restantesPremiers }` — la première sur 100
 // (−10 %), la seconde sur 20 (−30 %), lues du même compte de la base.

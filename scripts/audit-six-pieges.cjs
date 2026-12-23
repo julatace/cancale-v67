@@ -167,7 +167,7 @@ function controles() {
     const proches = boutons.filter((i) => { const avant = reg.slice(Math.max(0, i - 700), i); const r = avant.lastIndexOf('<RecapPaiement '); const entre = avant.slice(r); return r >= 0 && (entre.match(/<Bouton\b/g) || []).length === 1 && !/<\/Bouton>|<button\b/.test(entre); });
     dit(boutons.length >= 2 && proches.length === boutons.length, `P5d prix, durée et renouvellement JUSTE AVANT chaque bouton qui ouvre le paiement (${proches.length}/${boutons.length})`);
     const rp = lire('src/abonnement/recapPaiement.js');
-    dit(/c \* MOIS_PAYES_ANNUEL/.test(rp) && /PRIX_OFFRES_CENTIMES\[cle\]/.test(rp) && /'paiement\.recap\.an'/.test(rp) && /'paiement\.recap\.mois'/.test(rp), 'P5e le récapitulatif : le prix de la carte, à l’année le TOTAL de l’année');
+    dit(/PRIX_ANNUEL_CENTIMES\[cle\]/.test(rp) && /annuel \? \{ cle: 'paiement\.recap\.an', centimes: an \}/.test(rp) && /PRIX_OFFRES_CENTIMES\[cle\]/.test(rp) && /'paiement\.recap\.an'/.test(rp) && /'paiement\.recap\.mois'/.test(rp), 'P5e le récapitulatif : le prix de la carte, à l’année le TOTAL de l’année');
     const manqueR = LANGUES.filter((l) => { const t = lire(`src/i18n/langues/${l}.js`); return !['paiement.recap.mois', 'paiement.recap.an', 'paiement.recap.suite'].every((k) => new RegExp(`"${k.replace(/\./g, '\\.')}": "[^"]*${k === 'paiement.recap.suite' ? '' : '\\{prix\\}'}`).test(t)); });
     dit(!manqueR.length, 'P5f les mots du récapitulatif en 5 langues', manqueR.join(', '));
     const app = sansCommentaires(lire('src/App.jsx'));
