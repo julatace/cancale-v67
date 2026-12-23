@@ -73,8 +73,8 @@ let servis = [];
 // sans une ligne de code changée. Pendant la mesure de la 1re ouverture, le script du service worker est RETENU :
 // la page charge elle-même tout ce qu'elle montre, toujours compté. Relâché ensuite ; la 2ᵉ ouverture attend qu'il ait
 // rangé les morceaux (comme un appareil où l'app a déjà été ouverte) et se mesure comme avant.
-// ⚠️ Opt-in (`VITESSE_HONNETE=1`) tant que le code ne passe pas les plafonds actuels avec elle : la CI garde l'ancienne
-// mesure jusque-là (aucun plafond relevé). francais-filet.cjs la pose lui-même.
+// ⚠️ Opt-in ici (`VITESSE_HONNETE=1`). (23 déc., décision de Julien : « ok ») budget-vitesse.cjs la pose PAR DÉFAUT
+// (`VITESSE_HONNETE=0` pour l'ancienne mesure, qui est alors rouge exprès) ; francais-filet.cjs la pose lui-même.
 const HONNETE = process.env.VITESSE_HONNETE === '1';
 let retenir = false;
 let retenus = [];
@@ -293,6 +293,10 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
     }, frappe);
   }
   // Les fichiers de l'app chargés jusqu'au premier écran utile (et après, jusqu'au calme).
+  // (23 déc., budget-stable) LA PREUVE QUE LA MESURE EST JUSTE : à la fin de la 1re ouverture, la page n'est PAS servie par le
+  // service worker (`navigator.serviceWorker.controller` nul) et aucun morceau n'est passé par lui (aucun `rechauffe`). Sinon des
+  // morceaux réellement téléchargés n'ont pas été comptés (la mesure basse du 11 déc. et du 23 déc.). budget-vitesse le juge.
+  const swPremiere = { controle: await pg.evaluate(() => { try { return !!(navigator.serviceWorker && navigator.serviceWorker.controller); } catch (_) { return null; } }).catch(() => null), rechauffes: servis.filter((x) => x.rechauffe).length, honnete: HONNETE };
   const fichiers = servis.slice(); servis = []; relacher();
   // (11 déc., budget-stable) Les clés de français demandées avant d'être arrivées (le filet de src/i18n/index.js) :
   // chacune fait télécharger TOUT le reste du français. Lu par scripts/bancs/francais-filet.cjs.
@@ -329,7 +333,7 @@ async function ouvrir(b, vp, tab, attendre, frappe, opts = {}) {
   if (opts.capture) await pg.screenshot({ path: opts.capture }).catch(() => {});   // (17 nov.) la capture à regarder (francais-differe CAPTURES=dossier)
   const apres = opts.apres ? await opts.apres(pg).catch(() => null) : null;
   relacher(); await ctx.close();
-  return { req: reqPremier, utile, errs, lu, frappes, heros, rendusSignal, fichiers, coque, deuxieme, observe: observe1, apres, avantDeuxieme, clesEnAttente };
+  return { req: reqPremier, utile, errs, lu, frappes, heros, rendusSignal, fichiers, coque, deuxieme, observe: observe1, apres, avantDeuxieme, clesEnAttente, swPremiere };
 }
 
 function bilan(nom, r) {
