@@ -4,7 +4,7 @@
 //   E1 les flux hors offre (relevés, versements, porte-monnaie, avis laissés) : le VRAI background.js (scripts/_fond-vm.cjs)
 //      ne les écrit pas quand le serveur dit Gratuit ou 9,99 € sans compta ; il les écrit à 19,99 €, en « pas su », sans
 //      droits lus ; les autres lignes du même envoi partent toujours ; `_profile`, `_feedbacks`, `_membres` jamais coupés.
-//   E2 les trois listes de motifs disent la même chose : la règle (plan-regle `FLUX_HORS_OFFRE`), l'extension, la migration 073
+//   E2 les trois listes de motifs disent la même chose : la règle (plan-regle `FLUX_HORS_OFFRE`), l'extension, la migration 076
 //      (écrite, PAS appliquée : BEFORE ⇒ NULL, jamais un DELETE).
 //   E3 le Stock : fermé au Gratuit et à 9,99 €, ouvert à 19,99 €, 24,99 €, ancien solo, propriétaire ; « pas su » ⇒ ouvert ;
 //      pas encore lu ⇒ attente (`stockDansOffreApp`).
@@ -93,13 +93,13 @@ async function juger(mutation) {
   // la liste de l'extension, telle qu'écrite dans background.js (une `const`, hors du contexte du fond) : évaluée telle quelle.
   const blocExt = (/const FLUX_HORS_OFFRE_EXT = (\[[^]*?\]);/.exec(fs.readFileSync(bg, 'utf8')) || [])[1] || '[]';
   const listeExt = new Function('return ' + blocExt)();
-  const sql = fs.readFileSync(path.join(R, 'supabase', 'migrations', '073-flux-legers.sql'), 'utf8');
+  const sql = fs.readFileSync(path.join(R, 'supabase', 'migrations', '076-flux-legers.sql'), 'utf8');
   const motifsSql = [...sql.matchAll(/new\.id ~ '([^']+)'/g)].map((m) => new RegExp(m[1]));
   const vRegle = ids.map((id) => P.familleFluxHorsOffre(id) != null && P.fluxHorsOffre('extension', id) && P.fluxHorsOffre('gratuit', id) && !P.fluxHorsOffre('pro', id) && !P.fluxHorsOffre(null, id)), vExt = ids.map((id) => listeExt.some((re) => re.test(id))), vSql = ids.map((id) => motifsSql.some((re) => re.test(id)));
   dit(motifsSql.length >= 1 && JSON.stringify(vRegle) === JSON.stringify(vExt) && JSON.stringify(vRegle) === JSON.stringify(vSql) && JSON.stringify(vRegle.slice(0, 5)) === '[true,true,true,true,true]' && !vRegle.slice(5).some(Boolean),
-    'E2 la règle, l’extension et la migration 073 coupent les mêmes lignes (et jamais profil, avis reçus, membres, ventes)', { vRegle, vExt, vSql });
+    'E2 la règle, l’extension et la migration 076 coupent les mêmes lignes (et jamais profil, avis reçus, membres, ventes)', { vRegle, vExt, vSql });
   dit(/before insert or update on public\.app_data/i.test(sql) && /return null;/i.test(sql) && !/\bdelete\s+from\b/i.test(sql.replace(/--.*$/gm, '')) && /obligatoire/.test(sql),
-    'E2 migration 073 : BEFORE ⇒ NULL (rien n’est écrit, rien n’est supprimé), seulement une fois l’abonnement exigé');
+    'E2 migration 076 : BEFORE ⇒ NULL (rien n’est écrit, rien n’est supprimé), seulement une fois l’abonnement exigé');
 
   // ── E3 : le Stock ──────────────────────────────────────────────────────────────────────────────────────────────
   const S = await imp('src/abonnement/stockOffre.js');

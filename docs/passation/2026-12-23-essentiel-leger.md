@@ -24,7 +24,7 @@ Ces flux ne sont pas envoyés à VRM : `_billing`, `_releve_*`, `_forme_releve`,
 - La règle : `FLUX_HORS_OFFRE` dans plan-regle.
 - Le serveur refuse ces lignes dans `lignes-geste` (raison `flux-hors-offre`).
 - L'extension 5.796 ne les envoie pas (`retirerFluxHorsOffre`, robot « Envoi sauté »).
-- La migration **073** (ÉCRITE, PAS APPLIQUÉE) les saute en base (BEFORE ⇒ NULL).
+- La migration **076** (ÉCRITE, PAS APPLIQUÉE) les saute en base (BEFORE ⇒ NULL).
 - `_profile`, `_feedbacks` et `_membres` partent toujours : ils servent la règle avis, l'alerte avis négatif et la note de l'acheteur.
 
 ## « Où est mon numéro »

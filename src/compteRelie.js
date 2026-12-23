@@ -183,7 +183,7 @@ const nombreLu = (v) => { if (v == null || v === '') return null; const n = Numb
 // Rend [{ id, titre, etat, n, texte, geste }]. `depuis` : quand le compte a été vu
 // relié (le geste n'est dit qu'après ATTENTE_ETAPE_MS).
 // (23 déc., essentiel-leger) `comptaHorsOffre` : l'offre LUE n'a pas la compta (Gratuit, 9,99 € — `droits.compta === false`
-// rendu par le serveur) ⇒ le porte-monnaie n'est pas envoyé (extension 5.796, migration 073) : l'étape dit « Hors offre »,
+// rendu par le serveur) ⇒ le porte-monnaie n'est pas envoyé (extension 5.796, migration 076) : l'étape dit « Hors offre »,
 // comptée finie, jamais « En cours » pour toujours. « Pas su » ⇒ comme avant.
 export function etapesPremiereLecture({ plateforme, uid = '', lignes, lu = undefined, passu = false, depuis = null, maintenant = Date.now(), comptaHorsOffre = false }) {
   const attendu = depuis != null && maintenant - depuis >= ATTENTE_ETAPE_MS;

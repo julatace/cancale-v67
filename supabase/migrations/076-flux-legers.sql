@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- 073 — LES FLUX HORS OFFRE NE S'ÉCRIVENT PAS (23 déc. 2026, lot essentiel-leger) — ⚠️ ÉCRITE, PAS APPLIQUÉE
+-- 076 — LES FLUX HORS OFFRE NE S'ÉCRIVENT PAS (23 déc. 2026, lot essentiel-leger) — ⚠️ ÉCRITE, PAS APPLIQUÉE
 -- ════════════════════════════════════════════════════════════════════════════
 -- Julien (23 déc.) : au Gratuit et à l'Essentiel (9,99 €), ni compta ni santé détaillée. Le porte-monnaie (`harvest_<uid>_billing`),
 -- les relevés (`_releve_*`, `_forme_releve`), les versements (`_versement_*`) et les avis LAISSÉS (`_avis_laisses`) ne sont pas

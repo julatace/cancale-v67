@@ -455,7 +455,7 @@ export function masquerCalculs(corps, plan) {
 //   · santé détaillée : `_avis_laisses` (lu par la seule santé des comptes, une analyse).
 // LA règle : `fluxHorsOffre(plan, id)` — vrai seulement pour un plan LU qui n'ouvre pas la compta (`compta`). Plan `null`
 // (pas su, abonné d'avant, paiements pas exigés) ⇒ faux : rien n'est coupé. La MÊME liste : l'extension (background.js
-// `FLUX_HORS_OFFRE_RE`, vérifiée par scripts/audit-essentiel-leger.cjs), la route `lignes-geste`, la migration 073.
+// `FLUX_HORS_OFFRE_RE`, vérifiée par scripts/audit-essentiel-leger.cjs), la route `lignes-geste`, la migration 076.
 // Rien de déjà rangé n'est supprimé : une ligne refusée laisse celle d'avant telle quelle.
 // ════════════════════════════════════════════════════════════════════════════
 export const FLUX_HORS_OFFRE = Object.freeze([
