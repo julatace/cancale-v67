@@ -195,7 +195,7 @@ const ATT_VC = { titre: 'Nike Air Force 1 blanche', description: 'Très belle pa
 // Ce que Leboncoin RENVOIE pour l'annonce (la forme de son API : list_id, subject, body, price [n], images, category_name, attributes).
 const adLbc = (o = {}) => ({ list_id: Number(AD), subject: ATT_LBC.titre, body: ATT_LBC.description, price: [o.prix || 80], category_name: 'Chaussures',
   images: { urls: ['https://img.leboncoin.fr/api/v1/a.jpg', 'https://img.leboncoin.fr/api/v1/b.jpg', 'https://img.leboncoin.fr/api/v1/c.jpg'] },
-  attributes: [{ key: 'shoe_size', key_label: 'Pointure', value: '42', value_label: o.taille || '42' }, { key: 'condition', key_label: 'État', value: '2', value_label: 'Très bon état' }, { key: 'brand', key_label: 'Marque', value_label: 'Nike' }, { key: 'color', key_label: 'Couleur', value_label: 'Blanc' }] });
+  attributes: o.sansAttributs ? undefined : [{ key: 'shoe_size', key_label: 'Pointure', value: '42', value_label: o.taille || '42' }, { key: 'condition', key_label: 'État', value: '2', value_label: 'Très bon état' }, { key: 'brand', key_label: 'Marque', value_label: 'Nike' }, { key: 'color', key_label: 'Couleur', value_label: 'Blanc' }] });
 function monterA(site, { capte = null, avantClic = false, lectureKO = false } = {}) {
   const lignes = { lbc_listings: { items: {} }, vc_listings: { items: {} } };
   const f = faireFond({ src: SRC_BG, lignes, connecte: '111', onglets: [], lectureKO: (u) => lectureKO && /lbc_listings|vc_listings/.test(u) });
@@ -271,6 +271,16 @@ async function partieA(PUB, FA) {
   dit(v1.r && v1.r.relecture === 'partiel' && /ne montre pas : .*la description/.test(v1.r.raison || '') && ev.etat === 'enligne' && ev.code === 'partiel' && ev.nonRelus.includes('la taille'), 'A7 Vestiaire : titre et prix relus, égaux ⇒ « relue en partie », ce que le site ne montre pas est nommé', { r: v1.r, ev });
   const v2 = await publierA('vestiaire', { capte: { prix: 90 } });
   dit(v2.r && v2.r.relecture === 'ecart' && (v2.r.ecarts || []).join() === 'le prix', 'A8 Vestiaire montre 90 € ⇒ « écart : le prix »', v2.r);
+  // (train ext 16) LES DEUX FORMES de `lbc_listings` : les annonces rangées avant 5.780 n'ont pas de critères (`attributs`), et
+  //    une page Leboncoin peut ne pas les livrer. Sans critères ⇒ titre, description, prix, photos, catégorie relus, égaux ;
+  //    taille, état, marque, couleur NOMMÉS comme pas montrés : « relue en partie », jamais « relue » ni « écart ».
+  const a9 = await publierA('leboncoin', { capte: { sansAttributs: true } });
+  const it9 = a9.f.lignes.lbc_listings && a9.f.lignes.lbc_listings.items && a9.f.lignes.lbc_listings.items[AD];
+  const t9 = FA.faApres({ etat: 'en-cours', site: 'leboncoin' }, a9.r, 5);
+  const e9 = PUB.etatSite('leboncoin', { enLigne: true, tache: t9 });
+  dit(it9 && !(it9.attributs && Object.keys(it9.attributs).length) && a9.r && a9.r.etat === 'publiee' && a9.r.relecture === 'partiel' && !(a9.r.ecarts || []).length
+      && /ne montre pas : .*la taille/.test(a9.r.raison || '') && /l[’']état/.test(a9.r.raison || '') && /la marque/.test(a9.r.raison || '') && e9.code === 'partiel' && e9.nonRelus.includes('la taille'),
+    'A9 Leboncoin SANS critères rangés (forme d’avant 5.780) ⇒ « relue en partie », taille, état, marque nommés pas montrés ; jamais « relue » ni « écart »', { it9: it9 && Object.keys(it9), r: a9.r, e9 });
 }
 
 const MUTATIONS = [
