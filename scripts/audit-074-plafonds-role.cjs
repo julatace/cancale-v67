@@ -5,7 +5,7 @@
 //  La 068 (§2 compteur, §3 déclencheur) est posée telle quelle, puis la 074. Les écritures sont jouées comme PostgREST :
 //  `set local role authenticated` + `request.jwt.claim.sub`.
 //  `--avant` : sans la 074 ⇒ ROUGE. `--prouve` : la 074 réaffaiblie (test par `current_user`) ⇒ ROUGE.
-//  Rapporte aussi (sans juger) combien un upsert en conflit décompte d'écritures.
+//  Un upsert en conflit décompte UNE écriture (T7-T10).
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -57,6 +57,16 @@ function jouer(m074) {
   Q(`set role postgres; delete from public.vrm_ecritures_heure`);
   ecrire(PAYANT, 'a1', `on conflict (owner, id) do update set data = excluded.data`);
   const parUpsert = compte(PAYANT);
+  ok('T7 un upsert en conflit (insert … on conflict do update) décompte UNE écriture', parUpsert === 1, `n=${parUpsert}`);
+  ecrire(PAYANT, 'neuve', `on conflict (owner, id) do update set data = excluded.data`);
+  ok('T8 un upsert sur une ligne neuve décompte UNE écriture', compte(PAYANT) === 2, `n=${compte(PAYANT)}`);
+  Q(`set role postgres; update public.vrm_ecritures_heure set n = 3000 where owner = '${PAYANT}'`);
+  const w9 = ecrire(PAYANT, 'a1', `on conflict (owner, id) do update set data = excluded.data`);
+  ok('T9 un upsert en conflit au-delà du plafond reste refusé (la branche UPDATE juge)', !w9.ok && /vrm_plafond_ecritures/.test(w9.err), w9.err.slice(0, 200));
+  Q(`set role postgres; delete from public.vrm_ecritures_heure`);
+  const g2 = run(`begin; set local role authenticated; select set_config('request.jwt.claim.sub', '${PAYANT}', true);
+    insert into public.app_data (owner, id, data) values ('${PAYANT}', 'a1', jsonb_build_object('x', repeat('a', 17 * 1024 * 1024))) on conflict (owner, id) do update set data = excluded.data; commit;`);
+  ok('T10 un upsert en conflit de plus de 16 Mo reste refusé', !g2.ok && /vrm_plafond_taille/.test(g2.err), g2.err.slice(0, 200));
   pg.arreter();
   return { res, parUpsert };
 }
@@ -64,15 +74,19 @@ function jouer(m074) {
 const M = fs.readFileSync(path.join(RACINE, 'supabase', 'migrations', '074-plafonds-role-appelant.sql'), 'utf8');
 if (process.argv.includes('--prouve')) {
   if (!M.includes(ROLE_074)) { console.log('✗ motif du test de rôle introuvable dans la 074'); process.exit(1); }
-  const mute = M.replace(ROLE_074, "if current_user <> 'authenticated' or u is null then return new; end if;");
-  const rouges = jouer(mute).res.filter((x) => !x.ok).length;
-  console.log(`${rouges ? '✓' : '✗'} mutation « test par current_user » ⇒ ${rouges} rouge(s)`);
-  process.exit(rouges ? 0 : 1);
+  const UNE = "  if tg_op = 'INSERT' and exists (select 1 from public.app_data a where a.owner = new.owner and a.id = new.id) then return new; end if;\n";
+  if (!M.includes(UNE)) { console.log('✗ motif du décompte unique introuvable dans la 074'); process.exit(1); }
+  let tous = true;
+  for (const [nom, mute] of [['test par current_user', M.replace(ROLE_074, "if current_user <> 'authenticated' or u is null then return new; end if;")], ['upsert décompté deux fois', M.replace(UNE, '')]]) {
+    const rouges = jouer(mute).res.filter((x) => !x.ok).length;
+    console.log(`${rouges ? '✓' : '✗'} mutation « ${nom} » ⇒ ${rouges} rouge(s)`);
+    if (!rouges) tous = false;
+  }
+  process.exit(tous ? 0 : 1);
 }
 const avant = process.argv.includes('--avant');
 const { res, parUpsert } = jouer(avant ? null : M);
 for (const x of res) console.log(`${x.ok ? '✓' : '✗'} ${x.nom}${x.ok || !x.d ? '' : ' — ' + x.d}`);
-console.log(`ℹ un upsert en conflit (insert … on conflict do update) décompte ${parUpsert} écriture(s)`);
 const rouges = res.filter((x) => !x.ok).length;
 console.log(`${res.length - rouges}/${res.length} verts${avant ? ' (068 seule, SANS la 074)' : ''}`);
 process.exit(rouges ? 1 : 0);
