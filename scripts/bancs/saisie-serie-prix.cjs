@@ -28,7 +28,10 @@ const feuilleVue = () => {
   const f = document.querySelector('[data-fillbuy-feuille] .vrm-feuille'); if (!f) return false;
   if (f.closest('.v2-cache, [hidden]')) return false;
   if (f.checkVisibility && !f.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
-  const r = f.getBoundingClientRect(); return r.height >= 120 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0;
+  const r = f.getBoundingClientRect(); if (!(r.height >= 120 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0)) return false;
+  // Rien POSÉ dessus (une page poussée, une autre feuille) : le point au milieu de son haut est à elle.
+  const x = Math.min(innerWidth - 2, Math.max(2, r.left + r.width / 2)), y = Math.min(innerHeight - 2, Math.max(2, r.top + 40));
+  const e = document.elementFromPoint(x, y); return !!(e && f.contains(e));
 };
 const premierVisible = (sels) => { for (const s of sels) for (const e of document.querySelectorAll(s)) { if (e.closest('.v2-cache, [hidden]')) continue; const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) { e.setAttribute('data-banc-porte', ''); return s; } } return null; };
 const toucher = async (pg, sel, tel) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {}); if (tel) await l.tap({ timeout: 8000 }); else await l.click({ timeout: 8000 }); };
@@ -71,10 +74,10 @@ const versArgentCompta = async (pg, tel) => {
 };
 const ouvrirGains = async (pg) => {
   // Le bénéfice d'Argent est PUBLIÉ par Ventes (`vrm_benefice_jours`) : Ventes d'abord, comme l'app après une visite.
-  await pg.goto(pg.url().replace(/\?.*$/, '?tab=ventes'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(7000);
+  await pg.goto(pg.url().replace(/\?.*$/, '?tab=ventes'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(12000);
   await pg.goto(pg.url().replace(/\?.*$/, '?tab=argent'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(5000);
   await attendre(pg, () => !!document.querySelector('[data-compta-groupe="gains"]'), 15000);
-  await pg.evaluate(() => { const d = document.querySelector('[data-compta-groupe="gains"]'); if (d && d.tagName === 'DETAILS') d.open = true; });
+  await pg.evaluate(() => { for (const s of ['[data-compta-groupe="gains"]', '#compta-benefice']) { const d = document.querySelector(s); if (d && d.tagName === 'DETAILS') d.open = true; } });
   await pg.waitForTimeout(2000);
 };
 const versFicheSansPrix = async (pg, tel) => {
