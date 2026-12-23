@@ -957,7 +957,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       {!ordinateur ? (selV4 || pageV4) : <Page titre={tr('egalite.titre')} plein={plein} avantRecherche={barreSites && !A ? <div className="n-fsc-colle" data-fsc-haut="">{barreSites}</div> : null} attrs={{ 'data-eg-ecran': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': ordinateur ? 'tableau' : 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste' }}
         recherche={ordinateur || cherche || recherche ? barreHaut : null}>
         {tete}
-        {fp && !A && !ordinateur ? <FiltrePlateformes ecran="annonces" options={fp.options} valeur={fp.valeur} onChange={fp.onChange}/> : null}
+        {/* (23 déc.) Dans l'ESPACE d'un site, la plateforme EST l'espace : pas de rangée des sites (navigation-sites E11). */}
+        {fp && !A && !ordinateur && !(lireEspacePage().espace && lireEspacePage().espace.site) ? <FiltrePlateformes ecran="annonces" options={fp.options} valeur={fp.valeur} onChange={fp.onChange}/> : null}
         {/* Pendant la lecture, la rangée des puces est déjà là (même hauteur) : rien ne saute à l'arrivée. */}
         {false ? <div className="n-ad-puces" aria-hidden="true" data-ad-puces-os="">{[96, 84, 110].map((w) => <span key={'os-' + w} className="n-ad-puce"><span className="n-ad-puce-pilule n-os" style={{ width: w }}/></span>)}</div> : null}
         {/* (30 nov., apparition fluide — vidéo de Julien) Une puce vide (« Sans N° 0 ») ne paraît que si C'EST elle qui est choisie :
