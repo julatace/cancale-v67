@@ -45,6 +45,13 @@ D double clic (annonce neuve), coupure eBay ⇒ « Vérifier », réouverture ·
 F Gratuit · G eBay fermé au client. Mutations : eBay qui attend Vinted, « en ligne » sans relecture, file ignorée, garde de double
 envoi retirée, attribut requis ignoré, offre ignorée, « Bientôt » ignoré, titre eBay non coupé.
 
+## Mesuré (23 déc.)
+- `publier-deux-sites` : 49 verts, 0 rouge ; `--prouve` : les 8 mutations rougissent.
+- Voisins : `nouvel-article` 165/0, `en-attente` 140/0 ; audits `quoi-de-neuf`, `traduction`, `traduction-glossaire`,
+  `article-pas-paire`, `style-vintex`, `icones`, `ebay-publier` (58/58), `fonctions-api` verts ; `vite build` passe.
+- ⚠️ `atelier-publier` : 8 rouges (P1512 : `[data-atvp-publier]` absent) — les MÊMES sur le merge d'avant ce lot
+  (`11e8f40e9e`, arbre copié et lancé à part) : préexistant, pas causé ici.
+
 ## Ce qui N'EST PAS fait
 - Côté Vinted, la catégorie est un champ texte (le chemin) : l'arbre réel de Vinted (`FeuilleArbre`) n'est pas encore branché ici
   (l'atelier l'a). La taille n'est pas jugée sur la grille de Vinted dans ce formulaire (`grille` = null).
