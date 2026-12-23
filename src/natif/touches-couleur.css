@@ -1,0 +1,16 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   LES TOUCHES DE COULEUR (23 déc. soir, Julien : « garder ce style… avec des petites touches de couleur, pas forcément
+   autant prononcées, sur certains boutons, mais pas changer de design »). PROPOSITION, pas encore chargée par l'app.
+   Trois teintes construites en OKLCH à la MÊME clarté (L 0,83 en sombre, 0,50 en clair) et faible chroma (0,06–0,075) :
+   elles pèsent pareil à l'œil, ne « vibrent » pas sur le noir (Material : pas de saturé sur fond sombre), et chacune a UN sens.
+     sauge   oklch(.83 .075 158)  #9ED7B5 · clair #29734E   ce qui est fait / gagné : vendu, finalisé, hausse, argent reçu
+     glacier oklch(.83 .060 218)  #9BD1E1 · clair #1D6E82   ce qui bouge seul : en route, au point relais, automatique
+     sable   oklch(.83 .070  88)  #DAC593 · clair #79601B   un geste à faire : à envoyer, à republier, offre de lancement
+   Contraste mesuré (WCAG 2) : ≥ 10,2:1 sur la carte #1A1A1D, ≥ 7,1:1 dans leur rond teinté ; APCA Lc ≈ −72 (texte 12 px gras
+   et icônes au trait OK). En clair : ≥ 5,7:1 sur blanc. Rien d'orange (sable = jaune paille, teinte 88°), aucun violet, et
+   le ROUGE reste au seul doublon de N°.
+   Où : un rond d'icône (fond = la teinte à 16 %), une pastille d'état (point + mot), la diode d'un onglet, le chiffre d'une
+   hausse. JAMAIS un aplat, jamais un fond de carte, jamais le bouton plein (il reste blanc).
+   ════════════════════════════════════════════════════════════════════════════ */
+:root { --t-sauge: #29734E; --t-glacier: #1D6E82; --t-sable: #79601B; --t-fond: 12%; }
+:root[data-theme="dark"], :root:has(body.vrm-sombre) { --t-sauge: #9ED7B5; --t-glacier: #9BD1E1; --t-sable: #DAC593; --t-fond: 16%; }

@@ -12,7 +12,7 @@
   --o3-fond: #F2F2F4; --o3-carte: #FFFFFF; --o3-carte-2: #ECECEF; --o3-pilule: #FFFFFF; --o3-piste: #E4E4E8;
   --o3-encre: #000; --o3-texte: #1C1C1E; --o3-gris: #6B6B72; --o3-gris-3: #AEAEB4; --o3-trait: #E4E4E8;
   --o3-plein: #000; --o3-sur-plein: #FFF; --o3-bouton: #E4E4E8; --o3-sur-bouton: #000;
-  --o3-sauge: #2F7A55; --o3-glacier: #2B6E85; --o3-sable: #86672A; --o3-neutre: #3A3A3F; --o3-teinte-fond: 12%;
+  --o3-sauge: #29734E; --o3-glacier: #1D6E82; --o3-sable: #79601B; --o3-neutre: #3A3A3F; --o3-teinte-fond: 12%;
   --o3-ombre: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px rgb(0 0 0 / .06);
   /* l'alias pour le comparatif réutilisé (offresDetail.css) */
   color: var(--o3-texte); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
@@ -22,7 +22,7 @@
   --o3-fond: #0B0B0D; --o3-carte: #1A1A1D; --o3-carte-2: #242428; --o3-pilule: #303035; --o3-piste: #1A1A1D;
   --o3-encre: #FFF; --o3-texte: #F2F2F4; --o3-gris: #8E8E93; --o3-gris-3: #55555B; --o3-trait: #2A2A2F;
   --o3-plein: #F5F5F7; --o3-sur-plein: #0B0B0D; --o3-bouton: #2C2C31; --o3-sur-bouton: #FFF;
-  --o3-sauge: #8FCCA9; --o3-glacier: #8DC3D6; --o3-sable: #D9BF8C; --o3-neutre: #C7C7CC; --o3-teinte-fond: 17%;
+  --o3-sauge: #9ED7B5; --o3-glacier: #9BD1E1; --o3-sable: #DAC593; --o3-neutre: #C7C7CC; --o3-teinte-fond: 17%;
   --o3-ombre: none;
 }
 .o3 *, .o3 *::before, .o3 *::after { box-sizing: border-box; }
