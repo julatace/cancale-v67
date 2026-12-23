@@ -4892,16 +4892,22 @@ const VIGIE_SEUIL_OBJET = 3, VIGIE_MAX = 30, VIGIE_REVENU_MS = 7 * 864e5, VIGIE_
 // [noms acceptés (le premier nomme le chemin), genre]. `liste` : la clé de la liste (noms acceptés) ; `objet` : la clé de
 // l'objet (`racine` : l'objet peut aussi être la réponse elle-même).
 const VIGIE_POINTS = Object.freeze([
-  { p: 'boite', c: '/api/v2/inbox', re: /^\/api\/v2\/inbox$/, liste: ['conversations'], champs: [[['id'], 'id']] },
-  { p: 'conversation', c: '/api/v2/conversations/:id', re: /^\/api\/v2\/conversations\/:(?:n|uuid)$/, objet: 'conversation', racine: true, parObjet: true, champs: [[['messages'], 'liste']] },
-  { p: 'transaction', c: '/api/v2/transactions/:id', re: /^\/api\/v2\/transactions\/:n$/, objet: 'transaction', parObjet: true, champs: [[['status'], 'nombre']] },
-  { p: 'commandes', c: '/api/v2/my_orders', re: /^\/api\/v2\/my_orders$/, liste: ['my_orders'], champs: [[['transaction_id'], 'id']] },
-  { p: 'commandes_escrow', c: '/escrow-orders/api/v2/current-user/escrow-orders', re: /^\/escrow-orders\/api\/v2\/current-user\/escrow-orders$/, liste: ['my_orders', 'orders', 'escrow_orders'], champs: [[['transaction_id', 'transactionId', 'id'], 'id']] },
-  { p: 'annonces', c: '/api/v2/wardrobe/:id/items', re: /^\/api\/v2\/wardrobe\/:n\/items$/, liste: ['items'], champs: [[['id'], 'id'], [['price'], 'prix'], [['title'], 'texte']] },
-  { p: 'annonce', c: '/api/v2/items/:id', re: /^\/api\/v2\/items\/:n$/, objet: 'item', racine: true, parObjet: true, champs: [[['id'], 'id'], [['photos'], 'liste']] },
-  { p: 'profil', c: '/api/v2/users/current', re: /^\/api\/v2\/users\/current$/, objet: 'user', champs: [[['id'], 'id']] },
-  { p: 'favoris', c: '/inbox-notifications/v1/notifications', re: /^\/inbox-notifications\/v1\/notifications$/, liste: ['notifications'], champs: [[['id'], 'id']] },
-  { p: 'avis', c: '/api/v2/user_feedbacks', re: /^\/api\/v2\/user_feedbacks$/, liste: ['user_feedbacks'], champs: [[['id'], 'id']] },
+  { p: 'boite', f: 'conversations', c: '/api/v2/inbox', re: /^\/api\/v2\/inbox$/, liste: ['conversations'], champs: [[['id'], 'id']] },
+  { p: 'conversation', f: 'conversations', c: '/api/v2/conversations/:id', re: /^\/api\/v2\/conversations\/:(?:n|uuid)$/, objet: 'conversation', racine: true, parObjet: true, champs: [[['messages'], 'liste']] },
+  { p: 'transaction', f: 'transactions', c: '/api/v2/transactions/:id', re: /^\/api\/v2\/transactions\/:n$/, objet: 'transaction', parObjet: true, champs: [[['status'], 'nombre']] },
+  { p: 'commandes', f: 'transactions', c: '/api/v2/my_orders', re: /^\/api\/v2\/my_orders$/, liste: ['my_orders'], champs: [[['transaction_id'], 'id']] },
+  { p: 'commandes_escrow', f: 'transactions', c: '/escrow-orders/api/v2/current-user/escrow-orders', re: /^\/escrow-orders\/api\/v2\/current-user\/escrow-orders$/, liste: ['my_orders', 'orders', 'escrow_orders'], champs: [[['transaction_id', 'transactionId', 'id'], 'id']] },
+  { p: 'annonces', f: 'dressing', c: '/api/v2/wardrobe/:id/items', re: /^\/api\/v2\/wardrobe\/:n\/items$/, liste: ['items'], champs: [[['id'], 'id'], [['price'], 'prix'], [['title'], 'texte']] },
+  { p: 'annonce', f: 'dressing', c: '/api/v2/items/:id', re: /^\/api\/v2\/items\/:n$/, objet: 'item', racine: true, parObjet: true, champs: [[['id'], 'id'], [['photos'], 'liste']] },
+  { p: 'profil', f: 'profil', c: '/api/v2/users/current', re: /^\/api\/v2\/users\/current$/, objet: 'user', champs: [[['id'], 'id']] },
+  { p: 'favoris', f: 'favoris', c: '/inbox-notifications/v1/notifications', re: /^\/inbox-notifications\/v1\/notifications$/, liste: ['notifications'], champs: [[['id'], 'id']] },
+  { p: 'avis', f: 'avis', c: '/api/v2/user_feedbacks', re: /^\/api\/v2\/user_feedbacks$/, liste: ['user_feedbacks'], champs: [[['id'], 'id']] },
+  // 23 déc. (ext. 5.774, `formeporte`) : ce que lisent la MODIFICATION (l'annonce relue avant d'écrire), la CRÉATION (le brouillon
+  //   rendu : son identifiant) et la demande d'un FAVORI (la conversation créée). Une écriture (`m: 'POST'`) n'est jugée que sur
+  //   sa réponse acceptée (2xx) : un refus (400, 422…) n'est pas une forme.
+  { p: 'edition', f: 'edition', c: '/api/v2/item_upload/items/:id', re: /^\/api\/v2\/item_upload\/items\/:n$/, objet: 'item', autres: ['draft'], parObjet: true, champs: [[['id'], 'id']] },
+  { p: 'brouillon', f: 'creation', m: 'POST', c: '/api/v2/item_upload/drafts', re: /^\/api\/v2\/item_upload\/drafts$/, objet: 'draft', autres: ['item'], champs: [[['id'], 'id']] },
+  { p: 'favori_demande', f: 'favoris', m: 'POST', c: '/messaging/main/inquiries', re: /^\/messaging\/main\/inquiries$/, objet: 'conversation', racine: true, champs: [[['conversation_id', 'id'], 'id']] },
 ]);
 const VIGIE_STATUTS = Object.freeze([400, 404, 410]);   // 401/403/429/5xx : une session ou un frein, pas une adresse changée
 const RE_VIGIE_CLE = /^[a-z_][a-z0-9_]{0,39}$/i;
@@ -4949,6 +4955,8 @@ function vigieJuger(pt, j) {
     }
     if (Array.isArray(j)) return 'pas-juge';
     let o = j[pt.objet], pre = pt.objet + '.';
+    // 23 déc. : un autre nom ACCEPTÉ pour l'objet (`item` ou `draft` : le code lit les deux) ; le chemin garde le premier nom.
+    if ((o === undefined || o === null) && Array.isArray(pt.autres)) { const k = pt.autres.find((n) => j[n] !== undefined && j[n] !== null); if (k) o = j[k]; }
     if ((o === undefined || o === null) && pt.racine) { o = j; pre = ''; }
     if (o === undefined || o === null) return Object.keys(j).length >= 3 ? { ch: `cle-disparue:${pt.objet}` } : 'pas-juge';
     if (typeof o !== 'object' || Array.isArray(o)) return { ch: `type-change:${pt.objet}:objet>${genreVu(o)}` };
@@ -4964,17 +4972,19 @@ function vigieJuger(pt, j) {
 // Une réponse vue : `json` = l'objet lu · `null` (pas un corps à juger : une erreur de Vinted) · VIGIE_PAS_JSON (pas du JSON).
 const VIGIE_PAS_JSON = Object.freeze({ pasJson: true });
 let _vigieChaine = Promise.resolve();
-function vigieObserver(chemin, statut, json) {
+function vigieObserver(chemin, statut, json, methode) {
   const pt = vigiePoint(chemin);
   if (!pt) return Promise.resolve(null);
+  if ((pt.m || 'GET') !== (methode || 'GET')) return Promise.resolve(null);   // 23 déc. : un point d'écriture ne juge que SA méthode
   const st = Number(statut) || 0;
   let verdict = null;
-  if (VIGIE_STATUTS.includes(st)) verdict = { ch: `statut:${st}`, statut: true };
+  if (VIGIE_STATUTS.includes(st) && !pt.m) verdict = { ch: `statut:${st}`, statut: true };
   else if (st >= 200 && st < 300 && st !== 204) {
     if (json === VIGIE_PAS_JSON || (st === 200 && json === undefined)) verdict = { ch: 'pas-json', statut: true };
     else if (json && typeof json === 'object') verdict = vigieJuger(pt, json);
     else return Promise.resolve(null);
-  } else return Promise.resolve(null);   // 0, 3xx, 401, 403, 429, 5xx : rien à dire sur la forme
+  } else return Promise.resolve(null);   // 0, 3xx, 401, 403, 429, 5xx (et un refus d'écriture) : rien à dire sur la forme
+  if (pt.m && verdict && verdict.statut) return Promise.resolve(null);   // une écriture : seule la forme d'une réponse acceptée compte
   const cles = verdict && typeof verdict === 'object' && !verdict.statut && json && typeof json === 'object' ? vigieCles(json, pt) : null;
   _vigieChaine = _vigieChaine.then(() => vigieNoter(pt, verdict, cles)).catch(() => null);
   return _vigieChaine;
@@ -5022,6 +5032,9 @@ function vigiePourFiche(m, t = Date.now()) {
       const pt = VIGIE_POINTS.find((y) => y.p === x.p);
       const cl = (l) => (Array.isArray(l) ? l.filter((k) => typeof k === 'string' && (k === '(liste)' || RE_VIGIE_CLE.test(k))).slice(0, 20) : []);
       return { p: pt.p, c: pt.c, ch: String(x.ch), prem: Number(x.prem) || 0, dern: Number(x.dern) || 0, n: Number(x.n) || 1, ver: String(x.ver || '').replace(/[^\d.]/g, '').slice(0, 16), rev: x.rev ? Number(x.rev) : null,
+        // 23 déc. (`formeporte`, format dans docs/passation/2026-12-23-ext-solide.md) : la famille de fonctions du point, et
+        //   les fonctions que CE changement a ARRÊTÉES dans cette version (codes, jamais une valeur).
+        f: pt.f, ...(Array.isArray(x.coupe) && x.coupe.length ? { coupe: x.coupe.filter((k) => GARDES_APP.SOLIDE_FONCTIONS.includes(k)).slice(0, 10) } : {}),
         ...(x.cles ? { cles: { tete: cl(x.cles.tete), dedans: cl(x.cles.dedans) } } : {}) };
     });
 }
@@ -5029,6 +5042,15 @@ function vigiePourFiche(m, t = Date.now()) {
 function vigieRequete(quoi, req, r) {
   try {
     if (!req || !r || r.pause || r.delai || r.rienParti) return null;
+    // 23 déc. (`formeporte`) : une ÉCRITURE seulement sur un point qui la déclare (le brouillon, la demande d'un favori), sa
+    //   réponse acceptée seulement ; une lecture, comme avant.
+    if (req.m === 'POST') {
+      const pt = vigiePoint(req.c);
+      if (!pt || pt.m !== 'POST' || !['www', 'api'].includes(req.h) || !['api', 'favori'].includes(quoi)) return null;
+      const st0 = Number(r.status) || 0;
+      if (!(st0 >= 200 && st0 < 300) || !r.json || typeof r.json !== 'object') return null;
+      return vigieObserver(req.c, st0, r.json, 'POST');
+    }
     if (req.m !== 'GET' || !['www', 'api'].includes(req.h) || !['api', 'cookie'].includes(quoi)) return null;
     const st = Number(r.status) || 0;
     const j = r.json === undefined || r.json === null ? (st === 200 ? VIGIE_PAS_JSON : null) : (estErreurVinted(r.json) ? null : r.json);
@@ -5046,6 +5068,115 @@ function vigiePage(sourceUrl, httpStatus, corps) {
     if (corps && corps !== VIGIE_PAS_JSON && estErreurVinted(corps)) return VIGIE_STATUTS.includes(st) ? vigieObserver(f.c, st, null) : null;
     return vigieObserver(f.c, st, corps);
   } catch (_) { return null; }
+}
+// ══ 23 déc. (ext. 5.774, `formeporte` · `coupees`) — UNE FONCTION ARRÊTÉE PROPREMENT <solide-porte-regle> ═════════════════════
+//  Julien (23 déc., « Lance les 8 idées », « elle doit s'adapter si elle rencontre des problèmes ») :
+//  · FORME (idée 1) : un événement de la vigie ci-dessus — un champ LU disparu ou d'un autre genre (`cle-disparue`, `type-change`),
+//    jamais un 404, une page HTML ni un champ en plus — sur un point dont dépend une fonction (`f` du point,
+//    `GARDES_APP.FORME_DEPENDANCES`), dans CETTE version, pas revenu : la fonction ne démarre pas (`porteSolide`, dans `garde` et
+//    `gardeStricte`, AVANT toute requête) — aucune action ne part ; les écritures en base sont déjà refusées (`formeBloque`).
+//    Dit UNE fois (fait `coupee` du robot, mémo `vrmSolideDits`) ; le signal anonyme est l'événement de la vigie lui-même, publié
+//    dans la fiche du navigateur (`vc[]` : point, changement, famille `f`, fonctions arrêtées `coupe`, version — aucune valeur).
+//  · À DISTANCE (idée 2, côté extension) : la liste SIGNÉE des fonctions coupées par VRM (`coupees` de l'enveloppe de la
+//    configuration distante, même clé publique ; format dans docs/passation/2026-12-23-ext-solide.md). Absente d'une réponse lue ⇒
+//    plus rien de coupé ; pas lue, mal signée, périmée (72 h au plus) ⇒ RIEN ne change (jamais « coupé » sur un « pas su »).
+//  Les garde-fous restent tous (cette porte s'AJOUTE devant eux, elle n'en retire aucun).
+// </solide-porte-regle>
+const SOLIDE_DITS = 'vrmSolideDits';
+const COUPEES_STORE = 'vrmCoupees';
+const COUPEES_MS = 2 * 3600000;
+// Les événements de la vigie, avec la famille de leur point. `null` = stockage illisible (pas su : rien n'est arrêté).
+async function vigieEvenements() {
+  let st; try { st = (await chrome.storage.local.get(VIGIE_STORE))[VIGIE_STORE] || {}; } catch (_) { return null; }
+  const e = st && st.e && typeof st.e === 'object' ? st.e : {};
+  return Object.entries(e).filter(([, x]) => x && typeof x === 'object').map(([k, x]) => Object.assign({}, x, { cle: k, f: (VIGIE_POINTS.find((y) => y.p === x.p) || {}).f || '' }));
+}
+// La fonction arrêtée est notée sur l'événement (le signal de l'Administration la porte) — une fois.
+async function marquerCoupeVigie(cle, f) {
+  let st; try { st = (await chrome.storage.local.get(VIGIE_STORE))[VIGIE_STORE] || {}; } catch (_) { return false; }
+  const x = st && st.e && st.e[cle];
+  if (!x) return false;
+  const l = Array.isArray(x.coupe) ? x.coupe : [];
+  if (l.includes(f)) return false;
+  x.coupe = l.concat(f).slice(-10);
+  try { await chrome.storage.local.set({ [VIGIE_STORE]: st }); } catch (_) { return false; }
+  publierAppareil(true).catch(() => {});
+  return true;
+}
+// Dit UNE fois par (raison, fonction, changement ou échéance) : le mémo est posé AVANT de noter (pas posé ⇒ rien n'est dit).
+async function direSolide(sig, f, r, uid) {
+  let m = {}; try { m = (await chrome.storage.local.get(SOLIDE_DITS))[SOLIDE_DITS] || {}; } catch (_) { return false; }
+  if (m[sig]) return false;
+  const t = Date.now();
+  for (const [k, at] of Object.entries(m)) if (!(t - Number(at) < 30 * 864e5)) delete m[k];
+  m[sig] = t;
+  try { await chrome.storage.local.set({ [SOLIDE_DITS]: m }); } catch (_) { return false; }
+  sansRejet(noterRobot('coupee', { f, r }, 'vinted', /^\d{1,20}$/.test(String(uid || '')) ? String(uid) : ''), 'robot_journal');
+  return true;
+}
+const phraseSolide = (f, r) => { try { return rjEnTexte({ cle: 'e_coupee_' + r, v: { f } }, 'fr', Date.now()) || ''; } catch (_) { return ''; } };
+// La liste des fonctions coupées en vigueur (vérifiée au rangement, relue ici : périmée ⇒ rien). null = rien de coupé / pas su.
+async function coupeesEnVigueur() {
+  let g = null; try { g = (await chrome.storage.local.get(COUPEES_STORE))[COUPEES_STORE] || null; } catch (_) { return null; }
+  return g && g.o ? GARDES_APP.coupeesLues(g.o, Date.now()) : null;
+}
+// LA PORTE : `sorte` (une série) ou `secuSorte` (son clic) ⇒ sa fonction ; coupée à distance, ou forme de Vinted inconnue ⇒ refus,
+//   rien n'est parti. Aucune fonction reconnue (une lecture, un geste sans sorte) ⇒ rien ne change.
+async function porteSolide(sorte, secuSorte, uid) {
+  const f = GARDES_APP.fonctionDeSorte(sorte, secuSorte);
+  if (!f) return null;
+  const co = await coupeesEnVigueur();
+  if (co && GARDES_APP.coupeePour(co, f)) {
+    noterDiag('solide_coupee_' + f);
+    await direSolide('d|' + f + '|' + co.jusqua, f, 'distance', uid);
+    return { ok: false, accepte: false, code: 'coupee', rienParti: true, fonction: f, jusqua: co.jusqua, error: phraseSolide(f, 'distance'), raison: phraseSolide(f, 'distance') };
+  }
+  const ev = await vigieEvenements();
+  const fc = ev ? GARDES_APP.formeCoupe(ev, f, CODE_VERSION, Date.now(), VIGIE_OUBLI_MS) : null;
+  if (fc) {
+    noterDiag('solide_forme_' + f);
+    const x = ev.find((y) => y.p === fc.p && y.ch === fc.ch);
+    if (x) await marquerCoupeVigie(x.cle, f);
+    await direSolide('f|' + f + '|' + fc.p + '|' + fc.ch + '|' + CODE_VERSION, f, 'forme', uid);
+    return { ok: false, accepte: false, code: 'forme', rienParti: true, fonction: f, error: phraseSolide(f, 'forme'), raison: phraseSolide(f, 'forme') };
+  }
+  return null;
+}
+// La signature d'une charge (la même clé publique que la configuration distante).
+async function chargeSigneeOk(charge, sig, cleId) {
+  try {
+    const pub = Object.prototype.hasOwnProperty.call(CONFIG_CLES_PUBLIQUES, String(cleId)) ? CONFIG_CLES_PUBLIQUES[cleId] : '';
+    if (!pub || typeof charge !== 'string' || charge.length > 4000 || typeof sig !== 'string' || !/^[A-Za-z0-9+/]{80,100}={0,2}$/.test(sig)) return false;
+    const cle = await crypto.subtle.importKey('spki', octetsBase64(pub), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, cle, octetsBase64(sig), new TextEncoder().encode(charge));
+  } catch (_) { return false; }
+}
+// `env.coupees` = { cle, charge, sig } ⇒ { absente } · { o } (la charge lue, valide maintenant) · { raison }.
+async function verifierCoupees(c) {
+  if (c === undefined || c === null) return { absente: true };
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return { raison: 'forme' };
+  if (!(await chargeSigneeOk(c.charge, c.sig, c.cle))) return { raison: 'signature' };
+  let o = null; try { o = JSON.parse(c.charge); } catch (_) { return { raison: 'json' }; }
+  return GARDES_APP.coupeesLues(o, Date.now()) ? { o } : { raison: 'perimee' };
+}
+// Relue au plus toutes les 2 h (le réveil `vrm-sante`, une heure) ; une réponse lue sans liste ⇒ plus rien de coupé.
+async function rafraichirCoupees(force) {
+  let g = null; try { g = (await chrome.storage.local.get(COUPEES_STORE))[COUPEES_STORE] || null; } catch (_) { return null; }
+  const t = Date.now();
+  if (!force && g && Number(g.essai) > 0 && t - Number(g.essai) < COUPEES_MS && Number(g.essai) <= t + 60000) return g;
+  try { await chrome.storage.local.set({ [COUPEES_STORE]: Object.assign({}, g || {}, { essai: t }) }); } catch (_) { return null; }
+  let env = null;
+  try {
+    const rep = await avecDelai(fetch(CONFIG_URL, { cache: 'no-store', credentials: 'omit' }), 8000, null);
+    if (!rep || !rep.ok) { noterDiag('coupees_pas_lues_' + (rep ? Number(rep.status) || 0 : 0)); return g; }
+    env = await rep.json();
+  } catch (_) { noterDiag('coupees_pas_lues_0'); return g; }
+  if (!env || typeof env !== 'object') return g;
+  const v = await verifierCoupees(env.coupees);
+  if (!v.absente && !v.o) { noterDiag('coupees_refusees_' + v.raison); return g; }   // pas lue ⇒ rien ne change
+  const neuf = { essai: t, at: t, o: v.o || null };
+  try { await chrome.storage.local.set({ [COUPEES_STORE]: neuf }); } catch (_) { return g; }
+  return neuf;
 }
 
 // ⚠️⚠️ 19 octobre (5.193) — UN REFUS DE VINTED N'EST PAS UNE CAPTURE. Mesuré chez
@@ -18828,7 +18959,7 @@ async function rappelerMiseAJourLbc(){
   try{const tabs=await chrome.tabs.query({url:['https://*.leboncoin.fr/*']});for(const t of tabs||[])try{await chrome.scripting.executeScript({target:{tabId:t.id},func:afficherRappelLbc,args:[CODE_VERSION]});}catch(_){}}catch(_){}
 }
 chrome.runtime.onInstalled.addListener((details) => { fullSync(); if (raisonReinjecte(details)){reinjecterPont();rappelerMiseAJourLbc();} });
-chrome.runtime.onStartup.addListener(() => { fullSync(); try { distanceReveil('demarrage').catch(() => {}); } catch (_) {} });   // 5.436 : Chrome relancé ⇒ présence et file à distance tout de suite
+chrome.runtime.onStartup.addListener(() => { fullSync(); try { distanceReveil('demarrage').catch(() => {}); } catch (_) {} setTimeout(() => { sansRejet(santeTick('demarrage'), 'sante'); }, 90000); });   // 5.774 : un bilan en retard (ordinateur éteint) rattrapé   // 5.436 : Chrome relancé ⇒ présence et file à distance tout de suite
 
 // ⚠️ 11 octobre (mesuré au banc, dans un vrai Chromium) : `chrome.alarms.create`
 //    REMET À ZÉRO une alarme qui existe déjà. Refait à CHAQUE réveil du service
@@ -18865,7 +18996,8 @@ function alarmeSiAbsente(nom, opts) {
 // 5.183 : le relais du téléphone (`vrm-relais`, 30 s, le minimum de Chrome).
 // Rien ne part sans session VRM (voir `relaisTick`).
 // 5.358 : l'empreinte des photos (`vrm-empreintes`, 1 min, une image au plus par tour — `tickEmpreintes`).
-const PERIODES = { 'cancale-sync': 10, 'cancale-active': 20, 'vrm-session': 40, 'vrm-photos': 1, 'vrm-relais': 0.5, 'vrm-lbc': 30, 'vrm-offres': 1, 'vrm-transp': 30, 'vrm-versement': 20, 'vrm-import': 5, 'vrm-empreintes': 1 };
+// 5.774 : le bilan de santé quotidien (`vrm-sante`, une heure : dû toutes les 24 h, voir `santeTick`).
+const PERIODES = { 'cancale-sync': 10, 'cancale-active': 20, 'vrm-session': 40, 'vrm-photos': 1, 'vrm-relais': 0.5, 'vrm-lbc': 30, 'vrm-offres': 1, 'vrm-transp': 30, 'vrm-versement': 20, 'vrm-import': 5, 'vrm-empreintes': 1, 'vrm-sante': 60 };
 // ⚠️ 5.361 (revue de robustesse, moyennes 87-88 — famille « promesses non
 //    attrapées ») : chaque tâche lancée par un réveil part par `sansRejet` — un
 //    rejet est NOTÉ (`promesse_<tâche>`), jamais une erreur non attrapée qui
@@ -18897,6 +19029,7 @@ function surAlarme(a) {
   else if (a.name === 'vrm-import') { lance('import', () => tickImport()); lance('importsites', () => tickImportSites()); }   // 5.365 : et Leboncoin / Vestiaire
   // 5.358 : l'empreinte des photos de ses annonces (voir `tickEmpreintes`).
   else if (a.name === 'vrm-empreintes') lance('empreintes', () => tickEmpreintes());
+  else if (a.name === 'vrm-sante') lance('sante', () => santeTick('alarme'));   // 5.774 : le bilan de santé quotidien
   // Le tampon de diagnostic survit au worker (chrome.storage.local) ; encore
   // faut-il qu'il PARTE un jour. Sans ce réveil, un tampon posé juste avant
   // une longue période calme attendrait la prochaine capture pour être écrit.
@@ -19237,6 +19370,89 @@ async function relecturePourPresence() {
   const g = {};
   for (const [site, v] of Object.entries(e.g || {})) if (v && RELECTURE_CODES.includes(String(v.code || ''))) g[site] = { code: String(v.code || ''), at: Number(v.at) || 0 };
   return { v: 1, s, g };
+}
+// ══ 23 déc. (ext. 5.774, `santejour`) — LE BILAN DE SANTÉ QUOTIDIEN <sante-jour-regle> ══════════════════════════════════════
+//  Julien (23 déc., « Lance les 8 idées ») : une fois par jour (réveil `vrm-sante`, une heure ; dû si le dernier bilan a 24 h :
+//  un ordinateur endormi le rattrape au réveil suivant, Chrome relancé aussi), l'extension regarde :
+//    · le lien avec VRM (`lienVrm` : « pas relié » PROUVÉ seulement) ;
+//    · le stockage (une écriture relue puis effacée ; refusée ⇒ problème) et la place (`navigator.storage.estimate`, > 95 %) ;
+//    · la version (une plus récente servie, ou une capacité dépassée : la même lecture que « Maintenant ») ;
+//    · une action « en cours » depuis plus de 30 min (bloquée) ; les réveils (`PERIODES`) — un réveil manquant est REPOSÉ
+//      (elle se répare seule), il n'est dit que s'il manque encore ;
+//    · la session Vinted de l'onglet, SI un onglet vinted.* est ouvert : UNE lecture (GET /api/v2/users/current), par la garde de
+//      lecture (compte de l'onglet, budget de lecture « enligne », pause, prudence, vérification) — un 401 seul la dit expirée.
+//  Tout va bien ⇒ RIEN n'est dit. Sinon UNE ligne (le plus important, `santeVerdict`), un fait `sante` du robot (dit une fois) ;
+//  la même ligne n'est pas redite tant que rien n'a changé (`santeADire`, mémo `vrmSante`) ; le retour au calme est noté sans
+//  parler (`sante_ok`). Un constat pas su ne vaut jamais « problème » ni « tout va bien » : il se tait.
+// </sante-jour-regle>
+const SANTE_STORE = 'vrmSante';
+const SANTE_FILE_BLOQUEE_MS = 30 * 60000;
+async function santeAlarmes() {
+  if (!CAP.alarms || !chrome.alarms || typeof chrome.alarms.getAll !== 'function') return null;
+  const lire = () => new Promise((ok) => { try { const p = chrome.alarms.getAll((l) => { void (chrome.runtime && chrome.runtime.lastError); ok(Array.isArray(l) ? l : null); }); if (p && typeof p.then === 'function') p.then((l) => ok(Array.isArray(l) ? l : null), () => ok(null)); } catch (_) { ok(null); } });
+  const voulues = Object.keys(PERIODES);
+  const l1 = await avecDelai(lire(), 3000, null);
+  if (!l1) return null;
+  const manque = (l) => voulues.filter((n) => !l.some((a) => a && a.name === n));
+  const m1 = manque(l1);
+  if (!m1.length) return false;
+  for (const n of m1) { try { chrome.alarms.create(n, { periodInMinutes: PERIODES[n] }); } catch (_) {} }   // elle se répare seule
+  noterDiag('sante_alarmes_reposees');
+  const l2 = await avecDelai(lire(), 3000, null);
+  return l2 ? manque(l2).length > 0 : null;
+}
+async function santeVinted() {
+  let tabs = []; try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] }); } catch (_) { return null; }
+  if (!(tabs || []).some((t) => t && t.id != null)) return null;   // aucun onglet : rien à regarder
+  const uid = await compteConnecte();
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return null;
+  const accts = await getStoredAccounts({ ouNull: true }).catch(() => null);
+  const acc = Array.isArray(accts) ? accts.find((a) => a && String(a.vinted_user_id) === String(uid)) : null;
+  if (!acc) return null;
+  const g = await gardeLecture(String(uid), acc, 'enligne');
+  if (g) return null;   // budget, pause, prudence, vérification : on ne lit pas (pas su)
+  const r = await vintedPage(acc, 'GET', '/api/v2/users/current', null, { timeoutMs: 15000, travail: false }).catch(() => null);
+  if (r && Number(r.status) === 401) return true;
+  if (r && r.ok) return false;
+  return null;
+}
+async function santeConstats() {
+  const c = {};
+  try { const l = await lienVrm(); c.vrm = l.relie === false ? true : l.relie === true ? false : null; } catch (_) { c.vrm = null; }
+  const k = 'vrmSanteSonde', v = 's' + Date.now().toString(36);
+  try { await chrome.storage.local.set({ [k]: v }); const g = (await chrome.storage.local.get(k))[k]; c.stockage = g !== v; } catch (_) { c.stockage = true; }
+  try { await chrome.storage.local.remove(k); } catch (_) {}
+  try { if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.estimate === 'function') { const e = await avecDelai(navigator.storage.estimate(), 3000, null); c.place = e && Number(e.quota) > 0 ? Number(e.usage) / Number(e.quota) > 0.95 : null; } } catch (_) {}
+  try {
+    const mj = await avecDelai(etatMiseAJour(), 4000, null);
+    const dep = mj && Array.isArray(mj.depassees) && mj.depassees.length > 0;
+    c.version = !mj ? null : mj.origine === 'boutique' ? (dep ? true : null) : (mj.nouvelle === true || dep) ? true : mj.nouvelle === false ? false : null;
+  } catch (_) { c.version = null; }
+  try { const f = await lireFileBrute(); c.file = !f ? null : f.entrees.some((e) => e && e.etat === 'cours' && Date.now() - Number(e.debut || 0) > SANTE_FILE_BLOQUEE_MS); } catch (_) { c.file = null; }
+  c.alarmes = await santeAlarmes().catch(() => null);
+  c.vinted = await santeVinted().catch(() => null);
+  return c;
+}
+let _santeEnCours = false;
+async function santeTick(source) {
+  if (_santeEnCours) return { saute: 'en-cours' };
+  let memo = null; try { memo = (await chrome.storage.local.get(SANTE_STORE))[SANTE_STORE] || null; } catch (_) { return { saute: 'stockage' }; }
+  const s0 = await loadSession().catch(() => null);
+  if (!s0) return { saute: 'sans-session' };   // jamais connecté ici : rien à vérifier (pas de carte de reproche)
+  sansRejet(rafraichirCoupees(false), 'coupees');   // la liste des fonctions coupées, relue au plus toutes les 2 h
+  if (source !== 'forcer' && !GARDES_APP.santeDue(memo, Date.now())) return { saute: 'pas-encore' };
+  _santeEnCours = true;
+  try {
+    // Daté AVANT de regarder (le fond peut mourir) : jamais deux bilans le même jour.
+    try { await chrome.storage.local.set({ [SANTE_STORE]: Object.assign({}, memo || {}, { at: Date.now() }) }); } catch (_) { return { saute: 'stockage' }; }
+    const c = await santeConstats();
+    const code = GARDES_APP.santeVerdict(c);
+    const d = GARDES_APP.santeADire(memo, code, Date.now());
+    try { await chrome.storage.local.set({ [SANTE_STORE]: Object.assign({}, d.memo, { c: Object.fromEntries(Object.entries(c).map(([kk, vv]) => [kk, vv === true ? 1 : vv === false ? 0 : null])) }) }); } catch (_) {}
+    if (d.dire) { noterDiag('sante_' + d.dire); await noterRobot('sante', { g: d.dire }, '', ''); }
+    else if (d.taire) await noterRobot('sante_ok', {}, '', '');
+    return { code, dit: d.dire || '', calme: !!d.taire };
+  } finally { _santeEnCours = false; }
 }
 // ── SANS `chrome.alarms` (Orion iPhone, 20 octobre) ─────────────────────────
 // Des minuteries tant que le fond est éveillé, ET la date du dernier passage de
@@ -31027,6 +31243,8 @@ async function gardeStricte(uid, acc, opts = {}) {
   // (ce sont SES données, la base les lui laisse lire, migration 027).
   // (5.742) Le SERVEUR décide chaque geste (`permisGeste`) : son clic ici, une série (`opts.sorte`) dans `porteDiscretion`.
   if (!opts.lecture && !opts.sorte) { const pm = await permisGeste('clic', 'vinted', { compte: uid }); if (!pm.ok) return refusPermis(pm); }
+  // 23 déc. (5.774, <solide-porte-regle>) : fonction coupée par VRM, ou forme de Vinted inconnue ⇒ elle ne démarre pas (rien ne part).
+  if (!opts.lecture) { const ps = await porteSolide(opts.sorte, opts.secu && opts.secu.sorte, uid); if (ps) return ps; }
   // (5.366) Vinted a demandé une vérification anti-robot sur CE compte : plus rien ne part,
   // pas même une lecture, jusqu'à une lecture normale de sa page (`secuLectureNormale`).
   { const rb = await secuRobotDit('vinted', uid); if (rb) return rb; }
@@ -33864,6 +34082,7 @@ function pqEntree(x) {
   if (GARDES_APP.RJ_SITES.includes(x.w)) o.w = x.w;
   return o;
 }
+const rpFile = (r, err) => (err || !r ? '' : (r.rienParti || r.rien || r.sansPage) && !r.parti ? 'non' : (r.parti === true || /^\d{4,15}$/.test(String(r.draftId || ''))) ? 'oui' : '');
 const issueFile = (r, err) => (err ? 'erreur' : !r ? 'incertaine' : (r.ok === true || r.accepte === true) && !(r.etape && ['echec', 'incertain'].includes(r.etape)) ? 'faite' : r.rienParti || r.rien || r.sansPage ? 'pas-partie' : r.incertain ? 'incertaine' : 'refusee');
 // La raison d'une action faite : celle posée au dépôt ; un message aux favoris (ou un lot) dit s'il l'a lancé ou si c'est son envoi
 //   automatique (la file le sait : `manuel`). Rien d'autre n'est deviné.
@@ -33889,7 +34108,9 @@ async function finirEntreeFile(id, e0, r, err) {
     //    avec les valeurs posées au dépôt ; sans raison connue, la ligne de toujours (« Fait : … »).
     const pq = iss === 'faite' ? pqFait(e) : null;
     if (pq) sansRejet(noterRobot('auto', Object.assign({ s: e.sorte, i: 'faite', n: e.num || '', t: e.titre || '' }, pq), e.site, e.uid || ''), 'robot_journal');
-    else sansRejet(noterRobot('action', { s: e.sorte, i: iss, n: e.num || '', ...(iss !== 'faite' ? { r: rj } : {}) }, e.site, e.uid || ''), 'robot_journal');
+    // 23 déc. (5.774, « Que s'est-il passé ? ») : ce que l'action a PROUVÉ — rien n'est parti (une porte, `rienParti`) ou quelque
+    //    chose est parti (un brouillon créé, `parti`) ; sinon rien (la règle dit « pas su »).
+    else sansRejet(noterRobot('action', { s: e.sorte, i: iss, n: e.num || '', ...(iss !== 'faite' ? { r: rj, ...(rpFile(r, err) ? { rp: rpFile(r, err) } : {}) } : {}) }, e.site, e.uid || ''), 'robot_journal');
     // « Pause après celle-ci » : l'action vient de finir jusqu'à sa dernière preuve ⇒ la file passe en pause.
     if (f.pause === 'apres') { f.pause = 'oui'; f.pauseAt = Date.now(); }
   });
@@ -41975,8 +42196,17 @@ async function robotEtat(url, tabId, langue) {
     details: GARDES_APP.rjDetails(faits).map((d) => ({ cle: d.cle, texte: tx(d) })).filter((d) => d.texte),
     journal: ici === null ? null : ici.slice(0, GARDES_APP.RJ_VUS).map((e) => ({ id: e.id, at: e.at, k: e.k, x: e.x, texte: tx(GARDES_APP.rjPhrase(e)), heure: GARDES_APP.rjHeure(e.at, RJ_LOCALES[langue] || 'fr-FR', t) })).filter((e) => e.texte),
     aDire: ici === null ? [] : ici.filter((e) => GARDES_APP.rjParle(e) && t - e.at < ROBOT_JOURNAL_DIRE_MS).slice(0, 3).map((e) => ({ id: e.id, k: e.k, texte: tx(GARDES_APP.rjPhrase(e)) })).filter((e) => e.texte),
-    ui: { titre: T('ui.titre'), maintenant: T('ui.maintenant'), pourquoi: T('ui.pourquoi'), journal: T('ui.journal'), vide: T('ui.vide'), journal0: T('ui.journal_0'), fermer: T('ui.fermer') },
+    // 23 déc. (5.774) : « Que s'est-il passé ? » — chaque action ratée de CE site et de CE compte : quoi, parti ou non (prouvé,
+    //   sinon « pas su »), le geste (règle src/extSolide.js `crListe`) ; et la ligne du bilan de santé tant qu'elle tient.
+    comptesRendus: ici === null ? null : GARDES_APP.crListe(ici, site, compte).map((cr) => { const ph = GARDES_APP.crPhrases(cr); return { id: cr.id, at: cr.at, heure: GARDES_APP.rjHeure(cr.at, RJ_LOCALES[langue] || 'fr-FR', t), parti: cr.parti, geste: cr.geste, quoi: tx(ph.quoi), partiTexte: tx(ph.parti), gesteTexte: tx(ph.geste) }; }).filter((x) => x.quoi && x.partiTexte && x.gesteTexte),
+    sante: ici === null ? null : (() => { const e = santeEnCours(ici); return e ? { id: e.id, k: e.v.g, texte: tx(GARDES_APP.rjPhrase(e)) } : null; })(),
+    ui: { titre: T('ui.titre'), maintenant: T('ui.maintenant'), pourquoi: T('ui.pourquoi'), journal: T('ui.journal'), vide: T('ui.vide'), journal0: T('ui.journal_0'), fermer: T('ui.fermer'), cr: T('ui.cr'), crVide: T('ui.cr_vide') },
   };
+}
+// Le bilan de santé qui tient encore : le dernier fait `sante` du journal, sans `sante_ok` plus récent ; sinon null.
+function santeEnCours(journal) {
+  for (const e of Array.isArray(journal) ? journal : []) { if (e && e.k === 'sante_ok') return null; if (e && e.k === 'sante' && e.v && e.v.g) return e; }
+  return null;
 }
 // Pour la présence (l'app) : en CODES, l'app les traduit. Le navigateur (sans compte) puis chaque compte ouvert (4 au plus).
 async function robotPourPresence(comptes) {
@@ -46934,6 +47164,7 @@ async function refusSerieOffre(action, n) {
 async function garde(uid, acc, opts = {}) {
   // (5.742) Un geste SANS sorte (son clic) : le serveur le permet-il ? Avec une sorte : `porteDiscretion` plus bas le demande.
   if (!opts.sorte) { const pm = await permisGeste('clic', 'vinted', { compte: uid }); if (!pm.ok) return refusPermis(pm); }
+  { const ps = await porteSolide(opts.sorte, null, uid); if (ps) return ps; }   // 23 déc. (5.774) : coupée par VRM, ou forme de Vinted inconnue
   { const rb = await secuRobotDit('vinted', uid); if (rb) return rb; }   // (5.366) vérification anti-robot en cours : rien
   { const cb = await pauseCompteBloqueDit(uid); if (cb) return cb; }     // (5.409) compte bloqué, annonces en pause : rien d'automatique
   const pause = await pauseVinted();
@@ -54162,6 +54393,7 @@ var __gardesApp = (() => {
   var stdin_exports = {};
   __export(stdin_exports, {
     ACTIONS_QUOTA: () => ACTIONS_QUOTA,
+    FORME_DEPENDANCES: () => FORME_DEPENDANCES,
     GESTES_PAR_REPUB: () => GESTES_PAR_REPUB,
     LIGNE_PROGRAMME: () => LIGNE_PROGRAMME,
     NOM_SITE_AUSSI: () => NOM_SITE_AUSSI,
@@ -54186,7 +54418,9 @@ var __gardesApp = (() => {
     RJ_POURQUOI: () => RJ_POURQUOI,
     RJ_SITES: () => RJ_SITES,
     RJ_VUS: () => RJ_VUS,
+    SANTE_CODES: () => SANTE_CODES,
     SITES_AUSSI: () => SITES_AUSSI,
+    SOLIDE_FONCTIONS: () => SOLIDE_FONCTIONS,
     aDireReconnu: () => aDire,
     adresseMarquesApprise: () => adresseMarquesApprise,
     apercuRepub: () => apercuRepub,
@@ -54199,6 +54433,11 @@ var __gardesApp = (() => {
     clesPourquoi: () => clesPourquoi,
     conditionsDepart: () => conditionsDepart,
     confirmationSupprimerLbc: () => confirmationSupprimerLbc,
+    coupeePour: () => coupeePour,
+    coupeesLues: () => coupeesLues,
+    crDeFait: () => crDeFait,
+    crListe: () => crListe,
+    crPhrases: () => crPhrases,
     decision: () => decision,
     defautsFavorisSansOffre: () => defautsFavorisSansOffre,
     dejaAussi: () => dejaAussi,
@@ -54206,6 +54445,8 @@ var __gardesApp = (() => {
     envoiPour: () => envoiPour,
     feuilleAussi: () => feuilleAussi,
     ficheArticle: () => ficheArticle,
+    fonctionDeSorte: () => fonctionDeSorte,
+    formeCoupe: () => formeCoupe,
     friseAussi: () => friseAussi,
     fusionMarques: () => fusionMarques,
     grilleEtat: () => grilleEtat,
@@ -54282,6 +54523,9 @@ var __gardesApp = (() => {
     rjPhrase: () => rjPhrase,
     rjRaisonRefus: () => rjRaisonRefus,
     rjTexte: () => rjTexte,
+    santeADire: () => santeADire,
+    santeDue: () => santeDue,
+    santeVerdict: () => santeVerdict,
     tailleOk: () => tailleOk,
     urlMarques: () => urlMarques,
     validerAutoFavoris: () => validerAutoFavoris,
@@ -57828,6 +58072,176 @@ ${desc}`);
     return y && !y.includes(RC_TROU) ? y : "";
   }
 
+  // src/extSolide.js
+  var SOLIDE_FONCTIONS = ["republier", "publier", "favoris", "offres", "modifier", "baisse", "masquer", "messages", "evaluation", "bordereau"];
+  var SORTE_FONCTION = {
+    republier: "republier",
+    republication: "republier",
+    publication: "publier",
+    publier: "publier",
+    favori: "favoris",
+    lot: "favoris",
+    offre: "offres",
+    nego: "offres",
+    modif_annonce: "modifier",
+    prix: "modifier",
+    baisse_prix: "baisse",
+    baisse: "baisse",
+    masquer: "masquer",
+    message: "messages",
+    reponse: "messages",
+    relance: "messages",
+    evaluation: "evaluation",
+    bordereau: "bordereau"
+  };
+  function fonctionDeSorte(sorte, secuSorte) {
+    const a = SORTE_FONCTION[String(sorte || "")];
+    if (a) return a;
+    return SORTE_FONCTION[String(secuSorte || "")] || "";
+  }
+  var FORME_DEPENDANCES = {
+    republier: ["dressing", "edition", "creation"],
+    publier: ["creation"],
+    favoris: ["favoris", "conversations"],
+    offres: ["conversations", "transactions"],
+    modifier: ["dressing", "edition"],
+    baisse: ["dressing", "edition"],
+    masquer: ["dressing", "edition"],
+    messages: ["conversations"],
+    evaluation: ["transactions"],
+    bordereau: ["transactions"]
+  };
+  var RE_CH_FORME = /^(?:cle-disparue|type-change):/;
+  function formeCoupe(evenements, fonction, version, maintenant, oubliMs = 14 * 864e5) {
+    const deps = FORME_DEPENDANCES[fonction];
+    if (!deps || !Array.isArray(evenements)) return null;
+    const t = Number(maintenant) || 0;
+    for (const x of evenements) {
+      if (!x || typeof x !== "object" || !deps.includes(x.f)) continue;
+      if (!RE_CH_FORME.test(String(x.ch || ""))) continue;
+      if (x.rev) continue;
+      if (!(Number(x.n) >= Math.max(1, Number(x.seuil) || 1))) continue;
+      if (String(x.ver || "") !== String(version || "")) continue;
+      if (t && t - Number(x.dern || 0) > oubliMs) continue;
+      return { f: String(x.f), ch: String(x.ch), p: String(x.p || "") };
+    }
+    return null;
+  }
+  var COUPEES_MAX_MS = 72 * 36e5;
+  function coupeesLues(o, maintenant) {
+    const t = Number(maintenant) || 0;
+    if (!o || typeof o !== "object" || Array.isArray(o) || o.format !== 1 || o.nom !== "vrm-ext-coupees") return null;
+    const e = Number(o.emise), j = Number(o.jusqua);
+    if (!Number.isFinite(e) || !Number.isFinite(j) || e <= 0 || j <= e || j - e > COUPEES_MAX_MS) return null;
+    if (t && (j <= t || e > t + 10 * 6e4)) return null;
+    if (!Array.isArray(o.f) || o.f.length > 20) return null;
+    const f = [...new Set(o.f.filter((x) => x === "tout" || SOLIDE_FONCTIONS.includes(x)))];
+    return { f, jusqua: j };
+  }
+  function coupeePour(coupees, fonction) {
+    if (!coupees || !Array.isArray(coupees.f) || !fonction) return false;
+    return coupees.f.includes("tout") || coupees.f.includes(fonction);
+  }
+  var CR_PORTES = [
+    "plafond",
+    "plafond-jour",
+    "plafond-bordereaux",
+    "prudence",
+    "tour",
+    "file-pause",
+    "retiree",
+    "verification",
+    "tout-arrete",
+    "pause",
+    "stockage",
+    "hors-file",
+    "occupee",
+    "secu-robot",
+    "compte",
+    "onglet",
+    "restreint",
+    "forme",
+    "coupee"
+  ];
+  var CR_GESTES = {
+    plafond: "attendre",
+    "plafond-jour": "demain",
+    "plafond-bordereaux": "attendre",
+    tour: "attendre",
+    prudence: "seul",
+    pause: "seul",
+    "file-pause": "reprendre",
+    "tout-arrete": "reprendre",
+    verification: "verifier",
+    "secu-robot": "verifier",
+    compte: "compte",
+    onglet: "onglet",
+    restreint: "restreint",
+    stockage: "chrome",
+    retiree: "rien",
+    occupee: "seul",
+    "hors-file": "seul",
+    forme: "maj",
+    coupee: "vrm",
+    "refus-vinted": "site"
+  };
+  var CR_MAX = 10;
+  function crDeFait(e) {
+    if (!e || typeof e !== "object" || e.k !== "action" || !e.v || typeof e.v !== "object") return null;
+    const v2 = e.v;
+    if (!v2.i || v2.i === "faite") return null;
+    const r = typeof v2.r === "string" ? v2.r : "";
+    let parti = "passu";
+    if (v2.rp === "oui") parti = "oui";
+    else if (v2.rp === "non" || v2.i === "pas-partie" || v2.i === "retiree" || CR_PORTES.includes(r)) parti = "non";
+    let geste = CR_GESTES[r] || "";
+    if (!geste) geste = v2.i === "incertaine" || v2.i === "erreur" || parti === "passu" ? "site" : "reessayer";
+    if (parti === "passu" && geste !== "site" && !CR_PORTES.includes(r)) geste = "site";
+    return { id: String(e.id || ""), at: Number(e.at) || 0, p: e.p || "", c: e.c || "", s: v2.s || "autre", n: v2.n || "", i: v2.i, r, parti, geste };
+  }
+  function crListe(journal, site, compte) {
+    const l = Array.isArray(journal) ? journal : [];
+    const out = [];
+    for (const e of l) {
+      const cr = crDeFait(e);
+      if (!cr) continue;
+      if (site && cr.p && cr.p !== site) continue;
+      if (site && compte && cr.c && String(cr.c) !== String(compte)) continue;
+      out.push(cr);
+      if (out.length >= CR_MAX) break;
+    }
+    return out;
+  }
+  function crPhrases(cr) {
+    if (!cr) return null;
+    return {
+      quoi: { cle: "cr.quoi" + (cr.n ? "_n" : ""), v: Object.assign({ s: cr.s }, cr.n ? { n: cr.n } : {}, cr.r ? { r: cr.r } : {}) },
+      parti: { cle: "cr.parti_" + cr.parti, v: {} },
+      geste: { cle: "cr.g." + cr.geste, v: {} }
+    };
+  }
+  var SANTE_CODES = ["vrm", "stockage", "version", "vinted", "file", "alarmes", "place"];
+  var SANTE_JOUR_MS = 24 * 36e5;
+  function santeVerdict(c) {
+    const x = c && typeof c === "object" ? c : {};
+    for (const k of SANTE_CODES) if (x[k] === true) return k;
+    return "";
+  }
+  function santeADire(memo, code, maintenant) {
+    const m = memo && typeof memo === "object" ? memo : {};
+    const dit2 = SANTE_CODES.includes(m.dit) ? m.dit : "";
+    const t = Number(maintenant) || 0;
+    const k = SANTE_CODES.includes(code) ? code : "";
+    if (k && k !== dit2) return { dire: k, taire: false, memo: { at: t, dit: k } };
+    if (!k && dit2) return { dire: "", taire: true, memo: { at: t, dit: "" } };
+    return { dire: "", taire: false, memo: { at: t, dit: dit2 } };
+  }
+  function santeDue(memo, maintenant) {
+    const t = Number(maintenant) || 0;
+    const at = memo && typeof memo === "object" ? Number(memo.at) || 0 : 0;
+    return !at || at > t + 6e4 || t - at >= SANTE_JOUR_MS;
+  }
+
   // src/robotJournal.js
   var RJ_MAX = 60;
   var RJ_VUS = 40;
@@ -57858,7 +58272,11 @@ ${desc}`);
     "forme",
     "auto",
     "change",
-    "nouveau"
+    "nouveau",
+    // 23 déc. (ext. 5.774, src/extSolide.js) : une fonction arrêtée (forme de Vinted changée, ou coupée par VRM) ; le bilan de santé.
+    "coupee",
+    "sante",
+    "sante_ok"
   ];
   var RJ_SITES = ["vinted", "leboncoin", "vestiaire", "ebay", "kops", "vtools", "souk"];
   var RJ_SORTES = [
@@ -57922,13 +58340,15 @@ ${desc}`);
     "compte",
     "onglet",
     "restreint",
-    "refus-vinted"
+    "refus-vinted",
+    "forme",
+    "coupee"
   ];
   var RJ_AUTO_SORTES = ["offre", "baisse", "masquer", "favori", "republier", "lot"];
   var RJ_AUTO_ISSUES = ["acceptee", "refusee", "faite"];
   var RJ_POURQUOI = ["plancher", "paliers", "seuil", "regle", "ailleurs", "ailleurs_annulee", "atelier", "stock", "cycle", "favori_lance", "favori_auto"];
   var RJ_AUTO_MSG = ["envoye", "engagee", "passu", "pas_parti", "tonmsg"];
-  var RJ_PARLE = ["pause", "prudence", "verification", "moderation", "deconnecte", "verif_passee", "arret", "reprise", "restreint", "plafond", "plafond_jour", "auto"];
+  var RJ_PARLE = ["pause", "prudence", "verification", "moderation", "deconnecte", "verif_passee", "arret", "reprise", "restreint", "plafond", "plafond_jour", "auto", "coupee", "sante"];
   var rjEnt = (x) => {
     const n = Number(x);
     return Number.isSafeInteger(n) && n >= 0 ? n : null;
@@ -57962,6 +58382,17 @@ ${desc}`);
       if (RJ_ISSUES.includes(x.i)) o.i = x.i;
       else return null;
       if (x.r != null && x.r !== "") o.r = RJ_RAISONS.includes(x.r) ? x.r : "?";
+      if (x.rp === "non" || x.rp === "oui") o.rp = x.rp;
+    }
+    if (k === "coupee") {
+      if (x.f === "tout" || SOLIDE_FONCTIONS.includes(x.f)) o.f = x.f;
+      else return null;
+      if (x.r === "forme" || x.r === "distance") o.r = x.r;
+      else return null;
+    }
+    if (k === "sante") {
+      if (SANTE_CODES.includes(x.g)) o.g = x.g;
+      else return null;
     }
     if (k === "envoi" || k === "envoi_ko" || k === "saute" || k === "rien" || k === "forme") {
       if (RJ_LUS.includes(x.s)) o.s = x.s;
@@ -58101,6 +58532,13 @@ ${desc}`);
       // 20 déc. : une réponse d'une forme inconnue (le site a changé) — rien n'est écrit, la forme part à l'apprenti.
       case "forme":
         return { cle: "e_forme", v: { l: v2.s } };
+      // 23 déc. (ext. 5.774) : « Republier en pause : Vinted a changé sa réponse » · « coupé par VRM pour l'instant ».
+      case "coupee":
+        return { cle: "e_coupee_" + v2.r, v: { f: v2.f } };
+      case "sante":
+        return { cle: "e_sante_" + v2.g, v: {} };
+      case "sante_ok":
+        return { cle: "e_sante_ok", v: {} };
       case "nouveau":
         return { cle: "e_nouveau_" + v2.s + (v2.q === 1 ? "_1" + (v2.s === "ventes" && !v2.ct ? "_0" : "") : ""), v: Object.assign({ q: v2.q }, v2.ct ? { ct: v2.ct } : {}) };
       case "commandes":
@@ -58248,6 +58686,10 @@ ${desc}`);
     if (v2.l != null) {
       v2.l = tx("l." + v2.l);
       if (!v2.l) return "";
+    }
+    if (v2.f != null) {
+      v2.f = tx("f." + v2.f);
+      if (!v2.f) return "";
     }
     const r = v2.r;
     delete v2.r;
@@ -58533,7 +58975,50 @@ ${desc}`);
     "mg.engagee": "Message pas envoyé : vous aviez déjà discuté.",
     "mg.passu": "Message pas envoyé : je ne sais pas si vous aviez discuté.",
     "mg.pas_parti": "Ton message n’est pas parti.",
-    "mg.tonmsg": "Ton message est parti."
+    "mg.tonmsg": "Ton message est parti.",
+    // 23 déc. (ext. 5.774, src/extSolide.js) : fonction arrêtée, bilan de santé, « Que s’est-il passé ? »
+    "e_coupee_forme": "{f} en pause : Vinted a changé sa réponse · rien n’est parti · mets l’extension à jour",
+    "e_coupee_distance": "{f} coupé par VRM pour l’instant · rien n’est parti · ça revient seul",
+    "e_sante_vrm": "Bilan du jour : extension pas reliée à VRM · touche « Se connecter avec VRM »",
+    "e_sante_stockage": "Bilan du jour : l’extension n’arrive plus à écrire · redémarre Chrome",
+    "e_sante_version": "Bilan du jour : une nouvelle version existe · mets l’extension à jour",
+    "e_sante_vinted": "Bilan du jour : session Vinted expirée · reconnecte-toi sur vinted.fr",
+    "e_sante_file": "Bilan du jour : une action est bloquée · redémarre Chrome",
+    "e_sante_alarmes": "Bilan du jour : les réveils de l’extension manquent · redémarre Chrome",
+    "e_sante_place": "Bilan du jour : disque presque plein · libère de la place",
+    "e_sante_ok": "Bilan du jour : tout va bien à nouveau",
+    "f.republier": "Republier",
+    "f.publier": "Publier",
+    "f.favoris": "Messages aux favoris",
+    "f.offres": "Offres",
+    "f.modifier": "Modifier une annonce",
+    "f.baisse": "Baisse de prix",
+    "f.masquer": "Masquer",
+    "f.messages": "Messages",
+    "f.evaluation": "Évaluations",
+    "f.bordereau": "Bordereaux",
+    "f.tout": "Toutes les actions",
+    "cr.quoi": "Raté : {s}",
+    "cr.quoi_n": "Raté : {s} · N° {n}",
+    "cr.parti_non": "Rien n’est parti (vérifié)",
+    "cr.parti_oui": "Quelque chose est parti",
+    "cr.parti_passu": "Parti ou non : pas su",
+    "cr.g.attendre": "Attends l’heure suivante, ça repart",
+    "cr.g.demain": "Ça repart demain",
+    "cr.g.seul": "Rien à faire, ça reprend seul",
+    "cr.g.reprendre": "Touche « Reprendre »",
+    "cr.g.verifier": "Ouvre Vinted et fais la vérification",
+    "cr.g.compte": "Ouvre vinted.fr sur le bon compte",
+    "cr.g.onglet": "Ouvre un onglet vinted.fr",
+    "cr.g.restreint": "Attends la fin de la limite Vinted",
+    "cr.g.chrome": "Redémarre Chrome",
+    "cr.g.rien": "Rien à faire",
+    "cr.g.maj": "Mets l’extension à jour",
+    "cr.g.vrm": "Rien à faire, VRM la rallume",
+    "cr.g.site": "Regarde sur le site avant de refaire",
+    "cr.g.reessayer": "Réessaie dans un moment",
+    "ui.cr": "Que s’est-il passé ?",
+    "ui.cr_vide": "Aucune action ratée depuis 48 h"
   };
 
   // src/i18n/langues/en/robotJournal.js
@@ -58783,7 +59268,50 @@ ${desc}`);
     "mg.engagee": "Message not sent: you had already talked.",
     "mg.passu": "Message not sent: I can’t tell whether you had talked.",
     "mg.pas_parti": "Your message did not go out.",
-    "mg.tonmsg": "Your message went out."
+    "mg.tonmsg": "Your message went out.",
+    // 23 déc. (ext. 5.774, src/extSolide.js) : fonction arrêtée, bilan de santé, « Que s’est-il passé ? »
+    "e_coupee_forme": "{f} paused: Vinted changed its reply · nothing went out · update the extension",
+    "e_coupee_distance": "{f} switched off by VRM for now · nothing went out · it comes back by itself",
+    "e_sante_vrm": "Daily check: extension not linked to VRM · tap “Sign in with VRM”",
+    "e_sante_stockage": "Daily check: the extension can no longer write · restart Chrome",
+    "e_sante_version": "Daily check: a new version exists · update the extension",
+    "e_sante_vinted": "Daily check: Vinted session expired · sign in again on vinted.fr",
+    "e_sante_file": "Daily check: an action is stuck · restart Chrome",
+    "e_sante_alarmes": "Daily check: the extension’s timers are missing · restart Chrome",
+    "e_sante_place": "Daily check: disk almost full · free up some space",
+    "e_sante_ok": "Daily check: all good again",
+    "f.republier": "Relist",
+    "f.publier": "Publish",
+    "f.favoris": "Messages to favourites",
+    "f.offres": "Offers",
+    "f.modifier": "Edit a listing",
+    "f.baisse": "Price drop",
+    "f.masquer": "Hide",
+    "f.messages": "Messages",
+    "f.evaluation": "Reviews",
+    "f.bordereau": "Shipping labels",
+    "f.tout": "All actions",
+    "cr.quoi": "Failed: {s}",
+    "cr.quoi_n": "Failed: {s} · No. {n}",
+    "cr.parti_non": "Nothing went out (checked)",
+    "cr.parti_oui": "Something went out",
+    "cr.parti_passu": "Went out or not: unknown",
+    "cr.g.attendre": "Wait for the next hour, it restarts",
+    "cr.g.demain": "It restarts tomorrow",
+    "cr.g.seul": "Nothing to do, it resumes by itself",
+    "cr.g.reprendre": "Tap “Resume”",
+    "cr.g.verifier": "Open Vinted and complete the check",
+    "cr.g.compte": "Open vinted.fr on the right account",
+    "cr.g.onglet": "Open a vinted.fr tab",
+    "cr.g.restreint": "Wait for the Vinted limit to end",
+    "cr.g.chrome": "Restart Chrome",
+    "cr.g.rien": "Nothing to do",
+    "cr.g.maj": "Update the extension",
+    "cr.g.vrm": "Nothing to do, VRM turns it back on",
+    "cr.g.site": "Check on the site before redoing it",
+    "cr.g.reessayer": "Try again in a moment",
+    "ui.cr": "What happened?",
+    "ui.cr_vide": "No failed action in 48 h"
   };
 
   // src/i18n/langues/es/robotJournal.js
@@ -59033,7 +59561,50 @@ ${desc}`);
     "mg.engagee": "Mensaje no enviado: ya habíais hablado.",
     "mg.passu": "Mensaje no enviado: no sé si ya habíais hablado.",
     "mg.pas_parti": "Tu mensaje no ha salido.",
-    "mg.tonmsg": "Tu mensaje ha salido."
+    "mg.tonmsg": "Tu mensaje ha salido.",
+    // 23 déc. (ext. 5.774, src/extSolide.js) : fonction arrêtée, bilan de santé, « Que s’est-il passé ? »
+    "e_coupee_forme": "{f} en pausa: Vinted cambió su respuesta · no salió nada · actualiza la extensión",
+    "e_coupee_distance": "{f} desactivado por VRM de momento · no salió nada · vuelve solo",
+    "e_sante_vrm": "Revisión del día: extensión sin vincular a VRM · toca «Conectarse con VRM»",
+    "e_sante_stockage": "Revisión del día: la extensión ya no puede escribir · reinicia Chrome",
+    "e_sante_version": "Revisión del día: hay una versión nueva · actualiza la extensión",
+    "e_sante_vinted": "Revisión del día: sesión de Vinted caducada · vuelve a entrar en vinted.fr",
+    "e_sante_file": "Revisión del día: una acción está bloqueada · reinicia Chrome",
+    "e_sante_alarmes": "Revisión del día: faltan los avisos de la extensión · reinicia Chrome",
+    "e_sante_place": "Revisión del día: disco casi lleno · libera espacio",
+    "e_sante_ok": "Revisión del día: todo vuelve a ir bien",
+    "f.republier": "Volver a publicar",
+    "f.publier": "Publicar",
+    "f.favoris": "Mensajes a favoritos",
+    "f.offres": "Ofertas",
+    "f.modifier": "Editar un anuncio",
+    "f.baisse": "Bajada de precio",
+    "f.masquer": "Ocultar",
+    "f.messages": "Mensajes",
+    "f.evaluation": "Valoraciones",
+    "f.bordereau": "Etiquetas de envío",
+    "f.tout": "Todas las acciones",
+    "cr.quoi": "Fallido: {s}",
+    "cr.quoi_n": "Fallido: {s} · N.º {n}",
+    "cr.parti_non": "No salió nada (comprobado)",
+    "cr.parti_oui": "Algo salió",
+    "cr.parti_passu": "Salió o no: desconocido",
+    "cr.g.attendre": "Espera a la hora siguiente, vuelve a arrancar",
+    "cr.g.demain": "Vuelve mañana",
+    "cr.g.seul": "Nada que hacer, se reanuda solo",
+    "cr.g.reprendre": "Toca «Reanudar»",
+    "cr.g.verifier": "Abre Vinted y haz la verificación",
+    "cr.g.compte": "Abre vinted.fr con la cuenta correcta",
+    "cr.g.onglet": "Abre una pestaña de vinted.fr",
+    "cr.g.restreint": "Espera al fin del límite de Vinted",
+    "cr.g.chrome": "Reinicia Chrome",
+    "cr.g.rien": "Nada que hacer",
+    "cr.g.maj": "Actualiza la extensión",
+    "cr.g.vrm": "Nada que hacer, VRM la reactiva",
+    "cr.g.site": "Mira en el sitio antes de repetir",
+    "cr.g.reessayer": "Inténtalo de nuevo en un momento",
+    "ui.cr": "¿Qué ha pasado?",
+    "ui.cr_vide": "Ninguna acción fallida en 48 h"
   };
 
   // src/i18n/langues/it/robotJournal.js
@@ -59283,7 +59854,50 @@ ${desc}`);
     "mg.engagee": "Messaggio non inviato: avevate già parlato.",
     "mg.passu": "Messaggio non inviato: non so se avevate già parlato.",
     "mg.pas_parti": "Il tuo messaggio non è partito.",
-    "mg.tonmsg": "Il tuo messaggio è partito."
+    "mg.tonmsg": "Il tuo messaggio è partito.",
+    // 23 déc. (ext. 5.774, src/extSolide.js) : fonction arrêtée, bilan de santé, « Que s’est-il passé ? »
+    "e_coupee_forme": "{f} in pausa: Vinted ha cambiato la risposta · non è partito nulla · aggiorna l’estensione",
+    "e_coupee_distance": "{f} spento da VRM per ora · non è partito nulla · torna da solo",
+    "e_sante_vrm": "Controllo del giorno: estensione non collegata a VRM · tocca «Accedi con VRM»",
+    "e_sante_stockage": "Controllo del giorno: l’estensione non riesce più a scrivere · riavvia Chrome",
+    "e_sante_version": "Controllo del giorno: c’è una nuova versione · aggiorna l’estensione",
+    "e_sante_vinted": "Controllo del giorno: sessione Vinted scaduta · accedi di nuovo su vinted.fr",
+    "e_sante_file": "Controllo del giorno: un’azione è bloccata · riavvia Chrome",
+    "e_sante_alarmes": "Controllo del giorno: mancano i promemoria dell’estensione · riavvia Chrome",
+    "e_sante_place": "Controllo del giorno: disco quasi pieno · libera spazio",
+    "e_sante_ok": "Controllo del giorno: tutto di nuovo a posto",
+    "f.republier": "Ripubblicare",
+    "f.publier": "Pubblicare",
+    "f.favoris": "Messaggi ai preferiti",
+    "f.offres": "Offerte",
+    "f.modifier": "Modificare un annuncio",
+    "f.baisse": "Ribasso di prezzo",
+    "f.masquer": "Nascondere",
+    "f.messages": "Messaggi",
+    "f.evaluation": "Recensioni",
+    "f.bordereau": "Etichette di spedizione",
+    "f.tout": "Tutte le azioni",
+    "cr.quoi": "Non riuscito: {s}",
+    "cr.quoi_n": "Non riuscito: {s} · N. {n}",
+    "cr.parti_non": "Non è partito nulla (verificato)",
+    "cr.parti_oui": "Qualcosa è partito",
+    "cr.parti_passu": "Partito o no: non si sa",
+    "cr.g.attendre": "Aspetta l’ora successiva, riparte",
+    "cr.g.demain": "Riparte domani",
+    "cr.g.seul": "Niente da fare, riprende da solo",
+    "cr.g.reprendre": "Tocca «Riprendi»",
+    "cr.g.verifier": "Apri Vinted e fai la verifica",
+    "cr.g.compte": "Apri vinted.fr con l’account giusto",
+    "cr.g.onglet": "Apri una scheda vinted.fr",
+    "cr.g.restreint": "Aspetta la fine del limite di Vinted",
+    "cr.g.chrome": "Riavvia Chrome",
+    "cr.g.rien": "Niente da fare",
+    "cr.g.maj": "Aggiorna l’estensione",
+    "cr.g.vrm": "Niente da fare, VRM la riaccende",
+    "cr.g.site": "Controlla sul sito prima di rifare",
+    "cr.g.reessayer": "Riprova tra un momento",
+    "ui.cr": "Che cosa è successo?",
+    "ui.cr_vide": "Nessuna azione non riuscita in 48 h"
   };
 
   // src/i18n/langues/de/robotJournal.js
@@ -59533,7 +60147,50 @@ ${desc}`);
     "mg.engagee": "Nachricht nicht gesendet: Ihr hattet schon geschrieben.",
     "mg.passu": "Nachricht nicht gesendet: Ich weiß nicht, ob ihr schon geschrieben hattet.",
     "mg.pas_parti": "Deine Nachricht ist nicht rausgegangen.",
-    "mg.tonmsg": "Deine Nachricht ist rausgegangen."
+    "mg.tonmsg": "Deine Nachricht ist rausgegangen.",
+    // 23 déc. (ext. 5.774, src/extSolide.js) : fonction arrêtée, bilan de santé, « Que s’est-il passé ? »
+    "e_coupee_forme": "{f} pausiert: Vinted hat seine Antwort geändert · nichts gesendet · Erweiterung aktualisieren",
+    "e_coupee_distance": "{f} vorerst von VRM abgeschaltet · nichts gesendet · kommt von selbst zurück",
+    "e_sante_vrm": "Tagescheck: Erweiterung nicht mit VRM verbunden · tippe auf „Mit VRM anmelden“",
+    "e_sante_stockage": "Tagescheck: Die Erweiterung kann nicht mehr schreiben · Chrome neu starten",
+    "e_sante_version": "Tagescheck: Es gibt eine neue Version · Erweiterung aktualisieren",
+    "e_sante_vinted": "Tagescheck: Vinted-Sitzung abgelaufen · auf vinted.fr neu anmelden",
+    "e_sante_file": "Tagescheck: Eine Aktion hängt · Chrome neu starten",
+    "e_sante_alarmes": "Tagescheck: Die Wecker der Erweiterung fehlen · Chrome neu starten",
+    "e_sante_place": "Tagescheck: Festplatte fast voll · Platz freigeben",
+    "e_sante_ok": "Tagescheck: wieder alles in Ordnung",
+    "f.republier": "Neu einstellen",
+    "f.publier": "Veröffentlichen",
+    "f.favoris": "Nachrichten an Favoriten",
+    "f.offres": "Angebote",
+    "f.modifier": "Anzeige bearbeiten",
+    "f.baisse": "Preissenkung",
+    "f.masquer": "Ausblenden",
+    "f.messages": "Nachrichten",
+    "f.evaluation": "Bewertungen",
+    "f.bordereau": "Versandetiketten",
+    "f.tout": "Alle Aktionen",
+    "cr.quoi": "Fehlgeschlagen: {s}",
+    "cr.quoi_n": "Fehlgeschlagen: {s} · Nr. {n}",
+    "cr.parti_non": "Nichts gesendet (geprüft)",
+    "cr.parti_oui": "Etwas wurde gesendet",
+    "cr.parti_passu": "Gesendet oder nicht: unbekannt",
+    "cr.g.attendre": "Warte auf die nächste Stunde, dann geht es weiter",
+    "cr.g.demain": "Geht morgen weiter",
+    "cr.g.seul": "Nichts zu tun, geht von selbst weiter",
+    "cr.g.reprendre": "Tippe auf „Fortsetzen“",
+    "cr.g.verifier": "Öffne Vinted und schließe die Prüfung ab",
+    "cr.g.compte": "Öffne vinted.fr mit dem richtigen Konto",
+    "cr.g.onglet": "Öffne einen vinted.fr-Tab",
+    "cr.g.restreint": "Warte das Ende der Vinted-Sperre ab",
+    "cr.g.chrome": "Chrome neu starten",
+    "cr.g.rien": "Nichts zu tun",
+    "cr.g.maj": "Erweiterung aktualisieren",
+    "cr.g.vrm": "Nichts zu tun, VRM schaltet sie wieder ein",
+    "cr.g.site": "Auf der Seite nachsehen, bevor du es wiederholst",
+    "cr.g.reessayer": "Versuche es gleich noch einmal",
+    "ui.cr": "Was ist passiert?",
+    "ui.cr_vide": "Keine fehlgeschlagene Aktion seit 48 h"
   };
 
   // src/reconnu/ancienne.js

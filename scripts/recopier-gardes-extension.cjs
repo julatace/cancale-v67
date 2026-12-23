@@ -18,6 +18,7 @@
 //   · poserSourceVend (src/profilVendeur.js, 5.455.2) — la copie dit « article » hors Sneakers, comme l'extension ;
 //   · defautsFavorisSansOffre (src/favorisDefauts.js, 5.534) — les versions par défaut SANS offre (page de la demande) ;
 //   · la série du robot des favoris (src/robotFavoris.js, 15 déc. : rfSuivante, rfPhrases, rfLue, rfCodeArret) ;
+//   · l'extension qui tient debout (src/extSolide.js, 23 déc. : formeCoupe, coupeesLues, crListe, santeVerdict) ;
 //   · le journal du robot (src/robotJournal.js, 16 déc. : rjNoter, rjMaintenant, rjDetails, rjTexte) et ses textes (src/i18n/langues/*/robotJournal.js) ;
 //   · ce qui a changé, nommé (src/robotChangements.js, 20 déc. : rcComparer, rcPhrases, rcTexte — « 1 nouvelle vente : Nike Air Max 90, 45 € ») ;
 //   · « N° 12 reconnu » et l'ancienne encore en ligne (src/reconnu/ancienne.js, 16 déc. : dossierReconnu, aDire — 5.667) ;
@@ -49,6 +50,7 @@ export { champsGrilleVinted, poidsChamps, marquesDeReponse, fusionMarques, cherc
 export { defautsFavorisSansOffre } from './src/favorisDefauts.js';
 export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, RF_ECART_MIN, RF_MAINTENANT_MS, RF_PREMIER_S, RF_CODES_ARRET } from './src/robotFavoris.js';
 export { rjNoter, rjLu, rjFait, rjPhrase, rjParle, rjRaisonRefus, rjMaintenant, rjDetails, rjTexte, rjHeure, RJ_VUS, RJ_MAX, RJ_SITES, RJ_AUTO_SORTES, RJ_POURQUOI } from './src/robotJournal.js';
+export { SOLIDE_FONCTIONS, fonctionDeSorte, FORME_DEPENDANCES, formeCoupe, coupeesLues, coupeePour, crDeFait, crListe, crPhrases, santeVerdict, santeADire, santeDue, SANTE_CODES } from './src/extSolide.js';   // (23 déc., 5.774) porte de forme, fonctions coupées, « Que s'est-il passé ? », bilan de santé
 export { rcComparer, rcPhrases, rcPhraseLue, rcTexte, rcPrix, rcTexteDonnee, RC_SORTES } from './src/robotChangements.js';   // (20 déc., robotdiff) le robot nomme chaque changement
 export { default as RJ_FR } from './src/i18n/langues/fr/robotJournal.js';
 export { default as RJ_EN } from './src/i18n/langues/en/robotJournal.js';

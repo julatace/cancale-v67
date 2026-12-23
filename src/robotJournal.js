@@ -20,6 +20,7 @@
 //   leurs bulles : rien n'est dit deux fois).
 
 import { rcPhraseLue, rcTexte } from './robotChangements.js';
+import { SOLIDE_FONCTIONS, SANTE_CODES } from './extSolide.js';
 // <robot-journal-regle>
 export const RJ_MAX = 60;
 export const RJ_VUS = 40;
@@ -31,7 +32,9 @@ export const RJ_CAPTURES = ['envoi', 'envoi_ko', 'saute', 'rien'];
 export const RJ_VIE_MS = 48 * 3600000;
 export const RJ_CODES = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint',
   'plafond', 'plafond_jour', 'action', 'envoi', 'dressing', 'marque',
-  'envoi_ko', 'saute', 'rien', 'commandes', 'forme', 'auto', 'change', 'nouveau'];
+  'envoi_ko', 'saute', 'rien', 'commandes', 'forme', 'auto', 'change', 'nouveau',
+  // 23 déc. (ext. 5.774, src/extSolide.js) : une fonction arrêtée (forme de Vinted changée, ou coupée par VRM) ; le bilan de santé.
+  'coupee', 'sante', 'sante_ok'];
 export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'vtools', 'souk'];   // (21 déc., ext. 5.753) + Souk
 export const RJ_SORTES = ['republier', 'baisse', 'masquer', 'supprimer', 'publier', 'favori', 'lot', 'message', 'offre', 'reponse', 'agent', 'relance',
   'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait', 'prix', 'autre'];
@@ -43,7 +46,7 @@ export const RJ_SAUTS = ['budget', 'pause', 'captcha', 'compte', 'prudence', 'st
 export const RJ_ISSUES = ['faite', 'refusee', 'pas-partie', 'incertaine', 'retiree', 'erreur'];
 // Les raisons d'un refus que la règle sait dire (le `code` posé par la porte) ; une autre ⇒ « raison pas sue ».
 export const RJ_RAISONS = ['plafond', 'plafond-jour', 'plafond-bordereaux', 'prudence', 'tour', 'file-pause', 'retiree', 'verification', 'tout-arrete',
-  'pause', 'stockage', 'hors-file', 'occupee', 'secu-robot', 'compte', 'onglet', 'restreint', 'refus-vinted'];
+  'pause', 'stockage', 'hors-file', 'occupee', 'secu-robot', 'compte', 'onglet', 'restreint', 'refus-vinted', 'forme', 'coupee'];
 // 20 déc. (Julien : « je veux que le petit robot dise : je viens d'accepter une offre pour l'article là, parce que tu avais mis un
 //   prix plancher ») — UN FAIT `auto` : ce que l'extension a fait SEULE, et POURQUOI, avec les valeurs de L'ÉVÉNEMENT (jamais
 //   inventées ; une valeur pas sue se dit « — ») :
@@ -55,7 +58,7 @@ export const RJ_AUTO_ISSUES = ['acceptee', 'refusee', 'faite'];
 export const RJ_POURQUOI = ['plancher', 'paliers', 'seuil', 'regle', 'ailleurs', 'ailleurs_annulee', 'atelier', 'stock', 'cycle', 'favori_lance', 'favori_auto'];
 export const RJ_AUTO_MSG = ['envoye', 'engagee', 'passu', 'pas_parti', 'tonmsg'];
 // Ce que le robot dit à voix haute (les arrêts et leurs levées ; depuis le 20 déc., ce qu'il a fait SEUL et pourquoi).
-export const RJ_PARLE = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint', 'plafond', 'plafond_jour', 'auto'];
+export const RJ_PARLE = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint', 'plafond', 'plafond_jour', 'auto', 'coupee', 'sante'];
 const rjEnt = (x) => { const n = Number(x); return Number.isSafeInteger(n) && n >= 0 ? n : null; };
 const rjMs = (x) => { const n = Number(x); return Number.isFinite(n) && n > 1e12 && n < 1e13 ? Math.round(n) : null; };
 const rjNum = (x) => (/^[A-Za-z]{0,3}\d{1,7}$/.test(String(x == null ? '' : x)) ? String(x) : '');
@@ -77,7 +80,14 @@ function rjVars(k, v) {
     if (RJ_SORTES.includes(x.s)) o.s = x.s; else o.s = 'autre';
     if (RJ_ISSUES.includes(x.i)) o.i = x.i; else return null;
     if (x.r != null && x.r !== '') o.r = RJ_RAISONS.includes(x.r) ? x.r : '?';
+    // 23 déc. (« Que s'est-il passé ? ») : ce que l'action a PROUVÉ — rien n'est parti ('non') ou quelque chose est parti ('oui').
+    if (x.rp === 'non' || x.rp === 'oui') o.rp = x.rp;
   }
+  if (k === 'coupee') {
+    if (x.f === 'tout' || SOLIDE_FONCTIONS.includes(x.f)) o.f = x.f; else return null;
+    if (x.r === 'forme' || x.r === 'distance') o.r = x.r; else return null;
+  }
+  if (k === 'sante') { if (SANTE_CODES.includes(x.g)) o.g = x.g; else return null; }
   // 17 déc. : un envoi porte sa sorte ; le nombre peut être 0 (une boîte vide) ou pas su (absent ⇒ « — »), jamais inventé.
   if (k === 'envoi' || k === 'envoi_ko' || k === 'saute' || k === 'rien' || k === 'forme') { if (RJ_LUS.includes(x.s)) o.s = x.s; else return null; }
   if (k === 'envoi_ko') { if (RJ_ECHECS.includes(x.e)) o.e = x.e; else o.e = 'autre'; }
@@ -179,6 +189,10 @@ export function rjPhrase(e) {
     case 'rien': return { cle: 'e_rien', v: { l: v.s } };
     // 20 déc. : une réponse d'une forme inconnue (le site a changé) — rien n'est écrit, la forme part à l'apprenti.
     case 'forme': return { cle: 'e_forme', v: { l: v.s } };
+    // 23 déc. (ext. 5.774) : « Republier en pause : Vinted a changé sa réponse » · « coupé par VRM pour l'instant ».
+    case 'coupee': return { cle: 'e_coupee_' + v.r, v: { f: v.f } };
+    case 'sante': return { cle: 'e_sante_' + v.g, v: {} };
+    case 'sante_ok': return { cle: 'e_sante_ok', v: {} };
     case 'nouveau': return { cle: 'e_nouveau_' + v.s + (v.q === 1 ? '_1' + (v.s === 'ventes' && !v.ct ? '_0' : '') : ''), v: Object.assign({ q: v.q }, v.ct ? { ct: v.ct } : {}) };
     case 'commandes': return v.i === 'lues' ? { cle: 'e_cmd_lues', v: { l: v.s, q: v.q } } : { cle: 'e_cmd_' + v.i, v: {} };
     case 'dressing': return { cle: v.q != null ? 'e_dressing' : 'e_dressing_0', v: v.q != null ? { q: v.q } : {} };
@@ -311,6 +325,7 @@ export function rjTexte(p, traduire, locale, maintenant) {
   // (la sorte « autre » se dit par la clé `rj.s.action` : « autre » est lu au démarrage de l'app par un gabarit voisin)
   if (v.s != null) { v.s = tx('s.' + (v.s === 'autre' ? 'action' : v.s)); if (!v.s) return ''; }
   if (v.l != null) { v.l = tx('l.' + v.l); if (!v.l) return ''; }
+  if (v.f != null) { v.f = tx('f.' + v.f); if (!v.f) return ''; }   // 23 déc. : le nom d'une fonction (Republier, Messages aux favoris…)
   const r = v.r; delete v.r;
   // 20 déc. (fait `auto`) : les montants en euros dans la langue de la page, l'article (titre, N°), le site, le message ;
   //   une valeur pas sue ⇒ « — », jamais un chiffre inventé.
