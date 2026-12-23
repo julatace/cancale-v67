@@ -169,7 +169,7 @@ async function main() {
       const etat = { hors: false, rows: JSON.parse(JSON.stringify(ROWS)) };
       try {
         await brancher(ctx, etat);
-        await ctx.addInitScript(([s, uid, th]) => { try { if (!localStorage.getItem('vrm_session')) localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', uid); if (th) localStorage.setItem('vrm_apparence', th); } catch (_) {} }, [SESSION, UID, THEME]);
+        await ctx.addInitScript(([s, uid, th]) => { try { if (!localStorage.getItem('vrm_session')) localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', uid); if (th) localStorage.setItem('vrm_apparence', JSON.stringify(th)); } catch (_) {} }, [SESSION, UID, THEME]);
         const pg = await ctx.newPage();
         const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 140))); pg.on('crash', () => console.log('  (la page a planté — mémoire de la machine ?)')); pg.on('close', () => console.log('  (page fermée)'));
         await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
