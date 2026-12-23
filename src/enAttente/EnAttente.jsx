@@ -862,7 +862,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (vue !== 'pas-a-pas') {
       for (const k of ['description', 'titre']) if (!String(refV.current[k] || '').trim() && !refRb.current.touches.has(k)) accepter(k);
       const pd = prixPour(refV.current); if (pd && pd.prix != null && !String(refV.current.prix || '').trim() && !refRb.current.touches.has('prix')) { refV.current = { ...refV.current, prix: String(pd.prix) }; setV((o) => (String(o.prix || '').trim() ? o : { ...o, prix: String(pd.prix) })); setMarques((o) => ({ ...o, prix: pd.aVerifier ? 'verifier' : 'sur' })); }
-      allerA('ou');
+      allerA(prixAttendOui() ? 'prix' : 'ou');   // (23 déc., article-pilote) un prix proposé par VRM attend SON « Oui » : la question d'abord
     }
     // (22 déc. soir) « PUBLIER TOUT SEUL » : SON réglage pour CE compte (ou le seul compte Vinted où il l'a allumé), l'offre à 20 €,
     // tous les champs obligatoires, aucun doute, un prix de SES ventes ou de SA marge ⇒ VRM crée et met en file, sans toucher.
@@ -979,6 +979,14 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (23 déc., lot sans-achat-10) Le plancher d'un prix posé seul : SON prix minimum (la règle générale arrive par src/gardePrix.js) —
   // JAMAIS l'achat + 10 % ; aucun ⇒ null ⇒ la question revient.
   const plancherIci = (vv) => (Number(vv && vv.prixMini) > 0 ? Number(vv.prixMini) : null);
+  // Un prix posé par VRM (pas tapé par lui) sans SON « Oui » sur CE prix, « Valider le prix » allumé (ou prix pas sûr) ⇒ la question.
+  const prixAttendOui = () => { try {
+    const vv = refV.current; const x = String(vv.prix || '').trim(); const pd = prixPour(vv);
+    if (refRb.current.touches.has('prix') || !pd || pd.prix == null) return false;
+    if (x && !ouiVautPour(pd.prix, x)) return false;
+    if (ouiVautPour(refPrixOui.current, x || pd.prix)) return false;
+    return !prixPoseSeulPermis({ validerPrix: lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null)).validerPrix, prix: pd, plancher: plancherIci(vv) });
+  } catch (_) { return false; } };
   const srcPhoto = (p) => (detour.on && p.detoure ? p.detoure : p.img || p.apercu);
   const retour = AVANT_NA[etape] ? () => allerA(AVANT_NA[etape]) : null;
   // Ce qui part avec la fiche : TOUS les champs (les mêmes clés que l'atelier, src/atelier/Atelier.jsx `enregistrer`).
@@ -1038,6 +1046,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // ⇒ retour à la grille, dit (« Une photo est à reprendre ») : rien n'est réservé avec une photo en moins sans qu'il le voie.
   const reserver = async () => {
     setRaison('');
+    // (23 déc., article-pilote) Rien ne part sans SON « Oui » au prix proposé : la question d'abord.
+    if (prixAttendOui()) { allerA('prix'); return ''; }
     // La préparation s'ouvre en haut de la feuille (l'étape « Où » a pu défiler) : rien ne saute en changeant de vue.
     try { const d = refDefile.current && refDefile.current.closest('.n-feuille-corps'); if (d) d.scrollTop = 0; } catch (_) {}
     if (refFile.current.length || refTourne.current) {
