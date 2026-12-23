@@ -3369,6 +3369,7 @@
     fo_ko: { fr: "Pas mis en file. Réessaie.", en: "Not queued. Try again.", es: "No se puso en cola. Inténtalo de nuevo.", it: "Non messo in coda. Riprova.", de: "Nicht eingereiht. Versuch es noch einmal." },
     fo_ko_connexion: { fr: "Connecte-toi à VRM d’abord.", en: "Sign in to VRM first.", es: "Inicia sesión en VRM primero.", it: "Accedi prima a VRM.", de: "Melde dich zuerst bei VRM an." },
     fo_ko_compte: { fr: "Ouvre Vinted sur ton compte d’abord.", en: "Open Vinted on your account first.", es: "Abre Vinted con tu cuenta primero.", it: "Apri prima Vinted sul tuo account.", de: "Öffne zuerst Vinted mit deinem Konto." },
+    fo_ko_offre: { fr: "À distance est inclus dès l’offre à 9,99 €.", en: "Remote is included from the €9.99 plan.", es: "A distancia está incluido desde la oferta de 9,99 €.", it: "A distanza è incluso dall’offerta da 9,99 €.", de: "Aus der Ferne ist ab dem Angebot für 9,99 € enthalten." },
     of8_titre: { fr: "Les offres", en: "Plans", es: "Las ofertas", it: "Le offerte", de: "Die Angebote" },
     of8_voir: { fr: "Voir les offres", en: "See plans", es: "Ver las ofertas", it: "Vedi le offerte", de: "Angebote ansehen" },
     of8_charge: { fr: "Lecture des offres…", en: "Loading plans…", es: "Cargando las ofertas…", it: "Caricamento delle offerte…", de: "Angebote werden geladen…" },

@@ -2055,7 +2055,8 @@ function noterLignesEcrites(owner, emp) {
 //    (offre complète) se retient 10 min. Rend true seulement si TOUTES les lignes ont été rangées.
 // (22 déc., QA D2, 5.760) Le BORDEREAU capté (`harvest_{uid}_label_{tx}` / `_latest`) passe aussi : une obligation d'envoi,
 //    accepté pour toutes les offres et sans place de compte (le serveur, `FAMILLES_GESTE` « bordereau »).
-const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings|orders_sold|orders_purchased)|harvest_[1-9]\d{0,19}_conv_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64}|harvest_[1-9]\d{0,19}_label_(?:[1-9]\d{0,19}|latest)|vrm_reglages_ext)$/;
+// 5.792 : + une commande à distance (`commande`, 9,99 €, revérifiée par le serveur, api/_lib/lignes-geste.js).
+const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings|orders_sold|orders_purchased)|harvest_[1-9]\d{0,19}_conv_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64}|harvest_[1-9]\d{0,19}_label_(?:[1-9]\d{0,19}|latest)|vrm_reglages_ext|cmd_dist_[a-z0-9]{8,40})$/;
 // (21 déc., décision de Julien, « 1 oui ») Un compte Gratuit GARDE l'enregistrement de ses nouvelles ventes Vinted : la liste
 // des ventes (ci-dessus, `orders_sold`) et le détail d'une transaction dont Vinted dit que le compte est le VENDEUR (même n°) ;
 // le même jugement que le serveur (api/_lib/lignes-geste.js `estDetailVente`). Un achat, un côté absent ⇒ rien.
@@ -2071,6 +2072,7 @@ let _lignesGesteDirecteJusqua = 0;
 // La liste ci-dessous suit api/_lib/lignes-geste.js `FAMILLES_GESTE` (bordereau et achats ajoutés pour l'offre à 10 €) ;
 // c'est le SERVEUR qui décide par plan (api/_lib/gratuits-legers.js `FAMILLES_PLAN`).
 let _lignesGestePauseJusqua = 0;
+let _lignesGesteRefusOffre = 0;
 async function lignesGesteParServeur(list) {
   if (Date.now() < _lignesGesteDirecteJusqua) return false;
   if (Date.now() < _lignesGestePauseJusqua) { noterDiag('lignes_geste_pause'); return false; }
@@ -2089,6 +2091,8 @@ async function lignesGesteParServeur(list) {
       noterDiag('lignes_geste_' + (j && j.raison === 'hors-fenetre' ? 'hors_fenetre' : 'plafond'));
       return false;
     }
+    // 5.792 : une commande à distance hors de l'offre (Gratuit) : le serveur DIT pourquoi (403 « offre ») ; retenu pour le panneau.
+    _lignesGesteRefusOffre = rep && rep.status === 403 && j && j.raison === 'offre' ? Date.now() : 0;
     const ok = !!(rep && rep.ok && j && j.ok === true && Array.isArray(j.acceptees) && j.acceptees.length === lignes.length);
     noterDiag(ok ? 'lignes_geste_rangees' : `lignes_geste_refus_${(rep && rep.status) || 0}`);
     return ok;
@@ -45435,9 +45439,25 @@ async function relaisEcrire(id, moi, data, cond) {
       headers: await sbHeaders({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
       body: JSON.stringify({ data, updated_at: new Date().toISOString() }),
     });
+    // 5.792 (`distanceserveur`) : une commande à distance refusée par la base (Extension 9,99 € : pas d'écriture directe) ⇒ le
+    //    même passage d'état demandé au serveur, qui le fait en comparer-et-échanger (`mode=commande-etat`). `cond` absent = une
+    //    issue après la prise (`pris`). 403 (Gratuit, ligne d'un autre) / 400 (passage refusé) ⇒ false, rien d'autre n'est tenté.
+    if (res.status === 403 && ADIST_RE_ID.test(String(id || ''))) return await commandeEtatParServeur(id, cond || 'pris', data);
     if (!res.ok) return null;
     const rows = await res.json();
     return Array.isArray(rows) ? rows.length > 0 : null;
+  } catch (_) { return null; }
+}
+async function commandeEtatParServeur(id, de, data) {
+  const s = await authToken();
+  if (!(s && s.access_token)) return null;
+  try {
+    const rep = await fetch('https://vrm.center/api/compte?mode=commande-etat', { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, de, data }), signal: signalDelai(SB_DELAI_ECRITURE_MS) });
+    const j = rep ? await rep.json().catch(() => null) : null;
+    if (rep && rep.ok && j && j.ok === true) { noterDiag(j.ecrit ? 'commande_etat_ecrit' : 'commande_etat_change'); return j.ecrit === true; }
+    noterDiag('commande_etat_refus_' + ((rep && rep.status) || 0) + (j && j.raison ? '_' + String(j.raison).replace(/[^a-z0-9]/gi, '_').slice(0, 20) : ''));
+    return rep && (rep.status === 400 || rep.status === 403 || rep.status === 404) ? false : null;
   } catch (_) { return null; }
 }
 async function relaisResultat(id, moi, d, etat, resultat) {
@@ -46821,7 +46841,7 @@ async function favorisOrdiCarte(msg, sender) {
   const alea = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 8).padEnd(8, '0');
   const id = 'cmd_dist_' + t.toString(36) + alea;
   const w = await supabaseUpsert('app_data', [{ id, data }], 'id').catch(() => false);
-  if (w === false) return { ok: false, code: 'ecriture' };
+  if (w === false) return { ok: false, code: Date.now() - _lignesGesteRefusOffre < 60000 ? 'offre' : 'ecriture' };
   noterDiag('favoris_ordi_depose');
   return { ok: true, id, n: data.args.ids.length };
 }

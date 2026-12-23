@@ -35,8 +35,12 @@ const MUTATIONS = {
   'mini-sans-confirme': ['vrm-badge.js', "envoyer6({ action: 'prixMiniCarte', quoi: 'poser', articles: rep, confirme: true }", "envoyer6({ action: 'prixMiniCarte', quoi: 'poser', articles: rep }"],
   'fo-sans-confirme': ['background.js', "  if (!msg || msg.confirme !== true) return { ok: false, code: 'confirme' };\n  const s = await loadSession()", "  const s = await loadSession()"],
   'fo-autre-compte': ['background.js', "  const uid = String((await activeAccountId().catch(() => null)) || '');\n  if (!adistCompteOk", "  const uid = String(msg.uid || (await activeAccountId().catch(() => null)) || '');\n  if (!adistCompteOk"],
-  'fo-ecriture-ratee-dite-ok': ['background.js', "  if (w === false) return { ok: false, code: 'ecriture' };\n  noterDiag('favoris_ordi_depose');", "  noterDiag('favoris_ordi_depose');"],
+  'fo-ecriture-ratee-dite-ok': ['background.js', "  if (w === false) return { ok: false, code: Date.now() - _lignesGesteRefusOffre < 60000 ? 'offre' : 'ecriture' };\n  noterDiag('favoris_ordi_depose');", "  noterDiag('favoris_ordi_depose');"],
   'fo-iphone-prend': ['background.js', "    if (PAQUET_EXT === 'orion' && DIST_SERIES_ORDI.includes(x.c.geste)) { retenues.push({ id: x.id, code: 'ordinateur' }); continue; }\n", ''],
+  'dist-sans-serveur': ['background.js', "    if (res.status === 403 && ADIST_RE_ID.test(String(id || ''))) return await commandeEtatParServeur(id, cond || 'pris', data);\n", ''],
+  'dist-de-faux': ['background.js', "commandeEtatParServeur(id, cond || 'pris', data)", "commandeEtatParServeur(id, 'attente', data)"],
+  'dist-depot-hors-liste': ['background.js', "|vrm_reglages_ext|cmd_dist_[a-z0-9]{8,40})$/;", "|vrm_reglages_ext)$/;"],
+  'fo-offre-muette': ['background.js', "code: Date.now() - _lignesGesteRefusOffre < 60000 ? 'offre' : 'ecriture' };", "code: 'ecriture' };"],
   'fo-panneau-lien-app': ['vrm-badge.js', "const tete = favorisOrdiHtml(a ? favTous(a).length : 0);", "const tete = ordiHtml10('https://vrm.center/?tab=favoris');"],
   'texte-manquant': ['vrm-ui.js', '    pl_conf_titre: {', '    pl_conf_titre_x: {'],
 };
@@ -156,6 +160,38 @@ function fauxVrm(etat) {
     dit(r7 && Array.isArray(r7.retenues) && r7.retenues.some((y) => y.id === dep.id && y.code === 'ordinateur') && reste && reste.etat === 'attente' && !pris.length,
       'F7 sur l’iPhone, la série reste en file pour l’ordinateur (jamais prise d’ici)', JSON.stringify({ r7, etat: reste && reste.etat }));
     fs.rmSync(dirO, { recursive: true, force: true });
+    // F9 (« À distance » à 9,99 €) : la base refuse la prise (403, pas d'écriture directe) ⇒ le MÊME passage d'état est demandé
+    //    au serveur (`mode=commande-etat`, comparer-et-échanger), avec l'état d'avant ; l'issue après la prise : `de: 'pris'`.
+    const f9 = faireFond({ src, connecte: '900001', comptes: COMPTES, store: SESS(), vrm: fauxVrm({ cv: CV_LU }) });
+    const appels9 = []; const fe0 = f9.ctx.fetch;
+    f9.ctx.fetch = async (u, o = {}) => {
+      const url = String(u);
+      if ((o.method || 'GET') === 'PATCH' && /cmd_dist_/.test(url)) return { ok: false, status: 403, json: async () => ({}), text: async () => '' };
+      if (/mode=commande-etat/.test(url)) { appels9.push({ corps: JSON.parse(o.body || '{}'), auth: (o.headers || {}).Authorization || '' }); return { ok: true, status: 200, json: async () => ({ ok: true, ecrit: true }) }; }
+      return fe0(u, o);
+    };
+    const ID9 = 'cmd_dist_banc0000aa';
+    const d9 = { v: 1, geste: 'favoris', etat: 'pris' };
+    const r9 = await f9.ctx.relaisEcrire(ID9, '0b0b0b0b-1111-4222-8333-444444444444', d9, 'attente');
+    const r9b = await f9.ctx.relaisEcrire(ID9, '0b0b0b0b-1111-4222-8333-444444444444', Object.assign({}, d9, { etat: 'fait' }), null);
+    const r9c = await f9.ctx.relaisEcrire('cmd_relais_x', '0b0b0b0b-1111-4222-8333-444444444444', d9, 'attente');
+    dit(r9 === true && r9b === true && appels9.length === 2 && appels9[0].corps.id === ID9 && appels9[0].corps.de === 'attente' && appels9[0].corps.data.etat === 'pris' && appels9[1].corps.de === 'pris' && /^Bearer /.test(appels9[0].auth),
+      'F9 base refusée (Extension 9,99 €) ⇒ la prise et l’issue passent par le serveur, avec l’état d’avant', JSON.stringify({ r9, r9b, appels9 }));
+    dit(appels9.length === 2 && r9c !== true, 'F9 … une autre ligne que `cmd_dist_*` ne passe jamais par cette route');
+    const lg9 = []; f9.ctx.fetch = async (u, o = {}) => { if (/mode=lignes-geste/.test(String(u))) { lg9.push(JSON.parse(o.body || '{}')); return { ok: true, status: 200, json: async () => ({ ok: true, acceptees: [ID9] }) }; } return fe0(u, o); };
+    const r10 = await f9.ctx.lignesGesteParServeur([{ id: ID9, data: { v: 1 } }]);
+    dit(r10 === true && lg9.length === 1 && lg9[0].lignes[0].id === ID9, 'F10 le dépôt d’une commande refusé par la base passe par la route des lignes de geste (`commande`)');
+    // F11 Gratuit : la base refuse (403) puis le serveur refuse « offre » ⇒ le panneau reçoit `offre` (la phrase de l'offre), jamais « en file ».
+    const f11 = faireFond({ src, connecte: '900001', comptes: COMPTES, store: SESS(), vrm: fauxVrm({ cv: CV_LU }) });
+    const fe11 = f11.ctx.fetch;
+    f11.ctx.fetch = async (u, o = {}) => {
+      const url = String(u);
+      if ((o.method || 'GET') === 'POST' && /\/rest\/v1\/app_data/.test(url) && /cmd_dist_/.test(String(o.body || ''))) return { ok: false, status: 403, json: async () => ({}), text: async () => '{}', headers: { get: () => null } };
+      if (/mode=lignes-geste/.test(url)) return { ok: false, status: 403, json: async () => ({ ok: false, raison: 'offre', phrase: 'À distance est inclus dès l’offre à 9,99 €' }), headers: { get: () => null } };
+      return fe11(u, o);
+    };
+    const x11 = await f11.envoyer({ from: 'vrm-badge', action: 'favorisOrdi', ids: [], confirme: true }, ONGLET);
+    dit(x11 && x11.ok === false && x11.code === 'offre' && !Object.keys(f11.lignes).some((k) => /^cmd_dist_/.test(k)), 'F11 Gratuit : refusé par le serveur, le panneau dit l’offre (jamais « en file »)', JSON.stringify(x11));
   }
   // ── Le panneau ────────────────────────────────────────────────────────────────────
   const B = lire('vrm-badge.js').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -171,7 +207,7 @@ function fauxVrm(etat) {
   const U = lire('vrm-ui.js');
   const cles = ['pl_groupe', 'pl_liberer', 'pl_liberer_court', 'pl_compte', 'pl_gelee', 'pl_gelee_le', 'pl_passu', 'pl_regle', 'pl_conf_titre', 'pl_conf_desc', 'pl_conf_non', 'pl_conf_ok', 'pl_ok', 'pl_ko', 'pl_aucune',
     'mi_rien', 'mi_sans_num_1', 'mi_sans_num', 'mi_enregistrer', 'mi_rien_change', 'mi_ok',
-    'fo_titre', 'fo_desc', 'fo_desc_tous', 'fo_oui', 'fo_envoi', 'fo_ok', 'fo_ko', 'fo_ko_connexion', 'fo_ko_compte'];
+    'fo_titre', 'fo_desc', 'fo_desc_tous', 'fo_oui', 'fo_envoi', 'fo_ok', 'fo_ko', 'fo_ko_connexion', 'fo_ko_compte', 'fo_ko_offre'];
   const manque = cles.filter((k) => { const m = new RegExp('\\n\\s+' + k + ': \\{([^\\n]*)\\},?\\n').exec(U); return !m || !['fr', 'en', 'es', 'it', 'de'].every((l) => new RegExp('\\b' + l + ': "[^"]+"').test(m[1])); });
   dit(!manque.length, `T1 les ${cles.length} textes ajoutés existent en fr, en, es, it, de`, manque.join(', '));
   const nonUtilises = cles.filter((k) => !new RegExp(`'${k}'`).test(sansCom));

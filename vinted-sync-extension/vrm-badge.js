@@ -3234,7 +3234,7 @@ function vrmVerifVisible(sel) {
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisOrdi', ids: [], confirme: true }, (r) => {
           void chrome.runtime.lastError;
-          fo10 = r && r.ok ? { ok: true, texte: TU('fo_ok') } : { ok: false, texte: TU(r && r.code === 'pas-connecte' ? 'fo_ko_connexion' : r && r.code === 'compte' ? 'fo_ko_compte' : 'fo_ko') };
+          fo10 = r && r.ok ? { ok: true, texte: TU('fo_ok') } : { ok: false, texte: TU(r && r.code === 'pas-connecte' ? 'fo_ko_connexion' : r && r.code === 'compte' ? 'fo_ko_compte' : r && r.code === 'offre' ? 'fo_ko_offre' : 'fo_ko') };
           rendre();
         });
       } catch (_) { fo10 = { ok: false, texte: TU('fo_ko') }; rendre(); }
