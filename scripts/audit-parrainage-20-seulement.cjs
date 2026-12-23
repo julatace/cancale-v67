@@ -165,7 +165,8 @@ global.fetch = async (url, opts = {}) => {
   const pq = pc ? new URLSearchParams(pc.corps) : new URLSearchParams();
   dit(cree === 'VRM_PARRAINAGE_10' && pq.get('duration') === 'repeating' && pq.get('duration_in_months') === '1' && pq.get('percent_off') === '10', 'absent ⇒ créé chez Stripe : 10 %, `repeating`, 1 mois', pc && pc.corps);
   const compte = lire('api/compte.js');
-  dit(/if \(!\(ligne && ligne\.client_stripe\) && !veutAnnuel\) \{/.test(compte), 'l’annuel ne reçoit jamais le −10 % (exécuté par audit-formule-annuelle A4)');
+  // (23 déc.) La garde vit dans la règle partagée paiement / écran (`remisePremierPaiement`, offres-serveur.js).
+  dit(/remisePremierPaiement\(\{ clientStripe: !!\(ligne && ligne\.client_stripe\), annuel: veutAnnuel,/.test(compte) && /\n  if \(clientStripe \|\| annuel\) return null;/.test(lire('api/_lib/offres-serveur.js')), 'l’annuel ne reçoit jamais le −10 % (exécuté par audit-formule-annuelle A4)');
 
   console.log('\n── S5 les textes : plus de semaine, « 3 jours offerts, puis −10 % sur ton premier mois »');
   const cgv = lire('public/legal/cgv.html');
