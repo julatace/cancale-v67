@@ -469,6 +469,7 @@ sans la fonction.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
+- 23 déc. · « Créer une nouvelle annonce » (robot, 3 sources, état tolérant) · `2026-12-23-nouvel-article-anime.md` · geste : relancer « Tester l'IA ».
 
 **Extension servie : 5.764.0** (22 déc., train ext 14 : 5.764 = 5.763 + lecture déclenchée par l'événement + réponses aux acheteurs (allumées, elles agissent ; acheteurs à éviter, mesures, ton) ; 5.763 et avant : `historique-divers.md`, « Extension servie — 5.763 »). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.

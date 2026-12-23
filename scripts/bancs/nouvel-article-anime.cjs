@@ -254,7 +254,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   const st = await page.evaluate(() => ({ f: Object.values(window.__lireStore('vrm_fiches_neuves') || {}).find((x) => x.origine === 'en-attente') || null, b: localStorage.getItem('vrm_na_brouillon') }));
   dit(!!st.f && st.f.etat === 'Très bon état' && st.f.titre === titreFinal, `${nom} F. la fiche créée porte l'état et le titre`, st.f && { etat: st.f.etat, titre: st.f.titre });
   dit(!st.b, `${nom} F. l'article créé : le brouillon est effacé`, st.b && st.b.slice(0, 80));
-  await fermer(); await ouvrir();
+  await fermer(); if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `6-ferme-${nom}.png`) }); await ouvrir();
   e = await etat();
   dit(e.etape === 'photos' && !e.reprise, `${nom} F. rouverte après la création : un nouvel article, rien de repris`, { etape: e.etape, reprise: e.reprise });
   dit(!erreurs.length, `${nom} aucune erreur de page`, erreurs);
