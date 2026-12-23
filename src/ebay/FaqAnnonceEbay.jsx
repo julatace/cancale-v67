@@ -24,7 +24,7 @@ export function FaqAnnonceEbay({ it, Bouton, appel, confirm, corpsCompte = {}, n
 
   const ajouter = async () => {
     if (!lu || !choisis.length || envoi) return;
-    const ok = await confirm({ title: tr('ebayFaq.conf.titre'), desc: tr('ebayFaq.conf.desc', { n: String(choisis.length), titre: (lu.titre || itemId) + (nomCompte ? ' · ' + nomCompte : '') }), ok: tr('ebayFaq.ajouter') });
+    const ok = await confirm({ title: tr('ebayFaq.conf.titre'), desc: tr('ebayFaq.conf.desc', { titre: (lu.titre || itemId) + (nomCompte ? ' · ' + nomCompte : '') }), ok: tr('ebayFaq.ajouter') });
     if (!ok) return;
     setEnvoi(true); setMsg(null);
     const { code, j } = await appel({ action: 'faqajouter', itemId, sujets: choisis, empreinte: lu.empreinte, confirme: true, ...corpsCompte });

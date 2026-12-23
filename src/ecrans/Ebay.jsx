@@ -30,7 +30,11 @@ import { achatDuNumeroLu, STUDIO_BASE, chargerPublie, modifierCle, AUTH, Bouton,
 import { PhotosAnnonceEbay } from '../ebay/PhotosAnnonce.jsx';
 import { ventesParCategorie } from '../ebay/ventesCategorie.js';   // (9 déc., ebay-photos-sante) SES ventes par catégorie
 const VideoAnnonceEbay = lazySur(() => import('../ebay/VideoAnnonce.jsx'));   // (9 déc., lot ebay-retour-video) sa vidéo dans l'annonce (API Media), à la demande
-const FaqAnnonceEbay = lazySur(() => import('../ebay/FaqAnnonceEbay.jsx'));   // (23 déc., lot idees-dix) « Questions fréquentes » ajoutées à la description, sur SON toucher
+const FaqAnnonceEbay = lazySur(() => import('../ebay/FaqAnnonceEbay.jsx'));
+// (23 déc., lot idees-dix, chantier 9) eBay → Vinted en un toucher : la fiche recopiée de l'annonce eBay (même N°), envoyée
+// par la feuille « Créer sur Vinted » existante (brouillon par l'extension, sur SON toucher) — src/ebay/versVinted.js.
+import { ficheVintedDepuisEbay, surVintedDuNumero } from '../ebay/versVinted.js';
+import { FeuilleCreerVinted as FeuilleCreerVintedE } from '../App.jsx';   // (23 déc., lot idees-dix) « Questions fréquentes » ajoutées à la description, sur SON toucher
 import { PHOTOS_AJOUT_MAX, PHOTOS_EBAY_MAX, estPhotoAjoutee, placesPhotos, deplacerPhoto, avecPhotosAjoutees, photoEnJpegBase64 } from '../photosEbayAjout.js';
 // ⟦← App.jsx #2⟧
 import {etatSourceMemoire} from '../suiviComptes.js';
@@ -2627,7 +2631,7 @@ function EbayVentes({ baseKO,vue='*',comptesEbay,cible,onClearCible,parEtat=fals
 //   paires      : ses paires en ligne (`useEbayPaires`) ; numsConnus : les N°
 //                 connus de VRM ; titreDeNum : N° → titre ; pris : N° → annonce
 //                 eBay qui le porte déjà (une paire, une annonce).
-function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', eligible, paires = [], numsConnus = null, titreDeNum = null, pris = null, onSku, onOffre, compteNom = '',
+function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', surVinted = null, eligible, paires = [], numsConnus = null, titreDeNum = null, pris = null, onSku, onOffre, compteNom = '',
   regle = null, bloquee = null, achat, onRegle, enLot = false, prixAffiche, nomCompteConfirm = '',onRelire, offreEnCours = null, ventesCat = null }) {
   const E = EBAY_SKIN;
   // (1er déc., agir-connecte-partout) Modifier, faire une offre, supprimer : seulement si eBay est connecté sur CE compte (la porte :
@@ -2947,6 +2951,14 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', eligible
   const [photosOuvert,setPhotosOuvert]=React.useState(false);
   const [videoOuvert,setVideoOuvert]=React.useState(false);
   const [faqOuvert,setFaqOuvert]=React.useState(false);
+  const [versVinted,setVersVinted]=React.useState(null);   // la fiche envoyée à « Créer sur Vinted », le temps de la feuille
+  const publierVinted=async()=>{
+    const r=ficheVintedDepuisEbay({ ...it, supprimee }, numero);
+    if(r.manque){setMsg(tr('ebayVinted.manque.'+r.manque));return;}
+    if(surVinted==='oui'){setMsg(tr('ebayVinted.deja'));return;}
+    if(surVinted==null&&!await askConfirm({title:tr('ebayVinted.pasSu.titre'),desc:tr('ebayVinted.pasSu.desc',{n:numero}),ok:tr('ebayVinted.pasSu.ok')}))return;
+    setVersVinted([r.fiche]);
+  };
   const terminer=async()=>{
     if(!await askConfirm({title:'Supprimer cette annonce d’eBay ?',desc:`${it.title || it.itemId}${nomCompteConfirm?` · ${nomCompteConfirm}`:''}\nElle est terminée tout de suite sur eBay et n’est plus proposée à la vente. C’est sans retour côté eBay : il faudrait la republier.`,ok:'Oui, supprimer d’eBay',cancel:'Annuler',danger:true,irreversible:true}))return;
     setSaving(true);setMsg('');try{const r=await fetch('/api/ebay',{method:'POST',headers:{'content-type':'application/json',...enTeteSession()},body:JSON.stringify({action:'terminerannonce',itemId:it.itemId,...corpsCompteEbay(it._compte),confirme:true})});const j=await r.json();if(r.ok && j?.ok){noterAnnonceEbayRetiree(it.itemId);setMsg('');setSupprimee(true);setEdit(false);setPhotosOuvert(false);setVideoOuvert(false);setOffreOuverte(false);setRegleOuverte(false);if(onSaved)onSaved();}else setMsg(j?.error || 'eBay a refusé cette action.');}catch(_){setMsg('État incertain : actualise l’annonce avant de recommencer.');}finally{setSaving(false);}
@@ -3123,6 +3135,8 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', eligible
               <Bouton variante="secondaire" taille="petit" icone="camera" data-ebay-photos-ouvrir={it.itemId} disabled={supprimee} aria-expanded={photosOuvert} onClick={() => setPhotosOuvert((o) => !o)}>{nb != null ? tr('ebayPhotos.ouvrir', { n: nb }) : tr('ebayPhotos.ouvrirSans')}</Bouton>
               <Bouton variante="secondaire" taille="petit" icone="play" data-ebay-video-ouvrir={it.itemId} disabled={supprimee} aria-expanded={videoOuvert} onClick={() => setVideoOuvert((o) => !o)}>{tr('ebayVideo.ouvrir')}</Bouton>
               <Bouton variante="secondaire" taille="petit" icone="chat" data-ebay-faq-ouvrir={it.itemId} disabled={supprimee} aria-expanded={faqOuvert} onClick={() => setFaqOuvert((o) => !o)}>{tr('ebayFaq.ouvrir')}</Bouton>
+              {/* (23 déc., lot idees-dix) eBay → Vinted : même N°, sur SON toucher ; « déjà sur Vinted » dit, jamais deux fois. */}
+              <Bouton variante="secondaire" taille="petit" icone="sites" data-ebay-vers-vinted={it.itemId} data-ebay-vers-vinted-etat={surVinted || 'pas-su'} disabled={supprimee || surVinted === 'oui'} title={surVinted === 'oui' ? tr('ebayVinted.deja') : !numero ? tr('ebayVinted.manque.numero') : undefined} onClick={publierVinted}>{surVinted === 'oui' ? tr('ebayVinted.dejaCourt') : tr('ebayVinted.publier')}</Bouton>
               {numero && <Bouton variante="discret" taille="petit" icone="link" data-relier-changer={it.itemId} onClick={() => { setRelierOuvert((o) => !o); setOffreOuverte(false); setRegleOuverte(false); dire(''); }}>Changer l’article relié</Bouton>}
               {url && <Bouton variante="discret" taille="petit" href={url} target="_blank" rel="noreferrer">Voir sur eBay ↗</Bouton>}
               {/* (26 octobre) Julien : « sur eBay je veux pouvoir supprimer les annonces ».
@@ -3141,6 +3155,7 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', eligible
               <button className="vrm-b vrm-b-discret" type="button" onClick={() => { setEdit(false); setMsg(''); }} style={{ border: `1px solid ${E.border}`, background: 'transparent', color: E.muted, borderRadius: 12, padding: '10px 12px', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>Annuler</button>
             </div>
           )}
+          {versVinted && <FeuilleCreerVintedE fiches={versVinted} saisie onFermer={() => setVersVinted(null)}/>}
           {faqOuvert && !edit && !supprimee && <React.Suspense fallback={null}><FaqAnnonceEbay it={it} Bouton={Bouton} appel={appelEbay} confirm={askConfirm} corpsCompte={corpsCompteEbay(it._compte)} nomCompte={nomCompteConfirm} onFait={() => { if (onSaved) onSaved(); }}/></React.Suspense>}
           {videoOuvert && !edit && !supprimee && <React.Suspense fallback={null}><VideoAnnonceEbay it={it} Bouton={Bouton} appel={appelEbay} confirm={askConfirm} corpsCompte={corpsCompteEbay(it._compte)} nomCompte={nomCompteConfirm} marche={marcheEbayDeRef(it._compte)}/></React.Suspense>}
           {photosOuvert && !edit && !supprimee && <PhotosAnnonceEbay it={it} Bouton={Bouton} appel={appelEbay} confirm={askConfirm} corpsCompte={corpsCompteEbay(it._compte)} nomCompte={nomCompteConfirm} onFait={() => { if (onSaved) onSaved(); }}/>}
@@ -5952,6 +5967,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
           <div key={(it._compte || '') + (it.itemId || i)} data-ebay-annonce={it.itemId || ''} data-ebay-compte={it._compte || ''}>
             <EbayAnnonceCard v4={!!partie} it={it} first={i === 0} onSaved={() => resync(it._compte)} compteNom={melangeAnnonces ? nomCompteEbay(comptesEbay.find((c) => c.ref === it._compte) || { pseudo: it._pseudo }) : ''}
               numero={n}
+              surVinted={n ? surVintedDuNumero({ enLigne, fiches: load('vinted_annonce_numeros', {}) || {}, numero: n, cleNum }) : null}
               eligible={elig ? (elig.has(String(it.itemId)) ? true : (eligibles.complet ? false : undefined)) : undefined}
               paires={paires} numsConnus={numsConnus} titreDeNum={titreDeNum} pris={pris}
               onSku={(id, sku) => { surSku(id, sku); resync(); }}

@@ -41,6 +41,18 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., lot idees-dix) eBay : tout ce qu'eBay annonce arrive en secondes (retours, litiges, avis, fin, contre-offres, messages).
+  { id: 'ebay-tout-en-direct', date: '2026-12-23', titre: 'eBay : tout arrive en quelques secondes', phrase: 'Messages, offres, retours, litiges, avis.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., lot idees-dix) Vidéo d'annonce eBay faite par VRM à partir des photos, sur l'appareil.
+  { id: 'ebay-video-photos', date: '2026-12-23', titre: 'Une vidéo eBay faite avec tes photos', phrase: 'Annonce eBay → Vidéo → Faire avec les photos.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., lot idees-dix) « Questions fréquentes » ajoutées à la description, à partir des questions reçues.
+  { id: 'ebay-questions-frequentes', date: '2026-12-23', titre: 'Questions fréquentes dans l’annonce eBay', phrase: 'Tirées des questions reçues, sur ton toucher.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., lot idees-dix) Soldes eBay : « Ce week-end » et « Tout cocher ».
+  { id: 'ebay-soldes-weekend', date: '2026-12-23', titre: 'Soldes eBay ce week-end, sur tout', phrase: 'Ton prix mini n’est jamais franchi.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., lot idees-dix) Enchère à départ bas, réserve = SON prix mini.
+  { id: 'ebay-enchere-depart-bas', date: '2026-12-23', titre: 'Enchère à départ bas, réserve au prix mini', phrase: 'Jamais vendu sous ton prix mini.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., lot idees-dix) eBay → Vinted en un toucher, même N°.
+  { id: 'ebay-vers-vinted', date: '2026-12-23', titre: 'Une annonce eBay publiée sur Vinted', phrase: 'Même article, même N° : vendu ici, retiré là.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., publier-deux-sites) Julien : « publier à la fois en même temps sur eBay et sur Vinted ». src/publier/PublierDeuxSites.jsx
   { id: 'publier-deux-sites', date: '2026-12-23', titre: 'Publier sur Vinted et eBay ensemble', phrase: 'Deux colonnes ; chaque site part de son côté.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., lancement) Julien : « gérer son abonnement, upgrader, descendre » ; la montée tout de suite, la descente à la fin de la période payée.
