@@ -465,7 +465,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **23 déc. · Ext. 5.783 : premiers pas (une fois, nuage) + tuto zip/Orion tant que `EXTENSION_STORE_URL` est vide, réponses de chaque article (`vrm_reponses_article`, la réponse auto les suit mot pour mot), lots aux favoris (exclus, planchers, par la file), vacances en un clic (natif relu + pause VRM)** · `2026-12-23-ext-accueil.md` · geste : installer la 5.783.
+- **23 déc. · Ext. 5.783 : compte, offres et paiement Stripe DANS le panneau (grille lue du serveur, droits relus au retour), aucun eBay chez un client, eBay = autorisation facultative (`autoriser.html`, « Autoriser eBay » dans l'app) ; premiers pas, réponses par article, lots, vacances** · `2026-12-23-ext-accueil.md` · geste : installer la 5.783.
 - **23 déc. · Ext. 5.779 « mesurer et protéger » : bilan de la semaine (identité seule, 14 j), exclure un membre (tous / ce compte) respecté par toutes les files, alerte téléphone à l'arrêt (frein long, page changée, Tout arrêter), classement des messages à 30 envois** · `2026-12-23-ext-mesure.md` · geste : installer la 5.779 quand servie.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

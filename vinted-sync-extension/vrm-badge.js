@@ -1496,7 +1496,7 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools].of8 .of8-o .vt6-b { margin-top: 10px; padding-top: 10px; }
   [data-offres-vtools].of8 .of8-tag { flex: 0 0 auto; padding: 4px 10px; border-radius: 999px; background: var(--vf-vert-doux); color: #5EEAD4; font-size: 12.5px; font-weight: 650; }
   [data-offres-vtools].of8 .of8-tag.of8-bientot { background: rgba(255,255,255,.06); color: var(--vf-gris); }
-  [data-offres-vtools].of8 .of8-b { flex: 0 0 auto; min-height: 40px; min-width: 44px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--vf-encre); border: 0; font: 600 14px/1 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
+  [data-offres-vtools].of8 .of8-b { flex: 0 0 auto; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--vf-encre); border: 0; font: 600 14px/1 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   [data-offres-vtools].of8 .of8-gerer { width: 100%; margin-top: 12px; min-height: 44px; }
   [data-offres-vtools].of8 .of8-essai { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0; background: none; border: 0; color: #5EEAD4; font: 600 14px/1.2 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   [data-offres-vtools].of8 .of8-payer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vf-filet); }
@@ -1505,7 +1505,7 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools].of8 .of8-case a { color: #5EEAD4; }
   [data-offres-vtools].of8 .vt6-cta[aria-disabled="true"] { opacity: .45; box-shadow: none; }
   [data-offres-vtools].of8 .of8-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 12px 0 0; padding: 4px; border-radius: 12px; background: var(--vf-fond); }
-  [data-offres-vtools].of8 .of8-seg button { all: unset; cursor: pointer; display: grid; place-items: center; min-height: 36px; border-radius: 9px; color: var(--vf-gris); font: 600 14px/1 -apple-system, Inter, system-ui, sans-serif; }
+  [data-offres-vtools].of8 .of8-seg button { all: unset; cursor: pointer; display: grid; place-items: center; min-height: 44px; border-radius: 9px; color: var(--vf-gris); font: 600 14px/1 -apple-system, Inter, system-ui, sans-serif; }
   [data-offres-vtools].of8 .of8-seg button[aria-pressed="true"] { background: rgba(255,255,255,.10); color: var(--vf-encre); }
   [data-offres-vtools].of8 .of8-parrain { margin-top: 12px; font-size: 13.5px; color: var(--vf-gris); }
   [data-offres-vtools].of8 .of8-parrain summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
@@ -8041,7 +8041,7 @@ function vrmVerifVisible(sel) {
   function brancher5783(racine) {
     { const b = racine.querySelector('[data-pp-passer]'); if (b) b.addEventListener('click', () => { ppEtat = Object.assign({}, ppEtat || {}, { ouvrir: false }); ppCharger('passer'); rendre(); }); }
     { const b = racine.querySelector('[data-pp-connecter]'); if (b) b.addEventListener('click', () => { formulaireDemande = true; doigt = true; rendre(); }); }
-    { const b = racine.querySelector('[data-pp-creer]'); if (b) b.addEventListener('click', () => { try { modeCx = 'creer'; } catch (_) {} formulaireDemande = true; doigt = true; rendre(); }); }
+    { const b = racine.querySelector('[data-pp-creer]'); if (b) b.addEventListener('click', () => ouvrirCreation()); }
     { const b = racine.querySelector('[data-pp-garder]'); if (b) b.addEventListener('click', () => { b.disabled = true; ppGarderRythme(); }); }
     { const b = racine.querySelector('[data-pp-regler]'); if (b) b.addEventListener('click', () => { ongletListe = 'parametres'; parSous = 'cadence'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }); }
     { const b = racine.querySelector('[data-pp-rejouer]'); if (b) b.addEventListener('click', () => { ongletListe = 'accueil'; parSous = ''; ranger({ vrmCarteOnglet: ongletListe }); ppCharger('rejouer'); }); }
@@ -9128,11 +9128,11 @@ function vrmVerifVisible(sel) {
     const sur = (sel, f) => v.querySelectorAll(sel).forEach((b) => b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); f(b); }));
     sur('[data-of8-fermer]', () => fermerOffres8());
     sur('[data-of8-relire]', () => of8Lire());
-    sur('[data-of8-creer]', () => { fermerOffres8(); try { modeCx = 'creer'; } catch (_) {} formulaireDemande = true; doigt = true; rendre(); });
+    sur('[data-of8-creer]', () => { fermerOffres8(); ouvrirCreation(); });
     sur('[data-of8-connecter]', () => { fermerOffres8(); formulaireDemande = true; doigt = true; rendre(); });
     sur('[data-of8-an]', (b) => { of8An = b.getAttribute('data-of8-an') === 'oui'; poserFeuilleOffres8(); });
     sur('[data-of8-choisir]', (b) => { const id = b.getAttribute('data-of8-choisir'); of8Choix = of8Choix === id ? null : id; of8Etat = null; poserFeuilleOffres8(); });
-    v.querySelectorAll('[data-of8-cgv], [data-of8-acces]').forEach((c) => c.addEventListener('change', () => { of8Cases[c.hasAttribute('data-of8-cgv') ? 'cgv' : 'acces'] = c.checked; poserFeuilleOffres8(); }));
+    v.querySelectorAll('[data-of8-cgv], [data-of8-acces]').forEach((c) => c.addEventListener('change', () => { of8Cases[c.hasAttribute('data-of8-cgv') ? 'cgv' : 'acces'] = c.checked; if (of8Etat && !of8Etat.ok) of8Etat = null; poserFeuilleOffres8(); }));
     sur('[data-of8-payer]', (b) => {
       if (b.getAttribute('aria-disabled') === 'true' || of8EnVol) { if (!of8Cases.cgv || !of8Cases.acces) { of8Etat = { ok: false, texte: TU('of8_cases') }; poserFeuilleOffres8(); } return; }
       envoiOffres8({ quoi: 'payer', plan: b.getAttribute('data-of8-payer'), intervalle: of8An ? 'annuel' : 'mensuel', cgv: of8Cases.cgv === true, accesImmediat: of8Cases.acces === true },
@@ -10351,6 +10351,7 @@ function vrmVerifVisible(sel) {
   let verrouJusqua = 0, verrouMinut = null;
   let modeCx = MDP_PERMIS ? 'mdp' : 'code', mailSaisi = '', codeEnvoi = null, codeEtatDemande = false, minuteurRenvoi = null, erreurAuRetour = '';
   const MODE_DEPART = MDP_PERMIS ? 'mdp' : 'code';
+  try { if (CADRE && /[?&]creer=1\b/.test(location.search)) modeCx = 'creer'; } catch (_) {}   // (23 déc.) ouvert par « Créer mon compte »
   const LONG_CODE = 6;
   function focaliser() {
     setTimeout(() => {
@@ -10394,7 +10395,7 @@ function vrmVerifVisible(sel) {
   //    (tout compte VRM) — un code à usage unique, sans valeur une fois utilisé.
   //    (`MDP_PERMIS` est posé en tête, juste après `CADRE`.)
   const ORIGINE_EXT = (() => { try { return new URL(chrome.runtime.getURL('popup.html')).origin; } catch (_) { return ''; } })();
-  let cadreH = 0, cadreEl = null, cadreChanger = false, cadreMuet = false, cadreMinuteur = null, cadreChargements = 0, cadrePret = false;
+  let cadreH = 0, cadreEl = null, cadreChanger = false, cadreCreer = false, cadreMuet = false, cadreMinuteur = null, cadreChargements = 0, cadrePret = false;
   function cadreVoulu() {
     if (CADRE || cadreMuet || !ORIGINE_EXT || ORIGINE_EXT === 'null') return false;
     try {
@@ -10428,12 +10429,13 @@ function vrmVerifVisible(sel) {
   }
   function poserCadre() {
     if (formulaireEl) { viderSecrets(); formulaireEl = null; }
-    if (cadreEl && cadreChanger === changerCompte && !!connexion.querySelector('[data-cx-tete]') === carte.hasAttribute('data-hors-ligne')) { connexion.hidden = false; return true; }
+    if (cadreEl && cadreChanger === changerCompte && cadreCreer === (modeCx === 'creer') && !!connexion.querySelector('[data-cx-tete]') === carte.hasAttribute('data-hors-ligne')) { connexion.hidden = false; return true; }
     retirerCadre();
     connexion.hidden = false;
-    cadreChanger = changerCompte;
+    cadreChanger = changerCompte; cadreCreer = modeCx === 'creer';
     const f = document.createElement('iframe');
-    f.src = chrome.runtime.getURL('popup.html') + '?mode=carte' + (changerCompte ? '&changer=1' : '');
+    // (23 déc.) « Créer mon compte » (Premiers pas, feuille des offres) : le cadre s'ouvre sur la CRÉATION, pas sur la connexion.
+    f.src = chrome.runtime.getURL('popup.html') + '?mode=carte' + (changerCompte ? '&changer=1' : '') + (modeCx === 'creer' ? '&creer=1' : '');
     f.title = 'Connexion à VRM';
     f.setAttribute('data-cadre-connexion', '');
     f.style.cssText = 'display:block;width:100%;height:0;border:0;margin:0;background:transparent;color-scheme:normal;visibility:hidden;';
@@ -10995,6 +10997,12 @@ function vrmVerifVisible(sel) {
   // 5.409 : Échap ferme le grand panneau (le ✕ aussi) ; jamais quand on tape dans un champ du site.
   try { document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && vxPlus && carte.classList.contains('on')) { vxPlus = false; ev.stopPropagation(); rendre(); return; } if (ev.key === 'Escape' && favFeuille && carte.classList.contains('on')) { favFeuille = null; vueFav = null; ev.stopPropagation(); rendre(); return; } if (ev.key === 'Escape' && carte.classList.contains('on') && carte.hasAttribute('data-grand')) { let dedans = false; try { dedans = ev.composedPath().includes(hote); } catch (_) {} const t = ev.target; let site = false; try { site = !dedans && !!(t && t.closest && t.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"],[role="dialog"],[aria-modal="true"]')); } catch (_) {} if (!site) fermerCarte(); } }, true); } catch (_) {}
   function ouvrirConnexion() { doigt = true; formulaireDemande = true; carte.classList.add('on'); rendre(); }
+  // (23 déc.) « Créer mon compte » : la connexion s'ouvre sur la CRÉATION (formulaire refait s'il était déjà posé ; le cadre
+  // popup.html reçoit `creer=1`).
+  function ouvrirCreation() {
+    modeCx = 'creer'; doigt = true; formulaireDemande = true; carte.classList.add('on'); rendre();
+    try { if (formulaireEl) { poserFormulaire(true, true); focaliser(); } } catch (_) {}
+  }
   // 5.460 : le fond (`ouvrirPanneauConnexion`, l'icône de l'extension pas connectée) ⇒ le panneau s'ouvre ici, sans
   //    recharger la page. Seulement la page principale, jamais le cadre ni la fenêtre des listes.
   try {

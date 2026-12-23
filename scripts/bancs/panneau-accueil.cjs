@@ -10,6 +10,9 @@
 //   · Favoris : un lot sans plancher n'est pas proposé (compté) ;
 //   · Paramètres → Mode vacances : « Partir — ce compte » ⇒ confirmation ⇒ `vacancesVrm partir compte confirme` ; l'état de
 //     chaque compte ; « Je suis rentré » ⇒ ce qui a été mis de côté est dit.
+//   · (5.783, `offrespanneau`) les offres et le paiement dans le panneau : pas connecté ⇒ « Créer mon compte » ; la grille lue
+//     du fond (24,99 « Bientôt »), « Payer » ne part qu'avec SES deux cases ; abonné ⇒ « Gérer mon abonnement » et le retour dit
+//     ce qui vient d'être débloqué ; aucun « eBay » dans la feuille.
 //  Captures : BANC_CAPTURES/panneau-accueil (à regarder). Tout est inventé.
 //  Mutation : BANC_EXT=<copie de l'extension> (ex. sans `brancher5783`) ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════
@@ -124,6 +127,12 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           else if (msg.action === 'reglageAuto') rep = msg.cle === 'vinted_cadence' && msg.valeur.actionsHeure > 50 && msg.confirme !== true ? { ok: false, code: 'confirmation' } : { ok: true, relu: true };
           else if (msg.action === 'commeBleamLire') rep = { ok: true, reglages: window.__cb || (window.__cb = { methode: 'formulaire', favoris: true, messageLot: 'Bonjour {username}, je peux vous faire un prix sur un lot !', offreMin: 8, offreMax: 15 }), onglet: { tabId: 9, chemin: '/items/…/edit', etape: 'champ', travaille: true, maj: Date.now() } };
           else if (msg.action === 'commeBleamPoser') { window.__cb = Object.assign({}, window.__cb, msg.valeur); rep = { ok: true, reglages: window.__cb }; }
+          else if (msg.action === 'offresCompte') { const o = window.__of8 || { ok: false };
+            if (msg.quoi === 'lire') rep = copie(o);
+            else if (msg.quoi === 'payer') rep = msg.cgv === true && msg.accesImmediat === true ? { ok: true, onglet: 1 } : { ok: false, code: 'cases' };
+            else if (msg.quoi === 'gerer') rep = { ok: true, onglet: 2 };
+            else if (msg.quoi === 'retour') rep = { ok: true, retour: o.retour || null };
+            else rep = { ok: true }; }
           else if (msg.action === 'masquerCarte') rep = msg.confirme === true ? { ok: true, faits: (msg.ids || []).map((id) => ({ id, ok: true, relu: true })) } : { ok: false };
           setTimeout(() => cb && cb(rep), 0);
         } },
@@ -319,6 +328,75 @@ const VC_OFF = { ok: true, compte: '777000111', liste: [{ nego: '170000001', pro
         await cap(t.pg, N('vacances-retour'));
         const a = await lire(t.pg);
         dit(!a.debord && t.erreurs.length === 0, `${T} vacances : rien ne déborde, aucune erreur`, JSON.stringify({ d: a.debord, e: t.erreurs }));
+        await t.ctx.close();
+      });
+      await essaie(T + ' offres', async () => {
+        const GR = { gratuit: { id: 'gratuit', ouvert: true, texte: null, limites: { comptesVinted: 1, republications: 5, favoris: 10 } },
+          extension: { id: 'extension', ouvert: true, texte: '9,99 € / mois', annuel: { ouvert: true, texte: '99,90 € / an', moisOfferts: 2 }, limites: { comptesVinted: 3 } },
+          pro: { id: 'pro', ouvert: true, texte: '19,99 € / mois', annuel: { ouvert: true, texte: '199,90 € / an', moisOfferts: 2 }, limites: { comptesVinted: 10 } },
+          illimite: { id: 'illimite', ouvert: false, texte: null, annuel: { ouvert: false, texte: null }, limites: null } };
+        let t = await ouvrir(nav, { scheme, largeur, hauteur, mobile });
+        await montrer(t.pg, mobile);
+        const ouvrirFeuille = async () => { await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('.carte'); const b = document.createElement('button'); b.setAttribute('data-offres-ouvrir', ''); c.appendChild(b); b.click(); b.remove(); }); await t.pg.waitForTimeout(300); };
+        const feuille = () => sr(t.pg, 'const v = r.querySelector("[data-offres-feuille]"); if (!v) return null; return { texte: v.innerText, offres: Array.from(v.querySelectorAll("[data-of8-offre]")).map((x) => x.getAttribute("data-of8-offre") + ":" + x.getAttribute("data-of8-ouvert")), payer: (v.querySelector("[data-of8-payer]") || { getAttribute: () => "absent" }).getAttribute("aria-disabled"), creer: !!v.querySelector("[data-of8-creer]"), gerer: !!v.querySelector("[data-of8-gerer]"), retour: (v.querySelector("[data-of8-retour]") || { getAttribute: () => null }).getAttribute("data-of8-retour"), bientot: v.querySelectorAll("[data-of8-bientot]").length, petits: Array.from(v.querySelectorAll("button, a[href], input[type=checkbox]")).filter((b) => b.getClientRects().length && b.closest("label") === null && b.offsetHeight < 44).map((b) => b.outerHTML.slice(0, 60)) };');
+        // 1. Pas connecté.
+        await t.pg.evaluate(() => { window.__of8 = { ok: true, connecte: false }; });
+        await ouvrirFeuille();
+        let f = await feuille();
+        dit(f && f.creer && f.offres.length === 0, `${T} offres : pas connecté ⇒ « Créer mon compte » d’abord, aucune grille`, JSON.stringify(f));
+        await cap(t.pg, N('offres-compte'));
+        await t.ctx.close();
+        // « Créer mon compte » : sur un panneau sans compte VRM (l'état que rend le fond), la feuille laisse place à la création.
+        {
+          const t0 = await ouvrir(nav, { scheme, largeur, hauteur, mobile, E: Object.assign({}, ETAT, { vrm: { ok: true, connecte: false } }) });
+          await montrer(t0.pg, mobile);
+          await t0.pg.evaluate(() => { window.__of8 = { ok: true, connecte: false }; });
+          await t0.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('.carte'); const b = document.createElement('button'); b.setAttribute('data-offres-ouvrir', ''); c.appendChild(b); b.click(); b.remove(); });
+          await t0.pg.waitForTimeout(300);
+          await clic(t0.pg, '[data-of8-creer]');
+          await t0.pg.waitForTimeout(200);
+          const cx = await sr(t0.pg, 'return { feuille: !!r.querySelector("[data-offres-feuille]"), creer: !!r.querySelector("[data-cx-creer-titre]") };');
+          dit(cx && !cx.feuille && cx.creer, `${T} offres : « Créer mon compte » ouvre la création du compte dans le panneau`, JSON.stringify(cx));
+          await cap(t0.pg, N('offres-creer'));
+          await t0.ctx.close();
+        }
+        t = await ouvrir(nav, { scheme, largeur, hauteur, mobile });
+        await montrer(t.pg, mobile);
+        // 2. Gratuit : la grille, les cases, Payer.
+        await t.pg.evaluate((g) => { window.__of8 = { ok: true, connecte: true, plan: 'gratuit', actif: false, peutGerer: false, paiementOuvert: true, essaiDispo: true, essaiJours: 3, lancement: { restantes: 37, pourcent: 30 }, grille: g, retour: null }; }, GR);
+        await ouvrirFeuille();
+        f = await feuille();
+        dit(f && JSON.stringify(f.offres) === '["gratuit:oui","extension:oui","pro:oui","illimite:non"]' && f.bientot === 1 && /9,99 € \/ mois/.test(f.texte) && /19,99 € \/ mois/.test(f.texte), `${T} offres : la grille lue du fond (9,99 · 19,99), 24,99 « Bientôt »`, JSON.stringify(f && f.offres));
+        dit(f && !/ebay/i.test(f.texte), `${T} offres : aucun « eBay » dans la feuille`);
+        await cap(t.pg, N('offres-grille'));
+        await clic(t.pg, '[data-of8-choisir="extension"]');
+        f = await feuille();
+        dit(f && f.payer === 'true', `${T} offres : « Payer » éteint tant que SES deux cases ne sont pas cochées`, String(f && f.payer));
+        await clic(t.pg, '[data-of8-payer]');
+        let env1 = (await env(t.pg, 'offresCompte')).filter((m) => m.quoi === 'payer');
+        dit(env1.length === 0, `${T} offres : rien n’est envoyé sans les cases`);
+        await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; for (const s of ['[data-of8-cgv]', '[data-of8-acces]']) { const c = r.querySelector(s); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } });
+        await t.pg.waitForTimeout(150);
+        await cap(t.pg, N('offres-payer'));
+        await clic(t.pg, '[data-of8-payer]');
+        await t.pg.waitForTimeout(150);
+        env1 = (await env(t.pg, 'offresCompte')).filter((m) => m.quoi === 'payer');
+        dit(env1.length === 1 && env1[0].plan === 'extension' && env1[0].intervalle === 'mensuel' && env1[0].cgv === true && env1[0].accesImmediat === true, `${T} offres : cases cochées ⇒ « Payer » demande la page de paiement de 9,99 (le fond ouvre Stripe)`, JSON.stringify(env1));
+        const etat = await sr(t.pg, 'const e = r.querySelector("[data-of8-etat]"); return e ? e.getAttribute("data-of8-etat") : null;');
+        dit(etat === 'ok', `${T} offres : la feuille dit que le paiement s’est ouvert dans un onglet`, String(etat));
+        await clic(t.pg, '[data-of8-fermer]');
+        // 3. Retour : 9,99 débloqué, gérer.
+        await t.pg.evaluate((g) => { window.__of8 = { ok: true, connecte: true, plan: 'extension', actif: true, peutGerer: true, paiementOuvert: true, essaiDispo: false, grille: g, retour: { etat: 'debloque', plan: 'extension', vu: 'extension' } }; }, GR);
+        await ouvrirFeuille();
+        f = await feuille();
+        dit(f && f.retour === 'debloque' && f.gerer && /Extension/.test(f.texte), `${T} offres : au retour, la feuille dit ce qui est débloqué ; « Gérer mon abonnement »`, JSON.stringify(f && { r: f.retour, g: f.gerer }));
+        await cap(t.pg, N('offres-retour'));
+        await clic(t.pg, '[data-of8-gerer]');
+        const env2 = (await env(t.pg, 'offresCompte')).filter((m) => m.quoi === 'gerer');
+        dit(env2.length === 1, `${T} offres : « Gérer » ouvre le portail (par le fond)`);
+        f = await feuille();
+        const a = await lire(t.pg);
+        dit(!a.debord && t.erreurs.length === 0 && f && f.petits.length === 0, `${T} offres : rien ne déborde, cibles ≥ 44 px, aucune erreur`, JSON.stringify({ d: a.debord, e: t.erreurs, p: f && f.petits }));
         await t.ctx.close();
       });
     }

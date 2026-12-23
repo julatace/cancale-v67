@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Installare l’estensione, passo passo', 'Con immagini, spuntato appena VRM la vede.'],
     de: ['Die Erweiterung Schritt für Schritt installieren', 'Mit Bildern, abgehakt, sobald VRM sie sieht.'],
   },
+  'offres-extension': {
+    en: ['Choose and pay for your plan in the extension', 'Account, plans, payment and subscription, without leaving Vinted.'],
+    es: ['Elige y paga tu plan en la extensión', 'Cuenta, planes, pago y suscripción, sin salir de Vinted.'],
+    it: ['Scegli e paga il tuo piano nell’estensione', 'Account, piani, pagamento e abbonamento, senza lasciare Vinted.'],
+    de: ['Wähle und bezahle dein Angebot in der Erweiterung', 'Konto, Angebote, Zahlung und Abo, ohne Vinted zu verlassen.'],
+  },
   'lots-favoris': {
     en: ['A bundle offered to whoever likes several items', 'Never below your floors; sent on your tap.'],
     es: ['Un lote para quien le gustan varios artículos', 'Nunca por debajo de tus mínimos; enviado con tu toque.'],

@@ -63,3 +63,41 @@ Limites dites :
 - Les réponses notées ne servent que Vinted (l'identité est le n° d'annonce Vinted).
 
 Gestes de Julien : installer l'extension 5.783.0 quand elle sera servie ; rien d'autre.
+
+---
+
+## Suite du 23 déc. (16 h 05) — compte, offres et paiement DANS l'extension ; aucun eBay chez un client
+
+Julien : « tout doit pouvoir se faire directement depuis l'extension pour les abonnements à 9,99 … le paiement, absolument tout »,
+« je sais pas pourquoi dans l'extension tu as marqué eBay, l'extension ne va pas dans eBay ».
+
+**Compte et offres dans le panneau** (`<offres-feuille-dessin>` de vrm-badge.js, `<offres-extension-regle>` de background.js) :
+- Tout bouton d'offre du panneau (« Passer à… », « Voir les offres », la carte « Ton offre ») ouvre UNE feuille : la grille ACTUELLE lue
+  du serveur (`/api/compte?mode=abonnement`, jamais recopiée ; prix non posé ⇒ « Bientôt » ; 24,99 « Bientôt » tant que son prix
+  n'est pas ouvert), mensuel / annuel, offre de lancement, code de parrainage, essai de 3 jours sans carte (2e toucher).
+- Pas connecté : « Créer mon compte » ouvre la CRÉATION dans le panneau (le cadre popup.html reçoit `creer=1`).
+- « Payer » ne part qu'avec SES deux cases (CGV, accès immédiat) ; le fond demande la session Stripe (`mode=checkout`) et n'ouvre
+  l'onglet que sur `checkout.stripe.com`. Au retour (`abonnement=merci`), les droits sont RELUS (jusqu'à 6 fois, 3 s) jusqu'à
+  voir l'offre payée ⇒ « C'est débloqué : … » ; webhook pas encore arrivé ⇒ « en cours » (jamais un « débloqué » inventé).
+- Abonné : « Gérer mon abonnement » / « Changer » = le portail Stripe (`mode=portail`, `billing.stripe.com` seul) : monter,
+  descendre, résilier, factures ; au retour l'offre est relue. Les portes des gestes restent celles du SERVEUR (`mode=permis`) :
+  rien de 19,99 n'est utilisable à 9,99.
+- Les prix du panneau ne sont plus écrits en dur (`PRIX_OFFRES6` retiré) : `offreDeReponse` porte les textes du serveur.
+
+**eBay** : aucun texte visible de l'extension ne nomme eBay (vrm-ui, accueil, panneau, ligne de site) ; aucun script
+d'interface sur eBay. Décision du coordinateur : les 4 gestes eBay lancés depuis l'APP restent (Préparer sur eBay, étiquette
+déjà payée, empreinte et reprise des photos eBay), mais les hôtes `*.ebay.fr`, `*.ebay.com`, `i.ebayimg.com` passent en
+`optional_host_permissions` et ebay.js est injecté à la demande (`injecterEbay`, seulement avec l'autorisation). Sans
+autorisation chaque geste se tait et le dit (`code: 'autorisation-ebay'`) ; l'état de l'extension porte `autorisations.ebay`
+(capacité `ebayoptionnel`, 5.783) ; l'app éteint « Préparer sur eBay » avec sa raison et montre « Autoriser eBay » (commande
+`autoriserEbay` ⇒ la carte `autoriser.html` de l'extension, où SON toucher demande le droit — Chrome ne l'accepte que là).
+Orion (pas d'API `permissions`) : le manifeste décide, comme avant. Le résumé (`description`) du manifeste et les fiches du
+Web Store appartiennent à la branche Web Store du train 17.
+
+Contrôles : `scripts/audit-ext-paiement.cjs` (le vrai background.js) 57 verts, `--prouve` : chaque mutation rouge (cases
+ignorées, onglet hors Stripe, droits pas relus, « débloqué » inventé, eBay obligatoire au manifeste, portes eBay retirées,
+app qui suppose « autorisé »…). `scripts/bancs/panneau-accueil.cjs` : 120 verts (offres : créer son compte, grille,
+cases, payer, retour débloqué, gérer ; 1512/390, clair/sombre ; captures regardées). audit-offres-finales, audit-extension-ui,
+audit-ext-offres-vtools, audit-publier-app, audit-coherence, audit-traduction, audit-quoi-de-neuf : verts.
+
+Geste de Julien : aucun de plus (Stripe : les prix et clés déjà listés au §9).

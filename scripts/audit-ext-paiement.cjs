@@ -42,6 +42,8 @@ const MUTATIONS = {
   'ebay-sans-porte-etiquette': ['background.js', "  if ((await ebayAutorise()) !== true) return Object.assign({ accepte: false, rienParti: true }, REFUS_EBAY);   // (23 déc.) l'autorisation eBay d'abord\n  if (!ETIQ_EBAY_DOMAINES", "  if (!ETIQ_EBAY_DOMAINES"],
   'ebay-sans-porte-empreinte': ['background.js', "  if ((await ebayAutorise()) !== true) return { ok: false, code: REFUS_EBAY.code, raison: REFUS_EBAY.raison };", ""],
   'ebay-injecte-sans-droit': ['background.js', "  if ((await ebayAutorise()) !== true) return false;\n  try { await chrome.scripting.executeScript({ target: { tabId }, files: ['vrm-ui.js', 'ebay.js'] });", "  try { await chrome.scripting.executeScript({ target: { tabId }, files: ['vrm-ui.js', 'ebay.js'] });"],
+  'app-ebay-sans-porte': ['@src/App.jsx', "  if (cap === 'publication-ebay' && etatAutorisationEbay({ sait: extSait('ebayoptionnel'), etat: __vmrEtat }) === 'absente') return { code: CODE_AUTORISATION_EBAY, texte: tr('ebayAut.raison') };\n", ''],
+  'app-ebay-oui-par-defaut': ['@src/autorisationEbay.js', "return v === true ? 'ok' : v === false ? 'absente' : 'pas-su';", "return v === false ? 'absente' : 'ok';"],
   'ebay-carte-injectee': ['manifest.json', '        "https://*.leboncoin.fr/*",\n        "https://*.vestiairecollective.com/*"\n      ],\n      "js": [\n        "vrm-ui.js",\n        "vrm-mots.js",', '        "https://*.leboncoin.fr/*",\n        "https://*.ebay.fr/*",\n        "https://*.vestiairecollective.com/*"\n      ],\n      "js": [\n        "vrm-ui.js",\n        "vrm-mots.js",'],
 };
 if (process.argv.includes('--prouve')) {
@@ -49,6 +51,18 @@ if (process.argv.includes('--prouve')) {
   let rouges = 0, n = 0;
   for (const [nom, [fichier, a, b]] of Object.entries(MUTATIONS)) {
     n++;
+    // `@src/…` : une mutation de l'APP (copie de src/ entière, AUDIT_SRC_APP la désigne).
+    if (fichier.startsWith('@src/')) {
+      const rel = fichier.slice(5), SRC0 = path.join(R, 'src');
+      const s0 = fs.readFileSync(path.join(SRC0, rel), 'utf8');
+      if (!s0.includes(a)) { console.log(`❌ ${nom} : motif introuvable dans ${fichier}`); continue; }
+      const dir = path.join(dir0, nom); fs.cpSync(SRC0, dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, rel), s0.replace(a, b));
+      const r = cp.spawnSync(process.execPath, [__filename], { encoding: 'utf8', timeout: 240000, env: Object.assign({}, process.env, { AUDIT_SRC_APP: dir }) });
+      const rouge = r.status !== 0; if (rouge) rouges++;
+      console.log(`${rouge ? '✅' : '❌'} mutation ${nom} ⇒ ${rouge ? 'rouge' : 'VERT (le contrôle ne la voit pas)'}${rouge ? '  — ' + ((r.stdout.match(/❌ [^\n]*/) || [''])[0]).slice(0, 140) : ''}`);
+      continue;
+    }
     const src = fs.readFileSync(path.join(EXT0, fichier), 'utf8');
     if (!src.includes(a)) { console.log(`❌ ${nom} : motif introuvable dans ${fichier}`); continue; }
     const dir = path.join(dir0, nom); fs.mkdirSync(dir);
@@ -284,6 +298,29 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     dit(et2 && et2.code !== 'autorisation-ebay', 'H5 autorisée : l’étiquette eBay passe la porte', JSON.stringify(et2).slice(0, 160));
     const pg = lire('autoriser.js');
     dit(/chrome\.permissions\.request\(\{ origins: ORIGINES \}/.test(pg) && /addEventListener\('click'/.test(pg), 'H6 la carte demande le droit DANS son toucher, rien d’autre');
+  }
+  // ── I. L'APP : « autorisation eBay absente » se lit, éteint « Préparer sur eBay » et propose « Autoriser eBay » ─────────────
+  {
+    const RAC = path.join(__dirname, '..');
+    const SRC_A = process.env.AUDIT_SRC_APP || path.join(RAC, 'src');
+    const ae = await import('file://' + path.join(SRC_A, 'autorisationEbay.js') + '?v=' + Date.now());
+    const e = (sait, v) => ae.etatAutorisationEbay({ sait, etat: v === undefined ? {} : { autorisations: { ebay: v } } });
+    dit(e('ok', false) === 'absente' && e('ok', true) === 'ok' && e('ok', undefined) === 'pas-su' && e('ok', null) === 'pas-su' && e('retard', false) === 'ok' && e('absente', true) === 'pas-su',
+      'I1 l’app lit l’autorisation eBay en trois états (absente · ok · pas su) ; une extension d’avant 5.783 l’a au manifeste');
+    const envoyes = [];
+    const r1 = await ae.demanderAutorisationEbay(async (m) => { envoyes.push(m); return { accepte: true, etape: 'ouvert' }; });
+    const r2 = await ae.demanderAutorisationEbay(async () => null);
+    dit(r1 === 'ouvert' && r2 === 'muette' && envoyes.length === 1 && envoyes[0].cmd === 'autoriserEbay', 'I2 « Autoriser eBay » envoie la seule commande `autoriserEbay` ; extension muette ⇒ dit', JSON.stringify({ r1, r2, envoyes }));
+    const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const app = sansCom(fs.readFileSync(path.join(SRC_A, 'App.jsx'), 'utf8'));
+    const fnRaison = (app.match(/function raisonExtGlobale\([\s\S]*?\n\}/) || [''])[0];
+    dit(/cap === 'publication-ebay' && etatAutorisationEbay\(\{ sait: extSait\('ebayoptionnel'\), etat: __vmrEtat \}\) === 'absente'\) return \{ code: CODE_AUTORISATION_EBAY/.test(fnRaison),
+      'I3 autorisation absente ⇒ « Préparer sur eBay » éteint, avec sa raison (raisonExtGlobale)');
+    const lb = sansCom(fs.readFileSync(path.join(SRC_A, 'ecrans', 'Leboncoin.jsx'), 'utf8'));
+    dit(/glob\.code === CODE_AUTORISATION_EBAY/.test(lb) && /data-autoriser-ebay/.test(lb) && /demanderAutorisationEbay\(vmrCmd\)/.test(lb) && /r\.code === CODE_AUTORISATION_EBAY\) \{ setAutoEbay\(true\)/.test(lb),
+      'I3 à côté du geste éteint (ou refusé par l’extension) : le bouton « Autoriser eBay »');
+    const et = sansCom(fs.readFileSync(path.join(SRC_A, 'etiquetteEbay.js'), 'utf8'));
+    dit(/'autorisation-ebay' \? tr\('ebayAut\.raison'\)/.test(et), 'I4 l’étiquette eBay refusée faute d’autorisation dit « Autorise eBay »');
   }
   console.log(`\n${ko ? '❌' : '✅'} audit-ext-paiement : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

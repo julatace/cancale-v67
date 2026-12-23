@@ -43,6 +43,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (23 déc., ext-accueil, ext. 5.783) Idées validées par Julien (« vas-y fais tout ») : premiers pas guidés, réponses de chaque
   // article, lots proposés aux favoris, mode vacances en un clic.
+  // (23 déc., 16 h 05, ext. 5.783) Julien : « tout doit pouvoir se faire directement depuis l'extension… le paiement, absolument tout ».
+  { id: 'offres-extension', date: '2026-12-23', titre: 'Choisir et payer ton offre dans l’extension', phrase: 'Compte, offres, paiement et abonnement, sans quitter Vinted.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'installer-pas-a-pas', date: '2026-12-23', titre: 'Installer l’extension, pas à pas', phrase: 'En images, coché dès que VRM la voit.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'lots-favoris', date: '2026-12-23', titre: 'Un lot proposé à qui aime plusieurs articles', phrase: 'Jamais sous tes planchers ; envoyé sur ton toucher.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-lotg]' },
   { id: 'vacances-un-clic', date: '2026-12-23', titre: 'Vacances en un clic dans l’extension', phrase: 'Vinted en vacances, VRM en pause ; le retour en un toucher.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
