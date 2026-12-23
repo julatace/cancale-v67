@@ -41527,7 +41527,8 @@ async function exportPreparer(u) {
   const suppC = await suppressionsModeration(u).catch(() => null);
   const r = enLigneDuCompte({ items, cap: isFinite(capL) ? capL : '' }, null, suppC, maintenant);
   const enLigne = new Set(r.enLigne.map((it) => String(it.id)));
-  const infos = infosDuCompte(d, u, items.map((it) => String(it.id)));
+  const idsC = items.map((it) => String(it.id)), infos = {};
+  for (let i = 0; i < idsC.length; i += 400) Object.assign(infos, infosDuCompte(d, u, idsC.slice(i, i + 400)));   // infosDuCompte lit 400 ids au plus par appel
   const statut = (it) => (it.is_draft === true ? 'brouillon' : (it.is_closed === true && it.item_closing_action === 'sold') ? 'vendue' : it.is_closed === true ? 'fermee' : it.is_hidden === true ? 'masquee' : it.is_reserved === true ? 'reservee' : enLigne.has(String(it.id)) ? 'en_vente' : 'a_confirmer');
   const txt = (v) => (v == null ? '' : typeof v === 'object' ? String(v.title || v.name || '') : String(v));
   const annonces = items.filter((it) => it && /^\d{4,15}$/.test(String(it.id))).map((it) => {
@@ -41568,6 +41569,13 @@ async function exportFinir(st) {
 async function exportUnePhoto(st) {
   const cible = exportPhotosDe(st).find((x) => !(st.faits && st.faits[x.fichier]) && !(st.ko && st.ko[x.fichier]));
   if (!cible) return 'fin';
+  st.faits = st.faits || {}; st.ko = st.ko || {};
+  // La même adresse déjà récupérée pour une autre annonce (une photo publiée deux fois) : copiée, pas redemandée à Vinted.
+  const jumelle = exportPhotosDe(st).find((x) => x.url === cible.url && x.fichier !== cible.fichier && st.faits[x.fichier]);
+  if (jumelle) {
+    let v = null; try { v = (await chrome.storage.local.get(EXPORT_PH + jumelle.fichier))[EXPORT_PH + jumelle.fichier]; } catch (_) { v = null; }
+    if (typeof v === 'string') { try { await chrome.storage.local.set({ [EXPORT_PH + cible.fichier]: v }); } catch (_) { return 'stockage'; } st.faits[cible.fichier] = 1; return 'suite'; }
+  }
   const rep = await requeteVinted('image', async () => {
     try {
       const res = await fetch(cible.url, { credentials: 'omit', cache: 'no-store' });
@@ -41580,7 +41588,6 @@ async function exportUnePhoto(st) {
   });
   if (rep && rep.pause) return rep.sas ? 'sas' : 'pause';
   if (rep && Number(rep.http) === 429) return 'frein';
-  st.faits = st.faits || {}; st.ko = st.ko || {};
   if (rep && rep.ok && rep.buf) {
     try { await chrome.storage.local.set({ [EXPORT_PH + cible.fichier]: b64DeOctets(rep.buf) }); } catch (_) { return 'stockage'; }
     st.faits[cible.fichier] = 1;
