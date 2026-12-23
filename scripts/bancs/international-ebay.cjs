@@ -160,6 +160,16 @@ async function parcours(b, vp, sombre, nom) {
     dit(!!eu && /EUR/.test(eu.t) && !s.lignes.includes('07-55555-66666'), `G3 ${nom} : la commande en euros À PART et nommée, jamais convertie`, JSON.stringify(s.ec));
     dit(!!sf && /—/.test(sf.t), `G4 ${nom} : frais pas rendus ⇒ à part, « — »`, JSON.stringify(sf));
     dit(s.horiz <= 1, `M1 ${nom} eBay : rien ne déborde`, String(s.horiz));
+    // (23 déc.) Le sélecteur de mois de « Frais eBay par vente » reste dans son en-tête : il ne mord pas sur la carte du dessous.
+    await pg.waitForSelector('[data-eif-frais]:not([data-eif-frais="lecture"]) [data-eif-mois]', { timeout: 15000 }).catch(() => {});
+    const sel = await pg.evaluate(() => {
+      const m = document.querySelector('[data-eif-mois]'); const g = m && m.closest('.n-groupe');
+      const tete = g && g.querySelector(':scope > .n-groupe-tete'); const corps = tete && tete.nextElementSibling;
+      if (!m || !corps) return null;
+      const a = m.getBoundingClientRect(), c = corps.getBoundingClientRect();
+      return { bas: Math.round(a.bottom), haut: Math.round(c.top), h: Math.round(a.height) };
+    });
+    dit(!!sel && sel.bas <= sel.haut + 1 && sel.h >= 44, `M3 ${nom} : le sélecteur de mois des frais eBay (44 px) ne mord pas sur la carte du dessous`, JSON.stringify(sel));
     await capt(pg, nom + '-ebay');
   });
   await essaie(nom + ' Déclarer', async () => {
