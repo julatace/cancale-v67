@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., ext-pratique, ext. 5.775) Julien : « tout doit être fait parfait » — la fenêtre de l'icône dit « Prête ✓ » ou le geste,
+  // l'app dit ce qu'il reste pour l'heure (les nombres du compteur de l'extension).
+  { id: 'extension-prete', date: '2026-12-23', titre: 'L’extension dit si elle est prête', phrase: 'Encore N actions cette heure, en file, prochaine vers…', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-extp-heure]' },
   // (23 déc., ext-solide, ext. 5.774) Julien : « elle doit s'adapter si elle rencontre des problèmes » — Vinted change ⇒ la fonction
   // s'arrête, rien ne part ; chaque raté dit ce qui est parti et le geste ; un bilan de santé par jour, muet si tout va bien.
   { id: 'ext-solide', date: '2026-12-23', titre: 'Extension : chaque raté expliqué', phrase: 'Ce qui est parti, le geste ; Vinted change, elle s’arrête.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['extension'] },

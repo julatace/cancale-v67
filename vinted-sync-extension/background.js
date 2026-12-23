@@ -2039,7 +2039,7 @@ function noterLignesEcrites(owner, emp) {
 //    (offre complète) se retient 10 min. Rend true seulement si TOUTES les lignes ont été rangées.
 // (22 déc., QA D2, 5.760) Le BORDEREAU capté (`harvest_{uid}_label_{tx}` / `_latest`) passe aussi : une obligation d'envoi,
 //    accepté pour toutes les offres et sans place de compte (le serveur, `FAMILLES_GESTE` « bordereau »).
-const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings|orders_sold|orders_purchased)|harvest_[1-9]\d{0,19}_conv_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64}|harvest_[1-9]\d{0,19}_label_(?:[1-9]\d{0,19}|latest))$/;
+const LIGNES_GESTE_RE = /^(coffre_[1-9]\d{0,19}_[1-9]\d{0,19}|vinted_brouillon_[1-9]\d{0,19}|repub_trace_[1-9]\d{0,19}_[A-Za-z0-9_-]{1,64}|vinted_(tailles|champs)_[1-9]\d{0,9}|harvest_[1-9]\d{0,19}_(notifications|favoris_archive|wreq_api_v2_conversations|inbox|listings|orders_sold|orders_purchased)|harvest_[1-9]\d{0,19}_conv_[1-9]\d{0,19}|vrm_favoris_reglages_[1-9]\d{0,19}|presence_[A-Za-z0-9_-]{1,64}|harvest_[1-9]\d{0,19}_label_(?:[1-9]\d{0,19}|latest)|vrm_reglages_ext)$/;
 // (21 déc., décision de Julien, « 1 oui ») Un compte Gratuit GARDE l'enregistrement de ses nouvelles ventes Vinted : la liste
 // des ventes (ci-dessus, `orders_sold`) et le détail d'une transaction dont Vinted dit que le compte est le VENDEUR (même n°) ;
 // le même jugement que le serveur (api/_lib/lignes-geste.js `estDetailVente`). Un achat, un côté absent ⇒ rien.
@@ -6230,6 +6230,8 @@ function canalPageDouteux(msg) {
 
 // 5.599 (`retourrassurant`) : l'écouteur est enveloppé par `avecRetours` (un retour clair après chaque action du panneau).
 const ecouteurMessages = (msg, sender, sendResponse) => {
+  // 5.775 (23 déc., l'extension pratique) : « Prête ✓ », ce qu'il reste pour l'heure, le diagnostic, la copie seule.
+  if (msg && (msg.from === 'vrm-pratique' || msg.from === 'vrm-copie')) return pratiqueMessage(msg, sender, sendResponse);
   if(msg?.from==='vrm-parcours'){commandeParcours(msg,sender).then(sendResponse,()=>sendResponse({ok:false,message:'Le rapport local n’a pas pu être confirmé.'}));return true;}
   // Navigateur sans `alarms` (Orion iPhone) : chaque réveil rattrape les
   // tâches périodiques en retard (iOS a pu suspendre le fond entre-temps).
@@ -17592,6 +17594,8 @@ function resumeCommandes(type, payload) {
 // 5.684 (<envoi-vrm-regle>) : une lecture identique à celle déjà rangée (rien réécrit) est dite « rien de neuf ».
 async function storeHarvestRow(uid, type, payload, domain, opts) {
   const r = await storeHarvestRowBrut(uid, type, payload, domain, opts);
+  // 5.775 (`autreoutil`) : une lecture COMPLÈTE du dressing (déjà faite) — un signe d'un autre outil qui republie ? Rien de lu en plus.
+  if (type === 'listings' && opts && opts.complet === true && payload && Array.isArray(payload.items)) sansRejet(observerAutreOutil(uid, payload.items), 'autre_outil');
   if (r === 'inchange') { try { const e = entreesEnvoi([{ id: `harvest_${uid}_${type}` }])[0]; if (e) noterRienDeNeuf(e.p, e.c, e.s); } catch (_) {} }
   return r;
 }
@@ -19109,6 +19113,7 @@ function sansRejet(p, nom) {
 }
 function surAlarme(a) {
   const lance = (nom, fn) => { try { sansRejet(fn(), nom); } catch (_) { try { noterDiag('promesse_' + nom); } catch (__) {} } };
+  if (a.name === 'cancale-sync') lance('reglages_ext', () => synchroReglagesExt('alarme'));   // 5.775 (`reglagesext`)
   if (a.name === 'cancale-sync') lance('sync', () => captureAllAccounts());
   else if (a.name === 'cancale-active') lance('active', () => moissonParAlarme());   // 5.764 (<declencheurs>) : le filet, tant que la veille de la boîte répond
   else if (a.name === 'vrm-session') lance('session', () => loadSession().then(s => { if (s) return authToken(); }));
@@ -29130,7 +29135,7 @@ function miseEnLigneTick() {
             //    mise en ligne attend sa place (jamais abandonnée).
             if (job.placeRendue === true || (Number(job.tRes) > 0 && Date.now() - Number(job.tRes) > REDATER_PLACE_MS)) {
               if (job.placeRendue !== true && Number(job.tRes) > 0) await rendreActions(String(job.uid), job.tRes, 1);
-              const c = await compterAction(String(job.uid), ACTIONS_MAX_HEURE);
+              const c = await compterAction(String(job.uid), ACTIONS_MAX_HEURE, 1, false, { engage: true });   // 5.775 : engagée (l'ancienne est supprimée) — finie même par une copie en retrait
               if (!(c && c.ok)) {
                 const du = Date.now() + Math.max(60000, Number(c && c.resteMs) || 60000);
                 await modifierAttente((cur) => { if (cur[job.id]) cur[job.id] = { ...cur[job.id], enCoursLe: null, phase: null, tRes: null, placeRendue: true, du }; });
@@ -30366,6 +30371,8 @@ function compterAction(uid, plafond = ACTIONS_MAX_HEURE, n = 1, essai = false, o
 // (5.406) `essai` : la MÊME règle, sans rien prendre ni écrire — « une place est-elle libre, et sinon dans combien ? »
 async function compterActionUn(uid, plafond, n = 1, essai = false, opts = null) {
   try {
+    // 5.775 (`copieseule`) : une autre extension VRM agit ici ⇒ aucune place (sauf une mise en ligne DÉJÀ engagée : `engage`).
+    if (!(opts && opts.engage === true)) { const rt = await copieEnRetrait().catch(() => null); if (rt) return { ok: false, code: 'retrait', n: 0, resteMs: COPIE_VUE_MS, retrait: rt }; }
     const cle = 'vrmActions';
     const cur = (await chrome.storage.local.get(cle))[cle] || {};
     const t = Date.now(), ilYaUneHeure = t - 3600000;
@@ -30413,7 +30420,7 @@ async function compterActionUn(uid, plafond, n = 1, essai = false, opts = null) 
     if (vinted) { try { montee = plafondMontee(await debutMontee(String(uid), t), t); } catch (_) { montee = null; } }
     if (montee && montee < maxP + decal) maxP = Math.min(maxP, Math.max(1, montee - decal));
     const tous = list.concat(horlogeRamenee(autres ? autres.toutes : [], t)).sort((a, b) => a - b);   // 23 déc. : l'horloge d'un AUTRE ordinateur en avance, ramenée aussi
-    if (tous.length + k > maxP) return { ok: false, n: tous.length, resteMs: Math.max(0, tous[Math.max(0, tous.length + k - 1 - maxP)] + 3600000 - t), ...(enPrudence ? { prudence: prJusqua } : {}), ...(montee && maxP < maxBase ? { montee } : {}) };
+    if (tous.length + k > maxP) return { ok: false, n: tous.length, max: maxP, resteMs: Math.max(0, tous[Math.max(0, tous.length + k - 1 - maxP)] + 3600000 - t), ...(enPrudence ? { prudence: prJusqua } : {}), ...(montee && maxP < maxBase ? { montee } : {}) };
     // 5.370 (discrétion, point 2) : LE PLAFOND DU JOUR, tous Chrome du compte confondus.
     //    L'automatique s'arrête `RESERVE_GESTES` avant (comme l'heure). Les autres Chrome
     //    pas lus ⇒ ce Chrome n'en prend que la moitié (la règle de l'heure).
@@ -30424,7 +30431,7 @@ async function compterActionUn(uid, plafond, n = 1, essai = false, opts = null) 
       const nJour = (await actionsDuJour(String(uid), t)).length + (autres ? Number(autres.nJour) || 0 : 0);
       if (nJour + k > capEff) return { ok: false, code: 'plafond-jour', uid: String(uid), n: tous.length, nJour, maxJour: capJour, resteMs: Math.max(60000, finJourParis(t) - t) };
     }
-    if (essai) return { ok: true, n: tous.length, essai: true };
+    if (essai) return { ok: true, n: tous.length, max: maxP, essai: true };
     for (let i = 0; i < k; i++) list.push(t); cur[uid] = list;
     await chrome.storage.local.set({ [cle]: bornerRegistre(cur, 3600000, 200) });
     if (vinted) await noterActionsJour(String(uid), t, k);
@@ -30919,7 +30926,7 @@ async function captchaEnCours(uid, autres) {
   }
   return depuis;
 }
-const PHRASE_CAPTCHA = 'Vinted demande une vérification : fais-la sur vinted.fr, VRM reprend seul dès que Vinted répond normalement. Rien n’est parti.';   // 5.520 : levée seule (captchaEnCours)
+const PHRASE_CAPTCHA = 'Vinted demande une vérification : ouvre vinted.fr dans cet onglet, ouvre une annonce, réponds à la vérification qui s’affiche. VRM reprend seul dès que Vinted répond normalement. Rien n’est parti.';   // 5.775 : COMMENT la faire, en mots simples   // 5.520 : levée seule (captchaEnCours)
 // Le refus du compteur dû à la discrétion (jour, vérification, compte neuf), ou `null`.
 function phraseRefusDiscretion(c) {
   if (!c || c.ok) return null;
@@ -31451,6 +31458,9 @@ async function gardeStricte(uid, acc, opts = {}) {
   // (12 déc., lot abonnement) abonnement fini ⇒ aucune action, même un clic (§3 « Sans abonnement ») ; une LECTURE passe
   // (ce sont SES données, la base les lui laisse lire, migration 027).
   // (5.742) Le SERVEUR décide chaque geste (`permisGeste`) : son clic ici, une série (`opts.sorte`) dans `porteDiscretion`.
+  // 5.775 (`copieseule`) : une AUTRE extension VRM agit dans ce navigateur (le zip et la boutique ensemble) ⇒ celle-ci ne prend
+  //   aucun geste (une lecture passe : elle n'écrit chez personne).
+  if (!opts.lecture) { const rt = await copieEnRetrait().catch(() => null); if (rt) return refusRetrait(rt); }
   if (!opts.lecture && !opts.sorte) { const pm = await permisGeste('clic', 'vinted', { compte: uid }); if (!pm.ok) return refusPermis(pm); }
   // 23 déc. (5.774, <solide-porte-regle>) : fonction coupée par VRM, ou forme de Vinted inconnue ⇒ elle ne démarre pas (rien ne part).
   if (!opts.lecture) { const ps = await porteSolide(opts.sorte, opts.secu && opts.secu.sorte, uid); if (ps) return ps; }
@@ -45449,6 +45459,9 @@ async function distanceTickUn(source) {
   if (!moi) return { saute: 'session' };
   try { distCanalOuvrir(moi); } catch (_) {}
   await viderDistIssues(moi);
+  // 5.775 (`copieseule`) : une autre extension VRM agit dans ce navigateur ⇒ celle-ci ne PREND aucune commande de l'app (l'autre
+  //   la prend : jamais une commande refusée par la copie en retrait). Sa présence dit qu'elle est en retrait.
+  if (await copieEnRetrait().catch(() => null)) { await publierPresence(moi, false).catch(() => {}); return { lu: false, saute: 'retrait' }; }
   // 14 déc. (audit des automatismes) : TOUTE la file « en attente » (pages `Range`), plus seulement les 30 plus anciennes (voir
   //    `prixAttenteTickUn`) ; toujours une commande au plus par passage.
   const rows = await sbGetTout('app_data?id=like.cmd_dist_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc');
@@ -45557,12 +45570,17 @@ async function publierPresence(moi, force, ouvertsDeja) {
   const sigRobot = robot ? [robot.g, robot.comptes.map((c) => [c.p, c.c, c.m, c.d]), robot.j.map((e) => e.id)] : null;
   // 5.728 (`relecturefond`) : la dernière relecture de chaque compte et pourquoi elle n'a pas lieu (l'app : « Relu il y a 3 min »).
   const relecture = await relecturePourPresence().catch(() => null);
-  const sig = JSON.stringify([comptes, retenues, _distEnCours, _distCanal.etat, serveur, favoris, agentFavoris, sigRobot, relecture]);
+  // 5.775 (`resteheure`, `copieseule`) : ce qu'il reste pour l'heure (compte de l'onglet, la règle du compteur) et la copie en retrait.
+  const heure = await heurePourPresence(comptes).catch(() => null);
+  const rtCopie = await copieEnRetrait().catch(() => null);
+  const copie = rtCopie ? { retrait: true, autre: { origine: rtCopie.origine, version: rtCopie.version } } : null;
+  const sigHeure = heure ? Object.entries(heure).map(([k, x]) => [k, x.r, x.m, x.f, x.p ? Math.round(x.p / 60000) : 0]) : null;
+  const sig = JSON.stringify([comptes, retenues, _distEnCours, _distCanal.etat, serveur, favoris, agentFavoris, sigRobot, relecture, sigHeure, copie]);
   const age = t - Number(pres.at || 0);
   if (pres.owner === moi && age < DIST_PRES_MS && (sig === pres.sig || age < (force === 'net' ? 0 : force ? 1500 : DIST_PRES_MIN_MS))) return false;   // 5.560 : 'net' — l'envoi aux favoris a changé, écrit sans attendre (déjà regroupé à 2 s)
   let ver = ''; try { ver = String(chrome.runtime.getManifest().version || ''); } catch (_) {}
   const data = { v: 1, at: new Date(t).toISOString(), atMs: t, ver, code: CODE_VERSION, appareil: decrireAppareil(), comptes, retenues, enCours: _distEnCours, rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur,
-    ...(favoris ? { favoris: Object.assign({}, favoris, { maj: t }) } : {}), ...(agentFavoris.length ? { agentFavoris } : {}), ...(robot ? { robot } : {}), ...(relecture ? { relecture } : {}) };
+    ...(favoris ? { favoris: Object.assign({}, favoris, { maj: t }) } : {}), ...(agentFavoris.length ? { agentFavoris } : {}), ...(robot ? { robot } : {}), ...(relecture ? { relecture } : {}), ...(heure ? { heure } : {}), ...(copie ? { copie } : {}) };
   const ok = await supabaseUpsert('app_data', [{ id: `presence_${id}`, data }], 'id');
   if (ok) { try { await chrome.storage.local.set({ [DIST_PRES]: { at: t, sig, owner: moi } }); } catch (_) {} }
   return ok;
@@ -74287,3 +74305,438 @@ async function tiersCarte(msg) {
   return { ok: true, sait: tiersSait(), on, mode: await tiersMode(), permis: await tiersPermis(), vuOutil: !!ext[TIERS_VU], deco: !!ext[TIERS_DECO], pages: n, vu, import: cr.achats || cr.comptes ? 'pret' : 'rien', achats: cr.achats, comptes: cr.comptes, sansIdentite: cr.sansIdentite, parcours: pc ? { etat: pc.etat, etape: pc.etape, n: tiersEtapesDe(pc).length, nEtapes: tiersEtapesDe(pc).length, lus: pc.lus || 0, vus: pc.vus || 0, code: pc.code || 't3', auto: pc.auto || '' } : null,
     qui: tiersQui(), lecteur: tour ? (tour.lis ? 'moi' : tour.autre ? 'autre' : 'personne') : '', secours: !!(tour && tour.secours), lecteurVt: tiersOutilCode('t2') ? (tourVt ? (tourVt.lis ? 'moi' : tourVt.autre ? 'autre' : 'personne') : '') : 'non', suivi: { autorise: su.autorise || 0, outils: su.outils || {} } };
 }
+
+// ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// L'EXTENSION PRATIQUE (23 déc., 5.775.0 — Julien : « tout doit être fait parfait », abonnement Extension à 10 €)
+// ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// Sept gestes qui ne touchent jamais Vinted de plus (aucune requête supplémentaire, aucun garde-fou retiré) :
+//   1. COHABITATION (`copieseule`) : deux VRM dans le même navigateur (le zip ET la boutique) ⇒ UNE seule agit, et le dit.
+//      Chaque copie s'annonce sur la page vinted.fr (content.js, `VRM_COPIE` : son identifiant, son origine, sa version —
+//      rien d'autre) ; la règle `copieGagne` : la copie de la boutique, sinon la plus récente, sinon le plus petit
+//      identifiant (les deux copies calculent le même vainqueur). La copie « en retrait » ne prend plus aucun geste
+//      (gardeStricte, compteur d'actions, commandes de l'app) ; elle finit seulement une mise en ligne déjà engagée (l'ancienne
+//      annonce est supprimée : la laisser en plan perdrait l'annonce). Les LECTURES continuent (elles n'écrivent chez personne).
+//      Une annonce imitée par un script de la page ne peut que METTRE EN RETRAIT (rien n'agit de plus) : le sens sûr.
+//   2. « PRÊTE ✓ » (`prete`) : l'auto-test, des CODES (la fenêtre de l'icône les dit en 5 langues) — connexion à VRM,
+//      onglet vinted.fr, compte reconnu, version, navigateur, copie seule ; chaque point ok · geste · passu (« — »).
+//   3. LES RÉGLAGES DE L'EXTENSION DANS LE COMPTE (`reglagesext`) : ce que seul ce navigateur gardait (le dernier choix de
+//      Republier et son délai, « le robot parle », la portée de la carte) va dans la ligne DÉDIÉE `vrm_reglages_ext`
+//      (jamais `main`) ; chaque clé datée ; la plus récente gagne, clé par clé ; une lecture ratée n'écrit RIEN.
+//      Cadence, messages, automatismes : déjà dans `vrm_reglages_auto` (relus par cadenceCompte) — une nouvelle installation
+//      les retrouve seule.
+//   4. UN AUTRE OUTIL SUR LE MÊME COMPTE (`autreoutil`) : entre deux lectures COMPLÈTES du dressing (celles que l'extension
+//      fait déjà), des annonces disparues et réapparues sous un nouvel identifiant (même titre, prix, marque, taille) que
+//      VRM n'a PAS republiées (journal de Republier) ⇒ un autre outil republie peut-être. Dit UNE fois (30 j par compte),
+//      jamais bloquant, jamais une identité (aucun rapprochement : un signe, pas un lien).
+//   6. CE QU'IL RESTE POUR L'HEURE (`resteheure`) : la MÊME règle que le compteur (`compterActionUn`, essai : rien de pris),
+//      SA cadence, la prudence, la montée d'un compte neuf, les autres Chrome ; « pas su » ⇒ null (« — »).
+//   7. LE DIAGNOSTIC (`diagnostic`) : le rapport sans donnée personnelle (`construireRapport`) + système, cadence (des
+//      nombres, sans identifiant de compte), les 20 dernières pannes par type, les files en nombres. L'APERÇU est rangé ;
+//      « Envoyer » envoie CET aperçu, tel quel, à la route existante (rapport-extension, rangée pour le propriétaire).
+//   8. LE NAVIGATEUR (`navcompat`) : ce qui marche, d'après les capacités MESURÉES (CAP, monde MAIN, Vinted qui répond),
+//      jamais d'après le seul nom ; le nom ne sert qu'à choisir le conseil quand une capacité manque.
+//   (5. la reprise après captcha : DÉJÀ seule sur preuve depuis la 5.520, décision de Julien du 3 déc. « tu ne me parles pas
+//    de bouton redémarrer » — rien n'est changé ici.)
+const COPIES_VUES = 'vrmCopiesVues';                    // { [id]: { origine, version, at } } — les AUTRES copies vues sur la page
+const COPIE_VUE_MS = 15 * 60000;
+const COPIE_ID_RE = /^[a-p]{32}$/;
+function copieDeMoi() {
+  let id = ''; try { id = String(chrome.runtime.id || ''); } catch (_) { id = ''; }
+  return { id, origine: origineInstallation(), version: CODE_VERSION };
+}
+// La règle (les deux copies la calculent, chacune de son côté, sur les mêmes trois champs) : vrai si `a` agit plutôt que `b`.
+function copieGagne(a, b) {
+  const rang = (c) => (c && c.origine === 'boutique' ? 1 : 0);
+  if (rang(a) !== rang(b)) return rang(a) > rang(b);
+  if (String(a.version) !== String(b.version)) return versionPlusRecente(a.version, b.version);
+  return String(a.id) < String(b.id);
+}
+function copieQuiAgit(moi, vues, t = Date.now()) {
+  const autres = Object.entries(vues && typeof vues === 'object' ? vues : {})
+    .filter(([id, c]) => COPIE_ID_RE.test(id) && id !== moi.id && c && Number(c.at) <= t + 60000 && t - Number(c.at) < COPIE_VUE_MS)
+    .map(([id, c]) => ({ id, origine: c.origine === 'boutique' ? 'boutique' : 'main', version: VERSION_RE.test(String(c.version || '')) ? String(c.version) : '0.0.0' }));
+  const devant = autres.filter((c) => !copieGagne(moi, c)).sort((x, y) => (copieGagne(x, y) ? -1 : 1));
+  return { agit: devant.length === 0, autre: devant[0] || null, n: autres.length };
+}
+let _copieMemo = null;
+async function copieEnRetrait() {
+  const t = Date.now();
+  if (_copieMemo && t - _copieMemo.at < 5000 && t >= _copieMemo.at) return _copieMemo.v;
+  let vues = {}; try { vues = (await chrome.storage.local.get(COPIES_VUES))[COPIES_VUES] || {}; } catch (_) { vues = {}; }
+  const moi = copieDeMoi();
+  const r = moi.id ? copieQuiAgit(moi, vues, t) : { agit: true, autre: null };
+  const v = r.agit ? null : r.autre;
+  _copieMemo = { at: t, v };
+  return v;
+}
+// content.js de CETTE copie a vu l'annonce d'une AUTRE copie sur la page (vinted.fr) : notée 15 min.
+async function noterCopieVue(d, sender) {
+  if (!sender || sender.id !== copieDeMoi().id || !sender.tab || !/^https:\/\/([a-z0-9-]+\.)*vinted\.(fr|com|it|de)\//i.test(String(sender.tab.url || ''))) return { ok: false };
+  const id = String((d && d.id) || '');
+  if (!COPIE_ID_RE.test(id) || id === copieDeMoi().id) return { ok: false };
+  const c = { origine: d.origine === 'boutique' ? 'boutique' : 'main', version: VERSION_RE.test(String(d.version || '')) ? String(d.version) : '0.0.0', at: Date.now() };
+  try {
+    const m = (await chrome.storage.local.get(COPIES_VUES))[COPIES_VUES] || {};
+    const avant = m[id] ? JSON.stringify([m[id].origine, m[id].version]) : '';
+    m[id] = c;
+    for (const k of Object.keys(m)) if (!(m[k] && Date.now() - Number(m[k].at) < COPIE_VUE_MS)) delete m[k];
+    await chrome.storage.local.set({ [COPIES_VUES]: m });
+    _copieMemo = null;
+    if (avant !== JSON.stringify([c.origine, c.version])) {
+      const rt = await copieEnRetrait();
+      noterDiag(rt ? 'copie_en_retrait' : 'copie_autre_vue');
+      logActivity(rt ? `⏸️ Une autre extension VRM (${rt.origine === 'boutique' ? 'Chrome Web Store' : 'installée à la main'}, ${rt.version}) agit dans ce navigateur : celle-ci se met en retrait. Supprime l’une des deux dans chrome://extensions.`
+        : '⚠️ Une autre extension VRM est installée dans ce navigateur : celle-ci agit, l’autre se met en retrait. Supprime l’ancienne dans chrome://extensions.');
+    }
+  } catch (_) { return { ok: false }; }
+  return { ok: true };
+}
+const PHRASE_RETRAIT = 'Une autre extension VRM agit dans ce navigateur : celle-ci est en retrait, rien n’est parti. Garde une seule VRM (chrome://extensions).';
+function refusRetrait(rt) { return { ok: false, code: 'retrait', rienParti: true, autre: rt ? { origine: rt.origine, version: rt.version } : null, error: PHRASE_RETRAIT }; }
+
+// ── 3. LES RÉGLAGES DE L'EXTENSION DANS LE COMPTE VRM ─────────────────────────────────────────────────────────────
+const REGLAGES_EXT_ID = 'vrm_reglages_ext';
+const REGLAGES_EXT_CLES = ['vrm_repub_choix', 'vrmRobot', 'vrmCartePortee'];
+const REGLAGES_EXT_META = 'vrmReglagesExtMeta';        // { [clé]: { at, h } } — la date de SA dernière modification ici
+const REGLAGES_EXT_OCTETS = 4000;
+const sigReglage = (v) => { try { return JSON.stringify(v === undefined ? null : v); } catch (_) { return ''; } };
+// Un changement LOCAL d'un réglage (le panneau l'écrit) : daté ici. Une valeur adoptée du compte porte déjà sa date (`h` égal).
+try {
+  chrome.storage.onChanged.addListener((ch, zone) => {
+    if (zone !== 'local' || !ch) return;
+    const cles = REGLAGES_EXT_CLES.filter((k) => ch[k]);
+    if (!cles.length) return;
+    (async () => {
+      let meta = {}; try { meta = (await chrome.storage.local.get(REGLAGES_EXT_META))[REGLAGES_EXT_META] || {}; } catch (_) { return; }
+      let change = false;
+      for (const k of cles) { const h = sigReglage(ch[k].newValue); if (!meta[k] || meta[k].h !== h) { meta[k] = { at: Date.now(), h }; change = true; } }
+      if (change) { try { await chrome.storage.local.set({ [REGLAGES_EXT_META]: meta }); } catch (_) {} setTimeout(() => { sansRejet(synchroReglagesExt('local'), 'reglages_ext'); }, 3000); }
+    })().catch(() => {});
+  });
+} catch (_) {}
+// La fusion, clé par clé (pure) : la date la plus récente gagne ; égalité ⇒ rien ne bouge ; une clé inconnue ou trop lourde tombe.
+function fusionReglagesExt(local, meta, serveur) {
+  const s = serveur && serveur.cles && typeof serveur.cles === 'object' ? serveur.cles : {};
+  const adopter = {}, pousser = {};
+  for (const k of REGLAGES_EXT_CLES) {
+    const l = local ? local[k] : undefined, m = meta && meta[k] ? meta[k] : null, sv = s[k] && typeof s[k] === 'object' ? s[k] : null;
+    const atL = m && Number(m.at) > 0 ? Number(m.at) : 0, atS = sv && Number(sv.at) > 0 ? Number(sv.at) : 0;
+    const okS = sv && sigReglage(sv.v).length <= REGLAGES_EXT_OCTETS;
+    if (okS && atS > atL) adopter[k] = { v: sv.v, at: atS };
+    else if (l !== undefined && atL > atS && sigReglage(l).length <= REGLAGES_EXT_OCTETS) pousser[k] = { v: l, at: atL };
+    else if (l !== undefined && !atL && !sv && sigReglage(l).length <= REGLAGES_EXT_OCTETS) pousser[k] = { v: l, at: Date.now() };   // un réglage d'avant cette version, jamais rangé : il part
+  }
+  return { adopter, pousser };
+}
+let _reglagesExtEnVol = null;
+function synchroReglagesExt(raison) {
+  if (_reglagesExtEnVol) return _reglagesExtEnVol;
+  _reglagesExtEnVol = (async () => {
+    const s = await authToken().catch(() => null);
+    if (!(s && s.user_id && s.access_token)) return { ok: false, code: 'sans-session' };
+    const rows = await sbGet(`app_data?id=eq.${REGLAGES_EXT_ID}&select=data`);
+    if (!Array.isArray(rows)) { noterDiag('reglages_ext_lecture_ratee'); return { ok: false, code: 'lecture' };   }   // une lecture ratée n'écrit RIEN
+    const serveur = rows[0] && rows[0].data && typeof rows[0].data === 'object' ? rows[0].data : null;
+    let local = {}, meta = {};
+    try { local = await chrome.storage.local.get(REGLAGES_EXT_CLES.concat(REGLAGES_EXT_META)); meta = local[REGLAGES_EXT_META] || {}; } catch (_) { return { ok: false, code: 'stockage' }; }
+    const { adopter, pousser } = fusionReglagesExt(local, meta, serveur);
+    const adoptes = Object.keys(adopter);
+    if (adoptes.length) {
+      const pose = {}, meta2 = Object.assign({}, meta);
+      for (const k of adoptes) { pose[k] = adopter[k].v; meta2[k] = { at: adopter[k].at, h: sigReglage(adopter[k].v) }; }
+      try { await chrome.storage.local.set(Object.assign({ [REGLAGES_EXT_META]: meta2 }, pose)); } catch (_) { return { ok: false, code: 'stockage' }; }
+      noterDiag('reglages_ext_adoptes');
+    }
+    let ecrit = null;
+    if (Object.keys(pousser).length) {
+      const cles = Object.assign({}, serveur && serveur.cles && typeof serveur.cles === 'object' ? serveur.cles : {});
+      for (const k of Object.keys(cles)) if (!REGLAGES_EXT_CLES.includes(k)) delete cles[k];
+      for (const k of Object.keys(pousser)) cles[k] = pousser[k];
+      ecrit = await supabaseUpsert('app_data', [{ id: REGLAGES_EXT_ID, data: { v: 1, cles, capturedAt: new Date().toISOString(), ver: CODE_VERSION } }], 'id').catch(() => false);
+      noterDiag(ecrit === true ? 'reglages_ext_ranges' : 'reglages_ext_ecriture_ratee');
+    }
+    return { ok: true, adoptes, pousses: Object.keys(pousser), ecrit, raison: String(raison || '') };
+  })().finally(() => { _reglagesExtEnVol = null; });
+  return _reglagesExtEnVol;
+}
+
+// ── 4. UN AUTRE OUTIL SUR LE MÊME COMPTE (signe observé dans les lectures complètes du dressing) ──────────────────
+const AUTRE_OUTIL_DRESSING = 'vrmAutreOutilDressing';   // { [uid]: { at, s: { [id]: signature } } } — la dernière lecture complète
+const AUTRE_OUTIL = 'vrmAutreOutil';                    // { [uid]: { at, n, vu } }
+const AUTRE_OUTIL_FENETRE_MS = 6 * 3600000, AUTRE_OUTIL_MIN = 2, AUTRE_OUTIL_REDIRE_MS = 30 * 864e5;
+function signatureAnnonce(it) {
+  if (!it || typeof it !== 'object') return '';
+  const p = it.price && typeof it.price === 'object' ? it.price.amount : it.price;
+  const t = String(it.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!t) return '';
+  return [t, String(p == null ? '' : p), String(it.brand_title || it.brand || '').toLowerCase(), String(it.size_title || it.size || '').toLowerCase()].join('|').slice(0, 300);
+}
+// Pure : combien d'annonces ont disparu puis réapparu sous un AUTRE identifiant (même signature) sans que VRM l'ait fait.
+function republieesSansVrm(avant, items, journalIds) {
+  const s0 = avant && avant.s && typeof avant.s === 'object' ? avant.s : {};
+  const maintenant = {}; for (const it of (Array.isArray(items) ? items : [])) { const id = String((it && it.id) || ''); if (/^\d{1,15}$/.test(id)) maintenant[id] = signatureAnnonce(it); }
+  const parties = Object.keys(s0).filter((id) => !(id in maintenant) && s0[id]);
+  const neuves = Object.keys(maintenant).filter((id) => !(id in s0) && maintenant[id]);
+  const vrm = journalIds instanceof Set ? journalIds : new Set();
+  const libres = new Map(); for (const id of neuves) { if (vrm.has(id)) continue; const k = maintenant[id]; libres.set(k, (libres.get(k) || 0) + 1); }
+  let n = 0;
+  for (const id of parties) { if (vrm.has(id)) continue; const k = s0[id]; if (libres.get(k) > 0) { libres.set(k, libres.get(k) - 1); n++; } }
+  return { n, sigs: maintenant };
+}
+async function idsRepublieesParVrm(uid) {
+  const ids = new Set();
+  try {
+    const j = (await chrome.storage.local.get(REPUB_JOURNAL))[REPUB_JOURNAL] || {};
+    for (const [cle, e] of Object.entries(j)) { const m = /^(\d{1,20})_(\d{1,15})$/.exec(cle); if (!m || m[1] !== String(uid)) continue; ids.add(m[2]); if (e && e.nouvelId) ids.add(String(e.nouvelId)); if (e && e.draftId) ids.add(String(e.draftId)); }
+    const att = (await chrome.storage.local.get(REPUB_ATTENTE))[REPUB_ATTENTE] || {};
+    for (const job of Object.values(att)) if (job && String(job.uid) === String(uid) && job.draftId) ids.add(String(job.draftId));
+  } catch (_) { return null; }
+  return ids;
+}
+async function observerAutreOutil(uid, items) {
+  const u = String(uid || '');
+  if (!/^\d{1,20}$/.test(u) || !Array.isArray(items)) return null;
+  const t = Date.now();
+  let dr = {}; try { dr = (await chrome.storage.local.get(AUTRE_OUTIL_DRESSING))[AUTRE_OUTIL_DRESSING] || {}; } catch (_) { return null; }
+  const avant = dr[u] && t - Number(dr[u].at) < AUTRE_OUTIL_FENETRE_MS && t >= Number(dr[u].at) ? dr[u] : null;
+  const vrm = await idsRepublieesParVrm(u);
+  if (vrm === null) return null;                         // journal illisible : aucun signe (pas su ≠ « un autre outil »)
+  const r = republieesSansVrm(avant, items, vrm);
+  dr[u] = { at: t, s: r.sigs };
+  try { await chrome.storage.local.set({ [AUTRE_OUTIL_DRESSING]: bornerRegistre(dr, 2 * 864e5, 20) }); } catch (_) {}
+  if (avant && r.n >= AUTRE_OUTIL_MIN) {
+    let m = {}; try { m = (await chrome.storage.local.get(AUTRE_OUTIL))[AUTRE_OUTIL] || {}; } catch (_) { m = {}; }
+    const deja = m[u] && t - Number(m[u].at) < AUTRE_OUTIL_REDIRE_MS;
+    if (!deja) {
+      m[u] = { at: t, n: r.n, vu: false };
+      try { await chrome.storage.local.set({ [AUTRE_OUTIL]: m }); } catch (_) {}
+      noterDiag('autre_outil_signe');
+      logActivity(`👀 ${r.n} annonces ont été republiées sans VRM sur ce compte : un autre outil (Vintex, Bleam…) agit peut-être. Deux outils ensemble doublent les actions ; c’est toi qui choisis.`);
+    }
+  }
+  return r.n;
+}
+async function autreOutilAMontrer() {
+  let m = {}; try { m = (await chrome.storage.local.get(AUTRE_OUTIL))[AUTRE_OUTIL] || {}; } catch (_) { return null; }
+  const t = Date.now();
+  const l = Object.entries(m).filter(([, x]) => x && !x.vu && t - Number(x.at) < AUTRE_OUTIL_REDIRE_MS).map(([uid, x]) => ({ uid, n: Number(x.n) || 0, at: Number(x.at) }));
+  return l.sort((a, b) => b.at - a.at)[0] || null;
+}
+async function autreOutilVu(uid) {
+  try { const m = (await chrome.storage.local.get(AUTRE_OUTIL))[AUTRE_OUTIL] || {}; if (m[String(uid)]) { m[String(uid)].vu = true; await chrome.storage.local.set({ [AUTRE_OUTIL]: m }); } return { ok: true }; } catch (_) { return { ok: false }; }
+}
+
+// ── 6. CE QU'IL RESTE POUR L'HEURE ─────────────────────────────────────────────────────────────────────────────
+async function resteHeure(uid) {
+  const u = String(uid || '');
+  if (!/^\d{1,20}$/.test(u)) return null;
+  const t = Date.now();
+  let c = null; try { c = await compterAction(u, ACTIONS_MAX_HEURE, 1, true); } catch (_) { c = null; }
+  let file = null, prochaine = null;
+  try {
+    const att = (await chrome.storage.local.get(REPUB_ATTENTE))[REPUB_ATTENTE] || {};
+    const jobs = Object.values(att).filter((j) => j && String(j.uid) === u);
+    file = jobs.length;
+    const dus = jobs.map((j) => Number(j.du)).filter((x) => Number.isFinite(x) && x > 0);
+    if (dus.length) prochaine = Math.max(t, Math.min(...dus));
+    const st = await lireEtatFavorisCarte();
+    if (st && st.actif && String(st.uid) === u) { file += 1; const p = Number(st.prochain); if (Number.isFinite(p) && p > 0) prochaine = prochaine ? Math.min(prochaine, Math.max(t, p)) : Math.max(t, p); }
+  } catch (_) { file = null; prochaine = null; }
+  if (!c || c.code === 'stockage' || c.code === 'tour') return { reste: null, max: null, reserve: RESERVE_GESTES, file, prochaine, at: t };
+  if (c.code === 'retrait') return { reste: null, max: null, reserve: RESERVE_GESTES, file, prochaine, retrait: true, at: t };
+  const max = Number.isFinite(Number(c.max)) ? Number(c.max) : null;
+  let reste = c.ok ? (max == null ? null : Math.max(0, max - (Number(c.n) || 0))) : 0;
+  let libre = null;
+  if (!c.ok) { libre = t + Math.max(0, Number(c.resteMs) || 0); if (file) prochaine = Math.max(prochaine || 0, libre); }
+  return { reste, max, reserve: RESERVE_GESTES, file, prochaine, libre, jour: c.code === 'plafond-jour', prudence: !!c.prudence, at: t };
+}
+async function heurePourPresence(comptes) {
+  const out = {};
+  for (const c of (Array.isArray(comptes) ? comptes : []).filter((x) => x && x.site === 'vinted').slice(0, 3)) {
+    const r = await avecDelai(resteHeure(c.id), 2500, null).catch(() => null);
+    if (r) out[c.id] = { r: r.reste, m: r.max, z: r.reserve, f: r.file, p: r.prochaine, ...(r.retrait ? { rt: 1 } : {}), ...(r.jour ? { j: 1 } : {}) };
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+// ── 8. LE NAVIGATEUR : CE QUI MARCHE, D'APRÈS LES CAPACITÉS MESURÉES ─────────────────────────────────────────────
+function marquesNavigateur() {
+  let brands = [], ua = '', brave = false;
+  try { brands = (navigator.userAgentData && Array.isArray(navigator.userAgentData.brands)) ? navigator.userAgentData.brands.map((b) => String(b.brand || '')) : []; } catch (_) {}
+  try { ua = String(navigator.userAgent || ''); } catch (_) {}
+  try { brave = !!(navigator.brave && typeof navigator.brave.isBrave === 'function'); } catch (_) {}
+  const nom = brave || brands.some((b) => /Brave/i.test(b)) ? 'Brave' : brands.some((b) => /Edge/i.test(b)) || /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) || brands.some((b) => /Opera/i.test(b)) ? 'Opera'
+    : /Vivaldi\//.test(ua) ? 'Vivaldi' : /Arc\//.test(ua) || brands.some((b) => /^Arc$/i.test(b)) ? 'Arc' : /Firefox\//.test(ua) ? 'Firefox' : brands.some((b) => /Google Chrome/i.test(b)) || /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Orion' : 'inconnu';
+  let majeure = null;
+  try { const b = (navigator.userAgentData && navigator.userAgentData.brands || []).find((x) => /Chromium/i.test(x.brand)); majeure = b ? Number(b.version) : null; } catch (_) {}
+  if (!(majeure > 0)) { const m = /Chrome\/(\d{2,3})\./.exec(ua); majeure = m ? Number(m[1]) : null; }
+  let os = 'inconnu';
+  try { const p = String((navigator.userAgentData && navigator.userAgentData.platform) || ''); os = /win/i.test(p) || /Windows/.test(ua) ? 'Windows' : /mac/i.test(p) || /Mac OS X/.test(ua) && !/iPhone|iPad/.test(ua) ? 'macOS' : /iPhone|iPad|iOS/.test(ua) ? 'iOS' : /Android/i.test(p + ua) ? 'Android' : /CrOS/.test(ua) || /Chrome OS/i.test(p) ? 'ChromeOS' : /Linux/i.test(p + ua) ? 'Linux' : 'inconnu'; } catch (_) {}
+  return { nom, majeure: Number.isFinite(majeure) && majeure > 0 ? majeure : null, os };
+}
+const NAV_RECOMMANDE = 120;
+// Le script de contenu a TOURNÉ dans cet onglet vinted.fr (son « moi » au chargement) : { [tabId]: at }. Un onglet chargé sans
+// lui = un bloqueur (boucliers de Brave, bloqueur de pub) ou un onglet ouvert avant l'installation (à recharger).
+const CONTENU_VU = 'vrmContenuVu';
+const CONTENU_ATTENTE_MS = 20000, CAPTE_ATTENTE_MS = 10 * 60000;
+function noterContenuVu(sender) {
+  const id = sender && sender.tab ? sender.tab.id : null;
+  if (!Number.isInteger(id) || (sender.frameId > 0)) return;
+  (async () => { const m = (await chrome.storage.local.get(CONTENU_VU))[CONTENU_VU] || {}; m[id] = Date.now(); await chrome.storage.local.set({ [CONTENU_VU]: bornerRegistre(m, 864e5, 40) }); })().catch(() => {});
+}
+// Pure : les EFFETS d'un bloqueur, mesurés. `onglets` (vinted.fr, chargés), `vus` (CONTENU_VU), `flux` (vrmFlux.vinted).
+//   · 'contenu' : un onglet chargé depuis plus de 20 s où le script de contenu n'a jamais tourné ;
+//   · 'capte'   : le script tourne depuis plus de 10 min, mais aucune lecture de Vinted n'est arrivée dans VRM depuis
+//                 (les requêtes de la page sont bloquées) ;
+//   · null : rien de bloqué vu (ou pas su).
+function effetsBloqueur(onglets, vus, flux, t, vieDuFond) {
+  const l = (Array.isArray(onglets) ? onglets : []).filter((o) => o && o.status === 'complete' && !o.discarded);
+  if (!l.length) return null;
+  const v = vus && typeof vus === 'object' ? vus : {};
+  // Un onglet sans « moi » alors que le fond vit depuis plus de 20 s : le script n'a pas tourné.
+  if (t - Number(vieDuFond || t) > CONTENU_ATTENTE_MS && l.every((o) => !(Number(v[o.id]) > 0))) return 'contenu';
+  const vu = Math.max(0, ...l.map((o) => Number(v[o.id]) || 0));
+  const ok = flux && Number(flux.okAt) > 0 ? Number(flux.okAt) : 0;
+  if (vu > 0 && t - vu > CAPTE_ATTENTE_MS && ok < vu) return 'capte';
+  return null;
+}
+let VIE_DU_FOND = Date.now();
+async function navigateurCompat() {
+  const m = marquesNavigateur();
+  const nav = await avecDelai(etatNavigateur(), 800, null).catch(() => null);
+  const indispo = nav && Array.isArray(nav.indispo) ? nav.indispo : [], remplace = nav && Array.isArray(nav.remplace) ? nav.remplace : [];
+  let flux = null; try { flux = ((await chrome.storage.local.get('vrmFlux')).vrmFlux || {}).vinted || null; } catch (_) { flux = null; }
+  const ok = (x) => (x ? 'ok' : 'non');
+  const lecture = CAP.cookies ? 'ok' : remplace.includes('cookies') ? 'partiel' : indispo.includes('cookies-passu') ? 'passu' : 'non';
+  // Vinted répond-il à ce navigateur ? Une lecture réussie après le dernier refus ⇒ oui ; jamais lu ⇒ « pas su ».
+  // Les lectures de Vinted arrivent-elles dans VRM ? Une arrivée vue ⇒ oui ; jamais vue ⇒ « pas su » (un refus de VRM n'est pas
+  //   une panne du navigateur : seul l'effet d'un bloqueur, plus bas, dit « non »).
+  const vintedRep = flux && Number(flux.okAt) > 0 ? 'ok' : 'passu';
+  // Les EFFETS d'un bloqueur (boucliers de Brave, bloqueur de pub), mesurés sur les onglets vinted.fr ouverts.
+  let onglets = null, vus = {};
+  try { onglets = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] }); } catch (_) { onglets = null; }
+  try { vus = (await chrome.storage.local.get(CONTENU_VU))[CONTENU_VU] || {}; } catch (_) { vus = {}; }
+  const bloque = onglets ? effetsBloqueur(onglets, vus, flux, Date.now(), VIE_DU_FOND) : null;
+  const items = [
+    { k: 'lecture', e: lecture },
+    { k: 'vinted', e: bloque === 'capte' ? 'non' : vintedRep },
+    { k: 'contenu', e: onglets === null || !onglets.length ? 'passu' : bloque === 'contenu' ? 'non' : 'ok' },
+    { k: 'pages', e: CAP.scripting && !CAP_MAIN_REFUSE ? 'ok' : 'non' },
+    { k: 'bordereaux', e: ok(CAP.downloads) },
+    { k: 'app', e: CAP.externe ? 'ok' : 'partiel' },
+    { k: 'fond', e: CAP.alarms ? 'ok' : 'partiel' },
+    { k: 'ia', e: (typeof globalThis.LanguageModel !== 'undefined' || (chrome && chrome.offscreen && typeof chrome.offscreen.createDocument === 'function')) ? 'ok' : 'non' },
+  ];
+  const essentiels = items.filter((x) => ['lecture', 'pages', 'vinted', 'contenu'].includes(x.k));
+  const manque = items.filter((x) => x.e === 'non' && x.k !== 'ia');
+  let conseil = null;
+  if (manque.length) {
+    if (!CAP.alarms && !CAP.cookies) conseil = 'iphone';
+    else if (bloque) conseil = m.nom === 'Brave' ? 'brave' : bloque === 'contenu' ? 'recharger' : 'bloqueur';
+    else if (m.majeure && m.majeure < NAV_RECOMMANDE) conseil = 'vieux';
+    else if (m.nom === 'Firefox') conseil = 'firefox';
+    else conseil = 'autre';
+  }
+  const verdict = essentiels.some((x) => x.e === 'non') ? 'non' : manque.length || essentiels.some((x) => x.e === 'partiel') ? 'partiel' : essentiels.some((x) => x.e === 'passu') ? 'passu' : 'ok';
+  return { nom: m.nom, majeure: m.majeure, os: m.os, items, verdict, conseil, bloque };
+}
+
+// ── 2. « PRÊTE ✓ » ─────────────────────────────────────────────────────────────────────────────────────────────
+async function preteEtat() {
+  const points = [];
+  const e = await avecDelai(etatConnexion(), 4000, null).catch(() => null);
+  points.push({ k: 'vrm', e: !e ? 'passu' : e.etat === 'connecte' ? 'ok' : (e.etat === 'renouvellement' || e.etat === 'pause') ? 'passu' : 'geste' });
+  let tabs = null; try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] }); } catch (_) { tabs = null; }
+  points.push({ k: 'onglet', e: tabs === null ? 'passu' : tabs.length ? 'ok' : 'geste' });
+  if (tabs && tabs.length) {
+    let dom = 'www.vinted.fr'; try { dom = new URL(tabs[0].url).hostname; } catch (_) {}
+    const uid = await avecDelai(compteConnecte(dom), 2000, null).catch(() => null);
+    if (!uid) points.push({ k: 'compte', e: 'geste', v: { quoi: 'connexion' } });
+    else {
+      const comptes = await getStoredAccounts({ ouNull: true }).catch(() => null);
+      const connu = Array.isArray(comptes) ? comptes.some((a) => a && String(a.vinted_user_id) === String(uid)) : null;
+      const nom = await loginDe(String(uid), { attendreMs: 600 }).catch(() => '');
+      points.push({ k: 'compte', e: connu === null ? 'passu' : connu ? 'ok' : 'geste', v: { nom: nom || '', quoi: connu ? '' : 'recharger' } });
+    }
+  } else points.push({ k: 'compte', e: 'passu' });
+  const maj = await avecDelai(etatMiseAJour(), 2500, null).catch(() => null);
+  const depassee = !!(maj && Array.isArray(maj.depassees) && maj.depassees.length);
+  points.push({ k: 'version', e: !maj || !maj.servie ? 'passu' : (maj.nouvelle || depassee) ? 'geste' : 'ok', v: { installee: maj ? maj.installee : CODE_VERSION, servie: maj ? maj.servie : null, origine: maj ? maj.origine : origineInstallation() } });
+  const nc = await navigateurCompat().catch(() => null);
+  points.push({ k: 'navigateur', e: !nc ? 'passu' : nc.verdict === 'ok' ? 'ok' : nc.verdict === 'passu' ? 'passu' : 'geste', v: nc || null });
+  const rt = await copieEnRetrait().catch(() => null);
+  points.push({ k: 'seule', e: rt ? 'geste' : 'ok', v: rt ? { origine: rt.origine, version: rt.version } : null });
+  const pret = points.every((p) => p.e === 'ok');
+  return { ok: true, pret, points, at: Date.now(), version: CODE_VERSION };
+}
+
+// ── 7. LE DIAGNOSTIC (aperçu rangé, puis envoi de CET aperçu) ──────────────────────────────────────────────────────
+const DIAG_APERCU = 'vrmDiagApercu';
+const DIAG_APERCU_MS = 15 * 60000;
+async function construireDiagnostic() {
+  const corps = await construireRapport();
+  const m = marquesNavigateur();
+  corps.os = m.os;
+  corps.majeure = m.majeure;
+  // La cadence de chaque compte de l'onglet, en NOMBRES (aucun identifiant de compte ne part).
+  const cad = [];
+  try {
+    const comptes = await avecDelai(distComptesOuverts(), 2500, []).catch(() => []);
+    for (const c of comptes.filter((x) => x && x.site === 'vinted').slice(0, 3)) {
+      const x = await cadenceCompte(c.id).catch(() => null);
+      if (x) cad.push({ actionsHeure: Number(x.actionsHeure) || 0, favorisHeure: Number(x.favorisHeure) || 0, parJour: Number(x.parJour) || 0, pauseMin: Number(x.pauseMin) || 0, pauseMax: Number(x.pauseMax) || 0 });
+    }
+  } catch (_) {}
+  corps.cadence = cad;
+  // Les 20 dernières pannes, comptées PAR TYPE (l'étiquette technique, déjà passée par la liste blanche).
+  const pannes = {};
+  for (const e of (Array.isArray(corps.erreurs) ? corps.erreurs : []).slice(-20)) { const k = etiquetteRapport(e && e.k); pannes[k] = (pannes[k] || 0) + 1; }
+  corps.pannesParType = pannes;
+  let planifiees = 0; try { planifiees = Object.keys((await chrome.storage.local.get(REPUB_ATTENTE))[REPUB_ATTENTE] || {}).length; } catch (_) {}
+  corps.files = Object.assign({}, corps.files, { miseEnLigne: planifiees });
+  const rt = await copieEnRetrait().catch(() => null);
+  corps.copie = rt ? 'retrait' : 'seule';
+  corps.diagnostic = true;
+  return corps;
+}
+async function diagApercu() {
+  const corps = await construireDiagnostic();
+  try { await chrome.storage.local.set({ [DIAG_APERCU]: { at: Date.now(), corps } }); } catch (_) { return { ok: false, code: 'stockage' }; }
+  return { ok: true, corps };
+}
+async function diagEnvoyer() {
+  let a = null; try { a = (await chrome.storage.local.get(DIAG_APERCU))[DIAG_APERCU] || null; } catch (_) { a = null; }
+  if (!a || !a.corps || !(Date.now() - Number(a.at) < DIAG_APERCU_MS)) return { ok: false, code: 'apercu', raison: 'Regarde d’abord l’aperçu.' };
+  const session = await authToken().catch(() => null);
+  if (!session || !session.access_token) return { ok: false, code: 'sans-session', raison: 'Connecte d’abord l’extension à VRM.' };
+  try {
+    const r = await fetch(RAPPORT_API, { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(a.corps), signal: signalDelai(12000) });
+    if (r && r.ok) { try { await chrome.storage.local.remove(DIAG_APERCU); } catch (_) {} noterDiag('diagnostic_envoye'); return { ok: true, at: a.corps.at }; }
+    if (r && r.status === 429) return { ok: false, code: 'trop' };
+    return { ok: false, code: 'refus' };
+  } catch (_) { return { ok: false, code: 'reseau' }; }
+}
+
+// Les messages (la fenêtre de l'icône, `vrm-pratique` ; content.js, `vrm-copie`).
+function pratiqueMessage(msg, sender, sendResponse) {
+  const a = String((msg && msg.action) || '');
+  const fin = (p) => { Promise.resolve(p).then(sendResponse, () => sendResponse({ ok: false })); return true; };
+  if (msg.from === 'vrm-copie') {
+    if (a === 'moi') { noterContenuVu(sender); sendResponse(Object.assign({ ok: true }, copieDeMoi())); return true; }
+    if (a === 'vue') return fin(noterCopieVue(msg, sender));
+    return false;
+  }
+  // La fenêtre de l'icône seulement (une page de l'extension : pas d'onglet de site).
+  if (!sender || sender.id !== copieDeMoi().id || (sender.tab && !/^chrome-extension:|^moz-extension:|^safari-web-extension:/.test(String(sender.tab.url || sender.url || '')))) { sendResponse({ ok: false }); return true; }
+  if (a === 'prete') return fin(preteEtat());
+  if (a === 'navigateur') return fin(navigateurCompat());
+  if (a === 'resteHeure') return fin((async () => { const c = await avecDelai(distComptesOuverts(), 2500, []).catch(() => []); const v = c.find((x) => x && x.site === 'vinted'); return v ? Object.assign({ ok: true, compte: v.nom || '' }, await resteHeure(v.id)) : { ok: true, aucun: true }; })());
+  if (a === 'autreOutil') return fin(autreOutilAMontrer().then((x) => ({ ok: true, signe: x })));
+  if (a === 'autreOutilVu') return fin(autreOutilVu(msg.uid));
+  if (a === 'diagApercu') return fin(diagApercu());
+  if (a === 'diagEnvoyer') return fin(diagEnvoyer());
+  if (a === 'copie') return fin(copieEnRetrait().then((rt) => ({ ok: true, retrait: rt })));
+  sendResponse({ ok: false });
+  return true;
+}
+try { chrome.runtime.onInstalled.addListener((d) => { setTimeout(() => { sansRejet(synchroReglagesExt('installation'), 'reglages_ext'); }, 5000); }); } catch (_) {}

@@ -64,6 +64,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Extensión: cada fallo explicado', 'Qué salió, qué hacer; si Vinted cambia, se detiene.'],
     it: ['Estensione: ogni errore spiegato', 'Cosa è partito, cosa fare; Vinted cambia, si ferma.'],
     de: ['Erweiterung: jeder Fehler erklärt', 'Was gesendet wurde, was tun; ändert sich Vinted, stoppt sie.'],
+  'extension-prete': {
+    en: ['The extension says if it’s ready', 'N more actions this hour, queued, next around…'],
+    es: ['La extensión dice si está lista', 'N acciones más esta hora, en cola, la próxima hacia…'],
+    it: ['L’estensione dice se è pronta', 'Ancora N azioni quest’ora, in coda, prossima verso…'],
+    de: ['Die Erweiterung sagt, ob sie bereit ist', 'Noch N Aktionen diese Stunde, Warteschlange, nächste gegen…'],
   },
   'ia-reponses': {
     en: ['AI replies to buyers', 'Trial first: you see everything, nothing is sent.'],
