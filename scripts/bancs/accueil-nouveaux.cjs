@@ -239,7 +239,10 @@ async function scenarioV(nav, W, theme) {
 
 async function scenarioN(nav, W, theme) {
   const sombre = theme === 'sombre', T = `[N ${W}px ${theme}]`;
-  const base = { lignes: [MAIN({ vrm_parcours: PARCOURS('vinted'), vrm_bilan_minute: { vu: iso(0), fin: 'fini' } }), VENTES], comptes: COMPTE, notif: 'denied' };
+  // (23 déc.) La visite de Ma journée (n° 136, src/accueilReste/visiteEcrans.js) part seule la première fois et couvre la page :
+  // ce scénario joue un compte qui a quitté le parcours (« Plus tard » ou la fin notent « journee » vue, App.jsx) — la base le
+  // dit comme l'app l'écrit. Sans cela le voile de la visite prenait le clic « Suivre » (N2 n'était jamais joué).
+  const base = { lignes: [MAIN({ vrm_parcours: PARCOURS('vinted'), vrm_bilan_minute: { vu: iso(0), fin: 'fini' }, vrm_aides_accueil: { v: 1, vues: { journee: iso(0) } } }), VENTES], comptes: COMPTE, notif: 'denied' };
   const o = await ouvrir(nav, { W, sombre, base, init: { banc_ext: 'connectee' } });
   await o.pg.waitForTimeout(3500);
   dit(await o.pg.evaluate(() => window.__demandesNotif) === 0 && !(await o.pg.$('[data-feuille-notifs]')), `${T} N1 rien au démarrage`);

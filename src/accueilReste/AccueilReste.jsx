@@ -29,6 +29,7 @@ import './accueil-reste.css';
 import { BoutonBase } from '../composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const FEUILLES = '[aria-modal="true"], .vrm-visite, .vrm-bienvenue, .vrm-menu-voile, .vrm-garde-feuille, .vrm-conseil-bulle, [data-parcours], [data-configuration-ouverte]';
+const FEUILLE_PAR_DESSUS = '[aria-modal="true"]:not(.vrm-visite *), .vrm-bienvenue, [data-parcours], [data-configuration-ouverte]';
 const feuilleOuverte = () => { try { return !!document.querySelector(FEUILLES); } catch (_) { return false; } };
 const Chevron = () => <svg className="vrm-ar-chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5L6.5 7l-5 5.5" /></svg>;
 const Croix = () => <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>;
@@ -101,7 +102,7 @@ export function VisiteEcranHote({ tab, z = 20000, arrivee = false }) {
     // feuille, aucun geste urgent, au moins un bouton présent.
     const t = setTimeout(() => {
       if (!visiteAuto(lireAides(OUTILS.load('vrm_aides_accueil', null)), ecran, { ...ctx, feuilleOuverte: feuilleOuverte(), urgent: gesteUrgent() })) return;
-      setEnCours({ ecran, etapes: etapesVisite(ecran, tr), cle: Date.now() });
+      setEnCours({ ecran, etapes: etapesVisite(ecran, tr), cle: Date.now(), auto: true });
     }, 2200);
     return () => clearTimeout(t);
   }, [ecran, aides, enCours, arrivee]);
@@ -115,6 +116,14 @@ export function VisiteEcranHote({ tab, z = 20000, arrivee = false }) {
     window.addEventListener('vrm:visite-ecran', f);
     return () => window.removeEventListener('vrm:visite-ecran', f);
   }, [ecran]);
+  // (23 déc., train app 6 — banc accueil-nouveaux V) Partie SEULE, la visite s'efface (sans être notée vue : elle reviendra à une
+  // prochaine ouverture) dès qu'une vraie feuille s'ouvre — le bilan en une minute arrivait APRÈS elle et restait dessous,
+  // « Suivant » inatteignable. Un seul accueil à la fois ; celle qu'il a demandée (« ? », Paramètres) reste.
+  React.useEffect(() => {
+    if (!enCours || !enCours.auto) return undefined;
+    const t = setInterval(() => { try { if (document.querySelector(FEUILLE_PAR_DESSUS)) setEnCours(null); } catch (_) {} }, 400);
+    return () => clearInterval(t);
+  }, [enCours]);
   if (!enCours) return null;
   return <VisiteBulles key={enCours.cle} ecran={enCours.ecran} etapes={enCours.etapes} z={z}
     onTerminer={(raison) => { const ec = enCours.ecran; setEnCours(null); if (raison !== 'rien') ecrire((r) => noterVisiteVue(r, ec)); }} />;

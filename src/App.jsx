@@ -18896,6 +18896,17 @@ function suffixeBadgeNav(t, badges) {
   return v === true ? ' · nouveau' : '';
 }
 function useEcransVusTick() { const [, maj] = React.useReducer((x) => x + 1, 0); React.useEffect(() => abonnerEcransVus(maj), []); }
+// (23 déc., train app 6 — banc accueil-nouveaux V6) Depuis « VRM natif » (19 nov.), la barre du bas, la colonne et le Menu ne
+// dessinaient plus « Nouveau » (n° 138) : seule la feuille du profil passait par `BadgeNav`. Même règle (src/ecransVus.js) : un
+// écran jamais ouvert par un compte NEUF porte « Nouveau », jamais à la place d'un nombre ni d'un point déjà posé ; sinon les
+// nouveautés captées (`DiodeNouveaux`, 21 déc.). Barre du bas : un point (la place est petite) ; ailleurs : le mot.
+function NouveauEcranOuDiode({ ecran, cle, dejaN = null, point = false, place }) {
+  useEcransVusTick();
+  if (!point && !(typeof dejaN === 'number' && dejaN > 0) && ecranNouveau(ecran)) return place === 'barre'
+    ? <><span className="vrm-nav-nouveau-point" data-nav-nouveau={cle} aria-hidden="true"/><span className="vrm-sr-seul"> · {tr('nouveaux.badge')}</span></>
+    : <span className="vrm-nav-nouveau" data-nav-nouveau={cle}>{tr('nouveaux.badge')}</span>;
+  return <DiodeNouveaux ecran={ecran} dejaN={dejaN} place={place}/>;
+}
 function BadgeNav({ t, badges, place }) {
   useEcransVusTick();
   if (!badges || t.vue) return null;
@@ -19655,7 +19666,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
   const actif = (cle) => cle === tab || (cle === 'compta' && tab === 'dashboard');
   const tuile = (id, extra = {}) => { const t = ENTREE_NAV(id); if (!t) return null; const v = badges ? badges[cleEntree(t)] : undefined;
     return { cle: id, libelle: t.label, icone: <NavigationIcon item={t} size={taille}/>, pastille: typeof v === 'number' && v > 0 ? v : undefined, point: v === true || undefined,
-      libellePastille: typeof v === 'number' && v > 0 ? tr('menu.aFaire', { n: v }) : '', actif: actif(id), nouveaux: <DiodeNouveaux ecran={id} dejaN={typeof v === 'number' ? v : null}/>,   // (21 déc.) les nouveautés captées
+      libellePastille: typeof v === 'number' && v > 0 ? tr('menu.aFaire', { n: v }) : '', actif: actif(id), nouveaux: <NouveauEcranOuDiode ecran={id} cle={id} dejaN={typeof v === 'number' ? v : null} point={v === true}/>,   // (21 déc.) les nouveautés captées
       // (9 déc.) À l'ordinateur, l'onglet principal déjà ouvert retouché dans la barre latérale : remonter (même geste que la barre du bas).
       onChoisir: () => { if (ordi && actif(id) && ONGLETS_RETOUCHE.has(id)) { retoucherOnglet(id); return; } revenirSurOnglet(); ouvrirEntree(t, setTab); }, attrs: { 'data-nav-entree': id, 'data-n-plus-entree': id }, ...extra }; };
   const n = automatisationsActives(load);
@@ -19987,7 +19998,7 @@ function BottomBar({tab,setTab,sites,badges}) {
   const ongletsNatifs=ORDRE_NATIF.map(id=>entreeOnglet(id)).filter(Boolean).map(t=>{
     const cle=t.onglet||t.id;
     const n=t.id===ID_PAIRES||t.site?0:nb(t.id);
-    return { cle, libelle:t.court||t.label, icone:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', nouveaux:n?null:<DiodeNouveaux ecran={t.id} place="barre"/>, attrs:{ 'data-nav-entree':cle, 'data-nav-cible':t.id===ID_PAIRES?'annonces':t.id } }; });
+    return { cle, libelle:t.court||t.label, icone:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', nouveaux:n?null:<NouveauEcranOuDiode ecran={t.id} cle={cle} place="barre"/>, attrs:{ 'data-nav-entree':cle, 'data-nav-cible':t.id===ID_PAIRES?'annonces':t.id } }; });
   if(barreChoisie.plus) ongletsNatifs.push({ cle:ID_PLUS, libelle:tr('onglets.plus'), icone:<Icon name="more" size={24}/>, attrs:{ 'data-nav-entree':ID_PLUS, 'data-n-onglet-plus-liste':'' } });
   // (4 déc. soir, Julien : « mets le + en haut de la page à côté du Scan ») La barre du bas = 5 onglets égaux, SANS « + » ; le « + »
   // (même geste `basculerNouveau`) est en HAUT, à côté du Scan (BoutonNouveauHaut). `nvOuvert` reste lu pour lui.

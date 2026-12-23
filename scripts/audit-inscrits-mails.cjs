@@ -142,6 +142,20 @@ function cablage() {
   const fautes = [...(await controles(IN)), ...cablage()];
   for (const x of fautes) console.error('❌ ' + x);
   let rouge = fautes.length;
+  // (23 déc., train app 6) « L'offre est-elle ouverte ? » lit le MÊME prix que le paiement (api/compte.js `lirePrixPro`) :
+  // `STRIPE_PRIX_PRO` sinon `CLE_PRIX_PRO`, la clé exacte ; jamais l'ancienne `STRIPE_PRICE_LOOKUP` (prix archivés, encore posée
+  // en production). Juger le code sans ses commentaires ; preuve : l'ancienne lecture remise ⇒ rouge.
+  const regleCle = (code) => { const c = code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1'); const m = c.match(/export async function offreOuverteReelle\(\)[\s\S]*?\n}\n/); const corps = m ? m[0] : '';
+    return !/STRIPE_PRICE_LOOKUP/.test(c) && /process\.env\.STRIPE_PRIX_PRO[^\n]*\|\|\s*CLE_PRIX_PRO/.test(corps) && /p\.lookup_key\s*!==\s*cle/.test(corps) && /import \{ CLE_PRIX_PRO \} from '\.\/plan-regle\.js'/.test(c); };
+  {
+    const code = fs.readFileSync(path.join(RACINE, 'api/_lib/inscrits-mails.js'), 'utf8');
+    if (!regleCle(code)) { console.error('❌ offreOuverteReelle ne lit pas le prix du paiement (STRIPE_PRIX_PRO || CLE_PRIX_PRO, clé exacte)'); rouge++; }
+    else console.log('✓ offreOuverteReelle lit le prix du paiement (vrm_toutes_mensuel), jamais STRIPE_PRICE_LOOKUP');
+    const mutee = code.replace(/const cle = String\(process\.env\.STRIPE_PRIX_PRO \|\| ''\)\.trim\(\) \|\| CLE_PRIX_PRO;/, "const cle = process.env.STRIPE_PRICE_LOOKUP || 'vrm_solo_mensuel';");
+    const mutee2 = code.replace(' || (!/^price_/.test(cle) && p.lookup_key !== cle)', '');
+    if (mutee === code || mutee2 === code || regleCle(mutee) || regleCle(mutee2)) { console.error('❌ la règle du prix lu ne rougit pas sur l’ancienne lecture'); rouge++; }
+    else console.log('✓ prouvé : l’ancienne clé, ou une clé non vérifiée, est vue');
+  }
   if (!rouge) console.log('✅ N1–N7 : jamais à un abonné, une seule fois, désinscrit écarté, aucun chiffre inventé, à qui jamais, calendrier, câblage');
   if (!process.argv.includes('--sans-preuve')) {
     const src = fs.readFileSync(path.join(RACINE, 'api/_lib/inscrits-mails.js'), 'utf8');
