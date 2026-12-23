@@ -38,7 +38,7 @@ const MUTATIONS = [
   // (23 déc., train app 6) 11 mutations ré-ancrées sur le code actuel (9,99 / 19,99 / 24,99 €, plateformeDansOffre à 3 offres) : leur texte
   // visé n'existait plus, elles ne tournaient pas.
   // (23 déc.) les comptes de l'offre à 9,99 €
-  ['9,99 € dit « comptes illimités » (résumé fr)', 'src/i18n/langues/fr-accueil.js', '"offres.court.extension": " · une plateforme, sans IA, {n} comptes",', '"offres.court.extension": " · une plateforme, sans IA, comptes illimités",'],
+  ['9,99 € dit « comptes illimités » (résumé fr)', 'src/i18n/langues/fr-accueil.js', '"offres.court.extension": " · automatisations sans limite, {n} comptes",', '"offres.court.extension": " · automatisations sans limite, comptes illimités",'],
   ['9,99 € dit « unlimited accounts » (accueil en)', 'src/i18n/langues/en-accueil.js', '"offres.inclus.comptesJusqua": "Up to {n} Vinted accounts",', '"offres.inclus.comptesJusqua": "Unlimited Vinted accounts",'],
   ['9,99 € : ligne « comptes illimités »', 'src/abonnement/offresInclus.js', "    ['offres.inclus.comptesJusqua', { n: L.comptesVinted }],", "    ['offres.inclus.comptesIllimites', {}],"],
   ['CGV : 9,99 € comptes illimités', 'public/legal/cgv.html', 'pour <b>jusqu’à 5 comptes</b> sur cette plateforme', 'pour <b>des comptes illimités</b> sur cette plateforme'],
@@ -57,7 +57,7 @@ const MUTATIONS = [
   ['CRM eBay ouvert à tous', 'api/ebay.js', "droitsDuPlan(pCrm.plan).crm !== true", "false"],
   ['compta rouverte à 9,99 €', 'api/_lib/plan-regle.js', '  compta: PLAN_PRO,', '  compta: PLAN_EXTENSION,'],
   ['totaux montrés à 9,99 € dans le tableau des offres', 'src/abonnement/offresInclus.js', "    ['compta', ...OFFRES_VENDUES.map((c) => (L[c].compta ? oui : non))],", "    ['compta', ...OFFRES_VENDUES.map((c) => (c !== 'gratuit' ? oui : non))],"],
-  ['9,99 promet la compta sans dire 19,99 (accueil fr)', 'src/i18n/langues/fr-accueil.js', 'totaux, analyses et comptabilité à partir de 19,99 €. Sans IA, CRM ni Kops."', 'totaux, analyses et comptabilité compris. Sans IA, CRM ni Kops."'],
+  ['9,99 promet la compta sans dire 19,99 (accueil fr)', 'src/i18n/langues/fr-accueil.js', 'totaux, analyses et comptabilité à partir de 19,99 €. Sans IA, CRM ni bots d’achat."', 'totaux, analyses et comptabilité compris. Sans IA, CRM ni bots d’achat."'],
   ['CGV : la compta rendue à 9,99 €', 'public/legal/cgv.html', 'Elle ne comprend <b>ni les totaux, ni les analyses, ni la comptabilité</b>', 'Elle comprend <b>les totaux, les analyses et la comptabilité</b>'],
   ['porte des écrans d’argent toujours ouverte', 'src/abonnement/comptaOffre.js', "  return fonctionFermeeIci('compta', abo) ? 'ferme' : 'ouvert';", "  return 'ouvert';"],
   ['Statistiques montées sans porte', 'src/App.jsx', "{tab==='dashboard'&&platSub!=='prix'&&!etatStats&&<PorteArgent tab={tab}><GardeEcran nom=\"dashboard\">", "{tab==='dashboard'&&platSub!=='prix'&&!etatStats&&<GardeEcran nom=\"dashboard\">"],
@@ -76,7 +76,7 @@ const MUTATIONS = [
   ['bordereau soumis aux places', 'api/_lib/offres-serveur.js', "plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {", "plateformeDe(site) === 'vinted') {"],
   ['9,99 € : Stock flouté', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };", "  if (plan === 'extension' && !e.lectureSeule) return { actif: tab === 'stock', raison: 'extension' };"],
   ['app : zones de l’Extension jamais gardées', 'src/App.jsx', "      if (zoneNette) racine.querySelectorAll(zoneNette).forEach(", "      if (false) racine.querySelectorAll(zoneNette).forEach("],
-  ['tarifs : plus de ligne « offres acceptées »', 'src/tarifs/Tarifs.jsx', "    ['offres', ...OFFRES_VENDUES.map(", "    ['offresX', ...OFFRES_VENDUES.map("],
+  ['tarifs : plus de ligne « offres acceptées »', 'src/abonnement/catalogueOffres.js', "L('offresAccepter', 'favoris', 'offre',", "L('offresAccepterX', 'favoris', 'offre',"],   // (23 déc.) le tableau de /tarifs est le comparatif commun
   ['tarifs : l’essai redit dans le haut', 'src/tarifs/Tarifs.jsx', '          <p className="vt-surtitre">', '          <p data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p><p className="vt-surtitre">'],
   // (21 déc. soir) Leboncoin, Vestiaire, eBay : Tout VRM seul ; le filigrane ; l'essai d'une source ; le dégradé à sa place.
   ['Leboncoin pour toutes les offres', 'api/_lib/plan-regle.js', "  return !!L && (L.plateformes === 'toutes' || p === 'vinted');", '  return !!L;'],
@@ -89,7 +89,7 @@ const MUTATIONS = [
   ['essai : 7 jours en dur', 'src/abonnement/OffresVitrine.jsx', ': Number(ESSAI_JOURS_PUBLIC); };', ': 7; };'],
   ['dégradé des offres sur un autre écran', 'src/tarifs/tarifs.css', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }', '.vt *, .vt *::before, .vt *::after { box-sizing: border-box; }\n.vt-h1 { color: #22D3EE; }'],
   ['dégradé hors portée dans son fichier', 'src/abonnement/choixForfait.css', '[data-offres-vtools] .vf-mot {', '.vf-mot {'],
-  ['tarifs : plus de ligne Leboncoin, Vestiaire, eBay', 'src/tarifs/Tarifs.jsx', "    ['plateformes', ...OFFRES_VENDUES.map(", "    ['plateformesX', ...OFFRES_VENDUES.map("],
+  ['tarifs : plus de ligne Leboncoin, Vestiaire, eBay', 'src/abonnement/catalogueOffres.js', "L('plateformes', 'comptes', 'plateformes', { plateformes: true }),", "L('plateformesX', 'comptes', 'plateformes', { plateformes: true }),"],
   ['filigrane : revient au lien nu', 'src/abonnement/LigneFiligraneOffre.jsx', "<ProposerOffre raison=\"filigrane\"", "<a className=\"sb-lien\" href=\"?tab=settings\">{tr('offres.passer')}</a><X raison=\"filigrane\""],
   ['deux cartes par écran', 'src/abonnement/ProposerOffre.jsx', "return !inscrite || montees.length === 0 || montees[0] === id.current;", "return true;"],
   // (22 déc., train ext 11) le texte visé suit le code actuel (la carte a pris `compact`, lot apercu-tout-flou) ; elle doit rougir encore.

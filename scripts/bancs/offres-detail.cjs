@@ -13,6 +13,8 @@ require('./_porte-banc.cjs');
 //   D5 une ligne se touche (≥ 44 px) et déplie son détail ;
 //   D6 24,99 € « Bientôt » (eBay pas ouvert aux clients), 19,99 € « Recommandé » ;
 //   D7 aucune erreur JS ; rien ne déborde.
+//   P  Paramètres → Abonnement (faux serveur, aucun Stripe) : « Comparer en détail » ouvre le même comparatif, 24,99 €
+//      « Bientôt » d'après la réponse du serveur, mêmes cases ; cartes sans ligne « Kops » ni « l'extension ».
 //  `BANC_CAPTURES=dossier` range les captures (à REGARDER, §6.2). `LARGEURS=390,1512` `THEMES=clair,sombre`.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -86,6 +88,37 @@ const srv = http.createServer((q, r) => {
       await pg.locator('[data-comparatif-offres]').screenshot({ path: path.join(CAPTURES, `comparatif-${W}-${theme}.png`) }).catch((e) => dit(false, `${T} capture`, e.message));
       await pg.evaluate(() => window.scrollTo(0, 0));
       await pg.locator('.vt-offres').screenshot({ path: path.join(CAPTURES, `cartes-${W}-${theme}.png`) }).catch(() => {});
+      await ctx.close();
+    }
+    // ── P : Paramètres → Abonnement ──
+    const SESSION = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: '11111111-2222-3333-4444-555555555555', email: 'vendeuse@exemple.test' } };
+    const ABO = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prixConforme: true, statut: null, finPeriode: null, annuleFinPeriode: false, peutGerer: false, actif: false, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: true, essaiJours: 3, plan: 'gratuit',
+      offres: { extension: { ouvert: true }, pro: { ouvert: true }, illimite: { ouvert: false, bientot: true } } };
+    for (const W of LARGEURS) for (const theme of THEMES) {
+      const T = `[P ${W} ${theme}]`; const tel = W < 700;
+      const ctx = await nav.newContext({ viewport: { width: W, height: tel ? 844 : 950 }, isMobile: tel, hasTouch: tel, colorScheme: theme === 'sombre' ? 'dark' : 'light', locale: 'fr-FR' });
+      const pg = await ctx.newPage();
+      const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
+      await pg.addInitScript(({ s, sombre }) => { try { localStorage.setItem('vrm_langue', 'fr'); localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 })); const t = new Date().toISOString(); localStorage.setItem('vrm_parcours_plus_tard', JSON.stringify({ extension: t, emails: t, vinted: t, premiere: t, configuration: t })); } catch (_) {} }, { s: SESSION, sombre: theme === 'sombre' });
+      await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
+      await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
+      await pg.route('**/rest/v1/**', (r) => r.request().method() === 'GET' ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '0-0/0' }, body: '[]' }) : r.fulfill({ status: 201, contentType: 'application/json', body: '[]' }));
+      await pg.route('**/api/**', (r) => { const u = r.request().url(); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(/mode=abonnement/.test(u) ? ABO : { ok: true }) }); });
+      await pg.goto(`http://localhost:${PORT}/?tab=settings&vue=abonnement`, { waitUntil: 'domcontentloaded' });
+      const b = await pg.waitForSelector('[data-forfait-comparer]', { timeout: 25000 }).catch(() => null);
+      dit(!!b, `${T} P1 Paramètres → Abonnement : « Comparer en détail »`);
+      if (!b) { await pg.screenshot({ path: path.join(CAPTURES, `parametres-${W}-${theme}-ko.png`) }); await ctx.close(); continue; }
+      const cartes = await pg.evaluate(() => [...document.querySelectorAll('[data-inclus-ligne]')].map((x) => x.innerText));
+      await b.scrollIntoViewIfNeeded(); await b.click(); await pg.waitForTimeout(500);
+      const m = await pg.evaluate(() => { const r = document.querySelector('[data-forfait-table] [data-comparatif-offres]'); if (!r) return null; return { n: r.querySelectorAll('[data-ligne-offre]').length, bientot: !!r.querySelector('.oc-entete [data-oc-offre="illimite"][data-bientot]'), cases: [...r.querySelectorAll('[data-ligne-offre]')].map((l) => [l.getAttribute('data-ligne-offre'), [...l.querySelectorAll('[data-oc-offre]')].map((c) => c.getAttribute('data-valeur'))]), deborde: document.documentElement.scrollWidth - window.innerWidth }; });
+      const ecarts = m ? m.cases.filter(([id, v]) => JSON.stringify(v) !== JSON.stringify(C.OFFRES_VENDUES.map((o) => attendu[id] && attendu[id][o]))).map(([id]) => id) : ['absent'];
+      dit(m && m.n >= 40 && m.bientot && ecarts.length === 0 && m.deborde <= 1, `${T} P2 le même comparatif (${m && m.n} lignes), 24,99 € « Bientôt » d’après le serveur, cases = la règle, rien ne déborde`, JSON.stringify({ ecarts, m: m && { n: m.n, b: m.bientot, d: m.deborde } }));
+      const f = cartes.filter((t) => /\bkops\b/i.test(t) || /^\s*l[’']extension\b/i.test(t));
+      dit(cartes.length >= 20 && f.length === 0, `${T} P3 les cartes (${cartes.length} lignes) : aucune ligne « Kops » ni « l’extension »`, f.join(' | '));
+      dit(erreurs.length === 0, `${T} P4 aucune erreur JS`, erreurs.join(' | '));
+      await pg.locator('[data-forfait-table]').screenshot({ path: path.join(CAPTURES, `parametres-comparatif-${W}-${theme}.png`) }).catch(() => {});
+      await pg.evaluate(() => window.scrollTo(0, 0));
+      await pg.locator('[data-forfait-piste]').screenshot({ path: path.join(CAPTURES, `parametres-cartes-${W}-${theme}.png`) }).catch(() => {});
       await ctx.close();
     }
   } finally { await nav.close(); srv.close(); }
