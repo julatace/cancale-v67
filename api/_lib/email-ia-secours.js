@@ -33,7 +33,7 @@
 //      ni pièce jointe, ni HTML, ni pied de page, ni signature, ni adresse e-mail, ni lien. Sans clé, sans
 //      abonnement, au plafond ou sur toute panne : RIEN ne change, l'e-mail suit le chemin d'aujourd'hui.
 //
-// `deps` (remplaçables par l'audit) : { cle, modele, fournisseur(demande), lireAbonnement(owner),
+// `deps` (remplaçables par l'audit) : { cle, modele, fournisseur(demande), verdictsBanc() ⇒ objet | null | undefined, lireAbonnement(owner),
 //   prendrePlafond({ owner, jour }) ⇒ { ok, raison } | null, lireGabarit(cle) ⇒ objet | null | undefined,
 //   consigner(gabarit, resultat) ⇒ Promise, maintenant }.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -270,6 +270,14 @@ export async function lireParIa({ owner = '', from = '', subject = '', texte = '
     if (!ressembleUtile({ from, subject })) return { appele: false, raison: 'pas-utile' };
     if (!String(deps.cle || '').trim()) return { appele: false, raison: 'pas-branche' };
     if (!UUID.test(String(owner)) || String(owner) === NEUTRE) return { appele: false, raison: 'sans-vendeur' };
+    // (22 déc., lot ia-banc-prod) Éteinte tant que le banc qualité n'a pas dit « PRÊT » pour le modèle en service
+    // (api/_lib/ia-en-ligne.js `iaOuverteDe`) ; « pas su » ⇒ rien n'est appelé.
+    {
+      const { iaOuverteDe, MODELE_DEFAUT } = await import('./ia-en-ligne.js');
+      const vb = typeof deps.verdictsBanc === 'function' ? await deps.verdictsBanc() : null;
+      if (vb === undefined) return { appele: false, raison: 'pas-su' };
+      if (!iaOuverteDe(vb, deps.modele || MODELE_DEFAUT)) return { appele: false, raison: 'pas-prete' };
+    }
     const reduit = texteReduit(texte);
     if (reduit.length < 20) return { appele: false, raison: 'trop-court' };
     const texteVu = `Sujet : ${normEsp(subject).slice(0, 300)}\n\n${reduit}`;

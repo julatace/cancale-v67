@@ -12,6 +12,7 @@ import { proprietaireInstallation } from './signalement.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { sbCle } from './cle.js';
 import { ID_GABARITS, ID_PLAFONDS, IA_EMAIL, CHAMPS_EMAIL, jourParisIa } from './email-ia-secours.js';
+import { cleIaPosee } from './ia-en-ligne.js';   // (22 déc., lot ia-banc-prod) la PRÉSENCE de la clé, lue là-bas seulement
 
 const NEUTRE = '00000000-0000-0000-0000-000000000000';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,5 +53,5 @@ export async function routeEmailsIaAdmin({ utilisateur, env = process.env, fetch
   const gab = assemblerGabarits(g === undefined ? undefined : (g ? g.data : null));
   const jour = jourParisIa(maintenant);
   const aujourdhui = p === undefined ? null : { appels: p && p.jour === jour ? Number(p.global) || 0 : 0, plafond: IA_EMAIL.parJourGlobal, parVendeur: IA_EMAIL.parJourVendeur };
-  return { code: 200, corps: { ok: true, branche: !!String(env.IA_EN_LIGNE_CLE || '').trim(), gabarits: gab, aujourdhui } };
+  return { code: 200, corps: { ok: true, branche: cleIaPosee(env), gabarits: gab, aujourdhui } };
 }

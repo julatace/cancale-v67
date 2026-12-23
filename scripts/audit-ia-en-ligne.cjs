@@ -183,6 +183,8 @@ async function banc(racine, base, t0 = T0) {
     rpc: async (nom, p) => { rpcs.push([nom, p]); if (pannes.rpc && nom === 'vrm_ia_prendre') return pannes.rpc; return base.rpc(nom, p); },
     articleConnu: async (o, idt) => (pannes.identite ? undefined : connus.has(`${o}|${idt.type}:${idt.valeur}`)),
     fournisseur, proprietaire: async () => PROPRIO,
+    // (22 déc., lot ia-banc-prod) le banc a dit PRÊT pour le modèle en service (la porte : scripts/audit-ia-banc-prod.cjs)
+    verdictsBanc: async () => ({ 'gemini-2.5-flash': { pret: true, reel: true, complet: true, consignes: M.EMPREINTE_CONSIGNES } }),
     ...avec,
   });
   const appeler = async (owner, corps, avec) => {

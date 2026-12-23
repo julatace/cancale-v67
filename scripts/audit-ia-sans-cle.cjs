@@ -66,7 +66,10 @@ async function juger(racine, bavard = true) {
       if (/sk-ant/.test(t)) fautes.push(rel + ' : sk-ant');
       if (/['"`]\/api\/ai(\?usage=[a-z]+)?['"`]/.test(t)) fautes.push(rel + ' : appel /api/ai (hors détourage)');
       // (22 déc.) L'IA en ligne : UN seul chemin, src/iaEnLigne.js — jamais un autre écran, jamais une autre forme.
-      if (/\/api\/ai\?/.test(t) && !(rel === path.join('src', 'iaEnLigne.js') && /ROUTE_EN_LIGNE = '\/api\/ai\?mode=en-ligne'/.test(t))) fautes.push(rel + ' : appel /api/ai? hors src/iaEnLigne.js');
+      // (22 déc., lot ia-banc-prod) Seule autre adresse permise : le banc qualité du PROPRIÉTAIRE (Administration), qui n'appelle
+      // l'IA que côté serveur sous budget — et rien d'autre que `?mode=banc` dans ce fichier.
+      const banc = rel === path.join('src', 'admin', 'BlocBancIa.jsx') && /const ROUTE = '\/api\/ai\?mode=banc';/.test(t) && (t.match(/\/api\/ai\?/g) || []).length === 1;
+      if (/\/api\/ai\?/.test(t) && !banc && !(rel === path.join('src', 'iaEnLigne.js') && /ROUTE_EN_LIGNE = '\/api\/ai\?mode=en-ligne'/.test(t))) fautes.push(rel + ' : appel /api/ai? hors src/iaEnLigne.js');
     }
     dit(!fautes.length, 'A aucun écran ne lit, ne demande ni n\'envoie une clé IA, aucun appel à l\'IA du serveur', fautes.join(' · '));
     const i18n = fichiers(path.join(racine, 'src', 'i18n', 'langues'), ['.js']);
@@ -90,19 +93,25 @@ async function juger(racine, bavard = true) {
       if (/generativelanguage\.googleapis\.com|x-goog-api-key|api\.anthropic\.com|api\.openai\.com/.test(t)) appelants.push(rel);
       if (/process\.env\.(AI_API_KEY|ANTHROPIC_API_KEY|OPENAI_API_KEY|GEMINI_API_KEY|GOOGLE_API_KEY)|IA_PACK_CLE/.test(t)) autres.push(rel);
     }
-    // (22 déc., lot emails-ia) Trois lecteurs serveur EXACTS : la route de l'IA en ligne, la lecture de secours des e-mails
-    // (api/email-inbound.js, `depsIaEmail`) et l'Administration « E-mails à mieux lire » (présence seule, jamais la valeur).
-    const LECTEURS_PERMIS = [path.join('api', '_lib', 'admin-emails-ia.js'), path.join('api', 'ai.js'), path.join('api', 'email-inbound.js')];
-    dit(JSON.stringify(lecteurs.slice().sort()) === JSON.stringify(LECTEURS_PERMIS), 'E la clé IA_EN_LIGNE_CLE n\'est lue QUE par api/ai.js, api/email-inbound.js (secours des e-mails) et l\'Administration (présence)', lecteurs.join(' · '));
+    // (22 déc., lot ia-banc-prod) UN SEUL lecteur : api/_lib/ia-en-ligne.js (`cleIaEnLigne`, `cleIaPosee`). La route de l'IA
+    // en ligne, la lecture de secours des e-mails, le banc serveur et l'Administration passent par ces fonctions.
+    const LECTEURS_PERMIS = [path.join('api', '_lib', 'ia-en-ligne.js')];
+    dit(JSON.stringify(lecteurs.slice().sort()) === JSON.stringify(LECTEURS_PERMIS), 'E la clé IA_EN_LIGNE_CLE n\'est lue QUE par api/_lib/ia-en-ligne.js (cleIaEnLigne)', lecteurs.join(' · '));
     { const ad = sansCommentaires(fs.readFileSync(path.join(racine, 'api', '_lib', 'admin-emails-ia.js'), 'utf8'));
-      dit((ad.match(/IA_EN_LIGNE_CLE/g) || []).length === 1 && /branche:\s*!!String\(env\.IA_EN_LIGNE_CLE \|\| ''\)\.trim\(\)/.test(ad), 'E l\'Administration ne rend que la PRÉSENCE de la clé (un booléen), jamais sa valeur', ''); }
+      dit(!/IA_EN_LIGNE_CLE|cleIaEnLigne/.test(ad) && /branche:\s*cleIaPosee\(env\)/.test(ad), 'E l\'Administration ne rend que la PRÉSENCE de la clé (un booléen), jamais sa valeur', ''); }
+    { const ie0 = sansCommentaires(fs.readFileSync(path.join(racine, 'api', '_lib', 'ia-en-ligne.js'), 'utf8'));
+      const lect = ie0.match(/IA_EN_LIGNE_CLE/g) || [];
+      dit(lect.length === 1 && /export const cleIaEnLigne = \(env = process\.env\) => String\(\(env && env\.IA_EN_LIGNE_CLE\) \|\| ''\)\.trim\(\);/.test(ie0), 'E ia-en-ligne.js lit la clé UNE fois (cleIaEnLigne), sans autre clé en repli', `${lect.length} lecture(s)`); }
     dit(JSON.stringify(appelants) === JSON.stringify([path.join('api', '_lib', 'ia-en-ligne.js')]), 'E le fournisseur d\'IA n\'est appelé QUE par api/_lib/ia-en-ligne.js', appelants.join(' · '));
     dit(!autres.length, 'E aucune autre clé d\'IA n\'est lue nulle part (AI_API_KEY, ANTHROPIC, OPENAI, GEMINI…)', autres.join(' · '));
     const ie = sansCommentaires(fs.readFileSync(path.join(racine, 'api', '_lib', 'ia-en-ligne.js'), 'utf8'));
     const iPrendre = ie.indexOf("deps.rpc('vrm_ia_prendre'"), iAppel = ie.indexOf('deps.fournisseur(');
     const nFetch = (ie.match(/\bfetch\s*\(|fetcher\s*\(/g) || []).length;
-    dit(iPrendre > 0 && iAppel > iPrendre && ie.indexOf('deps.fournisseur(', iAppel + 1) < 0 && nFetch === 1 && /export async function fournisseurGemini\(/.test(ie),
-      'E un seul appel au fournisseur, APRÈS la réservation en base (vrm_ia_prendre), un seul fetch (fournisseurGemini)', `prendre@${iPrendre} appel@${iAppel} fetch×${nFetch}`);
+    // (22 déc., lot ia-banc-prod) deux fetch exactement : la génération (fournisseurGemini) et la LISTE des modèles (GET, sans corps,
+    // pour le banc serveur) ; aucun autre.
+    const liste = /export async function listerModelesGemini\([\s\S]*?fetcher\(`https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\?pageSize=1000[^`]*`, \{ method: 'GET', headers: \{ 'x-goog-api-key': cle \} \}\)/.test(ie);
+    dit(iPrendre > 0 && iAppel > iPrendre && ie.indexOf('deps.fournisseur(', iAppel + 1) < 0 && nFetch === 2 && liste && /export async function fournisseurGemini\(/.test(ie),
+      'E un seul appel au fournisseur, APRÈS la réservation en base (vrm_ia_prendre) ; deux fetch : fournisseurGemini et la liste des modèles (GET)', `prendre@${iPrendre} appel@${iAppel} fetch×${nFetch} liste=${liste}`);
     const nav = [...fichiers(path.join(racine, 'src'), ['.js', '.jsx']), ...fichiers(path.join(racine, 'public'), ['.js', '.html']), ...(fs.existsSync(path.join(racine, 'vinted-sync-extension')) ? fichiers(path.join(racine, 'vinted-sync-extension'), ['.js', '.html']) : [])];
     const fuites = [];
     for (const f of nav) { const t = fs.readFileSync(f, 'utf8'); if (/IA_EN_LIGNE_CLE|generativelanguage\.googleapis|x-goog-api-key|AIza[0-9A-Za-z_-]{20,}/.test(t)) fuites.push(path.relative(racine, f)); }
@@ -211,7 +220,9 @@ const MUTATIONS = [
   ['src/reponseNavigateur.js', "if (Object.keys(o).some((k) => k !== 'texte')) return null;", '', 'une clé en plus passe'],
   ['src/ReponseNavigateur.jsx', "if (modele !== 'disponible' || !onChoisir || !aRepondre(messages)) return null;", "if (!onChoisir) return null;", 'la puce s\'affiche sans modèle'],
   ['api/ai.js', "res.status(410).json({ ok: false, ready: false, reason: 'retire'", "await fetch('https://api.anthropic.com/v1/messages', { headers: { 'x-api-key': process.env.AI_API_KEY } }); res.status(410).json({ ok: false, ready: false, reason: 'retire'", 'api/ai.js rappelle un fournisseur d\'IA'],
-  ['api/ai.js', "cle: process.env.IA_EN_LIGNE_CLE || '',", "cle: process.env.IA_EN_LIGNE_CLE || process.env.AI_API_KEY || '',", 'une autre clé d\'IA remplace celle de l\'IA en ligne'],
+  ['api/_lib/ia-en-ligne.js', "String((env && env.IA_EN_LIGNE_CLE) || '').trim();", "String((env && (env.IA_EN_LIGNE_CLE || env.AI_API_KEY)) || '').trim();", 'une autre clé d\'IA remplace celle de l\'IA en ligne'],
+  ['api/ai.js', "  cle: cleIaEnLigne(),", "  cle: process.env.IA_EN_LIGNE_CLE || '',", 'api/ai.js relit la clé lui-même'],
+  ['api/_lib/admin-emails-ia.js', "branche: cleIaPosee(env),", "branche: !!String(env.IA_EN_LIGNE_CLE || '').trim(),", 'l\'Administration relit la clé elle-même'],
   ['src/iaEnLigne.js', "export const ROUTE_EN_LIGNE = '/api/ai?mode=en-ligne';", "export const ROUTE_EN_LIGNE = '/api/ai?mode=en-ligne'; export const ENTETE = 'x-goog-api-key';", 'le navigateur nomme l\'en-tête du fournisseur'],
   ['src/iaNavigateur.js', "export function choisirMoteur(", "export const appelServeur = () => fetch('/api/ai?mode=en-ligne'); export function choisirMoteur(", 'un autre fichier de l\'app appelle l\'IA du serveur'],
   ['api/_lib/ia-en-ligne.js', "  const ab = await deps.lireAbonnement(u.id);\n  if (ab === undefined) return repondre(res, 503, PAS_SU);\n  const droits = droitsIa({ abonnement: ab, maintenant });\n  const total", "  await deps.fournisseur({ cle: deps.cle, texte: d.texte });\n  const ab = await deps.lireAbonnement(u.id);\n  if (ab === undefined) return repondre(res, 503, PAS_SU);\n  const droits = droitsIa({ abonnement: ab, maintenant });\n  const total", 'le fournisseur est appelé avant les gardes'],

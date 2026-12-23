@@ -15,7 +15,9 @@
 //    ailleurs dans ce fichier.
 
 import './_lib/sans-bruit.js';
-import { routeIaEnLigne, fournisseurGemini, MODELE_DEFAUT, IA_EN_LIGNE, cleNumIa } from './_lib/ia-en-ligne.js';
+import { routeIaEnLigne, fournisseurGemini, IA_EN_LIGNE, cleNumIa, cleIaEnLigne, modeleIaEnLigne, listerModelesGemini, ID_BANC } from './_lib/ia-en-ligne.js';
+import { lireVerdictsBanc, viderMemoireVerdicts } from './_lib/ia-ouverture.js';
+import { modifierLigneCas } from './_lib/cas.js';
 import { utilisateurDe } from './_lib/session.js';
 import { sbCle } from './_lib/cle.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
@@ -37,8 +39,10 @@ async function lireJson(chemin) {
 }
 export const depsIaEnLigne = () => ({
   utilisateurDe,
-  cle: process.env.IA_EN_LIGNE_CLE || '',
-  modele: process.env.IA_EN_LIGNE_MODELE || MODELE_DEFAUT,
+  cle: cleIaEnLigne(),
+  modele: modeleIaEnLigne(),
+  // (22 déc., lot ia-banc-prod) Fermée aux clients tant que le banc serveur n'a pas dit PRÊT (api/_lib/ia-ouverture.js).
+  verdictsBanc: () => lireVerdictsBanc(),
   async lireAbonnement(owner) {
     if (!UUID.test(owner)) return undefined;
     const a = await lireJson(`abonnements?owner=eq.${encodeURIComponent(owner)}&select=plan,statut,fin_periode&limit=1`);
@@ -104,6 +108,28 @@ export const depsIaEnLigne = () => ({
   proprietaire: () => proprietaireInstallation(),
 });
 
+// (22 déc., lot ia-banc-prod) LE BANC QUALITÉ, CÔTÉ SERVEUR (api/_lib/ia-banc.js) : propriétaire seul, budget dur, découpé.
+// Sa ligne : `app_data` id `vrm_ia_banc` du PROPRIÉTAIRE de l'installation, écrite par comparer-et-échanger.
+export const depsBancIa = (proprio) => {
+  const S = process.env.SUPABASE_SERVICE_KEY || '';
+  const cle = cleIaEnLigne();
+  return {
+    proprietaire: async () => proprio,
+    cle, modeleService: modeleIaEnLigne(),
+    fournisseur: (d) => fournisseurGemini(d),
+    listerModeles: () => listerModelesGemini({ cle }),
+    async lireEtat() {
+      if (!S || !UUID.test(String(proprio || ''))) return undefined;
+      const l = await lireJson(`app_data?owner=eq.${encodeURIComponent(proprio)}&id=eq.${ID_BANC}&select=data&limit=1`);
+      return l === undefined ? undefined : (l[0] ? l[0].data || null : null);
+    },
+    modifierEtat(modifier) {
+      if (!S || !UUID.test(String(proprio || ''))) return Promise.resolve(null);
+      return modifierLigneCas({ url: SUPABASE_URL, entetes: sbCle(S), owner: proprio, id: ID_BANC, modifier });
+    },
+  };
+};
+
 async function lireCorps(req) {
   if (req.body && typeof req.body === 'object') return req.body;
   if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch (_) { return null; } }
@@ -115,6 +141,16 @@ export default async function handler(req, res) {
   if (req.query && req.query.mode === 'en-ligne') {
     if (req.method !== 'POST') return res.status(405).json({ ok: false, raison: 'POST seulement' });
     return routeIaEnLigne(req, res, await lireCorps(req), depsIaEnLigne());
+  }
+  if (req.query && req.query.mode === 'banc') {
+    if (req.method !== 'POST') return res.status(405).json({ ok: false, raison: 'POST seulement' });
+    const utilisateur = await utilisateurDe(req);
+    if (utilisateur === undefined) return res.status(503).json({ ok: false, raison: 'pas-su' });
+    const proprio = utilisateur ? await proprietaireInstallation() : null;
+    const { routeBancIa } = await import('./_lib/ia-banc.js');   // le banc (cas, juge, moteur) ne se charge que pour lui
+    const r = await routeBancIa({ utilisateur, corps: await lireCorps(req) }, depsBancIa(proprio));
+    viderMemoireVerdicts();
+    return res.status(r.code).json(r.corps);
   }
   const detourage = !!(req.query && req.query.mode === 'detourage');
   res.status(410).json({ ok: false, ready: false, reason: 'retire', moteur: 'navigateur',
