@@ -227,3 +227,19 @@
 .o3-ill-p { padding: 0 8px; font-size: 11.5px; gap: 4px; }
 .o3-ill-l { flex: 1 1 auto; }
 .o3-ill-l b { min-width: 0; }
+
+/* ── 4e passe : la synthèse de l'étude des pages d'offres (titre = résultat, « 2 mois offerts », fondateur hors carte, frise de l'essai) ── */
+.o3 .o3-sur { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--o3-gris, #8E8E93); }
+.o3 .o3-enplus { margin: 16px 0 -4px; font-size: 13px; font-weight: 600; color: var(--o3-gris, #8E8E93); }
+.o3 .o3-fond { display: flex; align-items: center; gap: 8px; margin: 2px 4px 0; font-size: 14px; line-height: 20px; color: #AEAEB2; }
+.o3 .o3-fond .o3-point { flex: none; }
+.o3 .o3-frise { list-style: none; margin: 0; padding: 6px 16px; display: flex; flex-direction: column; position: relative; }
+.o3 .o3-frise li { display: flex; align-items: center; gap: 14px; min-height: 56px; position: relative; }
+.o3 .o3-frise li + li::after { content: ""; position: absolute; left: 17px; top: -12px; height: 18px; width: 1.5px; background: #2E2E33; }
+.o3 .o3-frise li span:last-child { display: flex; flex-direction: column; }
+.o3 .o3-frise b { font-size: 15.5px; font-weight: 600; color: #F2F2F4; }
+.o3 .o3-frise small { font-size: 14px; color: #8E8E93; }
+.o3 .o3-ordi-duo { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+@media (min-width: 900px) { .o3 .o3-ordi { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } .o3 .o3-ordi-suite { display: flex; flex-direction: column; gap: 8px; } }
+@media (min-width: 900px) { .o3 .o3-ordi-suite { margin-top: 16px; } .o3 .o3-offre[data-o3-offre="gratuit"] .o3-offre-pied { padding-bottom: 28px; } }
+.o3 .o3-fond { align-items: baseline; } .o3 .o3-fond .o3-point { transform: translateY(-2px); }

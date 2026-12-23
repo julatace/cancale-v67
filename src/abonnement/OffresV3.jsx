@@ -86,12 +86,14 @@ function Periode({ periode, setPeriode }) {
   return (
     <div className="o3-periode" role="group" aria-label={tr('o3.annuel')}>
       <button type="button" aria-pressed={periode === 'mois'} onClick={() => setPeriode('mois')}>{tr('o3.mensuel')}</button>
-      <button type="button" aria-pressed={periode === 'an'} onClick={() => setPeriode('an')}>{tr('o3.annuel')}<span className="o3-remise">{tr('o3.remiseAn', { p: remiseAn('pro') })}</span></button>
+      <button type="button" aria-pressed={periode === 'an'} onClick={() => setPeriode('an')}>{tr('o3.annuel')}<span className="o3-remise">{tr('o3.deuxMois')}</span></button>
     </div>
   );
 }
 
 // ── Les petites illustrations : des morceaux d'écrans de VRM, au style de l'app (aucune photo, aucune donnée réelle). ──
+// Les exemples des mini-écrans : des NOMS DE MODÈLES (pas des phrases à traduire), génériques, aucune donnée réelle.
+const EX = Object.freeze(['Air Max 1', 'Dunk Low', 'Air Force 1', 'Shox TL', 'Air Max 90', 'Asics Gel-1130']);
 // Une rangée d'article de VRM, en miniature : vignette, titre, taille · prix, l'état à droite (exemples génériques).
 function MiniRangee({ titre, meta, droite, pale }) {
   return (
@@ -106,31 +108,31 @@ const Pastille = ({ teinte, ic, children }) => <span className="o3-ill-p" data-t
 function Illustration({ sorte }) {
   if (sorte === 'favoris') return (
     <div className="o3-ill" aria-hidden="true">
-      <MiniRangee titre="Air Max 1" meta={'43 · 65\u00a0€'} droite={<Pastille teinte="glacier" ic="heart">{tr('o3.ill.offre')}</Pastille>}/>
-      <MiniRangee titre="Dunk Low" meta={'42 · 80\u00a0€'} droite={<Pastille teinte="glacier" ic="heart">{tr('o3.ill.offre')}</Pastille>} pale/>
+      <MiniRangee titre={EX[0]} meta={'43 · 65\u00a0€'} droite={<Pastille teinte="glacier" ic="heart">{tr('o3.ill.offre')}</Pastille>}/>
+      <MiniRangee titre={EX[1]} meta={'42 · 80\u00a0€'} droite={<Pastille teinte="glacier" ic="heart">{tr('o3.ill.offre')}</Pastille>} pale/>
     </div>
   );
   if (sorte === 'repub') return (
     <div className="o3-ill" aria-hidden="true">
-      <MiniRangee titre="Air Force 1" meta={'44 · 55\u00a0€'} droite={<Pastille teinte="glacier" ic="sync">{tr('o3.ill.republiee')}</Pastille>}/>
-      <MiniRangee titre="Shox TL" meta={'41 · 49\u00a0€'} droite={<span className="o3-ill-h">14:02</span>} pale/>
+      <MiniRangee titre={EX[2]} meta={'44 · 55\u00a0€'} droite={<Pastille teinte="glacier" ic="sync">{tr('o3.ill.republiee')}</Pastille>}/>
+      <MiniRangee titre={EX[3]} meta={'41 · 49\u00a0€'} droite={<span className="o3-ill-h">{'14:02'}</span>} pale/>
     </div>
   );
   if (sorte === 'benef') return (
     <div className="o3-ill o3-ill-col" aria-hidden="true">
-      <div className="o3-ill-chiffre"><small>Air Max 1 · {tr('o3.ill.benef')}</small><b data-teinte="sauge">+23,40 €</b></div>
+      <div className="o3-ill-chiffre"><small>{EX[0] + ' · ' + tr('o3.ill.benef')}</small><b data-teinte="sauge">+23,40 €</b></div>
       <div className="o3-ill-calc"><span><i>{tr('o3.ill.vendu')}</i>65,00</span><span><i>{tr('o3.ill.achete')}</i>−32,00</span><span><i>{tr('o3.ill.frais')}</i>−9,60</span></div>
     </div>
   );
   if (sorte === 'achats') return (
     <div className="o3-ill" aria-hidden="true">
-      <MiniRangee titre="Air Max 90" meta={'Achat · 32\u00a0€'} droite={<Pastille teinte="sauge" ic="relier">{tr('o3.ill.achat')}</Pastille>}/>
-      <MiniRangee titre="Asics Gel-1130" meta={'Achat · 28\u00a0€'} droite={<Pastille teinte="sauge" ic="relier">{tr('o3.ill.achat')}</Pastille>} pale/>
+      <MiniRangee titre={EX[4]} meta={'Achat · 32\u00a0€'} droite={<Pastille teinte="sauge" ic="relier">{tr('o3.ill.achat')}</Pastille>}/>
+      <MiniRangee titre={EX[5]} meta={'Achat · 28\u00a0€'} droite={<Pastille teinte="sauge" ic="relier">{tr('o3.ill.achat')}</Pastille>} pale/>
     </div>
   );
   return (
     <div className="o3-ill o3-ill-col" aria-hidden="true">
-      <div className="o3-ill-chiffre"><small>{tr('o3.ill.decembre')} · {tr('o3.ill.aDeclarer')}</small><b>2 664 €</b></div>
+      <div className="o3-ill-chiffre"><small>{tr('o3.ill.decembre')} · {tr('o3.ill.aDeclarer')}</small><b>{'2\u202f664\u00a0€'}</b></div>
       <div className="o3-ill-anneau"><svg viewBox="0 0 36 36" width="48" height="48"><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeOpacity=".16" strokeWidth="3.5"/><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeWidth="3.5" strokeDasharray="50 100" strokeLinecap="round" transform="rotate(-90 18 18)"/></svg></div>
     </div>
   );
@@ -207,17 +209,35 @@ function Questions() {
     <section className="o3-section" data-o3-faq="">
       <h3 className="o3-h">{tr('o3.faq.titre')}</h3>
       <div className="o3-carte o3-faq">
-        {[1, 2, 3, 4].map((i) => (
+        {[['o3.faq.q1', 'o3.faq.r1'], ['o3.faq.q2', 'o3.faq.r2'], ['o3.faq.q3', 'o3.faq.r3'], ['o3.faq.q4', 'o3.faq.r4'], ['o3.faq.q5', 'o3.faq.r5'], ['o3.faq.q6', 'o3.faq.r6']].map(([q, r], i) => (
           <div key={i} className="o3-faq-i">
             <button type="button" aria-expanded={ouverte === i} onClick={() => setOuverte(ouverte === i ? null : i)}>
-              <span>{tr('o3.faq.q' + i)}</span><span className="o3-faq-c" aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span>
+              <span>{tr(q)}</span><span className="o3-faq-c" aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span>
             </button>
-            {ouverte === i ? <p>{tr('o3.faq.r' + i)}</p> : null}
+            {ouverte === i ? <p>{tr(r)}</p> : null}
           </div>
         ))}
       </div>
     </section>
   );
+}
+
+// ── L'essai expliqué par une frise (étude : Blinkist) — sans carte, rien ne peut être prélevé. ──
+function Frise() {
+  return (
+    <section className="o3-section" data-o3-frise="">
+      <h3 className="o3-h">{tr('o3.frise.titre')}</h3>
+      <ol className="o3-carte o3-frise">
+        {[['spark', 'sauge', 1], ['bell2', 'glacier', 2], ['check', 'neutre', 3]].map(([ic, t, i]) => (
+          <li key={i}><Ic nom={ic} teinte={t}/><span><b>{tr('o3.frise.j' + i)}</b><small>{tr('o3.frise.t' + i)}</small></span></li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+function Fondateur() {
+  const p = (o) => euros(prixRemise(PRIX_OFFRES[o], 30)) + tr('o3.parMois');
+  return <p className="o3-fond" data-o3-fondateur=""><span className="o3-point" data-teinte="sable"/><span>{tr('o3.fondateurPrix', { pro: p('pro'), ess: p('extension') })}</span></p>;
 }
 
 // ── Une carte d'offre (variante 'a' et ordinateur). `grande` : la recommandée en tête au téléphone. ──
@@ -230,7 +250,7 @@ function CarteOffre({ offre, periode, bientot, onChoisir, plein }) {
       <p className="o3-pourqui">{tr('o3.pourQui.' + offre)}</p>
       <Prix offre={offre} periode={periode} grand={reco}/>
       <SousPrix offre={offre} periode={periode}/>
-      {reco ? <p className="o3-fondateur" data-o3-fondateur=""><span className="o3-point" data-teinte="sable"/>{tr('o3.fondateur', { prix: euros(prixRemise(c, 30)) + tr('o3.parMois') })}</p> : null}
+      {reco ? <p className="o3-enplus">{tr('o3.enPlus', { nom: nomOffre('extension') })}</p> : null}
       <Gains offre={offre}/>
       {offre === 'extension' ? <p className="o3-sans">{tr('o3.sans.extension')}</p> : null}
       <div className="o3-offre-pied">
@@ -268,7 +288,7 @@ export default function OffresV3({ variante = 'a', onChoisir = null, bientot = n
 
   return (
     <section className={'o3 o3-' + variante} data-od-theme={theme || undefined} data-offres-v3={variante} aria-label={tr('o3.titre')}>
-      {titre ? <header className="o3-tete"><h1 className="o3-titre">{tr('o3.titre')}</h1><p className="o3-sous">{tr('o3.sous')}</p></header> : null}
+      {titre ? <header className="o3-tete"><p className="o3-sur">{tr('o3.titre')}</p><h1 className="o3-titre">{tr('o3.accroche')}</h1><p className="o3-sous">{tr('o3.sousEssai')}</p></header> : null}
       <div className={variante === 'b' ? 'o3-ordi-seul' : undefined}><Periode periode={periode} setPeriode={setPeriode}/></div>
 
       {/* Téléphone */}
@@ -276,6 +296,9 @@ export default function OffresV3({ variante = 'a', onChoisir = null, bientot = n
         {variante === 'a' ? (<>
           <CarteOffre offre="pro" periode={periode} bientot={estBientot('pro')} onChoisir={onChoisir} plein/>
           <CarteOffre offre="extension" periode={periode} bientot={estBientot('extension')} onChoisir={onChoisir}/>
+          <Fondateur/>
+          <Frise/>
+          <h3 className="o3-h">{tr('o3.autres')}</h3>
           <LigneCompacte offre="gratuit" onChoisir={onChoisir}/>
           <LigneCompacte offre="illimite" bientot={estBientot('illimite')} onChoisir={onChoisir}/>
           <p className="o3-note">{tr('o3.autresSites')}</p>
@@ -306,9 +329,10 @@ export default function OffresV3({ variante = 'a', onChoisir = null, bientot = n
 
       {/* Ordinateur : quatre colonnes */}
       <div className="o3-ordi">
-        {['gratuit', 'extension', 'pro', 'illimite'].map((c) => <CarteOffre key={c} offre={c} periode={periode} bientot={estBientot(c)} onChoisir={onChoisir} plein={c === OFFRE_RECOMMANDEE_CMP}/>)}
+        {['gratuit', 'extension', 'pro'].map((c) => <CarteOffre key={c} offre={c} periode={periode} bientot={estBientot(c)} onChoisir={onChoisir} plein={c === OFFRE_RECOMMANDEE_CMP}/>)}
       </div>
 
+      <div className="o3-ordi-bloc o3-ordi-suite"><LigneCompacte offre="illimite" bientot={estBientot('illimite')} onChoisir={onChoisir}/><div className="o3-ordi-duo"><Frise/><div><Fondateur/></div></div></div>
       <CeQueVrmFait/>
       <div className="o3-tel"><CoupDOeil ouvrir={ouvrir}/></div>
       <section className="o3-section o3-ordi-bloc"><h3 className="o3-h">{tr('od.comparer')}</h3><ComparatifOffres bientot={bientot} titre={false} theme={theme}/></section>

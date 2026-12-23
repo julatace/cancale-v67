@@ -14,3 +14,17 @@
    ════════════════════════════════════════════════════════════════════════════ */
 :root { --t-sauge: #29734E; --t-glacier: #1D6E82; --t-sable: #79601B; --t-fond: 12%; }
 :root[data-theme="dark"], :root:has(body.vrm-sombre) { --t-sauge: #9ED7B5; --t-glacier: #9BD1E1; --t-sable: #DAC593; --t-fond: 16%; }
+
+/* ── Où les touches se posent dans l'app (sélecteurs de l'écran actuel ; spécificité au-dessus de v4.css, comme lui) ── */
+/* Aujourd'hui : le porte-monnaie — un point avant le libellé : « En attente » bouge (glacier), « Disponible » est gagné (sauge). */
+html:root:root:root body .n-v4-case-l::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 7px 1px 0; border-radius: 99px; background: var(--t-glacier); vertical-align: middle; }
+html:root:root:root body [data-v4-case="dispo"] .n-v4-case-l::before { background: var(--t-sauge); }
+/* Le chiffre d'une hausse (« +12 % ») : sauge. Une baisse reste grise (jamais de rouge pour un chiffre). */
+html:root:root:root body .n-v4-sous b.n-v4-bon { color: var(--t-sauge) !important; }
+/* Une rangée qui invite à un geste (Coût d'achat à compléter) : son icône dans un petit rond sable. */
+html:root:root:root body [data-saisie-serie-ouvrir] .n-rangee-icone { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 32px !important; height: 32px !important; border-radius: 99px !important; color: var(--t-sable) !important; background: color-mix(in srgb, var(--t-sable) var(--t-fond), transparent) !important; }
+/* Ventes : la date limite d'envoi (un geste à faire) en sable ; le bouton secondaire « Imprimer » garde son fond, son icône prend le sable. */
+html:root:root:root body [data-vn-echeance] { color: var(--t-sable) !important; font-weight: 600 !important; }
+html:root:root:root body .n-vn-il .n-bouton-icone { color: var(--t-sable) !important; }
+/* Le filtre choisi « En cours » : son point devient glacier (ça bouge). */
+html:root:root:root body .stc-puce[aria-checked="true"]::before { background: var(--t-glacier) !important; color: var(--t-glacier) !important; }

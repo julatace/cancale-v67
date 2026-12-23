@@ -16,11 +16,11 @@ const J = require('./_comme-julien.cjs');
 const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const SHOTS = process.env.SHOTS; fs.mkdirSync(SHOTS, { recursive: true });
 const CSS = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'natif', 'touches-couleur.css'), 'utf8');
-const ECRANS = String(process.env.ECRANS || 'journee,paires,vente').split(',');
+const ECRANS = String(process.env.ECRANS || 'journee,annonces,vente').split(',');
 const URL = () => `http://localhost:${P.PORT}`;
 
 async function aller(o, ecran) {
-  const tab = ecran === 'vente' ? 'ventes' : ecran;
+  const tab = ecran === 'vente' ? 'ventes' : ecran;   // journee · annonces · vente
   await o.pg.goto(`${URL()}/?tab=${tab}`, { waitUntil: 'domcontentloaded' }).catch(() => {});
   await P.pret(o.pg);
   await o.pg.waitForTimeout(2500);
@@ -29,13 +29,14 @@ async function aller(o, ecran) {
     if (await r.count()) { await r.click().catch(() => {}); await o.pg.waitForTimeout(1500); }
   }
 }
-const contrastes = (o) => o.pg.evaluate(() => {
+const TOUCHES = ['.n-v4-case-l', '.n-v4-bon', '[data-saisie-serie-ouvrir] .n-rangee-icone', '[data-vn-echeance]', '.n-vn-il .n-bouton-icone', '[data-touche]'];
+const contrastes = (o) => o.pg.evaluate((TOUCHES) => {
   const lum = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return null; const [r, g, b] = m[1].split(/[ ,/]+/).filter(Boolean).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c); const x = m ? m[1].split(/[ ,/]+/).filter(Boolean) : []; return x.length > 3 ? Number(x[3]) : 1; };
   const mix = (a, b, t) => { const p = (c) => /rgba?\(([^)]+)\)/.exec(c)[1].split(/[ ,/]+/).filter(Boolean).slice(0, 3).map(Number); const A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v * t + B[i] * (1 - t))).join(',')})`; };
   const fond = (el) => { let c = 'rgb(11,11,13)'; const pile = []; for (let e = el; e; e = e.parentElement) pile.push(getComputedStyle(e).backgroundColor); for (const bg of pile.reverse()) { const a = alpha(bg); if (a > 0) c = a >= 1 ? bg : mix(bg, c, a); } return c; };
-  return [...document.querySelectorAll('[data-touche]')].filter((e) => e.getClientRects().length).slice(0, 40).map((e) => { const c = getComputedStyle(e).color, f = fond(e); const L1 = lum(c), L2 = lum(f); const r = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); return { t: e.getAttribute('data-touche'), txt: e.textContent.trim().slice(0, 24), c, f, r: Math.round(r * 100) / 100 }; });
-});
+  return [...document.querySelectorAll(TOUCHES.join(','))].filter((e) => e.getClientRects().length).slice(0, 40).map((e) => { const pse = e.matches('.n-v4-case-l') ? getComputedStyle(e, '::before').backgroundColor : null; const c = pse || getComputedStyle(e).color, f = fond(e); const L1 = lum(c), L2 = lum(f); const r = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); return { t: e.className && e.className.baseVal == null ? String(e.className).slice(0, 30) : e.tagName, txt: e.textContent.trim().slice(0, 24), c, f, r: Math.round(r * 100) / 100 }; });
+}, TOUCHES);
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
