@@ -5,6 +5,7 @@
 // bloc `fondateur`) ; le reste vient des routes déjà lues (p = pilotage, t = technique, s = stats). « — » quand ce n'est
 // pas su, jamais 0. Une place pour « Partenaires : rentabilité » (un autre lot, composant à part, monté s'il existe).
 import React from 'react';
+import { lazySur } from '../../chargementSur.js';
 import { tr, nombre, date as dateLoc } from '../../i18n/index.js';
 import { GrandChiffre, DuoCases, Lab, ListeChiffres } from '../../natif/v4.jsx';
 import { PasSu, nb, pct, euros, Barres, Batons } from './commun.jsx';
@@ -14,7 +15,7 @@ import { comparer, entonnoirFondateur } from '../fondateurRegles.js';
 
 // La section « Partenaires : rentabilité » vit dans un composant à part (un autre lot) : montée ici si le fichier existe.
 const PARTENAIRES = Object.values(import.meta.glob('../PartenairesRentabilite.jsx'))[0] || null;
-const Partenaires = PARTENAIRES ? React.lazy(PARTENAIRES) : null;
+const Partenaires = PARTENAIRES ? lazySur(PARTENAIRES) : null;   // jamais un React.lazy nu (audit-ouverture)
 
 const moisCourt = (ym) => dateLoc(ym + '-15T12:00:00Z', { month: 'short' });
 const moisLong = (ym) => dateLoc(ym + '-15T12:00:00Z', { month: 'long', year: 'numeric' });
