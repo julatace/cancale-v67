@@ -48,7 +48,7 @@ import { traiterSuppressionEbay } from './_lib/ebay-suppression.js';
 import { handleDirect, abonnementDirect } from './_lib/ebay-direct-route.js';   // (4 déc., lot ebay-temps-reel) les notifications d'eBay en direct
 import { LIGNE_VENDU_DIRECT } from './_lib/ebay-vente-direct.js';   // (18 déc.) la ligne servie à l'app (RLS 058 : le navigateur ne la voit plus)
 import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_lib/ebay-relance.js';
-import { jugerOffre, offreEnCours, offresEnCours, noterOffre } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
+import { jugerOffre, offreEnCours, offresEnCours, noterOffre, offresDerniereHeure, OFFRES_PAR_HEURE } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
 import { creerAutomatismesEbay, clientEbay, lectureVendeur, numDeAnnonce, refDe as refCompteAuto } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
@@ -1674,6 +1674,9 @@ async function handleOffre(b, ctx) {
   const ligneJ = ligneDe(JOURNAL_OFFRES, ctx);
   const jo = await lireDonnee(ligneJ, ctx.owner);
   if (jo === undefined) return { status: 503, body: { ok: false, reason: 'journal-pas-su', error: 'Je n\'ai pas pu relire les offres déjà envoyées — rien n\'a été envoyé.' } };
+  // (23 déc., ebay-parite) LE PLAFOND DE L'HEURE (15 offres / 60 min par compte, comme les favoris Vinted) : atteint ⇒ rien ne part.
+  const ph = offresDerniereHeure(jo);
+  if (ph.n >= OFFRES_PAR_HEURE) return { status: 429, body: { ok: false, reason: 'plafond-heure', libreA: ph.libreA, error: `${OFFRES_PAR_HEURE} offres envoyées dans l'heure sur ce compte : la suivante pourra partir à ${new Date(ph.libreA).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' })} — rien n'a été envoyé.` } };
   const deja = offreEnCours(jo, listingId);
   if (deja) return { status: 409, body: { ok: false, reason: 'deja-envoyee', error: `Une offre est déjà partie sur cette annonce le ${new Date(deja.at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} : elle court jusqu'au ${new Date(deja.jusqua).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} — rien n'a été envoyé.`, enCours: deja } };
   // On REVÉRIFIE chez eBay, au moment d'envoyer : l'écran a pu être ouvert il y

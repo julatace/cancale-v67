@@ -68,6 +68,25 @@ export function noterOffre(entree) {
   };
 }
 
+// (23 déc., lot ebay-parite — « rythme au hasard comme les favoris Vinted, plafonds existants ») LE PLAFOND DE L'HEURE :
+// au plus OFFRES_PAR_HEURE offres envoyées (ou incertaines : elles ont pu partir) par compte eBay sur 60 minutes glissantes
+// — le plafond par défaut des favoris Vinted (15/h, `vinted_cadence`). Compté sur le journal relu ; l'écran enchaîne
+// déjà au hasard (20–60 s), ceci tient aussi un double toucher ou deux écrans ouverts.
+export const OFFRES_PAR_HEURE = 15;
+const HEURE_MS = 3600 * 1000;
+export function offresDerniereHeure(journal, maintenant = Date.now()) {
+  const it = objet(objet(journal) && journal.items) || {};
+  const ats = [];
+  for (const k of Object.keys(it)) {
+    const e = objet(it[k]);
+    if (!e || (e.etat !== 'envoyee' && e.etat !== 'incertaine')) continue;
+    const t = Date.parse(String(e.at || ''));
+    if (Number.isFinite(t) && maintenant - t < HEURE_MS && t <= maintenant) ats.push(t);
+  }
+  ats.sort((a, b) => a - b);
+  return { n: ats.length, libreA: ats.length >= OFFRES_PAR_HEURE ? new Date(ats[ats.length - OFFRES_PAR_HEURE] + HEURE_MS).toISOString() : null };
+}
+
 // Pour l'écran : les offres en cours du journal (lecture seule).
 export function offresEnCours(journal, maintenant = Date.now()) {
   const out = {};
