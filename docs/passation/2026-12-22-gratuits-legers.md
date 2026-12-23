@@ -1,5 +1,8 @@
 # 22 décembre 2026 — Grille 9,99 / 19,99 / 24,99 €, gratuits légers, essai sur toutes les offres, offre de lancement
 
+> ⚠️ **23 déc. : la 063 et la 068 sont APPLIQUÉES en production** (par Julien). Ce qui suit dit « pas appliquée » : c'est l'état du 22 déc.
+
+
 Branche `claude/gratuits-legers-22dec`, **pas fusionnée dans `main`** (la session qui l'a lancée décide).
 
 ## Les décisions de Julien (22 déc.)
