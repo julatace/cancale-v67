@@ -580,6 +580,10 @@ function vrmVerifVisible(sel) {
     background: var(--vu-plaque); color: var(--vu-encre); border: 0; border-radius: 18px; box-shadow: var(--vu-ombre); -webkit-backdrop-filter: none; backdrop-filter: none; margin: 8px 0 0; }
   .contenu > .t5, .contenu > .vu-sous, .contenu > .maj5, .contenu > .fermer { background: transparent !important; box-shadow: none !important; padding: 0; border-radius: 0; color: var(--vu-sur) !important; }
   .contenu > .principal { padding: 14px; }
+  .ta6 { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; padding: 12px 14px; border-radius: 12px; background: var(--vu-fond2, rgba(127,127,127,.12)); font: 500 13px/1.4 var(--vu-police, system-ui); color: var(--vu-encre, inherit); }
+  .ta6 b { font-weight: 700; font-size: 14px; }
+  .ta6 .gris { opacity: .75; }
+  .ta6 [data-arret-reprendre] { align-self: flex-start; min-height: 44px; font-weight: 700; }
   .t5 { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 44px 0 6px !important; margin: 0 !important; }
   .t5 .nom { flex: 0 1 auto; max-width: 62%; font: 700 18px/1.2 var(--vu-police); letter-spacing: -.02em; color: var(--vu-sur); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .t5 .et { flex: 1 1 0; min-width: 0; font: 600 13px/1.25 var(--vu-police); color: var(--vu-sur-2); }
@@ -2941,6 +2945,23 @@ function vrmVerifVisible(sel) {
   // Vinted freine (gris), `ok` (gris, ✓), `attente` (gris, pas su ou rien encore).
   const heureCourte = (t) => { try { const n = Number(t); if (!(n > 0)) return ''; if (Date.now() - n > 20 * 3600000) return depuis(n); return TU('d_a_heure', { h: new Date(n).toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit' }) }); } catch (_) { return ''; } };
   const heureFin = (t) => { try { return new Date(Number(t)).toLocaleTimeString(LANGUE_P(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  // ══ 5.794 (`arretvisible`) : « TOUT ARRÊTER » SE VOIT — d'où, depuis quand, et « Reprendre partout » ══════════════════════
+  //  `e.arretTout` (background.js `etatToutArrete`) : { at, ou: 'ici'|'app'|'autre', ap: { nav, sys }, v, pub, muet, depasse }.
+  //  Avant, la carte ne regardait que CE navigateur : l'arrêt d'un vieux navigateur bloquait les favoris en silence.
+  const NOMS_NAV_TA = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion', brave: 'Brave', arc: 'Arc', safari: 'Safari' };
+  const NOMS_SYS_TA = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
+  const dateHeureTa = (t) => { try { return new Date(Number(t)).toLocaleString(LANGUE_P(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  function arretToutHtml(e) {
+    const a = e && e.arretTout;
+    if (!a || !(Number(a.at) > 0)) return '';
+    const d = dateHeureTa(a.at);
+    const ap = a.ap ? [NOMS_NAV_TA[a.ap.nav] || '', NOMS_SYS_TA[a.ap.sys] || ''].filter(Boolean).join(' · ') : '';
+    const ou = a.ou === 'ici' ? TU('ta_ici', { d }) : a.ou === 'app' ? TU('ta_app', { d }) : TU('ta_autre', { d, ap: ap || TU('ta_autre_nav') });
+    const plus = [a.muet && Number(a.pub) > 0 ? TU('ta_muet', { r: depuis(Number(a.pub)) }) : '', a.depasse && a.v ? TU('ta_depasse', { v: a.v }) : ''].filter(Boolean).join(' ');
+    return `<div class="ta6" role="status" data-arret-tout="${esc(String(a.at))}" data-arret-ou="${esc(a.ou || '')}"${a.muet ? ' data-arret-muet=""' : ''}${a.depasse ? ' data-arret-depasse=""' : ''}>`
+      + `<b>${esc(TU('ta_titre'))}</b><span>${esc(ou)}${plus ? ' ' + esc(plus) : ''}</span><span class="gris">${esc(TU('ta_lectures'))}</span>`
+      + `<button class="lien" data-tout-reprendre data-arret-reprendre>${esc(TU('ta_reprendre'))}</button></div>`;
+  }
   const envoiRefuse = (f, v) => !!(f && f.koAt && (!f.okAt || f.koAt > f.okAt) && f.koStatut !== 'sans_session' && !refusAvantConnexion(f, v));
   function resumeEtat(e) {
     if (perime) return { etat: 'geste', texte: TU('r_redemarrer') };
@@ -4685,7 +4706,7 @@ function vrmVerifVisible(sel) {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'toutArreter', on: false }, (r) => {
           void chrome.runtime.lastError;
           if (!(r && r.ok)) { trp.disabled = false; favErreur = TU('fa_reprendre_ko'); rendre(); return; }
-          favErreur = ''; favArret6 = false; if (favRefus && favRefus.code === 'tout-arrete') favRefus = null; e.toutArrete = false; rafraichir();
+          favErreur = ''; favArret6 = false; if (favRefus && favRefus.code === 'tout-arrete') favRefus = null; e.toutArrete = false; e.arretTout = null; rafraichir();
         });
       } catch (_) { trp.disabled = false; }
     });
@@ -10316,11 +10337,12 @@ function vrmVerifVisible(sel) {
     ], connecte && e.toutArrete ? '<div class="outils"><button class="lien" data-tout-reprendre>Reprendre les gestes automatiques</button></div>' : '') : '';
     if (grand5) carte.setAttribute('data-grand', ''); else carte.removeAttribute('data-grand');
     const principal = connecte && e.plateforme === 'vinted' ? favorisFileHtml(e) : '';
+    const arret6 = connecte ? arretToutHtml(e) : '';   // 5.794 (`arretvisible`) : l'arrêt en tête, sur chaque page, dit d'où il vient
     if (grand5) {
       // 5.410 : le panneau « comme Vintex ». Ce qui se passe maintenant (envoi en cours, version, réparation, lecture de
       // l'historique, alertes du site) reste AU-DESSUS de la page ; les listes sont la page.
       if (e.plateforme === 'vinted') lireCommeBleam(false);   // 5.410.3 : l'onglet qui travaille, nommé en haut du panneau
-      const extras = [(ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), progression, historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
+      const extras = [arret6, (ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), progression, historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
       const extrasFile6 = fileBandeHtml();   // 5.622 : la file d'actions, une bande en tête de page, seulement pendant qu'elle travaille
       // 5.746 (`offresplan`) : Leboncoin / Vestiaire hors de SON offre (ou offre pas lue) — la page est UNE ligne calme et le bouton.
       const horsOffre6 = siteHorsOffre(e);
@@ -10330,7 +10352,7 @@ function vrmVerifVisible(sel) {
     } else if (siteHorsOffre(e)) poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${siteHorsOffreHtml(e, siteHorsOffre(e))}`);
     else poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${lbcVisible ? `<div class="t5"><b class="nom">VRM</b></div>` : tete5}
       ${lbcVisible ? `<div class="lbc5"><div class="ligne lbc-tete"><div class="lib">Compte ${esc(nomSite)}</div>${compteSite}</div>${lbcLignes}${ligneCapture(e)}</div>` : ''}
-      ${principal}
+      ${arret6}${principal}
       ${sous5}
       ${majHtml(e.maj)}
       ${Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : ''}${repHtml()}
@@ -10374,7 +10396,7 @@ function vrmVerifVisible(sel) {
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'toutArreter', on }, (r) => {
           void chrome.runtime.lastError;
-          if (r && r.ok) { e.toutArrete = on; rendre(); return; }
+          if (r && r.ok) { e.toutArrete = on; if (!on) e.arretTout = null; rendre(); return; }
           el.disabled = false;
         });
       } catch (_) { el.disabled = false; }

@@ -372,6 +372,7 @@ import ecran_ext_accueil from './fr/extAccueil.js';
 import ecran_conseils from './fr/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
 import ecran_gestes_23dec from './fr/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
 import ecran_retraits22 from './fr/retraits22.js';
+import ecran_arret_visible from './fr/arretVisible.js';   // (23 déc., ext. 5.794) « Tout arrêter » se voit partout
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3074,4 +3075,5 @@ export default {
   ...ecran_conseils,
   ...ecran_concurrents,
   ...ecran_gestes_23dec,
+  ...ecran_arret_visible,
 };

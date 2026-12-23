@@ -16,12 +16,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { Interrupteur as InterrupteurVRM } from './natif/Interrupteur.jsx';
-import { load, save, vmrCmd } from './App.jsx';
-import { tr, heure as heureLoc, localeCourante } from './i18n/index.js';
+import { load, save, vmrCmd, EXT_ATTENDUE } from './App.jsx';
+import { tr, heure as heureLoc, localeCourante, dateRelative } from './i18n/index.js';
 import { Pourquoi } from './natif/Actions.jsx';
 import { Glyphe } from './natif/icones.jsx';
 import { useLignesActions } from './JaugeActions.jsx';
-import { jaugeDuCompte, texteJauge, heureFr, toutArreteDe } from './jaugeActions.js';
+import { jaugeDuCompte, texteJauge, heureFr, toutArreteDe, arretToutDetail, heureReprise } from './jaugeActions.js';
 import { useComptesFeuille } from './moderationFeuille.js';
 import { CLE_DISCRETION, PAR_JOUR_DEFAUT, PAR_JOUR_MIN, PAR_JOUR_MAX, PAR_HEURE_SORTE_DEFAUT, PAR_HEURE_FAVORI_MAX, reglageDiscretion, parJourTape, parHeureTape, verificationEnCours, avecReprise, avecToutArrete, phraseArretCompte, carnetDuCompte } from './discretion.js';
 import './styles-discretion.css';
@@ -72,12 +72,36 @@ function BasculeGestes({ arrete, titre, ligne, attrs, onBasculer }) {
     </button>
   );
 }
+// ══ 5.794 (`arretvisible`, 23 déc.) — D'OÙ VIENT L'ARRÊT, DEPUIS QUAND ══════════════════════════════════════════════════════
+// MESURÉ chez Julien : un « Tout arrêter » posé le 21 déc. par un ancien navigateur (muet depuis) bloquait ses favoris ; l'app
+// disait « depuis 22:45 » sans le jour ni l'appareil, rangé parmi les alertes. Désormais : le jour et l'heure, l'appareil
+// (« Chrome · Mac », sinon « un autre navigateur »), « se tait depuis 2 j » / « extension ancienne » quand c'est le cas, et
+// « Reprendre partout » (une levée datée après l'arrêt vu : la plus récente gagne, pour tous les navigateurs du compte).
+const NOMS_NAV_TA = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion', brave: 'Brave', arc: 'Arc', safari: 'Safari' };
+const NOMS_SYS_TA = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
+const ilYaTa = (ms) => { const h = Math.max(0, Math.floor(ms / 3600000)); return h >= 48 ? dateRelative(-Math.floor(h / 24), 'day') : h >= 1 ? dateRelative(-h, 'hour') : dateRelative(-Math.max(1, Math.floor(ms / 60000)), 'minute'); };
+export function phraseArretTout(d, maintenant = Date.now()) {
+  if (!d) return '';
+  const jour = heureLoc(Number(d.at), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+  const ap = d.ap ? [NOMS_NAV_TA[d.ap.nav] || '', NOMS_SYS_TA[d.ap.sys] || ''].filter(Boolean).join(' · ') : '';
+  const ou = d.ou === 'app' ? tr('arret.ici', { d: jour }) : tr('arret.autre', { d: jour, ap: ap || tr('arret.autreNav') });
+  return [ou, d.muet ? tr('arret.muet', { age: ilYaTa(maintenant - Number(d.pub)) }) : '', d.depasse ? tr('arret.depasse', { v: d.v }) : ''].filter(Boolean).join(' ');
+}
+function DetailArret({ d }) {
+  if (!d) return null;
+  return (
+    <span className="vrm-ga-detail" data-tout-detail="" data-tout-ou={d.ou} data-tout-muet={d.muet ? '1' : '0'} data-tout-depasse={d.depasse ? '1' : '0'}>
+      {phraseArretTout(d)} <span className="vrm-ga-lectures">{tr('arret.lectures')}</span>
+    </span>
+  );
+}
 export function ToutArreter({ rows, variante = 'panneau' }) {
   const [reg, ecrire] = useReglageDiscretion();
   const [local, setLocal] = React.useState(null);   // son geste, avant que les lignes ne le relisent
   const [relance, setRelance] = React.useState(0);  // Aujourd'hui : « relancés » dit un instant après SON geste
   const etat = toutArreteDe(rows, local && (!reg.tout || local.at > reg.tout.at) ? local : reg.tout);
   const on = !!(etat && etat.on);
+  const detail = on ? arretToutDetail(etat, { versionServie: EXT_ATTENDUE }) : null;
   React.useEffect(() => {
     if (!relance) return undefined;
     const t = setTimeout(() => setRelance(0), RELANCE_MS);
@@ -85,7 +109,7 @@ export function ToutArreter({ rows, variante = 'panneau' }) {
   }, [relance]);
   if (variante === 'alerte' && !on && !relance) return null;
   const poser = (v) => {
-    const at = Date.now();
+    const at = v ? Date.now() : heureReprise(etat);   // 5.794 : une reprise gagne sur l'arrêt vu, d'où qu'il vienne
     ecrire(avecToutArrete(brutDiscretion(), v, at));
     setLocal({ on: v, at });
     try { vmrCmd({ cmd: 'toutArreter', on: v }); } catch (_) {}
@@ -103,7 +127,9 @@ export function ToutArreter({ rows, variante = 'panneau' }) {
           attrs={on ? { 'data-tout-reprendre': '' } : { 'data-tout-relance-bouton': '' }}
           titre={<b className="vrm-ga-titre" data-tout-titre="">{tr(on ? 'disc.tout.titre' : 'disc.tout.relances')}</b>}
           ligne={<span className="vrm-ga-ligne" data-tout-ligne="">{on ? tr('disc.tout.ligne') + (depuis ? ' · ' + tr('disc.tout.depuis', { heure: depuis }) : '') : tr('disc.tout.relancesLigne')}</span>}/>
-        {on ? <Pourquoi attrs={{ 'data-tout-pourquoi': '' }}>{tr('disc.tout.pourquoi')}</Pourquoi> : null}
+        {on ? <DetailArret d={detail}/> : null}
+        {on ? <button type="button" className="sb-touche vrm-ga-reprendre" data-tout-reprendre-partout="" onClick={() => { poser(false); setRelance(Date.now()); }}>{tr('arret.reprendre')}</button> : null}
+        {on ? <Pourquoi attrs={{ 'data-tout-pourquoi': '' }}>{tr('arret.pourquoi')}</Pourquoi> : null}
       </section>
     );
   }
@@ -112,6 +138,7 @@ export function ToutArreter({ rows, variante = 'panneau' }) {
       <BasculeGestes arrete={on} onBasculer={() => poser(!on)} attrs={{ 'data-tout-bouton': on ? 'reprendre' : 'arreter' }}
         titre={<b className="vrm-ga-titre">{tr(on ? 'disc.tout.titre' : 'disc.tout.interrupteur')}</b>}
         ligne={<span className="vrm-ga-ligne">{tr(on ? 'disc.tout.arreteLigne' : 'disc.tout.marche')}</span>}/>
+      {on ? <DetailArret d={detail}/> : null}
     </div>
   );
 }
