@@ -60,7 +60,9 @@ const MUTATIONS = {
   'note-generique-garde': ["    propositions: (r.propositions || []).filter((p) => !couv.includes(p.cat)) };", "    propositions: r.propositions || [] };"],
   'pp-coche-sans-etat': ["    { id: 'repub', fait: !!repub, comment: repub || '' },", "    { id: 'repub', fait: true, comment: repub || '' },"],
   'pp-maj-rouvre': ["function premiersPasInstalle(d) { if (d && d.reason === 'install')", "function premiersPasInstalle(d) { if (d)"],
-  'pp-passer-oublie': ["  const ouvert = Number(s.aOuvrir) > 0 && !(Number(s.passe) > 0) && !(Number(s.fini) > 0);", "  const ouvert = Number(s.aOuvrir) > 0 && !(Number(s.fini) > 0);"],
+  'pp-passer-oublie': ["  let ouvert = Number(s.aOuvrir) > 0 && !(Number(s.passe) > 0) && !(Number(s.fini) > 0);", "  let ouvert = Number(s.aOuvrir) > 0 && !(Number(s.fini) > 0);"],
+  'pp-nuage-ignore': ["    if (n && (Number(n.fini) > avant || Number(n.passe) > avant)) {", "    if (false) {"],
+  'pp-nuage-pas-ecrit': ["if (quoi === 'passer') { await premiersPasPoser({ passe: Date.now() }); await premiersPasNuagePoser('passe');", "if (quoi === 'passer') { await premiersPasPoser({ passe: Date.now() });"],
 };
 if (process.argv.includes('--prouve')) {
   const src = fs.readFileSync(F_BG, 'utf8');
@@ -376,6 +378,27 @@ const conv = (question) => ({ capturedAt: new Date().toISOString(), payload: { c
       await c.premiersPasCarte({ quoi: 'passer' }, ONGLET);
       r = await c.premiersPasCarte({ quoi: 'lire' }, ONGLET);
       dit(r.ouvrir === false, 'P3 « Passer » le ferme pour de bon');
+      // P5 (23 déc.) « une seule fois », sur tout appareil : fermé est rangé dans SA ligne du nuage ; une AUTRE installation
+      // (stockage neuf, même compte VRM) ne le réimpose pas ; « Revoir » (son choix) le rouvre quand même.
+      const nuage = f.lignes.vrm_premiers_pas_ext;
+      const dn = nuage && (nuage.data || nuage);
+      dit(!!dn && Number(dn.passe) > 0, 'P5 « Passer » est rangé dans SA ligne du nuage (jamais main)', JSON.stringify(nuage || null).slice(0, 200));
+      const f2 = faireFond({ src: argSrc, lignes: { vrm_premiers_pas_ext: nuage }, connecte: UID, comptes: [ACC] });
+      if (typeof f2.ctx.premiersPasCarte === 'function') {
+        await f2.ctx.premiersPasInstalle({ reason: 'install' });
+        const r2 = await f2.ctx.premiersPasCarte({ quoi: 'lire' }, ONGLET);
+        dit(r2.ouvrir === false, 'P5 une autre installation reliée au même compte VRM : jamais réimposé', JSON.stringify(r2).slice(0, 200));
+        await f2.ctx.premiersPasCarte({ quoi: 'rejouer' }, ONGLET);
+        const r3 = await f2.ctx.premiersPasCarte({ quoi: 'lire' }, ONGLET);
+        dit(r3.ouvrir === true, 'P5 « Revoir les premiers pas » (son choix) le rouvre malgré le nuage');
+      }
+      const f3 = faireFond({ src: argSrc, lignes: {}, connecte: UID, comptes: [ACC], lectureKO: true });
+      if (typeof f3.ctx.premiersPasCarte === 'function') {
+        await f3.ctx.premiersPasInstalle({ reason: 'install' });
+        const r4 = await f3.ctx.premiersPasCarte({ quoi: 'lire' }, ONGLET);
+        dit(r4.ouvrir === true, 'P5 base muette ⇒ rien n’est déduit (le parcours reste ouvert, jamais « fini »)', JSON.stringify(r4).slice(0, 160));
+      }
+      dit(/const montrees = tous \? ORDRE : ORDRE\.filter\(\(id\) => !E\(id\)\.fait\)\.slice\(0, 3\);/.test(fs.readFileSync(path.join(path.dirname(argSrc), 'vrm-badge.js'), 'utf8')), 'P5 le panneau : trois étapes visibles au plus (les faites en une ligne)');
     }
   }
   console.log(`\n${ko ? '❌' : '✅'} audit-ext-accueil : ${ok} vert(s), ${ko} rouge(s)`);

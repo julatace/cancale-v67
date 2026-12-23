@@ -1984,6 +1984,7 @@
     pp_essayer: { fr: "Essayer", en: "Try it", es: "Probar", it: "Prova", de: "Ausprobieren" },
     pp_garder: { fr: "Garder le conseillé", en: "Keep recommended", es: "Mantener el recomendado", it: "Tieni il consigliato", de: "Empfehlung behalten" },
     pp_regler: { fr: "Régler", en: "Adjust", es: "Ajustar", it: "Regola", de: "Anpassen" },
+    pp_faites: { fr: "Déjà fait : {n} sur 4", en: "Already done: {n} of 4", es: "Ya hecho: {n} de 4", it: "Già fatto: {n} su 4", de: "Schon erledigt: {n} von 4" },
     pp_passer: { fr: "Passer", en: "Skip", es: "Omitir", it: "Salta", de: "Überspringen" },
     pp_pret: { fr: "Tout est prêt.", en: "You’re all set.", es: "Todo está listo.", it: "È tutto pronto.", de: "Alles bereit." },
     pp_pas_su: { fr: "Pas su lire ton rythme.", en: "Couldn’t read your pace.", es: "No se pudo leer tu ritmo.", it: "Ritmo non letto.", de: "Tempo nicht gelesen." },

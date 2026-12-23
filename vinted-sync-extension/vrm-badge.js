@@ -7903,13 +7903,21 @@ function vrmVerifVisible(sel) {
     const tous = (p.etapes || []).every((x) => x.fait);
     const rang = (id, geste) => { const x = E(id); return `<li class="pp7-e" data-pp-etape="${id}" data-pp-fait="${x.fait ? 'oui' : 'non'}"><span class="pp7-c" aria-hidden="true">${x.fait ? '✓' : ''}</span><span class="pp7-l">${esc(TU('pp_e_' + id))}</span>${x.fait ? `<span class="et5" data-etat="on">${esc(TU(id === 'repub' && x.comment === 'essai' ? 'pp_essai' : 'pp_fait'))}</span>` : (x.passu ? `<small>${esc(TU('pp_pas_su'))}</small>` : geste)}</li>`; };
     const cadOk = !!(listes && listes.compte && listes.compte.id && listes.automatisations && listes.automatisations.cadence);
+    // (23 déc.) Trois étapes visibles au plus : les faites en une ligne, puis les trois suivantes (tout fait : les quatre cochées).
+    const GESTE = {
+      vrm: `<button type="button" class="vu-btn un6" data-pp-connecter>${esc(TU('pp_connecter'))}</button>`,
+      vinted: `<a class="vu-btn un6" href="https://www.vinted.fr/" target="_top" data-pp-vinted>${esc(TU('pp_ouvrir_vinted'))}</a>`,
+      repub: `<button type="button" class="vu-btn un6" data-onglet-b="annonces" data-pp-essayer>${esc(TU('pp_essayer'))}</button>`,
+      rythme: `<span class="outils"><button type="button" class="vu-btn un6" data-pp-garder${cadOk ? '' : ' disabled'}>${esc(TU('pp_garder'))}</button><button type="button" class="vu-lien" data-pp-regler>${esc(TU('pp_regler'))}</button></span>`,
+    };
+    const ORDRE = ['vrm', 'vinted', 'repub', 'rythme'];
+    const faites = ORDRE.filter((id) => E(id).fait);
+    const montrees = tous ? ORDRE : ORDRE.filter((id) => !E(id).fait).slice(0, 3);
     return `<section class="sec6 pp7" data-premiers-pas="${tous ? 'pret' : 'ouvert'}" aria-label="${esc(TU('pp_titre'))}"><div class="pp7-t"><h3>${esc(TU('pp_titre'))}</h3><button type="button" class="vu-lien" data-pp-passer>${esc(TU('pp_passer'))}</button></div>`
       + (tous ? `<p class="val" role="status" data-pp-pret>${esc(TU('pp_pret'))}</p>` : `<p class="note5">${esc(TU('pp_sous'))}</p>`)
-      + `<ol class="pp7-l0">`
-      + rang('vrm', `<button type="button" class="vu-btn un6" data-pp-connecter>${esc(TU('pp_connecter'))}</button>`)
-      + rang('vinted', `<a class="vu-btn un6" href="https://www.vinted.fr/" target="_top" data-pp-vinted>${esc(TU('pp_ouvrir_vinted'))}</a>`)
-      + rang('repub', `<button type="button" class="vu-btn un6" data-onglet-b="annonces" data-pp-essayer>${esc(TU('pp_essayer'))}</button>`)
-      + rang('rythme', `<span class="outils"><button type="button" class="vu-btn un6" data-pp-garder${cadOk ? '' : ' disabled'}>${esc(TU('pp_garder'))}</button><button type="button" class="vu-lien" data-pp-regler>${esc(TU('pp_regler'))}</button></span>`)
+      + `<ol class="pp7-l0" data-pp-visibles="${montrees.length}">`
+      + (faites.length && !tous ? `<li class="pp7-e pp7-faites" data-pp-faites="${faites.join(',')}"><span class="pp7-c" aria-hidden="true">✓</span><span class="pp7-l">${esc(TU('pp_faites', { n: faites.length }))}</span></li>` : '')
+      + montrees.map((id) => rang(id, GESTE[id])).join('')
       + `</ol>${pq7(`<p>${esc(TU('pp_pourquoi'))}</p>`, ' data-pp-pq')}</section>`;
   }
   // Le rythme CONSEILLÉ gardé tel quel : les valeurs que le fond rend (défauts inchangés), rangées pour CE compte.

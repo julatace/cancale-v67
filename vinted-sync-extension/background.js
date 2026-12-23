@@ -74609,16 +74609,35 @@ async function premiersPasEtapes(sender) {
     { id: 'rythme', fait: rythme === true, passu: vinted && rythme === null },
   ];
 }
+// (23 déc., Julien : « une seule fois », « sur tout appareil ») Terminé ou fermé est AUSSI rangé dans SA ligne du nuage
+// (`vrm_premiers_pas_ext`, jamais `main`) : une autre installation, une fois reliée à CE compte VRM, ne le réimpose pas.
+// Les étapes, elles, se relisent en direct (preuves) : on reprend toujours là où on en est. Base muette ⇒ rien n'est déduit.
+const PP_NUAGE = 'vrm_premiers_pas_ext';
+async function premiersPasNuageLu() {
+  const s = await authToken().catch(() => null), owner = s && s.user_id;
+  if (!owner) return undefined;   // pas relié : pas encore de compte à consulter
+  try { const r = await sbGet(`app_data?id=eq.${PP_NUAGE}&owner=eq.${encodeURIComponent(owner)}&select=fini:data->>fini,passe:data->>passe`); return Array.isArray(r) ? (r[0] || {}) : null; } catch (_) { return null; }
+}
+async function premiersPasNuagePoser(champ) {
+  const s = await authToken().catch(() => null);
+  if (!s || !s.user_id) return null;
+  return modifierLigneCas(PP_NUAGE, (d) => ({ ...(d && typeof d === 'object' ? d : {}), v: 1, [champ]: Date.now(), at: new Date().toISOString() })).catch(() => null);
+}
 async function premiersPasCarte(msg, sender) {
   const quoi = String((msg && msg.quoi) || 'lire');
-  if (quoi === 'passer') { await premiersPasPoser({ passe: Date.now() }); return { ok: true, ouvrir: false }; }
-  if (quoi === 'rejouer') { await premiersPasPoser({ aOuvrir: Date.now(), passe: null, fini: null }); }
+  if (quoi === 'passer') { await premiersPasPoser({ passe: Date.now() }); await premiersPasNuagePoser('passe'); return { ok: true, ouvrir: false }; }
+  if (quoi === 'rejouer') { await premiersPasPoser({ aOuvrir: Date.now(), passe: null, fini: null, rejoue: Date.now() }); }   // SON choix : le nuage d'avant ne le referme pas
   const s = await premiersPasLu();
   if (s === null) return { ok: false, code: 'stockage' };
+  let ouvert = Number(s.aOuvrir) > 0 && !(Number(s.passe) > 0) && !(Number(s.fini) > 0);
+  if (ouvert && quoi !== 'rejouer') {
+    const n = await premiersPasNuageLu();
+    const avant = Number(s.rejoue) || 0;
+    if (n && (Number(n.fini) > avant || Number(n.passe) > avant)) { await premiersPasPoser({ passe: Date.now() }); ouvert = false; }
+  }
   const etapes = await premiersPasEtapes(sender);
   const tout = etapes.every((e) => e.fait);
-  const ouvert = Number(s.aOuvrir) > 0 && !(Number(s.passe) > 0) && !(Number(s.fini) > 0);
-  if (ouvert && tout && quoi !== 'rejouer') await premiersPasPoser({ fini: Date.now() });   // rejoué : il voit d'abord ses étapes cochées
+  if (ouvert && tout && quoi !== 'rejouer') { await premiersPasPoser({ fini: Date.now() }); await premiersPasNuagePoser('fini'); }   // rejoué : il voit d'abord ses étapes cochées
   return { ok: true, ouvrir: ouvert, fini: ouvert && tout, etapes };
 }
 // La première installation SEULEMENT (une mise à jour ne rouvre jamais le parcours).
