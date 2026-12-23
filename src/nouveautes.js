@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
+  { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., publier-deux-sites) Julien : « publier à la fois en même temps sur eBay et sur Vinted ». src/publier/PublierDeuxSites.jsx
   { id: 'ebay-retour-revendre', date: '2026-12-23', titre: 'Un retour eBay remis en vente', phrase: 'Reçu et vérifié : il repart sous son N°.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-bordereaux-suite', date: '2026-12-23', titre: 'Étiquettes eBay ouvertes à la suite', phrase: 'Une par toucher, ou toutes sur eBay.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-vn-ebay-etiquettes]' },

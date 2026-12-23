@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Etichette eBay aperte una dopo l’altra', 'Una per tocco, o tutte su eBay.'],
     de: ['eBay-Etiketten nacheinander geöffnet', 'Eins pro Tippen, oder alle bei eBay.'],
   },
+  'ebay-demarrage-3-etapes': {
+    en: ['eBay: get started in 3 steps', 'All your listings imported, even beyond 1,000.'],
+    es: ['eBay: empieza en 3 pasos', 'Todos tus anuncios importados, incluso más de 1000.'],
+    it: ['eBay: inizia in 3 passi', 'Tutti i tuoi annunci importati, anche oltre 1000.'],
+    de: ['eBay: in 3 Schritten starten', 'Alle Angebote importiert, auch über 1.000.'],
+  },
   'publier-deux-sites': {
     en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
     es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],

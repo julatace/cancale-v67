@@ -568,7 +568,7 @@ export function apresCoupure(dateMs, finIso) {
 export const ACTIONS_EBAY_EXTENSION = Object.freeze(['authurl', 'apptoken', 'status', 'deconnecter', 'chercher', 'alertes', 'vendudirect',
   'sync', 'relire', 'limites', 'parametres', 'categories', 'quantiteslire', 'photosannonce',
   'relancer', 'relanceverif', 'recreer', 'dormantes', 'rupture', 'retirer', 'remettreretrait',
-  'offreinfo', 'offre', 'autolire', 'autoregler', 'autolancer']);
+  'offreinfo', 'offre', 'autolire', 'autoregler', 'autolancer', 'importannonces']);
 // La décision, pure : `regle` = celle du serveur (`regleVentes`), `action` = celle de la route. Rend `{ ok, raison }` :
 // 'plateforme' (son offre à 10 € est sur une autre plateforme) · 'plan' (action réservée à Tout VRM) · null.
 export function decisionEbayPlan(regle, action) {
