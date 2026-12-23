@@ -52,6 +52,7 @@
 //      dans la dernière heure ;
 //    · limites : des nombres lus, jamais un 0 inventé.
 // ════════════════════════════════════════════════════════════════════════════
+process.env.VRM_EBAY_APPELS_BANC = '1';   // (22 déc.) 559 scénarios pour le même vendeur fictif : les fenêtres heure/jour d'ebay-appels.js relevées (le plafond par requête reste)
 const path = require('path');
 const fs = require('fs');
 const vm = require('vm');
@@ -416,6 +417,13 @@ global.fetch = async (url, opts = {}) => {
     }
     if (u.includes('/sell/fulfillment/v1/order')) return mode.commandes === 'ko' ? rep({ errors: [] }, 500) : rep({ orders: [{ orderId: '01-0001', lineItems: [{ sku: 'VRM-24' }] }], total: 1 });
     return rep({ orders: [], inventoryItems: [], total: 0 });
+  }
+  // (22 déc., lancement Vinted seul) `vrm_acces` dans SA vraie forme (un objet). La porte « bientôt » (eBay au propriétaire
+  // seul) est jugée par audit-vinted-seul ; ICI, le cloisonnement ENTRE vendeurs, tel qu'il doit tenir le jour où eBay
+  // s'ouvre à tous : J et B passent la porte, C (abonnement coupé) reste un client.
+  if (u.includes('/rest/v1/rpc/vrm_acces') && !u.includes('/rest/v1/rpc/vrm_acces_pour')) {
+    const a = String((h.Authorization || h.authorization) || '');
+    return rep({ proprietaire: a !== 'Bearer ' + JWT_C, obligatoire: false });
   }
   if (u.includes('/rest/v1/rpc/vrm_acces_pour')) {
     let qui = ''; try { qui = JSON.parse(opts.body || '{}').u; } catch (_) {}

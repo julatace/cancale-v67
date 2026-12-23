@@ -239,8 +239,15 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
         ['plateforme', 'leboncoin', null], ['plateforme', 'vestiaire', null], ['plateforme', 'ebay', null], ['clic', 'leboncoin', null], ['clic', 'ebay', null]];
       const r = [];
       for (const [sorte, site, compte] of gestes) for (const verifier of [false, true]) r.push([sorte, site, verifier, await S.decisionServeur(OWNER, LIBRE, sorte, site, { compte, verifier })]);
-      const ko = r.filter((x) => !(x[3] && x[3].ok === true)).map((x) => `${x[0]}/${x[1]}${x[2] ? '/verifier' : ''}:${x[3] && x[3].raison}`);
-      dit(ko.length === 0, 'M0 prod sans abonnement obligatoire, 063/064 absentes : chaque geste passe comme sur main (LBC, VC, eBay « dans l’offre »)', ko.join(' ; '));
+      // (22 déc. soir, train eBay) Décision de Julien « VRM se lance avec Vinted seul » (api/_lib/plateformes-ouvertes.js) :
+      // pour un CLIENT, Leboncoin, Vestiaire et eBay répondent « bientot » ; le PROPRIÉTAIRE de l'installation les garde tous.
+      const attendu = (site, d) => (site === 'vinted' ? d && d.ok === true : d && d.ok === false && d.raison === 'bientot');
+      const ko = r.filter((x) => !attendu(x[1], x[3])).map((x) => `${x[0]}/${x[1]}${x[2] ? '/verifier' : ''}:${x[3] && x[3].raison}`);
+      dit(ko.length === 0, 'M0 prod sans abonnement obligatoire, 063/064 absentes : chaque geste Vinted passe comme sur main ; Leboncoin, Vestiaire, eBay « bientot » pour un client', ko.join(' ; '));
+      const rP = [];
+      for (const [sorte, site, compte] of gestes) if (site !== 'vinted') rP.push([sorte, site, await S.decisionServeur(OWNER, { proprietaire: true, obligatoire: false }, sorte, site, { compte })]);
+      const koP = rP.filter((x) => !(x[2] && x[2].ok === true)).map((x) => `${x[0]}/${x[1]}:${x[2] && x[2].raison}`);
+      dit(koP.length === 0, 'M0 le propriétaire de l’installation garde Leboncoin, Vestiaire et eBay', koP.join(' ; '));
       dit(!appels.some((u) => /vrm_compte_offre_prendre|comptes_offre/.test(u)), 'M0 sans abonnement obligatoire : la 064 n’est même pas interrogée', appels.filter((u) => /comptes_offre/.test(u)).join(' '));
       // La 063 appliquée, un abonné Extension (mode test) AVANT l'obligation, la 064 absente : rien n'est refusé pour la place.
       ligneM0 = { statut: 'active', fin_periode: '2027-01-21T00:00:00Z', plan: 'extension', comptes_vendeurs: null };

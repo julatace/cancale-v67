@@ -128,6 +128,7 @@ export default {
   "vn.g.saisieSerie": "Alle fehlenden Einkaufspreise",
   "vn.prixAchat.titre": "Einkaufspreis · {n}/{m} eingetragen",
   "vn.g.masquer": "Dieses Paket ausblenden",
+  "vn.ebayEtiquettesN": "Etiketten bei eBay · {n}",
   "vn.g.lien.etiquette-ebay": "eBay-Versandetikett",
   "vn.g.lien.generer-lbc": "Bei Leboncoin erstellen",
   "ebayLiv.port": "Vom Käufer bezahltes Porto",

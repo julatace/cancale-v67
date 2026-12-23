@@ -17,6 +17,7 @@ export default {
   "ebe.r.sante": "Salud de la cuenta",
   "ebe.r.trafic": "Tráfico",
   "ebe.r.analyse": "Análisis",
+  "ebe.r.stats": "Estadísticas",
   "ebe.r.promo": "Promoción",
   "ebe.panne": "No he podido leer tus datos",
   "ebe.comptesPasSu": "No he podido leer tus cuentas de eBay",

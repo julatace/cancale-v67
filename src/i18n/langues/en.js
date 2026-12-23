@@ -207,6 +207,7 @@ import ecran_ebaytableau from './en/ebaytableau.js';   // (15 nov., eBay complet
 import ecran_chiffres_ebay from './en/chiffresEbay.js';   // (9 déc., lot ebay-chiffres) eBay → Chiffres
 import ecran_ebayParite from './en/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
 import ecran_ebayAnalyse from './en/ebayAnalyse.js';   // (9 déc., ebay-analyse) entonnoir, niveau vendeur, caractéristiques
+import ecran_ebaystats from './en/ebaystats.js';   // (22 déc., ebay-stats) eBay › Statistiques
 import ecran_ebaylecture from './en/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
 import ecran_offres_auto_sites from './en/offresAutoSites.js';   // (4 déc., chantier F1) Offres acceptées seules
 import ecran_messageVenteSource from './en/messageVenteSource.js';   // (9 déc., lot message-vente-source)
@@ -371,6 +372,9 @@ import ecran_recap_pdf_entree from './en/recapPdfEntree.js';   // (17 déc.) la 
 import ecran_retrait_lieu_exact from './en/retraitLieuExact.js';   // (22 déc., retrait-lieu-exact) le lieu exact d’un point
 import ecran_retraits23 from './en/retraits23.js';   // (23 déc.) cartes à retirer : où aller, le QR, la date estimée
 import ecran_indicateur_extension from './en/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_ebay_plus_22 from './en/ebayPlus22.js';
+import ecran_fiche_ebay_23 from './en/ficheEbay23.js';   // (23 déc., fiche eBay)
+import ecran_ebay_fini_22 from './en/ebayFini22.js';   // (22 déc., ebay-fini)   // (22 déc., ebay-plus-22dec)
 import ecran_retraits22 from './en/retraits22.js';
 import ecran_ia_cinq from './en/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
 export default {
@@ -2851,6 +2855,7 @@ export default {
   ...ecran_chiffres_ebay,
   ...ecran_ebayParite,
   ...ecran_ebayAnalyse,
+  ...ecran_ebaystats,
   ...ecran_ebayPublication,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
@@ -3093,6 +3098,9 @@ export default {
   ...ecran_fete_vente,
   ...ecran_robot_ia,
   ...ecran_indicateur_extension,
+  ...ecran_ebay_plus_22,
+  ...ecran_ebay_fini_22,
+  ...ecran_fiche_ebay_23,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,
   ...ecran_retrait_lieu_exact,

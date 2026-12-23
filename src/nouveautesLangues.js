@@ -6,6 +6,48 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-etiquettes': {
+    en: ['eBay: your labels from VRM', 'Turn it on yourself, paid on your eBay account.'],
+    es: ['eBay: tus etiquetas desde VRM', 'Actívalo tú, pagadas en tu cuenta de eBay.'],
+    it: ['eBay: le tue etichette da VRM', 'Da attivare tu, pagate sul tuo account eBay.'],
+    de: ['eBay: deine Etiketten über VRM', 'Selbst einschalten, über dein eBay-Konto bezahlt.'],
+  },
+  'ebay-comptes-sources': {
+    en: ['Choose the accounts that go to eBay', 'One switch per Vinted account, all off at first.'],
+    es: ['Elige las cuentas que van a eBay', 'Un interruptor por cuenta de Vinted, todo apagado al inicio.'],
+    it: ['Scegli gli account che vanno su eBay', 'Un interruttore per account Vinted, tutto spento all\'inizio.'],
+    de: ['Wähle die Konten für eBay', 'Ein Schalter pro Vinted-Konto, anfangs alles aus.'],
+  },
+  'ebay-stats': {
+    en: ['eBay: all your statistics', 'Traffic, sales, true profit, ads, Vinted compared.'],
+    es: ['eBay: todas tus estadísticas', 'Tráfico, ventas, beneficio real, anuncios, Vinted comparado.'],
+    it: ['eBay: tutte le tue statistiche', 'Traffico, vendite, utile vero, pubblicità, Vinted a confronto.'],
+    de: ['eBay: alle deine Statistiken', 'Traffic, Verkäufe, echter Gewinn, Werbung, Vinted im Vergleich.'],
+  },
+  'ebay-prix-choix': {
+    en: ['eBay: choose your price', 'Same price, same net as Vinted, or + X %.'],
+    es: ['eBay: elige tu precio', 'Mismo precio, mismo neto que Vinted, o + X %.'],
+    it: ['eBay: scegli il tuo prezzo', 'Stesso prezzo, stesso netto di Vinted, o + X %.'],
+    de: ['eBay: wähle deinen Preis', 'Gleicher Preis, gleicher Erlös wie Vinted, oder + X %.'],
+  },
+  'ebay-retour-etiquette': {
+    en: ['eBay returns: label and deadline', 'Give your return label without leaving VRM.'],
+    es: ['Devoluciones eBay: etiqueta y plazo', 'Da tu etiqueta de devolución sin salir de VRM.'],
+    it: ['Resi eBay: etichetta e scadenza', 'Dai la tua etichetta di reso senza lasciare VRM.'],
+    de: ['eBay-Rücksendungen: Etikett und Frist', 'Gib dein Rücksendeetikett an, ohne VRM zu verlassen.'],
+  },
+  'marge-site-detail': {
+    en: ['Each site: received, cost, fees', 'The detail under the margin by platform.'],
+    es: ['Cada sitio: recibido, compra, comisiones', 'El detalle bajo el margen por plataforma.'],
+    it: ['Ogni sito: ricevuto, acquisto, commissioni', 'Il dettaglio sotto il margine per piattaforma.'],
+    de: ['Jede Seite: erhalten, Einkauf, Gebühren', 'Das Detail unter der Marge pro Plattform.'],
+  },
+  'ebay-montant-unique': {
+    en: ['eBay: one amount per sale', 'What you receive, on every Sales tab.'],
+    es: ['eBay: un solo importe por venta', 'Lo que recibes, en cada pestaña de Ventas.'],
+    it: ['eBay: un solo importo per vendita', 'Quello che ricevi, in ogni scheda Vendite.'],
+    de: ['eBay: ein Betrag pro Verkauf', 'Was du erhältst, auf jedem Verkäufe-Tab.'],
+  },
   'saisie-serie-prix-ventes': {
     en: ['Purchase cost: fill everything in one tap', 'From Sales, the item card, Money or Settings.'],
     es: ['Coste de compra: completar todo de un toque', 'Desde Ventas, la ficha, Dinero o Ajustes.'],
@@ -281,6 +323,30 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Nuevo artículo: guiado paso a paso', 'Tus fotos rellenan la ficha, revisas y publicas.'],
     it: ['Nuovo articolo: guidato passo passo', 'Le tue foto compilano la scheda, controlli e pubblichi.'],
     de: ['Neuer Artikel: Schritt für Schritt', 'Deine Fotos füllen das Inserat, du prüfst, du veröffentlichst.'],
+  },
+  'offres-mieux': {
+    en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
+    es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
+    it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
+    de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
+  },
+  'offres-finales': {
+    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
+    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
+    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
+    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
+  },
+  'achats-cartes-retrait': {
+    en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],
+    es: ['Recogidas: foto grande, código, anillo', 'El tiempo restante en el anillo, junto al código.'],
+    it: ['Ritiri: foto grande, codice, anello', 'Il tempo rimasto nell’anello, accanto al codice.'],
+    de: ['Abholung: großes Foto, Code, Ring', 'Die Restzeit im Ring, neben dem Code.'],
+  },
+  'kops-retour-a-faire': {
+    en: ['Kops: return to make, on the purchase', 'Deadline read, ring and return label.'],
+    es: ['Kops: devolución pendiente, en la compra', 'Fecha límite leída, anillo y etiqueta de devolución.'],
+    it: ['Kops: reso da fare, sull’acquisto', 'Scadenza letta, anello ed etichetta di reso.'],
+    de: ['Kops: Rücksendung fällig, beim Kauf', 'Frist gelesen, Ring und Rücksendeetikett.'],
   },
   'messages-favoris': {
     en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],

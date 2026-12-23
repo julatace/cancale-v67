@@ -128,6 +128,7 @@ export default {
   "vn.g.saisieSerie": "All purchase prices to fill in",
   "vn.prixAchat.titre": "Purchase cost · {n}/{m} filled in",
   "vn.g.masquer": "Hide this parcel",
+  "vn.ebayEtiquettesN": "Labels on eBay · {n}",
   "vn.g.lien.etiquette-ebay": "eBay label",
   "vn.g.lien.generer-lbc": "Generate on Leboncoin",
   "ebayLiv.port": "Postage paid by the buyer",

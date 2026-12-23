@@ -165,6 +165,14 @@ export function plateformeDansOffre(plan, site) {
   const L = LIMITES_OFFRES[plan];
   return !!L && (L.plateformes === 'toutes' || p === 'vinted');
 }
+// (22 déc. soir) DEUX PLATEFORMES DANS L'OFFRE ? « Mettre les articles d'un compte Vinted sur eBay » demande l'offre qui
+// contient Vinted ET eBay (la porte unique : `plateformeDansOffre` sur les deux). Une offre à UNE plateforme (Solo, même
+// ancien) ne le propose pas : ce geste relie deux plateformes. `null` (abonnement pas exigé) ⇒ oui ; `undefined` ⇒ non.
+export function deuxPlateformesDansOffre(plan, a, b) {
+  const p = plan && typeof plan === 'object' ? (plan.plan == null ? null : plan.plan) : plan;
+  if (p === PLAN_SOLO) return false;
+  return plateformeDansOffre(plan, a) === true && plateformeDansOffre(plan, b) === true;
+}
 // La métadonnée de SON abonnement Stripe qui porte la plateforme (posée par la route
 // `compte-vendeur` ou au paiement — jamais par le navigateur), et `_le` sa date.
 export const META_PLATEFORME = 'vrm_plateforme_solo';

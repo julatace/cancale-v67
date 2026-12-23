@@ -22,7 +22,7 @@
 .vt-nav, .vt-in, .vt-pied { position: relative; max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
 .vt-nav { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding-top: env(safe-area-inset-top); }
 .vt-marque { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; min-height: 44px; }
-.vt-marque img { border-radius: 8px; }
+.vt-marque img { border-radius: 8px; flex: none; width: 28px; height: 28px; }  /* jamais écrasé par la barre (21 déc.) */
 .vt-marque b { font-size: 17px; letter-spacing: -.01em; }
 .vt-nav-droite { display: flex; align-items: center; gap: 6px; }
 .vt-lien { color: var(--vt-encre); text-decoration: none; font-size: 15px; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; padding: 0 10px; white-space: nowrap; }
@@ -108,3 +108,7 @@
 .vt-rangee [role="rowheader"] { overflow-wrap: normal; word-break: normal; hyphens: auto; }
 @media (max-width: 520px) { .vt-rangee { grid-template-columns: minmax(0, 1.1fr) repeat(4, minmax(0, 1fr)); gap: 6px; padding: 12px 10px; font-size: 12.5px; } .vt-rangee [role="rowheader"] { font-size: 12.5px; } }
 .vt-h2-essai { text-wrap: balance; }
+/* (21 déc., landing-seo) Sous les cartes : la réassurance, puis l'année. Neutre, centré, séparé par des points. */
+.vt-rassure { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; font-size: 15px; font-weight: 600; color: var(--vt-encre, inherit); }
+.vt-rassure li + li::before { content: "·"; margin: 0 10px; color: var(--vt-gris); font-weight: 400; }
+.vt-an { text-align: center; }

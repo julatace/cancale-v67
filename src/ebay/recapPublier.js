@@ -123,7 +123,7 @@ export function aCompleterEbay(journal) {
   for (const e of der.values()) {
     const r = String(e.raison || '');
     const garde = e.etat === 'refuse' || (e.etat === 'saute' && (A_SON_GESTE.has(r) || /^agent-/.test(r)));
-    if (garde) out.push({ vinted: String(e.vinted), num: String(e.num), raison: e.etat === 'refuse' ? 'ebay' : r, texte: e.etat === 'refuse' ? r : '', at: Number(e.at || 0) });
+    if (garde) out.push({ vinted: String(e.vinted), num: String(e.num), raison: e.etat === 'refuse' ? 'ebay' : r, texte: e.etat === 'refuse' ? r : '', at: Number(e.at || 0), plancherC: Number.isInteger(e.plancherC) ? e.plancherC : null });
   }
   return out.sort((a, b) => b.at - a.at);
 }

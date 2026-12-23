@@ -38,6 +38,19 @@ const enVirgule = (c) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '
 export const PRIX_EXTENSION_MOIS = enVirgule(PRIX_EXTENSION_CENTIMES);
 export const PRIX_PRO_MOIS = enVirgule(PRIX_PRO_CENTIMES);
 export const PRIX_MOIS = PRIX_PRO_MOIS;
+// (21 déc., landing-seo) L'ANNÉE et LE JOUR, dérivés de la même source — jamais écrits à la main.
+//   · l'année = `MOIS_PAYES_ANNUEL` × le mois (« 2 mois offerts », CGV « Formule annuelle » : 100,00 € et 200,00 €) ;
+//   · le jour (Tout VRM seul, conseil « prix ramené à l'échelle utile ») = le mois × 12 / 365, ARRONDI AU CENTIME SUPÉRIEUR :
+//     la page ne dit jamais un prix par jour plus bas que le vrai (20,00 € ⇒ 0,66 €, car 0,6575 → 0,66).
+import { MOIS_PAYES_ANNUEL } from '../api/_lib/plan-regle.js';
+export { MOIS_PAYES_ANNUEL };
+export const PRIX_EXTENSION_AN = enVirgule(PRIX_EXTENSION_CENTIMES * MOIS_PAYES_ANNUEL);
+export const PRIX_PRO_AN = enVirgule(PRIX_PRO_CENTIMES * MOIS_PAYES_ANNUEL);
+export const MOIS_OFFERTS_AN = 12 - MOIS_PAYES_ANNUEL;
+export const PRIX_PRO_JOUR = enVirgule(Math.ceil((PRIX_PRO_CENTIMES * 12) / 365));
+export { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES };
+// Le montant COURT d'un titre de page (« 10 € », « €10 ») : sans centimes quand il n'y en a pas, au format de la langue.
+export const montantCourt = (centimes, langue = 'fr') => new Intl.NumberFormat(langue, { style: 'currency', currency: 'EUR', minimumFractionDigits: centimes % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(centimes / 100);
 // (22 déc., grille 10 / 20 / 25 €) 20 € = une plateforme, tout VRM (`pro`) ; 25 € = Vinted et eBay (`illimite`).
 export const PRIX_ILLIMITE_MOIS = enVirgule(PRIX_ILLIMITE_CENTIMES);
 // `true` : Tout VRM se paie — son prix se cherche par la clé `vrm_toutes_mensuel` (STRIPE_PRIX_PRO facultatif) ;
@@ -64,6 +77,24 @@ export const PARRAINAGE_PUBLIC = true;
 // public/stats.js à `true`, et remettre sa ligne dans public/legal/confidentialite.html (sous-traitants) et public/legal/cookies.html —
 // scripts/audit-confidentialite-sous-traitants.cjs exige que les trois disent la même chose.
 export const MESURE_AUDIENCE = false;
+
+// (21 déc., landing-seo — conseils #6 et #105 : Microsoft Clarity, PostHog) LA MESURE DES PARCOURS, PRÉPARÉE, ÉTEINTE.
+// ⚠️ PAGE D'ACCUEIL ET /tarifs SEULEMENT, JAMAIS DANS L'APP (ventes, n° de suivi, adresses : src/accueil/mesureParcours.js
+// refuse de démarrer hors de ces deux adresses). Rien n'est chargé SANS le consentement du visiteur (bandeau « Accepter /
+// Refuser », refus = aucun script, aucun cookie ; le choix est gardé 6 mois et se retire depuis le pied de page).
+// Éteint (`null`) : aucun bandeau, aucun morceau téléchargé, aucune requête. Pour l'allumer (geste de Julien) :
+//   1. créer le projet chez Clarity (clarity.microsoft.com) OU PostHog UE (eu.posthog.com) et coller ici son identifiant ;
+//   2. ajouter l'hôte au `script-src` et au `connect-src` de la CSP (vercel.json, en-tête de `/((?!sw\.js).*)`) — Clarity :
+//      https://www.clarity.ms https://*.clarity.ms ; PostHog UE : https://eu-assets.i.posthog.com https://eu.i.posthog.com ;
+//   3. nommer le service dans public/legal/confidentialite.html (sous-traitants) et public/legal/cookies.html.
+// scripts/audit-landing-seo.cjs vérifie : éteint ⇒ rien n'est importé au démarrage ; jamais dans l'app.
+export const MESURE_CLARITY_ID = null;      // ex. 'abcd1234ef' (l'identifiant du projet Clarity)
+export const MESURE_POSTHOG_CLE = null;     // ex. 'phc_…' (la clé PUBLIQUE du projet PostHog UE — jamais une clé personnelle)
+
+// (21 déc., landing-seo — conseil #73 « date de mise à jour visible ») LA DATE DU CONTENU DE CETTE PAGE ET DE /tarifs :
+// à changer QUAND leur texte, leurs offres ou leurs prix changent (pas à chaque mise en ligne). Elle est dite en bas de page,
+// dans les données structurées (`dateModified`) et dans le plan du site (sitemap.xml `lastmod`). AAAA-MM-JJ.
+export const ACCUEIL_MIS_A_JOUR = '2026-12-21';
 
 // (1er déc., passe conversion) « Sans carte bancaire », sous le bouton du haut. VRAI tant que l'abonnement n'est pas
 // exigé (`vrm_reglages.abonnement_obligatoire` = '0', MESURÉ le 1er déc.) : l'inscription ne passe alors par aucun
