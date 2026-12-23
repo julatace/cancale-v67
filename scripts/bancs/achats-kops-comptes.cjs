@@ -106,8 +106,7 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       const tel = W < 600;
       const ouvrirPlus = async () => { if (!tel) return; await pg.locator('[data-n-coque-plus]:visible').first().click(); await attendre(pg, () => !!document.querySelector('[data-ach-plus-feuille]'), 8000); await pg.waitForTimeout(500); };
       const fermer = async () => { for (let i = 0; i < 3; i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(350); } };
-      // (22 déc.) Les sources : à l'ordinateur la rangée du haut ; au téléphone la feuille du « ⋯ ».
-      await ouvrirPlus();
+      // (23 déc.) Les sources : le sélecteur en tuiles du haut de l'écran, à toutes les largeurs (plus dans la feuille du « ⋯ »).
       await attendre(pg, () => !!document.querySelector('[data-fsc-site="kops"]'), 10000);
       const k1 = await pg.evaluate(() => { const vis = (e) => e && e.getClientRects().length; const s = [...document.querySelectorAll('[data-fsc-site]')].filter(vis);
         const n = (c) => { const e = s.find((x) => x.getAttribute('data-fsc-site') === c); const v = e && (e.getAttribute('data-fsc-n') || (e.querySelector('.n-ad-puce-n') || {}).textContent); return v == null ? null : Number(String(v).replace(/\D/g, '')); };
@@ -136,6 +135,7 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       // (23 déc.) Les sources sont le sélecteur en TUILES du haut de l'écran, au téléphone aussi (plus dans la feuille « ⋯ ») : Kops se touche là.
       const presseKops = async () => { await attendre(pg, () => !!document.querySelector('[data-fsc-site="kops"]'), 6000);
         return pg.evaluate(() => { const e = [...document.querySelectorAll('[data-fsc-site="kops"]')].find((x) => x.getClientRects().length); return e ? (e.getAttribute('aria-pressed') || e.getAttribute('aria-checked')) : null; }); };
+      if (await pg.$('.v2-feuille-hote.is-ouverte')) { await fermer(); await pg.waitForTimeout(600); }   // une feuille restée ouverte couvrirait les tuiles
       await pg.locator('[data-fsc-site="kops"]:visible').first().click(); await pg.waitForTimeout(1300);
       const enfonce = await presseKops();
       const t1 = await toute();
