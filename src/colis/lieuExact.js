@@ -103,6 +103,9 @@ export function lieuExactDuPoint(g, { horaires = '', apple = false } = {}) {
   // Une adresse écrite d'un bloc (sans rue ni CP séparés) : gardée telle quelle, sans le nom qu'elle répète.
   let rueAff = rue;
   if (!rue && !cp && propre(p.adresse)) { rueAff = propre(p.adresse); cpVille = ''; }
+  // (23 déc., « je sais toujours pas où aller ») Une VILLE seule n'est pas une adresse (elle est déjà dans l'en-tête) : sans rue ni
+  // code postal, « Adresse pas reçue » et le geste qui la donne — jamais la ville répétée comme si c'était une adresse.
+  if (!rueAff && !cp) cpVille = '';
   const h = propre(horaires);
   const manque = [];
   if (!rueAff && !cpVille) manque.push('adresse');
