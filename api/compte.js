@@ -75,6 +75,7 @@ import {verifierConfidentialite} from './_lib/confidentialite.js';
 import { utilisateurDe, jetonDe, vendeurExige, baseCloisonnee, lireCommeVendeur } from './_lib/session.js';
 import { routeAnnonce } from './_lib/annonce-incident.js';   // (18 déc., idée 3) le bandeau d'incident posé par Julien
 import { stripeApi, stripePret, stripeModeTest, signatureValide, finPeriode } from './_lib/stripe.js';
+import { appliquerChangement, assurerConfigurationPortail, pauser, pausePermise, pauseDe, phaseAVenir, idSchedule, statutRange, META_PAUSE } from './_lib/changement-offre.js';   // (23 déc., lancement) changer d'offre, pause, portail
 import { configurationRappel } from './_lib/rappel-prelevement.js';   // (16 nov.) le rappel 3 jours avant un prélèvement
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
 import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
@@ -792,7 +793,8 @@ const ligneDeLAbonnement = (sub, livemode) => ({
   // ouvert (métadonnée posée par NOTRE webhook) ; l'app le dit au retour de Stripe.
   comptes_vendeurs: (() => { const pl = planDeLAbonnement(sub, optsPlan()).plateforme; const rf = sub.metadata && sub.metadata.vrm_refus === MOTIF_REFUS_PAYS;
     return { ...(pl ? { plateforme: pl } : {}), ...(rf ? { refus: MOTIF_REFUS_PAYS } : {}) }; })(),
-  statut: String(sub.status || 'incomplete'),
+  // (23 déc., lancement) Une pause de prélèvement (`pause_collection`) est rangée `paused` : pas un abonnement vivant (aperçu).
+  statut: statutRange(sub),
   client_stripe: typeof sub.customer === 'string' ? sub.customer : (sub.customer && sub.customer.id) || null,
   abonnement_stripe: sub.id || null,
   fin_periode: finPeriode(sub),
@@ -1070,7 +1072,18 @@ async function abonnement(req, res) {
   }
   // (22 déc., TVA) Le refus « particulier d'un pays pas encore ouvert » : seulement si l'abonnement n'est pas vivant.
   const refusPays = ligne && !abonnementActif(ligne.statut) ? await refusPaysDe(u.id) : null;
+  // (23 déc., lancement) CE QUI EST PRÉVU : une descente d'offre à la fin de la période payée (calendrier Stripe, posé par
+  // `changer-plan` ou par le portail) — { plan, le } ; la pause en cours — { reprendLe } ; la pause possible (mensuel, 6 mois).
+  // Lus chez Stripe, jamais du navigateur ; pas su ⇒ null (l'écran ne promet rien).
+  const prochainChangementOffre = sub && idSchedule(sub) ? await prochainChangementDe(sub).catch(() => null) : null;
+  const subPause = !sub && ligne && ligne.statut === 'paused' && ligne.abonnement_stripe && stripePret()
+    ? await stripeApi('GET', `subscriptions/${encodeURIComponent(ligne.abonnement_stripe)}`).then((r) => (r && r.ok && r.data && r.data.customer === ligne.client_stripe ? r.data : null)).catch(() => null) : null;
+  const pause = subPause ? pauseDe(subPause) : null;
+  const pausePossible = sub && !acc.proprietaire ? pausePermise({ statut: String(sub.status || ''), intervalle: prixAbo && prixAbo.intervalle, annule: !!(sub.cancel_at_period_end || sub.cancel_at), enPause: !!pauseDe(sub), derniere: sub.metadata && sub.metadata[META_PAUSE] }) : null;
   return repondre(res, 200, {
+    prochainChangementOffre,
+    pause,
+    pausePossible,
     ok: true,
     ouverture,
     essaiDispo,
@@ -1377,6 +1390,68 @@ async function checkout(req, res) {
   return repondre(res, 200, { url: r.data.url });
 }
 
+// (23 déc., lancement) Les prix proposés dans le portail : ceux que l'app vend AUJOURD'HUI (mêmes portes que `changer-plan`),
+// mensuels et annuels, avec leur produit relu chez Stripe. Rien d'ouvert ⇒ null.
+// (23 déc., lancement) La descente prévue de SON abonnement : la phase à venir de son calendrier, son plan lu du PRIX (la même
+// règle que le webhook, `planDeLAbonnement`). `null` = rien de prévu ou pas su.
+async function prochainChangementDe(sub) {
+  const r = await stripeApi('GET', `subscription_schedules/${encodeURIComponent(idSchedule(sub))}`, { 'expand[]': 'phases.items.price' });
+  if (!r || !r.ok || !r.data) return null;
+  const ph = phaseAVenir(r.data);
+  if (!ph) return null;
+  const prixObj = ph.prix.recurring ? ph.prix : await stripeApi('GET', `prices/${encodeURIComponent(ph.prix.id)}`).then((x) => (x && x.ok ? x.data : null));
+  if (!prixObj) return null;
+  const meta = (r.data.phases.find((x) => Number(x.start_date) * 1000 === ph.le) || {}).metadata || {};
+  const lu = planDeLAbonnement({ items: { data: [{ id: 'si', quantity: 1, price: prixObj }] }, metadata: { ...(sub.metadata || {}), ...meta } }, optsPlan());
+  return lu.plan ? { plan: lu.plan, le: new Date(ph.le).toISOString(), intervalle: (prixObj.recurring && prixObj.recurring.interval) || null } : null;
+}
+async function prixOuvertsPortail() {
+  const ids = [];
+  const [ext, pro, anExt, anPro] = await Promise.all([offreExtension(), offrePro(), offreAnnuelle(PLAN_EXTENSION), offreAnnuelle(PLAN_PRO)]);
+  for (const o of [ext, pro, anExt, anPro]) if (o && o.ouvert && o.id) ids.push(o.id);
+  if (illimiteOuvertAuxClients()) {
+    const [ill, anIll] = await Promise.all([offreIllimite(), offreAnnuelle(PLAN_ILLIMITE)]);
+    for (const o of [ill, anIll]) if (o && o.ouvert && o.id) ids.push(o.id);
+  }
+  const lus = await Promise.all(ids.map((id) => stripeApi('GET', `prices/${encodeURIComponent(id)}`)));
+  return lus.map((r) => (r && r.ok && r.data && r.data.id && r.data.active !== false ? { id: r.data.id, product: r.data.product } : null)).filter(Boolean);
+}
+async function configurationPortailVrm() {
+  const prix = await prixOuvertsPortail();
+  if (!prix.length) return null;
+  return assurerConfigurationPortail({ prix, retour: `${APP_URL}/?tab=settings&vue=abonnement`, stripeApi });
+}
+
+// (23 déc., lancement) LA PAUSE : un mois sans prélèvement, offre MENSUELLE seulement, une fois tous les 6 mois ; VRM passe en
+// aperçu pendant la pause (statut rangé `paused`), rien n'est supprimé. POST { action: 'pause' | 'reprendre' }.
+async function routePause(req, res) {
+  const u = await utilisateurDe(req);
+  if (!u) return repondre(res, 401, { erreur: 'session' });
+  if (!stripePret()) return repondre(res, 503, { erreur: 'stripe', message: "Le paiement n'est pas encore branché." });
+  const corps = await lireCorpsJson(req);
+  const reprendre = corps && corps.action === 'reprendre';
+  const [acc, ligne] = await Promise.all([accesDe(req), ligneDe(req)]);
+  if (acc === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Rien n'a changé ; réessaie dans un instant." });
+  if (acc.proprietaire) return repondre(res, 409, { erreur: 'proprietaire', message: 'Ton compte est gratuit : rien à mettre en pause.' });
+  if (!ligne || !ligne.abonnement_stripe || !ligne.client_stripe) return repondre(res, 404, { erreur: 'aucun', message: "Tu n'as pas d'abonnement." });
+  const r0 = await stripeApi('GET', `subscriptions/${encodeURIComponent(ligne.abonnement_stripe)}`);
+  const sub = r0 && r0.ok && r0.data && r0.data.customer === ligne.client_stripe ? r0.data : null;
+  if (!sub) return repondre(res, 503, { erreur: 'stripe', message: "Je n'ai pas pu relire ton abonnement chez Stripe : rien n'a changé." });
+  const enPause = !!pauseDe(sub);
+  const cle = `vrm-pause-${u.id}-${Math.floor(Date.now() / 60000)}`;
+  if (reprendre) {
+    if (!enPause) return repondre(res, 200, { ok: true, inchange: true });
+    const r = await pauser({ sub, reprendre: true, stripeApi, cle });
+    return r.ok ? repondre(res, 200, { ok: true, repris: true }) : repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas repris ton abonnement. Réessaie dans un instant." });
+  }
+  const it = sub.items && sub.items.data && sub.items.data[0];
+  const intervalle = (it && it.price && it.price.recurring && it.price.recurring.interval) || null;
+  const ok = pausePermise({ statut: String(sub.status || ''), intervalle, annule: !!(sub.cancel_at_period_end || sub.cancel_at), enPause, derniere: sub.metadata && sub.metadata[META_PAUSE] });
+  if (!ok.ok) return repondre(res, 409, { erreur: 'pause', raison: ok.raison, le: ok.le || null });
+  const r = await pauser({ sub, stripeApi, cle });
+  return r.ok ? repondre(res, 200, { ok: true, reprendLe: r.reprendLe }) : repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas mis ton abonnement en pause : rien n'a changé. Réessaie dans un instant." });
+}
+
 async function portail(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
@@ -1394,6 +1469,10 @@ async function portail(req, res) {
     const sub = await abonnementStripeDe(ligne);
     if (sub && sub.id) sessionPortail.flow_data = { type: 'subscription_update', subscription_update: { subscription: sub.id } };
   }
+  // (23 déc., lancement) LA CONFIGURATION DU PORTAIL : seulement les prix ACTUELS de la grille, OUVERTS (aucun prix archivé,
+  // aucune offre fermée — l'offre à 24,99 € attend eBay), descentes en fin de période. Pas su ⇒ la configuration par défaut.
+  const configuration = await configurationPortailVrm().catch(() => null);
+  if (configuration) sessionPortail.configuration = configuration;
   let r = await stripeApi('POST', 'billing_portal/sessions', sessionPortail);
   // Le portail n'a pas le changement d'offre réglé (Julien ne l'a pas encore activé) : la page ordinaire.
   if ((!r.ok || !r.data.url) && sessionPortail.flow_data) r = await stripeApi('POST', 'billing_portal/sessions', { customer: ligne.client_stripe, return_url: sessionPortail.return_url });
@@ -1491,29 +1570,33 @@ async function changerPlan(req, res) {
     if (!an.ouvert) return repondre(res, 503, { erreur: 'annuel-ferme', message: "Cette offre n'existe pas encore à l'année : rien n'a changé, rien n'a été prélevé." });
     prix = { id: an.id };
   }
-  if (lu.prixId === prix.id) return repondre(res, 200, { ok: true, inchange: true, plan: cible });
   const le = new Date().toISOString();
   // (19 déc., offres 20/25) Vers Solo : la plateforme choisie par LUI dans la même feuille (`corps.plateforme`),
   // rangée avec le changement ; absente ⇒ celle d'avant (rangée), sinon « pas choisie » (rien bridé, il la choisit ensuite).
   const pfSolo = cible === PLAN_SOLO && plateformeValide(corps.plateforme) && corps.plateforme !== lu.plateforme ? String(corps.plateforme) : '';
-  const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, {
-    items: [{ id: lu.articleId, price: prix.id, quantity: 1 }],
-    proration_behavior: 'create_prorations',
-    metadata: { cgv_version: CGV_VERSION, cgv_acceptees_le: le, vrm_plan: cible, vrm_plan_change_le: le, ...(pfSolo ? { [META_PLATEFORME]: pfSolo } : {}) },
-  }, `vrm-plan-${u.id}-${cible}-${Math.floor(Date.now() / 60000)}`);
-  if (!r.ok || !r.data) {
-    // (12 déc., lot abonnement) DOUBLE TOUCHER : la 2e demande porte la même clé d'idempotence (même minute) mais une autre
-    // date en métadonnées ⇒ Stripe la refuse (`idempotency_error`, ou 409 tant que la 1re est en vol) — alors que la 1re a
-    // CHANGÉ l'offre. Dire « rien n'a changé » serait faux : on RELIT l'abonnement et on dit ce qui est vrai.
+  // (23 déc., lancement — Julien : « si j'augmente, toutes les fonctionnalités payées ; si je redescends, je perds ce que
+  // j'avais ») MONTÉE : immédiate, appliquée seulement si le prorata est PAYÉ ; DESCENTE : à la fin de la période payée
+  // (calendrier Stripe) ; même offre avec une descente prévue : la descente est annulée. La règle : api/_lib/changement-offre.js.
+  const intervalleCible = actuel && actuel.intervalle === 'year' ? 'year' : (actuel && actuel.intervalle) || 'month';
+  const meta = { cgv_version: CGV_VERSION, cgv_acceptees_le: le, vrm_plan: cible, vrm_plan_change_le: le, ...(pfSolo ? { [META_PLATEFORME]: pfSolo } : {}) };
+  const ch = await appliquerChangement({ sub, actuel: { plan: lu.plan, prixId: lu.prixId, articleId: lu.articleId, intervalle: actuel && actuel.intervalle },
+    cible: { plan: cible, prixId: prix.id }, intervalleCible, meta, stripeApi, cle: `vrm-plan-${u.id}-${cible}-${Math.floor(Date.now() / 60000)}` });
+  if (!ch.ok) {
+    // (12 déc., lot abonnement) DOUBLE TOUCHER : la 2e demande porte la même clé d'idempotence (même minute) — alors que la
+    // 1re a peut-être CHANGÉ l'offre. Dire « rien n'a changé » serait faux : on RELIT l'abonnement et on dit ce qui est vrai.
     const sub2 = await abonnementStripeDe(ligne);
     const lu2 = sub2 ? planDeLAbonnement(sub2, optsPlan()) : null;
-    if (lu2 && lu2.prixId === prix.id) return repondre(res, 200, { ok: true, plan: lu2.plan || cible, dejaFait: true });
-    const doublon = r.status === 409 || (r.data && r.data.error && r.data.error.type === 'idempotency_error');
+    if (lu2 && lu2.prixId === prix.id) return repondre(res, 200, { ok: true, plan: lu2.plan || cible, dejaFait: true, effet: 'immediat' });
+    const doublon = ch.status === 409 || (ch.data && ch.data.error && ch.data.error.type === 'idempotency_error');
     if (doublon || !lu2) return repondre(res, 409, { erreur: 'en-cours', message: "Ton changement d'offre est peut-être déjà en cours : regarde ton offre dans un instant avant de réessayer." });
     return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas changé ton offre : rien n'a changé, rien n'a été prélevé. Réessaie dans un instant." });
   }
-  const relu = planDeLAbonnement(r.data, optsPlan());
-  return repondre(res, 200, { ok: true, plan: relu.plan || cible });
+  if (ch.effet === 'inchange') return repondre(res, 200, { ok: true, inchange: true, plan: cible, effet: 'inchange' });
+  if (ch.effet === 'annule-prevu') return repondre(res, 200, { ok: true, plan: lu.plan, effet: 'annule-prevu' });
+  if (ch.effet === 'fin-periode') return repondre(res, 200, { ok: true, plan: lu.plan, effet: 'fin-periode', prochainChangement: { plan: cible, le: ch.le } });
+  if (ch.effet === 'en-attente') return repondre(res, 202, { ok: true, plan: lu.plan, effet: 'en-attente', message: "Ton paiement doit être confirmé : ta nouvelle offre s'ouvre dès qu'il est passé. Ouvre « Gérer chez Stripe »." });
+  const relu = planDeLAbonnement(ch.sub, optsPlan());
+  return repondre(res, 200, { ok: true, plan: relu.plan || cible, effet: 'immediat' });
 }
 
 // ── LE PARRAINAGE (8 nov.) ──────────────────────────────────────────────────
@@ -1739,6 +1822,12 @@ async function resilier(req, res, reprendre) {
   if (!lu.ok || !lu.data) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas répondu. Réessaie dans un instant." });
   if (lu.data.customer !== ligne.client_stripe) return repondre(res, 403, { erreur: 'pas-a-toi' });
   if (!abonnementActif(lu.data.status)) return repondre(res, 409, { erreur: 'fini', message: "Ton abonnement est déjà terminé." });
+  // (23 déc., lancement) Une descente d'offre prévue (calendrier Stripe) : libérée d'abord — Stripe refuse de résilier un
+  // abonnement tenu par un calendrier. Il garde son offre jusqu'à la fin de la période, puis plus rien.
+  if (!reprendre && idSchedule(lu.data)) {
+    const rel = await stripeApi('POST', `subscription_schedules/${encodeURIComponent(idSchedule(lu.data))}/release`, {}, `vrm-res-rel-${u.id}-${Math.floor(Date.now() / 60000)}`);
+    if (!rel.ok) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu enregistrer ton choix. Réessaie dans un instant." });
+  }
   const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(ligne.abonnement_stripe)}`,
     { cancel_at_period_end: reprendre ? 'false' : 'true' },
     `vrm-${reprendre ? 'rep' : 'res'}-${u.id}-${Math.floor(Date.now() / 60000)}`);
@@ -2930,6 +3019,7 @@ export default async function handler(req, res) {
   if (mode === 'essai-sans-carte') return m === 'POST' ? routeEssaiSansCarte(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, ligneDe, lireVintedIds, essaiDejaUtilise, enregistrerEssai }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'liberer-place') return m === 'POST' ? routeLibererPlace(req, res) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) migration 065
   if (mode === 'changer-plan') return m === 'POST' ? changerPlan(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
+  if (mode === 'pause') return m === 'POST' ? routePause(req, res) : repondre(res, 405, { erreur: 'POST seulement' });   // (23 déc., lancement)
   if (mode === 'parrainage') return (m === 'GET' || m === 'POST') ? parrainage(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'partenaire') return (m === 'GET' || m === 'POST') ? partenaire(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (15 nov.) programme partenaire
   if (mode === 'partenaires') return (m === 'GET' || m === 'POST') ? partenairesAdmin(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
