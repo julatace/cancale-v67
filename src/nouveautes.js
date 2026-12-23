@@ -291,6 +291,8 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc., porte-entete-argent) Julien : « répartition par marque en camembert », « la carte plus haut, un camembert par pays »,
   // « les statistiques d'achat dans Argent » (src/RepartitionsArgent.jsx).
   { id: 'argent-marques-pays', date: '2026-12-21', titre: 'Argent : par marque et par pays', phrase: 'Touche une part pour voir ses ventes.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-rep-marques]' },
+  // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
+  { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Extension, Tout VRM', phrase: 'Gratuit, 10 € l’extension, 20 € tout VRM avec Kops.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
   // (21 déc., messages-favoris-21dec) Julien : favoris dans Messages — nouveaux à cocher, envoyés, « la prochaine fois » sauf s'ils écrivent.
   { id: 'messages-favoris', date: '2026-12-21', titre: 'Favoris dans Messages, à cocher', phrase: 'Envoie ou programme, sauf s’ils t’écrivent avant.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-msg-seg="favoris"]' },

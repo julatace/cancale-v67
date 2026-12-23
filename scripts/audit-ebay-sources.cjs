@@ -223,7 +223,8 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
   });
 
   await essaie('S9', async () => {
-    dit(P.deuxPlateformesDansOffre('pro', 'vinted', 'ebay') === true && P.deuxPlateformesDansOffre('extension', 'vinted', 'ebay') === false
+    // (23 déc., train 6, grille 9,99 / 19,99 / 24,99) Vinted ET eBay = l'offre à 24,99 € (`illimite`) ; 19,99 € (`pro`) = UNE plateforme.
+    dit(P.deuxPlateformesDansOffre('illimite', 'vinted', 'ebay') === true && P.deuxPlateformesDansOffre('pro', 'vinted', 'ebay') === false && P.deuxPlateformesDansOffre('extension', 'vinted', 'ebay') === false
       && P.deuxPlateformesDansOffre('solo', 'vinted', 'ebay') === false && P.deuxPlateformesDansOffre(undefined, 'vinted', 'ebay') === false,
     'S9 la porte : offre avec Vinted ET eBay ; une offre à une plateforme ne le propose pas ; pas su ⇒ non');
     const ebayJs = fs.readFileSync(path.join(RACINE, 'api/ebay.js'), 'utf8');
