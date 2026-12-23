@@ -1,6 +1,0 @@
-/* Le logo du site d'une rangée (src/natif/LogoSite.jsx) : le dessin et ses tailles sont ceux de la marque unique
-   (src/plateformes/marque-site.css, 15 déc.). Ici, seulement sa place dans une rangée. */
-@layer vrm-natif {
-  /* Dans la méta d'une rangée : à côté du N° et de la date. */
-  .n-rangee .n-logo-site { margin-inline-end: 6px; }
-}
