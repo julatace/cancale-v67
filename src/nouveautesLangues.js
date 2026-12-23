@@ -193,10 +193,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
   },
   'robot-remplit-article': {
-    en: ['New item: the robot fills it in live', 'Tap a field to stop it, then it carries on.'],
-    es: ['Nuevo artículo: el robot lo rellena ante ti', 'Toca un campo para pararlo; luego sigue.'],
-    it: ['Nuovo articolo: il robot compila sotto i tuoi occhi', 'Tocca un campo per fermarlo, poi riprende.'],
-    de: ['Neuer Artikel: der Roboter füllt live aus', 'Tippe ein Feld an, um ihn anzuhalten; dann macht er weiter.'],
+    en: ['Create a listing: the robot fills it all', 'Tap a field to stop it, then it carries on.'],
+    es: ['Crear un anuncio: el robot lo rellena todo', 'Toca un campo para pararlo; luego sigue.'],
+    it: ['Crea un annuncio: il robot compila tutto', 'Tocca un campo per fermarlo, poi riprende.'],
+    de: ['Anzeige erstellen: der Roboter füllt alles aus', 'Tippe ein Feld an, um ihn anzuhalten; dann macht er weiter.'],
   },
   'retraits-ou-aller': {
     en: ['To pick up: where to go, the QR', 'Directions, tracking, “Show the QR”, estimated date.'],

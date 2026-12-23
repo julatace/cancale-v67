@@ -44,6 +44,7 @@ import IndicateursPeriodes from './IndicateursJournee.jsx';   // (13 déc.) jour
 import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
 import { useAucunCompte } from '../../aucunCompte.js';
 import { lazySur } from '../../chargementSur.js';
+import { ouvrirPreparerPhotos } from '../../enAttente/preparer.js';   // (23 déc., créer-une-annonce)
 import { horsLigneActif, suivreHorsLigne } from '../../porteHorsLigne.js';   // (17 déc., hors-ligne-pareil) hors ligne : « — » tout de suite
 import { demanderRepliArgent } from '../../argentRepli.js';   // (13 déc., n° 15) le porte-monnaie d'Argent s'ouvre depuis ses cases
 // (11 déc., urgence ventes) « Ventes de … lues le … · ouvre Mes ventes » sous « Dernières ventes » : chargée seulement s'il y a à dire.
@@ -1095,6 +1096,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             attrs={{ 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': plein && plein.n > 0 ? '0' : '1' }}/>
         </Groupe></Colonne> : null}
         {haut ? <Colonne pleine>{haut}</Colonne> : null}
+        {/* (23 déc., créer-une-annonce — Julien : « je vois pas où est l'endroit pour publier ») Une rangée, jamais une carte de reproche. */}
+        <Colonne pleine attrs={{ 'data-tb': 'creer' }}><Groupe><Rangee icone={<Icon name="camera" size={22}/>} titre={tr('ea.nouveau')} fin="chevron" onClick={() => ouvrirPreparerPhotos()} attrs={{ 'data-na-creer': 'aujourdhui' }}/></Groupe></Colonne>
         {/* (27 nov., lot scan-ce-matin) « Ce matin », en tête : la liste ordonnée de ce qui attend (src/aujourdhui/ceMatin.js). */}
         {/* (1er déc., lot une) LA UNE : le seul grand chiffre du jour, avant tout le reste (src/aujourdhui/une.js). */}
         <Colonne pleine attrs={{ 'data-tb': 'une' }}><Une une={une} montant={montant}/></Colonne>

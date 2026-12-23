@@ -191,7 +191,7 @@ export default {
   "stock.synchronisation": "Synchronisierung…",
   "stock.mettreJourVentes": "💸 Verkäufe aktualisieren",
   "stock.aucuneVenteReporter": "Kein Verkauf zu übernehmen ({scanned} Bestellungen geprüft). Jeder Artikel braucht denselben Titel wie seine Vinted-Anzeige (über „Meine Anzeigen importieren“).",
-  "stock.nouvelArticle": "Neuer Artikel",
+  "stock.nouvelArticle": "Neue Anzeige erstellen",
   "stock.numeroEx2057": "Nummer (z. B. 2057)",
   "stock.titreExAdidas": "Titel (z. B. Adidas Spezial 38)",
   "stock.titre": "Titel ({achat})",

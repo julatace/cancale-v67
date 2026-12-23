@@ -47,7 +47,7 @@ export default {
   "atv.sesAnnonces": "Its listings",
   "atv.pasVue": "Not seen",
   "atv.fiche": "The listing",
-  "atv.nouvelArticle": "New item",
+  "atv.nouvelArticle": "Create a new listing",
   "atv.fiche.touche": "Tap a suggestion",
   "atv.fiche.pasEnregistree": "Not saved: try again",
   "atv.champ.marque": "Brand",
@@ -101,7 +101,7 @@ export default {
   "atv.deplacer": "Move the photo",
   "atv.deplacerDe": "Move this photo ({a})",
   "atv.dansArticle": "In item {n}",
-  "atv.nouvelAvecElle": "New item with it",
+  "atv.nouvelAvecElle": "New listing with it",
   "atv.retirerPhoto": "Remove the photo",
   "atv.creation": "Creating listings",
   "atv.creees": {"one": "{n} listing created", "other": "{n} listings created"},
@@ -228,7 +228,7 @@ export default {
   "stu.aucunDossier": "No saved folder",
   "stu.autreSite": "A listing already online",
   "stu.autreSiteSous": "On another site",
-  "stu.nouvel": "New item",
+  "stu.nouvel": "Number when saved",
   "stu.videSous": "The 1st photo is the cover",
   "stu.appareil": "Camera",
   "stu.enregistrerN": {"one": "Save {n} photo", "other": "Save {n} photos"},
@@ -484,4 +484,6 @@ export default {
   "pubr.margeMoins": "Lower the margin",
   "pubr.margePlus": "Raise the margin",
   "pubr.seulPq": "Off by default. When on, VRM publishes without asking once every field is filled and the price comes from your sales (at least 5) or your cost × your margin. Otherwise it keeps a draft and tells you the one field missing. Never below your minimum price (or your cost + 10%). The extension publishes within its usual limits.",
+  // (23 déc., créer-une-annonce)
+  "stu.importer": "Import from gallery",
 };

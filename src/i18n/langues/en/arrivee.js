@@ -120,7 +120,7 @@ export default {
   "arr.numero.donner": "Give this N°",
   "arr.numero.donnerN": "Give these {n} N°",
   "arr.case.ranger": "Store here",
-  "arr.sous.aNumeroter": "New item",
+  "arr.sous.aNumeroter": "New listing",
   "arr.geste.case": "N°{num} stored in its slot",
   "acc.arrivee.ranger.avant": "The N° joins your list and the item’s \"To publish\" listing is created.",
   "acc.arrivee.ranger.pas": "Neither slot nor price is written here: each has its own step.",

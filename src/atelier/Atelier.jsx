@@ -18,6 +18,7 @@
 import { filigranePermis, filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
 import LigneFiligraneOffre from '../abonnement/LigneFiligraneOffre.jsx';
 import React from 'react';
+import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (23 déc.) « Créer une nouvelle annonce » avec les photos prises
 import { MQ_ORDINATEUR } from '../coque.js';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
@@ -820,6 +821,13 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   // L'ARTICLE en haut de chaque écran du studio : son N° (ou « N° à l'enregistrement »), et ce qu'il deviendra.
   const etiquette = cree && cree.numero ? tr('stu.numeroN', { n: cree.numero }) : tr('stu.nouvel');
   const ouvrirViseur = () => { if (cameraPossible()) setViseur(true); };
+  // (23 déc., créer-une-annonce) Les photos prises ⇒ « Créer une nouvelle annonce » : elles partent dans la création (le robot remplit),
+  // la séance du Studio est rangée (rien en double).
+  const creerAnnonce = () => {
+    const l = refPhotos.current.map((p) => p && p.source).filter(Boolean); if (!l.length) return;
+    try { effacerPrises(); } catch (_) {}
+    fermer(); setTimeout(() => ouvrirPreparerPhotos({ fichiers: l }), 0);
+  };
   // Un dossier enregistré ⇒ SA fiche (« Publier »).
   const choisirDossier = async (f) => {
     setRaison('');
@@ -840,6 +848,15 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
         <div className="atv-defile">
           <Tete onFermer={fermer} droite={<span className="stu-puce-article" data-stu-article-tete="">{etiquette}</span>}/>
           <Titre titre={tr('stu.titre')} sous={sous} actions={ordinateur && n >= 1 ? enregistrer : null}/>
+          {/* (23 déc., Julien : « Studio n'apparaît que quand je fais Annuler ») Le Studio s'ouvre D'ABORD (jamais l'appareil seul) :
+              en haut, deux gestes clairs — « Prendre des photos », « Importer de la galerie » — et, dès qu'il y a des photos,
+              « Créer une nouvelle annonce » avec elles (la création, src/enAttente/EnAttente.jsx). */}
+          <div className="stu-gestes" data-stu-gestes="">
+            {cameraPossible() ? <Pilule onClick={ouvrirViseur} icone={<Glyphe nom="camera" taille={16}/>} attrs={{ 'data-stu-geste': 'prendre' }}>{tr('na.src.prendre')}</Pilule>
+              : <BoutonFichier appareil onFichiers={(l) => ajouter(l, { unArticle: true })} attrs={{ 'data-stu-geste': 'prendre' }}><Glyphe nom="camera" taille={16}/>{tr('na.src.prendre')}</BoutonFichier>}
+            <BoutonFichier onFichiers={ajouter} attrs={{ 'data-stu-geste': 'importer' }}><Glyphe nom="image" taille={16}/>{tr('stu.importer')}</BoutonFichier>
+            {n ? <Pilule onClick={creerAnnonce} icone={<Glyphe nom="plus" taille={16}/>} attrs={{ 'data-stu-geste': 'creer', 'data-na-creer': 'studio' }}>{tr('ea.nouveau')}</Pilule> : null}
+          </div>
           {repris ? <p className="stu-repris" role="status" data-stu-repris={String(repris)}><Glyphe nom="restore" taille={14}/>{tr('stu.repris', { n: repris })}
             <button type="button" className="atv-lien" onClick={() => { effacerPrises(); setRepris(0); libererTout(); refPhotos.current = []; setPhotos([]); setChoisie(''); }} data-stu-effacer="">{tr('stu.effacer')}</button></p> : null}
           {!n ? <React.Suspense fallback={null}><EnPreparation M={M} vigLocales={vigLocales.current} onReprendre={reprendre} onToutVoir={() => setEtape('articles')}/></React.Suspense> : null}
@@ -877,7 +894,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
               plus={<button type="button" className="atv-bande-plus" onClick={() => setImporter(true)} aria-label={tr('atv.ajouter')} data-atv-plus=""><Glyphe nom="plus" taille={18}/></button>}/>) : null}
           {raison ? <p className="atv-dit" role="status">{raison}</p> : null}
         </div>
-        {!ordinateur || n < 1 ? (
+        {n >= 1 && !ordinateur ? (
           <div className={'atv-pied stu-pied' + (n ? '' : ' stu-pied-seul')}>
             {/* (12 déc., revue) UNE entrée vers l'appareil photo, UNE vers la galerie : à vide, au téléphone la grande case EST
                 l'appareil (le pied garde la galerie) ; à l'ordinateur le dépôt EST la galerie (le pied garde l'appareil). */}

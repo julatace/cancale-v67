@@ -620,6 +620,12 @@
   :root[data-theme="dark"] .n-laterale-plus-disque { background: rgb(0 0 0 / .08); }
   .n-laterale-plus:active { transform: scale(.96); }
   .n-laterale-plus:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  /* (23 déc., créer-une-annonce) « Créer une nouvelle annonce » sur sa ligne, sous la marque : contour fin, nommé, 44 px. */
+  [data-n-marque] { flex-wrap: wrap; row-gap: 10px; }
+  .n-laterale-creer { appearance: none; -webkit-appearance: none; flex: 1 0 100%; order: 10; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 12px;
+    border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); color: var(--n-encre); font: 600 14px/1.2 var(--n-police); cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .n-laterale-creer:active { transform: scale(.97); }
+  .n-laterale-creer:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-onglet-plus {
     appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
     width: 100%; min-width: 0; height: var(--n-h-onglets); margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;

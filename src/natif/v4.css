@@ -863,3 +863,4 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
    secours) : la seconde posée dans <body> monte d'une rangée, jamais l'une sur l'autre (sans :has sur la racine, §7). */
 :root:root body .n-v4-pastille ~ .n-v4-pastille, :root:root body .vrm-maj ~ .n-v4-pastille[data-secours] { bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important; }
 @media (min-width: 1024px) { :root:root body .n-v4-pastille ~ .n-v4-pastille, :root:root body .vrm-maj ~ .n-v4-pastille[data-secours] { bottom: 88px !important; } }
+.n-af-creer { padding: 4px var(--n-marge, 16px) 8px; }

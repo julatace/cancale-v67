@@ -191,7 +191,7 @@ export default {
   "stock.synchronisation": "Syncing…",
   "stock.mettreJourVentes": "💸 Update sales",
   "stock.aucuneVenteReporter": "No sale to carry over ({scanned} orders analysed). Each item must have the same title as its Vinted listing (via “Import my listings”).",
-  "stock.nouvelArticle": "New item",
+  "stock.nouvelArticle": "Create a new listing",
   "stock.numeroEx2057": "Number (e.g. 2057)",
   "stock.titreExAdidas": "Title (e.g. Adidas Spezial 38)",
   "stock.titre": "Title ({achat})",

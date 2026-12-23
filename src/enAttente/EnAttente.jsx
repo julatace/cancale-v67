@@ -36,6 +36,7 @@ import './en-attente.css';
 // (21 déc., nouvel-article) le parcours guidé de « Nouvel article » : étapes, analyse animée, tous les champs.
 import { Etapes, ChampsDetails, ChampsPrix } from './FicheGuidee.jsx';
 // (23 déc., nouvel-article-anime) le robot qui remplit sous ses yeux, la galerie de toutes les photos, le brouillon qui reprend.
+import SourcesPhotos from './SourcesPhotos.jsx';
 import { Galerie, BarreRobot } from './Remplissage.jsx';
 import { fileRobot, prochainChamp, rythme } from './robotRemplit.js';
 import { lireBrouillon, ecrireBrouillon, effacerBrouillon, brouillonUtile, garderPhotos, lirePhotos } from './brouillonNa.js';
@@ -432,6 +433,9 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', 
 // « Prendre » ouvre l'appareil de VRM (src/enAttente/Rafale.jsx, repli : l'entrée fichier de l'appareil du téléphone) ; la grille
 // range, retire, met en couverture ; chaque photo montre SON état réel (analyse, marque, enregistrement) jusqu'à la fiche.
 export const marquerActif = (M) => { if (!filigranePermis()) return false; const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; };
+// (23 déc., créer-une-annonce) La prise de vue de l'onglet Photos (le Studio, src/atelier/Studio.jsx `Viseur`) — la MÊME, jamais une
+// seconde caméra : chargée au geste seulement.
+const ViseurStudio = React.lazy(() => import('../atelier/Studio.jsx').then((m) => ({ default: m.Viseur })));
 const SEUIL_VRAC = 12;   // (23 déc.) au-delà : « Photos en vrac » (plusieurs articles)
 const CHAMPS_CHOIX = ['etat', 'couleur', 'couleur2', 'matiere', 'taille', 'colis'];
 export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil = false, fichiers = null }) {
@@ -485,6 +489,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const [fait, setFait] = React.useState(null);      // (global) l'article réservé : { numero, fiche, photosOk }
   const [raison, setRaison] = React.useState('');
   const [sortie, setSortie] = React.useState('');
+  const refExistant = React.useRef(null);              // l'article du Studio repris : SA fiche (son N°, ses photos) — jamais un autre
+  const [existant, setExistant] = React.useState(null);
   const [cam, setCam] = React.useState(false);       // (1er déc., rafale-plus) l'appareil photo de VRM, ouvert
   // (1er déc., rafale-plus — Julien : « une animation où ça analyse et ça modifie les photos jusqu'à la fin du processus ») La
   // préparation montrée pas à pas, sur les VRAIS évènements : `phase` photos → traitement → fin ; `etapes` = le dossier (N°
@@ -510,7 +516,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (23 déc.) Le robot s'arrête (fermeture, nouvel article) : sa file se vide, l'analyse qui l'attendait est libérée.
   const arreterRobot = () => { const R = refRb.current; R.id += 1; R.file = []; R.faits = new Set(); R.touches = new Set(); R.refaire = new Set(); R.ecrits = []; R.pause = false; R.pauseSur = '';
     const f = R.fin; R.fin = null; if (f) f('annule'); refProps.current = {}; setRb(RB0); };
-  const reinit = () => { libererApercus(); arreterRobot(); setReprise(false); refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
+  const reinit = () => { libererApercus(); arreterRobot(); setReprise(false); refExistant.current = null; setExistant(null); refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
     setPhase('photos'); setEtapes(null); setAttendMarque(false); refCree.current = null; const r = refReponse.current; refReponse.current = null; if (r) r('ferme'); };
   // `vider` : un NOUVEL article — le brouillon rangé est effacé ; `reinit` (la feuille se ferme) le garde.
   const vider = () => { reinit(); if (global) effacerBrouillon(); };
@@ -537,6 +543,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       const R = refRb.current; R.touches = new Set(b.touches || []); R.faits = new Set(b.faits || []); R.file = Array.isArray(b.file) ? b.file : []; R.ecrits = Array.isArray(b.ecrits) ? b.ecrits : [];
       R.pause = !!b.pause; R.pauseSur = b.pauseSur || ''; R.fin = null;
       refProps.current = b.props || {};
+      if (b.existant) { const f = (M.load(CLE_FICHES, {}) || {})[b.existant]; if (f) { refExistant.current = f; setExistant(f); } }
       if (b.ou) setOu(b.ou); if (b.auto) setAuto((o) => ({ ...o, ...b.auto }));
       setEtape(['photos', 'details', 'prix', 'ou'].includes(b.etape) ? b.etape : 'photos');
       setReprise(true); setCam(false);
@@ -563,7 +570,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       if (refRestaure.current) return;
       const R = refRb.current; const E = refEtat.current;
       const b = { etape: E.etape, v: refV.current, marques: E.marques, touches: [...R.touches], faits: [...R.faits], file: R.file, ecrits: R.ecrits, pause: R.pause, pauseSur: R.pauseSur, props: refProps.current,
-        an: { etat: E.an.etat, mode: E.an.mode, bilan: E.an.bilan, dit: E.an.dit }, ou: E.ou, auto: { defauts: E.auto.defauts, vue: E.auto.vue, question: E.auto.question }, ordre: refPhotos.current.map((p) => p.cle) };
+        an: { etat: E.an.etat, mode: E.an.mode, bilan: E.an.bilan, dit: E.an.dit }, ou: E.ou, auto: { defauts: E.auto.defauts, vue: E.auto.vue, question: E.auto.question }, ordre: refPhotos.current.map((p) => p.cle), existant: refExistant.current ? String(refExistant.current.id) : '' };
       if (!brouillonUtile(b)) { if (lireBrouillon()) effacerBrouillon(); refPhotosGardees.current = ''; return; }
       ecrireBrouillon(b);
       const cles = b.ordre.join(','); if (cles !== refPhotosGardees.current) { refPhotosGardees.current = cles; garderPhotos(refPhotos.current); }
@@ -592,14 +599,14 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       }
     } finally { refTourne.current = false; }
   };
-  const ajouter = (liste) => {
+  const ajouter = (liste, { sansVrac = false } = {}) => {
     const fichiers = [...(liste || [])].filter((f) => f && (/^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || '')));
     // (1er déc., fusion étagère) AUCUN plafond pour le dossier : toutes ses photos, rangées par pages de PHOTOS_MAX_PAR_PAIRE
     // (src/studioPhoto.js `ajouterPhotosDossier`) ; la préparation les montre TOUTES.
     const pris = fichiers; setRaison('');
     if (!pris.length) return;
     // (23 déc., Photos en vrac) Plus de 12 photos : plusieurs articles ⇒ « Photos en vrac » (src/serie/) les range, cette feuille se ferme.
-    if (global && refPhotos.current.length + pris.length > SEUIL_VRAC) { versVrac(pris); return; }
+    if (global && !sansVrac && refPhotos.current.length + pris.length > SEUIL_VRAC) { versVrac(pris); return; }
     const neuves = pris.map((f) => { const u = URL.createObjectURL(f); urls.current.add(u); return { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), source: f, apercu: u, etat: 'file', essai: 1 }; });
     refPhotos.current = [...refPhotos.current, ...neuves];
     setPhotos((o) => [...o, ...neuves]);
@@ -632,6 +639,22 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const versVrac = (plus = []) => { const tout = [...refPhotos.current.map((p) => p.source).filter(Boolean), ...plus];
     import('../serie/ouvrir.js').then((m) => m.ouvrirSerie({ fichiers: tout })).catch(() => {}); vider(); if (onFermer) onFermer(); return ''; };
   const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; ajouter(l); };
+  // (23 déc., créer-une-annonce — Julien : « les articles qu'on a déjà pris en photo dans VRM ») Un article du Studio, par SON
+  // identité (sa fiche, son N°) : ses photos du dossier, ses champs déjà saisis (les siens : le robot ne les réécrit jamais) ;
+  // le robot complète le reste. À la fin, SA fiche est complétée : aucun nouveau N°, aucune photo réécrite.
+  const prendreExistant = async (f, blobs = []) => {
+    if (!f || !f.id) return;
+    setRaison('');
+    refExistant.current = f; setExistant(f);
+    const t = (v) => String(v == null ? '' : v).trim();
+    const siens = {}; const mettre = (k, v) => { if (t(v)) siens[k] = t(v); };
+    mettre('titre', f.titre); mettre('marque', f.marque); mettre('modele', f.modele); mettre('taille', f.taille); mettre('etat', f.etat); mettre('categorie', f.categorie); mettre('catalogId', f.catalogId);
+    mettre('couleur', Array.isArray(f.couleurs) ? f.couleurs[0] : ''); mettre('couleur2', Array.isArray(f.couleurs) ? f.couleurs[1] : ''); mettre('matiere', Array.isArray(f.matieres) ? f.matieres[0] : '');
+    mettre('description', f.description); if (f.prix != null && t(f.prix)) siens.prix = t(f.prix); if (['petit', 'moyen', 'grand'].includes(f.colis)) siens.colis = f.colis;
+    if (Object.keys(siens).length) poserPlusieurs(siens);
+    if (blobs && blobs.length) ajouter(blobs, { sansVrac: true }); else setRaison(tr('na.src.sansPhotos'));
+    return '';
+  };
   const prendre = () => { if (cameraPossible()) { setCam(true); return ''; } if (refPrise.current) refPrise.current.click(); return ''; };
   const reessayer = (cle) => {
     const p = refPhotos.current.find((x) => x.cle === cle); if (!p) return;
@@ -956,6 +979,18 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       try { await traiter(); } catch (_) {}
     }
     if (refPhotos.current.some((p) => p.etat === 'erreur')) { setPhase('photos'); setEtapes(null); const t = tr('ea.trt.reprendre'); setRaison(t); return t; }
+    // (23 déc., créer-une-annonce) Un article du Studio repris : SA fiche est complétée (par SON id), son N° gardé, ses photos sont
+    // déjà dans son dossier — rien n'est recréé ni réécrit.
+    if (refExistant.current && typeof M.modifierArticleEnAttente === 'function') {
+      const f0 = refExistant.current; const ch = champsFiche();
+      const maj = { ...ch, titre: String(v.titre || '').trim() || titreRegle(v), description: texteAPublier(String(v.description || '').trim() || descriptionRegle(v), motsDeLigne(v.motsCles)),
+        ...(String(v.prix || '').trim() ? { prix: v.prix } : {}), site: ou.site, compte: ou.compte };
+      let ok = false; try { ok = !!M.modifierArticleEnAttente(f0.id, maj); } catch (_) { ok = false; }
+      if (!ok) { const t = tr('ea.refus.numeros'); setRaison(t); return t; }
+      const fiche = { ...f0, ...maj };
+      await finir({ ok: true, numero: f0.numero, fiche }, true);
+      return tr('ea.cree', { n: f0.numero });
+    }
     const prets = refPhotos.current.filter((p) => p.etat === 'pret');
     let imgs = prets.map((p) => p.img);
     // (21 déc., publier-serie) « Fond propre » allumé : chaque photo traitée ICI (lumière, netteté, 3:4, fond du préréglage) ;
@@ -1082,7 +1117,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const total = photos.length;
   const nPrets = photos.filter((p) => p.etat === 'pret').length;
   // (12 déc., studio-qualite — Julien : « arrête de supposer des chaussures ») AUCUNE vue imposée : l'appareil prend, c'est tout.
-  const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Infinity} guide={null} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
+  // (23 déc., créer-une-annonce) La prise de vue de l'onglet Photos (le Studio), plusieurs prises à la suite ; « Annuler » revient ici.
+  const appareilPhoto = cam && ouverte ? <React.Suspense fallback={null}><ViseurStudio ouvert etiquette={tr('ea.nouveau')} onFermer={() => setCam(false)}
+    onTerminer={(l) => { setCam(false); if (l && l.length) ajouter(l.map((x) => x.blob).filter(Boolean)); }}/></React.Suspense> : null;
   if (phase !== 'photos') {
     const e = etapes || {};
     const mq = e.marque;
@@ -1141,10 +1178,15 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       {etape === 'photos' ? (<>
         <Groupe titre={tr('ea.photos')} pied={total > 1 ? tr('ea.grille.pied') : ''} attrs={{ 'data-ea-photos': String(nPrets), 'data-ea-photos-total': String(total) }}>
           {total ? <GrillePhotos photos={photos} onDeplacer={deplacer} onRetirer={retirer} onCouverture={couverture} onReessayer={reessayer}/> : null}
-          <Actions elements={[
+          {/* (23 déc., créer-une-annonce — Julien) TROIS SOURCES, trois tuiles égales : la galerie, la prise de vue du Studio, ce qui a
+              déjà été pris dans Photos (par article). Une tuile entière se touche. */}
+          {/* (23 déc., créer-une-annonce — Julien) TROIS SOURCES, trois tuiles égales (src/enAttente/SourcesPhotos.jsx, partagé avec eBay). */}
+          {!total ? <SourcesPhotos M={M} site={ou && ou.site ? ou.site : 'vinted'} avecVrm={global} onPhotos={(l) => ajouter(l)} onArticle={prendreExistant}/> : null}
+          {existant ? <p className="ea-compte" role="status" data-na-existant={String(existant.numero)}>{tr('na.src.repris', { n: existant.numero })}</p> : null}
+          {total ? <Actions elements={[
             { cle: 'prendre', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('ea.prep.prendre'), onClick: prendre, attrs: { 'data-ea-prendre': '' } },
             { cle: 'choisir', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('ea.prep.choisir'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, attrs: { 'data-ea-choisir': '' } },
-          ]}/>
+          ]}/> : null}
           <p className="ea-compte" role="status" aria-live="polite" data-ea-compte-photos="" data-ea-prets={String(nPrets)}>
             {total ? tr('ea.trt.prets', { n: nPrets, total }) : tr('ea.photosChoisirSous')}</p>
           <input ref={refPrise} type="file" accept="image/*" capture="environment" multiple hidden onChange={choisir} data-ea-prise=""/>

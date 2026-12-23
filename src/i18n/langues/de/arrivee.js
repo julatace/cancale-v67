@@ -120,7 +120,7 @@ export default {
   "arr.numero.donner": "Diese Nr. vergeben",
   "arr.numero.donnerN": "Diese {n} Nr. vergeben",
   "arr.case.ranger": "Hier einräumen",
-  "arr.sous.aNumeroter": "Neuer Artikel",
+  "arr.sous.aNumeroter": "Neue Anzeige",
   "arr.geste.case": "Nr. {num} in sein Fach eingeräumt",
   "acc.arrivee.ranger.avant": "Die Nr. kommt in deine Liste und die Karte „Zu veröffentlichen“ des Artikels wird angelegt.",
   "acc.arrivee.ranger.pas": "Weder Fach noch Preis werden hier geschrieben: jedes hat seinen Schritt.",
