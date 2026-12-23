@@ -57,4 +57,7 @@ export default {
   "tarifs.cmp.gestes": "Relist, offers, likers",
   "tarifs.cmp.ia": "AI",
   "tarifs.cmp.non": "—",
+  "tarifs.prixGele": "Your price is locked as long as you stay subscribed.",
+  "tarifs.apres.pause.titre": "A 1 to 3 month break",
+  "tarifs.apres.pause.texte": "When you cancel: nothing is charged, your data stays intact, it resumes automatically at the same price.",
 };
