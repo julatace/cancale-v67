@@ -109,7 +109,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Versand außerhalb der EU erklärt', 'Die Papiere, Schritt für Schritt, beim Verkauf.'],
   },
   'argent-analyses': {
-    en: ['Money: average basket, stock and turnover', 'One card per question, with its chart.'],
+    en: ['Money: average order, stock and turnover', 'One card per question, with its chart.'],
     es: ['Dinero: ticket medio, stock y rotación', 'Una tarjeta por pregunta, con su gráfico.'],
     it: ['Soldi: scontrino medio, stock e rotazione', 'Una scheda per domanda, con il suo grafico.'],
     de: ['Geld: Durchschnittskorb, Bestand und Umschlag', 'Eine Karte pro Frage, mit ihrem Diagramm.'],

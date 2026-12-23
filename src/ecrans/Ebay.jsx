@@ -1196,7 +1196,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     // apparaît, comme les sites de marques. Les suggestions restent les valeurs
     // d'eBay ; « Vérifier » refuse ce qui n'en est pas.
     if (n === 0) return (
-      <input value={asp[a.nom] || ''} onChange={e => { aides.toucher('asp:' + a.nom); setAsp(x => ({ ...x, [a.nom]: e.target.value })); setCheck(null); }} placeholder={/pointure|taille|size/i.test(a.nom) ? 'ex. 44' : /marque|brand/i.test(a.nom) ? 'ex. Nike' : /couleur|color/i.test(a.nom) ? 'ex. Bleu' : ''} style={inp} />
+      <input value={asp[a.nom] || ''} onChange={e => { aides.toucher('asp:' + a.nom); setAsp(x => ({ ...x, [a.nom]: e.target.value })); setCheck(null); }} placeholder={/pointure|taille|size/i.test(a.nom) ? 'ex. 44' : /marque|brand/i.test(a.nom) ? 'ex. Zara' : /couleur|color/i.test(a.nom) ? 'ex. Bleu' : ''} style={inp} />
     );
     if (n > 12) {
       const dlId = 'dl-' + a.nom.replace(/[^a-z0-9]/gi, '');

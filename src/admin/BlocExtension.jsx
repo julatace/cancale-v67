@@ -191,7 +191,7 @@ export function BlocExtension({ entetes, fetcher = (typeof fetch === 'function' 
           <summary style={{ ...S.muet, cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>{tr('ep.journal', { n: e.journal.length })}</summary>
           <ul style={{ ...S.muet, margin: 0, padding: '0 0 0 18px' }}>
             {[...e.journal].reverse().map((x, i) => (
-              <li key={i}>{quand(x.at)} · {QUOI_JOURNAL.includes(x.quoi) ? tr('ep.j.' + x.quoi, { f: nomF(x.f), v: court(x.v) }) : x.quoi}{x.raison ? ` · ${x.raison}` : ''}</li>
+              <li key={`${x.at}-${x.quoi}-${x.f || ''}-${x.v || ''}`}>{quand(x.at)} · {QUOI_JOURNAL.includes(x.quoi) ? tr('ep.j.' + x.quoi, { f: nomF(x.f), v: court(x.v) }) : x.quoi}{x.raison ? ` · ${x.raison}` : ''}</li>
             ))}
           </ul>
         </details>

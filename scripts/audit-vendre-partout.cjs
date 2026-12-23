@@ -160,7 +160,7 @@ const catEbay = { id: '15709', ids: ['11450', '15709'], noms: ['Vêtements', 'Ba
   const vue = sansCommentaires(fs.existsSync(F('src/vendrePartout/VendrePartout.jsx')) ? fs.readFileSync(F('src/vendrePartout/VendrePartout.jsx'), 'utf8') : '');
   dit(/preparerEbayEnAttente\(M, fiche/.test(vue) && !/freeShipping|livraisonGratuite|achatEtiquette|acheterEtiquette/i.test(vue), 'E1 eBay : le brouillon `VRM-{N°}` existant (`preparerEbayEnAttente`), jamais livraison gratuite ni étiquette achetée');
   const sites = fs.readFileSync(F('src/enAttente/sites.js'), 'utf8');
-  dit(/brouillon\(M, f, prix, urls0, categorie, aspects\)/.test(sites) && /preparerBrouillonPartout/.test(sites), 'E2 une fiche aux photos d\'origine passe par le chemin eBay de « Publier partout » (SKU = identité)');
+  dit(/brouillon\(M, f, prix, urls0, categorie, aspects(?:, ov)?\)/.test(sites) && /preparerBrouillonPartout/.test(sites), 'E2 une fiche aux photos d\'origine passe par le chemin eBay de « Publier partout » (SKU = identité)');
   const R2 = R.ebayVendre(fP, champsEbay);
   dit(R2 && R2.categorie.id === '15709' && R2.aspects.Marque === 'Marque A', 'E3 eBay reçoit SA catégorie et SES caractéristiques', R2);
   // ── F. LE BRANCHEMENT ────────────────────────────────────────────────────────────────────────────────────────────

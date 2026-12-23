@@ -168,12 +168,12 @@ function FeuillePort({ appel, confirm, onFermer }) {
             <div className="ebg-ligne-champs">{choix(nationaux, nat.service, (v) => setNat({ ...nat, service: v }))}<label className="ebg-champ"><input inputMode="decimal" value={nat.prix} onChange={(e) => setNat({ ...nat, prix: e.target.value })} placeholder="0,00" data-ebg-port="national"/>€</label></div>
           </Groupe>
           <Groupe titre={tr('ebg.port.pays')}>
-            {pays.map((p, i) => <div key={i} className="ebg-ligne-champs">
+            {pays.map((p, i) => <div key={p.id} className="ebg-ligne-champs">
               <label className="ebg-champ"><input value={p.code} maxLength={2} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, code: e.target.value } : x)))} placeholder="DE" aria-label={tr('ebg.port.code')}/></label>
               {choix(inter, p.service, (v) => setPays(pays.map((x, j) => (j === i ? { ...x, service: v } : x))))}
               <label className="ebg-champ"><input inputMode="decimal" value={p.prix} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, prix: e.target.value } : x)))} placeholder="0,00"/>€</label>
             </div>)}
-            {pays.length < PAYS_MAX ? <Rangee titre={tr('ebg.port.ajouter')} onClick={() => setPays([...pays, { code: '', service: '', prix: '' }])} fin="chevron" attrs={{ 'data-ebg-geste': 'pays-ajouter' }}/> : null}
+            {pays.length < PAYS_MAX ? <Rangee titre={tr('ebg.port.ajouter')} onClick={() => setPays([...pays, { id: 'pays-' + Date.now() + '-' + pays.length, code: '', service: '', prix: '' }])} fin="chevron" attrs={{ 'data-ebg-geste': 'pays-ajouter' }}/> : null}
             <Pourquoi>{tr('ebg.port.pourquoi')}</Pourquoi>
           </Groupe>
           <Actions elements={[{ cle: 'port', icone: <Glyphe nom='plus'/>, libelle: tr('ebg.port.creer'), plein: true, onClick: creer }]}/>
@@ -265,7 +265,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
         <Rangee titre={tr('ebg.reglages')} valeur={reglages && !reglages.error ? (reglages.retour && reglages.retour.actif ? tr('ebg.retourAuto') : TIRET) : TIRET} fin="chevron" onClick={() => reglages && !reglages.error && setFeuille('reglages')} indisponible={!reglages || !!reglages.error} attrs={{ 'data-ebg-geste': 'reglages' }}/>
         <Rangee titre={tr('ebg.port')} fin="chevron" onClick={() => setFeuille('port')} attrs={{ 'data-ebg-geste': 'port' }}/>
         <Lecture etat={politiques}>{(p) => <>
-          {['expedition', 'paiement', 'retour'].map((k) => <Rangee key={k} titre={tr('ebg.pol.' + k)} valeur={Array.isArray(p[k]) ? String(p[k].length) : TIRET} sousTitre={Array.isArray(p[k]) ? p[k].map((x) => x.nom).slice(0, 3).join(' · ') : ''} attrs={{ 'data-ebg-politique': k }}/>)}
+          {['expedition', 'paiement', 'retour'].map((pol) => <Rangee key={pol} titre={tr('ebg.pol.' + pol)} valeur={Array.isArray(p[pol]) ? String(p[pol].length) : TIRET} sousTitre={Array.isArray(p[pol]) ? p[pol].map((x) => x.nom).slice(0, 3).join(' · ') : ''} attrs={{ 'data-ebg-politique': pol }}/>)}
         </>}</Lecture>
         <Pourquoi>{tr('ebg.ventes.pourquoi')}</Pourquoi>
       </Groupe>

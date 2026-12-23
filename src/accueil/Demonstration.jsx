@@ -77,7 +77,7 @@ function SceneChiffres({ moins }) {
 }
 
 const ETAPES_REPUB = ['coffre', 'brouillon', 'suppression', 'enligne'];
-const REPUB_EXEMPLE = { titre: 'New Balance 550', num: 'N°\u00a0122' };   // une donnée d'exemple (un nom de modèle)
+const REPUB_EXEMPLE = { titre: 'Veste en jean Levi’s', num: 'N°\u00a0122' };   // une donnée d'exemple (un nom de modèle)
 function SceneRepublier() {
   return (
     <div className="dm-ecran" data-demo-scene-corps="republier">

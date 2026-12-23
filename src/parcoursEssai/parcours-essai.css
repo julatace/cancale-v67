@@ -4,7 +4,8 @@
 .pe-fait-n { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--n-encre, inherit); }
 .pe-fait-l { font-size: 12px; color: var(--n-gris, #6b6b73); }
 .pe-fait-temps { margin: 0; padding: 10px 16px 12px; font-size: 13px; color: var(--n-gris, #6b6b73); }
-@media (min-width: 760px) { .pe-fait-grille { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* (23 déc.) la règle de coque (src/coque.js MQ_ORDINATEUR), recopiée mot pour mot */
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { .pe-fait-grille { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 .pe-essai { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 12px; color: var(--n-gris, #6b6b73); font-variant-numeric: tabular-nums; }
 .pe-essai-point { width: 6px; height: 6px; border-radius: 50%; background: var(--n-vert, #0F6B4C); }
@@ -15,7 +16,8 @@
 
 .pe-fin-voile { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: end center; background: rgb(0 0 0 / .45); padding: 0; }
 .pe-fin { width: min(560px, 100%); max-height: 92vh; overflow: auto; background: var(--n-carte, #fff); color: var(--n-encre, inherit); border-radius: 20px 20px 0 0; padding: 24px 20px calc(20px + env(safe-area-inset-bottom)); animation: pe-fin-monte 360ms cubic-bezier(.2,.8,.2,1) both; }
-@media (min-width: 760px) { .pe-fin-voile { place-items: center; } .pe-fin { border-radius: 20px; } }
+/* (23 déc.) la règle de coque (src/coque.js MQ_ORDINATEUR), recopiée mot pour mot */
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { .pe-fin-voile { place-items: center; } .pe-fin { border-radius: 20px; } }
 .pe-fin-robot { display: block; margin-bottom: 8px; }
 .pe-fin-titre { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .pe-fin-chapo { margin: 0 0 14px; font-size: 14px; color: var(--n-gris, #6b6b73); }

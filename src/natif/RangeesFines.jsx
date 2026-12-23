@@ -36,7 +36,7 @@ export function RangeeFine({ item, selection, choisi, basculer, ouvrir }) {
         <span className="rf-ph">{item.photo ? <img src={item.photo} alt="" loading="lazy" decoding="async" width="44" height="44"/> : null}</span>
         <span className="rf-c">
           <span className="rf-titre">{item.titre}</span>
-          <span className="rf-m">{item.num ? <span className="rf-num">{item.num}</span> : null}{item.sites && item.sites.length ? <span className="rf-mi rf-sites">{item.sites.map((x) => <LogoSite key={x.site} site={x.site} taille={14} nom={x.nom}/>)}</span> : null}{item.meta.map((m, i) => <span key={i} className="rf-mi">{m}</span>)}</span>
+          <span className="rf-m">{item.num ? <span className="rf-num">{item.num}</span> : null}{item.sites && item.sites.length ? <span className="rf-mi rf-sites">{item.sites.map((x) => <LogoSite key={x.site} site={x.site} taille={14} nom={x.nom}/>)}</span> : null}{item.meta.map((m, i) => <span key={typeof m === 'string' ? m : 'meta-' + (i + 1)} className="rf-mi">{m}</span>)}</span>
         </span>
         <span className="rf-d">
           <b className="rf-prix">{item.prix}</b>

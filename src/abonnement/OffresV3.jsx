@@ -86,7 +86,7 @@ function SousPrix({ offre, periode }) {
 function Gains({ offre }) {
   return (
     <ul className="o3-gains">
-      {(GAINS[offre] || []).map(([ic, t, i]) => <li key={i}><Ic nom={ic} teinte={t}/><span>{tr(`o3.g.${offre}.${i}`, { n: nombre((IA_EN_LIGNE[offre] || {}).annonces * 100 || 0) })}</span></li>)}
+      {(GAINS[offre] || []).map(([ic, t, num]) => <li key={num}><Ic nom={ic} teinte={t}/><span>{tr(`o3.g.${offre}.${num}`, { n: nombre((IA_EN_LIGNE[offre] || {}).annonces * 100 || 0) })}</span></li>)}
     </ul>
   );
 }
@@ -211,7 +211,7 @@ function Confiance() {
     <section className="o3-section">
       <h3 className="o3-h">{tr('o3.conf.titre')}</h3>
       <ul className="o3-carte o3-conf">
-        {[['shield', 1], ['archive', 2], ['lock', 3]].map(([ic, i]) => <li key={i}><Ic nom={ic}/><span>{tr('o3.conf.' + i)}</span></li>)}
+        {[['shield', 1], ['archive', 2], ['lock', 3]].map(([ic, num]) => <li key={num}><Ic nom={ic}/><span>{tr('o3.conf.' + num)}</span></li>)}
       </ul>
     </section>
   );
@@ -223,7 +223,7 @@ function Questions() {
       <h3 className="o3-h">{tr('o3.faq.titre')}</h3>
       <div className="o3-carte o3-faq">
         {[['o3.faq.q1', 'o3.faq.r1'], ['o3.faq.q2', 'o3.faq.r2'], ['o3.faq.q3', 'o3.faq.r3'], ['o3.faq.q4', 'o3.faq.r4'], ['o3.faq.q5', 'o3.faq.r5'], ['o3.faq.q6', 'o3.faq.r6']].map(([q, r], i) => (
-          <div key={i} className="o3-faq-i">
+          <div key={q} className="o3-faq-i">
             <button type="button" aria-expanded={ouverte === i} onClick={() => setOuverte(ouverte === i ? null : i)}>
               <span>{tr(q)}</span><span className="o3-faq-c" aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span>
             </button>
@@ -241,8 +241,8 @@ function Frise() {
     <section className="o3-section" data-o3-frise="">
       <h3 className="o3-h">{tr('o3.frise.titre')}</h3>
       <ol className="o3-carte o3-frise">
-        {[['spark', 'sauge', 1, 'o3.frise.j1', 'o3.frise.t1'], ['bell2', 'glacier', 2, 'o3.frise.j2', 'o3.frise.t2'], ['check', 'neutre', 3, 'o3.frise.j3', 'o3.frise.t3']].map(([ic, t, i, j, d]) => (
-          <li key={i}><Ic nom={ic} teinte={t}/><span><b>{tr(j)}</b><small>{tr(d)}</small></span></li>
+        {[['spark', 'sauge', 1, 'o3.frise.j1', 'o3.frise.t1'], ['bell2', 'glacier', 2, 'o3.frise.j2', 'o3.frise.t2'], ['check', 'neutre', 3, 'o3.frise.j3', 'o3.frise.t3']].map(([ic, t, num, j, d]) => (
+          <li key={num}><Ic nom={ic} teinte={t}/><span><b>{tr(j)}</b><small>{tr(d)}</small></span></li>
         ))}
       </ol>
     </section>
@@ -340,7 +340,7 @@ export default function OffresV3({ variante = 'a', onChoisir = null, bientot = n
           </div>
           {offre !== 'gratuit' ? <h3 className="o3-h o3-h-p">{tr('o3.passer', { nom: nomOffre(offre) })}</h3> : null}
           <div className="o3-tuiles">
-            {AJOUTS[offre].map(([ic, t, k]) => <div key={k} className="o3-carte o3-tuile"><Ic nom={ic} teinte={t} taille={20}/><span>{tr(k)}</span></div>)}
+            {AJOUTS[offre].map(([ic, t, cle]) => <div key={cle} className="o3-carte o3-tuile"><Ic nom={ic} teinte={t} taille={20}/><span>{tr(cle)}</span></div>)}
           </div>
           {ligneSans(offre) ? <p className="o3-sans o3-sans-b" data-o3-sans={offre}>{ligneSans(offre)}</p> : null}
           <div className="o3-pied-b">

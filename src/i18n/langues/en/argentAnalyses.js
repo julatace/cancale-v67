@@ -29,13 +29,13 @@ export default {
   "argan.prix.1": "€30 to €60",
   "argan.prix.2": "€60 to €100",
   "argan.prix.3": "€100 and over",
-  "argan.panier.q": "My average basket?",
+  "argan.panier.q": "My average order?",
   "argan.panier.ligne": {
     "one": "over {n} sale",
     "other": "over {n} sales"
   },
   "argan.panier.mois": "By month",
-  "argan.panier.pourquoi": "The average basket is the total sold divided by the number of sales with a known amount. Completed sales only, dated on the sale day. A month, site or account with fewer than {min} sales has no average: “not enough”.",
+  "argan.panier.pourquoi": "The average order is the total sold divided by the number of sales with a known amount. Completed sales only, dated on the sale day. A month, site or account with fewer than {min} sales has no average: “not enough”.",
   "argan.benef.q": "How much do I make per item?",
   "argan.benef.couv": "Purchase price known: {k} of {n}",
   "argan.benef.aucun": "No purchase price linked",

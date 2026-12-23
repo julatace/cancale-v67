@@ -211,7 +211,7 @@ function BulleEnvoi({ e, onVue, onReessayer, desactive }) {
   const t = e.issue && !e.issue.ok ? 'echec' : ton;
   return (
     <div className="vrm-mb-envoi" data-mb-envoi={e.issue && e.issue.id ? String(e.issue.id) : 'non'} data-mb-ton={t} {...(e.photos ? { 'data-mph-envoi': e.photos.length } : {})}>
-      {e.photos && e.photos.length ? <div className={'vrm-mph-envoi-p' + (e.photos.length > 1 ? ' is-plusieurs' : '')}>{e.photos.map((src, i) => <img key={i} src={src} alt="" decoding="async"/>)}</div> : null}
+      {e.photos && e.photos.length ? <div className={'vrm-mph-envoi-p' + (e.photos.length > 1 ? ' is-plusieurs' : '')}>{e.photos.map((src) => <img key={src} src={src} alt="" decoding="async"/>)}</div> : null}
       {e.texte ? <div className="vrm-mb-envoi-b vrm-sensible">{e.texte}</div> : null}
       <IssueOuSuivi issue={e.issue} onVue={surVue} beau={{ apres }}/>
     </div>

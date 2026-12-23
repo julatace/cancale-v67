@@ -33,6 +33,11 @@ const { sourceApp } = require('./_source-app.cjs');
 
 // Les textes de chaussure PERMIS hors garde « sneakers » (fichier, motif, raison).
 const PERMIS = [
+  // (23 déc., ebay-innov) La garantie d'authenticité d'eBay : SES catégories, dites telles qu'eBay les nomme (un fait du site).
+  ['src/i18n/langues/fr/ebayEurope.js', /^"ebayAG\.pourquoi":/, 'catégories couvertes par la garantie d’authenticité d’eBay (un fait du site)', true],
+  // (23 déc.) les NOMS d'attributs d'eBay lus tels quels (jamais affichés) : la taille d'un article quand eBay l'appelle ainsi.
+  ['src/ebay/versVinted.js', /^'(?:taille de chaussures|us shoe size|eu shoe size)'$/, 'nom d’un attribut d’eBay, lu pour retrouver la taille (aucun texte affiché)'],
+  ['src/publier/deuxSites.js', /^'pointure eu'$/, 'nom d’un attribut d’eBay, lu pour retrouver la taille (aucun texte affiché)'],
   ['src/simulationCompte.js', /^'Sneakers · Solo · /, 'nom d’un scénario de la simulation de création de compte (propriétaire seul) : le profil « Sneakers » nommé'],
   ['src/App.jsx', /^'\^\(\?:chaussures|^'\(taille\|pointure/, 'expression de lecture d’un titre (aucun texte affiché)'],
   ['src/App.jsx', /^'Chaussures( enfants)?'$/, 'catégorie Leboncoin (le nom du site), choisie seulement pour un article chaussure'],

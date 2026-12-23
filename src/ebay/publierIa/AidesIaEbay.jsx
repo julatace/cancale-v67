@@ -28,8 +28,8 @@ function SchemaMesures({ forme, actif }) {
   return (
     <svg className="epia-schema" viewBox="0 0 100 100" aria-hidden="true" data-epia-schema={forme}>
       <path d={s.contour} className="epia-schema-contour"/>
-      {Object.entries(s.traits).map(([k, [x1, y1, x2, y2]]) => (
-        <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} className={'epia-schema-trait' + (actif === k ? ' is-actif' : '')}/>))}
+      {Object.entries(s.traits).map(([trait, [x1, y1, x2, y2]]) => (
+        <line key={trait} x1={x1} y1={y1} x2={x2} y2={y2} className={'epia-schema-trait' + (actif === trait ? ' is-actif' : '')}/>))}
     </svg>);
 }
 
@@ -84,7 +84,7 @@ export default function AidesIaEbay({
           {travail.partiel ? <p className="epia-note">{tr('epia.partiel')}</p> : null}
           {b.aVerifier && b.aVerifier.length ? (
             <ul className="epia-averifier" aria-label={tr('epia.aVerifier')}>
-              {b.aVerifier.slice(0, 12).map((k) => <li key={k} className="epia-puce is-ambre" data-epia-averifier-champ={k}>{nomChamp(k)}</li>)}
+              {b.aVerifier.slice(0, 12).map((champ) => <li key={champ} className="epia-puce is-ambre" data-epia-averifier-champ={champ}>{nomChamp(champ)}</li>)}
             </ul>) : null}
         </div>) : null}
 
@@ -130,7 +130,7 @@ export default function AidesIaEbay({
             {photos.every((p) => p.ok === true) ? <span className="epia-ligne-val"><span className="epia-puce is-vert">{tr('epia.photos.ok')}</span></span> : (
               <ul className="epia-ligne-val epia-photos">
                 {photos.map((p, i) => (p.ok === true ? null : (
-                  <li key={i} data-epia-photo={i}><b>{tr('epia.photos.n', { n: String(i + 1) })}</b> {p.points.map((x) => tr('epia.ph.' + x.cle)).join(' · ')}</li>)))}
+                  <li key={'photo-' + (i + 1)} data-epia-photo={i}><b>{tr('epia.photos.n', { n: String(i + 1) })}</b> {p.points.map((x) => tr('epia.ph.' + x.cle)).join(' · ')}</li>)))}
               </ul>)}
             <Pourquoi>{tr('epia.photos.pq')}</Pourquoi>
           </div>) : onVerifierPhotos ? (

@@ -93,7 +93,7 @@ export function textePasse({ etape = 'texte', faits = {}, suggestions = [], form
   fait('Titre de sa fiche', f.titre); fait('Marque', f.marque); fait('Modèle', f.modele); fait('Taille', f.taille);
   fait('Couleur', f.couleur); fait('Matière', f.matiere); fait('Sa description', f.description);
   if (etape === 'texte') l.push('Titre : 80 caractères au plus, les mots que tapent les acheteurs eBay (marque, modèle, type, taille, couleur) ; rien que tu ne vois pas.');
-  if (etape === 'texte') l.push('requeteCategorie : 2 à 5 mots pour chercher la catégorie eBay (ex. « baskets homme »).');
+  if (etape === 'texte') l.push('requeteCategorie : 2 à 5 mots pour chercher la catégorie eBay (ex. « veste homme »).');
   const cats = (Array.isArray(suggestions) ? suggestions : []).filter((c) => c && c.id).slice(0, 12);
   if (cats.length) l.push('Catégories eBay proposées (id — chemin) :\n' + cats.map((c) => c.id + ' — ' + str(c.chemin || c.nom || '')).join('\n'));
   if (champsDe(forme).length) l.push('mesures : en cm à plat, SEULEMENT si un mètre ruban ou une étiquette de mesures est lisible sur une photo ; sinon 0.');
