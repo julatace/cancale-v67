@@ -4477,3 +4477,11 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - Décider : second cron le dimanche soir ; libellés de la barre du bas à 9 px.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
+
+### Gestes de CLAUDE.md §9 déplacés tels quels le 23 déc. (train app 7, fusion de pro-orion, taille)
+- Supabase → Authentication → Emails : recoller les **12** modèles du kit VRM.center ET leurs sujets (`docs/emails/supabase/LISEZMOI.md`, 18 déc.).
+- Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
+  script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la
+  base avec l'ancienne clé : aucune facture Pro ni lien de preuve d'adresse ne part).
+- Supabase : Site URL `https://vrm.center` et Redirect URLs, SMTP personnalisé,
+  confirmation d'email obligatoire ; (pour Discord) activer le fournisseur Discord et « Allow manual linking » (lot DJ6).
