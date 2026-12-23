@@ -15,6 +15,8 @@
 //  E9. le message aux favoris AU GESTE (`executerMessageFavori`) : exclu ⇒ « ignore / exclu », aucune écriture chez Vinted ;
 //  E10. la file serveur (`reserverFile`) : « sur ce compte » ne retire le favori que de CE compte ;
 //  E11. la route (`exclure` / `reintegrer`, portée) : deux entrées (tous, ce compte) ; réintégrer retire celle touchée.
+//  E12. « Exclure » depuis le PANNEAU (`exclureMembrePanneau`) : offre ⇒ l'acheteur de CETTE conversation, favori ⇒ le user_id du
+//       lien natif de SA notification (même règle que les lots), jamais un numéro ni un pseudo venus du panneau ; choix exigé.
 // --prouve : chaque garde retirée dans une copie ⇒ au moins un rouge.
 const fs = require('fs'), path = require('path'), vm = require('vm'), os = require('os'), cp = require('child_process');
 const R = path.join(__dirname, '..');
@@ -262,6 +264,44 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
     dit(EB.indexOf("action === 'crmexclure'") > 0 && EB.indexOf("action === 'crmexclure'") < EB.indexOf("if (!keysReady()) { res.status(503).json({ ok: false, reason: 'no-key'"), 'E11 la route d’exclusion répond même sans les clés eBay');
   }
 
+  // ── E12 — « Exclure » depuis le PANNEAU (une offre, un favori) : le vrai `exclureMembrePanneau` ──
+  {
+    // le faux VRM (route /api/ebay) répond la liste relue
+    const vrmEbay = (e) => (/\/api\/ebay/.test(e.url) && e.corps && e.corps.action === 'crmexclure' ? { status: 200, body: { ok: true, exclus: [{ site: 'vinted', id: String(e.corps.id), ...(e.corps.portee ? { compte: e.corps.portee } : {}) }] } } : null);
+    // monter() ne pose pas de faux VRM : la route /api/ebay est servie ici (fetch enveloppé, le reste va à la fausse base)
+    const panV = async (o) => {
+      const fx = monter({ offres: [UNE], exclus: o.exclusAvant || [] });
+      const c = fx.ctx; const posts = [];
+      c.ongletCarte = () => ({ url: 'https://www.vinted.fr/inbox' }); c.compteConnecte = async () => UID;
+      if (o.favoris) c.apercuCarteFrais = async () => ({ ok: true, apercu: { tous: o.favoris } });
+      c.liensFavorisNotif = async () => o.liens || null;
+      const f0 = c.fetch;
+      c.fetch = async (u, opts) => { if (/^https:\/\/vrm\.center\/api\/ebay/.test(String(u))) { const corps = JSON.parse(opts.body); posts.push(corps); const r = vrmEbay({ url: u, corps }); return { ok: true, status: 200, json: async () => r.body }; } return f0(u, opts); };
+      let r = null; try { r = await c.exclureMembrePanneau(Object.assign({ confirme: true }, o.msg), { tab: { id: 1 } }); } catch (e) { r = { err: e.message }; }
+      return { r, posts, store: fx.store, ctx: c };
+    };
+    let x = await panV({ msg: { source: 'offre', tx: '9001', oid: '7001', portee: 'tous', membre: '999' } });
+    dit(x.r && x.r.ok && x.posts.length === 1 && x.posts[0].id === '501' && x.posts[0].site === 'vinted' && !x.posts[0].portee && x.posts[0].confirme === true, 'E12 panneau, une OFFRE : le membre est l’acheteur de CETTE conversation (501), jamais un numéro venu du panneau (999) ; « tous mes comptes »', JSON.stringify([x.r, x.posts]));
+    dit(x.store.vrmExclusMembres && Array.isArray(x.store.vrmExclusMembres.l) && x.store.vrmExclusMembres.l.some((e) => e.id === '501'), 'E12 la liste relue remplace le cache : chaque moteur voit l’exclusion au geste suivant', JSON.stringify(x.store.vrmExclusMembres));
+    { const mm = await x.ctx.membreExclu(UID, '501', 'offre_auto'); dit(mm === true, 'E12 … et le moteur d’offres le dit exclu aussitôt', String(mm)); }
+    x = await panV({ msg: { source: 'offre', tx: '9001', oid: '7001', portee: 'compte' } });
+    dit(x.r && x.r.ok && x.posts.length === 1 && x.posts[0].portee === UID, 'E12 « sur ce compte » : la portée est le compte de l’ONGLET', JSON.stringify(x.posts));
+    x = await panV({ msg: { source: 'offre', tx: '9001', oid: '9999', portee: 'tous' } });
+    dit(x.r && !x.r.ok && x.r.code === 'offre' && x.posts.length === 0, 'E12 une offre qui n’est plus en attente : rien n’est écrit', JSON.stringify(x.r));
+    x = await panV({ msg: { source: 'offre', tx: '9001', oid: '7001' } });
+    dit(x.r && !x.r.ok && x.r.code === 'portee' && x.posts.length === 0, 'E12 sans choix (tous / ce compte) : rien n’est écrit', JSON.stringify(x.r));
+    const FAV = [{ id: 'n77', itemId: '444', pseudo: 'lea' }, { id: 'n78', itemId: '445', pseudo: 'max' }];
+    const LIENS = new Map([['n77', 'vinted://messaging?item_id=444&user_id=7777'], ['n78', 'vinted://messaging?item_id=999&user_id=8888']]);
+    x = await panV({ msg: { source: 'favori', favori: 'n77', portee: 'tous' }, favoris: FAV, liens: LIENS });
+    dit(x.r && x.r.ok && x.posts.length === 1 && x.posts[0].id === '7777', 'E12 panneau, un FAVORI : le membre est le `user_id` du lien natif de SA notification (7777)', JSON.stringify([x.r, x.posts]));
+    x = await panV({ msg: { source: 'favori', favori: 'n78', portee: 'tous' }, favoris: FAV, liens: LIENS });
+    dit(x.r && !x.r.ok && x.r.code === 'identite' && x.posts.length === 0, 'E12 un lien dont l’article n’est PAS celui du favori : membre pas prouvé, rien n’est écrit (jamais le pseudo)', JSON.stringify(x.r));
+    x = await panV({ msg: { source: 'favori', favori: 'n77', portee: 'tous' }, favoris: FAV, liens: null });
+    dit(x.r && !x.r.ok && x.r.code === 'lecture' && x.posts.length === 0, 'E12 notifications pas relues : rien n’est écrit', JSON.stringify(x.r));
+    const VB = fs.readFileSync(path.join(path.dirname(argSrc), 'vrm-badge.js'), 'utf8');
+    dit(/action: 'exclureMembre', portee, confirme: true \}, m\)/.test(VB) && !/action: 'exclureMembre'[^\n]*(membre|pseudo)\s*:/.test(VB), 'E12 le panneau n’envoie que la clé de la ligne (offre tx:oid, favori id) et SON choix — jamais un numéro de membre ni un pseudo');
+  }
+
   console.log(`\n${ko ? '❌' : '✅'} audit-exclusion-membre : ${ok} verts, ${ko} rouges`);
   if (process.argv.includes('--prouve')) prouver();
   process.exitCode = ko ? 1 : 0;
@@ -279,12 +319,16 @@ function prouver() {
     ['réponses (geste)', "{ const ex = await membreExclu(uid, f && f.opp, 'reponse_auto'); if (ex !== false)"],
     ['après-vente', "{ const ex = await membreExclu(uid, c0 && c0.opp, 'apres_vente');"],
     ['favori au geste', "{const ex=await membreExclu(uid,body.recipientId,'favori');if(ex!==false)"],
+    // E12 : le membre pris dans le panneau, ou un lien d'un autre article ⇒ rouge.
+    ['panneau : acheteur de l’offre', "membre = /^\\d{1,20}$/.test(String(off.acheteur || '')) ? String(off.acheteur) : '';", "membre = String(msg.membre || off.acheteur || '');"],
+    ['panneau : lien du favori', "const r = prof ? (prof.itemId === String(x.itemId) ? prof.userId : '')", "const r = prof ? prof.userId"],
+    ['panneau : choix exigé', "if (portee === null) return { ok: false, code: 'portee'", "if (false) return { ok: false, code: 'portee'"],
   ];
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'excl-'));
   let rouges = 0;
-  for (const [nom, motif] of MUT) {
+  for (const [nom, motif, rempl] of MUT) {
     if (!BG.includes(motif)) { console.log(`❌ mutation « ${nom} » : motif absent`); continue; }
-    const muté = BG.replace(motif, /membreExclu\(/.test(motif) ? motif.replace(/membreExclu\(/, 'membreExcluMute(') : motif.replace("if (mode !== 'clic')", 'if (false)').replace('if (ex !== false)', 'if (false)'))
+    const muté = rempl != null ? BG.replace(motif, () => rempl) + '\n' : BG.replace(motif, /membreExclu\(/.test(motif) ? motif.replace(/membreExclu\(/, 'membreExcluMute(') : motif.replace("if (mode !== 'clic')", 'if (false)').replace('if (ex !== false)', 'if (false)'))
       + '\nasync function membreExcluMute() { return false; }\n';
     const p = path.join(dir, 'bg.js'); fs.writeFileSync(p, muté);
     let sortie = ''; try { sortie = cp.execFileSync(process.execPath, [__filename, '--src', p], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { sortie = String(e.stdout || ''); }

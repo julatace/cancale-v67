@@ -6384,6 +6384,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'filVintedCarte') { filVintedCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 21 déc.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'repubLaisser') { repubLaisser(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 21 déc.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'repubReprendre') { repubReprendrePanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.464
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'exclureMembre') { exclureMembrePanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur', raison: 'Rien n’est enregistré.' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'membresExclus') { membresExclusPanneau(msg).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'offreCarte') { offreCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.424 — « Publier aussi sur… » (aperçu, lancer, état, arrêt) ; l'onglet de travail (vrm-depot-aussi.js) : ses photos, son arrêt.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'publierAussiApercu') { publierAussiApercu(msg, sender).then((r) => sendResponse(r && r._interne ? Object.assign({}, r, { _interne: undefined }) : r), () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -51673,6 +51675,67 @@ async function membreExclu(uid, membre, sorte) {
   if (r !== false) noterDiag('exclu_' + (r === null ? 'pas_su' : 'oui') + '_' + String(sorte || 'geste').replace(/[^a-z_]/g, '').slice(0, 24));
   return r;
 }
+// ── 5.779 (`exclumembre`, 23 déc.) : EXCLURE DEPUIS LE PANNEAU (une offre, un favori) ─────────────────────────────────
+// Sur SON toucher, depuis le panneau de l'onglet vinted.fr : le membre est retrouvé PAR IDENTITÉ ici, jamais pris dans le
+// panneau ni deviné d'un pseudo — une offre : l'acheteur (`opp`) de la conversation de CETTE offre encore en attente ;
+// un favori : le `receiver_id` du lien natif de SA notification (la même règle que les lots, `destinataireDeFavori`).
+// Pas prouvé ⇒ rien n'est écrit, dit. La liste est celle de l'app (`/api/ebay` crmexclure, `vrm_crm_exclus`) ; la réponse
+// (la liste relue) remplace le cache tout de suite : chaque moteur la voit au geste suivant.
+function destinataireDeFavori(x, liens) {
+  if (!x || !x.itemId || !liens) return '';
+  const lien = liens.get(String(x.id));
+  if (!lien) return '';
+  const prof = lienFavoriProfond(lien);
+  const page = !prof ? pageFavoriNative(lien, 'www.vinted.fr') : null;
+  const r = prof ? (prof.itemId === String(x.itemId) ? prof.userId : '') : (page && page.itemId === String(x.itemId) ? destinataireLienFavori(page) : '');
+  return /^\d{1,20}$/.test(String(r || '')) ? String(r) : '';
+}
+async function appelExclusApi(corps) {
+  const s = await authToken().catch(() => null);
+  if (!s || !s.access_token) return { ok: false, code: 'session', raison: 'Connecte l’extension à VRM : rien n’est enregistré.' };
+  let r = null; try { r = await fetch('https://vrm.center/api/ebay', { method: 'POST', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(corps) }); } catch (_) { r = null; }
+  const j = r ? await r.json().catch(() => null) : null;
+  if (!r || !r.ok || !j || !Array.isArray(j.exclus)) return { ok: false, code: 'serveur', raison: (j && typeof j.error === 'string' && j.error.slice(0, 200)) || 'VRM n’a pas répondu : rien n’est enregistré.' };
+  try { await chrome.storage.local.set({ [EXCLUS_CACHE]: { at: Date.now(), l: j.exclus.slice(0, 5000) } }); } catch (_) {}
+  return { ok: true, exclus: j.exclus };
+}
+async function exclureMembrePanneau(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
+  const uid = await compteConnecte('www.vinted.fr');
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return { ok: false, code: 'compte', raison: 'Le compte de l’onglet n’est pas lu : rien n’est enregistré.' };
+  const portee = msg && msg.portee === 'compte' ? String(uid) : msg && msg.portee === 'tous' ? '' : null;
+  if (portee === null) return { ok: false, code: 'portee', raison: 'Choisis : sur tous tes comptes, ou sur ce compte.' };
+  if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est enregistré : confirme d’abord.' };
+  let membre = '';
+  if (msg.source === 'offre') {
+    const off = (await offresEnAttente(String(uid))).find((x) => String(x.tx) === String(msg.tx) && String(x.oid) === String(msg.oid));
+    if (!off) return { ok: false, code: 'offre', raison: 'Cette offre n’est plus en attente sur ce compte : rien n’est enregistré.' };
+    membre = /^\d{1,20}$/.test(String(off.acheteur || '')) ? String(off.acheteur) : '';
+  } else if (msg.source === 'favori') {
+    const f = await apercuCarteFrais(String(uid));
+    const x = f && f.ok && f.apercu && Array.isArray(f.apercu.tous) ? f.apercu.tous.find((y) => y && String(y.id) === String(msg.favori)) : null;
+    if (!x) return { ok: false, code: 'favori', raison: 'Ce favori n’est plus dans la liste de ce compte : rien n’est enregistré.' };
+    const liens = await liensFavorisNotif(String(uid));
+    if (!liens) return { ok: false, code: 'lecture', raison: 'Les notifications de favoris n’ont pas pu être relues : rien n’est enregistré.' };
+    membre = destinataireDeFavori(x, liens);
+  } else return { ok: false, code: 'source', raison: 'Geste inconnu.' };
+  if (!membre) return { ok: false, code: 'identite', raison: 'Je ne sais pas QUI est ce membre (son numéro n’est pas prouvé) : rien n’est enregistré.' };
+  const r = await appelExclusApi({ action: 'crmexclure', site: 'vinted', id: membre, confirme: true, ...(portee ? { portee } : {}) });
+  return r.ok ? { ok: true, membre, portee: portee ? 'compte' : 'tous' } : r;
+}
+// La liste du panneau (Paramètres → Membres exclus) : les membres Vinted, leur portée ; « Réintégrer » renvoie SA portée.
+async function membresExclusPanneau(msg) {
+  if (msg && msg.reintegrer) {
+    const id = String(msg.id || ''), portee = exclusionCompte('vinted', msg.portee);
+    if (!/^\d{1,20}$/.test(id)) return { ok: false, code: 'identifiant', raison: 'Identifiant illisible.' };
+    const r = await appelExclusApi({ action: 'crmreintegrer', site: 'vinted', id, ...(portee ? { portee } : {}) });
+    if (!r.ok) return r;
+    return { ok: true, l: r.exclus.filter((e) => e && e.site === 'vinted') };
+  }
+  const l = await listeExclusMembres();
+  return Array.isArray(l) ? { ok: true, l: l.filter((e) => e && e.site === 'vinted').slice(0, 500) } : { ok: false, code: 'lecture', raison: 'Ta liste n’a pas pu être relue.' };
+}
 // <note-acheteur-regle> — la RÈGLE, recopiée telle quelle dans background.js (node scripts/audit-note-acheteur.cjs --recopie).
 const NA_SEUIL_DEFAUT = 1.5;
 const NA_SEUIL_BORNES = [0.5, 4.5];
@@ -52799,9 +52862,10 @@ async function lotsFavorisDe(uid) {
     const lien = liens.get(String(x.id));
     // 5.563 : le lien d'APPLICATION des notifications (23 nov., `lienFavoriProfond`) porte les deux identités ; l'article doit être
     //    CELUI du favori. La page cherche alors la ligne par ces deux identités (aucun lien à suivre), comme le chemin principal.
+    //    5.779 : la même règle que « Exclure » depuis le panneau (`destinataireDeFavori`).
     const prof = lien ? lienFavoriProfond(lien) : null;
     const page = lien && !prof ? pageFavoriNative(lien, 'www.vinted.fr') : null;
-    const receiver = prof ? (prof.itemId === String(x.itemId) ? prof.userId : '') : (page && page.itemId === String(x.itemId) ? destinataireLienFavori(page) : '');
+    const receiver = destinataireDeFavori(x, liens);
     if (!receiver) continue;   // personne pas prouvée : jamais regroupée
     // `tous` ne garde que les articles ENCORE en vente (vendus, réservés, en pause, absents du dressing : retirés par le serveur).
     favs.push({ receiver, pseudo: x.pseudo, itemId: String(x.itemId), prix: x.prix, mini: reg.mins[String(x.itemId)], achat: reg.achats[String(x.itemId)], titre: x.titre || '', photo: x.photo || '', at: Date.parse(x.date || '') || 0, enVente: true, lien: page ? page.url : '' });
