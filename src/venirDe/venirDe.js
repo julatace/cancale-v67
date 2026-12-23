@@ -47,8 +47,9 @@ export const RYTHME = Object.freeze({
   pauseMax: ['pause_max', 'delai_max', 'pause_maximum', 'delay_max', 'max_delay', 'attente_max'],
 });
 // Les bornes et défauts de VRM (copie de RA_CADENCE_BORNES / RA_CADENCE_DEFAUT, src/reglagesAutoLigne.js — l'audit compare).
-export const BORNES = Object.freeze({ favorisHeure: [1, 15], actionsHeure: [10, 100], parJour: [20, 1000], pauseMin: [20, 240], pauseMax: [20, 240] });
-export const DEFAUTS = Object.freeze({ favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60 });
+// (train ext 16) + repubJour (ext-pays-repub : 30 par jour par défaut, 50 au plus ; plus de 30 ⇒ confirmation, comme le panneau).
+export const BORNES = Object.freeze({ favorisHeure: [1, 15], actionsHeure: [10, 100], parJour: [20, 1000], pauseMin: [20, 240], pauseMax: [20, 240], repubJour: [1, 50] });
+export const DEFAUTS = Object.freeze({ favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, repubJour: 30 });
 // Les variables des autres outils ⇒ celles de VRM (src/favorisModeles.js VARIABLES_MODELE).
 export const VARIABLES = Object.freeze({
   pseudo: 'pseudo', username: 'pseudo', user: 'pseudo', prenom: 'pseudo', name: 'pseudo', nom: 'pseudo', buyer: 'pseudo', acheteur: 'pseudo', member: 'pseudo',
@@ -263,7 +264,7 @@ export function planImport(lu, ctx = {}) {
     if (Object.keys(neuf).length) {
       if (choix.rythme === 'remplacer') {
         rythme.ecrire = neuf;
-        rythme.plusVite = (neuf.favorisHeure || 0) > DEFAUTS.favorisHeure || (neuf.actionsHeure || 0) > DEFAUTS.actionsHeure || (neuf.pauseMin != null && neuf.pauseMin < DEFAUTS.pauseMin) || (neuf.parJour != null && neuf.parJour > 200);
+        rythme.plusVite = (neuf.favorisHeure || 0) > DEFAUTS.favorisHeure || (neuf.actionsHeure || 0) > DEFAUTS.actionsHeure || (neuf.pauseMin != null && neuf.pauseMin < DEFAUTS.pauseMin) || (neuf.parJour != null && neuf.parJour > 200) || (neuf.repubJour != null && neuf.repubJour > DEFAUTS.repubJour);
       } else rythme.garder = Object.keys(neuf);
     }
   }

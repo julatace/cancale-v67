@@ -180,7 +180,7 @@ async function ouvrir(nav, opts, q) {
     for (const sombre of [false, true]) {
       const { ctx, pg, erreurs } = await ouvrir(nav, TEL, `?vue=aujourdhui${sombre ? '&theme=dark' : ''}`);
       const a = await pg.evaluate(() => { const e = document.querySelector('[data-prio-journee]'); return e ? { n: e.getAttribute('data-prio-journee'), t: e.textContent, h: Math.round(e.getBoundingClientRect().height) } : null; });
-      dit(a && a.n === '10' && /10 paires à republier/.test(a.t) && a.h >= 44, `A 390${sombre ? ' · sombre' : ''} : « 10 paires à republier en priorité › » dans Aujourd'hui`, a);
+      dit(a && a.n === '10' && /10 articles à republier/.test(a.t) && a.h >= 44, `A 390${sombre ? ' · sombre' : ''} : « 10 articles à republier › » dans Aujourd'hui`, a);
       await pg.screenshot({ path: path.join(SHOTS, `aujourdhui-390${sombre ? '-sombre' : ''}.png`) });
       if (a) { await pg.click('[data-prio-journee]'); await pg.waitForTimeout(300); dit((await pg.evaluate(() => window.__nav)) === 'arepublier', 'A : le toucher ouvre Annonces sur « À republier »'); }
       dit(erreurs.length === 0, 'A : aucune erreur de page', erreurs.slice(0, 2));
