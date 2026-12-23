@@ -209,7 +209,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   const dateLue = ech.source === 'lue' && ech.jours != null && ech.jours >= 0 && !!jourLim;
   // (23 déc., capture : « Date limite pas sue » sur un Chronopost arrivé) Pas de date écrite, mais l'ARRIVÉE est lue : l'ESTIMATION de
   // la garde de SON transporteur (`limiteEstimee`, api/_lib/retrait-colis.js : Chronopost 4 j, Vinted Go 6 j, Mondial Relay 5 j), dite
-  // « Vers le … », l'anneau en pointillés « ≈ » — jamais présentée comme sûre ; dépassée ⇒ plus rien (jamais « en retard », §5).
+  // « Vers le … », la case vide en pointillés marquée « ≈ » — jamais présentée comme sûre ; dépassée ⇒ plus rien (jamais « en retard », §5).
   const dateEst = !dateLue && ech.source === 'estimee' && ech.jours != null && ech.jours >= 0 && !!jourLim;
   const gardeEst = dateEst ? ((c.x && c.x.limite && Number.isFinite(Number(c.x.limite.garde)) && Number(c.x.limite.garde)) || gardeDe(transp)) : null;
   // (21 déc., Julien : « comme dans Kops, un rond qui se remplit ») de l'ARRIVÉE LUE au point (sinon le début de la garde de SON
@@ -218,8 +218,8 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   const arr = dateLue ? dateRangeColis(c.x) : null;
   // (21 déc., achats-design — « comme dans Kops ») L'anneau GRAND (36 px, le temps restant dedans), à droite de la carte, à côté du
   // code ; plus jamais un petit rond perdu dans la ligne grise.
-  const anneau = dateEst ? <AnneauDelai taille="grand" estimee jours={ech.jours} fenetre={gardeEst || gardeDe(transp)} date={jourCourt(jourLim)} attrs={{ 'data-av-anneau': c.cle, 'data-anneau-estimee': '' }}/>
-    : dateLue
+  // ⚠️ (20 déc. soir, Julien) l'ANNEAU reste aux dates LUES : une estimation garde la case vide en pointillés, marquée « ≈ ».
+  const anneau = dateLue
     ? <AnneauDelai taille="grand" jours={ech.jours} fenetre={gardeDe(transp)} date={jourCourt(jourLim)} finMs={Number.isFinite(finLue) ? finLue : null} debutMs={arr && arr.source === 'arrivee' ? arr.ms : null}
         attrs={{ 'data-av-anneau': c.cle, 'data-anneau-debut': arr && arr.source === 'arrivee' ? 'arrivee' : 'garde' }}/> : null;
   // (22 déc., capture de Julien : « Disponible jusq… » coupé sur chaque carte, à côté de l'anneau « 4 j ») UNE info, lisible en
@@ -229,7 +229,7 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   const texteDate = !c.compte ? '' : dateEst ? tr('r23.vers', { date: jourSemaine(jourLim) }) : tr('r22.jusquau', { date: dateLue ? jourSemaine(jourLim) : '—' });
   const blocDate = !c.compte ? null : (
     <span className="av3-date" data-av-date-bloc={etatDate}>
-      {anneau || <span className="av3-anneau-vide" aria-hidden="true">—</span>}
+      {anneau || <span className="av3-anneau-vide" aria-hidden="true" data-anneau-estimee={dateEst ? '' : undefined}>{dateEst ? '≈' : '—'}</span>}
       <span className="av3-date-texte" data-av-limite-texte={etatDate}>{texteDate}</span>
     </span>);
   const pourquoiDate = c.compte && !dateLue ? <Pourquoi attrs={{ 'data-av-date-pourquoi': c.cle, className: 'n-pourquoi av3-date-pourquoi' }}>{dateEst ? tr('r23.pq.estimee', { t: nomT || tr('r23.leTransporteur'), n: gardeEst }) : tr('r22.pq.date')}</Pourquoi> : null;

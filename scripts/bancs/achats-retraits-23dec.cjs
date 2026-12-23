@@ -16,7 +16,7 @@
 //       Plans / Google Maps, sur l'adresse lue ; jamais inventé sur un nom sans ville sûre ; O3 point inconnu : le suivi, aucun itinéraire ;
 //    Q1 retrait par QR : « Afficher le QR » (avec l'image fournie), 44 px, jamais une plaque « QR » ; le toucher ouvre le comptoir
 //       qui montre le QR en grand ; Q2 QR illisible : la phrase « où le trouver », aucune image cassée ;
-//    D1 date pas écrite, arrivée lue : « Vers le … » + anneau estimé + « Pourquoi ? », jamais « Jusqu'au <date> » ;
+//    D1 date pas écrite, arrivée lue : « Vers le … » + la case « ≈ » (l'anneau reste aux dates lues, 20 déc.) + « Pourquoi ? » ;
 //    L1 chaque carte porte le logo de SON transporteur (Chronopost ≠ Vinted Go) ;
 //    R1 K7 sans le même n° : titre générique (aucun titre d'achat), photo absente, « Relier » proposé sur SON achat seulement ;
 //       le toucher ouvre la feuille « Relier » ; K2 (aucune identité) : aucun « Relier » ; P1 K1 : SA photo ;
@@ -92,7 +92,7 @@ const lire = (pg) => pg.evaluate(() => {
       photoImg: !!li.querySelector('[data-av-photo-identite] img'), plaques, logo: logo ? logo.getAttribute('data-marque') : '',
       qrAfficher: qa ? { h: qa.getBoundingClientRect().height, img: !!(qa.querySelector('img') && qa.querySelector('img').naturalWidth > 0), texte: qa.innerText.trim() } : null,
       qrOu: qo ? qo.innerText.trim() : '', imgCassee: imgs.some((i) => i.complete && i.naturalWidth === 0),
-      bloc: bloc ? { etat: bloc.getAttribute('data-av-date-bloc'), texte: bloc.innerText.replace(/\s+/g, ' ').trim(), estimee: !!bloc.querySelector('[data-anneau-estimee]') } : null,
+      bloc: bloc ? { etat: bloc.getAttribute('data-av-date-bloc'), texte: bloc.innerText.replace(/\s+/g, ' ').trim(), estimee: !!bloc.querySelector('[data-anneau-estimee]'), anneauLu: !!bloc.querySelector('[data-av-anneau]') } : null,
       pq: !!li.querySelector('[data-av-date-pourquoi]'), relier: rel ? { cand: rel.getAttribute('data-av-relier-candidats'), h: rel.getBoundingClientRect().height } : null,
       texte: (li.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 200) };
   });
@@ -157,8 +157,8 @@ const enteteCouvre = (pg) => pg.evaluate(async () => {
         Jn.dit(vue, 'Q2 K6 QR illisible : où le trouver (e-mail Chronopost ou app Vinted), aucune image cassée', !!(k6 && k6.qrOu && /Chronopost/.test(k6.qrOu) && !k6.qrAfficher && !k6.imgCassee), JSON.stringify(k6 && { ou: k6.qrOu, qa: k6.qrAfficher, casse: k6.imgCassee }));
         // D — la date estimée
         const k3 = carte('K3');
-        Jn.dit(vue, 'D1 K3 aucune date écrite, arrivée lue : « Vers le … » + anneau estimé + « Pourquoi ? », jamais « Jusqu’au <date> »',
-          !!(k3 && k3.bloc && k3.bloc.etat === 'estimee' && k3.bloc.estimee && /Vers le \S+/.test(k3.bloc.texte) && !/Jusqu.au/.test(k3.bloc.texte) && k3.pq), JSON.stringify(k3 && { b: k3.bloc, pq: k3.pq }));
+        Jn.dit(vue, 'D1 K3 aucune date écrite, arrivée lue : « Vers le … », la case « ≈ » (jamais l’anneau d’une date lue), « Pourquoi ? », jamais « Jusqu’au <date> »',
+          !!(k3 && k3.bloc && k3.bloc.etat === 'estimee' && k3.bloc.estimee && !k3.bloc.anneauLu && /Vers le \S+/.test(k3.bloc.texte) && !/Jusqu.au/.test(k3.bloc.texte) && k3.pq), JSON.stringify(k3 && { b: k3.bloc, pq: k3.pq }));
         // L — le logo de SON transporteur
         Jn.dit(vue, 'L1 chaque carte : le logo de SON transporteur (Chronopost ≠ Vinted Go)', ['K1', 'K3', 'K8', 'K4', 'K7'].every((k) => { const c = carte(k); return c && c.logo === kDe(k).c; }) && !!k2 && k2.logo === 'chronopost',
           JSON.stringify(m.cartes.map((c) => [c.code, c.logo])));
