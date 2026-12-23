@@ -373,6 +373,7 @@ import ecran_retrait_lieu_exact from './es/retraitLieuExact.js';   // (22 déc.,
 import ecran_retraits23 from './es/retraits23.js';   // (23 déc.) cartes à retirer : où aller, le QR, la date estimée
 import ecran_indicateur_extension from './es/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 import ecran_ebay_plus_22 from './es/ebayPlus22.js';
+import ecran_fiche_ebay_23 from './es/ficheEbay23.js';   // (23 déc., fiche eBay)
 import ecran_ebay_fini_22 from './es/ebayFini22.js';   // (22 déc., ebay-fini)   // (22 déc., ebay-plus-22dec)
 import ecran_retraits22 from './es/retraits22.js';
 import ecran_ia_cinq from './es/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
@@ -3099,6 +3100,7 @@ export default {
   ...ecran_indicateur_extension,
   ...ecran_ebay_plus_22,
   ...ecran_ebay_fini_22,
+  ...ecran_fiche_ebay_23,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,
   ...ecran_retrait_lieu_exact,
