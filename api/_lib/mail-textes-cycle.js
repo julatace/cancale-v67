@@ -12,6 +12,19 @@
 
 export const TEXTES_CYCLE = {
   fr: {
+    // (23 déc., lancement) la bienvenue — api/_lib/bienvenue-mails.js
+    "b0.sujet": "Bienvenue sur VRM : branchez l’extension",
+    "b0.titre": "Bienvenue sur VRM",
+    "b0.p1": "Installez l’extension et reliez-la à votre compte : VRM range tout seul.",
+    "b0.p2": "Deux minutes. Ensuite, ouvrez Vinted, Leboncoin, eBay ou Vestiaire.",
+    "b2.sujet": "Votre essai se termine demain",
+    "b2.titre": "Votre essai se termine demain",
+    "b2.p1": "Demain, votre essai gratuit de 3 jours prend fin.",
+    "b2.p2": "Pour garder tout VRM, choisissez une offre. Sinon, rien n’est prélevé et rien n’est supprimé.",
+    "b7.sujet": "Ce que VRM a fait pour vous cette semaine",
+    "b7.titre": "Votre première semaine",
+    "b7.p1": "Vos vrais chiffres, lus sur votre compte.",
+    "b7.p2": "Tout le détail est dans VRM.",
     'c.carteRefusee': 'Carte {marque} •••• {fin} refusée',
     "c.ouvrir": "Ouvrir VRM",
     // « Inscrit sans abonnement » (1er déc., lot mails-neuf) — api/_lib/inscrits-mails.js
@@ -164,6 +177,19 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'ne plus recevoir',
   },
   en: {
+    // (23 déc., lancement) la bienvenue — api/_lib/bienvenue-mails.js
+    "b0.sujet": "Welcome to VRM: connect the extension",
+    "b0.titre": "Welcome to VRM",
+    "b0.p1": "Install the extension and link it to your account: VRM sorts everything for you.",
+    "b0.p2": "Two minutes. Then open Vinted, Leboncoin, eBay or Vestiaire.",
+    "b2.sujet": "Your trial ends tomorrow",
+    "b2.titre": "Your trial ends tomorrow",
+    "b2.p1": "Tomorrow, your free 3-day trial ends.",
+    "b2.p2": "To keep all of VRM, choose a plan. Otherwise nothing is charged and nothing is deleted.",
+    "b7.sujet": "What VRM did for you this week",
+    "b7.titre": "Your first week",
+    "b7.p1": "Your real numbers, read from your account.",
+    "b7.p2": "All the details are in VRM.",
     'c.carteRefusee': 'Card {marque} •••• {fin} declined',
     "c.ouvrir": "Open VRM",
     // « Inscrit sans abonnement » (1er déc., lot mails-neuf) — api/_lib/inscrits-mails.js
@@ -308,6 +334,19 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'unsubscribe',
   },
   es: {
+    // (23 déc., lancement) la bienvenue — api/_lib/bienvenue-mails.js
+    "b0.sujet": "Bienvenido a VRM: conecte la extensión",
+    "b0.titre": "Bienvenido a VRM",
+    "b0.p1": "Instale la extensión y vincúlela a su cuenta: VRM lo ordena todo solo.",
+    "b0.p2": "Dos minutos. Después, abra Vinted, Leboncoin, eBay o Vestiaire.",
+    "b2.sujet": "Su prueba termina mañana",
+    "b2.titre": "Su prueba termina mañana",
+    "b2.p1": "Mañana termina su prueba gratuita de 3 días.",
+    "b2.p2": "Para conservar todo VRM, elija una oferta. Si no, no se cobra nada y no se borra nada.",
+    "b7.sujet": "Lo que VRM hizo por usted esta semana",
+    "b7.titre": "Su primera semana",
+    "b7.p1": "Sus cifras reales, leídas en su cuenta.",
+    "b7.p2": "Todo el detalle está en VRM.",
     'c.carteRefusee': 'Tarjeta {marque} •••• {fin} rechazada',
     "c.ouvrir": "Abrir VRM",
     // « Inscrit sans abonnement » (1er déc., lot mails-neuf) — api/_lib/inscrits-mails.js
@@ -452,6 +491,19 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'darse de baja',
   },
   it: {
+    // (23 déc., lancement) la bienvenue — api/_lib/bienvenue-mails.js
+    "b0.sujet": "Benvenuto su VRM: colleghi l’estensione",
+    "b0.titre": "Benvenuto su VRM",
+    "b0.p1": "Installi l’estensione e la colleghi al suo account: VRM ordina tutto da solo.",
+    "b0.p2": "Due minuti. Poi apra Vinted, Leboncoin, eBay o Vestiaire.",
+    "b2.sujet": "La sua prova finisce domani",
+    "b2.titre": "La sua prova finisce domani",
+    "b2.p1": "Domani finisce la sua prova gratuita di 3 giorni.",
+    "b2.p2": "Per tenere tutto VRM, scelga un’offerta. Altrimenti non viene addebitato nulla e non viene cancellato nulla.",
+    "b7.sujet": "Cosa ha fatto VRM per lei questa settimana",
+    "b7.titre": "La sua prima settimana",
+    "b7.p1": "I suoi numeri reali, letti sul suo account.",
+    "b7.p2": "Tutti i dettagli sono in VRM.",
     'c.carteRefusee': 'Carta {marque} •••• {fin} rifiutata',
     "c.ouvrir": "Apra VRM",
     // « Inscrit sans abonnement » (1er déc., lot mails-neuf) — api/_lib/inscrits-mails.js
@@ -596,6 +648,19 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'annulla iscrizione',
   },
   de: {
+    // (23 déc., lancement) la bienvenue — api/_lib/bienvenue-mails.js
+    "b0.sujet": "Willkommen bei VRM: Erweiterung verbinden",
+    "b0.titre": "Willkommen bei VRM",
+    "b0.p1": "Installieren Sie die Erweiterung und verbinden Sie sie mit Ihrem Konto: VRM ordnet alles von selbst.",
+    "b0.p2": "Zwei Minuten. Dann Vinted, Leboncoin, eBay oder Vestiaire öffnen.",
+    "b2.sujet": "Ihre Testphase endet morgen",
+    "b2.titre": "Ihre Testphase endet morgen",
+    "b2.p1": "Morgen endet Ihre kostenlose 3-Tage-Testphase.",
+    "b2.p2": "Um ganz VRM zu behalten, wählen Sie ein Angebot. Sonst wird nichts abgebucht und nichts gelöscht.",
+    "b7.sujet": "Was VRM diese Woche für Sie getan hat",
+    "b7.titre": "Ihre erste Woche",
+    "b7.p1": "Ihre echten Zahlen, aus Ihrem Konto gelesen.",
+    "b7.p2": "Alle Details sind in VRM.",
     'c.carteRefusee': 'Karte {marque} •••• {fin} abgelehnt',
     "c.ouvrir": "VRM öffnen",
     // « Inscrit sans abonnement » (1er déc., lot mails-neuf) — api/_lib/inscrits-mails.js

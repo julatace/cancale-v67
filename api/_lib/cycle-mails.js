@@ -192,6 +192,11 @@ export const MODELES = {
   'ins-j7': { k: 'n7', bouton: 'c.essai', action: 'abonnement', p2: 'n7.p2', pied: 'inscrit', desinscription: true , visuel: 'accueil', chap: ['numeros'] },
   'ins-j14': { k: 'n14', bouton: 'c.ouvrir', action: 'app', p2: 'n14.p2', pied: 'inscrit', desinscription: true , visuel: 'accueil', chap: ['ventes'] },
   'ins-j30': { k: 'n30', bouton: 'c.offres', action: 'abonnement', p2: 'n30.p2', pied: 'inscrit', desinscription: true , visuel: 'accueil' },
+  // (23 déc., lancement) LA BIENVENUE (api/_lib/bienvenue-mails.js) : J+0 brancher l'extension, la veille de la fin de l'essai,
+  // J+7 « ce que VRM a fait pour vous » (chiffres sûrs ; sans montant sous 19,99 € : `vars.sansMontants`). Toutes facultatives.
+  'bvn-j0': { k: 'b0', bouton: 'c.brancher', action: 'extension', p2: 'b0.p2', pied: 'inscrit', desinscription: true , visuel: 'extension', chap: ['ventes', 'colis'] },
+  'bvn-j2': { k: 'b2', bouton: 'c.offres', action: 'abonnement', p2: 'b2.p2', pied: 'inscrit', desinscription: true , visuel: 'abonnement' },
+  'bvn-j7': { k: 'b7', bouton: 'c.ouvrir', action: 'app', p2: 'b7.p2', pied: 'inscrit', semaine: true, desinscription: true , visuel: 'accueil' },
 };
 
 // vars : { date (ms), montant (centimes, euros), offre, mois (ms), chiffres, essai (bool), ref (facture) }
@@ -203,7 +208,7 @@ export const intervallePrix = (sub) => {
   const i = (it && it.price && it.price.recurring && it.price.recurring.interval) || (sub && sub.plan && sub.plan.interval) || '';
   return i === 'month' || i === 'year' ? i : null;
 };
-export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '', intervalle = null } = {}) {
+export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '', intervalle = null, sansMontants = false } = {}) {
   const M = MODELES[type];
   if (!M) return null;
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
@@ -220,7 +225,7 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   const p1 = essai && M.variante ? T(M.variante, vars) : (!montantTxt && M.sansMontant ? T(M.sansMontant, vars) : T(cleP1, vars));
   // « Pendant ton absence » : les lignes de « Ta semaine », seulement sur des chiffres sûrs — sinon AUCUN e-mail.
   if (M.semaine && !chiffresSurs(semaine)) return null;
-  const lignes = M.semaine ? lignesSemaine(semaine, L) : M.chiffres ? lignesChiffres(chiffres, L) : [];
+  const lignes = M.semaine ? lignesSemaine(semaine, L, { sansMontants: sansMontants === true }) : M.chiffres ? lignesChiffres(chiffres, L) : [];
   const p2 = M.p2 ? T(M.p2, vars) : '';
   if (M.p2 && /\{date\}/.test(brut(M.p2)) && !vars.date) return null;
   const piedTexte = M.pied === 'abo' ? T('c.piedAbo') : M.pied === 'essai' ? T('c.piedEssai') : M.pied === 'inscrit' ? T('c.piedInscrit') : T('c.piedRelance');
@@ -232,7 +237,7 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
     paras: [p1],
     // (11 déc. nuit) La carte refusée d'un impayé est LE geste à faire : un bloc ambre sobre (même phrase, même place).
     afaire: /^impaye-/.test(type) && carte && /^\d{4}$/.test(String(carte.fin || '')) ? T('c.carteRefusee', { marque: carte.marque || '', fin: carte.fin }).replace(/\s{2,}/g, ' ') : '',
-    surtitre: /^ins-/.test(type) ? T('g.st.bienvenue') : /^(essai-inactif|parti-|essai-fini)/.test(type) ? T('g.st.compte') : /^essai-/.test(type) ? T('g.st.essai') : '',
+    surtitre: /^(ins|bvn)-/.test(type) ? T('g.st.bienvenue') : /^(essai-inactif|parti-|essai-fini)/.test(type) ? T('g.st.compte') : /^essai-/.test(type) ? T('g.st.essai') : '',
     chiffres: lignes,
     suite: p2 ? [p2] : [],
     bouton: { mot: T(M.bouton), url: urlBouton },
