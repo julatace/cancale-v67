@@ -195,6 +195,8 @@ async function controles(racine) {
   const dir = path.join(racine, 'src/iaConseils');
   const sources = fs.readdirSync(dir).filter((f) => /\.(js|jsx)$/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
   ok('I1', !/\bfetch\s*\(|\/api\/ai\b|XMLHttpRequest|iaEnLigne|sendBeacon/.test(sources), 'aucun appel réseau ni route d’IA en ligne dans src/iaConseils');
+  // (23 déc., intégration IA) « pas su » ferme l'IA (plan-regle.js `iaPermise`) : le banc publie une offre qui la comprend (19,99 €).
+  { const PO = await import(pathToFileURL(path.join(racine, 'src/abonnement/porteIa.js')).href); if (typeof PO.poserPlanIA === 'function') PO.poserPlanIA('pro'); }
   let reseau = 0; const fetch0 = global.fetch; global.fetch = () => { reseau++; return Promise.reject(new Error('interdit')); };
   try {
     const sansModele = await A.avisArnaqueChrome('x1', [{ t: 'urgent', deMoi: false }], { w: {} });
@@ -243,7 +245,8 @@ function afficher(res) {
     let survivantes = 0;
     for (const [f, a, b] of MUTATIONS) {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ia3-mut-'));
-      for (const rel of ['src/iaConseils', 'src/antiArnaque.js', 'src/qualitePhoto.js', 'src/iaNavigateur.js']) fs.cpSync(path.join(RACINE, rel), path.join(tmp, rel), { recursive: true });
+      // (23 déc.) src/ entier : iaNavigateur → iaEnLigne → publier/… (une copie partielle rendait chaque mutation « tuée » par l'import).
+      for (const rel of ['src', 'api/_lib']) fs.cpSync(path.join(RACINE, rel), path.join(tmp, rel), { recursive: true });
       fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
       const p = path.join(tmp, f); const s = fs.readFileSync(p, 'utf8');
       if (!s.includes(a)) { console.log(`❌ mutation introuvable : ${a}`); survivantes++; continue; }

@@ -1,0 +1,67 @@
+# 23 déc. 2026 — Intégration des 4 branches IA (`claude/ia-integration-23dec`)
+
+Partie de `origin/claude/train-app-6-23dec`. Fusions réelles, une à la fois, poussées à chaque étape :
+
+1. `claude/pack-ia-22dec` (la base commune : IA en ligne, `droitsIa`, route `api/ai.js?mode=en-ligne`, 067 proposée) ;
+2. `claude/annonce-complete-22dec` ;
+3. `claude/ia-reponses-22dec` (sans conflit) ;
+4. `claude/robot-ia-22dec` ;
+5. `claude/ia-banc-prod-22dec` (après ia-reponses).
+
+## Conflits : ce qui a été gardé
+
+- **Offres, prix, CGV, vitrines, Stripe** : ceux du train 6 (grille du 22 déc. : 9,99 / 19,99 / 24,99 €, CGV v4 du 23 déc.).
+  pack-ia ajoutait un « Illimité » à 25,00 € en double (prix, `offreIllimite`, CGV) : retiré, le 24,99 € du train 6 reste.
+  De pack-ia ne restent que l'IA en ligne (règle des crédits, route, compteur `IaEnLigneCompteur`, textes `iaEnLigne.*`).
+- **CGV** : celles du train 6, sans le paragraphe « L'IA en ligne » de pack-ia. ⚠️ À ajouter (texte relu par Julien) le jour
+  où l'IA en ligne s'ouvre aux clients. La politique de confidentialité, elle, déclare déjà l'IA en ligne (ligne Google).
+- Conflits additifs (nouveautés, langues, route `emails-ia` de l'Administration) : les deux côtés.
+- Réparé après fusion : `PRIX_ILLIMITE_MOIS` déclaré deux fois (src/accueil-reglages.js), une accolade perdue
+  (src/robot/robot.css), import `ecran_captes_nouveaux` en double (5 langues), `planToutVrm` (retiré) encore importé.
+
+## Règle d'offre UNIQUE de l'IA
+
+`iaPermise` (api/_lib/plan-regle.js, lue dans `OFFRE_MINIMALE.ia`) est LA porte ; tout en dérive :
+
+| qui | comment |
+|---|---|
+| app (IA de Chrome) | `src/abonnement/porteIa.js` tient le plan publié par le serveur ; `iaOuverte` = `iaPermiseParOffre` = `apiModele` |
+| plan publié | `publierAbonnement` → `poserPlanIA(planIaDe(réponse))` |
+| serveur | `droitsDuPlan(plan).ia = iaPermise(plan)` ; `droitsIa` (IA en ligne) : porte `iaPermise`, quantités `IA_EN_LIGNE` |
+| Publier tout seul | `publierSeulDansOffre` = `iaPermise(planIaDe(abo))` (avant : `planToutVrm`, retiré) |
+
+Grille : FERMÉE au Gratuit, à 9,99 € (`extension`) et à « pas su » (plan `null`, inconnu) ; OUVERTE à 19,99 € (`pro`),
+24,99 € (`illimite`), à l'ancien `solo` et au propriétaire (`PLAN_PROPRIETAIRE`). `planIaDe` : propriétaire ⇒ ouverte ;
+abonnement d'avant laissé sans plan pour n'être jamais bridé (`planRaison` « cgv-anterieures ») ⇒ `solo` ; sinon le plan lu.
+⚠️ Changement : « pas su » était OUVERT (train 6) ; il est FERMÉ. Tant que la réponse du serveur n'est pas lue, l'app
+n'ouvre aucune session d'IA (les règles prennent le relais).
+IA en ligne pour le propriétaire et l'ancien solo : les quantités de 19,99 € (25 annonces, 500 réponses).
+
+Preuves : `node scripts/audit-ia-offre-unique.cjs --mutations` (14/14 mutations tuées ; rouge sur l'arbre d'avant) ;
+`audit-ia-offre-extension` mis à la grille (8/8) ; `audit-gratuits-legers` (G6), `audit-publier-seul` (S2) mis à jour.
+
+## IA en ligne fermée aux clients jusqu'au verdict « PRÊT »
+
+Gardé tel quel (ia-banc-prod) : `api/_lib/ia-en-ligne.js` refuse toute demande d'un client (`PAS_PRETE`) tant que le banc
+(Administration → « Tester l'IA », `src/admin/BlocBancIa.jsx`, `?mode=banc`) n'a pas posé un verdict PRÊT réel et complet
+pour le modèle en service (`iaOuverteDe`) ; l'état dit `actif: false`. Le propriétaire passe (pour tester).
+`audit-ia-offre-unique` tue la mutation qui retire cette porte.
+
+## Extension : à part, pour le prochain train
+
+Les 6 fichiers (`background.js`, `ia-hors-ecran.html`, `ia-hors-ecran.js`, `manifest.json` (+ `offscreen`), `vrm-badge.js`,
+`vrm-ui.js`) sont retirés de l'intégration et portés par `claude/ia-extension-23dec` (un commit au-dessus de
+l'intégration). Version NON montée. Le train extension doit :
+
+- monter la version (5.762 à 5.770, la sienne), régénérer les zips ;
+- ajouter à `EXT_CAPACITES` (src/App.jsx) : `reponsesia: '<sa version>'` — fonction `raTick` (déjà dans
+  `audit-coherence.cjs` `FONCTIONS`) : répondre aux acheteurs (éteint par défaut, en essai par défaut), historique
+  d'offres partagé, acheteurs à éviter, document hors écran de l'IA de Chrome (`offscreen`) ;
+- ⚠️ brancher la porte d'offre dans l'extension : l'IA de Chrome de l'extension (`raEtatIA`/`raTourChrome`) ne lit pas
+  encore `iaPermise` ; elle doit se taire hors offre (Gratuit, 9,99 €, « pas su »), comme l'app (droit `ia` du serveur,
+  `mode=permis`). L'IA en ligne de l'extension passe déjà par la route, qui applique `droitsIa` et « PRÊT ».
+
+## Ce qui reste
+
+- Migration 067 : proposée, pas appliquée. Clé `IA_EN_LIGNE_CLE` : rien n'appelle tant que le banc n'a pas dit PRÊT.
+- CGV : paragraphe IA en ligne à écrire avec Julien avant l'ouverture.

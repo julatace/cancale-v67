@@ -81,6 +81,8 @@ const pasAbonne = { ok: true, actif: false };
 async function lancer(B) {
   const { N, MI, AU, PD, DF, DI, LA, GP, AV, EL, IF, AE, PR } = B; const res = [];
   const dit = (ok, quoi, d) => res.push({ ok: !!ok, quoi, d });
+  // (23 déc., intégration IA) « pas su » ferme l'IA (plan-regle.js `iaPermise`) : le banc publie une offre qui la comprend (19,99 €).
+  if (typeof N.poserPlanIA === 'function') N.poserPlanIA('pro');
 
   // ── A. LA PORTE ──
   dit(N.choisirMoteur({ etatChrome: 'disponible' }) === 'chrome', 'A Chrome prêt ⇒ Chrome');
