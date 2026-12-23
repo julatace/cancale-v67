@@ -28,7 +28,7 @@ const MUTATIONS = {
   'échec dit sans marque': [[LIB, "err: texteErr(code, detail), errAt: horloge(), errNotifie: horloge() } }", "err: texteErr(code, detail), errAt: horloge() } }"]],
   'en ligne dite deux fois': [[LIB, "...(prog ? {} : { notifie: t })", "...{}"]],
   'frais sans accord': [[LIB, "if (fees == null || (fees > 0.004 &&", "if (fees == null || (false &&"]],
-  'programmée dite sans relecture': [[LIB, "    if (issue(q) !== 'ok') return;", "    if (false) return;"]],
+  'programmée dite sans relecture': [[LIB, "  if (pr.demande && pr.enLigneMaintenant !== true) {\n    const q =", "  if (false) {\n    const q ="]],
   'déjà chez eBay pris pour la nôtre': [[LIB, "&& j.itemId && dejaEnvoyee)", "&& j.itemId)"]],
   'vieilles annonces dites': [[REG, "if (!Number.isFinite(t) || maintenant - t >= FENETRE_NOTIF_MS) return null;\n  return t;\n}\n// Quand dire « Pas publiée »", "if (!Number.isFinite(t)) return null;\n  return t;\n}\n// Quand dire « Pas publiée »"]],
   'échéance fausse (fenêtre eBay)': [[REG, "if (t - maintenant > MAX_MS) return t - MAX_MS;", "if (t - maintenant > MAX_MS) return t;"]],
@@ -36,7 +36,7 @@ const MUTATIONS = {
   'moment absent de la route': [['api/ship-reminders.js', "if (moment === 'ebayprevues') {", "if (moment === 'ebayprevues-x') {"]],
   'route ouverte à un autre geste': [['api/ebay.js', "quantiteslire: (b, ctx) => handleQuantitesLire(b, ctx) });", "quantiteslire: (b, ctx) => handleQuantitesLire(b, ctx), publish: (b, ctx) => handlePublish(b, ctx) });"]],
   'porte « Bientôt » oubliée': [['api/ebay.js', "if (EBAY_FERME_CLIENT.has(action) && !plateformeOuverte({ proprietaire: proprio }, 'ebay')) return", "if (false) return"]],
-  'tâche planifiée deux fois': [[MIG, "select cron.unschedule(jobname) from cron.job where jobname = 'vrm-ebayprevues';", "select 1;"]],
+  'autres tâches retirées': [[MIG, "select cron.unschedule(jobname) from cron.job where jobname = 'vrm-ebayprevues';", "select cron.unschedule(jobname) from cron.job where jobname like 'vrm-%';"]],
   'chemin de la tâche faux': [[MIG, "'/api/ship-reminders?moment=ebayprevues', 280000", "'/api/ship-reminders?moment=ebayprevue', 280000"]],
   'secret écrit dans la migration': [[MIG, "select cron.schedule('vrm-ebayprevues', '2-59/5 * * * *', $$select vrm_cron.appeler(", "-- Bearer Zq8Hk2LmP0vXa9TbC4dE7fGhJ1nR5sWy\nselect cron.schedule('vrm-ebayprevues', '2-59/5 * * * *', $$select vrm_cron.appeler("]],
   'app : annonce vérifiée pas rangée': [['src/ecrans/Ebay.jsx', "at: Date.now(), item: b.item, numerotation: versionNumerotation() } }", "at: Date.now() } }"]],
@@ -150,6 +150,7 @@ const T0 = Date.parse('2026-12-24T18:00:00Z');
     k = banc(prevue(), { lectureKO: true });
     r = await P.passagePrevuesEbay(k.d);
     dit(k.journal.ebay.length === 0 && k.journal.ecritures === 0 && k.journal.push.length === 0 && k.base.data.items.b1.prevu, 'B3 lecture de la ligne KO : rien n’est envoyé à eBay, rien n’est écrit', { ebay: k.journal.ebay.length, ecr: k.journal.ecritures, r });
+    dit(r.echecs >= 1, 'B3 … et le passage le compte en échec (la route répond 500 : la panne se voit, jamais « rien à faire »)', r);
     k = banc(prevue(), { selectionKO: true });
     r = await P.passagePrevuesEbay(k.d);
     dit(r.fait === false && k.journal.ebay.length === 0, 'B3 sélection pas lue ⇒ passage « pas su », rien envoyé', r);
