@@ -58236,7 +58236,6 @@ ${desc}`);
   var COUPABLES = [...SOLIDE_FONCTIONS, ...SITES_COUPABLES];
   function coupeePour(coupees, fonction) {
     if (!coupees || !Array.isArray(coupees.f) || !fonction) return false;
-    if (SITES_COUPABLES.includes(fonction)) return coupees.f.includes(fonction);
     return coupees.f.includes("tout") || coupees.f.includes(fonction);
   }
   var CR_PORTES = [
@@ -59130,7 +59129,7 @@ ${desc}`);
     "f.messages": "Messages",
     "f.evaluation": "Évaluations",
     "f.bordereau": "Bordereaux",
-    "f.tout": "Toutes les actions",
+    "f.tout": "Toutes les actions (toutes plateformes)",
     "f.lbc": "Actions sur Leboncoin",
     "f.vestiaire": "Actions sur Vestiaire",
     "cr.quoi": "Raté : {s}",
@@ -59425,7 +59424,7 @@ ${desc}`);
     "f.messages": "Messages",
     "f.evaluation": "Reviews",
     "f.bordereau": "Shipping labels",
-    "f.tout": "All actions",
+    "f.tout": "All actions (all platforms)",
     "f.lbc": "Actions on Leboncoin",
     "f.vestiaire": "Actions on Vestiaire",
     "cr.quoi": "Failed: {s}",
@@ -59720,7 +59719,7 @@ ${desc}`);
     "f.messages": "Mensajes",
     "f.evaluation": "Valoraciones",
     "f.bordereau": "Etiquetas de envío",
-    "f.tout": "Todas las acciones",
+    "f.tout": "Todas las acciones (todas las plataformas)",
     "f.lbc": "Acciones en Leboncoin",
     "f.vestiaire": "Acciones en Vestiaire",
     "cr.quoi": "Fallido: {s}",
@@ -60015,7 +60014,7 @@ ${desc}`);
     "f.messages": "Messaggi",
     "f.evaluation": "Recensioni",
     "f.bordereau": "Etichette di spedizione",
-    "f.tout": "Tutte le azioni",
+    "f.tout": "Tutte le azioni (tutte le piattaforme)",
     "f.lbc": "Azioni su Leboncoin",
     "f.vestiaire": "Azioni su Vestiaire",
     "cr.quoi": "Non riuscito: {s}",
@@ -60310,7 +60309,7 @@ ${desc}`);
     "f.messages": "Nachrichten",
     "f.evaluation": "Bewertungen",
     "f.bordereau": "Versandetiketten",
-    "f.tout": "Alle Aktionen",
+    "f.tout": "Alle Aktionen (alle Plattformen)",
     "f.lbc": "Aktionen auf Leboncoin",
     "f.vestiaire": "Aktionen auf Vestiaire",
     "cr.quoi": "Fehlgeschlagen: {s}",

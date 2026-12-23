@@ -78,12 +78,13 @@ export function coupeesLues(o, maintenant) {
 }
 // 23 déc. soir (coordinateur, route serveur `claude/ext-pilotage-23dec`) : les gestes d'un SITE entier se coupent aussi —
 //   `lbc` (Leboncoin), `vestiaire` (Vestiaire Collective), lus par la porte de sécurité de leurs gestes (`secuGeste`).
-//   « tout » reste Vinted seul (le format du 23 déc. le disait) : il ne coupe ni Leboncoin ni Vestiaire.
+//   « tout » est l'ARRÊT D'URGENCE (coordinateur, 23 déc. soir) : il coupe TOUTES les écritures, Vinted, Leboncoin et
+//   Vestiaire — sinon Julien croirait tout arrêté sans que ce le soit. Les lectures (captures) ne passent par aucune porte
+//   de geste : elles continuent.
 export const SITES_COUPABLES = ['lbc', 'vestiaire'];
 export const COUPABLES = [...SOLIDE_FONCTIONS, ...SITES_COUPABLES];
 export function coupeePour(coupees, fonction) {
   if (!coupees || !Array.isArray(coupees.f) || !fonction) return false;
-  if (SITES_COUPABLES.includes(fonction)) return coupees.f.includes(fonction);
   return coupees.f.includes('tout') || coupees.f.includes(fonction);
 }
 // ── 7. « QUE S'EST-IL PASSÉ ? » ─────────────────────────────────────────────────────────────────────────────────────────
