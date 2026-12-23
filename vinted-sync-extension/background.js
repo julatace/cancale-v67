@@ -3392,6 +3392,16 @@ async function effacerCommandesAbsentes(type) {
 const BOITE_ROUTE = 'vrmRouteBoite', BOITE_ABSENTE = 'vrmBoiteAbsente', BOITE_FORME = 'vrmFormeBoite';
 const BOITE_PAUSE_MS = 24 * 3600000;
 const PHRASE_BOITE_INCONNUE = 'Ouvre tes messages sur vinted.fr une fois : VRM y apprendra la nouvelle adresse de ta boîte.';
+// ⚠️ 5.794 (`arretvisible`, 23 déc.) — LA NOUVELLE BOÎTE, CONNUE D'AVANCE. Mesuré (relevé passif de la page des messages,
+//    formes seulement, ligne `observation_vinted_*`) : la page lit sa boîte par `GET api.vinted.fr/messaging/main/inbox`
+//    (aucun paramètre de page : un curseur, `pagination.next_cursor`) et reçoit `{ conversations: [{ id: <n°>, unread,
+//    updated_at, description, item_photos, opposite_user }], pagination }`. Avant, chaque installation devait l'APPRENDRE de
+//    la page (`vrmRouteBoite`, rangé dans CE navigateur) : une installation neuve tentait l'ancienne `/api/v2/inbox`, prenait
+//    404, posait la pause de 24 h et ne lisait plus rien (« Ouvre tes messages… ») — chez Julien depuis le 21 déc. Désormais
+//    elle est dans la table des routes (`ROUTES_INTEGREES`, `public/vinted-routes.json`) et `adresseBoite` la prend quand rien
+//    n'est appris ; l'ancienne n'est essayée que si la nouvelle est morte (404/410, mise de côté 24 h).
+const BOITE_NOUVELLE = Object.freeze({ id: 'messagerie-inbox', hote: 'api', chemin: '/messaging/main/inbox' });
+const BOITE_NOUVELLE_MORTE = 'vrmBoiteNouvelleMorte';
 const RE_BOITE_ANCIENNE = /^\/api\/v\d+\/(?:inbox|conversations)\/?$/;
 const RE_HOTE_BOITE = /^(www|api)\.vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/;
 const RE_SEG_BOITE = /^[a-z][a-z0-9_-]{0,39}$/;
@@ -3469,6 +3479,19 @@ async function oublierRouteBoite() { try { await chrome.storage.local.remove(BOI
 async function boiteAncienneMorte() {
   try { const s = (await chrome.storage.local.get(BOITE_ABSENTE))[BOITE_ABSENTE]; const age = Date.now() - (Number(s && s.at) || 0); return !!(s && s.at) && age >= 0 && age < BOITE_PAUSE_MS; } catch (_) { return false; }   // pas su ⇒ on lit, comme avant
 }
+async function boiteNouvelleMorte() {
+  try { const s = (await chrome.storage.local.get(BOITE_NOUVELLE_MORTE))[BOITE_NOUVELLE_MORTE]; const age = Date.now() - (Number(s && s.at) || 0); return !!(s && s.at) && age >= 0 && age < BOITE_PAUSE_MS; } catch (_) { return false; }
+}
+async function noterBoiteNouvelleMorte(st) {
+  try { await chrome.storage.local.set({ [BOITE_NOUVELLE_MORTE]: { at: Date.now(), st: Number(st) || 0 } }); } catch (_) {}
+  noterDiag('lecture_boite_nouvelle_' + (Number(st) || 0));
+}
+// Une adresse de boîte AUTRE que l'ancienne est connue (apprise de la page, ou la nouvelle de la table, vivante) : un 404 de
+// l'ancienne n'est alors ni une panne ni une raison de ne plus rien lire.
+async function boiteNouvelleConnue() {
+  if (await routeBoiteApprise()) return true;
+  return !(await boiteNouvelleMorte());
+}
 async function noterBoiteAbsente(st) {
   try { await chrome.storage.local.set({ [BOITE_ABSENTE]: { at: Date.now(), st: Number(st) || 0 } }); } catch (_) {}
   noterDiag('lecture_boite_absente');
@@ -3491,6 +3514,12 @@ async function adresseBoite(domaine, page = 1, parPage = 30) {
     const s = q.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&'), hote = `${r.hote}.${base}`, chemin = r.chemin + (s ? '?' + s : '');
     return { hote, chemin, url: `https://${hote}${chemin}`, appris: true };
   }
+  // 5.794 : rien d'appris ⇒ la nouvelle boîte de la table (une page : elle se lit par curseur), sauf si elle est morte.
+  if (/^vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(base) && !(await boiteNouvelleMorte())) {
+    if (page > 1) return { code: 'boite-une-page', raison: 'La boîte de Vinted se lit en une page.' };
+    const hote = `${BOITE_NOUVELLE.hote}.${base}`, chemin = BOITE_NOUVELLE.chemin;
+    return { hote, chemin, url: `https://${hote}${chemin}`, appris: false, nouvelle: true };
+  }
   if (await boiteAncienneMorte()) { noterDiag('lecture_boite_route_inconnue'); return { code: 'boite-inconnue', raison: PHRASE_BOITE_INCONNUE }; }
   const chemin = `/api/v2/inbox?page=${page}&per_page=${parPage}`;
   return { hote: dom, chemin, url: chemin, appris: false };
@@ -3501,12 +3530,15 @@ async function apresLectureBoite(adr, status, json, uid) {
   if (!adr || !adr.chemin) return null;
   if (st === 404 || st === 410) {
     if (adr.appris) { await oublierRouteBoite(); noterDiag('lecture_boite_apprise_' + st); }
-    else await noterBoiteAbsente(st);
+    else if (adr.nouvelle) await noterBoiteNouvelleMorte(st);
+    else if (!(await boiteNouvelleConnue())) await noterBoiteAbsente(st);   // 5.794 : l'ancienne morte n'est une panne que sans la nouvelle
+    else noterDiag('lecture_boite_ancienne_' + st);
     return null;
   }
   if (!json || typeof json !== 'object' || (st && (st < 200 || st >= 300))) return null;
   const n = boiteNormalisee(json);
   if (!n) { await noterFormeBoite(json, uid); return null; }
+  if (adr.nouvelle) { try { await chrome.storage.local.remove(BOITE_NOUVELLE_MORTE); } catch (_) {} }
   if (!adr.appris) await effacerBoiteAbsente(); else panneLectureRevenue('boite').catch(() => {});
   return n;
 }
@@ -3556,7 +3588,7 @@ const RE_ROUTE_HOTE = /^(www|api)\.vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|
 // Un mot d'écriture dans le chemin ⇒ jamais une route de lecture (même en GET).
 const RE_ROUTE_ECRITURE = /(?:^|\/)(?:delete|destroy|remove|create|update|send|reply|replies|accept|decline|bump|push_up|mark_as_read|mark_as_sold|toggle|submit|completion|logout|refresh|checkout|pay|payments|transfer|withdraw)(?:\/|$)/;
 const ROUTES_INTEGREES = Object.freeze({ v: 1, version: 1, notions: {
-  boite: { routes: [{ id: 'inbox-v2', hote: 'www', chemin: '/api/v2/inbox', page: 'page', parPage: 'per_page' }], liste: ['conversations'], requis: { id: ['id', 'core_id_deprecated'] }, mots: ['inbox', 'conversation', 'messag', 'thread'], interdits: ['notification'] },
+  boite: { routes: [{ id: 'messagerie-inbox', hote: 'api', chemin: '/messaging/main/inbox' }, { id: 'inbox-v2', hote: 'www', chemin: '/api/v2/inbox', page: 'page', parPage: 'per_page' }], liste: ['conversations'], requis: { id: ['id', 'core_id_deprecated'] }, mots: ['inbox', 'conversation', 'messag', 'thread'], interdits: ['notification'] },
   annonces: { routes: [{ id: 'wardrobe-v2', hote: 'www', chemin: '/api/v2/wardrobe/{uid}/items', page: 'page', parPage: 'per_page' }], liste: ['items'], requis: { id: ['id', 'item_id', 'itemId'], title: ['title', 'name'] }, champs: { price: ['price', 'price_numeric', 'prix'] }, mots: ['wardrobe', 'closet', 'listings', 'items'] },
   profil: { routes: [{ id: 'users-current-v2', hote: 'www', chemin: '/api/v2/users/current' }], liste: ['user'], objet: true, requis: { id: ['id', 'user_id'] }, mots: ['current', 'me', 'users'] },
   commandes: { routes: [{ id: 'escrow-orders-v2', hote: 'api', chemin: '/escrow-orders/api/v2/current-user/escrow-orders', page: 'page', parPage: 'per_page' }], liste: ['orders', 'escrow_orders', 'my_orders'], requis: { id: ['transaction_id', 'transactionId', 'id'] }, mots: ['orders', 'escrow-orders', 'my_orders'] },
@@ -3816,7 +3848,8 @@ async function candidatsNotion(nom, uid) {
   if (e.promue) { const i = toutes.findIndex((r) => cleRoute(r) === e.promue); if (i > 0) toutes.unshift(toutes.splice(i, 1)[0]); }
   const t = Date.now(), vivantes = [];
   for (const r of toutes) {
-    if (nom === 'boite' && r.id === 'inbox-v2' && await boiteAncienneMorte()) continue;   // 5.676 : l'ancienne boîte morte, un essai par jour
+    if (nom === 'boite' && r.id === 'inbox-v2' && await boiteAncienneMorte()) continue;
+    if (nom === 'boite' && r.id === BOITE_NOUVELLE.id && await boiteNouvelleMorte()) continue;   // 5.794   // 5.676 : l'ancienne boîte morte, un essai par jour
     const mo = e.mortes && e.mortes[cleRoute(r)];
     const age = mo ? t - Number(mo.at || 0) : Infinity;
     if (mo && age >= 0 && age < (mo.repli ? ROUTES_PAUSE_REPLI_MS : ROUTES_PAUSE_MS)) continue;
@@ -3865,7 +3898,8 @@ async function routeEchouee(nom, uid, r, st) {
   noterDiag(`route_${nom}_${String(st).replace(/[^\w]/g, '')}`);
   if (nom === 'boite') {
     if (r.appris === 'boite') { await oublierRouteBoite(); noterDiag('lecture_boite_apprise_' + st); }
-    else if (r.id === 'inbox-v2' && st !== 'forme') await noterBoiteAbsente(st);
+    else if (r.id === BOITE_NOUVELLE.id && st !== 'forme') await noterBoiteNouvelleMorte(st);
+    else if (r.id === 'inbox-v2' && st !== 'forme') { if (!(await boiteNouvelleConnue())) await noterBoiteAbsente(st); else noterDiag('lecture_boite_ancienne_' + st); }   // 5.794
   }
 }
 async function routeReussie(nom, uid, r, avant) {
@@ -3877,7 +3911,8 @@ async function routeReussie(nom, uid, r, avant) {
     if (avant && e.mortes && e.mortes[cleRoute(avant.r)]) e.mortes[cleRoute(avant.r)].repli = true;   // une autre a pris le relais : 7 j
   });
   if (avant) { noterDiag('route_reprise_' + nom); await noterDerive(nom, avant.r.chemin, r.chemin, avant.st, true); }
-  if (nom === 'boite' && r.id === 'inbox-v2') await effacerBoiteAbsente(); else panneLectureRevenue(nom).catch(() => {});
+  if (nom === 'boite' && r.id === BOITE_NOUVELLE.id) { try { await chrome.storage.local.remove(BOITE_NOUVELLE_MORTE); } catch (_) {} }
+  if (nom === 'boite' && (r.id === 'inbox-v2' || r.id === BOITE_NOUVELLE.id)) await effacerBoiteAbsente(); else panneLectureRevenue(nom).catch(() => {});
 }
 // LA LECTURE D'UNE NOTION. `faire(adresse)` → { status, json, pause? } : la requête du code appelant (sa file, son budget,
 // ses freins). `seule` : cette route seulement (pages suivantes). Rend { ok:true, forme, route, repli, status, json }
@@ -29703,7 +29738,7 @@ function idNavigateur() {
 async function actionsAutresNavigateurs(uid) {
   const moi = await idNavigateur();
   // 5.370 (discrétion) : aussi les actions du JOUR (`jour`) et la vérification demandée (`captcha`).
-  let rows; try { rows = await sbGet(`app_data?id=like.${ACTIONS_PARTAGEES}${uid}_*&select=id,ts:data->ts,lec:data->lec,pr:data->>prudence,jour:data->jour,cap:data->>captcha,so:data->so,ta:data->ta`); } catch (_) { rows = null; }
+  let rows; try { rows = await sbGet(`app_data?id=like.${ACTIONS_PARTAGEES}${uid}_*&select=id,ts:data->ts,lec:data->lec,pr:data->>prudence,jour:data->jour,cap:data->>captcha,so:data->so,ta:data->ta,pub:data->>at,v:data->>v,ap:data->ap`); } catch (_) { rows = null; }
   if (!Array.isArray(rows)) return null;
   const t = Date.now(); let n = 0; const toutes = [];
   const aujourdhui = jourParis(t); let nJour = 0, captcha = 0, ta = null;
@@ -29722,7 +29757,9 @@ async function actionsAutresNavigateurs(uid) {
     if (!r || !new RegExp(`^${ACTIONS_PARTAGEES}${uid}_[0-9a-f]{16}$`).test(String(r.id || ''))) continue;
     { const c = Number(r.cap); if (Number.isFinite(c) && c > 0 && c <= t + 60000 && c > captcha) captcha = c; }
     if (String(r.id) === `${ACTIONS_PARTAGEES}${uid}_${moi}`) continue;
-    if (r.ta && typeof r.ta === 'object' && Number(r.ta.at) > 0 && Number(r.ta.at) <= t + 60000 && (!ta || Number(r.ta.at) > ta.at)) ta = { on: r.ta.on === true, at: Number(r.ta.at) };
+    // 5.794 (`arretvisible`) : l'arrêt d'un AUTRE navigateur garde d'où il vient (son n°, l'appareil, sa version, sa dernière
+    //    publication) — pour le DIRE (« posé le 21 déc. sur Chrome · Mac, muet depuis 2 j »), jamais pour le lever seul.
+    if (r.ta && typeof r.ta === 'object' && Number(r.ta.at) > 0 && Number(r.ta.at) <= t + 60000 && (!ta || Number(r.ta.at) > ta.at)) ta = { on: r.ta.on === true, at: Number(r.ta.at), nav: String(r.id).slice(-16), ap: apLu(r.ta.ap || r.ap), v: typeof r.v === 'string' && /^\d{1,3}(?:\.\d{1,4}){1,3}$/.test(r.v) ? r.v : '', pub: Date.parse(r.pub || '') || 0 };
     if (r.so && typeof r.so === 'object') for (const k of SORTES_LIMITEES) for (const x of (Array.isArray(r.so[k]) ? r.so[k] : [])) { const v = Number(x); if (Number.isFinite(v) && t - v < 3600000 && v <= t + 60000) so[k].push(v); }
     if (r.jour && typeof r.jour === 'object' && r.jour.d === aujourdhui) { const k = Math.floor(Number(r.jour.n)); if (Number.isFinite(k) && k > 0 && k < 100000) nJour += k; }
     for (const x of (Array.isArray(r.ts) ? r.ts : [])) { const v = Number(x); if (Number.isFinite(v) && t - v < 3600000 && v <= t + 60000) { n++; toutes.push(v); } }
@@ -29754,7 +29791,8 @@ async function publierActions(uid, list) {
     try { const m = plafondMontee(await debutMontee(String(uid), t), t); if (m) disc.montee = m; } catch (_) {}
     try { const e = (await lireLocal('vrmCaptcha'))[String(uid)] || {}; const c = Number(e.depuis); if (c > 0) { disc.captcha = c; disc.arret = ARRETS.includes(e.quoi) ? e.quoi : 'captcha'; } } catch (_) {}
     try { const so = {}; for (const k of SORTES_LIMITEES) so[k] = await sortesHeure(String(uid), k, t); disc.so = so; } catch (_) {}
-    try { const l = await lireLocal('vrmToutArrete'); if (Number(l.at) > 0) disc.ta = { on: l.on === true, at: Number(l.at) }; } catch (_) {}
+    try { const l = await lireLocal('vrmToutArrete'); if (Number(l.at) > 0) disc.ta = { on: l.on === true, at: Number(l.at), ...(apLu(l.ap) ? { ap: apLu(l.ap) } : {}) }; } catch (_) {}
+    { const ap = apIci(); if (ap) disc.ap = ap; }   // 5.794 (`arretvisible`) : l'appareil de CE navigateur (nom du navigateur et du système, rien d'autre)
     // 5.779 (`arretpush`) : le frein de Vinted EN COURS dans ce Chrome (fin, palier, depuis — des heures et un chiffre) : la preuve
     //    que relit /api/push (action `arret`) avant de dire « Vinted freine VRM » une fois.
     try { const pz = await lirePauseVinted(); if (Number(pz.jusqua) > t && Number(pz.depuis) > 0) disc.frein = { h: Number(pz.jusqua), n: Number(pz.niveau) || 1, d: Number(pz.depuis) }; } catch (_) {}
@@ -31005,11 +31043,50 @@ async function toutArreteDepuis(autres) {
   const d = cands.sort((a, b) => b.at - a.at)[0];
   return d.on ? d.at : 0;
 }
+// ══ 5.794 (`arretvisible`, 23 déc.) — « TOUT ARRÊTER » SE VOIT PARTOUT, D'OÙ QU'IL VIENNE ══════════════════════════════
+// MESURÉ chez Julien (lecture seule) : un « Tout arrêter » posé le 21 déc. à 21:45 par un ANCIEN navigateur (5.743, muet
+// depuis) restait `ta.on` dans SA ligne `actions_compte_` ; la nouvelle installation l'héritait (`actionsAutresNavigateurs`)
+// et les favoris s'arrêtaient — mais la carte du logo ne regardait que CE navigateur et l'app (`toutArreteDepuis(null)`) :
+// personne ne le voyait. L'arrêt reste SA décision (rien ne le lève seul, ni l'âge ni la version) ; désormais il est DIT
+// partout avec d'où il vient (ici, l'app, un autre navigateur : l'appareil, sa version, depuis quand il se tait) et
+// « Reprendre » le lève pour TOUS les navigateurs du compte (une levée datée après l'arrêt vu : la plus récente gagne).
+// Un navigateur muet depuis plus de `ARRET_MUET_MS`, ou à une version plus ancienne que celle-ci, est NOMMÉ comme tel.
+const ARRET_MUET_MS = 12 * 3600000;
+const AP_NAVS = ['chrome', 'edge', 'opera', 'firefox', 'orion', 'brave', 'arc', 'safari'];
+const AP_SYS = ['mac', 'windows', 'linux', 'iphone', 'ipad', 'android', 'chromeos'];
+function apLu(x) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  const nav = AP_NAVS.includes(x.nav) ? x.nav : '', sys = AP_SYS.includes(x.systeme) ? x.systeme : AP_SYS.includes(x.sys) ? x.sys : '';
+  return nav || sys ? { nav, sys } : null;
+}
+function apIci() { try { const d = decrireAppareil(); return apLu({ nav: d.nav, systeme: d.systeme }); } catch (_) { return null; } }
+// L'arrêt en cours, et d'où il vient : null (aucun arrêt) · { at, ou: 'ici'|'app'|'autre', ap, v, pub, muet, depasse }.
+// La MÊME règle que `toutArreteDepuis` (la plus récente des trois sources gagne) : jamais un arrêt de plus, jamais un de moins.
+async function etatToutArrete(autres, maintenant = Date.now()) {
+  const cands = [];
+  const l = await lireLocal('vrmToutArrete'); if (Number(l.at) > 0) cands.push({ on: l.on === true, at: Number(l.at), ou: 'ici', ap: apLu(l.ap) || apIci() });
+  if (autres && autres.ta && Number(autres.ta.at) > 0) cands.push({ on: autres.ta.on === true, at: Number(autres.ta.at), ou: 'autre', ap: apLu(autres.ta.ap), v: String(autres.ta.v || ''), pub: Number(autres.ta.pub) || 0 });
+  try { const reg = await reglagesDiscretion(); if (reg.tout) cands.push({ on: reg.tout.on === true, at: Number(reg.tout.at), ou: 'app' }); } catch (_) {}
+  if (!cands.length) return null;
+  const d = cands.sort((a, b) => b.at - a.at)[0];
+  if (!d.on) return null;
+  const muet = d.ou === 'autre' && d.pub > 0 && maintenant - d.pub > ARRET_MUET_MS;
+  const depasse = d.ou === 'autre' && !!d.v && versionPlusRecente(CODE_VERSION, d.v);
+  return { at: d.at, ou: d.ou, ap: d.ap || null, v: d.v || '', pub: d.pub || 0, muet, depasse, fantome: muet || depasse };
+}
+// Pour la carte du logo et le panneau : l'arrêt vu par CE compte (les autres navigateurs compris), borné dans le temps.
+async function arretToutPourCarte(uid) {
+  let autres = null;
+  if (/^\d{1,20}$/.test(String(uid || ''))) autres = await avecDelai(actionsAutresNavigateurs(String(uid)), 1500, null).catch(() => null);
+  return etatToutArrete(autres).catch(() => null);
+}
 async function poserToutArrete(on, apres = 0, dire = true) {
   // 5.520 : une levée (SON « Envoyer ») est datée APRÈS tout drapeau vu, même d'une horloge en avance (autre ordinateur, +60 s) :
   //    la plus récente gagne, la sienne doit gagner.
+  // 5.794 (`arretvisible`) : « Reprendre » lève AUSSI l'arrêt d'un autre navigateur du compte (muet ou non) : datée après lui.
+  if (on !== true) { try { const u = await compteConnecte('www.vinted.fr'); const e = await arretToutPourCarte(u); if (e && Number(e.at) > (Number(apres) || 0)) apres = Number(e.at); } catch (_) {} }
   const t = on === true ? Date.now() : Math.max(Date.now(), (Number(apres) || 0) + 1);
-  try { await chrome.storage.local.set({ vrmToutArrete: { on: on === true, at: t } }); } catch (_) { return { ok: false }; }
+  try { await chrome.storage.local.set({ vrmToutArrete: { on: on === true, at: t, ...(apIci() ? { ap: apIci() } : {}) } }); } catch (_) { return { ok: false }; }
   try { await chrome.storage.local.remove('vrmDiscretionReglages'); } catch (_) {}
   if (dire) {
     noterDiag(on ? 'tout_arrete' : 'tout_repris');
@@ -38026,9 +38103,14 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     if (!r.actif) { await rfNoter(uid, { quoi: 'eteint' }); return fin('eteint', { uid }); }
     if (await precieuxBloque(uid, 'favoris-auto')) { await rfNoter(uid, { quoi: 'arret', code: 'precieux' }); return fin('precieux', { uid }); }
     const av = await attenteAvantFavori(uid, 3);
-    if (av && av.stop) { const c = GARDES_APP.rfCodeArret(av.stop); if (c) await rfNoter(uid, { quoi: 'arret', code: c }); return fin(av.stop, { uid }); }     // captcha ('verification'), Tout arrêter, stockage : ARRÊT
+    // ⚠️ 5.794 (`arretvisible`, 23 déc. — mesuré chez Julien : favoris plus relus depuis le 21 déc., un « Tout arrêter » d'un
+    //    vieux navigateur répondait `stop:tout-arrete` AVANT la relecture) : « Tout arrêter » et les plafonds de GESTES arrêtent
+    //    les GESTES, pas les LECTURES. La cloche est relue avant leur porte, dans SES gardes de lecture à elle (vérification,
+    //    pause 403/429, prudence, budget de lecture, compte de l'onglet — `lireClocheParPage`/`gardeLecture`, inchangées).
+    //    Une vérification demandée ou un stockage illisible : rien n'est lu, comme avant.
+    if (!av || av.ms > 0 || av.stop === 'tout-arrete') await clocheAgentSiDue(uid, st, maintenant, dernierAt);   // (14 déc.) la cloche relue par l'agent, bornée
+    if (av && av.stop) { const c = GARDES_APP.rfCodeArret(av.stop); if (c) await rfNoter(uid, { quoi: 'arret', code: c }); return fin(av.stop, { uid }); }     // captcha ('verification'), Tout arrêter, stockage : ARRÊT des gestes
     if (av && av.ms > 0) { if (av.quoi === 'jour' || av.quoi === 'heure') await rfNoter(uid, { quoi: 'arret', code: av.quoi === 'jour' ? 'jour' : 'quota', jusqua: maintenant + av.ms }); return fin('garde', { uid, quoi: av.quoi }); }
-    await clocheAgentSiDue(uid, st, maintenant, dernierAt);   // (14 déc.) la cloche relue par l'agent, bornée, dans ses gardes
     const t = await apiFavorisCarte(uid, 'auto', { extension: { disponible: true } });
     if (!t.ok || !t.json) return fin('vrm', { uid });
     // 15 déc. (`robotfavoris`) : les nouveaux favoris qui attendent (compté par le SERVEUR, ses règles), puis un arrêt qu'il dit.
@@ -40494,7 +40576,10 @@ async function etatSite(url,tabId) {
   // 5.354 : le mini-résumé du mois (connecté seulement ; compte de l'onglet prouvé).
   const mois = vrm && vrm.connecte === true ? await moisPourCarte(plateforme, site, tabId).catch(() => null) : null;
   // 5.370 : « Tout arrêter » (les gestes automatiques de TOUS les comptes) — l'état pour la carte.
-  let toutArrete = false; try { toutArrete = (await toutArreteDepuis(null)) > 0; } catch (_) {}
+  // 5.794 (`arretvisible`) : les AUTRES navigateurs du compte de l'onglet comptent aussi (avant : ce navigateur et l'app seuls —
+  //    l'arrêt d'un vieux navigateur bloquait les favoris sans que la carte le dise) ; `arretTout` dit d'où il vient.
+  let arretTout = null; try { arretTout = await arretToutPourCarte(plateforme === 'vinted' && site && site.id ? String(site.id) : null); } catch (_) { arretTout = null; }
+  let toutArrete = !!arretTout; if (!toutArrete) { try { toutArrete = (await toutArreteDepuis(null)) > 0; } catch (_) {} }
   // 5.371 : la jauge, l'arrêt du compte, la nouvelle version, ce qui est à réparer, la file réseau.
   if (plateforme === 'vinted' && site && site.id) {
     site.jauge = await jaugePourCarte(String(site.id)).catch(() => null);
@@ -40517,7 +40602,7 @@ async function etatSite(url,tabId) {
   if (plateforme === 'vinted' && site && site.id && vrm && vrm.connecte === true && site.choix !== 'non') site.favoris = await favorisPourCarte(String(site.id), true).catch(() => null);
   // 5.377 : le réglage « Dire ce que l'extension capte » (true · false · null = pas su).
   const capteCoupeEtat = await capteCoupe();
-  return { ok: true, plateforme, capte, mesure, version, code: CODE_VERSION, appareil: appareilExt(), lien: { relie: lu.relie, raison: lu.raison }, vrm, site, flux, bascule,transport, vcCapte, aRetirer, lbc, mois, oauthFenetre: false, oauthRevenu, toutArrete, maj, aReparer, enAttenteReseau, secu, liens, capture, capteCoupe: capteCoupeEtat };
+  return { ok: true, plateforme, capte, mesure, version, code: CODE_VERSION, appareil: appareilExt(), lien: { relie: lu.relie, raison: lu.raison }, vrm, site, flux, bascule,transport, vcCapte, aRetirer, lbc, mois, oauthFenetre: false, oauthRevenu, toutArrete, arretTout, maj, aReparer, enAttenteReseau, secu, liens, capture, capteCoupe: capteCoupeEtat };
 }
 // ══ 5.376 — « PLUS SIMPLE POUR TOUT LE MONDE » : CE QUI MANQUE, EN UNE PHRASE ══
 // Julien : « que ce soit beaucoup mieux et beaucoup plus simple pour tout le
