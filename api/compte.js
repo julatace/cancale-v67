@@ -1146,6 +1146,10 @@ async function abonnement(req, res) {
     limites: LIMITES_OFFRES,
     essaiServeur: ps.essai ? { plan: ps.essai.plan, plateforme: ps.essai.plateforme || null, debut: ps.essai.debut, fin: ps.essai.fin } : null,
     finAncien: ps.finAncien,
+    // (23 déc., offre-999-parcours) L'offre qu'un ANCIEN abonné avait (sa ligne finie, sinon son essai terminé) : « Reprendre
+    // l'abonnement » rouvre CELLE-LÀ (une cliente à 9,99 € ne se voit pas proposer de « reprendre » à 19,99 €).
+    planAncien: ps.finAncien && PLANS_PAYANTS.includes(ps.ligne && ps.ligne.plan) ? ps.ligne.plan
+      : (ps.finAncien && ps.essai && PLANS_PAYANTS.includes(ps.essai.plan) ? ps.essai.plan : null),
     remisePremierMois: remise1 && !remise1.pasSu ? { source: remise1.source, pourcent: remise1.pourcent, premierMoisSeul: remise1.premierMoisSeul } : null,
     lancement: lancement === null ? null : { places: PLACES_LANCEMENT, restantes: lancement.restantes, pourcent: REMISE_LANCEMENT_POURCENT, premiers: { places: PLACES_PREMIERS, restantes: lancement.restantesPremiers, pourcent: REMISE_PREMIERS_POURCENT } },
     offres: {
