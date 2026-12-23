@@ -42,9 +42,19 @@ export function useParcoursEssai(etapesPP, { actif = true } = {}) {
   // Les preuves neuves partent au serveur (une fois : la date de la PREMIÈRE fois).
   const aRanger = serveur ? faitsARanger(etapes, faits) : {};
   const cleRanger = Object.keys(aRanger).sort().join(',');
-  React.useEffect(() => { if (cleRanger) ranger({ faits: aRanger }); }, [cleRanger]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fete = serveur && serveur.parcours ? feteAMontrer(etapes.filter((x) => x.cle !== 'extension' && x.cle !== 'dressing'), serveur.parcours.fetes) : null;
-  return { etapes, gestes, nombres, serveur, ranger, fete, proprio };
+  const envoyes = React.useRef(new Set());
+  React.useEffect(() => {
+    const neufs = Object.fromEntries(Object.entries(aRanger).filter(([k]) => !envoyes.current.has(k)));
+    if (!Object.keys(neufs).length) return;
+    Object.keys(neufs).forEach((k) => envoyes.current.add(k));
+    ranger({ faits: neufs });
+  }, [cleRanger]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fetables = etapes.filter((x) => x.cle !== 'extension' && x.cle !== 'dressing');
+  const fete = serveur && serveur.parcours ? feteAMontrer(fetables, serveur.parcours.fetes) : null;
+  // Plusieurs étapes prouvées d'un coup (une première lecture) : UNE fête, toutes rangées « vues » ensemble — jamais une rafale.
+  const vues = new Set((serveur && serveur.parcours && serveur.parcours.fetes) || []);
+  const fetesNeuves = fetables.filter((x) => x.cle !== 'compte' && x.etat === 'fait' && !vues.has(x.cle)).map((x) => x.cle);
+  return { etapes, gestes, nombres, serveur, ranger, fete, fetesNeuves, proprio };
 }
 
 // ── Les 5 premiers gestes ────────────────────────────────────────────────────
@@ -107,12 +117,20 @@ export function LigneEssai({ fin }) {
 // ── La petite fête (une fois par étape) ──────────────────────────────────────
 export function LigneFete({ cle, onVue }) {
   useLangue();
-  React.useEffect(() => { if (!cle) return undefined; const t = setTimeout(() => onVue && onVue(cle), 400); return () => clearTimeout(t); }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!cle) return null;
+  // La fête reste à l'écran quelques secondes même après que le serveur l'a rangée « vue » (sinon elle s'efface aussitôt).
+  const [montree, setMontree] = React.useState(null);
+  React.useEffect(() => {
+    if (!cle || montree) return undefined;
+    setMontree(cle);
+    const t = setTimeout(() => onVue && onVue(cle), 400);
+    return () => clearTimeout(t);
+  }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (!montree) return undefined; const t = setTimeout(() => setMontree(''), 7000); return () => clearTimeout(t); }, [montree]);
+  if (!montree) return null;
   return (
-    <div className="pe-fete" role="status" data-pe-fete={cle}>
+    <div className="pe-fete" role="status" data-pe-fete={montree}>
       <span className="pe-fete-robot"><Robot taille={32} humeur="content"/></span>
-      <span className="pe-fete-texte"><strong>{tr('pe.fete.titre')}</strong> {tr('pe.debloque.' + cle)}</span>
+      <span className="pe-fete-texte"><strong>{tr('pe.fete.titre')}</strong> {tr('pe.debloque.' + montree)}</span>
     </div>
   );
 }

@@ -100,7 +100,7 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
         attrs={{ 'data-pp-progression': String(nFaites) }}/>
       {essaiFin ? <LigneEssai fin={essaiFin}/> : null}
       <AlerteDejaRelie lire={lireLitigesVinted} comptes={Array.isArray(comptesVinted) ? comptesVinted : []} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="premierspas"/>
-      <LigneFete cle={pe.fete} onVue={(c) => pe.ranger({ fete: c })}/>
+      <LigneFete cle={pe.fete} onVue={() => pe.ranger({ fetes: pe.fetesNeuves })}/>
       {/* LE ROBOT de VRM (le dessin de l'extension) dit l'étape en cours. Le bloc a UNE hauteur, quel que soit son contenu
           (lecture, étape, fini) : rien ne saute quand une étape arrive ou part (CLS 0, banc premiers-pas). */}
       <Groupe attrs={{ 'data-pp-courante': etat.fini ? 'fini' : cour ? cour.cle : '' }}>

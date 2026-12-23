@@ -22,7 +22,7 @@ const PORT = Number(process.env.BANC_PORT) || (5400 + Math.floor(Math.random() *
 const SORTIE = path.join(__dirname, 'captures', 'parcours-essai');
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
-const THEMES = liste('THEMES', 'clair,sombre');
+const THEMES = liste('THEMES', 'sombre,clair');   // sombre d'abord : l'apparence par défaut de VRM (noir du v4, celle de Julien)
 const PARTIES = liste('PARTIES', 'A,B,C,F,P');
 const SRC_APP = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8');
 const VERSION = (SRC_APP.match(/const EXT_ATTENDUE = '([\d.]+)'/) || [])[1] || '5.655.0';
@@ -50,7 +50,7 @@ async function serveurParcours(pg, etat) {
     if (req.method() === 'POST') {
       const d = JSON.parse(req.postData() || '{}'); posts.push(d);
       for (const [k, v] of Object.entries(d.faits || {})) if (!etat.parcours.faits[k]) etat.parcours.faits[k] = v;
-      if (d.fete && !etat.parcours.fetes.includes(d.fete)) etat.parcours.fetes.push(d.fete);
+      for (const f of [d.fete, ...(Array.isArray(d.fetes) ? d.fetes : [])]) if (f && !etat.parcours.fetes.includes(f)) etat.parcours.fetes.push(f);
       if (typeof d.masque === 'boolean') etat.parcours.masque = d.masque;
       if (d.recapVu === true && etat.essai && etat.essai.fini) etat.parcours.recapVu = new Date().toISOString();
     }
@@ -85,6 +85,8 @@ const DONNEES = () => ({
 });
 const lignesDonnees = () => [
   main(DONNEES()),
+  // La feuille « compte relié » déjà montrée (src/compteRelie.js) : sinon elle couvre l'écran mesuré.
+  { id: 'vrm_comptes_relies', data: { bases: {}, connus: { 'vinted:9001': { at: Date.now() - 86400e3, accueilli: Date.now() - 86400e3, notifie: Date.now() - 86400e3 } } } },
   { id: 'harvest_9001_listings', data: { capturedAt: iso(0.01), nItems: 3, items: [] } },
   { id: 'vrm_repub_journal', data: { e: { '5550002': ['5550001', Date.now() - 3600e3, 2, 10, 'recreer'] } } },
   { id: 'favoris_reponses_9001_banc', data: { e: [{ t: Date.now() - 7200e3, i: 1001 }, { t: Date.now() - 7100e3, i: 1001 }, { t: Date.now() - 7000e3, i: 1002 }, { t: Date.now() - 6900e3, i: 1003 }] } },
@@ -130,7 +132,8 @@ async function partieB(nav, W, th) {
   dit(!!s && Number(s.minutes) > 0, `${T} B3 le temps gagné estimé (${s && s.temps})`, s && s.temps);
   const faits = Object.assign({}, ...o.posts.map((p) => p.faits || {}));
   dit(['numeros', 'benefice', 'colis', 'republier', 'favoris'].every((k) => faits[k]), `${T} B4 les preuves rangées au serveur`, o.posts);
-  dit(o.posts.filter((p) => p.fete).length === 1, `${T} B5 UNE fête rangée (${(o.posts.find((p) => p.fete) || {}).fete || '—'})`, o.posts);
+  const fetes = o.posts.filter((p) => p.fete || p.fetes);
+  dit(fetes.length === 1 && (await o.pg.$$('[data-pe-fete]')).length <= 1, `${T} B5 UNE fête, même quand plusieurs étapes arrivent ensemble (les autres rangées « vues »)`, fetes);
   await capture(o.pg, `${W}-${th}-B-donnees`);
   await o.pg.evaluate(() => { const g = document.querySelector('[data-pe-fait]'); if (g) g.scrollIntoView({ block: 'center' }); });
   await o.pg.waitForTimeout(300);
@@ -187,14 +190,13 @@ async function partieP(nav, W, th) {
   const o = await ouvrirPP(nav, W, th, { lignes: lignesDonnees(), comptes: H.COMPTE, etat, plan: 'gratuit', tab: 'journee' });
   await H.attendre(o.pg, async () => !!(await o.pg.$('[data-pe-fin-choisir]')), 25000);
   await o.pg.click('[data-pe-fin-choisir]').catch(() => {});
-  const ouvert = await H.attendre(o.pg, async () => /reglage=abonnement|tab=settings/.test(o.pg.url()) || !!(await o.pg.$('[data-offre], [data-vf-offre], [data-offres]')), 15000);
-  dit(ouvert, `${T} P1 « Choisir mon offre » ouvre l'écran des offres`, o.pg.url());
-  const demandee = await o.pg.evaluate(() => { try { return sessionStorage.getItem('vrm_offre_demandee'); } catch (_) { return null; } });
+  // L'adresse est nettoyée par la coque (goto) : on lit l'écran ouvert, son grand titre.
+  const ouvert = await H.attendre(o.pg, async () => o.pg.evaluate(() => [...document.querySelectorAll('h1')].some((h) => h.getBoundingClientRect().height > 0 && /Abonnement/.test(h.textContent))), 15000);
+  dit(ouvert, `${T} P1 « Choisir mon offre » ouvre l'écran des offres (Abonnement)`, o.pg.url());
   dit(o.posts.some((p) => p.recapVu === true), `${T} P2 l'écran de fin est rangé « vu » (une fois)`, o.posts);
   dit(!o.journal.ecritures.some((e) => /checkout|stripe/i.test(e)), `${T} P3 rien n'est payé sans son toucher (aucun paiement lancé)`, o.journal.ecritures);
   await o.pg.waitForTimeout(1500);
   await capture(o.pg, `${W}-${th}-P-offres`);
-  void demandee;
   await o.ctx.close();
 }
 

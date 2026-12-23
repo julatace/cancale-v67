@@ -70,6 +70,10 @@ async function page(nav, { mobile, sombre, reduit = false }) {
       dit(ordre === 'coffre,brouillon,suppression,enligne', 'republication : coffre → brouillon → suppression → en ligne (§3)', ordre);
       await pg.waitForTimeout(3200);
       await pg.locator('#demo').screenshot({ path: path.join(SORTIE, `${nom}-republier.png`) });
+      // « Données d'exemple » ne recouvre jamais le texte de la scène (vu sur la 1re capture à 390 : collé sur le pied).
+      const chevauche = await pg.evaluate(() => { const e = document.querySelector('[data-demo-exemple]'); if (!e) return null; const a = e.getBoundingClientRect();
+        return [...document.querySelectorAll('.dm-cadre .dm-pied, .dm-cadre li, .dm-cadre b')].some((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }); });
+      dit(chevauche === false, '« Données d’exemple » ne recouvre aucun texte de la scène', chevauche);
       // Elle avance seule (mouvement permis) : la scène change dans les 8 s, souris hors de la démo.
       await pg.mouse.move(2, 2);
       await pg.waitForFunction(() => document.querySelector('[data-demo]').getAttribute('data-demo-scene') !== 'republier', null, { timeout: 9000 }).then(() => dit(true, 'la démonstration avance seule'), () => dit(false, 'la démonstration avance seule'));

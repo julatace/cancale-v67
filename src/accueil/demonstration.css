@@ -17,7 +17,7 @@
 .dm-texte p{margin-top:12px;color:var(--gris);font-size:17px;max-width:42ch;text-wrap:pretty}
 .dm-texte{animation:dm-monte 360ms var(--courbe) both}
 
-.dm-cadre{position:relative;border-radius:22px;background:var(--carte);box-shadow:var(--ombre),inset 0 0 0 1px var(--filet);padding:20px;min-height:360px;overflow:hidden}
+.dm-cadre{position:relative;border-radius:22px;background:var(--carte);box-shadow:var(--ombre),inset 0 0 0 1px var(--filet);padding:20px 20px 36px;min-height:360px;overflow:hidden}
 .dm-cadre:before{content:"";position:absolute;inset:0;background:var(--reflet);pointer-events:none}
 .dm-exemple{position:absolute;right:14px;bottom:12px;font-size:12px;color:var(--gris);opacity:.8}
 .dm-ecran{position:relative;display:flex;flex-direction:column;gap:14px;min-height:320px}

@@ -46,7 +46,8 @@ export function fusionner(avant, demande, { maintenant = Date.now(), essaiFini =
     if (!t || Date.parse(t) > maintenant + 5 * 60000) continue;          // une date future (horloge fausse) : refusée
     out.faits[k] = t;
   }
-  if (typeof d.fete === 'string' && (ETAPES_PARCOURS_SERVEUR.includes(d.fete) || d.fete === 'fin') && !out.fetes.includes(d.fete)) out.fetes.push(d.fete);
+  // `fete` (une) ou `fetes` (plusieurs étapes arrivées ensemble : UNE fête montrée, les autres rangées « vues »).
+  for (const f of [d.fete, ...(Array.isArray(d.fetes) ? d.fetes.slice(0, 20) : [])]) if (typeof f === 'string' && (ETAPES_PARCOURS_SERVEUR.includes(f) || f === 'fin') && !out.fetes.includes(f)) out.fetes.push(f);
   if (typeof d.masque === 'boolean') out.masque = d.masque;
   if (d.recapVu === true && essaiFini && !out.recapVu) out.recapVu = new Date(maintenant).toISOString();
   return JSON.stringify(out) === JSON.stringify(a) ? undefined : out;

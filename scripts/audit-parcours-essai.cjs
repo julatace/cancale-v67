@@ -141,6 +141,8 @@ global.fetch = async (url, o = {}) => {
     dit(!!p5.j.parcours.recapVu && p5.j.essai.fini === true, 'P5 « récap vu » rangé une fois l’essai fini', p5.j);
     const p6 = await appel('POST', { masque: true }, fini);
     dit(p6.j.parcours.masque === true, 'P5 le parcours se masque', p6.j);
+    const p8 = await appel('POST', { fetes: ['numeros', 'colis', 'pirate'] }, fini);
+    dit(p8.j.parcours.fetes.includes('numeros') && p8.j.parcours.fetes.includes('colis') && !p8.j.parcours.fetes.includes('pirate'), 'P5 plusieurs fêtes rangées d’un coup, un nom hors liste écarté', p8.j.parcours.fetes);
     lectureKo = true; const n0 = ecritures;
     const p7 = await appel('POST', { faits: { colis: t1 } }, fini);
     dit(p7.code === 503 && ecritures === n0, 'P5 lecture ratée : 503 et rien n’est écrit', { code: p7.code, ecrit: ecritures - n0 });
