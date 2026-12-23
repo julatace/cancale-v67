@@ -1,11 +1,11 @@
 // it · les rangées fines et la sélection au téléphone (23 déc., proposition) — src/natif/RangeesFines.jsx
 export default {
-  "rf.selectionner": "Sélectionner",
-  "rf.tout": "Tout sélectionner",
-  "rf.aucun": "Tout désélectionner",
-  "rf.n": {"one": "{n} sélectionné", "other": "{n} sélectionnés"},
-  "rf.choisir": "Choisis des articles",
+  "rf.selectionner": "Seleziona",
+  "rf.tout": "Seleziona tutto",
+  "rf.aucun": "Deseleziona tutto",
+  "rf.n": {"one": "{n} selezionato", "other": "{n} selezionati"},
+  "rf.choisir": "Scegli degli articoli",
   "rf.ok": "OK",
-  "rf.actions": "Actions sur la sélection",
+  "rf.actions": "Azioni sulla selezione",
   "rf.laisses": {"one": "{noms} sarà escluso", "other": "{noms} saranno esclusi"},
 };
