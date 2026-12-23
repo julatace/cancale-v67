@@ -465,7 +465,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **23 déc. · Train ext 16 (ext. 5.780.0)** : publication relue en ligne champ par champ (Vinted, Leboncoin, Vestiaire ; jamais sous le prix mini sans SA confirmation), sans double action, arrêt si Vinted change, « Que s'est-il passé ? », santé, coupures signées, « Prête ✓ », pays en euros (sans si/lv/ee, non prouvés), 30 republications/jour, meilleures heures, venir de Vintex/Bleam, aide, programmer 30 j, Tout en pause, Annuler 10 min · `2026-12-23-{pannes-extension,ext-solide,ext-pratique,ext-pays-repub,ext-conseils,ext-gestes,ext-publication}.md` · geste : installer 5.780.0, accepter le nouvel accès Chrome.
+- **23 déc. · Train ext 16 (ext. 5.780.0), servi** : détail tel quel dans `historique-divers.md` (« Train ext 16 ») · geste : installer 5.780.0.
+- **23 déc. · Bots (ext. 5.785, `botstout` `botsreperes`) : listes des bots lues jusqu'au bout (lien, curseur, page, décalage), partiel dit, comptes lus en partie, un achat dans 2 bots compté 1 fois, bot inconnu repéré (domaine seul) ; liste unique `src/bots.js`** · `2026-12-23-ext-bots.md` · geste : installer 5.785.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
