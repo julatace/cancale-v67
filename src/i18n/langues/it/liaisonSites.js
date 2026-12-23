@@ -149,4 +149,10 @@ export default {
   "lia.vendu.ebayDesc": "L’articolo è venduto. eBay chiude l’annuncio, senza ritorno.",
   "lia.vendu.ebayOui": "Sì, ritira",
   "lia.vendu.ebayDeja": "Ritiro da eBay già chiesto — controlla su eBay.",
+  // (23 déc., ebay-complet) deux N° en jeu : celui de l’annonce qui a l’achat relié est proposé
+  "lia.q.achat": "Il N° {numero} ha l’acquisto collegato: teniamo questo?",
+  "lia.q.deuxAchats": "Entrambi hanno un acquisto collegato: scegli il N° da tenere.",
+  "lia.q.aucunAchat": "Nessun acquisto collegato: scegli il N° da tenere.",
+  "lia.q.carton": "L’altro N° non verrà mai più assegnato. Se è scritto su una scatola, cancellalo.",
+  "lia.q.propose": "Con l’acquisto",
 };

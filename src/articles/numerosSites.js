@@ -42,8 +42,12 @@ export const ETATS_NUMEROTES = ['enligne', 'aconfirmer', 'pause', 'vendue'];
 //   mode     : 'vrm' | 'moi' (src/numerosNouvelles.js `modeNumerotation`)
 //   aVinted  : true · false · null (pas su) — le vendeur a-t-il des annonces Vinted ?
 // Rend { ids: [{ site, id }], attendent: [{ site, id, raison: 'moi'|'a-relier'|'pas-su'|'pas-en-ligne' }] }.
-export function annoncesSitesANumeroter({ annonces, mode = 'vrm', aVinted = null, cle = cleDefaut } = {}) {
-  const ids = [], attendent = [];
+// (23 déc., 22 h 30, lot ebay-complet) `decisionEbay(annonce)` (src/ebay/numeroEbay.js `decisionNumeroEbay`, passée par l'app) :
+// pour une annonce eBay sans identité, le FILIGRANE d'abord (le N° de l'article ⇒ `marques`), l'attente de la lecture des
+// photos, puis le N° NEUF (annonce publiée depuis la décision de Julien, même s'il a aussi Vinted). Absente ⇒ la règle d'avant.
+// Rend aussi `marques: [{ site, id, numero, marque }]`.
+export function annoncesSitesANumeroter({ annonces, mode = 'vrm', aVinted = null, cle = cleDefaut, decisionEbay = null } = {}) {
+  const ids = [], attendent = [], marques = [];
   const vus = new Set();
   const liste = arr(annonces).filter((a) => a && SITES_NUMEROTES_ICI.includes(a.site) && a.id != null && /^[\w-]{1,40}$/.test(String(a.id)));
   // L'ordre : la plus ancienne mise en ligne d'abord (1, 2, 3… comme il les poste), puis l'identifiant.
@@ -61,12 +65,19 @@ export function annoncesSitesANumeroter({ annonces, mode = 'vrm', aVinted = null
     if (a.vue === false && (a.etat === 'enligne' || a.etat === 'aconfirmer')) { attendent.push({ site: a.site, id: String(a.id), raison: 'pas-en-ligne' }); continue; }
     if (a.etat === 'aconfirmer' && a.site === 'leboncoin' && a.vue !== true) { attendent.push({ site: a.site, id: String(a.id), raison: 'pas-su' }); continue; }
     if (mode !== 'vrm') { attendent.push({ site: a.site, id: String(a.id), raison: 'moi' }); continue; }
+    if (a.site === 'ebay' && typeof decisionEbay === 'function' && !a.propre) {
+      const d = decisionEbay(a) || { sorte: 'rien', raison: 'pas-su' };
+      if (d.sorte === 'marque' && cle(d.numero || '')) marques.push({ site: a.site, id: String(a.id), numero: String(d.numero), marque: d.id == null ? null : d.id });
+      else if (d.sorte === 'neuf') ids.push({ site: a.site, id: String(a.id) });
+      else attendent.push({ site: a.site, id: String(a.id), raison: d.sorte === 'attendre' ? 'marque' : (d.raison || 'pas-su') });
+      continue;
+    }
     // « À RELIER » : un vendeur qui a AUSSI Vinted, une annonce sans identité ⇒ elle attend SA liaison (son clic), sans N°
     // neuf — jamais un 2ᵉ N° pour un article qui a déjà son carton. Sans Vinted (ou « elle n'est que sur ce site ») ⇒ son N°.
     if (a.propre || aVinted === false) { ids.push({ site: a.site, id: String(a.id) }); continue; }
     attendent.push({ site: a.site, id: String(a.id), raison: aVinted === true ? 'a-relier' : 'pas-su' });
   }
-  return { ids, attendent };
+  return { ids, attendent, marques };
 }
 
 // Donne un N° NEUF à chaque annonce de `ids`. `pris` (entiers) et `prisCles` (clés) : TOUS les N° déjà servis.

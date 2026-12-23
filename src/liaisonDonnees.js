@@ -45,7 +45,9 @@ export function creerDonneesLiaison(d) {
       const prixLu = lu.prix[id] != null ? lu.prix[id] : ac.prix != null ? ac.prix : null;
       return { id, numero, titre: f.title || lu.titre[id] || ac.titre || '', photo: (typeof f.photo === 'string' ? f.photo : (f.photo && f.photo.url)) || lu.couv[id] || ac.photo || null,
         taille: lu.taille[id] || ac.taille || f.size || '', prix: prixLu != null ? prixLu : (pf > 0 ? pf : null), marque: lu.marque[id] || ac.marque || '', compte: uid, compteNom: login(uid),
-        place: ou ? [ou.meuble && ou.meuble.name, ou.libelle].filter(Boolean).join(' · ') : '', enLigne: lu.enLigne.has(id), statut, ...(statut === 'vendu' ? { venduSur: 'Vinted' } : {}) };
+        place: ou ? [ou.meuble && ou.meuble.name, ou.libelle].filter(Boolean).join(' · ') : '', enLigne: lu.enLigne.has(id), statut,
+        // (23 déc.) Un ACHAT relié par identité à cette annonce (`buyFromId`) : son N° est celui proposé quand deux N° sont en jeu.
+        achatRelie: f.buyFromId != null && String(f.buyFromId) !== '', ...(statut === 'vendu' ? { venduSur: 'Vinted' } : {}) };
     };
     for (const id0 of [...lu.enLigne, ...chezMoi]) {
       const id = String(id0); if (vus.has(id)) continue; vus.add(id);

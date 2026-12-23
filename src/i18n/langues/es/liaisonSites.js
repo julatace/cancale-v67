@@ -149,4 +149,10 @@ export default {
   "lia.vendu.ebayDesc": "El artículo está vendido. eBay termina el anuncio, sin vuelta atrás.",
   "lia.vendu.ebayOui": "Sí, retirar",
   "lia.vendu.ebayDeja": "Retirada de eBay ya pedida — mira en eBay.",
+  // (23 déc., ebay-complet) deux N° en jeu : celui de l’annonce qui a l’achat relié est proposé
+  "lia.q.achat": "El N.º {numero} tiene la compra vinculada: ¿conservamos este?",
+  "lia.q.deuxAchats": "Los dos tienen una compra vinculada: elige el N.º que conservar.",
+  "lia.q.aucunAchat": "Ninguna compra vinculada: elige el N.º que conservar.",
+  "lia.q.carton": "El otro N.º no se volverá a dar nunca. Si está escrito en una caja, táchalo.",
+  "lia.q.propose": "Con la compra",
 };

@@ -231,16 +231,29 @@ export function jugerLien({ annonce, paire, autres = [], numerosDouteux = null, 
   const prise = arr(autres).find((x) => x && x.plateforme === annonce.plateforme && String(x.id) !== String(annonce.id) && x.enVente !== false && cle(x.numero || x.numeroSite || '') === n);
   if (prise && !(accepte && accepte.plusieurs)) return { ok: false, refus: 'paire-prise', autre: prise, numero: n, declarable: annonce.plateforme !== 'Vestiaire' };
   // 6. DEUX N° en jeu : il est demandé lequel est écrit sur le carton.
+  // (23 déc., 22 h 30, Julien : « celle qui prend le numéro de l'autre, c'est celle où il y a un achat qui est relié ») Le N° de
+  // l'annonce qui a un ACHAT relié est PROPOSÉ (`propose`, `raison: 'achat'`) ; aucune ou les deux ⇒ il choisit (`raison:
+  // 'aucun'|'les-deux'`) ; achat « pas su » (null) ⇒ il choisit (`raison: 'pas-su'`). Rien n'est tranché sans SON toucher : le N°
+  // abandonné a pu être écrit sur un carton (`carton: true`), et il n'est jamais redonné (pool append-only).
   const a = cle(annonce.numeroSite || '');
   let garde = n, barre = '';
   if (a && a !== n) {
     const g = cle((accepte && accepte.garder) || '');
-    if (g !== n && g !== a) return { ok: false, demander: 'numero', numeros: [n, a], numero: n };
+    if (g !== n && g !== a) {
+      const achA = annonce.achatRelie, achP = paire.achatRelie;
+      const raison = achA === true && achP === true ? 'les-deux' : achA === true && achP === false ? 'achat' : achP === true && achA === false ? 'achat'
+        : achA === false && achP === false ? 'aucun' : 'pas-su';
+      const propose = raison !== 'achat' ? '' : achA === true ? a : n;
+      return { ok: false, demander: 'numero', numeros: propose === a ? [a, n] : [n, a], numero: n, raison, propose, carton: true };
+    }
     if (douteux.has(a)) return { ok: false, refus: 'numero-double', numero: a };
     garde = g; barre = g === n ? a : n;
     // Garder le N° de l'annonce quand l'article a une annonce Vinted : son N° vit sur la fiche
     // Vinted (prix d'achat, case du stock y sont attachés) — il se change là, pas ici.
-    if (g === a && vintedDe(paire)) return { ok: false, refus: 'garder-vinted', numero: n, garder: a };
+    // (23 déc.) Sauf quand l'ACHAT est relié à l'annonce (et pas à l'article Vinted) : c'est son N° qui reste, la fiche Vinted le
+    // prend (`opsRelier` : `vinted_annonce_numeros[id].numero`, l'ancien noté `numeroLiaison.de`) — seulement si la carte des
+    // fiches Vinted est passée et lue (`cartes.fiches`), sinon le refus d'avant.
+    if (g === a && vintedDe(paire) && !(annonce.achatRelie === true && paire.achatRelie === false && accepte && accepte.fichesLues === true)) return { ok: false, refus: 'garder-vinted', numero: n, garder: a };
   }
   // 4. Les vrais doutes : UNE question, qui montre les deux.
   const doutes = [];
@@ -428,7 +441,10 @@ const carteLue = (c) => (c === undefined || c === null ? null : objet(c) || null
 function cartesLues(cartes) {
   const C = { lbc: carteLue(cartes && cartes.lbc), ebay: carteLue(cartes && cartes.ebay), vc: carteLue(cartes && cartes.vc), journal: carteLue(cartes && cartes.journal),
     // Les N° donnés par l'écran Annonces (`vrm_articles_sites`) : passés ⇒ ils doivent être LUS (pas su ⇒ rien) ; absents ⇒ aucun.
-    faits: cartes && 'faits' in cartes ? carteLue(cartes.faits) : {} };
+    faits: cartes && 'faits' in cartes ? carteLue(cartes.faits) : {},
+    // (23 déc.) Les fiches Vinted (`vinted_annonce_numeros`) : facultatives — lues ⇒ le N° d'une annonce qui a l'achat relié peut
+    // rester ; pas lues (null) ⇒ ce seul chemin refuse (`garder-vinted`, la règle d'avant), le reste ne change pas.
+    fiches: cartes ? carteLue(cartes.fiches) : null };
   return C.lbc && C.ebay && C.vc && C.journal && C.faits ? C : null;
 }
 // Le lien POSÉ DANS VRM pour cette annonce (vers un article partagé), ou null. Le N° qu'une
@@ -476,7 +492,7 @@ export function opsRelier({ annonce, paire, preuve = 'recherche', cartes, autres
   const id = String(annonce.id), k = cleAnnonce(annonce);
   const deja = dejaLie(annonce.plateforme, id, C, cle);
   if (deja) return { refus: 'annonce-reliee', numero: cle(deja.numero || '') };
-  const j = jugerLien({ annonce, paire, autres, numerosDouteux, cle, marqueDe, accepte });
+  const j = jugerLien({ annonce, paire, autres, numerosDouteux, cle, marqueDe, accepte: { ...(accepte || {}), fichesLues: !!C.fiches } });
   if (!j.ok) { const { ok: _ok, ...reste } = j; return reste; }
   if (!PREUVES.includes(preuve)) return { refus: 'identite' };
   const ops = [];
@@ -497,6 +513,14 @@ export function opsRelier({ annonce, paire, preuve = 'recherche', cartes, autres
       ops.push(r.op);
       ops.push({ k: CLE_LIAISON, type: 'cle', id: cleJournal('lien', x), apres: { numero, vinted: '', article: k, par: preuve, at: maintenant, de: j.numero }, avant: C.journal[cleJournal('lien', x)] });
     }
+  }
+  // (23 déc.) Le N° de l'annonce gardé alors que l'article a une annonce Vinted (achat relié à l'annonce seule) : la fiche Vinted
+  // prend ce N° ; l'ancien reste servi (pool append-only), noté pour « à barrer ».
+  if (j.garde !== j.numero && vintedDe(paire)) {
+    const vid = vintedDe(paire), fv = C.fiches && objet(C.fiches[vid]);
+    if (!fv) return { refus: 'garder-vinted', numero: j.numero, garder: j.garde };
+    if (cle(fv.numero || '') !== j.numero) return { refus: 'pas-su' };   // la fiche a changé depuis la feuille : rien
+    ops.push({ k: 'vinted_annonce_numeros', type: 'cle', id: vid, apres: { ...fv, numero, numeroLiaison: { de: String(paire.numero).trim(), at: maintenant, par: 'achat' } }, avant: fv });
   }
   const entree = { numero, vinted: vintedDe(paire), article: String(paire.id), par: preuve, at: maintenant, ...(j.barre ? { de: j.barre } : {}), ...(j.plusieurs ? { plusieurs: true } : {}), ...(j.doutes.length ? { doutes: j.doutes } : {}) };
   ops.push({ k: CLE_LIAISON, type: 'cle', id: cleJournal('lien', k), apres: entree, avant: C.journal[cleJournal('lien', k)] });
