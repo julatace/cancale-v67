@@ -23,6 +23,11 @@ ce que j'avais et juste avoir celle à 10 € ».
   - **portail Stripe** : une configuration créée par le serveur, limitée aux prix de la grille du moment (`vrm_grille`),
     réutilisée tant que la grille ne change pas ;
   - webhook rejoué ⇒ aucun double changement (audit).
+  - **remises gardées** (correctif de la chasse aux bugs) : une phase de calendrier sans `discounts` prend la remise du
+    CLIENT, pas celle de l'abonnement (doc Stripe, `phases.discounts`) ; la descente reprend donc chaque remise de SON
+    abonnement (`{ discount: 'di_…' }`, `remisesAbonnement`) dans les DEUX phases : le coupon « à vie » (−30 % / −10 %)
+    reste après le passage à 9,99 €. La montée n'envoie aucun `discounts` (« leaves the subscription's discounts
+    unchanged »). `audit-changer-offre` : rouge sur le code d'avant (3) et par 4 mutations.
 - **Écran** (Paramètres → Abonnement, `src/ecrans/Reglages.jsx`) : la montée et la descente sont dites avant de confirmer. Une
   descente prévue montre « Changement prévu · Tu passes à 9,99 € (Essentiel) le … · Tu gardes tout jusque-là » avec « Garder ».
   `/tarifs` connecté mène à « Gérer mon abonnement ».

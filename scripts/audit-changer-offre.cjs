@@ -102,7 +102,10 @@ global.fetch = async (url, opts = {}) => {
         const ph = [];
         for (let i = 0; i < 4; i++) {
           const p = corps.get(`phases[${i}][items][0][price]`); if (!p) break;
-          ph.push({ start_date: Number(corps.get(`phases[${i}][start_date]`)) || (ph[i - 1] && ph[i - 1].end_date) || null, end_date: Number(corps.get(`phases[${i}][end_date]`)) || null, items: [{ price: p, quantity: 1 }], metadata: {} });
+          // Les remises de la phase (forme officielle : `phases[i][discounts][j][discount]`). Absentes ⇒ Stripe prend celle du
+          // CLIENT (docs `phases.discounts`) ; le client du banc n'en a aucune ⇒ [].
+          const rem = []; for (let j = 0; j < 5; j++) { const d = corps.get(`phases[${i}][discounts][${j}][discount]`) || corps.get(`phases[${i}][discounts][${j}][coupon]`); if (!d) break; rem.push(d); }
+          ph.push({ start_date: Number(corps.get(`phases[${i}][start_date]`)) || (ph[i - 1] && ph[i - 1].end_date) || null, end_date: Number(corps.get(`phases[${i}][end_date]`)) || null, items: [{ price: p, quantity: 1 }], metadata: {} , discounts: rem });
         }
         s.phases = ph; s.end_behavior = corps.get('end_behavior'); return garder(s);
       }
@@ -135,6 +138,12 @@ const posts = (p) => stripe.filter((x) => x.m === 'POST' && x.chemin.startsWith(
 
 async function controles(racine) {
   const mod = await import('file://' + path.join(racine, 'api', 'compte.js') + '?v=' + Math.random());
+  // Les remises, à la forme officielle de l'objet Subscription : ids (défaut), objets développés (`expand[]=discounts`).
+  const co = await import('file://' + path.join(racine, 'api', '_lib', 'changement-offre.js') + '?v=' + Math.random());
+  const rz = typeof co.remisesAbonnement === 'function' ? co.remisesAbonnement : () => [];
+  dit(JSON.stringify(rz({ discounts: ['di_1', { id: 'di_2', object: 'discount', coupon: { id: 'vrm_lancement_vie' } }] })) === JSON.stringify([{ discount: 'di_1' }, { discount: 'di_2' }])
+    && JSON.stringify(rz({ discounts: [] })) === '[]' && JSON.stringify(rz(null)) === '[]',
+    'les remises de l’abonnement lues sous leurs deux formes (ids, objets développés), reprises par leur id');
   const compte = mod.default;
   const appel = async (o) => { const r = faireRes(); await compte(req(o), r); return r; };
   const signer = (c) => { const t = Math.floor(Date.now() / 1000); return `t=${t},v1=${crypto.createHmac('sha256', SECRET).update(`${t}.${c}`).digest('hex')}`; };
@@ -144,6 +153,7 @@ async function controles(racine) {
     reset();
     let r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true } });
     const p = posts('subscriptions/sub_A').find((x) => x.corps.get('items[0][price]'));
+    dit(!!p && ![...p.corps.keys()].some((k) => /^discounts/.test(k)), 'montée : aucun `discounts` envoyé — Stripe laisse les remises de l’abonnement telles quelles (coupon à vie gardé)', p ? p.corps.toString() : 'aucun');
     dit(r.code === 200 && r.corps.effet === 'immediat' && p && p.corps.get('items[0][price]') === 'price_pro', '9,99 → 19,99 : le prix change TOUT DE SUITE chez Stripe', JSON.stringify(r.corps));
     dit(!!p && p.corps.get('proration_behavior') === 'always_invoice' && p.corps.get('payment_behavior') === 'pending_if_incomplete', 'montée : prorata facturé maintenant, appliqué seulement s’il est PAYÉ', p ? p.corps.toString().slice(0, 200) : '');
     dit(posts('subscription_schedules').length === 0, 'montée : aucun calendrier (rien n’attend la fin de période)');
@@ -162,7 +172,17 @@ async function controles(racine) {
 
   await essaie('descente', async () => {
     reset(); sub.items.data[0].price = { ...prix.vrm_toutes_mensuel }; abos[A].plan = 'pro';
+    sub.discounts = ['di_vie'];   // le coupon « à vie » de lancement, posé à la souscription (forme par défaut : des ids)
     let r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', cgv: true } });
+    {
+      const phx = posts('subscription_schedules/sub_sched_1').find((x) => x.corps.get('phases[1][items][0][price]'));
+      const g = (k) => (phx ? phx.corps.get(k) : null);
+      dit(g('phases[0][discounts][0][discount]') === 'di_vie' && g('phases[1][discounts][0][discount]') === 'di_vie' && !g('phases[0][discounts][1][discount]') && !g('phases[1][discounts][0][coupon]'),
+        'descente : la remise « à vie » de SON abonnement est reprise (même remise, `discount`) dans CHAQUE phase', phx ? phx.corps.toString().slice(0, 400) : 'aucun calendrier');
+      // Le passage à la phase 2 tel que Stripe le fait : les remises de l'abonnement deviennent celles de la phase.
+      const ph1 = schedules.sub_sched_1 && schedules.sub_sched_1.phases[1];
+      dit(!!ph1 && JSON.stringify(ph1.discounts) === JSON.stringify(['di_vie']), 'à la fin de période, l’abonnement à 9,99 € garde sa remise à vie', JSON.stringify(ph1 && ph1.discounts));
+    }
     const changePrix = posts('subscriptions/sub_A').some((x) => x.corps.get('items[0][price]'));
     const ph = posts('subscription_schedules/sub_sched_1').find((x) => x.corps.get('phases[1][items][0][price]'));
     dit(r.code === 200 && r.corps.effet === 'fin-periode' && !changePrix && sub.items.data[0].price.id === 'price_pro', '19,99 → 9,99 : AUCUN changement de prix maintenant (il garde ce qu’il a payé)', JSON.stringify(r.corps));
@@ -235,6 +255,10 @@ async function controles(racine) {
       ['montée sans exiger le paiement', (s) => s.replace("      payment_behavior: 'pending_if_incomplete',\n", '')],
       ['portail : descente sans fin de période', (s) => s.replace("schedule_at_period_end: { conditions: [{ type: 'decreasing_item_amount' }, { type: 'shortening_interval' }] },", '')],
       ['pause permise sous une descente prévue', (s) => s, 'api/_lib/pause-regle.js', (s) => s.replace("if (sub.schedule) return Object.freeze({ ok: false, raison: 'prevu', prochaine: null });", '')],
+      ['descente : la phase 2 sans les remises', (s) => s.replace("{ items: [{ price: prixCible, quantity: 1 }], metadata, ...avecRemises }", "{ items: [{ price: prixCible, quantity: 1 }], metadata }")],
+      ['descente : aucune phase ne reprend les remises', (s) => s.replace("remises: remisesAbonnement(sub), remisesArticle", "remises: [], remisesArticle")],
+      ['remises développées (objets) ignorées', (s) => s.replace("(d && typeof d === 'object' && typeof d.id === 'string' ? d.id : '')", "''")],
+      ['montée : les remises effacées', (s) => s.replace("quantity: 1 }],\n      proration_behavior: 'always_invoice',\n", "quantity: 1 }],\n      proration_behavior: 'always_invoice',\n      discounts: '',\n")],
       ['« même offre » ne libère pas la descente', (s) => s.replace("return (await liberer()) ? { ok: true, effet: 'annule-prevu' } : { ok: false, erreur: 'stripe' };", "return { ok: true, effet: 'inchange' };")],
     ];
     for (const [nom, f, fic = 'api/_lib/changement-offre.js', g = null] of MUT) {

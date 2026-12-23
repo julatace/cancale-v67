@@ -58,16 +58,42 @@ export function phaseAVenir(schedule, maintenantMs = Date.now()) {
   return prix && prix.id ? { prix, le: Number(p.start_date) * 1000 } : null;
 }
 
+// LES REMISES DE SON ABONNEMENT (le coupon « à vie » de lancement −30 % / −10 %, un coupon partenaire…), à reporter dans
+// CHAQUE phase d'un calendrier. Stripe, mot pour mot (docs.stripe.com/api/subscription_schedules/update, `phases.discounts`) :
+// « If not specified, inherits the discount from the subscription's customer. » — la remise du CLIENT, pas celle de
+// l'abonnement : une phase sans `discounts` ferait perdre le coupon posé à la souscription (Checkout `discounts`).
+// Chaque remise est REPRISE telle quelle (`{ discount: 'di_…' }`, « ID of an existing discount on the object (or one of its
+// ancestors) to reuse ») : même coupon, même durée restante, jamais un nouveau coupon. `sub.discounts` : ids (forme par
+// défaut) ou objets développés ; `sub.discount` : l'ancienne forme (un seul objet).
+export function remisesAbonnement(sub) {
+  const ids = [];
+  const ajoute = (d) => {
+    const id = typeof d === 'string' ? d : (d && typeof d === 'object' && typeof d.id === 'string' ? d.id : '');
+    if (id && !ids.includes(id)) ids.push(id);
+  };
+  if (sub && Array.isArray(sub.discounts)) sub.discounts.forEach(ajoute);
+  if (sub && sub.discount && typeof sub.discount === 'object') ajoute(sub.discount);
+  return ids.map((id) => ({ discount: id }));
+}
+// Les remises posées sur l'ARTICLE (VRM n'en pose pas ; reprises sur l'article actuel, phase 1, s'il y en a).
+export function remisesArticle(sub) {
+  const it = sub && sub.items && Array.isArray(sub.items.data) ? sub.items.data[0] : null;
+  return remisesAbonnement(it ? { discounts: it.discounts } : null);
+}
+
 // LES PARAMÈTRES des deux phases d'une descente : l'article actuel jusqu'à la fin de période, puis le nouveau prix.
 // `debut` = début de la phase en cours (secondes, lu du calendrier) ; `fin` = fin de période (secondes).
-export function phasesDescente({ prixActuel, prixCible, debut, fin, metadata = {} }) {
+// `remises` (remisesAbonnement) : posées sur LES DEUX phases ; aucune ⇒ le champ n'est pas envoyé (comportement de Stripe :
+// celle du client, comme l'abonnement sans remise propre).
+export function phasesDescente({ prixActuel, prixCible, debut, fin, metadata = {}, remises = [], remisesArticle: rArt = [] }) {
   if (!prixActuel || !prixCible || !Number.isFinite(debut) || !Number.isFinite(fin) || fin <= debut) return null;
+  const avecRemises = Array.isArray(remises) && remises.length ? { discounts: remises } : {};
   return {
     end_behavior: 'release',
     proration_behavior: 'none',
     phases: [
-      { items: [{ price: prixActuel, quantity: 1 }], start_date: debut, end_date: fin },
-      { items: [{ price: prixCible, quantity: 1 }], metadata },
+      { items: [{ price: prixActuel, quantity: 1, ...(Array.isArray(rArt) && rArt.length ? { discounts: rArt } : {}) }], start_date: debut, end_date: fin, ...avecRemises },
+      { items: [{ price: prixCible, quantity: 1 }], metadata, ...avecRemises },
     ],
   };
 }
@@ -143,6 +169,8 @@ export async function appliquerChangement({ sub, actuel, cible, intervalleCible,
   }
   if (sens === 'monte') {
     if (!(await liberer())) return { ok: false, erreur: 'stripe' };
+    // Les remises : PAS de `discounts` envoyé — « If not specified or empty array, it leaves the subscription's discounts
+    // unchanged » (docs.stripe.com/api/subscriptions/update) : le coupon « à vie » reste sur l'abonnement.
     const r = await stripeApi('POST', `subscriptions/${encodeURIComponent(sub.id)}`, {
       items: [{ id: actuel.articleId, price: cible.prixId, quantity: 1 }],
       proration_behavior: 'always_invoice',
@@ -173,7 +201,7 @@ export async function appliquerChangement({ sub, actuel, cible, intervalleCible,
   }
   if (!schedule || !schedule.id) return { ok: false, erreur: 'stripe' };
   const ph0 = (schedule.current_phase && Number(schedule.current_phase.start_date)) || (Array.isArray(schedule.phases) && schedule.phases[0] && Number(schedule.phases[0].start_date)) || null;
-  const params = phasesDescente({ prixActuel: actuel.prixId, prixCible: cible.prixId, debut: ph0, fin, metadata: meta });
+  const params = phasesDescente({ prixActuel: actuel.prixId, prixCible: cible.prixId, debut: ph0, fin, metadata: meta, remises: remisesAbonnement(sub), remisesArticle: remisesArticle(sub) });
   if (!params) return { ok: false, erreur: 'periode' };
   const u = await stripeApi('POST', `subscription_schedules/${encodeURIComponent(schedule.id)}`, params, `${cle}-phases`);
   if (!u || !u.ok) return { ok: false, erreur: 'stripe' };
