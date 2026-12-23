@@ -1246,7 +1246,7 @@ import { sitesEspaces, CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordr
 // ⚠️⚠️ (23 déc., navigation « comme Boursorama » — Julien : « Vas-y, c'est incroyable ») LES ESPACES DE SITE : la règle (src/navigation/espaces.js),
 // le dessin (src/navigation/EspaceUI.jsx), les lecteurs (src/navigation/hooks.js), les réglages par site (src/navigation/reglagesSites.js).
 import { catalogueBarre, sectionsSousOnglet, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, ongletMessagesVisible, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES } from "./navigation/espaces.js";
-import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre } from "./navigation/EspaceUI.jsx";
+import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre, useArcPublication } from "./navigation/EspaceUI.jsx";
 import { useSitesN1, useBarres } from "./navigation/hooks.js";
 import { demanderReglagesSite } from "./navigation/reglagesSites.js";
 import { entreeHistorique } from "./navHistorique.js";   // (16 nov., barre-achats) passer d'un onglet de la barre à un autre n'empile rien   // (14 nov., n° 61) l'onglet « Paires »
@@ -33738,6 +33738,7 @@ function AppCoeur() {
   const sitesN1Ref = React.useRef(sitesN1); sitesN1Ref.current = sitesN1;
   const barresRef = React.useRef(barresEsp.brut); barresRef.current = barresEsp.brut;
   const [plusEspOuvert, setPlusEspOuvert] = useState(false);
+  useArcPublication();   // l'arc de « Publier aussi sur… » (vrm:publication-lancee)
   const [modBarre, setModBarre] = useState('');   // '' fermée · 'n1' · un site
   useEffect(() => { const f = (e) => { const b = e && e.detail && e.detail.barre; setModBarre(b === 'n1' || SITES_ESPACE.includes(b) ? b : 'n1'); }; window.addEventListener('vrm:barre-modifier', f); return () => window.removeEventListener('vrm:barre-modifier', f); }, []);
   // Entrer dans un espace (ou changer d'onglet dedans) : l'écran commun filtré sur le site, par le chemin d'aujourd'hui (`setTab` + section).

@@ -120,3 +120,39 @@ export function FeuilleModifierBarre({ ouverte, onFermer, titre, appareil, ids, 
     </Feuille>
   );
 }
+
+// L'ARC de « Publier aussi sur… » (23 déc.) : à la validation de la double publication (`vrm:publication-lancee`, émis par la feuille de
+// l'agent « publier-deux-sites » avec la vignette de départ `sourceRect`), une pastille part de la vignette et suit un arc jusqu'à la
+// pastille de l'AUTRE site dans l'en-tête de l'espace (`data-esp-autre-site`), 750 ms, transform/opacity seulement ; un nouvel envoi
+// interrompt le précédent ; mouvement réduit, ou départ/arrivée inconnus ⇒ un fondu sur place. Rien n'est écrit : c'est un repère.
+export function useArcPublication() {
+  React.useEffect(() => {
+    let courant = null;
+    const f = (e) => {
+      const d = (e && e.detail) || {};
+      const s = d.sourceRect;
+      const sites = d.sites && typeof d.sites === 'object' ? Object.keys(d.sites).filter((k) => d.sites[k]) : [];
+      const cible = sites.map((x) => document.querySelector(`[data-esp-autre-site="${x}"], [data-n1-site="${x}"]`)).find((x) => x && x.getClientRects().length) || null;
+      if (courant) { try { courant.anim.cancel(); courant.el.remove(); } catch (_) {} courant = null; }
+      if (!s || !cible) return;
+      const t = cible.getBoundingClientRect();
+      const el = document.createElement('div');
+      el.className = 'vrm-esp-arc'; el.setAttribute('aria-hidden', 'true'); el.setAttribute('data-esp-arc', sites.join(','));
+      const taille = Math.max(16, Math.min(56, Math.round(Math.min(s.width, s.height))));
+      el.style.cssText = `position:fixed;left:${s.x + s.width / 2 - taille / 2}px;top:${s.y + s.height / 2 - taille / 2}px;width:${taille}px;height:${taille}px;border-radius:50%;z-index:2147483000;pointer-events:none;background:var(--vrm-site-${sites[0] || 'ebay'});`;
+      document.body.appendChild(el);
+      const dx = t.x + t.width / 2 - (s.x + s.width / 2), dy = t.y + t.height / 2 - (s.y + s.height / 2);
+      const reduit = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const images = reduit
+        ? [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }]
+        : [{ transform: 'translate(0,0) scale(1)', opacity: 1 },
+          { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - Math.max(80, Math.abs(dx) * 0.35)}px) scale(.7)`, opacity: 1, offset: 0.5 },
+          { transform: `translate(${dx}px, ${dy}px) scale(.25)`, opacity: 0.2 }];
+      const anim = el.animate(images, { duration: reduit ? 400 : 750, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' });
+      courant = { el, anim };
+      anim.onfinish = () => { try { el.remove(); } catch (_) {} if (courant && courant.el === el) courant = null; };
+    };
+    window.addEventListener('vrm:publication-lancee', f);
+    return () => { window.removeEventListener('vrm:publication-lancee', f); if (courant) try { courant.el.remove(); } catch (_) {} };
+  }, []);
+}

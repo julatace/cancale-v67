@@ -1031,6 +1031,14 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           {gestesParRaison(gestesOuverts).map((gr) => <Groupe key={gr.cle} titre={gr.raison} attrs={{ 'data-ad-gestes-groupe': gr.cle }}>{gr.gestes.map((x) => <Rangee key={x.cle} icone={Icon && x.icone ? <Icon name={x.icone} size={22}/> : null} titre={x.libelle} ton={x.ambre ? 'ambre' : 'neutre'} fin={x.porte ? undefined : 'chevron'}
             indisponible={!!x.porte} raison={x.porte && !gr.raison ? x.porte.raison : ''} onClick={x.porte ? undefined : () => { setGestesDe(''); x.onClick(); }}
             attrs={{ 'data-ad-geste': x.cle, ...(x.porte ? { 'data-agir': 'lecture', 'data-agir-raison': x.porte.code || '', 'aria-disabled': 'true', title: x.porte.long || '' } : {}) }}/>)}</Groupe>)}
+          {/* (23 déc., navigation « comme Boursorama ») Dans l'espace Vinted ou eBay, un article en ligne ici et pas sur l'autre : « Publier aussi
+              sur <l'autre> » ouvre la double publication (point d'entrée convenu : l'évènement `vrm:publication`, src/publier/ouvrirPublication.js
+              de l'agent « publier-deux-sites »), l'autre site coché ; son arc part de la vignette (`vrm:publication-lancee`). */}
+          {relie && Array.isArray(articleGestes.sites) && articleGestes.sites.includes(relie.site) ? relie.autres.filter((x) => (x === 'vinted' || x === 'ebay') && (relie.site === 'vinted' || relie.site === 'ebay') && !articleGestes.sites.includes(x)).map((x) => (
+            <Groupe key={'aussi-' + x}><Rangee icone={Icon ? <Icon name="plus" size={22}/> : null} titre={tr('esp.publierAussi', { site: x === 'ebay' ? 'eBay' : 'Vinted' })} fin="chevron"
+              onClick={() => { const a = articleGestes; const v = document.querySelector(`[data-tt-ligne="${a.cle}"] img, [data-ad-cle="${a.cle}"] img`); const r = v ? v.getBoundingClientRect() : null; setGestesDe('');
+                try { window.dispatchEvent(new CustomEvent('vrm:publication', { detail: { ficheId: a.ficheId ? String(a.ficheId) : '', sites: [x], depuis: 'publier-aussi', sourceRect: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null } })); } catch (_) {} }}
+              attrs={{ 'data-ad-geste': 'publier-aussi', 'data-publier-aussi': x }}/></Groupe>)) : null}
           <Groupe><Rangee icone={Icon ? <Icon name="doc" size={22}/> : null} titre={tr(articleGestes.numero && onFiche ? 'egalite.touteLaFiche' : 'egalite.d.ouvrir')} fin="chevron"
             onClick={() => { const a = articleGestes; setGestesDe(''); ouvrir(a); }} attrs={{ 'data-ad-geste': 'fiche' }}/></Groupe>
         </> : null}
