@@ -13,7 +13,7 @@
 //   · le prix d'achat : `achatDe(itemId, sku)` = le N° de l'annonce (SKU `VRM-{n°}`) ⇒ la fiche (App.jsx
 //     `achatPubEbay`) — jamais deviné, jamais par le titre (§2.5, §5) ;
 //   · le stock qui dort, la rotation, le taux de vente : src/statsVentes.js (`stockQuiDort`, `rotationStock`,
-//     `tauxVenteMois`) ; le délai avant la vente : `delaisPar` ; l'heure de Paris : src/ebay/meilleureHeure.js.
+//     `tauxVenteMois`) ; le délai avant la vente : `delaisPar` ; l'heure de Paris : src/ebay/commandesCompte.js.
 // CE QUI EST NEUF ICI (et seulement ici) : le BÉNÉFICE VRAI par commande (reçu − pub de CETTE commande − achat), la
 // période et sa précédente, les taux du trafic (formules écrites ci-dessous), les regroupements, la carte heure × jour,
 // le ROAS (ventes ÷ frais de pub, la définition d'eBay), les acheteurs nouveaux / revenus (par IDENTIFIANT seulement),
@@ -22,7 +22,7 @@
 // Exécuté par scripts/audit-ebay-stats.cjs (jeu inventé recalculé à la main, `--mutation`).
 // ════════════════════════════════════════════════════════════════════════════
 import { stockQuiDort, rotationStock, tauxVenteMois, delaisPar, margesPar, minuitLocal } from '../../statsVentes.js';
-import { heureJourParis } from '../meilleureHeure.js';
+import { heureJourParis } from '../commandesCompte.js';
 import { jourParis } from '../../dateParis.js';   // (22 déc. soir) le jour du CSV à l'heure de Paris (audit-dates-paris)
 
 const J = 86400000;

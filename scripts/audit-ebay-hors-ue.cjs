@@ -21,7 +21,7 @@ if (MUT) {
   if (MUT === 'numero') remplace('src/ebay/horsUE.js', "if (taxes.length) etapes.push({ cle: 'douane.numeroEbay', vars: { numeros: taxes } });", "if (true) etapes.push({ cle: 'douane.numeroEbay', vars: { numeros: taxes.length ? taxes : [{ nom: 'IOSS', valeur: 'IM0000000000' }] } });");
   if (MUT === 'programme') remplace('src/ebay/horsUE.js', "if (d.programme === 'international') return", "if (false) return");
   if (MUT === 'nom') remplace('src/ebay/horsUE.js', "return { cas: 'douane', pays: d.pays, etapes,", "return { cas: 'douane', acheteur: o && o.fulfillmentStartInstructions && o.fulfillmentStartInstructions[0].shippingStep.shipTo, pays: d.pays, etapes,");
-  RACINE = tmp;
+  RACINE = tmp; process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {} });   // (23 déc.) disque serré : la copie s'efface
 }
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (c || !d ? '' : ' — ' + d)); };

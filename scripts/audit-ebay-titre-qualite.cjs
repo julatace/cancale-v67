@@ -26,7 +26,7 @@ if (MUT) {
   if (MUT === 'ordre') remplace('src/ebay/titreRecherche.js', "for (const k of ['cat', 'matiere', 'etat', 'couleur']) {", "for (const k of ['marque', 'cat', 'matiere', 'etat', 'couleur']) { if (k === 'marque' && composer().length > max) { parts.marque = ''; continue; }");
   if (MUT === 'couverture') remplace('src/ebay/qualiteAnnonce.js', "if (!L) { points.push({ cle, etat: null, part: 0, manque: [], geste: cle }); continue; }", "if (!L) { points.push({ cle, etat: 'ok', part: 1, manque: [], geste: cle }); continue; }");
   if (MUT === 'gate') remplace('src/ecrans/Ebay.jsx', 'horsOffre={iaHorsOffre()}', 'horsOffre={false}');
-  RACINE = tmp;
+  RACINE = tmp; process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {} });   // (23 déc.) disque serré : la copie s'efface
 }
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (c || !d ? '' : ' — ' + d)); };

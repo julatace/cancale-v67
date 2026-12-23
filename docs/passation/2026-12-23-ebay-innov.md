@@ -44,9 +44,14 @@ Modules partagés avec les agents publier-ia et nouvel-article.
 Preuves : `audit-ebay-titre-qualite.cjs` 19/19 (500 annonces au hasard ; mutations invente, requis, ordre, couverture,
 porte : rouges).
 
-## 11 — retiré (Julien : aucune suggestion « où / quand ça se vend le mieux »)
-⚠️ Existant qui contredit cette décision, NON touché : `src/ebay/meilleureHeure.js` et la case « Programmer à la meilleure
-heure » d'`Ebay.jsx`. À trancher par une session qui en a la charge.
+## 11 — retiré (Julien : aucune suggestion « où / quand ça se vend »), et l'existant eBay retiré aussi
+Sur demande du coordinateur : `src/ebay/meilleureHeure.js` SUPPRIMÉ, le groupe « Tes heures de vente eBay » (EspaceEbay)
+et la case « Programmer à la meilleure heure » (Ebay.jsx) RETIRÉS. Ce qui servait ailleurs (`heureJourParis` pour les
+statistiques, `commandesDuCompte` pour le modèle de frais) vit dans `src/ebay/commandesCompte.js`. La route `publish`
+avec `scheduleTime` reste (la programmation choisie par LUI). Garde : `audit-sans-meilleure-heure-ebay.cjs` (11/11 ;
+7 rouges sur l'ancien code ; mutations module, case, espace, import, classement : rouges). `audit-ebay-heure-delai`
+ramené au délai d'envoi et à la route (32/32), banc `ebay-heure-delai` réécrit (absence + Samsung, pas encore lancé :
+machine saturée). Les heures de Vinted (`src/meilleureHeure/`, Republier) ne sont PAS touchées : à trancher.
 
 ## 12 — Envoi hors Union européenne expliqué sur la vente
 `src/ebay/horsUE.js` (pur), branché sur `destinationEbay` dans `colisEbay` (`api/_lib/ebay-a-expedier.js`, champ `envoi`) :

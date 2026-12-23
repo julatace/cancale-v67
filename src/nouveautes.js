@@ -42,6 +42,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (23 déc., publier-deux-sites) Julien : « publier à la fois en même temps sur eBay et sur Vinted ». src/publier/PublierDeuxSites.jsx
+  // (23 déc., ebay-innov) Prix par pays et eBay.co.uk en livres ; note de qualité ; envoi hors UE expliqué.
+  { id: 'ebay-europe-pays', date: '2026-12-23', titre: 'eBay Europe : un prix par pays', phrase: 'Ta règle par pays ; eBay.co.uk en livres.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-hors-ue', date: '2026-12-23', titre: 'Envoi hors Union européenne expliqué', phrase: 'Les papiers, étape par étape, sur la vente.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'publier-deux-sites', date: '2026-12-23', titre: 'Publier sur Vinted et eBay ensemble', phrase: 'Deux colonnes ; chaque site part de son côté.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., lancement) Julien : « gérer son abonnement, upgrader, descendre » ; la montée tout de suite, la descente à la fin de la période payée.
   { id: 'changer-offre-soi-meme', date: '2026-12-23', titre: 'Changer d’offre toi-même', phrase: 'Monter tout de suite ; descendre à la fin du mois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },
@@ -925,7 +928,7 @@ export const NOUVEAUTES = Object.freeze([
   // (9 déc., ebay-variations-quantite) Des brouillons cochés en UNE annonce à variantes (un N° chacune) ; le stock relu.
   { id: 'ebay-variations-quantite', date: '2026-12-09', titre: 'eBay : une annonce, plusieurs variantes', phrase: 'Chaque variante garde son N° ; le stock est relu chez eBay.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., ebay-heure-delai) Ses heures de vente eBay (faits comptés), « Programmer à la meilleure heure », délai d'envoi en direct.
-  { id: 'ebay-heure-delai', date: '2026-12-09', titre: 'eBay : meilleure heure et délai d’envoi', phrase: 'Tes heures de vente comptées ; le temps qui reste pour poster.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  { id: 'ebay-heure-delai', date: '2026-12-09', titre: 'eBay : délai d’envoi en direct', phrase: 'Le temps qui reste pour poster.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
   // (9 déc., lot vinted-vers-ebay) Julien : « dès qu'on passe sur Vinted, ça poste sur eBay ». eBay › Automatismes.
   { id: 'vinted-vers-ebay', date: '2026-12-09', titre: 'Nouvelle annonce Vinted, publiée aussi sur eBay', phrase: 'Éteint par défaut, jamais deux fois, jamais sous ton prix mini.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (9 déc., ebay-impayes-frais) Ventes + eBay → Argent : annuler un impayé sur SON toucher ; frais détaillés par vente, export CSV.

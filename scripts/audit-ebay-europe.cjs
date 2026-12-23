@@ -36,7 +36,7 @@ if (MUT) {
   if (MUT === 'conversion') remplace('src/ebay/europePrix.js', "if (v == null || v <= 0) return { ok: false, raison: 'a-saisir', devise: 'GBP' };", "if (v == null || v <= 0) return { ok: true, prixC: Math.round(prixSourceC * 0.85), devise: 'GBP' };");
   if (MUT === 'regle') remplace('src/ebay/europePrix.js', "if (r.mode === 'pourcent') c = Math.round(prixSourceC * (100 + r.valeur) / 100);", '');
   if (MUT === 'politique') remplace('src/ebay/europePrix.js', "const p = bonnes.find((b) => b.id === v);", "const p = l.map((x) => ({ id: String(x.fulfillmentPolicyId), nom: '' })).find((b) => b.id === v);");
-  RACINE = tmp;
+  RACINE = tmp; process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {} });   // (23 déc.) disque serré : la copie s'efface
 }
 
 let ko = 0, ok = 0;
