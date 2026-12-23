@@ -466,6 +466,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
 - **22 déc. · Arrivées en mouvement, refaites SUR `src/vu/` (#2342/#2384 écartées : second registre)** : la ligne que `MarqueNouveau` allume glisse à sa place (translate + opacité, 15 ms/rangée, 12 au plus, une fois par ouverture ; mouvement réduit = fondu de la marque) · `2026-12-22-arrivees-vu.md` · audit et banc `arrivees-vu` · geste : aucun.
 - **22 déc. · Précompte URSSAF eBay + Vinted Pro, comptes pro LUS, badge « Pro », comptes reliés à l'entreprise sur SON toucher** · `2026-12-22-urssaf-precompte.md` §6 · geste : décider si CA, TVA, factures suivent les comptes reliés.
 - **22 déc. · Son entreprise : plus redemandée** (cause : la règle « une fois » n'était en production que depuis le 22 déc. 9 h 15 UTC, avant = drapeau par navigateur ; en plus : rien avant le nuage, ancienne clé reprise, « Non merci » retenté puis gardé en attente et renvoyé) · `2026-12-16-compte-pro-siret.md` § 22 déc. · banc `entreprise-une-fois` · geste : aucun.

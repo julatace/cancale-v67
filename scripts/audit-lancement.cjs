@@ -265,7 +265,8 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     // (31 oct.) Julien a posé son adresse : un champ REMPLI s'affiche, un champ VIDE dit « à compléter ».
     //    La règle se juge sur chaque champ selon ce que le fichier porte (jamais « null », jamais inventé).
     const vides = executer((s) => s.replace(/^(\s*\w+):\s*'[^']*',/gm, '$1: null,'));
-    const mauvais = vides.filter((e) => !(e.className === 'todo' && /^à compléter : /.test(e.textContent)) || /null|undefined/.test(e.textContent));
+    // 22 déc. (décision de Julien) : le médiateur vide se dit « en cours de désignation » (VRM_EDITEUR_EN_ATTENTE), jamais inventé.
+    const mauvais = vides.filter((e) => (e.k === 'mediateur' ? e.textContent !== 'en cours de désignation' : !(e.className === 'todo' && /^à compléter : /.test(e.textContent))) || /null|undefined/.test(e.textContent));
     dit(mauvais.length === 0, `editeur.js exécuté : les ${vides.length} champs vides s’affichent « à compléter … », surlignés — jamais « null », jamais inventés`, mauvais.map((e) => `${e.k}=${e.textContent}`).join(', '));
     const tel = executer();
     const faux = tel.filter((e) => /null|undefined/.test(e.textContent) || (e.className !== 'todo' && !e.textContent && !(e.enfants[0] && e.enfants[0].href)));
