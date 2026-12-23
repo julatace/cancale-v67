@@ -16,6 +16,7 @@ import { Pourquoi } from '../natif/Actions.jsx';
 import { relireSiVisible } from '../rythmeLectures.js';
 import { signalFrais } from '../aDistance.js';
 import { rjPresenceLue, rjTexte, rjPhrase, rjHeure } from '../robotJournal.js';
+import { heureLue, phraseHeure, copieLue } from './resteHeure.js';   // (23 déc., ext. 5.775) ce qu'il reste pour l'heure, deux copies
 
 // Le plus urgent d'abord : un geste à faire, puis une attente, puis un travail, puis « pas su », puis le repos.
 const RANG = { geste: 0, attente: 1, travail: 2, passu: 3, repos: 4 };
@@ -30,7 +31,7 @@ export function robotAMontrer(lus, maintenant = Date.now()) {
   if (r.g) lignes.push({ id: 'g', m: r.g.m, d: r.g.d, nom: '' });
   for (const c of r.comptes) lignes.push({ id: `${c.p || ''}:${c.c || c.nom || ''}`, m: c.m, d: c.d, nom: c.nom || SITES[c.p] || '' });
   const choix = lignes.slice().sort((a, b) => (RANG[a.m.ton] ?? 3) - (RANG[b.m.ton] ?? 3))[0] || null;
-  return { at: r.at, choix, lignes, j: r.j, maintenant };
+  return { at: r.at, choix, lignes, j: r.j, maintenant, heure: r.heure || null, copie: r.copie || null };
 }
 
 export default function RobotMaintenant({ presences, base, entetes, Icon = null, onTon = null }) {
@@ -39,9 +40,9 @@ export default function RobotMaintenant({ presences, base, entetes, Icon = null,
   const [lus, setLus] = React.useState(undefined);
   const lire = React.useCallback(() => {
     if (!cle) { setLus([]); return; }
-    fetch(`${base}/app_data?id=in.(${cle.split(',').map(encodeURIComponent).join(',')})&select=id,robot:data->robot`, { headers: entetes(), cache: 'no-store', signal: signalFrais() })
+    fetch(`${base}/app_data?id=in.(${cle.split(',').map(encodeURIComponent).join(',')})&select=id,robot:data->robot,heure:data->heure,copie:data->copie`, { headers: entetes(), cache: 'no-store', signal: signalFrais() })
       .then((r) => (r.ok ? r.json() : null))
-      .then((x) => setLus(Array.isArray(x) ? x.map((l) => rjPresenceLue(l && l.robot, Date.now())).filter(Boolean) : null))
+      .then((x) => setLus(Array.isArray(x) ? x.map((l) => { const r = rjPresenceLue(l && l.robot, Date.now()); return r ? Object.assign({}, r, { heure: heureLue(l && l.heure, Date.now()), copie: copieLue(l && l.copie) }) : null; }).filter(Boolean) : null))
       .catch(() => setLus(null));
   }, [cle, base, entetes]);
   React.useEffect(() => { lire(); return relireSiVisible(lire, 60000, { signal: 'presence' }); }, [lire]);
@@ -70,6 +71,14 @@ export default function RobotMaintenant({ presences, base, entetes, Icon = null,
     <>
       <Rangee icone={Icon ? <Icon name="pulse" size={22}/> : null} titre={titre} lignes={2} sousTitre={nom ? `${tr('rj.ui.maintenant')} · ${nom}` : tr('rj.ui.maintenant')} sousLignes={1} ton={ton === 'geste' ? 'ambre' : 'neutre'}
         attrs={{ 'data-rj-app': '', 'data-rj-app-ton': ton, 'data-rj-app-cle': a && a.choix ? a.choix.m.cle : 'm_passu', 'data-rj-app-compte': nom, 'aria-label': [tr('rj.ui.maintenant'), nom, titre].filter(Boolean).join(' · ') }}/>
+      {/* (23 déc., ext. 5.775) Ce qu'il reste pour l'heure — les chiffres du compteur de l'extension, « — » quand ils manquent. */}
+      {a && a.heure ? a.heure.map((h) => {
+        const nomH = (a.lignes.find((l) => l.id.endsWith(':' + h.compte)) || {}).nom || '';
+        const ph = phraseHeure(h, tr, (ms) => rjHeure(ms, loc, now));
+        return ph ? <Rangee key={'h' + h.compte} icone={Icon ? <Icon name="clock" size={22}/> : null} titre={ph} lignes={2} sousTitre={h.max != null && !h.jour ? tr('extp.heure.reserve', { z: h.reserve == null ? '—' : h.reserve, m: h.max }) : tr('extp.heure.sous', { nom: nomH || '—' })} sousLignes={2}
+          attrs={{ 'data-extp-heure': h.compte, 'data-extp-reste': h.reste == null ? '' : String(h.reste), 'data-extp-file': h.file == null ? '' : String(h.file), 'aria-label': ph }}/> : null;
+      }) : null}
+      {a && a.copie ? <Rangee icone={Icon ? <Icon name="alert" size={22}/> : null} titre={tr('extp.copie.retrait')} lignes={2} sousTitre={tr('extp.copie.geste')} sousLignes={2} ton="ambre" attrs={{ 'data-extp-copie': 'retrait' }}/> : null}
       {changes.map((c) => <Rangee key={c.id} icone={Icon ? <Icon name="bell2" size={22}/> : null} titre={c.texte} lignes={2} sousTitre={[tr('rj.ui.change', { h: c.heure }), c.site].filter(Boolean).join(' · ')} sousLignes={1}
         attrs={{ 'data-rj-app-change': '', 'aria-label': [c.texte, c.site].filter(Boolean).join(' · ') }}/>)}
       {a ? <Pourquoi attrs={{ 'data-rj-app-pourquoi': '' }}>

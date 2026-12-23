@@ -170,6 +170,27 @@
     @media (prefers-reduced-motion: reduce) { .cx-coche { animation: cx-fondu 200ms ease both; } .cx-rond { animation-duration: 2.4s; } @keyframes cx-fondu { from { opacity: 0; } } }
     #accord-jetons .gris { margin-top: 4px; color: var(--n-encre-2); font-size: 13px; }
     #accord-jetons button { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: 12px; background: var(--n-carte-2); color: var(--n-encre); font-weight: 600; }
+    /* 5.775 (23 déc.) — « Prête ✓ », ce qu'il reste pour l'heure, un autre outil, le diagnostic (pratique-popup.js) */
+    #pratique { margin: 0 0 16px; }
+    #pratique-prete { padding: 14px 16px; border-radius: 16px; background: var(--n-carte); }
+    #pratique-prete .pr-t { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--n-encre); }
+    #pratique-prete[data-prete="ok"] .pr-l { display: none; }
+    #pratique-prete .pr-l { list-style: none; margin: 0; padding: 0; }
+    #pratique-prete .pr-p { display: flex; gap: 10px; padding: 6px 0; font-size: 14px; color: var(--n-encre); }
+    #pratique-prete .pr-m { flex: 0 0 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--n-carte-2); color: var(--n-encre-2); }
+    #pratique-prete [data-point-etat="ok"] .pr-m { background: var(--n-plein); color: var(--n-sur-plein); }
+    #pratique-prete [data-point-etat="geste"] .pr-x > span { font-weight: 700; }
+    #pratique-prete .pr-x { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    #pratique-prete small { color: var(--n-encre-2); font-size: 13px; line-height: 1.35; }
+    #pratique-prete .pr-nav summary { min-height: 32px; display: flex; align-items: center; font-size: 13px; color: var(--n-encre-2); cursor: pointer; }
+    #pratique-prete .pr-nav ul { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+    #pratique-prete .pr-nav li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+    #pratique-heure { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; padding: 12px 16px; border-radius: 16px; background: var(--n-carte); font-size: 14px; color: var(--n-encre); }
+    #pratique-heure small { color: var(--n-encre-2); font-size: 13px; }
+    #pratique-outil { margin-top: 10px; padding: 14px 16px; border-radius: 16px; background: var(--n-carte); font-size: 14px; color: var(--n-encre); }
+    #pratique-outil p { margin: 4px 0 8px; color: var(--n-encre-2); line-height: 1.4; }
+    #pratique-outil button, #pratique-diag button { display: block; width: 100%; min-height: 44px; margin-top: 8px; }
+    #pratique-diag pre { max-height: 180px; overflow: auto; font: 11px/1.4 ui-monospace, monospace; background: var(--n-carte); padding: 8px; border-radius: 10px; white-space: pre-wrap; word-break: break-all; }
   </style>
 </head>
 <body data-connexion="decide">
@@ -178,8 +199,14 @@
     <h1>VRM</h1>
   </div>
   <main id="auth" aria-live="polite"></main>
+  <section id="pratique" aria-live="polite">
+    <div id="pratique-prete" data-prete="passu"></div>
+    <div id="pratique-heure" hidden></div>
+    <div id="pratique-outil" hidden role="status"></div>
+  </section>
   <!-- 5.409 : le diagnostic des favoris, replié ; 5.415 : seulement quand l'extension est reliée. -->
   <details id="details-diag" hidden><summary>Détails</summary>
+  <section id="pratique-diag"></section>
   <section id="parcours-favoris" hidden>
     <h2 style="font-size:15px;margin:0 0 8px">Diagnostic des favoris</h2>
     <p>Enregistre ton parcours : cloche → notification → conversation. Aucun clic automatique, aucune saisie ni contenu de message enregistré.</p>
@@ -197,5 +224,6 @@
   <script src="vrm-accueil.js"></script>
   <script src="popup.js"></script>
   <script src="parcours-popup.js"></script>
+  <script src="pratique-popup.js"></script>
 </body>
 </html>
