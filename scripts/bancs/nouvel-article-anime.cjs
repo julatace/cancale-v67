@@ -56,7 +56,8 @@ const fichier = (i) => ({ name: `photo-${i}.png`, mimeType: 'image/png', buffer:
 // Les MUTATIONS : la règle réaffaiblie dans le vrai code (le texte visé DOIT exister).
 const MUTATIONS = {
   ecrase: { fichier: 'src/enAttente/EnAttente.jsx', de: "    if (R.touches.has(k)) return false;\n    if (String(refV.current[k] || '').trim() && !R.refaire.has(k)) return false;\n", vers: '',
-    et: [{ fichier: 'src/enAttente/robotRemplit.js', de: '    if (touches.has(x.cle) || faits.has(x.cle)) continue;\n    if (s(v[x.cle]) && !refaire.has(x.cle)) continue;\n', vers: '    if (faits.has(x.cle)) continue;\n' }] },
+    et: [{ fichier: 'src/enAttente/EnAttente.jsx', de: "ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim())", vers: 'ORDRE_ANALYSE.filter((k) => props[k])' },
+      { fichier: 'src/enAttente/robotRemplit.js', de: '    if (touches.has(x.cle) || faits.has(x.cle)) continue;\n    if (s(v[x.cle]) && !refaire.has(x.cle)) continue;\n', vers: '    if (faits.has(x.cle)) continue;\n' }] },
   'pause-ignoree': { fichier: 'src/enAttente/EnAttente.jsx', de: "        if (R.pause) { etatRb({ etat: 'pause', cle: '', texte: '', pauseSur: R.pauseSur }); return; }", vers: '' },
   'sans-brouillon': { fichier: 'src/enAttente/EnAttente.jsx', de: '    const b = lireBrouillon(); if (!brouillonUtile(b)) return false;', vers: '    const b = null; if (!brouillonUtile(b)) return false;' },
   'etat-strict': { fichier: 'src/publier/etatTolerant.js', de: "  return { valeur: ETAT_PAR_DEFAUT, sur: true, par: 'regles',", vers: "  if (p) return { valeur: p, sur: false, par: 'ia' }; return { valeur: '', sur: false, par: 'regles'," },
