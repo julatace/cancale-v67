@@ -1109,6 +1109,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const manqueOu = manquesDepot(ficheOu, total, 'publier', null).manque;
   const etapeDe = (k) => (k === 'photos' ? 'photos' : k === 'prix' || k === 'colis' ? 'prix' : 'details');
   // (23 déc.) L'état du robot montré : il REGARDE tant que l'analyse court (et qu'il n'est ni en pause ni en train d'écrire).
+  // Le champ que le robot écrit vient sous ses yeux (sans saut : au plus près ; mouvement réduit : sans glisser).
+  React.useEffect(() => {
+    if (rb.etat !== 'ecrit' || !rb.cle) return;
+    const el = refDefile.current && refDefile.current.querySelector(`[data-na-champ="${rb.cle}"]`);
+    if (el && typeof el.scrollIntoView === 'function') { try { el.scrollIntoView({ block: 'nearest', behavior: mouvementReduit() ? 'auto' : 'smooth' }); } catch (_) {} }
+  }, [rb.etat, rb.cle]);
   // Le mot « IA » seulement à l'ordinateur (jamais sur un téléphone, décision du 21 déc.).
   const motIA = an.mode === 'ia' && !estIOS() && !(typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ? 'ia' : 'regles';
   const rbEtat = rb.etat === 'pause' ? 'pause' : an.etat === 'encours' && rb.etat !== 'ecrit' ? 'regarde' : rb.etat === 'ecrit' ? 'ecrit' : an.etat === 'fini' ? 'fini' : 'attente';
@@ -1159,8 +1165,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {total ? <Galerie photos={photos.filter((p) => p.img || p.apercu).map((p) => ({ cle: p.cle, src: p.img || p.apercu }))} lecture={rbEtat === 'regarde'} filigrane={!!marquer && filigraneIci().ok}
           nom={an.etat === 'encours' ? '' : [v.marque, v.modele].map((x) => String(x || '').trim()).filter(Boolean).join(' ')} mode={motIA} onPrincipale={couverture}/>
           : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>}
-        {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0}/> : null}
-        {an.etat === 'encours' && an.progres && an.progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={an.progres.k}>{tr('na.ia.prog.' + an.progres.k, { c: an.progres.c || '…' })}</p> : null}
+        {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0} bilan={an.bilan}/> : null}
+        {rbEtat === 'regarde' && an.progres && an.progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={an.progres.k}>{tr('na.ia.prog.' + an.progres.k, { c: an.progres.c || '…' })}</p> : null}
         {an.dit ? <p className="na-analyse-dit" data-na-sans-ia="">{an.dit}</p> : null}
         {rbEtat === 'fini' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
         {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
