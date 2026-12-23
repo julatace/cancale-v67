@@ -13,7 +13,7 @@ export default {
   "qual.ph.pasSu": { one: "{n} photo not read: not judged.", other: "{n} photos not read: not judged." },
   "qual.fr.titre": "Not getting likes",
   "qual.fr.conseil": "Change the first photo or review the price.",
-  "qual.fr.ligne0": "{v} views · no favourites · {j} d",
+  "qual.fr.ligne0": "{v} views · 0 favourites · {j} d",
   "qual.fr.ligne1": "{v} views · 1 favourite · {j} d",
   "qual.fr.pourquoi": "Flagged when it has at least {v} views, at most {f} favourite, and has been online for {j} days. Views, favourites or date not read: nothing is flagged.",
   "qual.fr.pasSu": { one: "{n} listing not judged.", other: "{n} listings not judged." },

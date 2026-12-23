@@ -13,7 +13,7 @@ export default {
   "qual.ph.pasSu": { one: "{n} photo pas lue : pas jugée.", other: "{n} photos pas lues : pas jugées." },
   "qual.fr.titre": "Ne plaisent pas",
   "qual.fr.conseil": "Change la 1re photo ou revois le prix.",
-  "qual.fr.ligne0": "{v} vues · aucun favori · {j} j",
+  "qual.fr.ligne0": "{v} vues · 0 favori · {j} j",
   "qual.fr.ligne1": "{v} vues · 1 favori · {j} j",
   "qual.fr.pourquoi": "Signalée quand elle a au moins {v} vues, au plus {f} favori, et qu’elle est en ligne depuis {j} jours. Vues, favoris ou date pas lus : rien n’est signalé.",
   "qual.fr.pasSu": { one: "{n} annonce pas jugée.", other: "{n} annonces pas jugées." },

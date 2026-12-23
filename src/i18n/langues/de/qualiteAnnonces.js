@@ -13,7 +13,7 @@ export default {
   "qual.ph.pasSu": { one: "{n} Foto nicht gelesen: nicht beurteilt.", other: "{n} Fotos nicht gelesen: nicht beurteilt." },
   "qual.fr.titre": "Gefallen nicht",
   "qual.fr.conseil": "Ändere das erste Foto oder prüfe den Preis.",
-  "qual.fr.ligne0": "{v} Aufrufe · kein Favorit · {j} T",
+  "qual.fr.ligne0": "{v} Aufrufe · 0 Favoriten · {j} T",
   "qual.fr.ligne1": "{v} Aufrufe · 1 Favorit · {j} T",
   "qual.fr.pourquoi": "Markiert ab {v} Aufrufen, höchstens {f} Favorit und seit {j} Tagen online. Aufrufe, Favoriten oder Datum nicht gelesen: nichts wird markiert.",
   "qual.fr.pasSu": { one: "{n} Anzeige nicht beurteilt.", other: "{n} Anzeigen nicht beurteilt." },

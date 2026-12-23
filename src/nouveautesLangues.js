@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'qualite-annonces': {
+    en: ['Listings that don’t appeal', 'Lots of views, no favourites: change the photo.'],
+    es: ['Los anuncios que no gustan', 'Muchas vistas, ningún favorito: cambia la foto.'],
+    it: ['Gli annunci che non piacciono', 'Tante visite, nessun preferito: cambia la foto.'],
+    de: ['Anzeigen, die nicht gefallen', 'Viele Aufrufe, kein Favorit: ändere das Foto.'],
+  },
+  'exporter-annonces': {
+    en: ['Export my listings as a zip', 'Spreadsheet and photos, from the extension panel.'],
+    es: ['Exportar mis anuncios en zip', 'Tabla y fotos, desde el panel de la extensión.'],
+    it: ['Esporta i miei annunci in zip', 'Tabella e foto, dal pannello dell’estensione.'],
+    de: ['Meine Anzeigen als Zip exportieren', 'Tabelle und Fotos, aus dem Panel der Erweiterung.'],
+  },
   'bilan-semaine': {
     en: ['Your week in review', 'Relists, messages, sales, and what made them sell.'],
     es: ['El resumen de tu semana', 'Republicaciones, mensajes, ventas y lo que hizo vender.'],

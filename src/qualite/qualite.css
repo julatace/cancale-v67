@@ -1,6 +1,7 @@
 /* (23 déc., ext-qualite) « Tes photos » avant de publier — jetons --n-* seulement, ambre = un geste possible, jamais rouge. */
 .vrm-pap { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--n-carte, rgba(127,127,127,.08)); color: var(--n-encre, inherit); }
 .vrm-pap[hidden] { display: none; }
+.vrm-pap:not(.atv-carte) { margin: 0 var(--n-marge, 16px) 20px; }   /* comme un groupe natif ; dans l'atelier, la carte de l'atelier */
 .vrm-pap-tete, .vrm-pap-ligne { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .vrm-pap-txt { display: grid; min-width: 0; }
 .vrm-pap-txt b { font-weight: 600; font-size: 15px; }

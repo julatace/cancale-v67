@@ -13,7 +13,7 @@ export default {
   "qual.ph.pasSu": { one: "{n} foto non letta: non giudicata.", other: "{n} foto non lette: non giudicate." },
   "qual.fr.titre": "Non piacciono",
   "qual.fr.conseil": "Cambia la 1ª foto o rivedi il prezzo.",
-  "qual.fr.ligne0": "{v} visite · nessun preferito · {j} g",
+  "qual.fr.ligne0": "{v} visite · 0 preferiti · {j} g",
   "qual.fr.ligne1": "{v} visite · 1 preferito · {j} g",
   "qual.fr.pourquoi": "Segnalata con almeno {v} visite, al massimo {f} preferito e online da {j} giorni. Visite, preferiti o data non letti: nulla è segnalato.",
   "qual.fr.pasSu": { one: "{n} annuncio non giudicato.", other: "{n} annunci non giudicati." },
