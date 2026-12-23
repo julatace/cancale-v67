@@ -222,7 +222,7 @@ async function audit(src, bavard) {
   dit(memes.length === 51 && new Set(memes.map((l) => l.id)).size === 51, '51 lignes « Nike Air Max 90 taille 42 » d’atelier_sneak au relevé (dont celle au prix illisible), chacune SA transaction', `${memes.length}`);
 
   // ── 5. Le branchement dans App.jsx (lu dans le code, commentaires retirés) ──
-  const code = APP.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.replace(/(^|[^:'"`])\/\/.*$/, '$1')).join('\n');
+  const code = (APP + '\n' + (() => { try { return fs.readFileSync(path.join(R, 'src', 'argent', 'releveStats.js'), 'utf8'); } catch (_) { return ''; } })()).replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.replace(/(^|[^:'"`])\/\/.*$/, '$1')).join('\n');
   const appel = (/const releve = releveVentes\(\{[\s\S]*?\}\);/.exec(code) || [''])[0];
   // (30 nov., lot benefices-jours) `horsTotauxOf` = `isHidden` + compte personnel (la population de VENDU) : les masquées
   // restent écartées.

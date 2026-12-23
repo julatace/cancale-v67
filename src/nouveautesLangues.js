@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'argent-analyses': {
+    en: ['Money: average basket, stock and turnover', 'One card per question, with its chart.'],
+    es: ['Dinero: ticket medio, stock y rotación', 'Una tarjeta por pregunta, con su gráfico.'],
+    it: ['Soldi: scontrino medio, stock e rotazione', 'Una scheda per domanda, con il suo grafico.'],
+    de: ['Geld: Durchschnittskorb, Bestand und Umschlag', 'Eine Karte pro Frage, mit ihrem Diagramm.'],
+  },
   'publier-deux-sites': {
     en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
     es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],

@@ -17,7 +17,8 @@ import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix,
 import React, { useState, useMemo } from 'react';
 import { L } from '../libelles.js';
 import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
-import { lignesDuReleve } from '../lignesReleve.js';   // (9 déc., lot ebay-chiffres) les lignes du relevé, une règle
+import { lignesDuReleve } from '../lignesReleve.js';
+import { useReleveStats, lireStatsStock } from '../argent/releveStats.js';   // (23 déc., lot argent-analyses) une lecture, deux lecteurs   // (9 déc., lot ebay-chiffres) les lignes du relevé, une règle
 import { lireAutresSitesStats } from '../lectureAutresSites.js';   // (15 déc., lot vitesse-par-site) une lecture, deux lecteurs
 import VitesseParSiteCarte from '../VitesseSites.jsx';   // (15 déc., lot vitesse-par-site) le délai de vente d'un modèle, site par site
 import { datesMiseAutres, enLigneAutres, bilanSite, SITES_PARITE } from '../delaisSites.js';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : délai, taux, ce qui part vite
@@ -1288,7 +1289,7 @@ const lireOffresStats = async () => {
   return _offresCache;
 };
 // ⟦← App.jsx #15⟧
-const lireStatsStock = () => { try { const v = load('vrm_stats_stock', null); return v && v.dort && typeof v.dort === 'object' ? v : null; } catch (_) { return null; } };
+// (23 déc.) `lireStatsStock` : src/argent/releveStats.js.
 // ⟦← App.jsx #16⟧
 const eurStat = (v) => v == null ? '—' : fmt(v);
 const pctStat = (v) => v == null ? '—' : `${v > 0 ? '+' : ''}${v}\u00a0%`;
@@ -1336,24 +1337,7 @@ function LegendeBarres({ libelles }) {
 // barre en cours et la taille la plus vendue (§7). Banc : stats-vitrine.
 // (4 déc., lot parite-app) Les lectures de Leboncoin et Vestiaire : déplacées TELLES QUELLES dans src/lectureAutresSites.js
 // (15 déc., lot vitesse-par-site) — la vitesse de vente par site (fiche, « Publier ailleurs ») lit les MÊMES dates.
-function useReleveStats() {
-  const [releve, setReleve] = React.useState(lireReleveVentes);
-  const [stock, setStock] = React.useState(lireStatsStock);
-  const [benef, setBenef] = React.useState(lireBeneficeJours);
-  React.useEffect(() => {
-    const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vrm_stats_ventes') setReleve(lireReleveVentes()); if (k === 'vrm_stats_stock') setStock(lireStatsStock()); if (k === 'vrm_benefice_jours') setBenef(lireBeneficeJours()); };
-    window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f);
-  }, []);
-  const [extras, setExtras] = React.useState(undefined);
-  React.useEffect(() => { let mort = false; lireExtrasRepartition().then((x) => { if (!mort) setExtras(x); }).catch(() => { if (!mort) setExtras({ txn: null, items: null, dates: null }); }); return () => { mort = true; }; }, []);
-  // (4 déc., lot parite-app) Les dates de mise en ligne de Leboncoin et Vestiaire (par l'identifiant que la vente porte,
-  // src/delaisSites.js) et le nombre d'annonces en ligne prouvé de chaque site. `undefined` en cours · objet lu.
-  const [autres, setAutres] = React.useState(undefined);
-  React.useEffect(() => { let mort = false; lireAutresSitesStats().then((x) => { if (!mort) setAutres(x); }, () => { if (!mort) setAutres({ dates: { lbc: null, vc: null }, enLigne: { Leboncoin: null, Vestiaire: null } }); }); return () => { mort = true; }; }, []);
-  // (9 déc., lot ebay-chiffres) La règle vit dans src/lignesReleve.js (pure) : « Ce qui part vite sur eBay » la lit aussi.
-  const lignes = React.useMemo(() => lignesDuReleve(releve, extras, autres, { clesVenteStats, dateMiseEnLigneMs }), [releve, extras, autres]);
-  return { releve, stock, benef, extras, lignes, autres };
-}
+// (23 déc., lot argent-analyses) `useReleveStats` vit dans src/argent/releveStats.js (Argent › Analyses lit les MÊMES lignes).
 const SITE_COURT = { Leboncoin: 'Leboncoin', eBay: 'eBay', Vestiaire: 'Vestiaire' };
 // (9 nov.) Les axes de « Ce qui part vite » et la clé de groupe de chacun.
 const AXES_VITE = { modele: 'Modèle', marque: 'Marque', taille: 'Taille', compte: 'Compte' };

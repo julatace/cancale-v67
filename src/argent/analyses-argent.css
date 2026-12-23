@@ -1,0 +1,133 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   ARGENT · ANALYSES (23 déc. 2026, lot argent-analyses) — src/argent/AnalysesArgent.jsx
+   Une carte = une question. Jetons de VRM natif (--n-*) et touches de la palette (--t-sauge, --t-glacier, --t-sable,
+   src/natif/touches-couleur.css) avec leur repli : les touches ne servent qu'au TRAIT des graphiques, jamais à un aplat.
+   Cibles 44 px ; chiffres tabulaires ; mouvement : transform/opacity seuls, courbe --m-sortie, rien en mouvement réduit.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.argan {
+  --argan-sauge: var(--t-sauge, var(--n-graphe-barre-fort, #29734E));
+  --argan-glacier: var(--t-glacier, var(--n-graphe-barre-fort, #1D6E82));
+  --argan-sable: var(--t-sable, var(--n-encre-2, #6E6418));
+  --argan-piste: color-mix(in srgb, var(--n-encre, #16181D) 7%, transparent);
+  --argan-courbe: var(--m-sortie, cubic-bezier(.23, 1, .32, 1));
+  display: flex; flex-direction: column; gap: 14px; margin-top: 8px;
+  color: var(--n-encre, inherit);
+}
+.argan-tete { display: flex; flex-direction: column; gap: 4px; }
+.argan-titre { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -.01em; color: var(--n-encre, inherit); }
+.argan-phrase { margin: 0 0 8px; font-size: 13px; line-height: 18px; color: var(--n-encre-2, inherit); }
+.argan-periodes, .argan-axes { display: flex; gap: 6px; flex-wrap: wrap; }
+.argan-periode, .argan-axe {
+  min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--n-bord-controle, var(--n-bord, rgba(127,127,127,.35)));
+  background: transparent; color: var(--n-encre, inherit); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: transform 90ms var(--argan-courbe);
+}
+.argan-axe { min-height: 44px; padding: 0 14px; font-size: 13px; }
+.argan-periode[aria-checked="true"], .argan-axe[aria-checked="true"] { background: var(--n-plein, var(--n-encre, #16181D)); border-color: transparent; color: var(--n-sur-plein, #fff); }
+.argan-periode:active, .argan-axe:active { transform: scale(.97); }
+.argan-periode:focus-visible, .argan-axe:focus-visible, .argan-col:focus-visible, .argan-geste:focus-visible, .argan-pourquoi > summary:focus-visible { outline: 2px solid var(--n-encre, currentColor); outline-offset: 2px; }
+
+.argan-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
+.argan-carte {
+  min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  background: var(--n-carte, rgba(127,127,127,.06)); border: 1px solid var(--n-bord, rgba(127,127,127,.2));
+  border-radius: var(--n-r-carte, 16px); box-shadow: var(--n-ombre-carte, none); overflow: hidden;
+  animation: argan-entree 260ms var(--argan-courbe) both;
+}
+.argan-q { margin: 0; font-size: 15px; line-height: 20px; font-weight: 700; color: var(--n-encre, inherit); }
+.argan-chiffre { margin: 0; display: flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; }
+.argan-chiffre-n { font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.02em; color: var(--n-encre, inherit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.argan-chiffre-u { font-size: 17px; font-weight: 600; color: var(--n-encre-2, inherit); }
+.argan-chiffre[data-argan-pas-su] .argan-chiffre-n { color: var(--n-encre-3, var(--n-encre-2, inherit)); }
+.argan-ligne { margin: -6px 0 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2, inherit); }
+.argan-sous { margin: 6px 0 -2px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--n-encre-2, inherit); }
+.argan-note { margin: 0; font-size: 12px; line-height: 16px; color: var(--n-encre-2, inherit); }
+
+/* Deux ou trois petites cases côte à côte : un chiffre 20/700, son libellé DESSOUS. */
+.argan-duo { display: grid; grid-template-columns: repeat(var(--argan-n, 2), minmax(0, 1fr)); gap: 8px; }
+.argan-duo-case { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--argan-piste); min-width: 0; }
+.argan-duo-case b { font-size: 20px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.argan-duo-case b[data-argan-pas-su] { color: var(--n-encre-3, var(--n-encre-2, inherit)); }
+.argan-duo-case span { font-size: 12px; line-height: 16px; color: var(--n-encre-2, inherit); }
+
+/* Colonnes : une teinte, la valeur au-dessus de la colonne choisie seulement. */
+.argan-cols { display: grid; grid-template-columns: repeat(var(--argan-n, 12), minmax(0, 1fr)); gap: 4px; height: 128px; padding-top: 22px; }
+.argan-col { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 44px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.argan-col-piste { position: relative; flex: 1; display: flex; align-items: flex-end; }
+.argan-col-piste i { display: block; width: 100%; border-radius: 4px 4px 2px 2px; background: color-mix(in srgb, var(--argan-col) 45%, transparent); transform-origin: bottom; animation: argan-pousse 300ms var(--argan-courbe) both; animation-delay: calc(var(--argan-i, 0) * 18ms); }
+.argan-col[aria-pressed="true"] .argan-col-piste i { background: var(--argan-col); }
+.argan-col[data-vide] .argan-col-piste i { background: transparent; border: 1px dashed var(--n-bord, rgba(127,127,127,.4)); height: 100% !important; }
+.argan-col-v { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11px; line-height: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--n-encre, inherit); pointer-events: none; z-index: 1; }
+.argan-col:first-child .argan-col-v { left: 0; transform: none; }
+.argan-col:last-child .argan-col-v { left: auto; right: 0; transform: none; }
+.argan-col-l { text-align: center; font-size: 11px; line-height: 14px; color: var(--n-encre-2, inherit); text-transform: none; }
+.argan-col[aria-pressed="true"] .argan-col-l { color: var(--n-encre, inherit); font-weight: 700; }
+.argan-cols.is-glacier { --argan-col: var(--argan-glacier); }
+.argan-cols.is-sauge { --argan-col: var(--argan-sauge); }
+
+/* Barres couchées : nom · barre · valeur. */
+.argan-barres { display: flex; flex-direction: column; gap: 2px; }
+.argan-barre { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 32px; }
+.argan-barre-nom { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--n-encre, inherit); }
+.argan-barre-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.argan-barre-piste { height: 8px; border-radius: 4px; background: var(--argan-piste); overflow: hidden; }
+.argan-barre-piste i { display: block; height: 100%; border-radius: 4px; background: var(--argan-bar); transform-origin: left; animation: argan-etire 320ms var(--argan-courbe) both; animation-delay: calc(var(--argan-i, 0) * 24ms); }
+.argan-barre-piste i[data-neutre] { background: var(--n-encre-3, rgba(127,127,127,.5)); }
+.argan-barre-v { font-size: 13px; line-height: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; min-width: 3.5em; }
+.argan-barre-v[data-argan-pas-su] { color: var(--n-encre-2, inherit); font-weight: 500; }
+.argan-barres.is-sauge { --argan-bar: var(--argan-sauge); }
+.argan-barres.is-glacier { --argan-bar: var(--argan-glacier); }
+.argan-barres.is-sable { --argan-bar: var(--argan-sable); }
+
+/* L'âge du stock : UNE barre en quatre tranches, une seule teinte du clair au foncé (plus vieux = plus foncé). */
+.argan-pile { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; }
+.argan-pile i { display: block; min-width: 3px; animation: argan-fondu 300ms var(--argan-courbe) both; }
+.argan-pile-0 { background: color-mix(in srgb, var(--argan-glacier) 30%, transparent); }
+.argan-pile-1 { background: color-mix(in srgb, var(--argan-glacier) 55%, transparent); }
+.argan-pile-2 { background: color-mix(in srgb, var(--argan-glacier) 78%, transparent); }
+.argan-pile-3 { background: var(--argan-glacier); }
+.argan-legende { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+.argan-legende li { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; min-width: 0; }
+.argan-legende li i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.argan-legende li span { color: var(--n-encre-2, inherit); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.argan-legende li b { font-variant-numeric: tabular-nums; }
+
+/* Le geste qui corrige ce qui manque : une touche (jamais un plein — il y en a un au plus par écran). */
+.argan-geste { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 10px;
+  border: 1px solid var(--n-bord-controle, var(--n-bord, rgba(127,127,127,.35))); background: transparent; color: var(--n-encre, inherit);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.argan-geste-chev { color: var(--n-encre-2, inherit); }
+
+.argan-pourquoi { margin: 0; border-top: 1px solid var(--n-bord, rgba(127,127,127,.2)); padding-top: 2px; }
+.argan-pourquoi > summary { display: inline-flex; align-items: center; min-height: 44px; list-style: none; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--n-encre-2, inherit); }
+.argan-pourquoi > summary::-webkit-details-marker { display: none; }
+.argan-pourquoi > summary::after { content: '›'; margin-left: 6px; transition: transform 200ms var(--argan-courbe); }
+.argan-pourquoi[open] > summary::after { transform: rotate(90deg); }
+.argan-pourquoi-txt { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; font-size: 13px; line-height: 19px; color: var(--n-encre-2, inherit); }
+.argan-pourquoi-txt p { margin: 0; }
+.argan-liste { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.argan-liste li { display: flex; flex-direction: column; gap: 1px; color: var(--n-encre, inherit); }
+.argan-liste-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.argan-liste-v { font-variant-numeric: tabular-nums; color: var(--n-encre-2, inherit); }
+.argan-num { margin-right: 6px; font-weight: 700; }
+
+.argan-vide { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border-radius: var(--n-r-carte, 16px); border: 1px dashed var(--n-bord, rgba(127,127,127,.3)); font-size: 14px; }
+
+/* Squelette de la même forme (chiffre, ligne, graphique) : rien ne bouge quand la carte arrive. */
+.argan-sq { display: flex; flex-direction: column; gap: 10px; }
+.argan-sq i { display: block; border-radius: 6px; background: var(--n-squelette, rgba(127,127,127,.15)); }
+.argan-sq-n { width: 45%; height: 38px; }
+.argan-sq-l { width: 70%; height: 14px; }
+.argan-sq-g { width: 100%; height: 128px; }
+
+@keyframes argan-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes argan-pousse { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes argan-etire { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes argan-fondu { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .argan-carte, .argan-col-piste i, .argan-barre-piste i, .argan-pile i { animation: none !important; }
+  .argan-periode, .argan-axe, .argan-pourquoi > summary::after { transition: none !important; }
+}
+@media (min-width: 900px) {
+  .argan-chiffre-n { font-size: 34px; line-height: 40px; }
+}
