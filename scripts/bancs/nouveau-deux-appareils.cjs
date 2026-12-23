@@ -148,7 +148,9 @@ const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { co
       await cap(o.pg, 'deux-appareils-5-ordinateur-messages');
       const ids = new Set(m.map((x) => x.id));
       dire([...V2].every((id) => !ids.has(id)), `A2 aucune des ${V2.size} conversations vues sur le téléphone n'est surlignée sur l'ordinateur`);
-      dire(m.length === totalConv - V2.size && m.every((x) => x.hote === '1' || x.hote === 'vu'), `B2 les ${m.length} jamais vues sont surlignées (rangée teintée) : ${JSON.stringify(m.slice(0, 3).map((x) => x.hote))}`);
+      // Les jamais vues : surlignées à l'ouverture (celles que l'ordinateur voit ≥ 1 s sont ensuite notées vues par LUI, c'est la règle).
+      const U = (await o.pg.evaluate(() => { try { const l = JSON.parse(localStorage.getItem('vrm_captes_listes') || 'null'); return l && l.l && l.l.messages ? l.l.messages.items.map((x) => x[0]) : []; } catch (_) { return []; } })).filter((id) => !V2.has(id));
+      dire(U.length === totalConv - V2.size && U.every((id) => ids.has(id)) && m.every((x) => x.hote === '1' || x.hote === 'vu'), `B2 les ${U.length} jamais vues sont surlignées à l'ouverture (rangée teintée) : ${m.length} marques, ${JSON.stringify(m.slice(0, 3).map((x) => x.hote))}`);
       if (o.erreurs.length) dire(false, `erreurs de page (ordinateur) : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close().catch(() => {});
     }
@@ -176,7 +178,7 @@ const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { co
       const x = await ouvrir(nav, { W: 1512, tab: 'journee', etat: etatOrdi });
       await x.pg.waitForTimeout(3500);
       const nV = await diode(x.pg, 'ventes'), nM = await diode(x.pg, 'messages');
-      dire(nV === 0 && nM === totalConv - V2.size, `D journal illisible : Ventes ${nV} (rien d'allumé sur un doute), Messages ${nM} (inchangé)`);
+      dire(nV === 0 && nM === totalConv - vusMessages().size, `D journal illisible : Ventes ${nV} (rien d'allumé sur un doute), Messages ${nM} (inchangé)`);
       await x.ctx.close().catch(() => {});
       b.refuser = null;
     }
