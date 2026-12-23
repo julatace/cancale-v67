@@ -7,4 +7,5 @@ export default {
   "rf.choisir": "Choisis des articles",
   "rf.ok": "OK",
   "rf.actions": "Actions sur la sélection",
+  "rf.laisses": {"one": "{noms} sarà escluso", "other": "{noms} saranno esclusi"},
 };

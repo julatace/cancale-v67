@@ -7,7 +7,8 @@
 //  (comme Mail et Photos d'iOS) ou un appui long ouvre la sélection : un rond à gauche, « 3 sélectionnés » en tête avec
 //  « Tout sélectionner » et « OK », et la barre d'actions remplace la barre d'onglets en bas.
 //  Les actions viennent de l'écran (celles qui existent déjà et que l'offre permet : `actions` = [{ cle, icone, libelle,
-//  teinte?, juger(sel) }]) ; ce composant ne décide rien, il montre.
+//  teinte?, eligible(item) → true | false }]) ; ce composant ne décide rien, il montre. Un article non éligible n'éteint pas le
+//  geste : le bouton compte les éligibles (« Republier 2 »), une ligne dit qui est laissé de côté ; éteint seulement à 0.
 //  Couleur : la palette « touches » (src/natif/touches-couleur.css) — la pastille d'état et le rond d'une action, rien d'autre.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
@@ -72,10 +73,11 @@ export default function RangeesFines({ titre, items, actions = [], filtres = nul
       <ul className="rf-liste">{items.map((it) => <RangeeFine key={it.id} item={it} selection={selection} choisi={choisis.has(it.id)} basculer={basculer} ouvrir={ouvrir}/>)}</ul>
       {selection ? (
         <nav className="rf-barre" aria-label={tr('rf.actions')}>
-          {(() => { const r = actions.map((a) => (a.juger ? a.juger(sel) : null)).find((j) => j && !j.ok && j.raison); return r ? <p className="rf-raison" role="status">{r.raison}</p> : null; })()}
-          {actions.map((a) => { const j = a.juger ? a.juger(sel) : { ok: sel.length > 0 }; return (
-            <button key={a.cle} type="button" className="rf-act" disabled={!j.ok} title={j.ok ? undefined : j.raison} data-action={a.cle}>
-              <span className="rf-act-ic" data-teinte={a.teinte || undefined}><Glyphe nom={a.icone} taille={20}/></span><span>{a.libelle}</span>
+          {actions.filter((a) => a.eligible).map((a) => { const laisses = sel.filter((it) => !a.eligible(it)); return laisses.length && laisses.length < sel.length
+            ? <p key={a.cle} className="rf-raison" role="status"><b>{a.libelle}</b>{' · ' + tr('rf.laisses', { n: laisses.length, noms: laisses.map((it) => it.nomCourt || it.num || it.titre).join(', ') })}</p> : null; }).find(Boolean) || null}
+          {actions.map((a) => { const n = a.eligible ? sel.filter(a.eligible).length : sel.length; return (
+            <button key={a.cle} type="button" className="rf-act" disabled={n === 0} data-action={a.cle} data-n={n}>
+              <span className="rf-act-ic" data-teinte={a.teinte || undefined}><Glyphe nom={a.icone} taille={20}/></span><span>{n > 0 && n < sel.length ? a.libelle + ' ' + n : a.libelle}</span>
             </button>); })}
         </nav>
       ) : null}

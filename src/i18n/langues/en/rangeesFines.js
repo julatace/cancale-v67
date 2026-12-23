@@ -7,4 +7,5 @@ export default {
   "rf.choisir": "Select items",
   "rf.ok": "Done",
   "rf.actions": "Actions on the selection",
+  "rf.laisses": {"one": "{noms} will be left out", "other": "{noms} will be left out"},
 };
