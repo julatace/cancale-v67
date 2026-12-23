@@ -19,7 +19,7 @@
 import { rrReglage } from './reponsesRapides.js';
 import { lrReglageLot, lrReglageRelance } from './lotRelance.js';
 import { agReglage } from './agentVrm.js';
-import { raReglage } from './reponseAcheteur.js';   // (22 déc., `reponsesia`) répondre aux acheteurs
+import { raReglage } from './reponseAcheteurReglage.js';   // (22 déc., `reponsesia`) répondre aux acheteurs — le réglage seul (train ext 14 : pas toute la règle au démarrage)
 import { naReglage } from './noteAcheteur.js';
 import { rpReglageDe } from './retirerPartout.js';   // (9 déc.) Leboncoin allumé par défaut : la même règle que l'extension
 // <reglages-auto-ligne> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-reglages-auto.cjs --recopie).

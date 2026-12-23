@@ -30,42 +30,10 @@ import { agRisque, agEmpreinte } from './agentVrm.js';
 // (22 déc., train ext 12) Les MOTS et les FORMULATIONS en 5 langues (données de langue, comme src/i18n/) : bloc <reponse-acheteur-langues>,
 // recopié lui aussi tel quel dans background.js, juste avant <reponse-acheteur-regle> (node scripts/audit-reponse-acheteur.cjs --recopie).
 import { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS, RAC_RESUME } from './i18n/reponsesAcheteurLangues.js';
+// (train ext 14) SON RÉGLAGE (constantes, raReglage, raEviter) : bloc <reponse-acheteur-reglage> de src/reponseAcheteurReglage.js, recopié
+// lui aussi avant la règle — léger, pour que l'app le lise au démarrage sans charger toute la règle.
+import { RAC_PROFILS, RAC_STYLES, RAC_LANGUES, RAC_TOURS_DEFAUT, RAC_TOURS_MIN, RAC_TOURS_MAX, RAC_PCT_DEFAUT, RAC_TEXTE_MAX, raEnt, raReglage, raEviter, RAC_EVITER_SEUIL, RAC_EVITER_MIN_AVIS, RAC_EVITER_PARDON_MAX } from './reponseAcheteurReglage.js';
 // <reponse-acheteur-regle> — la RÈGLE, recopiée telle quelle dans background.js (node scripts/audit-reponse-acheteur.cjs --recopie).
-const RAC_PROFILS = ['gentil', 'ecoute', 'questions', 'ferme', 'court'];
-const RAC_STYLES = ['souple', 'equilibre', 'ferme'];
-const RAC_LANGUES = ['fr', 'en', 'es', 'it', 'de'];
-const RAC_TOURS_DEFAUT = 3, RAC_TOURS_MIN = 1, RAC_TOURS_MAX = 8, RAC_PCT_DEFAUT = 10, RAC_TEXTE_MAX = 500;
-const raEnt = (v, a, b, d) => { const n = Number(v); return Number.isInteger(n) && n >= a && n <= b ? n : d; };
-// SON réglage, PAR COMPTE (section `repondreAcheteurs` de `vinted_bleam`). ÉTEINT par défaut ; allumé = il agit (22 déc., autonomie) ; l'ESSAI est facultatif (rien ne part,
-// le journal dit « j'aurais envoyé ») ; passer en réel = SA confirmation (reglageAutoNormalise).
-function raReglage(o) {
-  const x = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
-  return {
-    actif: x.actif === true,
-    // (22 déc., décision de Julien : « elle doit tout faire toute seule ») : allumé = il agit pour de vrai ; « Essayer sans
-    // envoyer » est un interrupteur FACULTATIF, éteint par défaut.
-    essai: x.essai === true,
-    // (22 déc., Julien) LA LANGUE : par défaut celle de VRM du VENDEUR ; « S'adapter à la langue de l'acheteur » (éteint par
-    // défaut) ⇒ celle détectée SÛREMENT sur son message, sinon celle du vendeur.
-    langueAcheteur: x.langueAcheteur === true,
-    profil: RAC_PROFILS.includes(x.profil) ? x.profil : 'gentil',
-    style: RAC_STYLES.includes(x.style) ? x.style : 'equilibre',
-    tours: raEnt(x.tours, RAC_TOURS_MIN, RAC_TOURS_MAX, RAC_TOURS_DEFAUT),
-    allumeAt: Number.isFinite(Number(x.allumeAt)) && Number(x.allumeAt) > 0 ? Number(x.allumeAt) : null,
-    eviter: raEviter(x.eviter),
-  };
-}
-// ACHETEURS À ÉVITER (Julien, 22 déc.) : ALLUMÉ par défaut (il ne fait qu'empêcher une offre automatique) ; seuil de note
-// 4,0/5 avec au moins 3 avis ; `pardon` = SA liste « Ne plus éviter » (id Vinted ⇒ date), bornée.
-const RAC_EVITER_SEUIL = 4.0, RAC_EVITER_MIN_AVIS = 3, RAC_EVITER_PARDON_MAX = 200;
-function raEviter(x) {
-  const v = x && typeof x === 'object' && !Array.isArray(x) ? x : {};
-  const s0 = Number(v.seuil), m0 = Number(v.minAvis);
-  const p = v.pardon && typeof v.pardon === 'object' && !Array.isArray(v.pardon) ? v.pardon : {};
-  const pardon = Object.fromEntries(Object.keys(p).filter((k) => /^\d{1,20}$/.test(k) && Number(p[k]) > 0).slice(0, RAC_EVITER_PARDON_MAX).map((k) => [k, Number(p[k])]));
-  return { actif: v.actif !== false, seuil: Number.isFinite(s0) && s0 >= 1 && s0 <= 5 ? Math.round(s0 * 10) / 10 : RAC_EVITER_SEUIL,
-    minAvis: Number.isInteger(m0) && m0 >= 1 && m0 <= 100 ? m0 : RAC_EVITER_MIN_AVIS, pardon };
-}
 // La décision pour UN acheteur (identité exacte : son id) : { raison: 'eviter_litige' | 'eviter_note', note } ou null.
 // Note non lue (null) ⇒ null : on ne bloque pas.
 function eviterDecision({ opp, note, litige, R }) {
@@ -177,8 +145,8 @@ function raFaits(a) {
 // LE TYPE de la question en attente (priorité : risque, lot, négociation, puis ce qui se répond).
 // (train ext 12) Les mots par langue (src/i18n/reponsesAcheteurLangues.js) mis à plat, plus les mots SANS langue (marques, « cm »).
 const racMots = (parLangue, communs) => [...new Set([].concat(...RAC_LANGUES.map((l) => (parLangue && parLangue[l]) || []), communs || []))];
-const RAC_MOTS_REMISE = racMots(RAC_MOTS_REMISE_L);
-const RAC_MOTS_MESURES = racMots(RAC_MOTS_MESURES_L, ['cm']);
+const RAC_MOTS_REMISE = /*#__PURE__*/ racMots(RAC_MOTS_REMISE_L);
+const RAC_MOTS_MESURES = /*#__PURE__*/ racMots(RAC_MOTS_MESURES_L, ['cm']);
 // (22 déc. soir) Une question de MESURE ou de TAILLE n'est JAMAIS une négociation (5 langues) : « combien / cuánto / quanto /
 // how much / wie viel » s'y rapportent à la mesure, pas au prix — sauf un vrai mot de remise ou un montant en euros écrit.
 function raQuestionMesure(q, n, cats) {
@@ -328,12 +296,12 @@ function raTexteIA(o) {
   return t || null;
 }
 // ── LE FILTRE DE SORTIE ── { ok: true } ou { ok: false, raison }.
-const RAC_HORS_VINTED = racMots(RAC_HORS_VINTED_L, ['paypal', 'lydia', 'iban', 'western union', 'revolut', 'wise', 'whatsapp', 'whats app', 'telegram', 'snapchat', 'snap', 'instagram', 'insta', 'messenger', 'sms', 'gmail', 'hotmail', 'e mail', 'email', 'mail', 'leboncoin', 'ebay']);
-const RAC_DELAIS = racMots(RAC_DELAIS_L);
-const RAC_ETATS = racMots(RAC_ETATS_L);
-const RAC_AUTH = racMots(RAC_AUTH_L);
+const RAC_HORS_VINTED = /*#__PURE__*/ racMots(RAC_HORS_VINTED_L, ['paypal', 'lydia', 'iban', 'western union', 'revolut', 'wise', 'whatsapp', 'whats app', 'telegram', 'snapchat', 'snap', 'instagram', 'insta', 'messenger', 'sms', 'gmail', 'hotmail', 'e mail', 'email', 'mail', 'leboncoin', 'ebay']);
+const RAC_DELAIS = /*#__PURE__*/ racMots(RAC_DELAIS_L);
+const RAC_ETATS = /*#__PURE__*/ racMots(RAC_ETATS_L);
+const RAC_AUTH = /*#__PURE__*/ racMots(RAC_AUTH_L);
 // (revue du 22 déc.) La COUPE : jamais affirmée si l'annonce ne l'écrit pas (« taille grand », « true to size »…).
-const RAC_COUPE = racMots(RAC_COUPE_L);
+const RAC_COUPE = /*#__PURE__*/ racMots(RAC_COUPE_L);
 const montantCQ = (plan) => { const a = plan && plan.action; return (a && Number(a.prixC) > 0) || (plan && Number(plan.montantC) > 0); };
 const raNombres = (s) => (String(s || '').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(',', '.'))).filter((x) => Number.isFinite(x));
 function raFiltre(texte, { faits, plan, question, pseudo, regles } = {}) {

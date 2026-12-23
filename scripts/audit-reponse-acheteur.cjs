@@ -26,10 +26,13 @@ const bloc = (t, a = DEB, b = FIN) => { const i = t.indexOf(a), j = t.indexOf(b)
 // (22 déc., train ext 12) Les mots et formulations en 5 langues : bloc <reponse-acheteur-langues> (src/i18n/), recopié lui aussi, avant la règle.
 const F_LANGUES = path.join(R, 'src/i18n/reponsesAcheteurLangues.js');
 const DEB_L = '// <reponse-acheteur-langues>', FIN_L = '// </reponse-acheteur-langues>';
+// (train ext 14) SON réglage : bloc <reponse-acheteur-reglage> (src/reponseAcheteurReglage.js), recopié lui aussi, avant la règle.
+const F_REGLAGE = path.join(R, 'src/reponseAcheteurReglage.js'), DEB_G = '// <reponse-acheteur-reglage>', FIN_G = '// </reponse-acheteur-reglage>';
 if (process.argv.includes('--recopie')) {
   const b = bloc(fs.readFileSync(F_SRC, 'utf8')), bl = bloc(fs.readFileSync(F_LANGUES, 'utf8'), DEB_L, FIN_L); let bg = fs.readFileSync(F_BG, 'utf8'); const vieux = bloc(bg), vieuxL = bloc(bg, DEB_L, FIN_L);
   if (!b || !vieux || !bl || !vieuxL) { console.log('❌ bloc introuvable'); process.exit(1); }
   bg = bg.replace(vieuxL, () => bl); bg = bg.replace(bloc(bg), () => b);
+  const bgR = bloc(fs.readFileSync(F_REGLAGE, 'utf8'), DEB_G, FIN_G), vieuxR = bloc(bg, DEB_G, FIN_G); if (!bgR || !vieuxR) { console.log('❌ bloc <reponse-acheteur-reglage> introuvable'); process.exit(1); } bg = bg.replace(vieuxR, () => bgR);
   fs.writeFileSync(F_BG, bg); console.log('✅ blocs <reponse-acheteur-langues> <reponse-acheteur-regle> recopiés dans background.js'); process.exit(0);
 }
 const argSrc = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? path.resolve(process.argv[i + 1]) : F_BG; })();
@@ -38,7 +41,7 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d ? '  → ' + String(d).slice(0, 500) : '')); } };
 const ctx0 = {};
 try {
-  vm.runInNewContext([bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG, '// <agent-vrm-regle>', '// </agent-vrm-regle>'), bloc(BG, DEB_L, FIN_L), bloc(BG),
+  vm.runInNewContext([bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG, '// <agent-vrm-regle>', '// </agent-vrm-regle>'), bloc(BG, DEB_L, FIN_L), bloc(BG, DEB_G, FIN_G), bloc(BG),
     ';globalThis.__L = { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS };globalThis.__f = { raReglage, raPlancher, raMarches, raNegocier, raLireMontant, raMontantRetenu, raFaits, raType, raDecider, raFiltre, raModele, raVariantes, raPrompt, raEuros };'].join('\n'), ctx0);
 } catch (e) { console.log('❌ R0 bloc absent ou cassé : ' + e.message); process.exit(1); }
 const F = ctx0.__f;
@@ -59,7 +62,7 @@ const F = ctx0.__f;
   for (const [c, o] of Object.entries(Lx.RAC_CORPS || {})) langues('RAC_CORPS.' + c, o, false);
   dit(!fautes.length && Object.keys(Lx.RAC_CORPS || {}).length >= 10 && Object.keys(Lx.RAC_FIN || {}).length >= 5, 'R0b les données de langue : fr, en, es, it, de partout, complètes, même forme', fautes.join(' · '));
 }
-dit(argSrc !== F_BG || (bloc(fs.readFileSync(F_SRC, 'utf8')) === bloc(BG) && bloc(fs.readFileSync(F_LANGUES, 'utf8'), DEB_L, FIN_L) === bloc(BG, DEB_L, FIN_L)), 'R1 les deux copies des blocs (règle, langues) sont identiques');
+dit(argSrc !== F_BG || (bloc(fs.readFileSync(F_SRC, 'utf8')) === bloc(BG) && bloc(fs.readFileSync(F_LANGUES, 'utf8'), DEB_L, FIN_L) === bloc(BG, DEB_L, FIN_L) && !!bloc(BG, DEB_G, FIN_G) && bloc(fs.readFileSync(F_REGLAGE, 'utf8'), DEB_G, FIN_G) === bloc(BG, DEB_G, FIN_G)), 'R1 les deux copies des blocs (règle, langues, réglage) sont identiques');
 
 // ── R2 : les marches ──
 const m4 = F.raMarches({ prixC: 6000, plancherC: 4500, tours: 4 });
@@ -273,7 +276,9 @@ function prouver() {
     variete: ["  const pool = neufs.length ? neufs : l;", '  const pool = l;'],
     eteint: ["if (!B || !B.repondreAcheteurs || B.repondreAcheteurs.actif !== true) return 0;", 'if (!B) return 0;'],
     essai: [["    if (essai) return 0;                                                                    // « Essayer sans envoyer » : rien ne part", ''], ["etat: essai ? 'essai' : 'prevu'", "etat: 'prevu'"]],
-    uneFois: [["      if (plan.geste === 'rien' || !plan.cle || connus.has('r:' + plan.cle)) continue;", "      if (plan.geste === 'rien' || !plan.cle) continue;"], ["  if (rep.has(cle)) return { geste: 'rien', raison: 'deja_repondu', cle };", '']],
+    uneFois: [["      if (plan.geste === 'rien' || !plan.cle || connus.has('r:' + plan.cle)) continue;", "      if (plan.geste === 'rien' || !plan.cle) continue;"], ["  if (rep.has(cle)) return { geste: 'rien', raison: 'deja_repondu', cle };", ''],
+      // (train ext 14) la 3e garde, celle du journal (une entrée par message, `nouveau`) : retirée elle aussi, sinon la mutation ne prouve rien
+      ["      if (!si && e.nouveau) { refuse = true; return undefined; }", '']],
     captcha: ["{ const sc = await secuGeste('vinted', uid, du.sorte === 'nego' ? 'offre' : 'message', 'auto'); if (sc) {", "{ const sc = null; if (sc) {"],
     questionNombre: ["concat(montantCQ(plan) ? [] : raNombres(question))", "concat(raNombres(question))"],
     coupe: ["  for (const w of RAC_COUPE) if (rrContient(n, w) && !rrContient(source, w)) return { ok: false, raison: 'coupe_inventee' };", ''],

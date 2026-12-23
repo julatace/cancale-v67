@@ -51703,7 +51703,7 @@ const RAC_RESUME = {
   de: { mesures: 'Maße für {t} gefragt: gib sie einmal an, ich merke sie mir', sujet: 'Thema: {s}', offres: 'gemachte Angebote: {l}', dernier: 'zuletzt genannter Preis: {m}', manque: 'es fehlt: {m}', raisons: { lot: 'ein Paket', litige: 'ein Streitfall', retour: 'eine Rückgabe', info_absente: 'eine Frage ohne Antwort in der Anzeige', garde: 'die Preisgarde hat abgelehnt', dernier_refuse: 'dein letzter Preis abgelehnt', agressif: 'eine aggressive Nachricht', eviter_litige: 'vorsichtiger Käufer: früherer Streitfall', eviter_note: 'vorsichtiger Käufer: Bewertung {n}/5' } },
 };
 // </reponse-acheteur-langues>
-// <reponse-acheteur-regle> — la RÈGLE, recopiée telle quelle dans background.js (node scripts/audit-reponse-acheteur.cjs --recopie).
+// <reponse-acheteur-reglage>
 const RAC_PROFILS = ['gentil', 'ecoute', 'questions', 'ferme', 'court'];
 const RAC_STYLES = ['souple', 'equilibre', 'ferme'];
 const RAC_LANGUES = ['fr', 'en', 'es', 'it', 'de'];
@@ -51739,6 +51739,8 @@ function raEviter(x) {
   return { actif: v.actif !== false, seuil: Number.isFinite(s0) && s0 >= 1 && s0 <= 5 ? Math.round(s0 * 10) / 10 : RAC_EVITER_SEUIL,
     minAvis: Number.isInteger(m0) && m0 >= 1 && m0 <= 100 ? m0 : RAC_EVITER_MIN_AVIS, pardon };
 }
+// </reponse-acheteur-reglage>
+// <reponse-acheteur-regle> — la RÈGLE, recopiée telle quelle dans background.js (node scripts/audit-reponse-acheteur.cjs --recopie).
 // La décision pour UN acheteur (identité exacte : son id) : { raison: 'eviter_litige' | 'eviter_note', note } ou null.
 // Note non lue (null) ⇒ null : on ne bloque pas.
 function eviterDecision({ opp, note, litige, R }) {
@@ -51850,8 +51852,8 @@ function raFaits(a) {
 // LE TYPE de la question en attente (priorité : risque, lot, négociation, puis ce qui se répond).
 // (train ext 12) Les mots par langue (src/i18n/reponsesAcheteurLangues.js) mis à plat, plus les mots SANS langue (marques, « cm »).
 const racMots = (parLangue, communs) => [...new Set([].concat(...RAC_LANGUES.map((l) => (parLangue && parLangue[l]) || []), communs || []))];
-const RAC_MOTS_REMISE = racMots(RAC_MOTS_REMISE_L);
-const RAC_MOTS_MESURES = racMots(RAC_MOTS_MESURES_L, ['cm']);
+const RAC_MOTS_REMISE = /*#__PURE__*/ racMots(RAC_MOTS_REMISE_L);
+const RAC_MOTS_MESURES = /*#__PURE__*/ racMots(RAC_MOTS_MESURES_L, ['cm']);
 // (22 déc. soir) Une question de MESURE ou de TAILLE n'est JAMAIS une négociation (5 langues) : « combien / cuánto / quanto /
 // how much / wie viel » s'y rapportent à la mesure, pas au prix — sauf un vrai mot de remise ou un montant en euros écrit.
 function raQuestionMesure(q, n, cats) {
@@ -52001,12 +52003,12 @@ function raTexteIA(o) {
   return t || null;
 }
 // ── LE FILTRE DE SORTIE ── { ok: true } ou { ok: false, raison }.
-const RAC_HORS_VINTED = racMots(RAC_HORS_VINTED_L, ['paypal', 'lydia', 'iban', 'western union', 'revolut', 'wise', 'whatsapp', 'whats app', 'telegram', 'snapchat', 'snap', 'instagram', 'insta', 'messenger', 'sms', 'gmail', 'hotmail', 'e mail', 'email', 'mail', 'leboncoin', 'ebay']);
-const RAC_DELAIS = racMots(RAC_DELAIS_L);
-const RAC_ETATS = racMots(RAC_ETATS_L);
-const RAC_AUTH = racMots(RAC_AUTH_L);
+const RAC_HORS_VINTED = /*#__PURE__*/ racMots(RAC_HORS_VINTED_L, ['paypal', 'lydia', 'iban', 'western union', 'revolut', 'wise', 'whatsapp', 'whats app', 'telegram', 'snapchat', 'snap', 'instagram', 'insta', 'messenger', 'sms', 'gmail', 'hotmail', 'e mail', 'email', 'mail', 'leboncoin', 'ebay']);
+const RAC_DELAIS = /*#__PURE__*/ racMots(RAC_DELAIS_L);
+const RAC_ETATS = /*#__PURE__*/ racMots(RAC_ETATS_L);
+const RAC_AUTH = /*#__PURE__*/ racMots(RAC_AUTH_L);
 // (revue du 22 déc.) La COUPE : jamais affirmée si l'annonce ne l'écrit pas (« taille grand », « true to size »…).
-const RAC_COUPE = racMots(RAC_COUPE_L);
+const RAC_COUPE = /*#__PURE__*/ racMots(RAC_COUPE_L);
 const montantCQ = (plan) => { const a = plan && plan.action; return (a && Number(a.prixC) > 0) || (plan && Number(plan.montantC) > 0); };
 const raNombres = (s) => (String(s || '').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => Number(x.replace(',', '.'))).filter((x) => Number.isFinite(x));
 function raFiltre(texte, { faits, plan, question, pseudo, regles } = {}) {
