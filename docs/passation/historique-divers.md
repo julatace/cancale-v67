@@ -4504,3 +4504,13 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 7, fusion d'affiliation, taille)
 - **23 déc. · Une question qui s'ouvre d'elle-même : UNE fois par sujet, quelle que soit la réponse, rangée dans le nuage (`src/questionsPosees.js`) ; « Compte pro détecté » relu dans le nuage, texte selon le pays lu du compte, relier dans Paramètres du compte ; Orion : 12 pays en euros hors de son manifeste** · `2026-12-23-questions-une-fois-orion.md` · geste : Orion, supprimer l'ancienne VRM puis installer la prochaine ; sinon les paquets de diagnostic.
+### Retenu le 11 octobre (déplacé de CLAUDE.md §3 le 23 déc., tel quel)
+
+**Retenu le 11 octobre (à construire, plusieurs faits depuis — voir « État actuel »)** :
+prix d'achat au numérotage · double vente app fermée · rappel URSSAF · fiche
+« republier » · app plus rapide · page « tout va bien ? » · codes de retrait hors ligne
+· rappel la veille au soir · fiche prête à l'arrivée d'un achat · plan des paires qui
+dorment · bénéfice réel · récap comptable · réponses rapides · double vérification ·
+achats à vérifier avant la date limite · retour → stock · favoris sans vente · boost
+rentable ? · compte qui vend le mieux · ce qui part vite · studio photo + détourage ·
+saisie vocale · traduction des messages · mode équipe — les fonctions payantes selon §2.9.

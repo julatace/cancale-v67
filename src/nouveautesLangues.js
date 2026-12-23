@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'parcours-premiers-gestes': {
+    en: ['Your first actions, guided step by step', 'Each step ticks itself, plus what VRM did.'],
+    es: ['Tus primeros gestos, guiados paso a paso', 'Cada gesto se marca solo, y lo que hizo VRM.'],
+    it: ['I tuoi primi gesti, guidati passo passo', 'Ogni gesto si spunta da solo, e cosa ha fatto VRM.'],
+    de: ['Deine ersten Schritte, Schritt für Schritt', 'Jeder Schritt hakt sich ab, dazu was VRM tat.'],
+  },
   'parrainage-iban-code': {
     en: ['Referrals: your IBAN, your code', 'Transfer from €50, one link per network.'],
     es: ['Referidos: tu IBAN, tu código', 'Transferencia desde 50 €, un enlace por red.'],

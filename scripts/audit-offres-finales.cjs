@@ -183,6 +183,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     if (u.includes('/rest/v1/comptes_offre?')) return base.muet ? rep(500, { message: 'muet' }) : rep(200, base.places.map((c, i) => ({ compte: c, rang: i + 1 })));
     if (u.includes('/rpc/vrm_quota_prendre')) return rep(200, 1);
     if (u.includes('/rest/v1/quotas_gratuits')) return rep(200, []);
+    // (23 déc., audit-compte-vinted-unique) le registre des comptes Vinted : aucun n'est relié à un autre compte VRM.
+    if (u.includes('/rest/v1/vinted_accounts?vinted_user_id=')) return rep(200, []);
     return rep(404, {});
   };
   process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || 'cle-de-service-du-banc';

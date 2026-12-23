@@ -177,7 +177,8 @@ import { placesOffreDe, libererPlace, quotasSimules } from './_lib/offres-serveu
 import { vueDemandee, appliquerVoirComme, ligneSimulee, MESSAGE_REFUS_VOIR_COMME } from './_lib/voir-comme.js';   // (23 déc.) « Voir comme », propriétaire seul   // (21 déc., premier lancement) libérer la place d'un compte Vinted
 import { reponseLiberation } from './_lib/places-offre.js';
 import { routeLecturePonctuelle } from './_lib/lecture-ponctuelle.js';   // (22 déc.) Gratuit : mis à jour seulement à l'ouverture
-import { planServeur, routePermis, routeEssaiSansCarte, quotasDe, comptesOffreDe, remiseLancement, placesLancement, couponBienvenue, remisePremierPaiement, PLACES_LANCEMENT, REMISE_LANCEMENT_POURCENT, PLACES_PREMIERS, REMISE_PREMIERS_POURCENT } from './_lib/offres-serveur.js';
+import { lireEssaiSansCarte, planServeur, routePermis, routeEssaiSansCarte, quotasDe, comptesOffreDe, remiseLancement, placesLancement, couponBienvenue, remisePremierPaiement, PLACES_LANCEMENT, REMISE_LANCEMENT_POURCENT, PLACES_PREMIERS, REMISE_PREMIERS_POURCENT } from './_lib/offres-serveur.js';
+import { routeParcours } from './_lib/parcours-essai.js';   // (23 déc., accueil-parcours) le parcours de démarrage : son état, une fois, au serveur
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
 import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
@@ -240,7 +241,7 @@ const repondre = (res, code, corps) => { res.status(code).json(corps); };
 // su (lecture ratée), `null` = aucune ligne, sinon la ligne.
 async function ligneDe(req) {
   try {
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?select=statut,client_stripe,abonnement_stripe,fin_periode,annule_fin_periode,mode_test&limit=1`, {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?select=statut,plan,client_stripe,abonnement_stripe,fin_periode,annule_fin_periode,mode_test&limit=1`, {
       headers: { apikey: ANON, Authorization: `Bearer ${jetonDe(req)}` },
     });
     if (!r.ok) return undefined;
@@ -1079,7 +1080,8 @@ async function abonnement(req, res) {
   // Essai gratuit encore disponible ? Jamais si propriétaire ou déjà abonné ;
   // `null` d'éligibilité ⇒ false (on n'annonce pas un essai qu'on ne pourrait
   // pas honorer). Une seule fois par e-mail ET par compte Vinted.
-  const dejaAbo = !!(ligne && (abonnementActif(ligne.statut) || ligne.statut === STATUT_EN_PAUSE));   // (23 déc.) en pause : toujours abonné, pas d'essai
+  // (23 déc., accueil-parcours) L'abonné Extension en règle a droit à SON essai de Tout VRM (offres-serveur.js, routeEssaiSansCarte) ; en pause : toujours abonné.
+  const dejaAbo = !!(ligne && (abonnementActif(ligne.statut) || ligne.statut === STATUT_EN_PAUSE)) && !(String(ligne.statut || '') === 'active' && (lu ? lu.plan : ligne.plan) === 'extension');
   // (20 déc., Julien : « 3 jours gratuits pour les 15 et 20 euros, sans engagement et sans carte bancaire ») L'essai est
   // désormais SANS CARTE (route `essai-sans-carte`, api/_lib/offres-serveur.js) : il ne dépend plus de Stripe. Disponible
   // seulement si AUCUN essai n'est rangé pour ce compte (table lue : `null`) et que l'e-mail et ses comptes Vinted n'en
@@ -3025,6 +3027,8 @@ export default async function handler(req, res) {
   if (mode === 'commande-etat') return m === 'POST' ? routeCommandeEtat(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'lignes-geste') return m === 'POST' ? routeLignesGeste(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) les lignes de travail d'un geste, Gratuit et Extension
   if (mode === 'lecture-ponctuelle') return m === 'POST' ? routeLecturePonctuelle(req, res, { utilisateurDe, accesDe, planDe: (id, acc) => planServeur(id, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, simule: acc.voirComme }) }) : repondre(res, 405, { erreur: 'POST seulement' });   // (22 déc.) la fenêtre de lecture du Gratuit, sa dernière utilisation
+  // (23 déc., accueil-parcours) GET/POST /api/compte?mode=parcours — l'état du parcours de démarrage (api/_lib/parcours-essai.js).
+  if (mode === 'parcours') return (m === 'GET' || m === 'POST') ? routeParcours(req, res, m === 'POST' ? await lireCorpsJson(req) : null, { utilisateurDe, essaiDe: lireEssaiSansCarte }) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'essai-sans-carte') return m === 'POST' ? routeEssaiSansCarte(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, ligneDe, lireVintedIds, essaiDejaUtilise, enregistrerEssai }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'liberer-place') return m === 'POST' ? routeLibererPlace(req, res) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) migration 065
   if (mode === 'changer-plan') return m === 'POST' ? changerPlan(req, res) : repondre(res, 405, { erreur: 'POST seulement' });

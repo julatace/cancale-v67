@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., accueil-parcours) Le parcours de démarrage : les premiers gestes de l'essai ajoutés à Premiers pas (src/parcoursEssai/).
+  { id: 'parcours-premiers-gestes', date: '2026-12-23', titre: 'Tes premiers gestes, guidés pas à pas', phrase: 'Chaque geste coché seul, et ce que VRM a fait.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-pe-gestes]' },
   // (23 déc., offres détaillées) Julien : « tu peux pas mettre Kops dans les propositions… un détail énorme… un comparatif ».
   { id: 'offres-comparatif', date: '2026-12-23', titre: 'Les offres, comparées ligne par ligne', phrase: 'Chaque automatisation, la compta, l’IA, côte à côte.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., international-ebay) Julien : « un Allemand pourra utiliser VRM avec la fiscalité allemande, un Américain pareil ? »

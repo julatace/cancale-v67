@@ -1000,6 +1000,8 @@ const EcranAdministration = lazySur(() => import('./admin/EcranAdministration.js
 const CarteMesSites = aLaDemandeDiscret(() => import('./mesSites/MesSites.jsx').then((m) => ({ default: m.CarteMesSites })));
 const SiteARelier = lazySur(() => import('./mesSites/MesSites.jsx').then((m) => ({ default: m.SiteARelier })));
 const CartePremiersPas = aLaDemandeDiscret(() => import('./premiersPas/PremiersPas.jsx').then((m) => ({ default: m.CartePremiersPas })));
+// (23 déc., accueil-parcours) L'écran de fin d'essai, une fois (src/parcoursEssai/PremiersGestes.jsx) : lu seulement pour un compte qui n'est pas le propriétaire.
+const FinEssai = aLaDemandeDiscret(() => import('./parcoursEssai/PremiersGestes.jsx').then((m) => ({ default: m.FinEssai })));
 const EcranADistance = lazySur(() => import('./aDistance/EcranADistance.jsx'));
 const EcranServeur = lazySur(() => import('./serveur/EcranServeur.jsx'));   // (28 nov., ext. 5.469 `serveur`) « Ordinateur serveur » : une ligne par compte de l'ordinateur allumé   // (22 nov., ext. 5.436 `adistance`) « Mes comptes » : tes comptes à distance, ton ordinateur exécute   // (19 nov., demande H) LE seul endroit « Extension »   // (11 nov., ext. 5.350) « Vinted a masqué / fait disparaître / limite »
 // ⟦→ ecrans/Feuilles2.jsx #1⟧
@@ -22013,7 +22015,7 @@ function GuideDemarrageApp(props) {
 // (15 déc., premier-jour) La carte « Premiers pas » sur Aujourd'hui quand des comptes sont reliés (la grille v4 ne pose pas `haut`) :
 // en bas de l'écran. Elle ne lit rien pour Julien, un compte d'avant ou une carte fermée (src/premiersPas/PremiersPas.jsx).
 function CartePremiersPasApp({ comptes, comptesLus }) {
-  return <CartePremiersPas comptesVinted={comptesLus ? comptes : undefined}/>;
+  return <><CartePremiersPas comptesVinted={comptesLus ? comptes : undefined}/><FinEssai/></>;
 }
 // (17 déc., brancher-sites) L'entrée discrète « Relie tes sites » d'Aujourd'hui (src/mesSites/MesSites.jsx) : son « × » la ferme pour de bon.
 function CarteMesSitesApp({ comptes, comptesLus }) {

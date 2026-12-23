@@ -145,14 +145,7 @@ messages sans réponse depuis 24 h ; rappel des évaluations à laisser ; sauveg
 hebdomadaire envoyée chez lui ; widget iPhone enrichi ; badge « bonne affaire » ;
 saisonnalité (⚠️ 22 déc. : LEVÉ pour le robot seul — un conseil mesuré sur SES ventes, `saisonDe` : ≥ 15 ventes, ≥ 1 an, écart ≥ 60 %) ; photo d'étiquette → fiche ; acheteurs fidèles (sauf fiche eBay, §3).
 
-**Retenu le 11 octobre (à construire, plusieurs faits depuis — voir « État actuel »)** :
-prix d'achat au numérotage · double vente app fermée · rappel URSSAF · fiche
-« republier » · app plus rapide · page « tout va bien ? » · codes de retrait hors ligne
-· rappel la veille au soir · fiche prête à l'arrivée d'un achat · plan des paires qui
-dorment · bénéfice réel · récap comptable · réponses rapides · double vérification ·
-achats à vérifier avant la date limite · retour → stock · favoris sans vente · boost
-rentable ? · compte qui vend le mieux · ce qui part vite · studio photo + détourage ·
-saisie vocale · traduction des messages · mode équipe — les fonctions payantes selon §2.9.
+**Retenu le 11 octobre** : la liste, déplacée telle quelle dans `historique-divers.md` (fin, « Retenu le 11 octobre »).
 
 **Ce qui EST autorisé et automatique** : générer un bordereau et récupérer son PDF, et
 toute **lecture** sur ses propres données.
@@ -466,6 +459,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · Accueil + parcours de démarrage (« un seul parcours », Premiers pas + 5 premiers gestes, état au serveur `mode=parcours`, fin d'essai une fois) ; un compte Vinted = un compte VRM à la porte des gestes (quotas aussi par compte Vinted) ; l'abonné Extension peut essayer Tout VRM 3 j, retour seul à l'Extension** · `2026-12-23-accueil-parcours.md` · geste : aucun.
 - **23 déc. · Leboncoin et Vestiaire « Arrive bientôt », bouton gardé** · §3 · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
