@@ -30,3 +30,14 @@ dist.*
 
 # Clés privées (ex. la clé qui signe les recettes de lecture, scripts/recettes-signer.cjs) : JAMAIS dans le dépôt public.
 *.pem
+
+# (23 déc., train ext 16) Les dossiers TEMPORAIRES des audits par mutation, créés DANS le dépôt (pour que react et les
+# imports se résolvent) : jamais commités. Le 23 déc., `.agir-boutons-mut-Goz2XP/` (4 319 fichiers) est monté par erreur
+# dans la #2413. `audit-arbre-sans-mutation` refuse un tel dossier dans l'arbre suivi et vérifie que cette liste les couvre.
+.*-mut-*/
+.mut-*/
+.mutation-*/
+.audit-pause-*/
+.vrm-pp-pur-*/
+.banc-envoi-*/
+.cles-*/

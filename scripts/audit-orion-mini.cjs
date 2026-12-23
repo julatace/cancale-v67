@@ -259,8 +259,18 @@ function fondAvant() {
       //   `ext_appareil_` de plus). Hors cette écriture et ce champ, tout doit rester identique.
       const vigieB = !/\bvigieObserver\b/.test(fs.readFileSync(AVANT, 'utf8')) && Object.values((b.store.vrmVigie && b.store.vrmVigie.e) || {}).some((x) => x && x.dit);
       const ecrituresB = () => { const l = JSON.parse(ecritures(b)); if (vigieB) { const k = l.map((x) => JSON.stringify(x)).lastIndexOf('["ext_appareil_<id>"]'); if (k >= 0) l.splice(k, 1); } return JSON.stringify(l); };
-      const lignesB = () => (vigieB ? lignesBase({ lignes: Object.fromEntries(Object.entries(b.lignes).map(([k, v]) => [k, /^ext_appareil_/.test(k) && v && typeof v === 'object' ? (({ vc, ...r }) => r)(v) : v])) }) : lignesBase(b));
-      dit(a.j.posts.length > 0 && attendu === ecrituresB(), `T5 ${nom} : hors coffre, les mêmes écritures envoyées à la base (${b.j.posts.length}), même ordre`, `${attendu} ≠ ${ecrituresB()}`);
+      const lignesB0 = () => (vigieB ? lignesBase({ lignes: Object.fromEntries(Object.entries(b.lignes).map(([k, v]) => [k, /^ext_appareil_/.test(k) && v && typeof v === 'object' ? (({ vc, ...r }) => r)(v) : v])) }) : lignesBase(b));
+      const lignesB = () => { const j = lignesB0(); if (!formeB) return j; return JSON.stringify(JSON.parse(j).map((x) => (Array.isArray(x) && /^ext_appareil_/.test(String(x[0])) && x[1] && Array.isArray(x[1].vc) ? [x[0], Object.assign({}, x[1], { vc: x[1].vc.map(({ f, ...r }) => r) })] : x))); };
+      // 23 déc. (train ext 16, ext-solide 5.774 `formeporte`) : chaque changement de forme vu par la vigie porte sa famille (`f`)
+      //   dans la fiche du navigateur, et la fiche part dès qu'il est vu. TANT QUE le fond d'avant ne le fait pas (pas de
+      //   `SOLIDE_FONCTIONS`) : la fiche du navigateur (`ext_appareil_`) peut partir plus tôt — elle est comparée par son NOMBRE
+      //   d'écritures, toutes les autres dans leur ordre exact — et le champ `f` des changements est retiré avant de comparer
+      //   la base. Rien d'autre ; une fois `formeporte` dans origin/main, la comparaison stricte reprend seule.
+      const formeB = !/\bSOLIDE_FONCTIONS\b/.test(fs.readFileSync(AVANT, 'utf8')) && /\bSOLIDE_FONCTIONS\b/.test(fs.readFileSync(SRC, 'utf8'));
+      const APP = '["ext_appareil_<id>"]';
+      const sansFiche = (j) => { const l = JSON.parse(j).map((x) => JSON.stringify(x)); return JSON.stringify([l.filter((x) => x !== APP), l.filter((x) => x === APP).length]); };
+      const egalOrdre = formeB ? sansFiche(attendu) === sansFiche(ecrituresB()) : attendu === ecrituresB();
+      dit(a.j.posts.length > 0 && egalOrdre, `T5 ${nom} : hors coffre, les mêmes écritures envoyées à la base (${b.j.posts.length}), même ordre`, `${attendu} ≠ ${ecrituresB()}`);
       if (process.env.MINI_DEBUG) { const A = JSON.parse(lignesBase(a)), B = JSON.parse(lignesBase(b)); for (let i = 0; i < Math.max(A.length, B.length); i++) if (JSON.stringify(A[i]) !== JSON.stringify(B[i])) console.log('   diff', (A[i] || [])[0], (B[i] || [])[0], JSON.stringify(A[i]).slice(0, 300), '\n   ', JSON.stringify(B[i]).slice(0, 300)); }
       const sansJaugeLecture = (x) => (orion && !/\bgardeRelectureDressing\b/.test(fs.readFileSync(AVANT, 'utf8')) && /\bgardeRelectureDressing\b/.test(fs.readFileSync(SRC, 'utf8')) && !Object.keys(b.lignes).some((k) => /^actions_compte_/.test(k)) ? JSON.stringify(JSON.parse(x).filter((r) => !/^actions_compte_/.test(r[0]))) : x);
       dit(sansJaugeLecture(lignesBase(a)) === lignesB(), `T5 ${nom} : hors coffre, la base finale est la même (annonces, ventes, bordereau, journal…)`);

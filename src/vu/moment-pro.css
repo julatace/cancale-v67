@@ -1,0 +1,21 @@
+/* (22 déc.) « Compte pro détecté » (src/vu/MomentPro.jsx) — un moment rare : l'avatar entre, le badge « Pro » se pose, les lignes
+   suivent. Transform et opacité seulement ; mouvement réduit = fondus. */
+.vrm-mpro { --mpro-ease: cubic-bezier(0.23, 1, 0.32, 1); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 16px 16px; text-align: center; }
+.vrm-mpro-avatars { display: flex; gap: 14px; justify-content: center; padding-top: 4px; }
+.vrm-mpro-av { position: relative; display: inline-grid; animation: vrm-mpro-entre 320ms var(--mpro-ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.vrm-mpro-badge { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 2px 7px; border-radius: 8px; background: var(--n-plein, #16181D); color: var(--n-sur-plein, #fff); font: 700 11px/14px var(--n-police, system-ui); font-style: normal; letter-spacing: .02em; box-shadow: 0 0 0 2px var(--n-fond-feuille, var(--n-surface, #fff)); animation: vrm-mpro-badge 260ms var(--mpro-ease) both; animation-delay: calc(360ms + var(--i, 0) * 60ms); }
+.vrm-mpro-lu { margin: 6px 0 0; font-size: 13px; color: var(--n-gris, #4A4A4A); }
+.vrm-mpro-change { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 420px; text-align: left; font-size: 14px; }
+.vrm-mpro-change b { font-size: 15px; font-weight: 700; }
+.vrm-mpro-ligne { padding-left: 16px; position: relative; animation: vrm-mpro-ligne 260ms var(--mpro-ease) both; animation-delay: calc(520ms + var(--i, 0) * 60ms); }
+.vrm-mpro-ligne::before { content: ''; position: absolute; left: 4px; top: .55em; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .5; }
+.vrm-mpro-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; max-width: 420px; }
+.vrm-mpro-relie { font-weight: 600; font-size: 15px; padding: 10px 0; }
+@keyframes vrm-mpro-entre { from { opacity: 0; transform: scale(.95); } to { opacity: 1; transform: none; } }
+@keyframes vrm-mpro-badge { from { opacity: 0; transform: translateX(-50%) translateY(4px) scale(.9); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes vrm-mpro-ligne { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes vrm-mpro-fondu { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .vrm-mpro-av, .vrm-mpro-ligne { animation: vrm-mpro-fondu 200ms ease both; animation-delay: 0ms; }
+  .vrm-mpro-badge { animation: vrm-mpro-fondu 200ms ease both; animation-delay: 0ms; transform: translateX(-50%); }
+}

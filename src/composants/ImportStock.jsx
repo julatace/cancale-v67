@@ -15,7 +15,7 @@ import './import-stock.css';
 import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 // (1er déc., lot import-autre-outil-2) marque, taille, identifiant et lien de l'annonce ; N° neufs ; textes neufs par tr().
-const CHAMPS_TR = ['marque', 'taille', 'annonce', 'lien'];   // (11 nov., intégration 5.355) « paire » / « article »
+const CHAMPS_TR = ['marque', 'taille', 'annonce', 'lien', 'vente', 'description', 'etat', 'categorie', 'photos'];   // (22 déc.) + le catalogue   // (11 nov., intégration 5.355) « paire » / « article »
 
 const LIGNES_AFFICHEES = 150;
 const prixTexte = (p) => (p ? `${p} €` : '—');
@@ -28,7 +28,7 @@ function MetaLigne({ mode, l }) {
   const r = l.rec || {};
   const morceaux = mode === 'ventes'
     ? [dateTexte(r.date), r.plateforme && r.plateforme !== 'Autre' ? r.plateforme : r.site, r.versement ? tr('pp17.imp.recueLe', { d: dateTexte(r.versement) }) : '', r.ref ? tr('pp17.imp.ref', { r: r.ref }) : '']
-    : [r.marque, r.taille ? tr('imps.taille', { t: r.taille }) : '', r.date ? tr('pp17.imp.acheteLe', { d: dateTexte(r.date) }) : '', r.emplacement, r.identites && r.identites.length ? tr('imps.annonceIdentifiee') : '', r.notes];
+    : [r.brouillon ? tr('imps.brouillon') : '', r.vente ? tr('imps.venteA', { p: String(r.vente) }) : '', Array.isArray(r.photos) && r.photos.length ? tr('imps.nPhotos', { n: r.photos.length }) : '', r.etat, r.marque, r.taille ? tr('imps.taille', { t: r.taille }) : '', r.date ? tr('pp17.imp.acheteLe', { d: dateTexte(r.date) }) : '', r.emplacement, r.identites && r.identites.length ? tr('imps.annonceIdentifiee') : '', r.notes];
   if (l.etat === 'averifier') morceaux.push(l.raison);
   return (
     <span className="vrm-imps-meta">
@@ -243,7 +243,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
           )}
         </>
       )}
-      <input ref={entree} type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={choisir} style={{ display: 'none' }} data-imps-fichier=""/>
+      <input ref={entree} type="file" accept=".csv,.xlsx,.json,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={choisir} style={{ display: 'none' }} data-imps-fichier=""/>
       <div className="vrm-imps-pied">
         {fichier && lignes && !manque.length
           ? <Bouton variante="primaire" plein disabled={!res.ok || ecriture} onClick={importer} data-imps-importer={res.ok}>{ecriture ? tr('pp17.imp.ecriture') : res.ok ? tr('pp17.imp.importer', { n: res.ok }) : tr('pp17.imp.rienAImporter')}</Bouton>

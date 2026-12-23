@@ -194,3 +194,56 @@ export function modeleValide(m) {
   if (x.portee === 'modele' && !str(x.modele)) return 'modele';
   return '';
 }
+
+// ── PUBLICATION PARFAITE (23 déc., ext-publication — Julien : « je veux que la publication soit parfaite ») ─────────────
+// LE PLANCHER À LA PUBLICATION : une fiche ne part JAMAIS en ligne sous son plancher (le prix mini posé, sinon l'achat + 10 %,
+//   la règle de `gardePlancher` / `plancherBaisse`) sans SA confirmation : `prixSousPlancherOk` = le prix (en centimes) qu'il a
+//   confirmé dans « Publier » (« Touche encore pour confirmer »). Un autre prix ⇒ la confirmation ne vaut plus. Sans plancher
+//   connu ⇒ rien à juger (« pas de plancher » n'est pas « sous le plancher »). Le dépôt de l'extension EXÉCUTE cette règle
+//   (recopiée dans GARDES_APP) juste avant le premier envoi ; l'app la montre dans « Avant de publier ».
+export const PLANCHER_MARGE_ACHAT = 110;
+const centimesDe = (v) => { const n = Number(String(v == null ? '' : (typeof v === 'object' ? v.amount : v)).replace(',', '.')); return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null; };
+export function plancherPublication(fiche, achatParNum = null) {
+  const f = fiche || {};
+  const mini = centimesDe(f.min);
+  if (mini != null) return { c: mini, de: 'mini' };
+  const num = str(f.numero);
+  const brut = str(f.buyPrice) ? f.buyPrice : (num && achatParNum && typeof achatParNum === 'object' ? achatParNum[num] : null);
+  const achat = centimesDe(brut);
+  return achat != null ? { c: Math.ceil(achat * PLANCHER_MARGE_ACHAT / 100), de: 'achat' } : null;
+}
+// { ok, prixC, plancherC, de, confirme } — ok : au plancher ou au-dessus, aucun plancher connu, ou SA confirmation de CE prix.
+export function prixPublicationOk(fiche, achatParNum = null) {
+  const f = fiche || {};
+  const prixC = centimesDe(f.prix);
+  const pl = plancherPublication(f, achatParNum);
+  if (prixC == null) return { ok: false, prixC: null, plancherC: pl ? pl.c : null, de: pl ? pl.de : '', confirme: false };
+  if (!pl || prixC >= pl.c) return { ok: true, prixC, plancherC: pl ? pl.c : null, de: pl ? pl.de : '', confirme: false };
+  const confirme = Number.isInteger(Number(f.prixSousPlancherOk)) && Number(f.prixSousPlancherOk) === prixC;
+  return { ok: confirme, prixC, plancherC: pl.c, de: pl.de, confirme };
+}
+// VÉRIFIER AVANT DE PUBLIER (idée 6, sans IA) : la liste des points, chacun { cle, ok, bloquant, champ, n? }.
+//   · BLOQUANT = ce que le dépôt de VRM refusera de toute façon (les champs de `manquesDepot` en mode « publier », le N°, le
+//     plancher non confirmé) : le dire avant vaut mieux qu'un arrêt après — jamais « facultatif » pour un champ qui arrêtera ;
+//   · CONSEIL (jamais bloquant) : moins de PHOTOS_CONSEIL photos, un titre de moins de TITRE_CONSEIL caractères.
+//   `champ` : l'étape de « Publier » à toucher ('details' · 'prix' · 'photos'). Rend { points, bloquants, conseils, pret }.
+export const PHOTOS_CONSEIL = 3;
+export const TITRE_CONSEIL = 15;
+const ETAPE_CHAMP = { photos: 'photos', titre: 'details', description: 'details', categorie: 'details', marque: 'details', taille: 'details', etat: 'details', couleurs: 'details', colis: 'details', prix: 'prix' };
+// `nPhotos` null = pas su (les photos ne sont pas jugées : « pas su » ne vaut ni « oui » ni « non »).
+export function verifierAvantPublier(fiche, { nPhotos = null, grille = null, achatParNum = null } = {}) {
+  const f = fiche || {};
+  const su = nPhotos != null && Number.isFinite(Number(nPhotos));
+  const n = su ? Number(nPhotos) : 1;
+  const mq = manquesDepot(f, n, 'publier', grille);
+  const points = [];
+  points.push({ cle: 'numero', ok: !!str(f.numero), bloquant: true, champ: 'details' });
+  for (const k of CHAMPS_DEPOT) if (k !== 'photos' || su) points.push({ cle: k, ok: !mq.manque.includes(k), bloquant: true, champ: ETAPE_CHAMP[k] });
+  const px = prixPublicationOk(f, achatParNum);
+  if (px.prixC != null && px.plancherC != null) points.push({ cle: 'plancher', ok: px.ok, bloquant: true, champ: 'prix', confirme: px.confirme, plancherC: px.plancherC, de: px.de });
+  if (su && n > 0) points.push({ cle: 'photosConseil', ok: n >= PHOTOS_CONSEIL, bloquant: false, champ: 'photos', n });
+  const t = str(f.titre).replace(/\s+/g, ' ');
+  if (t) points.push({ cle: 'titreCourt', ok: t.length >= TITRE_CONSEIL, bloquant: false, champ: 'details', n: t.length });
+  const bloquants = points.filter((p) => !p.ok && p.bloquant), conseils = points.filter((p) => !p.ok && !p.bloquant);
+  return { points, bloquants, conseils, pret: bloquants.length === 0 };
+}

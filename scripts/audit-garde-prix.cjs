@@ -85,7 +85,8 @@ function controlesRegle(R, nom, dit) {
 }
 
 // ── STATIQUE ──
-const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => l.replace(/(^|[^:'"`\\])\/\/.*$/, '$1')).join('\n');
+// (23 déc., train ext 15) les commentaires retirés par une LECTURE du code (chaînes et expressions régulières sautées).
+const { sansCommentaires } = require('./_sans-commentaires.cjs');
 function fonctionsDe(src) {
   const out = [];
   const re = /^(?:async )?function ([A-Za-z_$][\w$]*)\s*\(/gm; let m;

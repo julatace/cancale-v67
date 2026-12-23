@@ -127,6 +127,7 @@ const MOTS = {
   b_reessayer: { fr: 'Réessayer maintenant', en: 'Try again now', es: 'Reintentar ahora', it: 'Riprova ora', de: 'Jetzt erneut versuchen' },
   p_ouvre: { fr: 'J’ouvre VRM…', en: 'Opening VRM…', es: 'Abriendo VRM…', it: 'Apro VRM…', de: 'VRM wird geöffnet…' },
   p_muet: { fr: 'L’extension ne répond pas : ouvre chrome://extensions, clique ⟳ sur VRM, puis rouvre cette fenêtre.', en: 'The extension is not responding: open chrome://extensions, click ⟳ on VRM, then reopen this window.', es: 'La extensión no responde: abre chrome://extensions, pulsa ⟳ en VRM y vuelve a abrir esta ventana.', it: 'L’estensione non risponde: apri chrome://extensions, clicca ⟳ su VRM e riapri questa finestra.', de: 'Die Erweiterung antwortet nicht: öffne chrome://extensions, klicke bei VRM auf ⟳ und öffne dieses Fenster erneut.' },
+  p_pays_hors: { fr: '{pays} n’est pas pris en charge (autre monnaie que l’euro) : rien n’est lu ici.', en: '{pays} isn’t supported (a currency other than the euro): nothing is read here.', es: '{pays} no es compatible (otra moneda que el euro): aquí no se lee nada.', it: '{pays} non è supportato (una valuta diversa dall’euro): qui non si legge nulla.', de: '{pays} wird nicht unterstützt (andere Währung als der Euro): hier wird nichts gelesen.' },
   p_ancien: { fr: 'L’extension de ce navigateur tourne encore sur son ancien code : ouvre chrome://extensions et clique ⟳ sur VRM.', en: 'The extension in this browser still runs its old code: open chrome://extensions and click ⟳ on VRM.', es: 'La extensión de este navegador aún ejecuta su código antiguo: abre chrome://extensions y pulsa ⟳ en VRM.', it: 'L’estensione di questo browser usa ancora il vecchio codice: apri chrome://extensions e clicca ⟳ su VRM.', de: 'Die Erweiterung in diesem Browser läuft noch mit altem Code: öffne chrome://extensions und klicke bei VRM auf ⟳.' },
   l_mdp: { fr: 'Me connecter ici, sans ouvrir VRM', en: 'Sign in here, without opening VRM', es: 'Conectarme aquí, sin abrir VRM', it: 'Accedi qui, senza aprire VRM', de: 'Hier anmelden, ohne VRM zu öffnen' },
   b_fourn: { fr: 'Continuer avec {f}', en: 'Continue with {f}', es: 'Continuar con {f}', it: 'Continua con {f}', de: 'Weiter mit {f}' },
@@ -338,6 +339,16 @@ try {
   });
 } catch (_) {}
 
+// 23 déc. (« pays en euros ») : l'onglet sous l'icône est sur un Vinted dans une autre monnaie (Pologne, Royaume-Uni, Tchéquie,
+//    Hongrie, Roumanie, Suède, Danemark) ⇒ UNE phrase le dit en haut de la fenêtre ; la liste est celle du fond (`paysOnglet`).
+async function direPaysOnglet() {
+  const p = document.getElementById('paysHorsEuro'); if (!p || ONGLET) return;
+  const o = await ongletDeDepart();
+  const r = await demander('paysOnglet', { url: (o && o.url) || '' }, 3000);
+  if (r && r.ok && r.pays && r.pris === false) { p.textContent = T('p_pays_hors', { pays: 'vinted.' + r.pays }); p.hidden = false; p.setAttribute('data-pays-hors-euro', r.pays); }
+  else { p.hidden = true; p.removeAttribute('data-pays-hors-euro'); }
+}
+try { direPaysOnglet(); } catch (_) {}
 // ── « SE CONNECTER » : la liaison par VRM, en UN geste ──────────────────────
 // L'onglet où revenir : celui du menu (`depuis`), sinon l'onglet actif sous l'icône.
 function ongletDeDepart() {
@@ -785,7 +796,7 @@ function lancerListes() {
 //    pages de vinted, leboncoin, ebay, vestiaire et vrm.center : la carte et la
 //    réparation ne s'affichent que posées par la PAGE PRINCIPALE (`parent === top`,
 //    un seul ancêtre) d'un de ces sites — sinon rien.
-const HOTES_CADRE = /^https:\/\/(?:vrm\.center|(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de)|leboncoin\.fr|ebay\.(?:fr|com)|vestiairecollective\.com))$/;
+const HOTES_CADRE = /^https:\/\/(?:vrm\.center|(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)|leboncoin\.fr|ebay\.(?:fr|com)|vestiairecollective\.com))$/;
 function cadreAutorise() {
   try {
     if (window.parent === window) return true;                 // pas encadré

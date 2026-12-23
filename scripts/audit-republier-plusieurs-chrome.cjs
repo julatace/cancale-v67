@@ -54,11 +54,12 @@ async function lancer(src) {
   const dit = (c, m, d) => { if (!c) ko++; console.log(`  ${c ? '✅' : '❌'} ${m}${d ? ' — ' + d : ''}`); };
   const essai = async (nom, fn) => { try { await fn(); } catch (e) { dit(false, nom + ' — a levé', e.message); } };
   await essai('A', async () => {
-    const autres = {}; for (let i = 0; i < 50; i++) autres[`coffre_111_${7000 + i}`] = { id: String(7000 + i), versBrouillon: { etat: 'fait', supprimeLe: nowISO(-3600e3 * (i % 20 + 1)) } };
+    // 23 déc. (Julien : « 30 par défaut ») : le plafond sans réglage est 30.
+    const autres = {}; for (let i = 0; i < 30; i++) autres[`coffre_111_${7000 + i}`] = { id: String(7000 + i), versBrouillon: { etat: 'fait', supprimeLe: nowISO(-3600e3 * (i % 20 + 1)) } };
     const f = monter(src, { extra: autres }); const r = await appel(f);
-    dit(r.accepte === false && r.code === 'quota-jour' && gestes(f) === 0, 'A. 50 paires republiées depuis un AUTRE Chrome (base), ce Chrome vierge : refusé « quota du jour », rien chez Vinted', `${r.code || r.etape} · ${gestes(f)} requête(s)`);
-    const f2 = monter(src, { extra: Object.fromEntries(Object.entries(autres).slice(0, 49)) }); const r2 = await appel(f2);
-    dit(r2.code !== 'quota-jour' && gestes(f2) > 0, 'A. 49 en base : la 50ᵉ passe', `${r2.code || r2.etape}`);
+    dit(r.accepte === false && r.code === 'quota-jour' && gestes(f) === 0, 'A. 30 paires republiées depuis un AUTRE Chrome (base), ce Chrome vierge : refusé « quota du jour », rien chez Vinted', `${r.code || r.etape} · ${gestes(f)} requête(s)`);
+    const f2 = monter(src, { extra: Object.fromEntries(Object.entries(autres).slice(0, 29)) }); const r2 = await appel(f2);
+    dit(r2.code !== 'quota-jour' && gestes(f2) > 0, 'A. 29 en base : la 30ᵉ passe', `${r2.code || r2.etape}`);
   });
   await essai('B', async () => {
     const f = monter(src, { lectureKO: (u) => /id=like\.coffre\\?_111\\?_\*/.test(u) }); const r = await appel(f);

@@ -271,9 +271,10 @@ async function controles({ bg = BG, form = FORM } = {}) {
     const loc = ((f.store.vrmRepubJour || {})['111'] || []).length;
     const base = Object.values(f.lignes).filter((d) => d && d.versBrouillon && d.versBrouillon.supprimeLe).length;
     dit(r && r.etape === 'fait' && v.ancienne === 'partie' && v.brouillon === 'en-ligne', 'J0 la republication complète par le formulaire est faite (coffre → brouillon → suppression → mise en ligne)', { etape: r && r.etape, raison: r && (r.raison || r.erreur) });
-    dit(loc === 1 && base === 1, 'J1 UNE paire republiée = UNE entrée dans le compteur du jour (comme la base : un `supprimeLe`) — le plafond reste 50 paires', { local: loc, base });
-    f.store.vrmRepubJour = { '111': Array.from({ length: 49 }, (_, i) => Date.now() - (i + 1) * MN) };
-    dit((await f.ctx.gardeJourRepub('111')) === null, 'J2 49 paires republiées ces 24 h ⇒ la 50e passe encore (REPUB_PAR_JOUR = 50)', null);
+    dit(loc === 1 && base === 1, 'J1 UNE paire republiée = UNE entrée dans le compteur du jour (comme la base : un `supprimeLe`) — le plafond reste celui du compte (30 par défaut depuis le 23 déc.)', { local: loc, base });
+    // 23 déc. (Julien : « 30 par défaut ») : REPUB_PAR_JOUR = 30 sans réglage (audit-pays-repub juge la cadence jusqu'à 50).
+    f.store.vrmRepubJour = { '111': Array.from({ length: 29 }, (_, i) => Date.now() - (i + 1) * MN) };
+    dit((await f.ctx.gardeJourRepub('111')) === null, 'J2 29 paires republiées ces 24 h ⇒ la 30e passe encore (REPUB_PAR_JOUR = 30 par défaut)', null);
   });
 
   // ── F — vrm-formulaire.js : jamais la réponse d'un essai précédent ───────────────────────────────────

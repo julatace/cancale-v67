@@ -10,7 +10,9 @@
 }
 html body [data-vrm-nouveau="1"] { background-color: var(--vrm-nouveau-teinte) !important; }
 html body [data-vrm-nouveau="fort"] { background-color: var(--vrm-nouveau-teinte-fort) !important;
-  box-shadow: inset 3px 0 0 var(--n-accent, #3D4B5B) !important; animation: vrm-nouveau-arrive .42s cubic-bezier(.2,.8,.2,1) both; }
+  box-shadow: inset 3px 0 0 var(--n-accent, #3D4B5B) !important; }
+/* (22 déc.) L'arrivée en mouvement n'est plus une animation CSS de la variante forte : c'est UN mouvement pour toutes les lignes
+   « Nouveau » (src/vu/arrivee.js, posé par MarqueNouveau) — translate et opacité seulement, mouvement réduit respecté. */
 
 .vrm-nouveau { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; font-size: 11px; line-height: 1; font-weight: 650;
   letter-spacing: .02em; color: var(--n-accent, #3D4B5B); white-space: nowrap; vertical-align: 1px; transition: opacity .7s ease; }
@@ -30,9 +32,8 @@ html body [data-vrm-nouveau="fort"] { background-color: var(--vrm-nouveau-teinte
   font-variant-numeric: tabular-nums; color: var(--n-accent, #3D4B5B); vertical-align: 1px; }
 .vrm-nav-nouveaux-barre { position: absolute; top: 2px; right: calc(50% - 22px); margin: 0; }
 
-@keyframes vrm-nouveau-arrive { from { transform: translateY(6px); opacity: .4; } to { transform: none; opacity: 1; } }
 @keyframes vrm-nouveau-diode { 50% { transform: scale(1.6); opacity: .55; } }
 @media (prefers-reduced-motion: reduce) {
   [data-vrm-nouveau], .vrm-nouveau { transition: none !important; }
-  html body [data-vrm-nouveau="fort"], .vrm-nouveau.is-fort .vrm-nouveau-diode { animation: none !important; }
+  .vrm-nouveau.is-fort .vrm-nouveau-diode { animation: none !important; }
 }

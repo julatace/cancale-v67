@@ -24,6 +24,7 @@ import { etatSuiviOutil, OUTILS } from '../outilSuivi.js';
 import { reglePlanCourante, suivrePlan } from '../abonnement/planVentes.js';
 import { CONNEXIONS, GROUPES_CONNEXIONS, BRILLE, ESTOMPE, verrouDe, etatEmail, etatOrion, etatExtensionIci, etatOutil, etatSiteConnexion, gesteConnexion, bilanConnexions } from './toutesConnexions.js';
 import './connexions-tout.css';
+import { estBientotIci, usePlateformesOuvertes } from '../plateformesOuvertesApp.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
 // Ouvrir Paramètres sur la catégorie « Connexions » : la demande est posée AVANT d'y aller (Reglages la lit au montage),
@@ -140,6 +141,8 @@ function jouer(id, geste, s) {
 const MOT_GESTE = { gerer: 'cxt.g.gerer', connecter: 'cxt.g.connecter', offre: 'cxt.g.offre', relire: 'cxt.g.relire' };
 
 function RangeeConnexion({ id, x, verrou, s, renduVerrou }) {
+  // (22 déc.) Une plateforme FERMÉE à ce compte : sa marque, « Bientôt », AUCUN geste (ni relier, ni ouvrir).
+  if (estBientotIci(id)) return <Rangee icone={<Tuile id={id}/>} titre={nomDe(id)} sousTitre={tr('pf.bientot')} className="cxt-rangee is-estompe" attrs={{ 'data-cxt-id': id, 'data-cxt-etat': 'bientot', 'data-plateforme-bientot': id }}/>;
   const geste = gesteConnexion(x, verrou);
   const estompe = ESTOMPE.includes(x.etat);
   if (geste === 'offre' && typeof renduVerrou === 'function') { const r = renduVerrou({ id, raison: verrou }); if (r) return r; }
@@ -170,6 +173,7 @@ export function Connexions({ comptesVinted, ecarte, compact = false, onOuvrir = 
   useLangue();
   const c = useConnexions({ comptesVinted, ecarte });
   const { etats, verrous, s, bilan } = c;
+  usePlateformesOuvertes();   // (22 déc.) relu quand la coque sait si le compte est le propriétaire
   const abo = useAbonnementLu(!compact);
   if (compact) {
     return (

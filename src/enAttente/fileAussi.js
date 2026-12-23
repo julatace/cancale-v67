@@ -119,7 +119,25 @@ function faVendue(job, { vendusVinted = null, fiches = null, rp = null } = {}, c
 function faApres(job, r, maintenant) {
   const j = Object.assign({}, job, { maj: Number(maintenant) || 0 });
   const e = r && typeof r === 'object' ? r : {};
-  if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
+  // (23 déc., ext-publication) Publiée ET relue : un ÉCART entre ce qui devait partir et ce que Vinted montre reste écrit sur la tâche
+  // (`ecarts`, nommés) avec SA phrase — l'app le dit (jamais « publiée ✓ » quand Vinted montre autre chose) ; pas relue ⇒ la phrase.
+  if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) {
+    const f = Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: String(e.raison || '').slice(0, 240) });
+    delete f.ecarts;
+    if (Array.isArray(e.ecarts) && e.ecarts.length) f.ecarts = e.ecarts.slice(0, 12).map((x) => String(x).slice(0, 60));
+    // Leboncoin, Vestiaire : la relecture EN LIGNE (`relecture` : attente · ok · partiel · ecart), ce qui devait partir (relu plus
+    // tard par l'extension tant qu'elle n'a pas vu l'annonce), et ce que le site ne montre pas (`nonRelus`, nommés).
+    delete f.relecture; delete f.nonRelus; delete f.attenduEnLigne; delete f.publieLe;
+    if (['attente', 'ok', 'partiel', 'ecart'].includes(e.relecture)) {
+      f.relecture = e.relecture; f.publieLe = Number(e.publieLe) || 0;
+      if (Array.isArray(e.nonRelus) && e.nonRelus.length) f.nonRelus = e.nonRelus.slice(0, 12).map((x) => String(x).slice(0, 60));
+      if (e.relecture === 'attente' && e.attenduEnLigne && typeof e.attenduEnLigne === 'object') {
+        const a = {}; for (const [k, v] of Object.entries(e.attenduEnLigne).slice(0, 16)) if (/^[a-z]{2,14}$/.test(k) && (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)))) a[k] = typeof v === 'string' ? v.slice(0, 5000) : v;
+        f.attenduEnLigne = a;
+      }
+    }
+    return f;
+  }
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
   // (15 déc.) Rangée en BROUILLON sur Vinted (son « Brouillon d'abord ») : jamais « faite » — elle attend SON « Mettre en ligne ».
   if (e.etat === 'brouillon' && /^\d{4,15}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'brouillon', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
@@ -145,7 +163,15 @@ function faDepotIssue(fi, mode) {
   const x = fi && typeof fi === 'object' ? fi : null;
   if (!x) return { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde ton dressing Vinted' };
   const raison = String(x.raison || '').slice(0, 240);
-  if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+  if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) {
+    const pub = { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+    // (23 déc., ext-publication) La relecture de l'annonce en ligne (`relecture`, `ecartsEnLigne` posés par le dépôt) : un écart est
+    // nommé ; « brouillon » (Vinted vérifie) ou « pas su » est dit. Une fiche d'avant (sans `relecture`) garde l'issue d'avant.
+    if (Array.isArray(x.ecartsEnLigne) && x.ecartsEnLigne.length) return Object.assign(pub, { ecarts: x.ecartsEnLigne.slice(0, 12), raison: faRaison('ecart', x.ecartsEnLigne.slice(0, 12)) });
+    if (x.relecture === 'brouillon') return Object.assign(pub, { raison: faRaison('brouillon') });
+    if (x.relecture === 'pas-su') return Object.assign(pub, { raison: faRaison('pas-su') });
+    return pub;
+  }
   // (15 déc.) Brouillon demandé (`mode`), rangé et relu par son identifiant : « en brouillon » — jamais « en ligne » (pas vu).
   if (mode === 'brouillon' && x.etape === 'fait' && x.enLigne !== true && /^\d{4,15}$/.test(String(x.draftId || ''))) return { etat: 'brouillon', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) + '/edit' };
   if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };
@@ -167,6 +193,10 @@ function faEntree(fiche, photos) {
     photos: (Array.isArray(photos) ? photos : []).map((x) => (typeof x === 'string' ? x : x && x.img)).filter((u) => typeof u === 'string' && /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/.test(u)).slice(0, 20) };
 }
 // </file-aussi-regle>
+// (23 déc., train ext 16) La raison d'une publication relue (écart, brouillon, pas su) : son TEXTE vit dans l'extension (qui
+// la fabrique et la range sur la tâche, `faRaison` de background.js) ; ici, le code et les champs nommés (aucune phrase
+// française dans ce module : audit-traduction-restes).
+function faRaison(code, champs) { return 'relecture-' + code + (Array.isArray(champs) && champs.length ? ':' + champs.join(', ') : ''); }
 // (14 déc., lot publier-article — HORS du bloc recopié : l'extension n'annule rien) SON « Annuler » d'une publication pas encore
 // partie : chaque tâche nommée passe « annule » (code 'lui' : c'est lui, pas une vente ailleurs) SEULEMENT si rien n'est parti —
 // en attente, ou un champ à choisir. Prise par l'extension (en cours), faite, pas su ⇒ refus 'trop-tard', rien n'est écrit.

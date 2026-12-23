@@ -7,16 +7,16 @@
 // plus grande n'est montrée qu'une fois chargée (préchargée à côté, jamais un trou) ; et quand le registre apprend plus
 // tard une plus grande taille (transaction, coffre lus après), la vignette la prend.
 import React from 'react';
-import { noterPhotos, photoPour, largeurPhoto, besoinAffiche, facteurEcran, ecouterTailles } from './photoTaille.js';
+import { noterPhotos, photoPour, photoAssez, largeurPhoto, besoinAffiche, facteurEcran, ecouterTailles } from './photoTaille.js';
 
 const CHARGEES = new Map();   // adresse reçue → la plus grande adresse déjà chargée pour elle (revenir sur l'écran : tout de suite)
 
-export function usePhotoNette(src, taille = 0) {
+export function usePhotoNette(src, taille = 0, { reduire = false } = {}) {   // (22 déc.) `reduire` : la plus petite taille connue qui suffit (`photoAssez`)
   const s = typeof src === 'string' ? src : '';
   const vinted = !!largeurPhoto(s);
   if (vinted) noterPhotos(s);
   const besoinCase = vinted && taille > 0 ? Math.ceil(facteurEcran() * taille) : 0;
-  const depart = besoinCase > 0 ? photoPour(s, besoinCase) : s;
+  const depart = besoinCase > 0 ? (reduire ? photoAssez(photoPour(s, besoinCase), besoinCase) : photoPour(s, besoinCase)) : s;
   const [mieux, setMieux] = React.useState(null);
   const vus = React.useRef({ de: null, set: new Set(), px: 0 });
   if (vus.current.de !== s) vus.current = { de: s, set: new Set(), px: 0 };

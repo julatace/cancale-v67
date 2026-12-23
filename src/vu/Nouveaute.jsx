@@ -13,6 +13,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { CLE_CAPTES_VUS, VU_APRES_MS, ECRAN_DU_GENRE, amorcer, estAmorce, estNouveau, marquerVus, compteEcran, versMs, estFort, lireRegistre } from './nouveaute.js';
+import { planArrivee, cleArrivee } from './arrivee.js';
 import './nouveaute.css';
 
 let outils = null;
@@ -107,6 +108,32 @@ const HOTES = ['[data-nouveau-hote],li,tr,[role="row"],[role="listitem"],.n-rang
 const hoteDe = (el, hote) => { const p = el && el.parentElement; if (!p) return null; if (hote) return p.closest(hote); for (const h of HOTES) { const x = p.closest(h); if (x) return x; } return null; };
 const SANS_MOUVEMENT = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 
+// (22 déc.) L'ARRIVÉE EN MOUVEMENT (règle pure : ./arrivee.js) — la ligne que cette marque allume glisse à sa place, une fois
+// par ouverture. Aucune mémoire de plus que `arrivees` (en mémoire vive, jamais écrite) : le registre reste `vrm_captes_vus`.
+const arrivees = new Set();
+let rangLot = 0, lotMinuteur = 0;
+const prochainRang = () => {
+  const r = rangLot++;
+  if (!lotMinuteur) { const fin = () => { rangLot = 0; lotMinuteur = 0; }; try { lotMinuteur = requestAnimationFrame(fin); } catch (_) { lotMinuteur = setTimeout(fin, 16); } }
+  return r;
+};
+function arriver(hote, marque, genre, id) {
+  const cle = cleArrivee(genre, id);
+  if (!cle || !hote) return;
+  const deja = arrivees.has(cle);
+  arrivees.add(cle);
+  if (deja) return;
+  if (retenus.has(cle)) return;   // une scène d'arrivée (le bordereau qui vole, src/colis/ArriveeBordereau.jsx) EST son arrivée : jamais deux mouvements
+  let visible = false;
+  try { const b = hote.getBoundingClientRect(); visible = b.width > 0 && b.bottom > 0 && b.top < (window.innerHeight || 0); } catch (_) { /* rien */ }
+  const plan = planArrivee({ rang: visible ? prochainRang() : 0, reduit: SANS_MOUVEMENT(), visible, deja });
+  for (const p of plan) {
+    const el = p.cible === 'hote' ? hote : marque;
+    if (el && typeof el.animate === 'function') { try { el.animate(p.images, p.options); } catch (_) { /* rien */ } }
+  }
+}
+export const _arriveesPourBanc = () => [...arrivees];
+
 export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
   useTick();
   const tm = versMs(t);
@@ -123,6 +150,7 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
     const h = hoteDe(el, hote);
     if (!h) return undefined;
     h.setAttribute('data-vrm-nouveau', phase === 'vu' ? 'vu' : (fort ? 'fort' : '1'));
+    if (phase === 'oui') arriver(h, el, genre, sid);   // (22 déc.) la ligne arrive en mouvement (une fois par ouverture)
     const toucher = () => marquerOuvert(genre, sid, tm);
     h.addEventListener('click', toucher);
     return () => { h.removeEventListener('click', toucher); h.removeAttribute('data-vrm-nouveau'); };   // remis aussitôt par l'effet suivant (même image)
