@@ -50,6 +50,13 @@ const LU = { luJusqua: 2, lus: [4] };                  // non lues : 3, 5, 6 ⇒
 const PREFS = { familles: { messages: false } };
 const RELANCES = { ok: true, configure: false, manque: ['RELANCES_SMTP_HOTE', 'RELANCES_SMTP_UTILISATEUR', 'RELANCES_SMTP_MOT_DE_PASSE', 'RELANCES_EXPEDITEUR'], proprietaire: true, essai: false, finEssai: null, abonne: true, envois: {} };
 
+
+// (22 déc.) La cloche de l'écran SERVI : la coque n'en pose plus (`sansBouton`) ; c'est le rond de la barre du haut (`data-tete-cloche`,
+// son nombre ; aucune pastille à 0 ou « pas su »). L'ancienne cloche (`data-centre-notifs-cloche`, `data-non-lues`) reste lue si elle est là.
+const CLOCHE = ':is([data-centre-notifs-cloche], [data-tete-cloche])';
+const PASTILLE = CLOCHE + ' :is(.vrm-cn-pastille, .n-tb-rond-n)';
+const lireCloche = (pg) => pg.evaluate((sel) => { const c = [...document.querySelectorAll(sel)].find((e) => e.getClientRects().length) || document.querySelector(sel); if (!c) return null; return c.hasAttribute('data-non-lues') ? c.getAttribute('data-non-lues') : c.getAttribute('data-tete-cloche'); }, CLOCHE).catch(() => null);
+const clocheVisible = (pg) => pg.locator(CLOCHE).filter({ visible: true }).first();
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.message || e).slice(0, 240)); } };
@@ -140,10 +147,10 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
         await essaie(T, async () => {
           const { ctx, pg, erreurs, ecrits } = await ouvrir(nav, vp, { sombre });
           // A — la cloche
-          const cloche = pg.locator('[data-centre-notifs-cloche]');
-          await pg.waitForFunction(() => { const c = document.querySelector('[data-centre-notifs-cloche]'); return c && c.getAttribute('data-non-lues') !== ''; }, null, { timeout: 8000 }).catch(() => {});
-          const nl = await cloche.first().getAttribute('data-non-lues').catch(() => null);
-          const pastille = await pg.locator('[data-centre-notifs-cloche] .vrm-cn-pastille').first().innerText().catch(() => '');
+          const cloche = clocheVisible(pg);
+          await pg.waitForFunction((sel) => { const c = document.querySelector(sel); return c && (c.getAttribute('data-non-lues') || c.getAttribute('data-tete-cloche') || '') !== '' && (c.getAttribute('data-tete-cloche') || 'x') !== '0'; }, CLOCHE, { timeout: 8000 }).catch(() => {});
+          const nl = await lireCloche(pg);
+          const pastille = await pg.locator(PASTILLE).filter({ visible: true }).first().innerText().catch(() => '');
           dit(nl === '3' && pastille.trim() === '3', `${T} · A1 la cloche dit 3 non lues (n=6, lu jusqu’au 2, et le 4)`, `data=${nl} pastille=${pastille}`);
           const bc = await cloche.first().boundingBox().catch(() => null);
           if (mobile) dit(!!bc && bc.width >= 43.5 && bc.height >= 43.5, `${T} · A2 la cloche fait au moins 44 px au doigt`, bc ? `${Math.round(bc.width)}×${Math.round(bc.height)}` : 'absente');
@@ -354,9 +361,9 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
       await essaie(`${T} · purge`, async () => {
         const PURGE = { n: 40, depuis: 37, rev: 'r9', entrees: [40, 39, 38, 37].map((seq, i) => ({ seq, at: ilYa(10 + i * 30), famille: 'ventes', cat: 'vente', titre: '💸 Vendu !', texte: `Article de banc ${seq}`, url: `/?tab=ventes&site=vinted&cible=vente&tx=9000${seq}`, etat: 'envoyee' })) };
         const { ctx, pg } = await ouvrir(nav, vp, { journal: PURGE, lu: {} });
-        await pg.waitForFunction(() => { const c = document.querySelector('[data-centre-notifs-cloche]'); return c && c.getAttribute('data-non-lues') !== ''; }, null, { timeout: 8000 }).catch(() => {});
-        const nl = await pg.locator('[data-centre-notifs-cloche]').first().getAttribute('data-non-lues').catch(() => null);
-        await pg.locator('[data-centre-notifs-cloche]').first().click().catch(() => {});
+        await pg.waitForFunction((sel) => { const c = document.querySelector(sel); return c && (c.getAttribute('data-non-lues') || c.getAttribute('data-tete-cloche') || '') !== '' && (c.getAttribute('data-tete-cloche') || 'x') !== '0'; }, CLOCHE, { timeout: 8000 }).catch(() => {});
+        const nl = await lireCloche(pg);
+        await clocheVisible(pg).click().catch(() => {});
         await pg.waitForSelector('[data-centre-notifs][data-centre-etat="lu"]', { timeout: 6000 }).catch(() => {});
         const liste = await pg.locator('[data-centre-entree][data-non-lue="1"]').count();
         dit(nl === '4' && liste === 4, `${T} · G1 33 anciennes purgées par le serveur : la cloche dit 4, comme la liste (jamais 40)`, `cloche=${nl} liste=${liste}`);
@@ -364,10 +371,11 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
       });
       await essaie(`${T} · pas su`, async () => {
         const { ctx, pg } = await ouvrir(nav, vp, { journalKO: true });
-        const nl = await pg.locator('[data-centre-notifs-cloche]').first().getAttribute('data-non-lues').catch(() => null);
-        const past = await pg.locator('[data-centre-notifs-cloche] .vrm-cn-pastille').count();
-        dit(nl === '' && past === 0, `${T} · E1 liste illisible : aucune pastille (jamais « 0 » inventé)`, `data=${nl} pastilles=${past}`);
-        await pg.locator('[data-centre-notifs-cloche]').first().click().catch(() => {});
+        const nl = await lireCloche(pg);
+        const past = await pg.locator(PASTILLE).filter({ visible: true }).count();
+        // le rond de la barre du haut porte « 0 » en interne pour « rien à montrer » : ce qui compte est qu'AUCUNE pastille ne se voie
+        dit((nl === '' || nl === '0') && past === 0, `${T} · E1 liste illisible : aucune pastille (jamais « 0 » inventé)`, `data=${nl} pastilles=${past}`);
+        await clocheVisible(pg).click().catch(() => {});
         await pg.waitForTimeout(800);
         const etat = await pg.locator('[data-centre-notifs]').first().getAttribute('data-centre-etat').catch(() => null);
         dit(etat === 'passu' && await pg.locator('[data-centre-passu]').count() === 1, `${T} · E2 la feuille dit « — », pas « aucune notification »`, String(etat));
