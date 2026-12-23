@@ -85,7 +85,7 @@
   .dm-scene{grid-template-columns:1fr;gap:20px}
   .dm-texte h3{font-size:22px}
   .dm-texte p{font-size:16px}
-  .dm-cadre{padding:14px;min-height:340px;border-radius:18px}
+  .dm-cadre{padding:14px 14px 34px;min-height:340px;border-radius:18px}
   .dm-tuile b{font-size:19px}
   .dm-tuile{padding:10px}
   .dm-rangee{grid-template-columns:32px minmax(0,1fr) auto auto;gap:8px}

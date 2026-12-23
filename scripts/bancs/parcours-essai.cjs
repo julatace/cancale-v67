@@ -191,7 +191,7 @@ async function partieP(nav, W, th) {
   await H.attendre(o.pg, async () => !!(await o.pg.$('[data-pe-fin-choisir]')), 25000);
   await o.pg.click('[data-pe-fin-choisir]').catch(() => {});
   // L'adresse est nettoyée par la coque (goto) : on lit l'écran ouvert, son grand titre.
-  const ouvert = await H.attendre(o.pg, async () => o.pg.evaluate(() => [...document.querySelectorAll('h1')].some((h) => h.getBoundingClientRect().height > 0 && /Abonnement/.test(h.textContent))), 15000);
+  const ouvert = await H.attendre(o.pg, async () => o.pg.evaluate(() => [...document.querySelectorAll('h1, h2, [role=heading]')].some((h) => h.getBoundingClientRect().height > 0 && h.textContent.trim() === 'Abonnement')), 15000);
   dit(ouvert, `${T} P1 « Choisir mon offre » ouvre l'écran des offres (Abonnement)`, o.pg.url());
   dit(o.posts.some((p) => p.recapVu === true), `${T} P2 l'écran de fin est rangé « vu » (une fois)`, o.posts);
   dit(!o.journal.ecritures.some((e) => /checkout|stripe/i.test(e)), `${T} P3 rien n'est payé sans son toucher (aucun paiement lancé)`, o.journal.ecritures);
