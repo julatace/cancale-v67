@@ -465,6 +465,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · Arrêt fantôme (ext. 5.794 `arretvisible`) : « Tout arrêter » d'un vieux navigateur muet bloquait les favoris sans rien dire ⇒ arrêt VU partout (jour, appareil, muet, ancien), jamais levé seul, Reprendre gagne pour tous ; il arrête les gestes, pas les lectures ; boîte `api.vinted.fr/messaging/main/inbox` dans la table ; sonde sans my_orders, nomme l'arrêt** · `2026-12-23-arret-fantome.md` · geste : extension 5.794, puis rallumer « Gestes automatiques ».
 - **23 déc. · Train ext 17 (ext. 5.790.0)** : qualité des annonces (5.782), compte/offres/paiement DANS le panneau, eBay facultatif (5.783), photos dans une conversation + mesure (5.784, 5.781), bots lus jusqu'au bout (5.785), « en vérification » ≠ masquée (5.786), fiche Web Store en 5 langues (`_locales`) · lignes de chaque lot telles quelles dans `historique-divers.md` (« Train ext 17 ») · geste : installer 5.790.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

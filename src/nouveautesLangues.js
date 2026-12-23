@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'arret-visible': {
+    en: ['See where “Stop everything” came from', 'The day, the browser; reading goes on.'],
+    es: ['Ves de dónde viene «Detener todo»', 'El día, el navegador; la lectura sigue.'],
+    it: ['Vedi da dove viene «Ferma tutto»', 'Il giorno, il browser; la lettura continua.'],
+    de: ['Du siehst, woher „Alles stoppen“ kommt', 'Der Tag, der Browser; das Lesen läuft weiter.'],
+  },
   'annonce-en-verification': {
     en: ['Under review by Vinted, shown apart', 'Neither live nor hidden: Vinted is reviewing it.'],
     es: ['En revisión por Vinted, aparte', 'Ni en línea ni oculto: Vinted lo revisa.'],

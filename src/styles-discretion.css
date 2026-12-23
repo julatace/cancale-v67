@@ -94,7 +94,6 @@ html body button.vrm-ga-bascule:focus-visible { outline: 2px solid var(--n-encre
 
 /* (30 nov., fusion avec les alertes groupées) Dans la feuille « À régler », la carte a les marges des autres cartes. */
 [data-alertes-feuille] .vrm-gestes-auto, [data-alertes-feuille] .vrm-verif { margin-inline: 16px; }
-/* 5.794 (`arretvisible`) : d'où vient « Tout arrêter », depuis quand, et « Reprendre partout ». */
+/* 5.794 (`arretvisible`) : d'où vient « Tout arrêter », depuis quand. */
 .vrm-ga-detail { display: block; margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2, #62676F); }
-.vrm-ga-lectures { white-space: nowrap; }
-.vrm-ga-reprendre { margin-top: 8px; min-height: 44px; }
+.vrm-ga-lectures, .vrm-ga-bout { white-space: normal; }

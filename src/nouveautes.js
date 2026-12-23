@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., arrêt fantôme, ext. 5.794 `arretvisible`) « Tout arrêter » d'un vieux navigateur bloquait les favoris sans rien dire.
+  { id: 'arret-visible', date: '2026-12-23', titre: 'Tu vois d’où vient « Tout arrêter »', phrase: 'Le jour, le navigateur ; les lectures continuent.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-tout-detail]' },
   // (23 déc.) Julien : « mettre vérification si un article est en vérification sur Vinted […] pas la même chose que masqué ».
   { id: 'annonce-en-verification', date: '2026-12-23', titre: 'En vérification par Vinted, à part', phrase: 'Ni en ligne ni masquée : Vinted la vérifie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., ext-accueil, ext. 5.783) Idées validées par Julien (« vas-y fais tout ») : premiers pas guidés, réponses de chaque
