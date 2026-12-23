@@ -1703,8 +1703,10 @@ function vrmVerifVisible(sel) {
   /* 5.435 (sauvegardereglages) : l’aperçu de la restauration se lit en colonne (une ligne par réglage), Non / Oui en bas. */
   .conf5.sr6 { display: block; } .conf5.sr6 > * + * { margin-top: 8px; } .conf5.sr6 .rangs { width: 100%; } .conf5.sr6 .outils { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; } .conf5.sr6 .outils .vu-btn { width: auto; flex: 0 0 auto; min-width: 96px; }
   .offre6 .conf5 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
-  /* 5.779 (`exclumembre`) : « Exclure » discret (un lien), ses deux choix sous la ligne. */
-  .ex6-b { font-size: 12px; margin-left: 8px; min-height: 28px; }
+  /* 5.779 (exclumembre) : « Exclure » discret (un lien), ses deux choix sous la ligne. */
+  .ex6-b { margin-left: 8px; min-height: 44px; }
+  .ex6 .vu-lien { min-height: 44px; }
+  .fav6 li > [data-ex6-etat], .offre6 [data-ex6-etat] { margin: 4px 12px 8px; }
   .offre6 .ex6, .fav6 li > .ex6 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 12px 8px; }
   @media (max-width: 760px) { .geste6 { margin: 8px; } .offre6 { flex-direction: column; align-items: stretch; } .geste6 .rg6 { flex-wrap: wrap; } }
   /* 5.433 : la file d'actions — rangées fines, position, sorte (N° en plaque), site · compte · heure, étiquette, gestes 44 px */
@@ -4916,9 +4918,9 @@ function vrmVerifVisible(sel) {
     return `<span class="conf5 ex6" role="alertdialog" data-ex6-choix="${esc(src)}" data-ex6-zone><span>${esc(TU('ex_question'))}</span>`
       + `<button type="button" class="vu-btn" data-ex6-portee="tous"${exclu6EnVol ? ' disabled' : ''}>${esc(TU('ex_tous'))}</button>`
       + `<button type="button" class="vu-btn vu-sec" data-ex6-portee="compte"${exclu6EnVol ? ' disabled' : ''}>${esc(TU('ex_compte'))}</button>`
-      + `<button type="button" class="lien" data-ex6-annuler>${esc(TU('ex_annuler'))}</button></span>`;
+      + `<button type="button" class="vu-lien" data-ex6-annuler>${esc(TU('ex_annuler'))}</button></span>`;
   }
-  const exclureBouton6 = (src, k, qui) => `<button type="button" class="lien ex6-b" data-ex6="${esc(src)}" data-ex6-k="${esc(k)}" data-ex6-zone aria-label="${esc(TU('ex_exclure_l', { qui: qui || TU('fl_acheteur') }))}">${esc(TU('ex_exclure'))}</button>`;
+  const exclureBouton6 = (src, k, qui) => `<button type="button" class="vu-lien ex6-b" data-ex6="${esc(src)}" data-ex6-k="${esc(k)}" data-ex6-zone aria-label="${esc(TU('ex_exclure_l', { qui: qui || TU('fl_acheteur') }))}">${esc(TU('ex_exclure'))}</button>`;
   const exclu6EtatHtml = (src, k) => exclu6Etat && exclu6Etat.cle === ex6Cle(src, k) ? `<p class="note5${exclu6Etat.ok ? '' : ' err6'}" role="status" data-ex6-etat="${exclu6Etat.ok ? 'ok' : esc(exclu6Etat.code || 'ko')}">${esc(exclu6Etat.texte)}</p>` : '';
   function chargerExclus6(force) {
     if (exclusP6EnVol || (exclusP6 !== undefined && !force)) return;

@@ -17,11 +17,18 @@ Banc de rendu : `scripts/bancs/bilan-semaine-app.cjs` (30 verts ; 1512/390, clai
 « Au moins » dit une fois, « sur 2 de 3 » sous « Pourquoi ? », « — » sans bilan ; Réglages → Membres exclus, « Réintégrer » visible
 renvoie SA portée). Build vert.
 
+Panneau de l'extension (suite, même 5.779) : « Exclure » sur chaque OFFRE (Messages) et chaque FAVORI (Favoris), deux choix
+(sur tous mes comptes / sur ce compte) + Annuler ; le panneau n'envoie que la clé de la ligne (offre `tx:oid`, favori `id`) et
+SON choix — le fond (`exclureMembrePanneau`) retrouve le membre PAR IDENTITÉ : l'acheteur de la conversation de CETTE offre
+encore en attente, ou le `user_id` du lien natif de la notification du favori (`destinataireDeFavori`, la même règle que les
+lots) ; pas prouvé ⇒ rien n'est écrit, dit. La liste relue remplace le cache aussitôt. Paramètres → Membres exclus dans le
+panneau (lue seulement sur SA page) avec « Réintégrer » (SA portée). Contrôles : `audit-exclusion-membre` E12 (vrai
+background.js, 41 verts, `--prouve` 13/13), banc `scripts/bancs/panneau-mesure.cjs` (68 verts, 390/1512 clair/sombre, captures
+regardées ; sans le bouton du favori ⇒ 8 rouges).
+
 Limites dites :
 - Le bilan ne compte que ce que la base connaît : un forfait Gratuit / Extension dont la base refuse `favoris_reponses_*`
   n'a que les envois de CE navigateur (l'app est floutée pour eux de toute façon).
-- « Exclure » depuis la liste des favoris du panneau n'est pas fait : depuis la conversation du favori (Messages) ou
-  la liste du CRM (n° de membre).
 - Leboncoin / Vestiaire : non concernés (l'exclusion porte sur les membres Vinted ; les exclus eBay existaient).
 
 Gestes de Julien : installer l'extension 5.779.0 quand elle sera servie ; rien d'autre.
