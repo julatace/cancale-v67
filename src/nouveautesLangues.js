@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'design-partout-23dec': {
+    en: ['Cleaner screens: nothing cut off', 'Money, Sales, Statistics, Today: aligned and readable.'],
+    es: ['Pantallas más limpias: nada cortado', 'Dinero, Ventas, Estadísticas, Hoy: alineados y legibles.'],
+    it: ['Schermate più pulite: niente tagliato', 'Soldi, Vendite, Statistiche, Oggi: allineati e leggibili.'],
+    de: ['Klarere Bildschirme: nichts abgeschnitten', 'Geld, Verkäufe, Statistiken, Heute: ausgerichtet und lesbar.'],
+  },
   'achats-detail-net': {
     en: ['Your purchases and sales, one by one', 'Totals and analyses: in Tout VRM.'],
     es: ['Tus compras y ventas, una a una', 'Sumas y análisis: en Tout VRM.'],

@@ -156,7 +156,7 @@ function titreColle(t) {
   const j = t.lastIndexOf(' ', i - 1);
   return <>{t.slice(0, j + 1)}<span style={{ whiteSpace: 'nowrap' }}>{t.slice(j + 1)}</span></>;
 }
-export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false }) {
+export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false, sitesVendeur = null }) {
   // (8 déc., maquette v3) `plusAuGlisse` : la maquette de Julien n'a pas de « ⋯ » sur la rangée — les gestes de l'article passent
   // dans le glissement (« Plus », à côté de Baisser et Republier) et par un appui long ; la feuille des gestes est la même.
   // (24 nov., lot visuel-annonces — Julien : « améliore le design et la praticité ») Une rangée plus nette : photo 60 (par identité),
@@ -235,7 +235,9 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
                     d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
                 {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
-                  : <>{a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>)}
+                  : <>{a.sites.map((x) => <span key={x} className="n-ar-site-plein" data-site-pastille={x + ':plein'} style={{ display: 'contents' }}><LogoSite site={x} taille={16} nom={nomSite(x)}/></span>)}
+                    {/* (23 déc.) pastille CREUSE : un site du vendeur où cet article n'est pas (encore) — la pleine dit « en ligne là-bas » */}
+                    {Array.isArray(sitesVendeur) ? sitesVendeur.filter((x) => !a.sites.includes(x)).map((x) => <span key={'creux-' + x} className="n-ar-site-creux" data-ar-site-creux={x} data-site-pastille={x + (Array.isArray(a.sitesEnCours) && a.sitesEnCours.includes(x) ? ':encours' : ':creux')} role="img" aria-label={tr('carteTel.pasSur', { site: nomSite(x) })}><LogoSite site={x} taille={16} nom=""/></span>) : null}
                     {a.filigrane ? <MotFiligrane f={a.filigrane}/> : a.depuis != null ? <span className="n-ar-v4-lieu" data-ad-stat="jours">{Date.now() - a.depuis < 864e5 ? tr('inv.age.jour') : depuisTexte(a.depuis)}</span> : null}</>}
               </span>
             </span>

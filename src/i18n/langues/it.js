@@ -756,6 +756,8 @@ export default {
   "exemple.bandeau.note": "Niente è tuo, niente viene inviato.",
   "exemple.bandeau.creer": "Crea il mio account",
   "exemple.bandeau.connexion": "Ho già un account · Accedi",
+  "exemple.bandeau.connexionCourt": "Accedi",
+  "carteTel.pasSur": "Non ancora su {site}",
   "exemple.bandeau.vraies": "Passa ai miei dati reali",
   "exemple.cadre": "Esempio · dati inventati",
   "exemple.mot": "esempio",

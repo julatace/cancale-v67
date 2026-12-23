@@ -173,10 +173,11 @@ export function titreTailleColle(titre, taille) {
 
 // LE BOUTON BLANC : le seul plein de l'écran (54, rayon plein). Sans geste (rien à faire, ou en lecture) il reste à SA place,
 // désactivé — jamais un bouton qui part et fait remonter l'écran.
-export function BoutonBlanc({ icone = null, onClick = null, attrs = null, children }) {
+export function BoutonBlanc({ icone = null, onClick = null, attrs = null, etat = false, children }) {
   const actif = typeof onClick === 'function';
+  // (23 déc.) `etat` : rien à faire, et c'est SU (« Aucun bordereau à imprimer ») — dit comme un état, jamais un bouton grisé.
   return (
-    <button type="button" className={cx('n-v4-plein', !actif && 'is-eteint')} onClick={actif ? onClick : undefined} disabled={!actif} aria-disabled={actif ? undefined : 'true'} {...(attrs || {})}>
+    <button type="button" className={cx('n-v4-plein', !actif && (etat ? 'is-etat' : 'is-eteint'))} onClick={actif ? onClick : undefined} disabled={!actif} aria-disabled={actif ? undefined : 'true'} {...(attrs || {})}>
       <span className="n-v4-plein-centre" data-v4-centre="">
         {icone ? <span className="n-v4-plein-ic" aria-hidden="true">{icone}</span> : null}
         <span className="n-v4-plein-txt">{children}</span>

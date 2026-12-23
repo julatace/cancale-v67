@@ -504,6 +504,12 @@
   :root:root body .vrm-ca-par-annee .n-v3-ligne-valeur { flex: 0 0 auto !important; }
   /* les mois d'une année ouverte : en retrait, plus calmes que l'année */
   :root:root body .vrm-ca-par-annee .vrm-ca-par-annee-mois .n-v3-ligne-titre { padding-left: 16px !important; font-weight: 400 !important; }
+  /* (23 déc., design-partout) La carte des années s'aligne sur les autres cartes d'Argent : la marge de 22 px des listes d'Annonces
+     (.n-v4a-liste) s'ajoutait aux 16 px de la page — la carte était en retrait de 22 px, plus étroite que ses voisines. */
+  :root:root body .vrm-ca-par-annee .n-v3-liste.n-v4a-liste { margin-left: 0 !important; margin-right: 0 !important; }
+  /* (23 déc., design-partout) Statistiques au téléphone : « Par marque » collait au bord de l'écran (0 px) quand tout le reste de la
+     page est à 22 px — la pile des répartitions prend la gouttière de ses voisines. */
+  :root:root body .n-arg-v4page > .vrm-rep-pile { padding-left: 22px !important; padding-right: 22px !important; box-sizing: border-box !important; }
 }
 /* (14 déc., lot factures-simples) Factures : « Envoyée le … à … » sous l'acheteur et la date, une ligne à elle, à l'encre
    (un état, pas un geste : aucune couleur) ; la rangée à envoyer / envoyées garde les pilules v3. */
