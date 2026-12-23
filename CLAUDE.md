@@ -461,13 +461,12 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **23 déc. · « Publier sur 2 sites » : Vinted + eBay, deux colonnes (onglets au téléphone), chaque site indépendant (Vinted en file si l'extension n'est pas là, eBay par son API, livraison eBay jamais gratuite)** · `2026-12-23-publier-deux-sites.md` · banc `publier-deux-sites` · geste : aucun.
+- **23 déc. · eBay utilisable : « Bien démarrer » en 3 étapes, import de TOUTES les annonces (> 1 000, repris), « eBay à jour » + Actualiser, « Annuler » 10 s** · `2026-12-23-ebay-bases.md` · geste : aucun.
 - **23 déc. · Vinted + eBay : fiche eBay à un seul état, formulaire eBay aux trois sources communes ; 3 architectures À VALIDER (A recommandée)** · `2026-12-23-vinted-ebay-archi.md` · geste : choisir A, B ou C.
 - **23 déc. · Messages : « + photo » Vinted (ext. 5.784), rond Messages sur les 5 écrans, suggestions justes** · `2026-12-23-messages-complet.md` · geste : extension 5.784.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
-- **23 déc. · Lancement** : changer d'offre (montée au paiement, descente en fin de période), Écrire à VRM + capture, mails J0/J2/J7, Installer 1×/compte, /statut sites · `2026-12-23-lancement.md` · geste : CGV v8, SMTP.
 
 
 **Extension servie : 5.780.0** (23 déc., train ext 16, `historique-divers.md`, « Train ext 16 (ext. 5.780.0) » ; 5.772 à 5.779 jamais servies ; 5.771 et avant : `historique-divers.md`, « Extension servie — 5.771 »). Passations générales à lire : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,

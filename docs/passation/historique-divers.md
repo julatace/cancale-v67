@@ -4560,3 +4560,7 @@ saisie vocale · traduction des messages · mode équipe — les fonctions payan
 
 ### Déplacé de CLAUDE.md §9 (23 déc., taille ≤ 60 000 octets)
 - **23 déc. · Gratuit, 9,99 € : détail net, sommes au faux gabarit, bots vers 19,99 €** · `2026-12-23-achats-sans-kops.md` · geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc. (lot ebay-bases, taille)
+- **23 déc. · « Publier sur 2 sites » : Vinted + eBay, deux colonnes (onglets au téléphone), chaque site indépendant (Vinted en file si l'extension n'est pas là, eBay par son API, livraison eBay jamais gratuite)** · `2026-12-23-publier-deux-sites.md` · banc `publier-deux-sites` · geste : aucun.
+- **23 déc. · Lancement** : changer d'offre (montée au paiement, descente en fin de période), Écrire à VRM + capture, mails J0/J2/J7, Installer 1×/compte, /statut sites · `2026-12-23-lancement.md` · geste : CGV v8, SMTP.
