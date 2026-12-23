@@ -210,7 +210,9 @@ export default function AdminTechnique({ entetes = () => ({}), proprio = false }
     try {
       const r = await fetch(ROUTE + (frais ? '&frais=1' : ''), { headers: entetes(), cache: 'no-store' });
       const j = await r.json().catch(() => null);
-      setD(r.ok && j && j.ok ? j : { erreur: (j && j.raison) || 'base' });
+      // (22 déc., finitions) Une réponse « ok » sans la forme attendue (pas de liste de limites) faisait tomber tout Paramètres
+      // (« Cannot read properties of undefined ») : elle est dite comme une panne, jamais rendue à moitié.
+      setD(r.ok && j && j.ok && Array.isArray(j.limites) ? j : { erreur: (j && j.raison) || 'base' });
     } catch (_) { setD({ erreur: 'base' }); }
   }, [entetes]);
   React.useEffect(() => { lire(false); }, [lire]);
