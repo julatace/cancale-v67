@@ -289,9 +289,10 @@ const ecritures = () => envois.filter((e) => /ecrire$|^expedier$|^stocklot$|^mes
           await pg.waitForTimeout(900);
           const e = envois.filter((x) => x.action === 'gpsrecrire');
           dit(e.length === 1 && e[0].op === 'fiche' && SRV.ebay_gpsr && (SRV.ebay_gpsr.fiches || []).length === 1, 'G2. la fiche est rangée par `gpsrecrire` (op fiche)', JSON.stringify(e).slice(0, 200));
-          await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+          await pg.waitForTimeout(400);
         });
         await essaie('D allumer', async () => {
+          if (!(await pg.$('[data-edso-ds-interrupteur]'))) await ouvrirRubrique(pg, 'outils', '[data-edso-ds-interrupteur]');
           await pg.$eval('[data-edso-ds-interrupteur]', (x) => x.scrollIntoView({ block: 'center' }));
           await pg.waitForTimeout(300);
           await pg.click('[data-edso-ds-interrupteur]');
