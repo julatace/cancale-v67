@@ -588,7 +588,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (mo.api) mode = 'ia';
     // Sans IA ici et sans abonnement : « L'IA marche sur Chrome pour ordinateur. » dite UNE fois, clairement (puis sous « Pourquoi ? »).
     try { const MI = await import('../publier/moteurIA.js'); const memo = M.load(CLE_SUGGESTION_CHROME, null);
-      if (MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo, mobile: await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => true) }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
+      const horsOffre = await import('../abonnement/IaHorsOffre.jsx').then((H) => H.iaHorsOffre()).catch(() => false);   // (23 déc.) l'offre, pas l'appareil : le bouton éteint le dit
+      if (!horsOffre && MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo, mobile: await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => true) }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
     if (id !== refAn.current) return;
     setAn({ ...AN0, etat: 'encours', mode, dit, moteur: mo.moteur }); refCompleter.current = null; setCompl(null); refEstime.current = null; refSeul.current = null; setSeul(null); setSeulGo(false);
     const t0 = Date.now();

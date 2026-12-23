@@ -479,7 +479,7 @@ export default {
   "fs.propose.parIa": "Suggested by VRM from the title, description and photo. Nothing is set until you tap.",
   "fs.propose.parRegles": "Suggested from the words in the title and description, within the site’s categories. Nothing is set until you tap.",
   "pubr.g.seul": "Publish on its own",
-  "pubr.seulOffre": "With the €20 plan",
+  "pubr.seulOffre": "With the €19.99 plan",
   "pubr.seulLib": "Publish on its own for {compte}",
   "pubr.marge": "Your margin",
   "pubr.margeSous": "Without similar sales: cost × {x}",

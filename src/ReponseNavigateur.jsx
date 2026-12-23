@@ -5,12 +5,21 @@ import { Glyphe } from './natif/index.js';   // (3 déc., messages-beaux 2) la m
 import React from 'react';
 import { tr, langueCourante } from './i18n/index.js';
 import { etatModele, ouvrirSession, demanderJSON, fermerSession } from './iaNavigateur.js';
+import { iaHorsOffreIci, raisonIaHorsOffre, offreIa } from './abonnement/IaHorsOffre.jsx';   // (23 déc.) l'IA hors offre : visible, éteinte, la raison
 import { consigneReponse, SCHEMA_REPONSE_MESSAGE, messageReponse, aRepondre, lireReponse } from './reponseNavigateur.js';
 
 export default function ReponseNavigateur({ messages = [], vars = {}, sur, onChoisir }) {
   const [modele, setModele] = React.useState(undefined);
   const [etat, setEtat] = React.useState('idle');   // idle | charge | ko
   React.useEffect(() => { let vivant = true; etatModele({ langue: langueCourante() }).then((e) => { if (vivant) setModele(e); }); return () => { vivant = false; }; }, []);
+  // (23 déc., parcours 9,99 €) L'offre ferme l'IA (à l'ordinateur) : la puce reste, éteinte, avec l'offre qui l'ouvre.
+  if (modele !== undefined && modele !== 'disponible' && onChoisir && aRepondre(messages) && iaHorsOffreIci()) {
+    const raison = raisonIaHorsOffre();
+    return (
+      <button type="button" className="vrm-mp-rr" data-ia-hors-offre="messages" data-n-famille="second" disabled aria-disabled="true" title={raison}>
+        <Glyphe nom="spark" taille={15}/><span>{tr('iaNav.rep.b')}</span><small data-ia-hors-offre-raison={offreIa()}>{' · ' + raison}</small>
+      </button>);
+  }
   if (modele !== 'disponible' || !onChoisir || !aRepondre(messages)) return null;
   const proposer = async () => {
     if (etat === 'charge') return;

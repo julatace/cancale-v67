@@ -276,7 +276,7 @@ const categorie = (r) => (r.code === 403 && r.corps && r.corps.raison === 'bient
       const s = SITUATIONS.gratuit, qG = PR.QUOTAS_GRATUIT;
       const rep5 = []; for (let i = 1; i <= qG.republication.plafond + 1; i++) rep5.push(await permis(s, { sorte: 'republier', site: 'vinted', cle: 'repub:77' + i }));
       const der = rep5[rep5.length - 1];
-      dit(rep5.slice(0, -1).every((r) => r.code === 200) && der.code === 429 && der.corps.raison === 'quota' && /Extension/.test(der.corps.message), `republications : ${qG.republication.plafond} passent, la suivante 429 « quota » qui nomme l’offre Extension`, JSON.stringify(rep5.map((r) => r.code)));
+      dit(rep5.slice(0, -1).every((r) => r.code === 200) && der.code === 429 && der.corps.raison === 'quota' && /Essentiel \(9,99 €\)/.test(der.corps.message), `republications : ${qG.republication.plafond} passent, la suivante 429 « quota » qui nomme l’offre Essentiel (9,99 €)`, JSON.stringify(rep5.map((r) => r.code)));
       const of = []; for (let i = 1; i <= qG.offre.plafond + 1; i++) of.push((await permis(s, { sorte: 'offre', site: 'vinted', cle: 'accepte:55' + i })).code);
       dit(of.slice(0, -1).every((c) => c === 200) && of[of.length - 1] === 429 && qG.offre.periode === 'jour', `offres acceptées seules : ${qG.offre.plafond} par JOUR, la suivante refusée`, of.join(','));
       const fav = []; for (let i = 1; i <= qG.favori.plafond + 1; i++) fav.push((await permis(s, { sorte: 'favori', site: 'vinted', cle: 'fav:' + i })).code);

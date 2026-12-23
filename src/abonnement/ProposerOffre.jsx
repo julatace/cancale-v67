@@ -32,7 +32,8 @@ export const RAISONS_OFFRE = Object.freeze({
 });
 export const AVANTAGES = Object.freeze({
   extension: ['po.av.ext.illimite', 'po.av.ext.comptes', 'po.av.ext.colis'],
-  pro: ['po.av.pro.comptes', 'po.av.pro.sites', 'po.av.pro.compta'],
+  // (23 déc., parcours 9,99 €) Ce que 19,99 € AJOUTE à 9,99 € : la compta et « Vinted ou eBay » sont déjà à 9,99 € (et eBay est « Bientôt »).
+  pro: ['po.av.pro.comptes', 'po.av.pro.ia', 'po.av.pro.kops'],
   filigrane: ['po.av.fil.marque', 'po.av.fil.ancienne', 'po.av.fil.numero'],
   numeros: ['po.av.num.chaque', 'po.av.num.achats', 'po.av.num.compta'],
   compta: ['po.av.compta.ca', 'po.av.compta.benefice', 'po.av.compta.stats'],

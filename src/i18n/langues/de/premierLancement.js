@@ -30,6 +30,8 @@ export default {
   "pl.places.geleeLe": "Am {date}",
   "pl.places.passu": "Plätze nicht lesbar",
   "pl.places.regle": "Ein freigegebener Platz dient einem anderen Konto 7 Tage später.",
+  "pl.places.sans.groupe": "Konten ohne Platz",
+  "pl.places.sans.pied": "Für sie geht nichts raus, außer Versandetiketten. Nichts wird gelöscht.",
   "pl.places.conf.titre": "Platz von {compte} freigeben?",
   "pl.places.conf.desc": "Die Erweiterung handelt nicht mehr für dieses Konto: kein Neueinstellen, keine Nachrichten an Favoriten, keine Angebote. Was schon in VRM ist, bleibt. Ein anderes Konto kann diesen Platz in 7 Tagen nehmen.",
   "pl.places.conf.non": "Abbrechen",

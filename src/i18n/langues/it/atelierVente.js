@@ -479,7 +479,7 @@ export default {
   "fs.propose.parIa": "Suggerito da VRM in base a titolo, descrizione e foto. Niente viene applicato senza il tuo tocco.",
   "fs.propose.parRegles": "Suggerito dalle parole del titolo e della descrizione, tra le categorie del sito. Niente viene applicato senza il tuo tocco.",
   "pubr.g.seul": "Pubblica da solo",
-  "pubr.seulOffre": "Con il piano da 20 €",
+  "pubr.seulOffre": "Con il piano da 19,99 €",
   "pubr.seulLib": "Pubblica da solo per {compte}",
   "pubr.marge": "Il tuo margine",
   "pubr.margeSous": "Senza vendite simili: acquisto × {x}",
