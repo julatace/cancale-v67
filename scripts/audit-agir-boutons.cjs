@@ -80,6 +80,9 @@ const BOUTONS = [
   // (18 déc., train, #2181) Actions groupées : chaque article coché passe la porte (`agirMaintenant`, au nom du compte de SON annonce) ;
   // « Lancer » n'envoie que les commandes des articles admis (`envoyerSerie` ×2 : baisser, masquer).
   ['Actions groupées : Baisser · Masquer', 'agir/ActionsGroupees.jsx', "const juger = (site, compte, geste) => agirMaintenant(site, compte, geste, 'file');", "const juger = () => ({ ok: true });"],
+  // (23 déc., train ext 16, ext. 5.778 `pausetout`) « Tout mettre en pause » / « Reprendre » de Mes comptes : UNE commande par la porte
+  // (`BoutonAgir`, geste pauseTout, par la file) — éteinte et dite si l'extension de ce compte ne le sait pas.
+  ['Mes comptes : Tout mettre en pause · Reprendre', 'agir/PauseTout.jsx', '<BoutonAgir site="vinted" compte={compte} geste="pauseTout" par="file"', '<button type="button" data-compte={compte}'],
   ['Sneakers : lien du panneau', 'sneakers/FeuilleSneakers.jsx', "<BoutonCibles key={x.site + x.compte}", '<Bouton key={x.site + x.compte}'],
   ['Prix partout : la rangée du panneau', 'PrixPartout.jsx', "onClick={vP.ok ? () => ouvrirPanneau(cible) : undefined}", 'onClick={() => ouvrirPanneau(cible)}'],
   ['Messages eBay : Envoyer', 'ecrans/FilsTous.jsx', '<BoutonAgir site="ebay"', '<BoutonNatif site="ebay"'],
@@ -125,7 +128,7 @@ const BOUTONS = [
 const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1, 'agir/BrouillonsAValider.jsx': 1,
   'ecrans/AnnoncesEgalite.jsx': 8,   /* (22 déc.) supprimer plusieurs annonces, une à une */   /* (17 déc.) la série « Baisser N » des articles qui dorment */ 'ecrans/GestesDifferes.js': 1,   /* (17 déc., demarrage-leger) « Retirer partout » (retirerUnSiteRA) déplacé d'App.jsx tel quel */ 'ecrans/Comptabilite.jsx': 13,   /* (22 déc.) « Remettre en vente » un retour */   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) ; (17 déc.) + `envoyer` de la feuille (republierDansApp, la porte) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
-  'facturePro/EnvoiConversation.jsx': 1, 'agir/ActionsGroupees.jsx': 2, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
+  'facturePro/EnvoiConversation.jsx': 1, 'agir/ActionsGroupees.jsx': 2, 'agir/PauseTout.jsx': 1,   /* (23 déc.) Tout mettre en pause · Reprendre (envoyerGeste, la porte) */ 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
   'vacances/VacancesPartout.jsx': 4, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1, 'cloud/FeuilleCloud.jsx': 1,
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi

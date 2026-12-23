@@ -1,4 +1,4 @@
-// de · (23. Dez., ext-conseils) beste Zeiten pro Konto, „Von Vintex oder Bleam kommen“, die Hilfe der Erweiterung.
+// de · (23. Dez., ext-conseils) beste Zeiten pro Konto, „Von einem anderen Tool kommen“, die Hilfe der Erweiterung.
 export default {
   "mhc.phrase": "Verkäufe vor allem am {jour}, {debut}–{fin} Uhr",
   "mhc.couv": {"one": "aus {n} Verkauf dieses Kontos mit Uhrzeit", "other": "aus {n} Verkäufen dieses Kontos mit Uhrzeit"},
@@ -7,9 +7,9 @@ export default {
   "mhc.plat": "Kein Zeitpunkt sticht heraus",
   "mhc.passu": "Beste Zeiten: — (Verkäufe nicht gelesen)",
   "mhc.aucune": "Beste Zeiten: kein Verkauf auf diesem Konto gelesen",
-  "mhc.pourquoi": "Berechnet aus deinen belegten Verkäufen dieses Kontos der letzten 12 Monate, in Pariser Zeit, am Verkaufstag (nie am Auszahlungstag). Mindestens 30 Verkäufe mit Uhrzeit sind nötig. Es ist ein Vorschlag: in der Werkstatt des Panels schlägt „Planen für…“ diesen Zeitpunkt vor, du entscheidest.",
+  "mhc.pourquoi": "Berechnet aus deinen belegten Verkäufen dieses Kontos der letzten 12 Monate, in Pariser Zeit, am Verkaufstag (nie am Tag, an dem das Geld ankommt). Mindestens 30 Verkäufe mit Uhrzeit sind nötig. Es ist ein Vorschlag: in der Werkstatt des Panels schlägt „Planen für…“ diesen Zeitpunkt vor, du entscheidest.",
 
-  "vdi.lib": "Von Vintex oder Bleam kommen",
+  "vdi.lib": "Von einem anderen Tool kommen",
   "vdi.desc": "Vorlagen, Mindestpreise, Tempo",
   "vdi.phrase": "Übernimm deine Einstellungen aus einem anderen Tool.",
   "vdi.pourquoi": "Füge deine Nachrichtenvorlagen ein oder gib eine CSV- oder JSON-Datei, die du selbst exportiert hast. Ein Mindestpreis gilt nur für die Anzeige, die mit ihrer Vinted-ID (oder ihrem Link vinted.fr/items/…) genannt ist: nie über den Titel. Du siehst alles, bevor etwas geschrieben wird, und nichts bereits Gesetztes wird ohne deine Wahl ersetzt.",
@@ -104,6 +104,6 @@ export default {
   "aidext.baisse.r": "Standardmäßig aus, pro Konto eingestellt (−5, −10 oder −15 % nach 7, 14 oder 30 Tagen ohne Verkauf). Nie unter deinem Mindestpreis, sonst unter Einkauf + 10 %; ohne beides keine Senkung.",
   "aidext.passu.q": "„—“ statt einer Zahl",
   "aidext.passu.r": "„—“ heißt „nicht gelesen“: das Lesen hat nicht geklappt (Tab geschlossen, Sitzung abgelaufen…). Es ist nie null. Der Grund steht daneben; öffne vinted.fr, um neu zu lesen.",
-  "aidext.importer.q": "Von Vintex oder Bleam kommen",
-  "aidext.importer.r": "In VRM: Einstellungen → Von Vintex oder Bleam kommen. Füge deine Nachrichtenvorlagen ein oder gib eine CSV- oder JSON-Datei. Ein Mindestpreis zielt nur auf die Anzeige, die mit ihrer Vinted-ID genannt ist, nie über den Titel. Du siehst alles vor dem Schreiben; nichts bereits Gesetztes wird ohne deine Wahl ersetzt.",
+  "aidext.importer.q": "Von einem anderen Tool kommen",
+  "aidext.importer.r": "In VRM: Einstellungen → Automatiken → Von einem anderen Tool kommen. Füge deine Nachrichtenvorlagen ein oder gib eine CSV- oder JSON-Datei. Ein Mindestpreis zielt nur auf die Anzeige, die mit ihrer Vinted-ID genannt ist, nie über den Titel. Du siehst alles vor dem Schreiben; nichts bereits Gesetztes wird ohne deine Wahl ersetzt.",
 };

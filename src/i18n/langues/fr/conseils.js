@@ -1,4 +1,4 @@
-// fr · (23 déc., ext-conseils) meilleures heures par compte (src/meilleureHeure/HeuresCompte.jsx), « Venir de Vintex ou Bleam »
+// fr · (23 déc., ext-conseils) meilleures heures par compte (src/meilleureHeure/HeuresCompte.jsx), « Venir d’un autre outil »
 // (src/venirDe/), l'aide de l'extension (src/aideExtension/ — recopiée dans le panneau par scripts/audit-ext-conseils.cjs --recopie).
 export default {
   "mhc.phrase": "Ventes surtout le {jour}, {debut} h–{fin} h",
@@ -8,9 +8,9 @@ export default {
   "mhc.plat": "Aucun moment ne se détache",
   "mhc.passu": "Meilleures heures : — (ventes pas lues)",
   "mhc.aucune": "Meilleures heures : aucune vente lue sur ce compte",
-  "mhc.pourquoi": "Calculé sur tes ventes prouvées de ce compte des 12 derniers mois, à l’heure de Paris, au jour de la vente (jamais du versement). Il faut au moins 30 ventes datées à l’heure. C’est une suggestion : dans l’atelier du panneau, « Programmer à… » propose ce moment, c’est toi qui choisis.",
+  "mhc.pourquoi": "Calculé sur tes ventes prouvées de ce compte des 12 derniers mois, à l’heure de Paris, au jour de la vente (jamais au jour de l’argent reçu). Il faut au moins 30 ventes datées à l’heure. C’est une suggestion : dans l’atelier du panneau, « Programmer à… » propose ce moment, c’est toi qui choisis.",
 
-  "vdi.lib": "Venir de Vintex ou Bleam",
+  "vdi.lib": "Venir d’un autre outil",
   "vdi.desc": "Messages types, prix mini, rythme",
   "vdi.phrase": "Reprends tes réglages d’un autre outil.",
   "vdi.pourquoi": "Colle tes messages types, ou donne un fichier CSV ou JSON que tu as exporté toi-même. Un prix mini ne s’applique qu’à l’annonce désignée par son identifiant Vinted (ou son lien vinted.fr/items/…) : jamais par le titre. Tu vois tout avant d’écrire, et rien de déjà posé n’est remplacé sans ton choix.",
@@ -88,7 +88,7 @@ export default {
   "aidext.ralentir.q": "« Vinted demande de ralentir »",
   "aidext.ralentir.r": "Quand Vinted répond 429 ou 403, plus aucune requête ne part, pas même un clic : 15 min, puis 30 min, 1 h, 2 h et 4 h si Vinted recommence dans les 6 h. L’heure de reprise est affichée.",
   "aidext.plafonds.q": "Les plafonds : combien par heure ?",
-  "aidext.plafonds.r": "Par compte : 50 actions par heure par défaut (de 10 à 100), 15 messages aux favoris par heure au plus, un plafond par jour (200 par défaut), une pause tirée au hasard entre 20 et 60 s entre deux messages (de 20 s à 4 min). Tout se règle dans le panneau : Paramètres → Ce compte → Rythme de ce compte ; aller plus vite demande ta confirmation. Jamais réglables : l’arrêt au captcha, la pause 429/403, un compte et une requête à la fois.",
+  "aidext.plafonds.r": "Par compte : 50 actions par heure par défaut (de 10 à 100), 15 messages aux favoris par heure au plus, un plafond par jour (200 par défaut), une pause tirée au hasard entre 20 et 60 s entre deux messages (de 20 s à 4 min). Tout se règle dans le panneau de l’extension : Paramètres → Ce compte → Rythme de ce compte ; aller plus vite demande ta confirmation. Jamais réglables : l’arrêt au captcha, la pause 429/403, un compte et une requête à la fois.",
   "aidext.compte.q": "Au nom de quel compte agit-elle ?",
   "aidext.compte.r": "Seulement au nom du compte Vinted connecté dans l’onglet vinted.fr. Un autre compte attend : ouvre-le dans l’onglet. Deux comptes ne travaillent jamais en même temps sur un ordinateur.",
   "aidext.republier.q": "Comment marche « Republier » ?",
@@ -105,6 +105,6 @@ export default {
   "aidext.baisse.r": "Éteinte par défaut, réglée par compte (−5, −10 ou −15 % après 7, 14 ou 30 jours sans vente). Jamais sous ton prix mini, sinon sous l’achat + 10 % ; sans l’un ni l’autre, aucune baisse.",
   "aidext.passu.q": "« — » au lieu d’un chiffre",
   "aidext.passu.r": "« — » veut dire « pas lu » : la lecture n’a pas pu se faire (onglet fermé, session expirée…). Ce n’est jamais zéro. La raison est à côté ; ouvre vinted.fr pour relire.",
-  "aidext.importer.q": "Venir de Vintex ou Bleam",
-  "aidext.importer.r": "Dans VRM : Paramètres → Venir de Vintex ou Bleam. Colle tes messages types, ou donne un fichier CSV ou JSON. Un prix mini ne vise que l’annonce désignée par son identifiant Vinted, jamais par le titre. Tu vois tout avant d’écrire ; rien de déjà posé n’est remplacé sans ton choix.",
+  "aidext.importer.q": "Venir d’un autre outil",
+  "aidext.importer.r": "Dans VRM : Paramètres → Automatismes → Venir d’un autre outil. Colle tes messages types, ou donne un fichier CSV ou JSON. Un prix mini ne vise que l’annonce désignée par son identifiant Vinted, jamais par le titre. Tu vois tout avant d’écrire ; rien de déjà posé n’est remplacé sans ton choix.",
 };

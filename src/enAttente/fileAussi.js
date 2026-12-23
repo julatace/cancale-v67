@@ -167,9 +167,9 @@ function faDepotIssue(fi, mode) {
     const pub = { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
     // (23 déc., ext-publication) La relecture de l'annonce en ligne (`relecture`, `ecartsEnLigne` posés par le dépôt) : un écart est
     // nommé ; « brouillon » (Vinted vérifie) ou « pas su » est dit. Une fiche d'avant (sans `relecture`) garde l'issue d'avant.
-    if (Array.isArray(x.ecartsEnLigne) && x.ecartsEnLigne.length) return Object.assign(pub, { ecarts: x.ecartsEnLigne.slice(0, 12), raison: 'en ligne, mais Vinted montre autre chose pour : ' + x.ecartsEnLigne.slice(0, 12).join(', ') + ' — vérifie l’annonce sur Vinted' });
-    if (x.relecture === 'brouillon') return Object.assign(pub, { raison: 'Vinted vérifie l’annonce : pas encore relue en ligne' });
-    if (x.relecture === 'pas-su') return Object.assign(pub, { raison: 'publiée, mais pas encore relue champ par champ' });
+    if (Array.isArray(x.ecartsEnLigne) && x.ecartsEnLigne.length) return Object.assign(pub, { ecarts: x.ecartsEnLigne.slice(0, 12), raison: faRaison('ecart', x.ecartsEnLigne.slice(0, 12)) });
+    if (x.relecture === 'brouillon') return Object.assign(pub, { raison: faRaison('brouillon') });
+    if (x.relecture === 'pas-su') return Object.assign(pub, { raison: faRaison('pas-su') });
     return pub;
   }
   // (15 déc.) Brouillon demandé (`mode`), rangé et relu par son identifiant : « en brouillon » — jamais « en ligne » (pas vu).
@@ -193,6 +193,10 @@ function faEntree(fiche, photos) {
     photos: (Array.isArray(photos) ? photos : []).map((x) => (typeof x === 'string' ? x : x && x.img)).filter((u) => typeof u === 'string' && /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/.test(u)).slice(0, 20) };
 }
 // </file-aussi-regle>
+// (23 déc., train ext 16) La raison d'une publication relue (écart, brouillon, pas su) : son TEXTE vit dans l'extension (qui
+// la fabrique et la range sur la tâche, `faRaison` de background.js) ; ici, le code et les champs nommés (aucune phrase
+// française dans ce module : audit-traduction-restes).
+function faRaison(code, champs) { return 'relecture-' + code + (Array.isArray(champs) && champs.length ? ':' + champs.join(', ') : ''); }
 // (14 déc., lot publier-article — HORS du bloc recopié : l'extension n'annule rien) SON « Annuler » d'une publication pas encore
 // partie : chaque tâche nommée passe « annule » (code 'lui' : c'est lui, pas une vente ailleurs) SEULEMENT si rien n'est parti —
 // en attente, ou un champ à choisir. Prise par l'extension (en cours), faite, pas su ⇒ refus 'trop-tard', rien n'est écrit.

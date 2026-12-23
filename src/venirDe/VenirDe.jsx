@@ -101,7 +101,7 @@ export default function VenirDe({ comptes = [], dep }) {
       <p className="n-vdi-note" data-vdi-lu={`${lu.messages.length},${lu.prix.length},${Object.keys(lu.rythme).length},${lu.pasRelies.length}`}>
         {lu.forme === 'vide' ? tr('vdi.rien') : tr('vdi.lu', { m: lu.messages.length, p: lu.prix.length, r: Object.keys(lu.rythme).length })}
       </p>
-      {lu.refus.map((x, i) => <p key={i} className="n-vdi-note" data-vdi-refus-lecture={x.raison}>{tr('vdi.refus.' + x.raison, { detail: x.detail || '' })}</p>)}
+      {lu.refus.map((x) => <p key={String(x.raison) + ':' + String(x.detail || '')} className="n-vdi-note" data-vdi-refus-lecture={x.raison}>{tr('vdi.refus.' + x.raison, { detail: x.detail || '' })}</p>)}
       {bilan && bilan.trop ? <p className="n-vdi-note" data-vdi-trop="">{tr('vdi.refus.trop-grand')}</p> : null}
       <Bouton variante="teinte" indisponible={!uid || lu.forme === 'vide' || etat === 'lecture'} raison={!uid ? tr('vdi.choisirCompte') : ''} chargement={etat === 'lecture'} onClick={voir} attrs={{ 'data-vdi-voir': '' }}>{tr('vdi.voir')}</Bouton>
 
@@ -138,7 +138,7 @@ export default function VenirDe({ comptes = [], dep }) {
                 options={[{ cle: 'garder', libelle: tr('vdi.garderMien'), attrs: { 'data-vdi-choix-rythme': 'garder' } }, { cle: 'remplacer', libelle: tr('vdi.prendre'), attrs: { 'data-vdi-choix-rythme': 'remplacer' } }]}/> : null}
               <ul className="n-vdi-liste">
                 {Object.entries(plan.rythme.ecrire || {}).map(([k, v]) => <li key={k} data-vdi-rythme-ecrit={k}>{tr('vdi.rythme.' + k, { v })}</li>)}
-                {plan.rythme.refus.map((x, i) => <li key={i} data-vdi-rythme-refus={x.raison}>{tr('vdi.rythme.refus.' + x.raison, { champ: K_RYTHME.includes(x.champ) ? tr('vdi.rythme.nom.' + x.champ) : x.champ, v: x.valeur != null ? x.valeur : '', a: x.bornes ? x.bornes[0] : '', b: x.bornes ? x.bornes[1] : '' })}</li>)}
+                {plan.rythme.refus.map((x) => <li key={String(x.champ) + ':' + String(x.raison)} data-vdi-rythme-refus={x.raison}>{tr('vdi.rythme.refus.' + x.raison, { champ: K_RYTHME.includes(x.champ) ? tr('vdi.rythme.nom.' + x.champ) : x.champ, v: x.valeur != null ? x.valeur : '', a: x.bornes ? x.bornes[0] : '', b: x.bornes ? x.bornes[1] : '' })}</li>)}
               </ul>
             </section>) : null}
           <Bouton variante="plein" indisponible={plan.rien || etat === 'ecriture'} raison={plan.rien ? tr('vdi.rienAEcrire') : ''} chargement={etat === 'ecriture'} onClick={importer} attrs={{ 'data-vdi-importer': '' }}>{tr('vdi.importer')}</Bouton>

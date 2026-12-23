@@ -31,8 +31,10 @@ export function cmpVersion(a, b) {
 // src/extSolide.js (audit-ext-solide L5). Son libellé : « Tout (toutes plateformes) » (`LIBELLES_FR`, à reprendre dans
 // `ep.f.*` de src/i18n/langues/*/extPilotage.js).
 export const FONCTIONS_EXT = Object.freeze(['tout', 'republier', 'publier', 'favoris', 'offres', 'modifier', 'baisse', 'masquer', 'messages', 'evaluation', 'bordereau', 'lbc', 'vestiaire']);
-// Les libellés que l'Administration montre pour les codes changés ou ajoutés le 23 déc. soir (le reste : `ep.f.<code>`).
-export const LIBELLES_FR = Object.freeze({ tout: 'Tout (toutes plateformes)', lbc: 'Leboncoin (tous les gestes)', vestiaire: 'Vestiaire (tous les gestes)' });
+// Les libellés que l'Administration montre passent par tr() : `ep.f.<code>` (src/i18n/langues/*/extPilotage.js, branche
+// ext-pilotage) — pour les codes du 23 déc. soir : tout « Tout (toutes plateformes) », lbc « Leboncoin (tous les gestes) »,
+// vestiaire « Vestiaire (tous les gestes) ». (Train ext 16 : la constante en français, lue par personne, est retirée —
+// audit-traduction-restes, plafond 0 de ce module.)
 // La liste signée servie à l'extension : valable 72 h au plus (au-delà, l'extension l'ignore).
 export const COUPEES_DUREE_MS = 72 * 3600 * 1000;
 export const COUPEES_NOM = 'vrm-ext-coupees';

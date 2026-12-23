@@ -1,4 +1,4 @@
-// es · (23 dic., ext-conseils) mejores horas por cuenta, «Venir de Vintex o Bleam», la ayuda de la extensión.
+// es · (23 dic., ext-conseils) mejores horas por cuenta, «Venir de otra herramienta», la ayuda de la extensión.
 export default {
   "mhc.phrase": "Ventas sobre todo el {jour}, {debut}–{fin} h",
   "mhc.couv": {"one": "sobre {n} venta de esta cuenta con hora", "other": "sobre {n} ventas de esta cuenta con hora"},
@@ -7,9 +7,9 @@ export default {
   "mhc.plat": "Ningún momento destaca",
   "mhc.passu": "Mejores horas: — (ventas no leídas)",
   "mhc.aucune": "Mejores horas: ninguna venta leída en esta cuenta",
-  "mhc.pourquoi": "Calculado con tus ventas probadas de esta cuenta de los últimos 12 meses, en hora de París, el día de la venta (nunca el del pago). Hacen falta al menos 30 ventas con hora. Es una sugerencia: en el taller del panel, «Programar a las…» propone este momento, tú eliges.",
+  "mhc.pourquoi": "Calculado con tus ventas probadas de esta cuenta de los últimos 12 meses, en hora de París, el día de la venta (nunca el día en que llega el dinero). Hacen falta al menos 30 ventas con hora. Es una sugerencia: en el taller del panel, «Programar a las…» propone este momento, tú eliges.",
 
-  "vdi.lib": "Venir de Vintex o Bleam",
+  "vdi.lib": "Venir de otra herramienta",
   "vdi.desc": "Mensajes tipo, precios mínimos, ritmo",
   "vdi.phrase": "Recupera tus ajustes de otra herramienta.",
   "vdi.pourquoi": "Pega tus mensajes tipo, o da un archivo CSV o JSON que hayas exportado tú. Un precio mínimo solo se aplica al anuncio indicado por su identificador de Vinted (o su enlace vinted.fr/items/…): nunca por el título. Lo ves todo antes de escribir, y nada ya puesto se reemplaza sin tu elección.",
@@ -104,6 +104,6 @@ export default {
   "aidext.baisse.r": "Apagada por defecto, ajustada por cuenta (−5, −10 o −15 % tras 7, 14 o 30 días sin venta). Nunca por debajo de tu precio mínimo, si no, de la compra + 10 %; sin ninguno de los dos, ninguna bajada.",
   "aidext.passu.q": "«—» en lugar de una cifra",
   "aidext.passu.r": "«—» quiere decir «no leído»: la lectura no se pudo hacer (pestaña cerrada, sesión caducada…). Nunca es cero. El motivo está al lado; abre vinted.fr para volver a leer.",
-  "aidext.importer.q": "Venir de Vintex o Bleam",
-  "aidext.importer.r": "En VRM: Ajustes → Venir de Vintex o Bleam. Pega tus mensajes tipo, o da un archivo CSV o JSON. Un precio mínimo solo apunta al anuncio indicado por su identificador de Vinted, nunca por el título. Lo ves todo antes de escribir; nada ya puesto se reemplaza sin tu elección.",
+  "aidext.importer.q": "Venir de otra herramienta",
+  "aidext.importer.r": "En VRM: Ajustes → Automatismos → Venir de otra herramienta. Pega tus mensajes tipo, o da un archivo CSV o JSON. Un precio mínimo solo apunta al anuncio indicado por su identificador de Vinted, nunca por el título. Lo ves todo antes de escribir; nada ya puesto se reemplaza sin tu elección.",
 };

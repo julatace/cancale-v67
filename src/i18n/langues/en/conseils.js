@@ -1,4 +1,4 @@
-// en · (23 Dec., ext-conseils) best times per account, "Coming from Vintex or Bleam", the extension help.
+// en · (23 Dec., ext-conseils) best times per account, "Coming from another tool", the extension help.
 export default {
   "mhc.phrase": "Sales mostly on {jour}, {debut}:00–{fin}:00",
   "mhc.couv": {"one": "from {n} sale on this account with a time", "other": "from {n} sales on this account with a time"},
@@ -7,9 +7,9 @@ export default {
   "mhc.plat": "No time stands out",
   "mhc.passu": "Best times: — (sales not read)",
   "mhc.aucune": "Best times: no sale read on this account",
-  "mhc.pourquoi": "Computed from your proven sales on this account over the last 12 months, in Paris time, on the sale day (never the payout day). At least 30 sales with a time are needed. It is a suggestion: in the panel workshop, “Schedule for…” offers this time, you choose.",
+  "mhc.pourquoi": "Computed from your proven sales on this account over the last 12 months, in Paris time, on the sale day (never the day the money arrives). At least 30 sales with a time are needed. It is a suggestion: in the panel workshop, “Schedule for…” offers this time, you choose.",
 
-  "vdi.lib": "Coming from Vintex or Bleam",
+  "vdi.lib": "Coming from another tool",
   "vdi.desc": "Message templates, minimum prices, pace",
   "vdi.phrase": "Bring your settings from another tool.",
   "vdi.pourquoi": "Paste your message templates, or give a CSV or JSON file you exported yourself. A minimum price only applies to the listing named by its Vinted ID (or its vinted.fr/items/… link): never by title. You see everything before anything is written, and nothing already set is replaced without your choice.",
@@ -104,6 +104,6 @@ export default {
   "aidext.baisse.r": "Off by default, set per account (−5, −10 or −15 % after 7, 14 or 30 days without a sale). Never below your minimum price, otherwise below purchase + 10 %; with neither, no drop.",
   "aidext.passu.q": "“—” instead of a number",
   "aidext.passu.r": "“—” means “not read”: the reading couldn’t happen (tab closed, session expired…). It is never zero. The reason is next to it; open vinted.fr to read again.",
-  "aidext.importer.q": "Coming from Vintex or Bleam",
-  "aidext.importer.r": "In VRM: Settings → Coming from Vintex or Bleam. Paste your message templates, or give a CSV or JSON file. A minimum price only targets the listing named by its Vinted ID, never by title. You see everything before writing; nothing already set is replaced without your choice.",
+  "aidext.importer.q": "Coming from another tool",
+  "aidext.importer.r": "In VRM: Settings → Automations → Coming from another tool. Paste your message templates, or give a CSV or JSON file. A minimum price only targets the listing named by its Vinted ID, never by title. You see everything before writing; nothing already set is replaced without your choice.",
 };

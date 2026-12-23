@@ -24,11 +24,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['I tuoi orari migliori, account per account', 'Calcolati sulle tue vendite, in ora di Parigi.'],
     de: ['Deine besten Zeiten, Konto für Konto', 'Aus deinen Verkäufen, in Pariser Zeit.'],
   },
-  'venir-de-vintex': {
-    en: ['Coming from Vintex or Bleam in 2 minutes', 'Templates, minimum prices and pace brought over.'],
-    es: ['Venir de Vintex o Bleam en 2 minutos', 'Mensajes tipo, precios mínimos y ritmo recuperados.'],
-    it: ['Arrivare da Vintex o Bleam in 2 minuti', 'Messaggi tipo, prezzi minimi e ritmo ripresi.'],
-    de: ['In 2 Minuten von Vintex oder Bleam kommen', 'Vorlagen, Mindestpreise und Tempo übernommen.'],
+  'venir-autre-outil': {
+    en: ['Coming from another tool in 2 minutes', 'Templates, minimum prices and pace brought over.'],
+    es: ['Venir de otra herramienta en 2 minutos', 'Mensajes tipo, precios mínimos y ritmo recuperados.'],
+    it: ['Arrivare da un altro strumento in 2 minuti', 'Messaggi tipo, prezzi minimi e ritmo ripresi.'],
+    de: ['In 2 Minuten von einem anderen Tool kommen', 'Vorlagen, Mindestpreise und Tempo übernommen.'],
   },
   'aide-extension': {
     en: ['Extension help, even offline', 'Stops, captcha, caps: reply within 24 h.'],

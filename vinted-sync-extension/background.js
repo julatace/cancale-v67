@@ -36508,9 +36508,9 @@ function faDepotIssue(fi, mode) {
     const pub = { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
     // (23 déc., ext-publication) La relecture de l'annonce en ligne (`relecture`, `ecartsEnLigne` posés par le dépôt) : un écart est
     // nommé ; « brouillon » (Vinted vérifie) ou « pas su » est dit. Une fiche d'avant (sans `relecture`) garde l'issue d'avant.
-    if (Array.isArray(x.ecartsEnLigne) && x.ecartsEnLigne.length) return Object.assign(pub, { ecarts: x.ecartsEnLigne.slice(0, 12), raison: 'en ligne, mais Vinted montre autre chose pour : ' + x.ecartsEnLigne.slice(0, 12).join(', ') + ' — vérifie l’annonce sur Vinted' });
-    if (x.relecture === 'brouillon') return Object.assign(pub, { raison: 'Vinted vérifie l’annonce : pas encore relue en ligne' });
-    if (x.relecture === 'pas-su') return Object.assign(pub, { raison: 'publiée, mais pas encore relue champ par champ' });
+    if (Array.isArray(x.ecartsEnLigne) && x.ecartsEnLigne.length) return Object.assign(pub, { ecarts: x.ecartsEnLigne.slice(0, 12), raison: faRaison('ecart', x.ecartsEnLigne.slice(0, 12)) });
+    if (x.relecture === 'brouillon') return Object.assign(pub, { raison: faRaison('brouillon') });
+    if (x.relecture === 'pas-su') return Object.assign(pub, { raison: faRaison('pas-su') });
     return pub;
   }
   // (15 déc.) Brouillon demandé (`mode`), rangé et relu par son identifiant : « en brouillon » — jamais « en ligne » (pas vu).
@@ -36534,6 +36534,12 @@ function faEntree(fiche, photos) {
     photos: (Array.isArray(photos) ? photos : []).map((x) => (typeof x === 'string' ? x : x && x.img)).filter((u) => typeof u === 'string' && /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/.test(u)).slice(0, 20) };
 }
 // </file-aussi-regle>
+// (23 déc., train ext 16) La raison d'une publication relue, rangée sur la tâche et montrée telle quelle par l'app.
+function faRaison(code, champs) {
+  if (code === 'ecart') return 'en ligne, mais Vinted montre autre chose pour : ' + (Array.isArray(champs) ? champs : []).join(', ') + ' — vérifie l’annonce sur Vinted';
+  if (code === 'brouillon') return 'Vinted vérifie l’annonce : pas encore relue en ligne';
+  return 'publiée, mais pas encore relue champ par champ';
+}
 let _faEnVol = null;
 function aussiFileTick(source) {
   if (_faEnVol) return _faEnVol;
@@ -55125,7 +55131,7 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     if (c.repubJour == null && repAvant != null) c.repubJour = repAvant;
     const repubPlus = c.repubJour != null && c.repubJour > RA_CADENCE_DEFAUT.repubJour && c.repubJour > (repAvant != null ? repAvant : RA_CADENCE_DEFAUT.repubJour);
     const plusVite = (c.favorisHeure || 0) > RA_CADENCE_DEFAUT.favorisHeure || (c.actionsHeure || 0) > RA_CADENCE_DEFAUT.actionsHeure || pm < RA_CADENCE_DEFAUT.pauseMin || (c.parJour != null && c.parJour > 200) || repubPlus;
-    if (plusVite && confirme !== true) return { ok: false, code: 'confirmation', raison: repubPlus ? 'Rien n’a changé : confirme plus de 30 republications par jour.' : 'Rien n’a changé : confirme la cadence plus rapide.', ...(repubPlus ? { repub: true } : {}) };
+    if (plusVite && confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme la cadence plus rapide.', ...(repubPlus ? { repub: true } : {}) };
     comptes[uid] = Object.assign(c, { at: Number(maintenant) || 0 });
     return { ok: true, valeur: { v: 1, comptes } };
   }
@@ -74996,6 +75002,7 @@ async function tiersCarte(msg) {
     qui: tiersQui(), lecteur: tour ? (tour.lis ? 'moi' : tour.autre ? 'autre' : 'personne') : '', secours: !!(tour && tour.secours), lecteurVt: tiersOutilCode('t2') ? (tourVt ? (tourVt.lis ? 'moi' : tourVt.autre ? 'autre' : 'personne') : '') : 'non', suivi: { autorise: su.autorise || 0, outils: su.outils || {} } };
 }
 
+// ══ FIN DES ACHATS D'UN AUTRE OUTIL VINTED (audit-achats-outil-tiers G : la section s'arrête ici ; ce qui suit n'en est pas) ══
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // L'EXTENSION PRATIQUE (23 déc., 5.775.0 — Julien : « tout doit être fait parfait », abonnement Extension à 10 €)
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -75201,7 +75208,7 @@ async function observerAutreOutil(uid, items) {
       m[u] = { at: t, n: r.n, vu: false };
       try { await chrome.storage.local.set({ [AUTRE_OUTIL]: m }); } catch (_) {}
       noterDiag('autre_outil_signe');
-      logActivity(`👀 ${r.n} annonces ont été republiées sans VRM sur ce compte : un autre outil (Vintex, Bleam…) agit peut-être. Deux outils ensemble doublent les actions ; c’est toi qui choisis.`);
+      logActivity(`👀 ${r.n} annonces ont été republiées sans VRM sur ce compte : un autre outil agit peut-être. Deux outils ensemble doublent les actions ; c’est toi qui choisis.`);
     }
   }
   return r.n;
