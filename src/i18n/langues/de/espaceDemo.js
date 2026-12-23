@@ -42,7 +42,7 @@ export default {
   "demo.nouveau.2.phrase": "Der Artikel wandert vor deinen Augen zur anderen Seite.",
   "demo.nouveau.3.titre": "Demo: Verknüpft",
   "demo.nouveau.3.phrase": "Zwei verknüpfte Artikel kommen zusammen.",
-  "demo.conf.titre": "Demo: Angebot löschen?",
+  "demo.conf.titre": "Demo: Anzeige löschen?",
   "demo.conf.desc": "Nur ein Beispiel: nichts wird gelöscht, egal was du antwortest.",
   "demo.conf.ok": "Löschen (Demo)",
   "version.lib": "App-Version",

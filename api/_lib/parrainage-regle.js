@@ -5,7 +5,7 @@
 // 10 % le premier mois et le parrain touche 20 % de ce que je perçois tous les
 // mois tant que son filleul paye ». Versement : « Il choisit s'il veut payer son
 // abonnement avec ou s'il veut le virement ». L'ancien mois offert (au parrain ET
-// au filleul) devient « 1 semaine offerte », au premier paiement réel du filleul,
+// au filleul) était devenu « 1 semaine offerte » (25 nov.) — RETIRÉE le 22 déc. (« c'est juste les 20 % »),
 // EN PLUS de la nouvelle règle (interprétation écrite dans
 // docs/passation/2026-11-25-parrainage-20.md). Les mois déjà gagnés restent acquis.
 //
@@ -28,8 +28,8 @@
 //     tout rendu ou litige ⇒ annulé (gardé, dit) ; partiel ⇒ au prorata ;
 //   · règle anti-abus refusée pour ce filleul (même carte, compte Vinted déjà vu…)
 //     ⇒ ses gains sont annulés (`anti-abus`) ;
-//   · un gain n'est réglé qu'une fois la vérification « pas soi-même » faite (la
-//     semaine du filleul créditée prouve qu'elle a passé) : avant, il attend.
+//   · un gain n'est réglé qu'une fois la vérification « pas soi-même » faite
+//     (`credit_filleul_le` = « vérifié le » depuis le 22 déc.) : avant, il attend.
 // LE RÈGLEMENT (choix du parrain, modifiable à tout moment) :
 //   · « credit » (défaut) : les gains DUS sont crédités sur son solde client Stripe
 //     (déduits de sa prochaine facture) ; sans client Stripe ⇒ en attente ;
@@ -38,12 +38,10 @@
 //   · le mode d'un gain est celui en vigueur à sa date d'échéance (`modeAuJour`) :
 //     un changement de choix ne touche que les gains devenus dus APRÈS lui, et un
 //     gain n'est jamais réglé deux fois.
-// PLAFOND : l'ancien plafond de 12 mois offerts par an reste pour la SEMAINE
-//   offerte (un cadeau sans contrepartie). Les 20 % n'ont PAS de plafond : ils
-//   ne naissent que d'un euro réellement payé par un autre client vérifié (pas
-//   soi-même : compte, e-mail, carte, compte Vinted) — se parrainer soi-même
-//   coûterait 100 % pour en récupérer 20 %.
-// LE FILLEUL : −10 % (`REMISE_FILLEUL_POURCENT`) sur son 1er mois payé, par un
+// PLAFOND : aucun (22 déc. : plus de semaine offerte, donc plus de plafond). Les 20 % ne naissent que d'un
+//   euro réellement payé par un autre client vérifié (pas soi-même : compte, e-mail, carte, compte Vinted) —
+//   se parrainer soi-même coûterait 100 % pour en récupérer 20 %.
+// LE FILLEUL : 3 jours d'essai (comme tous), puis −10 % (`REMISE_FILLEUL_POURCENT`) sur son 1er mois payé, par un
 //   coupon Stripe (jamais cumulé avec un code partenaire : un compte est l'un OU
 //   l'autre) — voir `COUPON_FILLEUL`.
 // Ce qui sort vers le parrain : des NOMBRES, jamais l'identité d'un filleul.
@@ -55,7 +53,9 @@ import {
 
 export const POURCENT_PARRAIN = 20;
 export const REMISE_FILLEUL_POURCENT = 10;
-export const JOURS_OFFERTS = 7;                    // « 1 semaine offerte » (remplace le mois offert)
+// (22 déc., Julien : « c'est juste les 20 %, c'est déjà énorme ») La SEMAINE OFFERTE est RETIRÉE, au parrain
+// comme au filleul : plus aucun jour offert, quel que soit le paiement. `JOURS_OFFERTS` et `creditSemaine`
+// n'existent plus ; ce qui a déjà été crédité reste acquis (CGV).
 export const SEUIL_VIREMENT_CENTIMES = 5000;       // 50 € (Julien, 29 nov. : « à partir de 50 euros ») : en dessous, rien n'est « à verser »
 export const MODES_REGLEMENT = ['credit', 'virement'];
 export const MODE_DEFAUT = 'credit';
@@ -69,8 +69,6 @@ export { DELAI_DUE_JOURS };
 
 // 20 % d'un montant payé, en centimes, à l'inférieur.
 export const gainDeFacture = (centimes) => (Number.isInteger(Number(centimes)) && Number(centimes) > 0 ? Math.floor((Number(centimes) * POURCENT_PARRAIN) / 100) : 0);
-// La valeur d'une semaine offerte, d'après le prix d'un mois (16,99 € ⇒ 3,96 €).
-export const creditSemaine = (prixMoisCentimes) => Math.round((Number(prixMoisCentimes) || 0) * JOURS_OFFERTS / 30);
 // Le gain qui compte (0 annulé, prorata d'un remboursement partiel) : LA règle des partenaires.
 export const gainNet = (g) => commissionNette(g);
 
@@ -236,6 +234,37 @@ export function aVerserAdmin(parrains = [], maintenant = Date.now()) {   // p.ab
 }
 export { RE_MOIS };
 
+// ── (22 déc., Julien) « éviter que je fasse 2 fois le même virement » ────────
+// Un « Versé » ne peut dépasser le reste dû de CE parrain (même règle que la liste :
+// `chiffresParrain(...).aVerserCentimes`). Rien à verser ⇒ 'deja-verse' ; plus que le
+// reste ⇒ 'depasse'. Pur : l'appelant relit gains, choix, versements juste avant.
+export function decisionVersement({ resteCentimes, centimes }) {
+  const reste = Number(resteCentimes), c = Number(centimes);
+  if (!Number.isInteger(c) || c <= 0) return { refus: 'montant' };
+  if (!Number.isFinite(reste) || reste <= 0) return { refus: 'deja-verse', resteCentimes: Math.max(0, reste || 0) };
+  if (c > reste) return { refus: 'depasse', resteCentimes: reste };
+  return { ok: true, resteCentimes: reste };
+}
+// La référence à copier dans le libellé du virement : stable tant que rien n'est noté,
+// change au versement suivant (« VRM P-ABCDEF-2 » = 2e versement de ce parrain).
+export function referenceVirement(code, nVersements, parrain = '') {
+  const base = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+    || String(parrain || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'XXXXXX';
+  const n = Math.max(0, Math.floor(Number(nVersements) || 0)) + 1;
+  return `VRM P-${base}-${n}`;
+}
+// Un versement du MÊME montant à ce parrain il y a moins de `jours` jours (⇒ l'écran demande).
+export const JOURS_VERSEMENT_RECENT = 30;
+export function versementRecent(versements = [], centimes, maintenant = Date.now(), jours = JOURS_VERSEMENT_RECENT) {
+  let le = null;
+  for (const v of Array.isArray(versements) ? versements : []) {
+    if (!v || Number(v.montant_centimes) !== Number(centimes)) continue;
+    const t = Date.parse(v.cree || '') || Date.parse(String(v.verse_le || '') + 'T12:00:00Z');
+    if (Number.isFinite(t) && maintenant - t < jours * 86400000 && (!le || t > Date.parse(le))) le = new Date(t).toISOString();
+  }
+  return le;
+}
+
 // ════════════════════════════════════════════════════════════════════════════
 // (25 nov., Julien) « que le parrain puisse voir TOUS ses filleuls et tous les paiements qu'il serait
 // possible qu'il ait si jamais la personne paye ». Une ligne PAR filleul, numérotée dans l'ordre
@@ -251,10 +280,11 @@ export { RE_MOIS };
 // Rend { filleuls: [...], potentielMoisCentimes, siTousCentimes, nPayants, nPossibles }.
 export const ETATS_FILLEUL_DETAIL = ['inscrit', 'essai', 'paie', 'arrete', 'rembourse', 'refuse'];
 const VIVANTS = ['active', 'past_due'];
-export function vueFilleuls({ lignes = [], abonnements = null, gains = [], choix = [], verifies = null, versements = [], prix = {}, noms = null, maintenant = Date.now(), abonne = null }) {
+export function vueFilleuls({ lignes = [], abonnements = null, gains = [], choix = [], verifies = null, versements = [], prix = {}, noms = null, maintenant = Date.now(), abonne = null, offres = null }) {
   const etats = etatsGains({ gains, choix, verifies, versements, maintenant, abonne });
   const tries = [...lignes].filter((x) => x && x.filleul).sort((a, b) => String(a.inscrit || '').localeCompare(String(b.inscrit || '')) || String(a.filleul).localeCompare(String(b.filleul)));
-  const prixDe = (plan) => { const c = Number(plan === 'pro' ? prix.pro : prix.solo); return Number.isInteger(c) && c > 0 ? c : null; };
+  // (22 déc.) Quatre offres : Gratuit (rien), Extension, Une plateforme (`solo`), Toutes (`pro`).
+  const prixDe = (plan) => { const c = Number(plan === 'pro' ? prix.pro : plan === 'extension' ? prix.extension : plan === 'gratuit' ? 0 : prix.solo); return Number.isInteger(c) && c > 0 ? c : null; };
   let potentiel = 0, possibles = 0, nPayants = 0, nPossibles = 0;
   const filleuls = tries.map((l, i) => {
     const f = String(l.filleul);
@@ -263,7 +293,7 @@ export function vueFilleuls({ lignes = [], abonnements = null, gains = [], choix
     const annules = ses.filter((g) => g.etat === 'annule');
     const sub = abonnements instanceof Map ? (abonnements.get(f) || null) : undefined;
     const statut = sub ? String(sub.statut || '') : '';
-    const plan = sub && sub.plan === 'pro' ? 'pro' : sub ? 'solo' : null;
+    const plan = sub && ['pro', 'extension', 'gratuit'].includes(sub.plan) ? sub.plan : sub ? 'solo' : null;
     let etat, depuis = null, jusquau = null, le = null;
     if (l.refus) etat = 'refuse';
     else if (VIVANTS.includes(statut) && (vivants.length || !annules.length)) { etat = 'paie'; depuis = vivants.length ? String(vivants[0].paye_le).slice(0, 7) : null; }
@@ -272,7 +302,9 @@ export function vueFilleuls({ lignes = [], abonnements = null, gains = [], choix
     else if (vivants.length || ['canceled', 'unpaid', 'incomplete_expired'].includes(statut)) { etat = 'arrete'; le = sub && sub.fin_periode ? String(sub.fin_periode).slice(0, 10) : vivants.length ? String(vivants[vivants.length - 1].paye_le).slice(0, 10) : null; }
     else etat = sub === undefined ? null : 'inscrit';
     const p = prixDe(plan || 'solo');
-    const part = p == null ? null : gainDeFacture(p);
+    // (22 déc.) L'offre lue (au mois ou à l'année) prime : 20 % de ce qu'il paie VRAIMENT.
+    const of = offres instanceof Map ? offres.get(f) : null;
+    const part = of && of.partCentimes != null && of.plan !== 'gratuit' ? of.partCentimes : p == null ? null : gainDeFacture(p);
     // Le mois prochain s'il continue (il paie) · ce qu'il POURRAIT rapporter (inscrit, en essai).
     const prochain = etat === 'paie' ? part : null;
     const pourrait = etat === 'inscrit' || etat === 'essai' ? part : null;

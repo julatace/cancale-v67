@@ -10,6 +10,8 @@
 //  confirmer, rien ne part avant SON « Confirmer », `atelierProgrammer` porte SES paires / SON ordre / SON espacement /
 //  SON heure ; une heure impossible est dite ; la programmation en attente (phrase, « Annuler la programmation ») ;
 //  « Pas partie » (raison, « Relancer maintenant », « Effacer ») ; cibles 44 px, rien ne déborde, aucune erreur.
+//  (23 déc., 5.777) Les meilleures heures sous « Programmer à … » (« Choisir » remplit SON heure, rien ne part) et la page
+//  « Aide » de Paramètres (recherche sur place, « Réponse sous 24 h », aucun Discord inventé).
 //  390 Orion clair et sombre d'abord, puis 1512 clair et sombre. `BANC_EXT=<arbre d'avant>` : rouge attendu.
 //  Tout est inventé (dépôt public).
 // ════════════════════════════════════════════════════════════════════════
@@ -97,6 +99,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           else if (msg.action === 'atelierLancer') rep = msg.confirme === true ? { ok: true } : { ok: false };
           else if (msg.action === 'atelierProgrammer') rep = msg.confirme === true ? { ok: true } : { ok: false };
           else if (msg.action === 'atelierProgAnnuler') rep = { ok: true, annulee: true };
+          else if (msg.action === 'heuresVente') rep = { ok: true, uid: '111', lu: true, seuil: 30, at: Date.now() - 3600000, r: { etat: 'ok', n: 46, sansHeure: 2, jour: 6, debut: 18, fin: 21, part: 39 } };   // (23 déc., 5.777 `heuresvente`) la ligne publiée par l'app
           else if (msg.action === 'atelierProgRelancer') rep = msg.confirme === true ? { ok: true } : { ok: false };
           else if (msg.action === 'offreCarte') rep = msg.quoi === 'accept' && msg.avisVu !== true ? { ok: false, code: 'avis', avis: 'VRM n’a pas pu vérifier tes autres sites : vérifie qu’elle n’y est pas vendue.' } : { ok: true };
           else if (msg.action === 'publierCarte') rep = !msg.reponses ? { ok: false, code: 'questions', questions: [{ champ: 'categorie', choix: ['Baskets', 'Bottes'], saisie: '' }] } : msg.verifVu !== true ? { accepte: false, code: 'verification', problemes: [{ code: 'photos', texte: '1 photo seulement' }] } : { accepte: true };
@@ -126,8 +129,12 @@ const montrer = async (pg, mobile) => {
 // 5.422 : l'état d'une programmation tel que le fond le rend (`atelierProgPour`).
 const espaceL = { mode: 'aleatoire', min: 4, max: 8 };
 const soir = (() => { const d = new Date(); d.setHours(20, 0, 0, 0); if (d.getTime() < Date.now() + 5 * 60000) d.setDate(d.getDate() + 1); return d.getTime(); })();
-const PROG_ATTENTE = Object.assign({}, LISTES, { atelierProg: { id: 'p1', uid: '111', at: soir, etat: 'attente', ids: ['7004', '7001', '7007', '7002', '7005', '7008'], espacement: espaceL, lettre: false } });
-const PROG_PAS = Object.assign({}, LISTES, { atelierProg: { id: 'p2', uid: '111', at: T0 - 50 * MIN, etat: 'pas-partie', code: 'ferme', ids: ['7004', '7001'], espacement: espaceL } });
+// (23 déc., train ext 16) Depuis ext-gestes (5.778, `repub30j`), le fond rend PLUSIEURS créneaux par compte :
+//    `atelierProg = { creneaux: [...], journal: [...] }` (vrm-badge.js `atelierProgHtml`). La forme d'avant (un seul objet)
+//    ne se rend plus : le banc sert la forme d'aujourd'hui, avec les mêmes créneaux. « Relancer maintenant » s'appelle
+//    « Réessayer » (g6_prog_reessayer) ; le geste mesuré est le même (atelierProgRelancer, confirmé par SON toucher).
+const PROG_ATTENTE = Object.assign({}, LISTES, { atelierProg: { creneaux: [{ id: 'p1', uid: '111', at: soir, etat: 'attente', ids: ['7004', '7001', '7007', '7002', '7005', '7008'], espacement: espaceL, lettre: false }], journal: [] } });
+const PROG_PAS = Object.assign({}, LISTES, { atelierProg: { creneaux: [{ id: 'p2', uid: '111', at: T0 - 50 * MIN, etat: 'pas-partie', code: 'ferme', ids: ['7004', '7001'], espacement: espaceL }], journal: [] } });
 const vis6 = (pg) => pg.evaluate(() => {
   const r = document.getElementById('vrm-badge').shadowRoot;
   const vis = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none');
@@ -163,6 +170,21 @@ const montrer6 = async (pg, sel) => pg.evaluate((s) => { const e = document.getE
         const h1 = await q6(t.pg, '[data-atelier-at]');
         const l1 = await q6(t.pg, '[data-atelier-lancer]');
         dit(h1 && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(h1.t) && l1 && /Programmer|Schedule/.test(l1.t), `${T} : « Programmer à… » : le champ date et heure (pré-rempli, modifiable), le bouton « Programmer »`, JSON.stringify([h1, l1]));
+        // (23 déc., 5.777 `heuresvente`, idée 2 de « Les 8 ») Les meilleures heures de CE compte, proposées sous « Programmer à … »,
+        // jamais imposées : « Choisir » remplit l'heure (le prochain dimanche 18 h À PARIS), rien ne part, aucune confirmation ouverte.
+        await t.pg.waitForTimeout(150);
+        await t.pg.evaluate(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-mh6]'); const d = e && e.closest('details'); if (d) d.open = true; });   // la ligne vit à côté du champ date et heure, dans les réglages de l'atelier
+        await t.pg.waitForTimeout(120);
+        const mh = await q6(t.pg, '[data-mh6]');
+        dit(mh && mh.d.mh6 === 'ok' && mh.d.mh6Jour === '6' && mh.d.mh6Debut === '18' && /dimanche|Sunday/.test(mh.t) && /46/.test(mh.t) && /Paris/.test(mh.t), `${T} : « Tes ventes partent surtout le dimanche, 18 h–21 h (heure de Paris) », sur 46 ventes`, JSON.stringify(mh));
+        const attendu = (await import('file://' + path.join(RACINE, 'src/meilleureHeure/meilleureHeure.js'))).prochainMomentParis(6, 18, Date.now());
+        const avantMh = (await env('atelierProgrammer')).length;
+        await clic(t.pg, '[data-atelier-mh-choisir]');
+        const h2 = await q6(t.pg, '[data-atelier-at]');
+        const valMh = await t.pg.evaluate((ms) => { const d = new Date(ms); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }, attendu);
+        dit(h2 && h2.t === valMh && (await env('atelierProgrammer')).length === avantMh && !(await q6(t.pg, '[data-atelier-prog-confirme]')), `${T} : « Choisir » remplit SON heure (dimanche 18 h à Paris = ${valMh} ici), rien ne part, aucune confirmation`, JSON.stringify([h2 && h2.t, valMh]));
+        await montrer6(t.pg, '[data-mh6]');
+        await cap(t.pg, N('meilleures-heures'));
         // SON heure : ce soir 20:00 (ou demain si 20:00 est passé).
         const val = await t.pg.evaluate((ms) => { const d = new Date(ms); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }, soir);
         await t.pg.evaluate((v) => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-at]'); c.value = v; c.dispatchEvent(new Event('input')); c.dispatchEvent(new Event('change')); }, val);
@@ -190,6 +212,20 @@ const montrer6 = async (pg, sel) => pg.evaluate((s) => { const e = document.getE
         const e1 = await q6(t.pg, '[data-geste-etat]');
         dit(e1 && /2 min|7/.test(e1.t) && !(await q6(t.pg, '[data-atelier-prog-confirme]')) && (await env('atelierProgrammer')).length === 1, `${T} : une heure passée ⇒ « Choisis une heure au moins 2 min plus tard… », aucune confirmation, rien ne part`, JSON.stringify(e1));
         await clic(t.pg, '[data-geste-fermer]');
+        // (23 déc., 5.777 `aidepanneau`, idée 8) Paramètres → L'extension → Aide : hors ligne, la recherche filtre sur place.
+        await clic(t.pg, '[data-onglet-b="parametres"]');
+        await clic(t.pg, '[data-par-sous-b="aide"]');
+        const ai = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { n: r.querySelectorAll('[data-aide6-q]').length, delai: (r.querySelector('[data-aide6-delai]') || {}).innerText || '', discord: !!r.querySelector('[data-aide6-discord]') }; });
+        dit(ai.n >= 12 && /Réponse sous 24 h|Reply within 24 h/.test(ai.delai) && !ai.discord, `${T} : Paramètres → Aide : ${ai.n} questions, « Réponse sous 24 h », aucun lien Discord inventé`, JSON.stringify(ai));
+        await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-aide6-chercher]'); c.focus(); c.value = 'captcha'; c.dispatchEvent(new Event('input')); });
+        await t.pg.waitForTimeout(150);
+        const ai2 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const vis = [...r.querySelectorAll('[data-aide6-q]')].filter((d) => !d.hidden).sort((a, b) => Number(a.style.order) - Number(b.style.order)).map((d) => d.getAttribute('data-aide6-q')); const ch = r.querySelector('[data-aide6-chercher]'); return { vis, focus: r.activeElement === ch, val: ch && ch.value }; });
+        dit(ai2.vis[0] === 'captcha' && ai2.vis.length < ai.n && ai2.focus && ai2.val === 'captcha', `${T} : « captcha » ⇒ la question du captcha d'abord, le champ garde sa saisie`, JSON.stringify(ai2));
+        await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const d = r.querySelector('[data-aide6-q="captcha"]'); d.open = true; d.scrollIntoView({ block: 'start' }); });
+        await t.pg.waitForTimeout(120);
+        await cap(t.pg, N('aide'));
+        const ga = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('.carte').getBoundingClientRect(); return [...r.querySelectorAll('[data-aide6] summary, [data-aide6-chercher]')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((b) => b.height < 43.5 || b.right > c.right + 1).length; });
+        dit(ga === 0, `${T} : Aide : cibles ≥ 44 px, rien ne déborde`, String(ga));
         await t.ctx.close();
 
         // La programmation en attente : la phrase et « Annuler la programmation ».
@@ -210,7 +246,7 @@ const montrer6 = async (pg, sel) => pg.evaluate((s) => { const e = document.getE
         const t3 = await ouvrir(nav, { scheme, largeur, hauteur, mobile, orion, L: PROG_PAS });
         await montrer(t3.pg, mobile); await clic(t3.pg, '[data-onglet-b="annonces"]');
         const pp = await q6(t3.pg, '[data-atelier-prog="pas-partie"]');
-        dit(pp && /Pas partie|Did not start/.test(pp.t) && /navigateur était fermé|browser was closed/.test(pp.t) && /Relancer maintenant|Start again now/.test(pp.t) && /Effacer|Clear/.test(pp.t), `${T} : « Pas partie … » : « Le navigateur était fermé… », « Relancer maintenant », « Effacer »`, JSON.stringify(pp && pp.t));
+        dit(pp && /Pas partie|Did not start/.test(pp.t) && /navigateur était fermé|browser was closed/.test(pp.t) && /Réessayer|Try again/.test(pp.t) && /Effacer|Clear/.test(pp.t), `${T} : « Pas partie … » : « Le navigateur était fermé… », « Relancer maintenant », « Effacer »`, JSON.stringify(pp && pp.t));
         await montrer6(t3.pg, '[data-atelier-prog]');
         await cap(t3.pg, N('pas-partie'));
         const g3 = await vis6(t3.pg);

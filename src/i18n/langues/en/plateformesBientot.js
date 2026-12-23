@@ -1,0 +1,7 @@
+// en · (22 déc., Julien) Leboncoin, Vestiaire Collective et eBay « Bientôt » pour les clients (src/plateformesOuvertesApp.js).
+export default {
+  "pf.bientot": "Coming soon",
+  "pf.bientot.titre": "{site} is coming soon",
+  "pf.bientot.phrase": "For now, VRM works with Vinted. {site} is coming soon: nothing to do on your side.",
+  "pf.bientot.groupe": "Coming soon to VRM",
+};

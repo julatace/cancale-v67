@@ -10,6 +10,7 @@ export default {
   "agir.raison.retard": "Estensione {version} troppo vecchia: installa la {attendue}",
   "agir.raison.depassee": "Estensione superata: aggiornala",
   "agir.raison.captcha": "{site} chiede una verifica: apri {site}",
+  "agir.raison.page-vinted": "Vinted ha cambiato pagina: non parte nulla",
   "agir.raison.pause": "{site} ha chiesto una pausa: riprenderà da sola",
   "agir.raison.session": "Sessione {site} scaduta: ricollega {compte} su {site}",
   "agir.raison.lecture": "Verifico l'estensione…",

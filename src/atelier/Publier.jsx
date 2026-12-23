@@ -23,7 +23,7 @@ import { CompteV4, poserLecteurAvatars, avatarsDepuisProfils } from '../natif/Co
 import { useFaitsAgir, agirMaintenant } from '../agir/porte.js';
 import { cleCourte } from '../agir/court.js';
 import { gardeCentimes, gardePlancher, gardePrixRegle } from '../gardePrix.js';
-import { manquesDepot, ETATS_DEPOT, COLIS_DEPOT } from '../depot/regles.js';
+import { manquesDepot, ETATS_DEPOT, COLIS_DEPOT, verifierAvantPublier } from '../depot/regles.js';
 import { useCategoriesVinted } from '../publier/categoriesVinted.js';   // (15 déc.) la taille jugée sur la grille servie par Vinted
 import { ecritureMini } from '../publier/avantPublier.js';
 import { feuilleAussi } from '../publier/aussi.js';
@@ -282,7 +282,9 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     setEnvoi(true);
     try {
       // Le prix et le prix mini sur la fiche (et la ligne du prix mini par N°, lue par l'extension), puis le choix retenu.
-      M.modifierArticleEnAttente(ficheId, { prix: prixC / 100, ...(Number.isInteger(miniC) ? ecritureMini(miniC) : {}) });
+      // (23 déc., ext-publication) SA confirmation d'un prix sous le plancher est posée sur la fiche, pour CE prix seulement : le dépôt
+      // de l'extension la relit (`prixPublicationOk`) ; sans elle, une fiche sous le plancher ne part jamais.
+      M.modifierArticleEnAttente(ficheId, { prix: prixC / 100, prixSousPlancherOk: g && g.confirme ? prixC : null, ...(Number.isInteger(miniC) ? ecritureMini(miniC) : {}) });
       if (Number.isInteger(miniC) && typeof M.poserPrixMiniLigne === 'function') { try { await M.poserPrixMiniLigne({ num: String(fiche.numero), min: String(miniC / 100), prix: prixC / 100 }); } catch (_) {} }
       ecrireLocal(CLE_SITES_ATV, memoDuChoix(choix, lignes));
       const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
@@ -364,7 +366,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   };
   const phrase = (site) => {
     const e = etats[site]; if (!e) return '';
-    if (e.etat === 'enligne') return tr('atvp.e.enligne');
+    if (e.etat === 'enligne') return e.code === 'partiel' && e.nonRelus && e.nonRelus.length ? tr('atvp.e.enlignePartiel') : tr('atvp.e.enligne');
+    if (e.etat === 'cours' && e.code === 'relecture') return tr('atvp.e.pasRelue', { site: NOMS[site] });
     if (e.etat === 'cours') return tr(e.code === 'lecture' ? 'atvp.e.lecture' : site === 'ebay' && e.code === 'photos' ? 'atvp.e.photos' : 'atvp.e.enCours');
     if (e.etat === 'file') return tr(e.code === 'programmee' ? 'atvp.e.programmee' : e.code === 'plustard' ? 'atvp.e.plusTard' : e.code === 'accord' ? 'atvp.e.accord' : e.code === 'eteinte' ? 'atvp.e.file' : 'atvp.e.envoye');
     if (e.geste === 'choisir') return tr('atvp.e.choisir', { champ: nomChamp(e.champ) });
@@ -517,6 +520,32 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
       })}
     </div>);
 
+  // (23 déc., ext-publication, idée 6) AVANT DE PUBLIER, sans IA : la liste des points de la fiche pour Vinted (src/depot/regles.js
+  // `verifierAvantPublier`). Ce qui MANQUE est nommé avec SON geste (l'étape à toucher) ; « bloquant » seulement si le dépôt de VRM
+  // (donc Vinted) le refuserait ; un conseil ne bloque jamais ; sous le plancher ⇒ « à confirmer » (le bouton le demande).
+  // Photos pas connues ⇒ pas jugées (jamais un « 1 photo » inventé).
+  const nPhotosSu = nPhotosConnu || (fiche.depot && Array.isArray(fiche.depot.photos) ? fiche.depot.photos.length : 0) || (Array.isArray(fiche.vignettes) ? fiche.vignettes.length : 0) || (Array.isArray(fiche.empreintes) ? fiche.empreintes.length : 0) || null;
+  const vap = choisis.includes('vinted') ? verifierAvantPublier(fiche, { nPhotos: nPhotosSu, grille: CV.grilleDe(fiche.categorie) || null, achatParNum: Number.isInteger(achatC) ? { [cle(fiche.numero)]: achatC / 100 } : null }) : null;
+  const ETAPE_DE = { details: 1, prix: 2 };
+  const aVoir = vap ? [...vap.bloquants, ...vap.conseils] : [];
+  const avantPub = vap ? (
+    <div className="atv-carte atvp-liste" data-pv-liste="" data-pv-pret={vap.pret ? '1' : '0'} data-pv-bloquants={String(vap.bloquants.length)} data-pv-conseils={String(vap.conseils.length)}>
+      <div className="atvp-ligne pv-tete">
+        <span className={'atvp-rond' + (vap.pret ? ' is-ok' : '')} aria-hidden="true"><Glyphe nom={vap.pret ? 'check' : 'info'} taille={14}/></span>
+        <span className="atvp-site"><b>{tr('pv.titre')}</b><small>{vap.pret ? tr('pv.pret', { n: vap.points.filter((p) => p.ok).length }) : tr('pv.manqueN', { n: vap.bloquants.length })}</small></span>
+      </div>
+      {aVoir.map((p) => {
+        const conf = p.cle === 'plancher';
+        const etat = conf ? tr('pv.confirmer', { pl: eur(p.plancherC) }) : p.bloquant ? tr('pv.bloquant') : tr('pv.conseil');
+        const pas2 = ETAPE_DE[p.champ];
+        return (
+          <div key={p.cle} className="atvp-ligne" data-pv-point={p.cle} data-pv-bloquant={p.bloquant && !conf ? '1' : '0'}>
+            <span className="atvp-site"><b>{tr('pv.c.' + p.cle, { n: p.n == null ? '' : p.n })}</b><small>{etat}</small></span>
+            {pas2 != null ? <button type="button" className="atvp-geste is-discret" onClick={() => setPas(pas2)} data-pv-geste={p.cle}>{tr('pv.corriger')}</button> : null}
+          </div>);
+      })}
+    </div>) : null;
+
   // Pendant le parcours, une réponse ne fait que poser le champ sur la fiche (RIEN ne part avant « Publier ») ; pendant le suivi,
   // elle relance CE site (`repondre`).
   const repondreFiche = (site, champ, valeur, sorte) => { setChoisir(null); if (sorte === 'fiche') poserFiche(champ === 'couleurs' ? { couleurs: [valeur] } : { [champ]: valeur }); };
@@ -571,7 +600,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
               {etape === 'sites' ? <>{listeChoix}{eteinte}</> : null}
               {etape === 'details' ? blocSites : null}
               {etape === 'prix' ? tuiles : null}
-              {etape === 'verifier' ? <>{recap}{eteinte}{onGalerie ? <button type="button" className="atvp-lien" onClick={onGalerie} data-atv-enregistrer="">{tr('atv.enregistrerGalerie')}</button> : null}</> : null}
+              {etape === 'verifier' ? <>{avantPub}{recap}{eteinte}{onGalerie ? <button type="button" className="atvp-lien" onClick={onGalerie} data-atv-enregistrer="">{tr('atv.enregistrerGalerie')}</button> : null}</> : null}
               {ordinateur ? <div className="atvp-pied-ordi pg-pied-ordi"><PiedGuide ligne={dit || (etape === 'prix' && prix.trim() ? erreurPrix() : '')}>{bouton}</PiedGuide></div> : null}
             </div>
           </div>

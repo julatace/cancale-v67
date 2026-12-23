@@ -56,4 +56,6 @@ export default {
   "notifChoix.ex.envois.c": "Aspetta il tuo acquirente · Tabac du Centre",
   "notifChoix.ex.pannes.t": "Vinted chiede una verifica",
   "notifChoix.ex.pannes.c": "mon_compte: falla su vinted.fr, poi tocca Riprendi in VRM. …",
+  "notifChoix.ex.parrainage.t": "Il tuo invitato ha pagato",
+  "notifChoix.ex.parrainage.c": "+4,00 € nel tuo salvadanaio (disponibile il 5 gen).",
 };

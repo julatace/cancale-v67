@@ -810,13 +810,13 @@
   const RJ_DITS = 'vrmRobotJournalDits';
   const RJ_VUS_PAGE = new Set();
   const humeurRj = (ton) => (ton === 'geste' ? 'souci' : ton === 'attente' || ton === 'passu' ? 'doute' : ton === 'travail' ? 'regarde' : 'content');
-  let rjOuverte = false, rjDeplie = false, rjMinuteur = null, rjEtat = null;
+  let rjOuverte = false, rjDeplie = false, rjCrDeplie = false, rjMinuteur = null, rjEtat = null;
   const CROIX_RJ = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   // 16 déc. (revue #2128) : une fiche redessinée (relecture toutes les 15 s, un fait neuf) GARDE le focus là où il était
   //    (« Pourquoi ? », la croix, la fiche) — jamais perdu en plein milieu d'une lecture au clavier.
   function rendreFicheRj() {
     const a = ombre.activeElement;
-    const sur = !a ? '' : a.hasAttribute('data-rj-pourquoi') ? '[data-rj-pourquoi]' : a.hasAttribute('data-rj-fermer') ? '[data-rj-fermer]' : a === ficheRj ? 'fiche' : '';
+    const sur = !a ? '' : a.hasAttribute('data-rj-pourquoi') ? '[data-rj-pourquoi]' : a.hasAttribute('data-rj-cr') ? '[data-rj-cr]' : a.hasAttribute('data-rj-fermer') ? '[data-rj-fermer]' : a === ficheRj ? 'fiche' : '';
     rendreFicheRjCorps();
     if (sur) { try { (sur === 'fiche' ? ficheRj : ficheRj.querySelector(sur)).focus({ preventScroll: true }); } catch (_) {} }
   }
@@ -833,6 +833,26 @@
     const lb = document.createElement('span'); lb.className = 'lbl'; lb.textContent = u.maintenant || '';
     const m = document.createElement('b'); m.className = 'mtn'; m.textContent = e.maintenant.texte; m.setAttribute('data-rj-maintenant', e.maintenant.cle || '');
     ficheRj.append(haut, lb, m);
+    // 23 déc. (5.774, `santejour`) : la ligne du bilan de santé du jour, tant qu'elle tient (rien quand tout va bien).
+    if (e.sante && e.sante.texte) { const sa = document.createElement('p'); sa.className = 'rien'; sa.setAttribute('data-rj-sante', e.sante.k || ''); sa.textContent = e.sante.texte; ficheRj.appendChild(sa); }
+    // 23 déc. (5.774, « Que s'est-il passé ? ») : chaque action ratée — quoi, parti ou non (prouvé, sinon « pas su »), le geste.
+    //   Un toucher ouvre la liste ; aucune action ratée ⇒ aucun bouton (jamais une carte de reproche).
+    if (Array.isArray(e.comptesRendus) && e.comptesRendus.length) {
+      const bc = document.createElement('button'); bc.type = 'button'; bc.className = 'pq'; bc.setAttribute('data-rj-cr', String(e.comptesRendus.length)); bc.setAttribute('aria-expanded', rjCrDeplie ? 'true' : 'false');
+      bc.textContent = (u.cr || '') + ' (' + e.comptesRendus.length + ')';
+      bc.addEventListener('click', (ev) => { const parPointeur = rjPointeur || (ev && ev.detail > 0); rjCrDeplie = !rjCrDeplie; rendreFicheRj(); if (parPointeur) focusRj(true); });   // au clavier, le focus reste sur ce bouton
+      ficheRj.appendChild(bc);
+      if (rjCrDeplie) {
+        const ul = document.createElement('ul'); ul.className = 'jr'; ul.setAttribute('data-rj-cr-liste', String(e.comptesRendus.length));
+        for (const c of e.comptesRendus) {
+          const li = document.createElement('li'); li.setAttribute('data-rj-cr-parti', c.parti || ''); li.setAttribute('data-rj-cr-geste', c.geste || '');
+          const tm = document.createElement('time'); tm.dateTime = new Date(Number(c.at)).toISOString(); tm.textContent = c.heure || '';
+          const t = document.createElement('span'); const b = document.createElement('b'); b.textContent = c.quoi; t.append(b, document.createElement('br'), document.createTextNode(c.partiTexte + ' · ' + c.gesteTexte));
+          li.append(tm, t); ul.appendChild(li);
+        }
+        ficheRj.appendChild(ul);
+      }
+    }
     const pq = document.createElement('button'); pq.type = 'button'; pq.className = 'pq'; pq.setAttribute('data-rj-pourquoi', ''); pq.setAttribute('aria-expanded', rjDeplie ? 'true' : 'false');
     pq.textContent = u.pourquoi || '';
     pq.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${rjDeplie ? 'M3 7.5l3-3 3 3' : 'M3 4.5l3 3 3-3'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);

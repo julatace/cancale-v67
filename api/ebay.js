@@ -35,6 +35,9 @@ import { vendeurExige, baseCloisonnee } from './_lib/session.js';
 import { accesVendeur } from './_lib/abonnement.js';
 import { accesDeRequete, planServeur } from './_lib/offres-serveur.js';   // (21 déc., offres finales) le CRM : Tout VRM seul
 import { droitsDuPlan, plateformeDansOffre } from './_lib/plan-regle.js';
+import { plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './_lib/plateformes-ouvertes.js';   // (22 déc., Julien) eBay « Bientôt » pour les clients
+// (22 déc.) Les gestes eBay FERMÉS à un client tant qu'eBay est « Bientôt » : relier un compte, créer ou programmer une annonce.
+export const EBAY_FERME_CLIENT = new Set(['authurl', 'publish', 'pubverify', 'programmer', 'relancer', 'relanceverif', 'recreer', 'variantespublier', 'variantesverif', 'encherelancer', 'europepublier', 'europeverif']);
 import { MAIN_MOTS, poserMotsRequete, motsCourants as MV } from './_lib/mots-vendeur.js';
 import { creerRechercheEbay } from './_lib/ebay-recherche.js';
 import { creerRouteAlertes, lectureProjetee } from './_lib/ebay-alertes.js';
@@ -2647,6 +2650,11 @@ async function handleApp(req, res) {
     res.status(r.status).json(r.body); } catch (_) { res.status(503).json({ ok: false, error: 'Liste d’exclusion indisponible.' }); }
     return;
   }
+  // (22 déc., Julien : « eBay reste fermé tant qu'il n'est pas validé ») eBay n'est OUVERT qu'au propriétaire de l'installation
+  // (api/_lib/plateformes-ouvertes.js) : un client ne RELIE pas de compte eBay et ne crée aucune annonce (« Bientôt »). Ce qui
+  // protège une vente déjà faite (état, commandes, envoi, argent, retirer) reste ouvert : un colis caché est un colis perdu.
+  // Accès pas lu ⇒ « pas su » ⇒ fermé (jamais ouvert à un client sur un hoquet).
+  if (EBAY_FERME_CLIENT.has(action) && !plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: await accesDeRequete(req) }) }, 'ebay')) { res.status(403).json({ ok: false, reason: 'bientot', error: PHRASE_BIENTOT }); return; }
   if (!keysReady()) { res.status(503).json({ ok: false, reason: 'no-key', error: 'eBay indisponible : EBAY_APP_ID / EBAY_CERT_ID ne sont pas configurés sur Vercel.' }); return; }
   try {
     if (action === 'authurl') {

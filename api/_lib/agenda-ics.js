@@ -29,6 +29,7 @@
 // jamais un calendrier vide servi pour « rien ».
 // Tenu par scripts/audit-agenda-appareil.cjs (EXÉCUTE api/compte.js).
 // ═══════════════════════════════════════════════════════════════════════════
+import { horsFrance } from '../../src/pays.js';   // (22 déc., international-22dec)
 import crypto from 'node:crypto';
 import { nextUrssafDeadline, moisPeriodeUrssaf, moisDeclare } from './urssaf-regle.js';
 import { heureCourte } from './limite-envoi.js';
@@ -48,7 +49,7 @@ export const urlAgenda = (jeton, origine = 'https://vrm.center') => (jeton ? `${
 export const webcalDe = (url) => String(url || '').replace(/^https?:\/\//i, 'webcal://');
 
 // Les seules clés de `main` lues (§4.4 : jamais `select=data`).
-export const SELECT_MAIN_AGENDA = 'regime:data->>vinted_regime,freq:data->>vinted_urssaf_freq,declare:data->vrm_urssaf_declare,envoi:data->vrm_agenda_envoi,retirer:data->vrm_colis_retirer->colis,retirerAt:data->vrm_colis_retirer->at,rappels:data->vrm_rappels';
+export const SELECT_MAIN_AGENDA = 'regime:data->>vinted_regime,freq:data->>vinted_urssaf_freq,declare:data->vrm_urssaf_declare,envoi:data->vrm_agenda_envoi,retirer:data->vrm_colis_retirer->colis,retirerAt:data->vrm_colis_retirer->at,rappels:data->vrm_rappels,pays:data->vrm_pays->>pays';   // (22 déc.) + le pays
 
 const NOMS_TRANSPORTEUR = { mondialrelay: 'Mondial Relay', vinted: 'Vinted Go', vintedgo: 'Vinted Go', chronopost: 'Chronopost', colissimo: 'Colissimo', relaiscolis: 'Relais Colis', ups: 'UPS', dpd: 'DPD', gls: 'GLS', inpost: 'InPost', laposte: 'La Poste' };
 const nomTransporteur = (t) => NOMS_TRANSPORTEUR[String(t || '').toLowerCase().replace(/[\s_-]/g, '')] || '';
@@ -76,7 +77,8 @@ export function echeancesAgenda(main, maintenant = Date.now()) {
   const hier = jourParisDe(maintenant - 86400000);
 
   // 1. URSSAF — micro-entrepreneur seulement, le régime n'est jamais deviné.
-  if (m.regime === 'micro') {
+  // (22 déc., international-22dec) Hors de France : aucune échéance URSSAF.
+  if (m.regime === 'micro' && !horsFrance(m.pays || 'FR')) {
     const freq = m.freq === 'mensuel' ? 'mensuel' : 'trimestriel';
     const declare = m.declare && typeof m.declare === 'object' ? m.declare : {};
     const [y, mo, d] = aujourdhui.split('-').map(Number);

@@ -40,6 +40,10 @@ export const POINTS_VINTED = Object.freeze([
   { p: 'profil', c: '/api/v2/users/current' },
   { p: 'favoris', c: '/inbox-notifications/v1/notifications' },
   { p: 'avis', c: '/api/v2/user_feedbacks' },
+  // 23 déc. (ext. 5.774, `formeporte`) : la modification, la création (brouillon) et la demande d'un favori.
+  { p: 'edition', c: '/api/v2/item_upload/items/:id' },
+  { p: 'brouillon', c: '/api/v2/item_upload/drafts' },
+  { p: 'favori_demande', c: '/messaging/main/inquiries' },
 ]);
 // Le code d'un changement : le même motif que `RE_VIGIE_CH` de l'extension.
 export const RE_CHANGEMENT = /^(?:statut:(?:400|404|410)|pas-json|cle-disparue:[a-z_]+(?:\[\])?(?:\.[a-z_]+)?|type-change:[a-z_]+(?:\[\])?(?:\.[a-z_]+)?:[a-z]{2,10}>[a-z]{2,10})$/;

@@ -207,7 +207,7 @@ async function auditer() {
     dit(r.accepte === false && gestes(f.j).length === 0 && r2 && r2.accepte === false && n(f2.j, 'S') === 0, "F2 — 50 republications en 24 h : ni une nouvelle ni une reprise ne supprime quoi que ce soit", JSON.stringify({ r: r.code, r2: r2 && (r2.code || r2.absent), s2: seq(f2.j) })); }
   { const f = monter(); const lit = (k) => { try { return require('vm').runInContext(k, f.ctx); } catch (_) { return undefined; } };
     const c = { j: lit('REPUB_PAR_JOUR'), h: lit('ACTIONS_MAX_HEURE'), r: lit('RESERVE_GESTES') };
-    dit(c.j === 50 && c.h === 50 && c.r === 5, "F3 — REPUB_PAR_JOUR 50, 50 actions/h, réserve 5 (ses décisions)", JSON.stringify(c)); }
+    dit(c.j === 30 && c.h === 50 && c.r === 5, "F3 — REPUB_PAR_JOUR 30 par défaut (23 déc.), 50 actions/h, réserve 5 (ses décisions)", JSON.stringify(c)); }
   { const fr = { vrmFreinRepub: { '111': { jusqua: Date.now() + 1800000, status: 400, at: Date.now() } } };
     const f = monter({ vb: VB({ etat: 'brouillon-range', draftId: '88001', supprime: false }), brouillonLigne: true, store: fr }); const r = await reprendre(f);
     const f2 = monter({ store: { ...fr } }); const r2 = await recreer(f2);
@@ -285,7 +285,7 @@ async function prouver() {
     ['nouvelle sans lien recreeDe', 'bg', "recreeDe: String(ancienId), savedAt: t", "savedAt: t"],
     ['écran plein sans étape', 'bg', "try { sansRejet(poserEtapeAction(String(id), etape, extra), 'etape_action'); } catch (_) {}", ''],
     ['pas d\'alarme à l\'heure', 'bg', "chrome.alarms.create(ALARME_MISE_EN_LIGNE, { when: Date.now() + ms + 1000 });", ''],
-    ['REPUB_PAR_JOUR 60', 'bg', "const REPUB_PAR_JOUR = 50;", "const REPUB_PAR_JOUR = 60;"],
+    ['REPUB_PAR_JOUR 60', 'bg', "const REPUB_PAR_JOUR = 30;", "const REPUB_PAR_JOUR = 60;"],
     ['« pas su » compté en ligne', 'app', "if (s.etat === 'fait') { enLigne++; continue; }", "if (s.etat === 'fait' || s.etat === 'incertain') { enLigne++; continue; }"],
     ['un échec sans étape coche le coffre', 'app', "faites = annoncees || 0;\n    probleme", "faites = annoncees || 1;\n    probleme"],
     ['suppression AVANT le brouillon (requêtes permutées)', 'bg', "    etapeRepub(id, 'brouillon');\n    await pauseRepub('brouillon', uid);\n    const rbV = await vintedPage(acc, 'POST', '/api/v2/item_upload/drafts', corpsBV, { timeoutMs: 60000 });", "    await vintedPage(acc, 'POST', `/api/v2/items/${id}/delete`, null, { timeoutMs: 60000 });\n    etapeRepub(id, 'brouillon');\n    await pauseRepub('brouillon', uid);\n    const rbV = await vintedPage(acc, 'POST', '/api/v2/item_upload/drafts', corpsBV, { timeoutMs: 60000 });"],

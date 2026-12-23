@@ -101,8 +101,8 @@ async function verifier(racine, { muet = false } = {}) {
   { const src = fs.readFileSync(path.join(racine, 'src/CompteProSiret.jsx'), 'utf8');
     const confirmer = (src.match(/const confirmer = async \(\) => \{[\s\S]*?\n {2}\};/) || [''])[0];
     const horsConfirmer = src.replace(confirmer, '');
-    dit(!!confirmer && /lireReglage\(ID_FICHE\)/.test(confirmer) && /frais === null \|\| frais === undefined/.test(confirmer) && !/ecrireReglage\((?!CLE_BRAVO_LIGNE)|save\('vinted_|save\(CLE_|poser\('vinted/.test(horsConfirmer),
-      'S6 aucune écriture hors de « C’est bien moi » (et de la ligne `vrm_pro_bravo` : « Plus tard », « fait ») ; fiche RELUE juste avant, lecture ratée ⇒ rien'); }
+    dit(!!confirmer && /lireReglage\(ID_FICHE\)/.test(confirmer) && /frais === null \|\| frais === undefined/.test(confirmer) && !/ecrireReglage\((?!CLE_BRAVO_LIGNE)|save\('vinted_|save\(CLE_(?!BRAVO_ATTENTE)|poser\('vinted/.test(horsConfirmer),
+      'S6 aucune écriture hors de « C’est bien moi » (et de la ligne `vrm_pro_bravo` : « Plus tard », « fait », et son attente sur l’appareil) ; fiche RELUE juste avant, lecture ratée ⇒ rien'); }
 
   // ── R : régime jamais deviné, taux suggéré ──
   const wR0 = P.ecritureCestMoi(rvOk, { actuels: { fiche: {} } });
@@ -158,13 +158,39 @@ async function verifier(racine, { muet = false } = {}) {
       'F9 les défauts de la fiche (préfixe, couleur, envoi) ne comptent pas pour « entamée »');
     dit(P.bravoAMontrer({ fiche: {}, etat: {}, vuLocal: { uids: ['111'] } }) === false, 'F10 l’ancien drapeau du navigateur (avant le 19 déc.) dit « déjà vue » ⇒ plus jamais');
     const src = fs.readFileSync(path.join(racine, 'src/CompteProSiret.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
-    dit(!/save\(\s*(ANCIEN_DRAPEAU|CLE_BRAVO_VU|'vrm_pro_bravo_vu')|localStorage/.test(src) && /CLE_BRAVO_LIGNE/.test(src) && /ecrireReglage\(CLE_BRAVO_LIGNE/.test(src),
-      'F7 le choix est rangé dans SON compte (ligne vrm_pro_bravo par ecrireReglage), jamais écrit dans le navigateur');
+    dit(!/save\(\s*(ANCIEN_DRAPEAU|CLE_BRAVO_VU|'vrm_pro_bravo_vu')|localStorage/.test(src) && /CLE_BRAVO_LIGNE/.test(src) && /ecrireReglage\(CLE_BRAVO_LIGNE/.test(src) && /deps\.save\(CLE_BRAVO_ATTENTE/.test(src),
+      'F7 le choix est rangé dans SON compte (ligne vrm_pro_bravo par ecrireReglage) ; l’appareil ne garde qu’une ATTENTE à renvoyer (22 déc.), jamais l’ancien drapeau');
     dit(/pros\.slice\(0, 1\)/.test(src) && !/etatReporte/.test(src), 'F11 une seule invitation par vendeur (jamais un deuxième compte Pro après la première), plus de « 7 jours »');
     const app = fs.readFileSync(path.join(racine, 'src/App.jsx'), 'utf8');
     const er = (app.match(/const ecrireReglage = async \(id, data, avant\) => \{[\s\S]*?\n\};/) || [''])[0];
     dit(/ok && id === 'vrm_pro_facture'[\s\S]{0,80}vrm:profil-fiscal/.test(er),
       'F12 « vrm:profil-fiscal » (lu comme la fiche Ma facture) n’est annoncé que pour `vrm_pro_facture` : « Non merci » ne vide plus « Ton entreprise »');
+  }
+
+  // ── E (22 déc., Julien : « dès que je me connecte sur mon ordi, ça me demande de renseigner mon entreprise, au moins
+  //    10 fois ») : un DEUXIÈME appareil, une lecture lente ou ratée, une ancienne clé, un « Non merci » pas arrivé ──
+  if (typeof P.bravoAMontrer === 'function') {
+    const complete = { nom: 'Atelier Exemple', forme: 'EI', siret: SIRET, adresse: '8 rue de l’Exemple', codePostal: '35000', ville: 'Rennes', tva_regime: 'franchise', email: 'factures@exemple.fr', prefixe: 'FA', rev: 3 };
+    // Un appareil neuf : aucun drapeau du navigateur, aucune attente ; ce qu'il lit vient du nuage (ou ne vient pas).
+    dit(P.bravoAMontrer({ fiche: complete, etat: {}, vuLocal: null }) === false, 'E1 deuxième appareil, entreprise renseignée dans le nuage, rien fermé ⇒ aucune question');
+    dit(P.bravoAMontrer({ fiche: null, etat: {} }) === false && P.bravoAMontrer({ fiche: undefined, etat: {} }) === false && P.bravoAMontrer({ fiche: complete, etat: undefined }) === false,
+      'E2 lecture lente (pas encore rendue) ou ratée ⇒ aucune question');
+    const anc = typeof P.entrepriseDesAnciennes === 'function';
+    dit(anc && P.bravoAMontrer({ fiche: {}, etat: {}, anciennes: { invoiceSettings: { companyName: 'Atelier Ancien', companyAddress: '', siret: SIRET, footer: 'Merci pour votre achat !' } } }) === false
+      && P.bravoAMontrer({ fiche: {}, etat: {}, anciennes: { entreprises: [{ id: 'ent_1', companyName: 'Atelier Ancien', siret: '', footer: 'Merci' }] } }) === false
+      && P.bravoAMontrer({ fiche: { companyName: 'Atelier Ancien', prefixe: 'FA' }, etat: {} }) === false,
+      'E3 son entreprise sous une ANCIENNE clé (réglages de reçu d’avant « Ma facture », ou ancien nom de champ) ⇒ reprise, aucune question');
+    dit(anc && P.bravoAMontrer({ fiche: {}, etat: {}, anciennes: { invoiceSettings: { companyName: '', companyType: '', companyAddress: '', siret: '', footer: 'Merci pour votre achat !' }, entreprises: [{ id: 'ent_1', footer: 'Merci' }] } }) === true,
+      'E4 les anciennes clés VIDES (défauts : pied de reçu « Merci… ») ne comptent pas : l’information manque vraiment ⇒ la question, une fois');
+    const att = { at: '2026-12-22T09:00:00Z', quoi: 'fermee' };
+    dit(typeof P.attenteValide === 'function' && P.bravoAMontrer({ fiche: {}, etat: {}, attente: att }) === false
+      && P.bravoAMontrer({ fiche: {}, etat: {}, attente: { quoi: 'n’importe' } }) === true
+      && !!(P.etatDepuisAttente({}, att) || {}).fermee && !!((P.etatDepuisAttente({}, { at: att.at, quoi: 'fait', uid: '111' }) || {}).fait || {})['111'],
+      'E5 « Non merci » dont l’écriture n’est pas arrivée : gardé en attente ⇒ aucune question, et l’attente se renvoie dans SON compte (fermee / fait)');
+    const srcH = fs.readFileSync(path.join(racine, 'src/CompteProSiret.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
+    dit(/isCloudReady\(\)/.test(srcH) && /CLE_BRAVO_ATTENTE/.test(srcH) && /for \(const ms of ESSAIS_MS\)[\s\S]{0,220}\n {2}\}\n {2}if \(attente\) poserAttente\(deps, attente\);/.test(srcH) && /'vinted_invoice_settings'/.test(srcH) && /'vinted_entreprises'/.test(srcH)
+      && /isCloudReady/.test((fs.readFileSync(path.join(racine, 'src/App.jsx'), 'utf8').match(/const DEPS_COMPTE_PRO = \{[^}]*\}/) || [''])[0]),
+      'E6 la feuille attend le nuage (isCloudReady), lit les anciennes clés de `main`, retente l’écriture et renvoie l’attente');
   }
 
   // ── A : l'app monte la feuille ──
@@ -198,11 +224,12 @@ const MUTATIONS = [
   ['src/compteProSiret.js', "revue.suggestion && r.taux === true", "revue.suggestion"],
   ['src/compteProSiret.js', "if (trouves.size !== 1) return null;", "if (!trouves.size) return null;"],
   ['src/entrepriseRecherche.js', "const cle = (12 + 3 * (Number(s) % 97)) % 97;", "const cle = (12 + 3 * (Number(s) % 97)) % 96;"],
-  ['src/compteProSiret.js', "if (ficheASiret(fiche)) return false;", ""],
   ['src/compteProSiret.js', "if (!objet(fiche) || !objet(etat)) return false;", "if (!objet(fiche)) fiche = {}; if (!objet(etat)) etat = {};"],
-  ['src/compteProSiret.js', "if (Number.isFinite(r) && r > maintenant) return false;", ""],
-  ['src/compteProSiret.js', "new Date(maintenant + jours * 86400000)", "new Date(maintenant + 86400000)"],
-  ['src/compteProSiret.js', "if (objet(etat.fait) && etat.fait[u]) return false;", ""],
+  ['src/compteProSiret.js', "if (entrepriseConnue(fiche, anciennes)) return false;", "if (ficheEntamee(fiche)) return false;"],
+  ['src/compteProSiret.js', "if (attenteValide(attente)) return false;", ""],
+  ['src/compteProSiret.js', "for (const [a, n] of Object.entries(ANCIENS_CHAMPS)) if (propre(o[a]) !== '' && !out[n])", "for (const [a, n] of Object.entries(ANCIENS_CHAMPS)) if (o[a] != null && !out[n])"],
+  ['src/CompteProSiret.jsx', "if (typeof deps.isCloudReady === 'function' && !deps.isCloudReady()) { setListe([]); return; }", ""],
+  ['src/CompteProSiret.jsx', "if (attente) poserAttente(deps, attente);", ""],
   ['api/_lib/entreprise.js', "return u.protocol === 'https:' && u.host === HOTE_REGISTRE ? u.toString() : null;", "return u.toString().replace('recherche-entreprises.api.gouv.fr', 'exemple.com');"],
 ];
 
