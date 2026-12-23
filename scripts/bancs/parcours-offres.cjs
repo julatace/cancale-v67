@@ -196,24 +196,21 @@ const GRATUIT_ATT = { republier: 'quota', favori: 'quota', offreAuto: 'quota', r
 const VINTED_SEUL = Object.fromEntries(GESTES.map((g) => [g.k, g.site === 'vinted' ? 'ok' : 'offre']));
 const TOUT = Object.fromEntries(GESTES.map((g) => [g.k, 'ok']));
 // Le plan que l'app doit recevoir, et les gestes attendus, par situation (invariants : vrais au 20 ET au 21 déc.).
-// (22 déc., Julien) Leboncoin, Vestiaire Collective et eBay « Bientôt » pour un client : le serveur refuse ces gestes (403,
-// `raison: 'bientot'`, la phrase « arrivent bientôt… Rien n’est parti »), quelle que soit l'offre ; le PROPRIÉTAIRE garde les 4.
-const BIENTOT = (att) => Object.fromEntries(Object.entries(att).map(([k, v]) => [k, GESTES.find((g) => g.k === k).site === 'vinted' ? v : 'bientot']));
 const ATTENDU = {
-  gratuit: { plan: 'gratuit', gestes: BIENTOT(GRATUIT_ATT) },
-  extension: { plan: 'extension', gestes: BIENTOT(VINTED_SEUL) },
-  pro: { plan: 'pro', gestes: BIENTOT(TOUT) },
-  essai: { plan: 'pro', gestes: BIENTOT(TOUT) },
-  essaiFini: { plan: 'gratuit', gestes: BIENTOT(GRATUIT_ATT), finAncien: true },
-  resilie: { plan: 'gratuit', gestes: BIENTOT(GRATUIT_ATT), finAncien: true },
-  resilieFin: { plan: 'pro', gestes: BIENTOT(TOUT) },
-  impaye: { plan: 'pro', gestes: BIENTOT(TOUT) },
-  impayeFin: { plan: 'gratuit', gestes: BIENTOT(GRATUIT_ATT), finAncien: true },
+  gratuit: { plan: 'gratuit', gestes: GRATUIT_ATT },
+  extension: { plan: 'extension', gestes: VINTED_SEUL },
+  pro: { plan: 'pro', gestes: TOUT },
+  essai: { plan: 'pro', gestes: TOUT },
+  essaiFini: { plan: 'gratuit', gestes: GRATUIT_ATT, finAncien: true },
+  resilie: { plan: 'gratuit', gestes: GRATUIT_ATT, finAncien: true },
+  resilieFin: { plan: 'pro', gestes: TOUT },
+  impaye: { plan: 'pro', gestes: TOUT },
+  impayeFin: { plan: 'gratuit', gestes: GRATUIT_ATT, finAncien: true },
   ancienSolo: { plan: 'solo', gestes: null },   // règle propre (sa plateforme), jugée à part
-  pasOuvert: { plan: null, gestes: BIENTOT(TOUT) },
+  pasOuvert: { plan: null, gestes: TOUT },
   proprietaire: { plan: 'pro', gestes: TOUT },
 };
-const categorie = (r) => (r.code === 403 && r.corps && r.corps.raison === 'bientot' ? 'bientot' : r.code === 200 && r.corps.ok === true ? (r.corps.quota ? 'quota' : 'ok') : r.code === 403 ? 'offre' : r.code === 429 ? 'plein' : r.code === 401 ? 'session' : r.code === 503 ? 'pas-su' : 'autre:' + r.code);
+const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota ? 'quota' : 'ok') : r.code === 403 ? 'offre' : r.code === 429 ? 'plein' : r.code === 401 ? 'session' : r.code === 503 ? 'pas-su' : 'autre:' + r.code);
 
 // ════════════════════════════════════════════════════════════════════════════
 (async () => {
@@ -260,14 +257,13 @@ const categorie = (r) => (r.code === 403 && r.corps && r.corps.raison === 'bient
           ligne[g.k] = c;
           if (a.gestes && a.gestes[g.k] !== c) faux.push(`${g.k}: attendu ${a.gestes[g.k]}, lu ${c}`);
           // Un refus dit TOUJOURS pourquoi et ce qui l'ouvrirait (jamais un « non » muet, CLAUDE.md §2.7).
-          if (c === 'bientot' && !(/bientôt/.test(String(r.corps.message || '')) && /Rien n’est parti/.test(String(r.corps.message || '')))) faux.push(`${g.k}: « Bientôt » sans sa phrase (${JSON.stringify(r.corps).slice(0, 120)})`);
           if (c === 'offre' && !(r.corps.raison && /rien n’est parti/.test(String(r.corps.message || '')) && /Extension|offre|Abonnement|Tout VRM/.test(String(r.corps.message || '')))) faux.push(`${g.k}: refus sans raison ni offre (${JSON.stringify(r.corps).slice(0, 120)})`);
         }
         tableau.push(ligne);
         if (a.gestes) dit(faux.length === 0, `${s.nom} : chaque geste rend ce que l’offre promet`, faux.join(' ; '));
         else {
           // L'ancien 15 € « Leboncoin » : Leboncoin oui, Vinted non (sauf le bordereau, obligation d'envoi).
-          dit(ligne.lbcRepub === 'bientot' && ligne.republier === 'offre' && ligne.bordereau === 'ok', `${s.nom} : SA plateforme est « Bientôt » (22 déc.), Vinted refusé sauf le bordereau`, JSON.stringify(ligne));
+          dit(ligne.lbcRepub === 'ok' && ligne.republier === 'offre' && ligne.bordereau === 'ok', `${s.nom} : SA plateforme passe, Vinted refusé sauf le bordereau`, JSON.stringify(ligne));
         }
       });
     }
