@@ -584,3 +584,18 @@
 .av-prix-puis span{display:block}
 .av-inclus li{align-items:flex-start;line-height:1.4}
 .av-inclus .av-coche{flex:none;margin-top:3px}
+
+/* ── (23 déc., accueil-parcours) « Regarde VRM travailler » (src/accueil/Demonstration.jsx, sa feuille à part) et la confiance. */
+.av-demo,.av-confiance{padding-top:160px}
+.av-demo-attente{margin-top:48px;min-height:460px;border-radius:22px;background:var(--carte);opacity:.5}
+.av-confiance-grille{list-style:none;padding:0;margin-top:48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.av-confiance-tuile{border-radius:20px;background:var(--carte);box-shadow:inset 0 0 0 1px var(--filet);padding:24px}
+.av-confiance-tuile h3{margin-top:16px;font-size:19px;font-weight:700;letter-spacing:-.02em;color:var(--encre)}
+.av-confiance-tuile p{margin-top:6px;font-size:15px;color:var(--gris);text-wrap:pretty}
+.av-confiance-lien{margin-top:20px;font-size:15px}
+@media (max-width:759px){
+  .av-demo,.av-confiance{padding-top:96px}
+  .av-confiance-grille{grid-template-columns:1fr;gap:10px;margin-top:28px}
+  .av-confiance-tuile{padding:18px}
+  .av-demo-attente{min-height:560px;margin-top:28px}
+}
