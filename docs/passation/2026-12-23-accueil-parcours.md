@@ -76,3 +76,10 @@ avant l'essai dans `planEffectif`). Maintenant (`api/_lib/plan-regle.js`, `offre
   aucune version d'extension dans ce lot.
 - Le tutoriel du panneau (branche `claude/ext-accueil-23dec`) et `src/parcoursNouveau/` restent les entrées « installer » ;
   ils mènent à « Premiers pas », qui porte maintenant tout le parcours.
+
+## Suite du 23 déc. au soir
+
+- **Une seule fête** quand plusieurs étapes sont prouvées d'un coup (première lecture) : le serveur accepte `fetes: [...]`, toutes rangées « vues » ensemble ; la fête reste 7 s à l'écran (`LigneFete`). Audit P5, banc B5.
+- **Prix et noms des offres LUS du catalogue** (demande du coordinateur) : l'accueil lit `PRIX_*_MOIS` (src/accueil-reglages.js ← api/_lib/plan-offres.js) et `tr('offres.nom.*')` ; la fin d'essai dit « Garder {nom} » / « Tu restes sur {nom} » avec le nom du catalogue. `scripts/audit-accueil-catalogue.cjs` (6 verts, `--prouve` 4/4) rougit sur un prix écrit en dur ou divergent, ou un nom d'offre recopié dans la fin d'essai. La grille 9,99 / 19,99 / 24,99 (« Essentiel », « Bientôt ») arrive par la branche du catalogue (train 6 / offres-detail) : rien à changer ici quand elle fusionne.
+- **Visuel de l'accueil** : gelé, il sera repris sur la nouvelle direction (coordinateur, 23 déc.) ; structure, textes, parcours et logique gardés.
+- **Captures** : le banc parcours-essai rend le dessin ACTUEL (sombre d'abord, `vrm_banc_dom_ancien` retiré par `_ux-harnais.cjs`) et range la feuille « compte relié » comme déjà vue.
