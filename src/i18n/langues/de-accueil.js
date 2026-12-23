@@ -351,7 +351,7 @@ export default {
   "offres.confExtension.desc": "Eine Plattform, bis zu 5 Konten, ohne KI. In VRM: deine Verkäufe, Anzeigen und Etiketten; keine Buchhaltung, kein CRM, kein Kops. Stripe verrechnet anteilig.",
   "offres.inclus.essentiel": "Ganz VRM: Verkäufe, Buchhaltung, VRM-Nummern",
   "offres.inclus.extensionTout": "Die Erweiterung, unbegrenzt",
-  "iaEnLigne.illimite": "Online-KI: unbegrenzt",
+  "iaEnLigne.illimite": "Online-KI: bis zu {a} Anzeigen und {r} Antworten pro Monat",
   "iaEnLigne.compteur": "Online-KI: {n}/{total} diesen Monat",
   "iaEnLigne.titre": "Online-KI",
   "iaEnLigne.annonces": "Anzeigen",

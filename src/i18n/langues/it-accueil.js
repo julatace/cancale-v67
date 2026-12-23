@@ -351,7 +351,7 @@ export default {
   "offres.confExtension.desc": "Una piattaforma, fino a 5 account, senza IA. In VRM: vendite, annunci ed etichette; niente contabilità, CRM né Kops. Stripe calcola la differenza pro rata.",
   "offres.inclus.essentiel": "Tutto VRM: vendite, contabilità, numeri VRM",
   "offres.inclus.extensionTout": "L’estensione, senza limiti",
-  "iaEnLigne.illimite": "IA online: illimitata",
+  "iaEnLigne.illimite": "IA online: fino a {a} annunci e {r} risposte al mese",
   "iaEnLigne.compteur": "IA online: {n}/{total} questo mese",
   "iaEnLigne.titre": "IA online",
   "iaEnLigne.annonces": "Annunci",

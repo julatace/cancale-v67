@@ -351,7 +351,7 @@ export default {
   "offres.confExtension.desc": "One platform, up to 5 accounts, no AI. In VRM: your sales, listings and shipping labels; no accounting, CRM or Kops. Stripe prorates the difference.",
   "offres.inclus.essentiel": "All of VRM: sales, accounts, VRM numbers",
   "offres.inclus.extensionTout": "The extension, unlimited",
-  "iaEnLigne.illimite": "Online AI: unlimited",
+  "iaEnLigne.illimite": "Online AI: up to {a} listings and {r} replies per month",
   "iaEnLigne.compteur": "Online AI: {n}/{total} this month",
   "iaEnLigne.titre": "Online AI",
   "iaEnLigne.annonces": "Listings",

@@ -245,6 +245,21 @@ async function juger(racine, bavard = true) {
       dit(typeof M.iel.palierPayantConfirme === 'function' && M.iel.palierPayantConfirme('payant') === true && M.iel.palierPayantConfirme('') === false && M.iel.palierPayantConfirme(undefined) === false,
         'F le palier payant n’est confirmé que par `IA_EN_LIGNE_PALIER=payant` (confirmé par Julien) ; rien posé ⇒ fermée', '');
       dit(/if \(!palierPayantConfirme\(deps\.palier\)\) return repondre\(res, 503, PAS_PRETE\);/.test(route), 'F la route refuse un client tant que le palier payant n’est pas confirmé', '');
+      // (23 déc., correction légale) 24,99 € est PLAFONNÉ : rien de ce qui parle de l'IA EN LIGNE ne dit « illimité » / « sans
+      // limite » (5 langues, CGV, confidentialité) ; le compteur montre le vrai plafond (`illimiteAffiche` faux partout).
+      const ILL = /illimit|sans limite|unlimited|ilimitad|sin l[ií]mite|senza limit|unbegrenzt|unbeschr[äa]nkt|no limit/i;
+      dit(Object.values(IA).every((x) => x && x.illimiteAffiche === false), 'F aucune offre n’affiche l’IA en ligne « illimitée » (illimiteAffiche faux)', JSON.stringify(IA));
+      const parIa = (cgv.split('id="ia-en-ligne"')[1] || '').split('</p>')[0] + (conf.split('id="ia-en-ligne"')[1] || '').split('</p>')[0];
+      const iaRangees = conf.split('<tr>').filter((r) => /IA en ligne/.test(r)).join(' ');
+      dit(!!parIa && !ILL.test(parIa.replace(/l’intelligence artificielle intégrée à ton navigateur[^.]*\./, '')) && !ILL.test(iaRangees), 'F CGV et confidentialité : l’IA en ligne jamais dite « sans limite » / « illimitée »', (parIa.match(ILL) || iaRangees.match(ILL) || [''])[0]);
+      const clesIa = [];
+      for (const l of ['fr', 'en', 'es', 'it', 'de']) { let t = ''; try { t = fs.readFileSync(path.join(racine, `src/i18n/langues/${l}-accueil.js`), 'utf8'); } catch (_) {}
+        for (const m of t.matchAll(/"(iaEnLigne\.(?!chrome)[A-Za-z.]+)":\s*"([^"]*)"/g)) if (ILL.test(m[2])) clesIa.push(l + ':' + m[1]); }
+      dit(clesIa.length === 0, 'F les textes de l’IA en ligne (5 langues) ne disent jamais « illimitée » : le vrai plafond par mois', clesIa.join(', '));
+      { let nv = ''; try { nv = fs.readFileSync(path.join(racine, 'src/nouveautes.js'), 'utf8') + fs.readFileSync(path.join(racine, 'src/nouveautesLangues.js'), 'utf8'); } catch (_) {}
+        const fautives = nv.split('\n').filter((l) => /24,99|€24\.99/.test(l) && /(annonces|listings|anuncios|annunci|Anzeigen)/.test(l) && (ILL.test(l) || /no limit|ohne Limit/i.test(l)));
+        dit(fautives.length === 0, 'F « Quoi de neuf » ne dit jamais l’IA en ligne « sans limite » à 24,99 €', fautives.join(' | ').slice(0, 200)); }
+      dit(/jusqu’à \{a\} annonces et \{r\} réponses par mois/.test(fs.readFileSync(path.join(racine, 'src/i18n/langues/fr-accueil.js'), 'utf8')), 'F le texte du plafond dit « jusqu’à N annonces et N réponses par mois »', '');
       let md = ''; try { md = fs.readFileSync(path.join(racine, 'CLAUDE.md'), 'utf8'); } catch (_) { md = ''; }
       const s29 = (md.split('\n10. ')[0].split('\n9. **Aucune fonction payante')[1] || '');
       dit(/23 déc\./.test(s29) && /on garde pour 19 et 24/.test(s29) && /PRÊT/.test(s29), 'F CLAUDE.md §2.9 porte l’exception (23 déc., pro/illimite, verdict PRÊT)', '');
@@ -274,6 +289,10 @@ const MUTATIONS = [
   ['api/_lib/ia-en-ligne.js', "v.pret === true && v.reel === true", "v.pret === true", 'une passe à blanc vaut PRÊT'],
   ['public/legal/cgv.html', '25 annonces et 500 réponses', '50 annonces et 500 réponses', 'les CGV promettent d’autres crédits'],
   ['CLAUDE.md', 'on garde pour 19 et 24', 'on garde', 'CLAUDE.md §2.9 perd l’exception'],
+  ['api/_lib/plan-offres.js', "annonces: 2000, reponses: 20000, illimiteAffiche: false", "annonces: 2000, reponses: 20000, illimiteAffiche: true", '24,99 € de nouveau affiché « illimité »'],
+  ['public/legal/cgv.html', 'offre à 24,99 € : jusqu’à 2 000 annonces et 20 000 réponses par mois.', 'offre à 24,99 € : sans limite (au plus 2 000 annonces et 20 000 réponses par mois).', 'les CGV disent « sans limite » à 24,99 €'],
+  ['src/nouveautesLangues.js', "'From €19.99: 25 listings a month. At €24.99: up to 2,000.'", "'From €19.99: 25 listings a month. At €24.99: no limit.'", '« Quoi de neuf » redit « no limit »'],
+  ['src/i18n/langues/de-accueil.js', '"iaEnLigne.illimite": "Online-KI: bis zu {a} Anzeigen und {r} Antworten pro Monat"', '"iaEnLigne.illimite": "Online-KI: unbegrenzt"', 'un texte traduit redit « illimitée »'],
   ['api/_lib/ia-en-ligne.js', "      if (!palierPayantConfirme(deps.palier)) return repondre(res, 503, PAS_PRETE);", '', 'la route ouvre sans palier payant confirmé'],
   ['api/_lib/ia-en-ligne.js', "export const palierPayantConfirme = (palier) => palier === 'payant';", "export const palierPayantConfirme = (palier) => palier !== 'gratuit';", '« rien posé » vaut palier payant'],
   ['public/legal/confidentialite.html', 'palier payant', 'palier', 'la confidentialité ne dit plus que l’absence d’entraînement tient au palier payant'],

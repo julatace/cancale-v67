@@ -94,6 +94,8 @@ export const OFFRES = Object.freeze({
 // ════════════════════════════════════════════════════════════════════════════
 export const IA_EN_LIGNE = Object.freeze({
   pro: Object.freeze({ annonces: 25, reponses: 500, illimiteAffiche: false, budgetCentimes: 150 }),
-  illimite: Object.freeze({ annonces: 2000, reponses: 20000, illimiteAffiche: true, budgetCentimes: 2000 }),
+  // (23 déc., correction légale) 24,99 € est PLAFONNÉ (2 000 / 20 000 par mois) : jamais affiché « illimité » (pratique trompeuse) ;
+  // le compteur montre le vrai plafond, comme à 19,99 €.
+  illimite: Object.freeze({ annonces: 2000, reponses: 20000, illimiteAffiche: false, budgetCentimes: 2000 }),
 });
 

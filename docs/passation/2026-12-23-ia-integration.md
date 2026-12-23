@@ -141,3 +141,10 @@ Verts : annonce-autonome (44), ia-banc-admin, ia-cinq-idees (72), ia-trois-idees
 - **Migration 067** (`067-ia-en-ligne.sql`) : PAS appliquée ; c'est Julien qui donnera son accord.
 - Gestes de Julien : vérifier la facturation du projet Google de la clé, puis poser `IA_EN_LIGNE_PALIER=payant` ; lancer
   le test de l'Administration (verdict PRÊT) ; accord pour la 067.
+- **Correction légale (23 déc.)** : 24,99 € est PLAFONNÉ (2 000 annonces / 20 000 réponses par mois), donc jamais
+  « illimité » / « sans limite » pour l'IA en ligne : `illimiteAffiche: false` (le compteur et la route disent le vrai
+  plafond, « quota » au bout comme à 19,99 €), CGV « jusqu’à 2 000 annonces et 20 000 réponses par mois », confidentialité
+  « offres à 19,99 € et à 24,99 € », `iaEnLigne.illimite` (5 langues) et « Quoi de neuf » refaits. `audit-ia-sans-cle` §F
+  le juge (28/28 mutations rouges), `audit-ia-en-ligne` R4 suit la nouvelle règle (31/31). Restent « illimité » pour
+  l'IA de CHROME (locale, sans plafond VRM : vrai) et pour les COMPTES (« comptes illimités », hors IA — à revoir par le
+  train 6 avec la limite de 5 comptes décidée par Julien).

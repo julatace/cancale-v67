@@ -43,11 +43,12 @@ export async function etatEnLigne({ fetcher, entetes } = {}) {
   const j = await appeler({ action: 'etat' }, { fetcher, entetes });
   return j && j.ok === true ? j : null;
 }
-// Le texte du compteur : « 12/25 ce mois » · « Illimité » · « — » (pas su) · '' (pas d'IA en ligne).
+// Le texte du compteur : « 12/25 ce mois » · « jusqu’à N par mois » · « — » (pas su) · '' (pas d'IA en ligne).
 export function texteCompteur(etat, tr = (k, v) => k) {
   if (etat == null) return '—';
   if (!etat.actif) return '';
-  if (etat.illimite) return tr('iaEnLigne.illimite');
+  // (23 déc.) jamais « illimité » : le vrai plafond par mois (le serveur n'envoie plus `illimite`, gardé pour un ancien état).
+  if (etat.illimite) return tr('iaEnLigne.illimite', { a: Number((etat.annonces || {}).total) || 2000, r: Number((etat.reponses || {}).total) || 20000 });
   const a = etat.annonces || {};
   return tr('iaEnLigne.compteur', { n: Number(a.utilise) || 0, total: Number(a.total) || 0 });
 }

@@ -481,10 +481,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Geld: nach Marke und Land', 'Tippe ein Stück an, um seine Verkäufe zu sehen.'],
   },
   'ia-en-ligne': {
-    en: ['Online AI, on your phone too', 'From €19.99: 25 listings a month. At €24.99: no limit.'],
-    es: ['La IA en línea, también en el móvil', 'Desde 19,99 €: 25 anuncios al mes. A 24,99 €: sin límite.'],
-    it: ['L’IA online, anche sul telefono', 'Da 19,99 €: 25 annunci al mese. A 24,99 €: senza limiti.'],
-    de: ['Online-KI, auch am Handy', 'Ab 19,99 €: 25 Anzeigen pro Monat. Für 24,99 €: ohne Limit.'],
+    en: ['Online AI, on your phone too', 'From €19.99: 25 listings a month. At €24.99: up to 2,000.'],
+    es: ['La IA en línea, también en el móvil', 'Desde 19,99 €: 25 anuncios al mes. A 24,99 €: hasta 2.000.'],
+    it: ['L’IA online, anche sul telefono', 'Da 19,99 €: 25 annunci al mese. A 24,99 €: fino a 2.000.'],
+    de: ['Online-KI, auch am Handy', 'Ab 19,99 €: 25 Anzeigen pro Monat. Für 24,99 €: bis zu 2.000.'],
   },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],
