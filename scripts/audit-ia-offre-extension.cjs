@@ -22,7 +22,7 @@ const MUTER = args.includes('--mutations');
 
 const MUTATIONS = [
   // (23 déc.) `porte()` et `iaPermiseParOffre()` lisent le MÊME état (src/abonnement/porteIa.js) : la porte retirée = les deux lignes.
-  ['porte retirée de apiModele', 'src/iaNavigateur.js', '    if (!porte()) return null;\n    if (!w) return null;\n    if (!iaPermiseParOffre()) return null;\n', '    if (!w) return null;\n'],
+  ['porte retirée de apiModele', 'src/iaNavigateur.js', '    if (!porte()) return null;\n', ''],
   // (23 déc., train app 6) La liste n'est plus recopiée : la SEULE règle est `OFFRE_MINIMALE.ia` / `RANG_OFFRE` (plan-regle.js).
   ['extension ouverte à l’IA (règle unique)', 'api/_lib/plan-regle.js', '  ia: PLAN_PRO,', '  ia: PLAN_EXTENSION,'],
   ['gratuit ouvert à l’IA (règle unique)', 'api/_lib/plan-regle.js', 'gratuit: 0, extension: 1,', 'gratuit: 2, extension: 1,'],

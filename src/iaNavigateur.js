@@ -30,9 +30,9 @@ import { etatEnLigne } from './iaEnLigne.js';
 // comme un navigateur sans IA : chaque appelant retombe sur ses règles. `porte` remplaçable (audits).
 export function apiModele(w = (typeof window !== 'undefined' ? window : null), porte = iaOuverte) {
   try {
+    // (23 déc.) `porte` = la porte de l'offre (src/abonnement/porteIa.js `iaOuverte`, le même état qu'`iaPermiseParOffre`).
     if (!porte()) return null;
     if (!w) return null;
-    if (!iaPermiseParOffre()) return null;
     if (w.LanguageModel && typeof w.LanguageModel.create === 'function') return w.LanguageModel;
     const anc = w.ai && w.ai.languageModel;
     if (anc && typeof anc.create === 'function') return anc;
