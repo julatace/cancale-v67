@@ -691,7 +691,9 @@ import { numerosVendusSites, stockVendusPublie } from "../stockVendus.js";
 const NOM_SITE_ACHAT = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };   // (1er déc., tout-compter-2) le site d'un achat dans « Relier un achat »   // (1er déc., tout-compter-2) halo « vendue » sur chaque site
 // ⟦← App.jsx #115⟧   // (11 nov., lot vinted-pro)
 import { AlerteArnaque, CompteurArnaque, PastilleArnaque } from "../AlerteArnaque.jsx";
-import { motifDeLApercu } from "../antiArnaque.js";
+import { DrapeauPrudence, BrouillonLitige } from "../iaConseils/IaConseils.jsx";
+import { faitsDeConversationVinted } from "../iaConseils/litige.js";   // (22 déc., ia-trois-idees) acheteurs louches
+import { motifDeLApercu, alerteArnaque } from "../antiArnaque.js";
 // ⟦← App.jsx #116⟧
 import { variantesLues } from "../variantesMessage.js";
 // ⟦← App.jsx #117⟧   // (11 nov.) stockage protégé (Safari privé, quota)
@@ -24818,6 +24820,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               return <div className="vrm-chat-note-paire" data-fil-note={pc.num||String(pc.item||'')}><NotePaireCoque numero={pc.num||''} itemId={pc.item!=null?String(pc.item):''} variante="bloc"/></div>; })()}
             {/* (11 nov., anti-arnaque) Les messages PROUVÉS de l'autre personne (`autre`) seulement : jamais les siens, jamais l'équipe Vinted. Aucune action. */}
             {!openConv.loading && !openConv.error && <AlerteArnaque site="vinted" style={{margin:'8px 16px 0'}} lien={openConv.convId?`https://www.vinted.fr/inbox/${openConv.convId}`:''} messages={messagesPourArnaque(openConv.messages)}/>}
+            {!openConv.loading && !openConv.error && (()=>{ const ms=messagesPourArnaque(openConv.messages); return <><DrapeauPrudence style={{margin:'8px 16px 0'}} cle={`vinted:${openConv.convId||''}`} messages={ms} sauf={!!alerteArnaque(ms)}/>{/* (22 déc., ia-trois-idees) litige : un BROUILLON avec les faits lus ; il va dans SON champ, SON « Envoyer » part */}<BrouillonLitige style={{margin:'8px 16px 0'}} conversation={{messages:ms,transaction:openConv.conversation&&openConv.conversation.transaction?{status_title:openConv.conversation.transaction.status_title||''}:null}} faits={faitsDeConversationVinted(openConv.conversation)} onUtiliser={(t)=>setReplyText(t)}/></>; })()}
             <div ref={chatScroll} className="vrm-chat-history" style={{flex:1,overflow:'auto',padding:16,display:'flex',flexDirection:'column',gap:8}}>
               {/* (28 nov., messages-parfaits) Pendant la lecture : CE QUI EST DÉJÀ CONNU tout de suite — le dernier message de la
                   boîte (son auteur n'y est pas dit : bulle neutre) et l'offre de la liste —, puis la forme des bulles à venir.

@@ -222,6 +222,7 @@ import ecran_finition from './de/finition.js';   // (15 nov.) la finition écran
 import ecran_parametres from './de/parametres.js';   // (15 nov.) Paramètres rangés en dix catégories
 import ecran_numeros_nouvelles from './de/numeros-nouvelles.js';   // (15 nov.) Les nouvelles annonces sans N°
 import ecran_republie_telephone from './de/republie-telephone.js';   // (15 nov.) Republiée dans l'app Vinted   // (15 nov.) Les nouvelles annonces sans N°
+import ecran_ia_trois_idees from './de/iaTroisIdees.js';   // (22 déc.) les trois conseils de l’IA : arnaque, meilleur moment, meilleure photo
 import ecran_securite_ventes from './de/securite-ventes.js';   // (15 nov.) Sécurité des ventes : arnaque, où vendre, anneau
 import ecran_aide_decision from './de/aide-decision.js';   // (16 nov.) Aide à la décision : contre-offre, reste, envoi, argent qui dort
 import ecran_parcours_nouveau from './de/parcoursNouveau.js';   // (15 nov.) le parcours d'un nouveau, « Nouveaux comptes », le suivi d'un signalement   // (15 nov.) Paramètres rangés en dix catégories
@@ -3061,4 +3062,5 @@ export default {
   ...ecran_demos,
   ...ecran_fete_vente,
   ...ecran_indicateur_extension,
+  ...ecran_ia_trois_idees,
 };

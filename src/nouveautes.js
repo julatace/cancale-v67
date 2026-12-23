@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., ia-trois-idees) Julien a validé trois conseils (règles + IA de Chrome, jamais l'IA en ligne) : acheteurs louches,
+  // meilleur moment pour republier, meilleure photo en premier.
+  { id: 'ia-trois-conseils', date: '2026-12-22', titre: 'Acheteur louche, meilleur moment, meilleure photo', phrase: 'Trois conseils calculés sur ton appareil, tu décides.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia3-drapeau]' },
   // (22 déc., lot achats-ia) Julien : « relier les achats, un peu d'IA, que ça me coûte le moins possible » — la date de retrait,
   // les défauts, le prix classent ; à égalité, la photo départage (sur l'appareil, puis l'IA de Chrome si elle est prête). 0 €.
   { id: 'relier-photo-departage', date: '2026-12-22', titre: 'Relier : la photo départage les achats', phrase: 'Date de retrait, défauts, photos proches ; ton toucher relie.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
