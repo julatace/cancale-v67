@@ -64,6 +64,8 @@ async function lancer(SRC, bavard = true) {
   const lec = lecture();
   const imp = async (f) => import(pathToFileURL(path.join(SRC, f)).href + '?' + Math.random());
   let F, P, D;
+  // (23 déc.) « pas su » ferme l'IA : le banc publie un plan avec IA (19,99 €) avant de juger le modèle.
+  try { await import(pathToFileURL(path.join(SRC, 'abonnement/porteIa.js')).href); (await import(pathToFileURL(path.join(SRC, 'abonnement/etatAbonnement.js')).href)).publierAbonnement({ ok: true, plan: 'pro', acces: true, statut: 'active' }); } catch (_) {}
   try { F = await imp('relier/feuilleRelier.js'); P = await imp('relier/prochesRelier.js'); D = await imp('relier/departageAchat.js'); }
   catch (e) { dit(false, 'les modules se chargent', String(e.message || e)); return { ok, ko }; }
   const J = 86400e3, T = Date.parse('2026-11-01T10:00:00');

@@ -223,6 +223,7 @@ const pageDeclare = () => /^\/combien-je-declare\/?$/.test(window.location.pathn
 // importé en tout premier par src/App.jsx : la page d'accueil et l'écran de démarrage
 // ne les attendent plus (101 Ko compressés qui bloquaient l'affichage d'index.html).
 import { suivreRangeesDefilantes } from './rangeesDefilantes.js';
+import './abonnement/porteIa.js';   // (23 déc.) pose la porte de l'IA (plan courant, règle unique) dans iaNavigateur
 if (typeof document !== 'undefined') { if (document.body) suivreRangeesDefilantes(); else document.addEventListener('DOMContentLoaded', suivreRangeesDefilantes); }
 
 // ⚠️ DERNIER FILET : même si l'application entière tombe (erreur AVANT que le
