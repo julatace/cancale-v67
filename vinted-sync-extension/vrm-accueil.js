@@ -46,6 +46,9 @@
     ouvert_sans_compte: { fr: 'Ouvert · pas connecté', en: 'Open · not signed in', es: 'Abierto · sin sesión', it: 'Aperto · non connesso', de: 'Offen · nicht angemeldet' },
     compte_vu: { fr: 'Compte connecté', en: 'Account signed in', es: 'Cuenta conectada', it: 'Account connesso', de: 'Konto angemeldet' },
     deux_comptes: { fr: 'Deux comptes ouverts', en: 'Two accounts open', es: 'Dos cuentas abiertas', it: 'Due account aperti', de: 'Zwei Konten offen' },
+    // 5.793 (`lbcvcoptionnel`) : Leboncoin et Vestiaire sans l'accès de Chrome — rien n'y est lu, « Autoriser » le demande.
+    pas_autorise: { fr: 'Pas autorisé · rien n’est lu', en: 'Not allowed · nothing is read', es: 'No autorizado · no se lee nada', it: 'Non autorizzato · nulla viene letto', de: 'Nicht erlaubt · nichts wird gelesen' },
+    autoriser: { fr: 'Autoriser', en: 'Allow', es: 'Autorizar', it: 'Consenti', de: 'Erlauben' },
     pas_su_court: { fr: 'Pas su', en: 'Not known', es: 'No se sabe', it: 'Non noto', de: 'Unbekannt' },
     t_depuis: { fr: 'Depuis ta dernière visite', en: 'Since your last visit', es: 'Desde tu última visita', it: 'Dalla tua ultima visita', de: 'Seit deinem letzten Besuch' },
     visite_le: { fr: 'Dernière visite : {d}', en: 'Last visit: {d}', es: 'Última visita: {d}', it: 'Ultima visita: {d}', de: 'Letzter Besuch: {d}' },
@@ -149,6 +152,11 @@
   function sitesHtml(e) {
     const s = Array.isArray(e && e.sites) ? e.sites : [];
     const ligne = (x) => {
+      // 5.793 : l'accès refusé (Chrome le DIT : `autorise === false`) passe avant tout — pas de lien vers un site où rien ne tourne.
+      if (x.autorise === false) return `<div class="ac-rg" data-ac-site="${esc(x.site)}" data-ac-autorise="non">
+        <span class="ac-av-site">${logo(x.site)}</span>
+        <span class="ac-rg-m"><b>${esc(SITES[x.site])}</b><small><i class="ac-point ac-p-petit" data-ton="geste"></i><span>${esc(T('pas_autorise'))}</span></small></span>
+        <button type="button" class="ac-touche ac-petit" data-ac-autoriser="${esc(x.site)}">${esc(T('autoriser'))}</button></div>`;
       const ouvert = x.onglets == null ? null : x.onglets > 0;
       const nom = x.compte ? (x.compte.nom || x.compte.id) : '';
       const sous = x.compte ? T('connecte_nom', { c: nom }) : ouvert === null ? T('pas_su_court') : ouvert ? T('ouvert_sans_compte') : T('pas_ouvert');
@@ -225,6 +233,8 @@
   // ── L'ANIMATION : le compteur monte, la tuile glisse d'un cran, la coche s'allume. Seulement ce qui a MONTÉ. ──────────
   const reduit = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   function apres(racine) {
+    // 5.793 (`lbcvcoptionnel`) : « Autoriser » ouvre la carte de l'extension (Chrome n'accepte la demande que là) ; rien d'autre.
+    try { racine.querySelectorAll('[data-ac-autoriser]').forEach((b) => { if (b.__vrmAut) return; b.__vrmAut = true; b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); b.disabled = true; try { chrome.runtime.sendMessage({ from: 'vrm-accueil', action: 'autoriserSites', site: b.getAttribute('data-ac-autoriser') }, () => { try { void chrome.runtime.lastError; } catch (_) {} b.disabled = false; }); } catch (_) { b.disabled = false; } }); }); } catch (_) {}
     if (!racine || !racine.querySelectorAll) return;
     for (const el of racine.querySelectorAll('[data-ac-neuf]')) {
       if (el.__acAnime) continue; el.__acAnime = true;

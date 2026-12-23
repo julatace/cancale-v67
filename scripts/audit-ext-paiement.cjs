@@ -297,7 +297,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const et2 = await fo.ctx.etiquetteEbayCommande({ cmd: 'etiquetteEbay', orderId: '12-34567-89012', domaine: 'www.ebay.fr' });
     dit(et2 && et2.code !== 'autorisation-ebay', 'H5 autorisée : l’étiquette eBay passe la porte', JSON.stringify(et2).slice(0, 160));
     const pg = lire('autoriser.js');
-    dit(/chrome\.permissions\.request\(\{ origins: ORIGINES \}/.test(pg) && /addEventListener\('click'/.test(pg), 'H6 la carte demande le droit DANS son toucher, rien d’autre');
+    dit(/chrome\.permissions\.request\(\{ origins: (?:ORIGINES|C\.origines) \}/.test(pg) && /ebay: \{ origines: \['https:\/\/\*\.ebay\.fr\/\*'/.test(pg) && /addEventListener\('click'/.test(pg), 'H6 la carte demande le droit DANS son toucher, rien d’autre');
   }
   // ── I. L'APP : « autorisation eBay absente » se lit, éteint « Préparer sur eBay » et propose « Autoriser eBay » ─────────────
   {

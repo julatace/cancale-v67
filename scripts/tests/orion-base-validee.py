@@ -124,7 +124,11 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     assert nouveau.read('orion-main.js').decode('utf8') == _attendu, 'orion-main.js ne vient pas du dépôt (ou ses sources en ligne ne sont pas inject.js + vc-inject.js du paquet)'
     m_ancien = json.loads(ancien.read('manifest.json')); m_nouveau = json.loads(nouveau.read('manifest.json'))
     m_ancien.pop('version'); m_nouveau.pop('version')
-    commun = json.loads((ext/'manifest.json').read_text('utf8'))
+    # (23 déc., 5.793 `lbcvcoptionnel`) Le manifeste commun de Chrome ne DÉCLARE plus Leboncoin ni Vestiaire (accès facultatifs,
+    # scripts enregistrés à la demande par background.js `SCRIPTS_SITES`) ; Orion les garde déclarés : la base commune jugée
+    # ici est le manifeste COMPLET (scripts/_sites-facultatifs.cjs, la même liste relue, jamais recopiée).
+    import subprocess
+    commun = json.loads(subprocess.run(['node', str(root/'scripts'/'_sites-facultatifs.cjs'), '--manifeste-complet'], check=True, capture_output=True, text=True).stdout)
     # (23 déc., Web Store en 5 langues) nom et résumé communs par `__MSG_…__` : Orion les reçoit en clair (langue fr),
     # sans `_locales` ni `default_locale` (scripts/zip-extension.cjs `manifesteOrion`).
     _fr = json.loads((ext/'_locales'/'fr'/'messages.json').read_text('utf8')) if (ext/'_locales'/'fr'/'messages.json').exists() else {}

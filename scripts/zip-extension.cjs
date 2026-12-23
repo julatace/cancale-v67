@@ -37,6 +37,18 @@ const orionPublic=path.join(racine,'public','VRM-Orion.xpi');
 const sansPublic = args.includes('--sans-public');
 const orion=iOrion>=0?path.resolve(args[iOrion+1]||''):(sansPublic?'':orionPublic);
 const COMPAT = 'compat-firefox.js';
+// (23 déc., 5.793 `lbcvcoptionnel`) Le manifeste commun (Chrome, Web Store) ne déclare plus Leboncoin ni Vestiaire : leurs
+// scripts sont enregistrés à la demande par background.js (`SCRIPTS_SITES`). Orion, Firefox et Safari gardent ces blocs
+// DÉCLARÉS et l'accès obligatoire (scripts/_sites-facultatifs.cjs) : Orion n'a ni `chrome.permissions` ni
+// `chrome.scripting.registerContentScripts`, Firefox et Safari posent compat-firefox.js devant chaque script du manifeste.
+// background.js le voit (`sitesDeclares`) et n'enregistre rien chez eux.
+const { lireScriptsSites, manifesteAvecSites } = require('./_sites-facultatifs.cjs');
+function manifesteDeclare(dossier) {
+  const m = JSON.parse(fs.readFileSync(path.join(dossier, 'manifest.json'), 'utf8'));
+  const defs = lireScriptsSites(fs.readFileSync(path.join(dossier, 'background.js'), 'utf8'));
+  if (!defs) throw new Error('background.js : la liste <scripts-sites> est introuvable');
+  return manifesteAvecSites(m, defs);
+}
 
 // ── LE MANIFESTE FIREFOX (Firefox 128+, ordinateur et Android) ─────────────
 // Ce qui change, et pourquoi — rien d'autre n'est touché :
@@ -214,7 +226,7 @@ function paquetWebStore(source, sortieZip) {
 // (8 nov.) Les fonctions de manifeste servent aussi `paquets-boutiques.cjs`
 // (paquets des boutiques, sans toucher public/) : on les exporte, et le zip
 // ne se fabrique que lorsque CE script est lancé.
-module.exports = { messageLocale, manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne, paquetWebStore, WEBSTORE_PUBLIC, WEBSTORE_HORS };
+module.exports = { manifesteDeclare, messageLocale, manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne, paquetWebStore, WEBSTORE_PUBLIC, WEBSTORE_HORS };
 if (require.main === module) {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-zip-'));
 try {
@@ -249,7 +261,7 @@ try {
     fs.cpSync(dossier, fx, { recursive: true });
     fs.rmSync(path.join(fx, 'README.md'), { force: true });
     fs.copyFileSync(path.join(__dirname, 'extension-firefox', COMPAT), path.join(fx, COMPAT));
-    const m = JSON.parse(fs.readFileSync(path.join(fx, 'manifest.json'), 'utf8'));
+    const m = manifesteDeclare(fx);
     fs.writeFileSync(path.join(fx, 'manifest.json'), JSON.stringify(manifesteFirefox(m), null, 2) + '\n');
     compatDansPopup(fx);
     preparerArchive(fx);
@@ -262,7 +274,7 @@ try {
     fs.cpSync(dossier, sa, { recursive: true });
     fs.rmSync(path.join(sa, 'README.md'), { force: true });
     fs.copyFileSync(path.join(__dirname, 'extension-firefox', COMPAT), path.join(sa, COMPAT));
-    const m = JSON.parse(fs.readFileSync(path.join(sa, 'manifest.json'), 'utf8'));
+    const m = manifesteDeclare(sa);
     fs.writeFileSync(path.join(sa, 'manifest.json'), JSON.stringify(manifesteSafari(m), null, 2) + '\n');
     compatDansPopup(sa);
     preparerArchive(sa);
@@ -278,7 +290,7 @@ try {
     // 5.361 : le capteur Vinted EN LIGNE (canal privé sûr sur Orion, voir orion-main.js) ; 5.374 : et Vestiaire.
     sourcesEnLigne(path.join(o,'orion-main.js'),o);
     if(!fs.readFileSync(path.join(o,'orion-main.js'),'utf8').includes('CANCALE_VC'))throw new Error('paquet Orion : le capteur Vestiaire n’est pas posé en ligne');
-    const m=JSON.parse(fs.readFileSync(path.join(o,'manifest.json'),'utf8'));
+    const m=manifesteDeclare(o);
     fs.writeFileSync(path.join(o,'manifest.json'),JSON.stringify(manifesteOrion(m),null,2)+'\n');fs.rmSync(path.join(o,'_locales'),{recursive:true,force:true});
     const ph=path.join(o,'popup.html');fs.writeFileSync(ph,fs.readFileSync(ph,'utf8').replace(/<script\b/i,'<script src="compat-orion.js"></script>\n<script'));
     preparerArchive(o);
