@@ -59,6 +59,8 @@ const MUTATIONS = [
   ['totaux montrés à 9,99 € dans le tableau des offres', 'src/abonnement/offresInclus.js', "    ['compta', ...OFFRES_VENDUES.map((c) => (L[c].compta ? oui : non))],", "    ['compta', ...OFFRES_VENDUES.map((c) => (c !== 'gratuit' ? oui : non))],"],
   ['9,99 promet la compta sans dire 19,99 (accueil fr)', 'src/i18n/langues/fr-accueil.js', 'totaux, analyses et comptabilité à partir de 19,99 €. Sans IA, CRM ni Kops."', 'totaux, analyses et comptabilité compris. Sans IA, CRM ni Kops."'],
   ['CGV : la compta rendue à 9,99 €', 'public/legal/cgv.html', 'Elle ne comprend <b>ni les totaux, ni les analyses, ni la comptabilité</b>', 'Elle comprend <b>les totaux, les analyses et la comptabilité</b>'],
+  ['porte des écrans d’argent toujours ouverte', 'src/abonnement/comptaOffre.js', "  return fonctionFermeeIci('compta', abo) ? 'ferme' : 'ouvert';", "  return 'ouvert';"],
+  ['Statistiques montées sans porte', 'src/App.jsx', "{tab==='dashboard'&&platSub!=='prix'&&!etatStats&&<PorteArgent tab={tab}><GardeEcran nom=\"dashboard\">", "{tab==='dashboard'&&platSub!=='prix'&&!etatStats&&<GardeEcran nom=\"dashboard\">"],
   ['solo encore payable', 'api/_lib/plan-regle.js', 'export const PLANS_PAYANTS = Object.freeze(OFFRES_VENDUES.filter((p) => p !== PLAN_GRATUIT));', "export const PLANS_PAYANTS = Object.freeze(['extension', 'solo', 'pro']);"],
   ['essai retiré de l’offre à 9,99 €', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);'],
   ['CGV à 15 €', 'public/legal/cgv.html', '9,99 €', '15,00 €'],
@@ -489,6 +491,18 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     const attendu = (O.OFFRES_VENDUES || []).map((c) => (['pro', 'illimite'].includes(c) ? 'offres.cmp.oui' : 'offres.cmp.non'));
     dit(fautes5.length === 0 && cmp.length > 1 && JSON.stringify(cmp.slice(1)) === JSON.stringify(attendu) && IN.inclusDe && IN.inclusDe('extension').some(([k]) => k === 'offres.inclus.sansCompta'),
       'C5 totaux, analyses et compta dès 19,99 € : textes de 9,99 € (5 langues, serveur, CGV), tableau des offres (non · non · oui · oui)', JSON.stringify({ fautes5: fautes5.slice(0, 3), cmp }));
+    // C6 (23 déc., coordinateur, option B) Au Gratuit et à 9,99 €, les écrans d'argent ne sont PAS MONTÉS : chaque rendu de
+    // `ECRANS_COMPTA` dans App.jsx passe par `<PorteArgent tab={tab}>` ; `porteCompta` ferme gratuit/extension, ouvre pro, solo,
+    // le propriétaire, « pas su » et l'ancien abonné (`finAncien`), et attend la réponse (`undefined`).
+    let PC = {};
+    try { PC = await imp('src/abonnement/comptaOffre.js'); } catch (e) { dit(false, 'C6 comptaOffre se charge', e.message); }
+    const app = lire('src/App.jsx');
+    const sansPorte = (PC.ECRANS_COMPTA || []).filter((t) => { const re = new RegExp(`\\{tab==='${t}'[^\\n]*?&&<GardeEcran`, 'g'); const tous = app.match(new RegExp(`\\{tab==='${t}'[^\\n]*?&&<`, 'g')) || []; return tous.length === 0 || re.test(app); });
+    const P = PC.porteCompta || (() => 'ouvert');
+    const cas = { gratuit: P({ plan: 'gratuit' }, 'compta'), extension: P({ plan: 'extension' }, 'dashboard'), pro: P({ plan: 'pro' }, 'compta'), solo: P({ plan: 'solo' }, 'semaine'),
+      proprio: P({ proprietaire: true, plan: 'extension' }, 'compta'), pasSu: P(null, 'compta'), ancien: P({ plan: 'gratuit', finAncien: '2026-12-01T00:00:00Z' }, 'compta'), attente: P(undefined, 'compta'), ventes: P({ plan: 'gratuit' }, 'ventes') };
+    dit(sansPorte.length === 0 && (PC.ECRANS_COMPTA || []).length >= 3 && cas.gratuit === 'ferme' && cas.extension === 'ferme' && cas.pro === 'ouvert' && cas.solo === 'ouvert' && cas.proprio === 'ouvert' && cas.pasSu === 'ouvert' && cas.ancien === 'ouvert' && cas.attente === 'attente' && cas.ventes === 'ouvert',
+      'C6 écrans d’argent non montés au Gratuit et à 9,99 € (PorteArgent sur chaque rendu) ; ouverts à 19,99 €, ancien solo, propriétaire, « pas su »', JSON.stringify({ sansPorte, cas }));
   }
   console.log(`${ko === 0 ? '✅' : '❌'} audit-offres-finales : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko === 0 ? 0 : 1);

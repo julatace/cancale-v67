@@ -17,6 +17,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { apresCoupure, QUOTAS_GRATUIT, ACTIONS_QUOTA } from '../../api/_lib/plan-regle.js';
 import { etatAbonnement, abonnementPublie } from './etatAbonnement.js';
+import { porteCompta } from './comptaOffre.js';
 
 // (21 déc., Julien : « tu peux aller sur VRM, mais en gros, tout sera flouté » ; « même 10 euros, il n'y a pas les
 // ventes, il n'y a pas les achats ») Le Gratuit ET l'offre Extension : l'extension (sous leurs quotas), VRM en aperçu
@@ -58,6 +59,8 @@ export const NAV_ZONES = '[data-colis-onglet-choix]';
 
 export function apercuDeLEcran(x, tab) {
   if (tab === 'settings') return { actif: false, raison: null };
+  // (23 déc.) Un écran d'argent fermé par l'offre n'est pas monté : la carte « dès 19,99 € » le remplace (src/abonnement/comptaOffre.js).
+  if (porteCompta(x === null ? undefined : x, tab) === 'ferme') return { actif: false, raison: 'compta' };
   const e = etatAbonnement(x === null ? undefined : x);
   if (e.etat === 'proprietaire') return { actif: false, raison: null };
   const plan = x && typeof x === 'object' ? x.plan : null;
