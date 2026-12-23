@@ -4567,3 +4567,6 @@ saisie vocale · traduction des messages · mode équipe — les fonctions payan
 - **23 déc. · eBay : N° VRM + filigrane dès 19,99 € (CGV v9) ; N° d'une annonce eBay gardé / repris par le filigrane / neuf + SKU, liaison qui propose le N° de l'achat relié ; ventes eBay par pays (constat) ; programmer depuis Nouvel article (eBay si gratuit, sinon VRM)** · `2026-12-23-ebay-complet.md` · geste : aucun.
 - **23 déc. · eBay rempli par l'IA** · `2026-12-23-ebay-publier-ia.md`.
 - **23 déc. · eBay : prix par pays + .co.uk en £ saisies ; note de qualité, titre (19,99) ; envoi hors UE expliqué** · `2026-12-23-ebay-innov.md` · geste : aucun.
+## À lire en premier (ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. 2026)
+- **23 déc. · eBay huit chantiers : santé « Que faire » (état + geste par mesure), notification avant la date d'envoi (24 h, 4 h), sommes de la pub fermées à 9,99 côté serveur, authenticité toutes catégories, tailles de vêtements jamais converties** · `2026-12-23-ebay-huit.md` · geste : aucun.
+- **23 déc. · eBay comme Vinted (suite)** : bordereaux à la suite, offres au hasard 15/h, frais lus avant de recréer, retour remis en vente sous son N° ; absence eBay : API morte depuis 2022 ⇒ Seller Hub · `2026-12-23-ebay-parite.md` · geste : aucun.

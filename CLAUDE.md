@@ -461,14 +461,12 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **23 déc. · eBay comme Vinted (suite)** : bordereaux à la suite, offres au hasard 15/h, frais lus avant de recréer, retour remis en vente sous son N° ; absence eBay : API morte depuis 2022 ⇒ Seller Hub · `2026-12-23-ebay-parite.md` · geste : aucun.
-- **23 déc. · eBay huit chantiers : santé « Que faire » (état + geste par mesure), notification avant la date d'envoi (24 h, 4 h), sommes de la pub fermées à 9,99 côté serveur, authenticité toutes catégories, tailles de vêtements jamais converties** · `2026-12-23-ebay-huit.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-
 **Extension servie : 5.780.0** (23 déc., train ext 16, `historique-divers.md`, « Train ext 16 (ext. 5.780.0) » ; 5.772 à 5.779 jamais servies ; 5.771 et avant : `historique-divers.md`, « Extension servie — 5.771 »). Passations générales à lire : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
+**Extension servie : 5.780.0** (23 déc., train ext 16, `historique-divers.md`, « Train ext 16 (ext. 5.780.0) » ; 5.772 à 5.779 jamais servies ; 5.771 et avant : `historique-divers.md`, « Extension servie — 5.771 »). **À lire en premier : `docs/passation/2026-12-23-nuit-en-cours.md`** (23 déc. nuit : trains, branches, migrations, gestes) puis `2026-12-23-demandes-julien.md` (ses demandes des 21–23 déc. et leur état) ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
