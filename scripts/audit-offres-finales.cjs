@@ -35,15 +35,17 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 
 // ── --prouve : chaque mutation dans une COPIE de l'arbre doit rougir ─────────
 const MUTATIONS = [
+  // (23 déc., train app 6) 11 mutations ré-ancrées sur le code actuel (9,99 / 19,99 / 24,99 €, plateformeDansOffre à 3 offres) : leur texte
+  // visé n'existait plus, elles ne tournaient pas.
   // (23 déc.) les comptes de l'offre à 9,99 €
   ['9,99 € dit « comptes illimités » (résumé fr)', 'src/i18n/langues/fr-accueil.js', '"offres.court.extension": " · une plateforme, sans IA, {n} comptes",', '"offres.court.extension": " · une plateforme, sans IA, comptes illimités",'],
   ['9,99 € dit « unlimited accounts » (accueil en)', 'src/i18n/langues/en-accueil.js', '"offres.inclus.comptesJusqua": "Up to {n} Vinted accounts",', '"offres.inclus.comptesJusqua": "Unlimited Vinted accounts",'],
   ['9,99 € : ligne « comptes illimités »', 'src/abonnement/offresInclus.js', "    ['offres.inclus.comptesJusqua', { n: L.comptesVinted }],", "    ['offres.inclus.comptesIllimites', {}],"],
   ['CGV : 9,99 € comptes illimités', 'public/legal/cgv.html', 'pour <b>jusqu’à 5 comptes</b> sur cette plateforme', 'pour <b>des comptes illimités</b> sur cette plateforme'],
   ['19,99 € dit illimité mais le serveur limite à 10', 'api/_lib/plan-offres.js', "  pro: Object.freeze({ comptesVinted: null,", "  pro: Object.freeze({ comptesVinted: 10,"],
-  ['Extension à 15 €', 'api/_lib/plan-offres.js', 'export const PRIX_EXTENSION_CENTIMES = 1000;', 'export const PRIX_EXTENSION_CENTIMES = 1500;'],
-  ['Tout VRM à 19,99 €', 'api/_lib/plan-offres.js', 'export const PRIX_PRO_CENTIMES = 2000;', 'export const PRIX_PRO_CENTIMES = 1999;'],
-  ['une 4e offre vendue', 'api/_lib/plan-offres.js', "export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'pro']);", "export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'solo', 'pro']);"],
+  ['Extension à 15 €', 'api/_lib/plan-offres.js', 'export const PRIX_EXTENSION_CENTIMES = 999;', 'export const PRIX_EXTENSION_CENTIMES = 1500;'],
+  ['Tout VRM revenu à 20 €', 'api/_lib/plan-offres.js', 'export const PRIX_PRO_CENTIMES = 1999;', 'export const PRIX_PRO_CENTIMES = 2000;'],
+  ['une 4e offre vendue', 'api/_lib/plan-offres.js', "export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'pro', 'illimite']);", "export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'solo', 'pro', 'illimite']);"],
   ['Gratuit : 2 comptes', 'api/_lib/plan-offres.js', 'gratuit: Object.freeze({ comptesVinted: 1,', 'gratuit: Object.freeze({ comptesVinted: 2,'],
   ['Extension : CRM compris', 'api/_lib/plan-offres.js', "extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: false,", "extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: true,"],
   ['Extension : Kops compris', 'api/_lib/plan-offres.js', "extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false,", "extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: true,"],
@@ -54,8 +56,8 @@ const MUTATIONS = [
   ['l’extension ne dit plus le compte', 'vinted-sync-extension/background.js', "{ verifier: !!opts.sansPrendre, cle: opts.cle, compte: uid }", "{ verifier: !!opts.sansPrendre, cle: opts.cle }"],
   ['CRM eBay ouvert à tous', 'api/ebay.js', "droitsDuPlan(pCrm.plan).crm !== true", "false"],
   ['solo encore payable', 'api/_lib/plan-regle.js', 'export const PLANS_PAYANTS = Object.freeze(OFFRES_VENDUES.filter((p) => p !== PLAN_GRATUIT));', "export const PLANS_PAYANTS = Object.freeze(['extension', 'solo', 'pro']);"],
-  ['essai sur l’Extension aussi', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);'],
-  ['CGV à 15 €', 'public/legal/cgv.html', '10,00 €', '15,00 €'],
+  ['essai retiré de l’offre à 9,99 €', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);'],
+  ['CGV à 15 €', 'public/legal/cgv.html', '9,99 €', '15,00 €'],
   // (21 déc. soir) numéros VRM, écrans de l'Extension, tableau, essai dit une fois
   ['9,99 € : numéros VRM retirés', 'api/_lib/plan-offres.js', "crm: false, app: 'complete', numerosVrm: true,", "crm: false, app: 'complete', numerosVrm: false,"],
   ['9,99 € : Ventes floutée', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };", "  if (plan === 'extension' && !e.lectureSeule) return { actif: tab !== 'annonces', raison: 'extension' };"],
@@ -66,14 +68,14 @@ const MUTATIONS = [
   ['prod : place pas lue ⇒ libre', 'api/_lib/offres-serveur.js', "  if (acc.obligatoire === true && p.plan && max != null", "  if (acc.obligatoire === 'jamais' && p.plan && max != null"],
   ['vérifier prend une place', 'api/_lib/offres-serveur.js', '    const dc = verifier ? decisionPlaceLue(', '    const dc = false ? decisionPlaceLue('],
   ['bordereau soumis aux places', 'api/_lib/offres-serveur.js', "plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {", "plateformeDe(site) === 'vinted') {"],
-  ['Extension : Ventes nettes', 'src/abonnement/offresApp.js', "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts']);", "export const ECRANS_EXTENSION = Object.freeze(['vintedaccounts', 'ventes']);"],
+  ['9,99 € : Stock flouté', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };", "  if (plan === 'extension' && !e.lectureSeule) return { actif: tab === 'stock', raison: 'extension' };"],
   ['app : zones de l’Extension jamais gardées', 'src/App.jsx', "      if (zoneNette) racine.querySelectorAll(zoneNette).forEach(", "      if (false) racine.querySelectorAll(zoneNette).forEach("],
   ['tarifs : plus de ligne « offres acceptées »', 'src/tarifs/Tarifs.jsx', "    ['offres', ...OFFRES_VENDUES.map(", "    ['offresX', ...OFFRES_VENDUES.map("],
   ['tarifs : l’essai redit dans le haut', 'src/tarifs/Tarifs.jsx', '          <p className="vt-surtitre">', '          <p data-offre-essai="">{phraseEssaiPrix(tr, prix)}</p><p className="vt-surtitre">'],
   // (21 déc. soir) Leboncoin, Vestiaire, eBay : Tout VRM seul ; le filigrane ; l'essai d'une source ; le dégradé à sa place.
-  ['Leboncoin pour toutes les offres', 'api/_lib/plan-regle.js', "  return !!L && L.plateformes === 'toutes';", '  return !!L;'],
-  ['offre pas lue = Leboncoin permis', 'api/_lib/plan-regle.js', '  if (plan === undefined) return false;', '  if (plan === undefined) return true;'],
-  ['eBay ouvert à l’Extension', 'api/ebay.js', "    if (!plateformeDansOffre(pPf.plan, 'ebay')) {", '    if (false) {'],
+  ['Leboncoin pour toutes les offres', 'api/_lib/plan-regle.js', "  return !!L && (L.plateformes === 'toutes' || p === 'vinted');", '  return !!L;'],
+  ['offre pas lue = Leboncoin permis', 'api/_lib/plan-regle.js', "  if (plan === undefined) return p === 'vinted';", '  if (plan === undefined) return true;'],
+  ['eBay ouvert à l’Extension', 'api/ebay.js', "    if (!plateformeDansOffre(pPf.plan == null ? null : pPf.regle, 'ebay')) {", '    if (false) {'],
   ['eBay : publier hors offre', 'api/ebay.js', "const EBAY_HORS_OFFRE = new Set(['status',", "const EBAY_HORS_OFFRE = new Set(['publish', 'status',"],
   ['extension : page Leboncoin captée hors offre', 'vinted-sync-extension/background.js', '    if (!site) return brut(msg, sender, sendResponse);\n', '    return brut(msg, sender, sendResponse);\n'],
   ['extension : plus de ligne calme sur Vestiaire', 'vinted-sync-extension/manifest.json', '"vc-infos.js",\n        "vrm-offre-site.js"', '"vc-infos.js"'],
@@ -86,8 +88,8 @@ const MUTATIONS = [
   ['deux cartes par écran', 'src/abonnement/ProposerOffre.jsx', "return !inscrite || montees.length === 0 || montees[0] === id.current;", "return true;"],
   // (22 déc., train ext 11) le texte visé suit le code actuel (la carte a pris `compact`, lot apercu-tout-flou) ; elle doit rougir encore.
   ['aperçu flouté : l’ancienne carte', 'src/App.jsx', "<ProposerOffre key={signe} raison=\"apercu\" cible=\"pro\" className=\"po-flottante\" devant compact={!!ap.zoneNette} titre={tr('offres20.apercu.extension.titre')}", "<ProposerOffreX key={signe} raison=\"apercu\" cible=\"pro\" className=\"po-flottante\" devant compact={!!ap.zoneNette} titre={tr('offres20.apercu.extension.titre')}"],
-  ['publier : Leboncoin ouvert à toutes les offres', 'src/abonnement/plateformeOffre.js', "return plateformeDansOffre(plan, site) === false;", "return false;"],
-  ['pas su ferme les sites', 'src/abonnement/plateformeOffre.js', "if (plan == null) return false;\n  return plateformeDansOffre", "if (plan == null) return true;\n  return plateformeDansOffre"],
+  ['publier : Leboncoin ouvert à toutes les offres', 'src/abonnement/plateformeOffre.js', "return plateformeDansOffre({ plan, plateforme: pf }, site) === false;", "return false;"],
+  ['pas su ferme les sites', 'src/abonnement/plateformeOffre.js', "  if (plan == null) return false;\n  // (22 déc., grille 10 / 20 / 25 €)", "  if (plan == null) return true;\n  // (22 déc., grille 10 / 20 / 25 €)"],
   ['bascule 3D malgré le mouvement réduit', 'src/abonnement/ChoixForfait.jsx', "    if (mouvementReduit()) return;\n    const c = piste.current", "    const c = piste.current"],
   ['carte de proposition avec une couleur en dur', 'src/abonnement/ProposerOffre.jsx', '<section ref={seule ? undefined : setEl} className={', '<section ref={seule ? undefined : setEl} style={{ color: \'#22D3EE\' }} className={'],
   ['keyframe teal hors portée déguisé', 'src/abonnement/choixForfait.css', '[data-offres-vtools] .vf-rassure svg { color: #5EEAD4; }', '.vf-rassure svg { color: #5EEAD4; }'],
