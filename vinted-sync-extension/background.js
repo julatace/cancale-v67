@@ -28364,6 +28364,21 @@ async function depotTick(maintenant = Date.now()) {
     const ph = GARDES_APP.photosDepot(x.fiche, st);
     if (ph.erreur || !ph.photos.length) { await fin('arret', { raison: (ph.erreur || 'aucune photo au studio') + ' — rien n’est parti', manque: ['photos'] }); return { etat: 'suite' }; }
     const payload = GARDES_APP.payloadDepot(x.fiche, ph.photos);
+    // 23 déc. (ext-publication, « je veux que la publication soit parfaite ») LE PLANCHER À LA PUBLICATION : une fiche ne part
+    //    JAMAIS en ligne sous son prix minimum (sinon l'achat + 10 %) sans SA confirmation de CE prix dans « Publier »
+    //    (`prixSousPlancherOk`, src/depot/regles.js `prixPublicationOk`, recopiée) — quel que soit le chemin qui l'a mise en file
+    //    (Publier, Publier en série, programmée, le panneau). Jugé AVANT toute requête ; plancher pas relu ⇒ rien ne part.
+    if (a.mode === 'publier') {
+      const mA = await lireMain(['vinted_buyprice_by_num']);
+      if (mA === null) { await fin('arret', { code: 'lecture', raison: 'ton prix minimum n’a pas pu être relu — rien n’est parti' }, { code: 'lecture', raison: 'La base VRM n’a pas répondu : le dépôt s’arrête (rien n’est parti pour cette fiche).' }); return { etat: 'arretee' }; }
+      const px = GARDES_APP.prixPublicationOk(x.fiche, mA.vinted_buyprice_by_num || null);
+      if (!px.ok) {
+        const e = (c) => (Number.isInteger(c) ? (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €' : '—');
+        noterDiag('depot_sous_plancher');
+        await fin('arret', { code: 'prix-mini', raison: `prix ${e(px.prixC)} sous ton ${px.de === 'mini' ? 'prix minimum' : 'achat + 10 %'} (${e(px.plancherC)}) — rien n’est parti. Relève le prix, ou confirme ce prix dans VRM (Publier).` });
+        return { etat: 'suite' };
+      }
+    }
     const etapesEcrites = [];   // 5.750 : les preuves de la tâche partagée, ATTENDUES avant l'issue (sinon l'issue les écrase)
     const suivi = (k, d) => { modifierDepot((y) => { const fi = y.fiches[id] = y.fiches[id] || {}; const p = fi.preuves = fi.preuves || {}; const t = Date.now();
       if (k === 'photos') p.photos = t; else if (k === 'champ' && d && d.champ === 'prix') p.formulaire = t; else if (k === 'brouillon') p.brouillon = t; else if (k === 'ordre') { p.ordre = t; fi.ordre = d && d.etat; } else if (k === 'ordre-pas-su') fi.ordre = 'pas-su'; else if (k === 'numero') p.numero = t; else if (k === 'enLigne') p.enLigne = t; }).catch(() => {});
@@ -28403,14 +28418,48 @@ async function depotTick(maintenant = Date.now()) {
     });
     if (rp && rp.accepte === true && rp.etape === 'fait') {
       suivi('enLigne', {}); try { await _depotChaine; } catch (_) {}
-      try { await noterJournal(String(a.uid), 'mise_en_ligne', { a: String(rp.itemId || r.draftId) }); } catch (_) {}
-      await fin('fait', { ...base, enLigne: true, itemId: String(rp.itemId || r.draftId) });
+      const itemIdP = String(rp.itemId || r.draftId);
+      try { await noterJournal(String(a.uid), 'mise_en_ligne', { a: itemIdP }); } catch (_) {}
+      // 23 déc. (ext-publication) L'ANNONCE EN LIGNE RELUE PAR SON IDENTIFIANT et comparée champ par champ à ce qui devait partir :
+      //    un écart est DIT sur la tâche (jamais « publiée ✓ » sans relecture) ; pas relue ⇒ « pas encore relue », jamais « bon ».
+      const rl = await relireEnLigneDepot(a.uid, itemIdP, r.attendu);
+      await fin('fait', { ...base, enLigne: true, itemId: itemIdP, relecture: rl.etat, ...(rl.ecarts && rl.ecarts.length ? { ecartsEnLigne: rl.ecarts } : {}) });
       return { etat: 'fait', id };
     }
     const codeP = String((rp && rp.code) || (rp && rp.etape) || 'sans-reponse');
     await fin(rp && rp.etape === 'incertain' ? 'incertain' : 'brouillon-arret', { ...base, raison: `brouillon rangé sur Vinted, PAS publié : ${String((rp && rp.raison) || 'pas de réponse claire').slice(0, 200)}`, code: codeP }, DEPOT_ARRET_LOT.has(codeP) || (rp && rp.etape === 'incertain') ? { code: codeP, raison: String((rp && rp.raison) || '').slice(0, 200) } : null);
     return { etat: 'brouillon-arret', id };
   } finally { _depotEnVol = false; }
+}
+// 23 déc. (ext-publication) — L'ANNONCE MISE EN LIGNE, RELUE PAR SON IDENTIFIANT (`item_upload/items/{id}`, la lecture de la page
+//  « Modifier » que Vintex fait aussi), dans le budget de lecture, au nom du compte de l'onglet, UNE lecture (aucune écriture).
+//  Comparée champ par champ à `attendu` (ce que le formulaire devait envoyer : titre, description, prix — l'objet `{amount}` —,
+//  catégorie, marque, taille, état, couleurs, colis, nombre de photos). Rend { etat: 'ok' | 'ecart' | 'brouillon' | 'pas-su', ecarts }.
+function ecartsEnLigne(attendu, item) {
+  if (!attendu || !item || typeof item !== 'object') return null;
+  const photos = Array.isArray(item.assigned_photos) ? item.assigned_photos : Array.isArray(item.photos) ? item.photos : null;
+  const e = ecartsBrouillonFormulaire(attendu, { item: Object.assign({}, item, photos ? { assigned_photos: photos } : {}) });
+  if (e === null) return null;
+  if (attendu.nPhotos && !photos) e.push('les photos (pas relues)');
+  return [...new Set(e)];
+}
+async function relireEnLigneDepot(uid, itemId, attendu) {
+  try {
+    if (!/^\d{4,15}$/.test(String(itemId || '')) || !attendu) return { etat: 'pas-su' };
+    const accts = await getStoredAccounts();
+    const acc = accts.find((x) => String(x.vinted_user_id) === String(uid));
+    if (!acc) return { etat: 'pas-su' };
+    const gL = await gardeLecture(uid, acc, 'clic');
+    if (gL) { noterDiag('depot_relecture_budget'); return { etat: 'pas-su' }; }
+    const r = await avecVinted(() => vintedPage(acc, 'GET', `/api/v2/item_upload/items/${itemId}`, null, { timeoutMs: 30000 }));
+    const it = r && r.ok && r.json && typeof r.json === 'object' ? (r.json.item || r.json.draft || null) : null;
+    if (!it || typeof it !== 'object' || (it.id != null && String(it.id) !== String(itemId))) { noterDiag('depot_relecture_pas_su'); return { etat: 'pas-su' }; }
+    if (it.is_draft === true) { noterDiag('depot_relecture_brouillon'); return { etat: 'brouillon' }; }
+    const ecarts = ecartsEnLigne(attendu, it);
+    if (ecarts === null) return { etat: 'pas-su' };
+    noterDiag(ecarts.length ? 'depot_relecture_ecart' : 'depot_relecture_ok');
+    return { etat: ecarts.length ? 'ecart' : 'ok', ecarts };
+  } catch (_) { return { etat: 'pas-su' }; }
 }
 // ══ 5.438 (choix 6, Julien 22 nov.) — LE LOT PROPOSÉ SEUL AUX FAVORIS ══════════════════════════════════════════════════
 // « Proposer seul » (`vinted_bleam.comptes[uid].lotFavoris.actif`, éteint par défaut, allumer = SA confirmation) : une
@@ -35598,7 +35647,14 @@ function faVendue(job, { vendusVinted = null, fiches = null, rp = null } = {}, c
 function faApres(job, r, maintenant) {
   const j = Object.assign({}, job, { maj: Number(maintenant) || 0 });
   const e = r && typeof r === 'object' ? r : {};
-  if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
+  // (23 déc., ext-publication) Publiée ET relue : un ÉCART entre ce qui devait partir et ce que Vinted montre reste écrit sur la tâche
+  // (`ecarts`, nommés) avec SA phrase — l'app le dit (jamais « publiée ✓ » quand Vinted montre autre chose) ; pas relue ⇒ la phrase.
+  if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) {
+    const f = Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: String(e.raison || '').slice(0, 240) });
+    delete f.ecarts;
+    if (Array.isArray(e.ecarts) && e.ecarts.length) f.ecarts = e.ecarts.slice(0, 12).map((x) => String(x).slice(0, 60));
+    return f;
+  }
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
   // (15 déc.) Rangée en BROUILLON sur Vinted (son « Brouillon d'abord ») : jamais « faite » — elle attend SON « Mettre en ligne ».
   if (e.etat === 'brouillon' && /^\d{4,15}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'brouillon', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
@@ -35624,7 +35680,15 @@ function faDepotIssue(fi, mode) {
   const x = fi && typeof fi === 'object' ? fi : null;
   if (!x) return { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde ton dressing Vinted' };
   const raison = String(x.raison || '').slice(0, 240);
-  if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+  if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) {
+    const pub = { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+    // (23 déc., ext-publication) La relecture de l'annonce en ligne (`relecture`, `ecartsEnLigne` posés par le dépôt) : un écart est
+    // nommé ; « brouillon » (Vinted vérifie) ou « pas su » est dit. Une fiche d'avant (sans `relecture`) garde l'issue d'avant.
+    if (Array.isArray(x.ecartsEnLigne) && x.ecartsEnLigne.length) return Object.assign(pub, { ecarts: x.ecartsEnLigne.slice(0, 12), raison: 'en ligne, mais Vinted montre autre chose pour : ' + x.ecartsEnLigne.slice(0, 12).join(', ') + ' — vérifie l’annonce sur Vinted' });
+    if (x.relecture === 'brouillon') return Object.assign(pub, { raison: 'Vinted vérifie l’annonce : pas encore relue en ligne' });
+    if (x.relecture === 'pas-su') return Object.assign(pub, { raison: 'publiée, mais pas encore relue champ par champ' });
+    return pub;
+  }
   // (15 déc.) Brouillon demandé (`mode`), rangé et relu par son identifiant : « en brouillon » — jamais « en ligne » (pas vu).
   if (mode === 'brouillon' && x.etape === 'fait' && x.enLigne !== true && /^\d{4,15}$/.test(String(x.draftId || ''))) return { etat: 'brouillon', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) + '/edit' };
   if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };
@@ -54267,6 +54331,7 @@ var __gardesApp = (() => {
     photosExigeesVc: () => photosExigeesVc,
     phraseBilanFavoris: () => phraseBilanFavoris,
     planSite: () => planSite,
+    plancherPublication: () => plancherPublication,
     poidsChamps: () => poidsChamps,
     pointureExacte: () => pointureExacte,
     poserSourceVend: () => poserSourceVend,
@@ -54289,6 +54354,7 @@ var __gardesApp = (() => {
     prValeur: () => prValeur,
     prendreDepart: () => prendreDepart,
     prixAussi: () => prixAussi,
+    prixPublicationOk: () => prixPublicationOk,
     problemesAnnonce: () => problemesAnnonce,
     programmesDe: () => programmesDe,
     rcComparer: () => rcComparer,
@@ -54323,7 +54389,8 @@ var __gardesApp = (() => {
     tailleOk: () => tailleOk,
     urlMarques: () => urlMarques,
     validerAutoFavoris: () => validerAutoFavoris,
-    validerReglagesFavoris: () => validerReglagesFavoris
+    validerReglagesFavoris: () => validerReglagesFavoris,
+    verifierAvantPublier: () => verifierAvantPublier
   });
 
   // src/offresGarde.js
@@ -57558,6 +57625,48 @@ ${desc}`);
     return { etat: "ok", premier: 0 };
   }
   var VARIABLES_MODELE = Object.freeze(["marque", "modele", "taille", "pointure_eu", "etat", "couleur", "couleurs", "colis", "prix", "N°", "numero"]);
+  var PLANCHER_MARGE_ACHAT = 110;
+  var centimesDe = (v2) => {
+    const n = Number(String(v2 == null ? "" : typeof v2 === "object" ? v2.amount : v2).replace(",", "."));
+    return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null;
+  };
+  function plancherPublication(fiche, achatParNum = null) {
+    const f = fiche || {};
+    const mini = centimesDe(f.min);
+    if (mini != null) return { c: mini, de: "mini" };
+    const num2 = str8(f.numero);
+    const brut = str8(f.buyPrice) ? f.buyPrice : num2 && achatParNum && typeof achatParNum === "object" ? achatParNum[num2] : null;
+    const achat = centimesDe(brut);
+    return achat != null ? { c: Math.ceil(achat * PLANCHER_MARGE_ACHAT / 100), de: "achat" } : null;
+  }
+  function prixPublicationOk(fiche, achatParNum = null) {
+    const f = fiche || {};
+    const prixC = centimesDe(f.prix);
+    const pl = plancherPublication(f, achatParNum);
+    if (prixC == null) return { ok: false, prixC: null, plancherC: pl ? pl.c : null, de: pl ? pl.de : "", confirme: false };
+    if (!pl || prixC >= pl.c) return { ok: true, prixC, plancherC: pl ? pl.c : null, de: pl ? pl.de : "", confirme: false };
+    const confirme = Number.isInteger(Number(f.prixSousPlancherOk)) && Number(f.prixSousPlancherOk) === prixC;
+    return { ok: confirme, prixC, plancherC: pl.c, de: pl.de, confirme };
+  }
+  var PHOTOS_CONSEIL = 3;
+  var TITRE_CONSEIL = 15;
+  var ETAPE_CHAMP = { photos: "photos", titre: "details", description: "details", categorie: "details", marque: "details", taille: "details", etat: "details", couleurs: "details", colis: "details", prix: "prix" };
+  function verifierAvantPublier(fiche, { nPhotos = null, grille = null, achatParNum = null } = {}) {
+    const f = fiche || {};
+    const su = nPhotos != null && Number.isFinite(Number(nPhotos));
+    const n = su ? Number(nPhotos) : 1;
+    const mq = manquesDepot(f, n, "publier", grille);
+    const points = [];
+    points.push({ cle: "numero", ok: !!str8(f.numero), bloquant: true, champ: "details" });
+    for (const k of CHAMPS_DEPOT) if (k !== "photos" || su) points.push({ cle: k, ok: !mq.manque.includes(k), bloquant: true, champ: ETAPE_CHAMP[k] });
+    const px = prixPublicationOk(f, achatParNum);
+    if (px.prixC != null && px.plancherC != null) points.push({ cle: "plancher", ok: px.ok, bloquant: true, champ: "prix", confirme: px.confirme, plancherC: px.plancherC, de: px.de });
+    if (su && n > 0) points.push({ cle: "photosConseil", ok: n >= PHOTOS_CONSEIL, bloquant: false, champ: "photos", n });
+    const t = str8(f.titre).replace(/\s+/g, " ");
+    if (t) points.push({ cle: "titreCourt", ok: t.length >= TITRE_CONSEIL, bloquant: false, champ: "details", n: t.length });
+    const bloquants = points.filter((p) => !p.ok && p.bloquant), conseils = points.filter((p) => !p.ok && !p.bloquant);
+    return { points, bloquants, conseils, pret: bloquants.length === 0 };
+  }
 
   // src/robotFavoris.js
   var RF_ECART_MIN = [Math.round(AUTO_ECART_MS[0] / 6e4), Math.round(AUTO_ECART_MS[1] / 6e4)];

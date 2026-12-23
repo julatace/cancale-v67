@@ -119,7 +119,14 @@ function faVendue(job, { vendusVinted = null, fiches = null, rp = null } = {}, c
 function faApres(job, r, maintenant) {
   const j = Object.assign({}, job, { maj: Number(maintenant) || 0 });
   const e = r && typeof r === 'object' ? r : {};
-  if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
+  // (23 déc., ext-publication) Publiée ET relue : un ÉCART entre ce qui devait partir et ce que Vinted montre reste écrit sur la tâche
+  // (`ecarts`, nommés) avec SA phrase — l'app le dit (jamais « publiée ✓ » quand Vinted montre autre chose) ; pas relue ⇒ la phrase.
+  if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) {
+    const f = Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: String(e.raison || '').slice(0, 240) });
+    delete f.ecarts;
+    if (Array.isArray(e.ecarts) && e.ecarts.length) f.ecarts = e.ecarts.slice(0, 12).map((x) => String(x).slice(0, 60));
+    return f;
+  }
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
   // (15 déc.) Rangée en BROUILLON sur Vinted (son « Brouillon d'abord ») : jamais « faite » — elle attend SON « Mettre en ligne ».
   if (e.etat === 'brouillon' && /^\d{4,15}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'brouillon', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
@@ -145,7 +152,15 @@ function faDepotIssue(fi, mode) {
   const x = fi && typeof fi === 'object' ? fi : null;
   if (!x) return { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde ton dressing Vinted' };
   const raison = String(x.raison || '').slice(0, 240);
-  if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+  if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) {
+    const pub = { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+    // (23 déc., ext-publication) La relecture de l'annonce en ligne (`relecture`, `ecartsEnLigne` posés par le dépôt) : un écart est
+    // nommé ; « brouillon » (Vinted vérifie) ou « pas su » est dit. Une fiche d'avant (sans `relecture`) garde l'issue d'avant.
+    if (Array.isArray(x.ecartsEnLigne) && x.ecartsEnLigne.length) return Object.assign(pub, { ecarts: x.ecartsEnLigne.slice(0, 12), raison: 'en ligne, mais Vinted montre autre chose pour : ' + x.ecartsEnLigne.slice(0, 12).join(', ') + ' — vérifie l’annonce sur Vinted' });
+    if (x.relecture === 'brouillon') return Object.assign(pub, { raison: 'Vinted vérifie l’annonce : pas encore relue en ligne' });
+    if (x.relecture === 'pas-su') return Object.assign(pub, { raison: 'publiée, mais pas encore relue champ par champ' });
+    return pub;
+  }
   // (15 déc.) Brouillon demandé (`mode`), rangé et relu par son identifiant : « en brouillon » — jamais « en ligne » (pas vu).
   if (mode === 'brouillon' && x.etape === 'fait' && x.enLigne !== true && /^\d{4,15}$/.test(String(x.draftId || ''))) return { etat: 'brouillon', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) + '/edit' };
   if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };
