@@ -4749,6 +4749,9 @@ const ENTREPRISE_VIDE = {
 // Compta, Vendu, Colis, widget, rappels). UNE règle pour tous les lecteurs (§11).
 const VENTES_MASQUEES_AUCUNE = () => [];
 const SYNC_KEYS = [
+  // (22 déc., robot-ia) Le conseil du jour du robot (src/robot/conseils/jour.js) : le conseil choisi aujourd'hui, SES réponses
+  // (« Plus tard », « Ne plus me le dire »), le bilan du lundi lu ou coupé, la hausse pour les prochaines annonces.
+  'vrm_robot_conseil_jour',
   // (22 déc., ia-reponses-22dec) LA MÉMOIRE DE L'IA de CE vendeur (src/iaMemoire.js : ses corrections, ses règles, 180 j) — sa ligne,
   // jamais lue pour un autre ; « Effacer » la vide.
   'vrm_ia_memoire',
@@ -5488,6 +5491,28 @@ GardeEcran.Support = EcrireSupport;
 // (Menu, barre latérale, le « ? » d'un écran). « Écrire à VRM » = la demande d'aide de toujours (le texte masqué, l'écran, la
 // version), avec la case Discord quand le serveur dit que le relais existe.
 const ouvrirQuestion = (detail = {}) => { try { window.dispatchEvent(new CustomEvent('vrm:question', { detail })); } catch (_) {} };
+// (22 déc., robot-ia) LE ROBOT, VISAGE DE L'IA : la feuille « Demander au robot » (vrm:robot-demander) et le journal de
+// l'IA (`robotDit`, src/robot/ia/robotDit.js) branché sur CE compte (rangé sur l'appareil, notifications signées du robot).
+const DemanderRobotLazy = lazySur(() => import('./robot/assistant/DemanderRobot.jsx'));
+function RobotIAHote() {
+  const p = useProfilVendeur();
+  const [ouvert, setOuvert] = React.useState(false);
+  const uid = AUTH.user?.id || '';
+  React.useEffect(() => {
+    const f = () => setOuvert(true);
+    window.addEventListener('vrm:robot-demander', f); return () => window.removeEventListener('vrm:robot-demander', f);
+  }, []);
+  React.useEffect(() => {
+    if (!uid) return undefined;
+    let off = null, mort = false;
+    import('./robot/ia/robotDit.js').then((m) => { if (mort) return; off = m.brancherJournal({ uid: () => uid,
+      stockage: { lire: (k) => localStorage.getItem(k), ecrire: (k, v) => localStorage.setItem(k, v) },
+      notifier: (n) => { try { montrerIle(n); } catch (_) {} }, signature: () => tr('rbia.signe') }); }).catch(() => {});
+    return () => { mort = true; if (off) off(); };
+  }, [uid]);
+  if (!ouvert) return null;
+  return <React.Suspense fallback={null}><DemanderRobotLazy ouverte vend={p.vend || vendActuel()} onFermer={() => setOuvert(false)}/></React.Suspense>;
+}
 function UneQuestionHote() {
   const p = useProfilVendeur();
   const [ouvert, setOuvert] = React.useState(null);   // null · { q, ecran } · { ecrire: true, ecran }
@@ -38046,6 +38071,7 @@ function AppCoeur() {
       {/* (11 nov., lot centre-aide) L'aide ouverte depuis la loupe. Rien ne s'ouvre seul. */}
       <CentreAide/>
       <UneQuestionHote/>
+      <RobotIAHote/>
       <PiluleAnnulerCoque/>
       {/* (19 nov.) « Relier mes annonces » : LE parcours, ouvert par chaque entrée (rangées des sites, Annonces → Outils, la fiche, « même photo »). */}
       {AUTH.user && <LiaisonCoque/>}

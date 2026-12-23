@@ -47,6 +47,7 @@ import { lazySur } from '../../chargementSur.js';
 import { horsLigneActif, suivreHorsLigne } from '../../porteHorsLigne.js';   // (17 déc., hors-ligne-pareil) hors ligne : « — » tout de suite
 import { demanderRepliArgent } from '../../argentRepli.js';   // (13 déc., n° 15) le porte-monnaie d'Argent s'ouvre depuis ses cases
 // (11 déc., urgence ventes) « Ventes de … lues le … · ouvre Mes ventes » sous « Dernières ventes » : chargée seulement s'il y a à dire.
+const ZoneRobot = lazySur(() => import('../../robot/assistant/ZoneRobot.jsx'), { raison: 'fond' });   // (22 déc., robot-ia) la zone du robot
 const NoteVentesPasRelues = lazySur(() => import('../../ventes/NoteVentesPasRelues.jsx'));
 const AujourdhuiV4Plus = lazySur(() => import('./AujourdhuiV4Plus.jsx'), { raison: 'fond' });   // (9 déc.) Ce mois, bénéfice, par site, la liste   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 const AchatsJournee = lazySur(() => import('./AchatsJournee.jsx'), { raison: 'fond' });   // (15 déc. soir) la section « Achats » (coefficient, coût moyen, marques)
@@ -1036,6 +1037,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           {/* (15 déc., premier-jour) La carte « Premiers pas » (compte neuf, jusqu'à « tout est capté ») : TOUT en bas, comme la
               suggestion — son arrivée ne pousse rien au-dessus. Sans compte, elle vient avec « Bien démarrer » dans `haut`. */}
           {pret && premiersPas ? <div className="n-v4-pp" data-pp-v4="">{premiersPas}</div> : null}
+          {/* (22 déc., robot-ia) La zone du robot : « Demander au robot », le conseil du jour, le bilan du lundi — TOUT en bas,
+              posée avec les cartes (`pret`) : rien ne saute, rien ne se pose par-dessus. */}
+          {pret ? <React.Suspense fallback={null}><ZoneRobot/></React.Suspense> : null}
         </div>
         {depotQr && qrSeul ? <GuichetDepot envois={envoisQr} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/> : null}
       </Page>
@@ -1174,6 +1178,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         {/* (14 déc., comptes-par-mails) À l'ordinateur, la suggestion « un compte vu dans tes mails » vient par SA prop (`suggestion`,
             comme au téléphone), en tête de la même colonne que `bas` (l'avis, puis le parrainage), posée avec les cartes : rien ne saute. */}
         {pret && bas ? <Colonne pleine attrs={{ 'data-tb': 'bas' }}>{suggestion}{bas}</Colonne> : null}
+        {/* (22 déc., robot-ia) La zone du robot, à l'ordinateur aussi : sous les cartes, posée avec elles. */}
+        {pret ? <Colonne pleine attrs={{ 'data-tb': 'robot' }}><React.Suspense fallback={null}><ZoneRobot/></React.Suspense></Colonne> : null}
         {pret && (onNav || (cartes && cartes.poser)) ? <Colonne attrs={{ 'data-tb': 'fin' }}>
         {onNav ? <Groupe><Rangee icone={<Icon name="chart" size={22}/>} titre={tr('v2.af.toutesStats')} fin="chevron" onClick={() => onNav('dashboard')} attrs={{ 'data-v2-vers-stats': '' }}/></Groupe> : null}
         {cartes && cartes.poser ? <div className="n-ecran-outils">

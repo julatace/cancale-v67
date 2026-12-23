@@ -46,7 +46,8 @@ import ecran_vendre_partout_17dec from './de/vendrePartout.js';   // (17 déc.) 
 import ecran_bilan_dimanche from './de/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './de/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './de/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
-import ecran_automatismes_clairs from './de/automatismesClairs.js';
+import ecran_automatismes_clairs from './de/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
+import ecran_robot_ia from './de/robotIA.js';   // (22 déc., robot-ia) le robot, visage de l'IA
 import reponses_ia from './de/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ecran_fete_vente from './de/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './de/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
@@ -3075,6 +3076,7 @@ export default {
   ...ecran_guidesPremiereFois,
   ...ecran_demos,
   ...ecran_fete_vente,
+  ...ecran_robot_ia,
   ...ecran_indicateur_extension,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,

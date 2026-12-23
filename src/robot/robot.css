@@ -42,6 +42,49 @@
   }
 }
 
+/* (22 déc., robot-ia) LA ZONE DU ROBOT (fin de Ma journée) et la feuille « Demander au robot ». Jetons natifs seulement ;
+   aucun orange, aucun violet ; une cible au doigt ≥ 44 px ; une seule couleur d'accent (le bouton plein « Ouvrir »). */
+@layer vrm-natif {
+  .rbia-zone { display: grid; gap: 12px; margin: 8px 0 4px; }
+  .rbia-demander { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; text-align: start;
+    border: 1px solid var(--n-bord); border-radius: 14px; background: var(--n-carte); color: var(--n-texte);
+    font: inherit; cursor: pointer; transition: transform 160ms cubic-bezier(.23, 1, .32, 1); }
+  .rbia-demander:active { transform: scale(.98); }
+  .rbia-demander:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .rbia-demander-texte { display: grid; gap: 2px; min-width: 0; }
+  .rbia-demander-texte b { font-weight: 600; color: var(--n-encre); }
+  .rbia-demander-texte span, .rbia-doux, .rbia-raison { color: var(--n-encre-2); font-size: 13px; }
+  .rbia-pied { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  .rbia-chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+  .rbia-chiffres div { display: grid; gap: 2px; }
+  .rbia-chiffres dt { font-size: 12px; color: var(--n-encre-2); }
+  .rbia-chiffres dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  .rbia-feuille { display: grid; gap: 16px; padding-bottom: 16px; }
+  .rbia-tete { display: flex; align-items: center; gap: 10px; }
+  .rbia-champ { display: flex; gap: 8px; align-items: center; }
+  .rbia-champ input { flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 12px; font: inherit; font-size: 16px;
+    border: 1px solid var(--n-bord-controle, var(--n-bord)); background: var(--n-carte); color: var(--n-texte); }
+  .rbia-champ input:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 1px; }
+  .rbia-reponse { display: grid; gap: 8px; padding: 16px; border-radius: 16px; background: var(--n-carte); border: 1px solid var(--n-bord);
+    animation: rbia-entree 220ms cubic-bezier(.23, 1, .32, 1) 1 both; }
+  @keyframes rbia-entree { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .rbia-phrase { margin: 0; font-weight: 600; color: var(--n-encre); }
+  .rbia-chiffre { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--n-encre); }
+  .rbia-chiffre small { font-size: 15px; font-weight: 500; }
+  .rbia-raison, .rbia-aide-titre { margin: 0; }
+  .rbia-etapes, .rbia-colis { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+  .rbia-colis { list-style: none; padding: 0; }
+  .rbia-colis li { display: grid; gap: 2px; }
+  .rbia-colis span { font-size: 13px; color: var(--n-encre-2); }
+  .rbia-propositions { display: grid; gap: 6px; }
+  .rbia-propositions .rbia-doux { margin: 0; }
+  .rbia-liste { display: grid; gap: 2px; justify-items: start; }
+  .rbia-journal summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+  .rbia-journal ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .rbia-journal li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .rbia-journal time { flex: none; font-size: 12px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { .rbia-reponse { animation: none; } .rbia-demander { transition: none; } }
+}
 /* ── Le moment « vente lue » (src/robot/VenteLue.jsx, 21 déc.) : dans la ligne du titre, à droite de « Ventes » — jamais sur une
    rangée. Transform seul ; la sortie est 20 % plus courte que l'entrée ; mouvement réduit ⇒ immobile. L'accent de VRM (l'encre). */
 .vrm-vl-place { position: absolute; z-index: 3; transform: translateY(-50%); pointer-events: none; white-space: nowrap; }
@@ -56,7 +99,6 @@
   .vrm-vl { animation: vrm-vl-entre 240ms cubic-bezier(.23,1,.32,1) both; }
   .vrm-vl[data-vl-sortie] { animation: vrm-vl-sort 190ms ease-in both; }
   .vrm-vl-t { display: inline-block; animation: vrm-vl-mot 220ms cubic-bezier(.23,1,.32,1) both; }
-}
 @media (prefers-reduced-motion: reduce) { .vrm-vl[data-vl-sortie] { visibility: hidden; } }
 @keyframes vrm-vl-entre { from { transform: translateX(-10px) scale(.95); } }
 @keyframes vrm-vl-sort { to { transform: translateX(-6px) scale(.95); visibility: hidden; } }

@@ -104,6 +104,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'stock-rapide', date: '2026-12-22', titre: 'Stock rapide, même avec 5 000 articles', phrase: 'Recherche instantanée, photos légères, défilement fluide.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
   // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
+  // (22 déc., robot-ia) Julien : « le robot devient l'IA du site ». Une question sur ses chiffres, un conseil par jour, le bilan du lundi.
+  { id: 'robot-ia', date: '2026-12-22', titre: 'Demande au robot tes chiffres', phrase: 'Un conseil par jour, le bilan le lundi.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-robot-ia-ouvrir]' },
   // (22 déc., ia-reponses-22dec) Julien : acheteurs à éviter (litige, note basse), mesures retenues, ton appris de ses messages.
   { id: 'ia-reponses-prudence', date: '2026-12-22', titre: 'Acheteurs à éviter, ton appris', phrase: 'Aucune offre auto à un acheteur à risque.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-auto-cle="repondreAcheteurs"]' },
   // (22 déc., ia-reponses-22dec) Julien : « l'IA du navigateur doit pouvoir répondre aux acheteurs » — allumée, elle agit.

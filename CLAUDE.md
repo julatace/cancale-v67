@@ -142,7 +142,7 @@ Chaque refus a une raison technique ou une décision de Julien. Détail complet 
 journée » triée par emplacement ; étiquettes de carton avec QR ; alerte « achat jamais arrivé » ; alerte « argent bloqué » ; rappel des
 messages sans réponse depuis 24 h ; rappel des évaluations à laisser ; sauvegarde
 hebdomadaire envoyée chez lui ; widget iPhone enrichi ; badge « bonne affaire » ;
-saisonnalité ; photo d'étiquette → fiche ; acheteurs fidèles (sauf fiche eBay, §3).
+saisonnalité (⚠️ 22 déc. : LEVÉ pour le robot seul — un conseil mesuré sur SES ventes, `saisonDe` : ≥ 15 ventes, ≥ 1 an, écart ≥ 60 %) ; photo d'étiquette → fiche ; acheteurs fidèles (sauf fiche eBay, §3).
 
 **Retenu le 11 octobre (à construire, plusieurs faits depuis — voir « État actuel »)** :
 prix d'achat au numérotage · double vente app fermée · rappel URSSAF · fiche
