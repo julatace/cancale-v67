@@ -1,0 +1,76 @@
+# 23 déc. 2026 — Extension 5.791.0 : « Ta semaine avec VRM » (le lundi) et « Bravo pour ta vente »
+
+Branche `claude/ext-bravo-bilan-23dec` (partie de `claude/ext-messages-photo-23dec`, puis `origin/claude/train-ext-17-23dec` fusionné).
+Numéro donné par l'agent du train extension : **5.791.0**, livré dans le **train 18** (le train 17 est fermé, sorti en 5.790.0).
+Pas de PR (consigne) : le train 18 fusionne.
+
+## Les demandes, avec ses mots
+
+- Julien (23 déc.) : chaque lundi, dans le panneau, « cette semaine VRM a republié N articles, envoyé N messages aux favoris,
+  accepté N offres… et t'a fait gagner ~X h » ; pour Gratuit et 9,99 €, le bénéfice de la semaine FLOUTÉ, sans aucun chiffre,
+  et « dès 19,99 € ».
+- **Décision de Julien (23 déc.), exception voulue à « pas de somme sous 19,99 »** : « Peut-être justement dans la semaine, tu
+  dis une fois par exemple le chiffre d'affaires de la semaine et tu dis bah, si tu veux en savoir plus, prends l'abonnement
+  à 19, un truc comme ça, tu vois. » ⇒ dans le bilan du lundi, UNE fois par semaine, le **chiffre d'affaires de la semaine est
+  EN CLAIR** pour Gratuit et 9,99 €, suivi de « Pour en savoir plus (bénéfice, détail, compta), passe à 19,99 € ». Calculé
+  LOCALEMENT dans l'extension sur les ventes PROUVÉES (vendu = date de vente), jamais envoyé au serveur ; ce SEUL chiffre est en
+  clair ; le bénéfice et tout le reste restent floutés sans valeur réelle.
+- « Bravo pour ta vente » : à une vente PROUVÉE, une petite bulle façon Dynamic Island ; « et après proposer avec un pop-up
+  Dynamic Island de passer à l'abonnement supérieur, tu vois, par exemple » — DE TEMPS EN TEMPS seulement ; « C'est ça, ouais,
+  faut pas spammer, faut que ça soit bien fait. »
+
+## Ce qui est fait
+
+### La carte du lundi (`bilanplus`) — `background.js` <bilan-lundi-fond>, `vrm-badge.js` <bilan-lundi-dessin>
+- La semaine **passée** (lundi 0 h → lundi 0 h) du compte de l'onglet, avec la même règle partagée `<bilan-semaine-regle>`
+  (pas touchée) : republiés, messages aux favoris, **offres acceptées** (`offre_acceptee` du journal, tous navigateurs, une
+  fois chacune), ventes prouvées.
+- **Temps gagné** = N × 4 min (republication) + M × 1 min (message) + K × 1 min (offre) — `BS_MINUTES`, la formule écrite
+  sous « Pourquoi ? ». Une part pas sue ⇒ « au moins » ; tout pas su ⇒ « — ».
+- **CA** = somme des prix (objet `{amount, currency_code}`) des commandes prouvées de la semaine, euros seulement (une autre
+  devise écartée et comptée, jamais convertie), prix illisible ou liste qui ne remonte pas au lundi ⇒ « au moins », rien de
+  sûr ⇒ « — » (jamais « au moins 0 € »). Gardé dans `vrmBilanLundi` (ce Chrome). **Aucune écriture ne le porte** : la ligne
+  serveur `vrm_semaine_{uid}` est inchangée, la ligne de tous les jours (`bilanSemaineGarde`) n'a plus aucune somme.
+- Sous 19,99 € (Gratuit, Extension, Solo, offre pas lue) : « Bénéfice de la semaine » flouté avec des **points** (`•••,•• €`,
+  aucun chiffre dans le DOM), et la phrase « Pour en savoir plus (bénéfice, détail, compta), passe à {prix} » vers /tarifs.
+  Au 19,99 € et plus, propriétaire, offre non exigée : ni flou ni phrase. La phrase tient lieu de la rangée « Avec … » de
+  l'Accueil (une proposition par écran).
+- Montrée du lundi jusqu'à SON « OK » ; « OK » est rangé au **serveur** (`vrm_bravo_{compte VRM}`.lundi[uid] = la semaine)
+  puis noté dans ce Chrome (`vrmLundiVu`, plus aucune lecture). État illisible ⇒ pas de carte (jamais deux fois).
+- La ligne « Cette semaine » de tous les jours (5.779) reste telle quelle (aucun second bilan).
+
+### « Bravo pour ta vente » (`bravovente`) — <bravo-vente-fond>, <bravo-vente-dessin>
+- Une vente neuve = un n° de transaction prouvé jamais vu par ce Chrome, < 48 h ; la 1re lecture d'un compte ne fait que noter.
+  File `vrmBravoFile` (24 h) **sans aucun prix**. Calculée au réveil du bilan (30 min au plus).
+- La bulle : pilule noire en haut au centre (fermée shadow root), s'étire (ressort `cubic-bezier(.32,.72,0,1)`), coche verte,
+  s'ouvre au toucher (ou d'elle-même s'il y a une proposition), se referme seule (5 s sans proposition, 14 s avec ; survol ou
+  focus la retient), Échap la ferme. `prefers-reduced-motion` : aucun étirement, fondu de 160 ms. Aucun montant pour personne.
+- La proposition (`bravoDecider`, pur) : Gratuit ⇒ Extension (« Laisse VRM travailler pour toi ») ; 9,99 € ⇒ Tout VRM (« Vois ton
+  bénéfice sur cette vente », bénéfice flouté sans chiffre). Jamais au 19,99 €+ (`planTout`), au propriétaire (le serveur le
+  dit : `proprietaire` ajouté à `offreDeReponse`), offre non exigée ou pas lue, pendant un travail du robot (la bulle attend),
+  après « Ne plus me proposer ». Au plus une par 7 jours (donc jamais deux jours de suite). 2 « Plus tard » ⇒ 30 jours de
+  silence puis UNE question « Garder ces suggestions ? » (non ⇒ plus jamais ; oui ⇒ reprend, et deux « Plus tard » encore ⇒
+  plus jamais). Réservée au serveur AVANT d'être dite (écriture ratée ⇒ aucune) ; décidée une fois par vente.
+- Paramètres → Affichage → « Après une vente » : l'interrupteur « Suggestions d'offre après une vente » (rallumer = « reactiver »).
+- La ligne serveur `vrm_bravo_{owner}` (sans montant : dernière date, refus, question, nePlus, lundi) a été validée comme
+  « strict nécessaire » par l'agent ext-autonome (a4b2ffc3522fb0881).
+
+## Coordination
+- ext-autonome : sa fonction à venir s'appelle `captationComplete(uid)` ; dès qu'elle est poussée, l'écriture
+  `vrm_semaine_` de `bilanSemaineTick` doit passer derrière `if (await captationComplete(uid))`. Pas encore fait ici (la
+  fonction n'existe pas) — à faire par celui qui fusionne le second.
+- Les prix montrés (« passe à … », « Passer à … · … ») viennent de `PRIX_OFFRES6` du panneau (copie de api/_lib/plan-offres.js,
+  aujourd'hui 10 / 20). Quand la grille 9,99 / 19,99 y entre, ces phrases suivent seules (aucun prix codé ailleurs,
+  `audit-prix-extension` vert).
+
+## Preuves
+- `node scripts/audit-ext-bravo-bilan.cjs` (vrai background.js) : 54 verts ; **rouge sur l'avant** (`--src` de
+  ext-messages-photo : fonctions absentes) ; `--prouve` 18/18 (7 jours, deux jours de suite, 19,99 proposé, propriétaire,
+  robot ×2, pause 30 j, question reposée, « Ne plus », réservation ratée, prix dans la file, CA envoyé, CA dans la ligne de
+  tous les jours, « OK » du serveur oublié, commande non prouvée, autre devise, offre comptée deux fois, 1re lecture fêtée).
+- `scripts/bancs/ext-bravo-bilan.cjs` (vrai vrm-badge.js, 1512/390, clair/sombre, Gratuit/Extension/Tout VRM, réduire les
+  animations) : un seul montant en clair dans la carte (le CA), bulle sans montant, étirement mesuré, `--prouve` (2e montant en
+  clair, chiffre sous le flou, somme dans la bulle, flou au 19,99, pas d'étirement, étirement malgré reduced-motion, « OK » qui
+  ne range rien, bulle qui ne se referme pas).
+- `audit-bilan-semaine-ext`, `audit-extension-feuille`, `audit-prix-extension`, `audit-quoi-de-neuf`, `audit-coherence` (avec le
+  manifeste 5.791.0).
