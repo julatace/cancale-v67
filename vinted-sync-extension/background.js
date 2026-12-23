@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.779.0';
+const CODE_VERSION = '5.784.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -7591,6 +7591,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
   } else if (msg.kind === 'favoriNatifClic' && msg.url) {
     if(!(sender?.frameId>0))noterClicFavoriNatif(domain,msg.url,sender?.tab?.id).catch(()=>{});
   } else if (msg.kind === 'writereq' && msg.url) {
+    if(!(sender?.frameId>0))apprendreTypePhotoMessage(msg.url,msg.body,sender?.tab?.url);   // 5.784 : `photo[type]` d'une photo qu'IL met dans une conversation
     storeWriteReq(domain,msg.method,msg.url,msg.body,msg.contexteFavori,sender?.frameId>0?null:sender?.tab?.id).then(()=>sendResponse({ok:true}),()=>sendResponse({ok:false}));
     return true;
   } else if (msg.kind === 'observation' && Array.isArray(msg.ev)) {
@@ -40274,6 +40275,288 @@ async function repondreMessagerie(uuid, texte, o) {
   noterDiag('message_pas_relu');
   return { ok: false, code: 'a_verifier', raison: RAISON_MSG_PAS_RELU };
 }
+// ══ 5.784 (`photomessage`, 23 déc. — Julien : « répondre directement aux conversations, avec toutes les fonctionnalités que
+//    Vintex propose : accepter, refuser, faire une offre, envoyer un message, envoyer une photo, absolument tout ») —
+//    DES PHOTOS DANS UNE CONVERSATION, PAR LES REQUÊTES DE LA PAGE vinted.fr ═════════════════════════════════════════════
+//  SA commande `photo` (l'app, l'iPhone : la file « À distance », `adistCommande`) : 1 à 4 photos, et un texte s'il en a écrit un.
+//  La chaîne, depuis l'onglet vinted.fr du compte (cookies et jeton de la PAGE, jamais un `Authorization`), comme la page :
+//    1. LECTURES : la conversation, rendue par la session de l'onglet (la preuve qu'elle est à CE compte) — ses messages notés ;
+//    2. ~2–4 s au hasard, puis la garde stricte (compte de l'onglet, pause 403/429, vérification, plafond de l'heure) ;
+//    3. `POST /api/v2/photos` (multipart photo[type], photo[file], photo[temp_uuid]) une par une, chaque réponse attendue ;
+//    4. LA réponse : `POST …/replies` avec `photo_temp_uuids` (la forme de la page : `corpsReponseVinted`, ou `content` pour la
+//       nouvelle messagerie) — liste blanche `ECRITURES_PHOTO_MSG` : ces adresses, CETTE conversation, rien d'autre ;
+//    5. « envoyée » SEULEMENT quand la conversation RELUE porte un message NEUF de CE compte avec ses photos ; sinon « à vérifier ».
+//  Les photos venues de la galerie voyagent dans des lignes `cmd_photo_*` (déjà compressées par l'app, empreinte SHA-256 vérifiée
+//  ici) ; celles d'une annonce, par leur adresse vinted.net (lue ici). Les lignes sont EFFACÉES quand la commande finit.
+//  ⚠️ `photo[type]` d'un message n'est pas mesuré chez lui : « message » par défaut ; la valeur que SA page envoie quand il met
+//  lui-même une photo dans une conversation est APPRISE (`apprendreTypePhotoMessage`) et prend la place du défaut.
+const PHOTO_MSG_MAX = 4;
+const PHOTO_MSG_OCTETS = 1500000;
+const PHOTO_MSG_URL_OCTETS = 8000000;
+const RE_REF_PHOTO_MSG = /^cmd_photo_[a-z0-9]{8,40}$/;
+const RE_URL_PHOTO_MSG = /^https:\/\/[a-z0-9-]+\.vinted\.net\/[^\s"'<>\\]{4,500}$/i;
+const TYPES_PHOTO_MSG = ['image/jpeg', 'image/png', 'image/webp'];
+const TYPE_PHOTO_MSG_DEFAUT = 'message';
+const CLE_TYPE_PHOTO_MSG = 'vrmTypePhotoMessage';
+const ECRITURES_PHOTO_MSG = [
+  /^\/api\/v2\/photos$/,
+  /^\/api\/v2\/conversations\/[1-9]\d{0,19}\/replies$/,
+  /^https:\/\/api\.vinted\.(fr|com|it|de)\/messaging\/main\/conversations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/replies$/,
+];
+// Une écriture de l'envoi de photos : le téléversement, ou la réponse dans CETTE conversation (jamais une autre).
+function ecriturePhotoMsgPermise(adresse, conv) {
+  const a = String(adresse || ''), c = String(conv || '').toLowerCase();
+  if (!ECRITURES_PHOTO_MSG.some((re) => re.test(a))) return false;
+  if (a === '/api/v2/photos') return true;
+  return !!c && (a === `/api/v2/conversations/${c}/replies` || a.endsWith(`/messaging/main/conversations/${c}/replies`));
+}
+async function typePhotoMessage() {
+  try { const v = (await chrome.storage.local.get(CLE_TYPE_PHOTO_MSG))[CLE_TYPE_PHOTO_MSG]; if (v && /^[a-z_]{2,24}$/.test(String(v.type || ''))) return String(v.type); } catch (_) {}
+  return TYPE_PHOTO_MSG_DEFAUT;
+}
+// SA photo mise dans une conversation sur vinted.fr (la page /inbox) : la valeur de `photo[type]` que la PAGE a envoyée, apprise
+//    (une valeur courte de la liste, jamais le fichier). Celle d'une annonce (« item ») n'est jamais prise pour un message.
+function apprendreTypePhotoMessage(url, corps, ongletUrl) {
+  try {
+    if (!/\/api\/v2\/photos(?:\?|$)/.test(String(url || '')) || !/\/inbox(?:\/|$|\?)/.test(String(ongletUrl || ''))) return false;
+    const m = /(?:^|&\s|\]\s)photo\[type\]=([a-z_]{2,24})(?:\s|$)/.exec(String(corps || '').replace(/^\[FormData\]\s*/, '] '));
+    if (!m || m[1] === 'item' || m[1] === 'user') return false;
+    chrome.storage.local.set({ [CLE_TYPE_PHOTO_MSG]: { type: m[1], at: Date.now() } }).catch(() => {});
+    noterDiag('photo_msg_type_appris');
+    return true;
+  } catch (_) { return false; }
+}
+// Le corps de la réponse qui porte les photos — la forme de la page (`corpsReponseVinted`, ou `content` pour la nouvelle messagerie).
+function corpsReplyPhoto(texte, temps, uuid) {
+  const t = String(texte == null ? '' : texte), l = (Array.isArray(temps) ? temps : []).map(String);
+  if (uuid) return { content: t, is_personal_data_sharing_check_skipped: false, photo_temp_uuids: l };
+  const c = corpsReponseVinted(t); c.reply.photo_temp_uuids = l; return c;
+}
+// Le temp_uuid d'une photo téléversée : celui que Vinted RENVOIE (photo.temp_uuid), sinon celui envoyé.
+function tempPhotoReponse(j, envoye) {
+  const p = j && typeof j === 'object' ? (j.photo && typeof j.photo === 'object' ? j.photo : j) : {};
+  const v = typeof p.temp_uuid === 'string' && /^[\w-]{8,64}$/.test(p.temp_uuid) ? p.temp_uuid : '';
+  return v || String(envoye || '');
+}
+async function sha256HexOctets(u8) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', u8));
+  return Array.from(h, (x) => x.toString(16).padStart(2, '0')).join('');
+}
+// Les photos de la commande, LUES : { photos: [{ u8, type }] } ou { refus: { code, raison } }. Rien n'est deviné : une ligne
+//    absente, une empreinte qui ne correspond pas, une image trop lourde ⇒ refus, rien n'est parti.
+async function lirePhotosMessage(liste) {
+  const l = Array.isArray(liste) ? liste : [];
+  if (!l.length || l.length > PHOTO_MSG_MAX) return { refus: { code: 'arguments', raison: 'Aucune photo à envoyer : rien n’est parti.' } };
+  const refs = l.filter((x) => x && RE_REF_PHOTO_MSG.test(String(x.ref || ''))).map((x) => String(x.ref));
+  let rows = [];
+  if (refs.length) {
+    rows = await sbGet(`app_data?id=in.(${refs.map(encodeURIComponent).join(',')})&select=id,b64:data->>b64,t:data->>t`);
+    if (rows === null) return { refus: { code: 'pas-su', raison: 'Les photos n’ont pas pu être relues dans VRM : rien n’est parti.', attendre: true } };
+  }
+  const out = [];
+  for (let i = 0; i < l.length; i++) {
+    const x = l[i] || {};
+    const dire = (q) => ({ refus: { code: 'photo-illisible', raison: `Photo ${i + 1} : ${q} — rien n’est parti. Choisis-la de nouveau.` } });
+    if (RE_REF_PHOTO_MSG.test(String(x.ref || ''))) {
+      const r = rows.find((y) => y && y.id === x.ref);
+      if (!r || typeof r.b64 !== 'string' || !r.b64) return dire('elle n’est plus dans VRM');
+      let u8 = null; try { const bin = atob(r.b64); u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k); } catch (_) { u8 = null; }
+      if (!u8 || !u8.length || u8.length > PHOTO_MSG_OCTETS || u8.length !== Number(x.n)) return dire('illisible');
+      if ((await sha256HexOctets(u8)) !== String(x.h || '')) return dire('elle a changé depuis ton envoi');
+      const type = TYPES_PHOTO_MSG.includes(String(r.t || x.t || '')) ? String(r.t || x.t) : '';
+      if (!type) return dire('format refusé');
+      out.push({ u8, type });
+    } else if (RE_URL_PHOTO_MSG.test(String(x.url || ''))) {
+      let blob = null; try { const rr = await fetch(String(x.url), { signal: AbortSignal.timeout(30000), credentials: 'omit' }); blob = rr.ok ? await rr.blob() : null; } catch (_) { blob = null; }
+      if (!blob || !blob.size || blob.size > PHOTO_MSG_URL_OCTETS) return dire('la photo de l’annonce n’a pas pu être lue');
+      const type = TYPES_PHOTO_MSG.includes(String(blob.type || '')) ? blob.type : 'image/jpeg';
+      out.push({ u8: new Uint8Array(await blob.arrayBuffer()), type });
+    } else return dire('illisible');
+  }
+  return { photos: out };
+}
+// Les lignes `cmd_photo_*` d'une commande, EFFACÉES (la commande est finie : envoyée, refusée, périmée). Une panne ne bloque rien.
+async function effacerPhotosMessage(liste) {
+  const refs = (Array.isArray(liste) ? liste : []).map((x) => String((x && x.ref) || '')).filter((r) => RE_REF_PHOTO_MSG.test(r));
+  if (!refs.length) return true;
+  try {
+    const s = await authToken();
+    if (!s || !s.user_id || !s.access_token) return false;
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=in.(${refs.map(encodeURIComponent).join(',')})&owner=eq.${encodeURIComponent(s.user_id)}`, { method: 'DELETE', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${s.access_token}` }, signal: signalDelai(SB_DELAI_ECRITURE_MS) });
+    if (r.ok) noterDiag('photo_msg_lignes_effacees');
+    return r.ok;
+  } catch (_) { return false; }
+}
+// Les messages d'une conversation relue (v2 : `conversation.messages`, nouvelle messagerie : n'importe quel objet) — leurs clés.
+function clesMessagesConv(c) {
+  const s = new Set();
+  for (const o of objetsConversationFavori(c)) { const e = o && o.entity && typeof o.entity === 'object' ? o.entity : o; for (const v of [e && e.id, o && o.id, o && o.uuid]) if (v != null && /^[\w-]{1,80}$/.test(String(v))) s.add(String(v)); }
+  return s;
+}
+function photosObjetMsg(o) {
+  const e = o && o.entity && typeof o.entity === 'object' ? o.entity : o || {};
+  for (const v of [e.photos, e.attachments, o && o.photos]) if (Array.isArray(v)) return v.length;
+  return 0;
+}
+// Le message NEUF de CE compte qui porte nos photos (au moins `n`), ou celui dont l'id a été rendu par la réponse.
+function messagePhotoDans(c, uid, avant, idMsg, n) {
+  for (const o of objetsConversationFavori(c)) {
+    const e = o && o.entity && typeof o.entity === 'object' ? o.entity : o;
+    const ids = [e && e.id, o && o.id, o && o.uuid].filter((v) => v != null).map(String);
+    if (idMsg && ids.includes(String(idMsg)) && photosObjetMsg(o) > 0) return 'id';
+    if (!ids.length || ids.some((v) => avant.has(v))) continue;
+    const a = auteurMessageFavori(o) || (e && e.user_id != null ? String(e.user_id) : '');
+    if (a !== String(uid)) continue;
+    if (photosObjetMsg(o) >= n) return 'neuf';
+  }
+  return '';
+}
+// LA PORTE d'écriture de l'envoi de photos : depuis la page vinted.fr du compte (onglet revérifié au moment où ça part), une
+//    écriture de `ECRITURES_PHOTO_MSG`, le jeton que la page tient (`<jeton-page-regle>`), XMLHttpRequest comme la page.
+//    `corps` : un objet JSON, ou `{ __photo: { b64, type, nom, temp, ptype } }` (multipart, /api/v2/photos seulement).
+async function vintedPagePhotoMsg(acc, adresse, corps, options = {}) {
+  const photo = !!(corps && corps.__photo);
+  if (!ecriturePhotoMsgPermise(adresse, options.conv) || photo !== (adresse === '/api/v2/photos')) { noterDiag('photo_msg_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  const finObs = debutEcritureVrmObs('POST', adresse);
+  const plein = /^https:/.test(String(adresse)) ? String(adresse) : `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`;
+  return requeteVinted('message', async () => {
+    const pg = await pageVintedPour(acc);
+    if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
+    try {
+      const res = await executerMain(pg.tabId, async (adr, json, csrfFond, delai) => {
+        const L = (typeof location !== 'undefined') ? location : null;
+        const hote = String((L && L.hostname) || '');
+        if (!/(^|\.)vinted\.(fr|com|it|de)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true };
+        const RE_J = /^[A-Za-z0-9_\-+/=.:]{16,300}$/;
+        let csrf = '', source = '';
+        try { const mt = typeof document !== 'undefined' && document.querySelector('meta[name="csrf-token"]'); const v = (mt && mt.getAttribute('content')) || ''; if (RE_J.test(v)) { csrf = v; source = 'meta'; } } catch (_) {}
+        if (!csrf) {
+          try {
+            const re = /\\?["']CSRF_TOKEN\\?["']\s*:\s*\\?["']([A-Za-z0-9_\-+/=.:]{16,300})\\?["']/;
+            for (const s of typeof document !== 'undefined' ? document.scripts : []) { const m = re.exec(String(s.textContent || '')); if (m) { csrf = m[1]; source = 'config'; break; } }
+          } catch (_) {}
+        }
+        if (!csrf && RE_J.test(String(csrfFond || ''))) { csrf = String(csrfFond); source = 'entete'; }
+        if (!csrf) return { status: 0, ok: false, json: null, sansJeton: true };
+        let anon = '';
+        try { const mm = typeof document !== 'undefined' && /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}
+        const h = { accept: ['application/json', 'text/plain', '*' + '/' + '*'].join(', '), 'x-csrf-token': csrf };
+        if (anon) h['x-anon-id'] = anon;
+        let b = null;
+        if (json && json.__photo) {
+          const bin = atob(json.__photo.b64); const u8 = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          const fd = new FormData();
+          fd.append('photo[type]', json.__photo.ptype || 'message');
+          fd.append('photo[file]', new Blob([u8], { type: json.__photo.type || 'image/jpeg' }), json.__photo.nom || 'photo.jpg');
+          fd.append('photo[temp_uuid]', json.__photo.temp || '');
+          b = fd;
+        } else { h['content-type'] = 'application/json'; b = JSON.stringify(json); }
+        return await new Promise((fin) => {
+          let fait = false; const finir = (o) => { if (!fait) { fait = true; fin(o); } };
+          try {
+            const x = new XMLHttpRequest();
+            x.open('POST', adr, true);
+            x.withCredentials = true;
+            x.timeout = delai || 60000;
+            for (const k of Object.keys(h)) x.setRequestHeader(k, h[k]);
+            x.onload = () => {
+              const ent = {};
+              try { for (const k of ['content-type', 'x-datadome', 'cf-mitigated', 'retry-after']) { const v = x.getResponseHeader(k); if (v) ent[k] = String(v).slice(0, 200); } } catch (_) {}
+              const brut = typeof x.responseText === 'string' ? x.responseText : '';
+              let j = null; try { j = brut ? JSON.parse(brut) : null; } catch (_) {}
+              const st = Number(x.status) || 0;
+              finir({ status: st, ok: st >= 200 && st < 300, json: j, source, entetes: ent, texte: j == null ? String(brut || '').slice(0, 2000) : '' });
+            };
+            x.onerror = x.ontimeout = x.onabort = () => finir({ status: 0, ok: false, json: null, source, reseau: true });
+            x.send(b);
+          } catch (_) { finir({ status: 0, ok: false, json: null, source, reseau: true }); }
+        });
+      }, [plein, corps, lastCsrfByDomain[(acc && acc.domain) || 'www.vinted.fr'] || '', Number(options.timeoutMs) || 60000]);
+      const o = res && res[0] && res[0].result;
+      if (!o || typeof o !== 'object') return { status: 0, ok: false, json: null, incertain: true };
+      if (o.horsVinted) { noterDiag('page_hors_vinted'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'onglet' }; }
+      if (o.sansJeton) { noterDiag('photo_msg_csrf_absent'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'jeton', raison: RAISON_JETON_FAVORI }; }
+      noterDiag('photo_msg_csrf_' + (o.source || 'inconnu'));
+      const ent = o.entetes && typeof o.entetes === 'object' ? o.entetes : {};
+      await secuObserver('vinted', acc && acc.vinted_user_id, { status: o.status, json: o.json, texte: o.texte, entetes: ent });
+      return { status: o.status, ok: o.ok, json: o.json, viaPage: true, incertain: !!o.reseau, retryAfter: ent['retry-after'] || null };
+    } catch (_) { return { status: 0, ok: false, json: null, incertain: true }; }
+  }, acc, formeRequete('POST', plein)).finally(finObs);
+}
+const RAISON_PHOTO_PAS_RELUE = 'Partie, mais pas encore relue dans la conversation : regarde-la sur Vinted avant de renvoyer.';
+// L'ENVOI. Rend la forme que `distSens` juge : { accepte: true } (relue) · { accepte: true, pasVu } (partie, pas relue) ·
+//    { accepte: false, rienParti, code, raison } (rien n'est parti — un code d'attente repart seul, sinon refusé et DIT).
+async function envoyerPhotosConversation(uid, a) {
+  const conv = String((a && a.conv) || '').toLowerCase(), texte = typeof (a && a.texte) === 'string' ? a.texte : '';
+  const estUuid = RE_UUID_CONV.test(conv);
+  if (!estUuid && !/^[1-9]\d{0,19}$/.test(conv)) return { accepte: false, rienParti: true, code: 'arguments', raison: 'Conversation illisible : rien n’est parti.' };
+  const accts = await getStoredAccounts({ ouNull: true });
+  if (accts === null) return { accepte: false, rienParti: true, code: 'lecture', raison: 'Tes comptes n’ont pas pu être relus : rien n’est parti.' };
+  const acc = accts.find((x) => String(x.vinted_user_id) === String(uid));
+  if (!acc) return { accepte: false, rienParti: true, code: 'compte', raison: 'Ce compte Vinted n’est pas dans VRM : rien n’est parti.' };
+  const dom = acc.domain || 'www.vinted.fr';
+  const stopL = await gardeStricte(String(uid), acc, { lecture: true });
+  if (stopL) return { accepte: false, rienParti: true, code: stopL.code || 'garde', raison: stopL.error || 'Rien n’est parti.' };
+  const lu = await lirePhotosMessage(a && a.photos);
+  if (lu.refus) return Object.assign({ accepte: false, rienParti: true }, lu.refus.attendre ? { code: 'lecture' } : { code: lu.refus.code }, { raison: lu.refus.raison });
+  const gl = await gardeLecture(String(uid), acc, 'clic');
+  if (gl) return { accepte: false, rienParti: true, code: gl.code || 'lecture', raison: gl.error || 'Lecture refusée : rien n’est parti.' };
+  const frein = (r) => !!(r && (r.pause || r.robot || Number(r.status) === 403 || Number(r.status) === 429));
+  const pauseDit = (r, etape) => ({ accepte: false, rienParti: true, code: r && r.robot ? 'verification' : 'vinted-pause', raison: `Vinted demande de ralentir (${etape}) : rien n’est parti, ça repartira seul.` });
+  const adrConv = estUuid ? adresseMessagerieVinted(dom, conv) : `/api/v2/conversations/${conv}`;
+  const lire = () => vintedPage(acc, 'GET', adrConv, null, { timeoutMs: 12000, travail: false });
+  const convDe = (r) => (r && r.ok && r.json ? (estUuid ? convMessagerieLue(r.json, conv) : (r.json.conversation && String(r.json.conversation.id) === conv ? r.json.conversation : null)) : null);
+  // 1. LA conversation, rendue par la session de l'onglet : la preuve qu'elle est à CE compte ; ses messages notés.
+  const r1 = await lire();
+  if (frein(r1)) return pauseDit(r1, 'lecture');
+  const c1 = convDe(r1);
+  if (!c1) return { accepte: false, rienParti: true, code: r1 && Number(r1.status) >= 400 ? 'autre-compte' : 'lecture', raison: 'Cette conversation n’a pas été relue sur ce compte : rien n’est parti.' };
+  if (c1.allow_reply === false) return { accepte: false, rienParti: true, code: 'ferme', raison: 'Vinted ne permet plus de répondre dans cette conversation : rien n’est parti.' };
+  const avant = clesMessagesConv(c1);
+  await new Promise((ok) => setTimeout(ok, 2000 + Math.round(Math.random() * 2000)));
+  // 2. La garde stricte, juste avant la première écriture.
+  const stop = await gardeStricte(String(uid), acc, { reserve: RESERVE_GESTES, secu: { sorte: 'reponse', mode: 'clic' } });
+  if (stop) return { accepte: false, rienParti: true, code: stop.code || 'garde', raison: stop.error || 'Rien n’est parti.' };
+  // 3. Les photos, une par une (rien n'est encore visible chez l'acheteur tant que la réponse n'est pas partie).
+  const ptype = await typePhotoMessage();
+  const temps = [];
+  for (let i = 0; i < lu.photos.length; i++) {
+    if (i > 0) await new Promise((ok) => setTimeout(ok, 800 + Math.round(Math.random() * 800)));
+    const p = lu.photos[i]; let s = '';
+    for (let k = 0; k < p.u8.length; k += 0x8000) s += String.fromCharCode.apply(null, p.u8.subarray(k, k + 0x8000));
+    const temp = uuidRecreer();
+    const rp = await vintedPagePhotoMsg(acc, '/api/v2/photos', { __photo: { b64: btoa(s), type: p.type, nom: `photo-${i + 1}.jpg`, temp, ptype } }, { timeoutMs: 60000 });
+    if (frein(rp)) return pauseDit(rp, `photo ${i + 1}`);
+    if (!rp || rp.rienParti) return { accepte: false, rienParti: true, code: (rp && rp.sansPage === 'onglet') ? 'onglet-vinted' : (rp && rp.sansPage === 'compte') ? 'vinted-autre' : 'refus', raison: (rp && rp.raison) || `Photo ${i + 1} : rien n’est parti.` };
+    const st = Number(rp.status) || 0;
+    if (st >= 400 && st < 500) { noterDiag('photo_msg_televersement_' + st); return { accepte: false, rienParti: true, code: 'photo-refusee', raison: `Vinted a refusé la photo ${i + 1} (téléversement${st === 413 ? ', trop lourde' : ''}) : rien n’est parti. Essaie une autre photo.` }; }
+    if (!rp.ok) return { accepte: false, rienParti: true, code: 'photo-refusee', raison: `La photo ${i + 1} n’a pas été prise par Vinted : rien n’est parti. Réessaie.` };
+    temps.push(tempPhotoReponse(rp.json, temp));
+  }
+  // 4. LA réponse qui porte les photos (et SON texte).
+  await new Promise((ok) => setTimeout(ok, 600 + Math.round(Math.random() * 900)));
+  const adrR = estUuid ? adresseMessagerieApi(dom, `conversations/${conv}/replies`) : `/api/v2/conversations/${conv}/replies`;
+  const r = await vintedPagePhotoMsg(acc, adrR, corpsReplyPhoto(texte, temps, estUuid), { conv });
+  if (frein(r)) return pauseDit(r, 'envoi');
+  if (!r || r.rienParti) return { accepte: false, rienParti: true, code: 'refus', raison: (r && r.raison) || 'Rien n’est parti.' };
+  const st = Number(r.status) || 0;
+  if (st >= 400 && st < 500) { noterDiag('photo_msg_reponse_' + st); return { accepte: false, rienParti: true, code: 'refus', raison: (messageRefusVinted(r.json) || 'Vinted n’a pas accepté le message') + ' : rien n’est parti.' }; }
+  if (!r.ok || r.incertain || !st) return { accepte: true, pasVu: true, raison: RAISON_PHOTO_PAS_RELUE };
+  if (r.json && typeof r.json === 'object' && Number(r.json.code) > 0) return { accepte: false, rienParti: true, code: 'refus', raison: (messageRefusVinted(r.json) || 'Vinted a refusé le message') + ' : rien n’est parti.' };
+  // 5. Relue : un message NEUF de CE compte avec nos photos (deux lectures au plus).
+  const idMsg = idMessageReponse(r.json);
+  for (let k = 0; k < 2; k++) {
+    await new Promise((ok) => setTimeout(ok, 1500 + Math.round(Math.random() * 1500)));
+    const l = await lire();
+    if (frein(l)) break;
+    const c2 = convDe(l);
+    const par = c2 ? messagePhotoDans(c2, uid, avant, idMsg, lu.photos.length) : '';
+    if (par) { noterDiag('photo_msg_relue_' + par); return { accepte: true, etape: 'fait', n: lu.photos.length }; }
+  }
+  noterDiag('photo_msg_pas_relue');
+  return { accepte: true, pasVu: true, raison: RAISON_PHOTO_PAS_RELUE };
+}
 // 5.412 (21 nov., Julien : « au moins pouvoir lire les messages et écrire aux personnes ») — VESTIAIRE DANS LE PANNEAU.
 //  · `filVcCarte` : le FIL d'une conversation (ce que l'extension a rangé dans `vc_fil_{conv}` : texte, date, « de toi »,
 //    jamais un nom) — seulement si la conversation est rangée sous le compte de L'ONGLET ; dit aussi si l'onglet MONTRE
@@ -44411,7 +44694,17 @@ const ADIST_GESTES = {
   // titre, description, couleurs de la liste de Vinted), confirmée, faite EN PLACE par la séquence de la page (jamais une
   // suppression, jamais une création) : `modifierAnnonceVinted` de l'extension, toutes ses gardes.
   modifier: ['vinted'],
+  // 5.784 (`photomessage`, 23 déc. — Julien : « envoyer une photo, absolument tout ») : SES photos (1 à 4) dans UNE conversation Vinted,
+  //    et SON texte s'il en a écrit un ; par les requêtes de la page vinted.fr (`envoyerPhotosConversation`). Chaque photo voyage par
+  //    une ligne `cmd_photo_*` (compressée dans le navigateur, empreinte SHA-256, effacée quand la commande finit) ou par l'adresse
+  //    vinted.net d'une photo de SON annonce. Rien d'autre (jamais un fichier dans la commande elle-même, jamais `main`).
+  photo: ['vinted'],
 };
+const ADIST_PHOTO_MAX = 4;                     // photos par message
+const ADIST_PHOTO_OCTETS = 1500000;            // une photo, déjà compressée par l'app
+const ADIST_RE_PHOTO = /^cmd_photo_[a-z0-9]{8,40}$/;
+const ADIST_RE_PHOTO_URL = /^https:\/\/[a-z0-9-]+\.vinted\.net\/[^\s"'<>\\]{4,500}$/i;
+const ADIST_RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
 const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
@@ -44518,6 +44811,27 @@ function adistCommande(d) {
     const texte = typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : '';
     if (!okConv || !texte || texte.length > (site === 'vestiaire' ? 1000 : 2000)) return { refus: 'arguments' };
     return out({ conv, texte }, conv + ':' + adistEmpreinte({ v: 1, args: texte }).slice(0, 8));
+  }
+  // 5.784 (`photomessage`) : la conversation (n° ou uuid), SON texte (facultatif, 2 000 au plus), 1 à 4 photos — chacune une ligne
+  //    `cmd_photo_*` avec son empreinte (`h`, SHA-256) et sa taille (`n`), ou une adresse vinted.net. Clé : CETTE conversation et CES photos.
+  if (geste === 'photo') {
+    const conv = String(a.conv == null ? '' : a.conv).toLowerCase();
+    const texte = a.texte == null ? '' : typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : null;
+    const ph = Array.isArray(a.photos) ? a.photos : [];
+    if (!(adistNum(conv) || ADIST_RE_UUID.test(conv)) || texte === null || texte.length > 2000 || !ph.length || ph.length > ADIST_PHOTO_MAX) return { refus: 'arguments' };
+    const photos = [];
+    for (const x of ph) {
+      if (!x || typeof x !== 'object' || Array.isArray(x)) return { refus: 'arguments' };
+      if (x.ref != null) {
+        const n = Number(x.n);
+        if (!ADIST_RE_PHOTO.test(String(x.ref)) || !/^[0-9a-f]{64}$/.test(String(x.h || '')) || !Number.isInteger(n) || n < 1 || n > ADIST_PHOTO_OCTETS || x.url != null) return { refus: 'arguments' };
+        photos.push({ ref: String(x.ref), h: String(x.h), n });
+      } else if (typeof x.url === 'string' && ADIST_RE_PHOTO_URL.test(x.url)) photos.push({ url: x.url });
+      else return { refus: 'arguments' };
+    }
+    const cles = photos.map((x) => x.ref || x.url);
+    if (new Set(cles).size !== cles.length) return { refus: 'arguments' };
+    return out(Object.assign({ conv, photos }, texte ? { texte } : {}), conv + ':ph:' + adistEmpreinte({ v: 1, args: cles }).slice(0, 8));
   }
   // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») — une offre LEBONCOIN : la conversation et
   //    le n° du message de l'offre (identités, jamais un titre), le prix VU à son toucher (centimes : une offre changée depuis
@@ -45006,6 +45320,7 @@ async function distanceExecuter(c, d) {
   const viaApp = (m) => executerPourApp(Object.assign({ uid }, m), { origin: ORIGINES_APP[0] });
   if (c.site === 'vinted') {
     if (c.geste === 'repondre') return distSens(await viaApp({ method: 'POST', endpoint: `/api/v2/conversations/${a.conv}/replies`, body: { reply: { body: a.texte } } }));
+    if (c.geste === 'photo') return distSens(await envoyerPhotosConversation(uid, a));   // 5.784 (`photomessage`) : SES photos, par les requêtes de la page
     if (c.geste === 'accepter' || c.geste === 'refuser') {
       const r = await viaApp(Object.assign({ method: 'PUT', endpoint: `/api/v2/transactions/${a.tx}/offer_requests/${a.oid}/${c.geste === 'accepter' ? 'accept' : 'reject'}` },
         a.conv ? { conv: a.conv } : {}, c.geste === 'accepter' ? Object.assign({ confirme: true }, a.prix != null ? { prix: a.prix } : {}, a.confirmeC != null ? { gardeConfirmeC: a.confirmeC } : {}, a.item ? { item: a.item } : {}) : {}));
@@ -45218,9 +45533,9 @@ async function distanceTickUn(source) {
     if (vus[id]) { issues.push('deja'); continue; }                       // prise par ce navigateur : JAMAIS rejouée
     if (d.etat !== 'attente') { issues.push('etat'); continue; }
     const c = adistCommande(d);
-    if (c.refus) { await finirDist(id, moi, d, 'refuse', { code: c.refus, raison: RAISON_REFUS_DIST[c.refus] || 'refusée' }, 'attente'); noterDiag('distance_refus_' + c.refus); issues.push('refus:' + c.refus); continue; }
+    if (c.refus) { await finirDist(id, moi, d, 'refuse', { code: c.refus, raison: RAISON_REFUS_DIST[c.refus] || 'refusée' }, 'attente'); noterDiag('distance_refus_' + c.refus); issues.push('refus:' + c.refus); if (d.geste === 'photo') await effacerPhotosMessage(d.args && d.args.photos).catch(() => {}); continue; }
     const dem = Number(d.demandeLe) || 0, fin = adistFin(d);
-    if (!dem || !fin || t > fin || dem > t + 120000) { await finirDist(id, moi, d, 'expiree', { code: 'expiree', raison: RAISON_REFUS_DIST.expiree }, 'attente'); issues.push('expiree'); continue; }
+    if (!dem || !fin || t > fin || dem > t + 120000) { await finirDist(id, moi, d, 'expiree', { code: 'expiree', raison: RAISON_REFUS_DIST.expiree }, 'attente'); if (d.geste === 'photo') await effacerPhotosMessage(d.args && d.args.photos).catch(() => {}); issues.push('expiree'); continue; }
     file.push({ id, d, c });
   }
   // 2. UNE commande au plus par passage, espacée de la précédente ; la première qui PEUT partir d'ici part.
@@ -45283,6 +45598,7 @@ async function distanceTickUn(source) {
     const ret = await retourDistance(x.c, x.d, etat, i);
     if (ret) { Object.assign(res, retourAPlat(ret)); sansRejet(publierRetour(ret, { origine: 'app', uid: String((x.c && x.c.compte) || ''), cible: String(((x.c && x.c.args) || {}).id || '') }), 'retour'); }
     await finirDist(x.id, moi, dPris, etat, i.etat === 'attendre' ? Object.assign(res, { code: 'reports', raison: RAISON_REFUS_DIST.reports }) : res, null);
+    if (x.c.geste === 'photo') await effacerPhotosMessage(x.c.args && x.c.args.photos).catch(() => {});   // 5.784 : la commande est finie ⇒ SES photos effacées de VRM
     issues.push(etat + (i.code ? ':' + i.code : ''));
   }
   if (!pilote) {
