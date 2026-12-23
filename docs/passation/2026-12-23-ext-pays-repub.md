@@ -35,8 +35,8 @@ un identifiant) ne sont pas touchées.
 
 **Hors euro** : `VINTED_PAYS_HORS_EURO` (pl PLN, cz CZK, co.uk GBP, hu HUF, ro RON, se SEK, dk DKK) ne sert qu'à DIRE.
 `paysVintedDe(url)` rend `{ pays, pris }` (+ `monnaie`). La fenêtre de l'icône demande `paysOnglet` au fond pour l'onglet
-actif : sur vinted.pl, une phrase en haut (`#paysHorsEuro`, `data-pays-hors-euro`) : « Vinted vinted.pl n'est pas pris
-en charge (autre monnaie que l'euro) : rien n'est lu ici. » (5 langues). Rien ne s'y lit : le manifeste n'ouvre pas ces
+actif : sur vinted.pl, une phrase en haut (`#paysHorsEuro`, `data-pays-hors-euro`) : « vinted.pl n’est pas pris
+en charge (autre monnaie que l’euro) : rien n’est lu ici. » (5 langues). Rien ne s'y lit : le manifeste n'ouvre pas ces
 domaines, chaque filtre les refuse, `compteConnecte` ne prend jamais leur cookie. Le panneau dans la page ne peut pas
 s'y afficher (aucun script de page sur ces domaines) : c'est la fenêtre de l'icône qui le dit.
 
@@ -67,7 +67,7 @@ pays en euros : accepte, rien d'autre ne change. » (`ext.maj.autorisation`, 5 l
   écrit ; un nombre déjà posé est gardé si la demande ne le porte pas, et le garder ne redemande rien.
 - Le panneau (Paramètres → Cadence) : un curseur « Republications par jour » 1–50, « 30 par défaut, 50 au plus. », au-dessus
   de 30 « Au-delà de 30, Vinted peut te repérer. » ; la confirmation dit « Plus de 30 republications par jour sur ce compte ? »
-  (même mécanique que « plus vite ⇒ confirmation ») ; « Défaut » remet 30.
+  (même mécanique que « plus vite ⇒ confirmation ») ; « Défaut » remet 30. Banc `panneau-5437` (partie D, rouge sur l’extension d’avant ; ses Paramètres ouverts par leur rangée, ce qui répare aussi B).
 - Les programmations (`src/repubProgramme.js` `conditionsDepart`, recopiée par `recopier-gardes-extension.cjs`) prennent
   `plafondJour` : le fond passe `plafondRepubJour`, l'app `cadenceDe(load('vinted_cadence'))`.
 - Aucun texte visible de l'app ne disait « 50 republications » ; les commentaires du fond sont mis à jour.
