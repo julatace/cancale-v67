@@ -156,3 +156,7 @@ html body .vps .vps-ou-tete .vps-pourquoi[open] { flex-basis: 100%; }
     html:root:root:root:root:root body .vrm-app-shell .vrm-main .vps .vps-tuile.sb-touche:hover { background: color-mix(in oklab, var(--n-carte), var(--n-encre) 5%) !important; }
   }
 }
+
+/* (23 déc.) Dans les bandeaux d'Achats, de Stock et de Messages (des rangées flexibles faites pour les puces d'avant), le sélecteur
+   prend toute la largeur : « Comptes » reste au bout de sa ligne, comme « Filtres » sur Annonces et Ventes. */
+html body :is([data-achats-barre], .sm-fsc, .vrm-ms-fsc) > .vps { flex: 1 1 100%; width: 100%; min-width: 0; }
