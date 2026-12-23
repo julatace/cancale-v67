@@ -365,6 +365,7 @@ import ecran_ebayHeureDelai from './it/ebayHeureDelai.js';   // (9 déc., lot eb
 import ecran_ebay_lot_details from './it/ebayLotDetails.js';   // (9 déc.) eBay : lot, boîte et accessoires, défauts
 import ecran_ongletsV3 from './it/ongletsV3.js';
 import ecran_annoncesV4 from './it/annoncesV4.js';   // (9 déc.) Annonces v4 au téléphone
+import ecran_galerie from './it/galerie.js';   // (23 déc.) toutes les photos d’une annonce
 import ecran_stockV4 from './it/stockV4.js';
 import ecran_parametresV4 from './it/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './it/v4Argent.js';
@@ -3027,6 +3028,7 @@ export default {
   ...ecran_assistant_litige,
   ...ecran_ongletsV3,
   ...ecran_annoncesV4,
+  ...ecran_galerie,
   ...ecran_stockV4,
   ...ecran_parametresV4,
   ...ecran_v4Argent,
