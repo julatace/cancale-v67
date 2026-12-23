@@ -1764,6 +1764,10 @@ function vrmVerifVisible(sel) {
   .offre6 .conf5 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
   /* 5.779 (exclumembre) : « Exclure » discret (un lien), ses deux choix sous la ligne. */
   .ex6-b { margin-left: 8px; min-height: 44px; }
+  /* (23 déc.) « Exclure » dans la cellule de l'acheteur d'un favori : la cible garde ses 44 px, sans grandir la rangée (marges négatives). */
+  .fav6 .cel6[data-col="acheteur"] { overflow: visible; }
+  .fav6 .cel6[data-col="acheteur"] .ps6 { display: inline-block; max-width: calc(100% - 96px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+  .fav6 .cel6[data-col="acheteur"] .ex6-b { vertical-align: middle; margin: -12px 0 -12px 8px; }
   .ex6 .vu-lien { min-height: 44px; }
   .fav6 li > [data-ex6-etat], .offre6 [data-ex6-etat] { margin: 4px 12px 8px; }
   .offre6 .ex6, .fav6 li > .ex6 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 12px 8px; }
@@ -3870,7 +3874,7 @@ function vrmVerifVisible(sel) {
     }
     // (23 déc., train ext 17) « Exclure » (5.781, `exclumembre`) se pose à côté de l'ACHETEUR qu'il vise, pas dans la colonne
     // d'action de la rangée : UNE action par rangée (panneau simple, 12 déc.).
-    if (c === 'acheteur') return esc(x.pseudo || TU('fl_acheteur')) + exclureBouton6('favori', x.id, x.pseudo || TU('fl_acheteur'));
+    if (c === 'acheteur') return '<span class="ps6">' + esc(x.pseudo || TU('fl_acheteur')) + '</span>' + exclureBouton6('favori', x.id, x.pseudo || TU('fl_acheteur'));
     if (c === 'date') return x.date ? `<span title="${esc(dateCourte5(Date.parse(x.date)))}">${esc(dateCourte5(Date.parse(x.date)).replace(/^(\d\d\/\d\d)\/\d{4}/, '$1 ·'))}</span>` : '<span class="gris6">—</span>';
     // 5.453.2 (Julien, 26 nov. : file bloquée sur « Vérifie les envois incertains », sans geste) : un envoi À VÉRIFIER se tranche
     //    sur SA ligne — il regarde la conversation sur Vinted, puis « C'est parti » ou « Pas parti ». Jamais renvoyé seul.
