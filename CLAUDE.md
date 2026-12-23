@@ -473,7 +473,7 @@ sans la fonction.
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.761.0** (22 déc., train ext 11 : 5.761 = 5.747 + publier suivi en direct (`publierfrise`), l'offre dans le panneau (`offresplan`), V-Tools et Souk (`soukcapte`, `tiersoffre`), relance d'offre acceptée (`relanceacceptee`), retours Kops (`kopsretours`), bordereau accepté pour toute offre, vigie « Vinted a changé ? », aucun choix de chemin de republication ; 5.748 à 5.760 jamais servies ; 5.747 et avant : `historique-divers.md`, « Extension servie — 5.760 »). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (les suivantes : `historique-divers.md`, « À lire en premier — 22 déc. »). **Production** : https://vrm.center,
+**Extension servie : 5.761.0** (22 déc., train ext 11 : détail dans `historique-divers.md`, « Extension servie — 5.761 »). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (les suivantes : `historique-divers.md`, « À lire en premier — 22 déc. »). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
