@@ -84,6 +84,8 @@ async function preparer(b, vp, { sombre = false } = {}) {
   pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript(({ s }) => { try { localStorage.setItem('vrm_acces_direct', '1'); if (s) localStorage.setItem('vinted_dark', 'true'); } catch (_) {} }, { s: sombre });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
+  // (23 déc., train 5) La Base Adresse Nationale (carte des retraits) : servie vide, jamais jointe (garde réseau). Enregistrée APRÈS : Playwright essaie la dernière route d'abord.
+  await pg.route(/^https?:\/\/api-adresse\.data\.gouv\.fr\//i, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"features":[]}' }));
   await pg.route('**/rest/v1/**', (route) => {
     const req = route.request();
     const u = decodeURIComponent(metaVersData(req.url()));
