@@ -26,6 +26,49 @@ const RACINE = iR >= 0 ? path.resolve(args[iR + 1]) : path.join(__dirname, '..')
 const EXT = path.join(RACINE, 'vinted-sync-extension');
 const lire = (f) => { try { return fs.readFileSync(path.join(EXT, f), 'utf8'); } catch (_) { return ''; } };
 
+// ── LES MOTS DES CARTES : une COPIE de l'app, refabriquée par `--recopie` (CLAUDE.md §5 : jamais modifiée à la main) ──────────
+//  clé de l'extension → clé de src/i18n/langues/<l>/*.js (première valeur trouvée ; `{nb}` devient `{n}`) ; une clé que l'app n'a
+//  pas encore (acc.* de parametres-coherence) garde la valeur posée et n'est pas jugée tant que l'app ne l'a pas.
+const CLES_CARTES = { favoris: 'favorisAuto', lot: 'lotFavoris', offres: 'offres', paliers: 'paliers', relance: 'relanceOffres', baisse: 'baisse', bordereau: 'bordereau', msgVente: 'msgVente', msgEvaluation: 'msgEvaluation', eval5: 'eval5' };
+const COPIES = Object.assign({},
+  ...Object.entries(CLES_CARTES).map(([x, c]) => ({ [`acx_t_${x}`]: [`ac.a.${c}.t`], [`acx_c_${x}`]: [`ac.a.${c}.court`] })),
+  { ag6_ailleurs: ['ac.g.ailleurs'], acx_regler: ['acc.regler'], acx_fait_jour: ['acc.faitJour'], acx_on: ['ac.f.allume'], acx_toujours: ['ac.v.toujours'],
+    acx_pause_precieux: ['autoT.arret', 'autoRaison.compte_precieux'] });
+const LANGS = ['fr', 'en', 'es', 'it', 'de'];
+function motsApp(l) {
+  const dir = path.join(__dirname, '..', 'src', 'i18n', 'langues', l);
+  let tout = '';
+  try { for (const f of fs.readdirSync(dir).sort((a, b) => (a === 'automatismesClairs.js' ? -1 : b === 'automatismesClairs.js' ? 1 : a < b ? -1 : 1))) if (f.endsWith('.js')) tout += fs.readFileSync(path.join(dir, f), 'utf8') + '\n'; } catch (_) { return () => null; }
+  return (k) => {
+    const e = k.replace(/\./g, '\\.');
+    let m = new RegExp(`"${e}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(tout);
+    if (!m) m = new RegExp(`"${e}"\\s*:\\s*\\{[^}]*"other"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(tout);
+    return m ? JSON.parse('"' + m[1] + '"').replace(/\{nb\}/g, '{n}') : null;
+  };
+}
+function valeurApp(cleExt, l, lire) {
+  const src = COPIES[cleExt]; if (!src) return null;
+  if (cleExt === 'acx_pause_precieux') { const a = lire(src[0]), r = lire(src[1]); return a && r ? a.replace('{raison}', r) : null; }
+  return lire(src[0]);
+}
+if (args.includes('--recopie')) {
+  const p = path.join(__dirname, '..', 'vinted-sync-extension', 'vrm-ui.js');
+  let t = fs.readFileSync(p, 'utf8'), n = 0;
+  const L = Object.fromEntries(LANGS.map((l) => [l, motsApp(l)]));
+  const q = (v) => "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+  for (const k of Object.keys(COPIES)) {
+    const re = new RegExp(`^(    ${k}: \\{ )fr: [^\\n]*\\},$`, 'm');
+    const m = re.exec(t); if (!m) { console.log(`❌ ${k} : ligne introuvable dans vrm-ui.js`); process.exit(1); }
+    const vals = LANGS.map((l) => valeurApp(k, l, L[l]));
+    if (vals.some((v) => v == null)) { console.log(`·  ${k} : l'app ne l'a pas (encore) — gardée`); continue; }
+    const ligne = `    ${k}: { ${LANGS.map((l, i) => `${l}: ${q(vals[i])}`).join(', ')} },`;
+    if (ligne !== m[0]) { t = t.replace(m[0], ligne); n++; console.log(`✏️  ${k}`); }
+  }
+  fs.writeFileSync(p, t);
+  console.log(`\n✅ --recopie : ${n} clé(s) refabriquée(s) depuis l'app`);
+  process.exit(0);
+}
+
 if (args.includes('--prouve')) {
   const MUT = [
     ['le glacier devient bleu vif', 'vrm-ui.js', (t) => t.replace("--t-glacier:#9BD1E1;", "--t-glacier:#0A84FF;")],
@@ -110,22 +153,19 @@ dit(/racine\.appendChild\(st\);[\s\S]*CSS_TOUCHES[\s\S]*racine\.appendChild\(tt\
 
 console.log('\nT5. Les cartes d’automatisation : les mots et l’ordre de l’app, l’état, « Régler »');
 const BADGE = lire('vrm-badge.js');
-const CLES = { favoris: 'favorisAuto', lot: 'lotFavoris', offres: 'offres', paliers: 'paliers', relance: 'relanceOffres', baisse: 'baisse', bordereau: 'bordereau', msgVente: 'msgVente', msgEvaluation: 'msgEvaluation', eval5: 'eval5' };
-const LANGS = ['fr', 'en', 'es', 'it', 'de'];
 const ecarts = [];
+const M = (U && U.MOTS) || {};
 for (const l of LANGS) {
-  let app = '';
-  try { app = fs.readFileSync(path.join(__dirname, '..', 'src', 'i18n', 'langues', l, 'automatismesClairs.js'), 'utf8'); } catch (_) { ecarts.push(l + ' : fichier de l’app absent'); continue; }
-  const val = (k) => { const m = new RegExp(`"${k.replace(/\./g, '\\.')}"\\s*:\\s*"([^"]*)"`).exec(app); return m ? m[1] : null; };
-  const M = (U && U.MOTS) || {};
-  for (const [x, c] of Object.entries(CLES)) for (const [s, a] of [['t', 't'], ['c', 'court']]) {
-    const e = M[`acx_${s}_${x}`] && M[`acx_${s}_${x}`][l], v = val(`ac.a.${c}.${a}`);
-    if (!v || e !== v) ecarts.push(`${l} acx_${s}_${x} « ${e} » ≠ app « ${v} »`);
+  const lireL = motsApp(l);
+  for (const k of Object.keys(COPIES)) {
+    const v = valeurApp(k, l, lireL);
+    const obligatoire = /^acx_[tc]_/.test(k) || k === 'ag6_ailleurs';
+    if (v == null) { if (obligatoire) ecarts.push(`${l} ${k} : absent de l’app`); continue; }
+    const e = M[k] && M[k][l];
+    if (e !== v) ecarts.push(`${l} ${k} « ${e} » ≠ app « ${v} »`);
   }
-  const g = val('ac.g.ailleurs'); if (!g || !M.ag6_ailleurs || M.ag6_ailleurs[l] !== g) ecarts.push(`${l} ag6_ailleurs ≠ ac.g.ailleurs`);
-  for (const [k, a] of [['acx_regler', 'acc.regler']]) { const v = val(a); if (v && (!M[k] || M[k][l] !== v)) ecarts.push(`${l} ${k} ≠ ${a}`); }
 }
-dit(!!U && !ecarts.length, 'noms et phrases = ac.a.<cle>.t / .court de l’app, dans les 5 langues (et « Vendu ailleurs », « Régler » quand l’app les a)', ecarts.slice(0, 8).join(' · '));
+dit(!!U && !ecarts.length, 'chaque mot des cartes = celui de l’app, clé à clé, 5 langues (refabriqués par --recopie, jamais à la main)', ecarts.slice(0, 8).join(' · '));
 const ordre = (/const AUTO_GROUPES_ORDRE6 = \[([^\]]*)\]/.exec(BADGE) || [])[1] || '';
 dit(ordre.replace(/\s|'/g, '') === 'favoris,offres,baisse,ailleurs,apresvente' && /ailleurs: \['retirer'\]/.test(BADGE), 'les groupes dans l’ordre de l’app (favoris · offres · prix · vendu ailleurs · après-vente)', ordre);
 const ordreOffres = (/offres: \[([^\]]*)\],\n\s*baisse:/.exec(BADGE) || [])[1] || '';
