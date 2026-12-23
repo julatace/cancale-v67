@@ -2250,6 +2250,11 @@ function vrmVerifVisible(sel) {
   }
   .tel10-ordi { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-wrap: wrap; margin: 12px 20px 4px; padding: 12px 12px 12px 16px; border-radius: 18px; background: var(--n-carte); font: 500 15px/20px var(--n-police, -apple-system, system-ui, sans-serif); color: var(--n-encre); }
   .tel10-b { display: inline-flex; align-items: center; min-height: 44px; border-radius: 999px; padding: 0 16px; white-space: nowrap; text-decoration: none; }
+  /* (23 déc., ext-autonome) la confirmation « Envoyer depuis l'ordinateur » prend toute la largeur ; état sous le bouton. */
+  .fo10 .conf5 { flex: 1 1 100%; }
+  .fo10 .conf5 p { margin: 4px 0 10px; }
+  .fo10 [data-fo10-etat] { flex: 1 1 100%; margin: 0; }
+  .fo10 button { min-height: 44px; }
   .geste6[data-tel10] .tel10-ordi { margin: 8px 0 4px; padding: 0; background: transparent; color: var(--n-encre-2); }
   .carte[data-grand] .tel10-fav .n6 { padding: 18px 24px 8px !important; }
   .tel10-fav > .note5 { margin: 12px 20px; }
@@ -3210,9 +3215,34 @@ function vrmVerifVisible(sel) {
   //    l'envoi aux favoris est une série de 40 à 90 s par personne dans un onglet de travail, que iOS gèle dès qu'Orion passe en
   //    arrière-plan. La ligne « depuis ton ordinateur » et la page de VRM qui met l'envoi en file pour l'ordinateur.
   const TEL10_MAX = 60;
+  // (23 déc., ext-autonome) « Envoyer depuis l'ordinateur » met la série en file ICI (`favorisOrdi`, la commande `cmd_dist_*` de
+  //    l'app), sans ouvrir l'app : SON toucher, puis SA confirmation en place ; « en file » seulement si la ligne est écrite.
+  let fo10 = null;   // null · 'confirme' · 'envoi' · { ok, texte }
+  function favorisOrdiHtml(n) {
+    const lib = `<span>${esc(TU('t10_ordi'))}</span>`;
+    if (fo10 === 'confirme') return `<div class="tel10-ordi fo10" data-tel10-ordi data-fo10="confirme"><div class="conf5" role="group" aria-label="${esc(TU('fo_titre'))}"><b>${esc(TU('fo_titre'))}</b><p>${esc(n ? TU('fo_desc', { n: n.toLocaleString('fr-FR') }) : TU('fo_desc_tous'))}</p><div class="outils"><button type="button" class="vu-btn" data-fo10-oui>${esc(TU('fo_oui'))}</button><button type="button" class="vu-btn vu-sec" data-fo10-non>${esc(TU('pl_conf_non'))}</button></div></div></div>`;
+    const etat = fo10 && typeof fo10 === 'object' ? `<p class="note5" role="status" data-fo10-etat="${fo10.ok ? 'ok' : 'ko'}">${esc(fo10.texte)}</p>` : '';
+    return `<div class="tel10-ordi fo10" data-tel10-ordi data-fo10="${fo10 === 'envoi' ? 'envoi' : 'pret'}">${lib}<button type="button" class="vu-btn vu-sec tel10-b" data-fo10${fo10 === 'envoi' ? ' disabled aria-busy="true"' : ''}>${esc(TU(fo10 === 'envoi' ? 'fo_envoi' : 't10_ordi_b'))}</button>${etat}</div>`;
+  }
+  function brancherFavorisOrdi() {
+    const b = carte.querySelector('button[data-fo10]');
+    if (b) b.addEventListener('click', () => { fo10 = 'confirme'; rendre(); });
+    const non = carte.querySelector('[data-fo10-non]'); if (non) non.addEventListener('click', () => { fo10 = null; rendre(); });
+    const oui = carte.querySelector('[data-fo10-oui]');
+    if (oui) oui.addEventListener('click', () => {
+      fo10 = 'envoi'; rendre();
+      try {
+        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisOrdi', ids: [], confirme: true }, (r) => {
+          void chrome.runtime.lastError;
+          fo10 = r && r.ok ? { ok: true, texte: TU('fo_ok') } : { ok: false, texte: TU(r && r.code === 'pas-connecte' ? 'fo_ko_connexion' : r && r.code === 'compte' ? 'fo_ko_compte' : 'fo_ko') };
+          rendre();
+        });
+      } catch (_) { fo10 = { ok: false, texte: TU('fo_ko') }; rendre(); }
+    });
+  }
   function favorisTelHtml(e) {
     const a = avecListe(apercuFav) ? apercuFav : null;
-    const tete = ordiHtml10('https://vrm.center/?tab=favoris');
+    const tete = favorisOrdiHtml(a ? favTous(a).length : 0);
     if (!a) return `<div class="fav6 tel10-fav" data-fav6="tel10-sans-liste">${tete}<p class="note5" role="status" data-tel10-fav-etat="${favLectureKo ? 'pas-lu' : 'charge'}">${esc(TU(favLectureKo ? 't10_pas_lu' : 't10_charge'))}</p></div>`;
     const st = fileVue6(e);
     const tous = favTous(a);
@@ -4582,6 +4612,7 @@ function vrmVerifVisible(sel) {
   //    redemandée à VRM et redessinée — sans attendre la minute de l'aperçu, sans aucun geste.
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch.vrmFavorisListeLue) return; apercuFavAt = 0; if (!LISTES && vivant() && carte.classList.contains('on')) rendre(); }); } catch (_) {}
   function brancherFavoris(e) {
+    if (tel10()) brancherFavorisOrdi();
     const uid = e && e.site && e.site.id ? String(e.site.id) : '';
     const demander = (quoi, extra, fin) => {
       try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-badge', action: 'favorisCarte', quoi, uid }, extra || {}), (r) => { void chrome.runtime.lastError; fin(r || null); }); } catch (_) { fin(null); }

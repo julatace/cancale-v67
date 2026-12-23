@@ -10,6 +10,9 @@
 //      l'offre est RELUE ; une réponse illisible ⇒ « ko », jamais « fait » ;
 //   M. LE PRIX MINI des favoris : « Fixer » ouvre la feuille du panneau (plus aucun lien vers l'app), et l'enregistrement
 //      passe par `prixMiniCarte` « poser », confirmé ;
+//   F. L'IPHONE : « Envoyer depuis l'ordinateur » dépose la commande `cmd_dist_*` de l'app (geste `favoris`, compte de l'onglet,
+//      forme et empreinte de `<a-distance-regle>`) sans ouvrir l'app ; sans SA confirmation ou sans session : rien d'écrit ; une
+//      écriture ratée n'est jamais dite « en file » ; le paquet iPhone ne prend jamais une série de favoris (laissée à l'ordinateur) ;
 //   T. les textes ajoutés existent dans les 5 langues et le panneau les emploie.
 //  --prouve : chaque garde affaiblie dans une copie de l'extension ⇒ au moins un rouge.
 'use strict';
@@ -30,6 +33,11 @@ const MUTATIONS = {
   'panneau-sans-confirmation': ['vrm-badge.js', "envoiOffres8({ quoi: 'liberer', compte, confirme: true }", "envoiOffres8({ quoi: 'liberer', compte }"],
   'mini-lien-app': ['vrm-badge.js', "fixerMini(n)", "fixerMiniApp(n)"],
   'mini-sans-confirme': ['vrm-badge.js', "envoyer6({ action: 'prixMiniCarte', quoi: 'poser', articles: rep, confirme: true }", "envoyer6({ action: 'prixMiniCarte', quoi: 'poser', articles: rep }"],
+  'fo-sans-confirme': ['background.js', "  if (!msg || msg.confirme !== true) return { ok: false, code: 'confirme' };\n  const s = await loadSession()", "  const s = await loadSession()"],
+  'fo-autre-compte': ['background.js', "  const uid = String((await activeAccountId().catch(() => null)) || '');\n  if (!adistCompteOk", "  const uid = String(msg.uid || (await activeAccountId().catch(() => null)) || '');\n  if (!adistCompteOk"],
+  'fo-ecriture-ratee-dite-ok': ['background.js', "  if (w === false) return { ok: false, code: 'ecriture' };\n  noterDiag('favoris_ordi_depose');", "  noterDiag('favoris_ordi_depose');"],
+  'fo-iphone-prend': ['background.js', "    if (PAQUET_EXT === 'orion' && DIST_SERIES_ORDI.includes(x.c.geste)) { retenues.push({ id: x.id, code: 'ordinateur' }); continue; }\n", ''],
+  'fo-panneau-lien-app': ['vrm-badge.js', "const tete = favorisOrdiHtml(a ? favTous(a).length : 0);", "const tete = ordiHtml10('https://vrm.center/?tab=favoris');"],
   'texte-manquant': ['vrm-ui.js', '    pl_conf_titre: {', '    pl_conf_titre_x: {'],
 };
 if (process.argv.includes('--prouve')) {
@@ -110,6 +118,45 @@ function fauxVrm(etat) {
     x = await f0.envoyer({ from: 'vrm-badge', action: 'offresCompte', quoi: 'liberer', compte: '900002', confirme: true }, ONGLET);
     dit(x && x.ok === false && !f0.j.vrmApi.some((y) => y.mode === 'liberer-place'), 'P9 pas connecté à VRM : rien ne part', JSON.stringify(x));
   }
+  // ── F. LES FAVORIS DEPUIS L'IPHONE ─────────────────────────────────────────────────────
+  {
+    // Une session au vendeur de la FORME réelle (un uuid inventé) : la règle de la commande l'exige (`pour`).
+    const SESS = () => ({ vrmSession: { access_token: 'jeton.banc.fo', refresh_token: 'r', user_id: '0b0b0b0b-1111-4222-8333-444444444444', email: 'banc@vrm.test', expires_at: Date.now() + 365 * 86400000 } });
+    const f = faireFond({ src, connecte: '900001', comptes: COMPTES, store: SESS(), vrm: fauxVrm({ cv: CV_LU }) });
+    const cmds = () => Object.keys(f.lignes).filter((k) => /^cmd_dist_/.test(k));
+    let x = await f.envoyer({ from: 'vrm-badge', action: 'favorisOrdi', ids: [] }, ONGLET);
+    dit(x && x.ok === false && x.code === 'confirme' && !cmds().length, 'F1 sans SA confirmation : rien n’est déposé', JSON.stringify(x));
+    x = await f.envoyer({ from: 'vrm-badge', action: 'favorisOrdi', ids: [], uid: '900002', confirme: true }, ONGLET);
+    const id = cmds()[0], d = id ? f.lignes[id] : null;
+    const verdict = d ? f.ctx.adistCommande(d) : { refus: 'absente' };
+    dit(x && x.ok === true && x.id === id && /^cmd_dist_[a-z0-9]{8,40}$/.test(id || '') && d && d.geste === 'favoris' && d.site === 'vinted' && d.compte === '900001' && d.etat === 'attente' && d.par === 'panneau' && !verdict.refus,
+      'F2 confirmé ⇒ la commande de l’app (cmd_dist_, favoris, compte de L’ONGLET même si un autre est demandé, forme et empreinte valides)', JSON.stringify({ x, d, verdict }));
+    dit(d && d.expire - d.demandeLe === 24 * 3600000 && d.pour && d.empreinte === f.ctx.adistEmpreinte(d), 'F3 périme après 24 h, au nom de SA session, empreinte juste');
+    x = await f.envoyer({ from: 'vrm-badge', action: 'favorisOrdi', ids: ['<script>'], confirme: true }, ONGLET);
+    dit(x && x.ok === false && cmds().length === 1, 'F4 un identifiant mal formé : rien n’est déposé', JSON.stringify(x));
+    const fK = faireFond({ src, connecte: '900001', comptes: COMPTES, store: SESS(), ecritureKO: () => true, vrm: fauxVrm({ cv: CV_LU }) });
+    x = await fK.envoyer({ from: 'vrm-badge', action: 'favorisOrdi', ids: [], confirme: true }, ONGLET);
+    dit(x && x.ok === false && !Object.keys(fK.lignes).some((k) => /^cmd_dist_/.test(k)), 'F5 écriture ratée : jamais « en file »', JSON.stringify(x));
+    const f0 = faireFond({ src, connecte: '900001', comptes: COMPTES, store: { __sansSession: true }, vrm: fauxVrm({ cv: CV_LU }) });
+    x = await f0.envoyer({ from: 'vrm-badge', action: 'favorisOrdi', ids: [], confirme: true }, ONGLET);
+    dit(x && x.ok === false && x.code === 'pas-connecte' && !Object.keys(f0.lignes).some((k) => /^cmd_dist_/.test(k)), 'F6 pas connecté à VRM : rien n’est déposé', JSON.stringify(x));
+    // F7 : le paquet iPhone (Orion) ne PREND jamais une série de favoris — la même source exécutée avec le drapeau d'Orion posé.
+    const dirO = fs.mkdtempSync(path.join(os.tmpdir(), 'autonome-orion-'));
+    fs.writeFileSync(path.join(dirO, 'background.js'), 'globalThis.__vrmOrionCompat = true;\n' + fs.readFileSync(src, 'utf8'));
+    const lignesO = {};
+    const fO = faireFond({ src: path.join(dirO, 'background.js'), connecte: '900001', comptes: COMPTES, store: SESS(), lignes: lignesO, vrm: fauxVrm({ cv: CV_LU }) });
+    fO.ctx.relaisSessionOwner = async () => '0b0b0b0b-1111-4222-8333-444444444444';
+    fO.ctx.WebSocket = undefined;
+    // La fausse base ne rend pas la colonne `owner` : la ligne est celle du vendeur (la vraie RLS ne rend que les siennes).
+    const g0 = fO.ctx.sbGetTout; fO.ctx.sbGetTout = async (q) => { const r = await g0(q); return Array.isArray(r) ? r.map((x) => Object.assign({}, x, { owner: x.owner || '0b0b0b0b-1111-4222-8333-444444444444' })) : r; };
+    const pris = []; const exec0 = fO.ctx.distanceExecuter; fO.ctx.distanceExecuter = async (...a) => { pris.push(a[0] && a[0].geste); return exec0 ? exec0(...a) : null; };
+    const dep = await fO.envoyer({ from: 'vrm-badge', action: 'favorisOrdi', ids: [], confirme: true }, ONGLET);
+    const r7 = dep && dep.ok ? await fO.ctx.distanceTickUn('banc').catch((e) => ({ erreur: String(e) })) : null;
+    const reste = dep && dep.ok ? fO.lignes[dep.id] : null;
+    dit(r7 && Array.isArray(r7.retenues) && r7.retenues.some((y) => y.id === dep.id && y.code === 'ordinateur') && reste && reste.etat === 'attente' && !pris.length,
+      'F7 sur l’iPhone, la série reste en file pour l’ordinateur (jamais prise d’ici)', JSON.stringify({ r7, etat: reste && reste.etat }));
+    fs.rmSync(dirO, { recursive: true, force: true });
+  }
   // ── Le panneau ────────────────────────────────────────────────────────────────────
   const B = lire('vrm-badge.js').replace(/\/\*[\s\S]*?\*\//g, '');
   const sansCom = B.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
@@ -118,10 +165,13 @@ function fauxVrm(etat) {
   dit(!/FIXER_MINI_URL/.test(sansCom) && /fixerMini\(n\)/.test(sansCom) && /data-fav-fixer/.test(sansCom), 'M1 « Fixer » (favoris sans prix mini) : un bouton du panneau, plus aucun lien vers l’app');
   dit(/k: 'mini'/.test(sansCom) && /geste6\.k === 'mini'/.test(sansCom) && /data-mini-poser/.test(sansCom), 'M2 « Fixer » ouvre la feuille « Prix mini » du panneau (Articles)');
   dit(/data-mini-poser[\s\S]{0,1500}envoyer6\(\{ action: 'prixMiniCarte', quoi: 'poser', articles: rep, confirme: true \}/.test(sansCom), 'M3 l’enregistrement passe par `prixMiniCarte` « poser », confirmé');
+  dit(/const tete = favorisOrdiHtml\(/.test(sansCom) && /action: 'favorisOrdi', ids: \[\], confirme: true/.test(sansCom) && /data-fo10-oui/.test(sansCom) && !/ordiHtml10\('https:\/\/vrm\.center\/\?tab=favoris'\)/.test(sansCom),
+    'F8 iPhone : « Envoyer depuis l’ordinateur » est un bouton du panneau (SA confirmation en place), plus le lien vers l’app');
   // ── T. Les textes, 5 langues ──────────────────────────────────────────────────────────
   const U = lire('vrm-ui.js');
   const cles = ['pl_groupe', 'pl_liberer', 'pl_liberer_court', 'pl_compte', 'pl_gelee', 'pl_gelee_le', 'pl_passu', 'pl_regle', 'pl_conf_titre', 'pl_conf_desc', 'pl_conf_non', 'pl_conf_ok', 'pl_ok', 'pl_ko', 'pl_aucune',
-    'mi_rien', 'mi_sans_num_1', 'mi_sans_num', 'mi_enregistrer', 'mi_rien_change', 'mi_ok'];
+    'mi_rien', 'mi_sans_num_1', 'mi_sans_num', 'mi_enregistrer', 'mi_rien_change', 'mi_ok',
+    'fo_titre', 'fo_desc', 'fo_desc_tous', 'fo_oui', 'fo_envoi', 'fo_ok', 'fo_ko', 'fo_ko_connexion', 'fo_ko_compte'];
   const manque = cles.filter((k) => { const m = new RegExp('\\n\\s+' + k + ': \\{([^\\n]*)\\},?\\n').exec(U); return !m || !['fr', 'en', 'es', 'it', 'de'].every((l) => new RegExp('\\b' + l + ': "[^"]+"').test(m[1])); });
   dit(!manque.length, `T1 les ${cles.length} textes ajoutés existent en fr, en, es, it, de`, manque.join(', '));
   const nonUtilises = cles.filter((k) => !new RegExp(`'${k}'`).test(sansCom));

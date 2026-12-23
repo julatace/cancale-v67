@@ -6627,6 +6627,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'prixPartoutSites') { prixPartoutSites(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.432
     if (msg && msg.from === 'vrm-badge' && msg.action === 'prixCarte') { changerPrixCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.783 (ext-accueil) : premiers pas guidés, réponses de chaque article, mode vacances en un clic (natif + pause de VRM).
+    // (23 déc., ext-autonome) iPhone : les messages aux favoris mis en file pour l'ordinateur, depuis le panneau (`favorisOrdiCarte`).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'favorisOrdi') { favorisOrdiCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'offresCompte') { offresCompteCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'premiersPas') { premiersPasCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'reponsesArticle') { reponsesArticleCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -46794,6 +46796,35 @@ async function distanceExecuter(c, d) {
 // compte de l'onglet : l'aperçu est relu chez VRM (SES réglages, les favoris COCHABLES), la sélection est celle de VRM
 // (identifiants de notification) ∩ les cochables — vide ⇒ tous les cochables. Le reste (cloche, identité, plancher, rythme,
 // 15/h, captcha) est la file elle-même.
+// ══ (23 déc., ext-autonome — Julien : « que depuis l'extension on puisse tout commander ») LES FAVORIS DEPUIS L'IPHONE ══════
+//  Sur l'iPhone, « Envoyer depuis l'ordinateur » dépose ICI, sans ouvrir l'app, la MÊME commande que l'app (`cmd_dist_*`, geste
+//  `favoris`, forme et empreinte de `<a-distance-regle>`, `par: 'panneau'`) : le compte de l'onglet (jamais un autre), SES favoris
+//  cochables choisis (au plus 50, ou « tous »), SA confirmation. L'ordinateur allumé la prend par le chemin existant (`distFavoris` :
+//  la liste relue là-bas, ses plafonds, sa cadence, l'écran plein) ; l'iPhone ne la prend jamais (`DIST_SERIES_ORDI`).
+//  Rien sans session VRM, ni sans compte Vinted dans l'onglet ; l'écriture passe par `supabaseUpsert` (repli serveur des offres
+//  sans écriture directe) ; ratée ⇒ « pas déposée », jamais « en file ».
+const DIST_SERIES_ORDI = ['favoris'];
+async function favorisOrdiCarte(msg, sender) {
+  if (!msg || msg.confirme !== true) return { ok: false, code: 'confirme' };
+  const s = await loadSession().catch(() => null);
+  const owner = s && s.user_id ? String(s.user_id) : '';
+  if (!owner) return { ok: false, code: 'pas-connecte' };
+  const uid = String((await activeAccountId().catch(() => null)) || '');
+  if (!adistCompteOk('vinted', uid)) return { ok: false, code: 'compte' };
+  const brut = Array.isArray(msg.ids) ? msg.ids.map(String) : [];
+  if (brut.length > 50 || brut.some((x) => !/^[\w:.-]{1,160}$/.test(x))) return { ok: false, code: 'arguments' };
+  const t = Date.now();
+  const data = { v: 1, geste: 'favoris', site: 'vinted', compte: uid, args: { ids: [...new Set(brut)] }, pour: owner, demandeLe: t, expire: t + ADIST_MS, etat: 'attente', reports: 0, par: 'panneau', confirme: true };
+  const c0 = adistCommande(Object.assign({}, data, { empreinte: adistEmpreinte(data) }));
+  if (c0.refus) return { ok: false, code: c0.refus };
+  data.args = c0.args; data.empreinte = adistEmpreinte(data); data.cle = c0.cle; data.num = '';
+  const alea = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 8).padEnd(8, '0');
+  const id = 'cmd_dist_' + t.toString(36) + alea;
+  const w = await supabaseUpsert('app_data', [{ id, data }], 'id').catch(() => false);
+  if (w === false) return { ok: false, code: 'ecriture' };
+  noterDiag('favoris_ordi_depose');
+  return { ok: true, id, n: data.args.ids.length };
+}
 async function distFavoris(uid, a) {
   const f = await apercuCarteFrais(uid).catch(() => null);
   if (!f || !f.ok || !f.apercu) return { accepte: false, code: 'lecture', raison: (f && f.raison) || '' };
@@ -46932,6 +46963,9 @@ async function distanceTickUn(source) {
   let partie = null;
   for (const x of file) {
     if (Number(x.d.pasAvant) > t) { retenues.push({ id: x.id, code: String(x.d.attend || 'pas-avant') }); continue; }
+    // (23 déc., ext-autonome) Sur l'iPhone (paquet Orion), une SÉRIE de messages aux favoris n'est jamais prise : elle est
+    //    laissée à l'ordinateur (décision du 10 déc. : « les séries longues depuis l'ordinateur »), même déposée d'ici.
+    if (PAQUET_EXT === 'orion' && DIST_SERIES_ORDI.includes(x.c.geste)) { retenues.push({ id: x.id, code: 'ordinateur' }); continue; }
     const p = await distPeutPartir(x.c, ouverts);
     if (p.attend) {
       retenues.push({ id: x.id, code: p.attend });
