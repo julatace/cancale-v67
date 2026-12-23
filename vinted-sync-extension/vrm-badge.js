@@ -1511,6 +1511,17 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools].of8 .of8-parrain summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
   [data-offres-vtools].of8 .of8-pl { display: flex; gap: 8px; }
   [data-offres-vtools].of8 .of8-pl input { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--vf-filet); background: var(--vf-fond); color: var(--vf-encre); font: 15px/1 -apple-system, Inter, system-ui, sans-serif; }
+  /* (23 déc., ext-autonome) L'aide du panneau : une question = une rangée qui se déplie (44 px), la réponse en gris, son bouton. */
+  .ai7 { border-top: 1px solid var(--n-filet, rgba(0,0,0,.08)); }
+  .ai7:first-of-type { border-top: 0; }
+  .ai7 summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none; }
+  .ai7 summary::-webkit-details-marker { display: none; }
+  .ai7 summary::after { content: '›'; margin-left: auto; color: var(--n-encre-3, #8a8a90); transition: transform 160ms ease; }
+  .ai7[open] summary::after { transform: rotate(90deg); }
+  .ai7 summary b { font-size: 14.5px; font-weight: 600; }
+  .ai7 p { margin: 0 0 10px; font-size: 13.5px; line-height: 19px; color: var(--n-encre-2, #5a5a60); }
+  .ai7 .ai7-b { min-height: 44px; margin: 0 0 10px; }
+  @media (prefers-reduced-motion: reduce) { .ai7 summary::after { transition: none; } }
   /* (23 déc., ext-autonome) Les comptes qui ont une place : une tuile, une rangée par compte (nom · « Libérer »), les places gelées en gris. */
   [data-offres-vtools].of8 .of8-pl8 { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--vf-fond); box-shadow: inset 0 0 0 1px var(--vf-filet); }
   [data-offres-vtools].of8 .of8-pl8 h3 { margin: 0; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--vf-encre); }
@@ -7688,6 +7699,17 @@ function vrmVerifVisible(sel) {
     if (au.site === 'leboncoin' || au.site === 'vestiaire') items.splice(0, items.length, ...items.filter((x) => x.id === 'baisse' || x.id === 'retirer'));
     return items;
   }
+  // ══ (23 déc., ext-autonome — Julien : « que depuis l'extension on puisse tout commander ») L'AIDE, DANS LE PANNEAU ════════
+  //  Les cinq questions qu'on pose le plus (rien ne part, combien par heure, une pause de Vinted, plusieurs comptes, mon offre),
+  //  une réponse courte chacune et, quand il existe, LE bouton qui y mène dans le panneau (Cadence, Les offres). Puis « Revoir
+  //  les premiers pas » et « Envoyer un rapport » (sans ses données). Aucun lien vers l'app.
+  function aideHtml6(v) {
+    const q = (k, geste) => `<details class="ai7" data-aide-q="${k}"><summary><b>${esc(TU('ai_q_' + k))}</b></summary><p>${esc(TU('ai_r_' + k))}</p>${geste || ''}</details>`;
+    const aller = (attr, k) => `<button type="button" class="vu-btn ai7-b" ${attr}>${esc(TU(k))}</button>`;
+    return `<section class="grp5 ai7-g" data-aide><h3>${esc(TU('ai_titre'))}</h3>`
+      + q('rien') + q('heure', aller('data-par-sous-b="cadence"', 'ai_b_cadence')) + q('pause') + q('comptes') + q('offre', aller('data-offres-ouvrir=""', 'of8_voir'))
+      + `</section><section class="grp5" data-aide-gestes><div class="outils"><button type="button" class="vu-btn" data-pp-rejouer>${esc(TU('pp_revoir'))}</button>${v && v.connecte ? `<button type="button" class="vu-btn" data-rapport>${esc(TU('ai_rapport'))}</button>` : ''}</div>${rapTexte ? `<p class="note5" role="status" data-rapport-etat>${esc(rapTexte)}</p>` : ''}</section>`;
+  }
   // ══ 12 déc. — PARAMÈTRES EN MENU : des rangées, chacune ouvre SA page. Les quatre groupes d'automatisations en tête.
   let parSous = '';
   function parametresHtml6(e, blocs, apres) {
@@ -10126,7 +10148,7 @@ function vrmVerifVisible(sel) {
     const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? '<button class="lien" data-changer-vrm>Changer de compte VRM</button>' : '', v && v.connecte ? '<button class="lien" data-rapport>Envoyer un rapport</button>' : ''].join('') + '</div>');
     const parametres5 = grand5 ? parametresHtml6(e, [
       ['compte', [parSec6('vacances', vacancesVrmHtml(e) + vacancesHtml(e), TU('va_titre')), parSec6('cadence', cadenceHtml()), parSec6('exclus', e && e.plateforme === 'vinted' ? membresExclusHtml6() : '', TU('ex_titre')), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
-      ['extension', [parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details')), parSec6('premierspas', `<section class="grp5"><h3>${esc(TU('pp_titre'))}</h3><div class="outils"><button type="button" class="vu-btn" data-pp-rejouer>${esc(TU('pp_revoir'))}</button></div></section>`)]],
+      ['extension', [parSec6('aide', aideHtml6(v), TU('ai_titre')), parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details')), parSec6('premierspas', `<section class="grp5"><h3>${esc(TU('pp_titre'))}</h3><div class="outils"><button type="button" class="vu-btn" data-pp-rejouer>${esc(TU('pp_revoir'))}</button></div></section>`)]],
     ], connecte && e.toutArrete ? '<div class="outils"><button class="lien" data-tout-reprendre>Reprendre les gestes automatiques</button></div>' : '') : '';
     if (grand5) carte.setAttribute('data-grand', ''); else carte.removeAttribute('data-grand');
     const principal = connecte && e.plateforme === 'vinted' ? favorisFileHtml(e) : '';
