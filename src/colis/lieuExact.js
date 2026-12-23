@@ -16,6 +16,8 @@
 //   · ce qui MANQUE est nommé (`manque` : 'adresse', 'horaires') : l'écran dit « adresse pas lue », jamais un blanc muet.
 import { enteteDuPoint, lisibleVille } from './enteteRetrait.js';
 import { horairesDuPoint, etatOuverture, phraseOuverture, horairesDuJour, texteHoraires } from '../../api/_lib/horaires-relais.js';
+import { lienSuivi } from '../../api/_lib/suivi-colis.js';
+import { cleTransporteur } from '../transporteursVisuels.js';
 
 const propre = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const ligneDe = (x) => (x && x.src && x.src.t) || null;
@@ -59,11 +61,41 @@ export function lienItineraireLieu(p, { apple = false } = {}) {
   return apple ? `https://maps.apple.com/?daddr=${encodeURIComponent(cible)}` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(cible)}`;
 }
 
+// (23 déc., Julien : « je sais toujours pas où aller ») ADRESSE PAS REÇUE, MAIS LE COMMERCE ET LA VILLE SONT LUS : « Itinéraire » sur
+// « Commerce, Ville » — seulement SANS AMBIGUÏTÉ : le nom est un COMMERCE (jamais le réseau « Point Chronopost », `enteteDuPoint`),
+// la ville est lue, l'e-mail et le transporteur ne se contredisent pas sur le lieu (`lieuEcart`), et le point n'est pas « inconnu ».
+// Sinon '' : rien plutôt qu'un plan vers le mauvais commerce. (Une adresse lue passe toujours par `lienItineraireLieu`.)
+export function lienItineraireNomVille(g, { apple = false } = {}) {
+  if (!g || g.inconnu || !g.p) return '';
+  const e = enteteDuPoint(g);
+  if (!e.commerce || !e.ville || e.manque) return '';
+  if (ecartsDuPoint(g).some((x) => x.sorte === 'lieu')) return '';
+  const cible = `${e.commerce}, ${e.ville}`;
+  return apple ? `https://maps.apple.com/?daddr=${encodeURIComponent(cible)}` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(cible)}`;
+}
+
+// (23 déc.) LE GESTE QUI DONNE L'ADRESSE quand elle n'est pas reçue : la page de suivi DU TRANSPORTEUR (`lienSuivi`, site: true —
+// Chronopost, Mondial Relay, Vinted Go), sur le n° de suivi d'un colis de CE point. Jamais une recherche web présentée comme le
+// transporteur ; aucun n° ou transporteur pas su ⇒ null (l'écran ne propose rien).
+export function suiviDuPoint(g) {
+  const colis = (g && g.colis) || (g && g.p && g.p.arrives) || [];
+  for (const x of colis) {
+    if (!x) continue;
+    const t = ligneDe(x);
+    const n = String(x.suiviColis || (t && (t.suivi || t.su)) || '').trim();
+    const k = (x.transp && !x.trInconnu && x.transp.cle) || cleTransporteur(x.transporteur || (t && t.carrier) || '') || '';
+    if (!n || !k) continue;
+    const l = lienSuivi(k, n);
+    if (l && l.site) return { url: l.url, transporteur: k };
+  }
+  return null;
+}
+
 // `g` : un groupe de `grouperParPointTransporteur` ; `horaires` : la phrase d'ouverture LUE (calculée par l'écran), '' sinon.
 export function lieuExactDuPoint(g, { horaires = '', apple = false } = {}) {
   const p = g && !g.inconnu ? g.p || null : null;
   const e = enteteDuPoint(g);
-  if (!p) return { nom: '', rue: '', cpVille: '', ville: '', horaires: '', source: null, ecarts: [], itineraire: '', manque: ['adresse', 'horaires'], entete: e };
+  if (!p) return { nom: '', rue: '', cpVille: '', ville: '', horaires: '', source: null, ecarts: [], itineraire: '', itineraireSur: '', suivi: suiviDuPoint(g), manque: ['adresse', 'horaires'], entete: e };
   const rue = propre(p.rue);
   const cp = /^\d{5}$/.test(propre(p.cp)) ? propre(p.cp) : '';
   const ville = lisibleVille(p.ville);
@@ -75,7 +107,10 @@ export function lieuExactDuPoint(g, { horaires = '', apple = false } = {}) {
   const manque = [];
   if (!rueAff && !cpVille) manque.push('adresse');
   if (!h) manque.push('horaires');
-  return { nom: e.commerce, rue: rueAff, cpVille, ville, horaires: h, source: sourceDuLieu(g), ecarts: ecartsDuPoint(g), itineraire: lienItineraireLieu(p, { apple }), manque, entete: e };
+  const parAdresse = lienItineraireLieu(p, { apple });
+  const parNom = parAdresse ? '' : lienItineraireNomVille(g, { apple });
+  return { nom: e.commerce, rue: rueAff, cpVille, ville, horaires: h, source: sourceDuLieu(g), ecarts: ecartsDuPoint(g), itineraire: parAdresse || parNom,
+    itineraireSur: parAdresse ? 'adresse' : parNom ? 'nom-ville' : '', suivi: manque.includes('adresse') ? suiviDuPoint(g) : null, manque, entete: e };
 }
 
 // Les horaires LUS du point (e-mail ou transporteur des colis de CE point, le plus frais), dits comme les cartes d'avant

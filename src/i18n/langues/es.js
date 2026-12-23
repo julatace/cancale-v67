@@ -349,6 +349,7 @@ import ecran_rendus_sites from './es/rendusSites.js';   // (15 déc.) la marque 
 import ecran_coherence from './es/coherence.js';   // (11 déc.) la garde de cohérence des données
 import ecran_recap_pdf_entree from './es/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 import ecran_retrait_lieu_exact from './es/retraitLieuExact.js';   // (22 déc., retrait-lieu-exact) le lieu exact d’un point
+import ecran_retraits23 from './es/retraits23.js';   // (23 déc.) cartes à retirer : où aller, le QR, la date estimée
 import ecran_indicateur_extension from './es/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 export default {
   ...ecran_decisions,
@@ -3032,4 +3033,5 @@ export default {
   ...ecran_fete_vente,
   ...ecran_indicateur_extension,
   ...ecran_retrait_lieu_exact,
+  ...ecran_retraits23,
 };

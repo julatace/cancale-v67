@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'retraits-ou-aller': {
+    en: ['To pick up: where to go, the QR', 'Directions, tracking, “Show the QR”, estimated date.'],
+    es: ['Por recoger: adónde ir, el QR', 'Cómo llegar, seguimiento, «Mostrar el QR», fecha estimada.'],
+    it: ['Da ritirare: dove andare, il QR', 'Indicazioni, tracciamento, «Mostra il QR», data stimata.'],
+    de: ['Abzuholen: wohin, der QR', 'Route, Sendungsverfolgung, „QR anzeigen“, geschätztes Datum.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],

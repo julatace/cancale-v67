@@ -482,3 +482,7 @@ html:root:root:root:root:root:root:root:root:root body .av3-tr-tiret { color: va
 :root body .av3-lieu .av3-lieu-source { font-size: 12px !important; }
 :root body .av3-lieu .av3-lieu-ecart { font-size: 12.5px !important; font-weight: 600 !important; color: var(--n-texte, inherit) !important; }
 :root body .av3-lieu .av3-lieu-itineraire { justify-self: start !important; margin-top: 6px !important; min-height: 44px !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; text-decoration: none !important; }
+/* (23 déc., « je sais toujours pas où aller ») Les gestes du lieu sur une rangée : « Itinéraire » et, adresse pas reçue, « Suivi chez … ». */
+:root body .av3-lieu .av3-lieu-gestes { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin-top: 6px !important; }
+:root body .av3-lieu .av3-lieu-gestes .av3-lieu-itineraire { margin-top: 0 !important; }
+:root body .av3-lieu .av3-lieu-suivi { min-height: 44px !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; text-decoration: none !important; }

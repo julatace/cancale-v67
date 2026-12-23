@@ -25,7 +25,7 @@ const MUTATIONS = {
   'source-perdue': ['src/colis/lieuExact.js', "if ((x && x.lieuComplete === 'transporteur') || (t && (t.lieuSource === 'transporteur' || t.lieuDuTransporteur))) return 'transporteur';", ''],
   'complete-ignore': ['src/colis/lieuExact.js', "(x && x.lieuComplete === 'transporteur') || ", ''],
   'limite-email-toujours': ['api/_lib/suivi-colis.js', 'if (trFrais) { out.limite = t.limite; out.limiteDuTransporteur = true; out.limiteAt = t.limiteAt || null; }', ''],
-  'ecran-sans-lieu': ['src/natif/ecrans/AchatsV3.jsx', '      <LieuDuPoint gp={gp}/>\n', ''],
+  'ecran-sans-lieu': ['src/natif/ecrans/AchatsV3.jsx', '      <LieuDuPoint gp={gp} nomTransp={nomTransp}/>\n', ''],
 };
 if (process.argv.includes('--prouve')) {
   let ok = 0;
@@ -111,8 +111,8 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 
   console.log('§L6 l’écran');
   const av = sansCommentaires(fs.readFileSync(path.join(R, 'src/natif/ecrans/AchatsV3.jsx'), 'utf8'));
-  dit(/<LieuDuPoint gp=\{gp\}\/>/.test(av) && /lieuExactDuPoint\(gp/.test(av), 'L6 chaque point « À retirer » monte `LieuDuPoint` sous son en-tête');
-  dit(/tr\('rle\.adressePasLue'\)/.test(av) && /tr\('rle\.horairesPasLus'\)/.test(av) && /tr\('rle\.src\.'/.test(av) && /tr\('rle\.ecart\.'/.test(av), 'L6 « pas lu », la source et l’écart s’écrivent par tr()');
+  dit(/<LieuDuPoint gp=\{gp\}( nomTransp=\{nomTransp\})?\/>/.test(av) && /lieuExactDuPoint\(gp/.test(av), 'L6 chaque point « À retirer » monte `LieuDuPoint` sous son en-tête');
+  dit(/tr\('(rle\.adressePasLue|r23\.adressePasRecue)'\)/.test(av) && /tr\('rle\.horairesPasLus'\)/.test(av) && /tr\('rle\.src\.'/.test(av) && /tr\('rle\.ecart\.'/.test(av), 'L6 « pas lu », la source et l’écart s’écrivent par tr()');
   const cles = ['rle.adressePasLue', 'rle.horairesPasLus', 'rle.src.transporteur', 'rle.src.email', 'rle.src.vinted', 'rle.ecart.lieu', 'rle.ecart.limite', 'rle.garde.transporteur', 'rle.garde.email', 'rle.itineraire'];
   const manquantes = [];
   for (const lg of ['fr', 'en', 'es', 'it', 'de']) { const t = fs.readFileSync(path.join(R, 'src/i18n/langues', lg, 'retraitLieuExact.js'), 'utf8'); for (const k of cles) if (!t.includes(`"${k}"`)) manquantes.push(lg + ':' + k); }
