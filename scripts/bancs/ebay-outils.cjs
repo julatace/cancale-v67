@@ -292,6 +292,8 @@ const ecritures = () => envois.filter((e) => /ecrire$|^expedier$|^stocklot$|^mes
           await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
         });
         await essaie('D allumer', async () => {
+          await pg.$eval('[data-edso-ds-interrupteur]', (x) => x.scrollIntoView({ block: 'center' }));
+          await pg.waitForTimeout(300);
           await pg.click('[data-edso-ds-interrupteur]');
           await attendre(pg, '[data-edso-feuille="avertissement"]');
           dit(!envois.some((x) => x.action === 'dsecrire'), 'D2. allumer : l\'avertissement d\'abord, rien d\'écrit');
