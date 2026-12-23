@@ -154,11 +154,16 @@ const mesureListe = () => {
   const vh = window.innerHeight;
   const r0 = rangs[0] ? rangs[0].getBoundingClientRect() : null;
   const ligne = (el) => { if (!el) return null; const cs = getComputedStyle(el); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3; return Math.round(el.getBoundingClientRect().height / lh); };
-  const R = rangs.slice(0, 8).map((b) => { const r = b.getBoundingClientRect(); const ap = b.querySelector('[data-fil-apercu-ligne]');
-    return { h: Math.round(r.height), vignette: !!b.querySelector('[data-fil-vignette] img, [data-fil-vignette] [data-avatar]'), apercuLignes: ligne(ap), heure: !!b.querySelector('[data-fil-heure]'), site: !!b.querySelector('[data-fil-site]'), nonLu: b.hasAttribute('data-fil-non-lu') ? !!b.querySelector('[data-fil-pastille]') : null, offre: b.getAttribute('data-fil-offre') }; });
+  const R = rangs.slice(0, 8).map((b) => { const r = b.getBoundingClientRect(); const ap = b.querySelector('.vrm-kr-apercu');
+    const vis = (e) => !!e && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden';
+    const offreEl = b.querySelector('[data-fil-badge-offre]');
+    return { h: Math.round(r.height), vignette: vis(b.querySelector('[data-fil-tuile] [data-avatar], [data-fil-tuile="site"]')), apercuLignes: ligne(ap), heure: vis(b.querySelector('[data-fil-quand]')),
+      site: vis(b.querySelector('[data-fil-site-pastille] [data-logo-site], [data-fil-tuile="site"] [data-logo-site]')), nonLu: b.getAttribute('data-nonlu') === '1' ? vis(b.querySelector('[data-fil-nl]')) : null,
+      offre: b.getAttribute('data-fil-offre'), offreVue: offreEl ? (() => { const c = getComputedStyle(offreEl); return vis(offreEl) && c.backgroundColor !== 'rgba(0, 0, 0, 0)' && c.backgroundColor !== 'transparent'; })() : null }; });
   const visibles = rangs.filter((b) => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= vh; }).length;
-  const outils = document.querySelector('[data-fils-outils]');
-  return { n: rangs.length, top0: r0 ? Math.round(r0.top) : null, vh, visibles, R, outilsSticky: outils ? getComputedStyle(outils).position : null, recherche: !!document.querySelector('[data-fils-tous] input[type="search"]') };
+  const outils = document.querySelector('[data-fils-tous] .vg-ms-vues');
+  return { n: rangs.length, top0: r0 ? Math.round(r0.top) : null, vh, visibles, R, outilsSticky: outils ? getComputedStyle(outils).position : null,
+    recherche: !!document.querySelector('[data-fils-tous] [data-msg-recherche], [data-v4-chercher="messages"]') };
 };
 const mesureConv = () => {
   const p = document.querySelector('.vrm-chat-panel'); if (!p) return null;
@@ -204,7 +209,7 @@ const titresCoupes = () => [...document.querySelectorAll('h1, .n-titre, [data-ti
         dit(L.R.every((r) => r.apercuLignes === 1), `${nom} L2 : l’aperçu tient sur UNE ligne`, JSON.stringify(L.R.map((r) => r.apercuLignes)));
         dit(L.R.every((r) => r.heure && r.site), `${nom} L3 : heure et pastille de site sur chaque rangée`, JSON.stringify(L.R.map((r) => [r.heure, r.site])));
         dit(L.R.every((r) => r.nonLu !== false), `${nom} L4 : un fil non lu porte sa pastille`, JSON.stringify(L.R.map((r) => r.nonLu)));
-        dit(L.R.some((r) => r.offre), `${nom} L5 : l’offre en attente est repérable sur sa rangée`, JSON.stringify(L.R.map((r) => r.offre)));
+        dit(L.R.some((r) => r.offre && r.offreVue), `${nom} L5 : l’offre en attente est repérable sur sa rangée (étiquette teintée)`, JSON.stringify(L.R.map((r) => [r.offre, r.offreVue])));
         dit(L.R.every((r) => r.h <= 84), `${nom} L6 : rangées ≤ 84 px`, JSON.stringify(L.R.map((r) => r.h)));
         dit(L.outilsSticky === 'sticky' && L.recherche, `${nom} L7 : recherche et filtres collants`, JSON.stringify([L.outilsSticky, L.recherche]));
         if (mobile) dit(L.top0 != null && L.top0 <= L.vh / 2 && L.visibles >= 6, `${nom} L8 : 1re rangée dans la moitié haute, ≥ 6 rangées visibles`, JSON.stringify([L.top0, L.visibles]));
@@ -223,7 +228,7 @@ const titresCoupes = () => [...document.querySelectorAll('h1, .n-titre, [data-ti
       dit(Cv && Cv.offre, `${nom} C3 : l’offre en carte`);
       dit(Cv && Cv.puces <= 2, `${nom} C4 : au plus 2 puces`, Cv && Cv.puces);
       if (!mobile) {
-        const O = await pg.evaluate(() => { const l = document.querySelector('[data-fils-tous] [data-fils-liste]') || document.querySelector('[data-fils-tous]'); const c = document.querySelector('.vrm-chat-panel'); if (!l || !c) return null; const a = l.getBoundingClientRect(), b = c.getBoundingClientRect(); return { lw: Math.round(a.width), cote: b.left >= a.right - 2, cw: Math.round(b.width) }; });
+        const O = await pg.evaluate(() => { const l = document.querySelector('[data-fils-tous] .vrm-inbox-column'); const c = document.querySelector('.vrm-chat-panel'); if (!l || !c) return null; const a = l.getBoundingClientRect(), b = c.getBoundingClientRect(); return { lw: Math.round(a.width), cote: b.left >= a.right - 2, cw: Math.round(b.width) }; });
         dit(O && O.cote && O.lw >= 300 && O.lw <= 460, `${nom} O1 : deux volets côte à côte, liste 300–460 px`, JSON.stringify(O));
       } else {
         // Le clavier : la fenêtre visible se réduit (Chrome sur Android : resizes-content) ⇒ le champ reste au-dessus.
