@@ -50,7 +50,7 @@
   }
   var L = langueDepart(), offre = 'p2', ouvertA = Date.now();
   function $(id) { return document.getElementById(id); }
-  function euros(v) { try { return new Intl.NumberFormat(L, { style: 'currency', currency: 'EUR', maximumFractionDigits: v >= 100 ? 0 : 2 }).format(v); } catch (e) { return Math.round(v) + ' €'; } }
+  function euros(v) { try { return new Intl.NumberFormat(L, { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v); } catch (e) { return Math.round(v) + ' €'; } }
   function taux(n) { return n >= REGLES.palier2.actifs ? REGLES.palier2.pourcent : n >= REGLES.palier1.actifs ? REGLES.palier1.pourcent : REGLES.pourcent; }
   function calculer() {
     var n = Number($('clients').value) || 0, prix = OFFRES.filter(function (o) { return o.cle === offre; })[0].prix;

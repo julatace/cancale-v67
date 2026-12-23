@@ -159,7 +159,7 @@ async function proprietaire(nav, W, theme) {
 
 async function createurs(nav, W) {
   const s = http.createServer((q, r) => {
-    const f = q.url.split('?')[0] === '/' ? '/createurs.html' : q.url.split('?')[0];
+    let f = q.url.split('?')[0]; if (f === '/') f = '/createurs.html'; else if (!path.extname(f)) f += '.html';   // comme vercel.json (/createurs → /createurs.html)
     const p = path.join(PUBLIC, f); if (!p.startsWith(PUBLIC) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); }
     r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p));
   });
