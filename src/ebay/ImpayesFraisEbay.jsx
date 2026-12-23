@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { tr, monnaie, date as dateTr } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Bouton } from '../natif/index.js';
+import { useCalculsOuverts } from '../abonnement/ChiffreFerme.jsx';   // (23 déc., lot ebay-gestion) les sommes du mois : Tout VRM
 import { listeImpayes, bilanFrais, csvFrais, moisParis } from '../../api/_lib/ebay-impayes-frais.js';
 
 const eur = (v) => (Number.isFinite(v) ? monnaie(v, 'EUR') : '—');
@@ -96,6 +97,8 @@ export function FraisEbay({ compte = 'principal', pseudo = '', plusieurs = false
   const mois = useMemo(() => moisRecents(maintenant), [maintenant]);
   const [choix, setChoix] = useState(mois[0]);
   const [lu, setLu] = useState(undefined);
+  // (23 déc., grille de Julien) 9,99 € = chaque vente en détail, SANS la somme du mois (ni dans l'écran ni dans le CSV) ; Tout VRM l'ouvre.
+  const sommes = useCalculsOuverts();
   const lire = useCallback(async () => {
     setLu(undefined);
     try { setLu(await appelerEbay('fraisventes', { ...corpsCompte(compte), mois: choix }, headers)); }
@@ -108,7 +111,7 @@ export function FraisEbay({ compte = 'principal', pseudo = '', plusieurs = false
     if (!b) return;
     const texte = csvFrais(b, {
       entetes: [tr('eif.frais.csv.date'), tr('eif.frais.csv.commande'), tr('eif.frais.paye'), tr('eif.frais.fvf'), tr('eif.frais.fixe'), tr('eif.frais.pub'), tr('eif.frais.autres'), tr('eif.frais.recu'), tr('eif.frais.csv.devise'), tr('eif.frais.csv.raison')],
-      raison: raisonTexte, total: tr('eif.frais.csv.total'),
+      raison: raisonTexte, total: tr('eif.frais.csv.total'), sansTotal: !sommes,
       dateTexte: (t) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date(t)),
     });
     telecharger(`ebay-frais-${compte === 'principal' ? '' : compte + '-'}${choix}.csv`, texte);
@@ -128,7 +131,8 @@ export function FraisEbay({ compte = 'principal', pseudo = '', plusieurs = false
         {etat === 'panne' ? <Rangee titre={tr('eif.frais.panne')} sousTitre={(lu && lu.error) || ''} sousLignes={2}
           fin={<Bouton variante="teinte" ajuste onClick={lire} attrs={{ 'data-eif-reessayer': '' }}>{tr('eif.frais.reessayer')}</Bouton>}/> : null}
         {etat === 'vide' ? <Rangee titre={tr('eif.frais.aucune')} attrs={{ 'data-eif-vide': '' }}/> : null}
-        {etat === 'lu' ? <Rangee titre={tr('eif.frais.recu.mois')} sousTitre={tr('eif.frais.couverture', { n: b.n, sur: b.sur })}
+        {etat === 'lu' && !sommes ? <Rangee titre={tr('eif.frais.recu.mois')} sousTitre={tr('eif.frais.couverture', { n: b.n, sur: b.sur })} valeur="—" attrs={{ 'data-eif-total': 'ferme', 'data-ebg-sommes-fermees': 'frais' }} pied={tr('ebg.sommesFermees')}/> : null}
+        {etat === 'lu' && sommes ? <Rangee titre={tr('eif.frais.recu.mois')} sousTitre={tr('eif.frais.couverture', { n: b.n, sur: b.sur })}
           valeur={eur(b.totaux.recu)} valeurForte attrs={{ 'data-eif-total': b.totaux.recu.toFixed(2), 'data-eif-n': b.n, 'data-eif-sur': b.sur }}
           pied={<Detail l={b.totaux}/>}/> : null}
         {etat === 'lu' ? b.comptees.map((l) => (

@@ -60,6 +60,7 @@ import ecran_automatismes_clairs from './fr/automatismesClairs.js';   // (13 dé
 import ecran_robot_ia from './fr/robotIA.js';   // (22 déc., robot-ia) le robot, visage de l'IA
 import ecran_ext_pratique from './fr/extPratique.js';   // (23 déc., ext. 5.775) l’extension pratique
 import reponses_ia from './fr/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
+import ia_en_ligne from './fr/iaEnLigne.js';   // (23 déc.) libellés de l'IA en ligne, hors des textes de résultats
 import ecran_fete_vente from './fr/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './fr/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
 import ecran_une_verite from './fr/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
@@ -395,6 +396,8 @@ import ecran_gestes_23dec from './fr/gestes23dec.js';   // (23 déc., ext. 5.778
 import ecran_retraits22 from './fr/retraits22.js';
 import ecran_ia_cinq from './fr/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
 import ecran_lancement23 from './fr/lancement23.js';   // (23 déc., lancement)
+import ecran_ebayErreurs from './fr/ebayErreurs.js';   // (23 déc., ebay-gestion) erreurs eBay en clair
+import ecran_ebayGerer from './fr/ebayGerer.js';   // (23 déc., ebay-gestion) eBay → Gérer
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3061,6 +3064,7 @@ export default {
   ...ecran_lots_achetes,
   ...ecran_automatismes_clairs,
   ...reponses_ia,
+  ...ia_en_ligne,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
@@ -3111,6 +3115,7 @@ export default {
   ...ecran_parametresPropres,
   ...ecran_automatismes_clairs,
   ...reponses_ia,
+  ...ia_en_ligne,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
   ...ecran_affiliation,
@@ -3137,4 +3142,6 @@ export default {
   ...ecran_conseils,
   ...ecran_concurrents,
   ...ecran_gestes_23dec,
+  ...ecran_ebayErreurs,
+  ...ecran_ebayGerer,
 };

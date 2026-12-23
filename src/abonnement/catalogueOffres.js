@@ -21,7 +21,7 @@
 //  ⚠️ Aucune ligne ne s'appelle « Kops » ni « Extension » (audit-offres-detail) : on dit ce que ça FAIT.
 //  Pur : aucun React, aucune lecture.
 // ════════════════════════════════════════════════════════════════════════════
-import { droitsDuPlan, offreOuvre, iaPermise, LIMITES_OFFRES, OFFRES_VENDUES, IA_EN_LIGNE } from '../../api/_lib/plan-regle.js';
+import { droitsDuPlan, offreOuvre, iaPermise, droitsIa, LIMITES_OFFRES, OFFRES_VENDUES } from '../../api/_lib/plan-regle.js';
 
 export { OFFRES_VENDUES };
 
@@ -57,7 +57,9 @@ export const DROITS = Object.freeze({
   statistiques: (p) => droitsDuPlan(p).statistiques === true,
   export: (p) => droitsDuPlan(p).export === true,
   ia: (p) => iaPermise(p),
-  iaEnLigne: (p) => (iaPermise(p) && IA_EN_LIGNE[p] ? Object.freeze({ annonces: IA_EN_LIGNE[p].annonces, reponses: IA_EN_LIGNE[p].reponses }) : false),
+  // L'IA en ligne de l'offre : la porte UNIQUE `droitsIa` (audit-ia-offre-unique §6), jouée pour un abonnement PAYÉ de ce plan
+  // (la vitrine dit ce que l'offre donne une fois payée ; l'ancien `solo` n'a aucun crédit, comme au serveur).
+  iaEnLigne: (p) => { const d = droitsIa({ abonnement: { plan: p, statut: 'active', fin_periode: '9999-12-31T00:00:00Z' } }); return d.annonces > 0 ? Object.freeze({ annonces: d.annonces, reponses: d.reponses }) : false; },
   crm: (p) => droitsDuPlan(p).crm === true,
   plusieurs: (p) => offreOuvre(p, 'plusieursPlateformes'),
 });

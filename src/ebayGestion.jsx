@@ -47,6 +47,7 @@ import ModelesReponse from './crm/ModelesReponse.jsx';
 import { tr } from './i18n/index.js';
 // (9 déc., ebay-fiche-texte) Les réponses remplies avec les infos certaines de CETTE paire ; un toucher remplit, rien ne part seul.
 const ReponsesQuestion = lazySur(() => import('./ebay/ReponsesQuestion.jsx'));
+const QuestionGestes = lazySur(() => import('./ebay/gerer/QuestionGestes.jsx'));   // (23 déc., lot ebay-gestion) points 27, 29, 18
 // (22 déc., ebay-plus-22dec) Les réponses rapides de Vinted (mesures, envoi groupé…), la MÊME règle et les MÊMES modèles
 // (`vrm_reponses_rapides`, src/ReponsesRapidesApp.jsx), comme Leboncoin et Vestiaire : les mêmes gestes sur chaque site.
 const ReponsesRapidesEbay = lazySur(() => import('./ebay/ReponsesRapidesEbay.jsx'));
@@ -221,6 +222,8 @@ export function EbayMessages({compte='principal',owner,cible,onClearCible,header
      <RapidesConv liste={rapides()} onChoisir={modifierBody} desactive={busy}/>
      <ComposeConv site="ebay" valeur={body} onChange={v=>modifierBody(String(v).slice(0,2000))} onEnvoyer={envoyer} etiquette="Réponse au message eBay" libelleEnvoyer="Envoyer la réponse" placeholder={tr('td.ecrisReponse')}
       envoiBloque={busy || resultatIncertain.value || !body.trim() || !selected.itemId || !estQuestion(selected)} enCours={busy} attrsChamp={{maxLength:2000}}/>
+     {/* (23 déc., lot ebay-gestion) Traduire SA réponse (sur l'appareil), répondre en public, proposer un prix : src/ebay/gerer/QuestionGestes.jsx. */}
+     <React.Suspense fallback={null}><QuestionGestes compte={compte} headers={headers} confirm={confirm} itemId={selected.itemId} messageId={selected.id} question={corpsLisible(selected.body || '')} reponse={body} onReponse={modifierBody} onEnvoye={(texte)=>{effacerBrouillonSiIdentique(owner,compte,selected.id,texte);setRows(p=>p?.map(x=>x.id===selected.id?{...x,responses:[...(x.responses || []),texte]}:x));setSelected(p=>p?.id===selected.id?{...p,responses:[...(p.responses || []),texte]}:p);setBody('');}}/></React.Suspense>
      {resultatIncertain.value && <div style={{fontSize:12,color:C.muted}}><p>Dernier envoi pas confirmé : relis l’échange avant de répondre.</p><button type="button" style={S.button} disabled={busy || !selected.itemId} onClick={relireEchange}>Relire l’échange</button></div>}
     </div> : selected.itemId ? <PiedSansEnvoi attrs={{'data-ebay-pas-question':selected.type || 'inconnu'}} lien={`https://www.ebay.fr/itm/${encodeURIComponent(selected.itemId)}`} texteLien="Ouvrir sur eBay ↗" raison="Pas une question d’acheteur : la réponse se fait sur eBay."><Erreur message={message}/>{selected.sender && !String(selected.sender).includes('*') && <button type="button" data-crm-ecrire-message="" style={{...S.button,minHeight:44}} onClick={()=>ouvrirFicheAcheteur({acheteur:selected.sender,compte,ecrire:{itemId:selected.itemId,article:selected.titre || ''}})}>{trEbt('crm.fiche.ecrire',{acheteur:selected.sender})}</button>}</PiedSansEnvoi>
     : <PiedSansEnvoi lien="https://www.ebay.fr/" texteLien="Ouvrir eBay ↗" raison="Cet échange n’a pas d’annonce identifiée : VRM ne peut pas y répondre d’ici. Le contact des acheteurs d’une commande reste disponible dans Ventes."><Erreur message={message}/></PiedSansEnvoi>}

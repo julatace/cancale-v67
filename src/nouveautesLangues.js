@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-gerer': {
+    en: ['eBay: manage everything in one place', 'Offers, auto-decline at minimum, tracking, shop, log.'],
+    es: ['eBay: gestionarlo todo en un sitio', 'Ofertas, rechazo al mínimo, seguimiento, tienda, registro.'],
+    it: ['eBay: gestisci tutto in un posto', 'Offerte, rifiuto al minimo, tracciamento, negozio, registro.'],
+    de: ['eBay: alles an einem Ort verwalten', 'Angebote, Ablehnung beim Mindestpreis, Sendungen, Shop, Protokoll.'],
+  },
   'publier-deux-sites': {
     en: ['Publish on Vinted and eBay together', 'Two columns; each site goes on its own.'],
     es: ['Publica en Vinted y eBay a la vez', 'Dos columnas; cada sitio va por su cuenta.'],

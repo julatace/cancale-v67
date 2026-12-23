@@ -1161,6 +1161,7 @@ const SanteEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => (
 const ChiffresEbay = aLaDemande(() => import('./ebay/ChiffresEbay.jsx'));
 // (22 déc., lot ebay-stats) eBay › Statistiques : vue d'ensemble, trafic, ventes, argent, stock, acheteurs, service, offres, Vinted/eBay.
 const StatsEbay = aLaDemande(() => import('./ebay/stats/StatsEbay.jsx'));
+const GererEbay = aLaDemande(() => import('./ebay/gerer/GererEbay.jsx'));   // (23 déc., lot ebay-gestion) eBay → Gérer
 // (28 nov., lot ebay-automatismes) eBay › Automatismes : baisse, offres, paliers, remise en vente, prix ajusté, masse, similaire.
 const AutomatismesEbay = aLaDemande(() => import('./ebay/AutomatismesEbay.jsx'));
 // (9 déc., lot espace-ebay) L'ONGLET eBAY : tout eBay au même endroit (src/ecrans/EspaceEbay.jsx), à la demande. Ses rubriques
@@ -37798,6 +37799,12 @@ function AppCoeur() {
           {/* (22 déc., lot ebay-stats) Tous les comptes ; le filtre de compte, de site et de catégorie est dans l'écran. */}
           {sec==='stats'&&!calculsCoque&&<EcranCalculsFerme ecran="ebay-stats"/>}
           {sec==='stats'&&calculsCoque&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('gp.pasSu')}</LignePanne></div>:<StatsEbay cmdTous={ebayCmdTous} comptes={comptesEbay} headers={enTeteSession} achatDe={achatPubEbay} onAller={allerSec} onReconnecter={allerComptesEbay}/>)}
+          {/* (23 déc., lot ebay-gestion) eBay → GÉRER, par compte : prix et offres, ventes et envois, messages, compte et boutique ;
+              les analyses du bas restent fermées sans l'offre Tout VRM (`calculsCoque`, le serveur le refuse aussi). */}
+          {sec==='gerer'&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('v4.panneLecture')}</LignePanne></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{
+            const c=(comptesEbay||[]).find((x)=>x.ref===ref);
+            return <GererEbay key={'ge-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} calculs={!!calculsCoque} depsFacture={DEPS_FACTURE} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>;
+          }}</EbayActionCompte>)}
           {/* (9 déc., lot ebay-chiffres) Tous les comptes eBay (le CA déclaré les compte tous) ; la calculette « où vendre » est celle de la fiche. */}
           {sec==='chiffres'&&!calculsCoque&&<EcranCalculsFerme ecran="ebay-chiffres"/>}
           {sec==='chiffres'&&calculsCoque&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('gp.pasSu')}</LignePanne></div>:<ChiffresEbay cmdTous={ebayCmdTous} releveDabord={!!opts.aller} ouVendre={opts.aller?null:<OuVendreCoque annonces={[]} comptes={vintedAccounts} ebay={ebayCommandes} vc={ventesVcCoque} sansTitre/>}/>)}
