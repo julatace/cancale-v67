@@ -75,7 +75,19 @@ d'extension à inventer). La branche part donc de `origin/claude/vinted-ebay-arc
     fusionné ici) ; l'arc (`useArcPublication`) part de la vignette vers la pastille de l'autre site à `vrm:publication-lancee` ;
   - le « + » d'un espace prépare l'article pour CE site (`choixDansEspace`, src/atelier/publier.js ; audit-relie R6–R7) ;
   - Menu « Sites » : un site ouvre SON espace (`ouvrirOnglet` passe par `allerEspace`).
-- Étape 5 : un banc par ligne du tableau — à faire.
+- Bancs, 2e et 3e passes (dessin actuel) — trouvé et corrigé :
+  - le rond flottant inconnu d'eBay · Offres = « Retrouver un colis » (`data-scan-retrouver-bouton`) + la loupe des colis de Ventes :
+    dans l'espace eBay, seulement sur Commandes ;
+  - lien profond (`?tab=plat_ebay&section=offres`) : « ‹ » revenait au même espace (l'entrée d'origine passait pour le niveau 1) ;
+  - premier chargement sur un appareil (aucun souvenir `vrm_barre_sites`) : la barre et la colonne du niveau 1 tiennent leur place
+    sans montrer leurs onglets tant que les sites ne sont pas lus (12 s au plus), la place de la tête d'espace est tenue (inerte,
+    invisible) sur un écran d'espace ; `auMoins` (sites déjà prouvés) ouvre l'espace plus tôt ;
+  - zone sûre du haut : une fois (la tête de l'espace), drapeau racine `data-vrm-espace` ;
+  - Messages posé dans SA barre (`vrm_barres`) : sans rond de retour (`placeDeBarre` lit la barre de la page) ;
+  - dans un espace, pas de 2e bandeau « logo · nom · Tous les sites » (`vueSiteIci`).
+- Rouges d'avant ce lot (identiques sur main, non touchés) : natif-coque K2 (v4.css lit `env()` en direct : la zone sûre simulée du banc
+  ne s'applique pas) et K3 (`.n-barre-centre` absent de la tête v4) ; audit-onglets-d C3.
+- Étape 5 : bancs E1–E11 de `navigation-sites` (une ligne du tableau chacun) + audits ; à compléter si une ligne manque.
 
 ## Bancs d'avant qui jugent la règle du 19 déc. (à adapter, la décision a changé)
 `barre-sites-prouves` (S1 « la barre est toujours Aujourd'hui · Annonces · Ventes · Achats · Argent »), `onglets-choix`, `onglets-v3`,
