@@ -28,7 +28,7 @@ const ITEMS = [
   ann(9206, 'New Balance 550 gris taille 44', 2),
 ];
 // La description lue sur la page (`vinted_item_details`) : seule 9204 porte son N° à la fin.
-const DETAILS = { 9204: { description: 'Très bon état, pointure 43, 45 €.\nEnvoi rapide.\nN° 21', photos: [] }, 9205: { description: 'Très bon état, pointure 42.', photos: [] } };
+const DETAILS = { 9204: { description: 'Très bon état, pointure 43.\nEnvoi rapide.', photos: [] }, 9205: { description: 'Très bon état, pointure 42.', photos: [] } };
 const MAIN = (extra = {}) => ({
   vinted_annonce_numeros: {
   },
@@ -160,6 +160,8 @@ async function motif(b, largeur, sombre) {
     await attendre(() => !!(base.main && base.main.vrm_numero_ecrit && base.main.vrm_numero_ecrit.motif), 10000);
     const mo = base.main && base.main.vrm_numero_ecrit && base.main.vrm_numero_ecrit.motif;
     dit(mo && mo.type === 'apresTiret' && base.main.vrm_numero_ecrit.actif === true, `${tag} : « Utiliser cette règle » l'enregistre au nuage (vrm_numero_ecrit.motif)`, JSON.stringify(mo || null));
+    const cadre = await pg.evaluate(() => { const e = document.querySelector('[data-motif-numero]'); if (!e) return null; const r = e.getBoundingClientRect(); const d = [...e.querySelectorAll('[data-motif-choix]')].map((x) => x.getBoundingClientRect()); return { g: r.left, dr: r.right, w: window.innerWidth, choix: d.every((x) => x.left >= r.left - 1 && x.right <= r.right + 1) }; });
+    dit(cadre && cadre.g >= 0 && cadre.dr <= cadre.w + 1 && cadre.choix, `${tag} : la règle tient dans l'écran (rien décalé de côté, les trois choix visibles)`, JSON.stringify(cadre));
     const h = await pg.evaluate(() => { const e = document.querySelector('[data-motif-choix="prefixe"]'); return e ? e.getBoundingClientRect().height : 0; });
     dit(h >= 43.5, `${tag} : chaque choix fait au moins 44 px`, String(h));
     dit(await pasDeCote(pg), `${tag} : aucune page qui défile de côté`);
