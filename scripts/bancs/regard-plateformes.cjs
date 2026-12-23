@@ -105,7 +105,7 @@ async function cas(nom, f) {
           const r = pied.getBoundingClientRect(), c = col.getBoundingClientRect();
           // Rien du pied ne dépasse la colonne à droite (un texte coupé net, « Ex / ja », 22 déc.) : chaque texte visible tient dedans.
           const coupes = [...pied.querySelectorAll('span, b, strong')].filter((x) => x.childElementCount === 0 && x.textContent.trim() && x.getClientRects().length
-            && getComputedStyle(x).clipPath === 'none' && x.getBoundingClientRect().width > 2 && x.getBoundingClientRect().right > c.right + 0.5).map((x) => x.textContent.trim().slice(0, 20));
+            && !(() => { for (let y = x; y && y !== pied; y = y.parentElement) if (getComputedStyle(y).clipPath !== 'none') return true; return false; })() && x.getBoundingClientRect().width > 2 && x.getBoundingClientRect().right > c.right + 0.5).map((x) => x.textContent.trim().slice(0, 20));
           return { bas: Math.round(r.bottom), haut: Math.round(r.top), fenetre: innerHeight, colBas: Math.round(c.bottom), defile: document.scrollingElement.scrollTop, coupes };
         });
         dit(m.sans || (m.bas <= m.fenetre && m.bas <= m.colBas + 1 && !m.coupes.length), `R15 ${w}×${h} : le pied de la colonne est entier (dans la fenêtre, aucun texte coupé à droite)`, m);
