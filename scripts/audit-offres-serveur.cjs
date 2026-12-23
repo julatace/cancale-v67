@@ -425,11 +425,15 @@ const req = ({ mode, jwt, corps }) => {
     const r8 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'solo', plateforme: 'leboncoin' });
     const r8b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'gratuit' });
     dit(r8.code === 400 && r8b.code === 400 && !base.essais[T], 'pas d’essai sur l’ancienne offre « Une plateforme » (plus vendue) ni sur le Gratuit', `${r8.code} · ${r8b.code}`);
-    const r7e = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'extension', plateforme: 'ebay' });   // eBay pas encore ouvert aux clients
+    // (23 déc., merge du train eBay) Ces règles tournent sur la COPIE où les quatre plateformes sont ouvertes : un choix hors
+    // liste est refusé ici ; eBay FERMÉ à l'essai est jugé sur l'ARBRE RÉEL juste après (PLATEFORMES_EXTENSION = ['vinted']).
+    const r7e = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'extension', plateforme: 'depop' });
+    const PR = await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-regle.js'));
+    dit(JSON.stringify(PR.PLATEFORMES_EXTENSION) === JSON.stringify(['vinted']), 'arbre réel : l’essai à 9,99 / 19,99 € ne propose que Vinted (eBay « Bientôt », refusé)', JSON.stringify(PR.PLATEFORMES_EXTENSION));
     const r7 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'extension', plateforme: 'vinted' });
     const pT = await permis('aa.bb.T', 'auto', 'vinted'), pTe = await permis('aa.bb.T', 'auto', 'ebay'), pTia = await permis('aa.bb.T', 'ia', 'vinted');
     dit(r7e.code === 400 && r7.code === 200 && base.essais[T] && base.essais[T].plan === 'extension' && base.essais[T].plateforme === 'vinted' && pT.code === 200 && pT.corps.plan === 'extension' && pTe.code === 403,
-      '(17 h 53) l’offre à 10 € A son essai de 3 jours sans carte, sur SA plateforme (Vinted ; eBay refusé, pas ouvert)', JSON.stringify([r7e.code, r7.code, base.essais[T], pT.code, pTe.code, pTia.code]));
+      '(17 h 53) l’offre à 9,99 € A son essai de 3 jours sans carte, sur SA plateforme (Vinted ; plateforme hors liste refusée)', JSON.stringify([r7e.code, r7.code, base.essais[T], pT.code, pTe.code, pTia.code]));
     // UN essai par compte, TOUTES offres confondues : après 10 €, ni 20 € ni 25 € ; e-mail ou compte Vinted déjà marqués : refusé.
     const r7b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' }), r7c = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'illimite' });
     dit(r7b.code === 409 && r7c.code === 409 && r7b.corps.raison === 'essai-utilise' && base.essais[T].plan === 'extension', 'un second essai (autre offre, même compte) : refusé, le premier reste', `${r7b.code} · ${r7c.code}`);
