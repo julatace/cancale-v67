@@ -1245,7 +1245,7 @@ import { sitesUtilises } from "./sitesUtilises.js";   // (19 déc.) les sites pr
 import { sitesEspaces, CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe, poserContexteOnglets, ONGLETS_DEFAUT, annoncerSiteEnCours, poserSiteEnCours, suivreSiteEnCours, siteAllumePour, useSiteEnCours } from "./ongletsChoix.js";
 // ⚠️⚠️ (23 déc., navigation « comme Boursorama » — Julien : « Vas-y, c'est incroyable ») LES ESPACES DE SITE : la règle (src/navigation/espaces.js),
 // le dessin (src/navigation/EspaceUI.jsx), les lecteurs (src/navigation/hooks.js), les réglages par site (src/navigation/reglagesSites.js).
-import { espaceCourant, poserEspacePage, annoncerEspacePage, ongletMessagesVisible, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES } from "./navigation/espaces.js";
+import { espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, ongletMessagesVisible, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES } from "./navigation/espaces.js";
 import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord } from "./navigation/EspaceUI.jsx";
 import { useSitesN1, useBarres } from "./navigation/hooks.js";
 import { demanderReglagesSite } from "./navigation/reglagesSites.js";
@@ -19732,7 +19732,8 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
   // deux ou plus (src/ongletsChoix.js `sitesEspaces`) ; un seul site ⇒ aucun groupe, tout est global. La barre du bas n'en porte jamais
   // (Argent y reste, audit de design §1.4). Téléphone : en tête du Menu (« Plus ») ; ordinateur : sous la tête de la colonne.
   // L'icône : la tuile de logo partagée (src/natif/LogoSite.jsx), 18 px.
-  const groupeSites = (() => { const t = sitesEspaces().map((id) => { const x = tuileOnglet(id); return x ? { ...x, icone: <Natif.LogoSite site={id} taille={18}/>, attrs: { ...x.attrs, 'data-groupe-sites': id } } : null; }).filter(Boolean); return t.length ? [{ titre: tr('onglets.sites.groupe'), cle: 'sites', tuiles: t }] : []; })();
+  // (23 déc., navigation « comme Boursorama ») Un site déjà dans SA barre du niveau 1 n'est pas répété ici (rien en double).
+  const groupeSites = (() => { const t = sitesEspaces().filter((id) => !lireEspacePage().ids.includes(id)).map((id) => { const x = tuileOnglet(id); return x ? { ...x, icone: <Natif.LogoSite site={id} taille={18}/>, attrs: { ...x.attrs, 'data-groupe-sites': id } } : null; }).filter(Boolean); return t.length ? [{ titre: tr('onglets.sites.groupe'), cle: 'sites', tuiles: t }] : []; })();
   // ⚠️ (1er déc., nav-favoris — Julien : « enlève les notifications, ça sert à rien, ça doit être favoris ») L'entrée
   // « Notifications » est RETIRÉE du menu et de la barre latérale ; « Favoris » prend SA place, dans Gestion (téléphone et
   // ordinateur), et ouvre ce qu'ouvrait « Messages aux favoris » (le panneau de l'extension, page favoris) — une seule entrée,
@@ -33752,6 +33753,9 @@ function AppCoeur() {
   };
   NAV_ESPACE.plus = () => setPlusEspOuvert(true);
   useGlisserBord(!ordi && !!espace, retourNiveau1);
+  // L'écran d'un site d'avant (`espace_<site>` : un lien, une notification, le groupe « Sites ») ouvre l'ESPACE de ce site sur son onglet
+  // d'entrée — jamais une page de plus. Un site non prouvé garde l'écran d'avant (rien n'est promis sans preuve).
+  React.useEffect(() => { const m = /^espace_(vinted|ebay|leboncoin|vestiaire)$/.exec(tab); if (m && sitesNiveau1(sitesN1).includes(m[1])) NAV_ESPACE.aller(m[1], ''); }, [tab, (sitesN1 || []).join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
   const histoRef=React.useRef({ tab, sub:platSub, depuisRetour:false, minuteur:0, init:false });
   const retourScanRef=React.useRef(null);   // (4 déc., A4) l'écran d'où le scanner a été ouvert, quand il a passé la coque à Ventes
   histoRef.current.tab=tab; histoRef.current.sub=platSub; _histoOnglet.tab=tab; _histoOnglet.sub=platSub;
