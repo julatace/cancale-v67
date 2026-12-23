@@ -800,6 +800,16 @@ function vrmVerifVisible(sel) {
   .grp5 + .grp5, .par5 > .detail { margin-top: 18px; }
   .grp5 h3 { margin: 8px 0 4px; font: 600 13px/18px -apple-system, Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .02em; color: var(--n-encre-2); }
   .note5 { margin: 0 0 4px; font: 400 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .aide6-ch { display: grid; gap: 6px; margin: 4px 0 8px; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
+  .aide6-ch input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: 400 16px/22px -apple-system, Inter, system-ui, sans-serif; }
+  .aide6-ch input:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .aide6-l { display: flex; flex-direction: column; border-block: .5px solid var(--n-trait); }
+  .aide6-q { border-bottom: .5px solid var(--n-trait); }
+  .aide6-q:last-child { border-bottom: 0; }
+  .aide6-q summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
+  .aide6-q summary:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .aide6-q p { margin: 0 0 12px; font: 400 15px/21px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .aide6-delai { margin: 12px 0 4px; font: 400 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
   .rg5 { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--n-encre); text-decoration: none; font: 400 17px/22px -apple-system, Inter, system-ui, sans-serif; border-top: .5px solid var(--n-trait); }
   .rg5 i { color: var(--n-encre-2); font-style: normal; font-size: 22px; }
   .etapes5 { display: flex; gap: 6px; list-style: none; margin: 4px 16px 8px; padding: 0; counter-reset: e5; }
@@ -4953,6 +4963,33 @@ function vrmVerifVisible(sel) {
     g.mh = { charge: true };
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'heuresVente' }, (r) => { void chrome.runtime.lastError; if (geste6 !== g) return; g.mh = r && r.ok ? { lu: r.lu === true, r: r.r || null, seuil: Number(r.seuil) || 30 } : { lu: false, r: null, seuil: 30 }; rendre(); }); } catch (_) { g.mh = { lu: false, r: null, seuil: 30 }; }
   }
+  // ══ 23 déc. (5.777, `aidepanneau` — idée 8 de « Les 8 ») L'AIDE, HORS LIGNE ═══════════════════════════════════════════
+  //  Paramètres → L'extension → Aide : les questions (« Pourquoi elle s'est arrêtée ? », « Captcha », « Plafonds »…), écrites
+  //  d'après le vrai comportement du code, la recherche, « Réponse sous 24 h » et Discord s'il existe. Les textes et la
+  //  recherche sont la COPIE de src/aideExtension/ (vrm-ui.js `aideExt`, refabriquée par scripts/audit-ext-conseils.cjs).
+  //  La recherche filtre la page sur place (aucun rendu : le champ garde sa saisie) ; rien n'est chargé, rien n'est envoyé.
+  let aide6Q = '';
+  function aide6Filtrer(racineAide) {
+    const A = (window.VRM_UI && window.VRM_UI.aideExt) ? window.VRM_UI.aideExt() : null;
+    if (!A || !racineAide) return;
+    const vues = A.chercher(A.entrees, aide6Q).map((x) => x.id);
+    const liste = racineAide.querySelector('[data-aide6-liste]');
+    racineAide.querySelectorAll('[data-aide6-q]').forEach((d) => { const k = vues.indexOf(d.getAttribute('data-aide6-q')); d.hidden = k < 0; d.style.order = String(k < 0 ? 999 : k); });
+    const vide = racineAide.querySelector('[data-aide6-vide]'); if (vide) vide.hidden = vues.length > 0;
+    if (liste) liste.setAttribute('data-aide6-n', String(vues.length));
+  }
+  function aideHtml6() {
+    const A = (window.VRM_UI && window.VRM_UI.aideExt) ? window.VRM_UI.aideExt() : null;
+    if (!A) return '';
+    const vues = A.chercher(A.entrees, aide6Q).map((x) => x.id);
+    const q = A.entrees.map((x) => { const k = vues.indexOf(x.id); return `<details class="aide6-q" data-aide6-q="${esc(x.id)}"${k < 0 ? ' hidden' : ''} style="order:${k < 0 ? 999 : k}"><summary>${esc(x.q)}</summary><p>${esc(x.r)}</p></details>`; }).join('');
+    const discord = /^https:\/\/(?:discord\.gg|(?:www\.)?discord\.com)\//.test(A.discord || '') ? `<a class="rg5" href="${esc(A.discord)}" target="_blank" rel="noopener" data-aide6-discord><span>${esc(A.t.discord || '')}</span><i aria-hidden="true">›</i></a>` : '';
+    return `<section class="grp5 aide6" data-aide6><h3>${esc(A.t.lib || '')}</h3>
+      <label class="aide6-ch"><span>${esc(A.t.chercher || '')}</span><input type="search" data-aide6-chercher value="${esc(aide6Q)}" placeholder="${esc(A.t.exemple || '')}" enterkeyhint="search" autocomplete="off"></label>
+      <div class="aide6-l" data-aide6-liste data-aide6-n="${vues.length}">${q}</div>
+      <p class="note5" data-aide6-vide${vues.length ? ' hidden' : ''}>${esc(A.t.vide || '')}</p>
+      <p class="aide6-delai" data-aide6-delai="${Number(A.delai) || ''}"><b>${esc(String(A.t.delai || '').replace('{h}', String(A.delai)))}</b></p>${discord}</section>`;
+  }
   function mhLigne6(g) {
     if (!g.mh) { mhCharger6(g); return ''; }
     if (g.mh.charge) return '';
@@ -8956,6 +8993,7 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-auto-sw]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-auto-sw'); if (autoChoisie !== id) { autoChoisie = id; bmBrouillon = {}; bmEtat = null; } autoDetail = true; }));
     racine.querySelectorAll('[data-par-retour]').forEach((b) => b.addEventListener('click', () => { ongletListe = 'parametres'; parSous = ''; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }));
     racine.querySelectorAll('[data-par-sous-b]').forEach((b) => b.addEventListener('click', () => { parSous = b.getAttribute('data-par-sous-b'); rendre(); }));
+    racine.querySelectorAll('[data-aide6-chercher]').forEach((ch) => ch.addEventListener('input', () => { aide6Q = String(ch.value || '').slice(0, 80); aide6Filtrer(ch.closest('[data-aide6]')); }));   // 5.777 (`aidepanneau`) : sur place, sans rendu
     racine.querySelectorAll('[data-auto-groupe]').forEach((b) => b.addEventListener('click', () => { autoGroupe = b.getAttribute('data-auto-groupe'); autoChoisie = ''; autoDetail = false; bmBrouillon = {}; bmConfirme = null; bmEtat = null; raConfirme = null; raEtat = null; ongletListe = 'automatisations'; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); }));
     racine.querySelectorAll('[data-auto-choix]').forEach((b) => b.addEventListener('click', () => { autoChoisie = b.getAttribute('data-auto-choix'); autoDetail = true; bmBrouillon = {}; bmConfirme = null; bmEtat = null; rendre(); }));
     const auR = racine.querySelector('[data-auto-retour]'); if (auR) auR.addEventListener('click', () => { autoDetail = false; rendre(); });
@@ -9640,7 +9678,7 @@ function vrmVerifVisible(sel) {
     const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? '<button class="lien" data-changer-vrm>Changer de compte VRM</button>' : '', v && v.connecte ? '<button class="lien" data-rapport>Envoyer un rapport</button>' : ''].join('') + '</div>');
     const parametres5 = grand5 ? parametresHtml6(e, [
       ['compte', [parSec6('vacances', vacancesHtml(e)), parSec6('cadence', cadenceHtml()), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
-      ['extension', [parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details'))]],
+      ['extension', [parSec6('aide', aideHtml6()), parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details'))]],
     ], connecte && e.toutArrete ? '<div class="outils"><button class="lien" data-tout-reprendre>Reprendre les gestes automatiques</button></div>' : '') : '';
     if (grand5) carte.setAttribute('data-grand', ''); else carte.removeAttribute('data-grand');
     const principal = connecte && e.plateforme === 'vinted' ? favorisFileHtml(e) : '';
