@@ -101,7 +101,7 @@ async function juger(racine) {
   dit(!par.E && !('E' in apart) && !par.F && !('F' in apart), 'M7 pas une vente (non payée, annulée) ⇒ ni comptée ni à part', Object.keys(par).concat(Object.keys(apart)));
   dit(rc && rc.total === 130.5 && rc.partiel === true && rc.frais === 19.5, 'M8 total 86,50 + 44 = 130,50 € « au moins » (3 à part), frais 19,50 €', rc && { total: rc.total, frais: rc.frais, partiel: rc.partiel });
   dit(E.recuParCommande(null, recu) === null && E.recuParCommande(cmd, null) === null, 'M9 commandes pas lues ⇒ null (l’écran garde sa lecture d’eBay), jamais 0');
-  dit(/const RECU_EBAY = Object\.freeze\(\{ de: \(o\) => montantRecuEbay\(o\)/.test(app) && /recu=\{opts\.aller\?RECU_EBAY:null\}/.test(app), 'M10 l’onglet passe LA règle de l’app (`montantRecuEbay`), aucune copie');
+  dit(/const RECU_EBAY = Object\.freeze\(\{ de: \(o\) => montantRecuEbay\(o\)/.test(app) && /recu=\{opts\.aller\?recuEbayDuCompte\(ref\):null\}/.test(app) && /if \(dev === 'EUR'\) return RECU_EBAY;/.test(app), 'M10 l’onglet passe LA règle de l’app (`montantRecuEbay`), aucune copie — un compte en euros garde RECU_EBAY (23 déc. : hors euro, `recuEbayEn`, égale en euros, audit-ebay-devise)');
 
   // ── E : §2.8, l'étiquette et le port ──
   const tab = (L('src/ecrans/EspaceEbay.jsx') || '').replace(/\/\/[^\n]*/g, '');

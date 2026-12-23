@@ -659,3 +659,6 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-unite, html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case .vrm-esc-info { white-space: normal !important; height: auto !important; min-height: 17px !important; text-overflow: clip !important; overflow: visible !important; overflow-wrap: anywhere !important; } }
 /* (20 déc.) …et la case grandit avec son texte au lieu de le rogner (le carré reste le minimum : avec `aspect-ratio`, `overflow: visible` laisse la hauteur suivre le contenu). */
 @media (max-width: 699px) { @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-case { overflow: visible !important; min-height: auto !important; } } }
+/* (23 déc., train 7) « Frais eBay par vente » : le sélecteur de mois (44 px au doigt) est rangé DANS l'en-tête, centré sur le
+   titre. La marge négative de `.n-groupe-action`, prévue pour un lien texte, le faisait mordre sur la carte du dessous à 390 px. */
+@layer vrm-v3 { html:root:root:root:root:root:root body .eif-frais .n-groupe-tete { align-items: center !important; } html:root:root:root:root:root:root body .eif-frais .n-groupe-action { margin: 0 !important; } }

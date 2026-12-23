@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'international-seuils-devises': {
+    en: ['Outside France: tax thresholds, pounds and dollars', 'Money → Declare: official thresholds; eBay in its currency.'],
+    es: ['Fuera de Francia: umbrales fiscales, libras y dólares', 'Dinero → Declarar: umbrales oficiales; eBay en su divisa.'],
+    it: ['Fuori dalla Francia: soglie fiscali, sterline e dollari', 'Soldi → Dichiarare: soglie ufficiali; eBay nella sua valuta.'],
+    de: ['Außerhalb Frankreichs: Steuergrenzen, Pfund und Dollar', 'Geld → Melden: offizielle Grenzen; eBay in seiner Währung.'],
+  },
   'design-partout-23dec': {
     en: ['Cleaner screens: nothing cut off', 'Money, Sales, Statistics, Today: aligned and readable.'],
     es: ['Pantallas más limpias: nada cortado', 'Dinero, Ventas, Estadísticas, Hoy: alineados y legibles.'],

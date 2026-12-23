@@ -7,9 +7,9 @@ import { captchaActif, etatCaptcha, abonnerCaptcha, monterWidget, MSG_CAPTCHA_ER
 import { CLE_PARRAIN, CODE_PARRAIN_RE } from '../abonnement/etatAbonnement.js';
 import { lireApercuParrain, codeParrainSaisi, etatCodeSaisi } from '../parrainage/parrainage.js';
 import { codePartenaireGarde } from '../partenaires/lien.js';
-import { langueNavigateur, LANGUES_COMPTE } from '../langueCompte.js';
+import { langueNavigateur, LANGUES_COMPTE, langueDesMails } from '../langueCompte.js';
 import { lazySur } from '../chargementSur.js';
-import { tr, langueCourante, localeCourante } from '../i18n/index.js';
+import { tr, langueCourante, localeCourante, langueChoisie, choixLangueOuvert } from '../i18n/index.js';
 import { CLE_PAYS, paysDevine, paysLu, paysOrdonnes, nomPays, valeurPays } from '../pays.js';   // (22 déc., international-22dec)
 import { noterLienDemande } from '../lienEmail.js';
 // (16 déc., securite-connexion) UNE règle du mot de passe (10 signes, lettres et chiffres, pas un des plus courants).
@@ -133,7 +133,9 @@ const authMagicLink = async (email) => {
 // ⟦← App.jsx #4⟧
 // (7 déc., fix-premiere-connexion) La langue des e-mails de compte = celle que l'écran AFFICHE (choisie dans le
 // sélecteur, ou celle du téléphone parmi les cinq) ; `langueNavigateur` ne rendait que 'fr'/'en'.
-const langueInscription = () => { let l = ''; try { l = langueCourante(); } catch (_) { l = ''; } return LANGUES_COMPTE.includes(l) ? l : langueNavigateur(); };
+// (23 déc., international-ebay) La règle `langueDesMails` : choix ouvert ⇒ la langue choisie / affichée ; choix fermé ⇒ celle du
+// navigateur (le français affiché par la fermeture n'est pas SON choix : un Italien reçoit ses e-mails en italien).
+const langueInscription = () => { let l = ''; try { l = langueCourante(); } catch (_) { l = ''; } let ch = null; try { ch = langueChoisie(); } catch (_) {} return langueDesMails({ ouvert: choixLangueOuvert(), choisie: ch, affichee: l }).langue; };
 const authSignUp  = async (email, password, prenom, pays = null, majeur = false, codeTape = '') => {
   // (8 nov.) `data.langue` : la langue des e-mails de compte (modèles Supabase).
   // (11 nov., sécurité) Le lien de confirmation ne s'ouvrira QUE dans ce navigateur (src/lienEmail.js).
@@ -196,6 +198,8 @@ function LiensLegaux() {
   return (
     <nav aria-label={tr('legal.documents')} style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:'4px 14px',marginTop:16,fontSize:12}}>
       {DOCS_LEGAUX.map(([h,t]) => <a key={h} href={h} target="_blank" rel="noopener" style={{color:C.muted,textDecoration:'none'}}>{t}</a>)}
+      {/* (23 déc., international-ebay) CGV, CGU… sont en français : hors du français, on le dit (traduit). */}
+      {langueCourante() !== 'fr' ? <small data-legal-fait-foi="" style={{flexBasis:'100%',textAlign:'center',color:C.muted}}>{tr('legal.francaisFaitFoi')}</small> : null}
     </nav>
   );
 }

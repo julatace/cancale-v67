@@ -100,7 +100,7 @@ import { bilanMoisVendeur, partBilan, prendrePartBilan, rendrePartBilan, ID_CHOI
 // (15 nov., lot argent-plus) Le bilan de fin de mois en NOTIFICATION, et les seuils de l'année (80 % puis 100 %).
 import { passeBilanMoisPush, passeSeuilsPush, ID_BILAN_PUSH, ID_SEUILS, MAIN_ARGENT } from './_lib/argent-passes.js';
 import { envoyerSmtp } from './_lib/smtp.js';
-import { passagePartenaires } from './_lib/partenaires-connect.js';   // (22 déc.) créateurs : premier mois, versements Connect
+import { passagePartenaires, mailPartenaire } from './_lib/partenaires-connect.js';   // (22 déc.) créateurs : premier mois, versements Connect
 import { listeAVerser } from './_lib/parrainage-gains.js';
 import { lireMentions } from './_lib/mentions-legales.js';
 // (5 nov.) « Compte Vinted pas relu » : la règle (api/_lib/comptes-a-relire.js).
@@ -2610,12 +2610,13 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (globales && !soir && !reveil) {
       try {
         partenairesPassage = await passagePartenaires({ maintenant: debutCron,
-          envoyerMail: async (owner, sujet, texte) => {
+          envoyerMail: async (owner, sujet, texte, quoi = null) => {
             const cfg = configurationRelances(process.env);
             if (!cfg.pret) return false;
             const adr = await adresseDuCompte(owner);
             if (!adr || adr.etat !== 'ok') return false;
-            const g = gabaritMail({ titre: sujet, paras: [texte], famille: 'compte' });
+            ({ sujet, texte } = mailPartenaire({ sujet, texte, quoi, langue: adr.langue }));
+            const g = gabaritMail({ titre: sujet, paras: [texte], famille: 'compte', langue: adr.langue });
             const v = await envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
               de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte: g.texte, html: g.html, entetes: { 'Auto-Submitted': 'auto-generated' } });
             return !!v && (v.issue === 'envoye' || v.issue === 'incertain');

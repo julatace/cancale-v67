@@ -117,6 +117,7 @@ export default {
   // ── legal
   "legal.cgu": "Nutzungsbedingungen",
   "legal.cgv": "AGB",
+  "legal.francaisFaitFoi": "Rechtliche Dokumente auf Französisch: Die französische Fassung ist maßgeblich.",
   "legal.confidentialite": "Datenschutz",
   "legal.cookies": "Cookies",
   "legal.confiance": "Was VRM tut — und niemals tut",

@@ -57,3 +57,20 @@ export const alignerLangueCompte = async ({ url, cle, jeton, uid, langue, fetche
   const w = await fetcher(`${url}/auth/v1/user`, { method: 'PUT', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { langue } }) }).catch(() => null);
   return w && w.ok ? 'pose' : 'pas-su';
 };
+
+// ════════════════════════════════════════════════════════════════════════════
+// (23 déc., international-ebay — Julien : « tous les mails doivent être envoyés dans la langue de l'utilisateur »)
+// LA LANGUE DES E-MAILS DU COMPTE, une règle : celle CHOISIE dans Paramètres → Langue quand le choix est ouvert ; sinon
+// celle du NAVIGATEUR (rangée à l'inscription, `user_metadata.langue`) ; inconnue ⇒ français.
+// Avant : à l'inscription et à chaque démarrage, VRM rangeait la langue AFFICHÉE ; le choix étant caché (18 déc., tout
+// s'affiche en français), un vendeur italien recevait ses e-mails en français. Le français affiché par la fermeture n'est
+// pas un choix de la personne : il ne réécrit plus la langue du compte.
+//   ouvert    `choixLangueOuvert()` (src/i18n) ;  choisie  `langueChoisie()` (`vrm_langue`, son choix explicite) ;
+//   affichee  `langueCourante()` ;                nav      le navigateur.
+// Rend { langue, aligner } : `aligner` = true seulement quand la langue vient d'un CHOIX (on peut réécrire le compte).
+// ════════════════════════════════════════════════════════════════════════════
+export function langueDesMails({ ouvert = false, choisie = null, affichee = null, nav } = {}) {
+  if (ouvert && LANGUES_COMPTE.includes(choisie)) return { langue: choisie, aligner: true, source: 'choisie' };
+  if (ouvert && LANGUES_COMPTE.includes(affichee)) return { langue: affichee, aligner: true, source: 'affichee' };
+  return { langue: langueNavigateur(nav), aligner: false, source: 'navigateur' };
+}

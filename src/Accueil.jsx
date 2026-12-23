@@ -527,6 +527,8 @@ export default function Accueil({ onEntrer }) {
               ? <a data-contact="" href={`mailto:${contactEmail()}`}>{tr('accueil.pied.contact')}</a>
               : <span data-contact="" data-contact-absent="">{tr('accueil.pied.contact')}{tr('commun.deuxPoints')}{CONTACT_A_VENIR}</span>}
           </nav>
+          {/* (23 déc., international-ebay) Les documents légaux sont en français : hors du français, on le dit (traduit). */}
+          {langue !== 'fr' ? <p className="petit" data-legal-fait-foi="">{tr('legal.francaisFaitFoi')}</p> : null}
           {/* (11 nov., lot traduction) La langue de la page : celle du navigateur par défaut, ou choisie ici. */}
           <ChoixLangue className="av-langue" />
         </div>
