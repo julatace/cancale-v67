@@ -398,6 +398,7 @@ import ecran_ia_cinq from './fr/iaCinq.js';   // (22 déc., ia-cinq-idees) forma
 import ecran_lancement23 from './fr/lancement23.js';   // (23 déc., lancement)
 import ecran_ebayErreurs from './fr/ebayErreurs.js';   // (23 déc., ebay-gestion) erreurs eBay en clair
 import ecran_ebayGerer from './fr/ebayGerer.js';   // (23 déc., ebay-gestion) eBay → Gérer
+import ecran_ebayFinitions from './fr/ebayFinitions.js';   // (23 déc., finitions-ebay) prévues pas publiées, feuilles de Gérer
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3144,4 +3145,5 @@ export default {
   ...ecran_gestes_23dec,
   ...ecran_ebayErreurs,
   ...ecran_ebayGerer,
+  ...ecran_ebayFinitions,
 };

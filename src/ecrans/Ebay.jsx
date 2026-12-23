@@ -29,6 +29,8 @@ import { observateursAnnonce } from '../ebay/espace.js';   // (9 déc., lot espa
 import { achatDuNumeroLu, STUDIO_BASE, chargerPublie, modifierCle, AUTH, Bouton, BoutonBordereau, C, ChipsModeles, CompteVente, CoutAchatVente, DEMANDE_EBAY_PAIRE, EBAY_SKIN, EXT_ATTENDUE, EbayCommande, FiltresVentes, Icon, KpiVentes, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, MOIS_COURTS, NUM_OK, PhotoVente, PhotoVinted, Pourquoi, SB_CONFLICT, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, SUPABASE_URL, ScreenHead, SheetShell, Skeleton, URL_ITEM_EBAY, _fichesEbayMemo, aExpedier, allerComptesEbay, appelEbay, askConfirm, caEbayPayees, centsR, cheminCatalogueVinted, clavierNum, cleNum, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, connexionExtensionVrm, corpsCompteEbay, dansVueEbay, descriptionDeFaits, descriptionEbayPropre, doublesVenteEbay, ebayTitre, enTeteSession, etatEnClair, etatRegleOffre, eurEbay, extSait, extractBrand, extractSize, familleArticle, fichesPourEbay, fmt, isCloudReady, jumellesParPhoto, lbcAnnoncesSession, lienEbay, lienItemEbay, lireEbayParCompte, lireEbayTous, lireFichesPage, lireObjet, lirePreuvesVenteVinted, lireReglesEbay, load, marcheEbayDeRef, marquerEbay, nomCompteEbay, numDeSkuEbay, numEbayLu, numLigneEbay, numerosDejaVendus, onCloudReady, onVmrExt, ouVenduesTexte, prixAchatDe, prixCompatibleRegle, raisonExtGlobale, regleEngage, reglesEngagees, resultatReviseEbay, retraitsEbayAutoPermis, save, sbAuth, seuilTropBas, signalerComptesEbay, siteCompteEbayTexte, skuEbayDe, texteReglesQuiRestent, toast, triNum, typeCompteEbayTexte, useEbayPaires, useEstProprietaire, useSansSouris, useStateCle, useVentesVestiaire, useVueSession, verifierAvantPublication, vmrCmd, vmrExtPresent, withOwner, vendActuel, exemplesActuels, dejaEnLigneEbay, optsNumeroVerif } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
+import { versionNumerotation } from '../App.jsx';   // (23 déc., finitions-ebay) rangée avec une prévue : le serveur refuse un N° d'avant une remise à zéro
+import { prochaineEcheanceEbay, codeEchec } from '../ebay/prevuesHorloge.js';   // (23 déc., finitions-ebay) l'horloge serveur des prévues
 import { PhotosAnnonceEbay } from '../ebay/PhotosAnnonce.jsx';
 import { ventesParCategorie } from '../ebay/ventesCategorie.js';   // (9 déc., ebay-photos-sante) SES ventes par catégorie
 const VideoAnnonceEbay = lazySur(() => import('../ebay/VideoAnnonce.jsx'));   // (9 déc., lot ebay-retour-video) sa vidéo dans l'annonce (API Media), à la demande
@@ -468,7 +470,8 @@ async function modifierBrouillonsEbay(changer) {
       // pas écrire) — on n'écrit RIEN, pas même la ligne telle qu'on l'a lue.
       if (items === false) { items = cur; inchange = true; return undefined; }
       inchange = false;
-      return { items, majAt: Date.now() };
+      // (23 déc., finitions-ebay) L'échéance de la ligne (src/ebay/prevuesHorloge.js) : l'horloge serveur ne relit que les lignes dues.
+      return { items, majAt: Date.now(), prochaine: prochaineEcheanceEbay(items, Date.now()) };
     } });
   if (erreur) return { ok: false, raison: 'erreur' };
   if (!res.ok) return { ok: false, raison: res.raison === 'lecture' ? 'lecture' : 'ecriture' };
@@ -840,7 +843,7 @@ async function publierBrouillonEbayMaintenant(brouillonId, { compte = 'principal
       gratuit = PE.cheminProgrammation({ ms: Date.now() + 3600e3, site: String(v0.j.marche || '') }).gratuit;
     }
     if (chemin !== 'ebay') {
-      const w = await modifierBrouillonsEbay((items) => { if (!items[brouillonId]) return false; items[brouillonId] = { ...items[brouillonId], etatBrouillon: 'prevu', prevu: { ms: Number(heure), gratuit, chemin, compte, at: Date.now() } }; return items; });
+      const w = await modifierBrouillonsEbay((items) => { if (!items[brouillonId]) return false; items[brouillonId] = { ...items[brouillonId], etatBrouillon: 'prevu', prevu: { ms: Number(heure), gratuit, chemin, compte, at: Date.now(), item: b.item, numerotation: versionNumerotation() } }; return items; });
       if (!w.ok) return { etat: 'refus', err: 'ecriture' };
       return { etat: 'prevue', ms: Number(heure), chemin, gratuit };
     }
@@ -872,7 +875,7 @@ async function publierBrouillonEbayMaintenant(brouillonId, { compte = 'principal
   if (repris && !j.ok && r.code === 409 && /^deja-/.test(String(j.reason || '')) && j.itemId) j = { ok: true, itemId: String(j.itemId), retrouvee: true };
   if (j.ok && j.itemId) {
     const prog = !!quandIso;
-    await modifierBrouillonsEbay((items) => { if (items[brouillonId]) { const { prevu: _p, ...reste } = items[brouillonId]; items[brouillonId] = { ...reste, etatBrouillon: prog ? 'programme' : 'en-ligne', programme: { itemId: String(j.itemId), debut: j.debut || (prog ? quandIso : null), fin: j.fin || null, demande: prog ? quandIso : null, sku, enLigneMaintenant: !prog, at: Date.now(), compte, pseudo: '' }, envoi: { ok: true, at: Date.now() } }; } return items; });
+    await modifierBrouillonsEbay((items) => { if (items[brouillonId]) { const { prevu: _p, ...reste } = items[brouillonId]; items[brouillonId] = { ...reste, etatBrouillon: prog ? 'programme' : 'en-ligne', programme: { itemId: String(j.itemId), debut: j.debut || (prog ? quandIso : null), fin: j.fin || null, demande: prog ? quandIso : null, sku, enLigneMaintenant: !prog, at: Date.now(), compte, pseudo: '', ...(items[brouillonId].prevu && Number.isFinite(Number(items[brouillonId].prevu.ms)) ? { depuisPrevue: Number(items[brouillonId].prevu.ms) } : {}) }, envoi: { ok: true, at: Date.now() } }; } return items; });
     try { const li = lienApresPublication({ itemId: j.itemId, pairId: d.pairId || '', numero: d.numero || '', fiches: fichesPourEbay(), cle: cleNum }); if (li) noterLienEbay(li.itemId, li.pairId, li.numero, 'publication'); } catch (_) {}
     return prog ? { etat: 'programmee', itemId: String(j.itemId), ms: Date.parse(quandIso) } : { etat: 'en-ligne', itemId: String(j.itemId) };
   }
@@ -937,6 +940,66 @@ async function changerHeureEbay(brouillonId, ms) {
   if (!w.ok) return { ok: false, err: 'ecriture' };
   const r = await publierBrouillonEbayMaintenant(brouillonId, { compte: (d.prevu && d.prevu.compte) || 'principal', heure: ms });
   return r && (r.etat === 'programmee' || r.etat === 'prevue') ? { ok: true, ...r } : { ok: false, err: (r && (r.err || r.etat)) || '' };
+}
+// (23 déc., finitions-ebay) LES PRÉVUES QUI N'ONT PAS PU PARTIR (horloge serveur, ou l'app) : « Pas publiée · raison », puis
+// Réessayer / Annuler, sur SON toucher. La notification « Pas publiée · … · Réessayer » (api/_lib/ebay-prevues.js) mène ici.
+// Réessayer : l'heure encore à venir (plus de 15 min) ⇒ reprogrammée à SON heure ; sinon publiée maintenant — des frais d'eBay
+// ne partent qu'après SA confirmation du montant vu (comme partout). Annuler : la date est retirée, le brouillon reste.
+function PrevuesEchouees() {
+  const [liste, setListe] = React.useState(null);
+  const [occupe, setOccupe] = React.useState('');
+  const [msg, setMsg] = React.useState({});
+  const relire = React.useCallback(async () => {
+    const t = await lireBrouillonsEbay();
+    setListe(t ? Object.entries(t).filter(([, d]) => d && d.prevu && d.prevu.err && !(d.programme && d.programme.itemId)).map(([id, d]) => ({ id, d })) : null);
+  }, []);
+  React.useEffect(() => { relire(); const t = setInterval(relire, 5 * 60e3); return () => clearInterval(t); }, [relire]);
+  if (!Array.isArray(liste) || !liste.length) return null;
+  const dire = (id, texte) => setMsg((m) => ({ ...m, [id]: texte }));
+  const reessayer = async (id, d) => {
+    setOccupe(id); dire(id, '');
+    try {
+      const ms = Number(d.prevu.ms), compte = d.prevu.compte || 'principal';
+      if (Number.isFinite(ms) && ms - Date.now() > 15 * 60e3 + 60e3) {
+        const r = await changerHeureEbay(id, ms);
+        dire(id, r && r.ok ? tr('efin.prevue.reprogrammee') : tr('efin.prevue.refus', { raison: (r && r.err) || '' }));
+      } else {
+        const a = await annulerHeureEbay(id);
+        if (!(a && a.ok)) { dire(id, tr('efin.prevue.refus', { raison: (a && a.err) || '' })); return; }
+        let r = await publierBrouillonEbayMaintenant(id, { compte });
+        if (r && r.etat === 'frais' && typeof r.fees === 'number') {
+          const ok = await askConfirm({ title: tr('efin.frais.titre', { f: r.fees.toFixed(2).replace('.', ',') + ' €' }), desc: tr('efin.frais.desc'), ok: tr('efin.frais.ok'), cancel: tr('efin.annuler') });
+          if (ok) r = await publierBrouillonEbayMaintenant(id, { compte, fraisOk: r.fees });
+        }
+        dire(id, r && r.etat === 'en-ligne' ? tr('efin.prevue.enligne') : r && r.etat === 'frais' ? tr('efin.prevue.fraisRefuses') : tr('efin.prevue.refus', { raison: (r && (r.err || r.etat)) || '' }));
+      }
+    } finally { setOccupe(''); relire(); }
+  };
+  const annuler = async (id) => {
+    setOccupe(id); dire(id, '');
+    try { const a = await annulerHeureEbay(id); dire(id, a && a.ok ? tr('efin.prevue.annulee') : tr('efin.prevue.refus', { raison: (a && a.err) || '' })); }
+    finally { setOccupe(''); relire(); }
+  };
+  return (
+    <Natif.Groupe titre={tr('efin.prevue.titre')} attrs={{ 'data-efin-prevues': String(liste.length) }}>
+      {liste.map(({ id, d }) => {
+        const c = codeEchec(d.prevu.err);
+        const titre = String(d.titre || (d.prevu.item && d.prevu.item.title) || '').slice(0, 80) || tr('efin.prevue.sansTitre');
+        return (
+          <Natif.Rangee key={id} titre={titre} lignes={2} sousLignes={2} plaque={d.numero ? <Natif.Plaque numero={d.numero}/> : null}
+            sousTitre={c.code === 'refus' && c.detail ? c.detail : tr('efin.raison.' + c.code)}
+            attrs={{ 'data-efin-prevue': id, 'data-efin-code': c.code }}
+            pied={<>
+              <Natif.Actions elements={[
+                { cle: 'reessayer', plein: true, libelle: tr('efin.reessayer'), icone: <Icon name="sync" size={18}/>, onClick: () => reessayer(id, d), indisponible: !!occupe, attrs: { 'data-efin-reessayer': id } },
+                { cle: 'annuler', libelle: tr('efin.annuler'), icone: <Icon name="close" size={18}/>, onClick: () => annuler(id), indisponible: !!occupe, attrs: { 'data-efin-annuler': id } },
+              ]}/>
+              {msg[id] ? <p role="status" style={{ fontSize: 13, margin: "6px 0 0", color: "var(--n-texte-2, inherit)" }} data-efin-msg={id}>{msg[id]}</p> : null}
+            </>}/>
+        );
+      })}
+    </Natif.Groupe>
+  );
 }
 // Les catégories qu'eBay PROPOSE pour un titre (`pubinfo`) : [{ id, nom }] (la suggérée d'abord), [] rien, null pas su.
 // Une proposition : c'est SON toucher qui choisit (15 nov. : aucune catégorie devinée).
@@ -5247,7 +5310,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     } else if (code === 0 || !j || code === 504 || (j && j.reason === 'incertain')) setRetraits((m) => ({ ...m, [id]: (j && j.error) || 'eBay n\'a pas répondu — je ne sais pas si l\'annonce est retirée. Regarde sur eBay avant de recommencer.' }));
     else setRetraits((m) => ({ ...m, [id]: (j && j.error) || 'eBay a refusé le retrait.' }));
   };
-  const wrap = (kids) => <div className="vrm-ebay-annonces" style={{ padding: 16, paddingBottom: 24 }}>{kids}</div>;
+  const wrap = (kids) => <div className="vrm-ebay-annonces" style={{ padding: 16, paddingBottom: 24 }}>{!baseKO && partie !== 'terminees' ? <PrevuesEchouees/> : null}{kids}</div>;
   // (14 nov., refonte visible) « Annonces eBay (4) » redisait l'onglet « Annonces » : il reste pour un lecteur
   // d'écran ; le nombre est dans le filtre « Toutes ». La liste commence tout de suite.
   const head = (n) => <>{pilules}<h2 className="vrm-sr">{`Annonces eBay${n != null ? ` (${n})` : ''}`}</h2></>;
