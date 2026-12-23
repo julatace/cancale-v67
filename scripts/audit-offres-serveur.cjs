@@ -529,7 +529,7 @@ const req = ({ mode, jwt, corps }) => {
     dit((await R({})) === null, 'coupon de bienvenue absent chez Stripe : aucune remise (jamais promise sans être posée)');
     const compte = fs.readFileSync(path.join(RACINE, 'api', 'compte.js'), 'utf8');
     const nAppels = (compte.match(/await remisePremierPaiement\(\{/g) || []).length;
-    dit(nAppels === 2 && /remisePremierMois: remise1 && !remise1\.pasSu \? \{ source: remise1\.source, pourcent: remise1\.pourcent, premierMoisSeul: remise1\.premierMoisSeul \}/.test(compte) && /\n  if \(remise1\) \{\n    params\.discounts = \[\{ coupon: remise1\.coupon \}\];/.test(compte) && /codePartenaire: \(\) => remiseCodePartenaire\(u\.id\), stripeApi \}\);\n  if \(remise1 && remise1\.pasSu\) return repondre\(res, 503/.test(compte),
+    dit(nAppels === 2 && /remisePremierMois: remise1 && !remise1\.pasSu \? \{ source: remise1\.source, pourcent: remise1\.pourcent, premierMoisSeul: remise1\.premierMoisSeul \}/.test(compte) && /\n  if \(remise1\) \{\n    params\.discounts = \[\{ coupon: remise1\.coupon \}\];/.test(compte) && /codePartenaire: \(\) => remiseCodePartenaire\(u\.id\), stripeApi(?:, places: \(\) => placesLancement\(stripeApi\))? \}\);\n  if \(remise1 && remise1\.pasSu\) return repondre\(res, 503/.test(compte),
       'api/compte.js : le paiement pose le coupon de CETTE règle, et mode=abonnement la rend à l’écran (une règle, deux lecteurs)', `appels=${nAppels}`);
     const A = await import('file://' + path.join(RACINE, 'src', 'abonnement', 'recapPaiement.js'));
     const LANC = (premiers, restantes) => ({ places: 100, restantes, pourcent: 10, premiers: { places: 20, restantes: premiers, pourcent: 30 } });

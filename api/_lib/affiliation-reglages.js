@@ -38,6 +38,10 @@ export const REGLAGES_AFFILIATION = Object.freeze({
   // (23 déc., Julien) L'accès gratuit du créateur est CONDITIONNEL : au moins 1 client PAYANT (premier paiement réussi,
   // non remboursé) venu par son lien avant l'échéance (création + 1 mois ≈ 30 jours), sinon l'accès s'arrête (prévenu à
   // J-7 et le jour même) ; son lien et ses commissions continuent. Règle : api/_lib/partenaires-suivi.js.
+  // (23 déc.) Les frais Stripe Connect (2 € par compte actif et par mois + 0,25 % + 0,10 € par virement, stripe.com/fr/connect/pricing,
+  // vérifiés le 23 déc.) sont à la charge de VRM : jamais déduits du créateur ni du parrain. 'beneficiaire' ⇒ à décider par
+  // Julien (non câblé : il faudrait le dire au créateur avant). Le virement manuel reste le chemin par défaut (interrupteur éteint).
+  fraisACharge: 'vrm',
   createurMinClients: 1,
   accesGratuitMois: 1,
   // Les UTM ne sont rangés qu'à l'inscription : un compte de plus de 7 jours ne se voit plus attribuer de source.
@@ -81,3 +85,5 @@ export function baseHorsTaxes(f) {
   if (Number.isInteger(total) && total > 0) return Math.max(0, Math.floor((paye * (total - taxes)) / total));
   return Math.max(0, paye - taxes);
 }
+
+export const AFFILIATION_FRAIS_A_CHARGE = REGLAGES_AFFILIATION.fraisACharge;

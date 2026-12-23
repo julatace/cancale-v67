@@ -39,7 +39,7 @@ const RACINE = process.env.BANC_RACINE || RACINE_DEPOT;
 const MUTATIONS = {
   'acces-sans-conditions': ['api/_lib/partenaires.js', "  if (version !== CONDITIONS_VERSION) return { http: 400, corps: { ok: false, raison: 'conditions' } };\n", ''],
   'acces-autre-compte': [['api/_lib/partenaires.js', "  if (p.acces_compte && String(p.acces_compte) !== String(u.id)) return { http: 409, corps: { ok: false, raison: 'autre-compte' } };\n", ''], ['api/_lib/partenaires.js', "`partenaires?id=eq.${enc(p.id)}&or=(acces_compte.is.null,acces_compte.eq.${enc(u.id)})`", "`partenaires?id=eq.${enc(p.id)}`"]],
-  'plan-sans-createur': ['api/_lib/offres-serveur.js', '  const plan = createur === true ? PLAN_PRO : planBase;', '  const plan = planBase;'],
+  'plan-sans-createur': ['api/_lib/offres-serveur.js', '  const plan = createur === true ? (illimiteOuvertAuxClients() ? PLAN_ILLIMITE : PLAN_PRO) : planBase;', '  const plan = planBase;'],
   'acces-sans-echeance': ['api/_lib/partenaires.js', '  if (Date.parse(p.acces_echeance) > maintenant) return true;', '  return true;'],
   'rattache-soi-meme': [['api/_lib/partenaires.js', '  if (p.acces_compte && String(p.acces_compte) === String(u.id)) return soiMeme;\n', ''], ['api/_lib/partenaires.js', '    if (e && emailCanon(e) === moi) return soiMeme;', '    if (false) return soiMeme;']],
   'paiement-soi-meme': ['api/_lib/partenaires.js', "    if (sm) { d.creer = { ...d.creer, annulee_le: new Date(maintenant).toISOString(), annulee_raison: 'soi-meme' }; }\n", ''],
@@ -338,10 +338,14 @@ const facture = (client, o = {}) => {
   });
 
   await essaie('K7 le versement automatique', async () => {
-    const T0 = NOW - 20 * J;
+    // (23 déc., affiliation) dû 30 jours après le paiement ; l'interrupteur maître AFFILIATION_VIREMENTS_AUTO allumé ici
+    // (éteint par défaut : le réglage de Julien seul ne suffit pas, banc affiliation-serveur).
+    process.env.AFFILIATION_VIREMENTS_AUTO = '1';
+    const T0 = NOW - 40 * J;
+    db.t.partenaire_filleuls.forEach((l) => { l.inscrit = iso(NOW - 45 * J); });
     for (let i = 2; i <= 14; i++) await webhook('invoice.paid', facture('cus_c' + i, { id: 'in_c' + i, le: T0 }));
-    const dus = db.t.partenaire_commissions.filter((x) => x.partenaire === NINA.id && !x.annulee_le).reduce((s, x) => s + x.montant_centimes, 0);
-    dit(dus >= 5000, `14 commissions dues : ${PX.virgule(dus)} €`, dus);
+    const dus = db.t.partenaire_commissions.filter((x) => x.partenaire === NINA.id && !x.annulee_le && Date.parse(x.due_le) <= NOW).reduce((s, x) => s + x.montant_centimes, 0);
+    dit(dus >= 5000, `13 commissions dues (30 jours passés) : ${PX.virgule(dus)} €`, dus);
     stripe = [];
     let r = await passer(NOW);
     dit(!stripe.some((x) => x.chemin === 'transfers') && !db.t.partenaire_transferts.length, 'interrupteur ÉTEINT (par défaut) : aucun transfert, aucun euro ne part', JSON.stringify(r));
@@ -377,7 +381,7 @@ const facture = (client, o = {}) => {
     // Le refus (le mois suivant : de nouvelles commissions dues).
     stripeVeut.transfers = 'refus';
     stripe = [];
-    const T2 = NOW + 45 * J;
+    const T2 = NOW + 65 * J;   // (23 déc.) 30 jours après les paiements de NOW + 31 j
     for (let i = 1; i <= 14; i++) await webhook('invoice.paid', facture('cus_c' + i, { id: 'in_e' + i, le: NOW + 31 * J }));
     r = await passer(T2);
     const tref = db.t.partenaire_transferts.find((x) => x.etat === 'refuse');
@@ -398,7 +402,7 @@ const facture = (client, o = {}) => {
     // La réponse perdue.
     for (let i = 1; i <= 14; i++) await webhook('invoice.paid', facture('cus_c' + i, { id: 'in_f' + i, le: NOW + 62 * J }));
     stripeVeut.transfers = 'perdu';
-    const T3 = NOW + 80 * J;
+    const T3 = NOW + 96 * J;
     r = await passer(T3);
     const tav = db.t.partenaire_transferts.find((x) => x.etat === 'a-verifier');
     dit(tav && r.suspens >= 1, 'réponse perdue (503) : « à vérifier », rien de noté, rien de retenté', JSON.stringify(r));
@@ -412,7 +416,7 @@ const facture = (client, o = {}) => {
     for (let i = 1; i <= 14; i++) await webhook('invoice.paid', facture('cus_c' + i, { id: 'in_g' + i, le: NOW + 93 * J }));
     dit((await admin({ action: 'reglage', cle: 'versement_auto', valeur: '0' })).corps.versementAuto === false, 'Julien éteint l’interrupteur');
     stripe = [];
-    await passer(NOW + 110 * J);
+    await passer(NOW + 130 * J);
     dit(!stripe.some((x) => x.chemin === 'transfers' && x.m === 'POST'), 'éteint, compte prêt, plus de 50 € dus : AUCUN euro ne part');
     const totalTransferts = transfertsFaits.reduce((s, x) => s + x.amount, 0);
     const totalVerse = db.t.partenaire_versements.filter((x) => x.partenaire === NINA.id).reduce((s, x) => s + x.montant_centimes, 0);
