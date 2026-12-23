@@ -8,7 +8,7 @@ L'idée 6 (robustesse) est chez un autre agent ; la réception serveur (idée 5 
 
 Règles : `src/extSolide.js` (pures, bloc `<ext-solide-regle>`), recopiées dans `background.js` par
 `node scripts/recopier-gardes-extension.cjs` (dans `GARDES_APP`). Contrôle : `node scripts/audit-ext-solide.cjs`
-(47 contrôles sur le VRAI `background.js`, `--prouve` : 19/19 mutations rouges ; rouge sur le code d'avant).
+(48 contrôles sur le VRAI `background.js`, `--prouve` : 20/20 mutations rouges ; rouge sur le code d'avant).
 
 ## 1. Idée 1 — Vinted change sa réponse ⇒ la fonction s'arrête, rien ne part
 

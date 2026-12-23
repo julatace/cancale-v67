@@ -47,6 +47,7 @@ const MUTATIONS = {
   'cr-rp-perdu': ['ext', "...(rpFile(r, err) ? { rp: rpFile(r, err) } : {})", '...{}'],
   'sante-redit': ['ext', '    if (k && k !== dit2) return { dire: k, taire: false, memo: { at: t, dit: k } };', '    if (k) return { dire: k, taire: false, memo: { at: t, dit: k } };'],
   'sante-pas-su': ['ext', '  try { const l = await lienVrm(); c.vrm = l.relie === false ? true : l.relie === true ? false : null; } catch (_) { c.vrm = null; }', '  try { const l = await lienVrm(); c.vrm = l.relie !== true; } catch (_) { c.vrm = true; }'],
+  'sante-ouverture': ['ext', "  if (source === 'alarme' && Date.now() - _santeDemarre < 60000) return { saute: 'demarrage' };", ''],
   'sante-jour': ['ext', '    return !at || at > t + 6e4 || t - at >= SANTE_JOUR_MS;', '    return true;'],
   'alarmes-pas-reposees': ['ext', "  for (const n of m1) { try { chrome.alarms.create(n, { periodInMinutes: PERIODES[n] }); } catch (_) {} }   // elle se répare seule", ''],
   'vinted-sans-budget': ['ext', "  const g = await gardeLecture(String(uid), acc, 'enligne');\n  if (g) return null;", '  const g = null;'],
@@ -308,6 +309,9 @@ const nVinted = (f) => { const j = f.j || {}; for (const k of ['vinted', 'requet
   }
   { const f = santeFond();
     f.ctx.lienVrm = async () => ({ relie: false });
+    const r0 = await f.ctx.santeTick('alarme');
+    dit(r0 && r0.saute === 'demarrage' && (await faitsSante(f)).length === 0 && f.servies === 0, 'H4 le réveil horaire dans la 1re minute du fond : rien (le passage « démarrage » fera le tour)', r0);
+    f.decaler(61000);
     const r1 = await f.ctx.santeTick('alarme');
     const r2 = await f.ctx.santeTick('alarme');
     dit(r1 && r1.dit === 'vrm' && r2 && r2.saute === 'pas-encore', 'H4 une fois par jour (le 2e réveil ne refait rien)', [r1, r2]);

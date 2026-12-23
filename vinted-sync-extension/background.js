@@ -19433,8 +19433,12 @@ async function santeConstats() {
   return c;
 }
 let _santeEnCours = false;
+// Le réveil horaire ne fait rien dans la première minute du fond : au chargement (Orion sans `chrome.alarms` rattrape tous
+// les réveils d'un coup), c'est le passage « demarrage » (90 s) qui fait le premier tour — aucune requête dès l'ouverture.
+let _santeDemarre = Date.now();
 async function santeTick(source) {
   if (_santeEnCours) return { saute: 'en-cours' };
+  if (source === 'alarme' && Date.now() - _santeDemarre < 60000) return { saute: 'demarrage' };
   let memo = null; try { memo = (await chrome.storage.local.get(SANTE_STORE))[SANTE_STORE] || null; } catch (_) { return { saute: 'stockage' }; }
   const s0 = await loadSession().catch(() => null);
   if (!s0) return { saute: 'sans-session' };   // jamais connecté ici : rien à vérifier (pas de carte de reproche)
