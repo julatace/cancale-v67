@@ -33,6 +33,10 @@ export const DEBITS = {
   'push-test': { parMinute: 3, parHeure: 20 },
   // le renouvellement des jetons Vinted de SES comptes (appelé une fois à l'ouverture de l'app).
   'vinted-refresh': { parMinute: 6, parHeure: 30 },
+  // (22 déc., corrections de l'audit) la photo d'une annonce relue pour la page (`mode=photo`, jusqu'à 6 Mo par appel,
+  // trafic sortant de Vercel) : l'app en lit 3 à la fois, l'index de la recherche par photo peut en demander des centaines
+  // quand l'extension n'est pas là — une photo refusée y est comptée « pas lue », jamais classée.
+  photo: { parMinute: 120, parHeure: 1500 },
 };
 const MAX_CLES = 5000;   // mémoire bornée : au-delà, les plus anciennes clés partent
 const fenetres = new Map();

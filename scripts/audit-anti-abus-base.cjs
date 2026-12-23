@@ -1,8 +1,8 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  062 (brouillon) — ANTI-ABUS DANS LA BASE, EXÉCUTÉE sur PostgreSQL jetable (18 déc. 2026, lot anti-abus)
+//  071 (brouillon, ex-062) — ANTI-ABUS DANS LA BASE, EXÉCUTÉE sur PostgreSQL jetable (18 déc. 2026, lot anti-abus)
 //
 //  `app_data` de la forme de la prod (scripts/_pg-jetable.cjs) + les tables de l'accompagnement (colonnes relues sur
-//  la vraie base le 18 déc.), puis supabase/brouillons/062-anti-abus.sql. Un CLIENT = rôle `authenticated` et le
+//  la vraie base le 18 déc.), puis supabase/brouillons/071-anti-abus.sql. Un CLIENT = rôle `authenticated` et le
 //  jeton posé comme PostgREST le pose (`request.jwt.claims`, `request.jwt.claim.sub`).
 //
 //   L1  un client qui écrit une ligne de 21 Mo est refusé (PT413, phrase en français), rien n'est écrit ;
@@ -14,13 +14,13 @@
 //   F1  créer des groupes d'accompagnement en boucle : 10 par jour, la 11e refusée (PT429) ;
 //   F2  publier ses chiffres en boucle : 120 par heure, puis refus ;   F3 le serveur n'est jamais freiné.
 //
-//  Sans la 062 (`--sans`) ou sous mutation (`--prouve`) : rouge. Lancer : node scripts/audit-anti-abus-base.cjs
+//  Sans la 071 (`--sans`) ou sous mutation (`--prouve`) : rouge. Lancer : node scripts/audit-anti-abus-base.cjs
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
 const { spawnSync } = require('child_process');
 const RACINE = process.env.AUDIT_RACINE || path.join(__dirname, '..');
-const F062 = path.join(RACINE, 'supabase', 'brouillons', '062-anti-abus.sql');
+const F071 = path.join(RACINE, 'supabase', 'brouillons', '071-anti-abus.sql');
 
 const MUTATIONS = {
   'pas de plafond de ligne': ['if n > p.ligne_octets then', 'if false then'],
@@ -33,12 +33,12 @@ const MUTATIONS = {
 if (process.argv.includes('--prouve')) {
   let ok = 0;
   for (const [nom, [de, vers]] of Object.entries(MUTATIONS)) {
-    const src = fs.readFileSync(F062, 'utf8');
+    const src = fs.readFileSync(F071, 'utf8');
     if (!src.includes(de)) { console.log(`❌ mutation ${nom} : ancre introuvable`); continue; }
-    const t = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-062-'));
+    const t = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-071-'));
     fs.mkdirSync(path.join(t, 'supabase', 'brouillons'), { recursive: true });
     fs.cpSync(path.join(RACINE, 'supabase', 'migrations'), path.join(t, 'supabase', 'migrations'), { recursive: true });
-    fs.writeFileSync(path.join(t, 'supabase', 'brouillons', '062-anti-abus.sql'), src.replace(de, vers));
+    fs.writeFileSync(path.join(t, 'supabase', 'brouillons', '071-anti-abus.sql'), src.replace(de, vers));
     const r = spawnSync(process.execPath, [__filename], { env: { ...process.env, AUDIT_RACINE: t }, encoding: 'utf8', timeout: 600000 });
     const rouges = ((r.stdout || '').match(/^❌/gm) || []).length;
     const tombe = r.status !== 0 && rouges > 0;
@@ -60,7 +60,7 @@ const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-2
 const client = (uid, sql) => `begin; set local role authenticated; set local request.jwt.claims = '{"role":"authenticated","sub":"${uid}"}'; set local request.jwt.claim.sub = '${uid}';\n${sql}\ncommit;`;
 const serveur = (sql) => `begin; set local role service_role; set local request.jwt.claims = '{"role":"service_role"}';\n${sql}\ncommit;`;
 
-const pg = demarrer('vrm-062-');
+const pg = demarrer('vrm-071-');
 const { run, Q } = pg;
 schemaProd(Q);
 Q(`grant usage on schema public to authenticated, service_role;
@@ -69,11 +69,11 @@ create table public.vrm_accomp_groupes (id uuid primary key default gen_random_u
 create table public.vrm_accomp_membres (id uuid primary key default gen_random_uuid(), groupe uuid, owner uuid, nom text, statut text, partage text, demande_le timestamptz default now(), decide_le timestamptz, partage_le timestamptz);
 create table public.vrm_accomp_partages (owner uuid primary key, chiffres jsonb, detail jsonb, chiffres_le timestamptz, detail_le timestamptz);
 create table public.vrm_accomp_pro_partages (owner uuid primary key, perf jsonb, analyses jsonb, perf_le timestamptz, analyses_le timestamptz);
--- La prod a déjà des lignes avant la 062 : l'état de départ doit les compter.
+-- La prod a déjà des lignes avant la 071 : l'état de départ doit les compter.
 insert into public.app_data (owner, id, data) values ('${A}', 'main', '{"x":1}'), ('${B}', 'main', '{"y":"deux"}');`);
 
 const sansMigration = process.argv.includes('--sans');
-if (!sansMigration) Q(fs.readFileSync(F062, 'utf8'));
+if (!sansMigration) Q(fs.readFileSync(F071, 'utf8'));
 const avoir = (sql) => { const x = run(sql); return { ok: x.ok, err: x.err, out: x.out }; };
 
 // ── L1-L3 ────────────────────────────────────────────────────────────────
@@ -121,5 +121,5 @@ let f3 = 0;
 for (let i = 0; i < 15; i++) { const r = avoir(`begin; set local request.jwt.claims = '{"role":"service_role"}';\ninsert into public.vrm_accomp_groupes (nom, cree_par) values ('S${i}', '${B}');\ncommit;`); if (r.ok) f3++; }
 vrai(f3 === 15, 'F3 le serveur n\'est jamais freiné', `${f3}/15`);
 
-console.log(`\n${ko ? '❌' : '✅'} ${ok}/${ok + ko} contrôles${sansMigration ? ' (SANS la 062)' : ''}`);
+console.log(`\n${ko ? '❌' : '✅'} ${ok}/${ok + ko} contrôles${sansMigration ? ' (SANS la 071)' : ''}`);
 process.exit(ko ? 1 : 0);

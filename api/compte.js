@@ -128,7 +128,7 @@ import { routeTechniqueAdmin } from './_lib/admin-technique.js';   // (19 déc.)
 import { routeStatsAdmin } from './_lib/admin-stats.js';   // (22 déc., lot admin-stats) Statistiques : ventes anonymes, retours, visites, départs, place
 import { recevoirVisite } from './_lib/visites-accueil.js';   // (5 déc.) Administration lot 2   // (5 déc.) Administration, lot 1
 import { recevoirMesures, listerMesures } from './_lib/mesures-terrain.js';
-import { etatPublic } from './_lib/etat-public.js';
+import { etatPublic, emailsUniques } from './_lib/etat-public.js';   // (22 déc.) emailsUniques : la règle unique des e-mails
 // (9 nov.) L'état rangé par les sondes automatiques (projection publique, api/_lib/statut-sondes.js).
 import { statutPourSante, relancerSondesSiVieilles, oublierStatutPublic } from './_lib/statut-sondes.js';
 // (1er déc.) La sonde des captures : ce que /api/sante en dit à tous (des types et des dates), le détail au propriétaire.
@@ -2406,6 +2406,7 @@ async function annulerCompteOAuthNeuf(req, res) {
 async function photo(req, res) {
   const vendeur = await vendeurExige(req,res);
   if (!vendeur) return;
+  { const d = prendreDebit('photo', vendeur.id); if (!d.ok) return refuserTropVite(res, d); }
   const corps = await lireCorpsJson(req);
   const r = await lirePhoto(corps && corps.url);
   if (r.status!==200) return repondre(res,r.status,{erreur:'photo indisponible'});
@@ -2797,7 +2798,7 @@ async function sante(req, res) {
   const config = await configPourProprietaire(req);
   res.setHeader('Cache-Control', config ? 'private, no-store' : 'public, max-age=0, s-maxage=30');
   if (config) res.setHeader('Vary', 'Authorization');
-  const [etat, statut0, sonde, vitrine] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null), lireSondeCaptures().catch(() => null),
+  const [etatSonde, statut0, sonde, vitrine] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null), lireSondeCaptures().catch(() => null),
     // (18 déc., revue de lancement n°5) La page publique promet-elle ce que la base applique ? ('ok' · 'diverge' · 'pas-su')
     concordanceVitrineMemo({ url: SUPABASE_URL, cle: process.env.SUPABASE_SERVICE_KEY || '' }).catch(() => null)]);
   // (14 nov., fiabilité prod) GitHub ne lance les sondes que 3 à 4 fois par jour : un état de plus
@@ -2805,6 +2806,21 @@ async function sante(req, res) {
   let statut = statut0;
   const relance = await relancerSondesSiVieilles({ statut: statut0 }).catch(() => null);
   if (relance && relance.ok) { oublierStatutPublic(); statut = await statutPourSante().catch(() => statut0); }
+  // (22 déc.) LES E-MAILS : UNE RÈGLE, UNE RÉPONSE (api/_lib/etat-public.js `emailsUniques`). La sonde rangée qui ne dit
+  // plus ce que dit la règle maintenant est relancée ; en attendant, `etat.emails` ET `statut.composants.emails` disent
+  // la règle appliquée au collecteur relu à l'instant — jamais « ok » d'un côté et « panne » de l'autre.
+  const collecteur = etatSonde ? etatSonde.collecteur : 'inconnu';
+  const secretRecu = !!process.env.EMAIL_INBOUND_SECRET;
+  const juger = (st) => emailsUniques({ secret: secretRecu, collecteur, composant: st && st.composants ? st.composants.emails : null, statutFrais: !!(st && !st.perime) });
+  let emails = juger(statut);
+  if (emails.diverge) {
+    const r2 = await relancerSondesSiVieilles({ statut, divergence: true }).catch(() => null);
+    if (r2 && r2.ok) { oublierStatutPublic(); statut = await statutPourSante().catch(() => statut); emails = juger(statut); }
+  }
+  const etat = etatSonde ? { ...etatSonde, emails: emails.public } : etatSonde;
+  if (statut && !statut.perime && statut.composants && emails.diverge) {
+    statut = { ...statut, composants: { ...statut.composants, emails: { etat: emails.verdict.etat, raison: emails.verdict.raison, ...(emails.verdict.reessai === true ? { reessai: true } : {}), at: (etat && etat.verifieA) || new Date().toISOString() } } };
+  }
   // (1er déc.) `captures` : les lectures de Vinted en panne pour TOUS (sonde des captures) — des types et des dates,
   // `null` = pas su (jamais un feu vert) ; jugé par scripts/audit-sonde-captures.cjs (S11). Écrit en abrégé comme `statut`
   // (scripts/verifier-production.mjs prend les `clé:` du corps pour des oui/non).
