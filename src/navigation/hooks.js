@@ -14,6 +14,12 @@ export function useSitesN1() {
   return s;
 }
 
+// (23 déc.) Les sites déjà prouvés pendant que d'autres lectures ne sont pas revenues (`auMoins`, src/ongletsChoix.js).
+export function useSitesAuMoins() {
+  const [s, setS] = React.useState(() => contexteOnglets().auMoins);
+  React.useEffect(() => { const f = () => setS(contexteOnglets().auMoins); f(); window.addEventListener('vrm:onglets-contexte', f); return () => window.removeEventListener('vrm:onglets-contexte', f); }, []);
+  return s;
+}
 let memoire = null;
 export function useBarres(o) {
   const lire = React.useCallback(() => { let v = null; try { v = o ? o.load(CLE_BARRES, null) : null; } catch (_) { v = null; } return barresPlusRecentes(memoire, v); }, [o]);

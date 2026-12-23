@@ -1241,13 +1241,13 @@ import { ID_PAIRES, ECRANS_PAIRES, estPaires, dernierePaire, noterPaire, groupeB
 // (9 déc., onglets-au-choix — Julien : « laisser le choix, comme les apps iPhone, de mettre les onglets qu'on veut ») La barre du bas au choix.
 import { publierVentesAccueil, brancherOutilsAccueil } from "./accueilSites.js";   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
 import { directionIdentite } from './ecrans/identiteDirection.js';
-import { sitesUtilises } from "./sitesUtilises.js";   // (19 déc.) les sites prouvés ⇒ les onglets de site
+import { sitesUtilises, sitesAuMoins } from "./sitesUtilises.js";   // (19 déc.) les sites prouvés ⇒ les onglets de site
 import { sitesEspaces, CLE_ONGLETS, ID_PLUS, useOngletsChoix, ongletAllume, ordreLaterale, horsBarre, ongletConnu, cibleOnglet, SITES_ONGLETS, tabsDeBarre, choixCourant, barreDe, poserContexteOnglets, ONGLETS_DEFAUT, annoncerSiteEnCours, poserSiteEnCours, suivreSiteEnCours, siteAllumePour, useSiteEnCours } from "./ongletsChoix.js";
 // ⚠️⚠️ (23 déc., navigation « comme Boursorama » — Julien : « Vas-y, c'est incroyable ») LES ESPACES DE SITE : la règle (src/navigation/espaces.js),
 // le dessin (src/navigation/EspaceUI.jsx), les lecteurs (src/navigation/hooks.js), les réglages par site (src/navigation/reglagesSites.js).
 import { catalogueBarre, sectionsSousOnglet, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, ongletMessagesVisible, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES } from "./navigation/espaces.js";
 import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre, useArcPublication } from "./navigation/EspaceUI.jsx";
-import { useSitesN1, useBarres } from "./navigation/hooks.js";
+import { useSitesN1, useSitesAuMoins, useBarres } from "./navigation/hooks.js";
 import { demanderReglagesSite } from "./navigation/reglagesSites.js";
 import { entreeHistorique } from "./navHistorique.js";   // (16 nov., barre-achats) passer d'un onglet de la barre à un autre n'empile rien   // (14 nov., n° 61) l'onglet « Paires »
 // (14 nov., Studio bleu clair) L'espace d'un écran, le disque et son éventail, l'ondulation au changement d'espace.
@@ -19902,7 +19902,12 @@ const entreeNiveau1 = (id) => {
   if (id === 'compta') return ONGLET_ARGENT;
   return ENTREE_NAV(id) || null;
 };
-function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',nMessages=0}) {
+// (23 déc.) `attente` : les sites prouvés ne sont pas encore tous lus (premier chargement sur un appareil, aucun souvenir) — la barre du
+// NIVEAU 1 garde sa place mais ne montre ses onglets qu'une fois (au plus 12 s : ensuite la barre par défaut, « pas su » ne cache rien).
+function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',nMessages=0,attente=false}) {
+  const [attenteFinie,setAttenteFinie]=React.useState(false);
+  React.useEffect(()=>{ if(!attente) return undefined; const t=setTimeout(()=>setAttenteFinie(true),12000); return ()=>clearTimeout(t); },[attente]);
+  const enAttenteN1=!!attente&&!attenteFinie&&!espSite;
   // (17 nov., nouveau design) Allumé : pas de disque « + » (les gestes globaux sont dans l'écran, au pouce).
   const designV2=useDesignV2();
   const [plusOuvert,setPlusOuvert]=React.useState(false);
@@ -20115,7 +20120,7 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
   return (
     <Natif.BarreOnglets onglets={ongletsNiveaux} actif={allumeNiv} onChoisir={choisirNiveau}
       libelle={espSite?tr('esp.barre',{ site:tr('onglets.site.'+espSite) }):tr('coque.navigationPrincipale')} attrs={{ ref:navRef, hidden:kbOpen||undefined, 'data-en-cours':enCours?'1':undefined, 'data-barre-native':'',
-        'data-barre-espace':espSite||undefined, 'data-barre-n1':espSite?undefined:'', 'data-esp-sens':sensEsp||undefined, 'data-barre-ids':idsNiv.join(','), ...appuiLong }}/>
+        'data-barre-espace':espSite||undefined, 'data-barre-n1':espSite?undefined:'', 'data-esp-sens':sensEsp||undefined, 'data-barre-ids':idsNiv.join(','), 'data-barre-attente':enAttenteN1?'':undefined, ...appuiLong }}/>
   );
 }
 
@@ -23620,6 +23625,8 @@ function useSitesBarre({ vinted, lus, ebay }) {
   React.useState(() => { let v = null; try { const k = cleBarreSites(); const j = k ? JSON.parse(window.localStorage.getItem(k) || 'null') : null; v = Array.isArray(j) ? j : null; } catch (_) { v = null; } poserContexteOnglets({ sites: v }); return v; });
   const sites = sitesUtilises({ vinted, lus, ebay });
   const cle = Array.isArray(sites) ? sites.join(',') : '';
+  const auMoins = sitesAuMoins({ vinted, lus, ebay }).join(',');
+  React.useEffect(() => { poserContexteOnglets({ auMoins: auMoins ? auMoins.split(',') : [] }); }, [auMoins]);
   React.useEffect(() => {
     if (!Array.isArray(sites)) return;   // on lit ou pas su : on garde ce qu'on savait
     poserContexteOnglets({ sites });
@@ -33716,13 +33723,17 @@ function AppCoeur() {
   // pour ses lecteurs (rond Messages) DANS le rendu (idempotent), annoncée après. Les barres : SON choix (`vrm_barres`), téléphone et
   // ordinateur séparés.
   const sitesN1 = useSitesN1();
+  // (23 déc.) Au premier chargement sur un appareil (aucun souvenir), tant que tous les sites ne sont pas lus : l'ESPACE d'un écran
+  // s'ouvre déjà sur les sites prouvés (« au moins » : Vinted dès ses comptes lus) — l'écran ne saute pas quand la tête arrive.
+  const sitesAuMoinsN1 = useSitesAuMoins();
+  const sitesEsp = Array.isArray(sitesN1) ? sitesN1 : (Array.isArray(sitesAuMoinsN1) && sitesAuMoinsN1.length ? sitesAuMoinsN1 : sitesN1);
   const barresEsp = useBarres(OUTILS_BARRES);
   const [zoneMsgEsp, setZoneMsgEsp] = useState(() => { try { return window.__vrmMsgZoneEspace || ''; } catch (_) { return ''; } });
   React.useEffect(() => { const f = (e) => setZoneMsgEsp((e && e.detail && e.detail.espace) || ''); window.addEventListener('vrm:msg-zone', f); return () => window.removeEventListener('vrm:msg-zone', f); }, []);
   // La page « Plus » d'un espace (Comptes, Réglages Vinted…) garde la barre de CET espace tant qu'elle est montrée.
   const [collantEsp, setCollantEsp] = useState(null);
   React.useEffect(() => { if (collantEsp && collantEsp.tab !== tab) setCollantEsp(null); }, [tab, collantEsp]);
-  const espace = espaceCourant({ tab, sub: platSub, zone: tab === 'messages' ? zoneMsgEsp : '', sites: sitesN1, collant: collantEsp });
+  const espace = espaceCourant({ tab, sub: platSub, zone: tab === 'messages' ? zoneMsgEsp : '', sites: sitesEsp, collant: collantEsp });
   const titreEspace = (() => { const k = titreOngletEspace(espace); return k ? tr(k) : ''; })();   // le titre = l'onglet choisi
   const appareilBarre = ordi ? 'ordi' : 'tel';
   const barreN1 = barreEspaceDe(barresEsp.brut, { appareil: appareilBarre, barre: 'n1', sites: sitesN1 });
@@ -39040,7 +39051,7 @@ function AppCoeur() {
           la gardent ») Paramètres, ses pages et Mes comptes GARDENT la barre du bas, comme Messages, E-mails, Stock ou Brancher VRM.
           ⚠️ (13 déc., revue navigation n° 3, 4 ; onglets-au-choix du 9 déc.) Le Menu : quand SA barre porte « Plus », il EST cet onglet
           (comme « Plus » d'iPhone) — la barre reste, « Plus » allumé (`BarreCoqueMenu`) ; sans « Plus », il reste sans barre (fermé par sa croix). */}
-      {ordi ? null : tab === 'menu' ? <BarreCoqueMenu><BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} nMessages={nMessagesPastille} idsBarre={idsBarreCourante.join(',')}/></BarreCoqueMenu> : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} nMessages={nMessagesPastille} idsBarre={idsBarreCourante.join(',')}/>}
+      {ordi ? null : tab === 'menu' ? <BarreCoqueMenu><BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1)} idsBarre={idsBarreCourante.join(',')}/></BarreCoqueMenu> : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables} espSite={espace ? espace.site : ''} espOnglet={espace ? espace.onglet : ''} nMessages={nMessagesPastille} attente={!Array.isArray(sitesN1)} idsBarre={idsBarreCourante.join(',')}/>}
       <HotePreparerPhotos/>
       <HoteSerie/>
       <HoteAtelierVente/>
