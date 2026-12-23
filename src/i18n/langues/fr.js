@@ -387,6 +387,7 @@ import ecran_retrait_lieu_exact from './fr/retraitLieuExact.js';   // (22 déc.,
 import ecran_retraits23 from './fr/retraits23.js';   // (23 déc.) cartes à retirer : où aller, le QR, la date estimée
 import ecran_indicateur_extension from './fr/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 import ecran_ebay_plus_22 from './fr/ebayPlus22.js';
+import ecran_fiche_ebay_23 from './fr/ficheEbay23.js';   // (23 déc., fiche eBay)
 import ecran_ebay_fini_22 from './fr/ebayFini22.js';   // (22 déc., ebay-fini)   // (22 déc., ebay-plus-22dec)
 import ecran_conseils from './fr/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
 import ecran_gestes_23dec from './fr/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
@@ -3122,6 +3123,7 @@ export default {
   ...ecran_fete_vente,
   ...ecran_robot_ia,
   ...ecran_indicateur_extension,
+  ...ecran_fiche_ebay_23,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,
   ...ecran_retrait_lieu_exact,

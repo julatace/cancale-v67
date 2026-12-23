@@ -50,6 +50,9 @@
   margin: 0 0 16px !important; padding: 0 !important; overflow: visible !important; color: var(--d-encre, #1D1D1F) !important; font-size: 15px !important;
 }
 /* La barre et les filtres restent collés en haut de la liste (un pouce les atteint toujours). */
+/* (23 déc., vinted-ebay-archi) Sauf quand le formulaire « Vendre sur eBay » y est ouvert : collé, il restait épinglé
+   SOUS l'en-tête à 390 px (son haut caché, le défilement ne le bougeait plus). Ouvert, la barre suit la page. */
+:root:root body .vrm-main .vrm-pf-collant:has([data-publier-brouillon-id]) { position: relative !important; top: auto !important; }
 :root:root body .vrm-main .vrm-pf-collant {
   position: sticky !important; top: 0 !important; z-index: 4 !important; display: flex !important; flex-direction: column !important; gap: 2px !important;
   margin: 0 -16px 6px !important; padding: 4px 16px 6px !important;

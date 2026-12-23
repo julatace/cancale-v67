@@ -4548,3 +4548,6 @@ saisie vocale · traduction des messages · mode équipe — les fonctions payan
 ### Lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc. (train app 7, merge du train 6 après le train eBay, taille)
 - **23 déc. · Leboncoin et Vestiaire « Arrive bientôt », bouton gardé** · §3 · geste : aucun.
 - 23 déc. · « Créer une nouvelle annonce » (robot, 3 sources, état tolérant) · `2026-12-23-nouvel-article-anime.md` · geste : relancer « Tester l'IA ».
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 7, fusion de vinted-ebay-archi, taille)
+- **23 déc. · « Voir comme » : le propriétaire voit VRM comme un client (Gratuit, 9,99, 19,99, 24,99, créateur, ancien), le serveur décide** · `2026-12-23-voir-comme.md` · geste : aucun.

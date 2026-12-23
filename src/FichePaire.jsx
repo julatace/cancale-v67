@@ -22,6 +22,8 @@ import LigneDeTemps, { OngletsFiche, useVueFiche, useLigneDeTemps, lignesFrise }
 import { friseFiche } from './paireHistoire/friseFiche.js';   // (1er déc., lot frise) la fiche EST sa frise : tout ce qui est prouvé, le plus récent en haut   // (14 nov., idée 154) « Dans l'ordre »
 // (15 nov., direction D « fiche produit ») la règle de rangement (pure) et sa matière.
 import { articleFiche, RARES } from './ficheProduit.js';
+import { appliquerRetireesEbay, useAnnoncesEbayRetirees } from './ebay/annoncesRetirees.js';
+import { usePlateformesOuvertes } from './plateformesOuvertesApp.js';   // (23 déc., fiche) un site fermé à ce compte : « Bientôt », jamais « Publier »   // (23 déc., fiche eBay) une annonce que VRM vient de supprimer : « retirée » sur la rangée comme dans le bloc
 import { demanderOuEst } from './ouEstLaPaire.js';   // (1er déc., lot ou-est-la-paire)
 import { calculMini as calculerMini, calculetteVisible, texteAPoser, margeDe, MARGES } from './idees29/prixMiniCalcul.js';   // (29 nov., idees-29) la calculette du prix mini
 import Fiche from './natif/ecrans/Fiche.jsx';
@@ -194,8 +196,10 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   const fileLbc = useEnFile({ site: 'leboncoin', ids: onPublierSur ? [...new Set(idsVinted)] : [], base: `${SUPABASE_URL}/rest/v1`, entetes: sbAuth });
   const enFile = fileLbc && Object.values(fileLbc).length ? { leboncoin: Object.values(fileLbc).includes('pris') ? 'pris' : 'attente' } : null;
   React.useEffect(() => { if (Icon && !iconePosee()) poserIcone(Icon); }, [Icon]);
+  useAnnoncesEbayRetirees();
+  const { bientot: sitesFermes } = usePlateformesOuvertes();
   if (typeof document === 'undefined') return null;
-  const lignesSites = Array.isArray(sites) ? sites : [];
+  const lignesSites = appliquerRetireesEbay(Array.isArray(sites) ? sites : []);
   const depuis = ligne && ligne.cle ? ligne : null;
   const ctx = depuis ? depuis.contexte : '';
   // (16 déc., lot litiges-cout) Une vente Vinted sans N° : l'achat de CETTE vente par SON n° de transaction (`RELIER_VENTES.de`, la
@@ -227,7 +231,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   // L'ARTICLE (src/ficheProduit.js, `articleFiche`) : tout ce que la fiche montre, rangé une fois — la vue ne calcule rien.
   // (16 nov.) Ouverte depuis une ligne de COLIS, la fiche porte déjà SON geste du bordereau (les actions de la ligne).
   const A = p ? articleFiche(p, { sites: lignesSites, sitesManques: lecture ? [] : sitesManques, sitesAutres: Array.isArray(sitesAutres) ? sitesAutres : [],
-    sitesPasLus: lecture ? undefined : sitesPasLus, sitesMontres, peutPublier: !!onPublierSur && !neuve && !(p && p.ancienNumero), etat, taille, photos, neuve, achatParNum, siVendue, relie: !!achatRelie, dateCourte: dateFd,
+    sitesPasLus: lecture ? undefined : sitesPasLus, sitesMontres, sitesFermes, peutPublier: !!onPublierSur && !neuve && !(p && p.ancienNumero), etat, taille, photos, neuve, achatParNum, siVendue, relie: !!achatRelie, dateCourte: dateFd,
     peut: { achat: !!portes.achat, relier: !!portes.relier, prix: !!portes.prix, mini: !!portes.mini, place: !!portes.place },
     action: { proposition: relier ? relier.proposition : undefined, peutRelier: !!(relier && (relier.onRelier || relier.onAutre)), peutBordereau: !!onBordereau, peutBaisser: !!onPrix && !neuve, peutSaisir: !!saisir },
     dispo: { neuve, note: !!((plus && plus.note) || note), atelier: !!(plus && plus.atelier), onPrix, onPublierAilleurs, onRepublier, onDupliquer, outilsIdees, onBordereau: ctx === 'colis' ? null : onBordereau, histoNum } }) : null;
@@ -374,7 +378,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     // (21 nov., fiche-sites) L'état de CHAQUE site (src/ficheSites.js) : la date de vente est dans sa colonne, l'état ne la redit pas.
     etatSite: (s) => (['attente', 'corriger', 'refusee'].includes(s.etat) ? tr('vcmod.' + s.etat) : s.etat === 'vendue' ? tr('fd.sites.vendue') : s.etat === 'en-ligne' ? tr('fd.sites.enLigne') : s.etat === 'publiee' ? tr('fd.sites.publiee') : s.etat === 'en-pause' ? tr('fd.sites.enPause') : s.etat === 'hors-ligne' ? tr('fd.sites.horsLigne') : s.etat === 'masquee' ? tr('fd.sites.masquee')
       : s.etat === 'pas-revue' ? (s.jours != null && s.jours >= 1 ? tr('fd.sites.pasRevueJ', { n: s.jours }) : tr('fd.sites.pasRevue')) : s.etat === 'retiree' ? tr('fd.sites.retiree')
-      : s.etat === 'pas-publiee' ? tr('fd.sites.pasPubliee') : '—'),
+      : s.bientot ? tr('pf.bientot') : s.etat === 'pas-publiee' ? tr('fd.sites.pasPubliee') : '—'),
     raisonSite: (s) => (s.raison === 'lecture' ? tr('fd.sites.raisonLecture') : tr('fd.sites.raisonPasLu')),
     dateSite: (s) => (s.dateSorte === 'vente' ? tr('fd.sites.dateVente', { date: dateFd(s.date) }) : tr('fd.sites.dateMise', { date: dateFd(s.date) })),
     partager: tr('v4a.partager'), casePrix: tr('v4a.prix'), caseAchat: tr('v4a.achat'),   // (9 déc., maquette v4 05)
