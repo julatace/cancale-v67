@@ -59,8 +59,8 @@ async function controlesRegle(R, dire) {
     'une vente sans compte relevé (ou un pseudo) n’est jamais écartée');
   // Kops et V-Tools lisent des comptes VINTED : rangés sous Vinted, jamais une plateforme à part.
   const kops = typeof R.compteVendeurHorsPlan === 'function' && typeof R.plateformeDe === 'function';
-  dire(kops && R.plateformeDe('kops') === 'vinted' && R.plateformeDe('vtools') === 'vinted' && R.plateformeDe('V-Tools') === 'vinted' && R.plateformeDe('souk') === null,
-    'Kops et V-Tools = Vinted (une source inconnue ⇒ pas su)', kops ? `${R.plateformeDe('kops')} · ${R.plateformeDe('vtools')} · ${R.plateformeDe('souk')}` : 'compteVendeurHorsPlan absente');
+  dire(kops && R.plateformeDe('kops') === 'vinted' && R.plateformeDe('vtools') === 'vinted' && R.plateformeDe('V-Tools') === 'vinted' && R.plateformeDe('souk') === 'vinted' && R.plateformeDe('outil-inconnu-xyz') === null,   // (23 déc., achats-sans-kops) Souk est un bot connu (BOTS_ACHAT) ; la source inconnue est un nom qu'aucune règle ne connaît
+    'Kops et V-Tools = Vinted (une source inconnue ⇒ pas su)', kops ? `${R.plateformeDe('kops')} · ${R.plateformeDe('vtools')} · ${R.plateformeDe('souk')} · ${R.plateformeDe('outil-inconnu-xyz')}` : 'compteVendeurHorsPlan absente');
   dire(kops && !R.compteVendeurHorsPlan(soloV, 'kops', '1007') && !R.compteVendeurHorsPlan(soloV, 'vtools', '1008'),
     'un compte vu par Kops (ou V-Tools) pour un Solo Vinted ⇒ autorisé (c’est un compte Vinted)');
   dire(kops && R.compteVendeurHorsPlan(soloL, 'kops', '1007') && R.compteVendeurHorsPlan(soloL, 'vtools', '1008') && !R.compteVendeurHorsPlan(soloL, 'leboncoin', '8442001'),
