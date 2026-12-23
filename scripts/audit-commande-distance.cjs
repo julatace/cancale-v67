@@ -39,6 +39,9 @@ const MUTATIONS = [
   ['app : Gratuit dit envoyé', 'src/aDistance.js', "  if (s && s.status === 403 && s.j && s.j.raison === 'offre') return { refus: 'offre', phrase: String(s.j.phrase || '') };", "  if (s && s.status === 403) return commande;"],
   ['app : Gratuit ouvert à l’écran', 'src/abonnement/distanceOffre.js', "FAMILLES_PLAN[plan].includes(FAMILLE_DISTANCE)", "true"],
   ['app : écran sans carte', 'src/aDistance/EcranADistance.jsx', "{distOffre.etat === 'non' ? <ProposerOffre raison=\"distance\"", "{false ? <ProposerOffre raison=\"distance\""],
+  ['autres écrans : refus muet', 'src/agir/porte.js', "    if (r && r.refus) return refusOffre();   // (23 déc.)", "    if (false) return refusOffre();   // (23 déc.)"],
+  ['autres écrans : refus sans verdict', 'src/agir/porte.js', "export const refusOffre = () => ({ ok: false, raison: 'offre', verdict: { ok: false, lecture: true, raison: 'offre', cle: 'agir.raison.offre', vars: {}, geste: null } });", "export const refusOffre = () => ({ ok: false, raison: 'offre' });"],
+  ['app : refus perdu avant la porte', 'src/App.jsx', "  if (r && r.refus) return { refus: r.refus };", ""],
   ['état : Gratuit ouvert', 'api/_lib/lignes-geste.js', "  if (!famillePermise(plan, 'commande', data)) return { ok: false, status: 403, raison: 'offre', phrase: PHRASE_OFFRE_DISTANCE };\n", ''],
 ];
 if (process.argv.includes('--prouve')) {
@@ -47,6 +50,8 @@ if (process.argv.includes('--prouve')) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cmd-dist-'));
     for (const x of ['api', 'scripts', 'src']) fs.cpSync(path.join(RACINE_DEPOT, x), path.join(d, x), { recursive: true });
     fs.copyFileSync(path.join(RACINE_DEPOT, 'package.json'), path.join(d, 'package.json'));
+    // la porte (src/agir) importe React : les modules du dépôt, par un lien (jamais copiés)
+    try { fs.symlinkSync(fs.realpathSync(path.join(RACINE_DEPOT, 'node_modules')), path.join(d, 'node_modules'), 'dir'); } catch (_) {}
     const p = path.join(d, f), s = fs.readFileSync(p, 'utf8');
     if (!s.includes(avant)) { console.log(`❌ mutation « ${nom} » : texte introuvable`); fs.rmSync(d, { recursive: true, force: true }); continue; }
     fs.writeFileSync(p, s.replace(avant, apres));
@@ -219,6 +224,31 @@ const AUTRE = '99999999-2222-4333-8444-555555555555';
     const E = fs.readFileSync(path.join(RACINE, 'src', 'aDistance', 'EcranADistance.jsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     dit(/distOffre\.etat === 'non' \? <ProposerOffre raison="distance"/.test(E) && /if \(distOffre\.etat === 'non'\) \{ setToast\([^\n]{0,120}\); return false; \}/.test(E) && /if \(r\.refus\)/.test(E),
       'A6 l’écran : au Gratuit la carte de l’offre, aucun dépôt, le refus du serveur dit');
+  }
+  // O — LE REFUS « offre » DEPUIS LES AUTRES ÉCRANS : la VRAIE porte (src/agir/porte.js) exécutée, connectée (faits inventés),
+  //     le dépôt refusé par le serveur ⇒ un refus qui porte le verdict de l'offre (chaque écran le dit par `texteRaison`).
+  {
+    const { faitsInventes } = require(path.join(RACINE, 'scripts', '_porte-agir.cjs'));
+    const P = await import('file://' + path.join(RACINE, 'src', 'agir', 'peutAgir.js'));
+    const Po = await import('file://' + path.join(RACINE, 'src', 'agir', 'porte.js'));
+    const prev = typeof globalThis.window; if (prev === 'undefined') globalThis.window = { dispatchEvent() {} };
+    const vus = [];
+    try {
+      Po.poserFaitsAgir(faitsInventes(P));
+      Po.poserEnvoiAgir({ deposer: async (c) => { vus.push(c); return { refus: 'offre', phrase: 'x' }; } });
+      const r = await Po.envoyerGeste({ site: 'vinted', compte: '41000001', geste: 'repondre', distGeste: 'repondre', args: { conv: '7300001', texte: 'Bonjour' } });
+      dit(vus.length === 1 && r && r.ok === false && r.raison === 'offre' && r.verdict && r.verdict.cle === 'agir.raison.offre', 'O1 un geste d’un autre écran, refusé par le serveur : le refus porte la phrase de l’offre (verdict), pas « la base »', JSON.stringify({ r, n: vus.length }));
+      const s2 = await Po.envoyerSerie('repondre', 'repondre', [{ site: 'vinted', compte: '41000001', args: { conv: '7300002', texte: 'Bonjour' } }]).catch((e) => ({ erreur: String(e) }));
+      const t2 = JSON.stringify(s2);
+      dit(/agir\.raison\.offre/.test(t2) && !/"ok":true/.test(t2), 'O2 en série aussi : l’offre dite, rien de « parti »', t2.slice(0, 300));
+    } finally { Po.poserEnvoiAgir(null); Po.poserFaitsAgir(null); if (prev === 'undefined') delete globalThis.window; }
+    const manque = ['fr', 'en', 'es', 'it', 'de'].filter((l) => !/"agir\.raison\.offre": "[^"]*9[.,]99/.test(fs.readFileSync(path.join(RACINE, 'src', 'i18n', 'langues', l, 'agir.js'), 'utf8')));
+    dit(!manque.length, 'O3 la phrase de l’offre existe dans les 5 langues (agir.raison.offre)', manque.join(','));
+    const AJ = fs.readFileSync(path.join(RACINE, 'src', 'agir', 'Agir.jsx'), 'utf8');
+    const iT = /export function issueTexte\(r\) \{[\s\S]*?\n\}/.exec(AJ);
+    const APP = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
+    dit(!!iT && /if \(r\.verdict\) return texteRaison\(r\.verdict\);/.test(iT[0]) && iT[0].indexOf('r.verdict') < iT[0].indexOf("agir.envoi.base") && /if \(r && r\.refus\) return \{ refus: r\.refus \};/.test(APP),
+      'O4 l’app transmet le refus jusqu’à la porte, et la ligne d’issue dit le verdict avant « la base »');
   }
   console.log(`\n${ko ? '❌' : '✅'} audit-commande-distance : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

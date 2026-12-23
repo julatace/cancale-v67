@@ -77,6 +77,10 @@ const enVol = new Set();
 // un geste décidé sur un état de plusieurs minutes. Sans fonction posée (bancs purs) : rien ne change.
 let reverif = null;
 export function poserReverifAgir(fn) { reverif = typeof fn === 'function' ? fn : null; }
+// (23 déc., « À distance est inclus à 9,99 €, pas au Gratuit ») Le serveur a refusé le dépôt : hors de l'offre. Le refus porte un
+// `verdict` comme ceux de la porte : chaque écran qui dit `texteRaison(r.verdict)` (issueTexte, PrixPartout, PiloteFavoris…) dit
+// la phrase de l'offre (`agir.raison.offre`), jamais « la base n'a pas répondu ».
+export const refusOffre = () => ({ ok: false, raison: 'offre', verdict: { ok: false, lecture: true, raison: 'offre', cle: 'agir.raison.offre', vars: {}, geste: null } });
 export async function envoyerGeste({ site, compte, geste, distGeste, args, confirme = false, num = '', avant = null, lot = '' }) {
   if (reverif && site !== 'ebay') { try { await Promise.race([reverif(), new Promise((r) => setTimeout(r, 3000))]); } catch (_) {} }
   const v = agirMaintenant(site, compte, geste, 'file');
@@ -88,7 +92,7 @@ export async function envoyerGeste({ site, compte, geste, distGeste, args, confi
   try {
     const r = await depsEnvoi.deposer({ geste: distGeste, site, compte: String(compte), args, confirme, num, avant, ...(lot ? { lot } : {}) });
     if (r && r.deja) return { ok: false, raison: 'deja', id: r.deja };
-    if (r && r.refus) return { ok: false, raison: 'offre' };   // (23 déc.) hors de l'offre (Gratuit) : rien n'est parti
+    if (r && r.refus) return refusOffre();   // (23 déc.) hors de l'offre (Gratuit) : rien n'est parti, la phrase de l'offre dite
     return r && r.id ? { ok: true, id: r.id, voie: v.voie } : { ok: false, raison: 'base' };
   } catch (_) { return { ok: false, raison: 'base' }; }
   finally { enVol.delete(cle); }
@@ -111,6 +115,7 @@ export async function deposerSuppressionDifferee({ compte, id, numero = '', titr
   try {
     const r = await depsEnvoi.deposer({ geste: 'supprimer', site: 'vinted', compte: String(compte), args: { id: String(id), numero: String(numero || ''), titre: String(titre || '') }, confirme: true, num: String(numero || '') });
     if (r && r.deja) return { ok: true, id: r.deja, deja: true };
+    if (r && r.refus) return refusOffre();
     return r && r.id ? { ok: true, id: r.id } : { ok: false, raison: 'base' };
   } catch (_) { return { ok: false, raison: 'base' }; }
   finally { enVol.delete(cle); }
