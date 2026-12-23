@@ -13,6 +13,10 @@ Numéros pris par d'autres : 5.776 (train 16, PR #2416), 5.777 (ext-conseils), 5
 Version : 5.779.0 (`CODE_VERSION`, manifeste, `EXT_ATTENDUE`, `EXT_CAPACITES` : `exclumembre`, `bilansemaine`, `arretpush`,
 `extension-version.json`, capteur et relais Leboncoin, zips refaits par `node scripts/zip-extension.cjs`).
 
+Banc de rendu : `scripts/bancs/bilan-semaine-app.cjs` (30 verts ; 1512/390, clair/sombre, captures regardées : la phrase entière,
+« Au moins » dit une fois, « sur 2 de 3 » sous « Pourquoi ? », « — » sans bilan ; Réglages → Membres exclus, « Réintégrer » visible
+renvoie SA portée). Build vert.
+
 Limites dites :
 - Le bilan ne compte que ce que la base connaît : un forfait Gratuit / Extension dont la base refuse `favoris_reponses_*`
   n'a que les envois de CE navigateur (l'app est floutée pour eux de toute façon).
