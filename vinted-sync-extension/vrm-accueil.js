@@ -243,6 +243,8 @@
   }
 
   // ── LA FEUILLE (jetons v4 de vrm-ui.js : --n-fond, --n-carte, --n-carte-2, --n-encre, --n-encre-2, --n-plein) ─────────
+  // 23 déc. (ext-design) : les touches de l'app — prêt/fait en sauge, un geste en sable (points et ronds teintés, jamais un aplat),
+  //    le logo Leboncoin monochrome, plus de capsule (rayon 12) ; `--t-*` viennent de VRM_UI.CSS_TOUCHES (valeur de repli = sombre).
   const CSS = `
 .ac{display:flex;flex-direction:column;gap:28px;font-feature-settings:"tnum" 1}
 .ac h3{margin:0 0 8px;padding:0 4px;font-size:13px;font-weight:500;color:var(--n-encre-2,#8E8E95);letter-spacing:0}
@@ -250,8 +252,8 @@
 .ac-lien-t{display:flex;align-items:center;gap:10px}
 .ac-lien-t b{font-size:17px;font-weight:600;color:var(--n-encre,#F5F5F7);letter-spacing:-.01em}
 .ac-point{width:8px;height:8px;border-radius:50%;flex:none;background:var(--n-encre-3,#5C5C63)}
-.ac-point[data-ton="ok"]{background:#5BD68F}
-.ac-point[data-ton="geste"]{background:var(--n-encre,#F5F5F7)}
+.ac-point[data-ton="ok"]{background:var(--t-sauge,#9ED7B5)}
+.ac-point[data-ton="geste"]{background:var(--t-sable,#DAC593)}
 .ac-lien-s{margin:0 0 0 18px;font-size:13px;color:var(--n-encre-2,#8E8E95);overflow-wrap:anywhere}
 .ac-lien-l{margin:2px 0 0 18px;font-size:13px;line-height:1.4;color:var(--n-encre,#F5F5F7)}
 .ac-groupe{background:var(--n-carte,#17171A);border-radius:22px;overflow:hidden}
@@ -271,7 +273,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-logo{display:grid;place-items:center;width:18px;height:18px;font-style:normal}
 .ac-logo svg{width:100%;height:100%;display:block}
 .ac-logo[data-site="vinted"]{color:#2FB4BE}
-.ac-logo[data-site="leboncoin"]{color:#FF7A3D}
+.ac-logo[data-site="leboncoin"]{color:var(--n-encre,#F5F5F7)}
 .ac-logo[data-site="vestiaire"]{color:var(--n-encre,#F5F5F7)}
 .ac-logo[data-site="ebay"]{color:var(--n-encre-2,#8E8E95)}
 .ac-rg-m small{display:flex;align-items:flex-start;gap:6px}
@@ -285,10 +287,10 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-tu:active{transform:scale(.97)}
 .ac-tu-n{font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--n-encre,#F5F5F7);line-height:1.1}
 .ac-tu span{font-size:13px;color:var(--n-encre-2,#8E8E95)}
-.ac-coche{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--n-plein,#F5F5F7);color:var(--n-sur-plein,#000)}
+.ac-coche{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--t-sauge,#9ED7B5) var(--t-fond,16%),transparent);color:var(--t-sauge,#9ED7B5)}
 .ac-note{margin:0;padding:14px 16px;border-radius:22px;background:var(--n-carte,#17171A);font-size:14px;line-height:1.45;color:var(--n-encre-2,#8E8E95)}
-.ac-ok{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--n-plein,#F5F5F7);color:var(--n-sur-plein,#000)}
-.ac-touche{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--n-carte-2,#202024);color:var(--n-encre,#F5F5F7);font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;align-self:flex-start;margin:8px 0 0 18px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+.ac-ok{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--t-sauge,#9ED7B5) var(--t-fond,16%),transparent);color:var(--t-sauge,#9ED7B5)}
+.ac-touche{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--n-carte-2,#202024);color:var(--n-encre,#F5F5F7);font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;align-self:flex-start;margin:8px 0 0 18px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
 .ac-touche:active{transform:scale(.97)}
 .ac-touche.ac-petit{margin:0;flex:none;min-width:76px}
 .ac-peux{list-style:none;margin:0;padding:4px 0;background:var(--n-carte,#17171A);border-radius:22px}
