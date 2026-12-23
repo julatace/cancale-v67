@@ -77,12 +77,13 @@ function SceneChiffres({ moins }) {
 }
 
 const ETAPES_REPUB = ['coffre', 'brouillon', 'suppression', 'enligne'];
+const REPUB_EXEMPLE = { titre: 'New Balance 550', num: 'N°\u00a0122' };   // une donnée d'exemple (un nom de modèle)
 function SceneRepublier() {
   return (
     <div className="dm-ecran" data-demo-scene-corps="republier">
       <div className="dm-carte-annonce">
         <span className="dm-vignette dm-vignette-grande" style={{ background: '#463C33' }} />
-        <div><b>New Balance 550</b><span className="dm-sous">N°&nbsp;122 · 95&nbsp;€</span></div>
+        <div><b>{REPUB_EXEMPLE.titre}</b><span className="dm-sous">{REPUB_EXEMPLE.num + ' · ' + euros(95)}</span></div>
       </div>
       <ol className="dm-etapes" data-demo-ordre={ETAPES_REPUB.join(',')}>
         {ETAPES_REPUB.map((e, i) => (

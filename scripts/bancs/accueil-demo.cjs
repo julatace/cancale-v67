@@ -49,7 +49,7 @@ async function page(nav, { mobile, sombre, reduit = false }) {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('✗ dist/ absent : npm run build d’abord'); process.exit(1); }
   fs.mkdirSync(SORTIE, { recursive: true });
   await new Promise((res) => srv.listen(PORT, res));
-  const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   for (const mobile of [true, false]) for (const sombre of [false, true]) {
     const nom = `${mobile ? '390' : '1512'}-${sombre ? 'sombre' : 'clair'}`;
     console.log(`\n── ${nom}`);
