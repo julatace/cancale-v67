@@ -51607,7 +51607,17 @@ function raFaits(a) {
 }
 // LE TYPE de la question en attente (priorité : risque, lot, négociation, puis ce qui se répond).
 const RAC_MOTS_REMISE = ['faites un prix', 'fais un prix', 'faire un prix', 'dernier prix', 'un geste', 'remise', 'reduction', 'reduc', 'nego', 'negociable', 'negocier', 'baisser', 'baisse', 'moins cher', 'lowest', 'best price', 'discount', 'last price', 'cheaper', 'negotiable', 'descuento', 'rebaja', 'ultimo precio', 'sconto', 'ultimo prezzo', 'trattabile', 'rabatt', 'letzter preis', 'verhandelbar', 'gunstiger', 'vb'];
-const RAC_MOTS_MESURES = ['mesure', 'mesures', 'mesurer', 'cm', 'longueur', 'largeur', 'semelle', 'dimensions', 'measure', 'measurements', 'length', 'insole', 'medidas', 'medida', 'misure', 'misura', 'masse', 'mass', 'lange', 'innensohle'];
+const RAC_MOTS_MESURES = ['mesure', 'mesures', 'mesurer', 'cm', 'longueur', 'largeur', 'semelle', 'dimensions', 'measure', 'measurements', 'length', 'insole', 'medidas', 'medida', 'misure', 'misura', 'masse', 'mass', 'lange', 'innensohle',
+  // (22 déc. soir, banc qualité IA : « ¿cuánto mide la plantilla interior? » prise pour une négociation) les verbes de mesure des 5 langues.
+  'combien mesure', 'mesure combien', 'how long is', 'how big', 'how wide', 'mide', 'miden', 'plantilla', 'largo', 'ancho', 'quanto misura', 'quanto e lunga', 'quanto e lungo', 'lunghezza', 'soletta', 'wie lang', 'wie breit', 'sohle'];
+// (22 déc. soir) Une question de MESURE ou de TAILLE n'est JAMAIS une négociation (5 langues) : « combien / cuánto / quanto /
+// how much / wie viel » s'y rapportent à la mesure, pas au prix — sauf un vrai mot de remise ou un montant en euros écrit.
+function raQuestionMesure(q, n, cats) {
+  const mesure = RAC_MOTS_MESURES.some((w) => rrContient(n, w)) || cats.includes('taille');
+  if (!mesure) return false;
+  if (RAC_MOTS_REMISE.some((w) => rrContient(n, w))) return false;
+  return !/\d\s*(?:€|eur\b|euros?\b)/i.test(String(q || ''));
+}
 const RAC_RISQUES_JULIEN = ['litige', 'retour', 'reclamation', 'insulte', 'hors_plateforme', 'paiement'];
 function raType(question) {
   const q = String(question == null ? '' : question);
@@ -51616,6 +51626,7 @@ function raType(question) {
   if (risque && RAC_RISQUES_JULIEN.includes(risque)) return { type: 'risque', risque };
   const cats = rrQuestions(q).map((x) => x.cat);
   if (cats.includes('lot')) return { type: 'lot' };
+  if (raQuestionMesure(q, n, cats)) return { type: RAC_MOTS_MESURES.some((w) => rrContient(n, w)) ? 'mesures' : 'taille' };
   const lu = raLireMontant(q);
   if (lu.ambigu || lu.montantC) return { type: 'nego', lu };
   if (cats.includes('prix') || RAC_MOTS_REMISE.some((w) => rrContient(n, w))) return { type: 'nego', lu };
@@ -68631,6 +68642,19 @@ async function apresVenteTickUn() {
   const a = plan.actions[0];
   if (!a) return { lu: true, rien: true };
   if (!(await poserProchain(BLEAM_PROCHAIN, uid + ':av', t + tirerEntre(3 * 60000, 9 * 60000)))) return { saute: 'stockage' };
+  // (22 déc. soir, ia-reponses) Un MESSAGE d'après-vente (le merci compris) ne part JAMAIS vers un acheteur à éviter (litige
+  // passé chez CE vendeur, note sous SON seuil — `acheteurAEviter`, la règle des réponses, identité exacte : l'id de
+  // l'acheteur de CETTE conversation). Conversation illisible ⇒ rien n'est envoyé ce passage (pas su ≠ sûr) ; à éviter ⇒ noté,
+  // jamais envoyé (comme un litige). L'évaluation et le stock auto ne sont pas des messages : inchangés.
+  if (a.sorte === 'vente' || a.sorte === 'finalise' || a.sorte === 'relais' || a.sorte === 'evaluation') {
+    const cv = await sbGet(`app_data?id=eq.harvest_${uid}_conv_${a.conv}&select=opp:data->payload->conversation->opposite_user->>id,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count`);
+    if (cv === null) return { saute: 'lecture' };
+    const c0 = (cv && cv[0]) || null;
+    const ev = c0 && /^\d{1,20}$/.test(String(c0.opp || '')) ? await acheteurAEviter(uid, c0.opp, naNote({ rep: c0.rep, review_count: c0.rc })).catch(() => undefined) : null;
+    if (ev === undefined) return { saute: 'lecture' };
+    if (ev) { const m4 = (await lireMemoBleam()) || {}; ((m4[uid] = m4[uid] || { init: t, tx: {} }).tx[a.tx] = Object.assign({}, (m4[uid].tx || {})[a.tx] || {}, { [a.sorte]: 'eviter' })); await poserMemoBleam(m4);
+      return { lu: true, sorte: a.sorte, tx: a.tx, saute: 'eviter', raison: ev.raison }; }
+  }
   // 5.425 (`relances`) : le rappel au point relais et la relance « au point relais » sont UN seul motif — noté dans le
   // registre des relances (`vrm_relances_{uid}`) AVANT de partir ; déjà relancée (autre navigateur, son toucher) ⇒ rien.
   if (a.sorte === 'relais') {

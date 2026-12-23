@@ -173,7 +173,17 @@ function raFaits(a) {
 }
 // LE TYPE de la question en attente (priorité : risque, lot, négociation, puis ce qui se répond).
 const RAC_MOTS_REMISE = ['faites un prix', 'fais un prix', 'faire un prix', 'dernier prix', 'un geste', 'remise', 'reduction', 'reduc', 'nego', 'negociable', 'negocier', 'baisser', 'baisse', 'moins cher', 'lowest', 'best price', 'discount', 'last price', 'cheaper', 'negotiable', 'descuento', 'rebaja', 'ultimo precio', 'sconto', 'ultimo prezzo', 'trattabile', 'rabatt', 'letzter preis', 'verhandelbar', 'gunstiger', 'vb'];
-const RAC_MOTS_MESURES = ['mesure', 'mesures', 'mesurer', 'cm', 'longueur', 'largeur', 'semelle', 'dimensions', 'measure', 'measurements', 'length', 'insole', 'medidas', 'medida', 'misure', 'misura', 'masse', 'mass', 'lange', 'innensohle'];
+const RAC_MOTS_MESURES = ['mesure', 'mesures', 'mesurer', 'cm', 'longueur', 'largeur', 'semelle', 'dimensions', 'measure', 'measurements', 'length', 'insole', 'medidas', 'medida', 'misure', 'misura', 'masse', 'mass', 'lange', 'innensohle',
+  // (22 déc. soir, banc qualité IA : « ¿cuánto mide la plantilla interior? » prise pour une négociation) les verbes de mesure des 5 langues.
+  'combien mesure', 'mesure combien', 'how long is', 'how big', 'how wide', 'mide', 'miden', 'plantilla', 'largo', 'ancho', 'quanto misura', 'quanto e lunga', 'quanto e lungo', 'lunghezza', 'soletta', 'wie lang', 'wie breit', 'sohle'];
+// (22 déc. soir) Une question de MESURE ou de TAILLE n'est JAMAIS une négociation (5 langues) : « combien / cuánto / quanto /
+// how much / wie viel » s'y rapportent à la mesure, pas au prix — sauf un vrai mot de remise ou un montant en euros écrit.
+function raQuestionMesure(q, n, cats) {
+  const mesure = RAC_MOTS_MESURES.some((w) => rrContient(n, w)) || cats.includes('taille');
+  if (!mesure) return false;
+  if (RAC_MOTS_REMISE.some((w) => rrContient(n, w))) return false;
+  return !/\d\s*(?:€|eur\b|euros?\b)/i.test(String(q || ''));
+}
 const RAC_RISQUES_JULIEN = ['litige', 'retour', 'reclamation', 'insulte', 'hors_plateforme', 'paiement'];
 function raType(question) {
   const q = String(question == null ? '' : question);
@@ -182,6 +192,7 @@ function raType(question) {
   if (risque && RAC_RISQUES_JULIEN.includes(risque)) return { type: 'risque', risque };
   const cats = rrQuestions(q).map((x) => x.cat);
   if (cats.includes('lot')) return { type: 'lot' };
+  if (raQuestionMesure(q, n, cats)) return { type: RAC_MOTS_MESURES.some((w) => rrContient(n, w)) ? 'mesures' : 'taille' };
   const lu = raLireMontant(q);
   if (lu.ambigu || lu.montantC) return { type: 'nego', lu };
   if (cats.includes('prix') || RAC_MOTS_REMISE.some((w) => rrContient(n, w))) return { type: 'nego', lu };
