@@ -3,6 +3,10 @@
 // code du lien. Aucun nom de client, aucun e-mail.
 export const TEXTES_AFFILIATION = {
   fr: {
+    'aff.candOk.sujet': 'Bienvenue dans le programme créateurs VRM',
+    'aff.candOk.texte': 'Bonjour {nom}, ta candidature est acceptée. Ton lien à partager : {lien}. Ton espace créateur (garde-le pour toi) : {lienPrive}. Tu gagnes 20 % de chaque paiement des abonnés venus par ton lien, versés en argent dès 50 €. Ton accès gratuit à l’offre complète (valeur 24,99 €/mois) se confirme dès que tu amènes ton premier client payant dans le mois.',
+    'aff.candNon.sujet': 'Ta candidature au programme créateurs VRM',
+    'aff.candNon.texte': 'Bonjour {nom}, merci pour ta candidature. Nous ne pouvons pas l’accepter pour le moment. Tu peux toujours partager ton lien de parrainage depuis VRM (Réglages → Parrainage) : 20 % de chaque paiement, déduits de ton abonnement ou versés en argent.',
     'aff.j7.sujet': 'Ton accès VRM offert',
     'aff.j7.texte': 'Ton accès VRM offert (l’offre complète, valeur 24,99 €/mois) se ferme le {date} si aucun abonné payant n’est venu par ton lien d’ici là. Ton lien et tes commissions continuent dans tous les cas.',
     'aff.j0.sujet': 'Ton accès VRM offert est fermé',
@@ -15,6 +19,10 @@ export const TEXTES_AFFILIATION = {
     'aff.echecAdmin.texte': 'Le virement de {montant} vers le lien {code} n’est pas parti ({raison}). Rien n’est retenté : Administration → Partenaires → le versement en suspens.',
   },
   en: {
+    'aff.candOk.sujet': 'Welcome to the VRM creator programme',
+    'aff.candOk.texte': 'Hi {nom}, your application is accepted. Your link to share: {lien}. Your creator space (keep it private): {lienPrive}. You earn 20% of every payment from subscribers who come through your link, paid out in cash from €50. Your free access to the full plan (worth €24.99/month) is confirmed as soon as you bring your first paying customer within the month.',
+    'aff.candNon.sujet': 'Your VRM creator programme application',
+    'aff.candNon.texte': 'Hi {nom}, thank you for applying. We can’t accept it for now. You can still share your referral link from VRM (Settings → Referral): 20% of every payment, taken off your subscription or paid out in cash.',
     'aff.j7.sujet': 'Your free VRM access',
     'aff.j7.texte': 'Your free VRM access (the full plan, worth €24.99/month) ends on {date} if no paying subscriber has come through your link by then. Your link and commissions carry on either way.',
     'aff.j0.sujet': 'Your free VRM access has ended',
@@ -27,6 +35,10 @@ export const TEXTES_AFFILIATION = {
     'aff.echecAdmin.texte': 'The payout of {montant} to link {code} did not go through ({raison}). Nothing is retried: Administration → Partners → the pending payout.',
   },
   es: {
+    'aff.candOk.sujet': 'Bienvenido al programa de creadores de VRM',
+    'aff.candOk.texte': 'Hola {nom}, tu solicitud ha sido aceptada. Tu enlace para compartir: {lien}. Tu espacio de creador (guárdalo para ti): {lienPrive}. Ganas el 20 % de cada pago de los suscriptores que llegan por tu enlace, pagado en dinero a partir de 50 €. Tu acceso gratuito a la oferta completa (valor 24,99 €/mes) se confirma en cuanto traigas a tu primer cliente de pago en el mes.',
+    'aff.candNon.sujet': 'Tu solicitud al programa de creadores de VRM',
+    'aff.candNon.texte': 'Hola {nom}, gracias por tu solicitud. No podemos aceptarla por ahora. Puedes seguir compartiendo tu enlace de recomendación desde VRM (Ajustes → Recomendación): el 20 % de cada pago, descontado de tu suscripción o pagado en dinero.',
     'aff.j7.sujet': 'Tu acceso gratuito a VRM',
     'aff.j7.texte': 'Tu acceso gratuito a VRM (la oferta completa, valor 24,99 €/mes) termina el {date} si ningún suscriptor de pago llega por tu enlace antes. Tu enlace y tus comisiones siguen en todo caso.',
     'aff.j0.sujet': 'Tu acceso gratuito a VRM ha terminado',
@@ -39,6 +51,10 @@ export const TEXTES_AFFILIATION = {
     'aff.echecAdmin.texte': 'La transferencia de {montant} al enlace {code} no se ha enviado ({raison}). No se reintenta: Administración → Socios → la transferencia pendiente.',
   },
   it: {
+    'aff.candOk.sujet': 'Benvenuto nel programma creator di VRM',
+    'aff.candOk.texte': 'Ciao {nom}, la tua candidatura è accettata. Il tuo link da condividere: {lien}. Il tuo spazio creator (tienilo per te): {lienPrive}. Guadagni il 20 % di ogni pagamento degli abbonati arrivati dal tuo link, versato in denaro da 50 €. Il tuo accesso gratuito all’offerta completa (valore 24,99 €/mese) si conferma appena porti il tuo primo cliente pagante entro il mese.',
+    'aff.candNon.sujet': 'La tua candidatura al programma creator di VRM',
+    'aff.candNon.texte': 'Ciao {nom}, grazie per la candidatura. Per ora non possiamo accettarla. Puoi sempre condividere il tuo link di invito da VRM (Impostazioni → Invita): il 20 % di ogni pagamento, scalato dal tuo abbonamento o versato in denaro.',
     'aff.j7.sujet': 'Il tuo accesso VRM gratuito',
     'aff.j7.texte': 'Il tuo accesso VRM gratuito (l’offerta completa, valore 24,99 €/mese) termina il {date} se nessun abbonato pagante arriva dal tuo link entro allora. Il tuo link e le tue commissioni continuano comunque.',
     'aff.j0.sujet': 'Il tuo accesso VRM gratuito è terminato',
@@ -51,6 +67,10 @@ export const TEXTES_AFFILIATION = {
     'aff.echecAdmin.texte': 'Il bonifico di {montant} verso il link {code} non è partito ({raison}). Nulla viene ritentato: Amministrazione → Partner → il versamento in sospeso.',
   },
   de: {
+    'aff.candOk.sujet': 'Willkommen im VRM-Creator-Programm',
+    'aff.candOk.texte': 'Hallo {nom}, deine Bewerbung ist angenommen. Dein Link zum Teilen: {lien}. Dein Creator-Bereich (behalte ihn für dich): {lienPrive}. Du verdienst 20 % jeder Zahlung der Abonnenten, die über deinen Link kommen, ab 50 € in Geld ausgezahlt. Dein kostenloser Zugang zum vollen Angebot (Wert 24,99 €/Monat) wird bestätigt, sobald du im ersten Monat deinen ersten zahlenden Kunden bringst.',
+    'aff.candNon.sujet': 'Deine Bewerbung für das VRM-Creator-Programm',
+    'aff.candNon.texte': 'Hallo {nom}, danke für deine Bewerbung. Wir können sie im Moment nicht annehmen. Du kannst weiterhin deinen Empfehlungslink in VRM teilen (Einstellungen → Empfehlen): 20 % jeder Zahlung, von deinem Abo abgezogen oder in Geld ausgezahlt.',
     'aff.j7.sujet': 'Dein kostenloser VRM-Zugang',
     'aff.j7.texte': 'Dein kostenloser VRM-Zugang (das volle Angebot, Wert 24,99 €/Monat) endet am {date}, wenn bis dahin kein zahlender Abonnent über deinen Link kommt. Dein Link und deine Provisionen laufen in jedem Fall weiter.',
     'aff.j0.sujet': 'Dein kostenloser VRM-Zugang ist beendet',
