@@ -44,7 +44,7 @@ const MUTATIONS = {
   'ebay-injecte-sans-droit': ['background.js', "  if ((await ebayAutorise()) !== true) return false;\n  try { await chrome.scripting.executeScript({ target: { tabId }, files: ['vrm-ui.js', 'ebay.js'] });", "  try { await chrome.scripting.executeScript({ target: { tabId }, files: ['vrm-ui.js', 'ebay.js'] });"],
   'app-ebay-sans-porte': ['@src/App.jsx', "  if (cap === 'publication-ebay' && etatAutorisationEbay({ sait: extSait('ebayoptionnel'), etat: __vmrEtat }) === 'absente') return { code: CODE_AUTORISATION_EBAY, texte: tr('ebayAut.raison') };\n", ''],
   'app-ebay-oui-par-defaut': ['@src/autorisationEbay.js', "return v === true ? 'ok' : v === false ? 'absente' : 'pas-su';", "return v === false ? 'absente' : 'ok';"],
-  'ebay-carte-injectee': ['manifest.json', '        "https://*.leboncoin.fr/*",\n        "https://*.vestiairecollective.com/*"\n      ],\n      "js": [\n        "vrm-ui.js",\n        "vrm-mots.js",', '        "https://*.leboncoin.fr/*",\n        "https://*.ebay.fr/*",\n        "https://*.vestiairecollective.com/*"\n      ],\n      "js": [\n        "vrm-ui.js",\n        "vrm-mots.js",'],
+  'ebay-carte-injectee': ['manifest.json', '        "https://*.vinted.hr/*"\n      ],\n      "js": [\n        "vrm-ui.js",\n        "vrm-mots.js",\n        "vrm-depot.js",', '        "https://*.vinted.hr/*",\n        "https://*.ebay.fr/*"\n      ],\n      "js": [\n        "vrm-ui.js",\n        "vrm-mots.js",\n        "vrm-depot.js",'],   // (23 déc., 5.793) le bloc du panneau est Vinted seul (Leboncoin, Vestiaire : enregistrés à la demande)
 };
 if (process.argv.includes('--prouve')) {
   const dir0 = fs.mkdtempSync(path.join(os.tmpdir(), 'paiement-'));

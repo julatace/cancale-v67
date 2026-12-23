@@ -36,4 +36,10 @@ export default {
   "ebayAut.bouton": "Allow eBay",
   "ebayAut.ouvert": "Tap “Allow eBay” in the extension window.",
   "ebayAut.muette": "The extension did not answer. Try again.",
+  "siteAut.raisonLbc": "Allow Leboncoin in the extension first.",
+  "siteAut.raisonVc": "Allow Vestiaire in the extension first.",
+  "siteAut.boutonLbc": "Allow Leboncoin",
+  "siteAut.boutonVc": "Allow Vestiaire",
+  "siteAut.ouvert": "Tap “Allow” in the extension window.",
+  "siteAut.muette": "The extension did not answer. Try again.",
 };

@@ -36,4 +36,10 @@ export default {
   "ebayAut.bouton": "Autorizza eBay",
   "ebayAut.ouvert": "Tocca «Autorizza eBay» nella finestra dell’estensione.",
   "ebayAut.muette": "L’estensione non ha risposto. Riprova.",
+  "siteAut.raisonLbc": "Autorizza prima Leboncoin nell’estensione.",
+  "siteAut.raisonVc": "Autorizza prima Vestiaire nell’estensione.",
+  "siteAut.boutonLbc": "Autorizza Leboncoin",
+  "siteAut.boutonVc": "Autorizza Vestiaire",
+  "siteAut.ouvert": "Tocca «Autorizza» nella finestra dell’estensione.",
+  "siteAut.muette": "L’estensione non ha risposto. Riprova.",
 };
