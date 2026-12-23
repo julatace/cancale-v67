@@ -16,6 +16,9 @@ import frPG from '../../src/i18n/langues/fr/publierGuide.js';
 import frSE from '../../src/i18n/langues/fr/serie.js';
 import { poserIcone } from '../../src/natif/index.js';
 import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
+// (23 déc., photos-en-vrac) la porte de l'IA, posée comme par l'entrée de l'app (src/abonnement/porteIa.js) : sans elle, le plan
+// « Tout VRM » servi ici n'ouvrait plus l'IA simulée (porte unifiée du train app 6) et chaque article retombait sur les règles.
+import '../../src/abonnement/porteIa.js';
 import Serie from '../../src/serie/Serie.jsx';
 import { faLigne, faDemande, FA_MAX, faAnnuler } from '../../src/enAttente/fileAussi.js';
 import { reprogrammer } from '../../src/serie/programme.js';

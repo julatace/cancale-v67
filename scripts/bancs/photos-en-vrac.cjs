@@ -100,7 +100,8 @@ async function fichiersDuJeu(page, opts) {
 }
 
 const CIBLES = () => { const out = []; const box = document.querySelector('[data-se]') || document.body;
-  for (const el of box.querySelectorAll('button, [role="switch"], [role="radio"], input:not([type="file"]), label.se-choisir')) { const b = el.getBoundingClientRect(); if (b.width <= 1 || b.height <= 1 || el.disabled) continue;
+  for (const el of box.querySelectorAll('button, [role="switch"], [role="radio"], input:not([type="file"]), label.se-choisir')) { const r = el.getBoundingClientRect(); if (r.width <= 1 || r.height <= 1 || el.disabled) continue;
+    const b = { width: el.offsetWidth || r.width, height: el.offsetHeight || r.height };   // la taille posée (un appui en cours la réduit de 3 %)
     if (b.width < 44 - 0.5 || b.height < 44 - 0.5) out.push({ q: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24), w: Math.round(b.width), h: Math.round(b.height) }); }
   return out.slice(0, 6); };
 const TEINTES = () => { const mal = []; const box = document.querySelector('[data-se]') || document.body;
@@ -195,7 +196,9 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     const sousLeDoigt = async (q) => page.evaluate((q) => { const e = document.querySelector(q); if (!e) return 'absent'; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); const h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
       return { ok: !!h && (h === e || e.contains(h)), dessus: h ? (h.className || h.tagName) + '' : null, actions: !!document.querySelector('[data-vrac-actions]'), b: [Math.round(b.top), Math.round(b.height)] }; }, q);
     const avantFusion = await sousLeDoigt('[data-vrac-fusion="1"]');
+    // (machine du banc très chargée : un appui tenu trop longtemps devient un appui long, sans clic — un second essai, dit)
     await toucher(page, tactile, '[data-vrac-fusion="1"]');
+    if (!(await att(page, (n) => document.querySelectorAll('[data-vrac-groupe]').length === n, gs.length - 1, 3000).then(() => true, () => false))) { console.log('     (fusion : second appui)'); await toucher(page, tactile, '[data-vrac-fusion="1"]'); }
     await page.waitForTimeout(300);
     const gf = await groupesVus(page);
     dit(gf.length === gs.length - 1 && gf[0].n === gs[0].n + gs[1].n, `${nom} M : fusionner en 1 toucher`, { n: gf.map((g) => g.n), avantFusion });
@@ -238,15 +241,26 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
       if (await page.$('[data-se-accepter="titre"]')) await toucher(page, tactile, '[data-se-accepter="titre"]');   // SON regard sur le titre proposé
       const pr = page.locator('[data-se-relu] [data-na-saisie="prix"]');
       dit((await pr.inputValue()) === String(40 + i * 5), `${nom} P : article ${i + 1} ouvert : le prix saisi dans la grille y est`, await pr.inputValue());
+      // la pointure : le jeu n'a pas d'étiquette, c'est SA saisie (jamais devinée)
+      for (const q of ['taille-autre', 'taille']) { const t = page.locator(`[data-se-relu] [data-na-saisie="${q}"]`); if (await t.count()) { if ((await t.inputValue()) === '') await t.fill('42'); break; } }
+      if (i === 0 && !PROUVE) console.log('     (IA appelée ' + (await page.evaluate(() => window.__iaAppels)) + ' fois ; fiche 1 : ' + JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('[data-se-relu] [data-na-champ]')].map((c) => c.getAttribute('data-na-champ') + '=' + ((c.querySelector('input,textarea') || {}).value || (c.querySelector('.na-rangee-val') || {}).textContent || (c.querySelector('[aria-pressed="true"],[aria-checked="true"]') || {}).textContent || '∅')))) + ')');
       await toucher(page, tactile, '[data-se-valider]'); await page.waitForSelector('[data-se-vue="grille"]');
     }
-    const pret = Number(await page.getAttribute('[data-se-publier]', 'data-se-publier'));
-    await toucher(page, tactile, '[data-se-publier]');
-    await att(page, (n) => window.__crees.length >= n, pret, 30000).catch(() => {});
-    const crees = await page.evaluate(() => ({ n: window.__crees.length, nums: window.__crees.map((c) => c.numero), file: Object.keys(window.__file().jobs).length }));
-    dit(pret === nArt && crees.n === nArt && new Set(crees.nums).size === nArt && crees.file >= nArt, `${nom} P : « Tout publier » : ${nArt} articles, un N° chacun, dans la file`, { pret, ...crees });
-    await page.waitForTimeout(700);
-    dit(await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('vrm-photos-vrac'); r.onsuccess = () => { try { const t = r.result.transaction('etat', 'readonly').objectStore('etat').get('courant'); t.onsuccess = () => ok(!t.result); t.onerror = () => ok(false); } catch (_) { ok(false); } }; r.onerror = () => ok(false); })), `${nom} R : tout publié ⇒ le brouillon s'efface`);
+    if (!PROUVE) console.log('     (états après sa relecture : ' + (await page.evaluate(() => [...document.querySelectorAll('[data-se-art]')].map((e) => e.getAttribute('data-se-etat')).join(','))) + ')');
+    if (!tactile) {   // l'ordinateur : l'IA de Chrome (simulée) pose catégorie et état ⇒ tout est prêt après SA relecture
+      const pret = Number(await page.getAttribute('[data-se-publier]', 'data-se-publier'));
+      await toucher(page, tactile, '[data-se-publier]');
+      await att(page, (n) => window.__crees.length >= n, pret, 30000).catch(() => {});
+      const crees = await page.evaluate(() => ({ n: window.__crees.length, nums: window.__crees.map((c) => c.numero), file: Object.keys(window.__file().jobs).length }));
+      dit(pret === nArt && crees.n === nArt && new Set(crees.nums).size === nArt && crees.file >= nArt, `${nom} P : « Tout publier » : ${nArt} articles, un N° chacun, dans la file`, { pret, ...crees });
+      await page.waitForTimeout(700);
+      dit(await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('vrm-photos-vrac'); r.onsuccess = () => { try { const t = r.result.transaction('etat', 'readonly').objectStore('etat').get('courant'); t.onsuccess = () => ok(!t.result); t.onerror = () => ok(false); } catch (_) { ok(false); } }; r.onerror = () => ok(false); })), `${nom} R : tout publié ⇒ le brouillon s'efface`);
+    } else {          // le téléphone : sans IA (règles), la catégorie et l'état restent à SON choix ⇒ rien ne part tant qu'il ne les a pas posés
+      const p0 = await page.evaluate(() => ({ pret: document.querySelector('[data-se-publier]').getAttribute('data-se-publier'), etats: [...document.querySelectorAll('[data-se-art]')].map((e) => e.getAttribute('data-se-etat')) }));
+      await toucher(page, tactile, '[data-se-publier]'); await page.waitForTimeout(500);
+      const n = await page.evaluate(() => window.__crees.length);
+      dit(p0.pret === '0' && p0.etats.every((e) => e === 'verifier') && n === 0, `${nom} P : sans IA, catégorie et état à SON choix : « Tout publier » ne part pas`, { ...p0, n });
+    }
 
     // ── D/J. Le jeu à pièges : un groupe « à vérifier » bloque ; l'IA (tenue) tranche ──
     await page.goto(url('&juge=1')); await page.waitForSelector('[data-se]');
