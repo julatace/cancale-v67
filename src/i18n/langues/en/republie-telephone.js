@@ -23,4 +23,10 @@ export default {
   "acc.numero.donne.apres": {"one": "{mot} · {numeros}", "other": "{mot} · {numeros}"},
   "acc.numero.demande.apres": {"one": "{n} number saved", "other": "{n} numbers saved"},
   "acc.numero.reconnu.apres": "{mot} · relisted in the Vinted app, the box stays the same",
+  "rt.marque.titre": "This listing is No. {numero}, relisted",
+  "rt.marque.detail": "Its watermark is No. {numero}’s",
+  "rt.marque.oui": "Put back No. {numero}",
+  "rt.marque.non": "No, keep No. {actuel}",
+  "rt.marque.consequence": "Yes: it takes back No. {numero}. No: it keeps No. {actuel}.",
+  "rt.marque.nonFait": "Noted: it keeps No. {actuel}",
 };

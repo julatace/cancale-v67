@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., filigrane-reconnu) Julien : « elle a attribué d'office un nouveau numéro » — l'attente tient tant que l'extension ne
+  // sait pas lire la marque ; une marque lue après un N° neuf ⇒ « Cette annonce est la N° X republiée », son toucher décide.
+  { id: 'filigrane-lu-apres', date: '2026-12-22', titre: 'Republiée reconnue, même lue en retard', phrase: 'VRM propose de remettre son N°, tu décides.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (22 déc., stats-automatismes) Julien : « le taux de republication, les messages aux favoris, etc. » — src/statsAutomatismes.js.
   { id: 'mes-automatismes', date: '2026-12-22', titre: 'Mes automatismes : ce qu’ils rapportent', phrase: 'Republication, favoris, offres, baisses : 7, 30 ou 90 jours.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-svd-entree]' },
   // (22 déc., ia-cinq-idees) Julien : « mets tout le temps le plus petit » — un réglage posé une fois, aucune question par annonce.

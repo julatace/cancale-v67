@@ -56,6 +56,16 @@ const MUTATIONS = {
   nouvelles: ['vinted-sync-extension/background.js', "if (nouvelles) { if (!comptesN.has(String(p.uid)) || !photoNouvelle(p, plan, memo, t)) continue; cible = p; break; }", "if (nouvelles) continue;"],
   releve: ['vinted-sync-extension/background.js', "if (age < MARQUES_REPLAN_MIN_MS || !(await dressingReleveApres(Number(p.at) || 0))) return p;", "return p;"],
   rangee: ['src/ecrans/Comptabilite.jsx', "} else filigraneEtats[String(it.id)] = { etat: 'lecture' };", "}"],
+  // (22 déc., filigrane-reconnu) une extension qui ne sait pas lire comptée comme « lu » ; la question remplacée par la reprise seule.
+  lecturePasSue: ['src/republierMain.js', "return maintenant - t >= (lecturePossible ? 24 * 3600e3 : FENETRE_REPUB_MAIN_MS);", "return maintenant - t >= 24 * 3600e3;"],
+  repriseSeule: ['src/republierMain.js', "    if (porte && !prouve) { change = true; continue; }\n", ""],
+  questionTardive: ['src/republierMain.js', "  return { ancien: anc, numero: num, titre: str(s.titre) };\n}", "  return null;\n}"],
+  // (22 déc.) le chemin du retour : « Recharger » rejoue les traces de la reprise sans son N° ; la fiche « reprise » sous le N° neuf rendu.
+  rejouerReprise: ['src/App.jsx', "        if (cleNum(cur[id].numero) === cleNum(rp.de)) { s2.numero = String(rp.numero); if (rp.numberedAt) s2.numberedAt = rp.numberedAt; }\n", ""],
+  // (22 déc., reprise) deux appareils : la copie de l'appareil gagnerait sur le nuage.
+  nuageGagne: ['src/App.jsx', "        if (nLocal && !String(c.numero == null ? '' : c.numero).trim()) {", "        if (nLocal) {"],
+  recouverte: ['src/repriseNumero.js', "    if (enLigne.has(a)) continue;\n    let ailleurs = false;", "    if (true) continue;\n    let ailleurs = false;"],
+  recreeBloque: ['src/repriseNumero.js', "(cur.recreeDe && String(cur.recreeDe) !== a)) continue;", "cur.recreeDe) continue;"],
   budget: ['vinted-sync-extension/background.js', "    const refus = await gardeImageCdn(cible.uid);\n", "    const refus = null;\n"],
   renfort: ['src/enAttente/filigraneCle.js', 'const amp = amplitude * renfortV2(rgba, w, h);', 'const amp = amplitude;'],
   source: ['src/republierMain.js', 'return n > 1 ? null : x;', 'return null;'],
@@ -263,6 +273,11 @@ const r2 = (x) => Math.round(x * 100) / 100;
     const b = lu(CHAINES['Vinted 800 px JPEG 80'](app(v1)));
     dit(a.etat === 'lu' && a.id === 5150, 'L · une photo marquée AVANT ce lot (amplitude 3,2) se lit toujours (5150)', JSON.stringify({ etat: a.etat, id: a.id }));
     dit(b.etat === 'lu' && b.id === 6161, 'L · une photo marquée en VERSION 1 se lit toujours (6161)', JSON.stringify({ etat: b.etat, id: b.id })); }
+  { // (22 déc., reprise) La VERSION 2 reste posable : sur fond noir pur, c'est l'ARTICLE qui la porte (`renfortV2`, ×1/√part porteuse).
+    // Mesuré : sans ce renfort, une des 4 photos (graine 1 à 4, clé 1) n'est plus lue après Vinted 800 px JPEG 70 (3/4 au lieu de 4/4).
+    let n2 = 0; const v2s = [];
+    for (const s of [1, 2, 3, 4]) { const q = copie(photo('noir0', s)); K.poserMarqueCle(q.data, q.w, q.h, { cle: CLE, id: 2222 + s, version: 2 }); const x = lu(CHAINES['Vinted 800 px JPEG 70'](app(q))); v2s.push(x.etat + ':' + x.id); if (x.etat === 'lu' && x.id === 2222 + s) n2++; }
+    dit(n2 === 4, `L · une marque VERSION 2 sur fond noir pur se lit après Vinted 800 px JPEG 70 : ${n2}/4 (l’article la porte)`, v2s.join(' ')); }
 
   }
   // ── LE VRAI background.js ────────────────────────────────────────────────────
@@ -321,7 +336,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
     const recrees = AA.fusionLiensRecrees(recreesExt, AA.liensRepubMain(eff, { presentes: new Set(), dejaRecrees: recreesExt }));
     return { eff, recrees, liens: lM };
   };
-  const passage = ({ items, fiches = {}, pool = [], complets = { 111: true, 222: true }, dossiers = {}, marques = {}, sans = new Set(), suivis = {}, recreesExt = {}, reserves = {}, reponses = {}, maintenant = MAINTENANT }) => {
+  const passage = ({ items, fiches = {}, pool = [], complets = { 111: true, 222: true }, dossiers = {}, marques = {}, sans = new Set(), suivis = {}, recreesExt = {}, reserves = {}, reponses = {}, maintenant = MAINTENANT, lectureMarquesOk = true }) => {
     const { eff, recrees } = chaineApp({ suivis, marques, items, recreesExt, fichesEA: dossiers });
     const nextNum = JSON.parse(JSON.stringify(fiches));
     const nextUsed = new Set(pool), taken = new Set(pool), takenK = new Set(pool.map(String));
@@ -345,6 +360,12 @@ const r2 = (x) => Math.round(x * 100) / 100;
       decisionSansFiligrane: () => ({ action: 'neuf' }),
       ...(P ? { questionEchue: (t) => P.questionEchue(t, maintenant) } : {}),
       ...(RM.attenteRepubMain ? { attenteRepubMain: (o) => RM.attenteRepubMain({ ...o, maintenant }) } : {}),
+      // (22 déc., filigrane-reconnu) ce que l'écran pose avant le bloc : l'extension de CE navigateur sait-elle lire la marque ?
+      lectureMarquesOk, recreesNum: recreesExt,
+      ...(RM.attenteRepubEchue ? { attenteRepubEchue: (o) => RM.attenteRepubEchue({ ...o, maintenant }) } : {}),
+      ...(RM.marqueTardive ? { marqueTardiveRM: RM.marqueTardive } : {}),
+      ...(RM.reprisesSansToucher ? { reprisesSansToucher: RM.reprisesSansToucher } : {}),
+      ...(R.reprisesRecouvertes ? { reprisesRecouvertes: R.reprisesRecouvertes } : {}),
       ...(RC ? { aDireRC: RC.aDire, idReconnuRC: RC.idReconnu, CLE_FICHES_EA: 'vrm_fiches_neuves' } : {}),
     };
     vm.createContext(ctx);
@@ -426,12 +447,22 @@ const r2 = (x) => Math.round(x * 100) / 100;
     const pr = r3.propositions.find((x) => x.id === '9202');
     dit(r3.fiches[9202] && r3.fiches[9202].numero === '281' && !pr,
       'B5 · aucune photo filigranée (lue en entier) ⇒ NOUVEL article : N° neuf 281, aucune question, jamais 213', JSON.stringify({ f: r3.fiches[9202], pr }));
-    // Après 24 h : la règle des questions (14 déc.) — un N° neuf, que la reprise remplace dès que la marque est lue.
+    // Après 24 h, la marque POUVANT être lue (extension à jour) : la règle des questions (14 déc.) — un N° neuf.
+    // (22 déc., filigrane-reconnu, demande de Julien) La marque lue ENSUITE ne change plus rien toute seule : « Cette annonce est la
+    // N° 213 republiée. Remettre le N° 213 ? » à SON toucher ; « Oui » ⇒ 213 (281 reste brûlé) ; « Non » ⇒ 281 gardé, plus demandé.
     const tard = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches, pool, marques: {}, suivis, maintenant: MAINTENANT });
-    const repris = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches: tard.fiches, pool: tard.pool, marques: { 9201: 'k500600' }, suivis });
-    dit(tard.fiches[9201] && tard.fiches[9201].numero === '281' && repris.fiches[9201] && repris.fiches[9201].numero === '213' && repris.pool.includes(281) && !repris.fiches[9202],
-      'B4 · pas lue après 24 h ⇒ N° neuf 281 ; marque lue ensuite ⇒ 213 repris, 281 reste brûlé (jamais redonné)', JSON.stringify({ tard: tard.fiches[9201], repris: repris.fiches[9201] }));
+    const lue = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches: tard.fiches, pool: tard.pool, marques: { 9201: 'k500600' }, suivis });
+    const prT = lue.propositions.find((x) => x.id === '9201');
+    dit(tard.fiches[9201] && tard.fiches[9201].numero === '281' && lue.fiches[9201] && lue.fiches[9201].numero === '281' && prT && prT.raison === 'marque-tardive' && prT.actuel === '281' && prT.candidats.length === 1 && prT.candidats[0].numero === '213' && prT.candidats[0].id === '8201',
+      'B4b · N° neuf 281 posé (lecture possible, 24 h passées) ; la marque lue ENSUITE ⇒ 281 INCHANGÉ et la question « Cette annonce est la N° 213 republiée ? » (son toucher)', JSON.stringify({ tard: tard.fiches[9201], lue: lue.fiches[9201], pr: prT, err: lue.erreur }));
+    const oui = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches: lue.fiches, pool: lue.pool, marques: { 9201: 'k500600' }, suivis: { 8201: { ...suivis[8201], nouvelId: '9201', lieAt: new Date(MAINTENANT).toISOString(), origine: 'marque' } } });
+    dit(oui.fiches[9201] && oui.fiches[9201].numero === '213' && oui.pool.includes(281) && !oui.propositions.some((x) => x.id === '9201'),
+      'B4b · SON « Oui » (le lien de « Republier à la main ») ⇒ 213 remis, 281 reste brûlé (jamais redonné), plus de question', JSON.stringify({ f: oui.fiches[9201], err: oui.erreur }));
+    const non = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches: lue.fiches, pool: lue.pool, marques: { 9201: 'k500600' }, suivis, reponses: { 9201: { choix: 'non', anciens: ['8201'], at: 'x' } } });
+    dit(non.fiches[9201] && non.fiches[9201].numero === '281' && !non.propositions.some((x) => x.id === '9201'), 'B4b · SON « Non » ⇒ 281 gardé, la question ne revient pas', JSON.stringify(non.fiches[9201]));
   }
+  // (22 déc., reprise du chantier) B5 à B8 rétablis tels quels : ils avaient disparu de l'audit dans une découpe (les mutations
+  // « source » et « renfort » passaient alors inaperçues).
   { // B5 · la marque d'aucun suivi : jamais un N° deviné.
     const suivis = { 8301: suivi('214', 500700) }, fiches = { 8301: { numero: '214', auto: true, accountId: '111' } };
     const r = passage({ items: [annonceN(9301)], fiches, pool, marques: { 9301: 'k999999' }, suivis });
@@ -469,6 +500,133 @@ const r2 = (x) => Math.round(x * 100) / 100;
     const r = passage({ items: [annonceN(9801)], fiches: { 8601: { numero: '217', auto: true }, 8602: { numero: '218', auto: true } }, pool, marques: { 9801: 'k900900' }, suivis });
     const n = r.fiches[9801] && r.fiches[9801].numero;
     dit(n !== '217' && n !== '218', 'B8 · un identifiant porté par DEUX suivis ⇒ ni l’un ni l’autre N° (jamais deviné)', JSON.stringify(r.fiches[9801])); }
+  { // B9 · (22 déc., son cas réel) l'extension de ce navigateur NE SAIT PAS lire la marque d'une nouvelle annonce (5.720 < 5.735) :
+    // « pas su » ≠ « lue sans marque » ⇒ la nouvelle d'un suivi ATTEND au-delà de 24 h (72 h au plus), jamais un N° neuf entre-temps.
+    const h30 = new Date(MAINTENANT - 30 * 3600e3).toISOString();   // ses photos marquées AVANT la publication (sinon pas sa republication)
+    const suivis = { 8211: suivi('223', 500611, { at: h30, marqueesAt: h30, photosAt: h30 }) }, fiches = { 8211: { numero: '223', auto: true, accountId: '111' } };
+    const r27 = passage({ items: [annonceN(9211, '111', { t: MAINTENANT - 27 * 3600e3 })], fiches, pool, marques: {}, suivis, lectureMarquesOk: false });
+    dit(!(r27.fiches[9211] && String(r27.fiches[9211].numero || '').trim()) && r27.nouveaux.length === 0 && r27.etats && r27.etats['9211'] && r27.etats['9211'].etat === 'lecture',
+      'B9 · publiée il y a 27 h, extension sans la lecture des nouvelles annonces ⇒ AUCUN N° neuf, la rangée dit « Filigrane pas encore lu »', JSON.stringify({ f: r27.fiches[9211], e: r27.etats, err: r27.erreur }));
+    const lu27 = passage({ items: [annonceN(9211, '111', { t: MAINTENANT - 27 * 3600e3 })], fiches: r27.fiches, pool: r27.pool, marques: { 9211: 'k500611' }, suivis, lectureMarquesOk: true });
+    dit(lu27.fiches[9211] && lu27.fiches[9211].numero === '223' && lu27.nouveaux.length === 0, 'B9 · la marque lue ensuite (extension mise à jour) ⇒ 223, son N°, sans N° neuf brûlé', JSON.stringify(lu27.fiches[9211]));
+    const r80 = passage({ items: [annonceN(9212, '111', { t: MAINTENANT - 80 * 3600e3 })], fiches, pool, marques: {}, suivis, lectureMarquesOk: false });
+    dit(r80.fiches[9212] && r80.fiches[9212].numero === '281', 'B9 · au-delà de 72 h ⇒ un N° neuf (aucune annonce n’attend sans borne)', JSON.stringify(r80.fiches[9212]));
+  }
+  { // B10 · (22 déc., son cas réel) la fiche porte DÉJÀ la trace d'une reprise de CETTE ancienne (`recreeDe`, `numeroRendu.de` = 281) mais son
+    // N° est revenu au N° neuf 281 (une copie plus ancienne l'a recouvert) : ni la reprise ni le filet ne la revoyaient. La reprise gagne :
+    // 224 revient, sans question ; le N° neuf brûlé ne revient jamais.
+    const suivis = { 8221: suivi('224', 500622) };
+    const fiches = { 8221: { numero: '224', auto: true, accountId: '111' }, 9221: { numero: '281', auto: true, accountId: '111', numberedAt: 'x', recreeDe: '8221', recreeAt: 'y', numeroRendu: { de: '281', at: 'y' }, relie: { par: 'filigrane' } } };
+    const r = passage({ items: [annonceN(9221)], fiches, pool, marques: { 9221: 'k500622' }, suivis });
+    dit(r.fiches[9221].numero === '224' && r.nouveaux.length === 0 && !Object.values(r.fiches).some((f) => f && f.numero === '281'), 'B10 · fiche « reprise » revenue au N° neuf 281 ⇒ 224 revient tout seul (la reprise par identité gagne), 281 ne revient sur aucune fiche', JSON.stringify({ f: r.fiches[9221], err: r.erreur }));
+    // Garde-fous : l'ancienne encore présente, le N° porté par une autre annonce présente, un N° posé à la main ⇒ rien ne change.
+    const g1 = passage({ items: [annonceN(9221), annonceN(8221)], fiches, pool, marques: { 9221: 'k500622' }, suivis });
+    const g2 = passage({ items: [annonceN(9221), annonceN(9222)], fiches: { ...fiches, 9222: { numero: '224', auto: false, manuelAt: 'z', accountId: '111' } }, pool, marques: { 9221: 'k500622' }, suivis });
+    const g3 = passage({ items: [annonceN(9221)], fiches: { ...fiches, 9221: { ...fiches[9221], auto: false, manuelAt: 'z' } }, pool, marques: { 9221: 'k500622' }, suivis });
+    // Une fiche « reprise » de CETTE ancienne sous un autre N° auto (sans trace du N° rendu) : SON « Oui » (lien prouvé) ⇒ le N° de l'ancienne.
+    const fO = { 8241: { numero: '226', auto: true, accountId: '111' }, 9241: { numero: '283', auto: true, accountId: '111', recreeDe: '8241', recreeAt: 'y' } };
+    const oui = passage({ items: [annonceN(9241)], fiches: fO, pool, marques: { 9241: 'k500641' }, suivis: { 8241: suivi('226', 500641, { nouvelId: '9241' }) } });
+    dit(oui.fiches[9241] && oui.fiches[9241].numero === '226', 'B10 · fiche « reprise » de CETTE ancienne sous un autre N° auto, lien prouvé (son « Oui ») ⇒ 226', JSON.stringify(oui.fiches[9241]));
+    const aucune = (x) => x.fiches[9221].numero === '281';
+    dit(aucune(g1) && aucune(g2) && aucune(g3), 'B10 · l’ancienne encore là, le N° sur une autre annonce présente, un N° posé à la main ⇒ rien ne change (jamais deux annonces sous un N°)',
+      JSON.stringify([g1, g2, g3].map((x) => [x.fiches[9221].numero, x.propositions.length])));
+  }
+  { // B11 · (22 déc., LE chemin exact du retour mesuré sur son cas) l'appareil reprend 281 → 225 ; son envoi est refusé (numéros) ⇒
+    // « Recharger » : le VRAI `memoriserSaisies` met de côté ses saisies, la page recharge le nuage (qui porte encore 281) et le VRAI
+    // `rejouerSaisies` les rejoue. Avant : traces de la reprise rejouées SANS son N° ⇒ fiche « reprise » bloquée sur 281.
+    const fn = ['noterInstantaneCharge', 'CHAMPS_NUMERO_FICHE', 'CHAMPS_NUMERO_VENTE', 'SAISIES_A_REJOUER', 'memoriserSaisies', 'rejouerSaisies'].map((n) => [n, constante(APP, n)]);
+    dit(fn.every(([, t]) => t), 'B11 · `memoriserSaisies` et `rejouerSaisies` (App.jsx) trouvés et exécutés', fn.filter(([, t]) => !t).map(([n]) => n).join(','));
+    if (fn.every(([, t]) => t)) {
+      const stock = new Map();
+      const ls = { getItem: (k) => (stock.has(k) ? stock.get(k) : null), setItem: (k, v) => stock.set(k, String(v)), removeItem: (k) => stock.delete(k) };
+      const ctxR = vm.createContext({ localStorage: ls, load: (k, d) => { const t = ls.getItem(k); if (t == null) return d; try { return JSON.parse(t); } catch (_) { return d; } }, cleNum: A.cleNum, CLES_GESTES: [], Date, JSON, Object, Array, String, Number, Set, Map });
+      vm.runInContext('let _instantaneCharge = null;\n' + fn.map(([, t]) => t).join('\n') + '\n;globalThis.__r = { noterInstantaneCharge, memoriserSaisies, rejouerSaisies };', ctxR);
+      const R2 = ctxR.__r;
+      const f281 = { numero: '281', auto: true, accountId: '111', numberedAt: '2026-12-21T18:00:00.000Z', title: 'Nike nouvelle', price: 60, nouveau: { at: '2026-12-21T18:00:00.000Z' } };
+      const f225 = { numero: '225', auto: true, accountId: '111', numberedAt: '2026-11-24T10:00:00.000Z', title: 'Nike ancienne', price: 60, nouveau: { at: '2026-11-24T10:00:00.000Z' } };
+      const nuage = { vinted_annonce_numeros: { 8231: f225, 9231: f281 }, vinted_sale_overrides: {} };
+      // L'appareil, au chargement : le nuage. Puis la reprise (la règle de l'app, exécutée) : 281 → 225.
+      R2.noterInstantaneCharge(nuage);
+      const repr = R.repriseNumerosRecreation({ enLigneIds: ['9231'], numeros: nuage.vinted_annonce_numeros, recrees: { 9231: '8231' }, reprenable, cle: A.cleNum });
+      const local = { ...nuage.vinted_annonce_numeros, 9231: { ...repr[9231], title: 'Nike nouvelle', relie: { par: 'filigrane' } } };
+      ls.setItem('vinted_annonce_numeros', JSON.stringify(local)); ls.setItem('vinted_sale_overrides', '{}');
+      R2.memoriserSaisies();
+      // Le rechargement : le nuage (qui n'a jamais reçu la reprise) remplace le navigateur, puis les saisies sont rejouées.
+      ls.setItem('vinted_annonce_numeros', JSON.stringify(nuage.vinted_annonce_numeros));
+      R2.rejouerSaisies();
+      const apres = JSON.parse(ls.getItem('vinted_annonce_numeros'))['9231'];
+      const contredit = !!(apres && apres.recreeDe && apres.numeroRendu && A.cleNum(apres.numero) === A.cleNum(apres.numeroRendu.de));
+      dit(repr[9231] && repr[9231].numero === '225' && apres && apres.numero === '225' && !contredit,
+        'B11 · « Recharger » après une reprise refusée par le nuage ⇒ la fiche garde 225 (la reprise par identité gagne sur la copie qui porte 281), jamais une fiche « reprise » sous le N° neuf rendu', JSON.stringify({ repr: repr[9231] && repr[9231].numero, apres }));
+      // Puis la numérotation de l'app, exécutée, sur ce que le navigateur porte : 225, rien de neuf.
+      const r = passage({ items: [annonceN(9231)], fiches: JSON.parse(ls.getItem('vinted_annonce_numeros')), pool, marques: { 9231: 'k500631' }, suivis: { 8231: suivi('225', 500631) } });
+      dit(r.fiches[9231] && r.fiches[9231].numero === '225' && r.nouveaux.length === 0, 'B11 · puis la numérotation ⇒ 225 reste (281 jamais revenu)', JSON.stringify(r.fiches[9231]));
+      // Le nuage a entre-temps un AUTRE N° (ni 281 ni 225) : la reprise n'est pas rejouée (aucune fiche qui se contredit).
+      R2.noterInstantaneCharge(nuage); ls.setItem('vinted_annonce_numeros', JSON.stringify(local)); R2.memoriserSaisies();
+      ls.setItem('vinted_annonce_numeros', JSON.stringify({ ...nuage.vinted_annonce_numeros, 9231: { ...f281, numero: '282' } })); R2.rejouerSaisies();
+      const autre = JSON.parse(ls.getItem('vinted_annonce_numeros'))['9231'];
+      dit(autre && autre.numero === '282' && !autre.recreeDe && !autre.numeroRendu, 'B11 · le nuage porte un autre N° ⇒ ni son N° ni les traces de la reprise ne sont rejoués', JSON.stringify(autre));
+    }
+  }
+
+  { // B12 · (22 déc., reprise du chantier) DEUX APPAREILS : A reprend 407 → 267 et le nuage l'a reçu ; B, resté sur l'ancienne copie
+    // (407), recharge. Les VRAIS `fusionNumerosAuChargement` (le chargement, et la reprise de la file d'envoi qui passe par lui) et
+    // `memoriserSaisies` / `rejouerSaisies` (« Recharger ») d'App.jsx : la fiche doit rester 267 — le nuage gagne quand les deux portent un
+    // N°, et une copie qui n'a RIEN saisi ne rejoue rien.
+    const fn = ['fusionNumerosAuChargement', 'noterInstantaneCharge', 'CHAMPS_NUMERO_FICHE', 'CHAMPS_NUMERO_VENTE', 'SAISIES_A_REJOUER', 'memoriserSaisies', 'rejouerSaisies'].map((n) => [n, constante(APP, n)]);
+    dit(fn.every(([, t]) => t), 'B12 · `fusionNumerosAuChargement`, `memoriserSaisies`, `rejouerSaisies` (App.jsx) trouvés et exécutés', fn.filter(([, t]) => !t).map(([n]) => n).join(','));
+    if (fn.every(([, t]) => t)) {
+      const stock = new Map();
+      const ls = { getItem: (k) => (stock.has(k) ? stock.get(k) : null), setItem: (k, v) => stock.set(k, String(v)), removeItem: (k) => stock.delete(k) };
+      const ctxF = vm.createContext({ localStorage: ls, load: (k, d) => { const t = ls.getItem(k); if (t == null) return d; try { return JSON.parse(t); } catch (_) { return d; } }, cleNum: A.cleNum, CLES_GESTES: [], Date, JSON, Object, Array, String, Number, Set, Map });
+      vm.runInContext('let _instantaneCharge = null;\n' + fn.map(([, t]) => t).join('\n') + '\n;globalThis.__f = { fusionNumerosAuChargement, noterInstantaneCharge, memoriserSaisies, rejouerSaisies };', ctxF);
+      const F = ctxF.__f;
+      const f407 = { numero: '407', auto: true, accountId: '111', numberedAt: '2026-12-21T18:00:00.000Z', title: 'Nike nouvelle', price: 60 };
+      const f267 = { numero: '267', auto: true, accountId: '111', numberedAt: '2026-11-24T10:00:00.000Z', title: 'Nike ancienne', price: 60 };
+      // A : la reprise (la VRAIE règle) puis le nuage la reçoit.
+      const avantA = { 8251: f267, 9251: f407 };
+      const repr = R.repriseNumerosRecreation({ enLigneIds: ['9251'], numeros: avantA, recrees: { 9251: '8251' }, reprenable, cle: A.cleNum });
+      const nuageA = { ...avantA, 9251: repr[9251] };
+      // B : sa copie porte encore 407 ; il recharge (fusion du chargement).
+      const fus = F.fusionNumerosAuChargement('vinted_annonce_numeros', nuageA, { 8251: f267, 9251: f407 });
+      dit(repr[9251] && repr[9251].numero === '267' && fus.val[9251] && fus.val[9251].numero === '267',
+        'B12 · B (copie à 407) recharge après la reprise de A ⇒ 267 (le nuage gagne, 407 ne revient pas)', JSON.stringify({ repr: repr[9251] && repr[9251].numero, fus: fus.val[9251] }));
+      const pf = F.fusionNumerosAuChargement('vinted_used_numeros', ['267', '407'], ['407']);
+      dit(pf.val.includes('407') && pf.val.includes('267'), 'B12 · le pool garde 407 (brûlé, jamais redonné)', JSON.stringify(pf.val));
+      // B : « Recharger » sans aucune saisie sur la fiche (instantané = sa copie à 407) ⇒ rien n'est rejoué, 267 reste.
+      F.noterInstantaneCharge({ vinted_annonce_numeros: { 8251: f267, 9251: f407 }, vinted_sale_overrides: {} });
+      ls.setItem('vinted_annonce_numeros', JSON.stringify({ 8251: f267, 9251: f407 })); ls.setItem('vinted_sale_overrides', '{}');
+      F.memoriserSaisies();
+      ls.setItem('vinted_annonce_numeros', JSON.stringify(nuageA));
+      F.rejouerSaisies();
+      const apres = JSON.parse(ls.getItem('vinted_annonce_numeros'))['9251'];
+      dit(apres && apres.numero === '267', 'B12 · B fait « Recharger » ⇒ 267 (une copie qui n’a rien saisi ne rejoue pas son vieux N°)', JSON.stringify(apres));
+      // Puis la numérotation de l'app, exécutée, sur la fiche de B : 267, rien de neuf.
+      const r = passage({ items: [annonceN(9251)], fiches: fus.val, pool, marques: { 9251: 'k500651' }, suivis: { 8251: suivi('267', 500651) } });
+      dit(r.fiches[9251] && r.fiches[9251].numero === '267' && r.nouveaux.length === 0, 'B12 · puis la numérotation sur l’appareil B ⇒ 267 reste', JSON.stringify(r.fiches[9251]));
+      // La copie ancienne qui l'emporterait quand même (une écriture hors de ces chemins) : `reprisesRecouvertes` la rattrape.
+      const rec = R.reprisesRecouvertes({ enLigneIds: ['9251'], numeros: { ...nuageA, 9251: { ...repr[9251], numero: '407' } }, reprenable, cle: A.cleNum, numeroVente: () => false });
+      dit(rec[9251] && rec[9251].numero === '267', 'B12 · une fiche « reprise » recouverte par 407 revient à 267', JSON.stringify(rec[9251]));
+    }
+  }
+
+  { // B13 · DEUX suivis ouverts portent la MÊME marque (deux republications à la main du même article) : la marque lue sur la nouvelle
+    // annonce n'est l'identité d'AUCUN des deux — aucun lien, aucun N° repris, aucune question « N° X republiée ? ».
+    const s1 = suivi('231', 500661), s2 = suivi('232', 500661);
+    const l = RM.liensParMarque({ 8261: s1, 8262: s2 }, { marques: { 9261: 'k500661' }, compteDe: () => '111', fiches: {} });
+    dit(l[8261] && l[8261].doute === 'collision' && l[8262] && l[8262].doute === 'collision', 'B13 · deux suivis à la même marque ⇒ « collision », aucun lien', JSON.stringify(l));
+    const r = passage({ items: [annonceN(9261)], fiches: { 8261: { numero: '231', auto: true, accountId: '111' }, 8262: { numero: '232', auto: true, accountId: '111' } }, pool, marques: { 9261: 'k500661' }, suivis: { 8261: s1, 8262: s2 } });
+    const n = r.fiches[9261] && String(r.fiches[9261].numero || '');
+    dit(n !== '231' && n !== '232' && !(r.propositions || []).some((p) => p && (p.numero === '231' || p.numero === '232')), 'B13 · … ni 231 ni 232 posé ou proposé sur la nouvelle annonce', JSON.stringify({ f: r.fiches[9261], p: r.propositions }));
+  }
+
+  { // B14 · L'IDENTIFIANT DE MARQUE SUIT L'ARTICLE (`marqueDeLaSource`) : republier une annonce qui porte déjà « k500671 » reprend
+    // CET identifiant (jamais une seconde marque par-dessus) ; porté par deux suivis ouverts ⇒ rien de deviné (null).
+    const seul = RM.marqueDeLaSource({ codeSource: 'k500671', suivis: {}, fiches: {}, ancienId: '8271' });
+    const clos = RM.marqueDeLaSource({ codeSource: 'k500671', suivis: { 8270: suivi('240', 500671, { nouvelId: '8271' }) }, fiches: {}, ancienId: '8271' });
+    const deux = RM.marqueDeLaSource({ codeSource: 'k500671', suivis: { 8272: suivi('241', 500671), 8273: suivi('242', 500671) }, fiches: {}, ancienId: '8271' });
+    dit(seul === 500671 && clos === 500671 && deux === null, 'B14 · l’identifiant lu sur l’annonce de départ est repris (seul, ou après un suivi clos) ; disputé par deux suivis ouverts ⇒ null', JSON.stringify({ seul, clos, deux }));
+  }
 
   // ── S · LA NOUVELLE ANNONCE LUE SANS QU'IL NAVIGUE (20 déc., ext. 5.735 `marquesrelevees`) ─────────────────────
   // Julien : « ça n'a pas enregistré le filigrane », « il n'y a pas eu le processus d'ajout de numéro », « ça m'a pas dit de la
