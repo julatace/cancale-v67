@@ -19,7 +19,8 @@
 import React from 'react';
 import { PRIX_ANNUEL_CENTIMES } from '../../api/_lib/plan-regle.js';   // (22 déc., 19 h 45) 99,99 / 199,99 / 249,99 €
 import { montantCourt, annuelDe } from './PlansSoloPro.jsx';
-import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre, lignesComparaison } from './offresInclus.js';
+import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre } from './offresInclus.js';
+import ComparatifOffres from './ComparatifOffres.jsx';   // (23 déc.) le comparatif détaillé
 import { tr } from '../i18n/index.js';
 import './choixForfait.css';
 
@@ -57,8 +58,11 @@ const ICONE_INCLUS = { 'offres.inclus.comptes': 'comptes', 'offres.inclus.republ
   'offres.inclus.essentiel': 'colis', 'offres.inclus.sansCrmKops': 'moins', 'offres.inclus.toutVrm': 'etoile', 'offres.inclus.comptesIllimites': 'comptes',
   'offres.inclus.toutesPlateformes': 'globe', 'offres.inclus.comptaSites': 'compta', 'offres.inclus.filigrane': 'image', 'offres.inclus.kopsCrm': 'sac',
   // (22 déc., grille 10 / 20 / 25 €)
-  'offres.inclus.unePlateforme': 'etiquette', 'offres.inclus.sansIa': 'moins', 'offres.inclus.toutVrmUne': 'etoile', 'offres.inclus.iaComprise': 'etoile', 'offres.inclus.deuxPlateformes': 'globe' };
-const Mini = ({ k }) => <span className={'vf-mini' + (k === 'offres.inclus.sansCrmKops' || k === 'offres.inclus.sansIa' ? ' vf-mini-sans' : '')} aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" {...T}>{MINI[ICONE_INCLUS[k]] || MINI.etoile}</svg></span>;
+  'offres.inclus.unePlateforme': 'etiquette', 'offres.inclus.sansIa': 'moins', 'offres.inclus.toutVrmUne': 'etoile', 'offres.inclus.iaComprise': 'etoile', 'offres.inclus.deuxPlateformes': 'globe',
+  // (23 déc., offres détaillées) plus de ligne « Kops » ni « l'extension »
+  'offres.inclus.automatisations': 'repeat', 'offres.inclus.autoListe': 'coeur', 'offres.inclus.bordereaux': 'colis', 'offres.inclus.numerosRelies': 'etiquette',
+  'offres.inclus.compta': 'compta', 'offres.inclus.bots': 'sac', 'offres.inclus.crm': 'comptes', 'offres.inclus.retirerPartout': 'globe', 'offres.inclus.sansCompta': 'moins' };
+const Mini = ({ k }) => <span className={'vf-mini' + (k === 'offres.inclus.sansCrmKops' || k === 'offres.inclus.sansIa' || k === 'offres.inclus.sansCompta' ? ' vf-mini-sans' : '')} aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" {...T}>{MINI[ICONE_INCLUS[k]] || MINI.etoile}</svg></span>;
 
 // L'illustration de chaque offre : abstraite, en SVG pur, ses couleurs viennent de la feuille (variables `--vf-c*`, portée
 // `[data-offres-vtools]`). Gratuit : un orbe ; Extension : deux orbes reliés ; Tout VRM : une constellation.
@@ -104,25 +108,19 @@ const RASSURE = [
   ['resiliable', <><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></>],
   ['stripe', <><rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M3.5 10h17M7 14.5h3"/></>],
 ];
-function Dessous() {
+function Dessous({ bientot = null }) {
   const [ouvert, setOuvert] = React.useState(false);
   const [faq, setFaq] = React.useState(-1);
   const idTable = React.useId();
-  const lignes = lignesComparaison(tr);
   return (
     <div className="vf-dessous" data-forfait-dessous="">
       <button type="button" className="vf-comparer" aria-expanded={ouvert} aria-controls={idTable} onClick={() => setOuvert((v) => !v)} data-forfait-comparer="">
         <span>{tr(ouvert ? 'forfait.comparerMoins' : 'forfait.comparer')}</span>
         <svg className="vf-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
       </button>
-      <div className="vf-depli" id={idTable} data-ouvert={ouvert ? '' : undefined} inert={ouvert ? undefined : ''}>
-        <div className="vf-depli-in">
-          <div className="vf-table" role="table" aria-label={tr('forfait.comparer')} data-forfait-table="">
-            <div className="vf-table-rangee vf-table-tete" role="row"><span role="columnheader"/>{OFFRES_VENDUES.map((c) => <span key={c} role="columnheader">{tr(cleNomOffre(c))}</span>)}</div>
-            {lignes.map(([k, ...v]) => <div key={k} className="vf-table-rangee" role="row" data-cmp={k}><span role="rowheader">{tr('offres.cmp.' + k)}</span>{v.map((x, i) => <span key={OFFRES_VENDUES[i]} role="cell" data-cmp-offre={OFFRES_VENDUES[i]} data-oui={x === tr('offres.cmp.oui') ? '' : undefined}>{x === tr('offres.cmp.oui') ? <Coche/> : x}</span>)}</div>)}
-          </div>
-        </div>
-      </div>
+      {/* (23 déc., Julien : « un détail énorme… un comparatif ») Le comparatif commun, ligne par ligne, chaque case lue dans la
+          règle du serveur (catalogueOffres.js). Hors du pli animé : son en-tête des offres reste collé en haut pendant la lecture. */}
+      <div id={idTable} data-forfait-table="" hidden={!ouvert}>{ouvert ? <ComparatifOffres bientot={bientot} titre={false}/> : null}</div>
       <ul className="vf-rassure" data-forfait-rassure="">
         {RASSURE.map(([k, d]) => <li key={k}><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" {...R}>{d}</svg><span>{tr('forfait.rassure.' + k)}</span></li>)}
       </ul>
@@ -231,7 +229,7 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
       <div className="vf-tuiles" role="radiogroup" aria-label={tr('forfait.offres')}>{OFFRES_VENDUES.map(tuile)}</div>
       {formuleEl ? <div className="vf-formule">{formuleEl}</div> : null}
       <div className="vf-piste" ref={piste} data-forfait-piste="">{OFFRES_VENDUES.map(carte)}</div>
-      <Dessous/>
+      <Dessous bientot={bientot}/>
       {apres}
     </section>
   );

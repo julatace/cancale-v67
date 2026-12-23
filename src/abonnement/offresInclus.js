@@ -14,41 +14,62 @@ export const PRIX_OFFRES_CENTIMES = Object.freeze({ gratuit: 0, extension: PRIX_
 export function inclusDe(plan) {
   const L = LIMITES_OFFRES[plan];
   if (!L) return [];
+  // (23 déc., Julien : « tu peux pas mettre Kops dans les propositions. "Extension", ça veut rien dire ») Plus aucune ligne
+  // « Kops » ni « l'extension » : chaque ligne dit ce que VRM FAIT. Le détail complet, ligne par ligne et réglé sur le
+  // serveur : src/abonnement/catalogueOffres.js (le comparatif) ; ici, le résumé de chaque carte.
   if (plan === 'gratuit') return [
     ['offres.inclus.comptes', { n: L.comptesVinted }],
     ['offres.inclus.republications', { n: L.republications }],
     ['offres.inclus.favoris', { n: L.favoris }],
     ['offres.inclus.offresJour', { n: L.offresJour }],
+    ['offres.inclus.bordereaux', {}],
     ['offres.inclus.apercu', {}],
   ];
-  // (22 déc., grille 10 / 20 / 25 €) 10 € : une plateforme, l'essentiel, sans IA ; 20 € : tout VRM sur une plateforme ;
-  // 25 € : tout VRM, Vinted et eBay (puis Leboncoin et Vestiaire).
+  // (22 déc., grille) 9,99 € : une plateforme, toutes les automatisations sans IA ; 19,99 € : tout VRM sur une plateforme ;
+  // 24,99 € : tout VRM, Vinted et eBay (puis Leboncoin et Vestiaire).
   if (plan === 'extension') return [
-    ['offres.inclus.extensionTout', {}],
+    ['offres.inclus.automatisations', {}],
+    ['offres.inclus.autoListe', {}],
     ['offres.inclus.comptesJusqua', { n: L.comptesVinted }],
     ['offres.inclus.unePlateforme', {}],
     ['offres.inclus.essentiel', {}],   // (23 déc.) « Le détail de tes ventes et de tes achats » — jamais « tout VRM » (le nom de l'offre à 19,99 €)
+    ['offres.inclus.numerosRelies', {}],
     ['offres.inclus.sansCompta', {}],  // (23 déc., Julien) « totaux, analyses et comptabilité à partir de 19,99 € »
     ['offres.inclus.sansIa', {}],
-    ['offres.inclus.sansCrmKops', {}],
   ];
   if (plan === 'pro') return [
     ['offres.inclus.toutVrmUne', {}],
     ['offres.inclus.unePlateforme', {}],
     ['offres.inclus.comptesIllimites', {}],
+    ['offres.inclus.compta', {}],
+    ['offres.inclus.bots', {}],
     ['offres.inclus.iaComprise', {}],
-    ['offres.inclus.comptaSites', {}],
-    ['offres.inclus.kopsCrm', {}],
+    ['offres.inclus.crm', {}],
   ];
   return [
     ['offres.inclus.toutVrm', {}],
     ['offres.inclus.deuxPlateformes', {}],
     ['offres.inclus.comptesIllimites', {}],
+    ['offres.inclus.retirerPartout', {}],
+    ['offres.inclus.compta', {}],
+    ['offres.inclus.bots', {}],
     ['offres.inclus.iaComprise', {}],
-    ['offres.inclus.comptaSites', {}],
-    ['offres.inclus.kopsCrm', {}],
   ];
 }
+// (23 déc.) Chaque ligne de carte et le droit du serveur qui la tient (audit-offres-detail : aucune ligne promise sans droit,
+// aucune ligne à une offre où le serveur la refuse). Les lignes « sans… » disent un droit ABSENT (`!`).
+export const DROIT_DES_LIGNES = Object.freeze({
+  'offres.inclus.comptes': 'comptes', 'offres.inclus.comptesJusqua': 'comptes', 'offres.inclus.comptesIllimites': 'comptes',
+  'offres.inclus.republications': 'republier', 'offres.inclus.favoris': 'favori', 'offres.inclus.offresJour': 'offre',
+  'offres.inclus.bordereaux': 'bordereau', 'offres.inclus.apercu': '!historique',
+  'offres.inclus.automatisations': 'automatismes', 'offres.inclus.autoListe': 'automatismes',
+  'offres.inclus.unePlateforme': 'plateformes', 'offres.inclus.deuxPlateformes': 'plusieurs',
+  'offres.inclus.essentiel': 'historique', 'offres.inclus.numerosRelies': 'achatsRelies',
+  'offres.inclus.sansCompta': '!compta', 'offres.inclus.sansIa': '!ia',
+  'offres.inclus.toutVrmUne': 'compta', 'offres.inclus.toutVrm': 'plusieurs',
+  'offres.inclus.compta': 'compta', 'offres.inclus.bots': 'bots', 'offres.inclus.iaComprise': 'ia', 'offres.inclus.crm': 'crm',
+  'offres.inclus.retirerPartout': 'plusieurs',
+});
 // Le nom affiché (traduit) d'une offre.
 export const cleNomOffre = (plan) => `offres.nom.${plan}`;
 
