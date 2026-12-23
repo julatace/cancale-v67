@@ -196,6 +196,8 @@ function LiensLegaux() {
   return (
     <nav aria-label={tr('legal.documents')} style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:'4px 14px',marginTop:16,fontSize:12}}>
       {DOCS_LEGAUX.map(([h,t]) => <a key={h} href={h} target="_blank" rel="noopener" style={{color:C.muted,textDecoration:'none'}}>{t}</a>)}
+      {/* (23 déc., international-ebay) CGV, CGU… sont en français : hors du français, on le dit (traduit). */}
+      {langueCourante() !== 'fr' ? <small data-legal-fait-foi="" style={{flexBasis:'100%',textAlign:'center',color:C.muted}}>{tr('legal.francaisFaitFoi')}</small> : null}
     </nav>
   );
 }
