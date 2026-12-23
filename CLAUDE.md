@@ -465,7 +465,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **23 déc. · Train ext 16 (ext. 5.776.0)** : aucune action en double, Vinted change ⇒ arrêt, « Que s'est-il passé ? », santé du jour, fonctions coupées (signé), « Prête ✓ », reste de l'heure ; pays en euros (si, lv, ee retirés : non prouvés), republier 30/jour · `2026-12-23-pannes-extension.md`, `-ext-solide.md`, `-ext-pratique.md`, `-ext-pays-repub.md` · geste : installer 5.776.0, accepter l'autorisation de Chrome.
+- **23 déc. · Train ext 16 (ext. 5.777.0)** : aucune action en double, Vinted change ⇒ arrêt, « Que s'est-il passé ? », santé du jour, fonctions coupées (signé), « Prête ✓ », reste de l'heure ; pays en euros (si, lv, ee retirés : non prouvés), republier 30/jour ; meilleures heures, venir de Vintex/Bleam, aide · `2026-12-23-{pannes-extension,ext-solide,ext-pratique,ext-pays-repub,ext-conseils}.md` · geste : installer 5.777.0, accepter l'autorisation de Chrome.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

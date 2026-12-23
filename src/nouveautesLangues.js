@@ -12,6 +12,30 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['30 ripubblicazioni al giorno, fino a 50', 'Si regola nelle Impostazioni dell’estensione.'],
     de: ['30 Neueinstellungen pro Tag, bis 50', 'In den Einstellungen der Erweiterung.'],
   },
+  'heures-par-compte': {
+    en: ['Your best times, account by account', 'Computed from your sales, in Paris time.'],
+    es: ['Tus mejores horas, cuenta por cuenta', 'Calculadas con tus ventas, en hora de París.'],
+    it: ['I tuoi orari migliori, account per account', 'Calcolati sulle tue vendite, in ora di Parigi.'],
+    de: ['Deine besten Zeiten, Konto für Konto', 'Aus deinen Verkäufen, in Pariser Zeit.'],
+  },
+  'venir-de-vintex': {
+    en: ['Coming from Vintex or Bleam in 2 minutes', 'Templates, minimum prices and pace brought over.'],
+    es: ['Venir de Vintex o Bleam en 2 minutos', 'Mensajes tipo, precios mínimos y ritmo recuperados.'],
+    it: ['Arrivare da Vintex o Bleam in 2 minuti', 'Messaggi tipo, prezzi minimi e ritmo ripresi.'],
+    de: ['In 2 Minuten von Vintex oder Bleam kommen', 'Vorlagen, Mindestpreise und Tempo übernommen.'],
+  },
+  'aide-extension': {
+    en: ['Extension help, even offline', 'Stops, captcha, caps: reply within 24 h.'],
+    es: ['La ayuda de la extensión, incluso sin conexión', 'Paradas, captcha, topes: respuesta en 24 h.'],
+    it: ['L’aiuto dell’estensione, anche offline', 'Arresti, captcha, limiti: risposta entro 24 h.'],
+    de: ['Hilfe zur Erweiterung, auch offline', 'Stopps, Captcha, Limits: Antwort in 24 Std.'],
+  },
+  'extension-prete': {
+    en: ['The extension says if it’s ready', 'N more actions this hour, queued, next around…'],
+    es: ['La extensión dice si está lista', 'N acciones más esta hora, en cola, la próxima hacia…'],
+    it: ['L’estensione dice se è pronta', 'Ancora N azioni quest’ora, in coda, prossima verso…'],
+    de: ['Die Erweiterung sagt, ob sie bereit ist', 'Noch N Aktionen diese Stunde, Warteschlange, nächste gegen…'],
+  },
   'comparer-periode': {
     en: ['Compared with the previous period', 'Sold and profit: the gap with last month or year.'],
     es: ['Comparado con el periodo anterior', 'Vendido y beneficio: la diferencia con el mes o año anterior.'],
@@ -71,12 +95,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Extensión: cada fallo explicado', 'Qué salió, qué hacer; si Vinted cambia, se detiene.'],
     it: ['Estensione: ogni errore spiegato', 'Cosa è partito, cosa fare; Vinted cambia, si ferma.'],
     de: ['Erweiterung: jeder Fehler erklärt', 'Was gesendet wurde, was tun; ändert sich Vinted, stoppt sie.'],
-  },
-  'extension-prete': {
-    en: ['The extension says if it’s ready', 'N more actions this hour, queued, next around…'],
-    es: ['La extensión dice si está lista', 'N acciones más esta hora, en cola, la próxima hacia…'],
-    it: ['L’estensione dice se è pronta', 'Ancora N azioni quest’ora, in coda, prossima verso…'],
-    de: ['Die Erweiterung sagt, ob sie bereit ist', 'Noch N Aktionen diese Stunde, Warteschlange, nächste gegen…'],
   },
   'ia-reponses': {
     en: ['AI replies to buyers', 'Trial first: you see everything, nothing is sent.'],

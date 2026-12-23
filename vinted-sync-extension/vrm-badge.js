@@ -800,6 +800,16 @@ function vrmVerifVisible(sel) {
   .grp5 + .grp5, .par5 > .detail { margin-top: 18px; }
   .grp5 h3 { margin: 8px 0 4px; font: 600 13px/18px -apple-system, Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .02em; color: var(--n-encre-2); }
   .note5 { margin: 0 0 4px; font: 400 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .aide6-ch { display: grid; gap: 6px; margin: 4px 0 8px; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
+  .aide6-ch input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: 400 16px/22px -apple-system, Inter, system-ui, sans-serif; }
+  .aide6-ch input:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .aide6-l { display: flex; flex-direction: column; border-block: .5px solid var(--n-trait); }
+  .aide6-q { border-bottom: .5px solid var(--n-trait); }
+  .aide6-q:last-child { border-bottom: 0; }
+  .aide6-q summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
+  .aide6-q summary:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .aide6-q p { margin: 0 0 12px; font: 400 15px/21px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .aide6-delai { margin: 12px 0 4px; font: 400 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
   .rg5 { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--n-encre); text-decoration: none; font: 400 17px/22px -apple-system, Inter, system-ui, sans-serif; border-top: .5px solid var(--n-trait); }
   .rg5 i { color: var(--n-encre-2); font-style: normal; font-size: 22px; }
   .etapes5 { display: flex; gap: 6px; list-style: none; margin: 4px 16px 8px; padding: 0; counter-reset: e5; }
@@ -1687,7 +1697,10 @@ function vrmVerifVisible(sel) {
   .geste6 .outils { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .conf5 .prog6-q { flex: 1 1 100%; margin: 0; }   /* 5.422 : la phrase dite avant de programmer */
   .conf5 .prog6-pied { flex: 1 1 100%; margin: 0; padding: 0; border: 0; }
-  .prix6.heure6 { width: auto; min-width: 200px; max-width: 100%; }   /* 5.422 : « Programmer à … » */
+  .prix6.heure6 { width: auto; min-width: 200px; max-width: 100%; }
+  .mh6 .mh6-t { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.4; }  /* 5.777 : les meilleures heures */
+  .mh6 .mh6-t small { opacity: .75; }
+  .mh6 .rq9-pil { align-self: flex-start; min-height: 44px; }   /* 5.422 : « Programmer à … » */
   .prix6 { width: 110px; min-height: 44px; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: 500 15px/20px -apple-system, Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   .geste6 select { min-height: 44px; border-radius: 10px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); padding: 0 10px; max-width: 520px; }
   .geste6 .au6-l li { border-bottom: .5px solid var(--n-trait); }
@@ -4935,6 +4948,65 @@ function vrmVerifVisible(sel) {
   const pairesTxt6 = (n) => TU(n === 1 ? 'g6_paire' : 'g6_paires', { n });
   const espaceTxt6 = (e) => (e.mode === 'aleatoire' && e.max > e.min ? TU('g6_prog_esp', { a: e.min, b: e.max }) : TU('g6_prog_esp_fixe', { a: e.min }));
   function phraseProg6(n, t, e) { return n === 1 ? TU('g6_prog_conf_un', { p: pairesTxt6(n), quand: quandProg6(t) }) : TU('g6_prog_conf', { p: pairesTxt6(n), quand: quandProg6(t), e: espaceTxt6(e) }); }
+  // 5.777 (`heuresvente`, 23 déc., idée 2 de « Les 8 ») LES MEILLEURES HEURES DE CE COMPTE, sous « Date et heure » : la ligne que
+  //    l'app publie (`vrm_heures_vente`, lue par le fond, jamais calculée ici). « Choisir » met ce moment dans le champ ; c'est
+  //    SON « Programmer » puis SON « Confirmer » qui décident. Pas lue ⇒ « pas su » ; sous 30 ventes datées ⇒ « pas assez ».
+  // L'instant où il est `heure` h pile à Paris, le jour `jour` (0 = lundi), au moins 10 min après `m` — la règle de
+  // src/meilleureHeure/meilleureHeure.js `prochainMomentParis` (scripts/audit-ext-conseils.cjs compare les deux).
+  function parisParts6(t) { const p = {}; for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t))) p[x.type] = x.value; return { jour: { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }[p.weekday], heure: Number(p.hour) % 24, minute: Number(p.minute), an: Number(p.year), mois: Number(p.month), date: Number(p.day) }; }
+  function prochainParis6(jour, heure, m) {
+    const p = parisParts6(m);
+    for (let k = 0; k <= 8; k++) { let t = Date.UTC(p.an, p.mois - 1, p.date + k, heure, 0, 0); for (let i = 0; i < 2; i++) { const q = parisParts6(t); t -= (((q.heure - heure + 36) % 24) - 12) * 3600000; } const q = parisParts6(t); if (q.jour === jour && q.heure === heure && q.minute === 0 && t >= m + 600000) return t; }
+    return null;
+  }
+  function mhCharger6(g) {
+    g.mh = { charge: true };
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'heuresVente' }, (r) => { void chrome.runtime.lastError; if (geste6 !== g) return; g.mh = r && r.ok ? { lu: r.lu === true, r: r.r || null, seuil: Number(r.seuil) || 30 } : { lu: false, r: null, seuil: 30 }; rendre(); }); } catch (_) { g.mh = { lu: false, r: null, seuil: 30 }; }
+  }
+  // ══ 23 déc. (5.777, `aidepanneau` — idée 8 de « Les 8 ») L'AIDE, HORS LIGNE ═══════════════════════════════════════════
+  //  Paramètres → L'extension → Aide : les questions (« Pourquoi elle s'est arrêtée ? », « Captcha », « Plafonds »…), écrites
+  //  d'après le vrai comportement du code, la recherche, « Réponse sous 24 h » et Discord s'il existe. Les textes et la
+  //  recherche sont la COPIE de src/aideExtension/ (vrm-ui.js `aideExt`, refabriquée par scripts/audit-ext-conseils.cjs).
+  //  La recherche filtre la page sur place (aucun rendu : le champ garde sa saisie) ; rien n'est chargé, rien n'est envoyé.
+  let aide6Q = '';
+  function aide6Filtrer(racineAide) {
+    const A = (window.VRM_UI && window.VRM_UI.aideExt) ? window.VRM_UI.aideExt() : null;
+    if (!A || !racineAide) return;
+    const vues = A.chercher(A.entrees, aide6Q).map((x) => x.id);
+    const liste = racineAide.querySelector('[data-aide6-liste]');
+    racineAide.querySelectorAll('[data-aide6-q]').forEach((d) => { const k = vues.indexOf(d.getAttribute('data-aide6-q')); d.hidden = k < 0; d.style.order = String(k < 0 ? 999 : k); });
+    const vide = racineAide.querySelector('[data-aide6-vide]'); if (vide) vide.hidden = vues.length > 0;
+    if (liste) liste.setAttribute('data-aide6-n', String(vues.length));
+  }
+  function aideHtml6() {
+    const A = (window.VRM_UI && window.VRM_UI.aideExt) ? window.VRM_UI.aideExt() : null;
+    if (!A) return '';
+    const vues = A.chercher(A.entrees, aide6Q).map((x) => x.id);
+    const q = A.entrees.map((x) => { const k = vues.indexOf(x.id); return `<details class="aide6-q" data-aide6-q="${esc(x.id)}"${k < 0 ? ' hidden' : ''} style="order:${k < 0 ? 999 : k}"><summary>${esc(x.q)}</summary><p>${esc(x.r)}</p></details>`; }).join('');
+    const discord = /^https:\/\/(?:discord\.gg|(?:www\.)?discord\.com)\//.test(A.discord || '') ? `<a class="rg5" href="${esc(A.discord)}" target="_blank" rel="noopener" data-aide6-discord><span>${esc(A.t.discord || '')}</span><i aria-hidden="true">›</i></a>` : '';
+    return `<section class="grp5 aide6" data-aide6><h3>${esc(A.t.lib || '')}</h3>
+      <label class="aide6-ch"><span>${esc(A.t.chercher || '')}</span><input type="search" data-aide6-chercher value="${esc(aide6Q)}" placeholder="${esc(A.t.exemple || '')}" enterkeyhint="search" autocomplete="off"></label>
+      <div class="aide6-l" data-aide6-liste data-aide6-n="${vues.length}">${q}</div>
+      <p class="note5" data-aide6-vide${vues.length ? ' hidden' : ''}>${esc(A.t.vide || '')}</p>
+      <p class="aide6-delai" data-aide6-delai="${Number(A.delai) || ''}"><b>${esc(String(A.t.delai || '').replace('{h}', String(A.delai)))}</b></p>${discord}</section>`;
+  }
+  function mhLigne6(g) {
+    if (!g.mh) { mhCharger6(g); return ''; }
+    if (g.mh.charge) return '';
+    const m = g.mh, r = m.r;
+    const etat = !r ? 'passu' : r.etat;
+    let corps;
+    if (!r) corps = `<span>${esc(TU('mh6_pas_su'))}</span>`;
+    else if (r.etat === 'peu') corps = `<span>${esc(TU('mh6_peu'))}</span><small data-mh6-couverture="${r.n}">${esc(TU('mh6_sur_peu', { n: r.n, s: m.seuil }))}</small>`;
+    else if (r.etat === 'plat') corps = `<span>${esc(TU('mh6_plat'))}</span><small data-mh6-couverture="${r.n}">${esc(TU('mh6_sur', { n: r.n }))}</small>`;
+    else {
+      const t = prochainParis6(r.jour, r.debut, Date.now());
+      const fin = r.fin % 24;
+      corps = `<span>${esc(TU('mh6_phrase', { j: TU('mh6_j' + r.jour), a: r.debut, b: fin }))}</span><small data-mh6-couverture="${r.n}">${esc(TU('mh6_sur', { n: r.n }))}</small>`
+        + (t ? `<button type="button" class="rq9-pil" data-atelier-mh-choisir="${t}">${esc(TU('mh6_choisir', { q: quandProg6(t) }))}</button>` : '');
+    }
+    return `<div class="rg6 mh6" data-mh6="${etat}"${r && r.etat === 'ok' ? ` data-mh6-jour="${r.jour}" data-mh6-debut="${r.debut}"` : ''}><span class="mh6-t">${corps}</span></div>`;
+  }
   const PROG_AVANCE_MIN = 2 * 60000, PROG_AVANCE_MAX = 7 * 86400000;
   // 5.423 : les lignes de la feuille Avant | Après — ce que le panneau a LU (dressing rangé, contrôle avant départ) et ce que
   //    SON geste posera (son nouveau prix, « maintenant », « masquée »). Une valeur absente reste absente (« — »).
@@ -5710,7 +5782,7 @@ function vrmVerifVisible(sel) {
     const rapides = `<div class="rq9-rapides" data-rq9-rapides>${choix}<div class="rq9-grp" role="group" aria-label="${esc(TU('g6_espacement'))}"><span class="rq9-gl">${esc(TU('g6_espacement'))}</span>${pil('data-atelier-mode', 'fixe', g.mode === 'fixe', esc(TU('rq8_r_fixe', { a: g.min })))}${pil('data-atelier-mode', 'aleatoire', g.mode === 'aleatoire', esc(TU('rq8_r_alea', { a: g.min, b: g.mode === 'aleatoire' ? g.max : g.min + 3 })))}</div>`
       + (o.photos ? `<div class="rq9-grp" role="group" aria-label="${esc(TU('rq_retourner'))}"><span class="rq9-gl">${esc(TU('rq9_photo'))}</span>${pil('data-atelier-flip', 'flipH', ph.flipH === true, '⇆', TU('rq_flipH'))}${pil('data-atelier-flip', 'flipV', ph.flipV === true, '⇅', TU('rq_flipV'))}${['aucun', '1:1', '4:5', '3:4', '16:9'].map((k) => pil('data-atelier-crop', k, (ph.crop || 'aucun') === k, esc(k === 'aucun' ? TU('rq9_entiere') : k), k === 'aucun' ? '' : TU('rq_recadrer') + ' ' + k)).join('')}</div>` : '') + '</div>';
     const quand = `<div class="rg6" data-atelier-quand="${esc(g.quand)}"><span><b>${esc(TU('g6_quand'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('g6_quand'))}">${['maintenant', 'programmer'].map((k) => `<button type="button" data-atelier-quand-choix="${k}" aria-pressed="${g.quand === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
-        ${g.quand === 'programmer' ? `<label class="rg6" data-atelier-heure><span><b>${esc(TU('g6_prog_heure'))}</b><small>${esc(TU('g6_prog_ouvert'))}</small></span><input type="datetime-local" class="prix6 heure6" data-atelier-at value="${esc(g.at)}" min="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MIN))}" max="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MAX))}" aria-label="${esc(TU('g6_prog_heure'))}"></label>` : ''}`;
+        ${g.quand === 'programmer' ? `<label class="rg6" data-atelier-heure><span><b>${esc(TU('g6_prog_heure'))}</b><small>${esc(TU('g6_prog_ouvert'))}</small></span><input type="datetime-local" class="prix6 heure6" data-atelier-at value="${esc(g.at)}" min="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MIN))}" max="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MAX))}" aria-label="${esc(TU('g6_prog_heure'))}"></label>` : ''}${g.quand === 'programmer' ? mhLigne6(g) : ''}`;
     const reglages = `<details class="rq9-d" data-rq8-reglages${g.reglagesOuverts ? ' open' : ''}><summary><b>${esc(TU('rq8_reglages'))}</b><small data-rq8-resume>${esc(resumeReglages6(g))}</small></summary>
         <div class="rg6"><span><b>${esc(TU(g.mode === 'aleatoire' ? 'g6_entre' : 'g6_toutes'))}</b></span><span class="outils"><input type="number" min="1" max="120" class="prix6" data-atelier-min value="${g.min}" aria-label="min">${g.mode === 'aleatoire' ? `<input type="number" min="1" max="120" class="prix6" data-atelier-max value="${g.max}" aria-label="max">` : ''}<span>min</span></span></div>
         ${optionsAtelierHtml6(g, { sansRapides: true })}${quand}</details>`;
@@ -5825,6 +5897,7 @@ function vrmVerifVisible(sel) {
     R.querySelectorAll('[data-atelier-retirer]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-atelier-retirer'); geste6.ids = geste6.ids.filter((x) => x !== id); atelierVerifier6([], null); }));
     R.querySelectorAll('[data-atelier-quand-choix]').forEach((b) => b.addEventListener('click', () => { geste6.quand = b.getAttribute('data-atelier-quand-choix'); geste6.progConf = false; geste6Etat = null; rendre(); }));
     const aat = R.querySelector('[data-atelier-at]'); if (aat) { const poser = () => { geste6.at = aat.value; geste6.progConf = false; }; aat.addEventListener('input', poser); aat.addEventListener('change', () => { poser(); rendre(); }); }
+    R.querySelectorAll('[data-atelier-mh-choisir]').forEach((x) => x.addEventListener('click', () => { const t = Number(x.getAttribute('data-atelier-mh-choisir')); if (!geste6 || !Number.isFinite(t)) return; geste6.at = valeurLocale6(t); geste6.progConf = false; geste6Etat = null; rendre(); }));   // 5.777 : une suggestion, jamais un départ
     const pNon = R.querySelector('[data-atelier-prog-non]'); if (pNon) pNon.addEventListener('click', () => { geste6.progConf = false; rendre(); });
     const pOui = R.querySelector('[data-atelier-prog-oui]'); if (pOui) pOui.addEventListener('click', () => {
       const g = geste6; const at = atDe6(g.at);
@@ -8930,6 +9003,7 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-auto-sw]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-auto-sw'); if (autoChoisie !== id) { autoChoisie = id; bmBrouillon = {}; bmEtat = null; } autoDetail = true; }));
     racine.querySelectorAll('[data-par-retour]').forEach((b) => b.addEventListener('click', () => { ongletListe = 'parametres'; parSous = ''; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }));
     racine.querySelectorAll('[data-par-sous-b]').forEach((b) => b.addEventListener('click', () => { parSous = b.getAttribute('data-par-sous-b'); rendre(); }));
+    racine.querySelectorAll('[data-aide6-chercher]').forEach((ch) => ch.addEventListener('input', () => { aide6Q = String(ch.value || '').slice(0, 80); aide6Filtrer(ch.closest('[data-aide6]')); }));   // 5.777 (`aidepanneau`) : sur place, sans rendu
     racine.querySelectorAll('[data-auto-groupe]').forEach((b) => b.addEventListener('click', () => { autoGroupe = b.getAttribute('data-auto-groupe'); autoChoisie = ''; autoDetail = false; bmBrouillon = {}; bmConfirme = null; bmEtat = null; raConfirme = null; raEtat = null; ongletListe = 'automatisations'; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); }));
     racine.querySelectorAll('[data-auto-choix]').forEach((b) => b.addEventListener('click', () => { autoChoisie = b.getAttribute('data-auto-choix'); autoDetail = true; bmBrouillon = {}; bmConfirme = null; bmEtat = null; rendre(); }));
     const auR = racine.querySelector('[data-auto-retour]'); if (auR) auR.addEventListener('click', () => { autoDetail = false; rendre(); });
@@ -9629,7 +9703,7 @@ function vrmVerifVisible(sel) {
     const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? '<button class="lien" data-changer-vrm>Changer de compte VRM</button>' : '', v && v.connecte ? '<button class="lien" data-rapport>Envoyer un rapport</button>' : ''].join('') + '</div>');
     const parametres5 = grand5 ? parametresHtml6(e, [
       ['compte', [parSec6('vacances', vacancesHtml(e)), parSec6('cadence', cadenceHtml()), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
-      ['extension', [parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details'))]],
+      ['extension', [parSec6('aide', aideHtml6()), parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details'))]],
     ], connecte && e.toutArrete ? '<div class="outils"><button class="lien" data-tout-reprendre>Reprendre les gestes automatiques</button></div>' : '') : '';
     if (grand5) carte.setAttribute('data-grand', ''); else carte.removeAttribute('data-grand');
     const principal = connecte && e.plateforme === 'vinted' ? favorisFileHtml(e) : '';
