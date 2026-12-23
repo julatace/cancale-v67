@@ -108,7 +108,7 @@ function Contenu({ offre }) {
   );
 }
 
-function Feuille({ ouverte, fermer, bientot, theme }) {
+export function Feuille({ ouverte, fermer, bientot, theme }) {
   React.useEffect(() => {
     if (!ouverte) return undefined;
     const k = (e) => { if (e.key === 'Escape') fermer(); };
