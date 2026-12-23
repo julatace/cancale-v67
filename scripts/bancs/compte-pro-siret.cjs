@@ -97,8 +97,11 @@ async function jusquaRevue(o) {
         const pro = await vis(o.pg, '[data-cps-etape="bravo"]');
         await capture(o.pg, `cps-${W}-${theme}-empile`);
         dit(pile.n >= 1 && !pro, `${T('empile')} E1 une feuille ouverte ⇒ « Bravo » attend (jamais deux feuilles)`, { pile, pro });
-        await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(600);
-        await o.pg.evaluate(() => { for (const b of document.querySelectorAll('[role="dialog"] [data-feuille-fermer], [role="dialog"] [aria-label="Fermer"]')) { b.click(); break; } }).catch(() => {});
+        // la croix (ou « Terminé ») de la feuille du dessus — le geste du doigt ; Échap seulement s'il n'y en a pas
+        const croix = await o.pg.evaluate(() => { const b = document.querySelector('.n-feuille-couche:not([data-n-etat="sortie"]) .n-feuille-croix, .n-feuille-couche:not([data-n-etat="sortie"]) .n-feuille-terminer'); if (b) { b.click(); return true; } return false; }).catch(() => false);
+        if (!croix) await o.pg.keyboard.press('Escape').catch(() => {});
+        await o.pg.waitForTimeout(800);
+        console.log('   apres fermeture', croix ? 'croix' : 'Echap', await o.pg.evaluate(() => window.__vrmFeuilles || 0));
         await o.pg.waitForSelector('[data-cps-etape="bravo"]', { timeout: 8000 }).catch(() => {});
         const apres = await o.pg.evaluate(() => window.__vrmFeuilles || 0);
         dit(await vis(o.pg, '[data-cps-etape="bravo"]') && apres === 1, `${T('empile')} E2 l'autre fermée ⇒ « Bravo » s'ouvre, seule`, { apres });
