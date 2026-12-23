@@ -39833,6 +39833,9 @@ async function etatSite(url,tabId) {
   // 5.371 : la jauge, l'arrêt du compte, la nouvelle version, ce qui est à réparer, la file réseau.
   if (plateforme === 'vinted' && site && site.id) {
     site.jauge = await jaugePourCarte(String(site.id)).catch(() => null);
+    // 5.775 (`resteheure`) : « Encore N actions cette heure · M en file, prochaine vers HH:MM » — la même règle que la fenêtre
+    //   de l'icône et l'app (le compteur en essai, rien pris) ; pas su ⇒ null, la carte écrit « — ».
+    site.heure = await resteHeure(String(site.id)).catch(() => null);
     site.arret = await arretCompteCarte(String(site.id));
   }
   const maj = await etatMiseAJour().catch(() => null);
