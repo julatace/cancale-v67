@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Installare l’estensione, passo passo', 'Con immagini, spuntato appena VRM la vede.'],
     de: ['Die Erweiterung Schritt für Schritt installieren', 'Mit Bildern, abgehakt, sobald VRM sie sieht.'],
   },
+  'panneau-autonome': {
+    en: ['Seats and minimum price, from the panel', 'Free an account, set a minimum price, without opening VRM.'],
+    es: ['Plazas y precio mínimo, desde el panel', 'Libera una cuenta, fija un precio mínimo, sin abrir VRM.'],
+    it: ['Posti e prezzo minimo, dal pannello', 'Libera un account, fissa un prezzo minimo, senza aprire VRM.'],
+    de: ['Plätze und Mindestpreis, im Panel', 'Konto freigeben, Mindestpreis setzen, ohne VRM zu öffnen.'],
+  },
   'offres-extension': {
     en: ['Choose and pay for your plan in the extension', 'Account, plans, payment and subscription, without leaving Vinted.'],
     es: ['Elige y paga tu plan en la extensión', 'Cuenta, planes, pago y suscripción, sin salir de Vinted.'],
