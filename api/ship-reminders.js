@@ -61,7 +61,8 @@ import { sbCle } from './_lib/cle.js';
 import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
 import { lireProjection as lireProjectionEbay, comptesActifs, normaliserRegistre, lireDonnee as lireDonneeEbay, modifierDonnee as modifierDonneeEbay, jetonApplication, oublierJetonApplication, lireComptes as lireComptesEbay, lireReglageVendeur as lireReglageEbay, accessToken as jetonEbayVendeur } from './_lib/ebay.js';
-import { passageAutomatismesEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes)
+import { passageAutomatismesEbay } from './_lib/ebay-automatismes.js';
+import { passageGererEbay } from './_lib/ebay-gerer.js';   // (23 déc., lot ebay-gestion) retour auto, suivis, enchères dans l'heure   // (28 nov., lot ebay-automatismes)
 import { passageEncoreEbay } from './_lib/ebay-encore-serveur.js';   // (11 déc., ebay-vendue-ailleurs-serveur) vendu ailleurs, encore sur eBay
 import { passageAlertesEbay, notifAlertes } from './_lib/ebay-alertes.js';
 import { colisEbay, resumeColisEbay, lireCommandesEbayServeur } from './_lib/ebay-a-expedier.js';
@@ -2494,8 +2495,18 @@ async function passageDuCron(req, res, moment, bailEtat) {
         lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: tempsEncore,
         pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)) });
     } catch (e) { encore = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    // (23 déc., lot ebay-gestion) eBay → Gérer, app fermée (api/_lib/ebay-gerer.js) : retour accepté selon SA règle (éteinte par
+    // défaut), suivis connus envoyés par identité, enchères qui finissent dans l'heure. Sa panne se lit dans `gerer`, sans changer le code.
+    let gerer = null;
+    const tempsGerer = Math.min(30000, 270000 - (Date.now() - t0EbayAuto));
+    if (tempsGerer < 5000) gerer = { fait: false, raison: 'temps' };
+    else try {
+      gerer = await passageGererEbay({ lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, accessToken: jetonEbayVendeur,
+        lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, budgetMs: tempsGerer,
+        pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)) });
+    } catch (e) { gerer = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     const { fait, ...nombres } = r || {};
-    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres, veille, encore });
+    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres, veille, encore, gerer });
     return;
   }
   const soir = moment === 'soir';
