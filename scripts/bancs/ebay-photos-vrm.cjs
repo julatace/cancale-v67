@@ -238,7 +238,14 @@ const voirSection = async (pg) => { await pg.evaluate(() => { const s = document
     await essaie(tag + ' formulaire', async () => {
       remettre({ sansStudio: true });
       const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
-      await ouvrirVendre(pg); await pg.click('[data-choix-paire="32"]');
+      await ouvrirVendre(pg);
+      // Une feuille d'accueil (« Compte pro détecté ») se ferme d'abord, comme le vendeur le fait.
+      await pg.waitForTimeout(1200);
+      for (let i = 0; i < 3; i++) { const f = pg.locator('button:has-text("Plus tard")').filter({ visible: true }).first(); if (await f.count()) { await f.click().catch(() => {}); await pg.waitForTimeout(500); } }
+      if (process.env.BANC_SONDE) await pg.evaluate(() => { window.__s = []; const t0 = performance.now(); const m = document.querySelector('.vrm-main');
+        const note = (k) => { const r = document.querySelector('[data-publier-brouillon-id]'); window.__s.push([k, Math.round(performance.now() - t0), m ? Math.round(m.scrollTop) : -1, r ? Math.round(r.getBoundingClientRect().top) : null]); };
+        if (m) m.addEventListener('scroll', () => note('s'), { passive: true }); [100, 300, 600, 900, 1200, 1700, 2200].forEach((d) => setTimeout(() => note('t'), d)); });
+      await pg.click('[data-choix-paire="32"]');
       await pg.waitForSelector('[data-ebay-photos-editeur]', { timeout: 20000 });
       await pg.waitForTimeout(2600);   // la page posée (défilement doux fini)
       const m = await pg.evaluate(() => {
@@ -249,7 +256,7 @@ const voirSection = async (pg) => { await pg.evaluate(() => { const s = document
         const r = document.querySelector('[data-publier-brouillon-id]');
         let bas = 0; for (const e of document.querySelectorAll('body *')) { const cs = getComputedStyle(e); if (cs.position !== 'fixed' && cs.position !== 'sticky') continue; const b = e.getBoundingClientRect(); if (b.top <= 4 && b.height > 20 && b.height < 200 && b.width > 200) bas = Math.max(bas, b.bottom); }
         let sc = r && r.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
-        return { consignes, ph: tit ? tit.getAttribute('placeholder') : null, haut: r ? Math.round(r.getBoundingClientRect().top) : null, entete: Math.round(bas), smt: r ? getComputedStyle(r).scrollMarginTop : null, y: Math.round(window.scrollY), sc: sc ? (sc.className || sc.tagName) + ':' + Math.round(sc.scrollTop) : 'window' };
+        return { consignes, ph: tit ? tit.getAttribute('placeholder') : null, haut: r ? Math.round(r.getBoundingClientRect().top) : null, entete: Math.round(bas), smt: r ? getComputedStyle(r).scrollMarginTop : null, y: Math.round(window.scrollY), sc: sc ? (sc.className || sc.tagName) + ':' + Math.round(sc.scrollTop) : 'window', sonde: (window.__s || []).filter((x, i, l) => x[0] === 't' || i % 4 === 0 || i === l.length - 1).slice(0, 40) };
       });
       dit(Array.isArray(m.consignes) && m.consignes.length <= 1, tag + ' : sans photo, une consigne au plus dans le bloc Photos', JSON.stringify(m.consignes));
       dit(m.ph == null || /^Ex\. : /.test(m.ph), tag + ' : le titre propose un exemple marqué « Ex. : », jamais une fausse donnée', m.ph);
