@@ -7,7 +7,7 @@
 //  « Préparer mes photos » (`Creer`) et son appareil, sur une base INVENTÉE ; la caméra est la caméra simulée de Chromium (une mire
 //  inventée), les photos de la galerie sont des PNG fabriqués ici. Mesures (data-* et nombres, jamais un libellé) :
 //   N. le « + » ouvre UNE feuille : Photos (en grand), Préparer, Publier, Scanner, Relier — chacune part (aucune perdue) ; ≥ 44 ;
-//   A. « Photos » ouvre l'appareil DANS VRM ; 15 touchers du déclencheur ⇒ 15 vignettes, l'appareil reste ouvert ; le compteur dit 15 ;
+//   A. (23 déc.) « Photos » ouvre le viseur du Studio DANS VRM ; 15 touchers du déclencheur ⇒ 15 vignettes, l'appareil reste ouvert ; le compteur dit 15 ;
 //      « Terminer (15) » ferme et garde les 15 ;
 //   T. TENU (la mise au format retenue par le banc) : 0 / 15 prêtes tant qu'aucune n'est finie, chaque photo en « analyse » (balayage),
 //      aucune coche ; relâchées une à une ⇒ le nombre de prêtes suit EXACTEMENT les fins (1, 2, … 15), la coche arrive avec la fin ;
@@ -162,37 +162,37 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   // A · Photos ⇒ l'appareil ; 15 prises
   await page.evaluate(() => window.dispatchEvent(new Event('vrm:nouveau'))); await page.waitForTimeout(380);
   await toucher(page, tactile, '[data-nv-action="photos"]');
+  // (23 déc., créer-une-annonce — Julien : « Prendre des photos » = LA prise de vue du Studio, pas un second appareil) L'appareil
+  // de la création est le `Viseur` du Studio (src/atelier/Studio.jsx) : au téléphone l'appareil DU TÉLÉPHONE (aucun flux,
+  // `capture="environment"`, une photo par ouverture, on reste dans le viseur) ; à l'ordinateur le flux de la caméra.
   if (tactile) {
-    // (12 déc. soir — Julien, iPhone : la pastille rouge) au téléphone, l'appareil = l'appareil photo DU TÉLÉPHONE : aucun flux,
-    // le déclencheur est `<input capture="environment">`, une photo par ouverture, on reste dans l'appareil.
-    await page.waitForSelector('[data-ea-rafale][data-etat="natif"]', { timeout: 15000 }).catch(() => {});
+    await page.waitForSelector('[data-stu-viseur][data-stu-mode="natif"]', { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(600);
-    const etatCam = await page.evaluate(() => { const r = document.querySelector('[data-ea-rafale]'); const i = r && r.querySelector('[data-ea-raf-declencheur] input[type="file"]');
-      return { etat: r && r.getAttribute('data-etat'), video: !!(r && r.querySelector('video')), capture: i ? i.getAttribute('capture') : null, accept: i ? i.getAttribute('accept') : null }; });
-    dit(etatCam.etat === 'natif' && !etatCam.video && etatCam.capture === 'environment' && /^image\//.test(etatCam.accept || ''), `${nom} A. « Photos » ouvre l'appareil DANS VRM, déclencheur = l'appareil photo du téléphone (aucun flux)`, etatCam);
+    const etatCam = await page.evaluate(() => { const r = document.querySelector('[data-stu-viseur]'); const i = r && r.querySelector('[data-stu-natif-input]');
+      return { mode: r && r.getAttribute('data-stu-mode'), video: !!(r && r.querySelector('video')), capture: i ? i.getAttribute('capture') : null, accept: i ? i.getAttribute('accept') : null }; });
+    dit(etatCam.mode === 'natif' && etatCam.capture === 'environment' && /^image\//.test(etatCam.accept || ''), `${nom} A. « Photos » ouvre le viseur du Studio DANS VRM, déclencheur = l'appareil photo du téléphone`, etatCam);
     await page.evaluate(() => { window.__portes = []; window.__tenir = () => new Promise((ok) => window.__portes.push(ok)); });
-    for (let i = 0; i < 15; i++) { await page.setInputFiles('[data-ea-raf-declencheur] input[type="file"]', fichier(60 + i)); await page.waitForTimeout(60); }
+    for (let i = 0; i < 15; i++) { await page.setInputFiles('[data-stu-natif-input]', fichier(60 + i)); await page.waitForTimeout(60); }
   } else {
-  await page.waitForSelector('[data-ea-rafale][data-etat="pret"]', { timeout: 15000 }).catch(() => {});
-  await page.waitForFunction(() => { const v = document.querySelector('[data-ea-rafale] video'); return v && v.videoWidth > 0; }, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForSelector('[data-stu-viseur][data-etat="pret"]', { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(300);
-  const etatCam = await page.evaluate(() => { const r = document.querySelector('[data-ea-rafale]'); const v = r && r.querySelector('video'); return { etat: r && r.getAttribute('data-etat'), w: v ? v.videoWidth : 0 }; });
-  dit(etatCam.etat === 'pret' && etatCam.w > 0, `${nom} A. « Photos » ouvre l'appareil DANS VRM (le flux de la caméra arrière)`, etatCam);
+  const etatCam = await page.evaluate(() => { const r = document.querySelector('[data-stu-viseur]'); const v = r && r.querySelector('video'); return { etat: r && r.getAttribute('data-etat'), w: v ? v.videoWidth : 0 }; });
+  dit(etatCam.etat === 'pret' && etatCam.w > 0, `${nom} A. « Photos » ouvre le viseur du Studio DANS VRM (le flux de la caméra arrière)`, etatCam);
   await page.evaluate(() => { window.__portes = []; window.__tenir = () => new Promise((ok) => window.__portes.push(ok)); });
-  for (let i = 0; i < 15; i++) { await page.click('[data-ea-raf-declencheur]', { force: true }); await page.waitForTimeout(110); }
+  for (let i = 0; i < 15; i++) { await page.click('[data-stu-declencheur]', { force: true }); await page.waitForTimeout(160); }
   }
-  await page.waitForFunction(() => document.querySelectorAll('[data-ea-raf-vignette]').length >= 15, null, { timeout: 8000 }).catch(() => {});
+  await page.waitForFunction(() => { const r = document.querySelector('[data-stu-viseur]'); return r && Number(r.getAttribute('data-stu-prises')) >= 15; }, null, { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(250);
-  const cam = await page.evaluate(() => ({ vignettes: document.querySelectorAll('[data-ea-raf-vignette]').length, prises: document.querySelector('[data-ea-rafale]').getAttribute('data-ea-prises'),
-    compte: document.querySelector('[data-ea-raf-compte]').getAttribute('data-ea-raf-compte'), terminer: document.querySelector('[data-ea-raf-terminer]').getAttribute('data-ea-raf-terminer'), ouvert: !!document.querySelector('[data-ea-rafale]') }));
+  const cam = await page.evaluate(() => ({ prises: (document.querySelector('[data-stu-viseur]') || { getAttribute: () => null }).getAttribute('data-stu-prises'),
+    terminer: (document.querySelector('[data-stu-terminer]') || { getAttribute: () => null }).getAttribute('data-stu-terminer'), ouvert: !!document.querySelector('[data-stu-viseur]') }));
   await shot('appareil');
-  dit(cam.vignettes === 15 && cam.prises === '15' && cam.compte === '15' && cam.terminer === '15' && cam.ouvert, `${nom} A. 15 touchers ⇒ 15 vignettes, l'appareil reste ouvert, « Terminer (15) »`, cam);
-  dit(!(await page.evaluate(CIBLES, '[data-ea-rafale]')).length, `${nom} A. commandes de l'appareil ≥ 44`, await page.evaluate(CIBLES, '[data-ea-rafale]'));
+  dit(cam.prises === '15' && cam.terminer === '15' && cam.ouvert, `${nom} A. 15 touchers ⇒ 15 prises, le viseur reste ouvert, « Terminé (15) »`, cam);
+  dit(!(await page.evaluate(CIBLES, '[data-stu-viseur]')).length, `${nom} A. commandes du viseur ≥ 44`, await page.evaluate(CIBLES, '[data-stu-viseur]'));
   // F · le décalage de mise en page compté pendant toute la préparation
   await page.evaluate(() => { window.__cls = 0; window.__longues = []; try { window.__sauts = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__cls += e.value; window.__sauts.push({ v: Math.round(e.value * 1e4) / 1e4, qui: (e.sources || []).map((x) => x.node && x.node.nodeType === 1 ? (x.node.className || x.node.tagName) + '[' + Math.round(x.previousRect.top) + '→' + Math.round(x.currentRect.top) + ']' : String(x.node && x.node.nodeName)).slice(0, 4) }); } }).observe({ type: 'layout-shift', buffered: false }); } catch (_) {}
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__longues.push(Math.round(e.duration)); }).observe({ type: 'longtask' }); } catch (_) {} });
-  await toucher(page, tactile, '[data-ea-raf-terminer]');
-  await page.waitForFunction(() => !document.querySelector('[data-ea-rafale]'), null, { timeout: 4000 }).catch(() => {});
+  await toucher(page, tactile, '[data-stu-terminer]');
+  await page.waitForFunction(() => !document.querySelector('[data-stu-viseur]'), null, { timeout: 4000 }).catch(() => {});
   await page.waitForTimeout(500);
   // T · tenu : rien n'est fini
   const t0 = await page.evaluate(GRILLE);
@@ -305,14 +305,14 @@ async function passeRefus(nav, theme) {
   await page.tap('[data-nv-action="photos"]');
   // (12 déc. soir) au téléphone, jamais de flux (donc jamais « refusé ») : l'appareil photo du téléphone, et « Importer »
   // (plusieurs, sans capture) qui ajoute les photos à la bande ; « Terminer » les rend.
-  await page.waitForSelector('[data-ea-raf-repli]', { timeout: 6000 }).catch(() => {});
+  await page.waitForSelector('[data-stu-viseur]', { timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(300);
-  const r = await page.evaluate(() => { const i = document.querySelector('input[data-ea-raf-importer-input]'); return { repli: (document.querySelector('[data-ea-raf-repli]') || {}).getAttribute ? document.querySelector('[data-ea-raf-repli]').getAttribute('data-ea-raf-repli') : '', multiple: i ? i.multiple : false, capture: i ? i.getAttribute('capture') : 'x', gum: window.__gum || 0 }; });
+  const r = await page.evaluate(() => { const i = document.querySelector('input[data-stu-galerie-input]'); return { repli: (document.querySelector('[data-stu-viseur]') || {}).getAttribute ? document.querySelector('[data-stu-viseur]').getAttribute('data-stu-mode') : '', multiple: i ? i.multiple : false, capture: i ? i.getAttribute('capture') : 'x', gum: window.__gum || 0 }; });
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `natif-390-${theme}.png`) });
   dit(r.repli === 'natif' && r.multiple && r.capture === null && r.gum === 0, `390-${theme} R. au téléphone : l'appareil photo du téléphone, aucun flux demandé, « Importer » (plusieurs, sans capture)`, r);
-  await page.setInputFiles('input[data-ea-raf-importer-input]', [fichier(3), fichier(4), fichier(5)]);
-  await page.waitForFunction(() => document.querySelector('[data-ea-rafale]') && document.querySelector('[data-ea-rafale]').getAttribute('data-ea-prises') === '3', null, { timeout: 8000 }).catch(() => {});
-  await page.tap('[data-ea-raf-terminer]', { force: true });
+  await page.setInputFiles('input[data-stu-galerie-input]', [fichier(3), fichier(4), fichier(5)]);
+  await page.waitForFunction(() => document.querySelector('[data-stu-viseur]') && document.querySelector('[data-stu-viseur]').getAttribute('data-stu-prises') === '3', null, { timeout: 8000 }).catch(() => {});
+  await page.tap('[data-stu-terminer]', { force: true });
   await page.waitForFunction(() => document.querySelector('[data-ea-compte-photos]') && document.querySelector('[data-ea-compte-photos]').getAttribute('data-ea-prets') === '3', null, { timeout: 10000 }).catch(() => {});
   const g = await page.evaluate(GRILLE);
   dit(g.n === 3 && g.prets === 3, `390-${theme} R. 3 choisies ⇒ 3 photos prêtes dans le dossier`, g);
