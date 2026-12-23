@@ -19454,7 +19454,7 @@ function BoutonNouveauHaut() {
     </button>
   );
 }
-function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = false, sansRecherche = false, ouvrirRecherche, gestesLoupe = null, pageArgent = '', enEspace = false }) {
+function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = false, sansRecherche = false, ouvrirRecherche, gestesLoupe = null, pageArgent = '', enEspace = false, attenteEsp = false }) {
   useProfilVendeur();
   // (12 déc., premier-contact — revue) Aucun compte relié sur aucun site (PROUVÉ) : le scanner ne trouverait rien — il se tait.
   const sansCompteTete = useAucunCompte() === true;
@@ -19641,7 +19641,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {/* ⚠️ (23 déc., Julien : « les messages apparaissent que dans Ma journée… un onglet qui reste tout le temps en haut ») LE ROND
         MESSAGES, avec sa pastille (les conversations à répondre, `nonLus` : une seule source), est dans la tête de CHACUN des 5
         écrans de la barre du bas, toujours au même endroit ; la barre du bas ne change pas (règle du 19 déc.). Banc messages-partout. */}
-    {ONGLETS_ROND_MESSAGES.has(ongletV4) && !ongletMessagesVisible() ? <Natif.ActionsCoque ecran sansCompte messages={{ horsLigne: horsLigneTete, n: nMsg || (nAlertesV4 > 0 ? true : undefined), libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : nAlertesV4 > 0 ? tr('alertesG.n', { n: nAlertesV4 }) : '', icone: <Natif.IconeV3 nom="message" taille={18}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}/> : null}
+    {ONGLETS_ROND_MESSAGES.has(ongletV4) && !ongletMessagesVisible() && !attenteEsp ? <Natif.ActionsCoque ecran sansCompte messages={{ horsLigne: horsLigneTete, n: nMsg || (nAlertesV4 > 0 ? true : undefined), libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : nAlertesV4 > 0 ? tr('alertesG.n', { n: nAlertesV4 }) : '', icone: <Natif.IconeV3 nom="message" taille={18}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}/> : null}
     {/* (23 déc., navigation « comme Boursorama ») Dans un espace de site, le « ⋯ » de SA tête (BandeauEspace) porte le Menu : pas de second rond. */}
     {ongletV4 !== 'journee' && !enEspace && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus) ? rondMenu : null}
     {/* (10 déc., Julien : « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets ») LE MENU, en haut à droite
@@ -33769,7 +33769,7 @@ function AppCoeur() {
   useArcPublication();   // l'arc de « Publier aussi sur… » (vrm:publication-lancee)
   // (23 déc.) Dans un espace, la tête de l'espace porte la zone sûre du haut : la barre du titre ne la reprend pas (drapeau racine,
   // jamais un `:has` — CLAUDE.md §7 ; src/navigation/espaces.css).
-  React.useEffect(() => { try { const r = document.documentElement; if (espace && espace.site && !ordi) r.setAttribute('data-vrm-espace', espace.site); else r.removeAttribute('data-vrm-espace'); } catch (_) {} }, [espace && espace.site, ordi]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { try { const r = document.documentElement; if (espace && espace.site && !ordi) r.setAttribute('data-vrm-espace', espace.site); else if (attenteEsp) r.setAttribute('data-vrm-espace', 'attente'); else r.removeAttribute('data-vrm-espace'); } catch (_) {} }, [espace && espace.site, ordi, attenteEsp]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [modBarre, setModBarre] = useState('');   // '' fermée · 'n1' · un site
   useEffect(() => { const f = (e) => { const b = e && e.detail && e.detail.barre; setModBarre(b === 'n1' || SITES_ESPACE.includes(b) ? b : 'n1'); }; window.addEventListener('vrm:barre-modifier', f); return () => window.removeEventListener('vrm:barre-modifier', f); }, []);
   // Entrer dans un espace (ou changer d'onglet dedans) : l'écran commun filtré sur le site, par le chemin d'aujourd'hui (`setTab` + section).
@@ -38449,7 +38449,7 @@ function AppCoeur() {
           onAutre={(x) => { revenirSurOnglet(); allerEspace(x, ''); }} onPlus={() => setPlusEspOuvert(true)} plusOuvert={plusEspOuvert} Icone={Icon}/> : null}
         {/* (23 déc.) Premier chargement sur un appareil, sites pas encore lus, sur un écran qui appartient à un espace (Ventes, Annonces…) : la
             place de la tête de l'espace est TENUE (invisible) — quand l'espace arrive, l'écran ne saute pas de 107 px (onglets-v3 V1). */}
-        {attenteEsp ? <div aria-hidden="true" inert="" data-esp-attente="" style={{ visibility: 'hidden' }}>
+        {attenteEsp ? <div aria-hidden="true" data-esp-attente="" style={{ visibility: 'hidden' }}>
           <BandeauEspace site="vinted" autres={[]} onRetour={() => {}} onAutre={() => {}} onPlus={() => {}} plusOuvert={false} Icone={Icon}/></div> : null}
         {espace ? <FeuillePlusEspace site={espace.site} ouverte={plusEspOuvert} onFermer={() => setPlusEspOuvert(false)} Icone={Icon}
           horsBarre={ongletsEspace(espace.site).map((o) => o.id).filter((id) => !idsBarreCourante.includes(id))} plus={(PLUS_ESPACE[espace.site] || []).map((o) => o.id)}
@@ -38460,7 +38460,7 @@ function AppCoeur() {
           return <FeuilleModifierBarre ouverte onFermer={() => setModBarre('')} titre={b === 'n1' ? tr('esp.mod.titre') : tr('esp.mod.titre') + ' · ' + tr('onglets.site.' + b)} appareil={appareilBarre}
             ids={cour.ids} perso={cour.perso} catalogue={catalogueBarre(b, sitesN1)} libelle={lib} icone={ic}
             onPoser={(ids) => barresEsp.poser({ appareil: appareilBarre, barre: b, ids, sites: sitesN1 })} onRetablir={() => barresEsp.poser({ appareil: appareilBarre, barre: b, ids: [], sites: sitesN1 })}/>; })() : null}
-        {(!ordi || ECRANS_NATIFS.has(tab)) && <TeteNative tab={tab} setTab={setTab} ordi={ordi} titre={titreEspace || titreCourant} enEspace={!!espace || attenteEsp} pageArgent={tab === 'compta' && platSub === 'factures' ? 'factures' : tab === 'dashboard' ? (platSub === 'prix' ? 'prix' : 'stats') : ''} sansRecherche={(tab === 'ventes' && !estListeVentes(ongletColis)) || ECRANS_AVEC_RECHERCHE.has(tab) || (tab === 'compta' && platSub === 'factures')} nonLus={nMessagesPastille}
+        {(!ordi || ECRANS_NATIFS.has(tab)) && <TeteNative tab={tab} setTab={setTab} ordi={ordi} titre={titreEspace || titreCourant} enEspace={!!espace || attenteEsp} attenteEsp={attenteEsp} pageArgent={tab === 'compta' && platSub === 'factures' ? 'factures' : tab === 'dashboard' ? (platSub === 'prix' ? 'prix' : 'stats') : ''} sansRecherche={(tab === 'ventes' && !estListeVentes(ongletColis)) || ECRANS_AVEC_RECHERCHE.has(tab) || (tab === 'compta' && platSub === 'factures')} nonLus={nMessagesPastille}
           rechercheOuverte={gsOpen} ouvrirRecherche={ouvrirRecherche}
           // (11 nov., gardé le 19 nov.) L'APPUI LONG sur le champ de recherche ouvre la loupe ET écoute (dictée, sans clé) ;
           // le relâcher ne la referme pas. Mêmes gestes que l'ancienne loupe de l'en-tête, posés sur le champ natif.
