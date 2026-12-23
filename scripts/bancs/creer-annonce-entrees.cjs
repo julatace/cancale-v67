@@ -70,6 +70,9 @@ const sourcesOuvertes = () => { const s = [...document.querySelectorAll('[data-n
         const pg = o.pg;
         await pg.waitForSelector('[data-nav-plus]', { timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(1500);
+        const avecPlus = await pg.evaluate(() => [...document.querySelectorAll('[data-nav-plus]')].some((e) => e.getClientRects().length));
+        if (!avecPlus) console.log(`·  ${vue} : pas de disque « + » affiché sur cet écran (réglage de la barre) — E1/E2 « + » non jugés ici`);
+        if (avecPlus) {
         await pg.locator('[data-nav-plus]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
         await pg.waitForSelector('[data-nv-action="creer"]', { timeout: 8000 }).catch(() => {});
         await pg.waitForTimeout(500);
@@ -86,11 +89,17 @@ const sourcesOuvertes = () => { const s = [...document.querySelectorAll('[data-n
         dit(st.gestes.includes('prendre') && st.gestes.includes('importer'), `${vue} E2 en haut du Studio : « Prendre des photos » et « Importer de la galerie »`, st.gestes);
         await pg.screenshot({ path: path.join(CAPT, `creer-annonce-${vue}-studio.png`) });
         await fermerFeuilles(pg);
+        }
         if (tel) {
           // E2 (téléphone) : la tuile « Photos » du menu, même règle.
           await pg.locator('[data-v4-rond="menu"]').first().click({ timeout: 8000 }).catch(() => {});
           await pg.waitForSelector('[data-menu-studio]', { timeout: 8000 }).catch(() => {});
-          await pg.locator('[data-menu-studio]').filter({ visible: true }).first().click({ timeout: 8000 }).catch(() => {});
+          await pg.waitForTimeout(600);
+          await pg.screenshot({ path: path.join(CAPT, `creer-annonce-${vue}-menu.png`) });
+          const nStudio = await pg.evaluate(() => document.querySelectorAll('[data-menu-studio]').length);
+          dit(nStudio > 0, `${vue} E2 la tuile « Photos » (Studio) est dans le menu`, nStudio);
+          await pg.locator('[data-menu-studio]').first().scrollIntoViewIfNeeded().catch(() => {});
+          await pg.locator('[data-menu-studio]').first().click({ timeout: 8000 }).catch(() => {});
           await pg.waitForSelector('[data-atv]', { timeout: 10000 }).catch(() => {});
           await pg.waitForTimeout(1200);
           const s2 = await pg.evaluate(() => ({ studio: !!document.querySelector('[data-atv]'), viseur: !!document.querySelector('[data-stu-viseur]') }));

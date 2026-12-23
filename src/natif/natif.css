@@ -626,6 +626,12 @@
     border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); color: var(--n-encre); font: 600 14px/1.2 var(--n-police); cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
   .n-laterale-creer:active { transform: scale(.97); }
   .n-laterale-creer:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  /* (23 déc.) La même ligne sur Aujourd'hui : nommée, pleine largeur, contour fin, 48 px. */
+  .n-creer-ligne { appearance: none; -webkit-appearance: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0 0 12px; padding: 0 14px;
+    border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); color: var(--n-encre); font: 600 15px/1.2 var(--n-police); text-align: start; cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .n-creer-ligne > span { flex: 1; }
+  .n-creer-ligne:active { transform: scale(.98); }
+  .n-creer-ligne:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-onglet-plus {
     appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
     width: 100%; min-width: 0; height: var(--n-h-onglets); margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
