@@ -52,7 +52,7 @@ ce que j'avais et juste avoir celle à 10 € ».
 
 `api/_lib/bienvenue-mails.js` (nouveau), passage du matin de `api/ship-reminders.js` (aucune 13ᵉ fonction) :
 - **J+0** (jours 0–1) : installer et relier l'extension — seulement si aucune extension n'est reliée ;
-- **J+2** : la veille de la fin de l'essai sans carte (jour de Paris), seulement s'il est encore en essai, pas abonné ;
+- **J+2** : la veille de la fin de l’essai sans carte (jour de Paris). Pas abonné : « choisissez une offre ». Abonné 9,99 € qui essaie 19,99 € (`bvn-j2r`, même clé) : « demain, vous revenez à votre offre à 9,99 € ; pour tout garder, passez à 19,99 € », jamais « payez » ;
 - **J+7** (jours 7–9) : ce que VRM a fait, des chiffres LUS (`chiffresSurs`, « — » si pas su), **aucun montant sous 19,99 €**
   (`lignesSemaine(…, { sansMontants })`).
 Dans la langue du compte, une fois par étape et par compte (registre `cycle_mails`), arrêt si l'étape est faite, lien de

@@ -59,6 +59,22 @@ async function controles(racine) {
   dit(pour(deps, A).length === 1 && /demain|tomorrow/i.test(pour(deps, A)[0].sujet) && pour(deps, B).length === 0 && pour(deps, C).length === 0, 'W3 la veille de la fin d’essai : seulement essai qui finit demain ET pas abonné', JSON.stringify(deps.envoyes.map((m) => [m.a, m.sujet])));
   ({ deps } = await passe({ comptes: [[A, 2]], essais: [{ owner: A, fin: new Date(T0 + 1.1 * J).toISOString() }] }));
   dit(deps.envoyes.length === 0, 'W3 abonnement pas su ⇒ rien');
+  // W3b (23 déc., coordinateur) Un ABONNÉ 9,99 € qui essaie 19,99 € : jamais « choisissez une offre / payez » — « demain, vous
+  // revenez à votre offre à 9,99 € ; pour tout garder, passez à 19,99 € ». Rouge avant : il ne recevait rien ou le texte du non-abonné.
+  ({ deps } = await passe({ comptes: [[A, 2], [B, 2]], essais: [{ owner: A, plan: 'pro', fin: new Date(T0 + 1.1 * J).toISOString() }, { owner: B, plan: 'pro', fin: new Date(T0 + 1.1 * J).toISOString() }],
+    abo: { [A]: { abonne: true, plan: 'extension' }, [B]: { abonne: false, plan: 'gratuit' } }, deps: fauxDeps({ langues: { [B]: 'fr' } }) }));
+  const mR = pour(deps, A)[0], mN = pour(deps, B)[0];
+  const txtR = mR ? mR.sujet + ' ' + mR.texte : '';
+  dit(!!mR && /9,99/.test(txtR) && /19,99/.test(txtR) && /revenez/.test(txtR) && !/choisissez une offre|essai gratuit de 3 jours prend fin/i.test(txtR), 'W3b abonné 9,99 € en essai : « vous revenez à 9,99 € », jamais « choisissez une offre »', txtR.slice(0, 300));
+  dit(!!mN && /choisissez une offre/i.test(mN.texte) && !/revenez/.test(mN.texte), 'W3b non-abonné : le texte de fin d’essai habituel', mN && mN.texte.slice(0, 200));
+  const dR = deps;
+  await passe({ comptes: [[A, 2]], essais: [{ owner: A, plan: 'pro', fin: new Date(T0 + 1.1 * J).toISOString() }], abo: { [A]: { abonne: true, plan: 'extension' } }, deps: dR, maintenant: T0 + 3600e3 });
+  dit(pour(dR, A).length === 1, 'W3b une seule fois (même clé que la veille d’essai)');
+  for (const L of ['en', 'es', 'it', 'de']) {
+    ({ deps } = await passe({ comptes: [[A, 2]], essais: [{ owner: A, plan: 'pro', fin: new Date(T0 + 1.1 * J).toISOString() }], abo: { [A]: { abonne: true, plan: 'extension' } }, deps: fauxDeps({ langues: { [A]: L } }) }));
+    const m = deps.envoyes[0];
+    dit(!!m && /9[.,]99/.test(m.sujet + m.texte) && !/choose a plan|elija una oferta|scelga un’offerta|wählen Sie ein Angebot/.test(m.texte), `W3b en ${L} aussi`, m && m.sujet);
+  }
   // W4
   ({ deps } = await passe({ comptes: [[A, 7], [B, 7], [C, 8]], semaine: { [A]: SEMAINE, [B]: SEMAINE, [C]: { ...SEMAINE, vendu: { etat: 'partiel', n: 2, eur: 100 } } },
     abo: { [A]: { abonne: true, plan: 'extension' }, [B]: { abonne: true, plan: 'pro' } } }));
@@ -102,6 +118,8 @@ async function controles(racine) {
     const MUT = [
       ['api/_lib/bienvenue-mails.js', 'J+0 même extension reliée', (s) => s.replace("if (type === 'bvn-j0') return faits.extension === false;", "if (type === 'bvn-j0') return faits.extension !== true;")],
       ['api/_lib/bienvenue-mails.js', 'veille d’essai même abonné', (s) => s.replace("if (type === 'bvn-j2') return faits.abonne === false;", "if (type === 'bvn-j2') return true;")],
+      ['api/_lib/bienvenue-mails.js', 'abonné 9,99 € traité comme un non-abonné', (s) => s.replace("if (a && a.abonne === true) { etape.type = 'bvn-j2r';", "if (a && a.abonne === true) { faits.abonne = false; etape.type = 'bvn-j2';")],
+      ['api/_lib/bienvenue-mails.js', 'variante pour tout abonné', (s) => s.replace("if (type === 'bvn-j2r') return faits.abonne === true && faits.plan === 'extension' && ['pro', 'illimite', 'solo'].includes(faits.essai);", "if (type === 'bvn-j2r') return true;")],
       ['api/_lib/bienvenue-mails.js', 'montants pour tous', (s) => s.replace("export const sansMontants = (plan) => !OFFRES_AVEC_MONTANTS.has(String(plan || ''));", "export const sansMontants = () => false;")],
       // Deux gardes (la condition ET le rendu du cycle) : la mutation retire les deux.
       [['api/_lib/bienvenue-mails.js', 'api/_lib/cycle-mails.js'], 'chiffres pas sûrs envoyés', (s) => s.replace("if (type === 'bvn-j7') return chiffresSurs(faits.semaine);", "if (type === 'bvn-j7') return !!faits.semaine;").replace('if (M.semaine && !chiffresSurs(semaine)) return null;', '')],

@@ -196,6 +196,8 @@ export const MODELES = {
   // J+7 « ce que VRM a fait pour vous » (chiffres sûrs ; sans montant sous 19,99 € : `vars.sansMontants`). Toutes facultatives.
   'bvn-j0': { k: 'b0', bouton: 'c.brancher', action: 'extension', p2: 'b0.p2', pied: 'inscrit', desinscription: true , visuel: 'extension', chap: ['ventes', 'colis'] },
   'bvn-j2': { k: 'b2', bouton: 'c.offres', action: 'abonnement', p2: 'b2.p2', pied: 'inscrit', desinscription: true , visuel: 'abonnement' },
+  // (23 déc.) Un abonné 9,99 € en essai de 19,99 € : jamais « choisissez une offre » — « demain, vous revenez à 9,99 € ».
+  'bvn-j2r': { k: 'b2r', bouton: 'c.offres', action: 'abonnement', p2: 'b2r.p2', pied: 'inscrit', desinscription: true , visuel: 'abonnement' },
   'bvn-j7': { k: 'b7', bouton: 'c.ouvrir', action: 'app', p2: 'b7.p2', pied: 'inscrit', semaine: true, desinscription: true , visuel: 'accueil' },
 };
 

@@ -8,6 +8,9 @@
 //   bvn-j2  la veille de la fin de l'essai de 3 jours            seulement si un essai sans carte (`essais_sans_carte`) finit
 //                                                               DEMAIN (jour de Paris) et que le compte n'a aucun abonnement
 //                                                               vivant (lu `false`)
+//   bvn-j2r la même veille, pour un ABONNÉ 9,99 € (Essentiel) en essai d'une offre plus haute : « demain, vous revenez à votre
+//           offre à 9,99 € ; pour tout garder, passez à 19,99 € » — JAMAIS « choisissez une offre » (il paie déjà).
+//           Un abonné à une autre offre, ou « pas su » ⇒ rien. Une seule des deux part (clé commune `bvn-j2:`).
 //   bvn-j7  jour 7–9   « Ce que VRM a fait pour vous »          seulement sur des chiffres SÛRS (`chiffresSurs` : les lignes
 //                                                               de « Ta semaine », calculées par les règles de l'app) ; SANS
 //                                                               montant (vendu, bénéfice) sous l'offre à 19,99 € (Gratuit,
@@ -63,6 +66,7 @@ export const sansMontants = (plan) => !OFFRES_AVEC_MONTANTS.has(String(plan || '
 export function conditionBienvenue(type, faits = {}) {
   if (type === 'bvn-j0') return faits.extension === false;
   if (type === 'bvn-j2') return faits.abonne === false;
+  if (type === 'bvn-j2r') return faits.abonne === true && faits.plan === 'extension' && ['pro', 'illimite', 'solo'].includes(faits.essai);
   if (type === 'bvn-j7') return chiffresSurs(faits.semaine);
   return false;
 }
@@ -125,7 +129,11 @@ export async function passageBienvenue({ maintenant = Date.now(), env = process.
     if (!etape) { ign('déjà envoyé'); continue; }
     const faits = {}; const vars = {};
     if (etape.type === 'bvn-j0') faits.extension = await extension(owner);
-    if (etape.type === 'bvn-j2') { const a = await abonnement(owner); faits.abonne = a ? a.abonne : null; }
+    if (etape.type === 'bvn-j2') {
+      const a = await abonnement(owner); faits.abonne = a ? a.abonne : null;
+      // (23 déc.) Déjà abonné : la variante « vous revenez à 9,99 € » (même clé : une seule part), jamais « choisissez une offre ».
+      if (a && a.abonne === true) { etape.type = 'bvn-j2r'; faits.plan = a.plan; faits.essai = essai && String(essai.plan || ''); }
+    }
     if (etape.type === 'bvn-j7') {
       faits.semaine = await semaineDe(owner, maintenant - 7 * 864e5, maintenant).catch(() => null);
       const a = await abonnement(owner);
