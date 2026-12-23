@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., ext-mesure, ext. 5.779) Idées validées par Julien : le bilan de la semaine (identité seule), exclure un membre de tout
+  // automatisme, l'alerte au téléphone quand l'extension s'arrête et ne repart pas seule.
+  { id: 'bilan-semaine', date: '2026-12-23', titre: 'Le bilan de ta semaine', phrase: 'Republications, messages, ventes, et ce qui a fait vendre.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-bilan-semaine]' },
   // (23 déc., ext-pratique, ext. 5.775) Julien : « tout doit être fait parfait » — la fenêtre de l'icône dit « Prête ✓ » ou le geste,
   // l'app dit ce qu'il reste pour l'heure (les nombres du compteur de l'extension).
   { id: 'extension-prete', date: '2026-12-23', titre: 'L’extension dit si elle est prête', phrase: 'Encore N actions cette heure, en file, prochaine vers…', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-extp-heure]' },

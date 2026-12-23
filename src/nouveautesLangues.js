@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'bilan-semaine': {
+    en: ['Your week in review', 'Relists, messages, sales, and what made them sell.'],
+    es: ['El resumen de tu semana', 'Republicaciones, mensajes, ventas y lo que hizo vender.'],
+    it: ['Il riepilogo della tua settimana', 'Ripubblicazioni, messaggi, vendite e cosa ha fatto vendere.'],
+    de: ['Deine Woche im Überblick', 'Neueinstellungen, Nachrichten, Verkäufe und was verkauft hat.'],
+  },
   'extension-prete': {
     en: ['The extension says if it’s ready', 'N more actions this hour, queued, next around…'],
     es: ['La extensión dice si está lista', 'N acciones más esta hora, en cola, la próxima hacia…'],
