@@ -40,9 +40,23 @@ ici, chacun avec un banc rouge avant / vert après.
 - Trois phrases contradictoires ⇒ une consigne, seulement quand elle sert (ordre des photos, ou plus de place).
 - Bande défilante : marges et départ aligné. Titre : « Ex. : … » (plus un faux titre réel).
 - La fiche amenée en vue s'arrêtait 12 px sous le haut, donc sous l'en-tête collant : `scroll-margin-top` = encoche + 76 px.
+- Après le choix d'un article, la liste se replie et le formulaire glissait sous l'en-tête : il est ramené en tête
+  (`allerEnTeteFormulaire`, recalé à 0,8 s et 1,6 s). Cause de fond trouvée par la sonde du banc : le formulaire vit dans
+  la barre COLLANTE de la liste eBay (`.vrm-pf-collant`, position sticky), il restait épinglé à 51 px quoi qu'on défile ;
+  formulaire ouvert ⇒ la barre suit la page (`src/plateformes/plateformes.css`).
 - Banc `scripts/bancs/ebay-photos-vrm.cjs` : scénario « neuf » refait sur la nouvelle règle, scénario « formulaire » ajouté.
 
 Textes nouveaux : `src/i18n/langues/{fr,en,es,it,de}/ficheEbay23.js` (5 langues).
+
+### Preuves (23 déc. soir)
+- `node scripts/audit-fiche-ebay-etat.cjs --prouve` : les règles pures (retirée ⇒ plus « en ligne », 48 h, remise, site
+  fermé ⇒ « Bientôt » sans « Publier », marque du référentiel), 6/6 mutations attrapées.
+- `fiche-ebay-supprimee` : avant (build de 8361c7ab34) 8 rouges sur F1–F7 ; après 13 OK, 0 rouge. Mutations sur une copie
+  du build : règle des retirées neutralisée ⇒ F1 rouge ; bloc « supprimée » jamais rendu ⇒ F2, F3 rouges.
+  (Le banc pose `vrm_plateformes_affichees` sous sa vraie forme `{sites, at}` pour que la rangée Vestiaire existe.)
+- `ebay-photos-vrm` (vendeur propriétaire, feuille « Compte pro » fermée comme lui) : avant 14 rouges (dossiers d'autres
+  articles, consignes doublées, faux titre, formulaire sous l'en-tête) ; après : voir le compte rendu de l'intendant.
+  Mutations : `recents:!0` ⇒ 3 rouges ; règle de la barre collante retirée ⇒ « sous l'en-tête » rouge.
 
 ## 3. Audit — les 15 points les plus graves
 
