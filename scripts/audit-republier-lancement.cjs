@@ -147,7 +147,8 @@ const mots = (t) => String(t || '').replace(/\{[^}]*\}/g, 'X').split(/\s+/).filt
     dit(cV && cV.args && cV.args.mode === 'vite' && cH && cH.args && cH.args.mode === 'horsligne' && c0 && cV.cle !== cH.cle && cV.cle !== c0.cle && cH.cle !== c0.cle, 'L4 « vite » et « horsligne » passent, chacun sa clé', JSON.stringify([cV, cH]));
     dit(cX && cX.refus, 'L4 tout autre mode est refusé (jamais deviné)', JSON.stringify(cX));
     const bg = lireSrc(BG);
-    const blocBg = /if \(mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne'\) return \{ refus: 'arguments' \};/;
+    // (22 déc., cloud-annonces) + `remise` : « Remettre en vente » d'une annonce gardée au Cloud (aDistance.js, même règle).
+    const blocBg = /if \(mode !== 'brouillon' && mode !== 'valider' && mode !== 'vite' && mode !== 'horsligne' && mode !== 'remise'\) return \{ refus: 'arguments' \};/;
     dit(blocBg.test(bg) && blocBg.test(src), 'L4 la même règle dans l’app et l’extension'); }
 
   console.log('L5 · la feuille de l’app');

@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ia-reponses': {
+    en: ['AI replies to buyers', 'Trial first: you see everything, nothing is sent.'],
+    es: ['La IA responde a los compradores', 'Primero la prueba: lo ves todo, no sale nada.'],
+    it: ['L’IA risponde agli acquirenti', 'Prima la prova: vedi tutto, non parte nulla.'],
+    de: ['Die KI antwortet Käufern', 'Erst Test: du siehst alles, nichts wird gesendet.'],
+  },
+  'cloud-annonces': {
+    en: ['Cloud: your kept listings, relisted', 'A listing that came back goes again in one tap.'],
+    es: ['Nube: tus anuncios guardados, de nuevo a la venta', 'Un anuncio que volvió sale de nuevo con un toque.'],
+    it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
+    de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],
@@ -120,6 +132,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Acquisti: i nuovi in evidenza', 'Segnati «Nuovo» finché non li hai visti.'],
     de: ['Käufe: neue hervorgehoben', 'Als „Neu“ markiert, bis du sie gesehen hast.'],
   },
+  'une-seule-face': {
+    en: ['Labels printed on one side only', 'The PDF asks for it; the step is shown once.'],
+    es: ['Etiquetas impresas a una sola cara', 'El PDF lo pide; el gesto se muestra una vez.'],
+    it: ['Etichette stampate su un solo lato', 'Il PDF lo chiede; il gesto si mostra una volta.'],
+    de: ['Etiketten nur einseitig gedruckt', 'Das PDF verlangt es; der Schritt wird einmal gezeigt.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],
@@ -209,6 +227,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Vincular una venta a una compra Kops', 'Tus compras Kops en «Vincular una compra», marcadas Kops.'],
     it: ['Collega una vendita a un acquisto Kops', 'I tuoi acquisti Kops in «Collega un acquisto», segnati Kops.'],
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
+  },
+  'ia-en-ligne': {
+    en: ['Online AI, on your phone too', 'All of VRM: 25 listings a month. Unlimited, €25: no limit.'],
+    es: ['La IA en línea, también en el móvil', 'Todo VRM: 25 anuncios al mes. Ilimitado, 25 €: sin límite.'],
+    it: ['L’IA online, anche sul telefono', 'Tutto VRM: 25 annunci al mese. Illimitato, 25 €: senza limiti.'],
+    de: ['Online-KI, auch am Handy', 'VRM komplett: 25 Anzeigen pro Monat. Unbegrenzt, 25 €: ohne Limit.'],
   },
   'offres-finales': {
     en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],

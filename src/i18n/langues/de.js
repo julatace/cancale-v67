@@ -1,9 +1,9 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
-import ecran_captes_nouveaux from './de/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_vueEnsemble from './de/vueEnsemble.js';   // (20 déc.) Vue d'ensemble du propriétaire en tête de Pilotage (src/admin/VueEnsem
 import ecran_admin_vinted from './de/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './de/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './de/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
+import ecran_captes_nouveaux from './de/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
 import ecran_favoris_centre from './de/favorisCentre.js';   // (17 déc., favoris-app-17dec) les favoris : tout voir, mieux choisir
 import ecran_fin17 from './de/fin17.js';   // (17 déc., traductions-17dec) derniers restes : Pourquoi, photo de profil, colis, annonces d’exemple
 import ecran_pages17 from './de/pages17.js';   // (17 déc., traductions-17dec) SMS de colis, N°, import, tes données, agenda, rappels
@@ -22,6 +22,7 @@ import ecran_vitesse_sites from './de/vitesseSites.js';   // (15 déc., lot vite
 import ecran_reprise_rechargement from './de/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_telephone_ordinateur from './de/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
 import ecran_ordinateur_allume from './de/ordinateurAllume.js';   // (20 déc.) die Hilfe „Ein Computer, der immer läuft“
+import ecran_cloud_annonces from './de/cloud.js';   // (22 déc.) « Cloud » : les annonces gardées, « Remettre en vente »
 import ecran_espace_carre from './de/espaceCarre.js';   // (17 déc., onglet-vinted-carre) l'espace d'un site en cases
 import ecran_colis_couverture from './de/colisCouverture.js';   // (21 déc., aposter-pas-su) « au moins » : un compte Vinted pas lu
 import ecran_mes_sites from './de/mesSites.js';   // (17 déc., brancher-sites) « Mes sites »
@@ -40,7 +41,8 @@ import ecran_vendre_partout_17dec from './de/vendrePartout.js';   // (17 déc.) 
 import ecran_bilan_dimanche from './de/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './de/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './de/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
-import ecran_automatismes_clairs from './de/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
+import ecran_automatismes_clairs from './de/automatismesClairs.js';
+import reponses_ia from './de/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ecran_fete_vente from './de/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './de/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
 import ecran_une_verite from './de/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
@@ -275,6 +277,7 @@ import ecran_compteBloque from './de/compteBloque.js';
 import ecran_reglagesDonnees from './de/reglagesDonnees.js';   // (7 déc.) lot reglages-donnees
 import ecran_assistant_litige from './de/assistantLitige.js';   // (9 déc.) lot litige-assistant
 import ecran_popupsApp from './de/popupsApp.js';   // (7 déc.) lot fix-popups-app
+import ecran_aideRecto from './de/aideRecto.js';   // (22 déc.) une seule face
 import ecran_annonceIncident from './de/annonceIncident.js';   // (18 déc., idée 3) bandeau d'incident
 import ecran_relierSimple from './de/relierSimple.js';   // (12 déc.) lot relier-simple
 import ecran_vestiaireAnnonces from './de/vestiaireAnnonces.js';   // (15 déc., annonces-vc-parfait) Annonces Vestiaire, « Mettre en vente »
@@ -2971,6 +2974,7 @@ export default {
   ...ecran_coherence,
   ...ecran_recap_pdf_entree,
   ...ecran_popupsApp,
+  ...ecran_aideRecto,
   ...ecran_annonceIncident,
   ...ecran_relierSimple,
   ...ecran_supprimer_compte,
@@ -2979,6 +2983,7 @@ export default {
   ...ecran_une_verite,
   ...ecran_lots_achetes,
   ...ecran_automatismes_clairs,
+  ...reponses_ia,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
@@ -3001,13 +3006,14 @@ export default {
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,
+  ...ecran_cloud_annonces,
   ...ecran_ordinateur_allume,
   ...ecran_vitesse_sites,
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
   ...ecran_espace_carre,
-  ...ecran_captes_nouveaux,
   ...ecran_colis_couverture,
+  ...ecran_captes_nouveaux,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
@@ -3022,6 +3028,7 @@ export default {
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,
   ...ecran_automatismes_clairs,
+  ...reponses_ia,
   ...ecran_vueEnsemble,
   ...ecran_admin_vinted,
   ...ecran_premiersPasSites,

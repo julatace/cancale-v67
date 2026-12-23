@@ -332,4 +332,12 @@ export default {
   "acr.bord.aucune": "No sale without a label",
   "acr.bord.avant": "ship before {jour}",
   "acr.pq.bord": "“What will be sent”: this account’s Vinted sales to ship whose label VRM has not received yet. The extension, open on Vinted, generates it as soon as the sale is read, once per sale.",
+  // (22 déc., ia-reponses-22dec) répondre aux acheteurs
+  "ac.a.repondreAcheteurs.t": "Reply to buyers",
+  "ac.a.repondreAcheteurs.court": "AI replies, based on the item",
+  "ac.a.repondreAcheteurs.fait": "A buyer message? A fitting reply, nothing made up.",
+  "ac.a.repondreAcheteurs.pq": "Chrome’s AI writes the reply from the item (title, size, condition, description) and the person (their message, their language). The rule decides: a price goes through a Vinted offer, never below your floor, step by step; a dispute, a return, a bundle or an aggressive message stays with you. Each text is filtered (no link, number, off-Vinted payment, promised delay). Vinted can restrict accounts that send too many automatic messages: trial first, your account’s caps and random pause, stop at the first check.",
+  "ac.a.repondreAcheteurs.g1": "Trial first: nothing is sent",
+  "ac.a.repondreAcheteurs.g2": "Never below your floor",
+  "ac.a.repondreAcheteurs.g3": "Dispute, return, bundle: yours",
 };

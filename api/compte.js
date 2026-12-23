@@ -78,6 +78,7 @@ import { configurationRappel } from './_lib/rappel-prelevement.js';   // (16 nov
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
 import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
+import { octetsUneFace } from '../src/impression/uneFace.js';   // (22 déc.) le bordereau du lien d'aide : une seule face
 import { concordanceVitrineMemo } from './_lib/vitrine-acces.js';   // (18 déc.) la vitrine (ACCES_OFFERT) = la base (abonnement_obligatoire)
 import { lirePhoto } from './_lib/photos.js';
 import { routeSuperPdp } from './_lib/superpdp.js';
@@ -153,7 +154,7 @@ import { creditSemaine } from './_lib/parrainage-regle.js';
 import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire, enregistrerClic } from './_lib/partenaires.js';
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
 // (19 déc., offres 20/25) Solo = UNE plateforme (`META_PLATEFORME`), Pro = toutes ; le compte de plus n'existe plus.
-import { planDeLAbonnement, plateformeDansOffre, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENSION, PLAN_GRATUIT, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, CLE_PRIX_EXTENSION, CLE_PRIX_EXTENSION_ANNUEL, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_PRO_CENTIMES, PRIX_EXTENSION_CENTIMES, PLATEFORMES_EXTENSION, droitsDuPlan, PLANS_PAYANTS, LIMITES_OFFRES } from './_lib/plan-regle.js';
+import { planDeLAbonnement, plateformeDansOffre, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENSION, PLAN_GRATUIT, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, CLE_PRIX_EXTENSION, CLE_PRIX_EXTENSION_ANNUEL, CLE_PRIX_ILLIMITE, CLE_PRIX_ILLIMITE_ANNUEL, PLAN_ILLIMITE, PRIX_ILLIMITE_CENTIMES, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_PRO_CENTIMES, PRIX_EXTENSION_CENTIMES, PLATEFORMES_EXTENSION, droitsDuPlan, PLANS_PAYANTS, LIMITES_OFFRES } from './_lib/plan-regle.js';
 // (20 déc., offres 10/15/20) Le plan effectif, les quotas du Gratuit, l'essai sans carte, l'offre de lancement : api/_lib/offres-serveur.js.
 import { routeAutomatismes } from './_lib/automatismes.js';   // (21 déc.) Gratuit et Extension : les réglages des automatismes, par le serveur
 import { routeLignesGeste } from './_lib/lignes-geste.js';   // (21 déc.) Gratuit et Extension : les lignes d'un geste, par le serveur
@@ -333,6 +334,28 @@ async function offreExtension() {
   if (!prixExtensionConforme(p)) return { ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
   return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id };
 }
+// ⚠️⚠️ (22 déc., Julien, décision finale de l'offre IA) L'OFFRE ILLIMITÉ : 25,00 € / mois, clé de recherche
+//    `vrm_illimite_mensuel` (annuel `vrm_illimite_annuel`, 250,00 €, à confirmer). Même porte que les autres : elle ne
+//    s'ouvre que si Stripe dit EXACTEMENT ce montant, en euros, une fois par mois, sous cette clé. Migration 067 d'abord
+//    (la colonne `abonnements.plan` doit accepter 'illimite').
+export const PRIX_ILLIMITE_CGV = { centimes: PRIX_ILLIMITE_CENTIMES, devise: 'eur', intervalle: 'month' };
+export const prixIllimiteConforme = (p) => !!(p
+  && p.centimes === PRIX_ILLIMITE_CGV.centimes
+  && String(p.devise || '').toLowerCase() === PRIX_ILLIMITE_CGV.devise
+  && p.intervalle === PRIX_ILLIMITE_CGV.intervalle
+  && (p.nIntervalles == null || p.nIntervalles === 1));
+async function lirePrixIllimite() {
+  const r = await stripeApi('GET', 'prices', { 'lookup_keys[]': CLE_PRIX_ILLIMITE, active: 'true', limit: 1 });
+  const p = r.ok && r.data && Array.isArray(r.data.data) ? r.data.data[0] : null;
+  return p && p.id && p.active !== false && p.lookup_key === CLE_PRIX_ILLIMITE ? { id: p.id, lookup_key: p.lookup_key, ...lirePrixStripe(p) } : null;
+}
+async function offreIllimite() {
+  if (!stripePret()) return { ouvert: false, raison: 'stripe', texte: null };
+  const p = await lirePrixIllimite();
+  if (!p) return { ouvert: false, raison: 'sans-prix-stripe', texte: null };
+  if (!prixIllimiteConforme(p)) return { ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
+  return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id };
+}
 export const prixProConforme = (p) => !!(PRIX_PRO_CGV && p
   && p.centimes === PRIX_PRO_CGV.centimes
   && String(p.devise || '').toLowerCase() === PRIX_PRO_CGV.devise
@@ -369,8 +392,9 @@ async function offrePro() {
 // dit exactement ce montant, en euros, une fois par an ; sinon elle reste cachée — jamais un bouton mort.
 export const PRIX_PRO_ANNUEL_CGV = { centimes: PRIX_PRO_CGV.centimes * MOIS_PAYES_ANNUEL, devise: 'eur', intervalle: 'year' };
 export const PRIX_EXTENSION_ANNUEL_CGV = { centimes: PRIX_EXTENSION_CGV.centimes * MOIS_PAYES_ANNUEL, devise: 'eur', intervalle: 'year' };
-const CGV_ANNUEL = { pro: PRIX_PRO_ANNUEL_CGV, extension: PRIX_EXTENSION_ANNUEL_CGV };   // (21 déc.) plus de 15 € (ni 150 € / an)
-const CLE_ANNUEL = { pro: CLE_PRIX_PRO_ANNUEL, extension: CLE_PRIX_EXTENSION_ANNUEL };
+export const PRIX_ILLIMITE_ANNUEL_CGV = { centimes: PRIX_ILLIMITE_CENTIMES * MOIS_PAYES_ANNUEL, devise: 'eur', intervalle: 'year' };
+const CGV_ANNUEL = { pro: PRIX_PRO_ANNUEL_CGV, extension: PRIX_EXTENSION_ANNUEL_CGV, illimite: PRIX_ILLIMITE_ANNUEL_CGV };   // (21 déc.) plus de 15 € (ni 150 € / an)
+const CLE_ANNUEL = { pro: CLE_PRIX_PRO_ANNUEL, extension: CLE_PRIX_EXTENSION_ANNUEL, illimite: CLE_PRIX_ILLIMITE_ANNUEL };
 export const prixAnnuelConforme = (p, plan) => { const c = CGV_ANNUEL[plan]; return !!(c && p
   && p.centimes === c.centimes
   && String(p.devise || '').toLowerCase() === c.devise
@@ -871,7 +895,7 @@ async function abonnement(req, res) {
   if (acc === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Réessaie dans un instant." });
   // Le prix de l'OFFRE (clé `vrm_mensuel`) et celui de SON abonnement, lus
   // ensemble : ce ne sont pas les mêmes quand l'offre a changé depuis.
-  const [prix, sub, pro, anPro, ext, anExt] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreAnnuelle(PLAN_PRO), offreExtension(), offreAnnuelle(PLAN_EXTENSION)]) : [null, null, await offrePro(), await offreAnnuelle(PLAN_PRO), await offreExtension(), await offreAnnuelle(PLAN_EXTENSION)];
+  const [prix, sub, pro, anPro, ext, anExt, ill, anIll] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreAnnuelle(PLAN_PRO), offreExtension(), offreAnnuelle(PLAN_EXTENSION), offreIllimite(), offreAnnuelle(PLAN_ILLIMITE)]) : [null, null, await offrePro(), await offreAnnuelle(PLAN_PRO), await offreExtension(), await offreAnnuelle(PLAN_EXTENSION), await offreIllimite(), await offreAnnuelle(PLAN_ILLIMITE)];
   const prixAbo = prixDeLAbonnement(sub);
   // (9 nov.) LE PLAN : lu du PRIX Stripe réel de son abonnement (jamais d'un
   // champ du navigateur). Propriétaire : Pro. Pas su ⇒ `null` (rien n'est bridé).
@@ -1001,6 +1025,8 @@ async function abonnement(req, res) {
       extension: { ouvert: !!ext.ouvert, texte: ext.ouvert ? ext.texte : null, raison: acc.proprietaire ? ext.raison : undefined, texteStripe: acc.proprietaire ? (ext.texteStripe || null) : undefined, annuel: annuelApp(anExt, ext.ouvert, acc.proprietaire) },
       // Le geste qui manque (`raison`) ne part qu'au propriétaire.
       pro: { ouvert: pro.ouvert, texte: pro.ouvert ? pro.texte : null, raison: acc.proprietaire ? pro.raison : undefined, texteStripe: acc.proprietaire ? (pro.texteStripe || null) : undefined, annuel: annuelApp(anPro, pro.ouvert, acc.proprietaire) },
+      // (22 déc.) Illimité, 25 € : fermé tant que le prix `vrm_illimite_mensuel` n'existe pas chez Stripe.
+      illimite: { ouvert: !!ill.ouvert, texte: ill.ouvert ? ill.texte : null, raison: acc.proprietaire ? ill.raison : undefined, texteStripe: acc.proprietaire ? (ill.texteStripe || null) : undefined, annuel: annuelApp(anIll, ill.ouvert, acc.proprietaire) },
     },
   });
 }
@@ -1021,7 +1047,7 @@ async function abonnement(req, res) {
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
 // 19 décembre (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € = une plateforme, tous ses comptes ; Pro 25,00 € =
 //   toutes les plateformes ; à l'année 200,00 € / 250,00 € ; plus de compte vendeur de plus — `CGV_PLANS_DEPUIS`.
-const CGV_VERSION = '2026-12-21';   // (21 déc., décision finale) TROIS offres : Gratuit (1 compte Vinted, 5 republications et 10 messages aux favoris par mois), Extension 10,00 € (5 comptes Vinted, l'extension sans limite, VRM essentiel sans CRM ni Kops), Tout VRM 20,00 € (tout, comptes illimités, Kops) ; annuel 100/200 € ; essai de 3 jours sans carte sur Tout VRM. Plus d'offre à 15 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
+const CGV_VERSION = '2026-12-22';   // (22 déc., IA en ligne) offre Illimité 25,00 € (250,00 € / an), l'IA en ligne comprise dans Tout VRM (25 annonces et 500 réponses par mois) et Illimité (usage raisonnable), données envoyées au fournisseur d'IA. (21 déc., décision finale) TROIS offres : Gratuit (1 compte Vinted, 5 republications et 10 messages aux favoris par mois), Extension 10,00 € (5 comptes Vinted, l'extension sans limite, VRM essentiel sans CRM ni Kops), Tout VRM 20,00 € (tout, comptes illimités, Kops) ; annuel 100/200 € ; essai de 3 jours sans carte sur Tout VRM. Plus d'offre à 15 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
 const CASE_CGV_STRIPE = {
   fr: (u) => `J'accepte les [conditions générales de vente de VRM](${u}).`,
@@ -1075,9 +1101,12 @@ async function checkout(req, res) {
   const accepteLe = new Date().toISOString();
   // (9 nov.) S'abonner directement à Pro : seulement quand son prix est posé
   // (Stripe + `PRIX_PRO_CGV` + CGV) ; sinon rien ne part.
-  const veutPro = corps.plan !== PLAN_EXTENSION;
+  // (22 déc.) Illimité (25 €) : son propre prix, jamais celui de Tout VRM à sa place.
+  const veutIll = corps.plan === PLAN_ILLIMITE;
+  const veutPro = corps.plan !== PLAN_EXTENSION && !veutIll;
   // (20 déc.) L'offre Extension (10 €) : Vinted seul, aucune plateforme à choisir.
   const veutExt = corps.plan === PLAN_EXTENSION;
+  if (veutIll && !(await offreIllimite()).ouvert) return repondre(res, 503, { erreur: 'illimite-ferme', message: "L'offre Illimité n'est pas encore ouverte : rien n'a été prélevé." });
   // (21 déc., décision finale) Deux offres se paient : Extension (10 €) et Tout VRM (20 €). Plus d'offre à 15 € (`solo`) ;
   // un ancien écran qui n'envoie pas d'offre ⇒ Tout VRM (le prix de référence).
   if (veutExt && !(await offreExtension()).ouvert) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre Extension n'est pas encore ouverte : rien n'a été prélevé." });
@@ -1094,15 +1123,15 @@ async function checkout(req, res) {
   if (corps.intervalle != null && corps.intervalle !== 'annuel' && corps.intervalle !== 'mensuel') return repondre(res, 400, { erreur: 'intervalle', message: 'Formule inconnue.' });
   let annuel = null;
   if (veutAnnuel) {
-    annuel = await offreAnnuelle(veutExt ? PLAN_EXTENSION : PLAN_PRO);
+    annuel = await offreAnnuelle(veutExt ? PLAN_EXTENSION : (veutIll ? PLAN_ILLIMITE : PLAN_PRO));
     if (!annuel.ouvert) return repondre(res, 503, { erreur: 'annuel-ferme', message: "La formule annuelle n'est pas encore ouverte : rien n'a été prélevé." });
   }
-  const prix = veutExt ? await lirePrixExtension() : await lirePrixPro();
+  const prix = veutExt ? await lirePrixExtension() : (veutIll ? await lirePrixIllimite() : await lirePrixPro());
   if (!prix) return repondre(res, 503, { erreur: 'prix', message: "Le prix de l'abonnement est introuvable chez Stripe." });
   // Le prix que Stripe facturerait n'est pas celui des CGV qu'il vient
   // d'accepter : on n'ouvre RIEN (voir `PRIX_CGV`). Le propriétaire le lit dans
   // les journaux et sur sa carte « Mon compte », avec le geste.
-  if (veutExt ? !prixExtensionConforme(prix) : !prixProConforme(prix)) {
+  if (veutExt ? !prixExtensionConforme(prix) : (veutIll ? !prixIllimiteConforme(prix) : !prixProConforme(prix))) {
     console.warn('[stripe] prix « ' + (veutExt ? CLE_PRIX_EXTENSION : prixProCle()) + ' » =', prixTexte(prix), '≠ CGV', prixTexte(veutExt ? { ...PRIX_CGV, centimes: PRIX_EXTENSION_CENTIMES } : PRIX_CGV), '— paiement refusé. Geste : Stripe → Produits → ajouter un prix de', eurosLisibles(veutExt ? PRIX_EXTENSION_CENTIMES : PRIX_CGV.centimes), 'par mois, clé de recherche « ' + (veutExt ? CLE_PRIX_EXTENSION : PRIX_CLE) + ' », « transférer la clé ».');
     // ⚠️ Ce refus ne part JAMAIS au propriétaire (il a répondu 409 plus haut) :
     //    c'est un VENDEUR qui le lit. Il ne nomme donc pas le montant réglé chez
@@ -1291,7 +1320,11 @@ async function changerPlan(req, res) {
   } else if (cible === PLAN_EXTENSION) {
     prix = await lirePrixExtension();
     if (!prix || !prixExtensionConforme(prix)) return repondre(res, 503, { erreur: 'extension-ferme', message: "L'offre Extension n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
+  } else if (cible === PLAN_ILLIMITE) {
+    prix = await lirePrixIllimite();
+    if (!prix || !prixIllimiteConforme(prix)) return repondre(res, 503, { erreur: 'illimite-ferme', message: "L'offre Illimité n'est pas encore ouverte : rien n'a changé, rien n'a été prélevé." });
   }
+  if (!prix || !prix.id) return repondre(res, 400, { erreur: 'plan', message: 'Offre inconnue.' });
   const sub = await abonnementStripeDe(ligne);
   if (!sub) return repondre(res, 409, { erreur: 'aucun', message: "Je ne trouve pas ton abonnement chez Stripe : rien n'a changé." });
   const lu = planDeLAbonnement(sub, optsPlan());
@@ -1873,7 +1906,11 @@ async function lienAide(req, res) {
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'inline; filename="bordereau.pdf"');
-    return res.end(Buffer.from(r.pdf, 'base64'));
+    // (22 déc.) Le bordereau servi à l'aide DEMANDE une seule face, comme tout PDF que VRM fait imprimer
+    // (src/impression/uneFace.js) ; illisible ⇒ les octets d'origine, inchangés. pdf-lib chargé ici seulement.
+    let octets = Buffer.from(r.pdf, 'base64');
+    try { const PL = await import('pdf-lib'); octets = Buffer.from(await octetsUneFace(PL, octets)); } catch (_) { /* le PDF part tel quel */ }
+    return res.end(octets);
   }
   return repondre(res, r.status, r.body);
 }

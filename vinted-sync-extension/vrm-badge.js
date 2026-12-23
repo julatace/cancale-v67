@@ -6113,7 +6113,7 @@ function vrmVerifVisible(sel) {
       // Les bordereaux qui ne sont PAS dans le fichier unique : illisibles, ou tous si le fichier n'a pas pu être fait.
       const seuls = un ? new Set((un.illisibles || []).map(String)) : null;
       if (un && un.ok) {
-        const o = ouvrir(new Blob([un.octets], { type: 'application/pdf' }), `bordereaux-${un.inclus.length}.pdf`);
+        const o = ouvrir(new Blob([un.octets], { type: 'application/pdf' }), un.inclus.length === 1 ? nomDe(String(un.inclus[0].tx)) : `bordereaux-${un.inclus.length}.pdf`);
         if (o) { dansUn = un.inclus.length; pages = un.pages; unOuvert = o === 'ouvert'; }
       }
       for (const p of pdfs) {
@@ -6125,7 +6125,9 @@ function vrmVerifVisible(sel) {
       if (fen && !premierPris) { try { fen.close(); } catch (_) {} }
       const manque = (r.manque || []).length, passu = (r.passu || []).length, illisibles = un && dansUn ? seuls.size : 0;
       const parts = [];
-      if (dansUn) parts.push(TU(unOuvert ? 'imp_un_pdf' : 'imp_un_pdf_telecharge', { n: dansUn, p: pages }));
+      // 22 déc. : UN bordereau passe aussi par l'assembleur (le fichier demande une seule face) ; il se dit comme avant.
+      if (dansUn === 1 && unOuvert) ouverts++; else if (dansUn === 1) telecharges++;
+      if (dansUn > 1) parts.push(TU(unOuvert ? 'imp_un_pdf' : 'imp_un_pdf_telecharge', { n: dansUn, p: pages }));
       else if (ouverts) parts.push(TU('imp_ouvert'));
       if (telecharges) parts.push(TU('imp_telecharges', { n: telecharges }));
       if (illisibles) parts.push(TU('imp_illisibles', { n: illisibles }));
@@ -6137,10 +6139,13 @@ function vrmVerifVisible(sel) {
       rendre();
     };
     try {
-      chrome.runtime.sendMessage({ from: 'vrm-badge', action: ids.length > 1 ? 'bordereauxUnPdf' : 'bordereauCarte', txs: ids }, (r) => {
+      // 22 déc. (Julien : « je veux pas de recto verso ») : même UN bordereau passe par l'assembleur (`vrm-pdf.js`), qui
+      //    copie ses pages telles quelles et pose `/Duplex /Simplex` — le PDF brut de Vinted ne demande rien. Bibliothèque
+      //    refusée ⇒ le PDF brut, comme avant.
+      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'bordereauxUnPdf', txs: ids }, (r) => {
         try { void chrome.runtime.lastError; } catch (_) {}
         if (!r || !r.ok) { impEnVol = false; try { if (fen) fen.close(); } catch (_) {} impEtat = { ton: 'ambre', texte: TU('imp_passu') }; rendre(); return; }
-        if (ids.length > 1 && (r.pdfs || []).length > 1) unSeulPdf(r).then((un) => fini(r, un), () => fini(r, null));
+        if ((r.pdfs || []).length >= 1) unSeulPdf(r).then((un) => fini(r, un), () => fini(r, null));
         else fini(r, null);
       });
     } catch (_) { impEnVol = false; impEtat = { ton: 'ambre', texte: TU('imp_passu') }; rendre(); }
@@ -7371,7 +7376,41 @@ function vrmVerifVisible(sel) {
       + `<div class="rg6"><span><b>${esc(TU('ag_essai'))}</b><small>${esc(TU('ag_essai_note'))}</small></span>${on ? '' : `<button type="button" class="vu-btn ra6" data-bm-choix="agent.essaiDemarrer" data-bm-v="${v.essaiDemarrer === 'non' ? 'oui' : 'non'}" aria-pressed="${v.essaiDemarrer !== 'non'}">${esc(TU(v.essaiDemarrer === 'non' ? 'ag_non' : 'ag_oui'))}</button>`}</div>`
       + bmNombre('agent', 'essaiJours', 'ag_essai_jours', 0, 14)
       + `<label class="champ6"><b>${esc(TU('ag_calme'))}</b><small>${esc(TU('ag_calme_note'))}</small><span class="cd6-l"><input type="number" min="0" max="23" data-bm-champ="agent.hcDe" value="${esc(v.hcDe != null ? v.hcDe : hc.de)}" aria-label="de"> – <input type="number" min="0" max="23" data-bm-champ="agent.hcA" value="${esc(v.hcA != null ? v.hcA : hc.a)}" aria-label="à"></span></label>`
-      + `<p class="note5">${esc(TU('ag_gardes'))}</p>`, 'ag_titre', 'ag_etat_note') + noteReglageHtml() + agentTableauHtml();
+      + `<p class="note5">${esc(TU('ag_gardes'))}</p>`, 'ag_titre', 'ag_etat_note') + noteReglageHtml() + agentTableauHtml() + raPanneauHtml();
+  }
+  // 22 déc. (`reponsesia`) — RÉPONDRE AUX ACHETEURS : l'état de l'IA de Chrome et le journal (essai : « J'aurais envoyé : … »,
+  // fait, « à toi », annuler une réponse prévue). Réglages (allumer, essai/réel, profil, négociation) : dans VRM → Automatismes.
+  let raData = null, raMsg = '';
+  function raCharger() {
+    raData = { charge: true };
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; raData = r && r.ok ? { data: r } : { raison: (r && r.raison) || TU('rac_pas_su'), ia: r && r.ia }; rendre(); }); } catch (_) { raData = { raison: TU('rac_pas_su') }; }
+  }
+  const RAC_IA = { disponible: 'rac_ia_ok', telechargeable: 'rac_ia_tel', telechargement: 'rac_ia_cours', absente: 'rac_ia_absente', horsoffre: 'rac_ia_offre', offrepassu: 'rac_ia_offre_passu' };
+  function raPanneauHtml() {
+    if (!raData) raCharger();
+    if (!raData || raData.charge) return `<section class="sec6" data-rac="charge"><h3>${esc(TU('rac_titre'))}</h3><p class="note5" role="status">${esc(TU('ag_lecture'))}</p></section>`;
+    const ia = (raData.data && raData.data.ia) || raData.ia || 'absente';
+    const tete = `<h3>${esc(TU('rac_titre'))}</h3><p class="note5" data-rac-ia="${esc(ia)}">${esc(TU(RAC_IA[ia] || 'rac_ia_absente'))}</p>`;
+    if (!raData.data) return `<section class="sec6" data-rac="pas-su">${tete}<p class="note5">${esc(raData.raison)}</p></section>`;
+    const d = raData.data, R = d.reglage || {};
+    const etat = R.actif !== true ? TU('rac_eteint') : R.essai !== false ? TU('rac_essai') : TU('rac_reel');
+    const ligne = (e) => {
+      const off = e.offre && e.offre.prixC ? ' ' + TU('rac_offre', { m: eur5(e.offre.prixC) }) : '';
+      const quoi = e.etat === 'essai' ? TU('rac_aurait', { t: e.texte || '—' }) + off : e.etat === 'fait' ? TU('rac_fait', { t: e.texte || '—' }) + off
+        : e.geste === 'au_vendeur' || e.etat === 'au_vendeur' ? TU('rac_a_toi') : e.etat === 'prevu' ? TU('rac_prevu', { t: e.texte || '—' }) + off : e.etat === 'annule' ? TU('rac_annule') : TU('rac_autre');
+      const src = e.source === 'ia' ? TU('rac_src_ia') : e.source === 'modele' ? TU('rac_src_modele') : '';
+      return `<li data-rac-ligne="${esc(e.id)}" data-rac-etat="${esc(e.etat || '')}" data-rac-source="${esc(e.source || '')}"><div class="rang"><span class="mil"><span class="ti">${esc(quoi)}</span><span class="me">${esc([e.manque ? TU('rac_manque', { s: e.manque }) : '', src, e.at ? depuis(e.at) : ''].filter(Boolean).join(' · '))}</span></span>${e.etat === 'prevu' ? `<button type="button" class="vu-btn vu-sec" data-rac-annuler="${esc(e.id)}">${esc(TU('ra_annuler'))}</button>` : e.etat === 'au_vendeur' || e.geste === 'au_vendeur' ? `<a class="vu-btn vu-sec" href="${esc('https://www.vinted.fr/inbox/' + (e.conv || ''))}" target="_top">${esc(TU('ag_voir'))}</a>` : ''}</div></li>`;
+    };
+    const l = (d.decisions || []).slice(0, 20);
+    return `<section class="sec6" data-rac="ok" data-rac-actif="${R.actif === true ? '1' : '0'}" data-rac-essai="${R.essai !== false ? '1' : '0'}">${tete}<p class="note5" data-rac-mode>${esc(etat)}</p>`
+      + (d.arrete ? `<p class="note5" role="alert" data-rac-arrete>${esc(TU('rac_arrete'))}</p>` : '')
+      + (l.length ? `<ul class="rangs" data-rac-journal="${l.length}">${l.map(ligne).join('')}</ul>` : `<p class="note5" data-rac-journal="0">${esc(TU('rac_vide'))}</p>`)
+      + (raMsg ? `<p class="note5" role="status">${esc(raMsg)}</p>` : '') + '</section>';
+  }
+  function brancherRac(racine) {
+    racine.querySelectorAll('[data-rac-annuler]').forEach((b) => b.addEventListener('click', () => {
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreAcheteurs', quoi: 'annuler', id: b.getAttribute('data-rac-annuler') }, (r) => { void chrome.runtime.lastError; raMsg = r && r.ok ? TU('rac_annule') : (r && r.raison) || TU('rac_pas_su'); raData = null; rendre(); }); } catch (_) {}
+    }));
   }
   // 5.430 : SON seuil (1,5 ★ par défaut) et « compte sans évaluation » — écrits dans `vinted_bleam.comptes[uid].noteAcheteurs`.
   function noteReglageHtml() {
@@ -8642,7 +8681,8 @@ function vrmVerifVisible(sel) {
   //  Leboncoin, Vestiaire, eBay hors de SON offre (ou offre pas lue) : la page entière est UNE ligne calme et le bouton.
   // </offre-panneau-dessin>
   const OFFRE_TARIFS = 'https://vrm.center/tarifs';
-  const NOM_OFFRE = { gratuit: 'of_gratuit', extension: 'of_extension', pro: 'of_pro', solo: 'of_pro' };
+  const NOM_OFFRE = { gratuit: 'of_gratuit', extension: 'of_extension', pro: 'of_pro', solo: 'of_pro', illimite: 'of_illimite' };   // (22 déc.) Illimité, 25 €
+  const toutPlan = (p) => p === 'pro' || p === 'illimite';   // la règle du fond (`planTout`) : Illimité ouvre tout ce que Tout VRM ouvre
   const ICO_VERROU = '<svg class="of6-i" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
   function offreE() { return etat && etat.offre && typeof etat.offre === 'object' ? etat.offre : null; }
   function offreLue() { const o = offreE(); return o && o.etat === 'lu' && NOM_OFFRE[o.plan] ? o : null; }
@@ -8727,7 +8767,7 @@ function vrmVerifVisible(sel) {
   // Une fonction de Tout VRM : UNE rangée, ce qu'elle donne, un lien. Seulement si l'offre est LUE et ne l'a pas.
   function verrouOffreHtml(quoi) {
     const o = offreLue();
-    if (!o || o.plan === 'pro' || !o.droits || o.droits[quoi] === true) return '';
+    if (!o || toutPlan(o.plan) || !o.droits || o.droits[quoi] === true) return '';
     return upsellRangeeHtml(quoi, quoi);
   }
   // L'Accueil : SON offre, ce qui reste (Gratuit), les comptes (Gratuit, Extension), ce que Tout VRM ajoute. `libre` : rien.
@@ -8752,7 +8792,7 @@ function vrmVerifVisible(sel) {
       <div class="of6-h"><b data-offre-nom>${esc(TU(NOM_OFFRE[o.plan]))}</b><span class="of6-badge">${esc(TU('of_titre'))}</span></div>
       ${o.ancien ? `<p class="of6-dit">${esc(TU('of_pas_relu'))}</p>` : ''}
       ${o.quotas || comptes ? `<div class="of6-ms">${o.quotas ? OFFRE_ACTIONS6.map(quota).join('') : ''}${comptes}</div>` : ''}
-      </section>${o.plan === 'pro' ? '' : (() => {
+      </section>${toutPlan(o.plan) ? '' : (() => {
         // UNE proposition : un quota épuisé ⇒ SA carte (le jour où ça repart) ; sinon la rangée vers l'offre au-dessus.
         const z = o.quotas ? OFFRE_ACTIONS6.find((a) => o.quotas[a] && o.quotas[a].reste === 0) : null;
         if (z) return upsellCarteHtml(z, { titre: TU('of_0_' + z) });   // le jour où ça repart est déjà sous SA jauge
@@ -9009,7 +9049,8 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-ag7-geste]').forEach((b) => b.addEventListener('click', () => { if (agEnVol) return; agEnVol = true; rendre(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'agentFavoris', quoi: b.getAttribute('data-ag7-geste') }, (x) => { void chrome.runtime.lastError; agEnVol = false; raEtat = x && x.ok ? null : { auto: 'favoris', ok: false, texte: (x && x.raison) || TU('ra_ko') }; rafraichir(); }); } catch (_) { agEnVol = false; rendre(); } }));
     const raOuiF = racine.querySelector('[data-ra-confirme="favoris-auto"] [data-ra-oui]'); if (raOuiF) raOuiF.addEventListener('click', (ev) => { ev.stopImmediatePropagation(); const c = raConfirme; raConfirme = null; if (c) rfEnvoyer('favorisAuto', Object.assign({}, c.valeur, { confirme: true })); }, true);
     brancherBleam(racine);   // 5.410.4
-    brancher5421(racine);   // 5.421 : réponses rapides, lots, relances, agent
+    brancher5421(racine);
+    brancherRac(racine);   // 22 déc. : répondre aux acheteurs (annuler une réponse prévue)   // 5.421 : réponses rapides, lots, relances, agent
     brancherFile6(racine);   // 5.433 : la file d'actions, la pause, ce que VRM a appris
     brancherRetirer(racine);   // 5.426
     brancher5430(racine);   // 5.430 : traduction sur l'appareil, note des acheteurs

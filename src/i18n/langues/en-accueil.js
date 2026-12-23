@@ -95,7 +95,8 @@ export default {
   "accueil.note.essai": "{essai} (Mac, iPhone): in trial, reading Vinted not confirmed yet. {pasEncore}: not yet.",
   "accueil.note.ordinateur": "You still need your computer: it’s what reads Vinted. ",
   "accueil.note.telephone": "The phone views; actions go through the computer, on and with the browser open.",
-  "accueil.offre.pro.phrase": "Absolutely everything: unlimited accounts, Leboncoin, Vestiaire and eBay, VRM numbers, accounting, linked purchases, CRM and Kops.",
+  "accueil.offre.pro.phrase": "Absolutely everything: unlimited accounts, Leboncoin, Vestiaire and eBay, VRM numbers, accounting, linked purchases, CRM and Kops. Online AI: 25 listings and 500 replies a month.",
+  "accueil.offre.illimite.phrase": "All of VRM, on every platform, with no limits — online AI included, on your phone and in any browser.",
   "accueil.offre.extension.phrase": "The extension with no limits, up to 5 Vinted accounts, Vinted only. In VRM: your parcels and labels, with your own number or the title.",
   // (12 déc., premier-contact) Gratuit pour l’instant ET un essai : l’essai vient ENSUITE (jamais deux promesses côte à côte).
   "accueil.offres.cgv": "Terms of Sale",
@@ -267,6 +268,7 @@ export default {
   "offres.court.gratuit": {"one": " · {n} Vinted account", "other": " · {n} Vinted accounts"},
   "offres.court.extension": " · the extension, unlimited, {n} accounts",
   "offres.court.pro": " · absolutely everything, unlimited accounts",
+  "offres.court.illimite": " · Tout VRM, plus online AI",
   "offres.inclus.comptes": {"one": "{n} Vinted account", "other": "{n} Vinted accounts"},
   "offres.inclus.republications": {"one": "{n} relisting per month", "other": "{n} relistings per month"},
   "offres.inclus.favoris": {"one": "{n} message to favourites per month", "other": "{n} messages to favourites per month"},
@@ -319,4 +321,12 @@ export default {
   "pf.offre.ligne": "Leboncoin and Vestiaire: with All of VRM",
   "pf.offre.pasSu": "Plan not read: nothing is captured here for now.",
   "offres.recommande": "Recommended",
+  // (22 déc.) IA en ligne et offre Illimité
+  "forfait.tag.illimite": "All of VRM, unlimited online AI",
+  "forfait.gain.illimite": "List with AI, even on your phone",
+  "offres.nom.illimite": "Unlimited",
+  "offres.inclus.iaIllimitee": "Unlimited online AI, on your phone too",
+  "offres.inclus.iaEnLigne": "Online AI: {n} listings a month",
+  "offres.cmp.ia": "Online AI (phone, any browser)",
+  "offres.cmp.ia.parMois": "{n} listings a month",
 };

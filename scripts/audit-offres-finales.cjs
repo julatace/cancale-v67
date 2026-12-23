@@ -37,7 +37,8 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 const MUTATIONS = [
   ['Extension à 15 €', 'api/_lib/plan-offres.js', 'export const PRIX_EXTENSION_CENTIMES = 1000;', 'export const PRIX_EXTENSION_CENTIMES = 1500;'],
   ['Tout VRM à 19,99 €', 'api/_lib/plan-offres.js', 'export const PRIX_PRO_CENTIMES = 2000;', 'export const PRIX_PRO_CENTIMES = 1999;'],
-  ['une 4e offre vendue', 'api/_lib/plan-offres.js', "export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'pro']);", "export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'solo', 'pro']);"],
+  ['une 5e offre vendue', 'api/_lib/plan-offres.js', "export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'pro', 'illimite']);", "export const OFFRES_VENDUES = Object.freeze(['gratuit', 'extension', 'solo', 'pro', 'illimite']);"],
+  ['Illimité à 20 €', 'api/_lib/plan-offres.js', 'export const PRIX_ILLIMITE_CENTIMES = 2500;', 'export const PRIX_ILLIMITE_CENTIMES = 2000;'],
   ['Gratuit : 2 comptes', 'api/_lib/plan-offres.js', 'gratuit: Object.freeze({ comptesVinted: 1,', 'gratuit: Object.freeze({ comptesVinted: 2,'],
   ['Extension : CRM compris', 'api/_lib/plan-offres.js', "extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: false,", "extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: true,"],
   ['Extension : Kops compris', 'api/_lib/plan-offres.js', "extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false,", "extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: true,"],
@@ -121,7 +122,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   try { R = await imp('api/_lib/plan-regle.js'); } catch (e) { dit(false, 'S0 api/_lib/plan-regle.js se charge', e.message); }
   const L0 = O.LIMITES_OFFRES || {};
   const L = { gratuit: L0.gratuit || {}, extension: L0.extension || {}, pro: L0.pro || {} };
-  dit(JSON.stringify(O.OFFRES_VENDUES) === JSON.stringify(['gratuit', 'extension', 'pro']), 'S1 trois offres vendues, dans l’ordre : Gratuit, Extension, Tout VRM (plus d’offre à 15 €)', JSON.stringify(O.OFFRES_VENDUES));
+  // (22 déc., ia-en-ligne, décision de Julien) + Illimité 25 € : Tout VRM et l'IA en ligne sans limite affichée.
+  dit(JSON.stringify(O.OFFRES_VENDUES) === JSON.stringify(['gratuit', 'extension', 'pro', 'illimite']) && O.PRIX_ILLIMITE_CENTIMES === 2500, 'S1 quatre offres vendues, dans l’ordre : Gratuit, Extension, Tout VRM, Illimité 25 € (plus d’offre à 15 €)', JSON.stringify(O.OFFRES_VENDUES));
   dit(O.PRIX_EXTENSION_CENTIMES === 1000 && O.PRIX_PRO_CENTIMES === 2000, 'S2 prix : Extension 10,00 €, Tout VRM 20,00 €', `${O.PRIX_EXTENSION_CENTIMES} · ${O.PRIX_PRO_CENTIMES}`);
   dit(L.gratuit && L.gratuit.comptesVinted === 1 && L.extension && L.extension.comptesVinted === 5 && L.pro && L.pro.comptesVinted === null,
     'S3 comptes Vinted : Gratuit 1, Extension 5, Tout VRM sans limite', JSON.stringify([L.gratuit, L.extension, L.pro].map((x) => x && x.comptesVinted)));
@@ -135,8 +137,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const dr = (p) => (R.droitsDuPlan ? R.droitsDuPlan(p) : {});
   dit(dr('gratuit').app === 'apercu' && dr('extension').app === 'essentiel' && dr('extension').compta === false && dr('extension').crm === false && dr('extension').kops === false && dr('pro').app === 'complete' && dr('pro').kops === true,
     'S7 droits : Gratuit aperçu ; Extension une petite partie de VRM, sans compta, CRM ni Kops ; Tout VRM tout');
-  dit(JSON.stringify(R.PLANS_PAYANTS) === JSON.stringify(['extension', 'pro']) && JSON.stringify(R.PLANS_ESSAI) === JSON.stringify(['pro']),
-    'S8 deux offres se paient (Extension, Tout VRM) ; l’essai de 3 jours : Tout VRM seul', `${JSON.stringify(R.PLANS_PAYANTS)} · ${JSON.stringify(R.PLANS_ESSAI)}`);
+  dit(JSON.stringify(R.PLANS_PAYANTS) === JSON.stringify(['extension', 'pro', 'illimite']) && JSON.stringify(R.PLANS_ESSAI) === JSON.stringify(['pro']),
+    'S8 trois offres se paient (Extension, Tout VRM, Illimité) ; l’essai de 3 jours : Tout VRM seul', `${JSON.stringify(R.PLANS_PAYANTS)} · ${JSON.stringify(R.PLANS_ESSAI)}`);
   const g = (p, s) => (R.decisionGeste ? R.decisionGeste(R.regleVentes({ plan: p }), 'vinted', s, { verifier: true }) : {});
   dit(g('pro', 'kops').ok === true && g('extension', 'kops').ok === false && g('gratuit', 'kops').ok === false && g('extension', 'kops').raison === 'kops',
     'S9 la porte « kops » : ouverte au seul Tout VRM');
