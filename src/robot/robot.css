@@ -99,6 +99,7 @@
   .vrm-vl { animation: vrm-vl-entre 240ms cubic-bezier(.23,1,.32,1) both; }
   .vrm-vl[data-vl-sortie] { animation: vrm-vl-sort 190ms ease-in both; }
   .vrm-vl-t { display: inline-block; animation: vrm-vl-mot 220ms cubic-bezier(.23,1,.32,1) both; }
+}
 @media (prefers-reduced-motion: reduce) { .vrm-vl[data-vl-sortie] { visibility: hidden; } }
 @keyframes vrm-vl-entre { from { transform: translateX(-10px) scale(.95); } }
 @keyframes vrm-vl-sort { to { transform: translateX(-6px) scale(.95); visibility: hidden; } }

@@ -42,7 +42,9 @@ export function phraseDeDefaut(phrase) {
     return RACINES.has(k) ? mots.some((w) => w.startsWith(k)) : mots.includes(k);
   });
 }
-const phrasesDe = (t) => String(t == null ? '' : t).split(/(?<=[.!?…])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+// (23 déc.) SANS lookbehind `(?<=…)` : Safari < 16.4 refuse de lire TOUT le fichier qui en contient un (audit-safari).
+// Même découpe : après . ! ? … suivi d'espaces, ou à chaque saut de ligne.
+const phrasesDe = (t) => String(t == null ? '' : t).replace(/([.!?…])\s+/g, '$1\n').split(/\n+/).map((x) => x.trim()).filter(Boolean);
 
 // LE FILTRE DE SORTIE : `texte` produit par une IA ; `gardes` : les phrases de défaut qu'IL a gardées (ou tapées). Rend le texte
 // sans aucune phrase de défaut non gardée (les sauts de ligne entre phrases conservés).
