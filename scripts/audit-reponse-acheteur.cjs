@@ -41,7 +41,7 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d ? '  → ' + String(d).slice(0, 500) : '')); } };
 const ctx0 = {};
 try {
-  vm.runInNewContext([bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG, '// <agent-vrm-regle>', '// </agent-vrm-regle>'), bloc(BG, DEB_L, FIN_L), bloc(BG, DEB_G, FIN_G), bloc(BG),
+  vm.runInNewContext([bloc(BG, '// <plancher-prix-regle>', '// </plancher-prix-regle>'), bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG, '// <agent-vrm-regle>', '// </agent-vrm-regle>'), bloc(BG, DEB_L, FIN_L), bloc(BG, DEB_G, FIN_G), bloc(BG),
     ';globalThis.__L = { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS };globalThis.__f = { raReglage, raPlancher, raMarches, raNegocier, raLireMontant, raMontantRetenu, raFaits, raType, raDecider, raFiltre, raModele, raVariantes, raPrompt, raEuros };'].join('\n'), ctx0);
 } catch (e) { console.log('❌ R0 bloc absent ou cassé : ' + e.message); process.exit(1); }
 const F = ctx0.__f;
@@ -82,8 +82,8 @@ dit(F.raMarches({ prixC: 6000, plancherC: 4500, tours: 3, style: 'ferme' })[0] >
 
 // ── R3 : la négociation ──
 dit(F.raNegocier({ prixC: 6000, plancherC: null }).geste === 'au_vendeur' && F.raNegocier({ prixC: 6000, plancherC: null }).raison === 'sans_plancher', 'R3 sans plancher ⇒ rien d’automatique (à Julien)');
-dit(F.raPlancher(null, 40) === 4400 && F.raPlancher(null, 40, 0) === 4400 && F.raPlancher(48, 40) === 4800 && F.raPlancher(null, null) === null && F.raReglage({ plancherPct: 0 }).plancherPct === undefined,
-  'R3 UN plancher, celui de la garde : prix mini, sinon achat + 10 % (aucun réglage ne le baisse), sinon aucun');
+dit(F.raPlancher(null, 40) === null && F.raPlancher(null, { v: 1, pct: 80 }, 50) === 4000 && F.raPlancher(48, { v: 1, pct: 80 }, 50) === 4800 && F.raPlancher(null, null, 50) === null && F.raReglage({ plancherPct: 0 }).plancherPct === undefined,
+  'R3 (23 déc.) UN plancher, celui de la garde : prix mini, sinon SA règle générale (80 % de 50 € = 40 €), jamais le prix d’achat, sinon aucun');
 // ── R3b : le filtre de sortie (revue du 22 déc.) ──
 {
   const fx = F.raFaits({ titre: 'Nike Air Max 90', taille: '42', prix: 60 });

@@ -188,8 +188,10 @@ const MUTATIONS = {
 
   // ── J. Prix conseillé ─────────────────────────────────────────────────────
   dit(!/>Prix conseillé</.test(APP) && !/lister\.reco\b/.test(APP), 'J1 plus de « Prix conseillé » à la mise en ligne (refusé le 11 oct.)');
-  // (12 nov.) Le conseil passe par la règle mesurée (src/conseilPrix.js : jamais sous l'achat + 10 %, scripts/audit-conseil-mesure.cjs).
-  dit(/const conseil = soldBord \? null : conseilsPrix\.get\(String\(it\.id\)\)/.test(APP) && /MARGE_PLANCHER_PCT = 10;/.test(fs.readFileSync(path.join(R, 'src', 'conseilPrix.js'), 'utf8')), 'J2 le conseil d\'une paire qui dort ne descend jamais sous le prix d\'achat (+ 10 %)');
+  // (12 nov.) Le conseil passe par la règle mesurée (src/conseilPrix.js, scripts/audit-conseil-mesure.cjs) ; (23 déc.) son plancher
+  //    est le prix mini, sinon SA règle générale (`plancherConseil` → `sansPrixMini`) ; sans l'un ni l'autre, aucun conseil.
+  { const CP = fs.readFileSync(path.join(R, 'src', 'conseilPrix.js'), 'utf8');
+    dit(/const conseil = soldBord \? null : conseilsPrix\.get\(String\(it\.id\)\)/.test(APP) && /sansPrixMini\(/.test(CP) && /if \(plancher == null\) return \{ sugg: null, pourquoi: 'sans-plancher' \};/.test(CP) && !/MARGE_PLANCHER_PCT/.test(CP), 'J2 le conseil d\'une paire qui dort ne descend jamais sous le prix mini ou la règle générale ; sans protection, aucun conseil'); }
 
   // ── K. Pas de rouge sur un bénéfice ───────────────────────────────────────
   {
