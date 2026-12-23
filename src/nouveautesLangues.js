@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Referral: il tuo IBAN, il tuo codice', 'Bonifico da 50 €, un link per rete.'],
     de: ['Empfehlungen: deine IBAN, dein Code', 'Überweisung ab 50 €, ein Link pro Netzwerk.'],
   },
+  'annonces-petites-cartes': {
+    en: ['Your listings as small separate cards', 'Favourites as a filter; selection says what it leaves out.'],
+    es: ['Tus anuncios en pequeñas tarjetas separadas', 'Favoritos como filtro; la selección dice qué deja fuera.'],
+    it: ['I tuoi annunci in piccole schede separate', 'Preferiti come filtro; la selezione dice cosa esclude.'],
+    de: ['Deine Anzeigen als kleine, getrennte Karten', 'Favoriten als Filter; die Auswahl sagt, was sie auslässt.'],
+  },
   'offres-comparatif': {
     en: ['The plans, compared line by line', 'Every automation, accounting, AI, side by side.'],
     es: ['Las ofertas, comparadas línea a línea', 'Cada automatización, la contabilidad, la IA, lado a lado.'],

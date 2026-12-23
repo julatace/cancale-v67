@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., offres-v3) Annonces au téléphone : petites cartes séparées, favoris en filtre, sélection qui dit ce qu'elle laisse.
+  { id: 'annonces-petites-cartes', date: '2026-12-23', titre: 'Tes annonces en petites cartes séparées', phrase: 'Favoris en filtre ; la sélection dit ce qu’elle laisse.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ad-puce="avecfav"]' },
   // (23 déc., nouvel-article-anime) Julien : « le robot qui remplit tout, en continuité », « interrompre et reprendre ».
   { id: 'robot-remplit-article', date: '2026-12-23', titre: 'Créer une annonce : le robot remplit tout', phrase: 'Touche un champ pour l’arrêter, il reprend ensuite.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., accueil-parcours) Le parcours de démarrage : les premiers gestes de l'essai ajoutés à Premiers pas (src/parcoursEssai/).

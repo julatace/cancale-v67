@@ -599,3 +599,27 @@
   .av-confiance-tuile{padding:18px}
   .av-demo-attente{min-height:560px;margin-top:28px}
 }
+
+/* ══ (23 déc., offres-v3 — « l'accueil public au même niveau que la refonte ») ═══════════════════════════════════════════════
+   Style actuel gardé (le noir v4, un plein blanc), structure et textes gardés. Ajouts :
+   · les petites touches de couleur de l'app (src/natif/touches-couleur.css) : sauge = ce que l'offre FAIT (les coches), sable =
+     « Recommandé » (un geste à faire), glacier réservé à ce qui bouge seul ; jamais un aplat, jamais d'orange ni de cyan ;
+   · les offres comme l'étude : la recommandée soulevée d'un filet d'encre, prix d'affiche, coches alignées sur la 1re ligne ;
+   · le mouvement aux 5 règles : jamais linéaire, 200–300 ms, la sortie à 70 %, transform/opacity seuls (rien au-delà de 300). */
+.av{--t-sauge:#9ED7B5;--t-glacier:#9BD1E1;--t-sable:#DAC593;--m-sortie:cubic-bezier(.23,1,.32,1);--courbe:var(--m-sortie)}
+.av .av-offres .av-coche{stroke:var(--t-sauge)}
+.av .av-offres .av-offre{border-radius:20px;box-shadow:inset 0 0 0 1px var(--filet)}
+.av .av-offres .av-offre-pro{box-shadow:inset 0 0 0 1.5px var(--encre),0 24px 60px -30px rgb(0 0 0 / .9)}
+.av .av-offres .vf-reco{background:color-mix(in srgb,var(--t-sable) 16%,transparent)!important;color:var(--t-sable)!important;box-shadow:none!important;border:0!important;-webkit-text-fill-color:currentColor!important;background-clip:border-box!important}
+.av .av-offres .av-montant b{letter-spacing:-.05em}
+.av .av-offres .av-inclus li{font-size:15px;line-height:1.4}
+@media (min-width:1024px){.av .av-offres .av-offre-pro{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:no-preference){
+  .av-reveil{transition:opacity 300ms var(--m-sortie),transform 300ms var(--m-sortie)}
+  .av-etapes:before{transition:transform 300ms var(--m-sortie) 60ms}
+  .av-mot{animation-duration:300ms;animation-timing-function:var(--m-sortie);animation-delay:calc(60ms + var(--i) * 30ms)}
+  .av-offre{transition:transform 220ms var(--m-sortie),box-shadow 220ms var(--m-sortie)}
+  .av-collant{transition:transform 210ms var(--m-sortie),visibility 0s linear 210ms}
+  .av-collant.la{transition:transform 300ms var(--m-sortie),visibility 0s}
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){.av .av-offres .av-offre-pro:hover{transform:translateY(-10px)}}
