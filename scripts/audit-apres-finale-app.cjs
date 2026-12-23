@@ -89,7 +89,9 @@ async function importer(m, rempl = []) {
   dit(e({ comptesLus: true, nComptes: 2, ventes: [[]] }) === null, 'S5 un compte relié ⇒ les statistiques');
   const APP = sans(lire('App.jsx'));
   dit(!/<Onboarding\b/.test(APP) && !/function Onboarding\b/.test(APP), 'S6 l’ancien écran « Bienvenue » (Onboarding) n’est plus rendu');
-  dit(/tab==='dashboard'&&platSub!=='prix'&&!etatStats&&<GardeEcran nom="dashboard">/.test(APP) && /etatStats&&<GardeEcran nom="dashboard:nouveau"><StatsNouveau etat=\{etatStats\}/.test(APP),
+  // (23 déc., train 6) La porte de l'Argent (`PorteArgent`, offre sans compta) peut envelopper les deux états : la règle ne change pas.
+  // (23 déc., train 7) Le garde de l'offre (`calculsCoque`, achats-sans-kops) peut précéder : un seul état reste exigé.
+  dit(/tab==='dashboard'&&(?:calculsCoque&&)?platSub!=='prix'&&!etatStats&&(?:<PorteArgent tab=\{tab\}>)?<GardeEcran nom="dashboard">/.test(APP) && /etatStats&&(?:<PorteArgent tab=\{tab\}>)?<GardeEcran nom="dashboard:nouveau"><StatsNouveau etat=\{etatStats\}/.test(APP),
     'S7 un seul état à la fois : StatsNouveau OU les statistiques (jamais les deux)');
   const sn = APP.slice(APP.indexOf('function StatsNouveau('), APP.indexOf('function StatsNouveau(') + 2600);
   dit(/etat === 'attente' \? <Natif\.Attente/.test(sn) && /etat === 'pasSu' \?/.test(sn) && /Natif\.Vide/.test(sn) && (sn.match(/<Bouton /g) || []).length === 2, 'S8 attente = squelette natif ; pas su et vide = `Vide` natif, UN geste chacun');

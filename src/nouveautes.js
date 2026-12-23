@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., ebay-publier-ia) Julien : « l'IA fait tout » sur eBay, à Tout VRM 19,99 (10 annonces offertes à 9,99). src/ebay/publierIa/
+  { id: 'ebay-publier-ia', date: '2026-12-23', titre: 'eBay : l’IA remplit ton annonce', phrase: 'Catégorie, état, titre, description, caractéristiques ; tu vérifies.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-epia-porte]' },
   // (23 déc., article-pilote) Julien : « on doit pouvoir intervenir à tout moment », « sauf pour le prix : tu es bien d'accord avec ces prix-là ? ».
   { id: 'article-pilote-prix', date: '2026-12-23', titre: 'Le prix : VRM te demande ton accord', phrase: 'Oui ou Changer ; ta saisie n’est jamais réécrite.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-na-creer="annonces"]' },
   // (23 déc., publier-deux-sites) Julien : « publier à la fois en même temps sur eBay et sur Vinted ». src/publier/PublierDeuxSites.jsx
@@ -291,6 +293,8 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc., porte-entete-argent) Julien : « répartition par marque en camembert », « la carte plus haut, un camembert par pays »,
   // « les statistiques d'achat dans Argent » (src/RepartitionsArgent.jsx).
   { id: 'argent-marques-pays', date: '2026-12-21', titre: 'Argent : par marque et par pays', phrase: 'Touche une part pour voir ses ventes.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-rep-marques]' },
+  // (21 déc., offres-finales) Julien : « l'offre gratuite… 10 € l'extension avec absolument tout… 20 € absolument tout ».
+  { id: 'offres-finales', date: '2026-12-21', titre: 'Trois offres : Gratuit, Extension, Tout VRM', phrase: 'Gratuit, 10 € l’extension, 20 € tout VRM avec Kops.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres-n]' },
   // (21 déc., kops-tout) Julien : « on capte également les points relais, enfin, on capte absolument tout de Kops ».
   // (21 déc., messages-favoris-21dec) Julien : favoris dans Messages — nouveaux à cocher, envoyés, « la prochaine fois » sauf s'ils écrivent.
   { id: 'messages-favoris', date: '2026-12-21', titre: 'Favoris dans Messages, à cocher', phrase: 'Envoie ou programme, sauf s’ils t’écrivent avant.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-msg-seg="favoris"]' },

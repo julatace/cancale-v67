@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-publier-ia': {
+    en: ['eBay: the AI fills in your listing', 'Category, condition, title, description, item specifics; you check.'],
+    es: ['eBay: la IA rellena tu anuncio', 'Categoría, estado, título, descripción, características; tú revisas.'],
+    it: ['eBay: l’IA compila il tuo annuncio', 'Categoria, condizione, titolo, descrizione, specifiche; tu verifichi.'],
+    de: ['eBay: Die KI füllt dein Angebot aus', 'Kategorie, Zustand, Titel, Beschreibung, Merkmale; du prüfst.'],
+  },
   'article-pilote-prix': {
     en: ['The price: VRM asks for your OK', 'Yes or Change; your input is never rewritten.'],
     es: ['El precio: VRM te pide tu visto bueno', 'Sí o Cambiar; lo que escribes nunca se reescribe.'],

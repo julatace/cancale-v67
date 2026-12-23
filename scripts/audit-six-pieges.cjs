@@ -103,7 +103,14 @@ function controles() {
   {
     const TRACEURS = /googletagmanager|google-analytics\.com|gtag\(|connect\.facebook\.net|fbq\(|hotjar|clarity\.ms|fullstory|logrocket|mouseflow|smartlook|posthog|mixpanel|segment\.(?:io|com)|amplitude\.com|plausible\.io|matomo|browser\.sentry-cdn|js\.stripe\.com|tiktok\.com\/i18n\/pixel|snap\.licdn/i;
     const fichiers = ['index.html', ...lister('src', (f) => /\.(jsx?|css|html)$/.test(f) && !/\/i18n\//.test(f)), ...lister('public', (f) => /\.(js|html)$/.test(f))];
-    const fautes = fichiers.filter((f) => TRACEURS.test(sansCommentaires(lire(f))));
+    // (23 déc., merge du main — landing-seo) La mesure des parcours est PRÉPARÉE et ÉTEINTE (src/accueil/mesureParcours.js, réglée
+    // dans src/accueil-reglages.js) : ces deux fichiers ne sont tolérés QUE tant que les deux identifiants valent `null`
+    // (rien n'est chargé, aucun bandeau). Un identifiant posé ⇒ ils redeviennent des fautes ici : la décision revient à Julien.
+    const REG = sansCommentaires(lire('src/accueil-reglages.js'));
+    const mesureEteinte = /export const MESURE_CLARITY_ID = null;/.test(REG) && /export const MESURE_POSTHOG_CLE = null;/.test(REG);
+    const PREPARES = new Set(['src/accueil/mesureParcours.js', 'src/accueil-reglages.js']);
+    dit(mesureEteinte, 'P3a0 la mesure des parcours préparée reste ÉTEINTE (MESURE_CLARITY_ID et MESURE_POSTHOG_CLE à null)');
+    const fautes = fichiers.filter((f) => TRACEURS.test(sansCommentaires(lire(f))) && !(mesureEteinte && PREPARES.has(f.replace(/\\/g, '/'))));
     dit(fichiers.length > 200 && !fautes.length, `P3a aucun outil de mesure, de pub ou de « session replay » d’un tiers (${fichiers.length} fichiers)`, fautes.slice(0, 5).join(', '));
     const cookies = fichiers.filter((f) => /document\.cookie\s*=/.test(sansCommentaires(lire(f))));
     dit(!cookies.length, 'P3b aucun cookie écrit par l’app ou les pages', cookies.join(', '));
