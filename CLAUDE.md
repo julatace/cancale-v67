@@ -127,6 +127,7 @@ Chaque refus a une raison technique ou une décision de Julien. Détail complet 
 | **Saisie « N° + Entrée »** | Retirée de Ventes, Colis, Annonces, Leboncoin, eBay (29 oct.) ; la loupe « Tout sur le N° » et la saisie du Stock restent. |
 | **Bloc « offres à trancher » des emails dans Messages** | Retiré le 24 oct. sur sa demande (moyennes par modèle et liens génériques compris). Ne pas le rétablir. Les offres dans les conversations restent. |
 | **Offres** | ⚠️⚠️ **23 déc. (Julien : « oui crm et Kops pour les 19,99 et oui pour la limite de 5 comptes »)** : CRM et Kops à 19,99 € et plus, 5 comptes Vinted à 9,99 € ; eBay « Bientôt » (24,99 € non payable). **22 déc. (Julien)** : **Gratuit** 1 compte Vinted, 5 republications + 10 favoris/MOIS, 2 offres/jour, annonces actuelles lues à l'ouverture, ni historique ni IA · **9,99 €** (`extension`) UNE plateforme (Vinted OU eBay, serveur), 5 comptes, TOUT VRM net et illimité SANS IA, ni CRM ni Kops · **19,99 €** (`pro`) une plateforme AVEC l'IA, CRM, Kops · **24,99 €** (`illimite`) Vinted ET eBay ; an 99,99/199,99/249,99 ; essai 3 j sur toutes, un par compte ; −30 % à vie aux 20 premiers, −10 % 21e–100e, jamais cumulés ; le SERVEUR décide (`mode=permis`) — `2026-12-22-gratuits-legers.md`. |
+| **Affiliation** | 23 déc. : 20 % HT par paiement, dû à 30 j, premier lien 60 j ; créateur payé en argent, accès offert durable dès 1 client/mois ; Julien vire sur IBAN chiffré ; réglages `api/_lib/affiliation-reglages.js` (`2026-12-23-affiliation.md`). |
 | **Messages, comptes** | 12 nov. (Julien) : comptes SÉPARÉS — compte de l'onglet d'abord, puis chaque autre compte ; du plus récent au plus ancien DANS chaque groupe. Ne pas mélanger. |
 | **403 de Vinted** | 12 nov. : l'extension garde la pause sur TOUT 403. |
 | **Alerte « compte modéré »** | ⚠️ 17 déc. (Julien : « Arrête la modération ça me soule ») : alerte "compte modéré" RETIRÉE (ni ligne, ni notification, ni arrêt ; `ALERTE_MODERATION=false`, `audit-sans-moderation`) ; is_hidden reste un état discret ; captcha/403/429/prudence inchangés. |
@@ -474,6 +475,7 @@ d'historique du thème (cherche le titre ou la date).
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
+- Affiliation : appliquer la 072, poser `AFFILIATION_IBAN_CLE` sur Vercel (`2026-12-23-affiliation.md`).
 - Appliquer la migration 066 (`066-droits-restants.sql`), puis le Security Advisor (`2026-12-22-securite-rls.md`).
 - **Chrome Web Store** (15 déc.) : compte développeur (5 $), envoyer `VRM-extension-webstore.zip` en « non répertoriée » (pas à pas `docs/web-store/LISEZMOI.md`), puis donner l'adresse de la fiche à une session.
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
