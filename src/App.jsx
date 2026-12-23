@@ -431,6 +431,7 @@ const AvisProprioLazy = aLaDemandeDiscret(() => import('./avisClients/AvisClient
 import { toutSurLeNumero, lireNumeroCherche } from "./rechercheNumero.js";
 import { venduesParMail, LIENS_VENTE_MAIL } from './venteMailAnnonce.js';   // (24 nov.) l'annonce vendue par e-mail, Vinted pas encore relu
 import { repriseNumerosRecreation, tableRecrees, archivesAEcrire } from "./repriseNumero.js";
+import { enVerificationLue, alerteVerifLue } from "./verificationVinted.js";   // (23 déc.) <verification-regle> : la règle de l'extension
 import { etatAnnonceVinted, enVerificationVinted, raisonPasSelectionnable, actionsPossibles, raisonCommune, ACTIONS_TUILES, ETATS_ANNONCE, liensRepubMain, fusionLiensRecrees, lusDuDressing, candidatsNouvelle, etatSuiviMain, minisSelection, ecritureMini } from "./annoncesActions.js";
 // ⟦→ ecrans/Comptabilite.jsx #23⟧
 import { CLE_A_TRANCHER, publierSource as publierSourceTrancher, lirePublications as lirePubsTrancher, lignesATrancher, comptesARelireDe, badgeATrancher, phraseJournee as phraseATrancher, appliquerTranches, photosJournee as photosATrancher, typesJournee as typesATrancher, BINAIRES as BINAIRES_TRANCHER, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher } from "./aTrancher.js";
@@ -8085,7 +8086,8 @@ function dateLectureDressing(ligne) {
 //    24 h face à une lecture publique vide : elle fait foi, comme avant (11 oct.).
 const ENLIGNE_FRAIS_MS = 24 * 60 * 60 * 1000;
 const ENLIGNE_SUR_MS = 30 * 60 * 1000;
-function ouverteSurVinted(it) { return !!(it && !it.is_closed && !it.is_hidden && !it.is_draft); }
+// (23 déc.) Une annonce que Vinted VÉRIFIE (<verification-regle>, LU) n'est pas en ligne : aucun acheteur ne la voit.
+function ouverteSurVinted(it) { return !!(it && !it.is_closed && !it.is_hidden && !it.is_draft && enVerificationLue(it) !== true); }
 function venduePourSonVendeur(it) { return !!(it && it.is_closed && /sold/i.test(String(it.item_closing_action || ''))); }
 function enLigneDuCompte(liste, pub, suppIds, maintenant) {
   const itemsL = (liste && Array.isArray(liste.items)) ? liste.items : null;
@@ -8186,7 +8188,8 @@ function enLigneDesLignes(lignesL, lignesP, supp, maintenant) {
 // vue APRÈS la lecture qui l'a vue masquée la retire (`supprimeeApres`, le même
 // jugement que pour les annonces en ligne ; « pas su » n'écarte rien). Fonctions
 // PURES.
-function masqueeSurVinted(it) { return !!(it && it.is_hidden && !it.is_closed && !it.is_draft); }
+// (23 déc.) « En vérification par Vinted » (<verification-regle>) : PRÉSENTE comme une masquée (l'article est chez lui), jamais en ligne.
+function masqueeSurVinted(it) { return !!(it && (it.is_hidden || enVerificationLue(it) === true) && !it.is_closed && !it.is_draft); }
 function masqueesDuCompte(fermees, suppIds, capDressing) {
   return (Array.isArray(fermees) ? fermees : []).filter((it) => masqueeSurVinted(it) && !supprimeeApres(suppIds, it.id, capDressing));
 }
@@ -14021,7 +14024,8 @@ const mapWardrobeItem = (it) => (enregistrerGaleries([it]), ({
   // envoie `is_processing` et `item_alert_type` dans le dressing (mesuré le 5 nov.
   // sur 2 annonces non allégées). L'extension ne les garde pas encore : absents ⇒
   // `null`, jamais « en vérification » deviné (pas su ≠ oui).
-  verifVinted: enVerificationVinted(it) ? String(it.item_alert_type || 'processing') : null,
+  // (23 déc.) La règle partagée <verification-regle> (src/verificationVinted.js = background.js) ; l'extension 5.748 garde ces champs.
+  verifVinted: enVerificationVinted(it) ? (alerteVerifLue(it) || 'processing') : null,
   // Ce que « vérifier avant de publier » peut juger : seulement ce qui a été LU.
   // (revue du 5 nov.) Un `null` du dressing est « pas su » (mesuré : le dressing
   // envoie `color1`/`catalog_id` à null sur des annonces qui en ont) — la règle
@@ -14031,7 +14035,7 @@ const mapWardrobeItem = (it) => (enregistrerGaleries([it]), ({
 // Une annonce est reellement EN LIGNE si elle n'est ni fermee (vendue/retiree),
 // ni masquee, ni un brouillon. La penderie Vinted renvoie AUSSI les articles
 // vendus/fermes (is_closed=true) : on ne veut garder que les actives.
-const isOnlineListing = (it) => it && !it.is_closed && !it.is_hidden && !it.is_draft;
+const isOnlineListing = (it) => it && !it.is_closed && !it.is_hidden && !it.is_draft && enVerificationLue(it) !== true;   // (23 déc.) en vérification ⇒ pas en ligne
 // ⚠️ VINTED NE SUPPRIME PAS UNE ANNONCE VENDUE — il la ferme en disant POURQUOI
 // (`item_closing_action: 'sold'`). C'est donc Vinted lui-même qui désigne la
 // paire partie, PAR IDENTIFIANT : aucune ressemblance de titre là-dedans, même
@@ -14089,7 +14093,7 @@ const fetchVintedListings = async (account, page = 1, opts = {}) => {
                // (21 nov., compte bloqué) Ce que la règle ne montre plus et qui n'est PAS une vente : absentes d'une lecture plus
                // récente, fermées sans « sold », retirées par son choix — lu seulement par Annonces pour un compte BLOQUÉ (la
                // dernière trace connue). Jamais en ligne, jamais compté ailleurs.
-               autres: h.items.filter((x) => x && !isOnlineListing(x) && !venduChezVinted(x) && !x.is_draft && !x.is_hidden).map(mapWardrobeItem),
+               autres: h.items.filter((x) => x && !isOnlineListing(x) && !venduChezVinted(x) && !x.is_draft && !x.is_hidden && enVerificationLue(x) !== true).map(mapWardrobeItem),
                capte: Number.isFinite(h._vrmMasqueesLu) ? h._vrmMasqueesLu : null,   // l'heure de capture de son dressing (`capturedAt`)
                lu: Number.isFinite(h._vrmLu) ? h._vrmLu : null, complet: h._vrmComplet === true,
                pagination: h.pagination || null, source: 'harvest' };

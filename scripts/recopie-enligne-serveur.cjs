@@ -34,12 +34,15 @@ function fabriquer(src) {
     '//    `--verifier` passe au rouge si cette copie diffère.',
     '/* eslint-disable */',
     bloc(src, 'supprimees-regle'),
+    bloc(src, 'verification-regle'),
     bloc(src, 'enligne-regle'),
-    'export { SUPPR_MARGE_MS, supprimeeApres, dateLectureDressing, ENLIGNE_FRAIS_MS, ENLIGNE_SUR_MS, ouverteSurVinted, venduePourSonVendeur, enLigneDuCompte, enLigneDesLignes };',
+    'export { SUPPR_MARGE_MS, supprimeeApres, dateLectureDressing, enVerificationLue, etatAnnonceLue, demasquableLue, ENLIGNE_FRAIS_MS, ENLIGNE_SUR_MS, ouverteSurVinted, venduePourSonVendeur, enLigneDuCompte, enLigneDesLignes };',
     '',
   ].join('\n');
 }
-const attendu = fabriquer(fs.readFileSync(APP, 'utf8'));
+// (23 déc.) <verification-regle> : son propriétaire est src/verificationVinted.js (la même dans background.js).
+const VERIF = path.join(racine, 'src/verificationVinted.js');
+const attendu = fabriquer(fs.readFileSync(APP, 'utf8') + '\n' + fs.readFileSync(VERIF, 'utf8'));
 if (process.argv.includes('--verifier')) {
   const lu = fs.existsSync(SORTIE) ? fs.readFileSync(SORTIE, 'utf8') : '';
   if (lu !== attendu) { console.log('✗ api/_lib/enligne-regle.js diffère de src/App.jsx — node scripts/recopie-enligne-serveur.cjs'); process.exit(1); }

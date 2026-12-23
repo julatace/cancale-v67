@@ -326,7 +326,11 @@ function adistCommande(d) {
   if (geste === 'supprimer') {
     const id = String(a.id == null ? '' : a.id);
     if (!(site === 'vinted' ? /^\d{4,15}$/ : /^\d{6,12}$/).test(id)) return { refus: 'arguments' };
-    return out({ id, numero: String(a.numero || '').slice(0, 12), titre: String(a.titre || '').slice(0, 120) }, id);
+    // 5.748 (23 déc., Julien : « supprimer un brouillon ») : `brouillon: true` = supprimer CE brouillon Vinted (jamais une annonce
+    //    en ligne : l'extension relit le dressing et refuse si ce n'est pas un brouillon). Une clé à part : un brouillon et une
+    //    annonce du même identifiant ne se confondent jamais, et deux touchers = une commande.
+    const br = site === 'vinted' && a.brouillon === true;
+    return out(Object.assign({ id, numero: String(a.numero || '').slice(0, 12), titre: String(a.titre || '').slice(0, 120) }, br ? { brouillon: true } : {}), br ? 'b' + id : id);
   }
   if (geste === 'offre') {
     const nego = String(a.nego == null ? '' : a.nego), g2 = String(a.geste || '');

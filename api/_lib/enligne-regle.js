@@ -27,6 +27,34 @@ function dateLectureDressing(ligne) {
   return Date.parse(c || '');
 }
 // </supprimees-regle>
+// <verification-regle>
+// Une annonce que Vinted VÉRIFIE avant de la montrer : ni « en ligne » (aucun acheteur ne la voit), ni « masquée » (on ne
+// la démasque pas : elle apparaîtra seule si elle est acceptée). Elle reste une annonce PRÉSENTE (l'article est chez lui).
+function texteAlerteVerif(v) { return typeof v === 'string' && v.trim() !== '' && !/^(null|false|none)$/i.test(v.trim()) ? v.trim().slice(0, 40) : ''; }
+function alerteVerifLue(it) {
+  if (!it || typeof it !== 'object') return '';
+  const al = it.item_alert && typeof it.item_alert === 'object' ? it.item_alert : null;
+  return texteAlerteVerif(it.item_alert_type) || (al ? texteAlerteVerif(al.item_alert_type) || texteAlerteVerif(al.type) : '');
+}
+function enVerificationLue(it) {
+  if (!it || typeof it !== 'object') return null;
+  if (it.is_processing === true || alerteVerifLue(it)) return true;
+  if (it.is_processing === false || Object.prototype.hasOwnProperty.call(it, 'item_alert_type')) return false;
+  return null;
+}
+// L'état d'UNE annonce lue : 'fermee' · 'brouillon' · 'verification' · 'masquee' · 'enligne' · null (pas une annonce).
+// Un brouillon n'est jamais montré : « en vérification » ne le concerne pas.
+function etatAnnonceLue(it) {
+  if (!it || typeof it !== 'object' || it.id == null) return null;
+  if (it.is_closed === true) return 'fermee';
+  if (it.is_draft === true) return 'brouillon';
+  if (enVerificationLue(it) === true) return 'verification';
+  if (it.is_hidden === true) return 'masquee';
+  return 'enligne';
+}
+// « Démasquer » (Afficher) ne se propose et ne part QUE sur une annonce masquée qui n'est pas en vérification.
+function demasquableLue(it) { return etatAnnonceLue(it) === 'masquee'; }
+// </verification-regle>
 // <enligne-regle> — LA MÊME RÈGLE DANS L'APP (src/App.jsx) ET DANS L'EXTENSION
 // (background.js), §11. `audit-enligne.cjs` exige que les deux blocs soient
 // IDENTIQUES et compare leurs sorties sur les mêmes entrées. Il dépend de
@@ -82,7 +110,8 @@ function dateLectureDressing(ligne) {
 //    24 h face à une lecture publique vide : elle fait foi, comme avant (11 oct.).
 const ENLIGNE_FRAIS_MS = 24 * 60 * 60 * 1000;
 const ENLIGNE_SUR_MS = 30 * 60 * 1000;
-function ouverteSurVinted(it) { return !!(it && !it.is_closed && !it.is_hidden && !it.is_draft); }
+// (23 déc.) Une annonce que Vinted VÉRIFIE (<verification-regle>, LU) n'est pas en ligne : aucun acheteur ne la voit.
+function ouverteSurVinted(it) { return !!(it && !it.is_closed && !it.is_hidden && !it.is_draft && enVerificationLue(it) !== true); }
 function venduePourSonVendeur(it) { return !!(it && it.is_closed && /sold/i.test(String(it.item_closing_action || ''))); }
 function enLigneDuCompte(liste, pub, suppIds, maintenant) {
   const itemsL = (liste && Array.isArray(liste.items)) ? liste.items : null;
@@ -167,4 +196,4 @@ function enLigneDesLignes(lignesL, lignesP, supp, maintenant) {
   return { lignes, aConfirmer, parCompte };
 }
 // </enligne-regle>
-export { SUPPR_MARGE_MS, supprimeeApres, dateLectureDressing, ENLIGNE_FRAIS_MS, ENLIGNE_SUR_MS, ouverteSurVinted, venduePourSonVendeur, enLigneDuCompte, enLigneDesLignes };
+export { SUPPR_MARGE_MS, supprimeeApres, dateLectureDressing, enVerificationLue, etatAnnonceLue, demasquableLue, ENLIGNE_FRAIS_MS, ENLIGNE_SUR_MS, ouverteSurVinted, venduePourSonVendeur, enLigneDuCompte, enLigneDesLignes };
