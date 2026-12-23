@@ -486,7 +486,7 @@ export default {
   "na.prix.peu": "Not enough comparable sales to suggest a price",
   "na.prix.preuve": "{n} comparable sales, median {mediane} € ({min} to {max} €)",
   "na.prix.jours": "sold in {j} days on average",
-  "na.prix.plancher": "Never below {prix} € (your purchase + 10%)",
+  "na.prix.plancher": "Never below {prix} € (your general rule)",
   "na.pret.titre": "Ready to publish",
   "na.pret.question": "Just one question",
   "na.pret.etiquette": "Take a photo of the label.",

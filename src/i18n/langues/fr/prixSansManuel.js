@@ -63,7 +63,7 @@ export default {
   "prixPartout.regle.pct": "Baisse",
   "prixPartout.regle.jours": "Sans vente depuis",
   "prixPartout.regle.joursOpt": "{n} j",
-  "prixPartout.regle.pied": "Jamais sous ton prix mini ; sans prix mini, jamais sous l’achat + 10 % ; sans l’un ni l’autre, rien ne baisse. L’extension le fait seule, dans ses plafonds, et le note dans « Ce que VRM a fait ».",
+  "prixPartout.regle.pied": "Jamais sous ton prix mini ; sans prix mini, jamais sous ta règle générale ; sans l’un ni l’autre, rien ne baisse. L’extension le fait seule, dans ses plafonds, et le note dans « Ce que VRM a fait ».",
   // 5.432 (prix partout, garde du prix)
   "prixPartout.tousCourt": "Sur tous les sites",
   "prixPartout.tous": "Sur tous les sites où elle est en ligne",

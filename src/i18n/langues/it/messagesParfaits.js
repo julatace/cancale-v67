@@ -33,7 +33,7 @@ export default {
   "mparf.contre.sansPlancher": "Nessun minimo noto per questo paio (né prezzo minimo né prezzo d’acquisto).",
   "mparf.contre.sansPlancher.art": "Nessun minimo noto per questo articolo (né prezzo minimo né prezzo d’acquisto).",
   "mparf.contre.de.mini": "il tuo prezzo minimo",
-  "mparf.contre.de.achat": "acquisto + 10 %",
+  "mparf.contre.de.achat": "la tua regola generale",
   "mparf.contre.de.aucun": "nessuno",
   "mparf.contre.forcer": "Voglio comunque proporre questo prezzo sotto il mio minimo",
   "mparf.contre.forcerSans": "Voglio proporre questo prezzo senza minimo noto",

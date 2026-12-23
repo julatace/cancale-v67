@@ -246,7 +246,7 @@ export default {
   "auto.baisse.pct": "Drop",
   "auto.baisse.pctPhrase": "Each time, on the current price.",
   "auto.baisse.plancher": "Floor",
-  "auto.baisse.plancherPhrase": "The minimum price, otherwise purchase + 10 %; with neither, no drop.",
+  "auto.baisse.plancherPhrase": "The minimum price, otherwise your general rule; with neither, no drop.",
   "auto.baisse.jours": "No sale for",
   "auto.baisse.joursPhrase": "The time between two drops on the same listing.",
   "auto.masquer.titre": "Sold elsewhere ⇒ hidden",

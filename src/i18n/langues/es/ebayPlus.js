@@ -78,7 +78,7 @@ export default {
     "other": "Poner {remise} en {n} anuncios"
   },
   "eplus.code.fait": "Código {code} puesto en eBay.",
-  "eplus.code.pourquoi": "Un código público aparece en tus anuncios; VRM no lo envía a nadie. Cada anuncio mantiene al menos su precio mínimo (si no, compra + 10 %): el que no tiene ninguno queda excluido. Nunca envío gratis.",
+  "eplus.code.pourquoi": "Un código público aparece en tus anuncios; VRM no lo envía a nadie. Cada anuncio mantiene al menos su precio mínimo (si no, tu regla general): el que no tiene ninguno queda excluido. Nunca envío gratis.",
   "eplus.exclue.pas-a-toi": "No está entre tus anuncios",
   "eplus.exclue.sans-prix": "Precio no leído en eBay",
   "eplus.exclue.sans-plancher": "Excluido: sin mínimo ni compra",

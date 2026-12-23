@@ -29,6 +29,7 @@
 import { clientEbay, annoncesDe, numDeAnnonce, lectureVendeur, refDe } from './ebay-automatismes.js';
 import { planchersDit, plancherEbay, majorationDe } from '../../src/ebay/automatismes.js';
 import { gardePlancher, gardeCentimes } from '../../src/gardePrix.js';
+import { centimes as centimesRel } from './ebay-relance.js';
 import { lienAnnonce } from './ebay-marches.js';
 
 // Les choix qu'eBay accepte : la MÊME source que l'app (src/ebay/reglagesVente.js).
@@ -79,7 +80,7 @@ async function annoncesEnLigne(client, mk, marche, planchers, maj) {
     const pages = Number(balise(balise(r.xml, 'ActiveList'), 'TotalNumberOfPages'));
     for (const a of l) {
       const num = mk === undefined ? '' : numDeAnnonce(a, mk);
-      const pl = num && planchers ? plancherEbay(planchers, num, maj) : null;
+      const pl = num && planchers ? plancherEbay(planchers, num, maj, centimesRel(a.prix)) : null;
       out.push({ itemId: a.itemId, titre: a.titre, prixC: gardeCentimes(a.prix), devise: a.devise || '', num, plancherC: pl ? pl.c : null, photo: a.photo || '', url: lienAnnonce(marche, a.itemId) });
     }
     if (!(pages > p)) { if (!(pages >= 1) && l.length >= 200) return null; return out; }

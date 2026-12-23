@@ -84,7 +84,7 @@ export default {
   "ebaySoldes.arreter": "Stop",
   "ebaySoldes.arretee": "Sale stopped.",
   "ebaySoldes.arretKo": "Not stopped: try again.",
-  "ebaySoldes.pourquoi": "The floor: your minimum price, otherwise purchase + 10%. With neither, the item is excluded. The server re-reads each price from eBay before sending. eBay shows the old price struck through.",
+  "ebaySoldes.pourquoi": "The floor: your minimum price, otherwise your general rule. With neither, the item is excluded. The server re-reads each price from eBay before sending. eBay shows the old price struck through.",
   "ebayAG.titre": "Authenticity Guarantee",
   "ebayAG.sous": "What eBay says about your listings",
   "ebayAG.lire": "Read from eBay",

@@ -70,7 +70,7 @@ export default {
   "ecx.politiques.inactives": "Selling rules not turned on at eBay.",
   "ecx.etape.automatismes.titre": "Your automations",
   "ecx.etape.automatismes.phrase": "All off. You choose which to turn on.",
-  "ecx.etape.automatismes.pourquoi": "Each automation is off by default and never goes below your floor (minimum price, otherwise cost + 10%). Turning one on asks for your confirmation.",
+  "ecx.etape.automatismes.pourquoi": "Each automation is off by default and never goes below your floor (minimum price, otherwise your general rule). Turning one on asks for your confirmation.",
   "ecx.auto.allume": "On",
   "ecx.auto.eteint": "Off",
   "ecx.auto.choisir": "Choose my automations",

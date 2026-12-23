@@ -20689,7 +20689,7 @@ function prixPaliersExt(prix, plancher, R) {
 // <nego-intelligente-regle> — recopié tel quel dans background.js (scripts/audit-nego-intelligente.cjs --recopie)
 // 5.437 (Julien, 22 nov. : « négociation intelligente à partir du prix mini ») — LA CONTRE-OFFRE INTELLIGENTE, sans IA.
 // Choisie par lui (`intelligente: true` dans SON réglage des paliers, éteinte par défaut comme les paliers). La même règle
-// que les paliers pour le plancher (prix mini, sinon achat + 10 %, jamais dessous) ; ce qui change, c'est la DESCENTE :
+// que les paliers pour le plancher (prix mini, sinon SA règle générale, jamais dessous) ; ce qui change, c'est la DESCENTE :
 //   · l'écart initial (prix − plancher) : petit (≤ 5 € ou ≤ 8 %) ⇒ directement le plancher, en un tour ;
 //   · le nombre d'échanges : 3 tours (le dernier = le plancher) ; demande FORTE (≥ 10 favoris ou ≥ 200 vues) ⇒ 4 tours
 //     et une descente lente au début ; annonce ANCIENNE (≥ 30 j) ou demande FAIBLE (≤ 1 favori et < 50 vues) ⇒ 2 tours,
@@ -52302,11 +52302,11 @@ function lrCentimes(v) {
   const n = Number(String(x).replace(',', '.'));
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
 }
-// Le plancher d'UN article, en centimes : prix mini, sinon achat + 10 % (arrondi au centime SUPÉRIEUR) ; sinon null.
-function lrPlancher(mini, achat) {
+// Le plancher d'UN article, en centimes : prix mini, sinon SA règle générale (`regle` = vrm_regle_prix, sur le prix affiché
+// `prix`, `sansPrixMini`), sinon null. (23 déc., Julien) L'achat + 10 % est RETIRÉ.
+function lrPlancher(mini, regle, prix) {
   const m = lrCentimes(mini); if (m != null) return { c: m, de: 'mini' };
-  const a = lrCentimes(achat); if (a != null) return { c: Math.ceil(a * 110 / 100), de: 'achat' };
-  return null;
+  return regle && typeof regle === 'object' ? sansPrixMini({ prixC: lrCentimes(prix), regle }) : null;
 }
 // Ses réglages (section `lotFavoris` / `relanceOffres` de vinted_bleam, par compte).
 // (22 nov., ext. 5.438 — Julien, choix 6) `actif` = « Proposer seul » : le lot part SEUL aux personnes qui aiment ≥ 2 articles
@@ -52319,7 +52319,7 @@ function lrReglageLot(o) { const x = o && typeof o === 'object' ? o : {}; return
 // offres RATÉES (refusées, expirées), sauf s'il coche ce choix.
 function lrReglageRelance(o) { const x = o && typeof o === 'object' ? o : {}; return { actif: x.actif === true, jours: lrEnt(x.jours, LR_JOURS_MIN, LR_JOURS_MAX, LR_JOURS_DEFAUT), taux: lrEnt(x.taux, 0, LR_TAUX_RELANCE_MAX, LR_TAUX_RELANCE_DEFAUT),
   messages: (Array.isArray(x.messages) ? x.messages : []).map((t) => String(t == null ? '' : t).trim()).filter((t) => t && t.length <= 1000).slice(0, 5), acceptee: x.acceptee === true }; }
-// L'OFFRE LOT. `articles` : [{ itemId, prix, mini, achat }] (euros) ; `taux` en %.
+// L'OFFRE LOT. `articles` : [{ itemId, prix, mini, regle }] (euros ; `regle` = SA règle générale) ; `taux` en %.
 // Rend { ok: true, n, somme, plancher, prix, remontee, base } (centimes) ou { ok: false, raison, items? }.
 //   prix = somme × (1 − taux), arrondi à l'euro INFÉRIEUR ; sous la somme des planchers ⇒ REMONTÉ à cette somme ;
 //   une remontée qui atteint la somme des prix ⇒ pas d'offre (une offre lot doit être SOUS la somme).
@@ -52336,7 +52336,7 @@ function lrOffreLot(articles, taux) {
   if (t == null) return { ok: false, raison: 'taux' };
   let somme = 0, plancher = 0; const sansPrix = [], sansPlancher = [];
   for (const a of l) {
-    const p = lrCentimes(a.prix), pl = lrPlancher(a.mini, a.achat);
+    const p = lrCentimes(a.prix), pl = lrPlancher(a.mini, a.regle, a.prix);
     if (p == null) sansPrix.push(String(a.itemId)); else somme += p;
     if (!pl) sansPlancher.push(String(a.itemId)); else plancher += pl.c;
   }
@@ -52348,7 +52348,7 @@ function lrOffreLot(articles, taux) {
   if (prix >= somme) return { ok: false, raison: 'plancher_au_prix', somme, plancher };
   return { ok: true, n: l.length, somme, plancher, prix, base, remontee, taux: t };
 }
-// LES LOTS POSSIBLES d'une liste de favoris lus. `favoris` : [{ receiver, pseudo, itemId, prix, mini, achat, at,
+// LES LOTS POSSIBLES d'une liste de favoris lus. `favoris` : [{ receiver, pseudo, itemId, prix, mini, regle, at,
 // enVente }] — un favori dont l'article n'est pas PROUVÉ en vente (`enVente !== true`) ne compte pas.
 // Rend [{ receiver, pseudo, items: [...], at }], les personnes à ≥ 2 articles DISTINCTS, du plus grand lot au plus petit.
 function lrGroupesLot(favoris) {
@@ -52359,7 +52359,7 @@ function lrGroupesLot(favoris) {
     if (!/^\d{1,20}$/.test(r) || !/^\d{1,20}$/.test(it)) continue;
     const g = par.get(r) || { receiver: r, pseudo: '', items: [], vus: new Set(), at: 0 };
     if (!g.pseudo && f.pseudo) g.pseudo = String(f.pseudo).slice(0, 40);
-    if (!g.vus.has(it)) { g.vus.add(it); g.items.push({ itemId: it, prix: f.prix, mini: f.mini, achat: f.achat, titre: f.titre || '', photo: f.photo || '' }); }
+    if (!g.vus.has(it)) { g.vus.add(it); g.items.push({ itemId: it, prix: f.prix, mini: f.mini, regle: f.regle, titre: f.titre || '', photo: f.photo || '' }); }
     g.at = Math.max(g.at, Number(f.at) || 0);
     par.set(r, g);
   }
@@ -52416,7 +52416,7 @@ function lrOffreRatee(conv) {
 }
 // LA LISTE « À RELANCER ». `ratees` : sorties de lrOffreRatee ; `ctx` :
 //   { maintenant, jours, taux, deja (Set de « acheteur|item » déjà relancés), etatArticle (item → 'en_vente'|'vendu'|
-//     'pas_su'), prixArticle (item → euros|null), planchers (item → { mini, achat }) }
+//     'pas_su'), prixArticle (item → euros|null), planchers (item → { mini, regle }) }
 // Rend [{ conv, acheteur, pseudo, item, tx, offre, prix, plancher, prixAnnonce, etat: 'pret'|'attente'|'ecarte',
 //   raison, quand }] — une seule ligne par acheteur et par article (la plus récente).
 //   prix = max(plancher, son offre, prix × (1 − taux) arrondi à l'euro inférieur) ; ≥ prix de l'annonce ⇒ écartée.
@@ -52446,7 +52446,7 @@ function lrRelances(ratees, ctx) {
     if (pa == null) { ligne.raison = 'prix_inconnu'; out.push(ligne); continue; }
     ligne.prixAnnonce = pa;
     const p0 = planchers(r.item) || {};
-    const pl = lrPlancher(p0.mini, p0.achat);
+    const pl = lrPlancher(p0.mini, p0.regle, pa / 100);
     if (!pl) { ligne.raison = 'plancher_inconnu'; out.push(ligne); continue; }
     ligne.plancher = pl.c;
     // (5.438) le PALIER de SA négociation (`palier(item, offre)` : euros, la contre-offre que les paliers feraient à cette
@@ -52666,7 +52666,7 @@ function agDecisionMessage(ctx) {
   return { geste: 'repondre', cat, texte: p.texte, cle };
 }
 // LA DÉCISION SUR UNE OFFRE REÇUE.
-//  ctx : { offre (euros), prix (de l'annonce), mini, refuse (SON seuil de refus), achat, nArticles, joues (paliers déjà
+//  ctx : { offre (euros), prix (de l'annonce), mini, refuse (SON seuil de refus), regle (SA règle générale, vrm_regle_prix), nArticles, joues (paliers déjà
 //        joués dans CETTE négociation), paliers (SES réglages de tranches), palier (fonction = palierContreOffre),
 //        enVente (true = prouvée en vente), gardeOk (true = aucune double vente), compteBloque, faite (déjà traitée),
 //        agent (agReglage), note (5.430 : la décision de <note-acheteur-regle> sur CET acheteur — 'ok' · 'neuf' ·
@@ -52692,10 +52692,11 @@ function agDecisionOffreBrute(ctx) {
   if (c.compteBloque) return { geste: 'rien', raison: 'compte_bloque' };
   const o = Number(c.offre), p = Number(c.prix);
   if (!(o > 0) || !(p > 0)) return { geste: 'a_toi', raison: 'prix_inconnu' };
-  const pl = lrPlancher(c.mini, c.achat);
+  const pl = lrPlancher(c.mini, c.regle, p);
   if (!pl) return { geste: 'a_toi', raison: 'plancher_inconnu' };
   const plancher = pl.c / 100;
-  const mini = Number(c.mini) > 0 ? Number(c.mini) : null;
+  // (23 déc.) SON seuil d'acceptation : le prix mini, sinon le plancher de SA règle générale (jamais le prix d'achat).
+  const mini = Number(c.mini) > 0 ? Number(c.mini) : (pl.de === 'regle' ? plancher : null);
   const refuse = Number(c.refuse) > 0 ? Number(c.refuse) : null;
   const accepter = () => {
     if (c.enVente !== true) return { geste: 'a_toi', raison: 'pas_prouvee_en_vente' };
@@ -52708,7 +52709,7 @@ function agDecisionOffreBrute(ctx) {
   // 2. Sous SON seuil de refus : refuser (son message, s'il en a écrit un, part avec ; jamais inventé).
   if (refuse != null && o < refuse) return { geste: 'refuser', raison: 'sous_le_refus' };
   // 3. Entre les deux : SES tranches (palier suivant ; « rester flexible » peut accepter, au-dessus du plancher).
-  const pal = typeof c.palier === 'function' ? c.palier({ prix: p, mini: c.mini, achat: c.achat, nArticles: c.nArticles, offre: o, joues: c.joues || [], reglages: Object.assign({}, c.paliers || {}, { actif: true }) }) : null;
+  const pal = typeof c.palier === 'function' ? c.palier({ prix: p, mini: c.mini, regle: c.regle, nArticles: c.nArticles, offre: o, joues: c.joues || [], reglages: Object.assign({}, c.paliers || {}, { actif: true }) }) : null;
   if (pal && pal.accepter) { const a = accepter(); return a.geste === 'accepter' ? Object.assign(a, { raison: 'flexible', palier: pal.i }) : a; }
   if (pal && Number(pal.prix) > 0) {
     const px = Math.round(Number(pal.prix) * 100) / 100;
@@ -52869,12 +52870,13 @@ function eviterDecision({ opp, note, litige, R }) {
 const raC = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 // « 54 € » · « 47,50 € » (centimes ⇒ texte).
 function raEuros(c) { const n = Math.round(Number(c)); if (!(n > 0)) return ''; return (n % 100 ? (n / 100).toFixed(2).replace('.', ',') : String(n / 100)) + ' €'; }
-// LE PLANCHER, en centimes : UN SEUL, celui de la garde du prix (revue du 22 déc.) — SON prix mini, sinon achat + 10 %
-// (arrondi au-dessus), sinon null (AUCUNE négociation). Aucun réglage ne le baisse.
-function raPlancher(mini, achat) {
+// LE PLANCHER, en centimes : UN SEUL, celui de la garde du prix (revue du 22 déc.) — SON prix mini, sinon SA règle générale
+// (`regle` = vrm_regle_prix, sur le prix affiché `prix` en euros : `sansPrixMini`), sinon null (AUCUNE négociation).
+// (23 déc., Julien) L'achat + 10 % est RETIRÉ ; aucun réglage de cette règle ne le baisse.
+function raPlancher(mini, regle, prix) {
   const m = raC(mini); if (m) return m;
-  const a = raC(achat); if (!a) return null;
-  return Math.ceil(a * (100 + RAC_PCT_DEFAUT) / 100);
+  const s = regle && typeof regle === 'object' ? sansPrixMini({ prixC: raC(prix), regle }) : null;
+  return s ? s.c : null;
 }
 // LES MARCHES (centimes), strictement décroissantes, toutes < prix et > plancher : au plus `tours`, puis le plancher (à part).
 // La forme : Souple (grandes marches d'abord), Équilibré (régulières), Ferme (petites marches d'abord) ; les signaux réels
@@ -55364,11 +55366,9 @@ function pmAbsorber(numeros, ligne, cleNumF) {
   return { numeros: ids.length ? out : src, ids };
 }
 // LA PROPOSITION du champ « Prix minimum » avant de publier : { valeur (euros | null), de: 'connu' | 'achat' | null }.
-function pmProposition({ connu, achat } = {}) {
+function pmProposition({ connu } = {}) {
   const c = pmMontant(connu);
   if (Number.isFinite(c) && c > 0) return { valeur: c, de: 'connu' };
-  const a = pmMontant(achat);
-  if (Number.isFinite(a) && a > 0) return { valeur: Math.ceil(Math.round(a * 110) / 100 - 1e-9), de: 'achat' };
   return { valeur: null, de: null };
 }
 // </prix-mini-pose-regle>
@@ -73116,15 +73116,15 @@ function oasAvecReglage(v, cle, moteur, champs, confirme) {
   return { v: Object.assign({}, base, { v: 1, comptes }) };
 }
 // LA DÉCISION sur UNE offre reçue (centimes). `plancherC` : entier > 0, sinon pas de plancher ; `plancherDe` : 'mini' (SON
-// prix mini) · 'achat' (achat + 10 %) ; `tours` : contre-offres déjà faites par VRM dans CETTE négociation.
-// (F1, 4 déc.) ACCEPTER exige SON PRIX MINI (`plancherDe === 'mini'`) : « pas de prix mini ⇒ rien » — l'achat + 10 % reste
-// le plancher des contre-offres, jamais une acceptation. Rend { quoi: 'accepter'|'refuser'|'contrer'|null, prixC?, palier?, raison }.
+// prix mini) · 'regle' (SA règle générale) ; `tours` : contre-offres déjà faites par VRM dans CETTE négociation.
+// (F1, 4 déc. ; 23 déc.) ACCEPTER exige SA PROTECTION : son prix mini, sinon SA règle générale (`plancherDe` 'mini' | 'regle') ;
+// ni l'un ni l'autre ⇒ rien (l'achat + 10 % est retiré, il ne sert plus à rien). Rend { quoi: 'accepter'|'refuser'|'contrer'|null, prixC?, palier?, raison }.
 function oasDecision({ offreC, prixC, plancherC, plancherDe, R, tours = 0 } = {}) {
   const o = Number(offreC), p = Number(prixC);
   if (!R || !oasUnAllume(R)) return { quoi: null, raison: 'eteint' };
   if (!(Number.isInteger(o) && o > 0) || !(Number.isInteger(p) && p > 0)) return { quoi: null, raison: 'prix-inconnu' };
   const pl = Number.isInteger(plancherC) && plancherC > 0 ? plancherC : null;
-  if (R.accepter.actif && pl != null && plancherDe === 'mini') {
+  if (R.accepter.actif && pl != null && (plancherDe === 'mini' || plancherDe === 'regle')) {
     const seuil = Math.max(pl, Math.ceil(p * (100 - R.accepter.pct) / 100));
     if (o >= seuil) return { quoi: 'accepter', prixC: o, seuilC: seuil, raison: 'au-dessus' };
   }
@@ -73145,7 +73145,7 @@ function oasDecision({ offreC, prixC, plancherC, plancherDe, R, tours = 0 } = {}
     if (cible <= o) return { quoi: null, raison: 'offre-au-palier' };
     return { quoi: 'contrer', prixC: cible, palier: i + 1, paliers: pcts.length, raison: 'palier' };
   }
-  if ((R.accepter.actif) && (pl == null || plancherDe !== 'mini')) return { quoi: null, raison: 'sans-mini' };
+  if ((R.accepter.actif) && (pl == null || (plancherDe !== 'mini' && plancherDe !== 'regle'))) return { quoi: null, raison: 'sans-mini' };
   return { quoi: null, raison: 'entre-deux' };
 }
 // LA RELANCE d'une offre ACCEPTÉE sans achat. `acceptee` : { c (centimes), at (ms) } ; `enVente` : l'annonce LUE en vente
@@ -73435,7 +73435,7 @@ async function oasLbcCompte(compte, R) {
     if (a) {
       if (!nego) continue;
       const brute = (Array.isArray(r.offres) ? r.offres : []).find((o) => o && String(o.id) === a.id) || {};
-      const plancher = await plancherPourGarde('leboncoin', annonce, '');
+      const plancher = await plancherPourGarde('leboncoin', annonce, '', prixDe(annonce));
       const x = await oasUneOffre({ site: 'leboncoin', compte, cle: `lbc:${compte}:${conv}:${a.id}`, nego: conv, offreC: a.c, prixC: prixDe(annonce), plancher, note: brute.note || null, R, appris, titre,
         agir: (d) => (d.quoi === 'message'
           ? repondreLeboncoin({ conv, texte: d.texte }, { auto: true })
@@ -73451,7 +73451,7 @@ async function oasLbcCompte(compte, R) {
       const at = Math.max(Date.parse(String(der.at || '')) || 0, Number((lf[conv + ':' + t.id] || {}).at) || 0);
       const enVente = it ? it.status === 'active' : null;
       const va = await lbcVendueAilleurs(annonce);
-      const plancher = await plancherPourGarde('leboncoin', annonce, '');
+      const plancher = await plancherPourGarde('leboncoin', annonce, '', prixDe(annonce));
       const x = await oasUneRelance({ site: 'leboncoin', compte, cle: `lbc:${compte}:relance:${conv}:${t.id}`, acceptee: { c: t.c, at }, prixC: prixDe(annonce), plancher, enVente, luA, vendueAilleurs: va, R, appris, titre,
         // Leboncoin ne laisse pas le vendeur faire une offre : la relance est SON message (au prix accepté), par la page.
         agir: (d) => repondreLeboncoin({ conv, texte: d.texte }, { auto: true }) });
@@ -73492,7 +73492,7 @@ async function oasVcCompte(compte, R) {
     }
     if (o.aToi === true) {
       if (!nego0 || !(Number.isInteger(o.offre) && o.offre > 0) || (o.expire && Date.parse(o.expire) < maint)) continue;
-      const plancher = await plancherPourGarde('vestiaire', produit, '');
+      const plancher = await plancherPourGarde('vestiaire', produit, '', prixC);
       const x = await oasUneOffre({ site: 'vestiaire', compte, cle: `vc:${compte}:${nego}:${o.offre}`, nego, offreC: o.offre, prixC, plancher, note: o.note || null, R, appris, titre,
         agir: async (d) => {
           if (d.quoi === 'message') return oasEcrireVc(compte, nego, produit, d.texte);
@@ -73507,7 +73507,7 @@ async function oasVcCompte(compte, R) {
       const c = Number.isInteger(o.offre) && o.offre > 0 ? o.offre : null;
       const enVente = it ? (String(it.compte || '') === compte && /^published$/i.test(String(it.statut || ''))) : null;
       const av = await avisVenteAilleursVc(produit);
-      const plancher = await plancherPourGarde('vestiaire', produit, '');
+      const plancher = await plancherPourGarde('vestiaire', produit, '', prixC);
       const x = await oasUneRelance({ site: 'vestiaire', compte, cle: `vc:${compte}:relance:${nego}`, acceptee: { c, at }, prixC, plancher, enVente, luA, vendueAilleurs: av && av.bloque ? true : av && av.pasSu ? null : false, R, appris, titre,
         agir: (d) => oasRelanceVc(compte, nego, produit, prixC, d) });
       if (x && x.geste) return x;

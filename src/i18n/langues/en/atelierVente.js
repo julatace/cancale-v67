@@ -485,7 +485,7 @@ export default {
   "pubr.margeSous": "Without similar sales: cost × {x}",
   "pubr.margeMoins": "Lower the margin",
   "pubr.margePlus": "Raise the margin",
-  "pubr.seulPq": "Off by default. When on, VRM publishes without asking once every field is filled and the price comes from your sales (at least 5) or your cost × your margin. Otherwise it keeps a draft and tells you the one field missing. Never below your minimum price (or your cost + 10%). The extension publishes within its usual limits.",
+  "pubr.seulPq": "Off by default. When on, VRM publishes without asking once every field is filled and the price comes from your sales (at least 5) or your cost × your margin. Otherwise it keeps a draft and tells you the one field missing. Never below your minimum price (or your general rule). The extension publishes within its usual limits.",
   // (23 déc., créer-une-annonce)
   "stu.importer": "Import from gallery",
 };

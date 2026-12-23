@@ -2447,7 +2447,7 @@ async function planchersEnLigne(ctx, token) {
     const num = numDeAnnonce({ sku: a.sku, itemId: id, debut: a.depuis }, lv.mk);
     const p = Number(a.price);
     m.set(id, { prixC: Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null, devise: a.currency || marcheCourant().devise, num, titre: a.title || '', photo: a.photo || '',
-      plancherLu: !pd, plancher: num && !pd ? plancherEbay(lv.planchers, num, maj) : null });
+      plancherLu: !pd, plancher: num && !pd ? plancherEbay(lv.planchers, num, maj, Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null) : null });
   }
   return m;
 }
@@ -2458,7 +2458,7 @@ const remisesEbay=creerRemisesEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOri
   lireAnnonces:async(ctx)=>{const [d,lv]=await Promise.all([lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner),lectureVendeur({owner:ctx.owner,lireReglageVendeur})]);if(d===undefined)return undefined;
     const pd=lv.planchers===undefined?'pas-su':planchersDit(lv.planchers),maj=majorationDe(lv.majoration,ctx.compte&&!ctx.compte.principal&&ctx.compte.cle?String(ctx.compte.cle):'principal');
     return Array.isArray(d?.items)?d.items.map(x=>{const itemId=String(x.itemId||'');const num=lv.mk===undefined?'':numDeAnnonce({sku:x.sku,itemId,debut:x.depuis||''},lv.mk);
-      return {itemId,prixC:centimesEbay(x.price),devise:x.currency||'',num,plancher:!num?null:pd?undefined:plancherEbay(lv.planchers,num,maj)};}).filter(x=>x.itemId):[];}});
+      return {itemId,prixC:centimesEbay(x.price),devise:x.currency||'',num,plancher:!num?null:pd?undefined:plancherEbay(lv.planchers,num,maj,centimesEbay(x.price))};}).filter(x=>x.itemId):[];}});
 const europeEbay=creerEuropeEbay({accessToken:jetonDe,lireDonnee,modifierDonnee,lireReglageVendeur,fetcher:fetchEbay,apiOrigin:EBAY_API,marche:()=>marcheCourant(),listeVendeur:(t)=>listeVendeur(t)});
 const authenticiteEbay=creerAuthenticiteEbay({jetonApplication,fetcher:fetchEbay,apiOrigin:EBAY_API,marche:()=>marcheCourant(),
   lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return new Set((Array.isArray(d?.items)?d.items:[]).map(x=>String(x&&x.itemId||'')).filter(Boolean));}});

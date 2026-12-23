@@ -27,6 +27,7 @@
 // (api/_lib/ebay-automatismes.js) l'importent. `scripts/audit-ebay-automatismes.cjs` l'exécute.
 // ════════════════════════════════════════════════════════════════════════════
 import { plancherBaisse } from '../reglesAuto.js';
+import { regleGeneralePct } from '../plancherPrix.js';
 
 // ── LES CHOIX (un toucher chacun, jamais une saisie libre) ──────────────────
 export const BAISSE_PCT = Object.freeze([5, 10, 15]);
@@ -170,7 +171,8 @@ const centimes = (v) => { if (v == null || typeof v === 'object' || typeof v ===
 // LA PUBLICATION (côté app). `fiches` : `vinted_annonce_numeros` ; `achatParNum` : `vinted_buyprice_by_num` ;
 // `physiques` : `vinted_nums_physiques` (les paires présentes, la liste de l'écran Annonces). Deux fiches au même N° ⇒ le
 // plancher le PLUS HAUT (jamais le plus bas : un N° porté deux fois ne fait jamais baisser plus bas que l'une d'elles).
-export function planchersAPublier(fiches, achatParNum, physiques, maintenant = Date.now()) {
+// (23 déc., Julien) `regle` : SA règle générale (`vrm_regle_prix`), publiée telle quelle ; l'achat reste un REPÈRE affiché, jamais un plancher.
+export function planchersAPublier(fiches, achatParNum, physiques, maintenant = Date.now(), regle = null) {
   const parNum = {};
   const haut = (a, b) => (a == null ? b : b == null ? a : Math.max(a, b));
   for (const f of Object.values(obj(fiches) || {})) {
@@ -196,10 +198,11 @@ export function planchersAPublier(fiches, achatParNum, physiques, maintenant = D
   // `enVente` (publié avec la liste par l'écran Annonces) ; absent ⇒ null (pas su : aucune remise en vente auto).
   const ev = p && Array.isArray(p.enVente) ? p.enVente : null;
   const presents = ev ? [...new Set(ev.map(cleNum).filter((k) => k && NUM_OK.test(k)))].sort() : null;
-  return { v: 1, at: maintenant, parNum, presents, presentsAt: ev && Number(p.at) > 0 ? Number(p.at) : null };
+  const rg = regleGeneralePct(regle) != null ? { v: 1, pct: regleGeneralePct(regle) } : null;
+  return { v: 1, at: maintenant, parNum, presents, presentsAt: ev && Number(p.at) > 0 ? Number(p.at) : null, regle: rg };
 }
 // Deux publications disent-elles la même chose (sans l'heure) ? L'app ne republie que si quelque chose change, ou après 12 h.
-export const memesPlanchers = (a, b) => !!(obj(a) && obj(b)) && JSON.stringify([a.parNum, a.presents]) === JSON.stringify([b.parNum, b.presents]);
+export const memesPlanchers = (a, b) => !!(obj(a) && obj(b)) && JSON.stringify([a.parNum, a.presents, a.regle || null]) === JSON.stringify([b.parNum, b.presents, b.regle || null]);
 // LA LECTURE (côté serveur) : null si la publication peut servir, sinon pourquoi (rien ne bouge).
 export function planchersDit(pub, maintenant = Date.now()) {
   const p = obj(pub);
@@ -208,16 +211,18 @@ export function planchersDit(pub, maintenant = Date.now()) {
   if (!Number.isFinite(at) || maintenant - at > PLANCHERS_AGE_MAX_MS || at > maintenant + 120000) return 'perime';
   return null;
 }
-// Le plancher eBay d'un N° (centimes) : la règle `plancherBaisse` (prix mini, sinon achat + 10 %, src/reglesAuto.js),
-// remonté de la majoration eBay (arrondi au centime SUPÉRIEUR). null = aucun plancher ⇒ aucun geste automatique.
-export function plancherEbay(pub, num, majPct = 0) {
+// Le plancher eBay d'un N° (centimes) : la règle `plancherBaisse` (prix mini, remonté de la majoration eBay, arrondi au
+// centime SUPÉRIEUR ; sinon SA règle générale sur le prix eBay affiché `prixC` — 23 déc. : l'achat + 10 % est RETIRÉ).
+// null = aucun plancher ⇒ aucun geste automatique.
+export function plancherEbay(pub, num, majPct = 0, prixC = null) {
   const p = obj(pub);
   const e = p && obj(p.parNum) ? p.parNum[cleNum(num)] : null;
-  if (!Array.isArray(e)) return null;
-  const pl = plancherBaisse({ min: e[0] != null ? e[0] / 100 : null, buyPrice: e[1] != null ? e[1] / 100 : null }, null);
-  if (!pl || !Number.isInteger(pl.c) || pl.c <= 0) return null;
   const k = dans(MAJORATION_PCT, majPct, 0);
-  return { c: k ? Math.ceil(pl.c * (100 + k) / 100) : pl.c, de: pl.de, majoration: k };
+  const mini = Array.isArray(e) && e[0] != null ? plancherBaisse({ min: e[0] / 100 }, null) : null;
+  if (mini && Number.isInteger(mini.c) && mini.c > 0) return { c: k ? Math.ceil(mini.c * (100 + k) / 100) : mini.c, de: mini.de, majoration: k };
+  if (!p || !p.regle || !Number.isInteger(prixC) || prixC <= 0) return null;
+  const r = plancherBaisse({}, { prixC, regle: p.regle });
+  return r && Number.isInteger(r.c) && r.c > 0 ? { c: r.c, de: r.de, majoration: 0 } : null;
 }
 // La paire est-elle prouvée chez lui (en vente ailleurs) ? true · false · null (pas su).
 export function presente(pub, num, maintenant = Date.now()) {

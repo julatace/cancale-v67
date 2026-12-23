@@ -371,7 +371,7 @@ export default {
   "annonces.annoncesMarqueesVendues": { one: "✓ {n} annonce marquée vendue", other: "✓ {n} annonces marquées vendues" },
   "annonces.calculeAnnoncesDont": { one: "Calculé sur les {n} annonce dont la date est connue (sur {x}).", other: "Calculé sur les {n} annonces dont la date est connue (sur {x})." },
   "annonces.repricingArticlesBaisser": { one: "Repricing — {n} article à baisser", other: "Repricing — {n} articles à baisser" },
-  "annonces.ligneDepuis30": "En ligne depuis 30 j · −10 % au plus · jamais sous achat + 10 %",
-  "annonces.achat10Plancher": "= achat + 10 % (plancher)",
+  "annonces.ligneDepuis30": "En ligne depuis 30 j · −10 % au plus · jamais sous ta règle générale",
+  "annonces.achat10Plancher": "= ta règle générale (plancher)",
   "annonces.annonces3": { one: "{x}/{n} annonce", other: "{x}/{n} annonces" },
 };

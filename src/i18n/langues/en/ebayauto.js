@@ -14,7 +14,7 @@ export default {
   "eauto.periode": "once / {n} d",
   "eauto.parJour": "{n} / day",
   "eauto.plancher.titre": "The floor",
-  "eauto.plancher.pied": "Never below it: your minimum price, otherwise your purchase price + 10% (+ the adjusted eBay price). Without a floor, a listing is never touched on its own.",
+  "eauto.plancher.pied": "Never below it: your minimum price, otherwise your general rule (+ the adjusted eBay price). Without a floor, a listing is never touched on its own.",
   "eauto.plancher.ok": {"one": "Floor known for {n} number", "other": "Floor known for {n} numbers"},
   "eauto.plancher.absent": "Floor not sent yet — tap to send it",
   "eauto.plancher.perime": "Floor too old — tap to send it again",

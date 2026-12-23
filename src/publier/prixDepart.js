@@ -16,7 +16,6 @@
 import { modeleSur, cleMarque } from '../ceQuiRapporte.js';
 
 export const N_MIN = 5;                 // = SEUIL_COMPARABLES de src/baisseConseillee.js (au moins 5 ventes datées)
-export const PLANCHER_MARGE = 0.10;     // sans prix mini : achat + 10 %
 export const MARGE_CIBLE_DEFAUT = 1.5;  // SA marge cible par défaut (achat × 1,5)
 export const MARGE_MIN = 1.1, MARGE_MAX = 4;
 export const SOURCES_AUTONOMES = Object.freeze(['ventes', 'marge']);   // la seule base d'une publication sans validation
@@ -37,10 +36,9 @@ function arrondiHaut(x) { const n = Number(x); const pas = n < 20 ? 1 : n < 100 
 // SA marge cible, bornée (1,1 à 4) ; absente ou fausse ⇒ 1,5.
 export function margeCible(v) { const n = num(v); return n != null && n >= MARGE_MIN && n <= MARGE_MAX ? Math.round(n * 100) / 100 : MARGE_CIBLE_DEFAUT; }
 
-// LE PLANCHER : le prix mini posé (> 0), sinon l'achat + 10 %, sinon null (aucun plancher connu).
+// LE PLANCHER : le prix mini posé (> 0), sinon null (23 déc., Julien : l'achat + 10 % est RETIRÉ ; un prix posé seul n'a pas d'autre base).
 export function plancherPrix({ prixMini = null, prixAchat = null } = {}) {
   const pm = num(prixMini); if (pm != null && pm > 0) return Math.round(pm * 100) / 100;
-  const a = num(prixAchat); if (a != null && a > 0) return Math.round(a * (1 + PLANCHER_MARGE) * 100) / 100;
   return null;
 }
 

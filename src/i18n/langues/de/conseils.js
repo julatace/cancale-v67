@@ -101,7 +101,7 @@ export default {
   "aidext.offres.q": "Angebote automatisch annehmen",
   "aidext.offres.r": "Standardmäßig aus. Eingeschaltet nimmt es ein Angebot an, das mindestens deinem Mindestpreis entspricht, nach einer zufälligen Wartezeit von 3 bis 20 Min., ein Angebot nach dem anderen. Ohne Mindestpreis wird nichts angenommen.",
   "aidext.baisse.q": "Automatische Preissenkung",
-  "aidext.baisse.r": "Standardmäßig aus, pro Konto eingestellt (−5, −10 oder −15 % nach 7, 14 oder 30 Tagen ohne Verkauf). Nie unter deinem Mindestpreis, sonst unter Einkauf + 10 %; ohne beides keine Senkung.",
+  "aidext.baisse.r": "Standardmäßig aus, pro Konto eingestellt (−5, −10 oder −15 % nach 7, 14 oder 30 Tagen ohne Verkauf). Nie unter deinem Mindestpreis, sonst unter deiner allgemeinen Regel; ohne beides keine Senkung.",
   "aidext.passu.q": "„—“ statt einer Zahl",
   "aidext.passu.r": "„—“ heißt „nicht gelesen“: das Lesen hat nicht geklappt (Tab geschlossen, Sitzung abgelaufen…). Es ist nie null. Der Grund steht daneben; öffne vinted.fr, um neu zu lesen.",
   "aidext.importer.q": "Von einem anderen Tool kommen",

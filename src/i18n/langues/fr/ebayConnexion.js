@@ -70,7 +70,7 @@ export default {
   "ecx.politiques.inactives": "Règles de vente pas activées chez eBay.",
   "ecx.etape.automatismes.titre": "Tes automatismes",
   "ecx.etape.automatismes.phrase": "Tous éteints. Tu choisis lesquels allumer.",
-  "ecx.etape.automatismes.pourquoi": "Chaque automatisme est éteint par défaut et ne passe jamais sous ton plancher (prix mini, sinon achat + 10 %). Allumer demande ta confirmation.",
+  "ecx.etape.automatismes.pourquoi": "Chaque automatisme est éteint par défaut et ne passe jamais sous ton plancher (prix mini, sinon ta règle générale). Allumer demande ta confirmation.",
   "ecx.auto.allume": "Allumé",
   "ecx.auto.eteint": "Éteint",
   "ecx.auto.choisir": "Choisir mes automatismes",

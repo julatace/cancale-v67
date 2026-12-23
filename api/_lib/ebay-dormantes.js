@@ -83,7 +83,7 @@ export function creerDormantesEbay(d) {
     const maj = majorationDe(lv.majoration, refDe(ctx.compte));
     const liste = dormantesDe(toutes, { jours, maintenant: now() }).map((a) => {
       const num = lv.mk === undefined ? '' : numDeAnnonce(a, lv.mk);
-      const pl = num && !pd ? plancherEbay(lv.planchers, num, maj) : null;
+      const pl = num && !pd ? plancherEbay(lv.planchers, num, maj, centimes(a.prix)) : null;
       return { itemId: a.itemId, titre: a.titre, prixC: centimes(a.prix), devise: a.devise || '', num, observateurs: a.observateurs, photo: /^https:\/\/i\.ebayimg\.com\//.test(a.photo || '') ? a.photo : '',
         debut: a.debut, jours: a.jours, vendus: a.vendus, dort: a.dort, raisonDort: a.raisonDort, plancherC: pl ? pl.c : null, url: lienAnnonce(d.marche(), a.itemId) };
     });

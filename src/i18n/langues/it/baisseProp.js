@@ -4,7 +4,7 @@ export default {
     "one": "{n} ribasso proposto",
     "other": "{n} ribassi proposti"
   },
-  "baisseProp.pied": "Mai sotto la tua soglia (prezzo minimo, altrimenti acquisto + 10 %). Niente parte senza il tuo «Sì».",
+  "baisseProp.pied": "Mai sotto la tua soglia (prezzo minimo, altrimenti la tua regola generale). Niente parte senza il tuo «Sì».",
   "baisseProp.autres": {
     "one": "E altri {n}. Mai sotto la tua soglia; niente parte senza il tuo «Sì».",
     "other": "E altri {n}. Mai sotto la tua soglia; niente parte senza il tuo «Sì»."

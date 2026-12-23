@@ -246,7 +246,7 @@ export default {
   "auto.baisse.pct": "Ribasso",
   "auto.baisse.pctPhrase": "Ogni volta, sul prezzo attuale.",
   "auto.baisse.plancher": "Soglia",
-  "auto.baisse.plancherPhrase": "Il prezzo minimo, altrimenti l’acquisto + 10 %; senza nessuno dei due, nessun ribasso.",
+  "auto.baisse.plancherPhrase": "Il prezzo minimo, altrimenti la tua regola generale; senza nessuno dei due, nessun ribasso.",
   "auto.baisse.jours": "Senza vendite da",
   "auto.baisse.joursPhrase": "Il tempo tra due ribassi dello stesso annuncio.",
   "auto.masquer.titre": "Venduta altrove ⇒ nascosta",
