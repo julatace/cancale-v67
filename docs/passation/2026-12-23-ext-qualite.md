@@ -24,10 +24,11 @@ Contrôles :
   (seuil, pas su ⇒ 0, doublon par titre, 429, file Vinted, reprise, effacement, « à confirmer », seuil « petite ») et rouge sur
   le code d'avant (5.779).
 - `scripts/bancs/ext-qualite-app.cjs` — Annonces (Ne plaisent pas replié/ouvert), Photo en double (Garder celle-ci ⇒ l'autre),
-  Tes photos (4 photos fabriquées au canvas : sombre, petite, floue nommées), 390/1512, clair/sombre, captures regardées.
+  Tes photos (4 photos fabriquées au canvas : sombre, petite, floue nommées), 390/1512, clair/sombre : 62 verts, captures regardées.
 - `scripts/bancs/panneau-qualite.cjs` — le vrai panneau (vrm-badge + vrm-ui + vrm-publier) : Ne plaisent pas, Publiée deux
   fois (la suppression de l'AUTRE par le chemin existant), Exporter (rien / en cours / coupé + Reprendre / fait + manques),
-  Tes photos dans la fiche À publier (Publier reste possible), 390/1512, clair/sombre, captures regardées.
+  Tes photos dans la fiche À publier (Publier reste possible), 390/1512, clair/sombre : 68 verts, captures regardées ; sans
+  `qualiteHtml6`/`exportHtml6` (BANC_EXT) ⇒ 40 rouges.
 - `audit-identite`, `audit-qualite-photo`, `audit-traduction`, `audit-coherence`, `audit-quoi-de-neuf`,
   `recopier-gardes-extension --verifie` : verts. Build vert.
 
