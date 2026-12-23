@@ -345,14 +345,15 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const bg2 = sansCommentaires(lire('vinted-sync-extension/background.js'));
   const iAR = bg2.indexOf('function avecRetours(ecouteur) {');
   // (22 déc., train ext 11) Seule exception admise entre les deux : l'état du PANNEAU (`vrm-badge` / `etat`, lecture de
-  // l'extension, rien de la page — 5.746 `offresplan`), que le train ext 9 a posée avant ce contrôle.
-  dit(/async function plateformeDansOffre\(site\) \{[\s\S]{0,400}permisGeste\('plateforme', s, \{ verifier: true \}\)/.test(bg2) && iAR > 0 && /if \(!site\) return brut\(msg, sender, sendResponse\);\s*(?:if \(msg && msg\.from === 'vrm-badge' && msg\.action === 'etat'\) return brut\(msg, sender, sendResponse\);\s*)?plateformeDansOffre\(site\)\.then\(\(d\) => \{\s*if \(d && d\.ok\)/.test(bg2.slice(iAR, iAR + 1400)) && /code: 'offre-plateforme'/.test(bg2.slice(iAR, iAR + 1400)),
+  // l'extension, rien de la page — 5.746 `offresplan`), que le train ext 9 a posée avant ce contrôle ; et (23 déc.) SES
+  // offres et SON paiement (`offresCompte`) : c'est hors offre qu'on paie.
+  dit(/async function plateformeDansOffre\(site\) \{[\s\S]{0,400}permisGeste\('plateforme', s, \{ verifier: true \}\)/.test(bg2) && iAR > 0 && /if \(!site\) return brut\(msg, sender, sendResponse\);\s*(?:if \(msg && msg\.from === 'vrm-badge' && msg\.action === 'etat'\) return brut\(msg, sender, sendResponse\);\s*)?(?:if \(msg && msg\.from === 'vrm-badge' && msg\.action === 'offresCompte'\) return brut\(msg, sender, sendResponse\);\s*)?plateformeDansOffre\(site\)\.then\(\(d\) => \{\s*if \(d && d\.ok\)/.test(bg2.slice(iAR, iAR + 1400)) && /code: 'offre-plateforme'/.test(bg2.slice(iAR, iAR + 1400)),
     'PF4 extension : tout message d’un onglet Leboncoin, Vestiaire ou eBay passe par plateformeDansOffre (hors offre ou pas lue ⇒ réponse calme, rien capté ni fait)');
   let man = {}; try { man = JSON.parse(lire('vinted-sync-extension/manifest.json')); } catch (_) {}
   const avecLigne = (motif, script) => (man.content_scripts || []).some((c) => (c.matches || []).some((m) => m.includes(motif)) && (c.js || []).includes(script) && (c.js || []).includes('vrm-offre-site.js'));
   const vos = lire('vinted-sync-extension/vrm-offre-site.js');
-  dit(avecLigne('leboncoin', 'lbc.js') && avecLigne('vestiairecollective', 'vc-infos.js') && avecLigne('ebay', 'ebay.js') && /action: 'plateformeDansOffre'/.test(vos) && /data-passer-offre/.test(vos) && /CLE_DIT/.test(vos),
-    'PF5 extension : sur Leboncoin, Vestiaire, eBay hors offre, UNE ligne calme et le bouton vers les offres ; « pas su » dit une fois');
+  dit(avecLigne('leboncoin', 'lbc.js') && avecLigne('vestiairecollective', 'vc-infos.js') && !avecLigne('ebay', 'ebay.js') && /if \(\/\(\^\|\\\.\)ebay\\\.\/\.test\(location\.hostname\)\) return;/.test(vos) && /action: 'plateformeDansOffre'/.test(vos) && /data-passer-offre/.test(vos) && /CLE_DIT/.test(vos),
+    'PF5 extension : sur Leboncoin, Vestiaire hors offre, UNE ligne calme et le bouton vers les offres ; « pas su » dit une fois ; sur eBay rien (23 déc. : l’app seule va sur eBay)');
   const tf2 = sansCommentaires(lire('src/tarifs/Tarifs.jsx'));
   const inc3 = sansCommentaires(lire('src/abonnement/offresInclus.js'));
   dit(/\['plateformes', \.\.\.OFFRES_VENDUES\.map\(\(c\) => \(L\[c\]\.plateformes === 'toutes' \? oui : non\)\)\]/.test(tf2) && /\['filigrane', \.\.\.OFFRES_VENDUES/.test(tf2) && /offres\.inclus\.vintedSeul/.test(inc3) && /offres\.inclus\.toutesPlateformes/.test(inc3) && /offres\.inclus\.filigrane/.test(inc3)

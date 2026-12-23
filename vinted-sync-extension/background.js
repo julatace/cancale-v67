@@ -6363,6 +6363,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'prixPartoutSites') { prixPartoutSites(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.432
     if (msg && msg.from === 'vrm-badge' && msg.action === 'prixCarte') { changerPrixCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.783 (ext-accueil) : premiers pas guidés, réponses de chaque article, mode vacances en un clic (natif + pause de VRM).
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'offresCompte') { offresCompteCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'premiersPas') { premiersPasCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'reponsesArticle') { reponsesArticleCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'vacancesVrm') { vacancesVrmCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -42971,6 +42972,8 @@ function avecRetours(ecouteur) {
     // 5.746 (offresplan) : l'état du PANNEAU passe (lecture de l'extension, rien de la page) — il porte l'offre lue
     // (`offrePanneau`) et le panneau montre SA ligne calme à la place des listes (vrm-badge.js `siteHorsOffre`).
     if (msg && msg.from === 'vrm-badge' && msg.action === 'etat') return brut(msg, sender, sendResponse);
+    // (23 déc.) SES offres et SON paiement (`offresCompte`) : de n'importe quel onglet — c'est justement hors offre qu'on paie.
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'offresCompte') return brut(msg, sender, sendResponse);
     plateformeDansOffre(site).then((d) => {
       if (d && d.ok) { const r = brut(msg, sender, sendResponse); if (r !== true) { /* réponse déjà donnée, ou aucune */ } return; }
       // 5.761 (train ext 11) : PAS ENCORE CONNECTÉ à VRM (aucune session, donc aucune offre lisible) ⇒ rien n'est capté ni écrit,
@@ -47109,7 +47112,10 @@ function offreDeReponse(j, at) {
   }
   const cv = j.comptesVinted && typeof j.comptesVinted === 'object' ? j.comptesVinted : null;
   const comptes = cv && entierOuNull(cv.plafond) ? { plafond: cv.plafond, utilises: entierOuNull(cv.utilises) } : null;
-  return { etat: 'lu', plan, quotas, comptes, droits, at };
+  // (23 déc.) Les prix des offres, TELS QUE le serveur les écrit (lus chez Stripe) : le panneau n'en recopie aucun.
+  const of = j.offres && typeof j.offres === 'object' ? j.offres : {};
+  const prix = Object.fromEntries(['extension', 'pro', 'illimite'].map((k) => [k, of[k] && of[k].ouvert === true && typeof of[k].texte === 'string' ? of[k].texte.slice(0, 60) : null]));
+  return { etat: 'lu', plan, quotas, comptes, droits, prix, at };
 }
 let _offreEnVol = null;
 async function offrePanneau(opts = {}) {
@@ -74643,3 +74649,135 @@ async function premiersPasCarte(msg, sender) {
 // La première installation SEULEMENT (une mise à jour ne rouvre jamais le parcours).
 function premiersPasInstalle(d) { if (d && d.reason === 'install') return premiersPasPoser({ aOuvrir: Date.now(), passe: null, fini: null }); return Promise.resolve(null); }
 try { chrome.runtime.onInstalled.addListener((d) => { sansRejet(premiersPasInstalle(d), 'premiers_pas'); }); } catch (_) {}
+
+// ══ (23 déc., Julien, 16 h 05 : « tout doit pouvoir se faire directement depuis l'extension, le paiement, absolument tout »)
+//    SON OFFRE, SON PAIEMENT, DANS L'EXTENSION <offres-extension-regle> ════════════════════════════════════════════════
+//  Les MÊMES routes que l'app (api/compte.js), au nom de SA session VRM (jamais un identifiant écrit ici) :
+//   · lire   : GET ?mode=abonnement — la grille ACTUELLE (prix lus chez Stripe, `offres.*.texte`, annuel, lancement, limites),
+//              SON plan, l'essai, le portail. Rien n'est recopié ici : une offre fermée (prix pas posé) se dit « Bientôt ».
+//   · payer  : POST ?mode=checkout { plan, intervalle, cgv, accesImmediat, langue } — SES deux cases cochées (le serveur les
+//              exige aussi) ; le serveur crée la session Stripe Checkout ; l'extension l'ouvre dans un onglet (adresse de
+//              checkout.stripe.com SEULEMENT). Au retour (la page de VRM `abonnement=merci|annule`), l'extension relit les droits
+//              (jusqu'à voir le plan payé, ou dit « en cours ») et le panneau s'ouvre sur ce qui vient d'être débloqué.
+//   · gerer  : POST ?mode=portail — le portail client Stripe (monter, descendre, résilier, factures), billing.stripe.com seul.
+//   · essai  : POST ?mode=essai-sans-carte { plan } — l'essai sans carte, décidé par le serveur (une fois par compte).
+//   · parrain: POST ?mode=parrainage { action: 'rattacher', code } — un code de parrain, avant de payer.
+//  Les portes des gestes restent celles du SERVEUR (`permisGeste`, `offrePanneau().droits`) : rien ne s'ouvre ici sur un clic.
+const OFFRES_PAYANTES_EXT = ['extension', 'pro', 'illimite'];
+const PAIEMENT_EN_COURS = 'vrmPaiementEnCours', PAIEMENT_RETOUR = 'vrmPaiementRetour';
+const RE_CHECKOUT_STRIPE = /^https:\/\/checkout\.stripe\.com\/[A-Za-z0-9_\-/#%?=&.]+$/;
+const RE_PORTAIL_STRIPE = /^https:\/\/billing\.stripe\.com\/[A-Za-z0-9_\-/#%?=&.]+$/;
+async function routeCompteVrm(mode, methode, corps) {
+  const s = await loadSession().catch(() => null);
+  if (!s || !s.user_id || !s.access_token) return { ok: false, code: 'pas-connecte' };
+  let r = null, j = null;
+  try {
+    r = await fetch(`https://vrm.center/api/compte?mode=${encodeURIComponent(mode)}`, { method: methode, cache: 'no-store',
+      headers: Object.assign({ Authorization: `Bearer ${s.access_token}` }, corps ? { 'Content-Type': 'application/json' } : {}),
+      body: corps ? JSON.stringify(corps) : undefined, signal: signalDelai(20000) });
+    j = await r.json().catch(() => null);
+  } catch (_) { return { ok: false, code: 'reseau' }; }
+  return { ok: !!(r && r.ok), status: r ? r.status : 0, j: j && typeof j === 'object' ? j : {}, owner: String(s.user_id) };
+}
+// La grille, ce que le panneau dessine : chaque offre, ouverte ou « Bientôt », son prix TEL QUE le serveur l'écrit.
+function grilleDe(j) {
+  const o = (j && j.offres) || {};
+  const lim = (j && j.limites) || {};
+  const une = (id) => { const x = o[id] || {}; const an = x.annuel || {}; return { id, ouvert: x.ouvert === true, texte: x.ouvert === true && typeof x.texte === 'string' ? x.texte : null,
+    annuel: { ouvert: an.ouvert === true, texte: an.ouvert === true && typeof an.texte === 'string' ? an.texte : null, moisOfferts: Number.isInteger(an.moisOfferts) ? an.moisOfferts : null }, limites: lim[id] || null }; };
+  return { gratuit: { id: 'gratuit', ouvert: true, texte: null, limites: lim.gratuit || null }, extension: une('extension'), pro: une('pro'), illimite: une('illimite') };
+}
+async function offresCompteLire() {
+  const r = await routeCompteVrm('abonnement', 'GET', null);
+  if (r.code === 'pas-connecte') return { ok: true, connecte: false };
+  if (!r.ok) return { ok: false, code: r.code || 'serveur', status: r.status };
+  const j = r.j;
+  let retour = null;
+  try { const v = (await chrome.storage.local.get(PAIEMENT_RETOUR))[PAIEMENT_RETOUR]; if (v && v.owner === r.owner && Date.now() - Number(v.at) < 30 * 60000) retour = { etat: v.etat, plan: v.plan || null, vu: v.vu || null }; } catch (_) {}
+  return { ok: true, connecte: true, plan: typeof j.plan === 'string' ? j.plan : null, actif: j.actif === true, statut: j.statut || null, finPeriode: j.finPeriode || null,
+    annuleFinPeriode: j.annuleFinPeriode === true, peutGerer: j.peutGerer === true, proprietaire: j.proprietaire === true, configure: j.configure === true,
+    paiementOuvert: j.configure === true && j.mentionsCompletes === true && j.prixConforme !== false,
+    essaiDispo: j.essaiDispo === true, essaiJours: Number.isInteger(j.essaiJours) ? j.essaiJours : null, essai: j.essaiServeur || null, finEssai: j.finEssai || null,
+    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, retour };
+}
+async function offresCompteCarte(msg) {
+  const quoi = String((msg && msg.quoi) || 'lire');
+  if (quoi === 'lire') return offresCompteLire();
+  if (quoi === 'retour') {
+    const ss = await loadSession().catch(() => null);
+    let v = null; try { v = (await chrome.storage.local.get(PAIEMENT_RETOUR))[PAIEMENT_RETOUR] || null; } catch (_) {}
+    return { ok: true, retour: v && ss && String(ss.user_id || '') === String(v.owner || '') && Date.now() - Number(v.at) < 30 * 60000 ? { etat: v.etat, plan: v.plan || null, vu: v.vu || null } : null };
+  }
+  if (quoi === 'retourVu') { try { await chrome.storage.local.remove(PAIEMENT_RETOUR); } catch (_) {} return { ok: true }; }
+  if (quoi === 'payer') {
+    const plan = String((msg && msg.plan) || ''), intervalle = msg && msg.intervalle === 'annuel' ? 'annuel' : 'mensuel';
+    if (!OFFRES_PAYANTES_EXT.includes(plan)) return { ok: false, code: 'plan' };
+    // SES deux cases, cochées par lui : sans elles rien ne part (le serveur le refuse aussi).
+    if (msg.cgv !== true || msg.accesImmediat !== true) return { ok: false, code: 'cases' };
+    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, langue: langueCompte() });
+    if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
+    const url = String((r.j && r.j.url) || '');
+    if (!r.ok || !RE_CHECKOUT_STRIPE.test(url)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
+    try { await chrome.storage.local.set({ [PAIEMENT_EN_COURS]: { owner: r.owner, plan, intervalle, at: Date.now() } }); await chrome.storage.local.remove(PAIEMENT_RETOUR); } catch (_) {}
+    try { await chrome.tabs.create({ url, active: true }); } catch (_) { return { ok: false, code: 'onglet' }; }
+    return { ok: true, ouvert: 'checkout' };
+  }
+  if (quoi === 'gerer') {
+    const r = await routeCompteVrm('portail', 'POST', msg && msg.flux === 'formule' ? { flux: 'formule' } : {});
+    const url = String((r.j && r.j.url) || '');
+    if (!r.ok || !RE_PORTAIL_STRIPE.test(url)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
+    try { await chrome.tabs.create({ url, active: true }); } catch (_) { return { ok: false, code: 'onglet' }; }
+    try { await chrome.storage.local.set({ [PAIEMENT_EN_COURS]: { owner: r.owner, plan: null, portail: true, at: Date.now() } }); } catch (_) {}
+    return { ok: true, ouvert: 'portail' };
+  }
+  if (quoi === 'essai') {
+    const plan = String((msg && msg.plan) || 'pro');
+    if (msg.confirme !== true) return { ok: false, code: 'confirme' };
+    const r = await routeCompteVrm('essai-sans-carte', 'POST', { plan });
+    if (!r.ok) return { ok: false, code: (r.j && (r.j.raison || r.j.erreur)) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
+    await oublierOffrePanneau(); _tiersOffreMemo = null;
+    const o = await offrePanneau({ frais: true }).catch(() => null);
+    try { await chrome.storage.local.set({ [PAIEMENT_RETOUR]: { owner: r.owner, etat: 'essai', plan, vu: o && o.etat === 'lu' ? o.plan : null, at: Date.now() } }); } catch (_) {}
+    return { ok: true, essai: true, plan: o && o.etat === 'lu' ? o.plan : null };
+  }
+  if (quoi === 'parrain') {
+    const code = String((msg && msg.code) || '').trim();
+    if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) return { ok: false, code: 'forme' };
+    const r = await routeCompteVrm('parrainage', 'POST', { action: 'rattacher', code });
+    if (!r.ok || !(r.j && r.j.ok)) return { ok: false, code: (r.j && (r.j.raison || r.j.erreur)) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
+    return { ok: true };
+  }
+  return { ok: false, code: 'quoi' };
+}
+// LE RETOUR DE STRIPE : la page de VRM `abonnement=merci` (ou `annule`) dans un onglet, un paiement en cours de CE compte ⇒
+// les droits sont relus (le webhook de Stripe peut arriver quelques secondes après) jusqu'à voir le plan payé, 6 fois au plus.
+async function paiementRetour(url) {
+  const m = /^https:\/\/vrm\.center\/\?[^#]*\babonnement=(merci|annule)\b/.exec(String(url || ''));
+  const portailFini = !m && /^https:\/\/vrm\.center\/\?[^#]*\bvue=abonnement\b/.test(String(url || ''));
+  if (!m && !portailFini) return null;
+  let enCours = null;
+  try { enCours = (await chrome.storage.local.get(PAIEMENT_EN_COURS))[PAIEMENT_EN_COURS] || null; } catch (_) { enCours = null; }
+  if (!enCours || Date.now() - Number(enCours.at) > 2 * 3600000) return null;
+  if (portailFini && !enCours.portail) return null;
+  const s = await loadSession().catch(() => null);
+  if (!s || String(s.user_id || '') !== String(enCours.owner || '')) return null;
+  try { await chrome.storage.local.remove(PAIEMENT_EN_COURS); } catch (_) {}
+  _tiersOffreMemo = null;   // Kops, CRM… : la règle de l'offre est relue tout de suite (monter OU descendre)
+  // Retour du portail (monter, descendre, résilier) : les droits sont relus ; le panneau suit le serveur, sans rien annoncer.
+  if (portailFini) { await oublierOffrePanneau(); await offrePanneau({ frais: true }).catch(() => null); return 'portail'; }
+  if (m[1] === 'annule') { try { await chrome.storage.local.set({ [PAIEMENT_RETOUR]: { owner: enCours.owner, etat: 'annule', plan: enCours.plan, at: Date.now() } }); } catch (_) {} return 'annule'; }
+  let vu = null;
+  for (let i = 0; i < 6; i++) {
+    await oublierOffrePanneau();
+    const o = await offrePanneau({ frais: true }).catch(() => null);
+    vu = o && o.etat === 'lu' ? o.plan : null;
+    if (vu && (!enCours.plan || vu === enCours.plan)) break;
+    await new Promise((ok) => setTimeout(ok, PAIEMENT_RELIRE_MS));
+  }
+  const etat = enCours.plan && vu === enCours.plan ? 'debloque' : 'en-cours';
+  try { await chrome.storage.local.set({ [PAIEMENT_RETOUR]: { owner: enCours.owner, etat, plan: enCours.plan, vu, at: Date.now() } }); } catch (_) {}
+  return etat;
+}
+let PAIEMENT_RELIRE_MS = 3000;
+try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { const u = String((info && info.url) || (tab && tab.url) || ''); if (/^https:\/\/vrm\.center\/\?[^#]*\b(?:abonnement=(?:merci|annule)|vue=abonnement)\b/.test(u)) sansRejet(paiementRetour(u), 'paiement_retour'); }); } catch (_) {}
+// </offres-extension-regle>
