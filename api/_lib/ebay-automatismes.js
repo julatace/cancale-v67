@@ -11,7 +11,7 @@
 //   · chaque moteur est ÉTEINT par défaut ; l'allumer exige SA confirmation (la route la vérifie) ;
 //   · L'IDENTITÉ d'une annonce = SON SKU `VRM-{n°}` lu chez eBay (traduit par la numérotation 013) ; sans SKU,
 //     rien (§5 : jamais un titre) ;
-//   · LE PLANCHER (prix mini, sinon achat + 10 %, remonté de la majoration eBay) n'est JAMAIS franchi ; sans
+//   · LE PLANCHER (prix mini, sinon ta règle générale, remonté de la majoration eBay) n'est JAMAIS franchi ; sans
 //     plancher, ou publication de plus de 72 h, RIEN ;
 //   · LE PRIX VU : l'annonce est RELUE chez eBay (GetItem) avant tout geste — prix différent de la liste, autre
 //     devise, variantes, terminée ⇒ rien ; après le geste, relue encore : « fait » seulement si eBay tient le prix ;

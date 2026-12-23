@@ -34,7 +34,7 @@ function centimesPoses(v) {
   return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null;
 }
 // Le plancher en centimes : le prix mini (`fiche.min`), sinon SA règle générale (`sans` = { prixC, regle } :
-// `sansPrixMini`, src/plancherPrix.js), sinon null — et null veut dire : aucune baisse. (23 déc., Julien) L'achat + 10 %
+// `sansPrixMini`, src/plancherPrix.js), sinon null — et null veut dire : aucune baisse. (23 déc., Julien) L'ta règle générale
 // est RETIRÉ : un second argument sans `regle` (l'ancienne table des achats par N°) ne donne AUCUN plancher.
 function plancherBaisse(fiche, sans) {
   const f = fiche && typeof fiche === 'object' ? fiche : {};

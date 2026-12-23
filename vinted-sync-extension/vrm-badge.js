@@ -4916,7 +4916,7 @@ function vrmVerifVisible(sel) {
   let geste6 = null, geste6Etat = null, geste6EnVol = false, offreConf = null, offreEtat = null, offreContre = {};
   const euroTxt = (n) => (Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   // Le plancher montré (la règle du fond le revérifie) : le prix mini, sinon ta règle générale, sinon « pas su ».
-  const plancher6 = (x) => (Number(x.mini) > 0 ? { v: Number(x.mini), de: 'mini' } : null);   // (23 déc.) ta règle générale est RETIRÉ ; la règle générale, le fond la calcule
+  const plancher6 = (x) => (Number(x.mini) > 0 ? { v: Number(x.mini), de: 'mini' } : null);   // (23 déc.) l'achat + 10 % est RETIRÉ ; la règle générale, le fond la calcule
   // 5.437 (`prixminipublier`) : le prix minimum demandé AVANT de publier — proposition lue au fond (lecture seule), SES
   //    réponses rangées à côté du N° (`prixMiniCarte` · `poser`) AVANT le lancement ; une écriture ratée ⇒ rien ne part.
   const PM6 = U.PRIX_MINI;

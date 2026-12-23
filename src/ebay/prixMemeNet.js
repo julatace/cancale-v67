@@ -22,7 +22,7 @@
 //    `VerifyAddFixedPriceItem` (Trading) ne rendent que les frais de MISE EN LIGNE (le frais final se calcule à la
 //    vente). C'est pourquoi la source 1 lit les frais RÉELLEMENT pris sur ses ventes passées.
 //  · Le prix proposé = le plus petit prix qui laisse ≥ net Vinted, arrondi à l'euro AU-DESSUS, et JAMAIS sous son
-//    plancher (prix mini, sinon achat + 10 %, `gardePlancher` de src/gardePrix.js) : sous le plancher ⇒ le plancher.
+//    plancher (prix mini, sinon ta règle générale, `gardePlancher` de src/gardePrix.js) : sous le plancher ⇒ le plancher.
 //  · Le port est payé par l'ACHETEUR (§2.8) : jamais compté, jamais « livraison gratuite ».
 //  · C'est une PROPOSITION : rien n'est écrit dans le champ sans SON toucher « Utiliser ».
 // Module PUR. Exécuté par scripts/audit-ebay-prix-meme-net.cjs (mutations comprises).
@@ -105,7 +105,7 @@ export function prixMemeNet({ prixVinted, modele, mini = null, achat = null, pla
   };
 }
 
-// Le plancher : `{ c, de }` déjà calculé (planchers publiés), sinon prix mini / achat + 10 % (`gardePlancher`), sinon null.
+// Le plancher : `{ c, de }` déjà calculé (planchers publiés), sinon prix mini / ta règle générale (`gardePlancher`), sinon null.
 export function plancherDe({ plancher = undefined, mini = null, achat = null } = {}) {
   if (plancher && Number.isInteger(plancher.c) && plancher.c > 0) return { c: plancher.c, de: plancher.de || 'mini' };
   return gardePlancher(centimesDe(mini), centimesDe(achat));
@@ -123,7 +123,7 @@ export function plancherDe({ plancher = undefined, mini = null, achat = null } =
 // Ancienne forme (pas de `modes`) : un + x % posé ⇒ 'pct' (son choix), sinon 'meme' pas encore demandé.
 // `frais[ref]` : la part des frais LUE sur ses commandes de CE compte, PUBLIÉE par l'app pour la publication
 // automatique (le serveur consomme, ne recalcule pas, §5) ; plus vieille que FRAIS_AGE_MAX_MS ⇒ « pas su ».
-// Les quatre choix respectent le plancher (prix mini, sinon achat + 10 %).
+// Les quatre choix respectent le plancher (prix mini, sinon ta règle générale).
 export const CHOIX_PRIX = Object.freeze(['meme', 'net', 'pct', 'choisir']);
 export const CHOIX_PRIX_DEFAUT = 'meme';
 export const PCT_CHOIX = Object.freeze([5, 8, 10, 12, 15]);   // = MAJORATION_PCT sans le 0 (src/ebay/automatismes.js)

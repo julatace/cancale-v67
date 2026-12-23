@@ -7,7 +7,7 @@
 //     champ, 20 par page (§4.4 : jamais `select=data`) ;
 //   · le N° et le plancher d'une annonce viennent de SA fiche, par IDENTITÉ (l'identifiant de l'annonce Vinted ; la fiche
 //     d'un autre compte n'est jamais prise) — jamais par le titre (§5) ;
-//   · le plancher : le prix mini, sinon l'achat + 10 % (src/reglesAuto.js `plancherBaisse`, la même règle que la baisse
+//   · le plancher : le prix mini, sinon ta règle générale (src/reglesAuto.js `plancherBaisse`, la même règle que la baisse
 //     par règle) ; un prix voulu SOUS le plancher n'est pas proposé (il le dit) ; aucune hausse (§3).
 // Exécuté par scripts/audit-a-distance.cjs (section O).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -134,7 +134,7 @@ export function filAutreDe(messages) {
 }
 
 // ── Changer le prix : ce que la feuille accepte ─────────────────────────────
-// { ok, c } ou { raison } — 'illisible' · 'hausse' (≥ le prix vu) · 'plancher' (sous le prix mini / l'achat + 10 %) · 'minimum' (< 1 €).
+// { ok, c } ou { raison } — 'illisible' · 'hausse' (≥ le prix vu) · 'plancher' (sous le prix mini / ta règle générale) · 'minimum' (< 1 €).
 export function prixVoulu(saisie, { prix, plancher = null } = {}) {
   const t = String(saisie == null ? '' : saisie).replace(/\s|€/g, '').replace(',', '.');
   const v = Number(t);

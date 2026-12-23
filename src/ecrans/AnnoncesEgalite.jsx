@@ -106,7 +106,7 @@ const ACTIONS = [
   { cle: 'versBrouillon', libelle: 'egalite.action.versBrouillon', icone: 'archive', etats: ['enligne'], robot: true },
   { cle: 'enLigne', libelle: 'egalite.action.enLigne', icone: 'play', etats: ['brouillon'], robot: true },
   // (17 déc., actions-groupees) « Baisser » : la feuille des actions groupées (src/agir/ActionsGroupees.jsx) — −x % ou −x €, sur
-  // Vinted, Leboncoin et Vestiaire (la file `prix`), le PLANCHER jamais franchi (prix mini, sinon achat + 10 % ; sans ⇒ sauté, dit).
+  // Vinted, Leboncoin et Vestiaire (la file `prix`), le PLANCHER jamais franchi (prix mini, sinon ta règle générale ; sans ⇒ sauté, dit).
   { cle: 'baisser', libelle: 'egalite.action.baisser', icone: 'tag', etats: ['enligne'], courante: true, tousSites: true, sites: ['vinted', 'leboncoin', 'vestiaire'] },
   // (17 déc., actions-groupees) « Masquer / Démasquer » (Vinted, la file `masquer` / `afficher`), réversible.
   { cle: 'masquer', libelle: 'ag.action.masquer', icone: 'eyeOff', etats: ['enligne', 'masquee'], groupe: true },
@@ -857,7 +857,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const perduesEb = (() => { try { return load('vinted_pairs_lost', {}); } catch (_) { return null; } })();
   if (_EB) actions.push(..._EB.actionsEbay({ tr, perdues: perduesEb }));
   // (28 nov., lot sneakers-cote) « Modifier en masse » : la sélection (tous sites) ouvre la feuille Sneakers · En masse, déjà cochée ;
-  // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / achat + 10 %) ⇒ SON « Appliquer » (src/sneakers/masse.js).
+  // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / ta règle générale) ⇒ SON « Appliquer » (src/sneakers/masse.js).
   // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
   if (vendReel() === 'sneakers') actions.push({ cle: 'masse', libelle: tr('snk.action.masse'), icone: 'grid', phrase: tr('snk.action.massePhrase'),
     pour: (a) => a.annonces.some((x) => x.etat === 'enligne'),

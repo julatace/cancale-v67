@@ -5,7 +5,7 @@
 // récapitulatif, ligne par ligne, puis SON « Appliquer ».
 //
 // ⚠️ LE PLANCHER (CLAUDE.md §3, la règle de `src/reglesAuto.js`) : le prix mini posé sur l'annonce, sinon le prix
-//    d'achat + 10 % ; un prix visé sous le plancher n'est JAMAIS envoyé (« sous le plancher », dit). Sans plancher
+//    d'ta règle générale ; un prix visé sous le plancher n'est JAMAIS envoyé (« sous le plancher », dit). Sans plancher
 //    connu, la ligne n'est envoyée que s'il coche « aussi celles sans plancher » dans le récapitulatif.
 // ⚠️ QUI EXÉCUTE (décision de Julien du 20 nov., `src/actionsExtension.js`, `audit-actions-app`) :
 //    · eBay : l'API (la route `revise` existante, confirmée, au prix VU — `envoisPrix(...).ebay`, src/prixPartout.js) ;

@@ -9,7 +9,7 @@
 //   2. Sinon, SON prix d'achat relié × SA marge cible (réglage, 1,5 × par défaut, Réglages → Mise en ligne). Source 'marge'.
 //   3. Sinon, l'ESTIMATION de l'IA (photos + texte : marque, modèle, état) — marquée « à vérifier », et JAMAIS assez seule pour
 //      une publication autonome (`autonome: false`). Source 'ia'. (La source n'est jamais montrée comme « IA de Chrome / en ligne ».)
-//   Dans TOUS les cas : jamais sous le PLANCHER (prix mini posé, sinon achat + 10 %). Aucune recherche sur le web ni chez les
+//   Dans TOUS les cas : jamais sous le PLANCHER (prix mini posé, sinon ta règle générale). Aucune recherche sur le web ni chez les
 //   autres vendeurs (refusé). « Pas su » ⇒ aucun prix (jamais 0).
 // Exécuté par scripts/audit-annonce-autonome.cjs (section C, mutations comprises) et scripts/audit-publier-seul.cjs.
 // ════════════════════════════════════════════════════════════════════════

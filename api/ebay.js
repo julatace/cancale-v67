@@ -1687,7 +1687,7 @@ async function handleOffre(b, ctx) {
   const jg = jugerOffre(lireItemRelance(g.xml), { listingId, prixVu: b.prixVu, remise }, { devise: marcheCourant().devise });
   if (!jg.ok) return { status: jg.status, body: jg.body };
   // ⚠️ (10 déc., Julien : « pareil pour eBay » — les messages et offres aux intéressés) LE PLANCHER : l'offre ne passe JAMAIS sous
-  //    son prix mini, sinon son prix d'achat + 10 % (la publication `vrm_planchers_ebay`, la même règle que la baisse par règle et le
+  //    son prix mini, sinon son ta règle générale (la publication `vrm_planchers_ebay`, la même règle que la baisse par règle et le
   //    code promo, majoration eBay comprise). Plancher pas relu (publication périmée, numérotation illisible) ⇒ rien ne part ;
   //    aucun plancher posé pour ce N° (ni prix mini ni achat) ⇒ l'offre part au % qu'il a choisi (comme les favoris Vinted).
   const pl = await plancherOffre(listingId, ctx);
@@ -2422,7 +2422,7 @@ const vacancesEbay=creerVacancesEbay({lireDonnee,modifierDonnee,
 const dormantesEbay=creerDormantesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,fetcher:fetchEbay,marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx)});
 // (9 déc., lot ebay-plus) api/_lib/ebay-plus.js. Le code promo relit SES annonces en ligne chez eBay avec leur
-// plancher (la lecture des automatismes : prix vu, prix mini sinon achat + 10 %, majoration) — jamais sous le plancher.
+// plancher (la lecture des automatismes : prix vu, prix mini sinon ta règle générale, majoration) — jamais sous le plancher.
 const ebayPlus=creerEbayPlus({accessToken:jetonDe,jetonApplicationScope,tradingCall,apiOrigin:EBAY_API,marche:()=>marcheCourant(),
   lireAnnoncesPlancher:async(ctx)=>{const r=await automatismesEbay.lire({annonces:true},ctx);const x=r&&r.body;if(!x||!x.ok)return undefined;
     if(!Array.isArray(x.annonces))return {annonces:null,raison:x.raisonAnnonces||'pas-lu'};
@@ -2435,7 +2435,7 @@ const reglagesVente=creerReglagesVente({lireReglageVendeur,accessToken,fetcher:f
 // échanger) : elle sort aussitôt des colis à faire, sans attendre la synchro.
 // (11 nov., ebay-complet) Les REMISES (période, quantité) posées et retirées sur SON clic.
 // (9 déc., lot ebay-europe) LE PLANCHER DE CHAQUE ANNONCE EN LIGNE, relue chez eBay (prix, devise, SKU ⇒ N°) : la règle
-// `plancherEbay` (prix mini, sinon achat + 10 %, + la majoration eBay) — une remise ne passe jamais dessous. undefined = pas su.
+// `plancherEbay` (prix mini, sinon ta règle générale, + la majoration eBay) — une remise ne passe jamais dessous. undefined = pas su.
 async function planchersEnLigne(ctx, token) {
   const [l, lv] = await Promise.all([listeVendeur(token), lectureVendeur({ owner: ctx.owner, lireReglageVendeur })]);
   if (!l.ok || !l.complet || lv.mk === undefined || lv.planchers === undefined) return undefined;
@@ -2452,7 +2452,7 @@ async function planchersEnLigne(ctx, token) {
   return m;
 }
 // (9 déc., lot ebay-marketing) Chaque annonce rangée vient AVEC son prix, sa devise, son N° (SKU `VRM-{n°}` traduit par
-// la numérotation 013) et SON plancher (prix mini, sinon achat + 10 %, remonté de la majoration eBay — publié par
+// la numérotation 013) et SON plancher (prix mini, sinon ta règle générale, remonté de la majoration eBay — publié par
 // l'app, `vrm_planchers_ebay`) : `plancher` undefined = pas su (publication absente ou périmée) ⇒ l'article est écarté.
 const remisesEbay=creerRemisesEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,lirePlanchers:planchersEnLigne,devise:()=>'EUR',   // le plancher est en euros : une annonce dans une autre devise est écartée, jamais convertie
   lireAnnonces:async(ctx)=>{const [d,lv]=await Promise.all([lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner),lectureVendeur({owner:ctx.owner,lireReglageVendeur})]);if(d===undefined)return undefined;

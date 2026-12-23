@@ -6,7 +6,7 @@
 //   · Acheteurs à risque : ses exigences OFFICIELLES d'eBay (pays, impayés) ; « pas su » ⇒ aucun bouton ;
 //   · Retours : aucun / 14 / 30 j, qui paie le renvoi ⇒ « Appliquer à mes N annonces » (N lu en entier, confirmé) ;
 //   · Enchères : une annonce à prix fixe ⇒ enchère, départ et réserve jamais sous le plancher (prix mini, sinon
-//     achat + 10 %), durée, fin à SON heure (20 h proposé), frais lus AVANT, lancement confirmé.
+//     ta règle générale), durée, fin à SON heure (20 h proposé), frais lus AVANT, lancement confirmé.
 // §2.8 : VRM n'achète aucune étiquette, ne pose jamais « livraison gratuite ». Textes : tr() (evente.*).
 // ════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
@@ -39,7 +39,7 @@ export default function ReglagesVenteEbay({ compte = 'principal', headers, confi
   }, [compte, headers]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setEtat(undefined); lire(); }, [lire]);
 
-  // Le plancher que l'app recalcule (sa fiche : prix mini, sinon achat + 10 %, + la majoration eBay). La route prend le plus haut.
+  // Le plancher que l'app recalcule (sa fiche : prix mini, sinon ta règle générale, + la majoration eBay). La route prend le plus haut.
   const plancherApp = useMemo(() => {
     if (!load) return () => null;
     try {

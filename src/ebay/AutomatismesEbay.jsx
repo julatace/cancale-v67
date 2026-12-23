@@ -11,7 +11,7 @@
 //   · Vendre un similaire (balayer une annonce ⇒ un brouillon prérempli, sans N° : il choisit la paire) ;
 //   · Ce qui a été fait en son nom (le journal) et « Lancer maintenant ».
 //   · (9 déc.) Message après la vente (src/ebay/MessageApresVente.jsx : le moteur `apresVente` du CRM, SON texte).
-// Le plancher (prix mini, sinon achat + 10 %) n'est JAMAIS franchi ; sans plancher, rien. Tout passe par la route
+// Le plancher (prix mini, sinon ta règle générale) n'est JAMAIS franchi ; sans plancher, rien. Tout passe par la route
 // `api/ebay.js` (autolire · autoregler · autolancer · masse · similaire) ; les règles : src/ebay/automatismes.js.
 // Tout texte par tr() (eauto.*).
 // ════════════════════════════════════════════════════════════════════════════

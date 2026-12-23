@@ -25100,7 +25100,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 {/* (22 déc., ia-reponses-22dec) La réponse proposée (IA de Chrome sinon modèle, filtrée ; l'envoi reste le champ ci-dessous). */}
                 {openConv.conversation?.allow_reply===false ? null : (()=>{ const itP = openConv.conversation?.transaction?.item_id; const annP = itP!=null ? annonceParId.get(String(itP)) : null;
                   const pP = annP && annP.price!=null && annP.price!=='' ? Number(annP.price && typeof annP.price==='object' ? annP.price.amount : annP.price) : null;
-                  // (revue du 22 déc.) UN plancher, celui de la garde : prix mini, sinon achat + 10 % (plancherDe) ; les offres DÉJÀ faites
+                  // (revue du 22 déc.) UN plancher, celui de la garde : prix mini, sinon ta règle générale (plancherDe) ; les offres DÉJÀ faites
                   // au fil (les siennes, officielles) : jamais une offre plus haute ; le drapeau lot de la transaction.
                   const plP = itP!=null ? plancherDe(numeros[String(itP)]||{}, buyByNum) : null;
                   const dejaP = (openConv.messages||[]).filter((m)=>m && m.kind==='offer' && m.offre && m.offre.sens==='envoyee' && Number(m.offre.montant) > 0).map((m)=>Math.round(Number(m.offre.montant)*100));
@@ -31417,7 +31417,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const marge = (it.price!=null && achat!=null && !isNaN(achat)) ? Math.round(Number(it.price) - achat - boost) : null;
             const ailleurs = lbcAussi.has(String(it.id));
             // (12 nov., Julien : « pas abusif ») Le conseil MESURÉ (src/conseilPrix.js, la même carte que
-            // le repricing) : 30 j en ligne, −10 % au plus, 14 j entre deux, jamais sous l'achat + 10 %.
+            // le repricing) : 30 j en ligne, −10 % au plus, 14 j entre deux, jamais sous ta règle générale.
             const conseil = soldBord ? null : conseilsPrix.get(String(it.id)) || null;
             const sugg = conseil ? conseil.sugg : null;
             // (29 oct., Julien : « augmente la taille des photos ; l'état plus

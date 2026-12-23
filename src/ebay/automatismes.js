@@ -17,7 +17,7 @@
 //        clic — le chemin `revise` / `terminerannonce` d'api/ebay.js, ligne par ligne.
 // Chacun est ÉTEINT par défaut, réglé par compte eBay (page eBay › Automatismes), plafonné, journalisé.
 //
-// LE PLANCHER (jamais franchi) : le prix mini posé à côté du N°, sinon l'achat + 10 % ; ni l'un ni l'autre ⇒ AUCUN
+// LE PLANCHER (jamais franchi) : le prix mini posé à côté du N°, sinon ta règle générale ; ni l'un ni l'autre ⇒ AUCUN
 // geste automatique sur cette annonce. Il est PUBLIÉ par l'app (`vrm_planchers_ebay`, synchronisé, §11 : un
 // propriétaire, des lecteurs) par N° (cleNum) — le serveur ne le recalcule jamais. L'annonce eBay désigne son N°
 // par son SKU `VRM-{n°}` lu chez eBay (traduit par la numérotation 013) : jamais un titre (§5).
@@ -153,7 +153,7 @@ export function prixMajore(prix, pct) {
 // « Publier sur… ») : SEULEMENT pour eBay (les autres sites gardent leur prix), sur SON réglage par compte. Rend
 // { prix, base, pct } (euros) — `pct` 0 ⇒ le prix tel quel — ou null (prix illisible). Le prix ajusté n'est jamais
 // SOUS la base (arrondi à l'euro supérieur) : un plancher que la base respecte reste respecté ; la règle du plancher
-// (`plancherBaisse` : prix mini, sinon achat + 10 %) n'est pas touchée.
+// (`plancherBaisse` : prix mini, sinon ta règle générale) n'est pas touchée.
 export function prixEbayAjuste(base, pct) {
   const b = Number(String(base == null ? '' : base).replace(',', '.'));
   if (!(Number.isFinite(b) && b > 0 && b < 100000)) return null;
@@ -256,7 +256,7 @@ export const ETATS_JOURNAL = Object.freeze(['fait', 'incertain', 'refuse', 'saut
 // ── E7 (4 déc., chantier F1 « offres acceptées seules ») : LE SEUIL NATIF D'eBAY = SON PRIX MINI ──────────────────
 // Allumé (Réglages → Offres acceptées seules, SA confirmation « une offre acceptée vend la paire »), le passage pose
 // `BestOfferAutoAcceptPrice` = le prix mini du N° (SKU `VRM-{n°}`), remonté de la majoration eBay comme le plancher :
-// c'est eBAY qui accepte (§3), VRM n'appelle aucune route d'acceptation. PAS DE PRIX MINI ⇒ RIEN (l'achat + 10 % ne
+// c'est eBAY qui accepte (§3), VRM n'appelle aucune route d'acceptation. PAS DE PRIX MINI ⇒ RIEN (ta règle générale ne
 // fait jamais accepter). Une règle posée par SON clic (autre montant, pas posée par VRM) n'est JAMAIS remplacée.
 // Éteint (ou le prix mini retiré) : la règle que VRM a posée est RETIRÉE, seulement si eBay montre encore SON montant.
 // Le seuil voulu d'un N° (centimes) : null sans prix mini.

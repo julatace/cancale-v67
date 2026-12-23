@@ -8,7 +8,7 @@
 // par l'extension sous TOUTES ses gardes — plafond horaire, réserve, une requête à la fois, compte de l'onglet, pause
 // 403/429, arrêt au captcha).
 //
-// LE PLANCHER (CLAUDE.md §3 « Baisse de prix par règle ») n'est JAMAIS franchi : le prix mini, sinon l'achat + 10 %
+// LE PLANCHER (CLAUDE.md §3 « Baisse de prix par règle ») n'est JAMAIS franchi : le prix mini, sinon ta règle générale
 // (`plancherBaisse`, la MÊME règle que la baisse automatique, src/reglesAuto.js) ; ni l'un ni l'autre ⇒ l'article est
 // SAUTÉ et dit (« Sans plancher »), jamais baissé. Une baisse qui passerait dessous est REMONTÉE au plancher (dit).
 // Une baisse seulement (jamais une hausse par la file) ; jamais sous 1 €.

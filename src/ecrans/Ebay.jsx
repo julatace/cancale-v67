@@ -5839,7 +5839,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   );
   // ⚠️ (10 déc., Julien : « pareil pour eBay » — les offres aux personnes intéressées) LA PARTIE « INTÉRESSÉS » de l'onglet eBay :
   // les annonces pour lesquelles eBay a quelqu'un à qui envoyer une offre (Negotiation API `find_eligible_items` — eBay choisit qui,
-  // VRM ne nomme personne, §3), chacune avec SON plancher (prix mini, sinon achat + 10 % : « jusqu'à N % ») ; « Faire une offre »
+  // VRM ne nomme personne, §3), chacune avec SON plancher (prix mini, sinon ta règle générale : « jusqu'à N % ») ; « Faire une offre »
   // ouvre la feuille en quatre temps (choisir · remise et message · vérifier · envoyer), SON clic seul, le résultat par annonce.
   // Le serveur rejoue chaque garde (prix vu relu, une offre par annonce en 48 h, plancher : api/ebay.js `handleOffre`).
   if (partie === 'interesses') {
@@ -6190,7 +6190,7 @@ function EbayRemises({ compte = 'principal' }) {
     if (!ids.length) { setMsg(tr('ebay.remise.aucune')); return; }
     const corps = { action: 'poserremise', type, listingIds: ids, debut: new Date(Date.now() + 60000).toISOString(), fin: new Date(fin).toISOString(), ...(type === 'periode' ? { remise: Number(remise) } : { paliers: paliers.filter((x) => String(x).trim()).map(Number) }), ...corpsCompteEbay(compte) };
     // (9 déc., lot ebay-marketing) LE PLANCHER d'abord : la route dit, SANS rien envoyer, quels articles passeraient sous
-    // leur prix plancher (prix mini, sinon achat + 10 %) ; ils sont écartés et nommés ici, les autres partent.
+    // leur prix plancher (prix mini, sinon ta règle générale) ; ils sont écartés et nommés ici, les autres partent.
     setOccupe(true);
     const { j: ap } = await appelEbay({ ...corps, action: 'remiseapercu' });
     setOccupe(false);

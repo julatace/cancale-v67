@@ -3,7 +3,7 @@
 //  1. La BAISSE PAR RÈGLE (`vinted_baisse_regle`, éteinte par défaut) : l'extension range une
 //     baisse dans la file des baisses en attente, exécutée par `baisserPrixVinted` (compte de
 //     l'onglet, prix lu avant / relu après, 45/h, sécurité, discrétion). Plancher : le prix mini,
-//     sinon l'achat + 10 %, sinon AUCUNE baisse.
+//     sinon SA règle générale (23 déc. : l'achat + 10 % est RETIRÉ), sinon AUCUNE baisse.
 //  2. VENDUE AILLEURS ⇒ MASQUÉE sur Vinted (`vinted_masquer_ailleurs`) : seulement sur une vente
 //     PROUVÉE ailleurs, geste appris (`PUT /api/v2/items/{id}/is_hidden`), jamais une suppression ;
 //     vente annulée ⇒ démasquée (seulement ce que VRM a masqué, seulement sur une liste complète).
@@ -40,6 +40,8 @@ async function chargerApp(texte) {
   try {
     fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
     fs.writeFileSync(path.join(dir, 'r.js'), texte);
+    // (23 déc.) le plancher sans prix mini vit dans src/plancherPrix.js (importé par le module jugé)
+    fs.writeFileSync(path.join(dir, 'plancherPrix.js'), fs.readFileSync(path.join(__dirname, '..', 'src', 'plancherPrix.js'), 'utf8'));
     return await import(pathToFileURL(path.join(dir, 'r.js')).href);
   } finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} }
 }
@@ -147,8 +149,13 @@ async function controles({ bg, appTexte }) {
   if (P && P.baisseDue) {
     const t = Date.now(), r = { pct: 5, jours: 14 };
     dit(P.regleBaisseDe(null, UID) === null && P.regleBaisseDe({ comptes: { [UID]: { pct: 5, jours: 14 } } }, UID) === null && P.regleDuCompte(null, UID).actif === false, 'P2 éteinte par défaut : sans `actif: true` posé par lui, aucune règle');
-    const pl = P.plancherBaisse(fiche('1', { min: '50' }), {}), pa = P.plancherBaisse(fiche('1', { buyPrice: '40' }), {}), pn = P.plancherBaisse(fiche('7'), { 7: '30' }), p0 = P.plancherBaisse(fiche('1'), {});
-    dit(pl && pl.c === 5000 && pa && pa.c === 4400 && pn && pn.c === 3300 && p0 === null, 'P3 plancher : le prix mini, sinon l’achat + 10 % (fiche ou N°), sinon AUCUN', { pl, pa, pn, p0 });
+    // (23 déc., Julien : « Prix d'achat plus 10 %, tu enlèves totalement cette règle ») le prix d'achat n'est JAMAIS un
+    //    plancher ; sans prix mini, SA règle générale (un % du prix affiché qu'il a posé), sinon AUCUN.
+    const R80 = { v: 1, pct: 80 };
+    const pl = P.plancherBaisse(fiche('1', { min: '50' }), { prixC: 9000, regle: R80 }), pa = P.plancherBaisse(fiche('1', { buyPrice: '40' }), {}), pn = P.plancherBaisse(fiche('7'), { 7: '30' }), p0 = P.plancherBaisse(fiche('1'), {});
+    const pr = P.plancherBaisse(fiche('1', { buyPrice: '40' }), { prixC: 5900, regle: R80 }), pe = P.plancherBaisse(fiche('1', { buyPrice: '40' }), { prixC: 5900, regle: null });
+    dit(pl && pl.c === 5000 && pa === null && pn === null && p0 === null && pr && pr.c === 4800 && pr.de === 'regle' && pe === null,
+      'P3 plancher : le prix mini (gagne sur la règle), sinon SA règle générale (80 % de 59 € ⇒ 48 €), sinon AUCUN — le prix d’achat (fiche ou N°) jamais', { pl, pa, pn, p0, pr, pe });
     const d1 = P.baisseDue({ prixC: 5900, depuis: t - 20 * J, regle: r, plancher: { c: 5000 }, maintenant: t });
     const d2 = P.baisseDue({ prixC: 5900, depuis: t - 20 * J, regle: { pct: 15, jours: 14 }, plancher: { c: 5500 }, maintenant: t });
     const d3 = P.baisseDue({ prixC: 5500, depuis: t - 20 * J, regle: r, plancher: { c: 5500 }, maintenant: t });
@@ -207,8 +214,10 @@ async function controles({ bg, appTexte }) {
     const f2 = monter({ src, ...baseR({ main: { vinted_annonce_numeros: { [A1]: fiche('134', { min: '59' }) } } }) }); await tickR(f2);
     const f3 = monter({ src, ...baseR({ main: { vinted_baisse_regle: regle({ pct: 15 }), vinted_annonce_numeros: { [A1]: fiche('134', { buyPrice: '50' }) } } }) }); await tickR(f3);
     const f4 = monter({ src, ...baseR({ main: { vinted_annonce_numeros: { [A1]: fiche('134') } } }) }); await tickR(f4);
+    const f5 = monter({ src, ...baseR({ main: { vinted_baisse_regle: regle({ pct: 15 }), vrm_regle_prix: { v: 1, pct: 90 }, vinted_annonce_numeros: { [A1]: fiche('134', { buyPrice: '50' }) } } }) }); await tickR(f5);
     const p = (f) => { const d = deposees(f)[0]; return d ? d.data.args.prix : null; };
-    dit(p(f1) === 57 && p(f2) === null && p(f3) === 55 && p(f4) === null, 'R5 plancher tenu par l’extension : mini 57 ⇒ 57 € ; mini 59 ⇒ rien ; achat 50 € (−15 %) ⇒ 55 € (achat + 10 %) ; ni mini ni achat ⇒ AUCUNE baisse', [p(f1), p(f2), p(f3), p(f4)]);
+    dit(p(f1) === 57 && p(f2) === null && p(f3) === null && p(f4) === null && p(f5) === 54,
+      'R5 plancher tenu par l’extension : mini 57 ⇒ 57 € ; mini 59 ⇒ rien ; achat 50 € connu, ni mini ni règle (−15 %) ⇒ AUCUNE baisse (23 déc.) ; ni mini ni achat ⇒ rien ; règle 90 % de 59 € ⇒ 54 €', [p(f1), p(f2), p(f3), p(f4), p(f5)]);
   });
   await essaie('R6', async () => {
     const cas = [
@@ -304,7 +313,9 @@ const MUT = {
   'éteinte par défaut': ["if (!c || typeof c !== 'object' || c.actif !== true) return null;", "if (!c || typeof c !== 'object' || c.actif === false) return null;"],
   'plancher franchi': ['  if (v < plancher.c) v = plancher.c;\n', ''],
   'sans plancher ⇒ baisse': ["  if (!plancher || !Number.isInteger(plancher.c)) return { non: 'sans-plancher' };", "  if (!plancher || !Number.isInteger(plancher.c)) plancher = { c: 100 };"],
-  'achat sans marge': ['return { c: Math.ceil(achat * REGLE_MARGE_ACHAT / 100), de: \'achat\' };', "return { c: achat, de: 'achat' };"],
+  // (23 déc.) l'achat + 10 % remis, ou SA règle générale ignorée : rouge.
+  'achat + 10 % remis': ["  if (mini != null) return { c: mini, de: 'mini' };\n  return sans", "  if (mini != null) return { c: mini, de: 'mini' };\n  { const a = centimesPoses(f.buyPrice); if (a != null) return { c: Math.ceil(a * 110 / 100), de: 'achat' }; }\n  return sans"],
+  'règle générale ignorée': ["Object.prototype.hasOwnProperty.call(sans, 'regle') ? sansPrixMini(sans) : null;", "Object.prototype.hasOwnProperty.call(sans, 'regle') ? null : null;"],
   'prudence ignorée': ["  if (await prudenceDe(uid)) return { saute: 'prudence' };\n  { const arret", '  { const arret'],
   'anti-robot ignoré': ["if (await secuRobotDit('vinted', String(uid))) return null;", '', 'bg'],
   'captcha ignoré': ["  { const arret = await porteDiscretion(uid, 'baisse_prix', {}); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }\n", '', 'bg'],

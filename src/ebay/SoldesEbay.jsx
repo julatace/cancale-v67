@@ -1,5 +1,5 @@
 // ── src/ebay/SoldesEbay.jsx — « Soldes eBay » : le prix barré (Marketing API, markdown), sur SA sélection (9 déc.) ─────
-// Il choisit le pourcentage, la durée et les annonces. JAMAIS sous le plancher : son prix mini, sinon achat + 10 % ; ni
+// Il choisit le pourcentage, la durée et les annonces. JAMAIS sous le plancher : son prix mini, sinon ta règle générale ; ni
 // l'un ni l'autre ⇒ la paire est EXCLUE et c'est dit (la règle : src/ebay/soldes.js `ligneSolde`, la même que
 // src/reglesAuto.js ; la garde des prix src/gardePrix.js). Les prix viennent du SERVEUR, relus chez eBay (`soldesapercu`) ;
 // à l'envoi (`poserremise`) le serveur relit tout encore et refuse si un prix a bougé (`vus`).

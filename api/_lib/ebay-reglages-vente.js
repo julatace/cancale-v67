@@ -17,7 +17,7 @@
 //      (ReviseItem, `SellerReturnProfile` — ou le bloc `ReturnPolicy` pour un compte sans politiques) : le NOMBRE
 //      d'annonces touchées est lu en entier et montré avant ; la route exige SON confirmé ET ce nombre (changé ⇒ rien).
 //   4. « Enchères » : une annonce à prix fixe EN LIGNE (identité = son SKU `VRM-{n°}`) passe aux enchères : prix de
-//      départ ET prix de réserve JAMAIS sous le plancher (prix mini, sinon achat + 10 %, `src/gardePrix.js`
+//      départ ET prix de réserve JAMAIS sous le plancher (prix mini, sinon ta règle générale, `src/gardePrix.js`
 //      gardePlancher ; le plus haut de celui publié par l'app et de celui que l'app recalcule) ; aucun plancher ⇒
 //      REFUSÉ et dit. Durée 1/3/5/7/10 j, fin à l'heure QU'IL choisit (début programmé = fin − durée). Les frais d'eBay
 //      (dont la réserve) sont lus par VerifyAddItem et montrés AVANT ; au lancement, revérifiés (plus chers ⇒ rien).
@@ -387,5 +387,5 @@ export function creerReglagesVente(d) {
   return { lire, exigences, politiqueRetour, appliquerRetour, enchereFrais, enchereLancer, gardeCreation };
 }
 
-// Le plancher qu'expose `src/gardePrix.js` (prix mini, sinon achat + 10 %) — réexporté pour l'app et le banc.
+// Le plancher qu'expose `src/gardePrix.js` (prix mini, sinon ta règle générale) — réexporté pour l'app et le banc.
 export { gardePlancher };

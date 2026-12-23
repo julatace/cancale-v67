@@ -91,7 +91,7 @@ export function champsLien(fiche, lien) {
   return out;
 }
 
-// (23 déc., Julien) L'INDICATION « achat + 10 % = X € » est RETIRÉE : plus aucun repère tiré du prix d'achat.
+// (23 déc., Julien) L'INDICATION « ta règle générale = X € » est RETIRÉE : plus aucun repère tiré du prix d'achat.
 export function indiceMini() { return null; }
 
 // LA VÉRIFICATION DU PRIX MINI tapé, par LA garde du prix (src/gardePrix.js, mode « main ») :
@@ -100,7 +100,7 @@ export function indiceMini() { return null; }
 //   refuse     — 0 € ou moins (jamais permis), ou au-dessus du prix de l'annonce (règle `pmNormalise`) ;
 //   confirmer  — sous le prix d'achat, ou ×10 / ÷10 du prix (faute de frappe probable) : SA confirmation du chiffre ;
 //   ok.
-// Le plancher de la garde est ici le PRIX D'ACHAT (un prix mini entre l'achat et l'achat + 10 % est un choix permis) ;
+// Le plancher de la garde est ici le PRIX D'ACHAT (un prix mini entre l'achat et ta règle générale est un choix permis) ;
 // la « chute » de la garde (un prix mini 40 % sous le prix, ce qui est normal) n'est pas une raison de demander.
 export function verifierMini(texte, { prixC = null, achatC = null, confirmeC = null } = {}) {
   if (texte == null || str(texte) === '') return { etat: 'vide', c: null, raisons: [] };

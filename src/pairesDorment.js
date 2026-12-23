@@ -15,7 +15,7 @@
 //     src/courbeAnnonce.js : un point = ce que Vinted a écrit ce jour-là), sinon la lecture du dressing ; jamais interpolés,
 //     pas lus ⇒ `null` (« — »), jamais 0 ;
 //   · LES GESTES (rien n'est fait ici, chacun est SON toucher, avec les confirmations existantes) :
-//       republier (Vinted : l'atelier, `republierDansApp`) · baisser JUSQU'À SON PLANCHER (prix mini, sinon achat + 10 % —
+//       republier (Vinted : l'atelier, `republierDansApp`) · baisser JUSQU'À SON PLANCHER (prix mini, sinon ta règle générale —
 //       `gardePlancher`, la règle de src/gardePrix.js et de `plancherBaisse` ; ni l'un ni l'autre ⇒ aucune baisse) ·
 //       offre aux favoris (Vinted : la page favoris du panneau, CETTE annonce). Chacun passe d'abord par LA porte
 //       (`peutAgir`, src/agir/peutAgir.js) : non ⇒ lecture seule, le bouton éteint dit pourquoi.

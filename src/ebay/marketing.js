@@ -9,7 +9,7 @@
 //      « — » si pas su). JAMAIS Promoted Listings Advanced (coût au clic) : `fundingModel` vaut toujours COST_PER_SALE.
 //   2. Les SOLDES de boutique (Markdown sale event : −x % pendant N jours) ;
 //   3. La REMISE SUR PLUSIEURS ARTICLES (Volume pricing : −x % dès 2 articles).
-//   Pour 2 et 3 : aucune remise ne fait passer un article sous SON plancher (prix mini, sinon achat + 10 % — la règle
+//   Pour 2 et 3 : aucune remise ne fait passer un article sous SON plancher (prix mini, sinon ta règle générale — la règle
 //   de src/gardePrix.js, remontée de la majoration eBay) ; un article qui passerait dessous est ÉCARTÉ et DIT, les
 //   autres partent. Sans plancher (ni prix mini ni achat), sans N° (SKU `VRM-{n°}`), prix ou plancher pas lus ⇒ écarté.
 // §2.8 : jamais « livraison gratuite » (`applyFreeShipping:false`), jamais d'étiquette.

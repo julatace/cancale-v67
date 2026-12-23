@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (17 déc.) : « Sélectionner », comme Photos sur iPhone. Il coche des articles (ou « Tout sélectionner » dans le
 // filtre en cours) ; une barre en bas dit combien et propose quatre gestes :
-//   · Baisser — −x % ou −x €, le PLANCHER jamais franchi (prix mini, sinon achat + 10 % ; ni l'un ni l'autre ⇒ sauté, dit) ;
+//   · Baisser — −x % ou −x €, le PLANCHER jamais franchi (prix mini, sinon ta règle générale ; ni l'un ni l'autre ⇒ sauté, dit) ;
 //   · Republier — l'atelier existant (le choix extension / à la main, son ordre, ses règles) : rien de refait ici ;
 //   · Masquer / Démasquer — Vinted, par la file ;
 //   · Modifier — la feuille « Éditer les annonces » existante (le chemin Vintex `modifier`).

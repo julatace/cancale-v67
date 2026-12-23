@@ -13,7 +13,7 @@
 //   · aucune proposition pour elle dans la PÉRIODE (les jours de SA règle de compte : 7 · 14 · 30, défaut 14) ; une
 //     proposition déjà faite reste montrée tant que la période court et que le prix n'est pas descendu au prix proposé.
 // X (le prix proposé) = LA règle de baisse existante (src/reglesAuto.js `baisseDue`) avec le % de SA règle de compte
-// (5 · 10 · 15 %, défaut 5 %) : arrondi à l'euro inférieur, remonté au PLANCHER (prix mini, sinon achat + 10 % —
+// (5 · 10 · 15 %, défaut 5 %) : arrondi à l'euro inférieur, remonté au PLANCHER (prix mini, sinon ta règle générale —
 // `gardePlancher`, la même règle que `plancherBaisse`) ; ni l'un ni l'autre ⇒ AUCUNE proposition ; déjà au plancher ⇒
 // aucune. Puis LA garde du prix (src/gardePrix.js, mode `auto`) : un prix qu'elle bloquerait n'est jamais proposé.
 // L'EXÉCUTION n'est pas ici : « Baisser » passe par LA porte (`envoyerGeste`, src/agir/porte.js : le compte de l'onglet,

@@ -16,7 +16,7 @@
 //     n'a AUCUNE conversion exacte sans le guide de la marque ⇒ « à choisir », jamais convertie ;
 //   · la MARQUE et la COULEUR lues sur Vinted mais absentes de la liste du site ⇒ « à choisir » (bloquant) ;
 //   · le PRIX : le même, ou « +N % » (son réglage par site), à l'euro supérieur (les deux sites ne prennent pas les
-//     centimes), JAMAIS sous son plancher (prix mini, sinon achat + 10 %) ;
+//     centimes), JAMAIS sous son plancher (prix mini, sinon ta règle générale) ;
 //   · la référence « Réf. VRM-{N°} » dans la description (l'identité qui relie la vente plus tard) ;
 //   · « déjà publiée sur ce site » (relu par identité) ⇒ rien ne repart ;
 //   · la RELECTURE du formulaire (`relireFormulaire`) : chaque champ attendu doit avoir été RELU sur la page, égal.
@@ -129,7 +129,7 @@ export function feuilleAussi(entree, ctx = {}) {
   if (repL.length) memoire = retenirReponses(memoire, f0, repL);
   const fiche = ficheArticle(article, lectures, memoire);
   const out = { ok: true, source: s, memoire, sites: {}, pret: true };
-  // Le plancher : celui que le fond a lu par SA règle (`plancherBaisse` : prix mini, sinon achat + 10 %), sinon le même calcul ici.
+  // Le plancher : celui que le fond a lu par SA règle (`plancherBaisse` : prix mini, sinon ta règle générale), sinon le même calcul ici.
   const pl = obj(ctx.plancher) && Number(ctx.plancher.valeur) > 0 ? { valeur: Number(ctx.plancher.valeur), de: str(ctx.plancher.de) } : plancherAussi(s.prixMini, ctx.regle || null, s.prix);
   for (const site of sites) {
     const r = feuilleSite(site, s, fiche, memoire, ctx, pl);

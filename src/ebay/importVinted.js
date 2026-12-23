@@ -31,7 +31,7 @@ const estMap = (m) => !!(m && typeof m.get === 'function');
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const prixNombre = (v) => { const n = Number(typeof v === 'object' && v ? v.amount : String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 100) / 100 : null; };
 
-// Le plancher de chaque N° (clé `cle`) en centimes, par LA règle (`gardePlancher` : le prix mini, sinon l'achat + 10 %).
+// Le plancher de chaque N° (clé `cle`) en centimes, par LA règle (`gardePlancher` : le prix mini, sinon ta règle générale).
 // `parNum` : la carte des planchers d'eBay (`planchersAPublier(...).parNum`, src/ebay/automatismes.js : { clé: [miniC, achatC] }).
 // Rend clé → { c, de } (absente = aucun plancher : ni prix mini ni achat connus — « aucun plancher » n'est pas « pas lu »).
 export function planchersParNum(parNum) {

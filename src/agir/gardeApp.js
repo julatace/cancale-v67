@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Avant : la feuille « Accepter » et la contre-offre jugeaient le prix avec le seuil PAR DÉFAUT (40 %) et un
 // plancher calculé SANS la table des achats par N° ; l'extension, elle, relit SON seuil (`vrm_seuil_prix`) et
-// l'achat + 10 % (`vinted_buyprice_by_num`). Avec un seuil de 20 % ou un achat rangé sous le N°, l'app ne
+// ta règle générale (`vinted_buyprice_by_num`). Avec un seuil de 20 % ou un achat rangé sous le N°, l'app ne
 // demandait rien, la commande partait sans `confirmeC`, l'extension refusait « confirme ce prix », et la même
 // feuille revenait sans jamais pouvoir confirmer : l'offre ne partait jamais.
 // UNE règle (CLAUDE.md §5 « une seule règle par notion ») : `gardePrixRegle` (src/gardePrix.js, recopiée telle

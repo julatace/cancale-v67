@@ -13,7 +13,7 @@
 //   · contrer  : entre les deux, une contre-offre par PALIERS vers le plancher (une par palier et par négociation) ;
 //   · relance  : une offre ACCEPTÉE sans achat (l'annonce LUE encore en vente APRÈS le délai) ⇒ SON message, au prix
 //                accepté (Leboncoin : par message, le vendeur n'y peut pas faire d'offre ; Vestiaire : message + offre).
-// LE PLANCHER : son prix mini, sinon SA règle générale (`plancherPourGarde`, par identité ; 23 déc. : l'achat + 10 % est
+// LE PLANCHER : son prix mini, sinon SA règle générale (`plancherPourGarde`, par identité ; 23 déc. : ta règle générale est
 // RETIRÉ) — jamais franchi ; aucun plancher ⇒
 // ni acceptation, ni contre-offre, ni relance (le refus reste permis : il ne vend rien).
 // Ce fichier est la RÈGLE seule (aucun accès réseau, aucun React). Le bloc <offres-auto-sites-regle> est recopié TEL QUEL

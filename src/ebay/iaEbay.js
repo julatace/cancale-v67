@@ -19,7 +19,7 @@
 //   · un LITIGE (retour, remboursement, pas reçu, faux, cassé…) ou une conversation SUSPECTE (lien, e-mail, téléphone,
 //     paiement hors eBay) ⇒ AUCUNE réponse automatique : à Julien, raison dite ;
 //   · une mesure, un défaut, une matière, une date ne sont dits que s'ils sont ÉCRITS dans la fiche ; sinon à Julien ;
-//   · un montant n'est jamais sous le plancher (prix mini, sinon achat + 10 %, `plancherEbay`) ; la phrase d'une
+//   · un montant n'est jamais sous le plancher (prix mini, sinon ta règle générale, `plancherEbay`) ; la phrase d'une
 //     contre-offre ne dit QUE le montant de la contre-offre ; celle d'une offre aux observateurs, aucun montant (eBay
 //     affiche la remise lui-même) ;
 //   · jamais Accept ni Decline : la contre-offre reste l'Action « Counter » (api/_lib/ebay-automatismes.js) ;

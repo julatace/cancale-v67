@@ -2,7 +2,7 @@
 // LES RÉGLAGES DE « REPUBLIER » — LE PANNEAU COMPLET DANS L'APP (20 déc., repub-photos, ext. 5.740 `repubreglages`)
 // ═══════════════════════════════════════════════════════════════════════════
 // Dans la confirmation (src/agir/ChoixRepublier.jsx), sous SES photos : « Titre » (inchangé · au début · à la fin · remplacer),
-// « Prix » (− 20 % … + 10 %, inchangé par défaut ; une baisse s'arrête à son prix mini, sinon achat + 10 % — l'extension le pose),
+// « Prix » (− 20 % … + 10 %, inchangé par défaut ; une baisse s'arrête à son prix mini, sinon ta règle générale — l'extension le pose),
 // « En ligne après » (5 · 15 · 30 · 60 · 120 min, la voie « brouillon puis en ligne » seule). Par défaut RIEN ne change.
 // La règle (bornes, ce qui voyage) : src/republier/reglagesRepub.js. Extension trop ancienne : la section se voit, éteinte, avec
 // SON geste (la mettre à jour) — jamais une option qui ne partirait pas.

@@ -19,7 +19,7 @@
 // N'IMPORTE quel compte eBay (« en cours », « fait », « incertain », « refusé », « déjà là »), n'est plus jamais
 // publié seul ; un N° déjà sur eBay (SKU `VRM-{n°}`, en ligne ou programmé, tous ses comptes) est laissé tel quel.
 // LE PRIX : le prix Vinted, tel quel ou + x % (SON choix, à l'euro supérieur) ; LE PLANCHER (prix mini, sinon
-// achat + 10 %, publié par l'app) n'est jamais franchi — la garde commune `gardePrixRegle` (src/gardePrix.js) juge ;
+// ta règle générale, publié par l'app) n'est jamais franchi — la garde commune `gardePrixRegle` (src/gardePrix.js) juge ;
 // sans plancher, ou planchers pas relus, RIEN.
 // « PAS SU » NE VAUT PAS « OUI » : une lecture ratée (dressings, fiches, présence sur eBay, ventes) ⇒ rien ne part.
 // ════════════════════════════════════════════════════════════════════════════

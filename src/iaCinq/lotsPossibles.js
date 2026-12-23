@@ -2,7 +2,7 @@
 //  PROPOSER UN LOT (22 déc. 2026, lot ia-cinq-idees)
 // ══════════════════════════════════════════════════════════════════════════════
 //  Une même personne a mis en favori au moins 2 articles EN VENTE du MÊME compte. Le prix du lot : la somme des prix moins
-//  la remise de SON réglage (`lotFavoris.taux`), JAMAIS sous la somme des planchers (prix mini, sinon achat + 10 %) ; un
+//  la remise de SON réglage (`lotFavoris.taux`), JAMAIS sous la somme des planchers (prix mini, sinon ta règle générale) ; un
 //  article sans plancher ⇒ PAS de lot (un blanc plutôt qu'un faux). Ce calcul est celui qui existe déjà et que l'extension
 //  exécute (src/lotRelance.js <lot-relance-regle> : `lrOffreLot`) : il n'est PAS recopié ici, seulement appelé — une seule
 //  règle (§11). Ce module ajoute : le regroupement PAR COMPTE (jamais un lot qui mêle deux comptes), la phrase du robot

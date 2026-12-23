@@ -3,7 +3,7 @@
 // règle, cycle de vie, offres aux favoris, contre-offres, Agent VRM, relances, lots, « prix partout »)
 // passe par `gardePrixRegle`. Elle dit si le prix FINAL est suspect :
 //   · zero     : 0 € ou moins (jamais permis, même confirmé) ;
-//   · plancher : sous le prix mini, sinon sous SA règle générale (src/plancherPrix.js `sansPrixMini` ; 23 déc. : l'achat + 10 %
+//   · plancher : sous le prix mini, sinon sous SA règle générale (src/plancherPrix.js `sansPrixMini` ; 23 déc. : ta règle générale
 //     est RETIRÉ, décision de Julien ; ni l'un ni l'autre : pas de plancher, et aucun geste automatique sur le prix) ;
 //   · chute    : plus de `seuil` % sous le prix actuel (40 % par défaut, SON réglage, 10 à 90) ;
 //   · frappe   : une faute de frappe probable — ×10 ou ÷10 du prix actuel (« 4,50 » pour « 45 ») ;
