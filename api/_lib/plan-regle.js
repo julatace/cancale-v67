@@ -354,7 +354,10 @@ export const RANG_OFFRE = Object.freeze({ gratuit: 0, extension: 1, solo: 2, pro
 export const OFFRE_MINIMALE = Object.freeze({
   ia: PLAN_PRO,                    // l'IA (celle de Chrome comme une IA en ligne) — JAMAIS à 10 €
   crm: PLAN_PRO,                   // fiches acheteurs, relances
-  stock: PLAN_EXTENSION,
+  // ⚠️ (23 déc., Julien, lot essentiel-leger) « le stock ne peut plus être juste » sans tout VRM : l'ÉCRAN Stock dès 19,99 €.
+  // Les numéros eux-mêmes ne changent jamais (aucune réattribution) ; le N° reste visible sur la fiche, les rangées et le
+  // bordereau ; seule la vue du Stock est fermée (src/abonnement/stockOffre.js, `EcranStockFerme`).
+  stock: PLAN_PRO,
   compta: PLAN_PRO,                      // (23 déc., Julien : « à partir de 19,99 la compta ») totaux, analyses, statistiques, export, URSSAF
   achatsRelies: PLAN_EXTENSION,
   numerosVrm: PLAN_EXTENSION,            // N° de rangement VRM
@@ -389,7 +392,7 @@ const limitesDe = (plan) => LIMITES_OFFRES[plan] || (plan === PLAN_SOLO || plan 
 export function droitsDuPlan(plan) {
   const L = limitesDe(plan);
   // (23 déc.) Kops et les autres bots : `OFFRE_MINIMALE.bots` (un ancien `solo` : non, comme avant).
-  const commun = { comptesVinted: L.comptesVinted, kops: plan === PLAN_SOLO ? false : offreOuvre(plan, 'bots'), calculs: offreOuvre(plan, 'calculs'), crm: L.crm, numerosVrm: L.numerosVrm, achatsRelies: L.achatsRelies, filigrane: L.filigrane };
+  const commun = { comptesVinted: L.comptesVinted, kops: plan === PLAN_SOLO ? false : offreOuvre(plan, 'bots'), calculs: offreOuvre(plan, 'calculs'), stock: offreOuvre(plan, 'stock'), crm: L.crm, numerosVrm: L.numerosVrm, achatsRelies: L.achatsRelies, filigrane: L.filigrane };
   if (plan === PLAN_GRATUIT) return Object.freeze({ ...commun, app: L.app, compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT, ia: false, historique: false, captureFond: false, totaux: false, effacementInactif: true });
   const tout = offreOuvre(plan, 'compta');
   const unePf = PLANS_UNE_PLATEFORME.includes(plan);
@@ -435,6 +438,32 @@ export function masquerCalculs(corps, plan) {
   c.calculs = { ferme: true, offre: OFFRE_CIBLE_CALCULS };
   return c;
 }
+// ════════════════════════════════════════════════════════════════════════════
+// (23 déc., Julien, lot essentiel-leger) LES FLUX QUE L'EXTENSION N'ENVOIE PLUS hors de l'offre qui les lit.
+// Gratuit et 9,99 € n'ont ni la compta ni la santé détaillée des comptes : ce qui ne sert QU'À elles ne part plus au
+// serveur. Mesuré dans le code (23 déc.) : `_profile` (le profil DU VENDEUR : photo, Compte relié, vacances, facture),
+// `_feedbacks` (avis reçus : règle « avis », alerte avis négatif) et `_membres` (note de l'acheteur sur la fiche d'une
+// vente) servent des écrans ouverts à 9,99 ⇒ JAMAIS coupés. Coupés :
+//   · compta : `_billing` (porte-monnaie, sommes), `_releve_*` et `_versement_*` (date de versement du CA déclaré ; la
+//     transaction 450 reste la source principale), `_forme_releve` ;
+//   · santé détaillée : `_avis_laisses` (lu par la seule santé des comptes, une analyse).
+// LA règle : `fluxHorsOffre(plan, id)` — vrai seulement pour un plan LU qui n'ouvre pas la compta (`compta`). Plan `null`
+// (pas su, abonné d'avant, paiements pas exigés) ⇒ faux : rien n'est coupé. La MÊME liste : l'extension (background.js
+// `FLUX_HORS_OFFRE_RE`, vérifiée par scripts/audit-essentiel-leger.cjs), la route `lignes-geste`, la migration 073.
+// Rien de déjà rangé n'est supprimé : une ligne refusée laisse celle d'avant telle quelle.
+// ════════════════════════════════════════════════════════════════════════════
+export const FLUX_HORS_OFFRE = Object.freeze([
+  Object.freeze({ nom: 'compta', re: /^harvest_[1-9]\d{0,19}_(?:billing|forme_releve|releve_[A-Za-z0-9_-]{1,40}|versement_[A-Za-z0-9_-]{1,40})$/ }),
+  Object.freeze({ nom: 'sante', re: /^harvest_[1-9]\d{0,19}_avis_laisses$/ }),
+]);
+export const familleFluxHorsOffre = (id) => { const s = String(id == null ? '' : id); const f = FLUX_HORS_OFFRE.find((x) => x.re.test(s)); return f ? f.nom : null; };
+export const PLANS_FLUX_LEGERS = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'compta')));
+export function fluxHorsOffre(plan, id) {
+  if (typeof plan !== 'string' || RANG_OFFRE[plan] == null || plan === PLAN_PROPRIETAIRE) return false;
+  if (offreOuvre(plan, 'compta')) return false;
+  return familleFluxHorsOffre(id) != null;
+}
+export const PHRASE_FLUX_HORS_OFFRE = 'Ton porte-monnaie et tes relevés ne sont pas envoyés à VRM : la compta est dans Tout VRM.';
 export const PLANS_SANS_IA = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'ia')));
 export const iaPermise = (plan) => plan === PLAN_PROPRIETAIRE || (typeof plan === 'string' && RANG_OFFRE[plan] != null && offreOuvre(plan, 'ia'));
 // Le plan qui décide de l'IA, depuis la RÉPONSE DU SERVEUR (`/api/compte` : `plan`, `planRaison`, `proprietaire`) — jamais
