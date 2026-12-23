@@ -60,7 +60,7 @@ export function ExclureMembre({ membre, compte, nomCompte = '', headers = () => 
   return <>
     {deja
       ? <Rangee titre={tr('excl.fait')} sousTitre={deja.compte ? tr('excl.portee.compte', { nom: nomCompte || deja.compte }) : tr('excl.portee.tous')}
-          actions={[{ cle: 'reintegrer', libelle: tr('excl.reintegrer'), ton: 'neutre', onClick: reintegrer, franc: true }]} attrs={{ 'data-exclu-membre': String(membre), 'data-exclu-portee': deja.compte ? 'compte' : 'tous' }}/>
+          fin={<Bouton variante="teinte" ajuste onClick={reintegrer} attrs={{ 'data-exclu-reintegrer': '' }}>{tr('excl.reintegrer')}</Bouton>} attrs={{ 'data-exclu-membre': String(membre), 'data-exclu-portee': deja.compte ? 'compte' : 'tous' }}/>
       : <Rangee titre={tr('excl.bouton')} fin="chevron" indisponible={l === undefined} onClick={() => setOuverte(true)} attrs={{ 'data-exclure-membre': String(membre) }}/>}
     {err ? <p className="n-note" role="status" data-exclure-erreur="">{err}</p> : null}
     <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={tr('excl.feuille.titre')} detente="auto" attrs={{ 'data-exclure-feuille': String(membre) }}>
@@ -79,7 +79,7 @@ export function MembresExclus({ headers = () => ({}), nomDe = (c) => c }) {
   const h = hf(headers);
   const l = useExclus(h);
   const [err, setErr] = React.useState('');
-  if (l === undefined) return <Groupe titre={tr('excl.titre')}><Attente forme="rangees" n={1}/></Groupe>;
+  if (l === undefined) return <Groupe><Attente forme="rangees" n={1}/></Groupe>;
   const v = Array.isArray(l) ? l.filter((e) => e && e.site === 'vinted') : null;
   const reintegrer = async (e) => {
     setErr('');
@@ -87,10 +87,10 @@ export function MembresExclus({ headers = () => ({}), nomDe = (c) => c }) {
     catch (_) { setErr(tr('excl.erreur')); }
   };
   return (<>
-    <Groupe titre={tr('excl.titre')} attrs={{ 'data-membres-exclus': v ? String(v.length) : 'passu' }}>
+    <Groupe attrs={{ 'data-membres-exclus': v ? String(v.length) : 'passu' }}>
       {v === null ? <Rangee titre="—" sousTitre={tr('excl.erreur')}/> : !v.length ? <Rangee titre={tr('excl.vide')}/> : v.map((e) => (
         <Rangee key={e.id + ':' + (e.compte || '')} titre={tr('excl.membre', { id: e.id })} sousTitre={e.compte ? tr('excl.portee.compte', { nom: nomDe(e.compte) }) : tr('excl.portee.tous')}
-          actions={[{ cle: 'reintegrer', libelle: tr('excl.reintegrer'), ton: 'neutre', onClick: () => reintegrer(e), franc: true }]} attrs={{ 'data-membre-exclu': e.id + ':' + (e.compte || 'tous') }}/>
+          fin={<Bouton variante="teinte" ajuste onClick={() => reintegrer(e)} attrs={{ 'data-exclu-reintegrer': '' }}>{tr('excl.reintegrer')}</Bouton>} attrs={{ 'data-membre-exclu': e.id + ':' + (e.compte || 'tous') }}/>
       ))}
       {err ? <p className="n-note" role="status">{err}</p> : null}
     </Groupe>

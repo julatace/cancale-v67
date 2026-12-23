@@ -2,6 +2,7 @@
 export default {
   "bs.titre": "This week",
   "bs.phrase": "{r} relists, {m} messages to favourites, {v} sales, {x} of them after a message or a relist",
+  "bs.phraseAuMoins": "At least: {r} relists, {m} messages to favourites, {v} sales, {x} of them after a message or a relist",
   "bs.auMoins": "at least {n}",
   "bs.passu": "— : the extension hasn’t made this week’s summary yet.",
   "bs.pq": "A sale counts as “after” if it is the same listing, sold to the member who got the message, or the new listing of a relist, within {j} days before the sale. Never by resemblance.",

@@ -40,7 +40,7 @@ const LIRE = () => {
   const titre = r ? (r.querySelector('.n-rangee-titre') || {}).innerText || '' : '';
   const sous = r ? (r.querySelector('.n-rangee-sous, .n-rangee-sous-titre') || {}).innerText || r.innerText : '';
   return { la: !!r, etat: g('data-bilan-semaine'), r: g('data-bs-r'), m: g('data-bs-m'), v: g('data-bs-v'), x: g('data-bs-x'), comptes: g('data-bs-comptes'), sur: g('data-bs-sur'), titre, texte: r ? r.innerText.replace(/\s+/g, ' ').trim() : '',
-    coupe: !!r && [...r.querySelectorAll('.n-rangee-titre')].some((t) => t.scrollWidth > t.clientWidth + 1), debord: document.documentElement.scrollWidth > window.innerWidth + 1, sous };
+    coupe: !!r && [...r.querySelectorAll('.n-rangee-titre')].some((t) => t.scrollWidth > t.clientWidth + 1), entiere: !!r && [...r.querySelectorAll('.n-rangee-note, .n-rangee-sous-texte')].every((t) => t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 1), debord: document.documentElement.scrollWidth > window.innerWidth + 1, sous };
 };
 
 (async () => {
@@ -62,7 +62,8 @@ const LIRE = () => {
         await pg.waitForTimeout(600);
         const e = await pg.evaluate(LIRE);
         dit(e.la && e.etat === 'lu' && e.r === '4' && e.m === '8' && e.v === '12' && e.x === '5' && e.comptes === '2' && e.sur === '3', `S1 ${nom} : 4 republications, 8 messages, 12 ventes, dont 5 (deux comptes ; la ligne de la semaine d’avant écartée)`, e);
-        dit(/au moins 12 ventes/.test(e.texte) && /au moins 5 après/.test(e.texte) && /Cette semaine/.test(e.texte), `S1 ${nom} : « au moins » (un compte sans bilan) dans la phrase`, e.texte);
+        dit(/Au moins : 4 republications, 8 messages aux favoris, 12 ventes, dont 5 après un message ou une republication/.test(e.texte) && (e.texte.match(/au moins/gi) || []).length === 1 && /Cette semaine/.test(e.texte), `S1 ${nom} : « Au moins » (un compte sans bilan) dit UNE fois, la phrase entière`, e.texte);
+        dit(e.entiere, `S1 ${nom} : la phrase se lit en entier (aucune coupe « … »)`, e);
         dit(!e.coupe && !e.debord && !erreurs.length, `S1 ${nom} : rien de coupé, aucun défilement de côté, aucune erreur`, { e, erreurs });
         await pg.screenshot({ path: path.join(SHOTS, `s1-${nom}.png`) });
         const pq = pg.locator('[data-bs-pourquoi] summary, [data-bs-pourquoi] button').first();
@@ -103,9 +104,9 @@ const LIRE = () => {
       dit(e.n === '2' && e.lignes.length === 2 && e.lignes.some((l) => l[0] === '4242:tous' && /Tous les comptes/.test(l[1])) && e.lignes.some((l) => l[0] === `777:${b.ids[0]}` && l[1].includes(login0)), `E1 ${W}${sombre ? ' sombre' : ''} : deux membres Vinted, leur portée (« Tous les comptes », « Compte ${login0} ») ; l’exclu eBay n’est pas ici`, e);
       await pg.screenshot({ path: path.join(SHOTS, `e1-${W}-${sombre ? 'sombre' : 'clair'}.png`) });
       const ligne = pg.locator(`[data-membre-exclu="777:${b.ids[0]}"]`).first();
-      const bouton = ligne.locator('button', { hasText: 'Réintégrer' }).first();
-      if (await bouton.count()) await bouton.click().catch(() => {});
-      else { await ligne.click().catch(() => {}); await pg.waitForTimeout(300); await pg.locator('button', { hasText: 'Réintégrer' }).first().click().catch(() => {}); }
+      const bouton = ligne.locator('[data-exclu-reintegrer]').first();
+      dit(await bouton.isVisible().catch(() => false), `E1 ${W} : « Réintégrer » est un bouton VISIBLE (pas un balayage caché)`);
+      await bouton.click().catch(() => {});
       await pg.waitForTimeout(800);
       const r = demandes.find((d) => d.action === 'crmreintegrer');
       dit(r && r.site === 'vinted' && r.id === '777' && r.portee === b.ids[0], `E1 ${W} : « Réintégrer » renvoie SA portée (ce compte), rien d’autre`, demandes);

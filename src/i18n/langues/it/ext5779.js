@@ -2,6 +2,7 @@
 export default {
   "bs.titre": "Questa settimana",
   "bs.phrase": "{r} ripubblicazioni, {m} messaggi ai preferiti, {v} vendite, di cui {x} dopo un messaggio o una ripubblicazione",
+  "bs.phraseAuMoins": "Almeno: {r} ripubblicazioni, {m} messaggi ai preferiti, {v} vendite, di cui {x} dopo un messaggio o una ripubblicazione",
   "bs.auMoins": "almeno {n}",
   "bs.passu": "— : l’estensione non ha ancora fatto il riepilogo di questa settimana.",
   "bs.pq": "Una vendita conta «dopo» se è lo stesso annuncio, venduto al membro che ha ricevuto il messaggio, o il nuovo annuncio di una ripubblicazione, nei {j} giorni prima della vendita. Mai per somiglianza.",

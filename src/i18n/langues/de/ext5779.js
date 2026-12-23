@@ -2,6 +2,7 @@
 export default {
   "bs.titre": "Diese Woche",
   "bs.phrase": "{r} Neueinstellungen, {m} Nachrichten an Favoriten, {v} Verkäufe, davon {x} nach einer Nachricht oder Neueinstellung",
+  "bs.phraseAuMoins": "Mindestens: {r} Neueinstellungen, {m} Nachrichten an Favoriten, {v} Verkäufe, davon {x} nach einer Nachricht oder Neueinstellung",
   "bs.auMoins": "mindestens {n}",
   "bs.passu": "— : Die Erweiterung hat die Bilanz dieser Woche noch nicht erstellt.",
   "bs.pq": "Ein Verkauf zählt als „danach“, wenn es dieselbe Anzeige ist, verkauft an das Mitglied mit der Nachricht, oder die neue Anzeige einer Neueinstellung, in den {j} Tagen vor dem Verkauf. Nie nach Ähnlichkeit.",

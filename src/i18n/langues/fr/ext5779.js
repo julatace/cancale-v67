@@ -2,6 +2,7 @@
 export default {
   "bs.titre": "Cette semaine",
   "bs.phrase": "{r} republications, {m} messages aux favoris, {v} ventes, dont {x} après un message ou une republication",
+  "bs.phraseAuMoins": "Au moins : {r} republications, {m} messages aux favoris, {v} ventes, dont {x} après un message ou une republication",
   "bs.auMoins": "au moins {n}",
   "bs.passu": "— : l’extension n’a pas encore fait le bilan de cette semaine.",
   "bs.pq": "Une vente compte « après » si c’est la même annonce, vendue au membre qui a reçu le message, ou la nouvelle annonce d’une republication, dans les {j} jours avant la vente. Jamais par ressemblance.",

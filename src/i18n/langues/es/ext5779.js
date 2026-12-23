@@ -2,6 +2,7 @@
 export default {
   "bs.titre": "Esta semana",
   "bs.phrase": "{r} republicaciones, {m} mensajes a favoritos, {v} ventas, {x} tras un mensaje o una republicación",
+  "bs.phraseAuMoins": "Al menos: {r} republicaciones, {m} mensajes a favoritos, {v} ventas, de ellas {x} tras un mensaje o una republicación",
   "bs.auMoins": "al menos {n}",
   "bs.passu": "— : la extensión aún no ha hecho el resumen de esta semana.",
   "bs.pq": "Una venta cuenta como «después» si es el mismo anuncio, vendido al miembro que recibió el mensaje, o el anuncio nuevo de una republicación, en los {j} días antes de la venta. Nunca por parecido.",

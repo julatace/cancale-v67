@@ -18,6 +18,8 @@ export const SEL_SEMAINE = 'id=like.vrm_semaine_*&select=id,data';
 const n = (x, auMoins) => (Number.isInteger(x) && x >= 0 ? (auMoins ? tr('bs.auMoins', { n: nombre(x) }) : nombre(x)) : '—');
 export function phraseSemaine(b) {
   if (!b) return null;
+  // Tous les nombres « au moins » (un compte sans bilan récent) : dit UNE fois en tête, pas quatre.
+  if (b.republicationsAuMoins && b.messagesAuMoins && b.auMoins && b.apresAuMoins) return tr('bs.phraseAuMoins', { r: b.republications, m: b.messages, v: b.ventes, x: b.apres });
   return tr('bs.phrase', { r: n(b.republications, b.republicationsAuMoins), m: n(b.messages, b.messagesAuMoins), v: n(b.ventes, b.auMoins), x: n(b.apres, b.apresAuMoins) });
 }
 
@@ -34,7 +36,7 @@ export default function BilanSemaine({ lireTout, comptes, Icon = null, maintenan
   const rien = !b || !b.comptes;
   const phrase = rien ? tr('bs.passu') : phraseSemaine(b);
   return (
-    <Groupe attrs={{ 'data-bs-groupe': '' }}><Rangee icone={Icon ? <Icon name="chart" size={22}/> : null} titre={tr('bs.titre')} sousTitre={phrase} sousLignes={3}
+    <Groupe attrs={{ 'data-bs-groupe': '' }}><Rangee icone={Icon ? <Icon name="chart" size={22}/> : null} titre={tr('bs.titre')} note={phrase}
       attrs={{ 'data-bilan-semaine': rien ? 'passu' : 'lu', 'data-bs-r': String(b && b.republications != null ? b.republications : ''), 'data-bs-m': String(b && b.messages != null ? b.messages : ''),
         'data-bs-v': String(b && b.ventes != null ? b.ventes : ''), 'data-bs-x': String(b && b.apres != null ? b.apres : ''), 'data-bs-comptes': String(b ? b.comptes : ''), 'data-bs-sur': String(b && b.sur != null ? b.sur : '') }}
       pied={<Pourquoi attrs={{ 'data-bs-pourquoi': '' }}>
