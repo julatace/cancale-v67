@@ -19626,7 +19626,8 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {ongletV4 === 'annonces' ? voyantApp('tete') : null}
     {ongletV4 === 'journee' ? rondScanner : null}
     {/* (9 déc., v4) la loupe est TOUJOURS là (maquette 06) : sur la liste des colis, elle ouvre la recherche de la liste (`vrm:vn-chercher`) */}
-    {ongletV4 === 'ventes' ? (sansRecherche ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new Event('vrm:vn-chercher')); } catch (_) {} }} attrs={{ 'data-n-tete-loupe': '', 'data-v4-rond': 'chercher', 'data-vn-v4-chercher': '' }}/> : <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', 'data-v4-rond': 'chercher', ...(gestesLoupe || {}) }}/>) : null}
+    {/* (23 déc.) Dans l'espace eBay, la loupe des colis seulement sur Commandes (sur Offres, Retours… elle ne cherchait rien d'utile). */}
+    {ongletV4 === 'ventes' && !(enEspace && lireEspacePage().espace && lireEspacePage().espace.site === 'ebay' && lireEspacePage().espace.onglet !== 'commandes') ? (sansRecherche ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new Event('vrm:vn-chercher')); } catch (_) {} }} attrs={{ 'data-n-tete-loupe': '', 'data-v4-rond': 'chercher', 'data-vn-v4-chercher': '' }}/> : <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', 'data-v4-rond': 'chercher', ...(gestesLoupe || {}) }}/>) : null}
     {ongletV4 === 'achats' ? rondScanner : null}
     {ongletV4 === 'ebay' ? <Natif.BoutonIcone libelle={tr('eba.entree')} icone={<Icon name="plus" size={18}/>} onClick={() => { try { window.dispatchEvent(new Event('vrm:ebe-publier')); } catch (_) {} }} attrs={{ 'data-v4-rond': 'plus', 'data-ebe-tete-publier': '' }}/> : null}
     {/* (21 déc., nouvel-article — Julien : « les trois petits points, j'aime pas ») « Nouvel article » EN VUE dans la tête d'Annonces
@@ -33825,7 +33826,9 @@ function AppCoeur() {
         // espace à un autre du MÊME espace, l'entrée est remplacée (comme entre deux onglets de la barre) ; entrer dans un espace depuis le
         // niveau 1 EMPILE (`vrmEspaceDepuis`) : le retour du système, le glisser du bord et « ‹ » ramènent au niveau 1. Sinon la règle d'avant.
         const zoneApres=zoneDe(espaceCourant({ tab:h.tab, sub:h.sub, zone:h.tab==='messages'?(window.__vrmMsgZoneEspace||''):'', sites:sitesN1Ref.current, collant:null }) || (espaceRef.current && espaceRef.current.site && h.tab===tabCourant.current ? espaceRef.current : null));
-        const zoneAvant=st.vrmZone || (st.vrmTab ? 'n1' : '');
+        // (23 déc.) L'entrée d'un LIEN PROFOND (`?tab=plat_ebay&section=offres`) n'a pas de zone notée : sa zone est celle de SON écran
+        // (sinon elle passait pour le niveau 1, l'espace s'empilait dessus et « ‹ » revenait… au même espace).
+        const zoneAvant=st.vrmZone || (st.vrmTab ? (zoneDe(espaceCourant({ tab:st.vrmTab, sub:st.vrmSub, zone:'', sites:sitesN1Ref.current, collant:null })) || 'n1') : '');
         const gesteEsp=entreeEspace(zoneAvant, zoneApres);
         if(gesteEsp==='remplacer'){ if(st.vrmTab===h.tab && st.vrmSub===h.sub) return; window.history.replaceState({ vrmTab:h.tab, vrmSub:h.sub, vrmZone:zoneApres, vrmEspaceDepuis:!!st.vrmEspaceDepuis }, ''); return; }
         if(gesteEsp==='empiler'){ window.history.pushState({ vrmTab:h.tab, vrmSub:h.sub, vrmZone:zoneApres, vrmEspaceDepuis:true }, ''); return; }
@@ -37503,7 +37506,8 @@ function AppCoeur() {
             <Rond icone="plus" label={tr('v2.ann.publierCourt')} titre={tr('v2.ann.publier')} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }} attrs={{ 'data-v2-principal': 'publier' }}/>
           </span> : null}
           {/* (15 nov.) Scanner pour retrouver : le code-barres d'un colis ⇒ SA vente, SON achat (src/ScannerRetrouver.jsx). */}
-          {(t === 'ventes' || t === 'achats') && !baseKO && !(t === 'ventes' && v2VentesColis) && !(t === 'achats' && designV2App) ? <span className="vrm-tache-retrouver" data-scan-retrouver-hote={t}>
+          {/* (23 déc.) Dans l'espace eBay, « Retrouver un colis » n'a sa place que sur Commandes (Offres, Retours… : rien à scanner). */}
+          {(t === 'ventes' || t === 'achats') && !baseKO && !(t === 'ventes' && v2VentesColis) && !(t === 'achats' && designV2App) && !(lireEspacePage().espace && lireEspacePage().espace.site === 'ebay' && lireEspacePage().espace.onglet !== 'commandes') ? <span className="vrm-tache-retrouver" data-scan-retrouver-hote={t}>
             <Rond icone="retrouver" label={tr('scan.r.bouton')} titre={tr('scan.r.boutonTitre')} onClick={() => ouvrirRetrouver(t)} attrs={{ 'data-scan-retrouver-bouton': t }}/>
             {/* (20 nov., lot arrivee-scan) « Arrivée » : un colis reçu en main ⇒ le scan ⇒ l'écran d'arrivée de SON achat (N°, case, étiquette).
                 (Intégration 20nov) DANS le même hôte que « Retrouver » : deux hôtes posés au même endroit (absolu, à droite) se
