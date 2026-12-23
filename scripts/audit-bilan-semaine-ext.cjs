@@ -118,7 +118,7 @@ const J = 864e5;
   dit(r && r.saute === 'espace', 'B3 recalculé au plus toutes les 30 min', JSON.stringify(r));
   const g = await f.ctx.bilanSemaineGarde(UID, NOW);
   dit(g && g.apres === 4, 'B3 le panneau lit le bilan GARDÉ (aucune lecture à l’ouverture)', JSON.stringify(g && g.apres));
-  f = monter({ lectureKO: (u) => /favoris_reponses_/.test(u) }); figer(f);
+  f = monter({ lectureKO: (u) => /favoris\\?_reponses/.test(String(u))   /* (23 déc.) le motif passe par prefixeLike (le _ échappé) */ }); figer(f);
   await f.ctx.bilanSemaineTick(NOW);
   const l2 = f.lignes[`vrm_semaine_${UID}`];
   dit(l2 && l2.messages === null && l2.apresMessage === null && l2.apres === 2 && l2.apresAuMoins === true, 'B3 envois illisibles ⇒ M = null (« — »), X « au moins » (les republications seules)', JSON.stringify(l2));
@@ -173,7 +173,7 @@ function prouver() {
     ['pas su = 0', 'src/bilanSemaine.js', 'messages: E ? E.filter((e) => dans(e.t)).length : null', 'messages: E ? E.filter((e) => dans(e.t)).length : 0'],
     ['app : écarté compté', 'src/bilanSemaine.js', '    if (ids && !ids.includes(m[1])) continue;\n', ''],
     ['app : périmée', 'src/bilanSemaine.js', ' || maintenant - at > BS_FRAIS_MS ||', ' ||'],
-    ['fond : autre compte', 'vinted-sync-extension/background.js', "for (const r of fr) if (new RegExp(`^favoris_reponses_${u}_`).test(String(r && r.id || '')) && Array.isArray(r.e))", 'for (const r of fr) if (Array.isArray(r.e))', "id=like.favoris_reponses_${u}_%25&select", 'id=like.favoris_reponses_%25&select'],
+    ['fond : autre compte', 'vinted-sync-extension/background.js', "for (const r of fr) if (new RegExp(`^favoris_reponses_${u}_`).test(String(r && r.id || '')) && Array.isArray(r.e))", 'for (const r of fr) if (Array.isArray(r.e))', "id=like.${prefixeLike(`favoris_reponses_${u}_`)}&select", "id=like.${prefixeLike('favoris_reponses_')}&select"],
     ['fond : vente non prouvée', 'vinted-sync-extension/background.js', 'datees.filter((d) => d.ts >= lun && pr.tx.has(d.tx))', 'datees.filter((d) => d.ts >= lun)'],
   ];
   let rouges = 0;
