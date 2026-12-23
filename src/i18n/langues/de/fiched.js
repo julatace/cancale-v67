@@ -184,6 +184,7 @@ export default {
   "fd.col.etat": "Status",
   "fd.actions.court": "Aktionen",
   "fd.sites.masquee": "Ausgeblendet",
+  "fd.sites.verification": "In Prüfung bei Vinted",
   "fd.sites.enPause": "Pausiert",
   "fd.sites.horsLigne": "Offline",
   "fd.sites.pasRevue": "Länger nicht geprüft",

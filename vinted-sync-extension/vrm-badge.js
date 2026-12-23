@@ -4814,7 +4814,7 @@ function vrmVerifVisible(sel) {
   // glissaient d'une ligne à l'autre et les en-têtes ne tombaient pas au-dessus de leur colonne.
   const W6 = { prix: '76px', date: '148px', vues: '60px', favoris: '72px', statut: '150px', mini: '84px', achat: '84px', place: '140px' };
   const W6V = { prix: '72px', date: '96px', transporteur: '156px', limite: '112px', statut: '216px', bordereau: '128px' };   // 5.545 : statut 216 px (« À vérifier · date limite passée » entier)
-  const STATUTS5 = ['en_vente', 'brouillon', 'masque', 'reserve', 'vendu', 'ferme', 'a_confirmer'];
+  const STATUTS5 = ['en_vente', 'brouillon', 'verification', 'masque', 'reserve', 'vendu', 'ferme', 'a_confirmer'];   // 5.748 : « En vérification » (Vinted la vérifie, lu)
   // ══ 5.691 (17 déc., `filtrestatut`) — LE FILTRE DE STATUT : RIEN DE COCHÉ D'OFFICE, LE MÊME SUR CHAQUE SITE ══════════════
   //    Julien (17 déc.) : « je ne veux pas que d'office tout soit validé, je veux pouvoir valider tout moi-même. Je veux valider
   //    par exemple « en vente » et là ça m'affiche les ventes, mais pas devoir tout décocher ». AVANT : chaque liste partait de
@@ -4909,7 +4909,7 @@ function vrmVerifVisible(sel) {
   }
   function demanderSuppression6(ids) {
     const x = ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.id === ids[0]) || {};
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: actionSupprimer6(), id: ids[0], numero: x.num || '', titre: x.titre || '', confirme: true }, (r) => { void chrome.runtime.lastError; if (r && r.code === 'sans-retour' && r.confirmation) { annConfirme = { k: 'supprimer', ids: ids.slice(0, 1), conf: r.confirmation }; annResultat = null; } else annResultat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) {}
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: actionSupprimer6(), id: ids[0], numero: x.num || '', titre: x.titre || '', confirme: true, ...(x.statut === 'brouillon' && actionSupprimer6() === 'supprimerVintedCarte' ? { brouillon: true } : {}) }, (r) => { void chrome.runtime.lastError; if (r && r.code === 'sans-retour' && r.confirmation) { annConfirme = { k: 'supprimer', ids: ids.slice(0, 1), conf: r.confirmation }; annResultat = null; } else annResultat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) {}
   }
   // ══ 5.410 — LES GESTES DU PANNEAU (l'app ne les fait plus) : prix, atelier Republier, publier, offres ══
   //    Chacun passe par le chemin gardé du fond ; rien n'ouvre vrm.center.
@@ -6028,7 +6028,8 @@ function vrmVerifVisible(sel) {
   let annStatutOuvert = false, annTri = { col: 'date', sens: -1 };
   const valeurTri5 = (x, c) => (c === 'prix' ? Number(x.prix) || 0 : c === 'date' ? Number(x.depuis) || 0 : c === 'vues' ? Number(x.vues) || 0 : c === 'favoris' ? Number(x.favoris) || 0 : c === 'mini' ? Number(x.mini) || 0 : c === 'achat' ? Number(x.achat) || 0 : c === 'statut' ? String(x.statut || '') : c === 'num' ? String(x.num || '') : String(x.titre || '').toLowerCase());
   const trier5 = (l, tri) => l.slice().sort((a, b) => { const va = valeurTri5(a, tri.col), vb = valeurTri5(b, tri.col); return (va > vb ? 1 : va < vb ? -1 : 0) * tri.sens; });
-  const etiquette5 = (k, texte, ton) => `<span class="et6" data-statut="${esc(k)}"${ton ? ` data-ton="${ton}"` : ''}>${esc(texte)}</span>`;
+  // 5.748 : « En vérification » dit son « Pourquoi ? » au survol et aux lecteurs d'écran (neutre, jamais une alerte).
+  const etiquette5 = (k, texte, ton) => `<span class="et6" data-statut="${esc(k)}"${ton ? ` data-ton="${ton}"` : ''}${k === 'verification' ? ` title="${esc(TU('ev_pourquoi'))}" aria-label="${esc(texte + ' — ' + TU('ev_pourquoi'))}"` : ''}>${esc(texte)}</span>`;
   const enTeteTri5 = (c, libelle, attrTri) => `<button type="button" class="th6" ${attrTri}="${c}" aria-sort="${annTri.col === c ? (annTri.sens > 0 ? 'ascending' : 'descending') : 'none'}">${esc(libelle)}<i aria-hidden="true">${annTri.col === c ? (annTri.sens > 0 ? '↑' : '↓') : '↕'}</i></button>`;
   // 5.410.2 (Julien, 20 nov. : « je ne comprends pas ce qu'est le statut "à confirmer", ça veut rien dire ») : la
   // RÈGLE <enligne-regle> ne change pas (lecture complète de plus de 24 h ⇒ ni « en ligne » ni « partie ») ; ce qu'on
@@ -6694,7 +6695,9 @@ function vrmVerifVisible(sel) {
             void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
             const n = r && Array.isArray(r.faits) ? r.faits.filter((x) => x.ok).length : 0;
             const ko1 = r && Array.isArray(r.faits) ? r.faits.find((x) => !x.ok) : null;
-            annResultat = r && r.ok && n ? { ok: true, texte: TU('a_brouillons_ok', { n }) + (ko1 && ko1.raison ? ' — ' + ko1.raison : '') } : { ok: false, texte: (ko1 && ko1.raison) || (r && r.raison) || TU('ra_ko') };
+            // 5.748 (23 déc.) : une publiée que Vinted VÉRIFIE (lu) se dit « en vérification par Vinted », jamais « en ligne ✓ ».
+            const nVerif = r && Array.isArray(r.faits) ? r.faits.filter((x) => x.ok && x.etape === 'verification').length : 0;
+            annResultat = r && r.ok && n ? { ok: true, texte: TU('a_brouillons_ok', { n }) + (nVerif ? ' — ' + TU('ev_publiee_verif', { n: nVerif }) : '') + (ko1 && ko1.raison ? ' — ' + ko1.raison : '') } : { ok: false, texte: (ko1 && ko1.raison) || (r && r.raison) || TU('ra_ko') };
             if (n) { annSel.clear(); chargerListes(true); }
             rendre();
           });
@@ -6717,7 +6720,7 @@ function vrmVerifVisible(sel) {
         annEnVol = true; rendre();
         const x = ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.id === c.ids[0]) || {};
         try {
-          chrome.runtime.sendMessage({ from: 'vrm-badge', action: actionSupprimer6(), id: c.ids[0], numero: x.num || '', titre: x.titre || '', confirme: true, sansRetour: true }, (r) => {
+          chrome.runtime.sendMessage({ from: 'vrm-badge', action: actionSupprimer6(), id: c.ids[0], numero: x.num || '', titre: x.titre || '', confirme: true, sansRetour: true, ...(x.statut === 'brouillon' && actionSupprimer6() === 'supprimerVintedCarte' ? { brouillon: true } : {}) }, (r) => {
             void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
             // 5.539 : « fait » seulement (un « pas sûr » ou un refus dit sa raison, jamais « Supprimée »).
             const fait = !!(r && r.accepte && (r.etape == null || r.etape === 'fait'));

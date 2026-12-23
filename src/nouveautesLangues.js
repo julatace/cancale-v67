@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'annonce-en-verification': {
+    en: ['Under review by Vinted, shown apart', 'Neither live nor hidden: Vinted is reviewing it.'],
+    es: ['En revisión por Vinted, aparte', 'Ni en línea ni oculto: Vinted lo revisa.'],
+    it: ['In verifica da Vinted, a parte', 'Né online né nascosto: Vinted lo verifica.'],
+    de: ['In Prüfung bei Vinted, separat', 'Weder online noch verborgen: Vinted prüft ihn.'],
+  },
   'publication-relue': {
     en: ['Publish: checked before, read back after', 'What’s missing is named; a gap is shown.'],
     es: ['Publicar: revisado antes, releído después', 'Lo que falta se nombra; una diferencia se dice.'],

@@ -35,7 +35,7 @@ function fabriquer(src) {
     '/* eslint-disable */',
     bloc(src, 'supprimees-regle'),
     bloc(src, 'enligne-regle'),
-    'export { SUPPR_MARGE_MS, supprimeeApres, dateLectureDressing, ENLIGNE_FRAIS_MS, ENLIGNE_SUR_MS, ouverteSurVinted, venduePourSonVendeur, enLigneDuCompte, enLigneDesLignes };',
+    'export { SUPPR_MARGE_MS, supprimeeApres, dateLectureDressing, enVerificationLue, etatAnnonceLue, demasquableLue, ENLIGNE_FRAIS_MS, ENLIGNE_SUR_MS, ouverteSurVinted, venduePourSonVendeur, enLigneDuCompte, enLigneDesLignes };',
     '',
   ].join('\n');
 }

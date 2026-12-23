@@ -4383,10 +4383,19 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **22 déc. · Précompte URSSAF eBay + Vinted Pro, comptes pro LUS, badge « Pro », comptes reliés à l'entreprise sur SON toucher** · `2026-12-22-urssaf-precompte.md` §6 · geste : décider si CA, TVA, factures suivent les comptes reliés.
 - **22 déc. · Arrivées en mouvement, refaites SUR `src/vu/` (#2342/#2384 écartées : second registre)** : la ligne que `MarqueNouveau` allume glisse à sa place (translate + opacité, 15 ms/rangée, 12 au plus, une fois par ouverture ; mouvement réduit = fondu de la marque) · `2026-12-22-arrivees-vu.md` · audit et banc `arrivees-vu` · geste : aucun.
 
+### Extension servie — 5.771 (déplacé tel quel de CLAUDE.md le 23 déc. 2026, en vérification)
+**Extension servie : 5.771.0** (23 déc., train ext 15 : 5.771 = 5.764 + pause sur un 429 du serveur, Kops « Tout VRM », concurrents (suppression ≤ 10, retour remis en vente, pays en euros), mode vacances ; 5.765 à 5.770 jamais servies ; 5.764 et avant : `historique-divers.md`, « Extension servie — 5.764 »).
 
-### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (ext-bots)
+### Installer l’extension — 5.771 (déplacé tel quel de CLAUDE.md le 23 déc. 2026, en vérification)
+- Installer l’extension **5.771.0** (23 déc., train ext 15 ; avant : `historique-divers.md`, « Installer l’extension — 5.764 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, en vérification : taille < 60 000 octets)
 - **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
+- **23 déc. · Train ext 15 (ext. 5.771.0)** : pause sur 429 serveur, concurrents, vacances, photo-étiquette retirée (`retirerphotoetiquette`), IA de Chrome gardée par l'offre · `2026-12-22-ia-reponses.md` · geste : installer 5.771.0.
 
-
-### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (Train ext 16, train 17)
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, fusion de main dans en-verification : taille < 60 000 octets)
 - **23 déc. · Train ext 16 (ext. 5.780.0)** : publication relue en ligne champ par champ (Vinted, Leboncoin, Vestiaire ; jamais sous le prix mini sans SA confirmation), sans double action, arrêt si Vinted change, « Que s'est-il passé ? », santé, coupures signées, « Prête ✓ », pays en euros (sans si/lv/ee, non prouvés), 30 republications/jour, meilleures heures, venir de Vintex/Bleam, aide, programmer 30 j, Tout en pause, Annuler 10 min · `2026-12-23-{pannes-extension,ext-solide,ext-pratique,ext-pays-repub,ext-conseils,ext-gestes,ext-publication}.md` · geste : installer 5.780.0, accepter le nouvel accès Chrome.
+
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train ext 17)
+- **23 déc. · Bots (ext. 5.785, `botstout` `botsreperes`) : listes des bots lues jusqu'au bout (lien, curseur, page, décalage), partiel dit, comptes lus en partie, un achat dans 2 bots compté 1 fois, bot inconnu repéré (domaine seul) ; liste unique `src/bots.js`** · `2026-12-23-ext-bots.md` · geste : installer 5.785.

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.780.0';
+const CODE_VERSION = '5.786.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -8919,9 +8919,38 @@ function dateLectureDressing(ligne) {
 //    su » (comme un hoquet) : le dressing ne décide que s'il a moins de 30 min,
 //    sinon « à confirmer » (présentes, jamais disparues). Un dressing de plus de
 //    24 h face à une lecture publique vide : elle fait foi, comme avant (11 oct.).
+// <verification-regle>
+// Une annonce que Vinted VÉRIFIE avant de la montrer : ni « en ligne » (aucun acheteur ne la voit), ni « masquée » (on ne
+// la démasque pas : elle apparaîtra seule si elle est acceptée). Elle reste une annonce PRÉSENTE (l'article est chez lui).
+function texteAlerteVerif(v) { return typeof v === 'string' && v.trim() !== '' && !/^(null|false|none)$/i.test(v.trim()) ? v.trim().slice(0, 40) : ''; }
+function alerteVerifLue(it) {
+  if (!it || typeof it !== 'object') return '';
+  const al = it.item_alert && typeof it.item_alert === 'object' ? it.item_alert : null;
+  return texteAlerteVerif(it.item_alert_type) || (al ? texteAlerteVerif(al.item_alert_type) || texteAlerteVerif(al.type) : '');
+}
+function enVerificationLue(it) {
+  if (!it || typeof it !== 'object') return null;
+  if (it.is_processing === true || alerteVerifLue(it)) return true;
+  if (it.is_processing === false || Object.prototype.hasOwnProperty.call(it, 'item_alert_type')) return false;
+  return null;
+}
+// L'état d'UNE annonce lue : 'fermee' · 'brouillon' · 'verification' · 'masquee' · 'enligne' · null (pas une annonce).
+// Un brouillon n'est jamais montré : « en vérification » ne le concerne pas.
+function etatAnnonceLue(it) {
+  if (!it || typeof it !== 'object' || it.id == null) return null;
+  if (it.is_closed === true) return 'fermee';
+  if (it.is_draft === true) return 'brouillon';
+  if (enVerificationLue(it) === true) return 'verification';
+  if (it.is_hidden === true) return 'masquee';
+  return 'enligne';
+}
+// « Démasquer » (Afficher) ne se propose et ne part QUE sur une annonce masquée qui n'est pas en vérification.
+function demasquableLue(it) { return etatAnnonceLue(it) === 'masquee'; }
+// </verification-regle>
 const ENLIGNE_FRAIS_MS = 24 * 60 * 60 * 1000;
 const ENLIGNE_SUR_MS = 30 * 60 * 1000;
-function ouverteSurVinted(it) { return !!(it && !it.is_closed && !it.is_hidden && !it.is_draft); }
+// (23 déc.) Une annonce que Vinted VÉRIFIE (<verification-regle>, LU) n'est pas en ligne : aucun acheteur ne la voit.
+function ouverteSurVinted(it) { return !!(it && !it.is_closed && !it.is_hidden && !it.is_draft && enVerificationLue(it) !== true); }
 function venduePourSonVendeur(it) { return !!(it && it.is_closed && /sold/i.test(String(it.item_closing_action || ''))); }
 function enLigneDuCompte(liste, pub, suppIds, maintenant) {
   const itemsL = (liste && Array.isArray(liste.items)) ? liste.items : null;
@@ -10752,7 +10781,10 @@ const CHAMPS_ARTICLE = ['id','title','price','url','brand','size','brand_title',
   'promoted','can_push_up',
   // (28 oct.) La catégorie Vinted (et ses couleurs) : c'est d'elle que se
   // déduit la catégorie sur Leboncoin, Vestiaire et eBay (genre compris).
-  'catalog_id','color1','color2','color1_id','color2_id'];
+  'catalog_id','color1','color2','color1_id','color2_id',
+  // 5.748 (23 déc., `enverification`) « En vérification par Vinted » (<verification-regle>) : les deux champs que Vinted envoie
+  // dans le dressing (mesurés sur les annonces non allégées) ; l'allègement les jetait, l'état n'était donc jamais lisible.
+  'is_processing','item_alert_type'];
 
 function photoUtile(it) {
   const candidats = [it.photo,it.photo_url,it.photoUrl,it.image_url,it.imageUrl,it.item_photo,
@@ -10973,6 +11005,8 @@ async function verifDepotPage(sender, msg) {
 function articleMaigre(it) {
   const o = {};
   for (const c of CHAMPS_ARTICLE) if (it[c] !== undefined) o[c] = it[c];
+  // 5.748 : l'alerte posée sur l'annonce, gardée par son seul TYPE (jamais son texte) quand Vinted l'envoie en objet.
+  if (o.item_alert_type == null && alerteVerifLue(it)) o.item_alert_type = alerteVerifLue(it);
   const ph = photoUtile(it); if (ph) o.photo = ph;
   // ⚠️ COMBIEN de photos, pas lesquelles. L'allègement (§23) ne garde qu'une
   // photo par annonce — l'app en déduisait « 1 seule photo » pour TOUTES les
@@ -25242,6 +25276,12 @@ async function publierBrouillon(msg) {
       try { await coffreDeLaNouvelle(uid, itemId, String(b.ancienId), { title: r.titre, price: r.prix }); } catch (_) {}
       try { await noterJournal(uid, 'republiee', { a: String(b.ancienId), b: itemId, vers: r.prix }); } catch (_) {}
     }
+    // 5.748 (23 déc.) « En ligne ✓ » seulement RELU : la réponse dit « en vérification » (LU) ⇒ « Publiée — en vérification par
+    //    Vinted » ; sinon l'annonce relue par SON identifiant (une lecture) : en vérification ⇒ idem ; en ligne ⇒ « fait » ;
+    //    pas relue ⇒ « publiée, à relire » (jamais « en ligne ✓ » sur « pas su »). Rien n'est jamais renvoyé.
+    const verifB = enVerificationLue(it) === true ? 'verification' : await annonceParId(acc, itemId).catch(() => null);
+    if (verifB === 'verification') { noterDiag('brouillon_publier_verification'); return { accepte: true, etape: 'verification', verifLue: true, itemId, titre: r.titre, prix: r.prix, raison: PHRASE_PUBLIEE_VERIF }; }
+    if (verifB !== 'en-ligne') { noterDiag('brouillon_publier_a_relire'); return { accepte: true, etape: 'a-relire', itemId, titre: r.titre, prix: r.prix, raison: 'Publiée : Vinted a accepté. VRM la relira à la prochaine lecture de ton dressing pour dire « En ligne » — rien n’est renvoyé.' }; }
     noterDiag('brouillon_publier_ok');
     return { accepte: true, etape: 'fait', itemId, titre: r.titre, prix: r.prix };
   });
@@ -27246,7 +27286,11 @@ const ECRITURES_REPUB = [
   /^\/api\/v2\/items\/[1-9]\d{3,14}\/delete$/,
   /^\/api\/v2\/item_upload\/drafts\/[1-9]\d{3,14}\/completion$/,
 ];
-function ecritureRepubPermise(adresse) { const a = String(adresse || ''); return ECRITURES_REPUB.some((re) => re.test(a)); }
+// 5.748 (23 déc., Julien : « supprimer un brouillon ») : LA suppression d'UN brouillon, mesurée chez lui (sa propre page vinted.fr,
+//    deux captures : `DELETE /api/v2/item_upload/drafts/{id}`, sans corps). Seule écriture DELETE de la porte ; un brouillon seulement.
+const ECRITURE_SUPPR_BROUILLON = /^\/api\/v2\/item_upload\/drafts\/[1-9]\d{3,14}$/;
+function ecritureRepubPermise(adresse) { const a = String(adresse || ''); return ECRITURES_REPUB.some((re) => re.test(a)) || ECRITURE_SUPPR_BROUILLON.test(a); }
+function methodeRepub(adresse) { return ECRITURE_SUPPR_BROUILLON.test(String(adresse || '')) ? 'DELETE' : 'POST'; }
 const CHEMIN_REPUB = 'vrmRepubChemin';
 // « requetes » (défaut, sa décision du 7 déc.) ; « formulaire » (les clics de la 5.410.3, gardés en réserve).
 // ⚠️ 5.756 (22 déc., décision de Julien : « je ne veux pas laisser le choix à l'utilisateur, il faut un truc par défaut ») :
@@ -27285,19 +27329,21 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
   if (!ecritureRepubPermise(adresse)) { noterDiag('repub_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
   const photo = !!(corps && corps.__photo);
   if (photo !== (adresse === '/api/v2/photos')) { noterDiag('repub_req_forme_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  const methode = methodeRepub(adresse);
+  if (methode === 'DELETE' && corps != null) { noterDiag('repub_req_forme_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
   const uid = String((acc && acc.vinted_user_id) || '');
   // La FILE DES GESTES (`interfaceVinted` → `auPassageFile`), comme chaque geste d'écriture : une étape de l'action en cours,
   //    sinon une action à elle (jamais d'attente : file occupée par un autre compte, ou en pause ⇒ refusée, rien n'est parti) ;
   //    puis une requête à la fois (`requeteVinted`).
-  const finObs = debutEcritureVrmObs('POST', adresse);   // 5.647 : notée pendant une observation (voir `vintedPageFavori`)
-  const r0 = await interfaceVinted(acc, 'repubRequete', { adresse }, { forme: formeRequete('POST', `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`), requete: async () => {
+  const finObs = debutEcritureVrmObs(methode, adresse);   // 5.647 : notée pendant une observation (voir `vintedPageFavori`)
+  const r0 = await interfaceVinted(acc, 'repubRequete', { adresse }, { forme: formeRequete(methode, `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`), requete: async () => {
     // Le compte de l'onglet revérifié AU MOMENT où la requête part (dans le tour de la file).
     const pg = await pageVintedPour(acc);
     if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
     const ot = await ongletTravailVinted(acc, uid);
     if (ot.refus) return { status: 0, ok: false, json: null, rienParti: true, sansPage: ot.refus === 'travail-ferme' ? 'onglet' : ot.refus, travailFerme: ot.refus === 'travail-ferme' };
     try {
-      const res = await executerMain(ot.tabId, async (adr, json, csrfFond, delai) => {
+      const res = await executerMain(ot.tabId, async (adr, json, csrfFond, delai, meth) => {
         const L = (typeof location !== 'undefined') ? location : null;
         const hote = String((L && L.hostname) || ''), origine = String((L && L.origin) || '');
         if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
@@ -27335,7 +27381,7 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
         try {
           const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
           const t = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, delai || 60000) : null;
-          const r = await fetch(adr, { method: 'POST', credentials: 'include', headers: h, ...(b != null ? { body: b } : {}), ...(ctl ? { signal: ctl.signal } : {}) });
+          const r = await fetch(adr, { method: meth === 'DELETE' ? 'DELETE' : 'POST', credentials: 'include', headers: h, ...(b != null && meth !== 'DELETE' ? { body: b } : {}), ...(ctl ? { signal: ctl.signal } : {}) });
           if (t) clearTimeout(t);
           const ent = {};
           try { for (const k of ['content-type', 'x-datadome', 'x-dd-b', 'cf-mitigated', 'retry-after']) { const v = r.headers && r.headers.get(k); if (v) ent[k] = String(v).slice(0, 200); } } catch (_) {}
@@ -27343,7 +27389,7 @@ async function vintedPageRepub(acc, adresse, corps, options = {}) {
           let j = null; try { j = brut ? JSON.parse(brut) : null; } catch (_) {}
           return { status: r.status, ok: r.ok, json: j, origine, source, differe, entetes: ent, texte: j == null ? String(brut || '').slice(0, 3000) : '' };
         } catch (_) { return { status: 0, ok: false, json: null, origine, source, reseau: true }; }
-      }, [String(adresse), corps == null ? null : corps, lastCsrfByDomain[acc.domain || 'www.vinted.fr'] || '', Number(options.timeoutMs) || 60000]);
+      }, [String(adresse), corps == null ? null : corps, lastCsrfByDomain[acc.domain || 'www.vinted.fr'] || '', Number(options.timeoutMs) || 60000, methode]);
       const o = res && res[0] && res[0].result;
       // Aucune réponse lue : la requête a PU partir ⇒ « incertain » (status 0), jamais « rien n'est parti ».
       if (!o || typeof o !== 'object') return { status: 0, ok: false, json: null, incertain: true };
@@ -27394,6 +27440,8 @@ async function vueDansDressing(acc, uid, nouvelId) {
   const items = r && r.ok && r.json && Array.isArray(r.json.items) ? r.json.items : null;
   if (!items) { noterDiag('repub_verif_dressing_pas_su'); return null; }
   const it = items.find((x) => x && String(x.id) === String(nouvelId));
+  // 5.748 : vue mais « en vérification par Vinted » (LU) ⇒ jamais « en ligne ✓ ».
+  if (it && etatAnnonceLue(it) === 'verification') { noterDiag('repub_verif_dressing_verification'); return 'verification'; }
   if (it && it.is_draft !== true) { noterDiag('repub_verif_dressing_vu'); return true; }
   noterDiag('repub_verif_dressing_absente');
   return false;
@@ -29330,13 +29378,17 @@ const SUIVI_VERIF_MAX = 6;
 const suiviVerifDelai = () => tirerEntre(180000, 480000);
 let _suiviVerifTimer = null, _suiviVerifEnCours = null;
 // La nouvelle annonce relue par SON identifiant : 'en-ligne' · 'brouillon' · null (pas su).
+// 5.748 (23 déc.) La phrase quand Vinted DIT qu'il vérifie l'annonce publiée (réponse ou relecture, <verification-regle>).
+const PHRASE_PUBLIEE_VERIF = 'Publiée — en vérification par Vinted. Vinted vérifie cette annonce avant de la montrer ; elle apparaîtra seule si elle est acceptée. Rien n’est renvoyé.';
 async function annonceParId(acc, nouvelId) {
   try {
     const r = await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${nouvelId}`, null, { timeoutMs: 20000 });
     const it = r && r.ok && r.json && typeof r.json === 'object' ? (r.json.item || r.json.draft || null) : null;
     if (!it || typeof it !== 'object' || typeof it.is_draft !== 'boolean' || (it.id != null && String(it.id) !== String(nouvelId))) { noterDiag('repub_verif_id_pas_su'); return null; }
-    noterDiag(it.is_draft ? 'repub_verif_id_brouillon' : 'repub_verif_id_en_ligne');
-    return it.is_draft ? 'brouillon' : 'en-ligne';
+    // 5.748 (23 déc.) : l'état par LA règle (<verification-regle>) — « en vérification » ou masquée n'est JAMAIS « en ligne ».
+    const e = etatAnnonceLue(Object.assign({ id: nouvelId }, it));
+    noterDiag(`repub_verif_id_${e === 'enligne' ? 'en_ligne' : e || 'pas_su'}`);
+    return e === 'enligne' ? 'en-ligne' : e === 'brouillon' || e === 'verification' || e === 'masquee' ? e : null;
   } catch (_) { return null; }
 }
 async function planifierSuiviVerif(job) {
@@ -29479,16 +29531,19 @@ async function finRepubBrouillon(acc, job) {
     try { await coffreDeLaNouvelle(uid, nouvelIdV, id, { ...(sauve || {}), title: titre, price: prix, desc: description, photos: urls }); } catch (_) {}
     // 5.571 (`repubrequetes`) : « fait » seulement VU dans son dressing (8.) ; lue sans elle ⇒ « à vérifier », jamais « fait ».
     if (job.chemin === 'requetes') {
-      let vu = await vueDansDressing(acc, uid, nouvelIdV);
+      // 5.748 (23 déc.) : la réponse de mise en ligne elle-même dit « en vérification » (LU, <verification-regle>) ⇒ jamais « en ligne ✓ ».
+      const verifReponse = enVerificationLue(itV) === true;
+      let vu = verifReponse ? 'verification' : await vueDansDressing(acc, uid, nouvelIdV);
       // 18 déc. : pas vue dans la page 1 du dressing ⇒ relue par SON identifiant (rendu par Vinted) : en ligne ⇒ « fait ».
       const idRendu = !!(itV && itV.id != null && /^\d{4,15}$/.test(String(itV.id)));
-      if (vu !== true && idRendu && (await annonceParId(acc, nouvelIdV)) === 'en-ligne') vu = true;
+      if (vu !== true && vu !== 'verification' && idRendu) { const e = await annonceParId(acc, nouvelIdV); if (e === 'en-ligne') vu = true; else if (e === 'verification') vu = 'verification'; }
       // Vinted a ACCEPTÉ la mise en ligne et rendu l'identifiant ⇒ « Publiée, Vinted vérifie », suivie seule — jamais « à reprendre ».
-      if (vu !== true && idRendu) {
-        noterDiag('repub_verif_vinted_verifie');
-        await majVersBrouillon(uid, id, { etat: 'verification', draftId, nouvelId: nouvelIdV });
+      if (vu !== true && (idRendu || vu === 'verification')) {
+        const lue = vu === 'verification';
+        noterDiag(lue ? 'repub_verif_vinted_lue' : 'repub_verif_vinted_verifie');
+        await majVersBrouillon(uid, id, { etat: 'verification', draftId, nouvelId: nouvelIdV, ...(lue ? { verifLue: true } : {}) });
         await planifierSuiviVerif({ id, uid, nouvelId: nouvelIdV, draftId, prix });
-        return { accepte: true, etape: 'verification', draftId, nouvelId: nouvelIdV, nouveau: prix, raison: "Publiée : Vinted la vérifie. VRM la relit seul et dira « En ligne » dès qu'elle y est — rien n'est renvoyé." };
+        return { accepte: true, etape: 'verification', ...(lue ? { verifLue: true } : {}), draftId, nouvelId: nouvelIdV, nouveau: prix, raison: lue ? PHRASE_PUBLIEE_VERIF : "Publiée : Vinted la vérifie. VRM la relit seul et dira « En ligne » dès qu'elle y est — rien n'est renvoyé." };
       }
       if (vu !== true) {   // « pas su » ne vaut pas « oui »
         await majVersBrouillon(uid, id, { etat: 'mise-en-ligne-incertaine', draftId, nouvelId: nouvelIdV });
@@ -34923,7 +34978,7 @@ async function apercuModif(uid, id) {
   const it = d && d.parId ? d.parId[String(id)] : null;
   if (!it) return null;
   const inf = infosDuCompte(d, String(uid), [String(id)])[String(id)] || {};
-  const statut = it.is_draft === true ? 'brouillon' : it.is_hidden === true ? 'masque' : it.is_reserved === true ? 'reserve' : (it.is_closed === true && it.item_closing_action === 'sold') ? 'vendu' : it.is_closed === true ? 'ferme' : 'en_vente';
+  const statut = it.is_draft === true ? 'brouillon' : etatAnnonceLue(it) === 'verification' ? 'verification' : it.is_hidden === true ? 'masque' : it.is_reserved === true ? 'reserve' : (it.is_closed === true && it.item_closing_action === 'sold') ? 'vendu' : it.is_closed === true ? 'ferme' : 'en_vente';
   return { titre: String(it.title || '').slice(0, 120), photo: photoCarte(it), prix: prixCarte(it.price), depuis: Number(inf.depuis) || null, statut };
 }
 // Ce qui reste à l'écran quand UNE annonce est finie : sa frise close (l'étape arrêtée en ambre, sa phrase, SON geste) et
@@ -36099,10 +36154,31 @@ const VINTED_SUPPRIME_MAX_HEURE = 10;
 let SUPPRIME_VINTED_EN_VOL = false;
 function confirmationSupprimerVinted(r) {
   const x = r || {};
+  if (x.brouillon) return { titre: 'Supprimer ce brouillon Vinted ?', lignes: [String(x.titre || '').slice(0, 50), x.compte ? `Compte Vinted : ${x.compte}` : ''].filter(Boolean),
+    reste: 'Seul le brouillon disparaît de Vinted : rien d’autre ne bouge.', sansRetour: 'C’est sans retour : Vinted ne rend pas un brouillon supprimé.', ok: 'Oui, supprimer le brouillon', irreversible: true };   // 5.748
   return { titre: `Supprimer ${x.numero ? `le N°${x.numero}` : 'cette annonce'} de Vinted ?`,
     lignes: [`${x.numero ? `N°${x.numero} · ` : ''}${String(x.titre || '').slice(0, 50)}`.replace(/ · $/, ''), x.compte ? `Compte Vinted : ${x.compte}` : ''].filter(Boolean),
     reste: 'L’article reste dans ton stock, avec son N°. Tes autres sites ne bougent pas.',
     sansRetour: 'C’est sans retour : Vinted ne rend pas une annonce supprimée.', ok: 'Oui, supprimer de Vinted', irreversible: true };
+}
+// 5.748 (23 déc.) SUPPRIMER UN BROUILLON VINTED (« Supprimer le brouillon », SA confirmation) : la requête mesurée chez lui
+//    (`DELETE /api/v2/item_upload/drafts/{id}`), depuis l'onglet de travail du compte de l'onglet, par la porte des écritures
+//    de la page (`vintedPageRepub`, une requête à la fois), après toutes les gardes de `supprimerVintedCoeur` (dressing relu :
+//    c'est un brouillon de CE compte ; 10 suppressions/h ; garde stricte : captcha, prudence, pause 403/429, compte de l'onglet).
+//    Idempotent (`vrmBrouillonsSupprimes`) ; 404/410 = déjà parti (rien n'est renvoyé) ; réponse floue ⇒ « peut-être », dit.
+const BROUILLONS_SUPPRIMES = 'vrmBrouillonsSupprimes';
+async function supprimerBrouillonRequete(acc, uid, id) {
+  const rd = await avecVinted(() => vintedPageRepub(acc, `/api/v2/item_upload/drafts/${id}`, null, { timeoutMs: 30000 }));
+  if (rd && rd.rienParti) return { accepte: false, code: rd.pause ? 'vinted-pause' : 'onglet-vinted', raison: `${rd.raison || raisonSansPage(rd) || 'rien n’est parti'}` };
+  if (!rd || !rd.status || rd.status >= 500) { noterDiag('supprimer_brouillon_incertain'); return { accepte: false, code: 'incertaine', raison: "Vinted n'a pas répondu clairement : le brouillon est PEUT-ÊTRE supprimé. Regarde tes brouillons avant de réessayer." }; }
+  const parti = rd.status === 404 || rd.status === 410;
+  if (!rd.ok && !parti) return { accepte: false, code: 'refus', raison: `Vinted a refusé (${rd.status}) — le brouillon est toujours là.` };
+  const iso = new Date().toISOString();
+  try { const f = (await chrome.storage.local.get(BROUILLONS_SUPPRIMES))[BROUILLONS_SUPPRIMES] || {}; f[id] = Date.now(); const ks = Object.keys(f); if (ks.length > 500) for (const k of ks.slice(0, ks.length - 500)) delete f[k]; await chrome.storage.local.set({ [BROUILLONS_SUPPRIMES]: f }); } catch (_) {}
+  try { await noterSuppressionCompte(uid, id, iso); } catch (_) {}
+  try { await noterJournal(uid, 'brouillon_supprime', { a: id }); } catch (_) {}
+  noterDiag(parti ? 'supprimer_brouillon_deja' : 'supprimer_brouillon_ok');
+  return { accepte: true, etape: 'fait', id, brouillon: true, ...(parti ? { deja: true } : {}) };
 }
 async function supprimerVintedCarte(msg, sender) {
   const o = ongletCarte(sender);
@@ -36129,9 +36205,17 @@ async function supprimerVintedCoeur(uid, id, msg) {
   const it = ((rows[0] && Array.isArray(rows[0].items)) ? rows[0].items : []).find((x) => x && String(x.id) === id);
   if (!it) return { accepte: false, code: 'inconnue', raison: "cette annonce n'est pas dans le dressing lu du compte connecté — rien n'est parti" };
   if (it.is_closed) return { accepte: false, code: 'fermee', raison: venduePourSonVendeur(it) ? "elle est vendue : Vinted la garde pour la commande — rien n'est parti" : "elle est déjà fermée sur Vinted — rien n'est parti" };
-  if (it.is_draft) return { accepte: false, code: 'brouillon', raison: "c'est un brouillon : supprime-le dans tes brouillons Vinted — rien n'est parti" };
+  // 5.748 (23 déc.) : un BROUILLON se supprime seulement quand le geste le dit (`brouillon: true`, « Supprimer le brouillon ») ;
+  //    une annonce en ligne n'est jamais supprimée par ce geste-là (et inversement) — rien ne part, c'est dit.
+  if (it.is_draft && msg.brouillon !== true) return { accepte: false, code: 'brouillon', raison: "c'est un brouillon : « Supprimer le brouillon » le retire — rien n'est parti" };
+  if (!it.is_draft && msg.brouillon === true) return { accepte: false, code: 'pas-brouillon', raison: "ce n'est pas un brouillon (elle est sur Vinted) : rien n'est parti" };
+  const brouillon = it.is_draft === true;
+  if (brouillon) {
+    let faits = {}; try { faits = (await chrome.storage.local.get(BROUILLONS_SUPPRIMES)).vrmBrouillonsSupprimes || {}; } catch (_) { return { accepte: false, code: 'lecture', raison: "le stockage de l'extension n'a pas répondu — rien n'est parti" }; }
+    if (faits[id]) return { accepte: true, etape: 'fait', deja: true, id, raison: 'ce brouillon est déjà supprimé — rien n’a été renvoyé' };   // idempotent : jamais deux
+  }
   const numero = String((msg && msg.numero) || '').slice(0, 12);
-  if (msg.sansRetour !== true) return { accepte: false, code: 'sans-retour', confirmation: confirmationSupprimerVinted({ numero, titre: it.title || msg.titre || '', compte: acc.login || '' }), raison: 'Supprimer de Vinted est sans retour : confirme d’abord — rien n’est parti.' };
+  if (msg.sansRetour !== true) return { accepte: false, code: 'sans-retour', confirmation: confirmationSupprimerVinted({ numero, titre: it.title || msg.titre || '', compte: acc.login || '', brouillon }), raison: 'Supprimer de Vinted est sans retour : confirme d’abord — rien n’est parti.' };
   if (SUPPRIME_VINTED_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une autre suppression Vinted est en cours — une à la fois' };
   SUPPRIME_VINTED_EN_VOL = true;
   try {
@@ -36143,6 +36227,7 @@ async function supprimerVintedCoeur(uid, id, msg) {
     { const s = await arretFormulaire(uid, acc); if (s) return { accepte: false, code: s.code, raison: `${s.raison} — rien n'est parti` }; }
     // L'ordre part : il compte dans le plafond, quoi qu'il arrive ensuite.
     try { await chrome.storage.local.set({ vrmVintedSuppressions: [...journal, Date.now()] }); } catch (_) {}
+    if (brouillon) return await supprimerBrouillonRequete(acc, uid, id);
     const ot = await ongletTravailVinted(acc, uid, { raison: 'supprimer' });
     if (ot.refus) return { accepte: false, code: 'onglet-vinted', raison: `${raisonSansPage({ sansPage: ot.refus })} — rien n'est parti` };
     const dom = acc.domain || 'www.vinted.fr';
@@ -41486,8 +41571,9 @@ async function brouillonsCarte(msg, sender) {
   for (let i = 0; i < ids.length; i++) {
     if (i > 0) await pauseRepubPage('entreBrouillons', String(uid));
     let r = null; try { r = await executerCommande({ cmd: 'publierBrouillon', uid: String(uid), draftId: ids[i], confirme: true, domain: dom }); } catch (_) { r = null; }
-    const ok = !!(r && r.accepte && r.etape === 'fait');
-    faits.push({ id: ids[i], ok, etape: (r && r.etape) || null, raison: ok ? '' : String((r && r.raison) || 'pas su').slice(0, 240) });
+    // 5.748 : « publiée » (acceptée par Vinted) = fait, en ligne relue, en vérification par Vinted ou à relire — chacune DITE.
+    const ok = !!(r && r.accepte && (r.etape === 'fait' || r.etape === 'verification' || r.etape === 'a-relire'));
+    faits.push({ id: ids[i], ok, etape: (r && r.etape) || null, raison: ok && r.etape === 'fait' ? '' : String((r && r.raison) || 'pas su').slice(0, 240) });
     if (r && !r.accepte && /pause|verification|captcha|frein|quota|jour|onglet|compte|bloque/.test(String(r.code || ''))) break;
   }
   return { ok: true, faits };
@@ -41537,6 +41623,9 @@ async function masquerCoeur(dom, ids, voulu, opts = null) {
   const d = await donneesInfosPage(String(uid));
   if (!d) return { ok: false, code: 'pas-su', raison: 'Ton dressing n’a pas pu être relu : rien n’est parti.' };
   if (ids.some((id) => !d.parId[id])) return { ok: false, code: 'autre-compte', raison: 'Une annonce choisie n’est pas dans le dressing de ce compte : rien n’est parti.' };
+  // 5.748 (23 déc., Julien : « en vérification, on ne peut pas démasquer ») : une annonce que Vinted VÉRIFIE (LU, <verification-regle>)
+  //    ne se démasque ni ne se masque — rien ne part, et c'est dit. Seule une masquée qui n'est pas en vérification s'affiche.
+  if (ids.some((id) => etatAnnonceLue(d.parId[id]) === 'verification')) return { ok: false, code: 'verification-vinted', raison: 'Vinted vérifie cette annonce avant de la montrer : elle ne se démasque pas, elle apparaîtra seule si elle est acceptée. Rien n’est parti.' };
   const accts = await getStoredAccounts({ ouNull: true });
   const acc = Array.isArray(accts) ? accts.find((a) => String(a.vinted_user_id) === String(uid)) : null;
   if (!acc) return { ok: false, code: 'compte', raison: 'Compte introuvable : rien n’est parti.' };
@@ -42285,12 +42374,13 @@ async function carteListes(msg, sender) {
     // « en vente » seulement si la règle `<enligne-regle>` la dit en ligne, sinon « à confirmer » (jamais deviné).
     const enLigneIds = new Set(r.enLigne.map((it) => String(it.id)));
     // 5.564 (revue, défaut 15) : `is_closed` mêle « vendue » et « retirée par lui » : « vendu » seulement fermée ET `sold` ; fermée sans `sold` ⇒ « fermée ».
-    const statutDe = (it) => (it.is_draft === true ? 'brouillon' : (it.is_closed === true && it.item_closing_action === 'sold') ? 'vendu' : it.is_closed === true ? 'ferme' : it.is_hidden === true ? 'masque' : it.is_reserved === true ? 'reserve' : enLigneIds.has(String(it.id)) ? 'en_vente' : 'a_confirmer');
+    // 5.748 (23 déc.) « En vérification » (<verification-regle>, LU) : un statut à part, ni « masqué » ni « en vente ».
+    const statutDe = (it) => (it.is_draft === true ? 'brouillon' : (it.is_closed === true && it.item_closing_action === 'sold') ? 'vendu' : it.is_closed === true ? 'ferme' : etatAnnonceLue(it) === 'verification' ? 'verification' : it.is_hidden === true ? 'masque' : it.is_reserved === true ? 'reserve' : enLigneIds.has(String(it.id)) ? 'en_vente' : 'a_confirmer');
     const tousIds = items.map((it) => String(it.id));
     const infosTous = infosDuCompte(d, u, tousIds);
     for (const k of Object.keys(infosTous)) if (!infos[k]) infos[k] = infosTous[k];
     const toutes = items.map((it) => Object.assign(ligne(it), { statut: statutDe(it) })).sort((a, b) => (Number(b.depuis) || 0) - (Number(a.depuis) || 0));
-    const statuts = { en_vente: 0, brouillon: 0, masque: 0, reserve: 0, vendu: 0, ferme: 0, a_confirmer: 0 };
+    const statuts = { en_vente: 0, brouillon: 0, verification: 0, masque: 0, reserve: 0, vendu: 0, ferme: 0, a_confirmer: 0 };
     for (const x of toutes) statuts[x.statut]++;
     annonces.toutes = toutes.slice(0, CARTE_TOUTES_MAX); annonces.statuts = statuts; annonces.nTous = toutes.length;
     // 5.409 (colonne « Place ») : la place au stock du N° (`vrm_slots` → `vrm_meubles`, la règle `ouDansMeubles` de
@@ -45472,7 +45562,11 @@ function adistCommande(d) {
   if (geste === 'supprimer') {
     const id = String(a.id == null ? '' : a.id);
     if (!(site === 'vinted' ? /^\d{4,15}$/ : /^\d{6,12}$/).test(id)) return { refus: 'arguments' };
-    return out({ id, numero: String(a.numero || '').slice(0, 12), titre: String(a.titre || '').slice(0, 120) }, id);
+    // 5.748 (23 déc., Julien : « supprimer un brouillon ») : `brouillon: true` = supprimer CE brouillon Vinted (jamais une annonce
+    //    en ligne : l'extension relit le dressing et refuse si ce n'est pas un brouillon). Une clé à part : un brouillon et une
+    //    annonce du même identifiant ne se confondent jamais, et deux touchers = une commande.
+    const br = site === 'vinted' && a.brouillon === true;
+    return out(Object.assign({ id, numero: String(a.numero || '').slice(0, 12), titre: String(a.titre || '').slice(0, 120) }, br ? { brouillon: true } : {}), br ? 'b' + id : id);
   }
   if (geste === 'offre') {
     const nego = String(a.nego == null ? '' : a.nego), g2 = String(a.geste || '');
@@ -45724,6 +45818,8 @@ function sensOffreVc(r) {
 function distSens(r, plus) {
   if (!r || typeof r !== 'object') return { etat: 'incertain', code: 'sans-reponse', raison: '' };
   let raison = String(r.raison || r.error || '').slice(0, 300);
+  // 5.748 (23 déc.) : publiée mais EN VÉRIFICATION par Vinted (LU) — « fait » (rien ne sera renvoyé), jamais « en ligne ✓ » : dit.
+  if (r.accepte === true && r.etape === 'verification') return Object.assign({ etat: 'fait', code: 'en-verification', raison: raison || 'Publiée — en vérification par Vinted.' }, plus || {});
   if (r.accepte === true) return r.pasVu ? { etat: 'incertain', code: 'pas-vu', raison } : Object.assign({ etat: 'fait', code: '', raison: '' }, plus || {});
   // 5.452 (`envoisurs`) — UNE RÉPONSE DE VINTED (le chemin du clic de l'app, `executerPourApp`) se JUGE par la règle commune
   //    (`etatGesteVinted`) : un HTTP 200 qui porte un refus de Vinted (`code` ≠ 0 : message bloqué, offre trop basse…) n'est
@@ -45858,7 +45954,7 @@ async function distanceExecuter(c, d) {
       const ouvert = await compteConnecte('www.vinted.fr');
       if (!ouvert) return distSens({ accepte: false, rienParti: true, code: 'vinted-absent', raison: 'aucun compte Vinted ouvert dans ce Chrome' });
       if (String(ouvert) !== String(uid)) return distSens({ accepte: false, rienParti: true, code: 'vinted-autre', raison: 'un autre compte Vinted est ouvert dans ce Chrome' });
-      const r = await supprimerVintedCoeur(uid, a.id, { confirme: d.confirme === true, sansRetour: d.confirme === true, numero: a.numero || '', titre: a.titre || '' });
+      const r = await supprimerVintedCoeur(uid, a.id, { confirme: d.confirme === true, sansRetour: d.confirme === true, numero: a.numero || '', titre: a.titre || '', ...(a.brouillon === true ? { brouillon: true } : {}) });
       // « Peut-être supprimée » n'est ni « fait » ni « refusé » : pas sûr (il regarde son dressing ; rien n'est renvoyé).
       if (r && r.code === 'incertaine') return { etat: 'incertain', code: 'incertain', raison: String(r.raison || '').slice(0, 300) };
       return distSens(r);
@@ -46873,6 +46969,7 @@ function masquerAFaire({ liste, dressing, registre, uid, maintenant }) {
       if (!r || String(r.uid) !== u || r.etat !== 'masquee' || dans.has(id)) continue;
       const it = parId.get(id);
       if (!it || it.is_hidden !== true || it.is_closed) continue;
+      if (!demasquableLue(it)) continue;   // 5.748 : en vérification par Vinted ⇒ jamais démasquée
       out.demasquer.push(id);
     }
   }

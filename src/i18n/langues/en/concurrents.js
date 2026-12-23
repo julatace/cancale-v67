@@ -69,6 +69,7 @@ export default {
     "other": "Delete {n} listings?"
   },
   "sm.desc": "This cannot be undone on Vinted. The extension deletes them one by one and stops at the slightest account warning.",
+  "sm.brouillons": "The chosen drafts disappear from your Vinted drafts.",
   "sm.enTrop": "{n} more will wait: {max} at most at a time.",
   "sm.sautees": "{n} skipped: their account is not open with the extension.",
   "sm.ok": {
