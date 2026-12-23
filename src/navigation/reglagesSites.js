@@ -57,7 +57,7 @@ export const estReglageDeSite = (id) => !!SITE_DE[String(id || '')];
 
 // ── OUVRIR LES RÉGLAGES D'UN SITE ───────────────────────────────────────────────────────────────────────────────────────────────
 // Le « ⋯ » d'un espace pose la demande puis ouvre Paramètres ; Paramètres (src/ecrans/Reglages.jsx) la lit au montage, ou sur
-// l'événement s'il est déjà monté, et ouvre `site-<site>`. Une demande ne sert qu'une fois (`consommer`), et vieillit en 5 s.
+// l'événement s'il est déjà monté, et ouvre `site-<site>`. Une demande ne sert qu'une fois (`consommer`), et vieillit en 20 s (Paramètres se charge à la demande).
 export const EVT_REGLAGES_SITE = 'vrm:reglages-site';
 let demande = null;
 export function demanderReglagesSite(site, maintenant = Date.now()) {
@@ -65,7 +65,7 @@ export function demanderReglagesSite(site, maintenant = Date.now()) {
   try { if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVT_REGLAGES_SITE)); } catch (_) { /* rien */ }
 }
 export function demandeReglagesSite(consommer = false, maintenant = Date.now()) {
-  const d = demande && maintenant - demande.at < 5000 ? demande.site : '';
+  const d = demande && maintenant - demande.at < 20000 ? demande.site : '';
   if (consommer) demande = null;
   return d;
 }

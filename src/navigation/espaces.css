@@ -1,0 +1,54 @@
+/* ── src/navigation/espaces.css — les espaces de site (23 déc. 2026, navigation « comme Boursorama ») ─────────────────────────────
+   La couleur d'un site est un REPÈRE (pastille 10 px, filet de 2 px qui s'éteint vers la droite), jamais un aplat. Nuit : les teintes
+   des maquettes validées (teal Vinted #5EC8CF, eBay #8FA8D6) ; jour : les mêmes, foncées pour tenir 3:1 sur le gris clair. */
+@layer vrm-natif {
+  :root {
+    --vrm-site-vinted: #0E8E97; --vrm-site-ebay: #4E6CA6; --vrm-site-leboncoin: #B8642A; --vrm-site-vestiaire: #7A746B;
+  }
+  :root[data-theme="dark"] {
+    --vrm-site-vinted: #5EC8CF; --vrm-site-ebay: #8FA8D6; --vrm-site-leboncoin: #E8A26B; --vrm-site-vestiaire: #B9B4AC;
+  }
+  .vrm-esp-point { display: inline-block; flex: none; border-radius: 50%; }
+
+  /* La tête d'un espace (téléphone) : ‹ · pastille + nom · l'autre site · ⋯ ; le filet dessous. */
+  .vrm-esp-bandeau { position: relative; padding: calc(env(safe-area-inset-top, 0px) + 6px) 12px 0; background: var(--n-fond); }
+  .vrm-esp-ligne { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+  .vrm-esp-retour, .vrm-esp-plus { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    border: 0; background: transparent; color: var(--n-encre); border-radius: 22px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .vrm-esp-plus { border: 1px solid var(--n-bord-controle); width: 40px; height: 40px; margin: 2px; }
+  .vrm-esp-retour:active, .vrm-esp-plus:active, .vrm-esp-autre:active { transform: scale(.96); }
+  .vrm-esp-nom { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; line-height: 24px; font-weight: 700; color: var(--n-encre); letter-spacing: -.01em; min-width: 0; }
+  .vrm-esp-nom > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vrm-esp-autre { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; margin: 8px 0; border: 1px solid var(--n-bord);
+    border-radius: 8px; background: transparent; color: var(--n-encre-2); font: 600 13px/1 var(--n-police); cursor: pointer; position: relative; }
+  .vrm-esp-autre::before { content: ''; position: absolute; inset: -8px -2px; }   /* la cible au doigt : 44 px de haut */
+  .vrm-esp-ressort { flex: 1 1 auto; }
+  .vrm-esp-filet { height: 2px; margin: 4px -12px 0; background: linear-gradient(90deg, var(--vrm-esp-couleur), transparent 70%); }
+  .vrm-esp-bandeau[data-esp-bandeau="vinted"] { --vrm-esp-couleur: var(--vrm-site-vinted); }
+  .vrm-esp-bandeau[data-esp-bandeau="ebay"] { --vrm-esp-couleur: var(--vrm-site-ebay); }
+  .vrm-esp-bandeau[data-esp-bandeau="leboncoin"] { --vrm-esp-couleur: var(--vrm-site-leboncoin); }
+  .vrm-esp-bandeau[data-esp-bandeau="vestiaire"] { --vrm-esp-couleur: var(--vrm-site-vestiaire); }
+
+  /* L'entrée dans un espace : une poussée latérale courte (la tête et la barre), l'écran en fondu. Mouvement réduit : fondu seul. */
+  @keyframes vrm-esp-pousse { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes vrm-esp-revient { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes vrm-esp-fondu { from { opacity: 0; } to { opacity: 1; } }
+  .vrm-esp-bandeau[data-esp-sens="entree"] .vrm-esp-ligne, [data-barre-espace][data-esp-sens="entree"] { animation: vrm-esp-pousse 220ms cubic-bezier(.2,.8,.2,1) both; }
+  [data-barre-n1][data-esp-sens="sortie"] { animation: vrm-esp-revient 220ms cubic-bezier(.2,.8,.2,1) both; }
+  @media (prefers-reduced-motion: reduce) {
+    .vrm-esp-bandeau[data-esp-sens="entree"] .vrm-esp-ligne, [data-barre-espace][data-esp-sens="entree"], [data-barre-n1][data-esp-sens="sortie"] { animation: vrm-esp-fondu 160ms linear both; }
+  }
+
+  /* Les onglets d'un site au niveau 1 : la pastille de sa couleur sous l'icône (un repère). */
+  [data-n1-site] { position: relative; }
+  /* La colonne de l'ordinateur, dans un espace : « ‹ · pastille · nom ». */
+  .vrm-esp-lat-retour { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; margin: 6px 0 2px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--n-encre); font: 700 17px/1.2 var(--n-police); text-align: left; cursor: pointer; }
+  .vrm-esp-lat-retour:hover { background: var(--n-appui); }
+  .vrm-esp-lat-retour .vrm-esp-lat-f { font-size: 22px; line-height: 1; color: var(--n-encre-2); }
+  .vrm-esp-lat-filet { height: 2px; margin: 0 12px 6px; background: linear-gradient(90deg, var(--vrm-esp-couleur), transparent 70%); }
+}
+@layer vrm-natif {
+  .vrm-n1-site-ic { position: relative; display: inline-flex; }
+  .vrm-n1-site-ic > .vrm-esp-point { position: absolute; right: -3px; bottom: 0; box-shadow: 0 0 0 2px var(--n-barre, var(--n-fond)); }
+}

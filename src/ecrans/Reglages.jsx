@@ -2639,7 +2639,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     servir(); window.addEventListener('vrm:parametres-categorie', servir); return () => window.removeEventListener('vrm:parametres-categorie', servir); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const ouvrirCategorie = (c) => { setPousse({ cat: true, sous: false }); setSous(null); setCat(c); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
   // (23 déc.) Les réglages d'un site : au téléphone, la page de sa catégorie ; à l'ordinateur, sa catégorie dans le volet de droite.
-  const ouvrirReglagesSite = (site) => { if (!SITES_REGLAGES.includes(site)) return; if (etroit) ouvrirCategorie('site-' + site); else { setSous(null); setCatActive('site-' + site); } };
+  // Les deux à la fois (comme `vrm:parametres-categorie`) : au premier rendu, la largeur n'est pas encore lue (`etroit` peut changer).
+  const ouvrirReglagesSite = (site) => { if (!SITES_REGLAGES.includes(site)) return; setPousse({ cat: true, sous: false }); setSous(null); setCat('site-' + site); setCatActive('site-' + site); };
   const ouvrirSiteRef = React.useRef(ouvrirReglagesSite); ouvrirSiteRef.current = ouvrirReglagesSite;
   React.useEffect(() => {
     const f = () => { const s = demandeReglagesSite(true); if (s) ouvrirSiteRef.current(s); };

@@ -14,18 +14,22 @@ import { COULEUR_SITE, ongletEspace } from './espaces.js';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe } from '../natif/Groupe.jsx';
 import { Rangee } from '../natif/Rangee.jsx';
+import './espaces.css';
 
 export const nomSite = (site) => tr('onglets.site.' + site);
 
 // La pastille d'un site : pleine (repère de l'espace), 10 px.
 export function PointSite({ site, taille = 10 }) {
-  return <span className="vrm-esp-point" aria-hidden="true" data-esp-point={site} style={{ width: taille, height: taille, background: COULEUR_SITE[site] || 'currentColor' }}/>;
+  return <span className="vrm-esp-point" aria-hidden="true" data-esp-point={site} style={{ width: taille, height: taille, background: `var(--vrm-site-${site}, ${COULEUR_SITE[site] || 'currentColor'})` }}/>;
 }
 
 // La tête d'un espace. `autres` : les autres sites PROUVÉS (une pilule chacun, un toucher y passe). `onPlus` : le « ⋯ ».
-export function BandeauEspace({ site, autres = [], onRetour, onAutre, onPlus, plusOuvert = false, Icone, sens = '' }) {
+export function BandeauEspace({ site, autres = [], onRetour, onAutre, onPlus, plusOuvert = false, Icone }) {
+  // Monté à l'entrée dans l'espace (une clé par site) : la poussée latérale une fois, puis plus rien.
+  const [sens, setSens] = React.useState('entree');
+  React.useEffect(() => { const id = setTimeout(() => setSens(''), 320); return () => clearTimeout(id); }, []);
   return (
-    <div className="vrm-esp-bandeau" data-esp-bandeau={site} data-esp-sens={sens || undefined} style={{ '--vrm-esp-couleur': COULEUR_SITE[site] || 'currentColor' }}>
+    <div className="vrm-esp-bandeau" data-esp-bandeau={site} data-esp-sens={sens || undefined}>
       <div className="vrm-esp-ligne">
         <button type="button" className="vrm-esp-retour" onClick={onRetour} aria-label={tr('esp.retour')} data-esp-retour="">
           <svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
@@ -66,15 +70,16 @@ export function FeuillePlusEspace({ site, ouverte, onFermer, horsBarre = [], plu
 }
 
 // Le glisser depuis le bord gauche : un doigt posé à moins de 24 px du bord, tiré de plus de 72 px à l'horizontale (et moins de 48 px
-// en hauteur) ⇒ `onRetour`. Pendant le geste, l'écran suit un peu le doigt (`--vrm-esp-glisse`, transform seul, le tiers du chemin,
-// plafonné) ; relâché trop tôt, il revient. Passif : il ne bloque jamais le défilement.
+// en hauteur) ⇒ `onRetour`. Pendant le geste SEULEMENT, l'écran suit un peu le doigt (un `transform` posé en ligne, le tiers du chemin,
+// plafonné, retiré au lâcher : jamais un transform permanent sur la coque, il casserait les éléments fixes) ; relâché trop tôt, il revient.
+// Passif : il ne bloque jamais le défilement.
 export function useGlisserBord(actif, onRetour) {
   const ref = React.useRef(onRetour); ref.current = onRetour;
   React.useEffect(() => {
     if (!actif || typeof window === 'undefined') return undefined;
     let g = null;
     const racine = () => document.querySelector('.vrm-main');
-    const poser = (px) => { const m = racine(); if (m) m.style.setProperty('--vrm-esp-glisse', px ? px + 'px' : '0px'); };
+    const poser = (px) => { const m = racine(); if (m) m.style.transform = px ? `translateX(${px}px)` : ''; };
     const debut = (e) => { const t = e.touches && e.touches[0]; if (!t || e.touches.length > 1 || t.clientX > 24) { g = null; return; } g = { x: t.clientX, y: t.clientY, dx: 0, ok: true }; };
     const bouge = (e) => { if (!g || !g.ok) return; const t = e.touches && e.touches[0]; if (!t) return; g.dx = t.clientX - g.x; if (Math.abs(t.clientY - g.y) > 48 || g.dx < -8) { g.ok = false; poser(0); return; } poser(Math.max(0, Math.min(96, g.dx / 3))); };
     const fin = () => { if (!g) return; const fait = g.ok && g.dx > 72; g = null; poser(0); if (fait && ref.current) ref.current(); };
