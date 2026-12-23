@@ -76,3 +76,10 @@ Demande (conversation B du 22 déc., par le coordinateur) : VRM utilisable SANS 
   `scripts/audit-hors-ligne-ecriture.cjs` (exécuté) : 3 rouges sur le code d'avant et par mutation (`--prouve`).
 - Point 3 (« en ligne · ventes » rouge une fois sous la charge) : non reproduit sur les passages du 23 déc.
 - Banc : `BANC_THEME=clair` pour juger l'apparence claire (sans rien : le défaut, sombre).
+- **Banc `hors-ligne-froid` (23 déc., demande du coordinateur)** : sur origin/main (dfefe47dbf, `git archive`), avec le banc d'avant, 22 rouges
+  déjà là : A/I/J (le bandeau `data-hors-ligne-froid` remplacé le 17 déc. par le badge, 82007d806d), B à H (le banc lisait la porte
+  après 4,5 s, ses réessais réels font 1+2+4+8 s), K (la même attente du bandeau absent). Le banc attend maintenant le verdict de la
+  porte jusqu'au pire cas de SES délais (lus dans src/PorteConfidentialite.jsx) et accepte le badge ; aucun contrôle retiré. Cette
+  attente a montré un vrai défaut, rouge sur main comme sur la branche (12 « lecture de boutique ») : la langue du compte
+  (GET/PUT `/auth/v1/user`, 8 s après l'ouverture) partait porte fermée. Elle attend maintenant la porte passée pour CE compte
+  (src/App.jsx, `apresPorteLangue`). Résultat sur la branche : 80 OK · 0 KO.
