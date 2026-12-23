@@ -1,38 +1,438 @@
 {
-  "titre": "Le robot remplit ton annonce",
-  "source": "origin/main (Nouvel article en 8 étapes, 21-22 déc.)",
-  "rushes": {
-    "tel": {
-      "appareil": "telephone", "tab": "annonces",
-      "local": { "vrm_fiches_neuves": { "h1": { "id": "h1", "numero": "1", "categorie": "Hommes > Chaussures > Baskets", "colis": "moyen", "titre": "New Balance 550", "marque": "New Balance", "modele": "550", "prix": 60 }, "h2": { "id": "h2", "numero": "2", "categorie": "Hommes > Chaussures > Baskets", "colis": "moyen", "titre": "New Balance 1906R", "marque": "New Balance", "modele": "1906R", "prix": 90 } } },
-      "gestes": [
-        { "jouer": 0.8 }, { "marque": "plus" },
-        { "toucher": "[data-v4-rond=\"nouvel\"]" }, { "jouer": 0.6 }, { "marque": "feuille" },
-        { "toucher": "texte:Choisir" },
-        { "photos": ["public/exemple/new-balance-574-grise-400.webp"], "sel": "input[data-ea-fichiers]" },
-        { "marque": "photo" }, { "jouer": 1.4 },
-        { "toucher": "[data-na-continuer=\"photos\"]" }, { "marque": "analyse" },
-        { "attendre": "[data-na-analyse=\"fini\"]", "max": 8 }, { "marque": "fini" }, { "jouer": 1.5 }
-      ]
-    },
-    "pc": {
-      "appareil": "ordinateur", "tab": "annonces",
-      "ia": { "marque": { "valeur": "New Balance", "sur": true }, "modele": { "valeur": "574", "sur": true }, "etat": { "valeur": "Très bon état", "sur": false },
-              "couleur": { "valeur": "Gris", "sur": true }, "matiere": { "valeur": "Daim", "sur": false }, "categorie": { "valeur": "Hommes > Chaussures > Baskets", "sur": false },
-              "description": { "valeur": "New Balance 574 grise en daim, très bon état. Semelle propre, lacets d'origine. Envoi soigné sous 24 h.", "sur": false } },
-      "iaMs": 1400,
-      "local": { "vrm_fiches_neuves": { "h1": { "id": "h1", "numero": "1", "categorie": "Hommes > Chaussures > Baskets", "colis": "moyen", "titre": "New Balance 550", "marque": "New Balance", "modele": "550", "prix": 60, "description": "New Balance 550 blanche, très bon état. Envoi soigné sous 24 h." }, "h2": { "id": "h2", "numero": "2", "categorie": "Hommes > Chaussures > Baskets", "colis": "moyen", "titre": "New Balance 1906R", "marque": "New Balance", "modele": "1906R", "prix": 90, "description": "New Balance 1906R argent, portée deux fois. Envoi soigné sous 24 h." } } },
-      "gestes": [
-        { "jouer": 0.6 },
-        { "toucher": "[data-na-entree]" }, { "jouer": 0.5 },
-        { "photos": ["public/exemple/new-balance-574-grise-400.webp"], "sel": "input[data-ea-fichiers]" },
-        { "jouer": 1.0 },
-        { "toucher": "[data-na-continuer=\"photos\"]" }, { "marque": "analyse" },
-        { "attendre": "[data-na-analyse=\"fini\"]", "max": 10 }, { "marque": "fini" }, { "jouer": 1.2 },
-        { "toucher": "[data-na-continuer=\"analyse\"]" }, { "marque": "description" }, { "jouer": 2 }
-      ]
+ "titre": "Le robot remplit ton annonce",
+ "source": "origin/main (Nouvel article en 8 étapes, 21-22 déc.)",
+ "rushes": {
+  "tel": {
+   "appareil": "telephone",
+   "tab": "annonces",
+   "local": {
+    "vrm_fiches_neuves": {
+     "h1": {
+      "id": "h1",
+      "numero": "1",
+      "categorie": "Hommes > Chaussures > Baskets",
+      "colis": "moyen",
+      "titre": "New Balance 550",
+      "marque": "New Balance",
+      "modele": "550",
+      "prix": 60
+     },
+     "h2": {
+      "id": "h2",
+      "numero": "2",
+      "categorie": "Hommes > Chaussures > Baskets",
+      "colis": "moyen",
+      "titre": "New Balance 1906R",
+      "marque": "New Balance",
+      "modele": "1906R",
+      "prix": 90
+     }
     }
+   },
+   "gestes": [
+    {
+     "jouer": 0.8
+    },
+    {
+     "marque": "plus"
+    },
+    {
+     "toucher": "[data-v4-rond=\"nouvel\"]"
+    },
+    {
+     "jouer": 0.6
+    },
+    {
+     "marque": "feuille"
+    },
+    {
+     "photos": [
+      "public/exemple/new-balance-574-grise-400.webp"
+     ],
+     "via": "[data-ea-choisir]"
+    },
+    {
+     "marque": "photo"
+    },
+    {
+     "jouer": 1.4
+    },
+    {
+     "toucher": "[data-na-continuer=\"photos\"]"
+    },
+    {
+     "marque": "analyse"
+    },
+    {
+     "attendre": "[data-na-analyse=\"fini\"]",
+     "max": 8
+    },
+    {
+     "marque": "fini"
+    },
+    {
+     "jouer": 1.5
+    }
+   ]
   },
-  "scenes": [],
-  "fin": { "texte": "fin.robot", "prix": "fin.prix" }
+  "pc": {
+   "appareil": "ordinateur",
+   "tab": "annonces",
+   "ia": {
+    "marque": {
+     "valeur": "New Balance",
+     "sur": true
+    },
+    "modele": {
+     "valeur": "574",
+     "sur": true
+    },
+    "etat": {
+     "valeur": "Très bon état",
+     "sur": false
+    },
+    "couleur": {
+     "valeur": "Gris",
+     "sur": true
+    },
+    "matiere": {
+     "valeur": "Daim",
+     "sur": false
+    },
+    "categorie": {
+     "valeur": "Hommes > Chaussures > Baskets",
+     "sur": false
+    },
+    "description": {
+     "valeur": "New Balance 574 grise en daim, très bon état. Semelle propre, lacets d'origine. Envoi soigné sous 24 h.",
+     "sur": false
+    }
+   },
+   "iaMs": 1400,
+   "local": {
+    "vrm_fiches_neuves": {
+     "h1": {
+      "id": "h1",
+      "numero": "1",
+      "categorie": "Hommes > Chaussures > Baskets",
+      "colis": "moyen",
+      "titre": "New Balance 550",
+      "marque": "New Balance",
+      "modele": "550",
+      "prix": 60,
+      "description": "New Balance 550 blanche, très bon état. Envoi soigné sous 24 h."
+     },
+     "h2": {
+      "id": "h2",
+      "numero": "2",
+      "categorie": "Hommes > Chaussures > Baskets",
+      "colis": "moyen",
+      "titre": "New Balance 1906R",
+      "marque": "New Balance",
+      "modele": "1906R",
+      "prix": 90,
+      "description": "New Balance 1906R argent, portée deux fois. Envoi soigné sous 24 h."
+     }
+    }
+   },
+   "gestes": [
+    {
+     "jouer": 0.6
+    },
+    {
+     "toucher": "[data-af-publier-tete]"
+    },
+    {
+     "jouer": 0.6
+    },
+    {
+     "photos": [
+      "public/exemple/new-balance-574-grise-400.webp"
+     ],
+     "via": "[data-ea-choisir]"
+    },
+    {
+     "jouer": 1.0
+    },
+    {
+     "toucher": "[data-na-continuer=\"photos\"]"
+    },
+    {
+     "marque": "analyse"
+    },
+    {
+     "attendre": "[data-na-analyse=\"fini\"]",
+     "max": 10
+    },
+    {
+     "marque": "fini"
+    },
+    {
+     "jouer": 1.2
+    },
+    {
+     "toucher": "[data-na-continuer=\"analyse\"]"
+    },
+    {
+     "marque": "description"
+    },
+    {
+     "jouer": 3.0
+    },
+    {
+     "toucher": "[data-na-continuer=\"description\"]"
+    },
+    {
+     "marque": "titre"
+    },
+    {
+     "jouer": 0.8
+    },
+    {
+     "toucher": "[data-na-continuer=\"titre\"]"
+    },
+    {
+     "marque": "details"
+    },
+    {
+     "jouer": 0.8
+    },
+    {
+     "toucher": "[data-na-champ][data-na-verifier] input"
+    },
+    {
+     "marque": "verifie"
+    },
+    {
+     "jouer": 0.8
+    },
+    {
+     "toucher": "[data-na-champ][data-na-verifier] input"
+    },
+    {
+     "jouer": 1.5
+    }
+   ]
+  }
+ },
+ "scenes": [
+  {
+   "duree": 3.4,
+   "plan": "telephone",
+   "rush": "tel",
+   "tel": {
+    "x": 270,
+    "y": 598,
+    "w": 320
+   },
+   "telVers": {
+    "w": 338,
+    "y": 592
+   },
+   "texte": "robot.t1",
+   "style": "haut",
+   "y": 150
+  },
+  {
+   "duree": 2.3,
+   "plan": "telephone",
+   "rush": "tel",
+   "depuis": 3.4,
+   "tel": {
+    "x": 270,
+    "y": 592,
+    "w": 338
+   },
+   "telVers": {
+    "w": 400,
+    "fy": 0.42,
+    "y": 610
+   },
+   "texte": "robot.t2",
+   "style": "haut",
+   "y": 150,
+   "transition": 0.5
+  },
+  {
+   "duree": 3.2,
+   "plan": "telephone",
+   "rush": "tel",
+   "depuis": 5.7,
+   "tel": {
+    "x": 270,
+    "y": 610,
+    "w": 400,
+    "fy": 0.42
+   },
+   "telVers": {
+    "w": 520,
+    "fy": 0.64,
+    "y": 640
+   },
+   "texte": "robot.t3",
+   "style": "haut",
+   "y": 150,
+   "transition": 0.6
+  },
+  {
+   "duree": 1.5,
+   "plan": "les-deux",
+   "rushTel": "tel",
+   "depuisTel": 8.9,
+   "rushPc": "pc",
+   "depuisPc": "analyse",
+   "decalage": -1.0,
+   "pc": {
+    "x": 258,
+    "y": 520,
+    "w": 500
+   },
+   "tel": {
+    "x": 438,
+    "y": 765,
+    "w": 158
+   },
+   "texte": "robot.t4",
+   "style": "haut",
+   "y": 150,
+   "transition": 0.75
+  },
+  {
+   "duree": 2.0,
+   "plan": "ordinateur",
+   "rush": "pc",
+   "depuis": "analyse",
+   "decalage": 0.5,
+   "pc": {
+    "x": 270,
+    "y": 575,
+    "w": 1180,
+    "fy": 0.5
+   },
+   "pcVers": {
+    "w": 1300,
+    "fy": 0.46
+   },
+   "texte": "robot.t5",
+   "style": "haut",
+   "y": 130,
+   "transition": 0.8
+  },
+  {
+   "duree": 2.4,
+   "plan": "ordinateur",
+   "rush": "pc",
+   "depuis": "analyse",
+   "decalage": 2.5,
+   "pc": {
+    "x": 270,
+    "y": 575,
+    "w": 1300,
+    "fy": 0.46
+   },
+   "pcVers": {
+    "w": 1500,
+    "fy": 0.62,
+    "y": 560
+   },
+   "texte": "robot.t6",
+   "style": "haut",
+   "y": 130,
+   "transition": 0.6
+  },
+  {
+   "duree": 2.5,
+   "plan": "ordinateur",
+   "rush": "pc",
+   "depuis": "description",
+   "decalage": -0.6,
+   "pc": {
+    "x": 270,
+    "y": 560,
+    "w": 1500,
+    "fy": 0.31
+   },
+   "pcVers": {
+    "w": 1640,
+    "fy": 0.28,
+    "y": 570
+   },
+   "texte": "robot.t7",
+   "style": "haut",
+   "y": 130,
+   "transition": 0.6
+  },
+  {
+   "duree": 3.6,
+   "plan": "ordinateur",
+   "rush": "pc",
+   "depuis": "details",
+   "decalage": -0.3,
+   "pc": {
+    "x": 270,
+    "y": 575,
+    "w": 1300,
+    "fy": 0.4
+   },
+   "pcVers": {
+    "w": 1480,
+    "fy": 0.6,
+    "y": 590
+   },
+   "texte": "robot.t8",
+   "style": "haut",
+   "y": 130,
+   "transition": 0.6
+  },
+  {
+   "duree": 1.6,
+   "plan": "les-deux",
+   "rushTel": "tel",
+   "depuisTel": 8.0,
+   "rushPc": "pc",
+   "depuisPc": "details",
+   "decalage": 3.0,
+   "pc": {
+    "x": 258,
+    "y": 520,
+    "w": 500
+   },
+   "tel": {
+    "x": 438,
+    "y": 765,
+    "w": 158
+   },
+   "texte": "robot.t9",
+   "style": "haut",
+   "y": 150,
+   "transition": 0.7
+  }
+ ],
+ "fin": {
+  "texte": "robot.fin",
+  "prix": "fin.prix",
+  "duree": 3.6
+ },
+ "voix": [
+  {
+   "texte": "robot.v1",
+   "a": 0.3
+  },
+  {
+   "texte": "robot.v2",
+   "a": 3.6
+  },
+  {
+   "texte": "robot.v3",
+   "a": 9.1
+  },
+  {
+   "texte": "robot.v4",
+   "a": 17.6
+  },
+  {
+   "texte": "robot.v5",
+   "a": 21.0
+  }
+ ]
 }

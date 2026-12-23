@@ -1,0 +1,18 @@
+{
+ "robot.v1": "Créer une nouvelle annonce ? Une seule photo suffit.",
+ "robot.v2": "VRM lit ta photo, et remplit déjà la catégorie, la couleur, le colis.",
+ "robot.v3": "Sur ton ordinateur, l'IA de Chrome va encore plus loin : la marque, le modèle, la matière… et même la description.",
+ "robot.v4": "Ce qui n'est pas sûr est souligné : tu vérifies d'un geste.",
+ "robot.v5": "En quelques secondes, ta fiche est remplie. V.R.M. point center.",
+ "fin.prix": "Gratuit pour commencer · dès 9,99 € par mois",
+ "robot.t1": "Créer une | nouvelle *annonce*",
+ "robot.t2": "Une seule | *photo*",
+ "robot.t3": "VRM remplit | la *fiche*",
+ "robot.t4": "Sur ton | *ordinateur*",
+ "robot.t5": "L'IA de Chrome | va plus loin",
+ "robot.t6": "Marque. Modèle. | *Matière*.",
+ "robot.t7": "Même la | *description*",
+ "robot.t8": "Tu *vérifies*, | d'un geste",
+ "robot.t9": "Ta fiche, | *remplie*",
+ "robot.fin": "Créer une nouvelle annonce, en quelques secondes."
+}

@@ -150,7 +150,7 @@ class Rush {
       }
     }, dt).catch(() => {});
     await this.pg.clock.runFor(Math.round((this.i + 1) * dt) - Math.round(this.i * dt));
-    const { data } = await this.cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, optimizeForSpeed: true, clip: { x: 0, y: 0, width: this.A.w, height: this.A.h, scale: this.A.dsf } });
+    const { data } = await this.cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 82, optimizeForSpeed: true, clip: { x: 0, y: 0, width: this.A.w, height: this.A.h, scale: this.A.dsf } });
     fs.writeFileSync(path.join(this.dossier, String(this.i).padStart(5, '0') + '.jpg'), Buffer.from(data, 'base64'));
     this.i++;
   }
@@ -210,7 +210,13 @@ class Rush {
       else if (g.attendre) { const ok = await this.attendre(g.attendre, g.max || 8); if (!ok) console.log(`   (rush : attendu en vain « ${g.attendre} »)`); }
       else if (g.defilerVers) await this.defilerVers(g.defilerVers, g);
       else if ('defiler' in g) await this.defiler(g.defiler, g.y, g.duree || 1);
-      else if (g.photos) { const fichiers = g.photos.map((p) => path.join(RACINE, p)); await this.pg.setInputFiles(g.sel || 'input[data-ea-fichiers]', fichiers); await this.image(); }
+      else if (g.photos) {
+        const fichiers = g.photos.map((p) => path.join(RACINE, p));
+        // `via` : le bouton touché ouvre le sélecteur de fichiers du système ; la photo y est choisie.
+        if (g.via) { const choix = this.pg.waitForEvent('filechooser', { timeout: 15000 }); await this.toucher(g.via); (await choix).setFiles(fichiers); }
+        else await this.pg.setInputFiles(g.sel || 'input[data-ea-fichiers]', fichiers);
+        await this.image();
+      }
       else if (g.taper != null) await this.taper(g.sel, g.taper);
       else if (g.marque) this.marques[g.marque] = this.i;
       else if (g.survol) { const c = await this.attendre(g.survol, 4); if (c) await this.pg.mouse.move(c.x, c.y); }
@@ -275,14 +281,17 @@ html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:var(--f
 .mot{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .04em .08em;margin:0 -.04em -.08em}
 .mot>span{display:inline-block;position:relative;will-change:transform}
 .mot .sur{position:absolute;left:-.08em;right:-.08em;top:.1em;bottom:.02em;border-radius:.14em;background:var(--accent);transform-origin:0 50%;z-index:-1}
-.mot.acc>span{color:var(--accent-encre);z-index:0;isolation:isolate}
+.mot .tx{font-weight:inherit;position:relative}
+.mot.acc>span{z-index:0;isolation:isolate}
+.mot.acc .tx{-webkit-background-clip:text;background-clip:text;color:transparent;background-image:linear-gradient(90deg,var(--accent-encre) 0%,var(--encre) 0%)}
 .t{font-weight:800;letter-spacing:-.035em;line-height:1.02;margin:0}
 .s{font-family:'Inter',sans-serif;font-weight:500;color:var(--gris);letter-spacing:-.01em;line-height:1.3;font-size:21px;margin:16px 0 0}
 .s .mot>span{will-change:opacity,transform}
+#voile{position:absolute;left:0;right:0;top:0;height:330px;background:linear-gradient(180deg,rgba(24,27,31,.96) 0%,rgba(24,27,31,.9) 45%,rgba(24,27,31,0) 100%);opacity:0;pointer-events:none}
 #fin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;opacity:0}
 #fin img{width:120px;height:120px;border-radius:28px;box-shadow:0 24px 50px -18px rgba(0,0,0,.6)}
 #fin .url{font-weight:800;letter-spacing:-.04em;font-size:62px}
-#fin .phrase{font-family:'Inter',sans-serif;font-weight:500;color:var(--gris);font-size:22px;text-align:center;max-width:440px;line-height:1.35}
+#fin .phrase{font-family:'Inter',sans-serif;font-weight:500;color:var(--gris);font-size:22px;text-align:center;max-width:460px;line-height:1.35;text-wrap:balance}
 #fin .prix{font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:var(--accent-encre);background:var(--accent);padding:10px 18px;border-radius:14px}
 </style></head><body>
 <div id="fond"></div><div id="lueur"></div>
@@ -291,7 +300,7 @@ html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:var(--f
   <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg>
   <svg width="26" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="9" rx="2" fill="currentColor"/></svg></span></div>
   <div class="cam"></div><img class="vue" alt=""><div class="accueil"></div></div></div>
-<div id="mots"></div>
+<div id="voile"></div><div id="mots"></div>
 <div id="fin"><img src="/logo.png" alt=""><div class="url">vrm.center</div><div class="phrase" id="finphrase"></div><div class="prix" id="finprix" style="display:none"></div></div>
 <script>
 const blocs={};
@@ -307,7 +316,7 @@ function fabriquer(id,b){
   b.texte.split('|').forEach((l)=>{const li=document.createElement('span');li.className='ligne';
     l.trim().split(/\\s+/).forEach((w,i)=>{if(i)li.appendChild(document.createTextNode(' '));
       const acc=/^\\*.*\\*[.,;:!?…]*$/.test(w);const m=document.createElement('span');m.className='mot'+(acc?' acc':'');
-      const s=document.createElement('span');s.textContent=w.replace(/\\*/g,'').replace(/~/g,'\\u00a0');
+      const s=document.createElement('span');const tx=document.createElement('b');tx.className='tx';tx.textContent=w.replace(/\\*/g,'').replace(/~/g,'\\u00a0');s.appendChild(tx);
       if(acc){const sur=document.createElement('i');sur.className='sur';s.prepend(sur);}
       m.appendChild(s);li.appendChild(m);});
     t.appendChild(li);});
@@ -334,7 +343,9 @@ function poserMots(liste){
       const ks=accel(clamp((.34-(r-i*.025))/.3));
       const y=(1-k)*105-ks*110;
       s.style.transform='translateY('+y.toFixed(2)+'%)';
-      const sur=s.querySelector('.sur');if(sur)sur.style.transform='scaleX('+sortie(clamp((a-.32-i*pas)/.45)).toFixed(4)+')';});
+      // Le surlignage balaie le mot de gauche à droite ; l'encre du mot change EXACTEMENT sous lui (jamais sombre sur sombre).
+      const sur=s.querySelector('.sur');if(sur){const ks=sortie(clamp((a-.32-i*pas)/.45));sur.style.transform='scaleX('+ks.toFixed(4)+')';
+        const p=(ks*116-8).toFixed(2);s.querySelector('.tx').style.backgroundImage='linear-gradient(90deg,var(--accent-encre) '+p+'%,var(--encre) '+p+'%)';}});
     // la ligne qui porte UN seul mot géant : un petit coup d'échelle à l'arrivée.
     if(b.punch)B.lignes.forEach((l,j)=>{const k=sortie(clamp((a-j*.12)/.55));l.style.transform='scale('+(1.18-.18*k).toFixed(4)+')';});
     const d0=.2+n*pas;
@@ -360,6 +371,7 @@ window.__rendre=async(e)=>{
   poserAppareil(document.getElementById('tel'),e.tel,BASE.tel);
   poserAppareil(document.getElementById('pc'),e.pc,BASE.pc);
   if(e.barre)document.getElementById('barre').style.background=e.barre;
+  document.getElementById('voile').style.opacity=e.voile||0;
   poserMots(e.mots);
   const f=document.getElementById('fin');f.style.opacity=e.fin.k;f.style.transform='scale('+(0.94+0.06*e.fin.k).toFixed(4)+')';
   if(e.fin.phrase!=null)document.getElementById('finphrase').textContent=e.fin.phrase;
@@ -411,17 +423,25 @@ async function monter(video, langue, { prix }) {
     const id = sc[quel === 'tel' ? 'rushTel' : 'rushPc'] || (sc.rush && rushes[sc.rush] && (rushes[sc.rush].appareil === 'telephone') === (quel === 'tel') ? sc.rush : null);
     if (!id) return null;
     const R = rushes[id]; const dep = sc[quel === 'tel' ? 'depuisTel' : 'depuisPc'] || sc.depuis;
-    const i0 = dep != null ? (typeof dep === 'number' ? Math.round(dep * R.ips) : (R.marques[dep] ?? (console.log(`   (marque « ${dep} » absente du rush ${id})`), 0))) : 0;
+    const i0 = (dep != null ? (typeof dep === 'number' ? Math.round(dep * R.ips) : (R.marques[dep] ?? (console.log(`   (marque « ${dep} » absente du rush ${id})`), 0))) : 0) + Math.round((sc.decalage || 0) * R.ips);
     const i = Math.min(R.n - 1, Math.max(0, i0 + Math.floor(age * (sc.vitesse || 1) * R.ips)));
     return { src: `/rush/${id}/${String(i).padStart(5, '0')}.jpg`, barre: R.fondHaut };
   };
-  const placementDe = (sc, quel) => {
+  // Le placement d'un appareil À L'INSTANT `age` de sa scène : « tel »/« pc » au début, « telVers »/« pcVers » à la fin
+  // (la caméra avance pendant toute la scène, en douceur : un zoom, un panoramique sur la zone d'action).
+  const placementDe = (sc, quel, age = 0) => {
     const v = sc[quel];
-    if (v) return placement(quel, v);
-    const montre = sc.plan === 'les-deux' || (quel === 'tel' ? sc.plan === 'telephone' : sc.plan === 'ordinateur');
-    if (!montre) return null;
-    if (sc.plan === 'les-deux') return placement(quel, quel === 'tel' ? 'droite' : 'haut');
-    return placement(quel, 'centre');
+    let p;
+    if (v) p = placement(quel, v);
+    else {
+      const montre = sc.plan === 'les-deux' || (quel === 'tel' ? sc.plan === 'telephone' : sc.plan === 'ordinateur');
+      if (!montre) return null;
+      p = placement(quel, sc.plan === 'les-deux' ? (quel === 'tel' ? 'droite' : 'haut') : 'centre');
+    }
+    const vers = sc[quel + 'Vers'];
+    if (!vers) return p;
+    const q = placement(quel, typeof vers === 'string' ? vers : { de: typeof v === 'string' ? v : (v && v.de) || 'centre', ...(typeof v === 'object' ? v : {}), ...vers });
+    return lerpP(p, q, easeInOut(Math.min(1, Math.max(0, (age - (sc.versDepuis || 0)) / ((sc.versDuree || sc.duree) - 0.0001)))));
   };
   const etat = (t) => {
     let k = plans.findIndex((p) => t >= p.t0 && t < p.t1); if (k < 0) k = plans.length - 1;
@@ -431,12 +451,12 @@ async function monter(video, langue, { prix }) {
     const kk = enFin ? 1 : ressortJs(Math.min(1, age / trans));
     const e = { t, mots: [], fin: { k: 0 } };
     for (const quel of ['tel', 'pc']) {
-      const cible = placementDe(sc, quel), avant = prec ? placementDe(prec, quel) : null;
+      const cible = placementDe(sc, quel, age), avant = prec ? placementDe(prec, quel, prec.duree) : null;
       let p = enFin ? null : lerpP(avant, cible, avant || cible ? kk : 1);
       if (!avant && cible && !prec) p = lerpP({ ...cible, y: cible.y + 760, o: 1 }, cible, kk);
       // Un appareil qui ne joue plus garde la dernière image de sa scène pendant qu'il sort.
       let a = cible ? etatAppareil(quel, sc, age) : (prec && avant ? etatAppareil(quel, prec, prec.duree) : null);
-      if (enFin) { const dern = plans[plans.length - 1]; const pd = placementDe(dern, quel); const q = dedansJs(Math.min(1, (t - dern.t1) / 0.6)); p = pd ? lerpP(pd, { ...pd, y: pd.y + 40, w: pd.w * 0.92, o: 0 }, q) : null; a = pd ? etatAppareil(quel, dern, dern.duree) : null; }
+      if (enFin) { const dern = plans[plans.length - 1]; const pd = placementDe(dern, quel, dern.duree); const q = dedansJs(Math.min(1, (t - dern.t1) / 0.6)); p = pd ? lerpP(pd, { ...pd, y: pd.y + 40, w: pd.w * 0.92, o: 0 }, q) : null; a = pd ? etatAppareil(quel, dern, dern.duree) : null; }
       e[quel] = p; if (a) { e[quel + 'Src'] = a.src; if (quel === 'tel') e.barre = a.barre; }
     }
     e.telSrc = e.telSrc || null; e.pcSrc = e.pcSrc || null;
@@ -444,6 +464,7 @@ async function monter(video, langue, { prix }) {
       const style = sc.style || (sc.plan === 'texte' ? 'geant' : 'haut');
       const taille = sc.taille || (style === 'geant' ? 84 : 50);
       const y = sc.y || (style === 'geant' ? 470 : style === 'haut' ? 165 : 860);
+      if (style === 'haut') e.voile = Math.min(1, (enFin ? 0 : 1)) * Math.min(1, ((prec && prec.texte && (prec.style || 'haut') === 'haut') ? 1 : age / 0.35)) * Math.min(1, (k === plans.length - 1 ? (sc.t1 - t) / 0.4 : 1));
       e.mots.push({ id: 's' + k, texte: txt(sc.texte), sous: txt(sc.sous), style, taille, y, punch: !!sc.punch, age, restant: sc.garde ? 99 : sc.t1 - t });
     }
     if (enFin) {
@@ -468,7 +489,8 @@ async function monter(video, langue, { prix }) {
   await pg.evaluate(() => document.fonts.ready);
   const cdp = await ctx.newCDPSession(pg);
   fs.mkdirSync(SORTIE, { recursive: true });
-  const fichier = path.join(SORTIE, `vrm-${video}-${langue}${prix ? '-prix' : ''}.mp4`);
+  const base = path.join(SORTIE, `vrm-${video}-${langue}${prix ? '-prix' : ''}`);
+  const fichier = base + '-sans-voix.mp4';
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(IPS), '-c:v', 'mjpeg', '-i', '-',
     '-vf', `scale=${W * ECHELLE}:${H * ECHELLE},format=yuv420p`, '-c:v', 'libx264', '-preset', 'slow', '-crf', process.env.CRF || '20', '-profile:v', 'high', '-level', '4.2',
     '-g', String(IPS * 2), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', '-r', String(IPS), fichier], { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -485,7 +507,23 @@ async function monter(video, langue, { prix }) {
   const duree = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', fichier]).toString().trim());
   const taille = fs.statSync(fichier).size;
   console.log(`✅ ${fichier} : ${duree.toFixed(1)} s, ${(taille / 1048576).toFixed(1)} Mo, monté en ${Math.round((Date.now() - t0) / 1000)} s`);
-  return { fichier, duree };
+  // LA VOIX : chaque phrase posée à SON instant (la voix pilote le rythme : les scènes sont minutées sur elle),
+  // normalisée (−14 LUFS, la norme des réseaux), puis réunie à l'image. Sans voix (VOIX=aucune) : le fichier muet seul.
+  const lignes = (script.voix || []).map((v) => ({ ...v, texte: txt(v.texte) }));
+  fs.writeFileSync(base + '-voix.txt', `Voix off — ${script.titre || video} (${langue}) — à lire sur l'image, chaque phrase à son instant.\n\n` +
+    lignes.map((v) => `${v.a.toFixed(1).padStart(5)} s  ${v.texte}`).join('\n') + `\n\nDurée de la vidéo : ${duree.toFixed(1)} s\n`);
+  if (!lignes.length || process.env.VOIX === 'aucune') return { fichier, duree };
+  const { phrase } = require('./_voix.cjs');
+  const morceaux = [];
+  for (const v of lignes) { const r = await phrase(v.texte, langue); morceaux.push({ ...v, ...r }); console.log(`   voix ${v.a.toFixed(1)} s → ${(v.a + r.duree).toFixed(1)} s : ${v.texte}`); }
+  for (let k = 1; k < morceaux.length; k++) if (morceaux[k].a < morceaux[k - 1].a + morceaux[k - 1].duree) console.log(`   ⚠️ la phrase ${k + 1} commence avant la fin de la précédente (${morceaux[k].a} s < ${(morceaux[k - 1].a + morceaux[k - 1].duree).toFixed(2)} s)`);
+  const avecVoix = base + '.mp4';
+  const entrees = []; morceaux.forEach((m) => entrees.push('-i', m.fichier));
+  const filtre = morceaux.map((m, k) => `[${k + 1}:a]aresample=48000,adelay=${Math.round(m.a * 1000)}|${Math.round(m.a * 1000)}[v${k}]`).join(';') +
+    ';' + morceaux.map((_, k) => `[v${k}]`).join('') + `amix=inputs=${morceaux.length}:normalize=0,apad,atrim=0:${duree.toFixed(3)},highpass=f=70,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120,loudnorm=I=-14:TP=-1.5:LRA=9[a]`;
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', fichier, ...entrees, '-filter_complex', filtre, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', '-shortest', avecVoix]);
+  console.log(`✅ ${avecVoix} (avec la voix)`);
+  return { fichier: avecVoix, muet: fichier, duree };
 }
 function ressortJs(x) { if (x <= 0) return 0; if (x >= 1) return 1; const w = 11, z = 0.7; return 1 - Math.exp(-z * w * x) * Math.cos(w * Math.sqrt(1 - z * z) * x); }
 const dedansJs = easeInOut;
@@ -519,4 +557,4 @@ if (require.main === module) {
     if (process.env.GARDER !== '1') fs.rmSync(travail(video, langue), { recursive: true, force: true });
   })().catch((e) => { console.error(e); process.exit(1); });
 }
-module.exports = { PLACEMENTS, LANGUES, Rush, lancer, IPS };
+module.exports = { PLACEMENTS, LANGUES, Rush, lancer, IPS, COMPO_HTML };
