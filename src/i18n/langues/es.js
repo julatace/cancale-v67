@@ -352,6 +352,7 @@ import ecran_rendus_sites from './es/rendusSites.js';   // (15 déc.) la marque 
 import ecran_coherence from './es/coherence.js';   // (11 déc.) la garde de cohérence des données
 import ecran_recap_pdf_entree from './es/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 import ecran_indicateur_extension from './es/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_gestes_23dec from './es/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3037,4 +3038,5 @@ export default {
   ...ecran_demos,
   ...ecran_fete_vente,
   ...ecran_indicateur_extension,
+  ...ecran_gestes_23dec,
 };
