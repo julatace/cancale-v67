@@ -331,6 +331,7 @@ import ecran_menu_onglets from './en/menu.js';   // (21 nov., onglets-menu)
 import ecran_offres_photos from './en/offresPhotos.js';   // (22 nov.) offres sans réponse, photo en double, résumé du mois
 import ecran_actions_ext from './en/actionsExt.js';
 import ecran_ebay_variations from './en/ebayVariations.js';   // (9 déc.) eBay : variantes et stock
+import ecran_ebay_parite23 from './en/ebayParite23.js';   // (23 déc., ebay-parite) eBay au niveau de Vinted, suite
 import ecran_ebay_series from './en/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_ebay_photos_sante from './en/ebayPhotosSante.js';   // (9 déc.) eBay : ordre des photos, santé des annonces
 import ecran_ebay_europe from './en/ebayEurope.js';   // (9 déc.) eBay : Europe, soldes, authenticité
@@ -2960,6 +2961,7 @@ export default {
   ...ecran_extension,
   ...ecran_actions_ext,
   ...ecran_ebay_series,
+  ...ecran_ebay_parite23,
   ...ecran_ebay_photos_sante,
   ...ecran_ebay_variations,
   ...ecran_ebay_europe,

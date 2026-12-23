@@ -292,25 +292,22 @@ const MOTS_PRIX = /conseill|sugg[eé]r|suggest|recommand|recommend|prix\s*(cible
   });
 
   // ── C. Mode absence ──
+  // (23 déc., ebay-parite) eBay a DÉCOMMISSIONNÉ GetStore/GetStorePreferences/SetStorePreferences le 30 sept. 2022 (newsletter
+  // officielle Q3 2022) : la règle d'aujourd'hui est AUCUN appel à ces routes mortes ; la lecture dit « pas d'API » + le lien
+  // Seller Hub ; le réglage refuse (410 'api-retiree') sans rien envoyer, confirmé ou non.
+  const storeAppels = () => journal.filter((x) => /^(GetStore|GetStorePreferences|SetStorePreferences)$/.test(x.appel));
   await essaie('C1', async () => {
-    remettreBase(); remettreEbay();
+    remettreBase(); remettreEbay(); journal = [];
     const l = await appeler({ action: 'absencelire' });
-    dit(l.corps.ok && l.corps.boutique === true && l.corps.actif === false, 'C1. boutique : état relu (éteint)', l.corps);
-    const n = await appeler({ action: 'absenceregler', actif: true, retour: new Date(T0 + 7 * JOUR).toISOString(), masquer: true, message: 'De retour <bientôt> & vite' });
-    dit(n.code === 400 && sets().length === 0, 'C1. sans confirme ⇒ rien', n.corps);
+    dit(l.corps.ok && l.corps.api === false && l.corps.retireLe === '2022-09-30' && /^https:\/\/www\.ebay\.fr\/sh\/settings\/time-away$/.test(l.corps.lien || '') && storeAppels().length === 0, 'C1. lire : « pas d’API » + lien Seller Hub, aucun appel décommissionné', l.corps);
     const r = await appeler({ action: 'absenceregler', actif: true, confirme: true, retour: new Date(T0 + 7 * JOUR).toISOString(), masquer: true, message: 'De retour <bientôt> & vite' });
-    const s = sets()[0];
-    dit(r.corps.ok && r.corps.actif === true && r.corps.masquer === true && !!r.corps.retour, 'C1. allumé sur SON toucher, RELU chez eBay', r.corps);
-    dit(s && /<OnVacation>true<\/OnVacation>/.test(s.corps) && /&lt;bientôt&gt; &amp; vite/.test(s.corps), 'C1. SetStorePreferences : OnVacation, message échappé', s && s.corps);
-    const o = await appeler({ action: 'absenceregler', actif: false, confirme: true });
-    dit(o.corps.ok && o.corps.actif === false, 'C1. coupé en un toucher (réversible), relu', o.corps);
+    dit(r.code === 410 && r.corps.reason === 'api-retiree' && /time-away$/.test(r.corps.lien || '') && storeAppels().length === 0 && sets().length === 0, 'C1. régler (même confirmé) ⇒ 410 api-retiree, RIEN envoyé à eBay', r.corps);
   });
   await essaie('C2', async () => {
-    remettreBase(); remettreEbay(); EB.boutique = false;
-    const l = await appeler({ action: 'absencelire' });
-    dit(l.corps.ok && l.corps.boutique === false && /\/sh\/settings\/time-away$/.test(l.corps.lien || ''), 'C2. sans boutique ⇒ boutique:false + lien Time away', l.corps);
-    const r = await appeler({ action: 'absenceregler', actif: true, confirme: true, retour: new Date(T0 + 7 * JOUR).toISOString() });
-    dit(r.code === 409 && sets().length === 0, 'C2. sans boutique : aucun SetStorePreferences', r.corps);
+    remettreBase(); remettreEbay(); journal = [];
+    const o = await appeler({ action: 'absenceregler', actif: false, confirme: true });
+    dit(o.code === 410 && storeAppels().length === 0, 'C2. couper ⇒ 410 aussi, aucun appel', o.corps);
+    dit(app.etatAbsence && app.etatAbsence({ ok: true, api: false, lien: 'x' }) === 'seller-hub', 'C2. l’app : état « seller-hub » (lien + Mode vacances VRM)', app.etatAbsence && app.etatAbsence({ ok: true, api: false }));
   });
 
   // ── D. L'app et le câblage ──
