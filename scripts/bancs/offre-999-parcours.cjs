@@ -29,7 +29,7 @@ if (process.argv.includes('--prouve')) {
   process.env.BANC_SANS_RENDU = '1';
   prouver(__filename, path.join(__dirname, '..', '..'), {
     // Le 6e compte : la porte des places au serveur.
-    '6e compte accepté (plafond ignoré)': [['api/_lib/plan-regle.js', "  return rang <= max ? 'ok' : 'comptes';", "  return 'ok';"]],
+    '6e compte accepté (plafond ignoré)': [['api/_lib/plan-regle.js', "  if (rang < 1) return 'comptes';\n  return rang <= max ? 'ok' : 'comptes';", "  return 'ok';"]],
     '9,99 € : comptes illimités': [['api/_lib/plan-offres.js', "extension: Object.freeze({ comptesVinted: 5,", 'extension: Object.freeze({ comptesVinted: null,']],
     'refus du 6e compte aux anciens prix': [['api/_lib/offres-serveur.js', "Passe à ${TOUT_VRM} pour des comptes illimités", 'Extension (10 €) : 5 comptes ; Tout VRM (20 €) : sans limite']],
     // Les gestes promis, sans quota.
@@ -45,15 +45,17 @@ if (process.argv.includes('--prouve')) {
     'impayé coupé tout de suite': [['api/_lib/plan-regle.js', "const STATUTS_VIVANTS = Object.freeze(['active', 'trialing', 'past_due']);", "const STATUTS_VIVANTS = Object.freeze(['active', 'trialing']);"]],
     // Le prix dit avant le clic = celui que Stripe prélève.
     'remise dite mais pas posée': [['api/compte.js', '    params.discounts = [{ coupon: remise1.coupon }];', '    params.discounts = [];']],
-    // L'écran : l'IA de Chrome promise à un client sans IA.
-    'IA de Chrome promise sans IA': [['src/abonnement/IaEnLigneCompteur.jsx', "  const chromeOuverte = iaOuverte();", '  const chromeOuverte = true;']],
-    // L'aperçu après la fin : « Reprendre » vise SON offre.
-    'reprendre vise toujours Tout VRM': [['src/App.jsx', "  const cibleReprise = planSien === 'extension' || planSien === 'pro' ? planSien : 'pro';", "  const cibleReprise = 'pro';"]],
     // L'essai : un seul par compte.
-    'second essai accepté': [['api/_lib/offres-serveur.js', "  if (deja) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });", '']],
+    'second essai accepté': [['api/_lib/offres-serveur.js', "  if (deja) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });", ''],
+      ['api/_lib/offres-serveur.js', "  if (utilise === true) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Un essai gratuit a déjà été utilisé avec cette adresse ou ce compte Vinted.' });", ''],
+      ['api/_lib/offres-serveur.js', "    if (r.status === 409) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });", '']],
   }, ['public']);
   return;
 }
+// Les portes d'ÉCRAN (`A2` IA de Chrome, `A5` « Reprendre ») se jugent sur dist/ : `--prouve` ne rebâtit pas l'app dans sa
+// copie. Prouvées à la main le 23 déc. (mutation posée, `vite build`, banc ⇒ rouge, mutation retirée) :
+//   src/abonnement/IaEnLigneCompteur.jsx  `const chromeOuverte = iaOuverte();` ⇒ `true`                 ⇒ A2 rouge
+//   src/App.jsx  `const cibleReprise = planSien === 'extension' || … : 'pro';` ⇒ `'pro'`              ⇒ A5 rouge
 
 const { creerMonde, appeler, livrer, brancherEnv, remplirMentions, SERVICE } = require(path.join(__dirname, '..', '_monde-paiement.cjs'));
 const DIST = path.join(RACINE, 'dist');
@@ -62,7 +64,7 @@ const CAPTURES = process.env.BANC_CAPTURES || path.join(os.tmpdir(), 'banc-offre
 fs.mkdirSync(CAPTURES, { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 let ko = 0, ok = 0;
-const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d && !c ? ' — ' + String(d).slice(0, 400) : '')); };
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '❌ ') + m + (d && !c ? ' — ' + String(d).slice(0, 400) : '')); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.stack || e).split('\n').slice(0, 3).join(' ').slice(0, 300)); } };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const rep = (corps, status = 200) => new Response(corps === null || status === 204 ? null : typeof corps === 'string' ? corps : JSON.stringify(corps), { status, headers: { 'content-type': 'application/json' } });
@@ -322,11 +324,13 @@ function completerMonde(M) {
       `  « Libérer » une place : ${lib.code === 200 ? 'gelée 7 jours, 3 comptes sans place nommés' : 'route ' + lib.code + ' (065 absente du monde : rien ne change)'}`, JSON.stringify({ lib, l2 }));
   });
   await essaie('R9', async () => {
+    // Les 3 jours d'essai sans carte sont passés (l'impayé et la fin se jugent sans lui : l'essai ne couvre rien au-delà).
+    X.essais[N.id] = { ...X.essais[N.id], fin: new Date(Date.now() - 864e5).toISOString() };
     const s = M.stripe.subs[pay.sub]; s.status = 'past_due';
     const w = await livrer(compte, M, [['customer.subscription.updated', s], ['invoice.payment_failed', { id: M.id('in'), customer: s.customer, subscription: s.id, amount_due: PX.EXTENSION.centimes, attempt_count: 1 }]]);
     const a = await abo();
     const p = await permis('republier', '111');
-    dit(w.every((x) => x.code === 200) && a.statut === 'past_due' && a.acces === true && p.code === 200, 'R9 · carte refusée : « Paiement en échec », l’accès et les gestes tiennent pendant que Stripe réessaie', JSON.stringify({ s: a.statut, acces: a.acces, p: p.code }));
+    dit(w.every((x) => x.code === 200) && a.statut === 'past_due' && a.acces === true && a.plan === 'extension' && p.code === 200 && p.corps.plan === 'extension' && p.corps.quota == null, 'R9 · carte refusée : « Paiement en échec », l’accès et les gestes tiennent pendant que Stripe réessaie', JSON.stringify({ s: a.statut, acces: a.acces, p: p.code }));
     s.status = 'active';
     await livrer(compte, M, [['customer.subscription.updated', s], ['invoice.paid', { id: M.id('in'), customer: s.customer, subscription: s.id, amount_paid: PX.EXTENSION.centimes }]]);
     const b = await abo();
@@ -337,8 +341,6 @@ function completerMonde(M) {
     await livrer(compte, M, M.enAttente());
     const a = await abo();
     dit(a.annuleFinPeriode === true && a.acces === true && (await permis('republier', '111')).code === 200, 'R10 · résiliée : tout tient jusqu’à la fin de la période payée', JSON.stringify({ fin: a.annuleFinPeriode, acces: a.acces }));
-    // La fin de période tombe APRÈS les 3 jours d'essai sans carte (l'essai ne prolonge rien au-delà de sa fin).
-    X.essais[N.id] = { ...X.essais[N.id], fin: new Date(Date.now() - 864e5).toISOString() };
     await livrer(compte, M, M.finPeriode(pay.sub));
     const b = await abo();
     const p1 = await permis('republier', '111', { cle: 'apres_fin_1' }), p2 = await permis('republier', '222', { cle: 'apres_fin_2' });
