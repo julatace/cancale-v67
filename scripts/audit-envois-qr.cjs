@@ -130,7 +130,7 @@ const venteLbc = (i, { qr = true, pdf = true, autre = null } = {}) => ({ txId: S
   for (const l of ['en', 'es', 'it', 'de']) dit(/"envoiQr\.ligne"/.test(lire(`src/i18n/langues/${l}/impression.js`)) && /"impr\.exclu\.qr"/.test(lire(`src/i18n/langues/${l}/impression.js`)), `6b traduit : ${l}`);
   const v = src.ventes;
   dit(/const qrE = Array\.isArray\(E\.qr\) \? E\.qr : \[\];/.test(v) && /const blocQr = surEnvoyer && qrE\.length \?/.test(v) && /<GuichetDepot envois=\{qrE\}/.test(v), '6c Ventes : la ligne « À présenter au dépôt · QR » vient du modèle (`E.qr`) et ouvre la feuille');
-  dit(/\{blocQr\}/.test(v) && /avant=\{blocQr \|\| avantA/.test(v), '6d Ventes : la ligne au téléphone ET à l’ordinateur');
+  dit(/\{blocQr\}/.test(v) && /avant=\{(?:notePrixAchat \|\| )?blocQr \|\| avantA/.test(v), '6d Ventes : la ligne au téléphone ET à l’ordinateur');
   dit(/envoisQr = null \}\) \{/.test(src.auj) && /data-v2-qr-ouvrir/.test(src.auj) && /<GuichetDepot envois=\{envoisQr\}/.test(src.auj), '6e Aujourd’hui : la ligne et la feuille');
   dit(/qr: Ltous\.filter\(\(l\) => l && l\.envoi === 'qr'\)\.map\(entreeEnvoiQr\)/.test(src.app) && /classer: classerEnvoi/.test(src.app) && /save\(CLE_ENVOIS_QR/.test(src.app), '6f Comptabilité : le lot reçoit la règle, le modèle et la publication `vrm_envois_qr` viennent d’elle');
   const gd = src.gd.replace(/\/\/[^\n]*/g, '');

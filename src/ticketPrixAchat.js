@@ -38,9 +38,8 @@ export const SCHEMA_TICKET = Object.freeze({
   },
   required: ['lignes'],
 });
-export const CONSIGNE_TICKET = "Tu lis la photo d'un ticket de caisse. Rends chaque ligne d'article avec son libellé et son prix tels qu'ils sont écrits, "
-  + "la quantité seulement si elle est écrite, le total payé, la date d'achat (JJ/MM/AAAA) et le nom du magasin. "
-  + "N'invente rien : ce qui n'est pas écrit vaut null. Aucune ligne de sous-total, TVA, paiement, rendu ou remise dans les lignes.";
+// (23 déc.) La consigne envoyée au MODÈLE (IA de Chrome) vit avec les autres consignes, dans src/ia/ (hors traduction : elle s'adresse au modèle).
+export { CONSIGNE_TICKET } from './ia/consignesTicket.js';
 
 const str = (v) => String(v == null ? '' : v);
 const sansAccent = (x) => str(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
