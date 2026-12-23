@@ -3807,8 +3807,8 @@
   // ══ 23 déc. (ext-design, Julien : « améliore le design de l'extension, de beaux boutons, en accord avec VRM ») ═══════════════
   //  LES TOUCHES DE COULEUR ET LE MOUVEMENT DE L'APP (src/natif/touches-couleur.css, src/natif/mouvement-v5.css), posés APRÈS
   //  les couleurs de l'app, dans chaque racine. Trois teintes OKLCH de même clarté, chacune UN sens, JAMAIS en aplat (un point,
-  //  une diode, un chiffre) :  sauge #9ED7B5 (clair #29734E) = fait / gagné · glacier #9BD1E1 (clair #1D6E82) = bouge seul ·
-  //  sable #DAC593 (clair #6E6418) = geste à faire. Pas d'orange, pas de violet ; le rouge reste au doublon de N°. Le plein
+  //  une diode, un chiffre) :  sauge = fait / gagné · glacier = bouge seul · sable = geste à faire (valeurs :
+  //  TOUCHES_SOMBRE / TOUCHES_CLAIR ci-dessous). Pas d'orange, pas de violet ; le rouge reste au doublon de N°. Le plein
   //  reste blanc. Mouvement : jamais linéaire, 160–260 ms, sortie ≈ 70 %, transform seulement, rien sous prefers-reduced-motion.
   //  Seulement le dessin : aucun texte, aucune fonction, aucune garde. `scripts/audit-ext-touches.cjs` le juge.
   const TOUCHES_SOMBRE = '--t-sauge:#9ED7B5;--t-glacier:#9BD1E1;--t-sable:#DAC593;--t-fond:16%;';
