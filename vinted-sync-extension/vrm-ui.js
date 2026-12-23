@@ -3834,6 +3834,8 @@
   /* ── LES CARTES D'AUTOMATISATION (une carte par automatisation, comme l'app) ── */
   .carte[data-grand].carte .au8-l { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 4px 16px 16px 12px; background: transparent; }
   @media (max-width: 760px) { .carte[data-grand].carte .au8-l { padding: 4px 16px 24px; } }
+  /* « pas su » : l'interrupteur dit déjà « — » ; la ligne d'état ne le répète pas (le même signe jamais deux fois). */
+  .carte[data-grand].carte .au8-et[data-etat="pas-su"] { visibility: hidden; }
   .carte[data-grand].carte [data-auto-vue="liste"] .au8 .au6-i.au8-b[aria-selected="true"] { box-shadow: none; }
   .carte[data-grand].carte .au6-li.au8 { position: relative; display: block; padding: 0; border: 0; border-radius: 22px; background: var(--n-carte); }
   .carte[data-grand].carte .au8 .au6-i.au8-b { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; min-height: 0; padding: 16px 16px 12px; border: 0; border-radius: 22px; background: transparent; box-shadow: none; text-align: left; }
