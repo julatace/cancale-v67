@@ -1687,7 +1687,10 @@ function vrmVerifVisible(sel) {
   .geste6 .outils { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .conf5 .prog6-q { flex: 1 1 100%; margin: 0; }   /* 5.422 : la phrase dite avant de programmer */
   .conf5 .prog6-pied { flex: 1 1 100%; margin: 0; padding: 0; border: 0; }
-  .prix6.heure6 { width: auto; min-width: 200px; max-width: 100%; }   /* 5.422 : « Programmer à … » */
+  .prix6.heure6 { width: auto; min-width: 200px; max-width: 100%; }
+  .mh6 .mh6-t { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.4; }  /* 5.777 : les meilleures heures */
+  .mh6 .mh6-t small { opacity: .75; }
+  .mh6 .rq9-pil { align-self: flex-start; min-height: 44px; }   /* 5.422 : « Programmer à … » */
   .prix6 { width: 110px; min-height: 44px; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: 500 15px/20px -apple-system, Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   .geste6 select { min-height: 44px; border-radius: 10px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); padding: 0 10px; max-width: 520px; }
   .geste6 .au6-l li { border-bottom: .5px solid var(--n-trait); }
@@ -4935,6 +4938,38 @@ function vrmVerifVisible(sel) {
   const pairesTxt6 = (n) => TU(n === 1 ? 'g6_paire' : 'g6_paires', { n });
   const espaceTxt6 = (e) => (e.mode === 'aleatoire' && e.max > e.min ? TU('g6_prog_esp', { a: e.min, b: e.max }) : TU('g6_prog_esp_fixe', { a: e.min }));
   function phraseProg6(n, t, e) { return n === 1 ? TU('g6_prog_conf_un', { p: pairesTxt6(n), quand: quandProg6(t) }) : TU('g6_prog_conf', { p: pairesTxt6(n), quand: quandProg6(t), e: espaceTxt6(e) }); }
+  // 5.777 (`heuresvente`, 23 déc., idée 2 de « Les 8 ») LES MEILLEURES HEURES DE CE COMPTE, sous « Date et heure » : la ligne que
+  //    l'app publie (`vrm_heures_vente`, lue par le fond, jamais calculée ici). « Choisir » met ce moment dans le champ ; c'est
+  //    SON « Programmer » puis SON « Confirmer » qui décident. Pas lue ⇒ « pas su » ; sous 30 ventes datées ⇒ « pas assez ».
+  // L'instant où il est `heure` h pile à Paris, le jour `jour` (0 = lundi), au moins 10 min après `m` — la règle de
+  // src/meilleureHeure/meilleureHeure.js `prochainMomentParis` (scripts/audit-ext-conseils.cjs compare les deux).
+  function parisParts6(t) { const p = {}; for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t))) p[x.type] = x.value; return { jour: { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }[p.weekday], heure: Number(p.hour) % 24, minute: Number(p.minute), an: Number(p.year), mois: Number(p.month), date: Number(p.day) }; }
+  function prochainParis6(jour, heure, m) {
+    const p = parisParts6(m);
+    for (let k = 0; k <= 8; k++) { let t = Date.UTC(p.an, p.mois - 1, p.date + k, heure, 0, 0); for (let i = 0; i < 2; i++) { const q = parisParts6(t); t -= (((q.heure - heure + 36) % 24) - 12) * 3600000; } const q = parisParts6(t); if (q.jour === jour && q.heure === heure && q.minute === 0 && t >= m + 600000) return t; }
+    return null;
+  }
+  function mhCharger6(g) {
+    g.mh = { charge: true };
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'heuresVente' }, (r) => { void chrome.runtime.lastError; if (geste6 !== g) return; g.mh = r && r.ok ? { lu: r.lu === true, r: r.r || null, seuil: Number(r.seuil) || 30 } : { lu: false, r: null, seuil: 30 }; rendre(); }); } catch (_) { g.mh = { lu: false, r: null, seuil: 30 }; }
+  }
+  function mhLigne6(g) {
+    if (!g.mh) { mhCharger6(g); return ''; }
+    if (g.mh.charge) return '';
+    const m = g.mh, r = m.r;
+    const etat = !r ? 'passu' : r.etat;
+    let corps;
+    if (!r) corps = `<span>${esc(TU('mh6_pas_su'))}</span>`;
+    else if (r.etat === 'peu') corps = `<span>${esc(TU('mh6_peu'))}</span><small data-mh6-couverture="${r.n}">${esc(TU('mh6_sur_peu', { n: r.n, s: m.seuil }))}</small>`;
+    else if (r.etat === 'plat') corps = `<span>${esc(TU('mh6_plat'))}</span><small data-mh6-couverture="${r.n}">${esc(TU('mh6_sur', { n: r.n }))}</small>`;
+    else {
+      const t = prochainParis6(r.jour, r.debut, Date.now());
+      const fin = r.fin % 24;
+      corps = `<span>${esc(TU('mh6_phrase', { j: TU('mh6_j' + r.jour), a: r.debut, b: fin }))}</span><small data-mh6-couverture="${r.n}">${esc(TU('mh6_sur', { n: r.n }))}</small>`
+        + (t ? `<button type="button" class="rq9-pil" data-atelier-mh-choisir="${t}">${esc(TU('mh6_choisir', { q: quandProg6(t) }))}</button>` : '');
+    }
+    return `<div class="rg6 mh6" data-mh6="${etat}"${r && r.etat === 'ok' ? ` data-mh6-jour="${r.jour}" data-mh6-debut="${r.debut}"` : ''}><span class="mh6-t">${corps}</span></div>`;
+  }
   const PROG_AVANCE_MIN = 2 * 60000, PROG_AVANCE_MAX = 7 * 86400000;
   // 5.423 : les lignes de la feuille Avant | Après — ce que le panneau a LU (dressing rangé, contrôle avant départ) et ce que
   //    SON geste posera (son nouveau prix, « maintenant », « masquée »). Une valeur absente reste absente (« — »).
@@ -5710,7 +5745,7 @@ function vrmVerifVisible(sel) {
     const rapides = `<div class="rq9-rapides" data-rq9-rapides>${choix}<div class="rq9-grp" role="group" aria-label="${esc(TU('g6_espacement'))}"><span class="rq9-gl">${esc(TU('g6_espacement'))}</span>${pil('data-atelier-mode', 'fixe', g.mode === 'fixe', esc(TU('rq8_r_fixe', { a: g.min })))}${pil('data-atelier-mode', 'aleatoire', g.mode === 'aleatoire', esc(TU('rq8_r_alea', { a: g.min, b: g.mode === 'aleatoire' ? g.max : g.min + 3 })))}</div>`
       + (o.photos ? `<div class="rq9-grp" role="group" aria-label="${esc(TU('rq_retourner'))}"><span class="rq9-gl">${esc(TU('rq9_photo'))}</span>${pil('data-atelier-flip', 'flipH', ph.flipH === true, '⇆', TU('rq_flipH'))}${pil('data-atelier-flip', 'flipV', ph.flipV === true, '⇅', TU('rq_flipV'))}${['aucun', '1:1', '4:5', '3:4', '16:9'].map((k) => pil('data-atelier-crop', k, (ph.crop || 'aucun') === k, esc(k === 'aucun' ? TU('rq9_entiere') : k), k === 'aucun' ? '' : TU('rq_recadrer') + ' ' + k)).join('')}</div>` : '') + '</div>';
     const quand = `<div class="rg6" data-atelier-quand="${esc(g.quand)}"><span><b>${esc(TU('g6_quand'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('g6_quand'))}">${['maintenant', 'programmer'].map((k) => `<button type="button" data-atelier-quand-choix="${k}" aria-pressed="${g.quand === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
-        ${g.quand === 'programmer' ? `<label class="rg6" data-atelier-heure><span><b>${esc(TU('g6_prog_heure'))}</b><small>${esc(TU('g6_prog_ouvert'))}</small></span><input type="datetime-local" class="prix6 heure6" data-atelier-at value="${esc(g.at)}" min="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MIN))}" max="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MAX))}" aria-label="${esc(TU('g6_prog_heure'))}"></label>` : ''}`;
+        ${g.quand === 'programmer' ? `<label class="rg6" data-atelier-heure><span><b>${esc(TU('g6_prog_heure'))}</b><small>${esc(TU('g6_prog_ouvert'))}</small></span><input type="datetime-local" class="prix6 heure6" data-atelier-at value="${esc(g.at)}" min="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MIN))}" max="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MAX))}" aria-label="${esc(TU('g6_prog_heure'))}"></label>` : ''}${g.quand === 'programmer' ? mhLigne6(g) : ''}`;
     const reglages = `<details class="rq9-d" data-rq8-reglages${g.reglagesOuverts ? ' open' : ''}><summary><b>${esc(TU('rq8_reglages'))}</b><small data-rq8-resume>${esc(resumeReglages6(g))}</small></summary>
         <div class="rg6"><span><b>${esc(TU(g.mode === 'aleatoire' ? 'g6_entre' : 'g6_toutes'))}</b></span><span class="outils"><input type="number" min="1" max="120" class="prix6" data-atelier-min value="${g.min}" aria-label="min">${g.mode === 'aleatoire' ? `<input type="number" min="1" max="120" class="prix6" data-atelier-max value="${g.max}" aria-label="max">` : ''}<span>min</span></span></div>
         ${optionsAtelierHtml6(g, { sansRapides: true })}${quand}</details>`;
@@ -5825,6 +5860,7 @@ function vrmVerifVisible(sel) {
     R.querySelectorAll('[data-atelier-retirer]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-atelier-retirer'); geste6.ids = geste6.ids.filter((x) => x !== id); atelierVerifier6([], null); }));
     R.querySelectorAll('[data-atelier-quand-choix]').forEach((b) => b.addEventListener('click', () => { geste6.quand = b.getAttribute('data-atelier-quand-choix'); geste6.progConf = false; geste6Etat = null; rendre(); }));
     const aat = R.querySelector('[data-atelier-at]'); if (aat) { const poser = () => { geste6.at = aat.value; geste6.progConf = false; }; aat.addEventListener('input', poser); aat.addEventListener('change', () => { poser(); rendre(); }); }
+    R.querySelectorAll('[data-atelier-mh-choisir]').forEach((x) => x.addEventListener('click', () => { const t = Number(x.getAttribute('data-atelier-mh-choisir')); if (!geste6 || !Number.isFinite(t)) return; geste6.at = valeurLocale6(t); geste6.progConf = false; geste6Etat = null; rendre(); }));   // 5.777 : une suggestion, jamais un départ
     const pNon = R.querySelector('[data-atelier-prog-non]'); if (pNon) pNon.addEventListener('click', () => { geste6.progConf = false; rendre(); });
     const pOui = R.querySelector('[data-atelier-prog-oui]'); if (pOui) pOui.addEventListener('click', () => {
       const g = geste6; const at = atDe6(g.at);
