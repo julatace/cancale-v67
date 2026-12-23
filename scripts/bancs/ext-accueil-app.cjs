@@ -74,8 +74,15 @@ function baseAvec({ notes = true } = {}) {
         if (panne) await pg.route(/vrm_reponses_article/, (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
         pg.on('request', (q) => { if (q.method() !== 'GET' && /vrm_reponses_article/.test(decodeURIComponent(q.url() + (q.postData() || '')))) ecrits.push({ m: q.method(), u: decodeURIComponent(q.url()), b: q.postData() || '' }); });
         try {
-          await pg.waitForTimeout(2500);
-          await pg.evaluate((x) => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: x })), b.num);
+          await pg.waitForSelector('[data-eg-article], [data-fiche-ligne]', { timeout: 45000, state: 'attached' }).catch(() => {});
+          await pg.waitForTimeout(1500);
+          // L'écran monté sur une machine chargée peut ne pas encore écouter : la demande est refaite tant que la fiche n'est pas là.
+          for (let k = 0; k < 4 && !(await pg.$(`[data-fiche-paire="${b.num}"]`)); k++) {
+            await pg.evaluate((x) => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: x })), b.num);
+            await pg.waitForSelector(`[data-fiche-paire="${b.num}"]`, { timeout: 8000 }).catch(() => {});
+          }
+          // Au téléphone (fiche v4), les réponses sont rangées sous « Plus » avec les questions : une rangée à toucher.
+          if (!(await pg.$('[data-rart-fiche]'))) { await pg.waitForTimeout(1500); const reste = await pg.$('[data-fd-v4-reste]'); if (reste && !(await pg.$('[data-rart-fiche]'))) { await reste.scrollIntoViewIfNeeded().catch(() => {}); await reste.click().catch(() => {}); } }
           await pg.waitForSelector('[data-rart-fiche]', { timeout: 15000 }).catch(() => {});
           await pg.waitForFunction(() => { const g = document.querySelector('[data-rart-article]'); return g && g.getAttribute('data-rart-n') !== 'lecture'; }, null, { timeout: 10000 }).catch(() => {});
           await pg.locator('[data-rart-fiche]').first().scrollIntoViewIfNeeded().catch(() => {});
