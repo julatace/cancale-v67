@@ -149,9 +149,9 @@ const feuille = (pg, q) => pg.locator(`[data-ecx-feuille="${q}"]`).filter({ visi
         await o.pg.waitForSelector('[data-ecx="accueil"]', { timeout: 25000 });
         await o.pg.waitForTimeout(900);
         const visibles = await o.pg.$$eval('[data-ecx-pourra-ligne], [data-ecx-jamais-ligne]', (l) => l.filter((x) => x.getClientRects().length && !x.closest('details:not([open])')).length);
-        const ecran = await o.pg.$eval('[data-ecx="accueil"]', (e) => ({ titre: (e.querySelector('.ecx-titre') || {}).innerText || '', ligne: (e.querySelector('.ecx-phrase') || {}).innerText || '', p: [...e.querySelectorAll('p')].filter((x) => x.getClientRects().length && !x.closest('details')).length }));
+        const ecran = await o.pg.$eval('[data-ecx="accueil"]', (e) => ({ titre: (e.querySelector('.ecx-titre') || {}).innerText || '', ligne: (e.querySelector('.ecx-phrase') || {}).innerText || '', p: [...e.querySelectorAll('p:not([data-ecx-confiance])')].filter((x) => x.getClientRects().length && !x.closest('details')).length, benef: e.querySelectorAll('[data-ecx-benefice]').length, confiance: !!e.querySelector('[data-ecx-confiance]') }));
         const ailleurs = await o.pg.evaluate(() => !!document.querySelector('[data-ebay-cx-page] [data-bilan-synchronisation], [data-edirect]'));
-        dit(visibles === 0 && !ailleurs && ecran.titre && ecran.ligne.trim().split(/\s+/).length <= 8 && ecran.p <= 1, `A ${tag} accueil minimaliste : un titre, UNE ligne de 8 mots au plus, rien d'autre hors « ? »`, JSON.stringify({ visibles, ...ecran }));
+        dit(visibles === 0 && !ailleurs && ecran.titre && ecran.ligne.trim().split(/\s+/).length <= 8 && ecran.p <= 1 && ecran.benef === 3 && ecran.confiance, `A ${tag} accueil (22 déc. soir) : un titre, UNE ligne ≤ 8 mots, TROIS bénéfices à icône, la ligne de confiance ; le reste sous « ? »`, JSON.stringify({ visibles, ...ecran }));
         dit((await pleinsVisibles(o.pg)) === 1, `A ${tag} UN bouton plein visible`, String(await pleinsVisibles(o.pg)));
         if (tel) dit((await deborde(o.pg)) <= 1, `A ${tag} aucun débordement horizontal`);
         const pt = await petites(o.pg, '[data-ecx="accueil"]');

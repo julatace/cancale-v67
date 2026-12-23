@@ -199,9 +199,6 @@ const TOUT = Object.fromEntries(GESTES.map((g) => [g.k, 'ok']));
 // règle de l'ancien 15 € « une plateforme » que le 20 € reprend).
 const UNE_PF = { ...VINTED_SEUL, lbcBord: 'ok' };
 // Le plan que l'app doit recevoir, et les gestes attendus, par situation (invariants : vrais au 20 ET au 21 déc.).
-// (22 déc., Julien) Leboncoin, Vestiaire Collective et eBay « Bientôt » pour un client : le serveur refuse ces gestes (403,
-// `raison: 'bientot'`, la phrase « arrivent bientôt… Rien n’est parti »), quelle que soit l'offre ; le PROPRIÉTAIRE garde les 4.
-const BIENTOT = (att) => Object.fromEntries(Object.entries(att).map(([k, v]) => [k, GESTES.find((g) => g.k === k).site === 'vinted' ? v : 'bientot']));
 const ATTENDU = {
   gratuit: { plan: 'gratuit', gestes: BIENTOT(GRATUIT_ATT) },
   extension: { plan: 'extension', gestes: BIENTOT(UNE_PF) },   // (22 déc. soir) 9,99 € = 19,99 € sans IA
@@ -218,17 +215,34 @@ const ATTENDU = {
   proprietaire: { plan: 'illimite', gestes: TOUT },
   illimite: { plan: 'illimite', gestes: BIENTOT(TOUT) },
 };
-const categorie = (r) => (r.code === 403 && r.corps && r.corps.raison === 'bientot' ? 'bientot' : r.code === 200 && r.corps.ok === true ? (r.corps.quota ? 'quota' : 'ok') : r.code === 403 ? 'offre' : r.code === 429 ? 'plein' : r.code === 401 ? 'session' : r.code === 503 ? 'pas-su' : 'autre:' + r.code);
+const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota ? 'quota' : 'ok') : r.code === 403 ? 'offre' : r.code === 429 ? 'plein' : r.code === 401 ? 'session' : r.code === 503 ? 'pas-su' : 'autre:' + r.code);
 
 // ════════════════════════════════════════════════════════════════════════════
 (async () => {
   Object.assign(process.env, { SUPABASE_SERVICE_KEY: SERVICE, VRM_OWNER_UID: PROP, STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' });
   console.log(`Arbre jugé : ${RACINE}${GRILLE ? ' (grille du 21 déc. bloquante)' : ''}`);
   let compte, PR, PO = null;
+  // (22 déc. soir, train eBay) « VRM se lance avec Vinted seul » (api/_lib/plateformes-ouvertes.js) ferme Leboncoin, Vestiaire
+  // et eBay aux clients AVANT l'offre. La grille des offres ci-dessous juge le jour où Julien les ouvre : elle tourne sur une
+  // COPIE où l'interrupteur vaut les quatre plateformes (rien d'autre ne change). La porte est jugée à part, sur l'arbre réel.
+  const VS_AVANT = "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);";
+  let RACINE_PLANS = RACINE;
+  {
+    const f = path.join(RACINE, 'api', '_lib', 'plateformes-ouvertes.js');
+    const t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+    if (t.includes(VS_AVANT)) {
+      RACINE_PLANS = fs.mkdtempSync(path.join(os.tmpdir(), 'parcours-offres-ouvertes-'));
+      for (const d of ['api', 'src']) fs.cpSync(path.join(RACINE, d), path.join(RACINE_PLANS, d), { recursive: true });
+      fs.copyFileSync(path.join(RACINE, 'package.json'), path.join(RACINE_PLANS, 'package.json'));
+      try { fs.symlinkSync(fs.realpathSync(path.join(DEPOT, 'node_modules')), path.join(RACINE_PLANS, 'node_modules')); } catch (_) { /* facultatif */ }
+      fs.writeFileSync(path.join(RACINE_PLANS, 'api', '_lib', 'plateformes-ouvertes.js'), t.replace(VS_AVANT, "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'leboncoin', 'vestiaire', 'ebay']);"));
+      process.on('exit', () => { try { fs.rmSync(RACINE_PLANS, { recursive: true, force: true }); } catch (_) { /* rien */ } });
+    }
+  }
   try {
-    compte = (await import('file://' + path.join(RACINE, 'api', 'compte.js'))).default;
-    PR = await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-regle.js'));
-    PO = await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-offres.js'));
+    compte = (await import('file://' + path.join(RACINE_PLANS, 'api', 'compte.js'))).default;
+    PR = await import('file://' + path.join(RACINE_PLANS, 'api', '_lib', 'plan-regle.js'));
+    PO = await import('file://' + path.join(RACINE_PLANS, 'api', '_lib', 'plan-offres.js'));
   } catch (e) { dit(false, 'api/compte.js et la règle des offres se chargent', e.message); console.log(`\n${ko} rouge(s)`); process.exit(1); }
   const appel = async (mode, jwt, corps, methode) => { const r = faireRes(); await compte(requete({ mode, jwt, corps, methode }), r); return r; };
   // Chaque demande porte un champ INVENTÉ (« plan: pro ») : le navigateur ne choisit jamais son offre (le serveur la lit).
@@ -248,14 +262,13 @@ const categorie = (r) => (r.code === 403 && r.corps && r.corps.raison === 'bient
           ligne[g.k] = c;
           if (a.gestes && a.gestes[g.k] !== c) faux.push(`${g.k}: attendu ${a.gestes[g.k]}, lu ${c}`);
           // Un refus dit TOUJOURS pourquoi et ce qui l'ouvrirait (jamais un « non » muet, CLAUDE.md §2.7).
-          if (c === 'bientot' && !(/bientôt/.test(String(r.corps.message || '')) && /Rien n’est parti/.test(String(r.corps.message || '')))) faux.push(`${g.k}: « Bientôt » sans sa phrase (${JSON.stringify(r.corps).slice(0, 120)})`);
           if (c === 'offre' && !(r.corps.raison && /rien n’est parti/.test(String(r.corps.message || '')) && /Extension|offre|Abonnement|Tout VRM/.test(String(r.corps.message || '')))) faux.push(`${g.k}: refus sans raison ni offre (${JSON.stringify(r.corps).slice(0, 120)})`);
         }
         tableau.push(ligne);
         if (a.gestes) dit(faux.length === 0, `${s.nom} : chaque geste rend ce que l’offre promet`, faux.join(' ; '));
         else {
           // L'ancien 15 € « Leboncoin » : Leboncoin oui, Vinted non (sauf le bordereau, obligation d'envoi).
-          dit(ligne.lbcRepub === 'bientot' && ligne.republier === 'offre' && ligne.bordereau === 'ok', `${s.nom} : SA plateforme est « Bientôt » (22 déc.), Vinted refusé sauf le bordereau`, JSON.stringify(ligne));
+          dit(ligne.lbcRepub === 'ok' && ligne.republier === 'offre' && ligne.bordereau === 'ok', `${s.nom} : SA plateforme passe, Vinted refusé sauf le bordereau`, JSON.stringify(ligne));
         }
       });
     }
@@ -419,6 +432,12 @@ const categorie = (r) => (r.code === 403 && r.corps && r.corps.raison === 'bient
   if (PARTIES.includes('R')) await partieRendu();
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)${ecarts ? `, ${ecarts} écart(s) à la grille du 21 déc.${GRILLE ? '' : ' (dits, non bloquants : GRILLE=1 pour bloquer)'}` : ''}`);
+  if (RACINE_PLANS !== RACINE) {
+    const OSr = await import('file://' + path.join(RACINE, 'api', '_lib', 'offres-serveur.js'));
+    const cli = [];
+    for (const site of ['leboncoin', 'vestiaire', 'ebay']) cli.push(await OSr.decisionServeur('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', { proprietaire: false, obligatoire: true }, 'republier', site, {}));
+    dit(cli.every((d) => d && d.ok === false && d.raison === 'bientot'), 'Vinted seul (arbre réel) : un client ⇒ « bientot » sur Leboncoin, Vestiaire, eBay, quel que soit son plan', JSON.stringify(cli.map((d) => d && d.raison)));
+  }
   process.exit(ko ? 1 : 0);
 })();
 

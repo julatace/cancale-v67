@@ -69,7 +69,8 @@ comptabilité. Il n'est **pas développeur** et pilote tout par des sessions Cla
 6. **L'extension se livre en zip qui se dézippe en UN dossier.**
 7. **Il n'est pas développeur** : une alerte qui ne dit pas quoi faire ne sert à
    rien ; un chiffre qu'on ne peut pas vérifier est invendable.
-8. **Sur eBay, c'est l'acheteur qui paie le bordereau** (11 octobre, mot pour
+8. ⚠️ **22 déc. (Julien : « elle peut acheter, mais si le vendeur a renseigné qu'il voulait l'acheter ») : achat d'étiquette PERMIS si le vendeur l'active** (éteint par défaut), route officielle eBay (Logistics), prix exact vu puis SON toucher, jamais deux fois par commande (`api/_lib/ebay-etiquette-achat.js`, `audit-ebay-etiquette-achat`) ; jamais d'agrégateur, jamais « livraison gratuite ». Le reste de ce point vaut sans le réglage.
+   **Sur eBay, c'est l'acheteur qui paie le bordereau** (11 octobre, mot pour
    mot : « pour ebay on est d'accord c'est l'acheteur qui paye le bordereau »).
    Son compte est en livraison gérée par eBay : l'acheteur paie le port à eBay,
    eBay fournit l'étiquette prépayée. VRM n'achète **jamais** une étiquette avec
@@ -460,11 +461,9 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **23 déc. · Accueil + parcours de démarrage (« un seul parcours », Premiers pas + 5 premiers gestes, état au serveur `mode=parcours`, fin d'essai une fois) ; un compte Vinted = un compte VRM à la porte des gestes (quotas aussi par compte Vinted) ; l'abonné Extension peut essayer Tout VRM 3 j, retour seul à l'Extension** · `2026-12-23-accueil-parcours.md` · geste : aucun.
-- **23 déc. · Leboncoin et Vestiaire « Arrive bientôt », bouton gardé** · §3 · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
-- 23 déc. · « Créer une nouvelle annonce » (robot, 3 sources, état tolérant) · `2026-12-23-nouvel-article-anime.md` · geste : relancer « Tester l'IA ».
 
 - **23 déc. · « Voir comme » : le propriétaire voit VRM comme un client (Gratuit, 9,99, 19,99, 24,99, créateur, ancien), le serveur décide** · `2026-12-23-voir-comme.md` · geste : aucun.
 - **23 déc. · Gratuit, 9,99 € : détail net, sommes au faux gabarit, bots vers 19,99 €** · `2026-12-23-achats-sans-kops.md` · geste : aucun.

@@ -1,7 +1,7 @@
 // de · la page publique des tarifs (14 nov., /tarifs)
 // La source : fr/tarifs.js. Mêmes clés, mêmes {variables} (audit-traduction).
 export default {
-  "tarifs.titrePage": "Preise · VRM",
+  "tarifs.titrePage": "VRM Preise: {nomGratuit}, {nomExt} {ext}, {nomPro} {pro}/Monat",
   "tarifs.surtitre": "Preise",
   "tarifs.titre": "Drei Angebote. Keine Überraschungen.",
   "tarifs.chapo": "{e} ganz VRM ohne KI auf einer Plattform. {p} mit KI. {i} ganz VRM auf Vinted und eBay (bald).",
@@ -46,6 +46,8 @@ export default {
   "tarifs.offre.commencerNom": "Mit {nom} loslegen",
   "tarifs.stripe": "Zahlung über Stripe: VRM sieht nie deine Kartennummer.",
   "tarifs.accueil": "Startseite",
+  // (21 déc., landing-seo) Le titre et la description de /tarifs (les montants viennent de la source).
+  "tarifs.meta": "VRM-Angebote: {nomGratuit} (0 €), {nomExt} für {ext} pro Monat und {nomPro} für {pro} pro Monat, oder jährlich. Gratis testen, monatlich kündbar.",
   "tarifs.extension.pourQui": "Zum unbegrenzten Neueinstellen und Nachfassen, auf einer Plattform.",
   "tarifs.illimite.pourQui": "Um auf Vinted und eBay (bald) gleichzeitig zu verkaufen.",
   "tarifs.inclus.ext1": "Vinted (eBay bald), nach Wahl",

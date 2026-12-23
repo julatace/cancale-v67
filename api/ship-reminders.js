@@ -74,7 +74,8 @@ import { ventesPartiesParPreuve, lirePreuvesDepart } from './_lib/depart-vente.j
 import { colisVentesEmailServeur, reqVentesEmail, txsDeCommandes } from './_lib/colis-ventes-email.js';
 import { relireCommandesVendeur } from './_lib/ebay-relecture.js';
 import { passerCrmVendeur } from './_lib/ebay-crm.js';
-import { veilleEbayVendeur, vendeursAvecEbay, RAPIDE_COMPTES_MAX } from './_lib/ebay-veille.js';   // (30 nov., lot ebay-complet-lecture) la veille eBay de chaque heure   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
+import { veilleEbayVendeur, vendeursAvecEbay, RAPIDE_COMPTES_MAX } from './_lib/ebay-veille.js';
+import { avecAppelsEbay, bilanAppels } from './_lib/ebay-appels.js';   // (22 déc., ebay-poli) les appels eBay comptés PAR VENDEUR, plafonnés   // (30 nov., lot ebay-complet-lecture) la veille eBay de chaque heure   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
 import { avecSuiviDuSujet, relireLigneMeta } from './_lib/suivi-colis.js';
 import { rappelsRetraitDuJour, texteRappelRetrait, nomTransporteurSuivi, lieuCourt, SELECT_SUIVI_META, txDuColis, liensDesLignes, finDesTransactions, txAchatsEnRetour, SELECT_TRANSP_META, ligneTranspDeMeta } from './_lib/suivi-colis.js';
 import { commandeDuColisRegle, achatsDesLignes, indexDesLiens, txParCodeDe, titreDuColis } from './_lib/commande-colis.js';   // (13 nov.) le nom de la paire
@@ -1956,23 +1957,25 @@ async function passageVeilleEbay({ rapide = false } = {}) {
   const lignes = await fetchPaginated('app_data?or=(id.eq.ebay_tokens,id.eq.ebay_comptes)&select=owner,id');
   const owners = vendeursAvecEbay(lignes, [PROPRIETAIRE_NEUTRE]);
   if (!owners) return { fait: false, raison: 'pas su' };
-  let comptes = 0, lus = 0, aReconnecter = 0, poussees = 0, echecs = 0, budgetAtteint = false, enDirect = 0, enAttente = 0;
+  let comptes = 0, lus = 0, aReconnecter = 0, poussees = 0, echecs = 0, budgetAtteint = false, enDirect = 0, enAttente = 0, appels = 0, plafonnes = 0;
   const direct = { allumes: 0, echecs: 0, choisis: 0 };   // (18 déc., ebay-direct-defaut) « eBay en direct » allumé par défaut : des NOMBRES
   const tour = await passerTour({ owners, cle: 'ebay|' + (rapide ? 'r' : 'p') + '|' + creneauPassage(), budgetMs: 80000, parallele: VENDEURS_EN_PARALLELE, debut,
     surErreur: () => ({ fait: false, raison: 'erreur' }),
-    traiter: (o) => contexteVendeur.run({ owner: o }, async () => {
+    traiter: (o) => avecAppelsEbay(o, () => contexteVendeur.run({ owner: o }, async () => {
       if ((await accesVendeur(o)) === false) return { fait: false, raison: 'abonnement' };
-      return veilleEbayVendeur(o, { pousser: (n) => sendPushToAll(n), budgetMs: 40000, rapide, quota });
-    }) });
+      const r = await veilleEbayVendeur(o, { pousser: (n) => sendPushToAll(n), budgetMs: 40000, rapide, quota });
+      return r && typeof r === 'object' ? { ...r, appels: bilanAppels() } : r;
+    })) });
   budgetAtteint = tour.budgetAtteint;
   {
     for (const r of tour.resultats) {
+      if (r && r.appels) { appels += r.appels.appels || 0; if (r.appels.refus) plafonnes++; }
       if (!r || !r.fait) { if (r && r.raison !== 'abonnement') echecs++; continue; }
       if (r.directAllume) { direct.allumes += r.directAllume.allumes || 0; direct.echecs += r.directAllume.echecs || 0; direct.choisis += r.directAllume.choisis || 0; }
       for (const c of r.comptes || []) { if (c && c.saute) { if (c.raison === 'direct') enDirect++; else enAttente++; continue; } comptes++; if (c.commandes) lus++; if (['reconnecter', 'refuse-ebay', 'refresh-failed'].includes(c.raison)) aReconnecter++; poussees += c.poussees || 0; }
     }
   }
-  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, ...(rapide ? { rapide: true, enDirect, enAttente } : { direct }) };
+  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, appels, plafonnes, ...(rapide ? { rapide: true, enDirect, enAttente } : { direct }) };
 }
 async function passageVentesSites(maintenant = Date.now(), { jusqua = Infinity } = {}) {
   const debut = Date.now();

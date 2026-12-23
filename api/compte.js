@@ -1,5 +1,5 @@
 import './_lib/sans-bruit.js';
-import { plateformesOuvertes, estProprietaireInstallation } from './_lib/plateformes-ouvertes.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
+import { plateformesOuvertes, plateformeOuverte, estProprietaireInstallation } from './_lib/plateformes-ouvertes.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import {routeProfilAvatar,routeAvatarPublic} from './_lib/profil-avatar.js';
 import { avatarPublicVerifie } from './_lib/avatar-discord.js';
 import {configurationAuthPublique} from './_lib/auth-public.js';
@@ -1174,7 +1174,9 @@ async function abonnement(req, res) {
     droits: droitsDuPlan(plan),
     plateformesExtension: PLATEFORMES_EXTENSION,
     // (21 déc. soir) Chaque plateforme dans l'offre ? `plateformeDansOffre` (plan-regle.js), la règle de l'extension et d'eBay.
-    plateformes: Object.fromEntries(['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((s) => [s, plateformeDansOffre(plan == null ? plan : ps.regle, s)])),   // (22 déc.) la RÈGLE : SA plateforme à 10 € et 20 €
+    // (22 déc., lancement Vinted seul) … ET ouverte à ce compte (api/_lib/plateformes-ouvertes.js : le propriétaire de
+    // l'installation, les quatre ; tout autre compte, Vinted seul). `ouvertes` : la liste, la même règle que l'app.
+    plateformes: Object.fromEntries(['vinted', 'leboncoin', 'vestiaire', 'ebay'].map((s) => [s, plateformeDansOffre(plan == null ? plan : ps.regle, s) && plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: u.id, acces: acc }) }, s)])),
     quotas,
     comptesVinted,
     // (21 déc.) Les offres vendues et leurs limites, de la source (api/_lib/plan-offres.js) : l'écran n'en recopie aucune.

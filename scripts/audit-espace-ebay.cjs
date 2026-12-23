@@ -117,7 +117,7 @@ async function juger(racine) {
   const tabSrc = L('src/ecrans/EspaceEbay.jsx') || '';
   const espSrc = L('src/ebay/EspaceEbay.jsx') || '';
   const listees = Array.isArray(E.RUBRIQUES) ? E.RUBRIQUES.filter((r) => r.liste).map((r) => r.cle) : [];
-  dit(JSON.stringify(listees) === JSON.stringify(['annonces', 'commandes', 'argent', 'acheteurs', 'retours', 'auto', 'analyse']), 'V1 la liste : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes, Analyse (lot ebay-analyse)', listees);
+  dit(JSON.stringify(listees) === JSON.stringify(['annonces', 'commandes', 'argent', 'acheteurs', 'retours', 'auto', 'analyse', 'stats']), 'V1 la liste : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes, Analyse (lot ebay-analyse), Statistiques (lot ebay-stats)', listees);
   const rubSrc = (tabSrc.match(/function Rubriques\([\s\S]*?\n}\n/) || [''])[0];   // (10 déc.) la règle vaut pour la LISTE des rubriques
   dit(/<LigneListe [^>]*fin="chevron"/.test(rubSrc) && !/sousTitre=|\bsous=\{/.test(rubSrc), 'V2 une rangée = une icône, UN mot, le chevron ; aucun sous-titre');
   // (11 déc. nuit, Julien : « tu peux faire encore mieux ») Chaque nombre UNE fois (§7) : à envoyer, en ligne, offres et messages

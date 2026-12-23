@@ -33,9 +33,13 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_ILLIMITE_MOIS, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, PRIX_MOIS, PRIX_PRO_MOIS, PRIX_EXTENSION_MOIS, PRIX_PRO_AN, PRIX_EXTENSION_AN, PRIX_PRO_JOUR, MOIS_OFFERTS_AN, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL, ACCUEIL_MIS_A_JOUR, PRIX_ILLIMITE_MOIS } from './accueil-reglages.js';
+// (21 déc., landing-seo) Les questions : une liste, la même que les données structurées du build (src/seo/pagesPubliques.js).
+import { FAQ_IDS, reponsesFaq } from './accueil/faq.js';
+// (21 déc., landing-seo) La mesure des parcours (Clarity / PostHog) : préparée, ÉTEINTE, jamais sans consentement.
+import { mesureParcoursPrevue, mesureChargee } from './accueil/mesureParcours.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
-import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from './abonnement/offresInclus.js';   // (21 déc.) les trois offres et ce qu'elles comprennent (api/_lib/plan-offres.js)   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
+import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe, lignesComparaison } from './abonnement/offresInclus.js';   // (21 déc.) les trois offres et ce qu'elles comprennent (api/_lib/plan-offres.js)   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
 import { phraseEssaiPrix } from './offrePublique.js';   // (18 déc., B4) l'essai et le prix : UNE phrase pour toutes les pages publiques
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
 // (15 nov.) Les liens d'entrée portent la suite de l'adresse (code d'un partenaire, utm…) jusqu'au formulaire.
@@ -50,6 +54,8 @@ import { navigateursServis, NAVS_ORDINATEUR_TEXTE as NAVS_ORDI } from './navigat
 // (14 nov., idée d'accueil 146 ; 1er déc. : la section vidéo) Un morceau à part, sous la ligne de flottaison :
 // il ne pèse rien dans le fichier d'entrée ; la vidéo elle-même n'est demandée qu'au toucher.
 const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
+// (21 déc., landing-seo) Le bandeau de consentement : un morceau à part, demandé SEULEMENT si une mesure est configurée.
+const ConsentementMesure = lazySur(() => import('./accueil/ConsentementMesure.jsx'));
 const Simulations = lazySur(() => import('./accueil/Simulations.jsx'));
 // (23 déc., accueil-parcours) « Regarde VRM travailler » : cinq scènes animées, un morceau à part demandé à l'approche.
 const Demonstration = lazySur(() => import('./accueil/Demonstration.jsx'));
@@ -113,6 +119,8 @@ const IDEES = SIMULATIONS_ACCUEIL ? [] : MOMENTS.filter((m) => m.id !== 'comptes
 const texteMoment = (id, champ) => tr(`accueil.moment.${id}.${champ}`);
 // (1er déc.) Une coche fine (décor), et les trois peurs levées sous le héros.
 const Coche = () => <svg className="av-coche" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
+// (21 déc., landing-seo) « Paiement sécurisé » : un cadenas au même trait que la coche (décor).
+const Cadenas = () => <svg className="av-coche" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7.5h7v6h-7zM6 7.5V5.5a2 2 0 0 1 4 0v2" /></svg>;
 // (10 déc., revue du coordinateur) Les trois bénéfices : une icône au trait (décor), un titre, une ligne. Plus de capture d'avant.
 const ICONES_BENEF = {
   expedier: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z',
@@ -125,16 +133,18 @@ const ICONES_BENEF = {
 // (11 nov., lot traduction) Les questions : `accueil.faq.<id>.q` et ses réponses dans les dictionnaires.
 // (10 déc., revue du coordinateur) TROIS questions : le risque pour mon compte, eBay seul, l'arrêt. Le reste vit dans l'aide
 // et les pages du pied (Aide, Tarifs, État du service, Confiance, confidentialité).
-const FAQ = [
-  { id: 'blocage', r: () => [tr('accueil.faq.blocage.r1'), tr('accueil.faq.blocage.r2'), <a key="r" href="/aide/compte-vinted" data-lien-risque="">{tr('accueil.faq.blocage.lien')}</a>, <a key="f" href="/confiance" data-lien-confiance="">{tr('legal.confiance')}</a>] },
-  // (10 déc., nouveau-vendeur — Julien : « des personnes qui prennent VRM juste pour eBay ») eBay seul, sans extension.
-  { id: 'ebay', r: () => [tr('accueil.faq.ebay.r1'), tr('accueil.faq.ebay.r2')] },
-  { id: 'arret', r: () => [tr('accueil.faq.arret.r1'), tr('accueil.faq.arret.r2')] },
-  // (23 déc., accueil-parcours) Ce que Julien veut voir expliqué : l'ordinateur, la fin de l'essai, les données.
-  { id: 'ordinateur', r: () => [tr('accueil.faq.ordinateur.r')] },
-  { id: 'finEssai', r: () => [tr('accueil.faq.finEssai.r1', { n: ESSAI_JOURS }), tr('accueil.faq.finEssai.r2')] },
-  { id: 'securite', r: () => [tr('accueil.faq.securite.r1'), <a key="c" href="/legal/confidentialite.html">{tr('accueil.faq.securite.lien')}</a>] },
-];
+// (21 déc., landing-seo — conseils GEO #98, #125) NEUF questions FACTUELLES, toujours repliées (seule la question se lit) :
+// ce que c'est, le prix, le gratuit, les sites, le risque, eBay seul, l'ordinateur, l'URSSAF, l'arrêt. Le texte des réponses vient
+// de src/accueil/faq.js, le MÊME que le bloc `FAQPage` des données structurées (le build les écrit de la même fonction).
+// Ici, seulement les liens que la page ajoute après le texte.
+const LIENS_FAQ = {
+  blocage: () => [<a key="r" href="/aide/compte-vinted" data-lien-risque="">{tr('accueil.faq.blocage.lien')}</a>, <a key="f" href="/confiance" data-lien-confiance="">{tr('legal.confiance')}</a>],
+  urssaf: () => [<a key="d" href="/combien-je-declare" data-lien-declare="">{tr('accueil.faq.urssaf.lien')}</a>],
+  ordinateur: () => [<a key="x" href="/aide/extension">{tr('accueil.faq.extension.lien')}</a>],
+  // (23 déc., accueil-parcours) les données : le lien vers la politique de confidentialité.
+  securite: () => [<a key="c" href="/legal/confidentialite.html">{tr('accueil.faq.securite.lien')}</a>],
+};
+const FAQ = FAQ_IDS.map((id) => ({ id, r: (prixTexte) => [...reponsesFaq(id, tr, prixTexte), ...(LIENS_FAQ[id] ? LIENS_FAQ[id]() : [])] }));
 // (23 déc., accueil-parcours) La confiance, montrée : trois engagements que le code tient (CLAUDE.md §3 « garde-fous »).
 const CONFIANCE = [
   { id: 'donnees', ic: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z' },
@@ -255,7 +265,8 @@ export default function Accueil({ onEntrer }) {
   const prepare = () => { try { import('./App.jsx'); } catch (_) {} };
   // De vrais liens (`/?inscription`, `/?connexion`, avec la suite de l'adresse) : ils marchent
   // sans script ; avec, l'app s'ouvre sans recharger la page.
-  const entrer = (mode) => (e) => { if (!onEntrer || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onEntrer(mode); };
+  // (21 déc., landing-seo) Une mesure de parcours qui tourne (consentie) ⇒ un VRAI chargement : elle ne suit jamais dans l'app.
+  const entrer = (mode) => (e) => { if (!onEntrer || e.metaKey || e.ctrlKey || e.shiftKey || mesureChargee()) return; e.preventDefault(); onEntrer(mode); };
   const hrefInscription = lienEntree('inscription'), hrefConnexion = lienEntree('connexion');
   // (1er déc., passe conversion) Le bouton dit le bénéfice ; l'essai et « sans carte » sont dits juste dessous.
   const texteEssayer = tr('accueil.cta.essayer');
@@ -510,6 +521,33 @@ export default function Accueil({ onEntrer }) {
                 );
               })}
             </div>
+            {/* (21 déc., landing-seo — conseils #67, #24, #27, #60) Sous les cartes, sans toucher à leur style (portée VTools) :
+                la réassurance (vraie : Stripe encaisse, le mois est sans engagement, la résiliation se fait dans l'app — aide
+                « Résilier »), l'année (MOIS_PAYES_ANNUEL × le mois, CGV « Formule annuelle ») et le prix ramené au jour (Tout VRM,
+                arrondi au centime SUPÉRIEUR). Puis le tableau « côte à côte », replié, le même que /tarifs (lignesComparaison). */}
+            <ul className="av-rassure" data-rassure="">
+              <li data-rassure-ligne="paiement"><Cadenas />{tr('accueil.rassure.paiement')}</li>
+              <li data-rassure-ligne="engagement"><Coche />{tr('accueil.rassure.engagement')}</li>
+              <li data-rassure-ligne="resilier"><Coche />{tr('accueil.risque.resiliable')}</li>
+            </ul>
+            <p className="av-prix-an" data-prix-an="">
+              {tr('accueil.offres.an', { n: MOIS_OFFERTS_AN, nomExt: tr('offres.nom.extension'), ext: prixTexte(PRIX_EXTENSION_AN), nomPro: tr('offres.nom.pro'), pro: prixTexte(PRIX_PRO_AN) })}
+              {' '}<span data-prix-jour={PRIX_PRO_JOUR}>{tr('accueil.offres.jour', { nom: tr('offres.nom.pro'), prix: prixTexte(PRIX_PRO_JOUR) })}</span>
+            </p>
+            <details className="av-comparer" data-comparer="">
+              <summary><span>{tr('accueil.offres.comparer')}</span><span className="av-temps-plus" aria-hidden="true">+</span></summary>
+              <div className="av-comparer-cadre">
+                <table className="av-tableau" data-comparaison="">
+                  <caption className="av-cache">{tr('accueil.offres.comparer')}</caption>
+                  <thead><tr><td />{OFFRES_VENDUES.map((c) => <th key={c} scope="col" data-cmp-tete={c}>{tr('offres.nom.' + c)}</th>)}</tr></thead>
+                  <tbody>
+                    {(() => { const courtes = lignesComparaison(tr, { court: true }); return lignesComparaison(tr).map(([k, ...v], j) => (
+                      <tr key={k} data-cmp={k}><th scope="row">{tr(`offres.cmp.${k}`)}</th>{v.map((x, i) => <td key={OFFRES_VENDUES[i]} data-cmp-offre={OFFRES_VENDUES[i]}><span className="av-cmp-long">{x}</span><span className="av-cmp-court" aria-hidden="true">{courtes[j][i + 1]}</span></td>)}</tr>
+                    )); })()}
+                  </tbody>
+                </table>
+              </div>
+            </details>
             <div className="av-prix-pied" data-reveil="">
               <p><span data-essai={ESSAI_JOURS} data-offre-essai="">{phraseEssaiPrix(tr, prixTexte)}</span></p>
               {/* (1er déc.) Le parrainage : la règle d'api/_lib/parrainage-regle.js, seulement tant que le programme est ouvert. */}
@@ -536,7 +574,7 @@ export default function Accueil({ onEntrer }) {
                 <details key={q.id} className="av-faq-q" data-question="" {...(q.id === 'blocage' ? { 'data-confiance': '' } : {})}>
                   <summary><h3>{tr(`accueil.faq.${q.id}.q`)}</h3><span className="av-faq-signe" aria-hidden="true" /></summary>
                   <div className="av-faq-r">
-                    {q.r(prixLu).map((x, i) => <p key={i}>{x}</p>)}
+                    {q.r(prixTexte).map((x, i) => <p key={i}>{x}</p>)}
                     {q.id === 'blocage' && (
                       <>
                         <p>{tr('accueil.confiance.2')}</p>
@@ -575,12 +613,18 @@ export default function Accueil({ onEntrer }) {
         <a href={hrefInscription} className="av-btn" data-cta="inscription-collant" tabIndex={collant ? 0 : -1} onPointerEnter={prepare} onFocus={prepare} onClick={entrer('up')}>{texteEssayer}</a>
       </div>
 
+      {/* (21 déc., landing-seo) La mesure des parcours : rien tant qu'elle n'est pas configurée (src/accueil-reglages.js). */}
+      {mesureParcoursPrevue() && <React.Suspense fallback={null}><ConsentementMesure /></React.Suspense>}
+
       <footer className="av-pied">
         <div className="av-in">
           <div>
             <span className="marque">VRM</span>
             <span className="av-affiliation" data-affiliation="">© {new Date().getFullYear()} VRM · {tr('accueil.pied.affiliation')}</span>
             <span className="av-affiliation" data-audience="">{tr('accueil.pied.audience')}</span>
+            {/* (21 déc., landing-seo — conseil #73) La date du CONTENU de la page (src/accueil-reglages.js), la même que les
+                données structurées (`dateModified`) et le plan du site (`lastmod`). */}
+            <time className="av-affiliation" data-mis-a-jour={ACCUEIL_MIS_A_JOUR} dateTime={ACCUEIL_MIS_A_JOUR}>{tr('accueil.pied.maj', { date: new Intl.DateTimeFormat(langue, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(ACCUEIL_MIS_A_JOUR + 'T12:00:00Z')) })}</time>
           </div>
           <nav aria-label={tr('accueil.pied.informations')}>
             <a href="/aide">{tr('accueil.nav.aide')}</a>
@@ -589,6 +633,7 @@ export default function Accueil({ onEntrer }) {
             <a href="/nouveautes" data-lien-nouveautes="">{tr('accueil.pied.nouveautes')}</a>
             <a href="/confiance" data-lien-confiance="">{tr('legal.confiance')}</a>
             {LEGAL.map(([l, h]) => <a key={h} href={h}>{tr(l)}</a>)}
+            {mesureParcoursPrevue() && <button type="button" className="av-pied-bouton" data-mesure-gerer="" onClick={() => window.dispatchEvent(new Event('vrm-mesure-choisir'))}>{tr('accueil.mesure.gerer')}</button>}
             {/* CONTACT — une seule source (src/contact.js) ; vide ⇒ on le DIT (§2.3). */}
             {contactEmail()
               ? <a data-contact="" href={`mailto:${contactEmail()}`}>{tr('accueil.pied.contact')}</a>

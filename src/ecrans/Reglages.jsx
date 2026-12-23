@@ -2902,6 +2902,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       ebayCompte && { id:'ebay-automatismes', type:'nav', ic:'eclair', lib:tr('eauto.titre'), desc:tr('eauto.reglages.desc'), val: ((a) => (a === true ? tr('v4.pm.v.actifs') : a === false ? tr('v4.pm.v.eteints') : null))(load('vrm_ebay_auto_actif', null)), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} }, data:{ 'data-reglage-ebay-automatismes':'' } },
       // (9 déc., lot ebay-reglages-vente) Retours, acheteurs à risque, enchères, vente à l'étranger : src/ebay/ReglagesVenteEbay.jsx.
       ebayCompte && { id:'ebay-vente', type:'nav', ic:'trier', lib:tr('evente.titre'), desc:tr('evente.reglages.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-vente')); } catch (_) {} }, data:{ 'data-reglage-ebay-vente':'' } },
+      // (22 déc. soir, lot ebay-fini) eBay › Étiquettes (achat sur SON réglage, éteint par défaut : src/ebay/EtiquettesEbay.jsx) et
+      // « Paramètres du compte » : identité, paiements, mot de passe n'ont aucune route officielle — la rangée ouvre LA page d'eBay.
+      ebayCompte && { id:'ebay-etiquettes', type:'nav', ic:'etiquetteColis', lib:tr('efi.etq.titre'), desc:tr('efi.etq.lib'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-etiquettes')); } catch (_) {} }, data:{ 'data-reglage-ebay-etiquettes':'' } },
+      ebayCompte && { id:'ebay-compte-ebay', type:'nav', ic:'sortir', lib:tr('efi.cpt.lib'), desc:tr('efi.cpt.sous'), onClick:()=>{ try { window.open('https://www.ebay.fr/mye/myebay/settings', '_blank', 'noopener'); } catch (_) {} }, data:{ 'data-reglage-ebay-compte':'' } },
       ebayCompte && { id:'ebay-recherches', type:'nav', ic:'jumelles', lib:tr('ebay.recherches.titre'), desc:'', onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-recherches')); } catch (_) {} }, data:{ 'data-reglage-ebay-recherches':'' } },
     ]},
     { id:'emails-reglages', titre:tr('reglages.groupe.emails-reglages'), items:[

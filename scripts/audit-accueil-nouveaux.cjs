@@ -277,7 +277,8 @@ const stock = (init = {}) => { const m = new Map(Object.entries(init)); const ec
     dit(/\['legal\.cgv', '\/legal\/cgv\.html'\]/.test(tf) && /\['legal\.confidentialite', '\/legal\/confidentialite\.html'\]/.test(tf), 'T8 liens CGV et confidentialité');
     dit(!/<script>|dangerouslySetInnerHTML|eval\(|new Function/.test(tf) && /s\.src = '\/legal\/editeur\.js'/.test(tf), 'T9 CSP : aucun script en ligne (editeur.js est un fichier servi par VRM)');
     const vj = JSON.parse(lire('vercel.json'));
-    dit(vj.rewrites.some((x) => x.source === '/tarifs' && x.destination === '/index.html') && /pageTarifs\(\)\) return <React\.Suspense/.test(lire('src/main.jsx')), 'T10 vrm.center/tarifs est servie (réécriture + route), dans un morceau à part');
+    // (21 déc., landing-seo) /tarifs a SA page (tarifs.html = index.html bâti + sa tête, vite.config.js `vrm-pages-publiques`).
+    dit(vj.rewrites.some((x) => x.source === '/tarifs' && x.destination === '/tarifs.html') && /pageTarifs\(\)\) return <React\.Suspense/.test(lire('src/main.jsx')), 'T10 vrm.center/tarifs est servie (réécriture + route), dans un morceau à part');
     dit(lire('public/sitemap.xml').includes('https://vrm.center/tarifs') && /href="\/tarifs"/.test(lire('src/Accueil.jsx')), 'T11 la page est trouvable (plan du site, lien depuis l’accueil)');
   }
 
