@@ -450,17 +450,21 @@ export function TraficEbay({ compte, headers, numDe, domaine = 'www.ebay.fr', on
 const POURCENT = (v) => (v == null ? '—' : nombre(v, { maximumFractionDigits: 2 }) + ' %');
 // (23 déc., ebay-huit) « QUE FAIRE » : chaque mesure d'eBay en un état (dépassé · proche · bon · pas su) et SON geste ;
 // aucun chiffre répété (ils sont dans le groupe du niveau, juste au-dessus) ; le détail sous « Pourquoi ? ».
+const EBS_GESTE = { defauts: () => tr('ebs.geste.defauts'), retard: () => tr('ebs.geste.retard'), cas: () => tr('ebs.geste.cas'), suivi: () => tr('ebs.geste.suivi'), nonConforme: () => tr('ebs.geste.nonConforme'), nonRecu: () => tr('ebs.geste.nonRecu'), baisse: () => tr('ebs.geste.baisse') };
+const EBS_ETAT = { depasse: () => tr('ebs.etat.depasse'), proche: () => tr('ebs.etat.proche'), bon: () => tr('ebs.etat.bon'), 'pas-su': () => tr('ebs.etat.pas-su') };
+const EBS_RESUME = { depasse: () => tr('ebs.resume.depasse'), proche: () => tr('ebs.resume.proche'), bon: () => tr('ebs.resume.bon'), 'pas-su': () => tr('ebs.resume.pas-su') };
+const EBS_FAMILLE = { defauts: () => tr('ebs.famille.defauts'), retard: () => tr('ebs.famille.retard'), cas: () => tr('ebs.famille.cas'), suivi: () => tr('ebs.famille.suivi'), volume: () => tr('ebs.famille.volume'), nonConforme: () => tr('ebs.famille.nonConforme'), nonRecu: () => tr('ebs.famille.nonRecu'), baisse: () => tr('ebs.famille.baisse') };
 function QueFaireSante({ sante }) {
   const c = conseilsSante(sante);
   if (!c) return null;
   const aFaire = c.lignes.filter((l) => l.etat === 'depasse' || l.etat === 'proche');
   const reste = c.lignes.filter((l) => l.etat !== 'depasse' && l.etat !== 'proche');
-  const nom = (l) => tr('ebs.famille.' + l.famille, { nom: l.nom || l.cle });
+  const nom = (l) => (EBS_FAMILLE[l.famille] ? EBS_FAMILLE[l.famille]() : tr('ebs.famille.autre', { nom: l.nom || l.cle }));
   return (
     <Groupe titre={tr('ebs.titre')} attrs={{ 'data-ebs': 'que-faire', 'data-ebs-etat': c.etat, 'data-ebs-a-faire': aFaire.length }} pied={tr('ebs.pied')}>
-      <Rangee nom={tr('ebs.resume.' + c.etat)} detail={c.prevu && c.baisse ? tr('ebs.prevu', { niveau: nomNiveau(c.prevu) }) : ''} attrs={{ 'data-ebs-resume': c.etat }}/>
-      {aFaire.map((l) => <Rangee key={l.famille + l.cle} nom={nom(l)} detail={l.geste ? tr('ebs.geste.' + l.geste) : ''} valeur={tr('ebs.etat.' + l.etat)} geste attrs={{ 'data-ebs-ligne': l.famille, 'data-ebs-ligne-etat': l.etat }}/>)}
-      {reste.map((l) => <Rangee key={l.famille + l.cle} nom={nom(l)} valeur={tr('ebs.etat.' + l.etat)} gris attrs={{ 'data-ebs-ligne': l.famille, 'data-ebs-ligne-etat': l.etat }}/>)}
+      <Rangee nom={(EBS_RESUME[c.etat] || EBS_RESUME['pas-su'])()} detail={c.prevu && c.baisse ? tr('ebs.prevu', { niveau: nomNiveau(c.prevu) }) : ''} attrs={{ 'data-ebs-resume': c.etat }}/>
+      {aFaire.map((l) => <Rangee key={l.famille + l.cle} nom={nom(l)} detail={l.geste && EBS_GESTE[l.geste] ? EBS_GESTE[l.geste]() : ''} valeur={EBS_ETAT[l.etat]()} geste attrs={{ 'data-ebs-ligne': l.famille, 'data-ebs-ligne-etat': l.etat }}/>)}
+      {reste.map((l) => <Rangee key={l.famille + l.cle} nom={nom(l)} valeur={EBS_ETAT[l.etat]()} gris attrs={{ 'data-ebs-ligne': l.famille, 'data-ebs-ligne-etat': l.etat }}/>)}
       <div style={{ padding: '4px 16px 10px' }}><Pourquoi attrs={{ 'data-ebs-pourquoi': '' }}>{tr('ebs.pourquoi')}</Pourquoi></div>
     </Groupe>
   );
