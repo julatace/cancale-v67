@@ -91,6 +91,11 @@ const MUTATIONS = [
   ['bascule 3D malgré le mouvement réduit', 'src/abonnement/ChoixForfait.jsx', "    if (mouvementReduit()) return;\n    const c = piste.current", "    const c = piste.current"],
   ['carte de proposition avec une couleur en dur', 'src/abonnement/ProposerOffre.jsx', '<section ref={seule ? undefined : setEl} className={', '<section ref={seule ? undefined : setEl} style={{ color: \'#22D3EE\' }} className={'],
   ['keyframe teal hors portée déguisé', 'src/abonnement/choixForfait.css', '[data-offres-vtools] .vf-rassure svg { color: #5EEAD4; }', '.vf-rassure svg { color: #5EEAD4; }'],
+  // (23 déc., coordinateur) « tout VRM » est le NOM de l'offre à 19,99 € : un texte de l'offre 9,99 qui le dit est faux (§C4).
+  ['9,99 dit « tout VRM » (accueil fr)', 'src/i18n/langues/fr-accueil.js', '"accueil.offre.extension.court": "Une plateforme au choix, illimitée.', '"accueil.offre.extension.court": "Une plateforme au choix, tout VRM.'],
+  ['9,99 dit « all of VRM » (vitrine en)', 'src/i18n/langues/en/offres2025.js', '"vitrine.extension.ligne": "One platform, unlimited', '"vitrine.extension.ligne": "One platform, all of VRM'],
+  ['9,99 dit « Tout VRM » (CGV)', 'public/legal/cgv.html', '</b> Une plateforme, illimitée, sans l’intelligence artificielle', '</b> Tout VRM, sauf l’intelligence artificielle'],
+  ['9,99 dit « tout VRM » (libellé serveur)', 'api/_lib/plan-offres.js', "phrase: 'Une plateforme au choix (Vinted ; eBay bientôt), jusqu’à 5 comptes, sans limite", "phrase: 'Une plateforme au choix (Vinted ; eBay bientôt), jusqu’à 5 comptes : tout VRM sans limite"],
 ];
 if (process.argv.includes('--prouve')) {
   let attrapees = 0;
@@ -451,6 +456,18 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     dit(['pro', 'illimite'].every((pl) => !ditIll(pl) || dr2(pl).comptesVinted === null) && dr2('extension').comptesVinted === 5,
       'C3 « comptes illimités » à 19,99 € et 24,99 € seulement parce que le serveur n’y pose aucune limite (droitsDuPlan … comptesVinted === null) ; 5 à 9,99 €',
       JSON.stringify(['extension', 'pro', 'illimite'].map((pl) => [pl, dr2(pl).comptesVinted, ditIll(pl)])));
+    // C4 (23 déc., coordinateur) « Tout VRM » est le NOM de l'offre à 19,99 € (IA, CRM, Kops, comptes sans limite) : aucun texte de
+    // l'offre à 9,99 € ne le dit (résumé, phrase, vitrine, lignes de l'offre, libellé du serveur, paragraphe des CGV), dans les 5 langues.
+    const TOUT_VRM = /\b(?:tout VRM|all of VRM|todo VRM|tutto VRM|ganz VRM)\b/i;
+    const cles4 = clesExt.concat(['accueil.offre.extension.court', 'vitrine.extension.ligne']);
+    const fautes4 = [];
+    for (const lg of ['fr', 'en', 'es', 'it', 'de']) for (const f of [`src/i18n/langues/${lg}-accueil.js`, `src/i18n/langues/${lg}.js`, `src/i18n/langues/${lg}/offres2025.js`]) {
+      const t = lire(f);
+      for (const k of cles4) for (const v of valeurs(t, k)) if (TOUT_VRM.test(v)) fautes4.push(`${f} ${k} : ${v}`);
+    }
+    if (TOUT_VRM.test(libExt)) fautes4.push('api/_lib/plan-offres.js LIBELLES_OFFRES.extension');
+    if (TOUT_VRM.test(parExt)) fautes4.push('public/legal/cgv.html : paragraphe 9,99 €');
+    dit(fautes4.length === 0 && cles4.length >= 4, 'C4 9,99 € ne dit nulle part « tout VRM » (le nom de l’offre à 19,99 €) : accueil, vitrine, lignes, serveur, CGV, 5 langues', JSON.stringify(fautes4.slice(0, 4)));
   }
   console.log(`${ko === 0 ? '✅' : '❌'} audit-offres-finales : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko === 0 ? 0 : 1);
