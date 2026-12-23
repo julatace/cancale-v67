@@ -605,8 +605,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     // (src/studioPhoto.js `ajouterPhotosDossier`) ; la préparation les montre TOUTES.
     const pris = fichiers; setRaison('');
     if (!pris.length) return;
-    // (23 déc., Photos en vrac) Plus de 12 photos : plusieurs articles ⇒ « Photos en vrac » (src/serie/) les range, cette feuille se ferme.
-    if (global && !sansVrac && refPhotos.current.length + pris.length > SEUIL_VRAC) { versVrac(pris); return; }
+    // (23 déc., Photos en vrac) Plus de 12 photos : VRM PROPOSE « Photos en vrac » (src/serie/) au-dessus de la grille — jamais
+    // d'office (une rafale de 15 photos d'UN article reste ici, décision du 1er déc.).
     const neuves = pris.map((f) => { const u = URL.createObjectURL(f); urls.current.add(u); return { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), source: f, apercu: u, etat: 'file', essai: 1 }; });
     refPhotos.current = [...refPhotos.current, ...neuves];
     setPhotos((o) => [...o, ...neuves]);
@@ -1200,7 +1200,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {guide ? <p className="na-guide" role="status" aria-live="polite" data-na-guide={guide}><Glyphe nom="camera" taille={14}/><span>{tr(guide)}</span></p> : null}
         <BoutonDictee onTexte={dicter}/>
         {total ? <p className="na-annonce" data-na-annonce=""><Glyphe nom="spark" taille={14}/><span>{tr('na.annonce')}</span></p> : null}
-        {global ? <button type="button" className="na-plusieurs" onClick={() => versVrac()} data-na-vrac="">{tr('na.rb.plusieurs')}</button> : null}
+        {global ? <button type="button" className="na-plusieurs" onClick={() => versVrac()} data-na-vrac={total > SEUIL_VRAC ? 'propose' : ''}>{total > SEUIL_VRAC ? tr('na.vrac.propose', { n: total }) : tr('na.rb.plusieurs')}</button> : null}
       </>) : null}
       {etape === 'details' ? (<>
         {reprise ? <p className="na-reprise" data-na-reprise=""><span>{tr('na.rb.repris')}</span><button type="button" onClick={recommencer} data-na-recommencer="">{tr('na.rb.recommencer')}</button></p> : null}

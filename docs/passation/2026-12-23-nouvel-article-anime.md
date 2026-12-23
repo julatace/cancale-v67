@@ -22,8 +22,9 @@ publier », « Studio n'apparaît que quand je vais dans Photos et que je fais A
    (`articlesEnPreparation` : des FICHES avec un N°, jamais une photo seule, donc ni capture d'écran ni page de cahier).
    Choisir un article reprend SA fiche (titre, marque, taille, état… à lui, jamais réécrits) et ses photos
    (`lireStudioTout` du N°) ; « Créer » MODIFIE cette fiche (`modifierArticleEnAttente`) : même N°, aucune photo
-   réécrite, aucun N° neuf. Au-delà de 12 photos ou sur « Plusieurs articles ? » : Photos en vrac
-   (`ouvrirSerie({ fichiers })`, lot de l'agent « vrac »).
+   réécrite, aucun N° neuf. « Plusieurs articles ? » ouvre Photos en vrac
+   (`ouvrirSerie({ fichiers })`, lot de l'agent « vrac ») ; au-delà de 12 photos, VRM le PROPOSE (« 15 photos : plusieurs
+   articles ? Les trier », `data-na-vrac="propose"`), jamais d'office : une rafale de 15 photos d'UN article reste ici.
 3. **Le robot remplit** (étape « Les détails ») : la galerie montre toutes les photos (la principale balayée pendant la
    lecture, toucher une vignette la met en principale) ; la lecture est annoncée (« VRM lit tes photos… » ; « L'IA lit
    tes photos… » seulement à l'ordinateur), puis chaque champ s'écrit l'un après l'autre, au rythme du vrai résultat
@@ -62,6 +63,12 @@ gratuite), « appliquer aussi », un aperçu fidèle des deux annonces et « Pub
 file si l'extension n'est pas connectée). L'interface eBay à appeler existe (`preparerBrouillonPartout`,
 `publierBrouillonEbayMaintenant` dans `src/ecrans/Ebay.jsx`, idempotentes par id/N° et SKU `VRM-{n°}` ; récit de
 l'agent eBay : `docs/passation/2026-12-23-vinted-ebay-archi.md`). C'est un lot à lui seul.
+
+## Bancs
+`nouvel-article-anime` 131/0 (+ `--prouve` : code d'avant et chaque mutation rouges), `creer-annonce-entrees` (rouge sur
+origin/main : l'appareil s'ouvrait seul, `viseur:true`), `annonces-nouvel-article` 18/0, `nouvel-article` 165/0,
+`rafale-plus` (l'appareil de la création est le viseur du Studio). `preparer-photos` : B (5 onglets égaux) et R
+(« Marquer mes photos » allumé) sont DÉJÀ rouges sur la base du train (5b9d18a798, mesuré) — pas ce lot.
 
 ## À savoir
 - **Les consignes de l'IA ont changé** (état tolérant) ⇒ l'empreinte `EMPREINTE_CONSIGNES` change ⇒ le verdict

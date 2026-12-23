@@ -547,4 +547,5 @@ export default {
   // (23 déc., créer-une-annonce)
   "nv.court.creer": "Listing",
   "nv.creerSous": "Your photos, then the robot fills in",
+  "na.vrac.propose": "{n} photos: several items? Sort them",
 };

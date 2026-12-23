@@ -547,4 +547,5 @@ export default {
   // (23 déc., créer-une-annonce)
   "nv.court.creer": "Annuncio",
   "nv.creerSous": "Le tue foto, poi il robot compila",
+  "na.vrac.propose": "{n} foto: più articoli? Ordinale",
 };
