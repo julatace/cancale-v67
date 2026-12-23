@@ -155,7 +155,7 @@
     "octets": 3628805,
     "doublons": 28,
     "entieres": 0,
-    "js": 2570,
+    "js": 2580,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -389,7 +389,7 @@
     "octets": 4094603,
     "doublons": 24,
     "entieres": 0,
-    "js": 2430,
+    "js": 2440,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=items:data->items,lectures:data->lectures|": 2,
@@ -458,7 +458,7 @@
     "octets": 4042054,
     "doublons": 11,
     "entieres": 0,
-    "js": 2190,
+    "js": 2200,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 2,
      "app_data?id=eq.panel_accounts_off&select=data|": 2,
@@ -780,6 +780,15 @@
     "compta"
    ],
    "raison": "Décision de Julien du 23 déc. (dans le chat, mot pour mot : « Pour le 1 ok ») : le banc passe en MESURE JUSTE par défaut (VITESSE_HONNETE=1 : le service worker est retenu pendant la 1re ouverture, tout ce que la page télécharge est compté ; un contrôle « mesure juste » est rouge si un morceau repasse par lui). L'ancienne mesure dépendait d'une course (clients.claim contre la demande de Comptabilite) : 1 615 ou 2 150 Ko pour Ma journée sur le même build. Plafonds « appareil neuf » fixés au POIDS RÉEL, sans marge de confort : le plus haut de 3 mesures locales (build de main dfefe47 + correctif ?tab=garage/emails b5cbcaba4e ; les 3 identiques), arrondi à la dizaine supérieure — Ma journée 2493 ⇒ 2500, Ventes 2573 ⇒ 2580, Annonces 2568 ⇒ 2570, Achats 2584 ⇒ 2590, Messages 2429 ⇒ 2430, Argent 2189 ⇒ 2190 Ko. Stock (2 027) et E-mails (1 939) gardent leur plafond de main (2 050). À redescendre par l'allègement (Comptabilite : ~30 morceaux l'importent)."
+  },
+  {
+   "date": "2026-12-23",
+   "ecrans": [
+    "annonces",
+    "messages",
+    "compta"
+   ],
+   "raison": "Train ext 14 (#2410), décision de Julien du 23 déc. (« Pour le 1 ok » : limite au poids actuel, tout part ce soir, puis allègement), la même règle qu'aux trains app 5 et 6. Mesure juste (VITESSE_HONNETE=1), sans marge : le plus haut de 3 mesures locales du build du train après allègement (223eb7086b : cloud.js, styles de la carte recto et du Cloud, textes de l'IA en ligne sortis du démarrage ; les 3 identiques), arrondi à la dizaine supérieure — Annonces 2571 ⇒ 2580 (+10), Messages 2433 ⇒ 2440 (+10), Argent 2192 ⇒ 2200 (+10) Ko. Ajouté par rapport à budget-stable : le morceau App (+2 Ko : carte « une seule face », Cloud, réponses aux acheteurs, capacités 5.762-5.764), Comptabilite (Cloud, réponse proposée), index (offres « IA en ligne »), Quoi de neuf. Ma journée 2498, Ventes 2578, Achats 2589 : sous leurs plafonds, inchangés."
   }
  ]
 }
