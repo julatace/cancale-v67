@@ -192,6 +192,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
     de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
   },
+  'retraits-ou-aller': {
+    en: ['To pick up: where to go, the QR', 'Directions, tracking, “Show the QR”, estimated date.'],
+    es: ['Por recoger: adónde ir, el QR', 'Cómo llegar, seguimiento, «Mostrar el QR», fecha estimada.'],
+    it: ['Da ritirare: dove andare, il QR', 'Indicazioni, tracciamento, «Mostra il QR», data stimata.'],
+    de: ['Abzuholen: wohin, der QR', 'Route, Sendungsverfolgung, „QR anzeigen“, geschätztes Datum.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],
@@ -257,6 +263,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tu país: tus cifras, sin URSSAF fuera', 'Ajustes → País; los números de empresa de tu país.'],
     it: ['Il tuo paese: le tue cifre, senza URSSAF', 'Impostazioni → Paese; i numeri d’impresa del tuo paese.'],
     de: ['Dein Land: deine Zahlen, ohne URSSAF', 'Einstellungen → Land; die Firmennummern deines Landes.'],
+  },
+  'retrait-lieu-exact': {
+    en: ['To pick up: the exact place', 'Address, opening hours, and Directions.'],
+    es: ['Por recoger: el lugar exacto', 'Dirección, horario y Cómo llegar.'],
+    it: ['Da ritirare: il luogo esatto', 'Indirizzo, orari e Indicazioni.'],
+    de: ['Abzuholen: der genaue Ort', 'Adresse, Öffnungszeiten und Route.'],
   },
   'nouvel-article-pas-a-pas': {
     en: ['New item: guided step by step', 'Your photos fill in the listing, you check, you publish.'],

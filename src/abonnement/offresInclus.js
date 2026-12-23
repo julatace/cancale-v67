@@ -27,7 +27,7 @@ export function inclusDe(plan) {
     ['offres.inclus.extensionTout', {}],
     ['offres.inclus.comptesJusqua', { n: L.comptesVinted }],
     ['offres.inclus.unePlateforme', {}],
-    ['offres.inclus.essentiel', {}],   // (22 déc. soir) « Tout VRM : ventes, compta, N° VRM »
+    ['offres.inclus.essentiel', {}],   // (23 déc.) « Ventes, compta, numéros VRM, sans limite » — jamais « tout VRM » (le nom de l'offre à 19,99 €)
     ['offres.inclus.sansIa', {}],
     ['offres.inclus.sansCrmKops', {}],
   ];
