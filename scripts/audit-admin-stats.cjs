@@ -10,7 +10,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
-const F = { regles: path.join(R, 'src/admin/statsRegles.js'), retour: path.join(R, 'src/admin/retourSemaine.js'), route: path.join(R, 'api/_lib/admin-stats.js') };
+const F = { regles: path.join(R, 'src/admin/statsRegles.js'), retour: path.join(R, 'src/admin/retourSemaine.js'), bilan: path.join(R, 'src/admin/bilanRegles.js'), route: path.join(R, 'api/_lib/admin-stats.js') };
 const PROPRIO = 'aaaaaaaa-0000-4000-8000-000000000001';
 const V1 = 'bbbbbbbb-0000-4000-8000-000000000002', V2 = 'cccccccc-0000-4000-8000-000000000003', V3 = 'dddddddd-0000-4000-8000-000000000004';
 const NEUTRE = '00000000-0000-0000-0000-000000000000';
@@ -76,6 +76,34 @@ function partieRegles(S) {
   dit(cles === 'impayes,place,ecranTombe,migration062,stripeAbsent', 'E1 alertes dans l’écran, une fois chacune', cles);
 }
 
+// ── A2. « COÛTS ET RECETTES » (bilanRegles) ──
+function partieBilan(B, S) {
+  const abos = [{ plan: 'extension', statut: 'active' }, { plan: 'pro', periode: 'an', statut: 'active' }, { plan: 'pro', statut: 'trialing' }, { plan: 'solo', statut: 'active', test: true }, { plan: 'bizarre', statut: 'active' }, { plan: 'illimite', statut: 'canceled' }];
+  const r = B.recettesParOffre(abos);
+  dit(r && r.totalCentimes === 1000 + Math.round(20000 / 12) && r.inconnus === 1 && r.estime === true && r.par.pro.an === 1, 'H1 recettes : essai, test et fin écartés ; annuel = 1/12 ; offre inconnue dite, jamais devinée', JSON.stringify(r));
+  const rs = B.recettesParOffre([{ plan: 'pro', statut: 'active', montantMois: 1800 }]);
+  dit(rs.totalCentimes === 1800 && rs.estime === false, 'H2 un montant LU (Stripe, remise comprise) gagne sur le prix catalogue');
+  const rec = B.recettesDuMois({ r, remboursements: 500, parrainage: null, raisons: { parrainage: 'migration-049' } });
+  const somme = rec.lignes.filter((l) => l.centimes != null).reduce((x, l) => x + l.centimes, 0);
+  dit(rec.centimes === somme && rec.complet === false && rec.manque.join() === 'parrainage' && rec.lignes.find((l) => l.cle === 'parrainage').raison === 'migration-049', 'H3 total des recettes = somme des lignes ; parrainage pas lu ⇒ « — » + raison, total incomplet', JSON.stringify(rec));
+  const frais = S.normaliserCouts([{ id: 'a', nom: 'Supabase', centimes: 2500, periode: 'mois' }, { id: 'b', nom: 'Domaine', centimes: 1200, periode: 'an' }]);
+  const cou = B.coutsDuMois({ ia: null, emails: null, frais, raisons: { ia: 'migration-067' } });
+  dit(cou.centimes === 2600 && !cou.complet && cou.lignes.find((l) => l.cle === 'ia').centimes === null && cou.lignes.find((l) => l.cle === 'ia').raison === 'migration-067', 'H4 coûts : IA pas mesurée ⇒ « — » (jamais 0), total = somme des lignes connues', JSON.stringify(cou));
+  const res = B.resultatDuMois({ ...rec, complet: true }, cou);
+  dit(res.borne === 'au-plus' && res.centimes === rec.centimes - 2600, 'H5 coûts incomplets ⇒ résultat « au plus »', JSON.stringify(res));
+  dit(B.resultatDuMois(rec, cou).borne === 'pas-su' && B.resultatDuMois(rec, cou).centimes === null, 'H6 recettes ET coûts incomplets ⇒ « — »');
+  const pu = B.parUtilisateur({ vendeurs: [
+    { v: 'V-a', octets: 800, iaCentimes: 300, plan: 'extension', statut: 'active' }, { v: 'V-b', octets: 100, iaCentimes: 0, plan: 'pro', statut: 'active' },
+    { v: 'V-c', octets: 50, iaCentimes: 0 }, { v: 'V-d', octets: 25, iaCentimes: 0 }, { v: 'V-e', octets: 25, iaCentimes: null }], baseCentimes: 1000, octetsTotal: 1000 });
+  const a = pu.lignes[0];
+  dit(a.v === 'V-a' && a.baseCentimes === 800 && a.coutCentimes === 1100 && a.paieCentimes === 1000 && a.margeCentimes === 1000 - 47 - 1100 && a.gros, 'H7 par utilisateur : part de base au poids + IA, marge négative ⇒ gros consommateur, trié par coût', JSON.stringify(a));
+  const e = pu.lignes.find((x) => x.v === 'V-e');
+  dit(e && e.coutComplet === false && e.paieCentimes === 0, 'H8 IA pas lue ⇒ coût marqué incomplet ; sans abonnement il paie 0 (lu)', JSON.stringify(e));
+  const c12 = B.courbe12(B.ajouterMois(B.ajouterMois([], { ym: '2026-11', recettes: 1, couts: 1, resultat: -500, borne: 'exact' }), { ym: '2026-12', resultat: 900, borne: 'au-plus' }), '2026-12');
+  dit(c12.length === 12 && c12[11].resultat === 900 && c12[10].resultat === -500 && c12[0].resultat === null && c12[0].ym === '2026-01', 'H9 courbe 12 mois : un mois sans relevé reste « — » (null)', JSON.stringify(c12.slice(9)));
+  dit(B.planDeCle('vrm_toutes_annuel').plan === 'pro' && B.planDeCle('vrm_toutes_annuel').periode === 'an' && B.planDeCle('vrm_mensuel').plan === 'solo' && B.planDeCle('xyz') === null, 'H10 clés de prix : Tout VRM annuel, ancienne clé = Une plateforme, inconnue = null');
+}
+
 // ── B. LA QUESTION D'APRÈS UNE SEMAINE ──
 function partieRetour(Q) {
   const cree = new Date(MAINTENANT - 8 * JOUR).toISOString();
@@ -95,7 +123,7 @@ function partieRetour(Q) {
 }
 
 // ── C. LA ROUTE, EXÉCUTÉE ──
-function fauxSupabase({ appels, choixRate = false, ventesRate = false }) {
+function fauxSupabase({ appels, choixRate = false, ventesRate = false, sans049 = true }) {
   const rep = (corps, ok = true, status = 200) => ({ ok, status, headers: { get: () => null }, json: async () => corps, text: async () => JSON.stringify(corps) });
   return async (url) => {
     const u = decodeURIComponent(String(url)); appels.push(u);
@@ -106,12 +134,21 @@ function fauxSupabase({ appels, choixRate = false, ventesRate = false }) {
     if (/vrm_retour_semaine/.test(u)) return rep([{ aide: 'les bordereaux', gene: null, at: '2026-12-20T10:00:00Z', jamais: null }, { aide: null, gene: null, at: null, jamais: '2026-12-19T10:00:00Z' }]);
     if (/visites_jour_/.test(u)) return rep([{ id: 'visites_jour_2026-12-20', data: { n: { 'vue|accueil|direct': 40, 'essayer|accueil|direct': 5 } } }, { id: 'visites_jour_2026-12-21', data: { n: { 'vue|tarifs|google': 60, 'essayer|tarifs|google': 7 } } }]);
     if (/rpc\/vrm_usage_vendeurs/.test(u)) return rep([{ owner: V1, lignes: 120, octets: 5 * 1024 ** 2 }, { owner: V2, lignes: 40, octets: 1024 ** 2 }, { owner: PROPRIO, lignes: 9, octets: 9 }]);
-    if (/abonnements\?/.test(u)) return rep([{ client_stripe: 'cus_proprio' }]);
+    if (/abonnements\?owner=in\./.test(u)) return rep([{ client_stripe: 'cus_proprio' }]);
+    if (/abonnements\?/.test(u)) return rep([{ owner: V1, plan: 'extension', statut: 'active', mode_test: false, client_stripe: 'cus_1' }, { owner: V2, plan: 'pro', statut: 'active', mode_test: false, client_stripe: 'cus_2' }]);
+    if (/parrainage_gains/.test(u)) return sans049 ? rep({ message: 'relation does not exist' }, false, 404) : rep([{ montant_centimes: 400, rembourse_centimes: 0 }]);
+    if (/ia_global/.test(u)) return rep([{ periode: 'M2026-12', micro: 1234567 }, { periode: 'M2026-11', micro: 50000 }]);
+    if (/ia_depenses/.test(u)) return rep([{ owner: V1, micro: 1000000 }, { owner: PROPRIO, micro: 999 }]);
+    if (/vinted_accounts/.test(u)) return rep([{ owner: V1, login: 'pseudo_v1' }, { owner: PROPRIO, login: 'pseudo_proprio' }]);
     return rep([]);
   };
 }
 const fauxStripe = (appels) => async (meth, chemin, params) => {
   appels.push('stripe:' + chemin);
+  if (chemin === 'subscriptions' && params && params.status === 'active') return { ok: true, data: { has_more: false, data: [
+    { id: 'a1', customer: 'cus_2', status: 'active', livemode: true, items: { data: [{ quantity: 1, price: { lookup_key: 'vrm_toutes_annuel', unit_amount: 20000, currency: 'eur', recurring: { interval: 'year' } } }] } },
+    { id: 'a2', customer: 'cus_proprio', status: 'active', livemode: true, items: { data: [{ quantity: 1, price: { lookup_key: 'vrm_toutes_mensuel', unit_amount: 2000, currency: 'eur', recurring: { interval: 'month' } } }] } }] } };
+  if (chemin === 'refunds') return { ok: true, data: { has_more: false, data: [{ amount: 1000, currency: 'eur', status: 'succeeded' }, { amount: 999, currency: 'usd', status: 'succeeded' }] } };
   if (chemin === 'subscriptions') return { ok: true, data: { has_more: false, data: [
     { id: 's1', customer: 'cus_1', canceled_at: Math.floor((MAINTENANT - 2 * JOUR) / 1000), cancellation_details: { feedback: 'too_expensive', comment: 'PIEGE commentaire libre' } },
     { id: 's2', customer: 'cus_proprio', canceled_at: Math.floor((MAINTENANT - 2 * JOUR) / 1000), cancellation_details: { feedback: 'unused' } }] } };
@@ -139,6 +176,22 @@ async function partieRoute(M) {
   dit(b.departs && b.departs.raisons.length === 1 && b.departs.raisons[0].cle === 'too_expensive' && b.departs.changements[0] && b.departs.changements[0].de === 'extension' && b.departs.changements[0].vers === 'tout', 'G6 départs : SA résiliation écartée ; changement Extension → Tout VRM compté', JSON.stringify(b.departs));
   dit(b.visites && b.visites.vues === 100 && b.retours && b.retours.reponses === 1 && b.retours.refus === 1, 'G7 visites (100 vues) et retours (1 réponse, 1 refus)', JSON.stringify([b.visites, b.retours]));
   dit(appels.every((u) => !/select=data(&|$)/.test(u) || /visites_jour_/.test(u)), 'G8 aucune ligne lourde lue entière (projections seulement)');
+  const bl = b.bilan || {};
+  dit(bl.source === 'stripe' && bl.offres && bl.offres.totalCentimes === Math.round(20000 / 12) && bl.offres.estime === false, 'G12 coûts et recettes : Stripe lu (annuel ÷ 12), SON abonnement écarté', JSON.stringify(bl.offres));
+  dit(bl.remboursements === 1000 && bl.autresDevises === 1, 'G13 remboursements du mois en euros ; une autre devise écartée et dite, jamais convertie', JSON.stringify([bl.remboursements, bl.autresDevises]));
+  dit(bl.parrainage === null && bl.raisons && bl.raisons.parrainage === 'migration-049', 'G14 parrainage sans la 049 ⇒ « — » + raison (jamais 0)', JSON.stringify(bl.raisons));
+  dit(bl.ia && bl.ia.mois.find((m) => m.ym === '2026-12').centimes === 123 && (bl.vendeurs || []).some((v) => v.iaCentimes === 100) && !(bl.vendeurs || []).some((v) => v.iaCentimes === 0 && v.octets === 9), 'G15 IA : dépense du mois et par vendeur (micro-euros → centimes), la sienne écartée', JSON.stringify(bl.ia));
+  dit(bl.noms === null && !txt.includes('pseudo_v1'), 'G16 aucun pseudo sans la demande du propriétaire');
+  M.viderMemoireStats(); appels = [];
+  r = await M.routeStatsAdmin({ utilisateur: { id: PROPRIO }, env, fetcher: fauxSupabase({ appels }), stripeApi: fauxStripe(appels), stripeBranche: true, maintenant: MAINTENANT, noms: true });
+  const nm = (r.corps.bilan || {}).noms || {};
+  dit(Object.values(nm).includes('pseudo_v1') && !Object.values(nm).includes('pseudo_proprio') && !JSON.stringify(r.corps).includes(V1), 'G17 « Voir les pseudos » : le pseudo sous sa clé anonyme, jamais l’identifiant, jamais le sien', JSON.stringify(nm));
+  appels = [];
+  r = await M.routeStatsAdmin({ utilisateur: { id: V1 }, env, fetcher: fauxSupabase({ appels }), maintenant: MAINTENANT, noms: true });
+  dit(r.code === 403 && appels.length === 0, 'G18 un vendeur qui demande les pseudos ⇒ 403, rien lu');
+  M.viderMemoireStats(); appels = [];
+  r = await M.routeStatsAdmin({ utilisateur: { id: PROPRIO }, env, fetcher: fauxSupabase({ appels }), stripeApi: fauxStripe(appels), stripeBranche: false, maintenant: MAINTENANT });
+  dit(r.corps.bilan.source === 'base' && r.corps.bilan.offres.totalCentimes === 3000 && r.corps.bilan.offres.estime === true && r.corps.bilan.remboursements === null, 'G19 sans Stripe : la base, au prix de l’offre (estimé), remboursements « — »', JSON.stringify(r.corps.bilan.offres));
   // 3. Le choix de partage pas lu ⇒ ventes « pas su », jamais toutes comptées.
   M.viderMemoireStats(); appels = [];
   r = await M.routeStatsAdmin({ utilisateur: { id: PROPRIO }, env, fetcher: fauxSupabase({ appels, choixRate: true }), stripeApi: fauxStripe(appels), stripeBranche: true, maintenant: MAINTENANT });
@@ -155,6 +208,7 @@ async function partieRoute(M) {
 
 async function toutJuger(mods) {
   try { partieRegles(mods.regles); } catch (e) { dit(false, 'règles exécutées', e.stack); }
+  try { partieBilan(mods.bilan, mods.regles); } catch (e) { dit(false, 'coûts et recettes exécutés', e.stack); }
   try { partieRetour(mods.retour); } catch (e) { dit(false, 'question exécutée', e.stack); }
   try { await partieRoute(mods.route); } catch (e) { dit(false, 'route exécutée', e.stack); }
 }
@@ -176,6 +230,15 @@ const MUTATIONS = {
   'Stripe « pas su » devient 0': ['regles', "if (centimes == null || centimes === '') return null;", ''],
   'mois périmé compté': ['regles', "if (String(l.ym || '') !== ym) { perimes++; continue; }", ''],
   'plan inconnu deviné à 10 €': ['regles', "else if (o === 'tout') r.tout += n; else r.inconnu += n;", "else if (o === 'tout') r.tout += n; else r.extension += n;"],
+  'IA pas mesurée devient 0': ['bilan', "ligne('ia', ia, 'mesure', 'ia_global', raisons.ia || 'migration-067'),", "ligne('ia', ia == null ? 0 : ia, 'mesure', 'ia_global'),"],
+  'essai compté payant': ['bilan', "|| a.statut === 'trialing') continue;", ') continue;'],
+  'total des coûts sans les repères': ['bilan', "const connues = L.filter((l) => l.centimes != null);", "const connues = L.filter((l) => l.centimes != null && l.etat !== 'estime');"],
+  'résultat exact malgré un coût manquant': ['bilan', "!cou.complet ? 'au-plus'", "false ? 'au-plus'"],
+  'mois sans relevé devient 0': ['bilan', "resultat: x && Number.isFinite(x.resultat) ? x.resultat : null,", "resultat: x && Number.isFinite(x.resultat) ? x.resultat : 0,"],
+  'son propre abonnement compté': ['route', "if (!cl || clientsMoi.has(cl)) continue;", 'if (!cl) continue;'],
+  'autre devise ajoutée': ['route', "if (String(r.currency || '').toLowerCase() !== 'eur') { autresDevises++; continue; }", ''],
+  'parrainage absent devient 0': ['route', "if (Array.isArray(parr)) parrainage =", "if (true) parrainage = !Array.isArray(parr) ? 0 :"],
+  'pseudos sans la demande': ['route', "noms ? lireTout(env, fetcher, q.noms) : Promise.resolve(null),", 'lireTout(env, fetcher, q.noms),'],
   'question au propriétaire': ['retour', "if (proprietaire === true) return { montrer: false, raison: 'proprietaire' };\n  if (proprietaire !== false)", 'if (proprietaire == null)'],
   '« Non merci » oublié': ['retour', "if (ms(e.jamais) != null) return { montrer: false, raison: 'jamais' };", ''],
   'adresse non masquée': ['retour', 'const a = motSansIdentite(l.aide), g = motSansIdentite(l.gene);', "const a = String(l.aide || '').trim(), g = String(l.gene || '').trim();"],
@@ -185,30 +248,55 @@ async function charger(surcharges = {}) {
   // Une copie mutée est posée À CÔTÉ de l'original ; la route importe les règles par chemin relatif : on recopie
   // aussi la route quand les règles sont mutées, pour qu'elle importe la copie.
   const tmp = [], mods = {};
-  const sources = { regles: fs.readFileSync(F.regles, 'utf8'), retour: fs.readFileSync(F.retour, 'utf8'), route: fs.readFileSync(F.route, 'utf8') };
+  const sources = { route: fs.readFileSync(F.route, 'utf8') };
   const id = crypto.randomBytes(4).toString('hex');
   const chemin = {};
-  for (const k of ['regles', 'retour']) {
+  for (const k of ['regles', 'retour', 'bilan']) {
     if (surcharges[k]) { chemin[k] = path.join(path.dirname(F[k]), `.mut-${id}-${path.basename(F[k])}`); fs.writeFileSync(chemin[k], surcharges[k]); tmp.push(chemin[k]); }
     else chemin[k] = F[k];
   }
   let route = surcharges.route || sources.route;
-  if (surcharges.route || surcharges.regles || surcharges.retour) {
+  if (surcharges.route || surcharges.regles || surcharges.retour || surcharges.bilan) {
     if (surcharges.regles) route = route.replace("'../../src/admin/statsRegles.js'", `'../../src/admin/${path.basename(chemin.regles)}'`);
+    if (surcharges.bilan) route = route.replace("'../../src/admin/bilanRegles.js'", `'../../src/admin/${path.basename(chemin.bilan)}'`);
     if (surcharges.retour) route = route.replace("'../../src/admin/retourSemaine.js'", `'../../src/admin/${path.basename(chemin.retour)}'`);
     chemin.route = path.join(path.dirname(F.route), `.mut-${id}-admin-stats.js`); fs.writeFileSync(chemin.route, route); tmp.push(chemin.route);
   } else chemin.route = F.route;
   try {
-    for (const k of ['regles', 'retour', 'route']) mods[k] = await import(chemin[k]);
+    for (const k of ['regles', 'retour', 'bilan', 'route']) mods[k] = await import(chemin[k]);
   } finally { for (const t of tmp) fs.rmSync(t, { force: true }); }
   return mods;
 }
 
+// H11 (22 déc., reprise) : l'écran Administration (menu ⋯) MONTE les statistiques — un onglet `stats`, chargé à la demande.
+const F_ADMIN = path.join(R, 'src/admin/EcranAdministration.jsx');
+function partieMontage(src) {
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+  const liste = (code.match(/ONGLETS_ADMIN\s*=\s*Object\.freeze\(\[([^\]]*)\]/) || [])[1] || '';
+  dit(/'stats'/.test(liste), 'H11 Administration : un onglet « stats » dans ONGLETS_ADMIN', liste);
+  // (23 déc., train app 6) `lazySur` (src/chargementSur.js) est le React.lazy de l'app (audit-ouverture : jamais un lazy nu).
+  dit(/(?:React\.lazy|lazySur)\(\s*\(\)\s*=>\s*import\(\s*'\.\/Statistiques\.jsx'\s*\)\s*\)/.test(code), 'H11 Administration : Statistiques chargé à la demande (lazySur)');
+  dit(/onglet\s*===\s*'stats'\s*\?\s*<Statistiques\s+entetes=\{enTeteSession\}\s*\/>/.test(code), 'H11 Administration : l’onglet « stats » rend <Statistiques entetes={enTeteSession}/>');
+}
+const MUTATIONS_MONTAGE = {
+  'onglet stats retiré de la liste': ["'pilotage', 'stats', 'usage'", "'pilotage', 'usage'"],
+  'onglet stats qui ne rend rien': ["onglet === 'stats' ? <Statistiques entetes={enTeteSession}/> : null", "null"],
+};
+
 async function principal() {
   for (const f of Object.values(F)) if (!fs.existsSync(f)) { dit(false, 'fichier présent : ' + path.relative(R, f)); return; }
   await toutJuger(await charger());
+  if (!fs.existsSync(F_ADMIN)) dit(false, 'fichier présent : ' + path.relative(R, F_ADMIN)); else partieMontage(fs.readFileSync(F_ADMIN, 'utf8'));
   if (!process.argv.includes('--prouve')) return;
   console.log('\n— mutations —');
+  if (fs.existsSync(F_ADMIN)) for (const [nom, [de, vers]] of Object.entries(MUTATIONS_MONTAGE)) {
+    const src = fs.readFileSync(F_ADMIN, 'utf8');
+    if (!src.includes(de)) { dit(false, `mutation « ${nom} » : motif introuvable`); continue; }
+    const avant = echecs, log = console.log; console.log = () => {};
+    try { partieMontage(src.replace(de, vers)); } finally { console.log = log; }
+    const rougi = echecs > avant; echecs = avant;
+    dit(rougi, `mutation « ${nom} » rougit`);
+  }
   for (const [nom, [ou, de, vers]] of Object.entries(MUTATIONS)) {
     const src = fs.readFileSync(F[ou], 'utf8');
     if (!src.includes(de)) { dit(false, `mutation « ${nom} » : motif introuvable`); continue; }

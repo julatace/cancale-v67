@@ -74,13 +74,21 @@ async function scenario(nav, W, sc) {
       const ecran = await attendre(() => pg.evaluate(() => { const e = document.querySelector('[data-admin-ecran]'); return e ? e.getAttribute('data-admin-ecran') : ''; }).then((v) => v === 'oui'), 10000);
       dit(ecran, `${nom} : un toucher ouvre l'écran Administration`);
       const onglets = await pg.evaluate(() => [...document.querySelectorAll('[data-admin-onglet]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getAttribute('data-admin-onglet')));
-      dit(onglets.join(',') === 'pilotage,usage,technique,paiements', `${nom} : ses quatre onglets`, onglets.join(','));
+      dit(onglets.join(',') === 'pilotage,stats,usage,technique,paiements', `${nom} : ses cinq onglets (dont « Stats », lot admin-stats)`, onglets.join(','));
       await pg.waitForTimeout(1200);
       await capture(pg, `${nom}-ecran`);
       // Un autre onglet se montre.
       await pg.evaluate(() => { const e = document.querySelector('[data-admin-onglet="technique"]'); if (e) e.click(); });
       const tech = await attendre(() => visible(pg, '[data-admin-panneau="technique"]'), 6000);
       dit(tech, `${nom} : l'onglet « Technique » montre son panneau`);
+      // (admin-stats) L'onglet « Stats » monte l'écran des statistiques (onze onglets, dont « Coûts et recettes »).
+      await pg.evaluate(() => { const e = document.querySelector('[data-admin-onglet="stats"]'); if (e) e.click(); });
+      const stats = await attendre(() => visible(pg, '[data-admin-panneau="stats"] [data-admin-stats]'), 10000);
+      dit(stats, `${nom} : l'onglet « Stats » montre les statistiques`);
+      const depasse = await pg.evaluate(() => { const s = document.querySelector('[data-admin-onglet="paiements"]'); if (!s) return 'absent'; const b = s.getBoundingClientRect(); return b.right > window.innerWidth + 0.5 ? b.right : ''; });
+      dit(!depasse, `${nom} : les cinq onglets tiennent dans la largeur`, depasse);
+      await pg.waitForTimeout(1500);
+      await capture(pg, `${nom}-stats`);
     }
   } else {
     await pg.waitForTimeout(sc === 'D' ? 8000 : 5000);   // D : le temps de TOUS les réessais (0 + 1,5 + 4 s)
