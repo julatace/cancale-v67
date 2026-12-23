@@ -12,12 +12,15 @@
 export const ROUTE_LECTURE = '/api/compte?mode=lecture-ponctuelle';
 export const ESPACEMENT_MS = 5 * 60 * 1000;
 
+// (23 déc., budget-vitesse) `vrmInvalideSiChange: true` : la route n'écrit AUCUNE ligne que l'app lit (sa fenêtre et sa date
+// vivent côté serveur, rpc `vrm_ouverture_noter`). Sans ce drapeau, src/lecturesPartagees.js vidait TOUTES les lectures en vol
+// à ce passage du démarrage : les transactions (harvest_*_txn_*) repartaient une 2ᵉ fois sur chaque écran (mesuré, train 6).
 let _dernier = 0;
 export async function signalerOuverture({ entetes = {}, fetcher = (typeof fetch === 'function' ? fetch : null), maintenant = Date.now() } = {}) {
   if (!fetcher || maintenant - _dernier < ESPACEMENT_MS) return null;
   _dernier = maintenant;
   try {
-    const r = await fetcher(ROUTE_LECTURE, { method: 'POST', headers: { ...entetes, 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store' });
+    const r = await fetcher(ROUTE_LECTURE, { method: 'POST', headers: { ...entetes, 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store', vrmInvalideSiChange: true });
     const j = r ? await r.json().catch(() => null) : null;
     return j && j.ok === true ? j : null;
   } catch (_) { return null; }
