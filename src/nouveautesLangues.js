@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'saisie-serie-prix-ventes': {
+    en: ['Purchase cost: fill everything in one tap', 'From Sales, the item card, Money or Settings.'],
+    es: ['Coste de compra: completar todo de un toque', 'Desde Ventas, la ficha, Dinero o Ajustes.'],
+    it: ['Costo d’acquisto: completa tutto con un tocco', 'Da Vendite, la scheda, Soldi o Impostazioni.'],
+    de: ['Einkaufspreis: alles mit einem Tippen ergänzen', 'Aus Verkäufe, der Karte, Geld oder Einstellungen.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],

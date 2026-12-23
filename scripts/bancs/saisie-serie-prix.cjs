@@ -73,10 +73,11 @@ const versArgentCompta = async (pg, tel) => {
   await pg.waitForTimeout(1500);
 };
 const ouvrirGains = async (pg) => {
-  // Le bénéfice d'Argent est PUBLIÉ par Ventes (`vrm_benefice_jours`) : Ventes d'abord, comme l'app après une visite.
-  await pg.goto(pg.url().replace(/\?.*$/, '?tab=ventes'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(12000);
-  await pg.goto(pg.url().replace(/\?.*$/, '?tab=argent'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(5000);
-  await attendre(pg, () => !!document.querySelector('[data-compta-groupe="gains"]'), 15000);
+  // Le bénéfice d'Argent est PUBLIÉ par Ventes (`vrm_benefice_jours`, comme scripts/bancs/benefice-unique.cjs) : Ventes d'abord.
+  await pg.goto(pg.url().replace(/\?.*$/, '?tab=cat_ventes'), { waitUntil: 'domcontentloaded' });
+  const pub = await attendre(pg, () => { try { return !!JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); } catch (_) { return false; } }, 30000);
+  console.log('     (bénéfice publié par Ventes : ' + (pub ? 'oui' : 'non') + ')');
+  await pg.goto(pg.url().replace(/\?.*$/, '?tab=compta'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(5000);
   await pg.evaluate(() => { for (const s of ['[data-compta-groupe="gains"]', '#compta-benefice']) { const d = document.querySelector(s); if (d && d.tagName === 'DETAILS') d.open = true; } });
   await pg.waitForTimeout(2000);
 };
