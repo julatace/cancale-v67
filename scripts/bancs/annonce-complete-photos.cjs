@@ -11,6 +11,7 @@
 // Échoue sur le code d'avant (cadre 3:4 fixe, ni redressement ni recadrage). `--mutation=<nom>` : la mutation doit rougir.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'); const path = require('path'); const os = require('os');
+require('./_garde-reseau.cjs');   // (23 déc., train app 6) la garde réseau, chargée par le banc lui-même (audit-garde-bancs G1)
 const R = path.resolve(__dirname, '..', '..');
 const esbuild = require(path.join(R, 'node_modules', 'esbuild'));
 const { chromium } = require(path.join(R, 'node_modules', 'playwright'));

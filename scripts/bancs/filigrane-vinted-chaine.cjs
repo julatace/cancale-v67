@@ -14,6 +14,7 @@
 //    AUDIT_RACINE=<arbre> …                                     (mesure un autre code, §6.1)
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (23 déc., train app 6) la garde réseau, chargée par le banc lui-même (audit-garde-bancs G1)
 const path = require('path');
 const { pathToFileURL } = require('url');
 const RACINE = process.env.AUDIT_RACINE || path.join(__dirname, '..', '..');

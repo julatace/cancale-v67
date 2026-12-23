@@ -26,6 +26,7 @@
 //    K8 l'Administration : la rentabilité et les sources ; un autre compte ⇒ 403.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+require('./_garde-reseau.cjs');   // (23 déc., train app 6) la garde réseau, chargée par le banc lui-même (audit-garde-bancs G1)
 const PX = require('./_prix-offres.cjs');
 const path = require('path'), fs = require('fs'), crypto = require('crypto'), os = require('os');
 const { spawnSync } = require('child_process');

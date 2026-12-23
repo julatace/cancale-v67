@@ -443,7 +443,8 @@ const CONV = '7300777', TX_OFFRE = '8800777', OFFRE = '9900777';
 function semerVinted(base) {
   const t = Date.now(), iso = (ms) => new Date(ms).toISOString(), u = VINTED_UID;
   const MODELES = ['Nike Dunk Low', 'Adidas Samba OG', 'New Balance 550', 'Asics Gel-1130', 'Salomon XT-6', 'Vans Old Skool'];
-  const items = Array.from({ length: 12 }, (_, i) => ({ id: 92000001 + i, title: `${MODELES[i % 6]} taille ${38 + (i % 6)}`, brand_title: MODELES[i % 6].split(' ')[0], size_title: String(38 + (i % 6)), status: 'Très bon état',
+  const MARQUES = ['Nike', 'Adidas', 'New Balance', 'Asics', 'Salomon', 'Vans'];   // la marque entière (« New Balance », jamais « New »)
+  const items = Array.from({ length: 12 }, (_, i) => ({ id: 92000001 + i, title: `${MODELES[i % 6]} taille ${38 + (i % 6)}`, brand_title: MARQUES[i % 6], size_title: String(38 + (i % 6)), status: 'Très bon état',
     price: { amount: String(45 + i * 5) + '.0', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, is_reserved: false, favourite_count: i % 4, view_count: 10 + i, created_at_ts: iso(t - (i + 1) * 864e5),
     photo: { url: `https://images1.vinted.net/t/${92000001 + i}/f800/p.jpeg?s=banc`, high_resolution: { timestamp: Math.floor((t - (i + 1) * 864e5) / 1000) } } }));
   const order = (tx, title, status, tus, prix, j) => ({ transaction_id: Number(tx), title, status, transaction_user_status: tus, price: { amount: String(prix) + '.0', currency_code: 'EUR' }, date: iso(t - j * 864e5), item_id: 93000000 + Number(tx) % 1000, photo: { url: `https://images1.vinted.net/t/o${tx}.jpg` } });
