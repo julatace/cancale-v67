@@ -220,7 +220,7 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
     const h = refH1.current; if (!h) return undefined;
     const ajuster = () => {
       h.removeAttribute('data-v3-serre');
-      const paliers = titreDessous ? ['1', '2', '3', '4'] : ['1', '2'];
+      const paliers = titreDessous ? ['1', '2', '3', '4'] : ['1', '2', '3'];   // (22 déc.) 3e palier : texte agrandi, « Aujour… » coupé à 390
       for (const p of paliers) { if (h.scrollWidth <= h.clientWidth + 1) break; h.setAttribute('data-v3-serre', p); }
     };
     ajuster();

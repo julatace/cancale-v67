@@ -77,3 +77,9 @@ html[data-grand-texte="tres"] body .vrm-app-shell .vrm-fu-pile { zoom: .7; }
   html[data-grand-texte] body .vrm-app-shell .vrm-main nav.vrm-seg.vrm-platform-tabs > .vrm-seg-btn { flex: 0 0 auto !important; }
   html[data-grand-texte] body .vrm-app-shell .vrm-main nav.vrm-seg.vrm-platform-tabs > .vrm-seg-btn > span { overflow: visible !important; text-overflow: clip !important; }
 }
+
+/* (22 déc., finitions — texte agrandi : « Imprimer 14 bordere… » coupé) Le bouton blanc d'Aujourd'hui (v4) passe à la ligne au lieu de couper :
+   son libellé n'est plus centré par un décalage absolu (fait pour une ligne), le bouton grandit avec lui. */
+html[data-grand-texte] body .vrm-app-shell .n-v4-plein { height: auto !important; min-height: 54px !important; padding-top: 10px !important; padding-bottom: 10px !important; }
+html[data-grand-texte] body .vrm-app-shell .n-v4-plein-centre { position: static !important; translate: none !important; max-width: 100% !important; }
+html[data-grand-texte] body .vrm-app-shell .n-v4-plein-txt { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; text-align: center !important; }

@@ -22,6 +22,7 @@ async function tempsSansSquelette(pg, max = 20000) { const t0 = Date.now(); whil
 const DEBORDE = () => {
   const out = [];
   for (const h of document.querySelectorAll('h1, .n-tb-titre, .n-grand-titre')) if (h.getClientRects().length && h.scrollWidth > h.clientWidth + 2) out.push('titre « ' + h.textContent.trim().slice(0, 20) + ' » ' + h.scrollWidth + '>' + h.clientWidth);
+  for (const t of document.querySelectorAll('.n-v4-plein-txt')) if (t.getClientRects().length && t.scrollWidth > t.clientWidth + 2) out.push('bouton « ' + t.textContent.trim().slice(0, 24) + ' » coupé');
   for (const c of document.querySelectorAll('.n-carte, .n-groupe, [data-tuile], .n-v4-case, .n-rangee')) {
     if (!c.getClientRects().length) continue; const b = c.getBoundingClientRect(); if (b.width < 40) continue;
     const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);

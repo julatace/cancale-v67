@@ -230,6 +230,8 @@
   :root:root body .n-v3-tete .n-v3-titre { font: 700 34px/49px var(--n-police) !important; letter-spacing: -.85px !important; }
   :root:root body .n-v3-tete .n-v3-titre[data-v3-serre="1"] { font-size: 28px !important; letter-spacing: -.6px !important; }
   :root:root body .n-v3-tete .n-v3-titre[data-v3-serre="2"] { font-size: 22px !important; letter-spacing: -.4px !important; }
+  /* (22 déc., finitions — texte agrandi au plus grand : « Aujour… » coupé à côté des trois ronds) le 3e palier : le mot entier, plus petit. */
+  :root:root body .n-v3-tete .n-v3-titre[data-v3-serre="3"] { font-size: 17px !important; letter-spacing: -.2px !important; }
   :root:root body .n-v3-tete .n-barre-droite { gap: 4px !important; margin: 0 -3px 0 0 !important; }
   :root:root body .n-v3-tete .n-barre-droite > button::before { inset: 3px !important; border: 0 !important; background: var(--n-v3-surface) !important; }
   :root:root body .n-v3-tete .n-barre-droite > button > .n-bouton-icone { position: relative !important; z-index: 1 !important; }
