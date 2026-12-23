@@ -23,8 +23,11 @@ export function seriesNeuves({ uid, lignes, dits, maintenant = Date.now() }) {
 const RAISONS_SERIE = { interrompue: 'interrompue (navigateur fermé)', precieux: 'compte précieux', 'brouillon-attend': 'brouillon à valider', 'a-reprendre': 'à reprendre', verification: 'en vérification chez Vinted', captcha: 'Vinted demande une vérification' };
 export function raisonSerie(r) { const m = /(?:^| )code:([a-z0-9-]{1,40})(?: |$)/.exec(String(r || '')); return (m && RAISONS_SERIE[m[1]]) || 'à reprendre dans l’atelier'; }
 // Les gestes du moteur eBay (serveur, api/_lib/ebay-automatismes.js) : traduits en ces sortes de texte.
-export const SORTES_TEXTE = [...SORTES_AUTO, 'offre_obs'];
-export const MOTEURS_EBAY = { offres: 'offre_obs', paliers: 'contre_offre', baisse: 'baisse_prix' };
+// (24 déc., ebay-lancement) + ce que SES règles d'après-vente eBay ont fait seules : retour accepté, annulation acceptée (rien
+// n'était parti), enchère sans offre remise à prix fixe, invendu remis en vente (moteur `relance`).
+export const SORTES_EBAY_PLUS = ['retour_accepte', 'annulation_acceptee', 'enchere_fixe', 'remise_ebay'];
+export const SORTES_TEXTE = [...SORTES_AUTO, 'offre_obs', ...SORTES_EBAY_PLUS];
+export const MOTEURS_EBAY = { offres: 'offre_obs', paliers: 'contre_offre', baisse: 'baisse_prix', retour: 'retour_accepte', annulation: 'annulation_acceptee', enchereFixe: 'enchere_fixe', relance: 'remise_ebay' };
 // PUR. Les gestes eBay faits SEULS (journal du moteur, état « fait », moins de 24 h) pas encore dits — clé `ebay:…`.
 export const cleGesteEbay = (e) => `ebay:${e.compte || ''}:${e.moteur}:${e.itemId || ''}:${e.at}`;
 export function gestesEbayNeufs({ journal, dits, maintenant = Date.now() }) {
@@ -47,6 +50,7 @@ export function donneeEbay(e) {
   if (s === 'offre_obs') { if (eurC(e.apresC)) o.vers = eurC(e.apresC); if (Number.isInteger(e.n) && e.n > 0) o.n = e.n; }
   if (s === 'contre_offre') { if (eurC(e.apresC)) o.vers = eurC(e.apresC); if (eurC(e.avantC)) o.p = eurC(e.avantC); }
   if (s === 'baisse_prix') { if (eurC(e.apresC)) o.vers = eurC(e.apresC); if (eurC(e.avantC)) o.de = eurC(e.avantC); }
+  if (s === 'enchere_fixe' || s === 'remise_ebay') { if (eurC(e.apresC)) o.vers = eurC(e.apresC); }
   if (e.num && /^[A-Za-z0-9-]{1,12}$/.test(String(e.num))) o.num = String(e.num);
   return o;
 }
@@ -106,6 +110,29 @@ const W = {
     n: (k, toutes) => (toutes ? `${k} Angebote bearbeitet` : `${k} Aktionen erledigt`), cAcc: (k) => `${k} angenommen`, cRef: (k) => `${k} abgelehnt`, cContre: (k) => `${k} Gegenangebot${k > 1 ? 'e' : ''}`, cRep: (k) => `${k} Antwort${k > 1 ? 'en' : ''}`, seul: 'von VRM, allein' },
 };
 
+// (24 déc.) Les textes des règles d'après-vente eBay : `un` (un geste, avec le prix s'il est lu en euros), `c` (le compte d'un lot).
+const W2 = {
+  fr: { retour_accepte: { un: () => 'Retour eBay accepté', c: (k) => `${k} retour${k > 1 ? 's' : ''} accepté${k > 1 ? 's' : ''}` },
+    annulation_acceptee: { un: () => 'Annulation eBay acceptée', c: (k) => `${k} annulation${k > 1 ? 's' : ''} acceptée${k > 1 ? 's' : ''}`, corps: 'rien n’était parti' },
+    enchere_fixe: { un: (v) => (v ? `Remise à prix fixe : ${v}` : 'Remise à prix fixe'), c: (k) => `${k} enchère${k > 1 ? 's' : ''} remise${k > 1 ? 's' : ''} à prix fixe`, corps: 'enchère finie sans offre' },
+    remise_ebay: { un: (v) => (v ? `Remise en vente sur eBay à ${v}` : 'Remise en vente sur eBay'), c: (k) => `${k} invendu${k > 1 ? 's' : ''} remis en vente` } },
+  en: { retour_accepte: { un: () => 'eBay return accepted', c: (k) => `${k} return${k > 1 ? 's' : ''} accepted` },
+    annulation_acceptee: { un: () => 'eBay cancellation accepted', c: (k) => `${k} cancellation${k > 1 ? 's' : ''} accepted`, corps: 'nothing had been sent' },
+    enchere_fixe: { un: (v) => (v ? `Relisted at fixed price: ${v}` : 'Relisted at fixed price'), c: (k) => `${k} auction${k > 1 ? 's' : ''} relisted at fixed price`, corps: 'auction ended with no bids' },
+    remise_ebay: { un: (v) => (v ? `Relisted on eBay at ${v}` : 'Relisted on eBay'), c: (k) => `${k} unsold item${k > 1 ? 's' : ''} relisted` } },
+  es: { retour_accepte: { un: () => 'Devolución de eBay aceptada', c: (k) => `${k} devolucion${k > 1 ? 'es' : ''} aceptada${k > 1 ? 's' : ''}` },
+    annulation_acceptee: { un: () => 'Cancelación de eBay aceptada', c: (k) => `${k} cancelacion${k > 1 ? 'es' : ''} aceptada${k > 1 ? 's' : ''}`, corps: 'no se había enviado nada' },
+    enchere_fixe: { un: (v) => (v ? `Vuelve a precio fijo: ${v}` : 'Vuelve a precio fijo'), c: (k) => `${k} subasta${k > 1 ? 's' : ''} a precio fijo`, corps: 'subasta terminada sin pujas' },
+    remise_ebay: { un: (v) => (v ? `De nuevo a la venta en eBay a ${v}` : 'De nuevo a la venta en eBay'), c: (k) => `${k} artículo${k > 1 ? 's' : ''} sin vender, de nuevo a la venta` } },
+  it: { retour_accepte: { un: () => 'Reso eBay accettato', c: (k) => `${k} res${k > 1 ? 'i' : 'o'} accettat${k > 1 ? 'i' : 'o'}` },
+    annulation_acceptee: { un: () => 'Annullamento eBay accettato', c: (k) => `${k} annullament${k > 1 ? 'i' : 'o'} accettat${k > 1 ? 'i' : 'o'}`, corps: 'non era partito nulla' },
+    enchere_fixe: { un: (v) => (v ? `Di nuovo a prezzo fisso: ${v}` : 'Di nuovo a prezzo fisso'), c: (k) => `${k} ast${k > 1 ? 'e' : 'a'} a prezzo fisso`, corps: 'asta finita senza offerte' },
+    remise_ebay: { un: (v) => (v ? `Di nuovo in vendita su eBay a ${v}` : 'Di nuovo in vendita su eBay'), c: (k) => `${k} invendut${k > 1 ? 'i' : 'o'} di nuovo in vendita` } },
+  de: { retour_accepte: { un: () => 'eBay-Rücknahme angenommen', c: (k) => `${k} Rücknahme${k > 1 ? 'n' : ''} angenommen` },
+    annulation_acceptee: { un: () => 'eBay-Stornierung angenommen', c: (k) => `${k} Stornierung${k > 1 ? 'en' : ''} angenommen`, corps: 'nichts war verschickt' },
+    enchere_fixe: { un: (v) => (v ? `Zum Festpreis neu eingestellt: ${v}` : 'Zum Festpreis neu eingestellt'), c: (k) => `${k} Auktion${k > 1 ? 'en' : ''} zum Festpreis`, corps: 'Auktion ohne Gebote beendet' },
+    remise_ebay: { un: (v) => (v ? `Bei eBay neu eingestellt für ${v}` : 'Bei eBay neu eingestellt'), c: (k) => `${k} Unverkaufte${k > 1 ? '' : 's'} neu eingestellt` } },
+};
 // PUR. Le texte d'un lot de gestes : `gestes` = [{ s, p, vers, titre }] (titre de l'article : lu, sinon absent).
 export function redigerGestesAuto(d, langue = 'fr') {
   const g = (Array.isArray(d && d.gestes) ? d.gestes : []).filter((x) => x && SORTES_TEXTE.includes(x.s));
@@ -115,6 +142,7 @@ export function redigerGestesAuto(d, langue = 'fr') {
   if (g.length === 1) {
     const x = g[0], p = prixOk(x.p), v = prixOk(x.vers), num = typeof x.num === 'string' && /^[A-Za-z0-9-]{1,12}$/.test(x.num) ? x.num : '';
     const a = [titreArt(x), num ? (titreArt(x) ? `(N° ${num})` : `N° ${num}`) : ''].filter(Boolean).join(' ');
+    if (SORTES_EBAY_PLUS.includes(x.s)) { const T2 = W2[l][x.s]; return { title: T2.un(v ? eur(v, l) : null), body: [T2.corps || '', a].filter(Boolean).join(sep) || T.seul, ligne: a }; }
     if (x.s === 'baisse_prix') { const de = prixOk(x.de); return { title: T.baisse(v ? eur(v, l) : null), body: [a, de ? T.avant(eur(de, l)) : null].filter(Boolean).join(sep) || T.seul, ligne: a }; }
     if (x.s === 'offre_obs') { const n = Number.isInteger(x.n) && x.n > 0 ? x.n : null; return { title: T.obs(v ? eur(v, l) : null), body: [T.aObs(n), a].filter(Boolean).join(sep), ligne: a }; }
     if (x.s === 'offre_acceptee') return { title: T.acc(p ? eur(p, l) : null), body: a || T.seul, ligne: a };
@@ -125,7 +153,7 @@ export function redigerGestesAuto(d, langue = 'fr') {
   const c = (s) => g.filter((x) => x.s === s).length;
   const nOffres = c('offre_acceptee') + c('offre_refusee') + c('contre_offre');
   const parts = [c('offre_acceptee') ? T.cAcc(c('offre_acceptee')) : null, c('offre_refusee') ? T.cRef(c('offre_refusee')) : null, c('contre_offre') ? T.cContre(c('contre_offre')) : null, c('reponse') ? T.cRep(c('reponse')) : null,
-    c('baisse_prix') ? T.cBaisse(c('baisse_prix')) : null, c('offre_obs') ? T.cObs(c('offre_obs')) : null].filter(Boolean);
+    c('baisse_prix') ? T.cBaisse(c('baisse_prix')) : null, c('offre_obs') ? T.cObs(c('offre_obs')) : null, ...SORTES_EBAY_PLUS.map((s) => (c(s) ? W2[l][s].c(c(s)) : null))].filter(Boolean);
   const title = nOffres === g.length ? T.n(g.length, true) : c('baisse_prix') === g.length ? T.nBaisse(g.length) : T.n(g.length, false);
   // Que des baisses : le titre dit déjà combien — le corps NOMME les articles (N°), jamais le même nombre deux fois.
   if (c('baisse_prix') === g.length) { const nums = g.map((x) => (typeof x.num === 'string' && /^[A-Za-z0-9-]{1,12}$/.test(x.num) ? `N° ${x.num}` : null)).filter(Boolean); return { title, body: nums.length ? nums.slice(0, 6).join(', ') + (nums.length > 6 ? '…' : '') : T.seul, ligne: title }; }

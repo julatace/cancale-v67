@@ -30,6 +30,7 @@ import { clientEbay, annoncesDe, numDeAnnonce, lectureVendeur, refDe } from './e
 import { planchersDit, plancherEbay, majorationDe } from '../../src/ebay/automatismes.js';
 import { gardePlancher, gardeCentimes } from '../../src/gardePrix.js';
 import { lienAnnonce } from './ebay-marches.js';
+import { impayesAutoVoulu } from '../../src/ebay/gerer/regles.js';   // (24 déc.) les délais proposés : la même source que l'écran
 
 // Les choix qu'eBay accepte : la MÊME source que l'app (src/ebay/reglagesVente.js).
 import { DUREES, RETOURS, PAYEURS, APPLIQUER_PAR_APPEL } from '../../src/ebay/reglagesVente.js';
@@ -124,6 +125,26 @@ export function exigencesVoulues(e) {
   }
   return Object.keys(out).length ? out : null;
 }
+// ── 5. (24 déc., ebay-lancement) LES IMPAYÉS : le réglage NATIF d'eBay (Unpaid Item Preferences) ──
+// Doc (lue le 24 déc. 2026) : developer.ebay.com/api-docs/user-guides/static/trading-user-guide/unpaid-item-prefs.html —
+// conteneur `UnpaidItemAssistancePreferences` de GetUserPreferences / SetUserPreferences : `OptInStatus` (eBay annule seul une
+// commande impayée), `DelayBeforeOpeningDispute` (jours, de 4 à 30), `AutoRelist` (eBay remet l'article en vente après).
+// C'est eBay qui annule et remet en vente ; VRM lit, montre, change sur SON toucher confirmé, puis RELIT.
+// ⚠️ NON MESURÉ : le nom du drapeau de lecture (`ShowUnpaidItemAssistancePreference`) vient de la référence Trading ; aucun
+// appel réel d'ici. Conteneur absent de la réponse ⇒ « pas su », aucun bouton.
+export function lireImpayesAuto(xml) {
+  const c = balise(xml, 'UnpaidItemAssistancePreferences');
+  if (c == null) return null;
+  const opt = balise(c, 'OptInStatus'), del = balise(c, 'DelayBeforeOpeningDispute'), rel = balise(c, 'AutoRelist');
+  const d = del != null && /^\d{1,2}$/.test(del) ? Number(del) : null;
+  return { actif: opt == null ? null : /^true$/i.test(opt), delai: d, remettre: rel == null ? null : /^true$/i.test(rel) };
+}
+export function xmlImpayesAuto(v) {
+  if (!v) return '';
+  if (!v.actif) return '<UnpaidItemAssistancePreferences><OptInStatus>false</OptInStatus></UnpaidItemAssistancePreferences>';
+  return `<UnpaidItemAssistancePreferences><OptInStatus>true</OptInStatus><DelayBeforeOpeningDispute>${v.delai}</DelayBeforeOpeningDispute><AutoRelist>${v.remettre ? 'true' : 'false'}</AutoRelist></UnpaidItemAssistancePreferences>`;
+}
+const impayesTenus = (lu, v) => !!lu && lu.actif === v.actif && (!v.actif || (lu.delai === v.delai && lu.remettre === v.remettre));
 const exigencesTenues = (lu, voulu) => !!lu && (voulu.pays == null || lu.pays === voulu.pays)
   && (!voulu.impayes || (voulu.impayes.actif ? lu.impayes.actif && lu.impayes.nombre === voulu.impayes.nombre && lu.impayes.periode === voulu.impayes.periode : !lu.impayes.actif));
 
@@ -265,6 +286,28 @@ export function creerReglagesVente(d) {
     return { status: 200, body: { ok: tenu, etat: tenu ? 'fait' : 'incertain', exigences: apres ? { pays: apres.pays, impayes: apres.impayes } : null, ...(tenu ? {} : { reason: 'incertain', error: 'eBay a répondu, mais ne rend pas encore la valeur posée. Relis dans un moment.' }) } };
   }
 
+  // 5. (24 déc.) LES IMPAYÉS : lire, puis changer sur SON confirmé (relu juste avant, RELU après).
+  const lireImp = async (c) => { const r = await c.trading('GetUserPreferences', '<ShowUnpaidItemAssistancePreference>true</ShowUnpaidItemAssistancePreference>'); return r.ok ? lireImpayesAuto(r.xml) : null; };
+  async function impayesLire(b, ctx) {
+    const j = await jeton(ctx); if (!j.token) return j.ko;
+    const lu = await lireImp(client(j.token));
+    return { status: 200, body: { ok: true, impayes: lu } };
+  }
+  async function impayesRegler(b, ctx) {
+    if (b.confirme !== true) return refus(400, 'confirmation', 'Confirme le réglage des impayés.' + RIEN);
+    const v = impayesAutoVoulu(b.impayes);
+    if (!v) return refus(400, 'impayes', 'Réglage des impayés illisible.' + RIEN);
+    const j = await jeton(ctx); if (!j.token) return j.ko;
+    const c = client(j.token);
+    const avant = await lireImp(c);
+    if (!avant) return refus(409, 'impayes-pas-lus', 'eBay ne rend pas ton réglage des impayés par l\'API : VRM ne le change pas sans l\'avoir lu. Règle-le sur eBay.' + RIEN);
+    const w = await c.trading('SetUserPreferences', xmlImpayesAuto(v), true);
+    if (!w.ok) return w.status === 0 ? refus(504, 'incertain', 'eBay n\'a pas répondu — relis la page avant de recommencer.') : refus(422, 'refuse', w.err || 'eBay a refusé ce réglage.');
+    const apres = await lireImp(c);
+    const tenu = impayesTenus(apres, v);
+    return { status: 200, body: { ok: tenu, etat: tenu ? 'fait' : 'incertain', impayes: apres, ...(tenu ? {} : { reason: 'incertain', error: 'eBay a répondu, mais ne rend pas encore la valeur posée. Relis dans un instant.' }) } };
+  }
+
   // 3a. LA POLITIQUE DE RETOUR : trouvée à l'identique, sinon créée (SON confirmé). Compte sans politiques ⇒ rien à créer.
   async function politiqueRetour(b, ctx) {
     if (b.confirme !== true) return refus(400, 'confirmation', 'Confirme la règle de retour.' + RIEN);
@@ -390,7 +433,7 @@ export function creerReglagesVente(d) {
     return je.ok ? null : refus(400, je.raison, je.err, { plancherC: pl });
   }
 
-  return { lire, exigences, politiqueRetour, appliquerRetour, enchereFrais, enchereLancer, gardeCreation };
+  return { lire, exigences, politiqueRetour, appliquerRetour, enchereFrais, enchereLancer, gardeCreation, impayesLire, impayesRegler };
 }
 
 // Le plancher qu'expose `src/gardePrix.js` (prix mini, sinon achat + 10 %) — réexporté pour l'app et le banc.
