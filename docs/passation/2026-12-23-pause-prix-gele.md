@@ -87,7 +87,13 @@ Branche `claude/pause-prix-gele-23dec`, partie de `claude/train-app-6-23dec` (gr
 - `node scripts/audit-pause-abonnement.cjs` : 44 contrôles exécutés sur le vrai `api/compte.js` (monde simulé
   `_monde-paiement.cjs` + `pause_collection`, métadonnées, ancre, remises) ; `--prouve` : 26/26 mutations attrapées.
 - `audit-rappel-prelevement` : bloc Z (pause), rouge sur le code d'avant (Z2, Z3).
-- Bancs de rendu : `scripts/bancs/abonnement-pause.cjs` (390 et 1512 px, clair et sombre).
+- Banc de rendu `scripts/bancs/abonnement-pause.cjs` : 59 contrôles, 390 et 1512 px, clair et sombre (le thème est vérifié),
+  captures regardées (proposition, confirmation, pause prévue, en pause, carte de l'aperçu sans vente d'offre, /tarifs).
+- Audits ajustés pour les nouveautés (pas affaiblis) : `audit-acces-payeur` (modes `pause`, `reprendre-pause` rangés),
+  `audit-offres-finales` (3 cartes d'aperçu : + la pause), `audit-suites-serveur` (la lecture globale du passage des pauses
+  jugée à part : projetée, jamais `select=data`).
+- Rouges déjà présents sur `claude/train-app-6-23dec`, pas touchés : `audit-achats-plateformes` S7, `audit-achats-refonte` K2,
+  `audit-politique-hotes` (`src/colis/lieuExact.js`). Sur /tarifs à 1512 px, « 24,99 € » déborde de sa carte (déjà là avant).
 
 ## Gestes de Julien
 
