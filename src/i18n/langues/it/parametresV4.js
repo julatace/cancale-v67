@@ -134,6 +134,5 @@ export default {
   // (23 déc., parametres-coherence) « Prix et offres »
   "v4.pm.cat.prix": "Prezzi e offerte",
   "pmc.sous.prix": "Prezzo minimo, regola generale, offerte da sole",
-  "parametres.cat.prix.desc": "Prezzo minimo, regola generale, offerte da sole",
   "pmc.l.protegerPrix": "Come proteggere i tuoi prezzi?",
 };

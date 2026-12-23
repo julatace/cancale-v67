@@ -164,4 +164,7 @@ export default {
   "abo.rappel.masquer": "Für heute ausblenden",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
   "auto.ext.desc": "Vinted, Leboncoin, Vestiaire: in der Erweiterung einstellen",
+  // (23 déc., parametres-coherence) « Prix et offres »
+  "parametres.cat.prix": "Preise und Angebote",
+  "parametres.cat.prix.desc": "Mindestpreis, allgemeine Regel, Auto-Angebote",
 };

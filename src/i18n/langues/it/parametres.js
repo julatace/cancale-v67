@@ -164,4 +164,7 @@ export default {
   "abo.rappel.masquer": "Nascondi per oggi",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
   "auto.ext.desc": "Vinted, Leboncoin, Vestiaire: si regolano nell’estensione",
+  // (23 déc., parametres-coherence) « Prix et offres »
+  "parametres.cat.prix": "Prezzi e offerte",
+  "parametres.cat.prix.desc": "Prezzo minimo, regola generale, offerte da sole",
 };

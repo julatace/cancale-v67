@@ -53,7 +53,7 @@ export const CATEGORIES = [
   // décide d'un PRIX de vente (« Comment protéger tes prix ? » : prix mini, sinon règle générale ; les offres acceptées seules), rangé
   // ensemble. Le prix d'achat (coût, bénéfice) reste dans « Argent » : il ne protège plus aucun prix (décision du 23 déc., sans-achat-10).
   { id: 'prix', ic: 'tag', groupes: [
-    { id: 'prix', items: ['protegerPrix', 'offres-auto-sites'] },
+    { id: 'prix', items: ['proteger-prix', 'offres-auto-sites'] },
   ] },
   // (21 déc., parametres-clairs — Julien : « dans les paramètres c'est assez brouillon, on comprend pas trop ») « Ventes et colis »
   // mélangeait l'imprimante, les numéros et la mise en ligne : DEUX catégories, « Colis et bordereaux » (id `ventes` gardé : liens,
@@ -91,7 +91,7 @@ export const CATEGORIES = [
     { id: 'aide', titre: 'reglages.groupe.aide', items: ['aide-extension', 'depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'robot-guide', 'support', 'signaler', 'mes-signalements'] },
     { id: 'nouveautes', titre: 'parametres.g.nouveautes', items: ['quoi-de-neuf', 'mon-avis', 'version'] },
     { id: 'revoir', titre: 'parametres.g.revoir', items: ['configuration', 'bien-demarrer', 'premiers-pas-anim', 'demos', 'visite', 'bilan-minute', 'guides-revoir', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
-    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'pilotage-usage', 'admin-technique', 'admin-stats', 'nouveaux-comptes', 'paiements', 'annonce-incident', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
+    { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'pilotage-usage', 'admin-technique', 'admin-stats', 'nouveaux-comptes', 'paiements', 'annonce-incident', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'voir-comme', 'galerie-pops', 'demo'] },
   ] },
 ];
 
@@ -158,7 +158,7 @@ export const LIENS_PROFONDS = [
   // (15 déc., publier-prepare-robot) Réglages → Mise en ligne (brouillon d'abord, sites par défaut, description type).
   'publier-reglages',
   // (23 déc., parametres-coherence) « Comment protéger tes prix ? » (lot sans-achat-10).
-  'protegerPrix', 'offres-auto-sites',
+  'proteger-prix', 'offres-auto-sites',
   // (23 déc., ext-conseils) « Aide de l'extension » et « Venir de Vintex ou Bleam ».
   'aide-extension', 'venir-de',
   // `DEMANDE_REGLAGE_SOUS` posé ailleurs (cloche, conseils, ligne de fraîcheur, santé, MFA, sections)

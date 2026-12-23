@@ -43,7 +43,7 @@ export const PAGES_V4 = {
     { titre: 'v4.pm.g.annonces', items: ['publier-reglages', 'modeles'] },
   ],
   // (23 déc., parametres-coherence) « Prix et offres » : « Comment protéger tes prix ? » en tête, puis les offres acceptées seules.
-  prix: [{ items: ['protegerPrix', 'offres-auto-sites'] }],
+  prix: [{ items: ['proteger-prix', 'offres-auto-sites'] }],
   argent: [{ items: ['regime', 'objectif-mois', 'prixachat', 'masques'] }],
   notifications: [{ items: ['push', 'alertes', 'decisions', 'centre-notifs', 'rappels', 'agenda'] }],
   apparence: [
@@ -81,7 +81,7 @@ export const SOUS_PAGES_V4 = {
   'aide-revoir': { cat: 'aide', ic: 'revoir', titre: 'v4.pm.l.aide-revoir', groupes: [{ items: ['configuration', 'bien-demarrer', 'guides-revoir', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils'] }] },
   'equipe-aide': { cat: 'compte', ic: 'users', titre: 'pp.l.equipe-aide', groupes: [{ items: ['equipe', 'lien-aide', 'aidant'] }] },
   'obtenir-aide': { cat: 'aide', ic: 'chat', titre: 'pp.l.obtenir-aide', groupes: [{ items: ['depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'support', 'signaler', 'mes-signalements'] }] },
-  'aide-admin': { cat: 'aide', ic: 'key', titre: 'v4.pm.l.aide-admin', groupes: [{ items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] }] },
+  'aide-admin': { cat: 'aide', ic: 'key', titre: 'v4.pm.l.aide-admin', groupes: [{ items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'voir-comme', 'galerie-pops', 'demo'] }] },
 };
 // Sous un panneau, ses rangées sœurs (maquette 45 : « Tout va bien ? » puis les quatre vérifications).
 // « État des actions » (l'ancienne tuile du Menu, son panneau monté dans la coque) les suit.
