@@ -126,6 +126,7 @@ import ecran_bilanPartage from './fr/bilanPartage.js';   // (22 déc.) « Mon mo
 import ecran_pauseVacances from './fr/pauseVacances.js';   // (22 déc.) « Tout en pause »
 import ecran_publierGuide from './fr/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './fr/serie.js';   // (21 déc., lot publier-serie)
+import ecran_qualite_annonces from './fr/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
 import ecran_atelierVente from './fr/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './fr/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './fr/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -367,6 +368,7 @@ import ecran_rendus_sites from './fr/rendusSites.js';   // (15 déc.) la marque 
 import ecran_coherence from './fr/coherence.js';   // (11 déc.) la garde de cohérence des données
 import ecran_recap_pdf_entree from './fr/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 import ecran_indicateur_extension from './fr/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_ext_accueil from './fr/extAccueil.js';
 import ecran_conseils from './fr/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
 import ecran_gestes_23dec from './fr/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
 import ecran_retraits22 from './fr/retraits22.js';
@@ -2789,6 +2791,7 @@ export default {
   ...ecran_avant_publier,
   ...ecran_enAttente,
   ...ecran_ebayFicheTexte,
+  ...ecran_qualite_annonces,
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
@@ -3067,6 +3070,7 @@ export default {
   ...ecran_demos,
   ...ecran_fete_vente,
   ...ecran_indicateur_extension,
+  ...ecran_ext_accueil,
   ...ecran_conseils,
   ...ecran_concurrents,
   ...ecran_gestes_23dec,

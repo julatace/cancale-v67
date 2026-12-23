@@ -108,6 +108,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     ]
     membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'} | {'tiers-parcours.js'} | {'vrm-bilan.js'} | {'vrm-accueil.js', 'vrm-capte.js'} | {'vc-infos.js'} | {'vrm-publier.js'} | {'vrm-visite.js'} | {'vrm-offre-site.js'} | {'ia-hors-ecran.html', 'ia-hors-ecran.js'}
     membres_attendus |= {'pratique-popup.js'}  # 5.775 (ext-pratique), voir la liste ci-dessus
+    membres_attendus |= {'autoriser.html', 'autoriser.js'}  # 5.783 (ext-accueil) : la page « Autoriser eBay » (autorisation facultative)
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']
@@ -188,7 +189,9 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
                 vus.append(json.dumps([x for x in c['js'] if x not in pre]))
         return sorted(vus)
     o_commun, o_orion = sans_offre_site(commun['content_scripts'], []), sans_offre_site(m_nouveau['content_scripts'], ['compat-orion.js'])
-    assert len(o_commun) == 4 and o_commun == o_orion, f'{OFFRE_SITE} : blocs communs {o_commun} ≠ blocs Orion {o_orion}'
+    # 5.783 (ext-accueil) : eBay devient une autorisation FACULTATIVE, son bloc de scripts de contenu quitte le manifeste
+    # (commun et Orion) : 3 blocs Leboncoin, Vestiaire, Vinted — jamais un de plus.
+    assert len(o_commun) == 3 and o_commun == o_orion, f'{OFFRE_SITE} : blocs communs {o_commun} ≠ blocs Orion {o_orion}'
     # 5.412–5.429, 5.459 (vc-favoris-panneau.js) : fichiers insérés dans un bloc EXISTANT de la base commune — le même bloc, à la même place, dans
     # la base commune et dans le paquet Orion (une fois chacun), retirés ici avant la comparaison à la référence.
     for avant, ajout, apres in ((['vc-depot.js'], ['vc-ecrire.js', 'vrm-appris.js', 'vc-offre-ui.js', 'vc-suppr-ui.js', 'vrm-depot-aussi.js', 'vc-favoris-panneau.js', 'vc-infos.js'], []),
@@ -242,6 +245,12 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         c['matches'] = [h for h in c['matches'] if h not in VINTED_EURO]
     m_ancien['content_scripts'] = sorted(m_ancien['content_scripts'], key=cle)
     m_nouveau['content_scripts'] = sorted(m_nouveau['content_scripts'], key=cle)
+    # 5.783 (ext-accueil, 23 déc.) : eBay est une autorisation FACULTATIVE — le bloc `ebay.js` de la référence est RETIRÉ
+    # (un retrait, jamais un ajout : la règle « rien de neuf qu'Orion lirait à l'installation » tient). Seul ce bloc, nommé.
+    _ebay = [c for c in m_ancien['content_scripts'] if c.get('js') == ['compat-orion.js', 'ebay.js']]
+    assert len(_ebay) == 1, 'référence : un bloc ebay.js attendu'
+    assert not any('ebay.js' in c.get('js', []) for c in m_nouveau['content_scripts']), 'ebay.js ne doit plus être un script de contenu (eBay facultatif)'
+    m_ancien['content_scripts'] = [c for c in m_ancien['content_scripts'] if c is not _ebay[0]]
     assert m_ancien == m_nouveau, 'Le manifeste Orion a changé de forme (permissions, hôtes, scripts, ressources) par rapport à la référence installable'
     propres = []
     for nom in sorted(noms - {'manifest.json', 'compat-orion.js', 'orion-main.js'}):

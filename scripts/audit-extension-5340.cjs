@@ -44,7 +44,9 @@ function fondVacances(bgFichier, { etat = false, relu = 'suivre', putStatus = 20
     if (q.methode === 'PUT' && q.chemin === `/api/v2/users/${PROFIL}/settings`) { if (putStatus !== 200) return { status: putStatus, body: {} }; try { e = JSON.parse(q.corps).user_settings.is_on_holiday; } catch (_) {} return { status: 200, body: {} }; }
     return { status: 404, body: {} };
   };
-  return faireFond({ src: bgFichier, lignes, vinted });
+  const f = faireFond({ src: bgFichier, lignes, vinted });
+  f.ctx.document = { cookie: 'anon_id=a', querySelector: (q) => (q === 'meta[name="csrf-token"]' ? { getAttribute: () => 'jeton-de-la-page-0123456789abcdef' } : null), scripts: [] };   // 23 déc. : la page porte son jeton
+  return f;
 }
 const journalDe = (f) => ((f.store.vrmJournal || {})[UID] || []);
 const ligneJournal = (f) => { const k = Object.keys(f.lignes).find((x) => x.startsWith(`journal_vrm_${UID}_`)); return k ? f.lignes[k] : null; };
@@ -93,10 +95,15 @@ async function controles(racine, { bg = path.join(racine, F.bg) } = {}) {
   // ⚠️ 5.414 (`toutinterface`, « on ne fait plus les requêtes ») : le mode vacances n'est plus REJOUÉ par requête (son
   //    chemin dans l'interface de vinted.fr n'est pas relevé) : rien ne part, c'est dit — et donc RIEN au journal (le journal
   //    ne note que les gestes faits). Les entrées « vacances_on / off » restent possibles pour un geste fait (règle inchangée).
-  for (const [nom, o, sens] of [['V1 mettre en vacances', {}, true], ['V4 rouvrir', { etat: true }, false], ['V5 déjà dans l’état voulu', { etat: true }, true]]) {
+  // ⚠️⚠️ 23 déc. (5.783, `vacancespage`) : le mode vacances repart par les requêtes de LA PAGE (recette apprise, relue) ; un geste
+  //    FAIT (relu) entre au journal UNE fois (vacances_on / off) ; « déjà » ⇒ rien ne part, rien au journal.
+  for (const [nom, o, sens, attendu] of [['V1 mettre en vacances', {}, true, 'vacances_on'], ['V4 rouvrir', { etat: true }, false, 'vacances_off']]) {
     const f = fondVacances(bg, o); const r = await commandeVacances(f, sens); await attendre(40);
-    dit(r && r.accepte === false && r.code === 'interface-pas-encore' && journalDe(f).length === 0 && !ligneJournal(f), `${nom} ⇒ rien ne part (dit), RIEN au journal`, JSON.stringify({ r, j: journalDe(f) }));
+    const j = journalDe(f);
+    dit(r && r.accepte === true && r.etape === 'fait' && j.length === 1 && j[0].s === attendu, `${nom} ⇒ fait (relu), UNE entrée « ${attendu} » au journal`, JSON.stringify({ r, j }));
   }
+  { const f = fondVacances(bg, { etat: true }); const r = await commandeVacances(f, true); await attendre(40);
+    dit(r && r.accepte === true && r.etape === 'deja' && journalDe(f).length === 0 && !f.j.vinted.some((v) => v.methode !== 'GET'), 'V5 déjà dans l’état voulu ⇒ rien ne part, RIEN au journal', JSON.stringify({ r, j: journalDe(f) })); }
   // Serveur et écran.
   let S = null, E = null;
   try { S = await importerDans(racine, F.serveur, lireDans(racine, F.serveur)); } catch (e) { dit(false, 'V9 api/_lib/securite-compte.js se charge', e.message); }

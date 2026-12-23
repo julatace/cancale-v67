@@ -82,8 +82,8 @@ Conectar las propias cuentas de reventa del usuario (Vinted, Leboncoin, Vestiair
 | `https://*.vinted.net/*` | Las fotos de sus anuncios de Vinted (servidor de imágenes de Vinted), para adjuntarlas al mismo anuncio en otro sitio. |
 | `https://*.amazonaws.com/*` | Vinted y Vestiaire Collective sirven los PDF de las etiquetas desde un almacenamiento Amazon S3; la extensión los descarga para guardarlos con la venta. |
 | `https://*.leboncoin.fr/*` | Las cuentas de Leboncoin del usuario. |
-| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | Las cuentas de eBay del usuario: preparar un anuncio desde VRM, recuperar la etiqueta de una venta. |
-| `https://i.ebayimg.com/*` | Las fotos públicas de SUS anuncios de eBay: solo la huella de una foto (nunca la imagen, sin cookie), para reconocer la misma foto que un anuncio de Vinted. |
+| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | opcional (`optional_host_permissions`), solicitado solo cuando el propietario lo activa (« Permitir eBay ») — Las cuentas de eBay del usuario: preparar un anuncio desde VRM, recuperar la etiqueta de una venta. |
+| `https://i.ebayimg.com/*` | opcional (`optional_host_permissions`), solicitado solo cuando el propietario lo activa (« Permitir eBay ») — Las fotos públicas de SUS anuncios de eBay: solo la huella de una foto (nunca la imagen, sin cookie), para reconocer la misma foto que un anuncio de Vinted. |
 | `https://*.vestiairecollective.com/*` | Las cuentas de Vestiaire Collective del usuario: leer su actividad, publicar o releer el anuncio que deposita desde VRM. |
 | `https://www.mondialrelay.fr/*`, `https://www.mondialrelay.be/*`, `https://ws.chronopost.fr/*`, `https://carrier.vintedgo.com/*` | Leer el estado público de los paquetes que el usuario espera (número de seguimiento) cuando el servidor de VRM no puede; como máximo 12 lecturas por hora y por transportista. |
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (solo scripts de contenido) | En una página de seguimiento que el usuario abrió, leer solo la dirección de la página (el número de seguimiento), nunca su contenido. |

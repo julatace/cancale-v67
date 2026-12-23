@@ -1,0 +1,22 @@
+// de · La qualité de ses annonces (23 déc., ext-qualite) — src/qualite/.
+export default {
+  "qual.ph.titre": "Deine Fotos",
+  "qual.ph.calcul": "Fotos werden geprüft…",
+  "qual.ph.ok": "Scharf, hell, gute Größe.",
+  "qual.ph.revoir1": "1 Foto prüfen, wenn du willst.",
+  "qual.ph.revoirN": "{n} Fotos prüfen, wenn du willst.",
+  "qual.ph.photo": "Foto {n}",
+  "qual.ph.sombre": "zu dunkel",
+  "qual.ph.floue": "unscharf",
+  "qual.ph.petite": "klein · {w} × {h} px",
+  "qual.ph.pourquoi": "Auf deinem Gerät gemessen, ohne KI: Licht, Schärfe, Größe in Pixeln (unter 600 px Seitenlänge = klein). Nur ein Rat: nichts wird blockiert.",
+  "qual.ph.pasSu": { one: "{n} Foto nicht gelesen: nicht beurteilt.", other: "{n} Fotos nicht gelesen: nicht beurteilt." },
+  "qual.fr.titre": "Gefallen nicht",
+  "qual.fr.conseil": "Ändere das erste Foto oder prüfe den Preis.",
+  "qual.fr.ligne0": "{v} Aufrufe · 0 Favoriten · {j} T",
+  "qual.fr.ligne1": "{v} Aufrufe · 1 Favorit · {j} T",
+  "qual.fr.pourquoi": "Markiert ab {v} Aufrufen, höchstens {f} Favorit und seit {j} Tagen online. Aufrufe, Favoriten oder Datum nicht gelesen: nichts wird markiert.",
+  "qual.fr.pasSu": { one: "{n} Anzeige nicht beurteilt.", other: "{n} Anzeigen nicht beurteilt." },
+  "qual.df.garder": "Diese behalten",
+  "qual.df.panneau": "Bestätige das Löschen der anderen im Panel.",
+};

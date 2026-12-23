@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VRM</title>
+  <style>
+    /* (23 déc.) LA CARTE « AUTORISER eBay ? » — le dessin de la carte Kops (tiers.html). Ouverte par l'app (commande
+       `autoriserEbay`) la première fois qu'il lance un geste eBay. Chrome ne laisse demander un droit FACULTATIF que depuis
+       une page de l'extension, dans SON geste : le bouton le demande, rien d'autre. */
+    :root { color-scheme: dark; --fond: #0B0B0D; --carte: #17171A; --encre: #F5F5F7; --encre-2: #8E8E95; --trait: #26262B; --perle: #F5F5F7; --sur-perle: #000000; --vert: #30D158; }
+    @media (prefers-color-scheme: light) { :root { color-scheme: light; --fond: #F2F2F4; --carte: #FFFFFF; --encre: #16181D; --encre-2: #6B6B73; --trait: #E6E6EA; --perle: #16181D; --sur-perle: #FFFFFF; --vert: #1F8A3B; } }
+    * { box-sizing: border-box; }
+    html, body { background: var(--fond); }
+    body { margin: 0 auto; width: 100%; min-width: 340px; max-width: 420px; padding: 22px 20px 20px; color: var(--encre); font: 400 15px/21px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; }
+    .tete { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .tete img { width: 44px; height: 44px; border-radius: 12px; display: block; }
+    .tete .fl { color: var(--encre-2); font-size: 18px; }
+    .tete .outil { width: 44px; height: 44px; border-radius: 12px; background: var(--carte); display: grid; place-items: center; font-weight: 800; font-size: 18px; letter-spacing: -.02em; }
+    h1 { margin: 0 0 6px; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -.01em; }
+    p { margin: 0; }
+    .sous { color: var(--encre-2); margin-bottom: 16px; }
+    .carte { border: 0; border-radius: 22px; background: var(--carte); }
+    ul.lu { list-style: none; margin: 0 0 18px; padding: 6px 16px; }
+    ul.lu li { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--trait); }
+    ul.lu li:last-child { border-bottom: 0; }
+    ul.lu svg { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    button { width: 100%; min-height: 54px; border-radius: 27px; border: 0; font: 600 16px/1 inherit; font-family: inherit; cursor: pointer; }
+    button.plein { background: var(--perle); color: var(--sur-perle); }
+    button.lien { background: transparent; color: var(--encre-2); min-height: 44px; margin-top: 6px; font-weight: 500; font-size: 15px; }
+    button:focus-visible { outline: 3px solid var(--encre-2); outline-offset: 2px; }
+    #etat { margin-top: 12px; text-align: center; font-weight: 600; }
+    #etat[data-autoriser-etat="ok"] { color: var(--vert); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body data-autoriser-carte="ebay">
+  <div class="tete" aria-hidden="true"><img src="logo-vrm-96.png" alt="" /><span class="fl">→</span><span class="outil">e</span></div>
+  <h1 id="titre"></h1>
+  <p class="sous" id="texte"></p>
+  <ul class="lu carte">
+    <li><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2"/></svg><span id="l_preparer"></span></li>
+    <li><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg><span id="l_etiquette"></span></li>
+    <li><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 17l-5-5-8 7"/></svg><span id="l_photos"></span></li>
+  </ul>
+  <button class="plein" id="autoriser" type="button"></button>
+  <button class="lien" id="fermer" type="button"></button>
+  <p id="etat" role="status" data-autoriser-etat="" hidden></p>
+  <script src="vrm-ui.js"></script>
+  <script src="autoriser.js"></script>
+</body>
+</html>

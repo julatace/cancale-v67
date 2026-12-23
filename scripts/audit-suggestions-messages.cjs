@@ -18,7 +18,7 @@ const R = path.join(__dirname, '..');
 const argv = process.argv;
 const argSrc = (() => { const i = argv.indexOf('--src'); return i > 0 ? path.resolve(argv[i + 1]) : path.join(R, 'vinted-sync-extension/background.js'); })();
 const bloc = (t, a, b) => { const i = t.indexOf(a), j = t.indexOf(b); return i < 0 || j < 0 ? null : t.slice(i, j + b.length); };
-const BLOCS = [['// <reponses-rapides-regle>', '// </reponses-rapides-regle>'], ['// <lot-relance-regle>', '// </lot-relance-regle>'], ['// <agent-vrm-regle>', '// </agent-vrm-regle>'],
+const BLOCS = [['// <reponses-rapides-mots>', '// </reponses-rapides-mots>'], ['// <reponses-rapides-regle>', '// </reponses-rapides-regle>'], ['// <lot-relance-regle>', '// </lot-relance-regle>'], ['// <agent-vrm-regle>', '// </agent-vrm-regle>'],
   ['// <reponse-acheteur-langues>', '// </reponse-acheteur-langues>'], ['// <reponse-acheteur-reglage>', '// </reponse-acheteur-reglage>'], ['// <reponse-acheteur-regle>', '// </reponse-acheteur-regle>']];
 function charger(bg) {
   const c = {};

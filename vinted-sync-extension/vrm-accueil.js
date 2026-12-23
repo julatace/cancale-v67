@@ -9,8 +9,8 @@
 //   · l'Accueil du grand panneau (vrm-badge.js, dans sa racine fermée).
 // Quatre blocs, toujours dans le même ordre (design v4 : page noire, cartes #17171A, titres de section gris, 44 px) :
 //   1. LE LIEN avec VRM — « Connecté à VRM · envoyé à 14:32 » ou « Hors ligne depuis 14:20 », la raison et LE geste ;
-//   2. LES SITES de ce navigateur — Vinted, Leboncoin, Vestiaire : le compte connecté, ou « Pas ouvert ici » ; eBay en
-//      une ligne discrète (« Se relie dans VRM, pas ici ») ;
+//   2. LES SITES de ce navigateur — Vinted, Leboncoin, Vestiaire : le compte connecté, ou « Pas ouvert ici » (eBay :
+//      jamais ici, c'est l'app — Julien, 23 déc.) ;
 //   3. DEPUIS TA DERNIÈRE VISITE — ce que l'extension a RANGÉ dans VRM, par sorte, chacun touchable (la page de VRM) ;
 //   4. RESTE À CAPTER — par site et famille, la page du site qui le fait venir (« Ouvrir ») ; tout lu depuis < 24 h ⇒
 //      « Tout est à jour », daté ; une lecture ratée ⇒ « Pas su » avec sa raison, jamais « à jour » (§5).
@@ -47,7 +47,6 @@
     compte_vu: { fr: 'Compte connecté', en: 'Account signed in', es: 'Cuenta conectada', it: 'Account connesso', de: 'Konto angemeldet' },
     deux_comptes: { fr: 'Deux comptes ouverts', en: 'Two accounts open', es: 'Dos cuentas abiertas', it: 'Due account aperti', de: 'Zwei Konten offen' },
     pas_su_court: { fr: 'Pas su', en: 'Not known', es: 'No se sabe', it: 'Non noto', de: 'Unbekannt' },
-    ebay: { fr: 'eBay : dans VRM', en: 'eBay: in VRM', es: 'eBay: en VRM', it: 'eBay: in VRM', de: 'eBay: in VRM' },
     t_depuis: { fr: 'Depuis ta dernière visite', en: 'Since your last visit', es: 'Desde tu última visita', it: 'Dalla tua ultima visita', de: 'Seit deinem letzten Besuch' },
     visite_le: { fr: 'Dernière visite : {d}', en: 'Last visit: {d}', es: 'Última visita: {d}', it: 'Ultima visita: {d}', de: 'Letzter Besuch: {d}' },
     visite_premiere: { fr: 'Les dernières 24 heures', en: 'The last 24 hours', es: 'Las últimas 24 horas', it: 'Le ultime 24 ore', de: 'Die letzten 24 Stunden' },
@@ -160,8 +159,7 @@
         <span class="ac-rg-m"><b>${esc(SITES[x.site])}</b><small><i class="ac-point ac-p-petit" data-ton="${ton}"></i><span${x.compte ? ' data-donnee' : ''}>${esc(x.deux ? T('deux_comptes') : sous)}</span></small></span>
         ${ouvert === false && !x.compte ? `<span class="ac-touche ac-petit" aria-hidden="true">${esc(T('ouvrir'))}</span>` : `<span class="ac-ch">${ICO.chevron}</span>`}</a>`;
     };
-    return `<section class="ac-sec" data-ac-sites><h3>${esc(T('t_sites'))}</h3><div class="ac-groupe">${s.map(ligne).join('')}
-      <a class="ac-rg ac-discret" href="https://vrm.center/?tab=plat_ebay" target="_blank" rel="noopener" data-ac-ebay><span class="ac-av-site">${logo('ebay')}</span><span class="ac-rg-m"><small>${esc(T('ebay'))}</small></span><span class="ac-ch">${ICO.chevron}</span></a></div></section>`;
+    return `<section class="ac-sec" data-ac-sites><h3>${esc(T('t_sites'))}</h3><div class="ac-groupe">${s.map(ligne).join('')}</div></section>`;
   }
   // Noms au masculin (l'accord de « lus ») : achats, messages ; le reste (ventes, annonces) au féminin.
   const FAMILLE_M = ['achats', 'messages'];

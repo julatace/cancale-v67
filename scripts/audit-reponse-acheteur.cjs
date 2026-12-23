@@ -41,7 +41,7 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d ? '  → ' + String(d).slice(0, 500) : '')); } };
 const ctx0 = {};
 try {
-  vm.runInNewContext([bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG, '// <agent-vrm-regle>', '// </agent-vrm-regle>'), bloc(BG, DEB_L, FIN_L), bloc(BG, DEB_G, FIN_G), bloc(BG),
+  vm.runInNewContext([bloc(BG, '// <reponses-rapides-mots>', '// </reponses-rapides-mots>'), bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG, '// <agent-vrm-regle>', '// </agent-vrm-regle>'), bloc(BG, DEB_L, FIN_L), bloc(BG, DEB_G, FIN_G), bloc(BG),
     ';globalThis.__L = { RAC_MOTS_REMISE_L, RAC_MOTS_MESURES_L, RAC_HORS_VINTED_L, RAC_DELAIS_L, RAC_ETATS_L, RAC_AUTH_L, RAC_COUPE_L, RAC_SAL, RAC_FIN, RAC_CORPS };globalThis.__f = { raReglage, raPlancher, raMarches, raNegocier, raLireMontant, raMontantRetenu, raFaits, raType, raDecider, raFiltre, raModele, raVariantes, raPrompt, raEuros };'].join('\n'), ctx0);
 } catch (e) { console.log('❌ R0 bloc absent ou cassé : ' + e.message); process.exit(1); }
 const F = ctx0.__f;

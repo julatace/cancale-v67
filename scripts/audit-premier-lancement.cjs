@@ -44,6 +44,15 @@ const MUTATIONS = [
   ['« pas su » marqué comme offre actuelle', 'src/parcoursNouveau/Demarrage.jsx', "const actuelle = offre.etat === 'fait' || offre.etat === 'afaire' || offre.etat === 'attente' ? (offre.actuelle || null) : null;", "const actuelle = offre.actuelle || 'gratuit';"],
   ['étiquetage du parcours : « qui » sans geste', 'src/etiquetage/EtiquetageReglage.jsx', "onClick={() => appliquer({ qui: 'vrm' })}", "onClick={onNumeros}"],
   ['le plein redevient la pilule blanche', 'src/parcoursNouveau/demarrage.css', "border-radius: 12px !important; box-shadow: none !important; text-decoration: none !important;\n  background: var(--n-plein) !important; color: var(--n-sur-plein) !important;", "border-radius: 27px !important; box-shadow: none !important; text-decoration: none !important;\n  background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important;"],
+  // (23 déc., ext-accueil) D : le pas-à-pas, trois étapes visibles, les premiers gestes, jamais réimposé.
+  ['boutique posée ⇒ pas-à-pas encore montré', 'src/parcoursNouveau/regle.js', "  return (PAS_INSTALLATION[inst.mode] || []).slice();", "  return (PAS_INSTALLATION[inst.mode] || PAS_INSTALLATION.zip).slice();"],
+  ['extension vue ⇒ pas-à-pas encore montré', 'src/parcoursNouveau/regle.js', "  if (!inst || (ext && (ext.etat === 'fait' || ext.etat === 'inutile'))) return [];", "  if (!inst) return [];"],
+  ['toutes les étapes visibles', 'src/parcoursNouveau/regle.js', "montrees: reste.slice(0, VISIBLES_MAX)", "montrees: reste"],
+  ['geste de l’extension sans extension', 'src/parcoursNouveau/regle.js', "(!d.ext || extensionLa === true)", "true"],
+  ['« Plus tard » rouvre le parcours', 'src/parcoursNouveau/regle.js', "    if (v.plusTard) return false;\n    return true;", "    return true;"],
+  ['le sommaire montre tout', 'src/parcoursNouveau/Demarrage.jsx', "{vis.montrees.map((e) => ({ e, i: aFaire.indexOf(e) }))", "{aFaire.map((e) => ({ e, i: aFaire.indexOf(e) }))"],
+  ['le pas-à-pas n’est pas monté', 'src/parcoursNouveau/Demarrage.jsx', "      <PasAPas pas={pasInstallation(inst, ext)} nav={nom}/>\n", ""],
+  ['un premier geste ne finit pas le parcours', 'src/ecrans/Feuilles.jsx', "      onGeste={(tab) => { save(CLE_PARCOURS_NOUVEAU, positionParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null), 'fin')); noterMesure('fini'); if (onFermer) onFermer('fin');", "      onGeste={(tab) => { if (onFermer) onFermer('plusTard');"],
   ['libérer sans confirmation', 'src/abonnement/PlacesComptes.jsx', "    if (!ok) return;\n    setOccupe(p.compte);", "    setOccupe(p.compte);"],
 ];
 if (process.argv.includes('--prouve')) {
@@ -100,6 +109,39 @@ const charger = async (f) => { try { return await import(pathToFileURL(path.join
   dit(!!d1 && d1.annonces === null && d1.ventes === null && d1.achats === null && d1.etat === 'attente', 'lecture en cours ⇒ compteurs « — » (null), jamais 0', JSON.stringify(d1));
   const d2 = da({ etapes: [{ cle: 'vinted', etat: 'fait', n: 12, ventes: 3 }] });
   dit(!!d2 && d2.annonces === 12 && d2.ventes === 3 && d2.achats === null && d2.etat === 'fait', '« 12 annonces lues » : le chiffre LU de la première lecture', JSON.stringify(d2));
+
+  // ── D. (23 déc., ext-accueil) LE TUTO D'INSTALLATION, TROIS ÉTAPES VISIBLES, LES PREMIERS GESTES ─────────────
+  console.log('D · Pas-à-pas, trois étapes visibles, premiers gestes');
+  const pas = typeof R.pasInstallation === 'function' ? R.pasInstallation : () => null;
+  dit(JSON.stringify(pas({ mode: 'zip' }, { etat: 'afaire' })) === '["telecharger","dezipper","extensions","charger"]', 'zip (fiche de la boutique pas posée) ⇒ quatre pas en images');
+  dit(JSON.stringify(pas({ mode: 'boutique' }, { etat: 'afaire' })) === '[]', 'fiche de la boutique posée ⇒ aucun pas (la boutique fait tout)');
+  dit(JSON.stringify(pas({ mode: 'orion' }, { etat: 'afaire' })) === '["fichier","autoriser","revenir"]' && (pas({ mode: 'orion-app' }, { etat: 'afaire' }) || []).length === 3, 'Orion (iPhone) a son propre pas-à-pas');
+  dit(JSON.stringify(pas({ mode: 'zip' }, { etat: 'fait' })) === '[]', 'extension VUE par le pont ⇒ le pas-à-pas se tait');
+  const Lext = lire('src/extensionLien.js');
+  dit(/export const EXTENSION_STORE_URL = '';/.test(Lext) && /export const ajoutParBoutique = /.test(Lext), 'UNE constante pour la fiche du Chrome Web Store (vide aujourd’hui) ; posée ⇒ boutique');
+  const sv = typeof R.sommaireVisible === 'function' ? R.sommaireVisible : () => ({});
+  const v0 = sv(['plateformes', 'offre', 'extension', 'comptes'], {});
+  dit(v0.montrees && v0.montrees.length === 3 && v0.apres === 1, 'quatre à faire ⇒ trois visibles, « et 1 autre »', JSON.stringify(v0));
+  const v1 = sv(['plateformes', 'offre', 'extension', 'comptes'], { plateformes: { etat: 'fait' }, offre: { etat: 'passu' } });
+  dit(v1.faites && v1.faites.join() === 'plateformes' && v1.montrees.join() === 'offre,extension,comptes', 'faite ⇒ dite en une ligne ; « pas su » n’est jamais faite', JSON.stringify(v1));
+  const pg = typeof R.premiersGestes === 'function' ? R.premiersGestes : () => [];
+  const g1 = pg({ sites: ['vinted'], extensionLa: true }), g2 = pg({ sites: ['vinted'], extensionLa: false }), g3 = pg({ sites: ['ebay'] });
+  dit(g1.length === 3 && g1.every((g) => g.tab), 'premiers gestes : trois au plus, chacun ouvre son écran', JSON.stringify(g1));
+  dit(!g2.some((g) => g.cle === 'republier' || g.cle === 'favoris'), 'extension pas vue ⇒ aucun geste qui passe par elle', JSON.stringify(g2));
+  dit(g3.some((g) => g.cle === 'ebay') && !g3.some((g) => g.cle === 'republier'), 'eBay seul ⇒ ses gestes, jamais ceux de Vinted', JSON.stringify(g3));
+  const ao = typeof R.parcoursNouveauAOuvrir === 'function' ? R.parcoursNouveauAOuvrir : () => null;
+  const base = { pret: true, proprietaire: false, premierJour: true };
+  dit(ao({ ...base, valeur: { etape: 'extension', plusTard: new Date(Date.now() - 30 * 864e5).toISOString() } }) === false && ao({ ...base, valeur: { etape: 'pret', fini: true } }) === false,
+    'fermé (« Plus tard ») ou fini ⇒ jamais rouvert seul, même un mois après');
+  dit(ao({ ...base, valeur: { etape: 'comptes' } }) === true, 'commencé ⇒ repris à son étape (position dans le nuage)');
+  const Dm = sansCommentaires(lire('src/parcoursNouveau/Demarrage.jsx')), Fe = sansCommentaires(lire('src/ecrans/Feuilles.jsx'));
+  dit(/<PasAPas pas=\{pasInstallation\(inst, ext\)\}/.test(Dm) && /vis\.montrees\.map/.test(lire('src/parcoursNouveau/Demarrage.jsx')) && /premiersGestes\(/.test(Dm), 'l’écran monte le pas-à-pas, la fenêtre de trois, les gestes');
+  dit(/onGeste=\{\(tab\) => \{ save\(CLE_PARCOURS_NOUVEAU, positionParcoursNouveau\([^)]*\), 'fin'\)\)/.test(Fe), 'un premier geste FINIT le parcours avant d’ouvrir l’écran (jamais réimposé)');
+  for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+    const t = lire(`src/i18n/langues/${l}/demarrage.js`);
+    const manque = ['dm.pas.groupe', 'dm.pas.telecharger', 'dm.pas.dezipper', 'dm.pas.extensions', 'dm.pas.charger', 'dm.pas.fichier', 'dm.pas.autoriser', 'dm.pas.revenir', 'dm.pas.appstore', 'dm.pas.ouvrirVrm', 'dm.sommaire.faites', 'dm.sommaire.apres', 'dm.gestes.groupe', 'dm.gestes.expedier', 'dm.gestes.republier', 'dm.gestes.favoris', 'dm.gestes.ebay', 'dm.gestes.annonces'].filter((k) => !t.includes(`"${k}"`));
+    dit(!manque.length, `${l} : les textes du pas-à-pas et des gestes`, manque.join(', '));
+  }
 
   // ── L. LES PLACES ─────────────────────────────────────────────────────────
   console.log('L · Les places des comptes Vinted');

@@ -4344,6 +4344,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (ext-mesure, taille < 60 000 octets)
 - **22 déc. · Lecture déclenchée par l'événement (porte-monnaie, bordereau, code de retrait) + filet de la moisson 2–3 h (−43 % de requêtes) ; réponses aux acheteurs autonomes ; hors Tout VRM aucune IA** ; recto-verso : `historique-divers.md` · `2026-12-22-extension-verifiee.md`, `2026-12-22-ia-reponses.md` · train ext 14 (ext. 5.764.0) · geste : installer 5.764.0.
 
+- **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
+- **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
+
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, train ext 15 : taille < 60 000 octets)
 - **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
 
@@ -4406,3 +4409,16 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, ext-messages-photo : taille < 60 000 octets)
 - **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
 - **23 déc. · Ext. 5.779 « mesurer et protéger » : bilan de la semaine (identité seule, 14 j), exclure un membre (tous / ce compte) respecté par toutes les files, alerte téléphone à l'arrêt (frein long, page changée, Tout arrêter), classement des messages à 30 envois** · `2026-12-23-ext-mesure.md` · geste : installer la 5.779 quand servie.
+### Train ext 16 — ligne de §9 déplacée telle quelle de CLAUDE.md le 23 déc. (fusion ext-accueil, taille < 60 000 octets)
+- **23 déc. · Train ext 16 (ext. 5.780.0)** : publication relue en ligne champ par champ (Vinted, Leboncoin, Vestiaire ; jamais sous le prix mini sans SA confirmation), sans double action, arrêt si Vinted change, « Que s'est-il passé ? », santé, coupures signées, « Prête ✓ », pays en euros (sans si/lv/ee, non prouvés), 30 republications/jour, meilleures heures, venir de Vintex/Bleam, aide, programmer 30 j, Tout en pause, Annuler 10 min · `2026-12-23-{pannes-extension,ext-solide,ext-pratique,ext-pays-repub,ext-conseils,ext-gestes,ext-publication}.md` · geste : installer 5.780.0, accepter le nouvel accès Chrome.
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (ext-qualite, fusion du train 16, taille < 60 000 octets)
+- **23 déc. · Ext. 5.779 « mesurer et protéger » : bilan de la semaine (identité seule, 14 j), exclure un membre (tous / ce compte) respecté par toutes les files, alerte téléphone à l'arrêt (frein long, page changée, Tout arrêter), classement des messages à 30 envois** · `2026-12-23-ext-mesure.md` · geste : installer la 5.779 quand servie.
+
+### Geste de §9 déplacé tel quel le 23 déc. (ext-qualite, taille < 60 000 octets)
+- Décider : second cron le dimanche soir ; libellés de la barre du bas à 9 px.
+
+
+### Train ext 17 — lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc.
+- **23 déc. · « En vérification » ≠ masquée (`<verification-regle>`) : ni en ligne ni démasquable ; supprimer un brouillon** · `2026-12-23-en-verification.md` · geste : installer 5.786.0.
+- **23 déc. · Ext. 5.783 : compte, offres et paiement Stripe DANS le panneau (grille lue du serveur, droits relus au retour), aucun eBay chez un client, eBay = autorisation facultative (`autoriser.html`, « Autoriser eBay » dans l'app) ; premiers pas, réponses par article, lots, vacances** · `2026-12-23-ext-accueil.md` · geste : installer la 5.783.
+- **23 déc. · Ext. 5.782 qualité des annonces** · `2026-12-23-ext-qualite.md`.

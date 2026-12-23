@@ -82,8 +82,8 @@ Die eigenen Verkäuferkonten des Nutzers (Vinted, Leboncoin, Vestiaire Collectiv
 | `https://*.vinted.net/*` | Die Fotos seiner Vinted-Anzeigen (Bildserver von Vinted), um sie derselben Anzeige auf einer anderen Seite beizufügen. |
 | `https://*.amazonaws.com/*` | Vinted und Vestiaire Collective liefern die Etiketten-PDFs aus einem Amazon-S3-Speicher; die Erweiterung lädt sie herunter, um sie mit dem Verkauf abzulegen. |
 | `https://*.leboncoin.fr/*` | Die Leboncoin-Konten des Nutzers. |
-| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | Die eBay-Konten des Nutzers: eine Anzeige aus VRM vorbereiten, das Etikett eines Verkaufs holen. |
-| `https://i.ebayimg.com/*` | Öffentliche Fotos SEINER eBay-Anzeigen: nur ein Fingerabdruck eines Fotos (nie das Bild, ohne Cookie), um dasselbe Foto wie bei einer Vinted-Anzeige zu erkennen. |
+| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | optional (`optional_host_permissions`), nur angefragt, wenn der Inhaber es einschaltet (« eBay erlauben ») — Die eBay-Konten des Nutzers: eine Anzeige aus VRM vorbereiten, das Etikett eines Verkaufs holen. |
+| `https://i.ebayimg.com/*` | optional (`optional_host_permissions`), nur angefragt, wenn der Inhaber es einschaltet (« eBay erlauben ») — Öffentliche Fotos SEINER eBay-Anzeigen: nur ein Fingerabdruck eines Fotos (nie das Bild, ohne Cookie), um dasselbe Foto wie bei einer Vinted-Anzeige zu erkennen. |
 | `https://*.vestiairecollective.com/*` | Die Vestiaire-Collective-Konten des Nutzers: seine Aktivität lesen, die Anzeige veröffentlichen oder erneut lesen, die er aus VRM einstellt. |
 | `https://www.mondialrelay.fr/*`, `https://www.mondialrelay.be/*`, `https://ws.chronopost.fr/*`, `https://carrier.vintedgo.com/*` | Den öffentlichen Status der Pakete lesen, auf die der Nutzer wartet (Sendungsnummer), wenn der VRM-Server es nicht kann; höchstens 12 Abfragen pro Stunde und Versanddienst. |
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (nur Content-Scripts) | Auf einer vom Nutzer geöffneten Sendungsverfolgungsseite nur die Adresse der Seite (die Sendungsnummer) lesen, nie ihren Inhalt. |

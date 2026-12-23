@@ -35,9 +35,12 @@ function juger(fichiers, planOffres) {
   const b = fichiers['vrm-badge.js'] || '';
   const carte = /class="vt6" data-offres-vtools data-upsell=/.test(b), rangee = /class="vt6-l" data-offres-vtools data-upsell=/.test(b);
   res.push([carte && rangee, 'X2 la carte et la rangée de proposition portent data-offres-vtools', { carte, rangee }]);
-  const m = /const PRIX_OFFRES6 = \{ extension: (\d+), pro: (\d+) \}/.exec(b);
-  const ext = Number((/PRIX_EXTENSION_CENTIMES = (\d+)/.exec(planOffres) || [])[1]) / 100, pro = Number((/PRIX_PRO_CENTIMES = (\d+)/.exec(planOffres) || [])[1]) / 100;
-  res.push([!!m && Number(m[1]) === ext && Number(m[2]) === pro, `X3 les prix du panneau = plan-offres.js (${ext} € / ${pro} €)`, m && m.slice(1)]);
+  // (23 déc., Julien : « tout doit pouvoir se faire depuis l'extension ») : les prix ne sont plus RECOPIÉS dans le panneau —
+  //    ils sont lus du serveur (`offre.prix`, textes de Stripe, `offreDeReponse` du fond), et aucun nombre d'euros n'est écrit.
+  const bgx = fichiers['background.js'] || fs.readFileSync(path.join(__dirname, '..', 'vinted-sync-extension', 'background.js'), 'utf8');
+  const sansCopie = !/PRIX_OFFRES6|up_mois/.test(b) && /const prixUp6 = \(cible\) => \{ const o = offreE\(\); const t = o && o\.prix && typeof o\.prix\[cible\] === 'string'/.test(b);
+  const lu = /const prix = Object\.fromEntries\(\['extension', 'pro', 'illimite'\]\.map\(\(k\) => \[k, of\[k\] && of\[k\]\.ouvert === true && typeof of\[k\]\.texte === 'string'/.test(bgx);
+  res.push([sansCopie && lu, 'X3 les prix du panneau sont LUS du serveur (offre.prix), aucune copie', { sansCopie, lu }]);
   return res;
 }
 

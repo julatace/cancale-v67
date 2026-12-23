@@ -39,7 +39,7 @@ const CA_C = 128450;   // 1 284,50 € — le seul montant en clair permis
 const LUNDI = { de: LUN, a: LUN + 7 * J, republications: 23, messages: 41, offres: 6, ventes: 18, auMoins: false,
   temps: { min: 23 * 4 + 41 + 6, auMoins: false }, ca: { c: CA_C, n: 18, manque: 0, autres: 0, auMoins: false }, minutes: { republication: 4, message: 1, offre: 1 } };
 const offre = (plan) => ({ etat: 'lu', plan, quotas: plan === 'gratuit' ? { republication: { plafond: 5, utilise: 2, reste: 3, periode: 'mois', repart: null }, favori: { plafond: 10, utilise: 3, reste: 7, periode: 'semaine', repart: null }, offre: { plafond: 2, utilise: 0, reste: 2, periode: 'jour', repart: null } } : null,
-  comptes: null, droits: { plateformes: plan === 'pro' ? null : ['vinted'], kops: plan === 'pro', filigrane: plan === 'pro', numerosVrm: plan === 'pro', achatsRelies: plan === 'pro' }, at: Date.now(), proprietaire: false });
+  prix: { extension: '9,99 € / mois', pro: '19,99 € / mois', illimite: null }, comptes: null, droits: { plateformes: plan === 'pro' ? null : ['vinted'], kops: plan === 'pro', filigrane: plan === 'pro', numerosVrm: plan === 'pro', achatsRelies: plan === 'pro' }, at: Date.now(), proprietaire: false });
 const SCENARIOS = { gratuit: { plan: 'gratuit', prop: 'extension' }, extension: { plan: 'extension', prop: 'pro' }, pro: { plan: 'pro', prop: null } };
 // Un montant : un nombre suivi ou précédé de « € » (fr « 1 284,50 € », en « €1,284.50 »).
 const MONTANT = /\d[\d\s\u202f\u00a0.,]*\s?€|€\s?\d[\d.,]*/g;
