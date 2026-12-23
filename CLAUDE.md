@@ -466,6 +466,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **23 déc. · « En vérification » ≠ masquée (`<verification-regle>`) : ni en ligne ni démasquable ; supprimer un brouillon** · `2026-12-23-en-verification.md` · geste : installer 5.786.0.
+- **23 déc. · Ext. 5.783 : compte, offres et paiement Stripe DANS le panneau (grille lue du serveur, droits relus au retour), aucun eBay chez un client, eBay = autorisation facultative (`autoriser.html`, « Autoriser eBay » dans l'app) ; premiers pas, réponses par article, lots, vacances** · `2026-12-23-ext-accueil.md` · geste : installer la 5.783.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

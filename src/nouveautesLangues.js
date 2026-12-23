@@ -12,6 +12,36 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['In verifica da Vinted, a parte', 'Né online né nascosto: Vinted lo verifica.'],
     de: ['In Prüfung bei Vinted, separat', 'Weder online noch verborgen: Vinted prüft ihn.'],
   },
+  'installer-pas-a-pas': {
+    en: ['Install the extension, step by step', 'With pictures, ticked as soon as VRM sees it.'],
+    es: ['Instalar la extensión, paso a paso', 'Con imágenes, marcado en cuanto VRM la ve.'],
+    it: ['Installare l’estensione, passo passo', 'Con immagini, spuntato appena VRM la vede.'],
+    de: ['Die Erweiterung Schritt für Schritt installieren', 'Mit Bildern, abgehakt, sobald VRM sie sieht.'],
+  },
+  'offres-extension': {
+    en: ['Choose and pay for your plan in the extension', 'Account, plans, payment and subscription, without leaving Vinted.'],
+    es: ['Elige y paga tu plan en la extensión', 'Cuenta, planes, pago y suscripción, sin salir de Vinted.'],
+    it: ['Scegli e paga il tuo piano nell’estensione', 'Account, piani, pagamento e abbonamento, senza lasciare Vinted.'],
+    de: ['Wähle und bezahle dein Angebot in der Erweiterung', 'Konto, Angebote, Zahlung und Abo, ohne Vinted zu verlassen.'],
+  },
+  'lots-favoris': {
+    en: ['A bundle offered to whoever likes several items', 'Never below your floors; sent on your tap.'],
+    es: ['Un lote para quien le gustan varios artículos', 'Nunca por debajo de tus mínimos; enviado con tu toque.'],
+    it: ['Un lotto a chi ama più articoli', 'Mai sotto i tuoi minimi; inviato con il tuo tocco.'],
+    de: ['Ein Paket für alle, die mehrere Artikel mögen', 'Nie unter deinen Mindestpreisen; gesendet auf deinen Tipp.'],
+  },
+  'vacances-un-clic': {
+    en: ['One-click holiday in the extension', 'Vinted on holiday, VRM paused; back in one tap.'],
+    es: ['Vacaciones en un clic en la extensión', 'Vinted de vacaciones, VRM en pausa; la vuelta en un toque.'],
+    it: ['Vacanza in un clic nell’estensione', 'Vinted in vacanza, VRM in pausa; il ritorno in un tocco.'],
+    de: ['Urlaub mit einem Klick in der Erweiterung', 'Vinted im Urlaub, VRM pausiert; zurück mit einem Tipp.'],
+  },
+  'reponses-article': {
+    en: ['Your saved answers for each item', 'Automatic replies use them word for word.'],
+    es: ['Tus respuestas anotadas para cada artículo', 'La respuesta automática las usa palabra por palabra.'],
+    it: ['Le tue risposte annotate per ogni articolo', 'La risposta automatica le usa parola per parola.'],
+    de: ['Deine notierten Antworten für jeden Artikel', 'Automatische Antworten nutzen sie Wort für Wort.'],
+  },
   'bilan-semaine': {
     en: ['Your week in review', 'Relists, messages, sales, and what made them sell.'],
     es: ['El resumen de tu semana', 'Republicaciones, mensajes, ventas y lo que hizo vender.'],

@@ -41,9 +41,6 @@
     "https://*.leboncoin.fr/*",
     "https://lgonxzrzjcqthjtbdpzo.supabase.co/*",
     "https://vrm.center/*",
-    "https://*.ebay.fr/*",
-    "https://*.ebay.com/*",
-    "https://i.ebayimg.com/*",
     "https://*.vestiairecollective.com/*",
     "https://www.mondialrelay.be/*",
     "https://www.mondialrelay.fr/*",
@@ -51,6 +48,9 @@
     "https://carrier.vintedgo.com/*"
   ],
   "optional_host_permissions": [
+    "https://*.ebay.fr/*",
+    "https://*.ebay.com/*",
+    "https://i.ebayimg.com/*",
     "https://getkops.com/*",
     "https://*.getkops.com/*",
     "https://v-tools.com/*",
@@ -241,18 +241,6 @@
     },
     {
       "matches": [
-        "https://*.ebay.fr/*"
-      ],
-      "js": [
-        "vrm-ui.js",
-        "ebay.js",
-        "vrm-offre-site.js"
-      ],
-      "run_at": "document_idle",
-      "all_frames": false
-    },
-    {
-      "matches": [
         "https://*.vestiairecollective.com/*"
       ],
       "js": [
@@ -325,8 +313,6 @@
         "https://*.vinted.gr/*",
         "https://*.vinted.hr/*",
         "https://*.leboncoin.fr/*",
-        "https://*.ebay.fr/*",
-        "https://*.ebay.com/*",
         "https://*.vestiairecollective.com/*"
       ],
       "js": [
