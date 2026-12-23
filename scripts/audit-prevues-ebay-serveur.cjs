@@ -288,13 +288,12 @@ create schema vault; create table vault.decrypted_secrets (name text, decrypted_
     const sans = run(sql);
     dit(!sans.ok && /061/.test(sans.err) && Q("select count(*) from cron.job where jobname = 'vrm-ebayprevues'") === '0', 'D2 sans la 061 : la migration s’arrête en le disant, rien n’est planifié', sans.err.slice(0, 200));
     const a61 = run(sql61);
+    const autres = Q("select count(*) from cron.job where jobname like 'vrm-%' and jobname <> 'vrm-ebayprevues'");
     const a1 = run(sql), a2 = run(sql);
     dit(a61.ok && a1.ok && a2.ok, 'D3 après la 061 : la 075 passe, et se rejoue sans erreur', (a61.err || a1.err || a2.err || '').slice(0, 300));
     const job = Q("select count(*) || '|' || max(schedule) || '|' || max(command) from cron.job where jobname = 'vrm-ebayprevues'");
     dit(/^1\|2-59\/5 \* \* \* \*\|select vrm_cron\.appeler\('\/api\/ship-reminders\?moment=ebayprevues', 280000\)$/.test(job), 'D4 une seule tâche « vrm-ebayprevues », toutes les 5 min, le chemin du passage', job);
-    const autres = Q("select count(*) from cron.job where jobname like 'vrm-%' and jobname <> 'vrm-ebayprevues'");
-    run(sql);
-    dit(Q("select count(*) from cron.job where jobname like 'vrm-%' and jobname <> 'vrm-ebayprevues'") === autres, 'D5 la 075 ne touche aucune autre tâche', autres);
+    dit(Q("select count(*) from cron.job where jobname like 'vrm-%' and jobname <> 'vrm-ebayprevues'") === autres, 'D5 la 075 (deux fois) ne touche aucune des tâches de la 061', autres);
     const SECRET = 'secret-de-banc-' + 'y'.repeat(24);
     Q(`insert into vault.decrypted_secrets values ('vrm_cron_secret', '${SECRET}')`);
     const ex = run(Q("select command from cron.job where jobname = 'vrm-ebayprevues'"));
