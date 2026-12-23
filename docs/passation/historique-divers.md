@@ -4354,8 +4354,42 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, train ext 15 : taille < 60 000 octets)
 - **22 déc. · « Mon mois avec VRM » partageable (Mes chiffres, sans pseudo, montants au choix) + « Tout en pause » (mode vacances, une ligne partout, eBay s'abstient) + import .json ; départ = tout en pause + réponse d'absence Vinted une fois par conversation (ext. 5.751.0, `absencevacances`), retour seul au jour choisi, bilan du retour, favoris relancés au retour (sa case, file existante)** · `2026-12-22-bilan-vacances.md` · geste : installer 5.751.0.
+## Ligne de §9 déplacée telle quelle (23 déc., CLAUDE.md sous 60 Ko)
+
+### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 23 déc. 2026, train ext 16 : taille < 60 000 octets)
+- **22 déc. · Concurrents** : 9 manques, suppression jusqu'à 10 · `2026-12-22-concurrents-vinted.md`.
+- **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, train ext 16 : remplacée par la ligne du train)
+- **23 déc. · Extension solide (5.774)** : Vinted change ⇒ la fonction s'arrête, rien ne part ; « Que s'est-il passé ? » ; santé du jour ; fonctions coupées par VRM (signé) · `2026-12-23-ext-solide.md` · geste : aucun.
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, train ext 16 : taille < 60 000 octets)
+- **23 déc. · Train ext 15 (ext. 5.771.0)** : pause sur 429 serveur, concurrents, vacances, photo-étiquette retirée (`retirerphotoetiquette`), IA de Chrome gardée par l'offre · `2026-12-22-ia-reponses.md` · geste : installer 5.771.0.
+### Ligne d'état sortie de CLAUDE.md §9 (23 déc., ext-conseils, taille < 60 Ko)
+### Déplacé de CLAUDE.md §9 le 23 déc. (tel quel)
+
+## Déplacé de CLAUDE.md §9 le 23 déc. (taille du fichier)
+
+- **22 déc. · Lecture déclenchée par l'événement (porte-monnaie, bordereau, code de retrait) + filet de la moisson 2–3 h (−43 % de requêtes) ; réponses aux acheteurs autonomes ; hors Tout VRM aucune IA** ; recto-verso : `historique-divers.md` · `2026-12-22-extension-verifiee.md`, `2026-12-22-ia-reponses.md` · train ext 14 (ext. 5.764.0) · geste : installer 5.764.0.
+
+### Extension servie — 5.771 (déplacé tel quel de CLAUDE.md le 23 déc., train ext 16)
+**Extension servie : 5.771.0** (23 déc., train ext 15 : 5.771 = 5.764 + pause sur un 429 du serveur, Kops « Tout VRM », concurrents (suppression ≤ 10, retour remis en vente, pays en euros), mode vacances ; 5.765 à 5.770 jamais servies ; 5.764 et avant : `historique-divers.md`, « Extension servie — 5.764 »).
+
+### Installer l’extension — 5.771 (déplacé tel quel de CLAUDE.md le 23 déc., train ext 16)
+- Installer l’extension **5.771.0** (23 déc., train ext 15 ; avant : `historique-divers.md`, « Installer l’extension — 5.764 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 
 ### Lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc. (train app 5, fusion de main, taille)
 - **22 déc. · Concurrents** : 9 manques, suppression jusqu'à 10 · `2026-12-22-concurrents-vinted.md`.
 - **22 déc. · Précompte URSSAF eBay + Vinted Pro, comptes pro LUS, badge « Pro », comptes reliés à l'entreprise sur SON toucher** · `2026-12-22-urssaf-precompte.md` §6 · geste : décider si CA, TVA, factures suivent les comptes reliés.
 - **22 déc. · Arrivées en mouvement, refaites SUR `src/vu/` (#2342/#2384 écartées : second registre)** : la ligne que `MarqueNouveau` allume glisse à sa place (translate + opacité, 15 ms/rangée, 12 au plus, une fois par ouverture ; mouvement réduit = fondu de la marque) · `2026-12-22-arrivees-vu.md` · audit et banc `arrivees-vu` · geste : aucun.
+
+### Retenu le 11 octobre (déplacé de CLAUDE.md §3 le 23 déc., tel quel)
+
+**Retenu le 11 octobre (à construire, plusieurs faits depuis — voir « État actuel »)** :
+prix d'achat au numérotage · double vente app fermée · rappel URSSAF · fiche
+« republier » · app plus rapide · page « tout va bien ? » · codes de retrait hors ligne
+· rappel la veille au soir · fiche prête à l'arrivée d'un achat · plan des paires qui
+dorment · bénéfice réel · récap comptable · réponses rapides · double vérification ·
+achats à vérifier avant la date limite · retour → stock · favoris sans vente · boost
+rentable ? · compte qui vend le mieux · ce qui part vite · studio photo + détourage ·
+saisie vocale · traduction des messages · mode équipe — les fonctions payantes selon §2.9.

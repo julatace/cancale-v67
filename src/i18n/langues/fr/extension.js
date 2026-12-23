@@ -65,7 +65,7 @@ export default {
   "ext.pourquoi.deuxComptes": "Vinted voit tous les onglets d’un navigateur comme une seule personne. VRM n’agit que pour le compte ouvert sur vinted.fr, pour que Vinted ne voie jamais deux comptes à la fois.",
   "ext.pourquoi.toutArrete": "Tu as touché « Tout arrêter ». Tes propres gestes passent toujours ; seuls les gestes automatiques attendent.",
   "ext.pourquoi.pause": "Quand Vinted reçoit trop de demandes, il demande de ralentir. VRM s’arrête de lui-même pour protéger ton compte, puis repart seul.",
-  "ext.pourquoi.verification": "Vinted a affiché une vérification (« je ne suis pas un robot »). VRM s’arrête jusqu’à ce que tu l’aies faite.",
+  "ext.pourquoi.verification": "Vinted a affiché une vérification (« je ne suis pas un robot »). VRM s’arrête. Pour la faire : ouvre vinted.fr dans cet onglet, ouvre une annonce, réponds à la vérification qui s’affiche. VRM reprend seul dès que Vinted répond normalement.",
   "ext.pourquoi.plafond": "VRM ne fait jamais plus de 50 gestes par heure sur un compte, tous navigateurs confondus. Les 5 derniers restent pour toi.",
   "ext.pourquoi.prudence": "Vinted a refusé une demande récemment. Pendant 24 h, VRM agit plus lentement sur ce compte.",
   "ext.pourquoi.compteOnglet": "VRM n’agit qu’au nom du compte ouvert sur vinted.fr dans ce navigateur. C’est ce qui empêche de se tromper de compte.",

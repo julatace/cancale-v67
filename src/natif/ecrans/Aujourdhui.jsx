@@ -579,7 +579,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             attrs={{ 'data-journee-prevision': retraits.prevision.quand }}/> : null}
           {/* (21 nov., prio-recherche) « N paires à republier en priorité › » : la publication de l'écran Annonces (src/republierPriorite.js),
               seulement quand elle propose au moins une paire ; le toucher ouvre Annonces sur « À republier ». Rien ne part d'ici. */}
-          {!lecture && aRepublier && aRepublier.n > 0 ? <Rangee icone={<Icon name="sync" size={22}/>} titre={tr('prio.journee', { n: aRepublier.n })}
+          {!lecture && aRepublier && aRepublier.n > 0 ? <Rangee icone={<Icon name="sync" size={22}/>} titre={tr('prio.journee.art', { n: aRepublier.n })}
             fin="chevron" onClick={aRepublier.ouvrir} attrs={{ 'data-prio-journee': String(aRepublier.n) }}/> : null}
           {/* (22 nov., choix n° 33) « N offres sans réponse › » : la règle de Messages (src/offresSansReponse.js), seulement LUE et
               non vide ; le toucher ouvre Messages · Offres (la liste, puis le panneau de l'extension). */}
@@ -1020,6 +1020,12 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
               (ce qu'eBay attend de toi, date LUE ; vendue ailleurs encore achetable sur eBay) viennent ICI, sous les ventes (rien ne
               pousse le haut de l'écran), seulement s'il y a quelque chose — chacune ouvre sa feuille. */}
           <LignesEbayTelephone ceMatin={ceMatin} Icon={Icon}/>
+          {/* (23 déc., train ext 16 — banc republier-priorite) « N articles à republier › » (choix n° 12 de Julien, 21 nov.) vivait dans
+              la carte des colis, que la maquette v4 (9 déc.) ne pose plus : la rangée avait disparu d'Aujourd'hui sans décision. Elle
+              revient ICI, sous les ventes comme les lignes eBay (rien ne pousse le haut), seulement s'il y a des articles à republier ;
+              le nombre est celui de la publication d'Annonces (`src/republierPriorite.js`), rien n'est recompté. */}
+          {aRepublier && aRepublier.n > 0 ? <Rangee icone={<Icon name="sync" size={22}/>} titre={tr('prio.journee.art', { n: aRepublier.n })}
+            fin="chevron" onClick={aRepublier.ouvrir} attrs={{ 'data-prio-journee': String(aRepublier.n) }}/> : null}
           {/* (9 déc.) Ce mois · Bénéfice · Par site · l'essentiel en liste : chargés à part, en bas (rien au démarrage, rien ne bouge). */}
           <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet}
             montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits} courbe={courbe}/></React.Suspense>

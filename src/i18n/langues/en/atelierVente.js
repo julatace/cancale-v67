@@ -141,6 +141,8 @@ export default {
   "atvp.suivre": "Follow publishing",
   "atvp.e.enligne": "Live",
   "atvp.e.cours": "In progress",
+  "atvp.e.enlignePartiel": "Online · partly read back",   // (23 déc., ext-publication)
+  "atvp.e.pasRelue": "Published · open your {site} listings to read it back",
   "atvp.e.lecture": "Checking…",
   "atvp.e.photos": "Photos…",
   "atvp.e.file": "Queued",

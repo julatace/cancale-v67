@@ -76,8 +76,8 @@ Ouvre `fiche-fr.md`, section 1, et colle :
 
 `fiche-fr.md`, section 2 :
 1. **Objectif unique** : le bloc entre `<!-- objectif -->` et `<!-- /objectif -->`.
-2. **Une case par autorisation** (10 : `cookies`, `storage`, `unlimitedStorage`, `alarms`, `scripting`, `tabs`,
-   `downloads`, `contextMenus`, `power`, `notifications`) : la phrase de la ligne qui porte son nom.
+2. **Une case par autorisation** (11 : `cookies`, `storage`, `unlimitedStorage`, `alarms`, `scripting`, `tabs`,
+   `downloads`, `contextMenus`, `power`, `notifications`, `offscreen`) : la phrase de la ligne qui porte son nom.
 3. **Autorisation d'hôte** (une seule case) : tout le tableau des sites, une ligne par site.
 4. **Code distant** : « **Non, je n'utilise pas de code distant** ».
 5. **Données** : coche exactement les ✅ du tableau (identification, finances, authentification, communications, activité,
@@ -113,10 +113,13 @@ réponse ou la correction (voir « Ce qui peut faire refuser » plus bas).
    `EXTENSION_STORE_URL` (`src/extensionLien.js`), lance `node scripts/aide-generer.cjs` et déploie. Une adresse mal
    recopiée ne s'affiche jamais : VRM garde alors le zip (vérifié par `audit-web-store`).
 2. **Chez toi, dans CHAQUE Chrome (chaque profil)** : `chrome://extensions` → **Supprimer** la copie VRM installée à la
-   main, puis ouvre la fiche → **Ajouter à Chrome**. Deux VRM dans le même Chrome, l'app coupe les commandes : n'en garde
-   qu'une. Fais-le quand aucune republication ni envoi aux favoris n'est en cours.
+   main, puis ouvre la fiche → **Ajouter à Chrome**. Si tu gardes les deux un moment, **une seule agit** (5.775) : celle
+   de la boutique ; l'autre lit encore mais ne fait aucun geste, et la fenêtre de l'icône le dit (« Une seule extension
+   VRM »). Supprime quand même l'ancienne. Fais-le quand aucune republication ni envoi aux favoris n'est en cours (une
+   mise en ligne déjà commencée par l'ancienne se termine).
 3. **Reconnecte-toi une fois** dans l'extension (carte du logo ou clic droit sur l'icône → « Connexion à VRM »). Tes
-   réglages (cadence, automatismes, prix minimum) sont dans ton compte VRM : ils reviennent seuls. Ce que l'extension
+   réglages (cadence, automatismes, prix minimum, et depuis 5.775 le rythme de republication et le détail du robot) sont
+   dans ton compte VRM : ils reviennent seuls. La fenêtre de l'icône dit ensuite « Prête ✓ » ou le geste qui manque. Ce que l'extension
    gardait seulement sur l'ordinateur (sa session, ses compteurs de l'heure) repart de zéro.
 
 ### Ce que VRM affichera alors

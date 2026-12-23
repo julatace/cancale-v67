@@ -63,6 +63,9 @@ export const GESTES_AGIR = Object.freeze({
     // 5.560 (`favorispilote`, 5 déc.) : piloter DEPUIS VRM l'envoi aux favoris de CE compte (SA pause, SA reprise, « Tout arrêter »),
     //    et le suivre en direct (la présence de l'ordinateur) ; une extension plus ancienne ne le promet pas (« Mets l'extension à jour »).
     favorisPilote: { cap: 'favorispilote', dist: 'favorisPilote', distCap: 'favorispilote' },
+    // 23 déc. (ext. 5.778 `pausetout`, Julien : « Les 8 ») : « Tout mettre en pause » / « Reprendre » — toutes les écritures de l'extension
+    //    de l'ordinateur qui a CE compte dans son onglet (rien ne part chez Vinted) ; une extension plus ancienne ne le promet pas.
+    pauseTout: { cap: 'pausetout', dist: 'pauseTout', distCap: 'pausetout' },
     republier: { cap: 'republierpage', dist: 'republier' },
     // 5.657 (`repubmodes`, 15 déc. — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne ») : « En ligne →
     //    brouillon » (le brouillon seul, l'ancienne reste en ligne) et SA validation (l'ancienne retirée, puis le brouillon en

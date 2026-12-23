@@ -16,7 +16,7 @@ export default {
   "robotfav.sautes": "{s} laissés : déjà contactés ou plus en vente.",
   "robotfav.arret_vinted": "Arrêté : Vinted demande une pause. Je reprends seul à {h}.",
   "robotfav.arret_vinted_0": "Arrêté : Vinted demande une pause. Je reprends seul dès qu’il répond.",
-  "robotfav.arret_captcha": "Arrêté : Vinted demande une vérification. Fais-la sur vinted.fr, je reprends seul.",
+  "robotfav.arret_captcha": "Arrêté : Vinted demande une vérification. Ouvre vinted.fr, ouvre une annonce, réponds à la vérification : je reprends seul.",
   "robotfav.arret_tout": "Arrêté : tu as touché « Tout arrêter ». Touche « Reprendre » dans le panneau VRM.",
   "robotfav.arret_pause": "En pause (ton choix). Touche « Reprendre » dans le panneau VRM.",
   "robotfav.arret_quota": "Limite de l’heure atteinte. Je reprends seul à {h}.",
