@@ -3441,7 +3441,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const offreCompte = () => { const pl = (reglePlanCourante() || {}).plan; return PLANS_NOMMES.includes(pl) ? tr('offres.nom.' + pl) : ''; };
   const avatarMoi = (c, taille) => (AUTH.user ? <AvatarCompte key={AUTH.user.id} owner={AUTH.user.id} headers={enTeteSession} lettre={String(AUTH.user.email || '?').slice(0, 1).toUpperCase()}/> : <Icon name={c.ic} size={taille}/>);
   // La carte du compte : l'avatar, l'adresse de connexion, « Mon compte · Solo » (l'offre : `reglePlanCourante`, pas su ⇒ rien).
-  const texteMoi = (c) => { const o = offreCompte(); const prenom = String(load('vrm_prenom', '') || '').trim(); return <><span className="vrm-pm-moi-mail vrm-sensible" data-moi-adresse="">{AUTH.user ? (prenom || AUTH.user.email) : titreCat(c.id)}</span><span className="vrm-pm-moi-sous" data-moi-offre={o ? o.toLowerCase() : ''}>{AUTH.user ? [titreCat(c.id), o].filter(Boolean).join(' · ') : tr(`parametres.cat.${c.id}.desc`)}</span></>; };
+  // (23 déc., parametres-coherence) Sous l'adresse : le NOM de l'offre seul (« Compte et abonnement · … » coupait les deux lignes à 390).
+  const texteMoi = (c) => { const o = offreCompte(); const prenom = String(load('vrm_prenom', '') || '').trim(); return <><span className="vrm-pm-moi-mail vrm-sensible" data-moi-adresse="">{AUTH.user ? (prenom || AUTH.user.email) : titreCat(c.id)}</span><span className="vrm-pm-moi-sous" data-moi-offre={o ? o.toLowerCase() : ''}>{AUTH.user ? (o || titreCat(c.id)) : tr(`parametres.cat.${c.id}.desc`)}</span></>; };
   const rangeeMoiV2 = (c) => (
     <RangeeTouchable key={c.id} className="v2-pm-rangee vrm-pm-moi" onClick={() => ouvrirCategorie(c.id)} attrs={{ 'data-categorie-ouvrir': c.id, 'data-vue': 'compte', 'data-categorie-contient': ` ${c.ids.join(' ')} ` }}>
       <span className="v2-pm-ic v2-pm-av" aria-hidden="true" data-pm-cat={c.id}>{avatarMoi(c, 18)}</span>
