@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (23 déc., offres détaillées) Julien : « tu peux pas mettre Kops dans les propositions… un détail énorme… un comparatif ».
+  { id: 'offres-comparatif', date: '2026-12-23', titre: 'Les offres, comparées ligne par ligne', phrase: 'Chaque automatisation, la compta, l’IA, côte à côte.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., 14 h 27) Julien : « c'est à partir de 19,99 la compta » ; « tu peux voir tes achats et tes ventes, mais pas la somme », « ni les analyses ».
   { id: 'offres-compta-1999', date: '2026-12-23', titre: 'Les offres, dites plus clairement', phrase: 'Totaux, analyses et compta dès 19,99 €.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».

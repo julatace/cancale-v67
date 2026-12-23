@@ -192,6 +192,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
     de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
   },
+  'offres-comparatif': {
+    en: ['The plans, compared line by line', 'Every automation, accounting, AI, side by side.'],
+    es: ['Las ofertas, comparadas línea a línea', 'Cada automatización, la contabilidad, la IA, lado a lado.'],
+    it: ['Le offerte, confrontate riga per riga', 'Ogni automazione, la contabilità, l’IA, fianco a fianco.'],
+    de: ['Die Angebote, Zeile für Zeile verglichen', 'Jede Automatisierung, Buchhaltung, KI, nebeneinander.'],
+  },
   'offres-compta-1999': {
     en: ['The plans, said more clearly', 'Totals, analytics and accounting from €19.99.'],
     es: ['Las ofertas, dichas con más claridad', 'Totales, análisis y contabilidad desde 19,99 €.'],
