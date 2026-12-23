@@ -27,7 +27,10 @@ import { SegmentMessages } from '../messages/SegmentMessages.jsx';   // (21 déc
 // (14 déc., republier-main-cote) UN bouton « Republier », puis le choix extension / à la main. (16 déc.) Chargé à la demande :
 // ses phrases (trois chemins, « Pourquoi ? ») quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const ChoixRepublierParesseux = lazySur(() => import('../agir/ChoixRepublier.jsx'));
+const FeuilleCloudParesseuse = lazySur(() => import('../cloud/FeuilleCloud.jsx'));   // (22 déc., cloud-annonces) « Cloud » : les annonces gardées, « Remettre en vente »
 const ChoixRepublier = (props) => <Suspense fallback={null}><ChoixRepublierParesseux {...props}/></Suspense>;
+const ReponseProposeeParesseuse = lazySur(() => import('../messages/ReponseProposee.jsx'));
+const ReponseProposee = (props) => <Suspense fallback={null}><ReponseProposeeParesseuse {...props}/></Suspense>;
 import { republierDansApp, envoyerSerie, SuitPorte as SuitPorteC, jugerCibles as jugerCiblesC, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
 const BaisseSerieParesseuse = lazySur(() => import('../agir/BaisseSerie.jsx'));
@@ -333,6 +336,7 @@ import { annulationsParCompte } from '../annulationsCompte.js';
 import { etatAncienne } from "../republierGuide.js";   // (15 nov.) « Republier à la main » guidé : l'ancienne encore en ligne ?
 // ⟦→ ecrans/Republier.jsx #1⟧
 // (6 nov., vague 2) Remettre en vente une vente annulée avant l'envoi ; relier l'achat des annonces numérotées.
+import { ventesParAnnonce as ventesParAnnonceCloud } from '../cloud/cloud.js';   // (22 déc., cloud-annonces) ventes et revenues par IDENTITÉ
 import { annuleesChezToi, paireARemettre, fichesAnciennesAnnulees, ligneJournee as ligneAnnuleesJournee, etatRemise, VERDICT_MOTEUR as VERDICT_REMISE } from "../annuleesChezToi.js";
 import { serieSursDabord } from '../relier/serieSurs.js';   // (18 déc., n°8) la série des achats : les sûrs d'abord
 import { fileSansAchat, sansAchatRelie, aRelierJournee, meilleureSuggestion, texteSuggestion, cibleAnnonce } from "../achatsARelier.js";
@@ -419,6 +423,7 @@ import {colisLbcAPoster,lbcColisAPoster,totalColis,colisLbcVendeur} from '../../
 import { pagesDe, formatRetenu, signatureLot, voieOuverture, absentsDuLot } from '../impression/lotSimple.js';
 // ⟦← App.jsx #58⟧
 import BordereauPret from '../impression/BordereauPret.jsx';
+import { avantImpression, aideRectoDue } from '../impression/aideRecto.js';   // (22 déc.) le geste « Recto verso », au premier « Imprimer »
 // ⟦← App.jsx #59⟧
 import { ventesDuBordereauSeul, decisionNumeroVenteEmail, numeroEcritDansArticle, colisVentesEmail, MENTION_SANS_NUM, CLE_IMPRIMES_SANS_NUM, phraseImprimeSansNumero } from '../bordereauVenteEmail.js';
 // ⟦← App.jsx #60⟧
@@ -896,7 +901,9 @@ import { fileDepuisIdentites } from '../reprise/feuilles.js';   // (15 déc., re
 import { useBoiteRecus } from '../mentor/useBoite.js';   // (15 déc., mentor) la boîte e-mail est-elle reliée ? (le reçu d'un achat)
 import { etatRecuAchat } from '../mentor/regle.js';
 import { useAnnulationsPub, annulerVente } from '../ventes/annulationsPub.js';   // (17 déc., lot-annule) « Vente annulée sur Vinted ? »
-import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
+import { couvertureVentesVinted, avecCouverture, aposterPartiel, nomsManqueVinted } from '../colisCouverture.js';
+// (22 déc., train ext 12 — budget de vitesse) « Réponse proposée » chargée quand une conversation s'ouvre (pas au démarrage d'Annonces).
+import { plancherDe } from '../reponseAcheteurApp.js';   // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
 const MentorRecuFicheParesseux = lazySur(() => import('../mentor/RecuAchat.jsx').then((m) => ({ default: m.MentorRecuFiche })));
@@ -2717,6 +2724,11 @@ const ouvrirPdfLot = (pret, { geste = true, titre = '' } = {}) => {
   const f = ios || android ? fichierPdf(pret) : null;
   const voie = voieOuverture({ ios, android, partageFichiers: partagePdfPossible(f), pret: true, geste });
   try {
+    // (22 déc.) Le premier « Imprimer » de l'appareil montre d'abord le geste « Recto verso » (une fois) ; son bouton ouvre
+    // le partage / l'onglet DANS son propre toucher. L'ordinateur : la visionneuse le montre avant sa fenêtre d'impression.
+    if ((voie === 'partage' && typeof navigator.share === 'function') || voie === 'onglet') {
+      if (aideRectoDue()) { avantImpression(() => { try { if (voie === 'onglet') window.open(pret.url, '_blank'); else { const p = navigator.share({ files: [f], title: titre || pret.filename }); if (p && p.catch) p.catch(() => {}); } } catch (_) {} }); return voie; }
+    }
     if (voie === 'partage' && typeof navigator.share === 'function') { const p = navigator.share({ files: [f], title: titre || pret.filename }); if (p && p.catch) p.catch(() => {}); return 'partage'; }
     if (voie === 'onglet') { const w = window.open(pret.url, '_blank'); return w ? 'onglet' : 'bouton'; }
     if (voie === 'visionneuse') { _poserVisionneuse({ url: pret.url, nom: pret.filename || 'bordereaux.pdf', titre: titre || '', auto: true, at: Date.now() }); return 'visionneuse'; }
@@ -7769,6 +7781,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [actionsSelOpen, setActionsSelOpen] = useState(false);
   const [repubDepart, setRepubDepart] = useState(false);
   const [repubMainOuvert, setRepubMainOuvert] = useState(null);
+  // (22 déc., cloud-annonces) La feuille « Cloud » (src/cloud/FeuilleCloud.jsx) : ouverte par `?tab=cloud` / la ligne du menu (vue « cloud »).
+  const [cloudOuvert, setCloudOuvert] = useState(false);
   // (14 déc., republier-main-cote) Les annonces dont « Republier » a été touché : la feuille du choix (extension / à la main).
   const [choixRepub, setChoixRepub] = useState(null);
   // (6 nov.) Plusieurs annonces « à la main » : traitées une par une ({ liste, i }, « paire 2/5 »).
@@ -24637,6 +24651,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const appliquer=()=>{
       // (9 nov., lot AL) « Republier » est une vue d'Annonces : tout chemin vers elle (ancienne entrée du menu, lien, `?tab=republier`) l'ouvre.
       if(only==='annonces' && prendreVue('republier')) setAnnSort('republier');
+      if(only==='annonces' && prendreVue('cloud')) setCloudOuvert(true);   // (22 déc., cloud-annonces)
       if(only==='annonces' && prendreVue('dorment')) { setModeDort('dort'); setAnnSort('sleeping'); }
       // (11 nov., lot quoi-republier) Ma journée « N annonces anciennes et peu vues » ⇒ la vue Republier (la carte en tête).
       if(only==='annonces' && prendreVue('quoirepublier')) setAnnSort('republier');
@@ -25029,6 +25044,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     réponses rapides en puces au-dessus d'une pilule ; sinon une barre fine (la raison est dans le bandeau du haut). */}
                 {/* (5 déc., Messages en deux volets) À l'ordinateur, « Proposer une offre » est une touche de la barre du bas, à côté du champ. */}
                 {!carteOffre && deuxVolets ? faireOffreDuFil() : null}
+                {/* (22 déc., ia-reponses-22dec) La réponse proposée (IA de Chrome sinon modèle, filtrée ; l'envoi reste le champ ci-dessous). */}
+                {openConv.conversation?.allow_reply===false ? null : (()=>{ const itP = openConv.conversation?.transaction?.item_id; const annP = itP!=null ? annonceParId.get(String(itP)) : null;
+                  const pP = annP && annP.price!=null && annP.price!=='' ? Number(annP.price && typeof annP.price==='object' ? annP.price.amount : annP.price) : null;
+                  // (revue du 22 déc.) UN plancher, celui de la garde : prix mini, sinon achat + 10 % (plancherDe) ; les offres DÉJÀ faites
+                  // au fil (les siennes, officielles) : jamais une offre plus haute ; le drapeau lot de la transaction.
+                  const plP = itP!=null ? plancherDe(numeros[String(itP)]||{}, buyByNum) : null;
+                  const dejaP = (openConv.messages||[]).filter((m)=>m && m.kind==='offer' && m.offre && m.offre.sens==='envoyee' && Number(m.offre.montant) > 0).map((m)=>Math.round(Number(m.offre.montant)*100));
+                  const filP = (openConv.messages||[]).filter((m)=>m && m.kind!=='event' && m.kind!=='offer').map((m)=>({ deMoi: !!m.mine, texte: String(m.body||'') }));
+                  return <ReponseProposee conv={String(openConv.convId||'')} uid={String(openConv.acc?.vinted_user_id||'')} messages={filP} pseudo={openConv.header?.login||''}
+                    article={{ titre: (annP && annP.title) || openConv.conversation?.transaction?.item_title || '', taille: (annP && (annP.size || annP.size_title)) || '', etat: (annP && (typeof annP.status==='string' ? annP.status : '')) || '', description: (annP && typeof annP.description==='string' ? annP.description : '') || '', prix: isFinite(pP)&&pP>0 ? pP : null, photos: annP && Array.isArray(annP.photos) ? annP.photos.length : null }}
+                    enLigne={itP!=null && (listings.items||[]).some((x)=>x && String(x.id)===String(itP))} plancherC={plP} dejaC={dejaP}
+                    tx={String(openConv.conversation?.transaction?.id||'')} item={itP!=null ? String(itP) : ''} lot={openConv.conversation?.transaction?.is_bundle===true}
+                    load={load} save={save} owner={(AUTH.user && AUTH.user.id) || ''} entetes={enTeteSession}/>; })()}
                 <div className="vrm-chat-foot-ext" data-vinted-repondre="app">{openConv.conversation?.allow_reply===false ? null : <ComposerReponse site="vinted" compte={String(openConv.acc?.vinted_user_id||'')} conv={String(openConv.convId||'')} decrit={idBandeau('vinted',openConv.convId)} lien={`https://www.vinted.fr/inbox/${openConv.convId}`} dejaDansFil={(t)=>(openConv.messages||[]).some((m)=>m&&m.mine&&String(m.body||'').trim()===String(t).trim())}
                   puces={(()=>{ const itR = openConv.conversation?.transaction?.item_id; const annR = itR!=null ? annonceParId.get(String(itR)) : null;
                   const pR = annR && annR.price!=null && annR.price!=='' ? Number(annR.price) : null;
@@ -36304,6 +36332,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           envoyer={(mode, plans, options)=>republierDansApp(ch.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), null, mode==='vite' || mode==='horsligne' ? mode : '', plans || null, options || null)}   /* (18 déc., republier-choix) tout de suite · brouillon puis en ligne · laisser en brouillon */
           onRefus={(r)=>{ setChoixRepub(null); toast(texteRaisonAgir(r && r.verdict) || tr('rs.raison.pasParti')); }}
           onMain={()=>{ setChoixRepub(null); lancerActionSel('main', ch); }}/>;
+      })()}
+      {/* (22 déc., cloud-annonces) « Cloud » : les faits de CET écran par IDENTITÉ (src/cloud/cloud.js) — présentes = la lecture
+         complète d'Annonces (`annoncesPresentes` : en ligne, masquées, à confirmer ; pas lue en entier ⇒ null, « — »), ventes prouvées
+         (`identiteAnnonce`), revenues prouvées (annulée avant l'envoi, retour revenu). « À la main » = « Republier à la main » depuis le coffre. */}
+      {only==='annonces' && cloudOuvert && (()=>{
+        const lu = Array.isArray(listings.items) && !listings.loading && !listings.incomplet && !listings.error;
+        const revenus = new Set(((retoursSuivis && Array.isArray(retoursSuivis.remises)) ? retoursSuivis.remises : []).filter((l)=>l && l.plateforme==='vinted' && l.itemId).map((l)=>String(l.itemId)));
+        const ventesC = Array.isArray(sales.items) ? ventesParAnnonceCloud(sales.items, { identite: identiteAnnonce,
+          vendue: (o) => String(o.status || '').trim() !== '' && classifyOrderStatus(o.status) !== 'cancelled' && String(o.transaction_user_status || '') !== 'failed',
+          revenue: (o) => o.transaction_id != null && txnAnnuleeAvantEnvoi(o.transaction_id) === true, revenus }) : new Map();
+        return <Suspense fallback={null}><FeuilleCloudParesseuse ouverte onFermer={()=>setCloudOuvert(false)} lireTout={lireTout} askConfirm={askConfirm} euros={fmt}
+          nomCompte={(uid)=>{ const a=(accounts||[]).find(x=>String(x.vinted_user_id)===String(uid)); return a ? accNameOf(a) : ''; }}
+          presentes={lu && Array.isArray(sales.items) ? presentesAnnonceIds : null} ventes={ventesC} numeroDe={(id)=>((numeros[id]||{}).numero||'')}
+          ecarte={(uid)=>!!acctOff(uid)}
+          onMain={(l)=>{ setCloudOuvert(false); const p = paireARemettre({ item:String(l.id), uid:String(l.compte), num:String(l.num||''), titre:l.titre||'', prix:l.prix, photo:l.photo||'', domain:'www.vinted.fr', tx:'', archive: !!l.num && !numeroReprenable(l.num), sansNum: !l.num }, { reprenable: numeroReprenable }); if (p) setRepubMainOuvert(p); }}/></Suspense>;
       })()}
       {repubMainOuvert && (()=>{
         const p = repubMainOuvert; const s = repubMainEff[String(p.ancienId||p.id)] || null;

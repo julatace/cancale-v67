@@ -26,6 +26,16 @@ export function FondPropre({ reglage, onChange }) {
             <span>{tr('se.preset.' + k)}</span>
           </button>))}
       </div> : null}
+      <div className="se-ligne se-format">
+        <span className="se-ligne-txt"><b>{tr('se.format')}</b><small>{tr('se.formatSous')}</small></span>
+        <span className="se-formats" role="radiogroup" aria-label={tr('se.format')}>
+          {['4:5', '1:1'].map((f) => (
+            <button key={f} type="button" role="radio" aria-checked={reglage.format === f} className={'se-format-choix' + (reglage.format === f ? ' is-choisi' : '')} onClick={() => poser({ format: f })} data-se-format={f}>
+              <span className="se-format-cadre" aria-hidden="true" style={{ aspectRatio: f === '1:1' ? '1 / 1' : '4 / 5' }}/>
+              <span>{tr('se.format.' + (f === '1:1' ? 'carre' : 'portrait'))}</span>
+            </button>))}
+        </span>
+      </div>
     </div>
   );
 }

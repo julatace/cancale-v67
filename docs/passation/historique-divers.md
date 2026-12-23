@@ -4168,6 +4168,26 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **22 déc. · « Mon mois avec VRM » partageable (Mes chiffres, sans pseudo, montants au choix) + « Tout en pause » (mode vacances, une ligne partout, eBay s'abstient) + import .json** · `2026-12-22-bilan-vacances.md` · geste : aucun.
 - **22 déc. · Accessibilité : filet commun du mouvement réduit** (`src/design/accessibilite.css`, couche `vrm-mouvement`, la 1re) ; banc `accessibilite` R/T, E sur Stock, Messages, 1512 sombre · `2026-12-22-accessibilite.md` · geste : aucun.
 - **22 déc. · Hors ligne : le badge dit l'heure (« Hors ligne · données de 14:32 ») ; borne du réchauffage du service worker 800 → 2 000 (830 morceaux : Aujourd'hui sans réseau tombait sur « Mettre à jour VRM »)** · `2026-12-22-hors-ligne.md` · banc `hors-ligne-ecrans` · geste : aucun.
+
+<!-- déplacé tel quel de CLAUDE.md §9 le 22 déc. (robot-ia), pour rester sous 60 Ko -->
+### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 21 déc. 2026, ext-offres)
+- **21 déc. · Offres finales : Gratuit / Extension 10 € / Tout VRM 20 €** (plus de 15 €) : source `api/_lib/plan-offres.js`, comptes Vinted 1/5/illimité et Kops tenus par le serveur (migration 064), CRM eBay fermé hors Tout VRM, CGV 2026-12-21 · `2026-12-21-offres-finales.md`, `audit-offres-finales` · geste : 063 puis 064, 4 prix Stripe.
+
+### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 22 déc. 2026, train app 4)
+- **21 déc. · Robot de l'app = rendu de l'extension** (« moins beau dans l'application ») : ombre portée, yeux qui clignent ; sur fond sombre, la tête noire sur une pastille claire au lieu du contour flou (`src/robot/robot.css`, `src/mentor/conseiller.css`) ; extension inchangée · branche `claude/robot-unique-21dec` · geste : aucun.
+- **21 déc. · « Nouveau » : tout ce qui est capté (extension, e-mails) en surbrillance tant qu'il n'est pas VU** (≥ 1 s à l'écran ou ouvert ; registre synchronisé `vrm_captes_vus`, `src/vu/`) · `2026-12-21-nouveautes-surbrillance.md` · geste : aucun.
+
+### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 22 déc. 2026, train app 4, taille < 60 000 octets)
+- **21 déc. · Revue sécurité/conformité (10 contrôles) : politique sans Photoroom, IA « dans le navigateur » déclarée** · `2026-12-21-securite-conformite.md` · geste : Advisor Supabase, téléphone + médiateur des mentions.
+### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 21 déc. 2026, ext-offres)
+- **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
+
+### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 22 déc. 2026, train app 4)
+- **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
+
+### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 22 déc. 2026, train app 4, taille < 60 000 octets)
+- **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
+- **21 déc. · Train ext 8 (ext. 5.747.0)** : #2386 onglet Achats + #2389 vente ↔ achat Kops, une version · geste : installer 5.747.0.
 ### Ligne de §9 déplacée telle quelle (21 déc., CLAUDE.md sous 60 Ko)
 - **21 déc. · Trains 5 et 6 (ext. 5.733.0 puis 5.742.0)** : 21 lots (#2331 à #2365), une version par train, 5.725 à 5.741 jamais servies ; lignes de chaque lot : `historique-divers.md` (« train 5 », « train 6 ») · `2026-12-20-suite-trains.md` · geste : installer la 5.743.0.
 ### Ligne de §9 déplacée telle quelle de CLAUDE.md (22 déc., train ext 9, taille)
@@ -4176,7 +4196,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Lignes de §9 déplacées telles quelles de CLAUDE.md (22 déc., train ext 9, taille)
 - **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
 - **21 déc. · Panneau : onglet « Achats » (ext. 5.747.0, `ongletachats`, train 8)** : achats de tous ses comptes comme Messages, lecture honnête, Kops à 20 € seul (`kopsDansOffre`) par identité ; bandeau « Autorise… » retiré · `2026-12-21-ext-onglet-achats.md` · geste : installer 5.744.
-- **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
 ### Lignes de CLAUDE.md §9 déplacées telles quelles le 22 déc. (taille, fusion de main)
 - **21 déc. · Train ext 8 (ext. 5.747.0)** : #2386 onglet Achats + #2389 vente ↔ achat Kops, une version · geste : installer 5.747.0.
 - **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
@@ -4204,9 +4223,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **21 déc. · Trains 5 et 6 (ext. 5.733.0 puis 5.742.0)** : 21 lots (#2331 à #2365), une version par train, 5.725 à 5.741 jamais servies ; lignes de chaque lot : `historique-divers.md` (« train 5 », « train 6 ») · `2026-12-20-suite-trains.md` · geste : installer la 5.743.0.
 - **21 déc. · Train 7 (ext. 5.743.0)** : #2369 accès, règle serveur unique (063 corrigée avant application), aperçu du rendu caché · `2026-12-20-offres-10-15-20.md` · geste : appliquer la 063 puis la requête de vérification ; #2371 Kops capté en entier (`kopstout`) ; #2375 Republier Leboncoin avec SES photos ; #2333 (suite) un n° de suivi = une carte, anneau du délai comme Kops ; #2370 codes hors ligne « dans tous les cas » ; lignes : `historique-divers.md` (« train 7 »).
 <!-- Déplacée telle quelle de CLAUDE.md §9 le 22 déc. (train ext 10) -->
-- **21 déc. · « 1 oui » : un compte Gratuit (et Extension) GARDE l'enregistrement de ses nouvelles ventes Vinted** — refusées par la base (abonnement exigé), la liste des ventes et le détail VENDEUR passent par la route `lignes-geste` ; achats, `main` toujours refusés · `api/_lib/lignes-geste.js`, `audit-lignes-geste` G6/G7 · geste : aucun.
 ### Déplacé de CLAUDE.md §9 le 21 déc. (premier lancement, taille), tel quel
-- **21 déc. · Offres finales : Gratuit / Extension 10 € / Tout VRM 20 €** (plus de 15 €) : source `api/_lib/plan-offres.js`, comptes Vinted 1/5/illimité et Kops tenus par le serveur (migration 064), CRM eBay fermé hors Tout VRM, CGV 2026-12-21 · `2026-12-21-offres-finales.md`, `audit-offres-finales` · geste : 063 puis 064, 4 prix Stripe.
 
 ### Déplacé de CLAUDE.md §9 le 21 déc. nuit (premier lancement, taille), tel quel
 - **21 déc. soir · Offres : Leboncoin/Vestiaire/eBay et filigrane = Tout VRM seul, tampon à son N° ou au titre à 10 €, « Choisis ton offre » à la VTools** · `2026-12-21-offres-finales.md` · geste : décider 063/064 (rien d'appliqué).
@@ -4229,20 +4246,16 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **21 déc. · Extension pour toutes les offres (5.754.0, `offresplan`, train ext 9)** : SON offre et ce qui reste (pas su ⇒ —), quota refusé entier, offres à la VTools ; « plus en ligne » seulement prouvée ; Messages en bulles ; robot : bordereau capté dit une fois · `2026-12-21-ext-offres.md` · geste : ext. 5.754.
 - **21 déc. · Aperçu tout flou** (§3) : rien de lisible sans l'app complète · `2026-12-21-apercu-tout-flou.md` · geste : aucun.
 - **21 déc. · « Ton colis a été livré » (Vinted) n'est plus une arrivée** (sa décision : pas de transporteur, les vrais e-mails ont le code) : gardé « connu, sans action », aucune ligne de suivi ni carte · `historique-colis-retraits.md` (fin) · geste : aucun.
-- **21 déc. · Train ext 8 (ext. 5.747.0)** : #2386 onglet Achats + #2389 vente ↔ achat Kops, une version · geste : installer 5.747.0.
-- **21 déc. · Relier une vente à un achat Kops (ext. 5.747.0, `achatsliens`, train 8)** : achats Kops dans « Relier » (offre à 20 €, sinon cachés et dit), une rangée si reliés dans l'onglet Achats, prix = montant LU, saisie gardée, « Acheté via Kops » · `2026-12-21-vente-achat-kops.md` · geste : installer 5.745.
 
 <!-- déplacé tel quel de CLAUDE.md §9 le 22 déc. (publication-programmee : CLAUDE.md sous 60 Ko) -->
 - **21 déc. · Publier refait, guidé et suivi en direct (ext. 5.750.0, `publierfrise`)** : Nouvel article en 8 étapes, prix tiré de SES articles (⚠️ à confirmer, §3), Publier en 4 étapes, vraie catégorie · `docs/passation/2026-12-21-publier-refonte.md` · geste : extension.
 
+### Déplacé de CLAUDE.md §9 le 22 déc. (tel quel)
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, train ext 11)
 - **22 déc. · Publication programmée** (série → « Programmer » : jour, plage, espacement au hasard ou fixe ; file : annuler, maintenant, continuer) ; ext. 5.761 `publierprog` · `2026-12-22-publication-programmee.md` · geste : extension du train.
 ### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 22 déc. 2026, train app 4)
-- **21 déc. · Robot de l'app = rendu de l'extension** (« moins beau dans l'application ») : ombre portée, yeux qui clignent ; sur fond sombre, la tête noire sur une pastille claire au lieu du contour flou (`src/robot/robot.css`, `src/mentor/conseiller.css`) ; extension inchangée · branche `claude/robot-unique-21dec` · geste : aucun.
-- **21 déc. · « Nouveau » : tout ce qui est capté (extension, e-mails) en surbrillance tant qu'il n'est pas VU** (≥ 1 s à l'écran ou ouvert ; registre synchronisé `vrm_captes_vus`, `src/vu/`) · `2026-12-21-nouveautes-surbrillance.md` · geste : aucun.
 
 ### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 22 déc. 2026, train app 4, taille < 60 000 octets)
-- **21 déc. · Revue sécurité/conformité (10 contrôles) : politique sans Photoroom, IA « dans le navigateur » déclarée** · `2026-12-21-securite-conformite.md` · geste : Advisor Supabase, téléphone + médiateur des mentions.
 
 ### Ligne de §9 déplacée telle quelle de CLAUDE.md le 22 déc. (train app 5, taille < 60 000 octets)
 - **21 déc. · À retirer = seulement les colis à NUMÉRO (suivi, ou code + transaction) ; fini, retiré, retourné ou délai passé ⇒ sorti ; plus de « à vérifier » (remplace §5 « colis douteux »)** ; bordereau capté : « moment 8 » dans À envoyer · `2026-12-21-retraits.md` · geste : aucun.
@@ -4319,3 +4332,72 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, compta allégée, taille)
 - **22 déc. · « Mes automatismes » dans Mes chiffres** (7/30/90 j, par compte : republication, messages aux favoris, offres du moteur, baisses par règle, IA en point d'entrée ; lien geste → vente par identité seulement, chaque nombre = sa liste) · `docs/passation/2026-12-22-stats-automatismes.md` · geste : aucun.
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, ia-en-ligne : CLAUDE.md sous 60 Ko)
+
+
+## Lignes de §9 déplacées le 22 déc. (annonce autonome)
+
+- **22 déc. · Annonce Vinted complète** (titre au format, description fidèle, catalogue, mots-clés vrais sans « # », marque peu sûre demandée, prix jamais posé, photos redressées/recadrées 4:5, « Publier à la main » pas à pas, « dès que l'ordinateur est connecté » sur la file existante, « passe sur Chrome » une fois, point d'entrée du pack IA) · `docs/passation/2026-12-22-annonce-complete.md` · geste : aucun (branche `claude/annonce-complete-22dec`, pas fusionnée).
+- **22 déc. · Catégorie PROPOSÉE sur chaque site jusqu'à la feuille (+ marque/taille/état)** : IA du navigateur, sinon règles ; un toucher valide · `2026-12-22-ia-categories.md` · geste : aucun.
+
+### Lignes de « État actuel » déplacées de CLAUDE.md le 22 déc. (taille < 60 Ko), telles quelles
+
+### Extension servie — 5.761 (déplacé de CLAUDE.md §9 le 22 déc., train ext 12, tel quel)
+**Extension servie : 5.761.0** (22 déc., train ext 11 : 5.761 = 5.747 + publier suivi en direct (`publierfrise`), l'offre dans le panneau (`offresplan`), V-Tools et Souk (`soukcapte`, `tiersoffre`), relance d'offre acceptée (`relanceacceptee`), retours Kops (`kopsretours`), bordereau accepté pour toute offre, vigie « Vinted a changé ? », aucun choix de chemin de republication ; 5.748 à 5.760 jamais servies ; 5.747 et avant : `historique-divers.md`, « Extension servie — 5.760 »).
+
+### Installer l’extension — 5.761 (déplacé de CLAUDE.md §9 le 22 déc., train ext 12, tel quel)
+- Installer l’extension **5.761.0** (22 déc., train ext 11 : publier suivi en direct, l'offre dans le panneau, V-Tools et Souk avec Tout VRM, relance d'offre acceptée, retours Kops ; avant : `historique-divers.md`, « Installer l’extension — 5.743 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, train ext 12 : fusion du train ext 11, taille < 60 000 octets)
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, train ext 13, taille < 60 000 octets)
+- **22 déc. · IA en ligne** : Tout VRM 25 annonces + 500 réponses/mois, **Illimité 25 €** (nouveau plan `illimite`, plafond caché 2 000/20 000) ; route `api/ai.js?mode=en-ligne`, migration 067 PAS appliquée · `2026-12-22-ia-en-ligne.md` · geste : clé Google, 067, prix Stripe (train ext 11 : `historique-divers.md`, fin).
+
+### Extension servie — 5.762 (déplacé de CLAUDE.md §9 le 22 déc., train ext 13, tel quel)
+**Extension servie : 5.762.0** (22 déc., train ext 12 : 5.762 = 5.761 + Illimité = Tout VRM (`planTout`), `reponsesia`, `remiseenvente` ; 5.761 et avant : `historique-divers.md`, « Extension servie — 5.761 »).
+
+### Installer l’extension — 5.762 (déplacé de CLAUDE.md §9 le 22 déc., train ext 13, tel quel)
+- Installer l’extension **5.762.0** (22 déc., train ext 12 : répondre aux acheteurs (en ESSAI), « Remettre en vente » du Cloud, Illimité reconnu ; avant : `historique-divers.md`, « Installer l’extension — 5.761 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, ia-en-ligne : CLAUDE.md sous 60 Ko)
+
+
+## Lignes de §9 déplacées le 22 déc. (annonce autonome)
+
+
+### Lignes de « État actuel » déplacées de CLAUDE.md le 22 déc. (taille < 60 Ko), telles quelles
+
+- **22 déc. · L’IA répond aux acheteurs** (Automatismes, par compte ; allumé = elle agit, l’essai est facultatif ; un plancher, celui de la garde ; contexte + « je vérifie » ; mémoire par vendeur cloisonnée) · `2026-12-22-ia-reponses.md` · geste : installer le train ext ≥ 5.762.
+- **22 déc. · Annonce autonome** (une porte IA, double lecture, défauts « Garder », dictée) ; **prix de départ proposé par la règle sur ventes comparables, jamais inventé** · `2026-12-22-annonce-complete.md` · geste : aucun.
+- **22 déc. · E-mails : lecture de secours par l'IA en ligne** (règles d'abord, valeur écrite telle quelle sinon rejetée, « lu par l'IA · à vérifier », jamais le vendeur ; 15/jour/vendeur, 400 en tout ; Administration « E-mails à mieux lire », `scripts/emails-gabarits.cjs`) **et cohérence par règles** (dite une fois, rien corrigé) · `2026-12-22-emails-ia.md` · geste : `IA_EN_LIGNE_CLE` (celle de l'IA en ligne).
+
+### Ligne de « État actuel » déplacée telle quelle de CLAUDE.md (22 déc. soir, place pour « Prix proposé, publier seul »)
+### Ligne de « État actuel » déplacée telle quelle de CLAUDE.md (22 déc. soir, fusion robot-ia + ia-qualite)
+
+### Lignes de « État actuel » déplacées telles quelles de CLAUDE.md (23 déc., place pour « Intégration IA »)
+### Ligne de §9 (déplacé de CLAUDE.md §9 le 22 déc., train ext 14, tel quel)
+- **22 déc. · Répondre aux acheteurs (IA de Chrome, en ESSAI) et Cloud d'annonces (« Remettre en vente »)** · `2026-12-22-ia-reponses.md`, `2026-12-22-cloud-annonces.md` ; train ext 12 : consignes en anglais, mots en 5 langues `src/i18n/reponsesAcheteurLangues.js` · geste : installer la 5.762.0.
+
+### Extension servie — 5.763 (déplacé de CLAUDE.md §9 le 22 déc., train ext 14, tel quel)
+**Extension servie : 5.763.0** (22 déc., train ext 13 : 5.763 = 5.762 + une seule face (panneau) ; 5.762 et avant : `historique-divers.md`, « Extension servie — 5.762 »).
+
+### Installer l’extension — 5.763 (déplacé de CLAUDE.md §9 le 22 déc., train ext 14, tel quel)
+- Installer l’extension **5.763.0** (22 déc., train ext 13 : bordereaux du panneau sur une seule face ; IA seulement avec Tout VRM ; avant : `historique-divers.md`, « Installer l’extension — 5.762 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, train ext 14, taille < 60 000 octets)
+- **22 déc. · Banc qualité de l’IA** : 60 cas inventés, vraies fonctions, juste/faux/dangereux, coût, 2 modèles, à blanc en CI ; page IA de Chrome · `2026-12-22-ia-qualite.md` · geste : lancer `lancer.cjs` avec la clé.
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 22 déc. 2026, train ext 14 : fusion de main, taille < 60 000 octets)
+- **22 déc. · Recto-verso : chaque PDF imprimé demande une seule face (Chrome le lit, mesuré dans Chromium) ; le panneau de l'extension, l'original Vestiaire et le lien d'aide la perdaient ; le geste « Recto verso » montré UNE fois au 1er « Imprimer »** · `historique-colis-retraits.md` (22 déc.) · train ext 13 (ext. 5.763.0) · geste : installer 5.763.0.
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, train ext 14 : fusion de main, taille < 60 000 octets)
+
+### Lignes de « État actuel » déplacées telles quelles de CLAUDE.md (23 déc., intégration IA : fusion du train ext 14, taille)
+- **22 déc. · Lecture déclenchée par l'événement (porte-monnaie, bordereau, code de retrait) + filet de la moisson 2–3 h (−43 % de requêtes) ; réponses aux acheteurs autonomes ; hors Tout VRM aucune IA** ; recto-verso : `historique-divers.md` · `2026-12-22-extension-verifiee.md`, `2026-12-22-ia-reponses.md` · train ext 14 (ext. 5.764.0) · geste : installer 5.764.0.
+- **22 déc. · Créateurs : 20 %, accès offert, suivi, code 60 j avec accord** · `2026-12-22-partenaires-createurs.md` · geste : 069, Connect.
+- **22 déc. · Achats de chaque plateforme : filtres en tuiles (période, montant, relié), logo du site, relier depuis l’achat ; « Seulement Kops » retiré, Kops = tuile des sources** · `2026-12-22-achats-plateformes.md` · geste : trancher la porte d’offre demandée (contredit le 21 déc.).
+
+### Lignes de CLAUDE.md §9 déplacées telles quelles le 23 déc. (train app 6, intégration IA, taille)
+- **23 déc. · Stock et E-mails ne téléchargent plus Comptabilite (lien `?tab=` sans Ma journée d'abord) : 2 461 ⇒ 2 027 Ko et 2 387 ⇒ 1 938 Ko en mesure juste ; aucun import statique de Comptabilite hors de lui (rien à déplacer)** · `2026-12-23-compta-allegee.md` · `audit-compta-a-part` · geste : aucun.
+- **23 déc. · Intégration IA (`claude/ia-integration-23dec`)** : une règle `iaPermise` ; ancien Solo = IA du navigateur seule ; IA en ligne fermée sans PRÊT ; secours e-mails éteint (`EMAIL_IA_SECOURS`) ; consignes dans `src/ia/consignes*.js` · `2026-12-23-ia-integration.md` · geste : aucun.

@@ -85,7 +85,10 @@ export function reglageSerie(x) {
   const r = x && typeof x === 'object' ? x : {};
   const preset = PRESETS[r.preset] ? r.preset : PRESET_DEFAUT;
   const fond = FONDS_SERIE[r.fond] ? r.fond : PRESETS[preset].fond;
-  return { fondPropre: r.fondPropre === true, preset, fond };
+  // (22 déc., annonce-complete) le FORMAT (4:5 par défaut, ou carré ; l'ancien 3:4 reste lisible), redressé et recadré sur
+  // l'article (allumés par défaut, src/serie/cadrage.js) — aucun ne touche à l'article lui-même.
+  const format = ['4:5', '1:1', '3:4'].includes(r.format) ? r.format : '4:5';
+  return { fondPropre: r.fondPropre === true, preset, fond, format, redresser: r.redresser !== false, recadrer: r.recadrer !== false };
 }
 
 // Un générateur à graine (le même fond pour toute la série, rien d'aléatoire d'une photo à l'autre).

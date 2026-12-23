@@ -71,6 +71,8 @@ const USAGES = {
   contextMenus: /chrome\.contextMenus\.(create|onClicked)/,
   power: /\.requestKeepAwake\(/,
   notifications: /chrome\.notifications\.create\(/,
+  // (5.764, 22 déc.) le modèle de langue intégré à Chrome quand le service worker n'a pas `LanguageModel` (ia-hors-ecran.html).
+  offscreen: /chrome\.offscreen\.createDocument\(/,
 };
 // Un hôte ⇒ un nom de domaine que le code ou le manifeste (scripts de contenu) vise vraiment.
 const domaineDe = (motif) => String(motif).replace(/^https:\/\/(\*\.)?/, '').replace(/\/.*$/, '');

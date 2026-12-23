@@ -107,7 +107,11 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
       for (const par of ['', 'panneau', 'file']) {
         for (const b of autres) { const v = P.peutAgir(F, { site, compte: b, geste: g, par }); if (v.ok) bLibre.push(`${site}/${b}/${g}/${par}`); }
         const va = P.peutAgir(F, { site, compte: a, geste: g, par });
-        const attendu = par === 'file' ? !!GESTES[site][g].dist : true;
+        // (22 déc., cloud-annonces) Un geste `capExigee` dont la capacité n'est pas encore dans la table : JAMAIS promis (« retard »),
+        //    même au compte connecté — il ne retombe pas sur la version servie (src/agir/peutAgir.js).
+        const enAttenteCap = !!GESTES[site][g].capExigee && !CAPS[GESTES[site][g].cap];
+        const attendu = enAttenteCap ? false : par === 'file' ? !!GESTES[site][g].dist : true;
+        if (enAttenteCap && va.raison !== 'retard') aBloque.push(`${site}/${g}/${par}:capExigee-${va.raison || 'ok'}`);
         if (va.ok !== attendu) aBloque.push(`${site}/${g}/${par}:${va.raison || 'ok'}`);
       }
     }

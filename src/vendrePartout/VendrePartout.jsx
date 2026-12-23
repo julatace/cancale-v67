@@ -139,7 +139,7 @@ export default function VendrePartout({ M, source, sur = {}, ebayBrouillon = nul
       ) : null}
       {/* « Site par site » : une rangée qui OUVRE l'ancien parcours (chevron), pas un titre sans rien dessous. */}
       {onUneAUne && !issue ? <Groupe><Rangee titre={tr('vp.uneAUne')} fin="chevron" onClick={onUneAUne} attrs={{ 'data-vp-une': '' }}/></Groupe> : null}
-      {ouvert && fiche ? <FeuilleSite M={M} site={ouvert} s={(fiche.sites && fiche.sites[ouvert]) || null} onChanger={(p) => changerSite(ouvert, p)} onFermer={() => setOuvert('')}/> : null}
+      {ouvert && fiche ? <FeuilleSite M={M} article={{ titre: fiche.titre, marque: fiche.marque, modele: fiche.modele, description: fiche.description, taille: fiche.taille, etat: fiche.etat, photo: (fiche.photosOrigine && fiche.photosOrigine[0]) || '' }} site={ouvert} s={(fiche.sites && fiche.sites[ouvert]) || null} onChanger={(p) => changerSite(ouvert, p)} onFermer={() => setOuvert('')}/> : null}
     </Feuille>
   );
 }

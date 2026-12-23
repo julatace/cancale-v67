@@ -12,10 +12,12 @@
 //  l'automatisme des offres aux favoris (`claude/ia-reponses-22dec`) est allumé, par lui, avec cette même règle.
 //  Module PUR. Exécuté par scripts/audit-ia-cinq-idees.cjs.
 // ══════════════════════════════════════════════════════════════════════════════
+import { consigneLot as consigneLotTexte } from '../ia/consignesModele.js';
 import { lrOffreLot, lrReglageLot } from '../lotRelance.js';
 
 const str = (v) => String(v == null ? '' : v).trim();
-export const MODELE_LOT = 'Bonjour {pseudo}, tu aimes {n} de mes articles : je te les laisse en lot à {prix}. Dis-moi si ça te va !';
+import { MODELE_LOT } from '../ia/consignesMessages.js';
+export { MODELE_LOT };
 
 // `favoris` : [{ compte, receiver, pseudo, itemId, prix, mini, achat, enVente, titre, photo, at }] ;
 // `reglage` : la section `lotFavoris` ({ taux }) — absente ⇒ la remise par défaut de la règle.
@@ -72,10 +74,7 @@ export function messageLot(lot, { texteIA = '', modele = '' } = {}) {
   return { texte: t, de: modele && t === remplir(modele) ? 'modele' : 'vrm' };
 }
 // La consigne de l'IA de Chrome pour le message (la garde juge la sortie).
-export function consigneLot(lot) {
-  return ['Écris un message court et poli (2 phrases) à ' + (lot.pseudo || 'un acheteur') + ' qui aime ' + lot.n + ' articles d’un vendeur Vinted.',
-    'Propose-lui le lot à ' + euros(lot.prix) + ' exactement ; n’écris aucun autre montant, aucune promesse de livraison.'].join('\n');
-}
+export const consigneLot = (lot) => consigneLotTexte(lot, euros);
 // L'offre qui part avec le message : le MÊME montant (centimes ⇒ euros), jamais un autre.
 export const offreDuLot = (lot) => (lot && Number.isInteger(lot.prix) ? { compte: lot.compte, receiver: lot.receiver, items: lot.items.map((i) => i.itemId), prix: lot.prix / 100 } : null);
 

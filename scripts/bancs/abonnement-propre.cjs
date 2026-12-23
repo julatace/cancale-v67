@@ -180,8 +180,8 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
     if (!SEUL || SEUL === 'forfait') {
       console.log('\n── Choisis ton offre');
       const an = (px) => ({ ouvert: true, texte: px.texte, moisOfferts: PX.MOIS_OFFERTS });
-      const ouvertes = { ...base, essaiDispo: true, lancement: null, offres: { extension: { ouvert: true, annuel: an(PX.EXTENSION_AN) }, pro: { ouvert: true, annuel: an(PX.PRO_AN) } } };
-      const fermees = { ...base, essaiDispo: true, offres: { extension: { ouvert: false }, pro: { ouvert: false } } };
+      const ouvertes = { ...base, essaiDispo: true, lancement: null, offres: { extension: { ouvert: true, annuel: an(PX.EXTENSION_AN) }, pro: { ouvert: true, annuel: an(PX.PRO_AN) }, illimite: { ouvert: true, annuel: an(PX.ILLIMITE_AN) } } };
+      const fermees = { ...base, essaiDispo: true, offres: { extension: { ouvert: false }, pro: { ouvert: false }, illimite: { ouvert: false } } };
       const lire = (pg) => pg.evaluate(() => {
         const z = document.querySelector('[data-offres-vtools]'); if (!z) return null;
         const cartes = [...z.querySelectorAll('[data-offre]')].map((c) => ({ k: c.getAttribute('data-offre'), r: c.getBoundingClientRect(), ch: c.hasAttribute('data-offre-choisie') }));
@@ -214,7 +214,7 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, nom + '.p
           await ctx.close();
         });
       }
-      for (const sombre of [false, true]) for (const cle of ['gratuit', 'extension', 'pro']) {
+      for (const sombre of [false, true]) for (const cle of ['gratuit', 'extension', 'pro', 'illimite']) {   // (22 déc.) + Illimité
         await essaie(`forfait 390 ${cle} ${sombre}`, async () => {
           const { ctx, pg } = await ouvrir(nav, { abo: ouvertes, largeur: 390, sombre });
           await pg.waitForSelector('[data-offres-vtools]', { timeout: 10000 }).catch(() => {});

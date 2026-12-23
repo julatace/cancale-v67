@@ -430,7 +430,7 @@ export default function Accueil({ onEntrer }) {
                   qu'elles comprennent : tr('offres.*') ; les nombres et les montants : api/_lib/plan-offres.js (src/abonnement/offresInclus.js) ;
                   audit-offres-finales et le banc accueil les comparent aux CGV et au serveur. Rayon 12, aucune pastille. */}
               {OFFRES_VENDUES.map((cle) => {
-                const prix = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : null;   // (22 déc.) + 25 €
+                const prix = cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : null;   // (22 déc.) Illimité AU prix de la source (il s'affichait « 0 € »)
                 return (
                   <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix || '0'}>
                     {cle === 'pro' ? <span className="vf-reco" data-plus-choisi="">{tr('offres.recommande')}</span> : null}

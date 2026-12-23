@@ -79,6 +79,7 @@ import { configurationRappel } from './_lib/rappel-prelevement.js';   // (16 nov
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
 import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
+import { octetsUneFace } from '../src/impression/uneFace.js';   // (22 déc.) le bordereau du lien d'aide : une seule face
 import { concordanceVitrineMemo } from './_lib/vitrine-acces.js';   // (18 déc.) la vitrine (ACCES_OFFERT) = la base (abonnement_obligatoire)
 import { lirePhoto } from './_lib/photos.js';
 import { routeSuperPdp } from './_lib/superpdp.js';
@@ -123,6 +124,7 @@ import { routePilotage, lireTout as lireToutPilotage } from './_lib/pilotage.js'
 import { recevoirUsage, routeUsageAdmin, effacerUsage } from './_lib/usage-pilotage.js';   // (18 déc., lot pilotage-admin) la mesure d'usage
 import { routeAdmin } from './_lib/admin-comptes.js';
 import { routeTableauAdmin, FONCTIONS_API } from './_lib/admin-tableau.js';
+import { routeEmailsIaAdmin } from './_lib/admin-emails-ia.js';   // (22 déc., lot emails-ia) « E-mails à mieux lire » : les gabarits de l'IA de secours, propriétaire seul
 import { routeVintedAdmin } from './_lib/admin-vinted.js';   // (22 déc.) « Vinted a changé ? » : les écarts vus par les extensions, propriétaire seul   // (7 déc.) Administration lot 3 : « tout ce qui se passe »
 import { routeTechniqueAdmin } from './_lib/admin-technique.js';   // (19 déc.) « Technique et statistiques » : base, services, comptes, produit, limites
 import { routeStatsAdmin } from './_lib/admin-stats.js';   // (22 déc., lot admin-stats) Statistiques : ventes anonymes, retours, visites, départs, place
@@ -1172,7 +1174,7 @@ async function abonnement(req, res) {
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
 // 19 décembre (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € = une plateforme, tous ses comptes ; Pro 25,00 € =
 //   toutes les plateformes ; à l'année 200,00 € / 250,00 € ; plus de compte vendeur de plus — `CGV_PLANS_DEPUIS`.
-const CGV_VERSION = '2026-12-23';   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
+const CGV_VERSION = '2026-12-23.5';   // (23 déc., version 5) + l'IA en ligne des offres à 19,99 € et 24,99 € (crédits, fournisseur, données)   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
 const CASE_CGV_STRIPE = {
   fr: (u) => `J'accepte les [conditions générales de vente de VRM](${u}).`,
@@ -2080,7 +2082,11 @@ async function lienAide(req, res) {
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'inline; filename="bordereau.pdf"');
-    return res.end(Buffer.from(r.pdf, 'base64'));
+    // (22 déc.) Le bordereau servi à l'aide DEMANDE une seule face, comme tout PDF que VRM fait imprimer
+    // (src/impression/uneFace.js) ; illisible ⇒ les octets d'origine, inchangés. pdf-lib chargé ici seulement.
+    let octets = Buffer.from(r.pdf, 'base64');
+    try { const PL = await import('pdf-lib'); octets = Buffer.from(await octetsUneFace(PL, octets)); } catch (_) { /* le PDF part tel quel */ }
+    return res.end(octets);
   }
   return repondre(res, r.status, r.body);
 }
@@ -2994,7 +3000,7 @@ export default async function handler(req, res) {
     // (15 nov.) `&quoi=parcours` : Réglages → Nouveaux comptes (api/_lib/parcours-comptes.js), même garde.
     // (22 déc., lot admin-stats) `&quoi=stats` dans la même chaîne : api/_lib/admin-stats.js, même garde.
     const quoi = req.query && req.query.quoi;
-    const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'stats' ? await routeStatsAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1'), noms: !!(req.query && req.query.noms === '1') }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : quoi === 'tableau' ? await routeTableauAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'vinted' ? await routeVintedAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'usage' ? await routeUsageAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'stats' ? await routeStatsAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'technique' ? await routeTechniqueAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1'), fonctions: FONCTIONS_API.length, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } }) : await routePilotage({ utilisateur, prix: { extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CGV.centimes } });
+    const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'stats' ? await routeStatsAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1'), noms: !!(req.query && req.query.noms === '1') }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : quoi === 'emails-ia' ? await routeEmailsIaAdmin({ utilisateur }) : quoi === 'tableau' ? await routeTableauAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'vinted' ? await routeVintedAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'usage' ? await routeUsageAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'stats' ? await routeStatsAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'technique' ? await routeTechniqueAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1'), fonctions: FONCTIONS_API.length, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } }) : await routePilotage({ utilisateur, prix: { extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CGV.centimes } });
     return repondre(res, r.code, r.corps);
   }
   if (mode === 'mesures') return (m === 'GET' || m === 'POST') ? mesures(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });

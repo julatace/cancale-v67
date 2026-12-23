@@ -99,8 +99,8 @@ export const MOIS_PAYES_ANNUEL = 10;
 // Les noms, phrases et montants des offres vivent dans plan-offres.js (la page
 // d'accueil les lit sans emporter la règle) ; ré-exportés ici à l'identique.
 import { PLATEFORMES_POUR_TOUS } from './plateformes-ouvertes.js';   // (23 déc.) la liste « Bientôt » : UNE source pour vendre et pour ouvrir
-import { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES, prixRemise } from './plan-offres.js';
-export { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES, prixRemise };
+import { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES, prixRemise, IA_EN_LIGNE } from './plan-offres.js';
+export { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES, prixRemise, IA_EN_LIGNE };
 // (21 déc.) Les offres qu'on peut PAYER (paiement, changement d'offre) et ESSAYER (3 jours sans carte) : jamais `solo`.
 // (22 déc., grille) 10 €, 20 € et 25 €.
 export const PLANS_PAYANTS = Object.freeze(OFFRES_VENDUES.filter((p) => p !== PLAN_GRATUIT));
@@ -381,13 +381,29 @@ export function decisionCompte(plan, rang) {
 
 // (22 déc., Julien : « l'offre à 10 € n'a AUCUNE IA, ni en ligne ni celle de Chrome ; l'IA est réservée à partir de
 // 20 € ») LA PORTE DE L'IA — la SEULE, lue dans `OFFRE_MINIMALE.ia`. L'app (src/iaNavigateur.js `apiModele`), le serveur
-// (toute IA en ligne) et l'extension la suivent. Gratuit et 10 € : non ; 20 €, 25 €, ancien 15 €, propriétaire : oui ;
-// plan `null` : oui. Sans IA, chaque fonction garde ses RÈGLES (catalogue, champs) : seule l'aide de l'IA se tait.
+// (toute IA en ligne, `droitsIa`) et l'extension la suivent. Aucune autre liste d'offres IA ne doit exister.
+// (23 déc., intégration IA — grille du 22 déc.) :
+//   · FERMÉE : Gratuit, 9,99 € (`extension`), et « PAS SU » (plan `null`, inconnu, illisible) ;
+//   · OUVERTE : 19,99 € (`pro`), 24,99 € (`illimite`), l'ancien `solo` (abonnés d'avant, jamais bridés), le propriétaire
+//     (`PLAN_PROPRIETAIRE`, posé seulement d'après le serveur).
+// Sans IA, chaque fonction garde ses RÈGLES (catalogue, champs) : seule l'aide de l'IA se tait.
 // La traduction intégrée au navigateur (API Translator) n'est pas une IA qui rédige : elle reste.
+// ⚠️ La porte de l'offre ne suffit pas pour l'IA EN LIGNE : elle reste fermée aux clients tant que le banc n'a pas dit
+// « PRÊT » (api/_lib/ia-en-ligne.js `iaOuverteDe`, Administration → « Tester l'IA »).
+export const PLAN_PROPRIETAIRE = 'proprietaire';
 export const PLANS_SANS_IA = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'ia')));
-// (23 déc., décision : « pas su ne vaut pas oui ») Plan pas su (null, illisible) ⇒ IA FERMÉE ; le propriétaire passe par
-// son plan (`regleVentes` / `planEffectif` le disent `illimite`) ; l'ancien solo GARDE l'IA (abonnés d'avant jamais bridés).
-export const iaPermise = (plan) => plan != null && offreOuvre(plan, 'ia');
+export const iaPermise = (plan) => plan === PLAN_PROPRIETAIRE || (typeof plan === 'string' && RANG_OFFRE[plan] != null && offreOuvre(plan, 'ia'));
+// Le plan qui décide de l'IA, depuis la RÉPONSE DU SERVEUR (`/api/compte` : `plan`, `planRaison`, `proprietaire`) — jamais
+// d'un champ écrit par le navigateur. Propriétaire ⇒ `PLAN_PROPRIETAIRE` ; un abonnement d'avant les CGV des plans, laissé
+// sans plan pour n'être jamais bridé (`planRaison` « cgv-anterieures », planDeLAbonnement) ⇒ `solo` (rien ne lui est retiré) ;
+// sinon le plan lu ; rien de lisible ⇒ `null` (pas su ⇒ fermée).
+export function planIaDe(x) {
+  if (!x || typeof x !== 'object') return null;
+  if (x.proprietaire === true) return PLAN_PROPRIETAIRE;
+  if (typeof x.plan === 'string' && x.plan) return x.plan;
+  if (x.planRaison === 'cgv-anterieures') return PLAN_SOLO;
+  return null;
+}
 
 // LA PÉRIODE d'un quota, en heure de Paris : `D2026-12-21` (le jour), `M2026-12` (mois civil) ou `S2026-12-14`
 // (le lundi de la semaine).
@@ -512,4 +528,78 @@ export function decisionEbayPlan(regle, action) {
   // (22 déc. soir) 9,99 € = tout VRM sans IA : toutes les actions eBay de SA plateforme ; le CRM (`crm*`) garde sa porte
   // (`droitsDuPlan(plan).crm`, api/ebay.js). `ACTIONS_EBAY_EXTENSION` n'est plus une limite (gardée pour mémoire).
   return Object.freeze({ ok: true, raison: null });
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// (22 déc., lot ia-en-ligne) L'IA EN LIGNE — LA RÈGLE (droits du mois, crédits, coût réservé, plafonds)
+// ══════════════════════════════════════════════════════════════════════════════
+// Julien (22 déc., décision finale) : l'IA de Chrome reste gratuite et illimitée partout ; l'IA EN LIGNE (sur téléphone
+// et tout navigateur, plus forte) : Tout VRM 25 annonces + 500 réponses par mois, Illimité « illimitée » (plafond de
+// sécurité caché 2 000 / 20 000), les autres plans 0. Quantités : `IA_EN_LIGNE` (plan-offres.js). « On ne paiera pas tant
+// que la personne n'aura pas payé ; on paiera grâce au paiement de la personne. »
+//   · PAYÉ = la ligne `abonnements` lue en base par le SERVEUR : statut Stripe `active` ET période en cours. `trialing`
+//     (essai Stripe), `past_due` (impayé), l'essai sans carte, le propriétaire sans abonnement ⇒ 0.
+//   · LE MOIS est le mois civil, heure de Paris (`periodeIa`) : aucun report.
+//   · UNE GÉNÉRATION = une annonce produite (titre, description, hashtags, mots-clés, champs, retouches photo), qu'elle
+//     soit publiée par l'extension, à la main ou pas du tout. Les 3 premières générations d'un MÊME article dans le mois
+//     coûtent 1 crédit (`IA_GENERATIONS_PAR_CREDIT`), la 4e un autre, etc. Une réponse = 1 crédit. Une génération peut
+//     poser plusieurs questions au modèle (la catégorie cran par cran), bornées (`IA_DEMANDES_PAR_GENERATION` : 8 pour une
+//     annonce — une descente de catégorie Vinted a au plus 6 crans, plus l'annonce et un essai —, 4 pour une réponse ;
+//     revue du 22 déc. : 30 laissait 90 demandes pour 1 crédit). Le regroupement n'existe que pour un article VÉRIFIÉ par le
+//     serveur (api/_lib/ia-en-ligne.js `lireIdentite` + `articleConnu`) ; un identifiant inconnu = 1 crédit par demande.
+//   · CHANGER D'OFFRE en cours de mois : le total devient celui de la NOUVELLE offre, le compteur ne bouge pas.
+// Pur : la base (migration 067, `vrm_ia_prendre`) reçoit ces nombres en paramètres : la règle reste ICI.
+export const IA_GENERATIONS_PAR_CREDIT = 3;
+export const IA_SORTES = Object.freeze(['annonce', 'reponse']);
+// (22 déc., coût — Julien) annonce : UNE requête (tout en JSON), une 2e seulement si un champ obligatoire manque ET qu'il la demande.
+// La descente de catégorie (sorte « categorie », hors de l'annonce en une requête : la catégorie d'un AUTRE site, cran par cran)
+// garde son propre plafond par génération : 6 crans au plus (une descente Vinted a au plus 6 crans), comptée en annonce.
+export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, reponse: 4 });
+export const IA_DEMANDES_PAR_MINUTE = 20;
+// Le plafond GLOBAL de dépense du mois, pour TOUT VRM (Tout VRM + Illimité + tout le reste) : au-delà, plus aucun appel,
+// et l'Administration le dit. Proposé : 200 €, à confirmer par Julien.
+export const IA_PLAFOND_GLOBAL_CENTIMES = 20000;
+// Le TARIF du fournisseur, en micro-euros par million de jetons (1 $ compté 1 € : borne haute). Gemini 2.5 Flash, niveau
+// payant : 0,30 $ en entrée (texte, image), 2,50 $ en sortie — page officielle cloud.google.com/vertex-ai/generative-ai/
+// pricing, relevée le 22 déc. 2026. À REVOIR si le modèle (`IA_EN_LIGNE_MODELE`) change.
+export const IA_TARIF = Object.freeze({ entreeMicroParMillion: 300000, sortieMicroParMillion: 2500000 });
+// Les bornes d'une demande (refusée au-delà, AVANT tout appel). `contexte` et `memoire` : ceux de l'agent des réponses
+// (construireContexte, memoireVendeur), bornés et comptés dans le coût comme le reste.
+export const IA_BORNES = Object.freeze({
+  images: 6, octetsImage: 400 * 1024, caracteres: 24000, texte: 12000, contexte: 8000, memoire: 4000, schema: 12000,
+  sortieAnnonce: 2048, sortieReponse: 400, delaiMs: 25000,
+  jetonsParImage: 1290,   // borne haute (une image de 1024×1024 ; VRM envoie 768 px au plus)
+});
+
+export const periodeIa = (maintenant = Date.now()) => { const { a, m } = partsParis(maintenant); return `M${a}-${String(m).padStart(2, '0')}`; };
+export function abonnementPaye(statut, finPeriode, maintenant = Date.now()) {
+  const f = Date.parse(finPeriode || '');
+  return String(statut || '') === 'active' && Number.isFinite(f) && f > maintenant;
+}
+// LES DROITS DU MOIS, depuis la ligne `abonnements` LUE en base ({ plan, statut, fin_periode }). Rend
+// { plan, annonces, reponses, illimiteAffiche, budgetCentimes } — tout à 0 hors abonné PAYÉ d'une offre que `iaPermise`
+// ouvre (la porte unique) ; le propriétaire de l'installation (`proprietaire`, établi par le serveur) aussi.
+// Les QUANTITÉS seules viennent d'`IA_EN_LIGNE` ; le propriétaire prend celles de 19,99 € (`pro`).
+// (23 déc., décision du coordinateur) L'ancien `solo` garde l'IA du navigateur (`iaPermise`) mais n'a AUCUN crédit d'IA en
+// ligne : un ancien abonné n'est jamais bridé, mais on ne lui ajoute pas un service qui coûte (pas de ligne dans `IA_EN_LIGNE`).
+export function droitsIa({ abonnement = null, maintenant = Date.now(), proprietaire = false } = {}) {
+  const lu = abonnement && typeof abonnement.plan === 'string' && abonnement.plan ? abonnement.plan : null;
+  const plan = proprietaire === true ? PLAN_PROPRIETAIRE : (lu && abonnementPaye(abonnement.statut, abonnement.fin_periode, maintenant) ? lu : null);
+  const D = plan === PLAN_PROPRIETAIRE ? IA_EN_LIGNE[PLAN_PRO] : (iaPermise(plan) && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) ? IA_EN_LIGNE[plan] : null);
+  return Object.freeze(D ? { plan, annonces: D.annonces, reponses: D.reponses, illimiteAffiche: D.illimiteAffiche, budgetCentimes: D.budgetCentimes }
+    : { plan: null, annonces: 0, reponses: 0, illimiteAffiche: false, budgetCentimes: 0 });
+}
+export function generationCoute(sorte, rang) {
+  if (sorte !== 'annonce') return true;
+  return Math.max(0, Math.floor(Number(rang) || 0)) % IA_GENERATIONS_PAR_CREDIT === 0;
+}
+export function coutReserveMicro({ images = 0, caracteres = 0, sortieMax = 0 } = {}) {
+  const ent = Math.max(0, images) * IA_BORNES.jetonsParImage + Math.max(0, caracteres);
+  return Math.ceil((ent * IA_TARIF.entreeMicroParMillion + Math.max(0, sortieMax) * IA_TARIF.sortieMicroParMillion) / 1e6);
+}
+export function coutReelMicro(usage) {
+  if (!usage || typeof usage !== 'object') return null;
+  const e = Number(usage.promptTokenCount), s = Number(usage.candidatesTokenCount || 0) + Number(usage.thoughtsTokenCount || 0);
+  if (!Number.isFinite(e) || !Number.isFinite(s) || e < 0 || s < 0) return null;
+  return Math.ceil((e * IA_TARIF.entreeMicroParMillion + s * IA_TARIF.sortieMicroParMillion) / 1e6);
 }

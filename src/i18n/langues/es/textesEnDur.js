@@ -722,4 +722,6 @@ export default {
   "aideF.ecran.garage": "Stock",
   "aideF.ecran.settings": "Ajustes",
   "aideF.ecran.communaute": "Comunidad",
+  "td.st.ia.titre": "IA de respaldo para los e-mails",
+  "td.st.ia.detail": "Apagada por defecto. Si VRM la enciende: en Google (API Gemini, de pago), solo si las reglas no pudieron leer un e-mail útil — el texto reducido, sin dirección ni enlace. Google no lo guarda para aprender.",
 };

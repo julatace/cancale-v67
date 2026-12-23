@@ -37,6 +37,8 @@ export const DEBITS = {
   // trafic sortant de Vercel) : l'app en lit 3 à la fois, l'index de la recherche par photo peut en demander des centaines
   // quand l'extension n'est pas là — une photo refusée y est comptée « pas lue », jamais classée.
   photo: { parMinute: 120, parHeure: 1500 },
+  // (22 déc., ia-en-ligne) les questions au modèle de l'IA en ligne (payante pour Julien) : un frein de plus que le débit tenu en base.
+  'ia-en-ligne': { parMinute: 20, parHeure: 400 },
 };
 const MAX_CLES = 5000;   // mémoire bornée : au-delà, les plus anciennes clés partent
 const fenetres = new Map();

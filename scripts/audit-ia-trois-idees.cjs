@@ -246,7 +246,8 @@ function afficher(res) {
     let survivantes = 0;
     for (const [f, a, b] of MUTATIONS) {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ia3-mut-'));
-      for (const rel of ['src/iaConseils', 'src/antiArnaque.js', 'src/qualitePhoto.js', 'src/iaNavigateur.js']) fs.cpSync(path.join(RACINE, rel), path.join(tmp, rel), { recursive: true });
+      // (23 déc.) src/ entier : iaNavigateur → iaEnLigne → publier/… (une copie partielle rendait chaque mutation « tuée » par l'import).
+      for (const rel of ['src', 'api/_lib']) fs.cpSync(path.join(RACINE, rel), path.join(tmp, rel), { recursive: true });
       fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
       const p = path.join(tmp, f); const s = fs.readFileSync(p, 'utf8');
       if (!s.includes(a)) { console.log(`❌ mutation introuvable : ${a}`); survivantes++; continue; }

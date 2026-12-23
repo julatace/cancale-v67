@@ -722,4 +722,6 @@ export default {
   "aideF.ecran.garage": "Bestand",
   "aideF.ecran.settings": "Einstellungen",
   "aideF.ecran.communaute": "Community",
+  "td.st.ia.titre": "Ersatz-KI für E-Mails",
+  "td.st.ia.detail": "Standardmäßig aus. Wenn VRM sie einschaltet: bei Google (Gemini-API, kostenpflichtig), nur wenn die Regeln eine nützliche E-Mail nicht lesen konnten — der gekürzte Text, ohne Adresse oder Link. Google speichert ihn nicht zum Lernen.",
 };

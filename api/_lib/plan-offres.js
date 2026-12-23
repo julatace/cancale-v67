@@ -77,3 +77,25 @@ export const OFFRES = Object.freeze({
   pro: Object.freeze({ nom: 'Tout VRM, une plateforme', phrase: 'Une plateforme au choix (Vinted ; eBay bientôt) : tout VRM, comptes illimités, IA, compta, achats reliés, CRM et Kops.' }),
   illimite: Object.freeze({ nom: 'Tout VRM, toutes les plateformes', phrase: 'Vinted et eBay ensemble, bientôt (puis Leboncoin et Vestiaire) : tout VRM, IA comprise, comptes illimités.' }),
 });
+
+// ════════════════════════════════════════════════════════════════════════════
+//  L'IA EN LIGNE (22 déc. 2026, lot ia-en-ligne — DÉCISION FINALE de Julien, remplace les « packs IA ») :
+//  l'IA de Chrome reste gratuite et illimitée là où l'offre ouvre l'IA ; l'IA EN LIGNE (une IA plus forte, sur téléphone et sur tout
+//  navigateur) n'est donnée qu'à un abonné PAYÉ (jamais pendant l'essai de 3 jours), par mois civil, sans report :
+//    (23 déc., intégration IA) LA PORTE est `iaPermise` (plan-regle.js) ; ce tableau ne donne que les QUANTITÉS.
+//    · 19,99 € (`pro`) : 25 annonces et 500 réponses par mois, compteur visible (ancien solo et propriétaire : les mêmes) ;
+//    · 24,99 € (`illimite`) : affichée ILLIMITÉE, aucun compteur ; un PLAFOND DE SÉCURITÉ CACHÉ, 2 000 annonces et
+//      20 000 réponses par mois : au-delà « Usage inhabituel, contacte-nous », aucun frais en plus, l'Administration le
+//      signale (CGV : « usage raisonnable ») ;
+//    · Gratuit et 9,99 € (`extension`) : AUCUNE IA (ni en ligne ni celle de Chrome, grille du 22 déc.).
+//  `budgetCentimes` : la dépense IA maximale d'UN compte sur un mois (au-delà, « usage inhabituel » : un usage anormal
+//  ne coûte jamais plus que ce que l'abonné paie). Calcul et sources : docs/passation/2026-12-22-ia-en-ligne.md.
+//  ⚠️ PRIX ET QUANTITÉS PROPOSÉS, À CONFIRMER PAR JULIEN pour les budgets (les quantités sont les siennes).
+// ════════════════════════════════════════════════════════════════════════════
+export const IA_EN_LIGNE = Object.freeze({
+  pro: Object.freeze({ annonces: 25, reponses: 500, illimiteAffiche: false, budgetCentimes: 150 }),
+  // (23 déc., correction légale) 24,99 € est PLAFONNÉ (2 000 / 20 000 par mois) : jamais affiché « illimité » (pratique trompeuse) ;
+  // le compteur montre le vrai plafond, comme à 19,99 €.
+  illimite: Object.freeze({ annonces: 2000, reponses: 20000, illimiteAffiche: false, budgetCentimes: 2000 }),
+});
+

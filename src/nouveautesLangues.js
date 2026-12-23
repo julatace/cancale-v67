@@ -174,6 +174,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Iscrizione e pagamento più chiari', 'Casella 18 anni, prezzo e rinnovo prima di pagare.'],
     de: ['Klarere Anmeldung und Zahlung', 'Ab-18-Häkchen, Preis und Verlängerung vor dem Bezahlen.'],
   },
+  'ia-reponses-prudence': {
+    en: ['Buyers to avoid, tone learned', 'No automatic offer to a risky buyer.'],
+    es: ['Compradores a evitar, tono aprendido', 'Ninguna oferta automática a un comprador de riesgo.'],
+    it: ['Acquirenti da evitare, tono appreso', 'Nessuna offerta automatica a un acquirente a rischio.'],
+    de: ['Käufer meiden, Ton gelernt', 'Kein automatisches Angebot an riskante Käufer.'],
+  },
+  'ia-reponses': {
+    en: ['AI replies to buyers', 'It replies on its own and only bothers you when blocked.'],
+    es: ['La IA responde a los compradores', 'Responde sola y solo te avisa si se bloquea.'],
+    it: ['L’IA risponde agli acquirenti', 'Risponde da sola e ti avvisa solo se si blocca.'],
+    de: ['Die KI antwortet Käufern', 'Sie antwortet selbst und meldet sich nur, wenn sie hängt.'],
+  },
+  'cloud-annonces': {
+    en: ['Cloud: your kept listings, relisted', 'A listing that came back goes again in one tap.'],
+    es: ['Nube: tus anuncios guardados, de nuevo a la venta', 'Un anuncio que volvió sale de nuevo con un toque.'],
+    it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
+    de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],
@@ -246,29 +264,17 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Nuovo articolo: guidato passo passo', 'Le tue foto compilano la scheda, controlli e pubblichi.'],
     de: ['Neuer Artikel: Schritt für Schritt', 'Deine Fotos füllen das Inserat, du prüfst, du veröffentlichst.'],
   },
-  'offres-mieux': {
-    en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
-    es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
-    it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
-    de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
-  },
-  'achats-cartes-retrait': {
-    en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],
-    es: ['Recogidas: foto grande, código, anillo', 'El tiempo restante en el anillo, junto al código.'],
-    it: ['Ritiri: foto grande, codice, anello', 'Il tempo rimasto nell’anello, accanto al codice.'],
-    de: ['Abholung: großes Foto, Code, Ring', 'Die Restzeit im Ring, neben dem Code.'],
-  },
-  'kops-retour-a-faire': {
-    en: ['Kops: return to make, on the purchase', 'Deadline read, ring and return label.'],
-    es: ['Kops: devolución pendiente, en la compra', 'Fecha límite leída, anillo y etiqueta de devolución.'],
-    it: ['Kops: reso da fare, sull’acquisto', 'Scadenza letta, anello ed etichetta di reso.'],
-    de: ['Kops: Rücksendung fällig, beim Kauf', 'Frist gelesen, Ring und Rücksendeetikett.'],
-  },
   'messages-favoris': {
     en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],
     es: ['Favoritos en Mensajes, para marcar', 'Envía o programa, salvo si escriben antes.'],
     it: ['Preferiti in Messaggi, da spuntare', 'Invia o programma, salvo se scrivono prima.'],
     de: ['Favoriten in Nachrichten, zum Abhaken', 'Senden oder planen, außer sie schreiben vorher.'],
+  },
+  'emails-ia-secours': {
+    en: ['Email misread? The AI helps', 'What it finds is marked “to check”.'],
+    es: ['¿Correo mal leído? La IA ayuda', 'Lo que encuentra se marca «por verificar».'],
+    it: ['Email letta male? L’IA aiuta', 'Ciò che trova è segnato «da verificare».'],
+    de: ['E-Mail falsch gelesen? Die KI hilft', 'Was sie findet, ist „zu prüfen“ markiert.'],
   },
   'retraits-numeros': {
     en: ['To pick up: only parcels with a number', 'Picked up or expired: they leave on their own.'],
@@ -329,6 +335,30 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras: las nuevas resaltadas', 'Marcadas «Nuevo» hasta que las veas.'],
     it: ['Acquisti: i nuovi in evidenza', 'Segnati «Nuovo» finché non li hai visti.'],
     de: ['Käufe: neue hervorgehoben', 'Als „Neu“ markiert, bis du sie gesehen hast.'],
+  },
+  'offres-mieux': {
+    en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
+    es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
+    it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
+    de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
+  },
+  'achats-cartes-retrait': {
+    en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],
+    es: ['Recogidas: foto grande, código, anillo', 'El tiempo restante en el anillo, junto al código.'],
+    it: ['Ritiri: foto grande, codice, anello', 'Il tempo rimasto nell’anello, accanto al codice.'],
+    de: ['Abholung: großes Foto, Code, Ring', 'Die Restzeit im Ring, neben dem Code.'],
+  },
+  'kops-retour-a-faire': {
+    en: ['Kops: return to make, on the purchase', 'Deadline read, ring and return label.'],
+    es: ['Kops: devolución pendiente, en la compra', 'Fecha límite leída, anillo y etiqueta de devolución.'],
+    it: ['Kops: reso da fare, sull’acquisto', 'Scadenza letta, anello ed etichetta di reso.'],
+    de: ['Kops: Rücksendung fällig, beim Kauf', 'Frist gelesen, Ring und Rücksendeetikett.'],
+  },
+  'une-seule-face': {
+    en: ['Labels printed on one side only', 'The PDF asks for it; the step is shown once.'],
+    es: ['Etiquetas impresas a una sola cara', 'El PDF lo pide; el gesto se muestra una vez.'],
+    it: ['Etichette stampate su un solo lato', 'Il PDF lo chiede; il gesto si mostra una volta.'],
+    de: ['Etiketten nur einseitig gedruckt', 'Das PDF verlangt es; der Schritt wird einmal gezeigt.'],
   },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
@@ -402,6 +432,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pilotaggio: panoramica e galleria', 'Utenti, uso, ricavi; ogni animazione ripetibile.'],
     de: ['Steuerung: Überblick und Galerie', 'Nutzer, Nutzung, Umsatz; jede Animation erneut abspielbar.'],
   },
+  'robot-ia': {
+    en: ['Ask the robot your figures', 'One tip a day, the summary on Monday.'],
+    es: ['Pregunta al robot tus cifras', 'Un consejo al día, el resumen el lunes.'],
+    it: ['Chiedi al robot i tuoi numeri', 'Un consiglio al giorno, il riepilogo il lunedì.'],
+    de: ['Frag den Roboter nach deinen Zahlen', 'Ein Tipp pro Tag, montags die Bilanz.'],
+  },
   'fete-robot-ventes': {
     en: ['The robot celebrates every sale', 'One lap of the screen, then confetti.'],
     es: ['El robot celebra cada venta', 'Una vuelta a la pantalla y confeti.'],
@@ -413,6 +449,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Botones llenos: esquinas nítidas, en todas partes', 'Un solo radio, sin cápsula redondeada.'],
     it: ['Pulsanti pieni: angoli netti, ovunque', 'Un solo raggio, niente più capsula arrotondata.'],
     de: ['Volle Knöpfe: klare Ecken, überall', 'Ein Radius, keine runde Kapsel mehr.'],
+  },
+  'publier-seul': {
+    en: ['Publish on its own, price suggested', 'Turn it on per account: VRM publishes once everything is filled.'],
+    es: ['Publicar solo, precio propuesto', 'Actívalo por cuenta: VRM publica cuando todo está completo.'],
+    it: ['Pubblica da solo, prezzo proposto', 'Attivalo per account: VRM pubblica quando tutto è compilato.'],
+    de: ['Selbst veröffentlichen, Preis vorgeschlagen', 'Pro Konto einschalten: VRM veröffentlicht, wenn alles ausgefüllt ist.'],
+  },
+  'annonce-autonome': {
+    en: ['Listing ready on its own, price suggested', 'One question if VRM is unsure. You can dictate.'],
+    es: ['Anuncio listo solo, precio propuesto', 'Una pregunta si VRM duda. Puedes dictar.'],
+    it: ['Annuncio pronto da solo, prezzo proposto', 'Una domanda se VRM ha un dubbio. Puoi dettare.'],
+    de: ['Anzeige fertig von selbst, Preis vorgeschlagen', 'Eine Frage, wenn VRM unsicher ist. Du kannst diktieren.'],
+  },
+  'annonce-complete': {
+    en: ['Your photos become a complete listing', 'Title, description, straightened photos: you approve.'],
+    es: ['Tus fotos se vuelven un anuncio completo', 'Título, descripción, fotos enderezadas: tú validas.'],
+    it: ['Le tue foto diventano un annuncio completo', 'Titolo, descrizione, foto raddrizzate: tu convalidi.'],
+    de: ['Deine Fotos werden zur fertigen Anzeige', 'Titel, Beschreibung, gerade Fotos: du bestätigst.'],
   },
   'vente-achat-kops': {
     en: ['Link a sale to a Kops purchase', 'Your Kops purchases in “Link a purchase”, marked Kops.'],
@@ -437,6 +491,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Dinero: por marca y por país', 'Toca una parte para ver sus ventas.'],
     it: ['Soldi: per marca e per paese', 'Tocca una fetta per vederne le vendite.'],
     de: ['Geld: nach Marke und Land', 'Tippe ein Stück an, um seine Verkäufe zu sehen.'],
+  },
+  'ia-en-ligne': {
+    en: ['Online AI, on your phone too', 'From €19.99: 25 listings a month. At €24.99: up to 2,000.'],
+    es: ['La IA en línea, también en el móvil', 'Desde 19,99 €: 25 anuncios al mes. A 24,99 €: hasta 2.000.'],
+    it: ['L’IA online, anche sul telefono', 'Da 19,99 €: 25 annunci al mese. A 24,99 €: fino a 2.000.'],
+    de: ['Online-KI, auch am Handy', 'Ab 19,99 €: 25 Anzeigen pro Monat. Für 24,99 €: bis zu 2.000.'],
   },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],
@@ -1163,6 +1223,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Empezar: quién numera', 'La elección vuelve en el paso 4.'],
     it: ['Per iniziare: chi numera', 'La scelta torna al passo 4.'],
     de: ['Loslegen: wer nummeriert', 'Die Wahl ist zurück bei Schritt 4.'],
+  },
+  'categorie-proposee': {
+    en: ['Category suggested on every site', 'Down to the subcategory; one tap to accept.'],
+    es: ['Categoría sugerida en cada sitio', 'Hasta la subcategoría; un toque para aceptar.'],
+    it: ['Categoria suggerita su ogni sito', 'Fino alla sottocategoria; un tocco per confermare.'],
+    de: ['Kategorie auf jeder Seite vorgeschlagen', 'Bis zur Unterkategorie; ein Tippen zum Übernehmen.'],
   },
   'scanner-colis': {
     en: ['Scan a parcel', 'Its item, its number and the next step, even offline.'],

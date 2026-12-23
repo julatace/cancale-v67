@@ -13,7 +13,7 @@ export default {
   "pg.m.fixe": "Fixed",
   "pg.aChoisir": "To choose",
   "pg.annonce": "VRM prepared each site",
-  "pg.annonce.ia": "Your browser’s AI prepared each site",
+  "pg.annonce.ia": "VRM prepared each site",
   "pg.annonce.encours": "Reading your listing…",
   "pg.bilan": "{n} fields filled · {v} to check",
   "pg.friseDe": "Progress",

@@ -332,4 +332,12 @@ export default {
   "acr.bord.aucune": "Aucune vente sans bordereau",
   "acr.bord.avant": "à envoyer avant {jour}",
   "acr.pq.bord": "« Ce qui partira » : les ventes Vinted de ce compte à expédier dont VRM n’a pas encore reçu le bordereau. L’extension, ouverte sur Vinted, le génère dès la vente lue, une fois par vente.",
+  // (22 déc., ia-reponses-22dec) répondre aux acheteurs
+  "ac.a.repondreAcheteurs.t": "Répondre aux acheteurs",
+  "ac.a.repondreAcheteurs.court": "L’IA répond, d’après l’article",
+  "ac.a.repondreAcheteurs.fait": "Un message d’acheteur ? Une réponse adaptée, sans rien inventer.",
+  "ac.a.repondreAcheteurs.pq": "VRM écrit la réponse d’après l’article (titre, taille, état, description) et la personne (son message, sa langue). La règle décide : un prix passe par une offre Vinted, jamais sous ton plancher, par paliers ; un litige, un retour, un lot ou un message agressif reste à toi. Chaque texte est filtré (aucun lien, numéro, paiement hors Vinted, délai promis). Vinted peut restreindre un compte qui envoie trop de messages automatiques : les plafonds et la pause au hasard de ton compte, arrêt à la première vérification.",
+  "ac.a.repondreAcheteurs.g1": "Elle ne te dérange que si elle bloque",
+  "ac.a.repondreAcheteurs.g2": "Jamais sous ton plancher",
+  "ac.a.repondreAcheteurs.g3": "Litige, retour, lot : à toi",
 };
