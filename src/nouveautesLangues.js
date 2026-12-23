@@ -59,11 +59,13 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Reescribir el título al republicar', 'Una propuesta por revisar, solo si la quieres.'],
     it: ['Riscrivi il titolo ripubblicando', 'Una proposta da verificare, tenuta solo se vuoi.'],
     de: ['Titel beim Neuveröffentlichen umschreiben', 'Ein Vorschlag zum Prüfen, nur übernommen, wenn du willst.'],
+  },
   'ext-solide': {
     en: ['Extension: every failure explained', 'What was sent, what to do; Vinted changes, it stops.'],
     es: ['Extensión: cada fallo explicado', 'Qué salió, qué hacer; si Vinted cambia, se detiene.'],
     it: ['Estensione: ogni errore spiegato', 'Cosa è partito, cosa fare; Vinted cambia, si ferma.'],
     de: ['Erweiterung: jeder Fehler erklärt', 'Was gesendet wurde, was tun; ändert sich Vinted, stoppt sie.'],
+  },
   'extension-prete': {
     en: ['The extension says if it’s ready', 'N more actions this hour, queued, next around…'],
     es: ['La extensión dice si está lista', 'N acciones más esta hora, en cola, la próxima hacia…'],
