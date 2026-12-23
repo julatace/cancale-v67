@@ -15,7 +15,7 @@
 //    ailleurs dans ce fichier.
 
 import './_lib/sans-bruit.js';
-import { routeIaEnLigne, fournisseurGemini, IA_EN_LIGNE, cleNumIa, cleIaEnLigne, modeleIaEnLigne, listerModelesGemini, ID_BANC } from './_lib/ia-en-ligne.js';
+import { routeIaEnLigne, fournisseurGemini, IA_EN_LIGNE, cleNumIa, cleIaEnLigne, palierIaEnLigne, modeleIaEnLigne, listerModelesGemini, ID_BANC } from './_lib/ia-en-ligne.js';
 import { lireVerdictsBanc, viderMemoireVerdicts } from './_lib/ia-ouverture.js';
 import { modifierLigneCas } from './_lib/cas.js';
 import { utilisateurDe } from './_lib/session.js';
@@ -41,6 +41,7 @@ async function lireJson(chemin) {
 export const depsIaEnLigne = () => ({
   utilisateurDe,
   cle: cleIaEnLigne(),
+  palier: palierIaEnLigne(),   // (23 déc.) `IA_EN_LIGNE_PALIER=payant`, confirmé par Julien ; sinon fermée aux clients
   modele: modeleIaEnLigne(),
   // (22 déc., lot ia-banc-prod) Fermée aux clients tant que le banc serveur n'a pas dit PRÊT (api/_lib/ia-ouverture.js).
   verdictsBanc: () => lireVerdictsBanc(),

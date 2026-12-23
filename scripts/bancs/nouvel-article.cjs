@@ -139,7 +139,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
   const nom = `${largeur}-${theme}${ia ? '-ia' : ''}${reduit ? '-reduit' : ''}`;
   const toucher = (sel) => (tactile ? page.tap(sel) : page.click(sel));
-  await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&habitudes=1${ia ? '&ia=1&iams=2200&plan=pro' : ''}`);
+  await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}&habitudes=1${ia ? '&ia=1&iams=2200&plan=pro&ventes=1' : ''}`);
   await page.waitForSelector('nav[data-n-onglets] [data-nav-plus]', { timeout: 15000 });
   await toucher('[data-nav-plus]'); await page.waitForSelector('[data-nv-action="preparer"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(350);
   await toucher('[data-nv-action="preparer"]'); await page.waitForSelector('[data-ea-creer][data-ea-global="1"]', { timeout: 6000 }).catch(() => {}); await page.waitForTimeout(450);
@@ -215,7 +215,10 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   dit(e.taillesBoutons >= 8 && !e.tailleMenu, `${nom} D. la taille se choisit en BOUTONS d'un toucher (pas un menu déroulant)`, { n: e.taillesBoutons, menu: e.tailleMenu });
   marques2 = { remplis: e.remplis.filter((k) => k !== 'titre' && k !== 'description'), verifier: e.verifier.filter((k) => k !== 'titre' && k !== 'description') };
   dit(e.remplis.includes('couleur') && e.remplis.includes('categorie'), `${nom} I. la couleur lue sur la photo et SA catégorie habituelle sont posées`, e.remplis);
-  if (ia) dit(e.remplis.includes('marque') && (an.trouves || []).includes('titre') && e.verifier.includes('taille') && !e.verifier.includes('marque'), `${nom} I. l'IA : marque sûre, taille « à vérifier », titre bâti`, e);
+  // (23 déc., intégration) La marque suit la DOUBLE LECTURE du 22 déc. (src/publier/autonomie.js, décision de Julien) : « sûre »
+  // seulement quand l'IA ET les règles (étiquette lue sur l'appareil, sa saisie) concordent. Ici l'IA seule l'a lue (pas de
+  // TextDetector dans le banc) ⇒ posée « à vérifier », jamais « sûre » sur une lecture. La concordance ⇒ sûr : audit-annonce-autonome.
+  if (ia) dit(e.remplis.includes('marque') && (an.trouves || []).includes('titre') && e.verifier.includes('taille') && e.verifier.includes('marque'), `${nom} I. l'IA : marque posée « à vérifier » (une seule lecture), taille « à vérifier », titre bâti`, e);
   const C = ['titre', 'marque', 'modele', 'categorie', 'taille', 'etat', 'couleur', 'couleur2', 'matiere', 'description'];
   dit(C.every((k) => e.champs.includes(k)), `${nom} C. les détails : ${C.join(', ')}`, e.champs);
   dit(e.prixAchat === 0 && e.points === 0, `${nom} A. ni prix d'achat ni « ⋯ » dans les détails`, { prixAchat: e.prixAchat, points: e.points });
@@ -245,11 +248,26 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
     `${nom} C/A. « Étape 6 sur 8 » : prix de vente, colis, « pas encore relié à un achat », aucun prix d'achat`, e);
   dit(e.remplis.includes('colis') && marques2.remplis.length + e.remplis.length === (an.trouves || []).filter((k) => k !== 'titre' && k !== 'description').length,
     `${nom} I. le bilan (${an.remplis} · ${an.verifier}) = les champs marqués des étapes 2 et 3 (${marques2.remplis.length + e.remplis.length} · ${marques2.verifier.length + e.verifier.length}), colis habituel compris`, { marques2, prix: e.remplis });
-  // (22 déc., annonce-complete) Le PRIX reste le sien : aucun prix posé ni « Prendre ce prix » ; au plus une fourchette « vu sur
-  // VRM » tirée de SES VENTES du même modèle (ici ses fiches ne sont pas vendues ⇒ aucune fourchette, jamais inventée).
-  { const pr = await page.evaluate(() => ({ bouton: !!document.querySelector('[data-na-prix-prendre]'), v: (document.querySelector('[data-na-saisie="prix"]') || {}).value || '', vu: !!document.querySelector('[data-na-prix-vu]') }));
-    dit(!pr.bouton && pr.v === '' && !pr.vu && !e.prixPropose, `${nom} P. aucun prix posé ni proposé seul (pas de vente du même modèle ⇒ pas de fourchette)`, pr); }
-  await page.fill('[data-na-saisie="prix"]', '65').catch(() => {});
+  // (23 déc., intégration IA — les deux lots mis d'accord sur LA règle de src/publier/prixDepart.js, décision de Julien du
+  // 22 déc. 18 h ; le prix d'ACHAT n'est jamais deviné, il vient de l'achat RELIÉ, décision du 21 déc.) :
+  //  · un prix n'est PROPOSÉ que d'après SES VENTES datées du même modèle (au moins 5), ou SON achat relié × SA marge ; ici
+  //    l'article n'est relié à aucun achat ;
+  //  · il n'est JAMAIS posé seul : la saisie reste vide tant que SON toucher « Prendre ce prix » ne l'a pas posé ;
+  //  · sans ventes comparables (ses fiches ne sont pas vendues) : aucun prix proposé, aucune fourchette, la carte le dit.
+  // Le parcours « ia » sert 5 ventes inventées du même modèle (?ventes=1 : 60, 62, 65, 68, 70 € ⇒ médiane 65 €).
+  { const pr = await page.evaluate(() => { const c = document.querySelector('[data-na-prix-propose]'); return { bouton: !!document.querySelector('[data-na-prix-prendre]'), v: (document.querySelector('[data-na-saisie="prix"]') || {}).value || '', vu: !!document.querySelector('[data-na-prix-vu]'), p: c ? c.getAttribute('data-na-prix-propose') : null, n: c ? c.getAttribute('data-na-prix-n') : null, source: c ? c.getAttribute('data-na-prix-source') : null }; });
+    const propose = pr.p && pr.p !== 'peu' ? pr : null;
+    if (ia) {
+      dit(!!propose && propose.p === '65' && propose.n === '5' && propose.source === 'ventes' && pr.bouton && pr.v === '',
+        `${nom} P. le prix PROPOSÉ d’après SES 5 ventes du même modèle (65 €), jamais posé seul`, pr);
+      await toucher('[data-na-prix-prendre]').catch(() => {}); await page.waitForTimeout(250);
+      const v2 = await page.evaluate(() => (document.querySelector('[data-na-saisie="prix"]') || {}).value || '');
+      dit(v2 === '65', `${nom} P. « Prendre ce prix » : SON toucher le pose`, v2);
+    } else {
+      dit(!propose && !pr.bouton && pr.v === '' && !pr.vu, `${nom} P. aucun prix posé ni proposé seul (pas de vente du même modèle ⇒ pas de fourchette)`, pr);
+      await page.fill('[data-na-saisie="prix"]', '65').catch(() => {});
+    }
+  }
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `5-prix-${nom}.png`) });
   // ÉTAPE 4 · où
   await toucher('[data-na-continuer="prix"]').catch(() => {}); await page.waitForTimeout(500);

@@ -22,6 +22,7 @@ const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) retu
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
 import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
+import '../../src/abonnement/porteIa.js';   // (23 déc.) la porte de l'IA, posée par l'entrée de l'app (src/main.jsx) : sans elle « pas su » ⇒ fermée, ?plan=pro ne l'ouvrait pas
 const P = new URLSearchParams(location.search);
 document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 'dark' : 'light');
 // (21 déc., nouvel-article) ?habitudes=1 : deux fiches INVENTÉES d'accord sur la catégorie et le colis (SES habitudes).
@@ -37,6 +38,14 @@ if (new URLSearchParams(location.search).get('ia') === '1') {
   window.LanguageModel = { availability: async () => 'available', create: async () => ({ prompt: () => new Promise((ok) => setTimeout(() => ok(sortie), ms)), destroy() {} }) };
 }
 const store = { vrm_fiches_neuves: FICHES0, vinted_used_numeros: ['1', '2', '5', '230'], vrm_lbc_liens: {}, vrm_vc_liens: {} };
+// (23 déc.) ?ventes=1 : 5 VENTES inventées du même modèle (Nike Dunk Low Retro), datées, reliées à SES fiches par le N°
+// (la forme lue par src/publier/annonceLecture.js `ventesPourPrix` : [_, _, _, ts, prix, _, _, titre, numero]).
+if (new URLSearchParams(location.search).get('ventes') === '1') {
+  const base = { categorie: 'Hommes > Chaussures > Baskets', colis: 'moyen', marque: 'Nike', modele: 'Dunk Low Retro', publieAt: '2026-11-01T10:00:00Z' };
+  const vendues = [['v1', '11', 60], ['v2', '12', 62], ['v3', '13', 65], ['v4', '14', 68], ['v5', '15', 70]];
+  for (const [id, numero, prix] of vendues) store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves, [id]: { ...base, id, numero, titre: 'Inventée ' + numero, prix } };
+  store.vrm_stats_ventes = vendues.map(([, numero, prix], i) => [null, null, null, Date.UTC(2026, 10, 10 + i), prix, null, null, 'Inventée ' + numero, numero]);
+}
 const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase(); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
 const deps = {
   load: (k, d) => (store[k] === undefined ? d : store[k]), save: (k, v) => { store[k] = v; window.__ecrits = [...(window.__ecrits || []), k]; },

@@ -309,7 +309,8 @@ export function statsAutomatismes(d, periode) {
     const R = [], AJ = [];
     for (const e of IA) {
       if (!dans(e.at)) continue;
-      if (e.etat !== 'fait' && e.etat !== 'a_julien') continue;
+      // (23 déc., intégration) le train ext 14 note « au_vendeur » (VRM sert d'autres vendeurs) ; l'ancien journal garde « a_julien ».
+      if (e.etat !== 'fait' && e.etat !== 'a_julien' && e.etat !== 'au_vendeur') continue;
       compter('Vinted', e.compte, 'ia');
       if (!garde('Vinted', e.compte)) continue;
       const v = e.tx ? venteParTx.get('Vinted:' + e.tx) : null;

@@ -106,3 +106,36 @@ Verts : annonce-autonome (44), ia-banc-admin, ia-cinq-idees (72), ia-trois-idees
   d'après SES articles) et le mode IA simulé à 1512 — à trancher par le propriétaire du banc.
 - ia.cjs : « ⋯ Outils » ne montre aucun outil (2 contrôles) ; pas comparé au train 6 (il faut un `dist` de train 6).
 
+
+## Suite du 23 déc. (3e passe)
+
+- **Fusion du train ext 14b** (01eebc52d9, vrai merge) : extension = 5.764 du train ext + écarts du train 6 (5.772.0) ;
+  `reponsesia` garde le seuil du train ext, `'5.762.0'` (c'est la valeur de la #2410 ; une seule clé dans `EXT_CAPACITES`),
+  `raTick` dans `FONCTIONS` ; audit-coherence vert. L'audit d'offre côté app devient `scripts/audit-ia-offre-app.cjs`
+  (celui du train ext, `audit-ia-offre-extension.cjs`, garde son nom).
+- **Renommage `a_julien` → `au_vendeur`** (train ext 14 : VRM sert d'autres vendeurs) : le banc qualité
+  (`scripts/ia-qualite/cas-messages.json`, `audit-ia-qualite` m03) attendait l'ancien nom ⇒ réponses à 83,3 %, verdict
+  « PAS PRÊT », audit-ia-banc-prod rouge. Mis d'accord ; `src/statsAutomatismes.js` compte les deux (ancien journal).
+- **nouvel-article** : les contrôles « prix » mis d'accord sur `src/publier/prixDepart.js` (décision du 22 déc.) et sur le
+  prix d'achat jamais deviné (21 déc.) : parcours « ia » = 5 ventes inventées du même modèle (`?ventes=1`, médiane 65 €) ⇒
+  prix PROPOSÉ, jamais posé seul, posé par « Prendre ce prix » ; sans ventes ⇒ rien proposé. Mode IA simulé à 1512 :
+  le harnais ne chargeait pas `src/abonnement/porteIa.js` (posée par src/main.jsx) ⇒ porte « pas su » ⇒ fermée.
+  La marque suit la double lecture du 22 déc. (IA seule ⇒ « à vérifier »).
+- **ia.cjs « ⋯ Outils » vide** : le menu est identique au train 6 ; défaut du BANC (au design natif le menu s'ouvre en
+  feuille par un portail, hors du parent du bouton ; il prenait aussi un bouton masqué). Il lit `[data-outils-annonces]`
+  et écarte les éléments de taille nulle.
+- **Décision de Julien (23 déc., « le 2 oui on garde pour 19 et 24 on fait les deux »)** : IA en ligne gardée pour 19,99 €
+  et 24,99 €, en plus de l'IA de Chrome. CLAUDE.md §2.9 porte la nuance ; `audit-ia-sans-cle` §F la juge (droits par
+  offre, porte PRÊT, crédits des CGV, confidentialité, palier) avec 9 mutations de plus (24/24 rouges).
+- **CGV version 5** (`CGV_VERSION = '2026-12-23.5'`) : paragraphe « IA en ligne » (crédits d'`IA_EN_LIGNE` : 25 annonces /
+  500 réponses ; 24,99 € sans limite affichée, 2 000 / 20 000 au plus), fonctions, ce qui part chez Google, palier payant,
+  chapitre V du RGPD. Pages légales en HTML statique : hors `tr()` comme les autres pages légales.
+- **Confidentialité** : paragraphe « L'IA en ligne et son sous-traitant, Google » (fonctions, contrôle du vendeur, palier
+  payant, DPF/CCT).
+- **Palier payant** : l'absence d'entraînement n'est vraie qu'au palier PAYANT de l'API Gemini. Nouvelle condition, en plus
+  du verdict PRÊT : `IA_EN_LIGNE_PALIER=payant` (Vercel), posé par Julien après vérification de la facturation. Sans lui :
+  route 503 « pas-prete », état `ouverte: false`, lecture de secours des e-mails non appelée (`raison: 'palier'`).
+  Le propriétaire garde son essai. audit-ia-banc-prod P7 (5 mutations), audit-emails-ia A3.
+- **Migration 067** (`067-ia-en-ligne.sql`) : PAS appliquée ; c'est Julien qui donnera son accord.
+- Gestes de Julien : vérifier la facturation du projet Google de la clé, puis poser `IA_EN_LIGNE_PALIER=payant` ; lancer
+  le test de l'Administration (verdict PRÊT) ; accord pour la 067.

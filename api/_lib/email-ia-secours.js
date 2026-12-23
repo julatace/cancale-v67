@@ -276,7 +276,8 @@ export async function lireParIa({ owner = '', from = '', subject = '', texte = '
     // (22 déc., lot ia-banc-prod) Éteinte tant que le banc qualité n'a pas dit « PRÊT » pour le modèle en service
     // (api/_lib/ia-en-ligne.js `iaOuverteDe`) ; « pas su » ⇒ rien n'est appelé.
     {
-      const { iaOuverteDe, MODELE_DEFAUT } = await import('./ia-en-ligne.js');
+      const { iaOuverteDe, MODELE_DEFAUT, palierPayantConfirme } = await import('./ia-en-ligne.js');
+      if (!palierPayantConfirme(deps.palier)) return { appele: false, raison: 'palier' };   // (23 déc.) palier payant non confirmé
       const vb = typeof deps.verdictsBanc === 'function' ? await deps.verdictsBanc() : null;
       if (vb === undefined) return { appele: false, raison: 'pas-su' };
       if (!iaOuverteDe(vb, deps.modele || MODELE_DEFAUT)) return { appele: false, raison: 'pas-prete' };

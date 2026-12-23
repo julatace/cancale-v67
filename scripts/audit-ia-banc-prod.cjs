@@ -41,6 +41,11 @@ const MUTATIONS = {
   'porte-reel': ['api/_lib/ia-en-ligne.js', "v.pret === true && v.reel === true && v.complet === true", "v.pret === true && v.complet === true"],
   'porte-consignes': ['api/_lib/ia-en-ligne.js', " && v.consignes === EMPREINTE_CONSIGNES);", ');'],
   'porte-email': ['api/_lib/email-ia-secours.js', "      if (!iaOuverteDe(vb, deps.modele || MODELE_DEFAUT)) return { appele: false, raison: 'pas-prete' };", ''],
+  'palier-route': ['api/_lib/ia-en-ligne.js', "      if (!palierPayantConfirme(deps.palier)) return repondre(res, 503, PAS_PRETE);", ''],
+  'palier-etat': ['api/_lib/ia-en-ligne.js', "corpsR.ouverte = palierPayantConfirme(deps.palier) && v !== undefined", "corpsR.ouverte = v !== undefined"],
+  'palier-email': ['api/_lib/email-ia-secours.js', "      if (!palierPayantConfirme(deps.palier)) return { appele: false, raison: 'palier' };", ''],
+  'palier-defaut': ['api/_lib/ia-en-ligne.js', "export const palierPayantConfirme = (palier) => palier === 'payant';", "export const palierPayantConfirme = (palier) => palier !== 'gratuit';"],
+  'palier-prod': ['api/ai.js', "  palier: palierIaEnLigne(),", "  palier: 'payant',"],
   'cle-dans-url': ['api/_lib/ia-en-ligne.js', "models/${m}:generateContent`, {", "models/${m}:generateContent?key=${cle}`, {"],
 };
 
@@ -301,16 +306,16 @@ async function juger(M) {
       const T = Date.parse('2026-12-22T12:00:00Z');
       const appels = [];
       const OK = (o = {}) => ({ 'gemini-2.5-flash': { pret: true, reel: true, complet: true, consignes: M.ie.EMPREINTE_CONSIGNES, ...o } });
-      const deps = (verdicts) => ({
+      const deps = (verdicts, palier = 'payant') => ({
         utilisateurDe: async (req) => ({ id: req.headers.authorization.slice(7) }), cle: CLE, modele: 'gemini-2.5-flash', maintenant: () => T,
         lireAbonnement: async () => ({ plan: 'illimite', statut: 'active', fin_periode: '2099-01-01T00:00:00Z' }), lireCompteurs: async () => ({ annonce: 0, reponse: 0 }),
         lireGlobal: async () => 0, lireAlertes: async () => 0, articleConnu: async () => true,
         rpc: async (nom) => (nom === 'vrm_ia_prendre' ? { ok: true, data: { ok: true, credit: true, utilise: 1 } } : { ok: true, data: true }),
         fournisseur: async () => { appels.push(1); return { ok: true, texte: '{"texte":"Bonjour"}', usage: { promptTokenCount: 10, candidatesTokenCount: 5 } }; },
-        proprietaire: async () => PROPRIO, verdictsBanc: async () => verdicts,
+        proprietaire: async () => PROPRIO, palier, verdictsBanc: async () => verdicts,
       });
       let gn = 0;
-      const demande = async (uid, verdicts, action = 'demande') => { const r = reponse(); await M.ie.routeIaEnLigne({ headers: { authorization: 'Bearer ' + uid } }, r, { action, sorte: 'reponse', article: 'conv:1', generation: 'gen' + String(++gn).padStart(8, '0'), texte: 'dispo ?' }, deps(verdicts)); return r; };
+      const demande = async (uid, verdicts, action = 'demande', palier = 'payant') => { const r = reponse(); await M.ie.routeIaEnLigne({ headers: { authorization: 'Bearer ' + uid } }, r, { action, sorte: 'reponse', article: 'conv:1', generation: 'gen' + String(++gn).padStart(8, '0'), texte: 'dispo ?' }, deps(verdicts, palier)); return r; };
       const cas = [['aucun banc', null], ['PAS PRÊT', OK({ pret: false })], ['à blanc', OK({ reel: false })], ['incomplet', OK({ complet: false })], ['consignes changées', OK({ consignes: 'ancienne0000000' })], ['autre modèle', { 'gemini-2.5-flash-lite': OK()['gemini-2.5-flash'] }]];
       for (const [nom, v] of cas) {
         appels.length = 0;
@@ -330,9 +335,20 @@ async function juger(M) {
       dit(r.code === 200 && appels.length === 1, 'P6 client avec un verdict PRÊT réel, complet, consignes du jour ⇒ ouverte', `${r.code} ${JSON.stringify(r.corps)}`);
       r = await demande(CLIENT, OK(), 'etat');
       dit(r.code === 200 && r.corps.actif === true && r.corps.ouverte === true, 'P6 l\'état dit ouverte après PRÊT', JSON.stringify(r.corps));
+      // (23 déc.) P7 LE PALIER PAYANT : l'absence d'entraînement chez Google n'est vraie qu'au palier PAYANT de l'API Gemini ;
+      // sans `IA_EN_LIGNE_PALIER=payant` (confirmé par Julien), l'IA en ligne reste fermée aux clients, même après PRÊT.
+      for (const pal of ['', 'gratuit', 'Payant?', null]) {
+        appels.length = 0;
+        r = await demande(CLIENT, OK(), 'demande', pal);
+        dit(r.code === 503 && r.corps.raison === 'pas-prete' && appels.length === 0, `P7 client, PRÊT mais palier ${JSON.stringify(pal)} ⇒ fermée, 0 appel`, `${r.code} ${JSON.stringify(r.corps)}`);
+        r = await demande(CLIENT, OK(), 'etat', pal);
+        dit(r.code === 200 && r.corps.ouverte === false && r.corps.actif === false, `P7 état : palier ${JSON.stringify(pal)} ⇒ \`ouverte: false\``, JSON.stringify(r.corps));
+      }
+      dit(M.ie.palierIaEnLigne({ IA_EN_LIGNE_PALIER: ' Payant ' }) === 'payant' && M.ie.palierIaEnLigne({}) === '' && M.ie.palierPayantConfirme('payant') === true && M.ie.palierPayantConfirme('') === false,
+        'P7 seul `IA_EN_LIGNE_PALIER=payant` confirme le palier ; rien posé ⇒ non confirmé', '');
       // e-mails
       const email = { owner: CLIENT, from: 'Mondial Relay <noreply@mondialrelay.fr>', subject: 'Votre colis 12345678 est disponible', texte: 'Votre colis est disponible au point relais. Pour le récupérer, le code est 482913.', connus: {} };
-      const depsMail = (verdicts) => ({ allumee: true, cle: CLE, modele: 'gemini-2.5-flash', verdictsBanc: async () => verdicts, fournisseur: async () => { appels.push(1); return { ok: true, texte: '{"code":"482913"}' }; },
+      const depsMail = (verdicts, palier = 'payant') => ({ allumee: true, cle: CLE, palier, modele: 'gemini-2.5-flash', verdictsBanc: async () => verdicts, fournisseur: async () => { appels.push(1); return { ok: true, texte: '{"code":"482913"}' }; },
         lireAbonnement: async () => ({ plan: 'illimite', statut: 'active', fin_periode: '2099-01-01T00:00:00Z' }), prendrePlafond: async () => ({ ok: true }), lireGabarit: async () => null, consigner: async () => {}, maintenant: () => T });
       appels.length = 0;
       let e = await M.em.lireParIa(email, depsMail(null));
@@ -341,9 +357,14 @@ async function juger(M) {
       dit(e.appele === false && e.raison === 'pas-su' && appels.length === 0, 'P6 e-mails, verdicts illisibles ⇒ rien appelé', JSON.stringify(e));
       e = await M.em.lireParIa(email, depsMail(OK()));
       dit(e.appele === true && appels.length === 1, 'P6 e-mails avec PRÊT ⇒ la lecture de secours reprend', JSON.stringify(e));
+      appels.length = 0;
+      e = await M.em.lireParIa(email, depsMail(OK(), ''));
+      dit(e.appele === false && e.raison === 'palier' && appels.length === 0, 'P7 e-mails avec PRÊT mais palier non confirmé ⇒ rien appelé', JSON.stringify(e));
       // les vraies dépendances serveur portent la porte
       const d1 = M.ai.depsIaEnLigne();
       const srcInbound = fs.readFileSync(path.join(R, 'api', 'email-inbound.js'), 'utf8');
+      const srcAi = fs.readFileSync(path.join(R, 'api', 'ai.js'), 'utf8');
+      dit(/\n\s*palier: palierIaEnLigne\(\),/.test(srcAi) && /\n\s*palier: palierIaEnLigne\(\),/.test(srcInbound), 'P7 les dépendances de production (api/ai.js, api/email-inbound.js) lisent le palier', '');
       dit(typeof d1.verdictsBanc === 'function' && /verdictsBanc: \(\) => lireVerdictsBanc\(\),/.test(srcInbound), 'P6 les dépendances de production (api/ai.js, api/email-inbound.js) lisent les verdicts du banc', '');
     }
     // ── P7 ──

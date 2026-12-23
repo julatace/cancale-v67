@@ -85,13 +85,17 @@ async function prepare(pg){
 // rapport à la zone VISIBLE : la fenêtre ET tout ancêtre dont overflow-x coupe.
 async function ouvreOutils(pg){
   const trouve=await pg.evaluate(()=>{
-    const b=[...document.querySelectorAll('button')].find(x=>/Outils/.test(x.innerText||'')||/^Outils/.test(x.getAttribute('aria-label')||''));
+    const vis=(x)=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0;}; const b=[...document.querySelectorAll('.vrm-ann-outils > button')].find(vis)||[...document.querySelectorAll('button')].filter(vis).find(x=>/Outils/.test(x.innerText||'')||/^Outils/.test(x.getAttribute('aria-label')||''));
     if(!b) return false; b.click(); return true; });
   await pg.waitForTimeout(500);
   const m=await pg.evaluate(()=>{
-    const b=[...document.querySelectorAll('button')].find(x=>/Outils/.test(x.innerText||'')||/^Outils/.test(x.getAttribute('aria-label')||''));
-    if(!b||!b.parentElement) return {outils:[]};
-    const outils=[...b.parentElement.querySelectorAll('button')].filter(x=>x!==b);
+    const vis=(x)=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0;}; const b=[...document.querySelectorAll('.vrm-ann-outils > button')].find(vis)||[...document.querySelectorAll('button')].filter(vis).find(x=>/Outils/.test(x.innerText||'')||/^Outils/.test(x.getAttribute('aria-label')||''));
+    // (23 déc.) Le menu porte `data-outils-annonces` ; au design natif (v2) il s'ouvre en FEUILLE par un portail, hors du
+    // parent du bouton : le banc ne cherchait que dans le parent et trouvait « 0 outil ». Ses entrées : boutons, liste de tri.
+    const menu=document.querySelector('[data-outils-annonces]');
+    if(!menu&&(!b||!b.parentElement)) return {outils:[]};
+    // Un élément de taille nulle (masqué) n'est ni visible ni « coupé » : il est écarté. Le bouton est le ⋯ VISIBLE de la ligne.
+    const outils=(menu?[...menu.querySelectorAll('button, select')]:[...b.parentElement.querySelectorAll('button')].filter(x=>x!==b)).filter(vis);
     return {outils:outils.map(x=>{
       const r=x.getBoundingClientRect(); let gauche=0, droite=innerWidth;
       for(let n=x.parentElement;n&&n!==document.documentElement;n=n.parentElement){

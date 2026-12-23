@@ -86,6 +86,7 @@ comptabilité. Il n'est **pas développeur** et pilote tout par des sessions Cla
    ⚠️ **28 nov. (« je ne veux pas avoir à mettre de clé, ni pour moi ni pour les utilisateurs ») : AUCUNE clé IA** —
    l'IA du navigateur (`src/iaNavigateur.js`), sinon les règles ; ni clé ni IA serveur (`audit-ia-sans-cle`).
    ⚠️ **22 déc. (décision finale) : UNE exception, l'IA EN LIGNE de Tout VRM / Illimité PAYÉS**, clé de VRM dans `IA_EN_LIGNE_CLE` (Vercel), gardes serveur (`audit-ia-en-ligne`).
+   ⚠️ **23 déc. (Julien : « on garde pour 19 et 24 ») : IA en ligne sur la clé de VRM pour pro/illimite seulement, derrière le verdict PRÊT ; tout le reste sans clé** (`audit-ia-sans-cle` F).
 10. **« L'outil doit être pratique, pas chiant »** (19 nov.) : pas de carte de reproche récurrente, pas de
     confirmation sans risque, pas d'étape à la main que l'extension sait faire, ce qui est certain se remplit seul,
     1 à 2 touchers par geste courant.

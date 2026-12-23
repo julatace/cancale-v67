@@ -106,7 +106,7 @@ import { numeroParMarqueBorne, champsMarque, numeroDesSuites, MARQUE_EMAIL_DELAI
 // (22 déc., lot emails-ia) LA LECTURE DE SECOURS PAR L'IA (les règles d'abord, une proposition « lu par l'IA », jamais une
 // identité) et LA VÉRIFICATION DE COHÉRENCE (règles déterministes, dite une fois) : api/_lib/email-ia-secours.js, api/_lib/email-coherence.js.
 import { lireParIa, propositionIa, resumeIa, deciderPlafond, deciderConsigne, ID_GABARITS, ID_PLAFONDS } from './_lib/email-ia-secours.js';
-import { fournisseurGemini, cleIaEnLigne, modeleIaEnLigne } from './_lib/ia-en-ligne.js';
+import { fournisseurGemini, cleIaEnLigne, palierIaEnLigne, modeleIaEnLigne } from './_lib/ia-en-ligne.js';
 import { lireVerdictsBanc } from './_lib/ia-ouverture.js';   // (22 déc., lot ia-banc-prod) éteinte tant que le banc n'a pas dit PRÊT
 import { incoherenceCode, incoherenceLieu, incoherenceLimiteTransporteur, incoherenceMontant, incoherenceSuiviDeuxVentes, incoherenceVenteAnnulee, incoherenceLimitePassee, phraseIncoherence, ajouterIncoherences, ID_INCOHERENCES } from './_lib/email-coherence.js';   // (11 déc., report de #1666) le N° d'une vente e-mail par la marque de sa photo
 
@@ -1054,6 +1054,7 @@ export const depsIaEmail = () => ({
   // (23 déc.) la lecture de secours par l'IA est ÉTEINTE par défaut (api/_lib/email-ia-secours.js) : seul ce réglage serveur l'allume.
   allumee: process.env.EMAIL_IA_SECOURS === 'allumee',
   cle: cleIaEnLigne(),
+  palier: palierIaEnLigne(),
   modele: modeleIaEnLigne(),
   verdictsBanc: () => lireVerdictsBanc(),
   fournisseur: (d) => fournisseurGemini(d),

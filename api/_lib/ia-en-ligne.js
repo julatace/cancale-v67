@@ -58,6 +58,12 @@ export const MODELE_DEFAUT = 'gemini-2.5-flash';
 //    La valeur ne sort jamais : elle part dans l'en-tête `x-goog-api-key` de fournisseurGemini / listerModelesGemini, rien d'autre.
 export const cleIaEnLigne = (env = process.env) => String((env && env.IA_EN_LIGNE_CLE) || '').trim();
 export const cleIaPosee = (env = process.env) => !!cleIaEnLigne(env);
+// (23 déc., coordinateur — CGV « pas d'entraînement ») Google n'exclut l'utilisation des données pour entraîner ses modèles QUE
+// sur le palier PAYANT de l'API Gemini (facturation activée sur le projet de la clé). Personne ne peut le lire depuis la clé :
+// c'est Julien qui le CONFIRME en posant `IA_EN_LIGNE_PALIER=payant` (Vercel). Sans ce réglage, l'IA en ligne reste FERMÉE
+// aux clients (route, état public, lecture de secours des e-mails), même avec un verdict « PRÊT ».
+export const palierIaEnLigne = (env = process.env) => String((env && env.IA_EN_LIGNE_PALIER) || '').trim().toLowerCase();
+export const palierPayantConfirme = (palier) => palier === 'payant';
 export const modeleIaEnLigne = (env = process.env) => String((env && env.IA_EN_LIGNE_MODELE) || '').trim() || MODELE_DEFAUT;
 const repondre = (res, code, corps) => { res.status(code).json(corps); };
 const PAS_SU = { ok: false, raison: 'pas-su', message: 'Je n’ai pas pu vérifier ton IA en ligne. Réessaie dans un instant.' };
@@ -238,7 +244,7 @@ export async function routeIaEnLigne(req, res, corps, deps) {
     const proprio0 = deps.proprietaire ? await deps.proprietaire() : null;
     if (!(proprio0 && proprio0 === u.id)) {
       const v = typeof deps.verdictsBanc === 'function' ? await deps.verdictsBanc() : null;
-      corpsR.ouverte = v !== undefined && iaOuverteDe(v, deps.modele || MODELE_DEFAUT);
+      corpsR.ouverte = palierPayantConfirme(deps.palier) && v !== undefined && iaOuverteDe(v, deps.modele || MODELE_DEFAUT);
       if (!corpsR.ouverte) corpsR.actif = false;
     } else corpsR.ouverte = true;
     // L'ADMINISTRATION : le propriétaire de l'installation lit la dépense de tout VRM, l'arrêt au plafond global, et
@@ -261,6 +267,7 @@ export async function routeIaEnLigne(req, res, corps, deps) {
   {
     const proprio = deps.proprietaire ? await deps.proprietaire() : null;
     if (!(proprio && proprio === u.id)) {
+      if (!palierPayantConfirme(deps.palier)) return repondre(res, 503, PAS_PRETE);   // (23 déc.) palier payant non confirmé ⇒ fermée
       const v = typeof deps.verdictsBanc === 'function' ? await deps.verdictsBanc() : null;
       if (v === undefined) return repondre(res, 503, PAS_SU);
       if (!iaOuverteDe(v, deps.modele || MODELE_DEFAUT)) return repondre(res, 503, PAS_PRETE);

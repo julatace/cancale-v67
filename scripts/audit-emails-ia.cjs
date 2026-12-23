@@ -126,7 +126,17 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
     const l = ligne('email_track_mondialrelay_41000072');
     dit(r.code === 200 && appels.length === 0 && l && !l.ia, 'A2 sans EMAIL_IA_SECOURS=allumee : AUCUN appel, aucune proposition (éteinte par défaut)', `${r.code} · ${appels.length} appel(s) · ${J(l && { ia: l.ia })}`);
   });
-  process.env.EMAIL_IA_SECOURS = 'allumee';
+  process.env.EMAIL_IA_SECOURS = 'allumee'; delete process.env.IA_EN_LIGNE_PALIER;
+  // (23 déc.) A3 : allumée, clé posée, banc PRÊT, mais le palier PAYANT de Gemini pas confirmé (`IA_EN_LIGNE_PALIER=payant`) ⇒
+  // rien n'est appelé : sans palier payant, Google peut utiliser les données pour entraîner ses modèles.
+  console.log('§A3 palier payant non confirmé');
+  await essaie('A3', async () => {
+    f.vider(); appels.length = 0; reponseIa = { code: '482913' };
+    const r = await recoit(nouveauFormat('41000072', '482913'));
+    const l = ligne('email_track_mondialrelay_41000072');
+    dit(r.code === 200 && appels.length === 0 && l && !l.ia, 'A3 sans IA_EN_LIGNE_PALIER=payant : AUCUN appel, aucune proposition', `${r.code} · ${appels.length} appel(s)`);
+  });
+  process.env.IA_EN_LIGNE_PALIER = 'payant';
   console.log('§B avec clé, vendeur abonné : une proposition « lu par l’IA », jamais une identité');
   await essaie('B', async () => {
     f.vider(); appels.length = 0; reponseIa = { code: '482913' };
@@ -187,7 +197,7 @@ const essaie = async (n, fn) => { try { await fn(); } catch (e) { dit(false, `${
     const v7 = M.verifierExtraction({ lieu: 'TABAC EXEMPLE, 5 Rue Exemple' }, 'Votre colis est au point relais TABAC EXEMPLE, 5 Rue Exemple');
     dit(!v6.champs.lieu && v6.rejetes[0] && v6.rejetes[0].raison === 'absent-du-texte' && v7.champs.lieu && v7.champs.lieu.source === 'ia', 'D un lieu inventé est rejeté (absent du texte) ; recopié tel quel, il est gardé (source ia)', J([v6, v7]));
     const neutre = await M.lireParIa({ owner: NEUTRE, from: MR, subject: 'Votre colis est disponible', texte: 'Votre colis est disponible au point relais, le code est 482913, à retirer.' },
-      { allumee: true, cle: CLE, fournisseur: async () => { throw new Error('appelé'); }, lireAbonnement: async () => abonnement, prendrePlafond: async () => ({ ok: true }) });
+      { allumee: true, cle: CLE, palier: 'payant', fournisseur: async () => { throw new Error('appelé'); }, lireAbonnement: async () => abonnement, prendrePlafond: async () => ({ ok: true }) });
     dit(neutre.appele === false && neutre.raison === 'sans-vendeur', 'G l’e-mail en quarantaine (propriétaire neutre) n’est jamais lu par l’IA', J(neutre));
     dit(v1.champs.code && !v2.champs.code && v3.champs.montant && !v4.champs.montant && v5.champs.limite && v5.champs.limite.jour === '2026-12-27',
       'D `verifierExtraction` : annonce ⇒ gardé ; ordre ⇒ rejeté ; montant écrit à côté de € ⇒ gardé, inventé ⇒ rejeté ; date relue par la règle', J([v1, v2, v4.rejetes, v5.champs]));

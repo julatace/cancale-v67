@@ -184,6 +184,7 @@ async function banc(racine, base, t0 = T0) {
     articleConnu: async (o, idt) => (pannes.identite ? undefined : connus.has(`${o}|${idt.type}:${idt.valeur}`)),
     fournisseur, proprietaire: async () => PROPRIO,
     // (22 déc., lot ia-banc-prod) le banc a dit PRÊT pour le modèle en service (la porte : scripts/audit-ia-banc-prod.cjs)
+    palier: 'payant',
     verdictsBanc: async () => ({ 'gemini-2.5-flash': { pret: true, reel: true, complet: true, consignes: M.EMPREINTE_CONSIGNES } }),
     ...avec,
   });

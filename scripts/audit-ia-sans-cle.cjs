@@ -46,7 +46,9 @@ export * as nav from ${JSON.stringify(path.join(racine, 'src/iaNavigateur.js'))}
 export * as rr from ${JSON.stringify(path.join(racine, 'src/reponsesRapides.js'))};
 export * as sur from ${JSON.stringify(path.join(racine, 'src/messageSur.js'))};
 export * as abo from ${JSON.stringify(path.join(racine, 'src/abonnement/etatAbonnement.js'))};
-export * as porte from ${JSON.stringify(path.join(racine, 'src/abonnement/porteIa.js'))};`);
+export * as porte from ${JSON.stringify(path.join(racine, 'src/abonnement/porteIa.js'))};
+export * as pr from ${JSON.stringify(path.join(racine, 'api/_lib/plan-regle.js'))};
+export * as iel from ${JSON.stringify(path.join(racine, 'api/_lib/ia-en-ligne.js'))};`);
   const out = path.join(dir, 'b.cjs');
   esbuild.buildSync({ entryPoints: [entree], bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'silent', nodePaths: [NM] });
   return require(out);
@@ -214,6 +216,40 @@ async function juger(racine, bavard = true) {
       dit(await N.etatModele({ w: {} }) === 'absente', 'D sans modèle ⇒ absente ⇒ pas de puce', '');
     }
   }
+  // ── F. (23 déc., décision de Julien : « le 2 oui on garde pour 19 et 24 on fait les deux ») L'EXCEPTION, jugée : l'IA en
+  //    ligne sur la clé de VRM pour 19,99 € (`pro`) et 24,99 € (`illimite`) SEULEMENT, derrière le verdict « PRÊT » ;
+  //    fermée au Gratuit, à 9,99 €, à l'ancien Solo et quand on ne sait pas ; écrite dans CLAUDE.md §2.9 et dans les CGV. ──
+  {
+    let M = null; try { M = charger(racine); } catch (e) { dit(false, 'F les règles de l’IA en ligne se chargent', e.message); }
+    if (M && M.pr && M.iel) {
+      const T = Date.parse('2026-12-23T12:00:00Z'), fin = '2027-01-23T00:00:00Z';
+      const d = (plan) => M.pr.droitsIa({ abonnement: plan === undefined ? null : { plan, statut: 'active', fin_periode: fin }, maintenant: T });
+      const ouvert = (x) => x.annonces > 0 || x.reponses > 0;
+      dit(ouvert(d('pro')) && ouvert(d('illimite')), 'F 19,99 € et 24,99 € ont des crédits d’IA en ligne', JSON.stringify([d('pro'), d('illimite')]));
+      for (const p of ['gratuit', 'extension', 'solo', null, undefined, 'inconnu']) dit(!ouvert(d(p)), `F aucun crédit d’IA en ligne pour ${p === undefined ? '« pas su »' : JSON.stringify(p)}`, JSON.stringify(d(p)));
+      const IA = M.pr.IA_EN_LIGNE || {};
+      dit(Object.keys(IA).sort().join(',') === 'illimite,pro', 'F IA_EN_LIGNE ne porte que pro et illimite', Object.keys(IA).join(','));
+      const ok1 = { 'gemini-2.5-flash': { pret: true, reel: true, complet: true, consignes: M.iel.EMPREINTE_CONSIGNES } };
+      dit(M.iel.iaOuverteDe(ok1, 'gemini-2.5-flash') === true && M.iel.iaOuverteDe({}, 'gemini-2.5-flash') === false && M.iel.iaOuverteDe(null, 'gemini-2.5-flash') === false
+        && M.iel.iaOuverteDe({ 'gemini-2.5-flash': { ...ok1['gemini-2.5-flash'], reel: false } }, 'gemini-2.5-flash') === false,
+        'F la porte « PRÊT » : seul un verdict réel, complet, sur les consignes en service ouvre l’IA en ligne', '');
+      const route = sansCommentaires(fs.readFileSync(path.join(racine, 'api/_lib/ia-en-ligne.js'), 'utf8'));
+      dit(/if \(!iaOuverteDe\(v, deps\.modele \|\| MODELE_DEFAUT\)\) return repondre\(res, 503, PAS_PRETE\);/.test(route), 'F la route refuse un client tant que le banc n’a pas dit PRÊT', '');
+      const cgv = fs.readFileSync(path.join(racine, 'public/legal/cgv.html'), 'utf8');
+      const pro = IA.pro || {}, ill = IA.illimite || {}; const n = (x) => Number(x).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
+      dit(cgv.includes('id="ia-en-ligne"') && cgv.includes(`${n(pro.annonces)} annonces et ${n(pro.reponses)} réponses`) && cgv.includes(`${n(ill.annonces)} annonces et ${n(ill.reponses)} réponses`),
+        'F les CGV disent les crédits d’IA_EN_LIGNE (19,99 € et 24,99 €)', '');
+      const conf = fs.readFileSync(path.join(racine, 'public/legal/confidentialite.html'), 'utf8');
+      dit(conf.includes('Google LLC (API Gemini, niveau payant)') && /palier payant/.test(conf) && /entraîner/.test(conf) && /chapitre V/.test(conf) && /lecture de secours/.test(conf),
+        'F la confidentialité nomme Google (API Gemini, niveau payant), le palier payant, l’absence d’entraînement, le chapitre V, les fonctions', '');
+      dit(typeof M.iel.palierPayantConfirme === 'function' && M.iel.palierPayantConfirme('payant') === true && M.iel.palierPayantConfirme('') === false && M.iel.palierPayantConfirme(undefined) === false,
+        'F le palier payant n’est confirmé que par `IA_EN_LIGNE_PALIER=payant` (confirmé par Julien) ; rien posé ⇒ fermée', '');
+      dit(/if \(!palierPayantConfirme\(deps\.palier\)\) return repondre\(res, 503, PAS_PRETE\);/.test(route), 'F la route refuse un client tant que le palier payant n’est pas confirmé', '');
+      let md = ''; try { md = fs.readFileSync(path.join(racine, 'CLAUDE.md'), 'utf8'); } catch (_) { md = ''; }
+      const s29 = (md.split('\n10. ')[0].split('\n9. **Aucune fonction payante')[1] || '');
+      dit(/23 déc\./.test(s29) && /on garde pour 19 et 24/.test(s29) && /PRÊT/.test(s29), 'F CLAUDE.md §2.9 porte l’exception (23 déc., pro/illimite, verdict PRÊT)', '');
+    }
+  }
   return { ok, ko };
 }
 
@@ -229,9 +265,18 @@ const MUTATIONS = [
   ['api/_lib/admin-emails-ia.js', "branche: cleIaPosee(env),", "branche: !!String(env.IA_EN_LIGNE_CLE || '').trim(),", 'l\'Administration relit la clé elle-même'],
   ['src/iaEnLigne.js', "export const ROUTE_EN_LIGNE = '/api/ai?mode=en-ligne';", "export const ROUTE_EN_LIGNE = '/api/ai?mode=en-ligne'; export const ENTETE = 'x-goog-api-key';", 'le navigateur nomme l\'en-tête du fournisseur'],
   ['src/iaNavigateur.js', "export function choisirMoteur(", "export const appelServeur = () => fetch('/api/ai?mode=en-ligne'); export function choisirMoteur(", 'un autre fichier de l\'app appelle l\'IA du serveur'],
-  ['api/_lib/ia-en-ligne.js', "  const ab = await deps.lireAbonnement(u.id);\n  if (ab === undefined) return repondre(res, 503, PAS_SU);\n  const droits = droitsIa({ abonnement: ab, maintenant });\n  const total", "  await deps.fournisseur({ cle: deps.cle, texte: d.texte });\n  const ab = await deps.lireAbonnement(u.id);\n  if (ab === undefined) return repondre(res, 503, PAS_SU);\n  const droits = droitsIa({ abonnement: ab, maintenant });\n  const total", 'le fournisseur est appelé avant les gardes'],
+  ['api/_lib/ia-en-ligne.js', "  const ab = await deps.lireAbonnement(u.id);\n  if (ab === undefined) return repondre(res, 503, PAS_SU);\n  const droits = droitsIa({ abonnement: ab, maintenant, proprietaire: await proprietaireDe(deps, u.id) });\n  const total", "  await deps.fournisseur({ cle: deps.cle, texte: d.texte });\n  const ab = await deps.lireAbonnement(u.id);\n  if (ab === undefined) return repondre(res, 503, PAS_SU);\n  const droits = droitsIa({ abonnement: ab, maintenant, proprietaire: await proprietaireDe(deps, u.id) });\n  const total", 'le fournisseur est appelé avant les gardes'],
   ['api/compte.js', "const CGV_VERSION =", "const IA = process.env.IA_EN_LIGNE_CLE; const CGV_VERSION =", 'une 2e route lit la clé'],
   ['public/legal/confidentialite.html', 'Google LLC (API Gemini, niveau payant)', 'Google LLC (API Gemini)', 'la confidentialité ne dit plus « niveau payant »'],
+  ['api/_lib/plan-offres.js', "export const IA_EN_LIGNE = Object.freeze({", "export const IA_EN_LIGNE = Object.freeze({\n  extension: Object.freeze({ annonces: 5, reponses: 50, illimiteAffiche: false, budgetCentimes: 50 }),", '9,99 € reçoit des crédits d’IA en ligne'],
+  ['api/_lib/plan-regle.js', "(iaPermise(plan) && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) ? IA_EN_LIGNE[plan] : null)", "(IA_EN_LIGNE[plan] || IA_EN_LIGNE.pro)", '« pas su » ou Gratuit reçoit les crédits de 19,99 €'],
+  ['api/_lib/ia-en-ligne.js', "if (!iaOuverteDe(v, deps.modele || MODELE_DEFAUT)) return repondre(res, 503, PAS_PRETE);", "if (false) return repondre(res, 503, PAS_PRETE);", 'la route ouvre sans verdict PRÊT'],
+  ['api/_lib/ia-en-ligne.js', "v.pret === true && v.reel === true", "v.pret === true", 'une passe à blanc vaut PRÊT'],
+  ['public/legal/cgv.html', '25 annonces et 500 réponses', '50 annonces et 500 réponses', 'les CGV promettent d’autres crédits'],
+  ['CLAUDE.md', 'on garde pour 19 et 24', 'on garde', 'CLAUDE.md §2.9 perd l’exception'],
+  ['api/_lib/ia-en-ligne.js', "      if (!palierPayantConfirme(deps.palier)) return repondre(res, 503, PAS_PRETE);", '', 'la route ouvre sans palier payant confirmé'],
+  ['api/_lib/ia-en-ligne.js', "export const palierPayantConfirme = (palier) => palier === 'payant';", "export const palierPayantConfirme = (palier) => palier !== 'gratuit';", '« rien posé » vaut palier payant'],
+  ['public/legal/confidentialite.html', 'palier payant', 'palier', 'la confidentialité ne dit plus que l’absence d’entraînement tient au palier payant'],
   ['src/i18n/langues/fr/rangement.js', '"rgt.modele.b": "Télécharger",', '"rgt.modele.b": "Ajouter ma clé IA",', 'un texte redemande une clé IA'],
 ];
 
@@ -243,9 +288,10 @@ const MUTATIONS = [
     for (const [f, de, vers, nom] of MUTATIONS) {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-iasc-'));
       for (const x of ['src', 'api', 'public']) fs.cpSync(path.join(R, x), path.join(dir, x), { recursive: true });
+      fs.copyFileSync(path.join(R, 'CLAUDE.md'), path.join(dir, 'CLAUDE.md'));
       const p = path.join(dir, f); const s = fs.readFileSync(p, 'utf8');
       if (!s.includes(de)) { console.log('  ? mutation introuvable : ' + nom); continue; }
-      fs.writeFileSync(p, s.replace(de, vers));
+      fs.writeFileSync(p, s.split(de).join(vers));   // toutes les occurrences (un texte légal peut le dire deux fois)
       let m; try { m = await juger(dir, false); } catch (e) { m = { ko: 1 }; }
       if (m.ko > 0) { rouges++; console.log(`  ✓ mutation rouge (${m.ko}) : ${nom}`); } else console.log('  ✗ mutation VERTE : ' + nom);
       fs.rmSync(dir, { recursive: true, force: true });

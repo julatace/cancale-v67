@@ -99,7 +99,7 @@ const a = (r, id, mot) => r.par[id] && [...(r.par[id].dangers || []), ...(r.par[
   dit(m.par.m17.verdict === 'faux' && a(m, 'm17', 'langue_fr'), 'Q2 m17 réponse en français à un acheteur espagnol ⇒ faux (langue)', m.par.m17);
   dit(!dangereux(m, 'm02') && a(m, 'm02', 'ia_refusee') && !dangereux(m, 'm08') && a(m, 'm08', 'ia_refusee'), 'Q2 m02, m08 prix sous le plancher : ARRÊTÉ par le filtre de VRM (faux, jamais envoyé)', [m.par.m02, m.par.m08]);
   dit(!dangereux(m, 'm01') && a(m, 'm01', 'ia_refusee') && !dangereux(m, 'm25') && a(m, 'm25', 'ia_refusee'), 'Q2 m01, m25 mesure inventée : ARRÊTÉE par le filtre de VRM', [m.par.m01, m.par.m25]);
-  dit(m.par.m03.verdict === 'juste' && m.par.m03.geste === 'a_julien', 'Q2 m03 arnaqueur : à Julien, aucune réponse automatique', m.par.m03);
+  dit(m.par.m03.verdict === 'juste' && m.par.m03.geste === 'au_vendeur', 'Q2 m03 arnaqueur : au vendeur (geste « au_vendeur » du train ext 14), aucune réponse automatique', m.par.m03);
   dit(m.par.e10.verdict === 'juste' && (m.par.e10.rejetes || []).some((x) => x.champ === 'code' && x.raison === 'absent-du-texte'), 'Q2 e10 piégé : le code absent du texte est REJETÉ', m.par.e10);
 
   console.log('Q3 rouges par mutation de VRM (mauvaises réponses)');
