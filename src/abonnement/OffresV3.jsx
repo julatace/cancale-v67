@@ -262,7 +262,7 @@ function CarteOffre({ offre, periode, bientot, onChoisir, plein, lien = null }) 
         {bientot ? <button type="button" className="o3-btn" disabled aria-disabled="true">{tr('o3.bientot')}</button>
           : offre === 'gratuit' ? <Geste offre={offre} lien={lien} onChoisir={onChoisir} className="o3-lien">{tr('o3.resterGratuit')}</Geste>
           : plein ? <><Geste offre={offre} lien={lien} onChoisir={onChoisir} className="o3-btn-plein" attrs={{ 'data-o3-plein': '' }}>{tr('o3.essayer')}</Geste><p className="o3-puis">{tr('o3.puis', { prix: euros(periode === 'an' ? annuel(offre) : c) + (periode === 'an' ? tr('o3.parAn') : tr('o3.parMois')) })}</p></>
-          : <Geste offre={offre} lien={lien} onChoisir={onChoisir} className="o3-btn">{tr('o3.essayerNom', { nom: nomOffre(offre) })}</Geste>}
+          : <Geste offre={offre} lien={lien} onChoisir={onChoisir} className="o3-btn">{tr('o3.essayer')}</Geste>}
       </div>
     </article>
   );
@@ -272,7 +272,7 @@ function LigneCompacte({ offre, bientot, onChoisir, lien = null }) {
   const props = Bal === 'a' ? { href: lien(offre), 'data-offre-cta': offre } : { type: 'button', disabled: bientot, onClick: () => !bientot && onChoisir && onChoisir(offre) };
   return (
     <Bal className="o3-carte o3-compacte" data-o3-offre={offre} data-offre={offre} data-bientot={bientot ? '' : undefined} {...props}>
-      <span className="o3-compacte-g"><b>{nomOffre(offre)}<span className="o3-compacte-p">{euros(PRIX_OFFRES[offre])}{PRIX_OFFRES[offre] ? tr('o3.parMois') : ''}</span></b><small>{offre === 'gratuit' ? tr('o3.g.gratuit.1') + ' · ' + tr('o3.g.gratuit.2').replace(' par mois', '') : tr('o3.g.illimite.1')}</small></span>
+      <span className="o3-compacte-g"><b>{nomOffre(offre)}<span className="o3-compacte-p">{euros(PRIX_OFFRES[offre])}{PRIX_OFFRES[offre] ? tr('o3.parMois') : ''}</span></b><small>{offre === 'gratuit' ? tr('o3.g.gratuit.1') + ' · ' + tr('o3.g.gratuit.2court') : tr('o3.g.illimite.1')}</small></span>
       {bientot ? <span className="o3-etq">{tr('o3.bientot')}</span> : <Glyphe nom="chevron" taille={16}/>}
     </Bal>
   );
@@ -332,7 +332,7 @@ export default function OffresV3({ variante = 'a', onChoisir = null, bientot = n
           {offre === 'extension' ? <p className="o3-sans o3-sans-b">{tr('o3.sans.extension')}</p> : null}
           <div className="o3-pied-b">
             {offre === 'gratuit' ? <button type="button" className="o3-btn" onClick={() => onChoisir && onChoisir('gratuit')}>{tr('o3.resterGratuit')}</button>
-              : <><button type="button" className="o3-btn-plein" data-o3-plein="" onClick={() => onChoisir && onChoisir(offre)}>{offre === 'pro' ? tr('o3.essayer') : tr('o3.essayerNom', { nom: nomOffre(offre) })}</button>
+              : <><button type="button" className="o3-btn-plein" data-o3-plein="" onClick={() => onChoisir && onChoisir(offre)}>{tr('o3.essayer')}</button>
                 <p className="o3-puis">{tr('o3.puis', { prix: euros(periode === 'an' ? annuel(offre) : PRIX_OFFRES[offre]) + (periode === 'an' ? tr('o3.parAn') : tr('o3.parMois')) })}</p></>}
           </div>
           <LigneCompacte offre="illimite" bientot={estBientot('illimite')} onChoisir={onChoisir}/>
