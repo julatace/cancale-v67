@@ -1,0 +1,38 @@
+{
+  "titre": "Le robot remplit ton annonce",
+  "source": "origin/main (Nouvel article en 8 étapes, 21-22 déc.)",
+  "rushes": {
+    "tel": {
+      "appareil": "telephone", "tab": "annonces",
+      "local": { "vrm_fiches_neuves": { "h1": { "id": "h1", "numero": "1", "categorie": "Hommes > Chaussures > Baskets", "colis": "moyen", "titre": "New Balance 550", "marque": "New Balance", "modele": "550", "prix": 60 }, "h2": { "id": "h2", "numero": "2", "categorie": "Hommes > Chaussures > Baskets", "colis": "moyen", "titre": "New Balance 1906R", "marque": "New Balance", "modele": "1906R", "prix": 90 } } },
+      "gestes": [
+        { "jouer": 0.8 }, { "marque": "plus" },
+        { "toucher": "[data-v4-rond=\"nouvel\"]" }, { "jouer": 0.6 }, { "marque": "feuille" },
+        { "toucher": "texte:Choisir" },
+        { "photos": ["public/exemple/new-balance-574-grise-400.webp"], "sel": "input[data-ea-fichiers]" },
+        { "marque": "photo" }, { "jouer": 1.4 },
+        { "toucher": "[data-na-continuer=\"photos\"]" }, { "marque": "analyse" },
+        { "attendre": "[data-na-analyse=\"fini\"]", "max": 8 }, { "marque": "fini" }, { "jouer": 1.5 }
+      ]
+    },
+    "pc": {
+      "appareil": "ordinateur", "tab": "annonces",
+      "ia": { "marque": { "valeur": "New Balance", "sur": true }, "modele": { "valeur": "574", "sur": true }, "etat": { "valeur": "Très bon état", "sur": false },
+              "couleur": { "valeur": "Gris", "sur": true }, "matiere": { "valeur": "Daim", "sur": false }, "categorie": { "valeur": "Hommes > Chaussures > Baskets", "sur": false },
+              "description": { "valeur": "New Balance 574 grise en daim, très bon état. Semelle propre, lacets d'origine. Envoi soigné sous 24 h.", "sur": false } },
+      "iaMs": 1400,
+      "local": { "vrm_fiches_neuves": { "h1": { "id": "h1", "numero": "1", "categorie": "Hommes > Chaussures > Baskets", "colis": "moyen", "titre": "New Balance 550", "marque": "New Balance", "modele": "550", "prix": 60, "description": "New Balance 550 blanche, très bon état. Envoi soigné sous 24 h." }, "h2": { "id": "h2", "numero": "2", "categorie": "Hommes > Chaussures > Baskets", "colis": "moyen", "titre": "New Balance 1906R", "marque": "New Balance", "modele": "1906R", "prix": 90, "description": "New Balance 1906R argent, portée deux fois. Envoi soigné sous 24 h." } } },
+      "gestes": [
+        { "jouer": 0.6 },
+        { "toucher": "[data-na-entree]" }, { "jouer": 0.5 },
+        { "photos": ["public/exemple/new-balance-574-grise-400.webp"], "sel": "input[data-ea-fichiers]" },
+        { "jouer": 1.0 },
+        { "toucher": "[data-na-continuer=\"photos\"]" }, { "marque": "analyse" },
+        { "attendre": "[data-na-analyse=\"fini\"]", "max": 10 }, { "marque": "fini" }, { "jouer": 1.2 },
+        { "toucher": "[data-na-continuer=\"analyse\"]" }, { "marque": "description" }, { "jouer": 2 }
+      ]
+    }
+  },
+  "scenes": [],
+  "fin": { "texte": "fin.robot", "prix": "fin.prix" }
+}
