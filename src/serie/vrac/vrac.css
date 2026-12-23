@@ -70,6 +70,8 @@
   .vr-photo, .vr-groupe { animation: vr-fondu 160ms ease both; }
   .vr-balai { animation: none; background: color-mix(in srgb, var(--n-carte) 30%, transparent); }
   @keyframes vr-fondu { from { opacity: 0; } to { opacity: 1; } }
+}
 [data-vrac-calme] .vr-photo, [data-vrac-calme] .vr-groupe { animation: vr-fondu 160ms ease both; }
 [data-vrac-calme] .vr-balai { animation: none; }
 @keyframes vr-fondu { from { opacity: 0; } to { opacity: 1; } }
+}
