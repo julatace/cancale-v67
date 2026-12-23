@@ -51470,7 +51470,8 @@ const MAIN_FILE = ['vinted_account_labels', 'vinted_accounts', 'vinted_accounts_
 const RR_LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 const RR_CATEGORIES = ['dispo', 'taille', 'envoi', 'lot', 'prix', 'etat', 'authenticite', 'photos', 'echange'];
 const RR_VARIABLES = ['pseudo', 'article', 'taille', 'prix', 'prix_mini'];
-const RR_TEXTE_MAX = 1000, RR_VERSIONS_MAX = 5, RR_PROPOSITIONS_MAX = 3;
+// (23 déc., Julien : « les suggestions sont pas ouf ») 2 réponses rapides au plus (la « Réponse proposée » est la 3e).
+const RR_TEXTE_MAX = 1000, RR_VERSIONS_MAX = 5, RR_PROPOSITIONS_MAX = 2;
 // Minuscules, sans accents, ponctuation ⇒ espace ; « größe » ⇒ « grosse ».
 function rrNormaliser(t) {
   return ' ' + String(t == null ? '' : t).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -51537,7 +51538,7 @@ const RR_MOTS = {
     de: ['foto', 'fotos', 'bild', 'bilder', 'video', 'videos'],
   },
   echange: {
-    fr: ['echange', 'echanges', 'echanger', 'troc', 'troquer'],
+    fr: ['echang*', 'troc', 'troquer'],
     en: ['trade', 'swap', 'exchange'],
     es: ['intercambio', 'intercambiar', 'intercambias', 'hacer cambio'],
     it: ['scambio', 'scambi', 'scambiare', 'baratto'],
@@ -51577,17 +51578,40 @@ function rrLangue(texte) {
   if (!score[tri[0]] || score[tri[0]] === score[tri[1]]) return null;
   return tri[0];
 }
+// (23 déc., Julien : « les suggestions sont pas ouf ») Trois messages qui n'appellent AUCUNE réponse toute prête :
+//  · un REMERCIEMENT sans question (« Bien reçues, merci ! », « merci pour l'envoi rapide ») — « envoi » n'y est pas une question ;
+//  · un message HOSTILE (« arnaqueur », « c'est du vol ») — jamais une réponse de prix : il revient au vendeur ;
+//  · une question de COUPE (« elle taille grand ? ») : la taille de l'annonce n'y répond pas (la « Réponse proposée » la lit
+//    dans la description, sinon « je vérifie »).
+const RR_MERCI = ['merci', 'bien recu*', 'recu merci', 'super merci', 'top merci', 'parfait merci', 'thanks', 'thank you', 'received', 'gracias', 'recibid*', 'grazie', 'ricevut*', 'danke', 'erhalten'];
+const RR_HOSTILE = ['arnaque*', 'escroc*', 'voleur', 'voleuse', 'c est du vol', 'du vol', 'honteux', 'honte', 'connard', 'connasse', 'abruti', 'debile', 'scam*', 'rip off', 'estafa*', 'truffa*', 'betrug*', 'abzocke'];
+const RR_COUPE = ['taille grand', 'taille petit', 'taillent grand', 'taillent petit', 'taille t elle', 'taillent elles', 'tailler grand', 'tailler petit', 'taille normalement', 'taillent normalement', 'true to size', 'run small', 'run big', 'runs small', 'runs big', 'tts', 'horma pequena', 'horma grande', 'calza piccol*', 'calza grand*', 'fallt klein', 'fallt gross', 'fallen klein', 'fallen gross'];
+function rrRemerciement(texte) {
+  const s = String(texte == null ? '' : texte); if (/\?/.test(s)) return false;
+  const n = rrNormaliser(s); return RR_MERCI.some((m) => rrContient(n, m));
+}
+function rrHostile(texte) { const n = rrNormaliser(texte); return RR_HOSTILE.some((m) => rrContient(n, m)); }
+function rrCoupe(texte) { const n = rrNormaliser(texte); return RR_COUPE.some((m) => rrContient(n, m)); }
+// Une POINTURE demandée en chiffres (« vous les avez en 43 ? », « du 44,5 ») : rend « 43 », « 44,5 » ou ''.
+function rrPointureDemandee(texte) {
+  const m = / (?:en|du|taille|pointure|size|talla|taglia|grosse) (3[4-9]|4[0-9])(?: (5|½))? /.exec(rrNormaliser(texte));
+  return m ? m[1] + (m[2] ? ',5' : '') : '';
+}
 // Les catégories repérées : [{ cat, langue }] dans l'ordre de RR_CATEGORIES (toutes langues : « dispo ? size 43 ? »).
 function rrQuestions(texte) {
   const n = rrNormaliser(texte);
   if (n.trim().length < 2) return [];
   const out = [];
+  const coupe = rrCoupe(texte);
   for (const cat of RR_CATEGORIES) {
     for (const l of RR_LANGUES) {
       if (RR_MOTS[cat][l].some((m) => rrContient(n, m))) { out.push({ cat, langue: l }); break; }
     }
+    if (cat === 'taille' && !out.some((x) => x.cat === 'taille') && rrPointureDemandee(texte)) out.push({ cat, langue: 'fr' });
   }
-  return out;
+  // (23 déc.) une question de coupe n'est pas une question de taille (la taille de l'annonce n'y répond pas) ; un échange qui
+  // nomme une pointure (« contre des Jordan en 42 ») non plus.
+  return coupe || out.some((x) => x.cat === 'echange') ? out.filter((x) => x.cat !== 'taille') : out;
 }
 // Ce qui attend une réponse dans un fil : les messages de l'ACHETEUR arrivés après le dernier message du vendeur.
 // `messages` : [{ deMoi, texte }] dans l'ordre ; un message sans auteur sûr (deMoi ni vrai ni faux) arrête la lecture.
@@ -51669,6 +51693,8 @@ function rrRemplir(texte, vars, opts) {
 function rrPropositions(ctx) {
   const c = ctx && typeof ctx === 'object' ? ctx : {};
   const question = typeof c.texte === 'string' ? c.texte : rrQuestionEnAttente(c.messages);
+  // (23 déc.) un remerciement ou un message hostile : aucune réponse toute prête (jamais « l'envoi se fait par… » à un merci).
+  if (rrRemerciement(question) || rrHostile(question)) return { question, propositions: [] };
   const qs = rrQuestions(question);
   if (!qs.length) return { question, propositions: [] };
   const langue = (RR_LANGUES.includes(c.langueDetectee) ? c.langueDetectee : null) || rrLangue(question) || (RR_LANGUES.includes(c.langueUi) ? c.langueUi : 'fr');
@@ -52140,7 +52166,7 @@ const AG_RISQUES = {
   litige: ['litige', 'probleme', 'arnaque', 'escroc*', 'plainte', 'signaler', 'signale', 'dispute', 'scam', 'scammer', 'problem', 'complaint', 'report', 'estafa', 'reclamacion', 'truffa', 'reclamo', 'betrug', 'beschwerde', 'problema'],
   retour: ['retour', 'rembours*', 'renvoyer', 'annuler', 'annulation', 'refund', 'return', 'cancel', 'devolucion', 'reembolso', 'cancelar', 'reso', 'rimborso', 'annullare', 'ruckgabe', 'erstattung', 'stornieren', 'zuruck'],
   reclamation: ['pas recu', 'jamais recu', 'colis perdu', 'pas conforme', 'casse', 'cassee', 'not received', 'never arrived', 'not as described', 'broken', 'no recibido', 'roto', 'non ricevuto', 'rotto', 'nicht erhalten', 'kaputt'],
-  insulte: ['connard', 'connasse', 'conne', 'salope', 'encule', 'merde', 'idiot', 'debile', 'abruti', 'fuck', 'idiot', 'stupid', 'asshole', 'bitch', 'gilipollas', 'idiota', 'puta', 'cazzo', 'stronzo', 'arschloch', 'scheisse', 'idiot'],
+  insulte: ['arnaque', 'arnaqueur', 'arnaqueuse', 'escroc', 'escroquerie', 'voleur', 'voleuse', 'c est du vol', 'honteux', 'scam', 'scammer', 'rip off', 'estafa', 'estafador', 'truffa', 'truffatore', 'betrug', 'betruger', 'abzocke', 'connard', 'connasse', 'conne', 'salope', 'encule', 'merde', 'idiot', 'debile', 'abruti', 'fuck', 'idiot', 'stupid', 'asshole', 'bitch', 'gilipollas', 'idiota', 'puta', 'cazzo', 'stronzo', 'arschloch', 'scheisse', 'idiot'],
   hors_plateforme: ['whatsapp', 'whats app', 'telegram', 'snapchat', 'snap', 'instagram', 'insta', 'messenger', 'sms', 'mon numero', 'ton numero', 'telephone', 'phone number', 'numero de telefono', 'numero di telefono', 'telefonnummer', 'mail', 'email', 'e mail', 'gmail', 'main propre', 'in person', 'en mano', 'di persona', 'personlich'],
   paiement: ['paypal', 'lydia', 'virement', 'iban', 'western union', 'cash', 'especes', 'liquide', 'bank transfer', 'transferencia', 'bonifico', 'uberweisung', 'barzahlung', 'revolut', 'wise'],
 };
@@ -52312,8 +52338,9 @@ const RAC_COUPE_L = {
   it: ['veste grande', 'veste piccol*', 'calza grande'],
   de: ['fallt gross', 'fallt klein', 'normal geschnitten', 'grosser ausfallen', 'kleiner ausfallen'],
 };
+// (23 déc.) fr : ni « Hello » ni « Coucou » — un revendeur écrit « Bonjour » (même forme que les autres langues : 4 entrées).
 const RAC_SAL = {
-  fr: ['Bonjour {p}', 'Salut {p}', 'Hello {p}', 'Coucou {p}'], en: ['Hi {p}', 'Hello {p}', 'Hey {p}', 'Hi there {p}'], es: ['Hola {p}', 'Buenas {p}', 'Hola, {p}', 'Qué tal {p}'],
+  fr: ['Bonjour {p}', 'Salut {p}', 'Bonjour {p}', 'Bonjour {p}'], en: ['Hi {p}', 'Hello {p}', 'Hey {p}', 'Hi there {p}'], es: ['Hola {p}', 'Buenas {p}', 'Hola, {p}', 'Qué tal {p}'],
   it: ['Ciao {p}', 'Salve {p}', 'Buongiorno {p}', 'Ehi {p}'], de: ['Hallo {p}', 'Hi {p}', 'Hey {p}', 'Guten Tag {p}'],
 };
 const RAC_FIN = {
@@ -52325,16 +52352,23 @@ const RAC_FIN = {
 };
 // {t} titre · {taille} · {etat} · {mesures} · {m} montant de la règle.
 const RAC_CORPS = {
-  dispo: { fr: ['oui, {t} est toujours disponible.', 'oui, toujours en ligne !', 'oui, il est encore disponible.'], en: ['yes, {t} is still available.', 'yes, still listed!', 'yes, it’s still available.'], es: ['sí, {t} sigue disponible.', 'sí, sigue en venta.', 'sí, todavía está disponible.'], it: ['sì, {t} è ancora disponibile.', 'sì, è ancora in vendita.', 'sì, è ancora disponibile.'], de: ['ja, {t} ist noch verfügbar.', 'ja, noch zu haben!', 'ja, ist noch da.'] },
+  dispo: { fr: ['oui, toujours disponible !', 'oui, elle est encore disponible.', 'oui, toujours en vente !'], en: ['yes, still available!', 'yes, it’s still available.', 'yes, still for sale!'], es: ['sí, ¡sigue disponible!', 'sí, todavía está disponible.', 'sí, ¡sigue a la venta!'], it: ['sì, è ancora disponibile!', 'sì, è ancora disponibile.', 'sì, ancora in vendita!'], de: ['ja, noch verfügbar!', 'ja, ist noch verfügbar.', 'ja, noch zu haben!'] },
   taille: { fr: ['c’est une taille {taille}.', 'la taille indiquée est {taille}.', 'c’est du {taille}.'], en: ['it’s a size {taille}.', 'the listed size is {taille}.', 'it’s size {taille}.'], es: ['es una talla {taille}.', 'la talla indicada es {taille}.', 'es talla {taille}.'], it: ['è una taglia {taille}.', 'la taglia indicata è {taille}.', 'è taglia {taille}.'], de: ['es ist Größe {taille}.', 'angegeben ist Größe {taille}.', 'das ist Größe {taille}.'] },
   mesures: { fr: ['les mesures de l’annonce : {mesures}.', 'voici ce qui est noté : {mesures}.'], en: ['the listing’s measurements: {mesures}.', 'here is what’s noted: {mesures}.'], es: ['las medidas del anuncio: {mesures}.', 'esto es lo indicado: {mesures}.'], it: ['le misure dell’annuncio: {mesures}.', 'ecco cosa è indicato: {mesures}.'], de: ['die Maße aus der Anzeige: {mesures}.', 'angegeben ist: {mesures}.'] },
-  etat: { fr: ['l’état indiqué sur l’annonce : « {etat} ».', 'il est noté « {etat} » sur l’annonce.'], en: ['the condition on the listing: “{etat}”.', 'it’s listed as “{etat}”.'], es: ['el estado del anuncio: «{etat}».', 'está indicado como «{etat}».'], it: ['lo stato dell’annuncio: «{etat}».', 'è indicato come «{etat}».'], de: ['der Zustand laut Anzeige: „{etat}“.', 'angegeben ist „{etat}“.'] },
+  etat: { fr: ['elle est en {etat}, comme indiqué sur l’annonce.', 'l’état noté sur l’annonce : {etat}.'], en: ['it’s in {etat} condition, as listed.', 'the listed condition: {etat}.'], es: ['está en {etat}, como indica el anuncio.', 'el estado del anuncio: {etat}.'], it: ['è in {etat}, come indicato nell’annuncio.', 'lo stato dell’annuncio: {etat}.'], de: ['Zustand: {etat}, wie in der Anzeige.', 'der Zustand laut Anzeige: {etat}.'] },
   envoi: { fr: ['l’envoi se fait par Vinted, avec le suivi.', 'j’envoie par Vinted, le suivi est fourni.'], en: ['shipping is done through Vinted, with tracking.', 'I ship via Vinted, tracking included.'], es: ['el envío se hace por Vinted, con seguimiento.', 'envío por Vinted, con seguimiento.'], it: ['la spedizione avviene tramite Vinted, con tracciamento.', 'spedisco con Vinted, tracciamento incluso.'], de: ['der Versand läuft über Vinted, mit Sendungsverfolgung.', 'ich versende über Vinted, mit Tracking.'] },
   contre: { fr: ['je peux faire un effort à {m}, ce sera difficile de faire mieux.', 'pour toi je descends à {m}, c’est presque mon minimum.', 'bon, je peux aller jusqu’à {m}, pas beaucoup plus bas.', 'je te propose {m}, c’est déjà un beau geste.'], en: ['I can make an effort at {m}, hard to do better.', 'for you I’ll go down to {m}, that’s almost my limit.', 'ok, I can go to {m}, not much lower.', 'I can offer {m}, that’s already a good deal.'], es: ['puedo hacer un esfuerzo a {m}, difícil hacerlo mejor.', 'para ti lo dejo en {m}, casi mi mínimo.', 'vale, puedo llegar a {m}, no mucho menos.', 'te propongo {m}, ya es un buen gesto.'], it: ['posso fare uno sforzo a {m}, difficile fare meglio.', 'per te scendo a {m}, è quasi il mio minimo.', 'ok, posso arrivare a {m}, non molto meno.', 'ti propongo {m}, è già un bel gesto.'], de: ['ich kann dir bei {m} entgegenkommen, besser wird schwer.', 'für dich gehe ich auf {m}, fast mein Minimum.', 'ok, ich kann auf {m} gehen, viel tiefer nicht.', 'ich biete dir {m} an, das ist schon ein gutes Angebot.'] },
   dernier: { fr: ['mon dernier prix, c’est {m}.', 'je peux aller à {m}, c’est vraiment mon minimum.', '{m}, c’est le plus bas que je puisse faire.'], en: ['my final price is {m}.', 'I can go to {m}, that’s really my minimum.', '{m} is the lowest I can do.'], es: ['mi último precio es {m}.', 'puedo llegar a {m}, es de verdad mi mínimo.', '{m} es lo más bajo que puedo hacer.'], it: ['il mio ultimo prezzo è {m}.', 'posso arrivare a {m}, è davvero il mio minimo.', '{m} è il minimo che posso fare.'], de: ['mein letzter Preis ist {m}.', 'ich kann auf {m} gehen, das ist wirklich mein Minimum.', '{m} ist das Niedrigste, was ich machen kann.'] },
   offre: { fr: ['ça marche pour {m}, je t’envoie l’offre.', 'ok pour {m}, l’offre arrive.', 'd’accord pour {m}, je te fais l’offre.'], en: ['deal at {m}, I’m sending you the offer.', 'ok for {m}, the offer is on its way.', 'fine for {m}, I’ll send the offer.'], es: ['de acuerdo por {m}, te envío la oferta.', 'vale por {m}, ahí va la oferta.', 'ok por {m}, te mando la oferta.'], it: ['va bene per {m}, ti mando l’offerta.', 'ok per {m}, l’offerta è in arrivo.', 'd’accordo per {m}, ti faccio l’offerta.'], de: ['passt für {m}, ich schicke dir das Angebot.', 'ok für {m}, das Angebot kommt.', 'einverstanden mit {m}, ich mache dir das Angebot.'] },
   verifier: { fr: ['bonne question, je vérifie et je reviens vers toi.', 'je regarde ça pour être sûr et je te redis.', 'je vérifie et je te réponds dès que possible.'], en: ['good question, I’ll check and get back to you.', 'let me check to be sure and I’ll tell you.', 'I’ll check and reply as soon as I can.'], es: ['buena pregunta, lo compruebo y te digo.', 'lo miro para estar seguro y te cuento.', 'lo compruebo y te respondo en cuanto pueda.'], it: ['bella domanda, controllo e ti faccio sapere.', 'verifico per essere sicuro e ti dico.', 'controllo e ti rispondo appena posso.'], de: ['gute Frage, ich prüfe das und melde mich.', 'ich schaue nach, um sicher zu sein, und sage dir Bescheid.', 'ich prüfe es und antworte, sobald ich kann.'] },
   merci: { fr: ['merci pour ton offre, je l’ai acceptée.', 'offre acceptée, merci !', 'c’est accepté, merci pour ton offre.'], en: ['thanks for your offer, I accepted it.', 'offer accepted, thank you!', 'accepted, thanks for your offer.'], es: ['gracias por tu oferta, la he aceptado.', '¡oferta aceptada, gracias!', 'aceptada, gracias por tu oferta.'], it: ['grazie per l’offerta, l’ho accettata.', 'offerta accettata, grazie!', 'accettata, grazie per l’offerta.'], de: ['danke für dein Angebot, ich habe es angenommen.', 'Angebot angenommen, danke!', 'angenommen, danke für dein Angebot.'] },
+  // (23 déc., Julien : « les suggestions sont pas ouf ») : la COUPE lue dans la description, la POINTURE demandée qui n'est pas la
+  // sienne, une demande de PHOTO (il l'envoie d'ici), un REMERCIEMENT, un ÉCHANGE refusé — courts, sans rien d'inventé.
+  coupe: { fr: ['d’après l’annonce : {coupe}.', 'comme noté sur l’annonce : {coupe}.'], en: ['from the listing: {coupe}.', 'as noted on the listing: {coupe}.'], es: ['según el anuncio: {coupe}.', 'como indica el anuncio: {coupe}.'], it: ['dall’annuncio: {coupe}.', 'come indicato nell’annuncio: {coupe}.'], de: ['laut Anzeige: {coupe}.', 'wie in der Anzeige: {coupe}.'] },
+  pointure: { fr: ['je ne l’ai qu’en {taille}, désolé.', 'désolé, je n’ai que du {taille}.'], en: ['I only have it in size {taille}, sorry.', 'sorry, I only have size {taille}.'], es: ['solo la tengo en talla {taille}, lo siento.', 'lo siento, solo tengo la talla {taille}.'], it: ['ce l’ho solo in taglia {taille}, mi dispiace.', 'mi dispiace, ho solo la taglia {taille}.'], de: ['ich habe sie nur in Größe {taille}, sorry.', 'sorry, nur in Größe {taille}.'] },
+  photos: { fr: ['bien sûr, je t’envoie ça.', 'oui, je t’envoie une photo tout de suite.'], en: ['sure, I’ll send it to you.', 'yes, I’ll send you a photo right away.'], es: ['claro, te la envío.', 'sí, te mando una foto ahora mismo.'], it: ['certo, te la mando.', 'sì, ti mando una foto subito.'], de: ['klar, ich schicke es dir.', 'ja, ich schicke dir gleich ein Foto.'] },
+  remercie: { fr: ['merci à toi !', 'avec plaisir, merci à toi !'], en: ['thank you too!', 'my pleasure, thank you!'], es: ['¡gracias a ti!', '¡un placer, gracias a ti!'], it: ['grazie a te!', 'piacere mio, grazie a te!'], de: ['danke dir auch!', 'gern geschehen, danke dir!'] },
+  echange: { fr: ['désolé, je ne fais pas d’échange, seulement la vente.'], en: ['sorry, I don’t do trades, only sales.'], es: ['lo siento, no hago intercambios, solo venta.'], it: ['mi dispiace, non faccio scambi, solo vendita.'], de: ['sorry, ich tausche nicht, nur Verkauf.'] },
 };
 // Le RÉSUMÉ d'une ligne quand une conversation revient au vendeur (la règle : `raResume`, src/reponseAcheteur.js).
 const RAC_RESUME = {
@@ -52510,8 +52544,17 @@ function raType(question) {
   const n = rrNormaliser(q);
   const risque = agRisque(q);
   if (risque && RAC_RISQUES_JULIEN.includes(risque)) return { type: 'risque', risque };
+  // (23 déc., Julien : « les suggestions sont pas ouf ») un message hostile revient au vendeur (jamais une réponse de prix) ;
+  // un remerciement appelle un merci (jamais « l'envoi se fait par Vinted ») ; une demande de PHOTO passe avant la mesure
+  // (« une photo de la semelle ») ; une question de COUPE n'est pas une question de taille ; une POINTURE autre que la sienne.
+  if (rrHostile(q)) return { type: 'risque', risque: 'insulte' };
+  if (rrRemerciement(q)) return { type: 'remercie' };
   const cats = rrQuestions(q).map((x) => x.cat);
   if (cats.includes('lot')) return { type: 'lot' };
+  if (cats.includes('photos') && !cats.includes('prix')) return { type: 'photos' };
+  if (cats.includes('echange')) return { type: 'echange' };
+  if (rrCoupe(q)) return { type: 'coupe' };
+  { const p = rrPointureDemandee(q); if (p) return { type: 'pointure', pointure: p }; }
   if (raQuestionMesure(q, n, cats)) return { type: RAC_MOTS_MESURES.some((w) => rrContient(n, w)) ? 'mesures' : 'taille' };
   const lu = raLireMontant(q);
   if (lu.ambigu || lu.montantC) return { type: 'nego', lu };
@@ -52520,6 +52563,13 @@ function raType(question) {
   for (const c of ['dispo', 'taille', 'etat', 'envoi', 'authenticite', 'photos', 'echange']) if (cats.includes(c)) return { type: c };
   return { type: 'autre' };
 }
+// (23 déc.) LA COUPE écrite dans la description (« taille normalement », « taille petit, prendre une au-dessus ») : la phrase telle
+// quelle, sinon '' (jamais devinée).
+function raCoupeDe(f) {
+  const d = String((f && f.description) || '');
+  const m = /(?:^|[.;!\n]\s*)([^.;!\n]{0,40}\b(?:taill(?:e|ent)\s+(?:normalement|grand|petit|large|juste)|true to size|runs? (?:small|big|large))[^.;,!\n]{0,40})/i.exec(d);
+  return m ? m[1].trim().replace(/\s+/g, ' ').slice(0, 90) : '';
+}
 // L'information est-elle DANS l'annonce ? (jamais devinée)
 function raSait(type, f, ctx) {
   const c = ctx && typeof ctx === 'object' ? ctx : {};
@@ -52527,6 +52577,8 @@ function raSait(type, f, ctx) {
   if (type === 'taille') return !!(f && f.taille);
   if (type === 'mesures') return !!(f && f.mesures && f.mesures.length);
   if (type === 'etat') return !!(f && f.etat);
+  if (type === 'coupe') return !!raCoupeDe(f);
+  if (type === 'pointure') return !!(f && f.taille);
   return false;
 }
 // LA DÉCISION sur une conversation.
@@ -52555,6 +52607,9 @@ function raDecider(ctx) {
   const langue = R0.langueAcheteur && RAC_LANGUES.includes(lgA) ? lgA : langueVendeur;
   const T = raType(question);
   const base = { type: T.type, cle, question, langue, langueVendeur };
+  if (T.pointure) base.pointure = T.pointure;
+  // « Vous l'avez en 42 ? » sur une annonce en 42 : c'est la taille de l'annonce (« c'est une taille 42 »), pas « je n'ai que… ».
+  { const f0 = c.faits || {}; if (T.type === 'pointure' && f0.taille && String(f0.taille).replace(/\s|eu|fr/gi, '').replace('.', ',') === T.pointure) base.type = T.type = 'taille'; }
   const aJulien = (raison) => Object.assign({ geste: 'au_vendeur', raison, sansIA: false }, base);
   if (T.type === 'risque') return aJulien('risque_' + T.risque);
   if (T.type === 'lot') return aJulien('lot');
@@ -52573,13 +52628,15 @@ function raDecider(ctx) {
   const verif = (sujet) => Object.assign({ geste: 'au_vendeur', raison: 'info_absente', verifier: true, manque: String(sujet || T.type), sansIA: true }, base);
   const manques = (Array.isArray(c.manques) ? c.manques : []).filter((m) => m && m.sujet);
   if (manques.length && T.type !== 'dispo' && T.type !== 'envoi') return verif(manques[0].sujet);
-  if (['dispo', 'taille', 'mesures', 'etat'].includes(T.type)) {
+  if (['dispo', 'taille', 'mesures', 'etat', 'coupe', 'pointure'].includes(T.type)) {
     if (!raSait(T.type, f, c)) return T.type === 'dispo' ? aJulien('dispo_pas_prouvee') : verif(T.type);
     return Object.assign({ geste: 'repondre', sansIA: T.type === 'dispo' || !auto, raison: T.type }, base);
   }
   if (auto) return aJulien('hors_automatique_' + T.type);
   if (T.type === 'envoi') return Object.assign({ geste: 'repondre', sansIA: true, raison: 'envoi' }, base);
-  if (['photos', 'authenticite'].includes(T.type)) return aJulien(T.type);
+  // (23 déc.) une demande de photo : « je t'envoie ça » proposé (il l'envoie d'ici, « + photo ») ; jamais en automatique.
+  if (T.type === 'authenticite') return aJulien(T.type);
+  if (T.type === 'photos' || T.type === 'remercie' || T.type === 'echange') return Object.assign({ geste: 'repondre', sansIA: false, raison: T.type }, base);
   return Object.assign({ geste: 'repondre', sansIA: false, raison: T.type }, base);
 }
 // ── CE QU'ON DEMANDE À L'IA ──
@@ -52693,23 +52750,26 @@ function raFiltre(texte, { faits, plan, question, pseudo, regles } = {}) {
 // ── LE REPLI SANS IA : des formulations variées (salutation × corps × fin), dans SA langue ──
 const raMaj = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 // Toutes les formulations possibles (déjà remplies), ou [] si une variable manque.
-function raVariantes({ type, action, profil, langue, faits, pseudo } = {}) {
+function raVariantes({ type, action, profil, langue, faits, pseudo, pointure, plan } = {}) {
   const L = RAC_LANGUES.includes(langue) ? langue : 'fr';
   const cle = type === 'nego' && action ? action.geste : type;
   const corps = RAC_CORPS[cle] && RAC_CORPS[cle][L];
   if (!corps) return [];
   const f = faits || {};
-  const V = { t: f.titre || '', taille: f.taille || '', etat: f.etat || '', mesures: f.mesures ? f.mesures.join(', ') : '', m: action && action.prixC ? raEuros(action.prixC) : '' };
+  const V = { t: f.titre || '', taille: f.taille || '', etat: f.etat ? f.etat.charAt(0).toLowerCase() + f.etat.slice(1) : '', mesures: f.mesures ? f.mesures.join(', ') : '', m: action && action.prixC ? raEuros(action.prixC) : '',
+    coupe: raCoupeDe(f) ? raCoupeDe(f).charAt(0).toLowerCase() + raCoupeDe(f).slice(1) : '', p: pointure || (plan && plan.pointure) || '' };
   const P = RAC_PROFILS.includes(profil) ? profil : 'gentil';
-  const ps = String(pseudo || '').replace(/[^\p{L}\p{N}_.-]/gu, '').slice(0, 30);
+  // (23 déc.) un pseudo d'IDENTIFIANT (« lea_92 », « sneak.addict ») ne s'écrit pas : « Bonjour ! » sonne juste, « Bonjour lea_92 » non.
+  const ps0 = String(pseudo || '').replace(/[^\p{L}\p{N}_.-]/gu, '').slice(0, 30);
+  const ps = /[\d_.-]/.test(ps0) ? '' : ps0;
   const sals = P === 'court' ? [''] : RAC_SAL[L].map((s) => s.replace(' {p}', ps ? ' ' + ps : '').replace(', {p}', ps ? ', ' + ps : '').replace('{p}', ps));
   const fins = RAC_FIN[P][L];
   const out = new Set();
   for (const c of corps) {
     let manque = false;
-    const cc = c.replace(/\{(t|taille|etat|mesures|m)\}/g, (x, k) => { if (!V[k]) manque = true; return V[k]; });
+    const cc = c.replace(/\{(t|taille|etat|mesures|m|coupe|p)\}/g, (x, k) => { if (!V[k]) manque = true; return V[k]; });
     if (manque) continue;
-    for (const s of sals) for (const fi of fins) out.add([s ? s + ', ' + cc : raMaj(cc), fi].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim());
+    for (const s of sals) for (const fi of fins) if (!(fi && rrNormaliser(cc).includes(rrNormaliser(fi).trim()))) out.add([s ? s + ', ' + cc : raMaj(cc), fi].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim());
   }
   return [...out];
 }
