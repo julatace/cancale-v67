@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., extension-etiquetage ; refait le 23 déc. sur la grille du train app 6) Julien : « on met l'étiquetage de la personne » —
+  // SON N° (titre, description, photo) reconnu, ses bordereaux à la suite tamponnés de ce N° ; dès l'Extension (9,99 €).
+  { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   // (22 déc., saisie-serie-prix) CLAUDE.md §5 : le chiffre faux redevient la porte — « Coût d'achat · N/M » ouvre la saisie en série.
   { id: 'saisie-serie-prix-ventes', date: '2026-12-22', titre: 'Coût d’achat : tout compléter d’un toucher', phrase: 'Depuis Ventes, la fiche, Argent ou Paramètres.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., ticket-achat) Julien (idée validée) : « photo d'un ticket de caisse ⇒ prix d'achat ». Lu sur l'appareil ; chaque

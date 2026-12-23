@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'etiquetage-vendeur': {
+    en: ['Your own number recognised and printed', 'Title, description or photo, from Extension.'],
+    es: ['Tu propio número reconocido e impreso', 'Título, descripción o foto, desde Extensión.'],
+    it: ['Il tuo numero riconosciuto e stampato', 'Titolo, descrizione o foto, da Estensione.'],
+    de: ['Deine eigene Nummer erkannt und gedruckt', 'Titel, Beschreibung oder Foto, ab Erweiterung.'],
+  },
   'saisie-serie-prix-ventes': {
     en: ['Purchase cost: fill everything in one tap', 'From Sales, the item card, Money or Settings.'],
     es: ['Coste de compra: completar todo de un toque', 'Desde Ventas, la ficha, Dinero o Ajustes.'],
