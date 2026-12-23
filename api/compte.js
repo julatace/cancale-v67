@@ -90,7 +90,8 @@ import { routeCommunaute } from './_lib/communaute.js';
 import { pagePublique } from './_lib/formateur.js';
 import { debutDiscord, retourDiscord, attenteDiscord } from './_lib/discord.js';
 import { routeOperations } from './_lib/operations.js';
-import { routeConfigExtension } from './_lib/config-extension.js';   // (11 déc., ext. 5.613) la configuration distante SIGNÉE de l'extension
+import { routeConfigExtension } from './_lib/config-extension.js';
+import { routePilotagePublic, routePilotageAdmin, recevoirPannes } from './_lib/pilotage-extension.js';   // (23 déc.) interrupteurs, version par étapes, retour, pannes anonymes   // (11 déc., ext. 5.613) la configuration distante SIGNÉE de l'extension
 import {routeFavoris} from './_lib/favoris.js';
 import { routeCommandes } from './_lib/commandes-leger.js';
 import { routeCommandesLecture } from './_lib/commandes-lecture.js';   // (20 nov., lectures-legeres) ventes et achats lus légers
@@ -2664,6 +2665,13 @@ export default async function handler(req, res) {
     const resultat=await verifierConfidentialite({url:SUPABASE_URL,anon:ANON,jeton:jetonDe(req),uid:u.id});
     return repondre(res,resultat.ok?200:503,{...resultat,...(resultat.ok?{uid:u.id}:{})});
   }
+  // (23 déc.) `&quoi=pilotage` : les coupures et la version proposée à tous (api/_lib/pilotage-extension.js), publique, aucune donnée d'un vendeur.
+  if (mode === 'config-extension' && req.query && req.query.quoi === 'pilotage') {
+    if (m !== 'GET') return repondre(res, 405, { ok: false, erreur: 'GET seulement' });
+    const r = await routePilotagePublic();
+    res.setHeader('Cache-Control', r.code === 200 ? 'public, max-age=0, s-maxage=60' : 'no-store');
+    return repondre(res, r.code, r.corps);
+  }
   if (mode === 'config-extension') return routeConfigExtension(req, res, repondre);   // (11 déc., ext. 5.613) public, des données signées
   if (mode === 'operations') return routeOperations(req, res);
   // (8 nov., extension 5.326) Les ventes/achats envoyés LÉGERS par l'extension :
@@ -2748,6 +2756,14 @@ export default async function handler(req, res) {
   if (mode === 'signalement') return (m === 'GET' || m === 'POST') ? signalement(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'aide') return (m === 'GET' || m === 'POST') ? demandeAide(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'avis') return (m === 'GET' || m === 'POST') ? avisClients(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (1er déc., lot avis-clients)
+  // (23 déc.) Les signaux de panne ANONYMES de l'extension (migration 070 ; absente ⇒ 503 `migration-070`).
+  if (mode === 'rapport-extension' && req.query && req.query.quoi === 'panne') {
+    if (m !== 'POST') return repondre(res, 405, { ok: false, erreur: 'POST seulement' });
+    const utilisateur = await vendeurExige(req, res);
+    if (!utilisateur) return;
+    const r = await recevoirPannes({ utilisateur, corps: await lireCorpsJson(req) });
+    return repondre(res, r.code, r.corps);
+  }
   if (mode === 'rapport-extension') return (m === 'GET' || m === 'POST') ? rapportExtension(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   // (6 nov., v36) Les temps réels (anonymes, agrégés) : recevoir un lot, lire les agrégats (propriétaire).
   // (9 nov.) Le tableau de bord du PROPRIÉTAIRE de l'installation (api/_lib/pilotage.js) :
@@ -2758,6 +2774,15 @@ export default async function handler(req, res) {
   // (22 déc.) `&quoi=vinted` : « Vinted a changé ? » (api/_lib/admin-vinted.js) — lecture seule, aucun e-mail, aucune notification.
   // (19 déc.) `&quoi=technique` : la base, Supabase, Vercel, e-mails, notifications, extension, plantages, comptes, produit
   // et limites (api/_lib/admin-technique.js), même garde ; `SUPABASE_PAT` / `VERCEL_TOKEN` lus ici seulement, côté serveur.
+  // (23 déc.) `&quoi=extension` : interrupteurs, déploiement, retour, pannes (api/_lib/pilotage-extension.js) — propriétaire seul.
+  if (mode === 'pilotage' && req.query && req.query.quoi === 'extension') {
+    if (m !== 'GET' && m !== 'POST') return repondre(res, 405, { erreur: 'GET ou POST' });
+    const utilisateur = await vendeurExige(req, res);
+    if (!utilisateur) return;
+    res.setHeader('Cache-Control', 'no-store');
+    const r = await routePilotageAdmin({ utilisateur, methode: m, corps: m === 'POST' ? await lireCorpsJson(req) : null });
+    return repondre(res, r.code, r.corps);
+  }
   if (mode === 'pilotage') {
     if (m !== 'GET') return repondre(res, 405, { erreur: 'GET seulement' });
     const utilisateur = await vendeurExige(req, res);
