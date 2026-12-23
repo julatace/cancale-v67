@@ -80,6 +80,8 @@ export const IA_CONSIGNES = Object.freeze({
     + 'Titre : marque, modèle, taille si lue. Description : 3 à 6 phrases vraies, sans prix ni délai ni authenticité. '
     + 'Mots-clés : 5 à 10 termes que tapent les acheteurs, jamais une autre marque. Listes : une valeur proposée, sinon "". '
     + 'defautsVus : seulement un défaut NET bien visible (tache, trou, déchirure, semelle très usée, décoloration, accroc), avec sa photo ; sinon []. '
+    + 'État : « Très bon état » par défaut, sois tolérant ; plus bas seulement pour un défaut de defautsVus ; jamais « Neuf avec étiquette ». '
+    + 'Description : aucun défaut, aucune usure, aucune trace sans défaut dans defautsVus. '
     + 'prixEstime : un prix d’occasion juste en euros (marque, modèle, état), 0 si pas sûr.'
     + FIN_CONSIGNE,
   categorie: 'Tu ranges un article d’occasion dans le catalogue d’un site de vente, à partir de ses photos et de sa description. '

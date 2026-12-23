@@ -34,7 +34,11 @@ import { partir, issueTache, NOM_SITE_VOYAGE } from '../natif/voyage.js';   // (
 import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) deux articles qui se relient, après l'écriture
 import './en-attente.css';
 // (21 déc., nouvel-article) le parcours guidé de « Nouvel article » : étapes, analyse animée, tous les champs.
-import { Etapes, Analyse, ChampsDetails, ChampsPrix, Proposition } from './FicheGuidee.jsx';
+import { Etapes, ChampsDetails, ChampsPrix } from './FicheGuidee.jsx';
+// (23 déc., nouvel-article-anime) le robot qui remplit sous ses yeux, la galerie de toutes les photos, le brouillon qui reprend.
+import { Galerie, BarreRobot } from './Remplissage.jsx';
+import { fileRobot, prochainChamp, rythme } from './robotRemplit.js';
+import { lireBrouillon, ecrireBrouillon, effacerBrouillon, brouillonUtile, garderPhotos, lirePhotos } from './brouillonNa.js';
 import { fourchetteVue, texteAPublier, motsDeLigne } from '../publier/annonceVinted.js';
 import PublierMain from '../publier/PublierMain.jsx';
 import FinPublication from '../publier/FinPublication.jsx';   // (22 déc.) « dès que mon ordinateur est connecté », programmer, à la main
@@ -428,6 +432,8 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', 
 // « Prendre » ouvre l'appareil de VRM (src/enAttente/Rafale.jsx, repli : l'entrée fichier de l'appareil du téléphone) ; la grille
 // range, retire, met en couverture ; chaque photo montre SON état réel (analyse, marque, enregistrement) jusqu'à la fiche.
 export const marquerActif = (M) => { if (!filigranePermis()) return false; const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; };
+const SEUIL_VRAC = 12;   // (23 déc.) au-delà : « Photos en vrac » (plusieurs articles)
+const CHAMPS_CHOIX = ['etat', 'couleur', 'couleur2', 'matiere', 'taille', 'colis'];
 export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil = false, fichiers = null }) {
   // [{ cle, source (Blob/File), apercu (URL), etat, img, empreinte, essai }] — l'état de CHAQUE photo (src/enAttente/Rafale.jsx `GrillePhotos`)
   const [photos, setPhotos] = React.useState([]);
@@ -444,6 +450,15 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const AN0 = { etat: 'avant', mode: 'regles', trouves: [], montres: 0, bilan: null, dit: '', progres: null };
   const [an, setAn] = React.useState(AN0);
   const refAn = React.useRef(0);
+  // (23 déc., nouvel-article-anime — Julien : « le robot qui remplit tout, en continuité », « qu'on puisse interrompre et qu'après
+  // il puisse reprendre ») LE ROBOT : la file des VRAIES valeurs de l'analyse (src/enAttente/robotRemplit.js), écrites une à une
+  // sous ses yeux. `touches` : les champs qu'IL a écrits (jamais réécrits) ; `pause` : il a touché un champ, le robot l'attend.
+  const RB0 = { etat: 'attente', cle: '', texte: '', fait: 0, total: 0, pauseSur: '' };
+  const [rb, setRb] = React.useState(RB0);
+  const refRb = React.useRef({ id: 0, file: [], touches: new Set(), faits: new Set(), refaire: new Set(), ecrits: [], pause: false, pauseSur: '', court: false, fin: null });
+  const refProps = React.useRef({});          // ce que l'analyse a proposé, champ par champ (« Refaire ce champ »)
+  const [reprise, setReprise] = React.useState(false);   // un brouillon a été repris à l'ouverture
+  const refRestaure = React.useRef(false);
   // (22 déc., coût) LA 2e requête de l'IA en ligne (src/iaEnLigne.js `completer`) : gardée ici, lancée seulement par SON toucher.
   const refCompleter = React.useRef(null);
   const [compl, setCompl] = React.useState(null);
@@ -492,15 +507,69 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const refPhotos = React.useRef(photos); refPhotos.current = photos;
   const urls = React.useRef(new Set());
   const libererApercus = () => { for (const u of urls.current) { try { URL.revokeObjectURL(u); } catch (_) {} } urls.current.clear(); };
-  const vider = () => { libererApercus(); refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
+  // (23 déc.) Le robot s'arrête (fermeture, nouvel article) : sa file se vide, l'analyse qui l'attendait est libérée.
+  const arreterRobot = () => { const R = refRb.current; R.id += 1; R.file = []; R.faits = new Set(); R.touches = new Set(); R.refaire = new Set(); R.ecrits = []; R.pause = false; R.pauseSur = '';
+    const f = R.fin; R.fin = null; if (f) f('annule'); refProps.current = {}; setRb(RB0); };
+  const reinit = () => { libererApercus(); arreterRobot(); setReprise(false); refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
     setPhase('photos'); setEtapes(null); setAttendMarque(false); refCree.current = null; const r = refReponse.current; refReponse.current = null; if (r) r('ferme'); };
-  React.useEffect(() => { if (!ouverte) { vider(); setCam(false); } }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
+  // `vider` : un NOUVEL article — le brouillon rangé est effacé ; `reinit` (la feuille se ferme) le garde.
+  const vider = () => { reinit(); if (global) effacerBrouillon(); };
+  React.useEffect(() => { if (!ouverte) { reinit(); setCam(false); } }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
   // « Photos » du « + » : l'appareil s'ouvre tout de suite (sinon, sans appareil, la feuille reste sur ses deux gestes).
   React.useEffect(() => { if (ouverte && appareil && cameraPossible()) setCam(true); }, [ouverte, appareil]);
   React.useEffect(() => () => libererApercus(), []); // eslint-disable-line react-hooks/exhaustive-deps
   // « Depuis mes photos » du « + » : les photos choisies arrivent avec l'ouverture (une fois par choix) et la préparation part.
   const refFichiersVus = React.useRef(null);
-  React.useEffect(() => { if (ouverte && Array.isArray(fichiers) && fichiers.length && refFichiersVus.current !== fichiers) { refFichiersVus.current = fichiers; ajouter(fichiers); } }, [ouverte, fichiers]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (ouverte && Array.isArray(fichiers) && fichiers.length && refFichiersVus.current !== fichiers) { refFichiersVus.current = fichiers; if (global) effacerBrouillon(); ajouter(fichiers); } }, [ouverte, fichiers]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ── (23 déc., nouvel-article-anime) LE BROUILLON : rangé sur CET appareil à chaque changement (src/enAttente/brouillonNa.js),
+  // repris à l'ouverture de « Nouvel article » (sans nouvelles photos) — les photos, les champs, SES saisies, la file du robot.
+  const refEtat = React.useRef({}); refEtat.current = { etape, marques, an, ou, auto };
+  const refPhotosGardees = React.useRef('');
+  const restaurer = async () => {
+    const b = lireBrouillon(); if (!brouillonUtile(b)) return false;
+    refRestaure.current = true;
+    try {
+      const ph = await lirePhotos(); const par = new Map((ph || []).map((x) => [x.cle, x.blob]));
+      const neuves = (b.ordre || []).filter((cle) => par.get(cle)).map((cle) => { const blob = par.get(cle); const u = URL.createObjectURL(blob); urls.current.add(u); return { cle, source: blob, apercu: u, etat: 'file', essai: 1 }; });
+      refPhotosGardees.current = neuves.map((p) => p.cle).join(',');
+      refPhotos.current = neuves; setPhotos(neuves); refFile.current.push(...neuves.map((p) => ({ cle: p.cle, essai: 1 })));
+      const vv = { ...refV.current, ...(b.v || {}) }; refV.current = vv; setV(vv); setMarques(b.marques || {});
+      const R = refRb.current; R.touches = new Set(b.touches || []); R.faits = new Set(b.faits || []); R.file = Array.isArray(b.file) ? b.file : []; R.ecrits = Array.isArray(b.ecrits) ? b.ecrits : [];
+      R.pause = !!b.pause; R.pauseSur = b.pauseSur || ''; R.fin = null;
+      refProps.current = b.props || {};
+      if (b.ou) setOu(b.ou); if (b.auto) setAuto((o) => ({ ...o, ...b.auto }));
+      setEtape(['photos', 'details', 'prix', 'ou'].includes(b.etape) ? b.etape : 'photos');
+      setReprise(true); setCam(false);
+      const a = b.an || {};
+      if (a.etat === 'fini' || R.file.length) {
+        // L'analyse avait rendu sa file : le robot reprend où il en était (en pause s'il l'était).
+        setAn({ ...AN0, etat: 'fini', mode: a.mode || 'regles', bilan: a.bilan || null, dit: a.dit || '', trouves: R.file });
+        if (R.pause) etatRb({ etat: 'pause', pauseSur: R.pauseSur }); else avancer();
+        traiter();
+      } else if (a.etat === 'encours') { refRestaure.current = false; lancerAnalyse(); }   // l'analyse n'avait rien rendu : elle repart
+      else traiter();
+    } catch (_) { /* un brouillon illisible ne bloque rien : la feuille s'ouvre vide */ } finally { refRestaure.current = false; }
+    return true;
+  };
+  const refOuvert = React.useRef(false);
+  React.useEffect(() => {
+    if (!ouverte) { refOuvert.current = false; return; }
+    if (refOuvert.current) return; refOuvert.current = true;
+    if (global && !(Array.isArray(fichiers) && fichiers.length)) restaurer();
+  }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (!global || !ouverte || fait || phase !== 'photos') return undefined;
+    const t = setTimeout(() => {
+      if (refRestaure.current) return;
+      const R = refRb.current; const E = refEtat.current;
+      const b = { etape: E.etape, v: refV.current, marques: E.marques, touches: [...R.touches], faits: [...R.faits], file: R.file, ecrits: R.ecrits, pause: R.pause, pauseSur: R.pauseSur, props: refProps.current,
+        an: { etat: E.an.etat, mode: E.an.mode, bilan: E.an.bilan, dit: E.an.dit }, ou: E.ou, auto: { defauts: E.auto.defauts, vue: E.auto.vue, question: E.auto.question }, ordre: refPhotos.current.map((p) => p.cle) };
+      if (!brouillonUtile(b)) { if (lireBrouillon()) effacerBrouillon(); refPhotosGardees.current = ''; return; }
+      ecrireBrouillon(b);
+      const cles = b.ordre.join(','); if (cles !== refPhotosGardees.current) { refPhotosGardees.current = cles; garderPhotos(refPhotos.current); }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [global, ouverte, fait, phase, etape, v, marques, rb.etat, rb.fait, rb.pauseSur, an.etat, ou, photos]); // eslint-disable-line react-hooks/exhaustive-deps
   const poser = (k) => (x) => setV((o) => ({ ...o, [k]: typeof x === 'string' ? x : (x && x.target ? x.target.value : '') }));
   const changer = (cle, champs) => setPhotos((o) => o.map((p) => (p.cle === cle ? { ...p, ...champs } : p)));
   const tous = (etat, sauf = null) => setPhotos((o) => o.map((p) => (sauf && sauf.has(p.etat) ? p : { ...p, etat })));
@@ -529,6 +598,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     // (src/studioPhoto.js `ajouterPhotosDossier`) ; la préparation les montre TOUTES.
     const pris = fichiers; setRaison('');
     if (!pris.length) return;
+    // (23 déc., Photos en vrac) Plus de 12 photos : plusieurs articles ⇒ « Photos en vrac » (src/serie/) les range, cette feuille se ferme.
+    if (global && refPhotos.current.length + pris.length > SEUIL_VRAC) { versVrac(pris); return; }
     const neuves = pris.map((f) => { const u = URL.createObjectURL(f); urls.current.add(u); return { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), source: f, apercu: u, etat: 'file', essai: 1 }; });
     refPhotos.current = [...refPhotos.current, ...neuves];
     setPhotos((o) => [...o, ...neuves]);
@@ -558,6 +629,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     refV.current = { ...refV.current, ...r.champs }; setV((o) => ({ ...o, ...r.champs })); setMarques((o) => ({ ...o, ...r.marques }));
     if (r.question) setAuto((o) => ({ ...o, question: { type: 'marque-dite', champ: 'marque', propositions: r.question.choix } }));
   };
+  const versVrac = (plus = []) => { const tout = [...refPhotos.current.map((p) => p.source).filter(Boolean), ...plus];
+    import('../serie/ouvrir.js').then((m) => m.ouvrirSerie({ fichiers: tout })).catch(() => {}); vider(); if (onFermer) onFermer(); return ''; };
   const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; ajouter(l); };
   const prendre = () => { if (cameraPossible()) { setCam(true); return ''; } if (refPrise.current) refPrise.current.click(); return ''; };
   const reessayer = (cle) => {
@@ -572,8 +645,77 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
 
   // ── (21 déc., nouvel-article) LA FICHE GUIDÉE ─────────────────────────────────────────────────────────────────────────
   // SA saisie retire la marque « Rempli par VRM » du champ (la valeur est à lui) ; toucher un champ « à vérifier » l'éteint.
-  const poserChamp = (k, x) => { setV((o) => ({ ...o, [k]: x })); setMarques((o) => { if (!(k in o)) return o; const n = { ...o }; delete n[k]; return n; }); };
-  const poserPlusieurs = (obj) => { setV((o) => ({ ...o, ...obj })); setMarques((o) => { const n = { ...o }; for (const k of Object.keys(obj)) delete n[k]; return n; }); };
+  // (23 déc.) SA saisie : le champ est à LUI — le robot ne le réécrira jamais (sauf « Refaire ce champ ») ; un CHOIX fait pendant la
+  // pause sur ce champ vaut la sortie du champ : le robot reprend.
+  const toucherRb = (k) => { const R = refRb.current; R.touches.add(k); R.refaire.delete(k);
+    if (R.pause && R.pauseSur === k && CHAMPS_CHOIX.includes(k)) setTimeout(() => { const Q = refRb.current; const a = typeof document !== 'undefined' ? document.activeElement : null; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return; if (Q.pause && Q.pauseSur === k) reprendre(); }, 450); };
+  const poserChamp = (k, x) => { toucherRb(k); refV.current = { ...refV.current, [k]: x }; setV((o) => ({ ...o, [k]: x })); setMarques((o) => { if (!(k in o)) return o; const n = { ...o }; delete n[k]; return n; }); };
+  const poserPlusieurs = (obj) => { for (const k of Object.keys(obj)) toucherRb(k); refV.current = { ...refV.current, ...obj }; setV((o) => ({ ...o, ...obj })); setMarques((o) => { const n = { ...o }; for (const k of Object.keys(obj)) delete n[k]; return n; }); };
+  // ── LE ROBOT (23 déc.) ─────────────────────────────────────────────────────────────────────────────────────────────
+  const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  // Pose UNE valeur du robot : jamais dans un champ qu'il a touché ni dans un champ déjà rempli (sauf « Refaire »).
+  const poserRobot = (x) => {
+    const R = refRb.current; const k = x.cle;
+    R.faits.add(k);
+    if (R.touches.has(k)) return false;
+    if (String(refV.current[k] || '').trim() && !R.refaire.has(k)) return false;
+    R.refaire.delete(k);
+    refV.current = { ...refV.current, [k]: x.valeur, ...(x.extra || {}) };
+    setV((o) => ({ ...o, [k]: x.valeur, ...(x.extra || {}) }));
+    setMarques((o) => ({ ...o, [k]: x.marque || (x.sur ? 'sur' : 'verifier') }));
+    R.ecrits = [...R.ecrits.filter((y) => y.cle !== k), x];
+    return true;
+  };
+  const etatRb = (o) => setRb((p) => ({ ...p, ...o, fait: refRb.current.faits.size, total: refRb.current.file.length }));
+  // La boucle : le prochain champ, écrit lettre à lettre (un choix posé d'un coup) ; une pause le termine d'un coup et attend.
+  const avancer = async () => {
+    const R = refRb.current; if (R.court) return; R.court = true; const id = R.id;
+    try {
+      for (;;) {
+        if (id !== R.id) return;
+        if (R.pause) { etatRb({ etat: 'pause', cle: '', texte: '', pauseSur: R.pauseSur }); return; }
+        const x = prochainChamp(R.file, { touches: R.touches, faits: R.faits, v: refV.current, refaire: R.refaire });
+        if (!x) {
+          etatRb({ etat: 'fini', cle: '', texte: '', pauseSur: '' });
+          const ec = R.ecrits; setAn((o) => (o.etat === 'fini' && !R.fin ? { ...o, bilan: { remplis: ec.length, verifier: ec.filter((y) => !y.sur).length } } : o));
+          const f = R.fin; R.fin = null; if (f) f('fini');
+          return;
+        }
+        const calme = mouvementReduit();
+        const { pas, battements } = rythme(x.cle, x.valeur, calme);
+        for (let b = 1; b <= battements; b++) {
+          if (id !== R.id || R.pause || R.touches.has(x.cle)) break;
+          etatRb({ etat: 'ecrit', cle: x.cle, texte: x.valeur.slice(0, b * pas), pauseSur: '' });
+          await dormir(16);
+        }
+        if (id !== R.id) return;
+        if (!battements) etatRb({ etat: 'ecrit', cle: x.cle, texte: x.valeur, pauseSur: '' });
+        poserRobot(x);
+        etatRb({ etat: R.pause ? 'pause' : 'ecrit', cle: R.pause ? '' : x.cle, texte: x.valeur, pauseSur: R.pauseSur });
+        if (!calme && !R.pause) await dormir(battements ? 140 : 260);
+      }
+    } finally { R.court = false; }
+  };
+  // `items` : la file ; rend une promesse tenue quand la file est écrite (ou le parcours fermé).
+  const jouerRobot = (items) => new Promise((ok) => { const R = refRb.current; R.file = items; R.faits = new Set(); R.ecrits = []; R.fin = ok; avancer(); });
+  // Il touche un champ : le robot s'arrête (sur CE champ) ; « Continuer » ou la sortie du champ le relance.
+  const pauser = (k) => { const R = refRb.current; if (!(an.etat === 'encours' || rb.etat === 'ecrit' || rb.etat === 'pause')) return; if (R.pause && R.pauseSur === k) return; R.pause = true; R.pauseSur = k; etatRb({ etat: 'pause', pauseSur: k }); };
+  const reprendre = () => { const R = refRb.current; if (!R.pause) return; R.pause = false; R.pauseSur = ''; if (an.etat === 'encours' && !R.file.length) { etatRb({ etat: 'regarde', pauseSur: '' }); return; } avancer(); };
+  const sortieChamp = (k) => { setTimeout(() => { const R = refRb.current; if (!R.pause || R.pauseSur !== k) return; const a = typeof document !== 'undefined' ? document.activeElement : null;
+    if (a && a.closest && a.closest('[data-na-champ]')) return; reprendre(); }, 220); };
+  // « Refaire ce champ » : la proposition de VRM rebâtie sur la fiche ACTUELLE (titre, description) ou celle de l'analyse ; ce
+  // champ seul, réécrit sous ses yeux. C'est SON toucher : il remplace sa saisie de CE champ, rien d'autre.
+  const valeurRefaire = (k) => { const vv = refV.current; if (k === 'titre') return String(titreRegle(vv) || '').trim(); if (k === 'description') return String(descriptionRegle(vv) || '').trim(); const p = refProps.current[k]; return p && String(p.valeur || '').trim() ? String(p.valeur).trim() : ''; };
+  const refaire = (k) => {
+    const valeur = valeurRefaire(k); if (!valeur) return;
+    const R = refRb.current; const p = refProps.current[k] || {};
+    R.touches.delete(k); R.faits.delete(k); R.refaire.add(k);
+    const x = { cle: k, valeur, sur: !!p.sur, marque: p.marque || (p.sur ? 'sur' : 'verifier'), ...(p.extra ? { extra: p.extra } : {}) };
+    R.file = [x, ...R.file.filter((y) => y.cle !== k)];
+    refV.current = { ...refV.current, [k]: '' }; setV((o) => ({ ...o, [k]: '' }));
+    R.pause = false; R.pauseSur = ''; avancer();
+  };
+  const rbChamps = { cle: rb.cle, texte: rb.texte, etat: rb.etat, pauseSur: rb.pauseSur, onToucher: pauser, onSortie: sortieChamp, refaire, peutRefaire: (k) => (rb.etat === 'pause' || rb.etat === 'fini') && !!valeurRefaire(k) };
   const vu = (k) => setMarques((o) => (o[k] === 'verifier' ? { ...o, [k]: 'sur' } : o));
   // L'ANALYSE : annoncée à l'étape des photos, lancée par SON « Continuer » (le geste qu'exige le téléchargement du modèle).
   // Chrome d'ordinateur avec le modèle : l'IA du navigateur (src/atelier/iaFiche.js) lit la couverture ; partout ailleurs, les
@@ -590,8 +732,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     try { const MI = await import('../publier/moteurIA.js'); const memo = M.load(CLE_SUGGESTION_CHROME, null);
       if (MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo, mobile: await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => true) }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
     if (id !== refAn.current) return;
-    setAn({ ...AN0, etat: 'encours', mode, dit, moteur: mo.moteur }); refCompleter.current = null; setCompl(null); refEstime.current = null; refSeul.current = null; setSeul(null); setSeulGo(false);
-    const t0 = Date.now();
+    setAn({ ...AN0, etat: 'encours', mode, dit, moteur: mo.moteur }); { const R = refRb.current; R.file = []; R.faits = new Set(); R.ecrits = []; etatRb({ etat: R.pause ? 'pause' : 'regarde', cle: '', texte: '', pauseSur: R.pauseSur }); } refCompleter.current = null; setCompl(null); refEstime.current = null; refSeul.current = null; setSeul(null); setSeulGo(false);
     try { await traiter(); } catch (_) {}
     const couv = refPhotos.current.find((p) => p.img);
     // (21 déc., publier-refonte) SES fiches : SON style (descriptions) pour l'IA, SES habitudes pour les règles ; l'arbre de
@@ -628,7 +769,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     if (tout) { const { fusionnerIA } = await import('../publier/iaPublier.js'); const f = fusionnerIA(props, tout, refV.current, titreRegle); props = f.props; choixVinted = Object.keys(f.choixVinted).length ? f.choixVinted : null; }
     // (22 déc., annonce-complete) L'ANNONCE COMPLÈTE : chaque valeur DANS le catalogue de Vinted (sinon retirée), le titre au format
     // Vinted, la description courte et fidèle (l'IA du navigateur la réécrit, gardée seulement si rien n'y est inventé) ; SA saisie d'abord.
-    try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: { ...refV.current }, feuilles, ia: !!ia, moteur: mo, descriptionDonnee: descEnLigne });
+    try { const L = await import('../publier/annonceLecture.js'); const ann = await L.annonceComplete({ M, props, saisi: { ...refV.current }, feuilles, ia: !!ia, moteur: mo, descriptionDonnee: descEnLigne, defautsVus: ia && Array.isArray(ia.defautsVus) ? ia.defautsVus : null });
       const garde = {}; for (const k of Object.keys(props)) if (!['marque', 'etat', 'couleur', 'couleur2', 'matiere', 'categorie', 'taille', 'titre', 'description', 'defauts', 'details', 'motsCles', 'marqueAConfirmer'].includes(k)) garde[k] = props[k];
       props = { ...garde, ...ann }; setMarqueAC(ann.marqueAConfirmer ? ann.marqueAConfirmer.valeur : ''); } catch (_) {}
     if (id !== refAn.current) return;
@@ -655,30 +796,20 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       plan = planAnnonce({ lectures, defauts: defautsVus });
     } catch (_) { plan = null; }
     const trouves = ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim()).map((k) => ({ cle: k, valeur: props[k].valeur, sur: props[k].sur }));
-    const calme = mouvementReduit();
-    const reste = calme ? 0 : Math.max(0, 900 - (Date.now() - t0));
-    if (reste) await new Promise((ok) => setTimeout(ok, reste));
     if (id !== refAn.current) return;
-    setAn((o) => ({ ...o, trouves }));
-    const poses = [];
+    setAn((o) => ({ ...o, trouves, montres: trouves.length }));
     const vuePrevue = plan ? vueApresAnalyse({ plan, premiereFois: premiereFoisAcc(M.load(CLE_ACCOMPAGNEMENT, null)) }) : 'pas-a-pas';
-    for (let k = 0; k < trouves.length; k++) {
-      if (!calme) await new Promise((ok) => setTimeout(ok, 170));
-      if (id !== refAn.current) return;
-      const x = trouves[k];
-      if (String(refV.current[x.cle] || '').trim()) { setAn((o) => ({ ...o, montres: k + 1 })); continue; }   // il l'a écrit entre-temps
-      // (22 déc.) un doute n'est JAMAIS posé : la question le demande — (23 déc., intégration) seulement quand la vue POSE la
-      // question (« Prêt à publier ») ; au pas à pas (1re fois), aucune question n'est montrée : le doute se pose « À vérifier »
-      // (règle du 21 déc., banc nouvel-article), jamais « sûr ».
-      if (plan && plan.doutes.includes(x.cle) && vuePrevue !== 'pas-a-pas') { setAn((o) => ({ ...o, montres: k + 1 })); continue; }
-      const extra = x.cle === 'categorie' && props.categorie.catalogId ? { catalogId: props.categorie.catalogId } : {};
-      refV.current = { ...refV.current, [x.cle]: x.valeur, ...extra };
-      setV((o) => (String(o[x.cle] || '').trim() ? o : { ...o, [x.cle]: x.valeur, ...extra }));
-      setMarques((o) => ({ ...o, [x.cle]: !(plan && plan.doutes.includes(x.cle)) && (x.sur || (plan && plan.champs[x.cle] && plan.champs[x.cle].sur)) ? 'sur' : 'verifier' }));
-      poses.push(x);
-      setAn((o) => ({ ...o, montres: k + 1 }));
-    }
-    setAn((o) => ({ ...o, etat: 'fini', bilan: { remplis: poses.length, verifier: poses.filter((x) => !x.sur).length }, dit }));
+    // (23 déc., nouvel-article-anime) LE ROBOT écrit chaque VRAIE valeur, une à une, sous ses yeux (src/enAttente/robotRemplit.js) ;
+    // ce qu'il a écrit entre-temps n'est jamais touché ; il peut l'arrêter et le relancer. (22 déc.) un doute n'est JAMAIS posé
+    // quand la vue POSE la question (« Prêt à publier ») ; au pas à pas, le doute se pose « À vérifier », jamais « sûr ».
+    const items = fileRobot(trouves.filter((x) => !(plan && plan.doutes.includes(x.cle) && vuePrevue !== 'pas-a-pas')).map((x) => ({ ...x,
+      extra: x.cle === 'categorie' && props.categorie.catalogId ? { catalogId: props.categorie.catalogId } : null })))
+      .map((x) => ({ ...x, marque: !(plan && plan.doutes.includes(x.cle)) && (x.sur || (plan && plan.champs[x.cle] && plan.champs[x.cle].sur)) ? 'sur' : 'verifier' }));
+    refProps.current = Object.fromEntries(items.map((x) => [x.cle, x]));
+    await jouerRobot(items);
+    if (id !== refAn.current) return;
+    const poses = refRb.current.ecrits;
+    setAn((o) => ({ ...o, etat: 'fini', bilan: { remplis: poses.length, verifier: poses.filter((x) => x.marque === 'verifier').length }, dit }));
     // (22 déc., coût) Un champ obligatoire encore vide après la requête unique ⇒ « Compléter avec l'IA » est PROPOSÉ (jamais lancé seul).
     { const manque = ['categorie', 'marque', 'taille', 'etat'].filter((k) => !String(refV.current[k] || '').trim());
       setCompl(refCompleter.current && manque.length ? { etat: 'pret', manquants: manque } : null); }
@@ -747,15 +878,16 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const allerA = (e) => { setEtape(e); setRaison(''); try { const d = refDefile.current && refDefile.current.closest('.n-feuille-corps'); if (d) d.scrollTop = 0; } catch (_) {} };
   // (21 déc., publier-refonte) LE PARCOURS QUE JULIEN DÉCRIT : photos → analyse → description → titre → champs → prix → où.
   // Rien de proposé n'est posé sans lui : « Accepter » pose la proposition (marquée « Rempli par VRM »), « Modifier » ouvre la saisie.
-  const SUITE_NA = { photos: 'analyse', analyse: 'description', description: 'titre', titre: 'details', details: 'prix', prix: 'ou' };
-  const AVANT_NA = { analyse: 'photos', description: 'analyse', titre: 'description', details: 'titre', prix: 'details', ou: 'prix' };
+  // (23 déc., nouvel-article-anime) UN parcours continu : photos → les détails (le robot remplit sous ses yeux) → prix → où → prêt.
+  const SUITE_NA = { photos: 'details', details: 'prix', prix: 'ou' };
+  const AVANT_NA = { details: 'photos', prix: 'details', ou: 'prix' };
   const proposeDe = (k) => { const x = String(v[k] || '').trim(); if (x) return x; return String((k === 'titre' ? titreRegle(v) : descriptionRegle(v)) || '').trim(); };
   const parDe = (k) => (!proposeDe(k) ? '' : String(v[k] || '').trim() && marques[k] && an.mode === 'ia' && !estIOS() ? 'ia' : 'regles');
   const accepter = (k) => { const x = proposeDe(k); if (x) { refV.current = { ...refV.current, [k]: x }; setV((o) => ({ ...o, [k]: x })); setMarques((o) => ({ ...o, [k]: 'sur' })); } };
   const continuer = () => {
-    if (etape === 'photos') { allerA('analyse'); if (an.etat === 'avant' && refPhotos.current.length) lancerAnalyse(); return ''; }
-    if (etape === 'analyse' && an.etat === 'encours') return '';
-    if ((etape === 'description' || etape === 'titre') && !edite[etape]) accepter(etape);
+    if (etape === 'photos') { allerA('details'); if (an.etat === 'avant' && refPhotos.current.length) lancerAnalyse(); return ''; }
+    if (etape === 'details' && rb.etat === 'pause') { reprendre(); return ''; }
+    if (etape === 'details' && (an.etat === 'encours' || rb.etat === 'ecrit')) return '';
     if (SUITE_NA[etape]) { allerA(SUITE_NA[etape]); return ''; }
     return '';
   };
@@ -786,7 +918,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     try { await carte.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }).finished; } catch (_) {}
   };
   const finir = async (r, photosOk) => {
-    setPhase('fin');
+    setPhase('fin'); if (global) effacerBrouillon();   // (23 déc.) l'article existe : le brouillon n'a plus lieu d'être
     if (photosOk) await ranger();
     if (global) { setFait({ numero: r.numero, fiche: r.fiche, photosOk }); try { window.dispatchEvent(new Event('vrm:en-attente')); } catch (_) {} }
     else onCree(r.fiche);
@@ -899,7 +1031,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const noterSeul = (geste, numero, champ) => { try {
     const c = refSeul.current; const vv = refV.current;
     const champs = provenances({ champs: { categorie: vv.categorie, marque: vv.marque, taille: vv.taille, etat: vv.etat, couleur: vv.couleur, titre: vv.titre, description: vv.description, prix: vv.prix },
-      marques, saisis: new Set(Object.keys(edite || {}).filter((k) => edite[k])), prixSource: c && c.prixSource });
+      marques, saisis: new Set([...Object.keys(edite || {}).filter((k) => edite[k]), ...refRb.current.touches]), prixSource: c && c.prixSource });
     M.save(CLE_JOURNAL_SEUL, noterJournalSeul(M.load(CLE_JOURNAL_SEUL, []), { geste, numero, champ, compte: c && c.ou ? c.ou.compte : '', champs }));
   } catch (_) {} };
   const continuerSansPhotos = async () => { const c = refCree.current; if (!c) return ''; await finir({ numero: c.numero, fiche: c.fiche }, false); return ''; };
@@ -975,18 +1107,24 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const ficheOu = { titre: String(v.titre || '').trim() || titreRegle(v), description: String(v.description || '').trim() || descriptionRegle(v), marque: v.marque, taille: v.taille, etat: v.etat, couleurs: [v.couleur, v.couleur2].filter(Boolean), categorie: v.categorie, colis: v.colis, prix: v.prix };
   const manqueOu = manquesDepot(ficheOu, total, 'publier', null).manque;
   const etapeDe = (k) => (k === 'photos' ? 'photos' : k === 'prix' || k === 'colis' ? 'prix' : 'details');
+  // (23 déc.) L'état du robot montré : il REGARDE tant que l'analyse court (et qu'il n'est ni en pause ni en train d'écrire).
+  // Le mot « IA » seulement à l'ordinateur (jamais sur un téléphone, décision du 21 déc.).
+  const motIA = an.mode === 'ia' && !estIOS() && !(typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ? 'ia' : 'regles';
+  const rbEtat = rb.etat === 'pause' ? 'pause' : an.etat === 'encours' && rb.etat !== 'ecrit' ? 'regarde' : rb.etat === 'ecrit' ? 'ecrit' : an.etat === 'fini' ? 'fini' : 'attente';
   const phrase = etape === 'photos' ? (total ? tr('na.phrase.photosPretes') : tr('na.phrase.photos'))
-    : etape === 'analyse' ? (an.etat === 'encours' ? tr('na.phrase.detailsLecture') : tr('na.phrase.analyseFini'))
-      : etape === 'description' || etape === 'titre' ? (proposeDe(etape) && !edite[etape] ? (etape === 'titre' ? tr('na.phrase.titrePropose') : tr('na.phrase.descriptionPropose')) : (etape === 'titre' ? tr('na.phrase.titreEcris') : tr('na.phrase.descriptionEcris')))
-        : etape === 'details' ? (an.bilan && an.bilan.verifier ? tr('na.phrase.detailsVerifier') : tr('na.phrase.details'))
-          : etape === 'prix' ? tr('na.phrase.prix') : tr('na.phrase.ou');
-  const prop = (etape === 'description' || etape === 'titre') && proposeDe(etape) && !edite[etape];
+    : etape === 'details' ? (rbEtat === 'pause' ? tr('na.phrase.detailsPause') : rbEtat === 'regarde' || rbEtat === 'ecrit' ? tr('na.phrase.detailsLecture') : an.bilan && an.bilan.verifier ? tr('na.phrase.detailsVerifier') : tr('na.phrase.details'))
+      : etape === 'prix' ? tr('na.phrase.prix') : tr('na.phrase.ou');
+  const recommencer = () => { vider(); return ''; };
+  const pauseBouton = () => { const R = refRb.current; R.pause = true; R.pauseSur = ''; etatRb({ etat: 'pause', pauseSur: '' }); return ''; };
   const cleN = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase());
   const prixProp = etape === 'prix' || etape === 'ou' ? prixPour(v) : null;   // (22 déc.) la règle sur SES ventes comparables, « proposé »
+  // (23 déc.) Le pied de « Les détails » : « Pause » (teinte) pendant que le robot lit ou écrit ; en pause, « Continuer » (le plein)
+  // le relance ; fini, « Continuer » (le plein) va au prix. Un seul plein, toujours.
   const boutonSuite = etape === 'ou'
     ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={reserver} attrs={{ 'data-ea-reserver': '', 'data-na-continuer': 'reserver' }}>{tr('na.creer')}</Bouton>
-    : prop ? <Bouton variante="plein" large icone={<Glyphe nom="check" taille={18}/>} onClick={continuer} attrs={{ 'data-na-continuer': etape, 'data-na-accepter': etape }}>{tr('na.prop.accepter')}</Bouton>
-      : <Bouton variante="plein" large onClick={continuer} indisponible={etape === 'analyse' && an.etat === 'encours'} raison={etape === 'analyse' && an.etat === 'encours' ? tr('na.phrase.detailsLecture') : ''} attrs={{ 'data-na-continuer': etape, 'data-na-allume': etape === 'analyse' && an.etat === 'fini' ? '1' : undefined }}>{tr('na.continuer')}</Bouton>;
+    : etape === 'details' && rbEtat === 'pause' ? <Bouton variante="plein" large onClick={reprendre} attrs={{ 'data-na-reprendre': '' }}>{tr('na.continuer')}</Bouton>
+      : etape === 'details' && (rbEtat === 'regarde' || rbEtat === 'ecrit') ? <Bouton variante="teinte" large onClick={pauseBouton} attrs={{ 'data-na-pause': '' }}>{tr('na.rb.pauseBouton')}</Bouton>
+        : <Bouton variante="plein" large onClick={continuer} attrs={{ 'data-na-continuer': etape, 'data-na-allume': etape === 'details' && an.etat === 'fini' ? '1' : undefined }}>{tr('na.continuer')}</Bouton>;
   return (
     <>
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-na-etape-courante': etape }}
@@ -1013,22 +1151,26 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {guide ? <p className="na-guide" role="status" aria-live="polite" data-na-guide={guide}><Glyphe nom="camera" taille={14}/><span>{tr(guide)}</span></p> : null}
         <BoutonDictee onTexte={dicter}/>
         {total ? <p className="na-annonce" data-na-annonce=""><Glyphe nom="spark" taille={14}/><span>{tr('na.annonce')}</span></p> : null}
+        {global ? <button type="button" className="na-plusieurs" onClick={() => versVrac()} data-na-vrac="">{tr('na.rb.plusieurs')}</button> : null}
       </>) : null}
-      {etape === 'analyse' ? (an.etat !== 'avant' ? <Analyse grand filigrane={marquer} numero={fait && fait.numero ? fait.numero : ''} photo={nCouv ? (nCouv.img || nCouv.apercu) : null} etat={an.etat} mode={an.mode} trouves={an.trouves} montres={an.montres} bilan={an.bilan} dit={an.dit} progres={an.progres}/>
-        : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>) : null}
-      {etape === 'description' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
-      {etape === 'description' || etape === 'titre' ? <Proposition cle={etape} long={etape === 'description'} propose={proposeDe(etape)} par={parDe(etape)} valeur={v[etape] || ''} edite={!!edite[etape]}
-        onEditer={() => { const x = proposeDe(etape); setEdite((o) => ({ ...o, [etape]: true })); if (x && !String(v[etape] || '').trim()) setV((o) => ({ ...o, [etape]: x })); }}
-        onChange={(x) => poserChamp(etape, x)}/> : null}
       {etape === 'details' ? (<>
+        {reprise ? <p className="na-reprise" data-na-reprise=""><span>{tr('na.rb.repris')}</span><button type="button" onClick={recommencer} data-na-recommencer="">{tr('na.rb.recommencer')}</button></p> : null}
+        {total ? <Galerie photos={photos.filter((p) => p.img || p.apercu).map((p) => ({ cle: p.cle, src: p.img || p.apercu }))} lecture={an.etat === 'encours'} filigrane={!!marquer && filigraneIci().ok}
+          nom={an.etat === 'encours' ? '' : [v.marque, v.modele].map((x) => String(x || '').trim()).filter(Boolean).join(' ')} mode={motIA} onPrincipale={couverture}/>
+          : <p className="na-annonce" data-na-annonce="sans-photo"><Glyphe nom="info" taille={14}/><span>{tr('na.an.sansPhoto')}</span></p>}
+        {an.etat !== 'avant' ? <BarreRobot etat={rbEtat} mode={motIA} champ={rb.cle || rb.pauseSur} fait={rb.fait} total={rb.total} verifier={an.bilan ? an.bilan.verifier : 0}/> : null}
+        {an.etat === 'encours' && an.progres && an.progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={an.progres.k}>{tr('na.ia.prog.' + an.progres.k, { c: an.progres.c || '…' })}</p> : null}
+        {an.dit ? <p className="na-analyse-dit" data-na-sans-ia="">{an.dit}</p> : null}
+        {rbEtat === 'fini' ? <CarteDefauts defauts={auto.defauts} photos={photos.map((p) => p.apercu || p.img)} onDecider={deciderUnDefaut} incoherence={incoherenceEtat(v.etat, auto.defauts, '')}/> : null}
         {compl ? <CompleterIA etat={compl.etat} manquants={compl.manquants} onCompleter={completerIA}/> : null}
-        <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC}/>
+        <ChampsDetails M={M} v={v} poser={poserChamp} poserPlusieurs={poserPlusieurs} marques={marques} vu={vu} actif={ouverte} marqueAConfirmer={marqueAC} rb={an.etat === 'avant' ? null : rbChamps} ordre="robot"/>
+        {an.etat === 'fini' ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': motIA }}>{tr(motIA === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}
       </>) : null}
       {etape === 'prix' ? <><PrixPropose p={prixProp} tape={!!String(v.prix || '').trim()} onPrendre={(x) => { poserChamp('prix', String(x)); setMarques((o) => ({ ...o, prix: 'sur' })); }}/><ChampsPrix v={v} poser={poserChamp} marques={marques} vu={vu} propose={null}/></> : null}
       {etape === 'ou' ? (<>
         {seul && seul.geste === 'brouillon' ? <p className="na-note na-seul" role="status" data-na-seul="brouillon" data-na-seul-champ={seul.champ}>{tr('na.seul.brouillon', { champ: tr('ea.pret.champ.' + (seul.champ === 'defauts' || seul.champ === 'prix' || seul.champ === 'photos' || seul.champ === 'categorie' || seul.champ === 'marque' || seul.champ === 'taille' || seul.champ === 'etat' || seul.champ === 'titre' || seul.champ === 'description' || seul.champ === 'couleurs' || seul.champ === 'colis' ? seul.champ : 'prix')) })}</p> : null}
         {auto.vue !== 'pas-a-pas' ? (<>
-          <PretAPublier question={auto.question} onModifier={() => { setAuto((o) => ({ ...o, vue: 'pas-a-pas' })); allerA('description'); }}
+          <PretAPublier question={auto.question} onModifier={() => { setAuto((o) => ({ ...o, vue: 'pas-a-pas' })); allerA('details'); }}
             onRepondre={repondre1} onEtiquette={() => { allerA('photos'); prendre(); }}
             resume={[['titre', tr('na.etape.titre')], ['marque', tr('atvp.champ.marque')], ['taille', tr('atvp.champ.taille')], ['etat', tr('atvp.champ.etat')], ['categorie', tr('atvp.champ.categorie')]].map(([k, l]) => ({ cle: k, libelle: l, valeur: v[k] }))
               .concat(String(v.prix || '').trim() ? [{ cle: 'prix', libelle: tr('na.champ.prix'), valeur: v.prix + ' €' + (marques.prix === 'sur' && prixProp && String(prixProp.prix) === String(v.prix) ? ' · ' + tr('na.prix.proposeCourt') : '') }] : [])}/>
