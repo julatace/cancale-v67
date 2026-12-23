@@ -19,11 +19,31 @@
 import {
   resoudreCode, choisirCode, codesDe, rangerAttribution, compterClic, roleDe, journaliser, donneesTableau, tableauDepuis, ficheDepuis,
   csvReleve, deposerCandidature, listeCandidatures, candidature, marquerCandidature, invitationDelegue, poserDelegue, lireDelegues, lireJournal,
-  lireAttributions, actionPermise, _lireT, _ecrire, REGLEMENT_VERSION, ORIGINE,
+  lireAttributions, actionPermise, _lireT, _ecrire, REGLEMENT_VERSION, ORIGINE, virementsDuMois, repartirPaye, csvVirements,
 } from './affiliation.js';
+import { ligneIban, beneficiaireDe, cleIban, dechiffrer } from './affiliation-iban.js';
 import { RE_MOIS } from './partenaires-regle.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const moisParisDe = (ms) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(ms)).slice(0, 7);
+// L'IBAN d'un bénéficiaire : posé par LUI (jamais relu en entier par lui). Rend { http, corps }.
+async function poserIban(beneficiaire, corps) {
+  if (corps && corps.retirer === true) {
+    const w = await _ecrire('PATCH', `affiliation_iban?beneficiaire=eq.${encodeURIComponent(beneficiaire)}`, { chiffre: null, pays: null, fin4: null, maj: new Date().toISOString() });
+    return w.ok ? { http: 200, corps: { ok: true, iban: null } } : { http: 503, corps: { ok: false, raison: 'ecriture' } };
+  }
+  const d = ligneIban({ beneficiaire, iban: corps && corps.iban, titulaire: corps && corps.titulaire });
+  if (!d.ligne) return { http: d.raison === 'ferme' ? 409 : 400, corps: { ok: false, raison: d.raison } };
+  const w = await _ecrire('POST', 'affiliation_iban?on_conflict=beneficiaire', [d.ligne], 'resolution=merge-duplicates,return=minimal');
+  if (!w.ok) return { http: /PGRST205|42P01/.test(w.texte) ? 409 : 503, corps: { ok: false, raison: /PGRST205|42P01/.test(w.texte) ? 'sans-072' : 'ecriture' } };
+  return { http: 200, corps: { ok: true, iban: { masque: `${d.ligne.pays}•• •••• ${d.ligne.fin4}` } } };
+}
+async function ibanMasqueDe(beneficiaire) {
+  const r = await _lireT(`affiliation_iban?beneficiaire=eq.${encodeURIComponent(beneficiaire)}&select=pays,fin4&limit=1`);
+  if (!r.ok) return r.absent ? { ok: true, iban: null, installe: false } : { ok: false };
+  const x = r.lignes[0];
+  return { ok: true, iban: x && x.fin4 ? { masque: `${x.pays}•• •••• ${x.fin4}` } : null, installe: true, ouvert: !!cleIban() };
+}
 export const CLE_CODE_PERSO = 'parrainage_code_perso';   // '1' ⇒ « Choisir mon code » ouvert aux utilisateurs
 
 async function codePersoOuvert() {
@@ -54,10 +74,26 @@ export async function routeAffiliation(req, res, deps) {
     const r = await choisirCode({ cible: { sorte: 'partenaire', id: lu.p.id }, brut: corps.code, canal: corps.canal || null, par: 'lui' });
     return repondre(res, r.http, r.corps);
   }
+  if (m === 'POST' && corps && corps.action === 'iban' && typeof corps.j === 'string' && corps.j.length <= 64) {
+    const lu = await deps.partenaireDuJeton(corps.j);
+    if (!lu.ok) return repondre(res, 503, { ok: false, raison: 'pas-su' });
+    if (!lu.p) return repondre(res, 404, { ok: false, raison: 'lien' });
+    const r = await poserIban(beneficiaireDe('partenaire', lu.p.id), corps);
+    return repondre(res, r.http, r.corps);
+  }
+  if (m === 'GET' && q.quoi === 'iban-createur' && typeof q.j === 'string' && q.j.length <= 64) {
+    const lu = await deps.partenaireDuJeton(q.j);
+    if (!lu.ok) return repondre(res, 503, { ok: false, raison: 'pas-su' });
+    if (!lu.p) return repondre(res, 404, { ok: false, raison: 'lien' });
+    const r = await ibanMasqueDe(beneficiaireDe('partenaire', lu.p.id));
+    return r.ok ? repondre(res, 200, r) : repondre(res, 503, { ok: false, raison: 'pas-su' });
+  }
   // ── Avec session ───────────────────────────────────────────────────────────
   const u = await deps.utilisateurDe(req);
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
   if (m === 'POST' && corps && corps.action === 'attribution') { const r = await rangerAttribution(u, corps); return repondre(res, r.http, r.corps); }
+  if (m === 'POST' && corps && corps.action === 'iban') { const r = await poserIban(beneficiaireDe('parrain', u.id), corps); return repondre(res, r.http, r.corps); }
+  if (m === 'GET' && q.quoi === 'mon-iban') { const r = await ibanMasqueDe(beneficiaireDe('parrain', u.id)); return r.ok ? repondre(res, 200, r) : repondre(res, 503, { ok: false, raison: 'pas-su' }); }
   if (m === 'GET' && q.quoi === 'mes-codes') {
     const [codes, ouvert] = await Promise.all([codesDe({ sorte: 'parrain', id: u.id }), codePersoOuvert()]);
     return repondre(res, 200, { ok: true, codes, ouvert, liens: Array.isArray(codes) ? codes.map((c) => ({ code: c.code, lien: `${ORIGINE}/?p=${c.code}` })) : null });
@@ -100,6 +136,19 @@ export async function routeAffiliation(req, res, deps) {
       res.status(200);
       return res.end(texte);
     }
+    if (action === 'virements') {
+      const v = await lireVirements(deps);
+      if (!v) return repondre(res, 503, { ok: false, raison: 'pas-su' });
+      const mois = moisParisDe(Date.now());
+      if (q.csv === '1') {
+        await noter(`csv:${mois}`);
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', `attachment; filename="vrm-virements-${mois}.csv"`);
+        res.status(200);
+        return res.end(csvVirements(v, mois));
+      }
+      return repondre(res, 200, { ok: true, mois, ibanOuvert: !!cleIban(), ...v });
+    }
     if (action === 'delegue-inviter' || action === 'journal') {
       const [dl, jr] = await Promise.all([lireDelegues(), lireJournal()]);
       return repondre(res, 200, { ok: true, delegues: dl, journal: jr });
@@ -107,6 +156,45 @@ export async function routeAffiliation(req, res, deps) {
     return repondre(res, 400, { ok: false, raison: 'quoi' });
   }
   if (!corps || typeof corps !== 'object') return repondre(res, 400, { ok: false, raison: 'corps' });
+  if (action === 'iban-voir') {
+    // L'IBAN en entier, pour « Copier », à la demande, pour Julien seul ; chaque lecture au journal.
+    const b = String(corps.beneficiaire || '');
+    if (!/^(pr|pt)-[0-9a-f-]{36}$/i.test(b)) return repondre(res, 400, { ok: false, raison: 'beneficiaire' });
+    const cle = cleIban();
+    if (!cle) return repondre(res, 409, { ok: false, raison: 'ferme' });
+    const r = await _lireT(`affiliation_iban?beneficiaire=eq.${encodeURIComponent(b)}&select=chiffre&limit=1`);
+    if (!r.ok) return repondre(res, 503, { ok: false, raison: 'pas-su' });
+    const x = r.lignes[0] && r.lignes[0].chiffre ? dechiffrer(r.lignes[0].chiffre, cle) : null;
+    let o = null; try { o = x ? JSON.parse(x) : null; } catch (_) { o = null; }
+    if (!o) return repondre(res, 404, { ok: false, raison: 'aucun' });
+    await noter(b);
+    res.setHeader('Cache-Control', 'no-store, private');
+    return repondre(res, 200, { ok: true, iban: o.iban, titulaire: o.titulaire });
+  }
+  if (action === 'virement-paye') {
+    // « Payé » coché par Julien (il a fait le virement depuis SA banque) : noté, puis le bénéficiaire prévenu (sa langue).
+    const v = await lireVirements(deps);
+    if (!v) return repondre(res, 503, { ok: false, raison: 'pas-su' });
+    const l = v.aPayer.find((x) => x.sorte === corps.sorte && x.id === String(corps.id || ''));
+    if (!l) return repondre(res, 409, { ok: false, raison: 'rien-a-payer' });
+    if (Number(corps.centimes) !== l.centimes) return repondre(res, 409, { ok: false, raison: 'montant-change', centimes: l.centimes });
+    const le = new Date().toISOString().slice(0, 10);
+    let ok = true, compte = null;
+    if (l.sorte === 'createur') {
+      const p = (v._createurs || []).find((x) => String(x.id) === l.id);
+      const parts = repartirPaye((p && p.chiffres && p.chiffres.mois) || [], l.centimes);
+      if (!parts) return repondre(res, 409, { ok: false, raison: 'montant-change' });
+      for (const x of parts) { const r = await deps.actionAdmin({ action: 'verse', id: l.id, mois: x.mois, centimes: x.centimes, le }); if (r.http !== 200) { ok = false; break; } }
+      compte = p && p.acces_compte;
+    } else {
+      const r = await deps.noterVerseParrain({ parrain: l.id, centimes: l.centimes, le });
+      ok = r.http === 200; compte = l.id;
+    }
+    if (!ok) return repondre(res, 503, { ok: false, raison: 'ecriture' });
+    await noter(`${l.beneficiaire}:${l.centimes}`);
+    const mail = compte ? await deps.envoyerMailCompte(compte, 'aff.releve.sujet', 'aff.releve.texte', { centimes: l.centimes, mois: moisParisDe(Date.now()), code: l.code || '' }).catch(() => false) : false;
+    return repondre(res, 200, { ok: true, mailEnvoye: !!mail });
+  }
   if (action === 'creer-createur') {
     const r = await deps.actionAdmin({ action: 'creer', nom: corps.nom, code: corps.code || '', contact: corps.contact || '', type: 'createur' });
     if (r.http === 200) await noter(r.corps && r.corps.code);
@@ -169,5 +257,15 @@ export async function routeAffiliation(req, res, deps) {
     return repondre(res, 200, { ok: true, ouvert: v === '1' });
   }
   return repondre(res, 400, { ok: false, raison: 'action' });
+}
+async function lireVirements(deps) {
+  const [la, lv, ib] = await Promise.all([deps.listeAdmin(), deps.listeAVerser(), _lireT('affiliation_iban?beneficiaire=not.is.null&chiffre=not.is.null&select=beneficiaire,pays,fin4&limit=10000')]);
+  if (!la || la.http !== 200 || !lv || lv.http !== 200 || (!ib.ok && !ib.absent)) return null;
+  const createurs = la.corps.installe === false ? [] : (la.corps.partenaires || []);
+  const parrains = lv.corps.installe === false ? [] : (lv.corps.parrains || []);
+  const ibans = new Map(ib.ok ? ib.lignes.map((x) => [String(x.beneficiaire), x]) : []);
+  const v = virementsDuMois({ createurs, parrains, ibans, mois: moisParisDe(Date.now()) });
+  Object.defineProperty(v, '_createurs', { value: createurs, enumerable: false });
+  return v;
 }
 export { REGLEMENT_VERSION };

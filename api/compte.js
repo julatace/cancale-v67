@@ -143,7 +143,7 @@ import { freinFork } from './_lib/frein-fork.js';   // (12 nov., M54)
 import { lireJetonBilan, lireChoixBilan, ecrireChoixBilan, lireEnvoisBilan, choixEffectif } from './_lib/bilan-mois.js';
 import { envoyerMailEssai } from './_lib/mail-essai.js';
 import { configurationRelances, lireJeton as lireJetonRelance, ecrireChoix as ecrireChoixRelance, lireChoix as lireChoixRelance, lireEnvois as lireEnvoisRelance, envoyerBienvenue, adresseDuCompte } from './_lib/relances-essai.js';
-import { tm, langueMail } from './_lib/mail-textes.js';
+import { tm, langueMail, eurosMail, moisMail } from './_lib/mail-textes.js';
 import { routeAffiliation } from './_lib/affiliation-route.js';   // (23 déc.) mode=affiliation
 import { resoudreCode } from './_lib/affiliation.js';
 // (23 déc.) Un code CHOISI (« SNEAKERJULES ») ou un ancien code (alias) ⇒ le code que les routes existantes comprennent.
@@ -1644,6 +1644,14 @@ const depsAffiliation = {
   utilisateurDe: (req) => utilisateurDe(req), lireCorpsJson: (req) => lireCorpsJson(req), repondre,
   proprio: async () => (await proprioAlertes().catch(() => null)) || undefined,
   actionAdmin: (c) => actionAdmin(c), partenaireDuJeton: (j) => partenaireDuJeton(j),
+  listeAdmin: () => listeAdmin(), listeAVerser: () => listeAVerser(), noterVerseParrain: (c) => noterVerseParrain(c),
+  // Un e-mail au COMPTE d'un bénéficiaire, dans la langue de son compte.
+  envoyerMailCompte: async (owner, cleSujet, cleTexte, vars = {}) => {
+    const adr = await adresseDuCompte(owner);
+    if (!adr || adr.etat !== 'ok') return false;
+    const L = adr.langue || 'fr';
+    return depsAffiliation.envoyerMailAdresse(adr.email, L, cleSujet, cleTexte, { ...vars, montant: eurosMail(Number(vars.centimes) / 100, L), mois: moisMail(vars.mois, L) || '' });
+  },
   // Un e-mail à une ADRESSE (candidat : pas encore de compte) dans SA langue (choisie sur le formulaire).
   envoyerMailAdresse: async (email, langue, cleSujet, cleTexte, vars = {}) => {
     const cfg = configurationRelances(process.env);

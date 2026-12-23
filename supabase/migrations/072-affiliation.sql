@@ -15,6 +15,9 @@
 --   affiliation_clics         un NOMBRE par code et par jour (aucune adresse, aucun appareil, aucun identifiant).
 --   affiliation_delegues      les comptes VRM à qui Julien confie « Gestion du parrainage » (révocable : `revoque_le`).
 --   affiliation_candidatures  les candidatures « Devenir créateur VRM » (une par adresse et par jour au plus).
+--   affiliation_iban          ⚠️ DONNÉE SENSIBLE : l'IBAN d'un bénéficiaire, CHIFFRÉ par le serveur (AES-256-GCM, clé
+--                             `AFFILIATION_IBAN_CLE` hors base) ; la base ne voit jamais l'IBAN en clair (4 derniers signes
+--                             seulement, pour l'écran). Retirer = vider `chiffre` (aucune suppression).
 --   affiliation_journal       qui a fait quoi dans le tableau de bord d'affiliation (lu par Julien seul).
 --   affiliation_clic()        +1 atomique, appelée par le serveur seul.
 --   partenaires.pourcentage   le taux d'UN lien créateur (1 à 50 ; vide = le taux commun). Ajoutée seulement si la
@@ -112,6 +115,14 @@ begin
 end $$;
 
 -- ── Fermées à tout navigateur ───────────────────────────────────────────────
+create table if not exists public.affiliation_iban (
+  beneficiaire text primary key check (beneficiaire ~ '^(pr|pt)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
+  chiffre      text check (chiffre is null or (chiffre ~ '^v1\.[A-Za-z0-9+/=]{16}\.[A-Za-z0-9+/=]{24}\.[A-Za-z0-9+/=]{8,400}$')),
+  pays         text check (pays is null or pays ~ '^[A-Z]{2}$'),
+  fin4         text check (fin4 is null or fin4 ~ '^[A-Z0-9]{4}$'),
+  maj          timestamptz not null default now(),
+  check ((chiffre is null) = (fin4 is null))
+);
 alter table public.affiliation_attributions enable row level security;
 alter table public.affiliation_attributions force row level security;
 alter table public.affiliation_codes enable row level security;
@@ -124,8 +135,10 @@ alter table public.affiliation_journal enable row level security;
 alter table public.affiliation_journal force row level security;
 alter table public.affiliation_candidatures enable row level security;
 alter table public.affiliation_candidatures force row level security;
+alter table public.affiliation_iban enable row level security;
+alter table public.affiliation_iban force row level security;
 revoke all on public.affiliation_attributions, public.affiliation_codes, public.affiliation_clics,
-  public.affiliation_delegues, public.affiliation_journal, public.affiliation_candidatures from public, anon, authenticated, service_role;
+  public.affiliation_delegues, public.affiliation_journal, public.affiliation_candidatures, public.affiliation_iban from public, anon, authenticated, service_role;
 revoke all on function public.affiliation_clic(text, date) from public, anon, authenticated;
 grant execute on function public.affiliation_clic(text, date) to service_role;
 -- Le serveur : lire et ajouter ; un code se marque « principal », un délégué « révoqué » (update) ; rien ne se supprime.
@@ -135,3 +148,4 @@ grant select, insert, update on public.affiliation_clics to service_role;
 grant select, insert, update on public.affiliation_delegues to service_role;
 grant select, insert on public.affiliation_journal to service_role;
 grant select, insert, update on public.affiliation_candidatures to service_role;
+grant select, insert, update on public.affiliation_iban to service_role;

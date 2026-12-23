@@ -117,7 +117,8 @@ export function decisionAttribution({ owner, creeLe, utm = null, lien = null, ma
 // ── LES RÔLES ─────────────────────────────────────────────────────────────────
 // Le délégué « Gestion du parrainage » : une LISTE BLANCHE (tout le reste est refusé, côté serveur).
 export const ACTIONS_DELEGUE = Object.freeze(['tableau', 'fiche', 'creer-createur', 'pause', 'candidature-accepter', 'candidature-refuser', 'candidatures', 'code-admin']);
-export const ACTIONS_PROPRIETAIRE = Object.freeze([...ACTIONS_DELEGUE, 'releve', 'taux-lien', 'delegue-inviter', 'delegue-revoquer', 'journal', 'classement', 'code-perso-utilisateurs']);
+// Les virements du mois, l'IBAN (même masqué) et « Payé » : Julien SEUL (le délégué ne touche jamais à l'argent).
+export const ACTIONS_PROPRIETAIRE = Object.freeze([...ACTIONS_DELEGUE, 'releve', 'taux-lien', 'delegue-inviter', 'delegue-revoquer', 'journal', 'classement', 'code-perso-utilisateurs', 'virements', 'iban-voir', 'virement-paye']);
 export const actionPermise = (role, action) => (role === 'proprietaire' ? ACTIONS_PROPRIETAIRE.includes(action) : role === 'delegue' ? ACTIONS_DELEGUE.includes(action) : false);
 
 // ── LE TABLEAU DE BORD (pur) ──────────────────────────────────────────────────
@@ -503,3 +504,48 @@ export async function lireAttributions() {
   return r.ok ? r.lignes : r.absent ? [] : null;
 }
 export { lireT as _lireT, ecrire as _ecrire };
+
+// ── LES VIREMENTS DU MOIS (pur) : qui payer, combien, avec quelle référence ──
+// `createurs` : la liste de Julien (`listeAdmin`) — [{ id, code, nom, type, acces_compte, chiffres: { mois: [{ mois, resteCentimes }] } }] ;
+// `parrains` : `listeAVerser` — [{ parrain, centimes, pret, reference, nom, email }] ; `ibans` : Map bénéficiaire → { pays, fin4 }.
+// Un créateur : le solde de tous ses mois (un remboursement après versement se déduit), payé à partir du seuil.
+export function virementsDuMois({ createurs = [], parrains = [], ibans = new Map(), seuilCentimes = REGLAGES_AFFILIATION.seuilVersementCentimes, mois }) {
+  const out = [];
+  for (const p of createurs) {
+    if (!p || typePartenaire(p) === 'interne') continue;
+    const ms = (p.chiffres && Array.isArray(p.chiffres.mois) ? p.chiffres.mois : []).filter((m) => m && RE_MOIS.test(String(m.mois)) && Number.isInteger(m.resteCentimes) && m.resteCentimes !== 0);
+    const net = ms.reduce((x, m) => x + m.resteCentimes, 0);
+    const b = `pt-${String(p.id).toLowerCase()}`;
+    const ib = ibans.get(b) || null;
+    out.push({ sorte: 'createur', id: String(p.id), beneficiaire: b, nom: p.nom || p.code, code: p.code, centimes: net, pret: net >= seuilCentimes,
+      aReprendre: net < 0 ? -net : 0, reference: `VRM C-${String(p.code).slice(0, 10)}-${String(mois || '').replace('-', '')}`,
+      iban: ib && ib.fin4 ? { masque: `${ib.pays || '••'}•• •••• ${ib.fin4}` } : null, mois: ms.filter((m) => m.resteCentimes > 0).map((m) => m.mois) });
+  }
+  for (const x of parrains) {
+    if (!x || !x.parrain) continue;
+    const b = `pr-${String(x.parrain).toLowerCase()}`;
+    const ib = ibans.get(b) || null;
+    out.push({ sorte: 'parrain', id: String(x.parrain), beneficiaire: b, nom: x.nom || null, code: null, centimes: Number(x.centimes) || 0, pret: !!x.pret, aReprendre: 0,
+      reference: x.reference || null, iban: ib && ib.fin4 ? { masque: `${ib.pays || '••'}•• •••• ${ib.fin4}` } : null, mois: [] });
+  }
+  const aPayer = out.filter((l) => l.pret);
+  return { seuilCentimes, aPayer, sousSeuil: out.filter((l) => !l.pret && l.centimes > 0), aReprendre: out.filter((l) => l.aReprendre > 0),
+    totalCentimes: aPayer.reduce((t, l) => t + l.centimes, 0), sansIban: aPayer.filter((l) => !l.iban).length };
+}
+// La répartition d'un « Payé » créateur sur ses mois (les plus anciens d'abord), jamais plus que le reste de chaque mois.
+export function repartirPaye(moisRestes = [], centimes) {
+  let reste = Number(centimes);
+  const out = [];
+  for (const m of [...moisRestes].filter((x) => x && x.resteCentimes > 0).sort((a, b) => String(a.mois).localeCompare(String(b.mois)))) {
+    if (reste <= 0) break;
+    const c = Math.min(reste, m.resteCentimes);
+    out.push({ mois: m.mois, centimes: c }); reste -= c;
+  }
+  return reste === 0 ? out : null;
+}
+export function csvVirements(v, mois) {
+  const tete = ['Mois', 'Bénéficiaire', 'Sorte', 'Code', 'Montant (€)', 'Référence du virement', 'IBAN (4 derniers)', 'Mention'];
+  const l = [tete.join(';')];
+  for (const x of v.aPayer) l.push([mois, champ(x.nom), x.sorte === 'createur' ? 'Créateur' : 'Parrain', champ(x.code || ''), euros(x.centimes), champ(x.reference || ''), champ(x.iban ? x.iban.masque : 'à demander'), x.sorte === 'createur' ? 'Gains à déclarer par le créateur' : ''].join(';'));
+  return '\ufeff' + l.join('\r\n') + '\r\n';
+}
