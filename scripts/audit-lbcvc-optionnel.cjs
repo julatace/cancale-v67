@@ -51,7 +51,9 @@ const MUTATIONS = {
 if (process.argv.includes('--prouve')) {
   const dir0 = fs.mkdtempSync(path.join(os.tmpdir(), 'lbcvc-'));
   let rouges = 0, n = 0;
+  const seules = (process.env.MUTATIONS || '').split(',').filter(Boolean);   // MUTATIONS=a,b : n'en jouer que certaines
   for (const [nom, [fichier, a, b]] of Object.entries(MUTATIONS)) {
+    if (seules.length && !seules.includes(nom)) continue;
     n++;
     const src = fs.readFileSync(path.join(EXT0, fichier), 'utf8');
     if (!src.includes(a)) { console.log(`❌ ${nom} : motif introuvable dans ${fichier}`); continue; }
