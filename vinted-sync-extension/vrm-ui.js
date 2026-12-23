@@ -948,7 +948,7 @@
     ac9_relie_toi: { fr: "relié par toi", en: "linked by you", es: "vinculado por ti", it: "collegato da te", de: "von dir verknüpft" },
     ac9_ambigu: { fr: "pas relié : plusieurs achats possibles", en: "not linked: several purchases match", es: "no vinculado: varias compras posibles", it: "non collegato: più acquisti possibili", de: "nicht verknüpft: mehrere Käufe möglich" },
     ac9_kops_pas_su: { fr: "Kops masqué : ton offre n’a pas pu être lue", en: "Kops hidden: your plan could not be read", es: "Kops oculto: no se pudo leer tu plan", it: "Kops nascosto: impossibile leggere il tuo piano", de: "Kops ausgeblendet: dein Tarif konnte nicht gelesen werden" },
-    ac9_kops_offre: { fr: "Kops est dans l’offre à 20 €", en: "Kops is in the €20 plan", es: "Kops está en el plan de 20 €", it: "Kops è nel piano da 20 €", de: "Kops ist im 20-€-Tarif" },
+    ac9_kops_offre: { fr: "Kops est dans l’offre Tout VRM", en: "Kops is in the All of VRM plan", es: "Kops está en el plan Todo VRM", it: "Kops è nel piano Tutto VRM", de: "Kops ist im Tarif Ganz VRM" },
     ac9_kops_droit: { fr: "Kops : autorise la lecture une fois", en: "Kops: allow reading once", es: "Kops: permite la lectura una vez", it: "Kops: consenti la lettura una volta", de: "Kops: Lesen einmal erlauben" },
     ac9_kops_jamais: { fr: "Kops pas encore lu : ouvre kops.gg une fois", en: "Kops not read yet: open kops.gg once", es: "Kops aún no leído: abre kops.gg una vez", it: "Kops non ancora letto: apri kops.gg una volta", de: "Kops noch nicht gelesen: öffne kops.gg einmal" },
     ac9_kops_lu: { fr: "Kops lu {quand}", en: "Kops read {quand}", es: "Kops leído {quand}", it: "Kops letto {quand}", de: "Kops gelesen {quand}" },
