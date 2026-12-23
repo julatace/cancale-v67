@@ -240,7 +240,7 @@ const voirSection = async (pg) => { await pg.evaluate(() => { const s = document
       const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
       await ouvrirVendre(pg); await pg.click('[data-choix-paire="32"]');
       await pg.waitForSelector('[data-ebay-photos-editeur]', { timeout: 20000 });
-      await pg.waitForTimeout(1500);
+      await pg.waitForTimeout(2600);   // la page posée (défilement doux fini)
       const m = await pg.evaluate(() => {
         const ed = document.querySelector('[data-ebay-photos-editeur]');
         const vis = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
