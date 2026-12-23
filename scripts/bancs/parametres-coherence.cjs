@@ -7,7 +7,8 @@
 //   P3 au plus UN bouton plein (`.sb-btn-plein`, `[data-variante="plein"]`) visible par écran de Paramètres ;
 //   A1 Automatismes : une carte (`[data-auto-carte]`) par automatisme, chacune avec son nom, sa phrase, et sa rangée « Régler » ;
 //   A2 chaque interrupteur de carte est le composant partagé (`role="switch"`) et chaque rangée « Régler » fait ≥ 44 px ;
-//   A3 rien ne déborde en largeur.
+//   A3 rien ne déborde en largeur ;
+//   C1 à 1512, « Nouveau » et « Réduire la barre » de la colonne : une cible d'au moins 44 × 44.
 //  SHOTS=dossier : les captures à REGARDER. Rouge sur l'arbre d'avant (aucune carte, aucune catégorie « Prix et offres »).
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -55,6 +56,21 @@ async function parametres(nav, W, theme) {
   const m1 = await mesurerRangees(pg);
   dit(!m1.petites.length, `${nom} P2 « Prix et offres » : chaque rangée ≥ 44 px`, m1.petites.join(','));
   dit(m1.pleins <= 1 && !m1.deborde, `${nom} P3/A3 « Prix et offres » : au plus un bouton plein, rien ne déborde`, JSON.stringify(m1));
+  // C1 (audit qualité, 23 déc.) : à l'ordinateur, « Nouveau » et « Réduire la barre » de la colonne ont une CIBLE ≥ 44 × 44
+  // (la boîte du bouton, ou sa zone invisible `::before`, la plus grande des deux) — et un toucher au bord de la zone l'atteint.
+  if (W >= 600) {
+    const cibles = await pg.evaluate(() => [...document.querySelectorAll('.n-laterale-tete .n-laterale-plus, .n-laterale-tete .n-laterale-reduire')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => {
+      const b = e.getBoundingClientRect(), z = getComputedStyle(e, '::before');
+      const zw = z.content && z.content !== 'none' && z.position === 'absolute' ? parseFloat(z.width) || 0 : 0;
+      const zh = z.content && z.content !== 'none' && z.position === 'absolute' ? parseFloat(z.height) || 0 : 0;
+      const w = Math.max(b.width, zw), h = Math.max(b.height, zh);
+      const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+      const bord = document.elementFromPoint(cx, cy - h / 2 + 1);
+      return { c: e.className, w: Math.round(w), h: Math.round(h), atteint: !!(bord && (bord === e || e.contains(bord))) };
+    }));
+    const petites = cibles.filter((c) => c.w < 44 || c.h < 44 || !c.atteint);
+    dit(cibles.length >= 2 && !petites.length, `${nom} C1 « Nouveau » et « Réduire la barre » : cible ≥ 44 × 44, atteinte au bord`, JSON.stringify(cibles));
+  }
   const erreurs = o.erreurs.filter((e) => !/ResizeObserver/.test(e));
   dit(!erreurs.length, `${nom} Paramètres : aucune erreur de page`, erreurs.join(' | '));
   await o.ctx.close();
