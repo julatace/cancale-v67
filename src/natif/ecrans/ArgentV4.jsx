@@ -155,9 +155,11 @@ export function VueArgentV4({ V, montant, avant = null }) {
     recuLigne.unshift({ cle: 'vendu', libelle: VD.libelle,
       // (22 déc., concurrents-vinted) « +12 % vs nov. au 22 » sous le vendu, comme sous le reçu (`VD.vs`, src/comparaisonVendu.js).
       valeur: VD.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : VD.valeur == null ? null
-        : c || (VD.vs && VD.vs.texte) ? <span className="n-v4a-benef">{montant(VD.valeur)}{VD.vs && VD.vs.texte ? <small><span className={cx('n-v4a-vs', VD.vs.bon && 'n-v4-bon')} data-signe={VD.vs.bon ? '+' : undefined} data-arg-vendu-vs={String(VD.vs.pct)}>{VD.vs.texte}{VD.vs.suite ? ' ' + VD.vs.suite : ''}</span></small> : null}{c ? <small data-arg-couverture={c}>{c}</small> : null}</span> : montant(VD.valeur),
+        : <span className="n-v4a-benef" key={(VD.valeur == null ? 'n' : 'v') + (VD.vs && VD.vs.texte ? 'c' : '')}>{montant(VD.valeur)}{VD.vs && VD.vs.texte ? <small><span className={cx('n-v4a-vs', VD.vs.bon && 'n-v4-bon')} data-signe={VD.vs.bon ? '+' : undefined} data-arg-vendu-vs={String(VD.vs.pct)}>{VD.vs.texte}{VD.vs.suite ? ' ' + VD.vs.suite : ''}</span></small> : <small aria-hidden="true" data-arg-vendu-vs-place="">{'\u00a0'}</small>}{c ? <small data-arg-couverture={c}>{c}</small> : null}</span>,
       attrs: { 'data-arg-panneau': 'vendu', 'data-arg-vendu': VD.valeur == null ? '' : String(Math.round(VD.valeur * 100)), 'data-arg-partiel': VD.partiel ? '1' : undefined,
-        'data-arg-ventes': VD.n == null ? '' : String(VD.n), 'data-arg-en-cours': String(VD.enCours || 0), 'data-arg-vendu-vs-raison': VD.vs ? VD.vs.raison || '' : 'absent', ...(c || (VD.vs && VD.vs.texte) ? lignesBenefice(!!(VD.vs && VD.vs.texte), !!c) : {}),
+        'data-arg-ventes': VD.n == null ? '' : String(VD.n), 'data-arg-en-cours': String(VD.enCours || 0), 'data-arg-vendu-vs-raison': VD.vs ? VD.vs.raison || '' : 'absent', // (23 déc.) la ligne de l'écart est TOUJOURS réservée sous le montant, et le montant aligné à droite se POSE (clé : su / pas su,
+        // écart ou non) au lieu de glisser quand la comparaison arrive (banc onglets-v3 V1).
+        ...lignesBenefice(true, !!c),
         ...(VD.valeur != null ? { 'aria-label': [VD.libelle, montant(VD.valeur), VD.vs && VD.vs.texte ? VD.vs.texte + ' ' + (VD.vs.suite || '') : '', c].filter(Boolean).join(' · ') } : {}) } });
   }
   // (14 déc., chiffres-coherents — revue du coordinateur) Reçu = vendu : UN nombre écrit, pas deux. La rangée « Reçu » s'efface ;
