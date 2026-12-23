@@ -212,17 +212,19 @@ Les bancs `_bt-commun` (dont `regard-revendeur-finitions`) servent l'écran nati
 `regard-revendeur` de l'autre branche visait `[data-sj-imprimer]`, le bouton de l'ANCIEN écran (`src/ecrans/Comptabilite.jsx`).
 - **n° 6** : n'existe pas sur l'écran servi. Base de Karim (3 comptes, 600 ventes, 600 annonces, 6 bordereaux) à 390 : « Imprimer
   6 bordereaux » à 378→432 px, barre du bas à 790, à sa place (aucun collage, `.vrm-attente` n'a rien à corriger). Rien changé.
-- **n° 11** (« Prix à baisser · 0 ») : la tuile n'existe que sur l'ancien écran ; la correction y reste, sans effet sur l'écran servi.
+- **n° 11** (« Prix à baisser · 0 ») : la tuile existe à l'ordinateur sur l'écran servi (pas au téléphone) ; la correction y vaut, R11 vert à 1512.
 - **n° 2** (« + » sur l'iPhone) : le « + » du haut a été RETIRÉ exprès par la maquette v4 23 validée par Julien (9 déc., « deux ronds au
   plus en haut ») ; publier passe par Menu → Photos ou Annonces → « + » (2 touchers). Pas de « + » ajouté : ce serait défaire sa décision.
 - **Squelettes** : 600 articles, Aujourd'hui sans squelette 2 ms après le premier geste, Ventes 667 ms (390) et 1 155 ms (1512).
-  « À faire » à 1512 n'existe que sur l'ancien écran. Rien à corriger.
+  (« À faire » et « Prix à baisser » existent bien à 1512 sur l'écran servi ; le banc a mesuré toute la page.) Rien à corriger.
 - **Texte agrandi** (« Très grand ») : réel — le titre affichait « Aujour… » et le bouton « Imprimer 14 bordere… ». Corrigé : 3e palier
   du grand titre (`src/natif/Page.jsx`, `v4.css`), le bouton blanc passe à la ligne (`src/styles-lisible.css`). Banc R14.
 - **Feuilles empilées** : scénario `empile` sur l'écran servi 8/8 ; sur le code d'avant (`git archive 7a8b685bc2`) 0/8 (deux feuilles
   ouvertes, `pile n=2`).
 - **Banc centre-notifs** : remis au Paramètres actuel (tuile « Notifications », puis la rangée) et à la cloche de la barre du haut.
-  P1, P2, P4, P5 verts par le rendu (1512, clair et sombre ; capture « Les notifications de Vinted » regardée). Restent rouges (48 ✅ /
-  22 ❌) les tests de la CLOCHE (A1, A2, G1, E1, E2, F9) : l'écran servi n'a plus de cloche sur Aujourd'hui (téléphone v4 : scanner,
-  messages, menu ; ordinateur : la cloche de la barre du haut n'est pas posée sur Aujourd'hui), et F11 (week-end calme) — à reprendre
-  dans un lot du centre de notifications, pas dans celui-ci.
+  Les contrôles de la cloche suivent le CHEMIN RÉEL (`ouvrirCentre`) : à l'ordinateur la cloche de la barre du haut (écrans autres
+  qu'Aujourd'hui ; le banc part d'Annonces), au téléphone Menu (rond grille) → Paramètres → Notifications → « Notifications envoyées ».
+  F11 était une fiction du banc (la ligne `push_prefs` servie ne gardait pas ce qui avait été écrit ; l'app pose chaque réglage sur la
+  ligne RELUE) ; les réglages à 390 tombaient sur une copie cachée (clic tenu 30 s) : le banc touche ce qui se voit.
+  **Défaut réel, laissé rouge (A1 à 390)** : au téléphone, le nombre de notifications non lues n'est affiché NULLE PART (ni cloche,
+  ni Menu, ni Paramètres) et le centre est à 3 touchers. À trancher (pastille sur le rond grille ? rangée du Menu ?) — rien supprimé.
