@@ -31,4 +31,9 @@ export default {
   "lotg.sansPlancher": { one: "{n} bundle without a floor price: set a minimum or purchase price", other: "{n} bundles without a floor price: set a minimum or purchase price" },
   "lotg.vu": "Read by the extension {age}",
   "lotg.pourquoi": "Someone favourited at least two of your items on this account. The offered price never goes below the sum of your floors (minimum price, else purchase + 10%); without a floor, no bundle. The extension recalculates everything before sending, respects your excluded members and your pace.",
+  // (23 déc.) L’autorisation eBay de l’extension (optional_host_permissions) — src/autorisationEbay.js
+  "ebayAut.raison": "Allow eBay in the extension first.",
+  "ebayAut.bouton": "Allow eBay",
+  "ebayAut.ouvert": "Tap “Allow eBay” in the extension window.",
+  "ebayAut.muette": "The extension did not answer. Try again.",
 };

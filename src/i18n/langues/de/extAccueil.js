@@ -31,4 +31,9 @@ export default {
   "lotg.sansPlancher": { one: "{n} Paket ohne Mindestpreis: lege einen Mindest- oder Einkaufspreis fest", other: "{n} Pakete ohne Mindestpreis: lege einen Mindest- oder Einkaufspreis fest" },
   "lotg.vu": "Von der Erweiterung gelesen {age}",
   "lotg.pourquoi": "Jemand hat mindestens zwei deiner Artikel dieses Kontos favorisiert. Der angebotene Preis fällt nie unter die Summe deiner Mindestpreise (Mindestpreis, sonst Einkauf + 10 %); ohne Mindestpreis kein Paket. Die Erweiterung rechnet vor dem Senden alles neu und achtet auf ausgeschlossene Mitglieder und dein Tempo.",
+  // (23 déc.) L’autorisation eBay de l’extension (optional_host_permissions) — src/autorisationEbay.js
+  "ebayAut.raison": "Erlaube zuerst eBay in der Erweiterung.",
+  "ebayAut.bouton": "eBay erlauben",
+  "ebayAut.ouvert": "Tippe im Fenster der Erweiterung auf „eBay erlauben“.",
+  "ebayAut.muette": "Die Erweiterung hat nicht geantwortet. Versuch es nochmal.",
 };

@@ -53,6 +53,15 @@
     tt3_offre_voir: { fr: "Voir les offres", en: "See plans", es: "Ver ofertas", it: "Vedi offerte", de: "Angebote ansehen" },
     tt_p_autoriser: { fr: "Autoriser", en: "Allow", es: "Permitir", it: "Consenti", de: "Erlauben" },
     tt_p_fermer: { fr: "Fermer", en: "Close", es: "Cerrar", it: "Chiudi", de: "Schließen" },
+    // (23 déc.) La carte « Autoriser eBay ? » (autoriser.html) — la seule page de l'extension qui nomme eBay : ouverte par l'app.
+    ae_titre: { fr: "Autoriser eBay ?", en: "Allow eBay?", es: "¿Autorizar eBay?", it: "Autorizzare eBay?", de: "eBay erlauben?" },
+    ae_texte: { fr: "Pour les gestes eBay que tu lances depuis l’app VRM. Rien n’est lu sur eBay sans eux.", en: "For the eBay actions you start from the VRM app. Nothing is read on eBay without them.", es: "Para las acciones de eBay que lanzas desde la app VRM. Sin ellas no se lee nada en eBay.", it: "Per le azioni eBay che avvii dall’app VRM. Senza di esse non si legge nulla su eBay.", de: "Für die eBay-Aktionen, die du in der VRM-App startest. Ohne sie wird auf eBay nichts gelesen." },
+    ae_preparer: { fr: "Préparer une annonce sur eBay", en: "Prepare a listing on eBay", es: "Preparar un anuncio en eBay", it: "Preparare un annuncio su eBay", de: "Ein Angebot auf eBay vorbereiten" },
+    ae_etiquette: { fr: "Récupérer l’étiquette déjà payée", en: "Get the already-paid label", es: "Recuperar la etiqueta ya pagada", it: "Recuperare l’etichetta già pagata", de: "Das bereits bezahlte Etikett holen" },
+    ae_photos: { fr: "Reconnaître et reprendre tes photos", en: "Recognise and reuse your photos", es: "Reconocer y reutilizar tus fotos", it: "Riconoscere e riutilizzare le tue foto", de: "Deine Fotos erkennen und wiederverwenden" },
+    ae_autoriser: { fr: "Autoriser eBay", en: "Allow eBay", es: "Autorizar eBay", it: "Autorizza eBay", de: "eBay erlauben" },
+    ae_ok: { fr: "C’est autorisé. Relance ton geste dans l’app.", en: "Allowed. Start your action again in the app.", es: "Autorizado. Vuelve a lanzar tu acción en la app.", it: "Autorizzato. Rilancia la tua azione nell’app.", de: "Erlaubt. Starte deine Aktion in der App erneut." },
+    ae_refus: { fr: "Pas autorisé : rien n’est fait sur eBay.", en: "Not allowed: nothing is done on eBay.", es: "No autorizado: no se hace nada en eBay.", it: "Non autorizzato: nulla viene fatto su eBay.", de: "Nicht erlaubt: auf eBay passiert nichts." },
     tt_p_ok: { fr: "C’est allumé. Ouvre ses pages Achats.", en: "It is on. Open its Purchases pages.", es: "Está activado. Abre sus páginas de compras.", it: "È attivo. Apri le sue pagine Acquisti.", de: "Es ist an. Öffne dort die Käufe." },
     tt_p_refus: { fr: "Pas autorisé : rien n’est lu.", en: "Not allowed: nothing is read.", es: "No permitido: no se lee nada.", it: "Non consentito: non viene letto nulla.", de: "Nicht erlaubt: Es wird nichts gelesen." },
     // 5.577 (`kopscapte`, `kopsparcours`) — ce qui est rangé, et « Tout lire » (jamais le nom d'un outil)

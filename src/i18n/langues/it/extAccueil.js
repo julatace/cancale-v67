@@ -31,4 +31,9 @@ export default {
   "lotg.sansPlancher": { one: "{n} lotto senza prezzo minimo: imposta un prezzo minimo o d’acquisto", other: "{n} lotti senza prezzo minimo: imposta un prezzo minimo o d’acquisto" },
   "lotg.vu": "Letto dall’estensione {age}",
   "lotg.pourquoi": "Una persona ha messo tra i preferiti almeno due tuoi articoli di questo account. Il prezzo proposto non scende mai sotto la somma dei tuoi minimi (prezzo minimo, altrimenti acquisto + 10 %); senza minimo, nessun lotto. L’estensione ricalcola tutto prima di inviare e rispetta i membri esclusi e il tuo ritmo.",
+  // (23 déc.) L’autorisation eBay de l’extension (optional_host_permissions) — src/autorisationEbay.js
+  "ebayAut.raison": "Autorizza prima eBay nell’estensione.",
+  "ebayAut.bouton": "Autorizza eBay",
+  "ebayAut.ouvert": "Tocca «Autorizza eBay» nella finestra dell’estensione.",
+  "ebayAut.muette": "L’estensione non ha risposto. Riprova.",
 };

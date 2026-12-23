@@ -12396,6 +12396,7 @@ const urlImageEbay = (u) => typeof u === 'string' && u.length < 600 && /^https:\
 async function empreintesImagesPourApp(msg) {
   const urls = (Array.isArray(msg && msg.urls) ? msg.urls : []).filter(urlImageEbay).slice(0, 5);
   if (!urls.length) return { ok: false, code: 'adresse' };
+  if ((await ebayAutorise()) !== true) return { ok: false, code: REFUS_EBAY.code, raison: REFUS_EBAY.raison };   // (23 déc.) rien n'est lu sans SON autorisation
   const t = Date.now();
   let vues = [];
   try { vues = ((await chrome.storage.local.get(EMPREINTES_EBAY_CLE))[EMPREINTES_EBAY_CLE] || []).filter((x) => t - Number(x) >= 0 && t - Number(x) < 3600e3); } catch (_) { return { ok: false, code: 'stockage' }; }
@@ -14334,7 +14335,7 @@ async function planMarques() {
     if (t != null && t < horizon) continue;
     ajoute({ src: 'vc', compte, id, t: t || 0 }, [it.photo]);
   }
-  for (const x of photosEbayMarques(eb && eb[0] && eb[0].i, horizon)) ajoute(x.base, x.urls);
+  if ((await ebayAutorise()) === true) for (const x of photosEbayMarques(eb && eb[0] && eb[0].i, horizon)) ajoute(x.base, x.urls);
   for (const r of rangs) r.sort((a, b) => (b.t || 0) - (a.t || 0) || String(b.id).localeCompare(String(a.id)));
   // 5.735 : `tm` garde la mise en ligne d'une annonce Vinted (la priorité des NOUVELLES, `photoNouvelle`).
   const plan = { v: 2, at: Date.now(), photos: [].concat(...rangs).map(({ t, ...x }) => (x.src === 'vinted' && t ? Object.assign(x, { tm: t }) : x)) };
@@ -14506,7 +14507,7 @@ async function marquesUnTour({ nouvelles = false } = {}) {
     rep = await requeteVinted('image', () => imageMarque(cible.url));
   } else if (cible.src === 'ebay') {
     // 5.584 : eBay — l'image publique `i.ebayimg.com`, sans cookie, sur un budget de LECTURE à part (8 / h) ; aucune requête à eBay.
-    if (!urlImageEbay(cible.url)) return 0;
+    if (!urlImageEbay(cible.url) || (await ebayAutorise()) !== true) return 0;
     const lu = await compterLecture('ebay:images', EMPREINTES_SITES_MAX_HEURE);
     if (!lu.ok) { noterDiag('marques_budget'); return 0; }
     memo[cible.k] = [Date.now(), -1];
@@ -41753,7 +41754,7 @@ async function etatPourApp() {
   //    présence comme `pause` et `vivant`).
   // 29 oct. : `lbcSupprime` — elle sait aussi SUPPRIMER une annonce Leboncoin
   //    sur commande confirmée (même règle : le bouton n'apparaît qu'à elle).
-  return Object.assign({ ok: true, version, code: CODE_VERSION, ext, vrm, vinted: uid && !vintedPasSu ? { uid: String(uid), login: login || '' } : null, cmds: cmdsVus, lbcPause: true, lbcSupprime: true, vcRepondre: true, lbcRepondre: true, vcOffre: true, vcOffreAimes: true, lbcPrix: true, vcPrix: true },
+  return Object.assign({ ok: true, version, code: CODE_VERSION, ext, vrm, vinted: uid && !vintedPasSu ? { uid: String(uid), login: login || '' } : null, cmds: cmdsVus, autorisations: { ebay: await ebayAutorise() }, lbcPause: true, lbcSupprime: true, vcRepondre: true, lbcRepondre: true, vcOffre: true, vcOffreAimes: true, lbcPrix: true, vcPrix: true },
     vintedPasSu ? { vintedPasSu: true } : {},
     pause && pause !== PAUSE_PAS_SUE ? { pause: { jusqua: Number(pause.jusqua) || 0 } } : {},
     nav ? { nav } : {},
@@ -43437,6 +43438,7 @@ async function publierDepuisAppSuite(msg, cmd, id, lbc, interne = null) {
   // « abandonné » et l'app propose de réessayer ; encore ouvert, un second clic
   // le remet devant au lieu d'en ouvrir un autre.
   let tab = null;
+  if (!lbc && (await ebayAutorise()) !== true) return Object.assign({ accepte: false, rienParti: true }, REFUS_EBAY);   // (23 déc.) l'autorisation eBay d'abord
   try { tab = await chrome.tabs.create({ url: lbc ? 'https://www.leboncoin.fr/deposer-une-annonce' : 'https://www.ebay.fr/sl/sell', active: true }); } catch (_) { tab = null; }
   await majCmd(jobId, { etape: 'depot', id, numero: ad.numero || '', tabId: tab && tab.id != null ? tab.id : null, raison: null });
   return { accepte: true, jobId, etape: 'depot' };
@@ -43510,6 +43512,7 @@ async function executerCommande(msg) {
   if (msg && msg.cmd === 'observation') { const r = await commandeObservation(msg); return r && r.ok ? Object.assign({ accepte: true, etape: 'fait' }, r) : { accepte: false, code: (r && r.code) || 'refus', raison: (r && r.raison) || 'pas fait' }; }
   // 5.538 (`etiquetteebay`) : l'étiquette eBay DÉJÀ PAYÉE par l'acheteur, sur SON clic « Bordereau » (§2.8 : rien d'acheté).
   if (msg && msg.cmd === 'etiquetteEbay') return etiquetteEbayCommande(msg);
+  if (msg && msg.cmd === 'autoriserEbay') return ouvrirAutorisationEbay();
   if (msg && msg.cmd === 'rapportExtension') { const r = await envoyerRapport(); return r.ok ? { accepte: true, etape: 'fait', at: r.at } : { accepte: false, code: r.code, raison: r.raison }; }
   if (msg && msg.cmd === 'fileReseauAnnuler') { const r = await annulerFileReseau(String(msg.id || '')); return r.ok ? { accepte: true, etape: 'fait' } : { accepte: false, code: r.code || 'inconnu', raison: 'ce geste n’est plus en attente' }; }
   // 11 nov. (5.366) : « Tout arrêter » / « Relancer » depuis VRM — tout de suite dans CE navigateur
@@ -47611,6 +47614,7 @@ async function etiquetteEbayCommande(msg) {
   const orderId = String((msg && msg.orderId) || '');
   if (!ETIQ_EBAY_ORDRE.test(orderId)) return { accepte: false, code: 'invalide', raison: 'Commande eBay inconnue.' };
   const domaine = String((msg && msg.domaine) || 'www.ebay.fr').toLowerCase();
+  if ((await ebayAutorise()) !== true) return Object.assign({ accepte: false, rienParti: true }, REFUS_EBAY);   // (23 déc.) l'autorisation eBay d'abord
   if (!ETIQ_EBAY_DOMAINES.includes(domaine)) return { accepte: false, code: 'marche', raison: 'Ce site eBay n’est pas encore pris en charge : imprime-la sur eBay.' };
   const e = await etatEtiqEbay();
   if (e === null) return { accepte: false, code: 'stockage', raison: 'L’extension n’a pas pu lire son état : rien n’est parti.' };
@@ -68994,6 +68998,7 @@ async function photosEnOctets(urls, max) {
   for (const u of (Array.isArray(urls) ? urls : []).slice(0, n)) {
     if (PHOTO_STUDIO_FICHE.test(String(u || ''))) { const x = await octetsPhotoStudio(u, studio); if (x && x.b64 && total + x.taille > PHOTOS_MAX_OCTETS) out.push({ url: u, erreur: 'trop lourde' }); else { if (x && x.b64) total += x.taille; out.push(x || { url: u, erreur: 'adresse non autorisée' }); } continue; }
     if (!urlPhotoPermise(u)) { out.push({ url: String(u).slice(0, 200), erreur: 'adresse non autorisée' }); continue; }
+    if (/^https:\/\/i\.ebayimg\.com\//i.test(String(u)) && (await ebayAutorise()) !== true) { out.push({ url: String(u).slice(0, 200), erreur: REFUS_EBAY.raison, code: REFUS_EBAY.code }); continue; }
     try {
       const r = await fetch(String(u), { credentials: 'omit', signal: signalDelai(30000) });
       if (!r.ok) { out.push({ url: u, erreur: 'http ' + r.status }); continue; }
@@ -74781,3 +74786,37 @@ async function paiementRetour(url) {
 let PAIEMENT_RELIRE_MS = 3000;
 try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { const u = String((info && info.url) || (tab && tab.url) || ''); if (/^https:\/\/vrm\.center\/\?[^#]*\b(?:abonnement=(?:merci|annule)|vue=abonnement)\b/.test(u)) sansRejet(paiementRetour(u), 'paiement_retour'); }); } catch (_) {}
 // </offres-extension-regle>
+
+// ══ (23 déc., coordinateur : « les hôtes eBay passent en optional_host_permissions ») — L'AUTORISATION eBay, À LA DEMANDE
+//    <autorisation-ebay-regle> ══════════════════════════════════════════════════════════════════════════════════════
+//  Julien : « l'extension ne va pas dans eBay, c'est l'application ». À l'installation, l'extension ne demande AUCUN droit sur
+//  eBay (manifeste : `optional_host_permissions`). Les quatre gestes que l'APP lance par l'extension sur eBay (« Préparer sur
+//  eBay », l'étiquette déjà payée, l'empreinte des photos, les photos d'un article eBay reprises ailleurs) demandent d'abord
+//  SON autorisation, une fois : la page `autoriser.html` de l'extension (une phrase, « Autoriser eBay », SON toucher — Chrome
+//  exige un geste dans une page de l'extension). Refus ⇒ le geste se tait et le dit (`autorisation-ebay`), rien d'autre ne
+//  change ; accordé ⇒ comme avant (ebay.js injecté à la demande sur ebay.fr, plus déclaré au manifeste).
+const ORIGINES_EBAY = ['https://*.ebay.fr/*', 'https://*.ebay.com/*', 'https://i.ebayimg.com/*'];
+const REFUS_EBAY = { code: 'autorisation-ebay', raison: 'Autorise eBay dans l’extension d’abord (touche « Autoriser eBay ») : rien n’est parti.' };
+async function ebayAutorise() {
+  // Un navigateur sans API `permissions` (Orion) : le manifeste décide seul (rien à demander, Chrome refuserait la requête).
+  try { if (!chrome.permissions || typeof chrome.permissions.contains !== 'function') return true; } catch (_) { return true; }
+  try { return (await chrome.permissions.contains({ origins: ORIGINES_EBAY })) === true; } catch (_) { return null; }
+}
+async function ouvrirAutorisationEbay() {
+  if ((await ebayAutorise()) === true) return { accepte: true, etape: 'deja' };
+  const url = chrome.runtime.getURL('autoriser.html?site=ebay');
+  try { await chrome.windows.create({ url, type: 'popup', width: 440, height: 560, focused: true }); return { accepte: true, etape: 'ouvert' }; } catch (_) {}
+  try { await chrome.tabs.create({ url, active: true }); return { accepte: true, etape: 'ouvert' }; } catch (_) {}
+  return { accepte: false, code: 'onglet', raison: 'La fenêtre d’autorisation n’a pas pu s’ouvrir.' };
+}
+// ebay.js (le remplissage de « Préparer sur eBay ») : injecté sur une page ebay.fr qui a fini de charger, SEULEMENT avec
+// l'autorisation (sans elle, Chrome refuserait de toute façon). Le script se garde lui-même d'un double chargement.
+async function injecterEbay(tabId, url) {
+  if (!/^https:\/\/(?:[a-z0-9-]+\.)*ebay\.fr\//i.test(String(url || ''))) return false;
+  if ((await ebayAutorise()) !== true) return false;
+  try { await chrome.scripting.executeScript({ target: { tabId }, files: ['vrm-ui.js', 'ebay.js'] }); return true; } catch (_) { return false; }
+}
+try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (info && info.status === 'complete') sansRejet(injecterEbay(tabId, tab && tab.url), 'injecter_ebay'); }); } catch (_) {}
+// La page d'autorisation dit à l'app (par l'état) que c'est fait : rien d'autre à ranger.
+try { if (chrome.permissions && chrome.permissions.onAdded) chrome.permissions.onAdded.addListener(() => { noterDiag('autorisation_ebay_accordee'); }); } catch (_) {}
+// </autorisation-ebay-regle>

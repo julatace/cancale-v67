@@ -59,7 +59,8 @@ import { accompagner } from '../accompagnement.js';   // (14 nov.) pendant, apr�
 // UNE fois au-dessus de la liste (`LbcCroitVendue`), §7.
 const texteCroitVendue = () => `Ton extension le croit encore vendu (elle ne sait pas qu'une vente remboursée fait revenir l'article) et refuserait de le publier : mets-la à jour (${EXT_ATTENDUE}).`;
 import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une vente Leboncoin captée pas encore vue
-import { BoutonBase } from '../composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { BoutonBase } from '../composants/Bouton.jsx';
+import { CODE_AUTORISATION_EBAY, demanderAutorisationEbay } from '../autorisationEbay.js';   // (23 déc.) eBay : autorisation facultative de l'extension   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 // ⚠️⚠️ 11 octobre — « QUAND JE VAIS POSTER DES PAIRES SUR LE BON COIN, JE NE
 //    PEUX PAS ». Reproduit 2 sur 2 : après un dépôt qui n'aboutissait pas
 //    (onglet fermé, Leboncoin qui demande de se connecter), le bouton restait
@@ -86,6 +87,7 @@ function BoutonPublier({ place, id, croitVendue, photos = null, total = null, on
   const sansSouris = useSansSouris();
   const [refus, setRefus] = React.useState(null);
   const [envoi, setEnvoi] = React.useState(false);
+  const [autoEbay, setAutoEbay] = React.useState(false);   // (23 déc.) l'extension a refusé faute d'autorisation eBay
   const lbc = place === 'lbc';
   const jobId = (lbc ? 'lbc:' : 'ebay:') + id;
   const job = jobs[jobId] || null;
@@ -126,6 +128,7 @@ function BoutonPublier({ place, id, croitVendue, photos = null, total = null, on
     }
     setEnvoi(false);
     if (!r) { setRefus("L'extension n'a pas répondu — recharge cette page et réessaie."); return; }
+    if (!r.accepte && r.code === CODE_AUTORISATION_EBAY) { setAutoEbay(true); setRefus(tr('ebayAut.raison')); return; }
     if (!r.accepte) { setRefus(r.raison || "Refusé par l'extension."); return; }
     __vmrJobs[r.jobId] = { etape: r.etape, at: Date.now() };
     __vmrNotifier();
@@ -159,6 +162,9 @@ function BoutonPublier({ place, id, croitVendue, photos = null, total = null, on
         {textePhotos && !fait ? <span data-photos-bouton="" style={{ fontWeight: 400, fontSize: 12, color: glob ? C.muted : C.text, opacity: 0.8 }}>· {textePhotos}</span> : null}
       </button>
       {refus && <span data-refus-publier="" style={{ fontSize: 11, color: C.warn, lineHeight: 1.35, whiteSpace: 'normal' }}>{refus}</span>}
+      {!lbc && (autoEbay || (glob && glob.code === CODE_AUTORISATION_EBAY)) ? <button type="button" data-autoriser-ebay=""
+        onClick={async () => { const e = await demanderAutorisationEbay(vmrCmd); setRefus(tr(e === 'muette' ? 'ebayAut.muette' : 'ebayAut.ouvert')); if (e === 'deja') { setAutoEbay(false); setRefus(null); } }}
+        style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 12px', borderRadius: 12, border: `1px solid ${C.accent}`, background: 'transparent', color: C.accent, fontFamily: 'inherit', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>{tr('ebayAut.bouton')}</button> : null}
     </span>
   );
 }

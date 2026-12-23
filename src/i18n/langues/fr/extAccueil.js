@@ -31,4 +31,9 @@ export default {
   "lotg.sansPlancher": { one: "{n} lot sans prix plancher : pose un prix mini ou un prix d’achat", other: "{n} lots sans prix plancher : pose un prix mini ou un prix d’achat" },
   "lotg.vu": "Lu par l’extension {age}",
   "lotg.pourquoi": "Une personne a mis en favori au moins deux de tes articles sur ce compte. Le prix proposé ne descend jamais sous la somme de tes planchers (prix mini, sinon achat + 10 %) ; sans plancher, aucun lot. L’extension recalcule tout avant d’envoyer, respecte tes membres exclus et ton rythme.",
+  // (23 déc.) L’autorisation eBay de l’extension (optional_host_permissions) — src/autorisationEbay.js
+  "ebayAut.raison": "Autorise eBay dans l’extension d’abord.",
+  "ebayAut.bouton": "Autoriser eBay",
+  "ebayAut.ouvert": "Touche « Autoriser eBay » dans la fenêtre de l’extension.",
+  "ebayAut.muette": "L’extension n’a pas répondu. Réessaie.",
 };

@@ -15,7 +15,7 @@
 //   E. 9,99 € (Extension) : Kops et Leboncoin/Vestiaire restent fermés (la porte est le SERVEUR) ; les offres se lisent même
 //      d'un onglet hors offre (c'est là qu'on paie) ;
 //   F. le panneau : chaque bouton d'offre ouvre la feuille ; les prix des propositions sont lus (aucune copie) ;
-//   G. AUCUN eBay visible : textes du panneau, de l'accueil, de la ligne d'offre, description du manifeste ; ni carte, ni
+//   G. AUCUN eBay visible : textes du panneau, de l'accueil, de la ligne d'offre ; ni carte, ni
 //      ligne d'offre, ni robot injectés sur eBay.
 //  --prouve : chaque garde affaiblie dans une copie de l'extension ⇒ au moins un rouge.
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
@@ -38,6 +38,10 @@ const MUTATIONS = {
   'prix-recopie': ['vrm-badge.js', "const prixUp6 = (cible) => { const o = offreE(); const t = o && o.prix && typeof o.prix[cible] === 'string' ? o.prix[cible] : ''; return t; };", "const PRIX_OFFRES6 = { extension: 10, pro: 20 }; const prixUp6 = (cible) => PRIX_OFFRES6[cible] + ' €';"],
   'ebay-texte-panneau': ['vrm-ui.js', 'of8_b_bientot: { fr: "Leboncoin et Vestiaire : arrive bientôt"', 'of8_b_bientot: { fr: "Leboncoin, Vestiaire et eBay"'],
   'ebay-ligne-accueil': ['vrm-accueil.js', "  const SITES = { vinted: 'Vinted',", "  const MOTS_EB = { ebay: { fr: 'eBay : dans VRM' } };\n  const SITES = { vinted: 'Vinted',"],
+  'ebay-hote-obligatoire': ['manifest.json', '    "https://vrm.center/*",\n', '    "https://vrm.center/*",\n    "https://*.ebay.fr/*",\n'],
+  'ebay-sans-porte-etiquette': ['background.js', "  if ((await ebayAutorise()) !== true) return Object.assign({ accepte: false, rienParti: true }, REFUS_EBAY);   // (23 déc.) l'autorisation eBay d'abord\n  if (!ETIQ_EBAY_DOMAINES", "  if (!ETIQ_EBAY_DOMAINES"],
+  'ebay-sans-porte-empreinte': ['background.js', "  if ((await ebayAutorise()) !== true) return { ok: false, code: REFUS_EBAY.code, raison: REFUS_EBAY.raison };", ""],
+  'ebay-injecte-sans-droit': ['background.js', "  if ((await ebayAutorise()) !== true) return false;\n  try { await chrome.scripting.executeScript({ target: { tabId }, files: ['vrm-ui.js', 'ebay.js'] });", "  try { await chrome.scripting.executeScript({ target: { tabId }, files: ['vrm-ui.js', 'ebay.js'] });"],
   'ebay-carte-injectee': ['manifest.json', '        "https://*.leboncoin.fr/*",\n        "https://*.vestiairecollective.com/*"\n      ],\n      "js": [\n        "vrm-ui.js",\n        "vrm-mots.js",', '        "https://*.leboncoin.fr/*",\n        "https://*.ebay.fr/*",\n        "https://*.vestiairecollective.com/*"\n      ],\n      "js": [\n        "vrm-ui.js",\n        "vrm-mots.js",'],
 };
 if (process.argv.includes('--prouve')) {
@@ -233,15 +237,53 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     // Les textes du panneau (dictionnaire de vrm-ui.js), de l'accueil (MOTS de vrm-accueil.js), de la ligne d'offre.
     const valeurs = (t) => { const out = []; const re = /\b(?:fr|en|es|it|de):\s*(["'`])((?:\\.|(?!\1).)*)\1/g; let m; while ((m = re.exec(t))) out.push(m[2]); return out; };
     const ui = lire('vrm-ui.js'), acc = lire('vrm-accueil.js'), vos = lire('vrm-offre-site.js'), badge = lire('vrm-badge.js');
-    const fautifs = [...valeurs(ui), ...valeurs(acc), ...valeurs(vos)].filter((x) => /ebay/i.test(x));
+    // Seule exception : la carte « Autoriser eBay ? » (clés `ae_`, autoriser.html), ouverte par l'APP sur un geste eBay qu'il a lancé.
+    const uiSansAe = ui.split('\n').filter((l) => !/^\s*ae_[a-z_]+:/.test(l)).join('\n');
+    const fautifs = [...valeurs(uiSansAe), ...valeurs(acc), ...valeurs(vos)].filter((x) => /ebay/i.test(x));
     dit(fautifs.length === 0, 'G1 aucun texte du panneau, de l’accueil ni de la ligne d’offre ne parle d’eBay', fautifs.slice(0, 5).join(' | '));
     let man = {}; try { man = JSON.parse(lire('manifest.json')); } catch (_) {}
-    dit(!/ebay/i.test(String(man.description || '')) && !/ebay/i.test(String(man.name || '')), 'G2 la description de l’extension (Chrome Web Store) ne parle pas d’eBay', man.description);
+    // G2 (nom et résumé du manifeste) : portés par la branche Web Store du train 17 (`__MSG_description__`, _locales/*).
     const surEbay = (man.content_scripts || []).filter((c) => (c.matches || []).some((m) => /ebay/i.test(m))).flatMap((c) => c.js || []);
     dit(!surEbay.includes('vrm-badge.js') && !surEbay.includes('vrm-offre-site.js') && !surEbay.includes('vrm-capte.js') && !surEbay.includes('vrm-accueil.js'), 'G3 sur eBay : ni carte, ni accueil, ni ligne d’offre, ni robot', surEbay.join(', '));
     dit(!/data-ac-ebay|tab=plat_ebay/.test(acc), 'G4 l’accueil n’a plus de ligne eBay');
     dit(!/'of_site_ebay'|'rp_ebay_note'|'pp_dit_ebay'|'bm_ebay_jamais'|\['vinted', 'vestiaire', 'leboncoin', 'ebay'\]/.test(badge), 'G5 le panneau ne dessine plus aucune ligne eBay (comptes, retraits, prix)');
     dit(/if \(\/\(\^\|\\\.\)ebay\\\.\/\.test\(location\.hostname\)\) return;/.test(vos), 'G6 la ligne d’offre se tait sur eBay');
+  }
+  // ── H. L'AUTORISATION eBay, À LA DEMANDE (optional_host_permissions) ─────────────────────────────────────────────
+  {
+    let man = {}; try { man = JSON.parse(lire('manifest.json')); } catch (_) {}
+    const ORIG = ['https://*.ebay.fr/*', 'https://*.ebay.com/*', 'https://i.ebayimg.com/*'];
+    const hp = man.host_permissions || [], op = man.optional_host_permissions || [];
+    dit(!hp.some((h) => /ebay/i.test(h)) && ORIG.every((o) => op.includes(o)), 'H1 le manifeste ne demande AUCUN droit eBay à l’installation (facultatifs seulement)', JSON.stringify(hp.filter((h) => /ebay/i.test(h))));
+    dit(!(man.content_scripts || []).some((c) => (c.matches || []).some((m) => /ebay/i.test(m))), 'H1 aucun script de contenu déclaré sur eBay (ebay.js injecté à la demande)');
+    // Absente : chaque geste eBay se tait, dit pourquoi, rien ne part.
+    const fa = faireFond({ src, connecte: '111', vrm: fauxVrm({ plan: 'pro' }), permis: (o) => !/ebay/i.test(o), ongletsVrais: true });
+    const nA = (await fa.ctx.chrome.tabs.query({})).length;
+    const et = await fa.ctx.etiquetteEbayCommande({ cmd: 'etiquetteEbay', orderId: '12-34567-89012', domaine: 'www.ebay.fr' });
+    dit(et && et.accepte === false && et.code === 'autorisation-ebay' && (await fa.ctx.chrome.tabs.query({})).length === nA, 'H2 sans autorisation : l’étiquette eBay se tait et dit « Autorise eBay », aucun onglet', JSON.stringify(et));
+    const em = await fa.ctx.empreintesImagesPourApp({ urls: ['https://i.ebayimg.com/images/g/abc/s-l1600.jpg'] });
+    dit(em && em.ok === false && em.code === 'autorisation-ebay' && !(fa.j.ailleurs || []).some((x) => /ebayimg/.test(x.url)), 'H2 sans autorisation : aucune empreinte, aucune requête vers les photos eBay', JSON.stringify(em));
+    const ph = await fa.ctx.photosEnOctets(['https://i.ebayimg.com/images/g/abc/s-l1600.jpg'], 1);
+    dit(Array.isArray(ph) && ph[0] && ph[0].code === 'autorisation-ebay', 'H2 sans autorisation : les photos eBay ne sont pas reprises (dit)', JSON.stringify(ph));
+    const inj = await fa.ctx.injecterEbay(7, 'https://www.ebay.fr/sl/sell');
+    dit(inj === false && !(fa.j.fichiers || []).some((x) => x.files.includes('ebay.js')), 'H2 sans autorisation : ebay.js n’est pas injecté');
+    const ea = await fa.ctx.etatPourApp();
+    dit(ea && ea.autorisations && ea.autorisations.ebay === false, 'H3 l’app lit « autorisation eBay absente » dans l’état de l’extension', JSON.stringify(ea && ea.autorisations));
+    const ou = await fa.ctx.ouvrirAutorisationEbay();
+    const og = await fa.ctx.chrome.tabs.query({});
+    dit(ou && ou.accepte === true && og.some((x) => /autoriser\.html\?site=ebay$/.test(x.url)), 'H4 « Autoriser eBay » (commande de l’app) ouvre la carte de l’extension, où SON toucher demande le droit', JSON.stringify({ ou, urls: og.map((x) => x.url) }));
+    // Accordée : comme avant.
+    const fo = faireFond({ src, connecte: '111', vrm: fauxVrm({ plan: 'pro' }), permis: true, ongletsVrais: true });
+    const em2 = await fo.ctx.empreintesImagesPourApp({ urls: ['https://i.ebayimg.com/images/g/abc/s-l1600.jpg'] });
+    dit(em2 && em2.ok === true, 'H5 autorisée : l’empreinte des photos eBay repart comme avant', JSON.stringify(em2));
+    const inj2 = await fo.ctx.injecterEbay(7, 'https://www.ebay.fr/sl/sell');
+    dit(inj2 === true && (fo.j.fichiers || []).some((x) => x.files.includes('ebay.js')), 'H5 autorisée : ebay.js est injecté sur la page eBay qui a chargé');
+    const ea2 = await fo.ctx.etatPourApp();
+    dit(ea2 && ea2.autorisations && ea2.autorisations.ebay === true, 'H5 autorisée : l’état le dit');
+    const et2 = await fo.ctx.etiquetteEbayCommande({ cmd: 'etiquetteEbay', orderId: '12-34567-89012', domaine: 'www.ebay.fr' });
+    dit(et2 && et2.code !== 'autorisation-ebay', 'H5 autorisée : l’étiquette eBay passe la porte', JSON.stringify(et2).slice(0, 160));
+    const pg = lire('autoriser.js');
+    dit(/chrome\.permissions\.request\(\{ origins: ORIGINES \}/.test(pg) && /addEventListener\('click'/.test(pg), 'H6 la carte demande le droit DANS son toucher, rien d’autre');
   }
   console.log(`\n${ko ? '❌' : '✅'} audit-ext-paiement : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
