@@ -41,6 +41,15 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., ia-cinq-idees) Julien : « mets tout le temps le plus petit » — un réglage posé une fois, aucune question par annonce.
+  { id: 'format-colis-petit', date: '2026-12-22', titre: 'Format de colis : le plus petit qui convient', phrase: 'Un réglage, posé une fois ; ton choix reste.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-reglage-format-colis]' },
+  // (22 déc., ia-cinq-idees) Vendu sur un compte Vinted ⇒ masqué sur ses autres comptes Vinted (même photo, jamais le titre).
+  { id: 'vendu-autres-comptes', date: '2026-12-22', titre: 'Vendu : masqué sur tes autres comptes Vinted', phrase: 'Seulement si c’est le même article prouvé.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (22 déc., ia-cinq-idees) ⚠️ Les quatre lignes suivantes vont avec LEUR branchement (passation 2026-12-22-ia-cinq-idees.md).
+  { id: 'verifier-avant-publier', date: '2026-12-22', titre: 'Annonce vérifiée avant de publier', phrase: 'Mots à risque, autre marque, coordonnées : corrigés d’un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'relancer-annonces', date: '2026-12-22', titre: 'Le robot relance les annonces sans favori', phrase: 'Titre et mots-clés plus clairs, validés d’un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'publie-deux-fois', date: '2026-12-22', titre: 'Article en ligne deux fois : dit', phrase: 'Même photo ou même marque VRM, jamais le titre.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'lot-favoris-robot', date: '2026-12-22', titre: 'Le robot propose un lot', phrase: 'Jamais sous la somme de tes prix minimum.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (22 déc., ia-trois-idees) Julien a validé trois conseils (règles + IA de Chrome, jamais l'IA en ligne) : acheteurs louches,
   // meilleur moment pour republier, meilleure photo en premier.
   { id: 'ia-trois-conseils', date: '2026-12-22', titre: 'Acheteur louche, meilleur moment, meilleure photo', phrase: 'Trois conseils calculés sur ton appareil, tu décides.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia3-drapeau]' },

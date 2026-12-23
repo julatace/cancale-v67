@@ -4295,3 +4295,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, premier-resultat, taille)
 - **22 déc. · Corrections de l'audit** : limites serveur (ligne `app_data` ≤ 20 Mo au seul `fetch` du serveur, débit par vendeur sur la photo), `/api/sante` : une seule règle des e-mails (`regleEmails`), brouillon anti-abus renuméroté **071**, racine propre · `docs/passation/2026-12-22-corrections-audit.md` · geste : aucun (071 quand il veut).
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, ia-cinq-idees, taille)
+- **22 déc. · Parcours d'un inconnu** : banc `parcours-inconnu` (accueil → offre) ; un bouton par offre aux tarifs, parrainage en 7 mots, « Créer mon compte » visible au téléphone, l'IA dite une fois (« ordinateur, avec Chrome ») · `2026-12-22-parcours-inconnu.md` · geste : aucun.

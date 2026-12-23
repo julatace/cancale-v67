@@ -4875,6 +4875,8 @@ const SYNC_KEYS = [
   // (14 nov., lots 129 et 130) L'inventaire tournant (« vu », « pas trouvé » : jamais un N° changé, src/inventaireTournant.js)
   // et SA carte de remerciement (ses propres champs, src/carteMerci.js) : les mêmes sur tous ses appareils.
   'vrm_inventaire_tournant', 'vrm_carte_merci',
+  // (22 déc., ia-cinq-idees) le format de colis : « le plus petit qui convient » (défaut) ou « je choisis » — src/iaCinq/formatColis.js.
+  'vrm_format_colis',
   // (9 nov.) La configuration de départ (src/configurationDepart.js) : { etat: 'fait'|'plusTard', at,
   // statut: 'inconnu'|null } ; la TVA d'une société (src/profilFiscal.js). La méthode d'étiquetage
   // est `vrm_numero_ecrit` (actif + `ou`, src/numeroEcrit.js), déjà synchronisée.

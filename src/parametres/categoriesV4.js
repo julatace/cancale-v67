@@ -36,7 +36,7 @@ export const PAGES_V4 = {
   ],
   // (21 déc., parametres-clairs) « Ventes et colis » coupé en deux pages : « Colis et bordereaux » et « Stock et numéros ».
   ventes: [
-    { items: ['imprimante', 'carte-merci'] },
+    { items: ['imprimante', 'format-colis', 'carte-merci'] },
   ],
   rangement: [
     { titre: 'v4.pm.g.stock', items: ['numeros', 'etiquetage', 'je-vends', 'organisation-v4'] },

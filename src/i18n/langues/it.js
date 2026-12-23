@@ -360,6 +360,7 @@ import ecran_coherence from './it/coherence.js';   // (11 déc.) la garde de coh
 import ecran_recap_pdf_entree from './it/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 import ecran_indicateur_extension from './it/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 import ecran_retraits22 from './it/retraits22.js';
+import ecran_ia_cinq from './it/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3063,4 +3064,5 @@ export default {
   ...ecran_fete_vente,
   ...ecran_indicateur_extension,
   ...ecran_ia_trois_idees,
+  ...ecran_ia_cinq,
 };
