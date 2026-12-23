@@ -28920,6 +28920,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           <Natif.Rangee icone={<Icon name="link" size={20}/>} titre={tr('glisser.entree')} fin="chevron" onClick={() => ouvrirGlisser()} attrs={{ 'data-glisser-ouvrir': 'achats' }}/>
           {detailRetraitsDispo ? <Natif.Rangee icone={<Icon name="qr" size={20}/>} titre={tr('v2.passe.detail')} fin="chevron" onClick={() => { setDetailRetraitsTel(true); setTimeout(() => { try { const el = document.querySelector('[data-v2-detail-retraits]'); if (el) { el.style.scrollMarginTop = '96px'; el.scrollIntoView({ block: 'start' }); } } catch (_) {} }, 120); }} attrs={{ 'data-achats-detail-retraits': '' }}/> : null}
         </Natif.Groupe> : null}
+        {/* (22 déc., ticket-prix-achat) « Photo du ticket » aussi dans Achats (« ⋯ ») : la même feuille que la saisie en série
+            (`TicketPrixAchatFeuille`) ; chaque ligne lue est une PROPOSITION, SON toucher pose, un lot n'est jamais divisé. */}
+        {!modeRetraits && !baseKO && achatsOutilsOuverts && dansPlateforme ? <Natif.Groupe attrs={{ 'data-achats-ticket': '' }}>
+          <Natif.Rangee icone={<Icon name="camera" size={20}/>} titre={tr('tk.bouton')} fin="chevron" onClick={() => setTicketOuvert(true)} attrs={{ 'data-ticket-ouvrir': 'achats' }}/>
+        </Natif.Groupe> : null}
         {!modeRetraits && !baseKO && achatsOutilsOuverts && <div className="vrm-achats-outils" id="vrm-achats-outils" data-achats-outils="ouverts">
           <AchatsOutils fournisseurs={asoFournisseurs ? { ...asoFournisseurs, actions: foActions } : asoFournisseurs} delai={asoDelai} lots={asoLots} achatsDeclarables={asoDeclarables} fichesLibres={asoFichesLibres}
           onOuvrir={setAsoOuvert} onRelier={asoRelier} onRepartir={asoRepartir} onAnnulerRepartition={asoAnnuler} onDeclarerLot={asoDeclarerLot}
