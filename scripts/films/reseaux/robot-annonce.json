@@ -265,9 +265,9 @@
     "fy": 0.42
    },
    "telVers": {
-    "w": 520,
-    "fy": 0.64,
-    "y": 640
+    "w": 470,
+    "fy": 0.62,
+    "y": 630
    },
    "texte": "robot.t3",
    "style": "haut",
@@ -302,7 +302,7 @@
    "plan": "ordinateur",
    "rush": "pc",
    "depuis": "analyse",
-   "decalage": 0.5,
+   "decalage": 0.3,
    "pc": {
     "x": 270,
     "y": 575,
@@ -319,20 +319,20 @@
    "transition": 0.8
   },
   {
-   "duree": 2.4,
+   "duree": 1.9,
    "plan": "ordinateur",
    "rush": "pc",
-   "depuis": "analyse",
-   "decalage": 2.5,
+   "depuis": "fini",
+   "decalage": -0.2,
    "pc": {
     "x": 270,
     "y": 575,
     "w": 1300,
-    "fy": 0.46
+    "fy": 0.5
    },
    "pcVers": {
     "w": 1500,
-    "fy": 0.62,
+    "fy": 0.68,
     "y": 560
    },
    "texte": "robot.t6",
@@ -341,21 +341,21 @@
    "transition": 0.6
   },
   {
-   "duree": 2.5,
+   "duree": 3.0,
    "plan": "ordinateur",
    "rush": "pc",
    "depuis": "description",
-   "decalage": -0.6,
+   "decalage": 0.2,
    "pc": {
     "x": 270,
-    "y": 560,
-    "w": 1500,
-    "fy": 0.31
+    "y": 575,
+    "w": 1250,
+    "fy": 0.42
    },
    "pcVers": {
-    "w": 1640,
-    "fy": 0.28,
-    "y": 570
+    "w": 1400,
+    "fy": 0.36,
+    "y": 580
    },
    "texte": "robot.t7",
    "style": "haut",

@@ -124,6 +124,23 @@ class Rush {
       const session = { prompt: () => new Promise((ok) => setTimeout(() => ok(rep), ms)), promptStreaming: undefined, destroy() {}, clone() { return session; } };
       window.LanguageModel = { availability: async () => 'available', params: async () => ({ defaultTopK: 3, maxTopK: 8, defaultTemperature: 1 }), create: async () => session };
     }, [this.def.ia, this.def.iaMs || 1800]);
+    // L'EXTENSION n'est pas installée dans le navigateur du tournage : `pont` joue son rôle (comme les bancs
+    // republier-*.cjs) — connectée, à jour, un onglet vinted.fr sur le compte `uid` ; chaque republication est
+    // « faite » après `ms` (aucune requête vers Vinted : le tournage est hors ligne). Dit dans le rapport.
+    if (this.def.pont) {
+      const version = (/EXT_ATTENDUE = '([\d.]+)'/.exec(fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8')) || [])[1] || '5.747.0';
+      await this.ctx.addInitScript((o) => {
+        const post = (m) => window.postMessage(m, '*');
+        window.addEventListener('message', (e) => {
+          const d = e.data; if (e.source !== window || !d || typeof d !== 'object') return;
+          if (d.__vmr === 'ping') post({ __vmr: 'ready', version: o.version });
+          if (d.__vmr === 'etat') post({ __vmr: 'etat:result', reqId: d.reqId, resp: { ok: true, version: o.version, code: o.version, ext: 'film-ext', vrm: { ok: true, connecte: true, email: '' }, vinted: { uid: o.uid, login: o.login }, cmds: {}, repub: { onglet: true, frein: null } } });
+          if (d.__vmr === 'cmd' && d.cmd === 'recreerVinted') setTimeout(() => post({ __vmr: 'cmd:result', reqId: d.reqId, resp: { accepte: true, etape: 'fait', nouvelId: String(99000 + Number(d.id) % 1000), nouveau: d.prix } }), o.ms);
+          else if (d.__vmr === 'cmd') post({ __vmr: 'cmd:result', reqId: d.reqId, resp: { accepte: true, etape: 'recent' } });
+        });
+        post({ __vmr: 'ready', version: o.version });
+      }, { version, uid: this.def.pont.uid || '4101', login: this.def.pont.login || 'vendeur_1', ms: this.def.pont.ms || 900 });
+    }
     this.pg = await this.ctx.newPage();
     this.erreurs = [];
     this.pg.on('pageerror', (e) => this.erreurs.push(String(e.message || e).slice(0, 160)));
@@ -365,7 +382,7 @@ function poserAppareil(el,p,base){
   el.style.opacity=p.o;
 }
 const BASE={tel:{ex:12,ey:12,ew:390,eh:844},pc:{ex:24,ey:34,ew:1512,eh:945}};
-function charger(img,src){ if(!src){return Promise.resolve();} if(img.dataset.src===src)return Promise.resolve(); img.dataset.src=src; img.src=src; return img.decode().catch(()=>{}); }
+function charger(img,src){ if(!src){return Promise.resolve();} if(img.dataset.src===src)return Promise.resolve(); img.dataset.src=src; img.src=src; return Promise.race([img.decode().catch(()=>{}),new Promise((r)=>setTimeout(r,4000))]); }
 window.__rendre=async(e)=>{
   document.getElementById('lueur').style.transform='translate('+(Math.sin(e.t*.35)*30).toFixed(2)+'px,'+(Math.cos(e.t*.27)*24).toFixed(2)+'px)';
   poserAppareil(document.getElementById('tel'),e.tel,BASE.tel);
@@ -481,7 +498,7 @@ async function monter(video, langue, { prix }) {
     if (u === '/') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: COMPO_HTML });
     if (u === '/logo.png') return route.fulfill({ status: 200, contentType: 'image/png', body: fs.readFileSync(path.join(RACINE, 'public', 'vrm-logo-v4-192.png')) });
     const m = /^\/rush\/([\w-]+)\/(\d+\.jpg)$/.exec(u);
-    if (m) return route.fulfill({ status: 200, contentType: 'image/jpeg', body: fs.readFileSync(path.join(tw, m[1], m[2])) });
+    if (m) { const f = path.join(tw, m[1], m[2]); if (fs.existsSync(f)) return route.fulfill({ status: 200, contentType: 'image/jpeg', body: fs.readFileSync(f) }); console.log(`   ⚠️ image absente : ${m[1]}/${m[2]}`); }
     return route.fulfill({ status: 404, body: '' });
   });
   const pg = await ctx.newPage();
@@ -496,11 +513,14 @@ async function monter(video, langue, { prix }) {
     '-g', String(IPS * 2), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', '-r', String(IPS), fichier], { stdio: ['pipe', 'inherit', 'inherit'] });
   const n = Math.round(total * IPS);
   const t0 = Date.now();
-  for (let i = 0; i < n; i++) {
-    await pg.evaluate((e) => window.__rendre(e), etat(i / IPS));
-    const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93, clip: { x: 0, y: 0, width: W, height: H, scale: ECHELLE } });
+  const DEBUT = Math.round(Number(process.env.DEBUT || 0) * IPS);
+  const garde = (p, quoi) => Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(new Error(`image ${quoi} : bloquée plus de 20 s`)), 20000))]);
+  for (let i = DEBUT; i < n; i++) {
+    await garde(pg.evaluate((e) => window.__rendre(e), etat(i / IPS)), `${i} (rendu)`);
+    const { data } = await garde(cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93, clip: { x: 0, y: 0, width: W, height: H, scale: ECHELLE } }), `${i} (capture)`);
     const buf = Buffer.from(data, 'base64');
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
+    if (i % 150 === 149) process.stdout.write(`   ${i + 1}/${n} images\n`);
   }
   await new Promise((r) => { ff.on('close', r); ff.stdin.end(); });
   await nav.close();
