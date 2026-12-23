@@ -101,7 +101,7 @@ const lire = (pg) => pg.evaluate(() => {
       return rogne || lignes || /…$/.test(t); }).map((e) => (e.textContent || '').trim().slice(0, 40));
     const bloc = li.querySelector('[data-av-date-bloc]');
     const pl = li.querySelector('[data-av-code], .av3-plaque');
-    const imgs = [...li.querySelectorAll('img')].filter(vis).filter((i) => !i.closest('.av3-qr')).map((i) => i.getAttribute('src') || '');
+    const imgs = [...li.querySelectorAll('img')].filter(vis).filter((i) => !i.closest('.av3-qr, [data-av-qr]')).map((i) => i.getAttribute('src') || '');
     const logo = li.querySelector('[data-transporteur-logo][data-marque]');
     const txt = (li.innerText || '').replace(/\s+/g, ' ').trim();
     const boiteT = titre ? boite(titre.closest('.n-v3-ligne-titre') || titre) : null;
@@ -156,7 +156,9 @@ const lire = (pg) => pg.evaluate(() => {
           lues.every((c) => c && c.bloc && c.bloc.etat === 'lue' && c.bloc.anneau && /Jusqu.au \S+\.? \d{1,2}/.test(c.bloc.texte) && !c.disponible && (c.texte.match(/Jusqu.au/g) || []).length === 1),
           JSON.stringify(lues.map((c) => c && { b: c.bloc, dispo: c.disponible })));
         const k3 = parK('K3');
-        Jn.dit(vue, 'D2 date pas lue : « Jusqu’au — » à la même place + « Pourquoi ? »', !!k3 && !!k3.bloc && k3.bloc.etat === 'pas-sue' && /Jusqu.au —/.test(k3.bloc.texte) && k3.pqDate && !/Date limite pas sue/.test(k3.texte),
+        // (23 déc.) K3 n'a pas de date écrite mais son ARRIVÉE est lue : l'estimation de la garde Chronopost, « Vers le … » (banc
+        // achats-retraits-23dec D1) ; « Jusqu’au — » reste la forme d'une date ni écrite ni estimable — même place, jamais inventée.
+        Jn.dit(vue, 'D2 date pas écrite : à la même place, « Vers le … » (estimée) ou « Jusqu’au — », + « Pourquoi ? »', !!k3 && !!k3.bloc && ((k3.bloc.etat === 'pas-sue' && /Jusqu.au —/.test(k3.bloc.texte)) || (k3.bloc.etat === 'estimee' && /Vers le \S+/.test(k3.bloc.texte) && !/Jusqu.au/.test(k3.bloc.texte))) && k3.pqDate && !/Date limite pas sue/.test(k3.texte),
           JSON.stringify(k3 && { b: k3.bloc, pq: k3.pqDate, t: k3.texte }));
         // T1 / T2 — rien coupé, titre ≤ 2 lignes sans mot cassé
         Jn.dit(vue, 'T1 aucun texte coupé sur une carte', m.cartes.length >= 5 && m.cartes.every((c) => !c.coupes.length), JSON.stringify(m.cartes.map((c) => [c.code, c.coupes])));
