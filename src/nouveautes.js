@@ -42,6 +42,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (23 déc., publier-deux-sites) Julien : « publier à la fois en même temps sur eBay et sur Vinted ». src/publier/PublierDeuxSites.jsx
+  { id: 'ebay-programmer', date: '2026-12-23', titre: 'Programmer une annonce eBay', phrase: 'Maintenant ou tel jour, telle heure.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-numero-auto', date: '2026-12-23', titre: 'Un N° pour chaque annonce eBay', phrase: 'Repris par le filigrane, sinon un nouveau.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-pays', date: '2026-12-23', titre: 'Tes ventes eBay par pays', phrase: 'Combien de ventes, combien reçu, par pays.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'publier-deux-sites', date: '2026-12-23', titre: 'Publier sur Vinted et eBay ensemble', phrase: 'Deux colonnes ; chaque site part de son côté.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., lancement) Julien : « gérer son abonnement, upgrader, descendre » ; la montée tout de suite, la descente à la fin de la période payée.
   { id: 'changer-offre-soi-meme', date: '2026-12-23', titre: 'Changer d’offre toi-même', phrase: 'Monter tout de suite ; descendre à la fin du mois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },
