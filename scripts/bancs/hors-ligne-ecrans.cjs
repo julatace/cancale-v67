@@ -16,7 +16,7 @@ require('./_porte-banc.cjs');
 //   H5 un geste fait hors ligne (« Retiré » d'un code) attend sur l'appareil, puis repart au retour du réseau par
 //      comparer-et-échanger (`rev` de la ligne lue dans la requête d'écriture) — une seule fois.
 //  Aucune fixture réelle : tout est inventé (le banc vit dans le dépôt, PUBLIC).
-//  Lancer : node scripts/bancs/hors-ligne-ecrans.cjs  (BANC_PORT, BANC_TAILLES=390, BANC_DIST=<dist d'avant>, SHOTS=<dossier>)
+//  Lancer : node scripts/bancs/hors-ligne-ecrans.cjs  (BANC_PORT, BANC_TAILLES=390, BANC_THEME=clair, BANC_DIST=<dist d'avant>, SHOTS=<dossier>)
 // ════════════════════════════════════════════════════════════════════════════
 const http = require('http'), fs = require('fs'), path = require('path');
 const { servir } = require('./_minipgrest.cjs');
@@ -25,6 +25,8 @@ const { lireCoffrePage } = require('./_coffre.cjs');
 
 const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4967;
+// (23 déc.) `BANC_THEME=clair` (ou sombre) : l'apparence choisie (`vrm_apparence`) ; sans rien, le défaut de l'app (sombre).
+const THEME = /^(clair|sombre)$/.test(process.env.BANC_THEME || '') ? process.env.BANC_THEME : '';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.onnx': 'application/octet-stream' };
 
 const UID = '11111111-2222-3333-4444-555555555555';
@@ -167,7 +169,7 @@ async function main() {
       const etat = { hors: false, rows: JSON.parse(JSON.stringify(ROWS)) };
       try {
         await brancher(ctx, etat);
-        await ctx.addInitScript(([s, uid]) => { try { if (!localStorage.getItem('vrm_session')) localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', uid); } catch (_) {} }, [SESSION, UID]);
+        await ctx.addInitScript(([s, uid, th]) => { try { if (!localStorage.getItem('vrm_session')) localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', uid); if (th) localStorage.setItem('vrm_apparence', th); } catch (_) {} }, [SESSION, UID, THEME]);
         const pg = await ctx.newPage();
         const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 140))); pg.on('crash', () => console.log('  (la page a planté — mémoire de la machine ?)')); pg.on('close', () => console.log('  (page fermée)'));
         await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });

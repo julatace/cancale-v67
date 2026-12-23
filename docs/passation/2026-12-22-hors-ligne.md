@@ -53,3 +53,25 @@ Demande (conversation B du 22 déc., par le coordinateur) : VRM utilisable SANS 
      « Retiré » — vert aux deux passages d'avant. Soupçon : la file rejouée sur un faux « en ligne » (course entre
      `navigator.onLine` et la porte hors ligne) ; à reproduire hors charge avant toute correction.
   3. « en ligne · ventes » rouge une fois à 1512 (écran pas prêt à temps sous la charge), vert aux autres passages.
+
+## Fin du lot (23 déc.) — les points ouverts réglés
+- `origin/claude/train-app-6-23dec` fusionné (vrai merge ; conflits de « Quoi de neuf », du §9 et de l'historique : le train portait
+  déjà les lignes du lot).
+- **Point 1 (390, « Retiré » introuvable)** : pas un défaut du hors ligne. Au téléphone, la carte d'Achats n'a PAS de bouton
+  « Retiré », en ligne comme hors ligne : décision du 19 déc. (« Retiré » est le bouton du comptoir, la carte l'ouvre ;
+  `RangeeCode`, src/natif/ecrans/AchatsV3.jsx). Le banc cherchait un bouton sur la carte : il touche maintenant la carte d'un
+  colis COMPTÉ (`data-av-compte="1"`), puis « Retiré » dans le comptoir (`data-gc-retirer`) — 2 touchers, comme lui. Capture :
+  « Noté · en attente — envoyé au retour du réseau ». La carte du banc n'est pas « code seul » : elle a un n° de suivi
+  (MR999000111), la règle du 21 déc. (src/colis/retraitsNumeros.js : un n° de suivi, ou code + transaction) est respectée ;
+  un colis à code seul, sans n° ni transaction, n'a toujours pas de carte.
+- Le contrôle « H5 au retour » passait vert SANS geste (il cherchait `vrm_colis_collected` ou « 4321 » dans le corps de `main`,
+  qui les porte toujours) : il exige maintenant le geste fait et CE colis (son n° de suivi ou SA transaction) dans
+  `vrm_colis_collected` / `vinted_pickup_done`.
+- **Point 2 (1512, un PATCH de `main` pendant la coupure)** : la garde de `fetch` ne refusait les écritures que lorsque la porte
+  avait POSÉ le mode hors ligne ; entre la coupure et ce moment (ou pendant une revérification, ou sur l'écran « indisponible »),
+  une écriture (l'envoi de `cloudPush` juste après « Retiré », avant que la file des gestes ait fini de noter le geste) partait.
+  Désormais : `navigator.onLine === false` ⇒ aucune écriture vers la base ni `/api/` (refusée comme une coupure, la file garde
+  tout) ; lectures, renouvellement du jeton, vérification de la porte inchangés (src/porteHorsLigne.js, `reseauCoupe`).
+  `scripts/audit-hors-ligne-ecriture.cjs` (exécuté) : 3 rouges sur le code d'avant et par mutation (`--prouve`).
+- Point 3 (« en ligne · ventes » rouge une fois sous la charge) : non reproduit sur les passages du 23 déc.
+- Banc : `BANC_THEME=clair` pour juger l'apparence claire (sans rien : le défaut, sombre).
