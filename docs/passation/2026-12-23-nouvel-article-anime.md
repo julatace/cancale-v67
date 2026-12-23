@@ -65,9 +65,12 @@ file si l'extension n'est pas connectée). L'interface eBay à appeler existe (`
 l'agent eBay : `docs/passation/2026-12-23-vinted-ebay-archi.md`). C'est un lot à lui seul.
 
 ## Bancs
-`nouvel-article-anime` 131/0 (+ `--prouve` : code d'avant et chaque mutation rouges), `creer-annonce-entrees` (rouge sur
+`nouvel-article-anime` 131/0 (`--prouve` : code d'avant rouge, mutations pause-ignoree, sans-brouillon, etat-strict, sans-deja,
+sans-galerie rouges ; ⚠️ la mutation « écrase » PASSE encore, même en retirant la garde à trois niveaux : le titre qu'il tape
+revient de l'analyse à l'identique, le banc ne voit donc pas la différence — à reprendre : taper un AUTRE champ que l'analyse
+remplit autrement), `creer-annonce-entrees` 30/0 (rouge sur
 origin/main : l'appareil s'ouvrait seul, `viseur:true`), `annonces-nouvel-article` 18/0, `nouvel-article` 165/0,
-`rafale-plus` (l'appareil de la création est le viseur du Studio). `preparer-photos` : B (5 onglets égaux) et R
+`rafale-plus` (l'appareil de la création est le viseur du Studio ; A vert ; M « marque ratée » rouge, même cause que R ci-dessous). `preparer-photos` : B (5 onglets égaux) et R
 (« Marquer mes photos » allumé) sont DÉJÀ rouges sur la base du train (5b9d18a798, mesuré) — pas ce lot.
 
 ## À savoir
