@@ -67,6 +67,10 @@ import { livraisonPublication } from '../../api/_lib/ebay-livraison.js';
 import { CLE_LIVRAISON_EBAY, livraisonCompte, avecLivraisonCompte, choixLivraison, ID_POLITIQUE } from '../ebay/livraisonEbay.js';   // (11 déc., lot ebay-publier)
 import ChoixLivraisonEbay from '../ebay/ChoixLivraisonEbay.jsx';
 import RecapPublierEbay from '../ebay/RecapPublierEbay.jsx';
+import AidesIaEbay from '../ebay/publierIa/AidesIaEbay.jsx';   // (23 déc., ebay-publier-ia) l'IA remplit l'annonce eBay, Tout VRM 19,99
+import { useAidesIaEbay } from '../ebay/publierIa/useAidesIaEbay.jsx';
+import { htmlMobile, codeRefuse } from '../ebay/publierIa/description.js';
+import { texteMesures } from '../ebay/publierIa/mesures.js';
 import { recapPublication } from '../ebay/recapPublier.js';
 import { echecVisible } from '../../api/_lib/ebay-retrait-serveur.js';   // (30 nov.) retraits faits par le serveur, et ceux qui n'ont pas pu
 import { FenetreGuideeEbay, QuestionsEbay, BoutonGuideEbay } from '../ebay/FenetresEbay.jsx';
@@ -529,6 +533,18 @@ function itemDeBrouillon(d) {
   const arts = lotN ? lotN.map((n, i) => ({ num: n, titre: titres[i] || '', details: detailsDe(store, n) })) : (numero ? [{ num: numero, titre: '', details: detailsDe(store, numero) }] : []);
   const comp = composerDescription({ texte: descriptionEbayPropre(d.description) || (lotN ? '' : d.titre), articles: arts, lot: !!lotN, photos: urls, t: tr });
   const aspF = aspectsAvecAccessoires(asp, cat.accAspects, arts.map((a) => a.details));
+  // (23 déc., ebay-publier-ia) Une annonce préparée par l'IA : SES mesures (posées ou lues) ajoutées sous la description, puis le
+  // HTML simple lisible au téléphone — seulement quand rien d'autre n'a déjà composé la description (lot, défauts, cases) et
+  // qu'aucun code refusé par eBay n'y est (codeRefuse). Sans `d.ia` : l'item d'avant AU CARACTÈRE PRÈS.
+  if (d.ia && d.ia.mobile === true && !comp.ajoute) {
+    const mes = d.ia.mesures && typeof d.ia.mesures === 'object' ? d.ia.mesures : {};
+    const nomsMes = Object.fromEntries(['longueur', 'aisselles', 'epaules', 'manches', 'taille', 'hanches', 'entrejambe'].map((k) => [k, tr('epia.mes.' + k)]));
+    const blocMes = d.ia.forme ? texteMesures(mes, d.ia.forme, nomsMes, tr('epia.mesures')) : '';
+    const base = String(comp.description || d.titre || '');
+    const t = blocMes && !base.includes(blocMes) ? base + '\n\n' + blocMes : base;
+    const h = htmlMobile(t);
+    if (!codeRefuse(h).length) comp.description = h;
+  }
   // (11 déc., lot ebay-publier) SA règle d'expédition (choisie dans « Livraison ») : l'`item` la porte ; sans elle,
   // livraison gérée par eBay, l'item d'avant au caractère près (§2.8).
   const livP = d.livraison && d.livraison.mode === 'politique' && ID_POLITIQUE.test(String(d.livraison.politique || '')) ? String(d.livraison.politique) : '';
@@ -1032,9 +1048,9 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     return j && j.ok ? (Array.isArray(j.categories) ? j.categories : null) : null;
   };
   const repondreQuestion = async (q, v) => {
-    if (q.type === 'categorie') { await analyser(v.id, v.nom); return; }
-    if (q.type === 'caracteristique') { setAsp((x) => ({ ...x, [q.nom]: v })); setCheck(null); return; }
-    if (q.type === 'etat') { setCond(String(v.id)); setCheck(null); return; }
+    if (q.type === 'categorie') { aides.toucher('categorie'); await analyser(v.id, v.nom); return; }
+    if (q.type === 'caracteristique') { aides.toucher('asp:' + q.nom); setAsp((x) => ({ ...x, [q.nom]: v })); setCheck(null); return; }
+    if (q.type === 'etat') { aides.toucher('etat'); setCond(String(v.id)); setCheck(null); return; }
     if (q.type === 'descripteur') { setReglagesA((r) => ({ ...r, descripteurs: [...(r.descripteurs || []).filter((d) => d.nom !== q.id), { nom: q.id, valeur: v.id }] })); return; }
   };
   // (9 octobre) LA RÈGLE D'OFFRE de la nouvelle annonce (facultative) : eBay
@@ -1087,17 +1103,17 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     // apparaît, comme les sites de marques. Les suggestions restent les valeurs
     // d'eBay ; « Vérifier » refuse ce qui n'en est pas.
     if (n === 0) return (
-      <input value={asp[a.nom] || ''} onChange={e => { setAsp(x => ({ ...x, [a.nom]: e.target.value })); setCheck(null); }} placeholder={/pointure|taille|size/i.test(a.nom) ? 'ex. 44' : /marque|brand/i.test(a.nom) ? 'ex. Nike' : /couleur|color/i.test(a.nom) ? 'ex. Bleu' : ''} style={inp} />
+      <input value={asp[a.nom] || ''} onChange={e => { aides.toucher('asp:' + a.nom); setAsp(x => ({ ...x, [a.nom]: e.target.value })); setCheck(null); }} placeholder={/pointure|taille|size/i.test(a.nom) ? 'ex. 44' : /marque|brand/i.test(a.nom) ? 'ex. Nike' : /couleur|color/i.test(a.nom) ? 'ex. Bleu' : ''} style={inp} />
     );
     if (n > 12) {
       const dlId = 'dl-' + a.nom.replace(/[^a-z0-9]/gi, '');
       return (<>
-        <input list={dlId} value={asp[a.nom] || ''} onChange={e => { setAsp(x => ({ ...x, [a.nom]: e.target.value })); setCheck(null); }} placeholder={tr('td.tapeChercher')} style={inp} />
+        <input list={dlId} value={asp[a.nom] || ''} onChange={e => { aides.toucher('asp:' + a.nom); setAsp(x => ({ ...x, [a.nom]: e.target.value })); setCheck(null); }} placeholder={tr('td.tapeChercher')} style={inp} />
         <datalist id={dlId}>{a.valeurs.map(v => <option key={v} value={v} />)}</datalist>
       </>);
     }
     return (
-      <select value={asp[a.nom] || ''} onChange={e => { setAsp(x => ({ ...x, [a.nom]: e.target.value })); setCheck(null); }} style={inp}>
+      <select value={asp[a.nom] || ''} onChange={e => { aides.toucher('asp:' + a.nom); setAsp(x => ({ ...x, [a.nom]: e.target.value })); setCheck(null); }} style={inp}>
         <option value="">— choisir —</option>
         {a.valeurs.map(v => <option key={v} value={v}>{v}</option>)}
       </select>
@@ -1277,6 +1293,37 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     // quand rien ne diffère d'avant ⇒ brouillon et item de la forme d'avant.
     reglages: (parametresServeur(reglagesPub, { type: typeComptePub }) || apresPublication(reglagesPub)) ? reglagesPub : undefined,
     typeCompte: (parametresServeur(reglagesPub, { type: typeComptePub }) || apresPublication(reglagesPub)) ? (typeComptePub || undefined) : undefined,
+    // (23 déc., ebay-publier-ia) Ce que l'IA a posé, SES touches, « À vérifier », SES mesures : le brouillon partagé (téléphone /
+    // ordinateur) les garde ; `undefined` tant que les aides IA ne sont pas ouvertes (forme d'avant).
+    ia: aides.props && (aides.props.porte === 'ouverte' || aides.props.porte === 'offertes') ? aides.iaBrouillon() : undefined,
+  });
+  // (23 déc., ebay-publier-ia) LES AIDES IA DE PUBLICATION : la porte (serveur), la génération, la fusion qui ne réécrit jamais
+  // un champ qu'il a touché (`aides.toucher` dans chaque onChange), les feuilles « Plusieurs d'un coup » et « Mon modèle ».
+  const lirePubinfo = async (categoryId, title) => {
+    try {
+      const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'pubinfo', title: title || titre || 'article', categoryId, ...corpsCompteEbay(comptePub) }) });
+      return await r.json();
+    } catch (_) { return null; }
+  };
+  const enregistrerBrouillonObjet = async (b) => {
+    const id = idBrouillonEbay(); const maintenant = Date.now();
+    const r = await modifierBrouillonsEbay((items) => { items[id] = { ...b, id, creeLe: maintenant, majLe: maintenant, etatBrouillon: 'brouillon', verif: null, envoi: null, ...(plusieursPub ? { compte: comptePub } : {}) }; return items; });
+    if (r.ok && onBrouillon) onBrouillon(r.items);
+    return r.ok ? id : null;
+  };
+  const poserDepuisBrouillon = (d) => {
+    setBrouillonId(null); setNumeroBrouillon(''); pairCourante.current = null; setPairId(null); setLotChoix(null); setLotPret(false);
+    setTitre(String(d.titre || '')); setPrix(String(d.prix == null ? '' : d.prix)); setQty(String(d.quantite || '1'));
+    setCond(String(d.etat || '3000')); setDesc(String(d.description || '')); setPhotos(''); setAsp(d.aspects || {}); setRes(null); setCheck(null);
+    setBrouillonMsg(tr('epia.semblable.fait'));
+    aides.restaurer(d.ia);
+  };
+  const aides = useAidesIaEbay({
+    ouvert, pairSel, paires, cat, titre, desc, cond, asp, prix, urls: photos.split(/\s+/).map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x)),
+    modeleFrais, plancherC: (() => { const pl = pairSel ? plancherDuNum(pairSel.num) : null; if (pl) return pl.c; const m = pairSel ? Number(String(pairSel.min == null ? '' : pairSel.min).replace(',', '.')) : NaN; return Number.isFinite(m) && m > 0 ? Math.round(m * 100) : null; })(),
+    load, save, setTitre, setDesc, setCond, setAsp, setPrix, appliquerPubinfo: (j, nom, fresh) => appliquerPubinfo(j, nom, fresh, ''), chercherCategorie, lirePubinfo,
+    dejaSurEbay: (x) => !!(x && x.num && dejaSurEbay && typeof dejaSurEbay.get === 'function' && dejaSurEbay.get(cleNum(x.num))), choisirPaire,
+    enregistrerBrouillonObjet, rouvrirBrouillon: poserDepuisBrouillon, brouillonCourant, preparerLot: (ids) => { setLotChoix(ids); preparerLot(ids); }, entetes: enTeteSession(),
   });
   // Construit le payload OU dit ce qui manque — une seule règle pour vérifier
   // ET publier (§11) : impossible de vérifier autre chose que ce qu'on publie.
@@ -1332,6 +1379,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     setTitre(String(d.titre || '')); setPrix(String(d.prix == null ? '' : d.prix)); setQty(String(d.quantite || '1'));
     setCond(String(d.etat || '3000')); setDesc(String(d.description || '')); setPhotos((d.photos || []).join('\n'));
     setAsp(d.aspects || {}); setRes(null); setCheck(null); setBrouillonMsg('');
+    aides.restaurer(d.ia);   // (23 déc., ebay-publier-ia) ce que l'IA avait posé, SES touches, SES mesures
     // (9 déc.) Un brouillon de LOT : ses N° retrouvés par identité parmi les articles en vente ; un seul manque ⇒ dit.
     if (Array.isArray(d.lot) && d.lot.length) {
       const ids = d.lot.map((n) => (paires.find((p) => cleNum(p.num) === cleNum(n)) || {}).id).filter((x) => x != null);
@@ -1876,9 +1924,13 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
             </BlocEbay>
           ) : null}
 
+          {/* (23 déc., ebay-publier-ia) L'IA remplit l'annonce — visible, éteinte hors offre */}
+          <AidesIaEbay {...aides.props}/>
+          {aides.feuilles}
+
           {/* 2 — TITRE & CATÉGORIE */}
           <BlocEbay n="2" ancre="titre" titre={tr('td.t.titreCategorie')} right={<span style={{ fontSize: 11, color: titre.length > 75 ? C.warn : C.muted }}>{titre.length}/80</span>}>
-            <input value={titre} maxLength={80} onChange={e => { setTitre(e.target.value); setCat(null); setCheck(null); }} placeholder={tr('ebp.exemple', { t: vendActuel() === 'sneakers' ? 'Nike Air Max 1, taille 44' : exemplesActuels().annonce.titre })} style={inp} />
+            <input value={titre} maxLength={80} onChange={e => { aides.toucher('titre'); setTitre(e.target.value); setCat(null); setCheck(null); }} placeholder={tr('ebp.exemple', { t: vendActuel() === 'sneakers' ? 'Nike Air Max 1, taille 44' : exemplesActuels().annonce.titre })} style={inp} />
             {/* Bouton IA retiré le 30 septembre (rédaction IA abandonnée) ; son code supprimé le 28 nov. (ia-sans-cle). */}
             <div style={{ marginTop: 10 }}>
               {!cat ? (
@@ -1897,7 +1949,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                     <div className="vrm-aide" style={{ fontSize: 11, color: C.muted, marginBottom: 6 }}>Pas la bonne ? Autres catégories proposées par eBay :</div>
                     <div className="vrm-rangee" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       {cat.cats.filter(c => c.categoryId !== cat.categoryId).map(c => (
-                        <button key={c.categoryId} type="button" onClick={() => analyser(c.categoryId, c.categoryName)} disabled={analyse} style={{ border: `1px solid ${C.border}`, background: C.card, color: C.text, borderRadius: 12, padding: '6px 10px', fontSize: 12, fontWeight: 600, cursor: analyse ? 'default' : 'pointer', fontFamily: 'inherit' }}>{c.categoryName}</button>
+                        <button key={c.categoryId} type="button" onClick={() => { aides.toucher('categorie'); analyser(c.categoryId, c.categoryName); }} disabled={analyse} style={{ border: `1px solid ${C.border}`, background: C.card, color: C.text, borderRadius: 12, padding: '6px 10px', fontSize: 12, fontWeight: 600, cursor: analyse ? 'default' : 'pointer', fontFamily: 'inherit' }}>{c.categoryName}</button>
                       ))}
                     </div>
                   </div>
@@ -1914,7 +1966,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
             <BlocEbay n="3" ancre="aspects" titre={tr('eba.ap.caracteristiques')} right={(() => { const reste = (cat.required || []).filter(n => !String(asp[n] || '').trim()).length; return <span style={{ fontSize: 11, fontWeight: 700, color: reste ? C.warn : C.accent }}>{reste ? `${reste} requis` : '✓ complet'}</span>; })()}>
               <div style={{ fontSize: 12, color: C.muted, marginBottom: 10, lineHeight: 1.45 }}>Ces champs viennent d'eBay pour « {cat.categoryName} ». ✳ = obligatoire ; complète le reste.</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 10 }}>
-                <div><label style={lab}>État</label><select value={cond} onChange={e => { setCond(e.target.value); setCheck(null); }} style={inp}>{(cat.conditions && cat.conditions.length ? cat.conditions.map(c => [c.id, c.label]) : EBAY_CONDITIONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+                <div><label style={lab}>État</label><select value={cond} onChange={e => { aides.toucher('etat'); setCond(e.target.value); setCheck(null); }} style={inp}>{(cat.conditions && cat.conditions.length ? cat.conditions.map(c => [c.id, c.label]) : EBAY_CONDITIONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
                 {(() => { const g = groupesAspects(cat.attributs); const pb = new Map(validerAspects(cat.attributs || [], asp).filter((x) => x.cle !== 'manque').map((x) => [x.nom, x]));
                   const probleme = (a) => { const x = pb.get(a.nom); if (!x) return null; const f = phraseAspect(x); return <div data-ebay-aspect-probleme={x.cle} style={{ fontSize: 12, color: C.text, fontWeight: 600, marginTop: 4, lineHeight: 1.4 }}>{tr(f.cle, f.vars)}</div>; };
                   return [...g.requis.map(a => (
@@ -1992,7 +2044,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
             {/* 5 — DESCRIPTION */}
             <BlocEbay n="5" titre={tr('rt.ac.f.description')}>
               <ChipsModeles site="ebay" valeur={desc} surChange={setDesc} champ={refDescEb} vars={{ titre, prix: Number(String(prix).replace(',', '.')), numero: (pairSel && pairSel.num) || numeroBrouillon, taille: pairSel && pairSel.tailleVinted, marque: (pairSel && pairSel.marque) || (asp && (asp.Marque || asp.Brand)) }}/>
-              <textarea ref={refDescEb} value={desc} onChange={e => setDesc(e.target.value)} rows={4} placeholder={tr('td.etatParticularitesAuthenticiteTitre')} style={{ ...inp, resize: 'vertical', lineHeight: 1.5 }} />
+              <textarea ref={refDescEb} value={desc} onChange={e => { aides.toucher('description'); setDesc(e.target.value); }} rows={4} placeholder={tr('td.etatParticularitesAuthenticiteTitre')} style={{ ...inp, resize: 'vertical', lineHeight: 1.5 }} />
             </BlocEbay>
 
             {/* Vérif à blanc : eBay contrôle tout et donne les frais, sans rien créer. */}

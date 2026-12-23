@@ -4797,6 +4797,8 @@ const ENTREPRISE_VIDE = {
 // Compta, Vendu, Colis, widget, rappels). UNE règle pour tous les lecteurs (§11).
 const VENTES_MASQUEES_AUCUNE = () => [];
 const SYNC_KEYS = [
+  // (23 déc., ebay-publier-ia) SES modèles de description eBay (général, par catégorie) : l'IA écrit DEDANS, sur tous ses appareils.
+  'vrm_ebay_modeles_desc',
   // (22 déc., robot-ia) Le conseil du jour du robot (src/robot/conseils/jour.js) : le conseil choisi aujourd'hui, SES réponses
   // (« Plus tard », « Ne plus me le dire »), le bilan du lundi lu ou coupé, la hausse pour les prochaines annonces.
   'vrm_robot_conseil_jour',

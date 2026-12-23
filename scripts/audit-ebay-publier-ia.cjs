@@ -49,6 +49,7 @@ const MUTATIONS = {
   'semblable-photos': [P + 'semblable.js', "  out.photos = [];\n", "  out.photos = d.photos || [];\n"],
   'semblable-numero': [P + 'semblable.js', "'id', 'photos', 'numero', ", "'id', 'photos', "],
   'groupe-continue': [P + 'groupe.js', "    if (l.etat === 'echec' && l.raison === 'epuise') stop = true;\n", ''],
+  'prix-sous-plancher': [P + 'prix.js', '  if (pl != null && prixC < pl) return', '  if (false) return'],
   'vocal-sans-prix': [P + 'vocal.js', "  if (prixC == null) manque.push('prix');\n", ''],
 };
 
@@ -57,7 +58,7 @@ async function charger(mutation) {
   const mod = (n, p) => `export * as ${n} from ${JSON.stringify(path.join(R, p))};`;
   fs.writeFileSync(entree, [mod('PO', P + 'porte.js'), mod('PA', P + 'passe.js'), mod('MO', P + 'moteur.js'), mod('ET', P + 'etatsEbay.js'),
     mod('DE', P + 'description.js'), mod('ME', P + 'mesures.js'), mod('PH', P + 'photos.js'), mod('RE', P + 'recevras.js'), mod('SE', P + 'semblable.js'),
-    mod('GR', P + 'groupe.js'), mod('VO', P + 'vocal.js'), mod('PF', 'src/ebay/prixMemeNet.js'), mod('PRG', 'api/_lib/plan-regle.js')].join('\n'));
+    mod('GR', P + 'groupe.js'), mod('PX', P + 'prix.js'), mod('VO', P + 'vocal.js'), mod('PF', 'src/ebay/prixMemeNet.js'), mod('PRG', 'api/_lib/plan-regle.js')].join('\n'));
   const out = path.join(dir, 'b.cjs'); const m = mutation ? MUTATIONS[mutation] : null;
   if (m && !fs.readFileSync(path.join(R, m[0]), 'utf8').includes(m[1])) throw new Error('mutation introuvable : ' + mutation);
   await esbuild.build({ entryPoints: [entree], bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'silent',
@@ -85,7 +86,7 @@ const SUGG = [{ id: '15709', chemin: 'Mode:Homme:Chaussures:Baskets' }, { id: '9
 
 async function passe(mutation) {
   const X = await charger(mutation);
-  const { PO, PA, MO, ET, DE, ME, PH, RE, SE, GR, VO, PF, PRG } = X;
+  const { PO, PA, MO, ET, DE, ME, PH, RE, SE, GR, VO, PF, PRG, PX } = X;
   let rouges = 0; const dit = (ok, msg, d) => { if (!ok) rouges++; if (!mutation) console.log(`${ok ? '  ✅' : '  ❌'} ${msg}${ok || d === undefined ? '' : '\n       ' + JSON.stringify(d).slice(0, 500)}`); };
 
   // P1 — la porte
@@ -214,10 +215,15 @@ async function passe(mutation) {
   dit(v1.ok && v1.numero === '12' && v1.prixC === 3900 && v1.site === 'ebay' && v2.ok && v2.numero === 'B125' && v2.prixC === 3950, 'P12 « publie l’article 12 sur eBay à 39 € » ⇒ N° 12, 39,00 € ; « B125 … 39,50 »', { v1, v2 });
   dit(!v3.ok && v3.manque.includes('prix') && !v4.ok && v4.manque.includes('site'), 'P12 un morceau manquant (prix, site) ⇒ rien ne se fait, ce qui manque est dit', { v3, v4 });
 
+  // P14 — la question du prix
+  const q1 = PX.questionPrixEbay({ prix: '39', plancherC: 4000 }), q2 = PX.questionPrixEbay({ prix: '45', plancherC: 4000 }), q3 = PX.questionPrixEbay({ prix: '45', plancherC: 4000, oui: 45 }), q4 = PX.questionPrixEbay({ prix: '46', oui: 45 });
+  dit(q1.etat === 'sousPlancher' && q2.etat === 'aDemander' && q3.etat === 'accorde' && q4.etat === 'aDemander' && PX.questionPrixEbay({ prix: '' }).etat === 'sansPrix',
+    'P14 « Tu es d’accord avec ce prix ? » : jamais de oui sous SON prix minimum ; le oui vaut pour CE prix (changé ⇒ redemandé)', { q1, q2, q3, q4 });
+
   // P13 — l'écran (source)
   const src = (p) => { try { return fs.readFileSync(path.join(R, p), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); } catch (_) { return ''; } };
-  const eb = src('src/ecrans/Ebay.jsx'); const bloc = src('src/ebay/publierIa/AidesIaEbay.jsx');
-  dit(/<AidesIaEbay\b/.test(eb) && /porteAidesEbay\(/.test(eb + bloc), 'P13 le bloc « L’IA remplit l’annonce » est monté dans la publication eBay, porte lue');
+  const eb = src('src/ecrans/Ebay.jsx') + src('src/ebay/publierIa/useAidesIaEbay.jsx'); const bloc = src('src/ebay/publierIa/AidesIaEbay.jsx');
+  dit(/<AidesIaEbay\b/.test(eb) && /useAidesIaEbay\(/.test(eb) && /porteAidesEbay\(/.test(eb) && /aides\.toucher\('titre'\)/.test(eb) && /aides\.toucher\('asp:' \+ a\.nom\)/.test(eb), 'P13 le bloc « L’IA remplit l’annonce » est monté dans la publication eBay, porte lue');
   dit(/BoutonIaHorsOffre/.test(bloc) && /aidesActives\(/.test(bloc), 'P13 hors offre : visible, éteint, avec la carte Tout VRM (BoutonIaHorsOffre)');
   dit(/fusionnerIa\(\{[^}]*touches/.test(eb + bloc), 'P13 la fusion reçoit SES touches (aucun champ touché réécrit à l’écran)');
   dit(!/remplirFiche|reglesEbay\(|sansIa\s*\?/.test(bloc), 'P13 aucune version « règles » : hors offre, rien n’est rempli');
