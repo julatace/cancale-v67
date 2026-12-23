@@ -150,7 +150,7 @@ async function cas(nom, f) {
         await o.ctx.close();
       });
       for (const tab of ['stock', 'messages']) await cas(`S-${tab}-${W}`, async () => {
-        const o = await ouvrir(nav, { W, sombre, url: '/?tab=' + (tab === 'stock' ? 'stockvinted' : tab) });
+        const o = await ouvrir(nav, { W, sombre, url: '/?tab=' + (tab === 'stock' ? 'garage' : tab) });
         await o.pg.waitForTimeout(1500);
         const m = await o.pg.evaluate((tab) => {
           const v = (e) => !!e && e.getClientRects().length > 0;
