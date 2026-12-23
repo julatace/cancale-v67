@@ -396,7 +396,11 @@ async function regleApp() {
       const [n, eur] = ATT[L];
       dit(v.n === n && Math.round(v.eur) === eur, `${L} — bilan du mois : ${n} vente(s) · ${euros(eur)}`, JSON.stringify({ n: v.n, eur: v.eur }));
     }
-    const lAbo = lus.filter((u) => /\/rest\/v1\/abonnements\?.*comptes_vendeurs/.test(u));
+    // (23 déc.) Le passage du matin des PAUSES d'abonnement (api/_lib/pause-abonnement.js `passagePauses`) lit, lui, toutes les
+    // lignes qui portent une pause : une lecture globale du cron, projetée (owner, statut, maj, comptes_vendeurs) — jugée à part.
+    const lPause = lus.filter((u) => /\/rest\/v1\/abonnements\?.*comptes_vendeurs-%3Epause=not\.is\.null|\/rest\/v1\/abonnements\?.*comptes_vendeurs->pause=not\.is\.null/.test(u));
+    dit(lPause.every((u) => /select=owner,statut,maj,comptes_vendeurs/.test(u) && !/select=\*|select=data/.test(u)), 'le passage des pauses lit ses lignes projetées (owner, statut, maj, comptes_vendeurs) — jamais select=data', `${lPause.length} lecture(s)`);
+    const lAbo = lus.filter((u) => /\/rest\/v1\/abonnements\?.*comptes_vendeurs/.test(u) && !lPause.includes(u));
     dit(lAbo.length > 0 && lAbo.every((u) => /owner=eq\.[0-9a-f-]{36}/.test(u) && !/select=\*|select=data/.test(u)), 'la plateforme Solo est lue par vendeur, projetée (`comptes_vendeurs`) — jamais select=data', `${lAbo.length} lecture(s)`);
   });
 

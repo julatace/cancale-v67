@@ -8,6 +8,7 @@ import React from 'react';
 import { tr, date as dateLoc } from '../i18n/index.js';
 import { Groupe, Rangee } from './index.js';
 import { bilanAProposer, bornesMois, CLE_BILAN_VU, CLE_BILAN_OUVRIR } from '../bilanMoisPartage.js';
+import { questionPosee, noterQuestion } from '../App.jsx';   // (23 déc.) ouverte une fois = sur tous ses appareils (src/questionsPosees.js)
 
 const lire = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 
@@ -24,10 +25,11 @@ export default function RappelBilanMois({ onNav = null, Icon = null, maintenant:
     return () => { window.removeEventListener('vrm-bilan-vu', relire); window.removeEventListener('storage', surStockage); window.removeEventListener('focus', relire); };
   }, []);
   const k = bilanAProposer({ maintenant, vu });
-  if (!k || typeof onNav !== 'function') return null;
+  if (!k || typeof onNav !== 'function' || questionPosee('bilanMois:' + k)) return null;
   const mois = dateLoc(bornesMois('precedent', maintenant).de, { month: 'long' });
   const ouvrir = () => {
     try { localStorage.setItem(CLE_BILAN_VU, k); localStorage.setItem(CLE_BILAN_OUVRIR, JSON.stringify({ k, t: Date.now() })); } catch (_) {}
+    noterQuestion('bilanMois:' + k, 'oui');
     setVu(k);
     try { window.dispatchEvent(new Event('vrm-bilan-vu')); } catch (_) {}
     onNav('dashboard');

@@ -131,5 +131,6 @@ export default {
   "iaEnLigne.admin.titre": "IA en línea · gasto del mes",
   "iaEnLigne.admin.depense": "{d} de {p}",
   "iaEnLigne.admin.arrete": "Tope alcanzado: la IA en línea está parada",
+  "iaEnLigne.sansIa": "Tu plan no incluye IA, ni la de Chrome",
   "iaEnLigne.admin.inhabituel": {"one": "{n} cuenta con uso inusual", "other": "{n} cuentas con uso inusual"},
 };

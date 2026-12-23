@@ -168,6 +168,8 @@ export const MODELES = {
   // (year, la formule annuelle a aussi l'essai gratuit), sinon la phrase sans période (jamais « par mois » deviné).
   'essai-j3': { k: 'e3', bouton: 'c.gerer', action: 'portail', p2: 'e3.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['colis'], parIntervalle: { month: 'e3.p1', year: 'e3.p1an', autre: 'e3.p1nu' } },
   'renouvellement-j3': { k: 'r3', bouton: 'c.gerer', action: 'portail', p2: 'r3.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  // (23 déc., pause) Le premier prélèvement APRÈS une pause VRM, 3 jours avant (api/_lib/rappel-prelevement.js).
+  'reprise-j3': { k: 'rp3', bouton: 'c.gerer', action: 'portail', p2: 'rp3.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
   'essai-j3-resilie': { k: 'a3', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['numeros'] },
   'essai-j1-resilie': { k: 'a1', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil' },
   'essai-j1': { k: 's1', bouton: 'c.gerer', action: 'portail', p2: 's1.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil' },

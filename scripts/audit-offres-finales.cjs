@@ -421,7 +421,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const appP = lire('src/App.jsx');   // (le retrait des commentaires avale des pans d'App.jsx : texte brut, motifs exacts)
   dit(/<ProposerOffre raison="filigrane"/.test(lfo) && !/offres\.passer/.test(lfo)
     && /<ProposerOffre raison=\{plein\}/.test(rg) && !/className="vrm-plan-limite"/.test(rg) && /fonctionFermeeIci\('numerosVrm'\) \? <ProposerOffre raison="numeros"/.test(rg)
-    && (appP.match(/<ProposerOffre key=\{signe\} raison="apercu"/g) || []).length === 2 && !/className="vrm-apercu-carte"/.test(appP)
+    && (appP.match(/<ProposerOffre key=\{signe\} raison="apercu"/g) || []).length === 3 /* (23 déc.) + la carte de la PAUSE d'abonnement */ && !/className="vrm-apercu-carte"/.test(appP)
     && /siteFermeIci\(s\)/.test(sansCommentaires(lire('src/enAttente/PublierAussi.jsx'))) && /<RangeeVerrou key=\{s\} raison="sites"/.test(sansCommentaires(lire('src/enAttente/PublierAussi.jsx')))
     && /fonctionFermeeIci\('kops'\)\) \? <RangeeVerrou/.test(sansCommentaires(lire('src/comptesMails/ComptesMails.jsx'))),
     'P3 chaque proposition passe par ProposerOffre : filigrane, limites, numéros, aperçu flouté, sites fermés à la publication, Kops');

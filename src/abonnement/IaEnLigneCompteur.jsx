@@ -11,6 +11,7 @@ import React from 'react';
 import { GroupeIos, RangeeIos } from '../composants/Ios.jsx';
 import { tr, monnaie } from '../i18n/index.js';
 import { etatEnLigne } from '../iaEnLigne.js';
+import { iaOuverte } from './porteIa.js';   // (23 déc., parcours 9,99 €) la porte unique de l'IA (iaPermise)
 
 const euros = (micro) => (Number.isFinite(micro) ? monnaie(micro / 1e6) : '—');
 const fraction = (c) => (c && Number.isFinite(c.utilise) && Number.isFinite(c.total) ? `${c.utilise}/${c.total}` : '—');
@@ -24,9 +25,12 @@ export function IaEnLigneCompteur({ entetes }) {
   }, [entetes]);
   if (etat === undefined) return null;
   const adm = etat && etat.administration;
+  // (23 déc., parcours 9,99 €) « L'IA de Chrome reste gratuite et sans limite » était dit à TOUS — faux à 9,99 € et au Gratuit
+  // (aucune IA, ni celle de Chrome : `iaPermise`). Offre sans IA ⇒ « Ton offre n'a aucune IA, ni celle de Chrome ».
+  const chromeOuverte = iaOuverte();
   return (
     <>
-      <GroupeIos titre={tr('iaEnLigne.titre')} pied={tr('iaEnLigne.chrome')} data-ia-en-ligne={etat == null ? 'pas-su' : (etat.actif ? (etat.illimite ? 'illimite' : 'compte') : 'hors-offre')}>
+      <GroupeIos titre={tr('iaEnLigne.titre')} pied={tr(chromeOuverte ? 'iaEnLigne.chrome' : 'iaEnLigne.sansIa')} data-ia-chrome={chromeOuverte ? 'ouverte' : 'fermee'} data-ia-en-ligne={etat == null ? 'pas-su' : (etat.actif ? (etat.illimite ? 'illimite' : 'compte') : 'hors-offre')}>
         {etat == null ? <RangeeIos titre={tr('iaEnLigne.titre')} valeur="—"/> : null}
         {etat && !etat.branche && etat.actif ? <RangeeIos titre={tr('iaEnLigne.pasBranche')}/> : null}
         {etat && !etat.actif ? <RangeeIos titre={tr('iaEnLigne.horsOffre')}/> : null}

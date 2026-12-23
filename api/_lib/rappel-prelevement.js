@@ -34,6 +34,7 @@ import { mailCycle, lienStripe, intervallePrix } from './cycle-mails.js';
 import { configurationRelances, proprietaires, adresseDuCompte } from './relances-essai.js';
 import { reserverMemo, modifierLigneCas } from './cas.js';
 import { fetchAvecDelai } from './fetch-delai.js';
+import { renouvellementAnnule, repriseApresPause, STATUT_EN_PAUSE } from './pause-regle.js';   // (23 déc.) la pause d'abonnement
 
 export const SITE = 'https://vrm.center';
 export const LIEN_ABONNEMENT = `${SITE}/?tab=settings&vue=abonnement`;
@@ -44,6 +45,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SUPABASE_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const SERVICE = () => process.env.SUPABASE_SERVICE_KEY || '';
 const VIVANTS = new Set(['active', 'trialing']);
+// (23 déc., pause) Une ligne `en_pause` (Stripe : `active`) est lue aussi : son premier prélèvement APRÈS la pause est rappelé
+// 3 jours avant (« Ta pause se termine »), et les renouvellements annulés PENDANT la pause ne le sont jamais.
+const LIGNES_A_LIRE = new Set(['active', 'trialing', STATUT_EN_PAUSE]);
 
 // ── L'ÉTAT (ce que Paramètres dit) ───────────────────────────────────────────
 // `stripe` : la clé est posée ; `email` : l'envoi d'e-mails est configuré.
@@ -93,17 +97,19 @@ import { nomOffre } from './cycle-mails.js';
 // garde ses mots d'avant. Sans lien signable (clé de service absente), le bouton mène à la page Abonnement.
 // (7 déc., fix-mails-cycle) `intervalle` : 'month' | 'year' lu sur l'abonnement Stripe (`intervallePrix`) — une formule
 // annuelle en essai ne lit plus « 169,90 € par mois » ; pas su ⇒ la phrase sans période.
-export function texteRappel({ essai, plan, centimes, date, owner = '', langue = 'fr', chiffres = null, intervalle = null, service = process.env.SUPABASE_SERVICE_KEY || '', maintenant = Date.now() }) {
+export function texteRappel({ essai, reprise = false, plan, centimes, date, owner = '', langue = 'fr', chiffres = null, intervalle = null, service = process.env.SUPABASE_SERVICE_KEY || '', maintenant = Date.now() }) {
   const offre = nomOffre(plan);
   const montant = euros(centimes);
   const court = dateCourte(date);
-  const titre = essai ? `Ton essai se termine le ${court}` : `Ton abonnement sera renouvelé le ${court}`;
+  // (23 déc.) `reprise` : le premier prélèvement après une pause VRM (api/_lib/pause-regle.js `repriseApresPause`).
+  const titre = essai ? `Ton essai se termine le ${court}` : reprise ? `Ta pause se termine : reprise le ${court}` : `Ton abonnement sera renouvelé le ${court}`;
   const phrase = essai
     ? `Ton essai gratuit se termine le ${court} : ton abonnement ${offre} (${montant}) démarrera ce jour-là.`
+    : reprise ? `Ta pause se termine : ton abonnement ${offre} reprend le ${court} (${montant}, ton prix gelé).`
     : `Ton abonnement ${offre} (${montant}) sera renouvelé le ${court}.`;
   const notif = { title: titre, body: `${phrase} Gérer · Résilier`, url: '/?tab=settings&vue=abonnement' };
   const lien = (owner && lienStripe(owner, 'portail', { service, maintenant })) || LIEN_ABONNEMENT;
-  const m = mailCycle(essai ? 'essai-j3' : 'renouvellement-j3', { langue, date: Date.parse(date), montant: centimes, offre, chiffres, lien, intervalle });
+  const m = mailCycle(essai ? 'essai-j3' : reprise ? 'reprise-j3' : 'renouvellement-j3', { langue, date: Date.parse(date), montant: centimes, offre, chiffres, lien, intervalle });
   return { notif, sujet: m ? m.sujet : titre, texte: m ? m.texte : phrase, html: m ? m.html : '', phrase };
 }
 
@@ -123,13 +129,19 @@ export async function listerAPrelever(maintenant = Date.now()) {
   const out = [];
   let apres = '';
   for (let n = 0; n < 100; n++) {
-    const page = await lire(`abonnements?statut=in.(active,trialing)&annule_fin_periode=eq.false&fin_periode=gt.${encodeURIComponent(de)}&fin_periode=lte.${encodeURIComponent(a)}${apres ? `&owner=gt.${encodeURIComponent(apres)}` : ''}&select=owner,statut,plan,fin_periode,annule_fin_periode,mode_test,abonnement_stripe,client_stripe&order=owner.asc&limit=1000`);
+    const page = await lire(`abonnements?statut=in.(active,trialing,${STATUT_EN_PAUSE})&annule_fin_periode=eq.false&fin_periode=gt.${encodeURIComponent(de)}&fin_periode=lte.${encodeURIComponent(a)}${apres ? `&owner=gt.${encodeURIComponent(apres)}` : ''}&select=owner,statut,plan,fin_periode,annule_fin_periode,mode_test,abonnement_stripe,client_stripe&order=owner.asc&limit=1000`);
     if (!page) return null;
     out.push(...page);
     if (page.length < 1000) break;
     apres = String(page[page.length - 1].owner || '');
     if (!apres) return null;
   }
+  // (23 déc., pause) Les lignes EN PAUSE, quelle que soit leur `fin_periode` (pendant la pause, le renouvellement chez Stripe
+  // peut avancer sans que la ligne suive) : Stripe dit ensuite la vraie date. Une page ratée ⇒ pas su (rien ne part).
+  const pauses = await lire(`abonnements?statut=eq.${STATUT_EN_PAUSE}&annule_fin_periode=eq.false&select=owner,statut,plan,fin_periode,annule_fin_periode,mode_test,abonnement_stripe,client_stripe&order=owner.asc&limit=1000`);
+  if (!pauses) return null;
+  const vus = new Set(out.map((x) => String(x && x.owner)));
+  for (const x of pauses) if (x && !vus.has(String(x.owner))) out.push(x);
   return out;
 }
 
@@ -153,7 +165,7 @@ export async function passageRappelsPrelevement({ maintenant = Date.now(), env =
     if (horloge() >= jusqua) { ign('temps du passage'); continue; }
     const owner = String((a && a.owner) || '').toLowerCase();
     if (!UUID.test(owner)) { ign('identifiant'); continue; }
-    if (!VIVANTS.has(a.statut) || a.annule_fin_periode !== false) { ign('pas a prelever'); continue; }
+    if (!LIGNES_A_LIRE.has(a.statut) || a.annule_fin_periode !== false) { ign('pas a prelever'); continue; }
     if (proprio.has(owner)) { ign('proprietaire'); continue; }
     if (a.mode_test !== false && !smtp.modeTest) { ign('mode test'); continue; }
     if (!a.abonnement_stripe || !a.client_stripe) { ign('sans stripe'); continue; }
@@ -166,6 +178,9 @@ export async function passageRappelsPrelevement({ maintenant = Date.now(), env =
     const date = datePrelevement(sub);
     const n = joursAvantPrelevement(date, maintenant);
     if (!n) { ign('pas dans les 3 jours'); continue; }
+    // (23 déc., pause) Ce renouvellement tombe PENDANT une pause : sa facture sera annulée, rien n'est prélevé — aucun rappel.
+    if (renouvellementAnnule(sub, date)) { ign('pause : rien a prelever'); continue; }
+    const reprise = repriseApresPause(sub, date);
     const ap = await stripeApi('POST', 'invoices/create_preview', { customer: a.client_stripe, subscription: sub.id });
     const m = ap && ap.ok ? montantApercu(ap.data) : null;
     if (!m) { ign('montant pas su'); continue; }
@@ -179,7 +194,7 @@ export async function passageRappelsPrelevement({ maintenant = Date.now(), env =
     // (1er déc.) L'adresse (et la langue) d'abord : l'e-mail est écrit dans la langue du compte.
     const adr = smtp.pret ? await adresseDuCompte(owner) : null;
     const ch = sub.status === 'trialing' && chiffres ? await chiffres(owner, Number(sub.trial_start) * 1000, maintenant).catch(() => null) : null;
-    const t = texteRappel({ essai: sub.status === 'trialing', plan: a.plan, centimes: m.centimes, date, owner, langue: adr && adr.langue, chiffres: ch, intervalle: intervallePrix(sub), service: env.SUPABASE_SERVICE_KEY || '', maintenant });
+    const t = texteRappel({ essai: sub.status === 'trialing', reprise, plan: a.plan, centimes: m.centimes, date, owner, langue: adr && adr.langue, chiffres: ch, intervalle: intervallePrix(sub), service: env.SUPABASE_SERVICE_KEY || '', maintenant });
     // La notification.
     let notif = 'aucune';
     if (pousser) {

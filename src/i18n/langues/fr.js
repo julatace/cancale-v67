@@ -13,6 +13,7 @@ import ecran_guidesPremiereFois from './fr/guidesPremiereFois.js';   // Les guid
 import ecran_admin_emails_ia from './fr/adminEmailsIa.js';   // (22 déc., lot emails-ia) « E-mails à mieux lire »
 import ecran_admin_banc_ia from './fr/adminBancIa.js';   // (22 déc., lot ia-banc-prod) « Tester l’IA »   // (22 déc., lot emails-ia) « E-mails à mieux lire »
 import ecran_admin_vinted from './fr/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
+import ecran_ext_pilotage from './fr/extPilotage.js';   // (23 déc.) pilotage de l'extension chez les clients   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './fr/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './fr/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
 import ecran_favoris_centre from './fr/favorisCentre.js';   // (17 déc., favoris-app-17dec) les favoris : tout voir, mieux choisir
@@ -338,6 +339,9 @@ import ecran_parrainage20 from './fr/parrainage.js';   // (25 nov.) le parrainag
 import ecran_une_question from './fr/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_avis_clients from './fr/avisClients.js';   // (1er déc.) avis de vrais clients
 import ecran_formule_annuelle from './fr/formuleAnnuelle.js';
+import ecran_abonnement_pause from './fr/abonnementPause.js';   // (23 déc.) la pause d'abonnement, le prix gelé
+import ecran_calculs_offre from './fr/calculsOffre.js';   // (23 déc.) sommes hors offre, bots d'achat
+import ecran_voir_comme from './fr/voirComme.js';   // (23 déc.) « Voir comme »
 import ecran_offres_2025 from './fr/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './fr/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './fr/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
@@ -2958,6 +2962,9 @@ export default {
   ...ecran_avis_clients,
   ...ecran_formule_annuelle,
   ...ecran_offres_2025,
+  ...ecran_abonnement_pause,
+  ...ecran_calculs_offre,
+  ...ecran_voir_comme,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
@@ -3096,6 +3103,7 @@ export default {
   ...ecran_admin_vinted,
   ...ecran_admin_emails_ia,
   ...ecran_admin_banc_ia,
+  ...ecran_ext_pilotage,
   ...ecran_premiersPasSites,
   ...ecran_guidesPremiereFois,
   ...ecran_demos,

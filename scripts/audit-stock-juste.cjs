@@ -17,7 +17,7 @@
 //       sinon ; séparée + déclarée partie par IDENTITÉ + case libérée, le N°
 //       jamais touché (`vinted_annonce_numeros` absent des opérations) ; une clé de
 //       déclaration portée par une AUTRE annonce n'est jamais écrasée ; « plus tard » ⇒ la
-//       question se tait (cartesSupprimees) puis revient après 20 h ; une vendue prouvée et
+//       question se tait (cartesSupprimees) pour toujours (23 déc.) ; une vendue prouvée et
 //       une republiée (même N°) ne sont jamais demandées.
 //   C · la pilule « Annuler » : une pause (focus, survol) ne dure jamais plus de PAUSE_MAX ;
 //       la pilule relit son focus réel à chaque changement (PiluleAnnuler.jsx).
@@ -120,8 +120,8 @@ async function main(dir) {
       dit(c0.cartes.map((c) => c.id).join() === '7002', 'B10 · demandée : la supprimée sans preuve (7002) ; jamais la vendue prouvée (7004) ni la republiée sous son N° (7008→7009)', JSON.stringify(c0.cartes.map((c) => c.id)));
       const c1 = Y.cartesSupprimees(fiches, { ...x, plusTard: { 7002: new Date(T0 - 3600e3).toISOString() } });
       dit(c1.cartes.length === 0 && c1.plusTard === 1, 'B11 · « Plus tard » ⇒ la question se tait', JSON.stringify(c1));
-      const c2 = Y.cartesSupprimees(fiches, { ...x, plusTard: { 7002: new Date(T0 - 21 * 3600e3).toISOString() } });
-      dit(c2.cartes.length === 1, 'B12 · … et revient après 20 h', JSON.stringify(c2));
+      const c2 = Y.cartesSupprimees(fiches, { ...x, plusTard: { 7002: new Date(T0 - 400 * 86400e3).toISOString() } });
+      dit(c2.cartes.length === 0, 'B12 · … et ne revient JAMAIS d’elle-même (23 déc. : une fois, pas tout le temps)', JSON.stringify(c2));
       dit(Y.etatCycle('7002', { ...x, fiche: fiches[7002], decisions: { 7002: e.ops[0].apres } }).etat === 'sortie', 'B13 · une fois « enlevée », elle n’est plus demandée (sortie du stock)');
     }
   }

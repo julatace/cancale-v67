@@ -6,6 +6,30 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'achats-detail-net': {
+    en: ['Your purchases and sales, one by one', 'Totals and analyses: in Tout VRM.'],
+    es: ['Tus compras y ventas, una a una', 'Sumas y análisis: en Tout VRM.'],
+    it: ['Acquisti e vendite, uno per uno', 'Totali e analisi: in Tout VRM.'],
+    de: ['Deine Käufe und Verkäufe, einzeln', 'Summen und Analysen: in Tout VRM.'],
+  },
+  'sites-arrive-bientot': {
+    en: ['Leboncoin and Vestiaire: coming soon', 'Their button stays in the Menu, marked “Coming soon”.'],
+    es: ['Leboncoin y Vestiaire: llegan pronto', 'Su botón sigue en el Menú, marcado «Llega pronto».'],
+    it: ['Leboncoin e Vestiaire: in arrivo', 'Il loro pulsante resta nel Menu, con «In arrivo».'],
+    de: ['Leboncoin und Vestiaire: kommen bald', 'Ihr Knopf bleibt im Menü, mit „Kommt bald“.'],
+  },
+  'extension-pilotage': {
+    en: ['Admin: steer your customers’ extension', 'Switch a feature off, choose the version, see failures.'],
+    es: ['Administración: pilotar la extensión de clientes', 'Corta una función, elige la versión, mira los fallos.'],
+    it: ['Amministrazione: guida l’estensione dei clienti', 'Spegni una funzione, scegli la versione, vedi i guasti.'],
+    de: ['Verwaltung: Erweiterung der Kunden steuern', 'Funktion abschalten, Version wählen, Störungen sehen.'],
+  },
+  'pause-abonnement': {
+    en: ['Pause your subscription for 1 to 3 months', 'When cancelling: nothing charged, same price on resume.'],
+    es: ['Pausa de suscripción de 1 a 3 meses', 'Al cancelar: sin cobros, mismo precio al volver.'],
+    it: ['Pausa dell’abbonamento da 1 a 3 mesi', 'Disdicendo: nessun addebito, stesso prezzo alla ripresa.'],
+    de: ['Abo-Pause von 1 bis 3 Monaten', 'Beim Kündigen: keine Abbuchung, gleicher Preis danach.'],
+  },
   'publication-relue': {
     en: ['Publish: checked before, read back after', 'What’s missing is named; a gap is shown.'],
     es: ['Publicar: revisado antes, releído después', 'Lo que falta se nombra; una diferencia se dice.'],

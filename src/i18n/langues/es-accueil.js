@@ -228,7 +228,7 @@ export default {
   "accueil.offres.inclus2": "Números de almacén",
   "accueil.offres.inclus3": "Beneficio real y cuentas URSSAF",
   "accueil.offres.inclus4": "Vinted (Leboncoin, eBay y Vestiaire: pronto)",
-  "accueil.marques.bientot": "Pronto",   // (22 déc.) « Marche avec » : Leboncoin, eBay et Vestiaire derrière ce mot
+  "accueil.marques.bientot": "Llega pronto",   // (22 déc.) « Marche avec » : Leboncoin, eBay et Vestiaire derrière ce mot
   "accueil.marques.label": "Funciona con",
   "accueil.capture.rate": "La vista previa de la app no se ha cargado.",
   "accueil.temps.badge": "Estimación",
@@ -278,7 +278,7 @@ export default {
   "offres.tonOffre": "Tu plan",
   "offres.passer": "Cambiar a {nom}",
   "offres.change": "Tu plan ahora es {nom}.",
-  "offres.confExtension.titre": "¿Cambiar a Extensión?",
+  "offres.confExtension.titre": "¿Cambiar a Esencial?",
   "offres.comptes.titre": "Cuentas de Vinted",
   "offres.comptes.valeur": "{n}/{max}",
   "offres.limite.quota": "Límite del mes alcanzado.",
@@ -349,7 +349,7 @@ export default {
   "offres.cmp.toutes": "Vinted y eBay (pronto)",
   "offres.cmp.vinted": "Vinted",
   "offres.cmp.ia": "IA",
-  "offres.confExtension.desc": "Una plataforma, hasta 5 cuentas, sin IA. En VRM: tus ventas, anuncios y etiquetas; sin contabilidad, CRM ni Kops. Stripe prorratea la diferencia.",
+  "offres.confExtension.desc": "Una plataforma, hasta 5 cuentas, sin IA, contabilidad, CRM ni Kops. Tus 5 cuentas ya activas conservan su plaza; las demás quedan en lectura, no se borra nada. Stripe prorratea la diferencia.",
   "offres.inclus.essentiel": "El detalle de tus ventas y compras",
   "offres.inclus.sansCompta": "Totales, análisis y contabilidad desde 19,99 €",
   "offres.inclus.extensionTout": "La extensión, sin límite",

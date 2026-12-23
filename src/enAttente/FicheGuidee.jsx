@@ -16,6 +16,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { Pourquoi } from '../natif/Actions.jsx';
+import { iaHorsOffre, BoutonIaHorsOffre } from '../abonnement/IaHorsOffre.jsx';   // (23 déc.) l'IA hors offre : visible, éteinte, la raison
 import { mouvementReduit } from '../natif/outils.js';
 import Robot from '../robot/Robot.jsx';
 import { ETATS_DEPOT, COLIS_DEPOT } from '../depot/regles.js';
@@ -109,7 +110,9 @@ export function Analyse({ photo, etat, mode, trouves = [], montres = 0, bilan = 
         {enCours && progres && progres.k ? <p className="na-analyse-dit" role="status" data-na-ia-prog={progres.k}>{tr('na.ia.prog.' + progres.k, { c: progres.c || '…' })}</p> : null}
         {dit ? <p className="na-analyse-dit" data-na-sans-ia="">{dit}</p> : null}
         {/* (22 déc., annonce-complete) « IA de Chrome » n'apparaît que sous « Pourquoi ? » ; sans IA, la phrase de Julien. */}
-        {!enCours ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': mode === 'ia' ? 'ia' : 'regles' }}>{tr(mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}
+        {/* (23 déc., parcours 9,99 €) Sans IA PAR L'OFFRE : le bouton de l'IA reste, éteint, avec l'offre qui l'ouvre (pas « Chrome pour ordinateur »). */}
+        {!enCours && mode !== 'ia' && iaHorsOffre() ? <BoutonIaHorsOffre ecran="nouvel-article"/>
+          : !enCours ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': mode === 'ia' ? 'ia' : 'regles' }}>{tr(mode === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}
       </div>
     </section>
   );

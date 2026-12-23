@@ -131,5 +131,6 @@ export default {
   "iaEnLigne.admin.titre": "IA online · spesa del mese",
   "iaEnLigne.admin.depense": "{d} su {p}",
   "iaEnLigne.admin.arrete": "Tetto raggiunto: l’IA online è ferma",
+  "iaEnLigne.sansIa": "Il tuo piano non ha IA, nemmeno quella di Chrome",
   "iaEnLigne.admin.inhabituel": {"one": "{n} account con uso insolito", "other": "{n} account con uso insolito"},
 };

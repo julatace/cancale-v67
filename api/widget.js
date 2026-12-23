@@ -28,7 +28,7 @@ import { repondreSansCleService } from './_lib/cle-service.js';
 // la photo publiée par l'app (`widget_stats`, `vinted_urssaf_mois`) l'applique déjà ; les colis
 // à envoyer ne sont pas bridés (l'app non plus : « un colis caché est un colis perdu »).
 import { regleDuVendeur } from './_lib/plan-vendeur.js';
-import { venteHorsPlan } from './_lib/plan-regle.js';
+import { venteHorsPlan, masquerCalculs } from './_lib/plan-regle.js';   // (23 déc.) + les sommes hors offre : jamais dans la réponse
 import { comptesHorsTotaux } from '../src/rolesComptes.js';   // (21 nov.) compte personnel hors des totaux, la règle de l'app
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { moisPhotoWidget, moisVenteEmail } from './_lib/mois-widget.js';   // (30 nov., lot benefices-jours) le mois de PARIS   // (11 nov.) chaque appel sortant a un délai
@@ -1081,7 +1081,8 @@ export default async function handler(req, res) {
     // plus les emails de finalisation — une seule règle, celle de Ma journée.
     const recu = recuDuMoisPublie(m.vinted_urssaf_mois, ym);
 
-    res.status(200).json({
+    // (23 déc., Julien : « tu peux voir le détail, mais pas la somme ») Gratuit et 9,99 € : les sommes sortent de la réponse.
+    res.status(200).json(masquerCalculs({
       // (19 oct.) Ventes eBay comprises — le même nombre que Colis et Ma journée
       // (§11). eBay illisible ⇒ `ebay: null`, `auMoins: true` : le total Vinted
       // seul, dit « au moins » (jamais un total partiel présenté complet).
@@ -1142,7 +1143,7 @@ export default async function handler(req, res) {
       unread: snap && snap.unread != null ? snap.unread : null,
       appSyncedAt: snap ? snap.updatedAt : null,
       updatedAt: new Date().toISOString(),
-    });
+    }, regle && regle.plan));
     }); // fin contexteVendeur.run
   } catch (e) {
     // Une exception n'est pas « aucun colis » : on ne renvoie aucun chiffre.

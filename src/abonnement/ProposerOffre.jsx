@@ -15,6 +15,7 @@ import React from 'react';
 import { PRIX_OFFRES_CENTIMES, cleNomOffre } from './offresInclus.js';
 import { montantCourt } from './PlansSoloPro.jsx';
 import { ouvrirOffres } from './ouvrirOffres.js';
+import { OFFRE_CIBLE_BOTS, OFFRE_CIBLE_CALCULS } from './calculsOffre.js';   // (23 déc.) les offres cibles : UNE ligne de plan-regle
 import { tr } from '../i18n/index.js';
 import { Feuille, Rangee } from '../natif/index.js';
 import './choixForfait.css';
@@ -25,17 +26,20 @@ export const RAISONS_OFFRE = Object.freeze({
   comptes: { cible: null, icone: 'comptes' },
   filigrane: { cible: 'pro', icone: 'filigrane' },
   numeros: { cible: 'pro', icone: 'numero' },
-  compta: { cible: 'pro', icone: 'compta' },
-  kops: { cible: 'pro', icone: 'kops' },
+  compta: { cible: OFFRE_CIBLE_CALCULS, icone: 'compta' },
+  kops: { cible: OFFRE_CIBLE_BOTS, icone: 'kops' },
+  calculs: { cible: OFFRE_CIBLE_CALCULS, icone: 'compta' },   // (23 déc.) une somme, une statistique, une analyse
   sites: { cible: 'illimite', icone: 'sites' },   // (22 déc., grille) plusieurs plateformes = l'offre Vinted et eBay
   apercu: { cible: 'pro', icone: 'apercu' },
 });
 export const AVANTAGES = Object.freeze({
   extension: ['po.av.ext.illimite', 'po.av.ext.comptes', 'po.av.ext.colis'],
-  pro: ['po.av.pro.comptes', 'po.av.pro.sites', 'po.av.pro.compta'],
+  // (23 déc., parcours 9,99 €) Ce que 19,99 € AJOUTE à 9,99 € : la compta et « Vinted ou eBay » sont déjà à 9,99 € (et eBay est « Bientôt »).
+  pro: ['po.av.pro.comptes', 'po.av.pro.ia', 'po.av.pro.kops'],
   filigrane: ['po.av.fil.marque', 'po.av.fil.ancienne', 'po.av.fil.numero'],
   numeros: ['po.av.num.chaque', 'po.av.num.achats', 'po.av.num.compta'],
   compta: ['po.av.compta.ca', 'po.av.compta.benefice', 'po.av.compta.stats'],
+  calculs: ['po.av.compta.ca', 'po.av.compta.benefice', 'po.av.compta.stats'],
   kops: ['po.av.kops.relie', 'po.av.kops.achats', 'po.av.kops.crm'],
   sites: ['po.av.sites.trois', 'po.av.sites.publier', 'po.av.sites.retirer'],
 });
@@ -97,7 +101,7 @@ export const cartesMontees = () => montees.length;
 // `titre` / `phrase` : remplacer les mots de la raison (l'aperçu « Ton abonnement a pris fin ») ; `action` : remplacer le geste
 // ({ libelle, onClick, disabled, attrs }) ; `contour` : le bouton en contour (sur l'écran des offres, où le plein est ailleurs) ;
 // `seule` : ne pas passer par le registre (la feuille d'une rangée au cadenas) ; `pied` : une ligne de l'appelant sous le bouton.
-export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForcee = null, titre = '', phrase = '', action = null, contour = false, seule = false, pied = null, attrs = null, titreAttrs = null, className = '', devant = false, compact = false }) {
+export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForcee = null, titre = '', phrase = '', action = null, contour = false, seule = false, pied = null, attrs = null, titreAttrs = null, className = '', devant = false, compact = false, sansOffre = false}) {
   // `devant` : la carte de l'aperçu flouté passe avant toute autre (une proposition dans l'écran devient alors une rangée).
   const [el, setEl] = React.useState(null);
   const principale = useCartePrincipale(!seule, devant, el);
@@ -120,13 +124,14 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
         <span className={'po-ic po-ic-' + cible} aria-hidden="true"><IconeOffre nom={icone}/></span>
         <div className="po-tete-texte">
           <div className="po-titre" {...(titreAttrs || {})}>{titreDit}</div>
-          <div className="po-offre" data-proposer-prix={PRIX_OFFRES_CENTIMES[cible]}><span className="po-offre-nom">{nomOffre}</span><span className="po-point" aria-hidden="true">·</span><b>{prix}</b><span className="po-par">{tr('vitrine.parMois')}</span></div>
+          {/* (23 déc.) `sansOffre` : la carte d'une PAUSE ne vend aucune offre (son prix est gelé, dit dans Abonnement). */}
+          {sansOffre ? null : <div className="po-offre" data-proposer-prix={PRIX_OFFRES_CENTIMES[cible]}><span className="po-offre-nom">{nomOffre}</span><span className="po-point" aria-hidden="true">·</span><b>{prix}</b><span className="po-par">{tr('vitrine.parMois')}</span></div>}
         </div>
       </div>
       {/* (22 déc.) `compact` : le titre et le bouton seuls — la carte flottante d'un écran dont une ZONE reste nette (les colis de
           l'Extension dans Ventes et Achats) ne la recouvre pas. */}
       {phrase && !compact ? <p className="po-phrase">{phrase}</p> : null}
-      {compact ? null : <ul className="po-liste" data-proposer-avantages="">
+      {compact || sansOffre ? null : <ul className="po-liste" data-proposer-avantages="">
         {avantagesDe(raison, cible).map((k) => <li key={k}><Coche/><span>{tr(k)}</span></li>)}
       </ul>}
       <button type="button" className="po-btn" data-po-plein={contour ? undefined : ''} data-proposer-ouvrir={cible} disabled={!!geste.disabled}

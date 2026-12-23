@@ -32,7 +32,7 @@ export default {
   "cxt.s.vu": "Vista {age}",
   "cxt.s.relie": "Conectada",
   "cxt.s.ajour": "Al día · {age}",
-  "cxt.s.bientot": "Pronto en VRM",
+  "cxt.s.bientot": "Llega pronto a VRM",
   "cxt.s.passu": "No se sabe: lectura fallida",
   "cxt.s.lecture": "Comprobando…",
   "cxt.nom.extension": "Extensión VRM",

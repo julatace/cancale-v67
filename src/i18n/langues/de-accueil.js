@@ -228,7 +228,7 @@ export default {
   "accueil.offres.inclus2": "Lagernummern",
   "accueil.offres.inclus3": "Echter Gewinn und URSSAF-Buchhaltung",
   "accueil.offres.inclus4": "Vinted (Leboncoin, eBay und Vestiaire: bald)",
-  "accueil.marques.bientot": "Bald",   // (22 déc.) « Marche avec » : Leboncoin, eBay et Vestiaire derrière ce mot
+  "accueil.marques.bientot": "Kommt bald",   // (22 déc.) « Marche avec » : Leboncoin, eBay et Vestiaire derrière ce mot
   "accueil.marques.label": "Funktioniert mit",
   "accueil.capture.rate": "Die Vorschau der App wurde nicht geladen.",
   "accueil.temps.badge": "Schätzung",
@@ -278,7 +278,7 @@ export default {
   "offres.tonOffre": "Dein Tarif",
   "offres.passer": "Zu {nom} wechseln",
   "offres.change": "Dein Tarif ist jetzt {nom}.",
-  "offres.confExtension.titre": "Zu Erweiterung wechseln?",
+  "offres.confExtension.titre": "Zu Basis wechseln?",
   "offres.comptes.titre": "Vinted-Konten",
   "offres.comptes.valeur": "{n}/{max}",
   "offres.limite.quota": "Monatslimit erreicht.",
@@ -349,7 +349,7 @@ export default {
   "offres.cmp.toutes": "Vinted und eBay (bald)",
   "offres.cmp.vinted": "Vinted",
   "offres.cmp.ia": "KI",
-  "offres.confExtension.desc": "Eine Plattform, bis zu 5 Konten, ohne KI. In VRM: deine Verkäufe, Anzeigen und Etiketten; keine Buchhaltung, kein CRM, kein Kops. Stripe verrechnet anteilig.",
+  "offres.confExtension.desc": "Eine Plattform, bis zu 5 Konten, ohne KI, Buchhaltung, CRM und Kops. Deine 5 bereits aktiven Konten behalten ihren Platz; die anderen bleiben lesbar, nichts wird gelöscht. Stripe verrechnet anteilig.",
   "offres.inclus.essentiel": "Die Einzelheiten deiner Verkäufe und Einkäufe",
   "offres.inclus.sansCompta": "Summen, Analysen und Buchhaltung ab 19,99 €",
   "offres.inclus.extensionTout": "Die Erweiterung, unbegrenzt",

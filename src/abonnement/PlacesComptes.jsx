@@ -3,7 +3,7 @@
 // et chaque place gelée avec la date où elle resservira. Règle : ./places.js ; serveur : api/compte.js `liberer-place`.
 import React from 'react';
 import { tr, date as dateLangue } from '../i18n/index.js';
-import { lignesPlaces, issueLiberation } from './places.js';
+import { lignesPlaces, issueLiberation, comptesSansPlace } from './places.js';
 
 const dateCourte = (iso) => dateLangue(iso, { day: 'numeric', month: 'long' });   // (22 déc.) la langue de VRM, pas celle du navigateur
 
@@ -15,6 +15,8 @@ export default function PlacesComptes({ x, comptes, Groupe, Rangee, Bouton, conf
   if (l === undefined) return null;
   if (l === null) return <p className="vrm-ios-groupe-pied" data-places="passu" style={{ margin: '6px 16px 0' }}>{tr('pl.places.passu')}</p>;
   if (!l.places.length && !l.gelees.length) return null;
+  // (23 déc.) Les comptes reliés SANS place (toutes prises) : nommés, jamais cachés ni supprimés.
+  const sans = comptesSansPlace(l, comptes, x && x.comptesVinted && x.comptesVinted.plafond);
   const liberer = async (p) => {
     const nom = p.nom || tr('pl.places.compte', { id: p.compte });
     const ok = await confirmer({ title: tr('pl.places.conf.titre', { compte: nom }), desc: tr('pl.places.conf.desc'), ok: tr('pl.places.conf.ok'), cancel: tr('pl.places.conf.non') });
@@ -38,5 +40,11 @@ export default function PlacesComptes({ x, comptes, Groupe, Rangee, Bouton, conf
       ))}
     </Groupe>
     <p className="vrm-ios-groupe-pied" data-places-regle="" style={{ margin: '6px 16px 0' }}>{tr('pl.places.regle')}</p>
+    {sans.length ? (
+      <Groupe titre={tr('pl.places.sans.groupe')} data-places-sans={sans.length}>
+        {sans.map((a) => <Rangee key={a.compte} titre={a.nom || tr('pl.places.compte', { id: a.compte })} data-place-sans={a.compte}/>)}
+      </Groupe>
+    ) : null}
+    {sans.length ? <p className="vrm-ios-groupe-pied" data-places-sans-pied="" style={{ margin: '6px 16px 0' }}>{tr('pl.places.sans.pied')}</p> : null}
   </>);
 }

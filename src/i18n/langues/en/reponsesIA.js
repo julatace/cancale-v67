@@ -131,5 +131,6 @@ export default {
   "iaEnLigne.admin.titre": "Online AI · spend this month",
   "iaEnLigne.admin.depense": "{d} of {p}",
   "iaEnLigne.admin.arrete": "Cap reached: online AI is stopped",
+  "iaEnLigne.sansIa": "Your plan has no AI, not even Chrome’s",
   "iaEnLigne.admin.inhabituel": {"one": "{n} account with unusual use", "other": "{n} accounts with unusual use"},
 };
