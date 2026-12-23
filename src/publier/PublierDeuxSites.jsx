@@ -336,7 +336,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
           <h4 className="p2-apercu-titre">{v.titre || '—'}</h4>
           <p className="p2-apercu-prix">{Number.isInteger(centimes(v.prix)) ? eur(centimes(v.prix)) : '—'}</p>
           <dl className="p2-apercu-dl">{lignes.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x || '—'}</dd></div>)}</dl>
-          <PlanLigne site={site}/>
+          {toutVoir ? null : <PlanLigne site={site}/>}
           {m.length ? <ul className="p2-manque" data-p2-manque-liste={site}>{m.map((x) => <li key={x.champ + (x.nom || '')}>
             <button type="button" className="p2-aussi" onClick={() => { setEtape(ETAPES_DEUX.indexOf(x.etape)); if (!large) setOnglet(site); }} data-p2-completer={x.champ}>{x.champ === 'aspect' ? x.nom : tr('p2.champ.' + x.champ)}</button></li>)}</ul> : null}
         </div>
