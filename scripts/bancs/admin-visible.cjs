@@ -83,9 +83,10 @@ async function scenario(nav, W, sc) {
       const petites = await pg.evaluate(() => [...document.querySelectorAll('[data-admin-onglet], [data-admin-autres-ouvrir]')].filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().height < 44).map((e) => e.getAttribute('data-admin-onglet') || 'autres'));
       dit(!petites.length, `${nom} : chaque section est une rangée entière d'au moins 44 px`, petites.join(','));
       const ouvrirSection = async (k) => {
-        await pg.evaluate(() => { const r = document.querySelector('[data-admin-retour-liste]'); if (r && r.getBoundingClientRect().width > 0) r.click(); });
+        // Le toucher va sur le BOUTON de la rangée (`Rangee` pose les data-* sur son cadre, le geste sur le bouton dedans).
+        await pg.evaluate(() => { const r = document.querySelector('[data-admin-retour-liste]'); if (r && r.getBoundingClientRect().width > 0) (r.querySelector('button') || r).click(); });
         await pg.waitForTimeout(150);
-        await pg.evaluate((x) => { const e = document.querySelector(`[data-admin-onglet="${x}"]`); if (e) e.click(); }, k);
+        await pg.evaluate((x) => { const e = document.querySelector(`[data-admin-onglet="${x}"]`); if (e) (e.querySelector('button') || e).click(); }, k);
       };
       await pg.waitForTimeout(1200);
       await capture(pg, `${nom}-ecran`);
