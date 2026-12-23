@@ -61,7 +61,7 @@ function Prix({ offre, periode, grand = false }) {
   const c = PRIX_OFFRES[offre];
   const an = periode === 'an' && c;
   return (
-    <span className={'o3-prix' + (grand ? ' o3-prix-g' : '')} data-o3-prix={an ? parMoisAn(offre) : c}>
+    <span className={'o3-prix' + (grand ? ' o3-prix-g' : '')} data-o3-prix={an ? parMoisAn(offre) : c} data-montant={offre}>
       {nombre(an ? parMoisAn(offre) : c)}<small>€{c ? tr('o3.parMois') : ''}</small>
     </span>
   );
@@ -241,11 +241,16 @@ function Fondateur() {
 }
 
 // ── Une carte d'offre (variante 'a' et ordinateur). `grande` : la recommandée en tête au téléphone. ──
-function CarteOffre({ offre, periode, bientot, onChoisir, plein }) {
+// (23 déc.) `lien(offre)` (page publique /tarifs) : chaque geste est un VRAI lien (`data-offre-cta`), pas un bouton.
+function Geste({ offre, lien, onChoisir, className, attrs = null, children, label }) {
+  if (lien) return <a href={lien(offre)} className={className} data-offre-cta={offre} aria-label={label} {...(attrs || {})}>{children}</a>;
+  return <button type="button" className={className} aria-label={label} onClick={() => onChoisir && onChoisir(offre)} {...(attrs || {})}>{children}</button>;
+}
+function CarteOffre({ offre, periode, bientot, onChoisir, plein, lien = null }) {
   const reco = offre === OFFRE_RECOMMANDEE_CMP;
   const c = PRIX_OFFRES[offre];
   return (
-    <article className="o3-carte o3-offre" data-o3-offre={offre} data-reco={reco ? '' : undefined} data-bientot={bientot ? '' : undefined}>
+    <article className="o3-carte o3-offre" data-o3-offre={offre} data-offre={offre} data-reco={reco ? '' : undefined} data-bientot={bientot ? '' : undefined}>
       <div className="o3-offre-h"><b>{nomOffre(offre)}</b><Etiquette offre={offre} bientot={bientot}/></div>
       <p className="o3-pourqui">{tr('o3.pourQui.' + offre)}</p>
       <Prix offre={offre} periode={periode} grand={reco}/>
@@ -255,19 +260,21 @@ function CarteOffre({ offre, periode, bientot, onChoisir, plein }) {
       {offre === 'extension' ? <p className="o3-sans">{tr('o3.sans.extension')}</p> : null}
       <div className="o3-offre-pied">
         {bientot ? <button type="button" className="o3-btn" disabled aria-disabled="true">{tr('o3.bientot')}</button>
-          : offre === 'gratuit' ? <button type="button" className="o3-lien" onClick={() => onChoisir && onChoisir(offre)}>{tr('o3.resterGratuit')}</button>
-          : plein ? <><button type="button" className="o3-btn-plein" data-o3-plein="" onClick={() => onChoisir && onChoisir(offre)}>{tr('o3.essayer')}</button><p className="o3-puis">{tr('o3.puis', { prix: euros(periode === 'an' ? annuel(offre) : c) + (periode === 'an' ? tr('o3.parAn') : tr('o3.parMois')) })}</p></>
-          : <button type="button" className="o3-btn" onClick={() => onChoisir && onChoisir(offre)}>{tr('o3.essayerNom', { nom: nomOffre(offre) })}</button>}
+          : offre === 'gratuit' ? <Geste offre={offre} lien={lien} onChoisir={onChoisir} className="o3-lien">{tr('o3.resterGratuit')}</Geste>
+          : plein ? <><Geste offre={offre} lien={lien} onChoisir={onChoisir} className="o3-btn-plein" attrs={{ 'data-o3-plein': '' }}>{tr('o3.essayer')}</Geste><p className="o3-puis">{tr('o3.puis', { prix: euros(periode === 'an' ? annuel(offre) : c) + (periode === 'an' ? tr('o3.parAn') : tr('o3.parMois')) })}</p></>
+          : <Geste offre={offre} lien={lien} onChoisir={onChoisir} className="o3-btn">{tr('o3.essayerNom', { nom: nomOffre(offre) })}</Geste>}
       </div>
     </article>
   );
 }
-function LigneCompacte({ offre, bientot, onChoisir }) {
+function LigneCompacte({ offre, bientot, onChoisir, lien = null }) {
+  const Bal = lien && !bientot ? 'a' : 'button';
+  const props = Bal === 'a' ? { href: lien(offre), 'data-offre-cta': offre } : { type: 'button', disabled: bientot, onClick: () => !bientot && onChoisir && onChoisir(offre) };
   return (
-    <button type="button" className="o3-carte o3-compacte" data-o3-offre={offre} data-bientot={bientot ? '' : undefined} disabled={bientot} onClick={() => !bientot && onChoisir && onChoisir(offre)}>
+    <Bal className="o3-carte o3-compacte" data-o3-offre={offre} data-offre={offre} data-bientot={bientot ? '' : undefined} {...props}>
       <span className="o3-compacte-g"><b>{nomOffre(offre)}<span className="o3-compacte-p">{euros(PRIX_OFFRES[offre])}{PRIX_OFFRES[offre] ? tr('o3.parMois') : ''}</span></b><small>{offre === 'gratuit' ? tr('o3.g.gratuit.1') + ' · ' + tr('o3.g.gratuit.2').replace(' par mois', '') : tr('o3.g.illimite.1')}</small></span>
       {bientot ? <span className="o3-etq">{tr('o3.bientot')}</span> : <Glyphe nom="chevron" taille={16}/>}
-    </button>
+    </Bal>
   );
 }
 
@@ -278,13 +285,18 @@ const AJOUTS = {
   pro: [['euro', 'sauge', 'o3.g.pro.1'], ['receipt', 'sauge', 'od.l.urssaf'], ['cart', 'glacier', 'o3.g.pro.2'], ['spark', 'neutre', 'o3.g.pro.3']],
 };
 
-export default function OffresV3({ variante = 'a', onChoisir = null, bientot = null, theme = null, titre = true }) {
+export default function OffresV3({ variante = 'a', onChoisir = null, bientot = null, theme = null, titre = true, lien = null, comparatif = true, bas = true }) {
   const [periode, setPeriode] = React.useState('mois');
   const [offre, setOffre] = React.useState(OFFRE_RECOMMANDEE_CMP);
   const [feuille, setFeuille] = React.useState(false);
   const fermer = React.useCallback(() => setFeuille(false), []);
   const estBientot = (c) => (typeof bientot === 'function' ? !!bientot(c) : c === 'illimite' && !illimiteOuvertAuxClients());
   const ouvrir = () => setFeuille(true);
+  // (23 déc.) UNE seule mise en page dans la page (téléphone OU ordinateur, 900 px comme offresV3.css) : chaque offre une fois
+  // dans le DOM, ses repères (`data-offre`, `data-montant`, `data-offre-cta`) jamais en double ni cachés.
+  const mq = '(min-width: 900px)';
+  const [ordi, setOrdi] = React.useState(() => { try { return window.matchMedia(mq).matches; } catch (_) { return false; } });
+  React.useEffect(() => { let m; try { m = window.matchMedia(mq); } catch (_) { return undefined; } const f = () => setOrdi(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
 
   return (
     <section className={'o3 o3-' + variante} data-od-theme={theme || undefined} data-offres-v3={variante} aria-label={tr('o3.titre')}>
@@ -292,15 +304,15 @@ export default function OffresV3({ variante = 'a', onChoisir = null, bientot = n
       <div className={variante === 'b' ? 'o3-ordi-seul' : undefined}><Periode periode={periode} setPeriode={setPeriode}/></div>
 
       {/* Téléphone */}
-      <div className="o3-tel">
+      {!ordi ? <div className="o3-tel">
         {variante === 'a' ? (<>
-          <CarteOffre offre="pro" periode={periode} bientot={estBientot('pro')} onChoisir={onChoisir} plein/>
-          <CarteOffre offre="extension" periode={periode} bientot={estBientot('extension')} onChoisir={onChoisir}/>
+          <CarteOffre offre="pro" periode={periode} bientot={estBientot('pro')} onChoisir={onChoisir} lien={lien} plein/>
+          <CarteOffre offre="extension" periode={periode} bientot={estBientot('extension')} onChoisir={onChoisir} lien={lien}/>
           <Fondateur/>
           <Frise/>
           <h3 className="o3-h">{tr('o3.autres')}</h3>
-          <LigneCompacte offre="gratuit" onChoisir={onChoisir}/>
-          <LigneCompacte offre="illimite" bientot={estBientot('illimite')} onChoisir={onChoisir}/>
+          <LigneCompacte offre="gratuit" onChoisir={onChoisir} lien={lien}/>
+          <LigneCompacte offre="illimite" bientot={estBientot('illimite')} onChoisir={onChoisir} lien={lien}/>
           <p className="o3-note">{tr('o3.autresSites')}</p>
         </>) : (<>
           <div className="o3-seg" role="group" aria-label={tr('o3.titre')}>
@@ -325,18 +337,18 @@ export default function OffresV3({ variante = 'a', onChoisir = null, bientot = n
           </div>
           <LigneCompacte offre="illimite" bientot={estBientot('illimite')} onChoisir={onChoisir}/>
         </>)}
-      </div>
+      </div> : null}
 
       {/* Ordinateur : quatre colonnes */}
-      <div className="o3-ordi">
-        {['gratuit', 'extension', 'pro'].map((c) => <CarteOffre key={c} offre={c} periode={periode} bientot={estBientot(c)} onChoisir={onChoisir} plein={c === OFFRE_RECOMMANDEE_CMP}/>)}
-      </div>
+      {ordi ? <div className="o3-ordi">
+        {['gratuit', 'extension', 'pro'].map((c) => <CarteOffre key={c} offre={c} periode={periode} bientot={estBientot(c)} onChoisir={onChoisir} lien={lien} plein={c === OFFRE_RECOMMANDEE_CMP}/>)}
+      </div> : null}
 
-      <div className="o3-ordi-bloc o3-ordi-suite"><LigneCompacte offre="illimite" bientot={estBientot('illimite')} onChoisir={onChoisir}/><div className="o3-ordi-duo"><Frise/><div><Fondateur/></div></div></div>
+      {ordi ? <div className="o3-ordi-bloc o3-ordi-suite"><LigneCompacte offre="illimite" bientot={estBientot('illimite')} onChoisir={onChoisir} lien={lien}/><div className="o3-ordi-duo"><Frise/><div><Fondateur/></div></div></div> : null}
       <CeQueVrmFait/>
-      <div className="o3-tel"><CoupDOeil ouvrir={ouvrir}/></div>
-      <section className="o3-section o3-ordi-bloc"><h3 className="o3-h">{tr('od.comparer')}</h3><ComparatifOffres bientot={bientot} titre={false} theme={theme}/></section>
-      <div className="o3-bas"><Confiance/><Questions/></div>
+      {!ordi ? <div className="o3-tel"><CoupDOeil ouvrir={ouvrir}/></div> : null}
+      {ordi && comparatif ? <section className="o3-section o3-ordi-bloc"><h3 className="o3-h">{tr('od.comparer')}</h3><ComparatifOffres bientot={bientot} titre={false} theme={theme}/></section> : null}
+      {bas ? <div className="o3-bas"><Confiance/><Questions/></div> : null}
       <Feuille ouverte={feuille} fermer={fermer} bientot={bientot} theme={theme}/>
     </section>
   );

@@ -35,9 +35,9 @@ const srv = http.createServer((q, r) => {
 });
 
 const MESURER = () => {
-  const offres = [...document.querySelectorAll('.vt-offre')];
+  const offres = [...document.querySelectorAll('.vt-offre, .o3-offre')];   // (23 déc.) les cartes de l'app (OffresV3) sur /tarifs
   const inter = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
-  const reco = offres.map((c) => { const p = c.querySelector('.vf-reco'), h = c.querySelector('h2'); if (!p || !h) return null; const rp = p.getBoundingClientRect(), rh = h.getBoundingClientRect();
+  const reco = offres.map((c) => { const p = c.querySelector('.vf-reco, .o3-etq[data-fort]'), h = c.querySelector('h2, .o3-offre-h > b'); if (!p || !h) return null; const rp = p.getBoundingClientRect(), rh = h.getBoundingClientRect();
     const r = document.createRange(); r.selectNodeContents(h); const rt = r.getBoundingClientRect();
     return { offre: c.getAttribute('data-offre'), chevauche: inter(rp, rt), pastille: p.textContent, titre: h.textContent }; }).filter(Boolean);
   return {

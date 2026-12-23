@@ -88,6 +88,9 @@ const lire = (pg, tab) => pg.evaluate((tab) => {
   const main = document.querySelector('.vrm-main') || document.body;
   const clone = main.cloneNode(true);
   clone.querySelectorAll('[data-proposer-offre]').forEach((e) => e.remove());
+  // (23 déc., offres-v3) le bouton de l'écran fermé dit le PRIX DE L'OFFRE (lu de la règle), pas une somme du vendeur : retiré
+  // seulement s'il porte ce prix et rien d'autre en euros.
+  clone.querySelectorAll('[data-calculs-ferme-offre][data-calculs-ferme-prix]').forEach((e) => { const m = (e.textContent || '').match(/\d[\d\s  ]*(?:[,.]\d{1,2})?\s?€/g) || []; const c = Number(e.getAttribute('data-calculs-ferme-prix')); if (m.length <= 1 && (!m.length || Math.round(parseFloat(m[0].replace(/[\s  ]/g, '').replace(',', '.')) * 100) === c)) e.remove(); });
   // Le faux gabarit : retiré seulement s'il vaut une valeur CONSTANTE du gabarit (sinon il reste, et un vrai chiffre se voit).
   const GAB = ['1 234,56 €', '12', '34 %'];
   let gabaritFaux = 0;

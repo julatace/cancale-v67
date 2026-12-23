@@ -254,7 +254,7 @@ async function avantCompte(nav, W, { parrain }) {
     await pg.waitForSelector('h1', { timeout: 20000 }).catch(() => {});
     await ecran(pg, etq, '02-tarifs', null, { attente: 1200 });
     // [D1] Chaque offre porte SON geste (avant : aucune carte ne se touchait, il fallait remonter en haut de page).
-    const cartes = await pg.$$eval('[data-offre]', (l) => l.map((c) => { const a = c.querySelector('a[data-offre-cta]'); const r = a && a.getBoundingClientRect();
+    const cartes = await pg.$$eval('[data-offre]', (l) => l.map((c) => { const a = c.matches('a[data-offre-cta]') ? c : c.querySelector('a[data-offre-cta]');   // (23 déc.) la ligne compacte EST son lien const r = a && a.getBoundingClientRect();
       return { offre: c.getAttribute('data-offre'), href: a ? a.getAttribute('href') : '', h: r ? Math.round(r.height) : 0, plein: !!(a && a.matches('[data-n-variante="plein"], .vrm-b-primaire')) }; }));
     dit(cartes.length === 4 && cartes.every((c) => /inscription/.test(c.href) && c.h >= 44 && !c.plein), `${etq} 2 [D1] chaque offre (quatre, 22 déc.) a son bouton « Commencer » (contour, 44 px) vers l'inscription`, JSON.stringify(cartes));
     const cta = pg.locator('[data-offre-cta]').first().or(pg.locator('a[href*="inscription"]').first()).first();
