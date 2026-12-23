@@ -22,6 +22,7 @@
 //            pied={<Bouton variante="plein" onClick={enregistrer}>Enregistrer</Bouton>}>
 //     <Groupe><Rangee titre="Montant" valeur="45 €"/></Groupe>
 //   </Feuille>
+import { origineDuToucher } from './origineToucher.js';   // (23 déc.) règle 3 du mouvement
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
@@ -41,6 +42,9 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
   const paliers = (detentes && detentes.length ? detentes : [detente]).filter((d) => d === 'auto' || ORDRE.includes(d));
   const [palier, setPalier] = React.useState(paliers.includes(detente) ? detente : paliers[0]);
   const fermer = React.useCallback(() => { const f = refFermer.current; if (f) f(); }, [refFermer]);
+  // (23 déc., règle 3 du mouvement) le point touché pour l'ouvrir, figé à l'ouverture : elle en part et s'y referme.
+  const origine = React.useMemo(() => (ouverte ? origineDuToucher() : null), [ouverte]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const origineGardee = React.useRef(null); if (origine) origineGardee.current = origine;
 
   // Monter / démonter, avec l'entrée et la sortie.
   React.useEffect(() => {
@@ -138,7 +142,7 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
   // couche restait « ouverte », vide, au-dessus de tout (z 19000), et prenait chaque toucher. Une feuille fermée ne prend plus rien.
   const cible = portailNatif(); if (!cible) return null;
   return createPortal(
-    <div className="n-feuille-couche" data-n-etat={ouverte ? etat : 'sortie'} data-n-feuille-couche="" style={z ? { zIndex: z } : undefined}>
+    <div className="n-feuille-couche" data-n-etat={ouverte ? etat : 'sortie'} data-n-feuille-couche="" style={z || origineGardee.current ? { ...(origineGardee.current || {}), ...(z ? { zIndex: z } : {}) } : undefined}>
       {ouverte ? <FermeAuRetourUi fermer={fermer}/> : null}
       <div className="n-voile" ref={refVoile} onClick={fermer} aria-hidden="true"/>
       <div

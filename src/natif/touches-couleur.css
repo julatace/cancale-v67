@@ -1,30 +1,32 @@
 /* ════════════════════════════════════════════════════════════════════════════
    LES TOUCHES DE COULEUR (23 déc. soir, Julien : « garder ce style… avec des petites touches de couleur, pas forcément
-   autant prononcées, sur certains boutons, mais pas changer de design »). PROPOSITION, pas encore chargée par l'app.
+   autant prononcées, sur certains boutons, mais pas changer de design »). Chargée par l'app (src/natif/index.js, décision du 23 déc.).
    Trois teintes construites en OKLCH à la MÊME clarté (L 0,83 en sombre, 0,50 en clair) et faible chroma (0,06–0,075) :
    elles pèsent pareil à l'œil, ne « vibrent » pas sur le noir (Material : pas de saturé sur fond sombre), et chacune a UN sens.
      sauge   oklch(.83 .075 158)  #9ED7B5 · clair #29734E   ce qui est fait / gagné : vendu, finalisé, hausse, argent reçu
      glacier oklch(.83 .060 218)  #9BD1E1 · clair #1D6E82   ce qui bouge seul : en route, au point relais, automatique
-     sable   oklch(.83 .070  88)  #DAC593 · clair #79601B   un geste à faire : à envoyer, à republier, offre de lancement
+     sable   oklch(.83 .070  88)  #DAC593 · clair #6E6418   un geste à faire : à envoyer, à republier, offre de lancement
    Contraste mesuré (WCAG 2) : ≥ 10,2:1 sur la carte #1A1A1D, ≥ 7,1:1 dans leur rond teinté ; APCA Lc ≈ −72 (texte 12 px gras
    et icônes au trait OK). En clair : ≥ 5,7:1 sur blanc. Rien d'orange (sable = jaune paille, teinte 88°), aucun violet, et
    le ROUGE reste au seul doublon de N°.
    Où : un rond d'icône (fond = la teinte à 16 %), une pastille d'état (point + mot), la diode d'un onglet, le chiffre d'une
    hausse. JAMAIS un aplat, jamais un fond de carte, jamais le bouton plein (il reste blanc).
    ════════════════════════════════════════════════════════════════════════════ */
-:root { --t-sauge: #29734E; --t-glacier: #1D6E82; --t-sable: #79601B; --t-fond: 12%; }
-:root[data-theme="dark"], :root:has(body.vrm-sombre) { --t-sauge: #9ED7B5; --t-glacier: #9BD1E1; --t-sable: #DAC593; --t-fond: 16%; }
+:root { --t-sauge: #29734E; --t-glacier: #1D6E82; --t-sable: #6E6418; --t-fond: 12%; }
+:root[data-theme="dark"] { --t-sauge: #9ED7B5; --t-glacier: #9BD1E1; --t-sable: #DAC593; --t-fond: 16%; }
 
+@layer vrm-v3 {
 /* ── Où les touches se posent dans l'app (sélecteurs de l'écran actuel ; spécificité au-dessus de v4.css, comme lui) ── */
 /* Aujourd'hui : le porte-monnaie — un point avant le libellé : « En attente » bouge (glacier), « Disponible » est gagné (sauge). */
-html:root:root:root body .n-v4-case-l::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 7px 1px 0; border-radius: 99px; background: var(--t-glacier); vertical-align: middle; }
-html:root:root:root body [data-v4-case="dispo"] .n-v4-case-l::before { background: var(--t-sauge); }
+html:root:root:root:root:root:root body .n-v4-case-l::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 7px 1px 0; border-radius: 99px; background: var(--t-glacier); vertical-align: middle; }
+html:root:root:root:root:root:root body [data-v4-case="dispo"] .n-v4-case-l::before { background: var(--t-sauge); }
 /* Le chiffre d'une hausse (« +12 % ») : sauge. Une baisse reste grise (jamais de rouge pour un chiffre). */
-html:root:root:root body .n-v4-sous b.n-v4-bon { color: var(--t-sauge) !important; }
+html:root:root:root:root:root:root body .n-v4-sous b.n-v4-bon { color: var(--t-sauge) !important; }
 /* Une rangée qui invite à un geste (Coût d'achat à compléter) : son icône dans un petit rond sable. */
-html:root:root:root body [data-saisie-serie-ouvrir] .n-rangee-icone { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 32px !important; height: 32px !important; border-radius: 99px !important; color: var(--t-sable) !important; background: color-mix(in srgb, var(--t-sable) var(--t-fond), transparent) !important; }
+html:root:root:root:root:root:root body [data-saisie-serie-ouvrir] .n-rangee-icone { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 32px !important; height: 32px !important; border-radius: 99px !important; color: var(--t-sable) !important; background: color-mix(in srgb, var(--t-sable) var(--t-fond), transparent) !important; }
 /* Ventes : la date limite d'envoi (un geste à faire) en sable ; le bouton secondaire « Imprimer » garde son fond, son icône prend le sable. */
-html:root:root:root body [data-vn-echeance] { color: var(--t-sable) !important; font-weight: 600 !important; }
-html:root:root:root body .n-vn-il .n-bouton-icone { color: var(--t-sable) !important; }
+html:root:root:root:root:root:root body [data-vn-echeance] { color: var(--t-sable) !important; font-weight: 600 !important; }
+html:root:root:root:root:root:root body .n-vn-il .n-bouton-icone { color: var(--t-sable) !important; }
 /* Le filtre choisi « En cours » : son point devient glacier (ça bouge). */
-html:root:root:root body .stc-puce[aria-checked="true"]::before { background: var(--t-glacier) !important; color: var(--t-glacier) !important; }
+html:root:root:root:root:root:root body .stc-puce[aria-checked="true"]::before { background: var(--t-glacier) !important; color: var(--t-glacier) !important; }
+}
