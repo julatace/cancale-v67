@@ -209,10 +209,10 @@ const lit = (s) => '$j$' + s + '$j$';
   {
     const M = await import('file://' + path.join(RACINE, 'src', 'abonnement', 'automatismesServeur.js'));
     const abo = (plan, extra = {}) => ({ ok: true, obligatoire: true, proprietaire: false, plan, ...extra });
-    dit(M.parLeServeur('vinted_offres_auto', abo('gratuit')) && M.parLeServeur('vinted_baisse_regle', abo('extension')) && !M.parLeServeur('vinted_offres_auto', abo('pro'))
+    dit(M.parLeServeur('vinted_offres_auto', abo('gratuit')) && !M.parLeServeur('vinted_baisse_regle', abo('extension')) && !M.parLeServeur('vinted_offres_auto', abo('pro'))
         && !M.parLeServeur('vinted_offres_auto', abo('gratuit', { proprietaire: true })) && !M.parLeServeur('vinted_offres_auto', abo('gratuit', { obligatoire: false }))
         && !M.parLeServeur('vinted_sale_overrides', abo('gratuit')) && !M.parLeServeur('vinted_offres_auto', null),
-      'A1 par le serveur : une clé de la liste, au Gratuit et à l’Extension seulement (ni offre complète, ni propriétaire, ni « pas su »)');
+      'A1 par le serveur : une clé de la liste, au Gratuit seulement (ni 9,99 € qui écrit en direct depuis le 22 déc. soir, ni offre complète, ni propriétaire, ni « pas su »)');
     const av = { 111: { numero: '12', buyPrice: 40, min: '60' }, 222: { numero: '13' } };
     const ap = { 111: { numero: '12', buyPrice: 40, min: '65' }, 222: { numero: '14' } };
     const d = M.demandeAutomatisme('vinted_annonce_numeros', av, ap);

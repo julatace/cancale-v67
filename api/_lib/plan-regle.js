@@ -52,6 +52,19 @@ export const PLAN_GRATUIT = 'gratuit';
 export const PLAN_EXTENSION = 'extension';
 export const PLAN_SOLO = 'solo';
 export const PLAN_PRO = 'pro';
+// (22 déc., NOUVELLE GRILLE de Julien, mot pour mot : « 20 €, c'est pour une seule plateforme ; pour 2 plateformes, c'est
+// 25 € » ; « stock, compta, achats reliés, CRM, N° VRM, filigrane et IA : tout VRM dès 20 € pour UNE plateforme ») :
+//   · 0 €  `gratuit`   : inchangé (Vinted, quotas, annonces actuelles lues à l'ouverture) ;
+//   · 10 € `extension` (`vrm_extension_*`) : UNE plateforme choisie — Vinted (l'extension seule) ou eBay (la base : offres
+//          aux personnes qui suivent, remise en vente, bordereaux) — sans limite, AUCUNE IA ;
+//   · 20 € `pro`       (`vrm_toutes_*`) : UNE plateforme choisie (Vinted ou eBay), TOUT VRM (IA, CRM, stock, compta…) ;
+//   · 25 € `illimite`  (`vrm_illimite_*`) : Vinted ET eBay, puis Leboncoin et Vestiaire, tout VRM, plafonds larges
+//          (l'ancien « Illimité » est fusionné ici).
+// Ce que chaque fonction demande au MINIMUM : `OFFRE_MINIMALE` (une ligne par fonction) — changer d'avis = une ligne.
+// ⚠️ Un abonnement `pro` souscrit AVANT cette grille (`CGV_GRILLE_DEPUIS`) n'est jamais bridé à une plateforme.
+// `solo` (15 €, « Une plateforme ») n'est plus vendu : ses abonnés gardent leur plateforme et tout VRM.
+export const PLAN_ILLIMITE = 'illimite';
+export const CGV_GRILLE_DEPUIS = '2026-12-22';
 // Les CGV qui décrivent Solo = UNE PLATEFORME (public/legal/cgv.html, `CGV_VERSION`
 // d'api/compte.js). Un abonnement Solo accepté AVANT n'est jamais bridé : ses CGV
 // promettaient autre chose (un compte par plateforme ; tous ses comptes avant le 9 nov.).
@@ -74,6 +87,8 @@ export const CLE_PRIX_SOLO = 'vrm_solo_mensuel';
 export const CLE_PRIX_PRO = 'vrm_toutes_mensuel';
 export const CLE_PRIX_SOLO_ANNUEL = 'vrm_solo_annuel';
 export const CLE_PRIX_PRO_ANNUEL = 'vrm_toutes_annuel';
+export const CLE_PRIX_ILLIMITE = 'vrm_illimite_mensuel';
+export const CLE_PRIX_ILLIMITE_ANNUEL = 'vrm_illimite_annuel';
 // Les clés d'AVANT (16,99 € / 19,99 € puis 20 € / 25 €) : un abonnement souscrit sous ces prix garde son plan
 // (Solo = une plateforme, ou pas su s'il a accepté des CGV plus anciennes ; Pro = tout).
 export const ANCIENNES_CLES_SOLO = Object.freeze(['vrm_mensuel']);
@@ -83,9 +98,11 @@ export const MOIS_PAYES_ANNUEL = 10;
 
 // Les noms, phrases et montants des offres vivent dans plan-offres.js (la page
 // d'accueil les lit sans emporter la règle) ; ré-exportés ici à l'identique.
-import { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES } from './plan-offres.js';
-export { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES };
+import { PLATEFORMES_POUR_TOUS } from './plateformes-ouvertes.js';   // (23 déc.) la liste « Bientôt » : UNE source pour vendre et pour ouvrir
+import { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES, prixRemise } from './plan-offres.js';
+export { OFFRES, OFFRES_VENDUES, LIMITES_OFFRES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES, prixRemise };
 // (21 déc.) Les offres qu'on peut PAYER (paiement, changement d'offre) et ESSAYER (3 jours sans carte) : jamais `solo`.
+// (22 déc., grille) 10 €, 20 € et 25 €.
 export const PLANS_PAYANTS = Object.freeze(OFFRES_VENDUES.filter((p) => p !== PLAN_GRATUIT));
 
 // LES PLATEFORMES. Une seule liste, dans l'ordre de l'écran.
@@ -96,7 +113,23 @@ export const NOMS_PLATEFORMES_SOLO = Object.freeze({ vinted: 'Vinted', leboncoin
 export const plateformeValide = (p) => PLATEFORMES.includes(String(p == null ? '' : p));
 // (20 déc.) L'offre Extension et le Gratuit : les plateformes PERMISES. Aujourd'hui Vinted seul ; Julien : « Vinted
 // ou Vestiaire Collective, quand les messages aux favoris Vestiaire marcheront » ⇒ ajouter 'vestiaire' ICI, rien d'autre.
-export const PLATEFORMES_EXTENSION = Object.freeze(['vinted']);
+// (22 déc., Julien : « l'abonnement à 10 €, qu'une seule application, au choix : Vinted ou eBay ; deux plateformes, c'est
+// 20 € ») L'offre Extension couvre UNE plateforme CHOISIE par lui, rangée CÔTÉ SERVEUR (métadonnée `META_PLATEFORME` de
+// SON abonnement Stripe, posée par la route `compte-vendeur` sur SON toucher confirmé — jamais par le navigateur), parmi
+// `PLATEFORMES_EXTENSION_CHOIX`. On ne PROPOSE que celles de `PLATEFORMES_EXTENSION` (ouvertes aux clients : Vinted
+// seul tant qu'eBay est fermé) ; aucun choix rangé ⇒ Vinted. Vinted : l'extension ; eBay : tout par le serveur (API eBay,
+// `ACTIONS_EBAY_EXTENSION`). Leboncoin et Vestiaire s'y ajouteront de la même façon. Un seul prix Stripe Extension.
+export const PLATEFORMES_EXTENSION_CHOIX = Object.freeze(['vinted', 'ebay']);
+// (23 déc., train 6 — « personne ne paie quelque chose de fermé ») Les plateformes PROPOSÉES au choix des offres à une
+// plateforme (9,99 / 19,99) et l'offre à 24,99 (Vinted ET eBay) se DÉRIVENT de la liste « Bientôt » (api/_lib/plateformes-ouvertes.js
+// `PLATEFORMES_POUR_TOUS`) : eBay fermé aux clients ⇒ eBay ne se choisit pas et 24,99 ne se paie pas ; ouvrir eBay (UNE ligne
+// là-bas) rouvre les deux d'un coup. Jamais une seconde liste ici.
+export const PLATEFORMES_EXTENSION = Object.freeze(PLATEFORMES_EXTENSION_CHOIX.filter((p) => PLATEFORMES_POUR_TOUS.includes(p)));
+export const ILLIMITE_PLATEFORMES = Object.freeze(['vinted', 'ebay']);
+export const illimiteOuvertAuxClients = () => ILLIMITE_PLATEFORMES.every((p) => PLATEFORMES_POUR_TOUS.includes(p));
+// (22 déc., nouvelle grille) Les offres À UNE PLATEFORME choisie : 10 € et 20 € — mêmes choix, même rangement serveur.
+export const PLANS_UNE_PLATEFORME = Object.freeze(['extension', 'pro']);
+export const plateformeExtension = (choix) => (PLATEFORMES_EXTENSION_CHOIX.includes(String(choix == null ? '' : choix)) ? String(choix) : PLATEFORMES_EXTENSION[0]);
 export const PLATEFORMES_GRATUIT = Object.freeze(['vinted']);
 // (19 déc., coordinateur) LA PLATEFORME D'UNE SOURCE DE LECTURE. Kops, V-Tools, « l'outil » de ses comptes
 // d'achat ne lisent que des comptes VINTED : ils sont rangés sous Vinted, jamais une plateforme à part (un
@@ -115,18 +148,22 @@ export function plateformeDe(source) {
 // exigé (comme avant : rien n'est limité) · `undefined` = PAS SU ⇒ non (seul Vinted reste).
 // Le premier argument peut aussi être une RÈGLE (`regleDuPlan` : { plan, plateforme, bride }) : un ancien Solo bridé
 // n'a que SA plateforme ; puis la même règle sur `r.plan`.
+// (22 déc., grille 10 / 20 / 25 €) 10 € et 20 € (`PLANS_UNE_PLATEFORME`) : SA plateforme choisie, rangée par le serveur
+// (`plateformeExtension` : Vinted sans choix) — portée par la RÈGLE ({ plan, plateforme }) ; un plan seul (sans la règle)
+// n'ouvre que Vinted. 25 € (`illimite`) : toutes. Gratuit : Vinted.
 export function plateformeDansOffre(plan, site) {
   const p = plateformeDe(site);
   if (!p) return false;
   if (plan && typeof plan === 'object') {
+    if (PLANS_UNE_PLATEFORME.includes(plan.plan)) return p === plateformeExtension(plan.plateforme);
     if (plan.bride === true && plan.plateforme && plan.plateforme !== p) return false;
     return plateformeDansOffre(plan.plan == null ? null : plan.plan, p);
   }
-  if (p === 'vinted') return true;
-  if (plan === undefined) return false;
+  if (plan === undefined) return p === 'vinted';
   if (plan === null || plan === PLAN_SOLO) return true;
-  const L = plan === PLAN_GRATUIT ? LIMITES_OFFRES.gratuit : plan === PLAN_EXTENSION ? LIMITES_OFFRES.extension : plan === PLAN_PRO ? LIMITES_OFFRES.pro : null;
-  return !!L && L.plateformes === 'toutes';
+  if (PLANS_UNE_PLATEFORME.includes(plan)) return p === PLATEFORMES_EXTENSION[0];
+  const L = LIMITES_OFFRES[plan];
+  return !!L && (L.plateformes === 'toutes' || p === 'vinted');
 }
 // La métadonnée de SON abonnement Stripe qui porte la plateforme (posée par la route
 // `compte-vendeur` ou au paiement — jamais par le navigateur), et `_le` sa date.
@@ -153,6 +190,7 @@ export function planDuPrix(prix, { prixPro = '', cleSolo = CLE_PRIX_SOLO } = {})
   if ((pro && (id === pro || cle === pro)) || cle === CLE_PRIX_PRO || cle === CLE_PRIX_PRO_ANNUEL || ANCIENNES_CLES_PRO.includes(cle)) return PLAN_PRO;
   if ((cleSolo && cle === cleSolo) || cle === CLE_PRIX_SOLO || cle === CLE_PRIX_SOLO_ANNUEL || ANCIENNES_CLES_SOLO.includes(cle)) return PLAN_SOLO;
   if (cle === CLE_PRIX_EXTENSION || cle === CLE_PRIX_EXTENSION_ANNUEL) return PLAN_EXTENSION;
+  if (cle === CLE_PRIX_ILLIMITE || cle === CLE_PRIX_ILLIMITE_ANNUEL) return PLAN_ILLIMITE;
   return null;
 }
 
@@ -173,6 +211,8 @@ export function planDeLAbonnement(sub, opts = {}) {
   // Solo souscrit sous des CGV qui promettaient autre chose : jamais bridé.
   if (plan === PLAN_SOLO && !(String(m.cgv_version || '') >= CGV_PLANS_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }
   if (plan === PLAN_EXTENSION && !(String(m.cgv_version || '') >= CGV_EXTENSION_DEPUIS)) { plan = null; raison = 'cgv-anterieures'; }
+  // (22 déc.) Un `pro` souscrit sous les CGV d'avant la grille (« toutes les plateformes ») : jamais bridé ⇒ `illimite`.
+  if (plan === PLAN_PRO && !(String(m.cgv_version || '') >= CGV_GRILLE_DEPUIS)) { plan = PLAN_ILLIMITE; raison = 'cgv-anterieures-grille'; }
   const brut = String(m[META_PLATEFORME] || '').trim();
   const plateforme = plateformeValide(brut) ? brut : null;
   const plateformeLe = plateforme && Number.isFinite(Date.parse(m[META_PLATEFORME + '_le'] || '')) ? String(m[META_PLATEFORME + '_le']) : null;
@@ -185,17 +225,19 @@ export function planDeLAbonnement(sub, opts = {}) {
 // QUE pour un plan SÛR qui borne les plateformes, hors propriétaire : Une plateforme avec sa plateforme CHOISIE,
 // Extension et Gratuit (Vinted, `PLATEFORMES_EXTENSION[0]`).
 const LIBRE = Object.freeze({ plan: null, plateforme: null, bride: false });
-const PLANS = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION, PLAN_SOLO, PLAN_PRO]);
+const PLANS = Object.freeze([PLAN_GRATUIT, PLAN_EXTENSION, PLAN_SOLO, PLAN_PRO, PLAN_ILLIMITE]);
 export const planValide = (p) => PLANS.includes(p);
 export function regleVentes(x) {
   if (!x || typeof x !== 'object') return LIBRE;
-  if (x.proprietaire === true) return Object.freeze({ plan: PLAN_PRO, plateforme: null, bride: false });
+  if (x.proprietaire === true) return Object.freeze({ plan: PLAN_ILLIMITE, plateforme: null, bride: false });
   const plan = planValide(x.plan) ? x.plan : null;
-  if (plan === PLAN_EXTENSION) return Object.freeze({ plan, plateforme: PLATEFORMES_EXTENSION[0], bride: true });
   if (plan === PLAN_GRATUIT) return Object.freeze({ plan, plateforme: PLATEFORMES_GRATUIT[0], bride: true });
   const ps = x.plateformeSolo;
   const cvs = x.comptesVendeurs && typeof x.comptesVendeurs === 'object' ? x.comptesVendeurs : null;
   const brut = ps && typeof ps === 'object' ? ps.id : (ps != null ? ps : (cvs ? cvs.plateforme : null));
+  // (22 déc.) Extension : SA plateforme choisie (Vinted ou eBay), Vinted sans choix.
+  // (22 déc., grille) 20 € (`pro`) : pareil — UNE plateforme choisie, Vinted sans choix.
+  if (plan === PLAN_EXTENSION || plan === PLAN_PRO) return Object.freeze({ plan, plateforme: plateformeExtension(brut), bride: true });
   const p = plateformeValide(brut) ? String(brut) : null;
   const bride = plan === PLAN_SOLO && !!p;
   return Object.freeze({ plan, plateforme: bride ? p : null, bride });
@@ -274,17 +316,57 @@ export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
 // le message d'acceptation et le réglage lui-même. Extension et au-dessus : sans limite ; Gratuit (21 déc.) : sous le
 // quota `offre` (2 par jour). Côté geste, c'est la sorte `offre` de `decisionGeste` (une offre acceptée par le moteur).
 // `reglagesAutomatismes` : l'écran Automatismes reste lisible et modifiable (route `automatismes`, api/_lib/automatismes.js).
-// (21 déc., décision finale) `comptesVinted` (1 · 5 · null = sans limite), `kops` (Tout VRM seul), `crm` (ni Gratuit ni
-// Extension) et `app` viennent de `LIMITES_OFFRES` (plan-offres.js). L'Extension passe à `app: 'essentiel'` : ses ventes,
-// ses achats et ses colis à envoyer, en LECTURE (la base n'écrit rien à son nom, 063 §5), le reste flouté.
-// Plan `null` (pas su, abonnement d'avant, paiements pas encore ouverts) ⇒ tout, comme avant. Un ancien `solo` : tout sauf
-// Kops (Kops n'est que dans Tout VRM).
+// (22 déc., Julien — « gratuits légers ») Des droits de plus, lus par le serveur (route `lignes-geste`, cron), l'app et
+// l'extension, jamais recalculés ailleurs :
+//   · `ia` : l'IA (celle de Chrome comme une IA en ligne) — LA porte unique est `iaPermise(plan)` ci-dessous ;
+//   · `historique` : ventes passées, achats, transactions anciennes rangés. Gratuit : non (ses annonces ACTUELLES seules) ;
+//   · `captureFond` : une lecture en tâche de fond est rangée. Gratuit : non — une lecture ponctuelle à l'ouverture de
+//     l'app ou du panneau (`api/_lib/gratuits-legers.js`, fenêtre ouverte par le serveur) ;
+//   · `totaux` : sommes, totaux, compta, stock, fiche acheteurs. Gratuit et Extension (10 €) : non ;
+//   · `effacementInactif` : données effacées après 3 mois sans utilisation (Gratuit jamais payé seulement ; tâche ÉTEINTE
+//     tant que Julien ne l'a pas allumée, api/_lib/gratuits-legers.js).
+// (22 déc., NOUVELLE GRILLE) CE QUE CHAQUE FONCTION DEMANDE AU MINIMUM — la table unique. Rang : gratuit 0 · extension
+// (10 €) 1 · pro (20 €) et solo (ancien 15 €, rien ne lui est retiré) 2 · illimite (25 €) 3. Julien a tranché le 22 déc. :
+// tout VRM dès 20 € pour UNE plateforme ; deux plateformes ou plus ⇒ 25 €. Changer d'avis = changer UNE ligne.
+export const RANG_OFFRE = Object.freeze({ gratuit: 0, extension: 1, solo: 2, pro: 2, illimite: 3 });
+// (22 déc. soir) 9,99 € = tout VRM SANS IA sur sa plateforme : stock, compta, achats reliés, N° VRM, filigrane dès `extension` ;
+// l'IA, le CRM (et Kops, `LIMITES_OFFRES`) dès 19,99 € ; plusieurs plateformes à 24,99 €.
+export const OFFRE_MINIMALE = Object.freeze({
+  ia: PLAN_PRO,                    // l'IA (celle de Chrome comme une IA en ligne) — JAMAIS à 10 €
+  crm: PLAN_PRO,                   // fiches acheteurs, relances
+  stock: PLAN_EXTENSION,
+  compta: PLAN_EXTENSION,                // compta, URSSAF, bénéfice, totaux, statistiques, export
+  achatsRelies: PLAN_EXTENSION,
+  numerosVrm: PLAN_EXTENSION,            // N° de rangement VRM
+  filigrane: PLAN_EXTENSION,
+  messagerieIaEbay: PLAN_PRO,      // l'IA dans la messagerie eBay
+  plusieursPlateformes: PLAN_ILLIMITE,   // Vinted ET eBay
+  leboncoin: PLAN_ILLIMITE,        // quand ils ouvriront
+  vestiaire: PLAN_ILLIMITE,
+});
+// La fonction est-elle ouverte à ce plan ? Plan `null` (pas su, paiements pas ouverts) ⇒ oui : « pas su » ne bride
+// jamais un abonné. Fonction inconnue ⇒ non (liste fermée).
+export function offreOuvre(plan, fonction) {
+  if (plan == null) return true;
+  const min = OFFRE_MINIMALE[String(fonction || '')];
+  if (!min) return false;
+  const r = RANG_OFFRE[plan];
+  return r != null && r >= RANG_OFFRE[min];
+}
+// (21 déc., décision finale) `comptesVinted` (1 · 5 · null = sans limite), `kops`, `crm`, `numerosVrm`, `achatsRelies`,
+// `filigrane` et `app` viennent de `LIMITES_OFFRES` (plan-offres.js). Plan `null` (pas su, abonnement d'avant, paiements pas
+// encore ouverts) ⇒ tout, comme avant. Un ancien `solo` : tout sauf Kops.
+// (22 déc., grille 10 / 20 / 25 €) 20 € (`pro`) = tout VRM sur UNE plateforme ; 25 € (`illimite`) = toutes ; les droits
+// « tout VRM » se lisent dans la table `OFFRE_MINIMALE` (offreOuvre).
+const limitesDe = (plan) => LIMITES_OFFRES[plan] || (plan === PLAN_SOLO || plan == null ? LIMITES_OFFRES.illimite : LIMITES_OFFRES.pro);
 export function droitsDuPlan(plan) {
-  const L = plan === PLAN_GRATUIT ? LIMITES_OFFRES.gratuit : plan === PLAN_EXTENSION ? LIMITES_OFFRES.extension : LIMITES_OFFRES.pro;
+  const L = limitesDe(plan);
   const commun = { comptesVinted: L.comptesVinted, kops: plan === PLAN_SOLO ? false : L.kops, crm: L.crm, numerosVrm: L.numerosVrm, achatsRelies: L.achatsRelies, filigrane: L.filigrane };
-  if (plan === PLAN_GRATUIT) return Object.freeze({ ...commun, app: L.app, compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT });
-  if (plan === PLAN_EXTENSION) return Object.freeze({ ...commun, app: L.app, compta: false, export: false, statistiques: false, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: PLATEFORMES_EXTENSION });
-  return Object.freeze({ ...commun, app: 'complete', compta: true, export: true, statistiques: true, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null, plateformes: null });
+  if (plan === PLAN_GRATUIT) return Object.freeze({ ...commun, app: L.app, compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT, ia: false, historique: false, captureFond: false, totaux: false, effacementInactif: true });
+  const tout = offreOuvre(plan, 'compta');
+  const unePf = PLANS_UNE_PLATEFORME.includes(plan);
+  return Object.freeze({ ...commun, app: tout ? 'complete' : L.app, compta: tout, export: tout, statistiques: tout, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null,
+    plateformes: unePf ? PLATEFORMES_EXTENSION : null, ia: offreOuvre(plan, 'ia'), historique: true, captureFond: true, totaux: tout, effacementInactif: false });
 }
 // (21 déc.) LE COMPTE VINTED d'un geste est-il dans l'offre ? `rang` : sa place parmi les comptes Vinted que le serveur a
 // vus pour ce compte VRM (1 = le premier ; migration 064 `vrm_compte_offre_prendre`), `-1` = plus de place, `null` = pas su.
@@ -296,6 +378,14 @@ export function decisionCompte(plan, rang) {
   if (rang < 1) return 'comptes';
   return rang <= max ? 'ok' : 'comptes';
 }
+
+// (22 déc., Julien : « l'offre à 10 € n'a AUCUNE IA, ni en ligne ni celle de Chrome ; l'IA est réservée à partir de
+// 20 € ») LA PORTE DE L'IA — la SEULE, lue dans `OFFRE_MINIMALE.ia`. L'app (src/iaNavigateur.js `apiModele`), le serveur
+// (toute IA en ligne) et l'extension la suivent. Gratuit et 10 € : non ; 20 €, 25 €, ancien 15 €, propriétaire : oui ;
+// plan `null` : oui. Sans IA, chaque fonction garde ses RÈGLES (catalogue, champs) : seule l'aide de l'IA se tait.
+// La traduction intégrée au navigateur (API Translator) n'est pas une IA qui rédige : elle reste.
+export const PLANS_SANS_IA = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'ia')));
+export const iaPermise = (plan) => offreOuvre(plan, 'ia');
 
 // LA PÉRIODE d'un quota, en heure de Paris : `D2026-12-21` (le jour), `M2026-12` (mois civil) ou `S2026-12-14`
 // (le lundi de la semaine).
@@ -337,11 +427,13 @@ export function decisionGeste(regle, site, sorte, { cle = null, verifier = false
   // (21 déc.) Kops : Tout VRM seul. Plan `null` (paiements pas ouverts, abonnement d'avant) ⇒ comme avant, permis.
   // (21 déc. soir) « Cette plateforme est-elle dans mon offre ? » (l'extension, avant de capter une page Leboncoin,
   // Vestiaire ou eBay) : la même règle, sans quota.
-  if (sorte === 'plateforme') return plateformeDansOffre(r.plan, p) ? Object.freeze({ ok: true, quota: null, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
+  if (sorte === 'plateforme') return plateformeDansOffre(r, p) ? Object.freeze({ ok: true, quota: null, raison: null }) : Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
   if (sorte === 'filigrane') return r.plan && droitsDuPlan(r.plan).filigrane !== true ? Object.freeze({ ok: false, quota: null, raison: 'filigrane' }) : Object.freeze({ ok: true, quota: null, raison: null });
   if (sorte === 'kops') return r.plan && droitsDuPlan(r.plan).kops !== true ? Object.freeze({ ok: false, quota: null, raison: 'kops' }) : Object.freeze({ ok: true, quota: null, raison: null });
   if (r.plan === PLAN_GRATUIT || r.plan === PLAN_EXTENSION) {
-    if (!plateformeDansOffre(r.plan, p)) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
+    // (22 déc.) La plateforme du geste doit être dans SON offre — 10 € et 20 € : SA plateforme choisie (Vinted sans choix).
+    // (22 déc. soir) 9,99 € comme 19,99 € : le BORDEREAU d'une vente faite ailleurs reste permis (obligation d'envoi).
+    if (!plateformeDansOffre(r, p) && !(r.plan === PLAN_EXTENSION && sorte === 'bordereau')) return Object.freeze({ ok: false, quota: null, raison: 'plateforme' });
     if (r.plan === PLAN_EXTENSION) return Object.freeze({ ok: true, quota: null, raison: null });
     if (sorte === 'bordereau') return Object.freeze({ ok: true, quota: null, raison: null });
     // Une offre acceptée seule : sous le quota `offre` (2 par jour) ; les autres automatismes (baisse, republication
@@ -367,7 +459,7 @@ export function decisionGeste(regle, site, sorte, { cle = null, verifier = false
 //    et ses quotas ne s'appliquent qu'une fois l'abonnement obligatoire. Pas su ⇒ `false` (on ne bride pas sur un hoquet).
 const STATUTS_VIVANTS = Object.freeze(['active', 'trialing', 'past_due']);
 export function planEffectif({ proprietaire = false, obligatoire = false, statut, planAbonnement = null, essai = null, maintenant = Date.now() } = {}) {
-  if (proprietaire === true) return PLAN_PRO;
+  if (proprietaire === true) return PLAN_ILLIMITE;
   if (statut === undefined) return null;
   if (STATUTS_VIVANTS.includes(String(statut || ''))) return planValide(planAbonnement) && planAbonnement !== PLAN_GRATUIT ? planAbonnement : null;
   if (essaiEnCours(essai, maintenant)) return essai.plan;
@@ -377,8 +469,9 @@ export function planEffectif({ proprietaire = false, obligatoire = false, statut
 // L'ESSAI SANS CARTE (Julien, 20 déc. : « on garde les 3 jours gratuits pour les 15 et 20 euros, sans engagement et
 // sans carte bancaire ») : sur Une plateforme et Toutes les plateformes seulement ; à la fin, retour seul au Gratuit,
 // rien n'est prélevé. Début et fin rangés par le serveur (table `essais_sans_carte`, migration 063).
-// (21 déc., décision finale) Plus d'offre à 15 € : l'essai sans carte n'existe que pour Tout VRM (20 €).
-export const PLANS_ESSAI = Object.freeze([PLAN_PRO]);
+// (21 déc.) Plus d'offre à 15 €. (22 déc., 17 h 53, décision de Julien) L'essai sans carte couvre TOUTES les offres
+// payantes : 10, 20 et 25 € — un seul par compte, toutes offres confondues (routeEssaiSansCarte, api/_lib/offres-serveur.js).
+export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);
 export function essaiEnCours(essai, maintenant = Date.now()) {
   if (!essai || typeof essai !== 'object' || !PLANS_ESSAI.includes(essai.plan)) return false;
   const d = Date.parse(essai.debut || ''), f = Date.parse(essai.fin || '');
@@ -396,4 +489,25 @@ export function apresCoupure(dateMs, finIso) {
   const t = Number(dateMs);
   if (!Number.isFinite(t) || t <= 0) return true;
   return t > f;
+}
+
+// (22 déc.) L'OFFRE EXTENSION SUR eBAY : tout par le serveur (API eBay), sans extension, sans IA. Les actions de la route
+// eBay (api/ebay.js) permises à un abonné Extension qui a choisi eBay : se connecter, CAPTER ses annonces, les REMETTRE
+// en vente, faire une OFFRE aux personnes qui suivent l'annonce (le geste officiel d'eBay, `send_offer_to_interested_buyers` ;
+// on n'écrit jamais librement à ceux qui suivent), et leurs automatismes — en illimité. Tout le reste (messagerie, CRM,
+// compta, promotions…) est pour Tout VRM. Liste FERMÉE : une action absente est refusée.
+export const ACTIONS_EBAY_EXTENSION = Object.freeze(['authurl', 'apptoken', 'status', 'deconnecter', 'chercher', 'alertes', 'vendudirect',
+  'sync', 'relire', 'limites', 'parametres', 'categories', 'quantiteslire', 'photosannonce',
+  'relancer', 'relanceverif', 'recreer', 'dormantes', 'rupture', 'retirer', 'remettreretrait',
+  'offreinfo', 'offre', 'autolire', 'autoregler', 'autolancer']);
+// La décision, pure : `regle` = celle du serveur (`regleVentes`), `action` = celle de la route. Rend `{ ok, raison }` :
+// 'plateforme' (son offre à 10 € est sur une autre plateforme) · 'plan' (action réservée à Tout VRM) · null.
+export function decisionEbayPlan(regle, action) {
+  const r = regle && typeof regle === 'object' ? regle : LIBRE;
+  if (r.plan === PLAN_GRATUIT) return Object.freeze({ ok: false, raison: 'plateforme' });
+  // 10 € et 20 € : eBay doit être SA plateforme choisie (`plateformeDansOffre`, la règle commune).
+  if (PLANS_UNE_PLATEFORME.includes(r.plan) && (!plateformeDansOffre(r, 'ebay') || r.plateforme !== 'ebay')) return Object.freeze({ ok: false, raison: 'plateforme' });
+  // (22 déc. soir) 9,99 € = tout VRM sans IA : toutes les actions eBay de SA plateforme ; le CRM (`crm*`) garde sa porte
+  // (`droitsDuPlan(plan).crm`, api/ebay.js). `ACTIONS_EBAY_EXTENSION` n'est plus une limite (gardée pour mémoire).
+  return Object.freeze({ ok: true, raison: null });
 }

@@ -49,7 +49,7 @@ export default {
   "lotsuivi.etat.pasSu": "Estado no leído",
   "lotsuivi.lecture": "Leyendo…",
   "lotsuivi.passu": "Ventas no leídas: no se cuenta nada.",
-  "lotsuivi.pourquoi": "El precio del lote nunca se reparte por artículo. VRM suma el dinero recibido por los artículos vendidos del lote (cobrado, al importe leído por la regla de cada sitio) y lo compara con el precio pagado. Una venta de varios artículos cuenta una vez. Un artículo ocupa una casilla solo si está vinculado a esta compra: por la misma foto que la compra o por tu toque.",
+  "lotsuivi.pourquoi": "El precio del lote nunca se reparte por artículo. VRM suma el dinero recibido por los artículos vendidos del lote (recibido, al importe leído por la regla de cada sitio) y lo compara con el precio pagado. Una venta de varios artículos cuenta una vez. Un artículo ocupa una casilla solo si está vinculado a esta compra: por la misma foto que la compra o por tu toque.",
   "lotsuivi.pourquoiBenefice": "El beneficio aparece cuando cada casilla está vendida y cada importe es conocido.",
   "lotsuivi.fiche.prixAchat": "Precio de compra",
   "lotsuivi.fiche.compte": "contado en el lote",

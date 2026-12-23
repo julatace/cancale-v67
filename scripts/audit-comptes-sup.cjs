@@ -24,7 +24,7 @@ const MUTS = {
   constante: ['api/_lib/plan-offres.js', 'export const PRIX_PRO_CENTIMES = 2000;', 'export const PRIX_PRO_CENTIMES = 2000;\nexport const PRIX_COMPTE_SUP_CENTIMES = 300;'],
   route: ['api/compte.js', "if (corps && (corps.action === 'ajouter-sup' || corps.action === 'retirer-sup')) return repondre(res, 410,", "if (false) return repondre(res, 410,"],
   ancienArticle: ['api/compte.js', ".filter((x) => !(x && (x.price || x.plan) && String((x.price || x.plan).lookup_key || '') === 'vrm_compte_sup'))", ''],
-  cgv: ['public/legal/cgv.html', '<p><b>Offre Toutes les plateformes : 20,00 € par mois.</b>', '<p><b>Compte vendeur de plus : 3,00 € par mois.</b></p><p><b>Offre Toutes les plateformes : 20,00 € par mois.</b>'],
+  cgv: ['public/legal/cgv.html', '<p><b>Offre à 24,99 € par mois : toutes les plateformes, tout VRM.</b>', '<p><b>Compte vendeur de plus : 3,00 € par mois.</b></p><p><b>Offre à 24,99 € par mois : toutes les plateformes, tout VRM.</b>'],
 };
 const ARG = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
 if (process.argv.includes('--prouve')) {
@@ -123,7 +123,7 @@ if (ARG) {
   const fautifs = ecran.filter(([, t]) => /compte(s)? (Vinted )?de plus|ajouter-sup|retirer-sup|COMPTE_SUP|\bcomptesSup\b|prixCompteSup/.test(t)).map(([f]) => f);
   dit(fautifs.length === 0, 'l’écran d’abonnement, l’accueil et les tarifs ne vendent plus de compte de plus', fautifs.join(', '));
   const cgv = lire('public/legal/cgv.html').replace(/<[^>]+>/g, ' ');
-  dit(!/Compte vendeur de plus|par compte (Vinted )?(vendeur )?de plus/i.test(cgv) && /Offre Extension : 10,00 € par mois/.test(cgv) && /Offre Tout VRM : 20,00 € par mois/.test(cgv) && !/Offre Une plateforme : 15,00/.test(cgv), 'les CGV (21 déc.) disent Extension 10,00 € et Tout VRM 20,00 €, sans supplément par compte');
+  dit(!/Compte vendeur de plus|par compte (Vinted )?(vendeur )?de plus/i.test(cgv) && /Offre à 9,99 € par mois/.test(cgv) && /Offre à 19,99 € par mois/.test(cgv) && /Offre à 24,99 € par mois/.test(cgv) && !/Offre Une plateforme : 15,00/.test(cgv), 'les CGV (22 déc.) disent 9,99 €, 19,99 € et 24,99 €, sans supplément par compte');
   const aide = fs.existsSync(path.join(RACINE, 'public', 'aide')) ? fs.readdirSync(path.join(RACINE, 'public', 'aide')).filter((f) => f.endsWith('.html')).filter((f) => /compte(s)? (Vinted )?de plus/i.test(lire('public/aide/' + f))) : [];
   dit(aide.length === 0, 'l’aide en ligne n’en parle plus', aide.join(', '));
 

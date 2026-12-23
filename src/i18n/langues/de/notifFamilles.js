@@ -53,5 +53,8 @@ export default {
   "notifFam.court.pannes": "Vinted blockiert die Erweiterung: du weißt es.",
   "notifFam.court.capteVentes": "Sobald die Erweiterung den Verkauf sieht.",
   "notifFam.court.essouffle": "Höchstens einmal am Tag.",
-  "notifFam.court.baisse": "Eine pro Anzeige und Zeitraum."
+  "notifFam.court.baisse": "Eine pro Anzeige und Zeitraum.",
+  "notifFam.titre.parrainage": "Empfehlungen",
+  "notifFam.quoi.parrainage": "Ein Geworbener hat bezahlt (einmal pro Rechnung), eine Einnahme wird verfügbar, ein Geworbener wechselt zu einem höheren Angebot. Nie eine E-Mail.",
+  "notifFam.court.parrainage": "Dein Geworbener hat bezahlt: dein Topf wächst.",
 };

@@ -21,6 +21,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 
 import './_lib/sans-bruit.js';
+import { SELECT_PROFILS } from '../src/lectureProfils.js';   // (22 déc.) précompte : les comptes Vinted PRO (type LU)
 import crypto from 'node:crypto';
 import { commandesStatutFr } from '../src/statutVinted.js';   // (11 déc., urgence ventes) statut Vinted dans n'importe quelle langue
 import { sendPushToAll, pushCategorieActive, prefsDuVendeur, vidangerResume, instantNotif, instantCalme, langueDuVendeur } from './_lib/push.js';
@@ -85,12 +86,14 @@ import { accesVendeur } from './_lib/abonnement.js';
 import { relectureRetraits } from './widget.js';   // (7 déc., fix-mails-bilan-masse) la photo « à retirer » relue comme le widget
 import { passageRelances, configurationRelances, adresseDuCompte } from './_lib/relances-essai.js';
 import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';
+import { passageDisponibles as passageParrainsDisponibles } from './_lib/parrainage-gains.js';   // (22 déc.) « Gain disponible » au parrain, une fois par facture
 // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (essai J-3/J-1, essai fini, impayé, carte) et « Ta semaine ».
 import { passageCycle } from './_lib/cycle-mails.js';
 import { passageInscrits } from './_lib/inscrits-mails.js';
 import { semaineVendeur, calculerSemaine, ID_CHOIX as ID_CHOIX_SEMAINE_MAIL, ID_ENVOIS as ID_ENVOIS_SEMAINE_MAIL } from './_lib/bilan-semaine-mail.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
 import { passageClientsPartis } from './_lib/clients-partis.js';
 import { passageSuppressionsPrevues } from './_lib/suppression-differee.js';   // (13 nov., lot 51) « Supprimer mon compte » : 30 jours de grâce
+import { passageEffacementGratuits } from './_lib/effacement-gratuits.js';   // (22 déc.) Gratuits inactifs 3 mois : ÉCRIT, ÉTEINT (réglage `effacement_gratuits`)
 // (8 nov.) Le bilan du mois par e-mail, pour qui l'a ACTIVÉ (api/_lib/bilan-mois.js).
 import { bilanMoisVendeur, partBilan, prendrePartBilan, rendrePartBilan, ID_CHOIX as ID_CHOIX_BILAN_MOIS, ID_ENVOIS as ID_ENVOIS_BILAN_MOIS, MAIN_RESUME as MAIN_RESUME_MOIS } from './_lib/bilan-mois.js';
 // (15 nov., lot argent-plus) Le bilan de fin de mois en NOTIFICATION, et les seuils de l'année (80 % puis 100 %).
@@ -323,6 +326,27 @@ async function fetchPaginatedBrut(path) {
 // ── LE BILAN DE LA SEMAINE (api/_lib/bilan-semaine.js) ───────────────────────
 // Une ligne de la base, projetée sur les seules clés voulues (§4.4 : `main`
 // pèse ~200 Ko). Trois états : objet · `null` (absente) · `undefined` (pas su).
+// (22 déc., précompte URSSAF eBay) Le registre `ebay_comptes`, PROJETÉ (`comptes` seulement : pseudo, clé, type LU, site —
+// aucun jeton). Trois états : { comptes } · null (aucune ligne) · undefined (pas lu ⇒ un mois concerné part sans montant).
+async function lireRegistreComptesEbay() {
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/${scoped('app_data?id=eq.ebay_comptes&select=comptes:data->comptes')}`, { headers: HEADERS });
+    if (!r.ok) return undefined;
+    const rows = await r.json();
+    if (!Array.isArray(rows)) return undefined;
+    return rows[0] ? { comptes: Array.isArray(rows[0].comptes) ? rows[0].comptes : [] } : null;
+  } catch (_) { return undefined; }
+}
+// (22 déc., Vinted comme eBay) Les profils Vinted PROJETÉS (pro ou pas, src/lectureProfils.js `SELECT_PROFILS`) : le précompte
+// URSSAF ne couvre que les comptes PRO. Lecture ratée ⇒ undefined (types pas sus ⇒ « à vérifier », jamais deviné).
+async function lireProfilsVinted() {
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/${scoped('app_data?' + SELECT_PROFILS)}`, { headers: HEADERS });
+    if (!r.ok) return undefined;
+    const rows = await r.json();
+    return Array.isArray(rows) ? rows : undefined;
+  } catch (_) { return undefined; }
+}
 async function getRowProjete(id, cles) {
   try {
     const sel = cles.map((k) => `${k}:data->${k}`).join(',');
@@ -1021,6 +1045,8 @@ async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDon
     lirePub: async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; },
     // (22 nov., résumé du mois) Les colis à retirer publiés par l'app et les réglages URSSAF : `main` PROJETÉ (§4.4).
     lireMain: () => getRowProjete('main', MAIN_RESUME_MOIS),
+    lireComptesEbay: () => lireRegistreComptesEbay(),   // (22 déc.) précompte URSSAF : le type LU de chaque compte eBay
+    lireProfilsVinted: () => lireProfilsVinted(),   // (22 déc.) et de chaque compte Vinted
     relireRetraits: (m) => relectureRetraits(m),   // (7 déc.) la photo « à retirer » relue comme le widget
     // (7 déc.) Les colis à envoyer (la règle du widget et de Colis) : une preuve d'activité pour le garde-fou.
     colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n } : null; },
@@ -1282,7 +1308,7 @@ async function traiterVendeurApresRelecture() {
         const deja = await getRow('urssaf_reminder_dedup');
         if (deja === undefined) urssaf = 'mémo illisible — rien';
         else if ((deja || {}).mois !== mois && await pushCategorieActive('urssaf')) {
-          const n = notificationUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF) });
+          const n = notificationUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
           let res = { reserve: false, raison: '' };
           if (n.envoyer) {
             res = await reserverDedup('urssaf_reminder_dedup', (d) => !!d && d.mois === mois, (d) => ({ ...(d || {}), mois }));
@@ -1297,7 +1323,7 @@ async function traiterVendeurApresRelecture() {
         // carte « Déclarer » (où vit « Copier »). Une fois par échéance : son identité
         // (`veilleEcheance` dans le même mémo), réservée AVANT l'envoi. Famille
         // « Rappels » ; heures calmes ⇒ rangée dans la cloche, dite au réveil (`sendPushToAll`).
-        const n = rappelVeilleUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF) });
+        const n = rappelVeilleUrssaf({ today, main: await getRowProjete('main', MAIN_URSSAF), comptesEbay: await lireRegistreComptesEbay(), profilsVinted: await lireProfilsVinted() });
         if (!n.envoyer) urssaf = n.raison;
         else {
           const deja = await getRow('urssaf_reminder_dedup');
@@ -2510,6 +2536,10 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (globales && !soir && !reveil) { try { relances = await passageRelances({ jusqua: debutCron + RELANCES_JUSQUA_MS }); } catch (e) { relances = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (16 nov., lot abonnement-clair) Le rappel 3 jours avant chaque prélèvement (renouvellement, fin d'essai) :
     // date et montant LUS chez Stripe (api/_lib/rappel-prelevement.js) ; sans STRIPE_SECRET_KEY rien ne part (dit).
+    // (22 déc., Julien : « une cagnotte qui grossit ») Un gain de parrainage devenu disponible (14 jours après le paiement) :
+    // une notification au parrain, une fois par facture (api/_lib/parrainage-suivi.js), jamais d'e-mail.
+    let parrainsDisponibles = null;
+    if (globales && !soir && !reveil) { try { parrainsDisponibles = await passageParrainsDisponibles(); } catch (e) { parrainsDisponibles = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     let rappelsPrelevement = null;
     if (globales && !soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)), chiffres: chiffresEssai }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (api/_lib/cycle-mails.js) : essai J-3 résilié et
@@ -2564,6 +2594,10 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // relues une à une (une annulation gagne), la même fonction d'effacement, bornées par passage.
     let suppressionsPrevues = null;
     if (globales && !soir && !reveil) { try { suppressionsPrevues = await passageSuppressionsPrevues({ maintenant: debutCron }); } catch (e) { suppressionsPrevues = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (22 déc., « gratuits légers ») Les Gratuits sans utilisation depuis 3 mois : ÉTEINT tant que Julien n'a pas posé
+    // `vrm_reglages.effacement_gratuits` ('simulation' : compte seulement ; '1' : réel). Éteint ⇒ une seule lecture.
+    let effacementGratuits = null;
+    if (globales && !soir && !reveil) { try { effacementGratuits = await passageEffacementGratuits({ maintenant: debutCron }); } catch (e) { effacementGratuits = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     let clientsPartis = null;
     if (globales && !soir && !reveil) { try { clientsPartis = await passageClientsPartis({ maintenant: debutCron, jusqua: Date.now() + CLIENTS_PARTIS_MS }); } catch (e) { clientsPartis = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (11 nov., lot agent2-veille) Le contrôle de nuit de l'INSTALLATION (lecture seule) : e-mails en
@@ -2614,7 +2648,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (partPrise.part > 0 && compteurBilan.reste > 0) { try { await rendrePartDuPassage(partPrise, compteurBilan.reste); } catch (_) {} }
     res.status(echecs ? 500 : 200).json({ ok: !echecs, ...(bailEtat === 'pas-su' ? { bail: 'pas-su' } : {}), ...(soir ? { moment: 'soir', ...(horaire ? { passage: 'heure' } : {}) } : reveil ? { moment: 'reveil' } : {}), vendeurs: owners.length, echecs,
       lot: { traites: lot.traites, dejaFaits: lot.dejaFaits, restants: lot.restants, prioritaires: lot.prioritaires, budgetAtteint: lot.budgetAtteint, reportes: lot.reportes, curseur: lot.curseur },
-      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
+      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
   } catch (e) {
     // Une tâche planifiée qui répond 200 sur une panne n'apparaît nulle part :
     // le tableau de bord la compte réussie, et les rappels d'expédition

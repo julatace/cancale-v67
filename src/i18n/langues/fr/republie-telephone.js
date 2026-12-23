@@ -23,4 +23,10 @@ export default {
   "acc.numero.donne.apres": {"one": "{mot} · {numeros}", "other": "{mot} · {numeros}"},
   "acc.numero.demande.apres": {"one": "{n} N° enregistré", "other": "{n} N° enregistrés"},
   "acc.numero.reconnu.apres": "{mot} · republiée dans l’app Vinted, le carton ne change pas",
+  "rt.marque.titre": "Cette annonce est la N°{numero} republiée",
+  "rt.marque.detail": "Son filigrane est celui du N°{numero}",
+  "rt.marque.oui": "Remettre le N°{numero}",
+  "rt.marque.non": "Non, garder N°{actuel}",
+  "rt.marque.consequence": "Oui : elle reprend N°{numero}. Non : elle garde N°{actuel}.",
+  "rt.marque.nonFait": "Noté : il garde N°{actuel}",
 };

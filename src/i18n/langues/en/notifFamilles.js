@@ -53,5 +53,8 @@ export default {
   "notifFam.court.pannes": "Vinted blocks the extension: you know.",
   "notifFam.court.capteVentes": "As soon as the extension sees the sale.",
   "notifFam.court.essouffle": "At most once a day.",
-  "notifFam.court.baisse": "One per listing and per period."
+  "notifFam.court.baisse": "One per listing and per period.",
+  "notifFam.titre.parrainage": "Referrals",
+  "notifFam.quoi.parrainage": "A referral paid (once per invoice), an earning becomes available, a referral moves up a plan. Never an email.",
+  "notifFam.court.parrainage": "Your referral paid: your kitty grows.",
 };

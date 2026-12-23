@@ -41,18 +41,84 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., achats-plateformes) Julien : « pouvoir relier les achats de chaque plateforme […] avec les filtres et cetera, bien faits ».
+  { id: 'achats-filtres-tuiles', date: '2026-12-22', titre: 'Achats : filtres période, montant, relié', phrase: 'Un achat Leboncoin ou Vestiaire se relie d’un toucher.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-achats-filtres-ouvrir], [data-afa-ouvrir]' },
+  // (22 déc., filigrane-reconnu) Julien : « elle a attribué d'office un nouveau numéro » — l'attente tient tant que l'extension ne
+  // sait pas lire la marque ; une marque lue après un N° neuf ⇒ « Cette annonce est la N° X republiée », son toucher décide.
+  { id: 'filigrane-lu-apres', date: '2026-12-22', titre: 'Republiée reconnue, même lue en retard', phrase: 'VRM propose de remettre son N°, tu décides.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (22 déc., stats-automatismes) Julien : « le taux de republication, les messages aux favoris, etc. » — src/statsAutomatismes.js.
+  { id: 'mes-automatismes', date: '2026-12-22', titre: 'Mes automatismes : ce qu’ils rapportent', phrase: 'Republication, favoris, offres, baisses : 7, 30 ou 90 jours.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-svd-entree]' },
+  // (22 déc., ia-cinq-idees) Julien : « mets tout le temps le plus petit » — un réglage posé une fois, aucune question par annonce.
+  { id: 'format-colis-petit', date: '2026-12-22', titre: 'Format de colis : le plus petit qui convient', phrase: 'Un réglage, posé une fois ; ton choix reste.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-reglage-format-colis]' },
+  // (22 déc., ia-cinq-idees) Vendu sur un compte Vinted ⇒ masqué sur ses autres comptes Vinted (même photo, jamais le titre).
+  { id: 'vendu-autres-comptes', date: '2026-12-22', titre: 'Vendu : masqué sur tes autres comptes Vinted', phrase: 'Seulement si c’est le même article prouvé.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (22 déc., ia-cinq-idees) ⚠️ Les quatre lignes suivantes vont avec LEUR branchement (passation 2026-12-22-ia-cinq-idees.md).
+  { id: 'verifier-avant-publier', date: '2026-12-22', titre: 'Annonce vérifiée avant de publier', phrase: 'Mots à risque, autre marque, coordonnées : corrigés d’un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'relancer-annonces', date: '2026-12-22', titre: 'Le robot relance les annonces sans favori', phrase: 'Titre et mots-clés plus clairs, validés d’un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'publie-deux-fois', date: '2026-12-22', titre: 'Article en ligne deux fois : dit', phrase: 'Même photo ou même marque VRM, jamais le titre.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'lot-favoris-robot', date: '2026-12-22', titre: 'Le robot propose un lot', phrase: 'Jamais sous la somme de tes prix minimum.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (22 déc., ia-trois-idees) Julien a validé trois conseils (règles + IA de Chrome, jamais l'IA en ligne) : acheteurs louches,
+  // meilleur moment pour republier, meilleure photo en premier.
+  { id: 'ia-trois-conseils', date: '2026-12-22', titre: 'Acheteur louche, meilleur moment, meilleure photo', phrase: 'Trois conseils calculés sur ton appareil, tu décides.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia3-drapeau]' },
+  // (22 déc., lot achats-ia) Julien : « relier les achats, un peu d'IA, que ça me coûte le moins possible » — la date de retrait,
+  // les défauts, le prix classent ; à égalité, la photo départage (sur l'appareil, puis l'IA de Chrome si elle est prête). 0 €.
+  { id: 'relier-photo-departage', date: '2026-12-22', titre: 'Relier : la photo départage les achats', phrase: 'Date de retrait, défauts, photos proches ; ton toucher relie.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (22 déc., guides « la première fois ») Julien : un guide par geste, une seule fois, sur le vrai bouton (src/guides/).
+  { id: 'guides-premiere-fois', date: '2026-12-22', titre: 'Un guide, la première fois', phrase: 'Sur le vrai bouton, une seule fois. « Revoir » dans Paramètres.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-guides-revoir]' },
+  // (22 déc., parcours-inconnu) La première demi-heure refaite comme un inconnu : chaque offre a son bouton, l'IA dite une fois.
+  { id: 'parcours-inconnu', date: '2026-12-22', titre: 'Premiers pas plus clairs', phrase: 'Chaque offre a son bouton ; l’IA dit où elle marche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (22 déc., grille) Julien : 10 € une plateforme sans IA, 20 € une plateforme avec tout VRM, 25 € Vinted et eBay.
+  { id: 'offres-10-20-25', date: '2026-12-22', titre: 'Nouvelles offres : 9,99, 19,99 ou 24,99 €', phrase: 'À 9,99 €, tout VRM sans IA. Essai de 3 jours.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offre="illimite"]' },
+  // (22 déc.) Julien : « sur eBay, les prélèvements à la source à partir de janvier, pour l'URSSAF ; pour les comptes pro ».
+  { id: 'urssaf-precompte-ebay', date: '2026-12-22', titre: 'URSSAF : déjà payé par tes plateformes', phrase: 'Comptes pro eBay et Vinted : déjà payé, reste à déclarer.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['ebay', 'vinted'] },
+  // (22 déc.) Le badge « Pro » sur l'avatar et les comptes pro reliés à son entreprise (src/vu/MomentPro.jsx).
+  { id: 'comptes-pro-relies', date: '2026-12-22', titre: 'Comptes pro reliés à ton entreprise', phrase: 'Un toucher relie chaque compte pro.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['vinted', 'ebay'] },
+  // (22 déc., international-22dec) src/pays.js, src/PaysVendeur.jsx — le pays à l'inscription et dans Paramètres.
+  { id: 'pays-vendeur', date: '2026-12-22', titre: 'Ton pays : tes chiffres, sans URSSAF ailleurs', phrase: 'Paramètres → Pays ; tes numéros d’entreprise du pays.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-pays]' },
+  // (22 déc., retraits-cartes) Julien : « <la ville> c'est la ville, donc ça doit mettre la ville et le point relais » ; « Disponible jusq… »
+  // coupé. En-tête « Ville · Commerce », le commerce lu chez le transporteur du même n°, « Jusqu'au ven. 26 » avec l'anneau.
+  // (22 déc., Julien) Leboncoin, Vestiaire Collective et eBay « Bientôt » pour les clients : la marque, le mot, aucun geste.
+  { id: 'plateformes-bientot', date: '2026-12-22', titre: 'Leboncoin, Vestiaire et eBay arrivent bientôt', phrase: 'Pour l’instant, VRM sert Vinted.', tab: 'messites', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'retraits-ville-commerce', date: '2026-12-22', titre: 'À retirer : la ville et le commerce', phrase: 'Et « Jusqu’au ven. 26 », lisible en entier.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-ent]' },
+  // (22 déc., recherche-unique) La loupe (⌘K / Ctrl+K, la loupe du téléphone) trouve aussi les écrans et les réglages.
+  { id: 'recherche-reglages', date: '2026-12-22', titre: 'La recherche ouvre aussi les réglages', phrase: 'Tape « imprimante » ou « notifications » : ouvert.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'admin-statistiques', date: '2026-12-22', titre: 'Statistiques : dix onglets, coûts et simulateur', phrase: 'Utilisateurs, ventes, entonnoir, place, retours.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
+  { id: 'question-semaine', date: '2026-12-22', titre: 'Une question après ta première semaine', phrase: 'Ce qui t’aide, ce qui te gêne ; une fois.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (22 déc., admin-visible) Julien : « plutôt dans les 3 petits points pour moi » — l'Administration en tête des Outils du Menu.
+  { id: 'administration-menu', date: '2026-12-22', titre: 'Administration dans le menu ⋯', phrase: 'Pilotage, usage, technique et paiements, en onglets.', tab: 'menu', pour: 'proprietaire', mode: 'tous', sites: ['tous'], cible: '[data-admin-menu]' },
+  // (22 déc., lancement-secours) Vinted bloque ou casse l'extension : une pastille, une phrase, lecture claire (src/secours/).
+  { id: 'mode-secours', date: '2026-12-22', titre: 'Mode secours si Vinted bloque', phrase: 'Une phrase dit quoi faire ; tout reste lisible.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (22 déc., bilan-vacances) « Mon mois avec VRM » : temps gagné (estimation prudente), ventes, dont favoris — partageable sans pseudo.
+  { id: 'mon-mois-partage', date: '2026-12-22', titre: 'Partage ton mois avec VRM', phrase: 'Temps gagné, ventes, favoris : une image, sans pseudo.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (22 déc., bilan-vacances) Mode vacances « tout en pause » : un interrupteur, une ligne sur chaque écran, reprendre en un toucher.
+  { id: 'tout-en-pause', date: '2026-12-22', titre: 'Vacances : tout VRM en pause', phrase: 'Un toucher pour arrêter, un toucher pour reprendre.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., hors-ligne-22dec) Conversation B : sans réseau, chaque écran de lecture reste, le badge dit l'heure des données.
   { id: 'hors-ligne-heure', date: '2026-12-22', titre: 'Hors ligne : l’heure de tes données', phrase: 'Le badge dit de quand datent tes chiffres.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (22 déc., parrainage-julien) Julien : « le parrain doit aussi avoir des statistiques… une notification quand son filleul
+  // paye… suivre l'évolution » : cagnotte, courbe, prochains gains estimés, offres des filleuls, notifications (sans e-mail).
+  { id: 'parrainage-stats', date: '2026-12-22', titre: 'Parrainage : ta cagnotte et tes prochains gains', phrase: 'Une notification quand ton filleul paie, sa courbe, ses offres.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-parrainage-courbe]' },
+  // (22 déc., parrainage-julien) Julien : « à la création du compte, il faut mettre un code de parrainage » ; plus d'IBAN,
+  // « Retirer mes gains » dès 50 € ; « Payé » jamais deux fois (docs : historique-compta-urssaf-abonnement.md).
+  { id: 'parrainage-code-retrait', date: '2026-12-22', titre: 'Parrainage : code à l’inscription, gains retirés', phrase: 'Dès 50 €, « Retirer mes gains » : on te contacte.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-parrainage-choix]' },
+  // (22 déc., stock-rapide) « Stock refait : rapide même avec 1000 articles » — modèle calculé une fois, étagère dessinée près de l'écran.
+  { id: 'stock-rapide', date: '2026-12-22', titre: 'Stock rapide, même avec 5 000 articles', phrase: 'Recherche instantanée, photos légères, défilement fluide.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (21 déc., scanner-introuvable) Julien (iPhone) : « Filigrane lu, article introuvable · Code k604622 » — l'article republié à la
+  // main, sans N° ou retiré est trouvé ; la lecture se voit (photo balayée, « Photo 2 sur 3 »).
   // (21 déc., publier-refonte) Julien : « créer une publication c'est de la merde », « pas guidé », « pas les catégories comme sur
   // Vinted », « pas fait par l'IA ». Publier en 4 étapes, la vraie catégorie Vinted, chaque site suivi en direct jusqu'à « en ligne » relue.
   // (21 déc., publier-serie) Julien, après la vidéo d'Optisell : « je vais pouvoir faire ça sur VRM ». Beaucoup de photos, un article
   // chacune, fond propre au choix, analyse, grille « prêt / à vérifier », « Tout publier » — tout sur son appareil, gratuit.
   // (22 déc., publication-programmee) Julien : « à intervalle de 1 à 2 minutes, toutes les annonces publiées » ; un jour, une plage.
+  // (22 déc., audit-legal) Les « six pièges » d'une app faite avec l'IA : âge à l'inscription, prix et renouvellement avant de payer.
+  { id: 'inscription-paiement-clairs', date: '2026-12-22', titre: 'Inscription et paiement plus clairs', phrase: 'Case 18 ans, prix et renouvellement avant de payer.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (22 déc., premier-resultat) Julien applique la règle d'une vidéo : « donner un premier résultat avant de demander quoi que ce soit ».
+  { id: 'premier-resultat', date: '2026-12-22', titre: 'Ton premier résultat, avant l’offre', phrase: 'Tes chiffres Vinted d’abord, l’offre ensuite.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'publication-programmee', date: '2026-12-22', titre: 'Publier en série à l’heure choisie', phrase: 'Un jour, une plage, un espacement : l’extension publie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
   // (22 déc., detecteur-vinted) « Vinted a changé ? » : en tête de l'Administration, propriétaire seul ; aucun e-mail.
   { id: 'vinted-a-change', date: '2026-12-22', titre: 'Administration : Vinted a changé ?', phrase: 'Un changement de Vinted, vu ici seulement.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   { id: 'ia-chrome-remplit', date: '2026-12-22', titre: 'L’IA de Chrome remplit tout', phrase: 'Catégorie, marque, taille : choisies dans les listes de Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
+  { id: 'arrivees-en-mouvement', date: '2026-12-22', titre: 'Les nouvelles lignes arrivent en douceur', phrase: 'Achats, Annonces, Ventes : ce qui arrive glisse à sa place.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vrm-nouveau]' },
   { id: 'achats-sans-confirmer-vieux', date: '2026-12-22', titre: 'Achats : plus de vieux « à confirmer »', phrase: 'Reçus il y a longtemps : sûrement finalisés.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av4-groupe="probables"]' },
   // (21 déc., premier lancement) Un nouveau n'est jamais perdu : compte, offre, extension, Vinted en direct ; et libérer une place.
   { id: 'places-liberer', date: '2026-12-21', titre: 'Libère la place d’un compte Vinted', phrase: 'Change de compte : la place resservira 7 jours plus tard.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-places]' },
@@ -80,7 +146,7 @@ export const NOUVEAUTES = Object.freeze([
   // (21 déc.) Julien : « chaque nouvelle chose captée … en surbrillance, tant qu'on voit pas »
   { id: 'bordereaux-nouveaux', date: '2026-12-21', titre: 'Bordereau capté : il arrive sous tes yeux', phrase: 'De l’e-mail à « À envoyer », en surbrillance.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-arrivee-id]' },
   // (21 déc., numeros-achats, refonte d'Achats) Julien : « Kops… ça vient exactement du même endroit », « il faut quand même voir ceux qui viennent de Kops ».
-  { id: 'achats-kops-une-liste', date: '2026-12-21', titre: 'Achats : Kops dans la liste Vinted', phrase: 'Marqués « via Kops », un filtre pour eux seuls.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-origine]' },
+  { id: 'achats-kops-une-liste', date: '2026-12-21', titre: 'Achats : Kops dans la liste Vinted', phrase: 'Marqués « via Kops », un filtre pour eux seuls.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fsc-site="kops"]' },
   // (21 déc., numeros-achats) Julien : « les nouveaux achats captés ne sont pas en surbrillance… sinon ça sert à rien ».
   { id: 'achats-nouveaux-surbrillance', date: '2026-12-21', titre: 'Achats : les nouveaux en surbrillance', phrase: 'Marqués « Nouveau » jusqu’à ce que tu les voies.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-av-nouveau="1"]' },
   // (21 déc., parametres-clairs) Julien : « dans les paramètres c'est assez brouillon, on comprend pas trop ». Dix groupes nommés

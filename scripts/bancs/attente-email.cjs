@@ -94,7 +94,7 @@ const attendrePhrase = (pg) => pg.waitForSelector('[data-auth-attente]', { timeo
 async function changerEmail(nav, taille) {
   console.log('── D. « Changer mon email » (Réglages → Mon compte) refusé');
   const st = { appels: [] }, ctx = await ctxDe(nav, taille); await brancher(ctx, st);
-  const pg = await ctx.newPage();
+  const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
   await pg.addInitScript((s) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_reglages_vue', 'compte'); } catch (_) {} }, SESSION);
   await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
   let o = pg.locator('[data-onglets-reglages] [data-vue="compte"]');
@@ -118,7 +118,7 @@ async function scenarios(nav, taille) {
   console.log('── A. Inscription refusée « after 57 seconds »');
   {
     const st = { appels: [] }, ctx = await ctxDe(nav, taille); await brancher(ctx, st);
-    const pg = await ctx.newPage();
+    const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
     await pg.clock.install();
     await pg.goto(`http://localhost:${PORT}/?inscription`, { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('input[type=password]', { timeout: 10000 });
@@ -146,7 +146,7 @@ async function scenarios(nav, taille) {
   console.log('── B. « Mot de passe oublié » refusé — « Se connecter » reste libre');
   {
     const st = { appels: [] }, ctx = await ctxDe(nav, taille); await brancher(ctx, st);
-    const pg = await ctx.newPage();
+    const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
     await pg.clock.install();
     await pg.goto(`http://localhost:${PORT}/?connexion`, { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('input[type=password]', { timeout: 10000 });
@@ -167,7 +167,7 @@ async function scenarios(nav, taille) {
   console.log('── C. Compte pas confirmé : « Renvoyer l\'email » refusé');
   {
     const st = { appels: [] }, ctx = await ctxDe(nav, taille); await brancher(ctx, st);
-    const pg = await ctx.newPage();
+    const pg = await ctx.newPage(); await require('./_case-majeur.cjs').cocherMajeur(pg);
     await pg.clock.install();
     await pg.goto(`http://localhost:${PORT}/?connexion`, { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('input[type=password]', { timeout: 10000 });

@@ -16,6 +16,7 @@ import { Pourquoi } from '../natif/Actions.jsx';
 import { AUTH, CLOISONNE, SUPABASE_URL, sbAuth, withOwner, load, save, appelEbay, corpsCompteEbay, useComptesAutresSites, lireBaseRelue, Icon } from '../App.jsx';
 import { agirMaintenant, envoyerGeste, usePeutAgir, useSuiviCommande } from '../agir/porte.js';
 import { modifierLigne } from '../ligneCas.js';
+import { InterrupteurVacances } from './PauseVacances.jsx';   // (22 déc., bilan-vacances) « Tout en pause » en un toucher
 import { nomCompteLie } from '../comptesLies.js';
 import { SELECT_PROFIL_VACANCES, SELECT_ETAT_VACANCES, etatVacances } from '../modeVacances.js';
 import { CLE_SEJOUR, LIGNE_LBC, LIENS_MAIN, MESSAGE_MAX, normaliserSejour, datesInvalides, jourLocal, phase, rappelRetour, nombreCoches,
@@ -249,6 +250,7 @@ export default function VacancesPartout({ comptes = [] }) {
 
   return (
     <div className="vrm-vacp" data-vacances-partout={P} data-vacp-rappel={rappel ? '1' : '0'} data-vacp-resume={`${R.fait}/${R.afaire}/${R.passu}`} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <InterrupteurVacances/>
       {P === 'brouillon' ? (<>
         <Groupe titre={tr('vacp.dates')} pied={probleme && B.au ? tr('vacp.date.' + probleme) : ''}>
           <div className="vrm-vacp-dates" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, padding: '12px 16px' }}>

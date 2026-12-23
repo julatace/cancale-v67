@@ -53,5 +53,8 @@ export default {
   "notifFam.court.pannes": "Vinted blocca l’estensione: lo sai.",
   "notifFam.court.capteVentes": "Appena l’estensione vede la vendita.",
   "notifFam.court.essouffle": "Al massimo una volta al giorno.",
-  "notifFam.court.baisse": "Una per annuncio e per periodo."
+  "notifFam.court.baisse": "Una per annuncio e per periodo.",
+  "notifFam.titre.parrainage": "Inviti",
+  "notifFam.quoi.parrainage": "Un invitato ha pagato (una volta per fattura), un guadagno è disponibile, un invitato passa a un’offerta superiore. Mai un’e-mail.",
+  "notifFam.court.parrainage": "Il tuo invitato ha pagato: il salvadanaio cresce.",
 };

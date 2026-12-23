@@ -82,6 +82,9 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
           aria-checked={k === i && !aucun ? 'true' : 'false'}
           tabIndex={k === i ? 0 : -1}
           onClick={() => choisir(k)}
+          // (22 déc., accessibilite-22dec) En attente, les libellés ne sont pas peints (`visibility: hidden`, natif.css) : ils sortent
+          // aussi de l'arbre d'accessibilité — le choix garde son NOM (axe « button-name », Messages au téléphone pendant la lecture).
+          aria-label={cache && typeof o.libelle === 'string' ? o.libelle : undefined}
           {...sansPresse(o.attrs)}
         >
           <span className="n-segmente-libelle" title={typeof o.libelle === 'string' ? o.libelle : undefined}>{o.libelle}</span>

@@ -36,5 +36,11 @@ export default {
   "pl.places.conf.ok": "Liberar",
   "pl.places.ok": "Plaza liberada. Libre para otra cuenta el {date}.",
   "pl.places.ko": "Nada ha cambiado: no se pudo liberar la plaza. Reinténtalo.",
-  "pl.places.aucune": "Esta cuenta ya no tiene plaza."
+  "pl.places.aucune": "Esta cuenta ya no tiene plaza.",
+  "iao.groupe": "La IA de VRM",
+  "iao.annonce": "Anuncio completo desde tus fotos",
+  "iao.reponses": "Respuestas automáticas a los compradores",
+  "iao.phrase": "Estas funciones van en ordenador, con Chrome. No en el móvil.",
+  "iao.lien": "Enviarme el enlace para el ordenador",
+  "iao.copie": "Enlace copiado: ábrelo en tu ordenador"
 };

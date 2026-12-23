@@ -48,7 +48,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { sbCle } from './cle.js';
 import { jourParis } from '../../src/mesuresTerrain.js';
-import { etatEmails } from './etat-public.js';
+import { etatEmails, regleEmails } from './etat-public.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 export const ID_STATUT = 'statut_sondes';
@@ -164,10 +164,12 @@ export async function sonder({ env = process.env, fetcher = fetchAvecDelai, push
     dernierEmail = e.reponse && e.ok && Array.isArray(e.json) ? (e.json[0] ? ms(e.json[0].at) : null) : undefined;
   }
   const silenceEmails = jugerSilence({ dernier: dernierEmail, hist: act.emails, maintenant });
-  const collecteur = baseLignes ? etatEmails({ secret: !!env.EMAIL_INBOUND_SECRET, lignes: baseLignes, maintenant }) : 'inconnu';
-  out.emails = !env.EMAIL_INBOUND_SECRET ? verdict('cle-absente')
-    : collecteur === 'panne' ? verdict('collecteur-arrete')
-    : silenceEmails.verdict;
+  // (22 déc.) Le dernier e-mail RANGÉ départage « un message refusé à chaque passage » (`reessai` : le
+  // collecteur passe, la réception range, ce message reste dans Gmail et sera rejoué — dit à côté, jamais un
+  // incident) de « le collecteur est arrêté » (aucun e-mail rangé depuis le dernier succès ⇒ incident).
+  const collecteur = baseLignes ? etatEmails({ secret: !!env.EMAIL_INBOUND_SECRET, lignes: baseLignes, maintenant, dernierRange: typeof dernierEmail === 'number' ? dernierEmail : undefined }) : 'inconnu';
+  // (22 déc.) LA règle des e-mails, la même que `/api/sante` (api/_lib/etat-public.js `regleEmails`).
+  out.emails = regleEmails({ secret: !!env.EMAIL_INBOUND_SECRET, collecteur, silence: silenceEmails.verdict });
   out.emails.hist = silenceEmails.hist;
 
   // envoi des e-mails : une vraie connexion SMTP, une fois par heure au plus.
@@ -249,6 +251,7 @@ export function etatApres(precedent, resultats, maintenant = Date.now()) {
     if (muetteDite) x.muetteDite = true;
     if (r.sondeA || avant.sondeA) x.sondeA = r.sondeA || avant.sondeA;
     for (const k of ['http', 'silenceH', 'seuilH']) if (Number.isFinite(r[k])) x[k] = r[k];
+    if (r.reessai === true) x.reessai = true;
     composants[c] = x;
     if (r.hist) activite[c] = r.hist;
     // Le jour : [ok, dégradé, pas su, incident].
@@ -291,6 +294,7 @@ export function statutPublic(data, maintenant = Date.now()) {
     const raison = perime ? 'sondes-arretees' : (RAISONS[x.raison] ? x.raison : 'pas-sonde');
     const y = { etat, raison };
     if (!perime) for (const k of ['silenceH', 'seuilH']) if (Number.isFinite(x[k])) y[k] = x[k];
+    if (!perime && x.reessai === true) y.reessai = true;
     if (!perime && ms(x.at)) y.at = new Date(ms(x.at)).toISOString();
     composants[c] = y;
   }
@@ -391,12 +395,16 @@ export const RELANCE_DELAI_MS = 8000;
 export const ORIGINE_SITE = 'https://vrm.center';
 let _relanceAt = 0;
 export const oublierRelance = () => { _relanceAt = 0; };
-export async function relancerSondesSiVieilles({ statut, env = process.env, fetcher = fetchAvecDelai, maintenant = Date.now() } = {}) {
+// (22 déc.) `divergence` : la sonde rangée ne dit plus ce que dit la règle des e-mails maintenant (api/_lib/etat-public.js
+// `emailsUniques`) — relancée dès qu'elle a une minute, au plus une fois par 2 min et par instance.
+export const RELANCE_DIVERGENCE_APRES_MS = 60e3;
+export const RELANCE_DIVERGENCE_ESPACE_MS = 2 * 60e3;
+export async function relancerSondesSiVieilles({ statut, divergence = false, env = process.env, fetcher = fetchAvecDelai, maintenant = Date.now() } = {}) {
   const secret = String(env.CRON_SECRET || '');
   if (!secret || !env.SUPABASE_SERVICE_KEY) return { relance: false, raison: 'non-configure' };
   const at = statut && typeof statut === 'object' ? ms(statut.at) : null;
-  if (at && maintenant - at < RELANCE_APRES_MS) return { relance: false, raison: 'frais' };
-  if (_relanceAt && maintenant - _relanceAt < RELANCE_ESPACE_MS) return { relance: false, raison: 'deja' };
+  if (at && maintenant - at < (divergence ? RELANCE_DIVERGENCE_APRES_MS : RELANCE_APRES_MS)) return { relance: false, raison: 'frais' };
+  if (_relanceAt && maintenant - _relanceAt < (divergence ? RELANCE_DIVERGENCE_ESPACE_MS : RELANCE_ESPACE_MS)) return { relance: false, raison: 'deja' };
   _relanceAt = maintenant;
   try {
     const r = await fetcher(`${ORIGINE_SITE}/api/ship-reminders?moment=sondes`, { headers: { Authorization: `Bearer ${secret}` } }, RELANCE_DELAI_MS);

@@ -1608,9 +1608,11 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   //    une ligne vide entre CHAQUE ligne et une rue sans numéro (locker d'une
   //    autre ville) : la règle vit dans api/_lib/retrait-colis.js (`lieuSousEnTete`),
   //    la même que l'app relit sur le texte gardé d'un e-mail déjà rangé (§11).
-  { const l = lieuSousEnTete(txt); if (l) lieu = l; }
+  // (22 déc.) Le RÉSEAU seul sous l'en-tête (« DPD Pickup », mesuré : deux e-mails Chronopost « arrivé en relais Pickup ») n'est pas
+  // un lieu : les autres lectures passent, et l'extrait est gardé (`lieuGenerique`, la même règle que plus bas).
+  { const l = lieuSousEnTete(txt); if (l && !lieuGenerique(l)) lieu = l; }
   // (14 déc.) « Récupère ton colis à l'adresse suivante : <NOM>, <VILLE>, <CP>. » (Vinted, « … a été livré »).
-  if (!lieu) { const l = lieuAdresseSuivante(txt); if (l) lieu = l; }
+  if (!lieu) { const l = lieuAdresseSuivante(txt); if (l && !lieuGenerique(l)) lieu = l; }
   // (11 nov., retraits fiables) Les motifs d'une ligne sont lus dans le CORPS d'abord, puis le
   // sujet : « … disponible dans votre Relais Pickup » du SUJET était pris pour le lieu (mesuré au
   // banc : DPD, UPS, Relais Colis, Shop2Shop rangés « votre Relais Pickup », « un UPS Access
@@ -1679,6 +1681,7 @@ export function parseCarrierEmail(mail, carrier, recuLe = new Date().toISOString
   if (lieu) {
     lieu = lieu.replace(/[*_]+/g, ' ').replace(/®|™|©/g, ' ').replace(/\s{2,}/g, ' ').replace(/^[\s,]+|[\s,]+$/g, '').trim();
     if (/^(?:juste\s*ici|ici|super\s*pratique|voir|cliquez?|retrouvez|en\s*savoir\s*plus)\b/i.test(lieu) || lieu.replace(/[^a-zà-ÿ]/gi, '').length < 4) lieu = null;
+    if (lieu && lieuGenerique(lieu)) lieu = null;   // (22 déc.) « DPD Pickup » : le réseau, pas le point
   }
   // (17 oct.) La consigne Vinted Go est une CONSIGNE (on saisit un code, pas de
   // comptoir) : « Consigne Vinted Go » ne passait pas le motif.
@@ -2988,16 +2991,25 @@ export async function traiterEmail(req, res) {
     const collective = env.length ? env.every(estAdresseCollectrice) : ['gmail-shared', 'gmail-v2'].includes(corpsBrut && corpsBrut.source);
     if (collective) {
       const verdict = verdictExpediteur(enteteAuthentification(corpsBrut), mail.from);
-      if (verdict === 'absent') {
+      // (22 déc., incident « panne sur la réception » de 16 h 09) « absent » ne veut dire « ancien script »
+      // que si le script n'a PAS envoyé le champ `authentification` : le script d'aujourd'hui l'envoie
+      // toujours (scripts/gmail-forwarder.gs `authentificationGmailVRM`), vide quand Gmail n'a posé AUCUNE
+      // signature sur CE message. Rejouer ce message chaque minute ne la fera jamais apparaître : il
+      // bloquait le collecteur (chaque passage « erreur »), et l'alerte « Recolle le script » mentait.
+      // Il part donc en quarantaine NEUTRE « non authentifié », comme une signature d'un autre domaine :
+      // gardé, jamais chez un vendeur, réclamable par le vendeur qui a PROUVÉ l'adresse (jamais jeté).
+      const scriptAncien = verdict === 'absent' && typeof (corpsBrut && corpsBrut.authentification) !== 'string';
+      if (scriptAncien) {
         await repondre(res, 503, { ok: false, erreur: 'authentification-absente', message: "Le script de la boîte collective n'envoie pas la signature de l'expéditeur : recolle scripts/gmail-forwarder.gs. Rien n'est rangé, l'e-mail reste dans Gmail et sera renvoyé." });
         return;
       }
       if (verdict !== 'ok') {
         // (5 déc.) Ce que Gmail a dit (domaines seuls, aucune adresse) : sans ça, une quarantaine à tort
         // ne se comprenait pas (incident du 5 déc. : 3 e-mails, aucun verdict lisible).
-        await mettreEnQuarantaine(mail, adressesUtiles.filter((a) => !estAdresseCollectrice(a)), 'expéditeur non authentifié par Gmail (boîte collective)',
+        const sansSignature = verdict === 'absent';
+        await mettreEnQuarantaine(mail, adressesUtiles.filter((a) => !estAdresseCollectrice(a)), sansSignature ? 'aucune signature de Gmail sur cet e-mail (boîte collective)' : 'expéditeur non authentifié par Gmail (boîte collective)',
           { nonAuthentifie: true, authentification: resumeAuthentification(enteteAuthentification(corpsBrut)), domaineExpediteur: domaineDe(mail.from) });
-        await repondre(res, 200, { ok: true, quarantaine: true, raison: 'expediteur-non-authentifie' });
+        await repondre(res, 200, { ok: true, quarantaine: true, raison: sansSignature ? 'sans-signature-gmail' : 'expediteur-non-authentifie' });
         return;
       }
     }

@@ -57,6 +57,9 @@ export function phraseRaisons(morceaux, couleurDe = (c) => c) {
     if (m.cle === 'taille') return tr('la.r.taille', { taille: m.vars.taille });
     if (m.cle === 'couleur') return couleurDe(m.vars.couleur) || '';
     if (m.cle === 'arrive' || m.cle === 'retire') return tr('la.r.' + m.cle, { date: jourLong(m.vars.ms) });
+    // (22 déc., lot achats-ia) « Retiré le 12 déc., mis en ligne le 13 déc. » ; un défaut écrit des deux côtés ; les photos.
+    if (m.cle === 'chrono') return tr(m.vars.source === 'retire' ? 'la.r.chronoRetire' : 'la.r.chronoArrive', { recu: jourLong(m.vars.recuMs), enLigne: jourLong(m.vars.enLigneMs) });
+    if (m.cle === 'defaut') return tr('la.r.defaut', { defaut: tr('la.r.defaut.' + m.vars.defaut) });
     return tr('la.r.' + m.cle);
   }).filter(Boolean).join(' · ');
 }
