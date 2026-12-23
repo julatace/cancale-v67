@@ -370,6 +370,7 @@ import ecran_coherence from './de/coherence.js';   // (11 déc.) la garde de coh
 import ecran_recap_pdf_entree from './de/recapPdfEntree.js';   // (17 déc.) la rangée « Récap comptable » d’Argent
 import ecran_retrait_lieu_exact from './de/retraitLieuExact.js';   // (22 déc., retrait-lieu-exact) le lieu exact d’un point
 import ecran_retraits23 from './de/retraits23.js';   // (23 déc.) cartes à retirer : où aller, le QR, la date estimée
+import ecran_msgphoto from './de/msgphoto.js';   // (23 déc.) « + photo » dans une conversation
 import ecran_indicateur_extension from './de/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
 import ecran_retraits22 from './de/retraits22.js';
 import ecran_ia_cinq from './de/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
@@ -3097,4 +3098,5 @@ export default {
   ...ecran_ia_cinq,
   ...ecran_retrait_lieu_exact,
   ...ecran_retraits23,
+  ...ecran_msgphoto,
 };

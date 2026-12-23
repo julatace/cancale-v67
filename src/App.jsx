@@ -23545,7 +23545,11 @@ poserEnvoiAgir({ deposer: async ({ geste, site, compte, args, confirme, num, ava
   if (r && r.deja) return { deja: r.deja };
   if (r) { try { window.dispatchEvent(new CustomEvent('vrm:agir-envoye', { detail: { id: c.id, geste, site, compte } })); } catch (_) {} }
   return r ? { id: c.id } : null;
-}, lire: (id) => lireUneCommandeAgir(depAgir(), id) });   // (25 nov., 5.452) le suivi de l'issue réelle (src/agir/suivi.js)
+}, lire: (id) => lireUneCommandeAgir(depAgir(), id),   // (25 nov., 5.452) le suivi de l'issue réelle (src/agir/suivi.js)
+  // (23 déc., ext. 5.784 `photomessage`) SES photos le temps de l'envoi : des lignes `cmd_photo_*` à lui (RLS, `withOwner`), jamais `main` ;
+  // effacées par l'extension à la fin de la commande, ou ici quand rien n'a été déposé.
+  poserPhotos: async (lignes) => { const d = depAgir(); try { const r = await fetch(`${d.base}/app_data?on_conflict=${d.conflit}`, { method: 'POST', headers: d.entetes({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(lignes.map((l) => d.ligne(l))) }); return r.ok; } catch (_) { return false; } },
+  effacerPhotos: async (ids) => { const l = (ids || []).filter((x) => /^cmd_photo_[a-z0-9]{8,40}$/.test(String(x))); if (!l.length) return true; const d = depAgir(); const owner = AUTH.user && AUTH.user.id; if (!owner) return false; try { const r = await fetch(`${d.base}/app_data?id=in.(${l.map(encodeURIComponent).join(',')})&owner=eq.${encodeURIComponent(owner)}`, { method: 'DELETE', headers: d.entetes() }); return r.ok; } catch (_) { return false; } } });
 const nomsEbayAgir = {};
 function SourceAgir({ comptesVinted }) {
   useExtVivante();
