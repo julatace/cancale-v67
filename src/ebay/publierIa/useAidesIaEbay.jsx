@@ -16,7 +16,9 @@ import { etatMoteurs, apiModele, apiAvecRepli } from '../../iaNavigateur.js';
 import { reglePlanCourante } from '../../abonnement/planVentes.js';
 import { iaOuverte } from '../../abonnement/porteIa.js';
 import { lireReglagesPublier, changerReglagePublier, CLE_PUBLIER_REGLAGES } from '../../publier/reglagesPublier.js';
-import { noterAccordPrix } from '../../publier/prixAccord.js';
+import { noterAccordPrix, proposerNePlusDemander } from '../../publier/prixAccord.js';
+import { ventesPourPrix } from '../../publier/annonceLecture.js';
+import { noterJournalSeul, CLE_JOURNAL_SEUL } from '../../publier/publierSeul.js';
 import { porteAidesEbay, aidesActives } from './porte.js';
 import { remplirAnnonceIa } from './moteur.js';
 import { fusionnerIa, bilanIa, CONSIGNE_EBAY } from './passe.js';
@@ -25,7 +27,7 @@ import { composerDescriptionIa, modeleDuVendeur } from './description.js';
 import { formeVetement, mesureLue, champsDe } from './mesures.js';
 import { verifierPhoto } from './photos.js';
 import { ceQueTuRecevras } from './recevras.js';
-import { questionPrixEbay } from './prix.js';
+import { questionPrixEbay, prixProposeEbay, prixBloquePublication } from './prix.js';
 import { brouillonSemblable } from './semblable.js';
 import { executerGroupe, planLot, faitsDuLot } from './groupe.js';
 import { lireCommande, ecouterUnePhrase, reconnaissanceDisponible } from './vocal.js';
@@ -46,7 +48,7 @@ async function apiPour({ article, entetes }) {
 }
 
 export function useAidesIaEbay(f) {
-  const { ouvert, pairSel, paires = [], cat, titre, desc, cond, asp, prix, urls = [], modeleFrais, plancherC = null, load, save,
+  const { ouvert, pairSel, paires = [], cat, titre, desc, cond, asp, prix, urls = [], modeleFrais, plancherC = null, prixAchat = null, load, save,
     setTitre, setDesc, setCond, setAsp, setPrix, appliquerPubinfo, chercherCategorie, lirePubinfo, dejaSurEbay, choisirPaire,
     enregistrerBrouillonObjet, rouvrirBrouillon, brouillonCourant, preparerLot, entetes } = f;
   const touches = React.useRef(new Set());
@@ -57,6 +59,7 @@ export function useAidesIaEbay(f) {
   const [travail, setTravail] = React.useState({ etat: 'repos' });
   const [photosV, setPhotosV] = React.useState(null);
   const [ouiPrix, setOuiPrix] = React.useState(null);
+  const [nePlus, setNePlus] = React.useState(false);
   const [voix, setVoix] = React.useState(null);
   const [feuille, setFeuille] = React.useState('');
   const [choix, setChoix] = React.useState([]);
@@ -69,7 +72,7 @@ export function useAidesIaEbay(f) {
   const actives = aidesActives(porte);
   const reste = enLigneLu && enLigneLu.annonces && Number.isFinite(enLigneLu.annonces.total) ? Math.max(0, enLigneLu.annonces.total - enLigneLu.annonces.utilise) : null;
 
-  const toucher = React.useCallback((k) => { if (!touches.current.has(k)) { touches.current.add(k); setVersion((v) => v + 1); } }, []);
+  const toucher = React.useCallback((k) => { if (k === 'prix' && !touches.current.has(k)) prixChange(); if (!touches.current.has(k)) { touches.current.add(k); setVersion((v) => v + 1); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const forme = formeVetement(cat && cat.categoryName);
 
   // Applique une proposition validée : chaque champ par la fusion (SES touches, ce que l'IA avait posé et qui est intact).
@@ -144,12 +147,27 @@ export function useAidesIaEbay(f) {
   const onMesure = (k, v) => { toucher('mes:' + k); const ch = champsDe(forme).find((c) => c.cle === k); const s = String(v).replace(/[^\d,.]/g, '').slice(0, 6); setMesures((m) => ({ ...m, [k]: s === '' ? '' : (mesureLue(s, ch) != null ? mesureLue(s, ch) : s) })); };
   const condObj = (cat && Array.isArray(cat.conditions) ? cat.conditions : []).find((c) => String(c.id) === String(cond)) || null;
   const def = condObj ? definitionEtat(condObj.label, cat && cat.categoryName) : null;
-  const prixQ = questionPrixEbay({ prix, plancherC, oui: ouiPrix });
+  // (23 déc., article-pilote) UN SEUL module de prix pour Vinted et eBay : VRM PROPOSE le prix (SES ventes, sinon SA marge —
+  // `prixDepart`, jamais l'achat + 10 %), le pose dans un champ VIDE qu'il n'a pas touché, puis demande « Tu es d'accord avec
+  // ce prix ? » ; « Valider le prix » éteint (après 12 accords d'affilée, SON oui) ⇒ le prix sûr est posé seul, dit, noté au journal.
+  const reglagesPrix = (() => { try { return lireReglagesPublier(load(CLE_PUBLIER_REGLAGES, null)); } catch (_) { return lireReglagesPublier(null); } })();
+  const propose = React.useMemo(() => (pairSel ? prixProposeEbay({ article: { titre: pairSel.title, marque: pairSel.marque, categorie: pairSel.categorie, taille: pairSel.taille, etat: pairSel.etat, modele: pairSel.modele },
+    ventes: (() => { try { return ventesPourPrix(load, cleNumV); } catch (_) { return []; } })(), prixMiniC: plancherC, prixAchat, marge: reglagesPrix.marge }) : null), [pairSel && pairSel.id, plancherC, prixAchat]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (!ouvert || !propose || touches.current.has('prix') || String(prix == null ? '' : prix).trim()) return;
+    setPrix(String(propose.prix).replace('.', ',')); setPosees((p) => ({ ...p, prix: String(propose.prix) }));
+  }, [ouvert, propose, prix]); // eslint-disable-line react-hooks/exhaustive-deps
+  const prixQ = questionPrixEbay({ prix, plancherC, oui: ouiPrix, touche: touches.current.has('prix'), propose, validerPrix: reglagesPrix.validerPrix });
   const onOuiPrix = () => {
     if (prixQ.etat !== 'aDemander') return;
     setOuiPrix(prixQ.prixC / 100);
-    try { const R = lireReglagesPublier(load(CLE_PUBLIER_REGLAGES, null)); save(CLE_PUBLIER_REGLAGES, changerReglagePublier(R, 'accords', noterAccordPrix(R.accords, { propose: prixQ.prixC / 100, final: prixQ.prixC / 100 }))); } catch (_) {}
+    try { const R = lireReglagesPublier(load(CLE_PUBLIER_REGLAGES, null)); const R1 = changerReglagePublier(R, 'accords', noterAccordPrix(R.accords, { propose: propose ? propose.prix : null, final: prixQ.prixC / 100 })); save(CLE_PUBLIER_REGLAGES, R1); if (proposerNePlusDemander(R1)) setNePlus(true); } catch (_) {}
   };
+  const onNePlus = (oui) => { setNePlus(false); try { const R = lireReglagesPublier(load(CLE_PUBLIER_REGLAGES, null)); save(CLE_PUBLIER_REGLAGES, oui ? changerReglagePublier(R, 'validerPrix', false) : changerReglagePublier(R, 'accords', 0)); } catch (_) {} setVersion((v) => v + 1); };
+  // Un prix CHANGÉ par lui remet le compteur d'accords à zéro (comme Créer une annonce).
+  const prixChange = () => { try { const R = lireReglagesPublier(load(CLE_PUBLIER_REGLAGES, null)); if (R.accords) save(CLE_PUBLIER_REGLAGES, changerReglagePublier(R, 'accords', 0)); } catch (_) {} };
+  // Après une publication réussie : un prix posé seul par VRM est noté au journal (geste « prix », prixSeul).
+  const noterPublie = (numero) => { if (prixQ.etat !== 'poseSeul') return; try { save(CLE_JOURNAL_SEUL, noterJournalSeul(load(CLE_JOURNAL_SEUL, []), { geste: 'prix', numero: String(numero || ''), prixSeul: true, compte: 'ebay' })); } catch (_) {} };
   const onSemblable = (titre || desc) ? () => {
     const b = brouillonSemblable({ ...brouillonCourant(), ia: iaBrouillon() });
     if (!b) return;
@@ -235,7 +253,7 @@ export function useAidesIaEbay(f) {
     onLancer: lancer, etatEbay: condObj ? { id: condObj.id, label: condObj.label, definition: def && def.texte } : null,
     mesures: forme ? { forme, valeurs: mesures, aVerifier: avMesures, ia: Object.keys(posees).filter((k) => k.startsWith('mes:')).map((k) => k.slice(4)) } : null, onMesure,
     photos: photosV, onVerifierPhotos: urls.length ? verifierPhotos : null,
-    recevras: ceQueTuRecevras({ prix, modele: modeleFrais }), prixQ, onOuiPrix,
+    recevras: ceQueTuRecevras({ prix, modele: modeleFrais }), prixQ, onOuiPrix, nePlus, onNePlus,
     onSemblable, onPlusieurs: () => { setFeuille('plusieurs'); setGroupe(null); }, voix, onVoix, onModele: () => setFeuille('modele'),
   };
   const enregistrerModeles = (m) => { setModeles(m); try { save(CLE_MODELES_DESC, m); } catch (_) {} setFeuille(''); };
@@ -261,7 +279,7 @@ export function useAidesIaEbay(f) {
       </Feuille>
       <FeuilleModele ouverte={feuille === 'modele'} onFermer={() => setFeuille('')} modeles={modeles} cat={cat} onEnregistrer={enregistrerModeles}/>
     </>) : null;
-  return { props, toucher, iaBrouillon, restaurer, feuilles, mesuresPourDescription: { forme, valeurs: mesures } };
+  return { props, toucher, iaBrouillon, restaurer, feuilles, mesuresPourDescription: { forme, valeurs: mesures }, prixBloque: actives && prixBloquePublication(prixQ), noterPublie };
 }
 
 function FeuilleModele({ ouverte, onFermer, modeles, cat, onEnregistrer }) {

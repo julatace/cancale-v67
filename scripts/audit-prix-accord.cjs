@@ -25,13 +25,17 @@ const MUTATIONS = {
   'valider-defaut-eteint': ['src/publier/reglagesPublier.js', 'validerPrix: o.validerPrix !== false,', 'validerPrix: o.validerPrix === true,'],
   'refus-garde': ['src/publier/reglagesPublier.js', "  else if (quoi === 'validerPrix') { R.validerPrix = valeur !== false; R.accords = 0; }", "  else if (quoi === 'validerPrix') { R.validerPrix = valeur !== false; }"],
   'journal-perd-prix': ['src/publier/publierSeul.js', "...(entree && entree.prixSeul === true ? { prixSeul: true } : {}), ", ''],
+  'ebay-sans-proposition': ['src/ebay/publierIa/prix.js', '    return pd && pd.prix != null && Number(pd.prix) > 0 ? pd : null;', '    return null;'],
+  'ebay-sans-question': ['src/ebay/publierIa/prix.js', "  return { etat: 'aDemander', prixC,", "  return { etat: 'accorde', prixC,"],
+  'ebay-seul-sous-plancher': ['src/ebay/publierIa/prix.js', "  if (pl != null && prixC < pl) return { etat: 'sousPlancher', prixC, plancherC: pl };\n", ''],
+  'ebay-pas-bloque': ['src/ebay/publierIa/prix.js', "(q.etat === 'aDemander' || q.etat === 'sousPlancher')", "(false)"],
   'oui-ignore': ['src/publier/publierSeul.js', "  return { geste: 'prix', champ: 'prix', raison:", "  return { geste: 'publier', champ: 'prix', raison:"],
 };
 
 async function charger(mutation) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apa-')); const entree = path.join(dir, 'e.js');
   const mod = (n, p) => `export * as ${n} from ${JSON.stringify(path.join(SRC, p))};`;
-  fs.writeFileSync(entree, [mod('PA', 'publier/prixAccord.js'), mod('RP', 'publier/reglagesPublier.js'), mod('PS', 'publier/publierSeul.js')].join('\n'));
+  fs.writeFileSync(entree, [mod('PA', 'publier/prixAccord.js'), mod('RP', 'publier/reglagesPublier.js'), mod('PS', 'publier/publierSeul.js'), mod('PE', 'ebay/publierIa/prix.js')].join('\n'));
   const out = path.join(dir, 'b.cjs'); const m = mutation ? MUTATIONS[mutation] : null;
   if (m && !fs.readFileSync(path.join(R, m[0]), 'utf8').includes(m[1])) throw new Error('mutation introuvable : ' + mutation);
   await esbuild.build({ entryPoints: [entree], bundle: true, platform: 'node', format: 'cjs', outfile: out, logLevel: 'silent',
@@ -42,7 +46,7 @@ async function charger(mutation) {
 }
 
 async function passe(mutation) {
-  const { PA, RP, PS } = await charger(mutation);
+  const { PA, RP, PS, PE } = await charger(mutation);
   let rouges = 0; const dit = (ok, msg, d) => { if (!ok) rouges++; if (!mutation) console.log(`${ok ? '  ✅' : '  ❌'} ${msg}${ok || d === undefined ? '' : '\n       ' + JSON.stringify(d).slice(0, 400)}`); };
 
   // A1
@@ -91,6 +95,27 @@ async function passe(mutation) {
   dit(/proposerNePlusDemander\(R1\)/.test(EA) && /noterAccordPrix\(R0\.accords/.test(EA) && /changerReglagePublier\(R0, 'validerPrix', false\)/.test(EA) && /prixPar: 'vrm'/.test(EA) && /data-na-prix-par="vrm"/.test(EA),
     'A6 l’écran compte, propose, éteint sur SON oui, et la fiche porte « prix posé par VRM »');
   dit(/poser\('validerPrix', !!v\)/.test(RG), 'A6 Réglages → Mise en ligne : « Valider le prix » (réversible)');
+  // A8 eBay : UN SEUL module de prix (le même `prixDepart`, la même question, le même « Ne plus te demander »).
+  const vt = [45, 50, 55, 48, 52, 47, 51, 49].map((p, i) => ({ prix: p, marque: 'Nike', titre: 'Veste Nike', categorie: 'Veste', taille: 'M', etat: 'Très bon état', ts: Date.now() - (i + 1) * 864e5 }));
+  const art = { marque: 'Nike', titre: 'Veste Nike', categorie: 'Veste', taille: 'M', etat: 'Très bon état' };
+  const pdV = PE.prixProposeEbay({ article: art, ventes: vt }), pdM = PE.prixProposeEbay({ article: art, ventes: [], prixAchat: 20, marge: 2 });
+  const pdRien = PE.prixProposeEbay({ article: art, ventes: [] });
+  dit(!!(pdV && pdV.prix > 0 && pdV.source === 'ventes') && !!(pdM && pdM.prix > 0 && pdM.source === 'marge') && pdRien == null,
+    'A8 eBay : VRM PROPOSE un prix (ses ventes, sinon sa marge), aucun sans base', { pdV, pdM, pdRien });
+  const px = (pd) => String(pd ? pd.prix : '');
+  if (!pdV) { dit(false, 'A8 eBay : sans prix proposé, rien à demander'); return rouges; }
+  const qOn = PE.questionPrixEbay({ prix: px(pdV), propose: pdV, validerPrix: true });
+  const qOff = PE.questionPrixEbay({ prix: px(pdV), propose: pdV, validerPrix: false });
+  const qSous = PE.questionPrixEbay({ prix: px(pdV), propose: pdV, validerPrix: false, plancherC: Math.round(pdV.prix * 100) + 500 });
+  const qOui = PE.questionPrixEbay({ prix: px(pdV), propose: pdV, validerPrix: true, oui: pdV.prix });
+  const qSien = PE.questionPrixEbay({ prix: '61', propose: pdV, touche: true });
+  dit(qOn.etat === 'aDemander' && PE.prixBloquePublication(qOn) && qOff.etat === 'poseSeul' && !PE.prixBloquePublication(qOff)
+    && qSous.etat === 'sousPlancher' && PE.prixBloquePublication(qSous) && qOui.etat === 'accorde' && !PE.prixBloquePublication(qOui) && qSien.etat === 'sien',
+    'A8 eBay : la question est posée (publication bloquée sans oui) ; « Valider le prix » éteint ⇒ posé seul ; jamais sous le prix minimum', { qOn, qOff, qSous, qOui, qSien });
+  const ebj = fs.readFileSync(path.join(SRC, 'ecrans', 'Ebay.jsx'), 'utf8');
+  dit(/if \(aides\.prixBloque\) \{ setRes\(/.test(ebj) && ebj.indexOf('if (aides.prixBloque)') < ebj.indexOf("action: 'publish', item: b.item, confirme: true, ...(prog"),
+    'A8 eBay : `publier` s’arrête sur un prix qui attend son oui, AVANT l’appel « publish »');
+
   // A7 les textes (5 langues) : jamais l'achat + 10 % comme plancher (retiré le 23 déc.), jamais « nos prix » (VRM ne dit pas « nous »).
   const cles = /^(na\.qp\.|pubr\.validerPrix|pubr\.seulPq)/; const fautes = [];
   for (const L of ['fr', 'en', 'es', 'it', 'de']) for (const f of ['enAttente.js', 'atelierVente.js']) {
