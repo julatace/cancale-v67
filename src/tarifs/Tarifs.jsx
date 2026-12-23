@@ -114,6 +114,9 @@ export default function Tarifs() {
       <ul className="vt-inclus" data-inclus={cle}>
         {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche />{tr(k, p)}</li>)}
       </ul>
+      {/* (22 déc., parcours-inconnu) Un inconnu lit une offre et veut la prendre : chaque carte porte SON geste (un contour,
+          le plein reste celui du bas). Avant, aucune carte ne se touchait : il fallait remonter au « Essayer » du haut. */}
+      <a href="/?inscription" className="vt-btn vt-btn-neutre vt-offre-cta" data-offre-cta={cle} aria-label={tr('tarifs.offre.commencerNom', { nom: tr('offres.nom.' + cle) })}>{tr('tarifs.offre.commencer')}</a>
     </article>
   );
   return (

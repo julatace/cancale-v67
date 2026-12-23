@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (22 déc., parcours-inconnu) La première demi-heure refaite comme un inconnu : chaque offre a son bouton, l'IA dite une fois.
+  { id: 'parcours-inconnu', date: '2026-12-22', titre: 'Premiers pas plus clairs', phrase: 'Chaque offre a son bouton ; l’IA dit où elle marche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., grille) Julien : 10 € une plateforme sans IA, 20 € une plateforme avec tout VRM, 25 € Vinted et eBay.
   { id: 'offres-10-20-25', date: '2026-12-22', titre: 'Nouvelles offres : 9,99, 19,99 ou 24,99 €', phrase: 'À 9,99 €, tout VRM sans IA. Essai de 3 jours.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offre="illimite"]' },
   // (22 déc.) Julien : « sur eBay, les prélèvements à la source à partir de janvier, pour l'URSSAF ; pour les comptes pro ».

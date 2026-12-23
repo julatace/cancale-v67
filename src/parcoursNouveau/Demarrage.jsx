@@ -21,6 +21,7 @@ import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc.) l
 import './demarrage.css';
 // (20 déc., premiers-pas-sites) La bienvenue du robot (les 4 sites) et « comment brancher » sous un site coché.
 import { AccueilSites, RobotDit, phraseBrancher } from '../premiersPas/AccueilSites.jsx';
+import IaOrdinateur from './IaOrdinateur.jsx';   // (22 déc.) les fonctions IA dites une fois : ordinateur et Chrome
 
 // Des noms propres, jamais traduits.
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
@@ -227,7 +228,7 @@ function PageHistorique({ h }) {
 }
 
 // ── 6. Tout est prêt ───────────────────────────────────────────────────────────────────────
-function PagePret({ etats, aFaire, onAller, onImporter }) {
+function PagePret({ etats, aFaire, onAller, onImporter, telephone = false }) {
   const h = etats.historique;
   const import12 = h && h.etat !== 'inutile';
   return (
@@ -252,6 +253,8 @@ function PagePret({ etats, aFaire, onAller, onImporter }) {
             onClick={() => onAller('historique')} attrs={{ 'data-dm-import': h.etat }}/>
         </Groupe>
       ) : null}
+      {/* (22 déc., parcours-inconnu, Julien) Les fonctions IA : ordinateur avec Chrome, dit ici, une fois. */}
+      <IaOrdinateur telephone={telephone}/>
       {/* (11 déc., accueil-vendeurs) Une première donnée réelle tout de suite, même sans extension : son tableur. */}
       {onImporter ? (
         <Groupe titre={tr('dm.premiere.groupe')} attrs={{ 'data-dm-premiere': '' }}>
@@ -383,7 +386,7 @@ export default function Demarrage({
           {etape === 'comptes' ? <PageComptes sites={sites} captes={captes} ouOuvrir={ouOuvrir} onEbay={onEbay} donnees={donnees}/> : null}
           {etape === 'etiquetage' ? <div className="dm-etiquetage" data-dm-etiquetage={etats.etiquetage ? etats.etiquetage.etat : ''}>{etiquetage}</div> : null}
           {etape === 'historique' ? <PageHistorique h={etats.historique}/> : null}
-          {etape === 'pret' ? <PagePret etats={{ ...etats, extension: ext }} aFaire={A_FAIRE} onAller={aller} onImporter={onImporter}/> : null}
+          {etape === 'pret' ? <PagePret etats={{ ...etats, extension: ext }} aFaire={A_FAIRE} onAller={aller} onImporter={onImporter} telephone={telephone}/> : null}
         </div>
       </div>
       <footer className="dm-pied">

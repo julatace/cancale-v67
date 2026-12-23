@@ -36,5 +36,11 @@ export default {
   "pl.places.conf.ok": "Freigeben",
   "pl.places.ok": "Platz freigegeben. Frei für ein anderes Konto am {date}.",
   "pl.places.ko": "Nichts geändert: Platz nicht freigegeben. Versuche es erneut.",
-  "pl.places.aucune": "Dieses Konto hat keinen Platz mehr."
+  "pl.places.aucune": "Dieses Konto hat keinen Platz mehr.",
+  "iao.groupe": "Die KI von VRM",
+  "iao.annonce": "Komplette Anzeige aus deinen Fotos",
+  "iao.reponses": "Automatische Antworten an Käufer",
+  "iao.phrase": "Diese Funktionen laufen am Computer, mit Chrome. Nicht am Handy.",
+  "iao.lien": "Link für den Computer senden",
+  "iao.copie": "Link kopiert: öffne ihn am Computer"
 };

@@ -868,11 +868,8 @@ function AuthScreen() {
 
           {/* Création de compte alors que la confirmation par email est active :
               on prévient AVANT, sinon on tape son mot de passe pour rien. */}
-          {mode==='up' && confirmRequired() && (
-            <div style={{fontSize:12,color:C.text,background:`${C.accent}08`,border:`1px solid ${C.border}`,borderRadius:12,padding:'9px 11px',marginBottom:14,lineHeight:1.5}}>
-              {tr('auth.confirmer.avant')}<b>{tr('auth.confirmer.gras')}</b>{tr('auth.confirmer.apres')}
-            </div>
-          )}
+          {/* (22 déc., parcours-inconnu) Prévenu AVANT d'envoyer, mais SOUS le bouton (voir après le plein) : au-dessus, la boîte
+              poussait « Créer mon compte » hors de l'écran du téléphone dès qu'un lien de parrainage s'affichait. */}
 
           {/* ⚠️ LE PRÉNOM SE DEMANDE ICI, ET NULLE PART AILLEURS. L'accueil dit
               « Bonjour » tout court tant qu'on ne le connaît pas — c'est honnête
@@ -950,6 +947,11 @@ function AuthScreen() {
             borderRadius:999,padding:'13px',minHeight:50,fontSize:15,fontWeight:600,cursor:bloque?'default':'pointer',fontFamily:'inherit'}}>
             {busy ? (fournisseurEnCours?tr('auth.bouton.ouverture'):mode==='up'?tr('auth.bouton.creation'):mode==='reset'?tr('auth.bouton.envoiLien'):mode==='newpw'?tr('auth.bouton.enregistrement'):tr('auth.bouton.connexion')) : (enAttenteEmail && mode==='reset' && resetEnvoye) ? tr('auth.renvoyerDans', { s: resteAttente }) : (enAttenteEmail && (mode==='up'||mode==='reset')) ? tr('auth.reessaieDans', { s: resteAttente }) : attendCaptcha ? (captcha.statut==='erreur' ? tr('auth.captcha.indisponible') : captcha.statut==='interactif' ? tr('auth.captcha.coche') : tr('auth.captcha.enCours')) : mode==='up' ? tr('auth.bouton.creer') : mode==='reset' ? (resetEnvoye ? tr('auth.bouton.renvoyer') : tr('auth.bouton.envoyerLien')) : mode==='newpw' ? tr('commun.enregistrer') : tr('auth.titre.in')}
           </button>);})()}
+          {mode==='up' && confirmRequired() && (
+            <p data-cx-confirmer-avant="" style={{fontSize:13,color:C.muted,margin:'10px 0 0',lineHeight:1.45,textAlign:'center'}}>
+              {tr('auth.confirmer.avant')}<b style={{color:C.text}}>{tr('auth.confirmer.gras')}</b>{tr('auth.confirmer.apres')}
+            </p>
+          )}
           {/* (15 nov., lot site-public) Google / Discord SOUS le formulaire, après un « ou » : l'e-mail et le
               mot de passe d'abord (le chemin que tout le monde a). On n'affiche QUE les fournisseurs
               réellement activés côté Supabase : un bouton qui mène à une page d'erreur JSON vaut moins
