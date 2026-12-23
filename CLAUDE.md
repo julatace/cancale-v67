@@ -462,13 +462,13 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **23 déc. · Accueil + parcours de démarrage (« un seul parcours », Premiers pas + 5 premiers gestes, état au serveur `mode=parcours`, fin d'essai une fois) ; un compte Vinted = un compte VRM à la porte des gestes (quotas aussi par compte Vinted) ; l'abonné Extension peut essayer Tout VRM 3 j, retour seul à l'Extension** · `2026-12-23-accueil-parcours.md` · geste : aucun.
 - **23 déc. · Leboncoin et Vestiaire « Arrive bientôt », bouton gardé** · §3 · geste : aucun.
+- **23 déc. · Messages : « + photo » Vinted (ext. 5.784), rond Messages sur les 5 écrans, suggestions justes** · `2026-12-23-messages-complet.md` · geste : extension 5.784.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 - 23 déc. · « Créer une nouvelle annonce » (robot, 3 sources, état tolérant) · `2026-12-23-nouvel-article-anime.md` · geste : relancer « Tester l'IA ».
 
 - **23 déc. · « Voir comme » : le propriétaire voit VRM comme un client (Gratuit, 9,99, 19,99, 24,99, créateur, ancien), le serveur décide** · `2026-12-23-voir-comme.md` · geste : aucun.
-- **23 déc. · Gratuit, 9,99 € : détail net, sommes au faux gabarit, bots vers 19,99 €** · `2026-12-23-achats-sans-kops.md` · geste : aucun.
 
 **Extension servie : 5.780.0** (23 déc., train ext 16, `historique-divers.md`, « Train ext 16 (ext. 5.780.0) » ; 5.772 à 5.779 jamais servies ; 5.771 et avant : `historique-divers.md`, « Extension servie — 5.771 »). Passations générales à lire : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.

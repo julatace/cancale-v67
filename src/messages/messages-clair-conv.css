@@ -1,0 +1,113 @@
+/* ── src/messages/messages-clair-conv.css — une CONVERSATION plus claire (23 déc., messages-design) ───────────────────────────────
+   Julien (23 déc.) : « les messages, c'est pas ouf, il faut un écran plus clair ». Le fil prend la place : l'article en tête
+   (compact), des bulles nettes — les siennes à l'ENCRE à droite, celles de l'acheteur à la surface à gauche —, l'heure posée sur la
+   DERNIÈRE bulle d'une suite (comme iMessage), l'offre en carte avec ses gestes sur une rangée, et le pied serré : la réponse
+   proposée en deux lignes, les puces qui défilent, le champ. Aucun geste, aucune règle ne change (envoi, porte `peutAgir`, plafonds,
+   suggestions : src/ecrans/Comptabilite.jsx, src/agir/, src/messages/) : le dessin seul.
+   Chargée avec la conversation (`chargerCssConversationV4`, src/messages/v4Messages.js) ; couche `vrm-v3`, sélecteurs plus forts que
+   src/natif/v4-conversation.css. Banc : scripts/bancs/messages-design.cjs. */
+@layer vrm-v3 {
+
+/* ═══ Partout ═══ */
+/* Le fil : 4 px entre deux bulles d'une même personne, 12 quand la parole change. */
+:root:root:root:root body .vrm-chat-panel .vrm-chat-history { gap: 4px !important; }
+/* Dans le fil (une colonne flex qui défile), rien ne se tasse : une carte d'offre `overflow: hidden` rétrécissait et rognait ses gestes. */
+:root:root:root:root body .vrm-chat-panel .vrm-chat-history > * { flex-shrink: 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-chat-history > .vrm-bulle-l.vrm-bulle-moi + .vrm-bulle-l:not(.vrm-bulle-moi),
+:root:root:root:root body .vrm-chat-panel .vrm-chat-history > .vrm-bulle-l:not(.vrm-bulle-moi) + .vrm-bulle-l.vrm-bulle-moi,
+:root:root:root:root body .vrm-chat-panel .vrm-chat-history > .vrm-chat-offre-traiter + .vrm-bulle-l,
+:root:root:root:root body .vrm-chat-panel .vrm-chat-history > .vrm-bulle-l + .vrm-chat-offre-traiter { margin-top: 10px !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-bulle-l { max-width: 78% !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi { align-self: flex-end !important; margin-left: auto !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-bulle-l:not(.vrm-bulle-moi) { align-self: flex-start !important; margin-right: auto !important; }
+/* La bulle : rayon 20, 16/22 ; l'acheteur à la surface, la sienne à l'ENCRE (le contraste de iMessage / WhatsApp). */
+:root:root:root:root body .vrm-chat-panel .vrm-bulle { padding: 9px 14px !important; border: 0 !important; border-radius: 20px !important; box-shadow: none !important;
+  font: 400 16px/22px var(--n-police) !important; overflow-wrap: anywhere !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-bulle[data-bulle="acheteur"] { background: var(--n-v3-surface, var(--n-carte)) !important; color: var(--n-v3-encre, var(--n-encre)) !important; -webkit-text-fill-color: var(--n-v3-encre, var(--n-encre)) !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-bulle[data-bulle="moi"] { background: var(--n-v3-encre, var(--n-encre)) !important; color: var(--n-v3-fond, var(--n-fond)) !important; -webkit-text-fill-color: var(--n-v3-fond, var(--n-fond)) !important; }
+/* La queue : le coin du côté de la personne se resserre sur la DERNIÈRE bulle d'une suite. */
+:root:root:root:root body .vrm-chat-panel .vrm-bulle-l:not(.vrm-bulle-moi):not(:has(+ .vrm-bulle-l:not(.vrm-bulle-moi))) > .vrm-bulle { border-bottom-left-radius: 6px !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi:not(:has(+ .vrm-bulle-l.vrm-bulle-moi)) > .vrm-bulle { border-bottom-right-radius: 6px !important; }
+/* L'heure GROUPÉE : seulement sur la dernière bulle d'une suite, petite, à droite dans la bulle. */
+:root:root:root:root body .vrm-chat-panel .vrm-bulle-h { display: none !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-bulle-l:not(.vrm-bulle-moi):not(:has(+ .vrm-bulle-l:not(.vrm-bulle-moi))) .vrm-bulle-h,
+:root:root:root:root body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi:not(:has(+ .vrm-bulle-l.vrm-bulle-moi)) .vrm-bulle-h {
+  display: inline-block !important; float: right !important; margin: 6px 0 -4px 10px !important; padding: 0 !important; background: none !important;
+  font: 400 11px/16px var(--n-police) !important; font-variant-numeric: tabular-nums !important; opacity: .62 !important; color: inherit !important; -webkit-text-fill-color: currentColor !important; }
+/* Le jour : petit, gris, centré, sans fond. */
+:root:root:root:root body .vrm-chat-panel .vrm-chat-jour { align-self: center !important; margin: 12px 0 6px !important; padding: 0 !important; border: 0 !important; background: none !important;
+  font: 600 12px/16px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+
+/* L'OFFRE en carte : le montant en grand, le prix affiché barré, puis ses gestes sur UNE rangée (Refuser · Accepter) et la
+   contre-offre dessous ; la carte ne dépasse pas 86 % du fil. */
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil { align-self: flex-start !important; width: min(86%, 380px) !important; max-width: min(86%, 380px) !important; margin: 0 !important; padding: 0 !important;
+  border: 1px solid var(--n-ambre-bord, var(--n-bord)) !important; border-radius: 20px !important; background: var(--n-v3-surface, var(--n-carte)) !important; box-shadow: none !important; overflow: hidden !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-offre { padding: 14px 14px 12px !important; margin: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-offre-qui { margin: 0 0 4px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-offre-prix { display: flex !important; flex-wrap: wrap !important; align-items: baseline !important; gap: 4px 8px !important; margin: 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-offre-de { font: 500 14px/20px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-offre-prix b[data-montant] { font: 700 28px/32px var(--n-police) !important; letter-spacing: -.6px !important; font-variant-numeric: tabular-nums !important; color: var(--n-v3-encre, var(--n-encre)) !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-offre-affiche { font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-offre-aide { margin: 2px 0 0 !important; font: 500 13px/18px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil details.n-pourquoi { margin: 2px 0 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil details.n-pourquoi > summary { min-height: 32px !important; padding: 0 !important; font: 500 13px/32px var(--n-police) !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-chat-offre-actions { margin: 10px 0 0 !important; padding: 0 !important; border: 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-gestes { display: flex !important; flex-direction: column !important; gap: 6px !important; margin: 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-gestes-l { display: flex !important; flex-direction: row !important; gap: 8px !important; margin: 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-gestes-l > .n-bouton-bloc { flex: 1 1 0 !important; min-width: 0 !important; margin: 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-gestes-l > .n-bouton-bloc-large { flex: 1.6 1 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-gestes-l .n-bouton { width: 100% !important; height: 44px !important; min-height: 44px !important; padding: 0 12px !important; border-radius: 12px !important; font: 600 15px/20px var(--n-police) !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-contre-autre { display: flex !important; justify-content: center !important; margin: 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-mp-offre-fil .vrm-mp-contre-autre .n-bouton { min-height: 40px !important; height: 40px !important; font: 600 15px/20px var(--n-police) !important; }
+
+/* LE PIED : la réponse proposée en encart fin (deux lignes au plus, ses gestes à droite), les puces qui défilent, puis le champ. */
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "titre titre" "texte texte" "sous sous" "gestes pq" !important;
+  align-items: center !important; gap: 2px 8px !important; margin: 0 0 8px !important; padding: 10px 12px 6px !important; border: 0 !important; border-radius: 16px !important;
+  background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 5%, var(--n-v3-surface, var(--n-carte))) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait, var(--n-bord)) !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop-titre { grid-area: titre !important; font: 600 12px/16px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; margin: 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop-texte { grid-area: texte !important; margin: 0 !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre, var(--n-encre)) !important;
+  display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop-sous { grid-area: sous !important; font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop-gestes { grid-area: gestes !important; display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 4px !important; margin: 2px 0 0 !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop-gestes .n-bouton { min-height: 36px !important; height: 36px !important; padding: 0 12px !important; border-radius: 10px !important; font: 600 14px/20px var(--n-police) !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop > details.n-pourquoi { grid-area: pq !important; margin: 2px 0 0 !important; justify-self: end !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop > details.n-pourquoi > summary { min-height: 36px !important; padding: 0 4px !important; font: 500 13px/36px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop > details.n-pourquoi[open] { grid-column: 1 / -1 !important; grid-row: auto !important; justify-self: stretch !important; }
+/* Les puces (2 au plus, la règle des suggestions) : une rangée qui défile, 32 px dessinés. */
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-puces { display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; margin: 0 0 8px !important; padding: 0 !important; overflow-x: auto !important; scrollbar-width: none !important; }
+:root:root:root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-puces .vrm-mp-rr { flex: none !important; height: 34px !important; min-height: 34px !important; padding: 0 12px !important; gap: 6px !important; border: 1px solid var(--n-v3-trait, var(--n-bord)) !important; border-radius: 17px !important;
+  background: var(--n-v3-surface, var(--n-carte)) !important; color: var(--n-v3-encre, var(--n-encre)) !important; font: 500 14px/20px var(--n-police) !important; white-space: nowrap !important; }
+
+/* ═══ Téléphone (≤ 759 px) ═══ */
+@media (max-width: 759px) {
+  /* Le panneau suit la zone VISIBLE (le clavier de l'iPhone réduit le visualViewport, pas la fenêtre) : `--vrm-vv-h`/`--vrm-vv-y`,
+     posés par AvecCssConversationV4 tant qu'une conversation est ouverte ; le champ reste au-dessus du clavier, la tête en haut. */
+  :root:root:root:root body .vrm-chat-overlay:has(> .vrm-chat-panel) { top: var(--vrm-vv-y, 0px) !important; bottom: auto !important; height: var(--vrm-vv-h, 100dvh) !important; max-height: var(--vrm-vv-h, 100dvh) !important; }
+  :root:root:root:root body .vrm-chat-overlay > .vrm-chat-panel { height: 100% !important; max-height: 100% !important; }
+  /* La tête : 56 px. */
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-head { min-height: 56px !important; padding: 6px 16px !important; }
+  /* L'article : une carte compacte (vignette 52, titre, N° + compte, prix à droite) — le fil garde la place. */
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-paire { min-height: 0 !important; margin: 2px 16px 6px !important; padding: 10px 12px !important; gap: 12px !important; border-radius: 16px !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-paire .n-v4-vig, :root:root:root:root body .vrm-chat-panel .vrm-chat-paire .n-v4-vig img { width: 52px !important; height: 52px !important; border-radius: 10px !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-paire-n { font: 600 15px/20px var(--n-police) !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-paire-v4 { margin-top: 3px !important; gap: 8px !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-paire .n-v4-compte-nom, :root:root:root:root body .vrm-chat-panel .vrm-chat-paire-v4-c { font: 400 13px/17px var(--n-police) !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-paire-v4-p { font: 700 16px/20px var(--n-police) !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-history { padding: 8px 14px 12px !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-bulle { padding: 9px 14px !important; border-radius: 20px !important; font: 400 16px/22px var(--n-police) !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-bulle-l { max-width: 80% !important; }
+  /* Le pied : 8 px autour, le champ 44 (rayon 22), « + » et l'envoi 44. */
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-foot { padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)) !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-compose-l { gap: 8px !important; align-items: flex-end !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-champ { min-height: 44px !important; max-height: 132px !important; padding: 11px 16px !important; border-radius: 22px !important; font: 400 16px/22px var(--n-police) !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mp-envoyer { width: 44px !important; min-width: 44px !important; height: 44px !important; border-radius: 50% !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-foot .vrm-mph-plus { width: 44px !important; min-width: 44px !important; height: 44px !important; }
+}
+
+/* ═══ Ordinateur (≥ 760 px) : le fil ne s'étale pas au-delà d'une lecture confortable ═══ */
+@media (min-width: 760px) {
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-history { padding: 16px 24px !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-bulle-l { max-width: min(72%, 560px) !important; }
+  :root:root:root:root body .vrm-chat-panel .vrm-chat-foot .n-rac-prop { max-width: 820px !important; }
+}
+}

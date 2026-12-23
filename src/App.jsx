@@ -19595,6 +19595,7 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
   // la porte du Menu (l'ancienne photo du compte : mêmes repères `data-n-coque-plus`, même geste). Ce qui n'est plus dans la barre
   // reste joignable : le « + » (Nouveau) et Messages sont en tête du Menu (`groupesMenu`, téléphone), le Scanner est sur Aujourd'hui
   // et Achats, la photo du compte dans Paramètres. Les autres écrans gardent leur tête jusqu'à leur maquette validée.
+  const ONGLETS_ROND_MESSAGES = ONGLETS_BARRE_MESSAGES;
   const ongletV4 = v3 && !reglagesV3 ? (tab === 'journee' ? 'journee' : tab === 'ventes' ? 'ventes' : tab === 'achats' ? 'achats' : tab === 'annonces' ? 'annonces' : argentTab ? 'argent' : stockV4 ? 'garage' : tab === 'ebay' ? 'ebay'
     // (18 déc., capture de Julien : « 4 ronds collés au titre » sur l'onglet Vinted) l'espace d'un site porte la tête des onglets v4 :
     // le rond du compte et la grille du Menu, rien d'autre (le scanner et le « + » restent sur Aujourd'hui et Achats).
@@ -19628,7 +19629,6 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {/* (19 déc., banc onglets-v3 : 3 ronds au plus) sur Annonces seulement (⋯ et Menu à côté) ; ailleurs, en tête du Menu. */}
     {ongletV4 === 'annonces' ? voyantApp('tete') : null}
     {ongletV4 === 'journee' ? rondScanner : null}
-    {ongletV4 === 'journee' ? <Natif.ActionsCoque ecran sansCompte messages={{ horsLigne: horsLigneTete, n: nMsg || (nAlertesV4 > 0 ? true : undefined), libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : nAlertesV4 > 0 ? tr('alertesG.n', { n: nAlertesV4 }) : '', icone: <Natif.IconeV3 nom="message" taille={18}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}/> : null}
     {/* (9 déc., v4) la loupe est TOUJOURS là (maquette 06) : sur la liste des colis, elle ouvre la recherche de la liste (`vrm:vn-chercher`) */}
     {ongletV4 === 'ventes' ? (sansRecherche ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new Event('vrm:vn-chercher')); } catch (_) {} }} attrs={{ 'data-n-tete-loupe': '', 'data-v4-rond': 'chercher', 'data-vn-v4-chercher': '' }}/> : <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={ouvrirRecherche} attrs={{ 'data-recherche-loupe': '', 'data-recherche-zone': '', 'data-n-tete-loupe': '', 'data-v4-rond': 'chercher', ...(gestesLoupe || {}) }}/>) : null}
     {ongletV4 === 'achats' ? rondScanner : null}
@@ -19639,6 +19639,10 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     {/* (17 déc., annonces-filtres) Le rond Filtres d'Annonces n'est plus ici : « Filtrer » vit à côté de la recherche de l'écran (sa pastille
         dit combien de filtres sont posés ; src/natif/ecrans/Annonces.jsx). Ici restent « ⋯ » et le Menu. */}
     {ongletV4 === 'garage' && !(titreStock && titreStock.sansLoupe) ? <Natif.BoutonIcone libelle={tr('v4.chercher')} icone={<Natif.IconeV3 nom="loupe" taille={18}/>} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-chercher', { detail: { tab: 'garage' } })); } catch (_) {} }} attrs={{ 'data-v4-rond': 'chercher', 'data-v4st-loupe': '' }}/> : null}
+    {/* ⚠️ (23 déc., Julien : « les messages apparaissent que dans Ma journée… un onglet qui reste tout le temps en haut ») LE ROND
+        MESSAGES, avec sa pastille (les conversations à répondre, `nonLus` : une seule source), est dans la tête de CHACUN des 5
+        écrans de la barre du bas, toujours au même endroit ; la barre du bas ne change pas (règle du 19 déc.). Banc messages-partout. */}
+    {ONGLETS_ROND_MESSAGES.has(ongletV4) && !ongletMessagesVisible() ? <Natif.ActionsCoque ecran sansCompte messages={{ horsLigne: horsLigneTete, n: nMsg || (nAlertesV4 > 0 ? true : undefined), libelle: tr('nav.messages'), libellePastille: nMsg ? `${tr('nav.messages')} · ${nMsg}` : nAlertesV4 > 0 ? tr('alertesG.n', { n: nAlertesV4 }) : '', icone: <Natif.IconeV3 nom="message" taille={18}/>, onOuvrir: () => { revenirSurOnglet(); ouvrirEntree(ONGLET_MESSAGES, setTab); } }}/> : null}
     {ongletV4 !== 'journee' && !(ongletV4 === 'garage' && titreStock && titreStock.sansPlus) ? rondMenu : null}
     {/* (10 déc., Julien : « en haut, je n'ai plus l'onglet pour pouvoir voir tous les derniers onglets ») LE MENU, en haut à droite
         de chaque grand titre de la barre du bas : un rond « grille » qui ouvre le Menu (Stock, Messages, E-mails, Paramètres, eBay,
@@ -19696,6 +19700,11 @@ function TeteNative({ tab, setTab, ordi, titre, nonLus = 0, rechercheOuverte = f
     : <Natif.TetePage titre={!natif && !ordi && !ECRANS_TITRE_COQUE.has(tab) ? '' : tab === 'journee' ? tr('nav.journee.court') : argentTab ? tr('nav.compta') : titre} grandTitre={natif || (ECRANS_TITRE_COQUE.has(tab) && !ordi)} gauche={gauche} actions={actions} attrs={{ 'data-tete-native': natif ? 'grand' : 'barre' }}/>
   );
 }
+// (23 déc.) Les 5 écrans de la barre du bas dont la tête porte le rond Messages (banc messages-partout).
+const ONGLETS_BARRE_MESSAGES = new Set(['journee', 'annonces', 'ventes', 'achats', 'argent']);
+// (23 déc., décision de Julien) Le rond Messages disparaît dès qu'un ONGLET Messages est visible dans la barre en cours (la nouvelle
+// navigation, un espace par site, branchera cette fonction) ; aujourd'hui aucune barre n'a d'onglet Messages : false.
+export function ongletMessagesVisible() { return false; }
 // ⚠️⚠️ (21 nov., onglets-menu) LES GROUPES DU MENU — une source pour l'écran « Menu » du téléphone ET la barre latérale de
 // l'ordinateur. Règles : rien en double entre la barre du bas, le Menu et Paramètres (Paramètres = la carte du compte ; la
 // langue, le thème, « Tout va bien ? », les comptes reliés, l'état des actions et la déconnexion sont DANS Paramètres) ;
@@ -19729,7 +19738,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
     if (!e.site) return tuile(id);
     return { cle: e.id, libelle: e.label, icone: <NavigationIcon item={e} size={taille}/>, actif: e.id === tab, onChoisir: () => ouvrirOnglet(id, setTab), attrs: { 'data-nav-entree': id, 'data-n-plus-entree': id, 'data-onglet-site': e.site } };
   };
-  const tete = ordi ? [{ titre: '', tuiles: ordreLaterale(choixOnglets).map(tuileOnglet).filter(Boolean) }] : [];
+  // ⚠️ (23 déc., Julien : « un onglet qui reste tout le temps en haut, avec les messages ») À l'ordinateur, « Messages » (et son
+  // nombre, `badges`) est une entrée FIXE de la tête de la colonne, sous les onglets ; plus dans « Gestion » (banc messages-partout).
+  const tete = ordi ? [{ titre: '', tuiles: [...ordreLaterale(choixOnglets).map(tuileOnglet), tuile('messages')].filter(Boolean) }] : [];
   // ⚠️ (19 déc., onglets-sites — Julien : « pour les personnes qui ont que Vinted, faire un truc global ; pour les personnes qui ont
   // plusieurs plateformes, des onglets de plateforme ») LE GROUPE « SITES » : l'espace de chaque site PROUVÉ, seulement quand il y en a
   // deux ou plus (src/ongletsChoix.js `sitesEspaces`) ; un seul site ⇒ aucun groupe, tout est global. La barre du bas n'en porte jamais
@@ -19816,7 +19827,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
   const etatActions = MULTI_USER ? { cle: 'etat-actions', libelle: tr('menu.etat'), icone: <Icon name="shield" size={taille}/>, point: ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton === 'ambre' ? true : undefined,
     onChoisir: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, attrs: { 'data-n-plus-entree': 'etat-actions', 'data-etat-ton': (ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton) || '' } } : null;
   const reste = [
-    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [vus.has('garage') || tab === 'garage' ? tuile('garage') : null, tuile('messages'), favoris, tuile('emails')].filter(Boolean) },
+    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [vus.has('garage') || tab === 'garage' ? tuile('garage') : null, ordi ? null : tuile('messages'), favoris, tuile('emails')].filter(Boolean) },
     // (21 déc., après la fusion de main) « Scanner colis » reste au MENU du téléphone ; à l'ordinateur la barre du haut, Ventes et Achats
     // portent déjà LE scanner (aucun doublon, §7), et l'entrée de plus faisait déborder la colonne à 900 px (banc navigation-tache J).
     // (22 déc., banc onglets-v3) À l'ordinateur, « Administration » ferme les Outils : la réponse « propriétaire » arrive après le
@@ -23660,7 +23671,11 @@ poserEnvoiAgir({ deposer: async ({ geste, site, compte, args, confirme, num, ava
   if (r && r.refus) return { refus: r.refus };   // (23 déc.) Gratuit : « À distance » est dans l'offre à 9,99 € (dit par le serveur)
   if (r) { try { window.dispatchEvent(new CustomEvent('vrm:agir-envoye', { detail: { id: c.id, geste, site, compte } })); } catch (_) {} }
   return r ? { id: c.id } : null;
-}, lire: (id) => lireUneCommandeAgir(depAgir(), id) });   // (25 nov., 5.452) le suivi de l'issue réelle (src/agir/suivi.js)
+}, lire: (id) => lireUneCommandeAgir(depAgir(), id),   // (25 nov., 5.452) le suivi de l'issue réelle (src/agir/suivi.js)
+  // (23 déc., ext. 5.784 `photomessage`) SES photos le temps de l'envoi : des lignes `cmd_photo_*` à lui (RLS, `withOwner`), jamais `main` ;
+  // effacées par l'extension à la fin de la commande, ou ici quand rien n'a été déposé.
+  poserPhotos: async (lignes) => { const d = depAgir(); try { const r = await fetch(`${d.base}/app_data?on_conflict=${d.conflit}`, { method: 'POST', headers: d.entetes({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(lignes.map((l) => d.ligne(l))) }); return r.ok; } catch (_) { return false; } },
+  effacerPhotos: async (ids) => { const l = (ids || []).filter((x) => /^cmd_photo_[a-z0-9]{8,40}$/.test(String(x))); if (!l.length) return true; const d = depAgir(); const owner = AUTH.user && AUTH.user.id; if (!owner) return false; try { const r = await fetch(`${d.base}/app_data?id=in.(${l.map(encodeURIComponent).join(',')})&owner=eq.${encodeURIComponent(owner)}`, { method: 'DELETE', headers: d.entetes() }); return r.ok; } catch (_) { return false; } } });
 const nomsEbayAgir = {};
 function SourceAgir({ comptesVinted }) {
   useExtVivante();

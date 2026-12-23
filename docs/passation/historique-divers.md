@@ -4514,3 +4514,7 @@ dorment · bénéfice réel · récap comptable · réponses rapides · double v
 achats à vérifier avant la date limite · retour → stock · favoris sans vente · boost
 rentable ? · compte qui vend le mieux · ce qui part vite · studio photo + détourage ·
 saisie vocale · traduction des messages · mode équipe — les fonctions payantes selon §2.9.
+
+
+### Déplacé de CLAUDE.md §9 (23 déc., taille ≤ 60 000 octets)
+- **23 déc. · Gratuit, 9,99 € : détail net, sommes au faux gabarit, bots vers 19,99 €** · `2026-12-23-achats-sans-kops.md` · geste : aucun.

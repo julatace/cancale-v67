@@ -186,6 +186,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Estensione: ogni errore spiegato', 'Cosa è partito, cosa fare; Vinted cambia, si ferma.'],
     de: ['Erweiterung: jeder Fehler erklärt', 'Was gesendet wurde, was tun; ändert sich Vinted, stoppt sie.'],
   },
+  'messages-photo-partout': {
+    en: ['Send a photo, Messages everywhere', 'The “+” by the field; Messages at the top of every screen.'],
+    es: ['Enviar una foto, Mensajes en todas partes', 'El «+» del campo; Mensajes arriba en cada pantalla.'],
+    it: ['Invia una foto, Messaggi ovunque', 'Il «+» del campo; Messaggi in alto in ogni schermata.'],
+    de: ['Foto senden, Nachrichten überall', 'Das „+“ am Feld; Nachrichten oben auf jedem Bildschirm.'],
+  },
   'saisie-serie-prix-ventes': {
     en: ['Purchase cost: fill everything in one tap', 'From Sales, the item card, Money or Settings.'],
     es: ['Coste de compra: completar todo de un toque', 'Desde Ventas, la ficha, Dinero o Ajustes.'],
@@ -383,6 +389,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Las ofertas, dichas con más claridad', 'Totales, análisis y contabilidad desde 19,99 €.'],
     it: ['Le offerte, dette più chiaramente', 'Totali, analisi e contabilità da 19,99 €.'],
     de: ['Die Angebote, klarer gesagt', 'Summen, Analysen und Buchhaltung ab 19,99 €.'],
+  },
+  'messages-plus-clairs': {
+    en: ['Clearer messages', 'Clean bubbles, offers as cards, the site on each conversation.'],
+    es: ['Mensajes más claros', 'Burbujas nítidas, ofertas en tarjeta, el sitio en cada conversación.'],
+    it: ['Messaggi più chiari', 'Bolle nitide, offerte in scheda, il sito su ogni conversazione.'],
+    de: ['Klarere Nachrichten', 'Klare Blasen, Angebote als Karte, die Plattform an jeder Unterhaltung.'],
   },
   'retraits-ou-aller': {
     en: ['To pick up: where to go, the QR', 'Directions, tracking, “Show the QR”, estimated date.'],

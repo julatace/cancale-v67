@@ -168,4 +168,7 @@ export default {
   "msg.siteLien": "Seulement {site}",
   "msg.siteLienTout": "Tout voir",
   "msg.aucuneIci": "Aucune conversation ici.",
+  "mclair.voirToutes": "Voir toutes les conversations",
+  "mclair.videEbay": "Aucun message eBay pour l’instant. Ils arrivent ici dès qu’un acheteur t’écrit.",
+  "mclair.videVinted": "Aucun message Vinted. Ouvre vinted.fr : l’extension les récupère.",
 };
