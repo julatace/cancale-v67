@@ -1,0 +1,8 @@
+{
+  "usage": "Paquets de DIAGNOSTIC d'installation Orion (23 déc. 2026), séparés du paquet VRM : scripts/orion-diagnostic.cjs. Ne pas présenter comme une version de VRM.",
+  "fichiers": [
+    { "fichier": "public/VRM-Orion-diagnostic-minimal.xpi", "origine": "scripts/orion-diagnostic.cjs", "sha256": "1332d4bd8cb8e5b042e25d6f9331c576a16dbc895a27aefb106b120280f1204c" },
+    { "fichier": "public/VRM-Orion-diagnostic-minimal-dossier.zip", "origine": "scripts/orion-diagnostic.cjs", "sha256": "f07088d4230c21ed8c79c45736b0858e8b0b25242f6ec6d300861c753b684021" },
+    { "fichier": "public/VRM-Orion-diagnostic-5.742.0.xpi", "origine": "fd486697da:public/VRM-Orion.xpi", "sha256": "9982ed0308cffcb5df39afcdcb1ca39a44ac38de09d41c37d2dca9502d64f8a9" }
+  ]
+}
