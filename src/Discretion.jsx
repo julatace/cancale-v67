@@ -87,7 +87,8 @@ export function phraseArretTout(d, maintenant = Date.now()) {
 // Une phrase courte par bout (§7 : ≤ 8 mots chacune) : où et quand · muet · ancienne.
 export function phrasesArretTout(d, maintenant = Date.now()) {
   if (!d) return [];
-  const jour = heureLoc(Number(d.at), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+  // Le JOUR seulement : l'heure est déjà dans la ligne du dessus (« depuis 22:45 ») — le même nombre n'est jamais écrit deux fois (§7).
+  const jour = heureLoc(Number(d.at), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
   const ap = d.ap ? [NOMS_NAV_TA[d.ap.nav] || '', NOMS_SYS_TA[d.ap.sys] || ''].filter(Boolean).join(' · ') : '';
   const ou = d.ou === 'app' ? tr('arret.ici', { d: jour }) : tr('arret.autre', { d: jour, ap: ap || tr('arret.autreNav') });
   return [ou, d.muet ? tr('arret.muet', { age: ilYaTa(maintenant - Number(d.pub)) }) : '', d.depasse ? tr('arret.depasse', { v: d.v }) : ''].filter(Boolean);

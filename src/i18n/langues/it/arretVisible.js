@@ -1,8 +1,8 @@
 // it · « Tout arrêter » se voit partout : d'où, depuis quand, « Reprendre » (23 déc., ext. 5.794 `arretvisible`) — docs/passation/2026-12-23-arret-fantome.md
 export default {
   "arret.ici": "Toccato il {d} in VRM.",
-  "arret.autre": "Toccato il {d} su {ap}.",
-  "arret.autreNav": "un altro browser",
+  "arret.autre": "Toccato il {d} · {ap}.",
+  "arret.autreNav": "altro browser",
   "arret.muet": "Browser muto ({age}).",
   "arret.depasse": "Estensione vecchia ({v}).",
   "arret.lectures": "VRM legge ancora; non parte nulla.",

@@ -9,7 +9,7 @@
 // Données INVENTÉES (dépôt public), à la forme de `actions_compte_{uid}_{nav}` (projection SELECT_ACTIONS : `ta`, `pub:data->>at`,
 // `v:data->>v`, `ap:data->ap`). L'app de MAINTENANT (dist/, dessin courant ; aucun drapeau d'ancien dessin).
 // Il exige, à 390 px tactile (clair, sombre) et 1512 px :
-//   Aujourd'hui (feuille « À régler ») : la carte « Tout arrêter » dit le jour (« 21 déc. »), « un autre navigateur », muet et
+//   Aujourd'hui (feuille « À régler ») : la carte « Tout arrêter » dit le jour (« 21 déc. »), « autre navigateur », muet et
 //     ancien (data-tout-ou / -muet / -depasse), « VRM lit toujours » ; l'interrupteur (44 px) lève l'arrêt : `vinted_discretion.tout`
 //     écrit { on: false, at > l'arrêt vu } (la levée gagne pour tous les navigateurs) ;
 //   Connexions de l'extension : la même carte en tête ;
@@ -125,9 +125,11 @@ const jourTa = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short'
         await pg.waitForTimeout(500);
         const d = await detail(pg, '[data-tout-arrete]');
         dit(d && d.ou === 'extension' && d.muet === '1' && d.depasse === '1', `${nom} · Aujourd’hui : l’arrêt dit d’où (un navigateur), muet et ancien`, JSON.stringify(d));
-        dit(d && d.texte.includes(jourTa) && /un autre navigateur/.test(d.texte) && /muet/.test(d.texte) && /5\.743\.0/.test(d.texte) && /VRM lit toujours/.test(d.texte), `${nom} · Aujourd’hui : le jour (« ${jourTa} »), « un autre navigateur », muet, 5.743.0, « VRM lit toujours »`, d && d.texte);
+        dit(d && d.texte.includes(jourTa) && /autre navigateur/.test(d.texte) && /muet/.test(d.texte) && /5\.743\.0/.test(d.texte) && /VRM lit toujours/.test(d.texte), `${nom} · Aujourd’hui : le jour (« ${jourTa} »), « autre navigateur », muet, 5.743.0, « VRM lit toujours »`, d && d.texte);
         dit(d && d.plusLong <= 8, `${nom} · Aujourd’hui : chaque phrase ≤ 8 mots (§7)`, d && String(d.plusLong));
         const el = await pg.$('[data-tout-arrete]'); if (el) await el.screenshot({ path: path.join(SHOTS, `aujourdhui-${suf}.png`) });
+        const fois = await pg.evaluate(() => { const x = document.querySelector('[data-tout-arrete]'); const t = x ? x.textContent : ''; const h = (t.match(/\b\d{2}:\d{2}\b/g) || []); return h.length; });
+        dit(fois === 1, `${nom} · Aujourd’hui : l’heure de l’arrêt n’est écrite qu’une fois (§7)`, String(fois));
         await sain(pg, `${nom} · Aujourd’hui`, '[data-tout-arrete]');
         if (vp.width === 390 && !sombre) {
           const h = await pg.evaluate(() => { const x = document.querySelector('[data-tout-arrete] [data-tout-reprendre]'); return x ? x.getBoundingClientRect().height : 0; });
