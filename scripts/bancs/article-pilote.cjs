@@ -143,6 +143,9 @@ async function jusquAuPrix(C) {
   await C.toucher('[data-na-continuer="photos"]').catch(() => {});
   await C.page.waitForSelector('[data-na-robot-etat="fini"]', { timeout: 30000 }).catch(() => {});
   await C.page.waitForTimeout(500);
+  // Il tape la marque (l'analyse des règles ne la lit pas sur les photos du banc) : le prix proposé part de SES ventes de la marque.
+  const mq = '[data-na-saisie="marque"]'; await C.page.locator(mq).scrollIntoViewIfNeeded().catch(() => {}); await C.toucher(mq).catch(() => {}); await C.page.fill(mq, 'Nike').catch(() => {});
+  await C.page.locator('[data-na-etape]').first().click({ timeout: 3000 }).catch(() => {}); await C.page.waitForTimeout(300);
   if ((await C.etat()).etape === 'details') await C.toucher('[data-na-continuer="details"]').catch(() => {});
   await C.page.waitForSelector('[data-na-question-prix], [data-na-etape="prix"]', { timeout: 8000 }).catch(() => {});
   await C.page.waitForTimeout(400);

@@ -485,6 +485,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // sur lequel il a dit « Oui » (un autre prix redemande) ; `refPrixSeul` : le prix posé par VRM sans question (« Valider le prix »
   // éteint par LUI), noté au journal et sur la fiche ; `nePlus` : « Ne plus te demander ? » proposé (une fois, après 12 accords).
   const refPrixOui = React.useRef(null);
+  const refPlanSeul = React.useRef(null);
   // (23 déc., article-pilote) L'IDENTITÉ du brouillon pour la porte des annonces IA offertes (une génération par article : la reprise,
   // « Refaire ce champ », SA saisie ne recomptent pas) — tirée une fois par article, gardée dans le brouillon.
   const refBid = React.useRef('');
@@ -867,29 +868,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     // (22 déc. soir) « PUBLIER TOUT SEUL » : SON réglage pour CE compte (ou le seul compte Vinted où il l'a allumé), l'offre à 20 €,
     // tous les champs obligatoires, aucun doute, un prix de SES ventes ou de SA marge ⇒ VRM crée et met en file, sans toucher.
     // Sinon : un brouillon, UN champ à compléter, dit. Éteint ou hors offre ⇒ rien ne change.
-    try {
-      const R = lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null));
-      const seuls = R.seul.filter((k) => k.startsWith('vinted:'));
-      const o2 = refOu.current && refOu.current.site ? refOu.current : seuls.length === 1 ? { site: 'vinted', compte: seuls[0].slice(7) } : null;
-      if (o2 && publierSeulAllume(R, o2.site, o2.compte)) {
-        const pd = prixPour(refV.current);
-        if (pd && pd.prix != null && !String(refV.current.prix || '').trim() && !refRb.current.touches.has('prix')) { refV.current = { ...refV.current, prix: String(pd.prix) }; setV((x) => (String(x.prix || '').trim() ? x : { ...x, prix: String(pd.prix) })); setMarques((x) => ({ ...x, prix: pd.aVerifier ? 'verifier' : 'sur' })); }
-        const vv = refV.current;
-        const ficheS = { titre: String(vv.titre || '').trim() || titreRegle(vv), description: String(vv.description || '').trim() || descriptionRegle(vv), categorie: vv.categorie, marque: vv.marque, taille: vv.taille, etat: vv.etat,
-          couleurs: [vv.couleur, vv.couleur2].filter(Boolean), colis: vv.colis, prix: vv.prix };
-        const manque = manquesDepot(ficheS, refPhotos.current.filter((p) => p.img).length, 'publier', null).manque;
-        // (23 déc., article-pilote) Rien ne part sans SON « Oui » sur CE prix — sauf « Valider le prix » éteint par LUI, prix sûr, au-dessus de SON plancher.
-        const prixSeul = !refRb.current.touches.has('prix') && prixPoseSeulPermis({ validerPrix: R.validerPrix, prix: pd, plancher: plancherIci(refV.current) });
-        const d = decisionPublierSeul({ offre: publierSeulDansOffre((() => { try { return abonnementPublie(); } catch (_) { return null; } })()), allume: true, manque, doute: plan ? plan.question : null, prix: pd,
-          prixOui: refPrixOui.current, prixActuel: vv.prix, prixSeul });
-        if (d.geste !== 'rien' && id === refAn.current) {
-          refSeul.current = { ...d, ou: o2, prixSource: pd ? pd.source : null };
-          setSeul({ ...d }); setOu(o2); if (d.geste === 'brouillon') setTimeout(() => noterSeul('brouillon', '', d.champ), 0);
-          if (d.geste === 'publier') { refPrixSeul.current = d.raison === 'prix-seul'; allerA('ou'); setSeulGo(true); }
-          if (d.geste === 'prix') allerA('prix');
-        }
-      }
-    } catch (_) {}
+    refPlanSeul.current = plan; deciderSeul(id);
   };
   // (22 déc., décision de Julien — remplace le refus du 11 oct.) LE PRIX DE DÉPART : la RÈGLE sur SES ventes comparables
   // (src/publier/prixDepart.js) — (22 déc. soir) SES ventes (5 datées, même modèle sûr sinon même marque), sinon achat × SA marge,
@@ -940,6 +919,33 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (23 déc., article-pilote) SON « Oui » au prix (ou « Continuer » sur SON prix tapé) : le prix vaut pour CE prix ; le compteur
   // d'accords monte (même prix que proposé) ou repart de zéro (changé) ; 12 d'affilée ⇒ « Ne plus te demander ? » UNE fois.
   // « Publier tout seul » en attente de ce oui ⇒ l'annonce part (la file existante, les plafonds de l'extension inchangés).
+  // La décision « Publier tout seul » (après l'analyse, et de nouveau sur SON « Oui » au prix : rien n'est figé).
+  const deciderSeul = (id) => {
+    const plan = refPlanSeul.current;
+    try {
+      const R = lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null));
+      const seuls = R.seul.filter((k) => k.startsWith('vinted:'));
+      const o2 = refOu.current && refOu.current.site ? refOu.current : seuls.length === 1 ? { site: 'vinted', compte: seuls[0].slice(7) } : null;
+      if (o2 && publierSeulAllume(R, o2.site, o2.compte)) {
+        const pd = prixPour(refV.current);
+        if (pd && pd.prix != null && !String(refV.current.prix || '').trim() && !refRb.current.touches.has('prix')) { refV.current = { ...refV.current, prix: String(pd.prix) }; setV((x) => (String(x.prix || '').trim() ? x : { ...x, prix: String(pd.prix) })); setMarques((x) => ({ ...x, prix: pd.aVerifier ? 'verifier' : 'sur' })); }
+        const vv = refV.current;
+        const ficheS = { titre: String(vv.titre || '').trim() || titreRegle(vv), description: String(vv.description || '').trim() || descriptionRegle(vv), categorie: vv.categorie, marque: vv.marque, taille: vv.taille, etat: vv.etat,
+          couleurs: [vv.couleur, vv.couleur2].filter(Boolean), colis: vv.colis, prix: vv.prix };
+        const manque = manquesDepot(ficheS, refPhotos.current.filter((p) => p.img).length, 'publier', null).manque;
+        // (23 déc., article-pilote) Rien ne part sans SON « Oui » sur CE prix — sauf « Valider le prix » éteint par LUI, prix sûr, au-dessus de SON plancher.
+        const prixSeul = !refRb.current.touches.has('prix') && prixPoseSeulPermis({ validerPrix: R.validerPrix, prix: pd, plancher: plancherIci(refV.current) });
+        const d = decisionPublierSeul({ offre: publierSeulDansOffre((() => { try { return abonnementPublie(); } catch (_) { return null; } })()), allume: true, manque, doute: plan ? plan.question : null, prix: pd,
+          prixOui: refPrixOui.current, prixActuel: vv.prix, prixSeul });
+        if (d.geste !== 'rien' && (id == null || id === refAn.current)) {
+          refSeul.current = { ...d, ou: o2, prixSource: pd ? pd.source : null };
+          setSeul({ ...d }); setOu(o2); if (d.geste === 'brouillon') setTimeout(() => noterSeul('brouillon', '', d.champ), 0);
+          if (d.geste === 'publier') { refPrixSeul.current = d.raison === 'prix-seul'; allerA('ou'); setSeulGo(true); }
+          if (d.geste === 'prix') allerA('prix');
+        }
+      }
+    } catch (_) {}
+  };
   const direOuiPrix = () => {
     const pd = prixPour(refV.current);
     let final = String(refV.current.prix || '').trim();
@@ -956,7 +962,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       if (proposerNePlusDemander(R1)) setNePlus(true);
     } catch (_) {} }
     allerA('ou');
-    if (refSeul.current && refSeul.current.geste === 'prix') { refSeul.current = { ...refSeul.current, geste: 'publier', raison: 'oui' }; setSeul({ ...refSeul.current }); setSeulGo(true); }
+    if (refSeul.current && refSeul.current.geste !== 'publier') deciderSeul(null);   // SON oui ⇒ la décision refaite sur la fiche d'AUJOURD'HUI
     return '';
   };
   // « Ne plus te demander ? » : Oui ⇒ « Valider le prix » éteint (réversible dans Réglages) ; « Continuer à demander » ⇒ zéro.
