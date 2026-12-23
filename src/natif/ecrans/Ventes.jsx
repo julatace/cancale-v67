@@ -9,6 +9,8 @@
 // (src/ventes/modeleVentes.js range, scripts/audit-ventes-modele.cjs juge) ; `g` porte les gestes, les fonctions d'avant.
 // Aucun style en ligne, aucune classe de mise en page, aucune couleur : des composants de src/natif/.
 import React from 'react';
+// (23 déc., ebay-parite, chantier 1) Les bordereaux eBay « à la suite » : la feuille, chargée au toucher.
+const BordereauxEbaySuite = React.lazy(() => import('../../ebay/BordereauxEbaySuite.jsx'));
 import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une vente captée pas encore vue
 import ArriveeBordereau from '../../colis/ArriveeBordereau.jsx';   // (21 déc., moment 8) l'arrivée d'un bordereau capté
 import { AnneauDelai } from '../AnneauDelai.jsx';   // (17 déc.) le délai d'envoi en anneau
@@ -685,6 +687,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   if (!iconePosee()) poserIcone(Icon);
   const [q, setQ] = React.useState('');
   const [choisie, setChoisie] = React.useState(null);
+  const [feuilleBordEbay, setFeuilleBordEbay] = React.useState(false);   // (23 déc., ebay-parite) bordereaux eBay à la suite
   // (19 déc., Julien : « quand j'appuie sur imprimer, ça reste sur l'onglet imprimé et les informations ») Un bordereau qui s'imprime
   // (rangée ou fiche, `imprimerLigne`) referme la fiche : rien ne reste devant le PDF.
   React.useEffect(() => { const f = () => setChoisie(null); window.addEventListener('vrm:vn-imprime', f); return () => window.removeEventListener('vrm:vn-imprime', f); }, []);
@@ -1083,10 +1086,11 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {/* (22 déc. soir, regard revendeur — friction 3) Une vendeuse eBay seule : « À envoyer · 2 » et aucun bouton. Une étiquette gérée
               par eBay se prend chez eBay (aucune route ne rend son PDF, §2.8) : rien à imprimer ici ⇒ le bouton qui y MÈNE, avec le nombre
               de ventes eBay sans étiquette rangée (une seule : SA page d'expédition ; plusieurs : « à expédier » chez eBay). */}
-          {surEnvoyer && E.lu && !boutonImprimerVu && ebaySansEtiquette.length ? <div className="n-v4-col">
-            <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={() => { try { window.open(lienEbaySansEtiquette, '_blank', 'noopener'); } catch (_) {} }}
+          {surEnvoyer && E.lu && ebaySansEtiquette.length ? <div className="n-v4-col">
+            <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={() => (ebaySansEtiquette.length > 1 ? setFeuilleBordEbay(true) : (() => { try { window.open(lienEbaySansEtiquette, '_blank', 'noopener'); } catch (_) {} })())}
               attrs={{ 'data-vn-ebay-etiquettes': String(ebaySansEtiquette.length), 'data-href': lienEbaySansEtiquette }}>{tr('vn.ebayEtiquettesN', { n: ebaySansEtiquette.length })}</BoutonBlanc>
           </div> : null}
+          {feuilleBordEbay ? <React.Suspense fallback={null}><BordereauxEbaySuite rangs={liste} onFermer={() => setFeuilleBordEbay(false)}/></React.Suspense> : null}
           {surEnvoyer || surRoute ? <LigneEtatVentes rangs={surEnvoyer && E.rangs.length ? rangs : null}/> : null}
           {surEnvoyer && nEmailSites ? emailSites.noeud : null}
           {surEnvoyer && E.rangs.length ? <div className="n-v4-col scc-lab-scan" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''}><Lab>{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString(localeCourante()) : '—' })}{aVerifierEnTete ? <><span className="n-lu-seul">{' · '}</span><span className="n-vn-a-verifier-n" data-vn-a-verifier-n={String(nAVerifierTel)}>{tr('vt.limitesAVerifier', { n: nAVerifierTel })}</span></> : null}</Lab><BoutonScannerColis depuis="envoyer"/></div> : null}
