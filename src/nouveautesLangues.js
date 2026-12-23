@@ -11,6 +11,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['En revisión por Vinted, aparte', 'Ni en línea ni oculto: Vinted lo revisa.'],
     it: ['In verifica da Vinted, a parte', 'Né online né nascosto: Vinted lo verifica.'],
     de: ['In Prüfung bei Vinted, separat', 'Weder online noch verborgen: Vinted prüft ihn.'],
+  },
   'bilan-semaine': {
     en: ['Your week in review', 'Relists, messages, sales, and what made them sell.'],
     es: ['El resumen de tu semana', 'Republicaciones, mensajes, ventas y lo que hizo vender.'],
