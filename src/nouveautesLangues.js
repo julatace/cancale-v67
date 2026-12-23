@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'changer-offre-soi-meme': {
+    en: ['Change your plan yourself, or pause it', 'Upgrade right away; downgrade at period end.'],
+    es: ['Cambia de plan tú mismo, o haz una pausa', 'Subir al instante; bajar al final del periodo.'],
+    it: ['Cambia piano da solo, o metti in pausa', 'Sali subito; scendi a fine periodo.'],
+    de: ['Tarif selbst wechseln oder pausieren', 'Sofort hoch; runter zum Ende des Zeitraums.'],
+  },
+  'ecrire-vrm-capture': {
+    en: ['Write to VRM, with a screenshot', 'Tap “?”, then “Write to VRM”.'],
+    es: ['Escribe a VRM, con una captura', 'Toca «?», luego «Escribir a VRM».'],
+    it: ['Scrivi a VRM, con uno screenshot', 'Tocca «?», poi «Scrivi a VRM».'],
+    de: ['An VRM schreiben, mit einem Screenshot', 'Tippe „?“, dann „An VRM schreiben“.'],
+  },
   'saisie-serie-prix-ventes': {
     en: ['Purchase cost: fill everything in one tap', 'From Sales, the item card, Money or Settings.'],
     es: ['Coste de compra: completar todo de un toque', 'Desde Ventas, la ficha, Dinero o Ajustes.'],
