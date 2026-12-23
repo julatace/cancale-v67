@@ -277,7 +277,7 @@ const req = ({ mode, jwt, corps }) => {
     const ach = await permis('aa.bb.G', 'achat', 'vinted', { cle: 'achat:1' });
     dit(ach.code === 403 && ach.corps.raison === 'plan', 'Gratuit : plus de quota d’achats reliés (403 « plan »)', JSON.stringify([ach.code, ach.corps]));
     const auto = await permis('aa.bb.G', 'auto', 'vinted'), baisse = await permis('aa.bb.G', 'baisse_prix', 'vinted'), lbc = await permis('aa.bb.G', 'republier', 'leboncoin');
-    dit(auto.code === 403 && auto.corps.raison === 'plan' && baisse.code === 403 && baisse.corps.raison === 'plan' && lbc.code === 403 && lbc.corps.raison === 'bientot', 'Gratuit : republication automatique et baisse par règle refusées (403 « plan ») ; Leboncoin refusé (« bientot » : fermé aux clients, 22 déc.)', JSON.stringify([auto.corps, baisse.corps, lbc.corps]));
+    dit(auto.code === 403 && auto.corps.raison === 'plan' && baisse.code === 403 && baisse.corps.raison === 'plan' && lbc.code === 403 && lbc.corps.raison === 'plateforme', 'Gratuit : republication automatique et baisse par règle refusées (403 « plan ») ; Leboncoin refusé (« plateforme »)', JSON.stringify([auto.corps, baisse.corps, lbc.corps]));
     const bord = await permis('aa.bb.G', 'bordereau', 'vinted');
     dit(bord.code === 200, 'un bordereau n’est jamais refusé (un colis ne reste pas en plan)');
     remise(); base.pannes.quota = true;
@@ -300,20 +300,20 @@ const req = ({ mode, jwt, corps }) => {
   await essaie('P3', async () => {
     remise();
     base.abonnements[H] = { statut: 'active', fin_periode: '2027-01-20T00:00:00Z', plan: 'pro', comptes_vendeurs: null };
-    const a1 = await permis('aa.bb.H', 'auto', 'vinted');   // (22 déc.) eBay « Bientôt » pour un client (audit-plateformes-bientot) : l'offre se juge sur Vinted
+    const a1 = await permis('aa.bb.H', 'auto', 'ebay');
     const a2 = await permis('aa.bb.H', 'republier', 'vinted', { cle: 'repub:1' });
-    dit(a1.code === 200 && a2.code === 200 && a2.corps.quota === null, 'abonné 20 € : automatisme et republication sans quota', JSON.stringify([a1.corps, a2.corps]));
+    dit(a1.code === 200 && a2.code === 200 && a2.corps.quota === null, 'abonné 20 € : automatisme eBay et republication sans quota', JSON.stringify([a1.corps, a2.corps]));
     base.abonnements[H] = { ...base.abonnements[H], statut: 'canceled', fin_periode: '2026-12-19T00:00:00Z' };
     const b1 = await permis('aa.bb.H', 'auto', 'vinted');
     const b2 = await permis('aa.bb.H', 'republier', 'vinted', { cle: 'repub:2' });
     const b3 = await permis('aa.bb.H', 'republier', 'ebay', { cle: 'repub:3' });
     dit(b1.code === 403 && b1.corps.raison === 'plan' && b1.corps.plan === 'gratuit', 'le paiement s’arrête : le geste payant suivant est REFUSÉ par le serveur (automatisme 403)', JSON.stringify([b1.code, b1.corps]));
-    dit(b2.code === 200 && b2.corps.quota && b2.corps.quota.utilise === 1 && b3.code === 403 && b3.corps.raison === 'bientot', '… la republication retombe sous le quota du Gratuit (1/5) ; eBay reste fermé (« bientot »)', JSON.stringify([b2.corps, b3.code]));
+    dit(b2.code === 200 && b2.corps.quota && b2.corps.quota.utilise === 1 && b3.code === 403, '… la republication retombe sous le quota du Gratuit (1/5), eBay n’est plus dans l’offre', JSON.stringify([b2.corps, b3.code]));
     base.abonnements[H] = { ...base.abonnements[H], statut: 'active', fin_periode: '2027-02-20T00:00:00Z' };
-    const c1 = await permis('aa.bb.H', 'auto', 'vinted');
+    const c1 = await permis('aa.bb.H', 'auto', 'ebay');
     dit(c1.code === 200 && c1.corps.plan === 'pro', 'renouvelé : tout revient à l’instant');
     base.abonnements[H] = { ...base.abonnements[H], statut: 'past_due' };
-    dit((await permis('aa.bb.H', 'auto', 'vinted')).code === 200, 'paiement en retard (Stripe réessaie) : rien n’est coupé avant la fin');
+    dit((await permis('aa.bb.H', 'auto', 'ebay')).code === 200, 'paiement en retard (Stripe réessaie) : rien n’est coupé avant la fin');
   });
 
   console.log('── P4 · chaque offre, le propriétaire, les abonnés d’avant');
@@ -325,16 +325,14 @@ const req = ({ mode, jwt, corps }) => {
       'Extension : automatismes, offres, republications sur Vinted sans quota ; Vestiaire et Leboncoin refusés', ex.map((r) => r.code).join(','));
     base.abonnements[S] = { statut: 'active', fin_periode: null, plan: 'solo', comptes_vendeurs: { plateforme: 'leboncoin' } };
     const so = await Promise.all([permis('aa.bb.S', 'auto', 'leboncoin'), permis('aa.bb.S', 'republier', 'vinted', { cle: 'r' }), permis('aa.bb.S', 'bordereau', 'vinted')]);
-    dit(so[0].code === 403 && so[0].corps.raison === 'bientot' && so[1].code === 403 && so[1].corps.raison === 'plateforme' && so[2].code === 200, 'ancien 15 € Leboncoin : Leboncoin « bientot » (fermé aux clients, 22 déc.) ; Vinted refusé (sauf un bordereau)', so.map((r) => r.code).join(','));
+    dit(so[0].code === 200 && so[1].code === 403 && so[1].corps.raison === 'plateforme' && so[2].code === 200, '15 € Leboncoin : Leboncoin oui ; Vinted refusé (sauf un bordereau)', so.map((r) => r.code).join(','));
     const pr = await Promise.all([permis('aa.bb.P', 'auto', 'ebay'), permis('aa.bb.P', 'republier', 'vinted', { cle: 'r' })]);
     dit(pr.every((r) => r.code === 200 && r.corps.plan === 'pro' && !r.corps.quota), 'le propriétaire de l’installation : tout, toujours, sans abonnement', JSON.stringify(pr.map((r) => r.corps)));
     base.abonnements[O] = { statut: 'active', fin_periode: null, plan: null, comptes_vendeurs: null };
-    const vi = await Promise.all([permis('aa.bb.O', 'auto', 'vinted'), permis('aa.bb.O', 'republier', 'vinted', { cle: 'r' })]);
+    const vi = await Promise.all([permis('aa.bb.O', 'auto', 'ebay'), permis('aa.bb.O', 'republier', 'leboncoin', { cle: 'r' })]);
     dit(vi.every((r) => r.code === 200 && r.corps.plan === null), 'abonné d’avant les CGV du 19 déc. (plan illisible) : jamais bridé', JSON.stringify(vi.map((r) => r.corps)));
     base.obligatoire = false;
-    const lib = await Promise.all([permis('aa.bb.G', 'auto', 'vinted'), permis('aa.bb.G', 'republier', 'vinted', { cle: 'r' })]);
-    const libE = await permis('aa.bb.G', 'auto', 'ebay');
-    dit(libE.code === 403 && libE.corps.raison === 'bientot', 'abonnement pas obligatoire : eBay reste « bientot » pour un client (22 déc.)', JSON.stringify(libE.corps));
+    const lib = await Promise.all([permis('aa.bb.G', 'auto', 'ebay'), permis('aa.bb.G', 'republier', 'vinted', { cle: 'r' })]);
     dit(lib.every((r) => r.code === 200 && r.corps.plan === null && !r.corps.quota), 'abonnement pas encore obligatoire (paiements fermés) : un compte sans abonnement garde tout, comme avant', JSON.stringify(lib.map((r) => r.corps)));
   });
 
@@ -380,7 +378,7 @@ const req = ({ mode, jwt, corps }) => {
     dit(r.code === 200 && r.corps.ok && e && e.plan === 'pro' && Math.abs(duree - 3 * 86400000) < 5000 && Date.parse(e.debut) >= t0 - 5000,
       'essai Tout VRM (21 déc. : le seul essai) : commence, 3 jours, début et fin rangés par le serveur', JSON.stringify([r.code, r.corps, e]));
     dit(base.marques.includes('email:e@exemple.test') && base.marques.includes('vinted:7001'), '… son e-mail vérifié et son compte Vinted sont marqués « essai utilisé »', base.marques.join(','));
-    const p1 = await permis('aa.bb.E', 'auto', 'vinted'), p2 = await permis('aa.bb.E', 'kops', 'vinted', { verifier: true });
+    const p1 = await permis('aa.bb.E', 'auto', 'leboncoin'), p2 = await permis('aa.bb.E', 'kops', 'vinted', { verifier: true });
     dit(p1.code === 200 && p1.corps.plan === 'pro' && p2.code === 200, 'pendant l’essai : tout, Kops compris', JSON.stringify([p1.corps, p2.corps]));
     const r2 = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro' });
     dit(r2.code === 409 && r2.corps.raison === 'essai-utilise', 'un 2e essai sur le même compte : refusé', JSON.stringify([r2.code, r2.corps]));

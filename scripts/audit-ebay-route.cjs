@@ -70,6 +70,9 @@ const B = '22222222-2222-2222-2222-222222222222';   // un autre vendeur
 const C = '33333333-3333-3333-3333-333333333333';   // un vendeur dont l'abonnement est coupé
 // Un JWT a trois morceaux : le contrôle de forme du serveur l'exige.
 const EBAY_OUVERT_B = { v: false };
+// (23 déc., fusion de main dans le train eBay) Le compte B ne joue le CLIENT (eBay « Bientôt ») que dans l'essai « B client » :
+// partout ailleurs, la forme du train eBay (plus bas : J et B passent la porte, C reste un client) juge le cloisonnement.
+const B_CLIENT = { v: false };
 const JWT_J = 'eyJh.jeton-de-J.sig', JWT_B = 'eyJh.jeton-de-B.sig', JWT_C = 'eyJh.jeton-de-C.sig';
 
 process.env.VRM_OWNER_UID = J;
@@ -208,7 +211,7 @@ global.fetch = async (url, opts = {}) => {
   // B est un CLIENT (eBay fermé) tant que `EBAY_OUVERT_B.v` est faux ; les essais d'isolement des jetons le jouent sur un compte
   // où eBay est ouvert (le propriétaire de son installation) — l'isolement reste jugé, la porte « Bientôt » l'est ici et dans
   // audit-plateformes-bientot.
-  if (/\/rest\/v1\/rpc\/vrm_acces(\?|$)/.test(u)) {
+  if (B_CLIENT.v && /\/rest\/v1\/rpc\/vrm_acces(\?|$)/.test(u)) {
     const a = String((h.Authorization || h.authorization) || '');
     return rep({ proprietaire: a === 'Bearer ' + JWT_J || (a === 'Bearer ' + JWT_B && EBAY_OUVERT_B.v), obligatoire: false });
   }
@@ -666,9 +669,10 @@ const RA = {};
   });
   await essaie('B client : eBay « Bientôt »', async () => {
     remettreBase(); remettre();
+    B_CLIENT.v = true;
     const d = await app(JWT_B, { action: 'authurl' });
     dit(d.code === 403 && d.corps && d.corps.reason === 'bientot', '(22 déc.) un CLIENT ne relie pas eBay tant qu’il est « Bientôt » (403 bientot, aucune adresse eBay)', `HTTP ${d.code} ${JSON.stringify(d.corps)}`);
-    EBAY_OUVERT_B.v = true;
+    EBAY_OUVERT_B.v = true; B_CLIENT.v = false;
   });
   await essaie('B relie SON eBay', async () => {
     remettreBase(); remettre();
