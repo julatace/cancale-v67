@@ -170,7 +170,8 @@ async function controles(racine) {
       'un calendrier Stripe : 19,99 jusqu’à la fin de période, puis 9,99', ph ? ph.corps.toString().slice(0, 240) : 'aucun');
     dit(r.corps.prochainChangement && r.corps.prochainChangement.plan === 'extension' && Date.parse(r.corps.prochainChangement.le) === FIN * 1000, 'la réponse dit la date du passage à 9,99 €', JSON.stringify(r.corps.prochainChangement));
     r = await appel({ mode: 'abonnement', headers: A_ });
-    dit(r.code === 200 && r.corps.plan === 'pro' && r.corps.prochainChangementOffre && r.corps.prochainChangementOffre.plan === 'extension' && Date.parse(r.corps.prochainChangementOffre.le) === FIN * 1000,
+    dit(r.code === 200 && r.corps.plan === 'pro' && r.corps.prochainChangementOffre && r.corps.prochainChangementOffre.plan === 'extension' && Date.parse(r.corps.prochainChangementOffre.le) === FIN * 1000
+      && r.corps.prochainChangementOffre.montant === 999 && r.corps.prochainChangementOffre.intervalle === 'month',   // (23 déc.) le prix dit = le prix Stripe de la phase
       'la route `abonnement` : plan `pro` aujourd’hui, « tu passes à 9,99 € le … »', JSON.stringify({ plan: r.corps.plan, pc: r.corps.prochainChangementOffre }));
     // (train 7) La pause d'abonnement (api/_lib/pause-regle.js) commencerait à la fin de période, là où la descente bascule :
     // tant qu'une descente est prévue, la pause n'est ni proposée ni posée (rien écrit chez Stripe).

@@ -19,7 +19,7 @@ const ROUTE = '/api/compte?mode=pilotage&quoi=extension';
 const S = {
   muet: { color: 'var(--vrm-muted)', fontSize: 13, lineHeight: 1.45, margin: 0 },
   titre: { fontSize: 17, fontWeight: 600, margin: '20px 0 8px', color: 'var(--vrm-ink)' },
-  sousTitre: { fontSize: 13, fontWeight: 600, margin: '14px 0 6px', color: 'var(--vrm-muted)', textTransform: 'uppercase', letterSpacing: '.04em' },
+  sousTitre: { fontSize: 13, fontWeight: 600, margin: '14px 0 6px', color: 'var(--vrm-muted)' },
   carte: { background: 'var(--vrm-surface)', borderRadius: 14, boxShadow: '0 0 0 .5px var(--vrm-line)', padding: '4px 14px', minWidth: 0 },
   rangee: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '6px 0', borderBottom: '.5px solid var(--vrm-line)', flexWrap: 'wrap' },
   nom: { margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--vrm-ink)', overflowWrap: 'anywhere' },

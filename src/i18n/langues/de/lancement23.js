@@ -13,6 +13,7 @@ export default {
   "lc.abo.prevu": "Erledigt: Du wechselst am {date} zu {prix} € ({nom}). Bis dahin behältst du alles.",
   "lc.abo.prevuDetail": "Bis dahin behältst du alles.",
   "lc.abo.prevuLigne": "Wechsel zu {prix} € ({nom}) am {date}",
+  "lc.abo.prevuLigneSans": "Wechsel zu {nom} am {date}",
   "lc.abo.prevuSans": "Erledigt: Du wechselst am Ende des bezahlten Zeitraums zu {nom}.",
   "lc.abo.prevuTitre": "Geplante Änderung",
   "lc.aide.capture": "Bildschirmfoto anhängen",

@@ -1449,7 +1449,10 @@ async function prochainChangementDe(sub) {
   if (!prixObj) return null;
   const meta = (r.data.phases.find((x) => Number(x.start_date) * 1000 === ph.le) || {}).metadata || {};
   const lu = planDeLAbonnement({ items: { data: [{ id: 'si', quantity: 1, price: prixObj }] }, metadata: { ...(sub.metadata || {}), ...meta } }, optsPlan());
-  return lu.plan ? { plan: lu.plan, le: new Date(ph.le).toISOString(), intervalle: (prixObj.recurring && prixObj.recurring.interval) || null } : null;
+  // (23 déc., audit prix-avant-paiement A2) Le montant DU PRIX STRIPE de la phase à venir (centimes, euros seulement), pas une table de
+  // l'app : un abonnement à l'année passe à un prix annuel, « 9,99 € » serait faux. Inconnu ⇒ null (l'app dit la phrase sans prix).
+  const montant = Number.isInteger(prixObj.unit_amount) && String(prixObj.currency || '').toLowerCase() === 'eur' ? prixObj.unit_amount : null;
+  return lu.plan ? { plan: lu.plan, le: new Date(ph.le).toISOString(), intervalle: (prixObj.recurring && prixObj.recurring.interval) || null, montant } : null;
 }
 async function prixOuvertsPortail() {
   const ids = [];

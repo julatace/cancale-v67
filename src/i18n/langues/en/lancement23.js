@@ -13,6 +13,7 @@ export default {
   "lc.abo.prevu": "Done: you switch to €{prix} ({nom}) on {date}. You keep everything until then.",
   "lc.abo.prevuDetail": "You keep everything until then.",
   "lc.abo.prevuLigne": "You switch to €{prix} ({nom}) on {date}",
+  "lc.abo.prevuLigneSans": "You switch to {nom} on {date}",
   "lc.abo.prevuSans": "Done: you switch to {nom} at the end of the paid period.",
   "lc.abo.prevuTitre": "Scheduled change",
   "lc.aide.capture": "Attach a screenshot",

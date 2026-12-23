@@ -1,4 +1,3 @@
-import { PRIX_OFFRES_CENTIMES } from '../abonnement/offresInclus.js';   // (23 déc., lancement) « Tu passes à 9,99 € le … »
 import { MQ_CONTENU_LARGE, MQ_TELEPHONE } from '../coque.js';
 import { revoirAideRecto } from '../impression/aideRecto.js';   // (22 déc.) « Revoir l'aide » recto verso
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
@@ -83,6 +82,10 @@ import { SignalerProblemeFeuille as SignalerProblemeFeuilleBase, SignalementsRec
 import { AnnonceProprietaire } from '../composants/AnnonceProprietaire.jsx';   // (18 déc., idée 3) le bandeau d'incident, propriétaire seul
 import NouveauxComptes from '../parcoursNouveau/NouveauxComptes.jsx';
 import { CLE_PARCOURS_NOUVEAU, ouJenSuis } from '../parcoursNouveau/regle.js';
+// (23 déc., audit prix-avant-paiement A2) Le prix de l'offre PRÉVUE, tel que Stripe le facturera (`montant` du prix de la phase
+// à venir, rendu par /api/compte?mode=abonnement), au MOIS seulement ; sinon null et la phrase se dit sans prix — jamais une table.
+const montantPrevu = (pc, plan) => (pc && pc.plan === plan && pc.intervalle === 'month' && Number.isInteger(pc.montant) && pc.montant > 0
+  ? (pc.montant / 100).toFixed(2).replace('.', ',') : null);
 // (11 déc., accueil-vendeurs — Julien : « l'état où j'en suis visible dans Réglages ») La sous-ligne de « Bien démarrer » dit
 // où en est le parcours, lu sur SA position rangée (`vrm_parcours_nouveau`) : pas commencé · à reprendre à X · écarté à X · fini.
 // Un état, jamais remplacé par la phrase courte de `nomme6` (ce n'est pas une chaîne).
@@ -4760,7 +4763,7 @@ function MonAbonnement() {
       if (r.ok && j && j.ok) {
         const x = await lireAbonnement({ frais: true });
         if (x) { setE(x); publierAbonnement(x); }
-        if (j.effet === 'fin-periode') toast(j.prochainChangement && j.prochainChangement.le ? tr('lc.abo.prevu', { nom, prix: ((PRIX_OFFRES_CENTIMES[plan] || 0) / 100).toFixed(2).replace('.', ','), date: dateLisible(j.prochainChangement.le) }) : tr('lc.abo.prevuSans', { nom }));
+        if (j.effet === 'fin-periode') { const pcx = x && x.prochainChangementOffre; const mt = montantPrevu(pcx, plan); toast(j.prochainChangement && j.prochainChangement.le && mt ? tr('lc.abo.prevu', { nom, prix: mt, date: dateLisible(j.prochainChangement.le) }) : tr('lc.abo.prevuSans', { nom })); }
         else if (j.effet === 'en-attente') { setMsg(tr('lc.abo.enAttente')); if (typeof j.lienPaiement === 'string' && /^https:\/\/invoice\.stripe\.com\//.test(j.lienPaiement)) { try { window.location.assign(j.lienPaiement); } catch (_) {} } }
         else toast(tr('offres.change', { nom }));
       } else {
@@ -4943,7 +4946,7 @@ function MonAbonnement() {
         {!annule && !et.pause ? groupeFormule : null}
         {pc && !annule && !et.pause ? (
           <GroupeIos titre={tr('lc.abo.prevuTitre')} data-abo-prevu={pc.plan} data-abo-prevu-le={pc.le}>
-            <RangeeIos titre={tr('lc.abo.prevuLigne', { nom: tr('offres.nom.' + pc.plan), prix: ((PRIX_OFFRES_CENTIMES[pc.plan] || 0) / 100).toFixed(2).replace('.', ','), date: dateLisible(pc.le) })} detail={tr('lc.abo.prevuDetail')}/>
+            <RangeeIos titre={montantPrevu(pc, pc.plan) ? tr('lc.abo.prevuLigne', { nom: tr('offres.nom.' + pc.plan), prix: montantPrevu(pc, pc.plan), date: dateLisible(pc.le) }) : tr('lc.abo.prevuLigneSans', { nom: tr('offres.nom.' + pc.plan), date: dateLisible(pc.le) })} detail={tr('lc.abo.prevuDetail')}/>
             <RangeeIos titre={occupe === 'garder' ? tr('plans20.unInstant') : tr('lc.abo.garder', { nom: tr('offres.nom.' + e.plan) })} onClick={occupe ? undefined : garderOffre} data-abo-garder=""/>
           </GroupeIos>
         ) : null}

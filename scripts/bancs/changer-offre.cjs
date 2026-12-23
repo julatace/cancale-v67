@@ -115,7 +115,7 @@ async function scenario(nav, largeur) {
       const c = JSON.parse(r.request().postData() || '{}');
       if (!c.cgv) return r.fulfill({ status: 400, contentType: 'application/json', body: '{"ok":false}' });
       if (c.plan === 'pro' && S.plan === 'extension') { S.plan = 'pro'; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, plan: 'pro', effet: 'immediat' }) }); }
-      if (c.plan === 'extension' && S.plan === 'pro') { S.prochain = { plan: 'extension', le: new Date(maintenant + 3 * J).toISOString() }; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, plan: 'pro', effet: 'fin-periode', prochainChangement: S.prochain }) }); }
+      if (c.plan === 'extension' && S.plan === 'pro') { S.prochain = { plan: 'extension', le: new Date(maintenant + 3 * J).toISOString(), intervalle: 'month', montant: 999 }; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, plan: 'pro', effet: 'fin-periode', prochainChangement: S.prochain }) }); }
       return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"effet":"inchange"}' });
     }
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });

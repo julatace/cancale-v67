@@ -13,6 +13,7 @@ export default {
   "lc.abo.prevu": "Hecho: pasas a {prix} € ({nom}) el {date}. Lo conservas todo hasta entonces.",
   "lc.abo.prevuDetail": "Lo conservas todo hasta entonces.",
   "lc.abo.prevuLigne": "Pasas a {prix} € ({nom}) el {date}",
+  "lc.abo.prevuLigneSans": "Pasas a {nom} el {date}",
   "lc.abo.prevuSans": "Hecho: pasas a {nom} al final del periodo pagado.",
   "lc.abo.prevuTitre": "Cambio previsto",
   "lc.aide.capture": "Adjuntar una captura de pantalla",
