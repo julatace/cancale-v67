@@ -204,9 +204,14 @@ function paquetWebStore(source, sortieZip) {
     preparerArchive(d);
     const dater = (x) => { for (const e of fs.readdirSync(x, { withFileTypes: true })) { const f = path.join(x, e.name); if (e.isDirectory()) dater(f); fs.utimesSync(f, WEBSTORE_DATE, WEBSTORE_DATE); } fs.utimesSync(x, WEBSTORE_DATE, WEBSTORE_DATE); };
     dater(d);
-    const fichiers = fs.readdirSync(d).sort();
+    // (23 déc.) L'ordre COMPLET, trié à chaque niveau (dossier puis son contenu) : `zip -r` suivait l'ordre du disque dans les
+    // sous-dossiers (_locales/…), qui n'est pas le même d'une machine à l'autre — le zip de la CI différait du zip livré
+    // (« mêmes contenus », autre ordre). La liste explicite, sans -r : chaque dossier une entrée, puis ses fichiers.
+    const fichiers = [];
+    const lister = (rel) => { for (const n of fs.readdirSync(path.join(d, rel)).sort()) { const r = rel ? rel + '/' + n : n; if (fs.statSync(path.join(d, r)).isDirectory()) { fichiers.push(r + '/'); lister(r); } else fichiers.push(r); } };
+    lister('');
     fs.rmSync(sortieZip, { force: true });
-    execFileSync('zip', ['-qrX', sortieZip, ...fichiers], { cwd: d, env: { ...process.env, TZ: 'UTC' } });
+    execFileSync('zip', ['-qX', sortieZip, ...fichiers], { cwd: d, env: { ...process.env, TZ: 'UTC' } });
     return sortieZip;
   } finally { fs.rmSync(t, { recursive: true, force: true }); }
 }
