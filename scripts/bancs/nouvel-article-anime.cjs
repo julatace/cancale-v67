@@ -40,6 +40,9 @@ let rouges = 0, verts = 0;
 const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  ✅ ' + quoi); } else { rouges++; if (!PROUVE) console.log('  ❌ ' + quoi + (d !== undefined ? '\n       ' + JSON.stringify(d).slice(0, 500) : '')); } };
 const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const MON_TITRE = 'Mon titre à moi';
+// (23 déc.) SA marque est DIFFÉRENTE de ce que l'analyse rend (« Nike », sûre) : seul un champ où l'analyse dit autre chose
+// que lui prouve « jamais écraser sa saisie » (le titre, l'analyse le rend tel quel : un écrasement ne s'y voit pas).
+const MA_MARQUE = 'Adidas';
 
 // Un PNG INVENTÉ : un fond clair, un objet gris (la teinte varie par photo pour les distinguer).
 function png(seed, w = 360, h = 450) {
@@ -118,7 +121,7 @@ const ETAT = () => {
     pleins: [...box.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length,
     remplis: [...box.querySelectorAll('[data-na-champ][data-na-rempli]')].map((e) => e.getAttribute('data-na-champ')),
     verifier: [...box.querySelectorAll('[data-na-champ][data-na-verifier]')].map((e) => e.getAttribute('data-na-champ')),
-    titre: val('titre'), description: val('description'), etat: choisi('etat'), couleur: choisi('couleur'),
+    titre: val('titre'), marque: val('marque'), description: val('description'), etat: choisi('etat'), couleur: choisi('couleur'),
     categorie: ((box.querySelector('[data-na-ouvrir="categorie"]') || {}).textContent || '').trim(),
     reprise: vis(box.querySelector('[data-na-reprise]')), refaire: [...box.querySelectorAll('[data-na-refaire]')].map((e) => e.getAttribute('data-na-refaire')),
     ia: /(^|[^\p{L}])(IA|AI)([^\p{L}]|$)/u.test(texte), clesBrutes: (texte.match(/\bna\.[a-z]+\.[a-zA-Z]+\b/g) || []).slice(0, 4),
@@ -226,6 +229,8 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   await page.locator('[data-na-saisie="titre"]').scrollIntoViewIfNeeded().catch(() => {});
   await toucher('[data-na-saisie="titre"]').catch(() => {});
   await page.fill('[data-na-saisie="titre"]', MON_TITRE).catch(() => {});
+  await page.locator('[data-na-saisie="marque"]').scrollIntoViewIfNeeded().catch(() => {});
+  await page.fill('[data-na-saisie="marque"]', MA_MARQUE).catch(() => {});
   await page.waitForTimeout(250);
   e = await etat();
   dit(e.robot && e.robot.etat === 'pause' && e.robot.champ === 'titre' && e.reprendre && e.pleins === 1, `${nom} I. toucher le titre ARRÊTE le robot sur le titre ; « Continuer » (le seul plein)`, { robot: e.robot, reprendre: e.reprendre, pleins: e.pleins });
@@ -262,6 +267,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
   dit(J.ordre.length >= 4 && !J.ordre.includes('titre') && idx.every((x, k) => x >= 0 && (k === 0 || x > idx[k - 1])), `${nom} R. les champs écrits UN PAR UN, dans l'ordre de la file, jamais le titre (${J.ordre.join(' → ')})`, J.ordre);
   dit(reduit ? J.partiels <= J.ordre.length : J.partiels > J.ordre.length, `${nom} R. ${reduit ? 'mouvement réduit : posés sans écriture lettre à lettre' : 'écrits lettre à lettre (valeurs partielles vues)'}`, J);
   dit(e.titre === MON_TITRE && !e.remplis.includes('titre'), `${nom} R. SA saisie gagne : le titre est le sien, sans marque VRM`, { titre: e.titre, remplis: e.remplis });
+  dit(e.marque === MA_MARQUE && !e.remplis.includes('marque') && !J.ordre.includes('marque'), `${nom} R. SA marque gagne (« ${MA_MARQUE} », l'analyse disait « Nike ») : jamais réécrite, sans marque VRM`, { marque: e.marque, remplis: e.remplis, ordre: J.ordre });
   dit(['description', 'categorie', 'etat', 'couleur'].every((k) => e.remplis.includes(k)) && (e.description || '').length > 10, `${nom} R. description, catégorie, état, couleur remplis par VRM`, { remplis: e.remplis, d: e.description });
   dit(e.etat === 'Très bon état', `${nom} E. l'état par défaut « Très bon état »${ia ? ' (l’IA lisait « Bon état », aucun défaut)' : ''}`, e.etat);
   dit(!e.clesBrutes.length && e.debord <= 0, `${nom} aucune clé brute, rien ne déborde`, { c: e.clesBrutes, d: e.debord });
@@ -318,7 +324,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, ia = false, reduit
       }
       rouges = echec;
     } else {
-      await construire({});
+      await construire(process.env.MUTER ? { mutation: process.env.MUTER } : {});   // MUTER=<nom> : voir CE que la mutation change, ligne à ligne
       for (const p of (process.env.PASSES ? process.env.PASSES.split(',').map(Number).map((i) => passes[i]) : passes)) await passe(nav, p);
       if (!process.env.PASSES || process.env.SOURCES) for (const i of [0, 3]) await passeSources(nav, passes[i]);
     }
