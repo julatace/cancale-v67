@@ -21,6 +21,7 @@
 //   · LE PRIX reste le sien : au plus une FOURCHETTE « vu sur VRM » (`fourchetteVue`), tirée de SES articles VENDUS (prouvés
 //     par identité) de la même marque et du même modèle, au moins deux ; jamais posée seule.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import { etatTolerant } from './etatTolerant.js';
 import { filtrerDefauts } from './defauts.js';
 import { tr } from '../i18n/index.js';
 import { ETATS_DEPOT } from '../depot/regles.js';
@@ -230,7 +231,7 @@ export const CHAMPS_ANNONCE = Object.freeze(['titre', 'description', 'categorie'
 // `props` : { champ: { valeur, sur, par } } (ce que l'IA et les règles ont lu) ; `saisi` : SES champs (jamais réécrits) ;
 // `ctx` : le catalogue capté. Rend { champ: { valeur, sur, par } } : seulement des valeurs DU catalogue, seulement des champs
 // qu'il n'a pas tapés, le titre et la description bâtis sur la fiche FINALE (sa saisie d'abord).
-export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptionIA = null, gagnants = [], motsIA = null } = {}) {
+export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptionIA = null, gagnants = [], motsIA = null, defautsVus = null } = {}) {
   const S = saisi || {}; const out = {};
   const tape = (k) => !!s(S[k]);
   for (const [k, p] of Object.entries(props || {})) {
@@ -245,6 +246,15 @@ export function proposerAnnonce({ props = {}, saisi = {}, ctx = null, descriptio
     // (22 déc.) Une MARQUE que l'IA n'a pas lue sans doute (logo, étiquette) n'est JAMAIS posée : « Marque à confirmer ? »
     if (k === 'marque' && p.par === 'ia' && !p.sur && !s(S.marqueConfirmee)) { out.marqueAConfirmer = { valeur: cat, sur: false, par: 'ia' }; continue; }
     out[k] = { ...p, valeur: cat };
+  }
+  // (23 déc., Julien : « mets d'office très bon état, sois tolérant ») L'ÉTAT, une règle pour les trois sources
+  // (src/publier/etatTolerant.js) : « Très bon état » sauf un défaut PROUVÉ (vu net et sûr, ou dit / gardé par lui) ; jamais
+  // « Neuf avec étiquette » proposé ; SON choix jamais réécrit.
+  if (!tape('etat')) {
+    const vus = Array.isArray(defautsVus) ? defautsVus : props && Array.isArray(props.defautsVus) ? props.defautsVus : [];
+    const e = etatTolerant({ propose: out.etat ? out.etat.valeur : '', defautsVus: vus, defauts: s(S.defauts) || (out.defauts ? out.defauts.valeur : '') });
+    const v = dansCatalogue('etat', e.valeur, ctx) || e.valeur;
+    out.etat = { valeur: v, sur: e.sur, par: e.par, raison: e.raison };
   }
   const fiche = {}; for (const k of CHAMPS_ANNONCE) fiche[k] = tape(k) ? s(S[k]) : out[k] ? out[k].valeur : '';
   fiche.mesures = s(S.mesures);

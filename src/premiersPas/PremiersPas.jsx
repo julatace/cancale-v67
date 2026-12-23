@@ -25,6 +25,12 @@ import '../mentor/conseiller.css';
 import { LIENS_PREMIERS_PAS, carteAMontrer, clePhrase, requise } from './regle.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau } from '../parcoursNouveau/regle.js';
 import './premiers-pas.css';
+// (23 déc., accueil-parcours) UN SEUL parcours : les premiers gestes de l'essai s'ajoutent à Premiers pas (src/parcoursEssai/).
+import { ecrireParcoursServeur } from '../parcoursEssai/usePremiersGestes.js';
+import { useParcoursEssai, GroupeGestes, GroupeDejaFait, LigneEssai, LigneFete } from '../parcoursEssai/PremiersGestes.jsx';
+import { AlerteDejaRelie } from '../AlerteDejaRelie.jsx';
+import { lireLitigesVinted, changerCompteVrm } from '../App.jsx';
+import { contactEmail } from '../contact.js';
 
 const SITES = new Set(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
 const ICONES = { extension: 'device', brancher: 'link', achats: 'cart', kops: 'pulse', emails: 'mail', abonnement: 'wallet' };
@@ -64,12 +70,17 @@ function useNeuves(etapes) {
 export function EcranPremiersPas({ comptesVinted, ecarte }) {
   useLangue();
   const etat = usePremiersPas({ comptesVinted, ecarte });
-  const neuves = useNeuves(etat.etapes);
+  const pe = useParcoursEssai(etat.etapes);
+  const neuves = useNeuves([...etat.etapes, ...pe.gestes]);
+  // UNE progression : les étapes de mise en route + les premiers gestes.
+  const gFaits = pe.gestes.filter((x) => x.etat === 'fait').length;
+  const nFaites = etat.faites + gFaits, nTotal = etat.total + pe.gestes.length;
+  const essaiFin = pe.serveur && pe.serveur.essai && !pe.serveur.essai.fini ? pe.serveur.essai.fin : null;
   const req = etat.etapes.filter(requise);
   // Un site qu'il n'a pas choisi (« inutile ») n'est PAS une rangée éteinte sans geste : il n'est pas dans la liste.
   const autres = etat.etapes.filter((x) => !requise(x) && x.etat !== 'inutile');
   const cour = etat.etapes.find((x) => x.cle === etat.courante) || null;
-  const pct = etat.total ? Math.round((etat.faites / etat.total) * 100) : 0;
+  const pct = nTotal ? Math.round((nFaites / nTotal) * 100) : 0;
   const ligne = (x) => {
     const fait = x.etat === 'fait';
     const peut = !fait && x.etat !== 'lecture' && x.etat !== 'attend';
@@ -84,9 +95,12 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
     );
   };
   return (
-    <Page titre={tr('pp.titre')} attrs={{ 'data-premiers-pas': `${etat.faites}/${etat.total}`, 'data-pp-fini': etat.fini ? '1' : '0' }}>
-      <Progression pct={etat.enLecture && !etat.faites ? null : pct} texte={etat.enLecture ? tr('pp.s.lecture') : tr('pp.rang', { n: etat.faites, total: etat.total })}
-        attrs={{ 'data-pp-progression': String(etat.faites) }}/>
+    <Page titre={tr('pp.titre')} attrs={{ 'data-premiers-pas': `${etat.faites}/${etat.total}`, 'data-parcours': `${nFaites}/${nTotal}`, 'data-pp-fini': etat.fini ? '1' : '0' }}>
+      <Progression pct={etat.enLecture && !etat.faites ? null : pct} texte={etat.enLecture ? tr('pp.s.lecture') : tr('pp.rang', { n: nFaites, total: nTotal })}
+        attrs={{ 'data-pp-progression': String(nFaites) }}/>
+      {essaiFin ? <LigneEssai fin={essaiFin}/> : null}
+      <AlerteDejaRelie lire={lireLitigesVinted} comptes={Array.isArray(comptesVinted) ? comptesVinted : []} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="premierspas"/>
+      <LigneFete cle={pe.fete} onVue={() => pe.ranger({ fetes: pe.fetesNeuves })}/>
       {/* LE ROBOT de VRM (le dessin de l'extension) dit l'étape en cours. Le bloc a UNE hauteur, quel que soit son contenu
           (lecture, étape, fini) : rien ne saute quand une étape arrive ou part (CLS 0, banc premiers-pas). */}
       <Groupe attrs={{ 'data-pp-courante': etat.fini ? 'fini' : cour ? cour.cle : '' }}>
@@ -104,6 +118,8 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
         </div>
       </Groupe>
       <Groupe titre={tr('pp.g.etapes')} attrs={{ 'data-pp-liste': '' }}>{req.map(ligne)}</Groupe>
+      <GroupeGestes gestes={pe.gestes} neuves={neuves}/>
+      <GroupeDejaFait nombres={pe.nombres}/>
       {autres.length ? <Groupe titre={tr('pp.g.autres')} attrs={{ 'data-pp-autres': '' }}>{autres.map(ligne)}</Groupe> : null}
       {/* (17 déc., brancher-sites) Tous ses sites au même endroit : « Mes sites » dit lequel est relié et le geste de chacun. */}
       <Groupe attrs={{ 'data-pp-mes-sites': '' }}>
@@ -118,8 +134,15 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
 // Montée seulement pour un compte NOUVEAU (la coque l'a déjà vérifié) : les lectures ne partent que là.
 function CarteLue({ comptesVinted, onMasquer, onFini }) {
   useLangue();
-  const etat = usePremiersPas({ comptesVinted });
+  const etat0 = usePremiersPas({ comptesVinted });
   const proprio = useEstProprietaire();
+  // (23 déc.) La carte compte AUSSI les premiers gestes : elle reste tant qu'un geste manque (un seul parcours).
+  const pe = useParcoursEssai(etat0.etapes);
+  const gestesFaits = pe.gestes.filter((x) => x.etat === 'fait').length;
+  const gesteCourant = pe.gestes.find((x) => x.etat === 'afaire' || x.etat === 'passu') || null;
+  const finiTout = etat0.fini && !gesteCourant && gestesFaits === pe.gestes.length;
+  const etat = { ...etat0, faites: etat0.faites + gestesFaits, total: etat0.total + pe.gestes.length, fini: finiTout,
+    courante: etat0.fini ? (gesteCourant ? gesteCourant.cle : null) : etat0.courante };
   const base = { reglage: load(CLE_BIEN_DEMARRER, null), proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), parcours: lireParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null)) };
   const montrer = carteAMontrer({ etat, ...base });
   // Pendant la lecture, la carte tient DÉJÀ sa place (même hauteur, le robot qui regarde) : rien ne saute quand elle se
@@ -128,8 +151,10 @@ function CarteLue({ comptesVinted, onMasquer, onFini }) {
   // Tout capté : la carte s'en va pour de bon (la page reste dans le menu du compte) — elle ne reviendra pas « tenir sa place »
   // pour rien à chaque visite.
   React.useEffect(() => { if (etat.fini && !etat.enLecture && onFini) onFini(); }, [etat.fini, etat.enLecture]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!montrer && !enPlace) return null;
-  const cour = montrer ? etat.etapes.find((x) => x.cle === etat.courante) || null : null;
+  if ((!montrer && !enPlace) || (pe.serveur && pe.serveur.parcours && pe.serveur.parcours.masque)) return null;   // masqué sur un autre appareil
+  const courPP = montrer ? etat.etapes.find((x) => x.cle === etat.courante) || null : null;
+  const courG = montrer && !courPP ? pe.gestes.find((x) => x.cle === etat.courante) || null : null;
+  const cour = courPP;
   return (
     // Le titre et le « × » sont DANS la carte (revue de #2117 : posés au-dessus, ils flottaient hors d'elle, collés au bloc
     // d'avant) ; l'écart au bloc d'avant est celui de la page (premiers-pas.css, banc premiers-pas S8).
@@ -139,9 +164,9 @@ function CarteLue({ comptesVinted, onMasquer, onFini }) {
         <BoutonIcone libelle={tr('pp.masquer')} icone={<Glyphe nom="close" taille={16}/>} onClick={onMasquer} attrs={{ 'data-pp-masquer': '' }}/>
       </div>
       <Progression pct={montrer && etat.total ? Math.round((etat.faites / etat.total) * 100) : null}/>
-      <Rangee icone={<span className="pp-tete pp-tete-carte"><Robot taille={28} humeur="regarde"/></span>} titre={cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}
-        sousTitre={cour ? phrase(cour) : '\u00a0'} fin="chevron"
-        onClick={() => aller('?tab=premierspas')} attrs={cour ? { 'data-pp-carte-suivante': cour.cle } : { 'data-pp-carte-attente': '' }}/>
+      <Rangee icone={<span className="pp-tete pp-tete-carte"><Robot taille={28} humeur="regarde"/></span>} titre={cour ? tr('pp.t.' + cour.cle) : courG ? tr('pe.t.' + courG.cle) : tr('pp.s.lecture')}
+        sousTitre={cour ? phrase(cour) : courG ? tr('pe.s.' + courG.cle) : '\u00a0'} fin="chevron"
+        onClick={() => aller('?tab=premierspas')} attrs={cour ? { 'data-pp-carte-suivante': cour.cle } : courG ? { 'data-pp-carte-suivante': courG.cle } : { 'data-pp-carte-attente': '' }}/>
     </Groupe>
   );
 }
@@ -156,6 +181,8 @@ export function CartePremiersPas({ comptesVinted, bienDemarrer = false }) {
   const avant = carteAMontrer({ etat: { total: 1 }, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), bienDemarrer, parcours: lireParcoursNouveau(parcours) });
   if (!avant) return null;
   const fermer = () => { const v = reglageMasque(); save(CLE_BIEN_DEMARRER, v); setReglage(v); };
-  return <CarteLue comptesVinted={comptesVinted} onMasquer={fermer} onFini={fermer}/>;
+  // (23 déc.) « Masquer » (son toucher) est aussi rangé au serveur : sur tout appareil, une fois. La fin seule ne range rien.
+  const masquer = () => { fermer(); ecrireParcoursServeur({ masque: true }); };
+  return <CarteLue comptesVinted={comptesVinted} onMasquer={masquer} onFini={fermer}/>;
 }
 export default EcranPremiersPas;

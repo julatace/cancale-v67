@@ -38,11 +38,14 @@ function baseAvec(robot) {
   for (const r of b.rows) if (r.id.startsWith('ext_appareil_')) { r.data.ver = VERSION_EXT; r.data.code = VERSION_EXT; }
   const t = Date.now() - 30000;
   b.rows.push({ id: 'presence_' + APPAREIL, data: { v: 1, at: new Date(t).toISOString(), atMs: t, ver: VERSION_EXT, code: VERSION_EXT, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
-    comptes: [{ site: 'vinted', id: uid, nom: 'shop_sophie' }], retenues: [], enCours: '', rt: 'joint', lus: {}, ...(robot ? { robot: robot(uid, t) } : {}) } });
+    comptes: [{ site: 'vinted', id: uid, nom: 'shop_sophie' }], retenues: [], enCours: '', rt: 'joint', lus: {}, ...(robot ? { robot: robot(uid, t) } : {}),
+    // (23 déc., ext. 5.775) ce qu'il reste pour l'heure (`heurePourPresence`) et une seconde copie de VRM en retrait.
+    heure: { [uid]: { r: 47, m: 50, z: 5, f: 2, p: HEURE_P } }, copie: { retrait: true } } });
   b.uid = uid; b.t = t;
   return b;
 }
 const PAUSE_H = Date.now() + 14 * 60000;
+const HEURE_P = Date.now() + 9 * 60000;
 const ROBOT = (uid, t) => ({ v: 1, at: t,
   g: { m: { cle: 'm_repos', v: {}, ton: 'repos' }, d: [{ cle: 'd_file_vide', v: {} }, { cle: 'd_version_ok', v: { v: VERSION_EXT } }] },
   comptes: [{ p: 'vinted', c: uid, nom: 'shop_sophie', m: { cle: 'm_pause_429', v: { h: PAUSE_H }, ton: 'attente' },
@@ -92,6 +95,9 @@ async function ouvrir(nav, { W, sombre, b, lectures, url = '/?tab=adistance' }) 
         dit(e.la && e.ecran && e.titre === attendu && e.compte === 'shop_sophie' && e.ton === 'attente', `A1 ${nom} : Mes comptes, en tête, VISIBLE : « ${attendu} » · shop_sophie (le plus urgent, l’heure posée)`, e);
         dit(e.la && !e.coupe, `A1 ${nom} : la phrase n’est pas coupée (l’heure se lit)`, e);
         await pg.screenshot({ path: path.join(SHOTS, `a1-${nom}.png`) });
+        // A7 (23 déc., ext. 5.775) : « Encore 47 actions cette heure · 2 en file, prochaine vers HH:MM » et la copie en retrait.
+        const h7 = await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-extp-heure]')].find((e) => e.getClientRects().length); return r ? { reste: r.getAttribute('data-extp-reste'), file: r.getAttribute('data-extp-file'), t: r.innerText.replace(/\s+/g, ' ').trim(), copie: !!document.querySelector('[data-extp-copie="retrait"]') } : null; });
+        dit(h7 && h7.reste === '47' && h7.file === '2' && h7.t.includes(`Encore 47 actions cette heure · 2 en file, prochaine vers ${hParis(HEURE_P)}`) && h7.copie, `A7 ${nom} : ce qu’il reste pour l’heure et la copie en retrait, lus dans la présence`, h7);
         await pg.locator('[data-rj-app-pourquoi] summary').first().click().catch(() => {});
         await pg.waitForTimeout(400);
         await pg.locator('[data-rj-app-pourquoi]').first().scrollIntoViewIfNeeded().catch(() => {});

@@ -47,7 +47,7 @@ export default {
   "atv.sesAnnonces": "Sus anuncios",
   "atv.pasVue": "No vista",
   "atv.fiche": "La ficha",
-  "atv.nouvelArticle": "Nuevo artículo",
+  "atv.nouvelArticle": "Crear un nuevo anuncio",
   "atv.fiche.touche": "Toca una sugerencia",
   "atv.fiche.pasEnregistree": "No guardada: reinténtalo",
   "atv.champ.marque": "Marca",
@@ -101,7 +101,7 @@ export default {
   "atv.deplacer": "Mover la foto",
   "atv.deplacerDe": "Mover esta foto ({a})",
   "atv.dansArticle": "En el artículo {n}",
-  "atv.nouvelAvecElle": "Nuevo artículo con ella",
+  "atv.nouvelAvecElle": "Nuevo anuncio con ella",
   "atv.retirerPhoto": "Quitar la foto",
   "atv.creation": "Creando fichas",
   "atv.creees": {"one": "{n} ficha creada", "other": "{n} fichas creadas"},
@@ -141,6 +141,8 @@ export default {
   "atvp.suivre": "Seguir la publicación",
   "atvp.e.enligne": "En línea",
   "atvp.e.cours": "En curso",
+  "atvp.e.enlignePartiel": "En línea · releído en parte",   // (23 déc., ext-publication)
+  "atvp.e.pasRelue": "Publicado · abre tus anuncios de {site} para releerlo",
   "atvp.e.lecture": "Comprobando…",
   "atvp.e.photos": "Fotos…",
   "atvp.e.file": "En cola",
@@ -228,7 +230,7 @@ export default {
   "stu.aucunDossier": "Ninguna carpeta guardada",
   "stu.autreSite": "Un anuncio ya publicado",
   "stu.autreSiteSous": "En otro sitio",
-  "stu.nouvel": "Artículo nuevo",
+  "stu.nouvel": "Número al guardar",
   "stu.videSous": "La 1.ª foto es la portada",
   "stu.appareil": "Cámara",
   "stu.enregistrerN": {"one": "Guardar {n} foto", "other": "Guardar {n} fotos"},
@@ -484,4 +486,6 @@ export default {
   "pubr.margeMoins": "Bajar el margen",
   "pubr.margePlus": "Subir el margen",
   "pubr.seulPq": "Apagado por defecto. Encendido, VRM publica sin preguntarte cuando todos los campos están completos y el precio viene de tus ventas (5 como mínimo) o de tu compra × tu margen. Si no, guarda un borrador y te dice el único campo que falta. Nunca por debajo de tu precio mínimo (o tu compra + 10 %). La extensión publica dentro de sus límites habituales.",
+  // (23 déc., créer-une-annonce)
+  "stu.importer": "Importar de la galería",
 };

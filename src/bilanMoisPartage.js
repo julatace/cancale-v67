@@ -120,3 +120,26 @@ export function phraseBilan(bilan, { tr } = {}) {
   }
   return parts.length ? parts.join(', ') + '.' : '';
 }
+
+// ── UNE FOIS PAR MOIS, DANS L'APP (22 déc., ajout de Julien relayé : « une fois par mois, dans l'app ») ─────────────────
+// Du 1er au 10 du mois, Aujourd'hui montre UNE rangée « Ton bilan de {mois} » (src/natif/RappelBilanMois.jsx), tant
+// qu'il ne l'a pas ouverte. Son toucher ouvre Statistiques → Mes chiffres → la feuille du MOIS DERNIER (aucun chiffre neuf :
+// `bilanMois` ci-dessus). Ouverte ⇒ plus rien jusqu'au mois suivant ; après le 10, plus rien (jamais une carte qui insiste).
+// `vu` : la clé 'AAAA-MM' du dernier mois ouvert (rangée sur CET appareil). Rend la clé du mois à proposer, ou null.
+export const CLE_BILAN_VU = 'vrm_bilan_mois_vu';
+export const CLE_BILAN_OUVRIR = 'vrm_bilan_mois_ouvrir';
+export const JOUR_MAX_RAPPEL = 10;
+export const cleMois = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+export function bilanAProposer({ maintenant = Date.now(), vu = null } = {}) {
+  const d = new Date(maintenant);
+  if (!Number.isFinite(d.getTime()) || d.getDate() > JOUR_MAX_RAPPEL) return null;
+  const k = cleMois(bornesMois('precedent', maintenant).de);
+  return vu === k ? null : k;
+}
+// La demande d'ouverture posée par la rangée et lue par Statistiques : valable 10 minutes (jamais une feuille qui s'ouvre
+// seule des jours plus tard).
+export function demandeValide(dem, maintenant = Date.now()) {
+  if (!dem || typeof dem !== 'object' || typeof dem.k !== 'string' || !Number.isFinite(Number(dem.t))) return null;
+  const age = maintenant - Number(dem.t);
+  return age >= 0 && age <= 10 * 60 * 1000 ? dem.k : null;
+}

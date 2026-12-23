@@ -86,6 +86,7 @@ import { accesVendeur } from './_lib/abonnement.js';
 import { relectureRetraits } from './widget.js';   // (7 déc., fix-mails-bilan-masse) la photo « à retirer » relue comme le widget
 import { passageRelances, configurationRelances, adresseDuCompte } from './_lib/relances-essai.js';
 import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';
+import { passagePauses } from './_lib/pause-abonnement.js';   // (23 déc.) la pause d'abonnement : début et fin rattrapés chaque matin
 import { passageDisponibles as passageParrainsDisponibles } from './_lib/parrainage-gains.js';   // (22 déc.) « Gain disponible » au parrain, une fois par facture
 // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (essai J-3/J-1, essai fini, impayé, carte) et « Ta semaine ».
 import { passageCycle } from './_lib/cycle-mails.js';
@@ -99,7 +100,8 @@ import { bilanMoisVendeur, partBilan, prendrePartBilan, rendrePartBilan, ID_CHOI
 // (15 nov., lot argent-plus) Le bilan de fin de mois en NOTIFICATION, et les seuils de l'année (80 % puis 100 %).
 import { passeBilanMoisPush, passeSeuilsPush, ID_BILAN_PUSH, ID_SEUILS, MAIN_ARGENT } from './_lib/argent-passes.js';
 import { envoyerSmtp } from './_lib/smtp.js';
-import { passagePartenaires } from './_lib/partenaires-connect.js';   // (22 déc.) créateurs : premier mois, versements Connect
+import { passagePartenaires, mailPartenaire } from './_lib/partenaires-connect.js';   // (22 déc.) créateurs : premier mois, versements Connect
+import { tm, eurosMail, moisMail, dateMail } from './_lib/mail-textes.js';   // (23 déc.) les e-mails des virements créateurs
 import { listeAVerser } from './_lib/parrainage-gains.js';
 import { lireMentions } from './_lib/mentions-legales.js';
 // (5 nov.) « Compte Vinted pas relu » : la règle (api/_lib/comptes-a-relire.js).
@@ -2543,6 +2545,11 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // une notification au parrain, une fois par facture (api/_lib/parrainage-suivi.js), jamais d'e-mail.
     let parrainsDisponibles = null;
     if (globales && !soir && !reveil) { try { parrainsDisponibles = await passageParrainsDisponibles(); } catch (e) { parrainsDisponibles = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (23 déc., Julien : « Oui, 1 à 3 mois ») LA PAUSE D'ABONNEMENT : la ligne passe `en_pause` à la fin du mois payé et
+    // revient `active` à la reprise, si le webhook du renouvellement ne l'a pas déjà fait (api/_lib/pause-abonnement.js).
+    // AVANT le rappel des prélèvements, qui lit ce statut.
+    let pauses = null;
+    if (globales && !soir && !reveil) { try { pauses = await passagePauses({ url: SUPABASE_URL, service: process.env.SUPABASE_SERVICE_KEY || '' }); } catch (e) { pauses = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     let rappelsPrelevement = null;
     if (globales && !soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)), chiffres: chiffresEssai }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (api/_lib/cycle-mails.js) : essai J-3 résilié et
@@ -2604,15 +2611,31 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (globales && !soir && !reveil) {
       try {
         partenairesPassage = await passagePartenaires({ maintenant: debutCron,
-          envoyerMail: async (owner, sujet, texte) => {
+          envoyerMail: async (owner, sujet, texte, quoi = null) => {
             const cfg = configurationRelances(process.env);
             if (!cfg.pret) return false;
             const adr = await adresseDuCompte(owner);
             if (!adr || adr.etat !== 'ok') return false;
-            const g = gabaritMail({ titre: sujet, paras: [texte], famille: 'compte' });
+            ({ sujet, texte } = mailPartenaire({ sujet, texte, quoi, langue: adr.langue }));
+            const g = gabaritMail({ titre: sujet, paras: [texte], famille: 'compte', langue: adr.langue });
             const v = await envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
               de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte: g.texte, html: g.html, entetes: { 'Auto-Submitted': 'auto-generated' } });
             return !!v && (v.issue === 'envoye' || v.issue === 'incertain');
+          },
+          // (23 déc.) Le relevé d'un virement et l'échec : dans la langue du compte qui reçoit.
+          envoyerMailCle: async (owner, cleSujet, cleTexte, vars = {}) => {
+            const cfg = configurationRelances(process.env);
+            if (!cfg.pret) return false;
+            const adr = await adresseDuCompte(owner);
+            if (!adr || adr.etat !== 'ok') return false;
+            const L = adr.langue || 'fr';
+            const v = { ...vars, montant: eurosMail(Number(vars.centimes) / 100, L), mois: moisMail(vars.mois, L) || '', date: vars.date ? dateMail(Date.parse(vars.date), L) : '' };
+            const sujet = tm(L, cleSujet, v), texte = tm(L, cleTexte, v);
+            if (!sujet || !texte) return false;
+            const g = gabaritMail({ titre: sujet, paras: [texte], famille: 'compte' });
+            const e = await envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
+              de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte: g.texte, html: g.html, entetes: { 'Auto-Submitted': 'auto-generated' } });
+            return !!e && (e.issue === 'envoye' || e.issue === 'incertain');
           },
           listeParrains: async () => { const l = await listeAVerser(debutCron); return l && l.corps && l.corps.ok && l.corps.installe ? { ok: true, parrains: (l.corps.parrains || []).map((x) => ({ parrain: x.parrain, centimes: x.centimes })) } : { ok: false }; },
         });
@@ -2672,7 +2695,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (partPrise.part > 0 && compteurBilan.reste > 0) { try { await rendrePartDuPassage(partPrise, compteurBilan.reste); } catch (_) {} }
     res.status(echecs ? 500 : 200).json({ ok: !echecs, ...(bailEtat === 'pas-su' ? { bail: 'pas-su' } : {}), ...(soir ? { moment: 'soir', ...(horaire ? { passage: 'heure' } : {}) } : reveil ? { moment: 'reveil' } : {}), vendeurs: owners.length, echecs,
       lot: { traites: lot.traites, dejaFaits: lot.dejaFaits, restants: lot.restants, prioritaires: lot.prioritaires, budgetAtteint: lot.budgetAtteint, reportes: lot.reportes, curseur: lot.curseur },
-      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(partenairesPassage ? { partenairesPassage } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
+      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(pauses ? { pauses } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(partenairesPassage ? { partenairesPassage } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
   } catch (e) {
     // Une tâche planifiée qui répond 200 sur une panne n'apparaît nulle part :
     // le tableau de bord la compte réussie, et les rappels d'expédition

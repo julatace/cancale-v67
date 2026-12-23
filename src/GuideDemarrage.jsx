@@ -215,7 +215,7 @@ export function BandeauExemple({ onBrancher, onConnexion = null, style, sansComp
       <div className="vrm-exemple-gestes">
         {/* (20 nov.) Natif (NATIF.md §1 bis) : un geste en texte bleu, jamais un second plein par-dessus celui de l'écran. */}
         <button type="button" className="vrm-exemple-sortir" data-exemple-brancher="" data-exemple-sortir="" onClick={onBrancher}>{sansCompte ? tr('exemple.bandeau.creer') : tr('exemple.bandeau.vraies')}</button>
-        {sansCompte && onConnexion ? <button type="button" className="vrm-exemple-connexion" data-exemple-connexion="" onClick={onConnexion}>{tr('exemple.bandeau.connexion')}</button> : null}
+        {sansCompte && onConnexion ? <button type="button" className="vrm-exemple-connexion" data-exemple-connexion="" onClick={onConnexion} aria-label={tr('exemple.bandeau.connexion')}><span className="vrm-exemple-connexion-long">{tr('exemple.bandeau.connexion')}</span><span className="vrm-exemple-connexion-court" aria-hidden="true">{tr('exemple.bandeau.connexionCourt')}</span></button> : null}
       </div>
     </div>
   );

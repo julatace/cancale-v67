@@ -23,8 +23,10 @@ import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BI
 import { ESSAI_JOURS } from './essai-regle.js';
 import { etatPlaces, COMPTE_VINTED, GEL_PLACE_JOURS } from './places-offre.js';   // (21 déc., premier lancement)
 import { accesCreateurDe } from './partenaires.js';
+import { VUES_VOIR_COMME, ligneSimulee, appliquerVoirComme } from './voir-comme.js';   // (23 déc.) « Voir comme »
 import { meilleureRemise } from './partenaires-suivi.js';   // (23 déc.) la remise du 1er paiement : une, la meilleure
 import { COUPON_FILLEUL } from './parrainage-regle.js';   // (22 déc.) l'accès gratuit d'un créateur partenaire
+import { createHash } from 'crypto';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -64,7 +66,15 @@ export async function lireEssaiSansCarte(owner) {
 
 // LE PLAN EFFECTIF d'un compte, tout lu côté serveur. `{ plan, regle, essai, finAncien }`.
 // `plan` : 'gratuit' · 'extension' · 'solo' · 'pro' · `null` (pas su ⇒ libre).
-export async function planServeur(owner, { proprietaire = false, obligatoire = false, planStripe, ligne: ligneLue, maintenant = Date.now() } = {}) {
+export async function planServeur(owner, { proprietaire = false, obligatoire = false, planStripe, ligne: ligneLue, maintenant = Date.now(), simule = null } = {}) {
+  // (23 déc., « Voir comme ») Le propriétaire regarde VRM comme un client de CE plan : le plan de la vue, rien lu en base.
+  // 10 € et 20 € : la plateforme choisie d'un client ordinaire, Vinted.
+  if (simule && VUES_VOIR_COMME[simule]) {
+    const v = VUES_VOIR_COMME[simule];
+    const ligne = ligneSimulee(simule, maintenant);
+    const plateformeSolo = (v.plan === PLAN_SOLO || v.plan === PLAN_PRO || v.plan === PLAN_EXTENSION) ? 'vinted' : null;
+    return { plan: v.plan, regle: regleVentes({ plan: v.plan, plateformeSolo }), essai: null, finAncien: v.ancien ? ligne.fin_periode : null, ligne, pasSu: false, simule };
+  }
   if (proprietaire === true) return { plan: PLAN_ILLIMITE, regle: regleVentes({ proprietaire: true }), essai: null, finAncien: null };
   // `ligne` : la ligne `abonnements` déjà lue par l'appelant (mode=abonnement la lit avec la session) — pas relue.
   const [ligne, essai, createur] = await Promise.all([ligneLue && typeof ligneLue === 'object' ? ligneLue : ligneServeur(owner), lireEssaiSansCarte(owner), accesCreateurDe(owner, maintenant).catch(() => null)]);
@@ -78,7 +88,9 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   // règle du premier mois le garde ouvert (`accesCreateurDe` = `etatAcces`, la même condition que la base). Pas su ⇒
   // rien ne change (son abonnement, s'il en a un, décide).
   const planBase = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, maintenant });
-  const plan = createur === true ? PLAN_PRO : planBase;
+  // (23 déc., Julien : « c'est 24 € ») L'offre complète (24,99 €, PLAN_ILLIMITE) dès qu'elle est ouverte aux clients ;
+  // d'ici là, tout ce qui est ouvert (19,99 €, PLAN_PRO). Le passage se fait seul, le jour où elle s'ouvre.
+  const plan = createur === true ? (illimiteOuvertAuxClients() ? PLAN_ILLIMITE : PLAN_PRO) : planBase;
   // (21 déc.) « Une porte qu'on ne sait pas lire n'ouvre jamais » : abonnement obligatoire et SA ligne pas lue ⇒ `pasSu`
   // (la route `permis` refuse, 503) — jamais « libre » sur un hoquet de la base.
   const pasSu = obligatoire === true && statut === undefined;
@@ -95,7 +107,11 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
 // ou de son essai sans carte terminé — la plus tardive. Jamais abonné ⇒ `null` (la règle d'aperçu ordinaire).
 export function finAncienDe(ligne, essai, maintenant = Date.now()) {
   const dates = [];
-  if (ligne && ligne.statut && !['active', 'trialing', 'past_due'].includes(String(ligne.statut)) && Number.isFinite(Date.parse(ligne.fin_periode || ''))) dates.push(Date.parse(ligne.fin_periode));
+  // (23 déc., pause) En pause : la coupure est le DÉBUT de la pause (la fin du mois payé, `comptes_vendeurs.pause.debut`) —
+  // pendant la pause, `fin_periode` avance avec les renouvellements annulés et dirait une date trop tardive.
+  const pz = ligne && ligne.statut === 'en_pause' && ligne.comptes_vendeurs && ligne.comptes_vendeurs.pause ? Date.parse(ligne.comptes_vendeurs.pause.debut || '') : NaN;
+  if (Number.isFinite(pz)) dates.push(pz);
+  else if (ligne && ligne.statut && !['active', 'trialing', 'past_due'].includes(String(ligne.statut)) && Number.isFinite(Date.parse(ligne.fin_periode || ''))) dates.push(Date.parse(ligne.fin_periode));
   if (essai && Number.isFinite(Date.parse(essai.fin || '')) && Date.parse(essai.fin) <= maintenant) dates.push(Date.parse(essai.fin));
   if (!dates.length) return null;
   return new Date(Math.min(Math.max(...dates), maintenant)).toISOString();
@@ -120,6 +136,14 @@ export async function quotasDe(owner, plan, maintenant = Date.now()) {
       out[a].utilise = l ? Math.max(0, Number(l.n) || 0) : 0;
     }
   } catch (_) { /* pas su : utilise reste null */ }
+  return out;
+}
+
+// (23 déc., « Voir comme ») Les quotas d'un client de ce plan, montrés sans lire ni toucher les vrais compteurs.
+export function quotasSimules(plan, maintenant = Date.now()) {
+  if (plan !== PLAN_GRATUIT) return null;
+  const out = {};
+  for (const a of ACTIONS_QUOTA) out[a] = { utilise: 0, plafond: QUOTAS_GRATUIT[a].plafond, periode: QUOTAS_GRATUIT[a].periode, cle: periodeQuota(a, maintenant), simule: true };
   return out;
 }
 
@@ -252,7 +276,48 @@ const PHRASES = {
   kops: `Kops est dans l’offre ${TOUT_VRM} : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).`,
   filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   compteInconnu: 'L’extension n’a pas dit quel compte Vinted agit : rien n’est parti. Mets l’extension à jour.',
+  // (23 déc., Julien : « un compte Vinted connecté sur VRM ne peut pas être utilisé par un autre compte VRM »)
+  compteAutre: 'Ce compte Vinted est déjà relié à un autre compte VRM : rien n’est parti. Écris au support si c’est le tien.',
 };
+
+// ── UN COMPTE VINTED = UN COMPTE VRM, AUSSI À LA PORTE DES GESTES (23 déc. 2026, lot accueil-parcours) ─────────────
+// Julien : « quelqu'un ne peut pas créer plein de comptes VRM à la suite pour utiliser tous les abonnements gratuits ».
+// La liaison le tenait déjà (api/vinted-connect.js, index unique global de `vinted_accounts`) ; la porte des gestes, non :
+//   1. un geste pour un compte Vinted RELIÉ À UN AUTRE compte VRM est refusé (`compte-autre`), quelle que soit l'offre ;
+//   2. les quotas du Gratuit se comptent AUSSI sur le compte Vinted (un propriétaire de compteur dérivé de son identifiant,
+//      `ownerCompteVinted`) : délier puis relier ailleurs ne remet pas le mois à zéro ;
+//   3. un essai sans carte en cours ne vaut pas pour un compte Vinted dont l'essai a DÉJÀ été pris par un autre compte VRM
+//      (`essais_gratuits`, clé `vinted:…`) : ses gestes suivent la règle hors essai (le Gratuit, ses quotas).
+// « Pas su » : refusé quand l'abonnement est obligatoire ; avant l'ouverture des paiements, rien ne change (comme les places).
+// scripts/audit-compte-vinted-unique.cjs l'exécute, rouge sur le code d'avant, et le mute.
+export function ownerCompteVinted(compte) {
+  const h = createHash('sha256').update('vrm-quota:vinted:' + String(compte)).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+// Le compte VRM qui a relié ce compte Vinted : son uuid, `null` (personne) ou `undefined` (pas su).
+export async function proprietaireVinted(compte) {
+  const S = service();
+  if (!S || !uidValide(compte)) return undefined;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(String(compte))}&select=owner&limit=1`, { headers: sbCle(S) });
+    if (!r.ok) return undefined;
+    const j = await r.json();
+    if (!Array.isArray(j)) return undefined;
+    return j[0] && j[0].owner ? String(j[0].owner) : null;
+  } catch (_) { return undefined; }
+}
+// L'essai de ce compte Vinted a-t-il déjà été pris par UN AUTRE compte VRM ? true · false · `undefined` (pas su).
+export async function essaiVintedAilleurs(compte, owner) {
+  const S = service();
+  if (!S || !uidValide(compte)) return undefined;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/essais_gratuits?cle=eq.${encodeURIComponent('vinted:' + String(compte))}&select=owner&limit=1`, { headers: sbCle(S) });
+    if (!r.ok) return undefined;
+    const j = await r.json();
+    if (!Array.isArray(j)) return undefined;
+    return !!(j[0] && String(j[0].owner || '') !== String(owner));
+  } catch (_) { return undefined; }
+}
 
 // ── LA PORTE DES GESTES : POST /api/compte?mode=permis { sorte, site, cle?, verifier? } ─────────────────────────
 // L'extension la demande AVANT chaque geste chez un site (republier, message à un favori, relier un achat, offre,
@@ -267,35 +332,65 @@ const CLE_GESTE = /^[\w:.-]{1,120}$/;
 export async function decisionServeur(owner, acc, sorte, site, { cle = null, verifier = false, compte = null, maintenant = Date.now(), rangCompteDe = null, placeLueDe = null } = {}) {
   // (21 déc.) L'accès pas lu (`acc` absent) : pas su ⇒ rien ne part (avant, il valait « libre »).
   if (!acc || typeof acc !== 'object') return { ok: false, status: 503, plan: null, raison: 'pas-su', message: PHRASES.pasSu };
-  const p = await planServeur(owner, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, maintenant });
+  if (acc.refusVoirComme) return { ok: false, status: 403, plan: null, raison: 'voir-comme', message: '« Voir comme » est réservé au propriétaire de VRM.' };
+  const p = await planServeur(owner, { proprietaire: !!acc.proprietaire, obligatoire: !!acc.obligatoire, maintenant, simule: acc.voirComme || null });
   if (p.pasSu) return { ok: false, status: 503, plan: null, raison: 'pas-su', message: PHRASES.pasSu };
-  const d = decisionGeste(p.regle, site, sorte, { cle, verifier });
-  if (!d.ok) return { ok: false, status: 403, plan: p.plan, raison: d.raison, message: PHRASES[d.raison] };
+  // (23 déc.) Un compte Vinted, un compte VRM : le geste d'un compte relié ailleurs ne part pas ; un essai déjà pris par ce
+  // compte Vinted ailleurs ne s'applique pas à lui (la règle hors essai) — voir `ownerCompteVinted` plus haut.
+  const vintedDit = plateformeDe(site) === 'vinted' && uidValide(compte) && !acc.proprietaire;
+  let regle = p.regle, planGeste = p.plan;
+  if (vintedDit) {
+    const chez = await proprietaireVinted(compte);
+    // Un bordereau (obligation d'envoi, l'acheteur a payé) ne s'arrête jamais sur un « pas su ».
+    if (chez === undefined && acc.obligatoire === true && sorte !== 'bordereau') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
+    if (chez && chez !== String(owner)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-autre', message: PHRASES.compteAutre };
+    if (p.essai && essaiEnCours(p.essai, maintenant)) {
+      const horsEssai = planEffectif({ proprietaire: false, obligatoire: !!acc.obligatoire, statut: p.ligne === undefined ? undefined : (p.ligne ? String(p.ligne.statut || '') : ''), planAbonnement: p.ligne && planValide(p.ligne.plan) ? p.ligne.plan : null, essai: null, maintenant });
+      if (horsEssai !== p.plan) {
+        const ailleurs = await essaiVintedAilleurs(compte, owner);
+        if (ailleurs === undefined && acc.obligatoire === true && sorte !== 'bordereau') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
+        if (ailleurs === true) { planGeste = horsEssai; regle = regleVentes({ plan: horsEssai }); }
+      }
+    }
+  }
+  const d = decisionGeste(regle, site, sorte, { cle, verifier });
+  if (!d.ok) return { ok: false, status: 403, plan: planGeste, raison: d.raison, message: PHRASES[d.raison] };
   // (21 déc.) LE COMPTE VINTED du geste : dans les places de l'offre (Gratuit 1, Extension 5). Une offre qui limite et un
   // compte pas dit (extension d'avant) ou pas lu ⇒ refusé ; au-delà ⇒ refusé, avec la phrase et le bouton d'offre.
-  const max = droitsDuPlan(p.plan).comptesVinted;
+  const max = droitsDuPlan(planGeste).comptesVinted;
   // (22 déc., QA D4) Un BORDEREAU n'est jamais refusé pour un compte : c'est une obligation d'envoi (l'acheteur a payé).
   // (22 déc., QA D3) Une VÉRIFICATION lit la place sans la prendre ; seul le vrai geste en prend une.
   // (22 déc., avant la 063/064) Tant que l'abonnement n'est PAS obligatoire (la production aujourd'hui), aucune porte de
   // comptes : exactement comme avant (la table et la fonction de la 064 peuvent manquer — jamais un geste refusé pour ça).
   // Obligatoire : une place pas lue reste « pas su » ⇒ refusé.
+  // (23 déc., « Voir comme ») La vue ne prend ni place de compte ni quota : le plan décide, rien n'est écrit.
+  if (acc.voirComme) return { ok: true, status: 200, plan: p.plan, quota: d.quota ? { utilise: 0, plafond: QUOTAS_GRATUIT[d.quota].plafond, periode: QUOTAS_GRATUIT[d.quota].periode, simule: true } : null, action: d.quota || undefined, simule: true };
   if (acc.obligatoire === true && p.plan && max != null && plateformeDe(site) === 'vinted' && sorte !== 'bordereau') {
     if (!uidValide(compte)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-inconnu', message: PHRASES.compteInconnu };
-    const dc = verifier ? decisionPlaceLue(p.plan, await (placeLueDe || placeLue)(owner, 'vinted', compte, max, { maintenant }))
-      : decisionCompte(p.plan, await (rangCompteDe || rangCompte)(owner, 'vinted', compte, max));
+    const dc = verifier ? decisionPlaceLue(planGeste, await (placeLueDe || placeLue)(owner, 'vinted', compte, max, { maintenant }))
+      : decisionCompte(planGeste, await (rangCompteDe || rangCompte)(owner, 'vinted', compte, max));
     if (dc === 'pas-su') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
     if (dc !== 'ok') return { ok: false, status: 403, plan: p.plan, raison: 'comptes', comptes: { plafond: max }, message: PHRASES.comptes(max) };
   }
   if (!d.quota) return { ok: true, status: 200, plan: p.plan, quota: null };
   const q = QUOTAS_GRATUIT[d.quota];
+  // (23 déc.) Le compteur du compte Vinted (s'il est dit) en plus de celui du compte VRM : le plus haut des deux compte.
+  const ownerV = vintedDit ? ownerCompteVinted(compte) : null;
   if (verifier) {
-    const qs = await quotasDe(owner, p.plan, maintenant);
-    const lu = qs && qs[d.quota] ? qs[d.quota].utilise : null;
+    const qs = await quotasDe(owner, planGeste, maintenant);
+    const qv = ownerV ? await quotasDe(ownerV, planGeste, maintenant) : null;
+    const luO = qs && qs[d.quota] ? qs[d.quota].utilise : null;
+    const luV = ownerV ? (qv && qv[d.quota] ? qv[d.quota].utilise : null) : 0;
+    const lu = luO === null || luV === null ? null : Math.max(luO, luV);
     if (lu === null) return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
     if (lu >= q.plafond) return { ok: false, status: 429, plan: p.plan, raison: 'quota', action: d.quota, quota: { utilise: lu, plafond: q.plafond, periode: q.periode }, message: PHRASES.quota(d.quota) };
     return { ok: true, status: 200, plan: p.plan, action: d.quota, verifie: true, quota: { utilise: lu, plafond: q.plafond, periode: q.periode } };
   }
-  const n = await prendreQuota(owner, d.quota, maintenant, cle && CLE_GESTE.test(String(cle)) ? String(cle) : null);
+  const cleOk = cle && CLE_GESTE.test(String(cle)) ? String(cle) : null;
+  // Le compteur du compte Vinted d'abord (refusé ⇒ celui du compte VRM n'est pas touché), puis celui du compte VRM.
+  const nV = ownerV ? await prendreQuota(ownerV, d.quota, maintenant, cleOk) : 0;
+  const nO = nV === null || nV < 0 ? nV : await prendreQuota(owner, d.quota, maintenant, cleOk);
+  const n = nO === null || nO < 0 ? nO : Math.max(nO, nV);
   if (n === null) return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
   if (n < 0) return { ok: false, status: 429, plan: p.plan, raison: 'quota', action: d.quota, quota: { utilise: q.plafond, plafond: q.plafond, periode: q.periode }, message: PHRASES.quota(d.quota) };
   return { ok: true, status: 200, plan: p.plan, action: d.quota, quota: { utilise: n, plafond: q.plafond, periode: q.periode } };
@@ -306,7 +401,10 @@ export async function accesDeRequete(req) {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/rpc/vrm_acces`, { method: 'POST', headers: { ...entetesVendeur(req), 'Content-Type': 'application/json' }, body: '{}' });
     if (!r.ok) return undefined;
     const j = await r.json();
-    return j && typeof j === 'object' ? { proprietaire: j.proprietaire === true, obligatoire: j.obligatoire === true } : undefined;
+    const acc = j && typeof j === 'object' ? { proprietaire: j.proprietaire === true, obligatoire: j.obligatoire === true } : undefined;
+    // (23 déc., « Voir comme ») propriétaire ⇒ l'accès d'un client de la vue ; tout autre compte qui la pose ⇒ refusé.
+    const v = appliquerVoirComme(req, acc);
+    return v.refus ? (acc === undefined ? undefined : { ...acc, refusVoirComme: true }) : v.acc;
   } catch (_) { return undefined; }
 }
 // (22 déc., Julien : Leboncoin, Vestiaire et eBay « Bientôt ») La plateforme est-elle OUVERTE à ce compte ?
@@ -357,7 +455,11 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   const [acc, ligne] = await Promise.all([deps.accesDe(req), deps.ligneDe(req)]);
   if (acc === undefined || ligne === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Je n’ai pas pu lire ton abonnement. Réessaie dans un instant.' });
   if (acc && acc.proprietaire) return repondre(res, 409, { ok: false, raison: 'proprietaire', message: 'Ton compte a déjà tout : rien à essayer.' });
-  if (ligne && ['active', 'trialing', 'past_due'].includes(String(ligne.statut || ''))) return repondre(res, 409, { ok: false, raison: 'deja', message: 'Tu es déjà abonné.' });
+  // (23 déc.) `en_pause` : toujours abonné (une pause de son abonnement), pas d'essai gratuit pour la combler.
+  // (23 déc., accueil-parcours) L'abonné EXTENSION en règle (statut `active`) a droit à SON essai de Tout VRM (un par compte VRM et par
+  // compte Vinted, comme tout le monde) ; tout autre abonnement vivant (pause comprise) : déjà abonné. Le plan lu de la ligne (`plan`).
+  const abonneExtension = !!ligne && String(ligne.statut || '') === 'active' && ligne.plan === PLAN_EXTENSION;
+  if (ligne && ['active', 'trialing', 'past_due', 'en_pause'].includes(String(ligne.statut || '')) && !abonneExtension) return repondre(res, 409, { ok: false, raison: 'deja', message: 'Tu es déjà abonné.' });
   const deja = await lireEssaiSansCarte(u.id);
   if (deja === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'L’essai n’est pas encore ouvert. Réessaie plus tard.' });
   if (deja) return repondre(res, 409, { ok: false, raison: 'essai-utilise', message: 'Tu as déjà eu ton essai gratuit.' });
@@ -429,7 +531,11 @@ export async function couponBienvenue(stripeApi) {
 // `partenaire`, `filleul`, `codePartenaire` : des fonctions qui rendent l'id du coupon, '' (aucun) ou `undefined` (pas su).
 // Rend `{ pasSu: 'partenaire' | 'filleul' | 'code' }` (le paiement refuse, l'écran ne dit aucune remise), `null` (aucune)
 // ou `{ coupon, source, pourcent, premierMoisSeul }` (source : 'partenaire' · 'parrainage' · 'code' · 'lancement').
-export async function remisePremierPaiement({ clientStripe = false, annuel = false, partenaire, filleul, codePartenaire, stripeApi, meilleure = meilleureRemise } = {}) {
+// (23 déc., affiliation) `places` : une fonction qui rend les places de lancement restantes (`placesLancement`) — s'il en
+// reste, le coupon « à vie » ATTENDU est candidat dès le premier paiement (un des 20 premiers paie −30 % dès le 1er mois,
+// pas −10 % puis −30 %) ; la meilleure remise gagne toujours (forever 30 % > 10 % le 1er mois). Le rang réel reste pris au
+// premier paiement réussi (`remiseLancement`), qui corrige le coupon si la place est partie entre-temps.
+export async function remisePremierPaiement({ clientStripe = false, annuel = false, partenaire, filleul, codePartenaire, stripeApi, places, meilleure = meilleureRemise } = {}) {
   if (clientStripe || annuel) return null;
   const lire = async (f) => (typeof f === 'function' ? f() : '');
   const coupon = await lire(partenaire);
@@ -449,6 +555,9 @@ export async function remisePremierPaiement({ clientStripe = false, annuel = fal
   if (remiseCode) candidats.push({ coupon: remiseCode, ...F, sorte: 'code' });
   const bienvenue = await couponBienvenue(stripeApi);
   if (bienvenue) candidats.push({ coupon: bienvenue, pourcent: REMISE_LANCEMENT_POURCENT, duree: 'once', mois: 1, sorte: 'lancement' });
+  const pl = typeof places === 'function' ? await Promise.resolve(places()).catch(() => null) : null;
+  if (pl && Number(pl.restantesPremiers) > 0) candidats.push({ coupon: COUPON_PREMIERS_VIE, pourcent: REMISE_PREMIERS_POURCENT, duree: 'forever', mois: null, sorte: 'premiers' });
+  else if (pl && Number(pl.restantes) > 0) candidats.push({ coupon: COUPON_LANCEMENT_VIE, pourcent: REMISE_LANCEMENT_POURCENT, duree: 'forever', mois: null, sorte: 'lancement-vie' });
   const choisi = meilleure(candidats);
   const g = candidats.find((x) => x.coupon === choisi);
   if (!g) return null;
@@ -491,7 +600,18 @@ export async function remiseLancement(owner, facture, stripeApi) {
     rang = await r.json();
   } catch (_) { return { ok: false }; }
   const coupon = couponDuRang(rang);
-  if (!coupon) return { ok: true, rang: null };
+  if (!coupon) {
+    // (23 déc.) Un coupon « à vie » ATTENDU au paiement alors que plus aucune place n'était libre au premier paiement :
+    // il est retiré (jamais une remise à vie sans SA place). Le premier mois déjà payé reste tel quel.
+    const posee = facture && Array.isArray(facture.discounts) ? facture.discounts : [];
+    const remises = facture && Array.isArray(facture.total_discount_amounts) ? facture.total_discount_amounts : [];
+    const vu = JSON.stringify([posee, remises, facture && facture.discount]);
+    if (Number.isInteger(rang) && (vu.includes(COUPON_PREMIERS_VIE) || vu.includes(COUPON_LANCEMENT_VIE))) {
+      const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: '' }, `vrm-lanc-retire-${owner}-${subId}`);
+      return p && p.ok ? { ok: true, rang: null, retire: true } : { ok: false };
+    }
+    return { ok: true, rang: null };
+  }
   // UN seul coupon (il remplace tout autre) : jamais −30 % + −10 %, ni avec le premier mois, le filleul ou un code partenaire.
   const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: [{ coupon: coupon.id }], metadata: { vrm_lancement_rang: String(rang), vrm_lancement_remise: String(coupon.pourcent) } }, `vrm-lanc-${owner}-${subId}-${coupon.id}`);
   return p && p.ok ? { ok: true, rang, coupon: coupon.id } : { ok: false };

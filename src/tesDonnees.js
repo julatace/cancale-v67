@@ -31,7 +31,8 @@ export const PLAFOND_SUPPRESSIONS_LBC = 10;
 // être ici, avec la raison dite à l'écran. Un site ajouté au manifeste sans être
 // nommé ici ⇒ l'audit est rouge.
 export const SITES_EXTENSION = [
-  { motif: /(^|\.)vinted\.(fr|com|it|de|net)$/, nom: 'Vinted' },
+  // (23 déc., train ext 15, ext. 5.771 `payseuro`) + les 12 pays Vinted en euros (Belgique, Pays-Bas, Espagne…), nommés « Vinted ».
+  { motif: /(^|\.)vinted\.(fr|com|it|de|net|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/, nom: 'Vinted' },
   { motif: /(^|\.)leboncoin\.fr$/, nom: 'Leboncoin' },
   { motif: /(^|\.)vestiairecollective\.com$/, nom: 'Vestiaire Collective' },
   { motif: /(^|\.)ebay\.(fr|com)$|^i\.ebayimg\.com$/, nom: 'eBay' },   // (16 nov.) i.ebayimg.com : les photos de ses annonces eBay (empreinte « même photo »)

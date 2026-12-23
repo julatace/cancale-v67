@@ -13,5 +13,12 @@ export default {
   "cpro.plusTard": "Später",
   "cpro.relie": "Mit {nom} verbunden",
   "cpro.monEntreprise": "mein Unternehmen",
-  "cpro.pourquoi": "VRM liest den Kontotyp auf der Seite, die die Erweiterung schon gelesen hat (Vinted), oder über die offizielle API (eBay). Ein mit deinem Unternehmen verbundenes Konto fließt in dessen Buchhaltung, URSSAF, Pro-Rechnungen und MwSt.-Schwelle ein. Ein Privatkonto wird nie von selbst verbunden."
+  "cpro.pourquoi": "VRM liest den Kontotyp auf der Seite, die die Erweiterung schon gelesen hat (Vinted), oder über die offizielle API (eBay). Ein mit deinem Unternehmen verbundenes Konto fließt in dessen Buchhaltung, URSSAF, Pro-Rechnungen und MwSt.-Schwelle ein. Ein Privatkonto wird nie von selbst verbunden.",
+  "cpro.param.relier": "Mit meinem Unternehmen verknüpfen",
+  "cpro.param.relie": "Mit meinem Unternehmen verknüpft",
+  "cpro.param.sous": "Buchhaltung, Abgaben und Pro-Rechnungen",
+  "cpro.n1": "Seine Verkäufe zählen für dein Unternehmen",
+  "cpro.n2": "Deine Geschäftszahlen, unter Geld",
+  "cpro.n3": "Was dein Land verlangt, mit offiziellen Links",
+  "cpro.pourquoiNeutre": "VRM liest den Kontotyp auf der Seite, die die Erweiterung schon gelesen hat (Vinted), oder über die offizielle API (eBay). Ein mit deinem Unternehmen verknüpftes Konto fließt in dessen Zahlen ein. Die Regeln eines Landes werden nur für das gelesene Land des Kontos gezeigt; sonst wird nichts angenommen. Ein Privatkonto wird nie von selbst verknüpft."
 };

@@ -64,7 +64,7 @@ export default {
   "ext.pourquoi.deuxComptes": "Vinted ve todas las pestañas de un navegador como una sola persona. VRM solo actúa para la cuenta abierta en vinted.fr, para que Vinted nunca vea dos cuentas a la vez.",
   "ext.pourquoi.toutArrete": "Tocaste «Pararlo todo». Tus propias acciones siguen pasando; solo esperan las automáticas.",
   "ext.pourquoi.pause": "Cuando Vinted recibe demasiadas peticiones, pide ir más despacio. VRM se detiene sola para proteger tu cuenta y vuelve a empezar sola.",
-  "ext.pourquoi.verification": "Vinted mostró una verificación («no soy un robot»). VRM se detiene hasta que la hagas.",
+  "ext.pourquoi.verification": "Vinted mostró una verificación («no soy un robot»). VRM se detiene. Para hacerla: abre vinted.fr en esta pestaña, abre un anuncio, responde a la verificación que aparece. VRM retoma solo en cuanto Vinted responde con normalidad.",
   "ext.pourquoi.plafond": "VRM nunca hace más de 50 acciones por hora en una cuenta, sumando todos los navegadores. Las 5 últimas quedan para ti.",
   "ext.pourquoi.prudence": "Vinted rechazó una petición hace poco. Durante 24 h, VRM actúa más despacio en esta cuenta.",
   "ext.pourquoi.compteOnglet": "VRM solo actúa en nombre de la cuenta abierta en vinted.fr en este navegador. Así nunca se equivoca de cuenta.",

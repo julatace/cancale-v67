@@ -47,7 +47,7 @@ export default {
   "atv.sesAnnonces": "Ihre Anzeigen",
   "atv.pasVue": "Nicht gesehen",
   "atv.fiche": "Das Datenblatt",
-  "atv.nouvelArticle": "Neuer Artikel",
+  "atv.nouvelArticle": "Neue Anzeige erstellen",
   "atv.fiche.touche": "Tippe einen Vorschlag",
   "atv.fiche.pasEnregistree": "Nicht gespeichert: erneut versuchen",
   "atv.champ.marque": "Marke",
@@ -101,7 +101,7 @@ export default {
   "atv.deplacer": "Foto verschieben",
   "atv.deplacerDe": "Dieses Foto verschieben ({a})",
   "atv.dansArticle": "In Artikel {n}",
-  "atv.nouvelAvecElle": "Neuer Artikel damit",
+  "atv.nouvelAvecElle": "Neue Anzeige damit",
   "atv.retirerPhoto": "Foto entfernen",
   "atv.creation": "Datenblätter erstellen",
   "atv.creees": {"one": "{n} Datenblatt erstellt", "other": "{n} Datenblätter erstellt"},
@@ -141,6 +141,8 @@ export default {
   "atvp.suivre": "Veröffentlichung verfolgen",
   "atvp.e.enligne": "Online",
   "atvp.e.cours": "Läuft",
+  "atvp.e.enlignePartiel": "Online · teilweise nachgelesen",   // (23 déc., ext-publication)
+  "atvp.e.pasRelue": "Veröffentlicht · öffne deine {site}-Anzeigen zum Nachlesen",
   "atvp.e.lecture": "Prüfung…",
   "atvp.e.photos": "Fotos…",
   "atvp.e.file": "In der Warteschlange",
@@ -228,7 +230,7 @@ export default {
   "stu.aucunDossier": "Kein gespeicherter Ordner",
   "stu.autreSite": "Ein Inserat, das schon online ist",
   "stu.autreSiteSous": "Auf einer anderen Seite",
-  "stu.nouvel": "Neuer Artikel",
+  "stu.nouvel": "Nummer beim Speichern",
   "stu.videSous": "Das 1. Foto ist das Titelbild",
   "stu.appareil": "Kamera",
   "stu.enregistrerN": {"one": "{n} Foto speichern", "other": "{n} Fotos speichern"},
@@ -484,4 +486,6 @@ export default {
   "pubr.margeMoins": "Marge senken",
   "pubr.margePlus": "Marge erhöhen",
   "pubr.seulPq": "Standardmäßig aus. Eingeschaltet veröffentlicht VRM ohne Rückfrage, wenn alle Felder ausgefüllt sind und der Preis aus deinen Verkäufen (mindestens 5) oder deinem Einkauf × deiner Marge stammt. Sonst behält es einen Entwurf und nennt dir das eine fehlende Feld. Nie unter deinem Mindestpreis (sonst Einkauf + 10 %). Die Erweiterung veröffentlicht in ihren üblichen Grenzen.",
+  // (23 déc., créer-une-annonce)
+  "stu.importer": "Aus der Galerie importieren",
 };

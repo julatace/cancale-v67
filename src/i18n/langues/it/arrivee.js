@@ -120,7 +120,7 @@ export default {
   "arr.numero.donner": "Assegna questo N°",
   "arr.numero.donnerN": "Assegna questi {n} N°",
   "arr.case.ranger": "Riponi qui",
-  "arr.sous.aNumeroter": "Nuovo articolo",
+  "arr.sous.aNumeroter": "Nuovo annuncio",
   "arr.geste.case": "N°{num} riposto nella sua casella",
   "acc.arrivee.ranger.avant": "Il N° entra nella tua lista e la scheda « Da pubblicare » dell’articolo è creata.",
   "acc.arrivee.ranger.pas": "Qui non si scrivono né casella né prezzo: ognuno ha il suo passo.",

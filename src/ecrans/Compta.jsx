@@ -39,6 +39,7 @@ import CalendrierFiscalCarte from '../composants/CalendrierFiscal.jsx';   // (16
 import { xlsxClasseur } from '../xlsxSimple.js';
 import { tr, localeCourante, nombre as nombreLoc } from '../i18n/index.js';
 import { comparaisonMemePoint } from '../comparaisonMemePoint.js';
+import { comparaisonVendu } from '../comparaisonVendu.js';   // (22 déc., concurrents-vinted) le vendu comparé à la période d'avant
 import { serieJours, serieMois, herosBenefice, annuleesPeriode } from '../argentGraphes.js';   // (10 déc. après-midi) Argent : le graphique, le bénéfice en tête
 import { jourVente } from '../ventesJours.js';
 import { useModaleAccessible } from '../natif/modaleAccessible.js';
@@ -64,7 +65,9 @@ import { achatVenteManuelle, beneficeVenteManuelle, totauxVentesManuelles } from
 // (9 nov.) Le profil fiscal (src/profilFiscal.js) : le statut, l'activité du micro, la TVA d'une société.
 import { useProfilFiscal, vendActuel, exemplesActuels, useProfilVendeur, usePaysFiscal } from '../App.jsx';
 import { horsFrance } from '../pays.js';   // (22 déc., international-22dec) hors de France : aucun écran URSSAF
-import { DeclarerPays, FicheEntreprisePays } from '../PaysVendeur.jsx';   // (11 nov., lot DJ2) l'exemple suit ce qu'il vend
+import { DeclarerPays, FicheEntreprisePays } from '../PaysVendeur.jsx';
+import { ventesEbayHorsEuro } from '../ebay/argentDevise.js';   // (23 déc., international-ebay)
+import { marcheEbayDeRef, commandeEbayEngagee } from '../App.jsx';   // (11 nov., lot DJ2) l'exemple suit ce qu'il vend
 import { gesteCorbeille, lireVentesImportees, importeesVendu, useVentesEmailSites, ventesCoqueLues, lireAchatsImportes, achatsMasques } from '../App.jsx';   // (10 nov., lot Y) la corbeille 30 jours
 import { LiveStatsCarte, REGLES_CARTE, useSourcesCarte, ArgentAVenirCarte, useNumAVenir } from '../App.jsx';
 // (11 nov., lot rapport-mois) « Rapport du mois » : le PDF (src/rapportMois.js), les lectures de catégories partagées.
@@ -4387,6 +4390,16 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const mois = new Date(C.prev.de).toLocaleDateString(localeCourante(), { month: 'short' });
     return { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), suite: tr('v4.ar.vsMois', { mois, j: C.jour }), bon: C.pct > 0, pct: C.pct, raison: '' };
   })();
+  // (22 déc., concurrents-vinted) « Vendu en décembre · +12 % vs nov. au 22 » : le VENDU comparé au même point de la période d'avant,
+  // par la MÊME règle que la rangée (`valeurChiffre('vendu')` sur une plage, les mêmes comptes) ; pas sûr ⇒ la ligne se tait.
+  const venduEntre = (de, a) => sansCompteSur(valeurChiffre('vendu', { id: 'vendu', p: { de, a, label: '' } }, S, { ...sel, periode: { de, a, label: '' } }, REGLES_CARTE), S);
+  const vsVendu = (mode, x) => {
+    const C = comparaisonVendu({ mode, cur: x ? { valeur: x.valeur, partiel: !!x.partiel } : null, lire: venduEntre, lignes: S.vendu && Array.isArray(S.vendu.lignes) ? S.vendu.lignes : null });
+    if (C.pct == null) return { texte: '', raison: C.raison };
+    const suite = mode === 'annee' ? tr('v4.ar.vsAnnee', { annee: String(C.anneePrev), date: new Date(C.prev.a).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) })
+      : tr('v4.ar.vsMois', { mois: new Date(C.prev.de).toLocaleDateString(localeCourante(), { month: 'short' }), j: C.jour });
+    return { texte: nombreLoc(C.pct / 100, { style: 'percent', signDisplay: 'exceptZero' }), suite, bon: C.pct > 0, pct: C.pct, raison: '' };
+  };
   // Le bénéfice : la règle de la case d'hier (le net ; sinon le brut des ventes au prix connu, jamais « au moins »).
   const vb = v('benefice');
   const Bn = vb && vb.B ? vb.B : null;
@@ -4635,7 +4648,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       const nFin = pubG && BS && Number.isFinite(BS.n) ? BS.n : null;
       const enCoursN = nV != null && nFin != null && nV > nFin ? nV - nFin : 0;
       return { libelle: tr('v4g.venduMois', { p: pM }), valeur: qV.valeur == null ? (S.vendu === undefined ? undefined : null) : qV.valeur, partiel: !!qV.partiel,
-        couverture: qV.valeur != null && qV.partiel ? (qV.note || tr('v4ns.partiel')) : enCoursN > 0 ? tr('v4g.pasFinalisees', { n: enCoursN }) : '', n: nV, enCours: enCoursN };
+        couverture: qV.valeur != null && qV.partiel ? (qV.note || tr('v4ns.partiel')) : enCoursN > 0 ? tr('v4g.pasFinalisees', { n: enCoursN }) : '', n: nV, enCours: enCoursN, vs: vsVendu('mois', vVendu) };
     })();
     const mois = { mode: 'mois', cle: ymSel, periode: pM,
       choix: { valeur: ymSel, libelle: maj(nomMois(ymSel, true)), options, onChoisir: (k) => setYmSel(k) },
@@ -4661,7 +4674,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
       if (!x) return null;
       const nX = sansCompteSur(valeurChiffre('ventes', { id: 'ventes', p: 'annee' }, S, sel, REGLES_CARTE), S);
       return { libelle: tr('v4g.venduMois', { p: String(yNow) }), valeur: x.valeur == null ? (S.vendu === undefined ? undefined : null) : x.valeur, partiel: !!x.partiel,
-        couverture: x.valeur != null && x.partiel ? (Array.isArray(x.manque) && x.manque.length ? manqueCourt(x.manque) : tr('v4ns.partiel')) : '', n: nX && nX.valeur != null && !nX.partiel ? Number(nX.valeur) : null, enCours: 0 };
+        couverture: x.valeur != null && x.partiel ? (Array.isArray(x.manque) && x.manque.length ? manqueCourt(x.manque) : tr('v4ns.partiel')) : '', n: nX && nX.valeur != null && !nX.partiel ? Number(nX.valeur) : null, enCours: 0, vs: vsVendu('annee', x) };
     })();
     const an = { mode: 'annee', cle: String(yNow), periode: String(yNow),
       heros: herosDe(BA2, annee.etatB), vendu: venduA,
@@ -5334,6 +5347,13 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   // jamais l'URSSAF, la micro-entreprise, la clôture française ni le livre de police (obligation française).
   const paysC = usePaysFiscal();
   const etranger = horsFrance(paysC);
+  // (23 déc., international-ebay) « Cette année » hors de France : la publication de Ventes (le reçu en euros, DAC7) et les ventes
+  // des comptes eBay HORS EURO dans la devise de LEUR compte (src/ebay/argentDevise.js) — lues, jamais converties.
+  const ligneDeclPays = useLigneUrssaf();
+  const excluAutreDecl = useExcluAutre();
+  const horsEuroPays = React.useMemo(() => (!etranger ? undefined : ebayCommandes === undefined ? undefined : !Array.isArray(ebayCommandes) ? null
+    : ventesEbayHorsEuro(ebayCommandes, { deviseDe: (o) => (marcheEbayDeRef(o && o._compte) || {}).devise, engagee: commandeEbayEngagee, exclu: (o) => !!(excluAutreDecl && excluAutreDecl('ebay', o)) })),
+  [etranger, ebayCommandes, excluAutreDecl]);
   const [detailDecl, setDetailDecl] = React.useState(false);
   const [detailFac, setDetailFac] = React.useState(false);
   // (10 déc., suivi-urssaf 390 : « Noter ma déclaration » ouvrait le formulaire dans Ventes SOUS la feuille restée ouverte) Une
@@ -5927,7 +5947,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
       <div className="vrm-argent-partie" data-argent-vue="declarer" hidden={vue !== 'declarer'}>
       {telV4 ? <section className="n-arg-v4dec" data-arg-v4dec="">
         <PilulesArgentV4 valeur="declarer" onChange={(k) => { if (k !== 'declarer') { poserVueArgentV4(k); if (allerVue) allerVue('resume'); else if (onNav) onNav('argent'); } }}/>
-        {etranger ? <DeclarerPays pays={paysC}/> : <DeclarerV4Compta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)}/>}
+        {etranger ? <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/> : <DeclarerV4Compta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)}/>}
       </section> : null}
       {(() => { const avant = (<>
       <section id="compta-urssaf" className="vrm-compta-q" data-compta-q="declarer" data-cible="urssaf" style={{ scrollMarginTop: 72 }}>
@@ -5935,7 +5955,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <h2 className="vrm-compta-question" data-compta-question="declarer">{tr('compta.combienJeDois')}</h2>
         </div>
         {/* (11 nov.) « Clôturer l'année » : de décembre à mai, la liste guidée (src/clotureAnnee.js, lecture et liens). */}
-        {etranger ? (telV4 ? null : <DeclarerPays pays={paysC}/>) : <><ClotureAnnee portes={portesCloture({ onNav })} />
+        {etranger ? (telV4 ? null : <DeclarerPays pays={paysC} ligne={ligneDeclPays} horsEuro={horsEuroPays}/>) : <><ClotureAnnee portes={portesCloture({ onNav })} />
         <PrevisionUrssafCarte onNav={onNav} /></>}
         {/* (10 nov., lot BK) « Mois bouclé » : ce qui manque avant de déclarer le mois choisi (src/moisBoucle.js). */}
         <MoisBoucle portes={portesMoisBoucle({ onNav, ouvrirRepli: ouvrirRepliCompta })} />

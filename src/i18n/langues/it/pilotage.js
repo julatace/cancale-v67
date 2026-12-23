@@ -118,6 +118,7 @@ export default {
   "adm.o.technique": "Tecnica",
   "adm.o.paiements": "Pagamenti",
   "adm.o.stats": "Dati",
+  "adm.o.affiliation": "Affiliazione",
   "adm.autres": "Altri strumenti",
   "adm.autres.sous": "Segnalazioni, richieste, recensioni, demo",
   "adm.verif": "Verifico il tuo accesso…",

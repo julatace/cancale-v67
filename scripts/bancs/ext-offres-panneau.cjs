@@ -139,7 +139,10 @@ const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const LOGO = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'logo-vrm-96.png'));
 const GP = fs.readFileSync(path.join(__dirname, 'grand-panneau.cjs'), 'utf8');
 const i0 = GP.indexOf('const MIN = 60000'), i1 = GP.indexOf('const lire = (pg)');
-const { ouvrir, LISTES, ETAT } = new Function('BADGE', 'UI', 'LOGO', GP.slice(i0, i1) + '\nreturn { ouvrir, LISTES, ETAT };')(BADGE, UI, LOGO);
+// (23 déc., train ext 16) La tranche de grand-panneau appelle `require('./_marque-banc.cjs')` (879ccbf3a4, marque de plusieurs
+//    mots) : une `new Function` n'a pas `require` ⇒ le banc plantait au démarrage (« require is not defined »). On lui passe
+//    celui de CE fichier, qui est dans le même dossier que grand-panneau (mêmes chemins relatifs).
+const { ouvrir, LISTES, ETAT } = new Function('BADGE', 'UI', 'LOGO', 'require', GP.slice(i0, i1) + '\nreturn { ouvrir, LISTES, ETAT };')(BADGE, UI, LOGO, require);
 const ETAT0 = JSON.parse(JSON.stringify(ETAT));
 const ONGLETS = ['accueil', 'favoris', 'annonces', 'ventes', 'achats', 'messages', 'parametres', 'automatisations'];
 const PHRASES_OFFRE = /restante?s? (ce mois|aujourd’hui)|Plus de (republications|messages)|Plus d’offres/;

@@ -109,6 +109,7 @@ export default {
   // ── (22 déc.) créateurs
   "partenaires.acces.titre": "Kostenloser VRM-Zugang",
   "partenaires.acces.ouvert": "Kostenloser Zugang. Ein zahlender Abonnent ist vor dem {date} nötig.",
+  "partenaires.acces.compte": "Kostenloser Zugang zum vollen Angebot: {n}/{min} Kunde, noch {j} Tage (bis {date}).",
   "partenaires.acces.confirme": "Kostenloser Zugang bestätigt: ein zahlender Abonnent kam über diesen Code.",
   "partenaires.acces.fermePremier": "Zugang am {date} geschlossen: kein zahlender Abonnent im ersten Monat.",
   "partenaires.acces.ferme": "Kostenloser Zugang geschlossen.",

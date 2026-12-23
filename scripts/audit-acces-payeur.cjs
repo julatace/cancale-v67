@@ -79,6 +79,7 @@ const MODES = {
   operations: ['porte', 'api/_lib/operations.js', 'Organisation (écrit pour un membre)'], catalogue: ['porte', 'api/_lib/catalogue-prive.js', 'catalogue privé'],
   // (21 déc., train 7 de main) Gratuit et Extension : la décision du serveur lit l'accès (`deps.accesDe`) et l'offre (`deps.planDe`).
   automatismes: ['porte', 'api/_lib/automatismes.js', 'réglages des automatismes (accès + offre lus)'], 'lignes-geste': ['porte', 'api/_lib/lignes-geste.js', 'lignes de travail d’un geste (accès + offre lus)'],
+  'commande-etat': ['porte', 'api/_lib/lignes-geste.js', 'prise et issue d’une commande à distance, comparer-et-échanger (accès + offre lus, 23 déc.)'],
   'lecture-ponctuelle': ['porte', 'api/_lib/lecture-ponctuelle.js', 'fenêtre de lecture du Gratuit (accès + offre lus, 22 déc.)'],
   'bilan-mois': ['porte', 'api/_lib/bilan-mois.js', 'e-mail du bilan'], 'bilan-semaine-mail': ['porte', 'api/_lib/bilan-semaine-mail.js', 'e-mail de la semaine'],
   // base : au nom du vendeur (RLS) ou fonction SQL qui vérifie vrm_acces_pour
@@ -87,8 +88,9 @@ const MODES = {
   // libre : permis sans abonnement, chacun sa raison
   abonnement: ['libre', null, 'lire son abonnement'], checkout: ['libre', null, 'payer'], portail: ['libre', null, 'gérer son paiement'],
   'changer-plan': ['libre', null, 'changer d’offre'], resilier: ['libre', null, 'résilier'], reprendre: ['libre', null, 'reprendre'],
+  pause: ['libre', null, 'mettre en pause (23 déc.)'], 'reprendre-pause': ['libre', null, 'reprendre après une pause'],
   factures: ['libre', null, 'ses factures VRM (Stripe)'], subscription: ['libre', null, 'abonnement (ancien nom)'], webhook: ['libre', null, 'Stripe → serveur'],
-  'stripe-lien': ['libre', null, 'lien de paiement'], parrainage: ['libre', null, 'son code de parrainage'], partenaire: ['libre', null, 'programme partenaire'],
+  'stripe-lien': ['libre', null, 'lien de paiement'], parrainage: ['libre', null, 'son code de parrainage'], affiliation: ['libre', null, 'ses codes, liens et gains de parrain ou de créateur ; tableau du propriétaire et de son délégué (23 déc.)'], partenaire: ['libre', null, 'programme partenaire'],
   partenaires: ['libre', null, 'propriétaire seulement'], 'compte-vendeur': ['libre', null, 'son compte'], supprimer: ['libre', null, 'supprimer son compte (RGPD art. 17)'],
   fermer: ['libre', null, 'fermer son compte'], 'supprimer-annuler': ['libre', null, 'annuler la suppression'], 'suppression-prevue': ['libre', null, 'suppression prévue'],
   'mes-donnees': ['libre', null, 'ses données personnelles (RGPD art. 15/20) — question posée à Julien'], 'oauth-sans-compte': ['libre', null, 'annuler un compte OAuth neuf'],
@@ -106,6 +108,7 @@ const MODES = {
   // (20 déc., branche des offres) rangés d'avance : ni l'un ni l'autre ne rend une donnée du vendeur.
   permis: ['libre', null, 'dit si un geste est permis : la décision du serveur (lit rpc/vrm_acces), aucune donnée'],
   'essai-sans-carte': ['libre', null, 'commencer l’essai de 3 jours (un par compte) : sans abonnement par définition'],
+  parcours: ['libre', null, 'l’état du parcours de démarrage (affichage seul, aucun droit) : lu et rangé aussi au Gratuit, après l’essai'],   // (23 déc., accueil-parcours)
   // (22 déc., admin-visible) « est-ce le propriétaire ? » : un booléen sur SON propre compte (vrm_acces), aucune donnée.
   proprietaire: ['libre', null, 'dit si SON compte est le propriétaire (lecture de vrm_acces), aucune donnée'],
   // (21 déc., premier lancement, train ext 11) libérer la place d'UN de SES comptes Vinted : le propriétaire est celui de la session,

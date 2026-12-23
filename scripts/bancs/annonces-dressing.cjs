@@ -105,7 +105,9 @@ const MESURE = () => {
   r.areglerLigne = document.querySelectorAll('.n-ad-maj [data-ad-aregler]').length;
   r.manqueParCompte = document.querySelectorAll('[data-eg-groupe] [data-eg-manque]').length;
   r.capitales = [...document.querySelectorAll('[data-eg-liste] *')].filter((e) => getComputedStyle(e).textTransform === 'uppercase' && e.textContent.trim()).length;
-  r.pleinPublier = document.querySelectorAll('[data-n-variante="plein"][data-eg-publier]').length;
+  // (23 déc., créer-une-annonce — Julien : « je vois pas où est l'endroit pour publier ») le plein NOMMÉ en TÊTE de la liste
+  // (`data-na-creer="annonces"`) est voulu ; reste interdit le plein « Publier » collé sur la barre du bas (21 nov.).
+  r.pleinPublier = document.querySelectorAll('[data-n-variante="plein"][data-eg-publier]:not([data-na-creer])').length;
   r.tailleRepetee = items.filter((c) => { const t = (c.querySelector('.n-ad-titre, .n-ar-titre') || {}).textContent || ''; const m = /T\. ([0-9]+(?:[.,][0-9])?)/.exec((c.querySelector('.n-ad-ligne, .n-ar-meta') || {}).textContent || ''); return m && new RegExp('taille ' + m[1].replace(/[.,]/, '[.,]')).test(t); }).length;
   r.etiquettesCoupees = [...document.querySelectorAll('[data-ad-rangee] .n-ad-etiquette')].filter((e) => { const p = e.closest('.n-ar-texte'); return p && e.getBoundingClientRect().right > p.getBoundingClientRect().right + 0.5; }).length;
   r.listeArrondie =[...document.querySelectorAll('.n-ar-liste')].filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) > 0 || e.getBoundingClientRect().left > 0.5).length;

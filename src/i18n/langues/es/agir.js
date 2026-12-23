@@ -1,5 +1,6 @@
 // es · « Agir seulement si l'extension est connectée » (24 nov.) — docs/passation/2026-11-24-agir-si-connecte.md
 export default {
+  "agir.raison.offre": "A distancia está incluido desde la oferta de 9,99 €: no se ha enviado nada",
   "agir.raison.site": "Acción no permitida aquí",
   "agir.raison.geste": "Acción no permitida aquí",
   "agir.raison.compte": "Cuenta desconocida: no se envía nada",

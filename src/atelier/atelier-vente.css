@@ -705,3 +705,7 @@
     .pg-anneau-plein { transition: none; }
   }
 }
+
+/* (23 déc., créer-une-annonce) Les gestes du Studio, en haut : Prendre des photos · Importer de la galerie · Créer une nouvelle annonce. */
+.stu-gestes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.stu-gestes > * { flex: 1 1 140px; justify-content: center; min-height: 44px; }

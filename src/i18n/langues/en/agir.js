@@ -1,5 +1,6 @@
 // en · « Agir seulement si l'extension est connectée » (24 nov.) — docs/passation/2026-11-24-agir-si-connecte.md
 export default {
+  "agir.raison.offre": "Remote is included from the €9.99 plan: nothing was sent",
   "agir.raison.site": "Action not allowed here",
   "agir.raison.geste": "Action not allowed here",
   "agir.raison.compte": "Unknown account: nothing is sent",

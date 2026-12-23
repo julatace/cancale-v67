@@ -31,7 +31,9 @@ const RACINE = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE)
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (d !== undefined && !c ? ' — ' + String(d).slice(0, 300) : '')); };
 const lire = (rel) => { try { return fs.readFileSync(path.join(RACINE, rel), 'utf8'); } catch (_) { return ''; } };
-const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+// (23 déc., train ext 15) Les commentaires retirés par une LECTURE du code (scripts/_sans-commentaires.cjs) : l'ancien
+// remplacement par motif prenait « /* » d'une chaîne (`https://*.vinted.${p}/*`) pour un début de commentaire.
+const { sansCommentaires } = require('./_sans-commentaires.cjs');
 
 // ── --prouve : chaque mutation dans une COPIE de l'arbre doit rougir ─────────
 const MUTATIONS = [
@@ -181,6 +183,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     if (u.includes('/rest/v1/comptes_offre?')) return base.muet ? rep(500, { message: 'muet' }) : rep(200, base.places.map((c, i) => ({ compte: c, rang: i + 1 })));
     if (u.includes('/rpc/vrm_quota_prendre')) return rep(200, 1);
     if (u.includes('/rest/v1/quotas_gratuits')) return rep(200, []);
+    // (23 déc., audit-compte-vinted-unique) le registre des comptes Vinted : aucun n'est relié à un autre compte VRM.
+    if (u.includes('/rest/v1/vinted_accounts?vinted_user_id=')) return rep(200, []);
     return rep(404, {});
   };
   process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || 'cle-de-service-du-banc';
@@ -423,7 +427,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   const appP = lire('src/App.jsx');   // (le retrait des commentaires avale des pans d'App.jsx : texte brut, motifs exacts)
   dit(/<ProposerOffre raison="filigrane"/.test(lfo) && !/offres\.passer/.test(lfo)
     && /<ProposerOffre raison=\{plein\}/.test(rg) && !/className="vrm-plan-limite"/.test(rg) && /fonctionFermeeIci\('numerosVrm'\) \? <ProposerOffre raison="numeros"/.test(rg)
-    && (appP.match(/<ProposerOffre key=\{signe\} raison="apercu"/g) || []).length === 2 && !/className="vrm-apercu-carte"/.test(appP)
+    && (appP.match(/<ProposerOffre key=\{signe\} raison="apercu"/g) || []).length === 3 /* (23 déc.) + la carte de la PAUSE d'abonnement */ && !/className="vrm-apercu-carte"/.test(appP)
     && /siteFermeIci\(s\)/.test(sansCommentaires(lire('src/enAttente/PublierAussi.jsx'))) && /<RangeeVerrou key=\{s\} raison="sites"/.test(sansCommentaires(lire('src/enAttente/PublierAussi.jsx')))
     && /fonctionFermeeIci\('kops'\)\) \? <RangeeVerrou/.test(sansCommentaires(lire('src/comptesMails/ComptesMails.jsx'))),
     'P3 chaque proposition passe par ProposerOffre : filigrane, limites, numéros, aperçu flouté, sites fermés à la publication, Kops');

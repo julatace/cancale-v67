@@ -45,7 +45,7 @@ export const CATEGORIES = [
     { id: 'lectures', titre: 'parametres.g.lectures', items: ['adresse-vrm', 'ventes-email', 'adresses', 'sms-colis', 'import'] },
   ] },
   { id: 'extension', ic: 'spark', groupes: [
-    { id: 'extension', titre: 'parametres.g.extension', items: ['connexionsext', 'adistance', 'capte'] },
+    { id: 'extension', titre: 'parametres.g.extension', items: ['connexionsext', 'adistance', 'capte', 'venir-de'] },   // (23 déc.) venir de Vintex ou Bleam
     { id: 'auto', titre: 'parametres.g.auto', items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'offres-auto-sites', 'ebay-recherches'] },
     { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] },
   ] },
@@ -77,12 +77,12 @@ export const CATEGORIES = [
   { id: 'donnees', ic: 'donnees', expert: true, groupes: [
     { id: 'securite', items: ['securite'] },
     { id: 'sauvegarde', titre: 'parametres.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille'], pied: 'sauvegarde' },
-    { id: 'fichiers', titre: 'parametres.g.fichiers', items: ['donnees', 'copieannonces', 'importer'] },
+    { id: 'fichiers', titre: 'parametres.g.fichiers', items: ['donnees', 'sheets', 'copieannonces', 'importer'] },
     { id: 'confidentialite', titre: 'reglages.groupe.donnees', items: ['tes-donnees', 'journal-vrm', 'mesure-demarrage', 'usage-aide', 'conditions'] },
   ] },
   { id: 'aide', ic: 'help', groupes: [
     { id: 'etat', titre: 'parametres.g.etat', items: ['toutvabien', 'verifier', 'connexions', 'sante', 'statut'] },
-    { id: 'aide', titre: 'reglages.groupe.aide', items: ['depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'robot-guide', 'support', 'signaler', 'mes-signalements'] },
+    { id: 'aide', titre: 'reglages.groupe.aide', items: ['aide-extension', 'depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'robot-guide', 'support', 'signaler', 'mes-signalements'] },
     { id: 'nouveautes', titre: 'parametres.g.nouveautes', items: ['quoi-de-neuf', 'mon-avis', 'version'] },
     { id: 'revoir', titre: 'parametres.g.revoir', items: ['configuration', 'bien-demarrer', 'premiers-pas-anim', 'demos', 'visite', 'bilan-minute', 'guides-revoir', 'premier-colis', 'aides-accueil', 'conseils', 'conseils-revoir'] },
     { id: 'proprietaire', titre: 'parametres.g.proprietaire', items: ['pilotage', 'pilotage-usage', 'admin-technique', 'admin-stats', 'nouveaux-comptes', 'paiements', 'annonce-incident', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] },
@@ -151,6 +151,8 @@ export const LIENS_PROFONDS = [
   'mes-plateformes', 'mes-signalements', 'nouveaux-comptes', 'presentation', 'onglets-par-site', 'telephone-ordinateur', 'ordinateur-allume',
   // (15 déc., publier-prepare-robot) Réglages → Mise en ligne (brouillon d'abord, sites par défaut, description type).
   'publier-reglages',
+  // (23 déc., ext-conseils) « Aide de l'extension » et « Venir de Vintex ou Bleam ».
+  'aide-extension', 'venir-de',
   // `DEMANDE_REGLAGE_SOUS` posé ailleurs (cloche, conseils, ligne de fraîcheur, santé, MFA, sections)
   'sante', 'santecomptes', 'discretion', 'rappels', 'importer', 'demandes-aide', 'fermer', 'signalements', 'ebay', 'securite-comptes', 'historique', 'copieannonces', 'journal-vrm', 'tes-donnees', 'quoi-de-neuf',
   // (13 déc., fix-liens-13dec) les « Voir » du contrôle de nuit (src/controleNuit.js) : Sécurité des données, Pilotage.

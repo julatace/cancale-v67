@@ -19,6 +19,7 @@
 // Module PUR (un seul import : les MOTS du cycle d'abonnement, données seules, api/_lib/mail-textes-cycle.js — 1er déc.) :
 // session.js et les e-mails le lisent sans détour.
 import { TEXTES_CYCLE } from './mail-textes-cycle.js';
+import { TEXTES_AFFILIATION } from './affiliation-mails.js';   // (23 déc.) les virements des créateurs
 
 export const LANGUES_MAIL = ['fr', 'en', 'es', 'it', 'de'];
 export const LOCALES_MAIL = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' };
@@ -57,6 +58,11 @@ export function moisMail(ym, langue = 'fr') {
 // Conventions de clé : `_1` / `_n` = singulier / pluriel (`tmN`).
 export const TEXTES_MAIL = {
   fr: {
+    // (23 déc., international-ebay) le préavis aux créateurs partenaires (api/_lib/partenaires-connect.js), dans SA langue.
+    'part.j7.s': "Ton accès VRM partenaire",
+    'part.j7.p': "Ton accès VRM offert se ferme le {date} si aucun abonné payant n’est venu par ton code d’ici là.",
+    'part.j0.s': "Ton accès VRM partenaire est fermé",
+    'part.j0.p': "Ton accès VRM offert est fermé aujourd’hui : aucun abonné payant n’est venu par ton code. Ce que tu as gagné reste dû.",
     // Le gabarit (api/_lib/mail-gabarit.js)
     'g.secours': 'Le bouton ne marche pas ? Copie cette adresse dans ton navigateur :',
     'g.gerer': 'Gérer mes e-mails',
@@ -274,6 +280,11 @@ export const TEXTES_MAIL = {
   },
 
   en: {
+    // (23 déc., international-ebay) le préavis aux créateurs partenaires (api/_lib/partenaires-connect.js), dans SA langue.
+    'part.j7.s': "Your VRM partner access",
+    'part.j7.p': "Your free VRM access ends on {date} if no paying subscriber has come through your code by then.",
+    'part.j0.s': "Your VRM partner access has ended",
+    'part.j0.p': "Your free VRM access ended today: no paying subscriber came through your code. What you earned is still owed to you.",
     'g.secours': 'Button not working? Copy this address into your browser:',
     'g.gerer': 'Manage my emails',
     'g.signature': 'VRM.center',
@@ -481,6 +492,11 @@ export const TEXTES_MAIL = {
   },
 
   es: {
+    // (23 déc., international-ebay) le préavis aux créateurs partenaires (api/_lib/partenaires-connect.js), dans SA langue.
+    'part.j7.s': "Tu acceso de socio a VRM",
+    'part.j7.p': "Tu acceso gratuito a VRM termina el {date} si para entonces ningún suscriptor de pago ha llegado con tu código.",
+    'part.j0.s': "Tu acceso de socio a VRM ha terminado",
+    'part.j0.p': "Tu acceso gratuito a VRM ha terminado hoy: ningún suscriptor de pago llegó con tu código. Lo que has ganado se te sigue debiendo.",
     'g.secours': '¿El botón no funciona? Copia esta dirección en tu navegador:',
     'g.gerer': 'Gestionar mis correos',
     'g.signature': 'VRM.center',
@@ -688,6 +704,11 @@ export const TEXTES_MAIL = {
   },
 
   it: {
+    // (23 déc., international-ebay) le préavis aux créateurs partenaires (api/_lib/partenaires-connect.js), dans SA langue.
+    'part.j7.s': "Il tuo accesso partner a VRM",
+    'part.j7.p': "Il tuo accesso gratuito a VRM termina il {date} se nel frattempo nessun abbonato pagante è arrivato con il tuo codice.",
+    'part.j0.s': "Il tuo accesso partner a VRM è terminato",
+    'part.j0.p': "Il tuo accesso gratuito a VRM è terminato oggi: nessun abbonato pagante è arrivato con il tuo codice. Quanto hai guadagnato ti resta dovuto.",
     'g.secours': 'Il pulsante non funziona? Copia questo indirizzo nel browser:',
     'g.gerer': 'Gestisci le mie e-mail',
     'g.signature': 'VRM.center',
@@ -895,6 +916,11 @@ export const TEXTES_MAIL = {
   },
 
   de: {
+    // (23 déc., international-ebay) le préavis aux créateurs partenaires (api/_lib/partenaires-connect.js), dans SA langue.
+    'part.j7.s': "Dein VRM-Partnerzugang",
+    'part.j7.p': "Dein kostenloser VRM-Zugang endet am {date}, falls bis dahin kein zahlender Abonnent über deinen Code gekommen ist.",
+    'part.j0.s': "Dein VRM-Partnerzugang ist beendet",
+    'part.j0.p': "Dein kostenloser VRM-Zugang ist heute beendet: Kein zahlender Abonnent kam über deinen Code. Was du verdient hast, steht dir weiterhin zu.",
     'g.secours': 'Der Button funktioniert nicht? Kopiere diese Adresse in deinen Browser:',
     'g.gerer': 'Meine E-Mails verwalten',
     'g.signature': 'VRM.center',
@@ -1104,6 +1130,7 @@ export const TEXTES_MAIL = {
 
 // (1er déc., lot mails-cycle) Les e-mails du cycle d'abonnement et « Ta semaine » : mêmes clés dans les cinq langues.
 for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_CYCLE[l]);
+for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_AFFILIATION[l]);
 
 // La phrase d'une clé dans la langue (repli : le français, jamais une clé brute).
 export function tm(langue, cle, vars = {}) {

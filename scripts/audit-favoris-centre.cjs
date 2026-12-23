@@ -155,7 +155,7 @@ const charger = (f) => import(pathToFileURL(f).href + '?v=' + Math.random());
     const mutations = [
       { nom: 'plancher retiré de l’offre', de: 'if (pl && c < pl.c) c = pl.c;', vers: '', attend: /^A[124]/ },
       { nom: 'borne d’un envoi à 20', de: 'export const FC_MAX = PILOTE_MAX;', vers: 'export const FC_MAX = 20;', attend: /^D[156]/ },
-      { nom: 'pause par défaut 10 s', de: 'pauseMin: 20, pauseMax: 60 });', vers: 'pauseMin: 10, pauseMax: 60 });', attend: /^D2/ },
+      { nom: 'pause par défaut 10 s', de: 'pauseMin: 20, pauseMax: 60, repubJour: 30 });', vers: 'pauseMin: 10, pauseMax: 60, repubJour: 30 });', attend: /^D2/ },
       { nom: 'temps d’un favori à 5 s', de: 'export const FC_DUREE_FAVORI_MS = 15000;', vers: 'export const FC_DUREE_FAVORI_MS = 5000;', attend: /^(C1|D4)/ },
       { nom: 'plancher pris sans l’achat', de: 'return plancherBaisse(f || {}, achatParNum || null);', vers: 'return plancherBaisse(f || {}, null);', attend: /^B1/ },
       { nom: 'envoi direct au serveur', feuille: true, attend: /^E1/ },

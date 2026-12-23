@@ -59,8 +59,8 @@ async function controlesRegle(R, dire) {
     'une vente sans compte relevé (ou un pseudo) n’est jamais écartée');
   // Kops et V-Tools lisent des comptes VINTED : rangés sous Vinted, jamais une plateforme à part.
   const kops = typeof R.compteVendeurHorsPlan === 'function' && typeof R.plateformeDe === 'function';
-  dire(kops && R.plateformeDe('kops') === 'vinted' && R.plateformeDe('vtools') === 'vinted' && R.plateformeDe('V-Tools') === 'vinted' && R.plateformeDe('souk') === null,
-    'Kops et V-Tools = Vinted (une source inconnue ⇒ pas su)', kops ? `${R.plateformeDe('kops')} · ${R.plateformeDe('vtools')} · ${R.plateformeDe('souk')}` : 'compteVendeurHorsPlan absente');
+  dire(kops && R.plateformeDe('kops') === 'vinted' && R.plateformeDe('vtools') === 'vinted' && R.plateformeDe('V-Tools') === 'vinted' && R.plateformeDe('souk') === 'vinted' && R.plateformeDe('outil-inconnu-xyz') === null,   // (23 déc., achats-sans-kops) Souk est un bot connu (BOTS_ACHAT) ; la source inconnue est un nom qu'aucune règle ne connaît
+    'Kops et V-Tools = Vinted (une source inconnue ⇒ pas su)', kops ? `${R.plateformeDe('kops')} · ${R.plateformeDe('vtools')} · ${R.plateformeDe('souk')} · ${R.plateformeDe('outil-inconnu-xyz')}` : 'compteVendeurHorsPlan absente');
   dire(kops && !R.compteVendeurHorsPlan(soloV, 'kops', '1007') && !R.compteVendeurHorsPlan(soloV, 'vtools', '1008'),
     'un compte vu par Kops (ou V-Tools) pour un Solo Vinted ⇒ autorisé (c’est un compte Vinted)');
   dire(kops && R.compteVendeurHorsPlan(soloL, 'kops', '1007') && R.compteVendeurHorsPlan(soloL, 'vtools', '1008') && !R.compteVendeurHorsPlan(soloL, 'leboncoin', '8442001'),
@@ -98,8 +98,8 @@ async function controlesRegle(R, dire) {
     '(22 déc., 19 h 45) 999 c, 1999 c, 2499 c ; annuel 9999 / 19999 / 24999 c ; −30 % de 19,99 € = 13,99 € (arrondi comme Stripe) ; plus de prix Solo ; vendues : gratuit, extension, pro, illimite', `${R.PRIX_EXTENSION_CENTIMES} · ${R.PRIX_PRO_CENTIMES} · ${R.PRIX_ILLIMITE_CENTIMES} · ${JSON.stringify(R.OFFRES_VENDUES)}`);
   const rest = ['PRIX_COMPTE_SUP_CENTIMES', 'listeComptesSup', 'compteDefaut', 'compteDefautAutre', 'META_VENDEUR'].filter((k) => k in R);
   dire(rest.length === 0, 'plus aucun supplément par compte ni « compte vendeur » dans la règle', rest.join(', '));
-  dire(R.OFFRES && /5 comptes/.test(R.OFFRES.extension.phrase) && /sans IA/i.test(R.OFFRES.extension.phrase) && /sans limite/.test(R.OFFRES.extension.phrase) && !/tout VRM/i.test(R.OFFRES.extension.phrase) /* (23 déc., coordinateur) « Tout VRM » est le nom de l'offre à 19,99 € */ && /Kops/.test(R.OFFRES.pro.phrase) && /IA/.test(R.OFFRES.pro.phrase) && /comptes illimités/.test(R.OFFRES.pro.phrase) && /Vinted et eBay/.test(R.OFFRES.illimite.phrase) && /1 compte Vinted/.test(R.OFFRES.gratuit.phrase),
-    '(22 déc. ; 23 déc.) les phrases : Gratuit 1 compte ; 10 € 5 comptes sans limite, sans IA, jamais « tout VRM » ; 20 € comptes illimités, IA et Kops ; 25 € Vinted et eBay', R.OFFRES ? JSON.stringify(R.OFFRES) : 'OFFRES absent');
+  dire(R.OFFRES && /5 comptes/.test(R.OFFRES.extension.phrase) && /sans IA/i.test(R.OFFRES.extension.phrase) && /sans limite/.test(R.OFFRES.extension.phrase) && !/tout VRM/i.test(R.OFFRES.extension.phrase) /* (23 déc., coordinateur) « Tout VRM » est le nom de l'offre à 19,99 € */ && /bots d’achat/.test(R.OFFRES.pro.phrase) && !/Kops/.test(R.OFFRES.pro.phrase) /* (23 déc., Julien : « tu mets pas Kops en option ») les bots d'achat, jamais le nom Kops */ && /IA/.test(R.OFFRES.pro.phrase) && /comptes illimités/.test(R.OFFRES.pro.phrase) && /Vinted et eBay/.test(R.OFFRES.illimite.phrase) && /1 compte Vinted/.test(R.OFFRES.gratuit.phrase),
+    '(22 déc. ; 23 déc.) les phrases : Gratuit 1 compte ; 10 € 5 comptes sans limite, sans IA, jamais « tout VRM » ; 20 € comptes illimités, IA et bots d’achat (jamais « Kops ») ; 25 € Vinted et eBay', R.OFFRES ? JSON.stringify(R.OFFRES) : 'OFFRES absent');
   // ── (20 déc.) LA GRILLE 10/15/20 + GRATUIT. Julien : « le gratuit c'est bien ; 15 € une plateforme au choix ;
   //    20 € toutes les plateformes » ; l'Extension 10 € « que pour Vinted » (Vestiaire plus tard, une ligne).
   const o2 = { prixPro: '', cleSolo: 'vrm_solo_mensuel' };

@@ -298,6 +298,31 @@ const notifsDe = (owner) => { const j = base.get(k(owner, 'push_journal')); cons
     dit(/passageRappelsPrelevement\(\{[^}]*jusqua:/.test(src), 'E4 la route du matin lui donne son heure limite');
   });
 
+  // (23 déc., Julien : « Oui, 1 à 3 mois ») LA PAUSE : un renouvellement annulé par la pause n'est jamais rappelé ; le premier
+  // prélèvement APRÈS la pause l'est, 3 jours avant, avec les mots de la reprise (« Votre pause se termine »).
+  await essaie('Z — la pause', async () => {
+    const Z = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    const posePause = (fin, repriseS) => {
+      monde(); configurer(true); stripeOn(true);
+      abonnements.push(ligne(Z, 'en_pause', fin));
+      subs.set('sub_eeee', sub(Z, 'active', fin, { pause_collection: { behavior: 'void', resumes_at: repriseS }, metadata: { vrm_pause_debut: String(ts(dansJours(-20))), vrm_pause_mois: '2' } }));
+      apercus.set('sub_eeee', { object: 'invoice', amount_due: 1399, currency: 'eur' });
+      users.set(Z, { email: 'pause.z@exemple.test', email_confirmed_at: '2026-10-01T10:00:00Z' });
+    };
+    // Le renouvellement dans 3 jours tombe PENDANT la pause (reprise dans 30 jours) : sa facture sera annulée.
+    posePause(dansJours(3), ts(dansJours(30)));
+    const r1 = await lancerCron();
+    dit(!recus.some((x) => x.a === 'pause.z@exemple.test') && !notifsDe(Z).length, 'Z1 renouvellement annulé par la pause : aucun rappel (rien ne sera prélevé)', JSON.stringify(r1.corps && r1.corps.rappelsPrelevement));
+    // Le premier prélèvement après la pause (la reprise 12 h avant lui) : rappelé, avec les mots de la reprise.
+    posePause(dansJours(3), ts(dansJours(3)) - 12 * 3600);
+    await lancerCron();
+    const mZ = recus.filter((x) => x.a === 'pause.z@exemple.test');
+    const dZ = decoder(mZ[0] ? mZ[0].brut : '');
+    dit(mZ.length === 1 && /pause se termine/i.test(dZ.sujet) && /13,99\s€/.test(dZ.texte) && /prix est gelé/.test(dZ.texte), 'Z2 la fin de la pause : rappel 3 jours avant, « Votre pause se termine », le montant lu chez Stripe, le prix gelé', dZ.sujet + ' · ' + dZ.texte.slice(0, 200));
+    const nZ = notifsDe(Z);
+    dit(nZ.length === 1 && /pause se termine/i.test(JSON.stringify(nZ[0])), 'Z3 la notification aussi (sans e-mail configuré, elle seule le dit)', JSON.stringify(nZ).slice(0, 200));
+  });
+
   serveur.close();
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

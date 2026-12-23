@@ -3,7 +3,7 @@ export default {
   "egalite.titre": "Annunci",
   "egalite.chercher": "N°, titolo, account",
   "egalite.chercherNom": "Cerca un annuncio",
-  "egalite.publier": "Nuovo articolo",
+  "egalite.publier": "Crea un nuovo annuncio",
   "egalite.actions": "Azioni",
   "egalite.aRegler": "Da sistemare",
   "egalite.aRelier": "da collegare",
@@ -127,7 +127,7 @@ export default {
   // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
   "egm.g.publier": "Pubblica",
   "egm.g.vendre": "Vendere",
-  "egm.nouvel": "Nuovo articolo",
+  "egm.nouvel": "Crea un nuovo annuncio",
   "egm.partout": "Altro sito",
   "egm.agent": "Assistente di pubblicazione",
   "egm.prixSites": "Prezzo ovunque",

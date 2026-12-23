@@ -1,0 +1,22 @@
+/* (23 déc.) L'affiliation : tableau de bord (Administration, délégué) et outils du lien (créateur, parrain). Jetons --n-*. */
+.vrm-aff { display: flex; flex-direction: column; gap: 20px; padding-bottom: 24px; }
+.vrm-aff-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.vrm-aff-tuile { background: var(--n-carte); border: 1px solid var(--n-bord); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vrm-aff-tuile > strong { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+.vrm-aff-tuile > span { font-size: 12px; color: var(--n-encre-2); }
+.vrm-aff-tuile .n-pourquoi { margin-top: 4px; font-size: 12px; }
+.vrm-aff-ligne { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; padding: 8px 0; }
+.vrm-aff-ligne > :first-child { flex: 1 1 200px; min-width: 0; }
+.vrm-aff-phrase { font-size: 13px; color: var(--n-encre-2); margin: 6px 0; }
+.vrm-aff-msg { font-size: 13px; color: var(--n-encre); margin: 8px 0 0; overflow-wrap: anywhere; }
+.vrm-aff-journal { font-size: 12px; color: var(--n-encre-2); padding: 8px 0; }
+.vrm-aff-journal ul { margin: 6px 0 0; padding-left: 16px; max-height: 240px; overflow: auto; }
+.vrm-affl { display: flex; flex-direction: column; gap: 8px; }
+.vrm-affl + .vrm-affl { margin-top: 18px; }
+.vrm-affl-titre { font-size: 15px; font-weight: 700; margin: 0; }
+.vrm-affl-note { font-size: 13px; color: var(--n-encre-2, #6b6b73); margin: 0; }
+.vrm-affl-ligne { display: flex; gap: 8px; }
+.vrm-affl-pile { display: flex; flex-direction: column; gap: 8px; }
+.vrm-affl-champ { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--n-bord-controle, #d4d4d8); background: var(--n-carte, #fff); color: inherit; font: inherit; font-size: 16px; letter-spacing: 0.02em; }
+.vrm-affl-ok { font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+.vrm-affl-refus { font-size: 13px; margin: 0; color: var(--n-encre, inherit); font-weight: 600; }

@@ -26,11 +26,17 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
   const choisir = !plan && typeof onChoix === 'function';
   const gratuitActuel = !!(x && x.plan === 'gratuit');
+  // (23 déc., prix gelé) SA carte (« Ton offre ») dit SON prix, celui de son abonnement chez Stripe (au mois, en euros) — pas
+  // celui du catalogue, qui peut avoir changé depuis sa souscription. Illisible ⇒ le prix du catalogue.
+  const pa = x && x.prixAbonnement && typeof x.prixAbonnement === 'object' ? x.prixAbonnement : null;
+  const sienCentimes = pa && Number.isFinite(Number(pa.montant)) && pa.montant != null && String(pa.devise || '').toLowerCase() === 'eur' && pa.intervalle === 'month' && (pa.nIntervalles == null || pa.nIntervalles === 1)
+    ? Math.round(Number(pa.montant) * 100) : null;
   const prix = (cle) => {
-    const c = PRIX_OFFRES_CENTIMES[cle];
-    const an = cle !== 'gratuit' && formule === 'annuel' && annuelDe(x, cle);
+    const sien = plan === cle && sienCentimes != null && formule !== 'annuel';
+    const c = sien ? sienCentimes : PRIX_OFFRES_CENTIMES[cle];
+    const an = !sien && cle !== 'gratuit' && formule === 'annuel' && annuelDe(x, cle);
     return (
-      <div className="vrm-plan-offre-prix" data-prix={cle} data-prix-centimes={c} data-prix-formule={cle === 'gratuit' ? undefined : (an ? 'annuel' : 'mensuel')}>
+      <div className="vrm-plan-offre-prix" data-prix={cle} data-prix-centimes={c} data-prix-sien={sien ? '' : undefined} data-prix-formule={cle === 'gratuit' ? undefined : (an ? 'annuel' : 'mensuel')}>
         <span className="vrm-plan-montant">{montantCourt(an ? PRIX_ANNUEL_CENTIMES[cle] : c)}</span>
         {cle === 'gratuit' ? null : <span className="vrm-plan-par">{tr(an ? 'vitrine.parAn' : 'vitrine.parMois')}</span>}
       </div>

@@ -18,6 +18,7 @@ import { republierEnPriorite, lireReglagePrio, rangeeAujourdhui } from '../../sr
 import { lienPanneau } from '../../src/ouvrirPanneau.js';
 import { ACTIONS_EXTENSION } from '../../src/actionsExtension.js';
 import { LogoSite } from '../../src/natif/LogoSite.jsx';
+import { meilleuresHeuresParCompte } from '../../src/meilleureHeure/meilleureHeure.js';   // (23 déc., ext-conseils) les heures PAR COMPTE
 
 ajouterSourceApp(fr);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
@@ -51,6 +52,13 @@ const fiches = {}; [...c111, ...c444, ...c333, ...c222, item(13, 80)].forEach((i
 const M = construireArticles({ annonces, fiches, faits: {}, achatsParNum: {}, slots: {}, aVinted: true });
 const euros = (x) => (Math.round(x * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0 }) + ' €';
 const JOURNAL = { 'vinted#10003': [[NOW - 34 * J, 0, 0], [NOW - 20 * J, 4, 0], [NOW - 1 * J, 5, 0]] };
+// (23 déc., ext-conseils) Des ventes INVENTÉES dont on connaît la réponse : 111 vend le dimanche soir (36 ventes, 19 h 30 à Paris),
+// 444 n'a que 12 ventes (« pas assez pour conclure »), 333 et 222 rien (« aucune vente lue »). `?heures=passu` : ventes pas sues.
+const DIM = Date.UTC(2026, 11, 20, 18, 30, 0);
+const VENTES = [...Array.from({ length: 36 }, (_, i) => ({ plateforme: 'Vinted', uid: '111', ts: DIM - Math.floor(i / 3) * 7 * J + (i % 3) * 1800000 + 1000 })),
+  ...Array.from({ length: 12 }, (_, i) => ({ plateforme: 'Vinted', uid: '444', ts: DIM - i * 3 * J + 3 * 3600000 + 1000 }))];
+const HEURES = P.get('heures') === 'passu' ? null : meilleuresHeuresParCompte(VENTES, { maintenant: Date.UTC(2026, 11, 23, 12) });
+window.__banc_heures = HEURES;
 window.__ouvertures = [];
 window.__banc = {};
 
@@ -65,7 +73,7 @@ function Annonces() {
   const sel = usePrioSelection(lignes);
   const onRepublier = ({ ids }) => { const a = ACTIONS_EXTENSION.republier; window.__ouvertures.push(lienPanneau({ site: 'vinted', page: a.page, ids, action: a.action })); };
   const priorite = { n: prio ? prio.liste.length : undefined, plein: lignes.length ? <PleinRepublier lignes={lignes} coches={sel.coches} onRepublier={onRepublier}/> : null,
-    contenu: <RepublierPriorite res={prio} lignes={lignes} coches={sel.coches} onBasculer={sel.onBasculer} onTout={sel.onTout} onReglage={(r) => setReg((a) => lireReglagePrio({ ...a, ...r }))}
+    contenu: <RepublierPriorite res={prio} lignes={lignes} heures={HEURES} coches={sel.coches} onBasculer={sel.onBasculer} onTout={sel.onTout} onReglage={(r) => setReg((a) => lireReglagePrio({ ...a, ...r }))}
       Logo={(s) => <LogoSite site={s}/>} euros={euros} Icon={Icon}/> };
   const sites = [...new Set(M.articles.flatMap((a) => a.sites))];
   const liste = trierArticles(filtrerArticles(M.articles, { ...opts, ...filtre, recherche: q }));

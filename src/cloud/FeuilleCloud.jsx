@@ -17,7 +17,8 @@ import { tr, date } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Vignette, Plaque, Bouton, Pourquoi, Segmente, ChampRecherche, LogoSite, Vide, TIRET } from '../natif/index.js';
 import { useJugerCibles, envoyerGeste, useSuiviCommande, dire } from '../agir/porte.js';
 import { texteRaison } from '../agir/Agir.jsx';
-import { REQUETE_CLOUD, requeteDescription, ligneCloud, listeCloud, parCompte, comptesCloud, republications, commandeRemise, dejaAverti, noterAverti, FILTRES_CLOUD } from './cloud.js';
+import './cloud.css';   // (23 déc., budget de vitesse) ses styles viennent avec elle
+import { REQUETE_CLOUD, requeteDescription, ligneCloud, listeCloud, parCompte, comptesCloud, republications, commandeRemise, ventesParAnnonce, dejaAverti, noterAverti, FILTRES_CLOUD } from './cloud.js';
 
 export const Z_CLOUD = 19000;
 
@@ -123,13 +124,18 @@ function FicheCloud({ l, lireTout, euros, onFermer, onRemettre, onMain, envoi })
 
 // `lireTout`, `askConfirm`, `euros`, `nomCompte(uid)`, `presentes` (Set | null), `ventes` (Map), `numeroDe(id)`, `ecarte(uid)`,
 // `onMain(l)` (« Republier à la main » depuis le coffre) : les outils et les faits de l'écran Annonces (aucun import d'App.jsx).
-export function FeuilleCloud({ ouverte = true, onFermer, lireTout, askConfirm, euros = null, nomCompte = null, presentes = null, ventes = null, numeroDe = null, ecarte = null, onMain = null }) {
+export function FeuilleCloud({ ouverte = true, onFermer, lireTout, askConfirm, euros = null, nomCompte = null, presentes = null, ventes: ventesDonnees = null, ventesLues = null, regleVentes = null, numeroDe = null, ecarte = null, onMain = null }) {
   const { lignes } = useLignesCloud(lireTout, ouverte);
   const [filtre, setFiltre] = React.useState('remettre');
   const [cherche, setCherche] = React.useState('');
   const [fiche, setFiche] = React.useState(null);
   const [envois, setEnvois] = React.useState(() => ({}));
   const recrees = React.useMemo(() => republications(lignes || []), [lignes]);
+  // (23 déc., budget de vitesse) Les ventes par IDENTITÉ se calculent ICI (`ventesParAnnonce`, la même règle), sur les ventes lues et
+  // la règle que passe Annonces — src/cloud/cloud.js ne charge qu'avec la feuille. `ventes` (une Map déjà faite) reste accepté.
+  const ventes = React.useMemo(() => (ventesDonnees instanceof Map ? ventesDonnees
+    : Array.isArray(ventesLues) && regleVentes ? ventesParAnnonce(ventesLues, regleVentes) : ventesDonnees),
+    [ventesDonnees, ventesLues, regleVentes]);
   const ctx = { presentes, ventes, recrees, ecarte };
   const liste = React.useMemo(() => (Array.isArray(lignes) ? listeCloud(lignes, { ...ctx, filtre, cherche, numeroDe }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps

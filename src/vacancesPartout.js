@@ -55,6 +55,18 @@ export function normaliserSejour(v) {
     parti: parti && Number(parti.at) > 0 ? { at: Number(parti.at), avant: { vinted: avantV }, lbc: lbcAt, cmd: cmds(parti.cmd) } : null,
     rentre: rentre && Number(rentre.at) > 0 ? { at: Number(rentre.at), cmd: cmds(rentre.cmd), lbc: Object.fromEntries(Object.entries(obj(rentre.lbc) || {}).filter(([, at]) => Number(at) > 0).map(([c, at]) => [c, Number(at)])) } : null,
     mains: Object.fromEntries(Object.entries(obj(s.mains) || {}).filter(([k, at]) => /^(vestiaire|leboncoin|ebay|vinted):[\w-]{1,64}:(depart|retour)$/.test(k) && Number(at) > 0).map(([k, at]) => [k, Number(at)])),
+    // (22 déc.) La réponse d'absence (Vinted, une fois par conversation) : SA case, allumée par défaut ; le texte RANGÉ
+    // au départ (SON message, sinon la phrase de VRM dans SA langue) — l'extension l'envoie tel quel, n'en fabrique aucun.
+    repondre: s.repondre !== false,
+    texteAbsence: typeof s.texteAbsence === 'string' ? s.texteAbsence.trim().slice(0, MESSAGE_MAX) : '',
+    // (22 déc.) « Tout relancer seul le jour du retour » : SA case, éteinte par défaut.
+    reprendreSeul: s.reprendreSeul === true,
+    // (22 déc.) « Relancer mes favoris au retour » : SA case, ÉTEINTE par défaut ; SON texte (ou la phrase de VRM dans SA
+    // langue), rangé au départ ; `relance` = ce qui a été DÉPOSÉ par compte Vinted (une fois par séjour), jamais deviné.
+    relancer: s.relancer === true,
+    texteRelance: typeof s.texteRelance === 'string' ? s.texteRelance.trim().slice(0, MESSAGE_MAX) : '',
+    relance: Object.fromEntries(Object.entries(obj(s.relance) || {}).filter(([u, x]) => /^\d{1,20}$/.test(u) && obj(x) && Number(x.at) > 0)
+      .map(([u, x]) => [u, { at: Number(x.at), ...(typeof x.id === 'string' && x.id.length <= 80 ? { id: x.id } : {}), ...(typeof x.raison === 'string' ? { raison: x.raison.slice(0, 40) } : {}) }])),
   };
 }
 
@@ -155,4 +167,70 @@ export function resume(etats) {
   const r = { fait: 0, afaire: 0, passu: 0, total: 0 };
   for (const e of etats || []) { if (e === 'fait' || e === 'afaire' || e === 'passu') { r[e]++; r.total++; } }
   return r;
+}
+
+// ── LA RÉPONSE D'ABSENCE ET LE BILAN DU RETOUR (22 déc. 2026, lot bilan-vacances) ──────────────────────────────────
+// Le texte envoyé UNE fois par conversation pendant l'absence : SON message s'il en a écrit un, sinon la phrase de VRM
+// (`defaut`, déjà traduite dans SA langue VRM par l'appelant). Rien ⇒ '' (l'extension ne répond pas).
+export function texteAbsence({ message, defaut }) {
+  const m = typeof message === 'string' ? message.trim() : '';
+  if (m) return m.slice(0, MESSAGE_MAX);
+  const d = typeof defaut === 'string' ? defaut.trim() : '';
+  return d.slice(0, MESSAGE_MAX);
+}
+// (22 déc.) LA RELANCE DES FAVORIS AU RETOUR — les comptes Vinted à relancer MAINTENANT : SA case cochée, rentré depuis
+// moins de RELANCE_FENETRE_MS (jamais une relance surprise des jours plus tard), « Tout en pause » levé (sinon la file
+// refuserait), un texte rangé, un compte du séjour, et rien de déjà déposé pour lui (UNE fois par séjour et par compte).
+// Ce n'est qu'un dépôt : la file des favoris garde ses règles (jamais deux fois le même article + acheteur, liste
+// d'exclusion, conversations suspectes, SES cadences et plafonds, captcha ⇒ arrêt, compte de l'onglet, plancher de l'offre).
+export const RELANCE_FENETRE_MS = 3 * 24 * 3600 * 1000;
+export function relancesAFaire(s, { pauseOn, maintenant = Date.now() } = {}) {
+  if (!s || s.relancer !== true || !s.parti || !s.rentre || pauseOn !== false) return [];
+  if (!String(s.texteRelance || '').trim()) return [];
+  if (!(maintenant - Number(s.rentre.at) < RELANCE_FENETRE_MS)) return [];
+  const faits = obj(s.relance) || {};
+  return (Array.isArray(s.sites && s.sites.vinted) ? s.sites.vinted : []).filter((u) => /^\d{1,20}$/.test(String(u)) && !faits[u]);
+}
+// Le retour automatique : parti, pas rentré, SA case cochée, et le jour du retour arrivé.
+export function repriseDue(s, aujourdhui = jourLocal()) {
+  return !!(s && s.parti && !s.rentre && s.reprendreSeul === true && DATE.test(String(s.au || '')) && jourMs(aujourdhui) >= jourMs(s.au));
+}
+// « 12 annonces remises en ligne » : ce que le RETOUR a remis, compté par les sources qui le disent — Leboncoin (la liste
+// `reprises` écrite par l'extension pour CETTE demande de reprise), eBay (`compteurs.remis` du retour). Une source pas
+// lue ⇒ nommée dans `manque` et le total est « au moins » ; rien de lu ⇒ null (« — »). Vinted : le mode vacances est un
+// état du COMPTE (pas annonce par annonce) ⇒ compté à part, en comptes rouverts.
+export function annoncesRemises({ sejour, lbcEtats, ebay }) {
+  const s = sejour && sejour.parti && sejour.rentre ? sejour : null;
+  if (!s) return { n: null, partiel: false, manque: [], comptesVinted: 0 };
+  let n = 0, lus = 0; const manque = [];
+  for (const c of s.sites.leboncoin) {
+    const at = s.rentre.lbc && s.rentre.lbc[c];
+    if (!(Number(at) > 0)) continue;                                   // rien n'était à reprendre
+    const e = obj(lbcEtats) && obj(lbcEtats[c]);
+    if (e && Number(e.demandeAt) === Number(at) && e.voulu === 'reprise' && Array.isArray(e.reprises)) { n += e.reprises.length; lus++; }
+    else manque.push('leboncoin:' + c);
+  }
+  for (const ref of s.sites.ebay) {
+    const lu = obj(ebay) && obj(ebay[ref]);
+    const k = lu && lu.sens === 'retour' && obj(lu.compteurs);
+    if (k && Number.isFinite(Number(k.remis))) { n += Number(k.remis); lus++; }
+    else manque.push('ebay:' + ref);
+  }
+  const comptesVinted = s.sites.vinted.filter((u) => retourVinted(s.parti.avant.vinted[u]) === 'rouvrir').length;
+  return { n: lus ? n : (manque.length ? null : 0), partiel: lus > 0 && manque.length > 0, manque, comptesVinted };
+}
+// « 4 messages en attente » : les conversations NON LUES dont le dernier mouvement date d'APRÈS le départ, sur ses comptes
+// Vinted du séjour. `listes` : une lecture par compte ({ ok, items }) ; une lecture ratée ⇒ null (« — »), jamais 0.
+export function messagesEnAttente(listes, depuis) {
+  if (!Array.isArray(listes) || !(Number(depuis) > 0)) return null;
+  let n = 0;
+  for (const l of listes) {
+    if (!l || l.ok !== true || !Array.isArray(l.items)) return null;
+    for (const c of l.items) {
+      if (!c || !c.unread) continue;
+      const t = typeof c.updated_at === 'number' ? (c.updated_at < 1e12 ? c.updated_at * 1000 : c.updated_at) : Date.parse(String(c.updated_at || ''));
+      if (Number.isFinite(t) && t >= Number(depuis)) n++;
+    }
+  }
+  return n;
 }

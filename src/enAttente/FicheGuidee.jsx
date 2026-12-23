@@ -31,7 +31,10 @@ import './fiche-guidee.css';
 
 // (21 déc., publier-refonte — Julien décrit SON parcours « Nouveau → Publier ») : photos (+ filigrane) → analyse → description
 // proposée (Accepter / Modifier) → titre proposé (Accepter / Modifier) → les champs → le prix → où publier → prêt.
-export const ETAPES_NA = Object.freeze(['photos', 'analyse', 'description', 'titre', 'details', 'prix', 'ou', 'pret']);
+// (23 déc., nouvel-article-anime — Julien : « c'est pas hyper clair », « une animation en continuité ») UN parcours continu : les
+// photos, puis « Les détails » où le robot de VRM écrit chaque champ sous ses yeux (analyse, description, titre et champs ne
+// sont plus quatre étapes), le prix, où, prêt.
+export const ETAPES_NA = Object.freeze(['photos', 'details', 'prix', 'ou', 'pret']);
 
 // ── LA FRISE DES ÉTAPES ─────────────────────────────────────────────────────────────────────────────────────────────
 export function Etapes({ etape, phrase = '', onRetour = null }) {
@@ -127,15 +130,27 @@ export function pointurePropre(x) {
   if (!m) return s;
   return /[.,]\s*5|1\/2|½/.test(s) ? m[1] + ',5' : m[1];
 }
-function Ligne({ cle, libelle, marque, onVu, children, facultatif = false }) {
+// (23 déc., nouvel-article-anime) `rb` : le robot ({ cle, etat, onToucher, onSortie, refaire, peutRefaire }) — le champ qu'il
+// écrit porte un liseré (`is-robot`) ; le toucher l'arrête sur CE champ (`onToucher`), la sortie le relance (`onSortie`) ;
+// « Refaire » relance CE champ seul.
+function Ligne({ cle, libelle, marque, onVu, children, facultatif = false, rb = null }) {
   const verifier = marque === 'verifier';
+  const ecrit = !!(rb && rb.cle === cle && rb.etat === 'ecrit');
+  const pause = !!(rb && rb.etat === 'pause' && rb.pauseSur === cle);
+  const toucher = () => { if (verifier && onVu) onVu(); if (rb && rb.onToucher) rb.onToucher(cle); };
+  const refaire = rb && rb.refaire && rb.peutRefaire && rb.peutRefaire(cle) && !ecrit;
   return (
-    <div className={'na-champ' + (verifier ? ' is-verifier' : '')} data-na-champ={cle} data-na-rempli={marque ? '1' : undefined} data-na-verifier={verifier ? '1' : undefined}
-      onFocusCapture={verifier ? onVu : undefined} onPointerDownCapture={verifier ? onVu : undefined}>
+    <div className={'na-champ' + (verifier ? ' is-verifier' : '') + (ecrit ? ' is-robot' : '') + (pause ? ' is-pause' : '')} data-na-champ={cle} data-na-rempli={marque ? '1' : undefined} data-na-verifier={verifier ? '1' : undefined}
+      data-na-robot-ecrit={ecrit ? '1' : undefined} onFocusCapture={verifier || rb ? toucher : undefined} onPointerDownCapture={verifier || rb ? toucher : undefined}
+      onBlurCapture={rb && rb.onSortie ? () => rb.onSortie(cle) : undefined}>
       <div className="na-champ-tete">
         <span className="na-champ-lib" id={'na-lib-' + cle}>{libelle}</span>
-        {marque ? <span className={'na-marque' + (verifier ? ' is-verifier' : '')} data-na-marque={verifier ? 'verifier' : 'rempli'}>{verifier ? tr('na.aVerifier') : tr('na.rempliVrm')}</span>
-          : facultatif ? <span className="na-facultatif">{tr('na.facultatif')}</span> : null}
+        <span className="na-champ-droite">
+          {marque ? <span className={'na-marque' + (verifier ? ' is-verifier' : '')} data-na-marque={verifier ? 'verifier' : 'rempli'}>{verifier ? tr('na.aVerifier') : tr('na.rempliVrm')}</span>
+            : facultatif ? <span className="na-facultatif">{tr('na.facultatif')}</span> : null}
+          {refaire ? <button type="button" className="na-refaire" onPointerDownCapture={(e) => e.stopPropagation()} onFocusCapture={(e) => e.stopPropagation()}
+            onClick={() => rb.refaire(cle)} data-na-refaire={cle} aria-label={tr('na.rb.refaireChamp', { champ: libelle })}><Glyphe nom="sync" taille={14}/><span>{tr('na.rb.refaire')}</span></button> : null}
+        </span>
       </div>
       {children}
     </div>
@@ -163,16 +178,53 @@ function Choix({ cle, valeur, options, onChange, facultatif = false, libelleDe =
 // ── ÉTAPE 2 : LES DÉTAILS ────────────────────────────────────────────────────────────────────────────────────────────
 // `v` : la fiche en cours ; `poser(k, x)` : SA saisie (retire la marque VRM de ce champ) ; `marques` : { champ: 'sur'|'verifier' } ;
 // `vu(k)` : il a touché un champ « à vérifier ».
-export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif = true, marqueAConfirmer = '' }) {
+// (23 déc., nouvel-article-anime) `rb` : le robot (voir `Ligne`) ; `rb.cle` + `rb.texte` : le champ qu'il ÉCRIT et ce qui en est
+// déjà écrit (la valeur affichée, jamais enregistrée avant la fin du champ). `ordre="robot"` : les champs dans l'ordre où le robot
+// les écrit (titre, description, catégorie, marque, modèle, taille, état, couleurs, matière, mots-clés), la série garde le sien.
+export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif = true, marqueAConfirmer = '', rb = null, ordre = '' }) {
   const [arbre, setArbre] = React.useState(false);
   const [arbreV, relireArbreV] = useArbreSite('vinted', M, arbre);
   const CV = useCategoriesVinted([v.categorie]);
   const m = (k) => marques[k] || null;
+  // Le texte affiché : ce que le robot a déjà écrit de CE champ, sinon la fiche.
+  const val = (k) => (rb && rb.etat === 'ecrit' && rb.cle === k && typeof rb.texte === 'string' ? rb.texte : v[k] || '');
   const catExacte = CV.feuilles ? CV.feuilleDe(v.categorie) : null;
   const grille = catExacte ? CV.grilleDe(v.categorie) : null;
   const chaussure = /chaussure|basket|sneaker/.test(normCategorie(v.categorie));
   const choisirCat = (id) => { const c = arbreV && arbreV.arbre ? choixFeuille(arbreV.arbre, id, arbreV.at) : null; const vd = vintedDepuisChoix(c); if (!vd) return; poserPlusieurs({ categorie: vd.categorie, catalogId: vd.catalogId }); setArbre(false); };
   if (!actif) return null;
+  const L = (k, enfants, facultatif = false) => <Ligne key={k} cle={k} libelle={tr('na.champ.' + k)} marque={m(k)} onVu={() => vu(k)} facultatif={facultatif} rb={rb}>{enfants}</Ligne>;
+  const cat = val('categorie');
+  const C = {
+    titre: L('titre', <Saisie cle="titre" valeur={val('titre')} onChange={(x) => poser('titre', x)} placeholder={titreRegle(v) || tr('na.ph.titre')}/>),
+    marque: L('marque', <Saisie cle="marque" valeur={val('marque')} onChange={(x) => poser('marque', x)} placeholder={tr('na.ph.marque')}/>),
+    modele: L('modele', <Saisie cle="modele" valeur={val('modele')} onChange={(x) => poser('modele', x)} placeholder={tr('na.ph.modele')}/>, true),
+    categorie: L('categorie', <button type="button" className={'na-rangee' + (cat ? '' : ' is-vide')} onClick={() => setArbre(true)} aria-labelledby="na-lib-categorie" data-na-ouvrir="categorie">
+      <span className="na-rangee-val">{cat ? String(cat).replace(/\s*>\s*/g, ' › ') : tr('na.choisir')}</span><Glyphe nom="chevron" taille={14}/></button>),
+    taille: L('taille', grille && grille.sansTaille ? <p className="na-note" data-na-taille="sans">{tr('atv.taille.sans')}</p>
+      : grille && Array.isArray(grille.options) && grille.options.length
+        ? <Choix grille cle="taille" valeur={v.taille} options={grille.options.map((o) => o.t)} onChange={(x) => poser('taille', x)}/>
+        : chaussure ? <>
+          {/* (21 déc., conseils design : « les tailles en boutons, pas en menu ») les pointures d'un toucher ; une autre se tape,
+              « 42.5 », « EU 42,5 », « 42 1/2 » se rangent en « 42,5 ». */}
+          <Choix grille cle="taille" valeur={v.taille} options={POINTURES} onChange={(x) => poser('taille', x)}/>
+          <Saisie cle="taille-autre" valeur={POINTURES.includes(v.taille) ? '' : v.taille || ''} onChange={(x) => poser('taille', pointurePropre(x))} inputMode="decimal" placeholder={tr('na.ph.tailleAutre')}/>
+        </>
+          : <Saisie cle="taille" valeur={val('taille')} onChange={(x) => poser('taille', x)} placeholder={tr('na.ph.taille')}/>),
+    etat: L('etat', <Choix cle="etat" valeur={v.etat} options={ETATS_DEPOT.slice()} onChange={(x) => poser('etat', x)}/>),
+    couleur: L('couleur', <Choix cle="couleur" valeur={v.couleur} options={COULEURS_FICHE.slice()} onChange={(x) => poser('couleur', x)}/>),
+    couleur2: L('couleur2', <Choix cle="couleur2" valeur={v.couleur2} options={COULEURS_FICHE.filter((c) => c !== v.couleur)} onChange={(x) => poser('couleur2', x)} facultatif/>, true),
+    matiere: L('matiere', <Choix cle="matiere" valeur={v.matiere} options={MATIERES_FICHE.slice()} onChange={(x) => poser('matiere', x)} facultatif/>, true),
+    // (22 déc., annonce-complete) Ce que la description dit des défauts et des mesures vient d'ICI, jamais d'ailleurs.
+    defauts: L('defauts', <Saisie cle="defauts" valeur={v.defauts || ''} onChange={(x) => poser('defauts', x)} placeholder={tr('na.ph.defauts')}/>, true),
+    mesures: L('mesures', <Saisie cle="mesures" valeur={v.mesures || ''} onChange={(x) => poser('mesures', x)} placeholder={tr('na.ph.mesures')}/>, true),
+    description: L('description', <Saisie cle="description" long valeur={val('description')} onChange={(x) => poser('description', x)} placeholder={descriptionRegle(v) || tr('na.ph.description')}/>),
+    // (22 déc.) Les mots-clés : la dernière ligne de la description publiée, modifiables (src/publier/annonceVinted.js motsCles).
+    motsCles: L('motsCles', <Saisie cle="motsCles" valeur={val('motsCles')} onChange={(x) => poser('motsCles', x)} placeholder={tr('na.ph.motsCles')}/>, true),
+  };
+  const groupes = ordre === 'robot'
+    ? [['essentiel', ['titre', 'description']], ['categorie', ['categorie', 'marque', 'modele', 'taille']], ['etat', ['etat', 'couleur', 'couleur2', 'matiere']], ['motsCles', ['motsCles']], ['defauts', ['defauts', 'mesures']]]
+    : [['essentiel', ['titre', 'marque', 'modele']], ['categorie', ['categorie', 'taille']], ['etat', ['etat', 'couleur', 'couleur2', 'matiere']], ['defauts', ['defauts', 'mesures']], ['description', ['description', 'motsCles']]];
   return (
     <>
       {/* (22 déc.) Une marque que l'IA n'a pas lue sans doute n'est JAMAIS posée : la question, un toucher pour confirmer. */}
@@ -181,55 +233,7 @@ export function ChampsDetails({ M, v, poser, poserPlusieurs, marques, vu, actif 
           <p className="na-prop-tete"><Glyphe nom="spark" taille={14}/><span>{tr('av.marque.aConfirmer', { m: marqueAConfirmer })}</span></p>
           <button type="button" className="na-prop-modifier" onClick={() => poserPlusieurs({ marque: marqueAConfirmer, marqueConfirmee: marqueAConfirmer })} data-na-marque-oui=""><Glyphe nom="check" taille={16}/><span>{tr('av.marque.oui', { m: marqueAConfirmer })}</span></button>
         </div>) : null}
-      <div className="na-carte" data-na-groupe="essentiel">
-        <Ligne cle="titre" libelle={tr('na.champ.titre')} marque={m('titre')} onVu={() => vu('titre')}>
-          <Saisie cle="titre" valeur={v.titre} onChange={(x) => poser('titre', x)} placeholder={titreRegle(v) || tr('na.ph.titre')}/></Ligne>
-        <Ligne cle="marque" libelle={tr('na.champ.marque')} marque={m('marque')} onVu={() => vu('marque')}>
-          <Saisie cle="marque" valeur={v.marque} onChange={(x) => poser('marque', x)} placeholder={tr('na.ph.marque')}/></Ligne>
-        <Ligne cle="modele" libelle={tr('na.champ.modele')} marque={m('modele')} onVu={() => vu('modele')} facultatif>
-          <Saisie cle="modele" valeur={v.modele} onChange={(x) => poser('modele', x)} placeholder={tr('na.ph.modele')}/></Ligne>
-      </div>
-      <div className="na-carte" data-na-groupe="categorie">
-        <Ligne cle="categorie" libelle={tr('na.champ.categorie')} marque={m('categorie')} onVu={() => vu('categorie')}>
-          <button type="button" className={'na-rangee' + (v.categorie ? '' : ' is-vide')} onClick={() => setArbre(true)} aria-labelledby="na-lib-categorie" data-na-ouvrir="categorie">
-            <span className="na-rangee-val">{v.categorie ? String(v.categorie).replace(/\s*>\s*/g, ' › ') : tr('na.choisir')}</span><Glyphe nom="chevron" taille={14}/></button></Ligne>
-        <Ligne cle="taille" libelle={tr('na.champ.taille')} marque={m('taille')} onVu={() => vu('taille')}>
-          {grille && grille.sansTaille ? <p className="na-note" data-na-taille="sans">{tr('atv.taille.sans')}</p>
-            : grille && Array.isArray(grille.options) && grille.options.length
-              ? <Choix grille cle="taille" valeur={v.taille} options={grille.options.map((o) => o.t)} onChange={(x) => poser('taille', x)}/>
-              : chaussure ? <>
-                {/* (21 déc., conseils design : « les tailles en boutons, pas en menu ») les pointures d'un toucher ; une autre se tape,
-                    « 42.5 », « EU 42,5 », « 42 1/2 » se rangent en « 42,5 ». */}
-                <Choix grille cle="taille" valeur={v.taille} options={POINTURES} onChange={(x) => poser('taille', x)}/>
-                <Saisie cle="taille-autre" valeur={POINTURES.includes(v.taille) ? '' : v.taille || ''} onChange={(x) => poser('taille', pointurePropre(x))} inputMode="decimal" placeholder={tr('na.ph.tailleAutre')}/>
-              </>
-              : <Saisie cle="taille" valeur={v.taille} onChange={(x) => poser('taille', x)} placeholder={tr('na.ph.taille')}/>}
-        </Ligne>
-      </div>
-      <div className="na-carte" data-na-groupe="etat">
-        <Ligne cle="etat" libelle={tr('na.champ.etat')} marque={m('etat')} onVu={() => vu('etat')}>
-          <Choix cle="etat" valeur={v.etat} options={ETATS_DEPOT.slice()} onChange={(x) => poser('etat', x)}/></Ligne>
-        <Ligne cle="couleur" libelle={tr('na.champ.couleur')} marque={m('couleur')} onVu={() => vu('couleur')}>
-          <Choix cle="couleur" valeur={v.couleur} options={COULEURS_FICHE.slice()} onChange={(x) => poser('couleur', x)}/></Ligne>
-        <Ligne cle="couleur2" libelle={tr('na.champ.couleur2')} marque={m('couleur2')} onVu={() => vu('couleur2')} facultatif>
-          <Choix cle="couleur2" valeur={v.couleur2} options={COULEURS_FICHE.filter((c) => c !== v.couleur)} onChange={(x) => poser('couleur2', x)} facultatif/></Ligne>
-        <Ligne cle="matiere" libelle={tr('na.champ.matiere')} marque={m('matiere')} onVu={() => vu('matiere')} facultatif>
-          <Choix cle="matiere" valeur={v.matiere} options={MATIERES_FICHE.slice()} onChange={(x) => poser('matiere', x)} facultatif/></Ligne>
-      </div>
-      <div className="na-carte" data-na-groupe="defauts">
-        {/* (22 déc., annonce-complete) Ce que la description dit des défauts et des mesures vient d'ICI, jamais d'ailleurs. */}
-        <Ligne cle="defauts" libelle={tr('na.champ.defauts')} marque={m('defauts')} onVu={() => vu('defauts')} facultatif>
-          <Saisie cle="defauts" valeur={v.defauts || ''} onChange={(x) => poser('defauts', x)} placeholder={tr('na.ph.defauts')}/></Ligne>
-        <Ligne cle="mesures" libelle={tr('na.champ.mesures')} marque={m('mesures')} onVu={() => vu('mesures')} facultatif>
-          <Saisie cle="mesures" valeur={v.mesures || ''} onChange={(x) => poser('mesures', x)} placeholder={tr('na.ph.mesures')}/></Ligne>
-      </div>
-      <div className="na-carte" data-na-groupe="description">
-        <Ligne cle="description" libelle={tr('na.champ.description')} marque={m('description')} onVu={() => vu('description')}>
-          <Saisie cle="description" long valeur={v.description} onChange={(x) => poser('description', x)} placeholder={descriptionRegle(v) || tr('na.ph.description')}/></Ligne>
-        {/* (22 déc.) Les mots-clés : la dernière ligne de la description publiée, modifiables (src/publier/annonceVinted.js motsCles). */}
-        <Ligne cle="motsCles" libelle={tr('na.champ.motsCles')} marque={m('motsCles')} onVu={() => vu('motsCles')} facultatif>
-          <Saisie cle="motsCles" valeur={v.motsCles || ''} onChange={(x) => poser('motsCles', x)} placeholder={tr('na.ph.motsCles')}/></Ligne>
-      </div>
+      {groupes.map(([g, ks]) => <div key={g} className="na-carte" data-na-groupe={g}>{ks.map((k) => C[k])}</div>)}
       {arbre ? <FeuilleArbre site="vinted" etat={arbreV} choisi={catExacte && arbreV && arbreV.arbre ? choixFeuille(arbreV.arbre, String(catExacte.id), arbreV.at) : null}
         onChoisir={choisirCat} onFermer={() => setArbre(false)} onReessayer={relireArbreV}/> : null}
     </>

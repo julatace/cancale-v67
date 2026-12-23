@@ -272,7 +272,7 @@ async function robot() {
   const arr = R.rfSuivante(s, { quoi: 'arret', code: 'quota', jusqua: T0 + 50 * MIN }, T0 + 13 * MIN);
   dit(phr(arr)[0] === 'Limite de l’heure atteinte. Je reprends seul à 09:50.' && phr(arr)[1] === '2/4 envoyés', 'R4 un arrêt dit sa raison, l’heure de reprise, et où il en est', phr(arr));
   const cap = R.rfSuivante(s, { quoi: 'arret', code: 'captcha' }, T0 + 13 * MIN);
-  dit(/vérification/.test(phr(cap)[0]) && /Fais-la sur vinted\.fr/.test(phr(cap)[0]), 'R5 la vérification de Vinted : la raison ET le geste', phr(cap));
+  dit(/vérification/.test(phr(cap)[0]) && /Ouvre vinted\.fr.*réponds à la vérification/.test(phr(cap)[0]), 'R5 la vérification de Vinted : la raison ET le geste (23 déc., ext-pratique : ouvrir vinted.fr, une annonce, répondre)', phr(cap));
   s = R.rfSuivante(arr, { quoi: 'envoye', couverts: 2, lot: { pseudo: 'camille_banc' } }, T0 + 55 * MIN);
   dit(phr(s)[0] === '4/4 envoyés', 'R6 un lot couvre ses deux articles (4/4)', phr(s));
   s = R.rfSuivante(s, { quoi: 'tour', aVenir: 0 }, T0 + 60 * MIN);

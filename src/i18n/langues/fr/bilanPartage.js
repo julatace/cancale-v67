@@ -36,4 +36,6 @@ export default {
   "bilanPartage.m.favoris": "favoris",
   "bilanPartage.m.republications": "republications",
   "bilanPartage.m.baisses": "baisses de prix",
+  "bilanPartage.rappel.titre": "Ton bilan de {mois}",
+  "bilanPartage.rappel.sous": "Temps gagné, ventes, favoris",
 };

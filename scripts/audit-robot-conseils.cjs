@@ -117,8 +117,7 @@ async function verifier(racine, { bavard = true } = {}) {
   m = G.repondre(null, un, 'non', MAINT);
   dit(G.raisonSilence(un, { memoire: m, ecran: 'journee', maintenant: MAINT + 400 * J }) === 'non' && G.raisonSilence(cinq, { memoire: m, ecran: 'journee', maintenant: MAINT + J }) === 'non', '« Non merci » : jamais, même un an après, même pour un événement neuf');
   m = G.repondre(null, un, 'plustard', MAINT);
-  dit(G.raisonSilence(un, { memoire: m, ecran: 'journee', maintenant: MAINT + 6 * J }) === 'plustard', '« Plus tard » : rien pendant 7 jours');
-  dit(G.raisonSilence(un, { memoire: m, ecran: 'journee', maintenant: MAINT + 7 * J + 60e3 }) === null, '« Plus tard » : de retour après 7 jours');
+  dit(G.raisonSilence(un, { memoire: m, ecran: 'journee', maintenant: MAINT + 6 * J }) === 'plustard' && G.raisonSilence(un, { memoire: m, ecran: 'journee', maintenant: MAINT + 400 * J }) === 'plustard', '« Plus tard » : plus jamais pour cet événement (23 déc. : une fois, pas tout le temps)');
   const rl = c4.find((c) => c.id === 'relier-leboncoin'), rv = c4.find((c) => c.id === 'relier-vestiaire'), re = c4.find((c) => c.id === 'relier-ebay');
   m = G.repondre(G.repondre(null, rl, 'non', MAINT), rv, 'non', MAINT);
   dit(G.raisonSilence(re, { memoire: m, ecran: 'annonces', maintenant: MAINT + J }) === 'freine' && G.raisonSilence(re, { memoire: m, ecran: 'journee', maintenant: MAINT + J }) === null, 'deux « Non merci » sur une sorte : elle ne parle plus que sur Ma journée');
@@ -223,7 +222,7 @@ async function verifier(racine, { bavard = true } = {}) {
 // ── Les mutations : chaque règle réaffaiblie ⇒ rouge ──
 const MUTATIONS = [
   ['src/robot/guide.js', "if (r && r.etat === 'non') return 'non';", '', '« Non merci » oublié'],
-  ['src/robot/guide.js', 'export const PLUS_TARD_MS = 7 * 86400e3;', 'export const PLUS_TARD_MS = 86400e3;', '« Plus tard » = 1 jour'],
+  ['src/robot/guide.js', "if (r.etat === 'plustard') return 'plustard';", "if (r.etat === 'plustard') { if (maintenant - Number(r.at) < PLUS_TARD_MS) return 'plustard'; }", '« Plus tard » qui revient'],
   ['src/robot/guide.js', "if (m.ign[cle]) return 'ignore';", '', '« Ignorer » oublié'],
   ['src/robot/guide.js', "if (estNuit(maintenant)) return 'nuit';", '', 'la nuit'],
   ['src/robot/guide.js', "if (!calme) return 'pas-calme';", '', 'pendant un geste'],

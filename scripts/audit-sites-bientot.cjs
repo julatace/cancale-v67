@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+// ═══════════════════════════════════════════════════════════════════════════
+// AUDIT : LEBONCOIN ET VESTIAIRE « ARRIVE BIENTÔT » (23 déc. 2026, décision de Julien)
+//   node scripts/audit-sites-bientot.cjs           (les contrôles)
+//   node scripts/audit-sites-bientot.cjs --prouve  (chaque règle réaffaiblie dans une COPIE ⇒ ROUGE)
+// ═══════════════════════════════════════════════════════════════════════════
+// Julien, mot pour mot : « il vaut mieux les garder fermés… On laisse le bouton, mais on met Arrive bientôt. »
+// La fermeture du 22 déc. (règle, serveur, extension, écran PlateformeBientot) est jugée par audit-plateformes-bientot ;
+// celui-ci juge ce que le 23 déc. ajoute :
+//   E  l'ÉTIQUETTE : « Arrive bientôt » (5 langues, par tr()), sur chaque endroit qui présente Leboncoin ou Vestiaire à un
+//      client : l'écran du site fermé, le choix des plateformes, Connexions, Mes sites, le choix de plateforme des offres,
+//      les marques de l'accueil ;
+//   B  le BOUTON reste : pour un client, Leboncoin et Vestiaire ont chacun leur entrée au Menu du téléphone ET dans la
+//      colonne de l'ordinateur, sous « Arrive bientôt », qui ouvre l'écran du site (donc PlateformeBientot) — jamais caché,
+//      jamais un bouton mort ; la barre fixe du bas n'en porte aucun ;
+//   O  les OFFRES : Leboncoin et Vestiaire ne se CHOISISSENT pas pour payer (règle exécutée) ; le checkout, l'essai et le
+//      changement de plateforme REFUSENT une plateforme hors de la liste, AVANT toute session Stripe ;
+//   A  les ANCIENS abonnés : la règle des offres ne les bride jamais (exécutée : un « Toutes les plateformes » d'avant la
+//      grille garde Leboncoin et Vestiaire ; un Solo qui avait choisi Leboncoin le garde).
+// Aucune donnée réelle (dépôt PUBLIC), aucune requête réseau.
+'use strict';
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const { pathToFileURL } = require('url');
+
+const RACINE_DEPOT = path.resolve(__dirname, '..');
+const RACINE = process.env.AUDIT_RACINE ? path.resolve(process.env.AUDIT_RACINE) : RACINE_DEPOT;
+let ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '❌ ') + m + (d !== undefined && !c ? ' — ' + String(d).slice(0, 300) : '')); };
+const lire = (rel) => { try { return fs.readFileSync(path.join(RACINE, rel), 'utf8'); } catch (_) { return ''; } };
+const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
+
+const FICHIERS = [
+  'api/_lib/plateformes-ouvertes.js', 'api/_lib/plan-regle.js', 'api/_lib/offres-serveur.js', 'api/compte.js',
+  'src/App.jsx', 'src/natif/PlateformeBientot.jsx', 'src/natif/BarreLaterale.jsx', 'src/natif/GrilleMenu.jsx', 'src/ChoixPlateformes.jsx',
+  'src/mesSites/MesSites.jsx', 'src/connexions/Connexions.jsx', 'src/abonnement/PlansSoloPro.jsx', 'src/Accueil.jsx',
+  ...LANGUES.flatMap((l) => [`src/i18n/langues/${l}/plateformesBientot.js`, `src/i18n/langues/${l}-accueil.js`]),
+];
+
+const MUTATIONS = [
+  ['étiquette : « Bientôt » au lieu de « Arrive bientôt »', 'src/i18n/langues/fr/plateformesBientot.js', '"pf.bientot": "Arrive bientôt",', '"pf.bientot": "Bientôt",'],
+  ['étiquette : retirée de l’écran du site fermé', 'src/natif/PlateformeBientot.jsx', "<span className=\"n-plateforme-bientot-mot\">{tr('pf.bientot')}</span>", ''],
+  ['étiquette : retirée du choix des plateformes', 'src/ChoixPlateformes.jsx', "<small>{tr('pf.bientot')}</small>", '<small></small>'],
+  ['étiquette : retirée du groupe du Menu', 'src/App.jsx', "return t.length ? [{ titre: tr('pf.bientot'), cle: 'bientot', tuiles: t }] : [];", "return t.length ? [{ titre: '', cle: 'bientot', tuiles: t }] : [];"],
+  ['bouton : Vestiaire caché du Menu', 'src/App.jsx', "const SITES_BIENTOT_MENU = Object.freeze(['leboncoin', 'vestiaire']);", "const SITES_BIENTOT_MENU = Object.freeze(['leboncoin']);"],
+  ['bouton : groupe absent du Menu du téléphone', 'src/App.jsx', '...v4, ...groupeBientot]', '...v4]'],
+  ['bouton : groupe absent de la colonne', 'src/App.jsx', '...groupes, ...groupeBientot]', '...groupes]'],
+  ['bouton : mort (n’ouvre rien)', 'src/App.jsx', "onChoisir: () => { revenirSurOnglet(); setTab(cible); },", 'onChoisir: () => {},'],
+  ['checkout : plateforme hors liste acceptée', 'api/compte.js', "  if (unePf && !PLATEFORMES_EXTENSION.includes(plateformeSolo)) return repondre(res, 400,", "  if (false) return repondre(res, 400,"],
+  ['offres : Leboncoin choisissable', 'api/_lib/plan-regle.js', "export const PLATEFORMES_EXTENSION_CHOIX = Object.freeze(['vinted', 'ebay']);", "export const PLATEFORMES_EXTENSION_CHOIX = Object.freeze(['vinted', 'ebay', 'leboncoin']);"],
+  ['règle : Leboncoin ouvert à tous (choisissable)', 'api/_lib/plateformes-ouvertes.js', "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);", "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'leboncoin', 'vestiaire']);"],
+  ['essai : plateforme hors liste acceptée', 'api/_lib/offres-serveur.js', "  if (unePf && !PLATEFORMES_EXTENSION.includes(plateforme)) return repondre(res, 400,", "  if (false) return repondre(res, 400,"],
+  ['anciens abonnés : « Toutes » d’avant la grille bridé', 'api/_lib/plan-regle.js', "  if (plan === PLAN_PRO && !(String(m.cgv_version || '') >= CGV_GRILLE_DEPUIS)) { plan = PLAN_ILLIMITE; raison = 'cgv-anterieures-grille'; }", ''],
+];
+
+if (process.argv.includes('--prouve')) {
+  let attrapees = 0;
+  for (const [nom, fichier, avant, apres] of MUTATIONS) {
+    const t = fs.mkdtempSync(path.join(os.tmpdir(), 'sites-bientot-'));
+    for (const f of FICHIERS) { const d = path.join(t, f); fs.mkdirSync(path.dirname(d), { recursive: true }); try { fs.copyFileSync(path.join(RACINE_DEPOT, f), d); } catch (_) { /* absent : l'audit le dira */ } }
+    const f = path.join(t, fichier);
+    const src = fs.readFileSync(f, 'utf8');
+    if (!src.includes(avant)) { console.log(`❌ mutation « ${nom} » : le texte visé n'existe plus dans ${fichier}`); ko++; fs.rmSync(t, { recursive: true, force: true }); continue; }
+    fs.writeFileSync(f, src.replace(avant, apres));
+    let rouge = false;
+    try { execFileSync(process.execPath, [__filename], { env: { ...process.env, AUDIT_RACINE: t }, stdio: 'pipe' }); } catch (_) { rouge = true; }
+    console.log((rouge ? '✅ ' : '❌ ') + `mutation « ${nom} » ⇒ ${rouge ? 'ROUGE (attrapée)' : 'vert (PAS attrapée)'}`);
+    if (rouge) attrapees++;
+    fs.rmSync(t, { recursive: true, force: true });
+  }
+  console.log(`${attrapees === MUTATIONS.length && ko === 0 ? '✅' : '❌'} audit-sites-bientot --prouve : ${attrapees}/${MUTATIONS.length} mutations attrapées`);
+  process.exit(attrapees === MUTATIONS.length && ko === 0 ? 0 : 1);
+}
+
+const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href + '?t=' + Date.now());
+
+(async () => {
+  // ── E · l'étiquette ────────────────────────────────────────────────────────────────────────────────────────────
+  const ATTENDU = { fr: /^Arrive bientôt$/, en: /^Coming soon$/, es: /^Llega pronto$/, it: /^In arrivo$/, de: /^Kommt bald$/ };
+  for (const l of LANGUES) {
+    let d = {};
+    try { d = (await imp(`src/i18n/langues/${l}/plateformesBientot.js`)).default || {}; } catch (e) { dit(false, `E ${l} : le fichier de langue se charge`, e.message); continue; }
+    dit(ATTENDU[l].test(String(d['pf.bientot'] || '')), `E ${l} : l’étiquette dit « Arrive bientôt » (${d['pf.bientot']})`, d['pf.bientot']);
+    // Le titre de l'écran ne répète pas l'étiquette (une fois par écran).
+    dit(String(d['pf.bientot.titre'] || '') === '{site}', `E ${l} : le titre de l’écran du site fermé est le nom du site (l’étiquette n’y est pas répétée)`, d['pf.bientot.titre']);
+    const acc = lire(`src/i18n/langues/${l}-accueil.js`);
+    const m = /"accueil\.marques\.bientot": "([^"]*)"/.exec(acc);
+    dit(m && ATTENDU[l].test(m[1]), `E ${l} : les marques de l’accueil (Leboncoin, Vestiaire) disent « Arrive bientôt »`, m && m[1]);
+  }
+  const ENDROITS = [
+    ['src/natif/PlateformeBientot.jsx', /<span className="n-plateforme-bientot-mot">\{tr\('pf\.bientot'\)\}<\/span>/, 'l’écran du site fermé'],
+    ['src/ChoixPlateformes.jsx', /pf\.estBientot\(p\.id\) \?[\s\S]{0,400}?<small>\{tr\('pf\.bientot'\)\}<\/small>/, 'le choix des plateformes (inscription, Paramètres)'],
+    ['src/connexions/Connexions.jsx', /if \(estBientotIci\(id\)\) return <Rangee[^\n]*sousTitre=\{tr\('pf\.bientot'\)\}/, 'Connexions'],
+    ['src/mesSites/MesSites.jsx', /fin=\{<Pastille>\{tr\('pf\.bientot'\)\}<\/Pastille>\}/, 'Mes sites'],
+    ['src/abonnement/PlansSoloPro.jsx', /bientot \? <small> · \{tr\('pf\.bientot'\)\}<\/small> : null/, 'le choix de plateforme des offres'],
+  ];
+  for (const [f, re, nom] of ENDROITS) dit(re.test(sansCommentaires(lire(f))), `E ${nom} : l’étiquette « Arrive bientôt » (${f})`);
+
+  // ── B · le bouton reste ───────────────────────────────────────────────────────────────────────────────────────
+  const app = sansCommentaires(lire('src/App.jsx'));
+  const liste = /const SITES_BIENTOT_MENU = Object\.freeze\(\[([^\]]*)\]\);/.exec(app);
+  const sites = liste ? liste[1].split(',').map((x) => x.trim().replace(/'/g, '')).filter(Boolean) : [];
+  dit(sites.includes('leboncoin') && sites.includes('vestiaire'), 'B Leboncoin ET Vestiaire ont leur bouton « Arrive bientôt »', sites.join(','));
+  const grp = /const groupeBientot = \(\(\) => \{([\s\S]*?)\}\)\(\);/.exec(app);
+  const g = grp ? grp[1] : '';
+  dit(/SITES_BIENTOT_MENU\.filter\(\(id\) => estBientotIci\(id\)\)/.test(g), 'B le bouton n’apparaît que pour un site FERMÉ à ce compte (le propriétaire garde ses écrans)');
+  dit(/const cible = 'espace_' \+ id;/.test(g) && /onChoisir: \(\) => \{ revenirSurOnglet\(\); setTab\(cible\); \}/.test(g), 'B le toucher ouvre l’écran du site (PlateformeBientot), jamais un bouton mort');
+  dit(/'aria-label': nom \+ ' · ' \+ tr\('pf\.bientot'\)/.test(g), 'B chaque bouton porte « Arrive bientôt » (nom accessible, bulle de la colonne)');
+  dit(/return t\.length \? \[\{ titre: tr\('pf\.bientot'\), cle: 'bientot', tuiles: t \}\] : \[\];/.test(g), 'B le groupe s’intitule « Arrive bientôt »');
+  dit(/return \[\.\.\.groupePlus\(deja\), \.\.\.groupeSites, \.\.\.v4, \.\.\.groupeBientot\]/.test(app), 'B le Menu du téléphone porte le groupe');
+  dit(/return \[\.\.\.tete, \.\.\.groupeSites, \.\.\.groupes, \.\.\.groupeBientot\]/.test(app), 'B la colonne de l’ordinateur porte le groupe');
+  dit(/rangee: g\.cle === 'sites' \|\| g\.cle === 'bientot'/.test(app), 'B à l’ordinateur, une rangée de logos (une ligne de plus à la colonne)');
+  dit(/\{siteBientot \? <PlateformeBientot site=\{siteBientot\}\/> :/.test(app) && /const siteBientot = \(\(\) => \{ const m = \/\^espace_\(\\w\+\)\$\/\.exec\(tab\);/.test(app), 'B « espace_leboncoin » / « espace_vestiaire » fermés ⇒ l’écran « Arrive bientôt », rien du site monté');
+  dit(!/groupeBientot[^\n]*tabsDeBarre|BARRE[^\n]*leboncoin/.test(app), 'B la barre fixe du bas n’en porte aucun');
+
+  // ── O · les offres ─────────────────────────────────────────────────────────────────────────────────────────────
+  try {
+    const PR = await imp('api/_lib/plan-regle.js');
+    for (const p of ['leboncoin', 'vestiaire']) {
+      dit(!PR.PLATEFORMES_EXTENSION.includes(p), `O ${p} ne se choisit pas pour payer (9,99 / 19,99)`, JSON.stringify(PR.PLATEFORMES_EXTENSION));
+      dit(!PR.PLATEFORMES_EXTENSION_CHOIX.includes(p), `O ${p} n’est pas parmi les plateformes à choisir, même ouvert un jour (on n’encaisse jamais pour un site « bientôt »)`);
+      dit(PR.plateformeExtension(p) !== p, `O une demande « ${p} » n’est jamais rangée comme plateforme payée`);
+    }
+  } catch (e) { dit(false, 'O plan-regle se charge', e.message); }
+  const cpt = sansCommentaires(lire('api/compte.js'));
+  const iRefus = cpt.indexOf("  if (unePf && !PLATEFORMES_EXTENSION.includes(plateformeSolo)) return repondre(res, 400, { erreur: 'plateforme'");
+  const iStripe = cpt.indexOf("stripeApi('POST', 'checkout/sessions'");
+  dit(iRefus > 0 && iStripe > iRefus, 'O checkout : une plateforme hors liste (Leboncoin, Vestiaire) est refusée (400) AVANT toute session Stripe', `${iRefus} / ${iStripe}`);
+  dit(/const plateformeSolo = unePf \? String\(corps\.plateforme \|\| PLATEFORMES_EXTENSION\[0\]\) : '';/.test(cpt), 'O checkout : la plateforme vient de SON choix, jamais devinée');
+  dit(/if \(unePf && !PLATEFORMES_EXTENSION\.includes\(plateforme\)\) return repondre\(res, 409, \{ erreur: 'extension'/.test(cpt), 'O changer de plateforme vers Leboncoin / Vestiaire : refusé');
+  const osv = sansCommentaires(lire('api/_lib/offres-serveur.js'));
+  dit(/if \(unePf && !PLATEFORMES_EXTENSION\.includes\(plateforme\)\) return repondre\(res, 400, \{ ok: false, raison: 'plateforme'/.test(osv), 'O essai gratuit sur Leboncoin / Vestiaire : refusé');
+
+  // ── A · les anciens abonnés ───────────────────────────────────────────────────────────────────────────────────
+  try {
+    const PR = await imp('api/_lib/plan-regle.js');
+    const sub = (meta) => ({ items: { data: [{ id: 'si_1', quantity: 1, price: { id: 'price_essai', lookup_key: PR.CLE_PRIX_PRO, recurring: { interval: 'month' } } }] }, metadata: meta });
+    const ancien = PR.planDeLAbonnement(sub({ cgv_version: '2026-12-20' }));
+    const r1 = PR.regleVentes({ plan: ancien.plan });
+    dit(ancien.plan === PR.PLAN_ILLIMITE && PR.plateformeDansOffre(r1, 'leboncoin') && PR.plateformeDansOffre(r1, 'vestiaire'),
+      'A un « Toutes les plateformes » souscrit avant la grille garde Leboncoin et Vestiaire (jamais bridé)', JSON.stringify(ancien));
+    const r2 = PR.regleVentes({ plan: PR.PLAN_SOLO, plateformeSolo: 'leboncoin' });
+    dit(PR.plateformeDansOffre(r2, 'leboncoin'), 'A un Solo qui avait choisi Leboncoin le garde (jamais bridé)', JSON.stringify(r2));
+  } catch (e) { dit(false, 'A la règle des anciens abonnés s’exécute', e.message); }
+
+  console.log(`\n${ko ? '❌' : '✅'} audit-sites-bientot : ${ok} contrôles verts, ${ko} rouges`);
+  process.exit(ko ? 1 : 0);
+})();

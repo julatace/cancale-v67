@@ -77,7 +77,7 @@ export function CaParAnnee({ ligne: ligneProp }) {
           );
         })}
       </ListeGroupee>
-      <div className="vrm-ca-par-annee-pourquoi" style={{ padding: '6px 4px 0' }}><Pourquoi label={tr('cest.pourquoi')}>{tr('cest.pourquoiTexte')}</Pourquoi></div>
+      <div className="vrm-ca-par-annee-pourquoi" style={{ padding: '6px 4px 0' }}><Pourquoi label={tr('cest.pourquoi')} ecrit>{tr('cest.pourquoiTexte')}</Pourquoi></div>
     </div>
   );
 }

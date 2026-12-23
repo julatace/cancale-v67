@@ -99,7 +99,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 
 // ── Le monde INVENTÉ ────────────────────────────────────────────────────────
 const J = 86400000, NOW = Date.now();
-const LE_OCT = NOW - 17 * 86400000;                       // le premier mois payé (dû : plus de 14 jours)
+const LE_OCT = NOW - 33 * 86400000;                       // le premier mois payé (dû : plus de 30 jours, 23 déc.)
 const moisSuivant = (ms) => { const d = new Date(ms); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 2, 12); };
 const iso = (ms) => new Date(ms).toISOString();
 const uid = (i) => `99999999-0000-4000-8000-${String(i).padStart(12, '0')}`;
@@ -120,7 +120,7 @@ const SCH = {
   partenaires: { uniques: [['id'], ['code'], ['jeton_empreinte']], defauts: { id: () => crypto.randomUUID(), pause_le: null, coupon: null, compte: null, contact: null } },
   partenaire_filleuls: { uniques: [['filleul']] },
   partenaire_commissions: { uniques: [['facture'], { cols: ['filleul', 'mois'], si: (l) => !l.annulee_le }],
-    verifier: (l) => (!(l.montant_centimes >= 1 && l.montant_centimes <= 10000) ? 'montant' : Date.parse(l.due_le) < Date.parse(l.paye_le) + 14 * J ? 'due' : (!!l.annulee_le) !== (!!l.annulee_raison) ? 'annulee' : '') },
+    verifier: (l) => (!(l.montant_centimes >= 1 && l.montant_centimes <= 10000) ? 'montant' : Date.parse(l.due_le) < Date.parse(l.paye_le) + 30 * J ? 'due' : (!!l.annulee_le) !== (!!l.annulee_raison) ? 'annulee' : '') },
   partenaire_annulations: { uniques: [['cle', 'signal']] },
   partenaire_versements: { defauts: { id: () => crypto.randomUUID() } },
   partenaire_clics: { uniques: [['partenaire', 'jour']] },
@@ -212,7 +212,7 @@ const facture = (client, o = {}) => {
   const webhook = (type, objet, secret) => { const c = evt(type, objet); return appel({ method: 'POST', mode: 'webhook', headers: { 'stripe-signature': signer(c, secret) }, corps: c }); };
   const abonne = (owner, client, statut = 'active') => { const l = db.t.abonnements.find((x) => x.owner === owner); if (l) Object.assign(l, { client_stripe: client, statut }); else db.t.abonnements.push({ owner, client_stripe: client, statut, abonnement_stripe: 'sub_' + client.slice(4), evenement_ts: 1, maj: null }); };
   // Le temps passe : les rattachements datent d'il y a 24 jours (inscription, essai, puis paiement).
-  const vieillir = () => { for (const l of db.t.partenaire_filleuls) l.inscrit = iso(NOW - 24 * J); };
+  const vieillir = () => { for (const l of db.t.partenaire_filleuls) l.inscrit = iso(NOW - 40 * J); };
   const commissions = (f) => db.t.partenaire_commissions.filter(f || (() => true));
 
   reset();

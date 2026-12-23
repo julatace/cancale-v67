@@ -166,6 +166,11 @@
   :root:root body .n-v4a-benef small { display: block !important; font-size: 13px !important; line-height: 17px !important; font-weight: 400 !important; color: var(--n-v3-gris) !important; margin-top: 2px !important; }
   :root:root body .n-v4-r[data-arg-benef-lignes="2"] { height: 64px !important; }
   :root:root body .n-v4-r[data-arg-benef-lignes="3"] { height: 82px !important; }
+  /* (23 déc., train ext 15) « Vendu en … » : la colonne du montant prend la place libre (largeur fixée par la rangée, pas par son
+     texte, sa hauteur par la rangée) — l'écart « +2 % vs nov. », qui arrive après le montant, ne déplace plus rien (banc onglets-v3, V1). */
+  :root:root body .n-v4-r[data-arg-panneau="vendu"] > b { flex: 1 0 0 !important; min-width: 9ch !important; align-self: stretch !important;
+    display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: flex-end !important; }
+  :root:root body .n-v4-r[data-arg-panneau="vendu"] > :not(b) { flex: 0 1 auto !important; }
   :root:root body .n-v4-r[data-arg-benef-lignes] > b { white-space: nowrap !important; overflow: visible !important; }
   :root:root body .n-v4a-benef small[data-arg-prix-ligne] { font-weight: 600 !important; color: var(--n-v3-encre) !important; }
 }
@@ -499,6 +504,12 @@
   :root:root body .vrm-ca-par-annee .n-v3-ligne-valeur { flex: 0 0 auto !important; }
   /* les mois d'une année ouverte : en retrait, plus calmes que l'année */
   :root:root body .vrm-ca-par-annee .vrm-ca-par-annee-mois .n-v3-ligne-titre { padding-left: 16px !important; font-weight: 400 !important; }
+  /* (23 déc., design-partout) La carte des années s'aligne sur les autres cartes d'Argent : la marge de 22 px des listes d'Annonces
+     (.n-v4a-liste) s'ajoutait aux 16 px de la page — la carte était en retrait de 22 px, plus étroite que ses voisines. */
+  :root:root body .vrm-ca-par-annee .n-v3-liste.n-v4a-liste { margin-left: 0 !important; margin-right: 0 !important; }
+  /* (23 déc., design-partout) Statistiques au téléphone : « Par marque » collait au bord de l'écran (0 px) quand tout le reste de la
+     page est à 22 px — la pile des répartitions prend la gouttière de ses voisines. */
+  :root:root body .n-arg-v4page > .vrm-rep-pile { padding-left: 22px !important; padding-right: 22px !important; box-sizing: border-box !important; }
 }
 /* (14 déc., lot factures-simples) Factures : « Envoyée le … à … » sous l'acheteur et la date, une ligne à elle, à l'encre
    (un état, pas un geste : aucune couleur) ; la rangée à envoyer / envoyées garde les pilules v3. */
@@ -822,6 +833,12 @@ html:root:root body .n-feuille[data-svd-liste] .n-feuille-corps, html:root:root 
 :root:root body .svd-entree-txt > span { font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root:root body .svd-entree > svg { flex: none !important; color: var(--n-v3-gris) !important; }
 
+/* (22 déc., concurrents-vinted) « Vues → favoris → vente » (src/composants/ConversionAnnonces.jsx), en bas de Statistiques. */
+.vrm-conv { margin: 24px 0 8px; }
+.vrm-conv-phrase { margin: 0; padding: 12px 16px 4px; font-size: 14px; line-height: 1.4; color: var(--n-texte); font-weight: 600; }
+.vrm-conv-choix { padding: 8px 16px; }
+.vrm-conv-vide { margin: 0; padding: 12px 16px; font-size: 14px; color: var(--n-gris); }
+.vrm-conv-tout { display: block; min-height: 44px; padding: 0 16px; }
 /* (22 déc., bilan-vacances) « Mon mois avec VRM » (src/natif/BilanPartage.jsx) : la phrase partagée et le retour d'un geste. */
 .n-bilan-phrase { margin: 4px 16px 12px; font-size: 15px; line-height: 1.4; color: var(--n-texte); }
 .n-bilan-info { margin: 8px 16px; font-size: 14px; color: var(--n-texte); }
@@ -841,3 +858,5 @@ html:root:root body .n-feuille[data-svd-liste] .n-feuille-corps, html:root:root 
   :root:root body .sva-sections { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   :root:root body .sva-sections > .svd-geste:nth-child(2) { border-top: 0 !important; padding-top: 0 !important; }
 }
+/* (22 déc., reprise) Une règle de coque à « !important » la ramenait à 40 px à 1512 (banc bilan-partage) : la cible gagne. */
+html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { min-height: 44px !important; }

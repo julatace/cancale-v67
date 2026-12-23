@@ -157,13 +157,14 @@ async function ouvrir(nav, { W, sombre, b, url, sansSession = false, api = null,
   };
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, externe);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, externe);
-  await pg.route('**/api/**', (r) => {
+  await pg.route('**/api/**', async (r) => {
     const u = r.request().url();
     // (8 déc., onglets-v3) `BANC_URL` (un serveur de développement) : ses modules (/src/api/…, /node_modules/…/api/…) passent
     if (process.env.BANC_URL && (!/^https?:\/\/[^/]+\/api\//.test(u) || /\.m?js(\?|$)/.test(u))) return r.fallback();
     if (/mode=confidentialite/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid: UID }) });
     // (21 déc., vente-achat-kops) `b.abonnement` : la réponse du serveur à servir (une autre offre que le propriétaire).
-    if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.abonnement || { ok: true, proprietaire: true, acces: true }) });
+    // (23 déc., voir-comme) `b.abonnement` peut être une fonction des en-têtes de la requête (le serveur qui lit `x-vrm-voir-comme`).
+    if (/mode=abonnement/.test(u)) { const a = typeof b.abonnement === 'function' ? await b.abonnement(r.request().headers()) : b.abonnement; return r.fulfill({ status: a && a.__status ? a.__status : 200, contentType: 'application/json', body: JSON.stringify(a || { ok: true, proprietaire: true, acces: true }) }); }
     if (api) { const x = api(u, r.request()); if (x) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) }); }
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });

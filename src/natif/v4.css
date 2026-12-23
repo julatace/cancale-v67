@@ -71,6 +71,10 @@
   background: var(--n-v3-actif) !important; color: var(--n-v3-sur-actif) !important; font: 600 16px/20px var(--n-police) !important; letter-spacing: 0 !important; box-shadow: none !important; cursor: pointer !important;
   -webkit-tap-highlight-color: transparent !important; transform: none !important; }
 :root:root body .n-v4-plein.is-eteint { opacity: .35 !important; cursor: default !important; }
+/* (23 déc., design-partout — « un faux bouton grisé », capture eBay de Julien) Un ÉTAT (« Aucun bordereau à imprimer ») n'est pas
+   un bouton éteint : ni aplat, ni demi-transparence ; la phrase grise et son icône, à la même place et à la même hauteur (rien ne
+   bouge quand un bordereau arrive). Un bouton qui attend une raison (`panne`) reste `.is-eteint`. */
+:root:root body .n-v4-plein.is-etat { background: transparent !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; opacity: 1 !important; font-weight: 400 !important; cursor: default !important; }
 :root:root body .n-v4-plein:active:not(.is-eteint) { opacity: .85 !important; }
 :root:root body .n-v4-plein:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 3px !important; }
 :root:root body .n-v4-plein { position: relative !important; }
@@ -608,6 +612,10 @@
   :root:root body .n-vt-rang[data-vn-rang] .n-v3-sous-texte { display: flex !important; align-items: baseline !important; min-width: 0 !important; overflow: hidden !important; }
   :root:root body .n-vt-rang[data-vn-rang] :is(.n-v4-sous-reste, .n-v4-choix-mot) { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: pre !important; }
   :root:root body .n-vt-rang[data-vn-rang] .n-v4-ech { flex: none !important; white-space: nowrap !important; }
+  /* (23 déc., design-partout) L'anneau de 36 px (« comme Kops ») déborde de 8 px au-dessus et au-dessous de la ligne de 20 px
+     (anneau-grand.css) : les deux lignes qui le portent COUPAIENT ce débord — il se lisait « ( 3 j ) », deux arcs autour du nombre.
+     Elles coupent toujours de côté (le transporteur se tronque, « … »), plus en hauteur. `clip` ne crée pas de défilement. */
+  :root:root body .n-vt-rang[data-vn-rang] :is(.n-v3-ligne-sous, .n-v3-sous-texte) { overflow-x: clip !important; overflow-y: visible !important; overflow-clip-margin: 0 !important; }
 }
 
 /* (13 déc.) LES INDICATEURS DE MA JOURNÉE — (14 déc., Julien : « trop bloc et pas esthétique … fais plutôt graphique en bâton »,
@@ -863,3 +871,4 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
    secours) : la seconde posée dans <body> monte d'une rangée, jamais l'une sur l'autre (sans :has sur la racine, §7). */
 :root:root body .n-v4-pastille ~ .n-v4-pastille, :root:root body .vrm-maj ~ .n-v4-pastille[data-secours] { bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important; }
 @media (min-width: 1024px) { :root:root body .n-v4-pastille ~ .n-v4-pastille, :root:root body .vrm-maj ~ .n-v4-pastille[data-secours] { bottom: 88px !important; } }
+.n-af-creer { padding: 4px var(--n-marge, 16px) 8px; }

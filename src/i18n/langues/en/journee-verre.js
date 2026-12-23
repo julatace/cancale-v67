@@ -120,4 +120,6 @@ export default {
   "oe.fermer": "Close",
   "oe.plan": "Furniture plan, its slot highlighted",
   "oe.inconnu.pasRange": "No slot is recorded for No.{num} in the Stock (not stored yet, or already taken out).",
+  // (23 déc., créer-une-annonce) le même nom que la feuille (ea.nouveau), dans le paquet de CET écran (rien de vide au 1er rendu)
+  "sj.creerAnnonce": "Create a new listing",
 };

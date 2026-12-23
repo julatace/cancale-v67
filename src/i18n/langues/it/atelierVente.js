@@ -47,7 +47,7 @@ export default {
   "atv.sesAnnonces": "I suoi annunci",
   "atv.pasVue": "Non vista",
   "atv.fiche": "La scheda",
-  "atv.nouvelArticle": "Nuovo articolo",
+  "atv.nouvelArticle": "Crea un nuovo annuncio",
   "atv.fiche.touche": "Tocca un suggerimento",
   "atv.fiche.pasEnregistree": "Non salvata: riprova",
   "atv.champ.marque": "Marca",
@@ -101,7 +101,7 @@ export default {
   "atv.deplacer": "Sposta la foto",
   "atv.deplacerDe": "Sposta questa foto ({a})",
   "atv.dansArticle": "Nell’articolo {n}",
-  "atv.nouvelAvecElle": "Nuovo articolo con lei",
+  "atv.nouvelAvecElle": "Nuovo annuncio con lei",
   "atv.retirerPhoto": "Rimuovi la foto",
   "atv.creation": "Creazione schede",
   "atv.creees": {"one": "{n} scheda creata", "other": "{n} schede create"},
@@ -141,6 +141,8 @@ export default {
   "atvp.suivre": "Segui la pubblicazione",
   "atvp.e.enligne": "Online",
   "atvp.e.cours": "In corso",
+  "atvp.e.enlignePartiel": "Online · riletto in parte",   // (23 déc., ext-publication)
+  "atvp.e.pasRelue": "Pubblicato · apri i tuoi annunci {site} per rileggerlo",
   "atvp.e.lecture": "Verifica…",
   "atvp.e.photos": "Foto…",
   "atvp.e.file": "In coda",
@@ -228,7 +230,7 @@ export default {
   "stu.aucunDossier": "Nessuna cartella salvata",
   "stu.autreSite": "Un annuncio già online",
   "stu.autreSiteSous": "Su un altro sito",
-  "stu.nouvel": "Nuovo articolo",
+  "stu.nouvel": "Numero al salvataggio",
   "stu.videSous": "La 1ª foto è la copertina",
   "stu.appareil": "Fotocamera",
   "stu.enregistrerN": {"one": "Salva {n} foto", "other": "Salva {n} foto"},
@@ -484,4 +486,6 @@ export default {
   "pubr.margeMoins": "Abbassa il margine",
   "pubr.margePlus": "Alza il margine",
   "pubr.seulPq": "Spento per impostazione predefinita. Acceso, VRM pubblica senza chiederti quando tutti i campi sono compilati e il prezzo viene dalle tue vendite (almeno 5) o dal tuo acquisto × il tuo margine. Altrimenti tiene una bozza e ti dice l’unico campo che manca. Mai sotto il tuo prezzo minimo (o il tuo acquisto + 10 %). L’estensione pubblica nei suoi limiti abituali.",
+  // (23 déc., créer-une-annonce)
+  "stu.importer": "Importa dalla galleria",
 };

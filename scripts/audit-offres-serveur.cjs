@@ -44,7 +44,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 const MUTATIONS = [
   ['quota ignoré au plafond', 'api/_lib/offres-serveur.js', '  if (n < 0) return { ok: false, status: 429,', '  if (false) return { ok: false, status: 429,'],
   ['compteur muet ⇒ permis', 'api/_lib/offres-serveur.js', "  if (n === null) return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };", "  if (n === null) return { ok: true, status: 200, plan: p.plan, quota: null };"],
-  ['clé du geste oubliée', 'api/_lib/offres-serveur.js', "  const n = await prendreQuota(owner, d.quota, maintenant, cle && CLE_GESTE.test(String(cle)) ? String(cle) : null);", '  const n = await prendreQuota(owner, d.quota, maintenant, null);'],
+  ['clé du geste oubliée', 'api/_lib/offres-serveur.js', '  const cleOk = cle && CLE_GESTE.test(String(cle)) ? String(cle) : null;', '  const cleOk = null;'],
   ['plan lu de la demande', 'api/_lib/offres-serveur.js', "  const d = await decisionServeur(u.id, acc, sorte, site, {", "  const d = corps && corps.plan === 'pro' ? { ok: true, status: 200 } : await decisionServeur(u.id, acc, sorte, site, {"],
   // (« deux essais sur le même compte » est tenu deux fois : la lecture ET la clé primaire de `essais_sans_carte` ;
   //  retirer l'une laisse l'autre refuser — c'est voulu. On réaffaiblit ici le marquage des AUTRES identités.)
@@ -529,7 +529,7 @@ const req = ({ mode, jwt, corps }) => {
     dit((await R({})) === null, 'coupon de bienvenue absent chez Stripe : aucune remise (jamais promise sans être posée)');
     const compte = fs.readFileSync(path.join(RACINE, 'api', 'compte.js'), 'utf8');
     const nAppels = (compte.match(/await remisePremierPaiement\(\{/g) || []).length;
-    dit(nAppels === 2 && /remisePremierMois: remise1 && !remise1\.pasSu \? \{ source: remise1\.source, pourcent: remise1\.pourcent, premierMoisSeul: remise1\.premierMoisSeul \}/.test(compte) && /\n  if \(remise1\) \{\n    params\.discounts = \[\{ coupon: remise1\.coupon \}\];/.test(compte) && /codePartenaire: \(\) => remiseCodePartenaire\(u\.id\), stripeApi \}\);\n  if \(remise1 && remise1\.pasSu\) return repondre\(res, 503/.test(compte),
+    dit(nAppels === 2 && /remisePremierMois: remise1 && !remise1\.pasSu \? \{ source: remise1\.source, pourcent: remise1\.pourcent, premierMoisSeul: remise1\.premierMoisSeul \}/.test(compte) && /\n  if \(remise1\) \{\n    params\.discounts = \[\{ coupon: remise1\.coupon \}\];/.test(compte) && /codePartenaire: \(\) => remiseCodePartenaire\(u\.id\), stripeApi(?:, places: \(\) => placesLancement\(stripeApi\))? \}\);\n  if \(remise1 && remise1\.pasSu\) return repondre\(res, 503/.test(compte),
       'api/compte.js : le paiement pose le coupon de CETTE règle, et mode=abonnement la rend à l’écran (une règle, deux lecteurs)', `appels=${nAppels}`);
     const A = await import('file://' + path.join(RACINE, 'src', 'abonnement', 'recapPaiement.js'));
     const LANC = (premiers, restantes) => ({ places: 100, restantes, pourcent: 10, premiers: { places: 20, restantes: premiers, pourcent: 30 } });
@@ -564,8 +564,19 @@ const req = ({ mode, jwt, corps }) => {
     // (21 déc., Julien) Gratuit ET Extension : VRM en aperçu, Aujourd'hui compris ; seuls les écrans sans donnée restent nets.
     const DONNEES = ['journee', 'ventes', 'achats', 'compta', 'stats', 'annonces', 'messages', 'stock', 'colis'];
     const SANS = ['settings', 'menu', 'premierspas', 'parrainage', 'extension', 'connexions', 'adistance'];
-    dit(DONNEES.every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif),
-      'Gratuit : tout VRM en aperçu (Aujourd’hui, Ventes, Achats, Compta, Annonces…), écrans sans donnée ouverts');
+    // (23 déc., option B, Julien : « c'est à partir de 19,99 la compta ») l'Argent (compta, Statistiques, Ma semaine) n'est plus
+    //    un aperçu flouté au Gratuit : la carte « dès 19,99 € » le REMPLACE (porteCompta, aucun montant dans la page).
+    const PORTE = ['compta', 'dashboard', 'semaine', 'comptabilite'];
+    // (23 déc. soir, lot achats-sans-kops — Julien : « tu peux voir le détail, mais pas la somme et les calculs qui vont avec »)
+    //    le DÉTAIL du Gratuit est NET (`ECRANS_DETAIL_GRATUIT` : Aujourd'hui, Ventes, Achats, litiges, Annonces, comptes) ; les
+    //    autres écrans à données (messages, stock, colis) restent en aperçu ; ancien abonné : tout en aperçu « ancien ».
+    const DETAIL = A.ECRANS_DETAIL_GRATUIT.filter((t) => !PORTE.includes(t));
+    dit(['journee', 'ventes', 'achats', 'annonces'].every((t) => DETAIL.includes(t))
+      && DETAIL.every((t) => { const r = ap(gratuit, t); return !r.actif && r.raison == null; })
+      && DONNEES.filter((t) => !PORTE.includes(t) && !DETAIL.includes(t)).every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif)
+      && PORTE.every((t) => { const r = ap(gratuit, t); return !r.actif && r.raison === 'compta'; })
+      && ['journee', 'ventes', 'achats', 'annonces'].every((t) => ap({ ...gratuit, finAncien: '2026-12-01T00:00:00.000Z' }, t).raison === 'ancien'),
+      'Gratuit : le détail net (Aujourd’hui, Ventes, Achats, Annonces), l’Argent remplacé par la carte « dès 19,99 € », messages, stock et colis en aperçu, écrans sans donnée ouverts');
     // (21 déc. soir, Julien) Extension : ses colis et l'impression de ses bordereaux nets (Colis, bordereaux, expédition,
     //    retraits) ; ventes, achats, annonces, Aujourd'hui, compta, stats, messages, stock en aperçu avec SA carte.
     // (22 déc., QA D1) Ces colis vivent dans Ventes (« À envoyer ») et Achats (« À retirer ») : deux écrans RÉELS en aperçu avec
@@ -575,8 +586,8 @@ const req = ({ mode, jwt, corps }) => {
     // (22 déc. soir, grille du 22 déc.) 9,99 € = tout VRM sans IA : AUCUN écran en aperçu, aucune carte d'offre ; la base dit
     //    « pas d'accès » (068 pas appliquée) ⇒ la règle du 8 nov. (lecture seule), jamais SA carte « Dans l'offre Tout VRM ».
     const ZONES = ['achats'];
-    dit(DONNEES.every((t) => !ap(ext, t).actif) && SANS.every((t) => !ap(ext, t).actif) && ['ventes', 'annonces'].every((t) => ap(gratuit, t).actif),
-      '9,99 € : TOUS les écrans nets (Aujourd’hui, Ventes, Achats, Argent, Annonces, Stock…), floutés au Gratuit', JSON.stringify(DONNEES.filter((t) => ap(ext, t).actif)));
+    dit(DONNEES.every((t) => !ap(ext, t).actif) && SANS.every((t) => !ap(ext, t).actif) && ['messages', 'stock'].every((t) => ap(gratuit, t).actif),
+      '9,99 € : TOUS les écrans nets (Aujourd’hui, Ventes, Achats, Argent, Annonces, Stock…), messages et stock floutés au Gratuit', JSON.stringify(DONNEES.filter((t) => ap(ext, t).actif)));
     dit(ZONES.every((t) => !ap(gratuit, t).zoneNette), 'Gratuit : aucune zone nette');
     dit(DONNEES.every((t) => ap({ ...ext, acces: false }, t).raison !== 'extension'), '9,99 €, la base dit « pas d’accès VRM » : jamais la carte « Dans l’offre Tout VRM »');
     dit(!ap(gratuit, 'automatisations').actif && !ap(ext, 'automatisations').actif,
