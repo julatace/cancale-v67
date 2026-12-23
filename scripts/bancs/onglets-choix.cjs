@@ -11,8 +11,8 @@ require('./_porte-banc.cjs');
 //    K1  rien posé : Ma journée · les sites PROUVÉS · Argent (ici Vinted, eBay, Leboncoin : Stock cède), aucun « Plus » ;
 //    K2  Menu → UNE entrée « Onglets de la barre » ouvre « Modifier la barre » : Dans la barre = la barre, À ajouter = Stock,
 //        Messages, aucun site non prouvé ;
-//    K3  retirer Leboncoin et eBay (−), ajouter Stock (+), le monter en 2e place (↑) : Ma journée · Stock · Vinted · Argent ;
-//        le « − » s'éteint à 3 places (jamais moins) ;
+//    K3  retirer Leboncoin et eBay (−), ajouter Stock (+), le GLISSER en 2e place (la poignée, au doigt) : l'aperçu et la barre
+//        suivent — Ma journée · Stock · Vinted · Argent ; à 3 places, le « − » est éteint et ne retire rien ;
 //    K4  la barre : places égales, ≥ 44 de haut, libellés ≥ 10 px et entiers ;
 //    K5  Stock s'ouvre depuis la barre et s'allume, sans rond de retour, UN titre « Stock » ;
 //    K6  un site retiré de la barre reste à DEUX touchers : le rond du Menu puis « Sites » → son espace (Leboncoin, eBay) ;
@@ -64,7 +64,7 @@ const versMenu = async (pg) => { await toucher(pg, '[data-v4-grille-menu]').catc
   if ((await ecranVu(pg)) !== 'menu') { await pg.evaluate(() => { try { history.pushState(null, '', '/?tab=menu'); window.dispatchEvent(new PopStateEvent('popstate')); } catch (_) {} }); await attendreEcran(pg, 'menu'); await pg.waitForTimeout(700); } };
 const feuille = (pg) => pg.evaluate(() => { const f = document.querySelector('[data-esp-modifier-feuille]'); if (!f || !f.getClientRects().length) return null;
   return { dans: [...f.querySelectorAll('[data-mb-dans]')].map((x) => x.getAttribute('data-mb-dans')), hors: [...f.querySelectorAll('[data-mb-hors]')].map((x) => x.getAttribute('data-mb-hors')),
-    moinsEteints: [...f.querySelectorAll('[data-mb-dans] .vrm-mb-bouton:last-child')].filter((x) => x.disabled).length }; });
+    moinsEteints: f.querySelectorAll('[data-mb-dans][data-mb-seul]').length, apercu: (f.querySelector('[data-esp-mb-apercu]') || { getAttribute: () => null }).getAttribute('data-esp-mb-apercu') }; });
 const geste = async (pg, sel) => { await toucher(pg, sel).catch(() => {}); await pg.waitForTimeout(450); };
 
 async function telephone(nav, b, sombre, erreursTout) {
@@ -87,15 +87,26 @@ async function telephone(nav, b, sombre, erreursTout) {
     `K2 ${t} : « Modifier la barre » : Dans la barre = la barre ; À ajouter : Stock, Messages, aucun site non prouvé`, k2);
   await pg.screenshot({ path: path.join(SHOTS, `390-${th}-2-modifier.png`) });
   // K3
-  await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="leboncoin"] .vrm-mb-bouton:last-child');
-  await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="ebay"] .vrm-mb-bouton:last-child');
+  await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="leboncoin"] .n-ordre-rond');
+  await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="ebay"] .n-ordre-rond');
   const plancher = await feuille(pg);
   dit(plancher && plancher.dans.length === 3 && plancher.moinsEteints === 3, `K3 ${t} : à 3 places, chaque « − » est éteint (jamais moins de 3)`, plancher);
-  await geste(pg, '[data-esp-modifier-feuille] [data-mb-hors="garage"] .vrm-mb-bouton');
-  await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="garage"] .vrm-mb-bouton:first-child');
-  await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="garage"] .vrm-mb-bouton:first-child');
+  // le « − » éteint ne retire rien (à 3 places)
+  await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="vinted"] .n-ordre-rond');
+  await geste(pg, '[data-esp-modifier-feuille] [data-mb-hors="garage"] .n-ordre-rond');
+  // Stock glissé en 2e place par SA poignée (au doigt), comme l'écran « Modifier » d'avant
+  try {
+    const poignee = pg.locator('[data-esp-modifier-feuille] [data-mb-dans="garage"] .n-ordre-poignee').first();
+    const cible = pg.locator('[data-esp-modifier-feuille] [data-mb-dans="vinted"]').first();
+    const a = await poignee.boundingBox(), c = await cible.boundingBox();
+    if (a && c) {
+      await pg.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await pg.mouse.down();
+      for (let k = 1; k <= 12; k++) { await pg.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + (c.y + c.height * 0.3 - a.y - a.height / 2) * k / 12); await pg.waitForTimeout(40); }
+      await pg.mouse.up(); await pg.waitForTimeout(600);
+    }
+  } catch (e) { dit(false, `K3 ${t} : glisser la poignée`, String(e.message || e)); }
   const k3 = await feuille(pg);
-  dit(k3 && k3.dans.join(',') === VOULU.join(','), `K3 ${t} : − Leboncoin, − eBay, + Stock monté en 2e : ${k3 && k3.dans.join(' · ')}`, k3);
+  dit(k3 && k3.dans.join(',') === VOULU.join(',') && k3.apercu === VOULU.join(','), `K3 ${t} : − Leboncoin, − eBay, + Stock glissé en 2e (l’aperçu suit) : ${k3 && k3.dans.join(' · ')}`, k3);
   await pg.screenshot({ path: path.join(SHOTS, `390-${th}-3-modifie.png`) });
   await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
   await pg.locator('[data-esp-modifier-feuille] .n-feuille-terminer, [data-esp-modifier-feuille] [data-n-feuille-fermer], [data-esp-modifier-feuille] [aria-label]').first().isVisible().then(async (v) => { if (v) await pg.locator('[data-esp-modifier-feuille] [data-n-feuille-fermer], [data-esp-modifier-feuille] .n-feuille-fermer').first().tap({ timeout: 3000 }).catch(() => {}); }).catch(() => {});

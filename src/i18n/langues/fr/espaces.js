@@ -35,8 +35,6 @@ export default {
   "esp.mod.retablir": "Rétablir",
   "esp.mod.min": "3 onglets au moins",
   "esp.mod.max": "5 onglets au plus",
-  "esp.mod.monter": "Monter {nom}",
-  "esp.mod.descendre": "Descendre {nom}",
   "esp.mod.retirer": "Retirer {nom}",
   "esp.mod.ajouter": "Ajouter {nom}",
   "esp.mod.appareil.tel": "Sur ce téléphone",
@@ -46,4 +44,9 @@ export default {
   "esp.o.argent": "Argent",
   "esp.o.favoris.court": "Favoris",
   "esp.o.retours.court": "Retours",
+  "esp.mod.deplacer": "Déplacer {nom}",
+  "esp.mod.monterCourt": "Monter",
+  "esp.mod.descendreCourt": "Descendre",
+  "esp.mod.apercu": "La barre : {liste}",
+  "esp.mod.plein": "Barre pleine : le dernier laisse sa place",
 };

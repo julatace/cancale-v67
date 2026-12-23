@@ -35,8 +35,6 @@ export default {
   "esp.mod.retablir": "Restablecer",
   "esp.mod.min": "3 pestañas como mínimo",
   "esp.mod.max": "5 pestañas como máximo",
-  "esp.mod.monter": "Subir {nom}",
-  "esp.mod.descendre": "Bajar {nom}",
   "esp.mod.retirer": "Quitar {nom}",
   "esp.mod.ajouter": "Añadir {nom}",
   "esp.mod.appareil.tel": "En este teléfono",
@@ -46,4 +44,9 @@ export default {
   "esp.o.argent": "Dinero",
   "esp.o.favoris.court": "Favoritos",
   "esp.o.retours.court": "Devoluciones",
+  "esp.mod.deplacer": "Mover {nom}",
+  "esp.mod.monterCourt": "Subir",
+  "esp.mod.descendreCourt": "Bajar",
+  "esp.mod.apercu": "La barra: {liste}",
+  "esp.mod.plein": "Barra llena: el último deja su sitio",
 };

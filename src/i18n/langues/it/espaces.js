@@ -35,8 +35,6 @@ export default {
   "esp.mod.retablir": "Ripristina",
   "esp.mod.min": "Almeno 3 schede",
   "esp.mod.max": "Al massimo 5 schede",
-  "esp.mod.monter": "Sposta su {nom}",
-  "esp.mod.descendre": "Sposta giù {nom}",
   "esp.mod.retirer": "Rimuovi {nom}",
   "esp.mod.ajouter": "Aggiungi {nom}",
   "esp.mod.appareil.tel": "Su questo telefono",
@@ -46,4 +44,9 @@ export default {
   "esp.o.argent": "Soldi",
   "esp.o.favoris.court": "Preferiti",
   "esp.o.retours.court": "Resi",
+  "esp.mod.deplacer": "Sposta {nom}",
+  "esp.mod.monterCourt": "Su",
+  "esp.mod.descendreCourt": "Giù",
+  "esp.mod.apercu": "La barra: {liste}",
+  "esp.mod.plein": "Barra piena: l’ultimo lascia il posto",
 };

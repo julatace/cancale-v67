@@ -20072,7 +20072,13 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
         return { cle, libelle:t.site?t.label:(t.court||t.label), icone:t.site?<span className="vrm-n1-site-ic"><Icon name={t.icon} size={24}/><PointSite site={t.site} taille={6}/></span>:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', nouveaux:n||t.site?null:<DiodeNouveaux ecran={t.id} place="barre"/>,
           attrs:{ 'data-nav-entree':cle, 'data-nav-cible':t.site?'espace:'+t.site:t.id, 'data-n1-site':t.site||undefined } }; }).filter(Boolean);
   const allumeNiv=espSite?(viseEsp||espOnglet):(vise&&SITES_ESPACE.includes(vise)?vise:(idsNiv.includes(groupeMontre)?groupeMontre:(groupeMontre===ID_PAIRES&&idsNiv.includes('annonces')?'annonces':'')));
-  const choisirNiveau=(id)=>{ setPlusOuvert(false);
+  // (23 déc.) Un APPUI LONG sur la barre ouvre « Modifier la barre » de CETTE barre (le niveau 1 ou l'espace) ; le toucher qui suit ne change pas d'onglet.
+  const appuiRef=React.useRef({ t:0, long:false, x:0, y:0 });
+  const finAppui=()=>{ clearTimeout(appuiRef.current.t); };
+  const appuiLong={ 'data-appui-long':'', onPointerDown:(e)=>{ if(e.button!=null&&e.button!==0) return; finAppui(); appuiRef.current={ long:false, x:e.clientX, y:e.clientY, t:setTimeout(()=>{ appuiRef.current.long=true; try{ navigator.vibrate&&navigator.vibrate(10); }catch(_){} try{ window.dispatchEvent(new CustomEvent('vrm:barre-modifier',{ detail:{ barre:espSite||'n1' } })); }catch(_){} },550) }; },
+    onPointerMove:(e)=>{ const a=appuiRef.current; if(Math.abs(e.clientX-a.x)>10||Math.abs(e.clientY-a.y)>10) finAppui(); }, onPointerUp:finAppui, onPointerCancel:finAppui, onPointerLeave:finAppui,
+    onContextMenu:(e)=>{ if(appuiRef.current.long) e.preventDefault(); } };
+  const choisirNiveau=(id)=>{ setPlusOuvert(false); if(appuiRef.current.long){ appuiRef.current.long=false; return; }
     if(espSite){ if(id===espOnglet&&!viseEsp){ remonterEnHaut(); return; } setViseEsp(id); revenirSurOnglet(); allerEspace(espSite,id); return; }
     if(SITES_ESPACE.includes(id)){ setVise(id); revenirSurOnglet(); allerEspace(id,''); return; }
     if(siteEnCours) poserSiteEnCours(null);
@@ -20108,7 +20114,7 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
   return (
     <Natif.BarreOnglets onglets={ongletsNiveaux} actif={allumeNiv} onChoisir={choisirNiveau}
       libelle={espSite?tr('esp.barre',{ site:tr('onglets.site.'+espSite) }):tr('coque.navigationPrincipale')} attrs={{ ref:navRef, hidden:kbOpen||undefined, 'data-en-cours':enCours?'1':undefined, 'data-barre-native':'',
-        'data-barre-espace':espSite||undefined, 'data-barre-n1':espSite?undefined:'', 'data-esp-sens':sensEsp||undefined, 'data-barre-ids':idsNiv.join(',') }}/>
+        'data-barre-espace':espSite||undefined, 'data-barre-n1':espSite?undefined:'', 'data-esp-sens':sensEsp||undefined, 'data-barre-ids':idsNiv.join(','), ...appuiLong }}/>
   );
 }
 

@@ -35,8 +35,6 @@ export default {
   "esp.mod.retablir": "Zurücksetzen",
   "esp.mod.min": "Mindestens 3 Tabs",
   "esp.mod.max": "Höchstens 5 Tabs",
-  "esp.mod.monter": "{nom} nach oben",
-  "esp.mod.descendre": "{nom} nach unten",
   "esp.mod.retirer": "{nom} entfernen",
   "esp.mod.ajouter": "{nom} hinzufügen",
   "esp.mod.appareil.tel": "Auf diesem Telefon",
@@ -46,4 +44,9 @@ export default {
   "esp.o.argent": "Geld",
   "esp.o.favoris.court": "Favoriten",
   "esp.o.retours.court": "Retouren",
+  "esp.mod.deplacer": "{nom} verschieben",
+  "esp.mod.monterCourt": "Nach oben",
+  "esp.mod.descendreCourt": "Nach unten",
+  "esp.mod.apercu": "Die Leiste: {liste}",
+  "esp.mod.plein": "Leiste voll: der letzte macht Platz",
 };

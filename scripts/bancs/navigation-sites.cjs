@@ -124,7 +124,7 @@ async function telephone(nav, b0, p, erreursTout) {
     await pg.click('[data-esp-plus]').catch(() => {}); await pg.waitForTimeout(700);
     await pg.click('[data-esp-modifier]').catch(() => {}); await pg.waitForTimeout(700);
     const avant = await barre(pg);
-    await pg.click('[data-mb-dans="favoris"] .vrm-mb-bouton:last-child').catch(() => {}); await pg.waitForTimeout(700);
+    await pg.click('[data-mb-dans="favoris"] .n-ordre-rond').catch(() => {}); await pg.waitForTimeout(700);
     const apres = await barre(pg);
     dit(avant && apres && apres.ids.length === avant.ids.length - 1 && !apres.ids.includes('favoris'), `E9 ${t} Modifier la barre : « Favoris et offres » retiré`, { avant, apres });
     await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);

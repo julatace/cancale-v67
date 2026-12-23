@@ -58,10 +58,8 @@
   [data-n-reduite="1"] .vrm-esp-lat-retour > span:last-child { display: none; }
 }
 @layer vrm-natif {
-  .vrm-mb-gestes { display: inline-flex; gap: 4px; }
-  .vrm-mb-bouton { width: 44px; height: 44px; border: 1px solid var(--n-bord-controle); border-radius: 22px; background: transparent; color: var(--n-encre);
-    font: 600 18px/1 var(--n-police); cursor: pointer; }
-  .vrm-mb-bouton:disabled { opacity: .35; cursor: default; }
+  /* À 3 onglets, le « − » se voit éteint (il ne retire plus rien : jamais moins de 3). */
+  [data-mb-seul] > .n-ordre-rond { opacity: .35; pointer-events: none; }
 }
 @layer vrm-natif {
   /* (23 déc., retour du coordinateur) « ‹ • Vinted » et le « + » ne se touchent jamais : 12 px entre eux, le « + » en disque seul. */

@@ -14,6 +14,8 @@ import { COULEUR_SITE, ongletEspace } from './espaces.js';
 import { Feuille } from '../natif/Feuille.jsx';
 import { Groupe } from '../natif/Groupe.jsx';
 import { Rangee } from '../natif/Rangee.jsx';
+import { ListeOrdonnee } from '../natif/ListeOrdonnee.jsx';
+import '../onglets/ModifierBarre.css';
 import './espaces.css';
 
 export const nomSite = (site) => tr('onglets.site.' + site);
@@ -91,30 +93,29 @@ export function useGlisserBord(actif, onRetour) {
   }, [actif]);
 }
 
-// « Modifier la barre » (une barre : le niveau 1 ou un espace ; CET appareil : téléphone et ordinateur séparés). 3 à 5 onglets : monter,
-// descendre, retirer, ajouter ; « Rétablir » rend la barre par défaut. Chaque geste est posé tout de suite (le nuage du compte suit).
+// « Modifier la barre » (une barre : le niveau 1 ou un espace ; CET appareil : téléphone et ordinateur séparés), comme l'écran
+// « Modifier » d'avant (src/onglets/ModifierBarre.jsx, 9 déc.) : l'APERÇU de la barre, « Dans la barre » (poignée ≡ à glisser,
+// − pour retirer ; jamais moins de 3), « À ajouter » (+ ; barre pleine à 5 : le dernier laisse sa place, comme sur iPhone),
+// « Rétablir » quand elle diffère du défaut. Chaque geste est posé tout de suite (le nuage du compte suit, `vrm_barres`).
 // Un onglet retiré reste joignable : le « Plus » de l'espace, le Menu, la recherche, les liens.
 export function FeuilleModifierBarre({ ouverte, onFermer, titre, appareil, ids, catalogue, libelle, icone, onPoser, onRetablir, perso, min = 3, max = 5 }) {
   const hors = catalogue.filter((id) => !ids.includes(id));
-  const bouger = (i, d) => { const l = ids.slice(); const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; onPoser(l); };
+  const element = (id) => ({ cle: id, nom: libelle(id), icone: icone(id) });
   const retirer = (id) => { if (ids.length <= min) return; onPoser(ids.filter((x) => x !== id)); };
-  const ajouter = (id) => { if (ids.length >= max) return; onPoser([...ids, id]); };
-  const petit = (lib, nom, on, actif = true) => (
-    <button type="button" className="vrm-mb-bouton" aria-label={lib} title={lib} disabled={!actif} onClick={on}>{nom}</button>);
+  const ajouter = (id) => { onPoser(ids.length >= max ? [...ids.slice(0, max - 1), id] : [...ids, id]); };
+  const deplacer = (de, vers) => { const l = ids.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); onPoser(l); };
+  const libelles = { retirer: (n) => tr('esp.mod.retirer', { nom: n }), ajouter: (n) => tr('esp.mod.ajouter', { nom: n }), deplacer: (n) => tr('esp.mod.deplacer', { nom: n }),
+    monter: tr('esp.mod.monterCourt'), descendre: tr('esp.mod.descendreCourt') };
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre || tr('esp.mod.titre')} attrs={{ 'data-esp-modifier-feuille': '' }}>
-      <Groupe titre={tr('esp.mod.dans')} pied={tr(appareil === 'ordi' ? 'esp.mod.appareil.ordi' : 'esp.mod.appareil.tel') + ' · ' + tr('esp.mod.min') + ' · ' + tr('esp.mod.max')}>
-        {ids.map((id, i) => (
-          <Rangee key={id} titre={libelle(id)} icone={icone(id)} attrs={{ 'data-mb-dans': id }} fin={<span className="vrm-mb-gestes">
-            {petit(tr('esp.mod.monter', { nom: libelle(id) }), '↑', () => bouger(i, -1), i > 0)}
-            {petit(tr('esp.mod.descendre', { nom: libelle(id) }), '↓', () => bouger(i, 1), i < ids.length - 1)}
-            {petit(tr('esp.mod.retirer', { nom: libelle(id) }), '−', () => retirer(id), ids.length > min)}
-          </span>}/>
-        ))}
-      </Groupe>
-      {hors.length ? <Groupe titre={tr('esp.mod.hors')}>
-        {hors.map((id) => <Rangee key={id} titre={libelle(id)} icone={icone(id)} attrs={{ 'data-mb-hors': id }} fin={<span className="vrm-mb-gestes">{petit(tr('esp.mod.ajouter', { nom: libelle(id) }), '+', () => ajouter(id), ids.length < max)}</span>}/>)}
-      </Groupe> : null}
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre || tr('esp.mod.titre')} detente="pleine" attrs={{ 'data-esp-modifier-feuille': '' }}>
+      <div className="n-onglets-apercu" role="img" aria-label={tr('esp.mod.apercu', { liste: ids.map(libelle).join(', ') })} data-esp-mb-apercu={ids.join(',')} style={{ '--n-onglets-n': ids.length }}>
+        {ids.map((id) => <span key={id} className="n-onglets-apercu-place"><span className="n-onglets-apercu-icone" aria-hidden="true">{icone(id)}</span><span className="n-onglets-apercu-libelle">{libelle(id)}</span></span>)}
+      </div>
+      <Groupe titre={tr('esp.mod.dans')} pied={tr(appareil === 'ordi' ? 'esp.mod.appareil.ordi' : 'esp.mod.appareil.tel') + ' · ' + tr('esp.mod.min') + ' · ' + tr('esp.mod.max')}/>
+      <ListeOrdonnee mode="montrees" elements={ids.map(element)} onBasculer={retirer} onDeplacer={deplacer} libelles={libelles}
+        attrs={{ 'data-mb-barre': ids.join(',') }} attrsElement={(x) => ({ 'data-mb-dans': x.cle, 'data-mb-seul': ids.length <= min ? '' : undefined })}/>
+      {hors.length ? <Groupe titre={tr('esp.mod.hors')} pied={ids.length >= max ? tr('esp.mod.plein') : undefined}/> : null}
+      {hors.length ? <ListeOrdonnee mode="ajout" elements={hors.map(element)} onBasculer={ajouter} libelles={libelles} attrsElement={(x) => ({ 'data-mb-hors': x.cle })}/> : null}
       {perso ? <Groupe><Rangee titre={tr('esp.mod.retablir')} onClick={onRetablir} attrs={{ 'data-mb-retablir': '' }}/></Groupe> : null}
     </Feuille>
   );

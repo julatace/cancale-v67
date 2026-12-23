@@ -35,8 +35,6 @@ export default {
   "esp.mod.retablir": "Restore",
   "esp.mod.min": "At least 3 tabs",
   "esp.mod.max": "At most 5 tabs",
-  "esp.mod.monter": "Move {nom} up",
-  "esp.mod.descendre": "Move {nom} down",
   "esp.mod.retirer": "Remove {nom}",
   "esp.mod.ajouter": "Add {nom}",
   "esp.mod.appareil.tel": "On this phone",
@@ -46,4 +44,9 @@ export default {
   "esp.o.argent": "Money",
   "esp.o.favoris.court": "Favourites",
   "esp.o.retours.court": "Returns",
+  "esp.mod.deplacer": "Move {nom}",
+  "esp.mod.monterCourt": "Move up",
+  "esp.mod.descendreCourt": "Move down",
+  "esp.mod.apercu": "The bar: {liste}",
+  "esp.mod.plein": "Bar full: the last one makes room",
 };
