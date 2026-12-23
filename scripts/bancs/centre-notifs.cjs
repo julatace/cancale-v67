@@ -67,7 +67,8 @@ async function ouvrirCentre(pg, { parParametres = false } = {}) {
   const vis = async (sel, attendre = 4000) => { const l = pg.locator(sel).filter({ visible: true }).first(); if (attendre) await l.waitFor({ state: 'visible', timeout: attendre }).catch(() => {}); return (await l.count()) ? l : null; };
   let voir = await vis('[data-np-voir-centre]', 0);
   if (!voir) {
-    const menu = await vis(':is([data-v4-rond="menu"], [data-v4-grille-menu])');   // le rond « grille » de la maquette v4 if (menu) { await menu.click(); await pg.waitForTimeout(700); }
+    // le rond « grille » de la maquette v4
+    const menu = await vis(':is([data-v4-rond="menu"], [data-v4-grille-menu])'); if (menu) { await menu.click(); await pg.waitForTimeout(700); }
     const reg = await vis('[data-n-plus-entree="settings"]'); if (reg) { await reg.click(); await pg.waitForTimeout(900); }
     const cat = await vis('[data-categorie-ouvrir="notifications"]'); if (cat) { await cat.click(); await pg.waitForTimeout(800); }
     voir = await vis('[data-np-voir-centre]');
