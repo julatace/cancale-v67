@@ -59,9 +59,8 @@ Pas de PR (consigne) : le train 18 fusionne.
 - ext-autonome : sa fonction à venir s'appelle `captationComplete(uid)` ; dès qu'elle est poussée, l'écriture
   `vrm_semaine_` de `bilanSemaineTick` doit passer derrière `if (await captationComplete(uid))`. Pas encore fait ici (la
   fonction n'existe pas) — à faire par celui qui fusionne le second.
-- Les prix montrés (« passe à … », « Passer à … · … ») viennent de `PRIX_OFFRES6` du panneau (copie de api/_lib/plan-offres.js,
-  aujourd'hui 10 / 20). Quand la grille 9,99 / 19,99 y entre, ces phrases suivent seules (aucun prix codé ailleurs,
-  `audit-prix-extension` vert).
+- Les prix montrés (« passe à … », « Passer à … · … ») sont le TEXTE du serveur (`etat.offre.prix`, lu chez Stripe, `prixUp6`
+  du train 17) ; pas lu ⇒ le nom de l'offre seul (« passe à Tout VRM »). Aucun prix recopié (`audit-prix-extension` vert).
 
 ## Preuves
 - `node scripts/audit-ext-bravo-bilan.cjs` (vrai background.js) : 54 verts ; **rouge sur l'avant** (`--src` de
