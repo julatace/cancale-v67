@@ -30,6 +30,7 @@ const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.a
 const SRC_BG = arg('--src') || path.join(R, 'vinted-sync-extension', 'background.js');
 const SRC_REGLES = arg('--regles') || path.join(R, 'src', 'depot', 'regles.js');
 const SRC_PUB = arg('--pub') || path.join(R, 'src', 'atelier', 'publier.js');
+const SRC_FA = arg('--fa') || path.join(R, 'src', 'enAttente', 'fileAussi.js');
 const SILENCE = !!process.env.SILENCE;
 let ok = 0, ko = 0;
 const dit = (c, msg, det) => { if (c) { ok++; if (!SILENCE) console.log('✅ ' + msg); } else { ko++; if (!SILENCE) console.log('❌ ' + msg + (det !== undefined ? '  → ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 600) : '')); } };
@@ -187,6 +188,91 @@ async function partieV(M) {
   dit(v6.bloquants.some((p) => p.cle === 'numero'), 'V6 sans N° : bloquant (le dépôt refuse une fiche sans N°)');
 }
 
+// ── A. Leboncoin et Vestiaire RELUS EN LIGNE après « Publier » (le vrai `publierUnAussi`, le vrai fond) ──
+const LBC = 'abc-123', VCC = '7777777', AD = '2900000001', PID = '55443322';
+const ATT_LBC = { titre: 'Nike Air Force 1 blanche', description: 'Très belle paire, portée deux fois.\n\nVRM-217', prix: 80, photos: 3, etat: 'Très bon état', categorie: 'Chaussures', univers: 'Mode', marque: 'Nike', taille: '42', couleur: 'Blanc' };
+const ATT_VC = { titre: 'Nike Air Force 1 blanche', description: 'Très belle paire.', prix: 80, photos: 3, etat: 'Très bon état', categorie: 'Baskets', univers: 'Homme', marque: 'Nike', taille: '42' };
+// Ce que Leboncoin RENVOIE pour l'annonce (la forme de son API : list_id, subject, body, price [n], images, category_name, attributes).
+const adLbc = (o = {}) => ({ list_id: Number(AD), subject: ATT_LBC.titre, body: ATT_LBC.description, price: [o.prix || 80], category_name: 'Chaussures',
+  images: { urls: ['https://img.leboncoin.fr/api/v1/a.jpg', 'https://img.leboncoin.fr/api/v1/b.jpg', 'https://img.leboncoin.fr/api/v1/c.jpg'] },
+  attributes: [{ key: 'shoe_size', key_label: 'Pointure', value: '42', value_label: o.taille || '42' }, { key: 'condition', key_label: 'État', value: '2', value_label: 'Très bon état' }, { key: 'brand', key_label: 'Marque', value_label: 'Nike' }, { key: 'color', key_label: 'Couleur', value_label: 'Blanc' }] });
+function monterA(site, { capte = null, avantClic = false, lectureKO = false } = {}) {
+  const lignes = { lbc_listings: { items: {} }, vc_listings: { items: {} } };
+  const f = faireFond({ src: SRC_BG, lignes, connecte: '111', onglets: [], lectureKO: (u) => lectureKO && /lbc_listings|vc_listings/.test(u) });
+  const C = f.ctx;
+  C.secuRobotDit = async () => null; C.secuGeste = async () => null; C.pauseLbcMsg = async () => null; C.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() });
+  C.garderPublieeLbc = async () => true; C.rangerVcAnnonces = async () => true; C.retenirPublieeVc = async () => true; C.compteVcOnglet = async () => VCC; C.lireGesteAppris = async () => null;
+  const att = site === 'leboncoin' ? ATT_LBC : ATT_VC;
+  const capter = async () => {
+    if (!capte) return;
+    if (site === 'leboncoin') { const r = await C.handleLbcRaw('https://api.leboncoin.fr/finder/search', JSON.stringify({ ads: [adLbc(capte)] }), null, null); f.captureLbc = r; }
+    else f.lignes.vc_listings = { items: { [PID]: { titre: att.titre, prix: { valeur: capte.prix || 80, devise: 'EUR' }, statut: 'published', vuAt: nowISO() } } };
+  };
+  C.ordreAussi = async (tabId, o) => {
+    if (o.quoi === 'pret') return { ok: true, site };
+    if (o.quoi === 'page') return { ok: true, remplis: Object.assign({}, att), publication: true };
+    if (o.quoi === 'relire') { if (avantClic) { await capter(); await new Promise((ok) => setTimeout(ok, 5)); } return { ok: true, lus: Object.assign({}, att) }; }
+    if (o.quoi === 'publier') {
+      await new Promise((ok) => setTimeout(ok, 5));
+      if (site === 'leboncoin') await C.chrome.storage.local.set({ vrmLbcCreee: { tabId, adId: AD, at: Date.now() } });
+      else { await C.aussiVcPublie({ productId: PID }, { tab: { id: tabId } }); }
+      if (!avantClic) await capter();
+      return { ok: true, clique: true };
+    }
+    return { ok: true };
+  };
+  return { f, C, att };
+}
+async function publierA(site, opts) {
+  const { f, C, att } = monterA(site, opts);
+  if (opts && opts.avantClic && opts.capte) { /* capté juste avant le clic : voir ordreAussi */ }
+  await C.chrome.storage.local.set({ vrmLbcTransport: { 100: { source: 'prive', compte: 'lbc-account:' + LBC } } });
+  const art = { id: 'eabc12345', numero: '217', titre: att.titre, sites: { [site]: { etat: 'attente', compte: site === 'leboncoin' ? LBC : VCC, attendu: att, envoi: { fiche: { photos: [] } }, chemin: [], etapes: {} } } };
+  const jobId = 'aussi-banc';
+  await C.chrome.storage.local.set({ vrmAussiJobs: { [jobId]: { uid: '111', at: Date.now(), maj: Date.now(), etat: 'en-cours', sites: [site], articles: [art], stop: false } } });
+  const r = await C.publierUnAussi(jobId, '111', art, site);
+  return { f, C, r };
+}
+async function partieA(PUB, FA) {
+  if (!FA || typeof FA.faApres !== 'function') { dit(false, 'A0 src/enAttente/fileAussi.js chargé'); return; }
+  const a1 = await publierA('leboncoin', { capte: {} });
+  dit(a1.r && a1.r.etat === 'publiee' && a1.r.relecture === 'ok' && !(a1.r.ecarts || []).length && !a1.r.raison, 'A1 Leboncoin : annonce relue en ligne par SON identifiant, titre, description, prix, photos, catégorie, pointure, état, marque, couleur égaux ⇒ « relue »', a1.r);
+  const it1 = a1.f.lignes.lbc_listings && a1.f.lignes.lbc_listings.items && a1.f.lignes.lbc_listings.items[AD];
+  dit(it1 && it1.attributs && it1.attributs.Pointure === '42' && it1.attributs['État'] === 'Très bon état', 'A1 la lecture Leboncoin DÉJÀ faite par l’extension range aussi les critères montrés (pointure, état…)', it1 && it1.attributs);
+  const a2 = await publierA('leboncoin', { capte: { prix: 75, taille: '43' } });
+  dit(a2.r && a2.r.relecture === 'ecart' && (a2.r.ecarts || []).join() === 'le prix,la taille' && /montre autre chose pour : le prix, la taille/.test(a2.r.raison || ''), 'A2 Leboncoin montre 75 € et 43 ⇒ « écart » nommé (le prix, la taille), dit', a2.r);
+  const t2 = FA.faApres({ etat: 'en-cours', site: 'leboncoin' }, a2.r, 5);
+  const e2 = PUB.etatSite('leboncoin', { enLigne: true, tache: t2 });
+  dit(t2.etat === 'fait' && (t2.ecarts || []).length === 2 && e2.geste === 'verifier' && e2.code === 'ecart', 'A2 la tâche garde l’écart ; l’app : « à vérifier », même vue en ligne', { t2, e2 });
+  const a3 = await publierA('leboncoin', {});
+  const t3 = FA.faApres({ etat: 'en-cours', site: 'leboncoin' }, a3.r, 5);
+  const e3 = PUB.etatSite('leboncoin', { enLigne: true, tache: t3 });
+  dit(a3.r && a3.r.etat === 'publiee' && a3.r.relecture === 'attente' && /pas encore relue/.test(a3.r.raison || '') && t3.relecture === 'attente' && t3.attenduEnLigne && t3.attenduEnLigne.prix === 80 && e3.etat === 'cours' && e3.code === 'relecture',
+    'A3 pas encore vue en ligne ⇒ « pas encore relue » (avec le geste), ce qui devait partir gardé pour la relire ; l’app ne dit PAS « en ligne », même vue dans une liste', { r: a3.r, e3 });
+  const a4 = await publierA('leboncoin', { capte: {}, avantClic: true });
+  dit(a4.r && a4.r.relecture === 'attente', 'A4 une lecture faite AVANT le clic ne vaut pas relecture', a4.r && a4.r.relecture);
+  const a5 = await publierA('leboncoin', { capte: {}, lectureKO: true });
+  dit(a5.r && a5.r.etat === 'publiee' && a5.r.relecture === 'attente', 'A5 la base ne répond pas ⇒ « pas encore relue », jamais « relue »', a5.r && a5.r.relecture);
+  // Relue PLUS TARD, au passage de la file : la tâche « pas encore relue » devient relue (ou écart) dès que l'annonce a été lue.
+  { const { f, C } = monterA('leboncoin', {});
+    const cle = 'leboncoin:217'; const job = Object.assign(FA.faApres({ etat: 'en-cours', site: 'leboncoin', numero: '217' }, a3.r, 5), { site: 'leboncoin' });
+    f.lignes.vrm_aussi_file = { v: 1, rev: 1, jobs: { [cle]: job } };
+    const n0 = await C.faRelectureAussiTick({ jobs: { [cle]: job } });
+    const j0 = f.lignes.vrm_aussi_file.jobs[cle];
+    await C.handleLbcRaw('https://api.leboncoin.fr/finder/search', JSON.stringify({ ads: [adLbc({ prix: 70 })] }), null, null);
+    const n1 = await C.faRelectureAussiTick({ jobs: { [cle]: job } }, Date.now() + 6 * 60000);
+    const j1 = f.lignes.vrm_aussi_file.jobs[cle];
+    dit(n0 === 0 && j0.relecture === 'attente' && n1 === 1 && j1.relecture === 'ecart' && (j1.ecarts || []).join() === 'le prix' && !j1.attenduEnLigne && PUB.etatSite('leboncoin', { tache: j1 }).geste === 'verifier',
+      'A6 relue plus tard (file) : rien tant qu’elle n’est pas lue ; lue à 70 € ⇒ la tâche passe en « écart : le prix », l’app dit « à vérifier »', { n0, n1, j1 }); }
+  // Vestiaire : sa liste ne montre que le titre et le prix ⇒ « relue en partie », le reste NOMMÉ (jamais présenté comme complet).
+  const v1 = await publierA('vestiaire', { capte: {} });
+  const tv = FA.faApres({ etat: 'en-cours', site: 'vestiaire' }, v1.r, 5);
+  const ev = PUB.etatSite('vestiaire', { enLigne: true, tache: tv });
+  dit(v1.r && v1.r.relecture === 'partiel' && /ne montre pas : .*la description/.test(v1.r.raison || '') && ev.etat === 'enligne' && ev.code === 'partiel' && ev.nonRelus.includes('la taille'), 'A7 Vestiaire : titre et prix relus, égaux ⇒ « relue en partie », ce que le site ne montre pas est nommé', { r: v1.r, ev });
+  const v2 = await publierA('vestiaire', { capte: { prix: 90 } });
+  dit(v2.r && v2.r.relecture === 'ecart' && (v2.r.ecarts || []).join() === 'le prix', 'A8 Vestiaire montre 90 € ⇒ « écart : le prix »', v2.r);
+}
+
 const MUTATIONS = [
   ['bg', 'sans-plancher', "      if (!px.ok) {\n        const e = (c) =>", "      if (false) {\n        const e = (c) =>"],
   ['bg', 'sans-relecture', "      const rl = await relireEnLigneDepot(a.uid, itemIdP, r.attendu);", "      const rl = { etat: 'ok' };"],
@@ -198,13 +284,21 @@ const MUTATIONS = [
   ['regles', 'confirmation-ignoree', "  return { ok: confirme, prixC, plancherC: pl.c, de: pl.de, confirme };", "  return { ok: true, prixC, plancherC: pl.c, de: pl.de, confirme };"],
   ['regles', 'conseil-bloquant', "  if (su && n > 0) points.push({ cle: 'photosConseil', ok: n >= PHOTOS_CONSEIL, bloquant: false,", "  if (su && n > 0) points.push({ cle: 'photosConseil', ok: n >= PHOTOS_CONSEIL, bloquant: true,"],
   ['regles', 'photos-inventees', "  const su = nPhotos != null && Number.isFinite(Number(nPhotos));", "  const su = true;"],
+  ['bg', 'aussi-sans-relecture', "    const rl = await relireAnnonceAussi(site, id, attendu, tClic);", "    const rl = { etat: 'ok', ecarts: [], relus: [], nonRelus: [] };"],
+  ['bg', 'aussi-lecture-ko-vaut-ok', "{ noterDiag('aussi_relecture_lecture'); return { etat: 'pas-su',", "{ noterDiag('aussi_relecture_lecture'); return { etat: 'ok',"],
+  ['bg', 'aussi-sans-attributs', "          ...attributsLbc(node),", ""],
+  ['bg', 'aussi-file-ne-relit-pas', "    if (r.etat === 'pas-su') continue;\n    const iss = issueRelectureAussi", "    continue;\n    const iss = issueRelectureAussi"],
+  ['fa', 'tache-oublie-relecture', "    if (['attente', 'ok', 'partiel', 'ecart'].includes(e.relecture)) {", "    if (false) {"],
+  ['aussi', 'lecture-avant-clic-crue', "  if (!a || !l || !(l.vuAt > 0) || l.vuAt < Number(publieLe || 0)) return", "  if (!a || !l) return"],
+  ['aussi', 'partiel-dit-complet', "  return { etat: ecarts.length ? 'ecart' : nonRelus.length ? 'partiel' : 'ok', ecarts, relus, nonRelus };", "  return { etat: ecarts.length ? 'ecart' : 'ok', ecarts, relus, nonRelus };"],
+  ['pub', 'app-pas-relue-en-ligne', "    if (t1.relecture === 'attente') return { etat: 'cours', code: 'relecture' };", ""],
   ['pub', 'app-ecart-tu', "if (site !== 'ebay' && t0 && t0.etat === 'fait' && Array.isArray(t0.ecarts) && t0.ecarts.length)", "if (false)"],
 ];
 (async () => {
   if (process.argv.includes('--prouve')) {
     let bien = true;
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'apubp-'));
-    const base = { bg: SRC_BG, regles: SRC_REGLES, pub: SRC_PUB };
+    const base = { bg: SRC_BG, regles: SRC_REGLES, pub: SRC_PUB, fa: SRC_FA, aussi: path.join(R, 'src', 'publier', 'aussi.js') };
     for (const [quoi, nom, de, vers] of MUTATIONS) {
       const src = fs.readFileSync(base[quoi], 'utf8');
       if (!src.includes(de)) { console.log(`❌ mutation ${nom} : motif introuvable`); bien = false; continue; }
@@ -212,7 +306,21 @@ const MUTATIONS = [
       let p = path.join(dossier, path.basename(base[quoi]));
       if (quoi === 'regles') { fs.mkdirSync(path.join(dossier, 'depot'), { recursive: true }); fs.mkdirSync(path.join(dossier, 'publier'), { recursive: true }); fs.copyFileSync(path.join(R, 'src', 'publier', 'catalogueVinted.js'), path.join(dossier, 'publier', 'catalogueVinted.js')); p = path.join(dossier, 'depot', 'regles.js'); }
       fs.writeFileSync(p, src.replace(de, vers));
-      let args = [quoi === 'bg' ? '--src' : quoi === 'regles' ? '--regles' : '--pub', p];
+      let args = quoi === 'aussi' ? [] : [quoi === 'bg' ? '--src' : quoi === 'regles' ? '--regles' : quoi === 'fa' ? '--fa' : '--pub', p];
+      if (quoi === 'fa') {   // la règle de la file mutée l'est aussi dans le fond (bloc <file-aussi-regle> recopié)
+        const blk = (t) => t.slice(t.indexOf('// <file-aussi-regle>'), t.indexOf('// </file-aussi-regle>'));
+        const bgM = path.join(dossier, 'background.js'); const bg0 = fs.readFileSync(SRC_BG, 'utf8');
+        fs.writeFileSync(bgM, bg0.replace(blk(bg0), blk(src.replace(de, vers)))); args = args.concat(['--src', bgM]);
+      }
+      if (quoi === 'aussi') {   // la règle de relecture en ligne mutée, rebâtie dans GARDES_APP (src/publier/aussi.js lu muté)
+        const bgM = path.join(dossier, 'background.js');
+        const esbuild = require('esbuild');
+        const mute = src.replace(de, vers);
+        const code = (await esbuild.build({ stdin: { contents: `export { relireEnLigneAussi, annonceEnLigneAussi } from ${JSON.stringify(base.aussi)};`, resolveDir: R, loader: 'js' }, bundle: true, format: 'iife', globalName: '__aussiMute', write: false, logLevel: 'silent',
+          plugins: [{ name: 'mute', setup(b) { b.onLoad({ filter: /publier[\\/]aussi\.js$/ }, () => ({ contents: mute, loader: 'js', resolveDir: path.join(R, 'src', 'publier') })); } }] })).outputFiles[0].text;
+        const bg = fs.readFileSync(SRC_BG, 'utf8').replace('const GARDES_APP = __gardesApp;', `${code}\nconst GARDES_APP = Object.assign({}, __gardesApp, __aussiMute);`);
+        fs.writeFileSync(bgM, bg); args = ['--src', bgM];
+      }
       if (quoi === 'regles') {   // la règle mutée est aussi celle du fond (recopiée dans GARDES_APP)
         const bgM = path.join(dossier, 'background.js');
         const esbuild = require('esbuild');
@@ -241,6 +349,8 @@ const MUTATIONS = [
   await partieP();
   await partieX();
   await partieV(M);
+  const FA = await import(pathToFileURL(SRC_FA).href + '?t=' + Date.now()).catch(() => null);
+  await partieA(PUB, FA);
   if (!SILENCE) console.log(`\n${ko ? '❌' : '✅'} audit-publication-parfaite : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });

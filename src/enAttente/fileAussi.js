@@ -125,6 +125,17 @@ function faApres(job, r, maintenant) {
     const f = Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: String(e.raison || '').slice(0, 240) });
     delete f.ecarts;
     if (Array.isArray(e.ecarts) && e.ecarts.length) f.ecarts = e.ecarts.slice(0, 12).map((x) => String(x).slice(0, 60));
+    // Leboncoin, Vestiaire : la relecture EN LIGNE (`relecture` : attente · ok · partiel · ecart), ce qui devait partir (relu plus
+    // tard par l'extension tant qu'elle n'a pas vu l'annonce), et ce que le site ne montre pas (`nonRelus`, nommés).
+    delete f.relecture; delete f.nonRelus; delete f.attenduEnLigne; delete f.publieLe;
+    if (['attente', 'ok', 'partiel', 'ecart'].includes(e.relecture)) {
+      f.relecture = e.relecture; f.publieLe = Number(e.publieLe) || 0;
+      if (Array.isArray(e.nonRelus) && e.nonRelus.length) f.nonRelus = e.nonRelus.slice(0, 12).map((x) => String(x).slice(0, 60));
+      if (e.relecture === 'attente' && e.attenduEnLigne && typeof e.attenduEnLigne === 'object') {
+        const a = {}; for (const [k, v] of Object.entries(e.attenduEnLigne).slice(0, 16)) if (/^[a-z]{2,14}$/.test(k) && (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)))) a[k] = typeof v === 'string' ? v.slice(0, 5000) : v;
+        f.attenduEnLigne = a;
+      }
+    }
     return f;
   }
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });

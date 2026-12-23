@@ -35653,6 +35653,17 @@ function faApres(job, r, maintenant) {
     const f = Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: String(e.raison || '').slice(0, 240) });
     delete f.ecarts;
     if (Array.isArray(e.ecarts) && e.ecarts.length) f.ecarts = e.ecarts.slice(0, 12).map((x) => String(x).slice(0, 60));
+    // Leboncoin, Vestiaire : la relecture EN LIGNE (`relecture` : attente · ok · partiel · ecart), ce qui devait partir (relu plus
+    // tard par l'extension tant qu'elle n'a pas vu l'annonce), et ce que le site ne montre pas (`nonRelus`, nommés).
+    delete f.relecture; delete f.nonRelus; delete f.attenduEnLigne; delete f.publieLe;
+    if (['attente', 'ok', 'partiel', 'ecart'].includes(e.relecture)) {
+      f.relecture = e.relecture; f.publieLe = Number(e.publieLe) || 0;
+      if (Array.isArray(e.nonRelus) && e.nonRelus.length) f.nonRelus = e.nonRelus.slice(0, 12).map((x) => String(x).slice(0, 60));
+      if (e.relecture === 'attente' && e.attenduEnLigne && typeof e.attenduEnLigne === 'object') {
+        const a = {}; for (const [k, v] of Object.entries(e.attenduEnLigne).slice(0, 16)) if (/^[a-z]{2,14}$/.test(k) && (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)))) a[k] = typeof v === 'string' ? v.slice(0, 5000) : v;
+        f.attenduEnLigne = a;
+      }
+    }
     return f;
   }
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
@@ -35818,6 +35829,7 @@ async function aussiFileTickUn() {
   if (closes) { try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {} }
   // 5.656 : SON « Mettre en ligne » touché dans VRM (extension allumée) sur un brouillon de la file — d'abord, un à la fois.
   { const e = await faEnLigneTick(ligne); if (e) return e; }
+  try { await faRelectureAussiTick(ligne); } catch (_) {}   // (23 déc., ext-publication) Leboncoin, Vestiaire : relus en ligne
   const attente = Object.values(faLigne(ligne).jobs).filter((j) => j.etat === 'attente');
   if (!attente.length) return closes ? { closes } : { rien: true };
   // 5.760 (`publierprog`) : des tâches PROGRAMMÉES qui ne sont pas encore dues (SON heure, SA plage, SON écart) ne font rien lire.
@@ -36511,6 +36523,7 @@ async function publierUnAussi(jobId, uid, art, site) {
     if (fx[k]) { await rendre(); return arret('deja', { raison: 'déjà notée sur ce site : rien ne repart' }); }
     fx[k] = { etat: 'envol', at: Date.now(), tabId, vinted: art.id };
     if (!(await aussiPoser(AUSSI_FAITS, fx))) { await rendre(); return arret('stockage', { raison: RAISON_STOCKAGE }); }
+    const tClic = Date.now();   // (23 déc., ext-publication) la relecture en ligne ne croit qu'une lecture FAITE après ce clic
     const pub = await ordreAussi(tabId, { quoi: 'publier', cle: jobId + ':' + art.id + ':' + site, appris }, 30000);
     if (!pub || pub.ok !== true || pub.clique !== true) {
       // Rien n'a été cliqué : la note est retirée (la place aussi).
@@ -36535,11 +36548,60 @@ async function publierUnAussi(jobId, uid, art, site) {
     try { noterJournal(String(uid), 'publier_aussi', { site, n: art.numero, ok: !!id }); } catch (_) {}
     if (!id) return { etat: 'pas-su', _tab: tabId, code: 'pas-su', raison: 'VRM a cliqué « Publier » mais n’a pas vu le site rendre l’identifiant de l’annonce : regarde tes annonces sur le site — VRM ne reclique jamais' };
     await aussiEtape(jobId, art.id, site, 'retenue');
-    return { etat: 'publiee', _tab: tabId, id, lien, relie, raison: '' };
+    // (23 déc., ext-publication) L'ANNONCE RELUE EN LIGNE, champ par champ, par son identifiant (ce que l'extension a déjà lu du
+    // site) : tout de suite si elle a déjà été vue, sinon la tâche reste « pas encore relue » et `faRelectureAussiTick` la relit.
+    const rl = await relireAnnonceAussi(site, id, attendu, tClic);
+    return Object.assign({ etat: 'publiee', _tab: tabId, id, lien, relie }, issueRelectureAussi(site, rl, attendu, tClic));
   } finally {
     // L'onglet reste ouvert (la preuve à l'écran : la page de confirmation, ou l'endroit de l'arrêt) ; VRM le lâche.
     setTimeout(() => AUSSI_ONGLETS.delete(tabId), AUSSI_CREEE_MS + 5000);
   }
+}
+// ══ (23 déc., ext-publication — Julien : « je veux que la publication soit parfaite ») LEBONCOIN ET VESTIAIRE RELUS EN LIGNE ══
+// Comme `relireEnLigneDepot` pour Vinted : l'annonce créée, retrouvée par SON identifiant, comparée champ par champ à ce qui
+// devait partir (`GARDES_APP.relireEnLigneAussi`, règle de src/publier/aussi.js). La lecture est celle que l'extension fait
+// DÉJÀ (Leboncoin : « Mes annonces » rangé dans `lbc_listings` ; Vestiaire : « Mes articles » dans `vc_listings`) — une ligne
+// de la base VRM, projetée sur CET identifiant : aucune requête au site de plus, aucune écriture chez lui, rien du budget.
+// Une lecture faite AVANT le clic ne vaut rien (elle ne peut pas montrer l'annonce publiée) ; une lecture ratée ⇒ « pas encore
+// relue », jamais « relue ».
+const NOMS_CHAMP_AUSSI = { titre: 'le titre', description: 'la description', prix: 'le prix', categorie: 'la catégorie', taille: 'la taille', etat: 'l’état', photos: 'les photos', marque: 'la marque', couleur: 'la couleur' };
+const LISTE_AUSSI = { leboncoin: '« Mes annonces » sur Leboncoin', vestiaire: '« Mes articles » sur Vestiaire' };
+async function relireAnnonceAussi(site, id, attendu, publieLe) {
+  if ((site !== 'leboncoin' && site !== 'vestiaire') || !/^[\w-]{1,40}$/.test(String(id || ''))) return { etat: 'pas-su', ecarts: [], relus: [], nonRelus: [] };
+  let rows = null;
+  try { rows = await sbGet(`app_data?id=eq.${site === 'leboncoin' ? 'lbc_listings' : 'vc_listings'}&select=it:data->items->"${String(id)}"`); } catch (_) { rows = null; }
+  if (rows === null) { noterDiag('aussi_relecture_lecture'); return { etat: 'pas-su', ecarts: [], relus: [], nonRelus: [], lecture: false }; }
+  const r = GARDES_APP.relireEnLigneAussi(site, attendu, rows[0] && rows[0].it, publieLe);
+  noterDiag('aussi_relecture_' + r.etat);
+  return r;
+}
+function issueRelectureAussi(site, r, attendu, publieLe) {
+  const nom = GARDES_APP.NOM_SITE_AUSSI[site] || site;
+  const noms = (l) => (l || []).map((k) => NOMS_CHAMP_AUSSI[k] || k);
+  const base = { relecture: r && ['ok', 'ecart', 'partiel'].includes(r.etat) ? r.etat : 'attente', publieLe: Number(publieLe) || 0, attenduEnLigne: attendu || null };
+  if (base.relecture === 'ecart') return Object.assign(base, { ecarts: noms(r.ecarts), raison: `en ligne, mais ${nom} montre autre chose pour : ${noms(r.ecarts).join(', ')} — vérifie l’annonce sur ${nom}` });
+  if (base.relecture === 'partiel') return Object.assign(base, { nonRelus: noms(r.nonRelus), raison: `en ligne, relue ; ${nom} ne montre pas : ${noms(r.nonRelus).join(', ')}` });
+  if (base.relecture === 'ok') return Object.assign(base, { raison: '' });
+  return Object.assign(base, { raison: `publiée, pas encore relue en ligne : ouvre ${LISTE_AUSSI[site] || nom}, VRM la relira` });
+}
+// Les tâches publiées « pas encore relues » de la file : relues à chaque passage de la file (au plus 4, au plus toutes les 5 min),
+// pendant 7 jours. Écriture conditionnelle (toujours « fait », toujours « attente », même identifiant).
+let _faRelectureAt = 0;
+async function faRelectureAussiTick(ligne, maintenant = Date.now()) {
+  if (maintenant - _faRelectureAt < 5 * 60000) return 0;
+  const l = Object.entries(faLigne(ligne).jobs).filter(([, j]) => (j.site === 'leboncoin' || j.site === 'vestiaire') && j.etat === 'fait' && j.relecture === 'attente' && j.attenduEnLigne && /^[\w-]{1,40}$/.test(String(j.id || '')) && maintenant - Number(j.publieLe || 0) < 7 * 864e5).slice(0, 4);
+  if (!l.length) return 0;
+  _faRelectureAt = maintenant;
+  let n = 0;
+  for (const [cle, j] of l) {
+    const r = await relireAnnonceAussi(j.site, j.id, j.attenduEnLigne, j.publieLe);
+    if (r.etat === 'pas-su') continue;
+    const iss = issueRelectureAussi(j.site, r, j.attenduEnLigne, j.publieLe);
+    const ok = await faEcrire(cle, (y) => (y.etat === 'fait' && y.relecture === 'attente' && String(y.id) === String(j.id) ? faApres(y, Object.assign({ etat: 'publiee', id: y.id, lien: y.lien }, iss), Number(y.maj) || maintenant) : null)).catch(() => null);
+    if (ok === true) n++;
+  }
+  if (n) { try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {} }
+  return n;
 }
 // Les octets des photos, pour l'onglet de travail SEULEMENT (les photos de CETTE paire, dans l'ordre).
 async function aussiPhotos(msg, sender) {
@@ -54291,6 +54353,7 @@ var __gardesApp = (() => {
     SITES_AUSSI: () => SITES_AUSSI,
     aDireReconnu: () => aDire,
     adresseMarquesApprise: () => adresseMarquesApprise,
+    annonceEnLigneAussi: () => annonceEnLigneAussi,
     apercuRepub: () => apercuRepub,
     appliquerPlanPhotos: () => appliquerPlanPhotos,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
@@ -54364,6 +54427,7 @@ var __gardesApp = (() => {
     rcTexte: () => rcTexte,
     rcTexteDonnee: () => rcTexteDonnee,
     reechantillonnerNet: () => reechantillonnerNet,
+    relireEnLigneAussi: () => relireEnLigneAussi,
     relireFormulaire: () => relireFormulaire,
     rendreRetouche: () => rendreRetouche,
     reponsesAgent: () => reponsesAgent,
@@ -57193,6 +57257,64 @@ ${lettre[1]}`;
       if (!egal2) ecarts.push({ champ: k, attendu: va, lu: vl, code: "different" });
     }
     return { ok: ecarts.length === 0, ecarts };
+  }
+  var DESC_LISTE_MAX = 400;
+  function annonceEnLigneAussi(site, item) {
+    const it = obj2(item);
+    if (!it) return null;
+    if (site === "leboncoin") {
+      const imgs = Array.isArray(it.images) ? it.images.length : null;
+      const body = typeof it.body === "string" ? it.body : "";
+      const cat = str6(it.category);
+      const at = obj2(it.attributs) || {};
+      const parCle = (re) => {
+        const k = Object.keys(at).find((x) => re.test(x));
+        return k ? str6(at[k]) : "";
+      };
+      return {
+        vuAt: Date.parse(str6(it.seenAt)) || 0,
+        titre: str6(it.subject),
+        prix: it.price == null || it.price === "" ? null : Number(String(Array.isArray(it.price) ? it.price[0] : it.price).replace(",", ".")),
+        description: body.trim() ? body : "",
+        descCoupee: body.length >= DESC_LISTE_MAX,
+        photos: imgs && imgs > 0 ? imgs : null,
+        categorie: cat && !/^\d+$/.test(cat) ? cat : "",
+        taille: parCle(/taille|pointure/i),
+        etat: parCle(/^[ée]tat/i),
+        marque: parCle(/^marque/i),
+        couleur: parCle(/^couleur/i)
+      };
+    }
+    if (site === "vestiaire") {
+      const p = obj2(it.prix);
+      return { vuAt: Date.parse(str6(it.vuAt)) || 0, titre: str6(it.titre), prix: p && Number.isFinite(Number(p.valeur)) && (!str6(p.devise) || str6(p.devise) === "EUR") ? Number(p.valeur) : null };
+    }
+    return null;
+  }
+  var PAS_COMPARES = /* @__PURE__ */ new Set(["univers", "type"]);
+  function relireEnLigneAussi(site, attendu, item, publieLe) {
+    const a = obj2(attendu);
+    const l = annonceEnLigneAussi(site, item);
+    if (!a || !l || !(l.vuAt > 0) || l.vuAt < Number(publieLe || 0)) return { etat: "pas-su", ecarts: [], relus: [], nonRelus: [] };
+    const ecarts = [], relus = [], nonRelus = [];
+    for (const [k, va] of Object.entries(a)) {
+      if (PAS_COMPARES.has(k) || va == null || va === "" || typeof va === "number" && !Number.isFinite(va)) continue;
+      const vl = l[k];
+      if (vl == null || vl === "") {
+        nonRelus.push(k);
+        continue;
+      }
+      let egal2;
+      if (k === "prix") egal2 = Math.round(Number(vl) * 100) === Math.round(Number(va) * 100);
+      else if (k === "photos") egal2 = Number(vl) === Number(va);
+      else if (k === "description") {
+        const n1 = texteNorm(vl), n2 = texteNorm(va);
+        egal2 = l.descCoupee ? n2.startsWith(n1.slice(0, Math.max(0, n1.length - 2))) : n1 === n2;
+      } else egal2 = norm2(vl) === norm2(va);
+      (egal2 ? relus : ecarts).push(k);
+    }
+    if (!relus.length && !ecarts.length) return { etat: "pas-su", ecarts: [], relus: [], nonRelus };
+    return { etat: ecarts.length ? "ecart" : nonRelus.length ? "partiel" : "ok", ecarts, relus, nonRelus };
   }
   var refDans = (t, n) => new RegExp("VRM-" + n + "(?!\\d)", "i").test(str6(t));
   function dejaAussi(numero, lectures = {}) {
@@ -68664,6 +68786,7 @@ async function handleLbcRaw(url, body, sessionPage,ownerAttendu=null) {
           url: node.url || '',
           images: photosAnnonceLbc(node),
           category: node.category_name || node.category_id || '',
+          ...attributsLbc(node),   // (23 déc., ext-publication) taille, état, marque… tels que Leboncoin les montre (relecture en ligne)
           status: statutLbcNormal(node.status || node.ad_status || ''),
           // ⚠️ Le propriétaire de CETTE annonce (une réponse générique mêle ses
           //    annonces et le flux « découverte » d'autrui) : on prend l'owner
@@ -68835,6 +68958,19 @@ async function noterAnnonceLbcCreee(url, body, sender) {
   if (tabId == null) return false;
   await chrome.storage.local.set({ vrmLbcCreee: { adId, at: Date.now(), tabId } });
   return true;
+}
+// (23 déc., ext-publication) Les critères d'une annonce Leboncoin LUE (`attributes: [{ key_label, value_label }]`) : libellé ⇒
+// valeur, tels que Leboncoin les montre ; une forme inconnue ⇒ rien (jamais deviné). Sert à relire taille, état, marque, couleur.
+function attributsLbc(node) {
+  const a = node && Array.isArray(node.attributes) ? node.attributes : null; if (!a) return {};
+  const out = {};
+  for (const x of a.slice(0, 40)) {
+    if (!x || typeof x !== 'object') continue;
+    const k = typeof x.key_label === 'string' ? x.key_label.replace(/\s+/g, ' ').trim() : '';
+    const v = typeof x.value_label === 'string' ? x.value_label.replace(/\s+/g, ' ').trim() : '';
+    if (k && v && k.length <= 40 && v.length <= 60 && Object.keys(out).length < 20) out[k] = v;
+  }
+  return Object.keys(out).length ? { attributs: out } : {};
 }
 async function garderPublieeLbc({ source, numero, tabId } = {}) {
   const n = String(numero == null ? '' : numero).trim();

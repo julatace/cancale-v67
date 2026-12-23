@@ -22,10 +22,12 @@ Le panneau « Déposer N », Publier en série et la programmation passent par l
 | refus de Vinted (brouillon 4xx, photo, mise en ligne) | géré ; **photo refusée** : le geste manquait (corrigé, code `photo-refusee`) ; brouillon rangé mais pas publié ⇒ « brouillon rangé, PAS publié » | X1, X4 |
 | une fiche arrêtée n'arrête pas les autres | géré ; après un refus de VINTED le frein (garde-fou) arrête le lot et dit l'heure de reprise — gardé | X2, X3 |
 | Leboncoin, Vestiaire | gérés : formulaire relu avant « Publier », noté avant le clic, « publiée » sur l'identifiant ; plancher par `prixAussi` | `audit-publier-aussi`, `audit-file-aussi`, `audit-vc-publier` |
+| **Leboncoin, Vestiaire relus APRÈS la mise en ligne** | **limite levée** : l'annonce créée est relue par SON identifiant dans ce que l'extension lit déjà (`lbc_listings` de « Mes annonces », `vc_listings` de « Mes articles » ; ligne de la base projetée, aucune requête au site, aucune écriture chez lui). Lecture d'avant le clic jamais crue ; pas vue ⇒ « pas encore relue » + le geste, la tâche garde ce qui devait partir et la file la relit (≤ 4, toutes les 5 min, 7 j) ; écart ⇒ nommé, « à vérifier » ; Vestiaire ne montre que titre et prix ⇒ « relue en partie », le reste nommé. La lecture Leboncoin range maintenant aussi les critères montrés (`attributs` : pointure, état, marque, couleur) | `audit-publication-parfaite` A1–A8, 8 mutations rouges (`aussi-*`, `tache-oublie-relecture`, `lecture-avant-clic-crue`, `partiel-dit-complet`, `app-pas-relue-en-ligne`) |
 | eBay : jamais livraison gratuite, jamais d'étiquette | géré | `audit-ebay-publication-complete`, `audit-ebay-publier` |
 
-Limite restante : Leboncoin et Vestiaire ne sont pas relus champ par champ APRÈS publication (aucune lecture d'annonce par
-identifiant dans le code) ; ils le sont avant le clic final.
+Limite : Vestiaire, sa liste « Mes articles » ne montre que le titre et le prix — le reste est dit « non montré », jamais
+présenté comme relu. Pas mesuré sur la vraie base : la forme `attributes` de Leboncoin (`key_label`/`value_label`) ; une autre
+forme ⇒ taille, état, marque, couleur restent « non montrés » (jamais devinés).
 
 ## Idées
 - **6 · Avant de publier** : `verifierAvantPublier` (src/depot/regles.js, recopiée dans GARDES_APP), liste à l'étape 4 de
