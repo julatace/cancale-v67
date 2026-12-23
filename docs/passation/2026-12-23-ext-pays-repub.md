@@ -93,3 +93,19 @@ d'un banc, ~centaines de fichiers) committé par erreur : à retirer avant de fu
 
 - Installer la 5.776.0 et **accepter la demande d'autorisation de Chrome** (nouveaux sites Vinted).
 - Vérifier que vinted.si, vinted.lv et vinted.ee existent (voir plus haut).
+
+## 3. Aucun prix d'offre dans l'extension (demande du coordinateur, nouvelle grille)
+
+La grille est maintenant 9,99 € (Essentiel) / 19,99 € (Tout VRM) / 24,99 € (Vinted + eBay, « Bientôt »). Les phrases de
+repli de l'extension disaient encore « Extension (10 €) », « Tout VRM (20 €) ». Le texte du serveur (`message` de
+`/api/compte?mode=permis`) était déjà dit d'abord (`permisGeste`) ; les replis (`PHRASES_PERMIS` plan, quota, comptes,
+kops ; la série du Gratuit `refusSerieOffre` ; le panneau V-Tools/Souk `tt3_offre_texte`) ne portent plus AUCUN prix :
+« Pas compris dans ton offre : rien n'est parti. Les offres sont dans VRM (Paramètres → Abonnement). » L'exemple de la
+note des tranches (`pp_tranches_note`, des prix d'articles) passe de « 20-40:6 » à « 30-45:6 » pour ne pas ressembler à un
+prix d'offre.
+
+`scripts/audit-prix-extension.cjs` : A aucun « 10 € », « 20 € », « 25 € » (ni « €20 », « 10 euros », « 10,00 € ») dans
+le code de `vinted-sync-extension/` (commentaires retirés par un petit lecteur qui suit chaînes et regex) ; B le VRAI
+background.js : un refus du serveur avec son texte ⇒ ce texte mot pour mot, sans texte ⇒ un repli sans « € ». Rouge sur
+le code d'avant (7 lignes) et sur 5 mutations. Les fiches des boutiques et la politique `public/legal/extension.html`
+nomment aussi si, lv, ee (`audit-paquets-boutiques`, `audit-web-store`).

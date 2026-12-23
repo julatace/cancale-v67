@@ -46949,13 +46949,16 @@ async function accesBaseExt(s) {
 const PERMIS_CLE = 'vrmPermisGeste';
 const PERMIS_VERIF_TTL_MS = 60000, PERMIS_REPLI_MS = 15 * 60000;
 const SITES_PERMIS = { vinted: 'vinted', lbc: 'leboncoin', vc: 'vestiaire', leboncoin: 'leboncoin', vestiaire: 'vestiaire', ebay: 'ebay' };
+// ⚠️ 23 déc. (nouvelle grille : 9,99 € Essentiel / 19,99 € Tout VRM / 24,99 € Vinted + eBay « Bientôt ») : le TEXTE du serveur
+//    (`message`) est dit d'abord ; ces phrases ne sont qu'un repli et ne portent AUCUN prix (un prix codé ici finit faux).
+//    `audit-prix-extension` interdit « 10 € », « 20 € », « 25 € » écrits en dur dans vinted-sync-extension/.
 const PHRASES_PERMIS = {
   plateforme: 'Cette plateforme n’est pas dans ton offre VRM : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
-  plan: 'Ce geste fait partie des offres payantes de VRM : rien n’est parti. L’offre Extension (10 €) l’ouvre sans limite.',
-  quota: 'Tu as utilisé tes gestes gratuits du mois : rien n’est parti. L’offre Extension (10 €) les ouvre sans limite.',
+  plan: 'Pas compris dans ton offre : rien n’est parti. Les offres sont dans VRM (Paramètres → Abonnement).',
+  quota: 'Tu as utilisé tes gestes gratuits du mois : rien n’est parti. Les offres payantes les ouvrent sans limite (VRM → Paramètres → Abonnement).',
   // (21 déc., offres finales) Les comptes Vinted de l'offre (Gratuit 1, Extension 5) et Kops (Tout VRM seul).
-  comptes: 'Ce compte Vinted dépasse ceux de ton offre : rien n’est parti. Extension (10 €) : 5 comptes ; Tout VRM (20 €) : sans limite.',
-  kops: 'Kops est dans l’offre Tout VRM (20 €) : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
+  comptes: 'Ce compte Vinted dépasse ceux de ton offre : rien n’est parti. Change d’offre dans VRM (Paramètres → Abonnement).',
+  kops: 'Kops n’est pas compris dans ton offre : rien n’est lu. Change d’offre dans VRM (Paramètres → Abonnement).',
   filigrane: 'Avec Tout VRM : l’ancienne annonce reconnue et ton N° suivi. Change d’offre dans VRM (Paramètres → Abonnement).',
   'compte-inconnu': 'Je ne sais pas quel compte Vinted agit : rien n’est parti. Ouvre Vinted sur ce compte, puis réessaie.',
   'pas-su': 'VRM ne répond pas (réseau ou serveur), je ne sais pas si ton offre le permet : rien n’est parti. Vérifie ta connexion, puis réessaie dans une minute.',
@@ -47106,7 +47109,7 @@ async function refusSerieOffre(action, n) {
   if (q.reste === null) return { ok: false, code: 'quota-pas-su', quota: q, raison: `Je n’ai pas pu lire ce qui te reste ce mois-ci : rien n’est parti. Réessaie dans un moment.` };
   if (q.reste >= n) return null;
   return { ok: false, code: 'quota', quota: q, tarifs: OFFRE_TARIFS,
-    raison: q.reste === 0 ? `Plus de ${nom(2)} dans l’offre Gratuit : rien n’est parti.${quand} L’offre Extension (10 €) les ouvre sans limite.`
+    raison: q.reste === 0 ? `Plus de ${nom(2)} dans l’offre Gratuit : rien n’est parti.${quand} Les offres payantes les ouvrent sans limite (VRM → Paramètres → Abonnement).`
       : `Il te reste ${q.reste} ${nom(q.reste)} : tu en as choisi ${n}, rien n’est parti. Choisis-en ${q.reste} au plus.${quand}` };
 }
 async function garde(uid, acc, opts = {}) {

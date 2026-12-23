@@ -49,7 +49,7 @@
     tt2_ok: { fr: "C’est fait. Le robot VRM lit {o}.", en: "Done. The VRM robot is reading {o}.", es: "Hecho. El robot de VRM lee {o}.", it: "Fatto. Il robot VRM legge {o}.", de: "Erledigt. Der VRM-Roboter liest {o}." },
     // 5.753 (21 déc., `vtoolssouk`) : lire V-Tools ou Souk est dans l'offre « Toutes les plateformes » (20 €) seulement.
     tt3_offre_titre: { fr: "Lire {o} avec VRM", en: "Read {o} with VRM", es: "Leer {o} con VRM", it: "Leggere {o} con VRM", de: "{o} mit VRM lesen" },
-    tt3_offre_texte: { fr: "Inclus dans l’offre Tout VRM (20 €). Rien n’est lu pour l’instant.", en: "Included in the Tout VRM plan (€20). Nothing is read for now.", es: "Incluido en la oferta Tout VRM (20 €). Por ahora no se lee nada.", it: "Incluso nell’offerta Tout VRM (20 €). Per ora non viene letto nulla.", de: "Im Angebot Tout VRM (20 €) enthalten. Vorerst wird nichts gelesen." },
+    tt3_offre_texte: { fr: "Inclus dans l’offre Tout VRM. Rien n’est lu pour l’instant.", en: "Included in the Tout VRM plan. Nothing is read for now.", es: "Incluido en la oferta Tout VRM. Por ahora no se lee nada.", it: "Incluso nell’offerta Tout VRM. Per ora non viene letto nulla.", de: "Im Angebot Tout VRM enthalten. Vorerst wird nichts gelesen." },
     tt3_offre_voir: { fr: "Voir les offres", en: "See plans", es: "Ver ofertas", it: "Vedi offerte", de: "Angebote ansehen" },
     tt_p_autoriser: { fr: "Autoriser", en: "Allow", es: "Permitir", it: "Consenti", de: "Erlauben" },
     tt_p_fermer: { fr: "Fermer", en: "Close", es: "Cerrar", it: "Chiudi", de: "Schließen" },
@@ -1145,7 +1145,7 @@
     pp_exemple_vide: { fr: "Ajoute une tranche pour voir l’exemple.", en: "Add a range to see the example.", es: "Añade un tramo para ver el ejemplo.", it: "Aggiungi una fascia per vedere l’esempio.", de: "Füge einen Bereich hinzu, um das Beispiel zu sehen." },
     pp_tranches: { fr: "Par tranche de prix", en: "By price range", es: "Por tramo de precio", it: "Per fascia di prezzo", de: "Nach Preisbereich" },
     pp_tranches_l: { fr: "Tranches", en: "Ranges", es: "Tramos", it: "Fasce", de: "Bereiche" },
-    pp_tranches_note: { fr: "Une par ligne : « 20-40:6 » = de 20 € à 40 €, baisse max 6 €.", en: "One per line: “20-40:6” = from €20 to €40, max drop €6.", es: "Una por línea: «20-40:6» = de 20 € a 40 €, bajada máx. 6 €.", it: "Una per riga: «20-40:6» = da 20 € a 40 €, ribasso max 6 €.", de: "Eine pro Zeile: „20-40:6“ = von 20 € bis 40 €, max. 6 € Senkung." },
+    pp_tranches_note: { fr: "Une par ligne : « 30-45:6 » = de 30 € à 45 €, baisse max 6 €.", en: "One per line: “30-45:6” = from €30 to €45, max drop €6.", es: "Una por línea: «30-45:6» = de 30 € a 45 €, bajada máx. 6 €.", it: "Una per riga: «30-45:6» = da 30 € a 45 €, ribasso max 6 €.", de: "Eine pro Zeile: „30-45:6“ = von 30 € bis 45 €, max. 6 € Senkung." },
     pp_flexible: { fr: "Rester flexible", en: "Stay flexible", es: "Ser flexible", it: "Restare flessibile", de: "Flexibel bleiben" },
     pp_flexible_note: { fr: "Accepter si l’offre est à peine sous ton prochain prix.", en: "Accept if the offer is just below your next price.", es: "Aceptar si la oferta está justo por debajo de tu próximo precio.", it: "Accetta se l’offerta è appena sotto il tuo prossimo prezzo.", de: "Annehmen, wenn das Angebot knapp unter deinem nächsten Preis liegt." },
     pp_oui: { fr: "Oui", en: "Yes", es: "Sí", it: "Sì", de: "Ja" },
