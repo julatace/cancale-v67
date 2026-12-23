@@ -47,13 +47,15 @@ export function empreinteCode(code) {
 }
 // Réservés : jamais un code choisi par quelqu'un d'autre que Julien (ils parlent AU NOM de VRM).
 export const MOTS_RESERVES = Object.freeze(['VRM', 'ADMIN', 'SUPPORT', 'AIDE', 'HELP', 'STAFF', 'EQUIPE', 'TEAM', 'OFFICIEL', 'OFFICIAL', 'MODERATEUR', 'MODO', 'ROOT', 'SERVICE', 'CONTACT', 'JULIEN', 'GRATUIT', 'FREE', 'PROMO', 'TEST']);
-// Interdits pour tous : marques déposées (sites, sneakers, réseaux, paiement) et injures.
-export const MOTS_INTERDITS = Object.freeze([
+// Interdits pour tous : marques déposées (sites, sneakers, réseaux, paiement) et injures. Un SOUS-code de canal peut
+// nommer un réseau (« COCO-TIKTOK ») : seules les injures y sont refusées.
+export const MARQUES_INTERDITES = Object.freeze([
   'VINTED', 'LEBONCOIN', 'EBAY', 'VESTIAIRE', 'STOCKX', 'WETHENEW', 'DEPOP', 'GRAILED', 'KOPS', 'VTOOLS', 'STRIPE', 'PAYPAL',
   'NIKE', 'JORDAN', 'ADIDAS', 'YEEZY', 'NEWBALANCE', 'ASICS', 'PUMA', 'REEBOK', 'CONVERSE', 'VANS', 'SALOMON', 'GUCCI', 'DIOR', 'LOUISVUITTON',
   'APPLE', 'GOOGLE', 'TIKTOK', 'INSTAGRAM', 'YOUTUBE', 'FACEBOOK', 'SNAPCHAT', 'TWITCH', 'DISCORD',
-  'CONNARD', 'CONNASSE', 'SALOPE', 'PUTE', 'ENCULE', 'MERDE', 'NIQUE', 'BATARD', 'PD', 'NAZI', 'HITLER', 'FUCK', 'SHIT', 'BITCH', 'NIGGER', 'NEGRE', 'CUNT', 'WHORE', 'PORN', 'SEX',
 ]);
+export const INJURES = Object.freeze(['CONNARD', 'CONNASSE', 'SALOPE', 'PUTE', 'ENCULE', 'MERDE', 'NIQUE', 'BATARD', 'NAZI', 'HITLER', 'FUCK', 'SHIT', 'BITCH', 'NIGGER', 'NEGRE', 'CUNT', 'WHORE', 'PORN']);
+export const MOTS_INTERDITS = Object.freeze([...MARQUES_INTERDITES, ...INJURES]);
 const contient = (code, mot) => empreinteCode(code).includes(empreinteCode(mot));
 // LE VERDICT d'un code choisi. `existants` : [{ code, empreinte, sorte, cible }] (codes choisis déjà rangés) ;
 // `autres` : les codes historiques à ne pas imiter (codes créateur `partenaires.code`, codes de parrainage) ;
@@ -65,7 +67,7 @@ export function verdictCode({ brut, canal = null, existants = [], autres = [], c
   let can = null;
   if (canal != null && canal !== '') { can = codePropre(canal, CANAL_RE); if (!can) return { ok: false, raison: 'forme' }; }
   const code = can ? `${base}-${can}` : base;
-  if (MOTS_INTERDITS.some((m) => contient(code, m))) return { ok: false, raison: 'interdit' };
+  if (MOTS_INTERDITS.some((m) => contient(base, m)) || (can && INJURES.some((m) => contient(can, m)))) return { ok: false, raison: 'interdit' };
   if (par !== 'admin' && MOTS_RESERVES.some((m) => contient(base, m))) return { ok: false, raison: 'reserve' };
   const emp = empreinteCode(code);
   const moi = (x) => cible && x && x.sorte === cible.sorte && String(x.cible) === String(cible.id);

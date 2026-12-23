@@ -117,7 +117,7 @@ end $$;
 -- ── Fermées à tout navigateur ───────────────────────────────────────────────
 create table if not exists public.affiliation_iban (
   beneficiaire text primary key check (beneficiaire ~ '^(pr|pt)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
-  chiffre      text check (chiffre is null or (chiffre ~ '^v1\.[A-Za-z0-9+/=]{16}\.[A-Za-z0-9+/=]{24}\.[A-Za-z0-9+/=]{8,400}$')),
+  chiffre      text check (chiffre is null or (chiffre ~ '^v1\.[A-Za-z0-9+/=]{16}\.[A-Za-z0-9+/=]{24}\.[A-Za-z0-9+/=]{8,}$' and length(chiffre) <= 500)),
   pays         text check (pays is null or pays ~ '^[A-Z]{2}$'),
   fin4         text check (fin4 is null or fin4 ~ '^[A-Z0-9]{4}$'),
   maj          timestamptz not null default now(),
