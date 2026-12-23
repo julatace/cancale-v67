@@ -392,11 +392,13 @@ const categorie = (r) => (r.code === 403 && r.corps && r.corps.raison === 'bient
         const net = (g) => vu.find((v) => v.geste === g).apercu === false;
         if (nomS === 'pro' || nomS === 'pasOuvert') dit(vu.every((v) => !v.apercu), `${nomS} : chaque écran est net`, JSON.stringify(vu.filter((v) => v.apercu)));
         if (nomS === 'gratuit' || nomS === 'essaiFini' || nomS === 'resilie') {
+          // (23 déc. soir, lot achats-sans-kops — Julien : « tu peux voir le détail, mais pas la somme ») le DÉTAIL du Gratuit
+          //    (Ventes, Achats, Annonces, Aujourd'hui) est NET ; l'ancien abonné (finAncien) garde son aperçu.
           // (23 déc., option B) l'Argent du Gratuit n'est plus un aperçu : la carte « dès 19,99 € » le remplace (raison 'compta') ;
           //    l'ancien abonné (finAncien) garde son aperçu de l'Argent.
           const argent = OA.apercuDeLEcran(rep, vers('compta'));
           const argentOk = rep.finAncien ? argent.actif === true : (argent.actif === false && argent.raison === 'compta');
-          dit(net('changer d’offre (Paramètres)') && net('régler ses automatismes') && !net('voir ses ventes') && argentOk, `${nomS} : Paramètres et Automatismes nets, Ventes en aperçu, l’Argent ${rep.finAncien ? 'en aperçu (ancien abonné)' : 'remplacé par la carte « dès 19,99 € »'}`, JSON.stringify(vu.map((v) => [v.t, v.apercu])));
+          dit(net('changer d’offre (Paramètres)') && net('régler ses automatismes') && (rep.finAncien ? !net('voir ses ventes') : net('voir ses ventes')) && argentOk, `${nomS} : Paramètres et Automatismes nets, Ventes ${rep.finAncien ? 'en aperçu' : 'nettes (le détail, 23 déc. soir)'}, l’Argent ${rep.finAncien ? 'en aperçu (ancien abonné)' : 'remplacé par la carte « dès 19,99 € »'}`, JSON.stringify(vu.map((v) => [v.t, v.apercu])));
         }
         if (nomS === 'extension') {
           { const argent = OA.apercuDeLEcran(rep, vers('compta'));   // (23 déc., option B) l'Argent : la carte « dès 19,99 € », pas un aperçu
@@ -498,7 +500,8 @@ async function partieRendu() {
           const sansErreur = erreurs.length === 0 && !v.porte && v.ecran;
           // (22 déc. soir, grille du 22 déc.) 9,99 € = tout VRM sans IA : Ventes nette comme à 19,99 €, aucune carte d'offre.
           if (nom === 'pro' || nom === 'essai' || nom === 'illimite' || nom === 'extension') dit(sansErreur && !v.apercu && !v.carte, `${nom} : Ventes nettes, aucune carte d’offre`, JSON.stringify({ v, erreurs: erreurs.slice(0, 2) }));
-          if (nom === 'gratuit' || nom === 'resilie') dit(sansErreur && v.apercu && v.floutes > 0 && v.carte.length > 0 && ecritures.length === 0, `${nom} : Ventes en aperçu (extrait net, reste flouté), une carte d’offre, aucune écriture`, JSON.stringify({ v, ecritures: ecritures.slice(0, 2), erreurs: erreurs.slice(0, 2) }));
+          if (nom === 'gratuit') dit(sansErreur && !v.apercu && ecritures.length === 0, `gratuit : Ventes nettes (le détail, 23 déc. soir), aucune écriture`, JSON.stringify({ v, ecritures: ecritures.slice(0, 2), erreurs: erreurs.slice(0, 2) }));
+          if (nom === 'resilie') dit(sansErreur && v.apercu && v.floutes > 0 && v.carte.length > 0 && ecritures.length === 0, `${nom} : Ventes en aperçu (extrait net, reste flouté), une carte d’offre, aucune écriture`, JSON.stringify({ v, ecritures: ecritures.slice(0, 2), erreurs: erreurs.slice(0, 2) }));
           await ctx.close();
         });
       }
