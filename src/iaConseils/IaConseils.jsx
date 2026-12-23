@@ -104,7 +104,7 @@ export function ChoixMeilleurMoment({ r, onChoisir = null, maintenant = null }) 
       <p className="vrm-mh-phrase"><b>{tr('ia3.mm.titre')}</b></p>
       <div className="vrm-ia3-creneaux" role="group" aria-label={tr('ia3.mm.titre')}>
         {r.creneaux.map((c, i) => (
-          <button key={i} type="button" className="sb-touche vrm-ia3-creneau" aria-pressed={choisi === i} data-ia3-creneau={`${c.forme}:${c.jour ?? ''}:${c.debut ?? ''}`}
+          <button key={`${c.forme}:${c.jour ?? ''}:${c.debut ?? ''}`} type="button" className="sb-touche vrm-ia3-creneau" aria-pressed={choisi === i} data-ia3-creneau={`${c.forme}:${c.jour ?? ''}:${c.debut ?? ''}`}
             disabled={!onChoisir}
             onClick={() => { const t = momentDansCreneau(c, { maintenant: maintenant || Date.now() }); if (t && onChoisir) { setChoisi(i); onChoisir(t); } }}>
             {libelleCreneau(c)}
@@ -114,7 +114,7 @@ export function ChoixMeilleurMoment({ r, onChoisir = null, maintenant = null }) 
       <Pourquoi attrs={{ 'data-ia3-mm-pourquoi': '' }}>
         <ul className="vrm-ia3-liste">
           {r.creneaux.map((c, i) => (
-            <li key={i} data-ia3-preuve={`${c.mediane}|${c.medianeAutres}|${c.n}`}>
+            <li key={`${c.forme}:${c.jour ?? ''}:${c.debut ?? ''}`} data-ia3-preuve={`${c.mediane}|${c.medianeAutres}|${c.n}`}>
               {tr('ia3.mm.preuve', { quand: libelleCreneau(c), j: jours(c.mediane), autres: jours(c.medianeAutres), n: c.n })}
               {c.favori != null ? ` ${tr('ia3.mm.favori', { j: jours(c.favori) })}` : ''}
             </li>
@@ -191,7 +191,7 @@ export function BrouillonLitige({ conversation, faits = {}, ton = 'vous', onUtil
         <pre className="vrm-ia3-brouillon" data-ia3-brouillon="">{b.texte}</pre>
         {b.preuves.length ? (
           <div className="vrm-ia3-preuves" data-ia3-preuves={String(b.preuves.length)} aria-label={tr('ia3.lit.preuves')}>
-            {b.preuves.map((p, i) => <a key={i} href={p.u} target="_blank" rel="noreferrer" className="vrm-ia3-preuve" aria-label={tr('ia3.lit.preuve', { n: i + 1 })}><img src={p.u} alt="" referrerPolicy="no-referrer" width="40" height="50"/></a>)}
+            {b.preuves.map((p, i) => <a key={p.u} href={p.u} target="_blank" rel="noreferrer" className="vrm-ia3-preuve" aria-label={tr('ia3.lit.preuve', { n: i + 1 })}><img src={p.u} alt="" referrerPolicy="no-referrer" width="40" height="50"/></a>)}
           </div>) : null}
         <Pourquoi attrs={{ 'data-ia3-litige-pourquoi': '' }}><p className="vrm-ia3-note">{tr('ia3.lit.pourquoi')}</p></Pourquoi>
         {onUtiliser ? <button type="button" className="sb-touche" data-ia3-litige-utiliser="" onClick={() => { onUtiliser(b.texte); setPose(true); }}>{tr(pose ? 'ia3.lit.pose' : 'ia3.lit.utiliser')}</button> : null}

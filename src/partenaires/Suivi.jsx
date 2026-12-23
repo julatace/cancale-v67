@@ -80,8 +80,8 @@ function Abonne({ a }) {
         </summary>
         {a.commissions.length ? (
           <ul className="vrm-ps-commissions">
-            {a.commissions.map((c, i) => (
-              <li key={i} data-commission={c.etat} data-montant={c.montantCentimes} data-taux={c.taux ?? ''}>
+            {a.commissions.map((c) => (
+              <li key={`${c.payeLe}|${c.factureCentimes}|${c.rembourseCentimes}|${c.montantCentimes}|${c.etat}`} data-commission={c.etat} data-montant={c.montantCentimes} data-taux={c.taux ?? ''}>
                 <span>{tr('partenaires.suivi.paye', { date: jour(c.payeLe), m: eur(c.factureCentimes) })}{c.rembourseCentimes > 0 ? ` · ${tr('partenaires.suivi.rendu', { m: eur(c.rembourseCentimes) })}` : ''}</span>
                 <span>{c.taux != null ? tr('partenaires.suivi.commissionTaux', { t: c.taux, m: eur(c.montantCentimes) }) : tr('partenaires.suivi.commission', { m: eur(c.montantCentimes) })}</span>
                 <span className="vrm-ps-com-etat">{c.etat === 'annulee' ? tr('partenaires.suivi.annulee', { raison: tr(RAISONS[c.raison] || 'partenaires.suivi.raison.autre') })

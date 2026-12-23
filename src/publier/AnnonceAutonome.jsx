@@ -94,7 +94,7 @@ export function PrixPropose({ p, tape = false, onPrendre }) {
         <span className="na-prix-preuve" data-na-prix-preuve={String(p.preuve.length)}>
           {p.plancher ? <span className="na-note">{tr('na.prix.plancherSeul', { prix: p.plancher })}</span> : null}
           {p.preuve.map((v, i) => (
-            <span key={i} className="na-prix-vente" data-na-prix-vente={String(v.prix)}>
+            <span key={`${v.numero}|${v.prix}|${v.photo}|${v.titre}`} className="na-prix-vente" data-na-prix-vente={String(v.prix)}>
               {v.photo ? <img src={v.photo} alt="" loading="lazy"/> : <span className="na-prix-vente-vide" aria-hidden="true"/>}
               <span>{v.titre || (v.numero ? 'N° ' + v.numero : '')}</span><b>{v.prix} €</b>
             </span>))}

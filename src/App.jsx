@@ -2301,7 +2301,7 @@ const AutresVersions = aLaDemandeDiscret(() => import('./AutresVersions.jsx'));
 import { jourParis, moisCalendrier } from "./dateParis.js";   // (11 nov.) jour/mois métier à l'heure de Paris
 import { jourVente } from "./ventesJours.js";   // (30 nov., lot benefices-jours) le jour de Paris d'une vente
 import { sommeConnue, texteSomme, medianeSue, valeurSue } from "./sommeConnue.js";   // (11 nov.) « pas su » ≠ 0
-import { lireLocal, lireJSON, stockageDispo } from "./stockageSur.js";
+import { lireLocal, ecrireLocal, lireJSON, stockageDispo } from "./stockageSur.js";
 // ⟦→ ecrans/Comptabilite.jsx #117⟧
 import { versionMemoire, toucherMemoire, suivreStockage, stockageInchange } from "./versionDonnees.js";
 // ⟦→ ecrans/Comptabilite.jsx #118⟧   // (13 nov.) une date de versement connue ne redevient jamais « pas lue »   // (13 nov., source unique) une copie des données lues pour tous les moteurs
@@ -5514,7 +5514,7 @@ function RobotIAHote() {
     if (!uid) return undefined;
     let off = null, mort = false;
     import('./robot/ia/robotDit.js').then((m) => { if (mort) return; off = m.brancherJournal({ uid: () => uid,
-      stockage: { lire: (k) => localStorage.getItem(k), ecrire: (k, v) => localStorage.setItem(k, v) },
+      stockage: { lire: (k) => lireLocal(k), ecrire: (k, v) => ecrireLocal(k, v) },   // (23 déc.) protégé : Safari privé ne casse pas le robot
       notifier: (n) => { try { montrerIle(n); } catch (_) {} }, signature: () => tr('rbia.signe') }); }).catch(() => {});
     return () => { mort = true; if (off) off(); };
   }, [uid]);
