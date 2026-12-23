@@ -11,7 +11,8 @@
 //   F6  la France n'est pas ici (src/profilFiscal.js, URSSAF : inchangés) ; une jauge d'une autre devise ne se compare
 //       pas à l'euro (« VRM ne convertit pas ») ;
 //   F7  l'écran : « VRM n'est pas un conseiller fiscal », le lien de chaque seuil, branché dans Argent → Déclarer ;
-//   F8  chaque texte (fisc.*) existe dans les 5 langues.
+//   F8  chaque texte (fisc.*) existe dans les 5 langues ;
+//   F9  Leboncoin et Vestiaire restent « Arrive bientôt » (23 déc.) : jamais listés comme ouverts dans la fiscalité d'un autre pays.
 //  `--prouve` : chaque contrôle est réaffaibli sur une copie et doit passer au ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -28,6 +29,7 @@ const MUTATIONS = {
   'pays-oublie': ['src/fiscalitePays.js', "  HR: { raison: 'hote-ferme'", "  XX: { raison: 'hote-ferme'", 'F5'],
   'convertit': ['src/fiscalitePays.js', "return devise && devise !== regle.devise ? 'devise' : 'auMoins';", "return 'auMoins';", 'F6'],
   'sans-avertissement': ['src/PaysVendeur.jsx', "{tr('fisc.pasConseiller')}", '', 'F7'],
+  'sites-fermes-montres': ['src/PaysVendeur.jsx', "plateformes: dac7Brut.plateformes.filter((p) => PLATEFORMES_OUVERTES.includes(p.plateforme))", "plateformes: dac7Brut.plateformes", 'F9'],
 };
 const mut = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 const tmp = [];
@@ -94,6 +96,11 @@ async function auditer() {
   dit(/\{tr\('fisc\.pasConseiller'\)\}/.test(pv) && /href=\{j\.source\.url\}/.test(pv) && /href=\{pt\.lien\.url\}/.test(pv)
     && /<DeclarerPays pays=\{paysC\} ligne=\{ligneDeclPays\} horsEuro=\{horsEuroPays\}\/>/.test(compta) && /ventesEbayHorsEuro\(ebayCommandes/.test(compta),
   'F7 l’écran dit « VRM n’est pas un conseiller fiscal », le lien de chaque seuil, et Argent → Déclarer lui passe ses chiffres');
+
+  // F9 — Leboncoin et Vestiaire « Arrive bientôt » (23 déc., décision de Julien) : jamais présentés comme ouverts hors de France.
+  const fiscTextes = ['fr', 'en', 'es', 'it', 'de'].map((l) => lire(`src/i18n/langues/${l}/fisc.js`)).join('\n');
+  dit(/const PLATEFORMES_OUVERTES = \['Vinted', 'eBay'\];/.test(pv) && /plateformes: dac7Brut\.plateformes\.filter\(\(p\) => PLATEFORMES_OUVERTES\.includes\(p\.plateforme\)\)/.test(pv) && !/Leboncoin|Vestiaire/i.test(fiscTextes),
+    'F9 hors de France, DAC7 ne liste que Vinted et eBay ; aucun texte fisc.* ne présente Leboncoin ou Vestiaire (« Arrive bientôt »)');
 
   // F8
   const cles = Object.keys((await import('file://' + path.join(R, 'src/i18n/langues/fr/fisc.js'))).default);

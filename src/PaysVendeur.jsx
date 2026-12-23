@@ -90,7 +90,11 @@ export function ChiffresPays({ pays, ligne, horsEuro, now }) {
   const b = { debut: Date.UTC(annee, 0, 1), fin: Date.UTC(annee + 1, 0, 1) };
   const parDevise = Array.isArray(lignesHE) ? totauxParDevise(lignesHE, b.debut, b.fin) : {};
   const manques = horsEuro && Array.isArray(horsEuro.nonComptees) ? manquesParDevise(horsEuro.nonComptees, b.debut, b.fin) : {};
-  const dac7 = sousDac7(pays) && ligne ? dac7ParPlateforme({ ligne, annee }) : null;
+  // (23 déc., décision de Julien) Leboncoin et Vestiaire Collective sont FERMÉS aux clients (« Arrive bientôt ») : hors de France,
+  // DAC7 ne montre que les plateformes ouvertes (Vinted, eBay) — la règle `dac7ParPlateforme` est la même, seule la liste est filtrée.
+  const PLATEFORMES_OUVERTES = ['Vinted', 'eBay'];
+  const dac7Brut = sousDac7(pays) && ligne ? dac7ParPlateforme({ ligne, annee }) : null;
+  const dac7 = dac7Brut ? { ...dac7Brut, plateformes: dac7Brut.plateformes.filter((p) => PLATEFORMES_OUVERTES.includes(p.plateforme)) } : null;
   const pt = pasTrouve(pays);
   const f = fiscalitePays(pays);
   const ligneChiffre = (k, libelle, valeur, attrs) => (
