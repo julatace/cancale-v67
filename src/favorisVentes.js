@@ -107,7 +107,7 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
 // STRICTEMENT mieux que la 2e ET l'écart tient (test de deux proportions, z ≥ FV_Z_CONCLURE, ~95 % unilatéral). Sinon
 // `meilleure` = null et `raison` dit pourquoi : 'aucun' · 'une_seule' · 'peu_envois' · 'peu_ventes' · 'egalite' · 'ecart'.
 // Jamais un faux gagnant : une égalité, un petit écart ou un petit échantillon ne désignent personne.
-const FV_MIN_ENVOIS_CLASSEMENT = 20;
+const FV_MIN_ENVOIS_CLASSEMENT = 30;   // 23 déc. (ext. 5.779, idée 2 validée : « au moins 30 par variante ») ; 20 avant
 const FV_MIN_VENTES_CONCLURE = 3;
 const FV_Z_CONCLURE = 1.645;
 function fvEcartTient(a, b) {

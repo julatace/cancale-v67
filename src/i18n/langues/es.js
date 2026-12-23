@@ -158,7 +158,8 @@ import ecran_styleClarte from './es/styleClarte.js';
 import ecran_moinsTexte from './es/moinsTexte.js';
 import ecran_revueUx from './es/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './es/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
-import ecran_ext5438 from './es/ext5438.js';   // (22 nov.) ext. 5.438
+import ecran_ext5438 from './es/ext5438.js';
+import ecran_ext5779 from './es/ext5779.js';   // (23 déc.) ext. 5.779 : bilan de la semaine, membres exclus   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './es/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
 import ecran_stats_vendeur from './es/statsVendeur.js';   // (19 déc., stats-vendeur) « Mes chiffres »
 import ecran_argentQuestions from './es/argentQuestions.js';   // (4 déc.) Argent : un onglet = une question
@@ -2854,6 +2855,7 @@ export default {
   ...ecran_ext5428,
   ...ecran_lotachat,
   ...ecran_ext5438,
+  ...ecran_ext5779,
   ...ecran_moderationCarte,
   ...ecran_visuelJeu,
   ...ecran_visuelAnnonces,

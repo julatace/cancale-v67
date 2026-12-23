@@ -21,7 +21,8 @@
 const RR_LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 const RR_CATEGORIES = ['dispo', 'taille', 'envoi', 'lot', 'prix', 'etat', 'authenticite', 'photos', 'echange'];
 const RR_VARIABLES = ['pseudo', 'article', 'taille', 'prix', 'prix_mini'];
-const RR_TEXTE_MAX = 1000, RR_VERSIONS_MAX = 5, RR_PROPOSITIONS_MAX = 3;
+// (23 déc., Julien : « les suggestions sont pas ouf ») 2 réponses rapides au plus (la « Réponse proposée » est la 3e).
+const RR_TEXTE_MAX = 1000, RR_VERSIONS_MAX = 5, RR_PROPOSITIONS_MAX = 2;
 // Minuscules, sans accents, ponctuation ⇒ espace ; « größe » ⇒ « grosse ».
 function rrNormaliser(t) {
   return ' ' + String(t == null ? '' : t).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -88,7 +89,7 @@ const RR_MOTS = {
     de: ['foto', 'fotos', 'bild', 'bilder', 'video', 'videos'],
   },
   echange: {
-    fr: ['echange', 'echanges', 'echanger', 'troc', 'troquer'],
+    fr: ['echang*', 'troc', 'troquer'],
     en: ['trade', 'swap', 'exchange'],
     es: ['intercambio', 'intercambiar', 'intercambias', 'hacer cambio'],
     it: ['scambio', 'scambi', 'scambiare', 'baratto'],
@@ -128,17 +129,40 @@ function rrLangue(texte) {
   if (!score[tri[0]] || score[tri[0]] === score[tri[1]]) return null;
   return tri[0];
 }
+// (23 déc., Julien : « les suggestions sont pas ouf ») Trois messages qui n'appellent AUCUNE réponse toute prête :
+//  · un REMERCIEMENT sans question (« Bien reçues, merci ! », « merci pour l'envoi rapide ») — « envoi » n'y est pas une question ;
+//  · un message HOSTILE (« arnaqueur », « c'est du vol ») — jamais une réponse de prix : il revient au vendeur ;
+//  · une question de COUPE (« elle taille grand ? ») : la taille de l'annonce n'y répond pas (la « Réponse proposée » la lit
+//    dans la description, sinon « je vérifie »).
+const RR_MERCI = ['merci', 'bien recu*', 'recu merci', 'super merci', 'top merci', 'parfait merci', 'thanks', 'thank you', 'received', 'gracias', 'recibid*', 'grazie', 'ricevut*', 'danke', 'erhalten'];
+const RR_HOSTILE = ['arnaque*', 'escroc*', 'voleur', 'voleuse', 'c est du vol', 'du vol', 'honteux', 'honte', 'connard', 'connasse', 'abruti', 'debile', 'scam*', 'rip off', 'estafa*', 'truffa*', 'betrug*', 'abzocke'];
+const RR_COUPE = ['taille grand', 'taille petit', 'taillent grand', 'taillent petit', 'taille t elle', 'taillent elles', 'tailler grand', 'tailler petit', 'taille normalement', 'taillent normalement', 'true to size', 'run small', 'run big', 'runs small', 'runs big', 'tts', 'horma pequena', 'horma grande', 'calza piccol*', 'calza grand*', 'fallt klein', 'fallt gross', 'fallen klein', 'fallen gross'];
+function rrRemerciement(texte) {
+  const s = String(texte == null ? '' : texte); if (/\?/.test(s)) return false;
+  const n = rrNormaliser(s); return RR_MERCI.some((m) => rrContient(n, m));
+}
+function rrHostile(texte) { const n = rrNormaliser(texte); return RR_HOSTILE.some((m) => rrContient(n, m)); }
+function rrCoupe(texte) { const n = rrNormaliser(texte); return RR_COUPE.some((m) => rrContient(n, m)); }
+// Une POINTURE demandée en chiffres (« vous les avez en 43 ? », « du 44,5 ») : rend « 43 », « 44,5 » ou ''.
+function rrPointureDemandee(texte) {
+  const m = / (?:en|du|taille|pointure|size|talla|taglia|grosse) (3[4-9]|4[0-9])(?: (5|½))? /.exec(rrNormaliser(texte));
+  return m ? m[1] + (m[2] ? ',5' : '') : '';
+}
 // Les catégories repérées : [{ cat, langue }] dans l'ordre de RR_CATEGORIES (toutes langues : « dispo ? size 43 ? »).
 function rrQuestions(texte) {
   const n = rrNormaliser(texte);
   if (n.trim().length < 2) return [];
   const out = [];
+  const coupe = rrCoupe(texte);
   for (const cat of RR_CATEGORIES) {
     for (const l of RR_LANGUES) {
       if (RR_MOTS[cat][l].some((m) => rrContient(n, m))) { out.push({ cat, langue: l }); break; }
     }
+    if (cat === 'taille' && !out.some((x) => x.cat === 'taille') && rrPointureDemandee(texte)) out.push({ cat, langue: 'fr' });
   }
-  return out;
+  // (23 déc.) une question de coupe n'est pas une question de taille (la taille de l'annonce n'y répond pas) ; un échange qui
+  // nomme une pointure (« contre des Jordan en 42 ») non plus.
+  return coupe || out.some((x) => x.cat === 'echange') ? out.filter((x) => x.cat !== 'taille') : out;
 }
 // Ce qui attend une réponse dans un fil : les messages de l'ACHETEUR arrivés après le dernier message du vendeur.
 // `messages` : [{ deMoi, texte }] dans l'ordre ; un message sans auteur sûr (deMoi ni vrai ni faux) arrête la lecture.
@@ -220,6 +244,8 @@ function rrRemplir(texte, vars, opts) {
 function rrPropositions(ctx) {
   const c = ctx && typeof ctx === 'object' ? ctx : {};
   const question = typeof c.texte === 'string' ? c.texte : rrQuestionEnAttente(c.messages);
+  // (23 déc.) un remerciement ou un message hostile : aucune réponse toute prête (jamais « l'envoi se fait par… » à un merci).
+  if (rrRemerciement(question) || rrHostile(question)) return { question, propositions: [] };
   const qs = rrQuestions(question);
   if (!qs.length) return { question, propositions: [] };
   const langue = (RR_LANGUES.includes(c.langueDetectee) ? c.langueDetectee : null) || rrLangue(question) || (RR_LANGUES.includes(c.langueUi) ? c.langueUi : 'fr');
@@ -251,4 +277,4 @@ function rrPropositions(ctx) {
   return { question, langue, propositions: out };
 }
 // </reponses-rapides-regle>
-export { RR_LANGUES, RR_CATEGORIES, RR_VARIABLES, RR_MOTS, RR_DEFAUTS, RR_TEXTE_MAX, RR_VERSIONS_MAX, rrNormaliser, rrContient, rrLangue, rrQuestions, rrQuestionEnAttente, rrErreurTexte, rrReglage, rrRemplir, rrEuros, rrPropositions };
+export { RR_LANGUES, RR_CATEGORIES, RR_VARIABLES, RR_MOTS, RR_DEFAUTS, RR_TEXTE_MAX, RR_VERSIONS_MAX, rrNormaliser, rrContient, rrLangue, rrQuestions, rrRemerciement, rrHostile, rrCoupe, rrPointureDemandee, rrQuestionEnAttente, rrErreurTexte, rrReglage, rrRemplir, rrEuros, rrPropositions };

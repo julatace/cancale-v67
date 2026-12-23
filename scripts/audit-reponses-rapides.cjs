@@ -39,7 +39,8 @@ dit(argSrc !== F_BG || bloc(fs.readFileSync(F_SRC, 'utf8')) === bloc(BG), 'R1 le
 const C = [
   ['Bonjour, est-ce toujours disponible ?', ['dispo']], ['Salut, c’est encore dispo ?', ['dispo']], ['Hi, is this still available?', ['dispo']],
   ['Hola, ¿sigue disponible?', ['dispo']], ['Ciao, è ancora disponibile?', ['dispo']], ['Hallo, ist das noch verfügbar?', ['dispo']],
-  ['Elles taillent normalement ? Je chausse du 43', ['taille']], ['Quelle pointure exactement ?', ['taille']], ['Do they run small or true to size?', ['taille']],
+  // (23 déc., « les suggestions sont pas ouf ») une question de COUPE n'appelle pas la réponse « taille » (hors sujet) : rien ici.
+  ['Elles taillent normalement ? Je chausse du 43', []], ['Quelle pointure exactement ?', ['taille']], ['Do they run small or true to size?', []], ['Vous les avez en 43 ?', ['taille']],
   ['¿Qué talla es?', ['taille']], ['Che taglia è? La calzata?', ['taille']], ['Welche Größe ist das?', ['taille']],
   ['Tu envoies sous combien de temps ?', ['envoi']], ['C’est combien pour les deux ?', ['prix', 'lot']], ['Quel délai de livraison ?', ['envoi']], ['When can you ship?', ['envoi']],
   ['¿Cuándo haces el envío?', ['envoi']], ['Quando spedisci?', ['envoi']], ['Wann ist der Versand?', ['envoi']],
