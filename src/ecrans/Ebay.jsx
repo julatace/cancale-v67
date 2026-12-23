@@ -10,6 +10,7 @@ import BilanSynchronisation from '../BilanSynchronisation.jsx';
 import { problemesAnnonce } from '../verifAnnonce.js';
 import FiabiliteVentes from '../FiabiliteVentes.jsx';
 import { preuvesFriseEbay } from '../friseSites.js';
+import { ventesParPaysEbay, nomPays } from '../ebay/paysVentes.js';   // (23 déc., décision D) les ventes eBay par pays — un constat
 import { ETATS_VENTES_EBAY, rangerVentesEbay, etatVenteEbay, sousEtatEnCours } from '../ebay/ventesEtats.js';   // (10 déc.) l'onglet eBay : les ventes par état
 import React from 'react';
 import { lazySur } from '../chargementSur.js';   // (15 nov.) un morceau qui rate : relancé, puis rechargement propre ou « Mettre à jour VRM »
@@ -2364,6 +2365,27 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
 }
 // (11 déc.) LES LECTURES ET L'ARGENT D'eBAY, en rangées v4 (écran eBay relié). Tout LU (api/ebay, `ebay_listings`,
 // `ebay_orders`, `getSellerFundsSummary`) : pas lu ⇒ « — », jamais 0 ; « au moins » seulement avec un montant connu.
+// (23 déc., décision D de Julien) LES VENTES eBAY PAR PAYS — un CONSTAT (nombre, part, argent reçu), jamais une suggestion.
+// Règle : src/ebay/paysVentes.js. Rien lu ⇒ rien d'affiché ; « pays pas su » dit en dernier ; argent partiel ⇒ « sur N ».
+function VentesParPaysEbay({ commandes, recu, eur }) {
+  const r = ventesParPaysEbay(commandes, recu);
+  if (!r || !r.ventes) return null;
+  const langue = langueCourante();
+  return (
+    <Natif.Groupe titre={tr('ecx.pays.titre')} attrs={{ 'data-ebay-pays': r.lignes.length, 'data-ebay-pays-ventes': r.ventes }}
+      pied={<span data-ebay-pays-pied="">{tr('ecx.pays.pied')}{r.argentSur < r.ventes ? ' ' + tr('ecx.pays.sur', { n: r.argentSur, total: r.ventes }) + '.' : ''}</span>}>
+      {r.lignes.map((l) => {
+        const part = Math.round((l.ventes / r.ventes) * 100);
+        return <Natif.Rangee key={l.pays || '?'} titre={l.pays ? nomPays(l.pays, langue) : tr('ecx.pays.pasSu')}
+          sousTitre={<span className="ecx-pays-sous">
+            <span className="ecx-pays-barre" aria-hidden="true"><span style={{ width: Math.max(4, part) + '%' }}/></span>
+            {l.ventes === 1 ? tr('ecx.pays.une', { part }) : tr('ecx.pays.n', { n: l.ventes, part })}</span>}
+          valeur={l.argent == null ? '—' : eur(l.argent)}
+          attrs={{ 'data-ebay-pays-ligne': l.pays || 'pas-su', 'data-ventes': l.ventes, 'data-argent': l.argent == null ? 'passu' : l.argent.toFixed(2), 'data-argent-sur': l.argentSur }}/>;
+      })}
+    </Natif.Groupe>
+  );
+}
 function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, commandesSuite, soldes, comptesEbay, busy, onSync, onPlus, onConnecter }) {
   const plusieurs = Array.isArray(comptesEbay) && comptesEbay.length >= 2;
   // (11 déc., ebay-incroyable) « pas encore lu » (aucune ligne) n'est PAS une panne ; la date de la dernière lecture RÉUSSIE est dite.
@@ -2428,6 +2450,7 @@ function DonneesArgentEbay({ partie = 'argent', data, syncing, syncResult, comma
           : <Natif.Rangee titre={tr('ecx.arg.pasLues')} valeur="—" attrs={{ 'data-ebay-argent-recu': 'pas-lues' }}/>}
       <Natif.Rangee titre={tr('ecx.arg.versements')} href="https://www.ebay.fr/sh/fin" fin="chevron" attrs={{ 'data-ebay-retirer': '' }}/>
     </Natif.Groupe>
+    <VentesParPaysEbay commandes={ords} recu={recu} eur={eur}/>
     {ords.length ? <Natif.Groupe titre={tr('ecx.arg.dernieres')} attrs={{ 'data-ebay-dernieres': Math.min(ords.length, 5) }}>
       {ords.slice(0, 5).map((o, i) => {
         const li = (o.lineItems && o.lineItems[0]) || {};

@@ -130,4 +130,11 @@ export default {
   "ecx.sync.aucun": "Nessun account collegato qui",
   "ecx.sync.echec": "Una lettura è fallita · nulla è perso",
   "ecx.sync.partiel": "Letto in parte · il resto è conservato",
+  // (23 déc., ebay-complet) les ventes eBay par pays : un constat, jamais un conseil
+  "ecx.pays.titre": "Vendite per paese",
+  "ecx.pays.une": "1 vendita · {part}%",
+  "ecx.pays.n": "{n} vendite · {part}%",
+  "ecx.pays.pasSu": "Paese non noto",
+  "ecx.pays.sur": "Importo noto per {n} su {total}",
+  "ecx.pays.pied": "Paese di consegna letto su ogni vendita pagata.",
 };
