@@ -162,6 +162,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Iscrizione e pagamento più chiari', 'Casella 18 anni, prezzo e rinnovo prima di pagare.'],
     de: ['Klarere Anmeldung und Zahlung', 'Ab-18-Häkchen, Preis und Verlängerung vor dem Bezahlen.'],
   },
+  'ia-reponses-prudence': {
+    en: ['Buyers to avoid, tone learned', 'No automatic offer to a risky buyer.'],
+    es: ['Compradores a evitar, tono aprendido', 'Ninguna oferta automática a un comprador de riesgo.'],
+    it: ['Acquirenti da evitare, tono appreso', 'Nessuna offerta automatica a un acquirente a rischio.'],
+    de: ['Käufer meiden, Ton gelernt', 'Kein automatisches Angebot an riskante Käufer.'],
+  },
+  'ia-reponses': {
+    en: ['AI replies to buyers', 'It replies on its own and only bothers you when blocked.'],
+    es: ['La IA responde a los compradores', 'Responde sola y solo te avisa si se bloquea.'],
+    it: ['L’IA risponde agli acquirenti', 'Risponde da sola e ti avvisa solo se si blocca.'],
+    de: ['Die KI antwortet Käufern', 'Sie antwortet selbst und meldet sich nur, wenn sie hängt.'],
+  },
   'vinted-a-change': {
     en: ['Admin: has Vinted changed?', 'A Vinted change, seen here only.'],
     es: ['Administración: ¿ha cambiado Vinted?', 'Un cambio de Vinted, visto solo aquí.'],
@@ -228,29 +240,17 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Nuovo articolo: guidato passo passo', 'Le tue foto compilano la scheda, controlli e pubblichi.'],
     de: ['Neuer Artikel: Schritt für Schritt', 'Deine Fotos füllen das Inserat, du prüfst, du veröffentlichst.'],
   },
-  'offres-mieux': {
-    en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
-    es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
-    it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
-    de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
-  },
-  'achats-cartes-retrait': {
-    en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],
-    es: ['Recogidas: foto grande, código, anillo', 'El tiempo restante en el anillo, junto al código.'],
-    it: ['Ritiri: foto grande, codice, anello', 'Il tempo rimasto nell’anello, accanto al codice.'],
-    de: ['Abholung: großes Foto, Code, Ring', 'Die Restzeit im Ring, neben dem Code.'],
-  },
-  'kops-retour-a-faire': {
-    en: ['Kops: return to make, on the purchase', 'Deadline read, ring and return label.'],
-    es: ['Kops: devolución pendiente, en la compra', 'Fecha límite leída, anillo y etiqueta de devolución.'],
-    it: ['Kops: reso da fare, sull’acquisto', 'Scadenza letta, anello ed etichetta di reso.'],
-    de: ['Kops: Rücksendung fällig, beim Kauf', 'Frist gelesen, Ring und Rücksendeetikett.'],
-  },
   'messages-favoris': {
     en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],
     es: ['Favoritos en Mensajes, para marcar', 'Envía o programa, salvo si escriben antes.'],
     it: ['Preferiti in Messaggi, da spuntare', 'Invia o programma, salvo se scrivono prima.'],
     de: ['Favoriten in Nachrichten, zum Abhaken', 'Senden oder planen, außer sie schreiben vorher.'],
+  },
+  'emails-ia-secours': {
+    en: ['Email misread? The AI helps', 'What it finds is marked “to check”.'],
+    es: ['¿Correo mal leído? La IA ayuda', 'Lo que encuentra se marca «por verificar».'],
+    it: ['Email letta male? L’IA aiuta', 'Ciò che trova è segnato «da verificare».'],
+    de: ['E-Mail falsch gelesen? Die KI hilft', 'Was sie findet, ist „zu prüfen“ markiert.'],
   },
   'retraits-numeros': {
     en: ['To pick up: only parcels with a number', 'Picked up or expired: they leave on their own.'],
@@ -311,6 +311,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Compras: las nuevas resaltadas', 'Marcadas «Nuevo» hasta que las veas.'],
     it: ['Acquisti: i nuovi in evidenza', 'Segnati «Nuovo» finché non li hai visti.'],
     de: ['Käufe: neue hervorgehoben', 'Als „Neu“ markiert, bis du sie gesehen hast.'],
+  },
+  'offres-mieux': {
+    en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
+    es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
+    it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
+    de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
+  },
+  'achats-cartes-retrait': {
+    en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],
+    es: ['Recogidas: foto grande, código, anillo', 'El tiempo restante en el anillo, junto al código.'],
+    it: ['Ritiri: foto grande, codice, anello', 'Il tempo rimasto nell’anello, accanto al codice.'],
+    de: ['Abholung: großes Foto, Code, Ring', 'Die Restzeit im Ring, neben dem Code.'],
+  },
+  'kops-retour-a-faire': {
+    en: ['Kops: return to make, on the purchase', 'Deadline read, ring and return label.'],
+    es: ['Kops: devolución pendiente, en la compra', 'Fecha límite leída, anillo y etiqueta de devolución.'],
+    it: ['Kops: reso da fare, sull’acquisto', 'Scadenza letta, anello ed etichetta di reso.'],
+    de: ['Kops: Rücksendung fällig, beim Kauf', 'Frist gelesen, Ring und Rücksendeetikett.'],
   },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
@@ -396,23 +414,29 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pulsanti pieni: angoli netti, ovunque', 'Un solo raggio, niente più capsula arrotondata.'],
     de: ['Volle Knöpfe: klare Ecken, überall', 'Ein Radius, keine runde Kapsel mehr.'],
   },
+  'publier-seul': {
+    en: ['Publish on its own, price suggested', 'Turn it on per account: VRM publishes once everything is filled.'],
+    es: ['Publicar solo, precio propuesto', 'Actívalo por cuenta: VRM publica cuando todo está completo.'],
+    it: ['Pubblica da solo, prezzo proposto', 'Attivalo per account: VRM pubblica quando tutto è compilato.'],
+    de: ['Selbst veröffentlichen, Preis vorgeschlagen', 'Pro Konto einschalten: VRM veröffentlicht, wenn alles ausgefüllt ist.'],
+  },
+  'annonce-autonome': {
+    en: ['Listing ready on its own, price suggested', 'One question if VRM is unsure. You can dictate.'],
+    es: ['Anuncio listo solo, precio propuesto', 'Una pregunta si VRM duda. Puedes dictar.'],
+    it: ['Annuncio pronto da solo, prezzo proposto', 'Una domanda se VRM ha un dubbio. Puoi dettare.'],
+    de: ['Anzeige fertig von selbst, Preis vorgeschlagen', 'Eine Frage, wenn VRM unsicher ist. Du kannst diktieren.'],
+  },
+  'annonce-complete': {
+    en: ['Your photos become a complete listing', 'Title, description, straightened photos: you approve.'],
+    es: ['Tus fotos se vuelven un anuncio completo', 'Título, descripción, fotos enderezadas: tú validas.'],
+    it: ['Le tue foto diventano un annuncio completo', 'Titolo, descrizione, foto raddrizzate: tu convalidi.'],
+    de: ['Deine Fotos werden zur fertigen Anzeige', 'Titel, Beschreibung, gerade Fotos: du bestätigst.'],
+  },
   'vente-achat-kops': {
     en: ['Link a sale to a Kops purchase', 'Your Kops purchases in “Link a purchase”, marked Kops.'],
     es: ['Vincular una venta a una compra Kops', 'Tus compras Kops en «Vincular una compra», marcadas Kops.'],
     it: ['Collega una vendita a un acquisto Kops', 'I tuoi acquisti Kops in «Collega un acquisto», segnati Kops.'],
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
-  },
-  'ia-en-ligne': {
-    en: ['Online AI, on your phone too', 'All of VRM: 25 listings a month. Unlimited, €25: no limit.'],
-    es: ['La IA en línea, también en el móvil', 'Todo VRM: 25 anuncios al mes. Ilimitado, 25 €: sin límite.'],
-    it: ['L’IA online, anche sul telefono', 'Tutto VRM: 25 annunci al mese. Illimitato, 25 €: senza limiti.'],
-    de: ['Online-KI, auch am Handy', 'VRM komplett: 25 Anzeigen pro Monat. Unbegrenzt, 25 €: ohne Limit.'],
-  },
-  'offres-finales': {
-    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
-    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
-    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
-    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
   },
   'captes-en-surbrillance': {
     en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],
@@ -425,6 +449,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Dinero: por marca y por país', 'Toca una parte para ver sus ventas.'],
     it: ['Soldi: per marca e per paese', 'Tocca una fetta per vederne le vendite.'],
     de: ['Geld: nach Marke und Land', 'Tippe ein Stück an, um seine Verkäufe zu sehen.'],
+  },
+  'ia-en-ligne': {
+    en: ['Online AI, on your phone too', 'All of VRM: 25 listings a month. Unlimited, €25: no limit.'],
+    es: ['La IA en línea, también en el móvil', 'Todo VRM: 25 anuncios al mes. Ilimitado, 25 €: sin límite.'],
+    it: ['L’IA online, anche sul telefono', 'Tutto VRM: 25 annunci al mese. Illimitato, 25 €: senza limiti.'],
+    de: ['Online-KI, auch am Handy', 'VRM komplett: 25 Anzeigen pro Monat. Unbegrenzt, 25 €: ohne Limit.'],
+  },
+  'offres-finales': {
+    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
+    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
+    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
+    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
   },
   'kops-points-relais': {
     en: ['Kops: the pickup point of each purchase', 'Arrives at shows the point, the code and all of Kops.'],
@@ -1151,6 +1187,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Empezar: quién numera', 'La elección vuelve en el paso 4.'],
     it: ['Per iniziare: chi numera', 'La scelta torna al passo 4.'],
     de: ['Loslegen: wer nummeriert', 'Die Wahl ist zurück bei Schritt 4.'],
+  },
+  'categorie-proposee': {
+    en: ['Category suggested on every site', 'Down to the subcategory; one tap to accept.'],
+    es: ['Categoría sugerida en cada sitio', 'Hasta la subcategoría; un toque para aceptar.'],
+    it: ['Categoria suggerita su ogni sito', 'Fino alla sottocategoria; un tocco per confermare.'],
+    de: ['Kategorie auf jeder Seite vorgeschlagen', 'Bis zur Unterkategorie; ein Tippen zum Übernehmen.'],
   },
   'scanner-colis': {
     en: ['Scan a parcel', 'Its item, its number and the next step, even offline.'],

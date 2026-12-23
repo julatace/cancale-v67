@@ -178,7 +178,10 @@ function Contenu({ x, c, rg, photo, aides, prix, neuf, Icon = null }) {
 // zone = plein écran pour le guichet (`enGrand`, le geste d'avant) ; la frise compacte au pied. Aucun « Copier ».
 // (14 déc.) Sans code : « code pas encore lu », SAUF un colis international (son n° S10, `numeroRetrait`, posé par l'écran) — il
 // n'a pas de code, son n° et une pièce d'identité suffisent au comptoir (« Colis international (Irlande) », Phone Cash, Taba'Vap).
-const sansCodeTexte = (x) => (x && x.numeroRetrait ? tr('retraits.v.sansCodeNumero', { n: x.numeroRetrait }) : tr('retraits.v.codePasLu'));
+// (22 déc., lot emails-ia) Le code que l'IA de secours a relevé, écrit tel quel dans l'e-mail (api/_lib/email-ia-secours.js) :
+// une PROPOSITION, dite « lu par l'IA · à vérifier », jamais le code du colis (elle ne relie rien, §5) ; sans elle, comme avant.
+export const codeIaDe = (x) => { const c = x && ((x.ia && x.ia.champs && x.ia.champs.code) || (x.t && x.t.ia && x.t.ia.champs && x.t.ia.champs.code)); return c && c.source === 'ia' && typeof c.valeur === 'string' && /^[A-Za-z0-9-]{3,14}$/.test(c.valeur) ? c.valeur : ''; };
+const sansCodeTexte = (x) => (x && x.numeroRetrait ? tr('retraits.v.sansCodeNumero', { n: x.numeroRetrait }) : codeIaDe(x) ? tr('retraits.v.codeIa', { code: codeIaDe(x) }) : tr('retraits.v.codePasLu'));
 
 function LigneColis({ x, aides, Photo, Icon, nouveaux, guichet = null, avecLimite = false, loc = 'fr-FR' }) {
   const neuf = !!(nouveaux && estNouveau(nouveaux.etat, x.cle || x.id));

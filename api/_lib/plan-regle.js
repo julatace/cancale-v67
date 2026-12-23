@@ -533,7 +533,10 @@ export function decisionEbayPlan(regle, action) {
 // Pur : la base (migration 067, `vrm_ia_prendre`) reçoit ces nombres en paramètres : la règle reste ICI.
 export const IA_GENERATIONS_PAR_CREDIT = 3;
 export const IA_SORTES = Object.freeze(['annonce', 'reponse']);
-export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 8, reponse: 4 });
+// (22 déc., coût — Julien) annonce : UNE requête (tout en JSON), une 2e seulement si un champ obligatoire manque ET qu'il la demande.
+// La descente de catégorie (sorte « categorie », hors de l'annonce en une requête : la catégorie d'un AUTRE site, cran par cran)
+// garde son propre plafond par génération : 6 crans au plus (une descente Vinted a au plus 6 crans), comptée en annonce.
+export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, reponse: 4 });
 export const IA_DEMANDES_PAR_MINUTE = 20;
 // Le plafond GLOBAL de dépense du mois, pour TOUT VRM (Tout VRM + Illimité + tout le reste) : au-delà, plus aucun appel,
 // et l'Administration le dit. Proposé : 200 €, à confirmer par Julien.

@@ -15,6 +15,7 @@ import { lazySur } from '../chargementSur.js';
 import { useLangue } from '../i18n/react.js';
 import { AdminComptes } from './AdminComptes.jsx';
 import { BlocVinted } from '../admin/BlocVinted.jsx';   // (22 déc.) « Vinted a changé ? » : en tête, propriétaire seul (la route refuse tout autre compte)
+import { BlocEmailsIa } from '../admin/BlocEmailsIa.jsx';   // (22 déc., lot emails-ia) « E-mails à mieux lire » : les gabarits de l'IA de secours
 // (7 déc., Administration lot 3) « Tout ce qui se passe » : chargé À LA DEMANDE (son propre morceau, rien au démarrage).
 const AdminActivite = lazySur(() => import('./AdminActivite.jsx'));
 // (1er déc., lot tableau-entreprise) Tout texte par tr() (cinq langues, src/i18n/langues/*/tableauEntreprise.js) ;
@@ -151,6 +152,8 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
       )}
       {/* (22 déc.) « Vinted a changé ? » EN TÊTE : « Tout est normal » ou les changements en cours (api/_lib/admin-vinted.js). */}
       <BlocVinted entetes={entetes} fetcher={fetcher}/>
+      {/* (22 déc., lot emails-ia) « E-mails à mieux lire » : ce que les règles n'ont pas su lire, le plus fréquent d'abord. */}
+      <BlocEmailsIa entetes={entetes} fetcher={fetcher}/>
       {/* (22 déc.) Pilotage et Technique et statistiques, joignables d'ici (deux rubriques voisines de Paramètres). */}
       {ouvrirReglage ? (
         <nav aria-label={tr('vig.aller')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }} data-adm-aller="">
