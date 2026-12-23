@@ -228,7 +228,7 @@ export default {
   "accueil.offres.inclus2": "Lagernummern",
   "accueil.offres.inclus3": "Echter Gewinn und URSSAF-Buchhaltung",
   "accueil.offres.inclus4": "Vinted (Leboncoin, eBay und Vestiaire: bald)",
-  "accueil.marques.bientot": "Bald",   // (22 déc.) « Marche avec » : Leboncoin, eBay et Vestiaire derrière ce mot
+  "accueil.marques.bientot": "Kommt bald",   // (22 déc.) « Marche avec » : Leboncoin, eBay et Vestiaire derrière ce mot
   "accueil.marques.label": "Funktioniert mit",
   "accueil.capture.rate": "Die Vorschau der App wurde nicht geladen.",
   "accueil.temps.badge": "Schätzung",

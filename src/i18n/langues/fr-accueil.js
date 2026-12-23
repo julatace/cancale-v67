@@ -228,7 +228,7 @@ export default {
   "accueil.offres.inclus2": "Numéros de rangement",
   "accueil.offres.inclus3": "Bénéfice réel et compta URSSAF",
   "accueil.offres.inclus4": "Vinted (Leboncoin, eBay et Vestiaire : bientôt)",
-  "accueil.marques.bientot": "Bientôt",   // (22 déc.) « Marche avec » : Leboncoin, eBay et Vestiaire derrière ce mot
+  "accueil.marques.bientot": "Arrive bientôt",   // (22 déc.) « Marche avec » : Leboncoin, eBay et Vestiaire derrière ce mot
   "accueil.marques.label": "Marche avec",
   "accueil.capture.rate": "L’aperçu de l’app ne s’est pas chargé.",
   "accueil.temps.badge": "Estimation",
