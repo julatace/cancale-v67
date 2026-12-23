@@ -230,3 +230,7 @@ Les bancs `_bt-commun` (dont `regard-revendeur-finitions`) servent l'écran nati
   sobre, rien à 0 ni pas su, `useNbNotifsNonLues`, même source que la cloche) et « Notifications · N » est en tête du Menu (2 touchers).
   A1 vert à 390 sans toucher au contrôle ; audit R2b + 3 mutations. Banc : 164 ✅ sur un tour complet ; à 1512 sombre, la sous-page
   de réglages s'est rechargée (« Chargement… ») en FIN de deux tours complets, vert rejoué seul deux fois (`CN_LARGEURS`, `CN_THEMES`).
+  Contre-épreuve (même jour) : 3 tours complets sur le code d'avant la pastille (`git archive df499fe362` + le banc actuel) et 3 après,
+  machine moins chargée : avant 164/2 ×3 (les deux A1 à 390, la pastille n'existant pas), après 166/0 ×3 ; le rechargement de 1512 sombre
+  n'est revenu dans AUCUN des six. Il n'est apparu que pendant que d'autres bancs tournaient en même temps sur la machine : pas imputable
+  à la pastille ; cause exacte non prouvée (à surveiller si le rouge revient).
