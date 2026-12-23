@@ -199,21 +199,23 @@ const TOUT = Object.fromEntries(GESTES.map((g) => [g.k, 'ok']));
 // règle de l'ancien 15 € « une plateforme » que le 20 € reprend).
 const UNE_PF = { ...VINTED_SEUL, lbcBord: 'ok' };
 // Le plan que l'app doit recevoir, et les gestes attendus, par situation (invariants : vrais au 20 ET au 21 déc.).
+// (23 déc., merge du train eBay) Les gestes se jugent sur la COPIE où les quatre plateformes sont ouvertes (plus bas) ;
+// « Bientôt » pour un client est jugé à part, sur l'arbre réel.
 const ATTENDU = {
-  gratuit: { plan: 'gratuit', gestes: BIENTOT(GRATUIT_ATT) },
-  extension: { plan: 'extension', gestes: BIENTOT(UNE_PF) },   // (22 déc. soir) 9,99 € = 19,99 € sans IA
+  gratuit: { plan: 'gratuit', gestes: GRATUIT_ATT },
+  extension: { plan: 'extension', gestes: UNE_PF },   // (22 déc. soir) 9,99 € = 19,99 € sans IA
   // (22 déc., grille 10 / 20 / 25 €) 20 € = UNE plateforme (Vinted sans choix posé), tout VRM ; 25 € = toutes.
-  pro: { plan: 'pro', gestes: BIENTOT(UNE_PF) },
-  essai: { plan: 'pro', gestes: BIENTOT(UNE_PF) },
-  essaiFini: { plan: 'gratuit', gestes: BIENTOT(GRATUIT_ATT), finAncien: true },
-  resilie: { plan: 'gratuit', gestes: BIENTOT(GRATUIT_ATT), finAncien: true },
-  resilieFin: { plan: 'pro', gestes: BIENTOT(UNE_PF) },
-  impaye: { plan: 'pro', gestes: BIENTOT(UNE_PF) },
-  impayeFin: { plan: 'gratuit', gestes: BIENTOT(GRATUIT_ATT), finAncien: true },
+  pro: { plan: 'pro', gestes: UNE_PF },
+  essai: { plan: 'pro', gestes: UNE_PF },
+  essaiFini: { plan: 'gratuit', gestes: GRATUIT_ATT, finAncien: true },
+  resilie: { plan: 'gratuit', gestes: GRATUIT_ATT, finAncien: true },
+  resilieFin: { plan: 'pro', gestes: UNE_PF },
+  impaye: { plan: 'pro', gestes: UNE_PF },
+  impayeFin: { plan: 'gratuit', gestes: GRATUIT_ATT, finAncien: true },
   ancienSolo: { plan: 'solo', gestes: null },   // règle propre (sa plateforme), jugée à part
-  pasOuvert: { plan: null, gestes: BIENTOT(TOUT) },
+  pasOuvert: { plan: null, gestes: TOUT },
   proprietaire: { plan: 'illimite', gestes: TOUT },
-  illimite: { plan: 'illimite', gestes: BIENTOT(TOUT) },
+  illimite: { plan: 'illimite', gestes: TOUT },
 };
 const categorie = (r) => (r.code === 200 && r.corps.ok === true ? (r.corps.quota ? 'quota' : 'ok') : r.code === 403 ? 'offre' : r.code === 429 ? 'plein' : r.code === 401 ? 'session' : r.code === 503 ? 'pas-su' : 'autre:' + r.code);
 
