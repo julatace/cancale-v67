@@ -88,6 +88,8 @@ import { ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from '../actionsExtension.js'
 import { plusVue, joursPlusVue, CLE_PLUS_VUE_JOURS } from '../plusVue.js';   // (22 nov., choix 27) « Plus vue depuis N j »
 import { lireRelevesEnLigne } from '../plusVueLecture.js';
 import { propositionsBaisse, noterProposees, avecJamais, CLE_BAISSE_JAMAIS, CLE_BAISSE_PROPOSEES } from '../baisseProposee.js';   // (1er déc., lot baisse-notif)
+import { regleGeneraleApp, PRIX_REF_LIGNE } from '../plancherPrix.js';   // (23 déc.) règle générale, prix de référence
+import { lireLigneVeille } from '../veilleLigne.js';
 import { REGLE_CLE as CLE_REGLE_BAISSE } from '../reglesAuto.js';
 import { BaissesProposees } from '../natif/ecrans/BaissesProposees.jsx';
 import { courbesParCompte, jourParis } from '../essoufflement.js';   // (28 nov.) « S'essouffle » : LA règle (courbes plates, gain estimé)
@@ -682,13 +684,17 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // ALLUMÉE sur un compte ⇒ rien ici, l'extension baisse déjà). Les NEUVES ouvrent leur période (`vrm_baisse_proposees`,
   // tous ses appareils) et sont données au serveur qui sonne une fois (api/_lib/baisse-notif.js). « Baisser » : SA confirmation
   // avant | après puis LA porte (l'extension, ses plafonds, le prix relu) — sinon le panneau ; « Ne plus proposer » : par identité.
+  // (23 déc.) la base de SA règle générale : le prix de référence de chaque annonce (ligne synchronisée `vrm_prix_ref`, la même
+  //    que l'extension et le serveur eBay). Pas lue ⇒ seul le prix affiché compte (l'extension revérifie au geste).
+  const [prixRefs, setPrixRefs] = React.useState(null);
+  React.useEffect(() => { let vivant = true; lireLigneVeille(PRIX_REF_LIGNE).then((d) => { if (vivant && d && d.refs) setPrixRefs(d.refs); }).catch(() => {}); return () => { vivant = false; }; }, []);
   const baisses = React.useMemo(() => {
     if (!modele || !releves) return [];
     const roles = load(CLE_ROLES_COMPTES, {}) || {};
     return propositionsBaisse(modele.articles, { joursDe: plusVueAnnonce, regles: load(CLE_REGLE_BAISSE, null), jamais: load(CLE_BAISSE_JAMAIS, {}) || {},
-      proposees: load(CLE_BAISSE_PROPOSEES, {}) || {}, comptesExclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')) });
+      proposees: load(CLE_BAISSE_PROPOSEES, {}) || {}, comptesExclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')), regleGenerale: regleGeneraleApp(), prixRefs });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modele, releves, joursPV, tic]);
+  }, [modele, releves, joursPV, tic, prixRefs]);
   React.useEffect(() => {
     const neuves = baisses.filter((p) => !p.deja);
     if (!neuves.length || !lectureUtile(lu) || !AUTH.user?.id) return;
