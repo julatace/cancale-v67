@@ -31,6 +31,8 @@ const MUTATIONS = {
   'marque-devinee': ['src/publier/autonomie.js', "  return { doute: true, propositions: [], question: 'etiquette' };", "  return { valeur: vi || lr[0] || '', sur: true, par: 'un' };"],
   'serie-notif-chacune': ['src/publier/autonomie.js', "notification: aRevoir.length ? { n: aRevoir.length, ids: aRevoir.map((x) => x.id) } : null", "notification: aRevoir.length ? aRevoir.map((x) => ({ n: 1, ids: [x.id] })) : null"],
   'prix-une-vente': ['src/publier/prixDepart.js', 'export const N_MIN = 5;', 'export const N_MIN = 1;'],
+  // (23 déc.) l'achat + 10 % remis comme plancher du prix de départ ⇒ rouge.
+  'prix-achat-plancher': ['src/publier/prixDepart.js', "  const pm = num(prixMini); if (pm != null && pm > 0) return Math.round(pm * 100) / 100;\n  return null;", "  const pm = num(prixMini); if (pm != null && pm > 0) return Math.round(pm * 100) / 100;\n  const pa = num(prixAchat); return pa != null && pa > 0 ? Math.ceil(pa * 110) / 100 : null;"],
   'prix-sous-plancher': ['src/publier/prixDepart.js', '  const auPlancher = (p) => (plancher != null && p < plancher ? arrondiHaut(plancher) : p);', '  const auPlancher = (p) => p;'],
   'prix-autre-marque': ['src/publier/prixDepart.js', '    const l = datees.filter((v) => cleMarque(v.marque || \'\') === bk);', '    const l = datees;'],
   'prix-non-datees': ['src/publier/prixDepart.js', ' && Number.isFinite(Number(v.ts)) && Number(v.ts) > 0);', ');'],

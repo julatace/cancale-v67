@@ -105,10 +105,11 @@ export function prixMemeNet({ prixVinted, modele, mini = null, achat = null, pla
   };
 }
 
-// Le plancher : `{ c, de }` déjà calculé (planchers publiés), sinon prix mini / ta règle générale (`gardePlancher`), sinon null.
-export function plancherDe({ plancher = undefined, mini = null, achat = null } = {}) {
+// Le plancher : `{ c, de }` déjà calculé (planchers publiés : prix mini, sinon SA règle générale), sinon SON prix mini, sinon
+// null. (23 déc.) Le prix d'achat n'est plus un plancher (`achat` accepté et ignoré, pour les appelants d'avant).
+export function plancherDe({ plancher = undefined, mini = null } = {}) {
   if (plancher && Number.isInteger(plancher.c) && plancher.c > 0) return { c: plancher.c, de: plancher.de || 'mini' };
-  return gardePlancher(centimesDe(mini), centimesDe(achat));
+  return gardePlancher(centimesDe(mini), null);
 }
 
 // ═══ LE CHOIX DU VENDEUR (22 déc., précision de Julien : « c'est UN CHOIX DU VENDEUR ») ═══════════════════════════

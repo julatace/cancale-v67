@@ -45,12 +45,12 @@ async function verifier(racine, { muet = false } = {}) {
     const verdict = (g) => (g.ok ? 'ok' : g.aConfirmer ? 'confirmer' : 'bloque');
     const ecarts = []; let n = 0;
     const fiche = { numero: '12' };
-    for (const seuil of [null, 10, 20, 40, 60, 'abimé']) for (const achat of [null, 30, 80]) for (const actuelC of [10000, 9000, null]) for (const prixC of [8500, 7500, 5000, 1000, 9000]) {
-      const sto = { vrm_seuil_prix: seuil, vinted_buyprice_by_num: achat == null ? {} : { 12: achat } };
+    for (const seuil of [null, 10, 20, 40, 60, 'abimé']) for (const achat of [null, { v: 1, pct: 60 }, { v: 1, pct: 95 }])   /* (23 déc.) SA règle générale (l'achat n'est plus un plancher) */ for (const actuelC of [10000, 9000, null]) for (const prixC of [8500, 7500, 5000, 1000, 9000]) {
+      const sto = { vrm_seuil_prix: seuil, vinted_buyprice_by_num: { 12: 80 }, vrm_regle_prix: achat };
       const lireS = (k) => (k in sto ? sto[k] : null);
-      const plancherExt = RA.plancherBaisse(fiche, sto.vinted_buyprice_by_num);
+      const plancherExt = RA.plancherBaisse(fiche, { prixC: actuelC, regle: achat });
       const ext = EXT.gardePrixRegle({ prixC, actuelC, plancher: plancherExt, seuil: EXT.gardeSeuil(seuil), mode: 'main' });
-      const app = GA.jugerPrixMain({ prixC, actuelC, plancher: GA.plancherGardeApp(fiche, lireS), lire: lireS });
+      const app = GA.jugerPrixMain({ prixC, actuelC, plancher: GA.plancherGardeApp(fiche, lireS, { prixC: actuelC }), lire: lireS });
       n++; if (verdict(ext) !== verdict(app)) ecarts.push({ seuil, achat, actuelC, prixC, ext: verdict(ext), app: verdict(app) });
     }
     dit(!ecarts.length, `l'app et l'extension rendent le même verdict sur ${n} cas (seuil, achat par N°, prix actuel, offre)`, ecarts.slice(0, 3));
@@ -58,11 +58,15 @@ async function verifier(racine, { muet = false } = {}) {
     const s20 = (k) => (k === 'vrm_seuil_prix' ? 20 : null);
     const g20 = GA.jugerPrixMain({ prixC: 7500, actuelC: 10000, plancher: null, lire: s20 });
     dit(g20.aConfirmer === true && g20.seuil === 20, 'seuil 20 %, 100 € → 75 € : l’app DEMANDE la confirmation (comme l’extension)', g20);
-    // Achat 80 € rangé sous le N° (plancher 88 €), offre 85 € : à confirmer des deux côtés ; le plancher n'est jamais abaissé.
-    const a80 = (k) => (k === 'vinted_buyprice_by_num' ? { 12: 80 } : null);
-    const pl = GA.plancherGardeApp({ numero: '12' }, a80);
+    // (23 déc.) Achat 80 € rangé sous le N° : plus un plancher. SA règle générale 88 % d'une annonce à 100 € ⇒ 88 € ; offre 85 € :
+    // à confirmer ; sur le PRIX DE RÉFÉRENCE (120 € vu avant) ⇒ 106 €.
+    const a80 = (k) => (k === 'vinted_buyprice_by_num' ? { 12: 80 } : k === 'vrm_regle_prix' ? { v: 1, pct: 88 } : null);
+    const a80s = (k) => (k === 'vinted_buyprice_by_num' ? { 12: 80 } : null);
+    const pl = GA.plancherGardeApp({ numero: '12' }, a80, { prixC: 10000, cle: 'vinted:5' });
+    const plR = GA.plancherGardeApp({ numero: '12' }, a80, { prixC: 10000, cle: 'vinted:5', prixRefs: { 'vinted:5': 12000 } });
+    const plA = GA.plancherGardeApp({ numero: '12' }, a80s, { prixC: 10000, cle: 'vinted:5' });
     const g85 = GA.jugerPrixMain({ prixC: 8500, actuelC: 10000, plancher: pl, lire: a80 });
-    dit(pl && pl.c === 8800 && pl.de === 'achat' && g85.aConfirmer === true && g85.raisons.includes('plancher'), 'achat 80 € sous le N° ⇒ plancher 88 € ; une offre à 85 € est à confirmer (jamais acceptée en silence)', { pl, r: g85.raisons });
+    dit(pl && pl.c === 8800 && pl.de === 'regle' && plR && plR.c === 10600 && plA === null && g85.aConfirmer === true && g85.raisons.includes('plancher'), 'SA règle 88 % ⇒ plancher 88 € (sur le prix de référence 120 € ⇒ 106 €) ; l’achat seul ⇒ aucun ; une offre à 85 € est à confirmer', { pl, plR, plA, r: g85.raisons });
     dit(GA.plancherGardeApp({ numero: '12', min: 95 }, a80).c === 9500, 'le prix mini posé passe avant l’achat (même règle que l’extension)');
     // Le filet.
     dit(GA.prixAReconfirmer({ etat: 'refuse', code: 'garde-confirmer' }, 8500) === 8500 && GA.prixAReconfirmer({ etat: 'refuse', code: 'garde-prix' }, 8500) === null

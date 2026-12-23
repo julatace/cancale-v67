@@ -69,7 +69,7 @@ async function controles(racine, bavard) {
   dit(V('8', { prixC: 8000 }).etat === 'confirmer' && V('800', { prixC: 8000 }).etat === 'refuse' && V('7,9', { prixC: 7900 }).etat === 'confirmer', '×10 / ÷10 du prix (faute de frappe) ⇒ SA confirmation');
   dit(V('35', { prixC: 8000, achatC: 4000 }).etat === 'confirmer' && V('35', { prixC: 8000, achatC: 4000, confirmeC: 3500 }).etat === 'ok', 'sous le prix d’achat ⇒ confirmation du chiffre exact, puis ok');
   dit(V('42', { prixC: 8000, achatC: 4000 }).etat === 'ok' && V('30', { prixC: 8000 }).etat === 'ok', 'entre l’achat et le prix : ok (un prix mini 60 % sous le prix n’est pas une faute)');
-  dit(AP.indiceMini(4999) === 5500 && AP.indiceMini(null) === null, 'l’indication « achat + 10 % » (55 € pour 49,99 €) ; sans achat : aucune');
+  dit(AP.indiceMini(4999) === null && AP.indiceMini(null) === null, '(23 déc.) plus aucune indication « achat + 10 % » (49,99 € ⇒ rien proposé)');
   // ── 5. La ligne « Offres » ──
   dit(AP.ligneOffres({ miniC: null }).cle === 'ap.offres.sansMini', 'sans prix mini : « rien d’automatique »');
   const lc = AP.ligneOffres({ miniC: 6000, prixC: 10000, paliers: { actif: true } });
@@ -93,12 +93,12 @@ async function controles(racine, bavard) {
     const reg = await C.offreAutoReglages();
     dit(reg && reg.mins && reg.mins['5551'] === 60, 'moteur des offres (`autoAccepterOffres` → `offreAutoReglages`) : le prix mini de la fiche (60 €)', JSON.stringify(reg && reg.mins));
     dit(reg && reg.mins && reg.mins['5552'] === 33, '… et le prix mini rangé PAR N° avant la publication (brouillon, Préparer) atteint l’annonce qui porte ce N° (33 €)');
-    const pal = reg ? C.palierContreOffre({ prix: 100, mini: reg.mins['5551'], achat: reg.achats['5551'], nArticles: 1, offre: 30, joues: [], reglages: reg.paliers }) : null;
+    const pal = reg ? C.palierContreOffre({ prix: 100, mini: reg.mins['5551'], achat: null /* (23 déc.) plus de prix d'achat dans les réglages des moteurs */, nArticles: 1, offre: 30, joues: [], reglages: reg.paliers }) : null;
     dit(pal && pal.prix >= 60, 'contre-offre du fond (`palierContreOffre`, la MÊME valeur `reg.mins`) : jamais sous 60 €', JSON.stringify(pal));
     if (typeof C.agDecisionOffre === 'function') {
-      const ag = C.agDecisionOffre({ agent: C.agReglage({ actif: true }), offre: 30, prix: 100, mini: reg.mins['5551'], achat: reg.achats['5551'], paliers: reg.paliers, palier: C.palierContreOffre, joues: [], note: 'ok', enVente: true, gardeOk: true });
+      const ag = C.agDecisionOffre({ agent: C.agReglage({ actif: true }), offre: 30, prix: 100, mini: reg.mins['5551'], achat: null /* (23 déc.) plus de prix d'achat dans les réglages des moteurs */, paliers: reg.paliers, palier: C.palierContreOffre, joues: [], note: 'ok', enVente: true, gardeOk: true });
       dit(ag && ag.geste === 'contre' && Number(ag.prix) >= 60, 'Agent VRM (`agDecisionOffre`, `reg.mins`) : n’accepte pas 30 €, ne contre-offre jamais sous 60 €', JSON.stringify(ag));
-      const ag2 = C.agDecisionOffre({ agent: C.agReglage({ actif: true }), offre: 65, prix: 100, mini: reg.mins['5551'], achat: reg.achats['5551'], paliers: reg.paliers, palier: C.palierContreOffre, joues: [], note: 'ok', enVente: true, gardeOk: true });
+      const ag2 = C.agDecisionOffre({ agent: C.agReglage({ actif: true }), offre: 65, prix: 100, mini: reg.mins['5551'], achat: null /* (23 déc.) plus de prix d'achat dans les réglages des moteurs */, paliers: reg.paliers, palier: C.palierContreOffre, joues: [], note: 'ok', enVente: true, gardeOk: true });
       dit(ag2 && ag2.geste === 'accepter', 'Agent VRM : une offre AU-DESSUS du prix mini (65 €) est acceptée (son moteur allumé)', JSON.stringify(ag2));
     }
     const pf = await C.plancherFavori('5551');

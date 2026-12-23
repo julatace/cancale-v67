@@ -90,7 +90,7 @@ const projette = (r, sel) => {
 const planchers = (parNum, plus = {}) => ({ v: 1, at: T0 - 3600000, parNum, ...plus });
 const remettreBase = (pl) => {
   lignes = [{ owner: J, id: 'ebay_tokens', data: { refresh_token: 'rt-de-J', saved_at: 1 } },
-    { owner: J, id: 'main', data: { vrm_planchers_ebay: pl || planchers({ 41: [8000, null], 42: [null, 5000] }) } }];
+    { owner: J, id: 'main', data: { vrm_planchers_ebay: pl || planchers({ 41: [8000, null], 42: [5500, 5000] }) } }];   // (23 déc.) 42 : son prix mini 55 € (l'achat seul ne fait plus de plancher)
 };
 
 // ── le faux eBay ──
