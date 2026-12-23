@@ -50,7 +50,7 @@ import {
   factureReelle, datePaiement, paiementsDeFacture, moisParis, remboursementDe, commissionNette,
   RAISONS_ANNULATION, DELAI_DUE_JOURS, RE_MOIS,
 } from './partenaires-regle.js';
-import { REGLAGES_AFFILIATION, baseHorsTaxes } from './affiliation-reglages.js';
+import { REGLAGES_AFFILIATION, baseHorsTaxes, dansLaDuree } from './affiliation-reglages.js';
 
 export const POURCENT_PARRAIN = REGLAGES_AFFILIATION.pourcentParrain;   // (23 déc.) le réglage unique : api/_lib/affiliation-reglages.js
 export const REMISE_FILLEUL_POURCENT = 10;
@@ -82,6 +82,7 @@ export function decisionGain({ facture, parrainage, existantes = [], signaux = [
   const paye = datePaiement(facture);
   const inscrit = Date.parse(parrainage.inscrit || '');
   if (!Number.isFinite(inscrit) || paye < inscrit) return { rien: 'avant-rattachement' };
+  if (!dansLaDuree(paye, inscrit)) return { rien: 'duree' };   // (23 déc.) à vie par défaut (AFFILIATION_DUREE_MOIS)
   if (existantes.some((g) => g && g.facture === facture.id)) return { rien: 'deja' };
   const base = baseHorsTaxes(facture);   // (23 déc.) le payé HORS TAXES, après réductions
   const montant = gainDeFacture(base);

@@ -27,9 +27,35 @@ export const REGLAGES_AFFILIATION = Object.freeze({
   // '1' sur Vercel — Julien la pose seulement quand Connect est activé sur son compte Stripe. L'interrupteur de
   // l'Administration reste le geste de tous les jours ; il faut les DEUX.
   variableVirementsAuto: 'AFFILIATION_VIREMENTS_AUTO',
+  // (23 déc., validé par Julien) Les PALIERS du créateur : 20 % de base, 25 % à partir de 50 abonnés actifs venus par
+  // lui, 30 % à partir de 200. « Actifs » = filleuls distincts qui ont payé le mois PRÉCÉDENT (lu dans le registre) :
+  // un palier franchi s'applique donc au mois SUIVANT, jamais rétroactivement (chaque commission garde SON taux).
+  // Le parrainage d'un utilisateur reste à 20 % : la base (049) borne son gain à 20 % d'une facture.
+  paliersCreateur: Object.freeze([Object.freeze({ actifs: 50, pourcent: 25 }), Object.freeze({ actifs: 200, pourcent: 30 })]),
+  // Durée de la commission : null = À VIE tant que le client paie (« à chaque paiement »). Un nombre N ⇒ seules les
+  // factures payées dans les N mois après le rattachement rapportent.
+  dureeMois: null,
   // Les UTM ne sont rangés qu'à l'inscription : un compte de plus de 7 jours ne se voit plus attribuer de source.
   utmJoursApresInscription: 7,
 });
+
+export const AFFILIATION_DUREE_MOIS = REGLAGES_AFFILIATION.dureeMois;
+
+// Le taux d'une facture de créateur : le plus haut entre le taux du lien (ou le taux commun) et le palier atteint le mois
+// précédent. `commun` null = programme fermé ⇒ null (jamais un taux inventé). `actifs` null = pas su ⇒ null (le webhook
+// répond 503 et Stripe rejoue : jamais un palier oublié).
+export function tauxCreateur({ lien = null, commun = null, actifs = 0, paliers = REGLAGES_AFFILIATION.paliersCreateur } = {}) {
+  const ok = (t) => Number.isInteger(t) && t >= 1 && t <= 50;
+  if (!ok(commun)) return null;
+  if (actifs == null || !Number.isInteger(Number(actifs)) || Number(actifs) < 0) return null;
+  let t = ok(Number(lien)) ? Number(lien) : commun;
+  for (const p of paliers) if (Number(actifs) >= p.actifs && p.pourcent > t) t = p.pourcent;
+  return t;
+}
+// Le mois (AAAA-MM) qui précède un mois AAAA-MM.
+export const moisPrecedent = (ym) => { const m = /^(\d{4})-(\d{2})$/.exec(String(ym || '')); if (!m) return ''; const y = Number(m[1]), mo = Number(m[2]); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`; };
+// La durée : une facture payée après N mois de rattachement ne rapporte plus (null = à vie).
+export const dansLaDuree = (payeMs, inscritMs, dureeMois = AFFILIATION_DUREE_MOIS) => (dureeMois == null ? true : Number.isFinite(payeMs) && Number.isFinite(inscritMs) && payeMs <= inscritMs + dureeMois * 30.4375 * 86400000);
 
 // L'interrupteur maître des virements automatiques (lu à chaque passage, jamais mis en cache).
 export const virementsAutoPermis = (env = (typeof process !== 'undefined' ? process.env : {})) => String((env || {})[REGLAGES_AFFILIATION.variableVirementsAuto] || '') === '1';

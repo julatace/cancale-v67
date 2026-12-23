@@ -55,7 +55,7 @@
 // programme est FERMÉ (aucun rattachement, aucune commission). La commission rangée garde le montant du
 // jour du paiement : changer le réglage ne réécrit jamais le passé. (Décision du 15 nov. : 3 € ; Julien
 // la confirme en la posant.)
-import { REGLAGES_AFFILIATION, baseHorsTaxes } from './affiliation-reglages.js';
+import { REGLAGES_AFFILIATION, baseHorsTaxes, dansLaDuree } from './affiliation-reglages.js';
 export { baseHorsTaxes };
 export const RECOMPENSE_MAX = 10000;
 export const CLE_RECOMPENSE = 'partenaire_recompense';
@@ -195,6 +195,7 @@ export function decisionCommission({ facture, rattachement, partenaire, existant
   const paye = datePaiement(facture);
   const inscrit = Date.parse(rattachement.inscrit || '');
   if (!Number.isFinite(inscrit) || paye < inscrit) return { rien: 'avant-rattachement' };
+  if (!dansLaDuree(paye, inscrit)) return { rien: 'duree' };   // (23 déc.) à vie par défaut (AFFILIATION_DUREE_MOIS)
   if (existantes.some((c) => c && c.facture === facture.id)) return { rien: 'deja' };
   const mois = moisParis(paye);
   if (existantes.some((c) => c && c.mois === mois && !c.annulee_le)) return { rien: 'mois-deja' };

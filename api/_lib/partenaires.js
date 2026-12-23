@@ -31,10 +31,11 @@ import { stripeApi, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { emailCanon, verdictVinted, FILLEUL_MAX_JOURS, clientDe, memeCarte } from './parrainage.js';
 import { COUPON_FILLEUL } from './parrainage-regle.js';
+import { tauxCreateur, moisPrecedent } from './affiliation-reglages.js';   // (23 déc.) taux par lien et paliers
 import {
   codePartenaire, decisionCommission, factureReelle, paiementsDeFacture, annulationDeLEvenement, remboursementDe,
   chiffresPartenaire, csvPartenaire, RE_MOIS, DELAI_DUE_JOURS, recompenseDe, CLE_RECOMPENSE,
-  pourcentageDe, CLE_POURCENTAGE, POURCENTAGE_DECIDE, POURCENTAGE_MAX, typePartenaire,
+  pourcentageDe, CLE_POURCENTAGE, POURCENTAGE_DECIDE, POURCENTAGE_MAX, typePartenaire, moisParis, datePaiement,
 } from './partenaires-regle.js';
 import {
   suiviPartenaire, rentabilitePartenaire, statsSources, csvSuivi, etatAcces, ajouterMois, moisAccesDe, seuilDe, versementAutoAllume,
@@ -297,7 +298,21 @@ export async function commissionFacturePayee(owner, facture, maintenant = Date.n
   if (!an.ok && !an.absent) return { ok: false };
   // (16 nov.) TOUS les signaux reçus avant (remboursements partiels compris) : la commission
   // naît annulée (toute la facture rendue, litige) ou réduite au prorata.
-  const d = decisionCommission({ facture: fac, rattachement, partenaire: lp.p, existantes: ex.lignes, signaux: an.ok ? an.lignes : [], pourcentage: rec.pourcentage });
+  // (23 déc.) Le taux : celui du LIEN (Administration) ou le taux commun, relevé par le PALIER atteint le mois précédent
+  // (filleuls distincts payants ce mois-là, lus dans le registre). Pas su ⇒ rien, Stripe rejoue.
+  let taux = rec.pourcentage;
+  if (typePartenaire(lp.p) !== 'interne' && rec.pourcentage != null) {
+    const prec = moisPrecedent(moisParis(datePaiement(facture)));
+    const act = await lireT(`partenaire_commissions?partenaire=eq.${enc(rattachement.partenaire)}&mois=eq.${enc(prec)}&annulee_le=is.null&select=filleul&limit=10000`);
+    if (!act.ok) return { ok: false };
+    // Le taux du lien (072) : colonne absente ⇒ le taux commun ; lecture ratée ⇒ rien, Stripe rejoue.
+    const tl = await lireT(`partenaires?id=eq.${enc(rattachement.partenaire)}&select=pourcentage&limit=1`);
+    if (!tl.ok && !tl.absent) return { ok: false };
+    const lien = tl.ok && tl.lignes[0] ? tl.lignes[0].pourcentage : null;
+    taux = tauxCreateur({ lien, commun: rec.pourcentage, actifs: new Set(act.lignes.map((x) => String(x.filleul))).size });
+    if (taux == null) return { ok: false };
+  }
+  const d = decisionCommission({ facture: fac, rattachement, partenaire: lp.p, existantes: ex.lignes, signaux: an.ok ? an.lignes : [], pourcentage: taux });
   if (!d.creer) return { ok: true, rien: d.rien };
   // (22 déc.) PAS SOI-MÊME, revérifié au paiement (même compte, même e-mail, même carte) : la commission est rangée
   // ANNULÉE avec la raison « soi-même » (le partenaire et Julien la voient), jamais due. Pas su ⇒ rien, Stripe rejoue.
