@@ -24,7 +24,10 @@
 //    P9 043 pas passée : le webhook acquitte, rien ne casse ; l'écran dit « pas installé ».
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
-const PX = require('./_prix-offres.cjs');   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
+const PX = require('./_prix-offres.cjs');
+// (23 déc.) La commission attendue : 15 % (le taux de ce banc) du prix de l'offre, au centime INFÉRIEUR (`commissionDe`) —
+// 20,00 € donnait 300 ; 19,99 € (train 6) donne 299. Jamais un nombre écrit en dur qui suppose un prix.
+const C1 = Math.floor(PX.PRO.centimes * 15 / 100);   // (20 déc.) les prix des offres, lus de la source unique (api/_lib/plan-offres.js)
 const path = require('path'), fs = require('fs'), crypto = require('crypto'), os = require('os');
 const { spawnSync } = require('child_process');
 const { fauxPostgrest } = require('./_faux-postgrest.cjs');
@@ -271,12 +274,12 @@ const facture = (client, o = {}) => {
     dit(essai.code === 200 && commissions().length === 0, "la facture à 0 € de l'essai : rien");
     const f1 = facture('cus_cl1', { id: 'in_cl1oct' });
     const w1 = await webhook('invoice.paid', f1);
-    dit(w1.code === 200 && commissions().length === 1 && commissions()[0].montant_centimes === 300, `un paiement réel (Solo ${PX.PRO.virgule} €) : une commission de 300 centimes`, JSON.stringify(w1.corps));
+    dit(w1.code === 200 && commissions().length === 1 && commissions()[0].montant_centimes === C1, `un paiement réel (Solo ${PX.PRO.virgule} €) : une commission de ${C1} centimes`, JSON.stringify(w1.corps));
     dit(commissions()[0].partenaire === LEO.id && commissions()[0].filleul === CL[0] && commissions()[0].payment_intent === 'pi_cl1oct', 'rangée chez Leo, avec le paiement (pour un remboursement)');
     await webhook('invoice.paid', f1); await webhook('invoice.paid', f1);
     dit(commissions().length === 1, 'le même webhook rejoué deux fois : toujours une seule');
     const pro = await webhook('invoice.paid', facture('cus_cl2', { id: 'in_cl2oct', montant: PX.PRO.centimes }));
-    dit(pro.code === 200 && commissions((c) => c.facture === 'in_cl2oct')[0].montant_centimes === 300, `un client Pro (${PX.PRO.virgule} €) : 300 aussi`);
+    dit(pro.code === 200 && commissions((c) => c.facture === 'in_cl2oct')[0].montant_centimes === C1, `un client Pro (${PX.PRO.virgule} €) : ${C1} aussi`);
     const autre = nouveauCompte(201); abonne(autre, 'cus_x201');
     await webhook('invoice.paid', facture('cus_x201', { id: 'in_x201' }));
     dit(!commissions((c) => c.facture === 'in_x201').length, 'un client venu sans code : rien');
@@ -309,11 +312,11 @@ const facture = (client, o = {}) => {
     const p = l.partenaires.find((x) => x.code === 'LEO');
     const c = p.chiffres;
     dit(c.inscrits === 24 && c.payantsActifs === 23, '24 inscrits (dont un qui n’a pas encore payé), 23 clients payants', `${c.inscrits} · ${c.payantsActifs}`);
-    dit(c.prochainVersement && c.prochainVersement.centimes === 6900 && c.prochainVersement.clients === 23, '« 23 clients payants · 69,00 € à lui verser pour <mois> »', JSON.stringify(c.prochainVersement));
+    dit(c.prochainVersement && c.prochainVersement.centimes === 23 * C1 && c.prochainVersement.clients === 23, '« 23 clients payants · 69,00 € à lui verser pour <mois> »', JSON.stringify(c.prochainVersement));
     const txt = JSON.stringify(l);
     dit(!CL.some((id) => txt.includes(id)) && !txt.includes('client1@exemple.test'), 'la liste de Julien ne porte aucun identifiant ni e-mail de client');
     const mois = c.prochainVersement.mois;
-    const v = await admin({ action: 'verse', id: p.id, mois, centimes: 6900, le: iso(NOW).slice(0, 10) });
+    const v = await admin({ action: 'verse', id: p.id, mois, centimes: 23 * C1, le: iso(NOW).slice(0, 10) });
     dit(v.code === 200 && db.t.partenaire_versements.length === 1, '« Versé » noté sur SON clic (date, montant)');
     dit(!stripe.some((x) => /transfers|payouts|accounts/.test(x.chemin)), "VRM n'a fait partir AUCUN argent (ni virement, ni Stripe Connect)");
     const apres = (await liste()).partenaires.find((x) => x.code === 'LEO').chiffres;
@@ -321,7 +324,7 @@ const facture = (client, o = {}) => {
     dit((await admin({ action: 'verse', id: p.id, mois, centimes: 0, le: iso(NOW).slice(0, 10) })).code === 400, 'un versement à 0 : refusé');
     dit((await admin({ action: 'verse', id: p.id, mois, centimes: 100, le: iso(NOW + 9 * J).slice(0, 10) })).code === 400, 'un versement daté dans le futur : refusé');
     const csv = await appel({ mode: 'partenaires', headers: session(JULIEN), query: { csv: p.id } });
-    dit(csv.code === 200 && /text\/csv/.test(csv.entetes['content-type'] || '') && /;Client 1;3,00;due;/.test(csv.texte || ''), "l'export CSV : clients anonymes, « 3,00 », « due »", (csv.texte || '').split('\r\n')[1]);
+    dit(csv.code === 200 && /text\/csv/.test(csv.entetes['content-type'] || '') && new RegExp(';Client 1;' + PX.virgule(C1) + ';due;').test(csv.texte || ''), "l'export CSV : clients anonymes, « 3,00 », « due »", (csv.texte || '').split('\r\n')[1]);
     dit(!CL.some((id) => (csv.texte || '').includes(id)), "le CSV ne porte aucun identifiant de client");
     dit((await appel({ mode: 'partenaires', headers: session(CL[0]), query: { csv: p.id } })).code === 403, "un client ne télécharge pas l'export (403)");
   });
@@ -343,7 +346,7 @@ const facture = (client, o = {}) => {
     dit(t && t.annulee_raison === 'remboursement', 'remboursé AVANT que la facture payée arrive : la commission naît annulée', JSON.stringify(t || null));
     const l = (await liste()).partenaires.find((x) => x.code === 'LEO').chiffres;
     const m = l.mois.find((x) => x.nAnnulees > 0);
-    dit(m && m.nAnnulees === 4 && m.dueCentimes === 6000 && m.resteCentimes === -900, 'après versement de 69,00 €, 3 annulées (+ 1 née annulée) ⇒ « trop versé : 9,00 € à reprendre » (dit)', JSON.stringify(m && { n: m.nAnnulees, d: m.dueCentimes, r: m.resteCentimes }));
+    dit(m && m.nAnnulees === 4 && m.dueCentimes === 20 * C1 && m.resteCentimes === -3 * C1, 'après versement de 69,00 €, 3 annulées (+ 1 née annulée) ⇒ « trop versé : 9,00 € à reprendre » (dit)', JSON.stringify(m && { n: m.nAnnulees, d: m.dueCentimes, r: m.resteCentimes }));
   });
 
   await essaie('P5 client résilié', async () => {
@@ -396,7 +399,7 @@ const facture = (client, o = {}) => {
     const fDec = await webhook('invoice.paid', facture('cus_cl1', { id: 'in_cl1nov', le: moisSuivant(LE_OCT) }));
     dit(fDec.code === 200 && commissions((c) => c.facture === 'in_cl1nov').length === 1, 'en pause : un client déjà venu qui paie compte toujours (« à vie »)');
     const l = (await liste()).partenaires.find((x) => x.code === 'LEO');
-    dit(l.pause && l.chiffres.totaux.attenteCentimes >= 300, 'la nouvelle commission est « en attente » (moins de 14 jours)');
+    dit(l.pause && l.chiffres.totaux.attenteCentimes >= C1, 'la nouvelle commission est « en attente » (moins de 14 jours)');
     await admin({ action: 'pause', id: LEO.id, pause: false });
     dit(!db.t.partenaires.find((x) => x.id === LEO.id).pause_le, '« Reprendre » rouvre le code');
   });
@@ -424,7 +427,7 @@ const facture = (client, o = {}) => {
     dit(mo && mo.nReduites === 1, 'la page de Julien dit « 1 réduite »', JSON.stringify(mo && { n: mo.nReduites }));
     const csv = await appel({ mode: 'partenaires', headers: session(JULIEN), query: { csv: LEO.id } });
     // la commission au prorata de ce qui reste payé (arrondi inférieur), sur la facture au prix Solo de la source.
-    const partiel = PX.virgule(Math.floor(300 * (PX.PRO.centimes - 600) / PX.PRO.centimes));
+    const partiel = PX.virgule(Math.floor(C1 * (PX.PRO.centimes - 600) / PX.PRO.centimes));
     dit(new RegExp(`;${partiel};(due|attente);remboursement partiel 6,00`).test(csv.texte || ''), `le CSV : 3 € × (${PX.PRO.virgule} − 6,00) / ${PX.PRO.virgule} = ${partiel} € et « remboursement partiel 6,00 »`, ((csv.texte || '').split('\r\n').find((l) => /partiel/.test(l)) || '').slice(0, 140));
     // Le reste rendu : toute la facture ⇒ annulée.
     await webhook('charge.refunded', { id: 'ch_p401', object: 'charge', amount_refunded: PX.PRO.centimes, payment_intent: 'pi_p401' });
