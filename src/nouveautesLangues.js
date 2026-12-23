@@ -246,6 +246,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Souk e V-Tools letti come Kops', 'Account, acquisti e messaggi, con l’offerta da 20 €.'],
     de: ['Souk und V-Tools wie Kops gelesen', 'Konten, Käufe und Nachrichten, mit dem 20-€-Angebot.'],
   },
+  'photos-en-vrac': {
+    en: ['Bulk photos: VRM sorts by item', 'A hundred photos at once, you confirm, all goes out.'],
+    es: ['Fotos a granel: VRM ordena por artículo', 'Cien fotos de golpe, validas, todo sale.'],
+    it: ['Foto alla rinfusa: VRM ordina per articolo', 'Cento foto insieme, confermi, parte tutto.'],
+    de: ['Fotos durcheinander: VRM sortiert nach Artikel', 'Hundert Fotos auf einmal, du bestätigst, alles geht raus.'],
+  },
   'publier-en-serie': {
     en: ['Bulk listing, clean background', 'Your photos become ready items, for free.'],
     es: ['Publicar en serie, fondo limpio', 'Tus fotos se vuelven artículos listos, gratis.'],

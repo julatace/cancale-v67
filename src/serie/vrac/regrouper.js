@@ -161,7 +161,12 @@ function finir(g, photos) {
 // ── SES GESTES (1 à 2 touchers chacun ; chaque geste sur un groupe vaut SON accord sur ce groupe) ──
 const touche = (g) => ({ ...g, ok: true });
 export function deplacerPhoto(groupes, photo, versCle, photos = null) {
-  const de = groupes.find((g) => g.photos.includes(photo)); if (!de || de.cle === versCle) return groupes;
+  const de = groupes.find((g) => g.photos.includes(photo));
+  if (!de) {   // une photo mise de côté (intercalaire, retirée) remise dans un article : SON geste
+    if (versCle === '+') return [...groupes, touche({ cle: 'g' + Date.now().toString(36) + photo, photos: [photo], raisons: [] })].map((g) => finir(g, photos));
+    return groupes.map((g) => (g.cle === versCle ? finir(touche({ ...g, photos: [...g.photos, photo] }), photos) : g));
+  }
+  if (de.cle === versCle) return groupes;
   let nouveau = null;
   const l = groupes.map((g) => {
     if (g === de) return touche({ ...g, photos: g.photos.filter((x) => x !== photo) });

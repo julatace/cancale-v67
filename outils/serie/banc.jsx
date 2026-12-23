@@ -120,11 +120,24 @@ const M = {
 // Le banc fait « passer » le temps de la file : la tâche N prise par l'extension (en cours), ou la plage d'une tâche passée.
 window.__fileMaj = (f) => { file = { v: 1, jobs: f(JSON.parse(JSON.stringify(file.jobs))) }; };
 window.__ouvrir = () => window.dispatchEvent(new Event('banc-ouvrir'));
+// (23 déc., photos-en-vrac) `?juge=1` : l'IA qui lit les images SIMULÉE — chaque verdict est une requête TENUE jusqu'à
+// `__relacherJuge()` ; la réponse vient de `__jugeReponse(avant, apres)` (le banc connaît la vérité de SON jeu inventé).
+window.__jugeAppels = 0; window.__jugeTenu = false;
+if (P.get('juge') === '1') {
+  M.jugeVrac = async () => ({ async trancher() { window.__jugeAppels++; window.__jugeTenu = true; await new Promise((ok) => { window.__relacherJuge = ok; }); window.__jugeTenu = false; return window.__jugeReponse ? window.__jugeReponse() : null; }, fermer() {} });
+}
+// (23 déc.) Des photos choisies au « + » : `__monterFichiers([{ nom, b64, lastModified }])` remonte la feuille avec elles.
+window.__monterFichiers = (l) => { const fs = l.map((x) => { const b = Uint8Array.from(atob(x.b64), (c) => c.charCodeAt(0)); return new File([b], x.nom, { type: 'image/jpeg', lastModified: x.lastModified }); }); window.dispatchEvent(new CustomEvent('banc-fichiers', { detail: fs })); };
+// (23 déc.) Une lecture TENUE : tant que `__tenirLecture` est vrai, le début de chaque fichier (l'EXIF) n'arrive pas.
+const abOrig = Blob.prototype.arrayBuffer;
+Blob.prototype.arrayBuffer = async function () { while (window.__tenirLecture) { window.__lectureTenue = true; await new Promise((ok) => setTimeout(ok, 30)); } window.__lectureTenue = false; return abOrig.call(this); };
 function Page() {
   const [o, setO] = React.useState(true);
+  const [fs, setFs] = React.useState({ n: 0, l: null });
   React.useEffect(() => { const f = () => setO(true); window.addEventListener('banc-ouvrir', f); return () => window.removeEventListener('banc-ouvrir', f); }, []);
+  React.useEffect(() => { const f = (e) => { setFs((x) => ({ n: x.n + 1, l: e.detail })); setO(true); }; window.addEventListener('banc-fichiers', f); return () => window.removeEventListener('banc-fichiers', f); }, []);
   return (<div className="n-coque" data-n-coque="" style={{ minHeight: '100dvh', background: 'var(--n-fond)' }}>
-    <Serie M={M} ouverte={o} onFermer={() => setO(false)}/>
+    <Serie key={fs.n} M={M} ouverte={o} fichiers={fs.l} onFermer={() => setO(false)}/>
   </div>);
 }
 createRoot(document.getElementById('r')).render(<Page/>);
