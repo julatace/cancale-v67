@@ -95,3 +95,97 @@ coûte une décision de palette et casse l'article unique.
 ## 5. Gestes de Julien
 - Choisir A, B ou C (ou demander un mélange) avant toute refonte.
 - Dire si eBay s'ouvre aux clients et quand (aujourd'hui « Bientôt »).
+
+## 6. Option D « comme Boursorama » — VALIDÉE par Julien (23 déc., 15 h 30 : « Vas-y, c'est incroyable »)
+
+Idée de Julien (15 h 24) : « comme sur Boursorama, mais avec les onglets : un onglet Ma journée, Vinted, eBay, Stock,
+Argent ; Argent avec les statistiques des 2 ; et dans Vinted et eBay, quand on clique dessus, on a annonces, achats,
+ventes, […] remplacé par les onglets » ; « pour revenir […] une petite flèche en haut à gauche ». Elle REMPLACE la règle §3
+« Onglets de site » du 19 déc. Maquettes HTML aux jetons de VRM (données factices, hors dépôt).
+
+- **Niveau 1** (barre du bas / colonne) : Ma journée · Vinted · eBay · Stock · Argent ; seuls les sites PROUVÉS (`sitesUtilises`).
+- **Espace d'un site** : toucher Vinted ou eBay remplace la barre par celle du site ; ‹ en haut à gauche (glisser du bord
+  iPhone, retour Android et navigateur) ramène au niveau 1 ; retour sur le dernier onglet ouvert ; poussée latérale courte
+  (mouvement réduit ⇒ fondu). Nom + pastille du site, filet de 2 px de sa couleur : repère, jamais aplat ; à côté du nom,
+  la pastille de l'AUTRE site (cible de l'animation, place à elle).
+  - Vinted : Annonces · Ventes · Achats · Messages · Favoris et offres ; « Plus » : Comptes, Réglages Vinted.
+  - eBay : Annonces · Commandes · Messages · Offres · Retours et litiges ; « Plus » : Performances, Réglages eBay.
+  - Chaque onglet = l'écran commun FILTRÉ sur le site (aucune copie de liste), segments en tête.
+- **Stock** (articles · emplacements et N° · photos) et **Argent** (vue d'ensemble · bénéfice · déclarations · factures,
+  filtre par site) restent tous sites réunis.
+- **Messages** : onglet dans chaque espace ; le rond en haut à droite est RETIRÉ dès qu'un onglet Messages est visible
+  dans la barre en cours (décision de Julien) ; il reste ailleurs.
+- **Modifier la barre** (appui long, Paramètres) : 3 à 5 onglets par barre, glisser-déposer, « Rétablir par défaut »,
+  nuage par compte VRM, séparé téléphone / ordinateur ; un onglet retiré reste dans « Plus », la recherche, les liens profonds.
+- **Relié ou pas** : pastilles de site sur chaque annonce (pleine en ligne, creuse absente, pointillée en cours), lien par
+  IDENTITÉ seulement (§5) ; filtre « Seulement sur Vinted / sur eBay / Sur les deux ».
+- **Publier aussi sur l'autre site** : le formulaire de double publication de l'agent `addeec12ab3f27e81` prérempli ; la
+  vignette suit un arc vers la pastille de l'autre site dans l'en-tête (FLIP transform/opacity, 600–900 ms, interruptible,
+  mouvement réduit ⇒ fondu) ; « en cours » puis pleine seulement RELUE en ligne ; échec ⇒ la vignette revient, motif dit.
+- **Réglages par site** (Julien : « toutes les fonctionnalités d'eBay dans eBay […] l'agent IA seulement sur les messages
+  eBay et pas sur Vinted ») : « Réglages Vinted » et « Réglages eBay » dans le « Plus » de chaque espace regroupent
+  automatismes, agent IA / réponses suggérées (interrupteur PAR SITE), notifications, comptes. Un réglage n'existe qu'à un
+  endroit ; Paramètres garde le général (compte VRM, langue, apparence, abonnement, parrainage) + un lien par site. Clés et
+  défauts GARDÉS tels quels ; un réglage global devenu par site garde sa valeur actuelle sur chaque site. D'abord
+  l'inventaire (clé, lecteur) — `src/parametres/categories.js` en est le point de départ (eBay : 'ebay', 'ebay-compte-ebay',
+  'ebay-automatismes', 'ebay-vente', 'ebay-recherches', 'ebay-etiquettes').
+
+### Tous les cas de figure — comportement attendu (un banc par ligne au code)
+
+| cas | comportement | écran |
+|---|---|---|
+| 1 compte Vinted | pas de filtre de compte | espace Vinted |
+| 5 comptes Vinted | filtre « Comptes ▾ » en tête ; agir = le compte de la ligne (garde de l'onglet inchangée) | espace Vinted, Comptes dans Plus |
+| Vinted + eBay | les deux sites au niveau 1 ; pastilles sur chaque article | partout |
+| eBay seul | Ma journée · eBay · Stock · Argent ; aucune mention de l'extension | niveau 1 |
+| aucun site relié | Ma journée · Stock · Argent + carte « Relier un site » ; aucun onglet vide | niveau 1 |
+| compte ajouté / retiré | la barre se recalcule ; la personnalisation est gardée | niveau 1 |
+| eBay fermé aux clients | hors barre ; « Arrive bientôt » dans Réglages → Plateformes ; propriétaire : ouvert | Réglages |
+| plusieurs pays eBay | filtre compte/pays ; autre devise écartée des totaux et dite | espace eBay, Argent |
+| Gratuit / 9,99 € | barres identiques ; AUCUN total (vendu du mois, vendu aujourd'hui, bénéfice) dans le DOM : à la place la carte « Tes chiffres du mois · dès 19,99 € » ; portes décidées par le serveur | Ma journée, en-tête des onglets, Argent |
+| 19,99 / 24,99 / créateur / ancien abonné | totaux visibles ; abonnés d'avant jamais bridés | idem |
+| en ligne sur un seul site | une pastille pleine, l'autre creuse ; « Publier aussi sur … » | Annonces |
+| sur les deux | deux pastilles pleines | Annonces, Stock |
+| vendu sur l'un, en ligne sur l'autre | règle du 9 déc. : eBay quantité 0, Vinted masqué, Leboncoin en pause ; jamais supprimé seul | ligne + « Retirée partout » |
+| vendu sur les deux | alerte en tête de Ma journée, annulation guidée | Ma journée |
+| prix différents | chaque site son prix ; la fiche montre les deux | fiche |
+| photos/titre changés d'un côté | rien recopié seul ; la fiche le dit | fiche |
+| republication Vinted | nouvel identifiant : lien et N° suivent par identité (`repriseNumero`) | — |
+| supprimée d'un côté | pastille creuse ; un seul état (corrigé le 23 déc.) | fiche |
+| brouillon / en vérification / masquée | segments d'Annonces ; masquée = présente, pas « en ligne » | Annonces |
+| lot | une annonce, plusieurs N°, jamais divisé | fiche |
+| même modèle, plusieurs tailles | aucun lien par ressemblance | — |
+| article sans N° | sans plaque ; aucune invitation à écrire un N° | Stock |
+| en stock jamais publié | Stock, deux pastilles creuses, « Publier » | Stock |
+| extension pas connectée | Vinted en file, pastille « en attente » ; eBay part quand même | animation |
+| captcha / pause Vinted | la file s'arrête, dit une fois | Comptes |
+| refus d'eBay | la vignette revient, champ fautif dit | formulaire |
+| échec d'un seul côté | l'autre reste publié ; la ligne dit ce qui manque | Annonces |
+| double clic / retour pendant l'envoi | idempotence (pairId/N°, UUID du brouillon, SKU `VRM-{n°}`) | — |
+| réseau coupé | rien dit « publié » ; reprise au retour | — |
+| quota du plan | geste éteint + raison du serveur | — |
+| lien profond / notification vers un onglet hors barre | ouvre l'espace sur cet onglet quand même | — |
+| retour Android / navigateur / glisser iPhone | espace ⇒ niveau 1 | — |
+| rotation, iPad, 1280–2560 px | colonne à deux niveaux dès 1024 ; 3 volets dès 1280 | ordinateur |
+| allemand long, très grande police | 2 lignes au plus sous l'icône ; au-delà icônes seules + nom accessible | barres |
+| lecteur d'écran | barres en `tablist` ; ‹ nommé « Retour à Ma journée » | — |
+| « pas su » | « — », jamais 0 ; pastille grise | partout |
+| 2 000 annonces | rendu fenêtré actuel, filtre de site sans recalcul lourd | Annonces |
+| hors ligne | dernière copie, gestes éteints + raison | — |
+| agent IA eBay seul | aucune suggestion côté Vinted | Messages |
+
+### À trancher par Julien (ma recommandation)
+1. Personnalisation commune ou séparée téléphone / ordinateur — **séparée**.
+2. « Créer une annonce » — **disque « + » au niveau 1 et bas de colonne** ; dans un espace, prérempli sur ce site.
+3. Messages au niveau 1 (tous sites) — **pas par défaut**, ajoutable.
+4. Leboncoin et Vestiaire une fois ouverts — **un espace chacun**, mêmes règles.
+5. Couleur eBay — **bleu-gris doux #8FA8D6** (ni ambre = geste, ni bleu vif interdit).
+
+### Plan de construction (2 à 3 sessions, une branche neuve depuis `main`)
+1. Inventaire des réglages par site (clé, lecteur, défaut) + banc « aucune clé perdue ».
+2. Coque à deux niveaux (barre + colonne), ‹, glisser, `popstate`, mémoire du dernier onglet, carte des liens profonds
+   (notifications, widget, `?tab=`), règle du rond Messages ; ligne §3 de CLAUDE.md remplacée.
+3. Espaces Vinted / eBay sur les écrans communs filtrés ; pastilles + filtre ; Réglages par site.
+4. Modifier la barre (nuage) ; « Publier aussi sur… » + animation ; cartes d'annonce iPhone de l'agent design
+   `aa145dcfecdb11bf6` (ne pas les redessiner).
+5. Un banc par ligne du tableau ci-dessus, rouge sur `main`, vert après.
