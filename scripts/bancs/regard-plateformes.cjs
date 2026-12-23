@@ -60,6 +60,7 @@ function baseKops() {
 }
 
 async function cas(nom, f) {
+  if (process.env.CAS && !new RegExp(process.env.CAS).test(nom)) return;   // `CAS=^(S|R15)` : une partie seulement
   try { await f(); } catch (e) { rouges++; console.log(`  ❌ ${nom} : ${String(e.message || e).slice(0, 300)}`); }
 }
 
