@@ -1307,6 +1307,36 @@
     ag6_on_1: { fr: '1 allumée', en: '1 on', es: '1 activada', it: '1 attiva', de: '1 an' },
     ag6_on_n: { fr: '{n} allumées', en: '{n} on', es: '{n} activadas', it: '{n} attive', de: '{n} an' },
     ag6_off: { fr: 'Tout est éteint', en: 'All off', es: 'Todo apagado', it: 'Tutto spento', de: 'Alles aus' },
+    // 23 déc. (ext-design, Julien : « que visuellement on comprenne tout ») — LES CARTES D'AUTOMATISATION : les MÊMES mots que
+    //    l'écran Automatisations de l'app (src/i18n/langues/<l>/automatismesClairs.js : ac.a.<cle>.t / .court, ac.g.ailleurs,
+    //    acc.regler, acc.faitJour), recopiés tels quels ; un nom, une phrase, un état vivant, « Régler ».
+    ag6_ailleurs: { fr: 'Vendu ailleurs', en: 'Sold elsewhere', es: 'Vendido en otro sitio', it: 'Venduto altrove', de: 'Woanders verkauft' },
+    acx_t_favoris: { fr: 'Messages auto aux favoris', en: 'Auto messages to favourites', es: 'Mensajes automáticos a favoritos', it: 'Messaggi automatici ai preferiti', de: 'Automatische Nachrichten an Favoriten' },
+    acx_c_favoris: { fr: 'Un message à chaque nouveau favori', en: 'A message for each new favourite', es: 'Un mensaje por cada nuevo favorito', it: 'Un messaggio per ogni nuovo preferito', de: 'Eine Nachricht für jeden neuen Favoriten' },
+    acx_t_lot: { fr: 'Offre groupée aux favoris', en: 'Bundle offer to favourites', es: 'Oferta agrupada a favoritos', it: 'Offerta di gruppo ai preferiti', de: 'Bündelangebot an Favoriten' },
+    acx_c_lot: { fr: 'Un lot à qui aime plusieurs articles', en: 'A bundle for people who like several items', es: 'Un lote a quien le gustan varios artículos', it: 'Un lotto a chi ama più articoli', de: 'Ein Bündel für alle, die mehrere Artikel mögen' },
+    acx_t_offres: { fr: 'Accepter les offres', en: 'Accept offers', es: 'Aceptar ofertas', it: 'Accettare le offerte', de: 'Angebote annehmen' },
+    acx_c_offres: { fr: 'Offre ≥ prix mini : acceptée', en: 'Offer ≥ minimum price: accepted', es: 'Oferta ≥ precio mínimo: aceptada', it: 'Offerta ≥ prezzo minimo: accettata', de: 'Angebot ≥ Mindestpreis: angenommen' },
+    acx_t_paliers: { fr: 'Négocier par paliers', en: 'Negotiate in steps', es: 'Negociar por tramos', it: 'Negoziare a scaglioni', de: 'In Stufen verhandeln' },
+    acx_c_paliers: { fr: 'Contre-offres par étapes', en: 'Counter-offers in steps', es: 'Contraofertas por etapas', it: 'Controfferte a tappe', de: 'Gegenangebote in Stufen' },
+    acx_t_relance: { fr: 'Relancer les offres ratées', en: 'Follow up on missed offers', es: 'Recordar ofertas perdidas', it: 'Sollecitare le offerte perse', de: 'Verpasste Angebote nachfassen' },
+    acx_c_relance: { fr: 'Une contre-offre aux offres refusées', en: 'A counter-offer to declined offers', es: 'Una contraoferta a las ofertas rechazadas', it: 'Una controfferta alle offerte rifiutate', de: 'Ein Gegenangebot auf abgelehnte Angebote' },
+    acx_t_baisse: { fr: 'Baisser le prix par règle', en: 'Lower the price by rule', es: 'Bajar el precio por regla', it: 'Ribassare il prezzo per regola', de: 'Preis per Regel senken' },
+    acx_c_baisse: { fr: '−5, −10 ou −15 % sans vente', en: '−5, −10 or −15% without a sale', es: '−5, −10 o −15 % sin venta', it: '−5, −10 o −15 % senza vendita', de: '−5, −10 oder −15 % ohne Verkauf' },
+    acx_t_bordereau: { fr: 'Bordereau tout seul', en: 'Label on its own', es: 'Etiqueta sola', it: 'Etichetta da sola', de: 'Versandetikett automatisch' },
+    acx_c_bordereau: { fr: 'Le bordereau prêt dès la vente', en: 'The label ready as soon as it sells', es: 'La etiqueta lista al vender', it: 'L’etichetta pronta alla vendita', de: 'Das Etikett bereit beim Verkauf' },
+    acx_t_msgVente: { fr: 'Message après la vente', en: 'Message after the sale', es: 'Mensaje tras la venta', it: 'Messaggio dopo la vendita', de: 'Nachricht nach dem Verkauf' },
+    acx_c_msgVente: { fr: 'Un merci à l’acheteur', en: 'A thank-you to the buyer', es: 'Un gracias al comprador', it: 'Un grazie all’acquirente', de: 'Ein Dankeschön an den Käufer' },
+    acx_t_msgEvaluation: { fr: 'Demander une évaluation', en: 'Ask for a review', es: 'Pedir una valoración', it: 'Chiedere una valutazione', de: 'Um eine Bewertung bitten' },
+    acx_c_msgEvaluation: { fr: 'Un petit mot après la livraison', en: 'A short note after delivery', es: 'Una nota tras la entrega', it: 'Due parole dopo la consegna', de: 'Ein kurzer Gruß nach der Lieferung' },
+    acx_t_eval5: { fr: 'Évaluer l’acheteur', en: 'Review the buyer', es: 'Valorar al comprador', it: 'Valutare l’acquirente', de: 'Käufer bewerten' },
+    acx_c_eval5: { fr: '5 étoiles quand tout s’est bien passé', en: '5 stars when all went well', es: '5 estrellas si todo fue bien', it: '5 stelle quando è andato tutto bene', de: '5 Sterne, wenn alles gut lief' },
+    acx_regler: { fr: 'Régler', en: 'Adjust', es: 'Ajustar', it: 'Regola', de: 'Einstellen' },
+    acx_fait_jour: { fr: 'Fait aujourd’hui : {n}', en: 'Done today: {n}', es: 'Hecho hoy: {n}', it: 'Fatto oggi: {n}', de: 'Heute erledigt: {n}' },
+    acx_on: { fr: 'Allumé', en: 'On', es: 'Activado', it: 'Attivo', de: 'An' },
+    acx_off: { fr: 'Éteint', en: 'Off', es: 'Apagado', it: 'Spento', de: 'Aus' },
+    acx_pause_precieux: { fr: 'En pause : compte précieux', en: 'Paused: precious account', es: 'En pausa: cuenta valiosa', it: 'In pausa: account prezioso', de: 'Pausiert: wertvolles Konto' },
+    acx_toujours: { fr: 'Toujours', en: 'Always', es: 'Siempre', it: 'Sempre', de: 'Immer' },
     par6_compte: { fr: 'Ce compte', en: 'This account', es: 'Esta cuenta', it: 'Questo account', de: 'Dieses Konto' },
     par6_extension: { fr: "L'extension", en: 'The extension', es: 'La extensión', it: "L'estensione", de: 'Die Erweiterung' },
     par6_affichage: { fr: 'Affichage', en: 'Display', es: 'Visualización', it: 'Visualizzazione', de: 'Anzeige' },
@@ -3774,11 +3804,79 @@
     background-image: radial-gradient(circle at 3px 50%, currentColor 0 3px, transparent 3.6px) !important; background-repeat: no-repeat !important; }
   /* ══ fin v4 ══ */
   `;
+  // ══ 23 déc. (ext-design, Julien : « améliore le design de l'extension, de beaux boutons, en accord avec VRM ») ═══════════════
+  //  LES TOUCHES DE COULEUR ET LE MOUVEMENT DE L'APP (src/natif/touches-couleur.css, src/natif/mouvement-v5.css), posés APRÈS
+  //  les couleurs de l'app, dans chaque racine. Trois teintes OKLCH de même clarté, chacune UN sens, JAMAIS en aplat (un point,
+  //  une diode, un chiffre) :  sauge #9ED7B5 (clair #29734E) = fait / gagné · glacier #9BD1E1 (clair #1D6E82) = bouge seul ·
+  //  sable #DAC593 (clair #6E6418) = geste à faire. Pas d'orange, pas de violet ; le rouge reste au doublon de N°. Le plein
+  //  reste blanc. Mouvement : jamais linéaire, 160–260 ms, sortie ≈ 70 %, transform seulement, rien sous prefers-reduced-motion.
+  //  Seulement le dessin : aucun texte, aucune fonction, aucune garde. `scripts/audit-ext-touches.cjs` le juge.
+  const TOUCHES_SOMBRE = '--t-sauge:#9ED7B5;--t-glacier:#9BD1E1;--t-sable:#DAC593;--t-fond:16%;';
+  const TOUCHES_CLAIR = '--t-sauge:#29734E;--t-glacier:#1D6E82;--t-sable:#6E6418;--t-fond:12%;';
+  const STATUTS_TOUCHE = { sauge: ['finalisee', 'fait', 'envoye', 'ok', 'deja', 'relancee'], glacier: ['en_route', 'cours', 'attente', 'depose'], sable: ['a_expedier', 'nouveau', 'offre', 'a_relancer'] };
+  const selStatuts = (l) => l.map((k) => `:is(.et6, .et5, .st5)[data-statut="${k}"]`).join(', ');
+  const CSS_TOUCHES = `
+  :host, :host .carte[data-grand], .vu-racine.vu-racine.vu-racine { ${TOUCHES_SOMBRE}
+    --m-sortie: cubic-bezier(.23, 1, .32, 1); --m-tiroir: cubic-bezier(.32, .72, 0, 1); --m-appui: 160ms; --m-entree: 220ms; --m-sortie-d: 160ms;
+    --vu-e-appui: 160ms cubic-bezier(.23, 1, .32, 1); --vu-e-retour: 200ms cubic-bezier(.23, 1, .32, 1); }
+  @media (prefers-color-scheme: light) { :host([data-theme="auto"]), :host([data-theme="auto"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine:not([data-theme="sombre"]) { ${TOUCHES_CLAIR} } }
+  :host([data-theme="sombre"]), :host([data-theme="sombre"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="sombre"] { ${TOUCHES_SOMBRE} }
+  :host([data-theme="clair"]), :host([data-theme="clair"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="clair"] { ${TOUCHES_CLAIR} }
+  /* Les étiquettes d'état : la DIODE prend la teinte de son sens, le mot reste à l'encre ou au gris. */
+  :is(.et6, .et5, .st5) { --t-d: currentColor; }
+  ${selStatuts(STATUTS_TOUCHE.sauge)} { --t-d: var(--t-sauge); }
+  ${selStatuts(STATUTS_TOUCHE.glacier)} { --t-d: var(--t-glacier); }
+  ${selStatuts(STATUTS_TOUCHE.sable)}, :is(.et6, .et5, .st5)[data-ton="ambre"] { --t-d: var(--t-sable); }
+  .carte[data-grand].carte.carte :is(.et6, .et5, .st5):is(.et6, .et5, .st5), .et6.et6.et6.et6, .et5.et5.et5.et5, .st5.st5.st5.st5 { background-image: radial-gradient(circle at 3px 50%, var(--t-d) 0 3px, transparent 3.6px) !important; }
+  /* La fenêtre du logo : le point d'état (prêt = sauge, un geste = sable). */
+  .vu-racine .point.ok { background: var(--t-sauge); }
+  .vu-racine .point.geste { background: var(--t-sable); }
+  /* ── LES CARTES D'AUTOMATISATION (une carte par automatisation, comme l'app) ── */
+  .carte[data-grand].carte .au8-l { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; background: transparent; }
+  .carte[data-grand].carte .au6-li.au8 { position: relative; display: block; padding: 0; border: 0; border-radius: 22px; background: var(--n-carte); }
+  .carte[data-grand].carte .au8 .au6-i.au8-b { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; min-height: 0; padding: 16px 16px 12px; border: 0; border-radius: 22px; background: transparent; box-shadow: none; text-align: left; }
+  .carte[data-grand].carte .au8 .au8-b .mil { display: flex; flex-direction: column; gap: 3px; padding-right: 64px; min-width: 0; }
+  .carte[data-grand].carte .au8 .au8-b .ti { font: 600 15px/20px var(--vu-police); color: var(--n-encre); letter-spacing: -.01em; }
+  .carte[data-grand].carte .au8 .au8-b .me, .carte[data-grand].carte .au8 .au8-b .me.me { display: block !important; max-width: none; white-space: normal; overflow: visible; font: 400 13px/18px var(--vu-police); color: var(--n-encre-2); }
+  .carte[data-grand].carte .au8 > .sw7, .carte[data-grand].carte .au8 > .au6-v { position: absolute; top: 12px; right: 14px; margin: 0; }
+  .carte[data-grand].carte .au8 > .au6-v { top: 16px; }
+  .carte[data-grand].carte .au8 .au8-e { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding-top: 10px; border-top: .5px solid var(--n-trait); }
+  .carte[data-grand].carte .au8 .au8-et { --t-d: var(--n-encre-3); padding-left: 14px; font: 600 13px/18px var(--vu-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums;
+    background: radial-gradient(circle at 4px 50%, var(--t-d) 0 4px, transparent 4.6px) no-repeat; }
+  .carte[data-grand].carte .au8 .au8-et[data-etat="on"] { --t-d: var(--t-glacier); color: var(--n-encre); }
+  .carte[data-grand].carte .au8 .au8-et[data-etat="pause"] { --t-d: var(--t-sable); color: var(--n-encre); }
+  .carte[data-grand].carte .au8 .au8-et[data-etat="pas-su"] { padding-left: 0; background: none; }
+  .carte[data-grand].carte .au8 .au8-r { display: inline-flex; align-items: center; gap: 6px; font: 600 14px/18px var(--vu-police); color: var(--n-encre); white-space: nowrap; }
+  .carte[data-grand].carte .au8 .au8-r i { font-style: normal; font-size: 18px; line-height: 1; color: var(--n-encre-3); }
+  .carte[data-grand].carte .au8 .au6-i.au8-b[aria-selected="true"] { background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--n-encre) 38%, transparent); }
+  .carte[data-grand].carte .au8 .au6-i.au8-b:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  /* ── LE MOUVEMENT (les cinq règles de l'app) ── */
+  @media (prefers-reduced-motion: no-preference) {
+    .vu-btn, .carte[data-grand].carte :is(.rg5, .nav6, .par6-r, .au8-b, .sw7, .filtre5, .pu6, .fl-puce, .vu-seg button) {
+      transition: transform var(--m-appui) var(--m-sortie), background-color var(--m-appui) var(--m-sortie), box-shadow var(--m-appui) var(--m-sortie), opacity var(--m-appui) var(--m-sortie); }
+    .vu-btn:active:not(:disabled), .carte[data-grand].carte :is(.nav6, .filtre5, .pu6, .fl-puce, .vu-seg button):active:not(:disabled) { transform: scale(.97); }
+    .carte[data-grand].carte :is(.rg5, .par6-r, .au8-b):active:not(:disabled) { transform: scale(.985); }
+    .carte[data-grand].carte .sw7::after { transition: transform 220ms var(--m-sortie), background-color 220ms var(--m-sortie) !important; }
+    @keyframes vrm-m-nait { from { transform: translate3d(0, -4px, 0) scale(.97); } to { transform: none; } }
+    @keyframes vrm-m-monte { from { transform: translate3d(0, 8px, 0); } to { transform: none; } }
+    .carte[data-grand].carte .conf5 { transform-origin: 50% 0; animation: vrm-m-nait var(--m-entree) var(--m-sortie) both; }
+    .carte[data-grand].carte .au8-l > .au8 { animation: vrm-m-monte 240ms var(--m-sortie) both; }
+    .carte[data-grand].carte .au8-l > .au8:nth-child(2) { animation-delay: 18ms; } .carte[data-grand].carte .au8-l > .au8:nth-child(3) { animation-delay: 36ms; }
+    .carte[data-grand].carte .au8-l > .au8:nth-child(4) { animation-delay: 54ms; } .carte[data-grand].carte .au8-l > .au8:nth-child(n+5) { animation-delay: 72ms; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vu-btn, .carte[data-grand].carte :is(.rg5, .nav6, .par6-r, .au8-b, .sw7, .filtre5, .pu6, .fl-puce, .vu-seg button, .conf5, .au8) { transition: none !important; animation: none !important; transform: none !important; }
+    .carte[data-grand].carte .sw7::after { transition: none !important; }
+  }
+  `;
   function couleursApp(racine) {
     try {
       if (!racine || (racine.querySelector && racine.querySelector('style[data-vrm-couleurs-app]'))) return;
       const st = document.createElement('style'); st.setAttribute('data-vrm-couleurs-app', ''); st.textContent = CSS_COULEURS_APP;
       racine.appendChild(st);
+      // 23 déc. (ext-design) : les touches de couleur et le mouvement de l'app, juste après (elles gagnent sur les couleurs).
+      const tt = document.createElement('style'); tt.setAttribute('data-vrm-touches', ''); tt.textContent = CSS_TOUCHES;
+      racine.appendChild(tt);
     } catch (_) {}
   }
   // La même feuille pour un élément de PAGE (bandeaux et messages brefs de lbc.js, vc-depot.js,
@@ -4137,7 +4235,7 @@
   .vrm-ile .vrm-ile-t0 { display: block; margin: 0; font-size: 12.5px; line-height: 16px; font-weight: 400; color: rgb(255 255 255 / .58); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vrm-ile .vrm-ile-t1 { display: block; margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -.01em; color: #fff; overflow-wrap: anywhere; }
   .vrm-ile .vrm-ile-d { flex: none; margin: 0 0 0 4px; font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .vrm-ile .vrm-ile-d[data-ton="vert"] { color: #5BD68F; }
+  .vrm-ile .vrm-ile-d[data-ton="vert"] { color: #9ED7B5; }   /* 23 déc. : la sauge de l'app (fait / gagné) */
   .vrm-ile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) {
     .vrm-ile, .vrm-ile[data-phase="ouvert"] { width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2); border-radius: var(--r); animation: vrm-ile-fondu .2s linear both; transition: opacity .2s linear; transform: none !important; }
@@ -4304,5 +4402,5 @@
   }
   // </aide-extension-donnees>
   const aideExt = () => { const t = AIDE_EXT.textes[LANGUE] || AIDE_EXT.textes.fr; return { delai: AIDE_EXT.delai, discord: AIDE_EXT.discord, t, entrees: AIDE_EXT.questions.map((id) => ({ id, q: t[id + '.q'] || '', r: t[id + '.r'] || '' })), chercher: aideChercher }; };
-  globalThis.VRM_UI = Object.freeze({ aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  globalThis.VRM_UI = Object.freeze({ aideExt, telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, CSS_TOUCHES, STATUTS_TOUCHE, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();

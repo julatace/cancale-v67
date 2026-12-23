@@ -7254,11 +7254,13 @@ function vrmVerifVisible(sel) {
   //    automatisation d'avant garde SA clé, SA valeur et SA confirmation ; seul son rangement change. Une rangée = UN interrupteur.
   const AUTO_GROUPES6 = {
     favoris: ['favoris', 'lot', 'favfiltres'],
-    offres: ['agent', 'offres', 'paliers', 'relance', 'reponses'],
+    offres: ['offres', 'paliers', 'relance', 'agent', 'reponses'],
     baisse: ['baisse', 'cycle', 'brouillons', 'sauvegarde', 'dressing'],
-    apresvente: ['av-bordereau', 'av-msgVente', 'av-msgFinalise', 'av-msgRelais', 'av-msgEvaluation', 'av-eval5', 'stockauto', 'retirer'],
+    // 23 déc. (ext-design) : « Vendu ailleurs », son groupe, comme l'app (src/automatisations/regle.js GROUPES).
+    ailleurs: ['retirer'],
+    apresvente: ['av-bordereau', 'av-msgVente', 'av-msgEvaluation', 'av-eval5', 'av-msgFinalise', 'av-msgRelais', 'stockauto'],
   };
-  const AUTO_GROUPES_ORDRE6 = ['favoris', 'offres', 'baisse', 'apresvente'];
+  const AUTO_GROUPES_ORDRE6 = ['favoris', 'offres', 'baisse', 'ailleurs', 'apresvente'];
   let autoGroupe = 'favoris';
   const autoGroupesDe6 = (items) => AUTO_GROUPES_ORDRE6.filter((g) => items.some((x) => AUTO_GROUPES6[g].includes(x.id)));
   // L'interrupteur d'une rangée : il porte l'attribut de l'ANCIEN bouton (`data-rf-auto`, `data-ra-bascule`, `data-bm-bascule`),
@@ -7269,6 +7271,22 @@ function vrmVerifVisible(sel) {
     const on = x.on === true;
     const attr = x.id === 'favoris' ? 'data-rf-auto' : ['offres', 'paliers', 'baisse'].includes(x.id) ? `data-ra-bascule="${x.id}"` : `data-bm-bascule="${esc(x.bm || (BM_SECTIONS_DE[x.id] || [])[0] || '')}"`;
     return `<button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(TU(x.titre))}" data-auto-sw="${x.id}" ${attr}></button>`;
+  }
+  // 23 déc. (ext-design) L'état vivant d'une carte d'automatisation, lu dans ce que le panneau a DÉJÀ (aucune lecture de plus) :
+  //    `k` (data-etat : on · off · pas-su · pause) et la phrase. Favoris allumés : « Fait aujourd'hui : N » du bilan du pilote
+  //    (le même que le détail) ; un compte précieux met en pause ce qu'il bloque ; « Retirer partout » est toujours actif.
+  function autoEtat8(x) {
+    if (x.on == null) return { k: 'pas-su', t: '—' };
+    if (x.id === 'retirer') return { k: 'on', t: TU('acx_toujours') };
+    if (x.on !== true) return { k: 'off', t: TU('acx_off') };
+    if (['favoris', 'offres', 'paliers', 'cycle'].includes(x.id) && listes && listes.automatisations && listes.automatisations.bleam && bmVal('precieux').actif === true) return { k: 'pause', t: TU('acx_pause_precieux') };
+    if (x.id === 'favoris') {
+      let c = null;
+      try { bilanAutoFavHtml(); const uid = listes && listes.compte && listes.compte.id; c = pfBilan && uid ? pfBilan[String(uid)] : null; } catch (_) { c = null; }
+      let auj = ''; try { auj = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (_) { auj = new Date().toISOString().slice(0, 10); }
+      if (c && c.j === auj && Number(c.envoyes) > 0) return { k: 'on', t: TU('acx_on') + ' · ' + TU('acx_fait_jour', { n: Number(c.envoyes) }) };
+    }
+    return { k: 'on', t: TU('acx_on') };
   }
   let raBrouillon = {}, raConfirme = null, raEtat = null, raEnVol = false;   // 5.410 : réglages écrits depuis le panneau
   const apercuPaliers6 = (pcts) => { const p = 100, f = 85, out = [p]; for (const pct of (pcts || []).slice().sort((a, b) => a - b)) { let v = Math.round(p - (p - f) * pct / 100); if (v < f) v = f; if (v < p && v < out[out.length - 1]) out.push(v); } return out; };
@@ -7819,22 +7837,26 @@ function vrmVerifVisible(sel) {
   //    Vestiaire : la baisse par règle et « retirée partout ».
   function autoItems6(au) {
     const f = au.favoris, o = au.offres, fa = f && f.auto, pa = au.paliers, ba = au.baisse;
+    // 23 déc. (ext-design) : les noms et la phrase de l'app (acx_*, recopiés d'automatismesClairs.js) et SON ordre ; chaque
+    //    automatisation garde SA clé, SA valeur, SON interrupteur et SA confirmation (seuls le mot et le rang changent).
+    const AV_APP = { bordereau: 1, msgVente: 1, msgEvaluation: 1, eval5: 1 };
+    const avOrdre = ['bordereau', 'msgVente', 'msgEvaluation', 'eval5'].concat(BM_SECTIONS_DE.apresvente.filter((x) => !AV_APP[x]));
     const items = [
-      // 5.421 : l'Agent VRM en tête (éteint par défaut), puis SES réponses rapides et la relance des offres ratées.
-      { id: 'agent', titre: 'bm_agent', sous: 'bm_agent_sous', on: bmOnItem('agent') },
-      { id: 'favoris', titre: 'au_favoris', sous: 'au6_favoris_sous', on: fa ? fa.actif : null },
-      { id: 'reponses', titre: 'bm_reponses', sous: 'bm_reponses_sous', on: au.reponsesRapides ? Object.keys(au.reponsesRapides.modeles || {}).length > 0 : null },
-      { id: 'relance', titre: 'bm_relance', sous: 'bm_relance_sous', on: bmOnItem('relance') },
+      { id: 'favoris', titre: 'acx_t_favoris', sous: 'acx_c_favoris', on: fa ? fa.actif : null },
       // 5.438 : le lot proposé seul aux favoris, les brouillons préparés seuls (éteints par défaut).
-      { id: 'lot', titre: 'bm_lot', sous: 'bm_lot_sous', on: bmOnItem('lot') },
+      { id: 'lot', titre: 'acx_t_lot', sous: 'acx_c_lot', on: bmOnItem('lot') },
+      { id: 'offres', titre: 'acx_t_offres', sous: 'acx_c_offres', on: o ? o.actif : null },
+      { id: 'paliers', titre: 'acx_t_paliers', sous: 'acx_c_paliers', on: pa ? pa.actif : null },
+      { id: 'relance', titre: 'acx_t_relance', sous: 'acx_c_relance', on: bmOnItem('relance') },
+      // 5.421 : l'Agent VRM (éteint par défaut) et SES réponses rapides.
+      { id: 'agent', titre: 'bm_agent', sous: 'bm_agent_sous', on: bmOnItem('agent') },
+      { id: 'reponses', titre: 'bm_reponses', sous: 'bm_reponses_sous', on: au.reponsesRapides ? Object.keys(au.reponsesRapides.modeles || {}).length > 0 : null },
+      { id: 'baisse', titre: 'acx_t_baisse', sous: 'acx_c_baisse', on: ba ? ba.actif : null },
       { id: 'brouillons', titre: 'bm_brouillons', sous: 'bm_brouillons_sous', on: bmOnItem('brouillons') },
-      { id: 'offres', titre: 'au_offres', sous: 'au6_offres_sous', on: o ? o.actif : null },
-      { id: 'paliers', titre: 'au_paliers', sous: 'au6_paliers_sous', on: pa ? pa.actif : null },
-      { id: 'baisse', titre: 'au_baisse', sous: 'au6_baisse_sous', on: ba ? ba.actif : null },
       // 5.410.4 : la suite « comme Bleam » (Vinted seulement, par compte). 12 déc. : l'après-vente = UNE rangée par message
       //    (chacun son interrupteur, comme avant chacun sa section).
       ...BM_ITEMS.filter((id) => id !== 'apresvente').map((id) => ({ id, titre: 'bm_' + id, sous: 'bm_' + id + '_sous', on: bmOnItem(id) })),
-      ...BM_SECTIONS_DE.apresvente.map((sec) => ({ id: 'av-' + sec, titre: BM_TITRE[sec], sous: '', on: au.bleam ? bmVal(sec).actif === true : null, bm: sec })),
+      ...avOrdre.map((sec) => ({ id: 'av-' + sec, titre: AV_APP[sec] ? 'acx_t_' + sec : BM_TITRE[sec], sous: AV_APP[sec] ? 'acx_c_' + sec : '', on: au.bleam ? bmVal(sec).actif === true : null, bm: sec })),
       // 5.426 : une paire vendue est retirée partout (Vinted toujours allumé ⇒ « Activé »).
       { id: 'retirer', titre: 'rp_titre', sous: 'rp_sous', on: listes && listes.retraits ? true : null },
     ];
@@ -7852,7 +7874,7 @@ function vrmVerifVisible(sel) {
     }
     const au = listes && listes.automatisations;
     const items = au ? autoItems6(au) : [];
-    const groupes = au ? autoGroupesDe6(items) : (e && e.plateforme !== 'vinted' ? ['baisse', 'apresvente'] : AUTO_GROUPES_ORDRE6);
+    const groupes = au ? autoGroupesDe6(items) : (e && e.plateforme !== 'vinted' ? ['baisse', 'ailleurs'] : AUTO_GROUPES_ORDRE6);
     const resume = (g) => {
       const l = items.filter((x) => AUTO_GROUPES6[g].includes(x.id) && x.on != null);
       if (!l.length) return '—';
@@ -7900,7 +7922,10 @@ function vrmVerifVisible(sel) {
     items.splice(0, items.length, ...tous.filter((x) => AUTO_GROUPES6[autoGroupe].includes(x.id)));
     if (!items.some((x) => x.id === autoChoisie)) autoChoisie = items[0] ? items[0].id : 'favoris';
     // Une rangée = un nom + UN interrupteur (enregistré tout de suite ; allumer demande toujours « Oui, allumer »).
-    const gauche = `<ul class="au6-l" role="listbox" aria-label="${esc(TU('ag6_' + autoGroupe))}">${items.map((x) => `<li class="au6-li" data-auto-rangee="${x.id}"><button type="button" class="au6-i" role="option" data-auto-choix="${x.id}" aria-selected="${autoChoisie === x.id}"><span class="mil"><span class="ti">${esc(TU(x.titre))}</span>${x.sous ? `<span class="me">${esc(TU(x.sous))}</span>` : ''}</span></button>${autoSwitch6(x)}</li>`).join('')}</ul>`;
+    // 23 déc. (ext-design, Julien : « que visuellement on comprenne tout ») — UNE CARTE PAR AUTOMATISATION, comme l'app : le nom, UNE
+    //    phrase, l'interrupteur (le même bouton, le même chemin d'écriture, la même confirmation), puis l'état VIVANT (allumé · fait
+    //    aujourd'hui, en pause et pourquoi, éteint ; pas lu ⇒ « — ») et « Régler › » (toute la carte ouvre le détail). Rien de deviné.
+    const gauche = `<ul class="au6-l au8-l" role="listbox" aria-label="${esc(TU('ag6_' + autoGroupe))}">${items.map((x) => { const e = autoEtat8(x); return `<li class="au6-li au8" data-auto-rangee="${x.id}" data-auto-etat="${e.k}"><button type="button" class="au6-i au8-b" role="option" data-auto-choix="${x.id}" aria-selected="${autoChoisie === x.id}"><span class="mil"><span class="ti">${esc(TU(x.titre))}</span>${x.sous ? `<span class="me">${esc(TU(x.sous))}</span>` : ''}</span><span class="au8-e"><span class="au8-et" data-etat="${e.k}">${esc(e.t)}</span><span class="au8-r">${esc(TU('acx_regler'))}<i aria-hidden="true">›</i></span></span></button>${autoSwitch6(x)}</li>`; }).join('')}</ul>`;
     const ligne = (k, v, note) => `<div class="rg6"><span><b>${esc(TU(k))}</b>${note ? `<small>${esc(TU(note))}</small>` : ''}</span><span class="v6">${v == null || v === '' ? '—' : esc(v)}</span></div>`;
     const section = (k, corps) => `<section class="sec6"><h3>${esc(TU(k))}</h3>${corps}</section>`;
     let droite = '';
