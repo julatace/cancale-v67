@@ -5,20 +5,25 @@ require('./_porte-banc.cjs');
 //  Récit : docs/passation/2026-12-19-onglets-sites.md. Règle : src/sitesUtilises.js + src/ongletsChoix.js `regleOngletsSites`.
 //  (Le nom « onglets-sites » est déjà celui du banc de la rangée de filtres par site, 14 déc.)
 //
-//  Base INVENTÉE (`design-passe.cjs`), garde réseau. Pour CHAQUE profil, 390 sombre (tactile) ET 1512 sombre, avec la barre posée de
-//  Julien (« Aujourd'hui · Annonces · Ventes · Vinted ») :
-//    S1  la barre du bas (390) : TOUJOURS Aujourd'hui · Annonces · Ventes · Achats · Argent, sans « Plus » (audit de design §1.4 :
-//        un site n'y entre jamais, Argent y reste — même eBay relié, même avec la barre posée « … · Vinted ») ;
-//    S2  la colonne (1512) : la même tête ; le groupe « Sites » (tuile de logo) SEULEMENT pour plusieurs sites, avec CES sites ;
-//    S3  le Menu (« Plus ») : le groupe « Sites » seulement pour plusieurs sites ; « Modifier la barre » n'offre aucun site ;
-//    S4  (plusieurs sites) l'onglet Vinted : la page v3 (tuiles, groupe Comptes), le « +59 à confirmer » publié par Annonces,
-//        aucune liste d'articles recopiée (aucune image), chaque cible ≥ 44 px ;
+//  ⚠️ 23 déc. : la règle du 19 déc. (« un site n'entre JAMAIS dans la barre ») est REMPLACÉE par la navigation « comme Boursorama »
+//  (Julien : « Vas-y, c'est incroyable » ; docs/passation/2026-12-23-navigation-sites.md). Ce banc garde ce qu'il protégeait — seuls
+//  les sites PROUVÉS, Argent jamais perdu, aucune liste recopiée, aucun site non prouvé offert — sur la règle nouvelle.
+//  Base INVENTÉE (`design-passe.cjs`), garde réseau, le dessin ACTUEL. Pour CHAQUE profil, 390 sombre (tactile) ET 1512 sombre, avec la
+//  barre posée D'AVANT de Julien (« Aujourd'hui · Annonces · Ventes · Vinted », `vrm_onglets_barre` : plus lue) :
+//    S1  la barre du bas (390) : Ma journée · les sites PROUVÉS · Stock · Argent (5 places au plus : Stock cède d'abord, Argent
+//        reste) ; un site non prouvé n'y est jamais ; la barre posée d'avant ne la change pas ;
+//    S2  la colonne (1512) : la même tête (+ Messages) ; le groupe « Sites » SEULEMENT pour un site prouvé hors de la tête ;
+//    S3  le Menu (« Plus ») : le groupe « Sites » = les sites prouvés hors de la barre ; « Modifier la barre » n'offre aucun site
+//        non prouvé ;
+//    S4  (Vinted prouvé) l'écran d'un site d'avant (`?tab=espace_vinted`) ouvre l'ESPACE Vinted : sa barre, un écran COMMUN (aucune
+//        page qui recopie une liste), chaque onglet de la barre ≥ 44 px ;
 //    S5  aucune erreur de page.
 //  Profils : vinted1 · vinted5 · vinted-lbc · lbc · tous (les 4 sites, eBay relié, rien posé) · tous-pose · nouveau (rien).
-//  Échoue sur le code d'avant (`BANC_DIST=<dist d'avant>`) : S1/S2/S3 des profils à un site, S4.
+//  Échoue sur le code d'avant (`BANC_DIST=<dist d'avant>`) : S1 et S2 de tout profil qui a un site, S4.
 //  `SHOTS=dossier` garde les captures ; `PROFILS=vinted1,tous` en choisit ; `LARGEURS=390,1512`.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // le dessin que voient les vendeurs
 const path = require('path'), fs = require('fs');
 const P = require('./design-passe.cjs');
 const { ouvrir, base, srv, PORT, chromium } = P;
@@ -27,9 +32,11 @@ fs.mkdirSync(SHOTS, { recursive: true });
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 700) : '')); } return c; };
 const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(3200); };
-const GLOBALE = ['journee', 'paires', 'ventes', 'achats', 'compta'];
 const JULIEN = ['journee', 'paires', 'ventes', 'vinted'];
-const SITES_IDS = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
+const SITES_IDS = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
+// La barre attendue : Ma journée, les sites prouvés (dans l'ordre Vinted, eBay, Leboncoin, Vestiaire), Stock, Argent ; 5 places au plus.
+const attendueN1 = (sites) => { const l = ['journee', ...SITES_IDS.filter((s) => sites.includes(s))].slice(0, 4); return l.length <= 3 ? [...l, 'garage', 'compta'] : [...l, 'compta']; };
+const prouves = (p) => [...(p.vinted ? ['vinted'] : []), ...(p.sites || [])];
 const copie = (b) => JSON.parse(JSON.stringify(b));
 const SITE_LIGNES = { leboncoin: ['lbc_accounts', 'lbc_listings'], vestiaire: ['vc_session', 'vc_listings'], ebay: ['ebay_orders'] };
 
@@ -50,18 +57,18 @@ function profil(b0, { vinted, sites = [], ebayRelie = false, pose = true }) {
 const PROFILS = [
   { id: 'vinted1', nom: 'Vinted seul, 1 compte', vinted: 1, attendu: 'global' },
   { id: 'vinted5', nom: 'Vinted seul, 5 comptes', vinted: 5, attendu: 'global' },
-  { id: 'vinted-lbc', nom: 'Vinted + Leboncoin', vinted: 2, sites: ['leboncoin'], attendu: 'sites', espaces: ['leboncoin', 'vinted'] },
+  { id: 'vinted-lbc', nom: 'Vinted + Leboncoin', vinted: 2, sites: ['leboncoin'], attendu: 'sites' },
   { id: 'lbc', nom: 'Leboncoin seul', vinted: 0, sites: ['leboncoin'], attendu: 'global' },
-  { id: 'tous', nom: 'les quatre sites (eBay relié), rien posé', vinted: 3, sites: ['leboncoin', 'vestiaire', 'ebay'], ebayRelie: true, pose: false, attendu: 'sites', espaces: ['ebay', 'leboncoin', 'vestiaire', 'vinted'] },
-  { id: 'tous-pose', nom: 'les quatre sites, barre posée', vinted: 3, sites: ['leboncoin', 'vestiaire', 'ebay'], ebayRelie: true, attendu: 'sites', espaces: ['ebay', 'leboncoin', 'vestiaire', 'vinted'] },
+  { id: 'tous', nom: 'les quatre sites (eBay relié), rien posé', vinted: 3, sites: ['leboncoin', 'vestiaire', 'ebay'], ebayRelie: true, pose: false, attendu: 'sites' },
+  { id: 'tous-pose', nom: 'les quatre sites, barre posée', vinted: 3, sites: ['leboncoin', 'vestiaire', 'ebay'], ebayRelie: true, attendu: 'sites' },
   { id: 'nouveau', nom: 'nouveau, rien', vinted: 0, attendu: 'global' },
 ].filter((p) => !process.env.PROFILS || process.env.PROFILS.split(',').includes(p.id));
 const LARGEURS = (process.env.LARGEURS || '390,1512').split(',').map(Number);
 
 const barre = (pg) => pg.evaluate(() => { const bar = document.querySelector('[data-n-onglets]'); if (!bar) return null;
   return [...bar.querySelectorAll('.n-onglet')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-n-onglet')); });
-const colonne = (pg) => pg.evaluate(() => { const g = document.querySelector('[data-n-laterale] .n-laterale-groupe');
-  return g ? [...g.querySelectorAll('[data-n-entree]')].map((x) => x.getAttribute('data-n-entree')) : null; });
+const colonne = (pg) => pg.evaluate(() => { const g = document.querySelector('[data-rail-natif] .n-laterale-groupe');
+  return g ? [...g.querySelectorAll('[data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree')) : null; });
 const aller = async (pg, tab) => { await pg.evaluate((t) => { try { history.pushState({ vrmTab: t }, '', '/?tab=' + t); window.dispatchEvent(new PopStateEvent('popstate', { state: { vrmTab: t } })); } catch (_) {} }, tab); await pg.waitForTimeout(2500); };
 
 async function un(nav, b0, p, W, erreursTout) {
@@ -71,40 +78,39 @@ async function un(nav, b0, p, W, erreursTout) {
   const pub = JSON.stringify({ owner: P.UID, at: Date.now() - 60000, parSite: { vinted: { enligne: 2, aconfirmer: 59 }, leboncoin: { enligne: 4, aconfirmer: 0 } } });
   const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: true, b, url: '/?tab=journee', ls: { ...(ls || {}), vrm_annonces_enligne: pub } });
   await pret(pg);
+  const n1 = attendueN1(prouves(p)), horsBarre = prouves(p).filter((s) => !n1.includes(s));
   if (W < 600) {
     const ids = await barre(pg);
-    dit(ids && ids.join(',') === GLOBALE.join(','), `S1 ${t} la barre : ${GLOBALE.join(' · ')}, aucun site, Argent dedans`, ids);
+    dit(ids && ids.join(',') === n1.join(','), `S1 ${t} la barre : ${n1.join(' · ')} (sites prouvés seuls, Argent dedans)`, ids);
     await pg.screenshot({ path: path.join(SHOTS, `${p.id}-${W}-sombre-barre.png`) });
     await aller(pg, 'menu');
     const grp = await pg.evaluate(() => [...document.querySelectorAll('[data-groupe-sites]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-groupe-sites')));
-    dit(grp.join(',') === (p.espaces || []).join(','), `S3 ${t} le Menu : groupe « Sites » ${p.espaces ? p.espaces.join(', ') : 'absent'}`, grp);
+    dit(grp.join(',') === horsBarre.join(','), `S3 ${t} le Menu : groupe « Sites » ${horsBarre.length ? horsBarre.join(', ') : 'absent'}`, grp);
     await pg.screenshot({ path: path.join(SHOTS, `${p.id}-${W}-sombre-menu.png`) });
     if (await pg.locator('[data-onglets-modifier-ouvrir]').count()) {
       await pg.locator('[data-onglets-modifier-ouvrir]').first().scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {});
       await pg.locator('[data-onglets-modifier-ouvrir]').first().tap({ timeout: 8000 }).catch(() => {});
-      await pg.waitForSelector('[data-onglets-autres]', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(600);
+      await pg.waitForSelector('[data-esp-modifier-feuille]', { timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(600);
     }
-    const autres = await pg.evaluate(() => { const f = document.querySelector('[data-onglets-autres]'); return f ? f.getAttribute('data-onglets-autres') : null; });
-    const offerts = (autres || '').split(',').filter((x) => SITES_IDS.includes(x));
-    dit(autres !== null && offerts.length === 0, `S3 ${t} « Modifier la barre » n’offre aucun site`, autres);
+    const offre = await pg.evaluate(() => { const f = document.querySelector('[data-esp-modifier-feuille]'); return f ? [...f.querySelectorAll('[data-mb-dans], [data-mb-hors]')].map((x) => x.getAttribute('data-mb-dans') || x.getAttribute('data-mb-hors')) : null; });
+    const nonProuves = (offre || []).filter((x) => SITES_IDS.includes(x) && !prouves(p).includes(x));
+    dit(offre !== null && offre.length >= 3 && nonProuves.length === 0, `S3 ${t} « Modifier la barre » n’offre aucun site non prouvé`, offre);
   } else {
     const tete = await colonne(pg);
-    dit(tete && tete.join(',') === 'journee,annonces,ventes,achats,compta', `S2 ${t} tête de la colonne globale, aucun site, Argent dedans`, tete);
+    dit(tete && tete.join(',') === [...n1, 'messages'].join(','), `S2 ${t} tête de la colonne : ${n1.join(' · ')} · Messages`, tete);
     const grp = await pg.evaluate(() => [...document.querySelectorAll('[data-n-laterale] [data-groupe-sites]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-groupe-sites')));
-    dit(grp.join(',') === (p.espaces || []).join(','), `S2 ${t} la colonne : groupe « Sites » ${p.espaces ? p.espaces.join(', ') : 'absent'}`, grp);
+    dit(grp.join(',') === horsBarre.join(','), `S2 ${t} la colonne : groupe « Sites » ${horsBarre.length ? horsBarre.join(', ') : 'absent'}`, grp);
     await pg.screenshot({ path: path.join(SHOTS, `${p.id}-${W}-sombre-colonne.png`) });
   }
-  if (p.attendu !== 'global' && p.vinted) {
-    await aller(pg, 'espace_vinted'); await pg.waitForSelector('[data-esc-v]', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500);
-    const e = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const page = [...document.querySelectorAll('[data-esc-v]')].find(vis);
-      const q = (s) => page ? [...page.querySelectorAll(s)].filter(vis) : [];
-      return { v: page ? page.getAttribute('data-esc-v') : null, tuiles: q('[data-espace-site-rubrique]').map((x) => x.getAttribute('data-espace-site-rubrique')),
-        comptes: q('[data-esc-comptes]').length, ext: q('[data-esc-ext]').length, aconf: (q('[data-ids-aconfirmer]')[0] || {}).textContent || null,
-        images: q('img').length, petites: q('[data-espace-site-rubrique], [data-esc-comptes], [data-esc-ext]').filter((x) => x.getBoundingClientRect().height < 44).length }; });
-    dit(e.v === '3' && e.tuiles.length >= 3 && e.comptes === 1 && e.ext === 1, `S4 ${t} l’onglet Vinted : tuiles, groupe Comptes (extension, comptes)`, e);
-    dit(!!e.aconf && /59/.test(e.aconf), `S4 ${t} « +59 à confirmer » : le nombre publié par Annonces, pas recompté`, e.aconf);
-    dit(e.images === 0 && e.petites === 0, `S4 ${t} aucune liste d’articles recopiée, chaque cible ≥ 44 px`, e);
-    await pg.screenshot({ path: path.join(SHOTS, `${p.id}-${W}-sombre-vinted.png`), fullPage: W < 600 });
+  if (p.vinted) {
+    await aller(pg, 'espace_vinted'); await pg.waitForTimeout(1500);
+    const e = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const bar = document.querySelector('[data-n-onglets]');
+      return { espace: bar ? bar.getAttribute('data-barre-espace') || '' : '', ecran: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran'),
+        recopie: [...document.querySelectorAll('[data-esc-v]')].some(vis),
+        petites: bar ? [...bar.querySelectorAll('.n-onglet')].filter(vis).filter((x) => x.getBoundingClientRect().height < 44).length : 0 }; });
+    dit(e.espace === 'vinted' && ['annonces', 'ventes', 'achats', 'messages'].includes(e.ecran) && !e.recopie, `S4 ${t} l’écran Vinted d’avant ouvre l’espace Vinted sur un écran commun (aucune liste recopiée)`, e);
+    dit(e.petites === 0, `S4 ${t} chaque onglet de l’espace ≥ 44 px`, e);
+    await pg.screenshot({ path: path.join(SHOTS, `${p.id}-${W}-sombre-vinted.png`) });
   }
   dit(!erreurs.length, `S5 ${t} aucune erreur de page`, erreurs);
   erreursTout.push(...erreurs); await ctx.close();

@@ -6,8 +6,9 @@ require('./_porte-banc.cjs');
 //
 //  Base INVENTÉE (`design-passe.cjs`, 3 comptes) ET base VIDE (aucun compte, aucune ligne), garde réseau.
 //  Téléphone 390 × 844 tactile, zone sûre simulée (34 px en bas) — clair ET sombre :
-//    K1  5 onglets dans cet ordre (Aujourd'hui · Annonces · Ventes · Achats · Argent), de MÊME largeur (±1 px), chacun
-//        avec son libellé visible et entier, cible ≥ 44 × 44 ;
+//    K1  les onglets du niveau 1 dans cet ordre — ⚠️ 23 déc. (navigation « comme Boursorama », décision de Julien) : Ma journée · les
+//        sites PROUVÉS · Stock · Argent (base inventée : Vinted ; base vide : aucun site) —, de MÊME largeur (±1 px), chacun avec son
+//        libellé visible et entier, cible ≥ 44 × 44 ; Annonces, Ventes, Achats, Messages sont les onglets de l'espace Vinted (K5/K6, K2) ;
 //    K2  rien sous la barre : elle touche le bas de l'écran, garde la zone sûre, et l'écran (qui défile) s'arrête au-dessus
 //        d'elle — le dernier élément de l'écran défilé jusqu'au bout reste au-dessus de la barre ;
 //    K3  la barre de titre se « réduit » au défilement (le titre de l'écran y apparaît) et redevient claire en haut ;
@@ -41,9 +42,21 @@ const MUT = process.env.MUTATION || '';
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 500) : '')); } return c; };
 const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(2600); };
-const ONGLETS = ['journee', 'annonces', 'ventes', 'achats', 'compta'];
-// La clé d'un onglet de la barre (data-n-onglet) : « Annonces » est l'entrée « paires » de l'app (ID_PAIRES), qui ouvre l'écran annonces.
-const CLE_BARRE = (id) => (id === 'annonces' ? 'paires' : id);
+// (23 déc., navigation « comme Boursorama ») Le niveau 1 par base, et chaque écran joint par la barre : { cle (data-n-onglet), ecran,
+// esp (l'espace où est l'onglet, '' = niveau 1) }. Les écrans d'avant (Annonces, Ventes, Achats) sont dans l'espace Vinted.
+const N1 = { volume: ['journee', 'vinted', 'garage', 'compta'], vide: ['journee', 'garage', 'compta'] };
+const ECRANS_BARRE = (nomBase) => [
+  ...N1[nomBase].filter((id) => id !== 'vinted').map((id) => ({ cle: id, ecran: id, esp: '' })),
+  ...(N1[nomBase].includes('vinted') ? ['annonces', 'ventes', 'achats', 'messages'].map((id) => ({ cle: id, ecran: id, esp: 'vinted' })) : []),
+];
+const espaceDe = (pg) => pg.evaluate(() => (document.querySelector('[data-n-onglets]') || { getAttribute: () => '' }).getAttribute('data-barre-espace') || '');
+async function allerA(pg, e) {
+  const esp = await espaceDe(pg);
+  if (esp && esp !== e.esp) { await pg.locator('[data-esp-retour]').first().tap({ timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(900); }
+  if (e.esp && (await espaceDe(pg)) !== e.esp) { await pg.locator(`[data-n-onglets] [data-n-onglet="${e.esp}"]`).first().tap({ timeout: 60000 }).catch(() => {}); await pg.waitForTimeout(1500); }
+  await pg.locator(`[data-n-onglets] [data-n-onglet="${e.cle}"]`).first().tap({ timeout: 60000 }).catch(() => {});
+  await pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === x; }, e.ecran, { timeout: 30000 }).catch(() => {});
+}
 // (28 nov., boutons-donnees-2) Le Menu du TÉLÉPHONE (« Plus ») ne répète plus ce qui est ailleurs — décision du 21 nov.
 // (onglets-menu, src/App.jsx `groupesMenu`/`EcranMenu`) : Messages est la bulle de la barre du haut, « Tout va bien ? » et
 // « Mon profil » sont dans Paramètres (la carte du compte en tête du Menu y mène). L'attente d'avant (9 entrées dont ces
@@ -51,7 +64,7 @@ const CLE_BARRE = (id) => (id === 'annonces' ? 'paires' : id);
 // (1er déc., nav-favoris) « Notifications » retirée du menu, « Favoris » à sa place (Julien : « ça doit être favoris »).
 const PLUS = ['garage', 'emails', 'favoris-ext', 'settings', 'communaute', 'montants'];
 // « Tout va bien ? » est dans Paramètres depuis le 21 nov. (même décision, `groupesMenu` sert aussi la barre latérale).
-const LATERALE = [...ONGLETS, 'garage', 'messages', 'emails', 'favoris-ext', 'settings', 'communaute'];
+const LATERALE = (nomBase) => [...new Set([...N1[nomBase], 'garage', 'messages', 'emails', 'favoris-ext', 'settings', 'communaute'])];
 
 const CSS_MUT = {
   dessous: 'html body .n-coque > .vrm-main.n-coque-ecran { margin-bottom: -60px !important; }',
@@ -87,9 +100,8 @@ async function telephone(nav, b, sombre, nomBase, erreursTout) {
   // K8_SEUL=1 : la seule mesure du changement d'onglet (pour la comparer à un build d'AVANT, qui n'a pas la coque native).
   if (process.env.K8_SEUL) { await k8(pg, t, ':is([data-n-onglets], .vrm-tabbar) [data-nav-entree="%s"]', true); await ctx.close(); return; }
   // K2_SEUL=1 : seulement « rien sous la barre », écran par écran, première visite puis écran gardé (vite, pour un correctif).
-  if (process.env.K2_SEUL) { for (const tour of ['1re visite', 'écran gardé']) for (const id of ONGLETS) {
-    await pg.locator(`[data-n-onglet="${CLE_BARRE(id)}"]`).first().tap({ timeout: 60000 }).catch(() => {});
-    await pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === x; }, id, { timeout: 30000 }).catch(() => {});
+  if (process.env.K2_SEUL) { for (const tour of ['1re visite', 'écran gardé']) for (const e of ECRANS_BARRE(nomBase)) { const id = e.ecran;
+    await allerA(pg, e);
     await pg.waitForTimeout(900); await k2bas(pg, `${t} · ${id} (${tour})`, tour === '1re visite' ? `bas-390-${id}${sombre ? '-sombre' : ''}.png` : ''); }
     await ctx.close(); return; }
   // K1
@@ -99,7 +111,7 @@ async function telephone(nav, b, sombre, nomBase, erreursTout) {
     return { ordre: tabs.map((x) => x.getAttribute('data-nav-entree')), larg: tabs.map((x) => Math.round(x.getBoundingClientRect().width * 10) / 10), haut: tabs.map((x) => Math.round(x.getBoundingClientRect().height)),
       libelles: tabs.map((x) => { const l = x.querySelector('.n-onglet-libelle'); if (!l) return null; const r = document.createRange(); r.selectNodeContents(l); const tw = r.getBoundingClientRect().width, lw = l.getBoundingClientRect().width; return { t: l.textContent, entier: tw <= lw + 1 && lw > 4 && getComputedStyle(l).visibility !== 'hidden' }; }) };
   });
-  dit(k1 && k1.ordre.join(',') === ONGLETS.map(CLE_BARRE).join(','), `K1 ${t} : les 5 onglets dans l’ordre`, k1 && k1.ordre);
+  dit(k1 && k1.ordre.join(',') === N1[nomBase].join(','), `K1 ${t} : les onglets du niveau 1 dans l’ordre (${N1[nomBase].join(' · ')})`, k1 && k1.ordre);
   dit(k1 && Math.max(...k1.larg) - Math.min(...k1.larg) <= 1 && Math.min(...k1.larg) >= 44 && Math.min(...k1.haut) >= 44, `K1 ${t} : même largeur, cibles ≥ 44 (${k1 && k1.larg.join('/')} × ${k1 && Math.min(...k1.haut)})`, k1);
   dit(k1 && k1.libelles.every((l) => l && l.entier), `K1 ${t} : chaque libellé visible et entier`, k1 && k1.libelles);
   // K2
@@ -161,20 +173,18 @@ async function telephone(nav, b, sombre, nomBase, erreursTout) {
     dit(ecran === id && erreurs.length === n0, `K6 ${t} : « Plus » → ${id} s’ouvre sans erreur`, { ecran, erreurs: erreurs.slice(n0) });
   }
   // K5 + K6 (onglets)
-  for (const id of ONGLETS) {
+  for (const e of ECRANS_BARRE(nomBase)) { const id = e.ecran;
     const n0 = erreurs.length;
-    await pg.locator(`[data-n-onglet="${CLE_BARRE(id)}"]`).first().tap({ timeout: 60000 }).catch(() => {});
-    await pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === x; }, id, { timeout: 30000 }).catch(() => {});
+    await allerA(pg, e);
     await pg.waitForTimeout(900);
     const r = await pg.evaluate(() => { const a = document.querySelector('[data-n-onglets] .n-onglet[aria-current="page"]'); return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), actif: a && a.getAttribute('data-n-onglet'), c: a ? window.__contraste(a.querySelector('.n-onglet-libelle')) : 0 }; });
-    dit(r.ecran === id && r.actif === CLE_BARRE(id) && r.c >= 4.5 && erreurs.length === n0, `K5/K6 ${t} : ${id} s’ouvre, son onglet s’allume (contraste ${r.c})`, { ...r, erreurs: erreurs.slice(n0) });
+    dit(r.ecran === id && r.actif === e.cle && r.c >= 4.5 && erreurs.length === n0, `K5/K6 ${t} : ${e.esp ? e.esp + ' · ' : ''}${id} s’ouvre, son onglet s’allume (contraste ${r.c})`, { ...r, erreurs: erreurs.slice(n0) });
     if (id === 'ventes' && !sombre && nomBase === 'volume') await pg.screenshot({ path: path.join(SHOTS, 'coque-390-ventes.png') });
     await k2bas(pg, `${t} · ${id} (1re visite)`, nomBase === 'volume' && !sombre ? `bas-390-${id}.png` : '');
   }
   // K2 bis — les écrans GARDÉS (revenus tels quels) : la même mesure au retour, défilés jusqu'en bas.
-  for (const id of ONGLETS) {
-    await pg.locator(`[data-n-onglet="${CLE_BARRE(id)}"]`).first().tap({ timeout: 60000 }).catch(() => {});
-    await pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === x; }, id, { timeout: 30000 }).catch(() => {});
+  for (const e of ECRANS_BARRE(nomBase)) { const id = e.ecran;
+    await allerA(pg, e);
     await pg.waitForTimeout(700);
     await k2bas(pg, `${t} · ${id} (écran gardé)`, '');
   }
@@ -210,25 +220,39 @@ async function ordinateur(nav, b, W, sombre, nomBase, erreursTout) {
     const l = lat.getBoundingClientRect(), m = main.getBoundingClientRect();
     const actif = lat.querySelector('[aria-current="page"]');
     const visibles = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').length;
-    return { lat: [Math.round(l.left), Math.round(l.width), Math.round(l.height)], main: Math.round(m.left), entrees: [...lat.querySelectorAll('[data-n-entree]')].map((e) => e.getAttribute('data-n-entree')),
-      actif: actif && actif.getAttribute('data-n-entree'), c: actif ? window.__contraste(actif.querySelector('.n-laterale-libelle')) : 0,
+    return { lat: [Math.round(l.left), Math.round(l.width), Math.round(l.height)], main: Math.round(m.left), entrees: [...lat.querySelectorAll('[data-nav-entree]')].map((e) => e.getAttribute('data-nav-entree')),
+      actif: actif && (actif.getAttribute('data-nav-entree') || actif.getAttribute('data-n-entree')), c: actif ? window.__contraste(actif.querySelector('.n-laterale-libelle')) : 0,
       ile: visibles('header.vrm-app-header'), barreBas: visibles('[data-n-onglets], .vrm-tabbar'), deborde: document.documentElement.scrollWidth > innerWidth + 1, H: innerHeight };
   });
-  const manque = k7 ? LATERALE.filter((c) => !k7.entrees.includes(c)) : LATERALE;
+  const manque = k7 ? LATERALE(nomBase).filter((c) => !k7.entrees.includes(c)) : LATERALE(nomBase);
   dit(k7 && !k7.entrees.includes('notifications') && k7.entrees.filter((c) => c === 'favoris-ext').length === 1, `K7b ${t} : barre latérale sans « Notifications », « Favoris » une seule fois`, k7 && k7.entrees);
   dit(k7 && k7.lat[0] === 0 && k7.lat[2] >= k7.H - 1 && k7.main >= k7.lat[1] - 0.5 && k7.ile === 0 && k7.barreBas === 0 && !k7.deborde,
     `K7 ${t} : barre latérale (${k7 && k7.lat[1]} px, pleine hauteur) + l’écran à côté (${k7 && k7.main}), sans île ni barre du bas, sans débordement`, k7);
-  dit(k7 && !manque.length && k7.entrees.slice(0, 5).join(',') === ONGLETS.join(','), `K7 ${t} : les 5 onglets en tête puis tout « Plus »`, { manque, entrees: k7 && k7.entrees });
+  dit(k7 && !manque.length && k7.entrees.slice(0, N1[nomBase].length).join(',') === N1[nomBase].join(','), `K7 ${t} : les onglets du niveau 1 en tête puis tout « Plus »`, { manque, entrees: k7 && k7.entrees });
   dit(k7 && k7.actif === 'journee' && k7.c >= 4.5, `K7 ${t} : l’entrée active est lisible (contraste ${k7 && k7.c})`, k7 && { actif: k7.actif, c: k7.c });
   if (nomBase === 'volume' && !sombre) await pg.screenshot({ path: path.join(SHOTS, `coque-${W}.png`) });
   if (nomBase === 'volume' && sombre) await pg.screenshot({ path: path.join(SHOTS, `coque-${W}-sombre.png`) });
-  for (const id of [...ONGLETS.slice(1), 'garage', 'messages', 'settings', 'journee']) {
+  const actifLat = () => pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), actif: (() => { const a = document.querySelector('[data-n-laterale] [aria-current="page"]'); return a ? a.getAttribute('data-nav-entree') || a.getAttribute('data-n-entree') : null; })() }));
+  for (const id of ['garage', 'compta', 'messages', 'settings', 'journee']) {
     const n0 = erreurs.length;
-    await pg.locator(`[data-n-laterale] [data-n-entree="${id}"]`).first().click({ timeout: 60000 }).catch(() => {});
+    await pg.locator(`[data-n-laterale] [data-nav-entree="${id}"]`).first().click({ timeout: 60000 }).catch(() => {});
     await pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === x; }, id, { timeout: 30000 }).catch(() => {});
     await pg.waitForTimeout(700);
-    const r = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), actif: (document.querySelector('[data-n-laterale] [aria-current="page"]') || {}).getAttribute?.('data-n-entree') || null }));
+    const r = await actifLat();
     dit(r.ecran === id && r.actif === id && erreurs.length === n0, `K6 ${t} : ${id} s’ouvre depuis la barre latérale, sans erreur`, { ...r, erreurs: erreurs.slice(n0) });
+  }
+  // L'espace Vinted (base inventée) : ses onglets dans la colonne, chacun ouvre SON écran et s'allume ; « ‹ » ramène au niveau 1.
+  if (N1[nomBase].includes('vinted')) {
+    await pg.locator('[data-n-laterale] [data-n1-site="vinted"]').first().click({ timeout: 60000 }).catch(() => {}); await pg.waitForTimeout(1500);
+    for (const id of ['annonces', 'ventes', 'achats', 'messages']) {
+      const n0 = erreurs.length;
+      await pg.locator(`[data-n-laterale] [data-espace-onglet="${id}"]`).first().click({ timeout: 60000 }).catch(() => {});
+      await pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === x; }, id, { timeout: 30000 }).catch(() => {});
+      await pg.waitForTimeout(700);
+      const r = await actifLat();
+      dit(r.ecran === id && r.actif === id && erreurs.length === n0, `K6 ${t} : Vinted · ${id} s’ouvre depuis la colonne de l’espace, sans erreur`, { ...r, erreurs: erreurs.slice(n0) });
+    }
+    await pg.locator('[data-n-laterale] [data-esp-retour]').first().click({ timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(1200);
   }
   erreursTout.push(...erreurs);
   if (W === 1512) await k8(pg, t, ':is([data-n-laterale], .vrm-sidebar) [data-nav-entree="%s"]', false);
@@ -284,12 +308,12 @@ async function k2bas(pg, t, capture) {
 async function k8(pg, t, modele, tactile) {
   const toucher = async (id) => { const l = pg.locator(modele.replace('%s', id)).first(); if (tactile) await l.tap({ timeout: 60000 }); else await l.click({ timeout: 60000 });
     await pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === x; }, id, { timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(900); };
-  await toucher('ventes'); await toucher('journee');   // les deux écrans visités
+  await toucher('compta'); await toucher('journee');   // les deux écrans visités (23 déc. : Argent, Ventes est dans l'espace Vinted)
   const cdp = await pg.context().newCDPSession(pg);
   const evts = [];
   cdp.on('Tracing.dataCollected', (d) => { for (const e of d.value) evts.push(e); });
   await cdp.send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.invalidationTracking', transferMode: 'ReportEvents' });
-  await toucher('ventes'); await toucher('journee');
+  await toucher('compta'); await toucher('journee');
   const fini = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
   await cdp.send('Tracing.end'); await fini;
   const style = evts.filter((e) => e.name === 'UpdateLayoutTree' && e.ph === 'X');

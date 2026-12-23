@@ -7,6 +7,9 @@
 //      Messages est dans la tête (44 px), au même endroit, avec la même pastille ; aucun rond de la tête hors de l'écran ;
 //      UN toucher ouvre Messages, le retour ramène à l'écran d'avant.
 //    · 1512 : « Messages » est une entrée fixe de la tête de la colonne de gauche, visible ; un clic l'ouvre.
+//    ⚠️ 23 déc. (navigation « comme Boursorama », décision de Julien) : dans l'espace d'un site dont la barre porte un onglet
+//      Messages (Vinted : Annonces, Ventes, Achats), le rond est RETIRÉ — l'onglet Messages le remplace : visible, ≥ 44 px, LA même
+//      pastille (une source), un toucher ouvre Messages, le retour ramène à l'écran d'avant. Jamais les deux, jamais aucun.
 //  Clair et sombre. ROUGE sur origin/main (le rond n'était rendu que sur Aujourd'hui) et par mutation (le rond redevenu
 //  limité à `journee`).
 //    npm run build && BANC_CAPTURE=/tmp/x node scripts/bancs/messages-partout.cjs [--forme 390-clair]
@@ -170,6 +173,22 @@ const lireRail = () => {
       for (const ecran of ECRANS) {
         await pg.goto(`https://vrm.center/?tab=${ecran}`, { waitUntil: 'domcontentloaded' });
         if (mobile) {
+          await attendreQue(pg, () => document.querySelector('[data-n-onglets]') ? true : null, null, 25000);
+          const O = await attendreQue(pg, () => { const o = [...document.querySelectorAll('[data-n-onglets] [data-n-onglet="messages"]')].find((x) => x.getClientRects().length);
+            if (!o) return null; const p = o.querySelector('.n-onglet-pastille'); const r = o.getBoundingClientRect(); return p ? { w: Math.round(r.width), h: Math.round(r.height), pastille: p.textContent.trim() } : null; }, null, 6000);
+          if (O) {
+            const rond = await pg.evaluate(() => [...document.querySelectorAll('[data-n-coque-messages]')].some((x) => x.getClientRects().length));
+            pastilles.push(O.pastille);
+            dit(!rond && O.h >= 44 && O.w >= 44, `${nom} ${ecran} : l’onglet Messages de l’espace remplace le rond (≥ 44 px, plus de rond)`, JSON.stringify({ O, rond }));
+            const actifAvant = await pg.evaluate(() => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b ? b.getAttribute('data-n-onglet') : ''; });
+            await pg.click('[data-n-onglets] [data-n-onglet="messages"]').catch(() => {});
+            const ouvert = await attendreQue(pg, () => /tab=messages/.test(location.search) || document.querySelector('[data-fils-tous]') ? true : null, null, 15000);
+            dit(!!ouvert, `${nom} ${ecran} : UN toucher ouvre Messages`);
+            await pg.goBack().catch(() => {});
+            const retour = await attendreQue(pg, (e) => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b && b.getAttribute('data-n-onglet') === e ? true : null; }, actifAvant, 8000);
+            dit(!!actifAvant && !!retour, `${nom} ${ecran} : le retour ramène à l’écran d’avant (${actifAvant})`);
+            continue;
+          }
           const T = await attendreQue(pg, (f) => { const t = (new Function('return ' + f))()(); return t.m && t.pastille ? t : null; }, lireTete.toString(), 25000) || await pg.evaluate(lireTete);
           places.push(T.x + ':' + T.y); pastilles.push(T.pastille);
           dit(T.m && T.w >= 44, `${nom} ${ecran} : le rond Messages est dans la tête (44 px)`, JSON.stringify(T));
@@ -195,7 +214,7 @@ const lireRail = () => {
         }
       }
       if (mobile) {
-        dit(new Set(places).size === 1 || new Set(places.slice(1)).size === 1, `${nom} : le rond est au même endroit sur les écrans de la barre`, JSON.stringify(places));
+        dit(places.length >= 1 && (new Set(places).size === 1 || new Set(places.slice(1)).size === 1), `${nom} : le rond est au même endroit sur les écrans qui le portent`, JSON.stringify(places));
         dit(pastilles.every((p) => p && p === pastilles[0]), `${nom} : la même pastille partout (une seule source)`, JSON.stringify(pastilles));
       }
       dit(erreurs.length === 0, `${nom} : aucune erreur de page`, erreurs.join(' | '));
