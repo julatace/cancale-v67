@@ -192,6 +192,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
     de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
   },
+  'offres-compta-1999': {
+    en: ['The plans, said more clearly', 'Totals, analytics and accounting from €19.99.'],
+    es: ['Las ofertas, dichas con más claridad', 'Totales, análisis y contabilidad desde 19,99 €.'],
+    it: ['Le offerte, dette più chiaramente', 'Totali, analisi e contabilità da 19,99 €.'],
+    de: ['Die Angebote, klarer gesagt', 'Summen, Analysen und Buchhaltung ab 19,99 €.'],
+  },
   'retraits-ou-aller': {
     en: ['To pick up: where to go, the QR', 'Directions, tracking, “Show the QR”, estimated date.'],
     es: ['Por recoger: adónde ir, el QR', 'Cómo llegar, seguimiento, «Mostrar el QR», fecha estimada.'],

@@ -27,7 +27,8 @@ export function inclusDe(plan) {
     ['offres.inclus.extensionTout', {}],
     ['offres.inclus.comptesJusqua', { n: L.comptesVinted }],
     ['offres.inclus.unePlateforme', {}],
-    ['offres.inclus.essentiel', {}],   // (23 déc.) « Ventes, compta, numéros VRM, sans limite » — jamais « tout VRM » (le nom de l'offre à 19,99 €)
+    ['offres.inclus.essentiel', {}],   // (23 déc.) « Le détail de tes ventes et de tes achats » — jamais « tout VRM » (le nom de l'offre à 19,99 €)
+    ['offres.inclus.sansCompta', {}],  // (23 déc., Julien) « totaux, analyses et comptabilité à partir de 19,99 € »
     ['offres.inclus.sansIa', {}],
     ['offres.inclus.sansCrmKops', {}],
   ];
@@ -64,6 +65,7 @@ export function lignesComparaison(t) {
     ['offres', ...OFFRES_VENDUES.map((c) => par(L[c].offresJour, 'offres.cmp.parJour'))],
     ['bordereaux', ...OFFRES_VENDUES.map((c) => (L[c].app === 'apercu' ? non : t(L[c].numerosVrm ? 'offres.cmp.bordereaux.pro' : 'offres.cmp.bordereaux.extension')))],
     ['numeros', ...OFFRES_VENDUES.map((c) => (L[c].numerosVrm && L[c].achatsRelies ? oui : non))],
+    ['compta', ...OFFRES_VENDUES.map((c) => (L[c].compta ? oui : non))],   // (23 déc.) totaux, analyses, compta : dès 19,99 €
     ['filigrane', ...OFFRES_VENDUES.map((c) => (L[c].filigrane ? oui : non))],
     // (22 déc., grille) une plateforme au choix (10 €, 20 €) ou Vinted et eBay (25 €) ; l'IA dès 20 €.
     ['plateformes', ...OFFRES_VENDUES.map((c) => t(L[c].plateformes === 'toutes' ? 'offres.cmp.toutes' : L[c].plateformes === 'une' ? 'offres.cmp.unePlateforme' : 'offres.cmp.vinted'))],

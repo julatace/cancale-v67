@@ -322,20 +322,21 @@ export const ACTIONS_QUOTA = Object.freeze(Object.keys(QUOTAS_GRATUIT));
 //   · `historique` : ventes passées, achats, transactions anciennes rangés. Gratuit : non (ses annonces ACTUELLES seules) ;
 //   · `captureFond` : une lecture en tâche de fond est rangée. Gratuit : non — une lecture ponctuelle à l'ouverture de
 //     l'app ou du panneau (`api/_lib/gratuits-legers.js`, fenêtre ouverte par le serveur) ;
-//   · `totaux` : sommes, totaux, compta, stock, fiche acheteurs. Gratuit et Extension (10 €) : non ;
+//   · `totaux` : sommes, totaux, analyses, compta. Gratuit et 9,99 € : non (23 déc., le détail reste lisible) ;
 //   · `effacementInactif` : données effacées après 3 mois sans utilisation (Gratuit jamais payé seulement ; tâche ÉTEINTE
 //     tant que Julien ne l'a pas allumée, api/_lib/gratuits-legers.js).
 // (22 déc., NOUVELLE GRILLE) CE QUE CHAQUE FONCTION DEMANDE AU MINIMUM — la table unique. Rang : gratuit 0 · extension
 // (10 €) 1 · pro (20 €) et solo (ancien 15 €, rien ne lui est retiré) 2 · illimite (25 €) 3. Julien a tranché le 22 déc. :
 // tout VRM dès 20 € pour UNE plateforme ; deux plateformes ou plus ⇒ 25 €. Changer d'avis = changer UNE ligne.
 export const RANG_OFFRE = Object.freeze({ gratuit: 0, extension: 1, solo: 2, pro: 2, illimite: 3 });
-// (22 déc. soir) 9,99 € = tout VRM SANS IA sur sa plateforme : stock, compta, achats reliés, N° VRM, filigrane dès `extension` ;
+// (22 déc. soir) 9,99 € = tout VRM SANS IA sur sa plateforme : stock, achats reliés, N° VRM, filigrane dès `extension` ;
+// (23 déc.) la compta (totaux, analyses, statistiques, export) dès 19,99 € — le détail des ventes et des achats reste à 9,99 € ;
 // l'IA, le CRM (et Kops, `LIMITES_OFFRES`) dès 19,99 € ; plusieurs plateformes à 24,99 €.
 export const OFFRE_MINIMALE = Object.freeze({
   ia: PLAN_PRO,                    // l'IA (celle de Chrome comme une IA en ligne) — JAMAIS à 10 €
   crm: PLAN_PRO,                   // fiches acheteurs, relances
   stock: PLAN_EXTENSION,
-  compta: PLAN_EXTENSION,                // compta, URSSAF, bénéfice, totaux, statistiques, export
+  compta: PLAN_PRO,                      // (23 déc., Julien : « à partir de 19,99 la compta ») totaux, analyses, statistiques, export, URSSAF
   achatsRelies: PLAN_EXTENSION,
   numerosVrm: PLAN_EXTENSION,            // N° de rangement VRM
   filigrane: PLAN_EXTENSION,
