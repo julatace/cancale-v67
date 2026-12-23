@@ -4,6 +4,7 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_affiliation from './fr/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './fr/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
 import ecran_plateformesBientot from './fr/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
 import ecran_pays_22dec from './fr/pays.js';
@@ -3105,6 +3106,7 @@ export default {
   ...reponses_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
+  ...ecran_affiliation,
   ...ecran_plateformesBientot,
   ...ecran_admin_vinted,
   ...ecran_admin_emails_ia,

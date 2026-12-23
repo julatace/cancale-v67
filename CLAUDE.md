@@ -126,6 +126,7 @@ Chaque refus a une raison technique ou une décision de Julien. Détail complet 
 | **Ventes masquées** | ⚠️ 29 oct. : **on ne peut plus masquer une vente** (« on ne doit plus pouvoir les masquer ») ; `vinted_sales_hidden` n'est plus lu nulle part. Les ACHATS masqués restent. |
 | **Bloc « offres à trancher » des emails dans Messages** | Retiré le 24 oct. sur sa demande (moyennes par modèle et liens génériques compris). Ne pas le rétablir. Les offres dans les conversations restent. |
 | **Offres** | ⚠️ **23 déc. (Julien : « Oui, 1 à 3 mois » ; prix gelé « Oui »)** : PAUSE de 1/2/3 mois, proposée en résiliant seulement (mensuel actif, ni essai ni impayé), après le mois payé, statut `en_pause` = sans abonnement, reprise seule, une par 6 mois ; « ton prix est gelé tant que tu restes abonné » (CGV v7, `vrm_plan`) — `2026-12-23-pause-prix-gele.md`. ⚠️⚠️ **23 déc., 14 h 27 (Julien : « c'est à partir de 19,99 la compta », « le détail, pas la somme », « ni les analyses »)** : totaux, analyses, compta dès 19,99 € (`OFFRE_MINIMALE.compta`) ; 9,99 € = automatismes + détail ; gratuit et 9,99 € : sommes, stats, analyses au faux gabarit, bots (Kops, V-Tools, Souk) vers 19,99 € (`2026-12-23-achats-sans-kops.md`). **23 déc. (« oui crm et Kops pour les 19,99… »)** : CRM et Kops à 19,99 € et plus, 5 comptes Vinted à 9,99 € ; eBay « Bientôt » (24,99 € non payable). **22 déc. (Julien)** : **Gratuit** 1 compte Vinted, 5 republications + 10 favoris/MOIS, 2 offres/jour, annonces actuelles lues à l'ouverture, ni historique ni IA · **9,99 €** (`extension`) UNE plateforme (Vinted OU eBay, serveur), 5 comptes, automatisations illimitées SANS IA, ni CRM ni Kops · **19,99 €** (`pro`) une plateforme AVEC l'IA, CRM, Kops · **24,99 €** (`illimite`) Vinted ET eBay ; an 99,99/199,99/249,99 ; essai 3 j sur toutes, un par compte ; −30 % à vie aux 20 premiers, −10 % 21e–100e, jamais cumulés ; le SERVEUR décide (`mode=permis`) — `2026-12-22-gratuits-legers.md`. |
+| **Affiliation** | 23 déc. : 20 % HT par paiement, dû à 30 j, premier lien 60 j ; créateur payé en argent, accès offert durable dès 1 client/mois ; Julien vire sur IBAN chiffré ; réglages `api/_lib/affiliation-reglages.js` (`2026-12-23-affiliation.md`). |
 | **Messages, comptes** | 12 nov. (Julien) : comptes SÉPARÉS — compte de l'onglet d'abord, puis chaque autre compte ; du plus récent au plus ancien DANS chaque groupe. Ne pas mélanger. |
 | **403 de Vinted** | 12 nov. : l'extension garde la pause sur TOUT 403. |
 | **Alerte « compte modéré »** | ⚠️ 17 déc. (Julien : « Arrête la modération ça me soule ») : alerte "compte modéré" RETIRÉE (ni ligne, ni notification, ni arrêt ; `ALERTE_MODERATION=false`, `audit-sans-moderation`) ; is_hidden reste un état discret ; captcha/403/429/prudence inchangés. |
@@ -466,7 +467,6 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **23 déc. · Leboncoin et Vestiaire « Arrive bientôt », bouton gardé** · §3 · geste : aucun.
-- **23 déc. · Une question qui s'ouvre d'elle-même : UNE fois par sujet, quelle que soit la réponse, rangée dans le nuage (`src/questionsPosees.js`) ; « Compte pro détecté » relu dans le nuage, texte selon le pays lu du compte, relier dans Paramètres du compte ; Orion : 12 pays en euros hors de son manifeste** · `2026-12-23-questions-une-fois-orion.md` · geste : Orion, supprimer l'ancienne VRM puis installer la prochaine ; sinon les paquets de diagnostic.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
@@ -478,6 +478,7 @@ d'historique du thème (cherche le titre ou la date).
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
+- Affiliation : appliquer la 072, poser `AFFILIATION_IBAN_CLE` sur Vercel (`2026-12-23-affiliation.md`).
 - Appliquer la migration 066 (`066-droits-restants.sql`), puis le Security Advisor (`2026-12-22-securite-rls.md`).
 - **Chrome Web Store** (15 déc.) : compte développeur (5 $), envoyer `VRM-extension-webstore.zip` en « non répertoriée » (pas à pas `docs/web-store/LISEZMOI.md`), puis donner l'adresse de la fiche à une session.
 - Installer l’extension **5.780.0** (23 déc., train ext 16 ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).

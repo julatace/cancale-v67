@@ -19,6 +19,7 @@
 // Module PUR (un seul import : les MOTS du cycle d'abonnement, données seules, api/_lib/mail-textes-cycle.js — 1er déc.) :
 // session.js et les e-mails le lisent sans détour.
 import { TEXTES_CYCLE } from './mail-textes-cycle.js';
+import { TEXTES_AFFILIATION } from './affiliation-mails.js';   // (23 déc.) les virements des créateurs
 
 export const LANGUES_MAIL = ['fr', 'en', 'es', 'it', 'de'];
 export const LOCALES_MAIL = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' };
@@ -1129,6 +1130,7 @@ export const TEXTES_MAIL = {
 
 // (1er déc., lot mails-cycle) Les e-mails du cycle d'abonnement et « Ta semaine » : mêmes clés dans les cinq langues.
 for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_CYCLE[l]);
+for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_AFFILIATION[l]);
 
 // La phrase d'une clé dans la langue (repli : le français, jamais une clé brute).
 export function tm(langue, cle, vars = {}) {

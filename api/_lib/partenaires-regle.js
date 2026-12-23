@@ -55,6 +55,8 @@
 // programme est FERMÉ (aucun rattachement, aucune commission). La commission rangée garde le montant du
 // jour du paiement : changer le réglage ne réécrit jamais le passé. (Décision du 15 nov. : 3 € ; Julien
 // la confirme en la posant.)
+import { REGLAGES_AFFILIATION, baseHorsTaxes, dansLaDuree } from './affiliation-reglages.js';
+export { baseHorsTaxes };
 export const RECOMPENSE_MAX = 10000;
 export const CLE_RECOMPENSE = 'partenaire_recompense';
 export function recompenseDe(valeur) {
@@ -74,7 +76,7 @@ export function centimesSaisis(brut) {
 // (22 déc.) LE POURCENTAGE — réglage du propriétaire. `valeur` = ce que la ligne `vrm_reglages` contient ;
 // `undefined` = aucune ligne (⇒ 20, décision écrite de Julien du 22 déc.) ; '' ou illisible ⇒ null (FERMÉ).
 export const CLE_POURCENTAGE = 'partenaire_pourcentage';
-export const POURCENTAGE_DECIDE = 20;
+export const POURCENTAGE_DECIDE = REGLAGES_AFFILIATION.pourcentCreateurDefaut;   // (23 déc.) le réglage unique : api/_lib/affiliation-reglages.js
 export const POURCENTAGE_MAX = 50;
 export function pourcentageDe(valeur) {
   if (valeur === undefined) return POURCENTAGE_DECIDE;
@@ -109,7 +111,7 @@ export function intervalleDeFacture(f) {
   return null;
 }
 export const typePartenaire = (p) => (p && p.type === 'interne' ? 'interne' : 'createur');
-export const DELAI_DUE_JOURS = 14;
+export const DELAI_DUE_JOURS = REGLAGES_AFFILIATION.delaiDueJours;   // (23 déc.) 30 jours : rétractation et litige (affiliation-reglages.js)
 export const MOTIFS_ABONNEMENT = ['subscription_create', 'subscription_cycle'];
 export const RAISONS_ANNULATION = ['remboursement', 'litige', 'avoir'];
 export const CODE_PARTENAIRE_RE = /^[A-Z0-9]{3,16}$/;
@@ -193,10 +195,13 @@ export function decisionCommission({ facture, rattachement, partenaire, existant
   const paye = datePaiement(facture);
   const inscrit = Date.parse(rattachement.inscrit || '');
   if (!Number.isFinite(inscrit) || paye < inscrit) return { rien: 'avant-rattachement' };
+  if (!dansLaDuree(paye, inscrit)) return { rien: 'duree' };   // (23 déc.) à vie par défaut (AFFILIATION_DUREE_MOIS)
   if (existantes.some((c) => c && c.facture === facture.id)) return { rien: 'deja' };
   const mois = moisParis(paye);
   if (existantes.some((c) => c && c.mois === mois && !c.annulee_le)) return { rien: 'mois-deja' };
-  const montantCommission = commissionDe(Number(facture.amount_paid), taux);
+  // (23 déc.) La base : le payé HORS TAXES, après réductions (`baseHorsTaxes`).
+  const base = baseHorsTaxes(facture);
+  const montantCommission = commissionDe(base, taux);
   if (!interne && montantCommission < 1) return { rien: 'zero' };
   const p = paiementsDeFacture(facture);
   const ligne = {
@@ -206,7 +211,7 @@ export function decisionCommission({ facture, rattachement, partenaire, existant
     montant_centimes: montantCommission,
     taux_pourcent: taux,
     intervalle: intervalleDeFacture(facture),
-    facture_centimes: Number(facture.amount_paid),
+    facture_centimes: base,
     paye_le: new Date(paye).toISOString(),
     mois,
     due_le: new Date(paye + DELAI_DUE_JOURS * 86400000).toISOString(),

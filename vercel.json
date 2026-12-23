@@ -49,6 +49,11 @@
       "permanent": false
     },
     {
+      "source": "/c/:code([A-Za-z0-9-]{3,33})",
+      "destination": "/?p=:code",
+      "permanent": false
+    },
+    {
       "source": "/p/:code([A-Za-z0-9]{3,16})",
       "destination": "/?partenaire=:code",
       "permanent": false
@@ -95,6 +100,10 @@
     {
       "source": "/confiance",
       "destination": "/confiance.html"
+    },
+    {
+      "source": "/createurs",
+      "destination": "/createurs.html"
     },
     {
       "source": "/aide",

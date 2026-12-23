@@ -4501,3 +4501,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 7, fusion de voir-comme, taille)
 - **23 déc. · Piloter l'extension chez les clients** : couper une fonction pour tous (liste signée lue par l'ext. 5.774), nouvelle version d'abord pour toi puis « Proposer à tous » (ou seule après 24 h sans panne), « Revenir à la X » (zips gardés `public/versions/`), pannes anonymes · `2026-12-23-ext-pilotage.md` · geste : appliquer la 070.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 7, fusion d'affiliation, taille)
+- **23 déc. · Une question qui s'ouvre d'elle-même : UNE fois par sujet, quelle que soit la réponse, rangée dans le nuage (`src/questionsPosees.js`) ; « Compte pro détecté » relu dans le nuage, texte selon le pays lu du compte, relier dans Paramètres du compte ; Orion : 12 pays en euros hors de son manifeste** · `2026-12-23-questions-une-fois-orion.md` · geste : Orion, supprimer l'ancienne VRM puis installer la prochaine ; sinon les paquets de diagnostic.

@@ -1,4 +1,5 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
+import ecran_affiliation from './it/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './it/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
 import ecran_plateformesBientot from './it/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
 import ecran_pays_22dec from './it/pays.js';
@@ -3100,6 +3101,7 @@ export default {
   ...reponses_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
+  ...ecran_affiliation,
   ...ecran_plateformesBientot,
   ...ecran_admin_vinted,
   ...ecran_admin_emails_ia,

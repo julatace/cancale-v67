@@ -145,7 +145,16 @@ import { freinFork } from './_lib/frein-fork.js';   // (12 nov., M54)
 import { lireJetonBilan, lireChoixBilan, ecrireChoixBilan, lireEnvoisBilan, choixEffectif } from './_lib/bilan-mois.js';
 import { envoyerMailEssai } from './_lib/mail-essai.js';
 import { configurationRelances, lireJeton as lireJetonRelance, ecrireChoix as ecrireChoixRelance, lireChoix as lireChoixRelance, lireEnvois as lireEnvoisRelance, envoyerBienvenue, adresseDuCompte } from './_lib/relances-essai.js';
-import { tm, langueMail } from './_lib/mail-textes.js';   // (7 déc.) la page « ne plus recevoir » dans la langue du compte
+import { tm, langueMail, eurosMail, moisMail } from './_lib/mail-textes.js';
+import { routeAffiliation } from './_lib/affiliation-route.js';   // (23 déc.) mode=affiliation
+import { resoudreCode } from './_lib/affiliation.js';
+// (23 déc.) Un code CHOISI (« SNEAKERJULES ») ou un ancien code (alias) ⇒ le code que les routes existantes comprennent.
+// Pas su ou inconnu ⇒ le code tel quel (la route dira « code inconnu », jamais un autre parrain).
+async function codeCanonique(brut, sorte) {
+  const r = await resoudreCode(brut).catch(() => null);
+  return r && r.ok && !r.inconnu && r.sorte === sorte ? r.code : brut;
+}
+import { gabaritMail as gabaritMailAff } from './_lib/mail-gabarit.js';   // (7 déc.) la page « ne plus recevoir » dans la langue du compte
 // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (webhook) et les liens signés vers Stripe.
 import { mailDuWebhook, routeStripeLien } from './_lib/cycle-mails.js';
 import { routeBilanSemaineMail, lireJetonSemaine } from './_lib/bilan-semaine-mail.js';
@@ -156,7 +165,7 @@ import { codeDe, suiviDe, parrainageOuvert, rattacher, factureFilleulPayee, aper
 // (api/_lib/parrainage-gains.js, règle api/_lib/parrainage-regle.js, migration 049).
 import { gainFacturePayee, annulerGains, reglerGains, parrainDe, vueGains, regleAffichee, poserChoix, poserIban, listeAVerser, noterVerseParrain, remiseFilleul, lireMontrer, poserMontrer, vueParrainAdmin, suivreOffreDuFilleul } from './_lib/parrainage-gains.js';
 import { annoncerGain } from './_lib/parrainage-suivi.js';   // (22 déc.) « Ton filleul a payé » : une notification par facture
-import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, remiseCodePartenaire, rattacheAUnPartenaire, enregistrerClic, ouvrirAccesCreateur, csvDuJeton } from './_lib/partenaires.js';
+import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, remiseCodePartenaire, rattacheAUnPartenaire, enregistrerClic, ouvrirAccesCreateur, csvDuJeton, partenaireDuJeton } from './_lib/partenaires.js';
 import { lienConnectCreateur, lienConnectParrain, etatConnectParrain, reglerTransfertSuspens } from './_lib/partenaires-connect.js';   // (22 déc.) Stripe Connect
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
 // (19 déc., offres 20/25) Solo = UNE plateforme (`META_PLATEFORME`), Pro = toutes ; le compte de plus n'existe plus.
@@ -1055,7 +1064,7 @@ async function abonnement(req, res) {
   // (23 déc., piège légal n° 5) La remise que le paiement posera à CE compte (la même règle que `mode=checkout`) : l'écran dit
   // le prix réduit juste avant « S'abonner ». Déjà client Stripe, propriétaire, ou pas su ⇒ `null` (aucune remise dite).
   const remise1 = stripePret() && !acc.proprietaire && !(ligne && ligne.client_stripe)
-    ? await remisePremierPaiement({ partenaire: () => couponDuFilleul(u.id), filleul: () => remiseFilleul(u.id), codePartenaire: () => remiseCodePartenaire(u.id), stripeApi }).catch(() => null) : null;
+    ? await remisePremierPaiement({ partenaire: () => couponDuFilleul(u.id), filleul: () => remiseFilleul(u.id), codePartenaire: () => remiseCodePartenaire(u.id), stripeApi, places: () => placesLancement(stripeApi) }).catch(() => null) : null;
   // Trois états : `true` le prix de Stripe est celui des CGV · `false` il en
   // diffère (le paiement est fermé) · `null` pas su (Stripe muet ou pas branché).
   const conforme = prix ? prixConforme(prix) : null;
@@ -1210,7 +1219,7 @@ async function abonnement(req, res) {
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
 // 19 décembre (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € = une plateforme, tous ses comptes ; Pro 25,00 € =
 //   toutes les plateformes ; à l'année 200,00 € / 250,00 € ; plus de compte vendeur de plus — `CGV_PLANS_DEPUIS`.
-const CGV_VERSION = '2026-12-23.8';   // (23 déc., version 8, claude/offre-999-parcours-23dec) + les places de l’offre à 9,99 € (§ « places » : les comptes qui l’avaient la gardent, les autres en lecture, gel de 7 jours, rien supprimé ; décision de Julien « Ceux qui les avaient »)   // (23 déc., version 7) le prix gelé (§2 « prix-gele ») et la pause de 1 à 3 mois (§4 « pause »)   // (23 déc., version 6) totaux, analyses et comptabilité à partir de 19,99 € (le détail reste à 9,99 €)   // (23 déc., version 5) + l'IA en ligne des offres à 19,99 € et 24,99 € (crédits, fournisseur, données)   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
+const CGV_VERSION = '2026-12-23.8';   // (23 déc., version 8, aussi claude/affiliation-23dec) affiliation : gain dû à 30 jours, hors taxes après remise, premier lien 60 jours, une seule remise, virement mensuel sur IBAN chiffré   // (23 déc., version 8, claude/offre-999-parcours-23dec) + les places de l’offre à 9,99 € (§ « places » : les comptes qui l’avaient la gardent, les autres en lecture, gel de 7 jours, rien supprimé ; décision de Julien « Ceux qui les avaient »)   // (23 déc., version 7) le prix gelé (§2 « prix-gele ») et la pause de 1 à 3 mois (§4 « pause »)   // (23 déc., version 6) totaux, analyses et comptabilité à partir de 19,99 € (le détail reste à 9,99 €)   // (23 déc., version 5) + l'IA en ligne des offres à 19,99 € et 24,99 € (crédits, fournisseur, données)   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
 const CASE_CGV_STRIPE = {
   fr: (u) => `J'accepte les [conditions générales de vente de VRM](${u}).`,
@@ -1385,7 +1394,7 @@ async function checkout(req, res) {
   if (veutAnnuel) { params.metadata.vrm_formule = 'annuel'; params.subscription_data.metadata.vrm_formule = 'annuel'; }
   // (23 déc.) Le coupon du premier paiement : LA règle partagée avec l'écran (`remisePremierPaiement`, offres-serveur.js) —
   // une remise, la meilleure (partenaire, filleul, code, bienvenue), jamais à l'année ni pour un client qui revient.
-  const remise1 = await remisePremierPaiement({ clientStripe: !!(ligne && ligne.client_stripe), annuel: veutAnnuel, partenaire: () => couponDuFilleul(u.id), filleul: () => remiseFilleul(u.id), codePartenaire: () => remiseCodePartenaire(u.id), stripeApi });
+  const remise1 = await remisePremierPaiement({ clientStripe: !!(ligne && ligne.client_stripe), annuel: veutAnnuel, partenaire: () => couponDuFilleul(u.id), filleul: () => remiseFilleul(u.id), codePartenaire: () => remiseCodePartenaire(u.id), stripeApi, places: () => placesLancement(stripeApi) });
   if (remise1 && remise1.pasSu) return repondre(res, 503, { erreur: 'base-injoignable', message: remise1.pasSu === 'filleul' ? "Je n'ai pas pu vérifier ton parrainage. Réessaie dans un instant." : remise1.pasSu === 'code' ? "Je n'ai pas pu vérifier ton code. Réessaie dans un instant." : "Je n'ai pas pu vérifier ton abonnement. Réessaie dans un instant." });
   if (remise1) {
     params.discounts = [{ coupon: remise1.coupon }];
@@ -1610,7 +1619,7 @@ async function parrainage(req, res) {
     if (chezPartenaire === null) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Parrainage pas vérifié. Réessaie dans un instant.' });
     if (chezPartenaire) return repondre(res, 409, { ok: false, raison: 'deja-partenaire', message: 'Ton compte est déjà venu par un code partenaire.' });
     const essaiDeja = await essaiDejaUtilise(u.email, idsVinted);
-    const r = await rattacher(corps.code, { u, ligne, idsVinted, essaiDeja });
+    const r = await rattacher(await codeCanonique(corps.code, 'parrain'), { u, ligne, idsVinted, essaiDeja });
     // (25 nov.) Coché à l'inscription par lien : « Montrer mon prénom à mon parrain » (son choix, revalidé).
     if (r.ok && corps.montrer === true && typeof corps.nom === 'string' && corps.nom.length <= 200) { try { await poserMontrer(u.id, true, corps.nom); } catch (_) {} }
     return repondre(res, r.http || (r.ok ? 200 : 400), { ok: r.ok, raison: r.raison, message: r.message });
@@ -1667,11 +1676,37 @@ async function partenaire(req, res) {
   if (idsVinted === null) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Pas vérifié. Réessaie dans un instant.' });
   const essaiDeja = await essaiDejaUtilise(u.email, idsVinted);
   const arriveLe = typeof corps.arrive_le === 'string' && corps.arrive_le.length <= 40 ? corps.arrive_le : (corps.arrive_le == null ? undefined : 'illisible');
-  const r = await rattacherPartenaire(corps.code, { u, ligne, idsVinted, essaiDeja, proprio, arriveLe });
+  const r = await rattacherPartenaire(await codeCanonique(corps.code, 'partenaire'), { u, ligne, idsVinted, essaiDeja, proprio, arriveLe });
   return repondre(res, r.http || (r.ok ? 200 : 400), { ok: r.ok, raison: r.raison, message: r.message, code: r.code });
 }
 // `mode=partenaires` : JULIEN SEUL (le propriétaire de l'installation). GET la liste et les
 // chiffres (`&csv=<id>` : l'export pour la compta) ; POST creer · pause · lien · coupon · verse.
+// (23 déc.) Ce que la route de l'affiliation emprunte à ce fichier (session, corps, propriétaire, actions créateur, e-mail).
+const depsAffiliation = {
+  utilisateurDe: (req) => utilisateurDe(req), lireCorpsJson: (req) => lireCorpsJson(req), repondre,
+  proprio: async () => (await proprioAlertes().catch(() => null)) || undefined,
+  actionAdmin: (c) => actionAdmin(c), partenaireDuJeton: (j) => partenaireDuJeton(j),
+  listeAdmin: () => listeAdmin(), listeAVerser: () => listeAVerser(), noterVerseParrain: (c) => noterVerseParrain(c),
+  // Un e-mail au COMPTE d'un bénéficiaire, dans la langue de son compte.
+  envoyerMailCompte: async (owner, cleSujet, cleTexte, vars = {}) => {
+    const adr = await adresseDuCompte(owner);
+    if (!adr || adr.etat !== 'ok') return false;
+    const L = adr.langue || 'fr';
+    return depsAffiliation.envoyerMailAdresse(adr.email, L, cleSujet, cleTexte, { ...vars, montant: eurosMail(Number(vars.centimes) / 100, L), mois: moisMail(vars.mois, L) || '' });
+  },
+  // Un e-mail à une ADRESSE (candidat : pas encore de compte) dans SA langue (choisie sur le formulaire).
+  envoyerMailAdresse: async (email, langue, cleSujet, cleTexte, vars = {}) => {
+    const cfg = configurationRelances(process.env);
+    if (!cfg.pret || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(email || ''))) return false;
+    const L = ['fr', 'en', 'es', 'it', 'de'].includes(langue) ? langue : 'fr';
+    const sujet = tm(L, cleSujet, vars), texte = tm(L, cleTexte, vars);
+    if (!sujet || !texte) return false;
+    const g = gabaritMailAff({ titre: sujet, paras: [texte], famille: 'compte' });
+    const e = await envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
+      de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: email, sujet, texte: g.texte, html: g.html, entetes: { 'Auto-Submitted': 'auto-generated' } });
+    return !!e && (e.issue === 'envoye' || e.issue === 'incertain');
+  },
+};
 async function partenairesAdmin(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const u = await utilisateurDe(req);
@@ -2995,6 +3030,7 @@ export default async function handler(req, res) {
   if (mode === 'changer-plan') return m === 'POST' ? changerPlan(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'parrainage') return (m === 'GET' || m === 'POST') ? parrainage(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'partenaire') return (m === 'GET' || m === 'POST') ? partenaire(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (15 nov.) programme partenaire
+  if (mode === 'affiliation') return (m === 'GET' || m === 'POST') ? routeAffiliation(req, res, depsAffiliation) : repondre(res, 405, { erreur: 'GET ou POST' });   // (23 déc.) tableau, codes, candidatures
   if (mode === 'partenaires') return (m === 'GET' || m === 'POST') ? partenairesAdmin(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'factures') return m === 'GET' ? factures(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'resilier') return m === 'POST' ? resilier(req, res, false) : repondre(res, 405, { erreur: 'POST seulement' });

@@ -15,7 +15,7 @@
 //    R5 un client, un mois ⇒ une seule (régularisation, deuxième facture du mois) ;
 //    R6 hors abonnement, autre devise, motif « update » / « manual » ⇒ rien ;
 //    R7 avant le rattachement ⇒ rien (pas rétroactif) ;
-//    R8 due 14 jours après le paiement, « en attente » avant ;
+//    R8 due 30 jours (23 déc.) après le paiement, « en attente » avant ;
 //    R9 remboursement / litige / avoir ⇒ annulée (et une annulation reçue AVANT
 //       la facture la fait naître annulée) ; un remboursement à 0 ⇒ rien ;
 //    R10 client résilié ⇒ plus aucun client actif, rien d'effacé de ce qui est gagné ;
@@ -149,11 +149,11 @@ const J = 86400000;
   console.log('── R7 : rien de rétroactif');
   dit(decide(facture({ le: '2026-09-20T10:00:00Z' })).rien === 'avant-rattachement', 'un paiement AVANT le rattachement ⇒ rien');
 
-  console.log('── R8 : due 14 jours après le paiement');
+  console.log('── R8 : due 30 jours après le paiement (23 déc., affiliation)');
   const c = decide(facture({ id: "in_base300", montant: 1500 })).creer;   // 20 % de 15,00 € = 3,00 € (les prorata ci-dessous)
-  dit(c.due_le === new Date(Date.parse(c.paye_le) + 14 * J).toISOString(), 'due_le = paiement + 14 jours');
-  dit(R.etatCommission(c, Date.parse(c.paye_le) + 13 * J) === 'attente', 'à J+13 : en attente (pas encore due)');
-  dit(R.etatCommission(c, Date.parse(c.paye_le) + 14 * J + 1) === 'due', 'à J+14 : due');
+  dit(c.due_le === new Date(Date.parse(c.paye_le) + 30 * J).toISOString(), 'due_le = paiement + 30 jours');
+  dit(R.etatCommission(c, Date.parse(c.paye_le) + 29 * J) === 'attente', 'à J+29 : en attente (pas encore due)');
+  dit(R.etatCommission(c, Date.parse(c.paye_le) + 30 * J + 1) === 'due', 'à J+30 : due');
 
   console.log('── R9 : remboursement, litige, avoir ⇒ annulée');
   const a1 = R.annulationDeLEvenement('charge.refunded', { id: 'ch_x1', object: 'charge', amount_refunded: 1699, payment_intent: 'pi_x1' });
@@ -195,7 +195,7 @@ const J = 86400000;
   const csvP = R.csvPartenaire({ partenaire: { nom: 'Leo', code: 'LEO' }, commissions: [{ ...redu, due_le: '2026-10-22T00:00:00Z' }], versements: [], maintenant: Date.parse('2026-11-14T12:00:00Z') });
   dit(/;2,82;due;remboursement partiel 1,00\r\n/.test(csvP), 'le CSV dit 2,82 et « remboursement partiel 1,00 »', csvP.split('\r\n')[1]);
   const annulee = { ...c, annulee_le: '2026-10-10T00:00:00Z', annulee_raison: 'remboursement' };
-  dit(R.etatCommission(annulee, Date.now()) === 'annulee', 'annulée reste annulée, même après 14 jours');
+  dit(R.etatCommission(annulee, Date.now()) === 'annulee', 'annulée reste annulée, même après 30 jours');
   const ch = R.chiffresPartenaire({ commissions: [annulee], versements: [], inscrits: 1, actifs: new Set([RATT.filleul]), maintenant: Date.parse('2026-11-14T12:00:00Z') });
   dit(ch.mois[0] && ch.mois[0].dueCentimes === 0 && ch.mois[0].attenteCentimes === 0 && ch.mois[0].clientsPayants === 0 && ch.mois[0].nAnnulees === 1 && ch.totaux.resteCentimes === 0,'une annulée ne compte dans aucun total, son nombre est dit', JSON.stringify(ch.mois[0]));
 
@@ -205,12 +205,12 @@ const J = 86400000;
   for (let i = 1; i <= 23; i++) com.push(decide(facture({ id: 'in_oct' + i, le: '2026-10-' + String(2 + (i % 25)).padStart(2, '0') + 'T10:00:00Z' }), { ratt: { ...RATT, filleul: F(i) } }).creer);
   for (let i = 1; i <= 5; i++) com.push(decide(facture({ id: 'in_nov' + i, le: '2026-11-0' + (i + 1) + 'T10:00:00Z' }), { ratt: { ...RATT, filleul: F(i) } }).creer);
   dit(com.every(Boolean), '28 commissions inventées construites');
-  const AU = Date.parse('2026-11-14T12:00:00Z');
+  const AU = Date.parse('2026-11-30T12:00:00Z');   // (23 déc.) 30 jours : octobre dû, novembre en attente
   const actifs = new Set(Array.from({ length: 23 }, (_, i) => F(i + 1)));
   const x = R.chiffresPartenaire({ commissions: com, versements: [], inscrits: 31, actifs, maintenant: AU });
   const oct = x.mois.find((m) => m.mois === '2026-10'), nov = x.mois.find((m) => m.mois === '2026-11');
-  dit(oct && oct.dueCentimes === 6900 && oct.clientsPayants === 23, '« Leo · 23 clients payants · 69,00 € à lui verser pour octobre (au 14 nov.) »', oct && `${oct.clientsPayants} · ${oct.dueCentimes}`);
-  dit(nov && nov.dueCentimes === 0 && nov.attenteCentimes === 1500 && nov.nAttente === 5, 'novembre : 15,00 € en attente (moins de 14 jours), rien de dû');
+  dit(oct && oct.dueCentimes === 6900 && oct.clientsPayants === 23, '« Leo · 23 clients payants · 69,00 € à lui verser pour octobre (au 30 nov.) »', oct && `${oct.clientsPayants} · ${oct.dueCentimes}`);
+  dit(nov && nov.dueCentimes === 0 && nov.attenteCentimes === 1500 && nov.nAttente === 5, 'novembre : 15,00 € en attente (moins de 30 jours), rien de dû');
   dit(x.payantsActifs === 23 && x.inscrits === 31, '23 clients payants actifs sur 31 inscrits');
   dit(x.prochainVersement && x.prochainVersement.mois === '2026-10' && x.prochainVersement.centimes === 6900, 'la ligne de Julien : octobre, 69,00 €');
   const verse = R.chiffresPartenaire({ commissions: com, versements: [{ mois: '2026-10', montant_centimes: 6900, verse_le: '2026-11-15' }], inscrits: 31, actifs, maintenant: AU });

@@ -32,6 +32,7 @@ import './natif/saisie.js';   // (17 déc., lot boutons-propres) le doigt ou le 
 import './natif/clavierMenus.js';   // (12 déc., lot accessibilite) les menus se parcourent aux flèches
 import './natif/fondInerte.js';   // (13 déc., cibles-entete) sous une feuille ou une page modale, la coque est inert + aria-hidden
 import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
+import { resoudreLienUniversel, garderUtm, codeUniverselDe } from './affiliation/lienUniversel.js';   // (23 déc.) `?p=CODE` et les sources
 import BandeauCodePartenaire from './partenaires/BandeauCode.jsx';   // (22 déc.) l'accord avant de garder un code
 // (8 nov.) Les 30 dernières requêtes de la page (famille, code, durée — jamais une
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
@@ -301,6 +302,10 @@ const veutLApp = () => {
 // (15 nov.) Le code d'un partenaire est GARDÉ sur l'appareil dès l'arrivée (même règle que l'app : src/partenaires/lien.js),
 // pour survivre à un détour par la vitrine ou par « Découvrir avec des exemples » avant l'inscription.
 // (22 déc.) SEULEMENT si l'accord est déjà rangé ; sinon le bandeau (BandeauCode.jsx) le demande.
+// (23 déc., affiliation) Les sources (utm_*) gardées au premier passage ; `?p=CODE` (et `/c/CODE`) résolu par le serveur
+// puis l'adresse remplacée par celle que l'app connaît (`?parrain=` / `?partenaire=`). Inconnu ou pas su ⇒ l'accueil.
+try { garderUtm(localStorage, window.location.search); } catch (_) {}
+try { if (codeUniverselDe(window.location.search, window.location.pathname)) resoudreLienUniversel({ search: window.location.search, chemin: window.location.pathname, stock: localStorage }); } catch (_) {}
 try { garderCodePartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
 // (1er déc.) Et l'arrivée par ce lien est comptée : une fois par appareil et par jour, le nombre seulement.
 try { envoyerClicPartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}

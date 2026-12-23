@@ -20,6 +20,7 @@ import { chiffresPartenaire, moisParis, typePartenaire } from './partenaires-reg
 import { decisionPassageAcces, decisionVersementAuto, issueTransfert, connectPret, PHRASES_PREVENIR } from './partenaires-suivi.js';
 import { lireReglages, partenaireDuJeton, ORIGINE } from './partenaires.js';
 import { tm, langueMail, dateMail } from './mail-textes.js';
+import { virementsAutoPermis } from './affiliation-reglages.js';   // (23 déc.) l'interrupteur maître (variable d'environnement)
 
 const SUPABASE_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -182,8 +183,11 @@ export function mailPartenaire({ sujet, texte, quoi, langue }) {
 }
 
 // ── LE PRÉAVIS (une phrase sobre, par e-mail à l'adresse de SON compte VRM) ──
-async function prevenirCreateur(p, sorte, envoyerMail) {
-  if (!envoyerMail || !p.acces_compte) return false;
+async function prevenirCreateur(p, sorte, envoyerMail, envoyerMailCle = null) {
+  if (!p.acces_compte) return false;
+  // (23 déc.) Dans la langue de SON compte quand l'appelant sait le faire (les mêmes phrases, en 5 langues).
+  if (envoyerMailCle) { try { return !!(await envoyerMailCle(p.acces_compte, `aff.${sorte}.sujet`, `aff.${sorte}.texte`, { date: p.acces_echeance || null, code: p.code })); } catch (_) { return false; } }
+  if (!envoyerMail) return false;
   const date = p.acces_echeance ? new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' }).format(new Date(p.acces_echeance)) : '';
   const texte = PHRASES_PREVENIR[sorte].replace('{date}', date);
   // (23 déc., international-ebay) Le 4e argument dit QUEL préavis : l'envoi le réécrit dans la langue du compte (`part.*`, api/_lib/mail-textes.js) ;
@@ -194,11 +198,21 @@ async function prevenirCreateur(p, sorte, envoyerMail) {
 // ── LE PASSAGE DU MATIN ──────────────────────────────────────────────────────
 // Rend des NOMBRES (jamais un nom). `envoyerMail(owner, sujet, texte)` ⇒ true si parti (ou peut-être parti).
 // `listeParrains()` ⇒ { ok, parrains: [{ parrain, centimes }] } (les gains « à verser » du parrainage, même règle).
-export async function passagePartenaires({ maintenant = Date.now(), envoyerMail = null, listeParrains = null } = {}) {
-  const out = { fait: false, fermes: 0, prevenus: 0, versements: 0, verseCentimes: 0, suspens: 0, refus: 0 };
+// (23 déc.) `envoyerMailCle(owner, cleSujet, cleTexte, vars)` : un e-mail dans la langue du compte qui reçoit (le relevé après
+// un virement, l'échec au créateur ET à Julien) ; vars = { centimes, mois, code, raison } mis en forme par l'appelant.
+export async function passagePartenaires({ maintenant = Date.now(), envoyerMail = null, listeParrains = null, envoyerMailCle = null } = {}) {
+  const out = { fait: false, fermes: 0, prevenus: 0, versements: 0, verseCentimes: 0, suspens: 0, refus: 0, reportes: 0, aReprendre: 0, verrou: false };
   if (!service()) return { ...out, raison: 'sans-cle' };
-  const reg = await lireReglages();
-  if (!reg.ok) return { ...out, raison: 'pas-su' };
+  const reg0 = await lireReglages();
+  if (!reg0.ok) return { ...out, raison: 'pas-su' };
+  // (23 déc.) Les virements automatiques ne partent que si l'interrupteur de l'Administration est allumé ET si la
+  // variable AFFILIATION_VIREMENTS_AUTO vaut '1' (posée par Julien quand Connect est activé chez Stripe).
+  const maitre = virementsAutoPermis();
+  if (reg0.versementAuto && !maitre) out.verrou = true;
+  const reg = { ...reg0, versementAuto: !!reg0.versementAuto && maitre };
+  const proprio = await lireT('vrm_reglages?cle=eq.proprietaire&select=valeur&limit=1');
+  const julien = proprio.ok && proprio.lignes[0] && UUID.test(String(proprio.lignes[0].valeur || '')) ? String(proprio.lignes[0].valeur) : '';
+  const dire = async (owner, cs, ct, vars) => { if (!envoyerMailCle || !UUID.test(String(owner || ''))) return false; try { return !!(await envoyerMailCle(owner, cs, ct, vars)); } catch (_) { return false; } };
   const ps = await lireT('partenaires?id=not.is.null&select=id,code,type,pause_le,acces_compte,acces_echeance,acces_ferme_le,acces_raison,prevenu_j7_le,prevenu_j0_le,connect_compte,connect_pret&limit=5000');
   if (!ps.ok) return { ...out, fait: ps.absent, raison: ps.absent ? 'sans-069' : 'pas-su' };
   for (const p of ps.lignes) {
@@ -212,7 +226,7 @@ export async function passagePartenaires({ maintenant = Date.now(), envoyerMail 
     // 1. La règle du premier mois.
     const d = decisionPassageAcces(p, com.lignes, maintenant);
     if (d.prevenir) {
-      const parti = await prevenirCreateur(p, d.prevenir, envoyerMail);
+      const parti = await prevenirCreateur(p, d.prevenir, envoyerMail, envoyerMailCle);
       if (parti) { await ecrire('PATCH', `partenaires?id=eq.${enc(p.id)}`, { [d.prevenir === 'j7' ? 'prevenu_j7_le' : 'prevenu_j0_le']: new Date(maintenant).toISOString() }); out.prevenus++; }
     }
     if (d.fermer) {
@@ -228,14 +242,26 @@ export async function passagePartenaires({ maintenant = Date.now(), envoyerMail 
       if (lu === true) { pret = true; await ecrire('PATCH', `partenaires?id=eq.${enc(p.id)}`, { connect_pret: true, connect_maj: new Date(maintenant).toISOString() }); }
     }
     const ch = ver.ok ? chiffresPartenaire({ commissions: com.lignes, versements: ver.lignes, maintenant }) : null;
-    const v = decisionVersementAuto({ allume: reg.versementAuto, stripe: stripePret(), seuilCentimes: reg.seuilCentimes,
+    const v = decisionVersementAuto({ allume: reg.versementAuto, stripe: stripePret(), seuilCentimes: reg.seuilCentimes, maintenant,
       beneficiaire: { type: 'createur', id: p.id, connect_compte: p.connect_compte, connect_pret: pret },
       mois: ch ? ch.mois.map((m) => ({ mois: m.mois, resteCentimes: m.resteCentimes })) : null, transferts: trs.ok ? trs.lignes : null });
     if (v.rien === 'en-suspens') out.suspens++;
+    if (v.rien === 'sous-seuil') out.reportes++;            // sous 50 € : reporté au mois suivant
+    if (v.rien === 'a-reprendre') out.aReprendre++;         // remboursé après versement : repris sur les suivants
     if (!v.verser) continue;
     const e = await executerVersement({ sorte: 'pt', idBenef: p.id, acct: p.connect_compte, verser: v.verser, maintenant,
       noter: () => noterVerse({ sorte: 'pt', idBenef: p.id, mois: v.verser.mois, centimes: v.verser.centimes, cle: v.verser.cle, maintenant }) });
-    if (e.fait) { out.versements++; out.verseCentimes += e.centimes; } else if (e.raison === 'refuse') out.refus++; else out.suspens++;
+    const dernierMois = v.verser.mois.length ? v.verser.mois[v.verser.mois.length - 1].mois : moisParis(maintenant);
+    if (e.fait) {
+      out.versements++; out.verseCentimes += e.centimes;
+      await dire(p.acces_compte, 'aff.releve.sujet', 'aff.releve.texte', { centimes: e.centimes, mois: dernierMois, code: p.code });
+    } else {
+      if (e.raison === 'refuse') out.refus++; else out.suspens++;
+      if (e.raison === 'refuse' || e.raison === 'a-verifier' || e.raison === 'note-ratee') {
+        await dire(p.acces_compte, 'aff.echec.sujet', 'aff.echec.texte', { centimes: v.verser.centimes, mois: dernierMois, code: p.code });
+        await dire(julien, 'aff.echecAdmin.sujet', 'aff.echecAdmin.texte', { centimes: v.verser.centimes, mois: dernierMois, code: p.code, raison: e.raison });
+      }
+    }
   }
   // 3. Les parrains (« les petits ») en mode virement : la même décision, le même chemin, le même interrupteur.
   if (reg.versementAuto && listeParrains) {
@@ -249,7 +275,7 @@ export async function passagePartenaires({ maintenant = Date.now(), envoyerMail 
         if (!c) continue;
         let pret = c.connect_pret === true;
         if (!pret) { const lu = await compteExpressPret(c.connect_compte); if (lu === true) { pret = true; await ecrire('PATCH', `parrainage_connect?parrain=eq.${enc(x.parrain)}`, { connect_pret: true, maj: new Date(maintenant).toISOString() }); } }
-        const v = decisionVersementAuto({ allume: reg.versementAuto, stripe: stripePret(), seuilCentimes: reg.seuilCentimes,
+        const v = decisionVersementAuto({ allume: reg.versementAuto, stripe: stripePret(), seuilCentimes: reg.seuilCentimes, maintenant,
           beneficiaire: { type: 'parrain', id: x.parrain, connect_compte: c.connect_compte, connect_pret: pret },
           mois: [{ mois: moisParis(maintenant), resteCentimes: Number(x.centimes) || 0 }], transferts: trs.lignes.filter((t) => String(t.parrain) === String(x.parrain)) });
         if (v.rien === 'en-suspens') out.suspens++;

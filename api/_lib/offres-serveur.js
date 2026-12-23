@@ -87,7 +87,9 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   // règle du premier mois le garde ouvert (`accesCreateurDe` = `etatAcces`, la même condition que la base). Pas su ⇒
   // rien ne change (son abonnement, s'il en a un, décide).
   const planBase = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, maintenant });
-  const plan = createur === true ? PLAN_PRO : planBase;
+  // (23 déc., Julien : « c'est 24 € ») L'offre complète (24,99 €, PLAN_ILLIMITE) dès qu'elle est ouverte aux clients ;
+  // d'ici là, tout ce qui est ouvert (19,99 €, PLAN_PRO). Le passage se fait seul, le jour où elle s'ouvre.
+  const plan = createur === true ? (illimiteOuvertAuxClients() ? PLAN_ILLIMITE : PLAN_PRO) : planBase;
   // (21 déc.) « Une porte qu'on ne sait pas lire n'ouvre jamais » : abonnement obligatoire et SA ligne pas lue ⇒ `pasSu`
   // (la route `permis` refuse, 503) — jamais « libre » sur un hoquet de la base.
   const pasSu = obligatoire === true && statut === undefined;
@@ -457,7 +459,11 @@ export async function couponBienvenue(stripeApi) {
 // `partenaire`, `filleul`, `codePartenaire` : des fonctions qui rendent l'id du coupon, '' (aucun) ou `undefined` (pas su).
 // Rend `{ pasSu: 'partenaire' | 'filleul' | 'code' }` (le paiement refuse, l'écran ne dit aucune remise), `null` (aucune)
 // ou `{ coupon, source, pourcent, premierMoisSeul }` (source : 'partenaire' · 'parrainage' · 'code' · 'lancement').
-export async function remisePremierPaiement({ clientStripe = false, annuel = false, partenaire, filleul, codePartenaire, stripeApi, meilleure = meilleureRemise } = {}) {
+// (23 déc., affiliation) `places` : une fonction qui rend les places de lancement restantes (`placesLancement`) — s'il en
+// reste, le coupon « à vie » ATTENDU est candidat dès le premier paiement (un des 20 premiers paie −30 % dès le 1er mois,
+// pas −10 % puis −30 %) ; la meilleure remise gagne toujours (forever 30 % > 10 % le 1er mois). Le rang réel reste pris au
+// premier paiement réussi (`remiseLancement`), qui corrige le coupon si la place est partie entre-temps.
+export async function remisePremierPaiement({ clientStripe = false, annuel = false, partenaire, filleul, codePartenaire, stripeApi, places, meilleure = meilleureRemise } = {}) {
   if (clientStripe || annuel) return null;
   const lire = async (f) => (typeof f === 'function' ? f() : '');
   const coupon = await lire(partenaire);
@@ -477,6 +483,9 @@ export async function remisePremierPaiement({ clientStripe = false, annuel = fal
   if (remiseCode) candidats.push({ coupon: remiseCode, ...F, sorte: 'code' });
   const bienvenue = await couponBienvenue(stripeApi);
   if (bienvenue) candidats.push({ coupon: bienvenue, pourcent: REMISE_LANCEMENT_POURCENT, duree: 'once', mois: 1, sorte: 'lancement' });
+  const pl = typeof places === 'function' ? await Promise.resolve(places()).catch(() => null) : null;
+  if (pl && Number(pl.restantesPremiers) > 0) candidats.push({ coupon: COUPON_PREMIERS_VIE, pourcent: REMISE_PREMIERS_POURCENT, duree: 'forever', mois: null, sorte: 'premiers' });
+  else if (pl && Number(pl.restantes) > 0) candidats.push({ coupon: COUPON_LANCEMENT_VIE, pourcent: REMISE_LANCEMENT_POURCENT, duree: 'forever', mois: null, sorte: 'lancement-vie' });
   const choisi = meilleure(candidats);
   const g = candidats.find((x) => x.coupon === choisi);
   if (!g) return null;
@@ -519,7 +528,18 @@ export async function remiseLancement(owner, facture, stripeApi) {
     rang = await r.json();
   } catch (_) { return { ok: false }; }
   const coupon = couponDuRang(rang);
-  if (!coupon) return { ok: true, rang: null };
+  if (!coupon) {
+    // (23 déc.) Un coupon « à vie » ATTENDU au paiement alors que plus aucune place n'était libre au premier paiement :
+    // il est retiré (jamais une remise à vie sans SA place). Le premier mois déjà payé reste tel quel.
+    const posee = facture && Array.isArray(facture.discounts) ? facture.discounts : [];
+    const remises = facture && Array.isArray(facture.total_discount_amounts) ? facture.total_discount_amounts : [];
+    const vu = JSON.stringify([posee, remises, facture && facture.discount]);
+    if (Number.isInteger(rang) && (vu.includes(COUPON_PREMIERS_VIE) || vu.includes(COUPON_LANCEMENT_VIE))) {
+      const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: '' }, `vrm-lanc-retire-${owner}-${subId}`);
+      return p && p.ok ? { ok: true, rang: null, retire: true } : { ok: false };
+    }
+    return { ok: true, rang: null };
+  }
   // UN seul coupon (il remplace tout autre) : jamais −30 % + −10 %, ni avec le premier mois, le filleul ou un code partenaire.
   const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: [{ coupon: coupon.id }], metadata: { vrm_lancement_rang: String(rang), vrm_lancement_remise: String(coupon.pourcent) } }, `vrm-lanc-${owner}-${subId}-${coupon.id}`);
   return p && p.ok ? { ok: true, rang, coupon: coupon.id } : { ok: false };

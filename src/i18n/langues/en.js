@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_affiliation from './en/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './en/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
 import ecran_plateformesBientot from './en/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
 import ecran_pays_22dec from './en/pays.js';
@@ -3100,6 +3101,7 @@ export default {
   ...reponses_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
+  ...ecran_affiliation,
   ...ecran_plateformesBientot,
   ...ecran_admin_vinted,
   ...ecran_admin_emails_ia,

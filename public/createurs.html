@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Devenir créateur VRM</title>
+<meta name="description" content="20 % de chaque paiement de chaque client que tu amènes, versés en argent dès 50 €. Accès gratuit à l’offre complète dès ton premier client.">
+<meta name="robots" content="index,follow">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/vrm-icon-v4-192.png">
+<!-- vrm.center/createurs (23 déc., affiliation). Page statique, PAS l'app : un seul script servi par VRM (la CSP n'autorise
+     aucun script en ligne). Les textes en 5 langues sont dans /createurs.js ; les chiffres (20 %, 50 €, 30 jours, 24,99 €)
+     y sont relus par scripts/audit-affiliation.cjs contre api/_lib/affiliation-reglages.js. Le formulaire envoie
+     SEULEMENT ce qu'il montre à `mode=affiliation` (action candidature) ; aucune donnée ne reste dans la page. -->
+<script src="/createurs.js" defer></script>
+<style>
+:root{--fond:#F4F4F5;--carte:#FFFFFF;--encre:#16181D;--encre-2:#52525B;--bord:#E4E4E7;--accent:#0F6B4C;--accent-fond:#E7F3EE;--plein:#16181D;--plein-texte:#FFFFFF;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--fond:#0B0B0D;--carte:#17171A;--encre:#F4F4F5;--encre-2:#A1A1AA;--bord:#2A2A2F;--accent:#3FD49A;--accent-fond:#12261E;--plein:#F4F4F5;--plein-texte:#16181D;color-scheme:dark}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px 64px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 28px}
+.logo{font-weight:800;letter-spacing:-.02em;font-size:20px;color:var(--encre);text-decoration:none}
+select{font:inherit;font-size:14px;min-height:40px;border-radius:8px;border:1px solid var(--bord);background:var(--carte);color:var(--encre);padding:0 10px}
+.heros{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;padding:24px 0 56px}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.02;letter-spacing:-.035em;margin:0 0 18px;font-weight:800;text-wrap:balance}
+h1 em{font-style:normal;color:var(--accent)}
+.sous{font-size:18px;color:var(--encre-2);margin:0 0 28px;max-width:34em}
+.plein{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;background:var(--plein);color:var(--plein-texte);font-weight:700;text-decoration:none;border:0;font-size:16px;cursor:pointer}
+.plein:disabled{opacity:.5;cursor:default}
+.carte{background:var(--carte);border:1px solid var(--bord);border-radius:16px;padding:24px}
+.sim label{display:block;font-size:13px;color:var(--encre-2);margin:0 0 8px}
+.sim input[type=range]{width:100%;accent-color:var(--accent);min-height:44px}
+.sim .total{font-size:clamp(40px,7vw,56px);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:6px 0 0}
+.sim .detail{font-size:13px;color:var(--encre-2);margin:4px 0 16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.seg button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--bord);background:transparent;color:var(--encre);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent-fond);border-color:var(--accent);color:var(--encre);font-weight:700}
+h2{font-size:clamp(24px,3.4vw,32px);letter-spacing:-.025em;margin:0 0 20px;font-weight:800}
+section{padding:40px 0}
+.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.trois .carte b{display:block;font-size:28px;letter-spacing:-.02em;margin:0 0 6px}
+.trois .carte p{margin:0;color:var(--encre-2);font-size:15px}
+.regles{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.regles li{background:var(--carte);border:1px solid var(--bord);border-radius:12px;padding:14px 16px;font-size:15px}
+form{display:grid;gap:12px;max-width:560px}
+form label{display:grid;gap:6px;font-size:14px;font-weight:600}
+form input,form textarea,form select{font:inherit;font-size:16px;min-height:46px;border-radius:10px;border:1px solid var(--bord);background:var(--carte);color:var(--encre);padding:10px 12px;font-weight:400}
+form textarea{min-height:96px;resize:vertical}
+.piege{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.case{display:flex!important;grid-template-columns:none;gap:10px;align-items:flex-start;font-weight:400!important}
+.case input{min-height:0;width:20px;height:20px;margin-top:2px}
+.etat{font-size:15px;margin:4px 0 0;min-height:1.5em}
+footer{border-top:1px solid var(--bord);margin-top:32px;padding-top:20px;font-size:13px;color:var(--encre-2)}
+footer a{color:inherit}
+@media (max-width:820px){.heros{grid-template-columns:1fr;gap:28px;padding-bottom:32px}.trois{grid-template-columns:1fr}section{padding:28px 0}}
+@media (prefers-reduced-motion:no-preference){.sim .total{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<main data-createurs="">
+  <header>
+    <a class="logo" href="/">VRM</a>
+    <select id="langue" aria-label="Langue" data-langue="">
+      <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="it">Italiano</option><option value="de">Deutsch</option>
+    </select>
+  </header>
+
+  <div class="heros">
+    <div>
+      <h1 data-t="titre">Tu parles de revente. <em>Gagne 20 %</em> de chaque abonné que tu amènes.</h1>
+      <p class="sous" data-t="sous">Un lien à ton nom. 20 % de chaque paiement, tant que ton abonné reste. Versé en argent dès 50 €.</p>
+      <a class="plein" href="#candidater" data-t="cta">Je candidate</a>
+    </div>
+    <div class="carte sim" data-simulateur="">
+      <div class="seg" role="group" id="offres" aria-label="Offre"></div>
+      <label for="clients"><span data-t="simClients">Abonnés amenés</span> : <b id="nClients">25</b></label>
+      <input id="clients" type="range" min="1" max="500" value="25" step="1">
+      <p class="total" id="total" aria-live="polite">—</p>
+      <p class="detail" id="detail" data-t="simDetail">par mois, estimation</p>
+      <p class="detail" data-t="simNote">Estimation sur les prix affichés, hors taxes, après remises. Rien n’est garanti.</p>
+    </div>
+  </div>
+
+  <section>
+    <h2 data-t="commentTitre">Comment ça marche</h2>
+    <div class="trois">
+      <div class="carte"><b>1</b><p data-t="etape1">Tu candidates. Julien regarde ta chaîne et te répond par e-mail, dans ta langue.</p></div>
+      <div class="carte"><b>2</b><p data-t="etape2">Tu reçois ton lien et choisis ton code (ex. COCO). Un lien par réseau si tu veux comparer.</p></div>
+      <div class="carte"><b>3</b><p data-t="etape3">Chaque paiement de tes abonnés te rapporte 20 %. Virement le mois où tu dépasses 50 €.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 data-t="reglesTitre">Les règles, sans petites lignes</h2>
+    <ul class="regles" id="regles"></ul>
+  </section>
+
+  <section id="candidater">
+    <h2 data-t="formTitre">Candidater</h2>
+    <form id="form" novalidate data-candidature="">
+      <label><span data-t="fNom">Ton nom ou pseudo</span><input name="nom" required maxlength="60" autocomplete="nickname"></label>
+      <label><span data-t="fEmail">E-mail</span><input name="email" type="email" required maxlength="160" autocomplete="email"></label>
+      <label><span data-t="fReseaux">Tes réseaux (liens)</span><textarea name="reseaux" required maxlength="600"></textarea></label>
+      <label><span data-t="fAudience">Ton audience</span>
+        <select name="audience"><option value="">—</option><option value="moins-1k">&lt; 1 000</option><option value="1k-10k">1 000 – 10 000</option><option value="10k-50k">10 000 – 50 000</option><option value="50k-200k">50 000 – 200 000</option><option value="plus-200k">&gt; 200 000</option></select>
+      </label>
+      <div class="piege" aria-hidden="true"><label>Site<input name="site_web" tabindex="-1" autocomplete="off"></label></div>
+      <label class="case"><input type="checkbox" name="reglement" required><span data-t="fReglement">J’ai lu les règles du programme.</span></label>
+      <button class="plein" type="submit" id="envoyer" data-t="fEnvoyer">Envoyer ma candidature</button>
+      <p class="etat" id="etat" role="status"></p>
+    </form>
+  </section>
+
+  <footer>
+    <p data-t="pied">Programme réservé aux personnes majeures. Tes gains sont des revenus à déclarer. Mentionne le partenariat dans tes contenus.</p>
+    <p><a href="/legal/partenaires.html" data-t="lienRegles">Règlement complet</a> · <a href="/" data-t="lienVrm">Découvrir VRM</a></p>
+  </footer>
+</main>
+</body>
+</html>

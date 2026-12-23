@@ -1472,6 +1472,8 @@ import { lireApercuParrain, lireParrainageOuvert, parrainageOuvertConnu, suivreP
 // (15 nov.) Le lien d'un PARTENAIRE (`/p/LEO`) : gardé, présenté une fois (src/partenaires/lien.js).
 import { garderCodePartenaire, codePartenaireGarde } from "./partenaires/lien.js";
 import { presenterCodePartenaire } from "./partenaires/presenter.js";
+import { garderParrainPremier, arriveeParrain, envoyerAttribution } from "./affiliation/lienUniversel.js";   // (23 déc.) premier lien, sources
+import { arriveeCodePartenaire } from "./partenaires/lien.js";
 import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu.js";
 import { porteCompta } from "./abonnement/comptaOffre.js";   // (23 déc.) totaux, analyses et compta dès 19,99 €
 import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
@@ -3082,7 +3084,7 @@ installerPorteEcran(SUPABASE_URL);
 // (13 nov., lot 54) `PARRAIN_DU_LIEN` : le code arrivé PAR CE CHARGEMENT — l'écran de connexion
 // s'ouvre alors sur l'INSCRIPTION, avec « Offert par <nom choisi> ».
 let PARRAIN_DU_LIEN = '';
-try { const c = codeParrainDe(window.location.search) || codeParrainDuChemin(window.location.pathname); if (c) { localStorage.setItem(CLE_PARRAIN, c); PARRAIN_DU_LIEN = c; } } catch (_) {}   // (11 nov.) + le lien court `/r/CODE`
+try { const c = codeParrainDe(window.location.search) || codeParrainDuChemin(window.location.pathname); const garde = garderParrainPremier(localStorage, c); if (c) PARRAIN_DU_LIEN = garde || c; } catch (_) {}   // (23 déc.) le PREMIER lien gagne, 60 jours   // (11 nov.) + le lien court `/r/CODE`
 let PARTENAIRE_DU_LIEN = '';
 try { PARTENAIRE_DU_LIEN = garderCodePartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
 // ⟦→ ecrans/Connexion.jsx #2⟧
@@ -20397,7 +20399,11 @@ function BandeauAbonnement({ setTab }) {
   // Le parrainage gardé depuis le lien : présenté UNE fois au serveur (qui
   // décide tout). Un refus définitif l'efface ; « pas su » (503) le garde.
   React.useEffect(() => {
-    let code = ''; try { code = localStorage.getItem(CLE_PARRAIN) || ''; } catch (_) {}
+    let code = ''; try { code = garderParrainPremier(localStorage, '') || ''; } catch (_) {}
+    // (23 déc.) LE PREMIER LIEN GAGNE, entre les deux programmes aussi : un code créateur arrivé AVANT ce parrainage ⇒
+    // le parrainage n'est pas présenté (et l'inverse, plus bas).
+    try { const a = arriveeCodePartenaire(localStorage), tp = arriveeParrain(localStorage); if (code && a && tp != null && Date.parse(a.arrive_le) < tp) { localStorage.removeItem(CLE_PARRAIN); code = ''; } } catch (_) {}
+    if (AUTH.session && AUTH.session.access_token && AUTH.user && AUTH.user.id) envoyerAttribution({ stock: localStorage, uid: AUTH.user.id, enTete: enTeteSession() }).catch(() => {});
     // (13 nov., lot 54) Le code posé à l'inscription sur le compte (`user_metadata.parrain`) : présenté
     // UNE fois par appareil (`vrm_parrain_tente_<uid>`), le serveur décide (une fois par filleul).
     const uidP = (AUTH.user && AUTH.user.id) || '';
@@ -20422,6 +20428,7 @@ function BandeauAbonnement({ setTab }) {
   // présenté UNE fois, le serveur décide (src/partenaires/lien.js) ; un refus définitif est dit une fois.
   React.useEffect(() => {
     if (!(AUTH.session && AUTH.session.access_token)) return;
+    try { const a = arriveeCodePartenaire(localStorage), tp = arriveeParrain(localStorage); if (a && tp != null && localStorage.getItem(CLE_PARRAIN) && tp < Date.parse(a.arrive_le)) return; } catch (_) {}   // (23 déc.) le parrainage est arrivé avant
     presenterCodePartenaire({ fetcher: (u, o) => fetch(u, o), enTete: enTeteSession(), stock: localStorage, uid: (AUTH.user && AUTH.user.id) || '',
       duCompte: (AUTH.user && AUTH.user.user_metadata && AUTH.user.user_metadata.partenaire) || '',
       dire: (sorte, j) => { if (sorte === 'ok') toast(tr('partenaires.rattache.ok', { code: j.code || '' })); else if (j && typeof j.message === 'string' && j.message) toast(j.message); } }).catch(() => {});

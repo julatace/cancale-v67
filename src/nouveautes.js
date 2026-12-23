@@ -56,6 +56,7 @@ export const NOUVEAUTES = Object.freeze([
   // (23 déc., Julien : « Oui, 1 à 3 mois » ; « Oui » au prix gelé) La pause, proposée en résiliant ; le prix gelé dit et tenu.
   { id: 'pause-abonnement', date: '2026-12-23', titre: 'Une pause d’abonnement, de 1 à 3 mois', phrase: 'En résiliant : rien prélevé, reprise au même prix.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».
+  { id: 'parrainage-iban-code', date: '2026-12-23', titre: 'Parrainage : ton IBAN, ton code', phrase: 'Virement dès 50 €, un lien par réseau.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-parrainage-choix]' },
   { id: 'design-partout-23dec', date: '2026-12-23', titre: 'Écrans plus nets : rien de coupé', phrase: 'Argent, Ventes, Statistiques, Aujourd’hui : alignés et lisibles.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., achats-sans-kops) Gratuit et 9,99 € : achats et ventes un par un, nets ; sommes et analyses dans Tout VRM ; bots d'achat vers l'offre.
   { id: 'achats-detail-net', date: '2026-12-23', titre: 'Tes achats et ventes, un par un', phrase: 'Les sommes et analyses : dans Tout VRM.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },

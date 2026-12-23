@@ -28,8 +28,9 @@ const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));
 const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'));
 const OuvrirPaiements = lazySur(() => import('../composants/OuvrirPaiements.jsx').then((m) => ({ default: m.OuvrirPaiements })));
 const Statistiques = lazySur(() => import('./Statistiques.jsx'));
+const TableauAffiliation = lazySur(() => import('../affiliation/TableauAffiliation.jsx'));   // (23 déc.) l'affiliation : parrains, créateurs, virements du mois
 
-export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'stats', 'usage', 'technique', 'paiements']);
+export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'stats', 'affiliation', 'usage', 'technique', 'paiements']);
 const CLE_ONGLET = 'vrm_admin_onglet';   // une commodité de CET appareil (l'onglet rouvert), jamais une donnée
 const ongletMemorise = () => { try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_ADMIN.includes(v) ? v : 'pilotage'; } catch (_) { return 'pilotage'; } };
 
@@ -59,6 +60,7 @@ export default function EcranAdministration() {
             {onglet === 'pilotage' ? <TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} sansTete/> : null}
             {onglet === 'usage' ? <><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></> : null}
             {onglet === 'stats' ? <Statistiques entetes={enTeteSession}/> : null}
+            {onglet === 'affiliation' ? <TableauAffiliation entetes={enTeteSession}/> : null}
             {onglet === 'technique' ? <AdminTechnique entetes={enTeteSession} proprio/> : null}
             {onglet === 'paiements' ? <OuvrirPaiements entetes={enTeteSession}/> : null}
           </React.Suspense>

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'parrainage-iban-code': {
+    en: ['Referrals: your IBAN, your code', 'Transfer from €50, one link per network.'],
+    es: ['Referidos: tu IBAN, tu código', 'Transferencia desde 50 €, un enlace por red.'],
+    it: ['Referral: il tuo IBAN, il tuo codice', 'Bonifico da 50 €, un link per rete.'],
+    de: ['Empfehlungen: deine IBAN, dein Code', 'Überweisung ab 50 €, ein Link pro Netzwerk.'],
+  },
   'offres-comparatif': {
     en: ['The plans, compared line by line', 'Every automation, accounting, AI, side by side.'],
     es: ['Las ofertas, comparadas línea a línea', 'Cada automatización, la contabilidad, la IA, lado a lado.'],

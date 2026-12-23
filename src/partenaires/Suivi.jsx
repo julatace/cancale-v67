@@ -19,6 +19,8 @@ const RAISONS = { remboursement: 'partenaires.suivi.raison.remboursement', litig
 export function phraseAcces(acces) {
   if (!acces) return '';
   const d = jour(acces.echeance);
+  // (23 déc.) le compte à rebours : « 0/1 client, 12 jours restants » (clients et seuil rendus par le serveur, `etatAcces`).
+  if (acces.etat === 'ouvert' && Number.isFinite(acces.clients) && Number.isFinite(acces.joursRestants)) return tr('partenaires.acces.compte', { n: acces.clients, min: acces.clientsMin || 1, j: acces.joursRestants, date: d });
   if (acces.etat === 'ouvert') return tr('partenaires.acces.ouvert', { date: d });
   if (acces.etat === 'confirme') return tr('partenaires.acces.confirme');
   if (acces.etat === 'a-fermer' || (acces.etat === 'ferme' && acces.raison === 'premier-mois')) return tr('partenaires.acces.fermePremier', { date: d });
