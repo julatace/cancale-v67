@@ -37,6 +37,7 @@ import { SITES_DEUX, ETAPES_DEUX, TITRE_MAX_EBAY, PHOTOS_MAX, ETATS_EBAY, LIVRAI
   planSite, libelleDeux, motCote, gardeEnvoi, PART } from './deuxSites.js';
 import { EVT_PUBLICATION_LANCEE } from './ouvrirPublication.js';
 import './deux-sites.css';
+import { cheminProgrammation, msDepuisSaisieParis, saisieParisDepuisMs, texteHeure, MIN_MS, MAX_MS } from '../ebay/programmationEbay.js';   // (23 déc.) eBay : maintenant ou programmée
 
 const NOMS = { vinted: 'Vinted', ebay: 'eBay' };
 const COULEURS = ['Noir', 'Blanc', 'Gris', 'Beige', 'Marron', 'Bleu', 'Rouge', 'Vert', 'Jaune', 'Rose', 'Multicolore'];
@@ -132,6 +133,12 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   const [taches, setTaches] = React.useState(undefined);
   const [vus, setVus] = React.useState({});
   const [ebay, setEbay] = React.useState(() => { const e = fiche && fiche.atelierPub && fiche.atelierPub.ebay; return e && e.etat === 'cours' ? { ...e, etat: 'incertain' } : e || null; });
+  // (23 déc., ebay-complet) eBay : « Maintenant » (défaut) ou « Programmer » tel jour, telle heure (heure de Paris). C'est SON choix,
+  // jamais retenu d'un article à l'autre ; la règle (eBay programme si gratuit, sinon VRM publie) : src/ebay/programmationEbay.js.
+  const [quandE, setQuandE] = React.useState({ prog: false, saisie: '' });
+  const heureE = quandE.prog ? msDepuisSaisieParis(quandE.saisie) : null;
+  const jugeE = quandE.prog ? cheminProgrammation({ ms: heureE == null ? NaN : heureE, site: '' }) : null;
+  const heureOkE = !quandE.prog || (heureE != null && jugeE && !jugeE.refus);
   const garde = React.useRef(gardeEnvoi()).current;
 
   // Les photos d'un article existant : celles de SON dossier (par son N°), jamais une autre.
@@ -215,8 +222,8 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
       else {
         M.modifierArticleEnAttente(f.id, { ebay: { brouillonId: x.brouillonId, at: new Date().toISOString() } });
         setEbay({ etat: 'cours', etape: 'envoi', at: Date.now() });
-        let r = null; try { const pub2 = typeof M.publierBrouillonEbayMaintenant === 'function' ? M.publierBrouillonEbayMaintenant : (await import('../ecrans/Ebay.jsx')).publierBrouillonEbayMaintenant; r = await pub2(x.brouillonId, { compte: uid.ebay, fraisOk }); } catch (_) { r = null; }
-        e = !r ? { etat: 'incertain' } : r.etat === 'en-ligne' ? { etat: 'en-ligne', itemId: r.itemId } : r.etat === 'frais' ? { etat: 'frais', fees: r.fees } : r.etat === 'manque' ? { etat: 'manque', err: r.err } : r.etat === 'incertain' ? { etat: 'incertain' } : { etat: 'refus', err: r.err || '' };
+        let r = null; try { const pub2 = typeof M.publierBrouillonEbayMaintenant === 'function' ? M.publierBrouillonEbayMaintenant : (await import('../ecrans/Ebay.jsx')).publierBrouillonEbayMaintenant; r = await pub2(x.brouillonId, { compte: uid.ebay, fraisOk, ...(quandE.prog && heureE != null ? { heure: heureE } : {}) }); } catch (_) { r = null; }
+        e = !r ? { etat: 'incertain' } : r.etat === 'programmee' ? { etat: 'programmee', itemId: r.itemId, ms: r.ms, brouillonId: x.brouillonId } : r.etat === 'prevue' ? { etat: 'prevue', ms: r.ms, chemin: r.chemin, brouillonId: x.brouillonId } : r.etat === 'en-ligne' ? { etat: 'en-ligne', itemId: r.itemId } : r.etat === 'frais' ? { etat: 'frais', fees: r.fees } : r.etat === 'manque' ? { etat: 'manque', err: r.err } : r.etat === 'incertain' ? { etat: 'incertain' } : { etat: 'refus', err: r.err || '' };
       }
       setEbay(e); ecrirePub({ ebay: e });
     } finally { garde.rendre('ebay'); }
@@ -316,9 +323,29 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
       if (site === 'ebay') corps.push(<p key="l" className="p2-note" data-p2-livraison="ebay" data-p2-gratuite={String(LIVRAISON_EBAY.gratuite)}>{tr('p2.livraisonEbay')}</p>);
     }
     if (nomEtape === 'apercu') corps.push(<Apercu key="ap" site={site}/>);
+    if (nomEtape === 'apercu' && site === 'ebay' && plans.ebay && plans.ebay.quoi === 'maintenant') corps.push(<QuandEbay key="q"/>);
     return corps;
   };
 
+  // (23 déc.) « Maintenant » / « Programmer » pour eBay : deux touches, puis la date et l'heure (Paris) ; une phrase dit qui publie.
+  function QuandEbay() {
+    const min = saisieParisDepuisMs(Date.now() + MIN_MS + 60e3);
+    const ht = heureE != null ? texteHeure(heureE) : null;
+    const phrase = !quandE.prog ? '' : heureE == null ? tr('p2.quand.choisis') : jugeE && jugeE.refus ? tr('p2.quand.' + (jugeE.refus === 'trop-tot' ? 'tropTot' : 'passe'))
+      : jugeE && jugeE.chemin === 'plus-tard' ? tr('p2.quand.plusTard', { jour: ht.jour, heure: ht.heure }) : tr('p2.quand.ebay', { jour: ht.jour, heure: ht.heure });
+    return (
+      <div className="p2-quand" data-p2-quand={quandE.prog ? 'programmer' : 'maintenant'} role="group" aria-label={tr('p2.quand.titre')}>
+        <span className="p2-quand-titre">{tr('p2.quand.titre')}</span>
+        <div className="p2-quand-choix">
+          <button type="button" className="p2-quand-btn" aria-pressed={!quandE.prog} data-p2-quand-btn="maintenant" onClick={() => setQuandE((q) => ({ ...q, prog: false }))}><Glyphe nom="eclair" taille={16}/>{tr('p2.quand.maintenant')}</button>
+          <button type="button" className="p2-quand-btn" aria-pressed={quandE.prog} data-p2-quand-btn="programmer" onClick={() => setQuandE((q) => ({ prog: true, saisie: q.saisie || saisieParisDepuisMs(Date.now() + 3600e3 - ((Date.now() + 3600e3) % 900e3)) }))}><Glyphe nom="calendar" taille={16}/>{tr('p2.quand.programmer')}</button>
+        </div>
+        {quandE.prog ? <label className="p2-quand-heure"><span className="p2-sr">{tr('p2.quand.heure')}</span>
+          <input type="datetime-local" value={quandE.saisie} min={min} step={900} onChange={(ev) => setQuandE({ prog: true, saisie: ev.target.value })} data-p2-quand-saisie=""/></label> : null}
+        {phrase ? <p className="p2-note" data-p2-quand-dit={jugeE && jugeE.refus ? 'refus' : jugeE ? jugeE.chemin : ''}>{phrase}</p> : null}
+      </div>
+    );
+  }
   function Apercu({ site }) {
     const v = F[site];
     const pl = plans[site];
@@ -359,6 +386,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
     const mot = (site === 'vinted' && p.vintedErr && !tacheDe()) ? 'refus' : motCote(plA, e);
     const lien = mot === 'enligne' ? lienAnnonce(site, { tache: tacheDe(), ebay, fiche }) : '';
     const motif = site === 'ebay' && ebay && ebay.err ? String(ebay.err).slice(0, 160) : site === 'vinted' && tacheDe() && tacheDe().code ? tr('p2.motif.' + (['vendue', 'brouillon-arret'].includes(tacheDe().code) ? tacheDe().code : 'arrete')) : site === 'vinted' && p.vintedErr ? tr('p2.motif.ecriture') : '';
+    if (site === 'ebay' && ebay && (ebay.etat === 'programmee' || ebay.etat === 'prevue')) return <SuiviHeureEbay key={site}/>;
     return (
       <section className="p2-suivi" data-p2-suivi={site} data-p2-mot={mot} data-p2-code={e.code || ''} key={site}>
         <header className="p2-suivi-tete"><LogoSite site={site} taille={22} nom={NOMS[site]}/><b>{NOMS[site]}</b><span className="p2-mot" data-n-ton={mot === 'enligne' ? 'ok' : mot === 'refus' ? 'geste' : mot === 'file' ? 'attente' : 'neutre'}>{tr('p2.mot.' + mot)}</span></header>
@@ -376,6 +404,41 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
     );
   };
 
+  // (23 déc.) « Programmée · 28 déc. 19:00 » (eBay la met en ligne) ou « Prévue · vers 19:00 » (VRM la publie) : Modifier, Annuler,
+  // et pour une prévue « Publier maintenant ». Chaque geste sur SON toucher ; une réponse muette d'eBay est dite, jamais « fait ».
+  function SuiviHeureEbay() {
+    const [modif, setModif] = React.useState(null);
+    const [occupe, setOccupe] = React.useState(false);
+    const [msg, setMsg] = React.useState('');
+    const ht = texteHeure(ebay.ms) || { jour: '', heure: '' };
+    const prog = ebay.etat === 'programmee';
+    const E = async () => (await import('../ecrans/Ebay.jsx'));
+    const fin = (e) => { setEbay(e); ecrirePub({ ebay: e }); };
+    const annuler = async () => { setOccupe(true); setMsg(''); const r = await (await E()).annulerHeureEbay(ebay.brouillonId).catch(() => null); setOccupe(false);
+      if (r && r.ok) fin({ etat: 'attente', at: Date.now() }); else setMsg(r && r.incertain ? tr('p2.heure.muet') : tr('p2.heure.refus', { raison: (r && r.err) || '' })); };
+    const changer = async () => { const ms = msDepuisSaisieParis(modif); const j = cheminProgrammation({ ms: ms == null ? NaN : ms, site: '' });
+      if (ms == null || j.refus) { setMsg(tr('p2.quand.' + (j.refus === 'trop-tot' ? 'tropTot' : j.refus === 'passe' ? 'passe' : 'choisis'))); return; }
+      setOccupe(true); setMsg(''); const r = await (await E()).changerHeureEbay(ebay.brouillonId, ms).catch(() => null); setOccupe(false);
+      if (r && r.ok) { setModif(null); fin({ ...ebay, etat: r.etat || ebay.etat, ms, ...(r.itemId ? { itemId: r.itemId } : {}) }); } else setMsg(r && r.incertain ? tr('p2.heure.muet') : tr('p2.heure.refus', { raison: (r && r.err) || '' })); };
+    const maintenant = async () => { setOccupe(true); setMsg(''); const a = await (await E()).annulerHeureEbay(ebay.brouillonId).catch(() => null);
+      if (!(a && a.ok)) { setOccupe(false); setMsg(tr('p2.heure.refus', { raison: (a && a.err) || '' })); return; }
+      setQuandE({ prog: false, saisie: '' }); setOccupe(false); lancerEbay(); };
+    return (
+      <section className="p2-suivi" data-p2-suivi="ebay" data-p2-mot={ebay.etat} data-p2-heure={String(ebay.ms || '')}>
+        <header className="p2-suivi-tete"><LogoSite site="ebay" taille={22} nom={NOMS.ebay}/><b>{NOMS.ebay}</b><span className="p2-mot" data-n-ton="attente">{tr(prog ? 'p2.mot.programmee' : 'p2.mot.prevue')}</span></header>
+        <p className="p2-suivi-dit"><b>{prog ? tr('p2.heure.prog', { jour: ht.jour, heure: ht.heure }) : tr('p2.heure.prevue', { jour: ht.jour, heure: ht.heure })}</b></p>
+        <p className="p2-note">{tr(prog ? 'p2.heure.progQui' : 'p2.heure.prevueQui')}</p>
+        {modif != null ? <div className="p2-quand-heure"><input type="datetime-local" value={modif} min={saisieParisDepuisMs(Date.now() + MIN_MS + 60e3)} max={prog ? saisieParisDepuisMs(Date.now() + MAX_MS) : undefined} step={900} onChange={(ev) => setModif(ev.target.value)} data-p2-heure-saisie=""/>
+          <button type="button" className="p2-aussi" disabled={occupe} onClick={changer} data-p2-heure-valider="">{tr('p2.heure.valider')}</button></div> : null}
+        {msg ? <p className="p2-motif" role="alert" data-p2-heure-msg="">{msg}</p> : null}
+        <div className="p2-suivi-gestes">
+          {modif == null ? <button type="button" className="p2-aussi" disabled={occupe} onClick={() => setModif(saisieParisDepuisMs(ebay.ms))} data-p2-heure-modifier=""><Glyphe nom="calendar" taille={14}/>{tr('p2.heure.modifier')}</button> : null}
+          {!prog ? <button type="button" className="p2-aussi" disabled={occupe} onClick={maintenant} data-p2-heure-maintenant=""><Glyphe nom="eclair" taille={14}/>{tr('p2.heure.maintenant')}</button> : null}
+          <button type="button" className="p2-aussi" disabled={occupe} onClick={annuler} data-p2-heure-annuler=""><Glyphe nom="close" taille={14}/>{tr('p2.heure.annuler')}</button>
+        </div>
+      </section>
+    );
+  }
   const titreFeuille = tr('p2.titreFeuille');
   if (vue === 'suivi' && fiche) {
     const lances = Object.keys(((fiche.atelierPub || {}).deux || {}).plans || {}).filter((s) => ((fiche.atelierPub.deux.plans[s]) || 'non') !== 'non');
@@ -393,7 +456,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
     <div className="p2-pied">
       {etape > 0 ? <button type="button" className="p2-retour" onClick={() => setEtape((x) => Math.max(0, x - 1))} data-p2-retour="">{tr('p2.retour')}</button> : <span/>}
       {dernier
-        ? <Bouton variante="plein" chargement={envoi} indisponible={!lib.sites.length} raison={!lib.sites.length ? tr('p2.rienNePart') : ''} onClick={publier} attrs={{ 'data-p2-publier': lib.cle, 'data-p2-sites': lib.sites.join(',') }}>{tr('p2.publier.' + lib.cle)}</Bouton>
+        ? <Bouton variante="plein" chargement={envoi} indisponible={!lib.sites.length || (lib.sites.includes('ebay') && !heureOkE)} raison={!lib.sites.length ? tr('p2.rienNePart') : !heureOkE ? tr('p2.quand.choisis') : ''} onClick={publier} attrs={{ 'data-p2-publier': lib.cle, 'data-p2-sites': lib.sites.join(',') }}>{tr('p2.publier.' + lib.cle)}</Bouton>
         : <Bouton variante="plein" onClick={() => setEtape((x) => Math.min(ETAPES_DEUX.length - 1, x + 1))} indisponible={etape === 0 && !nPhotos} raison={etape === 0 && !nPhotos ? tr('p2.photosDabord') : ''} attrs={{ 'data-p2-suivant': nomEtape }}>{tr('p2.continuer')}</Bouton>}
     </div>
   );

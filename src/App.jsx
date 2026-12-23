@@ -14724,8 +14724,31 @@ async function numeroterSites(aVinted = null) {
       const luDe = new Map((eb.lignes || []).map(({ compte, ligne }) => [compte && compte.ref, ligne && ligne.capturedAt ? (Number(ligne.capturedAt) || Date.parse(ligne.capturedAt)) : NaN]));
       const ebay = annoncesEbay((eb.items || []).map((x) => { const t = luDe.get(x && x._compte); return { ...x, frais: Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < 24 * 3600 * 1000 }; }),
         { numeroDe: (x) => numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis) || '', vintedDe: (x) => (lienEbay(x && x.itemId) ? String(lienEbay(x.itemId).pairId) : ''), propreDe: (x) => propre('eBay', x && x.itemId) });
-      const { ids } = annoncesSitesANumeroter({ annonces: [...lbc, ...ebay], mode: 'vrm', aVinted, cle: cleNum });
-      if (!ids.length) return 0;
+      // (23 déc., 22 h 30, lot ebay-complet) eBay : le FILIGRANE d'abord (le N° de l'article), l'attente de la lecture des photos,
+      // puis le N° NEUF pour une annonce publiée depuis la décision de Julien (src/ebay/numeroEbay.js). Lecture ratée ⇒ rien.
+      const NE = await import('./ebay/numeroEbay.js');
+      const { filigranePermis } = await import('./abonnement/filigraneOffre.js');
+      const filigrane = (() => { try { return filigranePermis() === true; } catch (_) { return false; } })();
+      let mqE = null;
+      if (filigrane) {
+        const rm = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.photo_marque_ebay&select=m:data->payload->marques,s:data->payload->sans`).catch(() => null);
+        if (!Array.isArray(rm)) return 0;
+        mqE = { marques: (rm[0] && rm[0].m && typeof rm[0].m === 'object') ? rm[0].m : {}, sans: (rm[0] && rm[0].s && typeof rm[0].s === 'object') ? rm[0].s : {} };
+      }
+      const fichesStudio = load('vrm_fiches_neuves', {}) || {}, suivisRM = load('vrm_repub_main', {}) || {}, fichesV = load('vinted_annonce_numeros', {}) || {};
+      const parMarque = NE.numerosParMarque({ fichesStudio, suivis: suivisRM, fichesVinted: fichesV, cle: cleNum });
+      const portesEbay = new Set(ebay.filter((x) => x.numero && x.etat !== 'retiree').map((x) => cleNum(x.numero)));
+      const extLit = (() => { try { return extSait('marquev2'); } catch (_) { return 'absente'; } })();
+      const decisionEbay = (a) => NE.decisionNumeroEbay({ annonce: a, code: mqE ? mqE.marques[String(a.id)] || '' : '', lueSans: !!(mqE && mqE.sans[String(a.id)]), filigrane, parMarque, portesEbay, extLit,
+        marquePossibleIci: NE.marquePossible({ depuisMs: Date.parse(a.depuis || '') || Number(a.depuis) || null, fichesStudio, suivis: suivisRM }), aVinted, cle: cleNum });
+      const { ids, marques: parMarqueE } = annoncesSitesANumeroter({ annonces: [...lbc, ...ebay], mode: 'vrm', aVinted, cle: cleNum, decisionEbay });
+      // Le N° reconnu par la marque : un LIEN vers l'article (aucun N° neuf, rien au pool).
+      if (parMarqueE.length) {
+        const carte = { ...(load(LIENS_EBAY, {}) || {}) }; let pose = 0;
+        for (const x of parMarqueE) { const r0 = NE.opsNumeroParMarque({ liens: carte, itemId: x.id, numero: x.numero, id: x.marque, cle: cleNum }); if (!r0.ops) continue; for (const o of r0.ops) carte[o.id] = o.apres; pose++; }
+        if (pose) { save(LIENS_EBAY, carte); emettreClesRelues([LIENS_EBAY]); poserSkuEbayNumerotees(); }
+      }
+      if (!ids.length) return parMarqueE.length;
       const pris = new Set(), prisK = new Set();
       const add = (v) => { const c = cleNum(v); if (!c) return; prisK.add(c); if (/^\d+$/.test(c)) pris.add(Number(c)); };
       (load('vinted_used_numeros', []) || []).forEach(add);
@@ -14751,11 +14774,40 @@ async function numeroterSites(aVinted = null) {
         save(k, carte);
       }
       emettreClesRelues(['vinted_used_numeros', 'vrm_lbc_liens', LIENS_EBAY, 'vrm_articles_sites']);
+      if (r.nouveaux.some((x) => x.site === 'ebay')) poserSkuEbayNumerotees();
       return r.nouveaux.length;
     } catch (_) { return 0; }
     finally { setTimeout(() => { _numSitesEnVol = null; }, 0); }
   })();
   return _numSitesEnVol;
+}
+// (23 déc., 22 h 30, lot ebay-complet) LE SKU VRM-{n°} D'UNE ANNONCE eBAY NUMÉROTÉE PAR VRM (N° neuf ou reconnu par le filigrane) :
+// posé chez eBay (route `sku`, ReviseFixedPriceItem — la même que SON clic « Relier »), UNE fois par annonce, 5 au plus par passage ;
+// un refus est rangé sur le lien (`sku.refus`), jamais réessayé seul. Lecture ratée, eBay muet ⇒ rien n'est noté.
+let _skuEbayEnVol = false;
+async function poserSkuEbayNumerotees() {
+  if (_skuEbayEnVol || !isCloudReady()) return 0;
+  _skuEbayEnVol = true;
+  try {
+    const { skuAPoser } = await import('./ebay/numeroEbay.js');
+    const lu = await lireEbayTous('ebay_listings', SEL_EBAY_ANNONCES, 'items').catch(() => null);
+    if (!lu || !Array.isArray(lu.items)) return 0;
+    const compteDe = new Map(lu.items.filter((x) => x && x.itemId != null).map((x) => [String(x.itemId), { compte: x._compte || 'principal', sku: String(x.sku || '') }]));
+    const liens = load(LIENS_EBAY, {}) || {};
+    const a = Object.entries(liens).filter(([id, l]) => compteDe.has(id) && !compteDe.get(id).sku && skuAPoser(l)).slice(0, 5);
+    let n = 0;
+    for (const [id, l] of a) {
+      let r = null; try { const { j } = await appelEbay({ action: 'sku', itemId: id, numero: String(l.numero), ...corpsCompteEbay(compteDe.get(id).compte) }); r = j || null; } catch (_) { r = null; }
+      if (!r) break;
+      const carte = { ...(load(LIENS_EBAY, {}) || {}) }; const cur = carte[id];
+      if (!cur || typeof cur !== 'object' || String(cur.numero) !== String(l.numero)) continue;
+      carte[id] = { ...cur, sku: r.ok ? { pose: new Date().toISOString(), valeur: r.sku || '' } : { refus: new Date().toISOString(), raison: String(r.error || '').slice(0, 200) } };
+      save(LIENS_EBAY, carte); if (r.ok) n++;
+    }
+    if (a.length) emettreClesRelues([LIENS_EBAY]);
+    return n;
+  } catch (_) { return 0; }
+  finally { _skuEbayEnVol = false; }
 }
 function useNumerotationSites(aVinted) {
   React.useEffect(() => {
@@ -24639,9 +24691,12 @@ async function annoncesAutresMemePhoto() {
           const la = le ? null : (load(LIENS_EBAY, {}) || {})[String(a.itemId)]; if (la && !la.pairId && la.article === true && cleNum(la.numero)) idsE.push({ sorte: 'lien', numero: cleNum(la.numero) });
           const ke = numDeSkuEbay(a.sku); const te = ke ? numeroExterne(ke, a.itemId, 'ebayAnnonces', null) : ''; if (te) idsE.push({ sorte: 'reference', numero: te }); }
         const pe = Number(String(a.price == null ? '' : a.price).replace(',', '.'));
+        // (23 déc.) `achatRelie` : un achat relié à CETTE annonce (`vrm_articles_sites['eBay:id'].buyFromId`) — lu, ou null (pas su).
+        const faitsE = load('vrm_articles_sites', null); const fE = faitsE && typeof faitsE === 'object' ? faitsE['eBay:' + String(a.itemId)] : undefined;
         autres.push({ plateforme: 'eBay', id: String(a.itemId), compte: a._compte || 'principal', compteNom: a._compteNom || '', titre: a.title || '', photo: a.photo || null,
           lien: /^\d+$/.test(String(a.itemId)) ? 'https://www.ebay.fr/itm/' + a.itemId : null, relie: !!n, numero: n || '',
-          prix: pe > 0 && (!a.currency || a.currency === 'EUR') ? pe : null, identites: idsE, enVente: true });
+          prix: pe > 0 && (!a.currency || a.currency === 'EUR') ? pe : null, identites: idsE, enVente: true,
+          achatRelie: faitsE && typeof faitsE === 'object' ? !!(fE && fE.buyFromId != null && String(fE.buyFromId) !== '') : null });
       }
     }
   } catch (_) { illisibles.push('eBay'); }

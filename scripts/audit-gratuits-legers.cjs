@@ -88,8 +88,8 @@ async function audit() {
   dit(IA.apiModele(w, () => false) === null && IA.apiModele(w, () => true) === w.LanguageModel, 'G6 l’IA de Chrome : la porte du plan fermée ⇒ aucune session (même si le navigateur en a une)');
   const dE = P.droitsDuPlan('extension');
   // (23 déc., train 6, option B validée) La compta, les totaux et les statistiques passent à 19,99 € : 9,99 € garde N° VRM et achats reliés.
-  dit(dE.compta === false && dE.totaux === false && dE.statistiques === false && dE.numerosVrm === true && dE.achatsRelies === true && dE.app === 'complete' && dE.ia === false && dE.crm === false && dE.kops === false
-    && P.droitsDuPlan('pro').compta === true, 'G6 9,99 € : N° VRM, achats reliés ; ni compta ni totaux (dès 19,99 €), ni IA ni CRM ni Kops', dE);
+  dit(dE.compta === false && dE.totaux === false && dE.statistiques === false && dE.numerosVrm === false && dE.filigrane === false && dE.achatsRelies === true && dE.app === 'complete' && dE.ia === false && dE.crm === false && dE.kops === false
+    && P.droitsDuPlan('pro').compta === true, 'G6 9,99 € : achats reliés ; ni N° VRM ni filigrane (dès 19,99 €, 23 déc. 22 h 30) ; ni compta ni totaux (dès 19,99 €), ni IA ni CRM ni Kops', dE);
   const ext = { ok: true, obligatoire: true, proprietaire: false, acces: true, lecture: true, plan: 'extension', statut: 'active' };
   const sql68 = lire('supabase/migrations/068-gratuits-legers.sql') || '';
   const acc68 = (sql68.split('create or replace function public.vrm_acces_pour(u uuid)')[1] || '').split('$$;')[0];
@@ -120,7 +120,7 @@ async function audit() {
   const stNon = (r) => P.decisionEbayPlan(r, 'stats').ok === false && P.decisionGeste(r, 'ebay', 'clic', { verifier: true }).ok === false;
   dit(stOk(rv('extension', 'ebay')) && stOk(rv('pro', 'ebay')) && stOk({ plan: 'illimite' }) && stNon(rv('extension', 'vinted')) && stNon(rv('pro', 'vinted')) && stNon({ plan: 'gratuit' }),
     'G8 statistiques eBay : 9,99 € et 19,99 € avec eBay choisi, 24,99 € ; refusées au Gratuit et sans eBay');
-  dit(P.offreOuvre('pro', 'crm') && P.offreOuvre('extension', 'stock') && !P.offreOuvre('extension', 'compta') && P.offreOuvre('pro', 'compta') && P.offreOuvre('extension', 'numerosVrm') && !P.offreOuvre('extension', 'crm') && !P.offreOuvre('extension', 'ia') && !P.offreOuvre('pro', 'plusieursPlateformes') && P.offreOuvre('illimite', 'plusieursPlateformes'),
+  dit(P.offreOuvre('pro', 'crm') && P.offreOuvre('extension', 'stock') && !P.offreOuvre('extension', 'compta') && P.offreOuvre('pro', 'compta') && !P.offreOuvre('extension', 'numerosVrm') && !P.offreOuvre('extension', 'filigrane') && P.offreOuvre('pro', 'numerosVrm') && !P.offreOuvre('extension', 'crm') && !P.offreOuvre('extension', 'ia') && !P.offreOuvre('pro', 'plusieursPlateformes') && P.offreOuvre('illimite', 'plusieursPlateformes'),
     'G8 la table fonction → offre : stock, N° dès 9,99 € ; compta, IA et CRM dès 19,99 € ; plusieurs plateformes à 24,99 €');
 }
 
@@ -138,7 +138,7 @@ const MUTATIONS = [
   ['9,99 € : statistiques eBay sous 19,99 €', 'api/_lib/plan-regle.js', "(gardée pour mémoire).\n  return Object.freeze({ ok: true, raison: null });", "(gardée pour mémoire).\n  if (r.plan === PLAN_EXTENSION && action === 'stats') return Object.freeze({ ok: false, raison: 'plan' });\n  return Object.freeze({ ok: true, raison: null });"],
   ['statistiques eBay au Gratuit', 'api/_lib/plan-regle.js', "  if (r.plan === PLAN_GRATUIT) return Object.freeze({ ok: false, raison: 'plateforme' });", "  if (r.plan === PLAN_GRATUIT && action !== 'stats') return Object.freeze({ ok: false, raison: 'plateforme' });"],
   ['9,99 € : compta fermée', 'api/_lib/plan-regle.js', "  compta: PLAN_EXTENSION,", "  compta: PLAN_PRO,"],
-  ['9,99 € : CRM ouvert', 'api/_lib/plan-offres.js', "kops: false, crm: false, app: 'complete', numerosVrm: true", "kops: false, crm: true, app: 'complete', numerosVrm: true"],
+  ['9,99 € : CRM ouvert', 'api/_lib/plan-offres.js', "kops: false, crm: false, app: 'complete', numerosVrm: false", "kops: false, crm: true, app: 'complete', numerosVrm: false"],
   ['9,99 € eBay bridé', 'api/_lib/plan-regle.js', "(gardée pour mémoire).\n  return Object.freeze({ ok: true, raison: null });", "(gardée pour mémoire).\n  return r.plan === PLAN_EXTENSION ? Object.freeze({ ok: false, raison: 'plan' }) : Object.freeze({ ok: true, raison: null });"],
   ['plafond d’écritures ignoré', 'api/_lib/gratuits-legers.js', "return Number(n) < 0 ? { ok: false, raison: 'plafond-heure' } : { ok: true, raison: null };", "return { ok: true, raison: null };"],
   ['20 € : toutes les plateformes', 'api/_lib/plan-regle.js', "plusieursPlateformes: PLAN_ILLIMITE", "plusieursPlateformes: PLAN_PRO"],

@@ -60,6 +60,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-bordereaux-suite', date: '2026-12-23', titre: 'Étiquettes eBay ouvertes à la suite', phrase: 'Une par toucher, ou toutes sur eBay.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-vn-ebay-etiquettes]' },
   { id: 'ebay-surveiller', date: '2026-12-23', titre: 'eBay : quoi faire pour ton compte', phrase: 'Chaque mesure d’eBay, son état et le geste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-delai-envoi', date: '2026-12-23', titre: 'eBay : prévenu avant la date d’envoi', phrase: 'Une notification à 24 h, puis à 4 h.', tab: 'colis', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-programmer', date: '2026-12-23', titre: 'Programmer une annonce eBay', phrase: 'Maintenant ou tel jour, telle heure.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-numero-auto', date: '2026-12-23', titre: 'Un N° pour chaque annonce eBay', phrase: 'Repris par le filigrane, sinon un nouveau.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-pays', date: '2026-12-23', titre: 'Tes ventes eBay par pays', phrase: 'Combien de ventes, combien reçu, par pays.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'publier-deux-sites', date: '2026-12-23', titre: 'Publier sur Vinted et eBay ensemble', phrase: 'Deux colonnes ; chaque site part de son côté.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., lancement) Julien : « gérer son abonnement, upgrader, descendre » ; la montée tout de suite, la descente à la fin de la période payée.
   { id: 'changer-offre-soi-meme', date: '2026-12-23', titre: 'Changer d’offre toi-même', phrase: 'Monter tout de suite ; descendre à la fin du mois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },

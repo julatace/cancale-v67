@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-programmer': {
+    en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
+    es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],
+    it: ['Programmare un annuncio eBay', 'Subito o un certo giorno, a una certa ora.'],
+    de: ['Ein eBay-Angebot planen', 'Jetzt oder an einem Tag, zu einer Uhrzeit.'],
+  },
+  'ebay-numero-auto': {
+    en: ['A number for every eBay listing', 'Taken from the watermark, otherwise a new one.'],
+    es: ['Un N.º para cada anuncio de eBay', 'Tomado de la marca de agua, si no, uno nuevo.'],
+    it: ['Un N° per ogni annuncio eBay', 'Ripreso dalla filigrana, altrimenti uno nuovo.'],
+    de: ['Eine Nr. für jedes eBay-Angebot', 'Aus dem Wasserzeichen, sonst eine neue.'],
+  },
+  'ebay-pays': {
+    en: ['Your eBay sales by country', 'How many sales, how much received, by country.'],
+    es: ['Tus ventas de eBay por país', 'Cuántas ventas, cuánto recibido, por país.'],
+    it: ['Le tue vendite eBay per paese', 'Quante vendite, quanto ricevuto, per paese.'],
+    de: ['Deine eBay-Verkäufe nach Land', 'Wie viele Verkäufe, wie viel erhalten, nach Land.'],
+  },
   'ebay-retour-revendre': {
     en: ['An eBay return back on sale', 'Received and checked: it goes back under its number.'],
     es: ['Una devolución de eBay otra vez a la venta', 'Recibido y comprobado: vuelve con su número.'],

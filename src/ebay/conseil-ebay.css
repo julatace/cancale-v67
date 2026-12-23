@@ -36,3 +36,7 @@
 .ephv-num { font: 600 12px/16px var(--n-police, inherit); font-variant-numeric: tabular-nums; }
 .ephv-ajouter { align-self: flex-start; min-height: 44px; }
 .ephv-reessayer { min-height: 44px; }
+/* (23 déc., ebay-complet) Ventes par pays : une barre fine, neutre (aucune couleur d'accent : un constat, rien à rattraper). */
+.ecx-pays-sous { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.ecx-pays-barre { flex: 0 0 64px; height: 6px; border-radius: 3px; background: var(--n-trait, rgba(127,127,127,.25)); overflow: hidden; }
+.ecx-pays-barre > span { display: block; height: 100%; border-radius: 3px; background: var(--n-texte, currentColor); opacity: .55; }
