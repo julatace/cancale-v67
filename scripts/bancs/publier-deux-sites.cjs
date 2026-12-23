@@ -101,7 +101,7 @@ const etat = (page) => page.evaluate(() => ({ fileMises: window.__fileMises, eba
 
 async function page0(nav, { largeur = 390, tactile = true, sombre = false, query = '' } = {}) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: largeur > 900 ? 900 : 844 }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: tactile ? 2 : 1 });
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
   await page.goto(`http://127.0.0.1:${PORT}/?${sombre ? 'theme=dark&' : ''}${query}`);
   await page.waitForSelector('[data-banc-pret]');
@@ -113,7 +113,7 @@ async function ouvrir(page, { porte = { 'vinted:111': true, 'ebay:principal': tr
   await page.waitForSelector('[data-p2]');
   await attendre(150);
 }
-const clic = async (page, sel) => { await page.click(sel, { force: true }); await attendre(80); };
+const clic = async (page, sel) => { try { await page.click(sel, { force: true, timeout: 6000 }); } catch (e) { dit(false, 'clic sur ' + sel, String(e.message || e).split('\n')[0]); } await attendre(80); };
 const allerA = async (page, etape) => { await clic(page, `[data-p2-pas="${etape}"] button`); };
 // Remplit le côté eBay depuis Vinted par « Appliquer aussi » et choisit SA catégorie.
 async function remplirEbay(page) {
@@ -135,8 +135,9 @@ async function remplirEbay(page) {
 const publier = (page) => clic(page, '[data-p2-publier]');
 
 async function scenarios(nav, { captures = false } = {}) {
+  const bloc = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' : le scénario a planté', String(e.message || e).split('\n')[0]); } };
   // ── A. les deux OK ──
-  { const { ctx, page, erreurs } = await page0(nav);
+  await bloc('scénario 0', async () => { const { ctx, page, erreurs } = await page0(nav);
     await ouvrir(page);
     await allerA(page, 'titre');
     if (captures) await page.screenshot({ path: path.join(SHOTS, 'tel-vinted.png') });
@@ -172,10 +173,10 @@ async function scenarios(nav, { captures = false } = {}) {
     dit(e.mots.vinted === 'enligne', 'A : Vinted relue ⇒ « en ligne »', e.mots);
     await visuels(page, 'A 390 suivi');
     dit(!erreurs.length, 'A : aucune erreur de page', erreurs);
-    await ctx.close(); }
+    await ctx.close(); });
 
   // ── B. Vinted refusé, eBay OK ──
-  { const { ctx, page, erreurs } = await page0(nav);
+  await bloc('scénario 1', async () => { const { ctx, page, erreurs } = await page0(nav);
     await ouvrir(page); await remplirEbay(page);
     await page.evaluate(() => { window.__fileReponse = { ok: false, raison: 'ecriture' }; });
     await publier(page);
@@ -186,9 +187,9 @@ async function scenarios(nav, { captures = false } = {}) {
     dit(e.mots.ebay === 'enligne' && e.ebay.filter((x) => x.quoi === 'publier').length === 1, 'B : Vinted refusé, eBay publié quand même', e);
     dit(e.mots.vinted === 'refus' && g.motif && g.reessayer, 'B : Vinted « refusé », motif et « Réessayer »', { mots: e.mots, g });
     dit(!erreurs.length, 'B : aucune erreur de page', erreurs);
-    await ctx.close(); }
+    await ctx.close(); });
   // ── B2. un champ Vinted manque ──
-  { const { ctx, page } = await page0(nav, { query: 'taille=vide' });
+  await bloc('scénario 2', async () => { const { ctx, page } = await page0(nav, { query: 'taille=vide' });
     await ouvrir(page); await remplirEbay(page);
     const ap = await page.evaluate(() => ({ plan: document.querySelector('[data-p2-apercu="vinted"]') && document.querySelector('[data-p2-apercu="vinted"]').getAttribute('data-p2-plan'),
       nomme: [...document.querySelectorAll('[data-p2-manque-liste="vinted"] [data-p2-completer]')].map((x) => x.getAttribute('data-p2-completer')), bouton: document.querySelector('[data-p2-publier]').getAttribute('data-p2-publier') }));
@@ -196,10 +197,10 @@ async function scenarios(nav, { captures = false } = {}) {
     await publier(page); await attendre(300);
     const e = await etat(page);
     dit(!e.fileMises.length && e.ebay.filter((x) => x.quoi === 'publier').length === 1, 'B2 : rien envoyé pour Vinted, eBay parti', e);
-    await ctx.close(); }
+    await ctx.close(); });
 
   // ── C. extension absente : Vinted en attente ──
-  { const { ctx, page, erreurs } = await page0(nav);
+  await bloc('scénario 3', async () => { const { ctx, page, erreurs } = await page0(nav);
     await ouvrir(page, { porte: { 'ebay:principal': true } }); await remplirEbay(page);
     const ap = await page.evaluate(() => ({ plan: document.querySelector('[data-p2-apercu="vinted"]').getAttribute('data-p2-plan'), bouton: document.querySelector('[data-p2-publier]').getAttribute('data-p2-publier') }));
     dit(ap.plan === 'file' && ap.bouton === 'deux', 'C : Vinted « attend l’extension », eBay prêt', ap);
@@ -209,10 +210,10 @@ async function scenarios(nav, { captures = false } = {}) {
     dit(e.fileMises.length === 1 && e.fileMises[0].attendre === true, 'C : Vinted ENREGISTRÉ dans la file (attend l’extension)', e.fileMises);
     dit(e.mots.vinted === 'file' && e.mots.ebay === 'enligne', 'C : Vinted « en attente » (jamais « en ligne »), eBay en ligne', e.mots);
     dit(!erreurs.length, 'C : aucune erreur de page', erreurs);
-    await ctx.close(); }
+    await ctx.close(); });
 
   // ── D. double clic (annonce neuve), réseau coupé côté eBay, retour ──
-  { const { ctx, page, erreurs } = await page0(nav, { query: 'article=non', largeur: 1512, tactile: false });
+  await bloc('scénario 4', async () => { const { ctx, page, erreurs } = await page0(nav, { query: 'article=non', largeur: 1512, tactile: false });
     await ouvrir(page, { article: false });
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
     await page.setInputFiles('[data-na-source-galerie]', [{ name: 'a.png', mimeType: 'image/png', buffer: png }, { name: 'b.png', mimeType: 'image/png', buffer: png }]);
@@ -247,10 +248,10 @@ async function scenarios(nav, { captures = false } = {}) {
     await attendre(300); const e2 = await etat(page);
     dit(e2.vue === 'suivi' && e2.fileMises.length === 1 && e2.ebay.filter((x) => x.quoi === 'publier').length === 2, 'D : rouverte ⇒ le suivi, rien ne repart', { vue: e2.vue, file: e2.fileMises.length });
     dit(!erreurs.length, 'D : aucune erreur de page', erreurs);
-    await ctx.close(); }
+    await ctx.close(); });
 
   // ── E. champ eBay requis manquant ──
-  { const { ctx, page } = await page0(nav, { query: 'pointure=requise' });
+  await bloc('scénario 5', async () => { const { ctx, page } = await page0(nav, { query: 'pointure=requise' });
     await ouvrir(page); await remplirEbay(page);
     const ap = await page.evaluate(() => ({ plan: document.querySelector('[data-p2-apercu="ebay"]').getAttribute('data-p2-plan'),
       nomme: [...document.querySelectorAll('[data-p2-manque-liste="ebay"] [data-p2-completer]')].map((x) => x.getAttribute('data-p2-completer') + ':' + x.textContent), bouton: document.querySelector('[data-p2-publier]').getAttribute('data-p2-publier') }));
@@ -258,32 +259,32 @@ async function scenarios(nav, { captures = false } = {}) {
     await publier(page); await attendre(300);
     const e = await etat(page);
     dit(!e.ebay.length && e.fileMises.length === 1, 'E : aucun appel eBay, Vinted parti seul', e);
-    await ctx.close(); }
+    await ctx.close(); });
 
   // ── F. offre Gratuit ──
-  { const { ctx, page } = await page0(nav);
+  await bloc('scénario 6', async () => { const { ctx, page } = await page0(nav);
     await ouvrir(page, { plan: 'gratuit' });
     const c = await page.evaluate(() => ({ verrou: document.querySelector('[data-p2-case="ebay"]').getAttribute('data-p2-verrou'), coche: document.querySelector('[data-p2-case="ebay"] input').checked }));
     dit(c.verrou === 'offre' && !c.coche, 'F : Gratuit ⇒ eBay hors offre, pas coché', c);
     await allerA(page, 'apercu'); await publier(page); await attendre(300);
     const e = await etat(page);
     dit(!e.ebay.length, 'F : aucun appel eBay', e.ebay);
-    await ctx.close(); }
+    await ctx.close(); });
 
   // ── G. eBay fermé au client ──
-  { const { ctx, page } = await page0(nav);
+  await bloc('scénario 7', async () => { const { ctx, page } = await page0(nav);
     await ouvrir(page, { proprio: false });
     const c = await page.evaluate(() => ({ ferme: document.querySelector('[data-p2-case="ebay"]').getAttribute('data-p2-ferme'), coche: document.querySelector('[data-p2-case="ebay"] input').checked, vinted: document.querySelector('[data-p2-case="vinted"] input').checked }));
     dit(c.ferme === '1' && !c.coche && c.vinted, 'G : client ⇒ eBay « Bientôt », pas coché ; Vinted l’est', c);
     await allerA(page, 'apercu'); await publier(page); await attendre(300);
     const e = await etat(page);
     dit(!e.ebay.length && e.fileMises.length === 1, 'G : aucun appel eBay, Vinted parti', e);
-    await ctx.close(); }
+    await ctx.close(); });
   // ── Sombre, 390 ──
-  { const { ctx, page } = await page0(nav, { sombre: true });
+  await bloc('scénario 8', async () => { const { ctx, page } = await page0(nav, { sombre: true });
     await ouvrir(page); await remplirEbay(page);
     await visuels(page, 'sombre 390 aperçu');
-    await ctx.close(); }
+    await ctx.close(); });
 }
 
 (async () => {

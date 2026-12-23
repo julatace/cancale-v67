@@ -25,7 +25,7 @@
 .p2-onglet { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: calc(var(--n-r-bouton) - 2px);
   background: transparent; color: var(--n-encre-2); font: var(--n-t-corps-fort); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .p2-onglet[aria-selected="true"] { background: var(--n-carte); color: var(--n-encre); box-shadow: var(--n-ombre-xs); }
-.p2-onglet-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--n-ambre-fond); color: var(--n-sur-ambre, var(--n-encre)); font: var(--n-t-legende-fort); line-height: 18px; box-sizing: border-box; }
+.p2-onglet-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--n-ambre-fond); color: var(--n-encre); font: var(--n-t-legende-fort); line-height: 18px; box-sizing: border-box; }
 .p2-onglet-ok { color: var(--n-vert); display: inline-flex; }
 .p2-grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 4px var(--n-marge) 16px; }
 .p2-grille.is-large[data-p2-colonnes="2"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }

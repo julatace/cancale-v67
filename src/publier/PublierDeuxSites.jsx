@@ -109,6 +109,8 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   const large = useLarge();
   const faits = useFaitsAgir();
   const po = usePlateformesOuvertes();
+  // Une CLÉ stable des comptes vus par l'extension (l'objet `faits` est neuf à chaque rendu : en dépendance, il relançait la lecture en boucle).
+  const clesNoms = JSON.stringify((faits && faits.noms) || {});
   const [, setTic] = React.useState(0); const maj = () => setTic((n) => n + 1);
   const refFicheId = React.useRef(String((depart && depart.ficheId) || ''));
   const ficheDe = () => (refFicheId.current ? (((M.load && M.load('vrm_fiches_neuves', {})) || {})[refFicheId.current] || null) : null);
@@ -139,7 +141,7 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   React.useEffect(() => { if (!A) return undefined; let vivant = true; lireComptes(M).then((c) => { if (!vivant) return; setComptes(c);
     const memo = lireLocal(CLE_SITES_ATV) || {};
     const pris = (site) => { const l = (c && c[site]) || []; const m = l.find((x) => x.uid === String(memo[site] || '')); const ok = l.find((x) => agirMaintenant(site, x.uid, site === 'ebay' ? 'publier' : 'publierfile', '').ok); return (m || ok || l[0] || {}).uid || ''; };
-    setUid({ vinted: pris('vinted'), ebay: pris('ebay') }); }, () => { if (vivant) setComptes(null); }); return () => { vivant = false; }; }, [A, faits && faits.noms]); // eslint-disable-line react-hooks/exhaustive-deps
+    setUid({ vinted: pris('vinted'), ebay: pris('ebay') }); }, () => { if (vivant) setComptes(null); }); return () => { vivant = false; }; }, [A, clesNoms]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Les catégories d'eBay pour le titre eBay (une proposition : SON toucher choisit), puis les attributs de SA catégorie.
   const titreCats = (F.ebay.titre || F.vinted.titre || '').trim();
