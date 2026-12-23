@@ -208,6 +208,7 @@ async function parcours(browser, { nom, largeur, tactile, sombre, calme }) {
     dit(gc.length === gs.length && gc[1].n === gs[1].n, `${nom} M : « Nouvel article dès ici » la recoupe`, gc.map((g) => g.n));
     dit(await page.getAttribute('[data-vrac-valider]', 'data-vrac-valider-ok') === '1', `${nom} D : rien de douteux ⇒ « Valider » permis`);
     // ── R1. Fermer à la validation, reprendre ⇒ les mêmes groupes ──
+    await page.waitForTimeout(500);   // (l'écriture du brouillon dans IndexedDB : quelques ms ; fermer DANS ces ms perd le dernier geste)
     await page.reload(); await page.waitForSelector('[data-se-reprendre]', { timeout: 15000 });
     dit(true, `${nom} R : rouvert ⇒ « Reprendre ma série »`);
     await toucher(page, tactile, '[data-se-reprendre]');
