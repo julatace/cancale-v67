@@ -83,7 +83,7 @@ export function SelecteurPlateformes({ ecran, tuiles = [], total, choix = 'tous'
               <span className="vps-resume-t">{resume}</span><span className="vps-resume-x" aria-hidden="true">×</span></button>
           : <span className="vps-resume-vide" data-vps-resume="0">{pqDansLigne ? pq : null}</span>}
         {onFiltres ? <button type="button" className="sb-touche vps-filtres" onClick={onFiltres} aria-haspopup="dialog" aria-pressed={nFiltres ? 'true' : 'false'}
-          aria-label={nFiltres ? (libelleFiltres || tr('pv.filtres')) + ' · ' + nFiltres : (libelleFiltres || tr('pv.filtres'))} data-vps-filtres={String(nFiltres || 0)}>
+          aria-label={nFiltres ? (libelleFiltres || tr('pv.filtres')) + ' · ' + nFiltres : (libelleFiltres || tr('pv.filtres'))} data-vps-filtres={String(nFiltres || 0)} data-fsc-ouvrir={libelleFiltres ? 'comptes' : undefined}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
           <span>{libelleFiltres || tr('pv.filtres')}</span>{nFiltres ? <b className="vps-filtres-n" aria-hidden="true">{nombre(nFiltres)}</b> : null}
         </button> : null}

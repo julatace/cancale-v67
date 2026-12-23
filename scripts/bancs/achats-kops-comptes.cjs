@@ -133,15 +133,15 @@ const titresMontres = (pg) => pg.evaluate((t) => { const s = (document.querySele
       await pg.screenshot({ path: path.join(SHOTS, `achats-liste-${W}-${th}.png`) });
       // UNE liste = chaque onglet de statut parcouru (un achat se range par statut).
       const toute = async () => { const s = new Set(await titresMontres(pg)); for (const o of [...new Set(ongl)]) { await pg.locator(`[data-av3-tuile="${o}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(400); for (const x of await titresMontres(pg)) s.add(x); } return [...s]; };
-      const presseKops = async () => { await ouvrirPlus(); await attendre(pg, () => !!document.querySelector('[data-fsc-site="kops"]'), 6000);
-        const v = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-fsc-site="kops"]')].find((x) => x.getClientRects().length); return e ? (e.getAttribute('aria-pressed') || e.getAttribute('aria-checked')) : null; }); await fermer(); return v; };
-      await ouvrirPlus(); await pg.locator('[data-fsc-site="kops"]:visible').first().click(); await pg.waitForTimeout(700);
-      await fermer(); await pg.waitForTimeout(600);
+      // (23 déc.) Les sources sont le sélecteur en TUILES du haut de l'écran, au téléphone aussi (plus dans la feuille « ⋯ ») : Kops se touche là.
+      const presseKops = async () => { await attendre(pg, () => !!document.querySelector('[data-fsc-site="kops"]'), 6000);
+        return pg.evaluate(() => { const e = [...document.querySelectorAll('[data-fsc-site="kops"]')].find((x) => x.getClientRects().length); return e ? (e.getAttribute('aria-pressed') || e.getAttribute('aria-checked')) : null; }); };
+      await pg.locator('[data-fsc-site="kops"]:visible').first().click(); await pg.waitForTimeout(1300);
       const enfonce = await presseKops();
       const t1 = await toute();
       dit(enfonce === 'true' && t1.length === 3 && AK.every((a) => t1.includes(a.titre)), `K2 la tuile « Kops » ⇒ les 3 achats Kops seulement (${t1.join(' · ')})`, { enfonce, t1 });
       await pg.screenshot({ path: path.join(SHOTS, `achats-source-kops-${W}-${th}.png`) });
-      await ouvrirPlus(); await pg.locator('[data-fsc-site="kops"]:visible').first().click(); await pg.waitForTimeout(500); await fermer(); await pg.waitForTimeout(500);
+      await pg.locator('[data-fsc-choix="toutes"]:visible').first().click(); await pg.waitForTimeout(800);   // « Tout » remet toutes les sources
       await ouvrirPlus();
       if (tel) { dit(!(await pg.$('[data-achats-calculette]')) && !(await pg.$('[data-av3-section="sources"]')) && !(await pg.$('[data-av3-section="hors"]')), 'C1 la feuille « ⋯ » : ni calculette, ni sources, ni second « hors plateforme »'); await pg.screenshot({ path: path.join(SHOTS, `achats-plus-${W}-${th}.png`) }); }
       await pg.locator('[data-fsc-ouvrir="comptes"]:visible').first().click();
