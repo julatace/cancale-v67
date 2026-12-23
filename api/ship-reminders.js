@@ -164,6 +164,7 @@ import { controleVendeur, controleInstallation } from './_lib/controle-nuit.js';
 import { incoherenceVentes, raisonRetenue, noterRetenu, leverRetenu, ID_RETENUS } from './_lib/bilan-coherence.js';
 import { stripeApi, stripePret } from './_lib/stripe.js';
 import { prefixeLike } from '../src/motifLike.js';
+import { gabaritMail } from './_lib/mail-gabarit.js';   // (23 déc.) le préavis des créateurs part dans le gabarit de VRM (audit-gabarit-email G1)
 import { CLE_ANNULEES_LUI, indexDecisions, annuleeParDecision, appliquerDecisions } from '../src/venteAnnuleeLui.js';   // (17 déc., lot-annule) SA décision « annulée sur Vinted », la règle de l'app (un seul fichier)
 import { requeteVentesEmailSites, ventesEmailSites, pourVendu, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail
 // (7 nov.) Les e-mails de l'essai passent AVANT les vendeurs : après 60 s, aucun
@@ -2608,8 +2609,9 @@ async function passageDuCron(req, res, moment, bailEtat) {
             if (!cfg.pret) return false;
             const adr = await adresseDuCompte(owner);
             if (!adr || adr.etat !== 'ok') return false;
+            const g = gabaritMail({ titre: sujet, paras: [texte], famille: 'compte' });
             const v = await envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
-              de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte, entetes: { 'Auto-Submitted': 'auto-generated' } });
+              de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte: g.texte, html: g.html, entetes: { 'Auto-Submitted': 'auto-generated' } });
             return !!v && (v.issue === 'envoye' || v.issue === 'incertain');
           },
           listeParrains: async () => { const l = await listeAVerser(debutCron); return l && l.corps && l.corps.ok && l.corps.installe ? { ok: true, parrains: (l.corps.parrains || []).map((x) => ({ parrain: x.parrain, centimes: x.centimes })) } : { ok: false }; },
