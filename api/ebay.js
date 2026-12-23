@@ -2640,6 +2640,13 @@ async function handleApp(req, res) {
     res.status(200).json({ ok: true, direct: r0 ? { masquer: Array.isArray(r0.masquer) ? r0.masquer : [], retirer: Array.isArray(r0.retirer) ? r0.retirer : [] } : null });
     return;
   }
+  // (23 déc., ext-mesure) AVANT la vérification des clés eBay : exclure un membre Vinted n'a besoin ni d'eBay ni de ses clés.
+  // (28 nov., lot ebay-crm, C6) La liste d'exclusion est celle du VENDEUR, toutes plateformes : aucun compte eBay n'est exigé.
+  if (action === 'crmexclus' || action === 'crmexclure' || action === 'crmreintegrer') {
+    try { const r = action === 'crmexclus' ? await crmEbay.exclusLire(b, owner) : action === 'crmexclure' ? await crmEbay.exclure(b, owner) : await crmEbay.reintegrer(b, owner);
+    res.status(r.status).json(r.body); } catch (_) { res.status(503).json({ ok: false, error: 'Liste d’exclusion indisponible.' }); }
+    return;
+  }
   if (!keysReady()) { res.status(503).json({ ok: false, reason: 'no-key', error: 'eBay indisponible : EBAY_APP_ID / EBAY_CERT_ID ne sont pas configurés sur Vercel.' }); return; }
   try {
     if (action === 'authurl') {
@@ -2666,12 +2673,6 @@ async function handleApp(req, res) {
     }
     if (action === 'alertes') {
       const r = await alertesEbay.route(b, owner);
-      res.status(r.status).json(r.body);
-      return;
-    }
-    // (28 nov., lot ebay-crm, C6) La liste d'exclusion est celle du VENDEUR, toutes plateformes : aucun compte eBay n'est exigé.
-    if (action === 'crmexclus' || action === 'crmexclure' || action === 'crmreintegrer') {
-      const r = action === 'crmexclus' ? await crmEbay.exclusLire(b, owner) : action === 'crmexclure' ? await crmEbay.exclure(b, owner) : await crmEbay.reintegrer(b, owner);
       res.status(r.status).json(r.body);
       return;
     }

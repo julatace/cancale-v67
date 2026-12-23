@@ -20404,6 +20404,8 @@ function erreurMessageAutoExt(t) { return /(\+33|0[67][\s.]?\d{2}|paypal|lydia|w
 // Le geste : UNE contre-offre (POST /transactions/{tx}/offers) depuis l'onglet vinted.fr, gardée ; puis, s'il a
 // écrit des messages, UNE de ses versions (jamais celle du message précédent), comptée à part.
 async function contreOffreAuto({ uid, acc, o, prix, messages, prixAnnonceC = null }) {
+  // 5.779 (`exclumembre`) : jamais une contre-offre AUTOMATIQUE (paliers, Agent VRM, réponses) à un membre exclu ; pas su ⇒ rien.
+  { const ex = await membreExclu(uid, o && o.acheteur, 'contre_offre'); if (ex !== false) return { ok: false, code: ex === null ? 'exclusion-pas-sue' : 'exclu', raison: ex === null ? 'ta liste d’exclusion n’a pas pu être relue — rien n’est parti' : 'membre exclu par toi — rien n’est parti', rienParti: true }; }
   // 5.432 (`gardeprix`) : la contre-offre AUTOMATIQUE (paliers, Agent VRM) passe par la garde — sous le plancher, plus de
   //    SON seuil sous le prix de l'annonce, ×10 / ÷10, ou prix de l'annonce pas lu ⇒ rien ne part (journal, notification).
   const actC = Number.isInteger(prixAnnonceC) ? prixAnnonceC : (o && o.item ? await prixAnnonceVintedC(uid, o.item) : null);
@@ -20889,6 +20891,9 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         else if (palier) quoi = 'contre';
       }
       if (!quoi) continue;
+      // 5.779 (`exclumembre`) : un membre EXCLU (SA liste, « tous » ou CE compte) ne reçoit plus aucun geste automatique — ni
+      //    acceptation, ni refus, ni contre-offre. Liste pas lue ⇒ rien ne part non plus (l'offre attend, rien noté « faite »).
+      if ((await membreExclu(uid, o.acheteur, 'offre_auto')) !== false) continue;
       // ⚠️ 5.430 (Julien, 21 nov. : « tu n'acceptes pas les comptes 1 étoile ») — LA NOTE DE L'ACHETEUR avant tout geste
       //    qui ENGAGE la paire (accepter, contre-offre) : note ≤ SON seuil (1,5 ★ par défaut) ⇒ jamais, « à toi », dit une
       //    fois ; compte sans évaluation ⇒ selon SON réglage (oui par défaut, signalé) ; note PAS LUE ⇒ rien ne part (l'offre
@@ -32452,6 +32457,9 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   //    pas su ⇒ rien n'est conclu ici (la transaction de la demande tranchera, plancher compris).
   if(body&&body.auto===true&&offre){const pl=await plancherFavori(body.itemId).catch(()=>null);const pv=pl?await prixFavoriVivant(acc,uid,body.itemId,null).catch(()=>null):null;const px=pv&&!pv.frein&&pv.devise==='EUR'?pv.montant:null;if(pl&&Number(px)>0&&pl.c>=Math.round(Number(px)*100)){noterDiag('favori_auto_sous_prix_mini');return rep('ignore',0,'sous_prix_mini');}}
   const nA=offre?3:2;
+  // 5.779 (`exclumembre`) : la file serveur retire déjà les membres exclus à la réservation ; AU GESTE aussi (exclu entre-temps,
+  //    ou « sur ce compte ») — jamais un message à un membre exclu ; liste pas lue ⇒ rien n'est parti (« ignore »).
+  {const ex=await membreExclu(uid,body.recipientId,'favori');if(ex!==false)return rep('ignore',0,ex===null?'exclusion_pas_sue':'exclu');}
   // 5.410.4 : SES filtres des favoris (par article, même acheteur réécrit trop tôt) tenus aussi AU GESTE (mode auto compris).
   {const RBf=await bleamCompte(uid).catch(()=>null);if(RBf&&RBf.favoris&&RBf.favoris.actif){const rf=favoriFiltre({item:body.itemId,acheteur:body.recipientId},Object.assign({},RBf.favoris,{noteMin:0,apresMin:0,periodeJours:0}),await contactsFavoris(String(uid)),Date.now());if(rf){noterDiag('favori_filtre_'+rf);return rep('ignore',0,'filtre_'+rf);}}}
   // 14 déc. (constat 2) : `depuis` = l'heure juste avant la garde, pour retirer la « favori » notée (15 / h) si rien ne part.
@@ -51448,6 +51456,57 @@ function lrBilan(faites, prouvees, sorte) {
 function lrCleLot(receiver, items) { return String(receiver || '') + '|' + (Array.isArray(items) ? items : []).map((x) => String(x && x.itemId != null ? x.itemId : x)).filter((x) => /^\d{1,20}$/.test(x)).sort().join(','); }
 // </lot-relance-regle>
 // 5.430 (21 nov., Julien, choix n° 75) — LA NOTE DES ACHETEURS : la règle (src/noteAcheteur.js), recopiée ici.
+// ══ 5.779 (23 déc., ext-mesure — Julien : « exclure un acheteur ») — LE MEMBRE EXCLU ═══════════════════════════════════════════
+// SA liste d'exclusion (`vrm_crm_exclus`, écrite par la route `/api/ebay` sur SON toucher, jamais ici) : un membre Vinted
+// (identifiant `user_id`, jamais un pseudo) ne reçoit plus RIEN d'automatique — ni message aux favoris (la file serveur le
+// retire déjà), ni acceptation / refus / contre-offre automatique, ni relance, ni réponse ou message automatique. « Sur ce
+// compte » (entrée `compte`) ne vaut que pour lui. La règle est le bloc ci-dessous, recopié tel quel depuis
+// api/_lib/ebay-crm-regle.js (`node scripts/audit-exclusion-membre.cjs --recopie`). LIRE LA LISTE : « pas su » (lecture
+// ratée, plus de copie de moins de 10 min) ⇒ l'automatisme S'ABSTIENT (comme une note pas lue) — jamais « personne n'est exclu ».
+// <exclusion-membre-regle>
+function exclusionCompte(site, c) { const v = String(c == null ? '' : c).trim(); return site === 'vinted' && /^\d{1,20}$/.test(v) ? v : ''; }
+// La liste d'un site, PRÊTE pour UN compte (les entrées « tous » et celles de CE compte) ; `liste` illisible ⇒ null (pas su).
+function exclusPourCompte(liste, site, compte) {
+  if (!Array.isArray(liste)) return null;
+  const c = exclusionCompte(site, compte), out = new Set();
+  for (const e of liste) {
+    if (!e || e.site !== site) continue;
+    const id = String(e.id == null ? '' : e.id).trim();
+    if (!id) continue;
+    const ec = exclusionCompte(site, e.compte);
+    if (!ec || (c && ec === c)) out.add(site === 'vinted' ? id : id.toLowerCase());
+  }
+  return out;
+}
+// Ce membre Vinted est-il exclu pour CE compte ? true · false · null (liste pas lue, ou membre illisible : l'appelant S'ABSTIENT).
+function membreVintedExclu(liste, compte, membre) {
+  const m = String(membre == null ? '' : membre).trim();
+  if (!/^\d{1,20}$/.test(m)) return null;
+  const s = exclusPourCompte(liste, 'vinted', compte);
+  return s === null ? null : s.has(m);
+}
+// </exclusion-membre-regle>
+const EXCLUS_CACHE = 'vrmExclusMembres';
+const EXCLUS_FRAIS_MS = 2 * 60000, EXCLUS_SECOURS_MS = 10 * 60000;
+async function listeExclusMembres() {
+  let c = null; try { c = (await chrome.storage.local.get(EXCLUS_CACHE))[EXCLUS_CACHE] || null; } catch (_) { c = null; }
+  const t = Date.now();
+  if (c && Array.isArray(c.l) && Number(c.at) > t - EXCLUS_FRAIS_MS && Number(c.at) <= t + 60000) return c.l;
+  let rows = null; try { rows = await sbGet('app_data?id=eq.vrm_crm_exclus&select=l:data->liste'); } catch (_) { rows = null; }
+  if (Array.isArray(rows)) {
+    const l = rows[0] && Array.isArray(rows[0].l) ? rows[0].l : [];
+    try { await chrome.storage.local.set({ [EXCLUS_CACHE]: { at: t, l: l.slice(0, 5000) } }); } catch (_) {}
+    return l;
+  }
+  noterDiag('exclus_membres_pas_lus');
+  return c && Array.isArray(c.l) && Number(c.at) > t - EXCLUS_SECOURS_MS && Number(c.at) <= t + 60000 ? c.l : null;
+}
+// true · false · null. `sorte` : le code dit au journal du diagnostic (jamais un pseudo).
+async function membreExclu(uid, membre, sorte) {
+  const r = membreVintedExclu(await listeExclusMembres(), uid, membre);
+  if (r !== false) noterDiag('exclu_' + (r === null ? 'pas_su' : 'oui') + '_' + String(sorte || 'geste').replace(/[^a-z_]/g, '').slice(0, 24));
+  return r;
+}
 // <note-acheteur-regle> — la RÈGLE, recopiée telle quelle dans background.js (node scripts/audit-note-acheteur.cjs --recopie).
 const NA_SEUIL_DEFAUT = 1.5;
 const NA_SEUIL_BORNES = [0.5, 4.5];
@@ -52932,6 +52991,7 @@ async function relanceOffresAuto(uid) {
     //    pas lue (elle attend, relue au passage suivant) ; la suivante permise passe (au plus 2 lectures de profil).
     let due = null, lecturesNote = 0;
     for (const x of dues) {
+      if ((await membreExclu(uid, x.l.acheteur, 'relance_offre')) !== false) continue;   // 5.779 (`exclumembre`) : jamais une relance à un membre exclu ; pas su ⇒ rien
       const nd = await noteDecisionAuto(uid, acc, x.l.acheteur, x.l.noteBrute, { lireProfil: lecturesNote < 2 });
       if (!nd.note && x.l.acheteur) lecturesNote++;
       if (naPermetAuto(nd.decision)) { due = x; break; }
@@ -53023,6 +53083,7 @@ async function agentTick(uid) {
       for (const o of offres) {
         const id = 'o:' + o.oid;
         if (connus.has(id)) continue;
+        if ((await membreExclu(uid, o.acheteur, 'agent_offre')) !== false) continue;   // 5.779 : membre exclu (ou liste pas lue) ⇒ aucune décision
         // 5.430 : la note de CET acheteur (identité : son id), lue avant de décider ; pas lue ⇒ la politique rend « rien »
         //    (aucune décision écrite : relue au passage suivant), ≤ SON seuil ⇒ « à toi ».
         const nd = await noteDecisionAuto(uid, acc, o.acheteur, o.noteBrute, { lireProfil: lecturesNote < 2 });
@@ -53033,7 +53094,7 @@ async function agentTick(uid) {
           nArticles: o.nArticles, joues: (jouesTout[String(o.tx)] || {}).i || [], paliers: reg.paliers || {}, palier: palierContreOffre,
           enVente: !!it && !ind, gardeOk: !offreGardeDit(reg.garde, o.item, maintenant), compteBloque: !!bloque, faite: !!faites[o.oid], note: nd.decision });
         if (dec.geste === 'rien') continue;
-        nouvelles.push({ id, at: maintenant, sorte: 'offre', conv: o.conv, tx: o.tx, oid: o.oid, item: o.item, offre: o.prix, geste: dec.geste, raison: dec.raison, prix: dec.prix != null ? dec.prix : null, palier: dec.palier != null ? dec.palier : null,
+        nouvelles.push({ id, at: maintenant, sorte: 'offre', conv: o.conv, tx: o.tx, oid: o.oid, item: o.item, ach: o.acheteur || '', offre: o.prix, geste: dec.geste, raison: dec.raison, prix: dec.prix != null ? dec.prix : null, palier: dec.palier != null ? dec.palier : null,
           essai, etat: dec.geste === 'a_toi' ? 'a_toi' : essai ? 'essai' : 'prevu', du: maintenant + delaiOffreMs() * (await facteurPrudence(uid)) });
       }
     }
@@ -53046,6 +53107,7 @@ async function agentTick(uid) {
       for (const conv of ids) {
         const f = await filVintedRange(String(uid), conv);
         if (!f) continue;
+        if ((await membreExclu(uid, f.opp, 'agent_message')) !== false) continue;   // 5.779 : membre exclu (ou pas su) ⇒ aucune réponse
         const a = await rrVariablesAnnonce(String(uid), f.item, f.titre);
         const it = d && d.parId && f.item ? d.parId[f.item] : null;
         const dec = agDecisionMessage({ agent: A, conv, messages: f.messages, reglageRr: rr, vars: Object.assign({ pseudo: f.login }, a.vars), partie: f.item && it ? a.partie : null,
@@ -53070,6 +53132,10 @@ async function agentTick(uid) {
     if (stop) { const f1 = freinArret(stop); if (f1) await agentArreter(uid, f1); return 0; }
     // La SÉCURITÉ du compte (présence, robot, compte bloqué, rythme) : un geste automatique.
     { const sc = await secuGeste('vinted', uid, du.sorte === 'offre' ? 'offre' : 'message', 'auto'); if (sc) { const f3 = freinArret(sc) || (sc.secu === 'robot' ? 'robot' : ''); if (f3) await agentArreter(uid, f3); return 0; } }
+    // 5.779 (`exclumembre`) : exclu DEPUIS la décision ⇒ rien ne part (« à toi ») ; l'acheteur d'une offre est noté à la décision.
+    { const ach = du.sorte === 'offre' ? du.ach : (await filVintedRange(String(uid), du.conv).catch(() => null) || {}).opp;
+      const ex = await membreExclu(uid, ach, du.sorte === 'offre' ? 'agent_offre' : 'agent_message');
+      if (ex !== false) { await agentNoter(uid, { id: du.id, geste: 'a_toi', etat: 'a_toi', raison: ex === null ? 'exclusion_pas_sue' : 'membre_exclu', fin: ex === null ? 'exclusion_pas_sue' : 'membre_exclu' }); return 0; } }
     if (!(await agentNoter(uid, { id: du.id, etat: 'envol', envolAt: Date.now() }))) return 0;   // en vol AVANT : un worker tué ne rejoue jamais
     let r = null;
     if (du.sorte === 'offre') {
@@ -53090,7 +53156,7 @@ async function agentTick(uid) {
       if (du.geste === 'contre') {
         const jt = (await chrome.storage.local.get('vrmContreOffres')).vrmContreOffres || {};
         const j0 = jt[String(du.tx)] || { i: [] }; j0.i = [...new Set([...(j0.i || []), du.palier])]; jt[String(du.tx)] = j0; await chrome.storage.local.set({ vrmContreOffres: jt });
-        r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item, par: 'agent' }, prix: du.prix, messages: [] });
+        r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item, acheteur: du.ach || '', par: 'agent' }, prix: du.prix, messages: [] });
       } else {
         const reg = await offreAutoReglages().catch(() => null);
         r = await repondreOffre({ uid, tx: du.tx, oid: du.oid, item: du.item, prix: du.offre, quoi: du.geste === 'accepter' ? 'accept' : 'reject', conv: du.conv, msg: du.geste === 'refuser' && reg ? (reg.refusVersions && reg.refusVersions.length ? reg.refusVersions : reg.msgRefus) : null, relue: true });
@@ -53538,6 +53604,7 @@ async function raTick(uid) {
       if (traitees >= RAC_CONVS_PAR_PASSAGE) break;
       const f = await filVintedRange(String(uid), conv);
       if (!f || !f.item) continue;
+      if ((await membreExclu(uid, f.opp, 'reponse_auto')) !== false) continue;   // 5.779 (`exclumembre`) : membre exclu (ou pas su) ⇒ aucune réponse seule
       // SES mesures données après une passation « mesures » : retenues sur la fiche de l'article (une fois).
       { const mt = mesuresDonnees(journal, conv, f.messages); if (mt && (!mesures[f.item] || mesures[f.item].texte !== mt) && (await mesuresRetenir(uid, f.item, mt, conv))) mesures[f.item] = { texte: mt }; }
       // Une OFFRE OFFICIELLE de l'acheteur en attente : c'est le moteur des offres (`autoAccepterOffres`, paliers) qui la tranche.
@@ -53603,6 +53670,7 @@ async function raTick(uid) {
     const q = rrQuestionEnAttente(f.messages);
     const der = f.messages.length ? f.messages[f.messages.length - 1] : null;
     if (!der || der.deMoi !== false || du.cle !== String(du.conv) + ':' + agEmpreinte(q) || derniereOffreEnAttente(f.brut, f.opp, Date.now())) { await raNoter(uid, { id: du.id, etat: 'saute', fin: 'fil_change' }, 'prevu'); return 0; }
+    { const ex = await membreExclu(uid, f && f.opp, 'reponse_auto'); if (ex !== false) { await raNoter(uid, { id: du.id, etat: 'saute', fin: ex === null ? 'exclusion_pas_sue' : 'membre_exclu' }, 'prevu'); return 0; } }   // 5.779 : exclu depuis la décision
     if ((await raNoter(uid, { id: du.id, etat: 'envol', envolAt: Date.now() }, 'prevu')) !== true) return 0;   // en vol AVANT : un seul Chrome, jamais rejoué
     let r = null;
     if (du.sorte === 'nego') {
@@ -53610,7 +53678,7 @@ async function raTick(uid) {
       const reg2 = await offreAutoReglages().catch(() => null);
       const pl = reg2 ? raPlancher(reg2.mins[du.item], reg2.achats[du.item]) : null;
       if (!du.offre || !(pl > 0) || !(Number(du.offre.prixC) >= pl)) { await raAJulien(uid, Object.assign({}, du, { raison: 'plancher_au_geste', etatAvant: 'envol' }), { langue: du.langueVendeur }); return 0; }
-      r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item, par: 'ia' }, prix: Number(du.offre.prixC) / 100, messages: [du.texte] });
+      r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item, acheteur: (f && f.opp) || '', par: 'ia' }, prix: Number(du.offre.prixC) / 100, messages: [du.texte] });
       // Refusée par la GARDE (prix, offre déjà plus basse) : au PREMIER refus, la conversation est à lui — jamais un nouvel essai.
       if (r && r.code === 'garde-prix') { await raAJulien(uid, Object.assign({}, du, { raison: r.eviter ? r.eviter.raison : 'garde', etatAvant: 'envol' }, r.eviter ? { opp: r.eviter.opp || '', note: r.eviter.note } : {}), { langue: du.langueVendeur, offresC: r.dejaC || [], note: r.eviter ? r.eviter.note : null }); return 0; }
     } else {
@@ -68941,6 +69009,11 @@ async function apresVenteTickUn() {
     const cv = await sbGet(`app_data?id=eq.harvest_${uid}_conv_${a.conv}&select=opp:data->payload->conversation->opposite_user->>id,rep:data->payload->conversation->opposite_user->>feedback_reputation,rc:data->payload->conversation->opposite_user->>review_count`);
     if (cv === null) return { saute: 'lecture' };
     const c0 = (cv && cv[0]) || null;
+    // 5.779 (`exclumembre`) : un membre EXCLU ne reçoit aucun message d'après-vente automatique (noté « exclu », jamais
+    //    rejoué) ; liste ou conversation pas lues ⇒ rien ce passage.
+    { const ex = await membreExclu(uid, c0 && c0.opp, 'apres_vente');
+      if (ex === null) return { saute: 'lecture' };
+      if (ex) { const m5 = (await lireMemoBleam()) || {}; ((m5[uid] = m5[uid] || { init: t, tx: {} }).tx[a.tx] = Object.assign({}, (m5[uid].tx || {})[a.tx] || {}, { [a.sorte]: 'exclu' })); await poserMemoBleam(m5); return { lu: true, sorte: a.sorte, tx: a.tx, saute: 'exclu' }; } }
     const ev = c0 && /^\d{1,20}$/.test(String(c0.opp || '')) ? await acheteurAEviter(uid, c0.opp, naNote({ rep: c0.rep, review_count: c0.rc })).catch(() => undefined) : null;
     if (ev === undefined) return { saute: 'lecture' };
     if (ev) { const m4 = (await lireMemoBleam()) || {}; ((m4[uid] = m4[uid] || { init: t, tx: {} }).tx[a.tx] = Object.assign({}, (m4[uid].tx || {})[a.tx] || {}, { [a.sorte]: 'eviter' })); await poserMemoBleam(m4);
@@ -70139,6 +70212,13 @@ async function relanceUne(uid, item, opts = {}) {
   if (!ligne) return { ok: false, code: 'change', raison: 'Cette commande a changé (confirmée, retirée ou en litige) : rien n’est parti.' };
   if (!ligne.eligible.ok) return { ok: false, code: ligne.eligible.raison, raison: 'Pas de relance pour cette commande (' + ligne.eligible.raison + ') : rien n’est parti.' };
   if (!ligne.conv) return { ok: false, code: 'sans-conversation', raison: 'Conversation inconnue : rien n’est parti.' };
+  // 5.779 (`exclumembre`) : une relance AUTOMATIQUE ou en SÉRIE ne part jamais vers un membre exclu (l'acheteur du fil rangé,
+  //    son identifiant) ; liste ou fil pas lus ⇒ rien. SON toucher sur UNE relance précise (« clic ») reste à lui.
+  if (mode !== 'clic') {
+    const fx = await filVintedRange(String(uid), ligne.conv).catch(() => null);
+    const ex = await membreExclu(uid, fx && fx.opp, 'relance_' + mode);
+    if (ex !== false) return { pasParti: true, code: ex === null ? 'exclusion-pas-sue' : 'exclu', raison: ex === null ? 'Ta liste d’exclusion (ou la conversation) n’a pas pu être relue : rien n’est parti.' : 'Ce membre est dans ta liste d’exclusion : rien n’est parti.' };
+  }
   let texte = null, n = 0;
   if (typeof item.texte === 'string' && item.texte.trim()) {
     const s = item.texte.trim();
