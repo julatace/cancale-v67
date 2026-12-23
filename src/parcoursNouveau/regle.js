@@ -32,7 +32,9 @@ import { mobileIci, estOrionIci, navigateurIci, installerExtensionIci } from '..
 import { methodeDe } from '../etiquetage/methode.js';
 
 export const CLE_PARCOURS_NOUVEAU = 'vrm_parcours_nouveau';
-export const ETAPES_NOUVEAU = Object.freeze(['plateformes', 'offre', 'extension', 'comptes', 'etiquetage', 'historique', 'pret']);
+// (22 déc., premier résultat — Julien : « donner un premier résultat avant de demander quoi que ce soit ») « resultat » : la
+// page de CE que la première lecture a ramené (src/premierResultat/regle.js), entre les comptes et l'offre ; jamais comptée.
+export const ETAPES_NOUVEAU = Object.freeze(['plateformes', 'extension', 'comptes', 'resultat', 'offre', 'etiquetage', 'historique', 'pret']);
 // (21 déc., premier lancement) Les offres qu'il peut choisir à l'étape « offre » (api/_lib/plan-offres.js `OFFRES_VENDUES`).
 export const OFFRES_PARCOURS = Object.freeze(['gratuit', 'extension', 'pro']);
 // Les étapes du parcours du 15 nov. (huit) : une position rangée avant le 20 nov. reprend à la page qui la remplace.
@@ -137,6 +139,9 @@ export function etatsEtapes(p = {}) {
   out.offre = etatOffre(p.offreServeur, p.offre === undefined ? null : p.offre);
   out.etiquetage = etatEtiquetage(p.etiquetage);
   out.historique = etatHistorique(p.imports, route);
+  // (22 déc.) Le premier résultat : `p.resultat` = etatResultat (src/premierResultat/regle.js) — 'lu' · 'attend' · 'passu' ·
+  // 'inutile'. Absent ⇒ « on attend » (jamais « fait » sur rien).
+  out.resultat = { etat: p.resultat === 'lu' ? 'fait' : p.resultat === 'passu' ? 'passu' : p.resultat === 'inutile' ? 'inutile' : 'encours' };
   out.journee = { etat: 'info' };
   out.pret = { etat: 'info' };
   const a = p.abonnement && typeof p.abonnement === 'object' ? p.abonnement : null;
@@ -209,7 +214,9 @@ export function progression(etape, etats) {
 // (21 déc., premier lancement — « Étape N sur 4 ») : compte (créé, et où il vend) · offre · extension · comptes (Vinted
 // relié, ses données qui arrivent). L'étiquetage n'est plus compté : il se choisit sur « Tout est prêt » (une rangée,
 // jamais bloquante), comme le premier import.
-export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'offre', 'extension', 'comptes']);
+// (22 déc., premier résultat) L'offre passe APRÈS : compte · extension · comptes · offre. Entre les comptes et l'offre, la page
+// « Ton premier résultat » (non comptée) ; l'offre n'est jamais poussée seule avant qu'il ait été LU (`avantOffre`).
+export const ETAPES_A_FAIRE = Object.freeze(['plateformes', 'extension', 'comptes', 'offre']);
 export function etapesMontrees(etats) {
   return ETAPES_A_FAIRE.filter((e) => !(etats && etats[e] && etats[e].etat === 'inutile'));
 }
@@ -223,8 +230,20 @@ export function etapesPourSites(sites) {
 // La page qui suit `etape` parmi les étapes montrées ; après la dernière (ou l'import) : « Tout est prêt ».
 export function suivanteMontree(etape, etats) {
   const l = etapesMontrees(etats);
+  // (22 déc.) Après les comptes : le premier résultat (s'il sert à ce vendeur) ; après lui : l'offre, seulement s'il a été LU.
+  if (etape === 'comptes' && !(etats && etats.resultat && etats.resultat.etat === 'inutile')) return 'resultat';
+  if (etape === 'resultat') return l.includes('offre') && etats && etats.resultat && etats.resultat.etat === 'fait' ? 'offre' : 'pret';
   const i = l.indexOf(etape);
-  return i < 0 ? 'pret' : (l[i + 1] || 'pret');
+  return avantOffre(i < 0 ? 'pret' : (l[i + 1] || 'pret'), etats);
+}
+// (22 déc., premier résultat) LA GARDE : aucune page poussée SEULE (« Continuer », « Commencer », « Passer ») n'ouvre l'offre
+// avant que le premier résultat ait été LU. Pas encore lu ⇒ la page du résultat (qui attend la lecture) ; un vendeur sans
+// premier résultat (pas sur Vinted) ⇒ « Tout est prêt » — l'offre reste dans le sommaire, à SON toucher.
+export function avantOffre(cible, etats) {
+  if (cible !== 'offre') return cible;
+  const r = etats && etats.resultat ? etats.resultat.etat : 'encours';
+  if (r === 'fait') return 'offre';
+  return r === 'inutile' ? 'pret' : 'resultat';
 }
 export const etapeSuivante = (etape) =>ETAPES_NOUVEAU[Math.min(ETAPES_NOUVEAU.length - 1, ETAPES_NOUVEAU.indexOf(etape) + 1)] || null;
 export const etapePrecedente = (etape) => ETAPES_NOUVEAU[Math.max(0, ETAPES_NOUVEAU.indexOf(etape) - 1)] || null;

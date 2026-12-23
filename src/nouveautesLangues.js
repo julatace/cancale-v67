@@ -108,6 +108,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’IA di Chrome compila tutto', 'Categoria, marca, taglia: scelte negli elenchi di Vinted.'],
     de: ['Chromes KI füllt alles aus', 'Kategorie, Marke, Größe: aus den Vinted-Listen gewählt.'],
   },
+  'premier-resultat': {
+    en: ['Your first result, before the plan', 'Your Vinted numbers first, the plan after.'],
+    es: ['Tu primer resultado, antes de la oferta', 'Primero tus cifras de Vinted, luego la oferta.'],
+    it: ['Il tuo primo risultato, prima dell’offerta', 'Prima i tuoi numeri Vinted, poi l’offerta.'],
+    de: ['Dein erstes Ergebnis, vor dem Angebot', 'Erst deine Vinted-Zahlen, dann das Angebot.'],
+  },
   'publication-programmee': {
     en: ['Bulk listing at your chosen time', 'A day, a window, a spacing: the extension posts.'],
     es: ['Publicar en serie a tu hora', 'Un día, una franja, un intervalo: la extensión publica.'],

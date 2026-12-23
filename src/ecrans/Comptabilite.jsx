@@ -856,6 +856,7 @@ import { heritageAvant, liensAvecFiches, champsLien, ficheAvecSaisie } from '../
 // (1er déc., lot relier-filtres) Les statuts de « Relier achats et ventes », TRADUITS des règles existantes (jamais réécrites).
 import { statutAchatRelier, statutVenteRelier, statutAnnonceVinted, statutArticleRelier } from '../relierFiltres.js';
 import { poserPrixMiniLigne, cleMarqueVendeur } from '../App.jsx';
+import { ReprendreConfiguration } from '../App.jsx';   // (22 déc., premier résultat) « Ma configuration » proposée APRÈS ses chiffres
 import { pagesEnPng } from '../App.jsx';   // (9 déc., lot thermique-imprimante) images vers l'app de l'imprimante
 import { lireAchatsImportes, ecrireAchatsImportes, lireLiensKops } from '../App.jsx';
 import { achatsSelonOffreKops, ecritureLienKops, estKops, kopsSeul, montantKops, acheteViaKops, prixSaisiMain } from '../venteAchatKops.js';   // (21 déc., lot vente-achat-kops)
@@ -27437,7 +27438,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             {/* (20 nov.) LE sélecteur de plateforme en tête d'Aujourd'hui : les chiffres suivent le site choisi. */}
             <AujourdhuiAvecChiffresV2 liveStats={liveStats} onNav={onNav} titre={tr('nav.journee.court')} Photo={PhotoVinted} Icon={Icon}
               bas={!baseKO ? <><QuestionAvisApp/><CarteParrainageApp onNav={onNav} masquable/></> : null}
-              suggestion={!baseKO ? <React.Suspense fallback={null}><SuggestionComptesMailsParesseuse onNav={onNav}/></React.Suspense> : null}
+              // (22 déc., premier résultat) En bas, sous ses chiffres (la place de la suggestion, rendue par les deux dessins
+              // d'Aujourd'hui) : « Ma configuration » (statut, régime) en une rangée calme, un toucher l'ouvre ; elle ne s'ouvre plus
+              // jamais seule. Se tait quand elle est faite, et en mode exemple.
+              suggestion={!baseKO ? <><React.Suspense fallback={null}><SuggestionComptesMailsParesseuse onNav={onNav}/></React.Suspense>{!exempleActif() ? <ReprendreConfiguration/> : null}</> : null}
               // (22 nov., choix n° 33 et 35) « N offres sans réponse › » et « Même photo sur deux annonces › » : les règles ci-dessus ;
               // le toucher ouvre Messages · Offres, ou Annonces sur « Photo en double ». Rien n'est dit tant que ce n'est pas lu.
               offresSR={offresSR && offresSR.etat === 'lu' && offresSR.n > 0 ? { n: offresSR.n, age: offresSR.lignes[0] ? offresSR.lignes[0].age : null,

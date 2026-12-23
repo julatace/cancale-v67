@@ -1,0 +1,28 @@
+// es · (22 déc. 2026) « Ton premier résultat » de Bien démarrer, avant l'offre — src/parcoursNouveau/Demarrage.jsx, src/premierResultat/regle.js.
+export default {
+  "pres.cfg.titre": "Configura VRM",
+  "pres.cfg.reprendre": "Termina tu configuración",
+  "pres.cfg.sous": "Estatus, régimen, números: cuando quieras",
+  "pn.court.resultat": "Resultado",
+  "pres.titre": "Tu primer resultado",
+  "pres.phrase": "Leído en tu Vinted, ahora mismo.",
+  "pres.attend": "Espero tu primera lectura",
+  "pres.attendSous": "Deja una pestaña de vinted.fr abierta: tus cifras llegarán aquí.",
+  "pres.voir": "Ver mi primer resultado",
+  "pres.auMoins": "al menos {v}",
+  "pres.passu": "Aún sin leer",
+  "pres.c.enLigne": "En línea",
+  "pres.c.vendu": "Vendido este mes",
+  "pres.c.dorment": "Paradas desde hace 30 d",
+  "pres.c.favoris": "En favoritos",
+  "pres.c.attente": "Dinero pendiente",
+  "pres.peut.groupe": "VRM puede encargarse por ti",
+  "pres.a.republier": {"one": "{n} artículo está parado: VRM puede volver a publicarlo", "other": "{n} artículos están parados: VRM puede volver a publicarlos"},
+  "pres.a.favoris": {"one": "{n} artículo tiene favoritos: VRM puede escribirles", "other": "{n} artículos tienen favoritos: VRM puede escribirles"},
+  "pres.offres.republier": "Gratis: {q} al mes · {nom}: los {n}",
+  "pres.offres.republierTout": "Ya incluido en Gratis ({q} al mes)",
+  "pres.offres.favoris": "Gratis: {q} mensajes al mes · {nom}: sin límite",
+  "pres.offres.favorisTout": "Ya incluido en Gratis ({q} mensajes al mes)",
+  "pres.rien": "Nada parado, nada pendiente",
+  "pres.rienSous": "Publica un anuncio: VRM lo sigue en cuanto esté en línea."
+};

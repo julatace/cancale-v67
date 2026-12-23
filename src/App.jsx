@@ -9964,6 +9964,44 @@ const fetchWalletEscrow = async (uidsVivants) => {
     return { total, dispo, accounts, avecSolde, parCompte, autreDevise, plusVieuxJours: accounts ? Math.round(plusVieux) : null };
   } catch (_) { return { total: 0, dispo: 0, accounts: 0, avecSolde: new Set(), parCompte: [], plusVieuxJours: null }; }
 };
+// (22 déc., premier résultat — src/premierResultat/regle.js) CE QUE LA PREMIÈRE LECTURE A RAMENÉ, pour « Ton premier
+// résultat » de Bien démarrer : SES comptes seulement (`uids`), par les lectures et les règles de toujours (§11) —
+// la règle « en ligne » (`lireDressings` + `lireLignesEnLigne`), ses ventes projetées (`my_orders`, jamais `select=data`),
+// le porte-monnaie (`fetchWalletEscrow`). Chaque morceau : `null` = pas su (« — »), jamais `[]` ni 0 inventés.
+async function lirePremierResultat(uids) {
+  const u = [...new Set((uids || []).map(String))].filter((x) => /^\d+$/.test(x));
+  if (!u.length) return { enLigne: null, commandes: null, commandesPartiel: false, wallet: null, nComptes: 0 };
+  const sb = async (q) => { try { const r = await fetch(`${SUPABASE_URL}/rest/v1/${q}`, { headers: sbAuth() }); return r.ok ? await r.json() : null; } catch (_) { return null; } };
+  const uidDe = (id, suf) => { const m = new RegExp(`^harvest_(\\d+)_${suf}$`).exec(String(id || '')); return m ? m[1] : null; };
+  const [enLigne, ventes, wallet] = await Promise.all([
+    (async () => {
+      const d = await lireDressings(sb, { uids: u });
+      if (!Array.isArray(d)) return null;
+      const siennes = d.filter((r) => u.includes(uidDe(r && r.id, 'listings')));
+      if (!siennes.length) return null;
+      const res = await lireLignesEnLigne(siennes);
+      const items = []; let partiel = false, vu = false;
+      for (const x of u) {
+        const c = res && res.parCompte ? res.parCompte.get(x) : null;
+        if (!c) { partiel = true; continue; }
+        if (Number.isFinite(c.lu)) vu = true;
+        items.push(...(c.enLigne || []));
+        if ((c.aConfirmer || []).length) partiel = true;
+      }
+      return vu ? { items, partiel } : null;
+    })().catch(() => null),
+    // Projetée (§4.4), rebâtie par `ligneCommandes` : les statuts ramenés au français et l'annulation vue par e-mail, comme Ventes.
+    sb(`app_data?id=in.(${u.map((x) => `harvest_${x}_orders_sold`).join(',')})&select=id,cap:data->>capturedAt,payload:data->payload`).then((l) => {
+      if (!Array.isArray(l) || !l.length) return null;   // aucune ligne de ventes : pas encore lu, jamais « 0 € »
+      const vus = new Set(), out = [];
+      for (const r0 of l) { const r = ligneCommandes(r0); const x = uidDe(r && r.id, 'orders_sold'); const mo = r && r.data && r.data.payload && r.data.payload.my_orders; if (!x || !Array.isArray(mo)) continue; vus.add(x); for (const o of mo) if (o) out.push({ ...o, _acc: { vinted_user_id: x } }); }
+      return vus.size ? { liste: out, partiel: vus.size < u.length } : null;
+    }).catch(() => null),
+    fetchWalletEscrow(new Set(u)).catch(() => null),
+  ]);
+  return { enLigne, commandes: ventes ? ventes.liste : null, commandesPartiel: !!(ventes && ventes.partiel), wallet, nComptes: u.length };
+}
+export { lirePremierResultat };
 // ⟦→ ecrans/Comptabilite.jsx #145⟧
 // Factures Pro préparées par le serveur (lignes email_invoice_*) :
 // { number, status: draft|queued|sent, designation, prix, buyerName,
@@ -21949,13 +21987,14 @@ function ReprendreConfiguration() {
   const conf = lireConfiguration(load(CLE_CONFIGURATION, null));
   const aReprendre = conf ? conf.etat === 'plusTard' : !lirePlateformes(load(CLE_PLATEFORMES, null));
   if (!aReprendre) return null;
-  return <section className="vrm-choix-plateformes" data-reprendre-configuration={conf ? 'plustard' : 'jamais'} aria-label={tr('reglages.configuration.lib')}>
-    <h2 style={{fontSize:20,letterSpacing:-0.4,margin:'0 0 5px'}}>{conf ? 'Termine ta configuration' : 'Configure VRM'}</h2>
-    {/* (9 nov., lot AI) Une ligne courte ; la phrase entière dans sa pop-up. */}
-    <InfoPop nom="configuration" titre={conf ? 'Termine ta configuration' : 'Configure VRM'} resume="Deux minutes, et VRM s’adapte à toi"><p className="vrm-cp-note">Ce que tu vends, tes plateformes, ton statut, ton numéro : deux minutes, et VRM s’adapte à toi.</p></InfoPop>
-    <Bouton variante="primaire" data-configuration-ouvrir="" onClick={() => { try { window.dispatchEvent(new Event('vrm:configuration')); } catch (_) {} }}>{conf ? 'Reprendre' : 'Commencer'}</Bouton>
-  </section>;
+  // (22 déc., premier résultat) Ses chiffres D'ABORD : « Ma configuration » (statut, régime, numéros) ne s'ouvre plus seule
+  // en plein écran ; elle se propose ici, UNE rangée calme sous Aujourd'hui, un toucher l'ouvre. Jamais un blocage (§2.10).
+  return <Natif.Groupe attrs={{ 'data-reprendre-configuration': conf ? 'plustard' : 'jamais' }}>
+    <Natif.Rangee titre={tr(conf ? 'pres.cfg.reprendre' : 'pres.cfg.titre')} sousTitre={tr('pres.cfg.sous')} sousLignes={2} fin="chevron"
+      onClick={() => { try { window.dispatchEvent(new Event('vrm:configuration')); } catch (_) {} }} attrs={{ 'data-configuration-ouvrir': '' }}/>
+  </Natif.Groupe>;
 }
+export { ReprendreConfiguration };   // (22 déc., premier résultat) proposée en bas d'Aujourd'hui (src/ecrans/Comptabilite.jsx)
 // « Plus tard » : { [cle]: iso }, synchronisé (le même choix sur tous ses appareils).
 function usePlusTardParcours() {
   const [m, setM] = React.useState(() => load(CLE_PLUS_TARD, {}) || {});
@@ -22152,7 +22191,7 @@ function CarteParcoursApp({ comptes, plein = false, sinon = null }) {
     return <>{manque ? <CarteParcoursNouveau pos={{ ...pn, etape: manque }}/> : null}{sinon}</>;
   }
   const mode = carteParcours(etat, parcoursBrut, { masque: masque && !plein, exemple: exempleActif(), comptes });
-  if (mode === 'cachee') return <><ReprendreConfiguration/>{sinon}</>;
+  if (mode === 'cachee') return <>{sinon}<ReprendreConfiguration/></>;
   const sansCompte = Array.isArray(comptes) && comptes.length === 0;
   const c = etat.etapes.find((x) => x.cle === etat.courante) || null;
   const continuer = () => ecrireParcoursIci({ etape: etapeAMontrer(etat, parcours && parcours.etape), ouvert: true });
@@ -34565,7 +34604,9 @@ function AppCoeur() {
       if(!vivant) return;
       // (15 nov., parcours nouveau) Un parcours commencé, ou qui va s'ouvrir, pose déjà « Où vends-tu ? » et « qui numérote ».
       if(lireParcoursNouveau(load(CLE_PARCOURS_NOUVEAU,null)) || parcoursNouveauAOuvrir({ pret:true, exemple:exempleActif(), proprietaire:proprio, premierJour, valeur:null, bienvenueVue:!!load('vrm_bienvenue_vue',null) })) return;
-      if(configurationAOuvrir({ pret:true, baseKO, exemple:exempleActif(), bienvenue, proprietaire:proprio, configuration:load(CLE_CONFIGURATION,null), plateformes:load(CLE_PLATEFORMES,null) })) { configAuto.current=true; setConfigSeule(null); setConfigOuverte(true); }
+      // (22 déc., premier résultat) Ses chiffres d'abord : plus d'ouverture SEULE en plein écran. Elle se propose dans
+      // Aujourd'hui (`ReprendreConfiguration`, une rangée, un toucher) ; la question « Tu vends quoi ? » ne s'empile pas.
+      if(configurationAOuvrir({ pret:true, baseKO, exemple:exempleActif(), bienvenue, proprietaire:proprio, configuration:load(CLE_CONFIGURATION,null), plateformes:load(CLE_PLATEFORMES,null) })) return;
       // (11 nov., lot DJ2) Un compte déjà installé (Julien compris) : « Tu vends quoi ? », seule, une fois.
       else if(questionVendsAOuvrir({ pret:true, baseKO, exemple:exempleActif(), bienvenue, proprietaire:proprio, configuration:load(CLE_CONFIGURATION,null), plateformes:load(CLE_PLATEFORMES,null), jeVends:load(CLE_JE_VENDS,null) })) { setConfigSeule('vends'); setConfigOuverte(true); }
     }).catch(()=>{}); });
