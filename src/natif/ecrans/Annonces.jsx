@@ -72,6 +72,8 @@ import { FeuilleFiltres, FeuilleCompte, FeuillePlus, FeuilleV4, GroupeV4, RangV4
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) la maquette v4 au téléphone (02, 03, 04, 24)
 import { Lab, BoutonBlanc } from '../v4.jsx';
 import { trierParPrix, trierParCompte, trierParPlateforme, nombreChoix, SECTIONS as SECTIONS_F, NON as NON_F } from '../../articles/facettes.js';   // (17 déc., annonces-filtres)
+import { lireEspacePage } from '../../navigation/espaces.js';
+import { filtrerRelie, comptesRelie } from '../../navigation/relie.js';
 import { useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau »
 // (17 déc., annonces-filtres) La feuille « Filtrer » (Plateforme · Compte · Marque · Taille · Couleur) arrive à la demande : jamais dans
 // l'ouverture d'Annonces (budget de vitesse).
@@ -254,7 +256,15 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const [replis, setReplis] = React.useState(lireReplis);   // (20 nov.) les comptes repliés (cet appareil)
   const basculerRepli = (cle) => setReplis((r) => { const n = new Set(r); if (n.has(cle)) n.delete(cle); else n.add(cle); ecrireReplis(n); return n; });
   React.useEffect(() => { setMax(PAR_PAGE); }, [filtre.site, filtre.etat, recherche]);
-  const liste = Array.isArray(articles) ? articles : [];
+  // (23 déc., navigation « comme Boursorama ») Dans l'espace d'un site, avec un autre site prouvé : « Seulement sur <site> » / « Sur les
+  // deux » (src/navigation/relie.js). Hors espace, ou un seul site : rien ne change.
+  const espRelie = lireEspacePage().espace;
+  const autresRelie = sc ? (sc.sites || []).map((o) => o.cle).filter((k) => k && k !== 'tous' && (!espRelie || k !== espRelie.site)) : [];
+  const relieActif = !!(espRelie && espRelie.site && autresRelie.length);
+  const [relieChoix, setRelieChoix] = React.useState('');
+  const liste0 = Array.isArray(articles) ? articles : [];
+  const liste = relieActif && relieChoix ? filtrerRelie(liste0, relieChoix, espRelie.site, autresRelie) : liste0;
+  const relie = relieActif ? { site: espRelie.site, autres: autresRelie, choix: relieChoix, onChoix: setRelieChoix, n: comptesRelie(liste0, espRelie.site, autresRelie) } : null;
   useNouveautes('annonces', Array.isArray(articles) ? articles.map((a) => ({ id: a.cle, t: a.depuis })) : null);   // (21 déc.) le nombre pour le menu
   const visibles = liste.slice(0, max);
   // (20 nov., Julien : « divise par comptes ») Un groupe par compte, au site choisi ; seuls les groupes qui ont un résultat.
@@ -276,7 +286,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const setTri = onTriTel || setTriPropre;
   // (17 déc., annonces-filtres) Combien de filtres sont posés : Marque · Taille · Couleur, et les sites et comptes cochés (la pastille de « Filtrer »).
   const nFacettes = facettes ? nombreChoix(facettes.choix) : 0;
-  const nFiltres = nFacettes + (sc ? (sc.choixSites || []).length + (sc.choixComptes || []).length : 0);
+  const nFiltres = nFacettes + (sc ? (sc.choixSites || []).length + (sc.choixComptes || []).length : 0) + (relie && relie.choix ? 1 : 0);
   const [filtresOrdi, setFiltresOrdi] = React.useState(false);
   const [menuTri, setMenuTri] = React.useState(false);
   // (9 déc., maquette v4) Au téléphone : les deux ronds du haut (filtre, « ⋯ ») ouvrent les feuilles 03 et 04 ; « Compte › » la 24.
@@ -607,7 +617,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
             {nFiltres ? <Bouton variante="texte" onClick={() => { if (sc) { sc.onSites([]); sc.onComptes([]); } facettes.onChoix({}); }} attrs={{ 'data-af-effacer-ordi': '' }}>{tr('v4a.effacer')}</Bouton> : null}
             <Bouton variante="plein" large onClick={() => setFiltresOrdi(false)} attrs={{ 'data-af-voir-ordi': '' }}>{tr('v4a.voirAttente')}</Bouton></div>}>
           <React.Suspense fallback={<div className="n-af-attente" aria-busy="true"/>}><SectionsFiltres choix={facettes.choix} onChoix={facettes.onChoix} options={facettes.options}
-            sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}}/></React.Suspense>
+            sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}} relie={relie}/></React.Suspense>
         </Feuille> : null}
         <FeuilleFait cible={saisie} euros={euros} onFait={onFait} onFermer={(ok) => { const s = saisie; setSaisie(null); if (ok && s) setDit({ id: Date.now(), message: tr('egalite.enregistre', { quoi: tr('egalite.col.' + (s.champ === 'min' ? 'prixMini' : 'achat')) }) }); }}/>
         <FicheArticle liaison={liaison} a={articleOuvertT} ouverte={!!articleOuvertT} cote onRetour={() => setOuvert('')} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} onSaisir={saisir}
@@ -934,7 +944,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       photo={filtre.etat === 'photodouble'} onPhoto={photoDouble ? () => onFiltre({ ...filtre, etat: filtre.etat === 'photodouble' ? 'enligne' : 'photodouble' }) : null}
       n={Array.isArray(articles) ? listeVue.length : null} onEffacer={effacerV4}
       facettes={facettes && v4Filtres ? <React.Suspense fallback={<div className="n-af-attente" aria-busy="true"/>}><SectionsFiltres choix={facettes.choix} onChoix={facettes.onChoix} options={facettes.options}
-        sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}}/></React.Suspense> : null}/>
+        sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}} relie={relie}/></React.Suspense> : null}/>
     <FeuilleCompte ouverte={v4Compte} onFermer={() => setV4Compte(false)} comptes={sc ? (sc.comptes || []).map((c) => ({ cle: c.cle, site: c.site, uid: c.uid, login: c.login, libelle: c.libelle, n: c.n })) : []} valeur={compteV4}
       onChoisir={(c) => { if (sc) sc.onComptes(c ? [c] : []); setV4Compte(false); }}/>
     <FeuillePlus ouverte={v4Plus} onFermer={() => setV4Plus(false)} groupes={plusGroupes}/>

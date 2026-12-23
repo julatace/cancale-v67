@@ -49,4 +49,8 @@ export default {
   "esp.mod.descendreCourt": "Bajar",
   "esp.mod.apercu": "La barra: {liste}",
   "esp.mod.plein": "Barra llena: el último deja su sitio",
+  "esp.f.relie": "Vinculado",
+  "esp.f.seul": "Solo en {site}",
+  "esp.f.deux": "También en {site}",
+  "esp.f.ailleurs": "También en otro sitio",
 };

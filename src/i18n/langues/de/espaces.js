@@ -49,4 +49,8 @@ export default {
   "esp.mod.descendreCourt": "Nach unten",
   "esp.mod.apercu": "Die Leiste: {liste}",
   "esp.mod.plein": "Leiste voll: der letzte macht Platz",
+  "esp.f.relie": "Verknüpft",
+  "esp.f.seul": "Nur auf {site}",
+  "esp.f.deux": "Auch auf {site}",
+  "esp.f.ailleurs": "Auch woanders",
 };

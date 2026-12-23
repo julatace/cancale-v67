@@ -49,4 +49,8 @@ export default {
   "esp.mod.descendreCourt": "Move down",
   "esp.mod.apercu": "The bar: {liste}",
   "esp.mod.plein": "Bar full: the last one makes room",
+  "esp.f.relie": "Linked",
+  "esp.f.seul": "Only on {site}",
+  "esp.f.deux": "Also on {site}",
+  "esp.f.ailleurs": "Also elsewhere",
 };

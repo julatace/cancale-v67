@@ -49,4 +49,8 @@ export default {
   "esp.mod.descendreCourt": "Descendre",
   "esp.mod.apercu": "La barre : {liste}",
   "esp.mod.plein": "Barre pleine : le dernier laisse sa place",
+  "esp.f.relie": "Relié",
+  "esp.f.seul": "Seulement sur {site}",
+  "esp.f.deux": "Aussi sur {site}",
+  "esp.f.ailleurs": "Aussi ailleurs",
 };
