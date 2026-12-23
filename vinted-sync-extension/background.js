@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.771.0';
+const CODE_VERSION = '5.776.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -18931,6 +18931,7 @@ function surAlarme(a) {
   // 29 oct. : une mise en ligne planifiée (republier « à la suite », comme Vintex)
   // dont l'heure est passée pendant que le service worker dormait repart ici.
   lance('miseenligne', () => miseEnLigneTick());
+  lance('modifenvol', () => direModifsEnVol());   // 23 déc. : une modification coupée pendant son envoi, dite une fois
   lance('suiviverif', () => suiviVerifTick());   // 18 déc. : une mise en ligne acceptée que Vinted vérifie, relue par son identifiant
   // 5.327 : le signe de vie de CET appareil (version, flux, comptes vus), borné à 30 min.
   lance('appareil', () => publierAppareil(false));
@@ -19076,6 +19077,13 @@ function majRelectureFond(fn) {
 }
 async function lireRelectureFond() { try { const e = (await chrome.storage.local.get(RELECTURE_FOND))[RELECTURE_FOND]; return e && e.v === 1 && e.s ? e : { v: 1, s: {}, g: {} }; } catch (_) { return null; } }
 const tirerRelecture = (b) => b[0] + Math.floor(Math.random() * (b[1] - b[0]));
+// 23 déc. (`pannesext`, « elle doit s'adapter si elle rencontre des problèmes ») : une relecture ratée de suite (Vinted en 5xx,
+//    page en maintenance, réponse tronquée, onglet muet) n'est plus retentée toutes les 10–15 min sans fin : l'attente DOUBLE à
+//    chaque échec de suite (10–15, 20–30, 40–60 min), bornée à 60 min, tirée au hasard ; une relecture réussie remet à zéro.
+//    Une pause de Vinted (429/403) garde SA règle (l'heure de la pause), une lecture refusée sans requête (pas d'onglet,
+//    budget) garde la sienne (`noterRelectureRefus`, 2 min, rien n'a été consommé).
+const RELECTURE_RECUL_MAX_MS = 60 * 60000;
+function reculRelecture(echecs) { const n = Math.max(1, Math.min(10, Number(echecs) || 1)); return Math.min(RELECTURE_RECUL_MAX_MS, tirerRelecture(RELECTURE_VINTED_MS) * Math.pow(2, n - 1)); }
 // Un refus SANS lecture : le code dit, l'heure suivante au plus tard dans 2 min (rien n'a été consommé).
 function noterRelectureRefus(cle, code, jusqua) {
   const t = Date.now();
@@ -19175,13 +19183,13 @@ async function relectureVintedUn(domaine, tab, source) {
   if (r === 'abandon') { await noterRelectureRefus(cle, 'autre-compte', 0); return { lu: false, code: 'autre-compte' }; }
   if (!r || !r.complet || !r.stored) {
     const code = p ? 'pause' : !r ? 'muet' : !r.complet ? 'partiel' : 'base';
-    await majRelectureFond((st) => { const e = Object.assign({}, st.s[cle] || {}); e.code = code; e.codeAt = Date.now(); e.jusqua = p ? Number(p.jusqua) || 0 : 0; if (p) e.prochain = Math.max(Number(e.prochain) || 0, Number(p.jusqua) || 0); st.s[cle] = e; });
+    await majRelectureFond((st) => { const e = Object.assign({}, st.s[cle] || {}); e.code = code; e.codeAt = Date.now(); e.jusqua = p ? Number(p.jusqua) || 0 : 0; e.echecs = Math.min(10, (Number(e.echecs) || 0) + 1); if (p) e.prochain = Math.max(Number(e.prochain) || 0, Number(p.jusqua) || 0); else e.prochain = Math.max(Number(e.prochain) || 0, Date.now() + reculRelecture(e.echecs)); st.s[cle] = e; });
     noterDiag('relecture_fond_vinted_' + code);
     return { lu: false, code };
   }
   const ids = ((r.listings && Array.isArray(r.listings.items)) ? r.listings.items : []).map((x) => String(x && x.id)).filter((x) => /^\d{4,20}$/.test(x));
   const fin = Date.now();
-  await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, { lu: fin, code: '', codeAt: 0, jusqua: 0, n: ids.length, p: 'vinted', c: String(uid) }); });
+  await majRelectureFond((st) => { st.s[cle] = Object.assign({}, st.s[cle] || {}, { lu: fin, code: '', codeAt: 0, jusqua: 0, echecs: 0, n: ids.length, p: 'vinted', c: String(uid) }); });
   const neufs = await annoncesJamaisVues(cle, ids);
   if (neufs && neufs.length) await annoncerNouvelles('vinted', uid, neufs, domaine, tab.id);
   noterDiag('relecture_fond_vinted_lu');
@@ -23259,7 +23267,10 @@ async function modifEnPlacePage(acc, id, ch, o = {}) {
   if (b.apres.prix != null && !ticketGardeValide(o.garde, 'vinted', Math.round(b.apres.prix * 100))) { noterDiag('garde_prix_absente_modif'); return rien('garde-absente', RAISON_GARDE_ABSENTE, { gardeAbsente: true }); }
   // 4. LE PUT, en place.
   await wait(90 + Math.floor(Math.random() * 160));
+  // 23 déc. (`pannesext`, « aucune action en double, garanti ») : « parti » rangé AVANT le PUT ; pas rangé ⇒ rien ne part.
+  if (!(await noterModifEnVol(id, { uid: String((acc && acc.vinted_user_id) || ''), apres: b.apres }))) return rien('stockage', RAISON_STOCKAGE);
   const rp = await vintedPageModif(acc, 'PUT', chemin, b.corps, { timeoutMs: 30000, sorte: sorteModif, num: o.num });
+  await oublierModifEnVol(id);   // la réponse est revenue (quelle qu'elle soit) : l'issue est dite par l'appelant
   if (rp.rienParti || (pasParti(rp) && !Number(rp.status))) return rien(rp.pause ? 'vinted-pause' : 'onglet-vinted', rp.raison || (rp.pause ? 'Vinted demande de ralentir' : raisonSansPage(rp)), { pause: !!rp.pause });
   if (rp.incertain || !Number(rp.status)) { noterDiag('modif_page_incertain'); return { ok: false, incertain: true, avant: b.avant, apres: b.apres }; }
   if (!rp.ok) { noterDiag('modif_page_refus_' + Number(rp.status)); return { ok: false, refus: true, status: Number(rp.status), reponse: rp, avant: b.avant, apres: b.apres }; }
@@ -23311,12 +23322,50 @@ async function modifierAnnonceVinted(msg) {
   return await avecVinted(async () => {
     { const fr = await lireFreinRepub(uid); if (fr) { await rendre(); return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; } }
     { const s2 = await gardeStricte(uid, acc, { lecture: true }); if (s2) { await rendre(); return { accepte: false, code: s2.code, actif: s2.actif, raison: s2.error }; } }
+    const envol = await lireModifEnVol(id);
     const m = await modifEnPlacePage(acc, id, ch, { prixAvantC: avantC, garde: gp && gp.ticket, num: String(msg.num || '').slice(0, 12) });
+    // 23 déc. (`pannesext`) : une modification COUPÉE pendant son envoi (worker tué entre le PUT et la relecture) — Vinted
+    //    montre déjà ce qu'elle voulait ⇒ « fait », rien n'est renvoyé, et c'est dit. Sinon (le PUT n'avait pas pris) : SA
+    //    demande confirmée suit son cours, une seule fois.
+    if (envol && m && m.rienParti && (m.code === 'rien' || (m.code === 'prix-change' && envol.apres && envol.apres.prix != null && m.prixVu != null && Math.round(Number(m.prixVu) * 100) === Math.round(Number(envol.apres.prix) * 100)))) {
+      await oublierModifEnVol(id); await rendre(); noterDiag('modif_envol_deja_faite');
+      return { accepte: true, etape: 'fait', deja: true, apres: envol.apres, raison: PHRASE_MODIF_DEJA };
+    }
     const issue = await issueModifPage(uid, id, m, rendre);
     // (22 déc.) Le journal du robot : « Photo du N° A45 retirée de “Veste Carhartt” », seulement RELU chez Vinted.
     if (ch.retirerPhoto != null && issue && issue.etape === 'fait') { try { const nv = /^[A-Za-z0-9][A-Za-z0-9_\-/.]{0,23}$/.test(String(msg.numeroVendeur || '')) ? String(msg.numeroVendeur) : ''; const t = String((m && m.relu && m.relu.titre) || '').slice(0, 60); logActivity(nv ? `🏷️ Photo du N° ${nv} retirée de “${t || '…' + String(id).slice(-4)}”` : `🏷️ Photo du N° retirée de “${t || '…' + String(id).slice(-4)}”`); } catch (_) {} }
     return issue;
   });
+}
+// 23 déc. (`pannesext`, « aucune action en double, garanti ») — LA MODIFICATION EN VOL : rangée dans chrome.storage AVANT
+//    le PUT, effacée dès que sa réponse revient. Une marque qui reste = un worker tué (veille, mise à jour, Chrome fermé)
+//    entre le PUT et l'accusé : rien ne la renvoie toute seule ; elle est DITE une fois (« regarde l'annonce sur Vinted ») et
+//    la prochaine demande relit l'annonce d'abord (déjà faite ⇒ « fait », rien renvoyé).
+const MODIF_EN_VOL = 'vrmModifEnVol', MODIF_EN_VOL_DIRE_MS = 2 * 60000, MODIF_EN_VOL_GARDE_MS = 7 * 86400000;
+const PHRASE_MODIF_DEJA = "la modification d'avant, coupée pendant son envoi, est bien sur Vinted : rien n'a été renvoyé.";
+const PHRASE_MODIF_A_VERIFIER = "Une modification d'annonce a été coupée pendant son envoi (Chrome a arrêté l'extension) : regarde l'annonce sur Vinted. Rien ne sera renvoyé sans toi.";
+async function lireModifsEnVol() { try { const v = (await chrome.storage.local.get(MODIF_EN_VOL))[MODIF_EN_VOL]; return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (_) { return null; } }
+async function lireModifEnVol(id) { const v = await lireModifsEnVol(); const x = v && v[String(id)]; return x && Date.now() - Number(x.at || 0) < MODIF_EN_VOL_GARDE_MS ? x : null; }
+async function noterModifEnVol(id, e) {
+  const v = await lireModifsEnVol(); if (v === null) return false;
+  for (const k of Object.keys(v)) if (!(Date.now() - Number((v[k] || {}).at || 0) < MODIF_EN_VOL_GARDE_MS)) delete v[k];
+  v[String(id)] = Object.assign({ at: Date.now() }, e);
+  try { await chrome.storage.local.set({ [MODIF_EN_VOL]: v }); return true; } catch (_) { return false; }
+}
+async function oublierModifEnVol(id) { const v = await lireModifsEnVol(); if (!v || !v[String(id)]) return; delete v[String(id)]; try { await chrome.storage.local.set({ [MODIF_EN_VOL]: v }); } catch (_) {} }
+// Au réveil : chaque marque restée plus de 2 min est dite UNE fois (journal + l'app), jamais rejouée.
+async function direModifsEnVol() {
+  const v = await lireModifsEnVol(); if (!v) return 0;
+  let n = 0;
+  for (const [id, x] of Object.entries(v)) {
+    if (!x || x.dit || !(Date.now() - Number(x.at || 0) > MODIF_EN_VOL_DIRE_MS)) continue;
+    x.dit = Date.now(); n++;
+    noterDiag('modif_envol_a_verifier');
+    try { logActivity(`✏️ ${PHRASE_MODIF_A_VERIFIER} (…${String(id).slice(-4)})`); } catch (_) {}
+    try { notifierApp({ type: 'maj', quoi: 'modif', id: String(id), etape: 'a-verifier', raison: PHRASE_MODIF_A_VERIFIER }); } catch (_) {}
+  }
+  if (n) { try { await chrome.storage.local.set({ [MODIF_EN_VOL]: v }); } catch (_) {} }
+  return n;
 }
 // L'issue d'une modification par requêtes, dite comme les autres chemins (fait · incertain · echec · ecart · refus).
 async function issueModifPage(uid, id, m, rendre) {
@@ -24405,6 +24454,10 @@ function messagesEcritsMessagerie(liste, moi = '') {
 // Le prix de l'offre au format de la page (Vintex : « 45.0 », « 42.5 ») — un nombre sûr, sinon rien.
 function prixOffrePage(p) { const n = Math.round(Number(p) * 100) / 100; if (!(n > 0) || n > 100000) return ''; return Number.isInteger(n) ? n.toFixed(1) : String(n); }
 // Une republication refusée faute d'onglet : la phrase dite à l'app.
+// 23 déc. (`pannesext`, « tu dois être sûr que tout fonctionne ») : APRÈS un brouillon rangé, la phrase de l'onglet ne dit plus
+//    « Rien n'a été touché » (faux : le brouillon existe) — la suite de la phrase dit ce qui est vrai (l'ancienne en ligne, le
+//    brouillon qui attend « Reprendre »). Mesuré au banc : onglet fermé, ou compte changé, entre le brouillon et la suppression.
+function sansRienTouche(t) { return String(t || '').replace(/\s*Rien n['’](?:a été touché|est parti)\.?\s*$/, ''); }
 function raisonSansPage(r) {
   if (!r || !r.sansPage) return '';
   if (r.travailFerme) return RAISON_TRAVAIL_FERME;
@@ -27100,7 +27153,7 @@ async function recreerParRequetes(c) {
     if (pasParti(rd) || (rd && rd.rienParti)) {
       noterDiag('repub_req_suppression_pas_partie');
       await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'suppression-pas-partie', envoi: null });
-      return fin({ accepte: true, etape: 'echec', refaire: true, draftId, raison: `${rd && rd.sansPage ? raisonSansPage(rd) : ((rd && rd.raison) || 'Vinted demande de ralentir')} — l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend (« Reprendre »).` });
+      return fin({ accepte: true, etape: 'echec', refaire: true, draftId, raison: `${rd && rd.sansPage ? sansRienTouche(raisonSansPage(rd)) : ((rd && rd.raison) || 'Vinted demande de ralentir')} — l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend (« Reprendre »).` });
     }
     envoyes++;
     suppIncertaine = !rd || rd.status === 0 || rd.status >= 500;
@@ -29995,6 +30048,12 @@ async function cadenceCompte(uid) {
 }
 // 5.469 (« Mode ordinateur allumé ») : avant de compter un geste, le TOUR d'écriture des profils de l'ordinateur (un seul compte
 //    agit à la fois). Mode éteint ⇒ rien ne change. Un autre profil a le tour, ou pas su ⇒ rien n'est compté, rien ne part.
+// 23 déc. (`pannesext`, l'horloge de l'ordinateur reculée — changement d'heure à la main, pile de l'horloge, autre fuseau) :
+//    un geste noté « dans le futur » restait compté tant que l'horloge ne l'avait pas rattrapé — des heures, des jours :
+//    « Réessaie dans 1 440 min ». Il est ramené à MAINTENANT : toujours compté (jamais oublié, le plafond tient), pendant
+//    une heure au plus. Une horloge avancée ne change rien ici (les gestes sortent plus tôt de l'heure : le plafond de
+//    Vinted, la pause 429/403 et le captcha restent ceux du serveur et de la page).
+function horlogeRamenee(l, t) { return (Array.isArray(l) ? l : []).map((x) => (Number(x) > t + 60000 ? t : Number(x))).filter((x) => Number.isFinite(x)); }
 function compterAction(uid, plafond = ACTIONS_MAX_HEURE, n = 1, essai = false, opts = null) {
   if (essai) return unCompteurALaFois(() => compterActionUn(uid, plafond, n, essai, opts));
   return tourAvantEcriture(String(uid), 'action').then((tr) => (tr && tr.refus
@@ -30007,7 +30066,7 @@ async function compterActionUn(uid, plafond, n = 1, essai = false, opts = null) 
     const cle = 'vrmActions';
     const cur = (await chrome.storage.local.get(cle))[cle] || {};
     const t = Date.now(), ilYaUneHeure = t - 3600000;
-    const list = (cur[uid] || []).filter(x => x > ilYaUneHeure).sort((a, b) => a - b);
+    const list = horlogeRamenee(cur[uid], t).filter(x => x > ilYaUneHeure).sort((a, b) => a - b);
     // 5.410 : le plafond de l'heure est SA cadence (50 par défaut, 10 à 100) ; un geste automatique garde sa réserve
     //    (`decal` : 5 sous le plafond, comme avant) ; ses clics prennent le plafond entier.
     // 5.438 (`santenote`, `precieux`) : la cadence APPLIQUÉE — SA cadence, réduite par le palier de la note de santé et par
@@ -30050,7 +30109,7 @@ async function compterActionUn(uid, plafond, n = 1, essai = false, opts = null) 
     let montee = null;
     if (vinted) { try { montee = plafondMontee(await debutMontee(String(uid), t), t); } catch (_) { montee = null; } }
     if (montee && montee < maxP + decal) maxP = Math.min(maxP, Math.max(1, montee - decal));
-    const tous = list.concat(autres ? autres.toutes : []).sort((a, b) => a - b);
+    const tous = list.concat(horlogeRamenee(autres ? autres.toutes : [], t)).sort((a, b) => a - b);   // 23 déc. : l'horloge d'un AUTRE ordinateur en avance, ramenée aussi
     if (tous.length + k > maxP) return { ok: false, n: tous.length, resteMs: Math.max(0, tous[Math.max(0, tous.length + k - 1 - maxP)] + 3600000 - t), ...(enPrudence ? { prudence: prJusqua } : {}), ...(montee && maxP < maxBase ? { montee } : {}) };
     // 5.370 (discrétion, point 2) : LE PLAFOND DU JOUR, tous Chrome du compte confondus.
     //    L'automatique s'arrête `RESERVE_GESTES` avant (comme l'heure). Les autres Chrome
@@ -30870,7 +30929,7 @@ async function compterLectureUn(uid, plafond) {
     const cle = 'vrmLectures';
     const cur = (await chrome.storage.local.get(cle))[cle] || {};
     const t = Date.now(), ilYaUneHeure = t - 3600000;
-    const list = (cur[uid] || []).filter(x => x > ilYaUneHeure);
+    const list = horlogeRamenee(cur[uid], t).filter(x => x > ilYaUneHeure);
     // ⚠️ 5.362 (revue, moyenne 33) : le budget de lecture est celui du COMPTE, tous
     //    Chrome confondus (comme les actions depuis la 5.312) — deux Chrome ne lisent
     //    plus 20 + 20 par heure. Autres illisibles ⇒ la moitié pour CE Chrome.

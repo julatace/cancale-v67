@@ -41,14 +41,14 @@ const cmdRow = (cmd, args, extra = {}, rowExtra = {}) => ({ id: nid(), owner: MO
 const replyArgs = (conv = 5501, uid = UID) => ({ uid, method: 'POST', endpoint: `/api/v2/conversations/${conv}/replies`, body: { reply: { body: 'Bonjour', photo_temp_uuids: null } } });
 
 // Un fond avec une base qui connaît `owner` et le PATCH conditionnel.
-function monter({ rel = [], session = true, connecte = UID, lectureFileKO = false, store = null, actions = null, patchLent = null } = {}) {
+function monter({ rel = [], session = true, connecte = UID, lectureFileKO = false, store = null, actions = null, patchLent = null, vinted = null, journal = null } = {}) {
   const st = store || {};
   if (session) st.vrmSession = SESSION; else { delete st.vrmSession; st.__sansSession=true; }
   st.vrmCloisonne = true;
   if (actions) st.vrmActions = actions;
   const comptes = [{ vinted_user_id: UID, login: 'compte_un', domain: 'www.vinted.fr', access_token: 'jt1' },
     { vinted_user_id: UID2, login: 'compte_deux', domain: 'www.vinted.fr', access_token: 'jt2' }];
-  const f = faireFond({ src: SRC, connecte, comptes, store: st, vinted: (req) => ({ status: 200, body: { ok: true } }) });
+  const f = faireFond({ src: SRC, connecte, comptes, store: st, vinted: (req) => { if (journal) journal.push(req); return vinted ? vinted(req) : { status: 200, body: { ok: true } }; } });
   const table = {};
   for (const r of rel) table[r.id] = JSON.parse(JSON.stringify(r));
   const reseau = { base: 0, patch: [], lectures: 0 };
@@ -136,6 +136,25 @@ const replies = (f) => f.j.vinted.filter((v) => v.methode === 'POST' && /\/repli
     const f = monter({ rel: [copie], store });
     await tick(f);
     dit(replies(f) === 0, 'service worker redémarré : toujours pas rejouée', `réponses=${replies(f)}`);
+  });
+
+  // 23 déc. (`pannesext`, « aucune action en double, garanti ») : le worker meurt ENTRE l'envoi et l'accusé de Vinted (la
+  //    réponse ne revient jamais). Le « déjà pris » est rangé dans chrome.storage AVANT l'envoi : le fond neuf ne la rejoue pas,
+  //    ni sur la ligne restée « pris », ni sur la même ligne remise « en attente » (téléphone qui renvoie, base rejouée).
+  await essaie('tué entre envoi et accusé', async () => {
+    const st = {}, j = [];
+    const r = cmdRow('exec', replyArgs(5601));
+    const f1 = monter({ rel: [r], store: st, journal: j, vinted: (req) => (req.methode === 'POST' && /\/replies$/.test(req.chemin) ? new Promise(() => {}) : { status: 200, body: { ok: true } }) });
+    tick(f1);
+    const t = Date.now() + 10000; while (!j.some((x) => x.methode === 'POST' && /\/replies$/.test(x.chemin)) && Date.now() < t) await new Promise((res) => setTimeout(res, 5));
+    const ligne = JSON.parse(JSON.stringify(f1.table[r.id]));
+    const f2 = monter({ rel: [ligne], store: st, journal: j });
+    await tick(f2);
+    const remise = JSON.parse(JSON.stringify(ligne)); remise.data.etat = 'attente';
+    const f3 = monter({ rel: [remise], store: st, journal: j });
+    await tick(f3);
+    const n = j.filter((x) => x.methode === 'POST' && /\/replies$/.test(x.chemin)).length;
+    dit(ligne.data.etat === 'pris' && n === 1, 'worker tué entre l’envoi et l’accusé : UN seul message (ni la ligne « pris », ni la même remise « en attente » ne repartent)', `envois=${n}, etat=${ligne.data.etat}`);
   });
 
   console.log('── 3. Expirée ou annulée : refusée, jamais exécutée en retard');
