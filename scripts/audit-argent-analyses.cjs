@@ -111,11 +111,8 @@ function juger(M, etiquette = '') {
   const O = D.offres;
   dit(O && O.taux === 60 && O.remiseMediane === 12.5 && O.lues === 5, e('offres : 60 % des ventes Vinted, remise médiane 12,5 %'), O && [O.taux, O.remiseMediane, O.lues]);
   dit(O && egal(O.tranches.map((x) => x.n), [0, 2, 1, 0]), e('remises par tranche : 0 · 2 · 1 · 0'), O && O.tranches);
-  // Quand : lundi 4 (1, 2, 4, 8), mardi 1, vendredi 1, samedi 1, dimanche 1 ⇒ meilleur jour lundi ; 7 heures lues (le Leboncoin
-  // à minuit n'en a pas) toutes différentes ⇒ aucune meilleure heure ; moments : matin 2 (10 h, 9 h), après-midi 1, soir 4.
-  const Q = D.quand;
-  dit(Q.meilleurJour === 0 && egal(Q.jours.map((x) => x.n), [4, 1, 0, 0, 1, 1, 1]), e('meilleur jour : lundi (4 ventes)'), Q.jours.map((x) => x.n));
-  dit(Q.meilleureHeure === null && Q.sansHeure === 1 && egal(Q.moments.map((x) => x.n), [0, 2, 1, 4]), e('heures : aucune gagnante, 1 sans heure, moments 0 · 2 · 1 · 4'), [Q.meilleureHeure, Q.sansHeure, Q.moments]);
+  // (23 déc., décision de Julien) AUCUNE suggestion « quand ça se vend le mieux » : les analyses ne portent ni jour ni heure.
+  dit(!('quand' in D) && !D.meilleurJour && !D.meilleureHeure, e('aucun « meilleur jour / meilleure heure » calculé'), Object.keys(D));
   // Où : Vinted 310 / 540 = 57,4 %, eBay 200 / 540 = 37 %, Leboncoin 30 / 540 = 5,6 %.
   dit(egal(D.sites.map((g) => [g.k, g.part]), [['Vinted', 57.4], ['eBay', 37], ['Leboncoin', 5.6]]), e('part du vendu : Vinted 57,4 %, eBay 37 %, Leboncoin 5,6 %'), D.sites.map((g) => [g.k, g.part]));
   // Pays — eBay SEULEMENT : O1 en Allemagne (120 €), O2 sans adresse (80 €) ⇒ DE 60 %, inconnu 40 % ; aucune vente Vinted.
@@ -162,6 +159,13 @@ const MUTATIONS = [
   ['classement sur un seul groupe', 'vite: groupes.length >= 2 ? groupes.slice(0, Math.min(3, groupes.length - 1)) : []', 'vite: groupes.slice(0, 3)'],
 ];
 
+
+// ── N : CONSTAT, JAMAIS CONSEIL (23 déc., décision de Julien : « aucune suggestion où / quand ça se vend le mieux ») ──
+// La rotation, ce qui est parti vite ou lentement, les sites et les pays eBay se DISENT (passé, chiffres) ; aucune phrase
+// ne pousse à agir (« publie plutôt… », « mets en vente sur… », « le meilleur moment… »), dans aucune langue.
+const CONSEIL = /publie[rz]? plut|mets? en vente|vends? plut|tu devrais|essaie de|privil[ée]gie|conseil|meilleur (jour|moment|heure|site)|le mieux|post (on|more)|you should|try (to|listing)|best (day|time|site)|publica (m[aá]s|en)|deber[ií]as|mejor (d[ií]a|momento|hora)|pubblica (di pi|su)|dovresti|miglior[e]? (giorno|momento|ora)|solltest|besser (auf|am)|beste[rn]? (tag|zeit|uhrzeit)/i;
+const conseilsDans = (texte) => { const v = []; for (const m of texte.matchAll(/"(argan\.[^"]+)":\s*("(?:[^"\\]|\\.)*"|\{[^}]*\})/g)) if (CONSEIL.test(m[2])) v.push(m[1]); return v; };
+
 (async () => {
   const M = await import(pathToFileURL(SRC).href);
   console.log('── Le jeu de démonstration (valeurs calculées à la main)');
@@ -200,6 +204,15 @@ const MUTATIONS = [
   const textesNus = [...ecran.matchAll(/>\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ' ]{3,})\s*</g)].map((m) => m[1]);
   dit(!textesNus.length, 'C6 aucun texte visible écrit en dur dans le JSX', textesNus);
   dit(/'eBay'/.test(sans(code).split('paysEbay')[1] || ''), 'C7 la répartition par pays ne lit que les ventes eBay');
+  console.log('── Constat, jamais conseil');
+  const toutesLangues = ['fr', 'en', 'es', 'it', 'de'].map((l) => fs.readFileSync(path.join(R, 'src', 'i18n', 'langues', l, 'argentAnalyses.js'), 'utf8'));
+  const vus = toutesLangues.flatMap(conseilsDans);
+  dit(!vus.length, 'N1 aucune phrase de conseil (« publie plutôt », « meilleur moment »…) dans les 5 langues', vus);
+  dit(!/data-argan-jour|argan\.quand|argan\.moment|quandJeVends|<CarteQuand/.test(ecran) && !/quandJeVends/.test(sans(code)), 'N2 aucune carte « quand je vends le mieux » (ni jour, ni heure, ni moment)');
+  const mutant = fr.replace('"argan.ou.ligne": "du vendu sur {site}"', '"argan.ou.ligne": "du vendu sur {site} : publie plutôt là"');
+  dit(mutant !== fr && conseilsDans(mutant).includes('argan.ou.ligne'), 'N3 mutation : une phrase de conseil réintroduite ⇒ rouge');
+  const mutant2 = toutesLangues[1].replace(/"argan\.rot\.vite": "[^"]*"/, '"argan.rot.vite": "Best day to post"');
+  dit(conseilsDans(mutant2).includes('argan.rot.vite'), 'N4 mutation : un conseil en anglais ⇒ rouge');
   console.log(`\n${rouges ? '❌' : '✅'} audit-argent-analyses : ${verts} verts, ${rouges} rouge(s)` + (vraiRouges ? ' (dont le jeu de démonstration)' : ''));
   process.exit(rouges ? 1 : 0);
 })();

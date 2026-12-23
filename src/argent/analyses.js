@@ -13,7 +13,8 @@
 //     `delaisPar` de src/statsVentes.js) — le panier d'un mois, d'un site, d'un compte est `resume` / `classement` sur
 //     CES ventes : jamais une seconde formule ;
 //   · bénéfice par article : `lignesArticles` (src/statsVendeur.js) ;
-//   · jours et heures : `quandJeVends` ; offres : `offresConverties` (sur la transaction projetée, `lireOffresTxn`) ;
+//   · (23 déc., décision de Julien) AUCUNE suggestion « où / quand ça se vend le mieux » : ni jours ni heures ici ;
+//     rotation, sites et pays = des CONSTATS de ses ventes, jamais un conseil (audit-argent-analyses §N) ; offres : `offresConverties` (sur la transaction projetée, `lireOffresTxn`) ;
 //   · stock : la valeur publiée par Annonces (`vrm_valeur_stock`, `valeurStock` sur `annoncesPresentes`) et l'âge publié
 //     par Annonces (`vrm_stats_stock.dort`, `stockQuiDort`) — les tranches d'âge ne sont que la DIFFÉRENCE des seuils
 //     cumulés publiés (≥ 30, ≥ 60, ≥ 90 jours) ;
@@ -25,7 +26,7 @@
 // sa couverture (`k` sur `n`) ; une moyenne sur moins de MIN_CAS ventes vaut `null` (« pas assez »), jamais un faux
 // chiffre. Exécuté par scripts/audit-argent-analyses.cjs (jeu de démonstration calculé à la main, mutations).
 // ═══════════════════════════════════════════════════════════════════════════
-import { articlesVendus, filtrer, resume, classement, parMois, quandJeVends, lignesArticles, offresConverties, bornesSv, MIN_CAS, MIN_CLASSER } from '../statsVendeur.js';
+import { articlesVendus, filtrer, resume, classement, parMois, lignesArticles, offresConverties, bornesSv, MIN_CAS, MIN_CLASSER } from '../statsVendeur.js';
 import { rotationStock, tauxVenteMois, TRANCHES_PRIX } from '../statsVentes.js';
 import { repartitionPays } from '../argentRepartitions.js';
 
@@ -131,16 +132,6 @@ function rotationDe(A, axe, vendu, enLigne, maintenant) {
   };
 }
 
-// ── QUAND JE VENDS ──────────────────────────────────────────────────────────
-// `quandJeVends` ; les heures LUES rangées en quatre moments (nuit 0–6, matin 6–12, après-midi 12–18, soir 18–24) pour
-// une lecture d'un coup d'œil — une somme des heures lues, rien d'autre.
-export const MOMENTS = [['nuit', 0, 6], ['matin', 6, 12], ['apresmidi', 12, 18], ['soir', 18, 24]];
-function quandDe(A) {
-  const Q = quandJeVends(A);
-  const moments = MOMENTS.map(([k, de, a]) => ({ k, n: Q.heures.filter((h) => h.h >= de && h.h < a).reduce((s, h) => s + h.n, 0) }));
-  return { ...Q, moments };
-}
-
 // ── L'ENSEMBLE ──────────────────────────────────────────────────────────────
 // lignes      : lignes du relevé (`lignesDuReleve`) — undefined en lecture, null pas su ;
 // vendu       : `liveStats.venduLignes` (`ventesFaites`) — pour la rotation (Vinted) et les pays eBay ;
@@ -174,7 +165,6 @@ export function analysesArgent({ lignes, vendu, valeurStock, stockPub, txn, ebay
     stock,
     rotation: rotationDe(A, axeRotation, vendu, enLigne, maintenant),
     offres: txn === undefined ? undefined : offresConverties(A, txn || null),
-    quand: quandDe(A),
     sites: cSites.map((g) => ({ k: g.k, n: g.n, ca: g.ca, part: g.part, panier: g.panier })),
     comptes: cComptes.map((g) => ({ k: g.k, n: g.n, ca: g.ca, part: g.part, panier: g.panier })),
     paysEbay,

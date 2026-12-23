@@ -18,7 +18,7 @@ import { useValeurStock } from '../CascadeVente.jsx';
 import { useReleveStats } from './releveStats.js';
 import { lireOffresTxn } from '../statsVendeurLecture.js';
 import { CLE_INCONNUE, CLE_AUTRES } from '../argentRepartitions.js';
-import { analysesArgent, PERIODES_ANALYSES, AXES_ROTATION, largeur, jours, compteDeCle, rangTranche, MIN_CAS, MIN_CLASSER } from './analyses.js';
+import { analysesArgent, PERIODES_ANALYSES, AXES_ROTATION, largeur, jours, compteDeCle, rangTranche, MIN_CAS } from './analyses.js';
 import { LogoSite } from '../natif/LogoSite.jsx';
 import './analyses-argent.css';
 
@@ -28,7 +28,6 @@ const eur = (v) => montant(v);
 const pct = (v) => (v == null ? '—' : nombre(Math.round(v)) + '\u00a0%');
 const cents = (v) => (v == null || !Number.isFinite(Number(v)) ? '' : String(Math.round(Number(v) * 100)));
 const nomPays = (cc) => { try { return new Intl.DisplayNames([localeCourante()], { type: 'region' }).of(cc) || cc; } catch (_) { return cc; } };
-const nomJour = (i, forme = 'long') => { try { return new Date(2024, 0, 1 + i).toLocaleDateString(localeCourante(), { weekday: forme }); } catch (_) { return String(i); } };
 const lettreMois = (de) => { try { return new Date(de).toLocaleDateString(localeCourante(), { month: 'narrow' }); } catch (_) { return ''; } };
 const moisLong = (de) => { try { return new Date(de).toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric' }); } catch (_) { return ''; } };
 
@@ -248,23 +247,6 @@ function CarteOffres({ A, refCarte }) {
   );
 }
 
-function CarteQuand({ A }) {
-  const Q = A.quand;
-  const pts = Q.jours.map((j) => ({ cle: String(j.i), l: nomJour(j.i, 'narrow'), long: nomJour(j.i), v: j.n }));
-  const moments = Q.avecHeure >= MIN_CLASSER ? Q.moments.map((m) => ({ cle: m.k, nom: tr('argan.moment.' + m.k), v: m.n, texte: nombre(m.n) })) : [];
-  const top = Q.meilleurJour;
-  return (
-    <Carte id="quand" question={tr('argan.quand.q')}
-      chiffre={<Chiffre valeur={top == null ? '' : nomJour(top)} pasSu={top == null} attrs={{ 'data-argan-jour': top == null ? '' : String(top) }}/>}
-      ligne={top == null ? tr('argan.quand.peu', { min: MIN_CLASSER }) : Q.meilleureHeure != null ? tr('argan.quand.heure', { h: String(Q.meilleureHeure) }) : tr('argan.quand.ligne')}
-      pourquoi={<p>{tr('argan.quand.pourquoi', { min: MIN_CLASSER })}{Q.sansHeure > 0 ? ' ' + tr('argan.quand.sansHeure', { n: Q.sansHeure }) : ''}</p>}>
-      <SousTitre>{tr('argan.quand.jours')}</SousTitre>
-      <Colonnes points={pts} libelle={tr('argan.quand.jours')} texte={(v) => ventesN(v)} ton="glacier" attrs={{ 'data-argan-graphe': 'quand-jours' }}/>
-      {moments.length ? <><SousTitre>{tr('argan.quand.moments')}</SousTitre><Barres lignes={moments} libelle={tr('argan.quand.moments')} ton="glacier" attrs={{ 'data-argan-graphe': 'quand-moments' }}/></> : null}
-    </Carte>
-  );
-}
-
 function CarteOu({ A }) {
   const sites = A.sites.map((g) => ({ cle: g.k, nom: g.k, site: SITE_LOGO[g.k] || '', v: g.part, texte: g.part == null ? '—' : pct(g.part) }));
   const comptes = A.comptes.length >= 2 ? A.comptes.slice(0, 6).map((g) => ({ cle: g.k, nom: nomCompte(g.k), site: SITE_LOGO[compteDeCle(g.k).site] || '', v: g.part, texte: g.part == null ? '—' : pct(g.part) })) : [];
@@ -337,7 +319,6 @@ export default function AnalysesArgent({ liveStats = null, ebayCommandes, onNav 
           {A.etat === 'lu' ? <>
             <CarteRotation A={A} axe={axe} setAxe={setAxe}/>
             <CarteOffres A={A} refCarte={refOffres}/>
-            <CarteQuand A={A}/>
             <CarteOu A={A}/>
             <CartePaysEbay A={A}/>
           </> : null}

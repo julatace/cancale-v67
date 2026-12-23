@@ -5,7 +5,7 @@
 // Julien : « beaucoup plus d'analyses poussées des paniers moyens, des stocks, des rotations… bien encadré, pas écrit à
 // l'arrache ». Base INVENTÉE (dépôt public), le relevé de Ventes posé tel que Ventes le publie (`vrm_stats_ventes`), le stock
 // tel qu'Annonces le publie (`vrm_stats_stock`, `vrm_valeur_stock`). On juge la RÈGLE (data-* et nombres), pas les libellés :
-//   A1 la section est rendue dans Argent › Résumé, état « lu », le nombre de ventes = celui du relevé sur la période ;
+//   A1 la section est rendue dans Argent › Résumé (sans carte « quand je vends le mieux », décision du 23 déc.), état « lu », le nombre de ventes = celui du relevé sur la période ;
 //   A2 0 vente : état vide utile (une phrase), la carte du stock reste ; aucun « 0,00 € » inventé ;
 //   A3 prix d'achat manquants : couverture « k sur n » ET le geste « Saisir N prix d'achat » (N = n − k) ;
 //   A4 2 000 ventes : rendue en < 4 s après l'écran, chiffres sans débordement de carte ;
@@ -204,7 +204,7 @@ const nPeriode = (rel, p) => {
         if (cas === 'zero') {
           dit(L.vide && L.cartes.includes('stock') && !L.zeroInvente, 'A2 0 vente : une phrase vide, la carte du stock reste, aucun 0,00 € inventé', L);
         } else {
-          dit(['panier', 'benefice', 'stock', 'rotation', 'quand', 'ou'].every((c) => L.cartes.includes(c)), 'A1 les cartes : panier, bénéfice, stock, rotation, jours, sites', L.cartes);
+          dit(['panier', 'benefice', 'stock', 'rotation', 'ou'].every((c) => L.cartes.includes(c)) && !L.cartes.includes('quand'), 'A1 les cartes : panier, bénéfice, stock, rotation, sites ; aucune « quand je vends le mieux »', L.cartes);
         }
         if (cas === 'sansprix' || cas === 'trois') {
           const sans = C.releve.filter((r) => r[5] == null).length;
