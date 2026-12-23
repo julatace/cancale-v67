@@ -357,8 +357,9 @@ export const OFFRE_MINIMALE = Object.freeze({
   stock: PLAN_EXTENSION,
   compta: PLAN_PRO,                      // (23 déc., Julien : « à partir de 19,99 la compta ») totaux, analyses, statistiques, export, URSSAF
   achatsRelies: PLAN_EXTENSION,
-  numerosVrm: PLAN_EXTENSION,            // N° de rangement VRM
-  filigrane: PLAN_EXTENSION,
+  // (23 déc., 22 h 30, Julien) N° de rangement VRM et filigrane : dès 19,99 € (Tout VRM), sur Vinted comme sur eBay.
+  numerosVrm: PLAN_PRO,                  // N° de rangement VRM
+  filigrane: PLAN_PRO,
   messagerieIaEbay: PLAN_PRO,      // l'IA dans la messagerie eBay
   // (23 déc., Julien : « Kops, c'est dans l'option payante » ; « Kops, V-Tools, Souk… tous les bots ») LES BOTS D'ACHAT
   // (`BOTS_ACHAT`) : l'offre qui les ouvre. Paramétrable ICI seulement (app, serveur et extension lisent cette ligne).

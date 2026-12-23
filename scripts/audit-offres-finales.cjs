@@ -67,7 +67,8 @@ const MUTATIONS = [
   ['essai retiré de l’offre à 9,99 €', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);'],
   ['CGV à 15 €', 'public/legal/cgv.html', '9,99 €', '15,00 €'],
   // (21 déc. soir) numéros VRM, écrans de l'Extension, tableau, essai dit une fois
-  ['9,99 € : numéros VRM retirés', 'api/_lib/plan-offres.js', "crm: false, compta: false, app: 'complete', numerosVrm: true,", "crm: false, compta: false, app: 'complete', numerosVrm: false,"],
+  ['9,99 € : numéros VRM rouverts (23 déc. 22 h 30 : dès 19,99)', 'api/_lib/plan-offres.js', "crm: false, compta: false, app: 'complete', numerosVrm: false,", "crm: false, compta: false, app: 'complete', numerosVrm: true,"],
+  ['9,99 € : filigrane rouvert (23 déc. 22 h 30 : dès 19,99)', 'api/_lib/plan-offres.js', "numerosVrm: false, achatsRelies: true, filigrane: false, plateformes: 'une', ia: false", "numerosVrm: false, achatsRelies: true, filigrane: true, plateformes: 'une', ia: false"],
   ['9,99 € : Ventes floutée', 'src/abonnement/offresApp.js', "  if (plan === 'extension' && !e.lectureSeule) return { actif: false, raison: null };", "  if (plan === 'extension' && !e.lectureSeule) return { actif: tab !== 'annonces', raison: 'extension' };"],
   ['tampon : N° VRM pour tous', 'src/abonnement/numerosOffre.js', "  if (numerosVrmPermis(plan)) return { numero: n, sansNumVrm: false };", "  return { numero: n, sansNumVrm: false };"],
   ['attribution des N° sans garde de l’offre', 'src/App.jsx', "  if (!attributionPermise((reglePlanCourante() || {}).plan, { moi: numeroEcritActif() })) return false;", ''],
@@ -313,9 +314,9 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   dit(/id:\s*'offres-finales'/.test(nv), 'E5 « Quoi de neuf » dit les trois offres');
 
   // ── N : (21 déc. soir) numéros VRM, écrans de l'Extension, tableau des tarifs ──
-  dit(L.gratuit.numerosVrm === false && L.extension.numerosVrm === true && L.pro.numerosVrm === true && L.extension.achatsRelies === true && L.pro.achatsRelies === true && L.gratuit.offresJour === 2,
-    'N1 numéros VRM et achats reliés dès 9,99 € ; Gratuit : 2 offres acceptées par jour', JSON.stringify(['gratuit', 'extension', 'pro'].map((p) => [L[p].numerosVrm, L[p].achatsRelies, L[p].offresJour])));
-  dit(dr('extension').numerosVrm === true && dr('pro').numerosVrm === true && dr('extension').achatsRelies === true && dr('gratuit').numerosVrm === false, 'N2 droitsDuPlan rend numerosVrm et achatsRelies');
+  dit(L.gratuit.numerosVrm === false && L.extension.numerosVrm === false && L.extension.filigrane === false && L.pro.numerosVrm === true && L.pro.filigrane === true && L.extension.achatsRelies === true && L.pro.achatsRelies === true && L.gratuit.offresJour === 2,
+    'N1 (23 déc. 22 h 30) numéros VRM et filigrane dès 19,99 €, achats reliés dès 9,99 € ; Gratuit : 2 offres acceptées par jour', JSON.stringify(['gratuit', 'extension', 'pro'].map((p) => [L[p].numerosVrm, L[p].achatsRelies, L[p].offresJour])));
+  dit(dr('extension').numerosVrm === false && dr('extension').filigrane === false && dr('pro').numerosVrm === true && dr('pro').filigrane === true && dr('extension').achatsRelies === true && dr('gratuit').numerosVrm === false, 'N2 droitsDuPlan rend numerosVrm et achatsRelies');
   let NO = {};
   try { NO = await imp('src/abonnement/numerosOffre.js'); } catch (e) { dit(false, 'N3 src/abonnement/numerosOffre.js se charge', e.message); }
   if (NO.numeroDuTampon) {
@@ -323,10 +324,10 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
     // (22 déc. soir) 9,99 € = tout VRM sans IA : les N° de VRM dès 9,99 € ; le Gratuit reste sans N° (son numéro écrit, sinon rien).
     const a = t({ plan: 'pro', numero: '124' }), b = t({ plan: 'gratuit', numero: '124' }), c = t({ plan: 'gratuit', numero: '124', numeroEcrit: '57' }),
       d = t({ plan: 'gratuit', numero: '124', moi: true }), e = t({ plan: null, numero: '124' }), x = t({ plan: 'extension', numero: '124' });
-    dit(a.numero === '124' && !a.sansNumVrm && x.numero === '124' && !x.sansNumVrm && b.numero === '' && b.sansNumVrm && c.numero === '57' && d.numero === '124' && e.numero === '124',
-      'N3 tampon : 9,99 € et plus ⇒ N° de VRM ; Gratuit ⇒ SON numéro écrit (ou « je numérote moi-même »), sinon rien ; pas su ⇒ comme avant', JSON.stringify([a, x, b, c, d, e]));
-    dit(NO.attributionPermise('extension') === true && NO.attributionPermise('gratuit') === false && NO.attributionPermise('gratuit', { moi: true }) === true && NO.attributionPermise('pro') === true && NO.attributionPermise(null) === true,
-      'N3 VRM donne les N° dès 9,99 € ; jamais tout seul au Gratuit (sauf « je numérote moi-même »)');
+    dit(a.numero === '124' && !a.sansNumVrm && x.numero === '' && x.sansNumVrm && b.numero === '' && b.sansNumVrm && c.numero === '57' && d.numero === '124' && e.numero === '124',
+      'N3 tampon : 19,99 € et plus ⇒ N° de VRM (23 déc. 22 h 30) ; Gratuit et 9,99 € ⇒ SON numéro écrit (ou « je numérote moi-même »), sinon rien ; pas su ⇒ comme avant', JSON.stringify([a, x, b, c, d, e]));
+    dit(NO.attributionPermise('extension') === false && NO.attributionPermise('extension', { moi: true }) === true && NO.attributionPermise('gratuit') === false && NO.attributionPermise('gratuit', { moi: true }) === true && NO.attributionPermise('pro') === true && NO.attributionPermise(null) === true,
+      'N3 VRM donne les N° dès 19,99 € ; jamais tout seul au Gratuit ni à 9,99 € (sauf « je numérote moi-même »)');
   }
   const app = sansCommentaires(lire('src/App.jsx'));
   const iNP = app.indexOf('const numerotationPermise = () => {');
@@ -399,8 +400,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   try { FO = await imp('src/abonnement/filigraneOffre.js'); } catch (e) { dit(false, 'F1 filigraneOffre se charge', e.message); }
   if (FO.filigraneDansOffre) {
     const f = FO.filigraneDansOffre;
-    dit(f(null).ok === false && f({ ok: true, plan: 'extension', obligatoire: true }).ok === true && f({ ok: true, plan: 'gratuit', obligatoire: true }).ok === false && f({ ok: true, plan: 'pro' }).ok === true && f({ ok: true, plan: null, obligatoire: false }).ok === true && f({ ok: true, plan: null, obligatoire: true }).raison === 'pas-su',
-      'F1 filigraneDansOffre : 9,99 € et plus oui ; Gratuit non ; offre pas lue ⇒ non (dit) ; pas encore exigée ⇒ oui');
+    dit(f(null).ok === false && f({ ok: true, plan: 'extension', obligatoire: true }).ok === false && f({ ok: true, plan: 'gratuit', obligatoire: true }).ok === false && f({ ok: true, plan: 'pro' }).ok === true && f({ ok: true, plan: null, obligatoire: false }).ok === true && f({ ok: true, plan: null, obligatoire: true }).raison === 'pas-su',
+      'F1 filigraneDansOffre : 19,99 € et plus oui (9,99 € non, 23 déc. 22 h 30) ; Gratuit non ; offre pas lue ⇒ non (dit) ; pas encore exigée ⇒ oui');
   }
   const ou = (f, re) => re.test(sansCommentaires(lire(f)));
   dit(ou('src/enAttente/photos.js', /filigranePermis\(\)/) && ou('src/studioMarque.js', /filigranePermis\(\)/) && ou('src/sortieMarquee.js', /filigranePermis\(\)/) && ou('src/enAttente/EnAttente.jsx', /filigranePermis\(\)/) && ou('src/atelier/Atelier.jsx', /filigranePermis\(\)/)

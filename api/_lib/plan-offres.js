@@ -67,7 +67,11 @@ export const LIMITES_OFFRES = Object.freeze({
   // « tu peux voir tes achats et tes ventes, mais pas la somme… ça relève de la comptabilité », « ni les analyses ») :
   // `compta` (totaux, sommes, analyses, statistiques, export, URSSAF) FERMÉE au Gratuit et à 9,99 € ; ouverte dès 19,99 €.
   // Remplace « compta » de la ligne du 22 déc. soir ci-dessus. Le détail (chaque vente, chaque achat avec son montant) reste.
-  extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: false, compta: false, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'une', ia: false }),
+  // ⚠️ (23 déc., 22 h 30, Julien par le coordinateur : « le filigrane est à 19,99 quand même », « à 9,99 : pas de numérotation
+  // VRM (son N° à lui par sa règle), pas de filigrane ») : `numerosVrm` et `filigrane` FERMÉS à 9,99 €, sur Vinted comme sur
+  // eBay ; ouverts dès 19,99 €. Remplace « N° VRM, filigrane » de la ligne du 22 déc. soir ci-dessus. Le N° à lui (« je
+  // numérote moi-même », son SKU) reste à 9,99 (src/abonnement/numerosOffre.js `attributionPermise`).
+  extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false, crm: false, compta: false, app: 'complete', numerosVrm: false, achatsRelies: true, filigrane: false, plateformes: 'une', ia: false }),
   pro: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, compta: true, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'une', ia: true }),
   illimite: Object.freeze({ comptesVinted: null, republications: null, favoris: null, offresJour: null, kops: true, crm: true, compta: true, app: 'complete', numerosVrm: true, achatsRelies: true, filigrane: true, plateformes: 'toutes', ia: true }),
 });
