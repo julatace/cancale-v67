@@ -850,8 +850,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       {/* (14 déc., Julien : « on ne peut pas cliquer sur les onglets […] Vinted, Leboncoin, eBay, Vestiaire ») La rangée des sites, la
           MÊME qu'à l'ordinateur (BarreSitesComptes, choix retenu par écran) : au téléphone elle n'était que dans la feuille Filtres. */}
       {/* (23 déc., créer-une-annonce — Julien : « je vois pas où est l'endroit pour publier ») Au téléphone, LE geste de l'écran en vue,
-          en tête : « Créer une nouvelle annonce » (le seul plein ; l'ordinateur le porte dans la tête de la page). */}
-      {onPublier && !A && articles !== undefined ? <div className="n-af-creer" data-af-creer=""><Bouton variante="plein" large icone={<IconeV3 nom="plus"/>} onClick={onPublier} attrs={{ 'data-eg-publier': '', 'data-na-creer': 'annonces' }}>{tr('ea.nouveau')}</Bouton></div> : null}
+          en tête : « Créer une nouvelle annonce » (le seul plein ; l'ordinateur le porte dans la tête de la page). Dès la 1re image,
+          liste lue ou non : créer n'agit pas sur la liste (la règle « aucun bouton au-dessus d'un squelette » vise les gestes SUR
+          la liste), et sa place tenue dès le début, rien ne saute à l'arrivée de la liste. */}
+      {onPublier && !A ? <div className="n-af-creer" data-af-creer=""><Bouton variante="plein" large icone={<IconeV3 nom="plus"/>} onClick={onPublier} attrs={{ 'data-eg-publier': '', 'data-na-creer': 'annonces' }}>{tr('ea.nouveau')}</Bouton></div> : null}
       {barreSites && !A && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="">{barreSites}</div> : null}
       {teteV4}
       {!enPrio ? parMailHaut : null}
