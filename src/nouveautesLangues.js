@@ -198,6 +198,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Cloud: i tuoi annunci conservati, rimessi in vendita', 'Un annuncio tornato riparte con un tocco.'],
     de: ['Cloud: deine gespeicherten Anzeigen, wieder im Verkauf', 'Eine zurückgekommene Anzeige geht mit einem Tipp wieder raus.'],
   },
+  'design-partout-23dec': {
+    en: ['Cleaner screens: nothing cut off', 'Money, Sales, Statistics, Today: aligned and readable.'],
+    es: ['Pantallas más limpias: nada cortado', 'Dinero, Ventas, Estadísticas, Hoy: alineados y legibles.'],
+    it: ['Schermate più pulite: niente tagliato', 'Soldi, Vendite, Statistiche, Oggi: allineati e leggibili.'],
+    de: ['Klarere Bildschirme: nichts abgeschnitten', 'Geld, Verkäufe, Statistiken, Heute: ausgerichtet und lesbar.'],
+  },
   'retraits-ou-aller': {
     en: ['To pick up: where to go, the QR', 'Directions, tracking, “Show the QR”, estimated date.'],
     es: ['Por recoger: adónde ir, el QR', 'Cómo llegar, seguimiento, «Mostrar el QR», fecha estimada.'],
