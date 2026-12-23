@@ -19803,7 +19803,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
     // et le studio n'avait AUCUNE entrée à 390. La feuille reste joignable (Annonces → « ⋯ » → Préparer photos). Banc studio-photo.
     const photosMenuV4 = { ...preparer, libelle: tr('v4.menu.photos'), onChoisir: () => ouvrirAtelierVente({}),   /* (23 déc.) le Studio d'abord, l'appareil sur SON geste */ attrs: { ...preparer.attrs, 'data-atv-ouvrir': '', 'data-menu-studio': '' } };
     const v4 = [
-      { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [administration, photosMenuV4, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
+      { titre: tr('v4.menu.outils'), cle: 'gestion', tuiles: [photosMenuV4, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, favoris, tuile('emails'),
         { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } },
         ext,   // (12 déc., parametres-propres) UN nom : celui de la colonne (« Brancher VRM »), plus « Extension » ici
         // (17 déc., brancher-sites) « Mes sites » : où relier Leboncoin, Vestiaire, eBay (Julien : « comment vont-ils savoir ? »).
@@ -19815,7 +19815,10 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
         vus.has('communaute') || tab === 'communaute' ? tuile('communaute') : null].filter(Boolean) },
     ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
     const deja = new Set(v4.flatMap((g) => g.tuiles.filter(Boolean).map((t) => t.cle)));
-    return [...groupePlus(deja), ...groupeSites, ...v4, ...groupeBientot].filter((g) => g.tuiles.length || g.action);
+    // (23 déc., parametres-coherence — Julien : « un onglet admin en vrai ») « Admin » a SON groupe, en tête du Menu (propriétaire lu au
+    // serveur seul : `administration` est null pour tout autre compte, le groupe vide disparaît).
+    const groupeProprio = [{ titre: tr('parametres.g.proprietaire'), cle: 'proprietaire', tuiles: [administration].filter(Boolean) }];
+    return [...groupeProprio, ...groupePlus(deja), ...groupeSites, ...v4, ...groupeBientot].filter((g) => g.tuiles.length || g.action);
   }
   // ⚠️ (14 déc., barre-laterale — Julien : « même la barre en onglet à gauche sur ordinateur, améliore-la », plan validé) LA
   // COLONNE DE L'ORDINATEUR : les onglets, puis « Gestion » (Stock, Messages, Favoris, E-mails) et « Outils » (Automatismes,
@@ -19832,7 +19835,10 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
     // portent déjà LE scanner (aucun doublon, §7), et l'entrée de plus faisait déborder la colonne à 900 px (banc navigation-tache J).
     // (22 déc., banc onglets-v3) À l'ordinateur, « Administration » ferme les Outils : la réponse « propriétaire » arrive après le
     // premier rendu, une entrée posée EN TÊTE poussait toute la colonne (layout-shift) ; en dernier, rien ne bouge.
-    { titre: tr('v4.menu.outils'), cle: 'outils', tuiles: [automatismes, etatActions, scannerFiligrane, administration].filter(Boolean) },
+    { titre: tr('v4.menu.outils'), cle: 'outils', tuiles: [automatismes, etatActions, scannerFiligrane].filter(Boolean) },
+    // (23 déc., parametres-coherence) « Administration » : son groupe à lui, nommé, sous les Outils (en dernier : la réponse
+    // « propriétaire » arrive après le premier rendu, rien au-dessus ne bouge — banc onglets-v3).
+    { titre: tr('parametres.g.proprietaire'), cle: 'proprietaire', tuiles: [administration].filter(Boolean) },
   ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
   // Rien en double : à l'ordinateur, un écran mis dans la tête de la colonne quitte son groupe.
   const groupes = reste.map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !(t && tete[0] && tete[0].tuiles.some((x) => x.cle === t.cle))) }));

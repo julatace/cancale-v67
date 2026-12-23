@@ -1,0 +1,8 @@
+/* (23 déc., parametres-coherence) L'Administration en sections : au téléphone la liste puis la section ; à l'ordinateur la liste à
+   gauche (300 px) et la section à droite, comme Paramètres. Les panneaux gardent leur propre dessin. */
+.vrm-admin-corps.is-deux { display: grid; grid-template-columns: minmax(260px, 300px) minmax(0, 1fr); gap: 24px; align-items: start; padding: 0 16px; }
+.vrm-admin-corps.is-deux .vrm-admin-liste { position: sticky; top: 12px; }
+.vrm-admin-panneau { min-width: 0; margin: 0 0 24px; }
+.vrm-admin-corps:not(.is-deux) .vrm-admin-panneau { padding: 0 16px; }
+.vrm-admin-corps:not(.is-deux) .vrm-admin-panneau > .n-groupe:first-child { margin-left: -16px; margin-right: -16px; }
+.vrm-admin-section-titre { margin: 4px 0 12px; font-size: 22px; line-height: 28px; font-weight: 700; color: var(--n-encre); }
