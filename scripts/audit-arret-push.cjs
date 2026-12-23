@@ -36,7 +36,7 @@ const MUTATIONS = {
   'forme-jeune': ['api/_lib/arret-extension-notif.js', ' || maintenant - depuis < FORME_APRES_MS ||', ' ||'],
   'autre-compte': ['api/_lib/arret-extension-notif.js', "new RegExp(`^actions_compte_${u}_[0-9a-f]{16}$`)", "new RegExp(`^actions_compte_\\\\d+_[0-9a-f]{16}$`)"],
   'memo-illisible': ['api/_lib/arret-extension-notif.js', "  if (memo === undefined) return { dire: false, raison: 'mémo illisible — rien' };", ''],
-  'nuit': ['api/_lib/arret-extension-notif.js', 'sonner: !estNuitParis(maintenant), arret: a', 'sonner: true, arret: a'],
+  'nuit': ['api/_lib/arret-extension-notif.js', 'sonner: !estNuitParis(horloge), arret: a', 'sonner: true, arret: a'],
   'ext-pause-courte': ['vinted-sync-extension/background.js', 'Number(pause.niveau) >= ARRET_FREIN_PALIER', 'Number(pause.niveau) >= 1'],
   'ext-redemande': ['vinted-sync-extension/background.js', '    if (d && (d.fini || maintenant - Number(d.at || 0) < ARRET_REESSAI_MS)) continue;', ''],
   'ext-frein-pas-publie': ['vinted-sync-extension/background.js', 'disc.frein = { h: Number(pz.jusqua)', 'disc.freinX = { h: Number(pz.jusqua)'],

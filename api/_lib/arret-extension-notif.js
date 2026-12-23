@@ -24,7 +24,7 @@ import { proprietaireCourant } from './owner.js';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { modifierCas } from './suivi-vinted.js';
-import { sendPushToAll } from './push.js';
+import { sendPushToAll, instantNotif } from './push.js';
 import { DESTINATIONS } from './lien-notif.js';
 import { prefixeLike } from '../../src/motifLike.js';
 import { estNuitParis } from './deco-notif.js';
@@ -82,7 +82,9 @@ export function arretProuve({ uid, quoi, lignes, formes, maintenant = Date.now()
 }
 
 // PUR. Rend { dire:false, raison } ou { dire:true, sonner, arret }.
-export function decisionArret({ uid, quoi, lignes, formes, memo, maintenant = Date.now() }) {
+// (23 déc.) `horloge` décide la nuit (sonner ou pas) : l'horloge des notifications (`instantNotif`, api/_lib/push.js — l'heure
+// réelle en production, fixée par les bancs), comme toutes les heures calmes ; `maintenant` juge l'arrêt (ses preuves).
+export function decisionArret({ uid, quoi, lignes, formes, memo, maintenant = Date.now(), horloge = maintenant }) {
   if (!RE_UID.test(String(uid || ''))) return { dire: false, raison: 'compte invalide' };
   if (!ARRETS_DITS.includes(quoi)) return { dire: false, raison: 'arrêt inconnu' };
   if (lignes === null || (quoi === 'forme' && formes === undefined)) return { dire: false, raison: 'lignes illisibles — rien' };
@@ -90,7 +92,7 @@ export function decisionArret({ uid, quoi, lignes, formes, memo, maintenant = Da
   if (!a) return { dire: false, raison: 'aucun arrêt prouvé' };
   if (memo === undefined) return { dire: false, raison: 'mémo illisible — rien' };
   if (memo && memo.dits && memo.dits[a.cle]) return { dire: false, raison: 'même arrêt, déjà dit' };
-  return { dire: true, sonner: !estNuitParis(maintenant), arret: a };
+  return { dire: true, sonner: !estNuitParis(horloge), arret: a };
 }
 
 async function lire(chemin) {
@@ -142,7 +144,7 @@ export async function notifierArretExtension(body, { maintenant = Date.now() } =
   if (lignes === null || formesRows === null) return { status: 503, envoye: false, raison: 'lignes illisibles — rien envoyé' };
   const formes = quoi === 'forme' ? ((formesRows[0] && formesRows[0].f) || null) : null;
   const memo = memoRows === null ? undefined : memoRows[0] ? { dits: memoRows[0].dits && typeof memoRows[0].dits === 'object' ? memoRows[0].dits : {} } : null;
-  const d = decisionArret({ uid, quoi, lignes, formes, memo, maintenant });
+  const d = decisionArret({ uid, quoi, lignes, formes, memo, maintenant, horloge: instantNotif() });
   if (!d.dire) return { status: d.raison.includes('illisible') ? 503 : 200, envoye: false, raison: d.raison };
   if (!(await reserverArret(d.arret.cle, maintenant))) return { status: 200, envoye: false, raison: 'mémo non écrit ou déjà dit — rien' };
   const comptes = await lire(`vinted_accounts?vinted_user_id=eq.${uid}&select=login`);
