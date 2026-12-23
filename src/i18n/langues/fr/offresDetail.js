@@ -27,7 +27,7 @@ export default {
   "od.l.comptes": "Comptes vendeurs Vinted",
   "od.d.comptes": "Les comptes que VRM sert, les premiers vus en premier.",
   "od.l.plateformes": "Plateformes de vente",
-  "od.d.plateformes": "Une plateforme choisie, ou Vinted et eBay ensemble à l’ouverture d’eBay.",
+  "od.d.plateformes": "Vinted aujourd’hui ; Leboncoin, Vestiaire et eBay arrivent bientôt.",
   "od.l.favoris": "Écrire à qui met en favori",
   "od.d.favoris": "Un message, et ton offre si tu veux, à chaque nouveau favori.",
   "od.l.favorisLot": "Écrire à tous tes favoris d’un coup",
@@ -117,7 +117,7 @@ export default {
   "od.v.un": "1",
   "od.v.jusqua": "Jusqu’à {n}",
   "od.v.pf.vinted": "Vinted",
-  "od.v.pf.une": "Une au choix",
+  "od.v.pf.une": "Vinted",
   "od.v.pf.toutes": "Vinted + eBay",
   "od.v.ia": "{a} annonces · {r} réponses",
 
