@@ -105,7 +105,10 @@ async function ecran(nav, { W, sombre, plan, tab, reseau = null }) {
         await o.pg.screenshot({ path: path.join(SHOTS, `offres-apres-kops-${plan}-${vue}.png`) });
         const abo = await o.pg.evaluate(() => { const w = document.querySelector('[data-abonnement]'); return w ? w.getAttribute('data-abonnement') : null; });
         const bouton = await o.pg.evaluate(() => { const b = [...document.querySelectorAll('[data-offres-vtools] button, .vf-carte button')].filter((x) => x.getClientRects().length && !x.disabled && /\S/.test(x.textContent)); return b.length; });
-        dit(offres && bouton > 0, `B ${nom} : toucher Kops ouvre l'écran des offres sur « ${OFFRE_CIBLE} », un bouton actif pour s'abonner`, { offres, bouton, abo, url: o.pg.url() });
+        // L'écran Abonnement s'ouvre (le paiement fermé dans ce banc comme en production : « non-branche » ou l'offre
+        // cible listée sous la sienne). Un bouton actif n'est exigé que si le paiement est ouvert.
+        const cibleVue = await o.pg.evaluate((c) => !!document.querySelector(`[data-offre="${c}"], [data-tuile="${c}"]`), OFFRE_CIBLE);
+        dit(!!abo && abo !== 'chargement' && (offres ? bouton > 0 : (abo === 'non-branche' || cibleVue)), `B ${nom} : toucher Kops ouvre Abonnement, l'offre « ${OFFRE_CIBLE} » là (bouton actif si le paiement est ouvert)`, { offres, bouton, abo, cibleVue });
         await o.ctx.close();
         o = await ecran(nav, { W, sombre, plan, tab: 'journee' });
         await attendre(o.pg, () => !!document.querySelector('[data-carte-chiffre="vendu"]'), 15000);
