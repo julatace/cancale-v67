@@ -228,8 +228,8 @@ function Frise() {
     <section className="o3-section" data-o3-frise="">
       <h3 className="o3-h">{tr('o3.frise.titre')}</h3>
       <ol className="o3-carte o3-frise">
-        {[['spark', 'sauge', 1], ['bell2', 'glacier', 2], ['check', 'neutre', 3]].map(([ic, t, i]) => (
-          <li key={i}><Ic nom={ic} teinte={t}/><span><b>{tr('o3.frise.j' + i)}</b><small>{tr('o3.frise.t' + i)}</small></span></li>
+        {[['spark', 'sauge', 1, 'o3.frise.j1', 'o3.frise.t1'], ['bell2', 'glacier', 2, 'o3.frise.j2', 'o3.frise.t2'], ['check', 'neutre', 3, 'o3.frise.j3', 'o3.frise.t3']].map(([ic, t, i, j, d]) => (
+          <li key={i}><Ic nom={ic} teinte={t}/><span><b>{tr(j)}</b><small>{tr(d)}</small></span></li>
         ))}
       </ol>
     </section>
