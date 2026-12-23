@@ -53,7 +53,7 @@ const itemEnLigne = (id, mode) => ({ id: Number(id), title: 'Nike Air Max 90 bla
   catalog_id: 1242, brand_id: 53, brand: 'Nike', color_ids: [12], package_size_id: 1, item_attributes: [{ code: 'size', ids: [mode === 'ecart' ? 57 : 56] }, { code: 'condition', ids: [2] }],
   photos: [{ id: 501 }, { id: 502 }, { id: 503 }], is_draft: mode === 'brouillon' });
 
-function monter({ src = SRC_BG, fiches, extra = null, enLigne = 'ok', refusBrouillon = false, lectureKO } = {}) {
+function monter({ src = SRC_BG, fiches, extra = null, enLigne = 'ok', refusBrouillon = false, refusPhoto = false, lectureKO } = {}) {
   const lignes = { main: { capturedAt: nowISO(), vinted_annonce_numeros: { '9101': { numero: '12' } }, vrm_fiches_neuves: fiches || { f41: FICHE('f41', '41') } },
     vinted_catalogue: { corps: JSON.stringify(CATALOGUE) }, vrm_vinted_modele: { '9101': { corps: RECETTE, uid: '111', at: nowISO() } }, panel_num_reserves: { attente: {}, items: {} },
     studio_photos_41: STUDIO('41'), studio_photos_42: STUDIO('42') };
@@ -62,7 +62,7 @@ function monter({ src = SRC_BG, fiches, extra = null, enLigne = 'ok', refusBroui
   const f = faireFond({ src, lignes, connecte: '111', lectureKO: lectureKO || (() => false), vinted: (e) => {
     if (e.methode === 'GET' && /\/api\/v2\/item_upload\/colors$/.test(e.chemin)) return COULEURS;
     if (e.methode === 'POST' && /\/api\/v2\/item_upload\/attributes$/.test(e.chemin)) return GRILLE;
-    if (e.methode === 'POST' && /\/api\/v2\/photos$/.test(e.chemin)) return { status: 200, body: { id: ++n } };
+    if (e.methode === 'POST' && /\/api\/v2\/photos$/.test(e.chemin)) return refusPhoto ? { status: 400, body: { code: 1, message: 'image invalide' } } : { status: 200, body: { id: ++n } };
     if (e.methode === 'POST' && /\/api\/v2\/item_upload\/drafts\/?$/.test(e.chemin)) return refusBrouillon ? { status: 422, body: { code: 99, message: 'Catégorie invalide', errors: [{ field: 'catalog_id', value: 'invalide' }] } } : { status: 200, body: { draft: { id: ++d } } };
     const g = /\/api\/v2\/item_upload\/items\/(\d+)$/.exec(e.chemin);
     if (e.methode === 'GET' && g) {
@@ -164,6 +164,10 @@ async function partieX() {
   // Une fiche arrêtée par VRM (ici : sous son plancher) n'arrête PAS les autres : la suivante part.
   { const g = monter({ fiches: { f41: FICHE('f41', '41', { min: '70' }), f42: FICHE('f42', '42') } }); const { l: l2 } = await publier(g, ['f41', 'f42']);
     dit(l2.fiches.f41.code === 'prix-mini' && l2.fiches.f42.etape === 'fait' && l2.fiches.f42.enLigne === true && l2.etat === 'finie' && seq(g.j) === 'PPPBM', 'X3 une fiche arrêtée (sous son plancher) n’arrête pas les autres : la suivante est publiée, le lot finit', { etat: l2.etat, s: seq(g.j) }); }
+  // Une photo refusée : l'étape, la raison et SON geste ; aucun brouillon, rien à moitié.
+  { const h = monter({ refusPhoto: true }); const { l: l3 } = await publier(h);
+    const fi = l3.fiches.f41;
+    dit(fi.etape === 'arret' && fi.code === 'photo-refusee' && /Remplace-la dans le studio/.test(fi.raison) && !gestes(h.j).some((v) => /drafts|completion/.test(v.chemin)), 'X4 photo refusée par Vinted : dit, avec SON geste (la remplacer) ; aucun brouillon, aucune mise en ligne', fi); }
 }
 
 async function partieV(M) {
@@ -190,6 +194,7 @@ const MUTATIONS = [
   ['bg', 'pas-su-vaut-ok', "{ noterDiag('depot_relecture_pas_su'); return { etat: 'pas-su' }; }", "{ noterDiag('depot_relecture_pas_su'); return { etat: 'ok', ecarts: [] }; }"],
   ['bg', 'issue-sans-ecarts', "    if (Array.isArray(x.ecartsEnLigne) && x.ecartsEnLigne.length) return Object.assign(pub,", "    if (false) return Object.assign(pub,"],
   ['bg', 'tache-sans-ecarts', "    if (Array.isArray(e.ecarts) && e.ecarts.length) f.ecarts =", "    if (false) f.ecarts ="],
+  ['bg', 'photo-sans-geste', "code: 'photo-refusee', raison: `Vinted n’a pas accepté une photo (${o.status || 0}) — rien n’a été créé sur Vinted. Remplace-la dans le studio", "raison: `Vinted n’a pas accepté une photo (${o.status || 0}) — rien n’a été créé sur Vinted. Change-la"],
   ['regles', 'confirmation-ignoree', "  return { ok: confirme, prixC, plancherC: pl.c, de: pl.de, confirme };", "  return { ok: true, prixC, plancherC: pl.c, de: pl.de, confirme };"],
   ['regles', 'conseil-bloquant', "  if (su && n > 0) points.push({ cle: 'photosConseil', ok: n >= PHOTOS_CONSEIL, bloquant: false,", "  if (su && n > 0) points.push({ cle: 'photosConseil', ok: n >= PHOTOS_CONSEIL, bloquant: true,"],
   ['regles', 'photos-inventees', "  const su = nPhotos != null && Number.isFinite(Number(nPhotos));", "  const su = true;"],
