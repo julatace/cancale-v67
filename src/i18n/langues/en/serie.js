@@ -136,7 +136,7 @@ export default {
   "se.vrac.dit.heure": "Grouping by the time each photo was taken…",
   "se.vrac.dit.visuel": "Comparing the photos with each other…",
   "se.vrac.dit.separateurs": "Splitting at the divider photos…",
-  "se.vrac.dit.ia": "Checking {n} boundaries with AI…",
+  "se.vrac.dit.ia": "Checking the unsure cases with AI ({n})…",
   "se.vrac.dit.fini": "{n} items found",
   "se.vrac.dit.finDoute": "{n} items · {k} to check",
   "se.vrac.compteur": "{fait}/{total} analysed",

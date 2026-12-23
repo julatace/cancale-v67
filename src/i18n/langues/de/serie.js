@@ -136,7 +136,7 @@ export default {
   "se.vrac.dit.heure": "Ich gruppiere nach Aufnahmezeit…",
   "se.vrac.dit.visuel": "Ich vergleiche die Fotos miteinander…",
   "se.vrac.dit.separateurs": "Ich trenne an den Trennfotos…",
-  "se.vrac.dit.ia": "Ich prüfe {n} Grenzen mit der KI…",
+  "se.vrac.dit.ia": "Ich prüfe die unsicheren Fälle mit der KI ({n})…",
   "se.vrac.dit.fini": "{n} Artikel gefunden",
   "se.vrac.dit.finDoute": "{n} Artikel · {k} zu prüfen",
   "se.vrac.compteur": "{fait}/{total} analysiert",

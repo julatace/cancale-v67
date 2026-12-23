@@ -136,7 +136,7 @@ export default {
   "se.vrac.dit.heure": "Agrupo por hora de la toma…",
   "se.vrac.dit.visuel": "Comparo las fotos entre sí…",
   "se.vrac.dit.separateurs": "Corto en las fotos separadoras…",
-  "se.vrac.dit.ia": "Verifico {n} fronteras con la IA…",
+  "se.vrac.dit.ia": "Verifico los casos dudosos con la IA ({n})…",
   "se.vrac.dit.fini": "{n} artículos encontrados",
   "se.vrac.dit.finDoute": "{n} artículos · {k} por revisar",
   "se.vrac.compteur": "{fait}/{total} analizadas",
