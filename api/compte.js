@@ -75,7 +75,9 @@ import {verifierConfidentialite} from './_lib/confidentialite.js';
 import { utilisateurDe, jetonDe, vendeurExige, baseCloisonnee, lireCommeVendeur } from './_lib/session.js';
 import { routeAnnonce } from './_lib/annonce-incident.js';   // (18 déc., idée 3) le bandeau d'incident posé par Julien
 import { stripeApi, stripePret, stripeModeTest, signatureValide, finPeriode } from './_lib/stripe.js';
-import { configurationRappel } from './_lib/rappel-prelevement.js';   // (16 nov.) le rappel 3 jours avant un prélèvement
+import { configurationRappel } from './_lib/rappel-prelevement.js';
+import { statutVrm, pauseDe, pauseEnCours, pausePossible, propositionsPause, montantReprise, STATUT_EN_PAUSE } from './_lib/pause-regle.js';   // (23 déc., Julien : « Oui, 1 à 3 mois ») la pause d'abonnement
+import { routePause, routeReprendrePause } from './_lib/pause-abonnement.js';   // (16 nov.) le rappel 3 jours avant un prélèvement
 import { lireMentions, mentionsManquantes } from './_lib/mentions-legales.js';
 import { etatOuverture, lireWebhooksStripe, EVENEMENTS_ANNULATION } from './_lib/ouverture-paiements.js';   // (12 nov.) « Ouvrir les paiements »
 import { sbCle } from './_lib/cle.js';
@@ -315,9 +317,11 @@ const lirePrixStripe = (p) => ({
 //    client, plusieurs articles) : la carte écrit alors « Abonné » sans montant,
 //    jamais un prix deviné.
 // SON abonnement chez Stripe (vivant, à SON client) ; `null` = pas su.
+// (23 déc.) Une ligne `en_pause` aussi (son abonnement vit chez Stripe : l'écran dit la reprise et le prix qui sera prélevé) ;
+// les remises développées (`expand[]=discounts`) : le montant de la reprise, remise à vie comprise (`montantReprise`).
 async function abonnementStripeDe(ligne) {
-  if (!ligne || !ligne.abonnement_stripe || !ligne.client_stripe || !abonnementActif(ligne.statut)) return null;
-  const r = await stripeApi('GET', `subscriptions/${encodeURIComponent(ligne.abonnement_stripe)}`);
+  if (!ligne || !ligne.abonnement_stripe || !ligne.client_stripe || !(abonnementActif(ligne.statut) || ligne.statut === STATUT_EN_PAUSE)) return null;
+  const r = await stripeApi('GET', `subscriptions/${encodeURIComponent(ligne.abonnement_stripe)}`, { 'expand[]': 'discounts' });
   if (!r.ok || !r.data || r.data.customer !== ligne.client_stripe) return null;
   return r.data;
 }
@@ -524,7 +528,9 @@ async function corpsBrut(req) {
 // coupait l'accès. Il ne remplace la ligne que s'il est VIVANT (un nouvel
 // abonnement qui prend la suite) ou si celui de la ligne est déjà terminé.
 // Fonction PURE (scripts/audit-robustesse-serveur.cjs).
-const STATUTS_VIVANTS = ['active', 'trialing', 'past_due'];
+// (23 déc.) `en_pause` (une pause VRM, Stripe dit `active`) : l'abonnement de la ligne VIT — un événement tardif d'un
+// ancien abonnement ne doit pas l'écraser.
+const STATUTS_VIVANTS = ['active', 'trialing', 'past_due', STATUT_EN_PAUSE];
 export function evenementDUnAncienAbonnement(avant, ligne) {
   const idAvant = avant && avant.abonnement_stripe, idNouveau = ligne && ligne.abonnement_stripe;
   if (!idAvant || !idNouveau || idAvant === idNouveau) return false;
@@ -776,7 +782,7 @@ async function vintedPris(req, res) {
 
 // (19 déc., offres 20/25) La plateforme Solo, telle que l'app la lit : { id, le, prochainChangement } ou null.
 const plateformeApp = (lu) => (lu && lu.plateforme ? { id: lu.plateforme, le: lu.plateformeLe, prochainChangement: prochainChangement(lu.plateformeLe) } : null);
-const ligneDeLAbonnement = (sub, livemode) => ({
+const ligneDeLAbonnement = (sub, livemode, maintenant = Date.now()) => ({
   // (9 nov.) Le plan et le compte vendeur, lus du PRIX et des métadonnées que
   // NOUS avons posées (route `compte-vendeur`) — jamais d'un champ du navigateur.
   // Colonnes de la migration 028 : sans elle, l'écriture se refait sans ces deux.
@@ -790,9 +796,14 @@ const ligneDeLAbonnement = (sub, livemode) => ({
   // `regleDuVendeur` (api/_lib/plan-vendeur.js) pour les notifications, bilans et widget.
   // (22 déc., TVA) `refus` : l'abonnement annulé et remboursé parce que le client est un particulier d'un pays pas encore
   // ouvert (métadonnée posée par NOTRE webhook) ; l'app le dit au retour de Stripe.
+  // (23 déc., pause) La PAUSE VRM prévue ou en cours ({ debut, reprise, prelevement, mois }, api/_lib/pause-regle.js), tant
+  // que sa reprise n'est pas passée : l'app dit les dates, le passage du matin sait quelles lignes relire.
   comptes_vendeurs: (() => { const pl = planDeLAbonnement(sub, optsPlan()).plateforme; const rf = sub.metadata && sub.metadata.vrm_refus === MOTIF_REFUS_PAYS;
-    return { ...(pl ? { plateforme: pl } : {}), ...(rf ? { refus: MOTIF_REFUS_PAYS } : {}) }; })(),
-  statut: String(sub.status || 'incomplete'),
+    const pz = pauseDe(sub); const pzOk = pz && Date.parse(pz.reprise) > maintenant;
+    return { ...(pl ? { plateforme: pl } : {}), ...(rf ? { refus: MOTIF_REFUS_PAYS } : {}), ...(pzOk ? { pause: pz } : {}) }; })(),
+  // (23 déc.) `en_pause` pendant la fenêtre d'une pause VRM (Stripe dit `active`) : la base n'ouvre pas l'accès (006), la
+  // règle serveur le traite comme « pas abonné ». Hors fenêtre : le statut de Stripe, tel quel.
+  statut: statutVrm(sub, maintenant),
   client_stripe: typeof sub.customer === 'string' ? sub.customer : (sub.customer && sub.customer.id) || null,
   abonnement_stripe: sub.id || null,
   fin_periode: finPeriode(sub),
@@ -1047,7 +1058,7 @@ async function abonnement(req, res) {
   // Essai gratuit encore disponible ? Jamais si propriétaire ou déjà abonné ;
   // `null` d'éligibilité ⇒ false (on n'annonce pas un essai qu'on ne pourrait
   // pas honorer). Une seule fois par e-mail ET par compte Vinted.
-  const dejaAbo = !!(ligne && abonnementActif(ligne.statut));
+  const dejaAbo = !!(ligne && (abonnementActif(ligne.statut) || ligne.statut === STATUT_EN_PAUSE));   // (23 déc.) en pause : toujours abonné, pas d'essai
   // (20 déc., Julien : « 3 jours gratuits pour les 15 et 20 euros, sans engagement et sans carte bancaire ») L'essai est
   // désormais SANS CARTE (route `essai-sans-carte`, api/_lib/offres-serveur.js) : il ne dépend plus de Stripe. Disponible
   // seulement si AUCUN essai n'est rangé pour ce compte (table lue : `null`) et que l'e-mail et ses comptes Vinted n'en
@@ -1145,7 +1156,15 @@ async function abonnement(req, res) {
     // (21 déc.) Les offres vendues et leurs limites, de la source (api/_lib/plan-offres.js) : l'écran n'en recopie aucune.
     limites: LIMITES_OFFRES,
     essaiServeur: ps.essai ? { plan: ps.essai.plan, plateforme: ps.essai.plateforme || null, debut: ps.essai.debut, fin: ps.essai.fin } : null,
-    finAncien: ps.finAncien,
+    // (23 déc.) En pause : la coupure est le DÉBUT de la pause (la fin du mois payé), lue de SON abonnement chez Stripe.
+    finAncien: ligne && ligne.statut === STATUT_EN_PAUSE && sub && pauseDe(sub) ? pauseDe(sub).debut : ps.finAncien,
+    // (23 déc., Julien : « Oui, 1 à 3 mois ») LA PAUSE : prévue ou en cours ({ debut, reprise, prelevement, mois, enCours }),
+    // le montant qui sera prélevé à la reprise (SON prix, sa remise à vie comprise ; `null` = pas su), et — à un abonnement
+    // actif — si une pause est possible et ses trois propositions. Tout lu de SON abonnement chez Stripe.
+    pause: (() => { const p = sub ? pauseDe(sub) : null; if (!p || !(Date.parse(p.reprise) > Date.now())) return null;
+      return { ...p, enCours: pauseEnCours(p), montant: montantReprise(sub, p.prelevement) }; })(),
+    pausePossible: sub && !acc.proprietaire && ligne && ligne.statut === 'active'
+      ? (() => { const pp = pausePossible(sub); return { ok: pp.ok, raison: pp.raison, prochaine: pp.prochaine, propositions: pp.ok ? propositionsPause(sub) : [] }; })() : null,
     remisePremierMois: remise1 && !remise1.pasSu ? { source: remise1.source, pourcent: remise1.pourcent, premierMoisSeul: remise1.premierMoisSeul } : null,
     lancement: lancement === null ? null : { places: PLACES_LANCEMENT, restantes: lancement.restantes, pourcent: REMISE_LANCEMENT_POURCENT, premiers: { places: PLACES_PREMIERS, restantes: lancement.restantesPremiers, pourcent: REMISE_PREMIERS_POURCENT } },
     offres: {
@@ -1481,6 +1500,8 @@ async function changerPlan(req, res) {
   }
   const sub = await abonnementStripeDe(ligne);
   if (!sub) return repondre(res, 409, { erreur: 'aucun', message: "Je ne trouve pas ton abonnement chez Stripe : rien n'a changé." });
+  // (23 déc.) Une pause prévue ou en cours : on ne change pas d'offre sous une pause (sa facture serait annulée) — reprendre d'abord.
+  if (pauseDe(sub)) return repondre(res, 409, { erreur: 'pause', message: "Ton abonnement a une pause prévue ou en cours : reprends-le d'abord, puis change d'offre. Rien n'a changé." });
   const lu = planDeLAbonnement(sub, optsPlan());
   if (!lu.articleId) return repondre(res, 409, { erreur: 'article', message: "Ton abonnement a une forme que je ne sais pas changer : rien n'a changé. Écris-nous." });
   // (1er déc., lot formule-annuelle) Un abonnement À L'ANNÉE change d'offre en restant à l'année (le prix annuel du plan
@@ -2935,6 +2956,9 @@ export default async function handler(req, res) {
   if (mode === 'partenaires') return (m === 'GET' || m === 'POST') ? partenairesAdmin(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'factures') return m === 'GET' ? factures(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'resilier') return m === 'POST' ? resilier(req, res, false) : repondre(res, 405, { erreur: 'POST seulement' });
+  // (23 déc., Julien : « Oui, 1 à 3 mois ») La pause d'abonnement (api/_lib/pause-abonnement.js) : la même fonction, pas une 13e.
+  if (mode === 'pause') return m === 'POST' ? routePause(req, res, await lireCorpsJson(req), { utilisateurDe, ligneDe, stripeApi, stripePret, ecrireStatut, ligneDeLAbonnement }) : repondre(res, 405, { erreur: 'POST seulement' });
+  if (mode === 'reprendre-pause') return m === 'POST' ? routeReprendrePause(req, res, { utilisateurDe, ligneDe, stripeApi, stripePret, ecrireStatut, ligneDeLAbonnement }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'reprendre') return m === 'POST' ? resilier(req, res, true) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'qr-connexion') return m === 'POST' ? qrConnexion(req, res) : repondre(res, 405, { erreur: 'POST seulement' });   // (14 nov., lot 119)
   if (mode === 'lien-aide') return (m === 'GET' || m === 'POST') ? lienAide(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (14 nov., lot 120)
