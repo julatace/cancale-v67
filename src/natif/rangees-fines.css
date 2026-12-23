@@ -51,3 +51,30 @@
 [data-selection] .rf-tete .rf-lien:not(.rf-ok) { background: none; padding: 0 4px; white-space: nowrap; }
 .rf-compte { white-space: nowrap; }
 .rf-ok { padding: 0 18px; }
+/* (3e passe) rien ne se coupe au milieu d'un signe : la ligne du dessous garde des éléments ENTIERS ; ce qui ne tient pas passe à la ligne cachée. */
+.rf-m { flex-wrap: wrap !important; height: 18px; overflow: hidden; text-overflow: clip !important; }
+.rf-mi, .rf-num { flex: none !important; white-space: nowrap; }
+.rf-barre button span:last-child { font-size: 12px; line-height: 14px; text-align: center; }
+/* Un geste éteint dit pourquoi, en une ligne au-dessus de la barre (jamais un bouton muet). */
+.rf-barre { flex-wrap: wrap; }
+.rf-raison { flex: 1 0 100%; margin: 0 0 2px; text-align: center; font-size: 12.5px; color: var(--rf-gris, #8E8E93); }
+.rf-act:disabled { opacity: .38; }
+.rf-act { flex: 1 1 0; min-width: 0; }
+.rf-act span:last-child { white-space: normal !important; max-width: 76px; }
+.rf-raison { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 8px); margin: 0 !important; padding: 8px 12px; border-radius: 14px; background: #1F1F23; box-shadow: 0 6px 20px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .07); color: #C7C7CC; }
+/* (4e passe, Julien : « tu peux pas mettre le logo de Leboncoin », « encore trop hautes ») — le site en LOGO (la marque de l'app,
+   src/plateformes/MarqueSite.jsx), plusieurs côte à côte ; rangée 52 px (12 à 13 articles par écran), toujours entière au doigt. */
+.rf-sites { display: inline-flex; align-items: center; gap: 4px; color: var(--rf-neutre); }
+.rf-sites .vrm-marque-site { opacity: .9; }
+.rf-b { min-height: 52px !important; padding: 6px 14px !important; gap: 11px !important; }
+.rf-ph { width: 38px !important; height: 38px !important; border-radius: 9px !important; }
+.rf-c { gap: 2px !important; }
+.rf-titre { font-size: 15px !important; line-height: 19px !important; }
+.rf-m { font-size: 12.5px !important; line-height: 16px !important; height: 16px !important; }
+.rf-num { height: 16px !important; font-size: 10.5px !important; padding: 0 5px !important; border-radius: 5px !important; margin-right: 6px !important; }
+.rf-d { gap: 2px !important; }
+.rf-prix { font-size: 15px !important; line-height: 19px !important; }
+.rf-etat { font-size: 11.5px !important; line-height: 15px !important; }
+.rf-r + .rf-r::before { left: 64px !important; }
+[data-selection] .rf-r + .rf-r::before { left: 100px !important; }
+.rf-tete { min-height: 56px !important; padding: 4px 0 !important; }

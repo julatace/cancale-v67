@@ -18,6 +18,7 @@ import es from '../i18n/langues/es/rangeesFines.js';
 import it from '../i18n/langues/it/rangeesFines.js';
 import de from '../i18n/langues/de/rangeesFines.js';
 import { Glyphe } from './icones.jsx';
+import { LogoSite } from './LogoSite.jsx';
 import './rangees-fines.css';
 
 ajouterTextes({ fr, en, es, it, de });
@@ -34,7 +35,7 @@ export function RangeeFine({ item, selection, choisi, basculer, ouvrir }) {
         <span className="rf-ph">{item.photo ? <img src={item.photo} alt="" loading="lazy" decoding="async" width="44" height="44"/> : null}</span>
         <span className="rf-c">
           <span className="rf-titre">{item.titre}</span>
-          <span className="rf-m">{item.num ? <span className="rf-num">{item.num}</span> : null}{item.meta.map((m, i) => <span key={i} className="rf-mi">{m}</span>)}</span>
+          <span className="rf-m">{item.num ? <span className="rf-num">{item.num}</span> : null}{item.sites && item.sites.length ? <span className="rf-mi rf-sites">{item.sites.map((x) => <LogoSite key={x.site} site={x.site} taille={14} nom={x.nom}/>)}</span> : null}{item.meta.map((m, i) => <span key={i} className="rf-mi">{m}</span>)}</span>
         </span>
         <span className="rf-d">
           <b className="rf-prix">{item.prix}</b>
@@ -71,6 +72,7 @@ export default function RangeesFines({ titre, items, actions = [], filtres = nul
       <ul className="rf-liste">{items.map((it) => <RangeeFine key={it.id} item={it} selection={selection} choisi={choisis.has(it.id)} basculer={basculer} ouvrir={ouvrir}/>)}</ul>
       {selection ? (
         <nav className="rf-barre" aria-label={tr('rf.actions')}>
+          {(() => { const r = actions.map((a) => (a.juger ? a.juger(sel) : null)).find((j) => j && !j.ok && j.raison); return r ? <p className="rf-raison" role="status">{r.raison}</p> : null; })()}
           {actions.map((a) => { const j = a.juger ? a.juger(sel) : { ok: sel.length > 0 }; return (
             <button key={a.cle} type="button" className="rf-act" disabled={!j.ok} title={j.ok ? undefined : j.raison} data-action={a.cle}>
               <span className="rf-act-ic" data-teinte={a.teinte || undefined}><Glyphe nom={a.icone} taille={20}/></span><span>{a.libelle}</span>
