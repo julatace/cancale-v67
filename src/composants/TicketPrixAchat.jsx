@@ -95,7 +95,7 @@ export function TicketPrixAchatFeuille({ onClose, onEnregistrer, articles, fiche
                 const cles = liaisons[l.n] || [];
                 const relie = cles.length > 0;
                 const autresPris = new Set([...pris].filter((k) => !cles.includes(k)));
-                const sug = relie || l.remise ? [] : suggestionsLigne({ ligne: l, articles, dateTicket: L.date, pris: autresPris, max: 1 });
+                const sug = relie || l.remise || l.lot ? [] : suggestionsLigne({ ligne: l, articles, dateTicket: L.date, pris: autresPris, max: 1 });
                 const s0 = sug[0] ? parCle.get(sug[0].key) : null;
                 const liste = choix === l.n ? (articles || []).filter((a) => !autresPris.has(a.key) && (!filtre.trim() || (a.numero + ' ' + a.titre).toLowerCase().includes(filtre.trim().toLowerCase()))).slice(0, PROPOSES_MAX) : null;
                 return (

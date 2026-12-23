@@ -12,6 +12,8 @@
 //   D. « Relier » ×2 + le lot relié à 3 articles ⇒ « Enregistrer 3 lignes » ⇒ 2 prix posés (source « ticket »), le lot
 //      SANS prix sur ses 3 articles (jamais 15 ÷ 3), N°7 garde 50 € ; parti au nuage ;
 //   E. sans IA ni détecteur : « Lecture impossible ici, saisis les prix » et « Saisir les prix » ramène à la saisie.
+// (23 déc.) « aucune requête » = ni la photo (> 20 ko), ni l'IA en ligne, ni un hôte tiers ; les petites écritures de l'app dans
+// sa propre base (app_data) ne portent pas la photo — les prix, eux, sont comptés par `prixDe`.
 // Lancer : npm run build && BANC_PORT=47xx node scripts/bancs/ticket-prix-achat.cjs  (SHOTS=<dossier>, VUES=390-clair,…)
 require('./_porte-banc.cjs');
 const path = require('path');
@@ -74,6 +76,9 @@ const projette = (row, sel) => {
   return out;
 };
 
+// (23 déc.) Une écriture qui compte = une écriture qui CHANGE un prix d'achat (`vinted_buyprice_by_num`, `buyPrice` d'une fiche,
+// la trace `buyTicket` d'un lot). L'app de main publie d'autres lignes dans `main` (bénéfice, colis…) : elles ne posent aucun prix.
+const prixDe = (m) => { m = m || {}; const f = m.vinted_annonce_numeros || {}; return JSON.stringify([m.vinted_buyprice_by_num || null, Object.keys(f).sort().map((k) => [k, f[k] && f[k].buyPrice || null, f[k] && f[k].buyTicket || null])]); };
 async function contexte(b, vp, sombre, opts) {
   const ctx = await b.newContext({ viewport: vp, timezoneId: 'Europe/Paris', locale: 'fr-FR', ...(vp.width < 600 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
   await ctx.addInitScript(({ s, mode, blocs, ia }) => {
@@ -98,8 +103,8 @@ async function contexte(b, vp, sombre, opts) {
       try {
         const corps = JSON.parse(route.request().postData() || 'null');
         const surMain = /id=eq\.main/.test(u) && corps && !Array.isArray(corps) && corps.data && typeof corps.data === 'object';
-        if (surMain) { opts.main = { ...opts.main, ...corps.data }; opts.ecrits = (opts.ecrits || 0) + 1; rendu = JSON.stringify([{ id: 'main', data: opts.main }]); }
-        for (const x of [].concat(corps || [])) if (x && x.id === 'main' && x.data && typeof x.data === 'object') { opts.main = x.data; opts.ecrits = (opts.ecrits || 0) + 1; }
+        if (surMain) { const av = prixDe(opts.main); opts.main = { ...opts.main, ...corps.data }; if (prixDe(opts.main) !== av) opts.ecrits = (opts.ecrits || 0) + 1; rendu = JSON.stringify([{ id: 'main', data: opts.main }]); }
+        for (const x of [].concat(corps || [])) if (x && x.id === 'main' && x.data && typeof x.data === 'object') { const av = prixDe(opts.main); opts.main = x.data; if (prixDe(opts.main) !== av) opts.ecrits = (opts.ecrits || 0) + 1; }
       } catch (_) {}
       return route.fulfill({ status: route.request().method() === 'PATCH' ? 200 : 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: rendu });
     }
@@ -194,7 +199,7 @@ const ouvrirSaisie = async (pg, vp) => {
           const t1 = Date.now();
           const lu = await pg.evaluate(() => ({ n: window.__lectures, image: window.__imageVue, c: window.__contrainte, moteur: document.querySelector('[data-ticket-feuille]').getAttribute('data-ticket-moteur') }));
           dit(lu.n === 1 && lu.image === true && lu.moteur === mode && (mode !== 'ia' || lu.c === true), `l’image est lue par le lecteur du navigateur (${mode})`, JSON.stringify(lu));
-          const reseau = opts.requetes.filter((q) => q.t >= t0 && q.t <= t1 && (!/^http:\/\/localhost/.test(q.u) || /\/api\/ai/.test(q.u) || q.n > 20000 || q.m !== 'GET'));
+          const reseau = opts.requetes.filter((q) => q.t >= t0 && q.t <= t1 && (/\/api\/ai/.test(q.u) || q.n > 20000 || (!/^http:\/\/localhost/.test(q.u) && !/\/rest\/v1\/app_data/.test(q.u)) || (q.m !== 'GET' && !/\/rest\/v1\/app_data/.test(q.u))));
           dit(!reseau.length, 'aucune requête pendant la lecture (ni envoi de la photo, ni IA en ligne)', JSON.stringify(reseau.slice(0, 3)));
           const lignes = await pg.evaluate(() => [...document.querySelectorAll('[data-ticket-ligne]')].map((e) => `${e.getAttribute('data-ticket-prix')}|${e.getAttribute('data-ticket-lot')}|${e.getAttribute('data-ticket-suggere')}`).join(','));
           dit(lignes === '1250||900001,2500||900002,1500|3|', 'trois lignes lues : jean ⇒ N°1 proposée, Nike ⇒ N°2, le lot de 3 sans proposition unique', lignes);
