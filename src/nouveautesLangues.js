@@ -60,6 +60,66 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’estensione dice se è pronta', 'Ancora N azioni quest’ora, in coda, prossima verso…'],
     de: ['Die Erweiterung sagt, ob sie bereit ist', 'Noch N Aktionen diese Stunde, Warteschlange, nächste gegen…'],
   },
+  'plateformes-bientot': {
+    en: ['Leboncoin, Vestiaire and eBay coming soon', 'For now, VRM works with Vinted.'],
+    es: ['Leboncoin, Vestiaire y eBay llegan pronto', 'Por ahora, VRM funciona con Vinted.'],
+    it: ['Leboncoin, Vestiaire ed eBay in arrivo', 'Per ora VRM funziona con Vinted.'],
+    de: ['Leboncoin, Vestiaire und eBay kommen bald', 'Im Moment arbeitet VRM mit Vinted.'],
+  },
+  'retraits-ville-commerce': {
+    en: ['To pick up: the town and the shop', 'And “Until Fri 26”, fully readable.'],
+    es: ['Por recoger: la ciudad y el comercio', 'Y «Hasta el vie. 26», legible entero.'],
+    it: ['Da ritirare: la città e il negozio', 'E «Fino a ven. 26», leggibile per intero.'],
+    de: ['Abzuholen: Stadt und Geschäft', 'Und „Bis Fr. 26“, ganz lesbar.'],
+  },
+  'recherche-reglages': {
+    en: ['Search now opens settings too', 'Type “printer” or “notifications”: it opens.'],
+    es: ['La búsqueda también abre los ajustes', 'Escribe «impresora» o «notificaciones»: se abre.'],
+    it: ['La ricerca apre anche le impostazioni', 'Scrivi «stampante» o «notifiche»: si apre.'],
+    de: ['Die Suche öffnet auch Einstellungen', 'Tippe „Drucker“ oder „Benachrichtigungen“: offen.'],
+  },
+  'admin-statistiques': {
+    en: ['Statistics: ten tabs, costs and simulator', 'Users, sales, funnel, storage, feedback.'],
+    es: ['Estadísticas: diez pestañas, costes y simulador', 'Usuarios, ventas, embudo, espacio, opiniones.'],
+    it: ['Statistiche: dieci schede, costi e simulatore', 'Utenti, vendite, imbuto, spazio, riscontri.'],
+    de: ['Statistiken: zehn Tabs, Kosten und Simulator', 'Nutzer, Verkäufe, Trichter, Speicher, Feedback.'],
+  },
+  'question-semaine': {
+    en: ['A question after your first week', 'What helps, what bothers you; just once.'],
+    es: ['Una pregunta tras tu primera semana', 'Lo que te ayuda, lo que te molesta; una vez.'],
+    it: ['Una domanda dopo la prima settimana', 'Cosa ti aiuta, cosa ti infastidisce; una volta.'],
+    de: ['Eine Frage nach deiner ersten Woche', 'Was hilft, was stört; nur einmal.'],
+  },
+  'administration-menu': {
+    en: ['Administration in the ⋯ menu', 'Overview, usage, technical and payments, in tabs.'],
+    es: ['Administración en el menú ⋯', 'Resumen, uso, técnico y pagos, en pestañas.'],
+    it: ['Amministrazione nel menu ⋯', 'Panoramica, uso, tecnica e pagamenti, in schede.'],
+    de: ['Verwaltung im Menü ⋯', 'Übersicht, Nutzung, Technik und Zahlungen, in Tabs.'],
+  },
+  'mode-secours': {
+    en: ['Safe mode if Vinted blocks', 'One sentence says what to do; everything stays readable.'],
+    es: ['Modo de rescate si Vinted bloquea', 'Una frase dice qué hacer; todo sigue legible.'],
+    it: ['Modalità soccorso se Vinted blocca', 'Una frase dice cosa fare; tutto resta leggibile.'],
+    de: ['Notfallmodus, wenn Vinted blockiert', 'Ein Satz sagt, was zu tun ist; alles bleibt lesbar.'],
+  },
+  'parrainage-stats': {
+    en: ['Referrals: your kitty and next earnings', 'A notification when your referral pays, the curve, their plans.'],
+    es: ['Apadrinamiento: tu hucha y próximas ganancias', 'Un aviso cuando tu ahijado paga, la curva, sus ofertas.'],
+    it: ['Inviti: il salvadanaio e i prossimi guadagni', 'Un avviso quando il tuo invitato paga, la curva, le offerte.'],
+    de: ['Empfehlungen: dein Topf und nächste Einnahmen', 'Eine Meldung, wenn dein Geworbener zahlt, Kurve, Angebote.'],
+  },
+  'parrainage-code-retrait': {
+    en: ['Referrals: code at sign-up, earnings withdrawn', 'From €50, “Withdraw my earnings”: we contact you.'],
+    es: ['Padrinazgo: código al registrarse, ganancias retiradas', 'Desde 50 €, «Retirar mis ganancias»: te contactamos.'],
+    it: ['Inviti: codice all’iscrizione, guadagni ritirati', 'Da 50 €, «Ritira i miei guadagni»: ti contattiamo.'],
+    de: ['Empfehlungen: Code bei Anmeldung, Einnahmen abheben', 'Ab 50 €: „Meine Einnahmen abheben“, wir melden uns.'],
+  },
+  'stock-rapide': {
+    en: ['Fast Stock, even with 5,000 items', 'Instant search, light photos, smooth scrolling.'],
+    es: ['Stock rápido, incluso con 5000 artículos', 'Búsqueda instantánea, fotos ligeras, desplazamiento fluido.'],
+    it: ['Stock veloce, anche con 5000 articoli', 'Ricerca istantanea, foto leggere, scorrimento fluido.'],
+    de: ['Schneller Bestand, auch mit 5.000 Artikeln', 'Sofortige Suche, leichte Fotos, flüssiges Scrollen.'],
+  },
   'comparer-periode': {
     en: ['Compared with the previous period', 'Sold and profit: the gap with last month or year.'],
     es: ['Comparado con el periodo anterior', 'Vendido y beneficio: la diferencia con el mes o año anterior.'],
@@ -180,6 +240,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pubblica: guidato, seguito dal vivo', 'Vere categorie Vinted, ogni passo visibile, online verificato.'],
     de: ['Veröffentlichen: geführt, live verfolgt', 'Echte Vinted-Kategorien, jeder Schritt sichtbar, online geprüft.'],
   },
+  'pays-vendeur': {
+    en: ['Your country: your figures, no URSSAF elsewhere', 'Settings → Country; your country’s company numbers.'],
+    es: ['Tu país: tus cifras, sin URSSAF fuera', 'Ajustes → País; los números de empresa de tu país.'],
+    it: ['Il tuo paese: le tue cifre, senza URSSAF', 'Impostazioni → Paese; i numeri d’impresa del tuo paese.'],
+    de: ['Dein Land: deine Zahlen, ohne URSSAF', 'Einstellungen → Land; die Firmennummern deines Landes.'],
+  },
   'nouvel-article-pas-a-pas': {
     en: ['New item: guided step by step', 'Your photos fill in the listing, you check, you publish.'],
     es: ['Nuevo artículo: guiado paso a paso', 'Tus fotos rellenan la ficha, revisas y publicas.'],
@@ -227,6 +293,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Filtros de Anuncios más claros', 'Un solo menú Filtros, tallas por sistema, «Al día» visible.'],
     it: ['Filtri degli Annunci più chiari', 'Un solo menu Filtri, taglie per sistema, «Aggiornato» visibile.'],
     de: ['Klarere Filter bei Anzeigen', 'Ein Filter-Menü, Größen nach System, „Aktuell“ sichtbar.'],
+  },
+  'comptes-pro-relies': {
+    en: ['Pro accounts linked to your business', 'One tap links each pro account.'],
+    es: ['Cuentas pro vinculadas a tu empresa', 'Un toque vincula cada cuenta pro.'],
+    it: ['Account pro collegati alla tua impresa', 'Un tocco collega ogni account pro.'],
+    de: ['Pro-Konten mit deinem Unternehmen verknüpft', 'Ein Tippen verknüpft jedes Pro-Konto.'],
+  },
+  'urssaf-precompte-ebay': {
+    en: ['URSSAF: what eBay already paid', 'eBay business account: already paid, and left to declare.'],
+    es: ['URSSAF: lo que eBay ya pagó', 'Cuenta eBay profesional: ya pagado, y por declarar.'],
+    it: ['URSSAF: quanto eBay ha già pagato', 'Account eBay professionale: già pagato, e da dichiarare.'],
+    de: ['URSSAF: was eBay schon gezahlt hat', 'Gewerbliches eBay-Konto: schon gezahlt, und selbst zu melden.'],
+  },
+  'arrivees-en-mouvement': {
+    en: ['New rows arrive smoothly', 'Purchases, Listings, Sales: what comes in slides into place.'],
+    es: ['Las filas nuevas llegan con suavidad', 'Compras, Anuncios, Ventas: lo que llega se desliza a su sitio.'],
+    it: ['Le nuove righe arrivano con dolcezza', 'Acquisti, Annunci, Vendite: ciò che arriva scivola al suo posto.'],
+    de: ['Neue Zeilen kommen sanft an', 'Käufe, Anzeigen, Verkäufe: Neues gleitet an seinen Platz.'],
   },
   'achats-sans-confirmer-vieux': {
     en: ['Purchases: no more old “to confirm”', 'Received long ago: probably completed.'],
@@ -1109,6 +1193,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Escanear un paquete', 'Su artículo, su N.º y el gesto, incluso sin conexión.'],
     it: ['Scansiona un pacco', 'Il suo articolo, il suo N. e il gesto, anche offline.'],
     de: ['Paket scannen', 'Sein Artikel, seine Nr. und der nächste Schritt, auch offline.'],
+  },
+  'hors-ligne-heure': {
+    en: ['Offline: when your data is from', 'The badge says how recent your figures are.'],
+    es: ['Sin conexión: la hora de tus datos', 'La insignia dice de cuándo son tus cifras.'],
+    it: ['Offline: l’ora dei tuoi dati', 'Il badge dice a quando risalgono i dati.'],
+    de: ['Offline: Stand deiner Daten', 'Das Abzeichen zeigt, wie aktuell sie sind.'],
   },
   'scanner-trouve-tout': {
     en: ['Scanner: every watermarked item found', 'Even relisted by hand, without a number or removed.'],

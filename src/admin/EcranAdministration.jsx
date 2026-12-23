@@ -1,0 +1,69 @@
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// « ADMINISTRATION » — L'ÉCRAN DU PROPRIÉTAIRE (22 déc. 2026, admin-visible)
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// Julien : « plutôt dans les 3 petits points pour moi ». Ouvert par le Menu « ⋯ » (téléphone) et la colonne de gauche
+// (ordinateur), `?tab=administration`. UN écran à onglets, les panneaux d'hier tels quels (aucun second chemin de lecture) :
+//   Pilotage  = src/composants/TableauProprietaire.jsx (comptes, activité, abonnés — AdminComptes et AdminActivite dedans)
+//   Usage     = src/admin/VueEnsemble.jsx + src/composants/PilotageUsage.jsx
+//   Technique = src/composants/AdminTechnique.jsx
+//   Paiements = src/composants/OuvrirPaiements.jsx
+// « Autres outils » ouvre Paramètres › Aide › Administration (signalements, demandes, avis, démo, galerie des pop-ups).
+// La PORTE : `useProprietaireLu` (src/App.jsx) — une réponse LUE de la base, jamais la mémoire de l'appareil ; chaque route
+// refuse aussi tout autre compte (403). En cours ⇒ « Je vérifie » ; pas su ⇒ la raison et « Réessayer » ; pas propriétaire ⇒
+// une phrase, rien d'autre. Chargé à la demande (budget-vitesse).
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import { useLangue } from '../i18n/react.js';
+import { Page, Groupe, Rangee, Segmente, Vide, Bouton, Pourquoi } from '../natif/index.js';
+import { enTeteSession, useProprietaireLu, relireProprietaire, DEMANDE_REGLAGE_SOUS, Icon } from '../App.jsx';
+import { EtatPanne } from '../composants/EtatPanne.jsx';
+import { lazySur } from '../chargementSur.js';   // jamais un React.lazy nu (audit-ouverture) : un morceau raté se relance, « Mettre à jour VRM » sinon
+
+const TableauProprietaire = lazySur(() => import('../composants/TableauProprietaire.jsx').then((m) => ({ default: m.TableauProprietaire })));
+const VueEnsemble = lazySur(() => import('./VueEnsemble.jsx'));
+const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));
+const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'));
+const OuvrirPaiements = lazySur(() => import('../composants/OuvrirPaiements.jsx').then((m) => ({ default: m.OuvrirPaiements })));
+
+export const ONGLETS_ADMIN = Object.freeze(['pilotage', 'usage', 'technique', 'paiements']);
+const CLE_ONGLET = 'vrm_admin_onglet';   // une commodité de CET appareil (l'onglet rouvert), jamais une donnée
+const ongletMemorise = () => { try { const v = localStorage.getItem(CLE_ONGLET); return ONGLETS_ADMIN.includes(v) ? v : 'pilotage'; } catch (_) { return 'pilotage'; } };
+
+function autresOutils() {
+  DEMANDE_REGLAGE_SOUS.id = 'aide-admin';
+  try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings' })); } catch (_) {}
+  try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {}
+}
+
+export default function EcranAdministration() {
+  useLangue();
+  const proprio = useProprietaireLu();
+  const [onglet, poserOnglet] = React.useState(ongletMemorise);
+  const choisir = (k) => { poserOnglet(k); try { localStorage.setItem(CLE_ONGLET, k); } catch (_) {} };
+  const etat = proprio === true ? 'oui' : proprio === false ? 'non' : proprio === null ? 'pas-su' : 'lecture';
+  return (
+    <Page titre={tr('adm.titre')} className="vrm-colonne-lecture" attrs={{ 'data-admin-ecran': etat }}>
+      {proprio === undefined ? <Vide icone={<Icon name="key" size={28}/>} phrase={tr('adm.verif')}/> : null}
+      {proprio === null ? <Vide icone={<Icon name="key" size={28}/>} phrase={tr('adm.pasSu')}
+        action={<Bouton variante="teinte" onClick={relireProprietaire} attrs={{ 'data-admin-reessayer': '' }}>{tr('adm.reessayer')}</Bouton>}/> : null}
+      {proprio === false ? <Vide icone={<Icon name="key" size={28}/>} phrase={tr('adm.reserve')}/> : null}
+      {proprio === true ? (<>
+        <Segmente libelle={tr('adm.onglets')} valeur={onglet} onChange={choisir}
+          options={ONGLETS_ADMIN.map((k) => ({ cle: k, libelle: tr('adm.o.' + k), attrs: { 'data-admin-onglet': k } }))}/>
+        <div className="vrm-admin-panneau" data-admin-panneau={onglet} style={{ margin: '12px 16px 0' }}>
+          <React.Suspense fallback={<Vide phrase={tr('adm.verif')}/>}>
+            {onglet === 'pilotage' ? <TableauProprietaire entetes={enTeteSession} PanneEl={EtatPanne} sansTete/> : null}
+            {onglet === 'usage' ? <><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></> : null}
+            {onglet === 'technique' ? <AdminTechnique entetes={enTeteSession} proprio/> : null}
+            {onglet === 'paiements' ? <OuvrirPaiements entetes={enTeteSession}/> : null}
+          </React.Suspense>
+        </div>
+        <Groupe attrs={{ 'data-admin-autres': '' }}>
+          <Rangee icone={<Icon name="menu" size={22}/>} titre={tr('adm.autres')} sousTitre={tr('adm.autres.sous')} fin="chevron" onClick={autresOutils} attrs={{ 'data-admin-autres-ouvrir': '' }}/>
+        </Groupe>
+      </>) : null}
+      <Pourquoi>{tr('adm.pourquoi')}</Pourquoi>
+    </Page>
+  );
+}

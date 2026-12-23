@@ -171,6 +171,7 @@ function creerMonde({ proprio = uuid(9), parrainageOuvert = true, obligatoire = 
       if (f) l = l.filter((x) => x.filleul === f);
       if (p) l = l.filter((x) => x.parrain === p);
       if (/paye_le=not\.is\.null/.test(u)) l = l.filter((x) => x.paye_le);
+      if (/credit_filleul_le=not\.is\.null/.test(u)) l = l.filter((x) => x.credit_filleul_le);
       if (/credit_parrain_le=is\.null/.test(u)) l = l.filter((x) => !x.credit_parrain_le);
       if (/select=[^&]*refus/.test(u) && !('refus' in (l[0] || { refus: 1 }))) l = l.map((x) => ({ refus: null, ...x }));
       return rep(l);

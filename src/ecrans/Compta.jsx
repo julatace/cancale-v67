@@ -63,7 +63,9 @@ import { prochainNumeroFacture, noterNumeroPris } from '../factureNumero.js';   
 import { reserverNumeroFacture, accesCompteurFactures } from '../factureNumeroCas.js';   // (12 nov.) réservé en base, deux appareils
 import { achatVenteManuelle, beneficeVenteManuelle, totauxVentesManuelles } from '../venteManuelle.js';   // (11 nov.) achat inconnu = pas su, jamais 0
 // (9 nov.) Le profil fiscal (src/profilFiscal.js) : le statut, l'activité du micro, la TVA d'une société.
-import { useProfilFiscal, vendActuel, exemplesActuels, useProfilVendeur } from '../App.jsx';   // (11 nov., lot DJ2) l'exemple suit ce qu'il vend
+import { useProfilFiscal, vendActuel, exemplesActuels, useProfilVendeur, usePaysFiscal } from '../App.jsx';
+import { horsFrance } from '../pays.js';   // (22 déc., international-22dec) hors de France : aucun écran URSSAF
+import { DeclarerPays, FicheEntreprisePays } from '../PaysVendeur.jsx';   // (11 nov., lot DJ2) l'exemple suit ce qu'il vend
 import { gesteCorbeille, lireVentesImportees, importeesVendu, useVentesEmailSites, ventesCoqueLues, lireAchatsImportes, achatsMasques } from '../App.jsx';   // (10 nov., lot Y) la corbeille 30 jours
 import { LiveStatsCarte, REGLES_CARTE, useSourcesCarte, ArgentAVenirCarte, useNumAVenir } from '../App.jsx';
 // (11 nov., lot rapport-mois) « Rapport du mois » : le PDF (src/rapportMois.js), les lectures de catégories partagées.
@@ -88,6 +90,8 @@ import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { ArgentARevenirTuile, usePubARevenir } from '../natif/ecrans/ArgentARevenir.jsx';   // (1er déc., achats-suivi-complet)
 import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';   // (24 nov., visuel-argent) seuils en jauges, à venir en cartes
 import { useObjectifMois } from '../App.jsx';
+import { CartePrecompte, usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) cotisations prélevées par eBay (comptes pro)
+import { precomptePour, partageMois } from '../urssafPrecompte.js';
 import ObjectifDuMois from './ObjectifDuMois.jsx';   // (5 déc.) l'objectif du mois se règle dans Mois (plus dans Statistiques)
 import { progressionObjectif } from '../objectifMois.js';
 import { valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
@@ -1842,6 +1846,7 @@ function EntrepriseSection({ liveStats, onNav }) {
   </>);
 }
 function ProfilFiscalCarte({ onNav }) {
+  const paysCarte = usePaysFiscal();
   const [cfg, setCfg] = React.useState(undefined);          // undefined = en cours · null = pas su · objet = lu
   const [statut, setStatut] = React.useState('');
   const minuteur = React.useRef(null);
@@ -1898,6 +1903,13 @@ function ProfilFiscalCarte({ onNav }) {
     return () => { mort = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chiffres, siren.etat, pret]);
+  // (22 déc., international-22dec) Hors de France : la MÊME fiche (`vrm_pro_facture`, écrite par `ecrire` ci-dessus — une seule
+  // source avec Ma facture), avec les numéros de SON pays à la place du SIRET (src/PaysVendeur.jsx).
+  if (paysCarte && horsFrance(paysCarte)) {
+    if (cfg === undefined) return null;
+    if (cfg === null) return <div className="vrm-compta-carte"><p className="vrm-compta-phrase" style={{ margin: 0 }}>{tr('pays.pasEnregistre')}</p></div>;
+    return <Card style={{ padding: 16 }}><FicheEntreprisePays pays={paysCarte} cfg={cfg} upd={(k, v) => ecrire({ ...cfg, [k]: v })}/>{statut ? <small role="status" style={{ color: C.muted }}>{statut}</small> : null}</Card>;
+  }
   const inp = { border: `1px solid ${C.border}`, background: C.bg, color: C.text, borderRadius: 12, padding: '9px 11px', fontSize: 15, fontFamily: 'inherit', minWidth: 0, outline: 'none', boxSizing: 'border-box' };
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
@@ -3565,7 +3577,13 @@ function CarteUrssafMois({ liveStats, onNav }) {
   const moisCourantCA = urssafMois ? (eCour ? eCour.ca : 0) : null;
   // Le nombre vient de la MÊME ligne que le montant : ils ne peuvent pas diverger.
   const moisCourantN = urssafMois ? (eCour ? (eCour.n || 0) : 0) : null;
-  const urssafEstime = moisCourantCA == null ? null : aPayerUrssaf(moisCourantCA, TAUX_URSSAF * 100);
+  // (22 déc.) LE PRÉCOMPTE (src/urssafPrecompte.js), lu AVANT sa première lecture (audit-tdz).
+  const PC = usePrecompte();
+  // (22 déc.) Mois en cours avec un compte eBay PRO : à mettre de côté sur le RESTE seulement (`partageMois`) ; en lecture ⇒ « — ».
+  const pcMois = eCour ? partageMois({ entree: eCour, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) : null;
+  const pcMoisIci = pcMois && pcMois.concerne ? pcMois : null;
+  const caMoisADeclarer = moisCourantCA == null ? null : !pcMoisIci ? moisCourantCA : (pcMoisIci.resteC == null || pcMoisIci.etat === 'encours' ? null : pcMoisIci.resteC / 100);
+  const urssafEstime = caMoisADeclarer == null ? null : aPayerUrssaf(caMoisADeclarer, TAUX_URSSAF * 100);
   const netApresUrssaf = moisCourantCA == null ? null : netApresUrssafDe(moisCourantCA, TAUX_URSSAF * 100);
   // (29 oct.) UN réglage, posé dans « Ton profil URSSAF » : la carte le suit.
   const urssafFreq = useFreqUrssaf();
@@ -3587,8 +3605,9 @@ function CarteUrssafMois({ liveStats, onNav }) {
   // « au moins » + le nombre de ventes à dater. Registre pas encore lu ⇒ la
   // lecture d'avant (`montantEcheance`), sans rien retirer.
   const rythmeChoisi = (() => { const r = load('vinted_urssaf_freq', null); return r === 'mensuel' || r === 'trimestriel' ? r : null; })();
+  // (22 déc.) LE PRÉCOMPTE eBAY (src/urssafPrecompte.js) : le CA déjà déclaré par eBay pour un compte PRO n'est pas à redéclarer.
   const prev = previsionUrssaf({ regime: 'micro', rythme: rythmeChoisi, now: new Date(), ligne: v, declare: registreDecl, taux: TAUX_URSSAF * 100,
-    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare } });
+    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne: v, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
   const prevIci = (prev.etat === 'lu' || prev.etat === 'passu') && urssafDue && prev.label === urssafDue.label ? prev : null;
   const urssafPeriodCA = prevIci ? prevIci.ca : montantEcheance.ca;
   const echeancePartiel = (prevIci ? prevIci.partiel : montantEcheance.partiel) ? 1 : 0;
@@ -3756,7 +3775,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
         </div>
         <div data-compta-mois="" style={{marginTop:16,paddingTop:16,borderTop:`1px solid ${C.border}`}}>
           <div className="vrm-compta-libelle"><span style={{textTransform:'capitalize'}}>{moisCourant.nom}</span>{tr('compta.cours')}{montantEnHaut ? null : <> {tr('compta.payer3')}{String(tauxUrssaf()).replace('.',',')}&nbsp;%)</>}</div>
-          <div className="vrm-compta-hero vrm-compta-hero-2 vrm-display" data-compta-chiffre="urssaf-mois" data-eur={urssafEstime==null?'':String(urssafEstime)} data-montant-en-haut={montantEnHaut ? '1' : undefined} hidden={montantEnHaut} style={{color:urssafEstime==null?C.muted:C.text}}>{urssafEstime==null?'—':fmt(urssafEstime)}</div>
+          <div className="vrm-compta-hero vrm-compta-hero-2 vrm-display" data-compta-chiffre="urssaf-mois" data-eur={urssafEstime==null?'':String(urssafEstime)} data-precompte-mois={pcMoisIci ? (pcMoisIci.aVerifierC > 0 ? 'partiel' : pcMoisIci.etat) : undefined} data-montant-en-haut={montantEnHaut ? '1' : undefined} hidden={montantEnHaut} style={{color:urssafEstime==null?C.muted:C.text}}>{urssafEstime==null?'—':fmt(urssafEstime)}</div>
           {/* (2 nov.) La phrase vient de la MÊME ligne publiée que le chiffre :
               le CA reçu du mois (`moisCourantCA`) et son nombre de ventes. « Net
               après paiement » et la tuile « Ventes finalisées » sont retirés :
@@ -3770,6 +3789,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
                 {decl === 'pasSu' && <span style={{color:C.warn}}> {tr('compta.declarationsPasseesAi')} <b>{tr('historiqueSites.type.ventes')}</b> {tr('compta.mettreJour')}</span>}
               </span>}
           </p>
+        {pcMoisIci && urssafEstime != null ? <p data-precompte-hors="" style={{...sNote,margin:'6px 0 0'}}>{pcMoisIci.aVerifierC > 0 ? tr('upc.horsPrecompteAuMoins') : tr('upc.horsPrecompte')}</p> : null}
         {morceaux.length > 0 && <div data-urssaf-couverture style={{...sNote,marginTop:8,display:'flex',flexDirection:'column',gap:4}}>{morceaux}</div>}
         {/* ⚠️ HONNÊTETÉ (§5.57) : l'URSSAF veut le CA ENCAISSÉ, et l'app dit
             comment elle date chaque vente — replié, pas retiré. */}
@@ -3786,6 +3806,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
           </div>
         </details>
         </div>
+        <CartePrecompte ligne={v}/>
       </div>
         );
       })()}
@@ -4058,8 +4079,9 @@ function usePrevisionUrssaf() {
   const [rythme, setRythme] = React.useState(() => load('vinted_urssaf_freq', null));
   React.useEffect(() => onCloudReady(() => setRythme(load('vinted_urssaf_freq', null))), []);
   React.useEffect(() => { const h = (e) => { if (e && e.detail && e.detail.k === 'vinted_urssaf_freq') setRythme(load('vinted_urssaf_freq', null)); }; window.addEventListener('vrm:save', h); return () => window.removeEventListener('vrm:save', h); }, []);
+  const PC = usePrecompte();   // (22 déc.) le précompte eBay : le montant à recopier est le RESTE (src/urssafPrecompte.js)
   const P = previsionUrssaf({ regime, rythme, now: new Date(), ligne, declare: regPret ? regLu : null, taux: tauxUrssaf(),
-    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare } });
+    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precomptePour({ ligne, types: PC.types, typesVinted: PC.typesVinted, releve: PC.releve }) });
   return { P, ligne, regLu, regPret };
 }
 // ── (10 nov., Argent) LES QUATRE RÉPONSES EN TÊTE DU RÉSUMÉ ─────────────────
@@ -4790,6 +4812,9 @@ function PrevisionUrssafCarte({ onNav }) {
         </div>
         {P.ca != null ? <NBouton variante="teinte" onClick={() => copier('ca', caTxt)} attrs={{ 'data-urssaf-copier': 'ca', 'data-urssaf-texte': caTxt, 'aria-label': tr('compta.copier', { caTxt: String(caTxt) }) }}>{copie === 'ca' ? VERBES.copie : VERBES.copier}</NBouton> : null}
       </div>
+      {/* (22 déc.) Précompte eBay : le montant ci-dessus est ce qui RESTE à déclarer ; ce qu'eBay a déjà déclaré, dit à côté. */}
+      {P.precompte && P.ca != null ? <NRangee titre={tr('upc.dejaEbay')} sousTitre={P.precompte.aVerifierC > 0 ? tr('upc.aVerifier', { x: fmt(P.precompte.aVerifierC / 100) }) : tr('upc.pasRedeclarer')}
+        valeur={fmt(P.precompte.couvertC / 100)} attrs={{ 'data-urssaf-ligne': 'precompte', 'data-precompte-couvert': P.precompte.couvertC, 'data-precompte-averifier': P.precompte.aVerifierC }}/> : null}
       <NRangee titre={<>{tr('compta.cotisations3')} <SourceChiffre id="cotis">{P.apayer == null ? <>{tr('compta.ellesCalculentChiffre')}</> : <>{fmt(P.ca)} × {tauxTxt}{tr('compta.tauxMicroEntreprise')} {fmt(P.apayer)}{tr('compta.estimationVerifierSite')}</>}</SourceChiffre></>}
         sousTitre={trj('compta.estimationVrmComparer', { tauxTxt: tauxTxt })}
         valeur={P.apayer == null ? '—' : (P.partiel ? tr('journee.moins') + ' ' : '') + fmt(P.apayer)}
@@ -5316,6 +5341,10 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   // (9 déc., maquettes v4 14 et 15) Au téléphone, Déclarer et Factures suivent la maquette ; leur détail d'hier est dans une feuille.
   const ordiV4 = useOrdinateur(), largeV4 = useArgentLarge();
   const telV4 = !ordiV4 && !largeV4;
+  // (22 déc., international-22dec) Le pays : hors de France, « Déclarer » montre SON pays (vendu, reçu, DAC7, l'explication),
+  // jamais l'URSSAF, la micro-entreprise, la clôture française ni le livre de police (obligation française).
+  const paysC = usePaysFiscal();
+  const etranger = horsFrance(paysC);
   const [detailDecl, setDetailDecl] = React.useState(false);
   const [detailFac, setDetailFac] = React.useState(false);
   // (10 déc., suivi-urssaf 390 : « Noter ma déclaration » ouvrait le formulaire dans Ventes SOUS la feuille restée ouverte) Une
@@ -5909,7 +5938,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
       <div className="vrm-argent-partie" data-argent-vue="declarer" hidden={vue !== 'declarer'}>
       {telV4 ? <section className="n-arg-v4dec" data-arg-v4dec="">
         <PilulesArgentV4 valeur="declarer" onChange={(k) => { if (k !== 'declarer') { poserVueArgentV4(k); if (allerVue) allerVue('resume'); else if (onNav) onNav('argent'); } }}/>
-        <DeclarerV4Compta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)}/>
+        {etranger ? <DeclarerPays pays={paysC}/> : <DeclarerV4Compta onNav={onNav} montant={(x) => fmt(x)} ouvrirDetail={() => setDetailDecl(true)}/>}
       </section> : null}
       {(() => { const avant = (<>
       <section id="compta-urssaf" className="vrm-compta-q" data-compta-q="declarer" data-cible="urssaf" style={{ scrollMarginTop: 72 }}>
@@ -5917,21 +5946,21 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <h2 className="vrm-compta-question" data-compta-question="declarer">{tr('compta.combienJeDois')}</h2>
         </div>
         {/* (11 nov.) « Clôturer l'année » : de décembre à mai, la liste guidée (src/clotureAnnee.js, lecture et liens). */}
-        <ClotureAnnee portes={portesCloture({ onNav })} />
-        <PrevisionUrssafCarte onNav={onNav} />
+        {etranger ? (telV4 ? null : <DeclarerPays pays={paysC}/>) : <><ClotureAnnee portes={portesCloture({ onNav })} />
+        <PrevisionUrssafCarte onNav={onNav} /></>}
         {/* (10 nov., lot BK) « Mois bouclé » : ce qui manque avant de déclarer le mois choisi (src/moisBoucle.js). */}
         <MoisBoucle portes={portesMoisBoucle({ onNav, ouvrirRepli: ouvrirRepliCompta })} />
         {/* (14 nov., lot argent-prix — 116) La révision du mois : chaque vente à compléter, une liste à vider (src/revisionMois.js). */}
         <RevisionMoisCompta onNav={onNav} ouvrirRepli={ouvrirRepliCompta} />
-        <StatutFiscal partie="declarer" liveStats={liveStats} onNav={onNav} />
+        {etranger ? null : <StatutFiscal partie="declarer" liveStats={liveStats} onNav={onNav} />}
         {/* (27 nov., lot compta-export) « Pour l'URSSAF » : la déclaration de la période, à recopier (PDF + tableur). */}
-        <ExportUrssafCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
+        {etranger ? null : <ExportUrssafCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />}
         {exportDevant ?<div data-compta-export-devant="" style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 16 }}>
           <ExportComptableCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           <RegistresCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
         </div> : null}
       </section>
-          <DeclarationAnnuelleCarte />
+          {etranger ? null : <DeclarationAnnuelleCarte />}
           <StatutFiscal partie="suivi" liveStats={liveStats} onNav={onNav} />
           {/* (5 nov.) DAC7 compte par compte : ventes N/30, montant / 2 000 €, le rapport de la plateforme, l'export (src/dac7Comptes.js). */}
           <ComptaRepli id="compta-dac7" titre={tr('compta.dac7')} resume={tr('d7.resume')}>
@@ -5944,7 +5973,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           {!exportDevant && <RegistresCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />}
           <RecapComptableMensuel liveStats={liveStats} compta={data} panelOff={panelOff} accounts={accounts} onNav={onNav} />
           {/* (10 nov., lot R) Le livre de police : un bloc isolé, statut pro seulement (src/livrePolice.js). */}
-          <LivrePoliceCarte lireAchats={lireAchatsRegistre} registreDe={registreAchatsDe} panelOff={panelOff} />
+          {etranger ? null : <LivrePoliceCarte lireAchats={lireAchatsRegistre} registreDe={registreAchatsDe} panelOff={panelOff} />}
           {/* ── HÉRO : LE RÉSULTAT ─────────────────────────────────────────────────
               Recettes déclarées (ligne publiée par Ventes, §11) − charges. Le seul
               endroit où l'accent est permis (§7 : rare) : le filet du haut. */}

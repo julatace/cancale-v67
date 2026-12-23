@@ -120,7 +120,7 @@ export default {
   "svd.partEn": "si vende in {v}",
   "svd.apresFavorisPhrase": "{p} vendite ogni 100 messaggi",
   "svd.surMessages": { "one": "su {n} messaggio", "other": "su {n} messaggi" },
-  "svd.afCa": "{v} incassati",
+  "svd.afCa": "{v} ricavati",
   "svd.vintedSeul": "Vinted",
   "svd.autresBientot": "Leboncoin e Vestiaire a breve",
   "svd.geste.repub": "Ripubblicazioni",

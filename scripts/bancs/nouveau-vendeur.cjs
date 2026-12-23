@@ -105,7 +105,7 @@ const projette = (row, sel) => {
 };
 
 // Une page du vendeur : `base.lignes` (sa base), `base.comptes` (ses comptes Vinted).
-async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true, nouveau = false }) {
+async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true, nouveau = false, avant = null }) {
   const SESS = nouveau ? SESSION_NOUVEAU() : SESSION;
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
@@ -163,6 +163,8 @@ async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true,
     return json([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  // (22 déc.) `avant(pg)` : des routes posées APRÈS celles de la base (Playwright prend la dernière d'abord) — une lecture lente, une écriture refusée.
+  if (typeof avant === 'function') await avant(pg);
   await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('.vrm-main', { timeout: 20000 }).catch(() => {});
   return { ctx, pg, journal, tel };
@@ -371,6 +373,9 @@ if (require.main === module) (async () => {
         const base0 = { lignes: [], comptes: [], ecritures: 0 };
         const p = await ouvrir(nav, { W, sombre, base: base0, bienvenue: false, nouveau: true });
         await p.pg.waitForTimeout(3000);
+        // (22 déc., admin-visible) « propriétaire ? » pas su (la base du banc répond « {} ») se relit 3 fois sur 5,5 s
+        // (PROPRIO_ESSAIS_MS) avant que Bienvenue décide : on l'attend jusqu'à 10 s de plus, elle doit toujours s'ouvrir.
+        await p.pg.waitForSelector('.vrm-bienvenue', { timeout: 10000 }).catch(() => {});
         await capture(p.pg, `nv-bienvenue-${W}-${theme}`);
         const b = await p.pg.evaluate(() => !!document.querySelector('.vrm-bienvenue'));
         dit(b, `[premier jour ${W}px ${theme}] la Bienvenue s'ouvre à la première connexion`);

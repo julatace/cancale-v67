@@ -706,6 +706,8 @@ export default {
   "aideF.autreMot": "Try another word: « label », « URSSAF », « holiday ».",
   "aideF.plusPosees": "Most asked questions",
   "aideF.centre": "The whole help centre",
+  "aideF.vingt": "See the 20 questions",
+  "aideF.vingtPublic": "The 20 questions, page to share",
   "aideF.marchePas": "Something not working as expected?",
   "aideF.signaler": "Report a problem",
   "aideF.ecran.journee": "My day",
