@@ -465,8 +465,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · Train ext 15 (ext. 5.771.0)** : pause sur 429 serveur, concurrents, vacances, photo-étiquette retirée (`retirerphotoetiquette`), IA de Chrome gardée par l'offre · `2026-12-22-ia-reponses.md` · geste : installer 5.771.0.
 - **22 déc. · Concurrents** : 9 manques, suppression jusqu'à 10 · `2026-12-22-concurrents-vinted.md`.
-- **22 déc. · « Mon mois avec VRM » partageable (Mes chiffres, sans pseudo, montants au choix) + « Tout en pause » (mode vacances, une ligne partout, eBay s'abstient) + import .json ; départ = tout en pause + réponse d'absence Vinted une fois par conversation (ext. 5.751.0, `absencevacances`), retour seul au jour choisi, bilan du retour, favoris relancés au retour (sa case, file existante)** · `2026-12-22-bilan-vacances.md` · geste : installer 5.751.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
