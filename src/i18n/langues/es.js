@@ -211,6 +211,7 @@ import ecran_ebayPublication from './es/ebayPublication.js';   // (30 nov.) eBay
 import ecran_ebayImport from './es/ebayImport.js';   // (9 déc.) eBay : importer de Vinted, première vente, Ma semaine
 import ecran_ebaytableau from './es/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_chiffres_ebay from './es/chiffresEbay.js';   // (9 déc., lot ebay-chiffres) eBay → Chiffres
+import ecran_ebay_bases from './es/ebayBases.js';   // (23 déc., lot ebay-bases) eBay → bien démarrer, « eBay à jour »
 import ecran_ebayParite from './es/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
 import ecran_ebayAnalyse from './es/ebayAnalyse.js';   // (9 déc., ebay-analyse) entonnoir, niveau vendeur, caractéristiques
 import ecran_ebaystats from './es/ebaystats.js';   // (22 déc., ebay-stats) eBay › Statistiques
@@ -2870,6 +2871,7 @@ export default {
   ...ecran_vendre,
   ...ecran_ebaytableau,
   ...ecran_chiffres_ebay,
+  ...ecran_ebay_bases,
   ...ecran_ebayParite,
   ...ecran_ebayAnalyse,
   ...ecran_ebaystats,

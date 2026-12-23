@@ -1,0 +1,27 @@
+// en · eBay : bien démarrer en 3 étapes, « eBay à jour » (23 déc., lot ebay-bases) — src/ebay/Demarrage.jsx.
+export default {
+  "ebd.titre": "Get started on eBay",
+  "ebd.progres": "{n} of 3",
+  "ebd.e.relier": "Link your eBay account",
+  "ebd.e.politiques": "Your selling policies",
+  "ebd.e.importer": "Import listings and sales",
+  "ebd.fait": "Done",
+  "ebd.lecture": "Reading…",
+  "ebd.importer.fait": "Listings: {n}",
+  "ebd.importer.faitDepuis": "{n} · since {date}",
+  "ebd.importer.lues": "{n} read…",
+  "ebd.importer.pause": "Try again",
+  "ebd.importer.incomplet": "The list changed: refresh.",
+  "ebd.importer.comptes": "{n} eBay accounts",
+  "ebd.politiques.retour": "Return policy needed",
+  "ebd.politiques.expedition": "Shipping policy needed",
+  "ebd.politiques.activer": "To turn on",
+  "ebd.pourquoi": "VRM reads all your eBay listings, even beyond 1,000, and your sales as far back as eBay keeps them; “since” tells how far. Each listing keeps its VRM SKU; without one, VRM gives it a number per your settings. Nothing is changed on eBay during the import. Selling policies (returns, shipping) are set on eBay: VRM never sets free shipping.",
+  "ebd.fraiche.lecture": "Refreshing…",
+  "ebd.fraiche.passu": "eBay: last read unknown",
+  "ebd.fraiche.instant": "eBay up to date just now",
+  "ebd.fraiche.min": "eBay up to date {n} min ago",
+  "ebd.fraiche.h": "eBay up to date {n} h ago",
+  "ebd.fraiche.j": "eBay up to date {n} d ago",
+  "ebd.actualiser": "Refresh"
+};

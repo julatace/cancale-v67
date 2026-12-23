@@ -1,0 +1,27 @@
+// es · eBay : bien démarrer en 3 étapes, « eBay à jour » (23 déc., lot ebay-bases) — src/ebay/Demarrage.jsx.
+export default {
+  "ebd.titre": "Empezar bien en eBay",
+  "ebd.progres": "{n} de 3",
+  "ebd.e.relier": "Vincular tu cuenta eBay",
+  "ebd.e.politiques": "Tus políticas de venta",
+  "ebd.e.importer": "Importar anuncios y ventas",
+  "ebd.fait": "Hecho",
+  "ebd.lecture": "Leyendo…",
+  "ebd.importer.fait": "Anuncios: {n}",
+  "ebd.importer.faitDepuis": "{n} · desde el {date}",
+  "ebd.importer.lues": "{n} leídos…",
+  "ebd.importer.pause": "Reintentar",
+  "ebd.importer.incomplet": "La lista cambió: actualiza.",
+  "ebd.importer.comptes": "{n} cuentas eBay",
+  "ebd.politiques.retour": "Falta la devolución",
+  "ebd.politiques.expedition": "Falta el envío",
+  "ebd.politiques.activer": "Por activar",
+  "ebd.pourquoi": "VRM lee en eBay todos tus anuncios, incluso más de 1000, y tus ventas hasta donde eBay las guarda; «desde el» dice hasta dónde. Cada anuncio conserva su SKU VRM; sin SKU, VRM le da un número según tus ajustes. Nada se cambia en eBay durante la importación. Las políticas de venta (devolución, envío) se fijan en eBay: VRM nunca pone envío gratis.",
+  "ebd.fraiche.lecture": "Actualizando…",
+  "ebd.fraiche.passu": "eBay: última lectura desconocida",
+  "ebd.fraiche.instant": "eBay al día ahora mismo",
+  "ebd.fraiche.min": "eBay al día hace {n} min",
+  "ebd.fraiche.h": "eBay al día hace {n} h",
+  "ebd.fraiche.j": "eBay al día hace {n} d",
+  "ebd.actualiser": "Actualizar"
+};

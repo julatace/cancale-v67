@@ -175,7 +175,9 @@ export function dernieresVentesEbay(commandes, garder, recuDe, max = 4) {
   });
 }
 
-const DEPART_REUSSIR = Object.freeze(['compte', 'politiques', 'annonce', 'conformes']);
+// (23 déc., lot ebay-bases) Relier et les règles de vente sont les étapes 1 et 2 de « Bien démarrer » (src/ebay/Demarrage.jsx) : plus
+// redites ici (les huit points dépliés les gardent).
+const DEPART_REUSSIR = Object.freeze(['annonce', 'conformes']);
 export const PARTIES = Object.freeze(['annonces', 'ventes', 'echanges', 'chiffres']);
 // (11 déc. nuit, Julien : « l'onglet eBay est nul et incompréhensible ») L'ACCUEIL d'abord : en 3 secondes ce qui est en ligne, ce
 // qu'il y a à faire, comment publier — les cases, UN bouton plein « Publier un article », puis des rangées (Annonces · Ventes ·
@@ -202,6 +204,7 @@ const PARTIE_DE_SECTION = Object.freeze({ annonces: ['annonces', 'enligne'], ven
 // `onCloudReady` : les bulles attendent le nuage (un autre appareil qui les a fermées ne les remontre pas) ; `publication` :
 // { appel, comptes, compte, defauts, typeCompte, corpsCompte } pour l'assistant (la route eBay de l'app, jamais une autre).
 import IdentiteSite, { directionIdentite } from './IdentiteSite.jsx';
+import { DemarrageEbay, FraicheurEbay, useEtatEbayDemarrage } from '../ebay/Demarrage.jsx';   // (23 déc., lot ebay-bases) 3 étapes, « eBay à jour »
 
 export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier = null, baseKO = false, load = null, save = null, onCloudReady = null, publication = null, lirePolitiques = null, compteNom = '' }) {
   const rub = rubriqueDe(sub);
@@ -290,6 +293,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
   // (11 déc. nuit, « 3 gros blocs au plus ») « Pour bien réussir » ne s'affiche sur l'accueil que tant qu'une étape de DÉPART reste à
   // faire (relier, règles de vente, 1re annonce, annonces conformes) ; le reste (envois, offres, messages, niveau) est dans les cases
   // et la ligne du robot.
+  const lectureDem = useEtatEbayDemarrage(relie === true && !baseKO);
   const reussir = React.useCallback(({ tableau, aExpedier, enLigne }) => { const pts = pointsReussir({ relie, politiques: lirePolitiques ? politiques : null, enLigne, tableau, aExpedier }); return !pts.some((x) => x.etat === 'afaire' && DEPART_REUSSIR.includes(x.cle)) ? null : (
     <Reussir points={pts}
       onGeste={(g) => {
@@ -350,6 +354,9 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     return (
       <>
         {dir ? <IdentiteSite site="ebay" direction={dir} ligne={compteNom || ''} qui={compteNom || ''} enLigne={r.enLigne ? r.enLigne.n : r.enLigne}/> : null}
+        {/* (23 déc., lot ebay-bases) « eBay à jour il y a 2 min » + Actualiser, puis les 3 étapes du départ tant qu'une reste. */}
+        <FraicheurEbay lecture={lectureDem}/>
+        <DemarrageEbay relie={relie} politiques={lirePolitiques ? politiques : null} onRelier={onRelier} lecture={lectureDem}/>
         {n > 0 ? (
           <ListeGroupee attrs={{ 'data-ebe-geste': 'envoyer' }}>
             {/* (11 déc., choix de Julien) « Imprimer le bordereau » : eBay fournit l'étiquette PRÉPAYÉE (l'acheteur a payé le
@@ -387,7 +394,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
         </ListeGroupee>
       </>
     );
-  }, [onPublier, ouvrirVente, montrerPartie, compteNom, ouvrir, load]);
+  }, [onPublier, ouvrirVente, montrerPartie, compteNom, ouvrir, load, lectureDem, relie, politiques, lirePolitiques, onRelier]);
   const espace = React.useMemo(() => ({ rubriques: null, mode, onCase: (k) => montrerPartie(k), reussir, conseil, accueil }), [mode, montrerPartie, reussir, conseil, accueil]);
   React.useEffect(() => { if (rub || publier) { try { window.scrollTo({ top: 0 }); } catch (_) {} } }, [rub && rub.cle, publier]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les bulles de CET écran (la première fois seulement), posées une fois l'écran dessiné (leurs cibles existent alors).
