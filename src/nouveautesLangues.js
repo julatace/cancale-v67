@@ -318,30 +318,6 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Nuovo articolo: guidato passo passo', 'Le tue foto compilano la scheda, controlli e pubblichi.'],
     de: ['Neuer Artikel: Schritt für Schritt', 'Deine Fotos füllen das Inserat, du prüfst, du veröffentlichst.'],
   },
-  'offres-mieux': {
-    en: ['Plans, clearer and livelier', 'Compare, questions, and one offer per screen.'],
-    es: ['Los planes, más claros y vivos', 'Comparar, preguntas y una sola oferta por pantalla.'],
-    it: ['Le offerte, più chiare e vive', 'Confronta, domande e una sola proposta per schermata.'],
-    de: ['Die Tarife, klarer und lebendiger', 'Vergleichen, Fragen und ein Angebot pro Bildschirm.'],
-  },
-  'offres-finales': {
-    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
-    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
-    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
-    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
-  },
-  'achats-cartes-retrait': {
-    en: ['Pickups: big photo, code, ring', 'Time left inside the ring, next to the code.'],
-    es: ['Recogidas: foto grande, código, anillo', 'El tiempo restante en el anillo, junto al código.'],
-    it: ['Ritiri: foto grande, codice, anello', 'Il tempo rimasto nell’anello, accanto al codice.'],
-    de: ['Abholung: großes Foto, Code, Ring', 'Die Restzeit im Ring, neben dem Code.'],
-  },
-  'kops-retour-a-faire': {
-    en: ['Kops: return to make, on the purchase', 'Deadline read, ring and return label.'],
-    es: ['Kops: devolución pendiente, en la compra', 'Fecha límite leída, anillo y etiqueta de devolución.'],
-    it: ['Kops: reso da fare, sull’acquisto', 'Scadenza letta, anello ed etichetta di reso.'],
-    de: ['Kops: Rücksendung fällig, beim Kauf', 'Frist gelesen, Ring und Rücksendeetikett.'],
-  },
   'messages-favoris': {
     en: ['Favourites in Messages, to tick', 'Send or schedule, unless they write first.'],
     es: ['Favoritos en Mensajes, para marcar', 'Envía o programa, salvo si escriben antes.'],
