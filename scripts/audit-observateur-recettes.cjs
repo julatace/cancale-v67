@@ -74,7 +74,10 @@ function fond(store = {}) {
     dit(/vintedPageFavori\(acc,`\/api\/v2\/transactions\/\$\{tx\}\/offers`,corpsOffreFavori\(op\.prix\)\)/.test(sansCom), 'l’offre aux favoris part avec `corpsOffreFavori`');
     dit(/vintedPageFavori\(acc,adresseMessagerieApi\(acc\.domain,`conversations\/\$\{uuid\}\/replies`\),corpsReplyFavori\(/.test(sansCom), 'le message aux favoris part avec `corpsReplyFavori`');
     dit(/const corpsBV = corpsBrouillonRepub\(built\.item, longues, temp\)/.test(sansCom) && /vintedPageRepub\(acc, `\/api\/v2\/item_upload\/drafts\/\$\{draftId\}\/completion`, corpsCompletion\(/.test(sansCom), 'brouillon et mise en ligne partent avec `corpsBrouillonRepub` / `corpsCompletion`');
-    const parts = [...sansCom.matchAll(/fd\.append\('(photo\[[a-z_]+\])'/g)].map((m) => m[1]);
+    // (23 déc., 5.784) la photo d'un MESSAGE (`vintedPagePhotoMsg`) pose les mêmes parties : la recette jugée ici est celle de la
+    // publication, donc les parties posées DANS `vintedPageRepub` (sa porte), et elles seules.
+    const iR = sansCom.search(/async function vintedPageRepub\s*\(/), fR = iR < 0 ? -1 : sansCom.indexOf('\n}\n', iR);
+    const parts = iR < 0 ? [] : [...sansCom.slice(iR, fR).matchAll(/fd\.append\('(photo\[[a-z_]+\])'/g)].map((m) => m[1]);
     const F = fond();
     const rec = F.ctx.recettesVrm();
     const photo = rec.find((r) => r.etape === 'photo');

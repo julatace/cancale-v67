@@ -34,7 +34,8 @@ const MUTATIONS = {
   // D : la porte d'attente arrête de nouveau AVANT la programmation ; le minuteur ne programme plus ; ni n'espace.
   porteAvant: ["    if (porte0 && !porteAttente) return 0;", "    if (porte0) return 0;"],
   porteAuGeste: ["      if (porteAttente) { noterDiag('offre_auto_porte_' + porteAttente.quoi); break; }", ""],
-  minuteur: ["if (u0) { await agentTick(u0); await programmerOffresSiTemps(u0); } return; }", "if (u0) await agentTick(u0); return; }"],
+  // (23 déc.) recalée sur le code d'aujourd'hui (les relances `raTick` passent au même minuteur) : la programmation retirée.
+  minuteur: ["if (u0) { await agentTick(u0); await raTick(u0); await programmerOffresSiTemps(u0); } return; }", "if (u0) { await agentTick(u0); await raTick(u0); } return; }"],
   minuteurEspace: ["  if (prochain > t && prochain - t < 10 * 60000) return 0;", ""],
   // E : la contre-offre incertaine rend de nouveau son palier.
   incertain: ["        if (rc && rc.incertain) {\n          noterDiag('offre_auto_contre_incertain');", "        if (false) {\n          noterDiag('offre_auto_contre_incertain');"],

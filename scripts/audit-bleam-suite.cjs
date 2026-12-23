@@ -24,7 +24,8 @@ const BG0 = cheminSource();
 const MUTATIONS = {
   litige: ["      if (litige) { e[d] = 'litige'; continue; }                      // litige ⇒ RIEN, jamais\n", ''],
   passe: ["      if (premier) { e[d] = 'avant'; continue; }                     // le passé : noté, jamais envoyé\n", ''],
-  deuxFois: ["  if (!(await marquer(t))) return { saute: 'stockage' };\n  const r = a.sorte === 'stock'", "  const r = a.sorte === 'stock'"],
+  // (23 déc.) recalée sur le code d'aujourd'hui (la ligne porte la relance « à retirer » depuis 5.6xx) : le marquage AVANT le geste retiré.
+  deuxFois: ["  if (!(await marquer(t))) { if (a.sorte === 'relais') await relanceRetirer(uid, a.tx, 'relais', t); if (regMotif) await relanceRetirer(uid, a.tx, regMotif, t); return { saute: 'stockage' }; }\n  const r = a.sorte === 'stock'", "  const r = a.sorte === 'stock'"],
   delaiRelais: ["      if (attend) continue;                                          // pas encore l'heure : rien noté, il viendra\n", ''],
   eteint: ["  if (!allume) return { saute: 'eteint' };", "  if (false) return { saute: 'eteint' };"],
   appris: ["  if (!appris) { noterDiag('bleam_eval_pas_appris'); return { ok: false, code: 'pas-appris' }; }", "  const appris0 = appris || { methode: 'POST', chemin: '/api/v2/feedbacks', enveloppe: '', note: 'rating', texte: 'feedback', tx: 'transaction_id' };\n  { const appris = appris0;"],
@@ -97,7 +98,8 @@ const avancer = async (f, tx, champ, depuis) => { const m = (await f.ctx.chrome.
     const e0 = await tick(f0); await tick(f0);
     const memo0 = (await f0.ctx.chrome.storage.local.get('vrmBleamMemo')).vrmBleamMemo;
     dit(ecrits(f0).length === 0 && f0.j.vinted.length === 0 && e0 && e0.saute === 'eteint' && !memo0, 'après-vente ÉTEINT par défaut ⇒ aucune requête Vinted, rien lu ni noté', JSON.stringify([e0, memo0]));
-    const f = monde({ ventes: [vente(501)], main: { vinted_bleam: bleam(msgOn) } });
+    // (23 déc.) la vente d'AVANT est PROUVÉE (détail de transaction lu) : seul « le passé est noté » la protège (mutation « passe »).
+    const f = monde({ ventes: [vente(501)], txn: { 501: txnRow({ status: '200', status_title: 'Le paiement a été validé' }) }, main: { vinted_bleam: bleam(msgOn) } });
     await tick(f);
     dit(replies(f).length === 0, '1er passage : la vente d’AVANT est notée, aucun message aux acheteurs du passé', JSON.stringify(replies(f)));
     // (25 nov., 5.450) « vendue » se PROUVE (§5, `lireVentesProuvees`) : une vente de la liste sans détail de transaction

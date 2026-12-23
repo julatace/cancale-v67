@@ -754,6 +754,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const autres = g.annonces.filter((x) => String(x.id) !== String(a.id));
     const cible = autres.find((x) => String(x.compte) === String(a.compte)) || autres[0];
     if (!cible) return;
+    // (23 déc.) LA porte d'abord, comme chaque bouton d'action : extension pas connectée à CE compte ⇒ rien ne part, la raison courte dite.
+    const j = agirMaintenant('vinted', String(cible.compte || ''), 'supprimer', 'panneau');
+    if (!j.ok) { toast(texteCourt(j) || tr('agir.raison.lecture'), 'err'); return; }
     const ok = ouvrirPanneau({ site: 'vinted', compte: String(cible.compte || ''), page: 'annonces', ids: [String(cible.id)], action: 'supprimer' });
     if (ok) toast(tr('qual.df.panneau'));   // refusé (porte, extension en retard) : `ouvrirPanneau` l'a déjà dit
   };

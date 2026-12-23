@@ -69,6 +69,9 @@ function monter({ connecte = '111', comptes = null, coffre = true, modele = true
   if (cdn) lignes.vinted_item_details['9101'] = { ...(lignes.vinted_item_details['9101'] || {}), photos: PHOTOS_D };
   if (extra) Object.assign(lignes, extra);
   let n = 500;
+  // (23 déc., 5.786 `enverif`) après SA mise en ligne (completion acceptée), Vinted lit l'annonce comme publiée : `is_draft: false`
+  //    (la vraie forme de item_upload/items/{id}) — c'est ce que la relecture par identifiant attend pour dire « En ligne ».
+  const misesEnLigne = new Set();
   const fond = faireFond({ src, lignes, connecte, comptes, retardLecture: retardLecture || (() => 0), ecritureKO: (id) => coffreEcritureKO && /^coffre_/.test(id), cdn: cdn || (() => ({ status: 200 })),
     vinted: (e) => {
       if (e.methode === 'GET' && /\/api\/v2\/item_upload\/colors$/.test(e.chemin)) return couleursRep || { status: 404, body: {} };
@@ -78,11 +81,11 @@ function monter({ connecte = '111', comptes = null, coffre = true, modele = true
       // 9560 est encore en ligne (le cas qui vendrait deux fois).
       if (e.methode === 'GET' && /\/api\/v2\/item_upload\/items\/955\d$/.test(e.chemin)) return { status: 404, body: {} };
       // 29 oct. : la page « Modifier » de l'annonce (et du brouillon) se lit, comme le site.
-      if (e.methode === 'GET' && /\/api\/v2\/item_upload\/items\/\d+$/.test(e.chemin)) return { status: 200, body: { item: { id: Number(e.chemin.split('/').pop()) } } };
+      if (e.methode === 'GET' && /\/api\/v2\/item_upload\/items\/\d+$/.test(e.chemin)) { const idL = e.chemin.split('/').pop(); return { status: 200, body: { item: Object.assign({ id: Number(idL) }, misesEnLigne.has(idL) ? { is_draft: false } : {}) } }; }
       if (e.methode === 'POST' && /\/api\/v2\/photos$/.test(e.chemin)) return { status: photo, body: photoSansId ? { ok: true } : { id: ++n } };
       if (e.methode === 'POST' && /\/api\/v2\/item_upload\/items\/?$/.test(e.chemin)) return { status: creation, body: creationSansId ? { code: 0 } : { item: { id: 77001 } } };
       if (e.methode === 'POST' && /\/api\/v2\/item_upload\/drafts\/?$/.test(e.chemin)) return { status: typeof brouillon === 'function' ? brouillon() : brouillon, body: brouillonSansId ? { code: 0 } : { draft: { id: 88001 } } };
-      if (e.methode === 'POST' && /\/api\/v2\/item_upload\/drafts\/\d+\/completion$/.test(e.chemin)) return { status: typeof completion === 'function' ? completion() : completion, body: (typeof completionCorps === "function" ? completionCorps() : completionCorps) || { code: 0 } };
+      if (e.methode === 'POST' && /\/api\/v2\/item_upload\/drafts\/\d+\/completion$/.test(e.chemin)) { const stC = typeof completion === 'function' ? completion() : completion; if (stC >= 200 && stC < 300) misesEnLigne.add((/drafts\/(\d+)\/completion$/.exec(e.chemin) || [])[1]); return { status: stC, body: (typeof completionCorps === "function" ? completionCorps() : completionCorps) || { code: 0 } }; }
       if (e.methode === 'POST' && /\/api\/v2\/items\/9101\/delete$/.test(e.chemin)) return { status: suppression, body: {} };
       return { status: 404, body: {} };
     } });
@@ -321,6 +324,9 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
 
   // P — (28 oct. au soir, sa décision) « en ligne → brouillon » : l'annonce est
   // ENREGISTRÉE dans VRM, PUIS supprimée, PUIS le brouillon créé — jamais de mise en ligne.
+  // (23 déc., 5.786 `enverif`) « En ligne » seulement RELU : après la mise en ligne, UNE lecture de l'annonce par SON identifiant
+  //    (GET item_upload/items/{id}), rien d'autre — jamais un second envoi.
+  const relueApres = (j) => { const g = gestes(j); const i = g.findIndex((v) => /completion$/.test(v.chemin)); return i >= 0 && g.length === i + 2 && g[i + 1].methode === 'GET' && /item_upload\/items\/\d+$/.test(g[i + 1].chemin); };
   const seqDe = (j) => gestes(j).map((v) => /photos$/.test(v.chemin) ? 'P' : /completion$/.test(v.chemin) ? 'M' : /drafts\/?$/.test(v.chemin) ? 'B' : /item_upload\/items/.test(v.chemin) ? 'C' : /delete$/.test(v.chemin) ? 'S' : '?').join('');
   { const { f, r } = await run({ versBrouillon: true });
     const seq = seqDe(f.j);
@@ -355,7 +361,7 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
   };
   { const { f, r } = await pubB();
     let c = {}; try { c = JSON.parse(completions(f.j)[0].corps); } catch (_) {}
-    dit(gestes(f.j).length === 2 && gestes(f.j)[0].methode === 'GET' && /item_upload\/items\/10432342904$/.test(gestes(f.j)[0].chemin) && r.etape === 'fait' && c.draft && c.draft.id === 10432342904 && c.push_up === false && completions(f.j)[0].origine === 'page' && /drafts\/10432342904\/completion$/.test(completions(f.j)[0].chemin), "brouillon complet de son dressing : la page du brouillon lue (comme Vintex), puis UNE mise en ligne, avec SON corps tel quel", `n=${f.j.vinted.length} etape=${r.etape} ${r.raison || r.erreur || ''}`);
+    dit(gestes(f.j).length === 3 && relueApres(f.j) && gestes(f.j)[0].methode === 'GET' && /item_upload\/items\/10432342904$/.test(gestes(f.j)[0].chemin) && r.etape === 'fait' && c.draft && c.draft.id === 10432342904 && c.push_up === false && completions(f.j)[0].origine === 'page' && /drafts\/10432342904\/completion$/.test(completions(f.j)[0].chemin), "brouillon complet de son dressing : la page du brouillon lue (comme Vintex), puis UNE mise en ligne, avec SON corps tel quel", `n=${f.j.vinted.length} etape=${r.etape} ${r.raison || r.erreur || ''}`);
     dit(f.lignes.vinted_brouillon_10432342904.etat === 'publie' && f.lignes.vrm_vinted_modele && f.lignes.vrm_vinted_modele['10432342904'], "noté « publié », et sa recette gardée pour une prochaine republication"); }
   { const { f, r } = await pubB({ corps: CORPS_B({ price: 0 }) });
     dit(zero(f.j) && r.code === 'incomplet' && /prix/.test(r.raison || ''), "brouillon sans prix : refusé, aucune requête, il est nommé ce qui manque", `n=${f.j.vinted.length} ${r.raison || ''}`); }
@@ -652,7 +658,7 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
     await f.ctx.recreerVinted({ cmd: 'recreerVinted', uid: '111', id: '9101', prix: 54, titre: 'Nike', viaBrouillon: true, confirme: true });
     dit(vb(f).etat === 'a-publier' && vb(f).draftId === '88001', "mise en ligne refusée : « à mettre en ligne », le brouillon rangé est noté", JSON.stringify({ e: vb(f).etat, d: vb(f).draftId }));
     st = 200; const n0 = f.j.vinted.length; const r = await refaire(f);
-    dit(seqDe({ vinted: f.j.vinted.slice(n0) }) === 'CM' && r.etape === 'fait' && vb(f).etat === 'fait', "Refaire : le brouillon EXISTANT est mis en ligne — aucune photo, aucun second brouillon", `seq=${seqDe({ vinted: f.j.vinted.slice(n0) })} ${r.raison || r.erreur || ''}`); }
+    dit(seqDe({ vinted: f.j.vinted.slice(n0) }) === 'CMC' && relueApres({ vinted: f.j.vinted.slice(n0) }) && r.etape === 'fait' && vb(f).etat === 'fait', "Refaire : le brouillon EXISTANT est mis en ligne — aucune photo, aucun second brouillon", `seq=${seqDe({ vinted: f.j.vinted.slice(n0) })} ${r.raison || r.erreur || ''}`); }
   // (28 oct., N°72) Le brouillon rangé n'est PLUS sur Vinted (une lecture complète
   //  de son dressing, faite après, ne le montre pas) : Refaire en crée un neuf.
   for (const garde of [false, true]) {
@@ -662,7 +668,7 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
     f.lignes.harvest_111_listings = { capturedAt: new Date(Date.now() + 1000).toISOString(), payload: { items, pagination: { total_entries: items.length } } };
     st = 200; const n0 = f.j.vinted.length; const r = await refaire(f);
     const seq = seqDe({ vinted: f.j.vinted.slice(n0) });
-    if (garde) dit(seq === 'CM' && r.etape === 'fait', "brouillon encore dans son dressing : Refaire met CE brouillon en ligne (aucun second)", `seq=${seq} ${r.raison || r.erreur || ''}`);
+    if (garde) dit(seq === 'CMC' && relueApres({ vinted: f.j.vinted.slice(n0) }) && r.etape === 'fait', "brouillon encore dans son dressing : Refaire met CE brouillon en ligne (aucun second)", `seq=${seq} ${r.raison || r.erreur || ''}`);
     else dit(seq === 'PPBCM' && r.etape === 'fait' && vb(f).etat === 'fait', "brouillon disparu de Vinted (dressing complet lu après) : Refaire en crée un NEUF depuis VRM, puis le met en ligne", `seq=${seq} ${r.raison || r.erreur || ''}`); }
   { for (const [etat, code, msg] of [['fait', 'deja', 'déjà fait'], ['mise-en-ligne-incertaine', 'incertaine', 'mise en ligne sans réponse claire'], ['enregistre', 'en-cours', 'passage commencé il y a moins de 10 min']]) {
       const f = monter({ src: process.env.BG_SRC || undefined, extra: { coffre_111_9101: { id: '9101', title: 'Nike', price: 60, photos: PHOTOS, versBrouillon: { corps: JSON.stringify({ draft: { title: 'Nike', price: '60', catalog_id: 1, description: 'x' } }), etat, at: nowISO(), uid: '111', publier: true, supprime: true } } } });

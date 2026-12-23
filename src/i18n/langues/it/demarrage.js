@@ -80,7 +80,7 @@ export default {
   "dm.pas.groupe": "Passo passo",
   "dm.pas.telecharger": "Tocca «Aggiungi l’estensione»: il file si scarica.",
   "dm.pas.dezipper": "Apri il file: dà una cartella VRM.",
-  "dm.pas.extensions": "In {nav}, apri chrome://extensions e attiva «Modalità sviluppatore».",
+  "dm.pas.extensions": "In {nav}, apri {page} e attiva «Modalità sviluppatore».",
   "dm.pas.charger": "Tocca «Carica estensione non pacchettizzata» e scegli la cartella VRM.",
   "dm.pas.fichier": "Tocca «File per Orion», poi «Installa».",
   "dm.pas.autoriser": "Consenti l’estensione su vinted.fr quando Orion lo chiede.",
