@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'achats-detail-net': {
+    en: ['Your purchases and sales, one by one', 'Totals and analyses: in Tout VRM.'],
+    es: ['Tus compras y ventas, una a una', 'Sumas y análisis: en Tout VRM.'],
+    it: ['Acquisti e vendite, uno per uno', 'Totali e analisi: in Tout VRM.'],
+    de: ['Deine Käufe und Verkäufe, einzeln', 'Summen und Analysen: in Tout VRM.'],
+  },
   'sites-arrive-bientot': {
     en: ['Leboncoin and Vestiaire: coming soon', 'Their button stays in the Menu, marked “Coming soon”.'],
     es: ['Leboncoin y Vestiaire: llegan pronto', 'Su botón sigue en el Menú, marcado «Llega pronto».'],

@@ -16,6 +16,11 @@ poserToucherJuste();
 // erreur que le navigateur, sans requête refusée ni plantage noté (src/lisibleParLaPage.js `poserGardeConnexion`).
 import { poserGardeConnexion } from './lisibleParLaPage.js';
 poserGardeConnexion();
+// (23 déc., « Voir comme ») Le propriétaire regarde VRM comme un client : la vue part dans l'en-tête de nos appels /api/
+// (src/abonnement/voirComme.js), le serveur décide (api/_lib/voir-comme.js).
+import { installerVoirComme } from './abonnement/voirComme.js';
+installerVoirComme();
+import { BandeVoirComme } from './abonnement/VoirComme.jsx';
 import { poserFormatsRapides } from './formatsRapides.js';
 poserFormatsRapides();
 // (20 nov., bugs-terrain) Les comparaisons de textes avec langue/options par un comparateur gardé (src/comparaisonsRapides.js).
@@ -383,6 +388,7 @@ function Racine() {
   }
   return <>
     <BandeauCodePartenaire />
+    <BandeVoirComme />
     <React.Suspense fallback={<FondApp />}><App /></React.Suspense>
     <PorteInstallation>{(p) => <>{p.maj ? <PiluleMiseAJour /> : null}{p.aide ? <AideInstallation actif={aUneSession()} /> : null}{p.installee ? <PushInstallee actif={aUneSession()} /> : null}</>}</PorteInstallation>
   </>;

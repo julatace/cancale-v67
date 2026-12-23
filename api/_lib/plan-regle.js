@@ -134,7 +134,13 @@ export const PLATEFORMES_GRATUIT = Object.freeze(['vinted']);
 // (19 déc., coordinateur) LA PLATEFORME D'UNE SOURCE DE LECTURE. Kops, V-Tools, « l'outil » de ses comptes
 // d'achat ne lisent que des comptes VINTED : ils sont rangés sous Vinted, jamais une plateforme à part (un
 // Solo « Vinted » a tous ses comptes Vinted, y compris ceux vus par Kops ou V-Tools). Inconnu ⇒ `null`.
-const SOURCES_VINTED = Object.freeze(['vinted', 'kops', 'vtools', 'v-tools', 'outil']);
+// (23 déc.) Les sources « bots d'achat » : des outils tiers qui lisent des comptes VINTED (Kops, V-Tools, Souk ; un bot
+// ajouté demain s'ajoute ICI). Les achats lus DIRECTEMENT sur Vinted ne sont pas des bots : ouverts à toutes les offres.
+export const BOTS_ACHAT = Object.freeze(['kops', 'vtools', 'souk']);
+export const NOMS_BOTS = Object.freeze({ kops: 'Kops', vtools: 'V-Tools', souk: 'Souk' });
+export const estBotAchat = (s) => { const k = String(s == null ? '' : s).trim().toLowerCase().replace(/^v-tools$/, 'vtools'); return BOTS_ACHAT.includes(k); };
+// (23 déc.) Chaque bot d'achat (`BOTS_ACHAT`, Souk compris) lit des comptes Vinted.
+const SOURCES_VINTED = Object.freeze(['vinted', ...BOTS_ACHAT, 'v-tools', 'outil']);
 export function plateformeDe(source) {
   const s = String(source == null ? '' : source).trim().toLowerCase();
   if (SOURCES_VINTED.includes(s)) return 'vinted';
@@ -346,6 +352,13 @@ export const OFFRE_MINIMALE = Object.freeze({
   numerosVrm: PLAN_EXTENSION,            // N° de rangement VRM
   filigrane: PLAN_EXTENSION,
   messagerieIaEbay: PLAN_PRO,      // l'IA dans la messagerie eBay
+  // (23 déc., Julien : « Kops, c'est dans l'option payante » ; « Kops, V-Tools, Souk… tous les bots ») LES BOTS D'ACHAT
+  // (`BOTS_ACHAT`) : l'offre qui les ouvre. Paramétrable ICI seulement (app, serveur et extension lisent cette ligne).
+  bots: PLAN_PRO,
+  // (23 déc., Julien, gratuit et 9,99 € : « tu peux voir le détail, mais pas la somme et les calculs qui vont avec » ; « ni
+  // les analyses ») LES SOMMES, CALCULS, STATISTIQUES ET ANALYSES : l'offre qui les ouvre. En dessous, un faux gabarit
+  // (src/abonnement/calculsOffre.js), jamais le vrai chiffre ; le détail (chaque vente, chaque achat) reste net.
+  calculs: PLAN_PRO,
   plusieursPlateformes: PLAN_ILLIMITE,   // Vinted ET eBay
   leboncoin: PLAN_ILLIMITE,        // quand ils ouvriront
   vestiaire: PLAN_ILLIMITE,
@@ -367,7 +380,8 @@ export function offreOuvre(plan, fonction) {
 const limitesDe = (plan) => LIMITES_OFFRES[plan] || (plan === PLAN_SOLO || plan == null ? LIMITES_OFFRES.illimite : LIMITES_OFFRES.pro);
 export function droitsDuPlan(plan) {
   const L = limitesDe(plan);
-  const commun = { comptesVinted: L.comptesVinted, kops: plan === PLAN_SOLO ? false : L.kops, crm: L.crm, numerosVrm: L.numerosVrm, achatsRelies: L.achatsRelies, filigrane: L.filigrane };
+  // (23 déc.) Kops et les autres bots : `OFFRE_MINIMALE.bots` (un ancien `solo` : non, comme avant).
+  const commun = { comptesVinted: L.comptesVinted, kops: plan === PLAN_SOLO ? false : offreOuvre(plan, 'bots'), calculs: offreOuvre(plan, 'calculs'), crm: L.crm, numerosVrm: L.numerosVrm, achatsRelies: L.achatsRelies, filigrane: L.filigrane };
   if (plan === PLAN_GRATUIT) return Object.freeze({ ...commun, app: L.app, compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT, ia: false, historique: false, captureFond: false, totaux: false, effacementInactif: true });
   const tout = offreOuvre(plan, 'compta');
   const unePf = PLANS_UNE_PLATEFORME.includes(plan);
@@ -397,6 +411,22 @@ export function decisionCompte(plan, rang) {
 // ⚠️ La porte de l'offre ne suffit pas pour l'IA EN LIGNE : elle reste fermée aux clients tant que le banc n'a pas dit
 // « PRÊT » (api/_lib/ia-en-ligne.js `iaOuverteDe`, Administration → « Tester l'IA »).
 export const PLAN_PROPRIETAIRE = 'proprietaire';
+// (23 déc.) Les offres cibles, lues dans la table (changer d'avis = UNE ligne de `OFFRE_MINIMALE`).
+export const OFFRE_CIBLE_BOTS = OFFRE_MINIMALE.bots;
+export const OFFRE_CIBLE_CALCULS = OFFRE_MINIMALE.calculs;
+// Les offres SANS sommes ni calculs (aujourd'hui : gratuit et 9,99 €), dérivées de la table.
+export const OFFRES_SANS_CALCULS = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'calculs')));
+export const calculsOuverts = (plan) => plan === PLAN_PROPRIETAIRE || offreOuvre(plan, 'calculs');
+// (23 déc.) Les champs de SOMMES de la réponse du widget (api/widget.js) : `null` hors offre — jamais le vrai chiffre dans
+// la réponse. Les colis (à envoyer, à retirer) restent : c'est du détail, pas un calcul d'argent.
+export const CHAMPS_CALCULS_WIDGET = Object.freeze(['moneyMonth', 'salesMonth', 'moneyAuMoins', 'moneyNonComptees', 'received', 'receivedAuMoins', 'receivedManque', 'receivedADater', 'pending']);
+export function masquerCalculs(corps, plan) {
+  if (!corps || typeof corps !== 'object' || plan == null || calculsOuverts(plan)) return corps;
+  const c = { ...corps };
+  for (const k of CHAMPS_CALCULS_WIDGET) if (k in c) c[k] = null;
+  c.calculs = { ferme: true, offre: OFFRE_CIBLE_CALCULS };
+  return c;
+}
 export const PLANS_SANS_IA = Object.freeze(Object.keys(RANG_OFFRE).filter((p) => !offreOuvre(p, 'ia')));
 export const iaPermise = (plan) => plan === PLAN_PROPRIETAIRE || (typeof plan === 'string' && RANG_OFFRE[plan] != null && offreOuvre(plan, 'ia'));
 // Le plan qui décide de l'IA, depuis la RÉPONSE DU SERVEUR (`/api/compte` : `plan`, `planRaison`, `proprietaire`) — jamais

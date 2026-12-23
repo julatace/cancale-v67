@@ -50,6 +50,8 @@ export const NOUVEAUTES = Object.freeze([
   // (23 déc., Julien : « Oui, 1 à 3 mois » ; « Oui » au prix gelé) La pause, proposée en résiliant ; le prix gelé dit et tenu.
   { id: 'pause-abonnement', date: '2026-12-23', titre: 'Une pause d’abonnement, de 1 à 3 mois', phrase: 'En résiliant : rien prélevé, reprise au même prix.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».
+  // (23 déc., achats-sans-kops) Gratuit et 9,99 € : achats et ventes un par un, nets ; sommes et analyses dans Tout VRM ; bots d'achat vers l'offre.
+  { id: 'achats-detail-net', date: '2026-12-23', titre: 'Tes achats et ventes, un par un', phrase: 'Les sommes et analyses : dans Tout VRM.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'retraits-ou-aller', date: '2026-12-23', titre: 'À retirer : où aller, le QR', phrase: 'Itinéraire, suivi, « Afficher le QR », date estimée.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-lieu]' },
   // (23 déc., ext-gestes, ext. 5.778) Julien : « Les 8 » — tout mettre en pause en un toucher, annuler un geste 10 min, programmer
   // ses republications jusqu'à 30 jours (plusieurs créneaux), le plafond d'actions dit avant une action groupée.

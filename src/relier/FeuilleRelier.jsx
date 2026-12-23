@@ -9,6 +9,8 @@
 // gardent LEUR question, posée par l'écriture de l'app (achat relié ailleurs : le détacher ; lot : le prix de CET article).
 // Rien n'est relié par ressemblance (§5) : seul `onRelier(el)` relie, appelé par SON toucher sur la rangée de CET élément.
 // Ce qu'on montre et dans quel ordre : src/relier/feuilleRelier.js (pur). Banc : scripts/bancs/relier-simple.cjs.
+import { ouvrirOffres } from '../abonnement/ouvrirOffres.js';   // (23 déc.) la note Kops ouvre l'offre
+import { OFFRE_CIBLE_BOTS } from '../abonnement/calculsOffre.js';
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { sectionsRelier } from './feuilleRelier.js';
@@ -141,7 +143,10 @@ export default function FeuilleRelier({ titre, cible, elements, certains = [], p
         </div>
       ) : null}
       {/* (21 déc., lot vente-achat-kops) Ce que la liste ne montre pas, et pourquoi (achats Kops hors offre, offre pas lue). */}
-      {note && note.texte ? <div className="n-fr-note n-fr-note-tete" data-fr-note={note.cle || ''}>{note.texte}</div> : null}
+      {/* (23 déc., Julien : « si on appuie sur Kops, ça renvoie vers le forfait ») Hors offre, la note OUVRE l'offre qui inclut les bots. */}
+      {note && note.texte ? (note.cle === 'kops-offre'
+        ? <div className="n-fr-note n-fr-note-tete" data-fr-note={note.cle}><button type="button" className="n-fr-lien" data-proposer-cible={OFFRE_CIBLE_BOTS} onClick={() => ouvrirOffres(OFFRE_CIBLE_BOTS)} style={{ minHeight: 44, textAlign: 'left' }}>{note.texte} ›</button></div>
+        : <div className="n-fr-note n-fr-note-tete" data-fr-note={note.cle || ''}>{note.texte}</div>) : null}
       {serie ? (
         <div className="n-fr-serie" data-la-serie={`${serie.i + 1}/${serie.n}`}>
           <span>{tr('rsf.serie', { i: String(serie.i + 1), n: String(serie.n) })}</span>
