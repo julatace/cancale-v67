@@ -1,6 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (23 déc., créer-une-annonce)
+import { LigneEnvoiEbay } from '../ebay/EnvoiHorsUE.jsx';   // (23 déc., ebay-innov) l'envoi à l'étranger expliqué
 import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
 import { achatHorsComptes, achatsRetenus, coutAchatRetenu, montantAchat } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
@@ -5392,26 +5393,8 @@ function ArticlesLotVente({ lot, devise = 'EUR', tx, onRelier }) {
 // douane), international en direct (hors UE : déclaration en douane à joindre),
 // ou pays illisible alors que le programme d'eBay est en jeu. Un envoi en
 // France ne dit rien (§7). Le nom du pays vient du navigateur (Intl).
-function nomPaysEbay(c) {
-  try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) || c; } catch (_) { return c; }
-}
-function LigneDestinationEbay({ d }) {
-  if (!d || d.programme === 'authentification') return null;
-  let txt = null, cle = '';
-  if (d.programme === 'international') {
-    cle = 'programme';
-    txt = d.pays
-      ? `International — ${nomPaysEbay(d.pays)}, par la livraison internationale d'eBay. Poste à l'adresse indiquée sur l'étiquette d'eBay (un centre en France) : eBay s'occupe du transport à l'étranger et de la douane, l'acheteur a déjà payé les droits et taxes.`
-      : `Envoi par la livraison internationale d'eBay : poste à l'adresse indiquée sur l'étiquette d'eBay, eBay s'occupe de la suite et de la douane.`;
-  } else if (d.international === true) {
-    cle = d.douane ? 'douane' : 'ue';
-    txt = d.douane
-      ? `International — ${nomPaysEbay(d.pays)} (hors Union européenne) : joins une déclaration en douane (CN22, ou CN23 au-delà de 425\u00a0€) avec le contenu et la valeur. Les droits d'importation sont à la charge de l'acheteur.`
-      : `International — ${nomPaysEbay(d.pays)} (Union européenne) : pas de douane, l'étiquette d'eBay suffit.`;
-  }
-  if (!txt) return null;
-  return <div data-colis-ebay-dest={cle} data-pays={d.pays || ''} style={{fontSize:12,color:C.text,marginTop:4,lineHeight:1.45}}>{txt}</div>;
-}
+// (23 déc., ebay-innov chantier 12) La ligne d'avant (texte en dur, sans source) est remplacée par `LigneEnvoiEbay`
+// (src/ebay/EnvoiHorsUE.jsx) : une ligne courte + « Que faire ? » (étapes, papiers, numéro de taxe d'eBay, sources).
 // ⟦← App.jsx #222⟧
 const lienCommandeEbay = (orderId, ref) => lienCommandeMarche(marcheEbayDeRef(ref), orderId);
 // (28 nov., ebay-livraison) La page « expédier » de CETTE commande chez eBay (l'étiquette prépayée par l'acheteur s'y imprime).
@@ -34142,7 +34125,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     return <CarteColisSite ident={e.key} site="ebay" photo={x.ordre ? photoCommande(x.ordre) : null} titre={x.titre || `Commande ${x.orderId}`} num={num}
                       sous={`eBay · ${urgTxt}${plusieurs ? ` · ${x.pseudo || x.compte}` : ''}`} sousAmbre={dl != null && dl <= 1} transporteur={e.tr} frise={friseColisFusion({}, { geste: dl != null && dl <= 1 })}
                       attrs={{ 'data-colis-ebay-cmd': x.orderId, 'data-numero': num, 'data-jours': dl == null ? '' : String(dl), 'data-compte': x.compte }}
-                      detail={<><LigneDestinationEbay d={x.destination}/>{x.authentification ? <div data-colis-ebay-auth="" style={{fontSize:12,color:C.text,marginTop:4,lineHeight:1.45}}>Part vers l'authentificateur d'eBay, pas chez l'acheteur.</div> : null}</>}
+                      detail={<><LigneEnvoiEbay d={x.destination} envoi={x.envoi} commande={x.ordre || null}/>{x.authentification ? <div data-colis-ebay-auth="" style={{fontSize:12,color:C.text,marginTop:4,lineHeight:1.45}}>Part vers l'authentificateur d'eBay, pas chez l'acheteur.</div> : null}</>}
                       primaire={<a data-lien-etiquette-ebay="" href={lienCommandeEbay(x.orderId, x.compte)} target="_blank" rel="noreferrer" className="vrm-colis-primaire" title={tr('td.etiquetteSePrendEbay')} style={primaireBleu}><Icon name="printer" size={16}/><span className="vrm-lib-long">Étiquette sur eBay</span><span className="vrm-lib-court">Étiquette</span></a>}
                       gestes={<button type="button" data-gerer-ebay={x.orderId} className="vrm-colis-sec" onClick={()=>{ DEMANDE_EBAY_CIBLE.compte = x.compte; DEMANDE_EBAY_CIBLE.id = x.orderId; DEMANDE_EBAY_CIBLE.at = Date.now(); onNav && onNav('ebay_ventes'); }}
                         style={{...sec,border:`1px solid ${C.border}`,background:'transparent',color:C.text}}>Suivi et message à l'acheteur</button>}/>;

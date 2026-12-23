@@ -1,7 +1,7 @@
 // de · eBay : vendre en Europe, soldes, authenticité garantie (9 déc., src/ebay/VendreEurope.jsx, SoldesEbay.jsx, AuthenticiteEbay.jsx).
 export default {
   "ebayEurope.titre": "In Europa verkaufen",
-  "ebayEurope.sous": "eBay.de, .it, .es · gleicher Preis in Euro",
+  "ebayEurope.sous": "eBay.de, .it, .es, .co.uk · dein Preis pro Land",
   "ebayEurope.aucune": "Kein Euro-Angebot mit Nummer.",
   "ebayEurope.passu": "Angebote nicht gelesen.",
   "ebayEurope.lecture": "Lese bei eBay…",
@@ -31,7 +31,7 @@ export default {
   "ebayEurope.fraisPasSu": "eBay hat die Gebühr nicht genannt",
   "ebayEurope.publier": "Veröffentlichen",
   "ebayEurope.conf.titre": "Auf {site} zu {prix} veröffentlichen?",
-  "ebayEurope.conf.desc": "Gleicher Preis wie in Frankreich, in Euro. Den Versand zahlt der Käufer (Versand über eBay). Ein Verkauf auf einer Seite beendet die anderen.",
+  "ebayEurope.conf.desc": "Dein Preis für dieses Land. Der Käufer zahlt den Versand (eBay-Versand). Ein Verkauf auf einer Seite beendet die anderen.",
   "ebayEurope.conf.ok": "Veröffentlichen",
   "ebayEurope.annuler": "Abbrechen",
   "ebayEurope.publiee": "Online auf {site}.",
@@ -41,7 +41,7 @@ export default {
   "ebayEurope.err.aspects": "eBay verlangt ein Artikelmerkmal: bitte ergänzen.",
   "ebayEurope.err.titre-long": "Titel zu lang (max. 80 Zeichen).",
   "ebayEurope.err.autre": "eBay hat abgelehnt: nichts ist online.",
-  "ebayEurope.pourquoi": "Eine Kopie pro Seite, gleiche SKU VRM-{n°}. Dein Browser übersetzt Titel und Beschreibung, ohne KI oder Schlüssel. Ein belegter Verkauf auf einer Seite beendet die anderen Kopien. Keine Pfund oder Dollar: nichts wird umgerechnet.",
+  "ebayEurope.pourquoi": "Eine Kopie pro Seite, gleiche SKU VRM-{n°}. Titel und Beschreibung übersetzt dein Browser, ohne Schlüssel. Ein belegter Verkauf auf einer Seite beendet die anderen Kopien. eBay.co.uk: dein Preis in Pfund, nie umgerechnet; keine Dollar.",
   "ebaySoldes.titre": "eBay-Sale",
   "ebaySoldes.sous": "Streichpreis, nie unter deiner Untergrenze",
   "ebaySoldes.remise": "Rabatt",

@@ -1,6 +1,7 @@
 // ── src/ebay/VendreEurope.jsx — « Vendre en Europe » (9 déc., Julien : « fais des trucs de ouf pour eBay ») ─────────
-// Une annonce eBay.fr EN EUROS, aussi sur eBay.de, .it, .es — zone euro SEULEMENT (GBP/USD jamais proposés ni convertis,
-// la règle : src/ebay/europe.js `siteEurope`). Même prix en euros, port payé par l'acheteur (livraison gérée par eBay :
+// Une annonce eBay.fr EN EUROS, aussi sur eBay.de, .it, .es et (23 déc.) eBay.co.uk — la règle : src/ebay/europe.js
+// `siteEurope`. Prix PAR PAYS (src/ebay/europePrix.js) : SA règle en euros, SON prix en livres saisi, jamais converti ;
+// dollars jamais proposés. Port payé par l'acheteur (livraison gérée par eBay :
 // la politique d'expédition DU site, jamais « livraison gratuite », jamais d'étiquette achetée — CLAUDE.md §2.8).
 // Titre et description traduits SUR L'APPAREIL par le traducteur intégré du navigateur (API Translator, aucune clé,
 // aucune IA serveur — §2.9 du 28 nov.) ; sans lui, la phrase le dit et il traduit à la main. Il RELIT tout.

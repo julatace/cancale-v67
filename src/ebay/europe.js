@@ -3,9 +3,9 @@
 // ET par la route (api/_lib/ebay-europe.js). Julien : « fais des trucs de ouf pour eBay ».
 //
 // Une annonce eBay.fr de SON compte peut AUSSI partir sur eBay.de, eBay.it, eBay.es :
-//   · la ZONE EURO SEULEMENT (CLAUDE.md §3 « International ») — eBay.co.uk (GBP) et eBay.com (USD) sont REFUSÉS : l'argent
-//     reste en euros, rien n'est jamais converti ;
-//   · le MÊME prix en euros que l'annonce d'origine, relu chez eBay au moment de publier (jamais un prix du navigateur) ;
+//   · ⚠️ (23 déc., ebay-innov) la zone euro ET eBay.co.uk : un prix en LIVRES saisi par lui, jamais converti ; eBay.com
+//     (USD) reste refusé ; la compta garde sa règle (une vente dans une autre devise est écartée et dite) ;
+//   · le prix d'origine en euros relu chez eBay, puis SA règle par pays (src/ebay/europePrix.js), recalculée au serveur ;
 //   · le titre et la description TRADUITS SANS CLÉ (§2.9, 28 nov.) : le traducteur intégré du navigateur
 //     (src/ebay/traduireAnnonce.js), sinon l'écran dit que ce n'est pas possible ici — puis RELUS par lui ;
 //   · le port PAYÉ PAR L'ACHETEUR (§2.8) : la politique d'expédition du site doit le faire payer ; une politique qui
