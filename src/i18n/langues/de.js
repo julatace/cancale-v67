@@ -749,6 +749,7 @@ export default {
   "exemple.bandeau.creer": "Mein Konto erstellen",
   "exemple.bandeau.connexion": "Ich habe schon ein Konto · Anmelden",
   "exemple.bandeau.connexionCourt": "Anmelden",
+  "carteTel.pasSur": "Noch nicht auf {site}",
   "exemple.bandeau.vraies": "Zu meinen echten Daten",
   "exemple.cadre": "Beispiel · erfundene Daten",
   "exemple.mot": "Beispiel",

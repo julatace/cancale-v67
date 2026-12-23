@@ -1,0 +1,79 @@
+/* ── src/natif/carte-article-tel.css — LA CARTE D'ARTICLE AU TÉLÉPHONE (23 déc. 2026, design-partout) ─────────────────────────
+   Julien, 23 déc. : « revois la refonte des annonces, je les trouve pas très belles sur iPhone ; sur ordinateur c'est parfait ».
+   L'ordinateur ne bouge PAS : tout est sous @media (max-width: 1023px) et sous [data-carte-tel], posé par Annonces.jsx.
+   Deux formes, sur la MÊME rangée (RangeeArticle v4, src/natif/ecrans/AnnoncesCartes.jsx) — rien n'est retiré du DOM :
+   · « rangee » : la liste dense (≥ 6 articles par écran) — photo 68, titre sur 2 lignes, prix d'affiche à droite, ♡ dessous,
+     ligne d'infos = plaque N° · pastilles de site · âge ; filet indenté au bord du texte (Réglages d'iOS, Airbnb « Trips ») ;
+   · « grille » : deux colonnes, la photo carrée en vedette (l'app Vinted, Depop), plaque N° et sites posés SUR la photo,
+     prix d'affiche puis le titre sur une ligne.
+   Les pastilles de site : PLEINE (encre, la marque en creux) = l'article est en ligne sur ce site ; CREUSE (filet) = un site
+   du vendeur où il ne l'est pas encore. Monochromes (marque-site.css) ; aucune couleur d'accent, aucun orange. */
+@layer vrm-v3 {
+@media (max-width: 1023px) {
+  /* ═══ commun aux deux formes ═══ */
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-prix { font: 700 17px/22px var(--n-police) !important; letter-spacing: -.01em !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta .n-v3-n {
+    display: inline-flex !important; align-items: center !important; height: 20px !important; padding: 0 6px !important; border-radius: 6px !important;
+    font: 700 12px/20px ui-monospace, SFMono-Regular, Menlo, monospace !important; letter-spacing: .02em !important;
+    color: var(--n-v3-encre) !important; background: var(--n-v3-surface-2, var(--n-carte-2)) !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
+  /* pastille de site PLEINE (en ligne là-bas) */
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta .n-logo-site {
+    width: 22px !important; height: 22px !important; min-width: 22px !important; border-radius: 50% !important; flex: none !important;
+    background: var(--n-v3-encre) !important; color: var(--n-v3-surface) !important; box-shadow: none !important; padding: 0 !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta .n-logo-site svg { width: 11px !important; height: 11px !important; }
+  /* pastille CREUSE (un site du vendeur où l'article n'est pas) */
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta .n-ar-site-creux {
+    display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 22px !important; height: 22px !important; flex: none !important;
+    border-radius: 50% !important; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--n-v3-encre) 28%, transparent) !important; color: color-mix(in srgb, var(--n-v3-encre) 45%, transparent) !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta .n-ar-site-creux .n-logo-site { width: 22px !important; height: 22px !important; background: none !important; color: inherit !important; }
+  /* pastille EN COURS (publication partie, pas encore relue en ligne) : filet pointillé — prête pour les espaces (data-site-pastille="{site}:encours") */
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta .n-ar-site-creux[data-site-pastille$=":encours"] { box-shadow: none !important; outline: 1.5px dashed color-mix(in srgb, var(--n-v3-encre) 55%, transparent) !important; outline-offset: -1.5px !important; color: var(--n-v3-encre) !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-v4-lieu { font: 500 13px/20px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-photo img { object-fit: cover !important; width: 100% !important; height: 100% !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-corps:active { transform: scale(.985) !important; transition: transform 90ms ease-out !important; }
+
+  /* ═══ forme « rangee » ═══ */
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="rangee"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar { height: 92px !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="rangee"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-corps {
+    height: 92px !important; padding-top: 0 !important; padding-bottom: 0 !important; grid-template-columns: 84px minmax(0, 1fr) auto !important; grid-template-rows: auto auto !important;
+    grid-template-areas: "photo titre prix" "photo meta fav" !important; row-gap: 8px !important; align-content: center !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="rangee"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-photo,
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="rangee"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-photo :is(.n-v4-vig, .n-vignette) {
+    width: 68px !important; height: 68px !important; min-width: 68px !important; border-radius: 16px !important; overflow: hidden !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="rangee"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-titre { font: 600 15px/20px var(--n-police) !important; max-height: 40px !important; letter-spacing: -.005em !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="rangee"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta { height: 22px !important; gap: 6px !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="rangee"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta .n-ar-v4-lieu { margin-left: 4px !important; }
+  /* le filet commence au bord du texte, pas sous la photo */
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="rangee"]:not([data-ad-v4-sel]) .n-v4a-liste .n-inv-case + .n-inv-case .n-ar::before { left: 84px !important; }
+
+  /* ═══ forme « grille » ═══ */
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste { background: transparent !important; box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-liste {
+    background: transparent !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-inv-case { min-width: 0 !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar { height: 100% !important; overflow: visible !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar::before { display: none !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-glisse { background: transparent !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-rapides { display: none !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-corps {
+    height: 100% !important; padding: 0 !important; grid-template-columns: minmax(0, 1fr) auto !important; grid-template-rows: auto auto auto !important;
+    grid-template-areas: "photo photo" "prix fav" "titre titre" !important; row-gap: 0 !important; align-content: start !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-photo,
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-photo :is(.n-v4-vig, .n-vignette) {
+    width: 100% !important; height: auto !important; min-width: 0 !important; aspect-ratio: 1 / 1 !important; border-radius: 18px !important; overflow: hidden !important; display: block !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta {
+    grid-area: photo !important; align-self: end !important; justify-self: stretch !important; z-index: 1 !important; height: auto !important;
+    margin: 0 !important; padding: 8px !important; gap: 5px !important; pointer-events: none !important; }
+  /* sur la photo : la plaque et les pastilles sur un voile clair, l'âge en haut à droite n'y va pas (il reste lisible dessous) */
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta .n-v3-n { background: color-mix(in srgb, var(--n-v3-surface) 88%, transparent) !important; backdrop-filter: blur(8px) !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta .n-ar-site-creux { background: color-mix(in srgb, var(--n-v3-surface) 80%, transparent) !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta .n-ar-v4-lieu {
+    margin-left: auto !important; padding: 0 7px !important; border-radius: 10px !important; font: 600 12px/20px var(--n-police) !important;
+    color: var(--n-v3-encre) !important; background: color-mix(in srgb, var(--n-v3-surface) 88%, transparent) !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-v4-droite .n-ar-prix { justify-self: start !important; margin: 10px 0 0 2px !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-v4-fav { margin: 10px 2px 0 0 !important; align-self: center !important; }
+  html:root:root:root:root:root body .vrm-main [data-ad-v4][data-carte-tel="grille"]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-titre {
+    -webkit-line-clamp: 1 !important; line-clamp: 1 !important; max-height: 20px !important; margin: 2px 2px 0 !important;
+    font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+}
+}

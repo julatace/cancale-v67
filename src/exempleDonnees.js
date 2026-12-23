@@ -22,6 +22,13 @@
 import { photoDeLaPaire, descriptionDeLaPaire } from './exemplePhotos.js';
 
 import { UID_EXEMPLE, EMAIL_EXEMPLE } from './exempleIdentite.js';
+// (23 déc., design-partout — coordinateur : « le mode exemple montre encore Leboncoin et Vestiaire ») L'exemple est ce que voit
+// un PROSPECT : il ne montre que les sites OUVERTS au public (api/_lib/plateformes-ouvertes.js, la seule règle) — un site
+// « Bientôt » n'y a ni compte, ni annonce, ni vente (sinon Mes comptes, Brancher VRM, « Où je vends ? » et Premiers pas le
+// présentaient comme disponible). Le jour où un site ouvre, ses lignes d'exemple reviennent seules.
+import { plateformesBientot } from '../api/_lib/plateformes-ouvertes.js';
+const PREFIXE_SITE = { leboncoin: 'lbc_', vestiaire: 'vc_', ebay: 'ebay_' };
+export const ligneDUnSiteFerme = (id, fermes = plateformesBientot({ proprietaire: false })) => fermes.some((s) => PREFIXE_SITE[s] && String(id).startsWith(PREFIXE_SITE[s]));
 export { UID_EXEMPLE, EMAIL_EXEMPLE };
 // Les marques qu'un banc cherche pour dire « ceci vient de l'exemple » : elles
 // ne doivent JAMAIS apparaître dans la vraie base ni dans le stockage réel.
@@ -108,7 +115,7 @@ export function jeuExemple(now = Date.now(), { catalogue = null, origine = '' } 
     { id: 'lbc_ventes', data: { ventes: { LBCEX1: { txId: 'LBCEX1', itemId: '3100000002', isSeller: true, account: 'lbcA', title: varie ? article(3).titre : titreVu(19, 41, 'New Balance 550 blanche taille 41'), price: 6500, images: photo(19) ? [photo(19).url] : [], deliveryMethod: 'mondial_relay', stepLabel: 'Colis à envoyer', stepStatus: 'validation', parcelColor: 'pending', parcelStatus: 'waiting', dateVente: iso(0.4), at: iso(0.4) } } } },
     { id: 'vc_ventes', data: { lectures: { 'a-expedier': { at: iso(0.02), complet: true }, ventes: { at: iso(0.02) } }, ventes: { VCEX1: { productId: '71000020', ref: '15', aExpedier: true, limite: new Date(now + 4 * 86400000).toISOString(), date: iso(0.6), titre: varie ? article(5).titre : titreVu(20, 42, 'Nike Air Max 90 blanche taille 42'), photo: photo(20) ? photo(20).url : null, etat: 'ACTION_NEEDED', montant: { valeur: 85, devise: 'EUR', cle: 'sellerEarning' }, transporteur: 'Chronopost', etiquette: false } } } },
     { id: 'vc_listings', data: { liens: {} } },
-  ].map((l) => ({ ...l, owner: UID_EXEMPLE, updated_at: iso(0), created_at: iso(30) }));
+  ].filter((l) => !ligneDUnSiteFerme(l.id)).map((l) => ({ ...l, owner: UID_EXEMPLE, updated_at: iso(0), created_at: iso(30) }));
   const comptes = [
     { id: 1, vinted_user_id: '111', login: 'vendeuse_a', domain: 'www.vinted.fr', owner: UID_EXEMPLE, updated_at: iso(0), created_at: iso(30) },
     { id: 2, vinted_user_id: '222', login: 'vendeuse_b', domain: 'www.vinted.fr', owner: UID_EXEMPLE, updated_at: iso(0), created_at: iso(20) },

@@ -749,6 +749,7 @@ export default {
   "exemple.bandeau.creer": "Crear mi cuenta",
   "exemple.bandeau.connexion": "Ya tengo una cuenta · Iniciar sesión",
   "exemple.bandeau.connexionCourt": "Iniciar sesión",
+  "carteTel.pasSur": "Aún no está en {site}",
   "exemple.bandeau.vraies": "Pasar a mis datos reales",
   "exemple.cadre": "Ejemplo · datos inventados",
   "exemple.mot": "ejemplo",
