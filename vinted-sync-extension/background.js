@@ -20575,21 +20575,35 @@ function seuilOffreLu(v) {
   const n = Number(t);
   return isFinite(n) && n > 0 ? n : null;
 }
+// (23 déc.) « Offre de X € reçue · pas de prix minimum » : UNE notification par offre (jamais redite), seulement quand
+//    l'article n'a ni prix mini ni règle générale — le seul cas où VRM ne peut rien faire seul.
+const SANS_MINI_DITES = 'vrmSansMiniDites';
+async function direSansPrixMini(o) {
+  try {
+    const oid = String(o && o.oid || ''); if (!oid) return;
+    const d = (await chrome.storage.local.get(SANS_MINI_DITES))[SANS_MINI_DITES] || {};
+    if (d[oid]) return;
+    d[oid] = Date.now(); const k = Object.keys(d); for (let i = 0; i < k.length - 500; i++) delete d[k[i]];
+    await chrome.storage.local.set({ [SANS_MINI_DITES]: d });
+    const l = langueFond(), p = Number(o.prix) > 0 ? eurosFond(Math.round(Number(o.prix) * 100), l) : '—';
+    noterDiag('offre_sans_prix_mini');
+    chrome.notifications.create('vrm-sansmini-' + oid.slice(-16), { type: 'basic', iconUrl: 'icon-128.png', title: tFond('sm_titre', { p }, l), message: tFond('sm_texte', null, l) }, () => { void chrome.runtime.lastError; });
+  } catch (_) {}
+}
 async function offreAutoReglages() {
-  const m = await lireMain(['vinted_offres_auto', 'vinted_annonce_numeros', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offres_garde', 'vinted_offres_paliers', 'vinted_buyprice_by_num', 'vinted_offre_accepte_msg']);
+  const m = await lireMain(['vinted_offres_auto', 'vinted_annonce_numeros', 'vinted_offre_refus_msg', 'vinted_offre_refus_variantes', 'vinted_offres_garde', 'vinted_offres_paliers', REGLE_PRIX_CLE, 'vinted_offre_accepte_msg']);
   if (m === null) return null;                         // « pas su » ⇒ on n'allume rien
   const actif = m.vinted_offres_auto === true;
   const nums = m.vinted_annonce_numeros || {};
-  const mins = {}, refuses = {}, achats = {}, numeros = {};
+  const mins = {}, refuses = {}, numeros = {};
+  // (23 déc., Julien) Sans prix mini, SA règle générale (`vrm_regle_prix`) ; l'achat + 10 % est RETIRÉ.
+  const regle = regleGeneralePct(m[REGLE_PRIX_CLE]) != null ? m[REGLE_PRIX_CLE] : null;
   for (const k in nums) {
     // 20 déc. : le N° de la fiche de CETTE annonce (par son identifiant), pour que le robot dise « N° 12 » — jamais deviné.
     if (nums[k] && nums[k].numero != null && String(nums[k].numero).trim()) numeros[String(k)] = String(nums[k].numero).trim().slice(0, 12);
     // (5.342, P4) « 45,5 » (clavier français) se lit 45,5 comme à l'écran — avant : NaN, mini ignoré sans un mot.
     const n = seuilOffreLu(nums[k] && nums[k].min); if (n != null) mins[String(k)] = n;
     const rf = seuilOffreLu(nums[k] && nums[k].refuse); if (rf != null) refuses[String(k)] = rf;   // seuil de refus posé par LUI
-    // 5.410.4 : l'achat de CETTE fiche (posé sur la fiche, sinon sous SON N°) — pour le plancher absolu achat + 10 %.
-    const f0 = nums[k] || {}; const ac = seuilOffreLu(f0.buyPrice != null && String(f0.buyPrice).trim() !== '' ? f0.buyPrice : (f0.numero != null && m.vinted_buyprice_by_num ? m.vinted_buyprice_by_num[cleNum(f0.numero)] : null));
-    if (ac != null) achats[String(k)] = ac;
   }
   // Le message de refus est SON texte (jamais inventé) ; vide ⇒ on refuse sans écrire.
   const msgRefus = String(m.vinted_offre_refus_msg || '').trim();
@@ -20604,7 +20618,7 @@ async function offreAutoReglages() {
   // 20 déc. : le message après une acceptation (prérempli de SES mots ; la même garde de mots que les autres messages automatiques).
   const accepte = accepteMsgReglage(m.vinted_offre_accepte_msg);
   if (accepte.texte && erreurMessageAutoExt(accepte.texte)) accepte.texte = '';
-  return { actif, mins, refuses, achats, numeros, msgRefus, refusVersions, garde, paliers, accepte };
+  return { actif, mins, refuses, regle, numeros, msgRefus, refusVersions, garde, paliers, accepte };
 }
 // ══ 5.409 (19 nov.) — LA NÉGOCIATION PAR PALIERS, sans IA (copie de src/negociationPaliers.js ; l'audit
 //    scripts/audit-negociation-paliers.cjs exige les mêmes réponses sur la même table de cas) ═══════════════════
@@ -20615,7 +20629,8 @@ async function offreAutoReglages() {
 // réserve, pause 429/403, captcha), une à la fois ; journal « contre_offre ». Éteinte par défaut.
 const PALIERS_DEFAUT_EXT = { paliers: [50, 80, 100] };
 // 5.410.4 : tranches, bonus de lot, pas d'arrondi (1 € / 0,50 €), « rester flexible », étape finale, plancher ABSOLU
-// (prix mini, sinon achat + 10 %) — copie de src/negociationPaliers.js (audit-negociation-paliers : mêmes réponses).
+// (prix mini, sinon SA règle générale — 23 déc. : l'achat + 10 % est RETIRÉ) — copie de src/negociationPaliers.js
+// (audit-negociation-paliers : mêmes réponses).
 function reglagesPaliersExt(v) {
   const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   const pcts = (Array.isArray(o.paliers) ? o.paliers : PALIERS_DEFAUT_EXT.paliers).map(Number).filter((x) => Number.isFinite(x) && x > 0 && x <= 100);
@@ -20633,14 +20648,15 @@ function reglagesPaliersExt(v) {
     msgAccepte: vers('msgAccepte'), msgContre: vers('msgContre'), msgFinale: vers('msgFinale'),
     delais: d && Number.isInteger(Number(d.min)) && Number.isInteger(Number(d.max)) && Number(d.min) >= 1 && Number(d.max) > Number(d.min) && Number(d.max) <= 240 ? { min: Number(d.min), max: Number(d.max) } : null };
 }
-function plancherAbsoluPalier(mini, achat) {
+function plancherAbsoluPalier(mini, regle, prix) {
   const m = Number(mini); if (Number.isFinite(m) && m > 0) return m;
-  const a = Number(achat); if (Number.isFinite(a) && a > 0) return Math.ceil(Math.round(a * 100) * 110 / 100) / 100;
-  return null;
+  const s = regle && typeof regle === 'object' ? sansPrixMini({ prixC: Math.round(Number(prix) * 100), regle }) : null;
+  return s ? s.c / 100 : null;
 }
 function plancherPalier(prix, mini, remiseMax, opts = {}) {
   const p = Number(prix); if (!(p > 0)) return null;
-  const abs = plancherAbsoluPalier(mini, opts.achat);
+  const abs = plancherAbsoluPalier(mini, opts.regle, p);
+  if (abs == null) return null;                                          // (23 déc.) ni prix mini ni règle générale : rien
   const lot = Number(opts.nArticles) > 1 && Number(opts.bonusLot) > 0 ? 1 + Number(opts.bonusLot) / 100 : 1;
   const tr = (Array.isArray(opts.tranches) ? opts.tranches : []).find((x) => p >= x.de && p <= x.a);
   let f;
@@ -20729,12 +20745,12 @@ function palierIntelligent({ prix, plancher, offre, tour, dernier, jours, favori
 // </nego-intelligente-regle>
 // (revue du 22 déc.) `dejaC` : les offres DÉJÀ faites à cette transaction (historique partagé en base + fil) — jamais un palier
 // aussi haut ou plus haut (une négociation ne repart jamais du palier 1 sur un autre Chrome).
-function palierContreOffre({ prix, mini, achat, nArticles, offre, joues = [], reglages, ctx = null, dejaC = [] }) {
+function palierContreOffre({ prix, mini, regle, nArticles, offre, joues = [], reglages, ctx = null, dejaC = [] }) {
   const R = reglagesPaliersExt(reglages);
   if (!R.actif) return null;
   const dc = (Array.isArray(dejaC) ? dejaC : []).filter((c) => Number(c) > 0), minDeja = dc.length ? Math.min(...dc) : Infinity;
   const sousDeja = (p) => Math.round(Number(p) * 100) < minDeja;
-  const f = plancherPalier(prix, mini, R.remiseMax, { achat, nArticles, tranches: R.tranches, bonusLot: R.bonusLot });
+  const f = plancherPalier(prix, mini, R.remiseMax, { regle, nArticles, tranches: R.tranches, bonusLot: R.bonusLot });
   if (f == null) return null;
   // 5.437 : SA descente intelligente (même plancher ; tours, demande, ancienneté, offre, note, arrondis naturels).
   if (R.intelligente) {
@@ -21216,8 +21232,18 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
     for (const o of offres) {
       if (faites >= OFFRES_MAX_PAR_VISITE) break;       // volume borné (accepts + refus confondus)
       if (st[o.oid]) continue;                          // déjà traitée : jamais deux fois
-      const min = o.item ? reg.mins[o.item] : null;
+      let min = o.item ? reg.mins[o.item] : null;
       const refuse = o.item ? reg.refuses[o.item] : null;
+      // (23 déc., Julien) Sans prix mini : SA règle générale (prix affiché × SON %) est le seuil ; ni l'un ni l'autre ⇒ rien
+      //    d'automatique sur cette offre, et VRM le DIT (une notification par offre : « pas de prix minimum »).
+      if (!(isFinite(min) && min > 0) && o.item) {
+        if (reg.regle) {
+          const dR = await donneesInfosPage(String(uid)).catch(() => null);
+          const itR = dR && dR.parId && dR.parId[String(o.item)];
+          const sR = itR ? sansPrixMini({ prixC: Math.round(Number(prixCarte(itR.price)) * 100), regle: reg.regle }) : null;
+          if (sR) min = sR.c / 100;
+        } else await direSansPrixMini(o);
+      }
       // La RÈGLE que le vendeur a posée sur SON annonce : ≥ mini ⇒ accepte ;
       // < seuil de refus ⇒ refuse. Entre les deux (ou aucune règle) ⇒ on ne
       // touche à rien, c'est à lui de négocier. L'acceptation est prioritaire.
@@ -21239,7 +21265,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         const ctxN = it ? { favoris: Number(it.favourite_count != null ? it.favourite_count : it.favourites_count), vues: Number(it.view_count), jours: Number(it.created_at_ts) > 0 ? (Date.now() - (Number(it.created_at_ts) < 1e12 ? Number(it.created_at_ts) * 1000 : Number(it.created_at_ts))) / 86400000 : NaN } : {};
         ctxN.dernier = Number((jouesTout[String(o.tx)] || {}).p) || null;
         ctxN.note = o.noteBrute ? naNote({ rep: o.noteBrute.rep, n: o.noteBrute.rc }) : null;
-        palier = prixAnn && dejaN ? palierContreOffre({ dejaC: dejaN, prix: prixAnn, mini: min, achat: o.item ? reg.achats[o.item] : null, nArticles: o.nArticles, offre: o.prix, joues: (jouesTout[String(o.tx)] || {}).i || [], reglages: Object.assign({}, reg.paliers, { actif: true }), ctx: ctxN }) : null;
+        palier = prixAnn && dejaN ? palierContreOffre({ dejaC: dejaN, prix: prixAnn, mini: o.item ? reg.mins[o.item] : null, regle: reg.regle, nArticles: o.nArticles, offre: o.prix, joues: (jouesTout[String(o.tx)] || {}).i || [], reglages: Object.assign({}, reg.paliers, { actif: true }), ctx: ctxN }) : null;
         // 5.410.4 « rester flexible » : l'offre est à ≤ N € du palier et au-dessus du plancher ⇒ ACCEPTÉE (mêmes gardes que l'acceptation).
         if (palier && palier.accepter) quoi = 'accept';
         else if (palier) quoi = 'contre';
@@ -23028,23 +23054,49 @@ async function seuilGardePrix() {
   let m = null; try { m = await lireMain(['vrm_seuil_prix']); } catch (_) { m = null; }
   return gardeSeuil(m && m.vrm_seuil_prix);
 }
-// Le plancher d'une annonce pour la garde : { c, de } · null (aucun : ni prix mini ni achat) · undefined (PAS SU).
+// (23 déc., Julien : « Prix d'achat plus 10 %, tu enlèves totalement cette règle ») Le plancher sans prix minimum est SA
+//    règle générale (`vrm_regle_prix`, <plancher-prix-regle>) sur le prix affiché : `sansDe(m, prixC)` la passe à `plancherBaisse`.
+function sansDe(m, prixC) { return { prixC: Number.isInteger(prixC) && prixC > 0 ? prixC : null, regle: m && typeof m === 'object' ? m[REGLE_PRIX_CLE] || null : null }; }
+// LE PRIX DE RÉFÉRENCE d'une annonce pour SA règle générale, quand VRM change lui-même le prix (baisse par règle, cycle de vie,
+//    republication avec baisse) : le PLUS HAUT prix affiché vu pour cette annonce (jamais redescendu) — sinon chaque baisse
+//    redescendrait le plancher (80 % de 100, puis 80 % de 80…). Rangé dans le stockage de l'extension (les 5 000 derniers).
+const PRIX_REF_CLE = 'vrmPrixRef';
+async function prixRefsOuvrir() {
+  let m = {}; try { m = (await chrome.storage.local.get(PRIX_REF_CLE))[PRIX_REF_CLE] || {}; } catch (_) { m = {}; }
+  let change = false;
+  return {
+    de(cle, prixC) {
+      const p = Number.isInteger(prixC) && prixC > 0 ? prixC : 0, avant = Number.isInteger(m[cle]) && m[cle] > 0 ? m[cle] : 0;
+      const ref = Math.max(p, avant);
+      if (ref > avant) { m[cle] = ref; change = true; }
+      return ref || null;
+    },
+    async fermer() {
+      if (!change) return;
+      const k = Object.keys(m); for (let i = 0; i < k.length - 5000; i++) delete m[k[i]];
+      try { await chrome.storage.local.set({ [PRIX_REF_CLE]: m }); } catch (_) {}
+    },
+  };
+}
+async function prixReference(cle, prixC) { const r = await prixRefsOuvrir(); const v = r.de(cle, prixC); await r.fermer(); return v; }
+// Le plancher d'une annonce pour la garde : { c, de } · null (aucun : ni prix mini ni règle générale) · undefined (PAS SU).
+// `prixC` : le prix affiché de l'annonce (la base de SA règle générale) ; inconnu ⇒ seul le prix mini compte.
 // Par identité seulement : la fiche de CETTE annonce Vinted, le N° du lien posé (Leboncoin), le N° de l'annonce
 // Vestiaire (`numeroAnnonceVc`) — jamais un titre. Deux fiches sous le même N° ⇒ pas su (rien n'est deviné).
-async function plancherPourGarde(site, id, num) {
-  let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_lbc_liens', 'vrm_vc_liens', 'vrm_vc_numeros', 'vrm_articles_sites']); } catch (_) { m = null; }
+async function plancherPourGarde(site, id, num, prixC = null) {
+  let m = null; try { m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE, 'vrm_lbc_liens', 'vrm_vc_liens', 'vrm_vc_numeros', 'vrm_articles_sites']); } catch (_) { m = null; }
   if (!m) return undefined;
   const fiches = m.vinted_annonce_numeros && typeof m.vinted_annonce_numeros === 'object' ? m.vinted_annonce_numeros : {};
   const parNum = new Map();
   for (const f of Object.values(fiches)) { if (!f || typeof f !== 'object' || f.numero == null) continue; const k = cleNum(f.numero); parNum.set(k, parNum.has(k) ? null : f); }
-  const deNum = (n) => { if (!n) return null; const f = parNum.get(cleNum(n)); if (f === null) return undefined; return plancherBaisse(f || { numero: n }, m.vinted_buyprice_by_num); };
+  const deNum = (n) => { if (!n) return null; const f = parNum.get(cleNum(n)); if (f === null) return undefined; return plancherBaisse(f || { numero: n }, sansDe(m, prixC)); };
   const sid = String(id == null ? '' : id);
-  if (site === 'vinted') { const f = fiches[sid]; return f ? plancherBaisse(f, m.vinted_buyprice_by_num) : deNum(String(num || '')); }
+  if (site === 'vinted') { const f = fiches[sid]; return f ? plancherBaisse(f, sansDe(m, prixC)) : deNum(String(num || '')); }
   if (site === 'leboncoin') {
     const l = (m.vrm_lbc_liens || {})[sid];
     const n = String(num || '') || (l == null ? '' : typeof l === 'object' ? String(l.numero || l.num || '') : String(l));
     // (14 déc.) + les faits de l'annonce (`vrm_articles_sites['Leboncoin:{id}']`), le plus haut des planchers sus.
-    const p = plancherAnnonceLbc(sid, n, m, parNum);
+    const p = plancherAnnonceLbc(sid, n, m, parNum, prixC);
     return p && p.doublon ? undefined : p;
   }
   if (site === 'vestiaire') {
@@ -23058,7 +23110,7 @@ async function plancherPourGarde(site, id, num) {
     const it = r0.it && typeof r0.it === 'object' ? r0.it : {};
     const liens = {}; if (r0.lien != null && typeof r0.lien !== 'object' && String(r0.lien).trim()) liens[sid] = String(r0.lien).trim();
     if (num) liens[sid] = String(num);
-    const p = plancherAnnonceVc(sid, it, m, liens, parNum);
+    const p = plancherAnnonceVc(sid, it, m, liens, parNum, prixC);
     return p && p.doublon ? undefined : p;
   }
   return null;
@@ -23104,7 +23156,9 @@ const NOTIF_FOND = {
   r_zero: { fr: 'un prix de 0 € ou moins ne part jamais', en: 'a price of €0 or less is never sent', es: 'un precio de 0 € o menos nunca se envía', it: 'un prezzo di 0 € o meno non parte mai', de: 'ein Preis von 0 € oder weniger wird nie gesendet' },
   r_frappe: { fr: 'une faute de frappe probable (×10)', en: 'probably a typo (×10)', es: 'probablemente un error de tecleo (×10)', it: 'probabile errore di battitura (×10)', de: 'wahrscheinlich ein Tippfehler (×10)' },
   r_plancher_mini: { fr: 'sous ton prix mini ({p})', en: 'below your minimum price ({p})', es: 'por debajo de tu precio mínimo ({p})', it: 'sotto il tuo prezzo minimo ({p})', de: 'unter deinem Mindestpreis ({p})' },
-  r_plancher_achat: { fr: 'sous ton achat + 10 % ({p})', en: 'below your purchase price + 10% ({p})', es: 'por debajo de tu compra + 10 % ({p})', it: 'sotto il tuo acquisto + 10% ({p})', de: 'unter deinem Einkauf + 10 % ({p})' },
+  r_plancher_regle: { fr: 'sous ta règle générale ({p})', en: 'below your general rule ({p})', es: 'por debajo de tu regla general ({p})', it: 'sotto la tua regola generale ({p})', de: 'unter deiner allgemeinen Regel ({p})' },
+  sm_titre: { fr: 'Offre de {p} reçue · pas de prix minimum', en: 'Offer of {p} received · no minimum price', es: 'Oferta de {p} recibida · sin precio mínimo', it: 'Offerta di {p} ricevuta · nessun prezzo minimo', de: 'Angebot über {p} erhalten · kein Mindestpreis' },
+  sm_texte: { fr: 'Attention : tu n’as pas rempli ton prix minimum pour cet article. VRM n’accepte, ne refuse et ne contre rien seul. Pose-le, ou une règle générale (Réglages).', en: 'Careful: you have not set a minimum price for this item. VRM accepts, declines and counters nothing on its own. Set one, or a general rule (Settings).', es: 'Atención: no has puesto tu precio mínimo para este artículo. VRM no acepta, ni rechaza, ni contraoferta nada solo. Ponlo, o una regla general (Ajustes).', it: 'Attenzione: non hai inserito il prezzo minimo per questo articolo. VRM non accetta, non rifiuta e non controproppone nulla da solo. Inseriscilo, o una regola generale (Impostazioni).', de: 'Achtung: Du hast für diesen Artikel keinen Mindestpreis eingetragen. VRM nimmt nichts allein an, lehnt nichts ab und macht kein Gegenangebot. Trag ihn ein oder eine allgemeine Regel (Einstellungen).' },
   r_chute: { fr: '{pct} % sous le prix actuel (ton seuil : {seuil} %)', en: '{pct}% below the current price (your limit: {seuil}%)', es: '{pct} % por debajo del precio actual (tu límite: {seuil} %)', it: '{pct}% sotto il prezzo attuale (la tua soglia: {seuil}%)', de: '{pct} % unter dem aktuellen Preis (deine Grenze: {seuil} %)' },
   r_actuel: { fr: 'le prix actuel n’est pas lu', en: 'the current price has not been read', es: 'el precio actual no se ha leído', it: 'il prezzo attuale non è stato letto', de: 'der aktuelle Preis wurde nicht gelesen' },
   r_plancher_lu: { fr: 'ton prix mini n’a pas pu être relu', en: 'your minimum price could not be read again', es: 'no se pudo volver a leer tu precio mínimo', it: 'non è stato possibile rileggere il tuo prezzo minimo', de: 'dein Mindestpreis konnte nicht erneut gelesen werden' },
@@ -23143,7 +23197,7 @@ function gardePhraseLangue(g, l) {
   const q = g.actuelC != null ? tFond('au_lieu', { p: eurosFond(g.prixC, l), a: eurosFond(g.actuelC, l) }, l) : eurosFond(g.prixC, l);
   const pq = [];
   if (g.raisons.includes('frappe')) pq.push(tFond('r_frappe', null, l));
-  if (g.raisons.includes('plancher')) pq.push(tFond(g.plancherDe === 'mini' ? 'r_plancher_mini' : 'r_plancher_achat', { p: eurosFond(g.plancherC, l) }, l));
+  if (g.raisons.includes('plancher')) pq.push(tFond(g.plancherDe === 'mini' ? 'r_plancher_mini' : 'r_plancher_regle', { p: eurosFond(g.plancherC, l) }, l));
   if (g.raisons.includes('chute')) pq.push(tFond('r_chute', { pct: g.chutePct, seuil: g.seuil }, l));
   if (g.raisons.includes('actuel-inconnu')) pq.push(tFond('r_actuel', null, l));
   if (g.raisons.includes('plancher-pas-lu')) pq.push(tFond('r_plancher_lu', null, l));
@@ -23192,7 +23246,7 @@ async function notifierGardeBloquee({ site, uid, id, num, sorte, g }) {
 async function gardePrixEcriture({ sorte = 'prix', site = 'vinted', uid = '', id = '', num = '', prixC, actuelC = null, plancher, mode = 'auto', confirmeC = null } = {}) {
   const seuil = await seuilGardePrix();
   let pl = plancher;
-  if (pl === undefined) pl = await plancherPourGarde(site, id, num);
+  if (pl === undefined) pl = await plancherPourGarde(site, id, num, Number.isInteger(actuelC) ? actuelC : null);
   const g = gardePrixRegle({ prixC: Number.isInteger(prixC) ? prixC : NaN, actuelC: Number.isInteger(actuelC) ? actuelC : null, plancher: pl || null, plancherLu: pl !== undefined, seuil, mode, confirmeC: Number.isInteger(Number(confirmeC)) ? Number(confirmeC) : null });
   if (g.ok) {
     const ticket = Object.freeze({ site: String(site), id: String(id == null ? '' : id), prixC: g.prixC, at: Date.now(), sorte: String(sorte) });
@@ -35434,9 +35488,9 @@ async function atelierRepubTick(maintenant = Date.now()) {
     }
     // 5.438 (`precieux`) : il a dit « compte précieux » PENDANT la série ⇒ la paire suivante ne part pas (celle en cours est finie).
     if (a.ids.length > 1 && a.i > 0) { const pb = await precieuxBloque(a.uid, 'repub-serie'); if (pb) { a.etat = 'arretee'; a.finLe = maintenant; a.arret = { id, code: 'precieux', raison: pb.raison }; await chrome.storage.local.set({ [ATELIER_CLE]: a }); return { etat: 'precieux' }; } }
-    let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']); } catch (_) { m = null; }
+    let m = null; try { m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]); } catch (_) { m = null; }
     const fiche = (m && m.vinted_annonce_numeros || {})[id] || {};
-    const pl = m ? plancherBaisse(fiche, m.vinted_buyprice_by_num) : null;
+    const pl = m ? plancherBaisse(fiche, sansDe(m, await prixReference('vinted:' + id, centimesPoses(fiche.price)))) : null;
     a.paires[id] = { etape: 'cours', at: maintenant };
     await chrome.storage.local.set({ [ATELIER_CLE]: a });
     let r = null;
@@ -35475,9 +35529,9 @@ async function atelierReprendre(msg, sender) {
   if (!a || !a.paires[id] || a.paires[id].etape !== 'arret') return { ok: false, code: 'rien', raison: 'Rien à reprendre pour cette annonce.' };
   // 5.464 : la paire arrêtée se REPREND (relue chez Vinted, depuis son étape prouvée) ; arrêtée avant tout geste, elle se relance
   //    entière avec SES réglages de la série (`relancer`). Un second toucher pendant la première ne change rien à l'état.
-  let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']); } catch (_) { m = null; }
+  let m = null; try { m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]); } catch (_) { m = null; }
   const fiche = (m && m.vinted_annonce_numeros || {})[id] || {};
-  const pl = m ? plancherBaisse(fiche, m.vinted_buyprice_by_num) : null;
+  const pl = m ? plancherBaisse(fiche, sansDe(m, await prixReference('vinted:' + id, centimesPoses(fiche.price)))) : null;
   let r = null; try { r = await executerCommande({ cmd: 'reprendreRepub', uid: a.uid, id, confirme: true, relancer: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), pq: { pq: 'atelier' }, ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...atelierVersCommande(a.options), ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}) }); } catch (_) { r = null; }
   if (r && r.code === 'en-cours') return { ok: false, code: 'en-cours', atelier: a, raison: String(r.raison || '') };
   const a2 = (await atelierEtat()) || a;
@@ -35899,8 +35953,9 @@ async function offreCarte(msg, sender) {
     if (quoi === 'contre') {
       const pc = centimesPoses(msg.prix);
       if (pc == null || pc <= Math.round(Number(off.prix) * 100)) return { ok: false, code: 'prix', raison: 'Une contre-offre doit être au-dessus de son offre.' };
-      let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']); } catch (_) { m = null; }
-      const pl = m && off.item ? plancherBaisse((m.vinted_annonce_numeros || {})[off.item] || {}, m.vinted_buyprice_by_num) : null;
+      let m = null; try { m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]); } catch (_) { m = null; }
+      const fO = m && off.item ? (m.vinted_annonce_numeros || {})[off.item] || {} : {};
+      const pl = m && off.item ? plancherBaisse(fO, sansDe(m, centimesPoses(fO.price))) : null;
       if (pl && pc < pl.c) return { ok: false, code: 'plancher', plancher: pl.c / 100, raison: `Sous ton plancher (${(pl.c / 100).toFixed(2)} €) : rien n’est parti.` };
       // 5.474 (`offrespanneau`) : la contre-offre du PANNEAU nomme CETTE offre reçue (`oid`, son prix vu, l'article) ⇒ la chaîne
       //    complète de la contre-offre de l'app (`contreOffreVintedMain` : fil relu, offre changée, vendue ailleurs, garde du
@@ -36252,7 +36307,7 @@ async function sourceAussiLue(id, uid, main) {
   const det = await lireFicheAnnonce(String(id));
   if (det === null) return { erreur: 'lecture' };
   const f = (main.vinted_annonce_numeros || {})[String(id)] || {};
-  const pl = plancherBaisse(f, main.vinted_buyprice_by_num);
+  const pl = plancherBaisse(f, sansDe(main, centimesPoses(c.p && typeof c.p === 'object' ? c.p.amount : c.p)));
   const prix = c.p && typeof c.p === 'object' ? Number(c.p.amount) : Number(c.p);
   const photos = (Array.isArray(c.ph) && c.ph.length ? c.ph : (Array.isArray(det.photos) ? det.photos : [])).map((p) => (typeof p === 'string' ? p : p && (p.full_size_url || p.url))).filter(Boolean);
   const codes = det.codes && typeof det.codes === 'object' ? det.codes : {};
@@ -36712,7 +36767,7 @@ async function aussiFileTickUn() {
     if (site === 'vestiaire') { try { await chargerCataloguesPlateformes(); } catch (_) {} }
     const marques = site === 'vestiaire' ? await lireMarquesVc().catch(() => null) : null;
     const L = await lecturesDejaAussi();
-    const pl = plancherBaisse({ min: fiche.min, buyPrice: fiche.buyPrice, numero: fiche.numero }, main.vinted_buyprice_by_num);
+    const pl = plancherBaisse({ min: fiche.min, numero: fiche.numero }, sansDe(main, centimesPoses(fiche.prix && typeof fiche.prix === 'object' ? fiche.prix.amount : fiche.prix)));
     const ctx = { memoire: main.vrm_agent_publier || null, corr: main.vrm_correspondances || null, formulairesLbc, reponses: p.job.reponses || {}, pct: { [site]: p.job.pct || 0 }, sites: [site],
       deja: GARDES_APP.dejaAussi(entree.numero, L), plancher: pl ? { valeur: pl.c / 100, de: pl.de } : null, marqueVc: site === 'vestiaire' ? marqueVcListee(entree.marque, marques) : null };
     const f = GARDES_APP.feuilleAussi(entree, ctx);
@@ -38069,12 +38124,12 @@ async function progVerifReprendre(msg, sender) {
 async function executerProgrammeRepub(p, opts = {}) {
   const lu = await dressingLu(p.uid).catch(() => null);
   const items = lu && Array.isArray(lu.items) ? lu.items : null;
-  let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']); } catch (_) { m = null; }
+  let m = null; try { m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]); } catch (_) { m = null; }
   if (!items || !m) { await modifierLigneCas(GARDES_APP.LIGNE_PROGRAMME, (x) => sansRefusRepub(GARDES_APP.marquerPasPartie(x, p.uid, p.id, [{ cle: 'lecture' }], Date.now()))); return { etat: 'pas-partie', manques: [{ cle: 'lecture' }] }; }
   const proposables = items.filter((it) => it && it.id != null && it.is_hidden !== true && it.is_closed !== true && it.is_draft !== true).map((it) => ({ id: String(it.id) }));
   // 5.437 : une reprise après une vérification repart des paires RESTANTES (son ordre), jamais d'une nouvelle sélection.
   const partent = Array.isArray(opts.restants) ? opts.restants.map(String) : GARDES_APP.pairesAuDepart(p, proposables).partent;
-  const nums = m.vinted_annonce_numeros || {}, achats = m.vinted_buyprice_by_num || {};
+  const nums = m.vinted_annonce_numeros || {};
   const cmd = p.action === 'modifier' ? 'republierVinted' : p.action === 'enLigne' ? 'publierBrouillon' : 'recreerVinted';
   let n = Number(opts.deja) || 0, arret = null;
   for (let k = 0; k < partent.length; k++) {
@@ -38082,8 +38137,9 @@ async function executerProgrammeRepub(p, opts = {}) {
     const it = items.find((x) => String(x.id) === id) || {};
     const fiche = nums[id] || {};
     const prixLu = it.price && typeof it.price === 'object' ? Number(it.price.amount) : Number(it.price);
-    const achat = Number(fiche.buyPrice != null ? fiche.buyPrice : fiche.numero != null ? achats[cleNum(fiche.numero)] : NaN);
-    const floor = Number.isFinite(achat) && achat > 0 ? achat : null;
+    // (23 déc., Julien) Le plancher d'une baisse programmée : SON prix mini, sinon SA règle générale (plus jamais le prix d'achat).
+    const plP = plancherBaisse(fiche, sansDe(m, await prixReference('vinted:' + id, Number.isFinite(prixLu) && prixLu > 0 ? Math.round(prixLu * 100) : null)));
+    const floor = plP ? plP.c / 100 : null;
     const ap = GARDES_APP.apercuRepub({ titre: String(it.title || ''), prix: Number.isFinite(prixLu) && prixLu > 0 ? prixLu : null, floor }, p.reglages);
     if (ap.invalide || ap.tropLong) continue;   // le titre réglé ne tient pas : cette paire ne part pas (jamais coupé)
     const msg = { cmd, uid: String(p.uid), id, programme: true, total: partent.length, confirme: true,
@@ -45809,15 +45865,15 @@ function optionsRepubCommande(a) {
   return Object.assign({}, o.titre && c.titreOp ? { titreOp: c.titreOp } : {}, o.prix && c.prixOp ? { prixOp: c.prixOp } : {},
     o.delai != null && !(a.mode) ? { delaiPublication: c.delaiPublication } : {});
 }
-// Le PLANCHER d'une baisse venue de l'app : le même que l'atelier (`plancherBaisse` : prix mini, sinon achat + 10 %), lu dans
+// Le PLANCHER d'une baisse venue de l'app : le même que l'atelier (`plancherBaisse` : prix mini, sinon SA règle générale), lu dans
 //    `main` au moment de partir ; lecture ratée ⇒ aucune baisse ne part (pas su ≠ pas de plancher).
 async function optionsRepubDist(uid, a) {
   const cmd = commandeRepubMode(uid, a, a && a.num ? { num: a.num } : null);
   if (!cmd.prixOp || !(Number(cmd.prixOp.pct) < 0)) return { cmd };
-  let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']); } catch (_) { m = null; }
+  let m = null; try { m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]); } catch (_) { m = null; }
   if (!m) return { refus: { accepte: false, rienParti: true, code: 'plancher-pas-su', raison: "Ton prix mini n'a pas pu être relu : la baisse n'est pas partie, rien n'a été touché." } };
   const fiche = (m.vinted_annonce_numeros || {})[String(a.id)] || {};
-  const pl = plancherBaisse(fiche, m.vinted_buyprice_by_num);
+  const pl = plancherBaisse(fiche, sansDe(m, await prixReference('vinted:' + String(a.id), centimesPoses(fiche.price))));
   return { cmd: pl ? Object.assign(cmd, { plancher: pl.c / 100 }) : cmd };
 }
 // 5.705 (`repubchoix`, 18 déc. — Julien : « au moment de la publication, on peut demander à la personne si elle veut que VRM
@@ -46971,10 +47027,11 @@ async function regleBaisseTickUn() {
   if (await prudenceDe(uid)) return { saute: 'prudence' };
   { const arret = await porteDiscretion(uid, 'baisse_prix', { sansPrendre: true }); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }
   if (!(await poserProchain(REGLE_PROCHAIN, uid, t + tirerEntre(25 * 60000, 55 * 60000)))) return { saute: 'stockage' };
-  const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num', MASQ_LISTE_CLE]);
+  const m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE, MASQ_LISTE_CLE]);
   if (m === null) return { lu: false };
   const fiches = m.vinted_annonce_numeros && typeof m.vinted_annonce_numeros === 'object' ? m.vinted_annonce_numeros : {};
   const vendueAilleurs = idsVenduesAilleurs(m[MASQ_LISTE_CLE], uid, t);
+  const refs = await prixRefsOuvrir();   // (23 déc.) la base de SA règle générale : le plus haut prix vu, jamais redescendu
   const dr = await dressingLu(uid);
   if (dr === null) return { lu: false };
   const cap = Date.parse(String(dr.capturedAt || ''));
@@ -47005,7 +47062,7 @@ async function regleBaisseTickUn() {
     if (dl.reessaiApres > t) { raisons.reessai = (raisons.reessai || 0) + 1; continue; }
     const derniere = dl.derniere;
     const mise = miseEnLigneMs(it);
-    const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche, m.vinted_buyprice_by_num), maintenant: t });
+    const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche, sansDe(m, refs.de(cle, prixC))), maintenant: t });
     if (due.non) { raisons[due.non] = (raisons[due.non] || 0) + 1; continue; }
     dues0.push({ id, cle, prixC, vouluC: due.vouluC, num: String(fiche.numero || '').slice(0, 12) });
   }
@@ -47018,6 +47075,7 @@ async function regleBaisseTickUn() {
       part.forEach((x, k) => { if (r0['c' + k]) dues.push(x); else raisons.sansFormat = (raisons.sansFormat || 0) + 1; });
     }
   } else dues.push(...dues0);
+  await refs.fermer();
   // Ce qui a été sauté et pourquoi, par compte (le panneau et l'app le lisent : jamais une règle muette).
   try { const b = (await chrome.storage.local.get(REGLE_BILAN))[REGLE_BILAN] || {}; b[uid] = { at: t, dues: dues.length, raisons }; await chrome.storage.local.set({ [REGLE_BILAN]: b }); } catch (_) {}
   if (!dues.length) return { lu: true, n: 0, raisons };
@@ -47065,15 +47123,16 @@ function numeroAnnonceLbc(id, ad, liens, mk, publiees) {
 }
 // Le plancher d'une annonce Leboncoin (centimes), calqué sur `plancherAnnonceVc` : les faits de l'annonce
 // (`vrm_articles_sites['Leboncoin:{id}']`) et la fiche du N° (deux fiches ⇒ `doublon`, rien n'est deviné) ; le PLUS HAUT.
-function plancherAnnonceLbc(id, num, m, parNum) {
+function plancherAnnonceLbc(id, num, m, parNum, prixC = null) {
   const cands = [];
+  const sans = sansDe(m, prixC);
   const faits = m && m.vrm_articles_sites && typeof m.vrm_articles_sites === 'object' ? m.vrm_articles_sites['Leboncoin:' + id] : null;
-  if (faits && typeof faits === 'object') { const p = plancherBaisse({ min: faits.min, buyPrice: faits.buyPrice, numero: num }, m.vinted_buyprice_by_num); if (p) cands.push(p); }
+  if (faits && typeof faits === 'object') { const p = plancherBaisse({ min: faits.min, numero: num }, sans); if (p) cands.push(p); }
   if (num) {
     const f = parNum.get(cleNum(num));
     if (f === null) return { c: null, doublon: true };
-    if (f) { const p = plancherBaisse(f, m.vinted_buyprice_by_num); if (p) cands.push(p); }
-    else if (!faits) { const p = plancherBaisse({ numero: num }, m.vinted_buyprice_by_num); if (p) cands.push(p); }
+    if (f) { const p = plancherBaisse(f, sans); if (p) cands.push(p); }
+    else if (!faits) { const p = plancherBaisse({ numero: num }, sans); if (p) cands.push(p); }
   }
   if (!cands.length) return null;
   return cands.reduce((a, b) => (b.c > a.c ? b : a));
@@ -47094,7 +47153,7 @@ async function regleBaisseLbcTickUn() {
   const p = await prochainPasse(REGLE_PROCHAIN_LBC, compte, t);
   if (p === null) return { saute: 'stockage' };
   if (p > t) return { saute: 'espace' };
-  const m0 = await lireMain([REGLE_BAISSE_CLE, 'vrm_lbc_liens', 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_numerotation', 'vrm_articles_sites']);
+  const m0 = await lireMain([REGLE_BAISSE_CLE, 'vrm_lbc_liens', 'vinted_annonce_numeros', REGLE_PRIX_CLE, 'vrm_numerotation', 'vrm_articles_sites']);
   if (m0 === null) return { lu: false };
   const regle = regleBaisseDe(m0[REGLE_BAISSE_CLE], cleRegle);
   if (!regle) return { saute: 'eteinte' };
@@ -47121,9 +47180,9 @@ async function regleBaisseLbcTickUn() {
     const id = String(it.id || ''); if (!/^\d{6,12}$/.test(id)) continue;
     const num = numeroAnnonceLbc(id, it, liens, m0.vrm_numerotation, publiees);
     if (!num) { raisons.sansLien = (raisons.sansLien || 0) + 1; continue; }
-    const pl = plancherAnnonceLbc(id, num, m0, parNum);
-    if (pl && pl.doublon) { raisons.numeroDouble = (raisons.numeroDouble || 0) + 1; continue; }
     const prixC = centimesPoses(Array.isArray(it.price) ? it.price[0] : it.price);
+    const pl = plancherAnnonceLbc(id, num, m0, parNum, await prixReference('leboncoin:' + id, prixC));
+    if (pl && pl.doublon) { raisons.numeroDouble = (raisons.numeroDouble || 0) + 1; continue; }
     const cle = 'leboncoin:' + id, lies = cmds.filter((c) => c && c.cle === cle);
     if (lies.some((c) => cmdPrixBloque(c, t))) continue;
     const dl = derniereBaissePrix(lies);
@@ -47227,16 +47286,17 @@ async function infosVcPage(sender, msg) {
   return { ok: true, portee: 'compte', infos: infosVcDe({ ids, compte, items: r0.it && typeof r0.it === 'object' ? r0.it : {}, liens, ventes: (lv[0] && lv[0].v) || {}, m }) };
 }
 // Le plancher d'une annonce Vestiaire (centimes) — le plus haut de ceux qu'on SAIT, ou null.
-function plancherAnnonceVc(id, it, m, liensListe, parNum) {
+function plancherAnnonceVc(id, it, m, liensListe, parNum, prixC = null) {
   const cands = [];
+  const sans = sansDe(m, prixC);
   const faits = m && m.vrm_articles_sites && typeof m.vrm_articles_sites === 'object' ? m.vrm_articles_sites['Vestiaire:' + id] : null;
   const num = numeroAnnonceVc(id, it, m, liensListe);
-  if (faits && typeof faits === 'object') { const p = plancherBaisse({ min: faits.min, buyPrice: faits.buyPrice, numero: num }, m.vinted_buyprice_by_num); if (p) cands.push(p); }
+  if (faits && typeof faits === 'object') { const p = plancherBaisse({ min: faits.min, numero: num }, sans); if (p) cands.push(p); }
   if (num) {
     const f = parNum.get(cleNum(num));
     if (f === null) return { c: null, doublon: true };            // deux fiches sous ce N° : rien n'est deviné
-    if (f) { const p = plancherBaisse(f, m.vinted_buyprice_by_num); if (p) cands.push(p); }
-    else if (!faits) { const p = plancherBaisse({ numero: num }, m.vinted_buyprice_by_num); if (p) cands.push(p); }
+    if (f) { const p = plancherBaisse(f, sans); if (p) cands.push(p); }
+    else if (!faits) { const p = plancherBaisse({ numero: num }, sans); if (p) cands.push(p); }
   }
   if (!cands.length) return null;
   return cands.reduce((a, b) => (b.c > a.c ? b : a));
@@ -47251,7 +47311,7 @@ async function regleBaisseVcTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
   const t = Date.now();
-  const m0 = await lireMain([REGLE_BAISSE_CLE, 'vrm_vc_liens', 'vrm_vc_numeros', 'vrm_articles_sites', 'vinted_annonce_numeros', 'vinted_buyprice_by_num']);
+  const m0 = await lireMain([REGLE_BAISSE_CLE, 'vrm_vc_liens', 'vrm_vc_numeros', 'vrm_articles_sites', 'vinted_annonce_numeros', REGLE_PRIX_CLE]);
   if (m0 === null) return { lu: false };
   const regles = {};
   const cs = m0[REGLE_BAISSE_CLE] && m0[REGLE_BAISSE_CLE].comptes && typeof m0[REGLE_BAISSE_CLE].comptes === 'object' ? m0[REGLE_BAISSE_CLE].comptes : {};
@@ -47293,7 +47353,7 @@ async function regleBaisseVcTickUn() {
       const dl = derniereBaissePrix(lies);
     if (dl.reessaiApres > t) { raisons.reessai = (raisons.reessai || 0) + 1; continue; }
     const derniere = dl.derniere;
-      const pl = plancherAnnonceVc(id, it, m0, liensListe, parNum);
+      const pl = plancherAnnonceVc(id, it, m0, liensListe, parNum, await prixReference('vestiaire:' + id, prixC));
       if (pl && pl.doublon) { compte('numeroDouble'); continue; }
       const due = baisseDue({ prixC, depuis: Math.max(dep.t, derniere), regle, plancher: pl, maintenant: t });
       if (due.non) { compte(due.non); continue; }
@@ -53598,7 +53658,7 @@ async function lotsFavorisDe(uid) {
     const receiver = prof ? (prof.itemId === String(x.itemId) ? prof.userId : '') : (page && page.itemId === String(x.itemId) ? destinataireLienFavori(page) : '');
     if (!receiver) continue;   // personne pas prouvée : jamais regroupée
     // `tous` ne garde que les articles ENCORE en vente (vendus, réservés, en pause, absents du dressing : retirés par le serveur).
-    favs.push({ receiver, pseudo: x.pseudo, itemId: String(x.itemId), prix: x.prix, mini: reg.mins[String(x.itemId)], achat: reg.achats[String(x.itemId)], titre: x.titre || '', photo: x.photo || '', at: Date.parse(x.date || '') || 0, enVente: true, lien: page ? page.url : '' });
+    favs.push({ receiver, pseudo: x.pseudo, itemId: String(x.itemId), prix: x.prix, mini: reg.mins[String(x.itemId)], regle: reg.regle, titre: x.titre || '', photo: x.photo || '', at: Date.parse(x.date || '') || 0, enVente: true, lien: page ? page.url : '' });
   }
   const deja = (await chrome.storage.local.get(LOT_ENVOYE).catch(() => ({})))[LOT_ENVOYE] || {};
   const lots = lrGroupesLot(favs).map((g) => {
@@ -53798,9 +53858,9 @@ async function relancesDe(uid) {
   if (ratees.some((x) => x.etat === 'acceptee')) { try { const dl = await sbGet(`app_data?id=eq.harvest_${uid}_listings&select=cap:data->>capturedAt`); luA = Array.isArray(dl) && dl[0] ? (Date.parse(dl[0].cap || '') || 0) : 0; } catch (_) { luA = 0; } }
   const liste = lrRelances(ratees, { maintenant: Date.now(), jours: R.jours, taux: R.taux, deja: new Set(Object.keys(deja)), luA,
     etatArticle: (it) => ind[it] || 'pas_su', prixArticle: (it) => (d.parId[it] ? prixCarte(d.parId[it].price) : null),
-    planchers: (it) => ({ mini: reg.mins[it], achat: reg.achats[it] }),
+    planchers: (it) => ({ mini: reg.mins[it], regle: reg.regle }),
     // 5.438 : le palier de SA négociation (s'il est allumé) — la contre-offre que les paliers feraient à cette offre.
-    palier: (it, offreE) => { try { const p = d.parId[it] ? prixCarte(d.parId[it].price) : null; const pc = reg.paliers && reg.paliers.actif ? palierContreOffre({ prix: Number(p), mini: reg.mins[it], achat: reg.achats[it], nArticles: 1, offre: offreE, joues: [], reglages: reg.paliers }) : null; return pc && !pc.accepter && pc.prix > 0 ? pc.prix : null; } catch (_) { return null; } },
+    palier: (it, offreE) => { try { const p = d.parId[it] ? prixCarte(d.parId[it].price) : null; const pc = reg.paliers && reg.paliers.actif ? palierContreOffre({ prix: Number(p), mini: reg.mins[it], regle: reg.regle, nArticles: 1, offre: offreE, joues: [], reglages: reg.paliers }) : null; return pc && !pc.accepter && pc.prix > 0 ? pc.prix : null; } catch (_) { return null; } },
     // 5.438 : un acheteur noté 1 étoile ou moins (note LUE : réputation ≤ 0,2 sur des avis existants) n'est jamais relancé.
     uneEtoile: (ach, x) => { const nb = notesBrutes[x.conv]; if (!nb) return false; const rep = Number(nb.rep), rc = Number(nb.rc); return nb.rep != null && nb.rep !== '' && Number.isFinite(rep) && Number.isFinite(rc) && rc > 0 && rep >= 0 && rep <= 0.2; } });
   for (const l of liste) { const it = d.parId[l.item]; l.titre = it && it.title ? String(it.title).slice(0, 80) : ''; l.noteBrute = notesBrutes[l.conv] || null; }
@@ -54048,7 +54108,7 @@ async function agentTick(uid) {
         if (!nd.note && o.acheteur) lecturesNote++;
         const it = d && d.parId ? d.parId[String(o.item)] : null;
         const ind = it ? await annonceIndisponibleLue(uid, o.item).catch(() => 'pas_su') : 'pas_su';
-        const dec = agDecisionOffre({ agent: A, offre: o.prix, prix: it ? prixCarte(it.price) : null, mini: reg.mins[o.item], refuse: reg.refuses[o.item], achat: reg.achats[o.item],
+        const dec = agDecisionOffre({ agent: A, offre: o.prix, prix: it ? prixCarte(it.price) : null, mini: reg.mins[o.item], refuse: reg.refuses[o.item], regle: reg.regle,
           nArticles: o.nArticles, joues: (jouesTout[String(o.tx)] || {}).i || [], paliers: reg.paliers || {}, palier: palierContreOffre,
           enVente: !!it && !ind, gardeOk: !offreGardeDit(reg.garde, o.item, maintenant), compteBloque: !!bloque, faite: !!faites[o.oid], note: nd.decision });
         if (dec.geste === 'rien') continue;
@@ -54673,7 +54733,7 @@ async function raTick(uid) {
       const dejaC = offresDejaC(hist, f.tx, f.brut, f.opp);
       const qA = R.langueAcheteur === true ? rrQuestionEnAttente(f.messages) : '';
       const ctx = { langueUi: langueV, langueDetectee: qA ? await raDetecterLangue(qA) : null, mode: 'auto', conv, messages: f.messages, faits, enLigne: etatA === 'en_vente', vendue: etatA === 'vendue', reglage: R, signaux, repondues, lot: f.lot === true,
-        plancherC: reg ? raPlancher(reg.mins[f.item], reg.achats[f.item]) : null, dejaC };
+        plancherC: reg ? raPlancher(reg.mins[f.item], reg.regle, faits && faits.prixC ? faits.prixC / 100 : null) : null, dejaC };
       // LE CONTEXTE (src/iaContexte.js) : les faits sûrs avec leur source ; un sujet demandé sans fait ⇒ « je vérifie », au vendeur.
       const annonceCx = { titre: faits.titre, description: faits.description, marque: faits.marque, taille: faits.taille, etat: faits.etat, prix: faits.prixC ? faits.prixC / 100 : null, photos: faits.photos };
       const cx0 = construireContexte({ annonce: annonceCx, plancherC: ctx.plancherC, messages: f.messages });
@@ -54733,7 +54793,9 @@ async function raTick(uid) {
     if (du.sorte === 'nego') {
       // LE PLANCHER, relu AU GESTE (celui de la garde) : jamais une offre dessous, quoi qu'il soit arrivé depuis la décision.
       const reg2 = await offreAutoReglages().catch(() => null);
-      const pl = reg2 ? raPlancher(reg2.mins[du.item], reg2.achats[du.item]) : null;
+      const dP = reg2 && reg2.regle ? await donneesInfosPage(String(uid)).catch(() => null) : null;
+      const itP = dP && dP.parId ? dP.parId[String(du.item)] : null;
+      const pl = reg2 ? raPlancher(reg2.mins[du.item], reg2.regle, itP ? prixCarte(itP.price) : null) : null;
       if (!du.offre || !(pl > 0) || !(Number(du.offre.prixC) >= pl)) { await raAJulien(uid, Object.assign({}, du, { raison: 'plancher_au_geste', etatAvant: 'envol' }), { langue: du.langueVendeur }); return 0; }
       r = await contreOffreAuto({ uid, acc, o: { conv: du.conv, tx: du.tx, item: du.item, par: 'ia' }, prix: Number(du.offre.prixC) / 100, messages: [du.texte] });
       // Refusée par la GARDE (prix, offre déjà plus basse) : au PREMIER refus, la conversation est à lui — jamais un nouvel essai.
@@ -61736,8 +61798,8 @@ async function reglageAutoCarte(msg, sender) {
 
 // ══ 5.437 (`prixminipublier`) — LA CARTE DU PRIX MINI : `proposer` (lecture seule) et `poser` (SON toucher) ═════════════
 // `proposer` : pour chaque article { num, item } — le prix mini déjà connu (fiche ou posé, le plus récent, par IDENTITÉ),
-//   l'achat (fiche, sinon sous SON N°), et la proposition (`pmProposition` : connu, sinon achat + 10 % à l'euro du dessus,
-//   sinon rien). `poser` : SES réponses (montant, ou effacer ; « Passer » n'envoie rien), écrites en UNE fois dans la ligne
+//   l'achat (fiche, sinon sous SON N°), et la proposition (`pmProposition` : le prix mini connu, sinon rien — 23 déc. :
+//   plus aucune proposition « achat + 10 % »). `poser` : SES réponses (montant, ou effacer ; « Passer » n'envoie rien), écrites en UNE fois dans la ligne
 //   des réglages par comparer-et-échanger, puis relues. Aucune requête vers un site, aucun plafond touché ; journal du compte.
 async function prixMiniCarte(msg, sender) {
   const o = ongletCarte(sender);
@@ -65634,7 +65696,7 @@ async function deroulerVcFav() {
       let offre = null, sansOffre = '';
       if (reg.offrePct != null) {
         const voulue = Math.floor(prixC * (100 - reg.offrePct) / 100);
-        const pl = await plancherPourGarde('vestiaire', produit);
+        const pl = await plancherPourGarde('vestiaire', produit, '', prixC);
         if (pl === undefined) sansOffre = 'plancher-pas-su';
         else if (voulue < 100 || voulue >= prixC) sansOffre = 'offre-au-prix';
         else {
@@ -70788,14 +70850,14 @@ function commandeRemettreRetour(uid, a, d) {
 // Jamais par ressemblance (§5) : sans annonce, sans fiche ou sans N° ⇒ rien.
 async function stockAutoGeste(uid, a, R) {
   if (!/^\d{4,15}$/.test(a.item)) return { ok: false, code: 'sans-annonce' };
-  const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']);
+  const m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE]);
   if (!m) return { pasParti: true, code: 'lecture' };
   const fiche = (m.vinted_annonce_numeros || {})[a.item];
   if (!fiche || fiche.numero == null || (fiche.accountId != null && String(fiche.accountId) !== String(uid))) return { ok: false, code: 'sans-fiche' };
   const num = cleNum(fiche.numero);
   const n = Number(R.stockAuto.stock[num]);
   if (!(n >= 2)) return { ok: false, code: 'pas-de-stock' };
-  const pl = plancherBaisse(fiche, m.vinted_buyprice_by_num);
+  const pl = plancherBaisse(fiche, sansDe(m, await prixReference('vinted:' + a.item, centimesPoses(fiche.price))));
   const r = await executerCommande({ cmd: 'recreerVinted', uid: String(uid), id: a.item, confirme: true, dupliquer: true, methode: 'directe', total: 1, modifAuto: true, pq: { pq: 'stock' }, num: String(fiche.numero), ...(pl ? { plancher: pl.c / 100 } : {}) }).catch(() => null);
   if (!r || !r.accepte || !['fait', 'double', 'attente'].includes(r.etape)) return r && (r.code === 'vinted-pause' || r.code === 'onglet-vinted' || r.code === 'plafond') ? { pasParti: true, code: r.code } : { ok: false, code: (r && (r.code || r.etape)) || 'sans-reponse' };
   // La quantité − 1, dans SA ligne de réglages (comparer-et-échanger) ; 1 restant = la paire remise en ligne.
@@ -70895,7 +70957,7 @@ async function cycleVieTickUn() {
   if (dr === null) return { lu: false };
   const cap = Date.parse(String(dr.capturedAt || ''));
   if (!Array.isArray(dr.items) || !Number.isFinite(cap) || t - cap > DRESSING_AGE_MAX_MS) return { saute: 'dressing' };
-  const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num', MASQ_LISTE_CLE]);
+  const m = await lireMain(['vinted_annonce_numeros', REGLE_PRIX_CLE, MASQ_LISTE_CLE]);
   if (m === null) return { lu: false };
   const fiches = m.vinted_annonce_numeros || {};
   const vendueAilleurs = idsVenduesAilleurs(m[MASQ_LISTE_CLE], uid, t);   // (14 déc.) vendue ailleurs ⇒ ni baissée ni republiée par le cycle
@@ -70936,7 +70998,7 @@ async function cycleVieTickUn() {
     if (devise !== 'EUR') continue;
     const prixC = centimesPoses(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
     const cle = uid + ':' + (fiche && fiche.numero != null ? 'n' + cleNum(fiche.numero) : 'i' + it.id);
-    const pl = plancherBaisse(fiche, m.vinted_buyprice_by_num);
+    const pl = plancherBaisse(fiche, sansDe(m, await prixReference('vinted:' + it.id, prixC)));
     const r = cycleAction({ plan, etat: etats[cle], item: { id: String(it.id), prixC, misLe: miseEnLigneMs(it) }, plancherC: pl ? pl.c : null, maintenant: t });
     etats[cle] = r.etat;
     if (r.action === 'baisse' && jr.prix < jr.qPrix) pretes.push({ cle, it, fiche, r });
