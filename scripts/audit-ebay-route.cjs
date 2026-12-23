@@ -68,6 +68,7 @@ const J = '11111111-1111-1111-1111-111111111111';   // Julien, propriétaire de 
 const B = '22222222-2222-2222-2222-222222222222';   // un autre vendeur
 const C = '33333333-3333-3333-3333-333333333333';   // un vendeur dont l'abonnement est coupé
 // Un JWT a trois morceaux : le contrôle de forme du serveur l'exige.
+const EBAY_OUVERT_B = { v: false };
 const JWT_J = 'eyJh.jeton-de-J.sig', JWT_B = 'eyJh.jeton-de-B.sig', JWT_C = 'eyJh.jeton-de-C.sig';
 
 process.env.VRM_OWNER_UID = J;
@@ -202,6 +203,14 @@ global.fetch = async (url, opts = {}) => {
   const u = String(url);
   const m = (opts.method || 'GET').toUpperCase();
   const h = opts.headers || {};
+  // (22 déc., Julien : eBay « Bientôt » pour les clients — api/_lib/plateformes-ouvertes.js) L'accès de la session (`vrm_acces`) :
+  // B est un CLIENT (eBay fermé) tant que `EBAY_OUVERT_B.v` est faux ; les essais d'isolement des jetons le jouent sur un compte
+  // où eBay est ouvert (le propriétaire de son installation) — l'isolement reste jugé, la porte « Bientôt » l'est ici et dans
+  // audit-plateformes-bientot.
+  if (/\/rest\/v1\/rpc\/vrm_acces(\?|$)/.test(u)) {
+    const a = String((h.Authorization || h.authorization) || '');
+    return rep({ proprietaire: a === 'Bearer ' + JWT_J || (a === 'Bearer ' + JWT_B && EBAY_OUVERT_B.v), obligatoire: false });
+  }
   if (u.includes('/auth/v1/user')) {
     const a = String((h.Authorization || h.authorization) || '');
     if (a === 'Bearer ' + JWT_J) return rep({ id: J, email: 'j@exemple.test' });
@@ -646,6 +655,12 @@ const RA = {};
       'le lien de B ouvert dans le navigateur de Julien (sans le nonce de B, ou avec le sien) : aucun échange, aucun jeton rangé chez B', `${n} appel(s) eBay · ${sansCookie.loc}`);
     const jb = lignes.find((x) => x.owner === B && x.id === 'ebay_tokens');
     dit(!jb, 'et B n\'a toujours aucun eBay relié', jb ? JSON.stringify(jb.data) : 'aucun');
+  });
+  await essaie('B client : eBay « Bientôt »', async () => {
+    remettreBase(); remettre();
+    const d = await app(JWT_B, { action: 'authurl' });
+    dit(d.code === 403 && d.corps && d.corps.reason === 'bientot', '(22 déc.) un CLIENT ne relie pas eBay tant qu’il est « Bientôt » (403 bientot, aucune adresse eBay)', `HTTP ${d.code} ${JSON.stringify(d.corps)}`);
+    EBAY_OUVERT_B.v = true;
   });
   await essaie('B relie SON eBay', async () => {
     remettreBase(); remettre();

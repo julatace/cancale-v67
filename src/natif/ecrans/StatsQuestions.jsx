@@ -129,7 +129,9 @@ export function StatsQuestions({ S }) {
   const V = s.vendu;
   const [vChiffre, vUnite] = V ? separer(eur(V.eur)) : ['', ''];
   const ecart = V && V.ecart && !V.partiel ? { texte: (V.ecart.pct > 0 ? '+' : '') + nombre(V.ecart.pct) + ' %', bon: V.ecart.sens === 'hausse', suite: ' ' + tr('stq.vs', { quoi: V.nomPrec }) } : null;
-  const vSous = !V ? (V === null ? tr('stq.pasLu') : '') : [tr('stq.ventes', { n: V.n }), V.partiel ? tr('v4ns.partielCourt') : ''].filter(Boolean).join(' · ');
+  // (22 déc., concurrents-vinted) le nombre de ventes comparé à la période d'avant (la même comparabilité que le montant, `ecartN`).
+  const pctTxt = (e) => (e.pct > 0 ? '+' : '') + nombre(e.pct) + ' %';
+  const vSous = !V ? (V === null ? tr('stq.pasLu') : '') : [tr('stq.ventes', { n: V.n }) + (V.ecartN && !V.partiel ? ' (' + pctTxt(V.ecartN) + ')' : ''), V.partiel ? tr('v4ns.partielCourt') : ''].filter(Boolean).join(' · ');
 
   // 2. COMBIEN J'AI GAGNÉ ?
   const B = s.benefice, M = s.marge;
@@ -138,7 +140,9 @@ export function StatsQuestions({ S }) {
   // Une ligne : ce qui manque (NOMMÉ) ou la couverture ; la seconde : la marge des prix connus (`margeConnue`).
   const bSous = B === null ? tr('stq.raison.pasSu') : !B ? '' : B.valeur == null && B.raison === 'achats' && B.n > B.k ? tr('stq.prixManquent', { n: B.n - B.k, sur: B.n })
     : [B.valeur == null && B.raison ? tr('stq.raison.' + B.raison) : '', B.brut ? tr('stq.brut') : '', B.n > 0 && B.k < B.n ? tr('stq.prixConnus', { k: B.k, n: B.n }) : ''].filter(Boolean).join(' · ');
-  const bSous2 = M && M.marge != null ? tr('stq.marge', { m: nombre(M.marge, { maximumFractionDigits: 1 }) }) : '';
+  // (22 déc., concurrents-vinted) le bénéfice comparé à la période d'avant : l'écart de la tuile d'hier (`ecartBenef`, même règle, même
+  // couverture) ; pas comparable ⇒ rien, jamais un « 0 % ».
+  const bSous2 = [B && B.valeur != null && B.ecart ? tr('cmp.vs', { pct: pctTxt(B.ecart), quoi: V ? V.nomPrec : '' }) : '', M && M.marge != null ? tr('stq.marge', { m: nombre(M.marge, { maximumFractionDigits: 1 }) }) : ''].filter(Boolean).join(' · ');
 
   // 3. EN COMBIEN DE TEMPS JE VENDS ?
   const Dl = s.delai;
@@ -188,7 +192,7 @@ export function StatsQuestions({ S }) {
       </section>
 
       <Question k="benefice" question={tr('stq.q.gagne')} reponse={bRep} sous={bSous} sous2={bSous2} etat={bEtat} onClick={s.onBenefice || null}
-        attrs={{ 'data-stq-v': B ? cents(B.valeur) : '', 'data-stq-k': B ? String(B.k) : '', 'data-stq-n': B ? String(B.n) : '', 'data-stq-marge': M && M.marge != null ? String(M.marge) : '' }}>
+        attrs={{ 'data-stq-v': B ? cents(B.valeur) : '', 'data-stq-ecart': B && B.ecart ? String(B.ecart.pct) : '', 'data-stq-k': B ? String(B.k) : '', 'data-stq-n': B ? String(B.n) : '', 'data-stq-marge': M && M.marge != null ? String(M.marge) : '' }}>
         {B && B.n > 0 ? <span className="n-stq-jauge" aria-hidden="true"><i style={{ width: Math.round((B.k / B.n) * 100) + '%' }}/></span> : null}
       </Question>
 

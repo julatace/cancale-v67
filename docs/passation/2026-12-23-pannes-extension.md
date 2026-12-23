@@ -44,3 +44,7 @@ Aucun cas irréversible n'est « reste à faire ». Pistes : le même essai « w
 `envoi` rangé avant l'envoi, puis `incertain` à la reprise) mais aucun essai ne le joue encore.
 
 Geste de Julien : installer la 5.773.0 quand le train la sert.
+
+## Suite (23 déc., soir) — les deux restes « aucune action en double »
+- **Modification d'annonce** (défaut corrigé, 5.773.0) : « parti » rangé dans `vrmModifEnVol` AVANT le PUT (pas rangé ⇒ rien ne part), effacé dès la réponse. Worker tué entre le PUT et la relecture ⇒ au réveil suivant (toute alarme) c'est dit UNE fois (« regarde l'annonce sur Vinted, rien ne sera renvoyé sans toi », journal + app), jamais rejoué ; la même demande relit Vinted : déjà faite ⇒ « fait », aucun second PUT ; PUT jamais arrivé ⇒ part une fois. `audit-pannes-extension` M1–M6, mutations `modif-sans-marque`, `modif-marque-ignoree`, `modif-pas-dite`.
+- **Messages Vestiaire** (déjà géré, maintenant prouvé) : tué entre l'envoi et l'accusé ⇒ un seul message, rangée « à vérifier » (`audit-vc-favoris-messages` V19, mutation `envolRejoue`).

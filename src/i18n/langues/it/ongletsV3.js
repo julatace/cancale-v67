@@ -73,7 +73,7 @@ export default {
   "v4.manque.pourquoi": "Questo totale non ha ancora le vendite di: {noms}. Apri il sito su ciascuno di questi account, con l’estensione: le loro vendite si aggiungono da sole.",
   "v4.manque.lecture": "lettura in corso",
   "v4.vide.compte.titre": "Collega il tuo primo account",
-  "v4.vide.compte.ligne": "Vendite e incassi arriveranno qui.",
+  "v4.vide.compte.ligne": "Le tue vendite e i tuoi soldi arriveranno qui.",
   "v4.vendu.semaineMoins": "Venduto questa settimana · non tutto letto",
   "v4.pm.sur": "{n}/{m} account",
   "v4.pm.surComptes": {"one": "{n} account su {m}", "other": "{n} account su {m}"},

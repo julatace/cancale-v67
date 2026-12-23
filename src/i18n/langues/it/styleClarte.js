@@ -92,6 +92,7 @@ export default {
   "lat.comptes": {"one": "{n} account Vinted", "other": "{n} account Vinted"},
   "ext.maj.titre": "Un aggiornamento è pronto",
   "ext.maj.texte": "Si installa nel tuo browser; le tue impostazioni restano.",
+  "ext.maj.autorisation": "Chrome chiederà di autorizzare i siti Vinted degli altri paesi dell’euro: accetta, nient’altro cambia.",
   "ext.maj.retard": "Questa versione è troppo vecchia per agire da VRM.",
   "ext.maj.bouton": "Aggiorna ({de} → {a})",
   "majext.titre": "Aggiorna la tua estensione",

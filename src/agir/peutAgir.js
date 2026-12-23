@@ -37,6 +37,7 @@
 import { etatNavigateur, cmpVersion } from '../extension/peutFaire.js';
 import { ADIST_GESTES, ADIST_ALLUME_MS } from '../aDistance.js';
 import { crGesteAppInterdit } from '../compteRestreint.js';
+import { etatSecours, secoursCoupeGestes } from '../secours/regle.js';
 
 export const SITES_AGIR = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
 export const ARRET_RECENT_MS = 30 * 60000;
@@ -62,6 +63,9 @@ export const GESTES_AGIR = Object.freeze({
     // 5.560 (`favorispilote`, 5 déc.) : piloter DEPUIS VRM l'envoi aux favoris de CE compte (SA pause, SA reprise, « Tout arrêter »),
     //    et le suivre en direct (la présence de l'ordinateur) ; une extension plus ancienne ne le promet pas (« Mets l'extension à jour »).
     favorisPilote: { cap: 'favorispilote', dist: 'favorisPilote', distCap: 'favorispilote' },
+    // 23 déc. (ext. 5.778 `pausetout`, Julien : « Les 8 ») : « Tout mettre en pause » / « Reprendre » — toutes les écritures de l'extension
+    //    de l'ordinateur qui a CE compte dans son onglet (rien ne part chez Vinted) ; une extension plus ancienne ne le promet pas.
+    pauseTout: { cap: 'pausetout', dist: 'pauseTout', distCap: 'pausetout' },
     republier: { cap: 'republierpage', dist: 'republier' },
     // 5.657 (`repubmodes`, 15 déc. — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne ») : « En ligne →
     //    brouillon » (le brouillon seul, l'ancienne reste en ligne) et SA validation (l'ancienne retirée, puis le brouillon en
@@ -92,6 +96,9 @@ export const GESTES_AGIR = Object.freeze({
     modifier: { cap: 'modifannonce', dist: 'modifier', distCap: 'modifannonce' },
     vacances: { cap: 'vacances', dist: 'vacances', distCap: 'agirtout' },
     creer: { cap: 'creervinted', dist: 'creer', distCap: 'agirtout' },
+    // 5.770 (`remettreretour`, 22 déc.) : remettre en vente un RETOUR depuis le coffre (le moteur en `dupliquer`, l'annonce vendue
+    //    jamais supprimée) ; une extension plus ancienne ne connaît pas la commande : jamais promis avant la 5.770.
+    remettre: { cap: 'remettreretour', dist: 'remettre', distCap: 'remettreretour' },
     publier: { cap: 'creervinted', dist: 'creer', distCap: 'agirtout' },
     bordereau: { cap: 'commande', dist: 'bordereau' },
     automatisations: { cap: 'panneaucomplet', dist: null },
@@ -221,6 +228,10 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
   if (!joker && !compteValide(s, compte)) return non('compte', base, 'ouvrir-comptes');
   const id = joker ? '*' : idCompte(s, compte);
   if (F.toutArrete && F.toutArrete.on === true) return non('tout-arrete', base, 'reprendre');
+  // (22 déc., mode secours — src/secours/regle.js) Vinted a changé une page OÙ l'extension agit (elle a refusé un geste faute de
+  // trouver ce qu'elle attendait, il y a moins de 30 min) : AUCUN geste Vinted ne part, sur aucun compte — lecture claire. Ça
+  // reprend seul quand l'arrêt vieillit ; rien n'est contourné.
+  if (s === 'vinted' && secoursCoupeGestes(etatSecours({ rows: F.appareils, maintenant }))) return non('page-vinted', base, null);
   // (5 déc., ext. 5.553) Vinted a RESTREINT, suspendu ou bloqué CE compte (`panel_comptes_etat`, src/compteRestreint.js) :
   // ce que Vinted interdit (vendre, publier, modifier…) est éteint, avec la raison et la date ; répondre reste permis.
   // `F.restrictions` : { [uid]: { sorte, jusqua, date } } — absent ou pas su ⇒ rien n'est refusé sur un doute.

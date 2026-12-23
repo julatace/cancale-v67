@@ -113,6 +113,26 @@ export function commandesMasquer(plan) {
   return (Array.isArray(plan) ? plan : []).filter((l) => l.etat === 'part').map((l) => ({ cle: l.cle, site: 'vinted', compte: l.compte, id: l.id, num: l.numero, args: { id: l.id } }));
 }
 
+// 23 déc. (ext. 5.778, Julien : « Les 8 », idée 6) LE PLAFOND D'ACTIONS, DIT avant le lancement : par compte, l'extension
+//    garde SA cadence (`actionsHeure`, 50 par défaut) moins la réserve de 5 gestes ; au-delà, les commandes ATTENDENT leur
+//    tour dans la file (rien n'est forcé, rien n'est perdu). Ce que l'heure a déjà consommé n'est pas connu ici : c'est un
+//    plancher (« au moins »). `plafondDe(compte)` rend la cadence du compte (un entier) ou null (pas su ⇒ le défaut).
+export const AG_RESERVE = 5;
+export const AG_CADENCE_DEFAUT = 50;
+export function attentePlafond(cmds, plafondDe) {
+  const par = new Map();
+  for (const c of Array.isArray(cmds) ? cmds : []) { const k = String(c && c.compte); par.set(k, (par.get(k) || 0) + 1); }
+  let attendent = 0, max = null;
+  for (const [compte, n] of par) {
+    let p = null; try { p = typeof plafondDe === 'function' ? plafondDe(compte) : null; } catch (_) { p = null; }
+    const plafond = Number.isInteger(p) && p > 0 ? p : AG_CADENCE_DEFAUT;
+    const place = Math.max(0, plafond - AG_RESERVE);
+    max = max == null ? place : Math.min(max, place);
+    attendent += Math.max(0, n - place);
+  }
+  return { attendent, max: max == null ? AG_CADENCE_DEFAUT - AG_RESERVE : max };
+}
+
 // Le résumé montré AVANT le lancement : { part, saute, comptes, remontes, raisons: { raison: n } }.
 export function resumePlan(plan) {
   const r = { part: 0, saute: 0, comptes: 0, remontes: 0, raisons: {} };

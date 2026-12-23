@@ -14,6 +14,7 @@
 //   · `diag` = compteurs internes du jour (suivi_vu_escrow…) : rien pour lui, pas montré.
 //   · `actions_compte_{uid}_{nav}` : 27 lignes ; le `{nav}` n'est PAS l'id de `ext_appareil` (0 sur 27 reliées) ⇒ la
 //     jauge des 50/h se lit PAR COMPTE (tous navigateurs, src/jaugeActions.js), jamais attribuée à un navigateur.
+// (22 déc.) `vc` : les écarts de la vigie des adresses de Vinted (ext. `vigievinted`), lus par le mode secours (src/secours/regle.js).
 // Champs de la 5.448 (branche claude/ext-adaptatif) lus SEULEMENT présents : `sante` { vinted|lbc|vc|ebay: { k, nom } },
 // `arret` { site, geste, code, at }, `servie`, `depassee`. Une installation plus ancienne ne les publie pas : « — » et la
 // raison (« version trop ancienne pour le dire »), jamais « ok ».
@@ -47,7 +48,7 @@ const str = (v) => String(v == null ? '' : v).trim();
 export function requeteConnexions(owner) {
   const o = str(owner);
   if (!/^[\w-]{8,64}$/.test(o)) return null;
-  return `owner=eq.${encodeURIComponent(o)}&id=like.ext_appareil_*&select=id,ver:data->>ver,atMs:data->>atMs,nav:data->appareil->>nav,sys:data->appareil->>systeme,vus:data->vus,flux:data->flux,depassee:data->>depassee,servie:data->>servie,sante:data->sante,arret:data->arret&order=id`;
+  return `owner=eq.${encodeURIComponent(o)}&id=like.ext_appareil_*&select=id,ver:data->>ver,atMs:data->>atMs,nav:data->appareil->>nav,sys:data->appareil->>systeme,vus:data->vus,flux:data->flux,depassee:data->>depassee,servie:data->>servie,sante:data->sante,arret:data->arret,vc:data->vc&order=id`;
 }
 
 // « vu » : direct (< 15 min) · recent (< 24 h) · absent (≥ 24 h) · passu (date illisible).

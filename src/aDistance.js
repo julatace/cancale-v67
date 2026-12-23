@@ -29,7 +29,7 @@
 // ═════════════════════════════════════════════════════════════════════════════
 import { signalDelai } from './compatSafari.js';   // (24 nov.) AbortSignal.timeout manque à Safari < 16 (audit-safari)
 
-// <a-distance-regle>
+// <a-distance-regle> — COPIE de src/aDistance.js (scripts/audit-a-distance.cjs --recopie). Ne pas modifier ici.
 const ADIST_MS = 24 * 3600000;                 // une commande à distance périme après 24 h
 const ADIST_PRIS_MS = 15 * 60000;              // prise sans issue depuis 15 min ⇒ « pas sûr »
 const ADIST_ALLUME_MS = 3 * 60000;             // présence plus vieille ⇒ ordinateur éteint (ou Chrome fermé)
@@ -62,15 +62,22 @@ const ADIST_GESTES = {
   // SON geste sur l'envoi aux favoris EN COURS de CE compte — « pause », « reprendre » (SA pause, la même que la fenêtre de
   // vinted.fr), « arreter » (« Tout arrêter » de la fenêtre). Rien ne part chez Vinted par cette commande : elle pilote la file.
   favorisPilote: ['vinted'],
+  // 23 déc. (`pausetout`, Julien : « Les 8 ») : « Tout mettre en pause » / « Reprendre » de l'ordinateur qui a CE compte dans son
+  // onglet — toutes les écritures de CE navigateur (files, créneaux, moteurs), les lectures continuent. Rien ne part chez Vinted.
+  pauseTout: ['vinted'],
   // 5.569 (`modifannonce`, 7 déc., Julien : « tu fais tout pareil » que Vintex) : SA modification d'UNE annonce Vinted (prix,
   // titre, description, couleurs de la liste de Vinted), confirmée, faite EN PLACE par la séquence de la page (jamais une
   // suppression, jamais une création) : `modifierAnnonceVinted` de l'extension, toutes ses gardes.
   modifier: ['vinted'],
+  // 5.770 (22 déc., concurrents-vinted — `remettreretour`) : SON toucher confirmé « Remettre en vente » sur un RETOUR revenu chez
+  // lui : l'annonce VENDUE de CE retour (par identité : SON annonce, jamais un titre) est remise en ligne depuis le coffre par le
+  // moteur de republication en mode `dupliquer` (l'annonce vendue n'est jamais supprimée), toutes ses gardes, le N° repris.
+  remettre: ['vinted'],
 };
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
 const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
-const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier'];   // 5.450 : écrire à des personnes ; supprimer (sans retour) ; 5.569 : modifier une annonce
+const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier', 'remettre'];   // 5.770 : remettre en vente un retour (une publication)   // 5.450 : écrire à des personnes ; supprimer (sans retour) ; 5.569 : modifier une annonce
 // Les raisons où RIEN n'est parti et où le geste redeviendra possible tout seul (le bon compte
 // ouvert, une place dans l'heure, la fin d'une pause, la vérification faite) : il ATTEND.
 const ADIST_ATTENDRE = ['absent', 'autre-compte', 'deux-comptes', 'onglet', 'pause', 'verification', 'plafond', 'plafond-jour', 'quota-jour',
@@ -267,14 +274,19 @@ function adistCommande(d) {
     const desc = a.description == null ? null : typeof a.description === 'string' ? a.description.replace(/\r\n?/g, '\n').trim() : '';
     const coul = a.couleurs == null ? null : Array.isArray(a.couleurs) ? a.couleurs.map(Number) : [];
     const cC = a.confirmeC == null ? null : Number(a.confirmeC), taille = a.taille == null ? null : Number(a.taille);
+    // (22 déc., lot extension-etiquetage) `retirerPhoto` : l'identifiant Vinted de LA photo-étiquette à retirer (seule, l'ordre des
+    // autres gardé ; l'extension refuse la première et la seule) ; `numeroVendeur` : SON N° lu, pour le journal du robot.
+    const rph = a.retirerPhoto == null ? null : String(a.retirerPhoto), nv = a.numeroVendeur == null ? null : String(a.numeroVendeur);
+    if (rph != null && !/^[1-9]\d{0,14}$/.test(rph)) return { refus: 'arguments' };
+    if (nv != null && !/^[A-Za-z0-9][A-Za-z0-9_\-/.]{0,23}$/.test(nv)) return { refus: 'arguments' };
     if (taille != null && !(Number.isSafeInteger(taille) && taille > 0 && taille < 100000000)) return { refus: 'arguments' };
     if (!/^\d{4,15}$/.test(id) || !Number.isInteger(av) || av < 100 || av >= 10000000) return { refus: 'arguments' };
     if (c != null && !(Number.isInteger(c) && c >= 100 && c < 10000000)) return { refus: 'arguments' };
     if (titre === '' || (titre && titre.length > 100) || desc === '' || (desc && desc.length > 5000)) return { refus: 'arguments' };
     if (coul && (!coul.length || coul.length > 2 || coul.some((x) => !(Number.isSafeInteger(x) && x > 0 && x < 1000000)))) return { refus: 'arguments' };
     if (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000)) return { refus: 'arguments' };
-    if (c == null && titre == null && desc == null && coul == null && taille == null) return { refus: 'arguments' };
-    const args = Object.assign({ id, prixAvant: av / 100 }, c != null ? { prix: c / 100 } : {}, titre != null ? { titre } : {}, desc != null ? { description: desc } : {}, coul ? { couleurs: coul } : {}, taille != null ? { taille } : {}, cC != null ? { confirmeC: cC } : {});
+    if (c == null && titre == null && desc == null && coul == null && taille == null && rph == null) return { refus: 'arguments' };
+    const args = Object.assign({ id, prixAvant: av / 100 }, c != null ? { prix: c / 100 } : {}, titre != null ? { titre } : {}, desc != null ? { description: desc } : {}, coul ? { couleurs: coul } : {}, taille != null ? { taille } : {}, cC != null ? { confirmeC: cC } : {}, rph != null ? { retirerPhoto: rph } : {}, nv != null ? { numeroVendeur: nv } : {});
     return out(args, id + ':' + adistEmpreinte({ v: 1, args }).slice(0, 8));
   }
   if (geste === 'bordereau') {
@@ -309,6 +321,11 @@ function adistCommande(d) {
     if (!(geste === 'pause' ? /^\d{6,12}$/ : /^\d{1,20}$/).test(id)) return { refus: 'arguments' };
     return out({ id }, id);
   }
+  if (geste === 'remettre') {   // 5.770 (`remettreretour`)
+    const id = String(a.id == null ? '' : a.id);
+    if (!/^\d{4,15}$/.test(id)) return { refus: 'arguments' };
+    return out({ id }, id);
+  }
   if (geste === 'supprimer') {
     const id = String(a.id == null ? '' : a.id);
     if (!(site === 'vinted' ? /^\d{4,15}$/ : /^\d{6,12}$/).test(id)) return { refus: 'arguments' };
@@ -338,6 +355,11 @@ function adistCommande(d) {
     const quoi = String(a.quoi || '');
     if (!ADIST_PILOTE.includes(quoi)) return { refus: 'arguments' };
     return out({ quoi }, quoi);
+  }
+  // 23 déc. (`pausetout`) : un seul argument, `on` (true = pause, false = reprendre). Clé : CE sens sur CE compte.
+  if (geste === 'pauseTout') {
+    if (typeof a.on !== 'boolean') return { refus: 'arguments' };
+    return out({ on: a.on }, a.on ? 'pause' : 'reprise');
   }
   return out({}, 'compte');                    // relire : le compte seulement
 }

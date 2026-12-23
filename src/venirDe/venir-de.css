@@ -1,0 +1,28 @@
+/* ── src/venirDe/venir-de.css — « Venir de Vintex ou Bleam » et « Aide de l'extension » (23 déc.) : des rangées calmes,
+   aucune carte dans la carte, jetons seulement. */
+@layer vrm-natif {
+  .n-vdi, .n-aidext { display: grid; gap: 12px; }
+  .n-vdi-phrase { margin: 0; font: var(--n-t-corps); color: var(--n-encre); }
+  .n-vdi-note { margin: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-vdi-champ { display: grid; gap: 6px; font: var(--n-t-second-fort); color: var(--n-encre); }
+  .n-vdi-champ textarea, .n-vdi-champ input { width: 100%; box-sizing: border-box; min-height: var(--n-cible); padding: 10px 12px; font: var(--n-t-corps);
+    color: var(--n-encre); background: var(--n-carte); border: .5px solid var(--n-trait); border-radius: 10px; resize: vertical; }
+  .n-vdi-champ textarea:focus-visible, .n-vdi-champ input:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .n-vdi-fichier { position: relative; display: flex; align-items: center; min-height: var(--n-cible); font: var(--n-t-second-fort); color: var(--n-accent); cursor: pointer; }
+  .n-vdi-fichier input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .n-vdi-fichier:focus-within { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 8px; }
+  .n-vdi-apercu { display: grid; gap: 16px; }
+  .n-vdi-bloc { display: grid; gap: 8px; border-top: .5px solid var(--n-trait); padding-top: 12px; }
+  .n-vdi-bloc h4 { margin: 0; font: var(--n-t-second-fort); color: var(--n-encre); }
+  .n-vdi-bloc p { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-vdi-liste { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; font: var(--n-t-second); color: var(--n-encre); overflow-wrap: anywhere; max-height: 280px; overflow: auto; }
+  .n-vdi-bilan { margin: 0; font: var(--n-t-second-fort); color: var(--n-encre); }
+  .n-aidext-liste { border-block: .5px solid var(--n-trait); }
+  .n-aidext-q { border-bottom: .5px solid var(--n-trait); }
+  .n-aidext-q:last-child { border-bottom: 0; }
+  .n-aidext-q summary { min-height: var(--n-cible); display: flex; align-items: center; padding: 8px 0; font: var(--n-t-second-fort); color: var(--n-encre); cursor: pointer; }
+  .n-aidext-q summary:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .n-aidext-q p { margin: 0 0 12px; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-aidext-delai { margin: 0; font: var(--n-t-second-fort); color: var(--n-encre); }
+  .n-aidext-discord { display: inline-flex; align-items: center; min-height: var(--n-cible); font: var(--n-t-second-fort); color: var(--n-accent); }
+}

@@ -85,3 +85,9 @@ règles recopiées (`src/reponseAcheteur.js`, `src/i18n/reponsesAcheteurLangues.
 `src/i18n/iaMemoireLangues.js`, `src/reglagesAutoLigne.js`, `src/reponseAcheteurApp.js`) et leurs audits. Consignes en anglais,
 geste `au_vendeur`, `RAC_RESUME` et les formules de fin rangés dans `src/i18n/`. PAS pris : la partie app de la branche
 (annonce complète, e-mails IA, banc qualité, écrans) — un train app après celui-ci.
+
+## Train ext 15 (5.771.0, 23 déc.)
+- La partie extension de gratuits-legers (pause sur un 429 du serveur, Kops « Tout VRM ») ; prix du panneau inchangés (10 / 20), la 5.772.0 du train app 6 portera 9,99 / 19,99 / 24,99 avec plan-offres.js.
+- concurrents-vinted (remettreretour, payseuro), bilan-vacances (absencevacances), renumérotés 5.771.0.
+- L'IA de Chrome de l'extension : la porte de l'offre (<ia-offre>, le plan posé par le serveur) est lue aussi DANS `raTourChrome` (un appel direct ne parle jamais au Gratuit, à l'Extension ni quand on ne sait pas) ; audit-ia-offre-extension O6 + mutation `tour-sans-porte`.
+- Étiquetage (#2408) : la PARTIE EXTENSION seulement — `retirerPhotoEtiquette` (jamais la première ni la seule, l'ordre gardé), `changesModif`/ADIST `retirerPhoto`, refus du chemin formulaire ; capacité `retirerphotoetiquette` 5.771.0 ; `audit-photo-etiquette` (--prouve 6/6). La partie APP de #2408 (écran Étiquetage, `iaAnnoncePermis`, offres, CGV) est bâtie sur l'ancien modèle d'offres (« Une plateforme 15 € ») : conflits dans plan-regle, offresApp, CGV, i18n des offres — à refaire par son auteur sur les offres actuelles, pas fusionnée ici.

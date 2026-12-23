@@ -89,6 +89,9 @@ nommément (un autre ajout reste refusé) :
   · 5.764.0 (22 déc., train ext 14, ia-reponses) : `ia-hors-ecran.html` et `ia-hors-ecran.js` (document hors écran de l'IA de
     Chrome, ouvert par background.js SEULEMENT si `chrome.offscreen` existe ; Orion ne l'a pas : jamais ouvert) — fichiers
     SEULEMENT, aucun bloc de content_scripts ; le droit « offscreen » est retiré du manifeste Orion s'il y était — rien d'autre.
+  · 5.775.0 (23 déc., ext-pratique, livré dans le train ext 16 en 5.780.0) : `pratique-popup.js` (« Prête ✓ », reste de
+    l'heure et réglages dans la fenêtre de l'extension, chargé par popup.html APRÈS popup.js) — fichier SEULEMENT, aucun bloc
+    de content_scripts, aucun droit — rien d'autre.
 """
 from pathlib import Path
 import zipfile
@@ -103,6 +106,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         ['lbc-ecrire.js', 'vrm-depot-aussi.js'],  # 5.418 / 5.424 (24 nov., main-rouges-24nov)
     ]
     membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'} | {'tiers-parcours.js'} | {'vrm-bilan.js'} | {'vrm-accueil.js', 'vrm-capte.js'} | {'vc-infos.js'} | {'vrm-publier.js'} | {'vrm-visite.js'} | {'vrm-offre-site.js'} | {'ia-hors-ecran.html', 'ia-hors-ecran.js'}
+    membres_attendus |= {'pratique-popup.js'}  # 5.775 (ext-pratique), voir la liste ci-dessus
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']
@@ -185,6 +189,20 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
             avec = [c for c in blocs if c['js'] == [*pre, *avant, *ajout, *apres]]
             assert len(avec) == 1, f'{ajout} : attendu une fois, exactement {[*pre, *avant, *ajout, *apres]} ({[c["js"] for c in blocs if ajout[0] in c["js"]]})'
             avec[0]['js'] = [*pre, *avant, *apres]
+    # 5.771 (23 déc., train ext 15, concurrents-vinted `payseuro`) : les 12 autres pays Vinted EN EUROS, approuvés NOMMÉMENT,
+    # juste après vinted.de partout où vinted.de est servi (permissions et blocs de scripts), dans la base commune comme ici.
+    VINTED_EURO = [f'https://*.vinted.{d}/*' for d in ('be', 'nl', 'es', 'pt', 'at', 'lu', 'ie', 'fi', 'sk', 'lt', 'gr', 'hr')]
+    assert all(h in commun.get('host_permissions', []) for h in VINTED_EURO), 'Les pays Vinted en euros ne sont pas dans la base commune'
+    def _avec_euro(l):
+        out = []
+        for h in l:
+            out.append(h)
+            if h == 'https://*.vinted.de/*': out.extend(VINTED_EURO)
+        return out
+    # ⚠️ (23 déc., « Orion ne veut pas installer l'extension ») ces 12 hôtes n'entrent PAS dans le paquet Orion
+    # (scripts/zip-extension.cjs `PAYS_EURO_HORS_ORION`) : son manifeste reste celui de la 5.764. Une réintroduction ⇒ rouge.
+    assert not any(h in m_nouveau['permissions'] for h in VINTED_EURO), 'Les pays Vinted en euros sont revenus dans le manifeste Orion'
+    assert not any(h in c['matches'] for c in m_nouveau['content_scripts'] for h in VINTED_EURO), 'Les pays Vinted en euros sont revenus dans les scripts Orion'
     # Hôtes que la base commune a RETIRÉS depuis la référence (jamais ajoutés).
     hotes_communs = set(commun.get('host_permissions', [])) | {h for c in commun['content_scripts'] for h in c['matches']}
     retires = {h for h in m_ancien['permissions'] if h.startswith('https://') and h not in hotes_communs}
@@ -210,6 +228,10 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     cle = lambda c: json.dumps(c, sort_keys=True)
     # 5.455.2 : la police du panneau, ressource accessible au panneau (FontFace de vrm-ui.js) — exactement elle, à la fin.
     m_ancien['web_accessible_resources'] = [*m_ancien['web_accessible_resources'], 'inter-vrm.woff2']
+    # (23 déc.) Les blocs repris de la base commune y portent les pays en euros : retirés pour Orion (voir plus haut).
+    m_ancien['permissions'] = [h for h in m_ancien['permissions'] if h not in VINTED_EURO]
+    for c in m_ancien['content_scripts']:
+        c['matches'] = [h for h in c['matches'] if h not in VINTED_EURO]
     m_ancien['content_scripts'] = sorted(m_ancien['content_scripts'], key=cle)
     m_nouveau['content_scripts'] = sorted(m_nouveau['content_scripts'], key=cle)
     assert m_ancien == m_nouveau, 'Le manifeste Orion a changé de forme (permissions, hôtes, scripts, ressources) par rapport à la référence installable'

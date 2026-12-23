@@ -4,6 +4,9 @@ import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
 import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
 import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
 import { PlateformesSetting } from '../App.jsx';
+import { usePaysFiscal } from '../App.jsx';   // (22 déc., international-22dec)
+import { PaysSetting } from '../PaysVendeur.jsx';
+import { CLE_PAYS, paysLu, nomPays } from '../pays.js';
 import { useOrdinateur as useOrdiReglages, useSansSouris as useSansSourisReglages } from '../App.jsx';   // (12 déc., parametres-propres) barre du bas / clavier
 import { lazySur, versionChargee } from '../chargementSur.js';
 // (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
@@ -17,6 +20,20 @@ const buildLisible = () => { if (BUILD_ID === 'inconnue' || langueCourante() ===
 const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8).replace(/[-_]+$/, '') : ''; /* (15 déc.) jamais « Df66Axq- » : le code court ne finit pas par un tiret */ return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: buildLisible(), code }) : buildLisible(); };
 const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   // (5 déc., audit-site-3) l'espace démo du propriétaire
 const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));   // (4 déc., chantier F1) « Offres acceptées seules »
+// (23 déc., ext-conseils, idées 7 et 8 de « Les 8 ») chargés à la demande, jamais au démarrage.
+const VenirDe = lazySur(() => import('../venirDe/VenirDe.jsx'));
+const AideExtension = lazySur(() => import('../aideExtension/AideExtension.jsx'));
+// Ce que « Venir de » lit et écrit : SA base seulement (ses annonces moissonnées, sa ligne de réglages) — aucune lecture Vinted.
+const DEP_VENIR_DE = {
+  base: SUPABASE_URL, headers: () => sbAuth(), owner: () => AUTH.user?.id, load, cleNum,
+  confirmer: (o) => askConfirm(o),
+  lireAnnonces: async (acc) => {
+    if (!acc) return null;
+    try { const r = await fetchVintedListings(acc, 1, { moissonSeule: true }); if (!r || !r.ok || !Array.isArray(r.items)) return null;
+      return r.items.map((it) => ({ id: it.id, title: it.title || '', price: it.price }));
+    } catch (_) { return null; }
+  },
+};
 const VacancesPartout = lazySur(() => import('../vacances/VacancesPartout.jsx'));   // (9 déc., lot mode-vacances) partout en un geste ; remplace `VacancesAgir` (24 nov.)
 const MembresExclusParesseux = lazySur(() => import('../exclusion/ExclureMembre.jsx').then((m) => ({ default: m.MembresExclus })));   // (23 déc., ext. 5.779 `exclumembre`) les membres exclus, « Réintégrer »
 import '../natif/ecrans/parametres-visuel.css';   // (24 nov., visuel-argent) médaillons des sections, interrupteurs clairs
@@ -101,7 +118,7 @@ import { CLE_AFFICHAGE, CLE_JE_VENDS, motsVendeur, lireReglageAffichage, lireReg
 import { CLE_REGLAGE_ETIQUETTE, PLACES as PLACES_ETIQUETTE, FORMES as FORMES_ETIQUETTE, QUESTIONS as QUESTIONS_ETIQUETTE, ANNONCE_EXEMPLE, lireReglageEtiquette, etiquetteDe, poserEtiquette, proposition as propositionEtiquette } from '../etiquetteNumero.js';
 import { bilanThermique } from '../App.jsx';   // (11 nov., lot thermique) ce que l'aperçu a fait
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, mesureCoupee as mesureCoupeeLue } from '../mesureDemarrage.js';   // (16 nov., satisfaction-clients)
-import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse } from '../App.jsx';
+import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement, BUILD_ID, BlocComptesMuets, Bouton, BrandMark, C, CE_QUE_VOIT_UN_MEMBRE, CLOISONNE, CaseCgv, DEMANDE_ADRESSES, DEMANDE_REGLAGE_SOUS, DEMANDE_SAISIE_PRIX, DEMANDE_SIGNALEMENTS, DOCS_LEGAUX, EQUIPE_NON_INSTALLE_TXT, EXT_ATTENDUE, FermeAuRetour, GuideReglage, IMPR_MODES, Icon, IconeReglage, LignePanne, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MULTI_USER, NAV, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVinted, Pourquoi, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SEL_EBAY_ANNONCES, SUPABASE_KEY, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, ZOOM_KEY, _apercuEcrit, _ecoutesApercuEcrit, _failedLocalSaves, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _syncInfo, aLaDemande, aPayerUrssaf, actionEquipe, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, appelEbay, applyZoom, archiveNumeros, askConfirm, askText, authSetPassword, authReauthDemander, authSignOut, avecRetour, bordereauFormatKey, brouillonsParametres, casesCgvCochees, choisirVueEquipe, cleNum, cloudPush, codePerime, compterReglesEbay, comptesLbcProuves, comptesLbcSession, contexteSignalement, EcrireSupportFeuille, corpsCompteEbay, dateJourFr, delaiDemandeEmail, deleteVintedAccount, dessinerPdf, ecrireLigneAccompagnement, enTeteSession, estRelaisApple, extEnRetard, extSait, fetchVintedAccounts, fetchVintedListings, harvestTs, imprMode, imprimanteChoisie, isCloudReady, lbcListingsSession, lectureEcriteLbc, lienEbay, lireAbonnement, lireAchatsLies, lireBaseRelue, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDeclarations, lireEbayTous, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireMisDeCote, lireModelesRanges, lirePdfLigne, lireReglage, lireTout, load, makeChallenge, makeVerifier, mapMailError, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, nomAppareil, numeroReprenable, numerosVcEffectifs, onCloudReady, onSyncChange, onVmrExt, ouvrirEmailsRelier, ouvrirStripe, phrasePersonne, poserBordereau, poserReglesStreamEnAttente, poserStream, prefixeNumeros, prixLisible, providerEnabled, readZoom, regimeFiscal, relierBoiteDe, save, sbAuth, signalerComptesEbay, sondeLectureSansCompte, tauxUrssaf, telechargerFichier, textePerime, texteReglesQuiRestent, toast, typeBordereau, typeCompteVinted, uidsLies, useComptesAutresSites, useComptesExclus, useEstProprietaire, useEtatEmailsComptes, useMisDeCote, useReglesStream, useSecondesRestantes, useStateCle, useStream, vcCarte, vintedDeChrome, vmrAuthEtat, vmrExtPresent, vmrExtVersion, withOwner, writeSession, zoneEtiquette, AideEcran, masquerPourEnvoi, useProfilVendeur, oauthStart, nomFournisseurOAuth, seDeconnecter, ecrireCopieLocale, poserPresentation, usePresentation, _poserVisionneuse } from '../App.jsx';
 
 // (8 nov.) En tête (hors des morceaux recollés) : App.jsx importe déjà ces deux noms ; recollé
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
@@ -195,7 +212,7 @@ import {conflitAdresseCompte} from '../receptionEmail.js';
 // ⟦← App.jsx #8⟧
 import EspaceEmails from '../EspaceEmails.jsx';
 // ⟦← App.jsx #9⟧
-import { feuillesExport, fichiersExport, zipStocke, nomExport } from "../exportDonnees.js";
+import { feuillesExport, fichiersExport, zipStocke, nomExport, fichierSheets, FEUILLES_SHEETS } from "../exportDonnees.js";
 import { toutesMesDonnees } from "../exportRgpd.js";
 import { SauvegardeDonnees } from '../SauvegardeDonnees.jsx';
 import { lecteurPdfBordereau, lireSauvegarde, zipSauvegarde } from '../sauvegardeDonnees.js';   // (15 nov., lot argent-plus) « Télécharger toutes mes données »   // (12 nov.) RGPD : toutes ses données
@@ -210,6 +227,7 @@ const ReglagesRobot = lazySur(() => import('../robot/ReglagesRobot.jsx'));   // 
 const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));   // (18 déc.) « Pilotage » : propriétaire seul
 const VueEnsemble = lazySur(() => import('../admin/VueEnsemble.jsx'));   // (20 déc.) « Vue d'ensemble » en tête de Pilotage : propriétaire seul
 const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'));   // (19 déc.) « Technique et statistiques » : propriétaire seul
+const Statistiques = lazySur(() => import('../admin/Statistiques.jsx'));   // (22 déc., lot admin-stats) « Statistiques » à onglets : propriétaire seul
 import { SimulationCompte } from "../SimulationCompte.jsx";
 import { OuvrirPaiements } from "../composants/OuvrirPaiements.jsx";   // (12 nov.) propriétaire seul
 import { GroupeIos, RangeeIos } from '../composants/Ios.jsx';
@@ -1726,6 +1744,35 @@ async function exporterMesDonnees() {
     else acc.fini({ nom: nomExport() });
   } catch (e) { acc.echec(e, { reessayer: () => exporterMesDonnees() }); }
 }
+// ── (22 déc., concurrents-vinted) « OUVRIR DANS GOOGLE SHEETS » ─────────────
+// Les MÊMES feuilles que « Exporter mes données » (`feuillesExport`, aucun calcul), une par fichier CSV au format que Google Sheets
+// importe sans question (virgule, point décimal : `csvSheets`). Rien ne part chez Google : le fichier est téléchargé, la feuille
+// vierge s'ouvre (sheets.new), il l'importe lui-même (Fichier → Importer).
+function ExportSheets() {
+  const [enCours, setEnCours] = useState('');
+  const telecharger = async (nom) => {
+    if (enCours) return; setEnCours(nom);
+    try {
+      const f = fichierSheets(feuillesExport(await sourcesExportDonnees()), nom);
+      if (!f) { toast(tr('sheets.rate')); return; }
+      telechargerFichier(new Blob([f.texte], { type: 'text/csv;charset=utf-8' }), f.nom, 'text/csv');
+      toast(tr('sheets.fait', { nom: f.nom }));
+    } catch (_) { toast(tr('sheets.rate')); }
+    finally { setEnCours(''); }
+  };
+  return (
+    <div data-export-sheets="">
+      <p className="vrm-np-relance" style={{ marginTop: 0 }}>{tr('sheets.mode')}</p>
+      {FEUILLES_SHEETS.map((k) => (
+        <div key={k} className="vrm-np-ligne">
+          <span className="vrm-np-lib">{tr('sheets.f.' + k)}</span>
+          <BoutonNatif variante="secondaire" indisponible={!!enCours && enCours !== k} chargement={enCours === k} onClick={() => telecharger(k)} attrs={{ 'data-export-sheets-feuille': k }}>{tr('sheets.telecharger')}</BoutonNatif>
+        </div>
+      ))}
+      <div className="vrm-np-ligne"><a className="sb-lien" href="https://sheets.new" target="_blank" rel="noopener noreferrer" data-export-sheets-ouvrir="">{tr('sheets.ouvrir')}</a></div>
+    </div>
+  );
+}
 // ⟦← App.jsx #35⟧
 
 // ── LES E-MAILS DE L'ESSAI GRATUIT (5 nov., api/_lib/relances-essai.js) ─────
@@ -2610,7 +2657,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const rangementRef = React.useRef([]);
   const categorieDeRangee = (id) => { const c = (rangementRef.current || []).find((x) => x.ids.includes(id)); return c ? c.id : null; };
   // Aller à un réglage (lien profond, conseil, cloche) : sa catégorie, puis son panneau (ou sa rangée).
-  const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const c = categorieDeRangee(id); setPousse({ cat: false, sous: false }); setCat(c); ouvrirSous(id, true); return id; };
+  const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const c = categorieDeRangee(id) || (SOUS_PAGES_V4[id] ? SOUS_PAGES_V4[id].cat : null);   /* (22 déc., admin-visible) une sous-page v4 (« Administration ») se rejoint aussi */ setPousse({ cat: false, sous: false }); setCat(c); ouvrirSous(id, true); return id; };
   // (21 déc., parametres-clairs) « Voir mes connexions » (Aujourd'hui, premier lancement : src/connexions/Connexions.jsx) :
   // la catégorie demandée AVANT d'arriver ici (lue au montage), ou dite par un événement si Paramètres est déjà ouvert.
   React.useEffect(() => { const servir = () => { const c = window.__vrmCategorieDemandee; if (!c) return; window.__vrmCategorieDemandee = null; setPousse({ cat: false, sous: false }); setSous(null); setCat(c); setCatActive(c); };
@@ -2789,6 +2836,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // Réglages de l'APP.
   const profilV = useProfilVendeur();
   const ordreSitesR = useOrdreSites();   // (17 déc.) « Ordre des sites » : automatique ou à la main
+  const paysR = usePaysFiscal();   // (22 déc., international-22dec) le pays où il déclare
   // (9 nov.) L'objectif du mois, dit à droite de sa ligne (Réglages → Affichage).
   const [objectifR] = useObjectifMois();
   const valObjectif = objectifR ? (objectifR.type !== 'ventes' ? tr(objectifR.type === 'benefice' ? 'reglages.objectif.benefice' : 'reglages.objectif.vendu', { montant: monnaie(objectifR.valeur, 'EUR', { maximumFractionDigits: 0 }) }) : tr('reglages.objectif.ventes', { n: objectifR.valeur })) : tr('commun.aucun');
@@ -2949,6 +2997,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (11 nov., lot traduction) La langue de VRM (src/i18n/) : Français · English · Español · Italiano · Deutsch.
       // (18 déc., décision de Julien — B6) Français seul au lancement : Paramètres → Langue caché (`choixLangueOuvert`).
       ...(choixLangueOuvert() ? [{ id:'langue', type:'panneau', nu:true, ic:'langue', lib:tr('reglages.langue.lib'), desc:tr('reglages.langue.desc'), val: NOMS_LANGUES[langueCourante()] || '', data:{ 'data-reglage-langue': langueCourante() }, el:<LangueSetting/> }] : []),
+      // (22 déc., international-22dec) Le pays où il déclare (src/pays.js) : toujours visible (la langue, elle, reste cachée).
+      { id:'pays', type:'panneau', nu:true, ic:'carte', lib:tr('pays.lib'), desc:tr('pays.desc'), val: nomPays(paysR, localeCourante()), data:{ 'data-reglage-pays': paysR }, el:<PaysSetting actuel={paysR} range={paysLu(load(CLE_PAYS, null))} poser={(v) => { save(CLE_PAYS, v); return true; }}/> },
       { id:'je-vends', type:'panneau', nu:true, ic:'bag', lib:tr('reglages.je-vends.lib'), desc:tr('reglages.je-vends.desc'), val: (() => { const n = nomsCategories(profilV.categories || [], lireReglageJeVends(load(CLE_JE_VENDS, null)).autre); return n.length ? (n.length > 2 ? `${n.slice(0, 2).join(', ')}…` : n.join(', ')) : (profilV.vend === 'sneakers' ? 'Sneakers' : 'Autre'); })(), data:{ 'data-reglage-vends': profilV.vend || 'autre' }, el:<JeVendsSetting/> },
       // (14 déc., Julien : « l'utilisateur choisit de trier les onglets par app ou non ») Ranger par site (la rangée des sites en haut
       // de chaque onglet, choix retenu par écran) · Tout ensemble (aucune rangée, tout montré). Aucune donnée touchée (src/filtrePlateforme.js).
@@ -2980,8 +3030,12 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     { id:'sauvegarde', avance:true, titre:tr('reglages.groupe.sauvegarde'), items:[
       { id:'securite', type:'panneau', ic:'shield', lib:tr('parametres.securiteDonnees.lib'), desc:tr('parametres.securiteDonnees.desc'), data:{ 'data-reglage-securite-donnees':'' }, el:<SecuriteSetting/> },
       { id:'donnees', type:'action', ic:'doc', lib:tr('reglages.donnees.lib'), desc:tr('reglages.donnees.desc'), onClick:exporterMesDonnees, data:{ 'data-exporter-donnees':'' } },
+      // (22 déc., concurrents-vinted) « Ouvrir dans Google Sheets » : un CSV par feuille, prêt à importer, à côté de l'export.
+      { id:'sheets', type:'panneau', ic:'tableur', lib:tr('sheets.lib'), desc:tr('sheets.desc'), data:{ 'data-reglage-sheets':'' }, el:<ExportSheets/> },
       // (11 nov.) Il arrive d'un tableur ou d'un autre logiciel : son stock (N°, emplacement, prix d'achat) et ses ventes passées.
       { id:'importer', type:'panneau', nu:true, ic:'copy', lib:tr('reglages.importer.lib'), desc:tr('reglages.importer.desc'), data:{ 'data-reglage-importer':'' }, el:<ImporterSetting/> },
+      // (23 déc., idée 7 de « Les 8 ») Venir de Vintex ou Bleam : messages types, prix mini PAR IDENTIFIANT d'annonce, rythme — aperçu avant d'écrire (src/venirDe/).
+      { id:'venir-de', type:'panneau', nu:true, ic:'entrer', lib:tr('vdi.lib'), desc:tr('vdi.desc'), data:{ 'data-reglage-venir-de':'' }, el:<React.Suspense fallback={null}><VenirDe comptes={comptes||[]} dep={DEP_VENIR_DE}/></React.Suspense> },
       { id:'export', type:'action', ic:'archive', lib:tr('reglages.export.lib'), desc:tr('reglages.export.desc'), onClick:onExport, data:{ 'data-reglage-sauvegarde':'' } },
       // (11 nov.) Revenir en arrière : des points posés tout seuls (avant une action en série, un
       // import, chaque jour) ou une sauvegarde complète ⇒ aperçu précis ⇒ choisir quoi ⇒ confirmer (src/restauration.js).
@@ -3005,6 +3059,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     {id:'aide',titre:tr('reglages.groupe.aide'),items:[
       // (20 nov.) « Bien démarrer » : le parcours de 5 minutes (src/parcoursNouveau/Demarrage.jsx), rouvert à son sommaire.
       { id:'bien-demarrer', type:'action', ic:'drapeau', lib:tr('dm.reglage.lib'), desc:<OuJenSuisParcours/>, descCourte:true, onClick:()=>{ try { window.dispatchEvent(new CustomEvent('vrm:parcours-nouveau', { detail: 'sommaire' })); } catch (_) {} }, data:{ 'data-reglage-bien-demarrer':'' } },
+      // (23 déc., idée 8 de « Les 8 ») L'aide de l'extension, hors ligne, avec recherche ; la même que le panneau (src/aideExtension/).
+      { id:'aide-extension', type:'panneau', nu:true, ic:'livre', lib:tr('aidext.lib'), desc:tr('aidext.desc'), data:{ 'data-reglage-aide-extension':'' }, el:<React.Suspense fallback={null}><AideExtension/></React.Suspense> },
       // (8 nov.) Un geste : extension (présente, version, connectée à CE compte), comptes, boîte e-mail, dernière relecture — et ce qui manque.
       { id:'verifier', type:'panneau', nu:true, ic:'scan', lib:tr('reglages.verifier.lib'), desc:tr('reglages.verifier.desc'), data:{ 'data-reglage-verifier':'' }, el:<VerifierInstallationApp comptes={comptes} onNav={setTab} seule/> },
       // (2 nov.) La visite en bulles, rejouée sur son clic (src/VisiteBulles.jsx).
@@ -3066,6 +3122,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       proprioInst && { id:'pilotage-usage', type:'panneau', nu:true, ic:'usage', lib:tr('reglages.pilotageUsage.lib'), desc:tr('reglages.pilotageUsage.desc'), data:{ 'data-reglage-pilotage-usage':'' }, el:<React.Suspense fallback={null}><VueEnsemble entetes={enTeteSession}/><PilotageUsage entetes={enTeteSession}/></React.Suspense> },
       // (19 déc.) « Technique et statistiques » : base, services, comptes, produit, limites (src/composants/AdminTechnique.jsx) — la route refuse tout autre compte (403), rien n'est lu.
       proprioInst && { id:'admin-technique', type:'panneau', nu:true, ic:'serveur', lib:tr('reglages.technique.lib'), desc:tr('reglages.technique.desc'), data:{ 'data-reglage-technique':'' }, el:<React.Suspense fallback={null}><AdminTechnique entetes={enTeteSession} proprio={proprioInst}/></React.Suspense> },
+      // (22 déc., lot admin-stats) « Statistiques » : dix onglets (src/admin/Statistiques.jsx) — chaque route refuse tout autre compte (403).
+      proprioInst && { id:'admin-stats', type:'panneau', nu:true, ic:'courbe', lib:tr('adst.titre'), desc:tr('adst.desc'), data:{ 'data-reglage-admin-stats':'' }, el:<React.Suspense fallback={null}><Statistiques entetes={enTeteSession}/></React.Suspense> },
       // (12 nov.) « Ouvrir les paiements » : chaque prérequis LU (src/ouverturePaiements.js), propriétaire seul.
       proprioInst && { id:'paiements', type:'panneau', nu:true, ic:'cart', lib:tr('reglages.paiements.lib'), desc:tr('reglages.paiements.desc'), data:{ 'data-reglage-paiements':'' }, el:<OuvrirPaiements entetes={enTeteSession}/> },
       // (18 déc., idée 3) « Bandeau d'incident » : une phrase vue par TOUS, posée par le propriétaire seul (403 sinon).

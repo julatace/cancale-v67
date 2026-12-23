@@ -226,7 +226,10 @@ const LISTE_HL = '/hors-ligne-assets.json';
 // (`react`, `qrcode`, `retraitsVue`, `rangeeVente`…) n'étaient JAMAIS rangés et Achats › À retirer, rouvert sans réseau,
 // tombait sur « Mettre à jour VRM » (banc codes-hors-ligne, phase 3, rouge sur main). Le banc vérifie désormais que le
 // paquet tient sous la borne.
-const MAX_MORCEAUX_HL = 800;
+// (22 déc., hors-ligne-22dec) 800 était dépassé à son tour : le paquet en compte 830 — les 30 derniers (`v4-ordinateur.css`,
+// `v4-menu.css`, `venteArrivee`, `ventesSites`…) n'étaient jamais rangés et Aujourd'hui, rouvert sans réseau, tombait sur
+// « Mettre à jour VRM » (banc hors-ligne-ecrans, H0 et H1). Une borne large (2 000), que le banc compare au paquet.
+const MAX_MORCEAUX_HL = 2000;
 let _rechauffe = null;
 function rechaufferMorceaux(cache) {
   if (_rechauffe) return _rechauffe;

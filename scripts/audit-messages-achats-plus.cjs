@@ -26,7 +26,8 @@ const RACINE = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log((c ? '✅ ' : '❌ ') + m + (d != null && d !== '' ? ' — ' + d : '')); };
 const lire = (rel) => { try { return fs.readFileSync(path.join(RACINE, rel), 'utf8'); } catch (_) { return ''; } };
-const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+// (23 déc., train ext 15) les commentaires retirés par une LECTURE du code (chaînes et expressions régulières sautées).
+const { sansCommentaires } = require('./_sans-commentaires.cjs');
 const charger = async (rel) => { try { return await import(path.join(RACINE, rel)); } catch (e) { dit(false, `${rel} existe et se charge`, String(e && e.message).slice(0, 140)); return null; } };
 
 // ── 109 : les 40 messages (8 par langue) — [texte, sujets attendus, langue attendue] ──

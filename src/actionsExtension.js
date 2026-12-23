@@ -42,7 +42,7 @@ export const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire:
 // Les commandes d'extension qui agissent sur une plateforme. Les autres (bordereau — autorisé et automatique,
 // CLAUDE.md §3 —, lectures, imports, marques posées dans SA base, « Tout arrêter », rapport) restent.
 export const CMDS_PLATEFORME = Object.freeze([
-  'baisserPrixVinted', 'planifierBaisses', 'annulerBaisses', 'lbcPrix', 'vcPrix',
+  'baisserPrixVinted', 'planifierBaisses', 'annulerBaisses', 'annulerGeste', 'lbcPrix', 'vcPrix',
   'lbcPause', 'lbcSupprime', 'lbcPublier', 'lbcRepondre', 'lbcOffre',   // 5.466 : + répondre à une offre Leboncoin
   'vcRepondre', 'vcOffre', 'vcOffreAimes', 'vcPreparer',
   'creerVintedFiche', 'publierFiche', 'publierBrouillon', 'recreerVinted', 'republierVinted', 'modifierAnnonceVinted', 'reprendreRepub', 'refaireBrouillon',

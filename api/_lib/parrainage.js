@@ -57,7 +57,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const ALPHABET_CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
 export const FILLEUL_MAX_JOURS = 30;
-export const PARRAIN_MAX_AN = 12;
 export const NOM_ID = 'vrm_parrainage_nom';
 const service = () => process.env.SUPABASE_SERVICE_KEY || '';
 const h = () => ({ ...sbCle(service()), 'Content-Type': 'application/json' });
@@ -116,13 +115,13 @@ async function lireLignes(filtre, champs) {
   return lireJson(`${SUPABASE_URL}/rest/v1/parrainages?${filtre}&select=${champs}`);
 }
 export async function suiviDe(owner) {
-  const j = await lireLignes(`parrain=eq.${encodeURIComponent(owner)}`, 'paye_le,credit_parrain_le');
+  const j = await lireLignes(`parrain=eq.${encodeURIComponent(owner)}`, 'paye_le,credit_filleul_le,credit_parrain_le');
   if (!j) return undefined;
   return {
     inscrits: j.length,
     payes: j.filter((x) => x.paye_le).length,
     moisOfferts: j.filter((x) => x.credit_parrain_le).length,
-    enAttente: j.filter((x) => x.paye_le && !x.credit_parrain_le && !x.refus).length,
+    enAttente: j.filter((x) => x.paye_le && !x.credit_filleul_le && !x.refus).length,   // (22 déc.) payé, pas encore vérifié
   };
 }
 export async function filleulDe(owner) {
@@ -265,15 +264,14 @@ export async function verdictVinted(filleul, parrain, ids) {
 // `parrainAbonne` : le parrain a-t-il un client Stripe (true/false, `null` pas su).
 // etat : 'inscrit' · 'paye' (a payé, mois en vérification) · 'attente-toi'
 // (a payé, ton mois attend ton premier abonnement) · 'offert' · 'plafond' · 'refuse'.
-export function etatsFilleuls(lignes, parrainAbonne, maintenant = Date.now()) {
-  const an = lignes.filter((x) => x.credit_parrain_le && Date.parse(x.credit_parrain_le) > maintenant - 365 * 86400000).length;
+// (22 déc.) Plus de semaine offerte : ni « offert », ni « plafond », ni « attente-toi » (rien n'attend le parrain).
+export function etatsFilleuls(lignes, parrainAbonne, maintenant = Date.now()) {   // eslint-disable-line no-unused-vars
   return [...lignes]
     .sort((a, b) => String(a.inscrit || '').localeCompare(String(b.inscrit || '')))
     .map((x, i) => {
       let etat = 'inscrit';
       if (x.refus) etat = 'refuse';
-      else if (x.credit_parrain_le) etat = 'offert';
-      else if (x.paye_le) etat = an >= PARRAIN_MAX_AN ? 'plafond' : parrainAbonne === false ? 'attente-toi' : 'paye';
+      else if (x.paye_le) etat = 'paye';
       return { rang: i + 1, inscritLe: x.inscrit ? String(x.inscrit).slice(0, 10) : null, etat };
     });
 }
@@ -352,7 +350,7 @@ export async function rattacher(code, ctx, maintenant = Date.now()) {
 // ── LE MOIS OFFERT, CHEZ STRIPE ─────────────────────────────────────────────
 // Un crédit sur le solde client (montant NÉGATIF = crédit), avec sa marque.
 // Rend true (crédité, ou déjà crédité) · false (Stripe a refusé / muet).
-export async function crediter(client, cle, centimes, description = 'VRM — une semaine offerte (parrainage)') {
+export async function crediter(client, cle, centimes, description = 'VRM — parrainage') {
   if (!/^cus_/.test(String(client || ''))) return false;
   const lu = await stripeApi('GET', `customers/${encodeURIComponent(client)}/balance_transactions`, { limit: 100 });
   if (!lu.ok || !lu.data || !Array.isArray(lu.data.data)) return false;
@@ -402,77 +400,52 @@ async function refuser(filleul, raison) {
   } catch (_) { /* 037 pas passée : la comparaison sera refaite, rien n'est crédité */ }
 }
 
-// Le parrain d'une ligne : crédité s'il a un client Stripe et n'a pas dépassé
-// 12 mois offerts sur 365 jours. `true` fait / rien à faire · `false` à réessayer.
-async function crediterParrain(ligne, centimes, maintenant, verdict) {
-  if (!ligne.paye_le || ligne.credit_parrain_le || ligne.refus) return true;
-  const client = await clientDe(ligne.parrain);
-  if (client === undefined) return false;
-  if (!client) return true;                               // en attente : crédité à son premier abonnement
-  // (13 nov., lot 54) Le filleul doit porter un compte Vinted jamais vu.
-  const v = verdict || await verdictVinted(ligne.filleul, ligne.parrain);
-  if (v === null) return false;
-  if (v === 'sans-vinted') return true;                   // rien : refait à la prochaine facture
-  if (v !== 'ok') { await refuser(ligne.filleul, v); return true; }
-  // (11 nov.) Une carte en commun avec le filleul : la même personne ⇒ rien.
-  const clientFilleul = await clientDe(ligne.filleul);
-  if (clientFilleul === undefined) return false;
-  const meme = await memeCarte(client, clientFilleul);
-  if (meme === null) return false;
-  if (meme) { await refuser(ligne.filleul, 'meme-carte'); return true; }
-  const recents = await lireJson(`${SUPABASE_URL}/rest/v1/parrainages?parrain=eq.${encodeURIComponent(ligne.parrain)}&select=credit_parrain_le`);
-  if (!recents) return false;
-  const an = recents.filter((x) => x.credit_parrain_le && Date.parse(x.credit_parrain_le) > maintenant - 365 * 86400000).length;
-  if (an >= PARRAIN_MAX_AN) return true;                  // plafond : rien de plus, dit dans les CGV
-  if (!(await crediter(client, `${ligne.filleul}:parrain`, centimes))) return false;
-  // (12 nov., B135) Crédit fait mais pas noté ⇒ « à réessayer » : Stripe rejoue, et le
-  // rejeu retrouve le crédit par sa marque (`crediter`) au lieu d'en refaire un.
-  return await patch(ligne.filleul, { credit_parrain_le: new Date(maintenant).toISOString() });
-}
-
 // Facture PAYÉE d'un vendeur (webhook `invoice.paid`). `owner` = le vendeur de
 // ce client Stripe (lu dans NOTRE table, jamais dans la facture).
-export async function factureFilleulPayee(owner, client, facture, centimes, maintenant = Date.now()) {
+export async function factureFilleulPayee(owner, client, facture, maintenant = Date.now()) {
+  // (22 déc., Julien : « c'est juste les 20 %, c'est déjà énorme ») PLUS AUCUN JOUR OFFERT, ni au filleul ni au
+  // parrain : rien n'est crédité ici. Restent les VÉRIFICATIONS « pas soi-même » (compte Vinted jamais vu, carte
+  // différente) au 1er paiement réel : elles libèrent les 20 % du parrain. Les colonnes (027, sans migration)
+  // gardent leur nom mais veulent dire, depuis ce jour : `credit_filleul_le` = « vérifié le » ;
+  // `credit_parrain_le` = « cartes comparées le » (le parrain avait un client Stripe). Aucun argent n'y est attaché.
   if (!stripePret() || !service() || !UUID.test(String(owner || ''))) return { ok: true, ignore: 'sans-config' };
   // La facture à 0 € de l'essai ne fait pas « payer son premier mois ».
   const paye = Number(facture && facture.amount_paid) > 0;
   const ouvert = await parrainageOuvert();
   if (ouvert === null) return { ok: false };
-  if (!ouvert) return { ok: true, ignore: 'ferme' };        // éteint : rien n'est crédité (ni noté)
+  if (!ouvert) return { ok: true, ignore: 'ferme' };        // éteint : rien n'est noté
   const lignes = await lireLignes(`filleul=eq.${encodeURIComponent(owner)}`, 'filleul,parrain,paye_le,credit_filleul_le,credit_parrain_le');
   if (!lignes) return { ok: false };
   const l = lignes[0];
-  let ok = true;
-  if (l && paye && !l.refus) {
+  if (l && paye && !l.refus && !l.credit_filleul_le) {
     if (!l.paye_le) { l.paye_le = new Date(maintenant).toISOString(); if (!(await patch(owner, { paye_le: l.paye_le }))) return { ok: false }; }
-    // (11 nov.) PAS SOI-MÊME, PAR LA CARTE : avant tout crédit, la carte du filleul
-    // comparée à celles du parrain (s'il a un client Stripe). Pas su ⇒ 503, Stripe rejoue.
-    // (13 nov., lot 54) UN COMPTE VINTED JAMAIS VU : sans compte Vinted, rien n'est
-    // crédité ni refusé (refait à la facture suivante) ; un compte déjà vu ⇒ refus rangé.
-    let verdict = 'ok';
-    if (!l.credit_filleul_le || !l.credit_parrain_le) {
-      verdict = await verdictVinted(owner, l.parrain);
-      if (verdict === null) return { ok: false };
-      if (verdict === 'soi-meme' || verdict === 'vinted-deja-vu') { await refuser(owner, verdict); return { ok: true, refus: verdict }; }
-    }
-    if (verdict !== 'sans-vinted' && (!l.credit_filleul_le || !l.credit_parrain_le)) {
-      const clientParrain = await clientDe(l.parrain);
-      if (clientParrain === undefined) return { ok: false };
-      const meme = clientParrain ? await memeCarte(client, clientParrain) : false;
-      if (meme === null) return { ok: false };
-      if (meme) { await refuser(owner, 'meme-carte'); return { ok: true, refus: 'meme-carte' }; }
-    }
-    if (verdict !== 'sans-vinted' && !l.credit_filleul_le) {
-      if (await crediter(client, `${owner}:filleul`, centimes)) { if (!(await patch(owner, { credit_filleul_le: new Date(maintenant).toISOString() }))) ok = false; }   // (12 nov., B135)
-      else ok = false;
-    }
-    if (verdict !== 'sans-vinted' && !(await crediterParrain(l, centimes, maintenant, verdict))) ok = false;
+    // PAS SOI-MÊME : un compte Vinted jamais vu (sans compte Vinted : rien, refait à la facture suivante),
+    // puis la carte du filleul comparée à celles du parrain. Pas su ⇒ 503, Stripe rejoue.
+    const verdict = await verdictVinted(owner, l.parrain);
+    if (verdict === null) return { ok: false };
+    if (verdict === 'soi-meme' || verdict === 'vinted-deja-vu') { await refuser(owner, verdict); return { ok: true, refus: verdict }; }
+    if (verdict === 'sans-vinted') return { ok: true, attend: 'vinted' };
+    const clientParrain = await clientDe(l.parrain);
+    if (clientParrain === undefined) return { ok: false };
+    const meme = clientParrain ? await memeCarte(client, clientParrain) : false;
+    if (meme === null) return { ok: false };
+    if (meme) { await refuser(owner, 'meme-carte'); return { ok: true, refus: 'meme-carte' }; }
+    const le = new Date(maintenant).toISOString();
+    if (!(await patch(owner, clientParrain ? { credit_filleul_le: le, credit_parrain_le: le } : { credit_filleul_le: le }))) return { ok: false };
   }
-  // Ce vendeur est peut-être AUSSI un parrain dont des mois attendaient un client Stripe.
-  {
-    const attente = await lireLignes(`parrain=eq.${encodeURIComponent(owner)}&paye_le=not.is.null&credit_parrain_le=is.null`, 'filleul,parrain,paye_le,credit_parrain_le');
-    if (!attente) ok = false;
-    else for (const x of attente) if (!(await crediterParrain(x, centimes, maintenant))) ok = false;
+  // Ce vendeur est peut-être AUSSI un parrain jamais abonné jusqu'ici : ses filleuls vérifiés sans comparaison de
+  // cartes le sont MAINTENANT (la même carte ⇒ refusé : `verificationsDe` retient alors ses gains).
+  const attente = await lireLignes(`parrain=eq.${encodeURIComponent(owner)}&credit_filleul_le=not.is.null&credit_parrain_le=is.null`, 'filleul,parrain,credit_filleul_le,credit_parrain_le');
+  if (!attente) return { ok: false };
+  let ok = true;
+  for (const x of attente) {
+    if (x.refus) continue;
+    const cf = await clientDe(x.filleul);
+    if (cf === undefined) { ok = false; continue; }
+    const meme = cf ? await memeCarte(cf, client) : false;
+    if (meme === null) { ok = false; continue; }
+    if (meme) { await refuser(x.filleul, 'meme-carte'); continue; }
+    if (!(await patch(x.filleul, { credit_parrain_le: new Date(maintenant).toISOString() }))) ok = false;
   }
   return { ok };
 }

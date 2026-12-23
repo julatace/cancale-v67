@@ -10,6 +10,7 @@
 //   lignes     les lignes MONTRÉES (res.liste, éventuellement filtrées par la recherche de l'écran)
 //   coches     Set des `cle` cochées · onBasculer(ligne) · onTout()
 //   onReglage({ jours?, parJour? }) · Photo(src) · Logo(site) · euros(n) · Icon
+//   heures     (23 déc.) `meilleuresHeuresParCompte(venduLignes)` : undefined (pas encore lu, rien dit) · null (pas su) · { [uid]: … }
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Groupe } from '../Groupe.jsx';
@@ -24,21 +25,20 @@ import { Glyphe } from '../icones.jsx';
 import { Actions, Pourquoi } from '../Actions.jsx';
 import { raisonPriorite, selectionRepublier, SEUILS_AGE, PAR_JOUR_CHOIX, EXCLUSIONS } from '../../republierPriorite.js';
 import { PLUS_VUE_CHOIX } from '../../plusVue.js';   // (22 nov., choix 27) « Plus vue depuis N j »
+import { HeuresCompte } from '../../meilleureHeure/HeuresCompte.jsx';   // (23 déc., idée 2) les meilleures heures de CHAQUE compte
 import './republierPriorite.css';
 
 // « 41 j · 136 vues · 0 favori · vues qui baissent » — chaque morceau par tr() (5 langues).
 export const texteRaisonPrio = (l) => raisonPriorite(l).map((m) => tr('prio.raison.' + m.k, m.n != null ? { n: m.n } : undefined)).join(' · ');
 
-// La sélection par défaut : toute la liste du jour si elle est d'UN compte, sinon celles du premier compte (l'atelier agit au
-// nom du compte de l'onglet : une ouverture = un compte). Rejouée quand la liste change.
+// (23 déc., idée 3 de « Les 8 » — validée par Julien : « c'est SON cochage qui choisit, rien n'est coché d'office ») La
+// sélection par défaut est VIDE : la liste propose, classée, chaque ligne avec sa raison ; il coche lui-même (avant : toute la
+// liste du 1er compte était cochée à l'arrivée). Rejouée (vidée) quand la liste change. Pur : `selectionParDefaut`.
+export const selectionParDefaut = () => new Set();
 export function usePrioSelection(lignes) {
   const sig = (lignes || []).map((l) => l.cle).join('|');
-  const defaut = React.useCallback(() => {
-    const L = lignes || []; if (!L.length) return new Set();
-    const c0 = L[0].annonce.compte;
-    return new Set(L.filter((l) => l.annonce.compte === c0).map((l) => l.cle));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig]);
+  const defaut = React.useCallback(() => selectionParDefaut(lignes), [sig]);
   const [coches, setCoches] = React.useState(defaut);
   React.useEffect(() => { setCoches(defaut()); }, [defaut]);
   const onBasculer = (l) => setCoches((s) => { const n = new Set(s); if (n.has(l.cle)) n.delete(l.cle); else n.add(l.cle); return n; });
@@ -74,7 +74,7 @@ export const texteGain = (g) => (g && g.moyenne != null && g.n > 0 ? tr('ess.gai
 // (22 nov., choix 27) plusVue : { jours, de(ligne) → jours mesurés | null, autres: [{ cle, article, annonce, jours }], republier(annonce) }
 //   — une ligne « plus vue » dit la raison et porte « Republier » (la feuille Avant | Après de CETTE paire, dans le panneau) ;
 //   `autres` : les annonces plus vues qui ne sont pas dans la liste du jour (pas encore « endormies »), dites une fois.
-export default function RepublierPriorite({ res, lignes, coches, onBasculer, onTout, onReglage, Photo = null, Logo = null, euros = (n) => String(n) + ' €', Icon = null, plusVue = null, onRepublierUne = null, porte = null }) {
+export default function RepublierPriorite({ res, lignes, coches, onBasculer, onTout, onReglage, Photo = null, Logo = null, euros = (n) => String(n) + ' €', Icon = null, plusVue = null, onRepublierUne = null, porte = null, heures = undefined }) {
   const [reglages, setReglages] = React.useState(false);
   if (res === undefined) return <div data-prio-ecran="" data-prio-etat="lecture"><Attente forme="rangees" n={5} vignette={56} titre/></div>;
   if (res === null) return <div data-prio-ecran="" data-prio-etat="passu"><Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('prio.pasSu')}/></div>;
@@ -101,6 +101,7 @@ export default function RepublierPriorite({ res, lignes, coches, onBasculer, onT
           {groupes.map((g) => (
             <section key={g.compte} className="n-rp-section" data-prio-compte={g.compte}>
               <div className="n-rp-compte">{Logo ? <span className="n-rp-logo" aria-hidden="true">{Logo('vinted')}</span> : null}<span>{g.pseudo || ('#' + g.compte)}</span><span className="n-rp-compte-n"> · {g.lignes.length}</span></div>
+              {heures !== undefined ? <HeuresCompte r={heures === null ? null : heures[g.compte] || { etat: 'aucune', uid: g.compte }}/> : null}
               <div className="n-rp-liste">
                 {g.lignes.map((l) => {
                   const a = l.article;

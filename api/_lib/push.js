@@ -126,6 +126,8 @@ export const PUSH_DEFAUT = {
   message:  false,  // le badge de l'app suffit
   favori:   false,  // Vinted en envoie beaucoup
   facture:  false,
+  // (22 déc.) Le parrainage (api/_lib/parrainage-suivi.js) : un filleul a payé · un gain disponible · une offre au-dessus.
+  parrainage: true, parrainagedispo: true, parrainageoffre: true,
 };
 // Réglage du vendeur (Réglages → Notifications), lu depuis la base.
 // Absent ⟹ on prend le défaut ci-dessus.

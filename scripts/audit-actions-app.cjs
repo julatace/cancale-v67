@@ -54,6 +54,9 @@ const R = iA >= 0 ? path.resolve(args[iA + 1]) : path.join(__dirname, '..');
 const REGLES = new Set(['src/actionsExtension.js', 'src/prixAttente.js', 'src/prixPartout.js', 'src/soldes.js', 'src/publier/agent.js']);
 // Les commandes de l'extension qui N'AGISSENT PAS sur une plateforme (une raison chacune).
 const NON_GESTES = {
+  pauseTout: '« Tout mettre en pause » / « Reprendre » (23 déc., `pausetout`) : un état de la file de CE navigateur, rien ne part chez une plateforme',
+  pauseToutVu: '« OK » sur la liste de ce qui a été sauté pendant la pause : un état local',
+  gestesAnnulables: 'la liste des gestes encore annulables (lecture locale, `vrmAnnulables`)',
   bordereau: 'générer un bordereau et lire son PDF : autorisé et automatique (CLAUDE.md §3)',
   etiquetteEbay: 'récupérer le PDF d\'une étiquette eBay DÉJÀ payée par l\'acheteur : page lue, PDF existant en GET, aucun clic ni achat (§2.8, §3 « récupérer son PDF » ; audit-etiquette-ebay-ext)',
   ebayMarque: 'une marque dans SA base (eBay)', lbcMarque: 'une marque dans SA base', vcMarque: 'une marque dans SA base',

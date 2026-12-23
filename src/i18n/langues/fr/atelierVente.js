@@ -141,6 +141,8 @@ export default {
   "atvp.suivre": "Suivre la publication",
   "atvp.e.enligne": "En ligne",
   "atvp.e.cours": "En cours",
+  "atvp.e.enlignePartiel": "En ligne · relue en partie",   // (23 déc., ext-publication)
+  "atvp.e.pasRelue": "Publiée · ouvre tes annonces {site} pour la relire",
   "atvp.e.lecture": "Relecture…",
   "atvp.e.photos": "Photos…",
   "atvp.e.file": "En file",

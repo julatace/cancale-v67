@@ -15,12 +15,20 @@
 //   · « pas su » (la ligne `main` n'a pas répondu) ⇒ le rappel d'aujourd'hui,
 //     SANS montant : un rappel de trop coûte moins qu'une déclaration oubliée.
 // Fonction PURE (aucune lecture, aucun envoi) : exécutée par l'audit.
-import { rappelUrssaf, tauxDe, nextUrssafDeadline, moisPeriodeUrssaf, moisDeclare, montantPeriodeUrssaf, _startOfDay } from './urssaf-regle.js';
+import { CLE_PAYS_MAIN, mainHorsFrance, paysDuMain } from './pays-regle.js';
+import { rappelUrssaf, tauxDe, aPayerUrssaf, nextUrssafDeadline, moisPeriodeUrssaf, moisDeclare, montantPeriodeUrssaf, _startOfDay } from './urssaf-regle.js';
 import { DESTINATIONS } from './lien-notif.js';
 import { previsionUrssaf, RYTHMES } from '../../src/previsionUrssaf.js';
+// (22 déc.) LE PRÉCOMPTE eBAY : la règle de l'app, importée TELLE QUELLE (module pur, comme previsionUrssaf).
+import { precomptePour, typesEbayDuRegistre, lireReleve, CLE_RELEVE_PRECOMPTE } from '../../src/urssafPrecompte.js';
+import { typesVintedDesProfils } from '../../src/comptePro.js';   // (22 déc.) Vinted comme eBay : le type LU du profil
 
 // Les seules clés de `main` qu'elle lit (§4.4 : `main` pèse ~200 Ko).
-export const MAIN_URSSAF = ['vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_urssaf_declare', 'vinted_urssaf_mois'];
+export const MAIN_URSSAF = ['vinted_regime', 'vinted_urssaf_freq', 'vinted_urssaf_taux', 'vrm_urssaf_declare', 'vinted_urssaf_mois', CLE_RELEVE_PRECOMPTE, CLE_PAYS_MAIN];   // (22 déc.) + le relevé du précompte, + le pays
+// `comptesEbay` : la ligne `ebay_comptes` (registre : `type` LU par compte) ; non passée ⇒ types pas sus ⇒ un mois concerné
+// par le précompte eBay part SANS montant (jamais un total qui recompterait ce qu'eBay a déjà déclaré).
+// `profilsVinted` : les profils projetés (src/lectureProfils.js SELECT_PROFILS) ; non passés ⇒ types pas sus ⇒ « à vérifier ».
+const precompteDe = (mm, ligne, comptesEbay, profilsVinted) => precomptePour({ ligne, types: typesEbayDuRegistre(comptesEbay), typesVinted: typesVintedDesProfils(profilsVinted), releve: lireReleve(mm[CLE_RELEVE_PRECOMPTE]) });
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 export const TITRE_URSSAF = '🧾 Déclaration URSSAF';
 export const RAPPEL_SANS_MONTANT = 'Nouveau mois : pense à déclarer ton chiffre d\'affaires sur autoentrepreneur.urssaf.fr.';
@@ -28,7 +36,7 @@ export const RAPPEL_SANS_MONTANT = 'Nouveau mois : pense à déclarer ton chiffr
 // `today` = 'AAAA-MM-JJ' (Paris) ; `main` = la ligne projetée (objet) · `null`
 // (aucune ligne) · `undefined` (pas su). Rend `{ envoyer, titre, corps, url,
 // montant, raison }` — `montant` = à payer (nombre) ou `null`.
-export function notificationUrssaf({ today, main }) {
+export function notificationUrssaf({ today, main, comptesEbay, profilsVinted }) {
   // (31 oct.) Comptabilité → « Ta déclaration URSSAF » : la carte du mois, son
   // montant et « C'est déclaré » (la même que Ma journée rappelle).
   // (16 nov., lot compta-donnees) Argent → « Déclarer », la section URSSAF en
@@ -40,6 +48,8 @@ export function notificationUrssaf({ today, main }) {
   // déclarer à l'URSSAF (règle de l'app : `urssafConcerne`). Réglages illisibles
   // ⇒ on ne sait pas s'il est concerné : rien (Ma journée le rappelle, elle).
   if (main === undefined) return { envoyer: false, raison: 'réglages illisibles — statut pas su' };
+  // (22 déc., international-22dec) Hors de France : l'URSSAF ne le concerne pas (api/_lib/pays-regle.js).
+  if (main && mainHorsFrance(main)) return { envoyer: false, raison: 'hors de France (pays : ' + paysDuMain(main) + ')' };
   if (!main || main.vinted_regime !== 'micro') return { envoyer: false, raison: 'pas micro-entrepreneur (statut : ' + ((main && main.vinted_regime) || 'pas choisi') + ')' };
   const [y, m, d] = String(today || '').split('-').map(Number);
   const now = new Date(y, (m || 1) - 1, d || 1, 12);
@@ -47,7 +57,7 @@ export function notificationUrssaf({ today, main }) {
   const freq = mm.vinted_urssaf_freq || 'trimestriel';          // le défaut de l'app (`load('vinted_urssaf_freq','trimestriel')`)
   const declare = objet(mm.vrm_urssaf_declare);                   // lue, absente : rien n'a été noté
   const ligne = mm.vinted_urssaf_mois && Array.isArray(mm.vinted_urssaf_mois.mois) ? mm.vinted_urssaf_mois : null;
-  const r = rappelUrssaf({ freq, now, declare, ligne, taux: tauxDe(mm.vinted_urssaf_taux) });
+  const r = rappelUrssaf({ freq, now, declare, ligne, taux: tauxDe(mm.vinted_urssaf_taux), precompte: precompteDe(mm, ligne, comptesEbay, profilsVinted) });
   if (!r) {
     const due = nextUrssafDeadline(freq, now);
     const finie = due && _startOfDay(now) > _startOfDay(due.periodEnd);
@@ -93,7 +103,7 @@ export function notificationUrssaf({ today, main }) {
 const isoJour = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 // Le montant tel qu'il se tape sur le site de l'URSSAF (virgule, sans séparateur de milliers).
 const eurRecopie = (n) => Number(n).toFixed(2).replace('.', ',') + ' €';
-export function rappelVeilleUrssaf({ today, main }) {
+export function rappelVeilleUrssaf({ today, main, comptesEbay, profilsVinted }) {
   if (main === undefined || main === null) return { envoyer: false, raison: 'réglages illisibles — rien' };
   const mm = objet(main);
   if (mm.vinted_regime !== 'micro') return { envoyer: false, raison: 'pas micro-entrepreneur (statut : ' + (mm.vinted_regime || 'pas choisi') + ')' };
@@ -104,7 +114,7 @@ export function rappelVeilleUrssaf({ today, main }) {
   const now = new Date(y, m - 1, d, 12);
   const ligne = mm.vinted_urssaf_mois && Array.isArray(mm.vinted_urssaf_mois.mois) ? mm.vinted_urssaf_mois : null;
   const P = previsionUrssaf({ regime: 'micro', rythme, now, ligne, declare: objet(mm.vrm_urssaf_declare), taux: tauxDe(mm.vinted_urssaf_taux),
-    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare } });
+    regle: { nextUrssafDeadline, moisPeriodeUrssaf, montantPeriodeUrssaf, moisDeclare, aPayerUrssaf }, precompte: precompteDe(mm, ligne, comptesEbay, profilsVinted) });
   if (P.etat !== 'lu' && P.etat !== 'passu') return { envoyer: false, raison: 'aucune échéance à rappeler (' + P.etat + ')' };
   if (P.enCours) return { envoyer: false, raison: 'période pas finie' };
   if (P.daysLeft !== 1 && P.daysLeft !== 0) return { envoyer: false, raison: P.daysLeft > 1 ? "pas encore la veille de l'échéance" : 'échéance passée' };

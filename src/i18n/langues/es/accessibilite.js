@@ -6,4 +6,5 @@ export default {
   "a11y.enLigneSur": "Publicado en {site}",
   "a11y.conversationSur": "Conversación de {site}",
   "a11y.filMessages": "Hilo de mensajes",
+  "a11y.enCours": "Esta acción está en curso. Espera su resultado antes de volver a intentarlo.",
 };

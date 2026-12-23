@@ -151,6 +151,10 @@ const contexte = async (b, vp, sombre) => {
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(j) });
   });
   await pg.route('**/api/**', (r) => (/\/api\/ebay/.test(r.request().url()) ? r.fallback() : r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' })));
+  // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt » pour un client : ce banc joue le PROPRIÉTAIRE (le serveur dit les 4
+  // plateformes ouvertes, `ouvertes`) — la vue d'un client est jugée par audit-plateformes-bientot. Enregistrée APRÈS ⇒ servie d'abord.
+  await pg.route('**/api/compte?mode=abonnement*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proprietaire: true, acces: true, ouvertes: ['vinted', 'leboncoin', 'ebay', 'vestiaire'] }) }));
+  await pg.route('**/api/compte?mode=proprietaire*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proprietaire: true }) }));
   return { ctx, pg, errs, ebayEcrits };
 };
 // (9 déc., maquette v4 16) Au téléphone, Statistiques est la page de la maquette ; tout l'écran d'avant (la carte « Les offres »
