@@ -18,12 +18,13 @@
 // VUE PURE : elle ne lit aucune donnée et ne porte aucune règle — elle dessine l'objet de `articleFiche`
 // (src/ficheProduit.js) et les gestes que lui passe `FichePaire.jsx`. Aucun style en ligne : src/natif/fiche.css.
 import React from 'react';
-import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Photos, Herite, Glyphe, useContenuLarge } from '../index.js';
+import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Herite, Glyphe, useContenuLarge } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
 import { EtatSite, etatVisuelSite } from '../../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) l'état d'un site dit par un mot et un point
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
+import GaleriePhotos, { VisionneusePhotos } from '../GaleriePhotos.jsx';   // (23 déc., Julien) toutes les photos de l'annonce, plein écran au toucher
 import { AvatarCompte } from '../CompteV4.jsx';
 import { IconeV3 } from '../v3.jsx';   // (17 déc.) le « ⋯ » de la fiche, le même que celui de la vente ouverte
 import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
@@ -324,9 +325,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           {blocs.lecture || null}
   </>;
   const feuillesFiche = <>
-      <Feuille ouverte={grand != null && photos.length > 0} onFermer={() => setGrand(null)} titre={A ? T.titre : ''} detente="pleine" attrs={{ 'data-fd-visionneuse': photos.length }}>
-        <Photos sources={grand ? photos.slice(grand).concat(photos.slice(0, grand)) : photos} rendre={rendre.photo}/>
-      </Feuille>
+      {/* (23 déc.) la visionneuse plein écran commune (pincer, glisser vers le bas, compteur) : src/natif/GaleriePhotos.jsx */}
+      {grand != null && photos.length > 0 ? <VisionneusePhotos photos={photos} depart={grand} onFermer={() => setGrand(null)} attrs={{ 'data-fd-visionneuse': photos.length }}/> : null}
       <Feuille ouverte={menu} onFermer={() => setMenu(false)} titre={T.choisirAction} attrs={{ 'data-fd-plus': menu ? '1' : '0', 'data-fd-actions': menu ? '1' : '0' }}>
         {tousGestes.length ? <Groupe attrs={{ 'data-fd-tuiles': tousGestes.map((g) => g.cle).join(',') }}>{tousGestes.map(rangeeGeste)}</Groupe> : null}
         {blocs.vendueAilleurs ? <Herite nu attrs={{ 'data-fd-gestes': '' }}>{blocs.vendueAilleurs}</Herite> : null}
@@ -377,9 +377,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
       <PagePoussee ouverte titre="" libelleRetour={libelleRetour} onRetour={onRetour} className="n-fiche n-v4f" attrs={{ 'aria-label': [marque, modele].filter(Boolean).join(' ') || titre, ...(attrs || {}) }} actions={rondsV4}>
         <div className="nf-messages" ref={zone} data-fiche-messages=""/>
         <div className="nf n-v4f-corps" data-nf-v4="">
-          <Bouton variante="discret" large className="n-v4f-photo" onClick={photos.length ? () => setGrand(0) : undefined} attrs={{ 'aria-label': photos.length ? T.agrandir : T.sansTitre, 'data-fd-photo-agrandir': photos.length, 'data-fiche-heros-photo': photos.length ? '1' : '0' }}>
-            <VignetteV4 src={photos[0] || ''} taille={0} rayon={24}/>
-          </Bouton>
+          <GaleriePhotos photos={photos} ordi={ordi} rayon={24} attrs={{ 'data-fd-photo-agrandir': photos.length, 'data-fiche-heros-photo': photos.length ? '1' : '0' , 'data-fd-galerie': photos.length }}/>
           <div className="n-v4f-tete">
             <div className="n-v4f-tete-t">
               <h2 className="n-v4f-titre" data-fd-titre="">{modele}</h2>

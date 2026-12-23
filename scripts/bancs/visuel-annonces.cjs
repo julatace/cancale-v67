@@ -166,8 +166,8 @@ async function cas(nav, nom, opts, theme) {
   dit(erreurs.length === 0, `aucune erreur de page`, erreurs);
   dit(m.grille && m.nCartes > 0 && m.nCartes < Math.min(N, 200) / 2 && m.hGrille > 1000, `G grille virtualisée : ${m.nCartes} cartes montées sur ${m.nGrille} (hauteur réservée ${m.hGrille} px)`, m);
   // Le compte est dit UNE fois : dans l'intertitre au téléphone (liste rangée par compte), sur la tuile à l'ordinateur (non rangée).
-  dit(m.tuiles === m.nCartes && m.etiqs >= m.nCartes - 2 && m.avatars === (nom === 'tel' ? 0 : m.nCartes) && m.pastilles > m.nCartes / 2 && m.logosRepetes === 0 && (nom !== 'tel' || m.liste),
-    `G ${nom === 'tel' ? 'LISTE par défaut' : 'grille « Détaillé »'} : photo (${m.tuiles}) · étiquette N° (${m.etiqs}) · ronds de compte par rangée (${m.avatars}, ${nom === 'tel' ? 'aucun : dit dans l\'intertitre' : 'une par tuile'}) · ♡/👁 (${m.pastilles}) · logo répété ${m.logosRepetes}`, m.avatars);
+  dit(m.tuiles === m.nCartes && m.etiqs >= m.nCartes - 2 && m.avatars === (nom === 'tel' ? 0 : m.nCartes) && (nom === 'tel' ? m.pastilles === 0 : m.pastilles > m.nCartes / 2) && m.logosRepetes === 0 && (nom !== 'tel' || m.liste),
+    `G ${nom === 'tel' ? 'LISTE par défaut' : 'grille « Détaillé »'} : photo (${m.tuiles}) · étiquette N° (${m.etiqs}) · ronds de compte par rangée (${m.avatars}, ${nom === 'tel' ? 'aucun : dit dans l\'intertitre' : 'une par tuile'}) · ♡/👁 (${m.pastilles}${nom === 'tel' ? ', aucun sur la carte : favoris en filtre, 23 déc.' : ''}) · logo répété ${m.logosRepetes}`, m.avatars);
   dit(m.ageInconnuAffiche === 0 && m.zeroJ === 0, `G âge : jamais « 0 j » (${m.zeroJ}), « Aujourd'hui » à la place ; âge inconnu ⇒ aucune horloge (${m.ageInconnuVus} vues ici)`, { inconnu: m.ageInconnuAffiche, zeroJ: m.zeroJ });
   if (m.prixTitre) dit(m.prixTitre.prix === m.prixTitre.titre && Number(m.prixTitre.poids) <= 600, `G le prix à la taille du titre (${m.prixTitre.prix} / ${m.prixTitre.titre}), demi-gras (${m.prixTitre.poids})`, m.prixTitre);
   dit(m.carres.every((x) => x === 1), `G photos carrées${nom === 'tel' ? ' (60 px)' : ''}`, m.carres);

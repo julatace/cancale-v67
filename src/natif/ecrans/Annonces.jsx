@@ -55,6 +55,7 @@ import '../natif.css';
 import './annonces.css';
 import '../v4-annonces.css';
 import '../carte-article-tel.css';   // (23 déc., design-partout) la carte d'article au téléphone, forme « rangee » ou « grille »   // (10 déc., budget de vitesse) la feuille v4 arrive AVEC cet écran (AnnoncesV4.jsx ne l'importe plus)
+import '../annonces-v5.css';   // (23 déc., offres-v3) les petites cartes du téléphone, les pastilles à nombre
 import AnnoncesTableau from './AnnoncesTableau.jsx';   // (19 nov. soir) l'ordinateur : le tableau de travail
 import { Glyphe } from '../icones.jsx';
 import { groupesParCompte, articlesAffiches, lireReplis, ecrireReplis } from './annoncesComptes.js';
@@ -84,7 +85,7 @@ const IcoFiltre = () => <svg width={18} height={18} viewBox="0 0 24 24" fill="no
 // LES FILTRES ACTIFS (17 déc., revue) : TOUTES visibles, sans défiler — les puces passent à la ligne, « × Tout effacer » en dernière
 // puce. Le tri (téléphone) a SA place : une ligne fixe de 44 au-dessus, à droite, qui ne bouge jamais. À l'ordinateur la rangée des
 // puces vit sous la barre d'outils (`apresOutils`) ; le tri y reste celui des colonnes.
-function BarreActifs({ facettes, tri = null, onTri = null, attrs = null, gauche = null }) {
+function BarreActifs({ facettes, tri = null, onTri = null, attrs = null, gauche = null, pastilles = null }) {
   const c = facettes && facettes.choix ? facettes.choix : null;
   const puces = [];
   if (c) for (const s of SECTIONS_F) for (const k of (c[s] || [])) {
@@ -100,8 +101,14 @@ function BarreActifs({ facettes, tri = null, onTri = null, attrs = null, gauche 
           <span className="n-af-actif-t">{p.lib}</span><IcoCroix/></button>)}
         <button type="button" className="n-af-effacer" onClick={() => facettes.onChoix({})} aria-label={tr('v4a.f.toutEffacer')} title={tr('v4a.f.toutEffacer')} data-af-effacer=""><IcoCroix/></button>
       </div> : null}
+      {/* (23 déc., offres-v3 — Julien : « le 47 favoris, mets-le en filtre ») les pastilles de filtre AVEC leur nombre (favoris
+          connus seulement : un nombre pas lu n'entre dans aucune). Toucher = filtrer, retoucher = retirer. */}
+      {Array.isArray(pastilles) && pastilles.length ? <div className="n-af-pastilles" role="group" aria-label={tr('v4a.f.pastilles')}>
+        {pastilles.map((p) => <button key={p.cle} type="button" className="n-af-pastille" aria-pressed={p.presse ? 'true' : 'false'} onClick={p.onClick} data-ad-puce={p.cle} data-ad-puce-n={String(p.n)}>
+          <span className="n-af-pastille-t">{p.lib}</span><span className="n-af-pastille-c">{nombreI18n(p.n)}</span></button>)}
+      </div> : null}
       {/* (19 déc., extension-etat-visible) la ligne calme « Relu il y a … » prend la place vide à gauche du tri (même ligne de 44, rien ne bouge). */}
-      {gauche && !puces.length ? gauche : null}
+      {gauche && !puces.length && !(Array.isArray(pastilles) && pastilles.length) ? gauche : null}
       {onTri ? <div className="n-af-ligne-tri"><button type="button" className="n-af-tri" onClick={onTri} aria-haspopup="dialog" aria-label={tr('v4a.f.trier') + ' · ' + tr('v4a.tri.' + tri)} data-ad-v4-tri={tri}>
         <IcoTri/><span className="n-af-tri-t">{tr('v4a.tri.' + tri)}</span></button></div> : null}
     </div>
@@ -310,6 +317,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     let l = liste;
     if (puce === 'sansnum') l = l.filter((a) => !a.numero);
     else if (puce === 'aconfirmer') l = l.filter((a) => a.annonces.some((x) => x.etat === 'aconfirmer'));
+    // (23 déc., offres-v3) favoris en filtre : un nombre LU seulement (« pas su » n'est ni avec ni sans favoris).
+    else if (puce === 'avecfav') l = l.filter((a) => Number.isFinite(a.favoris) && a.favoris > 0);
+    else if (puce === 'sansfav') l = l.filter((a) => a.favoris === 0);
     else if (puce.startsWith('compte:')) { const g = groupesTous.find((x) => 'compte:' + x.cle === puce); const dans = new Set(g ? g.articles.map((a) => a.cle) : []); l = l.filter((a) => dans.has(a.cle)); }
     const n = (v) => (v == null ? -Infinity : v);
     // (17 déc., annonces-filtres) Le prix par SON montant (un nombre) ; sans prix ⇒ à la fin dans les deux sens (src/articles/facettes.js).
@@ -809,6 +819,13 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const ancienneteV4 = filtre.etat === 'dorment' ? 'dorment' : filtre.etat === 'arepublier' ? 'arepublier' : 'toutes';
   const anciennetesV4 = [{ cle: 'toutes', libelle: tr('v4a.toutes') }, { cle: 'dorment', libelle: tr('tableau.filtre.dorment', { n: seuilDort }) }, ...(priorite ? [{ cle: 'arepublier', libelle: tr('egalite.etat.arepublier') }] : [])];
   const trisV4 = TRIS_TEL.map((t) => ({ cle: t, libelle: tr('v4a.tri.' + t) }));
+  // (23 déc., offres-v3) « Avec favoris 12 · Sans favoris 30 » : les nombres de la liste affichée (avant cette pastille), favoris LUS.
+  const nAvecFav = Array.isArray(articles) ? liste.filter((a) => Number.isFinite(a.favoris) && a.favoris > 0).length : 0;
+  const nSansFav = Array.isArray(articles) ? liste.filter((a) => a.favoris === 0).length : 0;
+  const pastillesFav = A || !Array.isArray(articles) ? null : [
+    nAvecFav || puce === 'avecfav' ? { cle: 'avecfav', lib: tr('v4a.f.avecFav'), n: nAvecFav, presse: puce === 'avecfav', onClick: () => setPuce((p) => (p === 'avecfav' ? '' : 'avecfav')) } : null,
+    nSansFav || puce === 'sansfav' ? { cle: 'sansfav', lib: tr('v4a.f.sansFav'), n: nSansFav, presse: puce === 'sansfav', onClick: () => setPuce((p) => (p === 'sansfav' ? '' : 'sansfav')) } : null,
+  ].filter(Boolean);
   const effacerV4 = () => { if (sc) { sc.onSites([]); sc.onComptes([]); } if (facettes) facettes.onChoix({}); setTri('recent'); setPuce(''); onFiltre({ ...filtre, etat: 'enligne' }); };
   // « ⋯ » (04) : les gestes, puis ce qui est à régler (une rangée seulement quand il y a quelque chose : jamais « 0 »).
   const actionV4 = (cle) => actions.find((x) => x.cle === cle) || null;
@@ -877,7 +894,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
               d'un état vide, « Récentes » triait du vide. */}
           {/* (17 déc., annonces-filtres) La rangée des filtres posés (« Nike × », « Tout effacer ») et du tri, hauteur fixe : posée au-dessus
               de la liste, de sa forme d'attente, ET de l'état vide d'un filtre (on doit pouvoir le retirer). */}
-          {articles === undefined || (Array.isArray(articles) && ((liste.length && listeVue.length) || nFacettes)) ? <BarreActifs facettes={facettes} tri={tri} onTri={() => setMenuTri(true)} gauche={null}/> : null}
+          {articles === undefined || (Array.isArray(articles) && ((liste.length && listeVue.length) || nFacettes)) ? <BarreActifs facettes={facettes} tri={tri} onTri={() => setMenuTri(true)} gauche={null} pastilles={pastillesFav}/> : null}
           {articles === undefined ? <div className="n-v4a-liste" data-ad-attente="" role="group" aria-busy="true" aria-label={tr('inv.chargement')}>
               <GrilleInventaire items={undefined} attente={8} {...geoCarteTel(!!A)} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
             : articles === null ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>
@@ -896,6 +913,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // `onAction`, la porte, SA confirmation) ; une raison de refus (≤ 1 ligne) reste dite sous le bouton.
   const cochablesV4 = A ? listeVue.filter(cochable) : [];
   const tousV4 = cochablesV4.length > 0 && cochablesV4.every((a) => sel.has(a.cle));
+  const nLaisses = A ? listeVue.length - cochablesV4.length : 0;
   const compteSel = compteV4 && sc ? (sc.comptes || []).find((c) => c.cle === compteV4) || null : null;
   const selV4 = A && !ordinateur ? (
     <div className="n-page n-v4a-sel" data-eg-ecran="" data-ad-v4="" data-ad-v4-sel={A.cle} data-eg-selection={A.cle} data-eg-site={filtre.site} data-eg-etat={filtre.etat} data-eg-vue="liste" data-ad-vue="liste">
@@ -925,6 +943,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         {A.cle === 'groupe' ? null : <div className="n-v4a-sel-lancer">
           <BoutonBlanc icone={<IcoV4 nom={A.cle === 'recreer' ? 'sync' : 'check'} taille={20}/>} onClick={jugement.ok ? lancer : null} attrs={{ 'data-eg-lancer': A.cle, 'data-eg-n': String(choisis.length), title: !jugement.ok ? (jugement.raison || tr('egalite.selection.aucune')) : undefined }}>{A.libelle + (choisis.length ? ' ' + choisis.length : '')}</BoutonBlanc>
           {choisis.length && !jugement.ok && jugement.raison ? <p className="n-v4a-sel-raison" data-eg-raison="">{jugement.raison}</p> : null}
+          {/* (23 déc., offres-v3 — Julien : « un article qui ne convient pas n'éteint pas le geste ») ce que le geste laisse de côté
+              dans ce qui est affiché, dit UNE fois (la raison de chacun est sur SA rangée grisée). */}
+          {nLaisses > 0 ? <p className="n-v4a-sel-laisses" data-ad-laisses={String(nLaisses)}>{tr('v4a.sel.laisses', { n: nLaisses })}</p> : null}
         </div>}
         {articles === undefined ? null : !listeVue.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={tr('egalite.vide.' + (filtre.etat === 'toutes' ? 'enligne' : filtre.etat))}/> : listeV4}
         {A.cle === 'recreer' ? <GroupeV4 attrs={{ 'data-ad-v4-sel-reglages': '' }}>

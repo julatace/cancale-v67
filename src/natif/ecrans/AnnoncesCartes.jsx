@@ -7,7 +7,7 @@
 // l'écran avec la règle du segment « Dorment » (`dortDe`) — jamais un conseil inventé : pas de donnée ⇒ pas d'étiquette.
 // Aucun geste de plateforme ici : le « ⋯ » ouvre la feuille des gestes EXISTANTS de l'écran (les mêmes que « Actions »).
 import React from 'react';
-import { titreTaille, VignetteV4 } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
+import { VignetteV4 } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
 import { tr, localeCourante } from '../../i18n/index.js';
 import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';
@@ -151,11 +151,6 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
 // dessous) ; 'b' = le prix en gras DANS la méta, le titre a toute la largeur. L'état n'est dit (étiquette douce) que s'il n'est pas
 // « en ligne » et pas déjà dit par l'en-tête du compte (« Compte bloqué »).
 // « Modèle long · 42 » : le dernier mot, « · » et la taille ne se séparent pas (une boîte `nowrap`), le texte est inchangé.
-function titreColle(t) {
-  const i = t.lastIndexOf(' · '); if (i < 0) return t;
-  const j = t.lastIndexOf(' ', i - 1);
-  return <>{t.slice(0, j + 1)}<span style={{ whiteSpace: 'nowrap' }}>{t.slice(j + 1)}</span></>;
-}
 export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false, sitesVendeur = null }) {
   // (8 déc., maquette v3) `plusAuGlisse` : la maquette de Julien n'a pas de « ⋯ » sur la rangée — les gestes de l'article passent
   // dans le glissement (« Plus », à côté de Baisser et Republier) et par un appui long ; la feuille des gestes est la même.
@@ -215,7 +210,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
           {...(x.porte ? { 'data-agir': 'lecture', 'data-agir-ligne': 'dedans', 'data-agir-raison': x.porte.code || '', 'aria-disabled': 'true', title: x.porte.long || x.porte.raison } : {})}
           onClick={(e) => { e.stopPropagation(); if (x.porte) return; setOuvert(false); x.onClick(); }}>{Icon && x.icone ? <Icon name={x.icone} size={20}/> : null}<span>{x.libelle}</span>{x.porte ? <small className="vrm-agir-pc" data-agir-pc="">{x.porte.raison}</small> : null}</button>)}
       </span> : null}
-      <span className="n-ar-glisse" ref={corpsRef} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
+      <span className="n-ar-glisse" data-nouveau-hote="" ref={corpsRef} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
         <button type="button" className="n-ar-corps" data-n-famille="rangee" onClick={clic}
           onContextMenu={plusG ? (e) => { e.preventDefault(); setOuvert(false); onGestes(a); } : undefined} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}>
           {selection ? <span className="n-ar-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={16}/> : null}</span> : null}
@@ -228,22 +223,22 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                   nouveau-vendeur), par une boîte insécable ; le TEXTE reste le même, espaces ordinaires (banc studio-photo) */}
               {/* (17 déc., revue des actions groupées) En sélection, le titre prend toute la largeur ; la taille descend en ligne 2, après la plaque
                   (« Adidas Samba blanche ·… » coupait la taille). */}
-              <span className="n-ar-titre"><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? (selection ? a.titre : titreColle(titreTaille(a.titre, a.taille))) : tr('egalite.sansTitre')}</span>
+              <span className="n-ar-titre"><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? a.titre : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
                 {a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
-                {selection && a.taille ? <span className="n-ar-v4-lieu" data-ar-taille={String(a.taille)}>{tr('listes.phrase.taille', { v: a.taille })}</span> : null}
+                {/* (23 déc., offres-v3 — Julien : « le 37 jours, j'aime pas », « le 47 favoris, mets-le en filtre ») La petite carte dit
+                    « N° · taille · logos » ; l'âge et les favoris sont des filtres et des tris (et la fiche, « Statistiques »). */}
+                {a.taille ? <span className="n-ar-v4-lieu" data-ar-taille={String(a.taille)}>{tr('listes.phrase.taille', { v: a.taille })}</span> : null}
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
                     d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
                 {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
                   : <>{a.sites.map((x) => <span key={x} className="n-ar-site-plein" data-site-pastille={x + ':plein'} style={{ display: 'contents' }}><LogoSite site={x} taille={16} nom={nomSite(x)}/></span>)}
                     {/* (23 déc.) pastille CREUSE : un site du vendeur où cet article n'est pas (encore) — la pleine dit « en ligne là-bas » */}
                     {Array.isArray(sitesVendeur) ? sitesVendeur.filter((x) => !a.sites.includes(x)).map((x) => <span key={'creux-' + x} className="n-ar-site-creux" data-ar-site-creux={x} data-site-pastille={x + (Array.isArray(a.sitesEnCours) && a.sitesEnCours.includes(x) ? ':encours' : ':creux')} role="img" aria-label={tr('carteTel.pasSur', { site: nomSite(x) })}><LogoSite site={x} taille={16} nom=""/></span>) : null}
-                    {a.filigrane ? <MotFiligrane f={a.filigrane}/> : a.depuis != null ? <span className="n-ar-v4-lieu" data-ad-stat="jours">{Date.now() - a.depuis < 864e5 ? tr('inv.age.jour') : depuisTexte(a.depuis)}</span> : null}</>}
+                    {a.filigrane ? <MotFiligrane f={a.filigrane}/> : null}</>}
               </span>
             </span>
-            <span className="n-ar-v4-droite">{prix}<span className="n-ar-v4-fav" data-ad-stat="favoris" aria-label={a.favoris > 0 ? tr('egalite.favoris', { n: a.favoris }) : undefined}>
-              {/* (14 déc.) « ♡ 0 » sur chaque rangée était du bruit : le cœur ne se montre que s'il y a des favoris */}
-              {a.favoris > 0 ? <><svg className="n-v4a-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg><span aria-hidden="true">{a.favoris}</span></> : null}</span></span>
+            <span className="n-ar-v4-droite">{prix}</span>
           </> : <span className="n-ar-texte">
             <span className="n-ar-haut">
               <span className="n-ar-titre">{a.titre || tr('egalite.sansTitre')}</span>

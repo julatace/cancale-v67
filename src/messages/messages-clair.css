@@ -1,0 +1,102 @@
+/* ── src/messages/messages-clair.css — la LISTE de Messages, plus claire (23 déc., messages-design) ─────────────────────────────
+   Julien (23 déc.) : « les messages, c'est pas ouf, il faut un écran plus clair ». Référence : iMessage, WhatsApp, la boîte de
+   Vinted — une rangée = la personne (pastille du site sur son coin), son pseudo et l'heure, l'aperçu sur UNE ligne, le compte et
+   l'offre en attente en petit, l'article à droite. Rien de la règle ne change (fils, ordre, comptes séparés, offres, non lus :
+   src/ecrans/FilsTous.jsx) : le dessin seul.
+   Couche `vrm-v3` (la première de l'ordre d'index.html : ses !important passent avant toutes les autres) et un sélecteur plus
+   fort que src/natif/v4-messages.css et src/messages/rangee-kops.css, posés AVANT dans la même couche. Banc : messages-design.cjs. */
+@layer vrm-v3 {
+
+/* ═══ Partout (téléphone et ordinateur) ═══ */
+/* La pastille du site sur le coin de la personne : 18 px, un liseré couleur de la carte (lisible sur une photo de profil). */
+:root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-av { position: relative !important; }
+:root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-site { position: absolute !important; right: -5px !important; bottom: -4px !important; z-index: 1 !important;
+  display: grid !important; place-items: center !important; width: 17px !important; height: 17px !important; border-radius: 50% !important;
+  background: var(--n-v3-surface, var(--n-carte)) !important; box-shadow: 0 0 0 2px var(--n-v3-surface, var(--n-carte)) !important; overflow: hidden !important; }
+:root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-site .vrm-marque-site { transform: scale(.92); }
+/* Les initiales laissent la place au coin de la pastille (elles remontent un peu à gauche, comme les monogrammes de Contacts). */
+:root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-av .vrm-av-ini { font-size: 15px !important; letter-spacing: -.2px !important; transform: translate(-4px, -3px); }
+/* Le compte VRM : du texte gris discret (le logo du site + le nom), plus une capsule grise — la pastille du site dit déjà le site. */
+:root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-compte { height: 16px !important; padding: 0 !important; border-radius: 0 !important; background: none !important;
+  font: 500 12px/16px var(--n-police, system-ui) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; gap: 4px !important; }
+/* L'offre en attente : l'étiquette SABLE (un geste à faire ; touches du 23 déc., jamais d'orange), repérable d'un coup d'œil dans la liste. */
+:root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-offre { height: 20px !important; padding: 0 8px 0 7px !important; border: 0 !important; border-radius: 6px !important;
+  background: color-mix(in srgb, var(--t-sable, var(--n-ambre)) var(--t-fond, 16%), transparent) !important; color: var(--t-sable, var(--n-ambre)) !important; font: 650 12px/20px var(--n-police, system-ui) !important; font-variant-numeric: tabular-nums !important; }
+:root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-offre svg { width: 12px !important; height: 12px !important; }
+/* « À répondre » : discret (gras, l'encre), plus un aplat noir à côté de l'offre. */
+:root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-a-repondre { height: 20px !important; padding: 0 !important; border: 0 !important; background: none !important;
+  color: var(--n-v3-encre, var(--n-encre)) !important; font: 650 12px/20px var(--n-police, system-ui) !important; }
+/* Le point « non lu » : 9 px, l'encre (l'accent rare). */
+:root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-nl { width: 9px !important; height: 9px !important; background: var(--n-v3-encre, var(--n-encre)) !important; }
+
+/* ═══ Téléphone (≤ 759 px, la v4) ═══ */
+@media (max-width: 759px) {
+  /* Les vues « Toutes · À répondre · Offres · Non lues » : une rangée de tuiles de 34 px qui défile, COLLÉE sous la barre quand la
+     liste défile (filtres atteignables d'un pouce à 1 000 conversations). Une seule diode sur la vue choisie. */
+  :root:root:root:root body [data-msg-clair] .vg-ms-vues { position: sticky !important; top: 0 !important; z-index: 4 !important; padding: 6px 0 10px !important; margin: 0 !important;
+    background: var(--n-v3-fond, var(--n-fond)) !important; }
+  :root:root:root:root body [data-msg-clair] .vg-ms-vues .n-segmente[data-v3-forme="pilules"] { display: flex !important; flex-wrap: nowrap !important; gap: 6px !important;
+    padding: 0 22px !important; margin: 0 !important; overflow-x: auto !important; scrollbar-width: none !important; overscroll-behavior-x: contain !important; }
+  :root:root:root:root body [data-msg-clair] .vg-ms-vues .n-segmente[data-v3-forme="pilules"]::-webkit-scrollbar { display: none !important; }
+  :root:root:root:root body [data-msg-clair] .vg-ms-vues .n-segmente[data-v3-forme="pilules"] > .n-segmente-curseur { display: none !important; }
+  :root:root:root:root body [data-msg-clair] .vg-ms-vues .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix { flex: none !important; position: relative !important;
+    height: 34px !important; min-height: 34px !important; padding: 0 12px !important; gap: 6px !important; border: 0 !important; border-radius: 10px !important;
+    background: var(--n-v3-surface, var(--n-carte)) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; font: 500 14px/34px var(--n-police) !important; white-space: nowrap !important; }
+  /* la cible au doigt reste 44 px (la tuile dessinée en fait 34) */
+  :root:root:root:root body [data-msg-clair] .vg-ms-vues .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix::after { content: "" !important; position: absolute !important; inset: -5px 0 !important; display: block !important; background: none !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; }
+  :root:root:root:root body [data-msg-clair] .vg-ms-vues .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[aria-checked="true"] {
+    background: var(--n-v3-encre, var(--n-encre)) !important; color: var(--n-v3-fond, var(--n-fond)) !important; font-weight: 600 !important; }
+  :root:root:root:root body [data-msg-clair] .vg-ms-vues .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix::before { display: none !important; content: none !important; }
+  :root:root:root:root body [data-msg-clair] .vg-ms-vues .n-segmente-n { font: 600 12px/16px var(--n-police) !important; font-variant-numeric: tabular-nums !important; opacity: .7 !important; color: inherit !important; background: none !important; padding: 0 !important; min-width: 0 !important; }
+  /* La recherche (ouverte par la loupe) : dans le même bloc collé, juste au-dessus des vues. */
+  :root:root:root:root body [data-msg-clair] .vrm-ms-tete-liste:has(.vrm-ms-msg-outils) { position: sticky !important; top: 0 !important; z-index: 5 !important; background: var(--n-v3-fond, var(--n-fond)) !important; padding-top: 4px !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-ms-tete-liste:has(.vrm-ms-msg-outils) ~ .vrm-ms-liste-defile .vg-ms-vues { top: 52px !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-ms-msg-outils { margin: 0 22px 4px !important; }
+
+  /* Le groupe d'un compte : son nom en petit gris, 6 au-dessus de la carte ; 18 entre deux groupes. */
+  :root:root:root:root body [data-msg-clair] .vg-ms-groupe { margin: 0 0 18px !important; }
+  :root:root:root:root body [data-msg-clair] .vg-ms-groupe-h { padding: 6px 22px 6px !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-message-workspace .vg-ms-liste { margin: 0 16px !important; padding: 0 0 0 14px !important; border-radius: 18px !important; }
+
+  /* La rangée : 72 px environ — personne 48, trois lignes serrées (pseudo · heure / aperçu · point / compte · offre), article 48. */
+  :root:root:root:root body [data-msg-clair] .vg-ms-liste .vg-fil.vrm-kr { --kr-av: 48px; --kr-art: 48px; min-height: 0 !important; gap: 12px !important; padding: 10px 14px 10px 0 !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-mid { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-areas: "nom quand" "ap ap" "compte marques" !important; column-gap: 8px !important; row-gap: 1px !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-nom { font: 600 16px/21px var(--n-police) !important; letter-spacing: -.2px !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr.is-nonlu .vrm-kr-nom { font-weight: 700 !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-quand { font: 400 13px/21px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr.is-nonlu .vrm-kr-quand { color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-apercu { font: 400 14.5px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr.is-nonlu .vrm-kr-apercu { color: var(--n-v3-encre) !important; font-weight: 500 !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-compte { grid-area: compte !important; align-self: center !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-3 { grid-area: marques !important; justify-self: end !important; align-self: center !important; gap: 6px !important; margin: 0 !important; }
+  /* L'article : 48, rayon 10 ; le N° posé sur le bas de la vignette. */
+  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-art-ph, :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-art-ph img { border-radius: 10px !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-plaque { bottom: -6px !important; }
+  /* L'état vide d'une vue (« Aucune offre en attente ») : centré, une ligne, sous les vues. */
+  :root:root:root:root body [data-msg-clair] .vrm-ms-rien { margin: 8px 22px 20px !important; padding: 28px 16px !important; border-radius: 18px !important; text-align: center !important;
+    background: var(--n-v3-surface) !important; color: var(--n-v3-gris) !important; font: 400 15px/21px var(--n-police) !important; }
+}
+
+/* ═══ Ordinateur (≥ 760 px) ═══ */
+@media (min-width: 760px) {
+  /* La rangée garde « pseudo · compte · heure » sur une ligne (banc messages-rangee-kops) ; un peu plus d'air, l’offre en sable (touches du 23 déc.). */
+  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-compte { max-width: 42% !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-nom { font-size: 15px !important; }
+  :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-apercu { font-size: 14px !important; line-height: 19px !important; }
+  /* Les vues et le filtre Site + Compte, collés en haut du volet quand la liste défile. */
+  :root:root:root:root body [data-msg-clair] .vg-ms-vues { position: sticky !important; top: 0 !important; z-index: 3 !important; background: var(--n-carte, var(--n-v3-surface)) !important; }
+}
+}
+
+/* (23 déc.) La vue CHOISIE à l'encre pleine : plusieurs couches posent leur propre « choisie » (v3, Vintex, verre) avec des
+   sélecteurs de 8 :root ; la première couche de l'ordre (`vrm-mouvement`) passe avant toutes pour un !important. Limité aux vues
+   de Messages au téléphone (`[data-msg-clair] .vg-ms-vues`). */
+@layer vrm-mouvement {
+@media (max-width: 759px) {
+  :root body [data-msg-clair] .vg-ms-vues .n-segmente > .n-segmente-choix { box-shadow: none !important; border: 0 !important; background: var(--n-v3-surface, var(--n-carte)) !important; color: var(--n-v3-gris, var(--n-encre-2)) !important; }
+  :root body [data-msg-clair] .vg-ms-vues .n-segmente > .n-segmente-choix[aria-checked="true"] { background: var(--n-v3-encre, var(--n-encre)) !important; color: var(--n-v3-fond, var(--n-fond)) !important; }
+  :root body [data-msg-clair] .vg-ms-vues .n-segmente > .n-segmente-choix[aria-checked="true"] :is(.n-segmente-libelle, .n-segmente-n) { color: var(--n-v3-fond, var(--n-fond)) !important; -webkit-text-fill-color: var(--n-v3-fond, var(--n-fond)) !important; }
+}
+}
+

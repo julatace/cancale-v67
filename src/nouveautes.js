@@ -47,6 +47,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'changer-offre-soi-meme', date: '2026-12-23', titre: 'Changer d’offre toi-même', phrase: 'Monter tout de suite ; descendre à la fin du mois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },
   // (23 déc., lancement) « Aide » sur chaque écran : « Écrire à VRM » avec une capture, sur ton accord (case visible).
   { id: 'ecrire-vrm-capture', date: '2026-12-23', titre: 'Écrire à VRM, avec une capture', phrase: 'Touche « ? », puis « Écrire à VRM ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (23 déc., offres-v3) Annonces au téléphone : petites cartes séparées, favoris en filtre, sélection qui dit ce qu'elle laisse.
+  { id: 'annonces-petites-cartes', date: '2026-12-23', titre: 'Tes annonces en petites cartes séparées', phrase: 'Favoris en filtre ; la sélection dit ce qu’elle laisse.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ad-puce="avecfav"]' },
   // (23 déc., nouvel-article-anime) Julien : « le robot qui remplit tout, en continuité », « interrompre et reprendre ».
   { id: 'robot-remplit-article', date: '2026-12-23', titre: 'Créer une annonce : le robot remplit tout', phrase: 'Touche un champ pour l’arrêter, il reprend ensuite.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., accueil-parcours) Le parcours de démarrage : les premiers gestes de l'essai ajoutés à Premiers pas (src/parcoursEssai/).
@@ -65,6 +67,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'offres-compta-1999', date: '2026-12-23', titre: 'Les offres, dites plus clairement', phrase: 'Totaux, analyses et compta dès 19,99 €.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., Julien : « Oui, 1 à 3 mois » ; « Oui » au prix gelé) La pause, proposée en résiliant ; le prix gelé dit et tenu.
   { id: 'pause-abonnement', date: '2026-12-23', titre: 'Une pause d’abonnement, de 1 à 3 mois', phrase: 'En résiliant : rien prélevé, reprise au même prix.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (23 déc., messages-design) Julien : « les messages, c'est pas ouf, il faut un écran plus clair ».
+  { id: 'messages-plus-clairs', date: '2026-12-23', titre: 'Messages plus clairs', phrase: 'Bulles nettes, offre en carte, site sur chaque conversation.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-fil-site-pastille]' },
+  { id: 'messages-photo-partout', date: '2026-12-23', titre: 'Envoyer une photo, Messages partout', phrase: 'Le « + » du champ ; Messages en haut de chaque écran.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».
   { id: 'parrainage-iban-code', date: '2026-12-23', titre: 'Parrainage : ton IBAN, ton code', phrase: 'Virement dès 50 €, un lien par réseau.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-parrainage-choix]' },
   { id: 'design-partout-23dec', date: '2026-12-23', titre: 'Écrans plus nets : rien de coupé', phrase: 'Argent, Ventes, Statistiques, Aujourd’hui : alignés et lisibles.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },

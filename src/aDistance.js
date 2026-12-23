@@ -69,11 +69,21 @@ const ADIST_GESTES = {
   // titre, description, couleurs de la liste de Vinted), confirmée, faite EN PLACE par la séquence de la page (jamais une
   // suppression, jamais une création) : `modifierAnnonceVinted` de l'extension, toutes ses gardes.
   modifier: ['vinted'],
+  // 5.784 (`photomessage`, 23 déc. — Julien : « envoyer une photo, absolument tout ») : SES photos (1 à 4) dans UNE conversation Vinted,
+  //    et SON texte s'il en a écrit un ; par les requêtes de la page vinted.fr (`envoyerPhotosConversation`). Chaque photo voyage par
+  //    une ligne `cmd_photo_*` (compressée dans le navigateur, empreinte SHA-256, effacée quand la commande finit) ou par l'adresse
+  //    vinted.net d'une photo de SON annonce. Rien d'autre (jamais un fichier dans la commande elle-même, jamais `main`).
+  photo: ['vinted'],
   // 5.770 (22 déc., concurrents-vinted — `remettreretour`) : SON toucher confirmé « Remettre en vente » sur un RETOUR revenu chez
   // lui : l'annonce VENDUE de CE retour (par identité : SON annonce, jamais un titre) est remise en ligne depuis le coffre par le
   // moteur de republication en mode `dupliquer` (l'annonce vendue n'est jamais supprimée), toutes ses gardes, le N° repris.
   remettre: ['vinted'],
 };
+const ADIST_PHOTO_MAX = 4;                     // photos par message
+const ADIST_PHOTO_OCTETS = 1500000;            // une photo, déjà compressée par l'app
+const ADIST_RE_PHOTO = /^cmd_photo_[a-z0-9]{8,40}$/;
+const ADIST_RE_PHOTO_URL = /^https:\/\/[a-z0-9-]+\.vinted\.net\/[^\s"'<>\\]{4,500}$/i;
+const ADIST_RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
 const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
@@ -180,6 +190,27 @@ function adistCommande(d) {
     const texte = typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : '';
     if (!okConv || !texte || texte.length > (site === 'vestiaire' ? 1000 : 2000)) return { refus: 'arguments' };
     return out({ conv, texte }, conv + ':' + adistEmpreinte({ v: 1, args: texte }).slice(0, 8));
+  }
+  // 5.784 (`photomessage`) : la conversation (n° ou uuid), SON texte (facultatif, 2 000 au plus), 1 à 4 photos — chacune une ligne
+  //    `cmd_photo_*` avec son empreinte (`h`, SHA-256) et sa taille (`n`), ou une adresse vinted.net. Clé : CETTE conversation et CES photos.
+  if (geste === 'photo') {
+    const conv = String(a.conv == null ? '' : a.conv).toLowerCase();
+    const texte = a.texte == null ? '' : typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : null;
+    const ph = Array.isArray(a.photos) ? a.photos : [];
+    if (!(adistNum(conv) || ADIST_RE_UUID.test(conv)) || texte === null || texte.length > 2000 || !ph.length || ph.length > ADIST_PHOTO_MAX) return { refus: 'arguments' };
+    const photos = [];
+    for (const x of ph) {
+      if (!x || typeof x !== 'object' || Array.isArray(x)) return { refus: 'arguments' };
+      if (x.ref != null) {
+        const n = Number(x.n);
+        if (!ADIST_RE_PHOTO.test(String(x.ref)) || !/^[0-9a-f]{64}$/.test(String(x.h || '')) || !Number.isInteger(n) || n < 1 || n > ADIST_PHOTO_OCTETS || x.url != null) return { refus: 'arguments' };
+        photos.push({ ref: String(x.ref), h: String(x.h), n });
+      } else if (typeof x.url === 'string' && ADIST_RE_PHOTO_URL.test(x.url)) photos.push({ url: x.url });
+      else return { refus: 'arguments' };
+    }
+    const cles = photos.map((x) => x.ref || x.url);
+    if (new Set(cles).size !== cles.length) return { refus: 'arguments' };
+    return out(Object.assign({ conv, photos }, texte ? { texte } : {}), conv + ':ph:' + adistEmpreinte({ v: 1, args: cles }).slice(0, 8));
   }
   // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») — une offre LEBONCOIN : la conversation et
   //    le n° du message de l'offre (identités, jamais un titre), le prix VU à son toucher (centimes : une offre changée depuis
@@ -426,7 +457,7 @@ function adistFavorisLu(f) {
 }
 // </a-distance-regle>
 
-export { ADIST_MS, ADIST_PRIS_MS, ADIST_ALLUME_MS, ADIST_REPORTS, ADIST_RE_ID, ADIST_RE_PRESENCE, ADIST_SITES, ADIST_GESTES, ADIST_CONFIRMER, ADIST_ATTENDRE, ADIST_PILOTE, adistFavorisLu,
+export { ADIST_PHOTO_MAX, ADIST_PHOTO_OCTETS, ADIST_RE_PHOTO, ADIST_MS, ADIST_PRIS_MS, ADIST_ALLUME_MS, ADIST_REPORTS, ADIST_RE_ID, ADIST_RE_PRESENCE, ADIST_SITES, ADIST_GESTES, ADIST_CONFIRMER, ADIST_ATTENDRE, ADIST_PILOTE, adistFavorisLu,
   adistAttend, adistCompteOk, adistEmpreinte, adistCommande, adistFin, adistPresence };
 
 // ── CÔTÉ APP : la ligne d'une commande neuve ─────────────────────────────────

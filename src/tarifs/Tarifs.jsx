@@ -22,7 +22,8 @@ import ChoixLangue from '../i18n/ChoixLangue.jsx';
 import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS, PRIX_EXTENSION_AN, PRIX_PRO_AN, MOIS_OFFERTS_AN, ESSAI_JOURS, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, montantCourt } from '../accueil-reglages.js';
 import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
 import { phraseEssaiPrix } from '../offrePublique.js';
-import ComparatifOffres from '../abonnement/ComparatifOffres.jsx';   // (23 déc.) le comparatif détaillé, ligne par ligne
+import ComparatifOffres from '../abonnement/ComparatifOffres.jsx';
+import OffresV3 from '../abonnement/OffresV3.jsx';   // (23 déc., offres-v3) les offres de l'étude, aussi sur la page publique   // (23 déc.) le comparatif détaillé, ligne par ligne
 import fr from '../i18n/langues/fr/tarifs.js';
 import en from '../i18n/langues/en/tarifs.js';
 import es from '../i18n/langues/es/tarifs.js';
@@ -89,29 +90,9 @@ export default function Tarifs() {
   const prix = (p) => (langueCourante() === 'fr' ? `${p} €` : monnaie(Number(String(p).replace(',', '.'))));
   // (21 déc., décision finale de Julien) TROIS offres — Gratuit, Extension (10 €), Tout VRM (20 €) — et rien d'autre. Ce que
   // chacune comprend : src/abonnement/offresInclus.js (nombres d'api/_lib/plan-offres.js, mots de tr()).
-  const montantDe = (cle) => (cle === 'pro' ? PRIX_PRO_MOIS : cle === 'illimite' ? PRIX_ILLIMITE_MOIS : cle === 'extension' ? PRIX_EXTENSION_MOIS : '0');   // (22 déc.) + 25 €
-  // (23 déc., Julien : « un détail énorme… un comparatif ») Le tableau est le comparatif commun (ComparatifOffres.jsx),
-  // chaque case lue dans la règle du serveur (catalogueOffres.js) ; plus aucune ligne « Kops » ni « Extension ».
-  void LIMITES_OFFRES;
-  const offre = (cle) => (
-    <article key={cle} className={`vt-offre vt-offre-${cle}`} data-offre={cle} data-prix-offre={montantDe(cle)}>
-      {cle === 'pro' ? <span className="vf-reco" data-plus-choisi="">{tr('offres.recommande')}</span> : null}
-      <div className="vt-offre-tete">
-        <h2>{tr('offres.nom.' + cle)}</h2>
-      </div>
-      <p className="vt-montant"><b data-montant={cle}>{prix(montantDe(cle))}</b>{cle === 'gratuit' ? null : <span>{tr('accueil.prix.parMois')}</span>}</p>
-      <ul className="vt-inclus" data-inclus={cle}>
-        {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche />{tr(k, p)}</li>)}
-      </ul>
-      {/* (22 déc., parcours-inconnu) Un inconnu lit une offre et veut la prendre : chaque carte porte SON geste (un contour,
-          le plein reste celui du bas). Avant, aucune carte ne se touchait : il fallait remonter au « Essayer » du haut. */}
-      {/* (23 déc., lancement — Julien : « on doit pouvoir le retrouver dans le site ») Un client CONNECTÉ : chaque carte mène à SON
-          abonnement (Paramètres → Abonnement), où il monte ou descend — jamais une 2e inscription. */}
-      {connecte
-        ? <a href={LIEN_GERER} className="vt-btn vt-btn-neutre vt-offre-cta" data-offre-cta={cle} data-offre-gerer="">{tr('tarifs.offre.changer')}</a>
-        : <a href="/?inscription" className="vt-btn vt-btn-neutre vt-offre-cta" data-offre-cta={cle} aria-label={tr('tarifs.offre.commencerNom', { nom: tr('offres.nom.' + cle) })}>{tr('tarifs.offre.commencer')}</a>}
-    </article>
-  );
+  // (23 déc., offres-v3) Les cartes sont celles de l'app (OffresV3) : leurs montants viennent de la règle du serveur
+  // (api/_lib/plan-regle.js, par ComparatifOffres `PRIX_OFFRES`), les mêmes que le comparatif ci-dessous.
+  void LIMITES_OFFRES; void OFFRES_VENDUES; void inclusDe;
   return (
     <div className="vt" data-tarifs="" data-editeur={editeur === undefined ? 'lecture' : editeur === null ? 'passu' : editeur ? 'complet' : 'incomplet'}>
       <div className="vt-lumiere" aria-hidden="true" />
@@ -135,8 +116,11 @@ export default function Tarifs() {
         </section>
 
         {/* (21 déc. soir, Julien) Les cartes d’offres à la VTools : zone sombre, Tout VRM liseré et recommandé (src/abonnement/choixForfait.css, portée `data-offres-vtools`). */}
-        <section className="vt-offres" data-offres-vtools="" aria-label={tr('tarifs.offres.titre')}>
-          {OFFRES_VENDUES.map(offre)}
+        {/* (23 déc., offres-v3 — l'étude des pages de prix, décision de Julien « ça c'est parfait, applique ») Les offres de l'app
+            (src/abonnement/OffresV3.jsx), mêmes prix (règle du serveur, api/_lib/plan-regle.js) ; chaque geste est un lien vers
+            l'inscription (`lien`). Le comparatif et l'essai restent ceux de cette page (pas de doublon). */}
+        <section className="vt-offres" data-offres-vtools="" data-offres-v3-page="" aria-label={tr('tarifs.offres.titre')}>
+          <OffresV3 titre={false} lien={() => (connecte ? LIEN_GERER : '/?inscription')} bientot={() => false} comparatif={false} bas={false} theme="sombre"/>
         </section>
         {/* (21 déc., landing-seo — conseils #67, #24) Sous les cartes, sans toucher à leur style : la réassurance (vraie) et
             l'année (MOIS_PAYES_ANNUEL × le mois, CGV « Formule annuelle »). Les mêmes clés que la page d'accueil. */}

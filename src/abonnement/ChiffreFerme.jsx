@@ -10,8 +10,9 @@ import React from 'react';
 import { OFFRE_CIBLE_CALCULS, gabaritDe, calculsDansOffreApp } from './calculsOffre.js';
 import { abonnementPublie, suivreAbonnement } from './etatAbonnement.js';
 import { ouvrirOffres } from './ouvrirOffres.js';
-import { cleNomOffre } from './offresInclus.js';
-import { tr } from '../i18n/index.js';
+import { cleNomOffre, PRIX_OFFRES_CENTIMES } from './offresInclus.js';
+import { Bouton } from '../natif/Bouton.jsx';
+import { tr, monnaie } from '../i18n/index.js';
 
 // L'état « sommes ouvertes ? » suivi en direct (réponse du serveur partagée). Vrai seulement sur un « oui » lu.
 export function useCalculsOuverts() {
@@ -35,23 +36,27 @@ export function ChiffreFerme({ type = 'eur', cible = OFFRE_CIBLE_CALCULS, etique
   );
 }
 
-// Un écran de calculs fermé : 4 cases au gabarit, la phrase, un bouton plein vers l'offre.
+// Un écran de calculs fermé : 4 cases au gabarit, la phrase, UN bouton plein vers l'offre, avec SON prix.
+// (23 déc., offres-v3) Le titre de l'écran est déjà dit par la tête de la coque (« Argent » s'écrivait deux fois à 390 px) : il
+// n'est plus qu'un nom pour le lecteur d'écran. Le bouton était un petit carré sans prix : un vrai bouton large, « Voir Tout VRM ·
+// 19,99 € par mois », le montant LU de la règle du serveur (api/_lib/plan-regle.js par offresInclus.js), jamais écrit ici.
 export function EcranCalculsFerme({ ecran = 'compta', titre = '' }) {
   const nom = tr(cleNomOffre(OFFRE_CIBLE_CALCULS));
+  const c = PRIX_OFFRES_CENTIMES[OFFRE_CIBLE_CALCULS];
+  const prix = Number.isFinite(c) && c > 0 ? monnaie(c / 100) : null;
   return (
-    <section className="vrm-calculs-ferme n-page" data-calculs-ferme={ecran} style={{ padding: '24px 16px', maxWidth: 720, margin: '0 auto' }}>
-      {titre ? <h1 style={{ fontSize: 28, margin: '0 0 6px' }}>{titre}</h1> : null}
-      <p style={{ margin: '0 0 18px', opacity: 0.85 }}>{tr('calculs.ecran.phrase')}</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginBottom: 20 }}>
+    <section className="vrm-calculs-ferme n-page" data-calculs-ferme={ecran} aria-label={titre || undefined} style={{ padding: '20px 16px 28px', maxWidth: 720, margin: '0 auto' }}>
+      <p style={{ margin: '0 0 16px', font: '500 15px/21px var(--n-police, inherit)', color: 'var(--n-v3-gris, inherit)' }}>{tr('calculs.ecran.phrase')}</p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, marginBottom: 20 }}>
         {['eur', 'eur', 'n', 'pct'].map((t, i) => (
-          <div key={i} className="n-groupe" style={{ padding: 14, borderRadius: 14, background: 'var(--n-carte, rgba(127,127,127,.12))' }}>
+          <div key={i} className="n-groupe" style={{ padding: '14px 16px', borderRadius: 16, background: 'var(--n-v3-surface, var(--n-carte, rgba(127,127,127,.12)))', boxShadow: 'inset 0 0 0 1px var(--n-v3-trait, transparent)' }}>
             <ChiffreFerme type={t} etiquette={false}/>
           </div>
         ))}
       </div>
-      <button type="button" className="sb-btn-plein" data-calculs-ferme-offre={OFFRE_CIBLE_CALCULS} onClick={() => ouvrirOffres(OFFRE_CIBLE_CALCULS)} style={{ minHeight: 44 }}>
-        {tr('calculs.ecran.bouton', { offre: nom })}
-      </button>
+      <Bouton variante="plein" large onClick={() => ouvrirOffres(OFFRE_CIBLE_CALCULS)} attrs={{ 'data-calculs-ferme-offre': OFFRE_CIBLE_CALCULS, 'data-calculs-ferme-prix': c != null ? String(c) : '' }}>
+        {prix ? tr('calculs.ecran.boutonPrix', { offre: nom, prix }) : tr('calculs.ecran.bouton', { offre: nom })}
+      </Bouton>
     </section>
   );
 }
