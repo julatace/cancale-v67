@@ -46,7 +46,7 @@ export default {
   "adist.g.remettre": "Volver a poner a la venta una devolución",
   "adist.g.masquer": "Ocultar",
   "adist.g.afficher": "Mostrar",
-  "adist.g.republier": "Republicar",
+  "adist.g.republier": "Volver a publicar",
   "adist.g.bordereau": "Etiqueta de envío",
   "adist.g.relire": "Releer la cuenta",
   "adist.g.favoris": "Mensajes a favoritos",

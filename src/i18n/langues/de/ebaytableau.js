@@ -15,7 +15,7 @@ export default {
   "ebt.bande.offres": "Preisvorschläge",
   "ebt.bande.messages": "Nachrichten",
   "ebt.bande.verse": "überwiesen · {mois}",
-  "ebt.toutVoir": "Alles ansehen",
+  "ebt.toutVoir": "Alle ansehen",
   "ebt.toutAfficher": "Alle anzeigen ({n})",
   "ebt.auMoins": "mindestens",
   "ebt.luA": "Um {h} bei eBay gelesen",

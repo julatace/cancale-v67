@@ -335,7 +335,7 @@ export default {
   "annonces.metsJourDepuis": ". Aggiornala da",
   "annonces.parametresEtatConnexions": "Impostazioni → Aiuto → Tutto bene? → Stato delle connessioni",
   "annonces.cochesBougent": "— le tue spunte non cambiano.",
-  "annonces.publierAussiAilleurs": "Pubblica anche altrove",
+  "annonces.publierAussiAilleurs": "Pubblica altrove",
   "annonces.publier2": "Pubblica",
   "annonces.selection": "Selezione per {nom}",
   "annonces.vrmDit": "VRM dice",

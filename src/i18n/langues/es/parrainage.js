@@ -72,7 +72,7 @@ export default {
   "parrain.choix.plusAbonneRefus": "Sin suscripción activa, tus ganancias van por transferencia.",
   "parrain.choix.pret": "Listo para transferir",
   "parrain.choix.seuil": "Umbral",
-  "parrain.choix.modifier": "Cambiar",
+  "parrain.choix.modifier": "Editar",
   "parrain.choix.fait": "Elección guardada",
   "parrain.filleuls.titre": "Tus ahijados",
   "parrain.filleuls.ligne": "Ahijado {n}",

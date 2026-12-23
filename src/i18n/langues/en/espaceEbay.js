@@ -125,7 +125,7 @@ export default {
   "ebr.lecture": "Reading your eBay account…",
   "ebr.sous": "{faits} of {lus} done",
   "ebr.sousN": "{faits} of {lus} done · {passu} not read",
-  "ebr.toutVoir": "See all",
+  "ebr.toutVoir": "View all",
   "ebr.moins": "Show less",
   "ebe.m.interesses": "Interested",
   "ebe.int.explique": "eBay sends your offer to people watching the listing. Nothing goes without your OK, never below your minimum price.",

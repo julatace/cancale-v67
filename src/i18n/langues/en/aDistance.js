@@ -46,7 +46,7 @@ export default {
   "adist.g.remettre": "Put a return back on sale",
   "adist.g.masquer": "Hide",
   "adist.g.afficher": "Show",
-  "adist.g.republier": "Repost",
+  "adist.g.republier": "Relist",
   "adist.g.bordereau": "Shipping label",
   "adist.g.relire": "Refresh account",
   "adist.g.favoris": "Messages to favourites",

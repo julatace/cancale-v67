@@ -106,7 +106,7 @@ export default {
   "voy.act.verifier": "Prüfen",
   "voy.act.remettre": "Neu einreihen",
   "voy.act.choisir": "Auswählen",
-  "voy.act.reessayer": "Erneut",
+  "voy.act.reessayer": "Erneut versuchen",
   "voy.act.pourquoi": "Warum?",
   "lienAnim.enCours": "Verknüpfen…",
   "lienAnim.reliesN": "Verknüpft · Nr. {n}",

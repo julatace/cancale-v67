@@ -50,7 +50,7 @@ export default {
   "aox.relierNum": "Vincular un N.º",
   "aox.poserPrix": "Poner el precio de compra ({n})",
   "aox.prixAJour": "Precio de compra al día",
-  "aox.modifier": "Modificar",
+  "aox.modifier": "Editar",
   "aox.retirer": "Quitar",
   "aox.sansTitre": "Sin título",
   "aox.prixIllisible": "precio ilegible",

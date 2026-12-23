@@ -13,7 +13,7 @@ export default {
     "one": "{n} cuenta puede actuar",
     "other": "{n} cuentas pueden actuar"
   },
-  "voy.t.republier": "Republicar",
+  "voy.t.republier": "Volver a publicar",
   "voy.t.favoris": "Favoritos",
   "voy.t.prix": "Precio",
   "voy.t.offres": "Ofertas",

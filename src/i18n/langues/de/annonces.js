@@ -335,7 +335,7 @@ export default {
   "annonces.metsJourDepuis": ". Aktualisiere sie über",
   "annonces.parametresEtatConnexions": "Einstellungen → Hilfe → Alles okay? → Verbindungsstatus",
   "annonces.cochesBougent": "— deine Häkchen bleiben.",
-  "annonces.publierAussiAilleurs": "Auch anderswo veröffentlichen",
+  "annonces.publierAussiAilleurs": "Woanders veröffentlichen",
   "annonces.publier2": "Veröffentlichen",
   "annonces.selection": "Auswahl für {nom}",
   "annonces.vrmDit": "VRM sagt",

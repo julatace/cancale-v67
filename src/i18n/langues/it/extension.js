@@ -112,7 +112,7 @@ export default {
   "ext.g.repondre": "Rispondere ai messaggi",
   "ext.g.baisser": "Abbassare un prezzo",
   "ext.g.publier": "Pubblicare un annuncio",
-  "ext.g.republier": "Ripubblicare",
+  "ext.g.republier": "Ripubblica",
   "ext.g.favoris": "Scrivere ai preferiti",
   "ext.g.offres": "Rispondere da sola alle offerte",
 

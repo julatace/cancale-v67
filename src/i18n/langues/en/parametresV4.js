@@ -11,7 +11,7 @@ export default {
   "cxt.email.bouton": "Connect my email",
   "cxt.email.phrase": "Sales, labels and pickup codes arrive on their own.",
   "cxt.email.titre": "Connect your email",
-  "cxt.g.relire": "Retry",
+  "cxt.g.relire": "Try again",
   "cxt.g.offre": "Plans",
   "cxt.g.connecter": "Connect",
   "cxt.g.gerer": "Manage",
@@ -135,4 +135,5 @@ export default {
   "v4.pm.cat.prix": "Prices and offers",
   "pmc.sous.prix": "Floor, auto offers, purchase prices",
   "parametres.cat.prix.desc": "Floor, auto offers, purchase prices",
+  "pmc.l.protegerPrix": "How to protect your prices?",
 };

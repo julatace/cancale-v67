@@ -91,7 +91,7 @@ export default {
   "egalite.action.baisser.phrase": "Du wählst die Senkung und siehst jeden neuen Preis vor dem Senden; VRM liest den Preis danach auf der Seite neu.",
   "egalite.action.modifier": "Artikel bearbeiten",
   "egalite.action.modifier.phrase": "Titel, Beschreibung, Preis und Größe direkt bearbeitet; du siehst vorher → nachher.",
-  "egalite.action.partout": "Woanders einstellen…",
+  "egalite.action.partout": "Woanders veröffentlichen",
   "egalite.action.partout.phrase": "Die angehakten Anzeigen zu deinen anderen Seiten, aus ihrem Datenblatt: gleiche Nr., gleicher Kauf.",
   "egalite.action.vintedSeul": "Nur für eine Vinted-Anzeige",
   "egalite.action.verifVinted": "Vinted prüft sie",

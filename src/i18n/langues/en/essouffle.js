@@ -9,7 +9,7 @@ export default {
     "other": "Relaunched: +{v} views in 3 d · from {n} republishes"
   },
   "ess.gainPasSu": "Relaunched: — · no republish read back on this account",
-  "ess.republier": "Republish",
+  "ess.republier": "Relist",
   "ess.pourquoi": "Its curve, read day by day: at most 1 view a day and no favourite for {n} days. The gain is the average views of your listings on this account 3 days after a republish done by VRM; an unread day is never guessed. Nothing goes out without your “Yes”.",
   "prio.exclue.reservee": {
     "one": "{n} reserved",

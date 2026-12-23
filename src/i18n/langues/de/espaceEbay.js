@@ -125,7 +125,7 @@ export default {
   "ebr.lecture": "Dein eBay-Konto wird gelesen…",
   "ebr.sous": "{faits} von {lus} erledigt",
   "ebr.sousN": "{faits} von {lus} erledigt · {passu} nicht gelesen",
-  "ebr.toutVoir": "Alle anzeigen",
+  "ebr.toutVoir": "Alle ansehen",
   "ebr.moins": "Weniger",
   "ebe.m.interesses": "Interessenten",
   "ebe.int.explique": "eBay schickt dein Angebot an Beobachter des Angebots. Nichts ohne dein OK, nie unter deinem Mindestpreis.",

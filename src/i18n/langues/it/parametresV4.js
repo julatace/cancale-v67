@@ -135,4 +135,5 @@ export default {
   "v4.pm.cat.prix": "Prezzi e offerte",
   "pmc.sous.prix": "Soglia, offerte da sole, prezzi d’acquisto",
   "parametres.cat.prix.desc": "Soglia, offerte da sole, prezzi d’acquisto",
+  "pmc.l.protegerPrix": "Come proteggere i tuoi prezzi?",
 };

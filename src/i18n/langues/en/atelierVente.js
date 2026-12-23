@@ -196,7 +196,7 @@ export default {
   "atv.prepare": "Photo {n} being prepared",
   "atv.rate": "Photo {n} not read · tap to retry",
   "atv.rate.court": "Not read",
-  "atv.reessayer": "Retry",
+  "atv.reessayer": "Try again",
   "atv.reprendre": "Retake",
   "atv.retirer": "Remove",
   "atv.prete": "{n} of {t} ready",

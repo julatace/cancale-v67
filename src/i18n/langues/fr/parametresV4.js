@@ -135,4 +135,5 @@ export default {
   "v4.pm.cat.prix": "Prix et offres",
   "pmc.sous.prix": "Plancher, offres seules, prix d’achat",
   "parametres.cat.prix.desc": "Plancher, offres seules, prix d’achat",
+  "pmc.l.protegerPrix": "Comment protéger tes prix ?",
 };

@@ -17,7 +17,7 @@ export default {
   "vis.annonces.cherche.p": "Escribe un N.º, un título o una marca.",
   "vis.annonces.numero.t": "El N.º de almacén",
   "vis.annonces.numero.p": "Escríbelo en la caja. Tócalo para cambiarlo.",
-  "vis.annonces.republier.t": "Republicar",
+  "vis.annonces.republier.t": "Volver a publicar",
   "vis.annonces.republier.p": "Eliges los anuncios y el ritmo, y lanzas.",
   "vis.annonces.aide.t": "¿Una pregunta?",
   "vis.annonces.aide.p": "El «?» muestra los gestos de esta pantalla.",

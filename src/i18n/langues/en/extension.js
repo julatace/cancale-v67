@@ -112,7 +112,7 @@ export default {
   "ext.g.repondre": "Reply to messages",
   "ext.g.baisser": "Lower a price",
   "ext.g.publier": "Publish a listing",
-  "ext.g.republier": "Repost",
+  "ext.g.republier": "Relist",
   "ext.g.favoris": "Message people who liked an item",
   "ext.g.offres": "Answer offers on its own",
 

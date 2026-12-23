@@ -8,7 +8,7 @@ export default {
   "ap.achat.lot": "Lot : prix d’achat à saisir",
   "ap.achat.aSaisir": "Prix d’achat à saisir",
   "ap.achat.relie": "Achat relié",
-  "ap.mini.titre": "Prix minimum accepté",
+  "ap.mini.titre": "Prix mini accepté",
   "ap.mini.vide": "Rien d’automatique",
   "ap.mini.ok": "OK",
   "ap.mini.fait": "Prix mini : {prix}",

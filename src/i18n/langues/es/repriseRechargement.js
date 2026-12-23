@@ -3,7 +3,7 @@ export default {
   "reprise.t0": "Retomado tras recargar",
   "reprise.feuille.partie": "Este artículo ya no está: hoja cerrada.",
   "reprise.num": "N.º {num}",
-  "reprise.geste.republier": "Republicar",
+  "reprise.geste.republier": "Volver a publicar",
   "reprise.geste.supprimer": "Eliminar",
   "reprise.geste.prix": "Precio",
   "reprise.geste.masquer": "Ocultar",

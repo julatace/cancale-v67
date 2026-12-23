@@ -12,7 +12,7 @@ export default {
   "demo.reglages.desc": "Demo animate da rivedere quando vuoi.",
   "demo.titre.brancher": "Aggiungere un sito",
   "demo.titre.publier": "Pubblicare ovunque",
-  "demo.titre.republier": "Ripubblicare",
+  "demo.titre.republier": "Ripubblica",
   "demo.titre.favoris": "Scrivere ai preferiti",
   "demo.titre.vente": "Una vendita e la sua etichetta",
   "demo.titre.achat": "Un acquisto e il suo ritiro",

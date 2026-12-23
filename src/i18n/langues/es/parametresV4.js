@@ -135,4 +135,5 @@ export default {
   "v4.pm.cat.prix": "Precios y ofertas",
   "pmc.sous.prix": "Mínimo, ofertas solas, precios de compra",
   "parametres.cat.prix.desc": "Mínimo, ofertas solas, precios de compra",
+  "pmc.l.protegerPrix": "¿Cómo proteger tus precios?",
 };

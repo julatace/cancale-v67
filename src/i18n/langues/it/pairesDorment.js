@@ -34,7 +34,7 @@ export default {
   "pdo.vide.art": "Nessun articolo online da più di {j} giorni.",
   "pdo.sansDate.art": {"one": "{n} articolo senza data di pubblicazione letta.", "other": "{n} articoli senza data di pubblicazione letta."},
   // (17 déc., articles-dorment) tri, sélection, « Publier aussi »
-  "pdo.aussi": "Pubblica anche",
+  "pdo.aussi": "Pubblica altrove",
   "pdo.tri.libelle": "Ordina",
   "pdo.tri.jours": "Più vecchi",
   "pdo.tri.argent": "Denaro",
@@ -46,7 +46,7 @@ export default {
   "pdo.choisir.une": "Scegli «{t}»",
   "pdo.serie.republier": "Ripubblica {n}",
   "pdo.serie.baisser": "Abbassa {n}",
-  "pdo.serie.aussi": "Pubblica anche {n}",
+  "pdo.serie.aussi": "Pubblica altrove {n}",
   "pdo.serie.aucune": "Nessun articolo pronto per questa azione",
   "pdo.raison.sans-numero": "Nessun N°",
   "pdo.raison.partout-deja": "Già ovunque",

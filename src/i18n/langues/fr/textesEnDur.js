@@ -104,7 +104,7 @@ export default {
   "td.numCroise.aucun": "aucun",
   "td.pasComprisRienN": "Pas compris — rien n’a été noté.",
   "td.maJourneeColisPoster": "« Aujourd’hui » : colis à poster et à retirer, messages et offres, sur tous tes comptes",
-  "td.rafraichir": "Rafraîchir",
+  "td.rafraichir": "Actualiser",
   "td.fermerRecherche": "Fermer la recherche",
   "td.notificationsBloqueesAutoriseSite": "Notifications bloquées : autorise le site dans les réglages du navigateur.",
   "td.pasNotificationsIciBandeau": "Pas de notifications ici : le bandeau de l’app reste.",

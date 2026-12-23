@@ -135,4 +135,5 @@ export default {
   "v4.pm.cat.prix": "Preise und Angebote",
   "pmc.sous.prix": "Untergrenze, Auto-Angebote, Einkaufspreise",
   "parametres.cat.prix.desc": "Untergrenze, Auto-Angebote, Einkaufspreise",
+  "pmc.l.protegerPrix": "Wie schützt du deine Preise?",
 };
