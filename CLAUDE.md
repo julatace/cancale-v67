@@ -466,6 +466,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · Stock et E-mails ne téléchargent plus Comptabilite (lien `?tab=` sans Ma journée d'abord) : 2 461 ⇒ 2 027 Ko et 2 387 ⇒ 1 938 Ko en mesure juste ; aucun import statique de Comptabilite hors de lui (rien à déplacer)** · `2026-12-23-compta-allegee.md` · `audit-compta-a-part` · geste : aucun.
 - **22 déc. · Médiateur non bloquant (Julien)** : « en cours de désignation » · `editeur.js` · geste : le désigner.
 - **22 déc. · « Panne sur la réception » de 16 h 09 = UN e-mail sans signature Gmail rejoué chaque minute (503 « ancien script » à tort)** : quarantaine neutre « non authentifié » ; /statut dit « un e-mail à réessayer » au lieu de « panne » si d'autres sont rangés · `2026-12-22-collecteur-un-message.md` · geste : aucun.
 
