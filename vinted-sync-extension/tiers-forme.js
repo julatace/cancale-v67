@@ -130,7 +130,7 @@
       return '/' + u.pathname.split('/').filter(Boolean).slice(0, 12).map((s) => { const g = !apres && /^[a-z][a-z_-]{0,29}$/.test(s) ? s : ':x'; apres = APRES_NOM.test(s); return g; }).join('/');
     } catch (_) { return ''; }
   }
-  function relever(url, methode, statut, texteOuObjet, op) {
+  function relever(url, methode, statut, texteOuObjet, op, suite = false) {
     try {
       let d = texteOuObjet;
       if (typeof d === 'string') {
@@ -144,8 +144,9 @@
       if (!d || typeof d !== 'object') return;
       // 5.577 (`kopscapte`) : les achats, comptes et conversations SÛRS — à chaque réponse, de N'IMPORTE QUEL hôte que la
       // PAGE de l'outil interroge elle-même (son API peut vivre ailleurs) ; jamais une valeur hors liste blanche.
+      // 5.772 (`botstout`) : la page suivante D'ABORD (l'état de la liste part avec les achats de CETTE page).
+      suivre(url, d, suite);   // 5.700 (`kopsrequetes`) : la page suivante, par la MÊME requête que la page
       capter(d, cheminCtx(url));
-      suivre(url, d);   // 5.700 (`kopsrequetes`) : la page suivante, par la MÊME requête que la page
       const c = chemin(url);
       if (!c) { noterAilleurs(url); return; }
       if (envois >= MAX_ENVOIS) return;
@@ -839,7 +840,7 @@
     for (const c of comptes) if (c.pseudo && comptesConnus.size < 500) comptesConnus.add(c.pseudo);
     const complements = convs;
     for (let i = 0; i < Math.max(1, recs.length); i += 100) {
-      window.postMessage({ [ETIQ_A]: 1, achats: recs.slice(i, i + 100), comptes: i === 0 ? comptes.slice(0, 500) : [], complements: i === 0 ? complements.slice(0, 200) : [], ecartes: i === 0 ? ecartes : {}, ecartesIds: i === 0 ? ecartesIds : [], inconnue: i === 0 ? inconnue : '' }, location.origin);
+      window.postMessage({ [ETIQ_A]: 1, achats: recs.slice(i, i + 100), listes: i === 0 ? listesEtat() : [], comptes: i === 0 ? comptes.slice(0, 500) : [], complements: i === 0 ? complements.slice(0, 200) : [], ecartes: i === 0 ? ecartes : {}, ecartesIds: i === 0 ? ecartesIds : [], inconnue: i === 0 ? inconnue : '' }, location.origin);
     }
     if (recs.length) planifierEcran();
   }
@@ -1094,10 +1095,24 @@
   const LECTURE_NON = /(?:^|\/)(?:auth|login|logout|refresh|token|tokens|telemetry|challenge|health|ws|socket|subscription|checkout|pay|payment|buy|send|accept|decline|delete|remove|update|create|settings|feed|capabilities|attempts?|autobuy|autocop|alerts?)(?:\/|$)/i;
   const CURSEUR_MESURE = { 'kops.gg': 'cursor' };
   const BUDGET_PAGE = 60;
+  // 5.772 (23 déc., `botstout` — Julien : « tous les bots […] reconnaître absolument tout […] Et tous les comptes ») :
+  // UNE LISTE SE LIT JUSQU'AU BOUT, comme le dressing du 19 déc. Le budget (60 par page chargée, +20 au rafraîchissement) ne
+  // compte plus que les PREMIÈRES pages (celles que nous redemandons) ; les pages SUIVANTES d'une liste que le bot dit
+  // inachevée suivent sans budget, une à la fois, 1,5 à 4 s au hasard, jusqu'à la dernière (1000 pages = garde-fou). Un refus
+  // (401, 403, 429, 5xx) arrête toujours tout. La page suivante vient de la réponse elle-même, jamais devinée :
+  //   · le LIEN que le bot donne (`next`, `next_page_url`, `links.next`…) — même domaine, même chemin, lecture permise ;
+  //   · le CURSEUR (`next_cursor`, `endCursor`, `next_page_token`…), sous le nom de paramètre que la page a utilisé (ou mesuré) ;
+  //   · la PAGE n° (`page` / `current_page` + `total_pages` / `last_page`…) ou le DÉCALAGE (`offset` + `limit` + `total`),
+  //     sous le paramètre de l'adresse qui porte DÉJÀ ce numéro (la page l'a écrit) — jamais un nom inventé.
+  // Chaque liste a un ÉTAT, envoyé avec les achats (et dit dans « Ajouté à VRM ») : `complete` (le bot a dit « fini »),
+  // `partielle` + sa raison (`nom-inconnu` : il en reste mais la page n'a pas encore montré comment les demander ; `refus-403`,
+  // `reseau`, `budget`, `garde`, `boucle`) ou `en-cours`. Une lecture partielle n'est JAMAIS dite complète.
+  const GARDE_SERIE = 1000;
   const lecture = { budget: BUDGET_PAGE, arret: '', rejouees: 0, file: [], enCours: false, enFile: new Set() };
   const routes = new Map();        // clé de route (hôte + chemin) ⇒ { faire(url) }
   const curseurAppris = new Map(); // clé de route ⇒ nom du paramètre que la PAGE a utilisé pour le curseur
   const curseursVus = new Map();   // valeur de curseur ⇒ clé de route
+  const series = new Map();        // clé de route ⇒ { chemin, pages, etat, raison }
   const cleRoute = (u) => u.hostname.toLowerCase() + u.pathname;
   const routeLisible = (u) => memeOutil(u.hostname) && u.protocol === 'https:' && LECTURE_OK.test(u.pathname) && !LECTURE_NON.test(u.pathname);
   function noterRoute(f0, entree, init, url) {
@@ -1113,43 +1128,125 @@
       if (routes.size > 20) routes.delete(routes.keys().next().value);
     } catch (_) {}
   }
-  function suivre(url, d) {
+  // Les champs de PAGINATION, reconnus par leur RÔLE : au premier niveau, ou sous une branche de pagination (`meta`,
+  // `pagination`, `page_info`, `links`…, deux niveaux). Rien de lu ⇒ `undefined` (pas su), jamais 0.
+  const CONT_PAGE = /^(?:pagination|meta|pageinfo|paging|paginator|links|cursor|cursors|page)$/;
+  const K_PLUS = N(['hasmore', 'hasnext', 'hasnextpage', 'hasmoreitems', 'hasmorepages', 'moreavailable', 'hasmoreresults']);
+  const K_CURSEUR = N(['nextcursor', 'endcursor', 'cursornext', 'nextpagetoken', 'nextpagecursor', 'nexttoken', 'continuationtoken']);
+  const K_LIEN_PAGE = N(['next', 'nexturl', 'nextpageurl', 'nextlink', 'nexthref']);
+  const K_PAGE_N = N(['page', 'currentpage', 'pagenumber', 'pagenum']);
+  const K_PAGES_N = N(['totalpages', 'lastpage', 'pagecount', 'pages', 'numpages', 'totalpagecount']);
+  const K_PAGE_SUIV = N(['nextpage', 'nextpagenumber']);
+  const K_DECALAGE = N(['offset', 'skip']);
+  const K_PAR_PAGE = N(['limit', 'perpage', 'pagesize', 'take', 'per']);
+  const K_TOTAL_N = N(['total', 'totalcount', 'totalitems', 'totalresults', 'totalentries', 'totalrecords']);
+  function infosPage(d) {
+    const objs = [d];
+    for (const k of Object.keys(d)) {
+      if (!CONT_PAGE.test(NK(k)) || !objet(d[k])) continue;
+      objs.push(d[k]);
+      for (const k2 of Object.keys(d[k])) if (CONT_PAGE.test(NK(k2)) && objet(d[k][k2])) objs.push(d[k][k2]);
+    }
+    const pr = (noms, f) => { for (const o of objs) for (const k of Object.keys(o)) if (noms.has(NK(k))) { const v = f(o[k]); if (v !== undefined) return v; } return undefined; };
+    const bool = (v) => (typeof v === 'boolean' ? v : undefined);
+    const ent = (v) => { const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d{1,9}$/.test(v.trim()) ? Number(v) : NaN; return Number.isSafeInteger(n) && n >= 0 && n < 1e9 ? n : undefined; };
+    const cur = (v) => (typeof v === 'string' && v.length > 0 && v.length <= 400 ? v : undefined);
+    const lien = (v) => { if (objet(v)) v = v.href || v.url; return typeof v === 'string' && v.length <= 1000 && /^(?:https:\/\/|\/(?!\/))/.test(v) ? v : undefined; };
+    const ip = { plus: pr(K_PLUS, bool), curseur: pr(K_CURSEUR, cur), lien: pr(K_LIEN_PAGE, lien), page: pr(K_PAGE_N, ent), pages: pr(K_PAGES_N, ent), pageSuivante: pr(K_PAGE_SUIV, ent) };
+    // La fin DITE par un vide explicite (`next_cursor: null`, `next: null`, `next_page: null`) — une clé absente ne dit rien.
+    ip.finDite = objs.some((o) => Object.keys(o).some((k) => (K_CURSEUR.has(NK(k)) || K_LIEN_PAGE.has(NK(k)) || K_PAGE_SUIV.has(NK(k))) && (o[k] === null || o[k] === ''))) || undefined;
+    ip.offset = pr(K_DECALAGE, ent);
+    if (ip.offset !== undefined) { ip.parPage = pr(K_PAR_PAGE, ent); ip.total = pr(K_TOTAL_N, ent); }
+    return ip;
+  }
+  // Le paramètre de l'adresse qui porte DÉJÀ cette valeur (la page l'a écrit) : un seul, sinon rien (jamais deviné).
+  function paramValant(u, n) {
+    const l = []; for (const [k, v] of u.searchParams) if (v === String(n) && /^[A-Za-z_][\w.\[\]-]{0,29}$/.test(k)) l.push(k);
+    return l.length === 1 ? l[0] : '';
+  }
+  function serieDe(cle, u, suite) {
+    let s = series.get(cle);
+    if (!s || !suite) { s = { chemin: cheminCtx(u.href), pages: 0, etat: 'en-cours', raison: '', connue: false }; series.set(cle, s); if (series.size > 20) series.delete(series.keys().next().value); }
+    s.pages++;
+    return s;
+  }
+  function finir(s, etat, raison = '') { const ch = s.etat !== etat || s.raison !== raison; s.etat = etat; s.raison = raison; s.connue = true; return ch; }
+  // L'état des listes, pour le fond (jamais une valeur : un chemin réduit, un nombre de pages, un mot).
+  function listesEtat() { return [...series.values()].filter((s) => s.connue).slice(-20).map((s) => ({ chemin: s.chemin, pages: s.pages, etat: s.etat, ...(s.raison ? { raison: s.raison } : {}) })); }
+  function direListes() { try { window.postMessage({ [ETIQ_A]: 1, listes: listesEtat() }, location.origin); } catch (_) {} }
+  function suivre(url, d, suite = false) {
     try {
       const u = new URL(String(url), location.href);
       const cle = cleRoute(u);
-      if (!routes.has(cle) || !d || typeof d !== 'object' || Array.isArray(d)) return;
-      const cur = typeof d.next_cursor === 'string' ? d.next_cursor : typeof d.nextCursor === 'string' ? d.nextCursor : '';
-      if (d.has_more !== true && d.hasMore !== true) return;
-      if (!cur || cur.length > 400) return;
-      curseursVus.set(cur, cle);
-      if (curseursVus.size > 400) curseursVus.delete(curseursVus.keys().next().value);
-      const nom = curseurAppris.get(cle) || CURSEUR_MESURE[DOMAINE];
-      if (!nom) return;   // le nom du curseur n'est ni appris ni mesuré : on attend que la page le montre
-      const s2 = new URL(u.href); s2.searchParams.set(nom, cur);
-      enfiler(cle, s2.href);
+      if (!routes.has(cle) || !objet(d)) return;
+      const ip = infosPage(d);
+      const signes = Object.values(ip).some((v) => v !== undefined);
+      if (!signes && !suite) return;   // une réponse sans pagination dite : rien n'est conclu (ni complète, ni partielle)
+      const s = serieDe(cle, u, suite);
+      const fini = ip.plus === false || (ip.plus !== true && !ip.curseur && !ip.lien && (
+        (ip.page !== undefined && ip.pages !== undefined && ip.pages > 0 && ip.page >= ip.pages) ||
+        (ip.offset !== undefined && ip.parPage > 0 && ip.total !== undefined && ip.offset + ip.parPage >= ip.total) ||
+        ip.finDite === true));
+      const plusDit = ip.plus === true || !!ip.curseur || !!ip.lien || (ip.page !== undefined && ip.pages !== undefined && ip.page < ip.pages) || (ip.page !== undefined && ip.pageSuivante === ip.page + 1) || (ip.offset !== undefined && ip.total !== undefined && ip.parPage > 0 && ip.offset + ip.parPage < ip.total);
+      let ch = false;
+      if (fini) ch = finir(s, 'complete');
+      else {
+        let adr = '';
+        // (a) le lien que le bot donne : même domaine, même chemin, lecture permise.
+        if (ip.lien) { try { const n = new URL(ip.lien, u.href); if (routeLisible(n) && cleRoute(n) === cle && n.href !== u.href) adr = n.href; } catch (_) {} }
+        // (b) le curseur, sous le nom appris (la page l'a utilisé) ou mesuré.
+        if (!adr && ip.curseur) {
+          curseursVus.set(ip.curseur, cle);
+          if (curseursVus.size > 400) curseursVus.delete(curseursVus.keys().next().value);
+          const nom = curseurAppris.get(cle) || CURSEUR_MESURE[DOMAINE];
+          if (nom) { const s2 = new URL(u.href); s2.searchParams.set(nom, ip.curseur); adr = s2.href; }
+        }
+        // (c) la page n°, sous le paramètre qui porte déjà ce numéro.
+        if (!adr && ip.page !== undefined && (ip.plus === true || (ip.pages !== undefined && ip.page < ip.pages) || ip.pageSuivante === ip.page + 1)) {
+          const nom = paramValant(u, ip.page); if (nom) { const s2 = new URL(u.href); s2.searchParams.set(nom, String(ip.page + 1)); adr = s2.href; }
+        }
+        // (d) le décalage, sous le paramètre qui porte déjà ce décalage.
+        if (!adr && ip.offset !== undefined && ip.parPage > 0 && (ip.plus === true || (ip.total !== undefined && ip.offset + ip.parPage < ip.total))) {
+          const nom = paramValant(u, ip.offset); if (nom) { const s2 = new URL(u.href); s2.searchParams.set(nom, String(ip.offset + ip.parPage)); adr = s2.href; }
+        }
+        // Rien pour demander la suite : « il en reste » dit ⇒ la page n'a pas encore montré comment (`nom-inconnu`) ;
+        // rien de clair (des champs de pagination sans sens sûr) ⇒ `pas-su` — jamais « complète ».
+        if (!adr) ch = finir(s, 'partielle', plusDit ? 'nom-inconnu' : 'pas-su');
+        else if (s.pages >= GARDE_SERIE) ch = finir(s, 'partielle', 'garde');
+        else if (lecture.enFile.has(adr)) ch = finir(s, 'partielle', 'boucle');
+        else if (lecture.arret) ch = finir(s, 'partielle', lecture.arret);
+        else { s.connue = true; s.etat = 'en-cours'; s.raison = ''; enfiler(cle, adr, true); }
+      }
+      if (ch) direListes();
     } catch (_) {}
   }
-  function enfiler(cle, adr) {
+  function enfiler(cle, adr, suite = false) {
     if (lecture.arret || lecture.enFile.has(adr) || lecture.file.length > 200) return;
-    lecture.enFile.add(adr); lecture.file.push({ cle, adr });
+    lecture.enFile.add(adr); lecture.file.push({ cle, adr, suite });
     pomper();
   }
   const attendreMs = (ms) => new Promise((r) => setTimeout(r, ms));
+  function arreter(raison) {
+    lecture.arret = raison;
+    for (const s of series.values()) if (s.etat === 'en-cours') finir(s, 'partielle', raison);
+    direListes();
+  }
   async function pomper() {
     if (lecture.enCours) return;
     lecture.enCours = true;
     try {
       while (lecture.file.length && !lecture.arret) {
-        if (lecture.budget <= 0) { lecture.arret = 'budget'; break; }
         const t = lecture.file.shift();
         const r = routes.get(t.cle); if (!r) continue;
+        // Le budget : les PREMIÈRES pages seulement (une liste commencée se lit jusqu'au bout).
+        if (!t.suite) { if (lecture.budget <= 0) { const s = series.get(t.cle); if (s && finir(s, 'partielle', 'budget')) direListes(); continue; } lecture.budget--; }
         await attendreMs(1500 + Math.floor(Math.random() * 2500));
-        lecture.budget--; lecture.rejouees++;
+        lecture.rejouees++;
         let rep = null;
-        try { rep = await r.faire(t.adr); } catch (_) { lecture.arret = 'reseau'; break; }
-        if (!rep || !rep.ok) { lecture.arret = 'refus-' + (rep ? rep.status : 0); break; }
+        try { rep = await r.faire(t.adr); } catch (_) { arreter('reseau'); break; }
+        if (!rep || !rep.ok) { arreter('refus-' + (rep ? rep.status : 0)); break; }
         let texte = ''; try { texte = await rep.text(); } catch (_) { texte = ''; }
-        relever(t.adr, 'GET', rep.status, texte, '');
+        relever(t.adr, 'GET', rep.status, texte, '', t.suite);
         try { window.postMessage({ [ETIQ_A]: 1, lecture: { rejouees: lecture.rejouees, reste: lecture.file.length, arret: lecture.arret } }, location.origin); } catch (_) {}
       }
     } finally { lecture.enCours = false; }
@@ -1167,7 +1264,7 @@
   // (un minuteur « unref » là où il existe — un banc sous Node ne reste pas ouvert pour lui ; dans Chrome, un nombre)
   function armerRafraichir() { try { const t = setTimeout(rafraichir, (8 + Math.random() * 6) * 60000); if (t && typeof t.unref === 'function') t.unref(); } catch (_) {} }
   armerRafraichir();
-  try { window.__vrmTiersLecture = () => ({ budget: lecture.budget, arret: lecture.arret, rejouees: lecture.rejouees, file: lecture.file.length, routes: routes.size }); } catch (_) {}
+  try { window.__vrmTiersLecture = () => ({ budget: lecture.budget, arret: lecture.arret, rejouees: lecture.rejouees, file: lecture.file.length, routes: routes.size, listes: listesEtat() }); } catch (_) {}
 
   // fetch : la réponse rendue à la page est l'ORIGINALE ; on lit un clone, après coup.
   try {
