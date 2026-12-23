@@ -8,6 +8,7 @@ import ecran_guidesPremiereFois from './it/guidesPremiereFois.js';   // Les guid
 import ecran_admin_emails_ia from './it/adminEmailsIa.js';   // (22 déc., lot emails-ia) « E-mails à mieux lire »
 import ecran_admin_banc_ia from './it/adminBancIa.js';   // (22 déc., lot ia-banc-prod) « Tester l’IA »   // (22 déc., lot emails-ia) « E-mails à mieux lire »
 import ecran_admin_vinted from './it/adminVinted.js';   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
+import ecran_ext_pilotage from './it/extPilotage.js';   // (23 déc.) pilotage de l'extension chez les clients   // (22 déc.) « Vinted a changé ? » en tête de l'Administration
 import ecran_premiersPasSites from './it/premiersPasSites.js';   // Les premiers pas animés : la bienvenue du robot (4 sites), la visite des onglets
 import ecran_demos from './it/demos.js';   // Les démos « Voir comment ça marche » : le lecteur, ses écrans d'exemple, l'offre
 import ecran_favoris_centre from './it/favorisCentre.js';   // (17 déc., favoris-app-17dec) les favoris : tout voir, mieux choisir
@@ -3093,6 +3094,7 @@ export default {
   ...ecran_admin_vinted,
   ...ecran_admin_emails_ia,
   ...ecran_admin_banc_ia,
+  ...ecran_ext_pilotage,
   ...ecran_premiersPasSites,
   ...ecran_guidesPremiereFois,
   ...ecran_demos,

@@ -466,6 +466,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **23 déc. · Piloter l'extension chez les clients** : couper une fonction pour tous (liste signée lue par l'ext. 5.774), nouvelle version d'abord pour toi puis « Proposer à tous » (ou seule après 24 h sans panne), « Revenir à la X » (zips gardés `public/versions/`), pannes anonymes · `2026-12-23-ext-pilotage.md` · geste : appliquer la 070.
 - **23 déc. · Plus jamais de carte « Recto verso » à l'impression (Julien : « Je veux jamais que ça me demande ça ; il faut jamais que ce soit recto verso »)** : « Imprimer » imprime ; PDF une face gardé ; remplace la carte du 22 déc. · `audit-impression-une-face` R · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
@@ -477,9 +478,7 @@ vérifier par `curl https://vrm.center/api/sante`.
 ### Gestes encore attendus de Julien
 - Appliquer la migration 066 (`066-droits-restants.sql`), puis le Security Advisor (`2026-12-22-securite-rls.md`).
 - **Chrome Web Store** (15 déc.) : compte développeur (5 $), envoyer `VRM-extension-webstore.zip` en « non répertoriée » (pas à pas `docs/web-store/LISEZMOI.md`), puis donner l'adresse de la fiche à une session.
-- Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
 - Installer l’extension **5.780.0** (23 déc., train ext 16 ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
-- Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Authentication → Emails : recoller les **12** modèles du kit VRM.center ET leurs sujets (`docs/emails/supabase/LISEZMOI.md`, 18 déc.).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
   script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la
@@ -488,7 +487,6 @@ vérifier par `curl https://vrm.center/api/sante`.
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
 - Supabase : Site URL `https://vrm.center` et Redirect URLs, SMTP personnalisé,
   confirmation d'email obligatoire ; (pour Discord) activer le fournisseur Discord et « Allow manual linking » (lot DJ6).
-- Décider : second cron le dimanche soir ; libellés de la barre du bas à 9 px.
 
 
 ---

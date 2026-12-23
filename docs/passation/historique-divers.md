@@ -4470,3 +4470,10 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ### Geste de CLAUDE.md §9 déplacé tel quel le 23 déc. (train app 7, le plus ancien, taille)
 - VRM Apprentie (19 déc.) : installer `VRM-Apprentie.zip`, publier une annonce par site avec « Apprendre » (`historique-divers.md`, fin).
+### Déplacé de CLAUDE.md §9 le 23 déc. (taille)
+- **22 déc. · « Panne sur la réception » de 16 h 09 = UN e-mail sans signature Gmail rejoué chaque minute (503 « ancien script » à tort)** : quarantaine neutre « non authentifié » ; /statut dit « un e-mail à réessayer » au lieu de « panne » si d'autres sont rangés · `2026-12-22-collecteur-un-message.md` · geste : aucun.
+
+### Gestes de CLAUDE.md §9 déplacés tels quels le 23 déc. (train app 7, fusion d'ext-pilotage, taille)
+- Décider : second cron le dimanche soir ; libellés de la barre du bas à 9 px.
+- Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
+- Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
