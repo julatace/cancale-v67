@@ -24,6 +24,8 @@ async function navigateur(profil) {
   const c = await chromium.launchPersistentContext(profil, { executablePath: process.env.CHROMIUM_PATH || (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : '/opt/pw-browsers/chromium'), headless: true, ignoreDefaultArgs: ['--disable-extensions'], args: ['--enable-unsafe-extension-debugging', '--no-sandbox'] });
   for (const h of ['https://www.leboncoin.fr/**', 'https://fr.vestiairecollective.com/**']) await c.route(h, (r) => r.fulfill({ contentType: 'text/html', body: PAGE }));
   await c.route(/^https:\/\/(api\.leboncoin\.fr|www\.vestiairecollective\.com|apiv2\.vestiairecollective\.com)\//, (r) => r.fulfill({ status: 404, body: '{}' }));
+  // Ce que le service worker demande en démarrant (version, recettes, base) : servi par le banc, rien ne sort (garde réseau).
+  await c.route(/^https:\/\/(vrm\.center|[a-z0-9]+\.supabase\.co)\//, (r) => r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
   const cdp = await c.browser().newBrowserCDPSession();
   // Le worker VIVANT de l'extension (un rechargement remplace le premier), relu à chaque appel.
   const vivant = async (id) => {
