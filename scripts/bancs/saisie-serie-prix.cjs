@@ -28,7 +28,10 @@ const feuilleVue = () => {
   const f = document.querySelector('[data-fillbuy-feuille] .vrm-feuille'); if (!f) return false;
   if (f.closest('.v2-cache, [hidden]')) return false;
   if (f.checkVisibility && !f.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
-  const r = f.getBoundingClientRect(); return r.height >= 120 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0;
+  const r = f.getBoundingClientRect(); if (!(r.height >= 120 && r.top < innerHeight && r.bottom > 0 && r.left < innerWidth && r.right > 0)) return false;
+  // Rien POSÉ dessus (une page poussée, une autre feuille) : le point au milieu de son haut est à elle.
+  const x = Math.min(innerWidth - 2, Math.max(2, r.left + r.width / 2)), y = Math.min(innerHeight - 2, Math.max(2, r.top + 40));
+  const e = document.elementFromPoint(x, y); return !!(e && f.contains(e));
 };
 const premierVisible = (sels) => { for (const s of sels) for (const e of document.querySelectorAll(s)) { if (e.closest('.v2-cache, [hidden]')) continue; const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) { e.setAttribute('data-banc-porte', ''); return s; } } return null; };
 const toucher = async (pg, sel, tel) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {}); if (tel) await l.tap({ timeout: 8000 }); else await l.click({ timeout: 8000 }); };
@@ -70,13 +73,16 @@ const versArgentCompta = async (pg, tel) => {
   await pg.waitForTimeout(1500);
 };
 const ouvrirGains = async (pg) => {
+  // Le bénéfice d'Argent est PUBLIÉ par Ventes (`vrm_benefice_jours`) : Ventes d'abord, comme l'app après une visite.
+  await pg.goto(pg.url().replace(/\?.*$/, '?tab=ventes'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(12000);
+  await pg.goto(pg.url().replace(/\?.*$/, '?tab=argent'), { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(5000);
   await attendre(pg, () => !!document.querySelector('[data-compta-groupe="gains"]'), 15000);
-  await pg.evaluate(() => { const d = document.querySelector('[data-compta-groupe="gains"]'); if (d && d.tagName === 'DETAILS') d.open = true; });
+  await pg.evaluate(() => { for (const s of ['[data-compta-groupe="gains"]', '#compta-benefice']) { const d = document.querySelector(s); if (d && d.tagName === 'DETAILS') d.open = true; } });
   await pg.waitForTimeout(2000);
 };
 const versFicheSansPrix = async (pg, tel) => {
   for (let i = 0; i < 8; i++) {
-    const s = await pg.evaluate((k) => { const r = [...document.querySelectorAll('[data-vn-rang]')].filter((x) => x.getBoundingClientRect().height > 0 && !x.closest('.v2-cache'))[k]; if (!r) return null; document.querySelectorAll('[data-banc-rang]').forEach((x) => x.removeAttribute('data-banc-rang')); r.setAttribute('data-banc-rang', ''); return true; }, i);
+    const s = await pg.evaluate((k) => { const r = [...document.querySelectorAll('[data-vn-rang]')].filter((x) => x.getBoundingClientRect().height > 0 && !x.closest('.v2-cache'))[k]; if (!r) return null; document.querySelectorAll('[data-banc-rang]').forEach((x) => x.removeAttribute('data-banc-rang')); (r.querySelector('.n-rangee-titre') || r).setAttribute('data-banc-rang', ''); return true; }, i);
     if (!s) return;
     await toucher(pg, '[data-banc-rang]', tel).catch(() => {}); await pg.waitForTimeout(1200);
     const la = await pg.evaluate(() => [...document.querySelectorAll('[data-saisie-serie-ouvrir="fiche"]')].some((e) => e.getBoundingClientRect().height > 0));

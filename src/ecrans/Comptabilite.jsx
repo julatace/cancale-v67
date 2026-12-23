@@ -7032,6 +7032,11 @@ function PointsRelaisAchats({ v3 = false } = {}) {
 // (22 déc., vtools-souk) Souk : un outil d'achat de plus, comme Kops et V-Tools (l'achat reste Vinted, l'outil en marque).
 const siteAchatDe = (o) => (o && (o._via === 'kops' || o._via === 'vtools' || o._via === 'souk') ? o._via : 'vinted');
 const cleCompteAchatV = (o) => { const id = identiteCompteVente('vinted', o || {}); return id ? siteAchatDe(o) + ':' + id : ''; };
+// (22 déc., saisie-serie-prix) La saisie en série passe AU-DESSUS d'une page poussée (la fiche d'une vente, z 18000 :
+// elle s'y ouvrait dessous, invisible) et sous les confirmations (Z_CONFIRMATION, 20000). Ses feuilles filles (« Coller un
+// tableau », « Photo du ticket ») restent au-dessus d'elle.
+const Z_SAISIE_SERIE = 18500;
+const SheetShellSurSaisie = (props) => <SheetShell {...props} z={Z_SAISIE_SERIE + 100}/>;
 function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, siteLitiges = null, onSiteLitiges = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, sectionsAutres = null }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
   // rendus par moteur en 42 s, un par lecture qui arrive. Dans ce moteur, un `setState` appelé HORS d'un geste (réponse
@@ -35057,13 +35062,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           vendues au CA le plus élevé d'abord : ce sont elles qui faussent le
           plus la compta tant que leur coût manque. */}
       {!fillBuyOpen && fillBuyN0.current ? ((fillBuyN0.current = 0), null) : null}
-      {collerOuvert && <CollerPrixAchatFeuille Feuille={SheetShell} Bouton={Bouton} fichesDe={fichesCollage} lu={isCloudReady()} onEnregistrer={enregistrerCollage} onClose={()=>setCollerOuvert(false)}/>}
-      {ticketOuvert && <TicketPrixAchatFeuille Feuille={SheetShell} Bouton={Bouton} articles={articlesTicket} ficheDe={ficheTicket} prixDe={prixTicket} lu={isCloudReady()} onEnregistrer={enregistrerTicket} onClose={()=>setTicketOuvert(false)}/>}
+      {collerOuvert && <CollerPrixAchatFeuille Feuille={SheetShellSurSaisie} Bouton={Bouton} fichesDe={fichesCollage} lu={isCloudReady()} onEnregistrer={enregistrerCollage} onClose={()=>setCollerOuvert(false)}/>}
+      {ticketOuvert && <TicketPrixAchatFeuille Feuille={SheetShellSurSaisie} Bouton={Bouton} articles={articlesTicket} ficheDe={ficheTicket} prixDe={prixTicket} lu={isCloudReady()} onEnregistrer={enregistrerTicket} onClose={()=>setTicketOuvert(false)}/>}
       {/* (22 déc., saisie-serie-prix) PORTÉE VERS document.body : l'écran Annonces d'hier est monté CACHÉ derrière l'écran natif
           (`CacheSiV2`, display:none) ; la feuille y naissait invisible — plus aucun écran n'ouvrait la saisie en série
           (« Coût d'achat · N/M » n'était plus la porte, CLAUDE.md §5). `audit-saisie-serie-prix`. */}
       {fillBuyOpen && createPortal(
-        <ModaleAccessible onFermer={()=>setFillBuyOpen(false)} className="vrm-feuille-fond" onClick={()=>setFillBuyOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:1000,display:'flex',alignItems:'flex-end',justifyContent:'center'}} data-noswipe="1" data-fillbuy-feuille="">
+        <ModaleAccessible onFermer={()=>setFillBuyOpen(false)} className="vrm-feuille-fond" onClick={()=>setFillBuyOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:Z_SAISIE_SERIE,display:'flex',alignItems:'flex-end',justifyContent:'center'}} data-noswipe="1" data-fillbuy-feuille="">
           <FermeAuRetour fermer={()=>setFillBuyOpen(false)}/>
           {/* (16 oct.) Sur téléphone une feuille du bas ; à partir de 768 px une
               fenêtre CENTRÉE (elle restait collée en bas, étroite, sur ordinateur). */}

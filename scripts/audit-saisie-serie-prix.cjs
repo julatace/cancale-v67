@@ -43,6 +43,8 @@ const finF = iF >= 0 ? CPT.indexOf(', document.body)', iF) : -1;
 dit(iF >= 0 && finF > iF && /data-fillbuy-feuille/.test(CPT.slice(iF, finF)), 'la feuille de saisie en série est portée vers document.body');
 dit(!/\{fillBuyOpen && \(\s*<ModaleAccessible/.test(CPT), 'aucune copie de la feuille rendue sur place (dans le conteneur caché)');
 
+dit(/const Z_SAISIE_SERIE = (\d+);/.test(CPT) && Number(CPT.match(/const Z_SAISIE_SERIE = (\d+);/)[1]) > 18000 && Number(CPT.match(/const Z_SAISIE_SERIE = (\d+);/)[1]) < 20000 && /zIndex:Z_SAISIE_SERIE,/.test(CPT), 'la feuille passe au-dessus d\'une page poussée (18000) et sous les confirmations (20000)');
+dit(/<CollerPrixAchatFeuille Feuille=\{SheetShellSurSaisie\}/.test(CPT), '« Coller un tableau » s\'ouvre au-dessus de la saisie en série');
 console.log('── B. Paramètres et Argent : la demande existante, consommée par Annonces');
 dit(/id:'prixachat'[^\n]*DEMANDE_SAISIE_PRIX\.on=true;setTab\('vinted_annonces'\)/.test(REG), 'Paramètres → Prix d\'achat pose DEMANDE_SAISIE_PRIX et va sur Annonces');
 dit(/DEMANDE_SAISIE_PRIX\.on = true; if \(onNav\) onNav\('vinted_annonces'\)/.test(ARG), 'Argent : le chiffre du coût d\'achat pose la même demande');
@@ -60,8 +62,8 @@ dit(/tr\('vn\.prixAchat\.titre', \{ n: PA\.n, m: PA\.m \}\)/.test(VEN) && /"vn\.
 
 console.log('── D. la fiche d\'une vente sans prix');
 const fiches = (VEN.match(/'data-saisie-serie-ouvrir': 'fiche'/g) || []).length;
-dit(fiches >= 2, `« Tous les prix d'achat à compléter » dans la fiche, téléphone et ordinateur (${fiches})`);
-dit((VEN.match(/onClick=\{g\.saisieSerie\}/g) || []).length >= 3, 'chaque porte appelle la même saisie (`g.saisieSerie`)');
+dit(fiches >= 3, `« Tous les prix d'achat à compléter » dans la fiche : téléphone (v4 et sa feuille « plus », l'ancienne) et ordinateur (${fiches})`);
+dit((VEN.match(/onClick=\{g\.saisieSerie\}/g) || []).length >= 4, 'chaque porte appelle la même saisie (`g.saisieSerie`)');
 
 console.log('── E. rien n\'est deviné');
 dit(/data-fillbuy=\{i\}/.test(CPT) && !/setFillBuyOpen\(true\)[^\n]{0,80}(buyPrice|prixAchat)\s*=/.test(CPT), 'la feuille ne pose aucun prix seule : un champ par ligne, SA saisie');
@@ -71,6 +73,7 @@ console.log(ko ? `❌ audit-saisie-serie-prix : ${ko} rouge(s), ${ok} vert(s)` :
 if (args.includes('--mutations')) {
   const MUT = [
     ['feuille sur place (sans portail)', 'src/ecrans/Comptabilite.jsx', (t) => t.replace('{fillBuyOpen && createPortal(', '{fillBuyOpen && (').replace(/\n      , document\.body\)\}/, '\n      )}')],
+    ['feuille sous la fiche (z 1000)', 'src/ecrans/Comptabilite.jsx', (t) => t.replace('zIndex:Z_SAISIE_SERIE,', 'zIndex:1000,')],
     ['Ventes sans geste saisieSerie', 'src/ecrans/Comptabilite.jsx', (t) => t.replace(/\n\s*saisieSerie: \(\) => setFillBuyOpen\(true\),[^\n]*/, '')],
     ['ligne Coût d\'achat jamais rendue', 'src/natif/ecrans/Ventes.jsx', (t) => t.split('{notePrixAchat}').join('')],
     ['fiche sans la porte', 'src/natif/ecrans/Ventes.jsx', (t) => t.split("'data-saisie-serie-ouvrir': 'fiche'").join("'data-x': 'fiche'")],

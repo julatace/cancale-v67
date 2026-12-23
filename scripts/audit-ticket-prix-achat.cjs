@@ -188,6 +188,7 @@ const sansCommentaires = (t) => String(t).replace(/\/\*[\s\S]*?\*\//g, '').repla
   const C = sansCommentaires(SRC['ecrans/Comptabilite.jsx']);
   const iFill = C.indexOf("Prix d'achat à compléter"), iBtn = iFill > 0 ? C.indexOf('data-ticket-ouvrir', iFill) : -1;
   dit(iFill > 0 && iBtn > iFill && iBtn - iFill < 1500, '« Photo du ticket » est dans la saisie en série (« Prix d’achat à compléter »)');
+  dit(/<TicketPrixAchatFeuille Feuille=\{SheetShellSurSaisie\}/.test(C), 'la feuille du ticket s\'ouvre AU-DESSUS de la saisie en série (Z_SAISIE_SERIE + 100)');
   // (22 déc.) Et dans Achats (« ⋯ ») : la même feuille, ouverte par le même état.
   dit(/achatsOutilsOuverts && dansPlateforme \? <Natif\.Groupe attrs=\{\{ 'data-achats-ticket': '' \}\}>[\s\S]{0,300}onClick=\{\(\) => setTicketOuvert\(true\)\}/.test(C), '« Photo du ticket » est aussi dans Achats (« ⋯ »), la même feuille');
   dit(/const enregistrerTicket = \(ecritures\) => \{[\s\S]{0,400}isCloudReady\(\)/.test(C), 'base pas chargée ⇒ rien n’est écrit');

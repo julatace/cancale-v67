@@ -125,16 +125,18 @@ const ouvrirSaisie = async (pg, vp) => {
   await pg.waitForTimeout(500);
   const sel = await pg.evaluate(() => {
     const vis = (e) => e && e.getBoundingClientRect().height > 0;
-    for (const s of ['[data-ventes-achats-completer]', '[data-ann-achats-completer]', '[data-ar-serie]']) if (vis(document.querySelector(s))) return s;
+    for (const s of ['[data-saisie-serie-ouvrir="ventes"]', '[data-ventes-achats-completer]', '[data-ann-achats-completer]', '[data-ar-serie]']) if (vis(document.querySelector(s))) return s;
     const b = [...document.querySelectorAll('button')].find((x) => /prix d'achat/i.test(x.title || '') && /Coût d'achat|Bénéfice/.test(x.textContent) && vis(x));
     if (b) { b.setAttribute('data-banc-cout', ''); return '[data-banc-cout]'; }
     return null;
   });
   if (sel) await touche(pg, sel, vp);
   else {
-    // (22 déc., reprise) Ventes au format natif n'a plus de lien « Coût d'achat » vers la saisie en série : l'entrée qui reste
-    // pour tous est Paramètres → « Prix d'achat » (src/ecrans/Reglages.jsx, `prixachat` : DEMANDE_SAISIE_PRIX puis Annonces).
-    await pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=prixachat`, { waitUntil: 'domcontentloaded' });
+    // (22 déc., reprise) Ventes natif : « Coût d'achat · N/M » (claude/saisie-serie-prix-22dec) ; sinon
+    // Paramètres → « Argent et compta » → « Prix d'achat » (src/ecrans/Reglages.jsx, `prixachat` : DEMANDE_SAISIE_PRIX puis Annonces).
+    await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
+    await pg.waitForTimeout(3000);
+    { const t = pg.getByText('Argent et compta', { exact: true }).first(); await t.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {}); if (vp.width < 600) await t.tap({ timeout: 8000 }).catch(() => {}); else await t.click({ timeout: 8000 }).catch(() => {}); }
     await pg.waitForSelector('[data-reglage-id="prixachat"]', { timeout: 30000 }).catch(() => {});
     if (!(await pg.$('[data-reglage-id="prixachat"]'))) return false;
     await touche(pg, '[data-reglage-id="prixachat"]', vp);
