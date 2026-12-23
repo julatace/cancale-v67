@@ -23,5 +23,8 @@ export default {
   "ebd.fraiche.min": "eBay up to date {n} min ago",
   "ebd.fraiche.h": "eBay up to date {n} h ago",
   "ebd.fraiche.j": "eBay up to date {n} d ago",
-  "ebd.actualiser": "Refresh"
+  "ebd.actualiser": "Refresh",
+  "ebd.annuler": "Undo",
+  "ebd.annule": "Change undone on eBay.",
+  "ebd.annuler.trop": "Too late to undo: edit it again."
 };

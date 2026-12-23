@@ -121,7 +121,8 @@ import { heuresDeVente, prochaineMeilleureHeure, commandesDuCompte } from '../eb
 import { motsInsecables } from '../motsInsecables.jsx';
 import { MarqueNouveau } from '../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau » : une commande eBay captée pas encore vue
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov., refonte visible) « À faire · N › »
-import { BarreOutils, Filtres } from '../ui/index.js';   // (14 nov., passe 2) « Gel-1130 » ne se coupe pas au trait d'union
+import { BarreOutils, Filtres } from '../ui/index.js';
+import { retourModif, DELAI_ANNULER_MS } from '../ebay/annulerModif.js';   // (23 déc., lot ebay-bases) « Annuler » 10 s après un prix / stock changé   // (14 nov., passe 2) « Gel-1130 » ne se coupe pas au trait d'union
 const FactureEbayParesseuse = lazySur(() => import('../FactureAutres.jsx').then((m) => ({ default: m.FactureAutreVente })));
 const FactureEbayVente = (props) => <React.Suspense fallback={null}><FactureEbayParesseuse {...props}/></React.Suspense>;
 // (9 déc., ebay-photos-sante) La santé d'une annonce : chargée à l'ouverture d'une fiche, pas avec l'écran.
@@ -2891,6 +2892,18 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', eligible
   const [saving, setSaving] = React.useState(false);
   const [msg, setMsg] = React.useState('');
   const [msgTon, setMsgTon] = React.useState('ok');
+  // (23 déc., lot ebay-bases) « Annuler » pendant DELAI_ANNULER_MS : renvoie l'avant (src/ebay/annulerModif.js), l'après attendu chez eBay.
+  const [annuler, setAnnuler] = React.useState(null);
+  React.useEffect(() => { if (!annuler) return undefined; const t = setTimeout(() => setAnnuler(null), DELAI_ANNULER_MS); return () => clearTimeout(t); }, [annuler]);
+  const defaire = async () => {
+    const a = annuler; setAnnuler(null);
+    const r = a ? retourModif(a.avant, a.changes, { itemId: it.itemId, at: a.at }) : null;
+    if (!r || !r.possible) { setMsg(tr('ebd.annuler.trop')); setMsgTon('warn'); return; }
+    setSaving(true);
+    const res = resultatReviseEbay(await appelEbay({ ...r.corps, ...corpsCompteEbay(it._compte) }));
+    setSaving(false);
+    if (res.etat === 'ok') { setMsg(tr('ebd.annule')); setMsgTon('ok'); if (onSaved) onSaved(); } else { setMsg(res.msg); setMsgTon('warn'); }
+  };
   // Le prix TAPÉ, lu par la règle de toute saisie de montant (`montantSaisi`,
   // §11) : '' ⇒ null (on n'y touche pas) · un nombre · NaN (illisible).
   const prixTape = montantSaisi(price == null ? '' : price);
@@ -2914,6 +2927,7 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', eligible
     if (res.etat === 'ok') {
       if (res.regleLecture !== undefined && onRegle) onRegle(cleRegle, res.regleLecture, prixChange ? prixTape : undefined);
       setMsg(res.msg || '✓ Modifié sur eBay'); setMsgTon(res.msg ? res.ton : 'ok'); setEdit(false); setPrice(null); if (onSaved) onSaved();
+      setAnnuler({ avant: { price: prixCarte, quantity: it.qty }, changes, at: Date.now() });
     }
     else { setMsg(res.msg); setMsgTon('warn'); }
     setSaving(false);
@@ -3167,7 +3181,7 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', eligible
             </div>
           )}
           {/* Couleur FIXÉE (9 octobre) : jamais le vert ni le rouge (§7). */}
-          {msg && <div data-ebay-revise-msg={it.itemId} data-ebay-revise-ton={msgTon} style={{ fontSize: 12, color: msgTon === 'ok' ? E.text : E.warn, marginTop: 7 }}>{msg}</div>}
+          {msg && <div data-ebay-revise-msg={it.itemId} data-ebay-revise-ton={msgTon} style={{ fontSize: 12, color: msgTon === 'ok' ? E.text : E.warn, marginTop: 7, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}><span>{msg}</span>{annuler ? <button type="button" className="sb-lien" style={{ minHeight: 44 }} disabled={saving} onClick={defaire} data-ebay-annuler-modif={it.itemId}>{tr('ebd.annuler')}</button> : null}</div>}
           {(d.categoryName || d.condition) && (
             <div style={{ fontSize: 12, color: E.muted, margin: '12px 0 8px', lineHeight: 1.45 }}>
               {d.condition ? <>État : <b style={{ color: E.text }}>{d.condition}</b></> : null}

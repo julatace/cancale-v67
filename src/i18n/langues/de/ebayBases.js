@@ -23,5 +23,8 @@ export default {
   "ebd.fraiche.min": "eBay aktuell vor {n} Min.",
   "ebd.fraiche.h": "eBay aktuell vor {n} Std.",
   "ebd.fraiche.j": "eBay aktuell vor {n} T.",
-  "ebd.actualiser": "Aktualisieren"
+  "ebd.actualiser": "Aktualisieren",
+  "ebd.annuler": "Rückgängig",
+  "ebd.annule": "Änderung bei eBay rückgängig gemacht.",
+  "ebd.annuler.trop": "Zu spät: bitte erneut bearbeiten."
 };

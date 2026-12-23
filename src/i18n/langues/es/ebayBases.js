@@ -23,5 +23,8 @@ export default {
   "ebd.fraiche.min": "eBay al día hace {n} min",
   "ebd.fraiche.h": "eBay al día hace {n} h",
   "ebd.fraiche.j": "eBay al día hace {n} d",
-  "ebd.actualiser": "Actualizar"
+  "ebd.actualiser": "Actualizar",
+  "ebd.annuler": "Deshacer",
+  "ebd.annule": "Cambio deshecho en eBay.",
+  "ebd.annuler.trop": "Demasiado tarde: vuelve a editar."
 };

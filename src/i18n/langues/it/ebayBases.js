@@ -23,5 +23,8 @@ export default {
   "ebd.fraiche.min": "eBay aggiornato {n} min fa",
   "ebd.fraiche.h": "eBay aggiornato {n} h fa",
   "ebd.fraiche.j": "eBay aggiornato {n} g fa",
-  "ebd.actualiser": "Aggiorna"
+  "ebd.actualiser": "Aggiorna",
+  "ebd.annuler": "Annulla",
+  "ebd.annule": "Modifica annullata su eBay.",
+  "ebd.annuler.trop": "Troppo tardi: modifica di nuovo."
 };

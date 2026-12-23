@@ -23,5 +23,8 @@ export default {
   "ebd.fraiche.min": "eBay à jour il y a {n} min",
   "ebd.fraiche.h": "eBay à jour il y a {n} h",
   "ebd.fraiche.j": "eBay à jour il y a {n} j",
-  "ebd.actualiser": "Actualiser"
+  "ebd.actualiser": "Actualiser",
+  "ebd.annuler": "Annuler",
+  "ebd.annule": "Modification annulée sur eBay.",
+  "ebd.annuler.trop": "Trop tard pour annuler : modifie à nouveau."
 };
