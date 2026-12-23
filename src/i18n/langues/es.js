@@ -50,11 +50,13 @@ import ecran_robot_favoris_15dec from './es/robotFavoris15dec.js';   // (15 déc
 import ecran_robot_journal from './es/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_automatismes_clairs from './es/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ecran_robot_ia from './es/robotIA.js';   // (22 déc., robot-ia) le robot, visage de l'IA
+import ecran_ext_pratique from './es/extPratique.js';   // (23 déc., ext. 5.775) l’extension pratique
 import reponses_ia from './es/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
 import ecran_fete_vente from './es/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './es/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
 import ecran_une_verite from './es/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_lots_achetes from './es/lotsAchetes.js';   // (17 déc., lots-achetes) le suivi des lots achetés
+import ecran_concurrents from './es/concurrents.js';   // (22 déc., concurrents-vinted)
 import ecran_stats_achats from './es/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './es/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_supprimer_compte from './es/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
@@ -371,6 +373,8 @@ import ecran_recap_pdf_entree from './es/recapPdfEntree.js';   // (17 déc.) la 
 import ecran_retrait_lieu_exact from './es/retraitLieuExact.js';   // (22 déc., retrait-lieu-exact) le lieu exact d’un point
 import ecran_retraits23 from './es/retraits23.js';   // (23 déc.) cartes à retirer : où aller, le QR, la date estimée
 import ecran_indicateur_extension from './es/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_conseils from './es/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
+import ecran_gestes_23dec from './es/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
 import ecran_retraits22 from './es/retraits22.js';
 import ecran_ia_cinq from './es/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
 export default {
@@ -3051,6 +3055,7 @@ export default {
   ...ecran_retouche_photos,
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,
+  ...ecran_ext_pratique,
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,
@@ -3063,7 +3068,6 @@ export default {
   ...ecran_captes_nouveaux,
   ...ecran_retraits22,
   ...ecran_colis_couverture,
-  ...ecran_captes_nouveaux,
   ...ecran_favoris_centre,
   ...ecran_ordreSites,
   ...ecran_pilotage,
@@ -3097,4 +3101,7 @@ export default {
   ...ecran_ia_cinq,
   ...ecran_retrait_lieu_exact,
   ...ecran_retraits23,
+  ...ecran_conseils,
+  ...ecran_concurrents,
+  ...ecran_gestes_23dec,
 };

@@ -564,8 +564,12 @@ const req = ({ mode, jwt, corps }) => {
     // (21 déc., Julien) Gratuit ET Extension : VRM en aperçu, Aujourd'hui compris ; seuls les écrans sans donnée restent nets.
     const DONNEES = ['journee', 'ventes', 'achats', 'compta', 'stats', 'annonces', 'messages', 'stock', 'colis'];
     const SANS = ['settings', 'menu', 'premierspas', 'parrainage', 'extension', 'connexions', 'adistance'];
-    dit(DONNEES.every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif),
-      'Gratuit : tout VRM en aperçu (Aujourd’hui, Ventes, Achats, Compta, Annonces…), écrans sans donnée ouverts');
+    // (23 déc., option B, Julien : « c'est à partir de 19,99 la compta ») l'Argent (compta, Statistiques, Ma semaine) n'est plus
+    //    un aperçu flouté au Gratuit : la carte « dès 19,99 € » le REMPLACE (porteCompta, aucun montant dans la page).
+    const PORTE = ['compta', 'dashboard', 'semaine', 'comptabilite'];
+    dit(DONNEES.filter((t) => !PORTE.includes(t)).every((t) => ap(gratuit, t).actif) && SANS.every((t) => !ap(gratuit, t).actif)
+      && PORTE.every((t) => { const r = ap(gratuit, t); return !r.actif && r.raison === 'compta'; }),
+      'Gratuit : tout VRM en aperçu (Aujourd’hui, Ventes, Achats, Annonces…), l’Argent remplacé par la carte « dès 19,99 € », écrans sans donnée ouverts');
     // (21 déc. soir, Julien) Extension : ses colis et l'impression de ses bordereaux nets (Colis, bordereaux, expédition,
     //    retraits) ; ventes, achats, annonces, Aujourd'hui, compta, stats, messages, stock en aperçu avec SA carte.
     // (22 déc., QA D1) Ces colis vivent dans Ventes (« À envoyer ») et Achats (« À retirer ») : deux écrans RÉELS en aperçu avec

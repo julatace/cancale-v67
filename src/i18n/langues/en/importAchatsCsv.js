@@ -6,7 +6,7 @@ export default {
   "aic.glisser": "Drop the file here",
   "aic.choisir": "Choose a file",
   "aic.erreur.lourd": "File too large (20 MB max).",
-  "aic.erreur.json": "Unreadable JSON file: it must be a list of objects (one listing per object).",
+  "aic.erreur.json": "Unreadable JSON file: it needs a list of objects (one listing per object).",
   "aic.erreur.format": "Export it as “raw CSV”, then try again.",
   "aic.erreur.vide": "No rows read in this file.",
   "aic.erreur.illisible": "Unreadable file.",

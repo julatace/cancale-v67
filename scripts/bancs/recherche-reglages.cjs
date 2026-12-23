@@ -83,11 +83,11 @@ async function preparer(b, vp, { sombre = false } = {}) {
   const errs = [];
   pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript(({ s }) => { try { localStorage.setItem('vrm_acces_direct', '1'); if (s) localStorage.setItem('vinted_dark', 'true'); } catch (_) {} }, { s: sombre });
-  // (23 déc., train app 6) aucun hôte réel : la Base Adresse (géocodage de « Ma facture ») répond « rien trouvé », le reste
-  // (pdf.js du CDN, images, Vinted) est coupé — avant, `continue()` laissait partir ces requêtes vers Internet (garde réseau, CI).
-  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (/^https:\/\/api-adresse\.data\.gouv\.fr\//i.test(r.request().url())
-    ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ type: 'FeatureCollection', features: [] }) })
-    : r.abort()));
+  // (23 déc., train 5) Rien ne sort du banc (garde réseau) : tout hôte réel est refusé (avant : continué).
+  await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
+  // (23 déc., train 5) La Base Adresse Nationale (carte des retraits) : servie vide, jamais jointe (garde réseau). Enregistrée APRÈS : Playwright essaie la dernière route d'abord.
+  await pg.route(/^https?:\/\/nominatim\.openstreetmap\.org\//i, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
+  await pg.route(/^https?:\/\/api-adresse\.data\.gouv\.fr\//i, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"features":[]}' }));
   await pg.route('**/rest/v1/**', (route) => {
     const req = route.request();
     const u = decodeURIComponent(metaVersData(req.url()));

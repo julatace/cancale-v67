@@ -19,7 +19,8 @@
 // ══════════════════════════════════════════════════════════════════════════
 import { TRI_ANNONCES_DEFAUT, triAnnoncesVersTel, triTelVersAnnonces, triAnnoncesVersColonne, triColonneVersAnnonces, estFiltreAnnoncesAvant } from '../repriseSynchro.js';   // (4 déc.) le tri retenu
 import { vendReel } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
-import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir, jugerCibles, agirOuPanneau } from '../agir/porte.js';   // (24 nov., lot agir-tout)
+import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir, jugerCibles, agirOuPanneau, suivreCommande } from '../agir/porte.js';
+import { ciblesSuppression, supprimerEnMasse, SUPPRESSION_MAX, SUPPRESSION_SERIE_OUVERTE } from '../agir/supprimerMasse.js';   // (22 déc., concurrents-vinted) supprimer plusieurs annonces, une à une   // (24 nov., lot agir-tout)
 import { texteRaison, texteCourt } from '../agir/Agir.jsx';
 // (1er déc., agir-connecte-partout) Le refus de la PORTE d'une action de sélection : la ligne courte (la même partout), le code et
 // la phrase longue (infobulle) — `porte: true` éteint le geste d'avance sur la rangée et dans « ⋯ » (src/natif/ecrans/Annonces.jsx).
@@ -76,6 +77,11 @@ import PhotoEnDouble from '../natif/ecrans/PhotoEnDouble.jsx';
 // (21 nov., prio-recherche) « À republier en priorité » : LA règle (src/republierPriorite.js), la vue, et ses exclusions.
 import { republierEnPriorite, lireReglagePrio, publierPriorite, CLE_SEUIL_DORMENT, CLE_PAR_JOUR } from '../republierPriorite.js';
 import RepublierPriorite, { usePrioSelection, PleinRepublier } from '../natif/ecrans/RepublierPriorite.jsx';
+// (23 déc., ext-conseils, idée 2 de « Les 8 ») Les meilleures heures PAR COMPTE (heure de Paris, ses ventes prouvées), sous chaque
+// compte de « Republier », et publiées pour le panneau (« Programmer à … ») — src/meilleureHeure/publier.js.
+import { useHeuresComptes } from '../meilleureHeure/publier.js';
+import { LiveStatsCarte as LiveStatsHeures, sbAuth as sbAuthHeures, withOwner as withOwnerHeures } from '../App.jsx';
+const DEP_HEURES = { base: SUPABASE_URL, headers: () => sbAuthHeures(), owner: () => AUTH.user?.id, withOwner: (r) => withOwnerHeures(r) };
 import { comptesPersonnels, CLE_ROLES_COMPTES } from '../rolesComptes.js';
 import { enLitigeConnus, abonnerLitiges } from '../litigesEnCours.js';
 import { ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from '../actionsExtension.js';
@@ -107,11 +113,15 @@ const ACTIONS = [
   // (7 déc., Julien : « tu fais tout comme Vintex ») « Modifier les articles » : la feuille « Éditer les annonces » (titre, description,
   // prix, taille) quand l'extension a le compte (la file) ; sinon le panneau de l'extension, comme avant. Sous « Avancé » (premier niveau plein).
   { cle: 'modifier', libelle: 'egalite.action.modifier', icone: 'pencil', etats: ['enligne'] },
+  // (22 déc., concurrents-vinted) « Supprimer » plusieurs annonces Vinted : SON choix, SA confirmation « Supprimer N annonces ? »
+  // (irréversible), puis une à une par l'extension (src/agir/supprimerMasse.js : arrêt au premier signal du compte, 10 au plus).
+  // ÉTEINTE tant que Julien n'a pas validé (`SUPPRESSION_SERIE_OUVERTE`, src/agir/supprimerMasse.js) : absente de la liste.
+  ...(SUPPRESSION_SERIE_OUVERTE ? [{ cle: 'supprimer', libelle: 'sm.action', icone: 'trash', etats: ['enligne', 'masquee'] }] : []),
   { cle: 'partout', libelle: 'egalite.action.partout', icone: 'plateformes', etats: ['enligne'], tousSites: true, courante: true },
   // (19 nov., publier-agent) « Publier sur… » : l'agent sans IA remplit chaque site depuis la fiche article neutre (src/publier/).
   { cle: 'agent', libelle: 'agent.action', icone: 'automatique', etats: ['enligne'], tousSites: true },
 ];
-const cleActionTr = { masquer: 'masquer', recreer: 'republier', main: 'main', versBrouillon: 'versBrouillon', enLigne: 'enLigne', baisser: 'baisser', partout: 'partout', modifier: 'modifier' };
+const cleActionTr = { supprimer: 'supprimer', masquer: 'masquer', recreer: 'republier', main: 'main', versBrouillon: 'versBrouillon', enLigne: 'enLigne', baisser: 'baisser', partout: 'partout', modifier: 'modifier' };
 // (20 nov., chasse-bugs) `lazySur` comme partout (audit-ouverture) : un morceau qui rate après une mise en ligne est relancé,
 // puis rechargement propre ou « Mettre à jour VRM » — plus « Cet écran a un souci » sur « Publier sur… ».
 const PublierAgent = lazySur(() => import('./PublierAgent.jsx'));
@@ -704,6 +714,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const qPrio = String(qListe || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const lignesPrio = prio ? (qPrio ? prio.liste.filter((l) => [l.article.titre, l.numero ? 'n' + l.numero + ' ' + l.numero : '', l.annonce.pseudo].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(qPrio)) : prio.liste) : [];
   const selPrio = usePrioSelection(lignesPrio);
+  const heuresPrio = useHeuresComptes(React.useContext(LiveStatsHeures), DEP_HEURES);
   // SON toucher sur « Republier N » : l'atelier Republier du PANNEAU de l'extension, sur vinted.fr, ces annonces cochées. Rien ne part d'ici.
   // (24 nov., lot agir-tout) « Republier N » DEPUIS VRM (la file, UNE confirmation, au nom du compte de la sélection) ;
   // la porte dit non ⇒ le panneau (gardé lui aussi, il dit pourquoi).
@@ -715,7 +726,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const priorite = {
     n: prio ? prio.liste.length : undefined,
     plein: prio && lignesPrio.length ? <PleinRepublier lignes={lignesPrio} coches={selPrio.coches} onRepublier={republierPrio} porte={porteRepub}/> : null,
-    contenu: <RepublierPriorite res={prio} lignes={lignesPrio} coches={selPrio.coches} onBasculer={selPrio.onBasculer} onTout={selPrio.onTout} onReglage={(r) => { if (r && r.plusVue != null) { poserJoursPV(r.plusVue); return; } poserRegPrio(r); }}
+    contenu: <RepublierPriorite res={prio} lignes={lignesPrio} heures={heuresPrio} coches={selPrio.coches} onBasculer={selPrio.onBasculer} onTout={selPrio.onTout} onReglage={(r) => { if (r && r.plusVue != null) { poserJoursPV(r.plusVue); return; } poserRegPrio(r); }}
       onRepublierUne={(l) => republierPrio({ ids: [l.annonce.id], compte: l.annonce.compte })} porte={porteRepub}
       plusVue={{ jours: joursPV, de: (l) => plusVueAnnonce(l.article.annonces.find((x) => x.site === 'vinted' && String(x.id) === String(l.annonce.id)) || null), autres: plusVuesHorsPrio, republier: republierUne }}
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>} Logo={logoDuSite} euros={(n) => fmt(n)} Icon={Icon}/>,
@@ -790,7 +801,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     return { ok: true };
   };
   const actions = ACTIONS.map((A) => ({
-    cle: A.cle, libelle: tr(A.libelle), icone: A.icone, courante: !!A.courante, phrase: A.cle === 'agent' ? tr('agent.action.phrase') : A.cle === 'masquer' ? tr('ag.action.masquer.phrase') : tr('egalite.action.' + cleActionTr[A.cle] + '.phrase'),
+    cle: A.cle, libelle: tr(A.libelle), icone: A.icone, courante: !!A.courante, phrase: A.cle === 'agent' ? tr('agent.action.phrase') : A.cle === 'supprimer' ? tr('sm.phrase', { n: SUPPRESSION_MAX }) : A.cle === 'masquer' ? tr('ag.action.masquer.phrase') : tr('egalite.action.' + cleActionTr[A.cle] + '.phrase'),
     // (27 nov., banc annonces-actions S — règle du 5 nov., src/annoncesActions.js `raisonPasSelectionnable`) une annonce que Vinted
     // VÉRIFIE (lu, jamais deviné) ne se coche pour aucune action Vinted, et la raison est dite sur sa rangée.
     pour: (a) => (A.sites ? a.annonces.some((x) => x.etat === 'enligne' && A.sites.includes(x.site) && !x.verif) : A.tousSites ? !!a.numero && a.annonces.some((x) => x.etat === 'enligne') : (() => { const v = vintedDe(a); return !!v && A.etats.includes(v.etat) && !v.verif; })()),
@@ -801,6 +812,13 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       if (A.choix) return { ok: true };   // (14 déc.) « Republier » : le choix dit si l'extension peut agir
       // (17 déc., actions-groupees) Baisser · Masquer : la feuille juge CHAQUE annonce par la porte et dit ce qui est sauté.
       if (A.cle === 'baisser' || A.cle === 'masquer') return { ok: true };
+      // (22 déc.) Supprimer : chaque annonce passe par la porte de la FILE (`supprimer` : extension connectée, compte de l'onglet) ;
+      //    aucune ⇒ éteint, la raison dite ; jamais le panneau (une suppression ne se rejoue pas à côté).
+      if (A.cle === 'supprimer') {
+        const comptes = [...new Set(sel.map((a) => (vintedDe(a) || {}).compte).filter((c) => c != null && c !== ''))];
+        const j = jugerCibles(comptes.map((c) => ({ site: 'vinted', compte: String(c) })), 'supprimer', ['file']);
+        return comptes.length && j.ok ? { ok: true } : comptes.length ? refusPorte(j.verdict) : { ok: false, raison: tr('egalite.action.vintedSeul') };
+      }
       if (PANNEAU_DE_SELECTION[A.cle] && panneauEnRetard()) return { ok: false, raison: panneauEnRetard() };
       if (A.robot) { const c = new Set(sel.map((a) => (vintedDe(a) || {}).compte)); if (c.size > 1) return { ok: false, raison: tr('egalite.action.vintedSeul') }; }
       // (25 nov., décision du 24 nov. — CLAUDE.md §3) Aucun compte de la sélection n'est connecté (ni par la file, ni par le
@@ -854,6 +872,27 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       if (reste.length) { const c1 = [...new Set(reste.map((x) => x.compte))]; ouvrirPanneau({ site: 'leboncoin', compte: c1.length === 1 && c1[0] ? c1[0] : '*', page: 'annonces', ids: reste.map((x) => x.id), action: 'pause' }); }
     })();
   };
+  // (22 déc., concurrents-vinted) SUPPRIMER PLUSIEURS ANNONCES VINTED : SA confirmation (irréversible), puis UNE commande à la
+  // fois, la suivante seulement après l'issue de la précédente (src/agir/supprimerMasse.js) ; ce que la porte n'ouvre pas est sauté.
+  const supprimerPlusieurs = async (choisis) => {
+    const brut = choisis.map((a) => { const v = vintedDe(a); return v && !v.verif ? { compte: v.compte, id: v.id, numero: a.numero || '', titre: a.titre || '' } : null; }).filter(Boolean);
+    const { cibles: toutes, enTrop } = ciblesSuppression(brut);
+    const cibles = toutes.filter((c) => agirMaintenant('vinted', c.compte, 'supprimer', 'file').ok);
+    if (!cibles.length) { toast(tr('sm.aucune')); return; }
+    const oui = await askConfirm({ title: tr('sm.titre', { n: cibles.length }), desc: tr('sm.desc') + (enTrop ? ' ' + tr('sm.enTrop', { n: enTrop, max: SUPPRESSION_MAX }) : '') + (toutes.length > cibles.length ? ' ' + tr('sm.sautees', { n: toutes.length - cibles.length }) : ''),
+      ok: tr('sm.ok', { n: cibles.length }), cancel: tr('sm.annuler'), danger: true, irreversible: true });
+    if (!oui) return;
+    const attendre = (id) => new Promise((res) => {
+      let fin = null; const stop = suivreCommande(id, (v) => { if (v && ['fait', 'refuse', 'incertain', 'perimee', 'annulee'].includes(v.etat)) { clearTimeout(fin); stop(); res(v); } });
+      fin = setTimeout(() => { stop(); res({ etat: 'incertain', code: 'attente' }); }, 10 * 60000);
+    });
+    dire(tr('sm.enCours', { n: cibles.length }));
+    const b = await supprimerEnMasse({ cibles, confirme: true, attendre,
+      envoyer: (c) => envoyerGeste({ site: 'vinted', compte: c.compte, geste: 'supprimer', distGeste: 'supprimer', args: { id: c.id, numero: c.numero, titre: c.titre }, num: c.numero, confirme: true }),
+      surAvance: ({ i, total }) => { if (i + 1 < total) dire(tr('sm.avance', { i: i + 1, n: total })); } });
+    dire(b.arret ? tr('sm.arret', { faites: b.faites, reste: b.nonEnvoyees }) : tr('sm.fini', { faites: b.faites, sautees: b.sautees }));
+    try { window.dispatchEvent(new CustomEvent(EVT_RELIRE_ANNONCES)); } catch (_) {}
+  };
   const onAction = (k, choisis) => {
     if (k === 'prixSites') { const a = choisis[0]; if (a && a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:prix-partout', { detail: String(a.numero) })); } catch (_) {} } return; }
     if (k === 'pauseLbc') { pauserLbc(choisis); return; }
@@ -863,6 +902,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     if (k === 'agent') { setAgent(choisis); return; }
     // (17 déc., actions-groupees) le plancher jamais franchi, chaque article par la porte (src/agir/groupees.js).
     if (k === 'baisser' || k === 'masquer') { setGroupe({ action: k, articles: choisis }); return; }
+    if (k === 'supprimer') { if (SUPPRESSION_SERIE_OUVERTE) supprimerPlusieurs(choisis); return; }
     if (k === 'partout') { const nums = choisis.map((a) => a.numero).filter(Boolean); if (nums.length) { try { window.dispatchEvent(new CustomEvent('vrm:publier-partout', { detail: { nums } })); } catch (_) {} } return; }
     const sel = choisis.map(vintedDe).filter((v) => v && !v.verif).map((v) => ({ uid: v.compte, id: v.id }));
     if (!sel.length) { toast(tr('egalite.action.vintedSeul')); return; }

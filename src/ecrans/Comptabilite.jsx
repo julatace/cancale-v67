@@ -54,7 +54,8 @@ import { lienAnnonceLeboncoin, etatAnnonceLeboncoin } from '../etatAnnonceLebonc
 import { planRetirerAilleurs } from '../retirerAilleurs.js';
 import { fusionPlan, aReprendre, alerteCouverte } from '../aRetirerAilleurs.js';
 import { MASQUER_CLE, listeMasquerAilleurs, autresComptesVinted } from '../reglesAuto.js';
-import { plancherGardeApp } from '../agir/gardeApp.js';   // (7 déc., revue n° 51) le plancher avec la table des achats par N°, comme l'extension
+import { plancherGardeApp } from '../agir/gardeApp.js';
+import { planRemiseRetour } from '../retourRemiseVente.js';   // (22 déc., concurrents-vinted) remettre en vente un retour, un toucher   // (7 déc., revue n° 51) le plancher avec la table des achats par N°, comme l'extension
 import { publierSiNeuf as publierSiNeufPur } from '../publierSiNeuf.js';
 import { montantSeuil } from '../offresSures.js';
 import { jugerBrouillon } from '../brouillonsProposables.js';
@@ -336,7 +337,8 @@ import { annulationsParCompte } from '../annulationsCompte.js';
 import { etatAncienne } from "../republierGuide.js";   // (15 nov.) « Republier à la main » guidé : l'ancienne encore en ligne ?
 // ⟦→ ecrans/Republier.jsx #1⟧
 // (6 nov., vague 2) Remettre en vente une vente annulée avant l'envoi ; relier l'achat des annonces numérotées.
-import { ventesParAnnonce as ventesParAnnonceCloud } from '../cloud/cloud.js';   // (22 déc., cloud-annonces) ventes et revenues par IDENTITÉ
+// (22 déc., cloud-annonces) ventes et revenues par IDENTITÉ : calculées DANS la feuille (src/cloud/FeuilleCloud.jsx, `ventesParAnnonce`) —
+// (23 déc., budget de vitesse) src/cloud/cloud.js n'entre plus au démarrage d'Annonces, de Messages ni d'Argent.
 import { annuleesChezToi, paireARemettre, fichesAnciennesAnnulees, ligneJournee as ligneAnnuleesJournee, etatRemise, VERDICT_MOTEUR as VERDICT_REMISE } from "../annuleesChezToi.js";
 import { serieSursDabord } from '../relier/serieSurs.js';   // (18 déc., n°8) la série des achats : les sûrs d'abord
 import { fileSansAchat, sansAchatRelie, aRelierJournee, meilleureSuggestion, texteSuggestion, cibleAnnonce } from "../achatsARelier.js";
@@ -19087,6 +19089,23 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       photo: orderPhoto(o) || '', domain: acc.domain || 'www.vinted.fr', tx: l.tx, archive: !!num && !numeroReprenable(num), sansNum: !num }, { reprenable: numeroReprenable });
     if (p) setRepubMainOuvert({ ...p, retour: true });
   };
+  // (22 déc., concurrents-vinted) « Remettre en vente » un retour EN UN TOUCHER : SA confirmation, puis UNE commande `remettre`
+  // (extension 5.770) — l'annonce d'origine (par identité, `itemId`) remise en ligne DEPUIS LE COFFRE, jamais supprimée
+  // (src/retourRemiseVente.js). Extension absente, en retard ou autre compte ⇒ l'accompagnement d'avant (`remettreRetourEnLigne`).
+  const uidRetour = (l) => { const o = (l && l.vente) || {}; const acc = l && l.compte && typeof l.compte === 'object' ? l.compte : (o._acc || {}); return String(acc.vinted_user_id || ''); };
+  const remettreRetourUnToucher = (l) => {
+    const num = String((l && l.remis && l.remis.num) || '').trim();
+    const j = planRemiseRetour({ plateforme: l && l.plateforme, item: l && l.itemId, uid: uidRetour(l), num, archive: !!num && !numeroReprenable(num) });
+    return j.ok && agirMaintenantC('vinted', j.uid, 'remettre', 'file').ok ? j : null;
+  };
+  const remettreRetourEnVente = async (l) => {
+    const j = remettreRetourUnToucher(l);
+    if (!j) { remettreRetourEnLigne(l); return; }
+    const ok = await askConfirm({ title: j.num ? tr('rrv.titreNum', { num: j.num }) : tr('rrv.titre'), desc: tr('rrv.desc'), ok: tr('rrv.ok'), cancel: tr('rrv.annuler') });
+    if (!ok) return;
+    const r = await envoyerGesteC({ site: 'vinted', compte: j.uid, geste: 'remettre', distGeste: 'remettre', args: { id: j.item }, ...(j.num ? { num: j.num } : {}), confirme: true });
+    toast(r && r.ok ? tr('rrv.envoye') : (r && r.verdict ? texteRaisonAgir(r.verdict) : '') || tr('rrv.pasParti'));
+  };
   // ── (6 nov., vague 2 · point 4) LES ANNONCES NUMÉROTÉES SANS ACHAT RELIÉ ──
   // src/achatsARelier.js : en ligne (la liste de la grille), numérotées, ni achat relié
   // ni prix d'achat connu (`prixAchatDe`) ; « Plus tard » en fin de file et hors du nombre
@@ -24245,7 +24264,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const auto = !!(l.remis && l.remis.auto);
       const num = (l.remis && l.remis.num) || '';
       const dateR = dateCourteFr(l.retourLe || (l.remis && l.remis.at) || '');
-      const enLigne = auto ? (remettreRetourEnLigne && l.plateforme === 'vinted' && l.itemId
+      // (22 déc., concurrents-vinted) L'extension peut remettre CETTE annonce depuis le coffre ⇒ UN toucher (confirmé), remis ou auto.
+      const unToucher = remettreRetourUnToucher(l);
+      const enLigne = unToucher ? { cle: 'remettre', libelle: tr('rrv.bouton'), onClick: () => remettreRetourEnVente(l) }
+        : auto ? (remettreRetourEnLigne && l.plateforme === 'vinted' && l.itemId
           ? { cle: 'en-ligne', libelle: tr('vr.g.enLigne'), onClick: () => remettreRetourEnLigne(l) }
           : { cle: 'en-ligne', libelle: tr('vr.g.enLigneLien'), href: 'https://www.vinted.fr/items/new' })
         : { cle: 'republier', libelle: tr('vr.g.republier'), href: 'https://www.vinted.fr/items/new' };
@@ -24255,7 +24277,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const sous = [pseudoAcheteur(l.vente), compte(l), preuveA ? tr('vr.suivi.arrive') : '', dateR ? tr('vr.note.retourDu', { date: dateR }) : '', l.remis && l.remis.aNumeroter ? tr('vr.note.aNumeroter') : '', l.remis && l.remis.archive ? tr('vr.note.archive') : ''].filter(Boolean).join(' · ');
       out.push({ cle: 'r:' + l.cle, num, titre: l.titre || '', photo: l.vente ? (orderPhoto(l.vente) || '') : '', sous, etape: auto ? 'averifier' : 'remis', ancien: false, action: enLigne, menu,
         suivi: l.suiviRetour && l.plateforme === 'vinted' ? { etapes: l.suiviRetour.etapes, suivi: l.suiviRetour.suivi, transporteur: l.suiviRetour.transporteur, point: null, lien: '' } : null,
-        attrs: { 'data-retour': l.cle, 'data-retour-etape': 'remis', 'data-retour-num': num, 'data-retour-plateforme': l.plateforme, 'data-retour-auto': auto ? '1' : undefined, 'data-retour-preuve': l.recuPreuve || undefined } });
+        attrs: { 'data-retour': l.cle, 'data-retour-etape': 'remis', 'data-retour-num': num, 'data-retour-plateforme': l.plateforme, 'data-retour-auto': auto ? '1' : undefined, 'data-retour-preuve': l.recuPreuve || undefined, 'data-retour-un-toucher': unToucher ? unToucher.item : undefined } });
     }
     return out;
   };
@@ -36340,12 +36362,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       {only==='annonces' && cloudOuvert && (()=>{
         const lu = Array.isArray(listings.items) && !listings.loading && !listings.incomplet && !listings.error;
         const revenus = new Set(((retoursSuivis && Array.isArray(retoursSuivis.remises)) ? retoursSuivis.remises : []).filter((l)=>l && l.plateforme==='vinted' && l.itemId).map((l)=>String(l.itemId)));
-        const ventesC = Array.isArray(sales.items) ? ventesParAnnonceCloud(sales.items, { identite: identiteAnnonce,
+        const regleVentesC = { identite: identiteAnnonce,
           vendue: (o) => String(o.status || '').trim() !== '' && classifyOrderStatus(o.status) !== 'cancelled' && String(o.transaction_user_status || '') !== 'failed',
-          revenue: (o) => o.transaction_id != null && txnAnnuleeAvantEnvoi(o.transaction_id) === true, revenus }) : new Map();
+          revenue: (o) => o.transaction_id != null && txnAnnuleeAvantEnvoi(o.transaction_id) === true, revenus };
         return <Suspense fallback={null}><FeuilleCloudParesseuse ouverte onFermer={()=>setCloudOuvert(false)} lireTout={lireTout} askConfirm={askConfirm} euros={fmt}
           nomCompte={(uid)=>{ const a=(accounts||[]).find(x=>String(x.vinted_user_id)===String(uid)); return a ? accNameOf(a) : ''; }}
-          presentes={lu && Array.isArray(sales.items) ? presentesAnnonceIds : null} ventes={ventesC} numeroDe={(id)=>((numeros[id]||{}).numero||'')}
+          presentes={lu && Array.isArray(sales.items) ? presentesAnnonceIds : null} ventesLues={Array.isArray(sales.items) ? sales.items : null} regleVentes={regleVentesC} numeroDe={(id)=>((numeros[id]||{}).numero||'')}
           ecarte={(uid)=>!!acctOff(uid)}
           onMain={(l)=>{ setCloudOuvert(false); const p = paireARemettre({ item:String(l.id), uid:String(l.compte), num:String(l.num||''), titre:l.titre||'', prix:l.prix, photo:l.photo||'', domain:'www.vinted.fr', tx:'', archive: !!l.num && !numeroReprenable(l.num), sansNum: !l.num }, { reprenable: numeroReprenable }); if (p) setRepubMainOuvert(p); }}/></Suspense>;
       })()}

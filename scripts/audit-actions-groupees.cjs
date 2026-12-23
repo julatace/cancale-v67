@@ -21,6 +21,9 @@ const RACINE = path.join(__dirname, '..');
 const F = (r) => path.join(RACINE, r);
 
 const MUTATIONS = {
+  'plafond-muet': ['src/agir/groupees.js', "    attendent += Math.max(0, n - place);", "    attendent += 0;"],
+  'plafond-sans-reserve': ['src/agir/groupees.js', "    const place = Math.max(0, plafond - AG_RESERVE);", "    const place = plafond;"],
+  'plafond-pas-dit': ['src/agir/ActionsGroupees.jsx', "{tr('ag.plafond', { n: plafondAg.attendent, max: plafondAg.max })}", "{''}"],
   'plancher-ignore': ['src/agir/groupees.js', "  const remonte = voulu < plancher.c;\n  const versC = remonte ? plancher.c : voulu;", "  const remonte = false;\n  const versC = voulu;"],
   'sans-plancher-baisse': ['src/agir/groupees.js', "  if (!plancher || !Number.isInteger(plancher.c)) return { etat: 'saute', raison: 'sans-plancher' };\n  if (!Number.isInteger(avantC)", "  if (!plancher || !Number.isInteger(plancher.c)) plancher = { c: 100 };\n  if (!Number.isInteger(avantC)"],
   'achat-sans-marge': ['src/agir/groupees.js', "return plancherBaisse({ min: a.prixMini, buyPrice: a.achat, numero: a.numero }, null);", "return a.prixMini != null ? { c: Math.round(a.prixMini * 100), de: 'mini' } : a.achat != null ? { c: Math.round(a.achat * 100), de: 'achat' } : null;"],
@@ -169,6 +172,18 @@ const art = (n, { prix = 85, mini = null, achat = null, site = 'vinted', compte 
   } catch (e) { dit(false, 'C le vrai background.js s’exécute', String(e && e.stack || e).slice(0, 300)); }
   Porte.poserEnvoiAgir(null); Porte.poserFaitsAgir(null);
 
+  // ── E. LE PLAFOND D'ACTIONS DIT (23 déc., ext. 5.778, idée 6) ─────────────────────────────────────────────
+  {
+    const cm = (compte, n) => Array.from({ length: n }, (_, i) => ({ compte, id: String(i) }));
+    const a1 = typeof G.attentePlafond === 'function' ? G.attentePlafond(cm('41000001', 60), () => null) : null;
+    const a2 = a1 ? G.attentePlafond(cm('41000001', 30).concat(cm('41000002', 30)), (c) => (c === '41000002' ? 20 : null)) : null;
+    const a3 = a1 ? G.attentePlafond(cm('41000001', 10), () => 50) : null;
+    dit(a1 && a1.attendent === 15 && a1.max === 45, 'E1 60 baisses sur un compte (50/h, réserve 5) : au moins 15 attendent leur tour, dit', JSON.stringify(a1));
+    dit(a2 && a2.attendent === 15 && a2.max === 15, 'E2 SA cadence par compte (20/h sur le second) : 15 attendent, le plus petit plafond est dit', JSON.stringify(a2));
+    dit(a3 && a3.attendent === 0, 'E3 sous le plafond : rien à dire', JSON.stringify(a3));
+    const agE = source('src/agir/ActionsGroupees.jsx').texte;
+    dit(/attentePlafond\(cmds,/.test(agE) && /tr\('ag\.plafond', \{ n: plafondAg\.attendent, max: plafondAg\.max \}\)/.test(agE), 'E4 la feuille le DIT avant le lancement (« ag.plafond »)');
+  }
   // ── D. LE BRANCHEMENT ────────────────────────────────────────────────────────────────────────────────────────────
   const eg = source('src/ecrans/AnnoncesEgalite.jsx').texte, an = fs.readFileSync(F('src/natif/ecrans/Annonces.jsx'), 'utf8');
   const ag = fs.existsSync(F('src/agir/ActionsGroupees.jsx')) ? fs.readFileSync(F('src/agir/ActionsGroupees.jsx'), 'utf8') : '';

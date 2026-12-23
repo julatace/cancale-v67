@@ -234,6 +234,54 @@ export function relireFormulaire(attendu, lu) {
   return { ok: ecarts.length === 0, ecarts };
 }
 
+// ── LA RELECTURE EN LIGNE, APRÈS « PUBLIER » (23 déc., ext-publication — Julien : « je veux que la publication soit parfaite ») ──
+// L'annonce créée, retrouvée par SON identifiant dans ce que l'extension a DÉJÀ lu du site (Leboncoin : `lbc_listings`, rangé à
+// chaque « Mes annonces » ; Vestiaire : `vc_listings`, rangé à chaque « Mes articles »), comparée champ par champ à ce qui devait
+// partir (`attenduDe`). Aucune requête au site de plus, aucune écriture chez lui. Trois issues, jamais « relue » sans relecture :
+//   · 'pas-su'  : pas encore vue en ligne APRÈS la publication (lecture plus ancienne, ou absente) — rien n'est conclu ;
+//   · 'ecart'   : un champ relu diffère ⇒ nommé (`ecarts`), l'app dit « à vérifier » ;
+//   · 'ok'      : chaque champ attendu relu, égal ; 'partiel' : ce qui a été relu est égal, le reste n'est PAS lu par le site
+//     (nommé dans `nonRelus` — un total partiel ne se présente jamais comme complet, §5).
+// La description d'une liste n'est parfois rangée qu'en partie (400 caractères) : relue jusqu'où elle a été lue (`descCoupee`).
+export const DESC_LISTE_MAX = 400;
+export function annonceEnLigneAussi(site, item) {
+  const it = obj(item); if (!it) return null;
+  if (site === 'leboncoin') {
+    const imgs = Array.isArray(it.images) ? it.images.length : null;
+    const body = typeof it.body === 'string' ? it.body : '';
+    const cat = str(it.category);
+    const at = obj(it.attributs) || {};
+    const parCle = (re) => { const k = Object.keys(at).find((x) => re.test(x)); return k ? str(at[k]) : ''; };
+    return { vuAt: Date.parse(str(it.seenAt)) || 0, titre: str(it.subject), prix: it.price == null || it.price === '' ? null : Number(String(Array.isArray(it.price) ? it.price[0] : it.price).replace(',', '.')),
+      description: body.trim() ? body : '', descCoupee: body.length >= DESC_LISTE_MAX, photos: imgs && imgs > 0 ? imgs : null,
+      categorie: cat && !/^\d+$/.test(cat) ? cat : '', taille: parCle(/taille|pointure/i), etat: parCle(/^[ée]tat/i), marque: parCle(/^marque/i), couleur: parCle(/^couleur/i) };
+  }
+  if (site === 'vestiaire') {
+    const p = obj(it.prix);
+    return { vuAt: Date.parse(str(it.vuAt)) || 0, titre: str(it.titre), prix: p && Number.isFinite(Number(p.valeur)) && (!str(p.devise) || str(p.devise) === 'EUR') ? Number(p.valeur) : null };
+  }
+  return null;
+}
+const PAS_COMPARES = new Set(['univers', 'type']);   // des étapes du formulaire, que l'annonce en ligne ne montre pas
+export function relireEnLigneAussi(site, attendu, item, publieLe) {
+  const a = obj(attendu); const l = annonceEnLigneAussi(site, item);
+  if (!a || !l || !(l.vuAt > 0) || l.vuAt < Number(publieLe || 0)) return { etat: 'pas-su', ecarts: [], relus: [], nonRelus: [] };
+  const ecarts = [], relus = [], nonRelus = [];
+  for (const [k, va] of Object.entries(a)) {
+    if (PAS_COMPARES.has(k) || va == null || va === '' || (typeof va === 'number' && !Number.isFinite(va))) continue;
+    const vl = l[k];
+    if (vl == null || vl === '') { nonRelus.push(k); continue; }
+    let egal;
+    if (k === 'prix') egal = Math.round(Number(vl) * 100) === Math.round(Number(va) * 100);
+    else if (k === 'photos') egal = Number(vl) === Number(va);
+    else if (k === 'description') { const n1 = texteNorm(vl), n2 = texteNorm(va); egal = l.descCoupee ? n2.startsWith(n1.slice(0, Math.max(0, n1.length - 2))) : n1 === n2; }
+    else egal = norm(vl) === norm(va);
+    (egal ? relus : ecarts).push(k);
+  }
+  if (!relus.length && !ecarts.length) return { etat: 'pas-su', ecarts: [], relus: [], nonRelus };
+  return { etat: ecarts.length ? 'ecart' : nonRelus.length ? 'partiel' : 'ok', ecarts, relus, nonRelus };
+}
+
 // ── DÉJÀ PUBLIÉE SUR CE SITE ? (par IDENTITÉ seulement) ────────────────────
 // lectures : { lbcPubliees: { [adId]: { numero } } | null, lbcItems: { [adId]: { ref, body } } | null,
 //   vcLiens: { [productId]: N° } | null, vcPubliees: [{ numero, productId }] | null, faits: { 'site:N°': { id, at } } }.

@@ -141,6 +141,8 @@ export default {
   "atvp.suivre": "Veröffentlichung verfolgen",
   "atvp.e.enligne": "Online",
   "atvp.e.cours": "Läuft",
+  "atvp.e.enlignePartiel": "Online · teilweise nachgelesen",   // (23 déc., ext-publication)
+  "atvp.e.pasRelue": "Veröffentlicht · öffne deine {site}-Anzeigen zum Nachlesen",
   "atvp.e.lecture": "Prüfung…",
   "atvp.e.photos": "Fotos…",
   "atvp.e.file": "In der Warteschlange",

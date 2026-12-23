@@ -82,3 +82,11 @@
   .n-rp-ess .n-actions { padding: 0; }
   .n-rp-ess .n-pourquoi[open] { flex: 1 0 100%; }
 }
+
+/* (23 déc., idée 2 de « Les 8 ») Les meilleures heures d'un compte, sous son intertitre (src/meilleureHeure/HeuresCompte.jsx). */
+@layer vrm-natif {
+  .n-mhc { display: flex; align-items: flex-start; gap: 8px; padding: 0 calc(var(--n-marge) - 8px) 8px var(--n-marge); }
+  .n-mhc-texte { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+  .n-mhc-phrase { font: var(--n-t-second); color: var(--n-encre); }
+  .n-mhc-couv { font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+}

@@ -141,6 +141,8 @@ export default {
   "atvp.suivre": "Seguir la publicación",
   "atvp.e.enligne": "En línea",
   "atvp.e.cours": "En curso",
+  "atvp.e.enlignePartiel": "En línea · releído en parte",   // (23 déc., ext-publication)
+  "atvp.e.pasRelue": "Publicado · abre tus anuncios de {site} para releerlo",
   "atvp.e.lecture": "Comprobando…",
   "atvp.e.photos": "Fotos…",
   "atvp.e.file": "En cola",

@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // AUDIT : « MON MOIS AVEC VRM » (22 déc., lot bilan-vacances) — node scripts/audit-bilan-partage.cjs
-//         [--mutation=titre|arrondi|passu|montants|manque|mois]   [--prouve]
+//         [--mutation=titre|arrondi|passu|montants|manque|mois|rappelInsiste|demandeVieille]   [--prouve]
 // ═══════════════════════════════════════════════════════════════════════════
 // On EXÉCUTE src/bilanMoisPartage.js avec ses vrais propriétaires (src/statsVendeur.js, src/favorisVentes.js,
 // src/accueil/tempsGagne.js), copiés dans un dossier jetable (la mutation y est appliquée), sur des ventes INVENTÉES.
@@ -19,7 +19,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), { spawnSyn
 const { pathToFileURL } = require('url');
 const R = process.env.VRM_RACINE || path.join(__dirname, '..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
-const MUTATIONS = ['titre', 'arrondi', 'passu', 'montants', 'manque', 'mois'];
+const MUTATIONS = ['titre', 'arrondi', 'passu', 'montants', 'manque', 'mois', 'rappelInsiste', 'demandeVieille'];
 
 if (process.argv.includes('--prouve')) {
   let rates = 0;
@@ -45,6 +45,8 @@ else if (MUT === 'passu') muter('src/bilanMoisPartage.js', 'const ventes = R ? R
 else if (MUT === 'montants') muter('src/bilanMoisPartage.js', '  if (montants) {', '  if (true) {');
 else if (MUT === 'manque') muter('src/bilanMoisPartage.js', 'partiel: manque.length > 0,', 'partiel: false,');
 else if (MUT === 'mois') muter('src/bilanMoisPartage.js', 'const dans = (t, de, a) => Number.isFinite(t) && t >= de && t < a;', 'const dans = (t, de, a) => Number.isFinite(t) && t < a;');
+else if (MUT === 'rappelInsiste') muter('src/bilanMoisPartage.js', '  return vu === k ? null : k;', '  return k;');
+else if (MUT === 'demandeVieille') muter('src/bilanMoisPartage.js', 'age <= 10 * 60 * 1000 ? dem.k', 'age <= 10 * 24 * 3600 * 1000 ? dem.k');
 else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); }
 
 (async () => {
@@ -121,6 +123,19 @@ else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); 
   // ── Le mois d'avant.
   const Bpr = M.bilanMois({ arts, envois, journal, quel: 'precedent', maintenant: MAINT });
   dit(Bpr.ventes === 1 && Bpr.enCours === false, 'mois dernier : la vente de novembre seule', String(Bpr.ventes));
+
+  // ── Une fois par mois, dans l'app (`bilanAProposer`, `demandeValide`).
+  const d = (y, mo, jj, h = 10) => new Date(y, mo - 1, jj, h).getTime();
+  dit(M.bilanAProposer({ maintenant: d(2027, 1, 3), vu: null }) === '2026-12', 'le 3 janvier : le bilan de décembre est proposé');
+  dit(M.bilanAProposer({ maintenant: d(2027, 1, 3), vu: '2026-12' }) === null, 'ouvert une fois ⇒ plus proposé ce mois-ci (jamais une carte qui insiste)');
+  dit(M.bilanAProposer({ maintenant: d(2027, 2, 2), vu: '2026-12' }) === '2027-01', 'le mois suivant : de nouveau proposé (une fois par mois)');
+  dit(M.bilanAProposer({ maintenant: d(2027, 1, 11), vu: null }) === null, 'après le 10 : plus rien');
+  dit(M.demandeValide({ k: '2026-12', t: d(2027, 1, 3) }, d(2027, 1, 3) + 60000) === '2026-12', 'la demande d’ouverture est lue dans les 10 minutes');
+  dit(M.demandeValide({ k: '2026-12', t: d(2027, 1, 3) }, d(2027, 1, 4)) === null, 'une demande vieille d’un jour n’ouvre rien (jamais une feuille surprise)');
+  { const RB = lire('src/natif/RappelBilanMois.jsx'), BR = lire('src/aujourdhui/Branche.jsx'), ST = lire('src/ecrans/Stats.jsx'), SV = lire('src/natif/ecrans/StatsVendeur.jsx');
+    dit(/bilanAProposer\(/.test(RB) && /CLE_BILAN_VU/.test(RB) && /onNav\('dashboard'\)/.test(RB), 'la rangée d’Aujourd’hui suit `bilanAProposer`, range le mois vu et mène à Statistiques');
+    dit(/<RappelBilanMois\b/.test(BR), 'Aujourd’hui monte la rangée mensuelle');
+    dit(/vrm_bilan_mois_ouvrir/.test(ST) && /demandeValide\(/.test(SV) && /quelInitial=\{demBilan \? 'precedent'/.test(SV), 'Statistiques ouvre Mes chiffres puis la feuille du MOIS DERNIER'); }
 
   // ── La feuille et son montage.
   const F = lire('src/natif/BilanPartage.jsx'), SV = lire('src/natif/ecrans/StatsVendeur.jsx');

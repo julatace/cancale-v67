@@ -31,7 +31,7 @@ export const PAGES_V4 = {
   // (21 déc., parametres-clairs) « Automatismes » d'abord (l'écran des automatismes en tête), puis l'extension qui les fait, puis la prudence.
   extension: [
     { items: ['automatismes-ecran', 'automatisations-ext', 'offres-auto-sites', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
-    { titre: 'pmc.g.extension', items: ['connexionsext', 'adistance', 'capte'] },
+    { titre: 'pmc.g.extension', items: ['connexionsext', 'adistance', 'capte', 'venir-de'] },   // (23 déc.) venir de Vintex ou Bleam
     { items: ['@prudence'] },
   ],
   // (21 déc., parametres-clairs) « Ventes et colis » coupé en deux pages : « Colis et bordereaux » et « Stock et numéros ».
@@ -56,7 +56,7 @@ export const PAGES_V4 = {
   ],
   aide: [
     { items: ['toutvabien'] },
-    { items: ['@obtenir-aide'] },
+    { items: ['aide-extension', '@obtenir-aide'] },   // (23 déc., ext-conseils) l'aide de l'extension, hors ligne
     { items: ['quoi-de-neuf', 'mon-avis', 'version'] },
     { items: ['@aide-revoir', '@aide-admin'] },
   ],

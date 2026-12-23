@@ -38,9 +38,9 @@ export function dessinerBilan(canvas, L) {
   return true;
 }
 
-export function BilanPartage({ ouverte, onFermer, tous, outils = {}, maintenant: mFixe = null }) {
+export function BilanPartage({ ouverte, onFermer, tous, outils = {}, maintenant: mFixe = null, quelInitial = 'courant' }) {
   const maintenant = React.useMemo(() => mFixe || Date.now(), [mFixe, ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [quel, setQuel] = React.useState('courant');
+  const [quel, setQuel] = React.useState(quelInitial === 'precedent' ? 'precedent' : 'courant');
   const [montants, setMontants] = React.useState(lireMontants);
   const [envois, setEnvois] = React.useState(undefined);
   const [journal, setJournal] = React.useState(undefined);

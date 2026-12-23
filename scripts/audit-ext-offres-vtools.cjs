@@ -35,9 +35,9 @@ function juger(fichiers, planOffres) {
   const b = fichiers['vrm-badge.js'] || '';
   const carte = /class="vt6" data-offres-vtools data-upsell=/.test(b), rangee = /class="vt6-l" data-offres-vtools data-upsell=/.test(b);
   res.push([carte && rangee, 'X2 la carte et la rangée de proposition portent data-offres-vtools', { carte, rangee }]);
-  const m = /const PRIX_OFFRES6 = \{ extension: (\d+), pro: (\d+), illimite: (\d+) \}/.exec(b);
-  const ext = Number((/PRIX_EXTENSION_CENTIMES = (\d+)/.exec(planOffres) || [])[1]), pro = Number((/PRIX_PRO_CENTIMES = (\d+)/.exec(planOffres) || [])[1]), ill = Number((/PRIX_ILLIMITE_CENTIMES = (\d+)/.exec(planOffres) || [])[1]);   // (22 déc.) en centimes
-  res.push([!!m && Number(m[1]) === ext && Number(m[2]) === pro && Number(m[3]) === ill, `X3 les prix du panneau = plan-offres.js (${ext} c / ${pro} c / ${ill} c)`, m && m.slice(1)]);
+  const m = /const PRIX_OFFRES6 = \{ extension: (\d+), pro: (\d+) \}/.exec(b);
+  const ext = Number((/PRIX_EXTENSION_CENTIMES = (\d+)/.exec(planOffres) || [])[1]) / 100, pro = Number((/PRIX_PRO_CENTIMES = (\d+)/.exec(planOffres) || [])[1]) / 100;
+  res.push([!!m && Number(m[1]) === ext && Number(m[2]) === pro, `X3 les prix du panneau = plan-offres.js (${ext} € / ${pro} €)`, m && m.slice(1)]);
   return res;
 }
 
@@ -55,7 +55,7 @@ if (process.argv.includes('--mutation')) {
   const MUT = [
     ['un dégradé hors portée', (f) => Object.assign({}, f, { 'vrm-badge.js': f['vrm-badge.js'].replace('[data-offres-vtools] .vt6-cta {', '.vt6-cta {') })],
     ['une rangée sans l’attribut', (f) => Object.assign({}, f, { 'vrm-badge.js': f['vrm-badge.js'].replace('class="vt6-l" data-offres-vtools data-upsell=', 'class="vt6-l" data-upsell=') })],
-    ['un prix faux', (f) => Object.assign({}, f, { 'vrm-badge.js': f['vrm-badge.js'].replace('const PRIX_OFFRES6 = { extension: 999,', 'const PRIX_OFFRES6 = { extension: 1000,') })],
+    ['un prix faux', (f) => Object.assign({}, f, { 'vrm-badge.js': f['vrm-badge.js'].replace('const PRIX_OFFRES6 = { extension: 10,', 'const PRIX_OFFRES6 = { extension: 9,') })],
     ['le vert ailleurs dans le panneau', (f) => Object.assign({}, f, { 'vrm-ui.js': f['vrm-ui.js'] + '\n.carte .vu-plein { background: #2DD4BF; }\n' })],
   ];
   for (const [nom, fn] of MUT) {
