@@ -173,6 +173,27 @@ const copieAffaiblie = (rel, de, vers) => {
     dit(bon, `E. ${nom} : le PDF imprimé demande une seule face`, det);
   }
 
+  // R (23 déc., 15 h 43, Julien : « je sais pas pourquoi ça me demande impression recto verso […] Je veux jamais que ça me demande
+  // ça ») La carte « Recto verso » ne s'ouvre JAMAIS d'elle-même : sur un appareil NEUF (rien de rangé), avec une coque à
+  // l'écoute, « Imprimer » lance l'impression tout de suite, aucune carte posée. Exécuté (le vrai src/impression/aideRecto.js).
+  // --prouve : la carte « due » rétablie ⇒ ROUGE exigé.
+  let rVert = false;
+  await essaie('R. la carte recto verso ne s’ouvre jamais seule', async () => {
+    const memo = {}; global.localStorage = { getItem: (k) => (k in memo ? memo[k] : null), setItem: (k, v) => { memo[k] = String(v); }, removeItem: (k) => { delete memo[k]; } };
+    const f = copieAffaiblie('src/impression/aideRecto.js', 'export const aideRectoDue = () => false;', "export const aideRectoDue = () => { try { return !localStorage.getItem(CLE_AIDE_RECTO); } catch (_) { return false; } };\nconst _avantVraie = (suite) => { if (!aideRectoDue()) { suite(); return; } marquerAideRectoVue(); poser({ suite, revoir: false }); };");
+    let src = fs.readFileSync(f, 'utf8');
+    if (PROUVE) src = src.replace("export const avantImpression = (suite) => { if (typeof suite === 'function') suite(); };", 'export const avantImpression = (suite) => _avantVraie(suite);');
+    const out = path.join(tmp, 'aideRecto-r.mjs'); fs.writeFileSync(out, src);
+    const A = await import(pathToFileURL(out).href + '?r=' + Date.now());
+    let carte = null; const off = A.ecouterAideRecto((v) => { carte = v; });
+    let lance = 0; A.avantImpression(() => { lance++; });
+    const lance2 = (A.avantImpression(() => { lance++; }), lance);
+    off();
+    rVert = A.aideRectoDue() === false && lance === 2 && lance2 === 2 && carte == null && !A.aideRectoOuverte() && memo.vrm_aide_recto_vue == null;
+    dit(rVert, 'R. appareil neuf : « Imprimer » imprime tout de suite (2 fois sur 2), aucune carte « Recto verso » posée ni « vue » rangée', JSON.stringify({ due: A.aideRectoDue(), lance, carte: !!carte }));
+    if (typeof A.revoirAideRecto === 'function') { A.revoirAideRecto(); const ouverte = A.aideRectoOuverte(); A.fermerAideRecto(false); dit(ouverte, 'R2. « Revoir l’aide » (Réglages → Imprimante) l’ouvre encore, sur SON geste'); }
+  });
+  if (PROUVE && rVert) { ko += 100; console.log('❌ --prouve : la carte rétablie n’a PAS rendu R rouge'); }
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {}
   console.log(`\n${ok} vert(s), ${ko} rouge(s).${PROUVE ? ' (--prouve : des rouges sont ATTENDUS)' : ''}`);
   process.exit(PROUVE ? (ko >= 4 ? 0 : 1) : (ko ? 1 : 0));

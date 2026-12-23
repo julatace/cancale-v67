@@ -133,8 +133,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ia-en-ligne', date: '2026-12-22', titre: 'L’IA en ligne, aussi sur téléphone', phrase: 'Dès 19,99 € : 25 annonces par mois. À 24,99 € : jusqu’à 2 000.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia-en-ligne]' },
   // (22 déc.) Julien : « pourquoi ça me met achat à confirmer alors que ça fait 3 mois que j'ai reçu les chaussures ».
   // (22 déc., sans-recto-verso) Julien : « quand j'imprime, ça met recto verso d'office […] je veux pas de recto verso » — chaque
-  // PDF demande une seule face (aussi le panneau de l'extension), et le geste « Recto verso » est montré au 1er « Imprimer ».
-  { id: 'une-seule-face', date: '2026-12-22', titre: 'Bordereaux imprimés sur une seule face', phrase: 'Le PDF le demande ; le geste est montré une fois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-aide-recto-revoir]' },
+  // PDF demande une seule face (aussi le panneau de l'extension), et (23 déc.) plus aucune carte « Recto verso » : « Imprimer » imprime.
+  { id: 'une-seule-face', date: '2026-12-22', titre: 'Bordereaux imprimés sur une seule face', phrase: 'Le PDF le demande, sans rien te demander.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-aide-recto-revoir]' },
   // (22 déc., ia-reponses-22dec) Julien : « l'IA du navigateur doit pouvoir répondre aux acheteurs » — essai d'abord, rien ne part.
   // (22 déc., cloud-annonces) Julien (conversation B) : « un écran Cloud liste les annonces gardées », « Remettre en ligne marche même
   // après une vente ». Le coffre de l'extension montré ; la remise par l'extension, l'annonce vendue jamais supprimée.

@@ -8,12 +8,18 @@
 //  Revoir : Réglages → Imprimante (« Revoir l'aide »).
 //  Le « vu » est rangé sur CET appareil (le réglage de Chrome l'est aussi) : une commodité, pas une donnée.
 // ════════════════════════════════════════════════════════════════════════════
+// ⚠️⚠️ (23 déc., 15 h 43, Julien : « je sais pas pourquoi ça me demande impression recto verso quand j'imprime un bordereau. Ça,
+// tu me le dégages. Je veux jamais que ça me demande ça ; il faut jamais que ce soit recto verso. ») La carte ne s'ouvre PLUS
+// JAMAIS d'elle-même : « Imprimer » ouvre directement la fenêtre d'impression (`avantImpression` lance `suite` tout de suite,
+// `aideRectoDue` vaut toujours faux). Restent, sans rien demander : le PDF une seule face (`/Duplex /Simplex`,
+// src/impression/uneFace.js), une feuille par bordereau, `posePrefsImpression`. « Revoir l'aide » (Réglages → Imprimante)
+// reste une explication qu'on ouvre soi-même. Remplace la décision du 22 déc. ci-dessus (audit-une-face R).
 export const CLE_AIDE_RECTO = 'vrm_aide_recto_vue';
 
 const ecoutes = new Set();
 let ouverte = null;   // { suite, revoir } tant que la carte est montrée
 
-export const aideRectoDue = () => { try { return !localStorage.getItem(CLE_AIDE_RECTO); } catch (_) { return false; } };
+export const aideRectoDue = () => false;
 export const marquerAideRectoVue = () => { try { localStorage.setItem(CLE_AIDE_RECTO, String(Date.now())); } catch (_) {} };
 
 const poser = (v) => { ouverte = v; for (const f of ecoutes) { try { f(v); } catch (_) {} } };
@@ -21,12 +27,7 @@ export const ecouterAideRecto = (f) => { ecoutes.add(f); f(ouverte); return () =
 
 // Avant d'imprimer : la première fois, la carte (marquée vue dès qu'elle s'ouvre), puis `suite` sur « Imprimer » ;
 // sinon `suite` tout de suite. Personne pour la montrer (aucune coque montée) ⇒ `suite` tout de suite.
-export const avantImpression = (suite) => {
-  if (ouverte) return;   // déjà montrée : le bouton de la carte continue
-  if (!aideRectoDue() || !ecoutes.size) { suite(); return; }
-  marquerAideRectoVue();
-  poser({ suite, revoir: false });
-};
+export const avantImpression = (suite) => { if (typeof suite === 'function') suite(); };   // (23 déc.) jamais de carte : imprimer, tout de suite
 // Depuis les Réglages : la même carte, sans impression derrière.
 export const revoirAideRecto = () => poser({ suite: null, revoir: true });
 export const fermerAideRecto = (continuer) => {

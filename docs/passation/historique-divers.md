@@ -4408,3 +4408,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ### Ligne de CLAUDE.md §9 déplacée telle quelle le 23 déc. (train app 6, achats-retraits-cartes, taille)
 - **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
 - **23 déc. · « À retirer » : où aller** (adresse pas reçue + Suivi, Itinéraire), « Afficher le QR », « Vers le … », « Relier » sur une identité (titre/photo : même n° seul, 21 déc.) · `2026-12-23-achats-retraits-cartes.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 23 déc. (geste fait : Stripe en mode réel, 6 prix, webhook — taille), tel quel
+
+- Stripe : créer les 4 prix (10/100 €, 20/200 €) et 2 coupons, archiver les anciens et les `vrm_solo_*` (`2026-12-21-offres-finales.md` ; avant : `2026-12-20-offres-10-15-20.md`, pas à pas) ; ⚠️ les migrations **063 et 064 ne s'appliquent QUE sur sa décision explicite** (ce qu'elles font et le risque : `2026-12-21-offres-finales.md` § Migrations), jamais comme un geste de routine,
+  poser `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET`, régler l'adresse des CGV ; passer en mode réel.

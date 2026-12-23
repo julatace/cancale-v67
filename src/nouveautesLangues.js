@@ -373,10 +373,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Kops: Rücksendung fällig, beim Kauf', 'Frist gelesen, Ring und Rücksendeetikett.'],
   },
   'une-seule-face': {
-    en: ['Labels printed on one side only', 'The PDF asks for it; the step is shown once.'],
-    es: ['Etiquetas impresas a una sola cara', 'El PDF lo pide; el gesto se muestra una vez.'],
-    it: ['Etichette stampate su un solo lato', 'Il PDF lo chiede; il gesto si mostra una volta.'],
-    de: ['Etiketten nur einseitig gedruckt', 'Das PDF verlangt es; der Schritt wird einmal gezeigt.'],
+    en: ['Labels printed on one side only', 'The PDF asks for it, without asking you anything.'],
+    es: ['Etiquetas impresas a una sola cara', 'El PDF lo pide, sin preguntarte nada.'],
+    it: ['Etichette stampate su un solo lato', 'Il PDF lo chiede, senza chiederti nulla.'],
+    de: ['Etiketten nur einseitig gedruckt', 'Das PDF verlangt es, ohne dich etwas zu fragen.'],
   },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],

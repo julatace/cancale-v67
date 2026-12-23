@@ -1,5 +1,8 @@
 // ════════════════════════════════════════════════════════════════════════════
-// Banc : LA CARTE « UNE SEULE FACE », UNE SEULE FOIS (22 déc., sans-recto-verso)
+// Banc : « IMPRIMER » IMPRIME, JAMAIS DE CARTE « RECTO VERSO » (23 déc. ; la carte du 22 déc. ne s'ouvre plus d'elle-même)
+// ⚠️ (23 déc., 15 h 43, Julien : « je sais pas pourquoi ça me demande impression recto verso […] Je veux jamais que ça me demande
+// ça ») O1–O11 et T1–T5 sont INVERSÉS : appareil neuf, 1er « Imprimer » ⇒ l'impression part tout de suite, aucune carte ;
+// « Revoir l'aide » (Réglages → Imprimante) reste une explication qu'on ouvre soi-même (O12–O14).
 // ════════════════════════════════════════════════════════════════════════════
 // Julien : « quand j'imprime, ça met recto verso d'office […] Je veux pas de recto verso. » Le PDF demande une seule face
 // (audit-impression-une-face) ; ce qu'il ne peut pas forcer se règle UNE fois dans la fenêtre d'impression. Joué comme lui,
@@ -215,32 +218,19 @@ async function scenarioO(b, nom, sombre = false) {
   try {
     await attendre(pg, (n) => n.every((tx) => [...document.querySelectorAll(`[data-vn-imprimer-ligne="v:${tx}"]`)].some((x) => x.getClientRects().length)), V.map((v) => v.tx), 45000);
     dit(await pg.evaluate(() => localStorage.getItem('vrm_aide_recto_vue') == null), `${nom} : O0 appareil neuf : l'aide n'a jamais été vue`);
-    // 1er « Imprimer »
+    // 1er « Imprimer » d'un appareil NEUF : l'impression part, aucune carte.
     await pg.locator(touche(9301) + ':visible').first().click({ timeout: 15000 });
     const vis = await attendre(pg, () => !!document.querySelector('[data-visionneuse-pdf="pret"]'), null, 30000);
-    const carte = await carteApparait(pg, 10000);
-    dit(vis && carte && (await carteLa(pg)) === 'impression', `${nom} : O1 1er « Imprimer » ⇒ la carte « une seule face » s'ouvre`, JSON.stringify({ vis, carte }));
-    await pg.waitForTimeout(700);
-    dit((await prints(pg)).length === 0, `${nom} : O2 … AVANT l'impression (aucun print() lancé sous elle)`, JSON.stringify(await prints(pg)));
-    const texte = await pg.evaluate(() => (document.querySelector('[data-aide-recto-texte]') || {}).textContent || '');
-    const demo = await pg.evaluate(() => { const d = document.querySelector('[data-aide-recto-demo]'); return d ? { case: !!d.querySelector('.vrm-recto-demo-case'), mots: d.textContent } : null; });
-    dit(/Plus de paramètres/.test(texte) && /Recto verso/.test(texte) && /une fois/.test(texte) && /souviendra/.test(texte), `${nom} : O3 elle dit le geste (Plus de paramètres → Recto verso, une fois, Chrome s'en souvient)`, texte);
-    dit(demo && demo.case && /Recto verso/.test(demo.mots), `${nom} : O4 la case « Recto verso » est dessinée (image fictive)`, JSON.stringify(demo));
-    const q = await questions(pg), bc = await boutonCarte(pg);
-    dit(q && q.length === 1 && !/\b(oui|non)\b/i.test(q.join(' ')), `${nom} : O5 aucune question oui/non : UN seul bouton`, JSON.stringify(q));
-    dit(bc && bc.w >= 44 && bc.h >= 44 && bc.mot === 'Imprimer' && bc.focus, `${nom} : O6 « Imprimer » ≥ 44 px, le focus dessus`, JSON.stringify(bc));
-    dit((await pleinsDans(pg, '[data-aide-recto]')) <= 1, `${nom} : O7 au plus un bouton plein dans la carte`);
-    dit(await pg.evaluate(() => !!localStorage.getItem('vrm_aide_recto_vue')), `${nom} : O8 vue dès qu'elle s'ouvre (jamais deux fois)`);
-    await shot(pg, `${nom}-carte`);
-    await pg.locator('[data-aide-recto-continuer]').click();
-    const lance = await attendre(pg, () => window.__prints.length === 1, null, 5000);
-    const p1 = await prints(pg);
-    dit(lance && !(await carteLa(pg)) && p1.length === 1 && !p1[0].carte, `${nom} : O9 son « Imprimer » ferme la carte et lance l'impression (1 print)`, JSON.stringify(p1));
+    const lance = await attendre(pg, () => window.__prints.length === 1, null, 8000);
+    const carte = await carteApparait(pg, 1500);
+    dit(vis && lance && !carte, `${nom} : O1 1er « Imprimer » (appareil neuf) ⇒ l'impression part, AUCUNE carte « recto verso »`, JSON.stringify({ vis, lance, carte, prints: await prints(pg) }));
+    dit(await pg.evaluate(() => localStorage.getItem('vrm_aide_recto_vue') == null), `${nom} : O2 rien n'est rangé comme « vue » (aucune carte n'a été montrée)`);
+    await shot(pg, `${nom}-premier`);
     await toucher(o, '[data-visionneuse-fermer]'); await pg.waitForTimeout(500);
     // 2e « Imprimer » : aucune carte, l'impression part seule.
     await pg.locator(touche(9302) + ':visible').first().click({ timeout: 15000 });
     await attendre(pg, () => !!document.querySelector('[data-visionneuse-pdf="pret"]'), null, 30000);
-    const p2ok = await attendre(pg, () => window.__prints.length >= 2, null, 8000);
+    const p2ok = await attendre(pg, () => window.__prints.length >= 2, null, 8000);   // (23 déc.) le 1er en a lancé un
     const vue2 = await carteApparait(pg, 1500);
     dit(p2ok && !vue2, `${nom} : O10 2e « Imprimer » : l'impression part, AUCUNE carte`, JSON.stringify({ p2ok, vue2, prints: await prints(pg) }));
     await shot(pg, `${nom}-deuxieme`);
@@ -284,18 +274,12 @@ async function scenarioT(b, nom) {
   try {
     await attendre(pg, () => { const e = document.querySelector('[data-vn-imprimer-ligne="v:9301"]'); return e && e.getAttribute('data-impr-pret') === '1'; }, null, 45000);
     await toucher(o, touche(9301));
-    const carte = await carteApparait(pg, 8000);
-    const texte = await pg.evaluate(() => (document.querySelector('[data-aide-recto-texte]') || {}).textContent || '');
-    dit(carte && (await ouvertures(pg)).length === 0, `${nom} : T1 1er « Imprimer » ⇒ la carte, avant le partage`, JSON.stringify(await ouvertures(pg)));
-    dit(/options d’impression/.test(texte) && /Recto verso/.test(texte), `${nom} : T2 le geste de l'iPhone (options d'impression → Recto verso)`, texte);
-    const bc = await boutonCarte(pg);
-    dit(bc && bc.w >= 44 && bc.h >= 44, `${nom} : T3 son bouton fait au moins 44 px`, JSON.stringify(bc));
-    dit((await deborde(pg)) <= 1, `${nom} : rien ne déborde`);
-    await shot(pg, `${nom}-carte`);
-    await pg.locator('[data-aide-recto-continuer]').tap();
     await attendre(pg, () => window.__ouvertures.length > 0, null, 8000);
+    const carte = await carteApparait(pg, 1200);
     const ouv = await ouvertures(pg);
-    dit(ouv.length === 1 && ouv[0].voie === 'partage' && ouv[0].geste === 'click', `${nom} : T4 son bouton ouvre le partage DANS le geste`, JSON.stringify(ouv));
+    dit(!carte && ouv.length === 1 && ouv[0].voie === 'partage' && ouv[0].geste === 'click', `${nom} : T1 1er « Imprimer » (iPhone neuf) ⇒ le partage tout de suite, DANS le geste, aucune carte`, JSON.stringify({ carte, ouv }));
+    dit((await deborde(pg)) <= 1, `${nom} : rien ne déborde`);
+    await shot(pg, `${nom}-premier`);
     await pg.waitForTimeout(1200);
     await attendre(pg, () => { const e = document.querySelector('[data-vn-imprimer-ligne="v:9302"]'); return e && e.getAttribute('data-impr-pret') === '1'; }, null, 30000);
     await toucher(o, touche(9302));
