@@ -55,6 +55,7 @@ import ecran_automatismes_clairs from './es/automatismesClairs.js';   // (13 dé
 import ecran_robot_ia from './es/robotIA.js';   // (22 déc., robot-ia) le robot, visage de l'IA
 import ecran_ext_pratique from './es/extPratique.js';   // (23 déc., ext. 5.775) l’extension pratique
 import reponses_ia from './es/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
+import ia_en_ligne from './es/iaEnLigne.js';   // (23 déc.) libellés de l'IA en ligne, hors des textes de résultats
 import ecran_fete_vente from './es/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './es/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
 import ecran_une_verite from './es/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
@@ -3056,6 +3057,7 @@ export default {
   ...ecran_lots_achetes,
   ...ecran_automatismes_clairs,
   ...reponses_ia,
+  ...ia_en_ligne,
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
@@ -3106,6 +3108,7 @@ export default {
   ...ecran_parametresPropres,
   ...ecran_automatismes_clairs,
   ...reponses_ia,
+  ...ia_en_ligne,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
   ...ecran_affiliation,
