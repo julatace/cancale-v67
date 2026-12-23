@@ -20,7 +20,11 @@ import { jourParis } from '../dateParis.js';
 const buildLisible = () => { if (BUILD_ID === 'inconnue' || langueCourante() === 'fr') return BUILD_ID; try { const d = new Date(typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : ''); return isNaN(d.getTime()) ? BUILD_ID : tr('rg17.ver.le', { d: dateI18n(d, { day: 'numeric', month: 'long' }), h: heureI18n(d) }); } catch (_) { return BUILD_ID; } };
 const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8).replace(/[-_]+$/, '') : ''; /* (15 déc.) jamais « Df66Axq- » : le code court ne finit pas par un tiret */ return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: buildLisible(), code }) : buildLisible(); };
 const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   // (5 déc., audit-site-3) l'espace démo du propriétaire
-const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));   // (4 déc., chantier F1) « Offres acceptées seules »
+const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));
+// (23 déc., parametres-coherence) « Comment protéger tes prix ? » (lot sans-achat-10) : sa rangée vit dans « Prix et offres » dès que
+// son composant EXISTE dans l'arbre (import.meta.glob rend {} sinon : aucune rangée vide, aucun build cassé).
+const MODULE_PROTEGER_PRIX = Object.values(import.meta.glob('../protegerPrix/ProtegerPrix.jsx'))[0] || null;
+const ProtegerPrixR = MODULE_PROTEGER_PRIX ? lazySur(MODULE_PROTEGER_PRIX) : null;   // (4 déc., chantier F1) « Offres acceptées seules »
 // (23 déc., ext-conseils, idées 7 et 8 de « Les 8 ») chargés à la demande, jamais au démarrage.
 const VenirDe = lazySur(() => import('../venirDe/VenirDe.jsx'));
 const AideExtension = lazySur(() => import('../aideExtension/AideExtension.jsx'));
@@ -2960,6 +2964,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     ], pied: <button type="button" className="vrm-lien-action vrm-set-lien" data-reglage-organisation="" onClick={()=>setTab('organisation')}>{tr('ecran.organisation')}<Icon name="chevron" size={13}/></button>},
     // (3 nov.) Les textes types insérés en un tap dans une description.
     { id:'annonces-reglages', titre:tr('reglages.groupe.annonces-reglages'), items:[
+      ProtegerPrixR && { id:'protegerPrix', type:'panneau', nu:true, ic:'shield', lib:tr('pp.titre'), data:{ 'data-reglage-proteger-prix':'' },
+        el:<React.Suspense fallback={null}><ProtegerPrixR load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }}/></React.Suspense> },
       // (4 déc., chantier F1) « Offres acceptées seules » : UN écran, un interrupteur par site et par compte, éteints par défaut.
       { id:'offres-auto-sites', type:'panneau', nu:true, ic:'offreAuto',   /* (6 déc.) 'prixmarche' n'est pas dans ICON_PATHS : rien n'était dessiné */ lib:tr('oas.lib'), desc:tr('oas.desc'), data:{ 'data-reglage-offres-auto':'' },
         el:<React.Suspense fallback={null}><OffresAutoUnEcran load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }} confirm={askConfirm} headers={enTeteSession} toast={toast}

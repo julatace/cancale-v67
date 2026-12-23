@@ -46,8 +46,13 @@ export const CATEGORIES = [
   ] },
   { id: 'extension', ic: 'spark', groupes: [
     { id: 'extension', titre: 'parametres.g.extension', items: ['connexionsext', 'adistance', 'capte', 'venir-de'] },   // (23 déc.) venir de Vintex ou Bleam
-    { id: 'auto', titre: 'parametres.g.auto', items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'offres-auto-sites', 'ebay-recherches'] },
+    { id: 'auto', titre: 'parametres.g.auto', items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
     { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] },
+  ] },
+  // (23 déc., parametres-coherence — Julien : « des cohérences entre les boutons pour les paramètres ») « Prix et offres » : ce qui
+  // décide d'un PRIX (le plancher « Comment protéger tes prix ? », les offres acceptées seules, les prix d'achat), rangé ensemble.
+  { id: 'prix', ic: 'tag', groupes: [
+    { id: 'prix', items: ['protegerPrix', 'offres-auto-sites', 'prixachat'] },
   ] },
   // (21 déc., parametres-clairs — Julien : « dans les paramètres c'est assez brouillon, on comprend pas trop ») « Ventes et colis »
   // mélangeait l'imprimante, les numéros et la mise en ligne : DEUX catégories, « Colis et bordereaux » (id `ventes` gardé : liens,
@@ -61,7 +66,7 @@ export const CATEGORIES = [
     { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['publier-reglages', 'modeles'] },
   ] },
   { id: 'argent', ic: 'euro', groupes: [
-    { id: 'compta', items: ['pays', 'regime', 'objectif-mois', 'prixachat', 'masques'] },
+    { id: 'compta', items: ['pays', 'regime', 'objectif-mois', 'masques'] },
   ] },
   { id: 'notifications', ic: 'bell2', groupes: [
     { id: 'notifications', items: ['choix-notifs', 'push', 'decisions', 'alertes', 'centre-notifs', 'rappels', 'agenda'] },
@@ -151,6 +156,8 @@ export const LIENS_PROFONDS = [
   'mes-plateformes', 'mes-signalements', 'nouveaux-comptes', 'presentation', 'onglets-par-site', 'telephone-ordinateur', 'ordinateur-allume',
   // (15 déc., publier-prepare-robot) Réglages → Mise en ligne (brouillon d'abord, sites par défaut, description type).
   'publier-reglages',
+  // (23 déc., parametres-coherence) « Comment protéger tes prix ? » (lot sans-achat-10).
+  'protegerPrix', 'offres-auto-sites',
   // (23 déc., ext-conseils) « Aide de l'extension » et « Venir de Vintex ou Bleam ».
   'aide-extension', 'venir-de',
   // `DEMANDE_REGLAGE_SOUS` posé ailleurs (cloche, conseils, ligne de fraîcheur, santé, MFA, sections)
@@ -172,7 +179,7 @@ export const rangeeDeSection = (section) => { const k = String(section || ''); i
 // (6 déc., Paramètres 3/4) Le premier écran : trois rubriques, dans l'ordre — ce qui sert chaque jour, l'affichage,
 // ce qu'on ouvre rarement (« Mon compte » est la carte du haut, hors rubrique). Banc parametres-haut.
 export const SECTIONS_PARAMETRES = [
-  ['quotidien', ['plateformes', 'extension', 'ventes', 'rangement', 'argent', 'notifications']],
+  ['quotidien', ['plateformes', 'extension', 'prix', 'ventes', 'rangement', 'argent', 'notifications']],
   ['affichage', ['apparence']],
   ['rarement', ['securite-donnees', 'aide']],
 ];

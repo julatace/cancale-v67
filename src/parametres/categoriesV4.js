@@ -9,7 +9,7 @@
 // de rangées, comme « Connexion et sécurité » dans « Mon compte »). Une rangée de la catégorie qu'aucune page v4 ne nomme
 // n'est JAMAIS perdue : elle part dans un dernier groupe de sa catégorie (`dispositionV4`). Rendu : src/ecrans/Reglages.jsx.
 // La catégorie `securite-donnees` est la fusion « Sécurité des données » + données (Reglages.jsx, `catsV2`).
-export const ORDRE_V4 = ['plateformes', 'extension', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
+export const ORDRE_V4 = ['plateformes', 'extension', 'prix', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
 // La valeur dite à droite d'une catégorie sur le premier écran v4 (maquette 25) : celle d'UNE rangée, telle qu'elle est dite sur sa ligne.
 export const VALEUR_V4 = { extension: 'automatisations-ext', apparence: 'apparence' };
 // (14 déc., simplifier-reglages — Julien : « vraiment tout le nécessaire ») Plus de rangée SEULE dans sa carte en bas de page
@@ -30,7 +30,7 @@ export const PAGES_V4 = {
   ],
   // (21 déc., parametres-clairs) « Automatismes » d'abord (l'écran des automatismes en tête), puis l'extension qui les fait, puis la prudence.
   extension: [
-    { items: ['automatismes-ecran', 'automatisations-ext', 'offres-auto-sites', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
+    { items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
     { titre: 'pmc.g.extension', items: ['connexionsext', 'adistance', 'capte', 'venir-de'] },   // (23 déc.) venir de Vintex ou Bleam
     { items: ['@prudence'] },
   ],
@@ -42,7 +42,9 @@ export const PAGES_V4 = {
     { titre: 'v4.pm.g.stock', items: ['numeros', 'etiquetage', 'je-vends', 'organisation-v4'] },
     { titre: 'v4.pm.g.annonces', items: ['publier-reglages', 'modeles'] },
   ],
-  argent: [{ items: ['regime', 'objectif-mois', 'prixachat', 'masques'] }],
+  // (23 déc., parametres-coherence) « Prix et offres » : le plancher en tête, puis les offres acceptées seules, puis les prix d'achat.
+  prix: [{ items: ['protegerPrix', 'offres-auto-sites', 'prixachat'] }],
+  argent: [{ items: ['regime', 'objectif-mois', 'masques'] }],
   notifications: [{ items: ['push', 'alertes', 'decisions', 'centre-notifs', 'rappels', 'agenda'] }],
   apparence: [
     { items: ['langue', 'taille-texte', 'zoom'] },
