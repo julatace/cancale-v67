@@ -3,6 +3,7 @@
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (23 déc., créer-une-annonce)
 import { LigneEnvoiEbay } from '../ebay/EnvoiHorsUE.jsx';   // (23 déc., ebay-innov) l'envoi à l'étranger expliqué
 import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
+import { numeroVendeurDe } from '../etiquetage/numeroVendeurApp.js';   // (22 déc., lot extension-etiquetage) SON N° tamponné
 import { achatHorsComptes, achatsRetenus, coutAchatRetenu, montantAchat } from '../achatsRetenus.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent, leur coût
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { usePrecompte } from '../UrssafPrecompte.jsx';   // (22 déc.) précompte eBay (comptes pro)
@@ -18574,9 +18575,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // Ni acheteur, ni adresse, ni n° de suivi : le titre court, le N°, le jour.
       try {
         v.liste = toShip.slice(0, 100).map((t) => { const o = t.o || {}; const l = lotDeVente(o); const e = effEntry(o) || {};
+          // (22 déc., lot extension-etiquetage) + `item` : l'IDENTITÉ de l'annonce (jamais le titre) — l'écran Étiquetage y lit SON N°.
+          let item = null; try { const idf = identiteAnnonce(o); item = idf && /^\d{1,15}$/.test(String(idf)) ? String(idf) : null; } catch (_) { item = null; }
           return { nom: String(o.title || '').slice(0, 60), num: tamponVente(o), jour: t.jour || '', heure: t.heure || '', estimee: t.limite === 'estimee', retard: !!t.retard,
             // (21 déc., le bordereau tout seul) son compte (identité de la vente) et « bordereau reçu ? » — l'écran Automatismes les lit.
-            uid: String(((o._acc || {}).vinted_user_id) || ''), bord: t.aBord === true }; });
+            uid: String(((o._acc || {}).vinted_user_id) || ''), bord: t.aBord === true, ...(item ? { item } : {}) }; });
       } catch (_) { v.liste = null; }
       v.sigListe = Array.isArray(v.liste) ? v.liste.map((x) => `${x.num}|${x.jour}|${x.heure}|${x.nom}|${x.bord ? 1 : 0}`).join(';') : '';
       // (22 nov., à distance) Combien par compte Vinted (par IDENTITÉ : le compte de la vente) — « Mes comptes » le montre.
@@ -23125,7 +23128,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     for (const [i, l] of lignes.entries()) {
       const o = lues[i];
       if (!o.buf) { raisons[l.cle] = o.raison; continue; }
-      items.push({ numero: l.num || '', title: l.titre || '', ...(typeof descriptions[l.cle] === 'string' ? { description: descriptions[l.cle] } : {}), pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
+      // (22 déc., lot extension-etiquetage) SON N° à lui, par l'IDENTITÉ de l'annonce vendue (jamais le titre) : `vrm_numeros_vendeur`.
+      let numeroVendeur = ''; try { if (l.site === 'vinted' && l.e && l.e.o) numeroVendeur = numeroVendeurDe('vinted', identiteAnnonce(l.e.o)); } catch (_) { numeroVendeur = ''; }
+      items.push({ numero: l.num || '', title: l.titre || '', ...(numeroVendeur ? { numeroVendeur } : {}), ...(typeof descriptions[l.cle] === 'string' ? { description: descriptions[l.cle] } : {}), pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
     }
     if (!items.length) return { vide: true, raisons, lignes };
     const r = await composerBordereaux(items, (w, h) => posForFormat(w, h, false), { imprimante: format, apercu, etape: (e) => dire({ type: 'pose', ...e }) });

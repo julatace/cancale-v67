@@ -42,6 +42,7 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
+  { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., lot idees-dix) eBay : tout ce qu'eBay annonce arrive en secondes (retours, litiges, avis, fin, contre-offres, messages).
   { id: 'ebay-tout-en-direct', date: '2026-12-23', titre: 'eBay : tout arrive en quelques secondes', phrase: 'Messages, offres, retours, litiges, avis.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
@@ -144,6 +145,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'marge-site-detail', date: '2026-12-22', titre: 'Chaque site : reçu, achat, frais', phrase: 'Le détail sous la marge par plateforme.', tab: 'stats', pour: 'tous', mode: 'complet', sites: ['tous'], cible: '[data-mp-detail]' },
   // (22 déc., ebay-niveau) La même vente eBay disait 150 € dans « À envoyer » et 130,50 € dans « Toutes » : un seul montant, le reçu.
   { id: 'ebay-montant-unique', date: '2026-12-22', titre: 'eBay : un seul montant par vente', phrase: 'Ce que tu reçois, sur chaque onglet de Ventes.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (22 déc., extension-etiquetage ; refait le 23 déc. sur la grille du train app 6) Julien : « on met l'étiquetage de la personne » —
+  // SON N° (titre, description, photo) reconnu, ses bordereaux à la suite tamponnés de ce N° ; dès l'Extension (9,99 €).
   // (22 déc., saisie-serie-prix) CLAUDE.md §5 : le chiffre faux redevient la porte — « Coût d'achat · N/M » ouvre la saisie en série.
   { id: 'saisie-serie-prix-ventes', date: '2026-12-22', titre: 'Coût d’achat : tout compléter d’un toucher', phrase: 'Depuis Ventes, la fiche, Argent ou Paramètres.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., ticket-achat) Julien (idée validée) : « photo d'un ticket de caisse ⇒ prix d'achat ». Lu sur l'appareil ; chaque

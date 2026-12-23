@@ -149,6 +149,7 @@ import ecran_sneakers from './it/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './it/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './it/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './it/aDistance.js';
+import ecran_etiquetage_vendeur from './it/etiquetageVendeur.js';   // (22 déc.) l'écran Étiquetage
 import ecran_serveur from './it/serveur.js';
 import ecran_etat_comptes from './it/etatComptes.js';   // (5 déc., sante-comptes) « État des comptes »
 import ecran_premiersPas from './it/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
@@ -2923,6 +2924,7 @@ export default {
   ...ecran_argent_simple,
   ...ecran_observation,
   ...ecran_a_distance,
+  ...ecran_etiquetage_vendeur,
   ...ecran_serveur,
   ...ecran_brancher,
   ...ecran_premiersPas,

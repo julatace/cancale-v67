@@ -1019,6 +1019,7 @@ const CartePremiersPas = aLaDemandeDiscret(() => import('./premiersPas/PremiersP
 // (23 déc., accueil-parcours) L'écran de fin d'essai, une fois (src/parcoursEssai/PremiersGestes.jsx) : lu seulement pour un compte qui n'est pas le propriétaire.
 const FinEssai = aLaDemandeDiscret(() => import('./parcoursEssai/PremiersGestes.jsx').then((m) => ({ default: m.FinEssai })));
 const EcranADistance = lazySur(() => import('./aDistance/EcranADistance.jsx'));
+const EcranEtiquetage = lazySur(() => import('./etiquetage/EcranEtiquetage.jsx'));   // (22 déc.) SON N° reconnu, ses bordereaux à la suite
 const EcranServeur = lazySur(() => import('./serveur/EcranServeur.jsx'));   // (28 nov., ext. 5.469 `serveur`) « Ordinateur serveur » : une ligne par compte de l'ordinateur allumé   // (22 nov., ext. 5.436 `adistance`) « Mes comptes » : tes comptes à distance, ton ordinateur exécute   // (19 nov., demande H) LE seul endroit « Extension »   // (11 nov., ext. 5.350) « Vinted a masqué / fait disparaître / limite »
 // ⟦→ ecrans/Feuilles2.jsx #1⟧
 // ⟦→ ecrans/Feuilles.jsx #4⟧
@@ -4929,6 +4930,9 @@ const SYNC_KEYS = [
   'vrm_numero_ecrit',
   // (19 nov., lot stock-etiquetage) L'étiquette choisie (écrite à la main ou imprimée, son format) : src/etiquetage/methode.js.
   'vrm_etiquetage',
+  // (22 déc., lot extension-etiquetage) SON N° à lui (src/etiquetage/numeroVendeur.js) : le réglage, et les N° reconnus par
+  // annonce (« site:id ») — un champ À PART, jamais le pool des N° de VRM.
+  'vrm_numero_vendeur','vrm_numeros_vendeur',
   // (11 nov.) Les alertes « vérifier avant de publier » qu'il a coupées (« Ne plus me le
   // dire », src/verifAnnonce.js) : { codes, at } — écrit sur SON clic, rallumé dans Paramètres.
   'vrm_verif_coupees',
@@ -17706,6 +17710,8 @@ const GROUPES_PLUS=[
     entreeNav({id:'extension', icon:'link', label:'Extension'}),
     // (22 nov., ext. 5.436) « Mes comptes » : chaque compte, ton ordinateur, les gestes à distance (src/aDistance/).
     // (22 nov., latence-totale §3.6) Sa propre icône (des personnes) : « Extension » garde le lien — la même icône pour les deux se confondait.
+    // (22 déc., lot extension-etiquetage) « Étiquetage » : SON N° reconnu, ses bordereaux imprimés à la suite (dès 9,99 €).
+    entreeNav({id:'etiquetage', icon:'tag', label:'Étiquetage'}),
     entreeNav({id:'adistance', icon:'ordi', label:'À distance'}),   // (12 déc., une-verite) « Mes comptes » = ?tab=vintedaccounts seul
     // (28 nov., ext. 5.469) « Ordinateur serveur » : l'ordinateur allumé, un profil Chrome par compte (src/serveur/).
     entreeNav({id:'serveur', icon:'ordi', label:'Mode ordinateur allumé'}),
@@ -17786,7 +17792,7 @@ function TitreMessages({ titre = '' }) {
 }
 // (22 déc., cloud-annonces) « Cloud » (les annonces gardées, « Remettre en vente ») : une feuille d'Annonces (src/cloud/FeuilleCloud.jsx).
 const VUES_DEPLACEES = { republier: ['cat_annonces', 'republier'], favoris: ['cat_msg', 'favoris'], cloud: ['cat_annonces', 'cloud'] };
-const ONGLETS_LIENS=['menu','premierspas','messites','administration','espace_ebay','espace_vinted','espace_leboncoin','espace_vestiaire','extension','connexions','adistance','serveur',...Object.keys(CHEMINS_ARGENT),'litiges','republier','cloud','favoris','ventes','annonces','messages','achats','retraits','journee','trancher','semaine','collectif','plat_vinted','plat_leboncoin','plat_ebay','plat_vestiaire','ebay','prixmarche','dashboard','compta','cat_annonces','cat_ventes','cat_achats','cat_bord','colis','cat_msg','cat_expedition','garage','organisation','communaute','parrainage','emails','invoices','masques','automatisations','settings','vintedaccounts','catalog','sales','stockvinted','leboncoin','ebay_annonces','ebay_ventes','ebay_agent','ebay_messages','vinted_annonces','inventory'];
+const ONGLETS_LIENS=['menu','premierspas','messites','administration','espace_ebay','espace_vinted','espace_leboncoin','espace_vestiaire','extension','connexions','adistance','etiquetage','serveur',...Object.keys(CHEMINS_ARGENT),'litiges','republier','cloud','favoris','ventes','annonces','messages','achats','retraits','journee','trancher','semaine','collectif','plat_vinted','plat_leboncoin','plat_ebay','plat_vestiaire','ebay','prixmarche','dashboard','compta','cat_annonces','cat_ventes','cat_achats','cat_bord','colis','cat_msg','cat_expedition','garage','organisation','communaute','parrainage','emails','invoices','masques','automatisations','settings','vintedaccounts','catalog','sales','stockvinted','leboncoin','ebay_annonces','ebay_ventes','ebay_agent','ebay_messages','vinted_annonces','inventory'];
 const ONGLETS_DEPLACES = {
   // (15 déc., revue-parfaite-a) `?tab=inventory` (l'ancien écran Inventaire, retiré du menu au lot DJ4, 11 nov.) ouvrait Aujourd'hui :
   // un ancien lien mène au Stock, qui l'a remplacé. L'écran reste dans le code (rien supprimé), joignable par aucun lien.
@@ -39008,6 +39014,7 @@ function AppCoeur() {
         {tab==='premierspas'&&<GardeEcran nom="premierspas"><Suspense fallback={<Squelette ecran="extension"/>}><EcranPremiersPas comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='parrainage'&&<GardeEcran nom="parrainage"><Suspense fallback={<Squelette ecran="parrainage"/>}><EcranParrainage/></Suspense></GardeEcran>}
         {tab==='serveur'&&<GardeEcran nom="serveur"><Suspense fallback={<Squelette ecran="serveur"/>}><EcranServeur onNav={setTab}/></Suspense></GardeEcran>}
+        {tab==='etiquetage'&&<GardeEcran nom="etiquetage"><Suspense fallback={<Squelette ecran="etiquetage"/>}><EcranEtiquetage comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} onNav={(x) => setTab(x)}/></Suspense></GardeEcran>}
         {tab==='adistance'&&<GardeEcran nom="adistance"><Suspense fallback={<Squelette ecran="adistance"/>}><EcranADistance comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} setComptesVinted={setVintedAccounts} baseKO={baseKO} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onNav={(x, quoi) => { setTab(x); if (x === 'ventes' && quoi) choisirOngletColis(quoi); }}/></Suspense></GardeEcran>}
         {tab==='emails'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="emails"><Suspense fallback={<Squelette ecran="emails"/>}><EcranEmails comptes={vintedAccounts} headers={sbAuth} delies={load('vrm_recus_delies',{})||{}} FermeAuRetour={FermeAuRetour} photoDe={photoEmailParTx}
           ecrireLus={(g)=>ecrireEmailsLus(g,{url:SUPABASE_URL,entetes:sbAuth,avecOwner:withOwner,owner:AUTH.user&&AUTH.user.id,cloisonne:CLOISONNE})}
