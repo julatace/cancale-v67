@@ -482,7 +482,7 @@ export default {
   "na.defaut.garder": "Garder",
   "na.defaut.retirer": "Retirer",
   "na.defaut.incoherent": "Un défaut gardé ne va pas avec « Neuf » : change l’état.",
-  "na.defaut.pourquoi": "VRM ne propose qu’un défaut net (tache, trou, déchirure, semelle très usée, décoloration, accroc), vu sur une photo précise. Rien n’entre dans la description sans « Garder ».",
+  "na.defaut.pourquoi": "VRM ne propose qu’un défaut net (tache, trou, déchirure, usure marquée, décoloration, accroc), vu sur une photo précise. Rien n’entre dans la description sans « Garder ».",
   "na.prix.peu": "Pas assez de ventes comparables pour proposer un prix",
   "na.prix.preuve": "{n} ventes comparables, médiane {mediane} € (de {min} à {max} €)",
   "na.prix.jours": "vendues en {j} jours en moyenne",

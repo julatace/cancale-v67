@@ -482,7 +482,7 @@ export default {
   "na.defaut.garder": "Keep",
   "na.defaut.retirer": "Remove",
   "na.defaut.incoherent": "A kept flaw doesn’t fit “New”: change the condition.",
-  "na.defaut.pourquoi": "VRM only suggests a clear flaw (stain, hole, tear, very worn sole, fading, snag) seen on a specific photo. Nothing goes into the description without “Keep”.",
+  "na.defaut.pourquoi": "VRM only suggests a clear flaw (stain, hole, tear, heavy wear, fading, snag) seen on a specific photo. Nothing goes into the description without “Keep”.",
   "na.prix.peu": "Not enough comparable sales to suggest a price",
   "na.prix.preuve": "{n} comparable sales, median {mediane} € ({min} to {max} €)",
   "na.prix.jours": "sold in {j} days on average",

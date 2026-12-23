@@ -148,3 +148,12 @@ Verts : annonce-autonome (44), ia-banc-admin, ia-cinq-idees (72), ia-trois-idees
   le juge (28/28 mutations rouges), `audit-ia-en-ligne` R4 suit la nouvelle règle (31/31). Restent « illimité » pour
   l'IA de CHROME (locale, sans plafond VRM : vrai) et pour les COMPTES (« comptes illimités », hors IA — à revoir par le
   train 6 avec la limite de 5 comptes décidée par Julien).
+- **Six audits rouges dans le train 6 après fusion (signalés par le train app)**, corrigés ici sans affaiblir :
+  agir-boutons (« Envoyer avec l'offre » de ReponseProposee éteint d'avance par `agirMaintenant` + `PasConnectee`,
+  inventorié, 2 mutations) ; numeros-clenum (`cleNum` des deux côtés dans publierSeul.js) ; vendeur-generaliste
+  (« semelle très usée » ⇒ « usure marquée » dans les 5 langues ; PERMIS nommés : `na.guide.semelle` montré pour une
+  chaussure seulement, `DETAILS_VUS`, mot-clé « pointure » d'une catégorie chaussure) ; cloisonnement (chez O seulement,
+  la lecture du verdict `vrm_ia_banc`, projection `verdicts`) ; visuels-reseaux R8 (cherché dans tout le tableau
+  SYNC_KEYS, plus dans ses 400 premiers caractères) ; revue-fin B113 (le bloc `mode=banc` du propriétaire retiré avant la
+  recherche, comme `depsIaEnLigne`). Reste rouge sous `--prouve` de vendeur-generaliste : la mutation « sur leurs cartons »
+  introuvable (texte retiré le 11 déc., déjà ainsi dans le train 6).

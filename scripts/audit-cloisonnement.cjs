@@ -436,7 +436,11 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; if (!c || DETAIL) console.log
         // (22 déc., securite-rls-22dec) + le compte des signalements DU JOUR de B (10 par jour) : seulement les ids qui portent
         // l'uid de B lui-même (`signalement_AAAAMMJJ*_<uid de B>_*`), jamais ceux d'un autre vendeur.
         const sigJourB = new RegExp('^like\\.signalement_\\d{8}\\*_' + B.replace(/-/g, '').slice(0, 12) + '_\\*$');
-        const portee = ev.filter((e) => e.genre === 'lecture-autrui' && (e.cible === 'A' || !(/^eq\.push_(subs|prefs|journal)$|^like\.signalement_\*$/.test(e.id) || sigJourB.test(e.id))));
+        // (23 déc., intégration IA) + chez O SEULEMENT : `vrm_ia_banc`, le verdict « PRÊT » du banc qualité que le propriétaire a
+        // lancé (api/_lib/ia-ouverture.js `lireVerdictsBanc`, projection `verdicts:data->verdicts` seule) : une porte de service,
+        // pas une donnée d'un vendeur ; jamais chez A.
+        const verdictO = (e) => e.cible === 'O' && /^eq\.vrm_ia_banc$/.test(e.id);
+        const portee = ev.filter((e) => e.genre === 'lecture-autrui' && !verdictO(e) && (e.cible === 'A' || !(/^eq\.push_(subs|prefs|journal)$|^like\.signalement_\*$/.test(e.id) || sigJourB.test(e.id))));
         dit(!portee.length, `${nomAppel} : la route ne lit rien DANS le compte d'un autre`, portee.map((e) => `${e.table} owner=${e.cible} ${e.id}`).join(' ; '));
         const partage = PARTAGE.has(`${FICHIER}:${mode}`);
         if (DETAIL) console.log(`· ${nomAppel} → HTTP ${res.code}${erreur ? ' (levée : ' + erreur.message + ')' : ''} · ${ev.length} évts · ${res.morceaux.join('').slice(0, 160)}`);
