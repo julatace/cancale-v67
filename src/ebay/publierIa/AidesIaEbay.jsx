@@ -115,7 +115,7 @@ export default function AidesIaEbay({
                     <label key={ch.cle} className={'epia-mes' + (av ? ' is-verifier' : '')} data-epia-mesure={ch.cle} data-epia-mesure-ia={mesures.ia && mesures.ia.includes(ch.cle) ? '1' : undefined}>
                       <span>{tr('epia.mes.' + ch.cle)}</span>
                       <span className="epia-mes-champ"><input inputMode="decimal" value={v == null ? '' : String(v).replace('.', ',')} onFocus={() => setMesActive(ch.cle)} onBlur={() => setMesActive('')}
-                        onChange={(e) => onMesure(ch.cle, e.target.value)} aria-describedby={av ? 'epia-av-' + ch.cle : undefined}/><i>cm</i></span>
+                        onChange={(e) => onMesure(ch.cle, e.target.value)} aria-describedby={av ? 'epia-av-' + ch.cle : undefined}/><i>{tr('epia.cm')}</i></span>
                       {av ? <small id={'epia-av-' + ch.cle}>{tr('epia.aVerifier')}</small> : null}
                     </label>);
                 })}
@@ -142,9 +142,9 @@ export default function AidesIaEbay({
             <span className="epia-ligne-lib">{tr('epia.recevras')}</span>
             {recevras.etat === 'ok' ? (
               <span className="epia-ligne-val"><b className="epia-chiffre">{eur(recevras.netC)}</b>
-                <small>{tr('epia.recevras.frais', { f: eur(recevras.fraisC) })} · {recevras.source === 'lu' ? tr('epia.recevras.lu', { n: String(recevras.n) }) : tr('epia.recevras.grille', { d: recevras.depuis || '' })}{recevras.ht ? ' · ' + tr('epia.recevras.ht') : ''}</small></span>
+                <small>{tr('epia.recevras.frais', { f: eur(recevras.fraisC) }) + ' · '}{recevras.source === 'lu' ? tr('epia.recevras.lu', { n: String(recevras.n) }) : tr('epia.recevras.grille', { d: recevras.depuis || '' })}{recevras.ht ? ' · ' + tr('epia.recevras.ht') : ''}</small></span>
             ) : <span className="epia-ligne-val epia-tiret">— <small>{recevras.etat === 'sansPrix' ? tr('epia.recevras.sansPrix') : tr('epia.recevras.pasLu')}</small></span>}
-            <Pourquoi>{tr('epia.recevras.port')}{recevras.lien ? <> <a href={recevras.lien} target="_blank" rel="noreferrer">ebay.fr</a></> : null}</Pourquoi>
+            <Pourquoi>{tr('epia.recevras.port')}{recevras.lien ? <> <a href={recevras.lien} target="_blank" rel="noreferrer">{tr('epia.recevras.source')}</a></> : null}</Pourquoi>
           </div>) : null}
 
         {prixQ && prixQ.etat !== 'sansPrix' ? (

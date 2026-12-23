@@ -1,5 +1,7 @@
 // (23 déc., lot ebay-publier-ia) L’IA aide à publier sur eBay — traduit de fr/ebayPublierIa.js.
 export default {
+  "epia.cm": "cm",
+  "epia.recevras.source": "ebay.fr",
   "epia.titre": "Die KI füllt das Angebot aus",
   "epia.sous": "Kategorie, Zustand, Titel, Beschreibung, Artikelmerkmale",
   "epia.offertes": "Noch {n} kostenlose KI-Angebote diesen Monat",

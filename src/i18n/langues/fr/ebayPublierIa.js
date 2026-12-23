@@ -1,6 +1,8 @@
 // (23 déc., lot ebay-publier-ia) L'IA aide à publier sur eBay — réservée à Tout VRM 19,99 (src/ebay/publierIa/).
 // Aucun texte ne nomme le moteur (audit-ia-invisible) : « L'IA » seulement.
 export default {
+  "epia.cm": "cm",
+  "epia.recevras.source": "ebay.fr",
   "epia.titre": "L’IA remplit l’annonce",
   "epia.sous": "Catégorie, état, titre, description, caractéristiques",
   "epia.offertes": "{n} annonces IA offertes ce mois",
