@@ -44,11 +44,13 @@ const iso = (d) => new Date(T0 + d).toISOString();
 const jour = (d) => new Date(T0 + d).toISOString().slice(0, 10);
 const UID = '00000000-0000-4000-8000-00000000aaaa';
 // Deux retours Kops au MÊME titre (A4), le PDF du premier seulement (A3).
-const TX1 = '7600000001', TX2 = '7600000002', TX3 = '7600000003';
+const TX1 = '7600000001', TX2 = '7600000002', TX3 = '7600000003', TX4 = '7600000004';
 const lignesKops = () => [{ id: `harvest_${UID}_retours_tiers_t3`, retours: {
   [TX1]: { tx: TX1, conv: '86000001', limite: jour(6 * J), lien: 'https://api.kops.gg/api/buying/files/r1.pdf', transporteur: 'Mondial Relay', compte: 'achat_lea', statut: 'Problème après la livraison', litige: true, page: 'https://kops.gg/buying/inbox', maj: iso(-H) },
   [TX2]: { tx: TX2, conv: '86000002', limite: jour(4 * J), transporteur: 'Mondial Relay', compte: 'achat_lea', statut: 'Livrée', page: 'https://kops.gg/buying/inbox', maj: iso(-2 * H) } },
-  convs: { 86000001: { tx: TX1, statut: 'Problème après la livraison', litige: true } } }];
+  convs: { 86000001: { tx: TX1, statut: 'Problème après la livraison', litige: true } } },
+  // Souk (t4, ext. 5.753) : la même forme ; avant le 24 déc. l'app l'écartait (`viaDe` ne connaissait que t1/t2/t3).
+  { id: `harvest_${UID}_retours_tiers_t4`, retours: { [TX4]: { tx: TX4, conv: '86000004', limite: jour(5 * J), page: 'https://souk.to/inbox', compte: 'achat_lea', maj: iso(-H) } }, convs: {} }];
 const lignesPdf = () => [{ id: `harvest_${UID}_bordretour_tiers_${TX1}`, transaction: TX1, pdf: 'true', receivedAt: iso(-H) }];
 const commandes = () => [
   { transaction_id: TX1, title: 'Même modèle 42', status: 'Livrée', conversation_id: '86000001', date: iso(-10 * J) },
@@ -96,7 +98,7 @@ async function verifier(SRC, NOUV, BR) {
   // A1
   dit(vv.fiches.length === 3 && vv.fiches.every((f) => f.site === 'vinted' && f.sens === 'vente'), 'A1 Vinted · ventes : 3 fiches de vente Vinted — ' + vv.fiches.map((f) => f.cle).join(','));
   dit(ve.fiches.length === 1 && ve.fiches[0].identite.sorte === 'retour-ebay' && ve.fiches[0].identite.valeur === '5551', 'A1 eBay · ventes : le retour eBay, par SON n° de retour');
-  dit(va.fiches.every((f) => f.sens === 'achat' && f.site === 'vinted') && va.fiches.length === 3, 'A1 Vinted · achats : 2 retours Kops + 1 litige d’achat — ' + va.fiches.map((f) => f.cle).join(','));
+  dit(va.fiches.every((f) => f.sens === 'achat' && f.site === 'vinted') && va.fiches.length === 4, 'A1 Vinted · achats : 2 retours Kops + 1 retour Souk + 1 litige d’achat — ' + va.fiches.map((f) => f.cle).join(','));
   dit(!va.fiches.some((f) => f.cle.includes('9999')), 'A1 une ligne de VENTE de litigesEnCours n’entre jamais côté achats');
   dit(ea.etat === 'jamais-vu' && ea.fiches.length === 0, 'A1 eBay · achats : « jamais vu », aucune fiche — ' + ea.etat);
   // A2
@@ -112,6 +114,8 @@ async function verifier(SRC, NOUV, BR) {
   // A3
   dit(r1 && r1.bordereau.etat === 'pret' && r1.bordereau.via === 'kops' && r1.carte && r1.carte.ligne === `harvest_${UID}_bordretour_tiers_${TX1}`, 'A3 Kops : PDF rangé ⇒ bordereau prêt, SA ligne — ' + JSON.stringify(r1 && r1.bordereau));
   dit(r2 && r2.bordereau.etat === 'pas-recupere' && /^https:\/\/kops\.gg\//.test(r2.bordereau.lien || ''), 'A3 Kops : pas de PDF ⇒ « pas encore récupéré » + le lien de Kops — ' + JSON.stringify(r2 && r2.bordereau));
+ const r4 = fa(TX4);
+  dit(r4 && r4.bordereau.etat === 'pas-recupere' && r4.bordereau.via === 'souk' && /^https:\/\/souk\.to\//.test(r4.bordereau.lien || ''), 'A3 Souk (t4) : son retour montré, « Ouvrir dans Souk » — ' + JSON.stringify(r4 && r4.bordereau));
   dit(r1 && r1.point === '' && r1.transporteur === 'Mondial Relay', 'A3 où déposer : le transporteur lu, aucun point inventé');
   dit(r1 && r1.litigeOutil && r1.litigeOutil.litige === true, 'A3 le litige lu sur Kops est dit sur SON retour');
   // A4
@@ -147,7 +151,7 @@ async function verifier(SRC, NOUV, BR) {
     dit(N.compteEspace({ [N.genreLitige('vinted', 'achat')]: 2, achats: 1 }, 'vinted', 'achats') === 3, 'A8 la pastille Achats de Vinted compte les nouveaux retours');
     // Chaque fiche porte son temps : un litige jamais daté ne s'allume pas (« pas su » ne vaut pas « nouveau »).
     const it = M.itemsNouveaute(va.fiches);
-    dit(it.length === 3 && it.every((x) => x.id), 'A8 les fiches donnent leur identité au registre');
+    dit(it.length === 4 && it.every((x) => x.id), 'A8 les fiches donnent leur identité au registre');
   }
   // B
   const sc = sansCommentaires(BR.compta);

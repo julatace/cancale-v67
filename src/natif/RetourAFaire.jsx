@@ -11,7 +11,7 @@ import { AnneauDelai } from './AnneauDelai.jsx';
 import './retour-af.css';
 
 const J_MS = 86400000;
-const nomOutil = (via) => (via === 'vtools' ? 'V-Tools' : via === 'kops' ? 'Kops' : tr('aa.source.outil'));
+const nomOutil = (via) => (via === 'vtools' ? 'V-Tools' : via === 'kops' ? 'Kops' : via === 'souk' ? 'Souk' : tr('aa.source.outil'));
 
 export function RetourAFaire({ c, litige = null, onOuvrir = null, Icon = null, attrs = null }) {
   if (!c && !(litige && litige.litige)) return null;

@@ -21,7 +21,7 @@ import { gesteDansVrm, clicGeste } from '../ebay/gesteLitige.js';
 import './litiges-site.css';
 
 const NOM_SITE = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
-const nomOutil = (via) => (via === 'vtools' ? 'V-Tools' : via === 'kops' ? 'Kops' : '');
+const nomOutil = (via) => (via === 'vtools' ? 'V-Tools' : via === 'kops' ? 'Kops' : via === 'souk' ? 'Souk' : '');
 const euros = (v) => { try { return Number(v).toLocaleString(localeCourante(), { style: 'currency', currency: 'EUR' }); } catch (_) { return String(v) + ' €'; } };
 
 // La phrase de la date limite (LUE) ou « — ».
