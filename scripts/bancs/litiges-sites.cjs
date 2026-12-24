@@ -76,6 +76,9 @@ const releveFeuille = () => {
     geste: (f.querySelector('[data-lsi-geste]') || { getAttribute: () => '' }).getAttribute('data-lsi-geste'), litigeOutil: !!f.querySelector('[data-lsi-litige-outil]') };
 };
 async function choisirCase(pg, sel) {
+  // Les cases se posent puis se renumérotent pendant la lecture : on attend qu'elles tiennent (comme un doigt qui attend l'écran).
+  await attendre(pg, (s) => !!document.querySelector(s), 40000, sel);
+  await pg.waitForTimeout(4000);
   return attendre(pg, (s) => { const b = [...document.querySelectorAll(s)].find((e) => e.getClientRects().length); if (!b) return false; if (b.getAttribute('aria-pressed') !== 'true' && b.getAttribute('aria-selected') !== 'true' && b.getAttribute('aria-checked') !== 'true') b.click(); return true; }, 30000, sel);
 }
 async function fermer(pg) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); }

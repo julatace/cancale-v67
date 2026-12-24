@@ -93,7 +93,7 @@ export default function AchatsVitrine({ mois, lignes, aRelier, onOuvrir, Photo, 
   // d'articles qui la portent, `liensAchats` de Comptabilite) ; null = pas lu. `onRelierAchat(identite)` : ouvre la feuille « Relier »
   // depuis CET achat (Leboncoin, Vestiaire : `lbc:…`, `vc:…`) — c'est SON toucher sur un article qui relie (§5).
   liens = null, onRelierAchat = null,
-  // (24 déc., litiges-sites) `retoursLitiges` : { ids: Set des n° de transaction, n } — les retours et litiges que le côté « Retours et
+  // (24 déc., litiges-sites) `retoursLitiges` : () ⇒ { ids: Set des n° de transaction, n } — les retours et litiges que le côté « Retours et
   // litiges · Vinted » montre au-dessus de la case Retours (src/litiges/LitigesSite.jsx) : passé tel quel à la case.
   retoursLitiges = null }) {
   // L'écran Achats attend sa « carte » (src/App.jsx `ESSENTIELS_ECRAN.achats`) : c'était la carte de chiffres ; en vitrine, c'est la
