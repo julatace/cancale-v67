@@ -79,6 +79,7 @@ if (args.includes('--prouve')) {
     ['la feuille posée avant les couleurs', 'vrm-ui.js', (t) => t.replace("racine.appendChild(tt);", "racine.insertBefore(tt, racine.firstChild);")],
     ['un nom qui n’est plus celui de l’app', 'vrm-ui.js', (t) => t.replace("acx_t_offres: { fr: 'Accepter les offres'", "acx_t_offres: { fr: 'Offres automatiques'")],
     ['la carte sans son état', 'vrm-badge.js', (t) => t.replace('<span class="au8-et" data-etat="${e.k}"', '<span class="au8-et" data-x="${e.k}"')],
+    ['« Automatismes » revient', 'vrm-ui.js', (t) => t.replace('(dans VRM → Automatisations)', '(dans VRM → Automatismes)')],
     ['l’état dit deux fois (la ligne répète l’interrupteur)', 'vrm-ui.js', (t) => t.replace('.au8:has(.sw7) .au8-et[data-simple] { visibility: hidden; }', '.au8:has(.sw7) .au8-et[data-simple] { visibility: visible; }')],
     ['« Vendu ailleurs » rangé dans l’après-vente', 'vrm-badge.js', (t) => t.replace("const AUTO_GROUPES_ORDRE6 = ['favoris', 'offres', 'baisse', 'ailleurs', 'apresvente'];", "const AUTO_GROUPES_ORDRE6 = ['favoris', 'offres', 'baisse', 'apresvente'];")],
   ];
@@ -172,6 +173,9 @@ dit(ordre.replace(/\s|'/g, '') === 'favoris,offres,baisse,ailleurs,apresvente' &
 const ordreOffres = (/offres: \[([^\]]*)\],\n\s*baisse:/.exec(BADGE) || [])[1] || '';
 dit(/^'offres', 'paliers', 'relance'/.test(ordreOffres), 'dans « Offres » : accepter, paliers, relance d’abord (l’ordre de l’app)', ordreOffres);
 dit(/<span class="au8-et" data-etat="\$\{e\.k\}"(?:\$\{e\.simple \? ' data-simple' : ''\})?>/.test(BADGE) && /function autoEtat8\(x\)/.test(BADGE) && /k: 'pas-su', t: '—'/.test(BADGE) && /TU\('acx_regler'\)/.test(BADGE), 'chaque carte porte son état (on · off · pas-su · pause ; pas lu ⇒ « — ») et « Régler »');
+// (24 déc., parametres-coherence) L'écran s'appelle « Automatisations » partout : aucun texte fr des MOTS ne dit « Automatisme(s) ».
+{ const vieux = [...UIsrc.matchAll(/\bfr: (["'])((?:(?!\1).)*)\1/g)].map((m) => m[2]).filter((t) => /\bAutomatismes?\b/.test(t));
+  dit(!vieux.length, 'un seul mot : « Automatisations », jamais « Automatismes » dans un texte fr', vieux.slice(0, 3)); }
 // (24 déc.) L'état n'est dit qu'UNE fois : « Allumé / Éteint » tout court se tait quand l'interrupteur est là ; une carte SANS
 // interrupteur (Réponses rapides) garde sa ligne — sinon rien ne dirait son état.
 dit(/\.au8:has\(\.sw7\) \.au8-et\[data-simple\] \{ visibility: hidden; \}/.test(UIsrc) && /k: 'off', t: TU\('acx_off'\), simple: true/.test(BADGE) && !/k: 'pause'[^}]*simple: true/.test(BADGE), 'l’état dit une fois : l’interrupteur, la ligne seulement pour ajouter (arrêt et raison, fait aujourd’hui)');
