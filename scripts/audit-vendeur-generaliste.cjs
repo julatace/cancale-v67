@@ -33,6 +33,10 @@ const { sourceApp } = require('./_source-app.cjs');
 
 // Les textes de chaussure PERMIS hors garde « sneakers » (fichier, motif, raison).
 const PERMIS = [
+  // (24 déc., publier-masse) « Mes modèles d'annonce » : une famille par sorte d'article (chaussures, vêtements, sacs, accessoires) —
+  // « Chaussures » est UNE famille parmi d'autres, et son exemple inventé est une chaussure.
+  ['src/i18n/langues/fr/masse.js', /^"pmasse\.mod\.f\.chaussures":/, 'la famille « Chaussures » parmi vêtements, sacs, accessoires (Mes modèles d’annonce)', true],
+  ['src/masse/modelesAnnonce.js', /^chaussures: \{ marque: 'Nike'/, 'l’exemple inventé de la famille « Chaussures » (une famille parmi d’autres)', true],
   // (23 déc., ebay-innov) La garantie d'authenticité d'eBay : SES catégories, dites telles qu'eBay les nomme (un fait du site).
   ['src/i18n/langues/fr/ebayEurope.js', /^"ebayAG\.pourquoi":/, 'catégories couvertes par la garantie d’authenticité d’eBay (un fait du site)', true],
   // (23 déc.) les NOMS d'attributs d'eBay lus tels quels (jamais affichés) : la taille d'un article quand eBay l'appelle ainsi.

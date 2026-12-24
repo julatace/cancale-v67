@@ -200,7 +200,7 @@ export const EXEMPLE_APERCU = Object.freeze({
   vetements: { marque: 'Carhartt', modele: 'Detroit Jacket', taille: 'M', etat: 'Bon état', couleur: 'Marron', categorie: 'Hommes > Vêtements > Vestes', matiere: 'Coton' },
   sacs: { marque: 'Longchamp', modele: 'Le Pliage', taille: '', etat: 'Très bon état', couleur: 'Noir', categorie: 'Femmes > Sacs > Sacs à main', matiere: 'Nylon' },
   accessoires: { marque: 'Ray-Ban', modele: 'Wayfarer', taille: '', etat: 'Très bon état', couleur: 'Noir', categorie: 'Hommes > Accessoires > Lunettes de soleil' },
-  defaut: { marque: 'Nike', modele: 'Air Max 90', taille: '42', etat: 'Très bon état', couleur: 'Blanc', categorie: 'Hommes > Chaussures > Baskets' },
+  defaut: { marque: 'Carhartt', modele: 'Detroit Jacket', taille: 'M', etat: 'Bon état', couleur: 'Marron', categorie: 'Hommes > Vêtements > Vestes' },   // (24 déc.) VRM n'est pas qu'un outil de baskets (audit-vendeur-generaliste)
 });
 // Le modèle proposé quand il n'en a pas encore (un point de départ qu'il modifie ; jamais posé sans lui).
 export const MODELE_DEPART = Object.freeze({
