@@ -289,8 +289,10 @@ async function regles(pg, nom, base, { tactile, appels }) {
   }
   // R3. Non lu : point bleu, filtre, ouvrir = lu (écrit), « Tout marquer lu ».
   const nonLus = lignes.filter((x) => x.lu === '0');
-  const points = await pg.locator('[data-boite-email][data-lu="0"] [data-boite-point="1"]').count();
-  dit(nonLus.length > 0 && points === nonLus.length, `${nom} : R3 chaque non-lu porte son point (${points})`);
+  // (22 déc., nouveau-fin) « non lu » = le sujet en GRAS ; plus aucun point pour lui (le seul point de l'app est « Nouveau »).
+  const points = await pg.locator('[data-boite-point="1"]').count();
+  const gras = await pg.evaluate(() => [...document.querySelectorAll('[data-boite-email][data-lu="0"]')].map((li) => { const s = li.querySelector('.n-mail-sujet'); return s ? Number(getComputedStyle(s).fontWeight) : 0; }));
+  dit(nonLus.length > 0 && points === 0 && gras.length === nonLus.length && gras.every((g) => g >= 600), `${nom} : R3 chaque non-lu est en gras, aucun point « non lu » (${points} point(s), graisses ${gras.join(',')})`);
   const avantEcr = base.rows.find((x) => x.id === 'vrm_emails_lus');
   const revAvant = avantEcr && avantEcr.data && avantEcr.data.rev;
   const cible = pg.locator('[data-boite-email][data-lu="0"]').first();

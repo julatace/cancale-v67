@@ -390,6 +390,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: tutte le tue statistiche', 'Traffico, vendite, utile vero, pubblicità, Vinted a confronto.'],
     de: ['eBay: alle deine Statistiken', 'Traffic, Verkäufe, echter Gewinn, Werbung, Vinted im Vergleich.'],
   },
+  'ebay-stock-outils': {
+    en: ['eBay: stock, bulk, second chance', 'Estimated stock-out, edit by CSV, ad cap.'],
+    es: ['eBay: stock, masivo, segunda oportunidad', 'Rotura estimada, editar por CSV, tope de anuncios.'],
+    it: ['eBay: stock, massa, seconda possibilità', 'Esaurimento stimato, modifica via CSV, tetto pubblicità.'],
+    de: ['eBay: Bestand, Massen, zweite Chance', 'Geschätzter Ausverkauf, per CSV ändern, Werbelimit.'],
+  },
   'ebay-prix-choix': {
     en: ['eBay: choose your price', 'Same price, same net as Vinted, or + X %.'],
     es: ['eBay: elige tu precio', 'Mismo precio, mismo neto que Vinted, o + X %.'],
@@ -1277,6 +1283,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tres planes: Gratis, Esencial, Todo VRM', 'Gratis, 9,99 € Esencial, 19,99 € todo VRM.'],
     it: ['Tre piani: Gratis, Essenziale, Tutto VRM', 'Gratis, 9,99 € Essenziale, 19,99 € tutto VRM.'],
     de: ['Drei Tarife: Kostenlos, Basis, VRM komplett', 'Kostenlos, 9,99 € Basis, 19,99 € VRM komplett.'],
+  },
+  'ebay-observateurs-pas-vues': {
+    en: ['eBay: watchers, never counted as views', 'eBay does not give views in its list.'],
+    es: ['eBay: seguidores, nunca contados como visitas', 'eBay no da las visitas en su lista.'],
+    it: ['eBay: osservatori, mai contati come visite', 'eBay non dà le visite nel suo elenco.'],
+    de: ['eBay: Beobachter, nie als Aufrufe gezählt', 'eBay liefert in seiner Liste keine Aufrufe.'],
+  },
+  'un-seul-point': {
+    en: ['One dot only: what is new', 'Unread is in bold; the menu counts what is new.'],
+    es: ['Un solo punto: lo nuevo', 'No leído va en negrita; el menú cuenta lo nuevo.'],
+    it: ['Un solo punto: le novità', 'Non letto è in grassetto; il menu conta le novità.'],
+    de: ['Nur ein Punkt: das Neue', 'Ungelesen steht fett; das Menü zählt das Neue.'],
   },
   'captes-en-surbrillance': {
     en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],

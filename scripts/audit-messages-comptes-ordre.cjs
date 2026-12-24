@@ -38,9 +38,9 @@ async function verifier(M, fils) {
   // B : FilsTous rend la règle
   const src = fils.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
   dit(/import\s*\{\s*ordreGroupesMessages\s*\}\s*from\s*'\.\.\/messages\/ordreMessages\.js'/.test(fils) && /return\s+ordreGroupesMessages\(/.test(src), 'B1 la liste (FilsTous) rend ordreGroupesMessages', '');
-  // C : UN signal par rangée (21 déc., avec nouveautes-21dec) : non lu ⇒ la diode « non lu » seule, la diode « Nouveau » se tait
+  // C : UN signal par rangée (22 déc., nouveau-fin — remplace la règle du 21 déc.) : le seul point est « Nouveau » ; non lu = le gras
   const css = fs.readFileSync(path.join(RACINE, 'src/messages/messages-21dec.css'), 'utf8');
-  dit(/<MarqueNouveau genre="messages"[^>]*className=\{f\.nonLu === true \? 'vrm-nouveau-sans-diode'/.test(src) && /\.vrm-nouveau-sans-diode \.vrm-nouveau-diode \{ display: none; \}/.test(css), 'C1 un seul signal par rangée : la diode « Nouveau » se tait sur une conversation non lue', '');
+  dit(/<MarqueNouveau genre="messages" id=\{f\.cle\} t=\{f\.at\}\/>/.test(src) && !/data-fil-nl|vrm-kr-nl/.test(src) && !/vrm-nouveau-sans-diode/.test(css), 'C1 un seul point par rangée : « Nouveau » ; « non lu » n’est plus un point (le gras)', '');
   return res;
 }
 
@@ -66,7 +66,7 @@ async function verifier(M, fils) {
     const r = await verifier(await chargerModule(FICHIER), sans);
     const ok = r.some((x) => !x.ok && /^B1/.test(x.quoi));
     console.log(`${ok ? '✅' : '❌'} mutation « FilsTous sans la règle » ⇒ rouge`); if (!ok) rouges++;
-    const deux = fils.replace("className={f.nonLu === true ? 'vrm-nouveau-sans-diode' : ''}", '');
+    const deux = fils.replace('<MarqueNouveau genre="messages" id={f.cle} t={f.at}/>', '<MarqueNouveau genre="messages" id={f.cle} t={f.at}/><i className="vrm-kr-nl" data-fil-nl=""/>');
     const r2 = await verifier(await chargerModule(FICHIER), deux);
     const ok2 = r2.some((x) => !x.ok && /^C1/.test(x.quoi));
     console.log(`${ok2 ? '✅' : '❌'} mutation « deux points sur une rangée non lue » ⇒ rouge`); if (!ok2) rouges++;

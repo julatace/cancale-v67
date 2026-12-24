@@ -20,6 +20,7 @@ import { Glyphe } from '../icones.jsx';
 import { LogoSite } from '../LogoSite.jsx';
 import { GROUPES_RLC } from '../../retoursLitigesCas.js';
 import '../../styles-litiges.css';
+import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';   // (22 déc., nouveau-fin) un cas capté pas encore vu
 
 const NOMS = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
 const ouvrirLien = (u) => { if (!u) return; try { window.open(u, '_blank', 'noopener'); } catch (_) {} };
@@ -43,7 +44,7 @@ function LigneCas({ c, Photo, onOuvrir }) {
   return (
     <div className="n-rlc-ligne" data-rlc-cas={c.cle} data-rlc-groupe={c.groupe} data-rlc-site={c.site} data-rlc-num={c.num || ''} data-rlc-etape={c.etape}
       data-rlc-prochain={c.prochain} data-rlc-geste={c.geste || ''} data-rlc-limite={c.limite || ''} data-rlc-identite={c.identite || ''}>
-      <Rangee titre={titreCas(c)} sousTitre={sous} sousLignes={1}
+      <Rangee titre={c.identite ? <><MarqueNouveau genre="litiges" id={c.identite} t={c.capteLe}/>{titreCas(c)}</> : titreCas(c)} sousTitre={sous} sousLignes={1}
         vignette={<Vignette src={c.photo || ''} alt="" image={Photo && c.photo ? Photo(c.photo) : null}/>}
         plaque={c.num ? <Plaque numero={c.num}/> : null} pastilleSous={logoCas(c)}
         valeur={tr('rlc.e.' + c.etape)} fin={<Glyphe nom="more" className="n-rlc-plus"/>} onClick={() => onOuvrir(c)} attrs={{ 'data-rlc-rangee': '' }}/>
@@ -75,6 +76,9 @@ export function FicheCas({ c, Photo = null, onStock = null, onRecu = null, onPas
 export default function CasRetours({ res, Photo = null, onStock = null, onRecu = null, onPasAPas = null }) {
   const [anciens, setAnciens] = React.useState(false);
   const [ouvert, setOuvert] = React.useState(null);
+  // (22 déc., nouveau-fin) « Nouveau » : chaque cas À SON IDENTITÉ (transaction Vinted, retour eBay ; sans identité ⇒ rien) et à l'heure
+  // où il est apparu dans une donnée lue (`capteLe`, src/retoursLitigesCas.js) ; le nombre va au menu (Ventes, d'où l'écran s'ouvre).
+  useNouveautes('litiges', res && res.etat === 'lu' ? GROUPES_RLC.flatMap((g) => res.groupes[g] || []).filter((c) => c.identite).map((c) => ({ id: c.identite, t: c.capteLe })) : null);
   if (!res || res.etat === 'encours') return <div className="n-rlc" data-rlc="lecture" aria-busy="true"><p className="n-rlc-note" role="status">{tr('rlc.lecture')}</p></div>;
   if (res.etat === 'passu') return <div className="n-rlc" data-rlc="passu"><Vide phrase={tr('rlc.passu')}/></div>;
   const G = res.groupes;

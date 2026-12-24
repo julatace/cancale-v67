@@ -60,7 +60,7 @@ import { useTelephoneV4, chargerCssConversationV4 } from '../messages/v4Messages
 import '../natif/v4-messages.css';   // (10 déc., budget de vitesse) la liste v4 arrive AVEC cet écran (chargé à la demande), plus au démarrage
 import { MiniatureArticle } from '../messages/MiniatureArticle.jsx';   // (18 déc., rangée façon Kops) l'article en vignette, à droite
 import { ordreGroupesMessages } from '../messages/ordreMessages.js';
-import '../messages/messages-21dec.css';   // (21 déc.) un seul signal par rangée (non lu ⇒ la diode « Nouveau » se tait)   // (21 déc.) l'onglet d'abord, toujours
+import '../messages/messages-21dec.css';   // (22 déc.) un seul point par rangée : « Nouveau » ; non lu = le gras   // (21 déc.) l'onglet d'abord, toujours
 import { QuandRelatif } from '../messages/QuandRelatif.jsx';         // « il y a 6 min »
 import '../messages/rangee-kops.css';   // (18 déc.) le dessin de la rangée, arrivé avec l'écran
 import '../messages/messages-clair.css';   // (23 déc., messages-design) la liste plus claire — chargée APRÈS la rangée façon Kops
@@ -754,12 +754,12 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                             </span>
                             <span className="vrm-kr-mid">
                               <span className="vrm-kr-1">
-                                <MarqueNouveau genre="messages" id={f.cle} t={f.at} className={f.nonLu === true ? 'vrm-nouveau-sans-diode' : ''}/><b className={'vrm-kr-nom' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} data-plein={nomF}>{nomF}</b>
+                                <MarqueNouveau genre="messages" id={f.cle} t={f.at}/><b className={'vrm-kr-nom' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} data-plein={nomF}>{nomF}</b>
                                 {g.nom || NOM_SITE[g.plateforme] ? <span className="vrm-kr-compte" data-fil-compte={g.compte != null ? String(g.compte).replace(/^lbc-account:/, '') : g.plateforme} data-plein={g.nom || NOM_SITE[g.plateforme]}>
                                   {f.plateformes.length > 1 ? <Marques plateformes={f.plateformes}/> : <LogoSite site={g.plateforme || f.plateformes[0]} taille={13}/>}
                                   <span className={g.plateforme === 'vinted' ? 'vrm-sensible' : undefined} data-stream-type={g.plateforme === 'vinted' ? 'compte' : undefined}>{g.nom || NOM_SITE[g.plateforme]}</span>
                                 </span> : null}
-                                <span className="vrm-kr-quand">{f.at ? <QuandRelatif at={f.at}/> : null}{f.nonLu === true ? <i className="vrm-kr-nl" data-fil-nl="" aria-label={tr('messages.nonLu')}/> : null}</span>
+                                <span className="vrm-kr-quand">{f.at ? <QuandRelatif at={f.at}/> : null}{f.nonLu === true ? <span className="vrm-sr-seul" data-fil-nonlu-dit=""> · {tr('messages.nonLu')}</span> : null}{/* (22 déc., nouveau-fin) « non lu » = le GRAS, plus un point : le seul point de l'app veut dire « Nouveau » (src/vu/nouveaute.js) */}</span>
                               </span>
                               <span className="vrm-kr-2">
                                 <span className="vrm-kr-apercu" data-fil-apercu={d && d.apercu ? 'lu' : 'pas-lu'} data-plein={d && d.apercu ? d.apercu : undefined}>{d && d.apercu ? <>{d.deMoi === true ? <span className="vrm-kr-toi">{tr('messages.toi')} </span> : null}{d.apercu}</> : offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })

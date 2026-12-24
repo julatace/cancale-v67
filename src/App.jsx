@@ -1202,6 +1202,7 @@ const MarketingEbay = aLaDemande(() => import('./ebay/MarketingEbay.jsx'));
 import { PasLuUneFois } from './ebay/PasLuUneFois.jsx';   // (19 déc., audit design §7) eBay → Promotion : « pas lu » dit UNE fois en tête   // (9 déc., lot ebay-marketing) eBay → Promotion : réglage, « rentable ? »
 const EtiquettesEbay = aLaDemande(() => import('./ebay/EtiquettesEbay.jsx'));   // (22 déc. soir, lot ebay-fini) Paramètres → eBay → Étiquettes
 const ReglagesVenteEbay = aLaDemande(() => import('./ebay/ReglagesVenteEbay.jsx'));   // (9 déc., lot ebay-reglages-vente) Réglages → eBay → « Réglages de vente »   // (4 déc., lot ebay-temps-reel) Réglages → eBay → « eBay en direct »
+const EbayComplet = aLaDemande(() => import('./ebay/EbayComplet.jsx'));   // (22 déc., lot ebay-complet) eBay → Stock et outils
 const PubEbay = aLaDemande(() => import('./ebay/PubEbay.jsx'));   // (9 déc., lot ebay-instantane) eBay → Promotion → « La pub rapporte-t-elle ? »
 // Le prix d'achat d'une annonce eBay sponsorisée : par IDENTITÉ (SKU VRM-{n°}, lien posé, N° donné par VRM — numEbayLu), puis le
 // prix d'achat de CE N° (achatDuNumeroLu) ; aucun N° sûr ⇒ null (« — », jamais deviné).
@@ -17590,7 +17591,7 @@ function MicDictee({ onText, onDirect, onErreur, titre = 'Dicter', nu = false, c
 function LigneConv({ actif, onClick, attrs, style, ariaLabel, photo, nom, sensible = false, compte, quand, couleurHeure, titre, num, etat, extrait, couleurExtrait, toi = false, apres = null, point = null, attrsExtrait, nouveau = null }) {   // (21 déc.) `nouveau` : { genre, id, t } ⇒ « Nouveau » (src/vu/Nouveaute.jsx)
   const morceaux = [titre || null, num ? `N°${num}` : null].filter(Boolean);
   return (
-    <button className={actif ? 'vrm-inbox-row is-current' : 'vrm-inbox-row'} type="button" {...(attrs || {})} aria-label={ariaLabel} onClick={onClick} style={style}>
+    <button className={'vrm-inbox-row' + (actif ? ' is-current' : '') + (point ? ' is-nonlu' : '')} type="button" {...(attrs || {})} data-nonlu={point ? '1' : undefined} aria-label={ariaLabel} onClick={onClick} style={style}>
       <span className="vrm-msg-av" style={{background:C.card2||C.bg}}>
         {photo ? <PhotoVinted src={photo} alt="" loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',borderRadius:12}}/> : <span className={sensible ? 'vrm-msg-ini vrm-sensible' : 'vrm-msg-ini'} data-stream-type="acheteur" style={{color:C.muted}}>{String(nom || '').trim().charAt(0).toUpperCase() || '·'}</span>}
       </span>
@@ -17618,7 +17619,8 @@ function LigneConv({ actif, onClick, attrs, style, ariaLabel, photo, nom, sensib
         <span className="vrm-msg-l2">
           <span className="vrm-msg-extrait" {...(attrsExtrait || {})} style={{color:couleurExtrait||C.muted}}>{toi?<span className="vrm-msg-toi" style={{color:C.muted}}>{tr('messages.toi')} </span>:null}{extrait||''}</span>
           {apres}
-          {point && <span className="vrm-msg-dot" aria-label={tr('messages.nonLu')} style={{background:point}}/>}
+          {/* (22 déc., nouveau-fin) « non lu » (`point`) = le nom et l'aperçu en GRAS, plus un point : le seul point de l'app est « Nouveau » (src/vu/nouveaute.js). */}
+          {point ? <span className="vrm-sr-seul" data-conv-nonlu-dit=""> · {tr('messages.nonLu')}</span> : null}
         </span>
       </span>
     </button>
@@ -38316,6 +38318,8 @@ function AppCoeur() {
           {/* (28 nov., lot ebay-crm) Le CRM eBay : acheteurs, automatismes, réponses, exclus, avis et litiges (src/crm/ClientsEbay.jsx). */}
           {sec==='clients'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{ const c=(comptesEbay||[]).find((x)=>x.ref===ref); return <ClientsEbay key={'crm-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>; }}</EbayActionCompte></div>}
           {sec==='auto'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><AutomatismesEbay key={'ea-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save}/>}</EbayActionCompte></div>}
+          {/* (22 déc., lot ebay-complet) eBay → Stock et outils : rupture estimée, masse par CSV, niveau, plafond de pub, seconde chance, colis, boutique. */}
+          {sec==='outils'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayComplet key={'ecomp-'+ref} appel={appelEbay} corpsCompte={()=>corpsCompteEbay(ref)} confirmer={askConfirm}/>}</EbayActionCompte></div>}
           {sec==='promo'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><PasLuUneFois key={'plu-'+ref}><MarketingEbay key={'mk-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save} onReconnecter={allerComptesEbay}/><div style={{margin:'0 -16px 8px'}}><PubEbay key={'pub-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} achatDe={achatPubEbay}/></div><EbayPromotion key={'pr-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/><EbayRemises key={'rm-'+ref} compte={ref}/><EbayOuf key={'ouf-'+ref} compte={ref}/></PasLuUneFois>}</EbayActionCompte></div>}
           {/* (20 nov., « même squelette ») Achats · eBay : les achats gagnés sous « En route » (la disposition de Vinted) ; les
               recherches et alertes eBay vivent dans « Plus › eBay » (`vrm:ebay-recherches`). */}

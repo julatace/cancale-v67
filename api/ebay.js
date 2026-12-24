@@ -34,7 +34,8 @@ import {resumeMessagesEbay,retirerMessageRepondu} from './_lib/ebay-messages-non
 import crypto from 'crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { gardePrixRegle, gardePhrase } from './_lib/garde-prix-regle.js';
-import {creerGestionEbay,lireXmlEbay} from './_lib/ebay-gestion.js';
+import {creerGestionEbay,lireXmlEbay,lignesRestantAExpedier} from './_lib/ebay-gestion.js';
+import { creerEbayComplet, GESTES_COMPLET } from './_lib/ebay-complet.js';   // (22 déc., lot ebay-complet) masse, seconde chance, colis multiples, conseils, boutique, catalogue, vitesse, budget pub
 import {creerApresVenteEbay,annulerCommandeRangee} from './_lib/ebay-apres-vente.js';
 import { vendeurExige, baseCloisonnee } from './_lib/session.js';
 import { corsExtension } from './_lib/cors-extension.js';   // (23 déc.) Orion : préalable des appels de l'extension
@@ -58,6 +59,7 @@ import { creerRemisesEbay } from './_lib/ebay-remises.js';
 import { creerGererEbay, fermerSommesArgent, CHEMIN_ETIQUETTES, COMMERCIALES_GERER, ACTIONS_GERER_COMPTA, CREENT_ANNONCE_GERER } from './_lib/ebay-gerer.js';   // (23 déc., lot ebay-gestion) les actions `gerer*`
 import { creerAutomatismesEbay, clientEbay, lectureVendeur, numDeAnnonce, refDe as refCompteAuto } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 import { creerVacancesEbay } from './_lib/ebay-vacances.js';   // (9 déc., lot mode-vacances) le délai d'envoi allongé pendant l'absence, puis remis
+import { creerReglagesCompte } from './_lib/ebay-compte-reglages.js';   // (22 déc., ebay-poli) tous les paramètres du compte, et rejoindre un programme
 import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';
 import { creerActivations } from './_lib/ebay-activer.js';   // (24 déc., ebay-p0) règles de vente et « en rupture de stock », sur SON clic   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international
 import { creerFaqEbay } from './_lib/ebay-faq.js';   // (23 déc., lot idees-dix) « Questions fréquentes » ajoutées à la description, sur SON toucher
@@ -2481,6 +2483,7 @@ const gestionEbay=creerGestionEbay({fetcher:fetchEbay,accessToken:jetonDe,ebayJs
 // d'annonce (`terminerAnnonce` + sortie des règles d'offre).
 // (22 déc., ebay-poli — Julien : « elle peut acheter, mais si le vendeur a renseigné qu'il voulait l'acheter ») L'étiquette achetée
 // chez eBay (API Logistics, son compte eBay débité), éteinte par défaut, sur SON toucher, prix vu = prix acheté, jamais deux fois.
+const reglagesCompte = creerReglagesCompte({ accessToken: (ctx) => accessToken(ctx.owner, (ctx.compte && ctx.compte.suffixe) || ''), fetcher: fetchEbay, marche: () => marcheCourant() });
 const achatEtiquette = creerAchatEtiquette({ lireDonnee, modifierDonnee, storeData, accessToken, fetcher: fetchEbay, marche: () => marcheCourant(),
   lireCommande: async (ctx, orderId, token) => { try { const r = await fetchEbay(`${EBAY_API}/sell/fulfillment/v1/order/${encodeURIComponent(orderId)}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'X-EBAY-C-MARKETPLACE-ID': marcheCourant().marketplace } }); if (!r.ok) return null; return await r.json(); } catch (_) { return null; } } });
 const automatismesEbay=creerAutomatismesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,lireComptes,comptesActifs,lireProjection,fetcher:fetchEbay,marche:()=>marcheCourant(),
@@ -2563,7 +2566,7 @@ const impayesFraisEbay=creerImpayesFraisEbay({fetcher:fetchEbay,accessToken:jeto
 const pubEbay=creerPubEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),titre:String(x.title||''),sku:String(x.sku||'')})).filter(x=>x.itemId):[];}});
 // dans `ebay_versements{suffixe}` (dates et montants seulement, par n° de commande).
-const marketingEbay=creerMarketingEbay({fetcher:fetchEbay,lireDonnee,modifierDonnee,lireReglageVendeur,lireProjetee:(id,owner,sel)=>lireProjeteeEbay(id,owner,sel),accessToken:jetonDe,apresVente:apresVenteEbay,
+const marketingEbay=creerMarketingEbay({refusBudget:(ctx)=>ebayComplet.refusBudget(ctx),fetcher:fetchEbay,lireDonnee,modifierDonnee,lireReglageVendeur,lireProjetee:(id,owner,sel)=>lireProjeteeEbay(id,owner,sel),accessToken:jetonDe,apresVente:apresVenteEbay,
   marketplace:()=>marcheCourant().marketplace,devise:()=>'EUR',signe:()=>cleSignature()});   // l'argent reste en euros (§3 International) : autre devise écartée et dite
 const tableauEbay=creerTableauEbay({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,lireXml:lireXmlEbay,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   ranger:(ctx,fn)=>modifierDonnee(ligneDe('ebay_versements',ctx),ctx.owner,fn),
@@ -2616,6 +2619,15 @@ const gererEbay = creerGererEbay({ jeton: jetonDe, trading: tradingCall, fetcher
 });
 // Le passage des automatismes du CRM, borné (il ne retarde jamais la relecture de plus de 15 s).
 async function passerCrmBorne(ctx){let t;try{return await Promise.race([crmEbay.passer(ctx),new Promise(ok=>{t=setTimeout(()=>ok({fait:false,raison:'delai'}),15000);})]);}catch(_){return {fait:false,raison:'erreur'};}finally{clearTimeout(t);}}
+
+// (22 déc., lot ebay-complet) api/_lib/ebay-complet.js — ce qui manquait encore (tableau : docs/passation/2026-12-22-ebay-complet.md).
+const ebayComplet=creerEbayComplet({fetcher:fetchEbay,accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,lireDonnee,modifierDonnee,ligneDe,
+  lirePlanchers:planchersEnLigne,lireCommandes:lireCommandesCrm,fraisMois:(b,ctx)=>impayesFraisEbay.fraisVentes(b,ctx),
+  lireRestant:async(orderId,token)=>{const id=encodeURIComponent(orderId);const [o,f]=await Promise.all([ebayJson(`${EBAY_API}/sell/fulfillment/v1/order/${id}`,token),ebayJson(`${EBAY_API}/sell/fulfillment/v1/order/${id}/shipping_fulfillment`,token)]);
+    if(!o.ok||!f.ok||!f.data||!o.data)return undefined;
+    // comme `expedier` : une commande pas payée ou annulée ne s'expédie pas.
+    if(o.data.orderPaymentStatus!=='PAID'||(o.data.cancelStatus?.cancelState&&!['NONE_REQUESTED','CANCEL_REJECTED'].includes(o.data.cancelStatus.cancelState)))return {refus:'paiement'};
+    return lignesRestantAExpedier(o.data,f.data.fulfillments||[])||undefined;}});
 
 const rechercheEbay = creerRechercheEbay({ jetonApplication, oublierJetonApplication, modifierDonnee });
 // (11 nov., lot alertes-ebay) La liste « Nouvelles annonces pour tes recherches » : lecture projetée, « écarter ».
@@ -3118,6 +3130,8 @@ async function handleApp(req, res) {
       codecreer: (ctx) => ebayPlus.codeCreer(b, ctx),
       codearreter: (ctx) => ebayPlus.codeArreter(b, ctx),
       // (9 déc., lot ebay-reglages-vente) Réglages → eBay → « Réglages de vente » (api/_lib/ebay-reglages-vente.js).
+      programmeslire: (ctx) => reglagesCompte.lire(b, ctx),
+      programmerejoindre: (ctx) => reglagesCompte.rejoindre(b, ctx),
       ventelire: (ctx) => reglagesVente.lire(b, ctx),
       venteexigences: (ctx) => reglagesVente.exigences(b, ctx),
       venteretour: (ctx) => reglagesVente.politiqueRetour(b, ctx),
@@ -3134,6 +3148,7 @@ async function handleApp(req, res) {
       ...Object.fromEntries(Object.entries(gererEbay.actions).map(([k, f]) => [k, (ctx) => f(b, ctx)])),
       gereravis: (ctx) => crmEbay.avis(b, ctx),
       gererrepondreavis: (ctx) => crmEbay.repondreAvis(b, ctx),
+      ...ebayComplet.actions(b),
     };
     if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) { res.status(400).json({ ok: false, error: 'action inconnue' }); return; }
     const rc = await resoudreCompte(b.compte, owner);
@@ -3152,7 +3167,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['etiquetteretour','etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','crmaccepter','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','impayesregler','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','retourrevendre',...COMMERCIALES_GERER,'gererrepondreavis','annulervendeur','expeditionmodifier','expeditioncreer']);
+    const commerciales=new Set([...GESTES_COMPLET,'programmerejoindre','etiquetteretour','etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','crmaccepter','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','impayesregler','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','retourrevendre',...COMMERCIALES_GERER,'gererrepondreavis','annulervendeur','expeditionmodifier','expeditioncreer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la

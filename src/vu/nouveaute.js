@@ -42,6 +42,13 @@ export const ECRAN_DU_GENRE = Object.freeze({
 // garde l'identifiant « paires » (App.jsx `ONGLET_PAIRES`) — sa diode restait muette (aucun genre n'y menait).
 export const ALIAS_ECRAN = Object.freeze({ paires: 'annonces', retraits: 'achats', colis: 'ventes' });
 
+// ── UN SEUL POINT DANS TOUTE L'APP (22 déc., nouveau-fin) ────────────────────
+// Le petit point (diode 6 px, accent) veut dire UNE chose : « Nouveau » — capté, pas encore vu dans VRM. « Non lu » (l'état que
+// Vinted, Leboncoin, Vestiaire ou la boîte donnent à une conversation / un e-mail) n'est PLUS un point : c'est le texte en GRAS
+// (nom, aperçu, sujet), dit au lecteur d'écran. Une rangée ne porte jamais deux points.
+export const SENS_DU_POINT = 'nouveau';
+
+
 // ── Le temps de capture d'une donnée ─────────────────────────────────────────
 // Un nombre (secondes ou millisecondes) ou une date lisible ⇒ ms ; sinon `null` (« pas su »).
 export function versMs(x, maintenant = Date.now()) {

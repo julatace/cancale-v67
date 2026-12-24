@@ -669,3 +669,17 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
 /* (23 déc., train 7) « Frais eBay par vente » : le sélecteur de mois (44 px au doigt) est rangé DANS l'en-tête, centré sur le
    titre. La marge négative de `.n-groupe-action`, prévue pour un lien texte, le faisait mordre sur la carte du dessous à 390 px. */
 @layer vrm-v3 { html:root:root:root:root:root:root body .eif-frais .n-groupe-tete { align-items: center !important; } html:root:root:root:root:root:root body .eif-frais .n-groupe-action { margin: 0 !important; } }
+
+/* (22 déc., lot ebay-complet) eBay → Stock et outils (src/ebay/EbayComplet.jsx) : les jetons --n-* seulement. */
+.ecomp { display: grid; gap: 24px; }
+.ecomp-seg { padding: 8px 16px; }
+.ecomp-csv { display: grid; gap: 6px; padding: 12px 16px; }
+.ecomp-csv-lib { font-size: 13px; color: var(--n-gris); }
+.ecomp-csv textarea { width: 100%; box-sizing: border-box; min-height: 104px; resize: vertical; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--n-texte); background: var(--n-fond); border: 1px solid var(--n-bord-controle); border-radius: 8px; padding: 10px; }
+.ecomp-csv textarea:focus-visible { outline: 2px solid var(--n-plein); outline-offset: 1px; }
+.ecomp-fichier { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; font-size: 14px; color: var(--n-gris); }
+.ecomp-fichier { cursor: pointer; position: relative; color: var(--n-texte); }
+.ecomp-fichier input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.ecomp-fichier:focus-within { outline: 2px solid var(--n-plein); outline-offset: -2px; border-radius: 8px; }
+.ecomp-colis { border-top: 1px solid var(--n-bord-controle); }

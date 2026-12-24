@@ -22,8 +22,10 @@
 import { cleNum } from './numerotation.js';
 
 export const VARIANTES_MIN = 2;
-export const VARIANTES_MAX = 60;        // eBay en permet 250 ; une annonce de VRM en garde 60 (lisible à l'écran)
-export const QUANTITE_MAX = 999;
+export const VARIANTES_MAX = 250;       // (22 déc., lot ebay-complet) la limite d'eBay (250 variantes par annonce), plus celle de VRM
+// (22 déc., Julien : « 50 000 c'était un exemple ») AUCUN plafond de quantité chez VRM : seule la limite d'eBay compte (SES
+// limites de vente, action `limites`, et le refus d'eBay rendu tel quel). null = pas de plafond VRM.
+export const QUANTITE_MAX = null;
 const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const dexml = (s) => String(s == null ? '' : s).replace(/<!\[CDATA\[|\]\]>/g, '')
@@ -147,13 +149,13 @@ export function decisionQuantite({ lue, cleVente, dejaComptee } = {}) {
 }
 
 // ── LA QUANTITÉ D'UNE PUBLICATION ─────────────────────────────────────────────
-// Un entier de 1 à 999 ; `stock` : le compte qu'IL a posé sur ce N° (null = aucun posé).
+// Un entier ≥ 1 (aucun plafond VRM) ; `stock` : le compte qu'IL a posé sur ce N° (null = aucun posé).
 // Rend { ok:true, quantite } ou { ok:false, raison: 'quantite' | 'plus-que-stock' }.
 export function quantitePublication(q, stock = null) {
   const s = String(q == null ? '1' : q).trim();
-  if (!/^\d{1,3}$/.test(s)) return { ok: false, raison: 'quantite' };
+  if (!/^\d{1,15}$/.test(s)) return { ok: false, raison: 'quantite' };
   const n = Number(s);
-  if (n < 1 || n > QUANTITE_MAX) return { ok: false, raison: 'quantite' };
+  if (!Number.isSafeInteger(n) || n < 1 || (QUANTITE_MAX != null && n > QUANTITE_MAX)) return { ok: false, raison: 'quantite' };
   if (stock != null && Number.isInteger(Number(stock)) && n > Number(stock)) return { ok: false, raison: 'plus-que-stock' };
   return { ok: true, quantite: n };
 }

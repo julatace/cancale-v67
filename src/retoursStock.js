@@ -148,7 +148,7 @@ export function retoursEnCours({ ventes, etats, txnItem, numeros, numeroVente, r
     // La date du retour : celle que Vinted a posée sur la transaction de retour (lue), sinon rien.
     const su = etTx && etTx.su && isFinite(Date.parse(etTx.su)) ? String(etTx.su) : null;
     const ligne = { cle, plateforme: 'vinted', tx, itemId, num, vente: o, compte: o._acc || '', titre: String(o.title || ''),
-      ...et, recu: !!R[cle], recuLe: R[cle] || null, retourLe: su };
+      ...et, recu: !!R[cle], recuLe: R[cle] || null, retourLe: su, captureLe: su };   // (22 déc.) `captureLe` : la date du retour LUE — « Nouveau »
     if (typeof suiviDe === 'function') {
       let sv = null; try { sv = suiviDe(ligne); } catch (_) { sv = null; }
       if (sv) {
@@ -187,6 +187,7 @@ export function retoursEnCours({ ventes, etats, txnItem, numeros, numeroVente, r
       num: x.num ? String(x.num) : null, compte: x.compte || '', titre: String(r.titre || ''), ...et, recu: !!R[cle], recuLe: R[cle] || null, ancien: false };
     // (22 nov., ext. 5.435, choix 2b) eBay : le colis retour s'il est donné (`suiviRetour`) — la MÊME règle (`suiviDe`), n° explicite.
     ligne.retourEbay = { suiviRetour: String(r.suiviRetour || ''), transporteurRetour: String(r.transporteurRetour || ''), statut: String(r.statut || r.etat || ''), date: r.date || null };
+    ligne.captureLe = r.date && Number.isFinite(Date.parse(String(r.date))) ? String(r.date) : null;   // (22 déc.) la date du retour eBay LUE — « Nouveau »
     if (typeof suiviDe === 'function' && ligne.retourEbay.suiviRetour) {
       let sv = null; try { sv = suiviDe(ligne); } catch (_) { sv = null; }
       if (sv) { ligne.suiviRetour = sv; if (sv.arrive && (sv.arriveSource === 'transporteur' || sv.arriveSource === 'email') && !ligne.recu) { ligne.recu = true; ligne.recuLe = sv.arriveAt || null; ligne.recuPreuve = sv.arriveSource; } }

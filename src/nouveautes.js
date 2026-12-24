@@ -114,6 +114,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'fiche-pouce', date: '2026-12-22', titre: 'La fiche se pilote au pouce', phrase: 'Le geste du moment et « ⋯ » en bas.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fd-pouce]' },
   // (22 déc., accueil-iphone) VRM sur l'écran d'accueil de l'iPhone : trois étapes, aussi depuis Chrome sur iPhone.
   { id: 'installer-trois-etapes', date: '2026-12-22', titre: 'VRM sur l’écran d’accueil en 3 étapes', phrase: 'Safari, Partager, Sur l’écran d’accueil.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (24 déc., repris de plateformes-visuel-22dec, E1) eBay : les observateurs (WatchCount) ne sont plus montrés comme des vues.
+  { id: 'ebay-observateurs-pas-vues', date: '2026-12-24', titre: 'eBay : observateurs, jamais comptés en vues', phrase: 'eBay ne donne pas les vues dans sa liste.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
@@ -240,12 +242,16 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'republier-30-jour', date: '2026-12-23', titre: '30 republications par jour, jusqu’à 50', phrase: 'Réglable dans les Paramètres de l’extension.', tab: 'republier', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., navigation « comme Boursorama ») Julien : « un onglet Ma journée, Vinted, eBay, Stock, Argent […] remplacé par les onglets ».
   { id: 'navigation-sites', date: '2026-12-23', titre: 'Un espace par site, sa barre', phrase: 'Touche Vinted ou eBay : leurs onglets, ‹ pour revenir.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (22 déc., nouveau-fin) un seul point dans l'app : « Nouveau » ; non lu = gras ; achats, litiges, bordereaux branchés ; le menu compte.
+  { id: 'un-seul-point', date: '2026-12-22', titre: 'Un seul point : ce qui est nouveau', phrase: 'Non lu s’écrit en gras ; le menu compte le nouveau.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc. soir, ebay-fini) Julien : « tous les articles de ce compte-là, tu les mets sur eBay, et pas les autres ».
   // (22 déc. soir, ebay-fini) L'écran des étiquettes eBay : réglage éteint, adresse de départ, colis, « Acheter et imprimer ».
   { id: 'ebay-etiquettes', date: '2026-12-22', titre: 'eBay : tes étiquettes depuis VRM', phrase: 'À allumer toi-même, payées sur ton compte eBay.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-comptes-sources', date: '2026-12-22', titre: 'Choisis les comptes qui vont sur eBay', phrase: 'Un interrupteur par compte Vinted, tout éteint au départ.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (22 déc., ebay-stats) Julien : « des statistiques de ouf sur eBay », « pareil, mais en mieux ». src/ebay/stats/StatsEbay.jsx
   { id: 'ebay-stats', date: '2026-12-22', titre: 'eBay : toutes tes statistiques', phrase: 'Trafic, ventes, vrai bénéfice, pub, Vinted comparé.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (22 déc., ebay-complet) Julien a validé la liste : gros volumes, seconde chance, colis multiples, plafond de pub, niveau vendeur.
+  { id: 'ebay-stock-outils', date: '2026-12-22', titre: 'eBay : stock, masse, seconde chance', phrase: 'Rupture estimée, modifier par CSV, plafond de pub.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebay-complet]' },
   // (22 déc., ebay-plus-22dec) Julien : « c'est un choix du vendeur » — même prix, même net, + X %, ou à chaque fois.
   { id: 'ebay-prix-choix', date: '2026-12-22', titre: 'eBay : choisis ton prix', phrase: 'Même prix, même net que Vinted, ou + X %.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (22 déc., ebay-plus-22dec) Retours eBay : la date limite dite, l'étiquette de retour donnée depuis VRM.
