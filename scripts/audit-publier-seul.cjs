@@ -30,7 +30,7 @@ const MUTATIONS = {
   'plancher-sans-mini': ['src/publier/prixDepart.js', '  const pm = num(prixMini); if (pm != null && pm > 0) return Math.round(pm * 100) / 100;', ''],
   'doute-tranche': ['src/publier/publierSeul.js', "  if (doute) return { geste: 'brouillon',", "  if (false) return { geste: 'brouillon',"],
   'journal-moteur': ['src/publier/publierSeul.js', "export const PROVENANCES = Object.freeze(['lu', 'saisi', 'regles', 'ventes', 'marge']);", "export const PROVENANCES = Object.freeze(['lu', 'saisi', 'regles', 'ventes', 'marge', 'chrome', 'en-ligne']);"],
-  'creer-sans-decision': ['src/enAttente/EnAttente.jsx', "          if (d.geste === 'publier') { refPrixSeul.current = d.raison === 'prix-seul'; allerA('ou'); setSeulGo(true); }", "          { refPrixSeul.current = d.raison === 'prix-seul'; allerA('ou'); setSeulGo(true); }"],
+  'creer-sans-decision': ['src/enAttente/EnAttente.jsx', "          if (d.geste === 'publier') { refPrixSeul.current = d.raison === 'prix-seul' || (d.raison === 'oui' && refPrixSeul.current === true); allerA('ou'); setSeulGo(true); }", "          { refPrixSeul.current = d.raison === 'prix-seul' || (d.raison === 'oui' && refPrixSeul.current === true); allerA('ou'); setSeulGo(true); }"],
 };
 
 let MUT = null;
@@ -105,7 +105,7 @@ async function passe(mutation) {
   // S6 le branchement (lecture du code, commentaires retirés)
   const net = (p) => lire(p).replace(/\/\/[^\n]*/g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
   const EA = net('src/enAttente/EnAttente.jsx'), FP = net('src/publier/FinPublication.jsx'), RG = net('src/publier/ReglagesPublier.jsx');
-  dit(/decisionPublierSeul\(\{ offre: publierSeulDansOffre\(/.test(EA) && /if \(d\.geste === 'publier'\) \{ refPrixSeul\.current = d\.raison === 'prix-seul'; allerA\('ou'\); setSeulGo\(true\); \}/.test(EA) && /if \(d\.geste === 'prix'\) allerA\('prix'\);/.test(EA)
+  dit(/decisionPublierSeul\(\{ offre: publierSeulDansOffre\(/.test(EA) && /if \(d\.geste === 'publier'\) \{ refPrixSeul\.current = d\.raison === 'prix-seul' \|\| \(d\.raison === 'oui' && refPrixSeul\.current === true\); allerA\('ou'\); setSeulGo\(true\); \}/.test(EA) && /if \(d\.geste === 'prix'\) allerA\('prix'\);/.test(EA)
     && /if \(!seulGo \|\| etape !== 'ou' \|\| phase !== 'photos'\) return; setSeulGo\(false\); reserver\(\);/.test(EA), 'S6 « Créer » lancé par VRM seulement sur « publier », une fois, au rendu suivant');
   dit(/auto=\{!!\(seul && seul\.geste === 'publier'\)\}/.test(EA) && /if \(job\) \{ refAuto\.current = true; return; \}/.test(FP) && /annulerFileAussi\(M, \['vinted:' \+ cle\(fiche\.numero\)\]\)/.test(FP) && /demandesFile\(/.test(FP),
     'S6 la file EXISTANTE (jamais deux tâches), « Annuler » en un toucher');

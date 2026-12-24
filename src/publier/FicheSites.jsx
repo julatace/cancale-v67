@@ -21,7 +21,7 @@ import { FeuilleArbre, FeuilleValeurs } from './ChoixArbre.jsx';
 import { PropositionCategorie, usePropositionCategorie, AttributsProposes, useAttributsProposes } from './PropositionCategorie.jsx';
 
 export const SITES_FICHE = Object.freeze(['leboncoin', 'vestiaire', 'ebay']);
-const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
+const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 
 // L'arbre d'un site, lu à la demande : undefined (lecture) · null · { jamais } · { illisible } · { arbre, at }.
 export function useArbreSite(site, M, actif) {
@@ -62,13 +62,14 @@ export function phraseEtat(e) {
 
 // Une rangée de site dans la fiche : UNE ligne (le site, son état à droite), qui se touche — le chemin choisi vit dans la feuille du site
 // (un sous-titre « Aucune catégorie choisie » répétait « Il manque : la catégorie » et se coupait à 390 px, 16 déc.).
-function RangeeSite({ site, s, champs, onOuvrir }) {
-  const e = champs === undefined && s && s.categorie ? null : etatSite(s, champs === undefined ? [] : champs);
+const etatDeSite = (s, champs) => (champs === undefined && s && s.categorie ? null : etatSite(s, champs === undefined ? [] : champs));
+function RangeeSite({ site, s, champs, onOuvrir, commun = '' }) {
+  const e = etatDeSite(s, champs);
   return (
     <button type="button" className="atv-ligne atv-ligne-bouton fs-site" onClick={onOuvrir} data-fs-site={site} data-fs-pret={e ? (e.pret ? '1' : '0') : ''}
       data-fs-manque={e && !e.pret ? e.manque.map((m) => m.cle).join(',') : ''}>
       <span className="atv-ligne-txt"><b>{NOMS[site]}</b></span>
-      <span className={'fs-etat' + (e && e.pret ? ' is-pret' : '')} data-fs-etat={site}>{e ? phraseEtat(e) : tr('fs.lecture')}</span>
+      <span className={'fs-etat' + (e && e.pret ? ' is-pret' : '')} data-fs-etat={site}>{e ? (commun && !e.pret && phraseEtat(e) === commun ? tr('fs.aCompleter') : phraseEtat(e)) : tr('fs.lecture')}</span>
       <Glyphe nom="chevron" taille={14}/>
     </button>);
 }
@@ -80,16 +81,19 @@ export function SectionSites({ M, article = null, sites, onSites, vinted, onVint
   const [champsLbc] = useChampsSite('leboncoin', sites && sites.leboncoin && sites.leboncoin.categorie && sites.leboncoin.categorie.id, M);
   const [champsEbay] = useChampsSite('ebay', sites && sites.ebay && sites.ebay.categorie && sites.ebay.categorie.id, M);
   const champsDe = { leboncoin: champsLbc, vestiaire: [], ebay: champsEbay };
+  // (23 déc.) La même phrase sur plusieurs lignes (« Il manque : la catégorie ») est UNE phrase, dans l'en-tête du groupe.
+  const phrases = SITES_FICHE.map((site) => { const e = etatDeSite(sites && sites[site], champsDe[site]); return e && !e.pret ? phraseEtat(e) : ''; });
+  const commun = phrases.filter(Boolean).length >= 2 && phrases.filter((x) => x && x === phrases.find(Boolean)).length >= 2 ? phrases.find(Boolean) : '';
   return (
     <>
-      <h3 className="fs-titre" id="fs-titre">{tr('fs.surChaqueSite')}</h3>
+      <h3 className="fs-titre" id="fs-titre">{tr('fs.surChaqueSite')}{commun ? <span className="fs-titre-commun" data-fs-commun=""> · {commun}</span> : null}</h3>
       <div className="atv-liste fs-sites" role="group" aria-labelledby="fs-titre" data-fs-sites="">
         <button type="button" className="atv-ligne atv-ligne-bouton fs-site" onClick={onVinted} data-fs-site="vinted" data-fs-pret={vinted && vinted.pret ? '1' : '0'} data-fs-manque={vinted && !vinted.pret ? vinted.manque.join(',') : ''}>
           <span className="atv-ligne-txt"><b>Vinted</b></span>
           <span className={'fs-etat' + (vinted && vinted.pret ? ' is-pret' : '')} data-fs-etat="vinted">{vinted ? (vinted.pret ? tr('fs.prete') : vinted.manque.length > 1 ? tr('fs.ilManqueN', { champ: vinted.nom, n: vinted.manque.length - 1 }) : tr('fs.ilManque', { champ: vinted.nom })) : ''}</span>
           <Glyphe nom="chevron" taille={14}/>
         </button>
-        {SITES_FICHE.map((site) => <RangeeSite key={site} site={site} s={sites && sites[site]} champs={champsDe[site]} onOuvrir={() => setOuvert(site)}/>)}
+        {SITES_FICHE.map((site) => <RangeeSite key={site} site={site} s={sites && sites[site]} champs={champsDe[site]} commun={commun} onOuvrir={() => setOuvert(site)}/>)}
       </div>
       {ouvert ? <FeuilleSite M={M} article={article} site={ouvert} s={(sites && sites[ouvert]) || null} onChanger={(p) => onSites(ouvert, p)} onFermer={() => setOuvert('')}/> : null}
     </>);

@@ -486,6 +486,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // éteint par LUI), noté au journal et sur la fiche ; `nePlus` : « Ne plus te demander ? » proposé (une fois, après 12 accords).
   const refPrixOui = React.useRef(null);
   const refPlanSeul = React.useRef(null);
+  const [prixOuvert, setPrixOuvert] = React.useState(false);
   // (23 déc., article-pilote) L'IDENTITÉ du brouillon pour la porte des annonces IA offertes (une génération par article : la reprise,
   // « Refaire ce champ », SA saisie ne recomptent pas) — tirée une fois par article, gardée dans le brouillon.
   const refBid = React.useRef('');
@@ -533,7 +534,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // (23 déc.) Le robot s'arrête (fermeture, nouvel article) : sa file se vide, l'analyse qui l'attendait est libérée.
   const arreterRobot = () => { const R = refRb.current; R.id += 1; R.file = []; R.faits = new Set(); R.touches = new Set(); R.refaire = new Set(); R.ecrits = []; R.pause = false; R.pauseSur = '';
     const f = R.fin; R.fin = null; if (f) f('annule'); refProps.current = {}; setRb(RB0); };
-  const reinit = () => { refBid.current = ''; refPrixOui.current = null; refPrixSeul.current = false; setNePlus(false); setDetour({ on: false, encours: false, rates: 0 }); libererApercus(); arreterRobot(); setReprise(false); refExistant.current = null; setExistant(null); refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
+  const reinit = () => { refBid.current = ''; refPrixOui.current = null; setPrixOuvert(false); refPrixSeul.current = false; setNePlus(false); setDetour({ on: false, encours: false, rates: 0 }); libererApercus(); arreterRobot(); setReprise(false); refExistant.current = null; setExistant(null); refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', modele: '', categorie: '', catalogId: '', taille: '', etat: '', couleur: '', couleur2: '', matiere: '', description: '', prix: '', colis: '', sites: {} }); setEtape('photos'); setMarques({}); refAn.current += 1; setAn(AN0); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
     setPhase('photos'); setEtapes(null); setAttendMarque(false); refCree.current = null; const r = refReponse.current; refReponse.current = null; if (r) r('ferme'); };
   // `vider` : un NOUVEL article — le brouillon rangé est effacé ; `reinit` (la feuille se ferme) le garde.
   const vider = () => { reinit(); if (global) effacerBrouillon(); };
@@ -944,7 +945,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         if (d.geste !== 'rien' && (id == null || id === refAn.current)) {
           refSeul.current = { ...d, ou: o2, prixSource: pd ? pd.source : null };
           setSeul({ ...d }); setOu(o2); if (d.geste === 'brouillon') setTimeout(() => noterSeul('brouillon', '', d.champ), 0);
-          if (d.geste === 'publier') { refPrixSeul.current = d.raison === 'prix-seul'; allerA('ou'); setSeulGo(true); }
+          if (d.geste === 'publier') { refPrixSeul.current = d.raison === 'prix-seul' || (d.raison === 'oui' && refPrixSeul.current === true); allerA('ou'); setSeulGo(true); }
           if (d.geste === 'prix') allerA('prix');
         }
       }
@@ -1260,7 +1261,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const prixVu = String(v.prix || '').trim();
   const validerPrixIci = lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null)).validerPrix;
   const qPrix = etape === 'prix' && prixProp && prixProp.prix != null && !refRb.current.touches.has('prix') && !prixPoseSeulPermis({ validerPrix: validerPrixIci, prix: prixProp, plancher: plancherIci(v) }) && (!prixVu || ouiVautPour(prixProp.prix, prixVu)) && !ouiVautPour(refPrixOui.current, prixVu || prixProp.prix);
-  const changerPrix = () => { const el = refDefile.current && refDefile.current.querySelector('[data-na-saisie="prix"]'); if (el) { try { el.focus(); el.select(); } catch (_) {} } };
+  const changerPrix = () => { setPrixOuvert(true); setTimeout(() => changerPrix0(), 30); };
+  const changerPrix0 = () => { const el = refDefile.current && refDefile.current.querySelector('[data-na-saisie="prix"]'); if (el) { try { el.focus(); el.select(); } catch (_) {} } };
   const detourRangee = total ? <Groupe><Rangee icone={<Glyphe nom="image" taille={20}/>} titre={tr('na.detour.titre')}
     sousTitre={detour.encours ? tr('na.detour.encours') : detour.on && detour.rates ? tr('na.detour.rates', { n: detour.rates }) : tr('na.detour.sous')}
     interrupteur={{ actif: detour.on, onChange: basculerDetour }} attrs={{ 'data-na-detour': detour.on ? 'oui' : 'non', 'data-na-detour-encours': detour.encours ? '1' : '0',
@@ -1321,10 +1323,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         {an.etat === 'fini' ? <Pourquoi attrs={{ 'data-na-pourquoi-ia': motIA }}>{tr(motIA === 'ia' ? 'av.pourquoi' : 'av.pourquoiSans')}</Pourquoi> : null}
       </>) : null}
       {etape === 'prix' && qPrix ? <QuestionPrix prix={prixProp.prix} source={prixProp.source} plancher={prixProp.plancher} onChanger={changerPrix}/> : null}
-      {etape === 'prix' ? <>{qPrix ? null : <PrixPropose p={prixProp} tape={!!String(v.prix || '').trim()} onPrendre={(x) => { poserChamp('prix', String(x)); setMarques((o) => ({ ...o, prix: 'sur' })); }}/>}<ChampsPrix v={v} poser={poserChamp} marques={marques} vu={vu} propose={null}/></> : null}
+      {etape === 'prix' ? <>{qPrix ? null : <PrixPropose p={prixProp} tape={!!String(v.prix || '').trim()} onPrendre={(x) => { poserChamp('prix', String(x)); setMarques((o) => ({ ...o, prix: 'sur' })); }}/>}<ChampsPrix sansPrix={qPrix && !prixOuvert} v={v} poser={poserChamp} marques={marques} vu={vu} propose={null}/></> : null}
       {etape === 'ou' ? (<>
         {nePlus ? <NePlusDemander onRepondre={repondreNePlus}/> : null}
-        {seul && seul.geste === 'brouillon' ? <p className="na-note na-seul" role="status" data-na-seul="brouillon" data-na-seul-champ={seul.champ}>{tr('na.seul.brouillon', { champ: tr('ea.pret.champ.' + (seul.champ === 'defauts' || seul.champ === 'prix' || seul.champ === 'photos' || seul.champ === 'categorie' || seul.champ === 'marque' || seul.champ === 'taille' || seul.champ === 'etat' || seul.champ === 'titre' || seul.champ === 'description' || seul.champ === 'couleurs' || seul.champ === 'colis' ? seul.champ : 'prix')) })}</p> : null}
+        {seul && seul.geste === 'brouillon' ? <p className="na-note na-seul" role="status" data-na-seul="brouillon" data-na-seul-champ={seul.champ}>{tr(seul.raison === 'doute' ? 'na.seul.brouillonDoute' : 'na.seul.brouillon', { champ: tr('ea.pret.champ.' + (seul.champ === 'defauts' || seul.champ === 'prix' || seul.champ === 'photos' || seul.champ === 'categorie' || seul.champ === 'marque' || seul.champ === 'taille' || seul.champ === 'etat' || seul.champ === 'titre' || seul.champ === 'description' || seul.champ === 'couleurs' || seul.champ === 'colis' ? seul.champ : 'prix')) })}</p> : null}
         {auto.vue !== 'pas-a-pas' ? (<>
           <PretAPublier question={auto.question} onModifier={() => { setAuto((o) => ({ ...o, vue: 'pas-a-pas' })); allerA('details'); }}
             onRepondre={repondre1} onEtiquette={() => { allerA('photos'); prendre(); }}
@@ -1336,7 +1338,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           <BoutonDictee onTexte={dicter}/>
         </>) : null}
         <Groupe><Rangee titre={tr('na.langueSite')} sousTitre={tr('na.langueSiteSous')} interrupteur={{ actif: M.load(CLE_LANGUE_SITE, false) === true, onChange: (x) => { M.save(CLE_LANGUE_SITE, !!x); setAuto((o) => ({ ...o })); } }} attrs={{ 'data-na-langue-site': M.load(CLE_LANGUE_SITE, false) === true ? 'oui' : 'non' }}/></Groupe>
-        <ChoixOu M={M} ou={ou} onChange={setOu} actif={ouverte}/>
+        <ChoixOu M={M} ou={ou} onChange={setOu} actif={ouverte} titre={tr('ea.ou.compte')}/>
         <div className="na-carte na-sites" data-na-groupe="sites" data-na-manque={manqueOu.join(',')}>
           <SectionSites M={M} sites={v.sites} onSites={(site, part) => setV((o) => ({ ...o, sites: { ...(o.sites || {}), [site]: part } }))}
             vinted={{ pret: !manqueOu.length, manque: manqueOu, nom: manqueOu.length ? tr('atvp.champ.' + manqueOu[0]) : '' }} onVinted={() => { if (manqueOu.length) allerA(etapeDe(manqueOu[0])); }}/>

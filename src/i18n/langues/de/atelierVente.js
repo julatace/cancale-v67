@@ -443,6 +443,7 @@ export default {
   "fs.libreOk": "Die Seite erlaubt hier freien Text",
   "fs.surChaqueSite": "Auf jeder Seite",
   "fs.prete": "Bereit",
+  "fs.aCompleter": "Zu ergänzen",
   "fs.laCategorie": "die Kategorie",
   "fs.lesChamps": "die Felder",
   "fs.ilManque": "Es fehlt: {champ}",

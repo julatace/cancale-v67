@@ -102,10 +102,11 @@ const ETAT = () => {
   const et = box.querySelector('[data-na-etape]'); const rb = box.querySelector('[data-na-robot-etat]');
   const val = (k) => { const e = box.querySelector(`[data-na-saisie="${k}"]`); return e ? e.value : null; };
   const choisi = (k) => { const e = box.querySelector(`[data-na-choix="${k}"][aria-checked="true"]`); return e ? e.getAttribute('data-na-valeur') : ''; };
+  const fe = f && f.hasAttribute('data-ea-fait') ? f : box.querySelector('[data-ea-fait]');
   const dt = box.querySelector('[data-na-detour]'); const q = box.querySelector('[data-na-question-prix]');
   const R = window.__lireStore ? window.__lireStore('vrm_publier_reglages') : null;
   return {
-    etape: et ? et.getAttribute('data-na-etape') : (box.querySelector('[data-ea-fait]') ? 'fait' : null),
+    etape: et ? et.getAttribute('data-na-etape') : (fe ? 'fait' : null),
     robot: rb ? rb.getAttribute('data-na-robot-etat') : null,
     remplis: [...box.querySelectorAll('[data-na-champ][data-na-rempli]')].map((e) => e.getAttribute('data-na-champ')),
     titre: val('titre'), taille: val('taille') != null ? val('taille') : choisi('taille'), description: val('description'), etat: choisi('etat'), couleur: choisi('couleur'),
@@ -114,7 +115,7 @@ const ETAT = () => {
     galerieDetouree: [...box.querySelectorAll('.na-galerie img')].filter((i) => /^data:image\/jpeg/.test(i.getAttribute('src') || '')).length,
     question: q ? q.getAttribute('data-na-question-prix') : null, oui: vis(box.querySelector('[data-na-prix-oui]')),
     pleins: [...box.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length,
-    nePlus: vis(box.querySelector('[data-na-neplus]')), fait: (box.querySelector('[data-ea-fait]') || { getAttribute: () => null }).getAttribute('data-ea-fait'),
+    nePlus: vis(box.querySelector('[data-na-neplus]')), fait: fe ? fe.getAttribute('data-ea-fait') : null,
     prixPar: vis(box.querySelector('[data-na-prix-par="vrm"]')),
     numeros: window.__lireStore ? (window.__lireStore('vinted_used_numeros') || []).length : 0,
     file: window.__lireStore ? window.__lireStore('vrm_aussi_file') || null : null,
@@ -258,7 +259,8 @@ async function passeAccords(nav, p) {
   const serveur = await servir();
   const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const passes = [{ largeur: 390, hauteur: 844, tactile: true, theme: 'light' }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'dark', ia: true },
-    { largeur: 390, hauteur: 844, tactile: true, theme: 'dark' }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'light', ia: true }];
+    { largeur: 390, hauteur: 844, tactile: true, theme: 'dark' }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'light', ia: true },
+    { largeur: 360, hauteur: 780, tactile: true, theme: 'light' }];
   let echec = 0;
   try {
     if (PROUVE) {

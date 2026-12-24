@@ -262,7 +262,7 @@ export function Proposition({ cle, propose, par, valeur, edite, onEditer, onChan
 }
 
 // ── ÉTAPE 3 : LE PRIX ET L'ENVOI ─────────────────────────────────────────────────────────────────────────────────────
-export function ChampsPrix({ v, poser, marques, vu, propose = null }) {
+export function ChampsPrix({ v, poser, marques, vu, propose = null, sansPrix = false }) {
   const m = (k) => marques[k] || null;
   return (
     <>
@@ -274,8 +274,9 @@ export function ChampsPrix({ v, poser, marques, vu, propose = null }) {
           <p className="na-note">{tr('av.prix.vuSous', { n: propose.n })}</p>
         </div>) : null}
       <div className="na-carte" data-na-groupe="prix">
-        <Ligne cle="prix" libelle={tr('na.champ.prix')} marque={null}>
-          <Saisie cle="prix" valeur={v.prix} onChange={(x) => poser('prix', x)} inputMode="decimal" placeholder="0" suffixe="€"/></Ligne>
+        {/* (23 déc., article-pilote) Pendant « Tu es d’accord avec ce prix ? », le prix n’est écrit qu’une fois : la saisie s’ouvre par « Changer ». */}
+        {sansPrix ? null : <Ligne cle="prix" libelle={tr('na.champ.prix')} marque={null}>
+          <Saisie cle="prix" valeur={v.prix} onChange={(x) => poser('prix', x)} inputMode="decimal" placeholder="0" suffixe="€"/></Ligne>}
         <Ligne cle="colis" libelle={tr('na.champ.colis')} marque={m('colis')} onVu={() => vu('colis')}>
           <Choix cle="colis" valeur={v.colis} options={Object.keys(COLIS_DEPOT)} onChange={(x) => poser('colis', x)} libelleDe={(o) => tr('atvp.colis.' + o)}/></Ligne>
       </div>
