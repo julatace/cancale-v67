@@ -127,6 +127,8 @@ import { passeTransporteursAnciens, passeTransporteursPdf, reqPdf, avecRelus, RE
 import { pannesCapture, lireAppareils, decisionPannes, textePannes, CAT_CAPTURE, ID_MEMO_CAPTURE, SELECT_APPAREILS, PREFIXE_APPAREIL } from './_lib/garde-capture.js';
 // (1er déc.) Le chien de garde de la fraîcheur : un FLUX cassé (ventes, achats… — le 404 du 23 nov.), une fois par incident.
 import { passageFraicheur, LIGNE_FRAICHEUR } from './_lib/garde-fraicheur.js';
+import { passageLecturesPanne, REQ_APPAREILS_PL, MEMO_LECTURES } from './_lib/lectures-panne.js';   // (24 déc.) « Lecture Vinted en panne » au propriétaire
+import { estNuitParis } from './_lib/deco-notif.js';
 import { comptesLbcLies, comptesVcLies } from '../src/comptesLies.js';
 import { compteEcarte } from './_lib/ventes-regle.js';
 // (9 nov., suites serveur) L'offre Solo / Pro du vendeur (la ligne `abonnements` rangée par le
@@ -2208,6 +2210,24 @@ async function sondesStatut(maintenant = Date.now()) {
     }),
   });
 }
+// ── (24 déc.) « LECTURE VINTED EN PANNE » AU PROPRIÉTAIRE (api/_lib/lectures-panne.js) ──
+// À chaque passage `?moment=sondes` (pg_cron `vrm-sondes`, toutes les 10 min) : les pannes de lecture (`pl`) des fiches
+// `ext_appareil_*` de TOUS les vendeurs (projection, toutes les pages), regroupées sur 1 h par clé · code · chemin. 2 vendeurs
+// différents sur la même lecture ⇒ UNE notification au PROPRIÉTAIRE seul (jamais un vendeur : la cassure n'a pas de geste
+// pour eux, garde de fraîcheur du 24 déc.), mémo réservé avant l'envoi (comparer-et-échanger), une fois par incident.
+// `_bancLectures.envoyer` : le banc compte sans service de push (jamais posé en production).
+export const _bancLectures = { envoyer: null };
+async function alerteLecturesProprio(maintenant = Date.now()) {
+  const proprietaire = String((await proprietaireInstallation()) || '').toLowerCase();
+  if (!proprietaire) return { fait: false, raison: 'propriétaire inconnu — rien écrit ni envoyé' };
+  return passageLecturesPanne({
+    maintenant, horloge: instantNotif(), nuit: estNuitParis,
+    lireAppareils: () => fetchPaginated(REQ_APPAREILS_PL),
+    modifierMemo: (fn) => modifierCas(MEMO_LECTURES, fn, 6, { owner: proprietaire }),
+    envoyer: (notif) => (_bancLectures.envoyer ? _bancLectures.envoyer(notif, proprietaire)
+      : contexteVendeur.run({ owner: proprietaire }, () => sendPushToAll({ ...notif, cat: 'signalement', url: '/?tab=settings' }))),
+  });
+}
 // ── (1er déc.) LA SONDE DES CAPTURES (api/_lib/sonde-captures.js) ────────────
 // Au matin et au soir : la dernière écriture de chaque type de capture sur tous les comptes
 // actifs, les adresses Vinted en 404/410 (`seen_urls`) et les compteurs des navigateurs
@@ -2388,7 +2408,10 @@ export default async function handler(req, res) {
     if (bailS.pris === false) { res.status(200).json({ ok: true, moment: 'sondes', saute: 'passage-recent', jusqua: new Date(bailS.jusqua).toISOString() }); return; }
     let s = null;
     try { s = await sondesStatut(); } catch (e) { s = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; }
-    res.status(s && s.fait ? 200 : 503).json({ ok: !!(s && s.fait), moment: 'sondes', sondes: s });
+    // (24 déc.) Les lectures Vinted en panne chez 2 vendeurs ou plus ⇒ le propriétaire prévenu (n'agit pas sur le statut).
+    let lectures = null;
+    try { lectures = await alerteLecturesProprio(); } catch (e) { lectures = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
+    res.status(s && s.fait ? 200 : 503).json({ ok: !!(s && s.fait), moment: 'sondes', sondes: s, lectures: lectures && { fait: !!lectures.fait, raison: lectures.raison, groupes: lectures.groupes, neufs: lectures.neufs } });
     return;
   }
   // (12 nov., agent2-fiabilite-prod) `?moment=sauvegarde` : l'export du jour, RIEN d'autre.
@@ -2855,4 +2878,4 @@ async function rendrePartDuPassage(prise, reste) {
 
 // (8 nov., « à envoyer » prouvé) Pour le banc seulement (scripts/audit-a-envoyer-preuves.cjs) : la
 // composition « à expédier » du soir, du bilan et du matin, exécutée sur une fausse base.
-export const _banc = { partDuPassage, rendrePartDuPassage, reserverMoisOuSemaine, semaineEssai, txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur, colisAExpedier, colisManque, bilanDeLaSemaine };   // (7 déc.) + la composition des colis et la notification du bilan (audit-bilan-ventes-email)   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)
+export const _banc = { alerteLecturesProprio, partDuPassage, rendrePartDuPassage, reserverMoisOuSemaine, semaineEssai, txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur, colisAExpedier, colisManque, bilanDeLaSemaine };   // (7 déc.) + la composition des colis et la notification du bilan (audit-bilan-ventes-email)   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)
