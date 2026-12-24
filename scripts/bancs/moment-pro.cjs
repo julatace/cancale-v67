@@ -166,6 +166,8 @@ const ouvrir = async (pg) => { await pg.goto(`http://localhost:${PORT}/?tab=jour
           const attendu = futur ? 'cpro.c1Bientot,cpro.c2Bientot,cpro.c3' : 'cpro.c1,cpro.c2,cpro.c3';
           dit(m && m.lignes.join() === attendu, `M6 ${cas} ${T} : précompte ${futur ? 'au FUTUR avant le 1er janv. 2027 (Paris)' : 'au PRÉSENT à partir du 1er janv. 2027 (Paris)'}`, JSON.stringify(m && m.lignes));
           dit(m && (futur ? /Dès janvier, la plateforme prélève/.test(m.texte) && !/^La plateforme prélève/m.test(m.texte) : /^La plateforme prélève/m.test(m.texte) && !/Dès janvier/.test(m.texte)), `M6 ${cas} ${T} : la phrase rendue dit ${futur ? '« Dès janvier… »' : 'le présent'}`, JSON.stringify(m && m.texte));
+          const theme = await pg.evaluate(() => document.documentElement.getAttribute('data-theme'));
+          console.log(`    (mesure) M6 ${cas} ${T} : data-theme=${theme}`);
           await shot(pg, `m6-${S}-${cas}`);
           await sain(pg, `M6 ${cas} ${T}`, errs);
           await ctx.close();
