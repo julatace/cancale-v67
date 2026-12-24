@@ -160,6 +160,10 @@ const SERVEUR = `set role service_role; set "request.jwt.claims" = '{"role":"ser
 const en = (u, sql, v) => Q(comme(u, v) + sql);
 const enRun = (u, sql, v) => run(comme(u, v) + sql);
 const lignes = (s) => s.split('\n').filter(Boolean);
+// Les lignes de J que J lui-même doit lire : toutes, sauf ses `ebay_tokens*` quand la 058 est posée
+// (24 déc. : ses jetons eBay ne se lisent plus que par le serveur — c'est voulu, pas la 016).
+const nbLignesJ = () => Number(A(`select count(*) from public.app_data where owner = '${J}'
+  and not (starts_with(id, 'ebay_tokens') and exists (select 1 from pg_policies where tablename = 'app_data' and policyname = 'vrm_jetons_ebay_serveur'))`));
 const fraiche = (nom, modele) => { A(`drop database if exists ${nom}`); Q(`create database ${nom} template ${modele} owner postgres`, { db: 'postgres', role: 'supabase_admin' }); DB = nom; };
 const lit = (x) => "'" + String(x).replace(/'/g, "''") + "'";
 const js = (o) => lit(JSON.stringify(o));
@@ -448,7 +452,7 @@ const lusDe = (u, owner, entete = owner) => lignes(en(u, `select id from public.
     dit(lignes(en(M, "select id from public.app_data where id like 'email_bord_%' or id like 'panel_%' or id like 'harvest_%' order by id;")).length === 0, nom + ' : sans en-tête, rien du vendeur');
     dit(en(M, `select count(*) from public.vinted_accounts where owner = '${J}';`, J) === '0', nom + ' : ni ses comptes Vinted');
     dit(lusDe(M, V).length === 0 && lusDe(M2, J).length === 0, nom + ' : rien entre vendeurs (ni de l\'autre vendeur, ni pour un étranger)');
-    const nb = Number(A(`select count(*) from public.app_data where owner = '${J}'`));
+    const nb = nbLignesJ();
     dit(lignes(en(J, `select id from public.app_data where owner = '${J}';`)).length === nb && nb > 0, nom + ' : le vendeur lit toujours TOUTES ses lignes');
     dit(lignes(en(J, `select id from public.app_data where owner = '${J}';`, J)).length === nb, nom + ' : même avec l\'en-tête');
     dit(lignes(en(V, `select id from public.app_data where owner = '${J}';`, J)).length === 0, nom + ' : un autre vendeur qui DEMANDE J ne lit rien');
@@ -484,7 +488,7 @@ const lusDe = (u, owner, entete = owner) => lignes(en(u, `select id from public.
   const avec027 = (nom) => {
     dit(Q("select qual from pg_policies where tablename = 'app_data' and policyname = 'abonnement_requis'") === 'true', nom + ' : `abonnement_requis` reste ouverte en lecture (la 027 tient)');
     A("update public.vrm_reglages set valeur = '1' where cle = 'abonnement_obligatoire';");
-    const nb = Number(A(`select count(*) from public.app_data where owner = '${J}'`));
+    const nb = nbLignesJ();
     dit(lignes(en(J, `select id from public.app_data where owner = '${J}';`)).length === nb, nom + ' : sans abonnement, le vendeur LIT ses lignes (aperçu de la 027)');
     const w = enRun(J, `insert into public.app_data (owner, id, data) values ('${J}', 'essai_027', '{}');`);
     dit(!w.ok, nom + ' : sans abonnement, il n\'écrit rien', w.ok ? 'INSÉRÉ' : '');
