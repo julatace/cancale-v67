@@ -560,6 +560,3 @@ function Joue({ Ecran, duree, compact, libelle, seuil = 0.35, revoir = true }) {
   );
 }
 export const SceneColis = (p) => <Joue Ecran={EcranColis} duree={DUREE_COLIS} {...p} />;
-export const SceneAilleurs = (p) => <Joue Ecran={EcranAilleurs} duree={DUREE_AILLEURS} {...p} />;
-export const SceneMois = (p) => <Joue Ecran={EcranMois} duree={DUREE_MOIS} {...p} />;
-export const ScenePremier = (p) => <Joue Ecran={EcranPremier} duree={DUREE_PREMIER} seuil={0.5} revoir={false} {...p} />;

@@ -26,23 +26,6 @@ export function SqVignette({ t = 52, r = 12, style }) { return <span className="
 export function SqCarte({ sombre = false, h, className = '', style, children }) {
   return <div className={'vrm-sq-carte' + (sombre ? ' is-sombre' : '') + (className ? ' ' + className : '')} style={{ minHeight: h, ...(style || {}) }}>{children}</div>;
 }
-// La carte sombre du mois : une étiquette, un grand chiffre, sa légende, trois cases.
-export function SqCarteMois({ cases = 3, titre = true, h }) {
-  return <SqCarte sombre h={h}>
-    {titre && <SqBarre l={84} h={11}/>}
-    <SqChiffre l="46%" h={38}/>
-    <SqBarre l={56} h={11}/>
-    {cases > 0 && <div className="vrm-sq-cases" style={{ gridTemplateColumns: `repeat(${cases}, 1fr)` }}>
-      {Array.from({ length: cases }, (_, i) => <div key={i} className="vrm-sq-case"><SqBarre l="55%" h={15}/><SqBarre l="70%" h={10}/></div>)}
-    </div>}
-  </SqCarte>;
-}
-export function SqSegmente({ n = 2 }) {
-  return <div className="vrm-sq-segmente" aria-hidden="true">{Array.from({ length: n }, (_, i) => <span key={i} className={i === 0 ? 'is-choisi' : ''}><SqBarre l={i === 0 ? 54 : 64} h={11}/></span>)}</div>;
-}
-export function SqPuces({ n = 4 }) {
-  return <div className="vrm-sq-puces" aria-hidden="true">{Array.from({ length: n }, (_, i) => <span key={i} className="vrm-sq-puce" style={{ width: i === 0 ? 52 : 92 }}/>)}</div>;
-}
 // Des lignes dans une carte : vignette (ou pastille ronde), titre, détail, montant.
 export function SqLignes({ n = 5, vignette = 'carre', montant = true }) {
   return <SqCarte className="vrm-sq-lignes">
@@ -53,23 +36,7 @@ export function SqLignes({ n = 5, vignette = 'carre', montant = true }) {
     </div>)}
   </SqCarte>;
 }
-// Une grille de fiches (photo, titre, prix) — Annonces.
-export function SqGrille({ n = 6 }) {
-  return <div className="vrm-sq-grille" aria-hidden="true">{Array.from({ length: n }, (_, i) => <div key={i} className="vrm-sq-fiche">
-    <span className="vrm-sq-barre vrm-sq-photo"/>
-    <span className="vrm-sq-fiche-texte"><SqBarre l="40%" h={11}/><SqBarre l="80%" h={13}/><SqBarre l="30%" h={13}/></span>
-  </div>)}</div>;
-}
-export function SqTitreSection({ l = 96 }) { return <div className="vrm-sq-titre-section"><SqBarre l={l} h={17}/></div>; }
 
-// La tête d'une TÂCHE (Ventes, Annonces, Achats, Messages, Colis) : le VRAI titre,
-// avec les classes du vrai (src/App.jsx `rendreTache`) — il ne bouge pas quand l'écran arrive.
-export function SqTeteTache({ titre, date = false }) {
-  return <header className="vrm-market-heading vrm-tache-tete vrm-sq-tete">
-    {date && <SqBarre l={128} h={11} style={{ display: 'block', marginBottom: 8 }}/>}
-    <h1>{titre}</h1>
-  </header>;
-}
 
 // (20 nov., affichage instantané) LA FORME NATIVE de chaque écran au tout premier lancement (aucune copie sur l'appareil) :
 // les VRAIES rangées de VRM natif (src/natif/Attente.jsx : mêmes classes `n-rangee`, mêmes hauteurs 72 / 56 / 44), très

@@ -214,10 +214,6 @@ export default {
   "journee.avisNegatif": "Opinión negativa",
   "journee.cartesCachees": { one: "{n} tarjeta oculta", other: "{n} tarjetas ocultas" },
   "veille.versement.titre": { one: "venta por fechar: su fecha de recepción se está leyendo", other: "ventas por fechar: su fecha de recepción se está leyendo" },
-  "veille.versement.datees": { one: "{n} ya fechada ✓", other: "{n} ya fechadas ✓" },
-  "veille.versement.pourquoi1": "Vinted solo da esta fecha al abrir cada venta: la extensión las lee cuando vinted.fr está abierto en esta cuenta. Mientras tanto no están en ningún mes; ninguna se adivina.",
-  "veille.versement.pourquoiN": "Vinted solo da esta fecha al abrir cada venta: la extensión las lee cuando vinted.fr está abierto en cada una de estas cuentas. Mientras tanto no están en ningún mes; ninguna se adivina.",
-  "veille.versement.heures": { one: "Unas {n} h con vinted.fr abierto.", other: "Unas {n} h con vinted.fr abierto." },
   "veille.versement.geste": "Ver el detalle",
   // (1er déc., lot une / frise de la fiche)
   "une.poster": { one: "paquete urgente", other: "paquetes urgentes" },

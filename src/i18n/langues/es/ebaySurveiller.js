@@ -27,8 +27,6 @@ export default {
   "ebs.geste.nonConforme": "Muestra defectos en fotos y texto.",
   "ebs.geste.nonRecu": "Envía con seguimiento, responde.",
   "ebs.geste.baisse": "Corrige antes del día 20.",
-  "ebs.seuil.max": "{valeur} de {seuil} como máximo",
-  "ebs.seuil.min": "{valeur}, al menos {seuil}",
   "ebs.prevu": "Previsto: {niveau}",
   "ebs.pub.fermes": "Importes en Tout VRM",
   "ebs.pub.fermes.aide": "Coste y rendimiento: plan {prix}."

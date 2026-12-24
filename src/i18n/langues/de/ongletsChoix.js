@@ -25,12 +25,5 @@ export default {
   "onglets.site.leboncoin": "Leboncoin",
   "onglets.site.vestiaire": "Vestiaire",
   "onglets.site.vinted": "Vinted",
-  "onglets.espace.annonces": "Anzeigen",
   "onglets.espace.ventes": "Verkäufe",
-  "onglets.espace.achats": "Käufe",
-  "onglets.espace.messages": "Nachrichten",
-  "onglets.espace.favoris": "Favoriten",
-  "onglets.espace.republier": "Neu einstellen",
-  "onglets.espace.comptes": "Meine Konten · online",
-  "onglets.espace.comptesEnLigne": "{n} online"
 };

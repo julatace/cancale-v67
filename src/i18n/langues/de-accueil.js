@@ -47,8 +47,6 @@ export default {
   "accueil.etape1.sansCarte": " Keine Kreditkarte.",
   "accueil.etape1.texte": "Eine E-Mail und ein Passwort.",
   "accueil.etape1.titre": "Erstelle dein Konto",
-  "accueil.etape2.guide": "Nur einmal, am Computer, in {navigateurs}. VRM führt dich Schritt für Schritt, dann verbindest du sie mit derselben E-Mail.",
-  "accueil.etape2.store": "Nur einmal, am Computer, in {navigateurs}, aus dem Chrome Web Store. Dann verbinde sie mit derselben E-Mail.",
   "accueil.etape2.titre": "Füge die Erweiterung deinem Browser hinzu",
   "accueil.etape3.texte": "Mit jedem deiner Konten: Verkäufe, Anzeigen, Etiketten und Nachrichten landen in VRM.",
   "accueil.etape3.titre": "Sieh deine Zahlen",
@@ -80,8 +78,6 @@ export default {
   "accueil.hero.sous": "Deine Vinted-Verkäufe an einem Ort: Pakete, Nummern und Buchhaltung jeden Morgen bereit. Leboncoin, eBay und Vestiaire kommen bald.",
   "accueil.hero.sous@ebayOuvert": "Deine Vinted- und eBay-Verkäufe an einem Ort: Pakete, Nummern und Buchhaltung jeden Morgen bereit. Leboncoin und Vestiaire kommen bald.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.hero.titre": "Verkaufe. VRM erledigt den Rest.",
-  "accueil.journee.chapo": "Was VRM für dich tut, simuliert mit Beispieldaten.",
-  "accueil.idees.chapo": "Die echte App, mit Beispieldaten.",
   "accueil.journee.titre": "Alles nach einem Verkauf, geordnet.",
   "accueil.moment.colis.alt": "Abzuholende Pakete in VRM: der Paketshop, Codes 582 913 und K48 291. Beispieldaten.",
   "accueil.moment.colis.texte": "Jedes Paket im Paketshop, mit Code und QR, nach Abholpunkt sortiert – auch offline.",
@@ -195,15 +191,8 @@ export default {
   "natif.copie.reessayer": "Erneut versuchen",
   "natif.copie.nom": "Letzte Kopie dieses Bildschirms, wird aktualisiert",
   "accueil.cta.voirExemple": "Beispiel ansehen",
-  "accueil.bulle.bordereau": "Etikett bereit zum Drucken",
-  "accueil.bulle.retrait": "Abholcode am Paketshop",
-  "accueil.bulle.numero": "Unter seiner Nummer verstaut",
   "accueil.b.benefice.titre": "Dein echter Gewinn.",
   "accueil.b.benefice.texte": "Verkauf minus Einkauf, Artikel für Artikel. Fehlt ein Einkaufspreis? VRM sagt es – nie eine falsche Summe.",
-  "accueil.b.vente": "Verkauf",
-  "accueil.b.achat": "Einkauf",
-  "accueil.b.resultat": "Gewinn",
-  "accueil.b.manque": "Einkaufspreis fehlt: „mindestens“, daneben gesagt.",
   "accueil.parrain.ligne": "Von einem Verkäufer eingeladen? 3 Tage gratis, dann 10 % Rabatt im ersten Monat.",
   "accueil.avis.titre": "Sie nutzen VRM",
   "accueil.video.titreDuree": "VRM in {duree} ansehen",
@@ -222,8 +211,6 @@ export default {
   "accueil.assure.donnees.texte": "Kein anderer Verkäufer sieht sie. VRM verkauft nichts.",
   "accueil.assure.appareils.titre": "Auf iPhone und Computer",
   "accueil.assure.appareils.texte": "Die Erweiterung wird einmal am Computer installiert; alles ist auf dem iPhone sichtbar.",
-  "accueil.avant.note1": "Etikett gedruckt?",
-  "accueil.avant.note2": "Nr. 23 oder 32?",
   "accueil.fondateur.titre": "Von einem Wiederverkäufer, für Wiederverkäufer.",
   "accueil.fondateur.texte": "VRM entstand bei einem Wiederverkäufer auf Vinted, müde von Tabellen und Paketen zum Prüfen. Er nutzt es jeden Tag.",
   "accueil.faq.ordinateur.q": "Brauche ich einen Computer?",
@@ -271,7 +258,6 @@ export default {
   "accueil.comment.besoin": "Was du brauchst",
   "accueil.offre.solo.court": "Eine Plattform, alle deine Konten.",
   "accueil.offre.pro.court": "Vinted oder eBay (bald) nach Wahl, ganz VRM, KI inklusive.",
-  "accueil.offre.pro.court@ebayOuvert": "Vinted oder eBay nach Wahl, ganz VRM, KI inklusive.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   // (21 déc. 2026, décision finale de Julien) Les trois offres : Gratuit, Extension, Tout VRM (src/abonnement/offresInclus.js).
   "offres.nom.gratuit": "Kostenlos",
   "offres.prixGratuit": "0 €",
@@ -293,8 +279,6 @@ export default {
   "offres.confExtension.titre": "Zu Basis wechseln?",
   "offres.comptes.titre": "Vinted-Konten",
   "offres.comptes.valeur": "{n}/{max}",
-  "offres.limite.quota": "Monatslimit erreicht.",
-  "offres.limite.comptes": "Alle Konten deines Tarifs sind belegt.",
   "offres.cmp.comptes": "Vinted-Konten",
   "offres.cmp.republications": "Neueinstellungen",
   "offres.cmp.favoris": "Nachrichten an Favoriten",
@@ -332,7 +316,6 @@ export default {
   "offres.inclus.toutesPlateformes": "Vinted; Leboncoin, Vestiaire und eBay bald",
   "offres.inclus.toutesPlateformes@ebayOuvert": "Vinted und eBay; Leboncoin und Vestiaire bald",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "pf.offre.ligne": "Leboncoin und Vestiaire: bald, mit VRM komplett",
-  "pf.offre.pasSu": "Tarif nicht gelesen: hier wird vorerst nichts erfasst.",
   "offres.recommande": "Empfohlen",
   // ── (22 déc.) bandeau du code partenaire
   "partenaires.bandeau.question": "Den Code {code} behalten, um ihm dein Abo zuzuschreiben?",
@@ -346,18 +329,13 @@ export default {
   "accueil.prix.illimiteNom": "{prix}/Monat",
   "accueil.prix.illimiteLigne": " · Vinted und eBay (bald), ganz VRM",
   "accueil.offre.extension.court": "Vinted oder eBay (bald) nach Wahl, Automatisierungen ohne Limit, 10 KI-Anzeigen geschenkt. Bis zu 5 Konten. Lager, Buchhaltung und CRM: 19,99 €.",
-  "accueil.offre.extension.court@ebayOuvert": "Vinted oder eBay nach Wahl, Automatisierungen ohne Limit, 10 KI-Anzeigen geschenkt. Bis zu 5 Konten. Lager, Buchhaltung und CRM: 19,99 €.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.prix.illimiteLigne@ebayOuvert": " · Vinted und eBay, ganz VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.illimite.court": "Vinted und eBay zusammen, bald, ganz VRM.",
-  "accueil.offre.illimite.court@ebayOuvert": "Vinted und eBay zusammen, ganz VRM.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.gratuit.phrase": "1 Vinted-Konto, 5 Neueinstellungen und 10 Nachrichten an Favoriten pro Monat. Deine aktuellen Anzeigen, gelesen beim Öffnen von VRM.",
   "accueil.offre.extension.phrase": "Vinted oder eBay, nach Wahl (eBay bald), bis zu 5 Konten: deine Verkäufe, Käufe, Nachrichten, Favoriten und Nachrichten an Favoriten, Pakete, Etiketten und Abholcodes, alle Automatisierungen ohne Limit, 10 von der KI geschriebene Anzeigen pro Monat geschenkt. Deine eigene Nummer auf den Etiketten. Lager, VRM-Nummerierung, verknüpfte Käufe, Buchhaltung, Statistiken, CRM und der Rest der KI: ab 19,99 €.",
-  "accueil.offre.extension.phrase@ebayOuvert": "Vinted oder eBay, nach Wahl, bis zu 5 Konten: deine Verkäufe, Käufe, Nachrichten, Favoriten und Nachrichten an Favoriten, Pakete, Etiketten und Abholcodes, alle Automatisierungen ohne Limit, 10 von der KI geschriebene Anzeigen pro Monat geschenkt. Deine eigene Nummer auf den Etiketten. Lager, VRM-Nummerierung, verknüpfte Käufe, Buchhaltung, Statistiken, CRM und der Rest der KI: ab 19,99 €.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.solo.phrase": "Eine Plattform deiner Wahl, alle deine Konten: ganz VRM, unbegrenzt, Buchhaltung inklusive.",
   "accueil.offre.pro.phrase": "Vinted oder eBay nach Wahl (eBay bald), unbegrenzte Konten: ganz VRM — Lager und VRM-Nummerierung, verknüpfte Käufe und Gewinn, Buchhaltung, Statistiken, CRM, Lesen der Kauf-Bots und KI.",
-  "accueil.offre.pro.phrase@ebayOuvert": "Vinted oder eBay nach Wahl, unbegrenzte Konten: ganz VRM — Lager und VRM-Nummerierung, verknüpfte Käufe und Gewinn, Buchhaltung, Statistiken, CRM, Lesen der Kauf-Bots und KI.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.illimite.phrase": "Vinted und eBay zusammen, bald (dann Leboncoin und Vestiaire): ganz VRM, KI inklusive, unbegrenzte Konten.",
-  "accueil.offre.illimite.phrase@ebayOuvert": "Vinted und eBay zusammen (dann Leboncoin und Vestiaire): ganz VRM, KI inklusive, unbegrenzte Konten.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.nom.extension": "Basis",
   "offres.nom.pro": "Ganz VRM",
   "offres.nom.illimite": "Ganz VRM, 2 Plattformen (bald)",
@@ -390,7 +368,6 @@ export default {
   "offres.cmp.vinted": "Vinted",
   "offres.cmp.ia": "KI",
   "offres.confExtension.desc": "Vinted oder eBay (bald) nach Wahl, bis zu 5 Konten, ohne Lager, VRM-Nummerierung, verknüpfte Käufe, Buchhaltung, CRM und KI. Deine Nummern bleiben, wie sie sind. Deine 5 bereits aktiven Konten behalten ihren Platz; die anderen bleiben lesbar, nichts wird gelöscht. Stripe rechnet die Differenz anteilig ab.",
-  "offres.confExtension.desc@ebayOuvert": "Vinted oder eBay nach Wahl, bis zu 5 Konten, ohne Lager, VRM-Nummerierung, verknüpfte Käufe, Buchhaltung, CRM und KI. Deine Nummern bleiben, wie sie sind. Deine 5 bereits aktiven Konten behalten ihren Platz; die anderen bleiben lesbar, nichts wird gelöscht. Stripe rechnet die Differenz anteilig ab.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.inclus.essentiel": "Die Einzelheiten deiner Verkäufe und Einkäufe",
   "offres.inclus.appVinted": "Vinted: alles läuft über die Erweiterung",
   "offres.inclus.appEbay": "eBay: Anzeigen, Verkäufe, Angebote und Etiketten in der App",

@@ -84,7 +84,6 @@ export default {
   "o3.faq.q4": "I miei dati restano miei?",
   "o3.faq.r4": "Sì. Nulla viene eliminato se smetti, e l’esportazione resta aperta.",
   "o3.passer": "Passando a {nom}",
-  "o3.tuile.plus": "in più",
   "o3.autresSites": "Leboncoin e Vestiaire: presto",
   "o3.accroche": "Vendi di più, conta di meno.",
   "o3.sousEssai": "3 giorni gratis su ogni offerta. Senza carta.",

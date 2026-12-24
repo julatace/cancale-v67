@@ -75,7 +75,6 @@ export default {
   "partenaires.page.bonjour": "Ciao {nom}",
   "partenaires.page.sous": "Le tue cifre al {date}. Solo numeri: mai il nome di un cliente.",
   "partenaires.page.tonLien": "Il tuo link",
-  "partenaires.page.ton.code": "Codice {code}",
   "partenaires.page.regle": "{m} al mese per cliente pagante, a vita, finché paga, Solo o Pro. Una commissione è dovuta {j} giorni dopo il pagamento (periodo di recesso); un rimborso la annulla.",
   "partenaires.page.loi": "Ogni pubblicazione su VRM porta la dicitura «Publicité» o «Collaboration commerciale» (legge francese del 9 giugno 2023 sull'influenza commerciale).",
   "partenaires.page.pause": "Il tuo codice è in pausa: non collega più nuovi iscritti. I clienti già arrivati contano sempre.",

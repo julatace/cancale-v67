@@ -235,6 +235,4 @@ export function SuggestionComptesMails({ onNav }) {
   );
 }
 
-// Le toast d'un choix (utilisé par « Mes comptes »).
-export function ToastCpm({ t, onFin }) { return t ? <Toast key={t.id} message={t.message} duree={2500} onFin={onFin}/> : null; }
 export default SuggestionComptesMails;

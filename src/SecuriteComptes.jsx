@@ -54,10 +54,6 @@ function ChampNombre({ valeur, min = 0, max = 1200, onChange, label, attr }) {
   return <input className="vrm-secu-nombre" type="number" inputMode="numeric" min={min} max={max} value={v} aria-label={label} data-secu-champ={attr}
     onChange={(e) => setV(e.target.value)} onBlur={valider} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
 }
-function ChampHeure({ min, onChange, label, attr }) {
-  return <input className="vrm-secu-heure" type="time" value={versHeure(min)} aria-label={label} data-secu-champ={attr}
-    onChange={(e) => { const m = depuisHeure(e.target.value); if (m != null && m !== min) onChange(m); }} />;
-}
 
 // Les réglages d'UNE cible (la plateforme si `compte` est vide, sinon le compte).
 function Reglages({ tout, plateforme, compte, poser, conseilCalme }) {

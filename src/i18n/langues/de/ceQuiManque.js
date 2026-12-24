@@ -28,5 +28,4 @@ export default {
   "cqm.piece.titre": "Der Raum",
   "cqm.piece.monter": "„{nom}“ nach oben",
   "cqm.piece.descendre": "„{nom}“ nach unten",
-  "cqm.glisser.pose": "Nr. {num} verschoben",
 };

@@ -38,7 +38,5 @@ export default {
   "pays.champ.ein": "EIN (facoltativo)",
   "pays.champ.ein.aide": "9 cifre. Mai il tuo SSN.",
   "pays.champ.ein.l": "un EIN di 9 cifre",
-  "fisc.pro.organisme": "Dichiari a: {nom}.",
-  "fisc.pro.salesTax": "eBay calcola, riscuote e versa la sales tax per te.",
   "fisc.pro.neutre": "VRM non sa ancora, per il tuo paese, se la piattaforma trattiene qualcosa né se è richiesta una fattura: verifica sul sito ufficiale.",
 };

@@ -214,10 +214,6 @@ export default {
   "journee.avisNegatif": "Recensione negativa",
   "journee.cartesCachees": { one: "{n} scheda nascosta", other: "{n} schede nascoste" },
   "veille.versement.titre": { one: "vendita da datare: la data di ricezione è in lettura", other: "vendite da datare: la data di ricezione è in lettura" },
-  "veille.versement.datees": { one: "{n} già datata ✓", other: "{n} già datate ✓" },
-  "veille.versement.pourquoi1": "Vinted dà questa data solo aprendo ogni vendita: l’estensione le legge quando vinted.fr è aperto su questo account. Nel frattempo non sono in nessun mese; nessuna viene indovinata.",
-  "veille.versement.pourquoiN": "Vinted dà questa data solo aprendo ogni vendita: l’estensione le legge quando vinted.fr è aperto su ciascuno di questi account. Nel frattempo non sono in nessun mese; nessuna viene indovinata.",
-  "veille.versement.heures": { one: "Circa {n} h con vinted.fr aperto.", other: "Circa {n} h con vinted.fr aperto." },
   "veille.versement.geste": "Vedi il dettaglio",
   // (1er déc., lot une / frise de la fiche)
   "une.poster": { one: "pacco urgente", other: "pacchi urgenti" },

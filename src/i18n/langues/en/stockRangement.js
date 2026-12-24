@@ -14,8 +14,6 @@ export default {
   "sr.ici.plein": "No free slot left: pick another place or add a unit.",
   "sr.ici.aucunMeuble": "No storage unit yet: add your first one to put items away.",
   "sr.choix.meubles": "Storage units",
-  "sr.case.prise": "No. {num} — row {r}, column {c}",
-  "sr.case.libre": "Free slot — row {r}, column {c}",
   "sr.choix.aide": "Tap the slot where you put it. A taken slot asks you what to do.",
   "sr.ici.ranger": "Put away here",
   "sr.choix.autre": "Another place",
@@ -58,8 +56,6 @@ export default {
   "sr.lancerCourt": "Put away {n}",
   "sr.seg.label": "View stock",
   "sr.seg.places": "Places",
-  "sr.groupe.aRanger": "To put away",
-  "sr.groupe.rangees": "In a slot",
   "sr.liste.plus": "Show {n} more",
   "sr.reponse.fiche": "All about this number",
   "sr.etat.aConf": {

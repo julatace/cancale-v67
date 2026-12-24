@@ -7,6 +7,4 @@ export default {
   "interessesLbc.attendent": {"one": "{n} espera tu respuesta", "other": "{n} esperan tu respuesta"},
   "interessesLbc.sansAnnonce": {"one": "{n} conversación cuyo anuncio aún no se ha leído: ábrela una vez en leboncoin.fr.", "other": "{n} conversaciones cuyo anuncio aún no se ha leído: ábrelas una vez en leboncoin.fr."},
   "interessesLbc.extRetard": "Los interesados llegan con la extensión {v}: después abre tus conversaciones en leboncoin.fr.",
-  "auto.baisse.extVc": "Vestiaire: hace falta la extensión {v} o más reciente.",
-  "auto.baisse.vcDate": "Vestiaire: los días se cuentan desde la fecha de publicación leída en Vestiaire o, si no, desde la primera lectura de VRM («vista en venta desde al menos el …»), nunca antes. Cambia UNA vez un precio a mano en Vestiaire para que VRM aprenda a hacerlo.",
 };

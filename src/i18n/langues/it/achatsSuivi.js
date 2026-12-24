@@ -1,6 +1,5 @@
 // it · Acquisti: corriere, tracciamento, punto e codice di ogni acquisto (29 nov., achats-suivi)
 export default {
-  "as.col.retrait": "Punto · codice",
   "as.limite": "entro il {date}",
   "as.manque.suivi-pas-lu": "Tracciamento non ancora letto",
   "as.manque.pas-expedie": "Non ancora spedito",

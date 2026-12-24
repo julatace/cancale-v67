@@ -11,8 +11,6 @@ export default {
   "sm.menu.etiquetage": "Método de etiquetado",
   "sm.tous": "‹ Todos los muebles",
   "sm.zoom.aide": "Toca un hueco: la ficha del artículo, o «sacado» si está vendido.",
-  "sm.ordre.premier": "Ya es el primer mueble.",
-  "sm.ordre.dernier": "Ya es el último mueble.",
   "sm.ranger": "Guardar",
   "sm.fiche": "Ficha",
   "sm.rangerNum": "Guardar n.º {num}",

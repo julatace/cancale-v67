@@ -44,10 +44,8 @@ export default {
   "agir.lbc.sansRetour": "Nicht rückgängig: die Anzeige verschwindet von Leboncoin.",
   "agir.lbc.supprimerOui": "Ja, von Leboncoin löschen",
   "agir.lbc.publier": "Auf Leboncoin veröffentlichen",
-  "agir.favoris.lancer": "An Favoriten senden",
   "agir.favoris.titre": "Den Favoriten von {compte} schreiben?",
   "agir.favoris.desc": "Mit deinen Einstellungen, an noch nicht kontaktierte Favoriten.",
-  "agir.favoris.oui": "Ja, senden",
   "agir.vacances.on": "Urlaubsmodus an",
   "agir.vacances.off": "Urlaubsmodus aus",
   "agir.creer.sur": { one: "{n} Entwurf auf {compte} erstellen", other: "{n} Entwürfe auf {compte} erstellen" },
@@ -115,7 +113,6 @@ export default {
   "beau.offre.acceptation": "Wird angenommen…",
   "beau.offre.refus": "Wird abgelehnt…",
   "beau.offre.miniOk": "Minimum erreicht",
-  "beau.envoi.aria": "Deine Nachricht, {etat}",
   // (5 déc., ext. 5.553) compte restreint / suspendu / bloqué par Vinted — src/agir/peutAgir.js
   "agir.raison.compte-restreint": "Vinted hat {compte} bis {date} eingeschränkt: kein Verkauf, keine Änderung",
   "agir.raison.compte-restreint-sans-date": "Vinted hat {compte} eingeschränkt: kein Verkauf, keine Änderung",

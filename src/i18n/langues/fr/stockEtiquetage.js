@@ -11,8 +11,6 @@ export default {
   "sm.menu.etiquetage": "Méthode d'étiquetage",
   "sm.tous": "‹ Tous les meubles",
   "sm.zoom.aide": "Touche une case : la fiche de l'article, ou « sortie » pour une vendue.",
-  "sm.ordre.premier": "C'est déjà le premier meuble.",
-  "sm.ordre.dernier": "C'est déjà le dernier meuble.",
   "sm.ranger": "Ranger",
   "sm.fiche": "Fiche",
   "sm.rangerNum": "Ranger N°{num}",
