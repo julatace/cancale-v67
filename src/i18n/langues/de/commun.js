@@ -113,4 +113,7 @@ export default {
   "tvb.l.ouvertIci": "in diesem Browser geöffnet",
   "tvb.l.refuse": "Letzte Sendung abgelehnt {quand} — {cause}",
   "tvb.l.vu": "Gesehen {quand} — {cause}",
+  "fraiche.ebay.quota": "eBay-Kontingent von VRM aufgebraucht, Abgleich pausiert",
+  "fraiche.ebay.panne": "eBay antwortet gerade nicht",
+  "fraiche.ebay.geste": "Nichts zu tun: VRM macht von selbst weiter.",
 };

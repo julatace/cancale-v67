@@ -113,4 +113,7 @@ export default {
   "tvb.l.ouvertIci": "ouvert dans ce navigateur",
   "tvb.l.refuse": "Dernier envoi refusé {quand} — {cause}",
   "tvb.l.vu": "Vu {quand} — {cause}",
+  "fraiche.ebay.quota": "quota eBay de VRM épuisé, relectures en pause",
+  "fraiche.ebay.panne": "eBay ne répond pas pour l’instant",
+  "fraiche.ebay.geste": "Rien à faire : VRM reprend seul.",
 };

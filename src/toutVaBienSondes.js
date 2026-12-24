@@ -147,6 +147,32 @@ export function sondeServeur(sante) {
   return { ...base, etat: 'ok', sous: L('tvb.s.srv.ok'), valeur: null, pourquoi: [L('tvb.s.srv.ok.p'), notifs] };
 }
 
+// ── 7. eBay côté serveur : le quota de TOUT VRM et « en direct » (24 déc., lot ebay-quota) ─────────────────
+// `quota` : `ebay` de /api/sante (api/_lib/ebay-quota.js `resumePublic`) — undefined en cours, null pas su ;
+// `direct` : la ligne `ebay_direct` du vendeur, projetée ({ actif, recu }) — undefined en cours, null pas lue.
+// Seulement si le vendeur a un compte eBay actif. Quota épuisé ou eBay en panne ⇒ 'geste' (jamais « Tout est à jour »
+// au-dessus) ; quota pas lu ⇒ 'passu' ; proche ⇒ 'neutre' (relectures espacées, rien à faire de son côté).
+const NOMS_API = { trading: 'Trading', 'sell.inventory': 'Inventory', 'sell.fulfillment': 'Fulfillment', 'buy.browse': 'Browse', 'post-order': 'Post-Order' };
+export const nomApiEbay = (a) => NOMS_API[a] || String(a || '—');
+export function sondeEbayServeur(quota, { direct, lignes, quand = String } = {}) {
+  const actifs = (Array.isArray(lignes) ? lignes : []).filter((l) => l && l.plateforme === 'ebay' && !l.masque && l.etat !== 'banni');
+  if (lignes !== undefined && !actifs.length) return null;   // aucun compte eBay : pas de rangée
+  const base = { cle: 'ebay-serveur', titre: L('tvb.s.ebay') };
+  if (quota === undefined || lignes === undefined) return { ...base, etat: 'lecture', sous: L('tvb.s.lecture'), valeur: null, pourquoi: [] };
+  const vDirect = direct === undefined ? null : !direct || typeof direct !== 'object' ? L('tvb.s.ebay.direct.passu')
+    : direct.actif === true ? (ts(direct.recu) ? L('tvb.s.ebay.direct.on', { quand: quand(ts(direct.recu)) }) : L('tvb.s.ebay.direct.onJamais')) : L('tvb.s.ebay.direct.off');
+  const pDirect = vDirect ? [vDirect] : [];
+  if (!quota || typeof quota !== 'object' || !['ok', 'proche', 'epuise'].includes(quota.niveau))
+    return { ...base, etat: 'passu', sous: L('tvb.s.ebay.passu'), valeur: PASSU, pourquoi: [L('tvb.s.ebay.passu.p'), ...pDirect] };
+  const pct = Number.isFinite(Number(quota.pct)) ? Math.max(0, Math.min(100, Math.round(Number(quota.pct)))) : 0;
+  const pQuota = quota.api ? [L('tvb.s.ebay.quota.p', { api: nomApiEbay(quota.api), pct })] : [];
+  const geste = { type: 'aller', aller: '?tab=ebay' };
+  if (quota.panne === true) return { ...base, etat: 'geste', sous: L('tvb.s.ebay.panne'), valeur: L('tvb.g.voir'), pourquoi: [L('tvb.s.ebay.panne.p'), ...pQuota, ...pDirect], geste, code: 'panne' };
+  if (quota.niveau === 'epuise') return { ...base, etat: 'geste', sous: L('tvb.s.ebay.epuise'), valeur: L('tvb.g.voir'), pourquoi: [L('tvb.s.ebay.epuise.p'), ...pQuota, ...pDirect], geste, code: 'epuise' };
+  if (quota.niveau === 'proche') return { ...base, etat: 'neutre', sous: L('tvb.s.ebay.proche', { pct }), valeur: null, pourquoi: [L('tvb.s.ebay.proche.p'), ...pQuota, ...pDirect], code: 'proche' };
+  return { ...base, etat: 'ok', sous: direct && direct.actif === true ? L('tvb.s.ebay.ok.direct', { pct }) : L('tvb.s.ebay.ok', { pct }), valeur: null, pourquoi: [...pQuota, ...pDirect], code: 'ok' };
+}
+
 // ── Toutes les rangées, dans l'ordre de la page ─────────────────────────────
 export function sondesToutVaBien(p = {}) {
   const out = [sondeExtension(p.nav, { contact: p.contact, quand: p.quand, attendue: p.attendue })];
@@ -155,6 +181,10 @@ export function sondesToutVaBien(p = {}) {
   out.push(sondeCapture(p.appareils, { quand: p.quand, maintenant: p.maintenant }));
   const f = sondeFavoris(p.favoris, { quand: p.quand }); if (f) out.push(f);
   out.push(sondeServeur(p.sante));
+  // (24 déc., ebay-quota) eBay côté serveur, après le serveur (absent sans compte eBay).
+  const eb = sondeEbayServeur(p.sante === undefined ? undefined : p.sante && p.sante.ok === true ? (p.sante.ebay === undefined ? null : p.sante.ebay) : null,
+    { direct: p.ebayDirect, lignes: p.lignes, quand: p.quand });
+  if (eb) out.push(eb);
   return out;
 }
 // Le résumé : ce qui demande un geste, ce qui n'a pas répondu, ce qu'on lit encore.

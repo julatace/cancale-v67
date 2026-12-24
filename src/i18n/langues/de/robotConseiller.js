@@ -119,5 +119,8 @@ export default {
  "rc.geste.reprendre": "Fortsetzen",
  "rc.geste.comptes": "Meine Konten",
  "rc.geste.mettreAJour": "Aktualisieren",
- "rc.geste.installer": "Installieren"
+ "rc.geste.installer": "Installieren",
+  "rc.geste.voirEbay": "eBay ansehen",
+  "econ.j.quota": "eBay-Kontingent aufgebraucht: eBay-Abgleich bis morgen pausiert.",
+  "econ.j.panne": "eBay antwortet nicht: VRM versucht es selbst erneut.",
 };
