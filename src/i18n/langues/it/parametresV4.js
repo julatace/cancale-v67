@@ -135,4 +135,5 @@ export default {
   "v4.pm.cat.prix": "Prezzi e offerte",
   "pmc.sous.prix": "Prezzo minimo, regola generale, offerte da sole",
   "pmc.l.protegerPrix": "Come proteggere i tuoi prezzi?",
+  "pmc.d.protegerPrix": "Il prezzo sotto cui VRM non scende mai.",   // (24 déc.) la phrase de la rangée (audit-onglets-d C2)
 };

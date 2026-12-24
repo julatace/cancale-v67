@@ -135,4 +135,5 @@ export default {
   "v4.pm.cat.prix": "Preise und Angebote",
   "pmc.sous.prix": "Mindestpreis, allgemeine Regel, Auto-Angebote",
   "pmc.l.protegerPrix": "Wie schützt du deine Preise?",
+  "pmc.d.protegerPrix": "Der Preis, unter den VRM nie geht.",   // (24 déc.) la phrase de la rangée (audit-onglets-d C2)
 };

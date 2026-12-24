@@ -159,7 +159,7 @@ export default {
   "se.vrac.fusionner": "Merge with previous",
   "se.vrac.actionsLib": "Photo actions",
   "se.vrac.principale": "Main photo",
-  "se.vrac.couper": "New item from here",
+  "se.vrac.couper": "Another item from here",
   "se.vrac.nouvelArticle": "Alone in an item",
   "se.vrac.retirer": "Remove",
   "se.vrac.deCote": "Set aside · {n}",

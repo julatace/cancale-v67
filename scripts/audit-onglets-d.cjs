@@ -152,7 +152,7 @@ const remplacer = (src, a, b) => { if (!src.includes(a)) { console.error('ancre 
     const corpsDe = (m) => { const i = m.index, j = reg.indexOf("{ id:'", i + 6); return reg.slice(i, j > i ? j : i + 600); };
     const sansPhrase = lignesReg.filter((m) => !/desc ?:/.test(corpsDe(m))).map((m) => m[1]);
     dit(lignesReg.length >= 18 && !sansPhrase.length, `C2 · chaque réglage dit en une phrase ce qu’il fait (${lignesReg.length} lignes)`, sansPhrase.join(', '));
-    const gc = app.indexOf('const GROUPES_COMPTE'), gd = app.indexOf('const groupes = [...GROUPES_COMPTE', gc);
+    const gc = app.indexOf('const GROUPES_COMPTE'), gd = (() => { const i = app.indexOf('const groupes = [...GROUPES_COMPTE', gc); return i > 0 ? i : app.indexOf('const groupesTous = [...GROUPES_COMPTE', gc); })();   // (24 déc.) « groupesTous » depuis parametres-coherence
     const compte = gc > 0 && gd > gc ? app.slice(gc, gd) : '';
     dit(/\{ id:'abonnement', type:'panneau'[^\n]*data-reglage-abonnement[^\n]*\n\s*el:<div key="abonnement" data-onglet-abonnement=""><MonAbonnement\/>/.test(compte), 'C3 · « Mon abonnement » ouvre l’abonnement (le même composant), dans « Mon compte »');
     const rech = sans(lire('src/rechercheReglages.js'));

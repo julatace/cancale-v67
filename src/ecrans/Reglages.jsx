@@ -2999,7 +2999,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     ], pied: <button type="button" className="vrm-lien-action vrm-set-lien" data-reglage-organisation="" onClick={()=>setTab('organisation')}>{tr('ecran.organisation')}<Icon name="chevron" size={13}/></button>},
     // (3 nov.) Les textes types insérés en un tap dans une description.
     { id:'annonces-reglages', titre:tr('reglages.groupe.annonces-reglages'), items:[
-      ProtegerPrixR && { id:'proteger-prix', type:'panneau', nu:true, ic:'prixGarde', lib:tr('pmc.l.protegerPrix'), data:{ 'data-reglage-proteger-prix':'' },
+      ProtegerPrixR && { id:'proteger-prix', type:'panneau', nu:true, ic:'prixGarde', lib:tr('pmc.l.protegerPrix'), desc:tr('pmc.d.protegerPrix'), data:{ 'data-reglage-proteger-prix':'' },
         el:<React.Suspense fallback={null}><ProtegerPrixR load={load} save={(k, v) => { ecrireCopieLocale(k, v); save(k, v); }}/></React.Suspense> },
       // (4 déc., chantier F1) « Offres acceptées seules » : UN écran, un interrupteur par site et par compte, éteints par défaut.
       { id:'offres-auto-sites', type:'panneau', nu:true, ic:'offreAuto',   /* (6 déc.) 'prixmarche' n'est pas dans ICON_PATHS : rien n'était dessiné */ lib:tr('oas.lib'), desc:tr('oas.desc'), data:{ 'data-reglage-offres-auto':'' },

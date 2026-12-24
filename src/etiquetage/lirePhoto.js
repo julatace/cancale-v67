@@ -23,7 +23,7 @@ import { lecturePhotoRecue } from './numeroVendeur.js';
 export const CONFIANCE_DETECTEUR = 0.85, CONFIANCE_TESSERACT = 0.7;
 
 const SCHEMA = { type: 'object', properties: { numero: { type: 'string' }, texte: { type: 'string' }, etiquetteSeule: { type: 'boolean' }, confiance: { type: 'number' } }, required: ['numero', 'etiquetteSeule', 'confiance'] };
-const CONSIGNE = 'Tu regardes la photo d’une annonce de vêtement ou de chaussures. Le vendeur y a peut-être écrit ou étiqueté son numéro de rangement ou un SKU (ex. « A45 », « SKU-118 »). '
+const CONSIGNE = 'Tu regardes la photo d’une annonce d’article d’occasion. Le vendeur y a peut-être écrit ou étiqueté son numéro de rangement ou un SKU (ex. « A45 », « SKU-118 »). '
   + 'Réponds en JSON : numero = le code lu exactement (chaîne vide si aucun), texte = tout le texte lisible, etiquetteSeule = true seulement si la photo ne montre QU’une étiquette ou un papier avec le numéro, sans l’article (ou presque rien d’autre), confiance = 0 à 1.';
 
 async function dataUrlEnBlob(dataUrl) { try { const r = await fetch(dataUrl); return await r.blob(); } catch (_) { return null; } }

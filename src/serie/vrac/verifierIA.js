@@ -10,7 +10,7 @@ import { imageDisponible, ouvrirSessionImage, demanderJSONImage, fermerSession, 
 
 export const CONFIANCE_IA = 0.8;
 const SCHEMA = { type: 'object', properties: { meme: { type: 'boolean' }, confiance: { type: 'number' } }, required: ['meme', 'confiance'] };
-const CONSIGNE = 'Tu compares des photos d’articles d’occasion (souvent des chaussures). Réponds seulement en JSON.';
+const CONSIGNE = 'Tu compares des photos d’articles d’occasion. Réponds seulement en JSON.';
 const QUESTION = 'Les deux premières photos montrent un article. La dernière montre-t-elle le MÊME article (même modèle, même couleur, même exemplaire), vu sous un autre angle ? Réponds {"meme": true|false, "confiance": 0..1}.';
 
 // L'IA d'images est-elle là (et permise) ? Rend 'chrome' ou ''.

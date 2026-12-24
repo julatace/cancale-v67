@@ -159,7 +159,7 @@ export default {
   "se.vrac.fusionner": "Mit vorherigem zusammenführen",
   "se.vrac.actionsLib": "Aktionen für das Foto",
   "se.vrac.principale": "Hauptfoto",
-  "se.vrac.couper": "Neuer Artikel ab hier",
+  "se.vrac.couper": "Ein anderer Artikel ab hier",
   "se.vrac.nouvelArticle": "Allein in einem Artikel",
   "se.vrac.retirer": "Entfernen",
   "se.vrac.deCote": "Beiseitegelegt · {n}",
