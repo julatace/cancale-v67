@@ -42,8 +42,8 @@ const achat = (id, titre, statut, k, extra = {}) => ({ transaction_id: id, conve
 const SHOTS = process.env.SHOTS || '';
 // Trois points nommés + un colis dont le point n'est pas lu. Les échéances sont posées pour que « le plus pressé d'abord » (l'ordre
 // d'avant) donne Tabac, Super U, Boulangerie : l'ordre alphabétique attendu est l'INVERSE.
-const TABAC = 'TABAC DU PORT, 3 Quai Gambetta, 35260 Cancale';
-const SUPERU = 'SUPER U ACCUEIL, 2 Avenue de la Mer, 35260 Cancale';
+const TABAC = 'TABAC DU PORT, 3 Quai Gambetta, 35990 Cancale';
+const SUPERU = 'SUPER U ACCUEIL, 2 Avenue de la Mer, 35990 Cancale';
 const BOUL = 'BOULANGERIE ARTHUR, 8 Rue Georges Clemenceau, 35400 Saint-Malo';
 const AU_RELAIS = 'Colis déposé en point relais';
 // Un achat Vinted au point (code lu par l'extension) : Achats s'ouvre alors sur ses listes (vitrine, tableau détaillé).

@@ -3,7 +3,7 @@
 Branche `claude/favoris-identite`. Capacités `favorislienapp`, `favoriscommande` = **5.440.1** (5.441 à 5.445 sont réservées
 par les PR ouvertes #1327, #1311, #1329, #1331 — train du 24 nov.).
 
-## Ce que Julien a vu (23 nov., 19:44 Paris, 5.440.0, compte angeled92)
+## Ce que Julien a vu (23 nov., 19:44 Paris, 5.440.0, compte vendeurx_k)
 
 - Fenêtre sur vinted.fr : « Envoi interrompu — le détail est dans le panneau VRM · 0 envoyés · 1 sauté · 2 non envoyés » ;
   la ligne « nike air max 1 bleu taille 43 — Pas envoyé · Conversation pas vérifiée — rien n'est parti », deux « En attente ».
@@ -19,7 +19,7 @@ par les PR ouvertes #1327, #1311, #1329, #1331 — train du 24 nov.).
 | ce que ça désigne dans le code | sans cause + étape `conversation` = la SEULE ligne `noterDiag('favori_lien_autre'); return rep('refuse',0,'identite_non_confirmee')` (un refus de la page aurait porté `cause: page_autre`, un refus de la relecture l'étape `verification`) |
 | le compteur | `panel_diag_capture.n.favori_lien_autre` = 1 ; aucun `interface_favoriOuvrir_ok`, aucun `favori_fil_nouveau*` |
 | le lien de la notification de CE favori | `vintedfr://messaging?item_id=10725092171&user_id=3185499884&portal=fr` — l'article et le destinataire du job, exactement |
-| depuis quand | `harvest_3175765377_notifications` : 5/5 notifications de favori à ce format, du 23 nov. 09:05 à 16:35 UTC ; les 8 autres comptes (archives) gardent `/items/N/want_it/new?offering_id=N` (1 057 lignes, jusqu'à 19:24) — un essai de Vinted sur SON compte |
+| depuis quand | `harvest_3900000010_notifications` : 5/5 notifications de favori à ce format, du 23 nov. 09:05 à 16:35 UTC ; les 8 autres comptes (archives) gardent `/items/N/want_it/new?offering_id=N` (1 057 lignes, jusqu'à 19:24) — un essai de Vinted sur SON compte |
 | la page web d'un favori | relevé passif : `/inbox/want_it` (12:54:21) puis `POST messaging/main/inquiries` 201 (12:54:24) |
 | la conversation « à commande » | `GET messaging/main/conversations/{uuid}` avec `data.order_id`, `data.escrow_order_id`, sans `data.items`, et `GET escrow-orders/api/v2/escrow-orders/{id}` → `escrow_order.{id, items[], buyer_id, conversation_id, current_user_side}` — relevés à **19:53:33–35**, quand Julien a rouvert `/inbox` (la messagerie ouvre la DERNIÈRE conversation, une vente) : ce n'est PAS la conversation du favori |
 | la file du serveur | `refusLocaux` = 2, hérité d'un ENVOI PRÉCÉDENT (3 « cloche introuvable » de la 5.438) : `lancerFile` recopiait `{...g}` sans remettre le compteur ⇒ UN refus d'identité a fait « 3 de suite » et mis la file en pause (2 en attente) |

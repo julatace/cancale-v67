@@ -96,7 +96,7 @@
 > glisse (`vrm-case-tombe`, rien si « réduire les animations »). Changer le nombre de colonnes garde rangée et colonne
 > de chaque paire. Banc `stock-planches.cjs` (390/1512 ; mutation « planches ignorées » ⇒ 6 rouges).
 
-> **28 octobre (soir) — Stock sans shop_cancale, et vue « de loin » :** Julien : « je veux pas les annonces de shop
+> **28 octobre (soir) — Stock sans vendeurx_j, et vue « de loin » :** Julien : « je veux pas les annonces de shop
 > cancale » et « la vue d'un peu plus loin ». `comptesStockEcartes` (Mes meubles ET En photos) écarte une fiche dont
 > le compte (`accountId`) est masqué, retiré pour de bon, ou n'est plus LIÉ (`vinted_accounts` de l'appareil ; liste
 > vide ⇒ seulement masqués/retirés ; fiche sans compte ⇒ gardée). Rien n'est effacé ; c'est dit une fois
@@ -116,7 +116,7 @@
 > §11) : ceux du DRESSING de son compte, datés de cette lecture (« vu sur Vinted il y a 3 h » ; supprimé après la
 > lecture ⇒ retiré), + ceux que l'extension a vu enregistrer APRÈS cette lecture ; « Plus sur Vinted » le retire de la
 > liste (`vrm_brouillons_ecartes`, synchronisé) jusqu'à ce qu'une lecture PLUS RÉCENTE de son dressing le montre
-> encore. Mesuré : le brouillon « Air Max 1 dark teal » (tomj, 3171228253) est bien `is_draft` dans le dressing lu le
+> encore. Mesuré : le brouillon « Air Max 1 dark teal » (tomj, 3900000011) est bien `is_draft` dans le dressing lu le
 > 28 à 11 h — s'il n'est plus sur Vinted, le geste est « Plus sur Vinted » ou rouvrir ce compte sur vinted.fr.
 > Preuves : `audit-recreer.cjs` P (56 ; 6 rouges sur la 5.251), banc `republier.cjs` (menu, 3 gestes, « plus sur
 > Vinted »). `audit-commandes.cjs` rouge déjà sur main (App.jsx, Stock), pas ce chantier.
@@ -382,7 +382,7 @@ ligne**, le Tableau de bord **63**. Une notion, deux nombres (§11) — et le
 commentaire du tableau de bord affirmait pourtant, en toutes lettres, « compte
 EXACTEMENT ce que montre l'onglet Annonces ».
 ⚠️ **Et ni l'un ni l'autre n'avait tort.** La cause n'était dans aucun des deux
-calculs : le compte **`liliand653`, exclu**, est déclaré **dans le nuage**, et
+calculs : le compte **`vendeurx_p`, exclu**, est déclaré **dans le nuage**, et
 les deux écrans lisent cette liste **dans le navigateur, au MONTAGE**
 (`useState(() => load('vinted_accounts_hidden'))`). Sur un **appareil neuf** elle
 est vide — donc le compte exclu compte, jusqu'à ce qu'un second passage trouve
@@ -494,7 +494,7 @@ se sent accompagné plutôt que mis au travail. Quatre étapes sont devenues
   de Réglages (§11).
 - ⚠️⚠️ **IL Y AVAIT DEUX ONBOARDINGS, ET ILS NE DISAIENT PAS LA MÊME CHOSE.**
   Le tableau de bord récitait « 3 étapes » — **sans lien de téléchargement**,
-  en nommant « Shop Cancale35 – Vinted Sync » (**la boutique de quelqu'un
+  en nommant « Boutique Exemple – Vinted Sync » (**la boutique de quelqu'un
   d'autre**, pour un nouveau venu), et **sans l'étape qui sépare les vendeurs**
   (se connecter à l'extension avec le même email). Ma journée en disait quatre,
   mesurées. Deux écrans, deux consignes, sur les deux premières pages. §11.
@@ -642,7 +642,7 @@ ou de compte — pas les autres (§7 vaut aussi pour un diagnostic).
 - **Aucune entrée d'`EXT_CAPACITES`** : l'app ne promet rien de neuf, c'est une
   mesure. Extension en **5.78.0**, zip régénéré, `EXT_ATTENDUE` suivie.
 - ⚠️ **Ce qu'on détient DÉJÀ du compte bloqué**, mesuré : l'identifiant de
-  moisson `3170782324` porte le login **`vanessa5723`** et sa capture s'arrête
+  moisson `3170782324` porte le login **`leax5723`** et sa capture s'arrête
   net le **11 août** — 2 annonces (dont une à 49 € encore en ligne), 1 vente,
   4 achats, 10 conversations, un porte-monnaie. **132 Ko que Vinted ne lui montre
   plus**, exportés et envoyés. Ne PAS mettre cet export dans le dépôt : vrais
@@ -657,7 +657,7 @@ ou de compte — pas les autres (§7 vaut aussi pour un diagnostic).
   (`cnil.fr/fr/cnil-direct/question/1991`). *Mieux vaut un blanc qu'un faux.*
 
 ⚠️⚠️⚠️ **IL A CLIQUÉ, ET LE RELEVÉ EST ARRIVÉ VIDE — DEUX DÉFAUTS, TOUS DEUX DE MOI.**
-Mesuré dans la minute : `harvest_199082413_seen_urls` écrite par la **5.79.0**,
+Mesuré dans la minute : `harvest_390000009_seen_urls` écrite par la **5.79.0**,
 donc la liste noire ne bloquait bien rien (c'était juste). Mais **0 réponse**, et
 les 5 chemins relevés étaient ceux de son **dressing**, pas de la page de
 réglages.
@@ -692,8 +692,8 @@ réglages.
 - Extension en **5.80.0**, zip régénéré, `EXT_ATTENDUE` suivie.
 
 ⚠️⚠️ **ET C'EST LUI QUI A VU LE TROU : « le compte shop cancale devait être
-ignoré par l'extension ».** Il avait raison de demander — `shop_cancale`
-(uid **199082413**) est dans `vrm_blocked_accounts`, la liste des comptes
+ignoré par l'extension ».** Il avait raison de demander — `vendeurx_j`
+(uid **390000009**) est dans `vrm_blocked_accounts`, la liste des comptes
 supprimés DÉFINITIVEMENT, et c'est elle qui l'empêchait de « revenir tout le
 temps ». **Mesuré, en exécutant le vrai `background.js`** : cette liste ne porte
 que sur `captureDomain`, c'est-à-dire sur les **JETONS**. Ni `storeSeenUrls` ni
@@ -709,8 +709,8 @@ quel que soit le compte connecté.
   noire un jour en l'étendant au diagnostic, rendant muet le seul compte qu'on
   cherche à documenter.
 - ⚠️ **EFFET DE BORD À LUI ANNONCER, PAS À DÉCIDER POUR LUI** : comme
-  `storeHarvest` n'est pas filtré non plus, passer sur `shop_cancale` va aussi
-  **remoissonner ses annonces, ventes et messages** dans `harvest_199082413_*`.
+  `storeHarvest` n'est pas filtré non plus, passer sur `vendeurx_j` va aussi
+  **remoissonner ses annonces, ventes et messages** dans `harvest_390000009_*`.
   C'est une LECTURE sur ses propres données (§3 l'autorise), et ça peut lui
   servir pour récupérer le compte — mais des annonces d'un compte écarté peuvent
   ressortir dans certaines listes, comme le fait déjà l'orphelin `3170782324`.
@@ -931,7 +931,7 @@ assistant de baisse de prix) — on l'a **rendu visible par carte**, pas refait.
 ### ⚠️ « CAPTE TOUTES MES PHOTOS » — TROIS VOIES, ZÉRO RAFALE (3 octobre, 5.144)
 Julien : « tu peux pas tout capter d'un coup ? imagine 100 annonces ». **Non — un
 envoi de 100 requêtes à Vinted en quelques secondes = signature de robot =
-blocage** (`vanessa5723`, §3). On refuse « tout d'un coup » définitivement. Les
+blocage** (`leax5723`, §3). On refuse « tout d'un coup » définitivement. Les
 trois voies SÛRES, mesurées dans le code :
 1. **À l'affichage (gratuit, illimité, déjà là)** — `vinted-capture.js` lit photos
    + description **de la page qu'il ouvre lui-même** : **zéro requête** à Vinted
@@ -1021,8 +1021,8 @@ Julien : « j'avais supprimé mes annonces sur Vinted… il y avait encore toute
 annonces sur VRM… trois fois la même paire alors qu'il n'y a qu'une seule
 annonce. Il faut que ce soit les paires qui sont en ligne actuellement. »
 **Mesuré (lecture seule)** : le dressing d'un compte n'est relu que quand Chrome
-est CONNECTÉ dessus (un seul jeton vivant à la fois). `arthuror2` (10 annonces
-« en ligne ») et `tomj683` (6) n'avaient pas été relus depuis le 8 octobre
+est CONNECTÉ dessus (un seul jeton vivant à la fois). `vendeurx_e` (10 annonces
+« en ligne ») et `vendeurx_b` (6) n'avaient pas été relus depuis le 8 octobre
 22 h 30 : tout ce qu'il y avait supprimé ou republié depuis restait affiché.
 - **L'extension relit ses AUTRES comptes à chaque visite** — la vue PUBLIQUE de
   leur dressing (`GET /api/v2/wardrobe/{profil}/items`, ce que voit n'importe
@@ -1101,7 +1101,7 @@ est CONNECTÉ dessus (un seul jeton vivant à la fois). `arthuror2` (10 annonces
   rend pas, aucune lecture ne sera jamais « complète » et ses autres comptes
   resteront « à confirmer » (le sens sûr) ; la réaction de Vinted à 3 lectures
   publiques par visite ; le premier tour réel chez lui ; la copie de
-  l'extension sans session (§ mesure du 11 oct.) qui lit arthuror2 et tomj683.
+  l'extension sans session (§ mesure du 11 oct.) qui lit vendeurx_e et vendeurx_b.
 - **Geste de Julien** : installer la **5.170** (la revue ci-dessous — UN seul
   dossier, retirer toute autre copie de VRM dans `chrome://extensions`, dans
   chaque profil Chrome), puis ouvrir vinted.fr sur n'importe lequel de ses

@@ -92,7 +92,7 @@ const cleS10 = (huit) => { const p = [8, 6, 4, 2, 3, 5, 9, 7]; let t = 0; for (l
 const s10 = (pre, huit, pays) => `${pre}${huit}${cleS10(huit)}${pays}`;
 const MR_A = '41235813', MR_VOISIN = '41235814';
 const cote26 = (huit) => '56' + huit + '0101' + '402623166859';   // le n° de côté Mondial Relay (26 chiffres)
-const qrMr = (huit) => `https://www.mondialrelay.com/public/permanent/tracking.aspx?ens=MRVINTED&exp=${huit}&language=FR&CodePostal=35260`;
+const qrMr = (huit) => `https://www.mondialrelay.com/public/permanent/tracking.aspx?ens=MRVINTED&exp=${huit}&language=FR&CodePostal=35990`;
 // La distance : 14 tailles (px par module), de loin à près ; chaque taille a SON n°.
 const TAILLES = [0.8, 0.9, 1.0, 1.12, 1.25, 1.4, 1.57, 1.76, 1.97, 2.2, 2.47, 2.77, 3.1, 3.5];
 const huitDe = (i) => String(60000000 + i * 1111);

@@ -9,7 +9,7 @@
 > dates (`caDu`/`caAu`) et réécrivait « 7 jours » en « Du 24 au 30 oct. » quand Ventes disait « 7 derniers jours » : le
 > libellé du raccourci est gardé (`caLabel`), le même choix s'écrit pareil partout. Preuves : banc `vinted-ui` (9205 et 9206
 > sans N°, libellé Ventes = Statistiques) **6 rouges sur e314e0ee**, 0 après ; mutation (ligne remise sur la fiche +
-> libellé jeté) ⇒ 6 rouges. ⚠️ Non mesuré : sa vraie base (une annonce en ligne sans N° aujourd'hui, hors shop_cancale).
+> libellé jeté) ⇒ 6 rouges. ⚠️ Non mesuré : sa vraie base (une annonce en ligne sans N° aujourd'hui, hors vendeurx_j).
 
 > **29 octobre — revue des écrans Vinted : neuf défauts reproduits, corrigés (app seule) :** la préparation Leboncoin
 > (`etatPrepaLbc`, une règle pour la fiche et l'en-tête) dit l'état COMMUN une fois au-dessus de la grille (« N à recapturer
@@ -228,7 +228,7 @@ mesurés :
 13. ⚠️⚠️ **14 DES 57 ANNONCES « EN LIGNE » ÉTAIENT DÉJÀ VENDUES.** Plainte de
     Julien le 13 septembre (« des paires qui sont vendues »). Mesuré : la file
     ne filtrait que sur `is_closed`, or **Vinted ne ferme pas toujours
-    l'annonce** après la vente, et une capture peut dater (`julatace3535` à
+    l'annonce** après la vente, et une capture peut dater (`vendeurx_c` à
     **85 h**). La preuve de vente (`transaction → item_id`) **prime sur l'état
     de l'annonce** : une paire prouvée vendue sort de la file, dans l'app comme
     dans le panneau. Et l'écran **le dit** — une file qui rétrécit sans
@@ -272,7 +272,7 @@ mesurés :
     n'était jamais imprimé.
 16. ⚠️⚠️ **ET UN COMPTE QU'IL A EXCLU ALIMENTAIT ENCORE LA FILE.** Mesuré le
     13 septembre : la file du panneau contenait la **N°118, qui vient de
-    `liliand653`** — le compte que Julien a lui-même mis de côté dans l'app. Le
+    `vendeurx_p`** — le compte que Julien a lui-même mis de côté dans l'app. Le
     panneau lui proposait donc de publier sur Leboncoin l'annonce d'un compte
     qu'il a écarté. C'est § « un CHOIX n'est pas une panne » **retourné** : une
     fois le geste fait, l'app n'a plus rien à en tirer.
@@ -948,7 +948,7 @@ Restes mesurés par la passe 5.195 (lecture seule, sa base), tous corrigés.
 
 ### Leboncoin : « plus vue sur Leboncoin » et « Mettre en pause » (22 octobre, propositions 14 et 6)
 **Mesuré (lecture seule, sa base, 22 oct.)** : 11 annonces à son compte
-`8442c3e8…` (Totomondu), toutes `status: 'active'` ; 4 vues le 22/10, 7 jamais
+`8442c3e8…` (Magasinxb), toutes `status: 'active'` ; 4 vues le 22/10, 7 jamais
 revues depuis le 20/09 (3 vendues, 4 très probablement supprimées par lui le
 10/10 : `lbc_recon.envois` porte son `DELETE …/manual/delete/ads`). Sa page
 profil charge `POST adfinder/v2/owner_listing` (corps : `limit, offset, sort_by,
@@ -1065,7 +1065,7 @@ mais rend `ads: []`. La mise en pause a été VUE dans ses gestes (23/09, 5.106)
     s'il y a quelque chose à retirer).
   - **Mesuré (lecture seule, 23 oct.)** : `vinted_lbc_posted.updatedAt` existe
     (17/10, 3 paires) ; un seul compte à session vue (`8442c3e8…`, sous ses deux
-    écritures) — SHOPCANCALE (`faf3fbba…`) n'a pas de `sessionAt`, il n'est donc
+    écritures) — MAGASINXA (`faf3fbba…`) n'a pas de `sessionAt`, il n'est donc
     pas exigé ; aucune `lectures` en base (la fonction n'est pas en production).
   - **Preuves** : `audit-lbc-plus-vue-pause.cjs` **71 contrôles** (sections 2 bis
     et 6, et 2 contrôles de plus par copie de la règle) — **17 rouges sur

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 // ════════════════════════════════════════════════════════════════════════════
 //  AUDIT — « ADRESSE SANS COMPTE » DANS E-MAILS → RELIER MA BOÎTE
 //  (6 nov., vague 2, point 5 · node scripts/audit-adresse-sans-compte.cjs ·

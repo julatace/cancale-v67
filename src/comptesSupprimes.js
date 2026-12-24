@@ -1,7 +1,7 @@
 // ═════════════════════════════════════════════════════════════════════════
 //  UN COMPTE SUPPRIMÉ POUR DE BON N'APPARAÎT PLUS NULLE PART (29 octobre)
 // ═════════════════════════════════════════════════════════════════════════
-//  Julien, à propos de shop_cancale (compte bloqué par Vinted, supprimé de VRM
+//  Julien, à propos de vendeurx_j (compte bloqué par Vinted, supprimé de VRM
 //  « pour de bon », liste `vrm_blocked_accounts`) : « retire tout de ce
 //  compte » — annonces, ventes, achats, messages, porte-monnaie, compta. C'est
 //  SA décision (on lui a dit que ses ventes sortaient alors de son CA déclaré).

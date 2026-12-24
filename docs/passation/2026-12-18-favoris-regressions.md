@@ -13,7 +13,7 @@ Son Chrome tourne encore en **5.635.0** (mesuré le 18 déc. à 13:28 UTC : `pre
 
 ## Mesuré dans sa base (lecture seule, compteurs)
 
-- `actions_compte_3175765377_e7826bf7…` (5.635) : `arret: "deconnecte"` posé le 17 déc. à 20:31 UTC, **toujours posé le
+- `actions_compte_3900000010_e7826bf7…` (5.635) : `arret: "deconnecte"` posé le 17 déc. à 20:31 UTC, **toujours posé le
   18 déc. à 13:28** ; `jour.n = 0` ; la série « 0 sur 4 », finie « arrêt ».
 - `panel_diag_capture` (5.635) : `arret_deconnecte` 65, `arret_deconnecte_leve` 60 ; `favori_csrf_entete` 89,
   `favori_csrf_config` 4, `favori_csrf_meta` 0 (la page de Vinted n'a plus de balise meta) ; `favori_req_envoye` 30,

@@ -96,7 +96,7 @@ dit(/lienConv\(o\)/.test(B), 'chaque ligne ouvre sa conversation — là où ça
     'au lieu d\'envoyer tout le monde en réclamation');
 }
 // ⚠️ NEUF COMPTES. Mesuré le 7 septembre : ses 5 colis à retirer sont TOUS sur
-// `julatace3535`, dont les conversations n'avaient jamais été captées — parce
+// `vendeurx_c`, dont les conversations n'avaient jamais été captées — parce
 // que l'extension lit une conversation quand on l'OUVRE, et qu'il faut être
 // connecté sur le bon compte. Sans le nom du compte, le lien ne sert à rien.
 dit(/compte <b[^>]*>\{accName\(o\._acc\)\}/.test(APP),

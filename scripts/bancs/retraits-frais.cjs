@@ -39,11 +39,11 @@ let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e.message || e).slice(0, 200)); } };
 
-const P1 = 'TABAC DU PORT, 12 RUE DU PORT, 35260 CANCALE';
+const P1 = 'TABAC DU PORT, 12 RUE DU PORT, 35990 CANCALE';
 const P2 = 'PICKUP HOCHE, 29 RUE HOCHE, 56000 VANNES';
 const P3 = 'BAR DE LA GARE, 3 RUE DE LA GARE, 35400 SAINT-MALO';
 const P4 = 'TABAC DES LICES, 4 PLACE DES LICES, 35000 RENNES';
-const GEO = { 35260: [-1.852, 48.677, 'Cancale'], 56000: [-2.76, 47.658, 'Vannes'], 35400: [-2.0, 48.648, 'Saint-Malo'], 35000: [-1.68, 48.11, 'Rennes'] };
+const GEO = { 35990: [-1.852, 48.677, 'Cancale'], 56000: [-2.76, 47.658, 'Vannes'], 35400: [-2.0, 48.648, 'Saint-Malo'], 35000: [-1.68, 48.11, 'Rennes'] };
 // (17 h 24) Les titres de SA capture (vendeurs allemands, espagnols…).
 const TITRES = ['Adidas spezial suède', 'Nike P-6000', 'Wildleder Stiefel von Tamaris', 'Zapatillas ADIDAS', 'Puma Suede', 'Asics Gel-1130', 'New Balance 550', 'Salomon XT-6', 'Nike Dunk Low', 'Adidas Samba', 'Converse Chuck 70', 'Vans Old Skool', 'Reebok Club C', 'Onitsuka Mexico 66', 'Nike Air Max 90'];
 const ligne = (carrier, suivi, o) => ({ id: `email_track_${carrier}_${suivi}`, data: { type: 'suivi', carrier, suivi, status: 'available', statusLabel: 'Arrivé au point de retrait', subject: `Votre colis ${suivi} est disponible`, code2: null, qrB64: null, qrUrl: null, qrType: null, consigne: false, account: 'compte_a', artTitle: null, ...o } });
@@ -61,7 +61,7 @@ const LIGNES = [
   // P1 — trois colis Mondial Relay retirés (par leur n°) et leurs moitiés Vinted.
   ...[1, 2, 3].flatMap((i) => [
     ligne('mondialrelay', `8200001${i}`, { code: `80001${i}`, lieu: P1, emailAt: Z(`11-0${4 + i}T09:00`), receivedAt: Z(`11-0${4 + i}T09:01`), arriveLe: Z(`11-0${4 + i}T09:00`), limite: `2026-11-1${i}`, account: '' , recuSur: ['autre@exemple.fr'] }),
-    transp('mondialrelay', `8200001${i}`, { etat: 'retire', fini: true, etatAt: Z(`11-0${5 + i}T15:00`), lu: Z(`11-0${5 + i}T16:00`), libelle: 'Colis livré au destinataire', cp: '35260' }),
+    transp('mondialrelay', `8200001${i}`, { etat: 'retire', fini: true, etatAt: Z(`11-0${5 + i}T15:00`), lu: Z(`11-0${5 + i}T16:00`), libelle: 'Colis livré au destinataire', cp: '35990' }),
     moitie(`conv-o${i}`, { lieu: P1, emailAt: Z(`11-0${4 + i}T09:10`), receivedAt: Z(`11-0${4 + i}T09:10`), arriveLe: Z(`11-0${4 + i}T09:10`) }),
   ]),
   // P1 — une moitié reliée à SA commande (conversation), dont le n° est retiré chez Vinted Go.

@@ -5,7 +5,7 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 // ═══════════════════════════════════════════════════════════════════════════
 // Mesuré le 22 octobre sur sa base (lecture seule) :
 //   · le rappel du matin a dit « rien à envoyer » (`ship_reminder_dedup` total
-//     0) alors que le soir en comptait 3 et qu'UN colis (tomj683) devait partir
+//     0) alors que le soir en comptait 3 et qu'UN colis (vendeurx_b) devait partir
 //     avant le 23 à 10 h — il sautait un bordereau IMPRIMÉ comme un colis parti,
 //     et ne connaissait que les ventes dont le bordereau est arrivé par EMAIL ;
 //   · 204 bordereaux sur 205 donnent une HEURE limite (90 à « 10 h 00 ») que
@@ -61,11 +61,11 @@ const vente = (tx, date, status = 'Bordereau envoyé au vendeur') => ({ transact
 const bord = (tx, dateLimite) => ({ id: 'email_bord_' + tx, data: { transaction: String(tx), dateLimite, numero: String(tx).slice(-2), filename: `Bordereau-Vinted-${tx}.pdf`, receivedAt: iso(MATIN - 6 * 86400000) } });
 
 // La forme de SA base, inventée : deux comptes vivants, un compte retiré.
-//   901 tomj683 : bordereau IMPRIMÉ le 20, limite « 23/10/2026 10 h 00 »  → demain avant 10 h
-//   902 tomj683 : limite « 22/10/2026 07 h 00 »                          → en retard à 7 h 10
-//   903 tomj606 : vendue le 15, AUCUN email de bordereau                   → aujourd'hui (estimée)
-//   906 tomj606 : vendue le 21 au soir, aucun email                        → plus tard (estimée)
-//   904 tomj683 : coché « posté » ; 990 : compte retiré    → jamais comptés
+//   901 vendeurx_b : bordereau IMPRIMÉ le 20, limite « 23/10/2026 10 h 00 »  → demain avant 10 h
+//   902 vendeurx_b : limite « 22/10/2026 07 h 00 »                          → en retard à 7 h 10
+//   903 vendeurx_a : vendue le 15, AUCUN email de bordereau                   → aujourd'hui (estimée)
+//   906 vendeurx_a : vendue le 21 au soir, aucun email                        → plus tard (estimée)
+//   904 vendeurx_b : coché « posté » ; 990 : compte retiré    → jamais comptés
 const base = () => ({
   A: {
     subs: [{ endpoint: 'https://fcm.googleapis.com/A1', keys: {} }],

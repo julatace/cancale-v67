@@ -4,13 +4,13 @@ require('./_porte-banc.cjs');
 //  Julien (30 nov.) : « Tu me mets qu'il y en a 3. Bah non, il y en a 2 à envoyer. Il y en a un que j'ai
 //  imprimé […] mais l'autre a été expédié. Tu me mets pas à vérifier, tu vérifies sur le site du
 //  transporteur. » ; puis sur sa capture : « 3 ventes à confirmer · Vinted pas relu sur 2 comptes
-//  (shop_cancale, arthuror2) depuis 9 jours », « 1 colis · À vérifier sur Vinted », et « Litige · délai
+//  (vendeurx_j, vendeurx_e) depuis 9 jours », « 1 colis · À vérifier sur Vinted », et « Litige · délai
 //  non lu » SANS article à côté de « Litige · N°124 · nike air max 1 athletic department bleu taille 44 ».
 //  La base (formes réelles, données inventées) :
-//    9801 shop_cancale (liste pas relue depuis 9 j) : imprimé, Chronopost lu « en préparation » (pas déposé) ;
-//    9802 arthuror2 (liste pas relue depuis 9 j) : imprimé, Chronopost l'a PRIS EN CHARGE il y a 2 j (`depart_`) ;
-//    9803 jujuf38 : « Nike p-6000 beige taille 38 », N° 279, 38 €, bordereau prêt, à imprimer ;
-//    9700009804 jujuf38 : « nike air max 1 athletic department bleu taille 44 », N° 124, transaction suspendue, et l'e-mail
+//    9801 vendeurx_j (liste pas relue depuis 9 j) : imprimé, Chronopost lu « en préparation » (pas déposé) ;
+//    9802 vendeurx_e (liste pas relue depuis 9 j) : imprimé, Chronopost l'a PRIS EN CHARGE il y a 2 j (`depart_`) ;
+//    9803 vendeurx_f : « Nike p-6000 beige taille 38 », N° 279, 38 €, bordereau prêt, à imprimer ;
+//    9700009804 vendeurx_f : « nike air max 1 athletic department bleu taille 44 », N° 124, transaction suspendue, et l'e-mail
 //         « Action requise : problème avec la commande « … » » qui porte le lien de SA transaction.
 //  Jugé (data-* et nombres rendus) :
 //    V  Ventes « À envoyer » : 2 rangées (9801 à déposer, 9803 à imprimer) — jamais 9802 ; affiché = 2 ;
@@ -40,7 +40,7 @@ const J = 864e5, H = 36e5, NOW = Date.now();
 const iso = (ms) => new Date(ms).toISOString();
 const ilYa = (j) => iso(NOW - j * J);
 const PDF = 'JVBERi0xLjQKJcfsj6IKMSAwIG9iago8PC9UeXBlL0NhdGFsb2c+PgplbmRvYmoKdHJhaWxlcgo8PC9Sb290IDEgMCBSPj4KJSVFT0YK';
-const COMPTES = [{ uid: '301', login: 'shop_cancale', lu: 9 * J + 2 * H }, { uid: '302', login: 'arthuror2', lu: 9 * J + 5 * H }, { uid: '303', login: 'jujuf38', lu: 20 * 60000 }];
+const COMPTES = [{ uid: '301', login: 'vendeurx_j', lu: 9 * J + 2 * H }, { uid: '302', login: 'vendeurx_e', lu: 9 * J + 5 * H }, { uid: '303', login: 'vendeurx_f', lu: 20 * 60000 }];
 const V = [
   { tx: 9801, uid: '301', item: 88001, titre: 'Nike Dunk Low Panda taille 42', num: '270', prix: '65.0', vente: 3, suiviPdf: 'XW400000001TS', imprime: true },
   { tx: 9802, uid: '302', item: 88002, titre: 'Adidas Samba OG blanc taille 41', num: '271', prix: '70.0', vente: 10, suiviPdf: 'XW400000002TS', imprime: true },

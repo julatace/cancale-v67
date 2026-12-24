@@ -251,7 +251,7 @@ const rendu = (res, x = {}) => ({ res, etat: null, detail: null, etatAt: null, l
 const garderEvenements = (evs) => evs.slice(-20).map((e) => ({ at: e.at || null, code: propre(e.code, 24), libelle: propre(e.libelle, 160), lieu: propre(e.lieu, 120), cp: /^\d{5}$/.test(String(e.cp || '')) ? String(e.cp) : '' }));
 
 // ── LE LIEU D'UN POINT RELAIS ────────────────────────────────────────────────
-// « SUPER U ACCUEIL - RUE DE LA BRETONNIERE - 35260 - CANCALE - FR » (Chronopost
+// « SUPER U ACCUEIL - RUE DE LA BRETONNIERE - 35990 - CANCALE - FR » (Chronopost
 // V2, « Point de livraison ») ou « VANNES - FR - TERRA CBD » (officeLabel).
 function lieuChronopost(info, office) {
   const s = String(info || '').trim();

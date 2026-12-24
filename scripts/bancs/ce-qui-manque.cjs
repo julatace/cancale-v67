@@ -61,7 +61,7 @@ const base = ({ etat111 = ACTIF(), choix = null } = {}) => ({ app_data: { lignes
   ligne('panel_comptes_etat', { comptes: { 111: etat111, 222: ACTIF() } }),
   dressing(111, ITEMS_111), dressing(222, ITEMS_222),
   ligne('lbc_listings', { items: {}, updatedAt: iso(H) }), ligne('vc_listings', { items: {}, capturedAt: iso(H) }),
-] }, vinted_accounts: { lignes: [compte(111, 'shop_cancale'), compte(222, 'autre_compte')] } });
+] }, vinted_accounts: { lignes: [compte(111, 'vendeurx_j'), compte(222, 'autre_compte')] } });
 
 const srv = http.createServer((q, r) => {
   let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/' || !path.extname(f)) f = '/index.html';

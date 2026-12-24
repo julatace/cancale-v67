@@ -44,7 +44,7 @@ const ACHATS = [
   { transaction_id: 9301, conversation_id: 7001, title: 'Nike Air Max 90 blanche taille 43', price: { amount: '38', currency_code: 'EUR' },
     status: 'Colis déposé en point relais', transaction_user_status: 'needs_action', date: ilYa(4) },
 ];
-const RELAIS = { '9301': { code: '012345', lieu: 'Phone Cash, 12 rue du Port, 35260 Cancale', transporteur: 'mondialrelay', at: iso(MAINTENANT) } };
+const RELAIS = { '9301': { code: '012345', lieu: 'Phone Cash, 12 rue du Port, 35990 Cancale', transporteur: 'mondialrelay', at: iso(MAINTENANT) } };
 const ann = (id, titre, prix, jours) => ({ id, title: titre, brand: 'Nike', size: '42', price: { amount: String(prix), currency_code: 'EUR' }, created_at_ts: sec(jours),
   is_closed: false, is_draft: false, is_hidden: false, promoted: false, view_count: 20, favourite_count: 1, url: 'https://www.vinted.fr/items/' + id });
 const ANNONCES = [ann(900001, 'Nike Cortez blanche', 80, 95), ann(900003, 'Asics Gel Lyte', 60, 35)];

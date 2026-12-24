@@ -71,7 +71,7 @@ const PAGE = (avecForm) => `<!doctype html><html lang="fr"><head><meta charset="
 </body></html>`;
 
 const AD = {
-  id: '101', numero: '101', sku: 'VRM-101', account: 'julatace3535',
+  id: '101', numero: '101', sku: 'VRM-101', account: 'vendeurx_c',
   title: 'Nike Air Max T42', description: 'Réf. VRM-101\n\nTrès bon état.',
   price: '45.00', photos: ['https://exemple/1.jpg', 'https://exemple/2.jpg', 'https://exemple/3.jpg'],
   marque: 'Nike', taille: '42',

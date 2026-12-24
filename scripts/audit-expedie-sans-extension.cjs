@@ -152,7 +152,7 @@ const ligne = (o) => ({ type: 'suivi', carrier: 'vinted', suivi: '', status: 'tr
 function poserBase() {
   base.clear(); comptesBanc = [{ vinted_user_id: '111' }];
   base.set(`${A}|vrm_email_owners`, { adresses: { 'boite@banc.test': { owner: A } } });
-  base.set(`${A}|main`, { vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vrm_colis_collected: [], vinted_accounts_hidden: [], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} });
+  base.set(`${A}|main`, { vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vrm_colis_collected: [], vinted_accounts_hidden: [], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} });
   base.set(`${A}|harvest_111_orders_sold`, { capturedAt: iso(NOW - 40 * H), payload: { my_orders: TXS.map(vente) } });
   base.set(`${A}|harvest_111_orders_purchased`, { capturedAt: iso(NOW - 40 * H), payload: { my_orders: [] } });
   base.set(`${A}|panel_accounts_off`, {});
@@ -233,7 +233,7 @@ function poserBase() {
   // ══ §D LA VRAIE ROUTE widget ═══════════════════════════════════════════════
   await essaie('§D', async () => {
     const w = (await importer('api/widget.js')).default;
-    const lire = async () => { const res = faireRes(); await w({ method: 'GET', headers: {}, query: {} }, res); return res.corps && res.corps.ship ? res.corps.ship : null; };
+    const lire = async () => { const res = faireRes(); await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); return res.corps && res.corps.ship ? res.corps.ship : null; };
     poserBase();
     const avant = await lire();
     dit(avant && avant.vinted === 50, 'widget : 50 colis à expédier (liste Vinted figée, extension absente)', J(avant));

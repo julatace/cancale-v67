@@ -54,7 +54,9 @@ let pg;
 try { pg = demarrer('vrm-acces-'); } catch (e) { console.error(String(e.message || e)); process.exit(1); }
 const { Q, run } = pg;
 
-const PROPRIO = '74eea6e7-f060-46b6-b9c7-d500cedf4738';   // celui que 006 range dans `vrm_reglages.proprietaire`
+// (24 déc., nettoyage du 12 déc. reporté) 006 ne porte plus l'identifiant réel du propriétaire mais `<UID_JULIEN>` (dépôt public) :
+// le banc y pose un UUID inventé, le même que `vrm_reglages.proprietaire` qu'il range.
+const PROPRIO = '0e000000-0000-4000-8000-00000000000f';
 const U = {
   rien:        '10000000-0000-4000-8000-000000000001',
   actif:       '10000000-0000-4000-8000-000000000002',
@@ -86,7 +88,7 @@ try {
      create policy tout on public.vinted_accounts for all to authenticated using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
      grant select, insert, update, delete on public.vinted_accounts to authenticated, service_role;`);
   for (const f of ['005-abonnements.sql', '006-acces-abonnement.sql', '027-abonnement-apercu-et-parrainage.sql', '028-plans-solo-pro.sql', '030-solo-plateformes.sql']) {
-    const r = run(lireMigration(f));
+    const r = run(lireMigration(f).replace(/<UID_JULIEN>/g, PROPRIO));
     if (!r.ok) { console.error(`Banc mal servi : ${f} ne s'applique pas — ${r.err.slice(0, 400)}`); process.exit(1); }
   }
   const r063 = run(fs.readFileSync(FICHIER, 'utf8'));

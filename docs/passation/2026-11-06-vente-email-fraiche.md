@@ -1,6 +1,6 @@
 # 6 nov. — La vente vue par e-mail, pas encore relue sur Vinted
 
-Julien : « ma vente shopcancale n'apparaît pas dans VRM, j'ai capté sur Orion ». Branche
+Julien : « ma vente magasinxa n'apparaît pas dans VRM, j'ai capté sur Orion ». Branche
 LOCALE `v36-vente-email-fraiche`, partie de `claude/project-review-nsk5su` (be6b7179). Rien
 dans `vinted-sync-extension/` (lu seulement), `public/` intact. Rien poussé.
 

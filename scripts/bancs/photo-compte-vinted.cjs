@@ -4,7 +4,7 @@ require('./_porte-banc.cjs');
 'use strict';
 // ═══════════════════════════════════════════════════════════════════════════════
 //  LA PHOTO DE PROFIL D'UN COMPTE VINTED, PARTOUT OÙ LE COMPTE EST DESSINÉ (20 déc. — Julien : « j'ai pas ma photo de profil
-//  sur le logo de mon compte Vinted shop_cancale »). Mesuré en lecture sur la vraie base : la ligne `harvest_{uid}_profile` de
+//  sur le logo de mon compte Vinted vendeurx_j »). Mesuré en lecture sur la vraie base : la ligne `harvest_{uid}_profile` de
 //  son compte porte bien `payload.user.photo.thumbnails` (5 vignettes https, captées le jour même) ; le rond du compte
 //  (`AvatarCompte`, src/natif/CompteV4.jsx) la mettait dans une <img> NUE, partie avec le référent de vrm.center — le CDN de
 //  Vinted refuse une photo demandée hors de son site, l'<img> tombait en erreur, le rond montrait l'initiale.

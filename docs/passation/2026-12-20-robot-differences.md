@@ -56,7 +56,7 @@ dressing), **après 4** (toutes à la 1re visite, 0 ensuite).
   5 relectures (sans cette attente, la page parlait encore de « Allumé » et la phrase de départ arrivait dans la fenêtre de D1).
 - Balayage des 420 audits : rouges hors de ce chantier seulement — zips non refaits (`audit-extension-zip`,
   `audit-paquets-boutiques`, `audit-web-store` : la version est posée par le train), et `audit-avis-negatif`,
-  `audit-favoris-jujuf38`, `audit-ordinateur-serveur-route` (R5, l'heure de nuit) rouges aussi sur la base #2322.
+  `audit-favoris-vendeurx_f`, `audit-ordinateur-serveur-route` (R5, l'heure de nuit) rouges aussi sur la base #2322.
 
 ## Reste à faire (le train)
 - Poser la version de l'extension (après #2322), `EXT_ATTENDUE`, refaire les zips.

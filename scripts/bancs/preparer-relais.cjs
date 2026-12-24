@@ -59,7 +59,7 @@ const bord = (tx) => ({ id: 'email_bord_' + tx, data: { transaction: String(tx),
 const AU_RELAIS = 'Colis déposé en point relais';
 const achat = (id, titre, k) => ({ transaction_id: id, conversation_id: 7000 + id % 1000, title: titre, size_title: '40', user_login: `vendeur_${k}`, price: { amount: '40', currency_code: 'EUR' }, status: AU_RELAIS, transaction_user_status: 'needs_action', date: iso(MS - 5 * J), photo: { url: url(20 + k) } });
 const ACHATS = [achat(9301, 'Adidas Samba noire', 1), achat(9302, 'New Balance 530 grise', 2), achat(9303, 'New Balance 530 grise', 3), achat(9304, 'Puma Suede bleue', 4)];
-const LIEU = 'Phone Cash, 12 rue du Port, 35260 Cancale';
+const LIEU = 'Phone Cash, 12 rue du Port, 35990 Cancale';
 const QR_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAAAAADhZOFXAAAAGUlEQVR4nGNgYPj/n4GBgQEEGBkZGBgZAAAZBAH/2Bk3SQAAAABJRU5ErkJggg==';
 const RELAIS = {
   9301: { code: '012345', lieu: LIEU, transporteur: 'mondialrelay', at: iso(MS), qrB64: QR_PNG, qrType: 'image/png' },

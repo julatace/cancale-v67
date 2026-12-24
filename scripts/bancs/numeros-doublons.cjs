@@ -19,7 +19,7 @@
 //   E. l'impression d'un bordereau dont le carton n'a pas encore son nouveau N°
 //      demande d'abord.
 //   F. (22 oct.) une annonce MASQUÉE par Vinted (`is_hidden: true`, la forme
-//      mesurée sur julatace35260) est une paire PRÉSENTE : numérotée la
+//      mesurée sur vendeurx_d) est une paire PRÉSENTE : numérotée la
 //      première, elle GARDE le N° ; l'annonce en ligne numérotée après reçoit un
 //      numéro neuf, dit dans « à écrire sur tes cartons ». La masquée n'est pas
 //      comptée « en ligne » et n'apparaît pas dans la grille.

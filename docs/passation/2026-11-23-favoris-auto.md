@@ -15,7 +15,7 @@ Branche `claude/favoris-auto`. Capacités `reperage`, `clocheauto`,
 
 ## Ce qui a été MESURÉ (vraie base, lecture seule, formes seulement)
 
-`panel_diag_capture` (5.438, 06:36) et `harvest_3175765377_seen_urls` (relevé passif de la page) :
+`panel_diag_capture` (5.438, 06:36) et `harvest_3900000010_seen_urls` (relevé passif de la page) :
 
 | constat | chiffre / forme |
 |---|---|

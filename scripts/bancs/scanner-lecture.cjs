@@ -61,7 +61,7 @@ const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 
 const PDF_B64 = fs.readFileSync(path.join(__dirname, 'bordereau-test.b64'), 'utf8').trim();
 const suivi = (mr, tx, code) => ({ id: `email_track_mondialrelay_${mr}`, data: { type: 'suivi', carrier: 'mondialrelay', suivi: mr, transaction: tx, status: 'available', statusLabel: 'Arrivé au point de retrait',
   subject: `Votre colis ${mr} est disponible`, receivedAt: iso(MS - 0.3 * J), emailAt: iso(MS - 0.3 * J), arriveLe: iso(MS - 0.3 * J), code,
-  lieu: 'Point relais inventé, 35260 Cancale', limite: jourDans(4), consigne: false, account: 'compte_test' } });
+  lieu: 'Point relais inventé, 35990 Cancale', limite: jourDans(4), consigne: false, account: 'compte_test' } });
 const LIGNES = [
   { id: 'email_bord_' + TX_V, data: { transaction: TX_V, uid: '111', filename: 'b-1.pdf', modele: 'Nike Dunk Low panda', article: 'Nike Dunk Low panda', receivedAt: iso(MS - 3600e3), suivi: S10_V, transporteur: 'chronopost', pdfB64: PDF_B64 } },
   { id: 'harvest_111_orders_sold', data: { capturedAt: iso(MS), payload: { my_orders: VENTES } } },

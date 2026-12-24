@@ -22,8 +22,8 @@ const MAIN = {
     '9003': { numero: '31', title: 'Salomon XT-6 Écru taille 43' },
     '9004': { numero: '7', title: 'Nike Dunk Low grise taille 41' },
     '9005': { numero: '55', title: 'Puma Suede verte taille 39', accountId: '111' },
-    // Un compte supprimé (comme shop_cancale) : jamais montré dans le Stock.
-    '9006': { numero: '88', title: 'Nike Shop Retiree taille 42', accountId: '199082413' },
+    // Un compte supprimé (comme vendeurx_j) : jamais montré dans le Stock.
+    '9006': { numero: '88', title: 'Nike Shop Retiree taille 42', accountId: '390000009' },
   },
   vrm_meubles: [{ id: 'mA', name: 'Étagère salon', cols: 4, rows: 3 }, { id: 'mB', name: 'Bacs garage', cols: 2, rows: 2 }],
   vrm_stock_vendus: { nums: ['7', '128'], at: new Date().toISOString() },
@@ -101,7 +101,7 @@ const res = (pg) => pg.evaluate(() => ({
         x = await res(r.pg);
         dit(x.rien, `${t} : un N° absent du stock est DIT`, JSON.stringify(x));
         await inp.fill('');
-        // Les paires d'un compte supprimé (shop_cancale) n'apparaissent nulle part.
+        // Les paires d'un compte supprimé (vendeurx_j) n'apparaissent nulle part.
         await inp.fill('shop');
         x = await res(r.pg);
         const ec = await r.pg.evaluate(() => { const e = document.querySelector('[data-stock-ecartes]'); return e ? e.getAttribute('data-stock-ecartes') : null; });

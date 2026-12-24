@@ -231,7 +231,7 @@ const mime = (o = {}) => [`From: ${FROM}`, `To: ${ADR}`, `Subject: =?UTF-8?Q?Com
   // Mondial Relay DÉJÀ RETIRÉ au même point ⇒ « sans doute fini », absents des retraits. Données INVENTÉES.
   await essaie('Q', async () => {
     const A = await import('file://' + path.join(R, 'api', '_lib', 'achat-arrive-relais.js'));
-    const LIEU = 'Tabac du Port, 35260 Cancale';
+    const LIEU = 'Tabac du Port, 35990 Cancale';
     const moitie = { source: 'vinted-commande', conv: 'c-1', lieu: LIEU, account: 'compte_x', emailAt: '2026-11-10T10:00:00Z', status: 'available' };
     const fini = { carrier: 'mondialrelay', suivi: '11112222', lieu: LIEU, account: 'compte_x', emailAt: '2026-11-10T09:00:00Z', status: 'available' };
     const cmdAttend = { transaction_id: 900001, status: "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais" };

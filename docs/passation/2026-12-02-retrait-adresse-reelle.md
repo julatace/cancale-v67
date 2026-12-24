@@ -21,7 +21,7 @@ Julien : « oui, fais tout bien ». Le dépôt est **public**.
 - Les **pseudos Vinted** de ses comptes restent écrits dans des dizaines de fichiers, dont le code de l'app et de
   l'extension (commentaires, bancs, migration 023). Ils sont publics sur Vinted ; les retirer demande un lot à part
   (avec une version d'extension). Pas fait ici.
-- `vrm.vinted35@…` est l'adresse de contact PUBLIQUE de VRM (mentions légales) : gardée.
+- `vrm.exemple00@…` est l'adresse de contact PUBLIQUE de VRM (mentions légales) : gardée.
 
 ## ÉTAT À LA REPRISE
 Branche poussée, PR ouverte, **non fusionnée** (consigne : attendre que « l'autre session a fini »).

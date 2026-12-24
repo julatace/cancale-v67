@@ -1,4 +1,4 @@
-# Shop Cancale35 / Cancale Shoes Store — Brief complet pour Claude Code
+# Boutique Exemple / Cancale Shoes Store — Brief complet pour Claude Code
 
 Ce fichier est un **dossier de passation** pour Claude Code. Il résume tout ce qui a été fait, comment le projet fonctionne, où sont les pièges, et ce qui reste à faire. Placer ce fichier à la racine du dépôt local (`CLAUDE.md`) : Claude Code le lit automatiquement au démarrage dans ce dossier.
 
@@ -8,7 +8,7 @@ Le projet a été développé jusqu'ici via **Cowork** (une session Claude sans 
 
 ## 1. Contexte métier
 
-Julien (le propriétaire) revend des sneakers d'occasion sur Vinted sous le nom **"Shop Cancale35"**. L'application "Cancale Shoes Store" est son outil de gestion interne :
+Julien (le propriétaire) revend des sneakers d'occasion sur Vinted sous le nom **"Boutique Exemple"**. L'application "Cancale Shoes Store" est son outil de gestion interne :
 - suivi du catalogue de paires en stock,
 - suivi des ventes et de la rentabilité,
 - génération de factures,
@@ -85,7 +85,7 @@ Vinted n'a pas d'API publique documentée. Tout ce qui suit a été découvert p
 - **Endpoint conversations/messages : TROUVÉ (juillet 2026).** La liste vient de `GET /api/v2/inbox` → `{ conversations: [...] }` (chaque conv : `id`, `description` = titre de l'article, `unread`, `updated_at`, `opposite_user{id,login,photo}`, `item_photos`). Le détail d'un fil vient de `GET /api/v2/conversations/{id}` → `{ conversation }` avec `conversation.messages` = liste d'entités `{ entity_type, entity }`. `entity_type==='message'` = vrai message (`entity.body`, `entity.user_id`) ; autres types = événements système (`offer_request_message`, `status_message`, `action_message`). Pour distinguer « moi » de l'acheteur : comparer `entity.user_id` à `conversation.opposite_user.id`. Les anciens chemins `/api/v2/conversations` et `/api/v2/transaction_messages` renvoyaient 404. Implémenté dans `fetchVintedConversations`, `fetchVintedConversationDetail`, `normalizeConversationMessages` + modale de lecture. **Fonctionnalité réactivée** (lecture seule ; répondre se fait via lien « Répondre sur Vinted »).
 - **Auto-refresh des tokens (juillet 2026).** Les `access_token` Vinted expirent en ~2h. Le proxy `api/vinted-proxy.js` détecte un 401, appelle `POST /web/api/auth/refresh` (host `www.vinted.fr`, avec le `refresh_token_web`), récupère un nouveau access_token **et un nouveau refresh_token** (Vinted fait tourner le refresh_token — l'ancien est invalidé après usage), rejoue la requête, et renvoie les nouveaux tokens dans `json.refreshed`. `App.jsx` (`persistRefreshedTokens`) les répercute en mémoire + Supabase (`vinted_accounts`) + state. **Important** : ne jamais consommer un refresh_token sans persister le nouveau, sinon les appels suivants échouent en 401.
 - **Refresh des tokens — PROFIL DISCRET (choix assumé, juillet 2026).** Après un blocage probable d'un compte, on a **volontairement réduit l'empreinte** de l'app côté Vinted. Le refresh ne se fait plus **en masse en arrière-plan** : rafraîchir plusieurs comptes en même temps depuis l'IP serveur de Vercel ressemble à du multi-comptes piloté par un robot (ce que Vinted détecte). Concrètement : **l'ancien `fetch('/api/vinted-refresh')` au démarrage a été retiré, et le cron Vercel supprimé** (`vercel.json` supprimé). Le token n'est désormais rafraîchi que pour **le compte réellement consulté**, et seulement s'il a expiré (via le proxy, au 401). Le pseudo (`login`) manquant n'est complété que pour le **compte sélectionné**, jamais tous d'un coup. L'endpoint `api/vinted-refresh.js` existe toujours mais n'est plus déclenché automatiquement (utilisable à la main si besoin). **Contrepartie** : si l'app reste fermée très longtemps, les tokens expirent et l'extension doit recapturer une session (repasser sur vinted.fr) — compromis accepté pour protéger les comptes.
-- **⚠️ Risque multi-comptes (important).** Julien a plusieurs comptes Vinted capturés dans le même navigateur (`vanessa5723`, `llloollllaa`, `tomjean889`, `tomj683`). **Vinted interdit le multi-comptes** et le détecte (même appareil/navigateur/IP). Faire transiter plusieurs comptes par une seule IP serveur (le proxy Vercel) **amplifie** ce signal. C'est une cause de blocage indépendante du code. Piste de fond évoquée avec Julien : faire porter les appels Vinted par **l'extension (son navigateur/IP)** plutôt que par le proxy Vercel — plus discret — et/ou ne garder qu'un seul compte dans l'app.
+- **⚠️ Risque multi-comptes (important).** Julien a plusieurs comptes Vinted capturés dans le même navigateur (`leax5723`, `vendeurx_h`, `vendeurx_o`, `vendeurx_b`). **Vinted interdit le multi-comptes** et le détecte (même appareil/navigateur/IP). Faire transiter plusieurs comptes par une seule IP serveur (le proxy Vercel) **amplifie** ce signal. C'est une cause de blocage indépendante du code. Piste de fond évoquée avec Julien : faire porter les appels Vinted par **l'extension (son navigateur/IP)** plutôt que par le proxy Vercel — plus discret — et/ou ne garder qu'un seul compte dans l'app.
 - **Annonces en ligne (wardrobe)** : `GET /api/v2/wardrobe/{user_id}/items` → `{ items: [...], pagination }`. Utilisé par `fetchVintedListings` pour l'import dans l'inventaire.
 - **Bordereau (label PDF) : endpoint réel PAS ENCORE capturé.** Vinted ne génère le bordereau que pour une commande *en attente d'expédition* ; il n'y en avait aucune au moment du sondage. La transaction (`GET /api/v2/transactions/{id}`) expose `shipment.id` mais pas l'URL du PDF. Solution actuelle (v1, fonctionnelle) : bouton 📄 par paire dans l'inventaire → l'utilisateur fournit le bordereau PDF téléchargé depuis Vinted → `annotateAndDownloadBordereau` (pdf-lib) y imprime le numéro + le titre. **Pour rendre automatique** : capturer la vraie requête du label (DevTools → Réseau lors d'un vrai téléchargement de bordereau, ou étendre `inject.js` de l'extension), puis fetch via le proxy avant annotation.
 - **Statuts de commande** : Vinted ne renvoie pas un enum documenté, juste un champ `status` texte libre. La fonction `classifyOrderStatus(status)` dans `App.jsx` classe ce texte par regex :
@@ -263,7 +263,7 @@ Passeport de la paire (📖), Répartiteur de lot (🧮), Audit stock fantôme (
 **Dans Postgres, pas dans le JavaScript.** Chaque ligne de `app_data` et `vinted_accounts` porte un `owner uuid` (défaut `auth.uid()`), et une policy RLS `owner = auth.uid()` filtre lecture ET écriture. Une isolation écrite côté app ne protégerait de rien (console du navigateur). ⚠️ **Ne jamais « simplifier » en filtrant côté client.**
 
 ### Deux interrupteurs, à ne PAS confondre
-- **`MULTI_USER`** (constante en haut de `src/App.jsx`) = est-ce qu'on demande une connexion ? **Actuellement `true`** — le compte vendeur existe (`vendeur@exemple.test`, UID `74eea6e7-f060-46b6-b9c7-d500cedf4738`, à coller dans l'étape 2 de la migration). ⚠️ **Créer un compte ne marche QUE via Authentication → Add user → Create new user + « Auto confirm user »** : le formulaire d'inscription dépend d'un email de confirmation que le serveur de test Supabase n'envoie pas (quota ~2/h), et la page Providers refuse d'enregistrer (option « leaked password protection » réservée au plan payant). Un premier essai à `true` avant d'avoir le compte avait enfermé Julien dehors — remis à `false`, puis à `true` une fois le compte créé — remis à false après essai réel : l'écran de connexion n'apportait aucune protection (rien n'est cloisonné sans la colonne `owner`) mais bloquait l'outil de travail quotidien, et la création de compte était impossible (quota d'emails du serveur de test Supabase, tableau de bord qui refuse d'enregistrer à cause d'une option réservée au plan payant, pas d'action « Confirm email » dans cette version). **Ordre correct : migration SQL → créer le compte via « Add user » du tableau de bord (confirmé d'office, sans email) → puis `MULTI_USER = true`.**
+- **`MULTI_USER`** (constante en haut de `src/App.jsx`) = est-ce qu'on demande une connexion ? **Actuellement `true`** — le compte vendeur existe (`vendeur@exemple.test`, UID `<UID_JULIEN>`, à coller dans l'étape 2 de la migration). ⚠️ **Créer un compte ne marche QUE via Authentication → Add user → Create new user + « Auto confirm user »** : le formulaire d'inscription dépend d'un email de confirmation que le serveur de test Supabase n'envoie pas (quota ~2/h), et la page Providers refuse d'enregistrer (option « leaked password protection » réservée au plan payant). Un premier essai à `true` avant d'avoir le compte avait enfermé Julien dehors — remis à `false`, puis à `true` une fois le compte créé — remis à false après essai réel : l'écran de connexion n'apportait aucune protection (rien n'est cloisonné sans la colonne `owner`) mais bloquait l'outil de travail quotidien, et la création de compte était impossible (quota d'emails du serveur de test Supabase, tableau de bord qui refuse d'enregistrer à cause d'une option réservée au plan payant, pas d'action « Confirm email » dans cette version). **Ordre correct : migration SQL → créer le compte via « Add user » du tableau de bord (confirmé d'office, sans email) → puis `MULTI_USER = true`.**
 - **`CLOISONNE`** (détecté au démarrage par `detectSchema()`, qui teste si la colonne `owner` existe) = est-ce que la base sait séparer les vendeurs ? **Actuellement faux** tant que la migration SQL n'est pas passée.
 
 ⚠️ **Tant que `CLOISONNE` est faux, on écrit EXACTEMENT comme avant** : clé publique dans `Authorization`, pas de colonne `owner`, cible d'upsert `id`, ligne `main` partagée. Envoyer un `owner` inexistant ferait échouer **toutes** les sauvegardes. Le jeton du vendeur ne remplace la clé publique que lorsque la base sait s'en servir (le rôle `authenticated` n'a pas forcément les mêmes autorisations — ne pas parier là-dessus).
@@ -355,7 +355,7 @@ Le balayage entre onglets n'écoutait que `onTouchStart`/`onTouchEnd` — **une 
 
 ## 15. Session août 2026 (suite) — ⚠️ LE PIÈGE `updated_at` (à lire avant de déboguer « données vides »)
 
-**La table `app_data` n'a AUCUN trigger : `updated_at` garde la date de CRÉATION de la ligne.** Vérifié en base : `harvest_147827838_listings` portait `updated_at = 7 juillet` alors que `data.capturedAt = 2 août 14h23`. 5 comptes sur 10 étaient dans ce cas.
+**La table `app_data` n'a AUCUN trigger : `updated_at` garde la date de CRÉATION de la ligne.** Vérifié en base : `harvest_390000002_listings` portait `updated_at = 7 juillet` alors que `data.capturedAt = 2 août 14h23`. 5 comptes sur 10 étaient dans ce cas.
 
 Deux dégâts, longtemps invisibles :
 1. L'extension annonçait « rien capté depuis 25 jours » sur des comptes moissonnés deux heures plus tôt (plainte de Julien, il avait raison).
@@ -398,7 +398,7 @@ Le QR authentique n'est **jamais** capté (0/61) et le point relais est vide 48 
 Les trois bandeaux d'alerte (compte muet / annonces disparues / compte bloqué) s'empilaient en permanence au-dessus de la grille — « il faut trop glisser pour voir les annonces ». Ils sont derrière une ligne repliable « ⚠️ N signalements » (`diagOpen`), affichée seulement s'il y a vraiment quelque chose. Les puces de visibilité par compte restent visibles (c'est une commande, pas une alerte).
 
 ### Point relais : vérifié, la donnée n'existe QUE dans l'email
-- `cleanLieu()` **fonctionne** — testé sur les 61 lignes réelles : « ® MAISON DE LA PRESSE 40 RUE DU PORT 35260 CANCALE SUPER PRATIQUE Retrou… » → `{nom:"Maison de la Presse", adresse:"40 Rue du Port, 35260 Cancale"}`. Ce n'est donc **pas** le nettoyage qui est en cause.
+- `cleanLieu()` **fonctionne** — testé sur les 61 lignes réelles : « ® MAISON DE LA PRESSE 40 RUE DU PORT 35990 CANCALE SUPER PRATIQUE Retrou… » → `{nom:"Maison de la Presse", adresse:"40 Rue du Port, 35990 Cancale"}`. Ce n'est donc **pas** le nettoyage qui est en cause.
 - **Seules 12 lignes sur 61 portent un lieu**, et toutes disent « Maison de la Presse » — d'où la plainte « il n'y a pas que Maison de la Presse ». Le problème est en amont : `api/email-inbound.js` n'extrait le lieu que d'un seul format d'email.
 - **Vérifié : Vinted ne donne pas le point relais.** Les 26 lignes `harvest_*_txn_*` ont un `shipment` réduit à `{id, status, status_title, status_updated_at}` ; aucun champ pickup / drop_off / adresse dans toute la transaction. ➡️ **Il faut vraiment un email brut** pour aller plus loin.
 
@@ -436,7 +436,7 @@ Julien : « je n'ai pas de code, j'ai que pour Chronopost » — et surtout « �
 
 ## 18. Session août 2026 (suite) — ⚠️ LA PAGINATION DU DRESSING (508 annonces invisibles)
 
-**Constaté en base** : le compte `199082413` annonce `total_entries = 604` sur **7 pages**, et la moisson n'en contenait que **96** — la première page. Les 96 captées étaient **toutes en ligne**, donc les 508 autres n'ont jamais été vues par l'app.
+**Constaté en base** : le compte `390000009` annonce `total_entries = 604` sur **7 pages**, et la moisson n'en contenait que **96** — la première page. Les 96 captées étaient **toutes en ligne**, donc les 508 autres n'ont jamais été vues par l'app.
 
 Conséquences : bandeau « annonces disparues », numérotation faussée (le pool de numéros libres se calcule sur `annBase`), taux d'écoulement faux, stats fausses.
 
@@ -458,9 +458,9 @@ Garde-fou à 10 pages partout, avec une pause (1,2 s côté extension, aléatoir
 Le dressing contient **tout l'historique**, pas seulement le stock en ligne. Répartition réelle des articles captés :
 | compte | captés | en ligne | fermés/vendus |
 |---|---|---|---|
-| 3156028798 | 95 | 8 | 87 |
-| 147827838 | 54 | 2 | 46 (+6 masqués) |
-| 199082413 | 96 | **96** | 0 |
+| 3900000004 | 95 | 8 | 87 |
+| 390000002 | 54 | 2 | 46 (+6 masqués) |
+| 390000009 | 96 | **96** | 0 |
 | autres | 61 | 13 | 48 |
 
 ⚠️ **CORRECTION (Julien avait raison) — il n'y a PAS 508 annonces en ligne cachées.**
@@ -533,7 +533,7 @@ Appliqué aux commandes ET aux conversations. **Mesuré : 21 → 7 appels**, les
 
 Dans la section 15 j'ai écrit « ventes moissonnées : 0 partout ». **C'est faux.** Mon script d'analyse lisait `payload.items` / `payload.orders` alors que les commandes sont sous **`payload.my_orders`** — il comptait donc zéro partout.
 
-Chiffres réels (2 août) : **542 ventes moissonnées**, fraîches de 0,2 à 0,5 jour, sur 8 comptes (320 pour `199082413`, 81, 74, 39, 23…). Statuts : 436 finalisées, 61 remboursements, 24 en acheminement, 11 bordereaux envoyés, 3 retours initiés.
+Chiffres réels (2 août) : **542 ventes moissonnées**, fraîches de 0,2 à 0,5 jour, sur 8 comptes (320 pour `390000009`, 81, 74, 39, 23…). Statuts : 436 finalisées, 61 remboursements, 24 en acheminement, 11 bordereaux envoyés, 3 retours initiés.
 
 **Ce que ça change dans le diagnostic :**
 - La vraie cause de l'onglet Ventes vide est **le piège `updated_at`** (section 15) : cette moisson fraîche était **jetée** par le seuil de péremption de 12 h. C'est ce correctif-là qui soigne.
@@ -612,7 +612,7 @@ Mesuré sur 60 annonces : marque détectée 113/119, taille **119/119** ; 8 anno
 Les anciennes lignes restent lisibles (on enlève des champs, on n'en renomme aucun) et s'allègent à la prochaine moisson. **Extension 4.24.0 — à recharger dans Chrome.**
 
 ### Vérifié
-Rendu réel avec les données allégées : Annonces (96 pour shop_cancale), Ventes, Achats (3 colis, code 077831), Bordereaux (6 à imprimer / 50 reçus) — identiques à avant, zéro erreur.
+Rendu réel avec les données allégées : Annonces (96 pour vendeurx_j), Ventes, Achats (3 colis, code 077831), Bordereaux (6 à imprimer / 50 reçus) — identiques à avant, zéro erreur.
 
 ---
 
@@ -685,7 +685,7 @@ Julien : « les montants en attente n'ont pas l'air de correspondre ».
 Vinted expose le solde de chaque porte-monnaie, et l'extension le capte déjà (lignes `harvest_{uid}_billing`, quand tu ouvres ton porte-monnaie) :
 ```
 main   = disponible        escrow = BLOQUÉ (l'argent « en attente »)
-199082413 : 7,95 € / 57,23 €     3171228253 : 0 € / 29,00 €
+390000009 : 7,95 € / 57,23 €     3900000011 : 0 € / 29,00 €
 ```
 Total réel bloqué : **86,23 €**. La carte « Argent en route » de l'écran Ventes affichait **≈ 1204 €** — elle additionnait toutes les ventes dont le statut n'est pas « finalisée », or beaucoup de ventes anciennes gardent ce statut alors que l'argent a déjà été versé.
 
@@ -857,7 +857,7 @@ Analyse **photo** par vision IA (module 6), CRM client détaillé (module 9), m�
 ## 32. Session août 2026 (suite) — Republication ASSISTÉE dans l'extension + ⚠️ refus tenus
 
 ### ⚠️ Ce que Julien a redemandé et que je REFUSE (final, comme les refus précédents)
-Julien veut republier ses annonces **en masse depuis l'extension**, et a explicitement demandé une **file d'attente qui s'exécute seule avec des délais aléatoires (10-20 s)** entre chaque republication, « faire à ma place ». **Refusé.** Un délai aléatoire n'a qu'un seul but : **tromper la détection bot de Vinted**. Republier 20 annonces en rafale (même présent, même depuis son navigateur) = la signature exacte que Vinted sanctionne — c'est ce qui a **bloqué `vanessa5723`**. Ce n'est PAS une question de coût. Refus constant : pas d'auto-republication en file/minuterie, pas de délais « faussement humains », pas d'envoi de messages automatisé, pas de modification de photos pour esquiver la détection de doublon.
+Julien veut republier ses annonces **en masse depuis l'extension**, et a explicitement demandé une **file d'attente qui s'exécute seule avec des délais aléatoires (10-20 s)** entre chaque republication, « faire à ma place ». **Refusé.** Un délai aléatoire n'a qu'un seul but : **tromper la détection bot de Vinted**. Republier 20 annonces en rafale (même présent, même depuis son navigateur) = la signature exacte que Vinted sanctionne — c'est ce qui a **bloqué `leax5723`**. Ce n'est PAS une question de coût. Refus constant : pas d'auto-republication en file/minuterie, pas de délais « faussement humains », pas d'envoi de messages automatisé, pas de modification de photos pour esquiver la détection de doublon.
 
 ### Ce qui a été construit à la place (sûr, dans l'extension — v4.27.0)
 Onglet **« Republier ♻️ »** dans le panneau VRM sur Vinted (`vinted-panel.js`, `renderRepublier`/`wireRepublier`) :
@@ -963,7 +963,7 @@ Principe tenu : **le panneau LIT et AFFICHE, il n'agit jamais sur Vinted** (aucu
 Fait après coup, sur l'écran **Factures** en multi-entités (2 entités, 3 factures synthétiques réalistes) :
 - **détail du banc** : `dist` servi en statique, Supabase intercepté (`select=owner`→400 pour rester non cloisonné ; `id=eq.main`→données synthétiques ; reste→`[]`), `vrm_acces_direct='1'` (⚠️ **`'1'`, pas `'true'`** — le check `MULTI_USER=true`+`!CLOISONNE` lit exactement `'1'`) injecté par `addInitScript`, deep-link `?tab=invoices`. Chromium `/opt/pw-browsers/chromium-1194/chrome-linux/chrome`, `--use-angle=swiftshader`.
 - **Résultat : 0 erreur page/console.** L'écran rend les 3 factures avec l'**étiquette 🏢 entité**, deux factures **`2026-000001`** distinctes (une par entité → numérotation par entité confirmée). La modale **gestionnaire d'entités** s'ouvre (chips ⭐, champ Mention TVA, Ajouter/Supprimer). 📄 (print) et 🧾 (Factur-X) cliqués sans erreur.
-- **Factur-X vérifié à l'octet** : le 🧾 télécharge un vrai PDF ~32 Ko ; il contient `EmbeddedFile` + `factur-x.xml` + `/AF` + `AFRelationship=Alternative` + XMP `pdfaid part 3`. Le stream XML **décompressé (Flate)** est **bien-formé au xmllint** et porte la BONNE entité **par facture** (la facture de la 2ᵉ entité → « Seconde Micro » / 62,50 €, pas Shop Cancale35) + la mention 293 B + le n°. ⇒ `entForInvoice` résout juste.
+- **Factur-X vérifié à l'octet** : le 🧾 télécharge un vrai PDF ~32 Ko ; il contient `EmbeddedFile` + `factur-x.xml` + `/AF` + `AFRelationship=Alternative` + XMP `pdfaid part 3`. Le stream XML **décompressé (Flate)** est **bien-formé au xmllint** et porte la BONNE entité **par facture** (la facture de la 2ᵉ entité → « Seconde Micro » / 62,50 €, pas Boutique Exemple) + la mention 293 B + le n°. ⇒ `entForInvoice` résout juste.
 - Harnais jetable (chemins absolus scratch) → **non commité**. Pour rejouer : servir `dist`, intercepter Supabase comme ci-dessus, seed `vrm_acces_direct='1'`.
 - **Smoke TOUS les onglets** (Ma journée / Stats / Annonces / Republier / Ventes / Achats / Bordereaux / Messages / Garage / Factures), en cliquant chacun avec le seed synthétique : **0 erreur page/console partout**, Garage 3D inclus (rendu WebGL logiciel, vues Grille/Photo/Plan OK). Aucune régression des changements de session (`isBordDone`+`panelBordsDone`, effet `collected`+`panel_colis_collected`, `flyTo` 3D).
 - **Reste au smoke seulement** (pas d'exercice fonctionnel profond) : le **fly-to 3D** n'a pas été déclenché sur une vraie recherche (garage synthétique sans meuble) — code guardé try/catch.
@@ -1133,10 +1133,10 @@ Julien : « donne-moi un zip, je veux qu'un seul dossier à chaque fois ». **To
 **9. « Mes paires » : le vrai filtre.** Deux gros boutons **👟 En ligne / 💶 Vendues** en tête d'onglet ; les tris fins (à relancer, trop cher, dorment, sans N°) restent en dessous, en option. La vue « Vendues » réutilise `venteRow` (photo, N°, compte, bordereau) — une seule définition de ligne de vente pour les deux onglets.
 
 ### ⚠️ REFUS MAINTENU (Julien l'a redemandé, en insistant)
-Il veut que l'extension **modifie les photos** (inclinaison/rotation/degré) et **réécrive titre/description** de ses annonces **à sa place**, en masse. **Refusé, comme les fois précédentes (§32).** Faire tourner une photo de quelques degrés n'a qu'un seul usage : **tromper la détection de doublon de Vinted** pour republier — c'est exactement le motif qui a fait bloquer `vanessa5723`. Idem pour un clic automatique sur « Générer » : un script qui clique sur Vinted est LE geste sanctionné. Ce qui est fait à la place, et qui est sûr : l'atelier de republication de l'app (§31, scores + réécriture assistée, Julien applique lui-même), et le défilement une-par-une du panneau (§32).
+Il veut que l'extension **modifie les photos** (inclinaison/rotation/degré) et **réécrive titre/description** de ses annonces **à sa place**, en masse. **Refusé, comme les fois précédentes (§32).** Faire tourner une photo de quelques degrés n'a qu'un seul usage : **tromper la détection de doublon de Vinted** pour republier — c'est exactement le motif qui a fait bloquer `leax5723`. Idem pour un clic automatique sur « Générer » : un script qui clique sur Vinted est LE geste sanctionné. Ce qui est fait à la place, et qui est sûr : l'atelier de republication de l'app (§31, scores + réécriture assistée, Julien applique lui-même), et le défilement une-par-une du panneau (§32).
 
 ### Vérifié au banc extension (§35 : faux `chrome` + Playwright, données synthétiques 3 comptes)
-Comptes on/off rendus, Ventes = 3 lignes + chips compte (`Tous 3 / shop_cancale 2 / Shop Concale 1`), filtre compte → 1 ligne, période 7 j → 2 lignes, pastilles `🖨️ imprimer` + `📄 générer` présentes, Mes paires bascule En ligne 3 / Vendues 3, Bordereaux 1, panneau agrandi 1258×878, **0 erreur page/console** sur les 10 onglets. `node -c` OK sur les deux fichiers.
+Comptes on/off rendus, Ventes = 3 lignes + chips compte (`Tous 3 / vendeurx_j 2 / Boutique Exemple 1`), filtre compte → 1 ligne, période 7 j → 2 lignes, pastilles `🖨️ imprimer` + `📄 générer` présentes, Mes paires bascule En ligne 3 / Vendues 3, Bordereaux 1, panneau agrandi 1258×878, **0 erreur page/console** sur les 10 onglets. `node -c` OK sur les deux fichiers.
 
 ---
 
@@ -1298,7 +1298,7 @@ Couvre les trois demandes : catalogue hors-ligne (36), restaurer une annonce sup
 
 ### ⚠️ REFUS MAINTENU — modifier les photos pour passer une annonce sur un autre compte après un bannissement
 Demande explicite : « l'extension modifie photos etc et comme ça on peut passer une annonce d'un compte à un autre s'il est ban ». Refusé : la retouche d'image n'a ici qu'un usage, tromper la reconnaissance de Vinted pour **contourner une sanction**.
-**Argument factuel donné à Julien** (plus utile que le principe) : Vinted ne relie pas les comptes par les photos mais par **appareil / navigateur / adresse / moyen de paiement** — c'est comme ça que `vanessa5723` est tombé, avec des annonces différentes. Tourner une image ne change aucun de ces signaux : le compte suivant tombe aussi, et l'inventaire part avec.
+**Argument factuel donné à Julien** (plus utile que le principe) : Vinted ne relie pas les comptes par les photos mais par **appareil / navigateur / adresse / moyen de paiement** — c'est comme ça que `leax5723` est tombé, avec des annonces différentes. Tourner une image ne change aucun de ces signaux : le compte suivant tombe aussi, et l'inventaire part avec.
 **Ce qui est proposé à la place et qui marche** : le coffre (garder textes + photos), le re-téléversement **à l'identique** sur un compte utilisé normalement, et le diagnostic « est-ce vraiment les photos ? » (beaucoup de vues + peu de favoris = c'est le PRIX, pas les images).
 
 ### Vérifié au banc (§35)
@@ -1357,7 +1357,7 @@ Nouvel onglet **Chercher** : un seul champ qui atteint **six sources à la fois*
 Demande de Julien : « améliore les outils déjà là (republication, messages, favoris, acceptation des offres) **pour ne pas que je me fasse ban** ». Constat honnête : depuis 4.86–4.94, le panneau envoie de VRAIES requêtes (offre acceptée/refusée/contrée, bordereau généré, fiche lue) **sans aucun garde-fou**. Deux comportements très détectables passaient.
 
 ### 1. ⚠️ LE PIRE — agir au nom d'un compte qui n'est pas celui connecté
-`vintedSend` utilise le jeton du compte VISÉ. Donc accepter une offre du compte B pendant que le navigateur est connecté au compte A envoyait une requête de B **depuis la session et l'empreinte de A** : c'est exactement le signal multi-comptes que Vinted sanctionne (§5 — la cause documentée du blocage de `vanessa5723`), et c'est le panneau qui le produisait.
+`vintedSend` utilise le jeton du compte VISÉ. Donc accepter une offre du compte B pendant que le navigateur est connecté au compte A envoyait une requête de B **depuis la session et l'empreinte de A** : c'est exactement le signal multi-comptes que Vinted sanctionne (§5 — la cause documentée du blocage de `leax5723`), et c'est le panneau qui le produisait.
 - **`garde(uid, acc)`** (background) compare le compte visé à `activeAccountId(domain)` et **refuse** avec un message clair.
 - **Mieux : on le dit AVANT le clic.** `buildPanelData` renvoie **`compteActif`** ; le panneau n'affiche plus les boutons Accepter/Contre/Refuser ni « générer » pour une ligne d'un autre compte — il affiche « bascule sur ce compte d'abord ».
 - ⚠️ Si le compte connecté est **indéterminable** (cookie absent), on **laisse passer** : bloquer sur une détection ratée casserait l'outil.
@@ -1474,7 +1474,7 @@ Julien signale que ses annonces ont disparu et que ses comptes sont marqués mas
 | | |
 |---|---|
 | annonces en ligne servies au panneau | **17**, sur **6 comptes actifs** |
-| comptes masqués | **3** — `tomj606` et `liliand653` (masqués **depuis l'app**, `vinted_accounts_hidden`) et `shop_cancale` / 199082413 (**supprimé**, `vrm_blocked_accounts`) |
+| comptes masqués | **3** — `vendeurx_a` et `vendeurx_p` (masqués **depuis l'app**, `vinted_accounts_hidden`) et `vendeurx_j` / 390000009 (**supprimé**, `vrm_blocked_accounts`) |
 | annonces derrière le compte supprimé | **96** |
 | moisson | 5 comptes captés il y a **2 h**, aucune annonce `is_hidden` côté Vinted |
 
@@ -1496,7 +1496,7 @@ Julien signale que ses annonces ont disparu et que ses comptes sont marqués mas
 
 ### 5.09 — ⚠️ APP : un 401 marquait le compte « bloqué par Vinted » et EFFAÇAIT ses annonces
 
-Capture d'écran de Julien : sur l'écran **Annonces**, six comptes barrés d'un 🚫 (`llloollllaa`, `tomj683`, `tomj606`, `liliand653`, `julienf765`, `julatace3535`) et **seul `vanessa5723` actif** — c'est-à-dire, dit-il, « les comptes principaux qui n'ont pas été bloqués sont barrés, et le compte bloqué affiche ses annonces ». L'inverse exact de la réalité.
+Capture d'écran de Julien : sur l'écran **Annonces**, six comptes barrés d'un 🚫 (`vendeurx_h`, `vendeurx_b`, `vendeurx_a`, `vendeurx_p`, `vendeurx_n`, `vendeurx_c`) et **seul `leax5723` actif** — c'est-à-dire, dit-il, « les comptes principaux qui n'ont pas été bloqués sont barrés, et le compte bloqué affiche ses annonces ». L'inverse exact de la réalité.
 
 **Cause, dans `App.jsx`** : `noteAcctLive` marquait un compte comme **bloqué** dès que « Synchroniser » recevait un refus d'authentification —
 ```js
@@ -1515,7 +1515,7 @@ L'infobulle du compte est passée de « Bloqué » à **« Refusé par Vinted »
 ⚠️ **Ce correctif est dans `App.jsx`** : il n'arrive chez Julien qu'au **déploiement de la branche** (`git push origin claude/new-session-gzdgur:main`), toujours bloqué côté agent.
 
 ### 5.10 — la puce de compte ressemblait à un filtre, c'était un interrupteur
-Mesuré en base à 20 minutes d'intervalle : `vinted_accounts_hidden` est passé de `[liliand653, tomj606]` à `[tomj606, llloollllaa]` **tout seul**. Personne n'a « masqué un compte fermé » : Julien tapotait les puces de l'écran Annonces en croyant filtrer l'affichage. Or un tap sur une puce appelle `toggleHideAcc` → le compte sort des annonces **et de la comptabilité**, et la liste part dans le cloud (elle est dans `SYNC_KEYS`), donc sur tous ses appareils.
+Mesuré en base à 20 minutes d'intervalle : `vinted_accounts_hidden` est passé de `[vendeurx_p, vendeurx_a]` à `[vendeurx_a, vendeurx_h]` **tout seul**. Personne n'a « masqué un compte fermé » : Julien tapotait les puces de l'écran Annonces en croyant filtrer l'affichage. Or un tap sur une puce appelle `toggleHideAcc` → le compte sort des annonces **et de la comptabilité**, et la liste part dans le cloud (elle est dans `SYNC_KEYS`), donc sur tous ses appareils.
 
 ➡️ **Masquer demande maintenant confirmation** (`askConfirm`, avec le nom du compte et ce que ça implique) ; **réafficher reste instantané** — on ne met un frein que sur le geste qui cache des données.
 
@@ -1531,12 +1531,12 @@ Julien : « je veux pouvoir enlever les comptes bannis à la main, et que ça me
 2. supprimer la ligne `vinted_accounts` (les jetons) ;
 3. supprimer ses lignes moissonnées **`harvest_{uid}_*`** — sinon ses annonces/ventes continuent d'alimenter l'app après la « déconnexion » (et pèsent sur l'égress, §34).
 
-⚠️ Lecture-fusion-écriture sur `vrm_blocked_accounts` : on **ajoute** à la liste existante (shop_cancale y est déjà), on ne la remplace pas.
+⚠️ Lecture-fusion-écriture sur `vrm_blocked_accounts` : on **ajoute** à la liste existante (vendeurx_j y est déjà), on ne la remplace pas.
 
-**Vérifié contre la VRAIE base, sans rien casser** : `id=like.harvest_{uid}_*` cible **29 lignes pour `vanessa5723`, toutes à lui** (conv, profile, listings…), et un `DELETE` avec un uid factice renvoie **200 / 0 ligne supprimée** → la syntaxe PostgREST est bonne et le filtre ne déborde pas. `npm run build` OK.
+**Vérifié contre la VRAIE base, sans rien casser** : `id=like.harvest_{uid}_*` cible **29 lignes pour `leax5723`, toutes à lui** (conv, profile, listings…), et un `DELETE` avec un uid factice renvoie **200 / 0 ligne supprimée** → la syntaxe PostgREST est bonne et le filtre ne déborde pas. `npm run build` OK.
 
 ### Où sont passées les annonces (chiffres, pas impressions)
-Relevé du 15 août : **17 annonces en ligne sur 6 comptes actifs**, capture fraîche (5 comptes captés dans les 2 h). Le gros du stock — **96 annonces** — est derrière `shop_cancale` (199082413), que Julien a **supprimé lui-même** (il est dans `vrm_blocked_accounts`). Rien n'a été « enlevé » par le code : sur les autres comptes, le dressing Vinted lui-même ne renvoie que 2 à 4 articles encore ouverts (le reste est `is_closed`, donc vendu ou retiré côté Vinted).
+Relevé du 15 août : **17 annonces en ligne sur 6 comptes actifs**, capture fraîche (5 comptes captés dans les 2 h). Le gros du stock — **96 annonces** — est derrière `vendeurx_j` (390000009), que Julien a **supprimé lui-même** (il est dans `vrm_blocked_accounts`). Rien n'a été « enlevé » par le code : sur les autres comptes, le dressing Vinted lui-même ne renvoie que 2 à 4 articles encore ouverts (le reste est `is_closed`, donc vendu ou retiré côté Vinted).
 
 ### ⚠️ RÈGLE PERMANENTE — pousser à CHAQUE modification
 Julien : « à chaque fois que tu modifies quelque chose, pousse-le ». Donc : **aucune modification ne reste en local**. Chaque changement se termine par `git add -A && git commit && git push origin claude/new-session-gzdgur` — jamais de lot gardé « pour plus tard ». La branche pousse dans la **pull request #3**, qui se met à jour toute seule ; c'est la fusion de cette PR qui met en production.
@@ -1546,11 +1546,11 @@ Relevé du 15 août, compte par compte (moisson réelle) :
 
 | compte | état | annonces en ligne | ventes |
 |---|---|---|---|
-| llloollllaa | masqué | 4 | 69 |
-| tomj606 | masqué | 2 | 7 |
-| vanessa5723 | masqué | 1 | 1 |
-| **199082413 (shop_cancale)** | **retiré** | **96** | **284** |
-| julatace3535 / julatace35260 / julienf765 / tomj683 / liliand653 | actifs | 9 | 153 |
+| vendeurx_h | masqué | 4 | 69 |
+| vendeurx_a | masqué | 2 | 7 |
+| leax5723 | masqué | 1 | 1 |
+| **390000009 (vendeurx_j)** | **retiré** | **96** | **284** |
+| vendeurx_c / vendeurx_d / vendeurx_n / vendeurx_b / vendeurx_p | actifs | 9 | 153 |
 
 ➡️ **Visible dans l'app : 9 annonces / 153 ventes. Réellement capté : 112 annonces / 514 ventes.** L'écart n'est **pas** une perte de données ni un défaut de capture : ce sont trois comptes masqués (les puces tapées par erreur, §5.10) et **un compte retiré qui porte à lui seul 96 annonces et 284 ventes**.
 
@@ -1558,7 +1558,7 @@ Relevé du 15 août, compte par compte (moisson réelle) :
 
 ⚠️ Dans `VintedAccounts`, `blockedAccts` est un **`useMemo`**, pas un état : appeler un `setBlockedAccts` (qui n'existe que dans `App`) aurait planté l'écran sans que le build ne dise rien — même famille de bug qu'en §26. On écrit la clé, l'app la relit au démarrage.
 
-**Vérifié au banc** : bandeau rendu (« 1 compte est exclu… Retiré : shop_cancale »), la feuille de confirmation s'ouvre, et après confirmation `vinted_accounts_hidden` → `[]`, `vinted_accounts_blocked` → `[]`, **PATCH sur `vrm_blocked_accounts`** émis. 0 erreur de page.
+**Vérifié au banc** : bandeau rendu (« 1 compte est exclu… Retiré : vendeurx_j »), la feuille de confirmation s'ouvre, et après confirmation `vinted_accounts_hidden` → `[]`, `vinted_accounts_blocked` → `[]`, **PATCH sur `vrm_blocked_accounts`** émis. 0 erreur de page.
 ⚠️ Piège de banc : `<ConfirmHost/>` est monté **en haut** de l'arbre → le bouton de la feuille apparaît AVANT celui de la page dans le DOM. Cliquer « le dernier bouton portant ce libellé » tape sur celui de la page, derrière le voile, et le test conclut à tort que rien ne se passe.
 
 ### 5.13 — ⚠️⚠️ LA VRAIE CAUSE DES ANNONCES QUI DISPARAISSENT : une capture PARTIELLE écrasait la complète
@@ -1567,10 +1567,10 @@ Julien : « je veux simplement que tu captes ». Mesure faite avant de coder, en
 
 | compte | captés | Vinted annonce | pages |
 |---|---|---|---|
-| **julatace35260** | **4** | **100** | 2 |
-| **julatace3535** | **20** | **55** | 3 |
-| **shop_cancale** | **96** | **603** | 7 |
-| julienf765 / llloollllaa / tomj683 / tomj606 / vanessa5723 / liliand653 | complets | = | 1 |
+| **vendeurx_d** | **4** | **100** | 2 |
+| **vendeurx_c** | **20** | **55** | 3 |
+| **vendeurx_j** | **96** | **603** | 7 |
+| vendeurx_n / vendeurx_h / vendeurx_b / vendeurx_a / leax5723 / vendeurx_p | complets | = | 1 |
 
 ➡️ **La capture passive écrivait TOUT ce que la page chargeait** — y compris une réponse partielle (une page 2, une liste filtrée, un aperçu de profil) — et cette réponse partielle **écrasait la moisson complète**. Le compte tombait alors à « 0 annonce en ligne » dans l'app alors que l'extension avait bien fait son travail dix minutes plus tôt. Mesuré en direct : entre deux relevés à 40 min d'intervalle, le total des annonces visibles est passé de **17 à 7** sans que personne ne touche à rien.
 
@@ -1858,7 +1858,7 @@ Question de Julien : « à chaque fois que j'ajoute l'extension à un nouveau co
 **Réponse : il n'y a RIEN à relier.** L'extension lit l'identifiant du compte dans le cookie de session Vinted (`access_token_web` → `account_id`) et crée la ligne `vinted_accounts` toute seule. Aucun choix à faire, donc aucun risque de relier le mauvais compte. Le problème était ailleurs.
 
 ### La cause, mesurée en base
-`vrm_blocked_accounts` contenait **199082413 = shop_cancale**, supprimé par Julien (§5.11) — **son plus gros compte : 96 annonces, 284 ventes**. Or `captureDomain` refusait de capter tout compte de cette liste **et effaçait sa ligne à chaque cycle**, en silence. Se reconnecter à ce compte dans Chrome ne pouvait donc **jamais** le ramener.
+`vrm_blocked_accounts` contenait **390000009 = vendeurx_j**, supprimé par Julien (§5.11) — **son plus gros compte : 96 annonces, 284 ventes**. Or `captureDomain` refusait de capter tout compte de cette liste **et effaçait sa ligne à chaque cycle**, en silence. Se reconnecter à ce compte dans Chrome ne pouvait donc **jamais** le ramener.
 
 ⚠️ Le contre-ordre existait pourtant : `panel_accounts_off[uid] === false` = « rallumé explicitement, ça prime » (tri-état, §5.08). **`buildPanelData` l'honorait pour l'AFFICHAGE, la CAPTURE non** — le compte revenait dans les listes du panneau mais sans jetons frais, donc vide. C'est très exactement « le bouton ne marche pas ».
 
@@ -1886,7 +1886,7 @@ Le pseudo d'un compte supprimé est repris de la liste noire (elle garde `logins
 ➡️ **Tout stub `chrome.*` doit répondre AUX DEUX FORMES** (promesse et callback). Un banc muet n'est pas une preuve que rien ne casse : c'est un banc qui ne s'exécute pas.
 
 ### Vérifié
-`node --check` sur les deux fichiers · banc de la porte (vrai `captureDomain` en `vm`, `fetch` simulé) : liste noire seule → **refusé, ligne effacée, refus noté** ; réautorisé → **capté, aucun effacement** — **0 cas non conforme** · banc panneau : les 5 états rendus avec le bon bouton et le bon message, **0 erreur**, et le clic envoie exactement `relierCompte` / `setAccountOff{off:false}` · vrai `buildPanelData` contre la vraie base : 13 annonces, 10 comptes dont **shop_cancale (96 annonces) désormais visible et réactivable**. Extension **5.16.0**.
+`node --check` sur les deux fichiers · banc de la porte (vrai `captureDomain` en `vm`, `fetch` simulé) : liste noire seule → **refusé, ligne effacée, refus noté** ; réautorisé → **capté, aucun effacement** — **0 cas non conforme** · banc panneau : les 5 états rendus avec le bon bouton et le bon message, **0 erreur**, et le clic envoie exactement `relierCompte` / `setAccountOff{off:false}` · vrai `buildPanelData` contre la vraie base : 13 annonces, 10 comptes dont **vendeurx_j (96 annonces) désormais visible et réactivable**. Extension **5.16.0**.
 
 ---
 
@@ -1926,12 +1926,12 @@ Banc `vm` avec le VRAI code : **6 cas de garde-fou** (dressing / ventes / achats
 
 ## 5.20 — LES COMPTES FANTÔMES : des données qui survivaient à la suppression
 
-Julien : « garde simplement ceux qui ont été captés récemment par Vinted, shop_cancale a été supprimé de toute façon ».
+Julien : « garde simplement ceux qui ont été captés récemment par Vinted, vendeurx_j a été supprimé de toute façon ».
 
 ### Ce que la base disait
 | identifiant | lignes moissonnées | dernière capture | ligne `vinted_accounts` |
 |---|---|---|---|
-| 199082413 (shop_cancale) | 12 | 12,7 j | **aucune** |
+| 390000009 (vendeurx_j) | 12 | 12,7 j | **aucune** |
 | 3170782324 | 29 | 4,6 j | **aucune** |
 | 3170790456 | 5 | 39,5 j | **aucune** |
 
@@ -1947,7 +1947,7 @@ Chaque compte porte `capte` (la capture la plus récente de ses lignes). La list
 **On ne cache jamais un compte muet** : une session expirée n'est pas un compte mort, ses paires sont réelles. On le montre, trié en bas, avec la raison.
 
 ### État relevé (16 août)
-7 comptes vivants : 5 captés dans l'heure, `julatace3535` à 4,7 j, `liliand653` à 14 j (session à rafraîchir). **18 annonces en ligne** au total.
+7 comptes vivants : 5 captés dans l'heure, `vendeurx_c` à 4,7 j, `vendeurx_p` à 14 j (session à rafraîchir). **18 annonces en ligne** au total.
 ⚠️ `vinted_accounts_hidden` et `vrm_blocked_accounts` sont **vides depuis 09:18** — Julien a cliqué « Tout réafficher » (§5.12) lui-même. Ce n'est pas un effet du code.
 
 ### Vérifié
@@ -1968,21 +1968,21 @@ Plainte : « j'ai que trois paires en ligne, enfin quatre avec une autre, mais e
 ### Ce que dit la base (mesuré, compte par compte)
 | compte | captées | en ligne | capture | complète ? |
 |---|---|---|---|---|
-| julienf765 | 33 | 3 | aujourd'hui 08:42 | oui (33/33) |
-| tomj606 | 9 | 2 | aujourd'hui 08:42 | oui |
-| llloollllaa | 29 | 3 | aujourd'hui 08:42 | oui |
-| tomj683 | 9 | 3 | aujourd'hui 08:43 | oui |
-| julatace35260 | 100 | 4 | aujourd'hui 08:39 | oui (100/100) |
-| julatace3535 | 20 | 2 | il y a 4,7 j | **non — 20 sur 55** |
-| liliand653 | 1 | 1 | il y a 14 j | oui |
+| vendeurx_n | 33 | 3 | aujourd'hui 08:42 | oui (33/33) |
+| vendeurx_a | 9 | 2 | aujourd'hui 08:42 | oui |
+| vendeurx_h | 29 | 3 | aujourd'hui 08:42 | oui |
+| vendeurx_b | 9 | 3 | aujourd'hui 08:43 | oui |
+| vendeurx_d | 100 | 4 | aujourd'hui 08:39 | oui (100/100) |
+| vendeurx_c | 20 | 2 | il y a 4,7 j | **non — 20 sur 55** |
+| vendeurx_p | 1 | 1 | il y a 14 j | oui |
 
 **18 annonces en ligne**, données de Vinted lui-même, captures fraîches du matin. Julien en voit 3 ou 4.
 
 ### Les annonces affichées sont VRAIES — vérifié une par une
 Après rafraîchissement des copies depuis la base, l'écran Annonces rend **25 annonces**, et chacune a été retracée jusqu'à son compte : **25 sur 25 viennent d'un compte vivant, 0 fantôme**. Elles sortent toutes du dressing Vinted capté par l'extension, dont 4 comptes dans l'heure. **Rien n'est inventé sur cet écran.**
 
-Répartition réelle (16 août) : julatace35260 · 6, julienf765 · 5, llloollllaa · 5, tomj683 · 4, julatace3535 · 3, tomj606 · 2, liliand653 · 1 = **26 annonces sur 7 comptes**.
-➡️ Si Julien n'en reconnaît que 3, ce ne sont pas des annonces fausses : ce sont des **comptes qu'il ne considère pas comme sa boutique** (llloollllaa vend par exemple « 3 manuels première ST2S »). La réponse n'est pas de filtrer dans le code mais de **masquer ces comptes** (✕ Masquer, dans l'app comme dans le panneau). ⚠️ Ne pas « corriger » ça en inventant un filtre : la donnée est juste.
+Répartition réelle (16 août) : vendeurx_d · 6, vendeurx_n · 5, vendeurx_h · 5, vendeurx_b · 4, vendeurx_c · 3, vendeurx_a · 2, vendeurx_p · 1 = **26 annonces sur 7 comptes**.
+➡️ Si Julien n'en reconnaît que 3, ce ne sont pas des annonces fausses : ce sont des **comptes qu'il ne considère pas comme sa boutique** (vendeurx_h vend par exemple « 3 manuels première ST2S »). La réponse n'est pas de filtrer dans le code mais de **masquer ces comptes** (✕ Masquer, dans l'app comme dans le panneau). ⚠️ Ne pas « corriger » ça en inventant un filtre : la donnée est juste.
 
 ⚠️ `vinted_accounts_blocked` est **local à l'appareil** (jamais dans `SYNC_KEYS`) : cette liste ne se voit PAS en lisant la base. Un diagnostic fait uniquement en base ne peut donc pas expliquer à lui seul ce que Julien a sous les yeux.
 
@@ -2015,11 +2015,11 @@ Le bouton dit maintenant **« 🗑 Supprimer ce compte »** et la confirmation l
 Relevé des 8 lignes `harvest_*_billing` :
 | compte | en attente | capture |
 |---|---|---|
-| **199082413 (shop_cancale, supprimé)** | **57,23 €** | 16,9 j |
-| julatace3535 | 359,00 € | 4,9 j |
-| tomj606 | 145,00 € | 0,2 j |
+| **390000009 (vendeurx_j, supprimé)** | **57,23 €** | 16,9 j |
+| vendeurx_c | 359,00 € | 4,9 j |
+| vendeurx_a | 145,00 € | 0,2 j |
 | 3170782324 (supprimé) | 0 € | 4,8 j |
-| llloollllaa / tomj683 / julienf765 / julatace35260 | ligne vide | — |
+| vendeurx_h / vendeurx_b / vendeurx_n / vendeurx_d | ligne vide | — |
 
 `fetchWalletEscrow` additionnait **tout**, comptes supprimés compris. Il reçoit désormais la liste des comptes vivants (même règle que partout, §5.20) → **561,23 € → 504,00 € sur 2 porte-monnaie**. ⚠️ Garde-fou : sans liste de comptes (appel trop tôt), **on ne filtre rien** plutôt que de tout jeter.
 **Et on dit l'âge** : un solde lu il y a 5 jours n'est pas le montant d'aujourd'hui. La carte affiche « le plus ancien lu il y a N j — repasse dessus » au-delà d'un jour. 4 comptes sur 7 n'ont aucun solde capté : le total ne couvre que ceux visités, ce n'est pas masqué.
@@ -2091,22 +2091,22 @@ Le compteur posé en §46 (`panel_diag_capture`) a enfin des données. Relevé :
 
 ---
 
-## 5.25 — shop_cancale SUPPRIMÉ POUR DE BON (16 août)
+## 5.25 — vendeurx_j SUPPRIMÉ POUR DE BON (16 août)
 
 Demande : « je veux que shop cancale soit totalement supprimé ».
 
 ⚠️ **Il n'était pas supprimable depuis l'app** : sa ligne `vinted_accounts` avait déjà disparu, donc il n'apparaissait dans aucune liste et le bouton « 🗑 Supprimer ce compte » (§5.22) était hors d'atteinte. Ses **12 lignes moissonnées** continuaient pourtant d'exister (annonces, ventes, achats, boîte, porte-monnaie à 57,23 €…). Et `vrm_blocked_accounts` était **vide** depuis le « Tout réafficher » du 16 août 09:18 (§5.20) — l'extension aurait donc pu le recapter à la première reconnexion.
 
 Fait directement en base, dans cet ordre :
-1. **liste noire** — `199082413` + `shop_cancale` réinscrits dans `vrm_blocked_accounts` (lecture-fusion-écriture) → `captureDomain` refuse de le recapter (§5.18) ;
+1. **liste noire** — `390000009` + `vendeurx_j` réinscrits dans `vrm_blocked_accounts` (lecture-fusion-écriture) → `captureDomain` refuse de le recapter (§5.18) ;
 2. **jetons** — `DELETE vinted_accounts` (0 ligne, déjà absente) ;
 3. **12 lignes vidées** par upsert `{supprime:true, uid, purgedAt}` — ⚠️ le `DELETE` sur `app_data` reste sans effet avec la clé publique (§5.22), vider est la seule suppression réelle possible.
 
-**Vérifié après coup** : 0 ligne non vidée, 8 comptes restants (`julienf765, tomj683, angeled92, llloollllaa, tomj606, liliand653, julatace35260, julatace3535`).
+**Vérifié après coup** : 0 ligne non vidée, 8 comptes restants (`vendeurx_n, vendeurx_b, vendeurx_k, vendeurx_h, vendeurx_a, vendeurx_p, vendeurx_d, vendeurx_c`).
 
 ⚠️ **Ce qui n'a PAS été touché, volontairement** : les **198 numéros de boîte** de `vinted_annonce_numeros`. Un numéro est écrit sur un carton réel ; effacer ceux d'un compte supprimé ferait perdre le rangement de paires physiquement présentes. Un numéro devenu inutile retourne de toute façon dans le pool tout seul (§7, `freedNums`).
 
-⚠️ **Nouveau compte repéré au passage** : `angeled92` (3175765377) est apparu dans `vinted_accounts`. Il n'a pas été touché.
+⚠️ **Nouveau compte repéré au passage** : `vendeurx_k` (3900000010) est apparu dans `vinted_accounts`. Il n'a pas été touché.
 
 ---
 
@@ -2131,7 +2131,7 @@ En listant les 39 URL réellement observées :
 | `/api/v2/shipments/{id}/label_options` | les formats d'étiquette proposés |
 
 ### 3. « Où déposer tes colis » — 6 lignes en base, 0 lecteur
-`harvest_*_pickup_points` existait déjà (6 comptes, 15 points chacun) et **rien ne la lisait**. Elle porte exactement ce que §16 cherchait dans les emails, mais en structuré : `drop_off_point_address` (« 40 RUE DU PORT, CANCALE, 35260 »), `distance`, `opening_status.text` (« Vendredi 09:30–18:30 »), `latitude/longitude`, `business_hours`, et le transporteur.
+`harvest_*_pickup_points` existait déjà (6 comptes, 15 points chacun) et **rien ne la lisait**. Elle porte exactement ce que §16 cherchait dans les emails, mais en structuré : `drop_off_point_address` (« 40 RUE DU PORT, CANCALE, 35990 »), `distance`, `opening_status.text` (« Vendredi 09:30–18:30 »), `latitude/longitude`, `business_hours`, et le transporteur.
 
 ⚠️ **NE PAS CONFONDRE avec le point relais de RETRAIT** (§16, toujours ouvert) : ici c'est le **DÉPÔT**, l'endroit où Julien porte le carton. Deux notions différentes — c'est écrit dans le code, à côté de la fonction.
 
@@ -2158,7 +2158,7 @@ Or `fetchWalletEscrow` lisait `escrow` **ou `balance`** (§5.14 point 8) : dès 
 
 ➡️ Règle posée : `attente = escrow ?? pending_balance`, `dispo = main ?? balance`, **jamais l'un pour l'autre**. La fonction renvoie désormais les deux, et la carte les affiche **côte à côte** (« en attente X € · à côté, Y € déjà disponibles à virer — les deux ne se confondent pas »).
 
-⚠️ **HONNÊTETÉ — mesuré : le total d'aujourd'hui NE CHANGE PAS** (504,00 € avant comme après), parce qu'aucun compte vivant n'a actuellement de ligne au format `payouts`. Le correctif empêche le faux à venir et sépare enfin les deux notions ; il n'explique pas à lui seul un 504 € qui paraîtrait trop haut. **Ce qui l'explique** : seuls **2 porte-monnaie sur 8** sont captés, et celui de `julatace3535` (359 €) date de **5 jours**. La carte le dit déjà (nombre de porte-monnaie + âge du plus ancien).
+⚠️ **HONNÊTETÉ — mesuré : le total d'aujourd'hui NE CHANGE PAS** (504,00 € avant comme après), parce qu'aucun compte vivant n'a actuellement de ligne au format `payouts`. Le correctif empêche le faux à venir et sépare enfin les deux notions ; il n'explique pas à lui seul un 504 € qui paraîtrait trop haut. **Ce qui l'explique** : seuls **2 porte-monnaie sur 8** sont captés, et celui de `vendeurx_c` (359 €) date de **5 jours**. La carte le dit déjà (nombre de porte-monnaie + âge du plus ancien).
 
 ### 2. ⚠️ Le garde-fou porte-monnaie n'était pas dans la fonction qui écrit
 `estPorteMonnaie` n'était testé **que chez l'appelant** (moisson active) — donc `storeHarvestRow` pouvait écrire un `payload: {}` par-dessus un vrai solde. **Mesuré : 4 comptes sur 8 avaient une ligne `billing` vide**, donc leur argent en attente invisible. Et le test lui-même finissait par `|| p.main || p.escrow`, ce qui laissait passer un objet vide.
@@ -2192,7 +2192,7 @@ Capture d'écran de Julien : sur **un seul** compte, « Montant en attente **323
 Relevé des 8 lignes `billing` : **2 seulement portent un montant**, les **6 autres sont vides** (`payload: {}`) — écrites par une version de l'extension antérieure au garde-fou (d'où le correctif ci-dessus, désormais dans `storeHarvestRow`).
 
 ➡️ **Un total partiel qui se présente comme complet est pire qu'un total absent.** La carte « Argent en attente » porte maintenant un bandeau qui **NOMME les comptes manquants** :
-> ⚠️ Total incomplet — 6 comptes sur 8 n'ont pas encore de porte-monnaie lu, donc leur argent en attente n'est pas dans ce chiffre : julienf765, tomj683, angeled92, llloollllaa, liliand653, julatace35260.
+> ⚠️ Total incomplet — 6 comptes sur 8 n'ont pas encore de porte-monnaie lu, donc leur argent en attente n'est pas dans ce chiffre : vendeurx_n, vendeurx_b, vendeurx_k, vendeurx_h, vendeurx_p, vendeurx_d.
 
 `fetchWalletEscrow` renvoie `avecSolde` (les uid réellement lus) ; la carte croise avec les comptes actifs (`acctOff` exclu, §11).
 
@@ -2221,10 +2221,10 @@ Julien : « quand j'appuie sur en attente, je veux le détail du décompte ». U
 
 | compte | escrow Vinted | somme des ventes en cours |
 |---|---|---|
-| **angeled92** | **91,00 €** | **91,00 € (4)** ✅ **exact** |
-| julatace3535 | 359,00 € | 283,10 € (8) — manque 75,90 € |
-| julatace35260 | 157,00 € | 125,00 € (3) — manque 32,00 € |
-| tomj606 | 145,00 € | 116,00 € (3) — manque 29,00 € |
+| **vendeurx_k** | **91,00 €** | **91,00 € (4)** ✅ **exact** |
+| vendeurx_c | 359,00 € | 283,10 € (8) — manque 75,90 € |
+| vendeurx_d | 157,00 € | 125,00 € (3) — manque 32,00 € |
+| vendeurx_a | 145,00 € | 116,00 € (3) — manque 29,00 € |
 
 ➡️ **La règle est juste** (un compte tombe à l'euro près) et **l'écart mesure exactement les ventes non captées** — c'est le diagnostic qu'il proposait, confirmé par les chiffres.
 
@@ -2243,18 +2243,18 @@ Julien : « ça ne peut pas lire automatiquement sans que j'aie besoin d'aller d
 
 | compte | en attente | disponible | capté |
 |---|---|---|---|
-| julatace3535 | 359,00 € | 0,00 € | 11 août (5 j) |
-| julatace35260 | **157,00 €** | 0,00 € | 16 août 20:07 |
-| tomj606 | 145,00 € | 114,36 € | 16 août 20:08 |
-| llloollllaa | 126,00 € | 0,00 € | 16 août 20:07 |
-| angeled92 | 91,00 € | 79,00 € | 16 août 20:06 |
-| julienf765 | 69,00 € | 77,20 € | 16 août 20:08 |
-| tomj683 | 30,00 € | 140,00 € | 16 août 20:08 |
+| vendeurx_c | 359,00 € | 0,00 € | 11 août (5 j) |
+| vendeurx_d | **157,00 €** | 0,00 € | 16 août 20:07 |
+| vendeurx_a | 145,00 € | 114,36 € | 16 août 20:08 |
+| vendeurx_h | 126,00 € | 0,00 € | 16 août 20:07 |
+| vendeurx_k | 91,00 € | 79,00 € | 16 août 20:06 |
+| vendeurx_n | 69,00 € | 77,20 € | 16 août 20:08 |
+| vendeurx_b | 30,00 € | 140,00 € | 16 août 20:08 |
 | **total** | **977,00 €** | **410,56 €** | 7 / 8 comptes |
 
-**6 soldes captés entre 20:06 et 20:08**, tout seuls. Et le **157,00 € de `julatace35260` est exactement le chiffre que Julien avait relevé à l'écran** — la lecture est juste, pas seulement présente.
+**6 soldes captés entre 20:06 et 20:08**, tout seuls. Et le **157,00 € de `vendeurx_d` est exactement le chiffre que Julien avait relevé à l'écran** — la lecture est juste, pas seulement présente.
 
-Il ne manquait que **`liliand653`** — ⚠️ **Julien l'a MASQUÉ le 17 août** (`vinted_accounts_hidden` = `3175772080`) : ce compte est hors comptabilité, il n'y a plus rien à en attendre. Ne plus le lister comme un manque.
+Il ne manquait que **`vendeurx_p`** — ⚠️ **Julien l'a MASQUÉ le 17 août** (`vinted_accounts_hidden` = `3175772080`) : ce compte est hors comptabilité, il n'y a plus rien à en attendre. Ne plus le lister comme un manque.
 
 ➡️ Les trois textes de l'app qui disaient « ouvre Mon porte-monnaie sur Vinted » sont **faux depuis la 5.20** et ont été corrigés : le seul geste utile est **se connecter une fois au compte**. ⚠️ Ne pas réintroduire la consigne « ouvre ton porte-monnaie ».
 
@@ -2277,9 +2277,9 @@ Une commande Vinted porte **`photo: { url, high_resolution }`** (vérifié : **2
 Ce que l'écran affichait vraiment, mesuré :
 | | |
 |---|---|
-| ventes qui attendent réellement mon envoi (statut Vinted) | **3** (angeled92 ×2, julatace3535, toutes du 16/08) |
+| ventes qui attendent réellement mon envoi (statut Vinted) | **3** (vendeurx_k ×2, vendeurx_c, toutes du 16/08) |
 | ces 3 ventes ont un email de bordereau | **0** |
-| bordereaux affichés « à imprimer » | **1** — « nike air max 1 obsidian lilac bloom », vendu le **16/07** sur **`vanessa5723`, un compte SUPPRIMÉ** |
+| bordereaux affichés « à imprimer » | **1** — « nike air max 1 obsidian lilac bloom », vendu le **16/07** sur **`leax5723`, un compte SUPPRIMÉ** |
 
 C'est très exactement sa phrase. Deux défauts :
 - l'écran était construit sur `email_bord_*` : **pas d'email = pas de colis affiché**, donc ses 3 vraies ventes étaient reléguées dans une seconde liste, tout en bas, sans photo ;
@@ -2317,7 +2317,7 @@ Conséquence sur `expeditions()` : la branche « bordereau orphelin gardé 21 jo
 
 ➡️ Il ressort en **signalement** (`bordSansVente`, bandeau orange, seuil `SANS_VENTE_MAX_J = 21 j`) qui nomme le compte concerné et dit quoi faire (« repasse une fois sur Vinted avec ce compte »), **jamais en carton à préparer**.
 
-**Vérifié au banc dans les deux sens** : sans orphelin → aucun bandeau, 3 colis ; avec un orphelin injecté (fixture de banc, jamais en base) → bandeau « 1 bordereau reçu sans vente correspondante · julatace3535 » et **toujours 3 colis**, pas 4. **0 PAGEERROR** dans les deux cas.
+**Vérifié au banc dans les deux sens** : sans orphelin → aucun bandeau, 3 colis ; avec un orphelin injecté (fixture de banc, jamais en base) → bandeau « 1 bordereau reçu sans vente correspondante · vendeurx_c » et **toujours 3 colis**, pas 4. **0 PAGEERROR** dans les deux cas.
 
 ---
 
@@ -2344,7 +2344,7 @@ Deux statuts Vinted se ressemblent et veulent dire l'inverse :
 - ⚠️ **Au plus 3 par visite** (`BORD_MAX_PAR_VISITE`). Ce n'est **pas** un « rythme faussement humain » (toujours refusé, §32) : c'est une limite de volume, de même nature que le plafond horaire. Mesuré sur les vraies données : **1 seule vente à générer aujourd'hui** — la rafale est théorique.
 - Une vente refusée n'est **pas réessayée avant 6 h** (`vrmBordFaits`, mémo local, aucun égress).
 - Un bordereau déjà reçu par email ⟹ on ne regénère pas.
-- Adresse d'envoi inconnue ⟹ refus honnête, **0 requête** (`adresseVendeur` lit le `seller_address_id` capté par compte : **6 comptes sur 8** l'ont). ⚠️ Le seul compte ACTIF qui n'en a pas est **`julatace3535`** — il faut y générer un bordereau à la main une fois, l'extension retiendra l'adresse. (`liliand653` est masqué, voir ci-dessous.)
+- Adresse d'envoi inconnue ⟹ refus honnête, **0 requête** (`adresseVendeur` lit le `seller_address_id` capté par compte : **6 comptes sur 8** l'ont). ⚠️ Le seul compte ACTIF qui n'en a pas est **`vendeurx_c`** — il faut y générer un bordereau à la main une fois, l'extension retiendra l'adresse. (`vendeurx_p` est masqué, voir ci-dessous.)
 
 ### Récupérer le PDF : tenté, pas promis
 Après génération on essaie `transaction → shipment.id → GET /api/v2/shipments/{id}/label_url` puis on range le PDF en `harvest_{uid}_label_latest` (ce que l'app lit déjà). ⚠️ **L'endpoint a été VU dans les URL observées (§5.26) mais sa réponse n'a jamais été capturée** : lecture défensive sur plusieurs noms de champ, et si ça ne donne rien **on ne prétend rien** — le journal dit « le PDF arrivera par email » (§3). C'est la seule partie non garantie ; la génération, elle, l'est.
@@ -2354,8 +2354,8 @@ Plus de « 📄 Générer sur Vinted ↗ ». La carte dit où on en est : **« �
 
 **Vérifié** : banc `vm` exécutant le VRAI `genererBordereauxEnAttente`, **8 cas → 0 non conforme** (génère 1 quand il faut ; 0 sur « bordereau envoyé », sur annulé/remboursé, sans adresse, si l'email l'a déjà, si tenté il y a 1 h ; **3 max** quand 5 sont en attente ; **0 si le navigateur est sur un autre compte**). Banc app : les 3 cartes affichent le bon état (2 « déjà généré », 1 « l'extension le génère »), **0 PAGEERROR**. `audit-coherence` : **6 règles, 0 désaccord**. Extension **5.22.0**.
 
-### ⚠️ `liliand653` : MASQUÉ (17 août), pas supprimé
-Julien : « oublie liliand653, je l'ai enlevé dans l'application ». Vérifié en base : son uid **3175772080** est dans **`vinted_accounts_hidden`** (clé synchronisée) — donc masqué. Il n'apparaît nulle part, ne compte dans aucun total, et l'extension ne génère rien pour lui (elle ne travaille que sur le compte connecté).
+### ⚠️ `vendeurx_p` : MASQUÉ (17 août), pas supprimé
+Julien : « oublie vendeurx_p, je l'ai enlevé dans l'application ». Vérifié en base : son uid **3175772080** est dans **`vinted_accounts_hidden`** (clé synchronisée) — donc masqué. Il n'apparaît nulle part, ne compte dans aucun total, et l'extension ne génère rien pour lui (elle ne travaille que sur le compte connecté).
 ⚠️ **Masqué ≠ supprimé** (§5.10 vs §5.22) : sa ligne `vinted_accounts` existe toujours, donc si Julien s'y reconnecte dans Chrome l'extension le recapte (il reste masqué pour autant). Pour l'effacer vraiment il y a « 🗑 Supprimer ce compte ».
 ➡️ **Ne plus le compter comme un compte à rafraîchir** dans les relevés (porte-monnaie non lu, adresse d'envoi manquante, capture ancienne) : ce n'est pas un manque, c'est un choix.
 
@@ -2624,7 +2624,7 @@ L'écran Ventes n'avait **aucun tri** : il suivait l'ordre de la moisson, donc p
 ### 3. ⚠️ CORRECTION DE MON PROPRE DIAGNOSTIC — le centre de notifications n'était PAS cassé
 Plainte : « je n'ai plus les notifications dans l'app ». Ma première sonde de banc cherchait le badge par une expression régulière sur le HTML (`border-radius:999px`) → **elle ne matchait pas** (React rend `border-radius: 999px`, avec l'espace). J'ai conclu « la cloche est vide », et **c'était faux**.
 
-**En OUVRANT réellement la cloche au banc** : « **3 ventes à expédier** » + « **37 messages non lus · sur julatace3535 (10)…** ». Le centre fonctionne.
+**En OUVRANT réellement la cloche au banc** : « **3 ventes à expédier** » + « **37 messages non lus · sur vendeurx_c (10)…** ». Le centre fonctionne.
 ➡️ C'est la 4ᵉ fois qu'un compteur de banc ment (§21, §25) : **ouvrir l'écran et lire le texte, jamais conclure sur une regex de HTML.**
 
 **Ce qui reste vrai et a quand même été corrigé** — une VRAIE course dormait là :
@@ -2713,8 +2713,8 @@ Numéro de colis · transporteur · statut · **à retirer jusqu'au vendredi 21 
 - Le **lieu** se lit désormais **ligne par ligne** sur le texte : sur `all` (sujet + HTML), « Votre colis est arrivé en consigne Pickup » gagnait et le lieu devenait une phrase. Nom court (une enseigne) + lignes d'adresse suivantes.
 
 ### Vérifié
-Banc unitaire sur les **vraies fonctions découpées du fichier**, avec l'email de Julien reconstruit d'après ses captures — **9/9** : le vrai QR (`/pass/…png`) est retenu, le pixel et la bannière écartés, code d'ouverture 9539, identifiant 8156, limite `2026-08-21`, consigne `true`, lieu « Consigne Pickup Super U Cancale, RUE DE LA BRETONNIERE, 35260 CANCALE », et le mot « suivant » n'est plus un code.
-**Non-régression Mondial Relay — 5/5** : code 077831, lieu « MAISON DE LA PRESSE, 40 RUE DU PORT, 35260 CANCALE », date limite 25/08, `consigne:false`, **aucun QR fabriqué** (§17 tient toujours : MR fonctionne au CODE).
+Banc unitaire sur les **vraies fonctions découpées du fichier**, avec l'email de Julien reconstruit d'après ses captures — **9/9** : le vrai QR (`/pass/…png`) est retenu, le pixel et la bannière écartés, code d'ouverture 9539, identifiant 8156, limite `2026-08-21`, consigne `true`, lieu « Consigne Pickup Super U Cancale, RUE DE LA BRETONNIERE, 35990 CANCALE », et le mot « suivant » n'est plus un code.
+**Non-régression Mondial Relay — 5/5** : code 077831, lieu « MAISON DE LA PRESSE, 40 RUE DU PORT, 35990 CANCALE », date limite 25/08, `consigne:false`, **aucun QR fabriqué** (§17 tient toujours : MR fonctionne au CODE).
 Rendu réel (banc §20, vraies données + les deux colis en fixture) : Mondial Relay → « Donne ce code au comptoir » + CODE 077831 + « à retirer avant le 25/08 · 8 j » ; Chronopost → « Saisis ces nombres sur le casier » + IDENTIFIANT 8156 + CODE D'OUVERTURE 9539 + « à retirer avant le 20/08 · 3 j ». **0 image QR affichée, 0 PAGEERROR.**
 Smoke 12 écrans : **0 PAGEERROR** · `audit-coherence` : **6 règles, 0 désaccord**.
 
@@ -2932,7 +2932,7 @@ Une fois la réattribution supprimée, restait à traiter les collisions **déj�
 | numéros portés par plusieurs entrées | **13** |
 | dont **deux paires PRÉSENTES** (donc dangereux aujourd'hui) | **1 — le N°4** |
 
-Le N°4 est porté par **deux annonces actuellement en ligne** : « adidas spezial noir taille 35,5 » et « 3 manuels première ST2S » (compte `llloollllaa`). Si l'une se vend, le bordereau est tamponné N°4 et **la mauvaise chose part dans le carton**.
+Le N°4 est porté par **deux annonces actuellement en ligne** : « adidas spezial noir taille 35,5 » et « 3 manuels première ST2S » (compte `vendeurx_h`). Si l'une se vend, le bordereau est tamponné N°4 et **la mauvaise chose part dans le carton**.
 
 ⚠️ **Et le détecteur ne le voyait pas** : `numDoublons` bouclait sur `annBase`, qui écarte les comptes masqués et les paires données pour vendues. Or masquer un compte cache sa comptabilité — **ça ne sort pas le carton de l'étagère** (§5.33). Il boucle désormais sur `listings.items` : **toutes les annonces réellement en ligne, tous comptes confondus**. Chaque ligne porte son étiquette de compte, pour savoir où chercher.
 La réattribution appelle maintenant `recordUsed(libre)` : le numéro neuf est brûlé à vie, comme les autres.
@@ -3468,7 +3468,7 @@ sur la vraie base le 23 août :
 
 | | |
 |---|---|
-| annonces en ligne (tous comptes) | 23 · **1 sans numéro** (`9736477763`, compte `angeled92`) |
+| annonces en ligne (tous comptes) | 23 · **1 sans numéro** (`9736477763`, compte `vendeurx_k`) |
 | paires numérotées | 209 · **194 avec `auto:true`** |
 | **numéros posés au garage** | **0** |
 | → paires que la reprise automatique pouvait encore changer | **194** |
@@ -3678,16 +3678,16 @@ Croisement des 8 comptes Vinted reliés avec les emails réellement reçus :
 
 | compte | emails reçus |
 |---|---|
-| julatace35260 | 184 |
-| llloollllaa | 127 |
-| julienf765 | 112 |
-| tomj683 | 87 |
-| julatace3535 | 23 |
-| liliand653 | 2 |
-| **tomj606** | **0** ⚠️ |
-| **angeled92** | **0** ⚠️ |
+| vendeurx_d | 184 |
+| vendeurx_h | 127 |
+| vendeurx_n | 112 |
+| vendeurx_b | 87 |
+| vendeurx_c | 23 |
+| vendeurx_p | 2 |
+| **vendeurx_a** | **0** ⚠️ |
+| **vendeurx_k** | **0** ⚠️ |
 
-**`angeled92` a 4 annonces en ligne et 91 € en attente** — c'est un compte
+**`vendeurx_k` a 4 annonces en ligne et 91 € en attente** — c'est un compte
 vivant, et **aucun** de ses emails n'atteint l'app. Ses codes de retrait ne
 peuvent donc pas y être. Adresses de réception observées : `boite-a@`,
 `boite-b@`, `boite-c@`, `boite-d@icloud`, `boite-e@icloud`,
@@ -3708,8 +3708,8 @@ Remplace le `<details>` replié de §5.44 et répond aux trois demandes du jour 
 chargés) ; deux lectures **scalaires** pour le reste (§34).
 
 **Vérifié au rendu réel** (banc Achats, vraies données) : les 5 transporteurs
-listés, les 8 comptes listés, **« 2 comptes ne reçoivent aucun email (tomj606,
-angeled92) »**, 2 colis à retirer et « 2 paires connues ». **0 erreur d'app.**
+listés, les 8 comptes listés, **« 2 comptes ne reçoivent aucun email (vendeurx_a,
+vendeurx_k) »**, 2 colis à retirer et « 2 paires connues ». **0 erreur d'app.**
 
 ---
 
@@ -4048,7 +4048,7 @@ vaut aucun reçu que le reçu d'une autre paire.
 |---|---|
 | **212 paires numérotées, 0 prix d'achat** | 231 ventes / **6 717,69 €** calculées avec un coût de zéro. L'outil de saisie en série existe (§5.47) ; **63 paires** ont désormais une suggestion fiable à un tap. |
 | **le N°4 porté par deux annonces en ligne** | « adidas spezial noir 35,5 » et « 3 manuels première ST2S » — signalé dans la cloche |
-| **`tomj606` et `angeled92` ne reçoivent aucun email** | `angeled92` a 4 annonces en ligne et 91 € en attente : ses codes de retrait n'arrivent jamais |
+| **`vendeurx_a` et `vendeurx_k` ne reçoivent aucun email** | `vendeurx_k` a 4 annonces en ligne et 91 € en attente : ses codes de retrait n'arrivent jamais |
 | **`vinted_goal` toujours vide** | l'app propose 1 440 € (moyenne de ses 3 derniers mois), un tap |
 
 ### Vérifié
@@ -4622,8 +4622,8 @@ Le bandeau prenait le compte **le plus ancien parmi TOUS**, masqués compris.
 | compte | dernière capture |
 |---|---|
 | 6 comptes actifs | **0,0 à 0,1 j** (le jour même) |
-| 147827838 | 5,5 j |
-| **3175772080 (`liliand653`)** | **22,6 j — MASQUÉ par Julien** |
+| 390000002 | 5,5 j |
+| **3175772080 (`vendeurx_p`)** | **22,6 j — MASQUÉ par Julien** |
 | 3170790456 (sans jetons) | 48 j |
 
 Les « 22 jours » venaient donc d'un compte qu'il a **lui-même mis hors
@@ -5528,11 +5528,11 @@ plus. ➡️ On ne note « déjà montré » **que si un onglet a réellement re
 **b) 3 comptes sur 9 ne peuvent PAS générer.** Relevé du 26 août :
 | adresse d'envoi captée | comptes |
 |---|---|
-| ✅ oui | julatace35260, llloollllaa, tomj606, julienf765, tomj683, angeled92 |
-| ❌ non | **julatace3535**, arthuror2, liliand653 (masqué) |
+| ✅ oui | vendeurx_d, vendeurx_h, vendeurx_a, vendeurx_n, vendeurx_b, vendeurx_k |
+| ❌ non | **vendeurx_c**, vendeurx_e, vendeurx_p (masqué) |
 
 Et sur les **2 ventes qui attendaient un bordereau ce jour-là**, une était
-justement sur `julatace3535`. Le refus était honnête mais ne se débloquait qu'en
+justement sur `vendeurx_c`. Le refus était honnête mais ne se débloquait qu'en
 générant un bordereau **à la main** une fois.
 ➡️ `adresseVendeur(uid, acc)` garde la capture comme source première, puis
 **demande ses propres adresses** (`GET /api/v2/user_addresses`) — une lecture,
@@ -5778,7 +5778,7 @@ le code suivant : **C65735** ».
 | conversations captées | **582** |
 | types de message | `message` 403 · `offer_request_message` 338 · `offer_message` 189 · **`status_message` 74** · **`action_message` 40** · `portal_message` 3 |
 | conversations parlant de retrait | 10 |
-| **message d'ARRIVÉE réellement capté** | **1** — `harvest_3156028798_conv_22488948907` |
+| **message d'ARRIVÉE réellement capté** | **1** — `harvest_3900000004_conv_22488948907` |
 | conversations **côté acheteur** | **12 sur 343** (Julien vit sur ses ventes) |
 
 Forme exacte du message d'arrivée, relevée en base :
@@ -5786,7 +5786,7 @@ Forme exacte du message d'arrivée, relevée en base :
 entity_type : action_message
 title       : « Ta commande est arrivée. »
 subtitle    : « Ton colis a été livré dans le Point Relais MAISON DE LA PRESSE,
-                40 RUE DU PORT, 35260 CANCALE. Tu peux … aller le récupérer. »
+                40 RUE DU PORT, 35990 CANCALE. Tu peux … aller le récupérer. »
 actions     : track_shipment · mark_as_delivered
 ```
 ➡️ **L'adresse du relais et le code de retrait sont là — et RIEN ne les lisait.**
@@ -6469,7 +6469,7 @@ apparaissent bien, mais elles ne sont pas catégorisées dans vendu aujourd'hui 
 | **emails `email_sale_*` du jour** | **3** | **183,00 €** ⚠️ |
 | ce que Julien voit | — | **183 €** |
 
-Les 3 emails manquants = `julienf765` (87 €) et `tomj606` (80 + 50 €).
+Les 3 emails manquants = `vendeurx_n` (87 €) et `vendeurx_a` (80 + 50 €).
 
 ➡️ **C'est exactement §5.69**, déjà corrigé sur la branche : la tuile « Vendu
 aujourd'hui » calculait sur les EMAILS. Preuve dans le bundle **déployé** :
@@ -6548,10 +6548,10 @@ Mesuré : sur les 6 ventes du jour, **3 emails seulement**. Et par compte :
 
 | compte | emails de vente reçus |
 |---|---|
-| julatace35260 · julienf765 · llloollllaa · tomj683 | 36 · 33 · 27 · 18 |
-| **tomj606 · angeled92 · arthuror2 · liliand653 · julatace3535** | **0** |
+| vendeurx_d · vendeurx_n · vendeurx_h · vendeurx_b | 36 · 33 · 27 · 18 |
+| **vendeurx_a · vendeurx_k · vendeurx_e · vendeurx_p · vendeurx_c** | **0** |
 
-⚠️ `tomj606` a vendu **130 € aujourd'hui** : aucune notification n'était
+⚠️ `vendeurx_a` a vendu **130 € aujourd'hui** : aucune notification n'était
 possible. Ce n'est **pas réparable côté code** — ces boîtes ne font pas suivre
 vers l'adresse de réception de l'app.
 ➡️ Réglages → Notifications le **dit maintenant, sans avoir à déplier** :
@@ -6715,8 +6715,8 @@ en rouge ; l'écran Achats affiche **le même 3**. `npm run build` OK ·
 ### État mesuré le 1er septembre (après rechargement de l'extension par Julien)
 | | |
 |---|---|
-| comptes captés dans l'heure | **7 sur 9** (`julatace3535` 4,8 j · `liliand653` masqué, 30 j) |
-| colis à envoyer | 14 — **12 ont déjà leur PDF**, 2 sans (les deux `tomj606`, « Bordereau envoyé au vendeur ») |
+| comptes captés dans l'heure | **7 sur 9** (`vendeurx_c` 4,8 j · `vendeurx_p` masqué, 30 j) |
+| colis à envoyer | 14 — **12 ont déjà leur PDF**, 2 sans (les deux `vendeurx_a`, « Bordereau envoyé au vendeur ») |
 | colis réellement retirables | **3, tous hors délai** · 12 « déposés » sans code · 3 jamais retirés (25 à 35 j) |
 | annonces en ligne | 30 · **0 sans numéro · 0 doublon de numéro** ✅ |
 | prix d'achat | **0 / 278** ⚠️ |
@@ -7073,8 +7073,8 @@ Méthode habituelle : lire la base avant de coder (§46).
 |---|---|
 | ventes qui attendent l'envoi | **16** |
 | avec un bordereau capté par l'extension | 12 |
-| **sans AUCUN PDF** (ni capté, ni email) | **2 — les deux de `tomj606`** ⚠️ |
-| comptes **sans un seul** bordereau capté | **2 : `julienf765`, `tomj606`** (les 7 autres en ont) |
+| **sans AUCUN PDF** (ni capté, ni email) | **2 — les deux de `vendeurx_a`** ⚠️ |
+| comptes **sans un seul** bordereau capté | **2 : `vendeurx_n`, `vendeurx_a`** (les 7 autres en ont) |
 
 ⚠️ Ce n'est **pas** la fraîcheur ni le garde-fou « compte connecté » : ces deux
 comptes sont captés **le jour même** (235 et 205 lignes). C'est spécifique à eux.
@@ -7120,7 +7120,7 @@ visite, maintenant qu'ils peuvent être écrits.
 
 ### 2. ⚠️ DEUX COLIS À LA FOIS = LE TÉLÉCHARGEMENT MANUEL NE POUVAIT PAS ÊTRE RELIÉ
 `storeLabel` n'attribue le PDF qu'à condition qu'il n'existe **qu'un seul** colis
-possible pour ce compte (règle juste, §24 : on ne devine jamais). Or `tomj606` a
+possible pour ce compte (règle juste, §24 : on ne devine jamais). Or `vendeurx_a` a
 **exactement deux** ventes en attente sans bordereau : même en les téléchargeant à
 la main, **aucun des deux n'était relié à sa vente**, et le second écrasait le
 premier dans `label_latest`. C'est très exactement le compte dont Julien se plaint.
@@ -7147,7 +7147,7 @@ code d'avant** (§21), et l'audit **ne s'arrête plus** au premier manque : il
 rejoue l'ancien `storeLabel` pour montrer contrôle par contrôle ce qu'il ne
 savait pas faire — « un seul colis possible → toujours relié » passe dans les
 deux sens, donc aucune régression · banc panneau dédié sur le **cas réel**
-(les 2 ventes de `tomj606`) : le bouton de secours apparaît, le rendez-vous part
+(les 2 ventes de `vendeurx_a`) : le bouton de secours apparaît, le rendez-vous part
 avec **`tx=21928427030`**, la bonne page s'ouvre, **0 erreur d'app** · vrai
 `buildPanelData` contre la vraie base : 32 annonces, 80 ventes, **16 colis** —
 aucune régression.
@@ -7284,9 +7284,9 @@ sélectionner tous les mois comme je veux ».
 
 ### La mesure d'août, telle qu'il l'a demandée (3 septembre)
 **110 ventes finalisées du 1er au 31 août 2026 = 3 345,20 €**, tous comptes
-confondus : julatace3535 20/733,40 · llloollllaa 18/593,10 · julatace35260
-20/592,30 · julienf765 16/415,20 · tomj606 11/350,20 · tomj683 12/329,00 ·
-angeled92 9/284,00 · arthuror2 4/48,00.
+confondus : vendeurx_c 20/733,40 · vendeurx_h 18/593,10 · vendeurx_d
+20/592,30 · vendeurx_n 16/415,20 · vendeurx_a 11/350,20 · vendeurx_b 12/329,00 ·
+vendeurx_k 9/284,00 · vendeurx_e 4/48,00.
 ⚠️ Non compté sur la même fenêtre : **59 pas encore finalisées → 1 174,90 €** et
 14 annulées/remboursées → 186,20 €. Toutes ventes d'août confondues : 183 →
 4 706,30 €. Le total INCLUT 1 vente masquée à la main (2,00 €), et rien ne vient
@@ -7423,7 +7423,7 @@ ne pas oublier : **je ne peux pas garantir un chiffre à 100 %**, pour deux
 raisons distinctes.
 1. **La fraîcheur de capture fausse le total en silence.** Mesuré en direct :
    le total d'août est passé de **3 345,20 € à 3 739,60 €** pendant la
-   conversation, parce que `julatace3535` n'avait pas été capté depuis **7
+   conversation, parce que `vendeurx_c` n'avait pas été capté depuis **7
    jours** et que 17 ventes d'août sont apparues d'un coup.
 2. **Ce n'est pas la bonne base.** Il déclare l'argent **reçu** ; le chiffre de
    l'app est « ventes finalisées dont la VENTE est en août ». La date de
@@ -7432,8 +7432,8 @@ raisons distinctes.
    jamais « finalisé », §5.85).
    Elle existe dans les emails **« La transaction est finalisée »** (`email_final_*`,
    103 lignes, avec montant ET date) → **août 2026 = 2 131,80 €** — mais
-   **4 comptes sur 8 n'envoient aucun email** (julatace3535 1 102,80 €,
-   tomj606 350,20 €, angeled92 309,00 €, arthuror2 48,00 €).
+   **4 comptes sur 8 n'envoient aucun email** (vendeurx_c 1 102,80 €,
+   vendeurx_a 350,20 €, vendeurx_k 309,00 €, vendeurx_e 48,00 €).
 ➡️ **La seule source complète ET juste est le porte-monnaie Vinted de chaque
 compte** (historique daté des crédits). ⚠️ **Ne jamais laisser croire qu'un
 chiffre de l'app suffit pour déclarer** : le rapport dit déjà « CA des ventes

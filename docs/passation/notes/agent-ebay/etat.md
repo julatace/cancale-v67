@@ -413,12 +413,12 @@ d'offre (pas en prod).
 
 | quand | quoi | source |
 |---|---|---|
-| 10 oct. 08:15 | l'annonce Vinted `10312412617` reçoit le **N°553** (compte `3175765377`, 115 €) | `main.vinted_annonce_numeros` |
-| **10 oct. 20:25:28** | **vendue sur Vinted** (100 €), transaction `23052006117` | `harvest_3175765377_orders_sold` |
+| 10 oct. 08:15 | l'annonce Vinted `10312412617` reçoit le **N°553** (compte `3900000010`, 115 €) | `main.vinted_annonce_numeros` |
+| **10 oct. 20:25:28** | **vendue sur Vinted** (100 €), transaction `23052006117` | `harvest_3900000010_orders_sold` |
 | **10 oct. 20:29:08** | **VRM crée l'annonce eBay `128127336988`** avec le SKU `VRM-553` (120 €) | `ebay_listings.depuis` |
 | 10 oct. 20:29:12 | synchro eBay (la dernière à ce jour) | `capturedAt` |
-| 10 oct. 21:55 | le bordereau est capté ; sa ligne porte **`item: 10312412617`** (l'identité de l'annonce vendue) | `harvest_3175765377_label_23052006117` |
-| 11 oct. 13:43 | dressing et ventes relus : l'annonce Vinted est **fermée**, la vente est « Bordereau envoyé au vendeur » | `harvest_3175765377_listings`, `_orders_sold` |
+| 10 oct. 21:55 | le bordereau est capté ; sa ligne porte **`item: 10312412617`** (l'identité de l'annonce vendue) | `harvest_3900000010_label_23052006117` |
+| 11 oct. 13:43 | dressing et ventes relus : l'annonce Vinted est **fermée**, la vente est « Bordereau envoyé au vendeur » | `harvest_3900000010_listings`, `_orders_sold` |
 
 **Pourquoi rien n'a été fait** (d'après le code et les données) :
 
@@ -426,7 +426,7 @@ d'offre (pas en prod).
    - Ce qu'elle fait : `lireVentesVintedProuvees`, en prod comme dans la branche
      (`src/App.jsx:19632-19651`, `preuvesVentesVinted` `:19597`), ne lit **que**
      les lignes `harvest_*_txn_*` (transaction → `item_id`).
-   - Ce qui manque : **il n'existe aucune ligne `harvest_3175765377_txn_23052006117`**.
+   - Ce qui manque : **il n'existe aucune ligne `harvest_3900000010_txn_23052006117`**.
      Les détails de transaction de ce compte n'ont plus été écrits depuis le
      **6 octobre**. Il n'y a pas non plus de conversation captée pour cette vente.
    - Ce qui existait pourtant : l'identité **existait** dans la ligne du
@@ -725,7 +725,7 @@ serveur, suppressions 5.166/5.167, 12,99 €) doivent être réunies **d'abord**
 - **L'état réel de l'annonce `128127336988` sur eBay maintenant.** VRM ne l'a pas
   relue depuis le 10 octobre à 20 h 29 UTC. Elle était alors active, à 120 €,
   avec 0 observateur.
-- L'heure de la capture du dressing de `3175765377` juste avant 20 h 29 (seule la
+- L'heure de la capture du dressing de `3900000010` juste avant 20 h 29 (seule la
   dernière capture est gardée).
 - Si eBay garde ou pas les photos Vinted d'une annonce dans le temps (les liens
   portent une signature).

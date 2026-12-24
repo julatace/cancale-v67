@@ -38,7 +38,7 @@ let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e.message || e).slice(0, 200)); } };
 
-const MAISON = 'MAISON DE LA PRESSE, 40 RUE DU PORT, 35260 CANCALE';
+const MAISON = 'MAISON DE LA PRESSE, 40 RUE DU PORT, 35990 CANCALE';
 const ligne = (carrier, suivi, o) => ({ id: `email_track_${carrier}_${suivi}`, data: { type: 'suivi', carrier, suivi, status: 'available', statusLabel: 'Arrivé au point de retrait', subject: `Votre colis ${suivi} est disponible`, code2: null, qrB64: null, qrUrl: null, qrType: null, consigne: false, account: 'compte_a', artTitle: null, lieu: MAISON, ...o } });
 const transp = (carrier, suivi, o) => ({ id: `transp_${carrier}_${suivi}`, data: { v: 1, rev: 1, carrier, suivi, etat: null, detail: null, etatAt: null, libelle: '', lieuNom: '', lieuVille: '', lieuCp: '', lieuRue: '', limite: null, limiteSure: false, lu: null, source: 'serveur', essai: iso(MS - 600e3), essaiRes: 'ok', essais: 0, voie: carrier === 'mondialrelay' ? 'mr-fr-mvc' : carrier === 'chronopost' ? 'cp-ws2' : 'vg-v3', fini: false, evenements: [], ...o } });
 const DEPOSE = "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais";
@@ -51,7 +51,7 @@ const LIGNES = [
   { id: 'harvest_111_orders_sold', data: { capturedAt: cap, payload: { my_orders: [] } } },
   // R1 — disponible le 4, retiré le 5 chez Mondial Relay.
   ligne('mondialrelay', '82000001', { code: '800001', emailAt: Z('11-04T09:00'), receivedAt: Z('11-04T09:01'), arriveLe: Z('11-04T09:00'), limite: '2026-11-12' }),
-  transp('mondialrelay', '82000001', { etat: 'retire', fini: true, etatAt: Z('11-05T15:00'), lu: Z('11-05T16:00'), libelle: 'Colis livré au destinataire', cp: '35260' }),
+  transp('mondialrelay', '82000001', { etat: 'retire', fini: true, etatAt: Z('11-05T15:00'), lu: Z('11-05T16:00'), libelle: 'Colis livré au destinataire', cp: '35990' }),
   // R2 — la ligne d'e-mail réécrite « retiré » (la route garde l'arrivée).
   ligne('chronopost', 'XW200000002TS', { status: 'delivered', statusLabel: 'Livré / retiré', subject: 'Votre colis a été remis', code: '800002', emailAt: Z('11-05T17:00'), receivedAt: Z('11-05T17:01'), arriveLe: Z('11-03T09:00'), retireLe: Z('11-05T17:01') }),
   // R3 — achat Vinted « déposé » ; Vinted Go dit retiré.
@@ -73,7 +73,7 @@ const LIGNES = [
   transp('chronopost', 'XW200000008TS', { essaiRes: 'introuvable', essais: 3, fini: true, essai: Z('11-06T02:00') }),
   // R9 — retiré le 30 oct.
   ligne('mondialrelay', '82000009', { code: '800009', emailAt: Z('10-28T09:00'), receivedAt: Z('10-28T09:01'), arriveLe: Z('10-28T09:00'), limite: '2026-11-04' }),
-  transp('mondialrelay', '82000009', { etat: 'retire', fini: true, etatAt: Z('10-30T15:00'), lu: Z('10-30T16:00'), libelle: 'Colis livré au destinataire', cp: '35260' }),
+  transp('mondialrelay', '82000009', { etat: 'retire', fini: true, etatAt: Z('10-30T15:00'), lu: Z('10-30T16:00'), libelle: 'Colis livré au destinataire', cp: '35990' }),
 ];
 
 // ── Le serveur et la base (PostgREST minimal : projection, id eq/like/in, is.null) ──

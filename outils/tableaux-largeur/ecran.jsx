@@ -33,7 +33,7 @@ const n = 82;
 const annonces = [];
 for (let i = 0; i < n; i++) {
   const site = i % 9 === 4 ? 'leboncoin' : 'vinted';
-  annonces.push({ site, id: String(5000 + i), compte: site === 'vinted' ? String(10 + (i % 2)) : 'lbc-1', pseudo: site === 'vinted' ? (i % 2 ? 'shop_cancale' : 'vendeur_2') : 'Atelier',
+  annonces.push({ site, id: String(5000 + i), compte: site === 'vinted' ? String(10 + (i % 2)) : 'lbc-1', pseudo: site === 'vinted' ? (i % 2 ? 'vendeurx_j' : 'vendeur_2') : 'Atelier',
     titre: MODELES[i % MODELES.length], photo: i % 5 === 3 ? null : photo(i * 37), prix: 50 + (i % 45), taille: '40', condition: 'Très bon état',
     depuis: M - (i % 30) * JOUR, favoris: i % 29, vues: i % 3 ? null : (i * 13) % 500, etat: i % 11 === 0 ? 'masquee' : 'enligne', numero: i % 4 === 0 ? '' : String(200 + i), vintedId: '', url: '' });
 }

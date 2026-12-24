@@ -266,7 +266,7 @@ const retraits = (p) => p.envoyes.filter((m) => m.action === 'lbcRetraitVu');
   });
 
   console.log('\n── 3. LE FOND : SES annonces seulement, et jamais sur une lecture ratée');
-  const comptes = { accounts: { ['lbc-account:' + MON]: { id: 'lbc-account:' + MON, name: 'Totomondu', sessionAt: '2026-10-29T09:32:00.000Z', preuveCompte: 'membre-prive-v1' }, [MON]: { id: MON, sessionAt: '2026-10-29T09:32:00.000Z', source: 'session:messagerie' } } };
+  const comptes = { accounts: { ['lbc-account:' + MON]: { id: 'lbc-account:' + MON, name: 'Magasinxb', sessionAt: '2026-10-29T09:32:00.000Z', preuveCompte: 'membre-prive-v1' }, [MON]: { id: MON, sessionAt: '2026-10-29T09:32:00.000Z', source: 'session:messagerie' } } };
   const items0 = () => ({
     '3290000101': { id: '3290000101', subject: 'Jordan 4 gris', ref: '2', account: MON, status: 'active', seenAt: new Date().toISOString() },
     '3290000104': { id: '3290000104', subject: 'Shox TL', ref: '18', account: MON, status: 'active', seenAt: '2026-10-27T09:00:00.000Z' },

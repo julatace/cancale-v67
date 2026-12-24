@@ -67,7 +67,7 @@ const LIGNES = [
   { id: 'harvest_111_orders_purchased', data: { capturedAt: iso(MS), payload: { my_orders: ACHATS } } },
   { id: `email_track_mondialrelay_${MR_A}`, data: { type: 'suivi', carrier: 'mondialrelay', suivi: MR_A, transaction: TX_A, status: 'available', statusLabel: 'Arrivé au point de retrait',
     subject: `Votre colis ${MR_A} est disponible`, receivedAt: iso(MS - 0.3 * J), emailAt: iso(MS - 0.3 * J), arriveLe: iso(MS - 0.3 * J), code: CODE_A,
-    lieu: 'Point relais inventé, 35260 Cancale', limite: jourDans(4), consigne: false, account: 'compte_test' } },
+    lieu: 'Point relais inventé, 35990 Cancale', limite: jourDans(4), consigne: false, account: 'compte_test' } },
 ];
 
 // ── Le serveur de l'app ──────────────────────────────────────────────────────

@@ -120,7 +120,7 @@ const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── LES FORMES MESURÉES, AVEC DES VALEURS INVENTÉES ─────────────────────────
-const MR = '12345678', MR2 = '87654321', CP_MR = '35260';
+const MR = '12345678', MR2 = '87654321', CP_MR = '35990';
 const CP = 'XW000000001TS', CP2 = 'XW000000002TS';
 const VG = '1234567890123456', VG2 = 'VGS0000000000001';
 const JETON_MR = 'QUFBQUFBQUE:QkJCQkJCQkI';
@@ -432,7 +432,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(
       ['https://ws.chronopost.fr.evil.example/tracking-cxf/TrackingServiceWS/trackSkybillV2?language=fr_FR&skybillNumber=XW000000001TS', 'cp-ws2'],
       ['https://ws.chronopost.fr/tracking-cxf/TrackingServiceWS/trackSkybillV2?language=fr_FR&skybillNumber=XW000000001TS&x=1', 'cp-ws2'],
       ['https://carrier.vintedgo.com/public/v3/tracking_events/../../admin', 'vg-v3'],
-      ['https://www.mondialrelay.be/api/tracking?shipment=12345678&postcode=35260&brand=&codePays=&rappel=https://evil.example', 'mr-be'],
+      ['https://www.mondialrelay.be/api/tracking?shipment=12345678&postcode=35990&brand=&codePays=&rappel=https://evil.example', 'mr-be'],
       ['http://ws.chronopost.fr/tracking-cxf/TrackingServiceWS/trackSkybillV2?language=fr_FR&skybillNumber=XW000000001TS', 'cp-ws2'],
     ];
     const rendus = [];

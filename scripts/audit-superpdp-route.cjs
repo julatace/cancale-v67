@@ -35,7 +35,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', C = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const JWT = { A: 'eyJh.jeton-de-A.sig', B: 'eyJh.jeton-de-B.sig', C: 'eyJh.jeton-de-C.sig' };
 const QUI = { [JWT.A]: A, [JWT.B]: B, [JWT.C]: C };
-process.env.SUPABASE_SERVICE_KEY = 'cle-service-de-banc';
+process.env.SUPABASE_SERVICE_KEY = 'cle-service-de-banc'; process.env.VRM_COFFRE_CLE = 'cle-de-coffre-du-banc-superpdp';
 process.env.VRM_OWNER_UID = A;
 process.env.SUPERPDP_DELAI_MS = '2000';
 const SB = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -187,7 +187,7 @@ const PDF = (num) => Buffer.from('%PDF-1.7\n1 0 obj << /Type /Filespec /F (factu
     dit(r.code === 200 && r.corps.connecte === true && r.corps.env === 'sandbox', 'connexion acceptée ⇒ 200 « connecté · bac à sable »', `HTTP ${r.code}`);
     dit(!r.txt.includes('cid-A-banc') && !r.txt.includes(CREDS['cid-A-banc']) && !r.txt.includes('tok-'), 'la réponse ne contient ni l\'identifiant, ni le secret, ni le jeton');
     const l = cle(A), brut = JSON.stringify(l || {});
-    dit(!!l && !brut.includes(CREDS['cid-A-banc']) && !brut.includes('cid-A-banc') && /^v1\./.test(l.data.chiffre || ''), 'rangée chez A, CHIFFRÉE (ni identifiant ni secret en clair dans la base)', brut.slice(0, 90));
+    dit(!!l && !brut.includes(CREDS['cid-A-banc']) && !brut.includes('cid-A-banc') && /^v2\./.test(l.data.chiffre || ''), 'rangée chez A, CHIFFRÉE (ni identifiant ni secret en clair dans la base)', brut.slice(0, 90));
     const t = spdp(r.journal).find((x) => /oauth2\/token/.test(x.u));
     dit(!!t && /grant_type=client_credentials/.test(t.corps || ''), 'les identifiants sont vérifiés par un jeton client_credentials');
   });
@@ -195,7 +195,7 @@ const PDF = (num) => Buffer.from('%PDF-1.7\n1 0 obj << /Type /Filespec /F (factu
   await essaie('statut A', async () => {
     const r = await appel('A', 'GET');
     dit(r.code === 200 && r.corps.connecte === true && r.corps.env === 'sandbox', 'statut ⇒ connecté · bac à sable');
-    dit(!r.txt.includes(CREDS['cid-A-banc']) && !r.txt.includes('cid-A-banc') && !r.txt.includes('chiffre') && !r.txt.includes('v1.'), 'le statut ne renvoie JAMAIS la clé (ni en clair ni chiffrée)', r.txt.slice(0, 160));
+    dit(!r.txt.includes(CREDS['cid-A-banc']) && !r.txt.includes('cid-A-banc') && !r.txt.includes('chiffre') && !r.txt.includes('v1.') && !r.txt.includes('v2.'), 'le statut ne renvoie JAMAIS la clé (ni en clair ni chiffrée)', r.txt.slice(0, 160));
     dit(!spdp(r.journal).length, 'lire le statut n\'appelle pas Super PDP');
   });
 

@@ -90,6 +90,8 @@ test('/api/widget : la bonne clé (hors index) désigne SON vendeur par un filtr
   const net = fauxReseau({ rest: (u) => {
     if (u.includes('select=owner&limit=1')) return new Response('[]', { status: 200 });
     if (u.includes(`vrm_widget_token=eq.${K}`)) return new Response(JSON.stringify([{ owner: A, vrm_widget_token: K }]), { status: 200 });
+    // (12 déc.) La ligne `main` du vendeur porte sa clé (sans clé rangée, la route est fermée).
+    if (u.includes('id=eq.main') && u.includes(`owner=eq.${A}`) && u.includes('vrm_widget_token:data->vrm_widget_token')) return new Response(JSON.stringify([{ vrm_widget_token: K }]), { status: 200 });
     return new Response('[]', { status: 200 });
   } });
   try {

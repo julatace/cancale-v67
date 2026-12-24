@@ -33,7 +33,7 @@ l'exige pour l'OAuth.
    **Get a Token from eBay via Your Application** → **redirect settings**.
 2. Crée un RuName. Comme URL d'acceptation, mets :
    `https://vrm.center/api/ebay-callback` (page d'accueil OK au début).
-3. eBay te donne une chaîne **RuName** (ex. `David_Fournier-davidfou-VRM-abcde`).
+3. eBay te donne une chaîne **RuName** (ex. `Paul_Exemple-paulexem-VRM-abcde`).
    Copie-la dans Vercel :
 
 | Name | Value |

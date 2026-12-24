@@ -213,7 +213,7 @@ function fond(seed, local0, opts = {}) {
 
   console.log('\n── 2. LE FOND : CONFIRMATION, COMPTE CONNECTÉ, UNE À LA FOIS, PLAFOND, RÉPONSE');
   const ID = '3290000104';
-  const comptes = { accounts: { ['lbc-account:' + MON]: { id: MON, name: 'Totomondu', type: 'particulier' }, ['lbc-account:' + AUTRE]: { id: AUTRE, name: 'ShopAutre', type: 'pro' } } };
+  const comptes = { accounts: { ['lbc-account:' + MON]: { id: MON, name: 'Magasinxb', type: 'particulier' }, ['lbc-account:' + AUTRE]: { id: AUTRE, name: 'ShopAutre', type: 'pro' } } };
   const baseS = () => ({ lbc_listings: { items: { [ID]: { id: ID, subject: 'Nike shox TL noir', account: MON, status: 'active', ref: '18' } } }, lbc_accounts: comptes });
   // 5.416 : l'interface apprise de SA suppression à la main (dans CE navigateur) ; l'onglet de travail ouvert par
   // le fond reçoit la session du même navigateur (les mêmes cookies : le même compte que l'onglet 1).
@@ -268,7 +268,7 @@ function fond(seed, local0, opts = {}) {
   await essaie('autre compte', async () => {
     const f = fond(baseS(), transport(AUTRE), { tabs: unOnglet, surCreation: memeSession, onglet: gesteUI(vu(200)) });
     const r = await f.ctx.supprimeLbcDepuisApp({ cmd: 'lbcSupprime', id: ID, confirme: true, sansRetour: true });
-    dit(r && r.accepte === false && r.code === 'autre-compte' && !gestes(f).length && /Totomondu/.test(r.raison || '') && /ShopAutre/.test(r.raison || ''), 'Leboncoin connecté sur un AUTRE compte ⇒ refusé, rien n’est envoyé, les deux comptes sont nommés', JSON.stringify(r));
+    dit(r && r.accepte === false && r.code === 'autre-compte' && !gestes(f).length && /Magasinxb/.test(r.raison || '') && /ShopAutre/.test(r.raison || ''), 'Leboncoin connecté sur un AUTRE compte ⇒ refusé, rien n’est envoyé, les deux comptes sont nommés', JSON.stringify(r));
   });
   await essaie('lecture ratée, inconnue', async () => {
     const f = fond(baseS(), transport(MON), { tabs: unOnglet, surCreation: memeSession, onglet: gesteUI(vu(200)) });

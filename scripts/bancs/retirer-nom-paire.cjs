@@ -39,9 +39,9 @@ const jourDans = (j) => { const d = new Date(MS + j * J); return `${d.getFullYea
 const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_a', domain: 'www.vinted.fr', updated_at: iso(MS) }];
 const cap = iso(MS);
 const url = (k) => `https://images1.vinted.net/t/b${k}/f800/x${k}.jpeg?s=x`;
-const SUPERU = 'SUPER U ACCUEIL, 2 Avenue de la Mer, 35260 Cancale';
-const PRESSE = 'MAISON DE LA PRESSE, 4 Place de l’Église, 35260 Cancale';
-const CASIER = 'CONSIGNE VINTED GO, 9 Rue du Port, 35260 Cancale';
+const SUPERU = 'SUPER U ACCUEIL, 2 Avenue de la Mer, 35990 Cancale';
+const PRESSE = 'MAISON DE LA PRESSE, 4 Place de l’Église, 35990 Cancale';
+const CASIER = 'CONSIGNE VINTED GO, 9 Rue du Port, 35990 Cancale';
 const AU_RELAIS = 'La livraison n\'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais';
 const EN_ROUTE = 'Commande expédiée et en cours d\'acheminement ! ';
 const achat = (id, titre, statut, k, extra = {}) => ({ transaction_id: id, conversation_id: 'c-' + id, title: titre, price: { amount: '40', currency_code: 'EUR' }, status: statut, date: ilYa(6), photo: { url: url(k) }, ...extra });

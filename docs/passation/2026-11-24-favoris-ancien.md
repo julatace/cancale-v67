@@ -5,7 +5,7 @@ passe dessous et se merge EN PREMIER).
 
 ## Ce que Julien a vu (24 nov. 17:45–17:48, Paris)
 
-Compte tomj606 (uid 3170801262), Messages aux favoris, 6 favoris : « 0 envoyés · 2 sautés · 4 en attente ». Les deux sautés :
+Compte vendeurx_a (uid 3900000001), Messages aux favoris, 6 favoris : « 0 envoyés · 2 sautés · 4 en attente ». Les deux sautés :
 « Sauté · Favori trop ancien pour Vinted » (adidas spezial vert 39,5, N° 234 ; adidas handball spezial marron 36, N° 227).
 Le 3ᵉ « En cours · Ouverture de la conversation… », puis les autres « Ignoré · arrêté avant son tour » (« Tout arrêter »).
 Puis Julien : « si les favoris sont dans la cloche, rends l'extension intelligente ».
@@ -15,7 +15,7 @@ Puis Julien : « si les favoris sont dans la cloche, rends l'extension intellige
 | constat | valeur |
 |---|---|
 | file du serveur (`favoris_file_…4ebee2`) | 3 tâches `ignore`, `favori_trop_ancien`, `etape: conversation` (items 10880751436 ×2, 10872053464), 16:46:47 → 16:47:40 UTC, ~25 s chacune |
-| leur rang dans la liste de Vinted (`harvest_3170801262_notifications`, capturée 16:47 UTC, `per_page` 20, 49 lignes, 3 pages) | **1, 2 et 4** — tout en HAUT de la liste, dates 23–24 nov. |
+| leur rang dans la liste de Vinted (`harvest_3900000001_notifications`, capturée 16:47 UTC, `per_page` 20, 49 lignes, 3 pages) | **1, 2 et 4** — tout en HAUT de la liste, dates 23–24 nov. |
 | forme du lien | web `/items/N/want_it/new?offering_id=U` (U = le destinataire de la tâche) |
 | relevé passif de la page (`seen_urls`) | une seule lecture de la cloche sur `api.vinted.fr` à 16:46:25 ; aucune page `/member/notifications` relevée |
 
@@ -50,7 +50,7 @@ la cause précise ne se prouve que sur son compte. La 5.440.2 rend le résultat 
    à moi » ; refusés : « ouvre la page des notifications », « garde l'onglet devant ») : la liste de Vinted est lue comme
    DONNÉE (règle 2, GET paginé depuis l'onglet, lecture) ; quand la ligne n'est pas dans la cloche montrée (ou qu'elle est
    plus bas que ce que la cloche montre), le lien web de SA notification (`/items/N/want_it/new?offering_id=U`, la forme
-   mesurée sur tomj606, article ET personne vérifiés) est OUVERT dans l'onglet de travail (`favoriLien`, une navigation
+   mesurée sur vendeurx_a, article ET personne vérifiés) est OUVERT dans l'onglet de travail (`favoriLien`, une navigation
    comme au clic de la ligne, aucun événement fabriqué) : la page de Vinted ouvre la conversation elle-même (relevé passif
    du 23 nov. : `/inbox/want_it` puis `POST …/inquiries` 201). Rien ne dépend du rendu ni du défilement. Lien
    d'application seulement (`vintedfr://…`, pas d'adresse web relevée) ⇒ la page complète, comme avant.

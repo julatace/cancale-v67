@@ -7,8 +7,8 @@ Vinted n'avait rien refusé.
 ## Ce qui a été mesuré (base de production, lecture seule, scalaires projetés)
 
 - **Son Chrome n'était PAS en 5.676.0** : `presence_1ce54e03b359daf1` et `ext_appareil_…` disent `5.635.0` (Chrome Mac,
-  comptes Vinted 3175765377 et Vestiaire 37451417). Le seul navigateur en 5.676.0 est Orion (`presence_186323ce13a3bfca`).
-- **Vinted** : `actions_compte_3175765377_e7826bf7ced34388` porte `arret: "deconnecte"`, posé à 20:31:44Z (un 401 rendu à
+  comptes Vinted 3900000010 et Vestiaire 37451417). Le seul navigateur en 5.676.0 est Orion (`presence_186323ce13a3bfca`).
+- **Vinted** : `actions_compte_3900000010_e7826bf7ced34388` porte `arret: "deconnecte"`, posé à 20:31:44Z (un 401 rendu à
   une requête DE LA PAGE), `jour.n = 0`. Pendant ce temps la page capturait normalement (profil 21:38:08, annonces
   21:38:10, `wreq_web_api_auth_refresh` 21:38:11, favoris 21:41:15) — Vinted répondait. `relais_ext.pauseJusqua = 0` :
   aucune pause de Vinted. `panel_diag_capture` : `arret_deconnecte = 65`, `arret_deconnecte_leve = 60`.

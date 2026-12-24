@@ -129,7 +129,7 @@
 > + conversation) : elle sort de la liste et des non-lus de VRM, rien ne change sur Vinted, elle REVIENT dès qu'il s'y passe du
 > nouveau (message, offre acceptée ou refusée — revue 3) ; « Les remettre » sous la liste. ⇒ **Plafond d'actions : ce chantier l'avait monté à 30/h ; une autre session
 > l'a monté le même jour à 50/h sur la demande EXPLICITE de Julien (« comme Vintex », 5.283, voir plus bas) — cette décision
-> gagne, le 30 est abandonné à la fusion, l'extension n'est pas touchée ici.** ⚠️ **angeled92 a été restreint 24 h le 29 oct.
+> gagne, le 30 est abandonné à la fusion, l'extension n'est pas touchée ici.** ⚠️ **vendeurx_k a été restreint 24 h le 29 oct.
 > pour « activité automatisée » après une republication** : le plafond haut est SON choix, en connaissance de cause.
 > Preuves : `audit-offre-annonce-partie.cjs` (28 ; `--prouve` 9/9), banc `messagerie.cjs` (XT-6, « pas su » des deux sortes,
 > Retirer → remettre → revient sur une date plus récente, 390/1512) ; `audit-supprimees` charge `lectureDressingComplete`.
@@ -324,7 +324,7 @@
 > (105), `favoris-historique` (132), `favoris-automatisation` (84), banc `achats-messages-premium` (61).
 
 > **28 octobre (nuit, fin) — messages aux favoris sur ses AUTRES comptes :** « Le lien du favori n'est pas confirmé ».
-> Mesuré : sur 3175765377 (deux favoris ouverts depuis la cloche) les 77 favoris se résolvent, chacun vers SA personne
+> Mesuré : sur 3900000010 (deux favoris ouverts depuis la cloche) les 77 favoris se résolvent, chacun vers SA personne
 > (`offering_id`, 77 destinataires distincts, des messages sont partis) ; sur ses autres comptes, aucune ouverture ⇒ refus.
 > ⚠️ Le `user_id` des notifications est le MÊME pour toutes (3175383732 sur deux comptes) : il n'est JAMAIS une preuve
 > de destinataire. ⇒ Seul le PARAMÈTRE prouvé (`offering_id`, deux destinataires natifs distincts) sur un autre compte du
@@ -404,23 +404,23 @@
 > lien posé à la main puis réf traduite par la 013 : « N°B233 ») ; achats sans année et dans le désordre
 > (2024/2025/2026) ⇒ le plus récent d'abord, l'année quand ce n'est pas celle-ci (ventes aussi) ; Messages
 > nommait « Compte Leboncoin » le compte du compteur alors que `lbc-account:{id}` (même identité) porte
-> « Totomondu · particulier ». Preuves : `plateformes-premium` (8 rouges sur l'avant), `lbc-messages`
+> « Magasinxb · particulier ». Preuves : `plateformes-premium` (8 rouges sur l'avant), `lbc-messages`
 > (scénario session, 1 rouge). `lbc-publier-app` H/H2 instable (« not visible ») À L'IDENTIQUE sur l'avant.
 > Geste : rouvrir « Mes annonces » sur leboncoin.fr (lue il y a 6 j).
 
 > **28 octobre — le tour de l'espace Vinted sur ses vraies données (5.246) :** Julien : « commence par Vinted,
 > fais le tour et corrige tout ». Rendu Ventes · Achats · Annonces · Messages (390/1512, clair/sombre) sur une
 > copie lecture seule (scratchpad, jamais dans le dépôt) ; disponible 180 € et en attente 1 264,50 € = la base.
-> Corrigé : une ligne VIDÉE par « Supprimer des données… » (`{supprime:true}`, sans payload — compte 199082413)
+> Corrigé : une ligne VIDÉE par « Supprimer des données… » (`{supprime:true}`, sans payload — compte 390000009)
 > était lue « pas su » ⇒ « compte non chargé » et « données anciennes » : `ligneVideeParToi` la lit « vide »
 > (`fetchHarvestBrut`, AVANT le dressing ; `fetchHarvestOrders`) ; un compte déjà dit « non chargé » sur Ventes
 > n'est plus redit dans la ligne de fraîcheur (`VintedResume sauf`), et ce bandeau est ambre, plus rouge (§7) ;
 > la fraîcheur des annonces ne parle plus à 24 min (« vu actif » seulement après 2 h) ni d'une version figée
 > (« 5.170.0 ») ; l'extension ne range plus un refus de Vinted à code TEXTE (`UNAUTHORIZED`, session expirée de
-> jujuf38) comme ses ventes (`estErreurVinted`, `noteSuivi`). Preuves : `audit-supprimees` §8 (2 rouges sur
+> vendeurx_f) comme ses ventes (`estErreurVinted`, `noteSuivi`). Preuves : `audit-supprimees` §8 (2 rouges sur
 > l'avant), `audit-fiabilite-fond` §2 (1 rouge). Laissés, vrais : doublons de N° 50/60/82/88 (deux paires
 > vendues), offres « en attente » de sept./août (capture ancienne, même règle que le fil). Gestes : rouvrir Vinted
-> sur jujuf38 et julatace35260 ; « Supprimer ce compte » sur #199082413 s'il ne doit plus revenir.
+> sur vendeurx_f et vendeurx_d ; « Supprimer ce compte » sur #390000009 s'il ne doit plus revenir.
 
 > **27 octobre — Vestiaire 5.238, messages :** l'extension relève le NOMBRE de
 > non-lus (compteur `notification-feed-counter/v2` → `data.unseen.messages`,
@@ -570,7 +570,7 @@ remettre la liste** : c'est une décision prise, pas un oubli.
 - Ce qui manquait, en revanche : **sur quel compte**. Il en a neuf, et le bouton
   ouvre l'inbox du compte connecté — pas forcément celui qui a les messages. La
   carte nomme maintenant les trois premiers (« sur lllooIlllaa (8),
-  julatace3535 (7), julatace35260 (6) et 4 autres comptes »), calculés sur la
+  vendeurx_c (7), vendeurx_d (6) et 4 autres comptes »), calculés sur la
   MÊME source que le nombre juste au-dessus (§11) : les deux ne peuvent pas se
   contredire. C'est une information, pas la liste.
 
@@ -594,11 +594,11 @@ certain**. On n'échange pas une ressemblance contre une autre : on lui ajoute
 les **contraintes réelles**, celles qui ne se devinent pas.
 | contrainte | pourquoi c'en est une | offres rendues |
 |---|---|---|
-| le **COMPTE** | une offre reçue sur `tomj683` ne peut pas être réglée par une vente sur `angeled92` | **13** |
+| le **COMPTE** | une offre reçue sur `vendeurx_b` ne peut pas être réglée par une vente sur `vendeurx_k` | **13** |
 | la **CHRONOLOGIE** | une vente ANTÉRIEURE à l'offre ne l'explique pas — il avait donc une seconde paire | **4** |
 | un titre **NON AMBIGU** | « adidas spezial noir taille 35,5 » est porté par **5 transactions** : vendre l'une n'apprend rien sur les offres faites aux autres (§2.4) | **17** |
 ⇒ Mesuré après, la VRAIE fonction exécutée sur la vraie base : **42 → 76 offres
-affichées**, **34 qu'il ne voyait pas** — dont une à **65 €** sur `tomj683`.
+affichées**, **34 qu'il ne voyait pas** — dont une à **65 €** sur `vendeurx_b`.
 - La tolérance de **6 h** n'est pas un réglage fin : elle absorbe le délai de
   classement de l'email, et mesurée à **6, 24 et 48 h le résultat est
   identique** (101 mises de côté). À 0 h on en garde 13 de plus.
@@ -694,7 +694,7 @@ nommée avec **sa** conversation et le message prêt (remise calculée par
 `montantRemise` — **la même règle** que l'onglet Favoris, §11).
 - ⚠️ **RIEN NE PART TOUT SEUL, et ce n'est pas une prudence de façade** :
   soixante messages envoyés par un programme, c'est le signal de robot qui a
-  fait bloquer `vanessa5723` (§3). Le clic **ouvre** la conversation et copie le
+  fait bloquer `leax5723` (§3). Le clic **ouvre** la conversation et copie le
   texte ; c'est lui qui écrit et qui envoie. Même forme que l'assistant
   Leboncoin.
 - **Une seule lecture pour deux usages** : les relances se calculent sur les
@@ -756,7 +756,7 @@ autres) : le prendre « le plus fréquent » serait un rapprochement par
 **fréquence**. Ancré sur l'article il n'apportait d'ailleurs **rien** (0
 conversation de plus). *Chercher l'identité, pas aménager la ressemblance.*
 
-**Les garde-fous, qui sont ANTI-BLOCAGE et pas des scrupules** (§3 : `vanessa5723`
+**Les garde-fous, qui sont ANTI-BLOCAGE et pas des scrupules** (§3 : `leax5723`
 a été bloqué, neuf comptes sont son gagne-pain) : éteint par défaut
 (`vinted_repond_auto`), uniquement le compte de l'onglet (`garde`), **3 réponses
 par visite**, plafond horaire, une requête à la fois, et **jamais deux fois le
@@ -1436,12 +1436,12 @@ Zéro requête de plus vers Leboncoin.
 relectures dans le scratchpad `plaintes-11oct/notifications*.md`) : **le serveur
 n'a perdu aucune notification les 9 et 10 octobre** (22 emails de message, 22
 envois, 0 purge). Ce qui manque est en amont : **3 comptes n'envoient aucun
-email à VRM** (`angeled92` et `tomj606` jamais, `arthuror2` plus rien depuis le
+email à VRM** (`vendeurx_k` et `vendeurx_a` jamais, `vendeurx_e` plus rien depuis le
 23 septembre — prouvé par transaction : leurs ventes n'ont aucun
 `email_bord_{tx}`), Vinted envoie l'email **~15 min 30 s** après le message, et
 pas quand il a déjà répondu dans l'app Vinted (3 sur 3). ⚠️ **« Masquer mon
 adresse » d'Apple n'est PAS la cause prouvée** : deux comptes retirés à adresse
-Apple recevaient très bien leurs emails, et le relais d'`arthuror2` transfère.
+Apple recevaient très bien leurs emails, et le relais d'`vendeurx_e` transfère.
 Les « 4 messages sans email » du premier rapport étaient des réponses de Julien.
 - **La notification nomme la paire** (`paireDuSujetMessage`, lue dans le sujet
   « Nouveau message à propos de … », rien d'autre) : « 💬 {paire} » /
@@ -1470,7 +1470,7 @@ Les « 4 messages sans email » du premier rapport étaient des réponses de Jul
   Réglages → Notifications ET Achats → En attente (§11). « Muet » seulement sur
   **preuve** : ≥ 2 ventes captées (de plus de 3 jours, la plus ancienne de plus
   de 7) sans email de bordereau depuis le dernier signe de vie du compte. Le
-  journal compte (`jujuf38` n'est plus « aucun email »), un compte qui n'a rien
+  journal compte (`vendeurx_f` n'est plus « aucun email »), un compte qui n'a rien
   vendu est « calme » (gris), plus aucun rouge (§7), lecture ratée ⇒ personne
   n'est accusé et c'est dit. Le geste : 1) Vinted → Paramètres → Notifications
   (e-mails), 2) la boîte fait suivre — pour une adresse Apple : Réglages → ton
@@ -1493,7 +1493,7 @@ Les « 4 messages sans email » du premier rapport étaient des réponses de Jul
   annuler », « Action requise », « Demande de remboursement ») ne sonnent
   toujours pas (relecture n° 1, N2) ; le journal par appareil (qui a reçu) ; la
   notification `new Notification` de l'app (refusée sur iPhone, N4).
-- **Le geste de Julien** : sur `angeled92`, `tomj606`, `arthuror2`, vérifier les
+- **Le geste de Julien** : sur `vendeurx_k`, `vendeurx_a`, `vendeurx_e`, vérifier les
   notifications e-mail dans Vinted puis le « Transférer à » d'Apple ; remplacer
   le script Gmail par celui du dépôt (il en tourne un d'avant le 4 octobre).
 - ~~Extension : `background.js` touché, version inchangée~~ — **FAUX, corrigé
@@ -1636,7 +1636,7 @@ pastille (on ne garde pas l'ancienne Map : une offre tranchée depuis resterait)
 Julien : « pour Leboncoin il capte pas les bonnes données ni le bon compte ».
 **Mesuré (lecture seule, extension installée 5.194)** : il a DEUX comptes
 Leboncoin — un **particulier** (ses 10 annonces de baskets, 3 avec réf VRM) et un
-**pro** (`SHOPCANCALE`). Connecté sur le particulier (compteur de messagerie relevé
+**pro** (`MAGASINXA`). Connecté sur le particulier (compteur de messagerie relevé
 à 11:16), `lbc_accounts` ne contenait QUE le pro, rangé « particulier », venu de
 `linked_accounts` ; « dernier vu » dans la fiche Leboncoin nommait donc le mauvais
 compte, Messages Leboncoin affichait « Compte Leboncoin » sans nom pour le vrai,
@@ -2687,7 +2687,7 @@ dans les rangées des favoris, la fenêtre d'envoi et la vue de pause — des pa
   mutations `pied-phrase`, `pause-pourquoi`, `pause-sans-donnee`, `deja-phrase` ⇒ rouge. `favoris-pause-claire` W2/W5 suivent la
   nouvelle règle (données visibles, explications en infobulle). `textes-visibles` (écrans de l'app) n'est pas concerné.
 ## 5 déc. 2026 — L'onglet de travail tenu, refait sur main (extension 5.559.0, `travailtenu`, PR remplaçant #1596)
-**Ce que Julien avait vu** (1er déc., 14:41, jujuf38, ext. 5.476) : « Envoi arrêté : l'onglet de travail de VRM a été fermé »,
+**Ce que Julien avait vu** (1er déc., 14:41, vendeurx_f, ext. 5.476) : « Envoi arrêté : l'onglet de travail de VRM a été fermé »,
 « 0 sur 1 envoyés · 1 annulé » — il n'avait rien fermé. Le correctif (#1596, 5.479.0, récit `2026-12-01-onglet-travail-tenu.md`
 sur sa branche) n'a jamais été fusionné ; le tri du 5 déc. (`2026-12-05-tri-pr.md`, #1596 / #1675) l'a trouvé encore utile.
 **Toujours sur main 5.551 (et 5.552)** : `tabs.onRemoved` posait `fermeAt` sur TOUTE disparition du n° de l'onglet de travail, et la file
@@ -2827,7 +2827,7 @@ pause (« ⏸ Pause Vinted »).
 Reprise 18:49 · 403 » (« la pause est pas normale ») ; « ça ouvre des onglets alors qu'il y en a déjà de disponibles ». Puis sa
 décision : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire » (capture VRM Observateur 2.1.0 de Vintex, 17:45–17:48 UTC).
 
-**Mesuré dans la base (lecture seule)** : compte 3175765377, extension 5.565.0 installée vers 17:34:15 UTC ; place d'un favori
+**Mesuré dans la base (lecture seule)** : compte 3900000010, extension 5.565.0 installée vers 17:34:15 UTC ; place d'un favori
 réservée à 17:34:47.604, prudence posée 540 ms plus tard, depuis `vintedPageFavori`, puis la pause de 15 min. À ce moment la seule
 écriture possible était la PREMIÈRE : `POST api.vinted.fr/messaging/main/inquiries`, partie de la page. `securite_etat` : robot nul
 ⇒ pas DataDome, un 403 de l'application Vinted. Le corps de la réponse n'était jamais gardé : la raison exacte (jeton, refus métier

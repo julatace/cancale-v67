@@ -4,7 +4,7 @@
 //  RÉÉCRIVAIT PAS LE DRESSING (extension 5.165).
 //
 //  MESURÉ avant de coder (journaux de la base, 9 octobre) : la moisson de
-//  llloollllaa a bien LU chez Vinted (18:38:21 et 18:38:29), puis toutes ses
+//  vendeurx_h a bien LU chez Vinted (18:38:21 et 18:38:29), puis toutes ses
 //  écritures ont été refusées (`POST app_data → 400`, aucune session VRM : une
 //  ligne sans propriétaire ne passe pas RLS) — et la garde de 5 min, posée
 //  AVANT, n'était jamais rendue. Cinq comptes sont restés figés sur leur lecture
@@ -196,7 +196,7 @@ function monter({ lignes, etat, onglets }) {
 const nDe = (m, k) => { const d = m.dressingDe(k); return ((d.payload || {}).items || []).length; };
 
 (async () => {
-  console.log('\n── 1. Sans session VRM (9 oct. 18:38, llloollllaa)');
+  console.log('\n── 1. Sans session VRM (9 oct. 18:38, vendeurx_h)');
   await essaie('sans session', async () => {
     const etat = { cookie: 'A', session: false, dressing: { A: dressing(0, 48, 1000) } };   // il a supprimé les 13 en ligne
     const m = monter({ etat, lignes: { harvest_A_profile: ligneProfil('A'), harvest_A_listings: ligneDressing(dressing(13, 48, 1000)) } });

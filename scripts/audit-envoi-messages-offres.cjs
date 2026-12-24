@@ -49,7 +49,7 @@ const dit = (bon, quoi, det) => {
 };
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++; console.log(`❌ ${quoi} — a levé : ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`); return null; } };
 
-const UID = '3175765377', AUTRE = '999';
+const UID = '3900000010', AUTRE = '999';
 // La conversation 5123 (transaction 123) porte UNE offre en attente (n° 456, de l'acheteur 77) — forme de l'ancienne messagerie.
 const FIL_OFFRE = { conversation: { id: 5123, opposite_user: { id: 77 }, messages: [{ entity_type: 'offer_request_message', entity: { status: 10, offer_request_id: 456, transaction_id: 123, user_id: 77, price: { amount: '40' } } }] } };
 

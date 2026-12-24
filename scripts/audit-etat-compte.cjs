@@ -8,7 +8,7 @@
 //  MESURÉ le 16 octobre sur sa base (lecture seule, noms de champs et booléens) :
 //  le profil `/api/v2/users/current` que l'extension range DÉJÀ
 //  (`harvest_{uid}_profile`) porte `is_account_banned` et `account_status`. Les
-//  trois comptes bloqués connus (dont `vanessa5723`) valent `true` / 8, les sept
+//  trois comptes bloqués connus (dont `leax5723`) valent `true` / 8, les sept
 //  vivants `false` / 0 — et Vinted RÉPOND `/users/current` à un compte banni.
 //  ⇒ aucune requête de plus (§3) : `noterEtatCompte` lit cette réponse-là.
 //

@@ -26,9 +26,9 @@ que l'extension récupère ces infos, pas que ça soit à nous de le faire. »
 
 | quoi | mesuré |
 |---|---|
-| ventes finalisées sans date, par compte | `199082413` (le grand) : 1 790 finalisées dans la liste, **58** avec leur détail 450, **1 732 sans aucun détail lu** ; `221546061` : 547 ; `16652001` : 333 ; `147827838` : 74 ; les comptes actifs (`3156028798`, `24602614`, `3175765377`, `3170801262`, `3171228253`, `3179807757`) : **tout daté** (109/109, 99/99, 58/58…) |
+| ventes finalisées sans date, par compte | `390000009` (le grand) : 1 790 finalisées dans la liste, **58** avec leur détail 450, **1 732 sans aucun détail lu** ; `221546061` : 547 ; `16652001` : 333 ; `390000002` : 74 ; les comptes actifs (`3900000004`, `39000007`, `3900000010`, `3900000001`, `3900000011`, `3900000003`) : **tout daté** (109/109, 99/99, 58/58…) |
 | mois de vente des 1 732 | mai 2025 → 7 juin 2026 (102 en juin 2025, 188 en août 2025, 209 en février 2026, 213 en mai 2026…) ; les ventes du grand compte d'octobre-novembre 2026 ne sont pas encore finalisées |
-| « figé à 230 » (audit fiabilité #13) | **pas la cause** : aucune vente finalisée dans la liste du grand compte n'a un détail à 230 ; ses 21 détails à 230 sont des ventes que la liste ne dit pas finalisées. 230 sur une finalisée : 1 (`147827838`) et 5 (`3168505556`, 230/440), comptes pas relus depuis septembre. La cause des 1 741 : le détail n'a **jamais été lu** |
+| « figé à 230 » (audit fiabilité #13) | **pas la cause** : aucune vente finalisée dans la liste du grand compte n'a un détail à 230 ; ses 21 détails à 230 sont des ventes que la liste ne dit pas finalisées. 230 sur une finalisée : 1 (`390000002`) et 5 (`3168505556`, 230/440), comptes pas relus depuis septembre. La cause des 1 741 : le détail n'a **jamais été lu** |
 | rythme réel | détails lus sur le grand compte : 22 le 5 nov., 10 le 6, 11 le 8, 8 le 10, 16 le 11, 2 le 12, 10 le 15 (13:08 → 13:10, puis plus rien : l'onglet n'est pas resté ouvert) — par paquets de 5 à 10, au rythme de ses visites, jamais un passage de fond visible |
 | relevé du porte-monnaie | aucune ligne `harvest_*_releve_*` en base (la voie 5.378 n'a encore rien rangé) ; `history` vide sur le grand compte : Vinted n'y liste aucun mois passé |
 | `my_orders[].date` | ce n'est pas la finalisation : 0 / 476 le même jour (heure de Paris), 30 % dans un AUTRE mois, 10,6 jours d'écart en moyenne |
@@ -114,8 +114,8 @@ régénérés une fois après le vrai merge d'`origin/claude/project-review-nsk5
 5.390 vérifiée libre sur toutes les branches `claude/*` (seule `meme-photo-sure` porte une 5.388).
 
 ## Ce qui reste à vérifier en vrai
-1. Le grand compte (`199082413`) : après installation de la 5.390, une visite doit ranger 20 détails
-   (`harvest_199082413_txn_*`, `capturedAt` du jour) au lieu de 10, en commençant par juin 2026.
+1. Le grand compte (`390000009`) : après installation de la 5.390, une visite doit ranger 20 détails
+   (`harvest_390000009_txn_*`, `capturedAt` du jour) au lieu de 10, en commençant par juin 2026.
 2. Le passage de fond (`vrm-versement`, 20 min) n'a jamais laissé de trace sur Orion : à regarder si
    l'onglet reste ouvert (lignes rangées toutes les 20 min, ou rien).
 3. La liste des commandes en séquestre : si un jour sa forme est captée et qu'elle porte une date de

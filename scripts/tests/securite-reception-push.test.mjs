@@ -1,3 +1,4 @@
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 import test from 'node:test';import assert from 'node:assert/strict';
 import {contexteVendeur,duVendeur} from '../../api/_lib/owner.js';
 import {resoudreProprietaire,repliInstallation} from '../../api/_lib/proprietaire-email.js';

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';   // (12 déc.) la boîte collective vient de la configuration (adresse d'exemple)
 // ════════════════════════════════════════════════════════════════════════════
 //  5 déc. 2026 — le SQL qui rend leurs adresses CANDIDATES aux quarantaines « non authentifiées » d'avant
 //  (supabase/essais/2026-12-05-quarantaines-non-signees.sql), EXÉCUTÉ sur PostgreSQL jetable (données inventées).
@@ -19,8 +20,8 @@ try {
   schemaProd(Q);
   const ligne = (owner, id, data) => `('${owner}', '${id}', '${JSON.stringify(data).replace(/'/g, "''")}'::jsonb)`;
   Q(`insert into app_data (owner, id, data) values
-    ${ligne(N, 'email_quarantaine_ma', { raison: R, adresses: [], to: 'Sophie <Sophie.Banc@icloud.com>, vrm.vinted35+sophie@gmail.com', from: 'x@icloud.com' })},
-    ${ligne(N, 'email_quarantaine_mb', { raison: R, adresses: [], to: 'v.r.m.vinted35@gmail.com' })},
+    ${ligne(N, 'email_quarantaine_ma', { raison: R, adresses: [], to: 'Sophie <Sophie.Banc@icloud.com>, vrm.exemple00+sophie@gmail.com', from: 'x@icloud.com' })},
+    ${ligne(N, 'email_quarantaine_mb', { raison: R, adresses: [], to: 'v.r.m.exemple00@gmail.com' })},
     ${ligne(N, 'email_quarantaine_mc', { raison: R, adresses: [], to: 'banc-a@exemple.test; banc-b@exemple.test' })},
     ${ligne(N, 'email_quarantaine_md', { raison: 'adresse de réception inconnue', adresses: [], to: 'autre@exemple.test' })},
     ${ligne(N, 'email_quarantaine_me', { raison: R, adresses: [], to: 'vide@exemple.test', supprime: true })},

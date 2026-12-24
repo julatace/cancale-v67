@@ -4,7 +4,7 @@ Julien : « au lieu de vrm.vinted, on peut faire autre chose, comme ça je peux 
 
 Constat : le domaine `vrm.center` (DNS chez Vercel, `ns1/ns2.vercel-dns.com`) n'avait AUCUN
 enregistrement MX : aucune adresse @vrm.center ne recevait. La boîte collectrice reste
-`vrm.vinted35@gmail.com` (`api/_lib/proprietaire-email.js`, `ADRESSE_COLLECTRICE`), où tourne le
+`vrm.exemple00@gmail.com` (`api/_lib/proprietaire-email.js`, `ADRESSE_COLLECTRICE`), où tourne le
 script `scripts/gmail-forwarder.gs`.
 
 Posé le 6 nov. (Vercel → DNS de vrm.center, via l'outil Vercel) :
@@ -12,8 +12,8 @@ Posé le 6 nov. (Vercel → DNS de vrm.center, via l'outil Vercel) :
 - TXT `v=spf1 include:spf.improvmx.com ~all` (y ajouter Brevo/SES quand l'envoi sera branché :
   un SEUL enregistrement SPF par domaine, compléter celui-ci).
 
-Sans effet tant que Julien n'a pas créé son compte ImprovMX (gratuit) avec `vrm.vinted35@gmail.com`
-et ajouté le domaine `vrm.center`. Alias prévus, tous vers `vrm.vinted35@gmail.com` :
+Sans effet tant que Julien n'a pas créé son compte ImprovMX (gratuit) avec `vrm.exemple00@gmail.com`
+et ajouté le domaine `vrm.center`. Alias prévus, tous vers `vrm.exemple00@gmail.com` :
 `contact@`, `factures@`, `recu@` (et `*@` en attrape-tout si voulu).
 
 Bascule de l'app — SEULEMENT après un e-mail d'essai vers `recu@vrm.center` vu arriver en base

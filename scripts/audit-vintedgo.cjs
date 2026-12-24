@@ -9,7 +9,7 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
   const { parseCarrierEmail, detecterTransporteur } = mod;
   // Corps RÉEL (retranscrit des captures d'écran du 2 octobre).
   const text = [
-    'Bonjour Julien Fournier,',
+    'Bonjour Paul Exemple,',
     'Ton colis Vinted Go est arrivé. Tu peux dès à présent le récupérer.',
     "Grâce à toi, d'autres membres pourront eux aussi profiter de la consigne.",
     'Code de retrait',

@@ -142,7 +142,7 @@ const bord = (tx, uid, recu, limite) => ({ type: 'bordereau', transaction: tx, u
 let detailsKO = false;
 function poser() {
   base.clear(); pannes = new Set();
-  base.set(`${A}|main`, { vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vrm_colis_collected: [], vinted_accounts_hidden: [], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} });
+  base.set(`${A}|main`, { vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vrm_colis_collected: [], vinted_accounts_hidden: [], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} });
   // Compte 101 : sa liste est FIGÉE (lue il y a 17 j — avant la panne du 23 nov., comme 9 de ses 11 comptes).
   const lu101 = NOW - 17 * J;
   const figees = [T.finalisee, T.figee, T.relueDetail];
@@ -199,7 +199,7 @@ function poser() {
   });
 
   // ══ §2 LA ROUTE api/widget ════════════════════════════════════════════════
-  const widget = async () => { const w = (await importer('api/widget.js')).default; const res = faireRes(); await w({ method: 'GET', headers: {}, query: {} }, res); return res; };
+  const widget = async () => { const w = (await importer('api/widget.js')).default; const res = faireRes(); await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); return res; };
   await essaie('§2 widget', async () => {
     detailsKO = false; poser();
     const r = await widget();

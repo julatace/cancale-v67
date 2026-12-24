@@ -12,7 +12,7 @@ Ses deux lignes `email_bordretour_{tx}` (scalaires `meta`, aucune valeur recopi�
 
 | retour | transporteur | n° | limite | PDF | `transporteurPdf` | fait lu |
 |---|---|---|---|---|---|---|
-| Nike (compte kenelle…) | Mondial Relay (PDF « MondialRelay », A4 portrait) | 8 chiffres | 16 nov. 10 h | oui | **absent** | e-mail Mondial Relay « en transit » du même n° le 10 nov. (sortant) |
+| Nike (compte vendeurx_g…) | Mondial Relay (PDF « MondialRelay », A4 portrait) | 8 chiffres | 16 nov. 10 h | oui | **absent** | e-mail Mondial Relay « en transit » du même n° le 10 nov. (sortant) |
 | Autry (shop_…) | **Chronopost** (voir §2) | `XU#########JF` | **lun. 23 nov. 10 h** (Paris) | oui, ~76 Ko, A4 **paysage** 842×595 | **absent** | aucun |
 
 - Les achats : l'Autry dit encore « La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste

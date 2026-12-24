@@ -195,7 +195,7 @@ Numérotés **R1 à R22** : les chantiers y renvoient.
 | **R18** | **Ce qu'on ne garde jamais** : adresse, nom, téléphone, email de l'acheteur (lus chez eBay au moment d'acheter, passés au prestataire, oubliés) ; le nom du point relais ; le texte brut d'une réponse d'eBay ou du prestataire ; rien de tout cela dans un `console.log`. Le **PDF** d'un bordereau eBay (qui porte nom et adresse) est purgé quand la commande est `livree` depuis 7 jours ou `close` ; la **ville** d'un devis est effacée avec le devis ; un PDF glissé n'est **jamais** gardé. | synthèse §5.5 ; [S23] |
 | **R19** | **Le journal** (`vrm_agent_journal`) ne se réécrit qu'une fois, pour retirer le texte d'une entrée qui vise un acheteur supprimé (« texte retiré à la demande d'eBay »). | [S26] |
 | **R20** | **Les promesses de l'écran** : « tout ce qui est fait en ton nom se relit ; ce qui se défait est marqué » (jamais « tout se défait ») ; « au prix du devis, puis de la facture » (jamais « au centime ») ; les paires nommées par leur **N° actuel** et, pour une annonce, par son identifiant et son titre. | [S27] |
-| **R21** | **Une notification de vente dit trois états** de la présence de la paire ailleurs : « encore en ligne sur Vinted (tomj683) — retire-la » · rien (hors ligne, dressing lu **après** la vente eBay) · « **je ne sais pas** si elle est encore sur Vinted (tomj683 lu il y a 14 h) — vérifie ». Même règle pour Leboncoin. | [S28] |
+| **R21** | **Une notification de vente dit trois états** de la présence de la paire ailleurs : « encore en ligne sur Vinted (vendeurx_b) — retire-la » · rien (hors ligne, dressing lu **après** la vente eBay) · « **je ne sais pas** si elle est encore sur Vinted (vendeurx_b lu il y a 14 h) — vérifie ». Même règle pour Leboncoin. | [S28] |
 | **R22** | **Une notion, une règle, un propriétaire** (`CLAUDE.md` §11) : les règles partagées app ↔ serveur vivent dans l'app et sont **recopiées** dans `api/_lib/ebay-regle.js` par le script `--recopie` (méthode d'`audit-bilan-semaine.cjs`), **jamais modifiées à la main** ; l'audit compare le code **et** les sorties. Exceptions **importées**, jamais recopiées : `cleNum`, `numeroExterne`, `archiveDe` (`api/_lib/numerotation.js`). | synthèse §8.4 ; [S6] |
 
 ---
@@ -538,7 +538,7 @@ dont une ligne porte le SKU ; **une vente Leboncoin** par la règle existante
 ⇒ « une paire de ce compte est vendue, je ne sais pas laquelle ». C'est un « pas
 su », et il agit comme tel :
 - **aucune** paire de ce compte Vinted ne peut être publiée ni programmée sur
-  eBay ; « Publier » est grisé avec la raison (« une vente du 11/10 sur tomj683
+  eBay ; « Publier » est grisé avec la raison (« une vente du 11/10 sur vendeurx_b
   n'est pas encore reliée à son annonce ») ;
 - aucun geste qui engage (R4) sur une commande eBay dont la paire vient de ce
   compte ;
@@ -546,7 +546,7 @@ su », et il agit comme tel :
   `double`, **sans nommer de paire** ; aucun retrait ;
 - **le gel ne tombe que par une preuve, ou par le geste de Julien** (relier la
   vente à une paire). **Jamais par le temps** [S11]. Au-delà de 72 h, il devient
-  une ligne dans Ma journée : « 1 vente du 10/10 sur arthuror2 n'est reliée à
+  une ligne dans Ma journée : « 1 vente du 10/10 sur vendeurx_e n'est reliée à
   aucune paire — relie-la pour publier les paires de ce compte sur eBay » ;
 - **portée** : les ventes rangées depuis la mise en service de K1 moins 30 jours
   (sinon l'historique gèlerait tout le premier jour). Les ventes plus anciennes
@@ -712,7 +712,7 @@ synthèse) ; les specs du 9 octobre gardent 4831 à 4840.
     lève le gel) ; une vente jamais reliée depuis 72 h devient une ligne de Ma
     journée ;
   - « Publier » demande une confirmation quand les ventes du compte d'origine
-    n'ont pas été relues depuis 30 min (« tes ventes de tomj683 datent de 4 h ») ;
+    n'ont pas été relues depuis 30 min (« tes ventes de vendeurx_b datent de 4 h ») ;
   - une proposition **sur son clic** : « cette annonce porte encore l'ancien
     numéro (`VRM-559` = N°10) — réécrire le SKU en `VRM-10` ? » (`handleSku`
     existant) [S6] ;
@@ -1111,7 +1111,7 @@ synthèse) ; les specs du 9 octobre gardent 4831 à 4840.
   **en répétition** et qu'il rallume **en lisant sa portée** (VRM fermé · preuve
   par bordereau avec l'état de la vente lu · Leboncoin · règle de la décision 2)
   [S12] ; les notifications `double` (« vendue sur eBay, encore en ligne sur
-  Vinted (tomj683) — retire-la », « vendue deux fois — annule une des deux
+  Vinted (vendeurx_b) — retire-la », « vendue deux fois — annule une des deux
   ventes », le gel sans nom de paire) ; l'interrupteur d'aujourd'hui (app ouverte)
   ne change pas de sens.
 - **Zone** : `api/_lib/agent/doubles.js`, `api/ebay.js` (action `veiller` ;

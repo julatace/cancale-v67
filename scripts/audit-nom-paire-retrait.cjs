@@ -188,7 +188,7 @@ const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) =
     base.clear();
     const T0 = Date.parse('2026-11-13T07:00:00Z');
     base.set(`${A}|main`, {
-      vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vrm_colis_collected: [],
+      vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vrm_colis_collected: [],
       vrm_colis_retirer: { total: 4, prets: 4, sansCode: 0, aVerifier: 0, urgents: 1, at: T0, vus: [], vusTx: [], finis: [],
         colis: [
           ['2026-11-17', T0 - 86400e3, 'mondialrelay', 'e:40000001', 1, '', '', 'Paire inventée bleue 42'],
@@ -198,7 +198,7 @@ const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) =
         ] },
     });
     // Les e-mails « disponible » de ces colis (le widget relit qu'ils sont encore là).
-    const tr = (carrier, suivi, o = {}) => base.set(`${A}|email_track_${carrier}_${suivi}`, { type: 'suivi', carrier, suivi, status: 'available', subject: `Votre colis ${suivi} est disponible`, receivedAt: '2026-11-12T08:00:00Z', emailAt: '2026-11-12T08:00:00Z', arriveLe: '2026-11-12T08:00:00Z', lieu: 'SUPER U ACCUEIL, 2 Avenue de la Mer, 35260 Cancale', ...o });
+    const tr = (carrier, suivi, o = {}) => base.set(`${A}|email_track_${carrier}_${suivi}`, { type: 'suivi', carrier, suivi, status: 'available', subject: `Votre colis ${suivi} est disponible`, receivedAt: '2026-11-12T08:00:00Z', emailAt: '2026-11-12T08:00:00Z', arriveLe: '2026-11-12T08:00:00Z', lieu: 'SUPER U ACCUEIL, 2 Avenue de la Mer, 35990 Cancale', ...o });
     tr('mondialrelay', '40000001', { limite: '2026-11-17', code: '400001' }); tr('chronopost', '06000000000001', { limite: '2026-11-14', code: '700001' }); tr('mondialrelay', '40000002', { limite: '2026-11-16', code: '400002' });
     // Le PIÈGE : un achat « au point relais » (même point, même jour) qu'aucune identité ne relie au Chronopost.
     base.set(`${A}|harvest_111_orders_purchased`, { capturedAt: '2026-11-13T06:00:00Z', resume: { n: 1, at: '2026-11-13T06:00:00Z', txns: ['9502'] }, payload: { my_orders: [
@@ -209,7 +209,7 @@ const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) =
     const res = faireRes();
     const VraieDate = Date, FIXE = Date.parse('2026-11-13T09:00:00Z');
     global.Date = class extends VraieDate { constructor(...a) { if (a.length) super(...a); else super(FIXE); } static now() { return FIXE; } };
-    try { await w.default({ method: 'GET', headers: {}, query: {} }, res); } finally { global.Date = VraieDate; }
+    try { await w.default({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); } finally { global.Date = VraieDate; }
     const c = res.corps || {};
     dit(res.code === 200, '3a le widget répond', `HTTP ${res.code}`);
     const L = Array.isArray(c.pickupColis) ? c.pickupColis : null;

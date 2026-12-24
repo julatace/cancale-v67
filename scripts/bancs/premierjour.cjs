@@ -394,7 +394,7 @@ async function rendre(nav, { comptes = [], baseKO = false, prenom = '', lectureP
   dit(bord.liens.some((h) => /VRM-extension\.zip/.test(h || '')),
     'le tableau de bord aussi offre le téléchargement de l’extension');
   // ⚠️ Un écran ne nomme pas la boutique de QUELQU'UN D'AUTRE à un nouveau venu.
-  dit(!/Shop Cancale35/i.test(bord.txt) && !/Shop Cancale35/i.test(jour.txt),
+  dit(!/Boutique Exemple/i.test(bord.txt) && !/Boutique Exemple/i.test(jour.txt),
     'aucun des deux ne nomme la boutique d’un autre vendeur');
   // ⚠️⚠️ VU AU RENDU : le tableau de bord affichait « ✅ Tout est à jour — rien
   //    qui presse » JUSTE SOUS la carte qui venait d'expliquer que rien n'était

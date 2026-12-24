@@ -23,7 +23,7 @@ function ajouterOffreEtColis(b) {
       { id: 990002, created_at_ts: new Date(maintenant - 20 * 60e3).toISOString(), entity_type: 'offer_request_message', entity: { user_id: 95001, current: true, status: 10, status_title: '', price: { amount: '55.0' }, transaction_id: 22999000001, offer_request_id: 77001 } },
     ] } } } });
   const track = (carrier, suivi, lieu, code) => ({ id: `email_track_${carrier}_${suivi}`, data: { type: 'suivi', carrier, suivi, status: 'available', statusLabel: 'Arrivé au point de retrait', subject: `Votre colis ${suivi} est disponible`, receivedAt: ilYa(0.3), emailAt: ilYa(0.3), arriveLe: ilYa(1), code, lieu, limite: dans(5), consigne: false, account: '' } });
-  b.rows.push(track('mondialrelay', '81000001', 'MAISON DU QUAI, 40 RUE DU QUAI, 35260 CANCALE', '418205'));
+  b.rows.push(track('mondialrelay', '81000001', 'MAISON DU QUAI, 40 RUE DU QUAI, 35990 CANCALE', '418205'));
   return b;
 }
 // L'extension À JOUR (la version que l'app attend, lue dans src/App.jsx) : un revendeur installé n'a pas la ligne « Extension
