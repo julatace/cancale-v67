@@ -3836,6 +3836,12 @@
   @media (max-width: 760px) { .carte[data-grand].carte .au8-l { padding: 4px 16px 24px; } }
   /* « pas su » : l'interrupteur dit déjà « — » ; la ligne d'état ne le répète pas (le même signe jamais deux fois). */
   .carte[data-grand].carte .au8-et[data-etat="pas-su"] { visibility: hidden; }
+  /* Allumé / Éteint tout court : l'interrupteur le dit déjà ; la ligne ne parle que pour AJOUTER (fait aujourd'hui, arrêt et
+     sa raison, « Toujours »). Sans interrupteur (Réponses rapides), elle reste : c'est le seul endroit qui dit l'état. */
+  .carte[data-grand].carte .au8:has(.sw7) .au8-et[data-simple] { visibility: hidden; }
+  /* Le retour « ‹ Paramètres » : un geste de navigation comme les autres écrans du panneau, sans soulignement. */
+  .carte[data-grand].carte .par6-retour { text-decoration: none; color: var(--n-encre); font-weight: 600; gap: 2px; padding: 0 8px 0 4px; border-radius: 12px; }
+  .carte[data-grand].carte .par6-retour:active { background: var(--n-carte); }
   .carte[data-grand].carte [data-auto-vue="liste"] .au8 .au6-i.au8-b[aria-selected="true"] { box-shadow: none; }
   .carte[data-grand].carte .au6-li.au8 { position: relative; display: block; padding: 0; border: 0; border-radius: 22px; background: var(--n-carte); }
   .carte[data-grand].carte .au8 .au6-i.au8-b { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; min-height: 0; padding: 16px 16px 12px; border: 0; border-radius: 22px; background: transparent; box-shadow: none; text-align: left; }

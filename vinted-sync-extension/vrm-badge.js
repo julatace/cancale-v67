@@ -7278,7 +7278,7 @@ function vrmVerifVisible(sel) {
   function autoEtat8(x) {
     if (x.on == null) return { k: 'pas-su', t: '—' };
     if (x.id === 'retirer') return { k: 'on', t: TU('acx_toujours') };
-    if (x.on !== true) return { k: 'off', t: TU('acx_off') };
+    if (x.on !== true) return { k: 'off', t: TU('acx_off'), simple: true };
     if (['favoris', 'offres', 'paliers', 'cycle'].includes(x.id) && listes && listes.automatisations && listes.automatisations.bleam && bmVal('precieux').actif === true) return { k: 'pause', t: TU('acx_pause_precieux') };
     if (x.id === 'favoris') {
       let c = null;
@@ -7286,7 +7286,7 @@ function vrmVerifVisible(sel) {
       let auj = ''; try { auj = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (_) { auj = new Date().toISOString().slice(0, 10); }
       if (c && c.j === auj && Number(c.envoyes) > 0) return { k: 'on', t: TU('acx_on') + ' · ' + TU('acx_fait_jour', { n: Number(c.envoyes) }) };
     }
-    return { k: 'on', t: TU('acx_on') };
+    return { k: 'on', t: TU('acx_on'), simple: true };
   }
   let raBrouillon = {}, raConfirme = null, raEtat = null, raEnVol = false;   // 5.410 : réglages écrits depuis le panneau
   const apercuPaliers6 = (pcts) => { const p = 100, f = 85, out = [p]; for (const pct of (pcts || []).slice().sort((a, b) => a - b)) { let v = Math.round(p - (p - f) * pct / 100); if (v < f) v = f; if (v < p && v < out[out.length - 1]) out.push(v); } return out; };
@@ -7925,7 +7925,7 @@ function vrmVerifVisible(sel) {
     // 23 déc. (ext-design, Julien : « que visuellement on comprenne tout ») — UNE CARTE PAR AUTOMATISATION, comme l'app : le nom, UNE
     //    phrase, l'interrupteur (le même bouton, le même chemin d'écriture, la même confirmation), puis l'état VIVANT (allumé · fait
     //    aujourd'hui, en pause et pourquoi, éteint ; pas lu ⇒ « — ») et « Régler › » (toute la carte ouvre le détail). Rien de deviné.
-    const gauche = `<ul class="au6-l au8-l" role="listbox" aria-label="${esc(TU('ag6_' + autoGroupe))}">${items.map((x) => { const e = autoEtat8(x); return `<li class="au6-li au8" data-auto-rangee="${x.id}" data-auto-etat="${e.k}"><button type="button" class="au6-i au8-b" role="option" data-auto-choix="${x.id}" aria-selected="${autoChoisie === x.id}"><span class="mil"><span class="ti">${esc(TU(x.titre))}</span>${x.sous ? `<span class="me">${esc(TU(x.sous))}</span>` : ''}</span><span class="au8-e"><span class="au8-et" data-etat="${e.k}">${esc(e.t)}</span><span class="au8-r">${esc(TU('acx_regler'))}<i aria-hidden="true">›</i></span></span></button>${autoSwitch6(x)}</li>`; }).join('')}</ul>`;
+    const gauche = `<ul class="au6-l au8-l" role="listbox" aria-label="${esc(TU('ag6_' + autoGroupe))}">${items.map((x) => { const e = autoEtat8(x); return `<li class="au6-li au8" data-auto-rangee="${x.id}" data-auto-etat="${e.k}"><button type="button" class="au6-i au8-b" role="option" data-auto-choix="${x.id}" aria-selected="${autoChoisie === x.id}"><span class="mil"><span class="ti">${esc(TU(x.titre))}</span>${x.sous ? `<span class="me">${esc(TU(x.sous))}</span>` : ''}</span><span class="au8-e"><span class="au8-et" data-etat="${e.k}"${e.simple ? ' data-simple' : ''}>${esc(e.t)}</span><span class="au8-r">${esc(TU('acx_regler'))}<i aria-hidden="true">›</i></span></span></button>${autoSwitch6(x)}</li>`; }).join('')}</ul>`;
     const ligne = (k, v, note) => `<div class="rg6"><span><b>${esc(TU(k))}</b>${note ? `<small>${esc(TU(note))}</small>` : ''}</span><span class="v6">${v == null || v === '' ? '—' : esc(v)}</span></div>`;
     const section = (k, corps) => `<section class="sec6"><h3>${esc(TU(k))}</h3>${corps}</section>`;
     let droite = '';

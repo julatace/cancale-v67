@@ -78,7 +78,8 @@ if (args.includes('--prouve')) {
     ['plus de mouvement réduit', 'vrm-ui.js', (t) => t.replace("@media (prefers-reduced-motion: reduce) {\n    .vu-btn, .carte[data-grand].carte :is(", "@media (min-width: 99999px) {\n    .vu-btn, .carte[data-grand].carte :is(")],
     ['la feuille posée avant les couleurs', 'vrm-ui.js', (t) => t.replace("racine.appendChild(tt);", "racine.insertBefore(tt, racine.firstChild);")],
     ['un nom qui n’est plus celui de l’app', 'vrm-ui.js', (t) => t.replace("acx_t_offres: { fr: 'Accepter les offres'", "acx_t_offres: { fr: 'Offres automatiques'")],
-    ['la carte sans son état', 'vrm-badge.js', (t) => t.replace('<span class="au8-et" data-etat="${e.k}">', '<span class="au8-et">')],
+    ['la carte sans son état', 'vrm-badge.js', (t) => t.replace('<span class="au8-et" data-etat="${e.k}"', '<span class="au8-et" data-x="${e.k}"')],
+    ['l’état dit deux fois (la ligne répète l’interrupteur)', 'vrm-ui.js', (t) => t.replace('.au8:has(.sw7) .au8-et[data-simple] { visibility: hidden; }', '.au8:has(.sw7) .au8-et[data-simple] { visibility: visible; }')],
     ['« Vendu ailleurs » rangé dans l’après-vente', 'vrm-badge.js', (t) => t.replace("const AUTO_GROUPES_ORDRE6 = ['favoris', 'offres', 'baisse', 'ailleurs', 'apresvente'];", "const AUTO_GROUPES_ORDRE6 = ['favoris', 'offres', 'baisse', 'apresvente'];")],
   ];
   let bon = 0;
@@ -170,7 +171,10 @@ const ordre = (/const AUTO_GROUPES_ORDRE6 = \[([^\]]*)\]/.exec(BADGE) || [])[1] 
 dit(ordre.replace(/\s|'/g, '') === 'favoris,offres,baisse,ailleurs,apresvente' && /ailleurs: \['retirer'\]/.test(BADGE), 'les groupes dans l’ordre de l’app (favoris · offres · prix · vendu ailleurs · après-vente)', ordre);
 const ordreOffres = (/offres: \[([^\]]*)\],\n\s*baisse:/.exec(BADGE) || [])[1] || '';
 dit(/^'offres', 'paliers', 'relance'/.test(ordreOffres), 'dans « Offres » : accepter, paliers, relance d’abord (l’ordre de l’app)', ordreOffres);
-dit(/<span class="au8-et" data-etat="\$\{e\.k\}">/.test(BADGE) && /function autoEtat8\(x\)/.test(BADGE) && /k: 'pas-su', t: '—'/.test(BADGE) && /TU\('acx_regler'\)/.test(BADGE), 'chaque carte porte son état (on · off · pas-su · pause ; pas lu ⇒ « — ») et « Régler »');
+dit(/<span class="au8-et" data-etat="\$\{e\.k\}"(?:\$\{e\.simple \? ' data-simple' : ''\})?>/.test(BADGE) && /function autoEtat8\(x\)/.test(BADGE) && /k: 'pas-su', t: '—'/.test(BADGE) && /TU\('acx_regler'\)/.test(BADGE), 'chaque carte porte son état (on · off · pas-su · pause ; pas lu ⇒ « — ») et « Régler »');
+// (24 déc.) L'état n'est dit qu'UNE fois : « Allumé / Éteint » tout court se tait quand l'interrupteur est là ; une carte SANS
+// interrupteur (Réponses rapides) garde sa ligne — sinon rien ne dirait son état.
+dit(/\.au8:has\(\.sw7\) \.au8-et\[data-simple\] \{ visibility: hidden; \}/.test(UIsrc) && /k: 'off', t: TU\('acx_off'\), simple: true/.test(BADGE) && !/k: 'pause'[^}]*simple: true/.test(BADGE), 'l’état dit une fois : l’interrupteur, la ligne seulement pour ajouter (arrêt et raison, fait aujourd’hui)');
 const sw = (/function autoSwitch6\(x\) \{([\s\S]*?)\n  \}/.exec(BADGE) || [])[1] || '';
 dit(/data-rf-auto/.test(sw) && /data-ra-bascule=/.test(sw) && /data-bm-bascule=/.test(sw), 'l’interrupteur garde l’attribut de l’ancien bouton (même écriture, même confirmation)');
 
