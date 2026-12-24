@@ -40,7 +40,9 @@ const MESURER = () => {
   const reco = offres.map((c) => { const p = c.querySelector('.vf-reco, .o3-etq[data-fort]'), h = c.querySelector('h2, .o3-offre-h > b'); if (!p || !h) return null; const rp = p.getBoundingClientRect(), rh = h.getBoundingClientRect();
     const r = document.createRange(); r.selectNodeContents(h); const rt = r.getBoundingClientRect();
     return { offre: c.getAttribute('data-offre'), chevauche: inter(rp, rt), pastille: p.textContent, titre: h.textContent }; }).filter(Boolean);
+  const ics = [...document.querySelectorAll('.o3-ic')];
   return {
+    icones: { n: ics.length, vides: ics.filter((e) => !e.querySelector('svg')).length },
     reco,
     debordePage: document.documentElement.scrollWidth > window.innerWidth + 1,
     cartes: offres.map((c) => {
@@ -85,6 +87,7 @@ const MESURER = () => {
         const casse = m.cartes.filter((c) => !c.manque && (c.lignes !== 1 || c.coupe));
         dit(casse.length === 0, `${etq} P2 chaque prix sur une ligne, rien de coupé`, JSON.stringify(casse));
         // une carte : 36 px au moins ; une ligne compacte (offre secondaire au téléphone) : 15 px au moins, le corps de texte de l'app
+        dit(m.icones.n === 0 || m.icones.vides === 0, `${etq} P6 chaque icône des offres est dessinée (${m.icones.n - m.icones.vides}/${m.icones.n})`, JSON.stringify(m.icones));
         const petit = m.cartes.filter((c) => !c.manque && c.taille < (c.compacte ? 15 : 36));
         dit(petit.length === 0, `${etq} P3 chaque prix lisible (≥ 36 px, ligne compacte ≥ 15 px)`, JSON.stringify(petit.map((c) => [c.offre, c.taille])));
         dit(!m.debordePage, `${etq} P4 la page ne défile pas de côté`);

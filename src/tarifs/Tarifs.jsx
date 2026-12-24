@@ -23,6 +23,9 @@ import { PRIX_EXTENSION_MOIS, PRIX_PRO_MOIS, PRIX_ILLIMITE_MOIS, ESSAI_JOURS } f
 import { OFFRES_VENDUES, LIMITES_OFFRES, inclusDe } from '../abonnement/offresInclus.js';   // (21 déc.) les trois offres, de la source
 import { phraseEssaiPrix } from '../offrePublique.js';
 import ComparatifOffres from '../abonnement/ComparatifOffres.jsx';
+import { poserIcone, iconePosee } from '../natif/icones.jsx';
+import { IconeOffres } from '../abonnement/iconesOffres.jsx';
+if (!iconePosee()) poserIcone(IconeOffres);   // (24 déc.) /tarifs n'a pas l'app : les icônes des offres, tracés de l'app recopiés
 import OffresV3 from '../abonnement/OffresV3.jsx';   // (23 déc., offres-v3) les offres de l'étude, aussi sur la page publique   // (23 déc.) le comparatif détaillé, ligne par ligne
 import fr from '../i18n/langues/fr/tarifs.js';
 import en from '../i18n/langues/en/tarifs.js';
