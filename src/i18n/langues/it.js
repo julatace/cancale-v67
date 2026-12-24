@@ -29,6 +29,7 @@ import ecran_republier_main_cote from './it/republierMainCote.js';   // (14 déc
 import ecran_compte_pro_siret from './it/compteProSiret.js';   // (16 déc., lot compte-pro-siret) Bravo compte pro → SIRET → registre officiel
 import ecran_republier_simple from './it/republierSimple.js';   // (17 déc.) republier simple : confirmation, suivi, éditeur de photo
 import ecran_retouche_photos from './it/retouchePhotos.js';   // (20 déc.) retoucher ses photos avant de republier
+import ecran_tresorerie_cas from './it/tresorerieCas.js';   // (24 déc., lot tresorerie-cas-24dec) trésorerie et cas particuliers du micro-entrepreneur
 import ecran_reprise_rechargement from './it/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_telephone_ordinateur from './it/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
 import ecran_ordinateur_allume from './it/ordinateurAllume.js';   // (20 déc.) l’aiuto «Un computer sempre acceso»
@@ -3158,6 +3159,7 @@ export default {
   ...ecran_telephone_ordinateur,
   ...ecran_cloud_annonces,
   ...ecran_ordinateur_allume,
+  ...ecran_tresorerie_cas,
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
   ...ecran_espace_carre,

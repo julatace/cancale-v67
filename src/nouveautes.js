@@ -108,6 +108,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'seuils-premiere-annee-ue', date: '2026-12-24', titre: 'Seuils de la première année et ventes UE', phrase: 'Plafond au prorata, TVA ramenée à l’année, seuil de 10 000 €.', tab: 'compta', pour: 'pro', mode: 'tous', sites: ['tous'] },
   // (24 déc., constats-decisions) Propositions 168 à 183 validées par Julien : des constats, jamais un conseil. src/argent/ConstatsArgent.jsx
   { id: 'constats-decisions', date: '2026-12-24', titre: 'Argent : quinze constats pour décider', phrase: 'Achats par mois, budget, point mort, baisses, stock par modèle.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-argcd]' },
+  // (24 déc., tresorerie-cas-24dec) src/TresorerieCas.jsx : 30 jours en trois lignes, frais par compte, prix mini franchi, espèces, attestation de CA, CFE, stock.
+  { id: 'tresorerie-cas-micro', date: '2026-12-24', titre: 'Trésorerie, espèces, attestation de CA', phrase: 'Les 30 jours en trois lignes, CFE et variation du stock.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-tc-repli]' },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },

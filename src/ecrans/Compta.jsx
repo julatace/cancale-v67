@@ -66,6 +66,8 @@ import { Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepense
 import {jaugeSeuils,optionsMicro,calendrierUrssaf,phraseRythme,seuilsDe,declarationRevenus,rappelCfe,caAnnee as caAnneeLigne} from '../microEntreprise.js';
 import { moisAtteinte, dac7ParPlateforme } from '../seuilsAnnee.js';
 import { previsionUrssaf } from '../previsionUrssaf.js';
+import TresorerieCas from '../TresorerieCas.jsx';   // (24 déc., lot tresorerie-cas-24dec)
+import { ecrireCompta } from '../tresorerieCas.js';
 import { prochainNumeroFacture, noterNumeroPris } from '../factureNumero.js';   // (11 nov.) numérotation continue, jamais réutilisée
 import { reserverNumeroFacture, accesCompteurFactures } from '../factureNumeroCas.js';   // (12 nov.) réservé en base, deux appareils
 import { achatVenteManuelle, beneficeVenteManuelle, totauxVentesManuelles } from '../venteManuelle.js';   // (11 nov.) achat inconnu = pas su, jamais 0
@@ -4804,6 +4806,18 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
   };
   return <DeclarerV4 D={D} montant={montant}/>;
 }
+// (24 déc., lot tresorerie-cas-24dec) Le pont vers src/TresorerieCas.jsx : la prévision URSSAF (la MÊME que la carte
+// ci-dessous), les ventes de la coque et les sites lus (pour les ventes en main propre comptées une fois), et l'écriture
+// « lire, fusionner, réécrire » de `vrm_compta` (une lecture ratée n'écrit rien). Un site encore en lecture ⇒ `sites` null.
+function TresorerieCasBranche({ data, setData, liveStats, lbcVentes, lbcCoqueLu, ebayCommandes }) {
+  const { P } = usePrevisionUrssaf();
+  const { ventes } = useVentesCoque();
+  const vestiaire = useVentesVestiaire();
+  const sites = lbcCoqueLu === undefined || ebayCommandes === undefined || vestiaire === undefined ? null
+    : { lbc: lbcCoqueLu === true ? ((lbcVentes && lbcVentes.ventes) || []) : [], ebay: Array.isArray(ebayCommandes) ? ebayCommandes : [], vestiaire: Array.isArray(vestiaire) ? vestiaire : [] };
+  const ecrire = (changer) => ecrireCompta({ pret: isCloudReady, lire: lireComptaPourEcrire, ecrire: (v) => { save('vrm_compta', v); setData({ ...COMPTA_DEFAUT, ...v }); } }, changer);
+  return <TresorerieCas compta={data} ecrire={ecrire} liveStats={liveStats} prevision={P} ventesVinted={Array.isArray(ventes) ? ventes : null} sites={sites} />;
+}
 function PrevisionUrssafCarte({ onNav }) {
   const { P, ligne, regLu, regPret } = usePrevisionUrssaf();
   const [copie, setCopie] = React.useState('');
@@ -6061,6 +6075,12 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <RecapComptableMensuel liveStats={liveStats} compta={data} panelOff={panelOff} accounts={accounts} onNav={onNav} />
           {/* (10 nov., lot R) Le livre de police : un bloc isolé, statut pro seulement (src/livrePolice.js). */}
           {etranger ? null : <LivrePoliceCarte lireAchats={lireAchatsRegistre} registreDe={registreAchatsDe} panelOff={panelOff} />}
+          {/* (24 déc., lot tresorerie-cas-24dec) Trésorerie et cas particuliers du micro-entrepreneur : 30 jours en trois lignes,
+              frais fixes par compte, ventes sous le prix mini, espèces jusqu'à la banque, attestation de CA, CFE, variation du stock
+              (src/TresorerieCas.jsx, règles src/tresorerieCas.js). Réservé à 19,99 € par la porte de cet écran (`porteCompta`). */}
+          {etranger ? null : <ComptaRepli id="compta-tresorerie-cas" titre={tr('treso.repli')} resume={tr('treso.repliResume')} attrs={{ 'data-tc-repli': '' }}>
+            <TresorerieCasBranche data={data} setData={setData} liveStats={liveStats} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} />
+          </ComptaRepli>}
           {/* ── HÉRO : LE RÉSULTAT ─────────────────────────────────────────────────
               Recettes déclarées (ligne publiée par Ventes, §11) − charges. Le seul
               endroit où l'accent est permis (§7 : rare) : le filet du haut. */}
