@@ -93,6 +93,7 @@ import { passageDisponibles as passageParrainsDisponibles } from './_lib/parrain
 // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (essai J-3/J-1, essai fini, impayé, carte) et « Ta semaine ».
 import { passageCycle } from './_lib/cycle-mails.js';
 import { passageInscrits } from './_lib/inscrits-mails.js';
+import { passageFile, enfilerMail } from './_lib/mails-file.js';   // (24 déc., mails-lissage) la file des non vitaux, au passage `groupe`
 import { passageBienvenue } from './_lib/bienvenue-mails.js';   // (23 déc., lancement) J+0, veille de fin d'essai, J+7
 import { semaineVendeur, calculerSemaine, ID_CHOIX as ID_CHOIX_SEMAINE_MAIL, ID_ENVOIS as ID_ENVOIS_SEMAINE_MAIL } from './_lib/bilan-semaine-mail.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
 import { passageClientsPartis } from './_lib/clients-partis.js';
@@ -1034,6 +1035,16 @@ async function lireTransporteursDuVendeur({ max = MAX_CRON, maxDeparts = MAX_DEP
 // (12 nov., M79) Elle voyage dans le contexte du vendeur (`contexteVendeur`,
 // `compteurBilan`), plus dans une variable de module : deux passages simultanés
 // sur la même instance ne se volent plus le plafond. Sans compteur : rien.
+// (24 déc., mails-lissage) Le résumé du mois et « Ta semaine » sont NON VITAUX : ils entrent dans la FILE
+// (api/_lib/mails-file.js) au lieu de partir tout de suite — budget du jour, 1 par jour et par personne, regroupés,
+// désinscription relue au serveur (`actif: false` de SON réglage). « En file » est rendu comme parti au registre du
+// bilan (la file ne le perd jamais) ; une file pas confirmée ⇒ « refusé » (rien n'est parti, la période reste à faire).
+async function bilanEnFile(owner, nature, choixId, m, maintenant) {
+  const lu = /^<(https:\/\/[^>]+)>$/.exec(String((m && m.entetes && m.entetes['List-Unsubscribe']) || ''));
+  const f = await enfilerMail(owner, { cle: `${nature}:${new Date(maintenant).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' })}`, nature,
+    sujet: m.sujet, texte: m.texte, html: m.html, desinscription: lu ? lu[1] : '', choixId }, { maintenant });
+  return f === 'en file' || f === 'déjà en file' ? { issue: 'envoye', enFile: true } : { issue: 'refuse', etape: `file ${f}` };
+}
 async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDonneesBilan) {
   const owner = proprietaireCourant();
   if (!owner) return null;
@@ -1060,8 +1071,7 @@ async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDon
     colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n } : null; },
     ...retenueBilan(maintenant),
     adresse: () => adresseDuCompte(owner),
-    envoyer: (m) => envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
-      de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m }),
+    envoyer: (m) => bilanEnFile(owner, 'bilan-mois', ID_CHOIX_BILAN_MOIS, m, maintenant),
   });
 }
 // (7 déc., fix-mails-bilan-masse) La réservation d'un e-mail de bilan (mois ou semaine) : `{ [champ]: { [cle]: entree } }`
@@ -1134,8 +1144,7 @@ async function semaineMailVendeur(maintenant = Date.now(), lireDonnees = lireDon
     colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n, auMoins: colisManque(txsAExpedier(d)).length > 0 } : null; },
     ...retenueBilan(maintenant),
     adresse: () => adresseDuCompte(owner),
-    envoyer: (m) => envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
-      de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m }),
+    envoyer: (m) => bilanEnFile(owner, 'bilan-semaine', ID_CHOIX_SEMAINE_MAIL, m, maintenant),
   });
 }
 // (9 nov. au soir) La passe des étiquettes au nom du vendeur du contexte — le matin ET au passage de 15 min.
@@ -2427,7 +2436,11 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (16 nov., lot plateformes-restes) « Vendu ! » Leboncoin, eBay, Vestiaire : le même passage de 15 min.
     let ventesSites = null;
     try { ventesSites = await passageVentesSites(Date.now(), { jusqua: finGroupe }); } catch (e) { ventesSites = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
-    res.status(r && r.fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'groupe', ...r, remises, repubProg, ventesSites });
+    // (24 déc., mails-lissage) LA FILE DES E-MAILS NON VITAUX : budget du jour (VRM_MAILS_BUDGET_JOUR, 200), 1 par jour et
+    // par personne (3 par semaine), regroupés, de 8 h à 21 h de Paris. Un compteur muet ⇒ rien ne part (dit dans `mails`).
+    let mails = null;
+    try { mails = await passageFile({ maintenant: Date.now(), jusqua: finGroupe }); } catch (e) { mails = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    res.status(r && r.fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!(r && r.fait) && !r.echecs, moment: 'groupe', ...r, remises, repubProg, ventesSites, mails });
     return;
   }
   // (11 nov., lot alertes-ebay) `?moment=alertes` : les ALERTES D'ACHAT eBAY, et RIEN d'autre —
