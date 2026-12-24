@@ -9252,7 +9252,8 @@ function vrmVerifVisible(sel) {
     void tuile; void ventesJour; void aExpedier; void nonLus; void enVente;
     const prets6 = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter(imprimable) : [];
     const geste6 = prets6.length ? `<section class="sec6 acc6-geste" data-accueil-geste="imprimer"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(prets6.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' aria-busy="true"' : ''}>${esc(TU(prets6.length === 1 ? 'imp_un' : 'v9_imp', { n: Math.min(10, prets6.length) }))}</button></section>` : '';
-    return `<div class="acc6" data-accueil-page>${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
+    const rep19 = e && e.site && Array.isArray(e.site.reparation) && e.site.reparation.length ? `<p class="note5" role="status" data-lecture-reparation="${esc(e.site.reparation.join(' '))}">${esc(TU('rp19_reparation'))}</p>` : '';   // 5.802 (<reapprendre-regle>) une ligne, rien d'alarmant
+    return `<div class="acc6" data-accueil-page>${rep19}${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
       ${premiersPasHtml()}
       ${geste6}
       ${lundiHtml6(e)}

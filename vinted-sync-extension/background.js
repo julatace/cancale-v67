@@ -41345,6 +41345,7 @@ async function etatSite(url,tabId) {
     // 5.779 (`bilansemaine`) : le bilan GARDÉ de la semaine (calculé au réveil, aucune lecture ici) ; pas de bilan ⇒ null, rien n'est écrit.
     site.semaine = await bilanSemaineGarde(String(site.id)).catch(() => null);
     site.arret = await arretCompteCarte(String(site.id));
+    site.reparation = await reparationEnCours(String(site.id)).catch(() => []);   // 5.802 (<reapprendre-regle>) « Lecture en réparation… »
   }
   const maj = await etatMiseAJour().catch(() => null);
   const aReparer = vrm ? await avecDelai(problemesAReparer(plateforme === 'vinted' ? tabId : null), 1500, []).catch(() => []) : [];
