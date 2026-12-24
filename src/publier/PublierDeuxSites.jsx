@@ -37,7 +37,8 @@ import { SITES_DEUX, ETAPES_DEUX, TITRE_MAX_EBAY, PHOTOS_MAX, ETATS_EBAY, LIVRAI
   planSite, libelleDeux, motCote, gardeEnvoi, PART } from './deuxSites.js';
 import { EVT_PUBLICATION_LANCEE } from './ouvrirPublication.js';
 import './deux-sites.css';
-import { cheminProgrammation, msDepuisSaisieParis, saisieParisDepuisMs, texteHeure, MIN_MS, MAX_MS } from '../ebay/programmationEbay.js';   // (23 déc.) eBay : maintenant ou programmée
+import { cheminProgrammation, msDepuisSaisieParis as msSaisieFz, saisieParisDepuisMs as saisieFz, texteHeure as texteHeureFz, MIN_MS, MAX_MS } from '../ebay/programmationEbay.js';
+import { fuseauDuSite } from '../ebay/justesse.js';   // (24 déc., ebay-p0) l'heure du SITE eBay du compte, pas Paris partout   // (23 déc.) eBay : maintenant ou programmée
 
 const NOMS = { vinted: 'Vinted', ebay: 'eBay' };
 const COULEURS = ['Noir', 'Blanc', 'Gris', 'Beige', 'Marron', 'Bleu', 'Rouge', 'Vert', 'Jaune', 'Rose', 'Multicolore'];
@@ -123,6 +124,9 @@ export default function PublierDeuxSites({ M: M0, ouverte = true, depart = {}, o
   const [choix, setChoix] = React.useState(() => { const s = (depart && depart.sites && depart.sites.length) ? depart.sites : SITES_DEUX; return { vinted: s.includes('vinted'), ebay: s.includes('ebay') }; });
   const [comptes, setComptes] = React.useState(undefined);
   const [uid, setUid] = React.useState({ vinted: '', ebay: '' });
+  // (24 déc., ebay-p0) Le fuseau du site eBay du compte choisi (eBay.co.uk ⇒ Londres) : la saisie et l'affichage de l'heure le suivent.
+  const fzE = fuseauDuSite(((typeof M.marcheEbayDeRef === 'function' && M.marcheEbayDeRef(uid.ebay)) || {}).site);
+  const msDepuisSaisieParis = (v) => msSaisieFz(v, fzE), saisieParisDepuisMs = (ms) => saisieFz(ms, fzE), texteHeure = (ms, o = {}) => texteHeureFz(ms, { ...o, fuseau: fzE });
   const [cats, setCats] = React.useState(undefined);         // les catégories qu'eBay propose pour le titre
   const [champsE, setChampsE] = React.useState(undefined);   // les attributs de SA catégorie eBay (null : pas lus)
   const [aussiDit, setAussiDit] = React.useState({});

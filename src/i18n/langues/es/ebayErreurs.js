@@ -43,5 +43,7 @@ export default {
   "eec.pasModifiable": "eBay bloquea los cambios por ahora.",
   "eec.pasModifiable.geste": "Inténtalo más tarde.",
   "eec.limite": "Has alcanzado tu límite de venta en eBay.",
-  "eec.limite.geste": "Mira tus límites o pide más."
+  "eec.limite.geste": "Mira tus límites o pide más.",
+  "eec.politique": "Faltan las políticas de venta de eBay.",
+  "eec.politique.geste": "Actívalas con un toque, en Empezar bien."
 };

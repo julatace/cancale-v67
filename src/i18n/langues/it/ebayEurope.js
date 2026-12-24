@@ -62,7 +62,7 @@ export default {
   "ebaySoldes.passu": "Prezzi e minimi non letti.",
   "ebaySoldes.aucune": "Nessun annuncio online.",
   "ebaySoldes.plancher": "minimo {plancher}",
-  "ebaySoldes.raison.sans-plancher": "Escluso: né prezzo minimo né d’acquisto",
+  "ebaySoldes.raison.sans-plancher": "Escluso: né prezzo minimo né regola generale",
   "ebaySoldes.raison.sous-plancher": "Escluso: scenderebbe sotto {plancher}",
   "ebaySoldes.raison.prix-pas-lu": "Escluso: prezzo non letto",
   "ebaySoldes.raison.planchers-pas-lus": "Escluso: minimo non letto",

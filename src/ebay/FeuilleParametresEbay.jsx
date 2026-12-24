@@ -12,7 +12,8 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { Interrupteur as InterrupteurVRM } from '../natif/Interrupteur.jsx';
-import { tr } from '../i18n/index.js';
+import { tr, localeCourante } from '../i18n/index.js';
+import { PAYS_OBJET, lieuDepuisEmplacement } from './justesse.js';   // (24 déc., ebay-p0) le pays de l'objet, prérempli par son emplacement eBay
 import { BoutonBase } from '../composants/Bouton.jsx';
 import { cfgFiche } from '../facturePro/fiche.js';   // (24 déc., ebay-finitions2, point 47) le régime de TVA de « Ma facture »
 import { DUREES_ENCHERE, DELAIS_ENVOI, JOURS_RETOUR, SOUS_TITRE_MAX, DEFAUTS_USINE, COLIS_BORNES, coutsOptions, tauxSponsorLu } from './parametres.js';
@@ -74,6 +75,11 @@ export default function FeuilleParametresEbay({ Feuille, C, mode = 'annonce', va
   const enchere = v.format === 'enchere';
   const couts = coutsOptions(v);
   const pol = compte && typeof compte === 'object' ? compte : null;
+  // (24 déc., ebay-p0) SON emplacement eBay (lu par `parametres`) préremplit ville, code postal et pays restés VIDES — jamais
+  // une saisie écrasée ; deux emplacements différents ⇒ rien (il choisit). Le pays manque encore ⇒ la ligne le demande.
+  const empl = pol && Array.isArray(pol.emplacements) ? pol.emplacements : null;
+  React.useEffect(() => { const patch = empl ? lieuDepuisEmplacement(v, empl) : null; if (patch) set(patch); }, [empl]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const nomPays = (c) => { try { return new Intl.DisplayNames([localeCourante()], { type: 'region' }).of(c) || c; } catch (_) { return c; } };
   const selPol = (k) => {
     const l = pol ? pol[k] : undefined;
     if (compte === undefined) return <span style={{ fontSize: 13, color: C.muted }}>…</span>;
@@ -140,7 +146,12 @@ export default function FeuilleParametresEbay({ Feuille, C, mode = 'annonce', va
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <input aria-label={tr('ebay.param.lieu.ville')} value={v.lieu || ''} onChange={(e) => set({ lieu: e.target.value.slice(0, 45) })} placeholder={tr('ebay.param.lieu.ville')} style={{ ...inp, width: 150 }}/>
             <input aria-label={tr('ebay.param.lieu.cp')} value={v.codePostal || ''} onChange={(e) => set({ codePostal: e.target.value.slice(0, 12) })} placeholder={tr('ebay.param.lieu.cp')} inputMode="numeric" style={{ ...inp, width: 130 }}/>
+            <select aria-label={tr('ebp0.pays')} data-ebay-pays={v.pays || ''} value={v.pays || ''} onChange={(e) => set({ pays: e.target.value })} style={{ ...inp, maxWidth: 200 }}>
+              <option value="">{tr('ebp0.pays.site')}</option>
+              {PAYS_OBJET.map((c) => <option key={c} value={c}>{nomPays(c)}</option>)}
+            </select>
           </div>
+          {!v.pays ? <div data-ebay-pays-manque="" style={{ fontSize: 12, color: C.muted, marginTop: 6 }}>{tr('ebp0.pays.demande')}</div> : null}
         </Ligne>
       </Groupe>
 

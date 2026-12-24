@@ -43,5 +43,7 @@ export default {
   "eec.pasModifiable": "eBay is blocking edits for now.",
   "eec.pasModifiable.geste": "Try again later.",
   "eec.limite": "Your eBay selling limit is reached.",
-  "eec.limite.geste": "Check your limits, or ask for more."
+  "eec.limite.geste": "Check your limits, or ask for more.",
+  "eec.politique": "Your eBay business policies are missing.",
+  "eec.politique.geste": "Turn them on in one tap, in Get started."
 };

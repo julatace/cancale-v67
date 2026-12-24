@@ -44,7 +44,8 @@ async function lireGros(url, token, H, f) {
 export async function lireArbreEbay(ctx, { jetonDe, ebayJson, EBAY_API, marche, lecteur: f = fetchAvecDelai }) {
   const at = await jetonDe(ctx);
   if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason || 'jeton', error: at.error || '' } };
-  const H = { 'Accept-Language': 'fr-FR', 'Content-Language': 'fr-FR' };
+  const L = (marche && marche.langue) || 'fr-FR';   // (24 déc., ebay-p0) la langue DU SITE, pas le français partout
+  const H = { 'Accept-Language': L, 'Content-Language': L };
   const MKT = marche.marketplace;
   const t = await ebayJson(`${EBAY_API}/commerce/taxonomy/v1/get_default_category_tree_id?marketplace_id=${encodeURIComponent(MKT)}`, at.token, H);
   const treeId = t && t.ok && t.data && /^\d{1,6}$/.test(String(t.data.categoryTreeId || '')) ? String(t.data.categoryTreeId) : '';
