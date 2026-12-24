@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., ebay-finitions3) Prix mini au premier article, remise en vente à un autre prix (plancher relu au serveur), eBay.be/.nl/.at/.ie.
+  { id: 'ebay-prix-mini-europe', date: '2026-12-24', titre: 'eBay : ton prix mini, et 4 pays', phrase: 'Remets en vente à un autre prix, gardé.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (24 déc., ebay-finitions2) Julien a validé toutes les finitions eBay : la carte d'offre dit le prix de l'annonce, l'écart, les évaluations ; puces de contre-offre, un mot.
   { id: 'ebay-offres-claires', date: '2026-12-24', titre: 'eBay : des offres plus claires', phrase: 'Prix de l’annonce, écart, contre-offre en un toucher.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (24 déc., ebay-p0-24dec) Les 18 finitions P0 d'eBay : N° et SKU au premier article, état exigé, pays et langue du site, devise.

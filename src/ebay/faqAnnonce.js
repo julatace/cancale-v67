@@ -22,7 +22,9 @@ export const SEUIL_AILLEURS = 2;
 export const LIGNES_MAX = 5;
 export const MARQUE = 'data-vrm-faq';
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
-export const langueDuMarche = (mk) => ({ EBAY_FR: 'fr', EBAY_DE: 'de', EBAY_IT: 'it', EBAY_ES: 'es', EBAY_GB: 'en', EBAY_US: 'en' })[String(mk || '')] || 'fr';
+// (24 déc., point 35) eBay.be (version française) en français, eBay.at en allemand, eBay.ie en anglais ; eBay.nl : VRM ne parle pas
+// néerlandais, l'anglais (lu de tous les acheteurs) plutôt que le français.
+export const langueDuMarche = (mk) => ({ EBAY_FR: 'fr', EBAY_DE: 'de', EBAY_IT: 'it', EBAY_ES: 'es', EBAY_GB: 'en', EBAY_US: 'en', EBAY_BE: 'fr', EBAY_AT: 'de', EBAY_IE: 'en', EBAY_NL: 'en' })[String(mk || '')] || 'fr';
 
 // Les sujets demandés. `ici` : textes des questions reçues sur CETTE annonce ; `ailleurs` : sur ses autres annonces.
 // Rend [{ sujet, ici, ailleurs }] — seulement les sujets demandés assez, dans l'ordre : le plus demandé d'abord.

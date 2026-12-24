@@ -49,7 +49,7 @@ import { portee as porteeEbay } from './_lib/ebay.js';
 import { traiterSuppressionEbay } from './_lib/ebay-suppression.js';
 import { handleDirect, abonnementDirect } from './_lib/ebay-direct-route.js';   // (4 déc., lot ebay-temps-reel) les notifications d'eBay en direct
 import { LIGNE_VENDU_DIRECT } from './_lib/ebay-vente-direct.js';   // (18 déc.) la ligne servie à l'app (RLS 058 : le navigateur ne la voit plus)
-import { lireItemRelance, jugerRelance, xmlRelance, ID_ANNONCE_EBAY } from './_lib/ebay-relance.js';
+import { lireItemRelance, jugerRelance, xmlRelance, jugerPrixRelance, ID_ANNONCE_EBAY } from './_lib/ebay-relance.js';
 import { jugerOffre, offreEnCours, offresEnCours, noterOffre, offresDerniereHeure, OFFRES_PAR_HEURE } from './_lib/ebay-offre.js';   // (23 nov.) le prix vu, une offre par annonce
 import { televerserPhotoEbay } from './_lib/ebay-photo.js';
 import { creerRemisesEbay } from './_lib/ebay-remises.js';
@@ -2389,15 +2389,34 @@ async function handleRelance(b, ctx, seulementVerifier) {
   const g = await tradingCall(at.token, 'GetItem', `<ItemID>${itemId}</ItemID><DetailLevel>ReturnAll</DetailLevel>`);
   if (sansAck(g)) return { status: 503, body: { ok: false, reason: 'pas-su', error: 'eBay n\'a pas rendu cette annonce — rien n\'a été remis en vente.' } };
   if (!g.ok) return { status: 502, body: { ok: false, reason: 'pas-su', error: g.err || 'eBay n\'a pas rendu cette annonce — rien n\'a été remis en vente.' } };
-  const j = jugerRelance(lireItemRelance(g.xml), { itemId, numero: voulu, prixVu: b.prixVu }, { mk: num.mk, devise: marcheCourant().devise });
+  const lu = lireItemRelance(g.xml);
+  const j = jugerRelance(lu, { itemId, numero: voulu, prixVu: b.prixVu }, { mk: num.mk, devise: marcheCourant().devise });
   if (!j.ok) return { status: j.status, body: j.body };
+  // (24 déc., ebay-finitions3, point 44) SON NOUVEAU PRIX : jugé ICI (plancher relu, garde du prix, seuil d'offre d'eBay),
+  // jamais sur la foi de l'écran. Le même prix que l'annonce = la remise en vente d'avant (aucun champ ne part).
+  let prixC = null, garde = null;
+  if (b.nouveauPrix != null && b.nouveauPrix !== '') {
+    const np = prixLu(b.nouveauPrix);
+    if (np == null) return { status: 400, body: { ok: false, reason: 'prix', error: PRIX_ILLISIBLE } };
+    const nC = Math.round(np * 100), chezC = Math.round(j.prix * 100);
+    if (nC !== chezC) {
+      const pl = await plancherRelance(j.num, ctx, itemId, chezC);
+      if (pl.pasLu) return { status: 503, body: { ok: false, reason: 'plancher-pas-su', error: 'Je n\'ai pas pu relire ton prix mini — rien n\'a été envoyé à eBay. Réessaie dans un moment.' } };
+      const jp = jugerPrixRelance({ nouveauC: nC, chezC, plancher: pl.plancher, accepteC: lu && lu.accepte != null ? Math.round(lu.accepte * 100) : null, confirmeC: Number.isInteger(b.gardeConfirmeC) ? b.gardeConfirmeC : null });
+      if (!jp.ok) return { status: jp.status, body: jp.body };
+      prixC = jp.prixC; garde = jp.garde;
+    }
+  }
+  const prixFinal = prixC != null ? prixC / 100 : j.prix;
   const deja = await dejaChezEbay(ctx, at.token, j.sku, 'remis en vente', num.mk);
   if (deja) return deja;
-  const corps = xmlRelance(itemId);
+  const corps = xmlRelance(itemId, prixC, marcheCourant().devise);
+  if (!corps) return { status: 400, body: { ok: false, reason: 'prix', error: PRIX_ILLISIBLE } };
+  const plusPrix = prixC != null ? { prixAvant: j.prix, garde } : {};
   if (seulementVerifier) {
     const v = await tradingCall(at.token, 'VerifyRelistFixedPriceItem', corps);
-    if (sansAck(v) || !v.ok) return { status: 200, body: { ok: true, num: j.num, sku: j.sku, prix: j.prix, frais: null, verifie: false, error: v && v.err ? v.err : undefined } };
-    return { status: 200, body: { ok: true, num: j.num, sku: j.sku, prix: j.prix, frais: fraisParNom(v.xml), verifie: true } };
+    if (sansAck(v) || !v.ok) return { status: 200, body: { ok: true, num: j.num, sku: j.sku, prix: prixFinal, ...plusPrix, frais: null, verifie: false, error: v && v.err ? v.err : undefined } };
+    return { status: 200, body: { ok: true, num: j.num, sku: j.sku, prix: prixFinal, ...plusPrix, frais: fraisParNom(v.xml), verifie: true } };
   }
   const r = await tradingCall(at.token, 'RelistFixedPriceItem', corps);
   if (sansAck(r)) return { status: 504, body: { ok: false, reason: 'incertain', error: 'eBay n\'a pas répondu clairement — je ne sais pas si elle est repartie. Rafraîchis depuis eBay avant de recommencer.' } };
@@ -2408,9 +2427,32 @@ async function handleRelance(b, ctx, seulementVerifier) {
   if (ID_ANNONCE_EBAY.test(neuf)) {
     const g2 = await tradingCall(at.token, 'GetItem', `<ItemID>${neuf}</ItemID><DetailLevel>ReturnAll</DetailLevel>`);
     const l2 = g2 && g2.ok ? lireItemRelance(g2.xml) : null;
-    if (l2 && l2.itemId === neuf) verifie = l2.sku === j.sku && Math.round(Number(l2.prix) * 100) === Math.round(j.prix * 100) && l2.gratuite !== true;
+    if (l2 && l2.itemId === neuf) verifie = l2.sku === j.sku && Math.round(Number(l2.prix) * 100) === Math.round(prixFinal * 100) && l2.gratuite !== true;
   }
-  return { status: 200, body: { ok: true, itemId: neuf || null, ancien: itemId, url: neuf ? lienAnnonce(marcheCourant(), neuf) : null, sku: j.sku, num: j.num, prix: j.prix, frais: fraisParNom(r.xml), verifie, compte: ctx.compte.pseudo || '' } };
+  return { status: 200, body: { ok: true, itemId: neuf || null, ancien: itemId, url: neuf ? lienAnnonce(marcheCourant(), neuf) : null, sku: j.sku, num: j.num, prix: prixFinal, ...plusPrix, frais: fraisParNom(r.xml), verifie, compte: ctx.compte.pseudo || '' } };
+}
+// (24 déc., ebay-finitions3, point 44) LE PLANCHER D'UNE REMISE EN VENTE À UN AUTRE PRIX, relu AU SERVEUR : le plus haut de
+// (a) la publication `vrm_planchers_ebay` (prix mini des fiches, sinon SA règle générale, + la majoration eBay) et (b) SON prix
+// mini posé À CÔTÉ DU N° dans la ligne `vrm_reglages_auto` (`cles.vrm_prix_mini.parNum[N°]`, projetée — jamais `select=data`),
+// remonté de la même majoration. Rend { plancher: { c, de } } · { plancher: null } (aucun, publication fraîche) ·
+// { plancher: undefined } (pas su : publication absente ou trop vieille, rien à côté du N°) · { pasLu: true } (lecture ratée).
+async function plancherRelance(num, ctx, itemId, chezC) {
+  const [lv, pm] = await Promise.all([
+    lectureVendeur({ owner: ctx.owner, lireReglageVendeur }).catch(() => undefined),
+    lireProjection(ctx.owner, 'app_data?id=eq.vrm_reglages_auto&select=pm:data->cles->vrm_prix_mini'),
+  ]);
+  if (!lv || lv.planchers === undefined || pm === undefined) return { pasLu: true };
+  const maj = majorationDe(lv.majoration, ctx.compte && !ctx.compte.principal && ctx.compte.cle ? String(ctx.compte.cle) : 'principal');
+  const pd = planchersDit(lv.planchers);
+  let dePub = null;
+  if (!pd) { const pr = await ouvrirPrixRef({ lireDonnee, owner: ctx.owner }); dePub = plancherEbay(lv.planchers, num, maj, pr.de('ebay:' + String(itemId), Number.isInteger(chezC) && chezC > 0 ? chezC : null)) || null; }
+  const k = cleNum(num);
+  const e = pm[0] && pm[0].pm && typeof pm[0].pm === 'object' && pm[0].pm.parNum && typeof pm[0].pm.parNum === 'object' ? pm[0].pm.parNum[k] : null;
+  const minC = e && typeof e === 'object' && e.min != null ? centimesEbay(e.min) : null;
+  const deLigne = minC ? plancherEbay({ v: 1, at: Date.now(), parNum: { [k]: [minC, null] } }, k, maj, null) : null;
+  const l = [dePub, deLigne].filter((x) => x && Number.isInteger(x.c) && x.c > 0);
+  if (l.length) return { plancher: l.reduce((a, x) => (x.c > a.c ? x : a)) };
+  return { plancher: pd ? undefined : null };
 }
 async function handleModifierAnnonceGestion(b,ctx){
  if(b.price==null)return gestionEbay.modifierAnnonce(b,ctx);

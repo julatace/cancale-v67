@@ -22,6 +22,7 @@
 // « Pas su » ≠ 0 : `applicable:false`, une valeur absente ⇒ null ; une partie ratée ⇒ `{ ko: { raison, erreur } }`.
 // ⚠️ NON MESURÉ : formes de la documentation officielle d'eBay (pages citées) ; aucune réponse réelle vue.
 // ════════════════════════════════════════════════════════════════════════════
+import { groupesOffres } from './ebay-offres-forme.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 
 const liste = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
@@ -82,14 +83,14 @@ export function lireRapportTrafic(d, dimension) {
 export const ETATS_OFFRE = Object.freeze(['Accepted', 'Declined', 'Expired', 'Countered', 'Active', 'Pending']);
 export function lireOffres(root) {
   if (!root || typeof root !== 'object') return null;
-  const groupes = [...liste(root.ItemBestOffers), ...liste(root.ItemBestOffersArray && root.ItemBestOffersArray.ItemBestOffers)];
+  const groupes = groupesOffres(root);   // (24 déc., ebay-finitions3) BestOfferArray (documenté) ou BestOffers, une offre une fois
   const parEtat = Object.fromEntries([...ETATS_OFFRE, 'autre'].map((k) => [k, 0]));
   const remises = []; let n = 0; const vus = new Set();
   for (const g of groupes) {
-    const it = (g && g.Item) || {};
+    const it = (g && g.item) || {};
     const affiche = it.BuyItNowPrice || (it.SellingStatus && it.SellingStatus.CurrentPrice) || null;
     const pa = nombre(affiche); const da = affiche && typeof affiche === 'object' ? affiche['@_currencyID'] : null;
-    for (const o of liste(g && g.BestOffers && g.BestOffers.BestOffer)) {
+    for (const o of g.offres) {
       const id = texte(o && o.BestOfferID); if (!id || vus.has(id)) continue; vus.add(id);
       n++;
       const etat = texte(o && o.Status);

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-prix-mini-europe': {
+    en: ['eBay: your minimum price, and 4 countries', 'Relist at another price, safely.'],
+    es: ['eBay: tu precio mínimo y 4 países', 'Vuelve a vender a otro precio, protegido.'],
+    it: ['eBay: il tuo prezzo minimo e 4 paesi', 'Rimetti in vendita a un altro prezzo, protetto.'],
+    de: ['eBay: dein Mindestpreis und 4 Länder', 'Zu anderem Preis wieder einstellen, geschützt.'],
+  },
   'ebay-p0-justesse': {
     en: ['eBay: every listing right', 'Its No., its condition, your country, your currency.'],
     es: ['eBay: cada anuncio correcto', 'Su N.º, su estado, tu país, tu moneda.'],

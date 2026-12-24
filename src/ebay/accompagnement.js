@@ -103,6 +103,19 @@ export function prixLu(s) {
   const n = Number(t);
   return n > 0 ? Math.round(n * 100) / 100 : null;
 }
+// (24 déc., ebay-finitions3, point 28) LE PRIX MINI du « Premier article » (facultatif, en EUROS seulement : la ligne
+// `vrm_prix_mini` est en euros) : vide ⇒ rien n'est posé ; illisible ou au-dessus du prix ⇒ l'étape le dit, rien ne part.
+// Rend { etat: 'vide' | 'illisible' | 'au-dessus' | 'ok', min? (euros) }.
+export function miniLu(b) {
+  const d = b || {};
+  const t = String(d.mini == null ? '' : d.mini).trim();
+  if (!t) return { etat: 'vide' };
+  const m = prixLu(t);
+  if (m == null) return { etat: 'illisible' };
+  const p = prixLu(d.prix);
+  if (p != null && m > p) return { etat: 'au-dessus', min: m };
+  return { etat: 'ok', min: m };
+}
 // Ce qui manque à une étape (des CLÉS) ; [] = l'étape est faite. `b` : le brouillon de l'assistant.
 export function manqueEtape(b, etape) {
   const d = b || {};
@@ -119,7 +132,11 @@ export function manqueEtape(b, etape) {
     for (const a of (Array.isArray(d.requis) ? d.requis : [])) if (!String(((d.aspects || {})[a]) || '').trim()) { out.push('eba.manque.detail'); break; }
     return out;
   }
-  if (etape === 'prix') return prixLu(d.prix) != null ? [] : ['eba.manque.prix'];
+  if (etape === 'prix') {
+    if (prixLu(d.prix) == null) return ['eba.manque.prix'];
+    const m = miniLu(d);
+    return m.etat === 'illisible' ? ['ebf3.manque.mini'] : m.etat === 'au-dessus' ? ['ebf3.manque.miniHaut'] : [];
+  }
   if (etape === 'livraison') return d.colis && COLIS[d.colis] || d.colis === 'mien' ? [] : ['eba.manque.colis'];
   if (etape === 'apercu') return ETAPES.slice(0, -1).flatMap((e) => manqueEtape(d, e));
   return [];

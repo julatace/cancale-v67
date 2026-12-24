@@ -26,7 +26,7 @@ import { friseVenteFusion } from '../design/friseFusion.js';
 import { attrCible } from '../cibleNotif.js';
 import { champsFacultatifs, motsVendeur, motArticle, vendCourant } from '../profilVendeur.js';
 import { observateursAnnonce } from '../ebay/espace.js';   // (9 déc., lot espace-ebay)
-import { achatDuNumeroLu, STUDIO_BASE, chargerPublie, modifierCle, AUTH, Bouton, BoutonBordereau, C, ChipsModeles, CompteVente, CoutAchatVente, DEMANDE_EBAY_PAIRE, EBAY_SKIN, EXT_ATTENDUE, EbayCommande, FiltresVentes, Icon, KpiVentes, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, MOIS_COURTS, NUM_OK, PhotoVente, PhotoVinted, Pourquoi, SB_CONFLICT, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, SUPABASE_URL, ScreenHead, SheetShell, Skeleton, URL_ITEM_EBAY, _fichesEbayMemo, aExpedier, allerComptesEbay, appelEbay, askConfirm, caEbayPayees, centsR, cheminCatalogueVinted, clavierNum, cleNum, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, connexionExtensionVrm, corpsCompteEbay, dansVueEbay, descriptionDeFaits, descriptionEbayPropre, doublesVenteEbay, ebayTitre, enTeteSession, etatEnClair, etatRegleOffre, eurEbay, extSait, extractBrand, extractSize, familleArticle, fichesPourEbay, fmt, isCloudReady, jumellesParPhoto, lbcAnnoncesSession, lienEbay, lienItemEbay, lireEbayParCompte, lireEbayTous, lireFichesPage, lireObjet, lirePreuvesVenteVinted, lireReglesEbay, load, marcheEbayDeRef, marquerEbay, nomCompteEbay, numDeSkuEbay, numEbayLu, numLigneEbay, numerosDejaVendus, onCloudReady, onVmrExt, ouVenduesTexte, prixAchatDe, prixCompatibleRegle, raisonExtGlobale, regleEngage, reglesEngagees, resultatReviseEbay, retraitsEbayAutoPermis, save, sbAuth, seuilTropBas, signalerComptesEbay, siteCompteEbayTexte, skuEbayDe, texteReglesQuiRestent, toast, triNum, typeCompteEbayTexte, useEbayPaires, useEstProprietaire, useSansSouris, useStateCle, useVentesVestiaire, useVueSession, verifierAvantPublication, vmrCmd, vmrExtPresent, withOwner, vendActuel, exemplesActuels, dejaEnLigneEbay, optsNumeroVerif } from '../App.jsx';
+import { achatDuNumeroLu, STUDIO_BASE, chargerPublie, modifierCle, AUTH, Bouton, BoutonBordereau, C, ChipsModeles, CompteVente, CoutAchatVente, DEMANDE_EBAY_PAIRE, EBAY_SKIN, EXT_ATTENDUE, EbayCommande, FiltresVentes, Icon, KpiVentes, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, MOIS_COURTS, NUM_OK, PhotoVente, PhotoVinted, Pourquoi, SB_CONFLICT, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, SUPABASE_URL, ScreenHead, SheetShell, Skeleton, URL_ITEM_EBAY, _fichesEbayMemo, aExpedier, allerComptesEbay, appelEbay, askConfirm, askChoix, askText, caEbayPayees, centsR, cheminCatalogueVinted, clavierNum, cleNum, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, connexionExtensionVrm, corpsCompteEbay, dansVueEbay, descriptionDeFaits, descriptionEbayPropre, doublesVenteEbay, ebayTitre, enTeteSession, etatEnClair, etatRegleOffre, eurEbay, extSait, extractBrand, extractSize, familleArticle, fichesPourEbay, fmt, isCloudReady, jumellesParPhoto, lbcAnnoncesSession, lienEbay, lienItemEbay, lireEbayParCompte, lireEbayTous, lireFichesPage, lireObjet, lirePreuvesVenteVinted, lireReglesEbay, load, marcheEbayDeRef, marquerEbay, nomCompteEbay, numDeSkuEbay, numEbayLu, numLigneEbay, numerosDejaVendus, onCloudReady, onVmrExt, ouVenduesTexte, prixAchatDe, prixCompatibleRegle, raisonExtGlobale, regleEngage, reglesEngagees, resultatReviseEbay, retraitsEbayAutoPermis, save, sbAuth, seuilTropBas, signalerComptesEbay, siteCompteEbayTexte, skuEbayDe, texteReglesQuiRestent, toast, triNum, typeCompteEbayTexte, useEbayPaires, useEstProprietaire, useSansSouris, useStateCle, useVentesVestiaire, useVueSession, verifierAvantPublication, vmrCmd, vmrExtPresent, withOwner, vendActuel, exemplesActuels, dejaEnLigneEbay, optsNumeroVerif } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import { versionNumerotation } from '../App.jsx';   // (23 déc., finitions-ebay) rangée avec une prévue : le serveur refuse un N° d'avant une remise à zéro
@@ -4303,21 +4303,46 @@ function EbayInactives({ comptesEbay, tick, vue = '*', connected, ventes, dejaSu
   const [geste, setGeste] = React.useState('');
   const [infos, setInfos] = React.useState({});
   const perdues = lireObjet('vinted_pairs_lost');
+  // (24 déc., ebay-finitions3, point 44) « À un autre prix » : SON prix tapé, envoyé tel quel ; le SERVEUR relit son prix mini et
+  // juge (plancher, chute, faute de frappe, seuil d'offre d'eBay). Sous le plancher : SA confirmation explicite, au centime près
+  // (`gardeConfirmeC`), comme pour une modification de prix ; rien n'est jugé ici à sa place.
   const remettre = async (l, n) => {
     if (geste) return;
     const id = String(l.itemId);
     const dire = (texte, ton) => setInfos((m) => ({ ...m, [id]: { texte, ton } }));
     setGeste(id); dire('', '');
+    const devise = l.currency || 'EUR';
     const base = { itemId: id, numero: n, prixVu: String(l.price), ...corpsCompteEbay(l._compte) };
-    const v = await appelEbay({ action: 'relanceverif', ...base });
-    if (!v.j || v.j.ok !== true) { dire((v.j && v.j.error) || "eBay n'a pas répondu — rien n'a été envoyé.", 'ko'); setGeste(''); return; }
-    const fr = v.j.frais && v.j.frais.total != null ? prixEbayTexte(v.j.frais.total, v.j.frais.devise || l.currency) : '—';
-    const ok = await askConfirm({ title: `Remettre en vente N°${n} ?`, desc: `« ${l.title || id} »\n${prixEbayTexte(v.j.prix, l.currency || 'EUR')} · livraison gérée par eBay\nFrais eBay : ${fr}`, ok: 'Remettre en vente', cancel: 'Annuler' });
+    let v = await appelEbay({ action: 'relanceverif', ...base });
+    if (!v.j || v.j.ok !== true) { dire((v.j && v.j.error) || tr('ebf3.rel.muet'), 'ko'); setGeste(''); return; }
+    const choix = await askChoix({ title: tr('ebf3.rel.titre', { n }), desc: `« ${l.title || id} »`,
+      options: [['meme', tr('ebf3.rel.meme', { p: prixEbayTexte(v.j.prix, devise) })], ['autre', tr('ebf3.rel.autre')]], cancel: tr('ebf3.rel.annuler') });
+    if (choix !== 'meme' && choix !== 'autre') { setGeste(''); return; }
+    let plus = {};
+    if (choix === 'autre') {
+      const t = await askText({ title: tr('ebf3.rel.prix.titre', { n }), desc: tr('ebf3.rel.prix.desc', { p: prixEbayTexte(v.j.prix, devise) }), value: String(v.j.prix).replace('.', ','), decimal: true, ok: tr('ebf3.rel.prix.ok'), cancel: tr('ebf3.rel.annuler') });
+      if (t == null || !String(t).trim()) { setGeste(''); return; }
+      plus = { nouveauPrix: String(t).trim() };
+      v = await appelEbay({ action: 'relanceverif', ...base, ...plus });
+      // Le serveur demande SA confirmation (sous le plancher, chute, frappe, prix mini pas relu) : elle part au centime près.
+      if (v.j && v.j.reason === 'garde-prix' && v.j.garde && v.j.garde.aConfirmer) {
+        const g = v.j.garde;
+        const pourquoi = g.raisons.includes('plancher') ? tr('ebf3.rel.garde.plancher', { pl: prixEbayTexte(g.plancherC / 100, devise) })
+          : g.raisons.includes('plancher-pas-lu') ? tr('ebf3.rel.garde.passu') : g.raisons.includes('frappe') ? tr('ebf3.rel.garde.frappe') : tr('ebf3.rel.garde.chute', { pct: g.chutePct });
+        const okG = await askConfirm({ title: tr('ebf3.rel.garde.titre', { p: prixEbayTexte(g.prixC / 100, devise) }), desc: pourquoi, ok: tr('ebf3.rel.garde.ok'), cancel: tr('ebf3.rel.annuler') });
+        if (!okG) { setGeste(''); return; }
+        plus = { ...plus, gardeConfirmeC: g.prixC };
+        v = await appelEbay({ action: 'relanceverif', ...base, ...plus });
+      }
+      if (!v.j || v.j.ok !== true) { dire((v.j && v.j.error) || tr('ebf3.rel.muet'), 'ko'); setGeste(''); return; }
+    }
+    const fr = v.j.frais && v.j.frais.total != null ? prixEbayTexte(v.j.frais.total, v.j.frais.devise || devise) : '—';
+    const ok = await askConfirm({ title: tr('ebf3.rel.conf.titre', { n }), desc: tr('ebf3.rel.conf.desc', { titre: l.title || id, p: prixEbayTexte(v.j.prix, devise), f: fr }), ok: tr('ebf3.rel.conf.ok'), cancel: tr('ebf3.rel.annuler') });
     if (!ok) { setGeste(''); return; }
-    const r = await appelEbay({ action: 'relancer', ...base, confirme: true });
-    if (r.j && r.j.ok) { dire(r.j.verifie === false ? 'Remise en vente — à relire chez eBay.' : 'Remise en vente.', 'ok'); if (onRelance) onRelance(); }
-    else if (r.code === 0 || !r.j || r.code === 504 || (r.j && r.j.reason === 'incertain')) dire((r.j && r.j.error) || "eBay n'a pas répondu — regarde sur eBay avant de recommencer.", 'muet');
-    else dire(r.j.error || 'eBay a refusé.', 'ko');
+    const r = await appelEbay({ action: 'relancer', ...base, ...plus, confirme: true });
+    if (r.j && r.j.ok) { dire(tr(r.j.verifie === false ? 'ebf3.rel.ok.relire' : 'ebf3.rel.ok'), 'ok'); if (onRelance) onRelance(); }
+    else if (r.code === 0 || !r.j || r.code === 504 || (r.j && r.j.reason === 'incertain')) dire((r.j && r.j.error) || tr('ebf3.rel.incertain'), 'muet');
+    else dire(r.j.error || tr('ebf3.rel.refus'), 'ko');
     setGeste('');
   };
   // undefined en cours · null registre illisible · { lignes: [{compte, ligne}] }

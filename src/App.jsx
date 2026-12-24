@@ -39172,7 +39172,12 @@ function AppCoeur() {
             typeCompte: ((comptesEbay.find((c)=>c&&c.ref===ebayVueEff)||comptesEbay[0]||{}).type)||'', defauts: load('vrm_ebay_publication_defaut', null),
             // (24 déc., ebay-p0) « Premier article » : SON N° (article créé dans le stock, ou relié), la version de numérotation, la devise du site.
             creerArticle: (c)=>creerArticleEnAttente({ ...c, site: 'ebay', marquer: false, photos: [], empreintes: [], photosDe: null }), numerosServis: async()=>{ const ns = await numerosServisLus(); return ns ? new Set([...[...ns.cles].map(cleNum), ...[...ns.int].map((n)=>cleNum(n))]) : null; },
-            versionNumerotation, deviseDe: (ref)=>(marcheEbayDeRef(ref)||{}).devise||'EUR', cleNum }:null}
+            versionNumerotation, deviseDe: (ref)=>(marcheEbayDeRef(ref)||{}).devise||'EUR', cleNum,
+            // (24 déc., ebay-finitions3, point 28) SON prix mini, À CÔTÉ DU N° : la ligne `vrm_prix_mini` (lue par les automatismes, l'extension
+            // et la remise en vente eBay) et la fiche de l'article créé (`min` + `minAt`, la forme d'« En attente »). Rend true si la ligne l'a reçu.
+            poserPrixMini: async ({ num, min, prix, ficheId })=>{ const c=Math.round(Number(min)*100); if (!(c>0)) return false;
+              if (ficheId) { try { modifierArticleEnAttente(ficheId, { min: String(c/100), minAt: new Date().toISOString() }); } catch (_) {} }
+              return (await poserPrixMiniLigne({ num: String(num), min: String(c/100), ...(Number(prix)>0 ? { prix: Number(prix) } : {}) }))===true; } }:null}
           relie={comptesEbay===undefined?undefined:comptesEbay===null?null:comptesEbay.some((c)=>c&&!c.implicite)} onRelier={allerComptesEbay}
           compteNom={Array.isArray(comptesEbay)?(()=>{ const r=comptesEbay.filter((c)=>c&&!c.implicite); return r.length===1?nomCompteEbay(r[0]):r.length>1?(ebayVueEff==='*'?tr('ebe.comptesN',{n:r.length}):nomCompteEbay(r.find((c)=>c.ref===ebayVueEff)||r[0])):''; })():''}
           lirePolitiques={async()=>{ try { const { j } = await appelEbay({ action: 'parametres', avecCompte: true, ...corpsCompteEbay(ebayVueEff==='*'?'principal':ebayVueEff) }); if (!(j && j.ok === true && j.compte)) return null; const { politiquesLues } = await import('./ebay/connexionBelle.js'); return politiquesLues(j.compte); } catch (_) { return null; } }}/></GardeEcran>}

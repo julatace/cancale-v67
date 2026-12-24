@@ -19,8 +19,9 @@ import { MARCHES } from '../../api/_lib/ebay-marches-table.js';
 // (src/ebay/europePrix.js `prixSurSite`) — jamais converti, aucun taux dans VRM. eBay.com (dollars) reste hors liste.
 // (24 déc., ebay-finitions2, point 45) eBay.fr REJOINT la liste : un compte d'origine sur eBay.de, .it ou .es peut copier vers la
 // France (la route saute toujours le site d'origine : un compte eBay.fr ne se voit jamais proposer eBay.fr).
-export const SITES_EUROPE = Object.freeze(['FR', 'DE', 'IT', 'ES', 'GB']);
-export const DEVISES_EUROPE = Object.freeze({ FR: 'EUR', DE: 'EUR', IT: 'EUR', ES: 'EUR', GB: 'GBP' });
+// (24 déc., ebay-finitions3, point 35) + eBay.be, .nl, .at, .ie : la zone euro, SA règle de prix en euros comme .de/.it/.es.
+export const SITES_EUROPE = Object.freeze(['FR', 'DE', 'IT', 'ES', 'BE', 'NL', 'AT', 'IE', 'GB']);
+export const DEVISES_EUROPE = Object.freeze({ FR: 'EUR', DE: 'EUR', IT: 'EUR', ES: 'EUR', BE: 'EUR', NL: 'EUR', AT: 'EUR', IE: 'EUR', GB: 'GBP' });
 export const LIGNE_EUROPE = 'ebay_europe';                   // + suffixe du compte eBay (une ligne par compte)
 export const TITRE_MAX = 80;
 export const DESCRIPTION_MAX = 8000;
@@ -99,6 +100,9 @@ export const NOMS_ASPECTS = Object.freeze([
   Object.freeze({ FR: 'Département', DE: 'Abteilung', IT: 'Reparto', ES: 'Departamento' }),
   Object.freeze({ FR: 'Numéro de produit', DE: 'Herstellernummer', IT: 'Codice prodotto', ES: 'Número de pieza fabricante' }),
 ]);
+// (24 déc., point 35) eBay.at nomme ses caractéristiques comme eBay.de, eBay.be (version française) comme eBay.fr ; .nl et .ie : le même
+// nom seulement (aucune table inventée).
+const LANGUE_ASPECTS = Object.freeze({ AT: 'DE', BE: 'FR' });
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
 // Pré-remplit les caractéristiques du site d'arrivée. `source` : { nom: valeur } (site d'origine `de`) ; `cible` :
 // [{ nom, requis }] lues chez eBay (ou null : pas su). Rend [{ nom, requis, valeur, depuis }] — `depuis` : le nom
@@ -110,7 +114,7 @@ export function preremplirAspects(source, cible, de = 'FR', vers = 'DE') {
   return cible.slice(0, ASPECTS_MAX).map((a) => {
     const nom = String((a && a.nom) || '').slice(0, 65);
     let pris = parNorm.get(norm(nom));                                        // le même nom (« Marca » IT ⇄ ES)
-    if (!pris) { const ligne = NOMS_ASPECTS.find((l) => norm(l[vers]) === norm(nom)); if (ligne) pris = parNorm.get(norm(ligne[de])); }
+    if (!pris) { const ligne = NOMS_ASPECTS.find((l) => norm(l[LANGUE_ASPECTS[vers] || vers]) === norm(nom)); if (ligne) pris = parNorm.get(norm(ligne[LANGUE_ASPECTS[de] || de])); }
     const v = pris ? (Array.isArray(pris[1]) ? pris[1][0] : pris[1]) : '';
     return { nom, requis: !!(a && a.requis), valeur: String(v == null ? '' : v).slice(0, 65), depuis: pris ? pris[0] : '' };
   }).filter((a) => a.nom);
