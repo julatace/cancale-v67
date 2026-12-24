@@ -3838,6 +3838,12 @@
   .carte[data-grand].carte .vx6 .vu-seg button[aria-selected="true"] b, .carte[data-grand].carte .vx6 .seg6 button[aria-pressed="true"] b, .carte[data-grand].carte .vx6 .seg6 button[aria-selected="true"] b { color: inherit !important; opacity: .6; }
   .carte[data-grand].carte .vx6 .vu-seg, .carte[data-grand].carte .vx6 .seg6 { background: transparent !important; }
   .carte[data-grand].carte .vx6 .vu-seg button:not([aria-selected="true"]):not([aria-pressed="true"]), .carte[data-grand].carte .vx6 .seg6 button:not([aria-selected="true"]):not([aria-pressed="true"]) { background-color: var(--n-carte) !important; box-shadow: none !important; color: var(--n-encre-2) !important; border-radius: 10px !important; }
+  /* (24 déc., repris de #2155 « robot-accompagne », 17 déc.) Sous « .corps6 », la règle grise des boutons (0,8,0 !important) passait
+     AVANT la case choisie (0,6,1) : la teinte et le filet de la choisie étaient effacés, seul le point restait. La case choisie
+     d'un segment reprend SON dessin (teinte d'encre 12 %, filet 18 %), plus spécifique (0,10,1). */
+  .carte[data-grand].carte .vx6 .corps6 :is(.seg6, .vu-seg) > button.vu-btn:is([aria-pressed="true"], [aria-selected="true"]):not(.vu-plein) {
+    background-color: color-mix(in srgb, var(--n-encre) 12%, transparent) !important; color: var(--n-encre) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-encre) 18%, transparent) !important; }
   /* Les champs : la surface, sans contour (le focus dessine l'encre). */
   .carte[data-grand].carte .vx6 .cherche5, .carte[data-grand].carte .vx6 .act5, .carte[data-grand].carte .vx6 .prix6, .carte[data-grand].carte .vx6 select,
   .carte[data-grand].carte .vx6 .champ6 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .carte[data-grand].carte .vx6 .env6-libre input, .carte[data-grand].carte .vx6 textarea {
