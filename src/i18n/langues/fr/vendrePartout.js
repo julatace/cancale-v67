@@ -1,5 +1,7 @@
 // fr · « Vendre partout » (17 déc.)
 export default {
+  // (24 déc., rendu-sites M0) le site visé, sous le titre de « Publier ailleurs »
+  "pa.vers": "Vers",
   "vp.titre": "Vendre partout",
   "vp.sites": "Sur chaque site",
   "vp.deja": "Déjà en ligne",

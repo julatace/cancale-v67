@@ -13,7 +13,7 @@
 :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-site { position: absolute !important; right: -5px !important; bottom: -4px !important; z-index: 1 !important;
   display: grid !important; place-items: center !important; width: 17px !important; height: 17px !important; border-radius: 50% !important;
   background: var(--n-v3-surface, var(--n-carte)) !important; box-shadow: 0 0 0 2px var(--n-v3-surface, var(--n-carte)) !important; overflow: hidden !important; }
-:root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-site .vrm-marque-site { transform: scale(.92); }
+/* (24 déc., rendu-sites M2) la marque du coin à 12 px, une taille de l'échelle des marques (plus de réduction à 11 px) */
 /* Les initiales laissent la place au coin de la pastille (elles remontent un peu à gauche, comme les monogrammes de Contacts). */
 :root:root:root:root body [data-msg-clair] .vrm-kr .vrm-kr-av .vrm-av-ini { font-size: 15px !important; letter-spacing: -.2px !important; transform: translate(-4px, -3px); }
 /* Le compte VRM : du texte gris discret (le logo du site + le nom), plus une capsule grise — la pastille du site dit déjà le site. */
