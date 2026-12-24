@@ -840,6 +840,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Etichette stampate su un solo lato', 'Il PDF lo chiede, senza chiederti nulla.'],
     de: ['Etiketten nur einseitig gedruckt', 'Das PDF verlangt es, ohne dich etwas zu fragen.'],
   },
+  'export-pdf-entiers': {
+    en: ['My data: PDFs too', 'Labels, invoices and attachments, in full.'],
+    es: ['Mis datos: también los PDF', 'Etiquetas, facturas y adjuntos, completos.'],
+    it: ['I miei dati: anche i PDF', 'Etichette, fatture e allegati, completi.'],
+    de: ['Meine Daten: auch die PDFs', 'Etiketten, Rechnungen und Anhänge, vollständig.'],
+  },
+  'erreurs-recentes': {
+    en: ['Administration: recent errors', 'App and extension, no personal data.'],
+    es: ['Administración: errores recientes', 'App y extensión, sin datos personales.'],
+    it: ['Amministrazione: errori recenti', 'App ed estensione, senza dati personali.'],
+    de: ['Verwaltung: letzte Fehler', 'App und Erweiterung, ohne persönliche Daten.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],

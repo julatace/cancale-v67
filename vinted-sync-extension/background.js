@@ -19329,6 +19329,7 @@ function surAlarme(a) {
   // faut-il qu'il PARTE un jour. Sans ce réveil, un tampon posé juste avant
   // une longue période calme attendrait la prochaine capture pour être écrit.
   lance('tampon', () => majTampon(() => {}));
+  lance('journalerreurs', () => viderJournalErreurs());   // 5.799 (venu de la branche erreurs-rgpd, 5.748 jamais servie) : le journal des erreurs du propriétaire
   // 5.165 : une suppression vue mais pas encore rangée (base muette, pas de
   // session) repart ici — la file vit dans `chrome.storage.local`.
   lance('suppressions', () => viderSuppressions());
@@ -19351,8 +19352,87 @@ try {
     self.addEventListener('unhandledrejection', (e) => {
       try { if (e && typeof e.preventDefault === 'function') e.preventDefault(); } catch (_) {}
       try { noterDiag('promesse_non_attrapee'); } catch (_) {}
+      try { const r = e && e.reason; if (r instanceof Error) noterErreurJournal({ source: 'extension-fond', message: r.message, pile: r.stack }); } catch (_) {}
+    });
+    // 5.799 : une erreur levée hors de toute promesse, dans le service worker.
+    self.addEventListener('error', (e) => {
+      try { const r = e && e.error; noterErreurJournal({ source: 'extension-fond', message: (r && r.message) || (e && e.message) || '', pile: (r && r.stack) || (e && e.filename ? `at ${e.filename}:${e.lineno || 0}:${e.colno || 0}` : '') }); } catch (_) {}
     });
   }
+} catch (_) {}
+// ── LE JOURNAL DES ERREURS DU PROPRIÉTAIRE (5.799 ; écrit en 5.748 le 22 déc., jamais servie ; api/_lib/journal-erreurs.js) ──
+// Les erreurs non attrapées du service worker et des scripts de page (vrm-erreurs.js) vont,
+// NETTOYÉES ICI d'abord (e-mails, jetons, adresses, chiffres, valeurs citées), dans une file
+// de `chrome.storage.local` (un worker meurt en 30 s, §4.9), au plus 20, une même erreur
+// comptée une fois par heure ; elle part au réveil suivant vers `/api/compte?mode=erreurs`
+// avec SA session (le serveur re-nettoie, regroupe et borne). Jamais d'e-mail ni de notification.
+const JOURNAL_ERREURS_STORE = 'vrmJournalErreurs';
+const JOURNAL_ERREURS_API = 'https://vrm.center/api/compte?mode=erreurs';
+function nettoyerErreurExt(t) {
+  return String(t == null ? '' : t).slice(0, 600)
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '{email}')
+    .replace(/eyJ[\w-]{6,}\.[\w-]{6,}(\.[\w-]+)?/g, '{jeton}')
+    .replace(/\b(?:https?|wss?):\/\/[^\s'")]+/gi, '{adresse}')
+    .replace(/\b(Bearer|Basic)\s+\S+/gi, '$1 {jeton}')
+    .replace(/((?:\w*_)?(?:token|apikey|api_key|key|csrf|secret|password|session|auth|code)\w*)(\s*[=:]\s*)[^\s'"&,;)]+/gi, '$1$2{jeton}')
+    .replace(/(['"`])([^'"`\n]{0,300})\1/g, (m, q, v) => (/^[A-Za-z_$][A-Za-z_$]{0,23}$/.test(v) ? m : q + '{valeur}' + q))
+    .replace(/\d+/g, '#').slice(0, 240);
+}
+// La pile : seulement les cadres de l'extension (fichier:ligne:colonne), rien d'une page.
+function pileErreurExt(p) {
+  let nous = ''; try { nous = chrome.runtime.getURL(''); } catch (_) { nous = ''; }
+  return String(p == null ? '' : p).split('\n').map((l) => l.trim().replace(/\?[^\s):]*(?=:\d+:\d+)/, '')).filter((l) => !!nous && l.indexOf(nous) >= 0 && /(chrome|moz|safari-web)-extension:\/\/[a-z0-9-]+\/[\w./-]+\.js:\d+:\d+/i.test(l)).slice(0, 6).map((l) => l.slice(0, 200)).join('\n');
+}
+function familleNavExt() {
+  try { const u = String(navigator.userAgent || ''); return (/Android/.test(u) ? 'Android ' : /Mac/.test(u) ? 'Mac ' : /Windows/.test(u) ? 'Windows ' : /Linux/.test(u) ? 'Linux ' : '') + (/Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Vivaldi/.test(u) ? 'Vivaldi' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Orion' : 'autre'); } catch (_) { return 'autre'; }
+}
+let _journalErreurs = Promise.resolve();
+function noterErreurJournal(e) {
+  const message = nettoyerErreurExt(e && e.message);
+  if (!message) return _journalErreurs;
+  const source = e && e.source === 'extension-page' ? 'extension-page' : 'extension-fond';
+  const ecran = /^[a-z][\w-]{0,39}$/i.test(String((e && e.ecran) || '')) ? String(e.ecran) : null;
+  const pile = pileErreurExt(e && e.pile);
+  _journalErreurs = _journalErreurs.then(async () => {
+    let l = []; try { l = (await chrome.storage.local.get(JOURNAL_ERREURS_STORE))[JOURNAL_ERREURS_STORE]; } catch (_) { return; }
+    l = Array.isArray(l) ? l : [];
+    const cle = source + '|' + message + '|' + (pile.split('\n')[0] || '').replace(/:\d+:\d+$/, '');
+    if (l.some((x) => x && x.cle === cle && Date.now() - Number(x.at) < 3600000)) return;
+    l.push({ cle, source, message, pile, ecran, version: CODE_VERSION, navigateur: familleNavExt(), at: Date.now() });
+    try { await chrome.storage.local.set({ [JOURNAL_ERREURS_STORE]: l.slice(-20) }); } catch (_) {}
+  }).catch(() => {});
+  return _journalErreurs;
+}
+async function viderJournalErreurs() {
+  let l = []; try { l = (await chrome.storage.local.get(JOURNAL_ERREURS_STORE))[JOURNAL_ERREURS_STORE]; } catch (_) { return 0; }
+  const file = (Array.isArray(l) ? l : []).filter((x) => x && !x.envoye).slice(0, 10);
+  if (!file.length) return 0;
+  const session = await authToken().catch(() => null);
+  if (!session || !session.access_token) return 0;                  // pas de session : la file attend
+  let code = 0;
+  try {
+    const r = await fetch(JOURNAL_ERREURS_API, { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ erreurs: file.map(({ source, message, pile, ecran, version, navigateur }) => ({ source, message, pile, ecran, version, navigateur })) }), signal: signalDelai(12000) });
+    code = r ? r.status : 0;
+  } catch (_) { code = 0; }
+  if (code !== 200 && code !== 429 && code !== 400) return 0;          // 503, réseau : gardées, rejouées
+  // Envoyées (ou refusées pour de bon) : marquées, gardées une heure pour la règle « une fois par heure ».
+  const partis = new Set(file.map((x) => x.cle + '|' + x.at));
+  _journalErreurs = _journalErreurs.then(async () => {
+    let m = []; try { m = (await chrome.storage.local.get(JOURNAL_ERREURS_STORE))[JOURNAL_ERREURS_STORE]; } catch (_) { return; }
+    m = (Array.isArray(m) ? m : []).map((x) => (x && partis.has(x.cle + '|' + x.at) ? { ...x, envoye: true } : x)).filter((x) => x && (!x.envoye || Date.now() - Number(x.at) < 3600000));
+    try { await chrome.storage.local.set({ [JOURNAL_ERREURS_STORE]: m }); } catch (_) {}
+  }).catch(() => {});
+  await _journalErreurs;
+  return file.length;
+}
+// Les erreurs des scripts de page (vrm-erreurs.js) : un message à part, rien d'autre ne passe par ici.
+try {
+  chrome.runtime.onMessage.addListener((msg, sender) => {
+    if (!msg || msg.type !== 'vrm_erreur_page') return false;
+    if (!sender || sender.id !== chrome.runtime.id) return false;
+    noterErreurJournal({ source: 'extension-page', message: msg.message, pile: msg.pile, ecran: msg.ecran });
+    return false;
+  });
 } catch (_) {}
 // ── LE RATTRAPAGE « QUAND JE REVIENS SUR VINTED » (31 octobre, 5.294) ───────
 // Julien (iPhone, Orion) : « fais le rattrapage quand je reviens sur Vinted ».

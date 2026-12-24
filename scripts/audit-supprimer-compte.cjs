@@ -117,6 +117,26 @@ const BON = (mdp = MDP[A]) => ({ confirmation: 'SUPPRIMER', motDePasse: mdp });
     dit(r.code === 405 && rienTouche(), 'l’ancien `fermer` en GET : refusé (jamais d’un simple lien)', `HTTP ${r.code}`);
   });
 
+  // (22 déc., lot erreurs-rgpd) Un jeton FORGÉ, l'identifiant d'un AUTRE glissé dans la demande.
+  console.log('\n── Jamais pour un autre');
+  await essaie('jeton forgé', async () => {
+    reset();
+    const forge = 'eyJhbGciOiJIUzI1NiJ9.' + Buffer.from(JSON.stringify({ sub: B, exp: 9999999999 })).toString('base64url') + '.signature-inventee';
+    const r1 = await appel(forge, BON(MDP[B]));
+    const r2 = await appel(forge, null, 'GET');
+    dit(r1.code === 401 && r2.code === 401 && rienTouche() && intactB(), 'un jeton forgé (au nom de B) : 401, en POST comme en GET, rien n’est touché', `HTTP ${r1.code}/${r2.code}`);
+  });
+  await essaie('identifiant d’un autre', async () => {
+    reset();
+    const r = faireRes();
+    const buf = Buffer.from(JSON.stringify({ ...BON(), owner: B, uid: B, user_id: B, id: B }), 'utf8');
+    await compte({ method: 'POST', query: { mode: 'supprimer', uid: B, owner: B }, headers: { authorization: 'Bearer ' + session(A) }, async *[Symbol.asyncIterator]() { yield buf; } }, r);
+    const prevues = etat.base.app_data.filter((l) => /^vrm_effacement_prevu_/.test(l.id)).map((l) => l.id);
+    const p = r.code === 200 ? await echeance() : null;
+    dit(r.code === 200 && prevues.length === 1 && prevues[0].endsWith(A.replace(/-/g, '')) && p && p.supprimes === 1 && intactB() && !etat.base.utilisateurs.has(A),
+      'l’identifiant de B glissé dans le corps et l’adresse : c’est A (le jeton) qui est supprimé, B INTACT', `HTTP ${r.code} · ${prevues.join(',')}`);
+  });
+
   console.log('\n── La confirmation forte, jugée par le serveur');
   for (const [nom, corps, code] of [
     ['absente', {}, 400], ['« supprimer » en minuscules', { confirmation: 'supprimer', motDePasse: MDP[A] }, 400],

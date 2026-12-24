@@ -17,6 +17,7 @@ import { AdminComptes } from './AdminComptes.jsx';
 import { BlocVinted } from '../admin/BlocVinted.jsx';   // (22 déc.) « Vinted a changé ? » : en tête, propriétaire seul (la route refuse tout autre compte)
 import { BlocEmailsIa } from '../admin/BlocEmailsIa.jsx';
 import { BlocBancIa } from '../admin/BlocBancIa.jsx';   // (22 déc., lot ia-banc-prod) « Tester l’IA » : le banc qualité côté serveur, propriétaire seul   // (22 déc., lot emails-ia) « E-mails à mieux lire » : les gabarits de l'IA de secours
+import { ErreursRecentes } from './ErreursRecentes.jsx';   // (22 déc.) le journal des erreurs, lu ici seulement (jamais par e-mail)
 // (7 déc., Administration lot 3) « Tout ce qui se passe » : chargé À LA DEMANDE (son propre morceau, rien au démarrage).
 const AdminActivite = lazySur(() => import('./AdminActivite.jsx'));
 // (23 déc.) « Extension chez les clients » : interrupteurs, version par étapes, retour, pannes (src/admin/BlocExtension.jsx), à la demande.
@@ -243,6 +244,7 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
         <Tuile cle="plantages" lib={tr('tp.plantages')} valeur={pl ? nombre(pl.n) : null} alerte={!!(pl && pl.tombes)}
           sous={pl ? (pl.n ? [tr('tp.sortes', { n: pl.types }), pl.tombes ? tr('tp.tombes', { n: pl.tombes }) : '', tr('tp.detailSecurite')].filter(Boolean).join(' · ') : tr('tp.aucunPlantage')) : pasSu(R, 'plantages')}/>
       </div>
+      <ErreursRecentes entetes={entetes} fetcher={fetcher}/>
 
       <h3 style={S.titre}>{tr('tp.g.usage')}</h3>
       {!d.usage ? <p style={S.muet} data-pilotage-usage="pas-su">— {pasSu(R, 'usage')}</p> : (
