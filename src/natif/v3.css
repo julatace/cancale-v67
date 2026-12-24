@@ -474,7 +474,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   :root body .n-onglets .n-onglet::after { content: '' !important; position: absolute !important; inset: -6px 0 0 !important; }
   :root body .n-onglets .n-onglet-icone { position: relative !important; display: grid !important; place-items: center !important; width: 56px !important; height: 23px !important; margin: 0 !important; padding: 0 !important; border-radius: 12px !important; background: none !important; color: inherit !important; box-shadow: none !important; transform: none !important; }
   :root body .n-onglets .n-onglet-icone svg { width: 23px !important; height: 23px !important; }
-  :root body .n-onglets .n-onglet-libelle { font: 500 10px/12px var(--n-police) !important; color: inherit !important; letter-spacing: 0 !important; white-space: nowrap !important; }
+  :root body .n-onglets .n-onglet-libelle { font: 500 11px/13px var(--n-police) !important; /* (24 déc.) 11 px */ color: inherit !important; letter-spacing: 0 !important; white-space: nowrap !important; }
   :root body .n-onglets .n-onglet[aria-current="page"] { color: var(--n-v3-encre) !important; }
   :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-icone { flex: none !important; box-sizing: border-box !important; height: 34px !important; min-height: 34px !important; margin: -6px 0 -2px !important; background: var(--n-v3-onglet-actif) !important; }
   :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-libelle, :root body .n-onglets .n-onglet[aria-current="page"] .n-onglet-icone { color: var(--n-v3-encre) !important; }

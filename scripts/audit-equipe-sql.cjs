@@ -40,6 +40,7 @@ const SOCLE = ['005-abonnements.sql', '006-acces-abonnement.sql', '007-droits-mi
 // 016. Sa restrictive de lecture fermait la lecture du membre (22 octobre).
 const M021 = path.join(RACINE, 'supabase/migrations/021-confidentialite-boutiques.sql');
 const M027 = path.join(RACINE, 'supabase/migrations/027-abonnement-apercu-et-parrainage.sql');
+const M058 = path.join(RACINE, 'supabase/migrations/058-jetons-ebay-serveur.sql');
 // Des identités INVENTÉES.
 const J = '11111111-1111-1111-1111-111111111111';   // le vendeur
 const V = '22222222-2222-2222-2222-222222222222';   // un autre vendeur
@@ -85,6 +86,8 @@ const MUTATIONS = {
   'verifier-regles': { outil: (s) => remplace(s, "    regles: `(e.j -> 'regles')::jsonb = case when ${AVEC_021} and ${AVEC_027} then ${lit(JSON.stringify(REGLES_021_027))}::jsonb when ${AVEC_021} then ${lit(JSON.stringify(REGLES_021))}::jsonb when ${AVEC_027} then ${lit(JSON.stringify(REGLES_027))}::jsonb else ${lit(JSON.stringify(REGLES))}::jsonb end`,\n", '', 'verifier-regles') },
   // 22 octobre : la 016 telle qu'elle était (sans retoucher la restrictive de la 021).
   'sans-lecture-021': { sql: (s) => remplace(s, "  if exists (select 1 from pg_catalog.pg_policies where schemaname = 'public' and tablename = 'app_data' and policyname = 'vrm_lecture_privee') then\n", "  if false then\n", 'sans-lecture-021') },
+  // 24 déc. : sans l'exception de la 058, la 016 refuse sur la base de production.
+  'garde-058-bloque': { sql: (s) => remplace(s, "     and coalesce(p.qual, '') <> '(NOT starts_with(id, ''ebay_tokens''::text))';", "     ;", 'garde-058-bloque') },
   'sans-garde-restrictive': { sql: (s) => remplace(s, "  if b is not null then\n    raise exception 'vrm_equipe_lecture_bloquee", "  if false then\n    raise exception 'vrm_equipe_lecture_bloquee", 'sans-garde-restrictive') },
   // 11 nov. : la 016 qui réécrit `abonnement_requis` même après la 027 (referme l'aperçu sans abonnement).
   'ecrase-027': { sql: (s) => remplace(s, "  if coalesce((select p.qual from pg_catalog.pg_policies p where p.schemaname = 'public' and p.tablename = 'app_data' and p.policyname = 'abonnement_requis'), '') <> 'true' then\n", '  if true then\n', 'ecrase-027') },
@@ -513,6 +516,33 @@ const lusDe = (u, owner, entete = owner) => lignes(en(u, `select id from public.
     avec027('021, 016 puis 027');
     const t = run(SQL);
     dit(t.ok && Q("select qual from pg_policies where tablename = 'app_data' and policyname = 'abonnement_requis'") === 'true', '021, 016 puis 027 : la 016 rejouée ne referme rien', t.err);
+  });
+  // ── (24 déc.) LA PRODUCTION D'AUJOURD'HUI : 021, 027 et la 058 (restrictive
+  // `vrm_jetons_ebay_serveur`, SELECT pour anon et authenticated). Relue sur la vraie
+  // base le 24 déc. : la garde du §11 ter la prenait pour un verrou et la 016 refusait
+  // TOUT (« vrm_equipe_lecture_bloquee »). Elle n'écarte que `ebay_tokens*`, aucun id de
+  // la liste blanche : la 016 doit passer, et le membre ne lit toujours pas les jetons.
+  await essaie('021, 027, 058 puis 016 (la production du 24 déc.)', () => {
+    fraiche('ordre058', 'socle');
+    Q(fs.readFileSync(M021, 'utf8'));
+    Q(fs.readFileSync(M027, 'utf8'));
+    Q(fs.readFileSync(M058, 'utf8'));
+    dit(Q("select qual from pg_policies where tablename = 'app_data' and policyname = 'vrm_jetons_ebay_serveur'") === "(NOT starts_with(id, 'ebay_tokens'::text))", '058 : le texte de sa restrictive est celui relu en production le 24 déc.');
+    const r = run(SQL);
+    dit(r.ok, '021, 027, 058 puis 016 : la 016 passe', r.err.slice(0, 200));
+    if (!r.ok) return;
+    poserDonnees();
+    parcoursMembre('021, 027, 058 puis 016');
+    avec027('021, 027, 058 puis 016');
+    dit(lignes(en(M, "select id from public.app_data where id like 'ebay_tokens%';", J)).length === 0, '021, 027, 058 puis 016 : le membre ne lit aucun jeton eBay');
+    const t = run(SQL);
+    dit(t.ok, '021, 027, 058 puis 016 : la 016 se rejoue', t.err.slice(0, 200));
+  });
+  await essaie('une restrictive sous le nom de la 058 mais un autre texte', () => {
+    fraiche('faux058', 'socle');
+    Q("create policy vrm_jetons_ebay_serveur on public.app_data as restrictive for select to authenticated, anon using (owner = (select auth.uid()));");
+    const r = run(SQL);
+    dit(!r.ok && /vrm_equipe_lecture_bloquee/.test(r.err), 'la 058 est reconnue à son TEXTE, pas à son nom : une autre règle sous ce nom fait refuser', r.ok ? 'installée quand même' : r.err.slice(0, 120));
   });
   await essaie('une autre restrictive inconnue', () => {
     fraiche('bloquee', 'socle');

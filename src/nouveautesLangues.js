@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'barre-libelles-11px': {
+    en: ['Easier-to-read bottom bar', 'Tab names are bigger.'],
+    es: ['Barra inferior más legible', 'Los nombres de las pestañas son más grandes.'],
+    it: ['Barra in basso più leggibile', 'I nomi delle schede sono più grandi.'],
+    de: ['Besser lesbare untere Leiste', 'Die Namen der Tabs sind größer.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],
