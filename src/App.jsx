@@ -530,6 +530,7 @@ import { poseEgale } from "./poseEgale.js";
 // nouvelle version, sinon « Mettre à jour VRM » (src/chargementSur.js ; banc ouverture, audit-ouverture).
 import { retoursAMontrer, lireRetoursVus } from './retourAction/aMontrer.js';   // (11 déc., ext. 5.599) le retour d'une action
 import { lazySur } from "./chargementSur.js";
+import { carteConnexionEbay } from './ebay/santeConnexion.js';   // (24 déc., vitesse) la règle de la carte eBay, pour sa porte (CarteConnexionEbay)
 const AideRectoDiff = lazySur(() => import('./impression/AideRecto.jsx'));
 // Montée seulement quand la carte est ouverte (elle relit l'état ouvert en montant : `ecouterAideRecto` rend l'état courant tout de suite).
 function AideRectoSiOuverte() { const [o, setO] = React.useState(false); React.useEffect(() => ecouterAideRecto((x) => setO(!!x)), []); return o ? <Suspense fallback={null}><AideRectoDiff /></Suspense> : null; }
@@ -1241,7 +1242,29 @@ async function photosFicheEbay(num) {
 // (30 nov., lot ebay-complet-lecture) LA CARTE « eBay ne se lit plus » (src/ebay/santeConnexion.js) : la réponse
 // `status` (chaque compte porte `lecture`, l'état de la dernière lecture des commandes rangé par le serveur), gardée
 // 5 min pour TOUS les écrans qui montrent la carte (Aujourd'hui, Ventes, Messages) — un seul appel.
-const CarteConnexionEbay = aLaDemandeDiscret(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.CarteConnexionEbay })));
+const CarteConnexionEbayLourde = aLaDemandeDiscret(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.CarteConnexionEbay })));
+// (24 déc., vitesse) LA PORTE de la carte : chez tout vendeur qui a un compte eBay, la carte (src/ebay/EspaceEbay.jsx) était montée sur
+// Aujourd'hui, Ventes et Messages et tirait TOUT l'espace eBay (≈ 31 Ko compressés) pour, presque toujours, ne rien montrer. La porte
+// fait la MÊME lecture (`lire`, réponse gardée 5 min et partagée : aucun appel de plus) et la MÊME règle (`carteConnexionEbay`,
+// src/ebay/santeConnexion.js) ; la carte n'est montée — et son morceau demandé — que si la règle dit qu'il y a une carte. Une fois
+// montée, elle reste montée (elle relit et se tait seule, comme avant).
+function CarteConnexionEbay(props) {
+  const { lire } = props;
+  const [montee, setMontee] = React.useState(false);
+  const charger = React.useCallback((force) => {
+    let vivant = true;
+    Promise.resolve(lire && lire(force)).then((j) => { if (vivant && carteConnexionEbay(j && j.ok === true && Array.isArray(j.comptes) ? j.comptes : null, Date.now())) setMontee(true); }, () => {});
+    return () => { vivant = false; };
+  }, [lire]);
+  React.useEffect(() => (montee ? undefined : charger(false)), [charger, montee]);
+  React.useEffect(() => {
+    if (montee) return undefined;
+    const f = () => charger(true);
+    window.addEventListener('vrm:ebay-maj', f); window.addEventListener('vrm:ebay-comptes', f);
+    return () => { window.removeEventListener('vrm:ebay-maj', f); window.removeEventListener('vrm:ebay-comptes', f); };
+  }, [charger, montee]);
+  return montee ? <CarteConnexionEbayLourde {...props}/> : null;
+}
 let _statutEbayCarte = null;
 function lireStatutEbayCarte(force) {
   if (force || !_statutEbayCarte || Date.now() - _statutEbayCarte.at > 5 * 60000) {
