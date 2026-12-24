@@ -8860,7 +8860,13 @@ function vrmVerifVisible(sel) {
   function restrictionsAccueilHtml() {
     lireSante(false);
     const cs = santeV && santeV.ok && Array.isArray(santeV.comptes) ? santeV.comptes : [];
-    const l = cs.filter((c) => c && c.sante && ['restreint', 'suspendu', 'bloque'].includes(c.sante.raison));
+    // 5.802 (24 déc., Julien : « pas obligé de mettre "julieta3535 — Vinted a bloqué ce compte" », puis : « ça peut être marqué
+    //    si on va dans les paramètres et qu'on regarde les comptes liés, mais pas forcément là ») <compte-bloque-discret-regle> :
+    //    un compte que Vinted a BLOQUÉ (définitif) n'est plus dit sur l'Accueil, ni en bandeau, ni dans les listes du quotidien
+    //    (le menu des comptes) ; il reste SEULEMENT une marque discrète « Bloqué par Vinted » sur sa ligne de « Mes comptes »
+    //    (Paramètres → comptes liés). Restreint ou suspendu (temporaire, levé seul) restent dits ici. Les gestes restent refusés
+    //    sur ce compte (garde-fou du fond, `restrictionCompteDit`, inchangé). </compte-bloque-discret-regle>
+    const l = cs.filter((c) => c && c.sante && ['restreint', 'suspendu'].includes(c.sante.raison));
     if (!l.length) return '';
     const jjmm = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
     return `<section class="sec6" data-accueil-restreint="${l.length}">${l.map((c) => { const v = c.sante;
@@ -9242,12 +9248,18 @@ function vrmVerifVisible(sel) {
   const LIEN_COMPTE7 = { vinted: (c) => `https://www.vinted.fr/member/${encodeURIComponent(c.id)}`, leboncoin: () => 'https://www.leboncoin.fr/compte/part/mes-annonces', vestiaire: () => 'https://www.vestiairecollective.com/', ebay: () => 'https://www.ebay.fr/mys/active' };
   function compteIci7(e) { const id = listes && listes.compte && listes.compte.id ? String(listes.compte.id) : ''; return { site: (e && e.plateforme) || (listes && listes.plateforme) || 'vinted', id }; }
   function estIci7(c, e) { const i = compteIci7(e); return c.site === i.site && (String(c.id) === i.id || String(c.id).replace(/^(lbc-account|vc):/, '') === i.id.replace(/^(lbc-account|vc):/, '')); }
+  // 5.802 (<compte-bloque-discret-regle>) les comptes Vinted BLOQUÉS par Vinted, tels que la santé lue les dit (pas lue ⇒ aucun).
+  function comptesBloques8() {
+    const cs = santeV && santeV.ok && Array.isArray(santeV.comptes) ? santeV.comptes : [];
+    return new Set(cs.filter((c) => c && c.sante && c.sante.raison === 'bloque' && c.uid != null).map((c) => String(c.uid)));
+  }
   function comptesMenuHtml(e, nomIci) {
     if (!comptesOuvert) return '';
     lireComptesPanneau();
     const i = compteIci7(e);
     let l = Array.isArray(comptesV) ? comptesV.slice() : [];
     if (i.id && !l.some((c) => estIci7(c, e))) l.unshift({ site: i.site, id: i.id, nom: nomIci || i.id });
+    { const bl = comptesBloques8(); if (bl.size) l = l.filter((c) => !(c.site === 'vinted' && bl.has(String(c.id)) && !estIci7(c, e))); }   // 5.802 : un compte bloqué sort du menu du quotidien
     const ligne = (c) => { const ici = estIci7(c, e), vu = compteVu && compteVu.site === c.site && String(compteVu.id) === String(c.id);
       return `<button type="button" role="option" class="cpt7-r" data-compte-voir="${esc(c.site + '|' + c.id)}" data-ici="${ici ? 'oui' : 'non'}" aria-selected="${vu || (!compteVu && ici) ? 'true' : 'false'}"><i aria-hidden="true">${esc((c.nom || '?').charAt(0).toUpperCase())}</i><span><b>${esc(c.nom || c.id)}</b><small>${esc(ici ? TU('cpt7_ici') : TU('cpt7_lecture'))}</small></span></button>`; };
     const groupes = ['vinted', 'vestiaire', 'leboncoin'].map((site) => { const g = l.filter((c) => c.site === site); return g.length ? `<div class="cpt7-g" data-cpt7-site="${site}"><b class="cpt7-gt">${esc(NOM_SITE[site])}</b>${g.map(ligne).join('')}</div>` : ''; }).join('');
@@ -9672,11 +9684,12 @@ function vrmVerifVisible(sel) {
     const ici = listes && listes.compte && listes.compte.id ? String(listes.compte.id) : '';
     const vinted = of8Cpt.filter((c) => c && c.site === 'vinted').sort((a, b) => (String(b.id) === ici) - (String(a.id) === ici));
     const autres = of8Cpt.filter((c) => c && (c.site === 'vestiaire' || c.site === 'leboncoin'));
+    lireSante(false); const bloques8 = comptesBloques8();   // 5.802 (<compte-bloque-discret-regle>)
     const ligneV = (c) => {
       const estIci = String(c.id) === ici, e8 = etatCompte8(o, c.id);
       const outils = estIci && !LISTES ? `<span class="outils"><button type="button" class="vu-lien" data-of8-cadence>${esc(TU('cp8_cadence'))}</button><button type="button" class="vu-lien" data-of8-delier aria-expanded="${of8Delier}">${esc(TU('cp8_delier'))}</button></span>` : '';
       const conf = estIci && of8Delier ? `<div class="of8-plc" role="alertdialog" aria-label="${esc(TU('cp8_delier_titre', { compte: c.nom || c.id }))}" data-of8-delier-confirme><p><b>${esc(TU('cp8_delier_titre', { compte: c.nom || c.id }))}</b></p><p>${esc(TU('cp8_delier_desc'))}</p><div class="outils"><button type="button" class="vu-btn" data-of8-delier-non>${esc(TU('pl_conf_non'))}</button><button type="button" class="vu-btn vu-plein" data-of8-delier-oui="${esc(c.id)}"${of8EnVol ? ' disabled' : ''}>${esc(TU('cp8_delier_ok'))}</button></div></div>` : '';
-      return `<li class="of8-plr" data-of8-compte="${esc(c.id)}" data-of8-compte-etat="${e8.k}" data-ici="${estIci ? 'oui' : 'non'}"><span class="of8-pln"><b>${esc(c.nom || c.id)}${estIci ? ' · ' + esc(TU('cp8_ici')) : ''}</b><small>${esc(e8.t)}</small></span>${outils}</li>${conf}`;
+      return `<li class="of8-plr" data-of8-compte="${esc(c.id)}" data-of8-compte-etat="${e8.k}" data-ici="${estIci ? 'oui' : 'non'}"><span class="of8-pln"><b>${esc(c.nom || c.id)}${estIci ? ' · ' + esc(TU('cp8_ici')) : ''}</b><small>${esc(e8.t)}${bloques8.has(String(c.id)) ? ` · <span data-of8-bloque>${esc(TU('cp8_bloque'))}</span>` : ''}</small></span>${outils}</li>${conf}`;
     };
     const ligneA = (c) => `<li class="of8-plr" data-of8-compte-site="${esc(c.site)}"><span class="of8-pln"><b>${esc(c.nom || c.id)}</b><small>${esc(NOM_SITE[c.site] || '')}</small></span></li>`;
     const listeV = vinted.length ? `<ul class="of8-pll" data-of8-vinted="${vinted.length}">${vinted.map(ligneV).join('')}</ul>` : `<p class="of8-dit" data-of8-vinted="0">${esc(TU('cp8_aucun'))}</p>`;

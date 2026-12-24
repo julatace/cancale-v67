@@ -635,6 +635,8 @@
     sa_e_passu: { fr: "—", en: "—", es: "—", it: "—", de: "—" },
     sa_r_bon: { fr: "Rien à signaler.", en: "Nothing to report.", es: "Nada que señalar.", it: "Niente da segnalare.", de: "Nichts zu melden." },
     sa_r_passu: { fr: "Le compteur d’actions n’a pas pu être lu.", en: "The action counter couldn’t be read.", es: "No se pudo leer el contador de acciones.", it: "Il contatore delle azioni non è stato letto.", de: "Der Aktionszähler konnte nicht gelesen werden." },
+    // 5.802 (<compte-bloque-discret-regle>) la marque discrète d'un compte bloqué, seulement sur sa ligne de « Mes comptes ».
+    cp8_bloque: { fr: "Bloqué par Vinted", en: "Blocked by Vinted", es: "Bloqueada por Vinted", it: "Bloccato da Vinted", de: "Von Vinted gesperrt" },
     sa_r_bloque: { fr: "Vinted a bloqué ce compte.", en: "Vinted blocked this account.", es: "Vinted bloqueó esta cuenta.", it: "Vinted ha bloccato questo account.", de: "Vinted hat dieses Konto gesperrt." },
     sa_r_restreint: { fr: "Vinted a restreint ce compte jusqu’au {d}.", en: "Vinted restricted this account until {d}.", es: "Vinted restringió esta cuenta hasta el {d}.", it: "Vinted ha limitato questo account fino al {d}.", de: "Vinted hat dieses Konto bis {d} eingeschränkt." },
     sa_r_restreint_sans: { fr: "Vinted a restreint ce compte.", en: "Vinted restricted this account.", es: "Vinted restringió esta cuenta.", it: "Vinted ha limitato questo account.", de: "Vinted hat dieses Konto eingeschränkt." },
