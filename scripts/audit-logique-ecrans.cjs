@@ -111,7 +111,9 @@ const PAGE_TEST = `<!doctype html><meta charset=utf-8><div class="vrm-main">
   const dossier = path.join(RACINE, 'src/i18n/langues/fr');
   const trous = [];
   // Exceptions TRANCHÉES (une ligne d'un lot qu'on numérote parce qu'il n'a pas de nom) : à revoir avec Julien (docs/audits/2026-12-19-revue-logique.md).
-  const PERMIS = new Set(['lotachat.article', 'atv.article', 'presentation.compte']);
+  // (24 déc., train app 7) + les colis d'UNE commande eBay en plusieurs colis (ecomp.colis.n) et les groupes de photos d'un lot en vrac
+  // pas encore reconnus (se.vrac.articleN) : des lignes d'un lot, sans nom à elles.
+  const PERMIS = new Set(['lotachat.article', 'atv.article', 'presentation.compte', 'ecomp.colis.n', 'se.vrac.articleN']);
   const RE_TROU = MUT === 'placeholder' ? /^$a/g
     : /"([\w.-]+)":\s*"((?:Paire|Relais|Point relais|Transporteur|Article|Colis|Compte|Annonce|Vente|Acheteur|Item|Pair|Parcel) \{(?:n|i|k|rang|index|num|idx)\})"/g;
   const trousDe = (t) => [...t.matchAll(RE_TROU)].filter((m) => !PERMIS.has(m[1])).map((m) => m[1] + ' = « ' + m[2] + ' »');
