@@ -684,6 +684,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il tuo primo risultato, prima dell’offerta', 'Prima i tuoi numeri Vinted, poi l’offerta.'],
     de: ['Dein erstes Ergebnis, vor dem Angebot', 'Erst deine Vinted-Zahlen, dann das Angebot.'],
   },
+  'notifs-menu': {
+    en: ['Your unread notifications, on the Menu', 'The number on the grid, the centre at the top of the Menu.'],
+    es: ['Tus notificaciones sin leer, en el Menú', 'El número en la cuadrícula, el centro arriba del Menú.'],
+    it: ['Le notifiche non lette, nel Menu', 'Il numero sulla griglia, il centro in cima al Menu.'],
+    de: ['Deine ungelesenen Mitteilungen im Menü', 'Die Zahl auf dem Raster, die Zentrale oben im Menü.'],
+  },
   'notifs-vinted': {
     en: ['Vinted notifications, on VRM', 'Favourites, followers, reviews: type by type, to turn on.'],
     es: ['Las notificaciones de Vinted, en VRM', 'Favoritos, seguidores, valoraciones: tipo por tipo, para activar.'],

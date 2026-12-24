@@ -114,6 +114,8 @@ const MODES = {
   // (21 déc., premier lancement, train ext 11) libérer la place d'UN de SES comptes Vinted : le propriétaire est celui de la session,
   // aucune donnée rendue (le rang libéré), migration 065 absente ⇒ 503 « pas su », rien changé.
   'liberer-place': ['libre', null, 'libérer la place d’un de ses comptes Vinted (sa session, aucune donnée rendue)'],
+  // (22 déc., erreurs-rgpd) le journal des erreurs : POST = SA session range SES erreurs (re-nettoyées, bornées) ; GET = le propriétaire seul.
+  erreurs: ['libre', null, 'journal des erreurs : ses erreurs nettoyées (sa session) ; la liste, propriétaire seulement'],
   mesures: ['libre', null, 'mesures anonymes'], usage: ['libre', null, 'mesures'], visite: ['libre', null, 'mesures'], alertes: ['libre', null, 'propriétaire seulement'],
 };
 
