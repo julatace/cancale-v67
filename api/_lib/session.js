@@ -20,10 +20,21 @@ export const URL_SUPABASE_SESSION = SUPABASE_URL;
 export const entetesVendeur = (req) => ({ apikey: ANON, Authorization: `Bearer ${jetonDe(req)}` });
 export const jetonDe = (req) => String((req.headers && (req.headers.authorization || req.headers.Authorization)) || '').replace(/^Bearer\s+/i, '').trim();
 
+// (24 déc., prop. 43 « charge ») UNE vérification par REQUÊTE : la porte du débit par vendeur (debit-vendeur.js,
+// `porteDebitCompte`) demande qui appelle AVANT la route, qui le redemande ensuite — la réponse de Supabase est gardée
+// sur l'objet de CETTE requête, pour CE jeton (jamais d'une requête à l'autre : une session révoquée l'est à la suivante).
+const MEMO_SESSION = Symbol.for('vrm.utilisateurDe');
 export async function utilisateurDe(req) {
   const jeton = jetonDe(req);
   // Un JWT a trois morceaux ; tout le reste est refusé sans appel réseau.
   if (!jeton || jeton.split('.').length !== 3 || jeton.length > 4096) return null;
+  const memo = req && typeof req === 'object' ? req[MEMO_SESSION] : null;
+  if (memo && memo.jeton === jeton) return memo.p;
+  const p = verifierJeton(jeton);
+  try { if (req && typeof req === 'object') Object.defineProperty(req, MEMO_SESSION, { value: { jeton, p }, configurable: true, enumerable: false, writable: true }); } catch (_) {}
+  return p;
+}
+async function verifierJeton(jeton) {
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/auth/v1/user`, { signal:AbortSignal.timeout(10000), headers: { apikey: ANON, Authorization: `Bearer ${jeton}` } });
     // Trois états : un refus (4xx) vaut `null` ; le service de connexion qui ne

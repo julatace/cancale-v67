@@ -39,7 +39,47 @@ export const DEBITS = {
   photo: { parMinute: 120, parHeure: 1500 },
   // (22 déc., ia-en-ligne) les questions au modèle de l'IA en ligne (payante pour Julien) : un frein de plus que le débit tenu en base.
   'ia-en-ligne': { parMinute: 20, parHeure: 400 },
+  // ── (24 déc., prop. 43 « charge », lancement — accord de Julien : « balance les 50 ») LES ROUTES COÛTEUSES QUI N'AVAIENT
+  // AUCUN FREIN PAR VENDEUR. Plafonds LARGES : un usage réel (plusieurs Chrome, l'app, le téléphone, comptes illimités) reste
+  // loin dessous ; seule une boucle (onglet dupliqué qui s'emballe, script, extension dans dix profils) les touche.
+  // `porteDebitCompte` (plus bas) les pose sur `/api/compte` ; `api/vinted-proxy.js` et `api/ebay.js` les prennent eux-mêmes.
+  //   · le relais vers Vinted (interroge Vinted depuis l'adresse de Vercel : une boucle la ferait bannir POUR TOUS) — l'app
+  //     le freine déjà à 24 / 30 min et par compte (src/freinRelaisVinted.js) ;
+  'vinted-proxy': { parMinute: 30, parHeure: 600 },
+  //   · eBay côté app/extension (chaque requête lit l'accès et l'offre en base ; les appels À eBay ont déjà leur plafond par
+  //     vendeur, api/_lib/ebay-appels.js) ;
+  ebay: { parMinute: 120, parHeure: 3000 },
+  //   · la porte des gestes de l'extension (un appel par geste, et « vérifier » toutes les 1 à 4 min par Chrome) ;
+  'compte-permis': { parMinute: 90, parHeure: 2400 },
+  //   · les lectures et réglages à session de `/api/compte` (abonnement, factures, journal, favoris…), compté PAR MODE ;
+  compte: { parMinute: 60, parHeure: 1500 },
+  //   · la lecture groupée du démarrage (une par ouverture de l'app) ;
+  'compte-demarrage': { parMinute: 30, parHeure: 400 },
+  //   · l'export de TOUTES ses données (la lecture la plus lourde du serveur) ;
+  'mes-donnees': { parMinute: 3, parHeure: 12 },
+  //   · ce qui appelle Stripe (paiement, portail, changement d'offre, résiliation, pause) : un seul compteur pour tous ces modes.
+  'compte-stripe': { parMinute: 6, parHeure: 40 },
 };
+// `/api/compte?mode=…` ⇒ son frein. Un mode absent n'a pas de frein ici (public à jeton : `prendreDebitPublic` ; webhook Stripe :
+// JAMAIS freiné — un webhook refusé serait rejoué ou perdu ; déjà freiné dans sa route : `vinted-pris`, `photo`, `entreprise`,
+// `lignes-geste`, `lecture-ponctuelle`, `automatismes`, `commandes`).
+// `verifie: false` : la route ne demande pas qui appelle (lecture au nom du jeton, RLS) — on compte par EMPREINTE DU JETON,
+// sans appel de plus au service de connexion (un jeton inventé n'ouvre rien : la base le refuse).
+export const DEBITS_COMPTE = Object.freeze({
+  permis: { regle: 'compte-permis', sansOk: true },
+  abonnement: { regle: 'compte' }, favoris: { regle: 'compte' }, 'commandes-lire': { regle: 'compte' },
+  journal: { regle: 'compte' }, factures: { regle: 'compte' }, appareils: { regle: 'compte' }, parcours: { regle: 'compte' },
+  operations: { regle: 'compte' }, communaute: { regle: 'compte' }, equipe: { regle: 'compte' }, parrainage: { regle: 'compte' },
+  'facture-pro': { regle: 'compte' }, superpdp: { regle: 'compte' },
+  demarrage: { regle: 'compte-demarrage', verifie: false },
+  'mes-donnees': { regle: 'mes-donnees' },
+  checkout: { regle: 'compte-stripe', groupe: 'stripe' }, portail: { regle: 'compte-stripe', groupe: 'stripe' },
+  'changer-plan': { regle: 'compte-stripe', groupe: 'stripe' }, resilier: { regle: 'compte-stripe', groupe: 'stripe' },
+  reprendre: { regle: 'compte-stripe', groupe: 'stripe' }, pause: { regle: 'compte-stripe', groupe: 'stripe' },
+  'reprendre-pause': { regle: 'compte-stripe', groupe: 'stripe' },
+});
+const MODES_JAMAIS_FREINES = Object.freeze(['webhook']);   // tenu par scripts/audit-debit-routes.cjs
+
 const MAX_CLES = 5000;   // mémoire bornée : au-delà, les plus anciennes clés partent
 const fenetres = new Map();
 
@@ -59,11 +99,15 @@ export function prendreDebit(route, owner, { maintenant = Date.now(), regles = D
   return { ok: true };
 }
 
-export function refuserTropVite(res, d) {
-  const s = d.reessayerS;
+// (24 déc., prop. 43) La phrase dit QUOI FAIRE et DANS COMBIEN DE TEMPS ; `error`/`reason` pour les écrans eBay qui lisent ces
+// noms. `sansOk` : la porte des gestes de l'extension — une extension déjà installée lit `ok:false` comme « pas dans ton offre »
+// et arrêterait ses moteurs ; sans `ok`, elle prend la réponse pour un serveur muet (son repli : la dernière réponse payante).
+export function refuserTropVite(res, d, { sansOk = false } = {}) {
+  const s = Math.max(1, Math.ceil(Number(d && d.reessayerS) || 60));
   try { res.setHeader('Retry-After', String(s)); } catch (_) {}
   const quand = s < 90 ? `${s} s` : `${Math.ceil(s / 60)} min`;
-  const corps = { ok: false, erreur: 'trop-vite', reessayerDans: s, message: `Trop de demandes d'un coup. Réessaie dans ${quand}.` };
+  const message = `Trop de demandes de ton compte d'un coup : rien n'est perdu. Réessaie dans ${quand}. Si ça revient, ferme les pages VRM ouvertes en double.`;
+  const corps = { ...(sansOk ? {} : { ok: false }), erreur: 'trop-vite', reason: 'trop-vite', reessayerDans: s, message, error: message };
   if (typeof res.status === 'function') return res.status(429).json(corps);
   res.statusCode = 429;
   try { res.setHeader('Content-Type', 'application/json; charset=utf-8'); } catch (_) {}
@@ -111,6 +155,28 @@ export function prendreDebitPublic(route, req, jeton, { maintenant = Date.now() 
   }
   for (const [r, cle] of essais) prendreDebit(r, cle, { maintenant, regles });
   return { ok: true };
+}
+
+// ── (24 déc., prop. 43) LA PORTE DE `/api/compte` ────────────────────────────────────────────────────────────────────────
+// Rend true si la requête a été REFUSÉE (429 déjà répondu), false sinon. Jamais un refus sur une supposition : pas de jeton,
+// jeton illisible, service de connexion muet ⇒ on laisse passer (la route répond elle-même 401 / 503) et rien n'est compté.
+// `utilisateurDe` garde sa réponse sur la requête (session.js) : la route qui suit ne refait PAS l'appel de vérification.
+export async function porteDebitCompte(req, res, mode, { utilisateurDe, jetonDe, maintenant = Date.now() } = {}) {
+  const r = DEBITS_COMPTE[String(mode || '')];
+  if (!r || MODES_JAMAIS_FREINES.includes(String(mode))) return false;
+  const jeton = typeof jetonDe === 'function' ? jetonDe(req) : '';
+  if (!jeton || jeton.split('.').length !== 3 || jeton.length > 4096) return false;
+  let qui = '';
+  if (r.verifie === false) qui = 'jeton:' + empreinteJeton(jeton);
+  else {
+    let u = null; try { u = typeof utilisateurDe === 'function' ? await utilisateurDe(req) : null; } catch (_) { u = null; }
+    if (!u || !u.id) return false;
+    qui = String(u.id);
+  }
+  const d = prendreDebit(r.regle, `${qui}|${r.groupe || mode}`, { maintenant });
+  if (d.ok) return false;
+  refuserTropVite(res, d, { sansOk: !!r.sansOk });
+  return true;
 }
 
 // Pour les bancs seulement.
