@@ -170,21 +170,11 @@ const montrer6 = async (pg, sel) => pg.evaluate((s) => { const e = document.getE
         const h1 = await q6(t.pg, '[data-atelier-at]');
         const l1 = await q6(t.pg, '[data-atelier-lancer]');
         dit(h1 && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(h1.t) && l1 && /Programmer|Schedule/.test(l1.t), `${T} : « Programmer à… » : le champ date et heure (pré-rempli, modifiable), le bouton « Programmer »`, JSON.stringify([h1, l1]));
-        // (23 déc., 5.777 `heuresvente`, idée 2 de « Les 8 ») Les meilleures heures de CE compte, proposées sous « Programmer à … »,
-        // jamais imposées : « Choisir » remplit l'heure (le prochain dimanche 18 h À PARIS), rien ne part, aucune confirmation ouverte.
+        // (24 déc., train ext 18 — décision de Julien du 23 déc.) Plus de « meilleure heure » sous « Programmer » : aucune ligne
+        // proposée, aucun bouton « Choisir », aucune demande au fond — le champ « Date et heure » est SON choix, seul.
         await t.pg.waitForTimeout(150);
-        await t.pg.evaluate(() => { const e = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-mh6]'); const d = e && e.closest('details'); if (d) d.open = true; });   // la ligne vit à côté du champ date et heure, dans les réglages de l'atelier
-        await t.pg.waitForTimeout(120);
-        const mh = await q6(t.pg, '[data-mh6]');
-        dit(mh && mh.d.mh6 === 'ok' && mh.d.mh6Jour === '6' && mh.d.mh6Debut === '18' && /dimanche|Sunday/.test(mh.t) && /46/.test(mh.t) && /Paris/.test(mh.t), `${T} : « Tes ventes partent surtout le dimanche, 18 h–21 h (heure de Paris) », sur 46 ventes`, JSON.stringify(mh));
-        const attendu = (await import('file://' + path.join(RACINE, 'src/meilleureHeure/meilleureHeure.js'))).prochainMomentParis(6, 18, Date.now());
-        const avantMh = (await env('atelierProgrammer')).length;
-        await clic(t.pg, '[data-atelier-mh-choisir]');
-        const h2 = await q6(t.pg, '[data-atelier-at]');
-        const valMh = await t.pg.evaluate((ms) => { const d = new Date(ms); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }, attendu);
-        dit(h2 && h2.t === valMh && (await env('atelierProgrammer')).length === avantMh && !(await q6(t.pg, '[data-atelier-prog-confirme]')), `${T} : « Choisir » remplit SON heure (dimanche 18 h à Paris = ${valMh} ici), rien ne part, aucune confirmation`, JSON.stringify([h2 && h2.t, valMh]));
-        await montrer6(t.pg, '[data-mh6]');
-        await cap(t.pg, N('meilleures-heures'));
+        const mhReste = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return !!(r.querySelector('[data-mh6]') || r.querySelector('[data-atelier-mh-choisir]')); });
+        dit(!mhReste && (await env('heuresVente')).length === 0, `${T} : « Programmer » ne propose aucune « meilleure heure » (ni ligne, ni « Choisir », ni demande au fond)`, JSON.stringify({ mhReste }));
         // SON heure : ce soir 20:00 (ou demain si 20:00 est passé).
         const val = await t.pg.evaluate((ms) => { const d = new Date(ms); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }, soir);
         await t.pg.evaluate((v) => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-at]'); c.value = v; c.dispatchEvent(new Event('input')); c.dispatchEvent(new Event('change')); }, val);

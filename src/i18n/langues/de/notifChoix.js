@@ -56,6 +56,8 @@ export default {
   "notifChoix.ex.envois.c": "Es wartet auf deinen Käufer · Tabac du Centre",
   "notifChoix.ex.pannes.t": "Vinted verlangt eine Prüfung",
   "notifChoix.ex.pannes.c": "mon_compte: erledige sie auf vinted.fr, dann tippe in VRM auf Fortsetzen. …",
+  "notifChoix.ex.automatismes.t": "Angebot über 35 € angenommen",
+  "notifChoix.ex.automatismes.c": "Jeansjacke Gr. M",
   "notifChoix.ex.parrainage.t": "Dein Geworbener hat bezahlt",
   "notifChoix.ex.parrainage.c": "+4,00 € in deinem Topf (verfügbar am 5. Jan.).",
 };

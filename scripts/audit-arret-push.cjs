@@ -66,6 +66,12 @@ if (process.argv.includes('--mutations')) {
   process.exit(rouges === n ? 0 : 1);
 }
 
+// (23 déc.) L'HORLOGE DU BANC : la route prend `maintenant = Date.now()` et ne SONNE pas la nuit (Paris) — le banc était vert
+// le jour, rouge après 22 h (S1, S4, S5). Le temps du banc part de midi (Paris, `_horloge-notif.cjs`) et avance au rythme
+// réel ; la règle de nuit reste jugée à part, sur une heure posée (S11 ; mutation « nuit »).
+// Le vrai `background.js` (X) tourne dans SA machine virtuelle, à l'heure réelle : ses essais gardent l'heure réelle (`REEL`).
+const REEL = Date.now.bind(Date);
+{ const MIDI0 = Date.parse(process.env.VRM_NOTIF_HORLOGE); const d0 = REEL(); if (Number.isFinite(MIDI0)) Date.now = () => MIDI0 + (REEL() - d0); }
 let ok = 0, ko = 0;
 const dit = (c, l, d = '') => { if (c) { ok++; console.log('✅ ' + l); } else { ko++; console.log('❌ ' + l + (d ? ' — ' + String(d).slice(0, 400) : '')); } };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, 'a levé : ' + String((e && e.stack) || e).split('\n').slice(0, 3).join(' ')); } };
@@ -212,7 +218,7 @@ const { fauxInbound, A } = require(path.join(__dirname, '_faux-inbound.cjs'));
       return { f, appels };
     };
     let reponse = () => ({ ok: true, envoye: true });
-    const t = Date.now();
+    const t = REEL();
     let m = monter({ vrmPauseVinted: { jusqua: t + 2 * H, niveau: 4, statut: 403, depuis: t - 60000 } });
     await m.f.ctx.arretsPushTick(t);
     await m.f.ctx.arretsPushTick(t + 20 * 60000);

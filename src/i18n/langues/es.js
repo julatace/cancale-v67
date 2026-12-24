@@ -384,6 +384,7 @@ import ecran_conseils from './es/conseils.js';   // (23 déc., ext-conseils) mei
 import ecran_gestes_23dec from './es/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
 import ecran_retraits22 from './es/retraits22.js';
 import ecran_ia_cinq from './es/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
+import ecran_arret_visible from './es/arretVisible.js';   // (23 déc., ext. 5.794) « Tout arrêter » se voit partout
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3119,4 +3120,5 @@ export default {
   ...ecran_conseils,
   ...ecran_concurrents,
   ...ecran_gestes_23dec,
+  ...ecran_arret_visible,
 };

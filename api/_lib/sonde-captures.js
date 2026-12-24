@@ -55,17 +55,22 @@ export const NOMS = Object.freeze({
   boite: 'les messages', argent: 'le porte-monnaie', favoris: 'les favoris',
 });
 // Les adresses que la capture d'un type demande (forme normalisée de `seen_urls`).
+// ⚠️ 23 déc. (arrêt fantôme) : `GET /api/v2/my_orders` est RETIRÉE — morte depuis le 23 nov., ventes et achats passent par
+// `/escrow-orders/api/v2/current-user/escrow-orders` : ses 404 annonçaient « une adresse de Vinted a changé » à tort.
+// La nouvelle boîte (`api.vinted.fr/messaging/main/inbox`, mesurée le 23 déc.) sert les messages.
+export const ADRESSES_RETIREES = Object.freeze(['GET /api/v2/my_orders']);
 export const ADRESSES_TYPES = Object.freeze({
-  'GET /api/v2/my_orders': ['ventes', 'achats'],
   'GET /api/v2/wardrobe/{id}/items': ['annonces'],
   'GET /api/v2/users/current': ['profil'],
   'GET /api/v2/inbox': ['boite'],
+  'GET /messaging/main/inbox': ['boite'],
   'GET /api/v2/wallet/invoices/current': ['argent'],
   'GET /inbox-notifications/v1/notifications': ['favoris'],
 });
 // Les compteurs de lecture publiés par navigateur (extension 5.485.0 et plus).
 export const DIAG_TYPES = Object.freeze({ lecture_commandes_absentes_sold: 'ventes', lecture_commandes_absentes_purchased: 'achats' });
-export const DIAG_ADRESSE = Object.freeze({ lecture_commandes_absentes_sold: 'GET /api/v2/my_orders', lecture_commandes_absentes_purchased: 'GET /api/v2/my_orders' });
+// 23 déc. : ces compteurs ne désignent plus AUCUNE adresse (ils pointaient `my_orders`, retirée) — comptés dans `diag` seulement.
+export const DIAG_ADRESSE = Object.freeze({});
 
 export const MUET_MS = 24 * 3600e3;
 export const ACTIF_MS = 24 * 3600e3;
@@ -90,7 +95,7 @@ export function typeDeLigne(id) {
 }
 const cleCompte = (owner, uid) => `${String(owner || '')}:${uid}`;
 // Une adresse jugeable : pas un objet demandé par son numéro.
-export const adresseJugeable = (cle) => /^[A-Z]+ \//.test(String(cle || '')) && !/\{id\}\/?$/.test(String(cle || ''));
+export const adresseJugeable = (cle) => /^[A-Z]+ \//.test(String(cle || '')) && !/\{id\}\/?$/.test(String(cle || '')) && !ADRESSES_RETIREES.includes(String(cle));
 const estErreur = (st) => st === 404 || st === 410;
 const estSucces = (st) => st >= 200 && st < 300;
 
@@ -99,7 +104,29 @@ const estSucces = (st) => st >= 200 && st < 300;
 //   reponses : [{ id, owner, rep }] des `harvest_*_seen_urls` · null (pas su)
 //   diags    : [{ id, owner, diag }] des `ext_appareil_*` · null (pas su)
 // Rend null si une lecture manque (« pas su » : rien n'est jugé).
-export function jugerCaptures({ lignes, reponses, diags, maintenant = Date.now() } = {}) {
+// ── 23 déc. (ext. 5.794 `arretvisible`) : « TOUT ARRÊTER » NOMMÉ COMME CAUSE ─────────────────────────────────────
+// Mesuré chez Julien : favoris plus relus depuis le 21 déc. — un « Tout arrêter » posé par un ancien navigateur (muet) ; la
+// sonde ne le disait pas. `arrets` (optionnel) : les lignes `actions_compte_*` du PROPRIÉTAIRE (`{ id, ta, ap, v, pub }`) et
+// son réglage `vinted_discretion.tout` (`{ tout }`). La règle est celle de l'extension et de l'app : la plus récente gagne.
+// Rend null (rien de posé, ou pas lu) · { at, ou: 'app'|'extension', ap, v, pub }.
+export const ARRET_MUET_MS = 12 * 3600e3;
+const NAVS_AP = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion', brave: 'Brave', arc: 'Arc', safari: 'Safari' };
+const SYS_AP = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
+export function arretToutActif(arrets) {
+  if (!arrets || typeof arrets !== 'object') return null;
+  const c = [];
+  for (const r of Array.isArray(arrets.lignes) ? arrets.lignes : []) {
+    const ta = objet(r && r.ta); const at = Number(ta.at);
+    if (!(at > 0)) continue;
+    const ap = objet(ta.ap && typeof ta.ap === 'object' ? ta.ap : r.ap);
+    c.push({ on: ta.on === true, at, ou: 'extension', ap: NAVS_AP[ap.nav] || SYS_AP[ap.sys] || SYS_AP[ap.systeme] ? { nav: NAVS_AP[ap.nav] ? ap.nav : '', sys: SYS_AP[ap.sys] ? ap.sys : SYS_AP[ap.systeme] ? ap.systeme : '' } : null, v: typeof r.v === 'string' ? r.v.slice(0, 16) : '', pub: ms(r.pub) || 0 });
+  }
+  const t = objet(arrets.tout); if (Number(t.at) > 0) c.push({ on: t.on === true, at: Number(t.at), ou: 'app' });
+  if (!c.length) return null;
+  const d = c.sort((a, b) => b.at - a.at)[0];
+  return d.on ? { at: d.at, ou: d.ou, ...(d.ap ? { ap: d.ap } : {}), ...(d.v ? { v: d.v } : {}), ...(d.pub ? { pub: iso(d.pub) } : {}) } : null;
+}
+export function jugerCaptures({ lignes, reponses, diags, arrets = null, maintenant = Date.now() } = {}) {
   if (!Array.isArray(lignes) || !Array.isArray(reponses) || !Array.isArray(diags)) return null;
   // 1. Les comptes et leurs types.
   const comptes = new Map();   // cle → { [type]: ms }
@@ -143,6 +170,7 @@ export function jugerCaptures({ lignes, reponses, diags, maintenant = Date.now()
       if (!(Number(n[k]) > 0)) continue;
       (diagTypes[type] = diagTypes[type] || new Set()).add(String(r.id));
       const cle = DIAG_ADRESSE[k];
+      if (!cle) continue;   // 23 déc. : aucune adresse désignée (my_orders retirée)
       const a = parAdresse.get(cle) || { erreurs: new Set(), succes: new Set(), st: null, dernier: 0, navs: new Set() };
       a.navs.add(String(r.id)); if (!a.st) a.st = 404;
       parAdresse.set(cle, a);
@@ -175,7 +203,11 @@ export function jugerCaptures({ lignes, reponses, diags, maintenant = Date.now()
     return !(d > ms(a.premier || a.dernier));
   });
   for (const a of adresses.slice(0, ADRESSES_MAX)) if (manque(a)) problemes.push({ cle: `adresse:${a.cle}`, sorte: 'adresse', adresse: a.cle, st: a.st, comptes: a.comptes, navigateurs: a.navigateurs, types: a.types });
-  return { at: iso(maintenant), actifs: actifs.length, types, adresses: adresses.slice(0, ADRESSES_MAX), problemes, changements, diag: Object.fromEntries(Object.entries(diagTypes).map(([k, s]) => [k, s.size])) };
+  // 23 déc. : un « Tout arrêter » actif du propriétaire est porté par chaque problème (il est peut-être la cause : une extension
+  //    d'avant la 5.794 ne relisait plus les favoris pendant un arrêt) — dit en tête du message, avec « Reprendre ».
+  const arret = arretToutActif(arrets);
+  if (arret) for (const p of problemes) p.arret = arret;
+  return { at: iso(maintenant), actifs: actifs.length, types, adresses: adresses.slice(0, ADRESSES_MAX), problemes, changements, diag: Object.fromEntries(Object.entries(diagTypes).map(([k, s]) => [k, s.size])), ...(arret ? { arret } : {}) };
 }
 // (19 déc., ext. 5.718 `routesadaptatives`) « CHANGEMENTS DE VINTED » : ce que chaque navigateur a vu changer (`derives` de sa
 // fiche : notion, ancienne adresse, nouvelle, code, repris ou non — des chemins faits de mots, aucune valeur), regroupé par
@@ -248,9 +280,21 @@ export function texteProblemes(problemes) {
     phrases.push(`${majuscule(liste(noms))} risque${noms.length > 1 || /^les /.test(noms[0] || '') ? 'nt' : ''} de ne plus être ${accordLu(typesSeuls.map((type) => ({ type })))}.`);
     types = types.concat(typesSeuls);
   }
-  const corps = phrases.concat(gestesDe(types.length ? types : [''])).join(' ');
+  // 23 déc. : « Tout arrêter » posé ⇒ dit EN TÊTE (la cause probable, et LE geste) — « Tu as touché Tout arrêter le … sur … ».
+  const ar = (l.find((p) => p && p.arret) || {}).arret;
+  if (ar) phrases.unshift(phraseArretSonde(ar));
+  const corps = phrases.concat(ar ? [] : gestesDe(types.length ? types : [''])).join(' ');   // l'arrêt porte LE geste (« Reprendre »)
   const titre = tps.length ? 'Lectures de Vinted en panne' : 'Une adresse de Vinted a changé';
   return { title: titre, body: corps.slice(0, 240), pourquoi: adr.length ? `Vinted a changé une adresse (${adr.map(preuve).join(' ; ')}).` : 'Aucune donnée de ce type n’est arrivée depuis 24 h sur les comptes actifs.' };
+}
+// « Tu as touché « Tout arrêter » le 21 déc. à 22:45 sur Chrome · Mac : touche « Reprendre » dans VRM. »
+export function phraseArretSonde(a) {
+  if (!a || !(Number(a.at) > 0)) return '';
+  const fmt = (o) => { try { return new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: 'Europe/Paris' }).format(new Date(Number(a.at))); } catch (_) { return ''; } };
+  const quand = `${fmt({ day: 'numeric', month: 'short' }) || jourCourt(Number(a.at))}${fmt({ hour: '2-digit', minute: '2-digit' }) ? ' à ' + fmt({ hour: '2-digit', minute: '2-digit' }) : ''}`;
+  const ap = a.ap ? [NAVS_AP[a.ap.nav] || '', SYS_AP[a.ap.sys] || ''].filter(Boolean).join(' · ') : '';
+  const ou = a.ou === 'app' ? 'dans VRM' : `sur ${ap || 'un autre navigateur'}`;
+  return `Tu as touché « Tout arrêter » le ${quand} ${ou} : touche « Reprendre » dans VRM.`;
 }
 // « Les messages sont de nouveau lus. » — UNE fois, quand l'incident dit est fini.
 export function texteRevenus(cles) {
@@ -307,7 +351,7 @@ export function etatApres(precedent, jugement, aDire, jour) {
   for (const x of aDire) for (const k of clesIncident(x)) if (!dits[k]) dits[k] = jour;
   const debuts = {};
   for (const x of jugement.problemes || []) debuts[x.cle] = objet(p.debuts)[x.cle] || jugement.at;
-  return { v: 1, rev: Number(p.rev) || 0, at: jugement.at, actifs: jugement.actifs, types: jugement.types, adresses: jugement.adresses, problemes: jugement.problemes, changements: Array.isArray(jugement.changements) ? jugement.changements : [], diag: jugement.diag, dits, debuts };
+  return { v: 1, rev: Number(p.rev) || 0, at: jugement.at, actifs: jugement.actifs, types: jugement.types, adresses: jugement.adresses, problemes: jugement.problemes, changements: Array.isArray(jugement.changements) ? jugement.changements : [], diag: jugement.diag, dits, debuts, ...(jugement.arret ? { arret: jugement.arret } : {}) };
 }
 
 // ── LA PROJECTION PUBLIQUE (/api/sante → les écrans de TOUS les clients) ────
@@ -350,9 +394,10 @@ export function capturesProprietaire(data, maintenant = Date.now()) {
 //   alerter(signal) → { notifiees } (le journal des alertes de production, au propriétaire)
 //   courriel({ sujet, texte }) → { issue } · null (envoi pas configuré : rien)
 //   jourDe(ms)     → 'AAAA-MM-JJ' (Paris)
-export async function passageSondeCaptures({ maintenant = Date.now(), lireLignes, lireReponses, lireDiags, lireEtat, ecrireEtat, alerter, courriel, jourDe }) {
-  const [lignes, reponses, diags] = await Promise.all([lireLignes(), lireReponses(), lireDiags()]);
-  const jugement = jugerCaptures({ lignes, reponses, diags, maintenant });
+//   lireArrets()   → { lignes, tout } du PROPRIÉTAIRE · null (pas lu : rien n'est dit de l'arrêt, le reste est jugé)
+export async function passageSondeCaptures({ maintenant = Date.now(), lireLignes, lireReponses, lireDiags, lireArrets = null, lireEtat, ecrireEtat, alerter, courriel, jourDe }) {
+  const [lignes, reponses, diags, arrets] = await Promise.all([lireLignes(), lireReponses(), lireDiags(), typeof lireArrets === 'function' ? Promise.resolve().then(lireArrets).catch(() => null) : null]);
+  const jugement = jugerCaptures({ lignes, reponses, diags, arrets, maintenant });
   if (!jugement) return { fait: false, raison: 'lecture ratée : rien jugé, rien envoyé' };
   const precedent = await lireEtat();
   if (precedent === undefined) return { fait: false, raison: 'état illisible : rien envoyé', problemes: jugement.problemes.length };
@@ -409,6 +454,9 @@ export const SELECT_LIGNES = 'id,owner,updated_at,cap:meta->>capturedAt';
 export const requetesLignes = () => Object.values(TYPES).map((s) => `app_data?id=like.harvest_*_${s}&select=${SELECT_LIGNES}`);
 export const REQ_REPONSES = 'app_data?id=like.harvest_*_seen_urls&select=id,owner,rep:data->reponses';
 export const REQ_DIAGS = 'app_data?id=like.ext_appareil_*&select=id,owner,diag:data->diag,dv:data->derives';
+// 23 déc. : l'arrêt « Tout arrêter » du PROPRIÉTAIRE — ses lignes `actions_compte_*` (projetées) et son réglage (projeté de `main`).
+export const reqArretsLignes = (owner) => `app_data?owner=eq.${encodeURIComponent(owner)}&id=like.actions_compte_*&select=id,ta:data->ta,ap:data->ap,v:data->>v,pub:data->>at`;
+export const reqArretTout = (owner) => `app_data?owner=eq.${encodeURIComponent(owner)}&id=eq.main&select=tout:data->vinted_discretion->tout`;
 
 // ── LA LECTURE DE LA LIGNE D'ÉTAT POUR LES ROUTES (/api/sante, ?mode=alertes) ──
 // Trois états : objet · null (absente ou illisible : la route dit « pas su », jamais

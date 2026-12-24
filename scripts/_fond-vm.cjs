@@ -75,7 +75,7 @@ function filtreOk(row, u) {
 // `lectureKO(u)` → vrai pour faire échouer une LECTURE de la base (522).
 function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }), lectureKO = () => false, ecritureKO = () => false, retardLecture = () => 0,
   connecte = '111', comptes = null, store = {}, cdn = null, onglets = [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }], firefox = null, retirer = null,
-  transporteur = null, vrm = null, permis = undefined, permisAccorde = undefined, vraisComptes = false, globales = null, ongletsVrais = false, notifications = false, langue = null } = {}) {
+  transporteur = null, vrm = null, permis = undefined, permisAccorde = undefined, vraisComptes = false, globales = null, ongletsVrais = false, notifications = false, langue = null, scriptsDynamiques = false, manifeste = null } = {}) {
   // 21 oct. : l'extension exige une session VRM pour toute lecture/écriture (main f9d3245) ; une session de banc par défaut, sauf si l'audit la règle lui-même.
   // 20 nov. (ext. 5.410.3) : la republication par le FORMULAIRE et la séquence des favoris « comme Bleam » sont la méthode
   // par défaut ; les audits d'avant jugent la méthode DIRECTE (toujours choisissable) — sauf ceux qui demandent le défaut.
@@ -197,7 +197,7 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
     btoa: (s) => Buffer.from(s, 'binary').toString('base64'), atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     chrome: {
       runtime: { onInstalled: { addListener() {} }, onStartup: { addListener() {} }, onMessage: { addListener(fn) { ecouteur = fn; } },
-        getManifest: () => ({ version: '5.162.0' }), lastError: null, id: 'x', getURL: (p) => 'chrome-extension://x/' + p },
+        getManifest: () => (manifeste ? copie(manifeste) : { version: '5.162.0' }), lastError: null, id: 'x', getURL: (p) => 'chrome-extension://x/' + p },
       alarms: { create() {}, onAlarm: { addListener() {} } },
       cookies: { get: dual(null), getAll: dual([]), onChanged: { addListener() {} } },
       downloads: { onCreated: { addListener() {} } },
@@ -331,6 +331,16 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
       return ms > 0 ? new Promise((ok) => setTimeout(() => ok(res), ms)) : res;
     },
   };
+  // 5.793 (`lbcvcoptionnel`) : `scriptsDynamiques: true` donne `chrome.scripting.registerContentScripts` /
+  //  `getRegisteredContentScripts` / `unregisterContentScripts`, À ÉTAT (`j.scriptsDyn` : id → définition ; `j.scriptsDynJournal` :
+  //  chaque appel). `manifeste` : ce que `chrome.runtime.getManifest()` rend (défaut : la version seule, comme avant).
+  if (scriptsDynamiques) {
+    j.scriptsDyn = {}; j.scriptsDynJournal = [];
+    const S = ctx.chrome.scripting;
+    S.registerContentScripts = async (l) => { const ids = (l || []).map((x) => x.id); j.scriptsDynJournal.push(['register', ids]); for (const x of l || []) { if (!x.id || j.scriptsDyn[x.id] || /^_/.test(x.id)) throw new Error('Duplicate script ID ' + x.id); } for (const x of l || []) j.scriptsDyn[x.id] = Object.assign({ runAt: 'document_idle', allFrames: false, world: 'ISOLATED', persistAcrossSessions: true }, copie(x)); };
+    S.getRegisteredContentScripts = async (f) => { const ids = f && Array.isArray(f.ids) ? f.ids : null; return Object.values(j.scriptsDyn).filter((x) => !ids || ids.includes(x.id)).map(copie); };
+    S.unregisterContentScripts = async (f) => { const ids = f && Array.isArray(f.ids) ? f.ids : Object.keys(j.scriptsDyn); j.scriptsDynJournal.push(['unregister', ids.slice()]); for (const id of ids) { if (!j.scriptsDyn[id]) throw new Error('Nonexistent script ID ' + id); delete j.scriptsDyn[id]; } };
+  }
   // L'API `permissions` (5.290) : seulement si l'audit la décrit — sinon elle
   // manque, comme avant (le fond se tait : « pas su »).
   if (permis !== undefined) {
@@ -356,7 +366,7 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
         return Promise.resolve(ok);
       },
       onAdded: { addListener(f) { j.permisAjout.push(f); } },
-      onRemoved: { addListener() {} },
+      onRemoved: { addListener(f) { (j.permisRetrait = j.permisRetrait || []).push(f); } },
     };
   }
   ctx.self = ctx; ctx.globalThis = ctx; ctx.window = undefined;

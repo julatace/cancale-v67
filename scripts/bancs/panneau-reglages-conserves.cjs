@@ -41,7 +41,7 @@ const ATTENDU = { agent: true, relance: false, lot: true, brouillons: false, off
   stockauto: true, cycle: false, favfiltres: true, sauvegarde: false, dressing: true };
 // Les automatisations d'avant (la liste de gauche de la page « Automatisations » de la 5.620).
 const AVANT = ['agent', 'favoris', 'reponses', 'relance', 'lot', 'brouillons', 'offres', 'paliers', 'baisse', 'apresvente', 'stockauto', 'cycle', 'favfiltres', 'sauvegarde', 'dressing', 'retirer'];
-const GROUPES = ['favoris', 'offres', 'baisse', 'apresvente'];
+const GROUPES = ['favoris', 'offres', 'baisse', 'ailleurs', 'apresvente'];   // (23 déc., train ext 18, ext-design) « Vendu ailleurs » (retirer) a SON groupe, comme l'app
 
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });

@@ -84,7 +84,10 @@ function monter(etat) {
     [`harvest_${UID}_profile`]: { type: 'profile', capturedAt: AVANT, payload: { user: { id: PID, login: 'compte_banc' } } },
     [`harvest_${UID}_inbox`]: { type: 'inbox', uid: UID, domain: 'www.vinted.fr', capturedAt: AVANT, nItems: 2, payload: { conversations: [ancienne(4001), ancienne(4002)] } },
   };
-  const f = faireFond({ src: SRC, lignes, connecte: UID, comptes: [{ vinted_user_id: UID, login: 'compte_banc', domain: 'www.vinted.fr', access_token: 'jeton' }],
+  // (23 déc., ext. 5.794 `arretvisible`) La nouvelle boîte (`api.vinted.fr/messaging/main/inbox`) est maintenant dans la table
+  //    intégrée : ce banc juge le cas où ELLE AUSSI est morte (posée « morte » à l'instant, comme après son 404) — alors tout
+  //    se passe comme le 16 déc. Le cas « nouvelle vivante » est jugé par scripts/audit-arret-fantome.cjs (D1-D3).
+  const f = faireFond({ src: SRC, lignes, connecte: UID, store: etat.nouvelleVivante ? {} : { vrmBoiteNouvelleMorte: { at: Date.now(), st: 404 } }, comptes: [{ vinted_user_id: UID, login: 'compte_banc', domain: 'www.vinted.fr', access_token: 'jeton' }],
     onglets: [{ id: 7, url: 'https://www.vinted.fr/member/' + PID, status: 'complete' }],
     vinted: (r) => {
       const ch = r.chemin;

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_nom__",
   "default_locale": "fr",
-  "version": "5.790.0",
+  "version": "5.800.0",
   "description": "__MSG_description__",
   "homepage_url": "https://vrm.center",
   "minimum_chrome_version": "111",
@@ -38,16 +38,16 @@
     "https://*.vinted.hr/*",
     "https://*.vinted.net/*",
     "https://*.amazonaws.com/*",
-    "https://*.leboncoin.fr/*",
     "https://lgonxzrzjcqthjtbdpzo.supabase.co/*",
     "https://vrm.center/*",
-    "https://*.vestiairecollective.com/*",
     "https://www.mondialrelay.be/*",
     "https://www.mondialrelay.fr/*",
     "https://ws.chronopost.fr/*",
     "https://carrier.vintedgo.com/*"
   ],
   "optional_host_permissions": [
+    "https://*.leboncoin.fr/*",
+    "https://*.vestiairecollective.com/*",
     "https://*.ebay.fr/*",
     "https://*.ebay.com/*",
     "https://i.ebayimg.com/*",
@@ -196,93 +196,6 @@
     },
     {
       "matches": [
-        "https://*.leboncoin.fr/*"
-      ],
-      "js": [
-        "lbc-inject.js"
-      ],
-      "run_at": "document_start",
-      "world": "MAIN",
-      "all_frames": true
-    },
-    {
-      "matches": [
-        "https://*.leboncoin.fr/*"
-      ],
-      "js": [
-        "lbc-relay.js"
-      ],
-      "run_at": "document_start",
-      "all_frames": true
-    },
-    {
-      "matches": [
-        "https://*.leboncoin.fr/*"
-      ],
-      "js": [
-        "lbc-ecrire.js",
-        "vrm-depot-aussi.js"
-      ],
-      "run_at": "document_idle",
-      "all_frames": false
-    },
-    {
-      "matches": [
-        "https://*.leboncoin.fr/*"
-      ],
-      "js": [
-        "vrm-ui.js",
-        "vrm-mots.js",
-        "lbc.js",
-        "vrm-offre-site.js"
-      ],
-      "run_at": "document_idle",
-      "all_frames": true
-    },
-    {
-      "matches": [
-        "https://*.vestiairecollective.com/*"
-      ],
-      "js": [
-        "vc-inject.js"
-      ],
-      "run_at": "document_start",
-      "world": "MAIN",
-      "all_frames": false
-    },
-    {
-      "matches": [
-        "https://*.vestiairecollective.com/*"
-      ],
-      "js": [
-        "vc.js"
-      ],
-      "run_at": "document_start",
-      "all_frames": false
-    },
-    {
-      "matches": [
-        "https://*.vestiairecollective.com/*"
-      ],
-      "js": [
-        "vrm-ui.js",
-        "vrm-mots.js",
-        "vrm-action.js",
-        "vc-depot.js",
-        "vc-ecrire.js",
-        "vrm-appris.js",
-        "vc-offre-ui.js",
-        "vc-suppr-ui.js",
-        "vrm-depot-aussi.js",
-        "vc-favoris-panneau.js",
-        "vc-infos.js",
-        "vrm-offre-site.js"
-      ],
-      "run_at": "document_idle",
-      "all_frames": false
-    },
-    {
-      "matches": [
         "https://www.mondialrelay.fr/*",
         "https://www.mondialrelay.be/*",
         "https://www.chronopost.fr/tracking-no-cms/*",
@@ -311,9 +224,7 @@
         "https://*.vinted.sk/*",
         "https://*.vinted.lt/*",
         "https://*.vinted.gr/*",
-        "https://*.vinted.hr/*",
-        "https://*.leboncoin.fr/*",
-        "https://*.vestiairecollective.com/*"
+        "https://*.vinted.hr/*"
       ],
       "js": [
         "vrm-ui.js",

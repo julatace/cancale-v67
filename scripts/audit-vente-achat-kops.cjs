@@ -173,7 +173,7 @@ async function lancer(R, bavard = true) {
     const rk = await k.f.ctx.achatsLier({ kops: 'tx:5009998', tx: '5001004', decision: 'relier' });
     dit(!k.f.lignes['harvest_owner-banc_achats_liens'] && rk && rk.ok && rk.miroir === false, 'E base muette ⇒ rien écrit (le lien reste rangé ici, et c’est dit)', rk);
   } catch (e) { dit(false, 'E le fond se monte', String(e && e.message || e)); }
-  dit(/achatsliens: '5\.747\.0'/.test(APP) && /EXT_ATTENDUE = '5\.7(4[7-9]|[5-9]\d)\.\d+'/.test(APP) && /achatsliens:'achatsLiensMiroir'/.test(fs.readFileSync(path.join(R, 'scripts/audit-coherence.cjs'), 'utf8')), 'E capacité `achatsliens` (5.747.0) déclarée (App, cohérence)');
+  dit(/achatsliens: '5\.747\.0'/.test(APP) && (() => { const m = /EXT_ATTENDUE = '(\d+)\.(\d+)\.\d+'/.exec(APP); return !!m && (Number(m[1]) > 5 || (Number(m[1]) === 5 && Number(m[2]) >= 747)); })()   /* (24 déc.) au moins 5.747, 5.800 compris (l'ancienne forme s'arrêtait à 5.799) */ && /achatsliens:'achatsLiensMiroir'/.test(fs.readFileSync(path.join(R, 'scripts/audit-coherence.cjs'), 'utf8')), 'E capacité `achatsliens` (5.747.0) déclarée (App, cohérence)');
   return { ok, ko };
 }
 

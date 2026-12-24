@@ -118,7 +118,10 @@ async function lireSouk(F, ext, { chemin = '/app/transactions' } = {}) {
   const rep = await transmettre(F, P, `https://souk.to${chemin}`);
   return { P, rep };
 }
-const motifsDe = (F) => F.enr.flatMap((s) => s.matches || []);
+// (24 déc., train ext 18, 5.793 `lbcvcoptionnel`) Leboncoin et Vestiaire s'enregistrent AUSSI par `registerContentScripts` (accès
+// accordé) : ils ne sont pas des outils d'achat. Seuls comptent ici les motifs des outils (Kops, V-Tools, Souk).
+const OUTIL_RE = /getkops\.com|v-tools\.com|kops\.gg|souk\.to/i;
+const motifsDe = (F) => F.enr.flatMap((s) => s.matches || []).filter((m) => OUTIL_RE.test(m));
 
 async function juger(ext, src) {
   const ko = [];
