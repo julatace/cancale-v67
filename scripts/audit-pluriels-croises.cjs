@@ -35,6 +35,9 @@ const VERIFIEES = new Set([
   // (22 déc., train ext 11 — automatismes-perso) vérifiée à la main : les deux appels passent { n: x, nb: nombre(x) } du MÊME x
   // (src/automatisations/ReglagesRegle.jsx:46 et :60).
   'acr.partira.autres',
+  // (24 déc., train 7) vérifiée à la main : « {n} sur {total} programmée(s) » (src/ecrans/Ebay.jsx, { n, total }) — le participe
+  // s'accorde aux {n} programmées, comme l13.np.nSur.
+  'ebl.prog.bilan',
 ]);
 const VERIFIEES_PREFIXE = /^nc\.lib\./;   // {site} : un nom de site (« Vinted sale(s) »), pas un nombre
 const fs = require('fs'), path = require('path');

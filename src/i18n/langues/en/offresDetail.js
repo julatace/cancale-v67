@@ -82,7 +82,7 @@ export default {
   "od.l.benefice": "Your real profit, item by item",
   "od.d.benefice": "Sale price minus purchase price and fees.",
   "od.l.urssaf": "The turnover to declare",
-  "od.d.urssaf": "Dated on the payout day, ready for your tax return.",
+  "od.d.urssaf": "Dated on the day the money is received, ready for your tax return.",
   "od.l.factures": "Your invoices, ready to send",
   "od.d.factures": "One invoice per sale, in your name.",
   "od.l.seuils": "Your DAC7 and VAT thresholds watched",

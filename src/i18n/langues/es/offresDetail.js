@@ -82,7 +82,7 @@ export default {
   "od.l.benefice": "Tu beneficio real, artículo por artículo",
   "od.d.benefice": "Precio de venta menos precio de compra y gastos.",
   "od.l.urssaf": "La facturación a declarar",
-  "od.d.urssaf": "Fechada el día del pago, lista para declarar.",
+  "od.d.urssaf": "Fechada el día en que se recibe el dinero, lista para declarar.",
   "od.l.factures": "Tus facturas, listas para enviar",
   "od.d.factures": "Una factura por venta, a tu nombre.",
   "od.l.seuils": "Tus umbrales DAC7 e IVA vigilados",

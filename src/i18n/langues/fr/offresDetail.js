@@ -86,7 +86,7 @@ export default {
   "od.l.benefice": "Ton bénéfice réel, article par article",
   "od.d.benefice": "Prix de vente moins prix d’achat et frais.",
   "od.l.urssaf": "Le chiffre d’affaires à déclarer",
-  "od.d.urssaf": "Daté au jour du versement, prêt pour l’URSSAF.",
+  "od.d.urssaf": "Daté au jour où l’argent est reçu, prêt pour l’URSSAF.",
   "od.l.factures": "Tes factures, prêtes à envoyer",
   "od.d.factures": "Une facture par vente, à ton nom.",
   "od.l.seuils": "Tes seuils DAC7 et TVA surveillés",

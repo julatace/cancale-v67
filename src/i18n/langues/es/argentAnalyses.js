@@ -63,8 +63,8 @@ export default {
   "argan.stock.pourquoi": "El valor es la suma de los precios de compra CONOCIDOS de los artículos que aún tienes (en línea, por confirmar u ocultos): un artículo sin precio de compra no entra, se cuenta aparte. La antigüedad empieza en la publicación del anuncio. Ambos los calcula la pantalla Anuncios.",
   "argan.rot.q": "¿En cuántos días vendí?",
   "argan.rot.ligne": {
-    "one": "Plazo mediano · {k} venta fechada",
-    "other": "Plazo mediano · {k} ventas fechadas"
+    "one": "Plazo mediano · {n} venta fechada",
+    "other": "Plazo mediano · {n} ventas fechadas"
   },
   "argan.rot.peu": "No hay suficientes ventas fechadas",
   "argan.rot.peuGroupes": "Hacen falta {min} ventas fechadas por grupo para comparar.",

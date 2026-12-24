@@ -63,8 +63,8 @@ export default {
   "argan.stock.pourquoi": "Il valore è la somma dei prezzi d’acquisto NOTI degli articoli ancora da te (online, da confermare o nascosti): un articolo senza prezzo d’acquisto non c’è, è contato a parte. L’età parte dalla pubblicazione dell’annuncio. Entrambi sono calcolati dalla schermata Annunci.",
   "argan.rot.q": "In quanti giorni ho venduto?",
   "argan.rot.ligne": {
-    "one": "Tempo mediano · {k} vendita datata",
-    "other": "Tempo mediano · {k} vendite datate"
+    "one": "Tempo mediano · {n} vendita datata",
+    "other": "Tempo mediano · {n} vendite datate"
   },
   "argan.rot.peu": "Vendite datate insufficienti",
   "argan.rot.peuGroupes": "Servono {min} vendite datate per gruppo per confrontare.",

@@ -63,8 +63,8 @@ export default {
   "argan.stock.pourquoi": "The value is the sum of the KNOWN purchase prices of items still with you (online, to confirm or hidden): an item without a purchase price is not in it, it is counted next to it. Age starts at the listing date. Both are computed by the Listings screen.",
   "argan.rot.q": "How many days did my sales take?",
   "argan.rot.ligne": {
-    "one": "Median time · {k} dated sale",
-    "other": "Median time · {k} dated sales"
+    "one": "Median time · {n} dated sale",
+    "other": "Median time · {n} dated sales"
   },
   "argan.rot.peu": "Not enough dated sales",
   "argan.rot.peuGroupes": "{min} dated sales per group are needed to compare.",

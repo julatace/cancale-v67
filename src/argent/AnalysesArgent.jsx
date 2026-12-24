@@ -213,7 +213,7 @@ function CarteRotation({ A, axe, setAxe }) {
   return (
     <Carte id="rotation" question={tr('argan.rot.q')}
       chiffre={<Chiffre valeur={R.mediane == null ? '' : jours(R.mediane)} unite={R.mediane == null ? '' : tr('argan.jUnite')} pasSu={R.mediane == null} attrs={{ 'data-argan-mediane': R.mediane == null ? '' : String(R.mediane) }}/>}
-      ligne={R.mediane == null ? tr('argan.rot.peu') : tr('argan.rot.ligne', { k: R.k })}
+      ligne={R.mediane == null ? tr('argan.rot.peu') : tr('argan.rot.ligne', { n: R.k })}
       pourquoi={<p>{tr('argan.rot.pourquoi')}</p>}>
       <Duo cases={[
         { cle: 'taux', libelle: tr('argan.rot.taux'), valeur: pct(R.tauxVente), pasSu: R.tauxVente == null, attr: R.tauxVente },

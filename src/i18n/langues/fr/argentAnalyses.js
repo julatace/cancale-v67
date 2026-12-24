@@ -63,8 +63,8 @@ export default {
   "argan.stock.pourquoi": "La valeur est la somme des prix d’achat CONNUS des articles encore chez toi (en ligne, à confirmer ou masqués) : un article sans prix d’achat n’y est pas, il est compté à côté. L’âge part de la mise en ligne de l’annonce. Les deux sont calculés par l’écran Annonces.",
   "argan.rot.q": "En combien de jours j'ai vendu ?",
   "argan.rot.ligne": {
-    "one": "Délai médian · {k} vente datée",
-    "other": "Délai médian · {k} ventes datées"
+    "one": "Délai médian · {n} vente datée",
+    "other": "Délai médian · {n} ventes datées"
   },
   "argan.rot.peu": "Pas assez de ventes datées",
   "argan.rot.peuGroupes": "Il faut {min} ventes datées par groupe pour comparer.",

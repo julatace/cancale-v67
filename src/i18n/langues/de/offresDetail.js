@@ -82,7 +82,7 @@ export default {
   "od.l.benefice": "Dein echter Gewinn, Artikel für Artikel",
   "od.d.benefice": "Verkaufspreis minus Einkaufspreis und Gebühren.",
   "od.l.urssaf": "Der zu meldende Umsatz",
-  "od.d.urssaf": "Datiert am Auszahlungstag, bereit zur Meldung.",
+  "od.d.urssaf": "Auf den Tag des Geldeingangs datiert, bereit zur Meldung.",
   "od.l.factures": "Deine Rechnungen, versandbereit",
   "od.d.factures": "Eine Rechnung pro Verkauf, auf deinen Namen.",
   "od.l.seuils": "DAC7- und MwSt.-Schwellen im Blick",

@@ -63,8 +63,8 @@ export default {
   "argan.stock.pourquoi": "Der Wert ist die Summe der BEKANNTEN Einkaufspreise der Artikel, die du noch hast (online, zu bestätigen oder ausgeblendet): Ein Artikel ohne Einkaufspreis ist nicht enthalten, er wird daneben gezählt. Das Alter beginnt beim Einstellen der Anzeige. Beides berechnet der Bildschirm Anzeigen.",
   "argan.rot.q": "In wie vielen Tagen habe ich verkauft?",
   "argan.rot.ligne": {
-    "one": "Median · {k} datierter Verkauf",
-    "other": "Median · {k} datierte Verkäufe"
+    "one": "Median · {n} datierter Verkauf",
+    "other": "Median · {n} datierte Verkäufe"
   },
   "argan.rot.peu": "Zu wenige datierte Verkäufe",
   "argan.rot.peuGroupes": "Zum Vergleichen braucht es {min} datierte Verkäufe pro Gruppe.",
@@ -88,7 +88,7 @@ export default {
   "argan.off.r20": "10 bis 20 %",
   "argan.off.r30": "20 bis 30 %",
   "argan.off.r30plus": "Über 30 %",
-  "argan.off.pourquoi": "Ein Verkauf per Angebot: ein Endpreis unter dem Anzeigenpreis, mit dem Käufer verhandelt (Vinted vermerkt es in der Transaktion). Nachlass = Anzeigenpreis − Endpreis, als Anteil am Anzeigenpreis. Ein Bündel oder eine ungelesene Transaktion wird nicht bewertet.",
+  "argan.off.pourquoi": "Ein Verkauf per Angebot: ein Endpreis unter dem ausgeschriebenen Preis, mit dem Käufer verhandelt (Vinted vermerkt es in der Transaktion). Nachlass = ausgeschriebener Preis − Endpreis, als Anteil am ausgeschriebenen Preis. Ein Bündel oder eine ungelesene Transaktion wird nicht bewertet.",
   "argan.ou.q": "Meine Verkäufe nach Plattform?",
   "argan.ou.ligne": "des Umsatzes auf {site}",
   "argan.ou.pourquoi": "Der Anteil am verkauften Betrag (abgeschlossene Verkäufe mit bekanntem Betrag), pro Plattform und pro Konto. Ein von den Summen ausgeschlossenes Konto fehlt.",

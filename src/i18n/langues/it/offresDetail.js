@@ -82,7 +82,7 @@ export default {
   "od.l.benefice": "Il tuo utile reale, articolo per articolo",
   "od.d.benefice": "Prezzo di vendita meno prezzo d’acquisto e costi.",
   "od.l.urssaf": "Il fatturato da dichiarare",
-  "od.d.urssaf": "Datato al giorno del versamento, pronto da dichiarare.",
+  "od.d.urssaf": "Datato al giorno in cui ricevi i soldi, pronto da dichiarare.",
   "od.l.factures": "Le tue fatture, pronte da inviare",
   "od.d.factures": "Una fattura per vendita, a tuo nome.",
   "od.l.seuils": "Soglie DAC7 e IVA sotto controllo",
