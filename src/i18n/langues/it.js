@@ -351,6 +351,7 @@ import ecran_formule_annuelle from './it/formuleAnnuelle.js';
 import ecran_abonnement_pause from './it/abonnementPause.js';   // (23 déc.) la pause d'abonnement, le prix gelé
 import ecran_abonnement_montee from './it/abonnementMontee.js';   // (24 déc.) l'offre du dessus, l'annuel, la prolongation, la mention TVA
 import ecran_essentiel_extension from './it/essentielExtension.js';   // (24 déc.) 9,99 € Vinted = l'extension seule
+import ecran_fin_essai from './it/finEssai.js';   // (24 déc.) l'île de fin d'essai, l'aperçu de l'app complète dans l'extension
 import ecran_calculs_offre from './it/calculsOffre.js';   // (23 déc.) sommes hors offre, bots d'achat
 import ecran_passage_calculs from './it/passageCalculs.js';   // (24 déc.) le robot du passage à l'offre
 import ecran_voir_comme from './it/voirComme.js';   // (23 déc.) « Voir comme »
@@ -3004,6 +3005,7 @@ export default {
   ...ecran_abonnement_pause,
   ...ecran_abonnement_montee,
   ...ecran_essentiel_extension,
+  ...ecran_fin_essai,
   ...ecran_calculs_offre,
   ...ecran_passage_calculs,
   ...ecran_voir_comme,

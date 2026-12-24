@@ -196,6 +196,7 @@ import { empreinte } from './_lib/empreinte.js';   // (11 nov.) clé d'idempoten
 import { ESSAI_JOURS, ESSAI_METADONNEE, debutEssaiStripe } from './_lib/essai-regle.js';
 import { routeEssaiDessus, routeProlongerEssai, essaiDessusPossible, essaiDessusEnCours, prolongationPossible, lireProlongation, extensionALu, FENETRE_PROLONGATION_MS } from './_lib/montee-offre.js';   // (24 déc.) l'essai du dessus, la prolongation d'un essai
 import { mentionTvaDe } from './_lib/mention-tva.js';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI » à côté de chaque prix
+import { avecApercuApp } from './_lib/apercu-app.js';   // (24 déc.) l'aperçu neutre de l'app complète (extension à 9,99 € Vinted)
 import { clientDeSession, decisionPays, regimeFacture, piedFacture, exemptionStripe, MOTIF_REFUS_PAYS, MENTION_293B } from './_lib/fiscalite-client.js';   // (22 déc.) pays et TVA du client   // (15 déc.) l'essai de 3 jours, une règle
 
 export const config = { api: { bodyParser: false } };
@@ -1184,7 +1185,9 @@ async function abonnement(req, res) {
   // PASSAGE à l'offre qui ouvre les calculs, lu ICI (le plan effectif du serveur, la marque `vrm_passage_calculs`), une seule
   // fois : { id, de, vers, le } ou null. Propriétaire, « Voir comme », plan pas su, panne ⇒ null. Règle : api/_lib/passage-calculs.js.
   const passageCalculs = await passageCalculsDe(u.id, plan, { proprietaire: acc.proprietaire, voirComme: acc.voirComme || null }).catch(() => null);
-  return repondre(res, 200, {
+  // (24 déc., fin-essai) + `apercuApp` : l'aperçu NEUTRE de l'app complète pour le panneau de l'extension à 9,99 € Vinted
+  // (api/_lib/apercu-app.js — formes fixes, aucune donnée ; `null` hors de la portée 'extension').
+  return repondre(res, 200, avecApercuApp({
     prochainChangementOffre,
     essaiDessus,
     prolongation,
@@ -1297,7 +1300,7 @@ async function abonnement(req, res) {
       // (22 déc., grille) 25 € : Vinted ET eBay.
       illimite: { bientot: !illimiteOuvertAuxClients() && !acc.proprietaire, ouvert: !!ill.ouvert && (acc.proprietaire || illimiteOuvertAuxClients()), texte: ill.ouvert ? ill.texte : null, raison: acc.proprietaire ? ill.raison : undefined, texteStripe: acc.proprietaire ? (ill.texteStripe || null) : undefined, annuel: annuelApp(anIll, ill.ouvert, acc.proprietaire) },
     },
-  });
+  }));
 }
 
 // La version des CGV acceptées : la date de « Dernière mise à jour » de
