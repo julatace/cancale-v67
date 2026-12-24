@@ -39,6 +39,8 @@ const MUTATIONS = {
   lecture: ["if (r === null) return { status: 503, raison: 'pas-su' };\n    if (r.rien)", "if (r === null) continue;\n    if (r.rien)"],
   // (5.435) l'offre Leboncoin crue sans « de l'autre personne »
   lbcoffre: ["if (!o || o.deMoi !== false) return { rien: 'offre-pas-recue' };", "if (!o) return { rien: 'offre-pas-recue' };"],
+  // (17 déc., D3) l'ancienne règle du serveur, plus faible, remise à la place de la règle partagée
+  vivante: ["if (!venteVivante(Object.assign({}, o, { status: statutFr(str(o.status)) }))) return { rien: 'pas-une-vente' };", "if (/annul|rembours|cancel|refund|[ée]chou|suspend|retour/i.test(str(o.status))) return { rien: 'pas-une-vente' };"],
   lbccompte: ["if (!r || str(r.conv) !== e.conv || cleLbc(r.compte) !== cleLbc(e.c)) return { rien: 'conversation' };", "if (!r) return { rien: 'conversation' };"],
   // (19 déc.) une vente vieille vue pour la première fois ne sonne pas
   neuve: ['if (venteNeuveCapte(x.quand, Number(lus[cleLecture(x.e)]), maintenant)) return true;', 'return true;'],
@@ -163,6 +165,11 @@ function prepare({ prefs = null } = {}) {
     { transaction_id: Number(TX), title: 'Adidas Samba', size_title: '40', price: { amount: '45.0', currency_code: 'EUR' }, status: 'Envoie le colis avant le 25 nov.', date: MAINTENANT_ISO() },
     { transaction_id: Number(TX2), title: 'Nike Air Max 90', price: { amount: '60.0' }, status: 'Envoie le colis avant le 25 nov.', date: MAINTENANT_ISO() },
     { transaction_id: Number(TX_ANN), title: 'Asics Gel', price: { amount: '30.0' }, status: 'Commande annulée' },
+    // (17 déc., constat D3) des ventes REVENUES que l'ancienne règle du serveur laissait sonner « vendu ».
+    { transaction_id: 91000000021, title: 'Vans Old Skool', price: { amount: '25.0' }, status: 'Transaction refusée' },
+    { transaction_id: 91000000022, title: 'Puma Suede', price: { amount: '28.0' }, status: 'Échec du paiement' },
+    { transaction_id: 91000000023, title: 'Reebok Club C', price: { amount: '33.0' }, status: 'Envoie le colis avant le 25 nov.', transaction_user_status: 'failed' },
+    { transaction_id: 91000000024, title: 'New Balance 550', price: { amount: '70.0' }, status: 'Rückerstattung abgeschlossen' },
   ] } });
   base.set(kk(J, 'harvest_222_orders_sold'), { type: 'orders_sold', payload: { my_orders: [{ transaction_id: 91000000099, title: 'Vente d’un autre', price: { amount: '10' } }] } });
   const offre = (oid, prix, user) => ({ entity_type: 'offer_request_message', created_at_ts: '2026-11-21T10:00:00+01:00', entity: { offer_request_id: oid, transaction_id: 5001, user_id: user, status: 10, status_title: 'En attente', current: true, price: { amount: String(prix) } } });
@@ -355,6 +362,15 @@ const vente = (id = TX, c = '111') => ({ s: 'vente', p: 'vinted', c, id });
   prepare(); base.set(kk(J, 'lbc_ventes'), { ventes: { 'lbc-tx-1': { txId: 'lbc-tx-1', isSeller: true, account: 'lbc-account:77', title: 'Veste Carhartt', price: 5500, stepStatus: 'paid', dateVente: iso(Date.now() - 40 * JOUR).slice(0, 10) } } });
   r = await appeler({ action: 'capte', evenements: [{ s: 'vente', p: 'leboncoin', c: '77', id: 'lbc-tx-1' }] });
   dit(pushes.length === 0, 'S13g Leboncoin : une vente de 40 j vue pour la première fois ⇒ rien', JSON.stringify([r.corps, pushes.length]));
+  console.log('\nS14. Une vente revenue ne sonne jamais « vendu » (17 déc., constat D3 : la règle partagée `venteVivante`)');
+  for (const [tx, quoi] of [['91000000021', 'refusée'], ['91000000022', 'paiement en échec'], ['91000000023', '`transaction_user_status: failed` (statut anodin)'], ['91000000024', 'remboursée, statut en allemand']]) {
+    prepare();
+    r = await appeler({ action: 'capte', evenements: [vente(tx)] });
+    dit(r.code === 200 && pushes.length === 0 && !cles().includes('sale-tx' + tx), `S14 vente ${quoi} ⇒ rien, rien réservé`, JSON.stringify([r.code, r.corps, pushes.map((x) => x.title)]));
+  }
+  prepare();
+  r = await appeler({ action: 'capte', evenements: [vente()] });
+  dit(pushes.length === 1, 'S14 témoin : la vente vivante sonne toujours');
 
   console.log(`\n${ko ? '❌' : '✅'} audit-push-capte : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

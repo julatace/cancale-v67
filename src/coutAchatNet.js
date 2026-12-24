@@ -141,14 +141,21 @@ export function avecRemboursementsPublies(achats) {
 // Rend null (rien à dire) ou { etat: 'applique' | 'propose', auto, tx, avant, montant, net } (euros).
 const txFicheDe = (e) => { const t = str(e && (e.buyPriceRecuTx || e.buyFromId)).trim(); return /^\d{4,20}$/.test(t) ? t : ''; };
 const cts = (x) => Math.round(Number(x) * 100);
-export const texteRembPose = (tx, montant, avant) => `${tx}:${cts(montant)}:${cts(avant)}`;
+// (17 déc., revue F1) La trace retient ce qui a VRAIMENT été retiré du prix : `avant − net`, jamais plus que le prix
+// (20 € tapés, 24,60 € remboursés ⇒ « 2000:2000 », net 0). Avant, « 2460:2000 » ne se relisait plus (avant − montant < 0 ≠ 0) :
+// prix bloqué à 0 €, « Défaire » disparu, bénéfice gonflé de 20 €.
+export const texteRembPose = (tx, montant, avant) => `${tx}:${Math.min(cts(montant), cts(avant))}:${cts(avant)}`;
 export function lireRembPose(v) { const m = /^(\d{4,20}):(\d{1,9}):(\d{1,9})$/.exec(str(v).trim()); return m ? { tx: m[1], montant: +m[2] / 100, avant: +m[3] / 100 } : null; }
 export function rembFiche(e, brut, publie = _publie) {
   if (!e || brut == null || !Number.isFinite(Number(brut))) return null;
   const b = Number(brut);
   const pose = lireRembPose(e.buyPriceRemb);
   // Appliqué par SON toucher : la trace ne vaut que si le prix écrit est toujours avant − remboursé (sinon il l'a retapé).
-  if (pose) return cts(pose.avant) - cts(pose.montant) === cts(b) ? { etat: 'applique', auto: false, tx: pose.tx, avant: pose.avant, montant: pose.montant, net: b } : null;
+  // (17 déc., revue F1) Une trace d'avant ce correctif (remboursé > prix tapé, net posé à 0) se relit aussi : net 0, retiré = avant.
+  if (pose) {
+    const net = Math.max(0, cts(pose.avant) - cts(pose.montant));
+    return net === cts(b) ? { etat: 'applique', auto: false, tx: pose.tx, avant: pose.avant, montant: Math.min(pose.montant, pose.avant), net: b } : null;
+  }
   if (e.buyPriceSource === 'division') return null;
   const tx = txFicheDe(e); if (!tx || !(publie instanceof Map)) return null;
   const r = publie.get(tx);
