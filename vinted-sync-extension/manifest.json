@@ -50,6 +50,9 @@
     "https://*.vestiairecollective.com/*",
     "https://*.ebay.fr/*",
     "https://*.ebay.com/*",
+    "https://*.ebay.de/*",
+    "https://*.ebay.it/*",
+    "https://*.ebay.es/*",
     "https://i.ebayimg.com/*",
     "https://getkops.com/*",
     "https://*.getkops.com/*",
@@ -308,6 +311,9 @@
         "https://*.leboncoin.fr/*",
         "https://*.ebay.fr/*",
         "https://*.ebay.com/*",
+        "https://*.ebay.de/*",
+        "https://*.ebay.it/*",
+        "https://*.ebay.es/*",
         "https://*.vestiairecollective.com/*"
       ]
     }

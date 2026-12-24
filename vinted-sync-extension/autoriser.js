@@ -11,8 +11,10 @@
   const T = (k, v) => (U ? U.T(k, v) : k);
   try { document.documentElement.lang = U ? U.langue() : 'fr'; } catch (_) {}
   const LBC = 'https://*.leboncoin.fr/*', VC = 'https://*.vestiairecollective.com/*';
+  // (24 déc.) eBay.de, eBay.it, eBay.es demandés avec eBay.fr et eBay.com, dans le même toucher : l'étiquette déjà payée
+  // d'une vente sur ces sites (background.js `ORIGINES_EBAY_PAYS`).
   const CARTES = {
-    ebay: { origines: ['https://*.ebay.fr/*', 'https://*.ebay.com/*', 'https://i.ebayimg.com/*'], lettre: 'e', titre: 'ae_titre', texte: 'ae_texte', lignes: ['ae_preparer', 'ae_etiquette', 'ae_photos'], bouton: 'ae_autoriser', ok: 'ae_ok', refus: 'ae_refus' },
+    ebay: { origines: ['https://*.ebay.fr/*', 'https://*.ebay.com/*', 'https://i.ebayimg.com/*', 'https://*.ebay.de/*', 'https://*.ebay.it/*', 'https://*.ebay.es/*'], lettre: 'e', titre: 'ae_titre', texte: 'ae_texte', lignes: ['ae_preparer', 'ae_etiquette', 'ae_photos'], bouton: 'ae_autoriser', ok: 'ae_ok', refus: 'ae_refus' },
     sites: { origines: [LBC, VC], lettre: 'L·V', titre: 'as_titre', texte: 'as_texte', lignes: ['as_lire', 'as_gestes', 'as_rien'], bouton: 'as_autoriser', ok: 'as_ok', refus: 'as_refus' },
     leboncoin: { origines: [LBC], lettre: 'L', titre: 'as_titre_lbc', texte: 'as_texte', lignes: ['as_lire', 'as_gestes', 'as_rien'], bouton: 'as_autoriser_lbc', ok: 'as_ok', refus: 'as_refus' },
     vestiaire: { origines: [VC], lettre: 'V', titre: 'as_titre_vc', texte: 'as_texte', lignes: ['as_lire', 'as_gestes', 'as_rien'], bouton: 'as_autoriser_vc', ok: 'as_ok', refus: 'as_refus' },
