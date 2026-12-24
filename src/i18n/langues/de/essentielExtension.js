@@ -9,6 +9,7 @@ export default {
   "esx.carte.phraseEbay": "Für 9,99 € behält eBay seine Basisbildschirme.",
   "esx.carte.bouton": "Wechseln zu {prix}",
   "esx.carte.lien": "Erweiterung öffnen",
+  "esx.carte.distance": "Erweiterung aus der Ferne steuern",
   "esx.avantage.stock": "Dein Bestand und deine Nummern an einem Ort",
   "esx.avantage.compta": "Deine Buchhaltung, Summen und Analysen",
   "esx.avantage.ia": "KI für deine Anzeigen und Antworten",

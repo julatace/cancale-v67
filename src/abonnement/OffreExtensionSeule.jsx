@@ -53,6 +53,9 @@ export function EcranOffreExtension({ ecran = '', portee = 'extension' }) {
           {AVANTAGES_APP.map((k) => <li key={k} data-avantage={k}><span>{COCHE}</span><span>{tr('esx.avantage.' + k)}</span></li>)}
         </ul>
         <button type="button" className="vrm-offre-ext-btn" data-offre-app-monter="" onClick={() => ouvrirOffres(OFFRE_CIBLE_APP)}>{tr('esx.carte.bouton', { prix })}</button>
+        {/* (24 déc., Julien : « on fait ça ») « À distance » est dans l'offre 9,99 € Vinted : SON entrée, ici, sur l'accueil (le Menu
+            garde sa tuile). Un lien discret, le bouton plein reste « Passer à 19,99 € ». */}
+        {!ebay ? <a className="vrm-offre-ext-lien" data-offre-app-distance="" href="?tab=adistance" onClick={(e) => { e.preventDefault(); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=adistance' })); } catch (_) {} }}>{tr('esx.carte.distance')}</a> : null}
         {!ebay ? <a className="vrm-offre-ext-lien" data-offre-app-extension="" href={lienPanneau({ site: 'vinted' })} target="_blank" rel="noopener noreferrer">{tr('esx.carte.lien')}</a> : null}
       </div>
     </section>

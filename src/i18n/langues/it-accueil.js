@@ -377,6 +377,7 @@ export default {
   "offres.confExtension.desc@ebayOuvert": "Vinted o eBay a scelta, fino a 5 account, senza magazzino, numerazione VRM, acquisti collegati, contabilità, CRM né IA. I tuoi numeri restano invariati. I tuoi 5 account già attivi mantengono il posto; gli altri restano in lettura, nulla viene eliminato. Stripe calcola la differenza in proporzione.",
   "offres.inclus.essentiel": "Il dettaglio di vendite e acquisti",
   "offres.inclus.appVinted": "Vinted: tutto si gestisce nell’estensione",
+  "offres.inclus.distance": "Vinted: controlla l’estensione dal telefono",
   "offres.inclus.appEbay": "eBay: annunci, vendite, offerte ed etichette nell’app",
   "offres.cmp.app.extension": "Vinted: solo estensione · eBay: limitata",
   "offres.cmp.court.app.extension": "Limitata",

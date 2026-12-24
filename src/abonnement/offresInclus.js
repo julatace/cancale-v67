@@ -38,6 +38,8 @@ export function inclusDe(plan) {
     // (24 déc., Julien : « 9,99 € = l'extension seule » ; « eBay garde l'app ») plus de « détail dans VRM » : Vinted dans l'extension,
     // eBay ses écrans de base (la portée `porteeApp`, plan-regle.js).
     ['offres.inclus.appVinted', {}],
+    // (24 déc., Julien : « on fait ça ») « À distance » est dans l'offre Vinted (api/_lib/plan-regle.js `ECRANS_APP_EXTENSION`).
+    ['offres.inclus.distance', {}],
     ['offres.inclus.appEbay', {}],
     ['offres.inclus.messagesColis', {}],
     ['offres.inclus.tonNumero', {}],
@@ -76,7 +78,7 @@ export const DROIT_DES_LIGNES = Object.freeze({
   'offres.inclus.messagesColis': 'historique', 'offres.inclus.tonNumero': 'bordereau', 'offres.inclus.sansStock': '!stock',
   'offres.inclus.toutVrmUne': 'compta', 'offres.inclus.stockNumeros': 'stock',
   'offres.inclus.essentiel': 'historique',
-  'offres.inclus.appVinted': '!appComplete', 'offres.inclus.appEbay': '!appComplete',
+  'offres.inclus.appVinted': '!appComplete', 'offres.inclus.appEbay': '!appComplete', 'offres.inclus.distance': 'distance',
   'offres.inclus.sansCompta': '!compta', 'offres.inclus.sansIa': '!ia', 'offres.inclus.iaOffertes': 'iaOffertes',
   'offres.inclus.toutVrm': 'plusieurs',
   'offres.inclus.compta': 'compta', 'offres.inclus.bots': 'bots', 'offres.inclus.iaComprise': 'ia', 'offres.inclus.crm': 'crm',
