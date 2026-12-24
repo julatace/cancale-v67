@@ -168,7 +168,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
 
       {/* (22 déc. soir) LES COMPTES SOURCES : une rangée par compte Vinted, éteinte par défaut ; le stock sur SA confirmation. */}
       <SourcesEbay compte={compte} R={R} headers={headers} confirm={confirm} dernier={etat.dernier}
-        sources={Array.isArray(etat.sourcesVinted) ? etat.sourcesVinted.map((x) => (apercuUid === x.uid || 'apercu' in x ? x : { ...x, apercu: undefined })) : (etat.sourcesVinted === null ? null : undefined)}
+        sources={Array.isArray(etat.sourcesVinted) ? etat.sourcesVinted.map((x) => (apercuUid === x.uid || 'apercu' in x ? x : { ...x, apercu: undefined })) : null}   // (24 déc., audit train 7 I6) lecture FINIE sans la liste ⇒ « pas su » (relire), jamais « Lecture… » sans fin
         noms={nomsVinted(load)} onReglages={(r) => setReglages(reglagesCompte(r))} onRelire={(uid) => { setApercuUid(uid || ''); return lire(uid || ''); }}/>
       {/* (9 déc., E8) Le prix et les frais de la publication automatique (le moteur s'allume par ses comptes sources). */}
       <Groupe titre={tr('eauto.vinted.titre')} pied={tr('eauto.vinted.pied')} attrs={{ 'data-eauto-groupe': 'vinted', 'data-eauto-moteur': 'vinted', 'data-eauto-actif': R.vinted.actif ? '1' : '0' }}>

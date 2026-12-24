@@ -11,6 +11,8 @@
 //   D5 tout fait (règles comprises) ⇒ la carte se retire ;
 //   M  rien ne déborde (360 et 390), rangées de 44 px au moins, aucune erreur de page, aucun achat d'étiquette.
 process.env.BANC_CONSEILS = '1';   // (12 déc.) ce banc juge les conseils : _porte-banc.cjs ne les tait pas
+// (24 déc., audit I1) au téléphone, le lien « ‹ eBay » est caché : le rond de la coque est LE retour.
+const toucherRetourEbay = async (pg, sel) => { const v = await pg.$(sel); if (v && await v.isVisible()) return v.click(); return pg.click('[data-v3-retour]'); };
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -187,11 +189,11 @@ const textesLongs = (pg) => pg.evaluate(() => {
 });
 const interdits = () => envois.filter((b) => /etiquette|label|shipping/i.test(String(b.action || '')) || b.applyFreeShipping === true || b.freeShipping === true || b.action === 'repondreoffre');
 const ouvrirRubrique = async (pg, cle) => { await pg.click(`[data-ebe-rubrique="${cle}"]`); await attendre(pg, `[data-espace-ebay="${cle}"]`); };
-const retour = async (pg) => { await pg.click('[data-ebe-retour]'); await attendre(pg, '[data-espace-ebay="jour"]'); };
+const retour = async (pg) => { await toucherRetourEbay(pg, '[data-ebe-retour]'); await attendre(pg, '[data-espace-ebay="jour"]'); };
 
 const partie = async (pg, k) => { await pg.click(`[data-ebe-partie-choix="${k}"]`); await attendre(pg, `[data-ebe-partie="${k}"]`); };
 // (11 déc. nuit) L'accueil d'abord : les cases, UN plein « Publier un article », puis les rangées ; une partie a « ‹ eBay ».
-const accueil = async (pg) => { if (await pg.$('[data-ebe-accueil-retour]')) await pg.click('[data-ebe-accueil-retour]'); await attendre(pg, '[data-ebe-parties="accueil"][data-ebe-accueil]'); };
+const accueil = async (pg) => { if (await pg.$('[data-ebe-accueil-retour]')) await toucherRetourEbay(pg, '[data-ebe-accueil-retour]'); await attendre(pg, '[data-ebe-parties="accueil"][data-ebe-accueil]'); };
 
 const K2 = 'bbbbbbbbbbbbbbbb';
 let MODE = 'neuf';
@@ -221,6 +223,14 @@ async function scenario(b, vp, sombre, nom) {
     dit(seq.join(',') === 'importannonces:p,historique:p', `D1 ${nom} : l'import part seul, un appel à la fois, annonces puis ventes, compte principal`, seq.join(','));
     const e = await pg.$eval('[data-ebay-etape="importer"]', (x) => ({ etat: x.getAttribute('data-etat'), n: x.getAttribute('data-n'), depuis: x.getAttribute('data-depuis'), texte: x.textContent })).catch(() => null);
     dit(e && e.etat === 'fait' && e.n === '1200' && e.depuis === '2024-03-01T00:00:00.000Z' && /1\s?200/.test(e.texte) && /2024/.test(e.texte), `D2 ${nom} : importé — 1 200 annonces, ventes « depuis le » 1er mars 2024`, JSON.stringify(e));
+    // (24 déc., audit train 7 I4) le détail de l'import SOUS le titre, entier (à 360 il était coupé à droite), « Fait » à droite ;
+    // la carte ne dépasse pas la colonne d'eBay à l'ordinateur (I7).
+    const sousI = await pg.$eval('[data-ebay-etape="importer"]', (x) => { const s = x.querySelector('.n-v3-ligne-sous'); const v = x.querySelector('.n-v3-ligne-valeur');
+      const coupe = (el) => !!el && el.scrollWidth > el.clientWidth + 1;
+      const carte = document.querySelector('.ebd'); const grille = document.querySelector('[data-ebe-geste].n-v3-liste, .vrm-ebe-grille');
+      return { sous: s ? s.textContent : '', valeur: v ? v.textContent : '', coupeSous: coupe(s), coupeTitre: coupe(x.querySelector('.n-v3-ligne-titre')), l: carte ? Math.round(carte.getBoundingClientRect().width) : 0, lg: grille ? Math.round(grille.getBoundingClientRect().width) : 0 }; }).catch(() => null);
+    dit(sousI && /1\s?200/.test(sousI.sous) && /2024/.test(sousI.sous) && sousI.valeur === 'Fait' && !sousI.coupeSous && !sousI.coupeTitre && (!sousI.lg || sousI.l <= sousI.lg + 1),
+      `D2c ${nom} : « 1 200 · depuis le 1 mars 2024 » sous le titre, rien de coupé, « Fait » à droite, carte pas plus large que la colonne`, JSON.stringify(sousI));
     const r = await pg.$eval('[data-ebay-etape="relier"]', (x) => x.getAttribute('data-etat')).catch(() => null);
     dit(r === 'fait', `D2b ${nom} : relier fait`, r);
     const f = await pg.$eval('[data-ebay-fraiche]', (x) => ({ v: x.getAttribute('data-ebay-fraiche'), t: x.textContent })).catch(() => null);

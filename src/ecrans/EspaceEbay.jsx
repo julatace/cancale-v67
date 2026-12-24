@@ -233,6 +233,16 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     if (onSub && sub) onSub(null);
     try { window.scrollTo({ top: 0 }); } catch (_) {}
   }, [setPartie, onSub, sub]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (24 déc., audit train 7 I1) UN seul retour : au téléphone, le rond « ‹ » de la coque ramène d'abord à l'accueil d'eBay
+  // (une partie ou une rubrique ouverte), puis au Menu ; le lien « ‹ eBay » ne reste qu'à l'ordinateur (pas de rond là-bas).
+  React.useEffect(() => {
+    const f = (ev) => {
+      if (publier) return;
+      if (sub && String(sub).startsWith('espace:')) { ev.preventDefault(); ouvrir(null); return; }
+      if (partie && partie !== 'accueil') { ev.preventDefault(); montrerPartie('accueil'); }
+    };
+    window.addEventListener('vrm:v4-retour', f); return () => window.removeEventListener('vrm:v4-retour', f);
+  }, [publier, sub, partie, ouvrir, montrerPartie]);
   const onPublier = React.useCallback(() => {
     montrerPartie('annonces', 'brouillons');
     let n = 0;

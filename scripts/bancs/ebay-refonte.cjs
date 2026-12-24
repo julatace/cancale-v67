@@ -18,6 +18,8 @@
 // Captures : BANC_CAPTURES (sinon scripts/bancs/captures/ebay-refonte-*.png) — à REGARDER (§6.2).
 //   NODE_OPTIONS="--require=./scripts/bancs/_porte-banc.cjs --require=./scripts/bancs/_garde-reseau.cjs" BANC_PORT=… node scripts/bancs/ebay-refonte.cjs
 process.env.BANC_CONSEILS = '1';
+// (24 déc., audit I1) au téléphone, le lien « ‹ eBay » est caché : le rond de la coque est LE retour.
+const toucherRetourEbay = async (pg, sel) => { const v = await pg.$(sel); if (v && await v.isVisible()) return v.click(); return pg.click('[data-v3-retour]'); };
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -247,13 +249,14 @@ async function parcours(b, vp, sombre, nom) {
       await attendre(pg, `[data-ebe-partie="${k}"]`);
       await pg.waitForTimeout(1200);
       const nav = await pg.evaluate((k) => { const b = document.querySelector(`.vrm-ebe-nav [data-ebe-partie-choix="${k}"]`); return { presse: b && b.getAttribute('aria-pressed'), diode: b ? getComputedStyle(b, '::after').content : '', autres: [...document.querySelectorAll('.vrm-ebe-nav [aria-pressed="true"]')].length, retour: !!document.querySelector('[data-ebe-accueil-retour]') }; }, k);
-      dit(nav.presse === 'true' && nav.autres === 1 && /""|''/.test(nav.diode) && nav.retour, `R8 ${nom} ${k} : la tuile choisie (aria-pressed + diode), une seule, « ‹ eBay » présent`, JSON.stringify(nav));
+      // (24 déc., audit I3) la diode tombait sur le mot : retirée ; la tuile choisie est plus claire (aria-pressed), une seule.
+      dit(nav.presse === 'true' && nav.autres === 1 && !/""|''/.test(nav.diode) && nav.retour, `R8 ${nom} ${k} : la tuile choisie (aria-pressed, sans diode sur le mot), une seule, « ‹ eBay » dans la page`, JSON.stringify(nav));
       juge(nom, k, await formes(pg));
       await capt(pg, nom + '-' + k, true);
     });
   }
   await essaie(nom + ' retour', async () => {
-    await pg.click('[data-ebe-accueil-retour]');
+    await toucherRetourEbay(pg, '[data-ebe-accueil-retour]');
     await attendre(pg, '.vrm-ebe-grille[data-ebe-parties="accueil"]');
     dit(true, `R8b ${nom} : « ‹ eBay » ramène à l'accueil`);
   });

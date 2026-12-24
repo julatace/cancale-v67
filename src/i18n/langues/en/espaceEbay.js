@@ -147,7 +147,7 @@ export default {
   "ebe.c.frais": "Fees",
   "ebe.c.recu": "Received",
   "ebe.c.recuEn": "Received in {mois}",
-  "ebe.c.aPart": {"one": "{n} sale set aside", "other": "{n} sales set aside"},
+  "ebe.c.aPart": {"one": "{n} sale left out: amount not certain", "other": "{n} sales left out: amount not certain"},
   "ebe.c.vide": "No sales this month",
   "ebe.c.passu": "eBay sales not read",
   "ebe.a.relier": "Link",

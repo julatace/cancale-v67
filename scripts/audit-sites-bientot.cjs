@@ -112,7 +112,8 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href + '?t=' +
   dit(/return t\.length \? \[\{ titre: tr\('pf\.bientot'\), cle: 'bientot', tuiles: t \}\] : \[\];/.test(g), 'B le groupe s’intitule « Arrive bientôt »');
   dit(/return \[\.\.\.groupePlus\(deja\), \.\.\.groupeSites, \.\.\.v4, \.\.\.groupeBientot\]/.test(app), 'B le Menu du téléphone porte le groupe');
   dit(/return \[\.\.\.tete, \.\.\.groupeSites, \.\.\.groupes, \.\.\.groupeBientot\]/.test(app), 'B la colonne de l’ordinateur porte le groupe');
-  dit(/rangee: g\.cle === 'sites' \|\| g\.cle === 'bientot'/.test(app), 'B à l’ordinateur, une rangée de logos (une ligne de plus à la colonne)');
+  // (24 déc., audit qualité train 7 I7) la rangée de logos SANS nom (le « V » nu) est remplacée par des entrées nommées, logo + nom.
+  dit(/const groupes = groupesMenu\(\{[^\n]*rangee: false, entrees/.test(app) && !/rangee: g\.cle === 'sites'/.test(app), 'B à l’ordinateur, chaque site est une entrée NOMMÉE (logo + nom), jamais un logo seul');
   dit(/\{siteBientot \? <PlateformeBientot site=\{siteBientot\}\/> :/.test(app) && /const siteBientot = \(\(\) => \{ const m = \/\^espace_\(\\w\+\)\$\/\.exec\(tab\);/.test(app), 'B « espace_leboncoin » / « espace_vestiaire » fermés ⇒ l’écran « Arrive bientôt », rien du site monté');
   dit(!/groupeBientot[^\n]*tabsDeBarre|BARRE[^\n]*leboncoin/.test(app), 'B la barre fixe du bas n’en porte aucun');
 

@@ -1,10 +1,11 @@
 // fr · eBay : bien démarrer en 3 étapes, « eBay à jour » (23 déc., lot ebay-bases) — src/ebay/Demarrage.jsx.
 export default {
-  "ebd.titre": "Bien démarrer sur eBay",
+  "ebd.demarrer.titre": "Bien démarrer sur eBay",
   "ebd.progres": "{n} sur 3",
   "ebd.e.relier": "Relier ton compte eBay",
   "ebd.e.politiques": "Tes règles de vente",
   "ebd.e.importer": "Importer annonces et ventes",
+  "ebd.averifier": "À vérifier",
   "ebd.fait": "Fait",
   "ebd.lecture": "Lecture…",
   "ebd.importer.fait": "Annonces : {n}",
