@@ -498,6 +498,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'clic-partout-19dec-2', date: '2026-12-19', titre: 'Messages : un lien ouvre son site', phrase: 'Base injoignable : imprimer s’éteint et dit pourquoi.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (19 déc., clic-partout) src/statsPanorama.js `eurSiteConnu`, src/abonnement/PlansSoloPro.jsx, src/natif/v3.css : corrections vues en cliquant partout.
   { id: 'clic-partout-19dec', date: '2026-12-19', titre: 'Statistiques : un site pas lu dit « — »', phrase: 'Titres sur deux lignes nets ; Solo à un compte, sans bandeau.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (19 déc., stock-sans-vendus) Julien : « le stock me propose de ranger des articles qui sont vendus, c'est débile ».
+  { id: 'stock-sans-vendus', date: '2026-12-19', titre: 'Le Stock ne propose plus les vendus', phrase: 'À expédier avec sa case ; expédié, il sort seul.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stx="aexpedier"]' },
   // (18 déc., republier-choix, ext. 5.705 `repubchoix`) Julien : « demander si elle veut que VRM publie tout de suite ou […] brouillon ».
   { id: 'photos-nettes-ventes', date: '2026-12-19', titre: 'Photos des ventes nettes', phrase: 'La plus grande taille connue, jamais une vignette agrandie.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'republier-choix', date: '2026-12-18', titre: 'Republier : tout de suite ou brouillon', phrase: 'Un toucher : en ligne vite, après ton délai, ou brouillon.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },

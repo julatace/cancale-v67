@@ -1,0 +1,107 @@
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+//  « À EXPÉDIER », « À VÉRIFIER » ET « DEPUIS TA DERNIÈRE VISITE » DU STOCK (19 déc. 2026, lot stock-sans-vendus)
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// Julien : « Le stock me propose de ranger des articles qui sont vendus, c'est débile » ; « tout doit être notifié, montré
+// visuellement, avec des animations ». Ce que rend ce fichier, LU chez l'appelant (src/ecrans/Stock.jsx, règle
+// src/stockVenteEtat.js) — rien n'est écrit ici, aucun N° n'est changé (§5) :
+//   · « À expédier » : un article VENDU, encore là, à emballer. SA CASE en grand (la plaque « B7 »), SON N° : il le trouve en
+//     deux secondes. Un toucher montre la case (le meuble ouvert, la case allumée). Il n'est jamais proposé « à ranger ».
+//   · « À vérifier » : une vente pas sûre (remis en ligne après la vente, Vinted dit vendu sans vente lue) : l'article RESTE.
+//   · Une ligne qui part (vendu et expédié) glisse et se replie ; une qui arrive (vente annulée, retour) apparaît en fondu.
+//     Mouvement réduit : des fondus seuls (src/stockV2/aexpedier.css).
+//   · « Depuis ta dernière visite : 3 retirés, 1 revenu » : UNE ligne, jamais une carte ; « × » l'oublie.
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { tr, nombre } from '../i18n/index.js';
+import { ListeGroupee, LigneListe } from '../natif/v3.jsx';
+import { Groupe, Rangee, Vignette } from '../natif/index.js';
+import { Lab, VignetteV4, titreTaille } from '../natif/v4.jsx';
+import { cx } from '../natif/outils.js';
+import { lettresMeubles, libelleCase, estPortant } from './casesV4.js';
+import './aexpedier.css';
+
+// L'adresse d'une case (« B7 ») et le meuble en mots (« Étagère A · case 7 »), lus de la place notée (`ou`), jamais devinés.
+export function adresseDe(ou, lettres) {
+  if (!ou || !ou.meuble) return { adr: '', mots: '' };
+  const l = lettres.get(String(ou.meuble.id));
+  return { adr: l ? libelleCase(l, ou.i) : '', mots: tr(estPortant(ou.meuble) ? 'v4st.crochetX' : 'v4st.caseX', { m: String(ou.meuble.name || ''), n: nombre(Number(ou.i) + 1) }) };
+}
+
+export function DepuisVisite({ d, oublier }) {
+  if (!d || (!d.retires.length && !d.revenus.length)) return null;
+  const morceaux = [
+    d.retires.length ? tr(d.retires.length === 1 ? 'stx.depuis.retire' : 'stx.depuis.retires', { n: nombre(d.retires.length) }) : '',
+    d.revenus.length ? tr(d.revenus.length === 1 ? 'stx.depuis.revenu' : 'stx.depuis.revenus', { n: nombre(d.revenus.length) }) : '',
+  ].filter(Boolean).join(', ');
+  return (
+    <p className="stx-depuis" role="status" data-stx-depuis="" data-stx-depuis-retires={String(d.retires.length)} data-stx-depuis-revenus={String(d.revenus.length)}>
+      <span className="stx-depuis-txt">{tr('stx.depuis', { liste: morceaux })}</span>
+      {oublier ? <button type="button" className="stx-depuis-x" onClick={oublier} aria-label={tr('stx.depuis.oublier')} data-stx-depuis-oublier="">×</button> : null}
+    </p>
+  );
+}
+
+// `ordi` : à l'ordinateur, la MÊME forme que « À ranger » (Groupe + Rangee, alignés) ; au téléphone, la liste v4 (Lab + LigneListe).
+function Liste({ ordi, titre, quoi, n, lignes }) {
+  if (ordi) return (
+    <Groupe titre={titre} className="stx stx-ordi" attrs={{ 'data-stx': quoi, 'data-stx-n': String(n) }}>
+      {lignes.map((l) => <Rangee key={l.cle} className={l.className} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} sousTitre={l.sous}
+        fin={l.fin} onClick={l.onClick} attrs={l.attrs}/>)}
+    </Groupe>);
+  return (
+    <section className="stx" data-stx={quoi} data-stx-n={String(n)}>
+      <Lab attrs={{ 'data-stx-titre': quoi }}>{titre}</Lab>
+      <ListeGroupee attrs={{ 'data-stx-liste': quoi }}>
+        {lignes.map((l) => <LigneListe key={l.cle} className={l.className} image={<VignetteV4 src={l.photo || ''} alt=""/>} titre={l.titre ? titreTaille(l.titre, null) : '—'}
+          sous={l.sous} fin={l.fin} onClick={l.onClick} attrs={l.attrs}/>)}
+      </ListeGroupee>
+    </section>);
+}
+
+export function AExpedierStock({ lignes, meubles, onVoir, ordi = false }) {
+  const lettres = React.useMemo(() => lettresMeubles(meubles || []), [meubles]);
+  const L = Array.isArray(lignes) ? lignes : [];
+  if (!L.length) return null;
+  const n = L.filter((l) => !l.partant).length;
+  const rangs = L.map((l) => {
+    const { adr, mots } = adresseDe(l.ou, lettres);
+    return { cle: l.cle, photo: l.photo, titre: l.titre,
+      sous: [tr('v4st.num', { num: String(l.numero) }), l.partant ? tr('stx.parti') : (mots || tr('stx.sansCase')), !l.partant && l.etat === 'vendue' ? tr('stx.envoiPasLu') : ''].filter(Boolean).join(' · '),
+      className: cx('stx-ligne', l.partant && 'is-sort', l.arrivant && 'is-entre'),
+      fin: <span className={cx('v4st-plaque', 'stx-case', !adr && 'is-vide')} data-stx-case={adr || ''} aria-label={adr ? tr('stx.caseAria', { c: adr }) : tr('stx.sansCase')}>{adr || '—'}</span>,
+      onClick: l.partant || !onVoir || !l.ou ? null : () => onVoir(l),
+      attrs: { 'data-stx-article': l.cle, 'data-stx-etat': l.partant ? 'parti' : l.etat, 'data-stx-num': String(l.numero), 'data-stx-adr': adr || 'aucune' } };
+  });
+  return <Liste ordi={ordi} titre={tr('stx.aExpedier', { n: nombre(n) })} quoi="aexpedier" n={n} lignes={rangs}/>;
+}
+
+export function AVerifierStock({ lignes, meubles, onVoir, ordi = false }) {
+  const lettres = React.useMemo(() => lettresMeubles(meubles || []), [meubles]);
+  const L = Array.isArray(lignes) ? lignes : [];
+  if (!L.length) return null;
+  const rangs = L.map((l) => {
+    const { adr } = adresseDe(l.ou, lettres);
+    return { cle: l.cle, photo: l.photo, titre: l.titre, sous: tr('v4st.num', { num: String(l.numero) }) + ' · ' + tr('stx.raison.' + l.raison), className: 'stx-ligne',
+      fin: adr ? <span className="v4st-plaque stx-case" data-stx-case={adr}>{adr}</span> : null,
+      onClick: onVoir && l.ou ? () => onVoir(l) : null, attrs: { 'data-stx-article': l.cle, 'data-stx-etat': 'averifier', 'data-stx-raison': l.raison } };
+  });
+  return <Liste ordi={ordi} titre={tr('stx.aVerifier', { n: nombre(L.length) })} quoi="averifier" n={L.length} lignes={rangs}/>;
+}
+
+// Les articles REVENUS au Stock pendant que l'écran est ouvert (vente annulée, retour) : leur ligne, où qu'elle soit (« À ranger »,
+// l'étagère, la liste des articles), apparaît en fondu (`stx-revenu`, 280 ms). Rien n'est rendu ni écrit : une classe posée puis
+// retirée sur les lignes déjà là, par leur clé de N° (`data-sr-ligne`, `data-v4st-article`, `data-v4st-ranger`).
+export function ArriveesStock({ cles }) {
+  const sig = Array.isArray(cles) ? cles.slice().sort().join(',') : '';
+  React.useEffect(() => {
+    if (!sig || typeof document === 'undefined') return undefined;
+    const esc = (k) => (window.CSS && CSS.escape ? CSS.escape(k) : k.replace(/"/g, ''));
+    const sel = sig.split(',').flatMap((k) => [`[data-sr-ligne="${esc(k)}"]`, `[data-v4st-article="${esc(k)}"]`, `[data-v4st-ranger="${esc(k)}"]`]).join(',');
+    let els = [];
+    const poser = () => { els = [...document.querySelectorAll(sel)]; for (const e of els) { e.classList.add('stx-revenu'); e.setAttribute('data-stx-revenu', ''); } };
+    const r = requestAnimationFrame(poser);
+    const t = setTimeout(() => { for (const e of els) { e.classList.remove('stx-revenu'); e.removeAttribute('data-stx-revenu'); } }, 1400);
+    return () => { cancelAnimationFrame(r); clearTimeout(t); for (const e of els) { e.classList.remove('stx-revenu'); e.removeAttribute('data-stx-revenu'); } };
+  }, [sig]);
+  return null;
+}

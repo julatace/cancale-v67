@@ -469,6 +469,7 @@ sans la fonction.
 - **23 déc. · Créer : question du prix (aucun envoi sans oui), 12 oui ⇒ « Ne plus demander ? », saisie intouchable, détourage** · `2026-12-23-article-pilote.md`
 - **21 déc. · E-mails d’abonnement (offre changée, bienvenue payée, sans doublon) ; « Signaler » : capture réelle sur case DÉCOCHÉE par défaut (8 nov.), copie chez soi, e-mail, 10/jour ; pseudos entiers dans Messages** · `2026-12-21-emails-signaler.md` · geste : `RELANCES_SMTP_*`.
 - **20 déc. · Ventes plus vite : la racine (thème, zoom, île, clavier, barre du bas) posée AVANT le grand rendu** (plus 4-5 recalculs de style de tout l'écran), banc `ouverture` 13 (vagues de lecture, rouge si en série) ; 3 s pas atteintes, où part le temps · `2026-12-20-ventes-3s.md` · geste : aucun.
+- **19 déc. · Le Stock ne propose plus les vendus** : preuve lue par le Stock (plus `vrm_stock_vendus` de l'appareil) ; « À expédier » avec SA case, expédié ⇒ sorti seul (animé, un toast), « Depuis ta dernière visite » en une ligne · `historique-interface-stock.md` (fin) · geste : aucun.
 
 - **24 déc. · Compte neuf : « rien lu » n'est ni 0 ni raté** (Aujourd'hui, Annonces, Argent : un état + LE geste ; Premiers pas sans ✓ non prouvé) · `2026-12-24-nouvel-utilisateur.md` · banc `compte-neuf` · geste : aucun.
 - **23 déc. · « achat + 10 % » RETIRÉ partout** (décision de Julien) : prix mini, sinon SA règle générale, sinon aucun geste auto + avertissement · `src/plancherPrix.js`, ext. 5.797.0 · geste : choisir « Comment protéger tes prix ? ».
