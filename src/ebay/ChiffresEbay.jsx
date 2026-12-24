@@ -9,6 +9,7 @@
 // Aucune écriture, aucun appel à eBay : des lignes de la base PROJETÉES (§4.4) et les règles de l'app.
 // Trois états partout : undefined en cours · null pas su (« — » + raison) · valeur lue. Textes : tr('ebc.*').
 // ════════════════════════════════════════════════════════════════════════════
+import { fraisEbayDuMois, ecouterFraisHorsVente } from './fraisHorsVente.js';   // (24 déc., n° 70)
 import React from 'react';
 import { tr, monnaie, nombre, date as dateTr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
@@ -131,6 +132,21 @@ function useReleveMois(cmdTous, lectures, maintenant) {
   const R = React.useMemo(() => releveMoisEbay({ decl, ym, finances: fin ? fin.commandes : null, publie: partPubliee(ligneUrssaf, ym), ymDe: ymDeTs }), [decl, ym, fin, ligneUrssaf]);
   return { R, mois, ym, setYm };
 }
+// (24 déc., lot ebay-europe-24dec, n° 70) LES FRAIS eBAY LIÉS À AUCUNE VENTE du mois (abonnement Boutique, insertion,
+// publicité) — ceux que le bénéfice retire (src/ebay/fraisHorsVente.js) : lus ⇒ le montant (« au moins » si le mois n'est
+// pas couvert) ; pas lus ⇒ « — » et la raison ; aucun compte eBay ⇒ rien.
+function LigneFraisHorsVente({ ym }) {
+  const [, setT] = React.useState(0);
+  React.useEffect(() => ecouterFraisHorsVente(() => setT((t) => t + 1)), []);
+  const f = fraisEbayDuMois(ym);
+  if (f.etat === 'aucun') return null;
+  return (
+    <p className="ebc-ligne" data-ebc-frais-hors-vente={f.etat === 'lu' ? String(Math.round(f.euros * 100)) : 'pas-su'} data-ebc-frais-hv-couvert={f.couvert ? '1' : '0'}>
+      {f.etat !== 'lu' ? tr('ebv.frais.passu') : f.couvert ? tr('ebv.frais.lu', { m: eurC(Math.round(f.euros * 100)) }) : tr('ebv.frais.auMoins', { m: eurC(Math.round(f.euros * 100)) })}
+      {f.autreDevise ? ' ' + tr('ebv.frais.autreDevise', { n: f.autreDevise }) : ''}
+    </p>
+  );
+}
 function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
   const { R, mois, ym, setYm } = useReleveMois(cmdTous, lectures, maintenant);
   const [tout, setTout] = React.useState(false);
@@ -166,6 +182,7 @@ function BlocReleve({ cmdTous, lectures, maintenant = Date.now() }) {
           <p className="ebc-ligne" data-ebc-coherence={R.accord == null ? 'pas-su' : R.accord ? 'ok' : 'ecart'}>
             {R.accord == null ? tr('ebc.releve.accordPasSu') : R.accord ? tr('ebc.releve.accordOk') : tr('ebc.releve.accordEcart', { argent: eurC(R.publie.c) })}
           </p>
+          <LigneFraisHorsVente ym={ym}/>
           {R.aPart.length ? <p className="ebc-ligne" data-ebc-apart={R.aPart.length}>{tr('ebc.releve.aPart', { n: R.aPart.length })}</p> : null}
           {R.aPartSansMois || R.aDater ? <p className="ebc-ligne" data-ebc-sans-mois={R.aPartSansMois + R.aDater}>{tr('ebc.releve.sansMois', { n: R.aPartSansMois + R.aDater })}</p> : null}
           {R.lignes.length ? <ul className="ebc-liste" role="list" data-ebc-lignes={R.lignes.length}>

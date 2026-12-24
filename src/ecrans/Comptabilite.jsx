@@ -622,7 +622,8 @@ import { DEMANDE_OUVRIR_ACHAT, candidatsPasEnLigne, jugerPasEnLigne, preuveLbcDe
 // ⟦← App.jsx #93⟧
 import { ecartNonCompte } from "../vintedPro.js";   // (16 nov. au soir, lot deux-prix-compter) l’écart des ventes Pro à deux prix, dit, jamais compté
 import { enLigneDeuxFois, texteCarte as texteEnLigneDeuxFois, raisonPasSu as raisonPasSuEnLigne } from "../enLigneDeuxFois.js";
-import { useAvisBas, AvisBasDetail, titreAvisBas, detailAvisBas } from "../AvisNegatifJournee.jsx";   // (11 nov., lot avis-negatif) la carte « Avis 2★ reçu »
+import { useAvisBas, AvisBasDetail, titreAvisBas, detailAvisBas } from "../AvisNegatifJournee.jsx";
+import { useVigilanceEbay, CarteVigilanceEbay } from "../ebay/VigilanceEbay.jsx";   // (24 déc., lot ebay-europe-24dec) eBay a retiré une annonce · évaluation négative eBay   // (11 nov., lot avis-negatif) la carte « Avis 2★ reçu »
 import { LIGNE_AVIS_BAS_VUS } from "../avisNegatif.js";
 import { lireAlertesAvisBas } from "../lectureAvisBas.js";
 // ⟦← App.jsx #94⟧   // (17 nov., onglets rapides) une lecture en vol par ligne
@@ -25557,6 +25558,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (11 nov., lot avis-negatif) Un avis de 3★ ou moins (seuil réglable) arrivé sur un compte : une carte AMBRE
   // dans « À faire » tant qu'il n'est pas « vu » (14 jours au plus) ; la détection est au serveur.
   const avisBas = useAvisBas(only === 'journee' && !baseKO, { lire: lireAvisBas, ecrireVus: ecrireAvisBasVus, comptes: accounts });
+  const vigEbay = useVigilanceEbay(only === 'journee' && !baseKO);   // (24 déc.) les cartes eBay sous les avis Vinted (src/ebay/VigilanceEbay.jsx)
   const avisBasListe = Array.isArray(avisBas.liste) ? avisBas.liste : [];
   const [feuilleAvis, setFeuilleAvis] = useState(false);
   // (5 nov., chantier E1) « N°42 vendue, toujours rangée » se dit UNE fois : « Voir »
@@ -27321,7 +27323,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const blocsAF = {
                 ailleurs: carteAilleurs && !articlesTeteRA().length ? [carteVendusAilleurs()] : [],
                 'deux-fois': [...(deuxComptesJ.length ? [carteDeuxComptes()] : []), ...(deuxFois.length ? [carteDeuxFois()] : [])],
-                'avis-bas': avisBasListe.length ? [carteAvisBas()] : [],
+                'avis-bas': [...(avisBasListe.length ? [carteAvisBas()] : []), ...vigEbay.cartes.map((c) => <CarteVigilanceEbay key={c.cle} c={c} vig={vigEbay}/>)],
                 'photos-comptes': photosDouble.length ? [cartePhotosComptes()] : [],
                 'meme-photo': memeJ.n ? [carteMemePhoto()] : [],
                 // (14 nov., Studio) Les quatre cases sont des TUILES de la grille (src/JourneeStudio.jsx) : plus des cartes ici.

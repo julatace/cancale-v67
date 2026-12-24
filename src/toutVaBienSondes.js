@@ -147,6 +147,19 @@ export function sondeServeur(sante) {
   return { ...base, etat: 'ok', sous: L('tvb.s.srv.ok'), valeur: null, pourquoi: [L('tvb.s.srv.ok.p'), notifs] };
 }
 
+// ── 7. (24 déc., lot ebay-europe-24dec, n° 71) Le jeton eBay chiffré dans la base — le PROPRIÉTAIRE seul ──────
+// `sante.config` n'est rendu qu'au propriétaire de l'installation (api/compte.js `configPourProprietaire`) : ailleurs,
+// aucune rangée (ce réglage du serveur n'est pas le sien). 'actif' ⇒ ça va ; 'absente' / 'mal-formee' ⇒ le geste dit
+// (poser la variable sur Vercel) ; tout continue comme avant en attendant.
+export function sondeJetonEbay(sante) {
+  const c = sante && sante.ok === true && sante.config && typeof sante.config === 'object' ? sante.config : null;
+  if (!c || !('jetonEbay' in c)) return null;
+  const base = { cle: 'jeton-ebay', titre: L('tvb.s.jeton') };
+  if (c.jetonEbay === 'actif') return { ...base, etat: 'ok', sous: L('tvb.s.jeton.ok'), valeur: null, pourquoi: [L('tvb.s.jeton.ok.p')] };
+  const mal = c.jetonEbay === 'mal-formee';
+  return { ...base, etat: 'geste', sous: L(mal ? 'tvb.s.jeton.mal' : 'tvb.s.jeton.absente'), valeur: L('tvb.g.jeton'), pourquoi: [L(mal ? 'tvb.s.jeton.mal.p' : 'tvb.s.jeton.absente.p', { nom: 'EBAY_JETON_CLE' })] };
+}
+
 // ── Toutes les rangées, dans l'ordre de la page ─────────────────────────────
 export function sondesToutVaBien(p = {}) {
   const out = [sondeExtension(p.nav, { contact: p.contact, quand: p.quand, attendue: p.attendue })];
@@ -155,6 +168,7 @@ export function sondesToutVaBien(p = {}) {
   out.push(sondeCapture(p.appareils, { quand: p.quand, maintenant: p.maintenant }));
   const f = sondeFavoris(p.favoris, { quand: p.quand }); if (f) out.push(f);
   out.push(sondeServeur(p.sante));
+  const j = sondeJetonEbay(p.sante); if (j) out.push(j);
   return out;
 }
 // Le résumé : ce qui demande un geste, ce qui n'a pas répondu, ce qu'on lit encore.

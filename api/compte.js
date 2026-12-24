@@ -1,4 +1,5 @@
 import './_lib/sans-bruit.js';
+import { etatChiffrement } from './_lib/ebay-jeton-chiffre.js';   // (24 déc., n° 71) l'état du chiffrement du jeton eBay
 import { plateformesOuvertes, plateformeOuverte, estProprietaireInstallation } from './_lib/plateformes-ouvertes.js';   // (22 déc., Julien) Leboncoin, Vestiaire et eBay « Bientôt » pour les clients
 import {routeProfilAvatar,routeAvatarPublic} from './_lib/profil-avatar.js';
 import { avatarPublicVerifie } from './_lib/avatar-discord.js';
@@ -3199,7 +3200,9 @@ async function configPourProprietaire(req) {
   const u = await utilisateurDe(req).catch(() => null);
   const proprio = u && u.id ? await proprioAlertes().catch(() => null) : null;
   if (!proprio || String(u.id).toLowerCase() !== proprio) return undefined;
-  return { stripe: stripePret(), stripeWebhook: !!process.env.STRIPE_WEBHOOK_SECRET, relancesEssai: configurationRelances().pret };
+  // (24 déc., lot ebay-europe-24dec, n° 71) Le jeton eBay est-il chiffré dans la base ? 'actif' · 'absente' · 'mal-formee'
+  // (le NOM de la variable seulement, jamais sa valeur ; le propriétaire seul le voit, dans « Tout va bien ? »).
+  return { stripe: stripePret(), stripeWebhook: !!process.env.STRIPE_WEBHOOK_SECRET, relancesEssai: configurationRelances().pret, jetonEbay: etatChiffrement() };
 }
 async function sante(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');

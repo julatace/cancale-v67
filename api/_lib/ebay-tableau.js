@@ -20,6 +20,7 @@
 // signature manquante ⇒ dit à part (ce n'est pas le même geste).
 // ⚠️ NON MESURÉ : chemins et formes viennent de la documentation d'eBay (pages citées à
 // chaque lecteur) ; aucune réponse réelle n'a été vue (aucune commande eBay en base).
+import { fraisHorsVenteBruts, moisDeLecture, fusionMois } from './ebay-frais-hors-vente.js';   // (24 déc., n° 70)
 import { entetesSignes, refusSignature } from './ebay-signature.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { offresEbay } from './ebay-gestion.js';
@@ -130,7 +131,7 @@ export function fraisHorsVente(transactions) {
 // le CA déclaré lit (`select=d:data->dates`, §4.4). Fusion avec la ligne d'avant : une
 // date déjà lue n'est jamais effacée par une lecture qui ne la couvre plus (fenêtre de
 // 90 jours) ; bornée à 3 000 commandes (les plus récentes gardées).
-export function ligneVersements(avant, { commandes, versements, solde, hors, depuis, maintenant = Date.now() }) {
+export function ligneVersements(avant, { commandes, versements, solde, hors, depuis, horsVenteMois = null, maintenant = Date.now() }) {
   const a = avant && typeof avant === 'object' ? avant : {};
   const dates = { ...(a.dates && typeof a.dates === 'object' ? a.dates : {}) };
   const detail = { ...(a.commandes && typeof a.commandes === 'object' ? a.commandes : {}) };
@@ -141,7 +142,9 @@ export function ligneVersements(avant, { commandes, versements, solde, hors, dep
     else if (c.rembourse) delete dates[id];
   }
   const borne = (o) => { const k = Object.keys(o); if (k.length <= 3000) return o; const g = k.sort((x, y) => String(o[y] && o[y].versement || o[y]).localeCompare(String(o[x] && o[x].versement || o[x]))).slice(0, 3000); return Object.fromEntries(g.map((x) => [x, o[x]])); };
-  return { dates: borne(dates), commandes: borne(detail), versements: (versements || []).slice(0, 60), solde: solde || null, horsVente: hors || {}, depuis: depuis || null, capturedAt: maintenant, rev: (Number(a.rev) || 0) + 1 };
+  return { dates: borne(dates), commandes: borne(detail), versements: (versements || []).slice(0, 60), solde: solde || null, horsVente: hors || {}, depuis: depuis || null, capturedAt: maintenant, rev: (Number(a.rev) || 0) + 1,
+    // (24 déc., n° 70) les frais liés à AUCUNE vente, par mois, avec leur couverture (api/_lib/ebay-frais-hors-vente.js)
+    horsVenteMois: fusionMois(a.horsVenteMois, horsVenteMois) };
 }
 
 // ═══ LE TRAFIC (Analytics API) ════════════════════════════════════════════════
@@ -379,19 +382,21 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
     if (s.ok) out.solde = soldeEbay(s.data); else Object.assign(out, (() => { const x = raison(s, 'ton solde eBay', true); return { raison: x.raison, erreur: x.erreur }; })());
     if (p.ok) out.versements = versementsEbay(p.data); else if (!out.raison) { const x = raison(p, 'tes virements eBay', true); out.raison = x.raison; out.erreur = x.erreur; }
     if (leger || out.raison) return out;
-    const tr = [];
+    const tr = [], bruts = [];
     let url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionDate:' + plage)}&limit=200`;
     for (let page = 0; page < 3 && url; page++) {
       const r = await json(url, token, { signer: true });
       if (!r.ok) { const x = raison(r, 'le détail de tes ventes eBay', true); out.raison = x.raison; out.erreur = x.erreur; return out; }
       const l = transactionsEbay(r.data);
       if (!l) { out.raison = 'illisible'; out.erreur = "Réponse d'eBay illisible pour le détail des ventes."; return out; }
-      tr.push(...l);
+      tr.push(...l); bruts.push(...r.data.transactions);
       url = r.data && typeof r.data.next === 'string' && r.data.next.startsWith(apizOrigin + '/sell/finances/') ? r.data.next : '';
     }
     out.transactions = tr;
     out.complet = !url;
     out.depuis = new Date(debut).toISOString();
+    // (24 déc., n° 70) les frais liés à aucune vente, par mois (heure de Paris), couverture comprise
+    out.horsVenteMois = moisDeLecture(fraisHorsVenteBruts(bruts), { depuis: out.depuis, complet: out.complet, maintenant: fin });
     return out;
   }
   async function argent(b, ctx) {
@@ -401,7 +406,7 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
     const commandes = parCommande(r.transactions, r.versements);
     const hors = fraisHorsVente(r.transactions);
     let range = null;
-    if (ranger) range = await ranger(ctx, (avant) => ligneVersements(avant, { commandes, versements: r.versements, solde: r.solde, hors, depuis: r.depuis, maintenant: maintenant() }));
+    if (ranger) range = await ranger(ctx, (avant) => ligneVersements(avant, { commandes, versements: r.versements, solde: r.solde, hors, depuis: r.depuis, horsVenteMois: r.horsVenteMois, maintenant: maintenant() }));
     return { status: 200, body: { ok: true, solde: r.solde, versements: r.versements, commandes, horsVente: hors, complet: r.complet !== false, depuis: r.depuis, range: range === true ? true : range === false ? false : null } };
   }
   // ── (9 déc., lot ebay-paiements-fideles) Les paiements EN ATTENTE : solde (dont retenu), versements

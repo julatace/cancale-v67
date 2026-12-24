@@ -1619,7 +1619,11 @@ const lignesChargesMois = (data, ym) => {
   for (const x of (d.depenses || []).filter((x) => duMois(x.date))) L.push({ date: x.date, libelle: [x.libelle, x.cat].filter(Boolean).join(' · '), montant: Number(x.montant) || 0 });
   for (const x of (d.packs || []).filter((x) => duMois(x.date))) L.push({ date: x.date, libelle: `Pack ${x.plateforme || ''}`.trim(), montant: Number(x.montant) || 0 });
   for (const a of (d.abonnements || [])) { const m = chargeAbonnement(a, (m) => m === ym, ym); if (m) L.push({ date: '', libelle: String(a.libelle || 'Abonnement'), montant: m }); }
-  return { lignes: L, total: comptaChargesMois(data, ym).total };
+  // (24 déc., n° 70) Les frais eBay liés à aucune vente : une ligne quand ils sont LUS (« au moins » si le mois n'est pas
+  // couvert) ; pas lus ⇒ aucune ligne chiffrée, la raison dite (`ebayPasLu`), jamais un 0.
+  const cm = comptaChargesMois(data, ym);
+  if (cm.ebay && cm.ebay.etat === 'lu' && cm.ebay.euros) L.push({ date: '', libelle: tr(cm.ebay.couvert ? 'ebv.frais.ligne' : 'ebv.frais.ligneAuMoins'), montant: cm.ebay.euros });
+  return { lignes: L, total: cm.total, ebayPasLu: !!(cm.ebay && cm.ebay.etat === 'pas-lu') };
 };
 // ── PROFIL FISCAL : le SIREN se vérifie, il ne se bloque pas (16 octobre) ────
 // SIREN = 9 chiffres, SIRET = SIREN + 5 chiffres ; les deux portent une clé de

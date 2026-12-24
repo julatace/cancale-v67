@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { chiffrerJeton, dechiffrerJeton, estChiffre, aRechiffrer } from './ebay-jeton-chiffre.js';   // (24 déc., n° 71) le jeton chiffré
 import { commandesAPoster } from './ebay-a-expedier.js';
 import { sbCle } from './cle.js';
 import { MARCHES, siteDeEbay } from './ebay-marches.js';
@@ -303,8 +304,11 @@ function comptesActifs(reg) {
 
 // Range le refresh_token côté serveur, chez CE vendeur, dans la ligne de CE
 // compte eBay (`suffixe` : '' pour le principal).
+// (24 déc., lot ebay-europe-24dec, n° 71) CHIFFRÉ quand `EBAY_JETON_CLE` est posée (api/_lib/ebay-jeton-chiffre.js) ;
+// sans elle, rangé en clair comme avant. `chiffre` (1/0) est un scalaire de constat, jamais le jeton.
 async function storeRefresh(refresh, expiresInDays, owner, suffixe = '') {
-  return ecrireLignes([{ id: TOKENS_ID + (suffixe || ''), data: { refresh_token: refresh, saved_at: Date.now(), refresh_expires_days: expiresInDays || null } }], owner);
+  const rangee = chiffrerJeton(refresh);
+  return ecrireLignes([{ id: TOKENS_ID + (suffixe || ''), data: { refresh_token: rangee, saved_at: Date.now(), refresh_expires_days: expiresInDays || null, chiffre: estChiffre(rangee) ? 1 : 0 } }], owner);
 }
 
 // L'échange seul (rien n'est rangé) : `{ok, refresh, access, jours}`.
@@ -517,20 +521,51 @@ async function deconnecterCompte(compte, owner) {
 // aucun compte eBay relié · la valeur. Avant, « pas su » valait « pas
 // connecté » : un hoquet de la base disait « aucun compte eBay relié » à
 // quelqu'un qui l'est.
-async function lireRefresh(owner, suffixe = '') {
+// (24 déc., n° 71) La ligne BRUTE : `undefined` pas su · { brut, savedAt, jours } (brut '' = aucun compte relié).
+async function lireLigneJeton(owner, suffixe = '') {
   if (!sbKey()) return undefined;
   const p = await portee(owner);
   if (!p) return undefined;
   if (suffixe && !/^_[0-9a-f]{16}$/.test(suffixe)) return undefined;
   try {
-    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${TOKENS_ID}${suffixe}${p.filtre}&select=refresh_token:data->>refresh_token`, {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${TOKENS_ID}${suffixe}${p.filtre}&select=refresh_token:data->>refresh_token,saved_at:data->>saved_at,jours:data->>refresh_expires_days`, {
       headers: { ...sbCle(sbKey()) },
     });
     if (!r.ok) return undefined;
     const rows = await r.json();
     if (!Array.isArray(rows)) return undefined;
-    return (rows[0] && rows[0].refresh_token) || '';
+    const l = rows[0] || {};
+    return { brut: (l && l.refresh_token) || '', savedAt: l && l.saved_at != null && /^\d{1,16}$/.test(String(l.saved_at)) ? String(l.saved_at) : '', jours: l ? l.jours : null };
   } catch (_) { return undefined; }
+}
+// Le jeton EN CLAIR (déchiffré) : `undefined` pas su (base muette, OU jeton chiffré qu'aucune clé n'ouvre — rien
+// n'est effacé, le compte reste relié) · '' aucun compte relié · la valeur.
+async function lireRefresh(owner, suffixe = '') {
+  const l = await lireLigneJeton(owner, suffixe);
+  if (l === undefined) return undefined;
+  if (!l.brut) return '';
+  const v = dechiffrerJeton(l.brut);
+  return v === undefined ? undefined : (v || '');
+}
+// (24 déc., n° 71) Un ANCIEN jeton en clair (ou ouvert par l'ancienne clé seulement) est rechiffré par une écriture
+// CONDITIONNELLE à SA date de rangement : une reconnexion entre-temps (autre `saved_at`) n'est jamais écrasée. Une
+// écriture ratée ne change rien (le jeton en clair reste et marche) ; true seulement si la base a confirmé.
+async function rechiffrerSiBesoin(owner, suffixe, l, clair) {
+  try {
+    if (!l || !l.brut || !l.savedAt || !clair || !aRechiffrer(l.brut)) return false;
+    const neuf = chiffrerJeton(clair);
+    if (!estChiffre(neuf) || dechiffrerJeton(neuf) !== clair) return false;
+    const p = await portee(owner);
+    if (!p || !sbKey()) return false;
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${TOKENS_ID}${suffixe || ''}${p.filtre}&data->>saved_at=eq.${encodeURIComponent(l.savedAt)}`, {
+      method: 'PATCH',
+      headers: { ...sbCle(sbKey()), 'content-type': 'application/json', Prefer: 'return=representation' },
+      body: JSON.stringify({ data: { refresh_token: neuf, saved_at: Number(l.savedAt), refresh_expires_days: l.jours != null && Number(l.jours) > 0 ? Number(l.jours) : null, chiffre: 1, rechiffreLe: Date.now() } }),
+    });
+    if (!r.ok) return false;
+    const rows = await r.json().catch(() => null);
+    return Array.isArray(rows) && rows.length === 1;
+  } catch (_) { return false; }
 }
 // (11 nov., ebay-complet) QUAND le jeton de renouvellement a été rangé, et pour
 // combien de jours eBay l'a donné — deux scalaires, jamais le jeton (§4.4).
@@ -578,11 +613,14 @@ async function lireAccesGarde(owner, suffixe, refresh) {
   if (d.empreinte !== empreinteRefresh(refresh) || typeof d.access !== 'string' || !d.access) return null;
   const exp = Number(d.expireA);
   if (!Number.isFinite(exp) || exp - ACCES_MARGE_MS <= Date.now()) return null;
-  return { token: d.access, expires_in: Math.floor((exp - Date.now()) / 1000) };
+  // (24 déc., n° 71) Le jeton d'accès gardé est chiffré comme l'autre ; illisible ⇒ pas de cache (on redemande).
+  const acces = dechiffrerJeton(d.access);
+  if (!acces) return null;
+  return { token: acces, expires_in: Math.floor((exp - Date.now()) / 1000) };
 }
 async function garderAcces(owner, suffixe, refresh, token, expiresIn) {
   const s = Number(expiresIn) > 0 ? Number(expiresIn) : 7200;
-  try { await ecrireLignes([{ id: ACCES_ID + (suffixe || ''), data: { access: token, expireA: Date.now() + s * 1000, empreinte: empreinteRefresh(refresh) } }], owner); } catch (_) {}
+  try { await ecrireLignes([{ id: ACCES_ID + (suffixe || ''), data: { access: chiffrerJeton(token), expireA: Date.now() + s * 1000, empreinte: empreinteRefresh(refresh) } }], owner); } catch (_) {}
 }
 async function oublierAcces(owner, suffixe) {
   try { await ecrireLignes([{ id: ACCES_ID + (suffixe || ''), data: { access: '', expireA: 0, empreinte: '' } }], owner); } catch (_) {}
@@ -591,7 +629,12 @@ async function oublierAcces(owner, suffixe) {
 // Échange le refresh_token de CE vendeur (et de CE compte eBay) contre un
 // access_token frais (~2 h) — ou rend celui qui est gardé (voir plus haut).
 async function accessToken(owner, suffixe = '', opts = {}) {
-  const refresh = await lireRefresh(owner, suffixe);
+  const ligne = await lireLigneJeton(owner, suffixe);
+  // (24 déc., n° 71) Un jeton CHIFFRÉ qu'aucune clé n'ouvre (variable retirée ou changée) : rien n'est effacé, le compte
+  // reste relié ; le geste le dit (remettre `EBAY_JETON_CLE`, ou poser l'ancienne dans `EBAY_JETON_CLE_ANCIENNE`).
+  if (ligne && ligne.brut && estChiffre(ligne.brut) && dechiffrerJeton(ligne.brut) === undefined) return { ok: false, status: 503, reason: 'cle-jeton',
+    error: 'Ta connexion eBay est chiffrée et le serveur n\'a plus la clé pour l\'ouvrir — rien n\'a été envoyé à eBay. C\'est un réglage du serveur de VRM (variable EBAY_JETON_CLE), pas un geste de ta part.' };
+  const refresh = ligne === undefined ? undefined : !ligne.brut ? '' : (dechiffrerJeton(ligne.brut) || '');
   if (refresh === undefined) return { ok: false, status: 503, reason: 'store-unreachable', error: 'Je n\'ai pas pu lire ta connexion eBay (base injoignable) — rien n\'a été envoyé à eBay.' };
   if (!refresh) return { ok: false, status: 401, reason: 'not-connected', error: 'Aucun compte eBay relié.' };
   if (!opts.neuf) { const g = await lireAccesGarde(owner, suffixe, refresh); if (g) return { ok: true, token: g.token, expires_in: g.expires_in, garde: true }; }
@@ -615,6 +658,8 @@ async function accessToken(owner, suffixe = '', opts = {}) {
   if (!r.ok || !j.access_token) return { ok: false, status: r.status >= 500 ? 502 : (r.status || 502),
     reason: 'refresh-failed', error: 'Impossible de rafraîchir le jeton eBay', detail: (j && (j.error_description || j.error)) || '' };
   await garderAcces(owner, suffixe, refresh, j.access_token, j.expires_in);
+  // (24 déc., n° 71) Le rafraîchissement a RÉUSSI : un ancien jeton en clair est rechiffré (conditionnel, jamais bloquant).
+  await rechiffrerSiBesoin(owner, suffixe, ligne, refresh);
   return { ok: true, token: j.access_token, expires_in: j.expires_in || null };
 }
 
@@ -822,6 +867,6 @@ function seuilTropBas(accepte, prix) {
   return 2 * Math.round(accepte * 100) < Math.round(prix * 100);
 }
 
-export { lireProjection, lireEtatJeton, oublierAcces, SCOPES, scopesConsentement, appId, certId, ruName, keysReady, canConsent, authUrl, appToken, jetonApplication, jetonApplicationScope, oublierJetonApplication, exchangeCode, hasRefresh, readRefresh, lireRefresh, accessToken, storeData, portee, lireReglageVendeur, lireDonnee, lireResumeCommandes, modifierDonnee,
+export { lireLigneJeton, rechiffrerSiBesoin, lireProjection, lireEtatJeton, oublierAcces, SCOPES, scopesConsentement, appId, certId, ruName, keysReady, canConsent, authUrl, appToken, jetonApplication, jetonApplicationScope, oublierJetonApplication, exchangeCode, hasRefresh, readRefresh, lireRefresh, accessToken, storeData, portee, lireReglageVendeur, lireDonnee, lireResumeCommandes, modifierDonnee,
   COMPTES_ID, CLE_COMPTE, suffixeCompte, cleCompteDe, identiteEbay, lireComptes, normaliserRegistre, modifierComptes, comptesActifs, rangerConnexion, apprendrePrincipal, apprendreTypes, resoudreCompte, deconnecterCompte,
   MONTANT_MAX, montantOk, valideRegleOffre, seuilTropBas };

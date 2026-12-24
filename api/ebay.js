@@ -69,7 +69,9 @@ import { creerImpayesFraisEbay } from './_lib/ebay-impayes-frais.js';   // (9 d�
 import { creerPubEbay } from './_lib/ebay-pub.js';
 import { fermerMontantsPub } from './_lib/ebay-surveiller.js';   // (23 déc., ebay-huit) les sommes de la pub fermées à 9,99 €   // (9 déc., lot ebay-instantane) la pub eBay rapporte-t-elle ?
 import { creerDormantesEbay } from './_lib/ebay-dormantes.js';   // (9 déc., lot ebay-dormantes-groupe)
-import { creerMarketingEbay } from './_lib/ebay-marketing.js';   // (9 déc., lot ebay-marketing) promotion gardée (éteinte, plafond), « rentable ? »
+import { creerMarketingEbay } from './_lib/ebay-marketing.js';
+import { creerVigilanceEbay, noterRetireesParEbay } from './_lib/ebay-vigilance.js';   // (24 déc., lot ebay-europe-24dec, n° 67-68) eBay qui retire une annonce, l'évaluation négative
+import { regulatoryXml, gpsrPropre } from './_lib/ebay-gpsr.js';   // (24 déc., n° 69) sécurité des produits (GPSR) à la publication   // (9 déc., lot ebay-marketing) promotion gardée (éteinte, plafond), « rentable ? »
 import { planchersDit, plancherEbay, majorationDe } from '../src/ebay/automatismes.js';
 import { centimes as centimesEbay } from './_lib/ebay-relance.js';
 import { creerGestesEbay } from './_lib/ebay-gestes.js';   // (15 nov., 2e tour) corriger, relier au catalogue, photos — sur SON clic
@@ -865,6 +867,8 @@ function itemXml(it) {
         + (it.regleOffre.refuse != null ? `<MinimumBestOfferPrice currencyID="${marcheCourant().devise}">${montantXml(it.regleOffre.refuse)}</MinimumBestOfferPrice>` : '')
         + '</ListingDetails>'
       : '') +
+    // (24 déc., n° 69) La sécurité des produits (GPSR) : relue par `avecSku` (`gpsrPropre`) ; absente ⇒ rien n'est émis.
+    (it.regulatory ? regulatoryXml(it.regulatory) : '') +
     X.fin +
     (it.uuid ? `<UUID>${esc(it.uuid)}</UUID>` : '') +
     '</Item>';
@@ -951,7 +955,10 @@ function avecSku(it, compte) {
   if (op.options && op.options.format === 'enchere' && parseInt(it.quantity || 1, 10) !== 1) return { err: 'Une enchère vend un seul article (quantité 1) : rien n\'a été envoyé à eBay.', reason: 'parametres' };
   const asp = aspectsVus(it && it.aspects);
   if (asp.err) return { err: asp.err, reason: 'parametres' };
-  const propre = { ...it, aspects: asp.aspects, parametres: undefined, options: op.options, scheduleTime: '', uuid: '', regleOffre: null, lot: undefined, conditionDescription: conditionDescriptionPropre(it && it.conditionDescription) };
+  // (24 déc., n° 69) La sécurité des produits (GPSR), champ par champ ; illisible ⇒ rien ne part (jamais un bloc à moitié).
+  const gp = gpsrPropre(it && it.gpsr);
+  if (gp.err) return { err: gp.err, reason: 'gpsr' };
+  const propre = { ...it, aspects: asp.aspects, gpsr: undefined, regulatory: gp.regulatory || null, parametres: undefined, options: op.options, scheduleTime: '', uuid: '', regleOffre: null, lot: undefined, conditionDescription: conditionDescriptionPropre(it && it.conditionDescription) };
   // (9 déc.) UN LOT : ses N° (choisis par SES touchers) deviennent le SKU `VRM-LOT-…` — eBay garde la liste,
   // et la vente marque chaque N°. Un N° illisible, en double, ou un lot ET un N° seul : rien ne part.
   if (it && it.lot != null) {
@@ -2165,6 +2172,15 @@ async function rangerResumeMessages(ctx, r) {
   try { return await storeData(ligneDe('ebay_messages', ctx), res, ctx.owner) === true; } catch (_) { return false; }
 }
 
+const ARGENT_RELU_MS = 12 * 3600 * 1000;
+async function relireArgentSiVieux(ctx, maintenant = Date.now()) {
+  const v = await lireProjeteeEbay(ligneDe('ebay_versements', ctx), ctx.owner, 'capturedAt:data->>capturedAt');
+  if (v === undefined) return { fait: false, raison: 'base' };
+  const at = Number(v && v.capturedAt);
+  if (at > maintenant - ARGENT_RELU_MS) return { fait: false, raison: 'frais' };
+  const r = await tableauEbay.argent({}, ctx);
+  return { fait: !!(r && r.body && r.body.ok), raison: r && r.body && r.body.reason };
+}
 async function handleRelire(ctx) {
   const at = await jetonDe(ctx);
   if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason, error: at.error } };
@@ -2199,8 +2215,14 @@ async function handleRelire(ctx) {
       // (23 déc., ebay-bases) Tronquée à 1 000 : ne remplace pas la liste complète de l'import (`fusionListePartielle`).
       annoncesRange = await storeData(ligneDe('ebay_listings', ctx), liste.complet ? { items, ack: liste.ack, status: liste.status, complet: liste.complet, capturedAt: at2 } : fusionListePartielle(avant, items, { ack: liste.ack, status: liste.status, complet: false, at: at2 }), ctx.owner) === true;
       programmeesRange = await storeData(ligneDe('ebay_programmees', ctx), { items: liste.programmees.map(resumeProgrammee), enLigne: items.map((x) => ({ itemId: x.itemId, sku: x.sku })), complet: liste.complet, capturedAt: at2 }, ctx.owner) === true;
+      // (24 déc., n° 67) Une annonce disparue entre deux listes COMPLÈTES est relue chez eBay : « retirée par eBay » seulement si
+      // eBay dit que la fin est la sienne (`AdminEnded`). Un échec ici ne change rien à la relecture.
+      if (annoncesRange) { try { await noterRetireesParEbay({ owner: ctx.owner, suffixe: ctx.compte.suffixe || '', token, avant, liste }, { tradingCall, lireXml: lireXmlEbay, json: (u, t) => ebayJson(u, t, { 'X-EBAY-C-MARKETPLACE-ID': marcheCourant().marketplace }), lireDonnee, modifierDonnee, apiOrigin: EBAY_API }); } catch (_) { /* rien : la relecture est faite */ } }
     }
   }
+  // (24 déc., n° 70) Les frais eBay liés à AUCUNE vente comptent dans le bénéfice : l'argent (Finances) est relu ICI au plus
+  // toutes les 12 h par compte, sans geste (la même lecture que l'écran Argent, rangée dans `ebay_versements{suffixe}`).
+  try { await relireArgentSiVieux(ctx); } catch (_) { /* rien : la relecture des commandes est faite */ }
   // (23 octobre, revue) Les inactives : seulement si les annonces en ligne de
   // CE même appel ont été rangées — sinon une annonce terminée restait « en
   // ligne » dans l'ancienne liste ET « inactive » dans la nouvelle. Hors de la
@@ -2543,6 +2565,10 @@ const tableauEbay=creerTableauEbay({fetcher:fetchEbay,accessToken:jetonDe,tradin
   ranger:(ctx,fn)=>modifierDonnee(ligneDe('ebay_versements',ctx),ctx.owner,fn),
   lireMessages:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_messages',ctx),ctx.owner);return d&&typeof d==='object'?{nonLus:d.nonLus,complet:d.complet,capturedAt:d.capturedAt}:undefined;},
   lire:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),debut:x.depuis||'',photo:x.photo||'',sku:x.sku||'',titre:x.title||''})).filter(x=>x.itemId):[];}});
+
+// (24 déc., lot ebay-europe-24dec, n° 67-68) Les annonces retirées PAR eBAY (ligne rangée par `relire`) et les évaluations
+// négatives ou neutres à signaler (lues) ; répondre à une évaluation sur SON toucher confirmé — api/_lib/ebay-vigilance.js.
+const vigilanceEbay = creerVigilanceEbay({ accessToken: jetonDe, tradingCall, lireXml: lireXmlEbay, lireDonnee, ligneDe });
 
 // (15 nov., eBay complet 3) Les GESTES sur une annonce (diagnostic en lecture ; caractéristiques,
 // produit du catalogue, photos en écriture, confirmées, relues avant et après, journalisées).
@@ -2988,6 +3014,9 @@ async function handleApp(req, res) {
       trafic: (ctx) => tableauEbay.trafic(b, ctx),
       sante: (ctx) => tableauEbay.sante(b, ctx),
       evaluationsrecues: (ctx) => tableauEbay.evaluationsrecues(b, ctx),
+      // (24 déc., n° 67-68) lecture : retirées par eBay + évaluations à signaler ; écriture : SA réponse, `confirme:true` exigé
+      vigilance: (ctx) => vigilanceEbay.vigilance(b, ctx),
+      repondreavis: (ctx) => vigilanceEbay.repondreAvis(b, ctx),
       litiges: (ctx) => tableauEbay.litiges(b, ctx),
       tableau: (ctx) => tableauEbay.tableau(b, ctx),
       // (15 nov., eBay complet 3) api/_lib/ebay-gestes.js

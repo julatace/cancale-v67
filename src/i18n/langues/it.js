@@ -341,7 +341,8 @@ import ecran_ebay_variations from './it/ebayVariations.js';   // (9 déc.) eBay 
 import ecran_ebay_parite23 from './it/ebayParite23.js';   // (23 déc., ebay-parite) eBay au niveau de Vinted, suite
 import ecran_ebay_series from './it/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_ebay_photos_sante from './it/ebayPhotosSante.js';   // (9 déc.) eBay : ordre des photos, santé des annonces
-import ecran_ebay_europe from './it/ebayEurope.js';   // (9 déc.) eBay : Europe, soldes, authenticité
+import ecran_ebay_europe from './it/ebayEurope.js';
+import ecran_ebay_vigilance24 from './it/ebayVigilance24.js';   // (24 déc.) eBay : retirées par eBay, évaluations, GPSR, frais hors vente   // (9 déc.) eBay : Europe, soldes, authenticité
 import ecran_ebay_surveiller from './it/ebaySurveiller.js';   // (23 déc., ebay-huit) eBay : que faire pour ton compte
 import ecran_parrainage20 from './it/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_une_question from './it/uneQuestion.js';   // (1er déc.) « Une question ? »
@@ -3021,6 +3022,7 @@ export default {
   ...ecran_ebay_photos_sante,
   ...ecran_ebay_variations,
   ...ecran_ebay_europe,
+  ...ecran_ebay_vigilance24,
   ...ecran_ebay_surveiller,
   ...ecran_offres_photos,
   ...ecran_satisfaction,
