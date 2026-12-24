@@ -363,8 +363,8 @@ const Demarrage = aLaDemande(() => import('../parcoursNouveau/Demarrage.jsx'));
 import { exempleActif as exempleActifPPS } from '../modeExemple.js';
 import { CLE_PREMIERS_PAS_ANIM, aMontrer as aMontrerPPS, marquerVu as marquerVuPPS } from '../premiersPas/accueilSites.js';
 const EtiquetageReglageParcours = aLaDemande(() => import('../etiquetage/EtiquetageReglage.jsx'));
-const CLES_ETIQUETAGE_PN = ['vrm_numero_ecrit', 'vrm_num_prefixe', 'vrm_etiquetage'];
-const lireEtiquetagePN = () => ({ numeroEcrit: load('vrm_numero_ecrit', null), prefixe: load('vrm_num_prefixe', ''), etiquetage: load('vrm_etiquetage', null) });
+const CLES_ETIQUETAGE_PN = ['vrm_numero_ecrit', 'vrm_num_prefixe', 'vrm_etiquetage', 'vrm_modele_numeros', 'vrm_etiquetage_depart'];   // (24 déc.) + le modèle des N° neufs et le départ
+const lireEtiquetagePN = () => ({ numeroEcrit: load('vrm_numero_ecrit', null), prefixe: load('vrm_num_prefixe', ''), etiquetage: load('vrm_etiquetage', null), modele: load('vrm_modele_numeros', null), depart: load('vrm_etiquetage_depart', null) });
 const ecrireEtiquetagePN = (ecritures) => Promise.all((ecritures || []).filter((w) => CLES_ETIQUETAGE_PN.includes(w.cle)).map((w) => new Promise((res) => {
   if (w.cle === 'vrm_num_prefixe' && !ecrireCopieLocale('vrm_num_prefixe', w.valeur)) { res(false); return; }
   save(w.cle, w.valeur, (ok) => res(ok !== false));

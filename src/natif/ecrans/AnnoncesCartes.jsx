@@ -99,6 +99,21 @@ export const comptesDe = (a) => {
 // VUE (banc e2e-extension « ses annonces sont visibles dans Annonces », cible d'une notification : src/cibleNotif.js).
 // Par identité seulement : la 1re annonce Vinted de l'article ; aucune ⇒ pas d'attribut.
 export const idCarteAnnonce = (a) => { const v = a && Array.isArray(a.annonces) ? a.annonces.find((x) => x && x.site === 'vinted' && x.id != null) : null; return v ? String(v.id) : undefined; };
+// (24 déc., etiquetage-depart — Julien : « un emplacement dédié pour chaque article, même s'il n'y a pas de numéro ; on peut le
+// modifier à la main en cliquant dessus ») L'EMPLACEMENT N° : toujours là sur la rangée — le N°, ou « N° — » quand il n'en a pas
+// encore. Le toucher ouvre la saisie (`onNumero`, src/etiquetage/numeroManuelApp.js) ; il n'ouvre pas la rangée.
+// En sélection (Actions) ou sans `onNumero` : affiché seulement. Aucune invitation à « écrire » le N° (11 déc.) : un emplacement, pas un rappel.
+export function EmplacementN({ a, selection = null, onNumero = null }) {
+  const vide = !a.numero;
+  const corps = a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>)
+    : <span className="n-v3-n n-ar-etiq n-ar-etiq-vide" data-ar-num-vide="" aria-hidden="true">{tr('natif.plaque.prefixe')} —</span>;
+  if (!onNumero || selection) return vide && selection ? null : corps;
+  const agir = (e) => { e.stopPropagation(); e.preventDefault(); onNumero(a); };
+  return (
+    <span role="button" tabIndex={0} className="n-ar-emplacement" data-ar-emplacement={vide ? 'vide' : 'n'} aria-label={vide ? tr('edp.num.vide') + ' · ' + tr('edp.num.titre') : tr('edp.num.titre') + ' · ' + a.numero}
+      onClick={agir} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') agir(e); }}>{corps}</span>
+  );
+}
 export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, euros, nomSite, dort = null, plusVue = null, Photo = null, attrs = null, Icon = null, revele = null, taillePhoto = 360, groupe = false, etatDit = null }) {   // (22 nov., choix 27) plusVue : jours mesurés (src/plusVue.js) ou null
   // (25 nov.) `etatDit` : l'état déjà dit par l'en-tête du groupe — la carte ne le répète pas (src/natif/ecrans/Annonces.jsx `etatGroupe`).
   const bandeau = etatDit && bandeauDe(a) === etatDit.cle ? '' : bandeauDe(a);
@@ -152,7 +167,7 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
 // dessous) ; 'b' = le prix en gras DANS la méta, le titre a toute la largeur. L'état n'est dit (étiquette douce) que s'il n'est pas
 // « en ligne » et pas déjà dit par l'en-tête du compte (« Compte bloqué »).
 // « Modèle long · 42 » : le dernier mot, « · » et la taille ne se séparent pas (une boîte `nowrap`), le texte est inchangé.
-export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false, sitesVendeur = null }) {
+export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false, sitesVendeur = null, onNumero = null }) {
   // (8 déc., maquette v3) `plusAuGlisse` : la maquette de Julien n'a pas de « ⋯ » sur la rangée — les gestes de l'article passent
   // dans le glissement (« Plus », à côté de Baisser et Republier) et par un appui long ; la feuille des gestes est la même.
   // (24 nov., lot visuel-annonces — Julien : « améliore le design et la praticité ») Une rangée plus nette : photo 60 (par identité),
@@ -235,7 +250,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                   (« Adidas Samba blanche ·… » coupait la taille). */}
               <span className="n-ar-titre"><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? titreSansTaille(a.titre, a.taille) : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
-                {a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
+                <EmplacementN a={a} selection={selection} onNumero={onNumero}/>
                 {/* (23 déc., offres-v3 — Julien : « le 37 jours, j'aime pas », « le 47 favoris, mets-le en filtre ») La petite carte dit
                     « N° · taille · logos » ; l'âge et les favoris sont des filtres et des tris (et la fiche, « Statistiques »). */}
                 {a.taille ? <span className="n-ar-v4-lieu" data-ar-taille={String(a.taille)}>{tr('listes.phrase.taille', { v: a.taille })}</span> : null}
@@ -258,7 +273,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
             <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
               {(!groupe || a.sites.length > 1) ? a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>) : null}
               {/* (8 déc., onglets v3) La plaque N° de la v3 (le chiffre seul, sans l'étiquette à encoche — « le crochet bizarre »). */}
-              {a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
+              <EmplacementN a={a} selection={selection} onNumero={onNumero}/>
               <MotFiligrane f={a.filigrane}/>
               {b && b !== 'bloque' ? <span className="n-ad-etiquette" data-ad-bandeau={b} title={b === 'verification' ? tr('egalite.verif.pourquoi') : undefined}>{tr('tableau.etat.' + b)}</span> : null}
               {grise && selection.raison ? <span className="n-ad-etiquette" data-ad-raison="">{selection.raison}</span> : null}

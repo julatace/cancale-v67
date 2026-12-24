@@ -288,6 +288,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Una scheda per sito in basso', 'Tocca Vinted: le sue schede. ‹ per tornare.'],
     de: ['Ein Tab pro Seite unten', 'Tippe auf Vinted: seine eigenen Tabs. ‹ zurück.'],
   },
+  'etiquetage-modeles': {
+    en: ['A No. for every item, your way', 'Nine patterns; tap a No. to change it.'],
+    es: ['Un N.º para cada artículo, a tu modo', 'Nueve modelos; toca un N.º para cambiarlo.'],
+    it: ['Un N. per ogni articolo, a modo tuo', 'Nove modelli; tocca un N. per cambiarlo.'],
+    de: ['Eine Nr. für jeden Artikel, nach deinem Muster', 'Neun Muster; tippe auf eine Nr., um sie zu ändern.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

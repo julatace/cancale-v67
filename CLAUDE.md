@@ -465,9 +465,9 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **24 déc. · Train app 7 (PR #2418)** : un récit par branche dans `docs/passation/2026-12-24-*.md` ; ancien §9 : `historique-divers.md`. Extension servie telle quelle, le reste au train ext (`2026-12-24-train-app-7-extension-reportee.md`).
 - **24 déc. · Décisions de Julien du jour** : surbrillance « Nouveau » LUMINEUSE teal VALIDÉE = exception assumée à « une seule couleur d'accent » (§7) ; ROUGE permis pour les pastilles de nouveautés ; offre **9,99 €** = Vinted dans l'extension seule, eBay en app restreinte, 10 annonces IA offertes, Parrainage ouvert (son argent) ; avis clients proposés à TOUS (`NOTE_MIN_AVIS_PUBLIC = 0`) ; essai 3 j partout ; prix garanti à vie au lancement ; CGV v10.
-- **24 déc. · Serveur** : e-mails non vitaux en FILE (1/j, 3/sem., regroupés) ; frein par vendeur (429 dit) ; erreurs du jour ; support (« Mes demandes », idées) ; export du jour par pg_cron (077).
+- **24 déc. · Serveur** : e-mails non vitaux en FILE ; frein par vendeur (429 dit) ; erreurs du jour ; support ; export du jour par pg_cron (077).
 - **24 déc. · Offres** : versions Vinted / eBay à 9,99 et 19,99 €, site choisi avant de payer ; montée, prolongation d'essai (080), fin d'essai, créateurs, vitrine en 5 langues.
-- **24 déc. · IA** : jetons économisés, IA de Chrome d'abord, prix proposé par l'IA (confirmé avant publication), messages aux favoris écrits par l'IA dès 19,99 € ; ⚠️ les consignes « prix » et « favori » changent l'empreinte ⇒ l'IA en ligne reste FERMÉE aux clients jusqu'à ce que Julien relance le banc qualité (Administration)
+- **24 déc. · IA** : jetons économisés, IA de Chrome d'abord, prix proposé par l'IA (confirmé avant publication), messages aux favoris écrits par l'IA dès 19,99 € ; ⚠️ « prix » et « favori » changent l'empreinte ⇒ l'IA en ligne reste FERMÉE aux clients jusqu'à ce que Julien relance le banc qualité (Administration)
 - **24 déc. · eBay** : Europe (GPSR, .be/.nl/.at/.ie), prix mini au 1er article, autre prix gardé au serveur, quota compté, litiges dans VRM, écran refait et traduit, ouvert à tous · `2026-12-24-ebay-*.md` · geste : `EBAY_JETON_CLE` sur Vercel, appliquer la 075.
 - **24 déc. · Compta et interface** : compta juste, trésorerie, restes (pertes, argent qui attend, ACRE) ; Déclarer = guide en 5 étapes ; Messages 60 par compte + « Voir plus » ; onglet actif en capsule ; nettoyage (659 clés).
 - **24 déc. · Migrations** : 077 sauvegarde-cron · **078 studio-stockage APPLIQUÉE le 24 déc.** (seau `studio` ; une photo n'y part que si l'extension a `studiostockage`) · 079 consentement-paiement · 080 essai-prolongé (après la 076) — les autres PAS appliquées.
@@ -475,6 +475,7 @@ sans la fonction.
 - **24 déc. · Fraîcheur** : compte freiné (403) ou ventes par leur détail ⇒ jamais « Vinted a changé » ; lecture en panne chez 2 vendeurs en 1 h ⇒ 1 push au propriétaire (`2026-12-24-alerte-proprio.md`) ; « Ne pas toucher » sur la fiche (`vrm_ne_pas_toucher`).
 - **24 déc. · Pour le train ext 19** : `?annonce=<id>&numero=modifier` ouvre CETTE annonce (`src/lienAnnonce.js`) ; archive au-delà de 300 conversations ; « Vinted a bloqué » dans Mes comptes seulement (`audit-train19-app`).
 - **24 déc. · Barre par site EN LIGNE** (Ma journée · sites de SON offre · Stock · Argent) · `2026-12-24-barre-sites.md`.
+- **24 déc. · Étiquetage** : un N° par article, 9 modèles · `2026-12-24-etiquetage-depart.md`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
