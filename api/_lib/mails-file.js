@@ -238,7 +238,13 @@ export async function passageFile({ maintenant = Date.now(), env = process.env, 
     if (!vivants.length) { if (aRetirer.length) await deps.modifier(idFile(owner), deciderRetirer(aRetirer)); continue; }
     const adr = await deps.adresse(owner);
     if (!adr || adr.etat !== 'ok') { att(`adresse ${adr ? adr.etat : 'pas su'}`); if (aRetirer.length) await deps.modifier(idFile(owner), deciderRetirer(aRetirer)); continue; }
-    // Les registres d'origine : réservés AVANT les compteurs (déjà parti ailleurs ⇒ retiré de la file, jamais deux fois).
+    // La personne d'abord (1 par jour, 3 par semaine) : une personne qui attend ne coûte qu'une lecture par passage.
+    // Une lecture ratée ⇒ rien ne part (et le passage s'arrête : le compteur est muet).
+    const p = await deps.modifier(idFreq(owner), (d) => deciderPersonne(d, maintenant));
+    if (!p) { compteurPasSu = true; att('compteur pas su'); continue; }
+    if (!p.valeur || !p.valeur.ok) { att(`personne : ${p.valeur ? p.valeur.raison : 'pas su'}`); if (aRetirer.length) await deps.modifier(idFile(owner), deciderRetirer(aRetirer)); continue; }
+    const rendrePersonne = () => deps.modifier(idFreq(owner), deciderRendrePersonne(maintenant));
+    // Les registres d'origine (déjà parti ailleurs ⇒ retiré de la file, jamais deux fois).
     const reserves = [];
     for (const x of vivants) {
       if (!x.registre) { reserves.push(x); continue; }
@@ -248,16 +254,13 @@ export async function passageFile({ maintenant = Date.now(), env = process.env, 
       else att('registre pas confirmé');
     }
     const rendreRegistres = async () => { for (const x of reserves) if (x.registre) await deps.conclureRegistre(owner, x.registre, 'refuse', maintenant); };
-    if (!reserves.length) { if (aRetirer.length) await deps.modifier(idFile(owner), deciderRetirer(aRetirer)); continue; }
-    // La personne, puis le jour. Une lecture ratée ⇒ rien ne part (et le passage s'arrête : le compteur est muet).
-    const p = await deps.modifier(idFreq(owner), (d) => deciderPersonne(d, maintenant));
-    if (!p) { compteurPasSu = true; att('compteur pas su'); await rendreRegistres(); continue; }
-    if (!p.valeur || !p.valeur.ok) { att(`personne : ${p.valeur ? p.valeur.raison : 'pas su'}`); await rendreRegistres(); if (aRetirer.length) await deps.modifier(idFile(owner), deciderRetirer(aRetirer)); continue; }
+    if (!reserves.length) { await rendrePersonne(); if (aRetirer.length) await deps.modifier(idFile(owner), deciderRetirer(aRetirer)); continue; }
+    // Le jour (tout VRM). Muet ou atteint ⇒ rien ne part, tout est rendu.
     const b = await deps.modifier(idBudget(jour), (d) => deciderBudget(d, { maintenant, budget }));
     if (!b || !b.valeur || !b.valeur.ok) {
       if (!b) compteurPasSu = true; else budgetAtteint = true;
       att(b ? 'budget du jour' : 'compteur pas su');
-      await deps.modifier(idFreq(owner), deciderRendrePersonne(maintenant));
+      await rendrePersonne();
       await rendreRegistres();
       continue;
     }
@@ -272,7 +275,7 @@ export async function passageFile({ maintenant = Date.now(), env = process.env, 
     for (const x of reserves) if (x.registre) await deps.conclureRegistre(owner, x.registre, issue, maintenant);
     if (issue === 'refuse') {
       // Rien n'est parti : les deux compteurs sont rendus, la file reste.
-      await deps.modifier(idFreq(owner), deciderRendrePersonne(maintenant));
+      await rendrePersonne();
       await deps.modifier(idBudget(jour), deciderRendreBudget);
       att('smtp refusé');
       if (aRetirer.length) await deps.modifier(idFile(owner), deciderRetirer(aRetirer));
