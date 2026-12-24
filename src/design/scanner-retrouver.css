@@ -324,3 +324,18 @@ html[data-scan-retrouver] body .vrm-app-shell { visibility: hidden !important; }
 .vrm-rtv-pourquoi > p { margin: 0 0 6px; overflow-wrap: anywhere; }
 .vrm-rtv-aide-txt.is-indice { border-radius: 10px; overflow-wrap: anywhere; }
 .vrm-rtv-aide-txt.is-indice .vrm-rtv-mono, .vrm-rtv-feuille .vrm-rtv-mono, .vrm-rtv-lu { overflow-wrap: anywhere; word-break: break-all; }
+
+/* (24 déc., proposition 101) LE CONTRÔLE « BON COLIS » : le verdict en très grand (lu de loin, carton en main). OUI = vert
+   (un écart positif), STOP = l'encre inversée (pas de rouge : il est réservé aux deux articles sous un même N°), doute et
+   pas su = l'ardoise d'un geste à faire. */
+.vrm-bon-colis { display: grid; gap: 10px; padding-bottom: 14px; }
+.vrm-bon-colis-mot { margin: 0; font-size: clamp(40px, 13vw, 64px); line-height: 1; font-weight: 850; letter-spacing: -.02em; }
+.vrm-bon-colis.is-oui { background: var(--rtv-vert-fond); box-shadow: 0 0 0 2px var(--rtv-vert-bord) inset, 0 18px 50px rgb(0 0 0 / .38); }
+.vrm-bon-colis.is-oui .vrm-bon-colis-mot { color: var(--rtv-vert); }
+.vrm-bon-colis.is-stop { background: var(--rtv-encre); color: var(--rtv-clair); }
+.vrm-bon-colis.is-stop .vrm-rtv-msg-sous, .vrm-bon-colis.is-stop small { color: var(--rtv-clair-2); }
+.vrm-bon-colis.is-stop .vrm-rtv-plein { background: var(--rtv-clair); color: var(--rtv-encre); }
+.vrm-bon-colis.is-doute, .vrm-bon-colis.is-pasSu { background: var(--rtv-ambre-fond); box-shadow: 0 0 0 2px var(--rtv-ambre-bord) inset, 0 18px 50px rgb(0 0 0 / .38); }
+.vrm-bon-colis.is-doute .vrm-bon-colis-mot, .vrm-bon-colis.is-pasSu .vrm-bon-colis-mot { color: var(--rtv-ambre); font-size: clamp(30px, 9vw, 44px); }
+.vrm-bon-colis-vente { display: flex; gap: 12px; align-items: center; }
+.vrm-bon-colis-etape { text-align: center; margin: 0 auto 10px; max-width: 480px; }

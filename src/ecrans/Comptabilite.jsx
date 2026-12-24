@@ -201,6 +201,8 @@ import { joursAttente, texteAttente as texteAttenteVente, titreEnGrand, groupesT
 import { ouvrirLigne, lireLigne, toucheLeCorps, attrsFicheLigne } from '../ficheLigne.js';
 import DansFiche, { useLigneIci } from '../DansFiche.jsx';
 import { CLE_PRIX_LUS, noterPrixLus } from '../historiquePrix.js';
+import { avecAlertesEnvoi } from '../envoiAlertes.js';   // (24 déc., propositions 102 et 103) jumelle présente, même acheteur
+import { ciblesRelecture, requetesRelecture, verdictRelecture, sansAnnulees, RELECTURE_ATTENTE_MS } from '../relectureImpression.js';   // (24 déc., proposition 104) relire avant d'imprimer
 import { CLE_EMBALLAGES, colisFaits as colisFaitsEmb } from '../emballages.js';
 // (11 déc., demarrage-30ko) « Au comptoir » arrive avec son toucher : `ModeRelais` est posé plus bas, après les emprunts à la coque.
 import { redirigerOnglet } from '../navigationTache.js';
@@ -23244,7 +23246,34 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // tamponné par le vrai code ; il y déplace le N° ou la mention ; RIEN ne part avant « Imprimer » (`imprimerApercu`).
   // Le PDF de l'aperçu est celui qui s'ouvre : sa signature compte les places posées (`sigAvecPlaces`).
   const sigAvecPlaces = (sig, places) => (places && Object.keys(places).length ? `${sig}#places:${JSON.stringify(places)}` : sig);
-  const lancerImpression = (cles, format, tampons = tamponsPerso, { retours = null } = {}) => {
+  // (24 déc., proposition 104) RELIRE L'ÉTAT DES VENTES COCHÉES JUSTE AVANT D'IMPRIMER : les ventes Vinted du lot sont relues dans
+  // la base (transaction, liste des ventes du compte, e-mail « l'acheteur a annulé » — src/relectureImpression.js, 4 s au plus) ;
+  // une vente revenue SORT du PDF et c'est dit (« N°124 a été annulée depuis »). Une source pas lue ne retire rien : c'est dit.
+  const lancerImpression = (cles, format, tampons = tamponsPerso, opts = {}) => {
+    if (imprBusy) return;
+    const L = lignesLotTous();
+    const voulues0 = cles ? (cles instanceof Set ? cles : new Set(cles)) : null;
+    const voulues = voulues0 ? new Set([...voulues0].filter((c) => !String(c).startsWith('r:'))) : null;
+    const choisiesV = selectionImprimable(L, voulues || cochesParDefaut(L));
+    const { cibles } = ciblesRelecture(choisiesV, { uidDe: (l) => (l.e && l.e.o && l.e.o._acc ? l.e.o._acc.vinted_user_id : (l.e && l.e.b ? l.e.b.uid : '')), txDe: (l) => (l.e ? (l.e.txn || (l.e.o && l.e.o.transaction_id)) : '') });
+    const req = requetesRelecture(cibles);
+    if (!req) { lancerImpressionLu(cles, format, tampons, opts); return; }
+    setImprBusy({ fait: 0, total: choisiesV.length, relecture: true });
+    const lire = (q) => Promise.resolve().then(() => lireTout(q, { strict: true })).then((r) => (Array.isArray(r) ? r : null)).catch(() => null);
+    const delai = new Promise((res) => setTimeout(() => res(null), RELECTURE_ATTENTE_MS));
+    Promise.race([Promise.all([lire(req.transactions), lire(req.listes), lire(req.emails)]), delai]).then((r) => {
+      const [t, l, e] = Array.isArray(r) ? r : [null, null, null];
+      const v = verdictRelecture(cibles, { transactions: t, listes: l, emails: e }, { revenue: (o) => classifyOrderStatus(String((o && o.status) || '')) === 'cancelled' || String((o && o.transaction_user_status) || '') === 'failed' });
+      setImprBusy(null);
+      if (v.annulees.length) {
+        const nums = v.annulees.map((a) => (a.num ? tr('natif.plaque.prefixe') + a.num : '')).filter(Boolean);
+        toast(nums.length === v.annulees.length ? tr(nums.length > 1 ? 'impr.relu.annulees' : 'impr.relu.annulee', { nums: nums.join(', ') }) : tr('impr.relu.annuleesN', { n: v.annulees.length }));
+      } else if (v.pasSu.length) toast(tr('impr.relu.pasSu'));
+      const garder = new Set(sansAnnulees(choisiesV, v).map((x) => x.cle));
+      lancerImpressionLu(garder, format, tampons, opts);
+    });
+  };
+  const lancerImpressionLu = (cles, format, tampons = tamponsPerso, { retours = null } = {}) => {
     const L = lignesLotTous();
     const voulues0 = cles ? (cles instanceof Set ? cles : new Set(cles)) : null;
     const voulues = voulues0 ? new Set([...voulues0].filter((c) => !String(c).startsWith('r:'))) : null;
@@ -23263,7 +23292,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (Une préparation d'avance du téléphone, déjà en route pour ce lot, a SA progression : `progresRef`, par signature.)
     setImprBusy({ fait: (progresRef.current.get(sig) || { fait: 0 }).fait, total });
     const e = preparer(sig, () => composerLot(choisies, format, tampons, { suivi: suiviPour(sig, total) }));
-    const reessayer = () => { if (prepsRef.current.get(sig) === e) prepsRef.current.delete(sig); setApercuImpr(null); lancerImpression(cles, format, tampons, { retours }); };
+    const reessayer = () => { if (prepsRef.current.get(sig) === e) prepsRef.current.delete(sig); setApercuImpr(null); lancerImpressionLu(cles, format, tampons, { retours }); };
     setApercuImpr({ choisies, format, tampons, places: {}, tous: true, sig, proprio, reessayer });
     Promise.resolve(e.promesse).then(() => {
       const ouvert = apercuRef.current && apercuRef.current.sig === sig;
@@ -24080,6 +24109,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // bordereaux se lisent, une vente sans ligne de lot n'est pas « sans bordereau » : pas su ⇒ case en attente, sans pointillés.
     const lotEnLecture = !(labelsPrets && (emailBords !== null || emailBordsKO));
     const telImpr = estIOS() || estAndroid();   // (19 déc.) seul le téléphone prépare les PDF d'une rangée d'avance
+    // (24 déc., propositions 102 et 103) Deux alertes sur la ligne d'un envoi (src/envoiAlertes.js) : une JUMELLE présente (même
+    // modèle, même taille LUE, autre N° — une ressemblance qui informe, jamais une liaison) et le MÊME ACHETEUR sur deux ventes
+    // séparées (deux bordereaux, deux colis). Annonces pas lues ⇒ aucune jumelle dite (rien n'est inventé).
+    const stockJumelles = Array.isArray(listings.items) && !listings.error ? stockPourModele : null;
+    return avecAlertesEnvoi(rangsEnvoyerBruts(lotPar, lotEnLecture, telImpr, coches), { stock: stockJumelles, marqueDe: extractBrand, modeleDe: extractModel, couleursDe: extractColors, cleNum,
+      textes: { jumelle: (nums, plus) => tr('envoi.jumelle', { nums: nums.map((n) => tr('natif.plaque.prefixe') + n).join(', ') + (plus > 0 ? ' +' + plus : '') }), memeAcheteur: (n) => tr('envoi.memeAcheteur', { n }) } });
+  };
+  const rangsEnvoyerBruts = (lotPar, lotEnLecture, telImpr, coches) => {
     return colisAEnvoyerRanges().map((e) => {
       if (e.__autre) {
         const site = { vc: 'vestiaire', eb: 'ebay', lbc: 'leboncoin' }[e.__autre] || e.__autre;
