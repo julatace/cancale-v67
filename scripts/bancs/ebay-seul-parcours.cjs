@@ -47,7 +47,8 @@ const aller = async (pg, tab) => {
   await ecranPret(pg, '', { max: 8000 });
 };
 // Les bulles d'aide de la première fois (src/ebay/Accompagnement.jsx) : il les lit et les passe, comme un vendeur.
-const passerBulles = async (pg) => { for (let k = 0; k < 8; k++) { await pg.waitForTimeout(1100); const b = await pg.$('[data-eba-bulle-ok]'); if (!b) return; await b.click().catch(() => {}); } };
+// (24 déc.) + la feuille « … est relié à VRM » (src/CompteRelie.jsx, train 7) : il la lit et la ferme, comme un vendeur.
+const passerBulles = async (pg) => { for (let k = 0; k < 8; k++) { await pg.waitForTimeout(1100); const f = await pg.$('[data-compte-relie-feuille] [data-cr-fermer]'); if (f) { await f.click().catch(() => {}); continue; } const b = await pg.$('[data-eba-bulle-ok]'); if (!b) return; await b.click().catch(() => {}); } };
 const recharger = async (pg) => { await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('.vrm-main', { timeout: 25000 }).catch(() => {}); await pg.waitForTimeout(1500); };
 const barre = (pg) => pg.$$eval('[data-barre-native] [data-nav-entree]', (l) => l.filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-nav-entree')));
 const barreN = (pg) => pg.evaluate(() => { const bar = document.querySelector('[data-n-onglets]'); if (!bar || bar.hidden) return null;
@@ -92,7 +93,8 @@ async function parcours(nav, { W, sombre }) {
   let m = await motsInterdits(pg);
   dit(!m.vinted.length, `${T} P1 accueil d'un compte neuf : le mot « Vinted » n'est pas imposé`, m.vinted.join(' ¦ '));
   dit(!m.ext.length, `${T} P1 accueil : aucun « installe l'extension »`, m.ext.join(' ¦ '));
-  if (tel) { const b = await barre(pg); dit(b.join(',') === 'journee,paires,ventes,achats,compta', `${T} P1 sans eBay relié : la barre d'aujourd'hui, inchangée`, b.join(',')); }
+  // (24 déc.) §3, 23 déc. « comme Boursorama » : aucun site prouvé ⇒ Ma journée · Stock · Argent.
+  if (tel) { const b = await barreN(pg); dit(b && !b.espace && b.ids.join(',') === 'journee,garage,compta', `${T} P1 sans eBay relié : niveau 1 sans site (Ma journée · Stock · Argent)`, b); }
   await capt(pg, W, sombre, 'p1-accueil-neuf');
   await aller(pg, 'ebay'); await passerBulles(pg);
   dit(!!(await pg.$('[data-ebe-relie="0"] [data-ebe-relier]')), `${T} P1 l'onglet eBay guide : « Relier mon compte eBay »`);
@@ -108,10 +110,10 @@ async function parcours(nav, { W, sombre }) {
     // barre par celle de l'espace eBay, avec « ‹ » pour revenir.
     const n1 = await barreN(pg);
     dit(n1 && !n1.espace && n1.ids.join(',') === 'journee,ebay,garage,compta', `${T} P2 eBay relié : niveau 1 = Ma journée · eBay · Stock · Argent`, n1);
-    await pg.click('[data-n-onglets] [data-n-onglet="ebay"]').catch(() => {}); await pg.waitForTimeout(1800);
+    await pg.click('[data-n-onglets] [data-n-onglet="ebay"]').catch(() => {}); await pg.waitForTimeout(1800); await passerBulles(pg);
     const e1 = await barreN(pg);
     const retour = await pg.evaluate(() => { const r = document.querySelector('[data-esp-retour]'); return !!r && r.getClientRects().length > 0; });
-    dit(e1 && e1.espace === 'ebay' && e1.ids.length >= 3 && !e1.ids.includes('ebay') && retour, `${T} P2 toucher eBay : la barre devient celle de l'espace eBay, « ‹ » pour revenir`, { e1, retour });
+    dit(e1 && e1.espace === 'ebay' && e1.ids.length >= 3 && !e1.ids.includes('ebay') && retour, `${T} P2 toucher eBay : la barre devient celle de l'espace eBay, « ‹ » pour revenir`, JSON.stringify({ e1, retour }));
     await capt(pg, W, sombre, 'p2-espace-ebay');
     await aller(pg, 'journee');
   } else {
