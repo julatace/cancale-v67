@@ -2,9 +2,9 @@
 // sur des données INVENTÉES. &theme=dark. Les photos sont dessinées dans la page (canvas) : rien ne se charge du réseau.
 //   1. trois conversations : un faux problème de livraison (prudence), une pression seule (douteux), un acheteur normal (rien) ;
 //   2. un litige : le brouillon avec les faits inventés de l'annonce ;
-//   3. « Au meilleur moment » : 25 ventes inventées (dimanche 18-21 h part en 5 j) et 12 ventes (pas assez : aucun conseil) ;
+//   3. (24 déc.) « Au meilleur moment » retiré (décision de Julien du 23 déc.) ;
 //   4. « Mettre celle-ci en premier ? » : la couverture actuelle est floue et coupée, la 2e est nette et entière ;
-//   5. « Publier 20 annonces » : les cinq façons, le résumé, « Lancer » (relevé dans window.__lance, jamais envoyé).
+//   5. « Publier 20 annonces » : les quatre façons, le résumé, « Lancer » (relevé dans window.__lance, jamais envoyé).
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { ICON_PATHS } from 'vrm-icones-app';

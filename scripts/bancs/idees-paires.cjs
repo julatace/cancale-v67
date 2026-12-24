@@ -54,7 +54,7 @@ const MESURE = () => {
     }
   }
   const horsCadre = [...document.querySelectorAll('.vrm-idees *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > vw + 1 || r.left < -1); }).map((e) => e.className || e.tagName).slice(0, 4);
-  const cles = (document.body.innerText.match(/\b(?:lt|at|mh)\.[a-zA-Z.]+\b/g) || []).slice(0, 4);
+  const cles = (document.body.innerText.match(/\b(?:lt|at)\.[a-zA-Z.]+\b/g) || []).slice(0, 4);
   return { deb, cibles: cibles.slice(0, 6), violet: violet.slice(0, 3), rouge: rouge.slice(0, 3), horsCadre, cles };
 };
 

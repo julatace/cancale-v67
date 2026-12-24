@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 //  PUBLIER UN GROUPE D'ANNONCES « PRÊT À PUBLIER » — TOUS LES CAS, TOUT PERSONNALISABLE (22 déc. 2026, lot ia-trois-idees)
-//  Julien (22 déc.) : « je veux plein de cas possibles, que tout soit personnalisable ». Cinq façons, dans la même feuille,
+//  Julien (22 déc.) : « je veux plein de cas possibles, que tout soit personnalisable ». Quatre façons, dans la même feuille,
 //  avec un défaut mémorisé PAR COMPTE :
 //    suite      tout de suite, l'une après l'autre, un délai AU HASARD entre chaque (bornes réglables, défaut 1 à 2 min —
 //               ceux de la publication programmée) ;

@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-//  LES TROIS CONSEILS À L'ÉCRAN (22 déc. 2026, lot ia-trois-idees) — règles : ./signauxArnaque.js, ./meilleuresHeures.js,
+//  LES TROIS CONSEILS À L'ÉCRAN (22 déc. 2026, lot ia-trois-idees) — règles : ./signauxArnaque.js,
 //  ./meilleurePhoto.js ; second avis : ./avisChrome.js (IA de Chrome, jamais l'IA en ligne).
 //    · <DrapeauPrudence>      un drapeau discret sur une conversation (« Prudence : … », « Pourquoi ? ») — aucune action ;
 //    · (« Au meilleur moment » retiré le 23 déc., décision de Julien)

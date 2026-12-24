@@ -235,8 +235,9 @@ export function quandJeVends(arts) {
   }
   const n = arts.length, avecHeure = n - sansHeure;
   const top = (L) => { const m = Math.max(0, ...L.map((x) => x.n)); const t = L.filter((x) => x.n === m); return m > 0 && t.length === 1 ? t[0] : null; };
-  const meilleurJour = n >= MIN_CLASSER ? top(jours) : null, meilleureHeure = avecHeure >= MIN_CLASSER ? top(heures) : null;
-  return { n, jours, heures, avecHeure, sansHeure, meilleurJour: meilleurJour ? meilleurJour.i : null, meilleureHeure: meilleureHeure ? meilleureHeure.h : null };
+  // (24 déc.) Plus de « meilleure heure » (décision de Julien du 23 déc.) : les heures se montrent, aucune n'est désignée.
+  const meilleurJour = n >= MIN_CLASSER ? top(jours) : null;
+  return { n, jours, heures, avecHeure, sansHeure, meilleurJour: meilleurJour ? meilleurJour.i : null };
 }
 
 // ── OÙ JE VENDS : PAYS, ET CE QUI S'Y VEND ──────────────────────────────────

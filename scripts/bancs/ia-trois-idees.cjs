@@ -3,9 +3,9 @@
 //  (outils/ia-trois-idees/, esbuild, hors paquet de prod) sur des données INVENTÉES. 390 px tactile et 1512 px, clair et sombre.
 //   D1 faux problème de livraison ⇒ drapeau « prudence » ; D2 pression seule ⇒ « douteux » ; D3 acheteur normal ⇒ rien ;
 //   L1 litige ⇒ brouillon avec le suivi, aucune promesse de remboursement ; L2 rien n'est mis dans la réponse sans SON toucher ;
-//   M1 « Au meilleur moment » : un créneau, son toucher pose un moment DANS le créneau ; M2 12 ventes ⇒ aucun conseil, dit ;
+//   M  (24 déc.) « Au meilleur moment » RETIRÉ : M0 rien de lui n'est rendu ;
 //   P1 la photo nette est PROPOSÉE en premier ; P2 son « En premier » change l'ordre (rien avant) ;
-//   G1 cinq façons, un résumé ; G2 rien n'est lancé sans SON toucher ; G3 son toucher lance UNE fois ;
+//   G1 quatre façons, un résumé ; G2 rien n'est lancé sans SON toucher ; G3 son toucher lance UNE fois ;
 //   V  rien ne déborde, cibles ≥ 44 px ; captures dans $SHOTS (à regarder).
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';

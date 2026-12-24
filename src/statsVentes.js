@@ -90,10 +90,10 @@ export const quandTuVends = (lignes, maintenant = Date.now()) => {
     const d = new Date(l.ts); n += 1;
     const j = (d.getDay() + 6) % 7; jours[j].n += 1; c[j] += Math.round(Number(l.eur) * 100);
     if (l.heureLue === false || (d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0 && d.getMilliseconds() === 0)) sansHeure += 1;
-    else { heures[d.getHours()].n += 1; grille[j][d.getHours()] += 1; }
+    else heures[d.getHours()].n += 1;
   }
   jours.forEach((x, i) => { x.eur = c[i] / 100; });
-  return { n, jours, heures, grille, avecHeure: n - sansHeure, sansHeure };
+  return { n, jours, heures, avecHeure: n - sansHeure, sansHeure };
 };
 
 // ── BÉNÉFICE ET MARGE PAR GROUPE ───────────────────────────────────────────

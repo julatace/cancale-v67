@@ -204,6 +204,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['VRM nella tua schermata Home', 'iPhone, Android o computer: il gesto giusto, disegnato.'],
     de: ['VRM auf deinem Home-Bildschirm', 'iPhone, Android oder Computer: die richtige Geste, gezeichnet.'],
   },
+  'sans-meilleure-heure': {
+    en: ['No more “best time” to relist', 'You choose the relisting time yourself.'],
+    es: ['Se acabó la «mejor hora» para republicar', 'La hora de republicar la eliges tú.'],
+    it: ['Niente più «ora migliore» per ripubblicare', 'L’ora di ripubblicazione la scegli tu.'],
+    de: ['Keine „beste Uhrzeit“ mehr zum Neueinstellen', 'Die Uhrzeit zum Neueinstellen wählst du selbst.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],
