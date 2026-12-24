@@ -28,5 +28,19 @@ export default {
   "ebl.lien.surEbay": "eBay zeigt sie nur auf seiner Seite",
   "ebl.br.lecture": "Ich konnte deine Entwürfe nicht neu lesen: nichts wurde gespeichert, sie sind unverändert. Versuche es gleich noch einmal.",
   "ebl.br.ecriture": "Speichern fehlgeschlagen: versuche es gleich noch einmal.",
-  "ebl.br.preparer": "Ich konnte den Versand nicht vorbereiten (die Datenbank hat nicht geantwortet): nichts wurde gesendet."
+  "ebl.br.preparer": "Ich konnte den Versand nicht vorbereiten (die Datenbank hat nicht geantwortet): nichts wurde gesendet.",
+  "ebl.prog.bilan": {"one": "{n} von {total} geplant", "other": "{n} von {total} geplant"},
+  "ebl.prog.refusees": {"one": "{n} abgelehnt", "other": "{n} abgelehnt"},
+  "ebl.prog.incertaines": {"one": "{n} unsicher", "other": "{n} unsicher"},
+  "ebl.prog.toutDeSuite": "Sofort online:",
+  "ebl.prog.termine": "Fertig",
+  "ebl.br.titre": "Gib mindestens einen Titel ein, um zu speichern.",
+  "ebl.br.programme": "Dieser Entwurf wurde inzwischen bei eBay geplant: nichts wurde geändert. Hebe zuerst die Planung auf („Geplant bei eBay“).",
+  "ebl.br.publie": "Dieser Entwurf wurde inzwischen bei eBay veröffentlicht: nichts wurde geändert.",
+  "ebl.br.ok": "Entwurf gespeichert: nichts wurde an eBay gesendet.",
+  "ebl.verif.encours": "eBay prüft…",
+  "ebl.verif.sans": "Prüfen ohne Veröffentlichen",
+  "ebl.br.encours": "Speichern…",
+  "ebl.br.maj": "Entwurf aktualisieren",
+  "ebl.br.enregistrer": "Als Entwurf speichern"
 };

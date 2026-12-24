@@ -169,11 +169,12 @@ const mesures = (pg) => pg.evaluate(() => {
         dit(!!(await pg.$('[data-ebg-hist="2"]')) && (await pg.$$('[data-ebg-offre]')).length === 2, 'F1. historique : 2 offres, leurs états');
         await capt(pg, nom + '-feuille');
         await pg.click('[data-ebg-geste="refus-mini"]');
-        const annuler = await pg.waitForSelector('[data-confirm-cancel], [data-confirmer-non], .vrm-confirm button:not(.is-ok)', { timeout: 5000 }).catch(() => null);
+        // (24 déc.) la VRAIE confirmation (src/App.jsx, `vrm-confirmation`, `data-confirmation`) : « Annuler » est son bouton sans `data-confirmer-ok`.
+        const annuler = await pg.waitForSelector('[data-confirmation] button:not([data-confirmer-ok]):not([aria-label]), .vrm-confirmation button:not([data-confirmer-ok]):not([aria-label])', { timeout: 5000 }).catch(() => null);
         if (annuler) { await annuler.click(); await pg.waitForTimeout(300); }
         dit(annuler && ENVOIS.length === 0, 'F2. « Annuler » dans la confirmation : rien n’est envoyé', String(ENVOIS.length));
         await pg.click('[data-ebg-geste="refus-mini"]');
-        const oui = await pg.waitForSelector('[data-confirm-ok], [data-confirmer-oui], .vrm-confirm .is-ok', { timeout: 5000 }).catch(() => null);
+        const oui = await pg.waitForSelector('[data-confirmer-ok]', { timeout: 5000 }).catch(() => null);
         if (oui) { await oui.click(); await pg.waitForTimeout(600); }
         dit(ENVOIS.length === 1 && ENVOIS[0].confirme === true && ENVOIS[0].itemId === '110000000001', 'F3. confirmé ⇒ un envoi, avec `confirme: true`, cette annonce', JSON.stringify(ENVOIS));
         await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
@@ -198,11 +199,11 @@ const mesures = (pg) => pg.evaluate(() => {
         await capt(pg, nom + '-lancement');
         const n0 = ENVOIS.length;
         await pg.click('[data-ebg-feuille="reglages"] [data-n-action="enregistrer"]');
-        const non = await pg.waitForSelector('[data-confirm-cancel], [data-confirmer-non], .vrm-confirm button:not(.is-ok)', { timeout: 5000 }).catch(() => null);
+        const non = await pg.waitForSelector('[data-confirmation] button:not([data-confirmer-ok]):not([aria-label]), .vrm-confirmation button:not([data-confirmer-ok]):not([aria-label])', { timeout: 5000 }).catch(() => null);
         if (non) { await non.click(); await pg.waitForTimeout(300); }
         dit(non && ENVOIS.length === n0, 'L4. allumer demande SA confirmation ; « Annuler » ⇒ rien n’est enregistré');
         await pg.click('[data-ebg-feuille="reglages"] [data-n-action="enregistrer"]');
-        const oui2 = await pg.waitForSelector('[data-confirm-ok], [data-confirmer-oui], .vrm-confirm .is-ok', { timeout: 5000 }).catch(() => null);
+        const oui2 = await pg.waitForSelector('[data-confirmer-ok]', { timeout: 5000 }).catch(() => null);
         if (oui2) { await oui2.click(); await pg.waitForTimeout(600); }
         const env = ENVOIS.filter((e) => e.action === 'gererregler').pop();
         dit(env && env.confirme === true && env.reglages && env.reglages.enchereFixe && env.reglages.enchereFixe.actif === true && env.reglages.annulation.actif === false, 'L5. confirmé ⇒ enregistré avec `confirme: true` (enchère allumée, annulation éteinte)', JSON.stringify(env));

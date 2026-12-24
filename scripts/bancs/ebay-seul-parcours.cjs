@@ -6,7 +6,7 @@ require('./_porte-banc.cjs');
 //  la MÊME base qui grandit (les lignes à la forme que la route eBay les range — voir scripts/bancs/ebay-seul.cjs) :
 //   P1 compte neuf (rien de relié) : l'accueil ne parle ni de Vinted ni d'extension, la barre est celle d'aujourd'hui, et relier
 //      eBay est joignable (l'onglet eBay dit « Relier mon compte eBay ») ;
-//   P2 eBay relié (`ebay_comptes`) : la barre du bas porte eBay (Aujourd'hui · Annonces · Ventes · Achats · eBay), Argent passe
+//   P2 eBay relié (`ebay_comptes`) : la barre du bas reste FIXE (§3 « Onglets de site », 19 déc.), Argent y reste ; ancien :
 //      dans le Menu ; l'onglet eBay montre ses quatre cases et ses quatre parties ; aucun mot « Vinted » imposé ;
 //   P3 première annonce (`ebay_listings`, SKU VRM-1) : « En ligne 1 » ; Annonces la montre ; le Stock connaît le N° 1 ;
 //   P4 première vente (`ebay_orders`, SKU VRM-1, à expédier) : Aujourd'hui et Ventes la montrent, l'onglet eBay → Ventes · En
@@ -63,6 +63,7 @@ async function parcours(nav, { W, sombre }) {
   const o = await S.ouvrir(nav, { W, sombre, base });
   const { pg, journal, tel } = o;
   // Le statut eBay suit la base (rien de relié ⇒ aucun compte) : la route la plus récente passe en premier (§6.6).
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (24 déc.) eBay est fermé à tous : le banc joue le propriétaire
   await pg.route('**/api/ebay**', async (route) => {
     const req = route.request();
     let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch (_) {}
@@ -101,13 +102,11 @@ async function parcours(nav, { W, sombre }) {
   await aller(pg, 'journee');
   if (tel) {
     const b = await barre(pg);
-    dit(b.join(',') === 'journee,paires,ventes,achats,ebay', `${T} P2 eBay relié : la barre du bas porte eBay (Aujourd'hui · Annonces · Ventes · Achats · eBay)`, b.join(','));
-    await aller(pg, 'menu');
-    const menu = await pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText);
-    dit(/Argent/.test(menu), `${T} P2 Argent reste joignable (Menu)`, menu.slice(0, 200).replace(/\s+/g, ' '));
+    // (24 déc., audit qualité train 7) CLAUDE.md §3 « Onglets de site » (19 déc.) : la barre est FIXE, un site n'y entre JAMAIS.
+    dit(b.join(',') === 'journee,paires,ventes,achats,compta' && !b.includes('ebay'), `${T} P2 eBay relié : la barre reste fixe (Aujourd'hui · Annonces · Ventes · Achats · Argent), eBay n'y entre pas`, b.join(','));
   } else {
     const c = await colonne(pg);
-    dit(c.includes('ebay') && c.includes('compta'), `${T} P2 ordinateur : eBay ET Argent dans la colonne`, c.join(','));
+    dit(c.includes('compta'), `${T} P2 ordinateur : Argent dans la colonne (un seul site ⇒ pas de groupe « Sites »)`, c.join(','));
   }
   m = await motsInterdits(pg);
   await aller(pg, 'journee'); m = await motsInterdits(pg);

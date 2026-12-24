@@ -28,5 +28,19 @@ export default {
   "ebl.lien.surEbay": "eBay solo los muestra en su web",
   "ebl.br.lecture": "No he podido releer tus borradores: no se ha guardado nada, están intactos. Vuelve a intentarlo en un momento.",
   "ebl.br.ecriture": "No se ha podido guardar: vuelve a intentarlo en un momento.",
-  "ebl.br.preparer": "No he podido preparar su envío (la base no respondió): no se ha enviado nada."
+  "ebl.br.preparer": "No he podido preparar su envío (la base no respondió): no se ha enviado nada.",
+  "ebl.prog.bilan": {"one": "{n} de {total} programada", "other": "{n} de {total} programadas"},
+  "ebl.prog.refusees": {"one": "{n} rechazada", "other": "{n} rechazadas"},
+  "ebl.prog.incertaines": {"one": "{n} incierta", "other": "{n} inciertas"},
+  "ebl.prog.toutDeSuite": "En línea ahora mismo:",
+  "ebl.prog.termine": "Hecho",
+  "ebl.br.titre": "Pon al menos un título para guardarlo.",
+  "ebl.br.programme": "Este borrador se programó en eBay mientras tanto: no se ha cambiado nada. Para cambiarlo, anula primero su programación («Programadas en eBay»).",
+  "ebl.br.publie": "Este borrador se publicó en eBay mientras tanto: no se ha cambiado nada.",
+  "ebl.br.ok": "Borrador guardado: no se ha enviado nada a eBay.",
+  "ebl.verif.encours": "eBay está comprobando…",
+  "ebl.verif.sans": "Comprobar sin publicar",
+  "ebl.br.encours": "Guardando…",
+  "ebl.br.maj": "Actualizar el borrador",
+  "ebl.br.enregistrer": "Guardar como borrador"
 };
