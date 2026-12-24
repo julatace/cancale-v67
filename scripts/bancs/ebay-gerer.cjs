@@ -47,7 +47,8 @@ const REP = {
   gererrepondreavis: (b) => { ENVOIS.push(b); return { ok: true }; },
   gererrayon: (b) => { ENVOIS.push(b); return { ok: true }; },
 };
-const rows = () => [];   // (23 déc., finitions-ebay) la base de ce banc est vide (le serveur eBay fictif sert tout) — manquait
+// (23 déc., finitions-ebay) manquait : un compte eBay relié (sinon l'écran dit « Relie ton compte eBay ») ; le reste vient du serveur eBay fictif.
+const rows = () => [{ id: 'ebay_comptes', data: { comptes: [{ principal: true, pseudo: 'vendeur_fr', type: 'particulier', site: 'FR' }] } }];
 let ko = 0, okc = 0;
 const dit = (c, m, d) => { if (c) okc++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + String(d).slice(0, 300) : '')); };
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (er) { dit(false, quoi, 'a levé : ' + String((er && er.message) || er).split('\n')[0].slice(0, 200)); return null; } };
@@ -107,7 +108,7 @@ async function ouvrir(b, vp, sombre) {
     const q = route.request(); let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (_) {}
     appels.push(b.action || '');
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(d) });
-    if (q.method() !== 'POST') return j({ ok: true, ready: true, canConsent: true });
+    if (q.method() !== 'POST') return j({ ready: true, canConsent: true, ...({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null }] }) });   // l'état de connexion se lit aussi en GET
     if (REP[b.action]) { const r = REP[b.action](b); return j(r, r && r.ok === false ? 409 : 200); }
     return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null }] });
   });

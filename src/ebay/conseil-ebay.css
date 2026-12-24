@@ -43,5 +43,5 @@
 /* (23 déc., finitions-ebay) « Pas publiées sur eBay » : Réessayer et Annuler prennent toute la largeur du pied (le pied
    aligné à droite écrasait la grille à 0 : « Rée », « Ann » coupés au téléphone comme à l'ordinateur). */
 [data-efin-prevue] > .n-rangee-pied { justify-content: stretch; flex-wrap: wrap; }
-[data-efin-prevue] > .n-rangee-pied > .n-actions { flex: 1 1 100%; padding: 8px 0 0; }
+[data-efin-prevue] > .n-rangee-pied > .n-actions { flex: 1 1 100%; padding: 8px 0 0; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }  /* trop étroit : l'un sous l'autre */
 @media (min-width: 1024px) { [data-efin-prevue] > .n-rangee-pied > .n-actions { flex: 0 1 360px; margin-left: auto; } }
