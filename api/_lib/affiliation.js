@@ -366,6 +366,29 @@ export async function codesDe(cible) {
   return r.ok ? r.lignes : r.absent ? [] : null;
 }
 
+// (24 déc., prop. 96 — « une vidéo = un code ») LES CHIFFRES DE CHAQUE CODE D'UNE CIBLE, pour SA page : clics et inscrits
+// venus par chaque code (principal, alias, sous-codes de campagne « LEO-VIDEO3 »). Des NOMBRES, jamais qui. `null` = pas su
+// (une des trois lectures a raté) ; [] si la 072 n'est pas appliquée. Règle pure : `chiffresParCode`.
+export function chiffresParCode(codes, clics, attributions) {
+  if (!Array.isArray(codes)) return null;
+  return codes.map((a) => ({
+    code: a.code, canal: a.canal || null, principal: !!a.principal,
+    clics: Array.isArray(clics) ? clics.filter((c) => c && String(c.code) === String(a.code)).reduce((x, c) => x + (Number(c.n) || 0), 0) : null,
+    inscrits: Array.isArray(attributions) ? attributions.filter((x) => x && String(x.lien_code) === String(a.code)).length : null,
+  }));
+}
+export async function codesEtChiffresDe(cible) {
+  const codes = await codesDe(cible);
+  if (codes == null) return null;
+  if (!codes.length) return [];
+  const liste = codes.map((c) => enc(c.code)).join(',');
+  const [cl, at] = await Promise.all([
+    lireTout(`affiliation_clics?code=in.(${liste})&select=code,n`, 'code.asc,jour.asc'),
+    lireTout(`affiliation_attributions?lien_code=in.(${liste})&select=lien_code`, 'owner.asc'),
+  ]);
+  return chiffresParCode(codes, cl.ok ? cl.lignes : null, at.ok ? at.lignes : null);
+}
+
 // Les UTM et le premier lien, UNE fois par compte (« ignore-duplicates » : le premier gagne).
 export async function rangerAttribution(u, corps, maintenant = Date.now()) {
   if (!u || !UUID.test(String(u.id || ''))) return { http: 401, corps: { ok: false, raison: 'session' } };

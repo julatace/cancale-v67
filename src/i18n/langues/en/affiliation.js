@@ -199,4 +199,13 @@ export default {
   "affl.visite.iban.t": "Your IBAN",
   "affl.visite.iban.p": "Add it here: paid by transfer monthly.",
   "affl.visite.revoir": "See the tour again",
+  // (24 déc., prop. 96) une vidéo = un code : les chiffres de chaque code (src/affiliation/CodesCampagne.jsx)
+  "affc.titre": "Your codes, video by video",
+  "affc.regle": "One video = one code: create {code}-VIDEO1, {code}-VIDEO2… with “Link per channel”, and see which one pays.",
+  "affc.ligne": "{c} clicks · {i} sign-ups",
+  "affc.principal": "Main code",
+  "affc.alias": "Other code",
+  "affc.canal": "Campaign {canal}",
+  "affc.pasSu": "Figures not read for now. Try again later.",
+  "affc.aucun": "No campaign code yet."
 };

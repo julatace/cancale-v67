@@ -199,4 +199,13 @@ export default {
   "affl.visite.iban.t": "Deine IBAN",
   "affl.visite.iban.p": "Hier eintragen: monatliche Überweisung.",
   "affl.visite.revoir": "Tour noch einmal ansehen",
+  // (24 déc., prop. 96) une vidéo = un code : les chiffres de chaque code (src/affiliation/CodesCampagne.jsx)
+  "affc.titre": "Deine Codes, Video für Video",
+  "affc.regle": "Ein Video = ein Code: Erstelle {code}-VIDEO1, {code}-VIDEO2… mit „Link pro Kanal“ und sieh, welches sich lohnt.",
+  "affc.ligne": "{c} Klicks · {i} Anmeldungen",
+  "affc.principal": "Hauptcode",
+  "affc.alias": "Weiterer Code",
+  "affc.canal": "Kampagne {canal}",
+  "affc.pasSu": "Zahlen vorerst nicht gelesen. Versuch es später.",
+  "affc.aucun": "Noch kein Kampagnencode."
 };

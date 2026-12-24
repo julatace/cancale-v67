@@ -199,4 +199,13 @@ export default {
   "affl.visite.iban.t": "Ton IBAN",
   "affl.visite.iban.p": "Pose-le ici : virement chaque mois.",
   "affl.visite.revoir": "Revoir la visite",
+  // (24 déc., prop. 96) une vidéo = un code : les chiffres de chaque code (src/affiliation/CodesCampagne.jsx)
+  "affc.titre": "Tes codes, vidéo par vidéo",
+  "affc.regle": "Une vidéo = un code : crée {code}-VIDEO1, {code}-VIDEO2… avec « Lien par canal », et vois laquelle rapporte.",
+  "affc.ligne": "{c} clics · {i} inscrits",
+  "affc.principal": "Code principal",
+  "affc.alias": "Autre code",
+  "affc.canal": "Campagne {canal}",
+  "affc.pasSu": "Chiffres pas lus pour l’instant. Réessaie plus tard.",
+  "affc.aucun": "Aucun code de campagne pour l’instant."
 };

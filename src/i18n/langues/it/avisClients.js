@@ -37,5 +37,10 @@ export default {
   "avis.proprio.client": "Cliente {n}",
   "avis.proprio.afficher": "Mostra sulla home page",
   "avis.proprio.sansAccord": "Questo cliente non ha dato il consenso.",
-  "avis.proprio.sansAccordCourt": "Senza consenso"
+  "avis.proprio.sansAccordCourt": "Senza consenso",
+  // (24 déc., prop. 92) avis public après une bonne note (src/avisClients/avisPublics.js)
+  "avis.public.titre": "Grazie! Vuoi dirlo in pubblico?",
+  "avis.public.google": "Lascia una recensione su Google",
+  "avis.public.trustpilot": "Lascia una recensione su Trustpilot",
+  "avis.public.fermer": "Più tardi"
 };

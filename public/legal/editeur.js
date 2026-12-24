@@ -41,10 +41,18 @@
   var E = window.VRM_EDITEUR || {};
   var aCompleter = window.VRM_EDITEUR_LIBELLES || {};
   var enAttente = window.VRM_EDITEUR_EN_ATTENTE || {};
+  // (24 déc., vitrine-langues) Les pages légales TRADUITES (public/legal/{en,es,it,de}/) : les deux mots d'attente dans la
+  // langue de la page (les valeurs de Julien restent telles qu'il les a écrites). Texte source : src/i18n/langues/*/vitrine.js
+  // (`lg.attente.mediateur`, `lg.aCompleter`) — scripts/audit-legal-traductions.cjs vérifie qu'ils sont identiques.
+  var MOTS = { en: ['being appointed', 'to be completed'], es: ['en proceso de designación', 'por completar'],
+    it: ['in corso di designazione', 'da completare'], de: ['wird benannt', 'noch auszufüllen'] };
+  var lg = MOTS[(document.documentElement.getAttribute('lang') || 'fr').slice(0, 2)];
+  var motCompleter = lg ? lg[1] : 'à compléter';
+  if (lg) { var t = {}; for (var k0 in enAttente) t[k0] = k0 === 'mediateur' ? lg[0] : enAttente[k0]; enAttente = t; }
   document.querySelectorAll('[data-e]').forEach(function (el) {
     var k = el.getAttribute('data-e'); var v = E[k];
     if (v) { if (k === 'email') { el.innerHTML = ''; var a = document.createElement('a'); a.href = 'mailto:' + v; a.textContent = v; el.appendChild(a); } else el.textContent = v; }
     else if (enAttente[k]) { el.textContent = enAttente[k]; }
-    else { el.textContent = 'à compléter : ' + (aCompleter[k] || k); el.className = 'todo'; }
+    else { el.textContent = motCompleter + ' : ' + (aCompleter[k] || k); el.className = 'todo'; }
   });
 })();

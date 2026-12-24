@@ -216,6 +216,7 @@ const COUPLES = {
   'src/ebay/EtiquettesEbay.jsx|developer.ebay.com': ['lien', LIEN + ' — « eBay réserve cet achat » : la page officielle de l’API Logistics, ouverte sur SON toucher (22 déc., ebay-fini)'],
   'src/ebay/prixMemeNet.js|www.ebay.fr': ['lien', LIEN + ' — la source officielle des frais ebay.fr, citée dans la table des frais (22 déc., ebay-fini)'],
   'src/seo/pagesPubliques.js|vrm.center': ['vrm', 'les adresses canoniques des pages publiques (22 déc., landing-seo)'],
+  'src/seo/vitrine.js|vrm.center': ['vrm', 'les adresses canoniques et hreflang de la vitrine en cinq langues (24 déc., vitrine-langues)'],
   'src/seo/pagesPubliques.js|schema.org': ['lien', 'le `@context` du JSON-LD des pages publiques : un nom de vocabulaire, jamais contacté par le navigateur (22 déc., landing-seo)'],
   'src/captcha.js|challenges.cloudflare.com': ['eteint', 'Turnstile : chargé seulement quand la clé de site est posée — la politique devra alors citer Cloudflare (Turnstile)'],
   'src/fondCarte.js|openfreemap.org': ['lien', 'lien de l’attribution de la carte'],
