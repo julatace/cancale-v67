@@ -471,7 +471,7 @@ sans la fonction.
 - **24 déc. · eBay** : Europe (GPSR), quota compté, litiges dans VRM, écran refait et traduit, ouvert à tous · `2026-12-24-ebay-*.md` · geste : `EBAY_JETON_CLE` sur Vercel, appliquer la 075.
 - **24 déc. · Compta et interface** : compta juste (début d'activité, ACRE, prorata), constats, trésorerie ; Déclarer = guide en 5 étapes ; Messages 60 conversations par compte + « Voir plus » ; onglet actif en capsule ; bordereau animé par transporteur ; nettoyage (659 clés).
 - **24 déc. · Migrations** : 077 sauvegarde-cron · **078 studio-stockage APPLIQUÉE le 24 déc.** (seau `studio` privé ; une photo n'y part que si l'extension sait relire `stockage:`, capacité `studiostockage` du train ext) · 079 consentement-paiement · 080 essai-prolongé (après la 076) — les autres PAS appliquées.
-- **24 déc. · Reportés** : coffre v2 (#2016) tant que `VRM_COFFRE_CLE` manque sur Vercel (`2026-12-24-coffre-v2-reporte.patch`) ; CGV v10 en en/es/it/de à retraduire si `audit-legal-traductions` le dit.
+- **24 déc. · Reportés** : coffre v2 (#2016) tant que `VRM_COFFRE_CLE` manque sur Vercel (`2026-12-24-coffre-v2-reporte.patch`) (les CGV v10 sont traduites en en/es/it/de et signées).
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
