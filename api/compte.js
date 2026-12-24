@@ -1177,7 +1177,9 @@ async function abonnement(req, res) {
     // (22 déc., Julien : Leboncoin, Vestiaire et eBay « Bientôt ») les plateformes OUVERTES à ce compte (api/_lib/plateformes-ouvertes.js) :
     // le propriétaire de l'installation, les quatre ; tout autre compte, Vinted seul. Les autres s'affichent « Bientôt ».
     ouvertes: plateformesOuvertes({ proprietaire: estProprietaireInstallation({ uid: u.id, acces: acc }) }),
-    droits: droitsDuPlan(plan),
+    // (24 déc., « 9,99 € = l'extension seule ; eBay garde l'app ») Les droits AVEC le site de son offre (rangé par VRM sur l'abonnement,
+    // `META_PLATEFORME`) : `droits.app` = la portée de l'app (`porteeApp` : complete · apercu · extension · ebay). Site pas su ⇒ Vinted.
+    droits: droitsDuPlan(plan, acc.proprietaire ? undefined : ((ps.regle && ps.regle.plateforme) || (lu && lu.plateforme) || undefined)),
     plateformesExtension: PLATEFORMES_EXTENSION,
     // (21 déc. soir) Chaque plateforme dans l'offre ? `plateformeDansOffre` (plan-regle.js), la règle de l'extension et d'eBay.
     // (22 déc., lancement Vinted seul) … ET ouverte à ce compte (api/_lib/plateformes-ouvertes.js : le propriétaire de

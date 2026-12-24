@@ -28,7 +28,7 @@ import { repondreSansCleService } from './_lib/cle-service.js';
 // la photo publiée par l'app (`widget_stats`, `vinted_urssaf_mois`) l'applique déjà ; les colis
 // à envoyer ne sont pas bridés (l'app non plus : « un colis caché est un colis perdu »).
 import { regleDuVendeur } from './_lib/plan-vendeur.js';
-import { venteHorsPlan, masquerCalculs } from './_lib/plan-regle.js';   // (23 déc.) + les sommes hors offre : jamais dans la réponse
+import { venteHorsPlan, masquerCalculs, porteeApp, routeAppOuverte } from './_lib/plan-regle.js';   // (24 déc.) + la portée de l'app : 9,99 € Vinted = aucune donnée de l'app   // (23 déc.) + les sommes hors offre : jamais dans la réponse
 import { comptesHorsTotaux } from '../src/rolesComptes.js';   // (21 nov.) compte personnel hors des totaux, la règle de l'app
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { moisPhotoWidget, moisVenteEmail } from './_lib/mois-widget.js';   // (30 nov., lot benefices-jours) le mois de PARIS   // (11 nov.) chaque appel sortant a un délai
@@ -895,6 +895,10 @@ export default async function handler(req, res) {
       res.status(402).json({ erreur: 'abonnement', message: "Ton abonnement VRM n'est plus actif." });
       return;
     }
+    // (24 déc., Julien : « 9,99 € = l'extension seule », « on met rien ») La portée de l'app (`porteeApp`, plan-regle.js) : à 9,99 €
+    // Vinted, le widget (une vue de l'app) ne lit ni ne rend AUCUNE donnée. Avant toute lecture. Règle pas lue ⇒ comme avant.
+    { const rp = await regleDuVendeur(owner).catch(() => null);
+      if (rp && !routeAppOuverte(porteeApp(rp.plan, rp.plateforme), 'widget')) { res.status(403).json({ erreur: 'offre-extension', message: "À 9,99 €, ton VRM est dans l'extension. Passe à 19,99 € pour l'app complète." }); return; } }
     await contexteVendeur.run({ owner }, async () => {
     // On tente D'ABORD les résumés scalaires (~1 Ko). La lecture complète des
     // commandes (791 Ko) ne repart que si aucune ligne n'a encore de résumé,
