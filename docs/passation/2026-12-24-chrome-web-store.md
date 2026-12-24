@@ -48,7 +48,8 @@ l'espace VRM de l'utilisateur. C'est exactement la forme qu'un contrôle automat
 C'est **déclaré** (« Informations d'authentification » coché, politique §3-4, justification de `cookies`), ce qui est
 la condition minimale.
 
-**À changer (proposition)** : vérifier qu'un **écran de consentement explicite** (« VRM va ranger la session de ton
+**À changer (proposition)** : vérifier qu'un **écran de consentement explicite** (aucun n'a été trouvé ce soir dans
+`popup.html` / `popup.js` ; à confirmer côté app VRM) (« VRM va ranger la session de ton
 compte Vinted dans ton espace pour agir sur tes ordres — Accepter / Refuser ») s'affiche **avant** le premier envoi ;
 la règle « Données utilisateur » de Google exige une divulgation bien visible + un accord quand des données sensibles
 quittent l'appareil. Si cet écran n'existe pas sous cette forme, c'est la première chose à ajouter dans une version
