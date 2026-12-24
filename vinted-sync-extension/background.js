@@ -77980,11 +77980,16 @@ async function vacancesVrmModifier(f) {
   if (r === true || r === false) { _vacVrmCache = null; await vacancesVrmLue(true).catch(() => null); }
   return r;
 }
-const PHRASE_VACANCES_VRM = 'Ce compte est en vacances dans VRM : rien ne part. Reprends dans Paramètres → Mode vacances.';
+const PHRASE_VACANCES_VRM = 'Ce compte est en vacances dans VRM : rien ne part, sauf les bordereaux. Reprends dans Paramètres → Mode vacances.';
+// (24 déc., train ext 18) Ce qui passe MÊME en vacances, liste blanche fermée : le bordereau. Une vente faite avant de
+//    partir doit pouvoir partir (le délai de Vinted court, vacances ou non) ; un bordereau n'écrit ni n'offre rien à
+//    personne. Tout le reste (offres, favoris, messages, republications, baisses…) reste refusé.
+const VACANCES_PERMIS = Object.freeze(['bordereau']);
 // LA PORTE : null (passe) ou un refus. `sorte` : le geste mis de côté (compté, une fois par quart d'heure).
 async function pauseVacancesVrm(uid, sorte) {
   const u = String(uid || '');
   if (!/^\d{1,20}$/.test(u)) return null;
+  if (VACANCES_PERMIS.includes(String(sorte || ''))) return null;
   const d = await vacancesVrmLue(false).catch(() => null);
   const c = d && d.comptes && typeof d.comptes === 'object' ? d.comptes[u] : null;
   if (!c || c.pause !== true) return null;
