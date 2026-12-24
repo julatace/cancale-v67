@@ -41,4 +41,5 @@ export default {
   "ofc.aussi": "Auch auf {sites} offen für diesen Artikel: eines annehmen stellt das andere zurück.",
   "ofc.enGarde": "Zurückgestellt: Angebot auf {site} für diesen Artikel angenommen. Ablehnen oder Gegenangebot.",
   "ofc.confirmer": "Auch auf {sites} wartet ein Angebot für diesen Artikel: es wird zurückgestellt.",
+  "ofc.enchere": {"one": "In einer eBay-Auktion ({n} Gebot): hier annehmen wäre ein Doppelverkauf.", "other": "In einer eBay-Auktion ({n} Gebote): hier annehmen wäre ein Doppelverkauf."},
 };

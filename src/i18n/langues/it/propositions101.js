@@ -41,4 +41,5 @@ export default {
   "ofc.aussi": "In attesa anche su {sites} per questo articolo: accettarne una mette l'altra in sospeso.",
   "ofc.enGarde": "In sospeso: offerta accettata su {site} per questo articolo. Rifiuta o fai una controfferta.",
   "ofc.confirmer": "C'è anche un'offerta in attesa su {sites} per questo articolo: passerà in sospeso.",
+  "ofc.enchere": {"one": "All'asta su eBay ({n} offerta): accettarla qui sarebbe una doppia vendita.", "other": "All'asta su eBay ({n} offerte): accettarla qui sarebbe una doppia vendita."},
 };

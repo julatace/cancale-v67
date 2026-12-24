@@ -41,4 +41,5 @@ export default {
   "ofc.aussi": "También pendiente en {sites} para este artículo: aceptar una deja la otra en espera.",
   "ofc.enGarde": "En espera: oferta aceptada en {site} para este artículo. Rechaza o haz una contraoferta.",
   "ofc.confirmer": "También hay una oferta pendiente en {sites} para este artículo: quedará en espera.",
+  "ofc.enchere": {"one": "En subasta en eBay ({n} puja): aceptarla aquí sería una venta doble.", "other": "En subasta en eBay ({n} pujas): aceptarla aquí sería una venta doble."},
 };

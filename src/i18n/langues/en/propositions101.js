@@ -41,4 +41,5 @@ export default {
   "ofc.aussi": "Also pending on {sites} for this item: accepting one puts the other on hold.",
   "ofc.enGarde": "On hold: offer accepted on {site} for this item. Decline or counter.",
   "ofc.confirmer": "An offer is also pending on {sites} for this item: it will be put on hold.",
+  "ofc.enchere": {"one": "In an eBay auction ({n} bid): accepting here would be a double sale.", "other": "In an eBay auction ({n} bids): accepting here would be a double sale."},
 };

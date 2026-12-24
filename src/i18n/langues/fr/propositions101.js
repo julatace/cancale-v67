@@ -41,4 +41,5 @@ export default {
   "ofc.aussi": "Aussi en attente sur {sites} pour cet article : accepter l'une met l'autre en garde.",
   "ofc.enGarde": "En garde : offre acceptée sur {site} pour cet article. Refuse ou fais une contre-offre.",
   "ofc.confirmer": "Une offre attend aussi sur {sites} pour cet article : elle passera en garde.",
+  "ofc.enchere": {"one": "En enchère sur eBay ({n} enchère) : l'accepter ici serait une double vente.", "other": "En enchère sur eBay ({n} enchères) : l'accepter ici serait une double vente."},
 };

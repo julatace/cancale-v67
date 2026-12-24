@@ -204,7 +204,7 @@ import { CLE_PRIX_LUS, noterPrixLus, centimesPrixAnnonce } from '../historiquePr
 import { prixAVerifier, marquerVu as marquerVuPrix, CLE_PRIX_VERIFIES } from '../prixAVerifier.js';   // (24 déc., proposition 113) prix à vérifier
 import PrixAVerifier from '../PrixAVerifier.jsx';
 import { gardeCentimes as centimesMiniPav } from '../gardePrix.js';
-import { croiserOffres, publierCroisees } from '../offresCroisees.js';   // (24 déc., proposition 108) la même offre sur deux sites
+import { croiserOffres, publierCroisees, publierRetenues } from '../offresCroisees.js';   // (24 déc., proposition 108) la même offre sur deux sites
 import { avecAlertesEnvoi } from '../envoiAlertes.js';   // (24 déc., propositions 102 et 103) jumelle présente, même acheteur
 import { ciblesRelecture, requetesRelecture, verdictRelecture, sansAnnulees, RELECTURE_ATTENTE_MS } from '../relectureImpression.js';   // (24 déc., proposition 104) relire avant d'imprimer
 import { CLE_EMBALLAGES, colisFaits as colisFaitsEmb } from '../emballages.js';
@@ -25328,6 +25328,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           String(a.listingStatus || a.status || ""),
         ),
         onglet: "ebay_annonces",
+        // (24 déc., proposition 109) enchère et enchérisseurs, lus dans la liste du vendeur (api/_lib/ebay-encheres.js) ; pas lu ⇒ null
+        type: typeof a.type === "string" ? a.type : "", encheres: Number.isInteger(a.encheres) ? a.encheres : null,
         preuve: (() => { const lg = ea.lignes?.find((l) => l.compte.ref === (a._compte || "principal"))?.ligne; return preuveEbay({ active: !/(ended|sold|inactive|supprim)/i.test(String(a.listingStatus || a.status || "")), complet: lg?.complet, capturedAt: Number(lg?.capturedAt) || null, maintenant: maintenantP }); })(),
       });
     for (const o of ev?.items || [])
@@ -25454,7 +25456,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let g;
       try { const data = await chargerRetraitsMulti(); g = gardeOffres(data, articlesVendusAilleurs(data)); }
       catch (_) { g = gardeOffres(null, null); }
-      if (vivant) save('vinted_offres_garde', g);
+      if (vivant) { save('vinted_offres_garde', g); publierRetenues(g && g.retenues); }
     }, 4000);
     return () => { vivant = false; clearTimeout(t); };
   // eslint-disable-next-line react-hooks/exhaustive-deps

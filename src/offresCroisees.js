@@ -59,3 +59,20 @@ export function useCroisees(cle) {
   React.useEffect(() => { _abonnes.add(maj); return () => { _abonnes.delete(maj); }; }, []);
   return croiseesDe(cle);
 }
+
+// ── (24 déc., proposition 109) Les annonces Vinted RETENUES par une enchère eBay avec enchérisseurs (src/offresGarde.js
+// `retenuesEnchere`, publiées avec la garde) : la carte d'offre et la confirmation d'acceptation le DISENT ─────────────────
+let _retenues = {};
+const _abonnesR = new Set();
+export function publierRetenues(o) {
+  const n = o && typeof o === 'object' ? o : {};
+  if (JSON.stringify(n) === JSON.stringify(_retenues)) return false;
+  _retenues = n;
+  for (const f of _abonnesR) { try { f(); } catch (_) {} }
+  return true;
+}
+export function useRetenue(item) {
+  const [, maj] = React.useReducer((x) => x + 1, 0);
+  React.useEffect(() => { _abonnesR.add(maj); return () => { _abonnesR.delete(maj); }; }, []);
+  return item != null && _retenues[String(item)] ? _retenues[String(item)] : null;
+}
