@@ -12,6 +12,7 @@
 import crypto from 'node:crypto';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
+import { finALaFrontiere } from './ordre-stable.js';   // (24 déc., train app 7) un 416 à une frontière exacte = fin de liste
 
 export const ID_LETTRE = 'vrm_lettre_choix';
 export const SITES_ATTENTE = Object.freeze(['leboncoin', 'vestiaire']);
@@ -117,6 +118,7 @@ export async function listerLignesLettre({ fetcher = fetchAvecDelai, service = S
   for (let de = 0; de < 20000; de += 1000) {
     try {
       const r = await fetcher(`${SUPABASE_URL()}/rest/v1/app_data?id=eq.${ID_LETTRE}&select=${SELECT_LETTRE}&order=owner.asc`, { headers: { ...sbCle(service), Range: `${de}-${de + 999}` } });
+      if (finALaFrontiere(r, de)) return out;   // 1 000 lignes pile à la page d'avant : la liste est finie, ce n'est pas une panne
       if (!r.ok) return null;
       const j = await r.json();
       if (!Array.isArray(j)) return null;

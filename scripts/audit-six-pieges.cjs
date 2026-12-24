@@ -132,7 +132,13 @@ function controles() {
     const sans = modeles.filter((m) => !/transactionnel: true/.test(m[0]) && !/desinscription: true/.test(m[0])).map((m) => m[1]);
     dit(modeles.length >= 20 && !sans.length, `P4a chaque modèle du cycle (${modeles.length}) est transactionnel ou porte « ne plus recevoir »`, sans.join(', '));
     dit(/if \(M\.desinscription && !desinscription\) return null;/.test(cy), 'P4b une relance sans lien de désinscription ne part pas');
-    const envois = { 'api/_lib/cycle-mails.js': 1, 'api/_lib/relances-essai.js': 2, 'api/_lib/bilan-semaine-mail.js': 1, 'api/_lib/bilan-mois.js': 0 };
+    // (24 déc., mails-lissage) Les relances d'essai partent par la FILE (api/_lib/mails-file.js) : l'en-tête est posé là, au
+    // départ, pour tout e-mail qui porte `desinscription` ; chaque relance le lui donne (2 envois ⇒ 2 `desinscription:`).
+    const fileLU = sansCommentaires(lire('api/_lib/mails-file.js'));
+    const parFile = /'List-Unsubscribe': `<\$\{m\.desinscription\}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'/.test(fileLU);
+    const relDes = (sansCommentaires(lire('api/_lib/relances-essai.js')).match(/await enfiler\([^\n]*\n?[^\n]*desinscription: lien/g) || []).length;
+    dit(parFile && relDes >= 2, 'P4c la file pose List-Unsubscribe + One-Click, et chaque relance d’essai lui donne son lien', `file ${parFile} · relances ${relDes}`);
+    const envois = { 'api/_lib/cycle-mails.js': 1, 'api/_lib/bilan-semaine-mail.js': 1, 'api/_lib/bilan-mois.js': 0 };
     const fautesLU = [];
     for (const f of Object.keys(envois)) {
       const t = sansCommentaires(lire(f));

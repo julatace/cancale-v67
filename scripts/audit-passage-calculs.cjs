@@ -90,7 +90,7 @@ async function suite(fichierRegle, dire) {
   ok(D({ plan: 'n-importe', calculs: 'oui' }, 'pro', T0).mode === 'noter' && D({ plan: 'n-importe', calculs: 'oui' }, 'pro', T0).passage === null, 'D13 marque illisible ⇒ refaite, aucun passage');
 
   // ── S. sur la base ──────────────────────────────────────────────────────────────────────────────────────────────
-  const opts = (b, t = T0) => ({ fetch: b.fetch, service: 'eyJcle', maintenant: t });
+  const opts = (b, t = T0) => ({ fetcher: b.fetch, service: 'eyJcle', maintenant: t });
   { const b = base(); b.pannes.lecture = 1; const r = await P.passageCalculsDe(OWNER, 'pro', opts(b)); ok(r === null && !b.journal.some((m) => m !== 'GET'), 'S1 lecture ratée ⇒ aucun passage, RIEN écrit', b.journal); }
   { const b = base(); const r = await P.passageCalculsDe(OWNER, 'pro', opts(b)); ok(r === null && b.lignes.size === 1, 'S2 première lecture (déjà Tout VRM) ⇒ notée, aucun passage'); }
   {

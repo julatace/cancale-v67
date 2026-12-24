@@ -28,6 +28,9 @@ const INVENTAIRE = {
   'api/_lib/mail-essai.js': 'compte', 'api/_lib/rappel-prelevement.js': 'compte', 'api/_lib/relances-essai.js': 'compte',
   'api/_lib/sonde-captures.js': 'proprietaire', 'api/_lib/demande-aide.js': 'proprietaire', 'api/_lib/suppression-compte.js': 'compte', 'api/_lib/suppression-differee.js': 'compte',
   'api/compte.js': 'compte', 'api/ship-reminders.js': 'compte',
+  // (24 déc., train app 7) la file des e-mails non vitaux part dans la langue que chaque e-mail porte (rangée par l'appelant, celle du
+  // compte) ; l'avis « Signaler un problème » va à l'éditeur.
+  'api/_lib/mails-file.js': 'compte', 'api/_lib/signalement-mail.js': 'proprietaire',
 };
 const MUTATIONS = {
   'ferme-affichee': ['src/langueCompte.js', "  return { langue: langueNavigateur(nav), aligner: false, source: 'navigateur' };", "  return { langue: LANGUES_COMPTE.includes(affichee) ? affichee : 'fr', aligner: true, source: 'affichee' };", 'L1'],

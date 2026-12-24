@@ -16,7 +16,7 @@
 //   · passage écrit mais pas encore VU (l'app fermée avant la fin) ⇒ rendu tel quel, 7 jours au plus ;
 //   · l'app dit « vu » (`mode=passage-calculs-vu`, l'id) ⇒ `vu: true`, plus jamais rendu ;
 //   · descente (calculs refermés) ⇒ la marque repasse à « fermés » : une nouvelle montée refera UN passage.
-// Pur sauf `passageCalculsDe` / `marquerPassageVu`, qui reçoivent `fetch` (le banc les exécute sur une base simulée).
+// Pur sauf `passageCalculsDe` / `marquerPassageVu`, qui reçoivent `fetcher` (le banc les exécute sur une base simulée).
 // Tenu par scripts/audit-passage-calculs.cjs.
 // ═══════════════════════════════════════════════════════════════════════════
 import { droitsDuPlan, planValide } from './plan-regle.js';
@@ -58,7 +58,7 @@ const URL_BASE = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo
 const entetes = (service, plus = {}) => ({ ...sbCle(service), ...plus });
 const urlLigne = (owner) => `${URL_BASE()}/rest/v1/app_data?owner=eq.${encodeURIComponent(owner)}&id=eq.${ID_PASSAGE}`;
 
-export async function lireMarque(owner, { fetch: f = fetchAvecDelai, service = process.env.SUPABASE_SERVICE_KEY || '' } = {}) {
+export async function lireMarque(owner, { fetcher: f = fetchAvecDelai, service = process.env.SUPABASE_SERVICE_KEY || '' } = {}) {
   if (!service || !UUID.test(String(owner || '')) || typeof f !== 'function') return undefined;
   try {
     const r = await f(`${urlLigne(owner)}&select=data&limit=1`, { headers: entetes(service) });
@@ -70,9 +70,9 @@ export async function lireMarque(owner, { fetch: f = fetchAvecDelai, service = p
 }
 
 // Le passage À RENDRE à l'app pour CE compte (ou null). Toute panne ⇒ null, rien d'inventé.
-export async function passageCalculsDe(owner, plan, { proprietaire = false, voirComme = null, fetch: f = fetchAvecDelai, service = process.env.SUPABASE_SERVICE_KEY || '', maintenant = Date.now() } = {}) {
+export async function passageCalculsDe(owner, plan, { proprietaire = false, voirComme = null, fetcher: f = fetchAvecDelai, service = process.env.SUPABASE_SERVICE_KEY || '', maintenant = Date.now() } = {}) {
   if (proprietaire || voirComme || !planValide(plan)) return null;
-  const marque = await lireMarque(owner, { fetch: f, service });
+  const marque = await lireMarque(owner, { fetcher: f, service });
   const d = deciderPassage(marque, plan, maintenant);
   if (d.mode === 'rien') return d.passage;
   try {
@@ -98,9 +98,9 @@ export async function passageCalculsDe(owner, plan, { proprietaire = false, voir
 }
 
 // « Vu » : l'app a montré le robot jusqu'au bout. Seul le passage de CET id est marqué ; rend true · false.
-export async function marquerPassageVu(owner, id, { fetch: f = fetchAvecDelai, service = process.env.SUPABASE_SERVICE_KEY || '', maintenant = Date.now() } = {}) {
+export async function marquerPassageVu(owner, id, { fetcher: f = fetchAvecDelai, service = process.env.SUPABASE_SERVICE_KEY || '', maintenant = Date.now() } = {}) {
   if (!ID_RE.test(String(id || ''))) return false;
-  const marque = marqueValide(await lireMarque(owner, { fetch: f, service }));
+  const marque = marqueValide(await lireMarque(owner, { fetcher: f, service }));
   if (!marque || !passageValide(marque.passage) || marque.passage.id !== id) return false;
   if (marque.vu === true) return true;
   try {
