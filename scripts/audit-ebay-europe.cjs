@@ -175,7 +175,7 @@ const tousLesCorps = [];
     const r = await app({ action: 'europeprep', itemId: '120000000001' });
     const S = Object.fromEntries((r.j.sites || []).map((s) => [s.site, s]));
     dit(r.code === 200 && r.j.source && r.j.source.prixC === 12000 && r.j.source.num === '41' && r.j.source.devise === 'EUR', 'l’annonce d’origine est relue chez eBay : 120 €, N° 41, en euros', JSON.stringify(r.j).slice(0, 300));
-    dit(Object.keys(S).sort().join(',') === 'DE,ES,GB,IT' && !S.US, 'quatre sites proposés : eBay.de, .it, .es et eBay.co.uk ; jamais eBay.com, ni eBay.fr pour une annonce d’eBay.fr (24 déc., point 45)', Object.keys(S).join(','));
+    dit(Object.keys(S).sort().join(',') === 'AT,BE,DE,ES,GB,IE,IT,NL' && !S.US, 'huit sites proposés : eBay.de, .it, .es, .be, .nl, .at, .ie (24 déc., ebay-finitions3, point 35) et eBay.co.uk ; jamais eBay.com, ni eBay.fr pour une annonce d’eBay.fr (24 déc., point 45)', Object.keys(S).join(','));
     dit(S.GB && S.GB.devise === 'GBP' && S.GB.prixC === null && S.GB.prixRaison === 'a-saisir', 'eBay.co.uk : en livres, AUCUN prix proposé (à saisir par lui, rien converti)', JSON.stringify(S.GB));
     dit(S.DE && S.DE.prixC === 12000 && S.DE.regle && S.DE.regle.mode === 'meme', 'eBay.de sans règle : le MÊME prix relu (120 €), aucun écart inventé', JSON.stringify(S.DE && S.DE.regle));
     dit(S.DE && S.DE.etat === 'pret' && S.DE.politique && S.DE.politique.id === '6100000001', 'eBay.de : prêt, la politique où l’ACHETEUR paie le port', JSON.stringify(S.DE));
