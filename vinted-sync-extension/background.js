@@ -45432,11 +45432,21 @@ const ADIST_GESTES = {
   // titre, description, couleurs de la liste de Vinted), confirmée, faite EN PLACE par la séquence de la page (jamais une
   // suppression, jamais une création) : `modifierAnnonceVinted` de l'extension, toutes ses gardes.
   modifier: ['vinted'],
+  // 5.784 (`photomessage`, 23 déc. — Julien : « envoyer une photo, absolument tout ») : SES photos (1 à 4) dans UNE conversation Vinted,
+  //    et SON texte s'il en a écrit un ; par les requêtes de la page vinted.fr (`envoyerPhotosConversation`). Chaque photo voyage par
+  //    une ligne `cmd_photo_*` (compressée dans le navigateur, empreinte SHA-256, effacée quand la commande finit) ou par l'adresse
+  //    vinted.net d'une photo de SON annonce. Rien d'autre (jamais un fichier dans la commande elle-même, jamais `main`).
+  photo: ['vinted'],
   // 5.770 (22 déc., concurrents-vinted — `remettreretour`) : SON toucher confirmé « Remettre en vente » sur un RETOUR revenu chez
   // lui : l'annonce VENDUE de CE retour (par identité : SON annonce, jamais un titre) est remise en ligne depuis le coffre par le
   // moteur de republication en mode `dupliquer` (l'annonce vendue n'est jamais supprimée), toutes ses gardes, le N° repris.
   remettre: ['vinted'],
 };
+const ADIST_PHOTO_MAX = 4;                     // photos par message
+const ADIST_PHOTO_OCTETS = 1500000;            // une photo, déjà compressée par l'app
+const ADIST_RE_PHOTO = /^cmd_photo_[a-z0-9]{8,40}$/;
+const ADIST_RE_PHOTO_URL = /^https:\/\/[a-z0-9-]+\.vinted\.net\/[^\s"'<>\\]{4,500}$/i;
+const ADIST_RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
 const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
@@ -45543,6 +45553,27 @@ function adistCommande(d) {
     const texte = typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : '';
     if (!okConv || !texte || texte.length > (site === 'vestiaire' ? 1000 : 2000)) return { refus: 'arguments' };
     return out({ conv, texte }, conv + ':' + adistEmpreinte({ v: 1, args: texte }).slice(0, 8));
+  }
+  // 5.784 (`photomessage`) : la conversation (n° ou uuid), SON texte (facultatif, 2 000 au plus), 1 à 4 photos — chacune une ligne
+  //    `cmd_photo_*` avec son empreinte (`h`, SHA-256) et sa taille (`n`), ou une adresse vinted.net. Clé : CETTE conversation et CES photos.
+  if (geste === 'photo') {
+    const conv = String(a.conv == null ? '' : a.conv).toLowerCase();
+    const texte = a.texte == null ? '' : typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : null;
+    const ph = Array.isArray(a.photos) ? a.photos : [];
+    if (!(adistNum(conv) || ADIST_RE_UUID.test(conv)) || texte === null || texte.length > 2000 || !ph.length || ph.length > ADIST_PHOTO_MAX) return { refus: 'arguments' };
+    const photos = [];
+    for (const x of ph) {
+      if (!x || typeof x !== 'object' || Array.isArray(x)) return { refus: 'arguments' };
+      if (x.ref != null) {
+        const n = Number(x.n);
+        if (!ADIST_RE_PHOTO.test(String(x.ref)) || !/^[0-9a-f]{64}$/.test(String(x.h || '')) || !Number.isInteger(n) || n < 1 || n > ADIST_PHOTO_OCTETS || x.url != null) return { refus: 'arguments' };
+        photos.push({ ref: String(x.ref), h: String(x.h), n });
+      } else if (typeof x.url === 'string' && ADIST_RE_PHOTO_URL.test(x.url)) photos.push({ url: x.url });
+      else return { refus: 'arguments' };
+    }
+    const cles = photos.map((x) => x.ref || x.url);
+    if (new Set(cles).size !== cles.length) return { refus: 'arguments' };
+    return out(Object.assign({ conv, photos }, texte ? { texte } : {}), conv + ':ph:' + adistEmpreinte({ v: 1, args: cles }).slice(0, 8));
   }
   // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») — une offre LEBONCOIN : la conversation et
   //    le n° du message de l'offre (identités, jamais un titre), le prix VU à son toucher (centimes : une offre changée depuis
@@ -55770,9 +55801,60 @@ var __gardesApp = (() => {
   }
   var distinctes = (occ) => [...new Set(occ.map((o) => o.cle))];
   var LETTRE_FIN = /\n\s*\n\s*[a-z]\s*$/i;
-  function lireNumeroTexte(texte2, zone = "description") {
+  function motifValide(m) {
+    if (!m || typeof m !== "object") return null;
+    if (m.type === "apresTiret") return { type: "apresTiret" };
+    if (m.type === "prefixe" && typeof m.prefixe === "string") {
+      const p = m.prefixe.replace(/[\u0000-\u001f]/g, "").trim();
+      return p.length >= 1 && p.length <= 12 ? { type: "prefixe", prefixe: p } : null;
+    }
+    return null;
+  }
+  var echapper = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  var CORPS_MOTIF = /^\s{0,2}:?\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})(?![0-9A-Za-z])/i;
+  function cleMotif(lettres, chiffres, suite) {
+    if (SUITE_INTERDITE.test(suite)) return "";
+    if (lettres ? chiffres.length > 4 : chiffres.length > 5) return "";
+    const cle = cleNumero((lettres || "") + chiffres);
+    return cle && cle !== "0" && NUM_OK.test(cle) ? cle : "";
+  }
+  function lireNumeroMotif(texte2, motif) {
+    const m = motifValide(motif);
+    const t = String(texte2 == null ? "" : texte2);
+    if (!m) return null;
+    if (!t.trim()) return { etat: "rien", raison: "vide" };
+    const occ = [];
+    if (m.type === "prefixe") {
+      const re = new RegExp(echapper(m.prefixe), "gi");
+      let x;
+      while (x = re.exec(t)) {
+        const debut = x.index + x[0].length;
+        const c = CORPS_MOTIF.exec(t.slice(debut));
+        if (!c) continue;
+        const cle = cleMotif(c[1], c[2], t.slice(debut + c[0].length));
+        if (cle) occ.push({ cle, brut: (x[0] + t.slice(debut, debut + c[0].length)).trim() });
+      }
+    } else {
+      const corps = t.replace(/\s+$/, "");
+      const i = corps.lastIndexOf("-");
+      if (i >= 0) {
+        const fin = corps.slice(i + 1);
+        const c = /^\s{0,2}(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})\s*$/i.exec(fin);
+        if (c) {
+          const cle = cleMotif(c[1], c[2], "");
+          if (cle) occ.push({ cle, brut: fin.trim() });
+        }
+      }
+    }
+    if (!occ.length) return { etat: "rien", raison: "aucun N° selon ta règle" };
+    const cles = [...new Set(occ.map((o) => o.cle))];
+    if (cles.length > 1) return { etat: "ambigu", cles, raison: `deux numéros écrits (${cles.join(" et ")})` };
+    return { etat: "lu", cle: cles[0], brut: occ[0].brut.slice(0, 24) };
+  }
+  function lireNumeroTexte(texte2, zone = "description", motif = null) {
     const t = String(texte2 == null ? "" : texte2);
     if (!t.trim()) return { etat: "rien", raison: "vide" };
+    if (zone !== "ref" && motifValide(motif)) return lireNumeroMotif(t, motif);
     if (zone === "ref") {
       const v2 = t.trim();
       const nu = /^(?:VRM[-\s]?)?([A-Za-z]{1,3})?(\d{1,6})$/i.exec(v2);
@@ -55814,7 +55896,7 @@ var __gardesApp = (() => {
   function lireReglageNumeroEcrit(brut) {
     const o = brut && typeof brut === "object" ? brut : {};
     const ou = Array.isArray(o.ou) ? OU_NUMERO.filter((k) => o.ou.includes(k)) : [];
-    return { actif: o.actif === true, depuis: typeof o.depuis === "string" ? o.depuis : null, ou: ou.length ? ou : OU_NUMERO.slice() };
+    return { actif: o.actif === true, depuis: typeof o.depuis === "string" ? o.depuis : null, ou: ou.length ? ou : OU_NUMERO.slice(), motif: motifValide(o.motif) };
   }
 
   // src/profilVendeur.js
@@ -61034,10 +61116,10 @@ ${desc}`);
     "d_version_ok": "Versione {v} · aggiornata",
     "d_version_vieille": "Versione {v} · la {w} è disponibile",
     "d_version_0": "Versione {v} · aggiornata: non si sa",
-    "s.republier": "Ripubblicare",
+    "s.republier": "Ripubblica",
     "s.baisse": "Ribasso",
     "s.masquer": "Nascondere",
-    "s.supprimer": "Eliminare",
+    "s.supprimer": "Elimina",
     "s.publier": "Pubblicare",
     "s.favori": "Messaggio a un preferito",
     "s.lot": "Lotto",
@@ -61203,7 +61285,7 @@ ${desc}`);
     "e_sante_alarmes": "Controllo del giorno: mancano i promemoria dell’estensione · riavvia Chrome",
     "e_sante_place": "Controllo del giorno: disco quasi pieno · libera spazio",
     "e_sante_ok": "Controllo del giorno: tutto di nuovo a posto",
-    "f.republier": "Ripubblicare",
+    "f.republier": "Ripubblica",
     "f.publier": "Pubblicare",
     "f.favoris": "Messaggi ai preferiti",
     "f.offres": "Offerte",

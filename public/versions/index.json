@@ -2,6 +2,12 @@
   "format": 1,
   "versions": [
     {
+      "version": "5.799.0",
+      "fichier": "VRM-extension-5.799.0.zip",
+      "sha256": "282ae7092be8782e3c94c32b0ea8644a73e942750ee76656e99e5c44e053997e",
+      "octets": 3232264
+    },
+    {
       "version": "5.780.0",
       "fichier": "VRM-extension-5.780.0.zip",
       "sha256": "e4fb26ba1bf86d56247917e8fe6b1fbba19355a93ebfc099a5f33d9c173bf3bd",
@@ -12,12 +18,6 @@
       "fichier": "VRM-extension-5.761.0.zip",
       "sha256": "ee4e52dc3b711be2f36cfef2e768a4e18675ec7ba8b4b1bb11e8dfbbd2516efa",
       "octets": 3093226
-    },
-    {
-      "version": "5.747.0",
-      "fichier": "VRM-extension-5.747.0.zip",
-      "sha256": "abafbb7e6f99c500f49bf3bfa4010f7b9bdfe897322c441dad84147f4014c289",
-      "octets": 3040233
     }
   ]
 }

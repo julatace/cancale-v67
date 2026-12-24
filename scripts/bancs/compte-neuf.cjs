@@ -18,6 +18,7 @@ const B = __dirname, REPO = path.join(B, '..', '..');
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 require(path.join(REPO, 'scripts', '_horloge-notif.cjs'));
 require(path.join(B, '_porte-banc.cjs'));
+require('./_garde-reseau.cjs');   // (24 déc., audit-garde-bancs G1) la garde réseau chargée par le banc lui-même
 const P = require(path.join(B, 'design-passe.cjs'));
 const J = require(path.join(B, '_comme-julien.cjs'));
 const MS = require(path.join(B, '_base-messages-stock.cjs'));
