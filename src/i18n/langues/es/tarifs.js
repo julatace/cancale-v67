@@ -44,7 +44,7 @@ export default {
   "tarifs.apres.rien.titre": "No se borra nada",
   "tarifs.apres.rien.texte": "Sin suscripción ves un avance de tus datos; el resto se guarda. Volver lo devuelve todo.",
   "tarifs.apres.retract.titre": "14 días para desistir",
-  "tarifs.apres.retract.texte": "Si eres consumidor, se te reembolsa en 14 días, con el mismo medio de pago.",
+  "tarifs.apres.retract.texte": "Consumidor: 14 días para desistir, con reembolso proporcional de la parte no transcurrida. Después, la cancelación termina la suscripción al final del periodo, sin reembolso.",
   "tarifs.offre.commencer": "Empezar",
   "tarifs.offre.commencerNom": "Empezar con {nom}",
   "tarifs.stripe": "Pago con Stripe: VRM nunca ve el número de tu tarjeta.",

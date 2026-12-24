@@ -44,7 +44,7 @@ export default {
   "tarifs.apres.rien.titre": "Nichts wird gelöscht",
   "tarifs.apres.rien.texte": "Ohne Abo siehst du eine Vorschau deiner Daten; der Rest bleibt. Fortsetzen bringt alles zurück.",
   "tarifs.apres.retract.titre": "14 Tage Widerrufsrecht",
-  "tarifs.apres.retract.texte": "Als Verbraucher wirst du binnen 14 Tagen erstattet, über dieselbe Zahlungsart.",
+  "tarifs.apres.retract.texte": "Verbraucher: 14 Tage Widerruf, anteilige Erstattung des nicht genutzten Teils. Danach endet das Abo nach Kündigung zum Periodenende, ohne Erstattung.",
   "tarifs.offre.commencer": "Loslegen",
   "tarifs.offre.commencerNom": "Mit {nom} loslegen",
   "tarifs.stripe": "Zahlung über Stripe: VRM sieht nie deine Kartennummer.",

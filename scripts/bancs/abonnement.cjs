@@ -281,7 +281,7 @@ const boutons = (pg) => pg.evaluate(() => { const e = document.querySelector('[d
       await pg.waitForTimeout(400);
       dit(griseUne && !appels.some((a) => a.mode === 'checkout'), 'CGV cochées SANS l’accès immédiat : « S’abonner » reste grisé, rien ne part', JSON.stringify(appels));
       const acces = await pg.evaluate(() => { const e = document.querySelector('[data-abonnement] [data-case-acces-immediat]'); return e ? { t: e.innerText, lien: [...e.querySelectorAll('a')].map((a) => a.getAttribute('href')) } : null; });
-      dit(!!acces && /accès immédiat/.test(acces.t) && /période déjà écoulée/.test(acces.t) && acces.lien.includes('/legal/retractation.html'),
+      dit(!!acces && /accès immédiat/.test(acces.t) && /part non écoulée/.test(acces.t) && /sans remboursement/.test(acces.t) && acces.lien.includes('/legal/retractation.html'),
         'la case d’accès immédiat dit ce qu’elle engage et mène au formulaire de rétractation', acces ? acces.t.replace(/\n/g, ' ').slice(0, 160) + ' · ' + acces.lien.join(',') : 'absente');
       await pg.locator('[data-abonnement] [data-case-acces-immediat] input').first().check();
       await bouton.click();

@@ -160,4 +160,9 @@ export default {
   "op.cgv.illimite": "el precio Vinted y eBay ({p} €)",
   "forfait.gain.illimite": "Vinted y eBay, todo incluido",
   "forfait.tag.illimite": "Todas tus plataformas en un solo lugar",
+  "abo.case.cgv.avant": "Acepto las",
+  "abo.case.cgv.lien": "condiciones generales de venta",
+  "abo.case.cgv.apres": "de VRM.",
+  "abo.case.acces": "Solicito el acceso inmediato. Si desisto en un plazo de 14 días, solo se me reembolsará la parte no transcurrida; después, la cancelación termina la suscripción al final del período pagado, sin reembolso",
+  "abo.case.acces.lien": "formulario de desistimiento",
 };

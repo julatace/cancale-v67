@@ -856,6 +856,41 @@ export async function rembourserPremiereFacture(session, api = stripeApi) {
   return { ok: true };
 }
 
+// (24 déc., claude/retractation-24dec) LA PREUVE DU CONSENTEMENT AU PAIEMENT, lue de la session `checkout.session.completed`
+// (jamais du navigateur) : la case de Stripe cochée (`consent.terms_of_service` = 'accepted'), la date (celle que le serveur a
+// posée en métadonnée à l'ouverture, sinon la création de la session), la version des CGV, la langue et l'identifiant du
+// texte de la case. Pure (testée par scripts/audit-retractation.cjs). Une session sans case acceptée ⇒ `case: 'absente'`,
+// jamais « acceptée » devinée.
+export function preuveConsentement(session) {
+  const o = session && typeof session === 'object' ? session : {};
+  const m = o.metadata && typeof o.metadata === 'object' ? o.metadata : {};
+  const iso = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) ? v : null);
+  const cree = Number(o.created) > 0 ? new Date(Number(o.created) * 1000).toISOString() : null;
+  const c = o.consent && typeof o.consent === 'object' ? o.consent.terms_of_service : null;
+  return {
+    session: typeof o.id === 'string' ? o.id.slice(0, 80) : null,
+    case: c === 'accepted' ? 'acceptee' : 'absente',
+    texte: typeof m.cgv_case === 'string' ? m.cgv_case.slice(0, 40) : null,
+    cgv_version: typeof m.cgv_version === 'string' ? m.cgv_version.slice(0, 40) : null,
+    langue: ['fr', 'en', 'es', 'it', 'de'].includes(m.cgv_langue) ? m.cgv_langue : (['fr', 'en', 'es', 'it', 'de'].includes(o.locale) ? o.locale : null),
+    le: iso(m.cgv_acceptees_le) || cree,
+    acces_immediat_le: iso(m.acces_immediat_demande_le),
+    paye_le: cree,
+  };
+}
+// Rangée sur SA ligne d'abonnement (colonne `consentement_paiement`, migration 077 — à appliquer par Julien). Tant que la
+// colonne manque, PostgREST refuse : on le journalise et on n'empêche RIEN (la preuve fait foi chez Stripe : métadonnées
+// de l'abonnement et `consent` de la session, que le client ne peut pas modifier). Rend true · false.
+async function rangerPreuveConsentement(owner, preuve) {
+  const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
+  if (!SERVICE || !owner || !preuve) return false;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?owner=eq.${encodeURIComponent(owner)}`, { method: 'PATCH', headers: { ...sbCle(SERVICE), 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ consentement_paiement: preuve }), signal: AbortSignal.timeout(8000) });
+    if (!r.ok) { console.warn('[stripe] preuve du consentement non rangée en base (HTTP', r.status, ') — migration 077 appliquée ? La preuve reste chez Stripe.'); return false; }
+    return true;
+  } catch (_) { console.warn('[stripe] preuve du consentement non rangée en base (réseau) — elle reste chez Stripe.'); return false; }
+}
+
 async function webhook(req, res) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET || '';
   if (!secret) return repondre(res, 503, { erreur: 'webhook non configuré' });
@@ -970,6 +1005,8 @@ async function webhook(req, res) {
   //    réessayer Stripe (la leçon d'api/email-inbound, §5).
   if (!ecrit.ok) return repondre(res, 503, { erreur: 'statut non enregistré', detail: ecrit.code, reessayer: true });
   if (ecrit.ignore) console.warn('[stripe] événement acquitté sans écriture :', ecrit.ignore, sub.id);
+  // (24 déc., retractation) Le paiement d'une session : SA preuve de consentement rangée sur sa ligne (jamais bloquant).
+  if (type === 'checkout.session.completed' && !ecrit.ignore) await rangerPreuveConsentement(owner, preuveConsentement(obj));
   // Marque l'essai comme consommé quand il a réellement DÉMARRÉ (statut
   // « trialing » ou une date de fin d'essai), d'après ce qu'on a posé au
   // paiement. Idempotent (clé primaire) : un rejeu de webhook ne double rien.
@@ -1229,24 +1266,33 @@ async function abonnement(req, res) {
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
 // 19 décembre (Julien : « on peut faire 20, et 25 ») : Solo 20,00 € = une plateforme, tous ses comptes ; Pro 25,00 € =
 //   toutes les plateformes ; à l'année 200,00 € / 250,00 € ; plus de compte vendeur de plus — `CGV_PLANS_DEPUIS`.
-const CGV_VERSION = '2026-12-23.9';   // (23 déc., version 9, claude/ebay-complet-23dec) numérotation de VRM et filigrane à partir de 19,99 € (plus à 9,99 €), sur Vinted comme sur eBay — décision de Julien du 23 déc., 22 h 30   // (23 déc., version 8, claude/offre-999-parcours-23dec) + les places de l’offre à 9,99 € (§ « places » : les comptes qui l’avaient la gardent, les autres en lecture, gel de 7 jours, rien supprimé ; décision de Julien « Ceux qui les avaient »)   // (23 déc., version 7) le prix gelé (§2 « prix-gele ») et la pause de 1 à 3 mois (§4 « pause »)   // (23 déc., version 6) totaux, analyses et comptabilité à partir de 19,99 € (le détail reste à 9,99 €)   // (23 déc., version 5) + l'IA en ligne des offres à 19,99 € et 24,99 € (crédits, fournisseur, données)   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)   // + (lancement, même version) « Changer d'offre » : montée immédiate au paiement confirmé, descente en fin de période payée ‖ (23 déc., version 8, aussi claude/affiliation-23dec) affiliation : gain dû à 30 jours, hors taxes après remise, premier lien 60 jours, une seule remise, virement mensuel sur IBAN chiffré
+const CGV_VERSION = '2026-12-24.10';   // (24 déc., version 10, claude/retractation-24dec) rétractation et résiliation : accès immédiat demandé ⇒ dans les 14 jours, remboursement de la seule part non écoulée (L221-25) ; ensuite résiliation en fin de période, sans remboursement (décision de Julien du 24 déc.) ; + l'essai de 3 jours vaut pour les trois offres payantes (claude/essai-toutes-offres-24dec)  //   // (23 déc., version 9, claude/ebay-complet-23dec) numérotation de VRM et filigrane à partir de 19,99 € (plus à 9,99 €), sur Vinted comme sur eBay — décision de Julien du 23 déc., 22 h 30   // (23 déc., version 8, claude/offre-999-parcours-23dec) + les places de l’offre à 9,99 € (§ « places » : les comptes qui l’avaient la gardent, les autres en lecture, gel de 7 jours, rien supprimé ; décision de Julien « Ceux qui les avaient »)   // (23 déc., version 7) le prix gelé (§2 « prix-gele ») et la pause de 1 à 3 mois (§4 « pause »)   // (23 déc., version 6) totaux, analyses et comptabilité à partir de 19,99 € (le détail reste à 9,99 €)   // (23 déc., version 5) + l'IA en ligne des offres à 19,99 € et 24,99 € (crédits, fournisseur, données)   // (23 déc., train 6) 24,99 souscrit seulement à l'ouverture d'eBay ; eBay « lorsqu'il est ouvert ». // (22 déc. soir, 3e version : 9,99 € = tout VRM sans IA) (22 déc., 19 h 45, 2e version du jour) prix à un centime de moins : 9,99 / 19,99 / 24,99 € ; annuel 99,99 / 199,99 / 249,99 € ; lancement 6,99 / 13,99 / 17,49 €. La chaîne reste ≥ CGV_GRILLE_DEPUIS ('2026-12-22' < '2026-12-22.2'). (22 déc.) grille 10 / 20 / 25 € : 10 € une plateforme (Vinted ou eBay) sans IA, 20 € une plateforme tout VRM, 25 € toutes ; annuel 100/200/250 €. (20 déc.) offres 10/15/20 : Gratuit sous quotas, Extension 10,00 €, Une plateforme 15,00 €, Toutes 20,00 € ; annuel 100/150/200 € ; essai de 3 jours sans carte ; offre de lancement −10 %. (19 déc.) offres 20/25 : Solo 20,00 € une plateforme, Pro 25,00 € toutes ; annuel 200,00 € / 250,00 €. (15 déc.) essai gratuit de 3 jours (décision de Julien ; un essai commencé garde sa fin). (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)   // + (lancement, même version) « Changer d'offre » : montée immédiate au paiement confirmé, descente en fin de période payée ‖ (23 déc., version 8, aussi claude/affiliation-23dec) affiliation : gain dû à 30 jours, hors taxes après remise, premier lien 60 jours, une seule remise, virement mensuel sur IBAN chiffré
 // (7 déc., accueil-parfait) La case des CGV chez Stripe, dans la langue de la page de paiement (le lien mène aux CGV de VRM).
-const CASE_CGV_STRIPE = {
-  fr: (u) => `J'accepte les [conditions générales de vente de VRM](${u}).`,
-  en: (u) => `I accept the [VRM terms of sale](${u}).`,
-  es: (u) => `Acepto las [condiciones generales de venta de VRM](${u}).`,
-  it: (u) => `Accetto le [condizioni generali di vendita di VRM](${u}).`,
-  de: (u) => `Ich akzeptiere die [Allgemeinen Verkaufsbedingungen von VRM](${u}).`,
+// ⚠️⚠️ (24 déc., claude/retractation-24dec — Julien : « on ne fait pas de remboursement ; on peut juste résilier, et il
+//    s'arrête à la fin de la période » ; « tu fais comme eux ») LA CASE PORTE TROIS ÉLÉMENTS, chacun exigé par
+//    scripts/audit-retractation.cjs dans les 5 langues : (1) l'ACCÈS IMMÉDIAT demandé (art. L221-25) ; (2) la rétractation
+//    dans les 14 jours rembourse SEULEMENT la part non écoulée ; (3) ensuite, résiliation à tout moment, effet en fin de
+//    période payée, SANS remboursement. ⛔ PAS de « je renonce / je reconnais perdre mon droit de rétractation » : pour un
+//    abonnement, la perte du droit (L221-28 1°) exige un service PLEINEMENT exécuté avant 14 jours — une telle case serait
+//    inopérante et trompeuse (rapport abonnements-verif §3). Stripe : 1 200 caractères au plus (`custom_text.*.message`) ;
+//    l'audit le mesure, lien compris. `CASE_CGV_TEXTE` : l'identifiant de CE texte, rangé avec la preuve du consentement.
+export const CASE_CGV_TEXTE = 'case-2026-12-24';
+export const CASE_CGV_STRIPE = {
+  fr: (u) => `J'accepte les [conditions générales de vente de VRM](${u}) et je demande l'accès immédiat. Si je me rétracte dans les 14 jours, seule la part non écoulée me sera remboursée. Ensuite, je peux résilier à tout moment : l'abonnement s'arrête à la fin de la période payée, sans remboursement.`,
+  en: (u) => `I accept the [VRM terms of sale](${u}) and request immediate access. If I withdraw within 14 days, only the unused part will be refunded. After that, I can cancel at any time: the subscription ends at the end of the paid period, with no refund.`,
+  es: (u) => `Acepto las [condiciones generales de venta de VRM](${u}) y solicito el acceso inmediato. Si desisto en un plazo de 14 días, solo se me reembolsará la parte no transcurrida. Después, puedo cancelar en cualquier momento: la suscripción termina al final del período pagado, sin reembolso.`,
+  it: (u) => `Accetto le [condizioni generali di vendita di VRM](${u}) e chiedo l'accesso immediato. Se recedo entro 14 giorni, mi sarà rimborsata solo la parte non goduta. Dopo, posso disdire in qualsiasi momento: l'abbonamento termina alla fine del periodo pagato, senza rimborso.`,
+  de: (u) => `Ich akzeptiere die [Allgemeinen Verkaufsbedingungen von VRM](${u}) und verlange sofortigen Zugang. Widerrufe ich innerhalb von 14 Tagen, wird mir nur der nicht genutzte Teil erstattet. Danach kann ich jederzeit kündigen: Das Abo endet zum Ende des bezahlten Zeitraums, ohne Erstattung.`,
 };
 // (22 déc., audit-legal — art. L221-14 C. conso) Le bouton qui ENGAGE à payer est celui de Stripe (« S'abonner ») : juste
 // au-dessus, la phrase qui le rend sans ambiguïté — commande avec obligation de paiement, durée, renouvellement automatique,
 // résiliation, rétractation. `an` : la formule annuelle. Gardée même quand la case CGV de Stripe ne peut pas s'afficher.
 export const MESSAGE_PAIEMENT_STRIPE = {
-  fr: (an) => `En cliquant sur « S'abonner », tu passes une commande avec obligation de paiement. L'abonnement est prélevé aujourd'hui, puis renouvelé automatiquement ${an ? 'chaque année' : 'chaque mois'} au même prix jusqu'à ce que tu le résilies (VRM → Paramètres → Abonnement → Résilier, à tout moment, effet à la fin de la période payée). Droit de rétractation de 14 jours : voir les CGV.`,
-  en: (an) => `By clicking “Subscribe”, you place an order with an obligation to pay. The subscription is charged today, then renewed automatically ${an ? 'every year' : 'every month'} at the same price until you cancel it (VRM → Settings → Subscription → Cancel, at any time, effective at the end of the paid period). 14-day right of withdrawal: see the terms of sale.`,
-  es: (an) => `Al hacer clic en «Suscribirse», realizas un pedido con obligación de pago. La suscripción se cobra hoy y se renueva automáticamente ${an ? 'cada año' : 'cada mes'} al mismo precio hasta que la canceles (VRM → Ajustes → Suscripción → Cancelar, en cualquier momento, con efecto al final del período pagado). Derecho de desistimiento de 14 días: ver las condiciones de venta.`,
-  it: (an) => `Cliccando su «Abbonati», effettui un ordine con obbligo di pagamento. L'abbonamento viene addebitato oggi e poi rinnovato automaticamente ${an ? 'ogni anno' : 'ogni mese'} allo stesso prezzo finché non lo disdici (VRM → Impostazioni → Abbonamento → Disdici, in qualsiasi momento, con effetto alla fine del periodo pagato). Diritto di recesso di 14 giorni: vedi le condizioni di vendita.`,
-  de: (an) => `Mit einem Klick auf „Abonnieren“ gibst du eine zahlungspflichtige Bestellung auf. Das Abo wird heute abgebucht und danach automatisch ${an ? 'jedes Jahr' : 'jeden Monat'} zum gleichen Preis verlängert, bis du es kündigst (VRM → Einstellungen → Abo → Kündigen, jederzeit, wirksam zum Ende des bezahlten Zeitraums). 14-tägiges Widerrufsrecht: siehe AGB.`,
+  fr: (an) => `En cliquant sur « S'abonner », tu passes une commande avec obligation de paiement. L'abonnement est prélevé aujourd'hui, puis renouvelé automatiquement ${an ? 'chaque année' : 'chaque mois'} au même prix jusqu'à ce que tu le résilies (VRM → Paramètres → Abonnement → Résilier, à tout moment, effet à la fin de la période payée, sans remboursement de la période en cours). Droit de rétractation de 14 jours : voir les CGV.`,
+  en: (an) => `By clicking “Subscribe”, you place an order with an obligation to pay. The subscription is charged today, then renewed automatically ${an ? 'every year' : 'every month'} at the same price until you cancel it (VRM → Settings → Subscription → Cancel, at any time, effective at the end of the paid period, with no refund for the current period). 14-day right of withdrawal: see the terms of sale.`,
+  es: (an) => `Al hacer clic en «Suscribirse», realizas un pedido con obligación de pago. La suscripción se cobra hoy y se renueva automáticamente ${an ? 'cada año' : 'cada mes'} al mismo precio hasta que la canceles (VRM → Ajustes → Suscripción → Cancelar, en cualquier momento, con efecto al final del período pagado, sin reembolso del período en curso). Derecho de desistimiento de 14 días: ver las condiciones de venta.`,
+  it: (an) => `Cliccando su «Abbonati», effettui un ordine con obbligo di pagamento. L'abbonamento viene addebitato oggi e poi rinnovato automaticamente ${an ? 'ogni anno' : 'ogni mese'} allo stesso prezzo finché non lo disdici (VRM → Impostazioni → Abbonamento → Disdici, in qualsiasi momento, con effetto alla fine del periodo pagato, senza rimborso del periodo in corso). Diritto di recesso di 14 giorni: vedi le condizioni di vendita.`,
+  de: (an) => `Mit einem Klick auf „Abonnieren“ gibst du eine zahlungspflichtige Bestellung auf. Das Abo wird heute abgebucht und danach automatisch ${an ? 'jedes Jahr' : 'jeden Monat'} zum gleichen Preis verlängert, bis du es kündigst (VRM → Einstellungen → Abo → Kündigen, jederzeit, wirksam zum Ende des bezahlten Zeitraums, ohne Erstattung des laufenden Zeitraums). 14-tägiges Widerrufsrecht: siehe AGB.`,
 };
 async function checkout(req, res) {
   const u = await utilisateurDe(req);
@@ -1363,12 +1409,13 @@ async function checkout(req, res) {
     success_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=merci`,
     cancel_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=annule`,
     client_reference_id: u.id,
-    metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe },
+    // (24 déc., retractation) La preuve du consentement : version des CGV, date, LANGUE de la case et identifiant de SON texte.
+    metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe, cgv_langue: langueStripe, cgv_case: CASE_CGV_TEXTE },
     subscription_data: {
       // (23 déc., prix gelé) `vrm_plan` : l'offre achetée, rangée sur l'abonnement. Si Julien change un jour le prix d'une offre
       // (clé de recherche transférée au nouveau prix), l'ancien prix perd sa clé : le plan se relit d'ici
       // (planDeLAbonnement), l'abonné garde SON prix ET son offre (audit-pause-abonnement, Z).
-      metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe,
+      metadata: { owner: u.id, app: 'vrm', cgv_version: CGV_VERSION, cgv_acceptees_le: accepteLe, acces_immediat_demande_le: accepteLe, cgv_langue: langueStripe, cgv_case: CASE_CGV_TEXTE,
         vrm_plan: veutExt ? PLAN_EXTENSION : (veutIll ? PLAN_ILLIMITE : PLAN_PRO),
         ...(plateformeSolo ? { [META_PLATEFORME]: plateformeSolo } : {}),
         ...(avecEssai ? { essai: ESSAI_METADONNEE, essai_email: normEmail(u.email), essai_vinted: idsVinted.join(',') } : {}) },
@@ -1419,18 +1466,17 @@ async function checkout(req, res) {
   // paramètres (Stripe répondait 400, affiché « panne » 502).
   const cle = `vrm-co-${u.id}-${Math.floor(Date.now() / 60000)}-${empreinte(JSON.stringify(params)).slice(0, 12)}`;
   let r = await stripeApi('POST', 'checkout/sessions', params, cle);
-  // L'adresse des CGV n'est pas encore réglée chez Stripe : sa case ne peut pas
-  // s'afficher. Les CGV ont DÉJÀ été acceptées dans VRM (ci-dessus, datées) :
-  // on ouvre le paiement sans la case de Stripe (autre clé d'idempotence :
-  // Stripe refuse de rejouer une clé avec d'autres paramètres), et on le note
-  // pour le propriétaire.
+  // ⛔⛔ (24 déc., claude/retractation-24dec) PLUS DE PAIEMENT SANS LA CASE DE STRIPE. Ce repli existait depuis le 6 octobre :
+  //    quand l'adresse des conditions manque dans le tableau de bord de Stripe (Paramètres → Détails publics), Stripe refuse
+  //    d'afficher la case et donc d'ouvrir la session ; le repli rouvrait alors le paiement SANS `consent_collection`, en
+  //    s'appuyant sur les cases cochées dans VRM. Or la case de Stripe porte désormais LE consentement complet (accès immédiat,
+  //    part non écoulée dans les 14 jours, fin de période sans remboursement) et sa preuve (`consent.terms_of_service` de la
+  //    session) ; l'extension paie par cette même route. Sans elle, ON REFUSE : rien n'est créé, rien n'est prélevé, et le
+  //    geste du propriétaire est journalisé. Tenu par scripts/audit-retractation.cjs (et sa mutation « repli rouvert »).
   const erreurStripe = String((r.data && r.data.error && r.data.error.message) || '');
   if (!r.ok && /terms of service/i.test(erreurStripe)) {
-    console.warn('[stripe] case CGV de Stripe indisponible (adresse absente : Stripe → Paramètres → Détails publics → Conditions =', `${APP_URL}/legal/cgv.html) — CGV acceptées dans VRM, paiement ouvert sans la case de Stripe`);
-    const sansCase = { ...params };
-    delete sansCase.consent_collection;
-    sansCase.custom_text = { submit: params.custom_text.submit };   // (22 déc.) la phrase « obligation de paiement » reste
-    r = await stripeApi('POST', 'checkout/sessions', sansCase, cle + '-vrm');
+    console.warn('[stripe] case CGV de Stripe indisponible — paiement REFUSÉ (jamais ouvert sans la case). Geste : Stripe → Paramètres → Détails publics → Conditions d’utilisation =', `${APP_URL}/legal/cgv.html`);
+    return repondre(res, 503, { erreur: 'case-cgv-stripe', message: "Le paiement n'est pas encore ouvert : rien n'a été prélevé. Réessaie plus tard." });
   }
   if (!r.ok || !r.data.url) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu ouvrir le paiement. Réessaie dans un instant." });
   return repondre(res, 200, { url: r.data.url });

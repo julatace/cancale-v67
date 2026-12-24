@@ -183,6 +183,10 @@ export const MODELES = {
   'carte-expire': { k: 'ca', bouton: 'c.carte', action: 'portail', p2: 'ca.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
   'regle': { k: 'ok', bouton: 'c.facture', action: 'facture', p2: 'ok.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
   'recu': { k: 're', bouton: 'c.facture', action: 'facture', p2: 're.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  // (24 déc., retractation) Le reçu du PREMIER paiement d'un abonnement (`billing_reason` = subscription_create) : le support
+  // durable de l'accord donné au paiement (accès immédiat, part non écoulée dans les 14 jours, puis fin de période sans
+  // remboursement — art. L221-13 et L221-25). Même sujet, même titre, même reçu ; seule la phrase d'après change.
+  'recu-premier': { k: 're', bouton: 'c.facture', action: 'facture', p2: 're.p2premier', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
   'resiliation': { k: 'rs', bouton: 'c.garder', action: 'portail', p2: 'rs.p2', pied: 'abo', transactionnel: true, variante: 'rs.p1essai' , visuel: 'abonnement' },
   'essai-inactif': { k: 'in', bouton: 'c.ouvrir', action: 'app', p2: 'in.p2', pied: 'relance', semaine: true, desinscription: true , visuel: 'accueil' },
   'parti-j30': { k: 'p30', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', desinscription: true , visuel: 'accueil', chap: ['numeros'] },
@@ -427,7 +431,8 @@ export async function mailDuWebhook({ type, obj, prev = null, owner, livemode = 
       if (!c || !/^in_/.test(String(obj.id || ''))) return null;
       const paye = Number(obj.status_transitions && obj.status_transitions.paid_at) * 1000;
       const plan = obj.lines && obj.lines.data && obj.lines.data[0] && obj.lines.data[0].metadata && obj.lines.data[0].metadata.plan;
-      return run(Number(obj.attempt_count) > 1 ? 'regle' : 'recu', `paye:${obj.id}`, { montant: c, ref: obj.id, date: Number.isFinite(paye) && paye > 0 ? paye : maintenant, offre: nomOffre(plan) });
+      const premier = String(obj.billing_reason || '') === 'subscription_create';
+      return run(Number(obj.attempt_count) > 1 ? 'regle' : (premier ? 'recu-premier' : 'recu'), `paye:${obj.id}`, { montant: c, ref: obj.id, date: Number.isFinite(paye) && paye > 0 ? paye : maintenant, offre: nomOffre(plan) });
     }
     if (type === 'customer.subscription.updated' && prev && prev.cancel_at_period_end === false && obj.cancel_at_period_end === true) {
       const fin = Number(obj.cancel_at || obj.trial_end || 0) * 1000;

@@ -160,4 +160,9 @@ export default {
   "op.cgv.illimite": "il prezzo Vinted ed eBay ({p} €)",
   "forfait.gain.illimite": "Vinted ed eBay, tutto compreso",
   "forfait.tag.illimite": "Tutte le tue piattaforme in un solo posto",
+  "abo.case.cgv.avant": "Accetto le",
+  "abo.case.cgv.lien": "condizioni generali di vendita",
+  "abo.case.cgv.apres": "di VRM.",
+  "abo.case.acces": "Chiedo l’accesso immediato. Se recedo entro 14 giorni, mi sarà rimborsata solo la parte non goduta; dopo, la disdetta chiude l’abbonamento alla fine del periodo pagato, senza rimborso",
+  "abo.case.acces.lien": "modulo di recesso",
 };
