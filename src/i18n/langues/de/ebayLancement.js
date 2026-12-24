@@ -42,5 +42,8 @@ export default {
   "ebl.verif.sans": "Prüfen ohne Veröffentlichen",
   "ebl.br.encours": "Speichern…",
   "ebl.br.maj": "Entwurf aktualisieren",
-  "ebl.br.enregistrer": "Als Entwurf speichern"
+  "ebl.br.enregistrer": "Als Entwurf speichern",
+  "ebl.br.ouvrir": "Entwurf {titre} öffnen",
+  "ebl.br.plus": "Weitere Aktionen",
+  "ebl.br.supprimer": "Löschen"
 };

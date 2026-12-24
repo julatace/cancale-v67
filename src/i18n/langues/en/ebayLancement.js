@@ -42,5 +42,8 @@ export default {
   "ebl.verif.sans": "Check without publishing",
   "ebl.br.encours": "Saving…",
   "ebl.br.maj": "Update the draft",
-  "ebl.br.enregistrer": "Save as draft"
+  "ebl.br.enregistrer": "Save as draft",
+  "ebl.br.ouvrir": "Open the draft {titre}",
+  "ebl.br.plus": "More actions",
+  "ebl.br.supprimer": "Delete"
 };

@@ -42,5 +42,8 @@ export default {
   "ebl.verif.sans": "Verifica senza pubblicare",
   "ebl.br.encours": "Salvataggio…",
   "ebl.br.maj": "Aggiorna la bozza",
-  "ebl.br.enregistrer": "Salva come bozza"
+  "ebl.br.enregistrer": "Salva come bozza",
+  "ebl.br.ouvrir": "Apri la bozza {titre}",
+  "ebl.br.plus": "Altre azioni",
+  "ebl.br.supprimer": "Elimina"
 };

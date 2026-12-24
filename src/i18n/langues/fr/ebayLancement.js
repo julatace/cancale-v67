@@ -42,5 +42,8 @@ export default {
   "ebl.verif.sans": "Vérifier sans publier",
   "ebl.br.encours": "Enregistrement…",
   "ebl.br.maj": "Mettre à jour le brouillon",
-  "ebl.br.enregistrer": "Enregistrer en brouillon"
+  "ebl.br.enregistrer": "Enregistrer en brouillon",
+  "ebl.br.ouvrir": "Ouvrir le brouillon {titre}",
+  "ebl.br.plus": "Plus d’actions",
+  "ebl.br.supprimer": "Supprimer"
 };

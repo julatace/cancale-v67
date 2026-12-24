@@ -272,6 +272,8 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
       await essaie(`[${T}] brouillons`, async () => {
         const { ctx, pg } = await ouvrir(b, taille, ECRAN_EBAY.annonces);
         await sec('annonces')(pg);
+        // (24 déc.) « Supprimer » est derrière « ⋯ » : l'ouvrir d'abord.
+        await pg.click('[data-brouillon-plus]').catch(() => {});
         const m = await pg.evaluate(() => {
           const mod = document.querySelector('[data-brouillon-modifier]'), sup = document.querySelector('[data-brouillon-supprimer]'), cb = document.querySelector('[data-brouillon-choix]');
           if (!mod || !sup || !cb) return null;
@@ -279,7 +281,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
           const cible = cb.closest('label') || cb; const r = cible.getBoundingClientRect();
           return { pareil: s1.color === s2.color && s1.borderTopColor === s2.borderTopColor && s1.backgroundColor === s2.backgroundColor, cible: [Math.round(r.width), Math.round(r.height)] };
         });
-        dit(m && !m.pareil, `[${T}] Brouillons : « Supprimer » ne ressemble pas à « Modifier »`, m);
+        dit(m && !m.pareil, `[${T}] Brouillons : « Supprimer » (derrière « ⋯ ») ne ressemble pas à l'ouverture du brouillon`, m);
         if (tel) dit(m && m.cible[0] >= 44 && m.cible[1] >= 44, `[${T}] la case d'un brouillon se touche sur 44 px`, m && m.cible);
         await ctx.close();
       });
