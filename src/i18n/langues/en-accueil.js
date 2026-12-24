@@ -469,7 +469,7 @@ export default {
   "accueil.demo.colis.texte": "Each label carries the item number: you grab the right box, no searching.",
   "accueil.demo.colis.pied": "Pickup codes and tracking, in one place.",
   "accueil.comment.ext.titre": "Install the extension",
-  "accueil.comment.ext": "On your computer, in one click. It reads your wardrobe.",
+  "accueil.comment.ext": "On your computer ({navs}), in one click. It reads your wardrobe.",
   "accueil.comment.reste.titre": "VRM does the rest",
   "accueil.comment.reste": "Numbers, relists, favourites and parcels, sorted for you.",
   "accueil.confiance.donnees.titre": "Your data stays yours",

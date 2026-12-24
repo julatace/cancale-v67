@@ -469,7 +469,7 @@ export default {
   "accueil.demo.colis.texte": "Chaque bordereau porte le numéro de l’article : tu prends le bon carton, sans chercher.",
   "accueil.demo.colis.pied": "Codes de retrait et suivi, au même endroit.",
   "accueil.comment.ext.titre": "Installe l’extension",
-  "accueil.comment.ext": "Sur ton ordinateur, en un clic. Elle lit ton dressing.",
+  "accueil.comment.ext": "Sur ton ordinateur ({navs}), en un clic. Elle lit ton dressing.",
   "accueil.comment.reste.titre": "VRM fait le reste",
   "accueil.comment.reste": "Chiffres, republications, favoris et colis, rangés pour toi.",
   "accueil.confiance.donnees.titre": "Tes données restent à toi",

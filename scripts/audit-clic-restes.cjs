@@ -42,7 +42,8 @@ async function juger(S) {
   const app = sansCommentaires(S['src/App.jsx']);
   dit(/const vs=vueDuSite\(t, site\);[^\n]*\n\s*\{ const sm=siteMessagesDuLien\(t, site\); if\(sm\) demanderSiteMessages\(sm\); else if\(t==='messages'\) leverSiteMessages\(\); \}/.test(app), 'M6 le lien (`goto`) pose la demande du site de Messages');
   const fils = sansCommentaires(S['src/ecrans/FilsTous.jsx']);
-  dit(/const sitesF = sitesMontresMessages\(siteLien, sitesEffectifs\(/.test(fils), 'M7 Messages filtre sur le site du lien');
+  // (24 déc., navigation par site) dans l'espace d'un site, Messages montre CE site (prop site) ; sinon, le site du lien.
+  dit(/const sitesF = (?:site \? \[site\] : )?sitesMontresMessages\(siteLien, sitesEffectifs\(/.test(fils), 'M7 Messages filtre sur le site du lien');
   dit(/useState\(\(\) => prendreSiteMessages\(\)\)/.test(fils) && /addEventListener\(EVT_SITE_MESSAGES/.test(fils), 'M8 Messages prend la demande au montage et quand il est déjà ouvert');
   dit(/const poserSites = React\.useCallback\(\(l\) => \{ leverSiteMessages\(\); setSiteLien\(''\); poserSitesRetenu\(l\); \}/.test(fils) && !/onSites=\{poserSitesRetenu\}/.test(fils), 'M9 un toucher sur la rangée des sites lève le filtre du lien');
   dit(/data-msg-site-lien=\{siteLien\}/.test(fils) && /onClick=\{\(\) => \{ leverSiteMessages\(\); setSiteLien\(''\); \}\} attrs=\{\{ 'data-msg-site-lien-tout': '' \}\}/.test(fils), 'M10 au téléphone, le filtre du lien se dit avec « Tout voir »');

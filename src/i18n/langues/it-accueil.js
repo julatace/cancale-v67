@@ -469,7 +469,7 @@ export default {
   "accueil.demo.colis.texte": "Ogni etichetta porta il numero dell’articolo: prendi la scatola giusta, senza cercare.",
   "accueil.demo.colis.pied": "Codici di ritiro e tracciamento, in un unico posto.",
   "accueil.comment.ext.titre": "Installa l’estensione",
-  "accueil.comment.ext": "Sul tuo computer, in un clic. Legge il tuo guardaroba.",
+  "accueil.comment.ext": "Sul tuo computer ({navs}), in un clic. Legge il tuo guardaroba.",
   "accueil.comment.reste.titre": "VRM fa il resto",
   "accueil.comment.reste": "Numeri, ripubblicazioni, preferiti e pacchi, ordinati per te.",
   "accueil.confiance.donnees.titre": "I tuoi dati restano tuoi",

@@ -98,7 +98,10 @@ async function auditer() {
 
   // P7
   const fa = [L.langueFacture({ pays: 'IT', paysVinted: 'FR', langueVendeur: 'fr' }).langue, L.langueFacture({ pays: '', paysVinted: 'DE', langueVendeur: 'fr' }).langue, L.langueFacture({ langueVendeur: 'fr' }).langue];
-  const aligne = /alignerLangueCompte\(\{[^}]*langue:\s*langueCourante\(\)/.test(app);
+  // (24 déc., train 7) Depuis le 23 déc. (e50ff0e8ac), la langue rangée passe par la règle `langueDesMails` (audit-mails-langue) :
+  // elle reçoit la langue AFFICHÉE et rend celle à ranger. Ancienne forme (langue: langueCourante()) ou nouvelle, l'une des deux.
+  const aligne = /alignerLangueCompte\(\{[^}]*langue:\s*langueCourante\(\)/.test(app)
+    || (/langueDesMails\(\{[^}]*affichee:\s*langueCourante\(\)/.test(app) && /alignerLangueCompte\(\{[^}]*langue:\s*lm\.langue\s*\}/.test(app));
   const push = /user_metadata\.langue/.test(texte('api/_lib/push.js')), mails = /langueMail/.test(texte('api/_lib/facture-pro.js'));
   dit(fa.join() === 'it,de,fr' && aligne && push && mails, 'P7 facture Pro dans la langue de l’acheteur (adresse IT ⇒ it, Vinted DE ⇒ de, sinon le vendeur) ; e-mails et notifications dans la langue du compte, alignée sur l’app', { fa, aligne, push, mails });
 }

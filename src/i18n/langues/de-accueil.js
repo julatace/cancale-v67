@@ -469,7 +469,7 @@ export default {
   "accueil.demo.colis.texte": "Jedes Etikett trägt die Artikelnummer: Du greifst den richtigen Karton, ohne Suchen.",
   "accueil.demo.colis.pied": "Abholcodes und Sendungsverfolgung an einem Ort.",
   "accueil.comment.ext.titre": "Installiere die Erweiterung",
-  "accueil.comment.ext": "Auf deinem Computer, mit einem Klick. Sie liest deinen Kleiderschrank.",
+  "accueil.comment.ext": "Auf deinem Computer ({navs}), mit einem Klick. Sie liest deinen Kleiderschrank.",
   "accueil.comment.reste.titre": "VRM erledigt den Rest",
   "accueil.comment.reste": "Zahlen, Neueinstellungen, Favoriten und Pakete, für dich geordnet.",
   "accueil.confiance.donnees.titre": "Deine Daten bleiben deine",

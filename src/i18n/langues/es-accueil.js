@@ -469,7 +469,7 @@ export default {
   "accueil.demo.colis.texte": "Cada etiqueta lleva el número del artículo: coges la caja correcta, sin buscar.",
   "accueil.demo.colis.pied": "Códigos de recogida y seguimiento, en un solo lugar.",
   "accueil.comment.ext.titre": "Instala la extensión",
-  "accueil.comment.ext": "En tu ordenador, en un clic. Lee tu armario.",
+  "accueil.comment.ext": "En tu ordenador ({navs}), en un clic. Lee tu armario.",
   "accueil.comment.reste.titre": "VRM hace el resto",
   "accueil.comment.reste": "Cifras, republicaciones, favoritos y paquetes, ordenados para ti.",
   "accueil.confiance.donnees.titre": "Tus datos siguen siendo tuyos",
