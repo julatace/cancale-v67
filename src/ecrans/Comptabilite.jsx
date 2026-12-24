@@ -16759,10 +16759,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // Un audit qui exécute ce passage sans ces règles (typeof) garde la numérotation de toujours.
     const modeleNum = typeof lireModele === 'function' ? lireModele(load(CLE_MODELE, null), prefNum) : null;
     const departNum = typeof CLE_DEPART !== 'undefined' ? load(CLE_DEPART, null) : null;
-    const retenuDepartAnnonce = typeof retenuDepart !== 'function' ? null : (it, { taken, nextUsed, nextNum }) => {
-      const poolVide = nextUsed.size === 0 && taken.size === 0 && !Object.values(nextNum).some((e) => e && String(e.numero || '').trim());
-      return retenuDepart({ depart: departNum, poolVide, creeMs: dateMiseEnLigneMs(it, listingDates) });
-    };
+    // « Aucun N° jamais donné » se juge UNE fois, avant le passage (un N° posé pendant le passage ne libère pas les autres).
+    const poolVideDepart = nextUsed.size === 0 && taken.size === 0 && !Object.values(nextNum).some((e) => e && String(e.numero || '').trim());
+    const retenuDepartAnnonce = typeof retenuDepart !== 'function' ? null : (it) => retenuDepart({ depart: departNum, poolVide: poolVideDepart, creeMs: dateMiseEnLigneMs(it, listingDates) });
     const neufSelonModele = !modeleNum ? null : (it, { taken, takenK, nextUsed, nextNum }) => {
       if (modeleNum.id === 'simple' || (modeleNum.id === 'lettre' && !modeleNum.choisi)) return prochainLibre(taken, takenK, prefNum);
       const pris = new Set(takenK); for (const n of taken) pris.add(String(n)); for (const x of nextUsed) pris.add(cleNum(x));
