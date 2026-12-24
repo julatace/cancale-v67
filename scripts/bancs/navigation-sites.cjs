@@ -148,19 +148,23 @@ async function telephone(nav, b0, p, erreursTout) {
     await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
   }
   // E10 · l'APPUI LONG sur la barre ouvre « Modifier la barre » de CETTE barre ; l'onglet allumé ne change pas.
+  // (24 déc.) Sans Vinted prouvé (eBay seul, aucun site), il n'y a pas d'espace Vinted : l'appui long se juge sur la barre du NIVEAU 1
+  // (« Modifier la barre » du niveau 1, sur l'onglet Stock) ; E11 (Annonces DANS Vinted) n'a pas d'objet et le dit.
+  const avecVinted = p.n1.includes('vinted');
   if (await pg.$('[data-esp-retour]')) { await pg.click('[data-esp-retour]').catch(() => {}); await pg.waitForTimeout(1200); }
-  await toucher(pg, 'vinted');
+  if (avecVinted) await toucher(pg, 'vinted');
   const av10 = await barre(pg);
-  const cible10 = await pg.$('[data-n-onglets] [data-n-onglet="achats"]');
+  const cible10 = await pg.$(`[data-n-onglets] [data-n-onglet="${avecVinted ? 'achats' : 'garage'}"]`);
   if (cible10) { const r = await cible10.boundingBox(); await pg.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await pg.mouse.down(); await pg.waitForTimeout(800); await pg.mouse.up(); await pg.waitForTimeout(900); }
   const e10 = await pg.evaluate(() => ({ feuille: [...document.querySelectorAll('[data-esp-modifier-feuille]')].some((x) => x.getClientRects().length > 0) }));
   const ap10 = await barre(pg);
-  dit(e10.feuille && av10 && ap10 && ap10.actif === av10.actif && ap10.espace === 'vinted', `E10 ${t} appui long sur la barre de Vinted : « Modifier la barre », l’onglet allumé ne change pas`, { e10, av10, ap10 });
+  dit(!!cible10 && e10.feuille && av10 && ap10 && ap10.actif === av10.actif && ap10.espace === (avecVinted ? 'vinted' : av10.espace), `E10 ${t} appui long sur la barre ${avecVinted ? 'de Vinted' : 'du niveau 1'} : « Modifier la barre », l’onglet allumé ne change pas`, { e10, av10, ap10 });
   await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600);
   // E11 · dans l'espace Vinted, les filtres d'Annonces : « Relié » (Seulement sur Vinted / Aussi sur eBay) avec un autre site prouvé,
   // et jamais la rangée « Plateforme » (la plateforme EST l'espace : aucune PILULE de site, ni dans la feuille ni sur l'écran ; le
   // bouton des comptes de la même rangée reste) ; un seul site : pas de « Relié ».
-  await toucher(pg, 'annonces'); await pg.waitForTimeout(1200);
+  if (!avecVinted) console.log(`  ℹ️ E11 ${t} sans objet : aucun espace Vinted (Vinted n'est pas prouvé)`);
+  else { await toucher(pg, 'annonces'); await pg.waitForTimeout(1200);
   await pg.click('.n-af-filtrer').catch(() => {}); await pg.waitForTimeout(1500);
   const e11 = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0;
     return { relie: [...document.querySelectorAll('[data-af-relie]')].some(vis), choix: [...document.querySelectorAll('[data-af-relie-choix]')].filter(vis).map((x) => x.getAttribute('data-af-relie-choix')),
@@ -168,7 +172,7 @@ async function telephone(nav, b0, p, erreursTout) {
   const deux = (p.sites || []).length > 0;
   dit(e11.feuille && !e11.plateforme && (deux ? e11.relie && e11.choix.join(',') === 'seul,deux' : !e11.relie), `E11 ${t} filtres d’Annonces dans Vinted : ${deux ? '« Relié » (Seulement sur Vinted · Aussi sur eBay)' : 'pas de « Relié » (un seul site)'}, aucune rangée Plateforme`, e11);
   if (SHOTS && deux) await pg.screenshot({ path: path.join(SHOTS, `${p.id}-390-filtres-relie.png`) });
-  await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
+  await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); }
   erreursTout.push(...erreurs.map((e) => `${t} ${e}`));
   await ctx.close();
 }
