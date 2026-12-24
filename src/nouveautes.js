@@ -114,165 +114,165 @@ export const NOUVEAUTES = Object.freeze([
   // (24 déc., tresorerie-cas-24dec) src/TresorerieCas.jsx : 30 jours en trois lignes, frais par compte, prix mini franchi, espèces, attestation de CA, CFE, stock.
   { id: 'tresorerie-cas-micro', date: '2026-12-24', titre: 'Trésorerie, espèces, attestation de CA', phrase: 'Les 30 jours en trois lignes, CFE et variation du stock.', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-tc-repli]' },
   // (22 déc., accueil-iphone) Gestes à une main : sur la fiche d'un article au téléphone, le geste du moment et « ⋯ » descendent en bas.
-  { id: 'fiche-pouce', date: '2026-12-22', titre: 'La fiche se pilote au pouce', phrase: 'Le geste du moment et « ⋯ » en bas.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fd-pouce]' },
-  // (22 déc., accueil-iphone) VRM sur l'écran d'accueil de l'iPhone : trois étapes, aussi depuis Chrome sur iPhone.
-  { id: 'installer-trois-etapes', date: '2026-12-22', titre: 'VRM sur l’écran d’accueil en 3 étapes', phrase: 'Safari, Partager, Sur l’écran d’accueil.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (24 déc., repris de plateformes-visuel-22dec, E1) eBay : les observateurs (WatchCount) ne sont plus montrés comme des vues.
   { id: 'ebay-observateurs-pas-vues', date: '2026-12-24', titre: 'eBay : observateurs, jamais comptés en vues', phrase: 'eBay ne donne pas les vues dans sa liste.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (24 déc., compte-bloque-republier) Julien : « quand ton compte est bloqué, propose de republier toutes les annonces sur un autre compte ».
   { id: 'compte-bloque-republier-ailleurs', date: '2026-12-24', titre: 'Compte bloqué : republier sur un autre compte', phrase: 'Mêmes N°, mêmes photos, sur ton autre compte Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (24 déc., compte-unique-tiers) Julien : « un compte Vinted par compte VRM » — aussi pour ce que Kops / V-Tools / Souk donnent à lire.
   { id: 'kops-compte-unique', date: '2026-12-24', titre: 'Kops : un compte Vinted, un compte VRM', phrase: 'Un compte relié ailleurs est dit, jamais rangé ici.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-deja-relie]' },
-  // (24 déc., accueil-installation) Bien démarrer : VRM sur l'écran d'accueil, le geste de CET appareil (src/parcoursNouveau/ecranAccueil.js).
   { id: 'ecran-accueil-installer', date: '2026-12-24', titre: 'VRM sur ton écran d’accueil', phrase: 'iPhone, Android ou ordinateur : le bon geste, dessiné.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (24 déc., republier-stagnantes) Julien : « un bouton republier en un clic pour remonter les annonces qui stagnent ».
   { id: 'republier-stagnantes', date: '2026-12-24', titre: 'Republier en un clic ce qui stagne', phrase: 'Ancienneté, vues et favoris lus ; tu confirmes.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-stagnantes]' },
-  // (24 déc., revue-design-3) Julien : « je voudrais une vraie surbrillance », « bien entouré ». src/vu/nouveaute.css : contour 2 px, pastille.
   { id: 'nouveau-bien-entoure', date: '2026-12-24', titre: 'Ce qui est nouveau, bien entouré', phrase: 'Un contour net et une pastille « Nouveau », partout.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (24 déc., onglet-actif) Julien : « la barre des onglets en bas sans distinction ». Capsule derrière l'onglet actif (src/natif/v4.css), aplat net à l'ordinateur.
   { id: 'onglet-actif-capsule', date: '2026-12-24', titre: 'Tu vois où tu es', phrase: 'L’onglet ouvert est posé sur une capsule.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (24 déc., equipe-ecritures-libelles) Julien : libellés de la barre du bas plus grands (10,5 ⇒ 11 px, src/natif/jetons.css, v3.css, v4.css).
   { id: 'barre-libelles-11px', date: '2026-12-24', titre: 'Barre du bas plus lisible', phrase: 'Les noms des onglets sont plus grands.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (24 déc., messages-recents) Julien : « toutes les conversations dans les messages ». Chaque compte montre les siennes, « Voir plus ».
   { id: 'messages-tous-comptes', date: '2026-12-24', titre: 'Messages : chaque compte, toutes ses conversations', phrase: 'Les plus récentes d’abord, puis « Voir plus ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (17 déc., accompagnement-app #2158, reporté le 24 déc.) le « ? » à côté du grand titre des onglets, au téléphone.
   { id: 'aide-onglets', date: '2026-12-24', titre: 'Un « ? » à côté du titre', phrase: 'L’aide de l’écran, en un toucher.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v3-aide]' },
-  // (17 déc., stats-design) la petite courbe sous « Vendu » (src/statsPanorama.js `serieTuile`) et la fenêtre « 12 mois ».
   { id: 'stats-courbe-12mois', date: '2026-12-24', titre: 'Statistiques : courbe et « 12 mois »', phrase: 'Le vendu pas à pas, sur 12 mois glissants aussi.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (17 déc., stats-tous-sites) docs/passation/2026-12-17-stats-tous-sites.md : en ligne, vues, comptes et marques sur les quatre sites.
   { id: 'stats-tous-sites', date: '2026-12-24', titre: 'Chiffres de tous tes sites réunis', phrase: 'En ligne, vues, comptes et marques : quatre sites.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
-  // (17 déc., urssaf-accompagne) docs/passation/2026-12-17-urssaf-accompagne.md : Argent → Déclarer en cinq étapes, une seule place.
   { id: 'declarer-guide', date: '2026-12-24', titre: 'Déclarer : un guide pas à pas', phrase: 'Le montant, ce qui manque, les cotisations, où, « J’ai déclaré ».', tab: 'argent_declarer', pour: 'pro', mode: 'tous', sites: ['tous'], cible: '[data-dg]' },
-  // (17 déc., places-fixes) docs/passation/2026-12-17-places-fixes-icones.md : le montant des articles à envoyer, Ventes et Aujourd'hui.
   { id: 'montant-a-envoyer', date: '2026-12-24', titre: 'Le montant de ce qui reste à envoyer', phrase: 'À envoyer · 18 · 612 € : la somme des articles à expédier.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vq-montant-texte]' },
-  // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
   { id: 'vrm-ou-autre-outil', date: '2026-12-24', titre: 'VRM ou un autre outil ? Les faits', phrase: 'Ce que VRM fait et ne fait pas : vrm.center/vrm-ou-autre-outil.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'kit-createur-public', date: '2026-12-24', titre: 'Le kit créateur à télécharger', phrase: 'Logos, images et textes prêts : vrm.center/kit-createur.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'codes-par-video', date: '2026-12-24', titre: 'Créateurs : un code par vidéo', phrase: 'Sur ta page partenaire, les clics et inscrits de chaque code.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (23 déc., finitions-22dec) « Notifications · N » en tête du Menu, le nombre sur le rond grille.
-  { id: 'notifs-menu', date: '2026-12-23', titre: 'Tes notifications non lues, sur le Menu', phrase: 'Le nombre sur la grille, le centre en tête du Menu.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (24 déc., bordereau-modele) Julien : « un modèle par type de bordereau, données floutées ». src/colis/modelesBordereaux.jsx.
   { id: 'bordereau-modele-transporteur', date: '2026-12-24', titre: 'Le bordereau arrive à l’image du transporteur', phrase: 'Mondial Relay, Chronopost, UPS… données masquées.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-arrivee-id]' },
+  { id: 'notifs-menu', date: '2026-12-23', titre: 'Tes notifications non lues, sur le Menu', phrase: 'Le nombre sur la grille, le centre en tête du Menu.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (23 déc., lot idees-dix) eBay : tout ce qu'eBay annonce arrive en secondes (retours, litiges, avis, fin, contre-offres, messages).
   { id: 'ebay-tout-en-direct', date: '2026-12-23', titre: 'eBay : tout arrive en quelques secondes', phrase: 'Messages, offres, retours, litiges, avis.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (23 déc., lot idees-dix) Vidéo d'annonce eBay faite par VRM à partir des photos, sur l'appareil.
   { id: 'ebay-video-photos', date: '2026-12-23', titre: 'Une vidéo eBay faite avec tes photos', phrase: 'Annonce eBay → Vidéo → Faire avec les photos.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (23 déc., lot idees-dix) « Questions fréquentes » ajoutées à la description, à partir des questions reçues.
   { id: 'ebay-questions-frequentes', date: '2026-12-23', titre: 'Questions fréquentes dans l’annonce eBay', phrase: 'Tirées des questions reçues, sur ton toucher.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (23 déc., lot idees-dix) Soldes eBay : « Ce week-end » et « Tout cocher ».
   { id: 'ebay-soldes-weekend', date: '2026-12-23', titre: 'Soldes eBay ce week-end, sur tout', phrase: 'Ton prix mini n’est jamais franchi.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (23 déc., lot idees-dix) Enchère à départ bas, réserve = SON prix mini.
   { id: 'ebay-enchere-depart-bas', date: '2026-12-23', titre: 'Enchère à départ bas, réserve au prix mini', phrase: 'Jamais vendu sous ton prix mini.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (23 déc., lot idees-dix) eBay → Vinted en un toucher, même N°.
   { id: 'ebay-vers-vinted', date: '2026-12-23', titre: 'Une annonce eBay publiée sur Vinted', phrase: 'Même article, même N° : vendu ici, retiré là.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (23 déc., ebay-publier-ia) Julien : « l'IA fait tout » sur eBay, à Tout VRM 19,99 (10 annonces offertes à 9,99). src/ebay/publierIa/
   { id: 'ebay-publier-ia', date: '2026-12-23', titre: 'eBay : l’IA remplit ton annonce', phrase: 'Catégorie, état, titre, description, caractéristiques ; tu vérifies.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-epia-porte]' },
-  // (23 déc., article-pilote) Julien : « on doit pouvoir intervenir à tout moment », « sauf pour le prix : tu es bien d'accord avec ces prix-là ? ».
   { id: 'article-pilote-prix', date: '2026-12-23', titre: 'Le prix : VRM te demande ton accord', phrase: 'Oui ou Changer ; ta saisie n’est jamais réécrite.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-na-creer="annonces"]' },
-  // (23 déc., argent-analyses) Julien : « plus d'analyses poussées : paniers moyens, stocks, rotation… bien encadré ». src/argent/AnalysesArgent.jsx
   { id: 'argent-analyses', date: '2026-12-23', titre: 'Argent : panier moyen, stock et rotation', phrase: 'Une carte par question, avec son graphique.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-argan]' },
-  // (23 déc., publier-deux-sites) Julien : « publier à la fois en même temps sur eBay et sur Vinted ». src/publier/PublierDeuxSites.jsx
   { id: 'ebay-retour-revendre', date: '2026-12-23', titre: 'Un retour eBay remis en vente', phrase: 'Reçu et vérifié : il repart sous son N°.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-bordereaux-suite', date: '2026-12-23', titre: 'Étiquettes eBay ouvertes à la suite', phrase: 'Une par toucher, ou toutes sur eBay.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-vn-ebay-etiquettes]' },
   { id: 'ebay-surveiller', date: '2026-12-23', titre: 'eBay : quoi faire pour ton compte', phrase: 'Chaque mesure d’eBay, son état et le geste.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-delai-envoi', date: '2026-12-23', titre: 'eBay : prévenu avant la date d’envoi', phrase: 'Une notification à 24 h, puis à 4 h.', tab: 'colis', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (23 déc., finitions-ebay) Les annonces eBay « Prévues » publiées par le serveur à l'heure (app fermée), « En ligne » et
-  // « Pas publiée » en notification ; les saisies de Gérer en feuille VRM (docs/passation/2026-12-23-finitions-ebay.md).
   { id: 'ebay-prevues-serveur', date: '2026-12-23', titre: 'Annonces eBay prévues, publiées app fermée', phrase: 'Une notification quand elle est en ligne, ou pourquoi pas.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-programmer', date: '2026-12-23', titre: 'Programmer une annonce eBay', phrase: 'Maintenant ou tel jour, telle heure.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-numero-auto', date: '2026-12-23', titre: 'Un N° pour chaque annonce eBay', phrase: 'Repris par le filigrane, sinon un nouveau.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-pays', date: '2026-12-23', titre: 'Tes ventes eBay par pays', phrase: 'Combien de ventes, combien reçu, par pays.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-gerer', date: '2026-12-23', titre: 'eBay : tout gérer au même endroit', phrase: 'Offres, refus au prix mini, suivis, boutique, journal.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (23 déc., ebay-innov) Prix par pays et eBay.co.uk en livres ; note de qualité ; envoi hors UE expliqué.
   { id: 'ebay-europe-pays', date: '2026-12-23', titre: 'eBay Europe : un prix par pays', phrase: 'Ta règle par pays ; eBay.co.uk en livres.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-hors-ue', date: '2026-12-23', titre: 'Envoi hors Union européenne expliqué', phrase: 'Les papiers, étape par étape, sur la vente.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (23 déc., sans-achat-10) « achat + 10 % » retiré : prix mini, sinon SA règle générale.
   { id: 'proteger-prix', date: '2026-12-23', titre: 'Protège tes prix à ta façon', phrase: 'Une règle générale, ou un prix mini.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-id="proteger-prix"]' },
   { id: 'publier-deux-sites', date: '2026-12-23', titre: 'Publier sur Vinted et eBay ensemble', phrase: 'Deux colonnes ; chaque site part de son côté.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
-  // (23 déc., nouveau-partout) Julien : « téléphone éteint, ordi 1 h après : toutes les nouvelles choses mises en avant ». Le nombre
-  // « Nouveau » du menu suit le nuage (vu sur un appareil ⇒ éteint partout ; capté pendant l'absence ⇒ allumé) ; offres et favoris envoyés aussi.
   { id: 'nouveau-tous-appareils', date: '2026-12-23', titre: 'Le nouveau surligné, sur tous tes appareils', phrase: 'Vu sur le téléphone, éteint sur l’ordinateur.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-nav-nouveaux]' },
-  // (23 déc., lancement) Julien : « gérer son abonnement, upgrader, descendre » ; la montée tout de suite, la descente à la fin de la période payée.
   { id: 'changer-offre-soi-meme', date: '2026-12-23', titre: 'Changer d’offre toi-même', phrase: 'Monter tout de suite ; descendre à la fin du mois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },
-  // (23 déc., lancement) « Aide » sur chaque écran : « Écrire à VRM » avec une capture, sur ton accord (case visible).
   { id: 'ecrire-vrm-capture', date: '2026-12-23', titre: 'Écrire à VRM, avec une capture', phrase: 'Touche « ? », puis « Écrire à VRM ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (23 déc., offres-v3) Annonces au téléphone : petites cartes séparées, favoris en filtre, sélection qui dit ce qu'elle laisse.
   { id: 'annonces-petites-cartes', date: '2026-12-23', titre: 'Tes annonces en petites cartes séparées', phrase: 'Favoris en filtre ; la sélection dit ce qu’elle laisse.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ad-puce="avecfav"]' },
-  // (23 déc., nouvel-article-anime) Julien : « le robot qui remplit tout, en continuité », « interrompre et reprendre ».
-  // (23 déc., essentiel-leger) Essentiel 9,99 € : 10 annonces IA offertes ; SA règle « où est mon numéro » ; Stock avec Tout VRM.
   { id: 'essentiel-ia-offertes', date: '2026-12-23', titre: '10 annonces IA offertes chaque mois', phrase: 'Dans l’offre Essentiel, sur Vinted ou eBay.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'regle-numero', date: '2026-12-23', titre: 'Ta règle pour lire ton numéro', phrase: 'Préfixe ou dernier tiret, avec l’aperçu avant.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'robot-remplit-article', date: '2026-12-23', titre: 'Créer une annonce : le robot remplit tout', phrase: 'Touche un champ pour l’arrêter, il reprend ensuite.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (23 déc., accueil-parcours) Le parcours de démarrage : les premiers gestes de l'essai ajoutés à Premiers pas (src/parcoursEssai/).
   { id: 'parcours-premiers-gestes', date: '2026-12-23', titre: 'Tes premiers gestes, guidés pas à pas', phrase: 'Chaque geste coché seul, et ce que VRM a fait.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-pe-gestes]' },
-  // (23 déc., offres détaillées) Julien : « tu peux pas mettre Kops dans les propositions… un détail énorme… un comparatif ».
   { id: 'offres-comparatif', date: '2026-12-23', titre: 'Les offres, comparées ligne par ligne', phrase: 'Chaque automatisation, la compta, l’IA, côte à côte.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (23 déc., international-ebay) Julien : « un Allemand pourra utiliser VRM avec la fiscalité allemande, un Américain pareil ? »
   { id: 'international-seuils-devises', date: '2026-12-23', titre: 'Hors de France : seuils fiscaux, livres et dollars', phrase: 'Argent → Déclarer : seuils officiels du pays ; eBay dans sa devise.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
-  // (23 déc., « À distance est inclus à 9,99 €, pas au Gratuit ») dépôt et annulation par le serveur à 9,99 €.
   { id: 'a-distance-999', date: '2026-12-23', titre: 'À distance, dès l’offre à 9,99 €', phrase: 'Tes gestes depuis le téléphone, faits par ton ordinateur.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (23 déc., Julien : « il vaut mieux les garder fermés… On laisse le bouton, mais on met Arrive bientôt. »)
   { id: 'sites-arrive-bientot', date: '2026-12-23', titre: 'Leboncoin et Vestiaire : arrive bientôt', phrase: 'Leur bouton reste dans le Menu, marqué « Arrive bientôt ».', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (23 déc., ext-pilotage) Interrupteurs par fonction, version d'abord pour lui, retour en un clic, pannes anonymes.
   { id: 'extension-pilotage', date: '2026-12-23', titre: 'Administration : piloter l’extension des clients', phrase: 'Couper une fonction, choisir la version, voir les pannes.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
-  // (23 déc., 14 h 27) Julien : « c'est à partir de 19,99 la compta » ; « tu peux voir tes achats et tes ventes, mais pas la somme », « ni les analyses ».
   { id: 'offres-compta-1999', date: '2026-12-23', titre: 'Les offres, dites plus clairement', phrase: 'Totaux, analyses et compta dès 19,99 €.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (23 déc., Julien : « Oui, 1 à 3 mois » ; « Oui » au prix gelé) La pause, proposée en résiliant ; le prix gelé dit et tenu.
   { id: 'pause-abonnement', date: '2026-12-23', titre: 'Une pause d’abonnement, de 1 à 3 mois', phrase: 'En résiliant : rien prélevé, reprise au même prix.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (23 déc., messages-design) Julien : « les messages, c'est pas ouf, il faut un écran plus clair ».
   { id: 'messages-plus-clairs', date: '2026-12-23', titre: 'Messages plus clairs', phrase: 'Bulles nettes, offre en carte, site sur chaque conversation.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'], cible: '[data-fil-site-pastille]' },
   { id: 'messages-photo-partout', date: '2026-12-23', titre: 'Envoyer une photo, Messages partout', phrase: 'Le « + » du champ ; Messages en haut de chaque écran.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (23 déc., photos-en-vrac) Julien : « 100 photos… ça divise le lot en 10… et après ça publie tout ». L'analyse se voit, il valide.
   { id: 'photos-en-vrac', date: '2026-12-23', titre: 'Photos en vrac : VRM range par article', phrase: 'Cent photos d’un coup, tu valides, tout part.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-n-plus]' },
-  // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».
   { id: 'parrainage-iban-code', date: '2026-12-23', titre: 'Parrainage : ton IBAN, ton code', phrase: 'Virement dès 50 €, un lien par réseau.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-parrainage-choix]' },
   { id: 'design-partout-23dec', date: '2026-12-23', titre: 'Écrans plus nets : rien de coupé', phrase: 'Argent, Ventes, Statistiques, Aujourd’hui : alignés et lisibles.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (23 déc., achats-sans-kops) Gratuit et 9,99 € : achats et ventes un par un, nets ; sommes et analyses dans Tout VRM ; bots d'achat vers l'offre.
   { id: 'achats-detail-net', date: '2026-12-23', titre: 'Tes achats et ventes, un par un', phrase: 'Les sommes et analyses : dans Tout VRM.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'retraits-ou-aller', date: '2026-12-23', titre: 'À retirer : où aller, le QR', phrase: 'Itinéraire, suivi, « Afficher le QR », date estimée.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-lieu]' },
-  // (23 déc.) Julien : « mettre vérification si un article est en vérification sur Vinted […] pas la même chose que masqué ».
   { id: 'annonce-en-verification', date: '2026-12-23', titre: 'En vérification par Vinted, à part', phrase: 'Ni en ligne ni masquée : Vinted la vérifie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (23 déc., ext-accueil, ext. 5.783) Idées validées par Julien (« vas-y fais tout ») : premiers pas guidés, réponses de chaque
-  // article, lots proposés aux favoris, mode vacances en un clic.
-  // (23 déc., 16 h 05, ext. 5.783) Julien : « tout doit pouvoir se faire directement depuis l'extension… le paiement, absolument tout ».
   { id: 'offres-extension', date: '2026-12-23', titre: 'Choisir et payer ton offre dans l’extension', phrase: 'Compte, offres, paiement et abonnement, sans quitter Vinted.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'installer-pas-a-pas', date: '2026-12-23', titre: 'Installer l’extension, pas à pas', phrase: 'En images, coché dès que VRM la voit.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'lots-favoris', date: '2026-12-23', titre: 'Un lot proposé à qui aime plusieurs articles', phrase: 'Jamais sous tes planchers ; envoyé sur ton toucher.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-lotg]' },
   { id: 'vacances-un-clic', date: '2026-12-23', titre: 'Vacances en un clic dans l’extension', phrase: 'Vinted en vacances, VRM en pause ; le retour en un toucher.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'reponses-article', date: '2026-12-23', titre: 'Tes réponses notées pour chaque article', phrase: 'La réponse automatique les utilise mot pour mot.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
-  // (23 déc., ext-qualite, ext. 5.782) Idées validées par Julien : les annonces qui ne plaisent pas (vues et favoris lus), les photos
-  // sombres, floues ou petites avant de publier, l'article publié deux fois (photo exacte), l'export de ses annonces.
   { id: 'qualite-annonces', date: '2026-12-23', titre: 'Les annonces qui ne plaisent pas', phrase: 'Beaucoup de vues, aucun favori : change la photo.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-froides]' },
   { id: 'exporter-annonces', date: '2026-12-23', titre: 'Exporter mes annonces en zip', phrase: 'Tableau et photos, depuis le panneau de l’extension.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['extension'] },
-  // (23 déc., ext-mesure, ext. 5.779) Idées validées par Julien : le bilan de la semaine (identité seule), exclure un membre de tout
-  // automatisme, l'alerte au téléphone quand l'extension s'arrête et ne repart pas seule.
   { id: 'bilan-semaine', date: '2026-12-23', titre: 'Le bilan de ta semaine', phrase: 'Republications, messages, ventes, et ce qui a fait vendre.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-bilan-semaine]' },
-  // (23 déc., ext-gestes, ext. 5.778) Julien : « Les 8 » — tout mettre en pause en un toucher, annuler un geste 10 min, programmer
-  // ses republications jusqu'à 30 jours (plusieurs créneaux), le plafond d'actions dit avant une action groupée.
   { id: 'pause-tout', date: '2026-12-23', titre: 'Tout mettre en pause, en un toucher', phrase: 'Rien n’est écrit, sur aucun compte ; VRM continue de lire.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-pt-app]' },
   { id: 'annuler-geste', date: '2026-12-23', titre: 'Annuler une baisse ou un masquage', phrase: 'Pendant 10 minutes, depuis le panneau de l’extension.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'programmer-30-jours', date: '2026-12-23', titre: 'Republications programmées jusqu’à 30 jours', phrase: 'Plusieurs créneaux par compte, à décaler ou annuler.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (23 déc., ext-conseils, ext. 5.777) « Les 8 », idées 7 et 8 (l'idée 2, les meilleures heures par compte, retirée le 23 déc.) : venir de
-  // Vintex ou Bleam (identifiant seul, aperçu avant d'écrire), l'aide de l'extension hors ligne (app et panneau).
   { id: 'venir-autre-outil', date: '2026-12-23', titre: 'Venir d’un autre outil en 2 minutes', phrase: 'Messages types, prix mini et rythme repris.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-reglage-venir-de]' },
   { id: 'aide-extension', date: '2026-12-23', titre: 'L’aide de l’extension, même hors ligne', phrase: 'Arrêts, captcha, plafonds : réponse sous 24 h.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-reglage-aide-extension]' },
+  { id: 'publication-relue', date: '2026-12-23', titre: 'Publier : vérifié avant, relu après', phrase: 'Ce qui manque est nommé ; un écart est dit.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-pv-liste]' },
+  { id: 'extension-prete', date: '2026-12-23', titre: 'L’extension dit si elle est prête', phrase: 'Encore N actions cette heure, en file, prochaine vers…', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-extp-heure]' },
+  { id: 'ext-solide', date: '2026-12-23', titre: 'Extension : chaque raté expliqué', phrase: 'Ce qui est parti, le geste ; Vinted change, elle s’arrête.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'republier-30-jour', date: '2026-12-23', titre: '30 republications par jour, jusqu’à 50', phrase: 'Réglable dans les Paramètres de l’extension.', tab: 'republier', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'navigation-sites', date: '2026-12-23', titre: 'Un espace par site, sa barre', phrase: 'Touche Vinted ou eBay : leurs onglets, ‹ pour revenir.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'fiche-pouce', date: '2026-12-22', titre: 'La fiche se pilote au pouce', phrase: 'Le geste du moment et « ⋯ » en bas.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-fd-pouce]' },
+  // (22 déc., accueil-iphone) VRM sur l'écran d'accueil de l'iPhone : trois étapes, aussi depuis Chrome sur iPhone.
+  { id: 'installer-trois-etapes', date: '2026-12-22', titre: 'VRM sur l’écran d’accueil en 3 étapes', phrase: 'Safari, Partager, Sur l’écran d’accueil.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (24 déc., repris de plateformes-visuel-22dec, E1) eBay : les observateurs (WatchCount) ne sont plus montrés comme des vues.
+  // (24 déc., compte-bloque-republier) Julien : « quand ton compte est bloqué, propose de republier toutes les annonces sur un autre compte ».
+  // (24 déc., compte-unique-tiers) Julien : « un compte Vinted par compte VRM » — aussi pour ce que Kops / V-Tools / Souk donnent à lire.
+  // (24 déc., accueil-installation) Bien démarrer : VRM sur l'écran d'accueil, le geste de CET appareil (src/parcoursNouveau/ecranAccueil.js).
+  // (24 déc., republier-stagnantes) Julien : « un bouton republier en un clic pour remonter les annonces qui stagnent ».
+  // (24 déc., revue-design-3) Julien : « je voudrais une vraie surbrillance », « bien entouré ». src/vu/nouveaute.css : contour 2 px, pastille.
+  // (24 déc., onglet-actif) Julien : « la barre des onglets en bas sans distinction ». Capsule derrière l'onglet actif (src/natif/v4.css), aplat net à l'ordinateur.
+  // (24 déc., equipe-ecritures-libelles) Julien : libellés de la barre du bas plus grands (10,5 ⇒ 11 px, src/natif/jetons.css, v3.css, v4.css).
+  // (24 déc., messages-recents) Julien : « toutes les conversations dans les messages ». Chaque compte montre les siennes, « Voir plus ».
+  // (17 déc., accompagnement-app #2158, reporté le 24 déc.) le « ? » à côté du grand titre des onglets, au téléphone.
+  // (17 déc., stats-design) la petite courbe sous « Vendu » (src/statsPanorama.js `serieTuile`) et la fenêtre « 12 mois ».
+  // (17 déc., stats-tous-sites) docs/passation/2026-12-17-stats-tous-sites.md : en ligne, vues, comptes et marques sur les quatre sites.
+  // (17 déc., urssaf-accompagne) docs/passation/2026-12-17-urssaf-accompagne.md : Argent → Déclarer en cinq étapes, une seule place.
+  // (17 déc., places-fixes) docs/passation/2026-12-17-places-fixes-icones.md : le montant des articles à envoyer, Ventes et Aujourd'hui.
+  // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
+  // (23 déc., finitions-22dec) « Notifications · N » en tête du Menu, le nombre sur le rond grille.
+  // (24 déc., bordereau-modele) Julien : « un modèle par type de bordereau, données floutées ». src/colis/modelesBordereaux.jsx.
+  // (23 déc., lot idees-dix) eBay : tout ce qu'eBay annonce arrive en secondes (retours, litiges, avis, fin, contre-offres, messages).
+  // (23 déc., lot idees-dix) Vidéo d'annonce eBay faite par VRM à partir des photos, sur l'appareil.
+  // (23 déc., lot idees-dix) « Questions fréquentes » ajoutées à la description, à partir des questions reçues.
+  // (23 déc., lot idees-dix) Soldes eBay : « Ce week-end » et « Tout cocher ».
+  // (23 déc., lot idees-dix) Enchère à départ bas, réserve = SON prix mini.
+  // (23 déc., lot idees-dix) eBay → Vinted en un toucher, même N°.
+  // (23 déc., ebay-publier-ia) Julien : « l'IA fait tout » sur eBay, à Tout VRM 19,99 (10 annonces offertes à 9,99). src/ebay/publierIa/
+  // (23 déc., article-pilote) Julien : « on doit pouvoir intervenir à tout moment », « sauf pour le prix : tu es bien d'accord avec ces prix-là ? ».
+  // (23 déc., argent-analyses) Julien : « plus d'analyses poussées : paniers moyens, stocks, rotation… bien encadré ». src/argent/AnalysesArgent.jsx
+  // (23 déc., publier-deux-sites) Julien : « publier à la fois en même temps sur eBay et sur Vinted ». src/publier/PublierDeuxSites.jsx
+  // (23 déc., finitions-ebay) Les annonces eBay « Prévues » publiées par le serveur à l'heure (app fermée), « En ligne » et
+  // « Pas publiée » en notification ; les saisies de Gérer en feuille VRM (docs/passation/2026-12-23-finitions-ebay.md).
+  // (23 déc., ebay-innov) Prix par pays et eBay.co.uk en livres ; note de qualité ; envoi hors UE expliqué.
+  // (23 déc., sans-achat-10) « achat + 10 % » retiré : prix mini, sinon SA règle générale.
+  // (23 déc., nouveau-partout) Julien : « téléphone éteint, ordi 1 h après : toutes les nouvelles choses mises en avant ». Le nombre
+  // « Nouveau » du menu suit le nuage (vu sur un appareil ⇒ éteint partout ; capté pendant l'absence ⇒ allumé) ; offres et favoris envoyés aussi.
+  // (23 déc., lancement) Julien : « gérer son abonnement, upgrader, descendre » ; la montée tout de suite, la descente à la fin de la période payée.
+  // (23 déc., lancement) « Aide » sur chaque écran : « Écrire à VRM » avec une capture, sur ton accord (case visible).
+  // (23 déc., offres-v3) Annonces au téléphone : petites cartes séparées, favoris en filtre, sélection qui dit ce qu'elle laisse.
+  // (23 déc., nouvel-article-anime) Julien : « le robot qui remplit tout, en continuité », « interrompre et reprendre ».
+  // (23 déc., essentiel-leger) Essentiel 9,99 € : 10 annonces IA offertes ; SA règle « où est mon numéro » ; Stock avec Tout VRM.
+  // (23 déc., accueil-parcours) Le parcours de démarrage : les premiers gestes de l'essai ajoutés à Premiers pas (src/parcoursEssai/).
+  // (23 déc., offres détaillées) Julien : « tu peux pas mettre Kops dans les propositions… un détail énorme… un comparatif ».
+  // (23 déc., international-ebay) Julien : « un Allemand pourra utiliser VRM avec la fiscalité allemande, un Américain pareil ? »
+  // (23 déc., « À distance est inclus à 9,99 €, pas au Gratuit ») dépôt et annulation par le serveur à 9,99 €.
+  // (23 déc., Julien : « il vaut mieux les garder fermés… On laisse le bouton, mais on met Arrive bientôt. »)
+  // (23 déc., ext-pilotage) Interrupteurs par fonction, version d'abord pour lui, retour en un clic, pannes anonymes.
+  // (23 déc., 14 h 27) Julien : « c'est à partir de 19,99 la compta » ; « tu peux voir tes achats et tes ventes, mais pas la somme », « ni les analyses ».
+  // (23 déc., Julien : « Oui, 1 à 3 mois » ; « Oui » au prix gelé) La pause, proposée en résiliant ; le prix gelé dit et tenu.
+  // (23 déc., messages-design) Julien : « les messages, c'est pas ouf, il faut un écran plus clair ».
+  // (23 déc., photos-en-vrac) Julien : « 100 photos… ça divise le lot en 10… et après ça publie tout ». L'analyse se voit, il valide.
+  // (23 déc., achats-retraits-cartes) Julien, capture iPhone : « je sais toujours pas où aller », « QR » en gros, « Date limite pas sue ».
+  // (23 déc., achats-sans-kops) Gratuit et 9,99 € : achats et ventes un par un, nets ; sommes et analyses dans Tout VRM ; bots d'achat vers l'offre.
+  // (23 déc.) Julien : « mettre vérification si un article est en vérification sur Vinted […] pas la même chose que masqué ».
+  // (23 déc., ext-accueil, ext. 5.783) Idées validées par Julien (« vas-y fais tout ») : premiers pas guidés, réponses de chaque
+  // article, lots proposés aux favoris, mode vacances en un clic.
+  // (23 déc., 16 h 05, ext. 5.783) Julien : « tout doit pouvoir se faire directement depuis l'extension… le paiement, absolument tout ».
+  // (23 déc., ext-qualite, ext. 5.782) Idées validées par Julien : les annonces qui ne plaisent pas (vues et favoris lus), les photos
+  // sombres, floues ou petites avant de publier, l'article publié deux fois (photo exacte), l'export de ses annonces.
+  // (23 déc., ext-mesure, ext. 5.779) Idées validées par Julien : le bilan de la semaine (identité seule), exclure un membre de tout
+  // automatisme, l'alerte au téléphone quand l'extension s'arrête et ne repart pas seule.
+  // (23 déc., ext-gestes, ext. 5.778) Julien : « Les 8 » — tout mettre en pause en un toucher, annuler un geste 10 min, programmer
+  // ses republications jusqu'à 30 jours (plusieurs créneaux), le plafond d'actions dit avant une action groupée.
+  // (23 déc., ext-conseils, ext. 5.777) « Les 8 », idées 7 et 8 (l'idée 2, les meilleures heures par compte, retirée le 23 déc.) : venir de
+  // Vintex ou Bleam (identifiant seul, aperçu avant d'écrire), l'aide de l'extension hors ligne (app et panneau).
   // (23 déc., ext-pratique, ext. 5.775) Julien : « tout doit être fait parfait » — la fenêtre de l'icône dit « Prête ✓ » ou le geste,
   // l'app dit ce qu'il reste pour l'heure (les nombres du compteur de l'extension).
   // (23 déc., ext-publication) Julien : « je veux que la publication soit parfaite » — « Avant de publier » nomme ce qui manque, l'annonce
   // en ligne est relue champ par champ (un écart est dit), jamais sous le prix minimum sans sa confirmation.
-  { id: 'publication-relue', date: '2026-12-23', titre: 'Publier : vérifié avant, relu après', phrase: 'Ce qui manque est nommé ; un écart est dit.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-pv-liste]' },
-  { id: 'extension-prete', date: '2026-12-23', titre: 'L’extension dit si elle est prête', phrase: 'Encore N actions cette heure, en file, prochaine vers…', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-extp-heure]' },
   // (23 déc., ext-solide, ext. 5.774) Julien : « elle doit s'adapter si elle rencontre des problèmes » — Vinted change ⇒ la fonction
   // s'arrête, rien ne part ; chaque raté dit ce qui est parti et le geste ; un bilan de santé par jour, muet si tout va bien.
-  { id: 'ext-solide', date: '2026-12-23', titre: 'Extension : chaque raté expliqué', phrase: 'Ce qui est parti, le geste ; Vinted change, elle s’arrête.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (23 déc., ext-pays-repub) Julien : « 30 par défaut » (republications par jour et par compte).
-  { id: 'republier-30-jour', date: '2026-12-23', titre: '30 republications par jour, jusqu’à 50', phrase: 'Réglable dans les Paramètres de l’extension.', tab: 'republier', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., navigation « comme Boursorama ») Julien : « un onglet Ma journée, Vinted, eBay, Stock, Argent […] remplacé par les onglets ».
-  { id: 'navigation-sites', date: '2026-12-23', titre: 'Un espace par site, sa barre', phrase: 'Touche Vinted ou eBay : leurs onglets, ‹ pour revenir.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., nouveau-fin) un seul point dans l'app : « Nouveau » ; non lu = gras ; achats, litiges, bordereaux branchés ; le menu compte.
   { id: 'un-seul-point', date: '2026-12-22', titre: 'Un seul point : ce qui est nouveau', phrase: 'Non lu s’écrit en gras ; le menu compte le nouveau.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc. soir, ebay-fini) Julien : « tous les articles de ce compte-là, tu les mets sur eBay, et pas les autres ».

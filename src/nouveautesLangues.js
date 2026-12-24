@@ -1398,6 +1398,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tre piani: Gratis, Essenziale, Tutto VRM', 'Gratis, 9,99 € Essenziale, 19,99 € tutto VRM.'],
     de: ['Drei Tarife: Kostenlos, Basis, VRM komplett', 'Kostenlos, 9,99 € Basis, 19,99 € VRM komplett.'],
   },
+  'prix-garanti-vie': {
+    en: ['Your price guaranteed for life', 'As long as you stay subscribed, without a break.'],
+    es: ['Tu precio garantizado de por vida', 'Mientras sigas suscrito, sin interrupción.'],
+    it: ['Il tuo prezzo garantito a vita', 'Finché resti abbonato, senza interruzioni.'],
+    de: ['Dein Preis lebenslang garantiert', 'Solange du ohne Unterbrechung abonniert bleibst.'],
+  },
   'ebay-observateurs-pas-vues': {
     en: ['eBay: watchers, never counted as views', 'eBay does not give views in its list.'],
     es: ['eBay: seguidores, nunca contados como visitas', 'eBay no da las visitas en su lista.'],

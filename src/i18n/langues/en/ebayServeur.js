@@ -335,7 +335,7 @@ export default {
   "ebs.prixMaximumIllisibleEnvoye": "Unreadable maximum price: nothing was sent to eBay.",
   "ebs.prixMiniSontJour": "Your minimum prices aren’t up to date on this server: open VRM on your device, then try again — nothing was sent.",
   "ebs.prixMinimumDessusPrix": "Your minimum price is above the price or the acceptance threshold: nothing was sent.",
-  "ebs.prixMinimumIllisibleEnvoye": "Unreadable minimum price: nothing was sent to eBay.",
+  "ebs.prixMiniIllisibleEnvoye": "Unreadable minimum price: nothing was sent to eBay.",
   "ebs.prixPasseSousPrix": "This price goes below your minimum price — nothing was sent.",
   "ebs.prixSousPrixAnnonce": "This price isn’t below the listing price.",
   "ebs.progressionEtreNotee": "Progress couldn’t be noted.",

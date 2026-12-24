@@ -100,7 +100,7 @@ export default {
   "treso.cfe.montant": "Amount on the notice",
   "treso.cfe.sous": "counted in December’s costs",
   "treso.cfe.noter": "Note the amount",
-  "treso.cfe.modifier": "Change",
+  "treso.cfe.modifier": "Edit",
   "treso.st.titre": "Stock change",
   "treso.st.refus.pasPublie": "Open Stock → Inventory at 31 December {annee} first.",
   "treso.st.refus.pasCeJour": "The inventory was not read on 31 December {annee}.",

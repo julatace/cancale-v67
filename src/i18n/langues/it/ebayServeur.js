@@ -335,7 +335,7 @@ export default {
   "ebs.prixMaximumIllisibleEnvoye": "Prezzo massimo illeggibile: nulla è stato inviato a eBay.",
   "ebs.prixMiniSontJour": "I tuoi prezzi minimi non sono aggiornati su questo server: apri VRM sul tuo dispositivo, poi riprova; nulla è stato inviato.",
   "ebs.prixMinimumDessusPrix": "Il tuo prezzo minimo è sopra il prezzo o la soglia di accettazione: nulla è stato inviato.",
-  "ebs.prixMinimumIllisibleEnvoye": "Prezzo minimo illeggibile: nulla è stato inviato a eBay.",
+  "ebs.prixMiniIllisibleEnvoye": "Prezzo minimo illeggibile: nulla è stato inviato a eBay.",
   "ebs.prixPasseSousPrix": "Questo prezzo scende sotto il tuo prezzo minimo: nulla è stato inviato.",
   "ebs.prixSousPrixAnnonce": "Questo prezzo non è sotto il prezzo dell’annuncio.",
   "ebs.progressionEtreNotee": "Non è stato possibile annotare l’avanzamento.",

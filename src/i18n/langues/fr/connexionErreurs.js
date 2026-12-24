@@ -114,7 +114,7 @@ export default {
   "mfa2.etape1": "Sur ton iPhone, dans Mots de passe (ou Authenticator), touche « + » et scanne :",
   "mfa2.etape1Ajout": "Sur cet appareil, dans Mots de passe (ou Authenticator), touche « + » et scanne :",
   "mfa2.qrKo": "(le code QR n’a pas pu s’afficher : utilise la clé ci-dessous)",
-  "mfa2.sansQr": "Configurer sans scanner le QR",
+  "mfa2.sansQr": "Régler sans scanner le QR",
   "mfa2.cleConsigne": "Choisis « saisir une clé ». Garde-la privée, jamais en capture.",
   "mfa2.remplacer": "Remplacer cette configuration",
   "mfa2.etape2": "Tape le code à 6 chiffres que l’app affiche pour VRM :",

@@ -69,7 +69,7 @@ export function criteresRecherche(b) {
   const maximum = x.maximum == null || x.maximum === '' ? null : x.maximum;
   const minimum = x.minimum == null || x.minimum === '' ? null : x.minimum;
   if (maximum !== null && !centimesOk(maximum)) return { ok: false, error: 'Prix maximum illisible : rien n’a été envoyé à eBay.' };
-  if (minimum !== null && !centimesOk(minimum)) return { ok: false, error: 'Prix minimum illisible : rien n’a été envoyé à eBay.' };
+  if (minimum !== null && !centimesOk(minimum)) return { ok: false, error: 'Prix mini illisible : rien n’a été envoyé à eBay.' };
   if (minimum !== null && maximum !== null && minimum > maximum) return { ok: false, error: 'Le minimum dépasse le maximum.' };
   const etat = ['tous', 'neuf', 'occasion'].includes(x.etat) ? x.etat : 'tous';
   const pays = PAYS.includes(x.pays) ? x.pays : 'tous';

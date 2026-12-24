@@ -283,7 +283,7 @@ const ARTICLES = [
       { liste: [
         'Les offres reçues se tranchent dans **eBay → Tous les outils eBay → Gérer → Prix et offres**.',
         'Dans **Automatisations eBay**, tout est **éteint par défaut** : offre aux observateurs, contre-offre par paliers, baisse par règle, remise en vente des invendus. Chacun s’allume par ton toucher, avec une confirmation.',
-        'Aucun automatisme ne descend sous ton **plancher** : ton prix mini, sinon ta règle générale. Plancher inconnu : rien n’est fait.',
+        'Aucune automatisation ne descend sous ton **plancher** : ton prix mini, sinon ta règle générale. Plancher inconnu : rien n’est fait.',
       ] },
       { note: 'Une vente eBay prouvée retire l’article de tes autres sites, selon tes réglages — voir [Vendue ? La retirer des autres sites](/aide/retirer-ailleurs).', titreNote: 'Vendu sur eBay.' },
     ],

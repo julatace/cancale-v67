@@ -100,7 +100,7 @@ export default {
   "treso.cfe.montant": "Betrag laut Bescheid",
   "treso.cfe.sous": "in den Kosten für Dezember gezählt",
   "treso.cfe.noter": "Betrag notieren",
-  "treso.cfe.modifier": "Ändern",
+  "treso.cfe.modifier": "Bearbeiten",
   "treso.st.titre": "Bestandsveränderung",
   "treso.st.refus.pasPublie": "Öffne zuerst Lager → Inventur zum 31. Dezember {annee}.",
   "treso.st.refus.pasCeJour": "Die Inventur wurde nicht am 31. Dezember {annee} gelesen.",

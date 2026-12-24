@@ -100,7 +100,7 @@ export default {
   "treso.cfe.montant": "Importe del aviso",
   "treso.cfe.sous": "contado en los gastos de diciembre",
   "treso.cfe.noter": "Anotar el importe",
-  "treso.cfe.modifier": "Cambiar",
+  "treso.cfe.modifier": "Editar",
   "treso.st.titre": "Variación del stock",
   "treso.st.refus.pasPublie": "Abre primero Stock → Inventario al 31 de diciembre {annee}.",
   "treso.st.refus.pasCeJour": "El inventario no se leyó el 31 de diciembre {annee}.",
