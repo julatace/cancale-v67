@@ -98,8 +98,10 @@ export function FiltreAchats({ fin = null, bord = false } = {}) {
   React.useEffect(() => { if (vintedDit) return undefined; const t = setTimeout(() => finPatience(true), 4000); return () => clearTimeout(t); }, [vintedDit]);
   const montrer = vintedDit || patience;
   return <div className="n-fsc-colle" data-fsc-haut="" data-achats-barre="" data-achats-barre-fin={fin || bord ? '' : undefined} data-achats-sites-attente={montrer ? undefined : ''}>
+    {/* (24 déc. soir, design-restes — revue : « un segment seul ») `seulCache` : UN seul site (Vinted, dans SON espace) ⇒ sa pilule ne
+        choisit rien et redit le total des onglets : elle se tait ; « Comptes » reste à sa place, à droite, comme Ventes et Annonces. */}
     <BarreSitesComptes ecran="achats" total={c.total} sites={montrer ? c.optSites : []} choixSites={c.sites} onSites={c.poserSites}
-      comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes}/>   {/* (8 déc. soir) « Toutes » d'abord, comme la maquette v3 et Annonces */}
+      comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes} seulCache/>   {/* (8 déc. soir) « Toutes » d'abord, comme la maquette v3 et Annonces */}
     {fin}
   </div>;
 }
