@@ -14,6 +14,7 @@ import frEA from '../../src/i18n/langues/fr/enAttente.js';
 import frATV from '../../src/i18n/langues/fr/atelierVente.js';
 import frPG from '../../src/i18n/langues/fr/publierGuide.js';
 import frSE from '../../src/i18n/langues/fr/serie.js';
+import frMS from '../../src/i18n/langues/fr/masse.js';   // (24 déc., publier-masse)
 import { poserIcone } from '../../src/natif/index.js';
 import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
 // (23 déc., photos-en-vrac) la porte de l'IA, posée comme par l'entrée de l'app (src/abonnement/porteIa.js) : sans elle, le plan
@@ -25,7 +26,7 @@ import { reprogrammer } from '../../src/serie/programme.js';
 import * as SERIE from '../../src/serie/serie.js';
 import { workerActif } from '../../src/serie/traitement.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frPG); ajouterSourceApp(frSE);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frPG); ajouterSourceApp(frSE); ajouterSourceApp(frMS);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
@@ -119,7 +120,19 @@ const M = {
   annulerFileAussi: async (cles) => { window.__ecritures++; const x = faAnnuler(file, cles, Date.now()); if (!x.ok) return { ok: false, raison: x.code }; file = { v: 1, jobs: x.jobs }; return { ok: true }; },
   reprogrammerFileAussi: async (quoi, cles) => { window.__ecritures++; const x = reprogrammer(faLigne(file).jobs, quoi, cles, Date.now()); if (!x.ok) return { ok: false, raison: x.code }; file = { v: 1, jobs: x.jobs }; return { ok: true }; },
   extSait: () => window.__extProg || 'ok',
+  // (24 déc., publier-masse) LE JOURNAL dans VRM (base inventée, gardée dans le localStorage du banc : elle survit au rechargement,
+  // comme la vraie ligne) ; `?journalKo=1` : l'écriture ne répond pas (« pas su ») ; le PRIX de l'IA simulé (`?prixia=1`).
+  lireJournal: async () => { if (P.get('journalKo') === '1') return null; try { return JSON.parse(localStorage.getItem('banc_journal') || 'null') || { articles: [] }; } catch (_) { return null; } },
+  ecrireJournal: async (j) => { window.__journalEcritures = (window.__journalEcritures || 0) + 1; if (P.get('journalKo') === '1') return null; localStorage.setItem('banc_journal', JSON.stringify(j)); return true; },
+  prixIA: P.get('prixia') === '1' ? async (ch) => { window.__prixIA = (window.__prixIA || 0) + 1; const base = { Nike: 65, Adidas: 55, 'New Balance': 80, Asics: 70, Converse: 40, Veja: 60 }[ch.marque] || 45; return { estimation: { prix: base, min: base - 10, max: base + 10, confiance: 'moyenne', raison: 'D’après 4 ventes proches, vendues en 9 jours' } }; } : false,
 };
+// (24 déc.) La file qui refuse UNE écriture (`__fileKoUneFois`) : la coupure entre la création des fiches et la mise en file.
+const mefOrig = M.mettreEnFileAussi;
+M.mettreEnFileAussi = async (d) => { if (window.__fileKoUneFois) { window.__fileKoUneFois = false; window.__fileRefusee = (window.__fileRefusee || 0) + 1; return { ok: false, raison: 'ecriture' }; } return mefOrig(d); };
+// La file survit au rechargement (comme la vraie ligne `vrm_aussi_file`) quand `?garder=1`.
+if (P.get('garder') === '1') { try { const f = JSON.parse(localStorage.getItem('banc_file') || 'null'); if (f && f.jobs) file = f; const st = JSON.parse(localStorage.getItem('banc_store') || 'null'); if (st) Object.assign(store, st); } catch (_) {}
+  setInterval(() => { try { localStorage.setItem('banc_file', JSON.stringify(file)); localStorage.setItem('banc_store', JSON.stringify({ vrm_fiches_neuves: store.vrm_fiches_neuves, vinted_used_numeros: store.vinted_used_numeros, vrm_modeles_annonce: store.vrm_modeles_annonce })); } catch (_) {} }, 150); }
+if (P.get('modeles') === '1' && !store.vrm_modeles_annonce) store.vrm_modeles_annonce = { v: 1, familles: { chaussures: { titre: '{marque} {modèle} - taille {taille} - {couleur}', description: 'Paire de {type} {marque} {modèle}, coloris {couleur}.\nPointure {taille}, {état}.\nDéfauts : {défauts}.', mentions: 'Envoi soigné sous boîte.\nLavées avant envoi.' } } };
 // Le banc fait « passer » le temps de la file : la tâche N prise par l'extension (en cours), ou la plage d'une tâche passée.
 window.__fileMaj = (f) => { file = { v: 1, jobs: f(JSON.parse(JSON.stringify(file.jobs))) }; };
 window.__ouvrir = () => window.dispatchEvent(new Event('banc-ouvrir'));

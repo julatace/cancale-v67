@@ -134,6 +134,7 @@ import ecran_bilanPartage from './de/bilanPartage.js';   // (22 déc.) « Mon mo
 import ecran_pauseVacances from './de/pauseVacances.js';   // (22 déc.) « Tout en pause »
 import ecran_publierGuide from './de/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './de/serie.js';
+import ecran_masse from './de/masse.js';   // (24 déc., lot publier-masse)
 import ecran_annonce_vinted from './de/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
 import ecran_qualite_annonces from './de/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
 import ecran_atelierVente from './de/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
@@ -2881,6 +2882,7 @@ export default {
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
+  ...ecran_masse,
   ...ecran_annonce_vinted,
   ...ecran_notifSites,
   ...ecran_notifChoix,

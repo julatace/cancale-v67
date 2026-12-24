@@ -72,7 +72,18 @@ export const FONDS_SERIE = Object.freeze({
   beton: { cle: 'beton', type: 'beton', couleur: [196, 196, 192] },
   boisClair: { cle: 'boisClair', type: 'bois', couleur: [222, 206, 182] },
   degrade: { cle: 'degrade', type: 'degrade', couleur: [242, 242, 244], bas: [214, 216, 220] },
+  // (24 déc., publier-masse — Julien : « propose le détourage et plein de fonds différents ») : blanc pur, pastels doux (ni
+  // orange ni violet), lin, et le « studio » (mur clair, sol un peu plus sombre, horizon fondu : l'ombre de contact s'y pose).
+  blancPur: { cle: 'blancPur', type: 'uni', couleur: [255, 255, 255] },
+  studio: { cle: 'studio', type: 'studio', couleur: [246, 246, 247], bas: [222, 223, 226] },
+  sauge: { cle: 'sauge', type: 'degrade', couleur: [226, 233, 222], bas: [206, 216, 202] },
+  brume: { cle: 'brume', type: 'degrade', couleur: [228, 234, 241], bas: [206, 215, 226] },
+  sable: { cle: 'sable', type: 'degrade', couleur: [241, 234, 222], bas: [224, 213, 196] },
+  poudre: { cle: 'poudre', type: 'degrade', couleur: [242, 230, 230], bas: [228, 210, 212] },
+  lin: { cle: 'lin', type: 'lin', couleur: [232, 226, 214] },
 });
+// L'ordre de la galerie (src/masse/Masse.jsx `GalerieFonds`).
+export const ORDRE_FONDS = Object.freeze(['blancPur', 'blancCasse', 'grisClair', 'studio', 'degrade', 'sauge', 'brume', 'sable', 'poudre', 'boisClair', 'lin', 'beton']);
 // `lumiere` : un léger éclairage du FOND seulement (vignette douce) ; l'article garde ses couleurs.
 export const PRESETS = Object.freeze({
   studio: { cle: 'studio', fond: 'blancCasse', ombre: 0.30, vignette: 0.04 },
@@ -111,6 +122,8 @@ export function pixelsFondSerie(cle, w, h, { vignette = 0 } = {}) {
     if (f.type === 'beton') { const n = (bruit(x, y) - 0.5) * 22 + (r() - 0.5) * 10; c = c.map((v) => v + n); }
     else if (f.type === 'bois') { const veine = Math.sin((y + Math.sin(x / 90) * 6) / 7) * 6 + Math.sin(y / 23) * 4; c = c.map((v, k) => v + veine * (k === 2 ? 0.7 : 1)); }
     else if (f.type === 'degrade') { const t = y / Math.max(1, h - 1); c = c.map((v, k) => v * (1 - t) + f.bas[k] * t); }
+    else if (f.type === 'studio') { const t = y / Math.max(1, h - 1); const sol = 1 / (1 + Math.exp(-(t - 0.62) * 22)); c = c.map((v, k) => v * (1 - sol) + f.bas[k] * sol - (1 - sol) * t * 6); }
+    else if (f.type === 'lin') { const tr = Math.sin(x * 1.9) * 2.2 + Math.sin(y * 2.3) * 2.2 + (r() - 0.5) * 7; c = c.map((v) => v + tr); }
     if (vignette) { const d = Math.hypot(x - cx, y - cy) / dmax; const k = 1 - vignette * d * d; c = c.map((v) => v * k); }
     const i = (y * w + x) * 4; out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 255;
   }
