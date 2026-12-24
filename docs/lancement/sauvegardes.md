@@ -5,6 +5,21 @@
 > La version technique complète (scripts, restaurer un seul client) : `docs/sauvegarde-restauration.md`.
 
 **Durée** : 15 min pour vérifier (partie 1), 45 min pour l'essai de restauration (partie 2).
+
+## Vérifié le 22 déc. 2026 (doc officielle de Supabase + lecture seule de ton compte)
+
+| fait | source |
+|---|---|
+| Ton organisation Supabase « cancale » est en offre **Pro** ; le projet est en Postgres **17.6** (donc sauvegardes « physiques », le mode qui permet « Restore to a New Project »). | lu en lecture seule sur ton compte (outil Supabase), 22 déc. 2026 |
+| L'offre **Pro** garde **une sauvegarde par jour, les 7 derniers jours** (Team : 14 j ; Enterprise : jusqu'à 30 j). | [Database Backups](https://supabase.com/docs/guides/platform/backups) |
+| Les sauvegardes de la base **ne contiennent pas les fichiers du Storage** (seulement leur fiche) ; les mots de passe des rôles personnalisés ne sont pas gardés. | même page |
+| **Supprimer un projet efface aussi toutes ses sauvegardes**, sans retour possible. ⇒ on ne supprime **que la copie**. | même page |
+| Restaurer **sur place** rend le projet **inaccessible** pendant l'opération (durée selon la taille). | même page |
+| Option payante **PITR** (revenir à la seconde près) : ~100 $/mois pour 7 jours, demande au moins le calcul « Small » ; une fois allumée, Supabase **arrête** les sauvegardes quotidiennes (le PITR les remplace). Pas nécessaire pour le lancement. | même page |
+| **Restore to a New Project** : réservé aux offres payantes avec sauvegardes physiques ; copie le schéma, les données, les rôles et les **comptes** (auth) ; **ne copie pas** les fichiers et réglages du Storage, les Edge Functions, les réglages d'authentification ni les clés d'API. Le coût du nouveau projet s'affiche avant de confirmer. Une copie ne peut pas servir de source à une autre copie. | [Restore to a new project](https://supabase.com/docs/guides/platform/clone-project) (« Beta ») |
+| Après la copie, Supabase recommande de **couper `pg_cron`, `pg_net`** et les extensions qui agissent à l'extérieur, « pour éviter toute action non voulue » — c'est l'étape 2.4 ci-dessous. | même page |
+
+
 **Coût** : le projet de copie est payant tant qu'il existe (quelques dizaines de centimes pour une heure). On le supprime à la fin.
 
 ---
@@ -68,6 +83,7 @@ page suffit).
   **Pourquoi c'est urgent** : la base de VRM contient des tâches automatiques (rappels, factures, sondes) qui appellent
   vrm.center. Restaurées dans la copie, elles se réveillent seules et enverraient des e-mails **en double** aux vrais clients.
   ⛔ **Ne colle JAMAIS cette ligne dans le vrai projet** : elle couperait les rappels et les factures de tout le monde.
+  Si `cron.job` n'existe pas dans la copie (erreur « relation does not exist ») : rien à couper, passe à 2.5.
 - [ ] **2.5** Toujours dans la copie, **SQL Editor** → colle → **Run** (ces lignes ne font que **compter**, elles ne changent rien) :
 
   ```sql
