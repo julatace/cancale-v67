@@ -58,28 +58,34 @@ async function controles() {
   const tva = await imp('api/_lib/mention-tva.js');
   const app = await imp('src/abonnement/montee.js');
   dit(!regle.__erreur && !route.__erreur && !tva.__erreur && !app.__erreur, 'les règles se chargent (montee-regle, montee-offre, mention-tva, src/abonnement/montee.js)', regle.__erreur || route.__erreur || tva.__erreur || app.__erreur);
-  if (regle.__erreur || route.__erreur || tva.__erreur || app.__erreur) return;
+  const reg = sansCom(lire('src/ecrans/Reglages.jsx'));
+  const cpt = sansCom(lire('src/ecrans/Comptabilite.jsx'));
+  const mo = sansCom(lire('src/abonnement/MonteeOffre.jsx'));
+  const os_ = sansCom(lire('api/_lib/offres-serveur.js'));
+  const ia = sansCom(lire('api/_lib/ia-en-ligne.js'));
   const T = ['extension', 'pro', 'illimite'];
   const J = 86400e3, N = Date.parse('2026-12-24T12:00:00Z');
 
   // ── 60 ──
+  try {
   dit(regle.offreDessous('illimite', T) === 'pro' && regle.offreDessous('pro', T) === 'extension' && regle.offreDessous('extension', T) === null, '60 l’offre du dessous suit le rang (24,99 → 19,99 → 9,99 → rien)');
   dit(regle.offreDessous('illimite', ['extension', 'illimite']) === 'extension' && regle.offreDessous('pro', ['pro']) === null, '60 une offre fermée n’est jamais proposée (on saute à l’offre ouverte suivante, sinon rien)');
-  const reg = sansCom(lire('src/ecrans/Reglages.jsx'));
   dit(/offreDessous\(e\.plan, ouvertesDe\(e\)\)/.test(reg) && /\['offre:' \+ dessous/.test(reg) && /changerOffre\(String\(choix\)\.slice\(6\), \{ depuisResiliation: true \}\)/.test(reg), '60 « Résilier » propose l’offre du dessous à côté de la pause, la descente passe par changerOffre');
   dit(/mode=changer-plan[^\n]*body: JSON\.stringify\(\{ plan, cgv: true/.test(reg) && /depuisResiliation \? ' ' \+ tr\('montee\.dessous\.cgv'\)/.test(reg), '60 depuis la résiliation : CGV dites dans la confirmation, la route existante `changer-plan` (fin de période)');
+  } catch (e) { dit(false, 'section « 60 » exécutée', String(e && e.message || e)); }
 
   // ── 61 ──
+  try {
   const f1 = app.faitsOffreDessus({ plan: 'extension', cible: 'pro', comptes: 7, plafond: 5, enLigne: { presentes: 80, sansNum: 37 } });
   dit(f1.length === 2 && f1.some((f) => f.cle === 'comptes' && f.n === 2) && f1.some((f) => f.cle === 'sansNum' && f.n === 37), '61 9,99 → 19,99 : « 2 comptes pas suivis », « 37 articles en ligne sans N° » (nombres lus)', JSON.stringify(f1));
   dit(app.faitsOffreDessus({ plan: 'extension', cible: 'pro' }).length === 0 && app.faitsOffreDessus({ plan: 'extension', cible: 'pro', comptes: 3, plafond: 5, enLigne: { presentes: 4, sansNum: 0 } }).length === 0, '61 rien lu, ou rien au-delà ⇒ aucun fait (jamais un exemple)');
   dit(app.faitsOffreDessus({ plan: 'pro', cible: 'illimite', comptes: 9, enLigne: { presentes: 9, sansNum: 9 } }).length === 0, '61 19,99 → 24,99 : ni comptes (déjà illimités) ni N° (déjà ouverts) — rien de faux');
-  const cpt = sansCom(lire('src/ecrans/Comptabilite.jsx'));
   dit(/sansNum: presentes\.filter\(\(it\) => !String\(\(numeros\[it\.id\] \|\| \{\}\)\.numero \|\| ''\)\.trim\(\)\)\.length/.test(cpt) && /enLigne, at: Date\.now\(\)/.test(cpt), '61 « sans N° » publié par Annonces PAR IDENTITÉ d’annonce (numeros[it.id]), jamais estimé');
-  const mo = sansCom(lire('src/abonnement/MonteeOffre.jsx'));
   dit(/faitsOffreDessus\(/.test(mo) && /data-fait=\{f\.cle\}/.test(mo) && /<OffreDessus /.test(reg), '61 l’écran Abonnement rend les faits (OffreDessus)');
+  } catch (e) { dit(false, 'section « 61 » exécutée', String(e && e.message || e)); }
 
   // ── 62 : la règle ──
+  try {
   const ok = regle.essaiDessusPossible({ statut: 'active', plan: 'extension', ed: null, ouvertes: T });
   dit(ok.ok && ok.plan === 'pro', '62 un abonné à 9,99 € qui paie peut essayer 19,99 €', JSON.stringify(ok));
   dit(regle.essaiDessusPossible({ statut: 'active', plan: 'pro', ed: null, ouvertes: ['extension', 'pro'] }).raison === 'aucune', '62 24,99 fermé ⇒ aucun essai du dessus pour 19,99');
@@ -91,12 +97,12 @@ async function controles() {
   dit(regle.planAvecEssaiDessus('pro', 'active', ed, N + 3 * J) === 'pro', '62 après 3 jours : retour SEUL à l’offre payée');
   dit(regle.planAvecEssaiDessus('illimite', 'active', { ...ed, plan: 'pro' }, N) === 'illimite', '62 jamais vers le bas');
   dit(regle.planAvecEssaiDessus('pro', 'trialing', ed, N) === 'pro' && regle.planAvecEssaiDessus('pro', 'active', { ...ed, fin: new Date(N + 30 * J).toISOString() }, N) === 'pro', '62 rien pour un abonnement pas payé ; une fin au-delà de 3 jours n’ouvre rien');
-  const os_ = sansCom(lire('api/_lib/offres-serveur.js'));
   dit(/const planBase = planAvecEssaiDessus\(planBase0, statut, essaiDessus, maintenant\);/.test(os_) && /lireEssaiDessus\(owner\)/.test(os_), '62 `planServeur` applique l’essai du dessus (porte unique du serveur)');
-  const ia = sansCom(lire('api/_lib/ia-en-ligne.js'));
   dit(!/essaiDessus|planServeur/.test(ia), '62 l’IA en ligne reste celle de l’offre PAYÉE (jamais pendant un essai)');
+  } catch (e) { dit(false, 'section « 62 : la règle » exécutée', String(e && e.message || e)); }
 
   // ── 62 / 84 : les routes, sur une fausse base ──
+  try {
   process.env.SUPABASE_SERVICE_KEY = 'service-banc';
   const OWNER = '11111111-2222-4333-8444-555555555555';
   const base = { essais: new Map(), prolonges: new Set(), harvest: false, table077: true, panne: false };
@@ -133,7 +139,6 @@ async function controles() {
   r = await appel((q, s, c, d) => route.routeEssaiDessus(q, s, c, d), { plan: 'pro' }, deps({ statut: 'active', plan: 'extension' }));
   base.panne = false;
   dit(r.code === 503, '62 route : base en panne ⇒ 503, rien d’ouvert');
-
   // ── 84 ──
   const essai = { debut: new Date(N - 2.5 * J).toISOString(), fin: new Date(N + 0.5 * J).toISOString() };
   const p0 = regle.prolongationPossible({ essai, prolonge: false, aLu: false, maintenant: N });
@@ -161,16 +166,20 @@ async function controles() {
   dit(/create table if not exists public\.essais_prolonges/.test(m77) && /check \(jours = 3\)/.test(m77) && (m77.match(/exists \(select 1 from public\.essais_prolonges p where p\.owner = u\)/g) || []).length >= 2 && /grant select, insert on table public\.essais_prolonges to service_role/.test(m77) && /PAS APPLIQUÉE/.test(m77), '84 migration 077 : table (une par compte, 3 jours), borne prolongée dans vrm_acces_pour (et vrm_flux_legers si elle existe), écrite et pas appliquée');
   dit(/lireProlongation\(owner\)/.test(os_) && /finEssaiProlonge\(essai, true\)/.test(os_), '84 `planServeur` lit la prolongation (fin d’origine passée de moins de 3 jours)');
   dit(/<ProlongerEssai /.test(reg) && /prolonger-essai/.test(mo), '84 l’écran propose « Prolonger de 3 jours » quand le serveur le dit');
+  } catch (e) { dit(false, 'section « 84 » exécutée', String(e && e.message || e)); }
 
   // ── 81 ──
+  try {
   const F = (n, m = 9.99) => Array.from({ length: n }, () => ({ statut: 'paid', montant: m }));
   dit(regle.annuelAProposer({ statut: 'active', intervalle: 'month', annuelOuvert: true, factures: F(2) }) === true, '81 deux factures payées ⇒ l’annuel proposé');
   dit(regle.annuelAProposer({ statut: 'active', intervalle: 'month', annuelOuvert: true, factures: [...F(1), { statut: 'paid', montant: 0 }, { statut: 'open', montant: 9.99 }] }) === false, '81 une seule vraie facture payée (0 € et impayée ne comptent pas) ⇒ rien');
   dit(regle.annuelAProposer({ statut: 'active', intervalle: 'month', annuelOuvert: true, factures: F(5), dejaPropose: true }) === false, '81 une seule fois');
   dit(regle.annuelAProposer({ statut: 'active', intervalle: 'year', annuelOuvert: true, factures: F(5) }) === false && regle.annuelAProposer({ statut: 'active', intervalle: 'month', annuelOuvert: false, factures: F(5) }) === false && regle.annuelAProposer({ statut: 'active', intervalle: 'month', annuelOuvert: true, factures: null }) === false, '81 déjà à l’année, annuel fermé, factures pas lues ⇒ rien');
   dit(/noterAnnuelPropose\(\)/.test(mo) && /<AnnuelPropose /.test(reg), '81 l’écran note « déjà proposé » dès qu’il l’a vue');
+  } catch (e) { dit(false, 'section « 81 » exécutée', String(e && e.message || e)); }
 
   // ── 65 ──
+  try {
   const vm = require('vm'); const ctx = { globalThis: {} }; ctx.globalThis = ctx;
   try { vm.runInNewContext(lire('public/legal/editeur.js'), ctx); } catch (_) {}
   const attendu = ctx.VRM_EDITEUR && /293\s*B/i.test(String(ctx.VRM_EDITEUR.tva || '')) ? 'franchise' : 'ttc';
@@ -192,6 +201,7 @@ async function controles() {
   dit(/data-mention-tva/.test(aboH) && /VRM_EDITEUR/.test(aide) && /non\\s\+applicable/.test(aide), '65 pages d’aide publiques : « TTC » par défaut, la franchise seulement lue dans editeur.js');
   const ext = lire('vinted-sync-extension/background.js');
   dit(/mentionTvaExt\(/.test(ext) && /j\.mentionTva === 'franchise'/.test(ext), '65 l’extension écrit la mention à côté des prix lus du serveur');
+  } catch (e) { dit(false, 'section « 65 » exécutée', String(e && e.message || e)); }
 }
 
 async function prouver() {
