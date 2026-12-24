@@ -180,6 +180,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Soglie del primo anno e vendite UE', 'Tetto in proporzione, IVA riportata all’anno, soglia 10 000 €.'],
     de: ['Schwellen im ersten Jahr und EU-Verkäufe', 'Anteilige Grenze, MwSt. aufs Jahr, Schwelle 10 000 €.'],
   },
+  'constats-decisions': {
+    en: ['Money: fifteen findings to decide', 'Purchases by month, budget, break-even, price drops, stock by model.'],
+    es: ['Dinero: quince constataciones para decidir', 'Compras por mes, presupuesto, umbral, bajadas, stock por modelo.'],
+    it: ['Soldi: quindici constatazioni per decidere', 'Acquisti per mese, budget, pareggio, ribassi, stock per modello.'],
+    de: ['Geld: fünfzehn Feststellungen zum Entscheiden', 'Käufe pro Monat, Budget, Gewinnschwelle, Senkungen, Bestand pro Modell.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

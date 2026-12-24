@@ -321,6 +321,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
 
           {/* (21 nov., ext. 5.428, choix 58) la courbe vues / favoris de son annonce Vinted, jour après jour. */}
           {blocs.modele || null}
+          {blocs.deCote || null}
           {blocs.courbe ? <section className="nf-section" data-fd-courbe="">{blocs.courbe}</section> : null}
           {/* (4 déc., lot parite-app) Leboncoin et Vestiaire : vues et favoris relevés (src/natif/CourbeAutreSite.jsx). */}
           {blocs.courbeAutre ? <section className="nf-section" data-fd-courbe-autre="">{blocs.courbeAutre}</section> : null}
@@ -362,7 +363,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     const rangees = A && !A.double && Array.isArray(A.rangeesSites) ? A.rangeesSites : [];
     const lienPartage = (rangees.find((r) => r.lien) || {}).lien || '';
     const partager = lienPartage ? () => { try { if (typeof navigator.share === 'function') navigator.share({ title: titreBrut, url: lienPartage }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(lienPartage).catch(() => {}); } catch (_) { /* rien */ } } : null;
-    const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.facture || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.courbe || blocs.courbeAutre || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
+    const aReste = !!(proposition || blocs.noteLue || blocs.sansPaire || blocs.facture || blocs.questions || blocs.partout || blocs.retraits || blocs.modele || blocs.deCote || blocs.courbe || blocs.courbeAutre || blocs.lecture || blocs.vendueAilleurs || ligneSeule);
     const ouvrirV4 = (f) => { setV4Plus(false); setV4F(f); };
     // (10 déc., bugs iPhone) UNE LIGNE SANS PAIRE (un achat « Sans N° ») : la fiche disait « — » sous Prix et Achat alors que la
     // liste touchée écrivait 28,00 €. Sans article, la case prend le prix de CETTE ligne (le même texte que la rangée, posé par

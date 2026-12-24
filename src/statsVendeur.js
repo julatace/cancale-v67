@@ -61,6 +61,10 @@ export function articleVendu(l) {
     enLigne: fini(l.enLigne) && Number(l.enLigne) > 0 ? Number(l.enLigne) : null, item: l.item == null ? '' : String(l.item),
     acheteur: l.acheteur == null ? '' : String(l.acheteur), favoris: fini(l.favoris) && Number(l.favoris) >= 0 ? Math.round(Number(l.favoris)) : null,
     pays, paysSource: pLu ? 'lu' : pays ? 'site' : '', heureLue: SITES_HEURE.has(plateforme),
+    // (24 déc., lot constats-decisions) la date de l'achat RELIÉ, la date de versement lue (Vinted) et le modèle SÛR (catalogue
+    // fermé, `modeleSur`) — pour src/argent/constatsDecisions.js ; absents ⇒ null.
+    achatTs: fini(l.achatTs) && Number(l.achatTs) > 0 ? Number(l.achatTs) : null, verse: fini(l.verse) && Number(l.verse) > 0 ? Number(l.verse) : null,
+    modele: l.modeleSur && typeof l.modeleSur === 'object' && l.modeleSur.cle ? { cle: String(l.modeleSur.cle), nom: String(l.modeleSur.nom || l.modeleSur.cle) } : null,
   };
 }
 export const articlesVendus = (lignes) => (Array.isArray(lignes) ? lignes.map(articleVendu).filter(Boolean) : null);
