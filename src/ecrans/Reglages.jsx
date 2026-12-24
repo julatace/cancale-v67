@@ -2817,7 +2817,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // ouvre cette catégorie-là, jamais la catégorie générale qui le nomme encore sans le rendre (banc liens-ecrans n° 34).
   const categorieDeRangee = (id) => { const rg = rangementRef.current || []; if (estReglageDeSite(id)) { const s = rg.find((x) => x.site && x.ids.includes(id)); if (s) return s.id; } const c = rg.find((x) => x.ids.includes(id)); return c ? c.id : null; };
   // Aller à un réglage (lien profond, conseil, cloche) : sa catégorie, puis son panneau (ou sa rangée).
-  const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const c = categorieDeRangee(id) || (SOUS_PAGES_V4[id] ? SOUS_PAGES_V4[id].cat : null);   /* (22 déc., admin-visible) une sous-page v4 (« Administration ») se rejoint aussi */ setPousse({ cat: false, sous: false }); setCat(c); ouvrirSous(id, true); return id; };
+  const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const c = categorieDeRangee(id) || (SOUS_PAGES_V4[id] ? SOUS_PAGES_V4[id].cat : null);   /* (22 déc., admin-visible) une sous-page v4 (« Administration ») se rejoint aussi */ setPousse({ cat: false, sous: false }); setCat(c); if (c && String(c).startsWith('site-')) setCatActive(c); ouvrirSous(id, true); return id; };
   // (21 déc., parametres-clairs) « Voir mes connexions » (Aujourd'hui, premier lancement : src/connexions/Connexions.jsx) :
   // la catégorie demandée AVANT d'arriver ici (lue au montage), ou dite par un événement si Paramètres est déjà ouvert.
   React.useEffect(() => { const servir = () => { const c = window.__vrmCategorieDemandee; if (!c) return; window.__vrmCategorieDemandee = null; setPousse({ cat: false, sous: false }); setSous(null); setCat(c); setCatActive(c); };
@@ -3455,7 +3455,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       return { id: 'site-' + site, ic: 'gear', expert: false, site, groupes: [{ id: 'site-' + site + '-g', titreCle: null, items }], ids: items.map((it) => it.id) }; });
   })();
   const categories = rangerParCategorie(groupes);
-  rangementRef.current = categories;
+  rangementRef.current = [...categories, ...catsSite];   // (24 déc.) un lien vers un réglage de site trouve « Réglages <site> »
   // (17 nov., nouveau design — Julien : « c'est beau mais les cases sont dispersées partout ») NEUF SECTIONS, dans l'ordre des
   // Réglages d'iOS : Compte · Plateformes et comptes · Ventes et colis · Stock et numéros · Argent et compta · Apparence et
   // langue · Notifications · Sécurité et données · Aide. « Sécurité des comptes » et « Sécurité des données » (le panneau
