@@ -210,7 +210,9 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
 
       {/* 1. EN BREF */}
       <Colonne pleine>
-        <Carte titre={tr('st2.bref')} sousTitre={large ? sur : ''} attrs={{ 'data-sa-bloc': 'bref', 'data-st2-periode': 'fenetre', 'aria-busy': lecture ? 'true' : undefined }} className="n-st2-carte">
+        {/* (24 déc., Julien le 21 déc. : « la phrase répétée, à retirer ») « ces 30 derniers jours » n'est plus redit sous « En bref », À AUCUNE
+            largeur : le héros juste au-dessus (« Vendu · ces 30 derniers jours ») et la tuile « 30 j » le disent déjà. */}
+        <Carte titre={tr('st2.bref')} attrs={{ 'data-sa-bloc': 'bref', 'data-st2-periode': 'fenetre', 'aria-busy': lecture ? 'true' : undefined }} className="n-st2-carte">
           <Duo cote={cote} large={large} ventes={<><EnTeteCote qui="ventes"/>{brefV}</>} achats={<><EnTeteCote qui="achats"/>{brefA}</>}/>
         </Carte>
       </Colonne>

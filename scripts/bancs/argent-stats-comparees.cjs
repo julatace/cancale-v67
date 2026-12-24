@@ -23,6 +23,7 @@
 //    S15 (21 déc.) Argent · Mois : le choix du mois et « N prix manquants » en tuiles (rayon ≤ 12) ;
 //    S16 (21 déc.) Statistiques : un seul style de choix, aucun rail ; au téléphone « 30 j » sur la ligne Ventes | Achats ;
 //    S11b, S17 (21 déc.) téléphone : rubriques en grille égale ; « 30 derniers jours » une fois ; pas d'en-tête de côté redit ;
+//    S17b (24 déc.) ordinateur : « En bref » ne redit pas la période du héros ;
 //    S14 (21 déc.) Argent · Mois au téléphone (390, 375, 360) : chaque rangée tient libellé et montant, jamais « … » ni débord.
 //  SHOTS=<dossier> : les captures. BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -266,6 +267,17 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
           && Math.abs(B5[3].l - B5[0].l) <= 1 && Math.abs(B5[4].l - B5[1].l) <= 1 && B5.every((x) => Math.abs(x.w - B5[0].w) <= 1);
         J.dit(vue, 'S11b rubriques : grille de trois colonnes égales, Gains sous Aperçu, Livreurs sous Pilotage, même largeur', ok, JSON.stringify(G.b));
         J.dit(vue, 'S17 « En bref » sans « ces 30 derniers jours » (le héros le dit), aucun en-tête de côté redit dans une carte', G.sous === '' && !G.qui.length, JSON.stringify({ sous: G.sous, qui: G.qui }));
+      }
+      // S17b — (24 déc., Julien le 21 déc. : « la phrase répétée ») À l'ordinateur aussi : le héros nomme la période, « En bref » ne la
+      // redit pas juste dessous. Les deux côtés y gardent leur nom (« Ventes » | « Achats »), une fois chacun par carte.
+      if (!tel) {
+        const G = await pg.evaluate(() => {
+          const bref = document.querySelector('[data-sa-bloc="bref"]'); const sous = bref ? (bref.querySelector('.n-carte-sous') || { textContent: '' }).textContent.trim() : null;
+          const heros = (document.querySelector('[data-ps-mois-periode]') || { textContent: '' }).textContent.trim();
+          const qui = bref ? [...bref.querySelectorAll('.n-st2-qui')].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.getAttribute('data-st2-qui')) : [];
+          return { sous, heros, qui };
+        });
+        J.dit(vue, 'S17b « En bref » sans la période redite (le héros la dit), un nom par côté', G.sous === '' && /\d/.test(G.heros) && G.qui.join(',') === 'ventes,achats', JSON.stringify(G));
       }
 
       // S16 — (21 déc., le coordinateur : « trois rangées de choix empilées, allège ») UN style de choix dans Statistiques : aucun rail
