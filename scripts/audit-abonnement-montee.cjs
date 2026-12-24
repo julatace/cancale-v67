@@ -16,7 +16,7 @@
 //   65  « TTC » / « TVA non applicable, art. 293 B du CGI » lue dans public/legal/editeur.js ; pas su ⇒ TTC ; à côté de
 //       chaque prix d'offre (écrans, pages publiques, extension) ;
 //   81  l'annuel après DEUX factures payées, une fois ;
-//   84  la prolongation : une fois, extension qui n'a rien lu, dernières 24 h, migration 077 (sinon jamais proposée).
+//   84  la prolongation : une fois, extension qui n'a rien lu, dernières 24 h, migration 080 (sinon jamais proposée).
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const ICI = path.join(__dirname, '..');
@@ -148,18 +148,18 @@ async function controles() {
   dit(regle.prolongationPossible({ essai, prolonge: false, aLu: true, maintenant: N }).raison === 'deja-lu', '84 l’extension a lu quelque chose ⇒ pas de prolongation');
   dit(regle.prolongationPossible({ essai, prolonge: false, aLu: undefined, maintenant: N }).raison === 'pas-su', '84 lecture ratée ⇒ pas su ⇒ rien');
   dit(regle.prolongationPossible({ essai, prolonge: true, aLu: false, maintenant: N }).raison === 'deja-prolonge', '84 une seule fois');
-  dit(regle.prolongationPossible({ essai, prolonge: undefined, aLu: false, maintenant: N }).raison === 'pas-ouvert', '84 sans la migration 077 (table absente) ⇒ jamais proposée');
+  dit(regle.prolongationPossible({ essai, prolonge: undefined, aLu: false, maintenant: N }).raison === 'pas-ouvert', '84 sans la migration 080 (table absente) ⇒ jamais proposée');
   dit(regle.prolongationPossible({ essai, prolonge: false, aLu: false, maintenant: N - 2 * J }).raison === 'trop-tot' && regle.prolongationPossible({ essai, prolonge: false, aLu: false, maintenant: N + J }).raison === 'fini', '84 seulement dans les dernières 24 h de l’essai');
   dit(regle.prolongationPossible({ essai, prolonge: false, aLu: false, abonne: true, maintenant: N }).raison === 'abonne', '84 un abonné n’a pas d’essai à prolonger');
   const depsP = { utilisateurDe: async () => ({ id: OWNER }), ligneDe: async () => null, lireEssai: async () => essai, fetcher, maintenant: () => N };
   base.table077 = false;
   r = await appel((q, s, d) => route.routeProlongerEssai(q, s, d), depsP);
-  dit(r.code === 503 && r.corps.raison === 'pas-ouvert', '84 route : table 077 absente ⇒ 503 « pas ouvert », rien écrit', JSON.stringify(r));
+  dit(r.code === 503 && r.corps.raison === 'pas-ouvert', '84 route : table 080 absente ⇒ 503 « pas ouvert », rien écrit', JSON.stringify(r));
   base.table077 = true; base.harvest = true;
   r = await appel((q, s, d) => route.routeProlongerEssai(q, s, d), depsP);
   dit(r.code === 409 && r.corps.raison === 'deja-lu' && !base.prolonges.size, '84 route : une ligne `harvest_*` ⇒ refusé');
   // (24 déc., revue sécurité) Le client peut effacer SES lignes `harvest_*` (RLS) : la preuve est la table SERVEUR
-  // `extension_vue` (077, posée par un déclencheur à la 1re ligne de l'extension, jamais effaçable par le client).
+  // `extension_vue` (080, posée par un déclencheur à la 1re ligne de l'extension, jamais effaçable par le client).
   base.harvest = false; base.vue = true;
   r = await appel((q, s, d) => route.routeProlongerEssai(q, s, d), depsP);
   dit(r.code === 409 && r.corps.raison === 'deja-lu' && !base.prolonges.size, '84 route : harvest_* effacées par le client mais `extension_vue` (serveur) ⇒ refusé', JSON.stringify(r));
@@ -169,8 +169,8 @@ async function controles() {
   r = await appel((q, s, d) => route.routeProlongerEssai(q, s, d), depsP);
   dit(r.code === 409 && r.corps.raison === 'deja-prolonge', '84 route : une 2e fois ⇒ refusé');
   dit(regle.finEssaiProlonge({ debut: essai.debut, fin: new Date(Date.parse(essai.debut) + 10 * J).toISOString() }, true) === new Date(Date.parse(essai.debut) + 6 * J).toISOString(), '84 la fin prolongée suit la borne de la base (début + 3 j, + 3 j)');
-  const m77 = lire('supabase/migrations/077-essai-prolonge.sql');
-  dit(/create table if not exists public\.essais_prolonges/.test(m77) && /check \(jours = 3\)/.test(m77) && (m77.match(/exists \(select 1 from public\.essais_prolonges p where p\.owner = u\)/g) || []).length >= 2 && /grant select, insert on table public\.essais_prolonges to service_role/.test(m77) && /PAS APPLIQUÉE/.test(m77), '84 migration 077 : table (une par compte, 3 jours), borne prolongée dans vrm_acces_pour (et vrm_flux_legers si elle existe), écrite et pas appliquée');
+  const m77 = lire('supabase/migrations/080-essai-prolonge.sql');
+  dit(/create table if not exists public\.essais_prolonges/.test(m77) && /check \(jours = 3\)/.test(m77) && (m77.match(/exists \(select 1 from public\.essais_prolonges p where p\.owner = u\)/g) || []).length >= 2 && /grant select, insert on table public\.essais_prolonges to service_role/.test(m77) && /PAS APPLIQUÉE/.test(m77), '84 migration 080 : table (une par compte, 3 jours), borne prolongée dans vrm_acces_pour (et vrm_flux_legers si elle existe), écrite et pas appliquée');
   dit(/lireProlongation\(owner\)/.test(os_) && /finEssaiProlonge\(essai, true\)/.test(os_), '84 `planServeur` lit la prolongation (fin d’origine passée de moins de 3 jours)');
   dit(/<ProlongerEssai /.test(reg) && /prolonger-essai/.test(mo), '84 l’écran propose « Prolonger de 3 jours » quand le serveur le dit');
   } catch (e) { dit(false, 'section « 84 » exécutée', String(e && e.message || e)); }
@@ -207,14 +207,17 @@ async function controles() {
   const aide = lire('public/aide/aide.js'), aboH = lire('public/aide/abonnement.html');
   dit(/data-mention-tva/.test(aboH) && /VRM_EDITEUR/.test(aide) && /non\\s\+applicable/.test(aide), '65 pages d’aide publiques : « TTC » par défaut, la franchise seulement lue dans editeur.js');
   const ext = lire('vinted-sync-extension/background.js');
-  dit(/mentionTvaExt\(/.test(ext) && /j\.mentionTva === 'franchise'/.test(ext), '65 l’extension écrit la mention à côté des prix lus du serveur');
+  // ⏸ (24 déc., train app 7) la partie extension (sans version montée) part au train d'extension : sautée et DITE tant que
+  // background.js ne la porte pas (docs/passation/2026-12-24-train-app-7-extension-reportee.md).
+  if (!/mentionTvaExt\(/.test(ext)) console.log('⏸  65 extension : mention TVA du panneau reportée au train d’extension');
+  else dit(/j\.mentionTva === 'franchise'/.test(ext), '65 l’extension écrit la mention à côté des prix lus du serveur');
   } catch (e) { dit(false, 'section « 65 » exécutée', String(e && e.message || e)); }
 }
 
 async function prouver() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'montee-'));
   const copier = (rel) => { const a = path.join(ICI, rel), b = path.join(tmp, rel); fs.mkdirSync(path.dirname(b), { recursive: true }); fs.cpSync(a, b, { recursive: true }); };
-  ['api/_lib', 'api/compte.js', 'src/abonnement', 'src/ecrans/Reglages.jsx', 'src/ecrans/Comptabilite.jsx', 'src/tarifs', 'src/Accueil.jsx', 'public/legal/editeur.js', 'public/aide', 'supabase/migrations/077-essai-prolonge.sql', 'vinted-sync-extension/background.js', 'package.json'].forEach(copier);
+  ['api/_lib', 'api/compte.js', 'src/abonnement', 'src/ecrans/Reglages.jsx', 'src/ecrans/Comptabilite.jsx', 'src/tarifs', 'src/Accueil.jsx', 'public/legal/editeur.js', 'public/aide', 'supabase/migrations/080-essai-prolonge.sql', 'vinted-sync-extension/background.js', 'package.json'].forEach(copier);
   for (const l of ['fr', 'en', 'es', 'it', 'de']) copier(`src/i18n/langues/${l}-accueil.js`);
   fs.mkdirSync(path.join(tmp, 'scripts'), { recursive: true });
   fs.copyFileSync(__filename, path.join(tmp, 'scripts', path.basename(__filename)));

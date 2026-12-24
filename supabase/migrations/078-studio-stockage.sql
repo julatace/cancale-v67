@@ -1,7 +1,8 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 -- 078 — STUDIO PHOTO : LES NOUVELLES PHOTOS DANS UN SEAU PRIVÉ (24 déc., prop. 45)
 -- ═══════════════════════════════════════════════════════════════════════════
--- ⚠️ PAS APPLIQUÉE. Geste de Julien (éditeur SQL de Supabase, coller tout le fichier).
+-- ✅ APPLIQUÉE le 24 déc. 2026 en production, sur décision explicite de Julien (seau `studio` privé, 4 politiques vérifiés).
+--    Ne pas renuméroter ce fichier (le numéro 078 est celui appliqué).
 --
 -- POURQUOI : mesuré le 24 déc. en lecture seule — `app_data` `studio_photos_*` = 5 lignes, 7,9 Mo, la plus grosse
 -- 3,47 Mo : les photos y sont des data-URL dans le JSON (docs/passation/2026-12-10-echelle-base-serveur.md §3.2).

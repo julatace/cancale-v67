@@ -88,7 +88,7 @@ L'extension paie par la même route (`mode=checkout`) : même case, même texte,
   `cgv_langue`, `cgv_case` (= `CASE_CGV_TEXTE`, `case-2026-12-24`). Le client ne peut pas les modifier.
 - Webhook `checkout.session.completed` : `preuveConsentement(session)` (pure) ⇒ `{ session, case: 'acceptee'|'absente',
   texte, cgv_version, langue, le, acces_immediat_le, paye_le }`, rangée sur la ligne `abonnements` du vendeur
-  (colonne `consentement_paiement`). **Migration 077 écrite, pas appliquée** (geste de Julien) ; sans elle, le webhook
+  (colonne `consentement_paiement`). **Migration 079 écrite, pas appliquée** (077 à l’écriture, renumérotée au train app 7) (geste de Julien) ; sans elle, le webhook
   journalise « preuve non rangée en base » et ne bloque rien (la preuve reste chez Stripe).
 
 ## Le support durable

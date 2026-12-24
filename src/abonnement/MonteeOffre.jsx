@@ -9,7 +9,7 @@
 //   · `<AnnuelPropose>` (81) : après deux factures payées, une fois (retenu dès qu'il l'a vue) : l'annuel de SON offre,
 //     prix et mois offerts tels que le serveur les lit chez Stripe ; le toucher ouvre le changement de formule existant.
 //   · `<ProlongerEssai>` (84) : un essai sans carte dont l'extension n'a encore rien lu, dans ses dernières 24 h : +3 jours,
-//     une fois (`mode=prolonger-essai`). Le serveur ne la propose qu'avec la migration 077 appliquée.
+//     une fois (`mode=prolonger-essai`). Le serveur ne la propose qu'avec la migration 080 appliquée.
 //  Les mots : tr() (src/i18n/langues/*/abonnementMontee.js). On dit « article ».
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';

@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- 077 — PROLONGER UN ESSAI UNE FOIS QUAND L'EXTENSION N'A RIEN LU (24 déc. 2026, proposition 84) — ⚠️ ÉCRITE, PAS APPLIQUÉE
+-- 080 — PROLONGER UN ESSAI UNE FOIS QUAND L'EXTENSION N'A RIEN LU (24 déc. 2026, proposition 84) — ⚠️ ÉCRITE, PAS APPLIQUÉE
 -- ════════════════════════════════════════════════════════════════════════════
 -- Julien (24 déc.) : « prolonger l'essai une seule fois quand l'extension n'a encore rien lu » (+3 jours, sa durée).
 -- La base borne l'essai sans carte à 3 jours (`least(e.fin, e.debut + interval '3 days')`, 063 → 069) : sans cette
@@ -11,7 +11,7 @@
 -- 2. `vrm_acces_pour` : la définition de la 069, TELLE QUELLE, sauf la borne de l'essai : + 3 jours si une prolongation
 --    est rangée. Rien d'autre ne change.
 -- 3. `vrm_flux_legers` (076, ÉCRITE, PAS APPLIQUÉE) : si elle est déjà en base, la même borne y est posée ; si la 076 est
---    appliquée APRÈS la 077, réappliquer la 077 (sinon les jours prolongés rangeraient les flux comme au Gratuit : rien
+--    appliquée APRÈS la 080, réappliquer la 080 (sinon les jours prolongés rangeraient les flux comme au Gratuit : rien
 --    d'effacé, des lignes de compta sautées).
 -- Annulation (à la main) : réappliquer `vrm_acces_pour` de la 069, puis
 --   drop table if exists public.essais_prolonges;

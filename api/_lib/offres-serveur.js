@@ -90,7 +90,7 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   // (22 déc.) L'ACCÈS GRATUIT D'UN CRÉATEUR PARTENAIRE : tout, comme « Toutes les plateformes » (PLAN_PRO), tant que la
   // règle du premier mois le garde ouvert (`accesCreateurDe` = `etatAcces`, la même condition que la base). Pas su ⇒
   // rien ne change (son abonnement, s'il en a un, décide).
-  // (24 déc., propositions 62 et 84) LA PROLONGATION d'un essai sans carte (077) : lue seulement quand la fin d'origine est
+  // (24 déc., propositions 62 et 84) LA PROLONGATION d'un essai sans carte (080) : lue seulement quand la fin d'origine est
   // passée depuis moins de 3 jours (sinon elle ne change rien) ; et L'ESSAI DE L'OFFRE DU DESSUS d'un abonné qui paie, lu
   // seulement pour un abonnement `active` sous la plus haute offre. Pas su ⇒ rien ne change (api/_lib/montee-regle.js).
   const finBrute = essai ? Date.parse(essai.fin || '') : NaN;

@@ -16,7 +16,7 @@
 //   · LA PROLONGATION D'UN ESSAI (84) : l'essai sans carte, UNE fois par compte, +3 jours, seulement si l'extension n'a
 //     encore RIEN lu pour ce compte (aucune ligne `harvest_*` — lecture ratée ⇒ « pas su » ⇒ rien), et dans les
 //     dernières 24 h de l'essai. La base borne l'essai à 3 jours (068/069) : la prolongation n'existe qu'avec la
-//     migration 077 (table `essais_prolonges`, `vrm_acces_pour` qui l'ajoute). Table absente ⇒ `undefined` ⇒ jamais
+//     migration 080 (table `essais_prolonges`, `vrm_acces_pour` qui l'ajoute). Table absente ⇒ `undefined` ⇒ jamais
 //     proposée (« pas su » ne vaut pas « oui »).
 //   · L'ANNUEL (81) : proposé à un abonné au mois après DEUX factures payées (montant > 0), une seule fois (l'app garde
 //     « déjà proposé »), et seulement si l'annuel de SON offre est ouvert.
@@ -77,7 +77,7 @@ export function essaiDessusPossible({ proprietaire = false, statut, plan, ed, ou
 }
 
 // La prolongation d'un essai sans carte : { ok, raison, fin }. `essai` : { debut, fin } lu (fin SANS prolongation) ;
-// `prolonge` : true / false / undefined (pas su, 077 absente) ; `aLu` : true / false / undefined (pas su).
+// `prolonge` : true / false / undefined (pas su, 080 absente) ; `aLu` : true / false / undefined (pas su).
 export function prolongationPossible({ essai, prolonge, aLu, abonne = false, maintenant = Date.now() } = {}) {
   if (abonne) return { ok: false, raison: 'abonne' };
   const d = Date.parse((essai && essai.debut) || ''), f = Date.parse((essai && essai.fin) || '');

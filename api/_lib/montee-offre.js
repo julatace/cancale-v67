@@ -26,7 +26,7 @@ export async function lireEssaiDessus(owner, fetcher = fetchDefaut) {
   if (!x || !x.l) return undefined;
   return x.l[0] ? (essaiDessusDeLigne(x.l[0]) || null) : null;
 }
-// true / false / undefined (pas su, ou 077 pas appliquée : la table n'existe pas ⇒ jamais « oui »).
+// true / false / undefined (pas su, ou 080 pas appliquée : la table n'existe pas ⇒ jamais « oui »).
 export async function lireProlongation(owner, fetcher = fetchDefaut) {
   if (!UUID.test(String(owner || ''))) return undefined;
   const x = await lireJson(`${SUPABASE_URL}/rest/v1/essais_prolonges?owner=eq.${encodeURIComponent(owner)}&select=owner&limit=1`, fetcher);
@@ -35,7 +35,7 @@ export async function lireProlongation(owner, fetcher = fetchDefaut) {
 }
 // L'extension a-t-elle déjà lu QUELQUE CHOSE pour ce compte ? — true / false / undefined.
 // ⚠️ (24 déc., revue sécurité) Une ligne `harvest_*` ne suffit pas comme preuve d'absence : le client peut effacer SES lignes
-// (RLS). La preuve est la table SERVEUR `extension_vue` (migration 077 : un déclencheur y pose l'owner à la 1re ligne
+// (RLS). La preuve est la table SERVEUR `extension_vue` (migration 080 : un déclencheur y pose l'owner à la 1re ligne
 // `harvest_*` / `ext_appareil_*`, rattrapage compris ; aucun rôle client ne peut la lire ni l'effacer). L'une OU l'autre ⇒ lu.
 // Table absente ou lecture ratée ⇒ undefined (« pas su » : jamais de prolongation).
 export async function extensionALu(owner, fetcher = fetchDefaut) {

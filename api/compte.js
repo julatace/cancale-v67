@@ -899,7 +899,7 @@ export function preuveConsentement(session) {
     paye_le: cree,
   };
 }
-// Rangée sur SA ligne d'abonnement (colonne `consentement_paiement`, migration 077 — à appliquer par Julien). Tant que la
+// Rangée sur SA ligne d'abonnement (colonne `consentement_paiement`, migration 079 — à appliquer par Julien). Tant que la
 // colonne manque, PostgREST refuse : on le journalise et on n'empêche RIEN (la preuve fait foi chez Stripe : métadonnées
 // de l'abonnement et `consent` de la session, que le client ne peut pas modifier). Rend true · false.
 async function rangerPreuveConsentement(owner, preuve) {
@@ -907,7 +907,7 @@ async function rangerPreuveConsentement(owner, preuve) {
   if (!SERVICE || !owner || !preuve) return false;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?owner=eq.${encodeURIComponent(owner)}`, { method: 'PATCH', headers: { ...sbCle(SERVICE), 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ consentement_paiement: preuve }), signal: AbortSignal.timeout(8000) });
-    if (!r.ok) { console.warn('[stripe] preuve du consentement non rangée en base (HTTP', r.status, ') — migration 077 appliquée ? La preuve reste chez Stripe.'); return false; }
+    if (!r.ok) { console.warn('[stripe] preuve du consentement non rangée en base (HTTP', r.status, ') — migration 079 appliquée ? La preuve reste chez Stripe.'); return false; }
     return true;
   } catch (_) { console.warn('[stripe] preuve du consentement non rangée en base (réseau) — elle reste chez Stripe.'); return false; }
 }

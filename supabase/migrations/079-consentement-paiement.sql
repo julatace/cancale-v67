@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- 077 — LA PREUVE DU CONSENTEMENT AU PAIEMENT (24 déc. 2026, claude/retractation-24dec) — ⚠️ ÉCRITE, PAS APPLIQUÉE
+-- 079 — LA PREUVE DU CONSENTEMENT AU PAIEMENT (24 déc. 2026, claude/retractation-24dec) — ⚠️ ÉCRITE, PAS APPLIQUÉE
 -- ════════════════════════════════════════════════════════════════════════════
 -- Julien (24 déc.) : « on ne fait pas de remboursement ; on peut juste résilier l'abonnement, et il s'arrête à la fin de la
 -- période ». Au paiement, la case de Stripe (api/compte.js `CASE_CGV_STRIPE`) fait accepter les CGV, demander l'accès

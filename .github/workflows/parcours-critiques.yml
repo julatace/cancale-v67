@@ -185,7 +185,7 @@ jobs:
           sudo apt-get install -y postgresql
           node scripts/audit-confidentialite-sql.cjs
           node scripts/audit-acces-serveur-sql.cjs
-          node scripts/audit-extension-vue-sql.cjs   # (24 déc., revue sécurité) la preuve serveur de la 077
+          node scripts/audit-extension-vue-sql.cjs   # (24 déc., revue sécurité) la preuve serveur de la 080 (077 à l’écriture)
           node scripts/audit-automatismes-serveur.cjs
         env:
           NODE_OPTIONS: --require=${{ github.workspace }}/scripts/bancs/_garde-reseau.cjs
