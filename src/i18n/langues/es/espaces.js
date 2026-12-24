@@ -53,5 +53,5 @@ export default {
   "esp.f.seul": "Solo en {site}",
   "esp.f.deux": "También en {site}",
   "esp.f.ailleurs": "También en otro sitio",
-  "esp.publierAussi": "Publicar también en {site}",
+  "esp.publierAussi": "Publicar en {site}",
 };
