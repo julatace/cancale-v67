@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ext-installation-claire': {
+    en: ['The extension installs and connects on its own', 'Your Vinted session is shared only after you agree.'],
+    es: ['La extensión se instala y se conecta sola', 'Tu sesión de Vinted solo se comparte con tu permiso.'],
+    it: ['L’estensione si installa e si collega da sola', 'La tua sessione Vinted parte solo dopo il tuo consenso.'],
+    de: ['Die Erweiterung installiert und verbindet sich selbst', 'Deine Vinted-Sitzung wird nur mit deiner Zustimmung geteilt.'],
+  },
   'notif-gestes-auto': {
     en: ['Notified when VRM acts alone', '€35 offer accepted: you know right away.'],
     es: ['Avisado cuando VRM actúa solo', 'Oferta de 35 € aceptada: lo sabes al instante.'],

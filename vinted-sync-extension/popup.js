@@ -857,7 +857,10 @@ async function montrerAccordJetons() {
   const t = document.createElement('div'); t.style.fontWeight = '600';
   t.textContent = choix === 'oui' ? 'Session Vinted partagée avec VRM' : choix === 'non' ? 'Session Vinted gardée ici' : 'Partager ta session Vinted avec VRM ?';
   const d = document.createElement('div'); d.className = 'gris';
-  d.textContent = choix === 'non' ? 'Fonctions du serveur éteintes.' : 'Pour lire tes comptes depuis l’app VRM.';
+  // (24 déc., Chrome Web Store) dire CE qui part, OÙ, POURQUOI, avant l'accord ; le lien vers la page de confidentialité.
+  d.textContent = choix === 'non' ? 'Fonctions du serveur éteintes.' : choix === 'oui' ? 'Tes jetons de connexion Vinted sont dans ton espace VRM, pour agir depuis l’app. ' : 'Tes jetons de connexion Vinted iront dans ton espace VRM, pour agir depuis l’app. Rien ne part sans ton accord. ';
+  d.setAttribute('data-jetons-quoi', '');
+  if (choix !== 'non') { const a = document.createElement('a'); a.href = 'https://vrm.center/legal/extension.html'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Confidentialité'; d.appendChild(a); }
   const boutons = [];
   const bouton = (texte, val) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'lien'; b.textContent = texte; b.setAttribute('data-accord-jetons-choix', val);

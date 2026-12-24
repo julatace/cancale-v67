@@ -1,0 +1,36 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Extension VRM retirée · VRM</title><link rel="icon" type="image/png" href="/vrm-icon-v5-32.png">
+<!-- (24 déc., Chrome Web Store) LA PAGE QUE CHROME OUVRE QUAND ON RETIRE L'EXTENSION (`chrome.runtime.setUninstallURL`,
+     background.js <installation-regle>). Publique, sans compte. Elle dit : tes données restent dans VRM, réinstaller ici.
+     « Pourquoi tu pars ? » est FACULTATIF et ne part JAMAIS tout seul : aucune route de vrm.center ne reçoit un message
+     sans session (aide, signalement, avis exigent tous une session), donc le bouton ouvre SON logiciel d'e-mail avec le
+     texte prérempli (mailto, l'adresse de contact de /legal/editeur.js) — c'est lui qui envoie, ou pas.
+     Aucun traceur, aucune lecture, aucun envoi depuis cette page. Textes en 5 langues : extension-desinstallee.js. -->
+<style>
+:root{color-scheme:light dark;--fond:#DFE1E5;--carte:#FBFBFC;--texte:#16181D;--doux:#5B606A;--accent:#3D4B5B;--bord:rgba(0,0,0,.08)}
+@media (prefers-color-scheme:dark){:root{--fond:#0B0B0D;--carte:#17171A;--texte:#F4F4F5;--doux:#A1A1AA;--accent:#F4F4F5;--bord:rgba(255,255,255,.08)}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--fond);color:var(--texte);font:16px/1.5 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;padding:16px}
+main{width:100%;max-width:460px;background:var(--carte);border:1px solid var(--bord);border-radius:20px;padding:28px 24px}
+.logo{display:block;width:48px;height:48px;border-radius:12px;margin:0 0 16px}
+h1{font-size:24px;line-height:1.2;margin:0 0 8px;letter-spacing:-.01em}
+p{margin:0 0 16px;color:var(--doux)}
+.plein{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;background:var(--accent);color:var(--carte);font-weight:600;text-decoration:none;margin:0 0 24px}
+label{display:block;font-weight:600;margin:0 0 6px}
+.fac{font-weight:400;color:var(--doux)}
+textarea{width:100%;min-height:96px;border-radius:12px;border:1px solid var(--bord);background:transparent;color:inherit;font:inherit;padding:10px 12px;resize:vertical}
+.touche{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;margin-top:10px;border-radius:999px;border:1px solid var(--bord);color:inherit;text-decoration:none;font-weight:600}
+.touche[aria-disabled="true"]{opacity:.45;pointer-events:none}
+small{display:block;margin-top:8px;color:var(--doux)}
+</style></head><body><main>
+<img class="logo" src="/logo-vrm-192.png" alt="">
+<h1 data-t="titre">L’extension VRM est retirée</h1>
+<p data-t="donnees">Tes données restent dans VRM : rien n’est effacé.</p>
+<a class="plein" id="reinstaller" href="/aide/extension" data-t="reinstaller">Réinstaller l’extension</a>
+<label for="pourquoi"><span data-t="pourquoi">Pourquoi tu pars ?</span> <span class="fac" data-t="facultatif">(facultatif)</span></label>
+<textarea id="pourquoi" maxlength="1000"></textarea>
+<a class="touche" id="envoyer" href="#" aria-disabled="true" data-t="envoyer">Envoyer par e-mail</a>
+<small data-t="note">Rien ne part tout seul : ton e-mail s’ouvre, tu choisis d’envoyer.</small>
+</main>
+<script src="/legal/editeur.js"></script>
+<script src="/extension-desinstallee.js"></script>
+</body></html>
