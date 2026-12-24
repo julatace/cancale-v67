@@ -19,8 +19,7 @@ import { L } from '../libelles.js';
 import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
 import { lignesDuReleve } from '../lignesReleve.js';
 import { useReleveStats, lireStatsStock } from '../argent/releveStats.js';   // (23 déc., lot argent-analyses) une lecture, deux lecteurs   // (9 déc., lot ebay-chiffres) les lignes du relevé, une règle
-import { lireAutresSitesStats } from '../lectureAutresSites.js';   // (15 déc., lot vitesse-par-site) une lecture, deux lecteurs
-import VitesseParSiteCarte from '../VitesseSites.jsx';   // (15 déc., lot vitesse-par-site) le délai de vente d'un modèle, site par site
+import { lireAutresSitesStats } from '../lectureAutresSites.js';
 import { datesMiseAutres, enLigneAutres, bilanSite, SITES_PARITE } from '../delaisSites.js';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : délai, taux, ce qui part vite
 import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues, useProfilVendeur } from '../App.jsx';
 import { caAutresParJour, sommePlage, resumeFinaliseVestiaire } from '../caAutresParJour.js';   // (11 nov., parité) le finalisé des autres plateformes par jour
@@ -2420,8 +2419,6 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       <MeilleuresSources owner={(AUTH.user && AUTH.user.id) || ''} Retour={FermeAuRetour} ici="argent"/>
       {/* (10 nov., lot BM) « Vitesse d'envoi » : lu dans `vrm_vitesse_envoi` (src/vitesseEnvoi.js), 30 jours. */}
       <VitesseEnvoi owner={(AUTH.user && AUTH.user.id) || ''}/>
-      {/* (15 déc., lot vitesse-par-site) « Délai de vente par site » : par modèle, d'après SES ventes (src/vitesseSites.js). */}
-      <VitesseParSiteCarte/>
       {/* (16 nov., lot aide-decision) « L'argent qui dort, par meuble » : lu dans `vrm_argent_dort` + les meubles du Stock (src/argentDort.js). */}
       <ArgentDort owner={(AUTH.user && AUTH.user.id) || ''}/>
       {/* (11 nov., lot sante-comptes) « Santé des comptes » : chaque compte Vinted, en forme ou à surveiller (src/SanteComptes.jsx). */}

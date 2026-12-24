@@ -14,12 +14,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, date as dateLoc, heure as heureLoc } from './i18n/index.js';
-import { AUTH, CLOISONNE, SUPABASE_URL, sbAuth, withOwner, lireTout, extSait, vintedDeChrome, __vmrEtat, onVmrExt, askConfirm, toast, pushNotif, EXT_CAPACITES, LiveStatsCarte, load } from './App.jsx';
+import { AUTH, CLOISONNE, SUPABASE_URL, sbAuth, withOwner, lireTout, extSait, vintedDeChrome, __vmrEtat, onVmrExt, askConfirm, toast, pushNotif, EXT_CAPACITES, load } from './App.jsx';
 import { cadenceDe } from './reglagesAutoLigne.js';   // (23 déc.) SON plafond de republications du jour (30 par défaut, jusqu'à 50)
-import MeilleureHeure, { useMeilleureHeure } from './meilleureHeure/MeilleureHeure.jsx';   // (14 nov., idée 158) une suggestion, jamais un départ
-import { ChoixMeilleurMoment } from './iaConseils/IaConseils.jsx';   // (22 déc., ia-trois-idees) « Au meilleur moment » : SES publications → délai de vente
-import { meilleuresHeures } from './iaConseils/meilleuresHeures.js';
-import { useSourcesVitesse } from './VitesseSites.jsx';   // les lignes de ventes avec la date de mise en ligne reliée par identité
 import { suivi } from './suiviTravail.js';
 import { finDemarrage } from './demarrage.js';
 import { jaugeDuCompte } from './jaugeActions.js';
@@ -94,16 +90,7 @@ export function ProgrammerRepub({ uid, compte, action, ids, reglages, verifier, 
   const [erreur, setErreur] = React.useState('');
   const [enCours, setEnCours] = React.useState(false);
   const capOk = extSait('repubdepart') === 'ok';
-  // (14 nov., idée 158) Ses ventes datées à l'heure (la règle de Statistiques) ⇒ le moment où elles partent le plus.
-  const ls = React.useContext(LiveStatsCarte);
-  // Les MÊMES lignes que Statistiques (`liveStats.venduLignes` : comptes choisis seulement, annulées et comptes
-  // écartés hors). Lecture en cours ⇒ rien dit ; une lecture ratée ⇒ « pas su » ; une lecture partielle ⇒ dit.
-  const mh = useMeilleureHeure(!ls || ls.venduEnAttente ? undefined : ls.venduPasSu ? null : (Array.isArray(ls.venduLignes) ? ls.venduLignes : undefined));
-  const mhIncomplet = !!(ls && Array.isArray(ls.venduManque) && ls.venduManque.length);
-  // (22 déc., ia-trois-idees) Les mêmes lignes que « Délai de vente » (src/VitesseSites.jsx) : date de vente ET date de mise en
-  // ligne reliée par SA transaction ⇒ 2 ou 3 créneaux où ses annonces publiées partent plus vite. Moins de 20 ventes ⇒ rien.
-  const sv = useSourcesVitesse();
-  const mm = React.useMemo(() => meilleuresHeures(sv === undefined ? undefined : sv && Array.isArray(sv.lignes) ? sv.lignes : null), [sv]);
+  // (24 déc.) Plus de « meilleure heure » ni de « meilleur moment » ici (décision de Julien du 23 déc.) : l'heure est SON choix.
   const at = Date.parse(val);
   const n = (ids || []).length;
   if (!ouvert) return (
@@ -137,8 +124,6 @@ export function ProgrammerRepub({ uid, compte, action, ids, reglages, verifier, 
         <span>{tr('rp.prog.heure')}</span>
         <input type="datetime-local" data-rp-heure="" value={val} onChange={(e) => setVal(e.target.value)} />
       </label>
-      <MeilleureHeure r={mh} incomplet={mhIncomplet} onChoisir={(ms) => setVal(valeurLocale(ms))}/>
-      <ChoixMeilleurMoment r={mm} onChoisir={(ms) => setVal(valeurLocale(ms))}/>
       <div className="vrm-rp-cond" data-rp-conditions="">
         <p>{tr('rp.cond.titre')}</p>
         <ul>

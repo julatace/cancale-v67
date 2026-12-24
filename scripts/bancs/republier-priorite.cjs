@@ -128,11 +128,8 @@ async function ouvrir(nav, opts, q) {
       dit(r0.lignes.every((l) => /\d+ j · /.test(l.sous)) && r0.lignes.some((l) => /vues pas lues · favoris pas lus/.test(l.sous)) && r0.lignes.some((l) => /vues qui baissent/.test(l.sous)), `L ${ou} : chaque ligne dit sa raison chiffrée ; « pas lues » dit (jamais 0) ; « vues qui baissent » sur le journal`, r0.lignes.slice(0, 3).map((l) => l.sous));
       const c1 = r0.lignes.filter((l) => l.compte === r0.lignes[0].compte);
       dit(r0.lignes.every((l) => l.coche !== '1') && r0.plein && r0.plein.ok === '0' && r0.plein.refus === 'aucune' && Number(r0.plein.n) === 0, `G ${ou} : AUCUNE case cochée à l'arrivée (son choix), « Republier » refuse « aucune »`, { plein: r0.plein, coches: r0.lignes.filter((l) => l.coche === '1').map((l) => l.id) });
-      // (23 déc., idée 2) Les meilleures heures sous chaque compte : 111 dimanche 18–21 h sur 36 ventes, 444 « pas assez » (12/30), 333 aucune.
-      const mh = await pg.evaluate(() => [...document.querySelectorAll('[data-mhc]')].map((e) => ({ c: e.getAttribute('data-mhc-compte'), etat: e.getAttribute('data-mhc'), n: e.getAttribute('data-mhc-n'), jour: e.getAttribute('data-mhc-jour'), debut: e.getAttribute('data-mhc-debut'), couv: (e.querySelector('[data-mhc-couverture]') || {}).textContent || '' })));
-      const mh111 = mh.find((x) => x.c === '111'), mh444 = mh.find((x) => x.c === '444');
-      dit(mh111 && mh111.etat === 'ok' && mh111.jour === '6' && mh111.debut === '18' && mh111.n === '36' && /36/.test(mh111.couv), `H ${ou} : 111 « ventes surtout le dimanche, 18 h–21 h », sur 36 ventes`, mh111);
-      dit(mh444 && mh444.etat === 'peu' && mh444.n === '12' && /12/.test(mh444.couv) && /30/.test(mh444.couv), `H ${ou} : 444 « pas assez de ventes pour conclure » (12 sur 30 dites)`, mh444);
+      // (24 déc.) Plus de « meilleures heures » sous les comptes (décision de Julien du 23 déc.).
+      dit(!(await pg.$('[data-mhc]')), `H ${ou} : aucune « meilleure heure » sous les comptes`);
       for (const l of c1) { const cs = pg.locator(`[data-prio-annonce="${l.id}"] .n-rangee-case`).first(); await cs.evaluate((e) => e.scrollIntoView({ block: 'center' })); await cs.click(); }
       await pg.waitForTimeout(250);
       const r1 = await pg.evaluate(MESURE);

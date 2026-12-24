@@ -89,11 +89,5 @@
 .vrm-idees-dit { margin: 0 0 10px; font-size: 13px; line-height: 1.4; color: var(--id-encre-2); }
 .vrm-idees-dit.is-geste { color: var(--id-ambre); }
 
-/* ── 158 · La meilleure heure ──────────────────────────────────────────── */
-.vrm-mh { margin: 6px 0 10px; font-size: 13.5px; line-height: 1.4; }
-.vrm-mh-phrase { margin: 0; }
-.vrm-mh-phrase b { font-weight: 600; }
-.vrm-mh-couv { display: block; font-size: 12px; color: var(--id-encre-2); }
-
 .vrm-idees-outils { display: contents; }
 .vrm-idees-champ input:focus-visible, .vrm-idees-champ textarea:focus-visible { outline: 2px solid var(--id-diode); outline-offset: 1px; }

@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., sans-meilleure-heure) Décision de Julien du 23 déc. : plus de « meilleure heure » ni de « délai de vente par site ».
+  { id: 'sans-meilleure-heure', date: '2026-12-24', titre: 'Plus de « meilleure heure » à republier', phrase: 'L’heure de republication, c’est toi qui la choisis.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
@@ -140,9 +142,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'pause-tout', date: '2026-12-23', titre: 'Tout mettre en pause, en un toucher', phrase: 'Rien n’est écrit, sur aucun compte ; VRM continue de lire.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-pt-app]' },
   { id: 'annuler-geste', date: '2026-12-23', titre: 'Annuler une baisse ou un masquage', phrase: 'Pendant 10 minutes, depuis le panneau de l’extension.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'programmer-30-jours', date: '2026-12-23', titre: 'Republications programmées jusqu’à 30 jours', phrase: 'Plusieurs créneaux par compte, à décaler ou annuler.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['vinted'] },
-  // (23 déc., ext-conseils, ext. 5.777) « Les 8 », idées 2, 7 et 8 : les meilleures heures PAR COMPTE (heure de Paris), venir de
-  // Vintex ou Bleam (identifiant seul, aperçu avant d'écrire), l'aide de l'extension hors ligne (app et panneau).
-  { id: 'heures-par-compte', date: '2026-12-23', titre: 'Tes meilleures heures, compte par compte', phrase: 'Calculées sur tes ventes, à l’heure de Paris.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-mhc]' },
+  // (23 déc., ext-conseils, ext. 5.777) « Les 8 », idées 7 et 8 : venir de Vintex ou Bleam (identifiant seul, aperçu avant
+  // d'écrire), l'aide de l'extension hors ligne (app et panneau). (24 déc.) L'idée 2, les meilleures heures, est retirée.
   { id: 'venir-autre-outil', date: '2026-12-23', titre: 'Venir d’un autre outil en 2 minutes', phrase: 'Messages types, prix mini et rythme repris.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-reglage-venir-de]' },
   { id: 'aide-extension', date: '2026-12-23', titre: 'L’aide de l’extension, même hors ligne', phrase: 'Arrêts, captcha, plafonds : réponse sous 24 h.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-reglage-aide-extension]' },
   // (23 déc., ext-pratique, ext. 5.775) Julien : « tout doit être fait parfait » — la fenêtre de l'icône dit « Prête ✓ » ou le geste,
@@ -196,8 +197,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'publie-deux-fois', date: '2026-12-22', titre: 'Article en ligne deux fois : dit', phrase: 'Même photo ou même marque VRM, jamais le titre.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'lot-favoris-robot', date: '2026-12-22', titre: 'Le robot propose un lot', phrase: 'Jamais sous la somme de tes prix minimum.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (22 déc., ia-trois-idees) Julien a validé trois conseils (règles + IA de Chrome, jamais l'IA en ligne) : acheteurs louches,
-  // meilleur moment pour republier, meilleure photo en premier.
-  { id: 'ia-trois-conseils', date: '2026-12-22', titre: 'Acheteur louche, meilleur moment, meilleure photo', phrase: 'Trois conseils calculés sur ton appareil, tu décides.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia3-drapeau]' },
+  // meilleur moment pour republier (retiré le 24 déc., décision du 23 déc.), meilleure photo en premier.
+  { id: 'ia-trois-conseils', date: '2026-12-22', titre: 'Acheteur louche, meilleure photo', phrase: 'Deux conseils calculés sur ton appareil, tu décides.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ia3-drapeau]' },
   // (22 déc., lot achats-ia) Julien : « relier les achats, un peu d'IA, que ça me coûte le moins possible » — la date de retrait,
   // les défauts, le prix classent ; à égalité, la photo départage (sur l'appareil, puis l'IA de Chrome si elle est prête). 0 €.
   { id: 'relier-photo-departage', date: '2026-12-22', titre: 'Relier : la photo départage les achats', phrase: 'Date de retrait, défauts, photos proches ; ton toucher relie.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
@@ -707,8 +708,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'rendu-sites', date: '2026-12-15', titre: 'Les sites, dessinés pareil partout', phrase: 'Un logo net, l’état en un mot, l’annonce comme sur le site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., annonces-vc-parfait) docs/passation/2026-12-15-annonces-vc-parfait.md : nombres = rangées, « à confirmer » hors En ligne, rangées lisibles.
   { id: 'annonces-vc-parfait', date: '2026-12-15', titre: 'Annonces : chaque nombre égale sa liste', phrase: 'Les sites comptent ce que le tableau montre ; rangées plus lisibles.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  // (15 déc., vitesse-par-site) docs/passation/2026-12-15-vitesse-par-site.md : le délai de vente d'un modèle, site par site (fiche, Publier ailleurs, Argent).
-  { id: 'vitesse-par-site', date: '2026-12-15', titre: 'Le délai de vente, site par site', phrase: 'Combien de jours ce modèle met à partir, sur chaque site.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stats-carte="vitesse-sites"]' },
   // (15 déc., premier-jour) docs/passation/2026-12-15-premier-jour.md : « Premiers pas », chaque case cochée sur une donnée reçue.
   { id: 'premier-jour', date: '2026-12-15', titre: 'Premiers pas : tout capter, pas à pas', phrase: 'Chaque case se coche seule quand VRM reçoit la donnée.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-premiers-pas]' },
   // (15 déc., repub-sites) docs/passation/2026-12-15-repub-sites.md : Leboncoin toutes catégories (critères lus chez Leboncoin), eBay sans frais par défaut (ext. 5.665.0).

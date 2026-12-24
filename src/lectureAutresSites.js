@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // LES LECTURES DE LEBONCOIN ET VESTIAIRE POUR LES DÉLAIS (déplacé TEL QUEL de src/ecrans/Stats.jsx le 15 déc.,
-// lot vitesse-par-site) : Statistiques (temps pour vendre, taux de vente) et la vitesse de vente par site
-// (src/VitesseSites.jsx : fiche, « Publier ailleurs », Argent) lisent les MÊMES dates — une lecture, une règle.
+// lot vitesse-par-site) : Statistiques (temps pour vendre, taux de vente) et le relevé d'Argent lisent les MÊMES dates.
+// (24 déc.) La vitesse de vente par site est retirée (décision de Julien du 23 déc.).
 // ═══════════════════════════════════════════════════════════════════════════
 import { datesMiseAutres, enLigneAutres } from './delaisSites.js';
 import { vcVenteAnnulee, etatAnnonceVcBrut } from '../api/_lib/vestiaire-regle.js';

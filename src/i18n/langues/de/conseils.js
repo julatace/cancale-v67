@@ -1,13 +1,5 @@
 // de · (23. Dez., ext-conseils) beste Zeiten pro Konto, „Von einem anderen Tool kommen“, die Hilfe der Erweiterung.
 export default {
-  "mhc.phrase": "Verkäufe vor allem am {jour}, {debut}–{fin} Uhr",
-  "mhc.couv": {"one": "aus {n} Verkauf dieses Kontos mit Uhrzeit", "other": "aus {n} Verkäufen dieses Kontos mit Uhrzeit"},
-  "mhc.couvPeu": {"one": "{n} Verkauf mit Uhrzeit; {seuil} nötig", "other": "{n} Verkäufe mit Uhrzeit; {seuil} nötig"},
-  "mhc.peu": "Zu wenige Verkäufe für eine Aussage",
-  "mhc.plat": "Kein Zeitpunkt sticht heraus",
-  "mhc.passu": "Beste Zeiten: — (Verkäufe nicht gelesen)",
-  "mhc.aucune": "Beste Zeiten: kein Verkauf auf diesem Konto gelesen",
-  "mhc.pourquoi": "Berechnet aus deinen belegten Verkäufen dieses Kontos der letzten 12 Monate, in Pariser Zeit, am Verkaufstag (nie am Tag, an dem das Geld ankommt). Mindestens 30 Verkäufe mit Uhrzeit sind nötig. Es ist ein Vorschlag: in der Werkstatt des Panels schlägt „Planen für…“ diesen Zeitpunkt vor, du entscheidest.",
 
   "vdi.lib": "Von einem anderen Tool kommen",
   "vdi.desc": "Vorlagen, Mindestpreise, Tempo",
