@@ -17991,6 +17991,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // Le compte : par l'achat (identité), sinon le compte que l'e-mail nomme.
       const acc = c.achat && c.achat._acc ? c.achat._acc : (accounts || []).find((a) => c.uid && String(a.vinted_user_id) === String(c.uid));
       c.nomCompte = acc ? accNameOf(acc) : c.compte || '';
+      // (24 déc., litiges-sites) ce qu'il a payé, lu sur SA commande (la règle `montantCommandeLu`) : « À récupérer » sur la carte, sinon « — ».
+      try { const m = c.achat ? montantCommandeLu(c.achat) : null; c.montantPaye = m != null && Number.isFinite(Number(m)) ? Number(m) : null; } catch (_) { c.montantPaye = null; }
     }
     return res;
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -29310,7 +29312,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* Sur « Tous » (la liste des achats montrée), un achat « à renvoyer » SANS bordereau a déjà sa carte et son lien
             dans la liste : il n'est pas redit ici (§7, un geste une fois) — ses bordereaux et avis, eux, le sont. */}
         {!modeRetraits && <RetoursAchatBloc r={retoursAchatVus} sansAchatsSeuls={aFilter==='all' && !modeListeAchats} sansAnciens={vitrineAchats}
-          onImprimer={imprimerRetourAchat} onPreparer={preparerRetourPdf} onDepose={basculerRetourDepose} Photo={PhotoVinted}/>}
+          onImprimer={imprimerRetourAchat} onPreparer={preparerRetourPdf} onDepose={basculerRetourDepose} Photo={PhotoVinted}
+          onVoirRetours={vitrineAchats ? () => { try { window.dispatchEvent(new CustomEvent('vrm:achats-case', { detail: 'retours' })); } catch (_) { /* rien */ } } : null}/>}
         {/* (15 nov., refonte-journee) Les retours sans nouvelles (date limite passée de plus de 7 jours, aucun fait) : « À vérifier ». */}
         {!modeRetraits && <RetoursAVerifier perimes={retoursClasses.perimes} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>}
         {/* (1er déc., achats-suivi-complet) Le retour d'un colis pas retiré, puis l'argent qui revient : chaque étape sur sa preuve. */}

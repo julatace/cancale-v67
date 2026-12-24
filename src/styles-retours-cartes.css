@@ -168,3 +168,14 @@
 :root body .vrm-rt .vrm-rt-verif-sous .vrm-rt-geste.is-lien .n-bouton { margin-block: -12px !important; font-size: 12px !important; text-underline-offset: 3px !important; }
 :root body .vrm-rt .vrm-rt-geste.is-lien .n-bouton[aria-pressed="true"] { text-decoration-color: currentColor !important; }
 :root body .vrm-rt-et > span + span { margin-top: -4px; }
+
+/* (24 déc., litiges-sites — Julien, production : « pour les achats c'est atroce ») LE PROCHAIN GESTE sous l'état (≤ 8 mots, l'encre),
+   les trois faits d'un acheteur (à récupérer · où déposer · suivi, « — » quand ce n'est pas lu), l'en-tête qui mène à la case Retours. */
+:root body .vrm-rt-court > .vrm-rt-prochain { flex-basis: 100%; font: 600 14px/20px var(--n-police, system-ui, sans-serif); color: var(--n-encre, #1D1D1F); }
+:root body .vrm-rt-faits { margin: 12px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+:root body .vrm-rt-faits > div { min-width: 0; padding: 8px 10px; border-radius: 10px; background: var(--n-carte-2, #F2F3F5); }
+:root body .vrm-rt-faits dt { margin: 0; font: 500 11px/14px var(--n-police, system-ui, sans-serif); color: var(--n-encre-2, #50535B); }
+:root body .vrm-rt-faits dd { margin: 2px 0 0; font: 600 13px/18px var(--n-police, system-ui, sans-serif); color: var(--n-encre, #1D1D1F); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+:root body .vrm-rt-faits dd .vrm-rt-suivi { margin: 0; }
+:root body .vrm-rt-h2-ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+:root body .vrm-rt-voir-retours { min-height: 44px; font: 600 14px/20px var(--n-police, system-ui, sans-serif); color: var(--n-encre, #1D1D1F); background: none; border: 0; padding: 0 2px; cursor: pointer; }

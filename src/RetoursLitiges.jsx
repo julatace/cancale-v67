@@ -264,7 +264,9 @@ export function CarteRenvoyer({ c, onImprimer, onPreparer = null, onDepose = nul
   const P = Photo || (() => null);
   const ph = c.photo || '';
   const tuile = <span className="vrm-rt-tuile" aria-hidden="true">{ICONE_RETOUR}</span>;
-  const meta = [c.nomCompte ? tr('renv.compte', { c: c.nomCompte }) : '', c.source === 'avis' ? tr('renv.dApresEmail') : ''].filter(Boolean).join(' · ');
+  // (24 déc., litiges-sites — Julien, production : « pour les achats c'est atroce ») Plus de jargon sur la carte (« nom lu dans l'e-mail
+  // Vinted ») : le compte seul ; d'où il vient passe sous « Pourquoi ? ».
+  const meta = c.nomCompte ? tr('renv.compte', { c: c.nomCompte }) : '';
   const aDeposer = c.etape === 'a-deposer' || c.etape === 'depose';
   const e = etatCarte(c, now);
   const sp = sansPdfCourt(c);
@@ -272,12 +274,33 @@ export function CarteRenvoyer({ c, onImprimer, onPreparer = null, onDepose = nul
   const court = partage ? partage.court : sp && aDeposer ? sp.court : e.court;
   const pq = partage ? partage.pq : sp && aDeposer ? sp.pq : e.pq;
   const ton = TONS[e.tag] || 'gris';
+  // (24 déc., litiges-sites) LE PROCHAIN GESTE, en une phrase (≤ 8 mots) sous l'état : ce qu'il a à faire MAINTENANT, jamais « Vinted »
+  // tout court. Une seule source : la carte (étape prouvée, PDF rangé ou non, délai lu).
+  const outilNom = c.via === 'vtools' ? 'V-Tools' : c.via === 'souk' ? 'Souk' : 'Kops';
+  const prochain = e.cle === 'depassee' ? tr('rt.p.depasse')
+    : c.etape === 'a-deposer' && !c.faitsEnCours ? (c.pdf ? tr('rt.p.imprimer') : sp && sp.cle === 'outil-pas-recupere' ? tr('rt.p.outil', { o: outilNom }) : sp && sp.cle === 'contredit' ? tr('rt.p.contredit') : tr('rt.p.telecharger'))
+    : c.etape === 'depose' ? tr('rt.p.depose')
+    : c.etape === 'en-route' || c.etape === 'revient' || c.etape === 'relais-vendeur' ? tr('rt.p.route')
+    : c.etape === 'recu-vendeur' ? tr('rt.p.recu') : '';
+  // Les trois faits utiles à un acheteur : l'argent à récupérer (remboursé prouvé, sinon ce qu'il a payé, lu sur SA commande, sinon « — »),
+  // où déposer (transporteur et point LUS), le n° de suivi du colis retour.
+  const rb = c.rembourse || {};
+  const montantTxt = rb.etat === 'oui' ? (rb.montant != null ? monnaie(rb.montant) : tr('rt.f.rembourse')) : (Number.isFinite(Number(c.montantPaye)) && Number(c.montantPaye) > 0 ? monnaie(Number(c.montantPaye)) : '—');
+  const depot = [nomTransp(String(c.transporteur || (c.faits && c.faits.carrier) || '').toLowerCase()) || c.transporteur || '', c.point || ''].filter(Boolean).join(' · ');
+  const faits = (
+    <dl className="vrm-rt-faits" data-retour-faits="">
+      <div data-retour-fait-cle="montant"><dt>{tr(rb.etat === 'oui' ? 'rt.k.montantRevenu' : 'rt.k.montant')}</dt><dd data-retour-fait-montant={montantTxt === '—' ? '' : montantTxt}>{montantTxt}</dd></div>
+      <div data-retour-fait-cle="depot"><dt>{tr('rt.k.depot')}</dt><dd>{depot || '—'}</dd></div>
+      <div data-retour-fait-cle="suivi"><dt>{tr('rt.k.suivi')}</dt><dd>{c.suivi ? <LigneSuiviRetour c={c}/> : '—'}</dd></div>
+    </dl>);
   const suivre = lienSuiviRetour(c);
   const fini = c.etape === 'rembourse' && !compact;
   const depasse = e.cle === 'depassee';
   // Les gestes, dans l'ordre du « maintenant » : le premier est LE bouton de la carte, les autres des liens.
   const G = {
-    v: c.vinted ? (f) => <LienBouton key="v" href={c.vinted} icone={IC.externe} forme={f} attrs={{ 'data-retour-vinted': c.tx || c.conv || '' }}>{tr('rt.a.vinted')}</LienBouton> : null,
+    // (24 déc.) « Vinted » seul ne disait pas quoi faire : sans bordereau reçu, c'est « Télécharger sur Vinted » (le bordereau est dans la
+    // commande) ; sinon « Voir sur Vinted », un lien discret.
+    v: c.vinted ? (f) => <LienBouton key="v" href={c.vinted} icone={IC.externe} forme={f} attrs={{ 'data-retour-vinted': c.tx || c.conv || '' }}>{tr(aDeposer && !c.pdf && !(c.sansPdf && c.sansPdf.raison === 'outil-pas-recupere') && !(c.sansPdf && c.sansPdf.raison === 'contredit') ? 'rt.a.telecharger' : 'rt.a.voirVinted')}</LienBouton> : null,
     o: !c.pdf && c.sansPdf && c.sansPdf.raison === 'outil-pas-recupere' && c.sansPdf.lien ? (f) => <LienBouton key="o" href={c.sansPdf.lien} icone={IC.externe} forme={f} attrs={{ 'data-retour-outil-lien': c.tx || '' }}>{tr('retourAF.ouvrirDans', { o: c.via === 'vtools' ? 'V-Tools' : 'Kops' })}</LienBouton> : null,
     i: c.pdf && aDeposer ? (f) => <Imprimer key="i" c={c} onImprimer={onImprimer} onPreparer={onPreparer} forme={f} onEtat={setEtatImpr}/> : null,
     // « Déposé » : SON geste tant qu'aucun fait du transporteur n'est lu ; un fait lu le remplace.
@@ -290,7 +313,9 @@ export function CarteRenvoyer({ c, onImprimer, onPreparer = null, onDepose = nul
     s: suivre && c.etape !== 'a-deposer' ? (f) => <LienBouton key="s" href={suivre} icone={IC.suivre} forme={f} attrs={{ 'data-retour-suivre': suivre }}>{tr('rt.a.suivre')}</LienBouton> : null,
   };
   const ordre = aDeposer && depasse ? 'vid' : c.etape === 'a-deposer' ? 'iodv' : c.etape === 'depose' ? 'sdiv' : 'sv';
-  const gestes = [...ordre].filter((k) => G[k]).map((k, n) => G[k](n === 0 ? (principal ? 'plein' : 'contour') : 'lien'));
+  // Le bouton plein n'est QUE pour un vrai geste (imprimer, ouvrir le bordereau dans l'outil, le télécharger) ; « Voir sur Vinted » reste un lien.
+  const vraiGeste = (k) => k === 'i' || k === 'o' || k === 'd' || k === 's' || (k === 'v' && aDeposer && !c.pdf && !(c.sansPdf && (c.sansPdf.raison === 'outil-pas-recupere' || c.sansPdf.raison === 'contredit')));
+  const gestes = [...ordre].filter((k) => G[k]).map((k, n) => G[k](n === 0 && vraiGeste(k) ? (principal ? 'plein' : 'contour') : 'lien'));
   const attrsCarte = {
     'data-cible': attrCible(['retour', c.tx], ['achat', c.tx]), 'data-retour-achat': c.tx || '', 'data-retour-cle': c.cle, 'data-retour-source': c.source || 'bordereau',
     'data-retour-num': c.num || '', 'data-retour-limite': c.limiteIso || '', 'data-retour-presse': c.presse ? '1' : '0', 'data-retour-etape': c.etape || '', 'data-retour-etat-carte': e.cle,
@@ -310,12 +335,13 @@ export function CarteRenvoyer({ c, onImprimer, onPreparer = null, onDepose = nul
       {avecDroite ? droite : null}
     </span>
   );
-  const phrase = (avecDroite) => (court || (avecDroite && droite)) ? (
+  const pqCompte = c.source === 'avis' && c.nomCompte ? tr('rt.pq.compteEmail') : '';
+  const phrase = (avecDroite) => (court || prochain || (avecDroite && droite)) ? (
     <div className="vrm-rt-court" {...(c.faits && !partage && !(sp && aDeposer) ? { 'data-retour-source-fait': c.faits.source } : {})}
       {...(partage ? { 'data-retour-suivi-partage': '' } : sp && aDeposer ? { 'data-retour-sans-pdf': sp.cle } : (c.faitsPasSu && c.etape === 'depose') ? { 'data-retour-suivi-pas-su': '' } : {})}>
       {avecDroite ? droite : null}
-      {court ? <span>{court}</span> : null}
-      {court ? <PourquoiRetour>{pq}</PourquoiRetour> : null}
+      {prochain && avecDroite ? <span className="vrm-rt-prochain" data-retour-prochain="">{prochain}</span> : court ? <span>{court}</span> : null}
+      {court || pq || pqCompte ? <PourquoiRetour>{[prochain && avecDroite ? court : '', pq, pqCompte].filter(Boolean).join(' ')}</PourquoiRetour> : null}
     </div>) : null;
   const notes = (<>
     {etatImpr === 'bouton' ? <span className="vrm-rt-note" role="status" data-retour-pdf-pret={c.tx}>{tr('renv.pdf.pret')}</span> : null}
@@ -357,8 +383,9 @@ export function CarteRenvoyer({ c, onImprimer, onPreparer = null, onDepose = nul
         {ligneEtat(false)}
         {phrase(true)}
       </div>
-      {!compact ? <EtapesRetour c={c} courte/> : null}
-      {!compact ? <LigneSuiviRetour c={c}/> : null}
+      {!compact ? faits : null}
+      {/* (24 déc.) la frise NOMMÉE (Bordereau · Déposé · En route · Reçu · Remboursé) : plus cinq ronds muets */}
+      {!compact ? <EtapesRetour c={c}/> : null}
       {actions}
       {notes}
     </article>
@@ -371,7 +398,9 @@ const indexPrincipal = (cartes) => (cartes || []).findIndex((c) => c && c.etape 
 // `sansAchatsSeuls` : sur « Tous », l'achat « à renvoyer » SANS bordereau a déjà sa carte et son lien dans la liste.
 // (8 déc., Achats v3 — Julien : « vas-y applique ça ») `sansAnciens` : les retours terminés ne sont plus ici (le lien
 // « N remboursés ou plus anciens › » est posé par la vitrine, `RetoursAnciensLien`) ; sans retour en cours, rien (jamais « À renvoyer 0 »).
-export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDepose = null, Photo = null, now, sansAchatsSeuls = false, sansAnciens = false }) {
+// (24 déc., litiges-sites) `onVoirRetours` : « Retours et litiges › » dans l'en-tête — la case Retours d'Achats (le reste des retours et
+// des litiges, avec le côté litiges du site) : « À renvoyer » et « Retours » se tiennent par la main.
+export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDepose = null, Photo = null, now, sansAchatsSeuls = false, sansAnciens = false, onVoirRetours = null }) {
   const r0 = sansAchatsSeuls && rBrut && rBrut.etat === 'lu' ? { ...rBrut, cartes: rBrut.cartes.filter((c) => c.source !== 'achat') } : rBrut;
   const r = sansAnciens && r0 && r0.etat === 'lu' ? { ...r0, anciennes: [] } : r0;
   if (!r || r.etat === 'encours') return null;
@@ -380,7 +409,7 @@ export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDe
   const ip = indexPrincipal(r.cartes);
   return (
     <section className="vrm-rt" data-retours-achat={r.cartes.length} data-a-renvoyer-n={r.aRenvoyer.length} aria-label={tr('renv.titre')}>
-      <h2 className="vrm-rt-h2">{tr('renv.titre')} <span>{r.cartes.length}</span></h2>
+      <div className="vrm-rt-h2-ligne"><h2 className="vrm-rt-h2">{tr('renv.titre')} <span>{r.cartes.length}</span></h2>{onVoirRetours ? <button type="button" className="sb-lien vrm-rt-voir-retours" data-retour-voir-retours="" onClick={onVoirRetours}>{tr('rt.voirRetours')} ›</button> : null}</div>
       <div className="vrm-rt-grille">{r.cartes.map((c, i) => <CarteRenvoyer key={c.cle} c={c} onImprimer={onImprimer} onPreparer={onPreparer} onDepose={onDepose} Photo={Photo} now={now} principal={i === ip}/>)}</div>
       {r.anciennes.length ? (
         <details className="vrm-rt-anciens" data-retours-anciens={r.anciennes.length}>

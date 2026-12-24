@@ -466,6 +466,11 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // ⚠️ (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») À l'ordinateur, TOUJOURS le tableau (aucun choix).
   const enTableau = ordi;
   const choisir = (v) => { setChoixVisite(v); setVoir(PAR_PAGE); };
+  // (24 déc., litiges-sites) « Retours et litiges › » du bloc « À renvoyer » (src/RetoursLitiges.jsx) ouvre la case Retours, et la montre.
+  React.useEffect(() => {
+    const f = (e) => { if (e && e.detail === 'retours') { choisir('retours'); try { requestAnimationFrame(() => { const el = document.querySelector('[data-av3]'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); } catch (_) { /* rien */ } } };
+    window.addEventListener('vrm:achats-case', f); return () => window.removeEventListener('vrm:achats-case', f);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // Retoucher l'onglet Achats (SON geste) ramène à l'onglet d'ouverture, comme les autres onglets reviennent en haut.
   React.useEffect(() => {
     const f = (e) => { if (e && e.detail === 'achats') choisir(null); };
