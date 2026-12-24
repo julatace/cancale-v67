@@ -313,14 +313,14 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
         pied={<>{dit ? <p className="ea-dit" role="status" key={dit.id} data-ea-dit="">{dit.message}</p> : null}
           <Bouton variante="plein" large icone={<Glyphe nom="plus" taille={20}/>} onClick={() => setCreer(true)} attrs={{ 'data-ea-nouveau': '' }}>{tr('ea.nouveau')}</Bouton></>}>
         {horsService.length ? <>
-          <Groupe titre={tr(props.length ? 'ea.ailleurs.groupe' : 'ea.bloque.titre')} attrs={{ 'data-ea-bloques': String(horsService.length) }}>
+          <Groupe titre={tr(props.length ? 'ea.autreCompte.groupe' : 'ea.bloque.titre')} attrs={{ 'data-ea-bloques': String(horsService.length) }}>
             {horsService.map((uid) => { const p = propDe[uid];
               if (!p) return <Rangee key={uid} icone={<Glyphe nom="lock" taille={22}/>} titre={tr('ea.bloque.reprendreCourt', { nom: nomDe(uid) })} sousTitre={tr('ea.bloque.sousCourt')} ton="ambre" fin="chevron"
                 onClick={() => ouvrirReprise(uid)} attrs={{ 'data-ea-reprendre': uid }}/>;
               const n = nAilleurs[uid]; const lib = libelleRepublier({ n: typeof n === 'number' ? n : null, cibles: p.cibles });
-              return <Rangee key={uid} icone={<Glyphe nom="restore" taille={22}/>} titre={tr(lib.cle, lib.params)} sousTitre={tr('ea.ailleurs.sous.' + p.sorte, { nom: nomDe(uid) })} ton="ambre" fin="chevron"
-                onClick={() => ouvrirReprise(uid)} attrs={{ 'data-ea-reprendre': uid, 'data-ea-republier-ailleurs': uid, 'data-ea-ailleurs-cible': p.cible || '*', 'data-ea-ailleurs-n': typeof n === 'number' ? String(n) : '' }}/>; })}
-          <Pourquoi>{tr(props.length ? 'ea.ailleurs.pied' : 'ea.bloque.pied')}</Pourquoi></Groupe>
+              return <Rangee key={uid} icone={<Glyphe nom="restore" taille={22}/>} titre={tr(lib.cle, lib.params)} sousTitre={tr('ea.autreCompte.sous.' + p.sorte, { nom: nomDe(uid) })} ton="ambre" fin="chevron"
+                onClick={() => ouvrirReprise(uid)} attrs={{ 'data-ea-reprendre': uid, 'data-ea-republier-ailleurs': uid, 'data-ea-autre-cible': p.cible || '*', 'data-ea-autre-n': typeof n === 'number' ? String(n) : '' }}/>; })}
+          <Pourquoi>{tr(props.length ? 'ea.autreCompte.pied' : 'ea.bloque.pied')}</Pourquoi></Groupe>
         </> : null}
         {ouvert && actifs.length ? <EnDouble M={M} uids={actifs} etats={cb.etats} nomDe={nomDe}/> : null}
         {conf.length ? <Groupe titre={tr('ea.g.aConfirmer')} attrs={{ 'data-ea-g': 'a-confirmer' }}>

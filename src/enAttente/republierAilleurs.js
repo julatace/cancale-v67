@@ -67,7 +67,7 @@ export function propositionsRepublier({ etats, comptes, caches = [], roles = {} 
 export function libelleRepublier({ n = null, cibles = [] } = {}) {
   const k = Number.isFinite(n) && n >= 0 ? n : null;
   const un = cibles.length === 1;
-  const base = un ? 'ea.ailleurs.sur' : 'ea.ailleurs.autre';
+  const base = un ? 'ea.autreCompte.sur' : 'ea.autreCompte.autre';
   if (k == null) return { cle: base + 'SansN', params: un ? { cible: cibles[0].nom } : {} };
   return { cle: base + (k === 1 ? '1' : ''), params: un ? { n: k, cible: cibles[0].nom } : { n: k } };
 }

@@ -60,9 +60,9 @@ async function principal() {
     dit(P({ 111: banni }, null).length === 0 && P(null).length === 0 && P(undefined, undefined).length === 0, 'R4 pas su (comptes ou états non lus) ⇒ aucun geste');
     const L = RA.libelleRepublier;
     const un = [{ uid: '222', nom: 'boutique_b' }], dx = [...un, { uid: '333', nom: 'c' }];
-    dit(L({ n: 7, cibles: un }).cle === 'ea.ailleurs.sur' && L({ n: 7, cibles: un }).params.n === 7 && L({ n: 7, cibles: un }).params.cible === 'boutique_b', 'R5 « Republier mes 7 annonces sur boutique_b »');
-    dit(L({ n: null, cibles: un }).cle === 'ea.ailleurs.surSansN' && L({ n: NaN, cibles: un }).cle === 'ea.ailleurs.surSansN', 'R5 nombre pas lu ⇒ la phrase sans nombre (jamais deviné)');
-    dit(L({ n: 1, cibles: un }).cle === 'ea.ailleurs.sur1' && L({ n: 3, cibles: dx }).cle === 'ea.ailleurs.autre' && L({ n: null, cibles: dx }).cle === 'ea.ailleurs.autreSansN', 'R5 « mon annonce » pour 1 ; « sur un autre compte » pour plusieurs');
+    dit(L({ n: 7, cibles: un }).cle === 'ea.autreCompte.sur' && L({ n: 7, cibles: un }).params.n === 7 && L({ n: 7, cibles: un }).params.cible === 'boutique_b', 'R5 « Republier mes 7 annonces sur boutique_b »');
+    dit(L({ n: null, cibles: un }).cle === 'ea.autreCompte.surSansN' && L({ n: NaN, cibles: un }).cle === 'ea.autreCompte.surSansN', 'R5 nombre pas lu ⇒ la phrase sans nombre (jamais deviné)');
+    dit(L({ n: 1, cibles: un }).cle === 'ea.autreCompte.sur1' && L({ n: 3, cibles: dx }).cle === 'ea.autreCompte.autre' && L({ n: null, cibles: dx }).cle === 'ea.autreCompte.autreSansN', 'R5 « mon annonce » pour 1 ; « sur un autre compte » pour plusieurs');
     RA.demanderRepublierAilleurs('111', '222');
     const d1 = RA.prendreRepublierAilleurs(), d2 = RA.prendreRepublierAilleurs();
     RA.demanderRepublierAilleurs('111', '222'); const d3 = RA.prendreRepublierAilleurs(Date.now() + 31000);
@@ -99,7 +99,7 @@ async function principal() {
   dit(/import \{ restrictionsEnCours \} from '\.\.\/compteRestreint\.js'/.test(raj), 'S7 hors service = la même lecture que tout le reste (restrictionsEnCours)');
 
   console.log('T · les textes');
-  const cles = ['ea.ailleurs.groupe', 'ea.ailleurs.sur', 'ea.ailleurs.sur1', 'ea.ailleurs.surSansN', 'ea.ailleurs.autre', 'ea.ailleurs.autre1', 'ea.ailleurs.autreSansN', 'ea.ailleurs.sous.banni', 'ea.ailleurs.sous.restreint', 'ea.ailleurs.sous.suspendu', 'ea.ailleurs.pied'];
+  const cles = ['ea.autreCompte.groupe', 'ea.autreCompte.sur', 'ea.autreCompte.sur1', 'ea.autreCompte.surSansN', 'ea.autreCompte.autre', 'ea.autreCompte.autre1', 'ea.autreCompte.autreSansN', 'ea.autreCompte.sous.banni', 'ea.autreCompte.sous.restreint', 'ea.autreCompte.sous.suspendu', 'ea.autreCompte.pied'];
   const clesCb = ['compteBloque.republierSur', 'compteBloque.republierSur1', 'compteBloque.republierSurSansN', 'compteBloque.republierAutre', 'compteBloque.republierAutre1', 'compteBloque.republierAutreSansN'];
   for (const l of ['fr', 'en', 'es', 'it', 'de']) {
     const a = lire(`src/i18n/langues/${l}/enAttente.js`), b = lire(`src/i18n/langues/${l}/compteBloque.js`);
@@ -107,7 +107,7 @@ async function principal() {
     dit(!manque.length, `T1 ${l} : toutes les clés du geste`, manque);
   }
   const fr = lire('src/i18n/langues/fr/enAttente.js') + lire('src/i18n/langues/fr/compteBloque.js');
-  const lignesFr = fr.split('\n').filter((x) => /"(ea\.ailleurs|compteBloque\.republier)/.test(x));
+  const lignesFr = fr.split('\n').filter((x) => /"(ea\.autreCompte|compteBloque\.republier)/.test(x));
   dit(lignesFr.length >= 17 && !lignesFr.some((x) => /\bpaires?\b/i.test(x)), 'T2 « article », jamais « paire »');
 }
 
