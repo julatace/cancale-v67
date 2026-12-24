@@ -118,6 +118,15 @@ const pour = (d, o) => d.envoyes.filter((m) => m.a.startsWith(o.slice(0, 4)));
     dit(LC.lireJetonLettre(j, 'k') === A && LC.lireJetonLettre(j.slice(0, -1) + (j.endsWith('A') ? 'B' : 'A'), 'k') === null && LC.lireJetonLettre(j, 'autre') === null, 'A6 jeton signé ; falsifié ou autre clé ⇒ refusé');
     const t = LC.toutCoupe(T0);
     dit(t.lettre === false && Object.keys(t.attente).length === 0, 'A6 « un clic » coupe la lettre et les attentes');
+    // (24 déc., revue sécurité) Le passage du matin ne lit JAMAIS `data` entier de lignes que le client écrit lui-même (RLS) :
+    // des scalaires projetés seulement (une ligne gonflée ne pèse plus sur l'égress ni la mémoire du cron).
+    const urls = [];
+    const faux = async (u) => { urls.push(String(u)); return { ok: true, json: async () => [{ owner: A, lettre: 'true', lb: '2026-12-20T10:00:00.000Z', vc: null }] }; };
+    const lu = await LC.listerLignesLettre({ fetcher: faux, service: 'k' });
+    const sel = urls[0] ? new URL(urls[0]).searchParams.get('select') || '' : '';
+    dit(!!sel && !sel.split(',').some((x) => /(^|:)data$/.test(x.trim())) && /data->>lettre/.test(sel), 'A6 le passage du matin projette des scalaires (jamais select=data)', sel);
+    const c0 = lu && lu[0] ? LC.lireChoixLettre(lu[0].data) : null;
+    dit(!!c0 && c0.lettre === true && !!c0.attente.leboncoin && !c0.attente.vestiaire && lu[0].owner === A, 'A6 la ligne projetée se relit comme avant (lettre, attentes)', JSON.stringify(lu));
   }
 
   // ── A7 ──
