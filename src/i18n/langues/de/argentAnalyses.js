@@ -114,8 +114,6 @@ export default {
   "argcd.coh.pourquoi": "Käufe gezählt wie bei „Ausgegeben“. Abgeschlossene Verkäufe, über die Transaktionsnummer mit ihrem Kauf verknüpft: {k} von {n}. Ein Zeitfenster erscheint, wenn alle Käufe des Monats so alt sind. Ein Paketkauf zählt als einer.",
   "argcd.dehors.q": "Wie lange ist mein Geld draußen?",
   "argcd.dehors.ligne": "Bei {k} Vinted-Verkäufen, von {n}",
-  "argcd.dehors.pourquoi": "Tage zwischen dem verknüpften Kauf und dem erhaltenen Geld seines Verkaufs, zwei gelesene Daten. Nur Vinted: andere Seiten liefern nicht beide Daten. Median ab {min} Verkäufen.",
-  "argcd.lents.q": "Meine Artikel über {j} T online?",
   "argcd.dehors.pourquoi": "Tage zwischen dem verknüpften Kauf und dem erhaltenen Geld seines Verkaufs (Bestellung abgeschlossen), zwei gelesene Daten. Nur Vinted: andere Seiten liefern nicht beide Daten. Median ab {min} Verkäufen.",
   "argcd.lents.q": "Länger als {j} T online?",
   "argcd.lents.ligne": "{s} später verkauft · {e} noch online",

@@ -114,8 +114,6 @@ export default {
   "argcd.coh.pourquoi": "Purchases counted as in “Spent”. Completed sales linked to their purchase by its transaction number: {k} out of {n}. A window shows once every purchase of the month is that old. A bundle purchase counts as one.",
   "argcd.dehors.q": "How long is my money out?",
   "argcd.dehors.ligne": "On {k} Vinted sales, out of {n}",
-  "argcd.dehors.pourquoi": "Days between the linked purchase and the money received for its sale, two dates read. Vinted only: other sites don't give both dates. Median from {min} sales.",
-  "argcd.lents.q": "My items online more than {j} d?",
   "argcd.dehors.pourquoi": "Days between the linked purchase and the money received for its sale (order completed), two dates read. Vinted only: other sites don't give both dates. Median from {min} sales.",
   "argcd.lents.q": "Online more than {j} d?",
   "argcd.lents.ligne": "{s} sold later · {e} still online",
