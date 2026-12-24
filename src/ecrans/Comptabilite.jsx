@@ -13081,6 +13081,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const annBase = useMemo(() => (listings.items || []).filter(garderAnnonce),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [listings.items, soldManual, emailSoldIds, showEmailSold, blockedAccts, hiddenAccts, annoncesVendues, accountUids, pauseCB]);
+  // (24 déc., compta-restes, 183) LES MIS DE CÔTÉ — déclarés ICI, avant tout `useMemo` qui les lit (« qui dorment », bilan, à republier) :
+  // présents, pas à vendre, ils ne « dorment » pas (src/quiDorment.js). Déplacé tel quel du bloc de `stockDort`.
+  const [deCoteReg, setDeCoteReg] = useState(() => load(CLE_DE_COTE, {}) || {});
+  useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === CLE_DE_COTE) setDeCoteReg(load(CLE_DE_COTE, {}) || {}); }; window.addEventListener('vrm:save', f); const off = onCloudReady(() => setDeCoteReg(load(CLE_DE_COTE, {}) || {})); return () => { window.removeEventListener('vrm:save', f); if (typeof off === 'function') off(); }; }, []);
+  const deCoteDe = (it) => { const f = it && numeros[it.id]; return f && f.numero != null ? deCoteDuNumero(deCoteReg, f.numero, cleNum) : ''; };
   // Les annonces d'un compte pas relu depuis 24 h : ni en ligne, ni disparues —
   // dites UNE fois au-dessus de la grille, repliées (`FraicheurAnnonces`).
   const annAConfirmer = useMemo(() => (listings.aConfirmer || []).filter(garderAnnonce),
@@ -13521,7 +13526,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // sur la MÊME base en ligne ; les offres par annonce ne sont pas lues (null).
       arr = modeDort==='favoris'
         ? favorisSansVente(arr.map(it=>({id:String(it.id),it,favoris:it.favourites,offres:null})), seuilFav).liste.map(x=>x.it)
-        : articlesQuiDorment(arr.map(it=>({id:String(it.id),it,age:listedAgeDays(it)})), seuilDort).liste.map(x=>x.it);
+        : articlesQuiDorment(arr.map(it=>({id:String(it.id),it,age:listedAgeDays(it),deCote:!!deCoteDe(it)})), seuilDort).liste.map(x=>x.it);
     }
     // ── FILTRE PAR COMPTE (sélecteur de l'onglet) + mise en avant du connecté ──
     // Un compte choisi ⇒ seulement SES annonces. « Tous » ⇒ celles du compte
@@ -13542,7 +13547,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     return arr;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [annBase, annAConfirmer, listings.lues, annSearch, annSort, numeros, compteSel, compteConnecte, selEff, seuilDort, modeDort, seuilFav, annPhrase, epinglesVal]);
+  }, [annBase, annAConfirmer, listings.lues, annSearch, annSort, numeros, compteSel, compteConnecte, selEff, seuilDort, modeDort, seuilFav, annPhrase, epinglesVal, deCoteReg]);
   // (14 nov., chantier 94) L'ensemble des annonces épinglées présentes (marque sur la vignette, vue « Sélectionner »).
   const annEpinglees = useMemo(() => new Set(epinglesPresentes(epinglesVal, annBase, { uid: (it) => String((it._acc && it._acc.vinted_user_id) || ''), id: (it) => String(it.id), numero: (it) => (numeros[it.id] && numeros[it.id].numero) || '' }).keys()), [epinglesVal, annBase, numeros]);
   // Un seul compte à l'écran ⇒ le nommer sur chaque carte ne distingue rien (§7).
@@ -14544,7 +14549,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // src/quiDorment.js) au seuil du bilan (30 j) — ce nombre est celui que l'écran
     // publie (`vrm_paires_dorment`) et que `dormentDe` (bilan de la semaine, Ma
     // semaine) lit : une seule règle, jamais une seconde comparaison d'âge.
-    const qdBilan = articlesQuiDorment(arr.map((it) => ({ id: String(it.id), age: listedAgeDays(it) })), SLEEP_DAYS);
+    const qdBilan = articlesQuiDorment(arr.map((it) => ({ id: String(it.id), age: listedAgeDays(it), deCote: !!deCoteDe(it) })), SLEEP_DAYS);
     const dortIds = new Set(qdBilan ? qdBilan.liste.map((x) => x.id) : []);
     sleeping = qdBilan ? qdBilan.n : 0;
     for (const it of arr) {
@@ -14573,7 +14578,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     return { n:arr.length, val, valConnus, favs, views, hasFav, hasView, sansNum, sleeping, sleepingVal, datesKnown, surLbc, surEbay, pretLbc, aRecapturer, boostees, aussiLbc, prepaCompte, prepaCommun: prepaCommunDe(prepaCompte) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [annBase, numeros, listingDates, lbcAussi]);
+  }, [annBase, numeros, listingDates, lbcAussi, deCoteReg]);
   // (14 nov., idée 133) « Ce que VRM a trouvé chez toi » CONSOMME ce nombre (la base même de la grille) :
   // Annonces le publie, Ma journée le lit (src/accueilReste/trouveChezToi.js). Liste pas lue ⇒ rien publié.
   useEffect(() => { if (Array.isArray(listings.items) && !listings.error && !listings.incomplet) { try { if (publierSansNumero(localStorage, AUTH.user && AUTH.user.id, annStats.sansNum)) window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_trouve_sans_numero' } })); } catch (_) {} } }, [annStats.sansNum, listings.items, listings.error, listings.incomplet]);
@@ -14582,11 +14587,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Annonces pas lues ⇒ `null` (le bouton ne dit pas 0).
   const vueRelancer = useMemo(() => {
     if (!Array.isArray(listings.items) || listings.error) return { dort: null, favoris: null };
-    const d = articlesQuiDorment(annBase.map(it=>({id:String(it.id),age:listedAgeDays(it)})), seuilDort);
+    const d = articlesQuiDorment(annBase.map(it=>({id:String(it.id),age:listedAgeDays(it),deCote:!!deCoteDe(it)})), seuilDort);
     const f = favorisSansVente(annBase.map(it=>({id:String(it.id),favoris:it.favourites,offres:null})), seuilFav);
     return { dort: listingDatesLu === true && d ? d.n : null, favoris: f ? f.n : null, favorisPasLus: f ? f.favorisPasLus : 0 };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [annBase, listings.items, listings.error, listingDates, listingDatesLu, seuilDort, seuilFav]);
+  }, [annBase, listings.items, listings.error, listingDates, listingDatesLu, seuilDort, seuilFav, deCoteReg]);
   // (11 nov., lot quoi-republier) « QUELLES ANNONCES REPUBLIER ? » : la base EN LIGNE de la grille (`annBase`),
   // l'âge LU (`listedAgeDays`), les vues et favoris LUS ; LA règle `quoiRepublier` (src/quoiRepublier.js,
   // sur `articlesQuiDorment`). Identité : compte + identifiant Vinted (jamais le titre). Pas lues ⇒ `null` (« — »).
@@ -14594,9 +14599,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!Array.isArray(listings.items) || listings.error) return null;
     return quoiRepublier(annBase.map((it) => { const uid = String((it._acc && it._acc.vinted_user_id) || it._uid || ''); const e = numeros[it.id] || {};
       return { cle: uid + ':' + String(it.id), id: String(it.id), uid, age: listedAgeDays(it), vues: Number.isFinite(it.views) ? it.views : null, favoris: Number.isFinite(it.favourites) ? it.favourites : null,
-        titre: it.title || '', numero: e.numero ? String(e.numero) : '', photo: photoArticle(it) || '', compte: it._acc ? accNameOf(it._acc) : '' }; }), qrReglage);
+        titre: it.title || '', numero: e.numero ? String(e.numero) : '', photo: photoArticle(it) || '', compte: it._acc ? accNameOf(it._acc) : '', deCote: !!deCoteDe(it) }; }), qrReglage);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [annBase, listings.items, listings.error, listingDates, numeros, qrReglage]);
+  }, [annBase, listings.items, listings.error, listingDates, numeros, qrReglage, deCoteReg]);
   // (17 déc., onglet-vinted-carre) « À REPUBLIER » EST PUBLIÉ pour la case Republier de l'onglet Vinted (src/ecrans/EspaceSite.jsx) :
   // le nombre de LA règle `quoiRepublier`, celui de la ligne de Ma journée — seulement quand les dates sont LUES (sinon rien écrit :
   // la case dira « — »). Réécrit seulement s'il change (ou toutes les heures, pour rester frais).
@@ -14631,9 +14636,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (`vrm_stats_stock`), et seulement COMPLET (mêmes gardes que ci-dessus).
   // (24 déc., lot constats-decisions) LES ARTICLES MIS DE CÔTÉ (`vrm_de_cote` : { [N°]: { motif, at } }, posé par LUI sur la fiche,
   // src/argent/BlocDeCote.jsx) : présents, pas à vendre — hors de « dorment » et des taux de vente (src/argent/constatsDecisions.js).
-  const [deCoteReg, setDeCoteReg] = useState(() => load(CLE_DE_COTE, {}) || {});
-  useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === CLE_DE_COTE) setDeCoteReg(load(CLE_DE_COTE, {}) || {}); }; window.addEventListener('vrm:save', f); const off = onCloudReady(() => setDeCoteReg(load(CLE_DE_COTE, {}) || {})); return () => { window.removeEventListener('vrm:save', f); if (typeof off === 'function') off(); }; }, []);
-  const deCoteDe = (it) => { const f = it && numeros[it.id]; return f && f.numero != null ? deCoteDuNumero(deCoteReg, f.numero, cleNum) : ''; };
   const stockDort = useMemo(() => {
     try {
       return stockQuiDort(annBase.filter((it) => !deCoteDe(it)).map((it) => {
