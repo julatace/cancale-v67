@@ -22,6 +22,9 @@ import { enLigneSur } from '../publierAilleurs.js';
 import { CLE_PRIX_PARTOUT, reglagePrix, CLE_PARAMS_PARTOUT, reglageParams, lignePartout, planPartout, executerPartout } from '../publierPartout.js';
 import { trancher as trancherRegistre } from '../gestesHorsLigne.js';
 import { tr } from '../i18n/index.js';
+import { useModeEcran, etatEcranAccueil } from '../parcoursNouveau/ecranAccueil.js';   // (24 déc.) VRM sur l'écran d'accueil
+import { sessionIci, ecrireCompteInstaller, noterAideVue } from '../aideInstallation.js';   // (24 déc.) « montrée » une fois par compte
+import { BASE_URL as BASE_URL_PN, BASE_CLE as BASE_CLE_PN } from '../baseSupabase.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau, positionApres as positionParcoursNouveau, etatsEtapes as etatsParcoursNouveau, donneesArrivees, reglagePlateformes, ETAPES_NOUVEAU, installationIci, etatExtensionDirect, comptesCaptes } from '../parcoursNouveau/regle.js';
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, noterEtape as noterEtapeDemarrage, tempsDejaPasse as tempsDejaPasseDemarrage, mesureCoupee as mesureDemarrageCoupee } from "../mesureDemarrage.js";   // (16 nov., satisfaction-clients) les 10 premières minutes, anonymes et coupables
 import { bacASableEtape } from '../modeExemple.js';
@@ -433,7 +436,10 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   // (22 déc., premier résultat) La première lecture de Vinted a-t-elle ABOUTI ? (`donneesArrivees`, les compteurs LUS.)
   const sitesChoisis = plateformes && plateformes.sites && plateformes.sites.length ? plateformes.sites : ['vinted'];
   const resultatEtat = etatResultat(donneesArrivees(arrivee), sitesChoisis);
-  const etats = etatsParcoursNouveau({ session: !!(AUTH.user && AUTH.user.id), plateformes, arrivee, numerotation, imports, etiquetage: pret ? lireEtiquetagePN() : undefined,
+  // (24 déc., accueil-installation) VRM sur l'écran d'accueil : le geste de CET appareil, une fois (vue ⇒ jamais reproposée).
+  const modeEcran = useModeEcran();
+  const ecran = etatEcranAccueil(modeEcran, !!(pos && pos.vues.includes('ecran')));
+  const etats = etatsParcoursNouveau({ ecran, session: !!(AUTH.user && AUTH.user.id), plateformes, arrivee, numerotation, imports, etiquetage: pret ? lireEtiquetagePN() : undefined,
     offreServeur, offre: pos ? pos.offre : null, resultat: resultatEtat });
   // Ce qu'elle a ramené, lu sur SES comptes (`lirePremierResultat`, App.jsx), dès qu'elle a abouti, puis relu toutes les 5 s
   // pendant qu'il regarde la page (la lecture continue de remplir). `undefined` on lit · `null` pas su (chaque chiffre « — »).
@@ -472,6 +478,9 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
     if (e === null) { setIci(null); return; }
     if (!ETAPES_NOUVEAU.includes(e)) return;
     setIci(e); ranger('aller', e); noterMesure(e); try { window.dispatchEvent(new Event('vrm:parcours')); } catch (_) {}
+    // (24 déc.) La page « écran d'accueil » montrée : l'aide d'après le premier geste (src/AppInstallable.jsx) ne la redira pas
+    // (la ligne `vrm_installer_app` de SON compte, la même que la sienne ; tentée, jamais bloquante).
+    if (e === 'ecran') { try { const s = sessionIci(); if (s) { noterAideVue(undefined, Date.now(), s.uid); ecrireCompteInstaller({ base: BASE_URL_PN, cle: BASE_CLE_PN, session: s, reponse: 'montree' }).catch(() => {}); } } catch (_) {} }
   };
   const ecrire = (cle, v) => new Promise((res) => save(cle, v, (ok) => res(ok !== false)));
   const prenom = String(load('vrm_prenom', '') || '').trim().slice(0, 30);

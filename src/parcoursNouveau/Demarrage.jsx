@@ -16,7 +16,8 @@ import { pageExtensionsIci } from '../navigateurExtension.js';   // (23 déc.) l
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, Pastille, Progression, Tuiles, Tuile } from '../natif/index.js';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
-import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree, avantOffre, pasInstallation, sommaireVisible, premiersGestes } from './regle.js';
+import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree, avantOffre, pasInstallation, sommaireVisible, premiersGestes, ecranAPousser } from './regle.js';
+import { lancerInvite } from './ecranAccueil.js';   // (24 déc.) VRM sur l'écran d'accueil : l'invite native, dans SON toucher
 import { texteChiffre } from '../premierResultat/regle.js';   // (22 déc.) « Ton premier résultat » : « pas su » ⇒ « — »
 import { cleNomOffre } from '../abonnement/offresInclus.js';   // (21 déc.) la source des offres
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc.) le MÊME composant que Paramètres → Abonnement
@@ -172,6 +173,7 @@ function PasImage({ cle }) {
   const fen = <><rect x="6" y="8" width="148" height="84" rx="9" className="dm-pi-fond"/><rect x="6" y="8" width="148" height="16" rx="9" className="dm-pi-barre"/>
     <circle cx="16" cy="16" r="2.5" className="dm-pi-point"/><circle cx="24" cy="16" r="2.5" className="dm-pi-point"/><circle cx="32" cy="16" r="2.5" className="dm-pi-point"/></>;
   const vise = (x, y, w, h) => <rect x={x} y={y} width={w} height={h} rx="5" className="dm-pi-vise"/>;
+  const tel = <rect x="52" y="6" width="56" height="88" rx="10" className="dm-pi-fond"/>;
   const dessins = {
     telecharger: <>{fen}<path d="M80 36v26m-10-10 10 10 10-10" className="dm-pi-trait"/><rect x="62" y="68" width="36" height="6" rx="3" className="dm-pi-plein"/></>,
     dezipper: <>{fen}<rect x="36" y="38" width="30" height="36" rx="4" className="dm-pi-boite"/><path d="M51 38v36" className="dm-pi-zip"/><path d="M72 56h14m-5-5 5 5-5 5" className="dm-pi-trait"/><path d="M96 44h22l6 6v24H96z" className="dm-pi-dossier"/></>,
@@ -181,6 +183,37 @@ function PasImage({ cle }) {
     autoriser: <><rect x="52" y="6" width="56" height="88" rx="10" className="dm-pi-fond"/><rect x="58" y="36" width="44" height="30" rx="6" className="dm-pi-boite"/>{vise(64, 54, 32, 9)}</>,
     revenir: <><rect x="52" y="6" width="56" height="88" rx="10" className="dm-pi-fond"/><path d="M92 50H68m6-6-6 6 6 6" className="dm-pi-trait"/><rect x="64" y="66" width="32" height="6" rx="3" className="dm-pi-plein"/></>,
     appstore: <><rect x="52" y="6" width="56" height="88" rx="10" className="dm-pi-fond"/><rect x="66" y="24" width="28" height="28" rx="7" className="dm-pi-boite"/>{vise(64, 62, 32, 12)}</>,
+    // (24 déc., accueil-installation) VRM sur l'écran d'accueil : le geste de CET appareil, dessiné (aucune capture d'iOS,
+    // d'Android ou d'un navigateur donnée pour vraie). Le cadre vise LE bouton à toucher.
+    partager: <>{tel}<rect x="62" y="30" width="36" height="5" rx="2" className="dm-pi-ligne"/><rect x="62" y="40" width="28" height="5" rx="2" className="dm-pi-ligne"/>
+      <rect x="56" y="76" width="48" height="14" rx="5" className="dm-pi-adresse"/><path d="M80 88v-8m-3 3 3-3 3 3M76.5 84H75v5.5h10V84h-1.5" className="dm-pi-trait dm-pi-fin"/>{vise(72, 75, 16, 16)}</>,
+    partagerIpad: <><rect x="20" y="8" width="120" height="84" rx="9" className="dm-pi-fond"/><rect x="28" y="15" width="92" height="11" rx="5" className="dm-pi-adresse"/>
+      <path d="M130 24.5v-7m-2.6 2.6 2.6-2.6 2.6 2.6M126.8 21.2h-1.3v5h9v-5h-1.3" className="dm-pi-trait dm-pi-fin"/>{vise(122, 12, 16, 17)}
+      <rect x="32" y="38" width="60" height="6" rx="3" className="dm-pi-ligne"/><rect x="32" y="50" width="44" height="6" rx="3" className="dm-pi-ligne"/></>,
+    surEcran: <>{tel}<rect x="55" y="34" width="50" height="57" rx="8" className="dm-pi-feuille"/><rect x="61" y="42" width="38" height="5" rx="2" className="dm-pi-ligne"/>
+      {vise(58, 56, 44, 14)}<rect x="62" y="59.5" width="7" height="7" rx="2" className="dm-pi-boite"/><path d="M65.5 61v4M63.5 63h4" className="dm-pi-trait dm-pi-fin"/><rect x="72" y="61" width="24" height="4" rx="2" className="dm-pi-plein"/>
+      <rect x="61" y="76" width="38" height="5" rx="2" className="dm-pi-ligne"/></>,
+    ajouter: <>{tel}<rect x="58" y="14" width="14" height="5" rx="2" className="dm-pi-ligne"/><rect x="86" y="13.5" width="16" height="6" rx="3" className="dm-pi-plein"/>{vise(83, 10, 22, 13)}
+      <rect x="60" y="30" width="16" height="16" rx="4.5" className="dm-pi-icone"/><path d="M64 35l4 6.5 4-6.5" className="dm-pi-trait dm-pi-sur-icone"/><rect x="80" y="35" width="20" height="5" rx="2" className="dm-pi-ligne"/></>,
+    icone: <>{tel}{[0, 1, 2].map((c) => [0, 1, 2].map((l) => (c === 1 && l === 1 ? null : <rect key={c + '-' + l} x={60 + c * 15} y={18 + l * 17} width="10" height="10" rx="3" className="dm-pi-dossier"/>)))}
+      <rect x="73" y="33" width="14" height="14" rx="4" className="dm-pi-icone"/><path d="M76.5 37.5l3.5 5.5 3.5-5.5" className="dm-pi-trait dm-pi-sur-icone"/>{vise(70, 30, 20, 20)}</>,
+    menuAndroid: <>{tel}<rect x="58" y="13" width="32" height="7" rx="3" className="dm-pi-adresse"/><circle cx="99" cy="13.5" r="1.3" className="dm-pi-plein"/><circle cx="99" cy="16.5" r="1.3" className="dm-pi-plein"/><circle cx="99" cy="19.5" r="1.3" className="dm-pi-plein"/>
+      {vise(93, 9, 12, 15)}<rect x="62" y="32" width="36" height="5" rx="2" className="dm-pi-ligne"/><rect x="62" y="42" width="28" height="5" rx="2" className="dm-pi-ligne"/></>,
+    installerAndroid: <>{tel}<rect x="68" y="12" width="36" height="58" rx="5" className="dm-pi-feuille"/>{[0, 1, 2].map((k) => <rect key={k} x="73" y={19 + k * 9} width="24" height="4" rx="2" className="dm-pi-ligne"/>)}
+      {vise(70, 46, 32, 11)}<rect x="74" y="49.5" width="22" height="4" rx="2" className="dm-pi-plein"/><rect x="73" y="62" width="20" height="4" rx="2" className="dm-pi-ligne"/></>,
+    confirmerAndroid: <>{tel}<rect x="56" y="32" width="48" height="34" rx="6" className="dm-pi-feuille"/><rect x="61" y="38" width="10" height="10" rx="3" className="dm-pi-icone"/><rect x="74" y="41" width="24" height="4" rx="2" className="dm-pi-ligne"/>
+      <rect x="83" y="56" width="17" height="6" rx="3" className="dm-pi-plein"/>{vise(80, 53, 23, 12)}</>,
+    barre: <>{fen}<rect x="40" y="10" width="86" height="12" rx="6" className="dm-pi-adresse"/><rect x="114.5" y="12.8" width="8" height="6" rx="1.2" className="dm-pi-boite dm-pi-fin"/><path d="M118.5 14.2v3.4m-1.6-1.6 1.6 1.6 1.6-1.6" className="dm-pi-trait dm-pi-fin"/>
+      {vise(110, 9, 17, 14)}<rect x="14" y="34" width="60" height="5" rx="2" className="dm-pi-ligne"/><rect x="14" y="46" width="44" height="5" rx="2" className="dm-pi-ligne"/></>,
+    fenetre: <>{fen}<rect x="40" y="32" width="80" height="48" rx="7" className="dm-pi-feuille"/><rect x="48" y="40" width="13" height="13" rx="3.5" className="dm-pi-icone"/><path d="M51 44l3.5 5 3.5-5" className="dm-pi-trait dm-pi-sur-icone"/>
+      <rect x="66" y="43" width="40" height="5" rx="2" className="dm-pi-ligne"/><rect x="92" y="66" width="20" height="7" rx="3.5" className="dm-pi-plein"/>{vise(89, 63, 26, 13)}</>,
+    fichier: <><rect x="6" y="8" width="148" height="84" rx="9" className="dm-pi-fond"/><rect x="6" y="8" width="148" height="12" rx="6" className="dm-pi-adresse"/>
+      <rect x="14" y="12" width="8" height="4" rx="2" className="dm-pi-ligne"/>{vise(25, 9, 22, 10)}<rect x="28" y="12" width="16" height="4" rx="2" className="dm-pi-plein"/><rect x="52" y="12" width="12" height="4" rx="2" className="dm-pi-ligne"/>
+      <rect x="26" y="22" width="56" height="44" rx="5" className="dm-pi-feuille"/>{[0, 1].map((k) => <rect key={k} x="31" y={28 + k * 8} width="40" height="4" rx="2" className="dm-pi-ligne"/>)}
+      {vise(28, 46, 52, 11)}<rect x="32" y="49.5" width="38" height="4" rx="2" className="dm-pi-plein"/></>,
+    dock: <><rect x="6" y="8" width="148" height="84" rx="9" className="dm-pi-fond"/><rect x="34" y="72" width="92" height="16" rx="6" className="dm-pi-feuille"/>
+      {[0, 1, 2, 3].map((k) => <rect key={k} x={40 + k * 16} y="75" width="10" height="10" rx="3" className="dm-pi-dossier"/>)}
+      <rect x="105" y="74" width="12" height="12" rx="3.5" className="dm-pi-icone"/><path d="M108 78l3 4.5 3-4.5" className="dm-pi-trait dm-pi-sur-icone"/>{vise(102, 71, 18, 18)}</>,
     ouvrirVrm: <><rect x="52" y="6" width="56" height="88" rx="10" className="dm-pi-fond"/><rect x="58" y="12" width="44" height="9" rx="4" className="dm-pi-adresse"/><rect x="62" y="30" width="36" height="5" rx="2" className="dm-pi-ligne"/><rect x="62" y="40" width="28" height="5" rx="2" className="dm-pi-ligne"/></>,
   };
   return <svg className="dm-pi" viewBox="0 0 160 100" role="img" aria-hidden="true" data-dm-pas-image={cle}>{dessins[cle] || fen}</svg>;
@@ -194,6 +227,45 @@ function PasAPas({ pas, nav }) {
         <p className="dm-pas-texte"><span className="dm-num" aria-hidden="true">{i + 1}</span>{tr('dm.pas.' + k, { nav: nav || 'Chrome', page: pageExtensionsIci() })}</p>
       </div>)}
     </Groupe>
+  );
+}
+
+// ── (24 déc., accueil-installation) VRM SUR TON ÉCRAN D'ACCUEIL ─────────────────────────────────────────────────────
+// Julien : « comment installer sur l'écran d'accueil quand on est sur iPhone […] pareil pour ordi ». Le geste de CET appareil
+// (./ecranAccueil.js) : l'invite native en UN toucher (le plein), sinon les gestes en images, une phrase chacun. Une fois,
+// jamais comptée, « Passer » la referme. Rien ne se coche ici : une app installée ne se voit que depuis son icône.
+const PAS_ECRAN = {
+  partager: ['partager', 'surEcran', 'ajouter'],
+  menu: ['menuAndroid', 'installerAndroid', 'confirmerAndroid'],
+  barre: ['barre', 'fenetre'],
+  dock: ['fichier', 'dock'],
+};
+const pasEcran = (mode) => {
+  if (!mode || !PAS_ECRAN[mode.geste]) return [];
+  const l = PAS_ECRAN[mode.geste].slice();
+  if (mode.appareil === 'ipad') l[0] = 'partagerIpad';
+  return l;
+};
+function PageEcran({ mode, resultat = null }) {
+  if (!mode) return null;
+  const pas = pasEcran(mode);
+  const tel = mode.appareil === 'iphone' || mode.appareil === 'ipad' || mode.appareil === 'android';
+  return (
+    <>
+      {resultat === 'refuse' || resultat === 'accepte' ? <p className="dm-phrase" role="status" data-dm-ecran-resultat={resultat}>{tr('dm.ecran.' + resultat)}</p> : null}
+      {mode.geste === 'invite' ? (
+        <Groupe attrs={{ 'data-dm-ecran-invite': '' }} pied={tr(tel ? 'dm.ecran.pied.tel' : 'dm.ecran.pied.ordi')}>
+          <div className="dm-pas dm-pas-seul"><PasImage cle="icone"/><p className="dm-pas-texte">{tr('dm.ecran.invite')}</p></div>
+        </Groupe>
+      ) : (
+        <Groupe titre={tr('dm.ecran.comment')} attrs={{ 'data-dm-ecran-pas': pas.join(',') }} pied={tr(tel ? 'dm.ecran.pied.tel' : 'dm.ecran.pied.ordi')}>
+          {pas.map((k, i) => <div key={k} className="dm-pas" data-dm-pas-etape={k}>
+            <PasImage cle={k}/>
+            <p className="dm-pas-texte"><span className="dm-num" aria-hidden="true">{i + 1}</span><span>{tr('dm.ecran.p.' + k)}</span></p>
+          </div>)}
+        </Groupe>
+      )}
+    </>
   );
 }
 
@@ -326,10 +398,13 @@ function PagePret({ etats, aFaire, onAller, onImporter, telephone = false, sites
         ))}
       </Groupe>
       {/* (21 déc., premier lancement) L'étiquetage n'est plus une étape comptée : il se choisit ici, quand il veut. */}
-      {etats.etiquetage ? (
+      {/* (24 déc.) VRM sur l'écran d'accueil, pas encore montrée (à l'ordinateur sans invite, elle n'est jamais poussée) : une rangée. */}
+      {etats.etiquetage || (etats.ecran && etats.ecran.etat === 'afaire') ? (
         <Groupe titre={tr('pl.pret.plusTard')}>
-          <Rangee titre={tr('dm.court.etiquetage')} sousTitre={tr('dm.sommaire.etiquetage')} sousLignes={2} pastille={<EtatEtape x={etats.etiquetage}/>} fin="chevron"
-            onClick={() => onAller('etiquetage')} attrs={{ 'data-dm-reste': 'etiquetage', 'data-etat': etats.etiquetage.etat }}/>
+          {etats.ecran && etats.ecran.etat === 'afaire' ? <Rangee titre={tr('dm.court.ecran')} sousTitre={tr('dm.ecran.phrase')} fin="chevron"
+            onClick={() => onAller('ecran')} attrs={{ 'data-dm-reste': 'ecran', 'data-etat': 'afaire' }}/> : null}
+          {etats.etiquetage ? <Rangee titre={tr('dm.court.etiquetage')} sousTitre={tr('dm.sommaire.etiquetage')} sousLignes={2} pastille={<EtatEtape x={etats.etiquetage}/>} fin="chevron"
+            onClick={() => onAller('etiquetage')} attrs={{ 'data-dm-reste': 'etiquetage', 'data-etat': etats.etiquetage.etat }}/> : null}
         </Groupe>
       ) : null}
       {/* (10 déc.) Le premier import se fait seul : dit ici, jamais compté comme une étape. */}
@@ -369,6 +444,10 @@ export default function Demarrage({
   // Le serveur montre une offre payante vivante (payée ailleurs, ou au retour de Stripe) : elle est cochée.
   React.useEffect(() => { if (offreEtat.etat === 'fait' && offreEtat.actuelle && offreEtat.actuelle !== 'gratuit') setOffreChoix(offreEtat.actuelle); }, [offreEtat.etat, offreEtat.actuelle]);
   const [occupe, setOccupe] = React.useState(false);
+  // (24 déc.) La réponse à l'invite native (« accepte » · « refuse ») : refusée, l'invite ne revient pas ⇒ les gestes à la main.
+  const [ecranRes, setEcranRes] = React.useState(null);
+  const modeEcranBrut = etats && etats.ecran ? etats.ecran.mode : null;
+  const modeEcran = modeEcranBrut && modeEcranBrut.geste === 'invite' && ecranRes === 'refuse' ? { ...modeEcranBrut, geste: modeEcranBrut.appareil === 'android' ? 'menu' : 'barre' } : modeEcranBrut;
   // La bienvenue du robot n'est possible que si le parcours s'OUVRE sur le sommaire (repris à une étape ⇒ jamais : il a déjà commencé).
   const [accueilIci] = React.useState(() => !etape);
   const titreRef = React.useRef(null);
@@ -386,7 +465,8 @@ export default function Demarrage({
   const suivante = etape ? (etape === 'pret' ? null : suivanteMontree(etape, etats)) : null;
   const aller = (e) => { if (onAller) onAller(e); };
   // (22 déc., premier résultat) « Commencer » / « Reprendre » n'ouvrent jamais l'offre avant le premier résultat LU (`avantOffre`).
-  const premiere = avantOffre(A_FAIRE.find((e) => !fait(etats[e])) || 'pret', etats);
+  const premiere0 = avantOffre(A_FAIRE.find((e) => !fait(etats[e])) || 'pret', etats);
+  const premiere = premiere0 === 'pret' && ecranAPousser(etats) ? 'ecran' : premiere0;   // (24 déc.) l'écran d'accueil, une fois, avant « Tout est prêt »
   const lectureResultat = etats.resultat ? (etats.resultat.etat === 'fait' ? 'lu' : etats.resultat.etat === 'passu' ? 'passu' : etats.resultat.etat === 'inutile' ? 'inutile' : 'attend') : 'attend';
   // Dès que la première lecture ABOUTIT pendant qu'il regarde ses comptes, le premier résultat s'ouvre seul (une fois).
   const vuSansLecture = React.useRef(false);
@@ -444,13 +524,17 @@ export default function Demarrage({
     plein = { libelle: tr('dm.comptes.relierEbay'), faire: onEbay, geste: true };
   }
   if (etape === 'resultat') plein = { libelle: tr('dm.continuer'), faire: () => aller(suivanteMontree('resultat', etats)), attrs: { 'data-prr-suite': suivanteMontree('resultat', etats) } };
+  if (etape === 'ecran' && modeEcran && modeEcran.geste === 'invite') plein = { libelle: tr('dm.ecran.installer'), geste: true, attrs: { 'data-dm-ecran-installer': '' }, faire: async () => {
+    const r = await lancerInvite(); setEcranRes(r === 'absente' ? 'refuse' : r);
+    if (r === 'accepte') setTimeout(() => aller('pret'), 1400);
+  } };
   if (etape === 'pret') plein = { libelle: tr('dm.pret.ouvrir'), faire: () => onFin && onFin() };
 
   const titre = !etape ? (prenom ? tr('dm.titrePrenom', { prenom }) : tr('dm.titre'))
     : etape === 'pret' ? tr(A_FAIRE.every((e) => fait(etats[e])) ? 'dm.pret.titre' : 'dm.pret.titrePresque')
-      : etape === 'comptes' && ebaySeul ? tr('dm.comptes.titreEbay') : etape === 'offre' ? tr('pl.offre.titre') : etape === 'resultat' ? tr('pres.titre') : tr('dm.' + etape + '.titre');
+      : etape === 'comptes' && ebaySeul ? tr('dm.comptes.titreEbay') : etape === 'offre' ? tr('pl.offre.titre') : etape === 'resultat' ? tr('pres.titre') : etape === 'ecran' ? tr('dm.ecran.titre') : tr('dm.' + etape + '.titre');
   const phrase = !etape ? tr('dm.phrase', { n: A_FAIRE.length }) : etape === 'pret' ? ''
-    : etape === 'comptes' && ebaySeul ? tr('dm.comptes.phraseEbay') : etape === 'offre' ? '' : etape === 'resultat' ? (lectureResultat === 'lu' ? tr('pres.phrase') : '') : tr('dm.' + etape + '.phrase');
+    : etape === 'comptes' && ebaySeul ? tr('dm.comptes.phraseEbay') : etape === 'offre' ? '' : etape === 'resultat' ? (lectureResultat === 'lu' ? tr('pres.phrase') : '') : etape === 'ecran' ? tr('dm.ecran.phrase') : tr('dm.' + etape + '.phrase');
   // « Passer » : toujours là sur une étape (jamais bloquant), sauf quand le plein fait déjà la même chose (« Continuer »).
   const passer = etape && etape !== 'pret' && (plein.href || plein.geste || (etape === 'extension' && navExt && navExt.geste === 'brancher') || (etape === 'plateformes'))
     ? <Bouton variante="texte" onClick={() => aller(suivante)} attrs={{ 'data-pn-continuer': '', 'data-dm-passer': '' }}>{etape === 'plateformes' ? tr('dm.passer') : fait(etats[etape]) || (etape === 'extension' && fait(ext)) ? tr('dm.continuer') : etape === 'extension' && sites.some((x) => x === 'leboncoin' || x === 'vestiaire') ? tr('dm.plusTard') : tr('dm.passer')}</Bouton>
@@ -461,7 +545,7 @@ export default function Demarrage({
   if (accueil && (accueilForce || (accueilIci && !etape))) return <AccueilSites prenom={prenom} onChoisir={() => { if (onAccueil) onAccueil('choisir'); aller('plateformes'); }} onPasser={() => { if (onAccueil) onAccueil('passer'); }}/>;
   return (
     <div className="dm" role="dialog" aria-modal="true" aria-labelledby="dm-titre" data-parcours-nouveau="" data-demarrage="" data-pn-etape={etape || 'sommaire'}
-      data-pn-rang={i >= 0 ? `${i + 1}/${A_FAIRE.length}` : etape === 'pret' ? 'pret' : etape === 'resultat' ? 'resultat' : 'sommaire'}>
+      data-pn-rang={i >= 0 ? `${i + 1}/${A_FAIRE.length}` : etape === 'pret' ? 'pret' : etape === 'resultat' ? 'resultat' : etape === 'ecran' ? 'ecran' : 'sommaire'}>
       <header className="dm-barre">
         <span className="dm-barre-gauche">
           {etape ? <button type="button" className="dm-retour" data-dm-retour="" onClick={() => aller(null)}><span className="dm-chevron" aria-hidden="true"/>{tr('dm.court.sommaire')}</button> : null}
@@ -488,6 +572,7 @@ export default function Demarrage({
           {etape === 'resultat' ? <PageResultat r={resultat} lecture={lectureResultat}/> : null}
           {etape === 'etiquetage' ? <div className="dm-etiquetage" data-dm-etiquetage={etats.etiquetage ? etats.etiquetage.etat : ''}>{etiquetage}</div> : null}
           {etape === 'historique' ? <PageHistorique h={etats.historique}/> : null}
+          {etape === 'ecran' ? <PageEcran mode={modeEcran} resultat={ecranRes}/> : null}
           {etape === 'pret' ? <PagePret etats={{ ...etats, extension: ext }} aFaire={A_FAIRE} onAller={aller} onImporter={onImporter} telephone={telephone} sites={sites} onGeste={onGeste}/> : null}
         </div>
       </div>

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ecran-accueil-installer': {
+    en: ['VRM on your home screen', 'iPhone, Android or computer: the right gesture, drawn.'],
+    es: ['VRM en tu pantalla de inicio', 'iPhone, Android u ordenador: el gesto correcto, dibujado.'],
+    it: ['VRM nella tua schermata Home', 'iPhone, Android o computer: il gesto giusto, disegnato.'],
+    de: ['VRM auf deinem Home-Bildschirm', 'iPhone, Android oder Computer: die richtige Geste, gezeichnet.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

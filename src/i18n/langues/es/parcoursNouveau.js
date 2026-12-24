@@ -18,6 +18,7 @@ export default {
   "pn.court.abonnement": "Suscripción",
   "pn.court.etiquetage": "Etiquetado",
   "pn.court.pret": "Todo listo",
+  "pn.court.ecran": "Pantalla de inicio",
   "pn.etat.fait": "Hecho",
   "pn.etat.afaire": "Por hacer",
   "pn.etat.encours": "Comprobando…",
