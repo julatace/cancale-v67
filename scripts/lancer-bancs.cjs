@@ -152,6 +152,7 @@ Object.assign(DUREES_CI, {
   'cloture-portes': 120, 'studio-photo': 118, 'journee-coherence': 105, 'morceau-perime': 100, 'retrait-contenu-code': 94,
   'colis-retirer-propre': 90, 'argent-mois': 84, 'feuille-intacte': 105, 'ventes-ligne-propre': 60, 'ventes-ligne-etat': 80,
   'imprimer-ligne': 150,   // (19 déc., clic-partout) 390 et 1512, clair et sombre : le bouton de la ligne ouvre le PDF
+  'ile-mis-a-jour': 200,   // (16 déc., #2142, reporté le 24 déc.) l'île « Mis à jour à … » se tait si elle cacherait un titre ou un bouton
 });
 // Les bancs ROUGES CONNUS (scripts/audits-exceptions.json, clé `bancs`) : chacun dit
 // SES lignes rouges connues (`rouges`, une expression régulière sur la ligne). Le banc

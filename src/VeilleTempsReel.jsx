@@ -115,6 +115,30 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
   return <PastilleNeuf/>;
 }
 
+// ⚠️ (12 déc., onglets-justes — regard extérieur : « Aujou… » caché sous « Mis à jour à 18:58 », la pastille 9 aussi) Une
+// confirmation de lecture que personne n'a demandée ne cache JAMAIS le titre ni un contrôle du haut. L'île compacte (src/natif/
+// ile.css : zone fixe en haut, centrée sur ce qui reste à droite de la barre latérale, ~46 px de haut) a sa place mesurée
+// AVANT d'être montrée : si elle tomberait sur un titre, un bouton, un lien ou un champ visible du haut de l'écran, elle se tait.
+// Au téléphone le grand titre et les ronds occupent toute la ligne : elle se tait ; à l'ordinateur, le milieu est libre.
+const ILE_LARGEUR = 240, ILE_HAUTEUR = 56;
+export function ileCouvreLeHaut() {
+  try {
+    if (typeof document === 'undefined') return false;
+    const z = document.querySelector('.n-ile-zone');
+    const rz = z ? z.getBoundingClientRect() : { left: 0, right: window.innerWidth, top: 10 };
+    const cx = (rz.left + rz.right) / 2;
+    const ile = { l: cx - ILE_LARGEUR / 2, r: cx + ILE_LARGEUR / 2, t: rz.top, b: rz.top + ILE_HAUTEUR };
+    for (const el of document.querySelectorAll('h1, h2, button, a[href], [role="button"], input')) {
+      if (z && z.contains(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height || r.top > ile.b || r.bottom < ile.t || r.right < ile.l || r.left > ile.r) continue;
+      const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
+      return true;
+    }
+    return false;
+  } catch (_) { return false; }
+}
+
 // (11 déc., lot decisions-expliquees — Julien : « tous les autres pop-up d'information » dans le style des petits pop-up du
 // haut qu'il adore) « Mis à jour à hh:mm » n'est plus une pastille à part : c'est l'ÎLE du haut (src/natif/Ile.jsx), la petite
 // (`compact`), avec son animation ; même rythme (2 s, puis silence d'au moins une minute), même clé (jamais deux à la fois).
@@ -125,7 +149,7 @@ function PastilleNeuf() {
       const maintenant = Date.now();
       if (maintenant - dernier < SILENCE_MS) return;
       dernier = maintenant;
-      const h = heureVu(x); if (!h) return;
+      const h = heureVu(x); if (!h || ileCouvreLeHaut()) return;
       // L'en-tête d'Aujourd'hui dit déjà l'heure (src/aujourdhui/TeteDroite.jsx) : l'île se tait là, comme la pastille d'avant.
       try { const r = document.documentElement; if (r.hasAttribute('data-tete-lu') || r.hasAttribute('data-sb-eventail')) return; } catch (_) {}
       // (18 déc., chasse-defauts-suite) … et dès que cet en-tête est MONTÉ (sa place gardée, `.n-tb-lu`), avant même sa première heure :
