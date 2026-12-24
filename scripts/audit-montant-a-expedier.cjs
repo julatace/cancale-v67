@@ -89,7 +89,13 @@ function jugerCablage({ regle, compta, ventes, journee, modele }) {
   ok(/lireMontantPublie\(pub\.montant\)/.test(J) && /texteMontant\(m\)/.test(J) && /tr\('vq\.montantsInconnus'/.test(J), 'C2 Aujourd’hui : la publication, `texteMontant`, le manque nommé');
   const zoneV = V.slice(Math.max(0, V.indexOf('montantAExpedier(eRangsP)') - 200), V.indexOf('montantAExpedier(eRangsP)') + 2200);
   const zoneJ = J.slice(Math.max(0, J.indexOf('function LigneAEnvoyer')), J.indexOf('function LigneAEnvoyer') + 1800);
-  ok(!/≥|\\u2265|auMoins/.test(zoneV) && !/≥|\\u2265|auMoins/.test(zoneJ), 'C3 aucun « ≥ » ni « au moins » sur les deux lignes');
+  // (24 déc., barre-sites) un compte pas lu : le NOMBRE d'envois dit « au moins » et nomme le compte (`auMoinsIci`, sa note
+  // `n-vn-au-moins`) ; le montant se tait alors (`!auMoinsIci`). Cette note du nombre est retirée avant de chercher ; le montant
+  // ne porte jamais ni « ≥ » ni « au moins ».
+  const zoneV3 = zoneV.replace(/ data-vn-au-moins=\{auMoinsIci [^}]*\}/, '').replace(/ data-vn-manque=\{auMoinsIci [^}]*\}/, '')
+    .replace(/\{auMoinsIci \? <span className="n-vn-au-moins"[^\n]*?<\/span> : null\}/, '').replace(/ && !auMoinsIci \?/, ' ?');
+  ok(/mE && mE\.n > 0 && !auMoinsIci \? <>/.test(zoneV) || !/auMoinsIci/.test(zoneV), 'C3b un compte pas lu ⇒ le montant se tait');
+  ok(!/≥|\\u2265|auMoins/.test(zoneV3) && !/≥|\\u2265|auMoins/.test(zoneJ), 'C3 aucun « ≥ » ni « au moins » sur les deux lignes');
   ok(/className="n-v4-espace-geste n-v4-a-envoyer"/.test(J), 'C4 Aujourd’hui : la ligne vit DANS la place du geste (28 px, toujours posée : rien ne bouge)');
   ok(/tr\('vq\.montantEnvoyer'\)/.test(zoneJ) && !/tr\('vq\.aEnvoyer'|nombre\(nT\)|\{nT\}/.test(zoneJ), 'C5 Aujourd’hui : le montant SANS le nombre (la section « À envoyer » le dit déjà : un nombre une fois par écran)');
   return fautes;
