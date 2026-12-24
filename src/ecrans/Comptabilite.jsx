@@ -21866,6 +21866,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const litigesSiteSens = (site, sens) => {
     let deja = null;
     if (sens === 'vente') { const rs = retoursPourSite(retoursSuivis, site); if (rs && rs.etat === 'lu') { deja = new Set(); for (const l of rs.lignes || []) { if (l && l.tx) deja.add('transaction:' + String(l.tx)); if (l && l.returnId) deja.add('retour-ebay:' + String(l.returnId)); } } }
+    // Achats : les cartes « À renvoyer » (src/RetoursLitiges.jsx `RetoursAchatBloc`, en tête d'Achats : bordereau Kops / V-Tools / Souk /
+    // e-mail, « Imprimer », « Déposé ») sont déjà sur l'écran — le côté litiges ne les redit pas (Julien, 14 déc. : « deux fois la même
+    // chose dans les achats »). Les cartes « achat seul » (sans bordereau) restent ici : la liste les montre, elles y ont leur date.
+    if (sens === 'achat' && site === 'vinted' && retoursAchatVus && retoursAchatVus.etat === 'lu') {
+      deja = new Set();
+      for (const c of retoursAchatVus.cartes || []) { if (!c || c.source === 'achat') continue; if (c.tx) deja.add('transaction:' + String(c.tx)); else if (/^d:/.test(String(c.cle || ''))) deja.add('email:' + String(c.cle).slice(2)); }
+    }
     return litigesDuSiteSens({ tous: litigesBaseSites, achats: litigesSuivis, litigesOutil: litigeOutilParTx, montantDe: montantCommandeLu, dejaMontres: deja, site, sens });
   };
   // Le site de l'espace montré (la coque le pose : src/navigation/espaces.js `poserEspacePage`) ; '' hors d'un espace.
