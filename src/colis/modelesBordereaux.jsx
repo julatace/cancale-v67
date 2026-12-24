@@ -119,7 +119,7 @@ const DISPOS = {
   // Mondial Relay (by InPost) : logo et marque en haut, le gros cartouche noir du point relais, les adresses, le code-barres.
   relais: (m, cle, F) => <>
     <Tuile cle={cle} x={4} y={4} s={13}/>
-    <Mot x={20} y={11} t={m.mot} f={m.c} taille={7.2}/>
+    <Mot x={20} y={11} t={m.mot} f={m.c} taille={6.2}/>
     <Mot x={20} y={16} t={m.sous} f="#5B636E" taille={3.6} gras={600}/>
     <rect x={64} y={4} width={32} height={18} rx={2} fill={NOIR}/>
     <rect x={4} y={25} width={92} height={1.4} fill={m.c}/>

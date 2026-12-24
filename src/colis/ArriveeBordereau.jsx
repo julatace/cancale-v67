@@ -37,7 +37,7 @@ const anim = (el, k, o) => { try { return el.animate(k, { fill: 'forwards', ...o
 // (24 déc., Julien : « un modèle par type de bordereau, pas le vrai, données floutées ») Le bordereau qui sort : le MODÈLE du
 // transporteur (src/colis/modelesBordereaux.jsx), choisi par la clé MACHINE `transporteurCle` — il ne reçoit QUE cette clé (aucun
 // nom, aucune adresse, aucun n° du vrai bordereau). À côté, net, ce que VRM relie par la transaction : la photo, le titre, le N°.
-function Etiquette({ x, plus }) {
+export function Etiquette({ x, plus }) {
   const nom = x.transporteur || (x.transporteurCle ? '' : tr('ab.bordereau'));
   return (
     <div className="vrm-ab-lab" data-ab-etiquette="" data-ab-transporteur={modeleDe(x.transporteurCle)}>
