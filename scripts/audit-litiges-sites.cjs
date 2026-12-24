@@ -162,7 +162,7 @@ async function verifier(SRC, NOUV, BR) {
   dit(/useNouveautes\('litiges_ebay_vente'/.test(sansCommentaires(BR.ebay)) && /MarqueNouveau genre="litiges_ebay_vente"/.test(BR.ebay), 'B eBay · Retours pose le genre « Nouveau »');
   const cles = [...new Set((BR.composant.match(/tr\(\s*['`]lsi\.[^'`$]+/g) || []).map((x) => x.replace(/^tr\(\s*['`]/, '')))];
   const clesFixes = cles.filter((k) => !k.endsWith('.'));
-  const dyn = ['lsi.cas.vente.retour', 'lsi.cas.achat.rembourse', 'lsi.lim.renvoyer', 'lsi.bord.pas-recupere', 'lsi.g.achat.litige', 'lsi.f.limite.repondre', 'lsi.vide.achat'];
+  const dyn = ['lsi.p.achat.suspendue', 'lsi.p.vente.litige', 'lsi.cas.vente.retour', 'lsi.cas.achat.rembourse', 'lsi.lim.renvoyer', 'lsi.bord.pas-recupere', 'lsi.g.achat.litige', 'lsi.f.limite.repondre', 'lsi.vide.achat'];
   for (const lg of ['fr', 'en', 'es', 'it', 'de']) {
     const t = lire(`src/i18n/langues/${lg}/litigesSites.js`);
     const manque = [...clesFixes, ...dyn].filter((k) => !t.includes(`"${k}"`));

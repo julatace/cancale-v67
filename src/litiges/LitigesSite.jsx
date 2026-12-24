@@ -111,11 +111,12 @@ function FeuilleLitige({ f, onFermer, Icon, Photo, onBordereau, onDossier }) {
         {f.photo ? <Vignette src={f.photo} alt="" taille={64}/> : null}
         <div className="lsi-tete-corps">
           <p className="lsi-tete-titre">{f.titre || tr('lsi.sansTitre')}</p>
-          <p className="lsi-tete-sous">{[f.num ? 'N° ' + f.num : '', libCas(f)].filter(Boolean).join(' · ')}</p>
+          {f.num ? <p className="lsi-tete-sous">{'N° ' + f.num}</p> : null}
         </div>
       </div>
       {f.litigeOutil ? <p className="lsi-outil" data-lsi-litige-outil={f.litigeOutil.via}>{Icon ? <Icon name="alert" size={16}/> : null}<span>{f.litigeOutil.statut || tr('lsi.litigeOutil', { o: nomOutil(f.litigeOutil.via) })}</span></p> : null}
-      <Champs f={f}/>
+      <p className="lsi-prochain" data-lsi-prochain="">{tr(`lsi.p.${f.sens}.${f.cas}`)}</p>
+      {(f.champs || []).length ? <Champs f={f}/> : null}
       <Actions elements={actions} attrs={{ 'data-lsi-actions': String(actions.length) }}/>
       {etatB === 'passu' ? <p className="lsi-note" data-lsi-bord-passu="">{tr('lsi.bord.passu')}</p> : null}
       {etatD === 'passu' ? <p className="lsi-note" data-lsi-dossier-passu="">{tr('lsi.dossier.passu')}</p> : null}

@@ -73,5 +73,14 @@ export default {
   "lsi.b.dossier": "PDF-Akte",
   "lsi.b.ouvrirDans": "In {o} öffnen",
   "lsi.litigeOutil": "Konflikt auf {o}",
-  "lsi.dossier.passu": "Die Akte konnte nicht erstellt werden"
+  "lsi.dossier.passu": "Die Akte konnte nicht erstellt werden",
+  "lsi.p.vente.retour": "Artikel bei Rückkehr prüfen",
+  "lsi.p.vente.litige": "Antworte dem Käufer mit Belegen",
+  "lsi.p.vente.annulation": "Stornierung annehmen oder ablehnen",
+  "lsi.p.vente.suspendue": "Vinted prüft: vorerst nichts zu tun",
+  "lsi.p.achat.retour": "Artikel mit dem Etikett zurücksenden",
+  "lsi.p.achat.rembourse": "Nichts zu tun: erstattet",
+  "lsi.p.achat.litige": "Auf Vinted antworten, mit Fotos",
+  "lsi.p.achat.annulation": "Auf die Erstattung von Vinted warten",
+  "lsi.p.achat.suspendue": "Vinted prüft: vorerst nichts zu tun"
 };

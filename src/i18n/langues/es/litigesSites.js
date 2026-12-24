@@ -73,5 +73,14 @@ export default {
   "lsi.b.dossier": "Expediente PDF",
   "lsi.b.ouvrirDans": "Abrir en {o}",
   "lsi.litigeOutil": "Disputa en {o}",
-  "lsi.dossier.passu": "No se pudo crear el expediente"
+  "lsi.dossier.passu": "No se pudo crear el expediente",
+  "lsi.p.vente.retour": "Revisa el artículo cuando vuelva",
+  "lsi.p.vente.litige": "Responde al comprador con tus pruebas",
+  "lsi.p.vente.annulation": "Acepta o rechaza la cancelación",
+  "lsi.p.vente.suspendue": "Vinted lo revisa: nada que hacer aún",
+  "lsi.p.achat.retour": "Devuelve el artículo con la etiqueta",
+  "lsi.p.achat.rembourse": "Nada que hacer: está reembolsado",
+  "lsi.p.achat.litige": "Responde en Vinted, con fotos",
+  "lsi.p.achat.annulation": "Espera el reembolso de Vinted",
+  "lsi.p.achat.suspendue": "Vinted lo revisa: nada que hacer aún"
 };

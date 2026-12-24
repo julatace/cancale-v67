@@ -73,7 +73,7 @@ const releveFeuille = () => {
   const f = [...document.querySelectorAll('[data-lsi-feuille]')].filter((x) => x.getClientRects().length).pop(); if (!f) return null;
   return { cle: f.getAttribute('data-lsi-feuille'), cas: f.getAttribute('data-lsi-cas'), sens: f.getAttribute('data-lsi-sens'), champs: [...f.querySelectorAll('[data-lsi-champ]')].map((x) => x.getAttribute('data-lsi-champ')),
     bordereau: !!f.querySelector('[data-lsi-bordereau]'), dossier: !!f.querySelector('[data-lsi-dossier]'), outil: !!f.querySelector('[data-lsi-outil]'), bordEtat: (f.querySelector('[data-lsi-bord]') || { getAttribute: () => '' }).getAttribute('data-lsi-bord'),
-    geste: (f.querySelector('[data-lsi-geste]') || { getAttribute: () => '' }).getAttribute('data-lsi-geste'), litigeOutil: !!f.querySelector('[data-lsi-litige-outil]') };
+    geste: (f.querySelector('[data-lsi-geste]') || { getAttribute: () => '' }).getAttribute('data-lsi-geste'), litigeOutil: !!f.querySelector('[data-lsi-litige-outil]'), prochain: ((f.querySelector('[data-lsi-prochain]') || {}).textContent || '').trim() };
 };
 async function choisirCase(pg, sel) {
   // Les cases se posent puis se renumérotent pendant la lecture : on attend qu'elles tiennent (comme un doigt qui attend l'écran).
@@ -111,7 +111,7 @@ if (require.main === module) (async () => {
           await attendre(pg, () => !!document.querySelector('[data-lsi-feuille]'), 8000);
           await pg.waitForTimeout(700);
           const f = await pg.evaluate(releveFeuille);
-          dit(f && f.sens === 'vente' && f.champs.includes('limite') && (f.cas !== 'suspendue' ? f.champs.includes('reclamation') : f.champs.includes('etat')), `V2 la feuille de la vente : les champs du cas « ${f && f.cas} » (${f && f.champs.join(', ')})`, f);
+          dit(f && f.sens === 'vente' && !!f.prochain && (f.cas === 'suspendue' ? !f.champs.length : f.champs.includes('reclamation') && f.champs.includes('limite')), `V2 la feuille de la vente : les champs du cas « ${f && f.cas} » (${f && f.champs.join(', ')})`, f);
           dit(f && !f.bordereau && f.geste === 'site', 'V2 vente : aucun bordereau de retour d’achat ; le geste = le lien du site', f);
           await shot(pg, `ventes-litige-feuille-${nom}`);
           await fermer(pg);
@@ -151,7 +151,7 @@ if (require.main === module) (async () => {
           await attendre(pg, () => !!document.querySelector('[data-lsi-feuille]'), 8000);
           await pg.waitForTimeout(700);
           const f = await pg.evaluate(releveFeuille);
-          dit(f && f.sens === 'achat' && !f.dossier && !f.champs.includes('preuves') && !f.bordereau && f.champs.includes('etat'), `A3 la feuille d'un achat suspendu : son état, le lien de Vinted — ni dossier ni preuves (${f && f.cas} · ${f && f.champs.join(', ')})`, f);
+          dit(f && f.sens === 'achat' && !f.dossier && !f.champs.includes('preuves') && !f.bordereau && f.prochain && !f.champs.includes('etat'), `A3 la feuille d'un achat suspendu : LE prochain geste (jamais un champ « État » qui redit le titre), le lien de Vinted — ni dossier ni preuves (${f && f.cas} · ${f && f.champs.join(', ')})`, f);
           await shot(pg, `achats-litige-feuille-${nom}`);
           await fermer(pg);
         }

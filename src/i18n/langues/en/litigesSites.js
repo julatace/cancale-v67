@@ -73,5 +73,14 @@ export default {
   "lsi.b.dossier": "PDF file",
   "lsi.b.ouvrirDans": "Open in {o}",
   "lsi.litigeOutil": "Dispute on {o}",
-  "lsi.dossier.passu": "The file couldn't be made"
+  "lsi.dossier.passu": "The file couldn't be made",
+  "lsi.p.vente.retour": "Check the item when it comes back",
+  "lsi.p.vente.litige": "Reply to the buyer with your proof",
+  "lsi.p.vente.annulation": "Accept or refuse the cancellation",
+  "lsi.p.vente.suspendue": "Vinted is reviewing: nothing to do yet",
+  "lsi.p.achat.retour": "Send the item back with the label",
+  "lsi.p.achat.rembourse": "Nothing to do: it’s refunded",
+  "lsi.p.achat.litige": "Reply on Vinted, with photos",
+  "lsi.p.achat.annulation": "Wait for Vinted’s refund",
+  "lsi.p.achat.suspendue": "Vinted is reviewing: nothing to do yet"
 };

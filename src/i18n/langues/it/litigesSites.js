@@ -73,5 +73,14 @@ export default {
   "lsi.b.dossier": "Dossier PDF",
   "lsi.b.ouvrirDans": "Apri in {o}",
   "lsi.litigeOutil": "Controversia su {o}",
-  "lsi.dossier.passu": "Impossibile creare il dossier"
+  "lsi.dossier.passu": "Impossibile creare il dossier",
+  "lsi.p.vente.retour": "Controlla l’articolo al rientro",
+  "lsi.p.vente.litige": "Rispondi all’acquirente con le prove",
+  "lsi.p.vente.annulation": "Accetta o rifiuta l’annullamento",
+  "lsi.p.vente.suspendue": "Vinted sta verificando: niente da fare",
+  "lsi.p.achat.retour": "Rispedisci l’articolo con l’etichetta",
+  "lsi.p.achat.rembourse": "Niente da fare: è rimborsato",
+  "lsi.p.achat.litige": "Rispondi su Vinted, con foto",
+  "lsi.p.achat.annulation": "Attendi il rimborso di Vinted",
+  "lsi.p.achat.suspendue": "Vinted sta verificando: niente da fare"
 };

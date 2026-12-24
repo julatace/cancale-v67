@@ -73,5 +73,14 @@ export default {
   "lsi.b.dossier": "Dossier PDF",
   "lsi.b.ouvrirDans": "Ouvrir dans {o}",
   "lsi.litigeOutil": "Litige sur {o}",
-  "lsi.dossier.passu": "Le dossier n'a pas pu être fait"
+  "lsi.dossier.passu": "Le dossier n'a pas pu être fait",
+  "lsi.p.vente.retour": "Contrôle l’article à son retour",
+  "lsi.p.vente.litige": "Réponds à l’acheteur avec tes preuves",
+  "lsi.p.vente.annulation": "Accepte ou refuse l’annulation",
+  "lsi.p.vente.suspendue": "Vinted examine : rien à faire pour l’instant",
+  "lsi.p.achat.retour": "Renvoie l’article avec le bordereau",
+  "lsi.p.achat.rembourse": "Rien à faire : c’est remboursé",
+  "lsi.p.achat.litige": "Réponds sur Vinted, photos à l’appui",
+  "lsi.p.achat.annulation": "Attends le remboursement de Vinted",
+  "lsi.p.achat.suspendue": "Vinted examine : rien à faire pour l’instant"
 };

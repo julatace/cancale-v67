@@ -32,7 +32,8 @@ export const SITES_LITIGES = Object.freeze(['vinted', 'ebay', 'leboncoin', 'vest
 export const SENS_LITIGES = Object.freeze(['vente', 'achat']);
 
 // ── LES CAS ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// Un cas = ce qui se passe, vu du sens. Chaque cas a SES champs (l'ordre est celui de la feuille) et SON geste.
+// Un cas = ce qui se passe, vu du sens. Chaque cas a SES champs (l'ordre est celui de la feuille) et SON geste. Le cas lui-même est le
+// titre de la feuille, et LE prochain geste (`lsi.p.{sens}.{cas}`) est écrit dessous : jamais un champ « État » qui redirait le titre.
 //   vente : retour (l'acheteur renvoie) · litige (réclamation : non conforme, non reçu, problème) · annulation (demandée par
 //           l'acheteur) · suspendue (Vinted a gelé la transaction)
 //   achat : retour (je renvoie : bordereau, dépôt, suivi) · rembourse (fini : l'argent est revenu) · litige (je conteste) ·
@@ -42,14 +43,14 @@ export const CHAMPS_DU_CAS = Object.freeze({
     retour: Object.freeze(['reclamation', 'limite', 'retourARecevoir', 'preuves', 'dossier']),
     litige: Object.freeze(['reclamation', 'limite', 'preuves', 'dossier']),
     annulation: Object.freeze(['reclamation', 'limite']),
-    suspendue: Object.freeze(['etat']),
+    suspendue: Object.freeze([]),
   }),
   achat: Object.freeze({
     retour: Object.freeze(['etatRetour', 'bordereau', 'limite', 'point', 'suivi', 'montant']),
     rembourse: Object.freeze(['etatRetour', 'montant']),
-    litige: Object.freeze(['etat', 'limite', 'photosAchat']),
-    annulation: Object.freeze(['etat', 'montant']),
-    suspendue: Object.freeze(['etat']),
+    litige: Object.freeze(['limite', 'photosAchat']),
+    annulation: Object.freeze(['montant']),
+    suspendue: Object.freeze([]),
   }),
 });
 // Ce que la date limite veut dire, par sens et cas (la clé de sa phrase) : répondre (vente), renvoyer (retour d'achat)…
