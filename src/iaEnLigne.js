@@ -101,7 +101,7 @@ export function identiteArticle({ numero = null, annonce = null, conversation = 
   const b = court(brouillon, 40); if (/^[a-z0-9_-]{8,40}$/i.test(b)) return 'brouillon:' + b;
   return '';
 }
-export const SORTES_EN_LIGNE = Object.freeze(['annonce', 'categorie', 'reponse']);
+export const SORTES_EN_LIGNE = Object.freeze(['annonce', 'categorie', 'prix', 'reponse']);   // (24 déc.) « prix » : src/publier/prixIA.js
 
 // L'API « comme Chrome », servie par l'IA en ligne. `sorte` : 'annonce' | 'categorie' | 'reponse' (la CONSIGNE est celle
 // du serveur pour cette sorte : les `initialPrompts` système ne partent PAS) ; `article` : `identiteArticle(...)` ;

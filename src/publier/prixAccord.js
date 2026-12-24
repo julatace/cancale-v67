@@ -7,6 +7,10 @@
 //     Réglages) ; « Continuer à demander » ⇒ le compteur repart de zéro (pas de nouvelle proposition avant 12 nouveaux accords).
 //   · Éteint, le prix proposé est posé seul SEULEMENT s'il est SÛR (SES ventes ou SA marge, pas « à vérifier ») et jamais sous
 //     SON plancher (SON prix minimum, sinon SA règle générale — jamais l'achat) ; dessous, la question revient. Chaque prix posé seul est noté (journal, fiche).
+//  ⚠️ (24 déc., ia-prix-propose) La QUESTION a changé de place et de forme : plus à l'étape du prix, mais la feuille « Prix : 68 € —
+//     Publier à ce prix ? » JUSTE AVANT de publier (src/publier/prixIA.js `confirmationPrix`, src/enAttente/QuestionPrix.jsx
+//     `ConfirmerPrix`) ; l'IA y CHOISIT le prix (décision de Julien du 24 déc., qui remplace « l'IA ne choisit jamais le prix »).
+//     Une estimation de l'IA n'est JAMAIS posée seule (`prixPoseSeulPermis` la refuse) : son « Publier » est toujours demandé.
 //  Pur : aucune lecture, aucune écriture (la ligne est `vrm_publier_reglages`, src/publier/reglagesPublier.js).
 //  Exécuté par scripts/audit-prix-accord.cjs.
 // ════════════════════════════════════════════════════════════════════════
