@@ -26,11 +26,15 @@ import { lisibleParLaPage } from './lisibleParLaPage.js';
 // pdf-lib. `imageEnOctets` : navigateur seulement. Audit :
 // scripts/audit-dossier-litige.cjs.
 
+// <dossier-litige-regle> — la RÈGLE, recopiée TELLE QUELLE dans vinted-sync-extension/vrm-litige.js (le dossier de litige du
+// panneau, 24 déc., ext. 5.805.0) : node scripts/audit-ext-litige-reserver.cjs --recopie. Aucun import ici : le jour de Paris vient
+// de src/dateParis.js quand il est là (l'app), sinon du même calcul par Intl (l'extension).
+const dlJourParis = (t) => { if (typeof jourParis === 'function') return jourParis(t); try { const d = new Date(t); return Number.isFinite(d.getTime()) ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d) : ''; } catch (_) { return ''; } };
 const str = (v) => String(v == null ? '' : v).trim();
 const _jour = (() => { try { return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return null; } })();
 const _heure = (() => { try { return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }); } catch (_) { return null; } })();
 const ms = (v) => { if (typeof v === 'number') return Number.isFinite(v) && v > 1e11 ? v : null; const t = Date.parse(str(v)); return Number.isFinite(t) ? t : null; };
-export const jourDossier = (v) => { const t = ms(v); if (t == null) return ''; try { return _jour ? _jour.format(new Date(t)) : jourParis(t); } catch (_) { return ''; } };
+const jourDossier = (v) => { const t = ms(v); if (t == null) return ''; try { return _jour ? _jour.format(new Date(t)) : dlJourParis(t); } catch (_) { return ''; } };
 const jourHeure = (v) => { const t = ms(v); if (t == null) return ''; const j = jourDossier(t); try { return _heure ? `${j}, ${_heure.format(new Date(t))}` : j; } catch (_) { return j; } };
 const NOM_PLATEFORME = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' };
 
@@ -42,8 +46,8 @@ const NOM_PLATEFORME = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin',
 // [] si la conversation est lue sans message, ou null si AUCUNE conversation de
 // cette transaction n'a été lue (« pas lue », dit dans le PDF — jamais « aucun échange »).
 // ⚠️ Rien de l'acheteur : ni pseudo ni identifiant — « l'acheteur », c'est tout.
-export const ECHANGES_MAX = 40;
-export function echangesDossier(convs, tx) {
+const ECHANGES_MAX = 40;
+function echangesDossier(convs, tx) {
   const t = str(tx);
   if (!t || !/^\d{1,20}$/.test(t)) return null;
   const miennes = (Array.isArray(convs) ? convs : []).filter((c) => c && str(c.tx) === t);
@@ -75,7 +79,7 @@ export function echangesDossier(convs, tx) {
 // photos   : { annonce: 'ok'|'absente'|'ratee', carton: 'ok'|'absente'|'passu' } ;
 // avecBordereau : la page du bordereau est jointe (son choix).
 // echanges : `echangesDossier(...)` (14 nov., lot 126) — [] lus sans message, null pas lus, undefined pas demandés.
-export function contenuDossierLitige({ carte, vente = null, compte = '', frise = null, bordereau = null, photos = {}, avecBordereau = false, echanges, maintenant = Date.now() } = {}) {
+function contenuDossierLitige({ carte, vente = null, compte = '', frise = null, bordereau = null, photos = {}, avecBordereau = false, echanges, maintenant = Date.now() } = {}) {
   const c = carte || {};
   const num = str(c.num);
   const plateforme = NOM_PLATEFORME[c.plateforme] || 'Vinted';
@@ -108,10 +112,10 @@ export function contenuDossierLitige({ carte, vente = null, compte = '', frise =
   };
 }
 
-export function nomFichierDossier(contenu, maintenant = Date.now()) {
+function nomFichierDossier(contenu, maintenant = Date.now()) {
   const n = str(contenu && contenu.num).replace(/[^A-Za-z0-9]+/g, '') || 'sans-numero';
   let d = '';
-  try { d = jourParis(maintenant); } catch (_) {}
+  try { d = dlJourParis(maintenant); } catch (_) {}
   return `dossier-litige-${n}${d ? '-' + d : ''}.pdf`;
 }
 
@@ -121,7 +125,7 @@ const PHRASE_PHOTO = { absente: 'aucune rangée', ratee: 'pas récupérée', pas
 // images : { annonce: { octets, type: 'jpg'|'png' } | null, carton: idem | null } ;
 // bordereauPdf : les octets du PDF du bordereau (joint seulement si `contenu.avecBordereau`).
 const A4 = [595.28, 841.89];
-export async function pdfDossierLitige(contenu, { PDFLib = null, images = {}, bordereauPdf = null } = {}) {
+async function pdfDossierLitige(contenu, { PDFLib = null, images = {}, bordereauPdf = null } = {}) {
   const PL = PDFLib || await import('pdf-lib');
   const { PDFDocument, StandardFonts, rgb } = PL;
   const doc = await PDFDocument.create();
@@ -224,6 +228,9 @@ export async function pdfDossierLitige(contenu, { PDFLib = null, images = {}, bo
   }
   return doc.save();
 }
+
+// </dossier-litige-regle>
+export { jourDossier, ECHANGES_MAX, echangesDossier, contenuDossierLitige, nomFichierDossier, pdfDossierLitige };
 
 // ── UNE IMAGE EN OCTETS (navigateur) ────────────────────────────────────────
 // src : une adresse (blob:, data:, https:) ⇒ { octets, type: 'jpg'|'png' } ou null.
