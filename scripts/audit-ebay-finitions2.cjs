@@ -78,7 +78,7 @@ const offreXml = ({ id = '5011111111', itemId = '110011112222', prix = '80.0', b
     dit(C.cleSucces('Decline') === 'ebf2.offre.ok.refus' && C.cleSucces('Counter') === 'ebf2.offre.ok.contre' && C.cleSucces('Accept') === 'ebf2.offre.ok.accept', 'O14 (25) l’issue : « Refus envoyé », « Contre-offre de … envoyée », jamais « acceptée » pour les deux');
   });
   const vue = sansCommentaires(L('src/ebayGestion.jsx'));
-  dit(/sousMini\(pc,o\.currency,rp\.miniC\)/.test(vue) && /ebe\.offre\.sousMini/.test(vue.slice(vue.indexOf("if(decision==='Counter'){const pc"))), 'O15 (22) la contre-offre passe par la MÊME garde du prix mini que l’acceptation, dite dans la confirmation');
+  dit(/if\(rp && sousMini\(pc,o\.currency,rp\.miniC\)\)gardeTxt\+=trEbt\('ebe\.offre\.sousMini'/.test(vue) && /ebe\.offre\.sousMini/.test(vue.slice(vue.indexOf("if(decision==='Counter'){const pc"))), 'O15 (22) la contre-offre passe par la MÊME garde du prix mini que l’acceptation, dite dans la confirmation');
   dit(!/Réponse à l’offre acceptée par eBay/.test(vue) && /cleSucces\(decision\)/.test(vue), 'O16 (25) plus de « Réponse à l’offre acceptée par eBay » après un refus');
   dit(/data-ebay-offre-photo/.test(vue) && /reperes\.photoDe/.test(vue) && /photoDe: \(id\) => \{ const l = lienEbay\(id\)/.test(L('src/App.jsx')), 'O17 (20) la photo de l’offre vient du LIEN de l’annonce (identité), avec la pastille N°');
   dit(/data-ebay-offre-evals/.test(vue) && /data-ebay-offre-ecart/.test(vue) && /data-ebay-contre-puce/.test(vue) && /data-ebay-offre-mot/.test(vue), 'O18 la carte montre évaluations, écart, puces et le champ « un mot »');
