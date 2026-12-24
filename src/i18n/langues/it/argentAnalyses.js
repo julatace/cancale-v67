@@ -114,7 +114,7 @@ export default {
   "argcd.coh.pourquoi": "Acquisti contati come in «Speso». Vendite concluse collegate al loro acquisto dal n° di transazione: {k} su {n}. Una finestra appare quando tutti gli acquisti del mese hanno quell'età. Un acquisto in lotto conta come uno.",
   "argcd.dehors.q": "Quanto tempo resta fuori il mio denaro?",
   "argcd.dehors.ligne": "Su {k} vendite Vinted, su {n}",
-  "argcd.dehors.pourquoi": "Giorni tra l'acquisto collegato e il pagamento della sua vendita, due date lette. Solo Vinted: gli altri siti non danno entrambe le date. Mediana da {min} vendite.",
+  "argcd.dehors.pourquoi": "Giorni tra l'acquisto collegato e il denaro ricevuto dalla sua vendita (ordine completato), due date lette. Solo Vinted: gli altri siti non danno entrambe le date. Mediana da {min} vendite.",
   "argcd.lents.q": "Online da più di {j} g?",
   "argcd.lents.ligne": "{s} venduti dopo · {e} ancora online",
   "argcd.lents.mediane": "tempo mediano",

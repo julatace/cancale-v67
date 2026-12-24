@@ -114,7 +114,7 @@ export default {
   "argcd.coh.pourquoi": "Achats comptés comme dans « Dépensé ». Ventes finalisées reliées à leur achat par son n° de transaction : {k} sur {n}. Une fenêtre s'affiche quand tous les achats du mois ont son âge. Un achat en lot reste un achat.",
   "argcd.dehors.q": "Combien de temps mon argent reste dehors ?",
   "argcd.dehors.ligne": "Sur {k} ventes Vinted, sur {n}",
-  "argcd.dehors.pourquoi": "Jours entre l'achat relié et le versement de sa vente, deux dates lues. Vinted seulement : les autres sites ne donnent pas les deux dates. Médiane à partir de {min} ventes.",
+  "argcd.dehors.pourquoi": "Jours entre l'achat relié et l'argent reçu de sa vente (commande finalisée), deux dates lues. Vinted seulement : les autres sites ne donnent pas les deux dates. Médiane à partir de {min} ventes.",
   "argcd.lents.q": "Restés plus de {j} j en ligne ?",
   "argcd.lents.ligne": "{s} vendus ensuite · {e} encore en ligne",
   "argcd.lents.mediane": "délai médian",

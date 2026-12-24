@@ -114,7 +114,7 @@ export default {
   "argcd.coh.pourquoi": "Compras contadas como en «Gastado». Ventas finalizadas vinculadas a su compra por su n.º de transacción: {k} de {n}. Una ventana se muestra cuando todas las compras del mes tienen esa antigüedad. Una compra en lote cuenta como una.",
   "argcd.dehors.q": "¿Cuánto tiempo está fuera mi dinero?",
   "argcd.dehors.ligne": "Sobre {k} ventas de Vinted, de {n}",
-  "argcd.dehors.pourquoi": "Días entre la compra vinculada y el pago de su venta, dos fechas leídas. Solo Vinted: los otros sitios no dan ambas fechas. Mediana a partir de {min} ventas.",
+  "argcd.dehors.pourquoi": "Días entre la compra vinculada y el dinero recibido de su venta (pedido finalizado), dos fechas leídas. Solo Vinted: los otros sitios no dan ambas fechas. Mediana a partir de {min} ventas.",
   "argcd.lents.q": "¿Más de {j} d publicados?",
   "argcd.lents.ligne": "{s} vendidos después · {e} aún en línea",
   "argcd.lents.mediane": "plazo mediano",
