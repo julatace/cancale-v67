@@ -55,3 +55,48 @@ vers 33 900, rendu des écrans vers 38 900) — aucune ligne commune avec ce lot
 ## Bonus non fait
 Les rangées de sites « comme les comptes d'une banque » sur Aujourd'hui (proposées par le coordinateur comme bonus) : pas faites —
 l'onglet du bas est l'entrée principale (dernière précision de Julien).
+
+## 2e partie (24 déc., précisions successives de Julien, transmises par le coordinateur) — REMPLACE ce qui précède là où ça diffère
+1. **Stock revient** (« on peut mettre Stock, et là on met le filtre eBay, Leboncoin… pour les deux plateformes ») : racine =
+   Ma journée · sites · Stock · Argent, 5 places au plus (au-delà, les sites en trop au groupe « Sites » du Menu ; Stock et Argent
+   restent). `N1_MELANGES` ne contient plus `garage`. Filtre « Tous · Vinted · eBay » en tête du Stock **au téléphone**
+   (src/stockV2/StockV4.jsx, `filtrerLignesSite`) : il filtre la liste « À ranger » par `scSites` (les annonces LUES de l'article,
+   par identité) ; les fiches à poster (aucune annonce) sont sous « Tous » seulement. ⚠️ Pas fait : le filtre sur les meubles
+   (cases) et sur le Stock de l'ordinateur (StockV2) — aucune donnée « site » par case aujourd'hui.
+2. **La barre = les sites de SON offre** (« pour les personnes qui n'ont que Vinted, il y aura que Vinted en bas ; tu mettras eBay
+   pour ceux qui ont eBay ») : `sitesDeLOffreIci` (src/abonnement/plateformeOffre.js, `plateformeDansOffre` du serveur) puis
+   `sitesBarreOffre` (espaces.js) ; offre pas sue, plan null, propriétaire ⇒ la règle d'avant (sites prouvés).
+3. **Les autres sites floutés au Menu** (« dans le Plus, tous les autres floutés … eBay ⇒ offre supérieure … les autres, ça arrive
+   bientôt ») : `sitesAutres` ⇒ 'offre' (ouvert, hors offre ⇒ groupe « Avec l'offre supérieure », feuille `MonteeSite.jsx` :
+   LA proposition raison « sites », 24,99 € lu de la grille, bouton ⇒ `ouvrirOffres('illimite')` — ajouté à `OFFRES_DEMANDABLES`, il
+   retombait sur 19,99 € —, « Changer plutôt de site » ⇒ l'écran des offres sur SON offre, « Une fois tous les 30 jours. ») ;
+   'bientot' (fermé ⇒ « Arrive bientôt », l'écran Bientôt ; eBay aussi tant qu'il est fermé aux clients). Logo flouté
+   (`.vrm-site-floute`), nom lisible, aucune donnée. Mention TVA : pas fournie ici (branche abonnement-montee non lue).
+4. **Pastilles rouges des nouveautés** (« comme sur iPhone, des pastilles rouges avec un 1 ») : UNE pastille par onglet (barre du bas,
+   tête de la colonne, onglets d'un espace) = le nombre du registre unique des nouveautés (`DiodeNouveaux` / `DiodeEspace`), rouge
+   `#FF3B30`, « 9+ » au-delà ; le nombre « à faire » (À envoyer, Messages non lus) **ne va plus sur l'onglet**, il reste dans l'écran.
+   Exception au rouge nommée : src/CLAUDE.md + `audit-rouge-doublon` R8 (une ligne de src/vu/nouveaute.css, mutation rouge).
+5. **La visite d'un onglet** (src/vu/nouveaute.js « LA VISITE D'UN ONGLET », posée par la coque `poserVisiteOnglet`) : entrée ⇒
+   pastille 0 (et la somme du site parent baisse d'autant) ; surbrillance tenue toute la visite (la note « vu après 1 s » et
+   « touché » suspendues pour ses genres) ; sortie ⇒ TOUT est vu, arrivées pendant la visite comprises (correction de Julien) ;
+   une capture pour un AUTRE onglet incrémente sa pastille en direct (journal de l'extension, déjà lu en direct).
+
+### Inventaire des sortes de nouveautés (sorte → genre → onglet où elle brille)
+| sorte (journal de l'extension / écran) | genre | onglet |
+|---|---|---|
+| vente Vinted | `ventes` | Vinted · Ventes (écran Ventes) |
+| bordereau prêt | `expedier` | Vinted · Ventes |
+| vente Leboncoin / Vestiaire | `leboncoin` / `vestiaire` | leur espace · Ventes |
+| achat | `achats` | Vinted · Achats |
+| code de retrait / colis à retirer | `retraits` | Vinted · Achats |
+| message, offre reçue | `messages` (`offres`) | Vinted · Messages |
+| message aux favoris envoyé | `favenvois` | Vinted · Messages |
+| nouveau favori | `favoris` | Vinted · Favoris |
+| annonce | `annonces` | Vinted · Annonces |
+| commande eBay | `ebay` | eBay · Commandes |
+| e-mail rangé | `emails` | E-mails (Menu : pastille sur sa tuile, pas d'onglet de barre) |
+| litige | `litiges` | écran Litiges (aucun onglet d'espace ne le porte : eBay · Retours ne lit pas ce genre) |
+| **sans genre aujourd'hui** : nouveau compte relié, avis/évaluation, versement eBay, message/offre/retour eBay | — | aucun écran ne les marque « Nouveau » : à brancher (chaque écran doit poser `useNouveautes` + `MarqueNouveau` sur SA liste) |
+
+Contrôles : `audit-barre-racine` R1–R7 (79 contrôles, 21 mutations ; rouge sur d4755cac0), banc `barre-offre` (O1–O5),
+`audit-sites-bientot` rejugé (13/13), `audit-rouge-doublon` R8.
