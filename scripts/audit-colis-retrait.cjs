@@ -50,8 +50,8 @@ function chargeApp(noms) {
     const tab = cl('point relais TABAVAP, TABAVAP, 29 RUE HOCHE, 56000 VANNES');
     dit(/^tabavap$/i.test(tab.nom) && /29 rue hoche/i.test(tab.adresse), '« point relais TABAVAP, TABAVAP, … » → le nom « Tabavap », l\'adresse à part', JSON.stringify(tab));
     dit(cl('® juste ici !').nom === '', 'un slogan (« ® juste ici ! ») n\'est jamais un lieu');
-    const mp = cl('Maison de la Presse, 40 Rue du Port, 35260 Cancale');
-    dit(/maison de la presse/i.test(mp.nom) && /35260 cancale/i.test(mp.adresse), 'l\'autre sens : un lieu ordinaire garde son nom et son adresse', JSON.stringify(mp));
+    const mp = cl('Maison de la Presse, 40 Rue du Port, 35990 Cancale');
+    dit(/maison de la presse/i.test(mp.nom) && /35990 cancale/i.test(mp.adresse), 'l\'autre sens : un lieu ordinaire garde son nom et son adresse', JSON.stringify(mp));
     const pk = cl('Consigne Pickup Carrefour City, 3 Rue X, 35000 Rennes');
     dit(/carrefour city/i.test(pk.nom) && /consigne pickup/i.test(pk.type || ''), 'une « Consigne Pickup <enseigne> » : l\'enseigne est le nom, le type est gardé à part', JSON.stringify(pk));
   });

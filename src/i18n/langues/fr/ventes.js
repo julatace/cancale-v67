@@ -216,6 +216,7 @@ export default {
   "ventes.plusAnciensEcheance": { one: "{n} plus ancien (échéance passée)", other: "{n} plus anciens (échéance passée)" },
   "ventes.vrmLit": "Ce que VRM lit",
   "ventes.litigesRetours": "Litiges et retours",
+  "ventes.litigesDetail": "Délais et preuves",
   // ── LitigesEnCours.jsx
   "ventes.ventesRembourseesCause": { one: "{n} vente remboursée : cause pas lue (annulation ou retour), pas comptée.", other: "{n} ventes remboursées : cause pas lue (annulation ou retour), pas comptées." },
   "ventes.plusAnciensEcheance": { one: "{n} plus ancien (échéance passée)", other: "{n} plus anciens (échéance passée)" },

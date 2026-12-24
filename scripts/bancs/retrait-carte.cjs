@@ -18,7 +18,7 @@ const ACHATS = [
   { transaction_id: 9301, conversation_id: 7001, title: 'Nike Air Max 90 blanche taille 43', price: { amount: '38', currency_code: 'EUR' },
     status: 'Colis déposé en point relais', transaction_user_status: 'needs_action', date: ilYa(4) },
 ];
-const RELAIS = { '9301': { code: '012345', lieu: 'Phone Cash, 12 rue du Port, 35260 Cancale', transporteur: 'mondialrelay', at: new Date(MAINTENANT).toISOString() } };
+const RELAIS = { '9301': { code: '012345', lieu: 'Phone Cash, 12 rue du Port, 35990 Cancale', transporteur: 'mondialrelay', at: new Date(MAINTENANT).toISOString() } };
 const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_banc', domain: 'www.vinted.fr', updated_at: new Date(MAINTENANT).toISOString() }];
 const ROWS = [
   { id: 'main', data: {} },
@@ -111,7 +111,7 @@ async function main() {
         });
         dit(/^mondialrelay\|Mondial Relay/.test(m.tr) && !m.badgeV, `${T} le transporteur nommé par la conversation est dit (jamais « Vinted Go » en dur)`, m.tr);
         dit(m.logo === 'mondialrelay' && !/Mondial/.test(m.vu), `${T} le transporteur est montré par sa MARQUE, pas par son nom écrit`, JSON.stringify([m.logo, m.vu]));
-        dit(/12 rue du Port, 35260 Cancale/i.test(m.ad), `${T} l’adresse du point relais est écrite en entier`, m.ad);
+        dit(/12 rue du Port, 35990 Cancale/i.test(m.ad), `${T} l’adresse du point relais est écrite en entier`, m.ad);
         dit(m.code === '012345', `${T} le code garde son zéro de tête`, m.code);
         dit(m.croise === false, `${T} « J’ai retiré » ne recouvre pas le code de retrait`);
         dit(m.dedans, `${T} le code et le bouton restent dans la carte`);

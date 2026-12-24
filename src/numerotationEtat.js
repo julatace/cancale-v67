@@ -9,5 +9,8 @@ export const numerotationReglee = () => regle;
 export function poserNumerotationReglee(v) {
   const n = !!v; if (!n || regle) return;   // une fois réglée, elle le reste pour la visite (un remontage ne refait pas attendre)
   regle = n; for (const f of [...abonnes]) { try { f(n); } catch (_) {} }
+  // (12 déc., vitesse-12dec) Le moment (ms depuis l'ouverture) où elle est passée : invisible, lu par le banc `ouverture`
+  // (scénario 11, Annonces) qui exige qu'elle passe d'elle-même, pas par la borne de 8 s de la liste.
+  try { document.documentElement.dataset.vrmNumRegle = String(Math.round(performance.now())); } catch (_) {}
 }
 export function abonnerNumerotation(f) { abonnes.add(f); return () => abonnes.delete(f); }

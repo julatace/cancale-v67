@@ -45,7 +45,7 @@ Le pas à pas détaillé de chaque geste : `docs/passation/2026-11-10-guide-gest
    la main (VRM apprend les deux gestes ; Paramètres → Mes comptes → Mode vacances le dira).
 3. **Après l'extension** : migrations **029** puis **023** (Supabase → SQL Editor, copier le fichier
    depuis GitHub → Run). Aucun compte Vinted en double (vérifié) : la 023 passera.
-4. **angeled92** (adresse Apple « Masquer mon adresse ») : iPhone → Réglages → [ton nom] → iCloud →
+4. **vendeurx_k** (adresse Apple « Masquer mon adresse ») : iPhone → Réglages → [ton nom] → iCloud →
    Masquer mon adresse e-mail → Transférer à → vendeur@exemple.test.
 5. **Leboncoin** : ouvrir « Mes annonces » sur chaque compte (avec l'extension à jour).
 6. **Logos** : m'envoyer une capture des logos Chronopost, Colissimo, InPost, Relais Colis.

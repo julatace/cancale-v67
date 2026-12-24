@@ -110,7 +110,7 @@ automatique aux observateurs (I16) : ces gestes **accélèrent** une vente eBay,
 aucun ne regarde si la paire est déjà partie ailleurs.
 
 **Le scénario.** Mardi 14 h 02, la N°12 se vend sur eBay. À 13 h 40 elle s'était
-vendue sur Vinted, sur `tomj683`, que Chrome n'a pas ouvert depuis la veille. La
+vendue sur Vinted, sur `vendeurx_b`, que Chrome n'a pas ouvert depuis la veille. La
 synthèse mesure elle-même ce délai : la preuve arrive entre 12 minutes et
 46 heures, et jamais pour 2 ventes sur 15 [synthèse §2.2]. À 16 h 03, fin du
 délai de grâce : l'agent achète le bordereau, déclare l'envoi à eBay (S2), et
@@ -255,7 +255,7 @@ a demandé.
 
 **C'est déjà arrivé côté Vinted.** **1 compte Vinted sur 7** est enregistré chez
 **deux** propriétaires VRM aujourd'hui [mesuré ici, `vinted_accounts`]. Le
-dossier cite aussi `angeled92` et les comptes d'essai du 2 octobre.
+dossier cite aussi `vendeurx_k` et les comptes d'essai du 2 octobre.
 
 **Le scénario.** Julien relie son eBay à son compte VRM d'essai pour voir ce que
 voit un abonné. Une vente arrive. **Deux** agents la voient, et à 16 h 03 (même
@@ -488,7 +488,7 @@ Les sanctions vont jusqu'à la **restriction ou la suspension du compte** (extra
 officiel).
 
 **Le scénario.** Julien revend sur Vinted, Leboncoin et eBay. Son texte « merci »
-signé « Julien — retrouvez toutes mes paires sur Vinted : julatace3535 » passe
+signé « Julien — retrouvez toutes mes paires sur Vinted : vendeurx_c » passe
 tous les contrôles de la synthèse, et part 20 fois par jour sous son nom.
 
 **La correction.**
@@ -518,15 +518,15 @@ synthèse mesure **2 ventes sur 15 jamais prouvées** [§2.2]. Pour ces ventes, 
 temps transforme un « je ne sais pas laquelle est vendue » en « rien n'est
 vendu », et l'écran peut redire « pas vendue ailleurs ».
 
-**Le scénario.** Vendredi, une vente Vinted sur `arthuror2` n'est jamais reliée.
-Lundi, le gel tombe. Julien publie sur eBay trois paires d'`arthuror2`, dont celle
+**Le scénario.** Vendredi, une vente Vinted sur `vendeurx_e` n'est jamais reliée.
+Lundi, le gel tombe. Julien publie sur eBay trois paires d'`vendeurx_e`, dont celle
 qui est déjà partie.
 
 **La correction.**
 - Le gel ne tombe que par une **preuve**, ou par **le geste de Julien** : « cette
   vente, c'est la N°… » (relier à la main, le motif de C4).
 - Après 72 h, il devient une ligne dans Ma journée : « 1 vente du 10/10 sur
-  `arthuror2` n'est reliée à aucune paire — relie-la pour publier les paires de
+  `vendeurx_e` n'est reliée à aucune paire — relie-la pour publier les paires de
   ce compte sur eBay ».
 - Banc : une vente jamais prouvée ⇒ publication refusée à J+4.
 
@@ -992,16 +992,16 @@ d'eBay »). Ou il garde le gabarit et les variables plutôt que le texte libre.
 ### S28 — moyenne — « Vendu sur eBay » se tait quand VRM ne sait pas si la paire est encore sur Vinted
 
 **Ce qui casse.** Dans la notification de vente, la mise en garde « ⚠️ encore en
-ligne sur Vinted (tomj683) : retire-la » n'apparaît « que s'il y a quelque chose
+ligne sur Vinted (vendeurx_b) : retire-la » n'apparaît « que s'il y a quelque chose
 à retirer » [synthèse §12.3]. Or VRM ne touche jamais Vinted : **le geste de
 Julien est la seule protection** contre une double vente dans ce sens.
 Si le dressing du compte est vieux (12 h et plus est courant, CLAUDE.md
 « fraîcheur ») ou illisible, le silence se lit « rien à retirer ».
 
 **La correction.** Trois états dans la notification :
-- « encore en ligne sur Vinted (tomj683) — retire-la » ;
+- « encore en ligne sur Vinted (vendeurx_b) — retire-la » ;
 - « hors ligne sur Vinted » (dressing lu après la vente eBay) : rien ;
-- « **je ne sais pas** si elle est encore sur Vinted (tomj683 lu il y a
+- « **je ne sais pas** si elle est encore sur Vinted (vendeurx_b lu il y a
   14 h) — vérifie » : la paire est nommée.
 
 Même règle pour Leboncoin.

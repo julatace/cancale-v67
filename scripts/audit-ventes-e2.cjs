@@ -145,7 +145,11 @@ function statiques(bavard) {
   // (10 déc., bugs iPhone) Au téléphone, la rangée v4 `RangeeToutesV4` : le mot retenu (`motEtatVente`) dans SON élément
   // (`n-vr-etat` / `n-vr-mot` dans `n-v3-sous-texte`, la marque des autres rangées de vente), plus une pastille.
   const rangeeV4 = (() => { const t = sansCommentaires(lire('src/ecrans/VentesToutes.jsx')); const i = t.indexOf('function RangeeToutesV4('); return i >= 0 ? t.slice(i, t.indexOf('\n}', i)) : ''; })();
-  const v4Tel = /<RangeeToutesV4\b/.test(toutes) && /const mot = l\.etat \? motEtatVente\(l\.etat\) : ''/.test(rangeeV4) && /<span className="n-v3-sous-texte">\{mot \? <span className="n-vr-etat" data-vr-etat=\{categorieVente\(mot\)\}><span className="n-vr-mot">\{mot\}<\/span>/.test(rangeeV4);
+  // (15 déc., ventes-iphone — capture iPhone de Julien : la date coupée en bout de ligne) La date vient d'abord, puis le mot ; le mot
+  // qui RÉPÈTE la case (« Terminée » sous Terminées) n'est pas redit (§7) — toujours le mot retenu, dans SON élément, sinon rien.
+  const v4Tel = /<RangeeToutesV4\b/.test(toutes) && /const motLu = l\.etat \? motEtatVente\(l\.etat\) : '';/.test(rangeeV4)
+    && /const mot = motLu && CAT_DE_CASE\[caseL\] && categorieVente\(motLu\) === CAT_DE_CASE\[caseL\] \? '' : motLu;/.test(rangeeV4)
+    && /<span className=\{'n-v3-sous-texte'[^>]*>\{jour\(l\.t\) \? <span className="n-vt-jour"[^}]*\}<\/span> : null\}\{mot \? <>[^<]*(?:<br\/>[^<]*)?<span className="n-vr-etat" data-vr-etat=\{categorieVente\(mot\)\}><span className="n-vr-mot">\{mot\}<\/span>/.test(rangeeV4);
   dit(v4Tel || appelsTel.length > 0 && appelsTel.every((t) => /\smotEtat=\{motEtatVente\}/.test(t))
     && /const mot = l\.etat \? motEtat\(l\.etat\) : ''/.test(listeTel) && /<Pastille\b[^>]*>\{mot\}<\/Pastille>/.test(listeTel), 'S4 « Tous » : l’état dans son propre élément (pastille), avec le mot retenu (`motEtatVente`)');
   dit(/<details className="vrm-toutes-repli"/.test(toutes), 'S4 « Tous » : « jamais lu » replié en une ligne');

@@ -105,7 +105,7 @@ const v = normaliserEntrant({ inconnu: 42 });
       ["Le membre euroscalco t'a laissé une évaluation", "L'équipe Vinted <no-reply@vinted.fr>", true],
       ['Laisse une évaluation', "L'équipe Vinted <no-reply@vinted.fr>", true],
       ['Commande mise à jour pour nike p-6000 blanc/jaune taille 40', "L'équipe Vinted <no-reply@vinted.fr>", true],
-      ['julatace35260 a mis en ligne un nouvel article', "L'équipe Vinted <no-reply@vinted.fr>", true],
+      ['vendeurx_d a mis en ligne un nouvel article', "L'équipe Vinted <no-reply@vinted.fr>", true],
       ['Contestation formelle – Demande de réexamen humain', 'vinted@vinted.fr', true],
       ['DEMANDE URGENTE – Je souhaite être mis en relation avec un conseiller', 'vinted@vinted.fr', true],
       ["C'est déjà l'heure de la rentrée ? 😲", 'Vinted <no-reply@team.vinted.com>', true],

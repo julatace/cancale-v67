@@ -12,9 +12,9 @@ function corpsNatif(trace,uid){
  let c;try{c=typeof trace.body==='string'&&trace.body.length<=100000?JSON.parse(trace.body):null;}catch{}
  return c&&Object.keys(c).sort().join(',')==='initiator,item_id,opposite_user_id'&&id(c.item_id)&&id(c.opposite_user_id)&&id(c.opposite_user_id)!==String(uid)&&typeof c.initiator==='string'&&c.initiator&&c.initiator.length<=80?{itemId:id(c.item_id),recipientId:id(c.opposite_user_id),initiator:c.initiator}:null;
 }
-// ══ 5.455.6 (Julien, 27 nov. 22:42, jujuf38 : 5 favoris « Ignoré · acheteur pas encore confirmé », rien ne peut partir) ══
+// ══ 5.455.6 (Julien, 27 nov. 22:42, vendeurx_f : 5 favoris « Ignoré · acheteur pas encore confirmé », rien ne peut partir) ══
 // Vintex et Bleam n'apprennent rien : la personne est DANS la notification. Formes MESURÉES (vraie base) :
-//  · lien d'application `vintedfr://messaging?item_id=X&user_id=Y[&portal=fr]` (23 nov., 3175765377 : « l'article et le
+//  · lien d'application `vintedfr://messaging?item_id=X&user_id=Y[&portal=fr]` (23 nov., 3900000010 : « l'article et le
 //    destinataire du job, exactement ») ;
 //  · lien web `/items/X/want_it/new?offering_id=Y` (1 057 lignes ; le 28 oct., 77 favoris d'un compte résolus par des
 //    ouvertures natives : `offering_id` = le destinataire, 77 personnes distinctes, messages partis).

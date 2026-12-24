@@ -372,7 +372,7 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   // ── Vinted inchangé ────────────────────────────────────────────────────────────────
   await essaie('W — Vinted', async () => {
     base = new Map();
-    const r = await envoyer(mail({ from: 'Vinted <no-reply@vinted.fr>', auth: AUTH('vinted.fr'), subject: 'Ton article s’est vendu !', text: 'acheteur_banc a acheté Nike Air Max N°142 44,00 €\nAdresse : Jean Banc, 1 rue du Banc, 35260 Cancale\nAdresse e-mail : jean.banc@exemple.fr' }));
+    const r = await envoyer(mail({ from: 'Vinted <no-reply@vinted.fr>', auth: AUTH('vinted.fr'), subject: 'Ton article s’est vendu !', text: 'acheteur_banc a acheté Nike Air Max N°142 44,00 €\nAdresse : Jean Banc, 1 rue du Banc, 35990 Cancale\nAdresse e-mail : jean.banc@exemple.fr' }));
     dit(r.code === 200 && r.corps && r.corps.type === 'vente' && lignes('email_sale_').length === 1 && !ventesEmail().length, 'W1 la vente Vinted suit son chemin (email_sale_), rien dans vente_email_', JSON.stringify(r.corps).slice(0, 200));
     dit(r.corps && r.corps.classeur && r.corps.classeur.site === 'vinted' && r.corps.classeur.evenement === 'vente', 'W2 le même socle la reconnaît (dit dans la réponse)', JSON.stringify(r.corps && r.corps.classeur));
   });

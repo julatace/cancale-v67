@@ -41,7 +41,7 @@ const E_DISP = { k: `disparue:1000077:${T}`, s: 'disparue', t: T, a: '1000077', 
 // 5.438 (choix 3) : une annonce que Vinted ne masque PLUS (fin `f` posée par la lecture complète) — dite « à nouveau visible ».
 const E_REV = { k: `masquee:1000055:${T - 30 * H}`, s: 'masquee', t: T - 30 * H, a: '1000055', av: T - 33 * H, f: T + H, ti: 'Asics Gel-Kayano 14', ta: '41' };
 const E_RESTR = { k: `restreint:${T}`, s: 'restreint', t: T, j: T + 24 * H, r: 'Listing restricted' };
-const base = (lignes, comptes = [compte(111, 'shop_cancale')]) => ({ app_data: { lignes: [
+const base = (lignes, comptes = [compte(111, 'vendeurx_j')]) => ({ app_data: { lignes: [
   ligne('main', { vrm_bienvenue_vue: { at: iso(30 * 864e5) }, vrm_visite: { at: iso(30 * 864e5), fin: 'fin' }, vinted_annonce_numeros: { 1000042: { numero: '42', numberedAt: iso(20 * 864e5) } } }),
   ligne('harvest_111_listings', { capturedAt: iso(1 * H), nItems: 2, payload: { items: [] } }),
   ...lignes] }, vinted_accounts: { lignes: comptes } });
@@ -110,7 +110,7 @@ async function scenarioA(nav, largeur, sombre) {
     dit(enTete, `${nom} : en tête de Ma journée`);
     const masq = c.locator('[data-moderation-sorte="masquee"]');
     // (21 nov., ext. 5.428) « N°42 masquée par Vinted » · la raison (ici : « Vinted ne dit pas pourquoi ») · « Que faire »
-    dit(/N°42 masquée par Vinted/.test(await masq.innerText()) && /shop_cancale/.test(await masq.innerText()), `${nom} : « N°42 masquée par Vinted » · shop_cancale (le N° de LA fiche de cet identifiant)`, await masq.innerText());
+    dit(/N°42 masquée par Vinted/.test(await masq.innerText()) && /vendeurx_j/.test(await masq.innerText()), `${nom} : « N°42 masquée par Vinted » · vendeurx_j (le N° de LA fiche de cet identifiant)`, await masq.innerText());
     dit(/Vinted ne dit pas pourquoi/.test(await masq.innerText()) && /Que faire/.test(await masq.innerText()) && (await masq.getAttribute('data-moderation-raison')) === 'inconnue', `${nom} : sans raison de Vinted : « Vinted ne dit pas pourquoi » + « Que faire »`, await masq.innerText());
     dit(await masq.locator('a[data-moderation-geste]').getAttribute('href') === 'https://www.vinted.fr/items/1000042' && /Vérifier/.test(await masq.locator('a[data-moderation-geste]').innerText()), `${nom} : le geste ouvre l’annonce sur Vinted (« Vérifier »)`);
     // 5.438 : les deux autres gestes, et « à nouveau visible » (une fois, « C’est vu »).
@@ -125,7 +125,7 @@ async function scenarioA(nav, largeur, sombre) {
     await disp.click(); await pg.locator('[data-moderation-feuille]').waitFor({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(400);
     const fd = pg.locator('[data-moderation-feuille]');
     const caseDisp = (await fd.locator('[data-moderation-case="1000077"]').count()) ? await fd.locator('[data-moderation-case="1000077"]').innerText() : '';
-    dit(/1 annonce a disparu de[  ]shop_cancale/.test(ligneDisp) && /Peut-être retirée par Vinted/.test(await fd.textContent()) && /1000077/.test(caseDisp) && !/N°/.test(caseDisp) && !/N°/.test(ligneDisp), `${nom} : disparue, formulé prudemment, sans fiche ⇒ l’identifiant (jamais un N° deviné)`, ligneDisp + ' | ' + caseDisp);
+    dit(/1 annonce a disparu de[  ]vendeurx_j/.test(ligneDisp) && /Peut-être retirée par Vinted/.test(await fd.textContent()) && /1000077/.test(caseDisp) && !/N°/.test(caseDisp) && !/N°/.test(ligneDisp), `${nom} : disparue, formulé prudemment, sans fiche ⇒ l’identifiant (jamais un N° deviné)`, ligneDisp + ' | ' + caseDisp);
     await pg.keyboard.press('Escape'); await fd.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(200);
     const lim = c.locator('[data-moderation-sorte="restreint"]');
     dit(/Vinted limite le compte/.test(await lim.innerText()) && /Listing restricted/.test(await lim.innerText()) && /Pause conseillée/.test(await lim.innerText()) && /Vérifie tes messages Vinted/.test(await lim.innerText()), `${nom} : compte limité : la raison de Vinted, la pause, le geste`, await lim.innerText());

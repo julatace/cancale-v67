@@ -212,7 +212,7 @@ mesuré le 17 septembre, 57 personnes sur 26 paires encore en ligne.
 
 ## 5. Ce qui fait bloquer un compte (à garder en tête)
 
-Le compte `vanessa5723` a été bloqué. Ce que l'extension s'impose, et pourquoi :
+Le compte `leax5723` a été bloqué. Ce que l'extension s'impose, et pourquoi :
 - **agir seulement au nom du compte connecté dans l'onglet** — utiliser les
   jetons d'un autre compte depuis le même navigateur relie les comptes entre eux ;
 - **une requête à la fois**, en attendant la réponse ;
@@ -223,7 +223,7 @@ Le compte `vanessa5723` a été bloqué. Ce que l'extension s'impose, et pourquo
 
 VRM ne fournit pas de mécanisme pour « paraître humain » (délais aléatoires,
 etc.) : c'est ce qui sert à contourner la détection de Vinted, et c'est ce qui
-a coûté `vanessa5723`.
+a coûté `leax5723`.
 
 ---
 
@@ -263,7 +263,7 @@ Trois choses à retenir si tu branches ton automatisation dessus :
 
 ---
 
-## 8. Tout ce que fait Vintex (observé le 30 septembre, compte angeled92)
+## 8. Tout ce que fait Vintex (observé le 30 septembre, compte vendeurx_k)
 
 Observation faite avec Claude in Chrome, en lecture seule. **Aucune capture
 réseau n'a abouti** : les chemins d'API de Vintex restent inconnus. Ce qui suit

@@ -37,7 +37,7 @@ const MAIN = {
 const DETAILS = { '5002': { title: 'Nike air max 1 Treeline taille 42', brand: 'Nike', size: '42', description: 'Très bon état, portées deux fois.', photos: ['https://images1.vinted.net/t/01_5002a/f800/1.jpeg', 'https://images1.vinted.net/t/02_5002b/f800/2.jpeg'] } };
 const ITEMS = {
   // N°13 : reliée par sa référence VRM, en ligne, chiffres relevés — REPUBLIABLE.
-  '3290000002': { id: '3290000002', subject: 'Nike air max 1 Treeline T42', price: 100, ref: '13', account: MON, accountName: 'Totomondu', platform: 'leboncoin', status: 'active', seenAt: auj.toISOString(), publieeLe: ilYa(20), url: 'https://www.leboncoin.fr/ad/chaussures/3290000002', images: ['https://img.test/l2.jpg'], stats: { favoris: 4, vues: 120, messages: 2, jours: 7, du: jour(7), au: jour(1), at: auj.toISOString() } },
+  '3290000002': { id: '3290000002', subject: 'Nike air max 1 Treeline T42', price: 100, ref: '13', account: MON, accountName: 'Magasinxb', platform: 'leboncoin', status: 'active', seenAt: auj.toISOString(), publieeLe: ilYa(20), url: 'https://www.leboncoin.fr/ad/chaussures/3290000002', images: ['https://img.test/l2.jpg'], stats: { favoris: 4, vues: 120, messages: 2, jours: 7, du: jour(7), au: jour(1), at: auj.toISOString() } },
   // N°18 : la paire est vendue sur Vinted — jamais proposée à la republication.
   '3290000001': { id: '3290000001', subject: 'Nike shox TL noir et bleu marine taille 40', price: 55, ref: '18', account: MON, platform: 'leboncoin', status: 'active', seenAt: auj.toISOString(), images: [], stats: { favoris: 9, vues: 300, at: auj.toISOString() } },
   // Sans référence ni lien : pas reliée ⇒ pas republiable ; favoris jamais relevés ⇒ « — ».
@@ -55,9 +55,9 @@ const rows = [
   txn(9001, 5001),
   { id: 'vinted_lbc_posted', data: { ids: ['5001', '5002'], updatedAt: ilYa(3) } },
   { id: 'lbc_listings', data: { items: ITEMS, lectures: { [MON]: { at: ilYa(0.01), total: 3, n: 3 } } } },
-  { id: 'lbc_accounts', data: { accounts: { [MON]: { id: MON, name: 'Totomondu', type: 'particulier', sessionAt: auj.toISOString(), source: 'session:messagerie' } } } },
+  { id: 'lbc_accounts', data: { accounts: { [MON]: { id: MON, name: 'Magasinxb', type: 'particulier', sessionAt: auj.toISOString(), source: 'session:messagerie' } } } },
   { id: 'lbc_ventes', data: { ventes: VENTES } },
-  { id: 'lbc_messages', data: { compteurs: { [MON]: { unread: 3, at: auj.toISOString() } }, comptes: { [MON]: { name: 'Totomondu', pro: false, at: auj.toISOString() }, 'faf3aaaa-0000-4000-8000-000000000002': { name: 'SHOPCANCALE', pro: true, at: auj.toISOString() }, 'faf3aaaa-0000-4000-8000-000000000003': { name: 'Autre boutique', pro: false, at: auj.toISOString() } } } },
+  { id: 'lbc_messages', data: { compteurs: { [MON]: { unread: 3, at: auj.toISOString() } }, comptes: { [MON]: { name: 'Magasinxb', pro: false, at: auj.toISOString() }, 'faf3aaaa-0000-4000-8000-000000000002': { name: 'MAGASINXA', pro: true, at: auj.toISOString() }, 'faf3aaaa-0000-4000-8000-000000000003': { name: 'Autre boutique', pro: false, at: auj.toISOString() } } } },
 ];
 const PONT = ({ suppr }) => {
   window.__cmds = [];

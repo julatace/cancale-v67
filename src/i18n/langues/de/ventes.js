@@ -216,6 +216,7 @@ export default {
   "ventes.plusAnciensEcheance": { one: "{n} älterer (Frist abgelaufen)", other: "{n} ältere (Frist abgelaufen)" },
   "ventes.vrmLit": "Was VRM liest",
   "ventes.litigesRetours": "Streitfälle und Rücksendungen",
+  "ventes.litigesDetail": "Fristen und Nachweise",
   // ── LitigesEnCours.jsx
   "ventes.ventesRembourseesCause": { one: "{n} erstatteter Verkauf: Grund nicht gelesen (Stornierung oder Rücksendung), nicht gezählt.", other: "{n} erstattete Verkäufe: Grund nicht gelesen (Stornierung oder Rücksendung), nicht gezählt." },
   "ventes.plusAnciensEcheance": { one: "{n} älter (Frist abgelaufen)", other: "{n} älter (Frist abgelaufen)" },

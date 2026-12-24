@@ -53,7 +53,7 @@ const ACHATS_B = [
 const track = (id, o) => ({ id, data: { type: 'suivi', status: 'available', statusLabel: 'Arrivé au point de retrait', consigne: false, ...o } });
 const ROWS = [
   { id: 'main', data: { vinted_account_emails: { '111': 'achats_a@banc.test' } } },
-  { id: 'panel_colis_relais', data: { '9601': { code: 'C11111', lieu: 'Tabac du Port, 4 Quai Gambetta, 35260 Cancale', at: j(1), url: 'https://www.vinted.fr/inbox/7601' } } },
+  { id: 'panel_colis_relais', data: { '9601': { code: 'C11111', lieu: 'Tabac du Port, 4 Quai Gambetta, 35990 Cancale', at: j(1), url: 'https://www.vinted.fr/inbox/7601' } } },
   { id: 'harvest_111_orders_purchased', data: { capturedAt: j(0), payload: { my_orders: ACHATS_A } } },
   { id: 'harvest_222_orders_purchased', data: { capturedAt: j(9), payload: { my_orders: ACHATS_B } } },
   // (9 nov.) La VRAIE forme : l'extension relit ventes ET achats d'un compte à la même

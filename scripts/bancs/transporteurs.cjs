@@ -271,7 +271,7 @@ const lireBrut = (pg) => pg.evaluate((rougeSrc) => {
 async function widgetPickup(ROWS, pub) {
   process.env.SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY || 'banc-cle-service';
   const base = new Map(ROWS.map((r) => [r.id, r.data]));
-  base.set('main', { ...(base.get('main') || {}), vrm_colis_retirer: pub, vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [] });
+  base.set('main', { ...(base.get('main') || {}), vrm_colis_retirer: pub, vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [] });
   const metaDe = (d) => { const m = {}; for (const [k, v] of Object.entries(d || {})) if (v != null && typeof v !== 'object' && String(v).length <= 600) m[k] = String(v); return m; };
   const val = (id, d, k) => k === 'id' ? id : k.startsWith('meta->>') ? metaDe(d)[k.slice(7)] : undefined;
   const ok = (x, op) => { const i = op.indexOf('.'), o = op.slice(0, i), v = op.slice(i + 1); if (o === 'eq') return x === v; if (o === 'like') return x != null && new RegExp('^' + v.replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$').test(x); if (o === 'in') return v.replace(/^\(|\)$/g, '').split(',').includes(x); return true; };
@@ -298,7 +298,7 @@ async function widgetPickup(ROWS, pub) {
   try {
     const w = (await import('file://' + path.join(RACINE, 'api', 'widget.js'))).default;
     const res = { code: 0 }; res.status = (n) => { res.code = n; return res; }; res.json = (o) => { res.corps = o; return res; }; res.setHeader = () => {}; res.end = () => res; res.send = () => res;
-    await w({ method: 'GET', headers: {}, query: {} }, res);
+    await w({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res);
     return { code: res.code || 200, pickup: res.corps ? res.corps.pickup : undefined, corps: res.corps };
   } finally { global.fetch = vraiFetch; }
 }

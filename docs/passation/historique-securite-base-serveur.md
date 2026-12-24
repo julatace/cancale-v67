@@ -431,7 +431,7 @@ Le geste réel est **`Settings` → `General` → `Restart project`**.
 
 ### Comptes liés : un CHOIX n'est pas une panne
 Vu en capture le 9 septembre : l'en-tête annonçait « ✓ 0 à jour · ⏱ 7 à
-rafraîchir · 🚫 **2 en panne** » — et l'un des deux était `liliand653`, le
+rafraîchir · 🚫 **2 en panne** » — et l'un des deux était `vendeurx_p`, le
 compte que Julien a lui-même **exclu de l'application** (le bandeau juste
 au-dessus le disait : « 1 compte est exclu »). Sa carte portait donc
 « Masqué (annonces + compta) » **et** « Pas capté (il y a 38 j) » en rouge, avec
@@ -446,7 +446,7 @@ l'app n'a plus à le réclamer — la raison reste dans l'infobulle.
 - Mais ils restent **nommés** : un compte écarté en silence serait pire que
   l'alerte qu'on vient de retirer.
 - Le banc `comptes.cjs` **force le masquage** (aucune fixture n'en a) du compte
-  le moins frais — il tombe tout seul sur `liliand653` — et vérifie les deux
+  le moins frais — il tombe tout seul sur `vendeurx_p` — et vérifie les deux
   sens : il sort des pannes (2 → 1), il est compté à part, sa carte ne dit plus
   « Pas capté », et il n'a pas disparu. **3 échecs** sur le code d'avant.
 - C'est la même famille que le panneau de sécurité : **une fausse alerte est ce
@@ -1138,7 +1138,7 @@ Sentry) : la politique de confidentialité n'a pas à changer.
 - « État des connexions » dit « Écrans en erreur · N ces 7 derniers jours » —
   rien sur zéro, rien sur une lecture ratée.
 - ⚠️ Revue adverse : le premier jet laissait passer un login cité par le
-  navigateur (« reading 'julatace3535' »), un téléphone espacé, un prix, un
+  navigateur (« reading 'vendeurx_c' »), un téléphone espacé, un prix, un
   `refresh_token=…`, un UUID et une adresse encodée ; jugeait le bruit sur TOUTE
   la pile (une extension tierce plus bas cachait une vraie erreur de l'app) ;
   gardait le nom de fonction minifié dans l'empreinte (une ligne par
@@ -1193,7 +1193,7 @@ estompés et inertes. Revue du 8 octobre, quatre défauts reproduits au rendu :
   le geste ; une boîte qui n'a pas pu être lue est nommée (`convs.ko`) et une
   liste partielle n'est plus mise en cache.
 - **« N offres à trancher » listait un compte exclu ou retiré** (5 offres de
-  julienf765, mesuré). Écartées comme la conversation ; « retiré » ne se juge
+  vendeurx_n, mesuré). Écartées comme la conversation ; « retiré » ne se juge
   que sur une liste de comptes LUE ; une offre sans compte reste.
 - **La liste proposait les comptes exclus**, et en choisir un floutait tout
   l'écran. `compteEffectif` (une règle pour la liste et le flou) ne retient
@@ -1214,7 +1214,7 @@ avec les vraies extensions — détail dans le passage du 10 octobre) :
 - le dressing de cinq comptes datait du 8 au soir (~41 annonces « en ligne »
   supprimées depuis), et l'écran Annonces ne disait NULLE PART de quand datait
   sa lecture (il ne prévenait qu'au-delà de 7 jours) ;
-- la moisson de llloollllaa a bien été lue chez Vinted (18:38), puis **refusée
+- la moisson de vendeurx_h a bien été lue chez Vinted (18:38), puis **refusée
   en bloc par la base** (400 : partie sans session VRM) ; la garde des 5 min,
   posée avant, a interdit tout nouvel essai une fois la session revenue ;
 - une copie plus ancienne de VRM tournait **à côté** (une ≤ 5.77 vivante à
@@ -1226,8 +1226,8 @@ avec les vraies extensions — détail dans le passage du 10 octobre) :
 - la seule trace d'une suppression était `writereq`, posée AVANT la requête
   (donc aussi pour une suppression refusée), sans statut, une ligne par compte
   écrasée à chaque fois.
-**Remesuré le 11 octobre** : llloollllaa, julatace35260, tomj606 relus le 10 au
-soir, angeled92 le 11 ; **tomj683 et arthuror2 toujours au 8 octobre 22:30**
+**Remesuré le 11 octobre** : vendeurx_h, vendeurx_d, vendeurx_a relus le 10 au
+soir, vendeurx_k le 11 ; **vendeurx_b et vendeurx_e toujours au 8 octobre 22:30**
 (16 annonces « en ligne »). `panel_diag_capture.ver` = 5.164.0 ; aucune ligne
 `harvest_*_supprimees` (la 5.165 n'est pas installée).
 
@@ -1307,7 +1307,7 @@ soir, angeled92 le 11 ; **tomj683 et arthuror2 toujours au 8 octobre 22:30**
   jusqu'à la relecture suivante de son dressing.
 - **Geste de Julien** : installer la 5.165 dans UN seul dossier (supprimer toute
   autre entrée VRM dans `chrome://extensions`), recharger ses onglets Vinted,
-  puis passer une fois sur **tomj683** et **arthuror2**. (⚠️ La 5.165 n'est
+  puis passer une fois sur **vendeurx_b** et **vendeurx_e**. (⚠️ La 5.165 n'est
   jamais partie : c'est la **5.166** de la section suivante qu'il installe.)
 
 
@@ -2059,17 +2059,17 @@ perdu** : les 9 comptes Vinted sont là, les 338 numéros aussi.
 | annonces **ouvertes** | **59** · **0 doublon vivant** ✅ (400 fermées à côté — `nItems` compte les deux, piège du 7 sept.) |
 | paires numérotées | **338** · plus haut numéro **481** · **0 prix d'achat**, **0 prix plancher** ⚠️ (il les saisit lui-même) |
 | cochées pour une autre place | **0 explicitement** — donc la file Leboncoin prend tout (le défaut vaut « oui », exprès : une nouveauté n'éteint pas ce qui marchait). eBay, défaut `false` : file vide, comme prévu. |
-| argent Vinted | **227,54 € disponibles** à virer · **2 002,80 € retenus** — sur **8 porte-monnaie lus** sur 10 lignes (2 hors sujet, ignorées : une ligne `purgedAt/supprime` et une réponse `balance/history`). Détail : `arthuror2` 93 € + 109,80 € · `julienf765` 106,10 € + 273 € · `julatace3535` 28,44 € + 409,80 € · `tomj683` 455 € retenus · `julatace35260` 315 € · `tomj606` 343,50 € · `angeled92` 96,70 €. |
+| argent Vinted | **227,54 € disponibles** à virer · **2 002,80 € retenus** — sur **8 porte-monnaie lus** sur 10 lignes (2 hors sujet, ignorées : une ligne `purgedAt/supprime` et une réponse `balance/history`). Détail : `vendeurx_e` 93 € + 109,80 € · `vendeurx_n` 106,10 € + 273 € · `vendeurx_c` 28,44 € + 409,80 € · `vendeurx_b` 455 € retenus · `vendeurx_d` 315 € · `vendeurx_a` 343,50 € · `vendeurx_k` 96,70 €. |
 | ventes | **431 captées**. À **expédier : 6** (5 « Le paiement a été validé » + 1 « Bordereau envoyé au vendeur » — qui n'est PAS un colis parti, §`needsBordereau`). 13 en cours d'acheminement, 4 déposés, 3 non réclamées, 350 finalisées, 46 remboursées. |
 | bordereaux | **157 emails** dont **139 avec le PDF** · **63 captés** par l'extension |
 | achats | **544 captés**. **1** « colis déposé en bureau de Poste ou point relais », 3 « non réclamée — retournée à l'expéditeur », 6 livrés. **0 code de retrait** : `panel_colis_relais` **n'existe toujours pas**. |
-| comptes Vinted | **9**, dont `liliand653` **exclu** (son choix). Trois identifiants de moisson n'ont plus de compte en face (reliquats de juillet/août). |
+| comptes Vinted | **9**, dont `vendeurx_p` **exclu** (son choix). Trois identifiants de moisson n'ont plus de compte en face (reliquats de juillet/août). |
 
 ⚠️ **LA FRAÎCHEUR N'EST PAS LA MÊME PARTOUT** (lue sur `data.capturedAt`, jamais
-`updated_at` qui ment, §4.3) : `tomj606`, `llloollllaa`, `tomj683`,
-`julienf765`, `julatace35260`, `angeled92` **captés à l'instant** ; mais
-**`julatace3535` date de 3,1 jours** et **`arthuror2` de 4,1 jours** — ce sont
-les deux qu'il n'a pas ouverts depuis la panne, et `julatace3535` est justement
+`updated_at` qui ment, §4.3) : `vendeurx_a`, `vendeurx_h`, `vendeurx_b`,
+`vendeurx_n`, `vendeurx_d`, `vendeurx_k` **captés à l'instant** ; mais
+**`vendeurx_c` date de 3,1 jours** et **`vendeurx_e` de 4,1 jours** — ce sont
+les deux qu'il n'a pas ouverts depuis la panne, et `vendeurx_c` est justement
 celui qui porte ses colis à retirer. **Le geste : passer sur Vinted connecté sur
 ces deux comptes-là.**
 
@@ -2170,13 +2170,13 @@ part (règles de ce dossier, pas le code).
      ajoute tes clés dans Vercel » ⇒ trois états (`data-ebay-statut`).
   6. Ma journée ne disait pas les **deux paires sous un même N°** (N°50, 58, 60,
      88 ; trois sur une paire à poster) ⇒ une ligne urgente, la liste de Colis.
-  7. Fraîcheur : seul jujuf38 (6 j) était nommé, pas julatace35260 (3 j) ⇒ tous
+  7. Fraîcheur : seul vendeurx_f (6 j) était nommé, pas vendeurx_d (3 j) ⇒ tous
      les comptes en retard, chacun avec son âge (`dataAgeComptes`).
 - **Notés, pas corrigés** : Messages « Non lues 156 » compte de vieux drapeaux
-  (comptes pas relus : jujuf38 48) quand Ma journée dit 8 (< 7 j, libellé dit) ;
+  (comptes pas relus : vendeurx_f 48) quand Ma journée dit 8 (< 7 j, libellé dit) ;
   « total des ventes payées eBay indisponible » alors qu'eBay est lu à 0 commande ;
   Leboncoin → Messages : le compteur (id `8442c3e8…`, celui des annonces) et le
-  compte SHOPCANCALE (`faf3fbba…`, comptes liés) font deux lignes — c'est
+  compte MAGASINXA (`faf3fbba…`, comptes liés) font deux lignes — c'est
   l'extension 5.195 (#610) qui les rapproche ; l'écran Leboncoin compte « 1 à
   confirmer » (une annonce du compte orphelin `3170782324`) que l'écran Annonces
   ne montre pas (décision « compte orphelin » toujours à trancher par Julien) ;
@@ -2187,11 +2187,11 @@ part (règles de ce dossier, pas le code).
   relié » ⇒ 8 rouges ; audits et bancs voisins (eBay, Leboncoin, annonces,
   comptes, Ma journée, chiffres croisés) verts.
 - **Gestes de Julien** : (1) **l'annonce eBay VRM-82 « Nike air max 1 noir taille
-  44 » (128137572355) est probablement la paire vendue sur Vinted le 18 (tomj606,
+  44 » (128137572355) est probablement la paire vendue sur Vinted le 18 (vendeurx_a,
   N°81, à poster)** — la terminer sur eBay après avoir regardé les photos (VRM ne
   peut pas la relier par identité) ; (2) corriger les 4 doublons de N° avant
-  d'imprimer (Colis) ; (3) repasser sur Vinted connecté sur **jujuf38** (6 j) et
-  **julatace35260** (3 j) ; (4) les 34 numéros à vérifier sur carton.
+  d'imprimer (Colis) ; (3) repasser sur Vinted connecté sur **vendeurx_f** (6 j) et
+  **vendeurx_d** (3 j) ; (4) les 34 numéros à vérifier sur carton.
 
 ### Ce qui casse en production côté serveur — mesuré le 20 octobre
 Lecture seule : Vercel (erreurs 7 j, journaux 50 min, déploiements), Supabase (journaux
@@ -2235,7 +2235,7 @@ Audit en lecture seule de sa production (`panel_diag_capture` de la 5.194, journ
 - **`saveItemDetailMaintenant` (panneau) effaçait la fiche lue sur la page** (codes, `photoIds`) : gardée.
 - **`ventes_lecture_ratee` 164 sur 615** : la cause est maintenant notée (`ventes_lecture_ratee_{statut|pause}`) ; une pause déjà ouverte garde la garde entière.
 - **App** : « un site a changé le format de sa réponse messages » (État des connexions) venait des 250 `forme_inconnue_champ_conversation` des extensions < 5.193 (corps d'ERREUR `{code,message,message_code}`) ; l'échantillon du 17 oct. l'aurait affiché jusqu'au 24. `estCorpsErreurVinted` l'écarte (`audit-derive-erreur.cjs`, rouge sur l'avant).
-- **Constatés, pas des défauts actifs** : tous les `ecriture_ratee_*_400` (corrigés en 5.193 : 0 réponse ≥ 400 de son Chrome en 24 h) ; `forme_inconnue_champ_conversation` / `conversation_lecture_ou_forme_ratee` (5.193) ; `photos_annonce_refuse_404` (ancien chemin `/api/v2/items`, retiré) ; `ignore_partiel_*` (garde §4.2, voulue ; inbox fusionnée depuis 5.162) ; `ignore_billing_hors_sujet`, `ignore_dressing_autre_membre`, `abandon_sans_compte_*` (déconnecté) ; `label_ko_statuts_200_200_200` (PDF pas encore prêt, réessayé — `label_abandon_apres_essais` 9 : l'email prend le relais) ; `bordereau_refuse_400` 6 (`validation_error` de Vinted, 13 oct.) ; `*_refuse_401` (jeton du compte) ; `relais_*_reseau` (ordinateur en veille). Comptes `3156028798` (3 j) et `3191111372` (6 j) pas ouverts dans Chrome : leurs annonces restent relues publiquement (`enligne`).
+- **Constatés, pas des défauts actifs** : tous les `ecriture_ratee_*_400` (corrigés en 5.193 : 0 réponse ≥ 400 de son Chrome en 24 h) ; `forme_inconnue_champ_conversation` / `conversation_lecture_ou_forme_ratee` (5.193) ; `photos_annonce_refuse_404` (ancien chemin `/api/v2/items`, retiré) ; `ignore_partiel_*` (garde §4.2, voulue ; inbox fusionnée depuis 5.162) ; `ignore_billing_hors_sujet`, `ignore_dressing_autre_membre`, `abandon_sans_compte_*` (déconnecté) ; `label_ko_statuts_200_200_200` (PDF pas encore prêt, réessayé — `label_abandon_apres_essais` 9 : l'email prend le relais) ; `bordereau_refuse_400` 6 (`validation_error` de Vinted, 13 oct.) ; `*_refuse_401` (jeton du compte) ; `relais_*_reseau` (ordinateur en veille). Comptes `3900000004` (3 j) et `3900000005` (6 j) pas ouverts dans Chrome : leurs annonces restent relues publiquement (`enligne`).
 - ⚠️ **Hors extension, à Julien** : **4 173 lectures refusées (401) en 24 h** par l'ANCIEN script Gmail (Google Apps Script, `email_invoice_*`, `vrm_pro_facture` lus avec la clé publique) — recoller `scripts/gmail-forwarder.gs`.
 - Preuves : `audit-photos-passif.cjs` 35 contrôles (9 rouges sur la 5.195, 4 mutations rouges) ; `audit-compte-ecritures.cjs` ; `audit-derive-erreur.cjs`. Bancs badge, popup, session, pont, leboncoin verts. Extension **5.197.0**, zip régénéré, `EXT_ATTENDUE` suivie, aucune entrée d'`EXT_CAPACITES`.
 

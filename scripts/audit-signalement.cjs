@@ -87,7 +87,7 @@ const JETONS = { 'j.julien.x': { id: JULIEN, email: 'editeur@vrm.exemple.test' }
 
 // ── Le jeu inventé RICHE : tout ce qui ne doit JAMAIS sortir ─────────────────
 const SECRETS = {
-  pseudo: 'julatace3535', acheteur: 'marie_dupont75', emailCorps: 'vendeuse.secrete@exemple.test', emailTexte: 'perso.julien@exemple.test',
+  pseudo: 'vendeurx_c', acheteur: 'marie_dupont75', emailCorps: 'vendeuse.secrete@exemple.test', emailTexte: 'perso.julien@exemple.test',
   emailSession: 'client.a@exemple.test', titre: 'Nike Dunk Low Panda T42', prix: '87,50', tx: '18273645501', iban: 'FR7630006000011234567890189',
   jwt: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJiYW5jLXNlY3JldCJ9.c2lnbmF0dXJlLWJhbmM', tel: '06 12 34 56 78', adresse: '12 rue des Lilas', code: 'RETRAIT-9F3K',
   uuidAutre: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', cle: 'sk_live_bancbancbancbanc',

@@ -4,7 +4,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // La règle est src/regroupeComptes.js (elle suit le flou de l'écran, jamais une
 // autre). Ici : l'en-tête du compte ouvert (« Compte ouvert dans Chrome :
-// angeled92 · 12 ventes »), « Compte pas relevé », puis « Autres comptes » et une
+// vendeurx_k · 12 ventes »), « Compte pas relevé », puis « Autres comptes » et une
 // rangée REPLIÉE par autre compte (« shop_x · 12 ventes › », 44 px, au doigt).
 // Une même phrase n'est dite qu'UNE fois, dans l'en-tête du groupe (§7).
 // ══════════════════════════════════════════════════════════════════════════════

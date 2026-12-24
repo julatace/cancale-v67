@@ -171,7 +171,7 @@ const CORPUS = [
   ['le même code écrit deux fois (sujet et corps) reste UN code', 'mondialrelay', 'Votre colis 38230009 est disponible — code de retrait 246810', 'Votre code de retrait : 246810\n', '246810'],
   // — Les défauts trouvés (rouges sur le code d'avant) —
   ['DÉFAUT : libellé seul, code dans l’image du QR, adresse dessous ⇒ « 56000 » n’est PAS le code', 'mondialrelay', 'Votre colis 38230010 est disponible', 'Présentez votre code de retrait\n56000 Vannes\n', null],
-  ['DÉFAUT : « Code : » puis « 35260 CANCALE » à la ligne ⇒ aucun code', 'mondialrelay', 'Votre colis 38230011 est disponible', 'Code :\n35260 CANCALE\n', null],
+  ['DÉFAUT : « Code : » puis « 35990 CANCALE » à la ligne ⇒ aucun code', 'mondialrelay', 'Votre colis 38230011 est disponible', 'Code :\n35990 CANCALE\n', null],
   ['DÉFAUT : « pin » DANS un mot (« Offre Lapin 2026 ») au-dessus du vrai code', 'mondialrelay', 'Votre colis 38230012 est disponible', 'Offre Lapin 2026\nVotre code de retrait : 123456\n', '123456'],
   ['DÉFAUT : deux codes DIFFÉRENTS dans un e-mail ⇒ aucun (on ne sait pas lequel est celui de ce n°)', 'mondialrelay', 'Vos colis sont disponibles', 'Colis 38230013 — code de retrait : 111111\nColis 38230014 — code de retrait : 222222\n', null],
   ['DÉFAUT : le « code » est le n° de suivi du colis ⇒ aucun', 'mondialrelay', 'Votre colis est disponible', 'Votre code de retrait :\n38230015\n', null],

@@ -77,7 +77,7 @@ const AVEC_AUTRES = JEU === 'base' || JEU === 'sansphoto';
 // Achats au point relais (photo = celle de l'achat lui-même).
 const achat = (id, titre, k) => ({ transaction_id: id, conversation_id: 7000 + id % 1000, title: titre, price: { amount: '40', currency_code: 'EUR' }, status: 'Colis déposé en point relais', transaction_user_status: 'needs_action', date: il(3).toISOString(), photo: ph(k) });
 const ACHATS = AVEC_AUTRES ? [achat(9301, 'Nike Dunk Low panda taille 38', 9), achat(9302, 'Converse Chuck 70 noir taille 42', 10)] : [];
-const RELAIS = { 9301: { code: '012345', lieu: 'Phone Cash, 12 rue du Port, 35260 Cancale', transporteur: 'mondialrelay', at: il(0).toISOString() }, 9302: { code: '481207', lieu: 'Phone Cash, 12 rue du Port, 35260 Cancale', transporteur: 'mondialrelay', at: il(0).toISOString() } };
+const RELAIS = { 9301: { code: '012345', lieu: 'Phone Cash, 12 rue du Port, 35990 Cancale', transporteur: 'mondialrelay', at: il(0).toISOString() }, 9302: { code: '481207', lieu: 'Phone Cash, 12 rue du Port, 35990 Cancale', transporteur: 'mondialrelay', at: il(0).toISOString() } };
 const conv = (id, unread, k, avatar) => ({ id, unread, updated_at: il(0, 8).toISOString(), description: 'Bonjour', opposite_user: { id: 5000 + id, login: 'acheteur' + id, photo: avatar && !SANS ? { url: url(avatar) } : null }, item_photos: k && !SANS ? [{ url: url(k) }] : [] });
 const CONVS = AVEC_AUTRES ? [conv(301, true, 11), conv(302, true, 12), conv(303, true, null, 13), conv(304, false, 14)] : [];
 const sec = (j) => Math.floor((maintenant.getTime() - j * 864e5) / 1000);

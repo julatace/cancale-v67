@@ -21,7 +21,7 @@ const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m +
   if (typeof body !== 'function') { console.log('KO  bodyNotifColis introuvable'); process.exit(1); }
 
   // 1) Colis arrivé, avec lieu + code + date limite (le cas de Julien).
-  const b1 = body({ status: 'available', suivi: 'XW12', lieu: 'Maison De La Presse, 40 Rue Du Port, 35260 Cancale', code: '9461', limite: '2026-09-23' }, 'mondialrelay');
+  const b1 = body({ status: 'available', suivi: 'XW12', lieu: 'Maison De La Presse, 40 Rue Du Port, 35990 Cancale', code: '9461', limite: '2026-09-23' }, 'mondialrelay');
   dit(/Maison De La Presse/.test(b1), 'le LIEU du mail est dans la notif — « où aller »', b1);
   dit(/9461/.test(b1), 'le CODE de retrait est dans la notif', b1);
   dit(/23\/09/.test(b1), 'la DATE LIMITE est dans la notif', b1);

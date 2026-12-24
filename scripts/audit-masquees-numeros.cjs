@@ -1,6 +1,6 @@
 // Audit : UNE ANNONCE MASQUÉE PAR VINTED EST UNE PAIRE PRÉSENTE (22 octobre).
 //
-// Mesuré (lecture seule) sur julatace35260 : 6 annonces `is_hidden: true`,
+// Mesuré (lecture seule) sur vendeurx_d : 6 annonces `is_hidden: true`,
 // `is_closed: false`, `is_draft: false` — la paire est sur l'étagère. Quatre
 // portaient un N° (51, 52, 59, 73) redonné le 18/10 à une autre paire en ligne,
 // et la règle des doublons du 20 octobre ne les voyait pas.

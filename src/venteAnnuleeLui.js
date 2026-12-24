@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  (17 déc. 2026, lot-annule) « VENTE ANNULÉE SUR VINTED ? » — SA DÉCISION, PAR TRANSACTION
 // ════════════════════════════════════════════════════════════════════════════
-// Julien (17 déc.) : un lot de 4 articles vendu 205 € sur shop_cancale, annulé par l'acheteur ; l'e-mail de Vinted ne
+// Julien (17 déc.) : un lot de 4 articles vendu 205 € sur vendeurx_j, annulé par l'acheteur ; l'e-mail de Vinted ne
 // nomme qu'UN article et la conversation n'est dans aucune liste relue (ventes de ce compte pas relues depuis le 21 nov.).
 // « ça me propose de faire le colis du coup et ça compte dans le CA ».
 //

@@ -790,6 +790,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vendre-partout', date: '2026-12-17', titre: 'Vendre partout depuis la fiche', phrase: 'Leboncoin, Vestiaire, eBay : ce qui manque, puis un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'vestiaire', 'ebay'], cible: '[data-fiche-publier-ailleurs]' },
   // (16 déc., onboarding) Un nouveau compte : code de l'e-mail tapé faux dit comme tel, Annonces et Messages sans compte ne disent plus « rien ne correspond » ni « eBay : pas pu lire ».
   { id: 'sans-compte-pareil', date: '2026-12-17', titre: 'Sans compte : un écran simple partout', phrase: 'Le même mot et le même bouton pour relier.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (16 déc., onglets-justes-suite) repris de #2034 : Favoris s'ouvre toujours (lecture seule sans extension), « Relancer » dit pourquoi une fois.
+  { id: 'favoris-toujours', date: '2026-12-16', titre: 'Favoris s’ouvre toujours, même sans extension', phrase: 'En lecture seule ; « Relancer » dit pourquoi, une fois.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'nouveau-compte-propre', date: '2026-12-16', titre: 'Premiers pas plus clairs', phrase: 'Le code de l’e-mail en six cases, validé tout seul.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'repub-main-galerie', date: '2026-12-16', titre: 'Photos dans ta galerie, en un toucher', phrase: 'Republier à la main : l’iPhone les enregistre, le suivi dit tout.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., relais-photo-achat) historique-colis-retraits.md : le point de chaque achat (Vinted, sinon le transporteur par SON n°), « pas encore connu » écrit.
@@ -838,6 +840,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'republier-modes', date: '2026-12-15', titre: 'Republier : brouillon à valider ou tout auto', phrase: 'À la main, ou l’extension : brouillon, puis ton « Valider ».', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
   // (15 déc., revue-parfaite-c) docs/passation/2026-12-15-revue-parfaite-c.md : Messages, E-mails, Argent, Paramètres, Communauté relus.
   { id: 'revue-parfaite-c', date: '2026-12-15', titre: 'E-mails, Favoris, Paramètres : petits défauts corrigés', phrase: 'Textes traduits, bords alignés, jamais « 0 » quand on ne sait pas.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., ventes-iphone, captures iPhone de Julien) docs/passation/2026-12-15-ventes-iphone.md : sites entiers, comptes justes, date d'abord, N° Vinted, Suspendue en litiges.
+  { id: 'ventes-iphone', date: '2026-12-15', titre: 'Ventes sur iPhone : N° et comptes justes', phrase: 'Le N° de chaque vente Vinted, la date d’abord, rien de coupé.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., stats-achats-2) docs/passation/2026-12-15-stats-achats.md : le coefficient moyen, estimé après SA confirmation des comptes.
   { id: 'coefficient-moyen', date: '2026-12-15', titre: 'Tes achats dans Ma journée', phrase: 'Coefficient estimé par marque, coût moyen, marques achetées et vendues.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-sa-journee]' },
   { id: 'achats-rythme', date: '2026-12-15', titre: 'Tes achats : rythme et moment', phrase: 'Par jour, semaine, mois ; le jour et l’heure où tu achètes.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
@@ -1866,7 +1870,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'connexion-panneau', date: '2026-11-27', titre: 'Extension : on se connecte dans le panneau', phrase: 'Panneau flouté, mot de passe et code qui marchent.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (27 nov. 23 h, ext. 5.455.7) docs/passation/2026-11-27-favoris-panneau-uniques.md
   { id: 'favoris-envoyer-un', date: '2026-11-27', titre: 'Favoris : Envoyer sur chaque favori', phrase: 'Extension 5.455.7 : six états clairs, messages uniques.', tab: 'extension', pour: 'tous', mode: 'tous' },
-  // (27 nov. 22:42, ext. 5.455.6 — jujuf38 : « acheteur pas encore confirmé » ×5) docs/passation/2026-11-27-favoris-jujuf38.md
+  // (27 nov. 22:42, ext. 5.455.6 — vendeurx_f : « acheteur pas encore confirmé » ×5) docs/passation/2026-11-27-favoris-vendeurx_f.md
   { id: 'favoris-acheteur-lu', date: '2026-11-27', titre: 'Favoris : chaque acheteur reconnu', phrase: 'Extension 5.455.6 : plus d’« acheteur pas confirmé ».', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (27 nov. nuit, ext. 5.455.5) docs/passation/2026-11-27-favoris-suite.md
   { id: 'favoris-bail', date: '2026-11-27', titre: 'Favoris : un envoi long tient', phrase: 'Extension 5.455.5 : jamais « à vérifier » à tort.', tab: 'extension', pour: 'tous', mode: 'tous' },

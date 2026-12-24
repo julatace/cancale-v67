@@ -111,7 +111,7 @@ function lignes(sc) {
     L.push(bord(9101, '12345678'), bord(9102, 'VGS12345678'));
     L.push({ id: 'panel_colis_relais', data: { '9401': { code: 'B11111', lieu: 'Kusmi Tea, 13 Rue Saint-Vincent, 56000 Vannes, France', at: new Date(MAINTENANT).toISOString(), url: 'https://www.vinted.fr/inbox/7101' } } });
     L.push({ id: 'email_track_vinted_1790000000000001', data: { type: 'suivi', carrier: 'vinted', suivi: '1790000000000001', status: 'available', statusLabel: 'Arrivé au point de retrait', subject: "Ton colis t'attend", receivedAt: ilYa(1), code: 'A22222', lieu: '*Consigne Vinted Go*, * Kusmi Tea *, * 13 Rue Saint-Vincent', limite: dans(4), consigne: true } });
-    L.push({ id: 'email_track_mondialrelay_87654321', data: { type: 'suivi', carrier: 'mondialrelay', suivi: '87654321', status: 'available', statusLabel: 'Disponible en Point Relais', subject: 'Votre colis est disponible', receivedAt: ilYa(1), code: '554433', lieu: 'Tabac du Port, 12 Quai Gambetta, 35260 Cancale', limite: dans(2) } });
+    L.push({ id: 'email_track_mondialrelay_87654321', data: { type: 'suivi', carrier: 'mondialrelay', suivi: '87654321', status: 'available', statusLabel: 'Disponible en Point Relais', subject: 'Votre colis est disponible', receivedAt: ilYa(1), code: '554433', lieu: 'Tabac du Port, 12 Quai Gambetta, 35990 Cancale', limite: dans(2) } });
   }
   return L;
 }
@@ -162,7 +162,7 @@ async function preparer(b, vp, sc) {
       const q = decodeURIComponent(u);
       const hn = (lon, lat, pr) => ({ geometry: { coordinates: [lon, lat] }, properties: { type: 'housenumber', ...pr } });
       const f = /Saint-Vincent/i.test(q) ? [{ geometry: { coordinates: [-2.7581, 47.6582] }, properties: { score: 0.93, type: 'housenumber', postcode: '56000', city: 'Vannes', name: '13 Rue Saint-Vincent' } }]
-        : /Gambetta/i.test(q) ? [{ geometry: { coordinates: [-1.8516, 48.6763] }, properties: { score: 0.91, type: 'housenumber', postcode: '35260' } }]
+        : /Gambetta/i.test(q) ? [{ geometry: { coordinates: [-1.8516, 48.6763] }, properties: { score: 0.91, type: 'housenumber', postcode: '35990' } }]
         // Vannes (coordonnées inventées, ordre de grandeur réel) :
         : /29 Rue Hoche/i.test(q) ? [hn(-2.7590, 47.6572, { score: 0.95, postcode: '56000', city: 'Vannes', name: '29 Rue Hoche' })]
         : /11 Rue Hoche/i.test(q) ? [hn(-2.7584, 47.6581, { score: 0.95, postcode: '56000', city: 'Vannes', name: '11 Rue Hoche' })]
@@ -267,7 +267,7 @@ async function main() {
         const ep = await pg.evaluate(() => [...document.querySelectorAll('[data-tournee-plein] [data-relais-epingle]')].map((e) => [e.getAttribute('data-relais-epingle'), e.textContent]).sort());
         // (1er nov., Julien : « UN point par relais avec le NOMBRE de colis ») L'épingle
         // porte le nombre de colis à retirer : Kusmi Tea 2, Tabac du Port 1 (pas le n° d'arrêt).
-        if (ep.length) dit(JSON.stringify(ep) === JSON.stringify([['kusmitea|56000', '2'], ['tabacduport|35260', '1']]), `${T} plein écran : une épingle par relais, qui porte SON nombre de colis (Kusmi Tea 2, Tabac du Port 1)`, JSON.stringify(ep));
+        if (ep.length) dit(JSON.stringify(ep) === JSON.stringify([['kusmitea|56000', '2'], ['tabacduport|35990', '1']]), `${T} plein écran : une épingle par relais, qui porte SON nombre de colis (Kusmi Tea 2, Tabac du Port 1)`, JSON.stringify(ep));
         else dit(false, `${T} plein écran : les épingles sont posées (le banc a WebGL : elles existent dans le DOM même si le fond échoue)`);
         // (1er nov., Julien : « 5 points de retrait mais 3 sur la carte ») Chaque arrêt de
         // retrait est SUR la carte (une épingle à SA clé, au même nombre que la ligne) ou dit « Pas sur la carte » sous lui.

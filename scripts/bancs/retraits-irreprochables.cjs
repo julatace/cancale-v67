@@ -34,7 +34,7 @@ let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e.message || e).slice(0, 200)); } };
 
-const P1 = 'TABAC DU PORT, 12 RUE DU PORT, 35260 CANCALE';
+const P1 = 'TABAC DU PORT, 12 RUE DU PORT, 35990 CANCALE';
 const P2 = 'Consigne Vinted Go, BOUTIQUE TEST, 13 RUE EXEMPLE, 56000 VANNES';
 const P3 = 'INTERMARCHE EXEMPLE, LE PORTAIL, 35350 ST MELOIR DES ONDES';
 const DEPOSE = "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais";
@@ -59,7 +59,7 @@ const LIGNES = [
   // R1 — e-mail Mondial Relay 700001 + conversation de SA commande (n° de suivi) 700001 ; lu chez le transporteur.
   ligne('mondialrelay', '87660001', { code: '700001', lieu: P1, emailAt: Z('11-11T09:00'), receivedAt: Z('11-11T09:01'), arriveLe: Z('11-11T09:00'), limite: '2026-11-18' }),
   suiviV(9500001, '87660001', 'MONDIAL'),
-  transp('mondialrelay', '87660001', { etat: 'disponible', etatAt: Z('11-11T08:50'), lu: Z('11-12T08:40'), libelle: 'Colis disponible au Point Relais', cp: '35260' }),
+  transp('mondialrelay', '87660001', { etat: 'disponible', etatAt: Z('11-11T08:50'), lu: Z('11-12T08:40'), libelle: 'Colis disponible au Point Relais', cp: '35990' }),
   // R2 — consigne Vinted Go : l'e-mail dit B12345, la conversation de SA commande (n° de suivi) dit C99999.
   ligne('vinted', '1790000000000062', { code: 'B12345', lieu: P2, consigne: true, emailAt: Z('11-11T10:00'), receivedAt: Z('11-11T10:01'), arriveLe: Z('11-11T10:00'), limite: '2026-11-16' }),
   suiviV(9500002, '1790000000000062', 'vinted'),

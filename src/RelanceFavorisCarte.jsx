@@ -21,7 +21,9 @@ export default function RelanceFavorisCarte({ res, cap, version, onGeste, Photo 
   const raisonUne = porte && !porte.ok && res.cartes.some((c) => c.plateforme === 'vinted') ? porte : null;   // (1er déc.) la ligne courte, une fois
   return (
     <section className="vrm-rf" data-rf-carte={res.n} aria-label={tr('rf.titre')}>
-      <div className="vrm-rf-tete"><h3>{tr('rf.titre')}</h3></div>
+      {/* (12 déc., onglets-justes — regard extérieur P18) L'extension ne peut pas agir : la raison UNE fois, sous le titre, et plus
+          de bouton « Écrire » éteint sur chaque ligne (il avait l'air cassé). Prête ⇒ les boutons reviennent. */}
+      <div className="vrm-rf-tete"><h3>{tr('rf.titre')}</h3>{raisonUne ? <p className="vrm-rf-note" data-rf-raison=""><PasConnectee verdict={raisonUne}/></p> : null}</div>
       <ul className="vrm-rf-liste">
         {res.cartes.map((c) => {
           const g = gesteRelance(c, { cap, version });
@@ -36,7 +38,7 @@ export default function RelanceFavorisCarte({ res, cap, version, onGeste, Photo 
                 {bloque ? <span className="vrm-rf-bloque" data-rf-bloque={g.bloque}>{bloque}</span> : null}
               </span>
               {/* (20 nov., décision de Julien) Vinted : l'offre aux favoris se fait dans le panneau de l'extension. eBay reste ici. */}
-              {g && c.plateforme === 'vinted' ? <BoutonExtension className="sb-touche vrm-rf-geste" action="favoris" ids={[String(c.id || '')]} sansRaison libelle={tr('rf.ecrire')} attrs={{ 'data-rf-geste': g.k, 'aria-label': `${tr('rf.ecrire')} · ${num}` }}/>
+              {g && c.plateforme === 'vinted' ? (raisonUne ? null : <BoutonExtension className="sb-touche vrm-rf-geste" action="favoris" ids={[String(c.id || '')]} sansRaison libelle={tr('rf.ecrire')} attrs={{ 'data-rf-geste': g.k, 'aria-label': `${tr('rf.ecrire')} · ${num}` }}/>)
                 : g ? <button type="button" className="sb-touche vrm-rf-geste" data-rf-geste={g.k} disabled={!!g.bloque} onClick={() => onGeste && onGeste(c, g.k)}>{tr('rf.geste.' + g.k)}</button> : null}
             </li>
           );
@@ -45,7 +47,6 @@ export default function RelanceFavorisCarte({ res, cap, version, onGeste, Photo 
       {/* (7 déc., telephone-moins-texte — Julien : « pour le téléphone trop de texte ») « offres pas lues » était écrit sur CHAQUE
           ligne (« depuis 20 j, aucune vente · offres pas lues ») : la ligne dit « 20 j sans vente », la note le dit UNE fois. */}
       {res.cartes.some((c) => !c.offresLues) ? <p className="vrm-rf-note" data-rf-pas-lues="">{tr('rf.offresPasLues')}</p> : null}
-      {raisonUne ? <p className="vrm-rf-note" data-rf-raison=""><PasConnectee verdict={raisonUne}/></p> : null}
       {reste ? <p className="vrm-rf-note" data-rf-reste={reste}>{tr('rf.plus', { n: reste })}</p> : null}
       <p className="vrm-rf-note">{tr('rf.note')}</p>
     </section>

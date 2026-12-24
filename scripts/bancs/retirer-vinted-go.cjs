@@ -38,7 +38,7 @@ const C = { tx: 5550003, suivi: '1ZZTE5TCCCCCC', code: '313233', titre: 'Sweat g
 // (conversation, suivi « disponible »), n° de suivi connu, mais SANS code lu : jamais « à retirer », dans « À vérifier ».
 const D = { tx: 5550004, suivi: 'CP000000001FR', titre: 'Baskets montantes noires' };
 const NOUVEAU ='Épicerie du Marché, 12 Rue de la Fontaine, 56000 Ville-Exemple';
-const ANCIEN = 'Tabac du Port, 1 Rue du Port, 35260 Ville-Avant';
+const ANCIEN = 'Tabac du Port, 1 Rue du Port, 35990 Ville-Avant';
 const photo = (k) => `https://images1.vinted.net/t/b${k}/f800/x${k}.jpeg?s=x`;
 const achat = (o, k) => ({ transaction_id: o.tx, conversation_id: `01a1aaaa-bbbb-7ccc-8ddd-${String(o.tx).padStart(12, '0')}`, title: o.titre, price: { amount: '20.90', currency_code: 'EUR' },
   status: "La livraison n'a pas encore eu lieu - colis déposé en bureau de Poste ou point relais", date: '2026-10-17T12:06:53Z', photo: { url: photo(k) }, transaction_user_status: 'needs_action' });

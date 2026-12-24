@@ -62,7 +62,7 @@ L'extension n'a pas été touchée.
 - K7, K8, K9, K9b rouges sur la construction d'avant ces retouches, verts après.
 
 ## 19 déc. — bug de Julien : la feuille « Bravo » revenait à chaque ouverture
-**Constat** (capture de Julien, ordinateur, sombre, compte `shop_cancale`) : la feuille « Bravo ! … tu le tapes une fois »
+**Constat** (capture de Julien, ordinateur, sombre, compte `vendeurx_j`) : la feuille « Bravo ! … tu le tapes une fois »
 revenait à chaque ouverture, même après « Renseigner mon entreprise ».
 **Reproduit sur `main`** (banc `compte-pro-siret`, scénarios `recharge`, `dejaremplie`, `ratee`, et `plustard` K10) :
 - le seul garde était `vrm_pro_bravo_vu`, dans le **localStorage de CE navigateur** : un autre profil Chrome (il en a

@@ -5,7 +5,7 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 //  node scripts/audit-sans-moderation.cjs [--prouve] [--src <bg.js>]
 // ════════════════════════════════════════════════════════════════════════════
 //  Julien, 17 déc. : « Arrête la modération ça me soule c'est quoi ça » — l'alerte
-//  « Vinted a modéré ce compte » (fausse sur shop_cancale, robot arrêté) est RETIRÉE.
+//  « Vinted a modéré ce compte » (fausse sur vendeurx_j, robot arrêté) est RETIRÉE.
 //  F. le drapeau : `ALERTE_MODERATION === false` dans src/moderationVinted.js ET dans
 //     sa copie de background.js (bloc <moderation-regle>, la même).
 //  E. le VRAI background.js dans un vm (scripts/_fond-vm.cjs) :

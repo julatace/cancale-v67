@@ -612,7 +612,7 @@ coupé ⇒ rien).
 | catégorie | défaut | quoi |
 |---|---|---|
 | `vente` (existe) | allumée | « Vendu sur eBay · N°214 (carton B12) · Air Max 1 · 120 € · à poster avant jeu. 16/10 · bordereau prêt » |
-| `double` (nouvelle, [`spec-veille.md` §3.5]) | allumée | « N°214 vendue sur eBay — ⚠️ encore en ligne sur Vinted (tomj683) : retire-la » ; « N°187 vendue sur Vinted — retirée d'eBay automatiquement » |
+| `double` (nouvelle, [`spec-veille.md` §3.5]) | allumée | « N°214 vendue sur eBay — ⚠️ encore en ligne sur Vinted (vendeurx_b) : retire-la » ; « N°187 vendue sur Vinted — retirée d'eBay automatiquement » |
 | `expedier` (existe) | allumée | « N°214 : à poster avant demain midi » ; « N°214 : bordereau acheté il y a 48 h, pas encore scanné » |
 | `agent` (nouvelle) | allumée | ce qu'il a fait de notable, ou ce qu'il attend de toi : « 2 bordereaux à confirmer (11,30 €) » ; « plafond du jour atteint : 1 bordereau attend ton clic » ; « eBay a refusé la connexion de ton_compte_pro » |
 | `livraison` (nouvelle) | allumée | problème, retour à l'expéditeur, litige ouvert |

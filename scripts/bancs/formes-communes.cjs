@@ -50,8 +50,8 @@ const VENTES_B = [
 const ATTENDU = { toutes: 9, sommeToutes: 69690, aExpedier: 4, colis: 4, prets: 3, attente: 1 };
 
 const ACCOUNTS = [
-  { id: 1, vinted_user_id: A, login: 'julatace35260', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() },
-  { id: 2, vinted_user_id: B, login: 'tomj606', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() },
+  { id: 1, vinted_user_id: A, login: 'vendeurx_d', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() },
+  { id: 2, vinted_user_id: B, login: 'vendeurx_a', domain: 'www.vinted.fr', updated_at: maintenant.toISOString() },
 ];
 const cap = maintenant.toISOString();
 const PDF_B64 = fs.readFileSync(path.join(__dirname, 'bordereau-test.b64'), 'utf8').trim();

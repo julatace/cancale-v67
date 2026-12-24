@@ -1,5 +1,5 @@
 // ============================================================
-// === SCRIPT VINTED UNIFIÉ — Shop Cancale35 ===
+// === SCRIPT VINTED UNIFIÉ — Boutique Exemple ===
 // Lit les mails Vinted (ventes + finalisations), pousse les données
 // directement dans l'app Firebase, sauvegarde les PDF de factures
 // sur Drive, et gère les bordereaux d'envoi.
@@ -8,7 +8,7 @@
 
 // ⚙️ RÉGLAGES
 const SETTINGS = {
-  companyName: 'Shop Cancale35',
+  companyName: 'Boutique Exemple',
   companyType: 'Entrepreneur individuel',
   companyAddress: 'À REMPLIR (adresse de l’entreprise)',
   siret: 'À REMPLIR',

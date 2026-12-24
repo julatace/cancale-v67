@@ -25,7 +25,7 @@ const J = 864e5, H = 36e5, NOW = Date.now();
 const iso = (ms) => new Date(ms).toISOString();
 const ilYa = (j) => iso(NOW - j * J);
 const PDF = 'JVBERi0xLjQKJcfsj6IKMSAwIG9iago8PC9UeXBlL0NhdGFsb2c+PgplbmRvYmoKdHJhaWxlcgo8PC9Sb290IDEgMCBSPj4KJSVFT0YK';
-const COMPTES = [{ uid: '301', login: 'shop_cancale', lu: 9 * J + 2 * H }, { uid: '302', login: 'arthuror2', lu: 9 * J + 5 * H }, { uid: '303', login: 'jujuf38', lu: 20 * 60000 }];
+const COMPTES = [{ uid: '301', login: 'vendeurx_j', lu: 9 * J + 2 * H }, { uid: '302', login: 'vendeurx_e', lu: 9 * J + 5 * H }, { uid: '303', login: 'vendeurx_f', lu: 20 * 60000 }];
 const V = [
   { tx: 9801, uid: '301', item: 88001, titre: 'Nike Dunk Low Panda taille 42', num: '270', prix: '65.0', vente: 3, suiviPdf: 'XW400000001TS', imprime: true },
   { tx: 9802, uid: '302', item: 88002, titre: 'Adidas Samba OG blanc taille 41', num: '271', prix: '70.0', vente: 10, suiviPdf: 'XW400000002TS', imprime: true },

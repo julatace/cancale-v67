@@ -51,7 +51,7 @@ const VERS = { 7001: jour(jj - 2), 7002: jour(12, -1), 7004: jour(1) };
 const SANS_VERSEMENT = vente(7005, 'Salomon test pas encore datée', 33, 'Commande finalisée', jour(jj - 1));
 const EBAY = [{ orderId: 'E9', orderPaymentStatus: 'PAID', creationDate: jour(jj - 2), pricingSummary: { total: { value: '66.50', currency: 'EUR' } }, paymentSummary: { totalDueSeller: { value: '65.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '5.00', currency: 'EUR' }, lineItems: [{ title: 'Salomon test ebay' }] }];
 const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
-const PROFIL_OK = { nom: 'Boutique Test', siret: '73282932000074', adresse: '1 rue des Tests', codePostal: '35260', ville: 'Cancale' };
+const PROFIL_OK = { nom: 'Boutique Test', siret: '73282932000074', adresse: '1 rue des Tests', codePostal: '35990', ville: 'Cancale' };
 const ATTENDU = { total: '180.00', n: 3, siren: '732829320' };
 
 let ko = 0;
@@ -238,7 +238,7 @@ const telecharge = async (pg, clic, ms = 8000) => {
       }
       console.log(`── ${vp.width} px · D : profil incomplet (SIREN absent)`);
       {
-        const { ctx, pg, errs } = await ouvrir(vp, { profil: { nom: 'Boutique Test', adresse: '1 rue', codePostal: '35260', ville: 'Cancale' }, regime: 'micro' });
+        const { ctx, pg, errs } = await ouvrir(vp, { profil: { nom: 'Boutique Test', adresse: '1 rue', codePostal: '35990', ville: 'Cancale' }, regime: 'micro' });
         const r = await attendre(pg, (x) => x.etat === 'siren' && x.btn);
         dit(r.etat === 'siren', 'SIREN absent ⇒ pas de facture', r.etat);
         dit(r.btn && r.btn.disabled, 'le bouton « Facture » est désactivé');

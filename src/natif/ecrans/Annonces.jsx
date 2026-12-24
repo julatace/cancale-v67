@@ -880,7 +880,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
   const plusOutils = [
     { cle: 'affichage', ic: vueG ? 'lignes' : 'grille', t: tr('inv.affichage'), val: tr('inv.vue.' + (vueG ? 'grille' : 'liste')), fin: 'none', onClick: basculerVue, attrs: { 'data-ad-affichage': vueG ? 'grille' : 'liste' } },
     travail && travail.onRafraichir ? { cle: 'relire', ic: 'sync', t: tr('tableau.rafraichir'), val: depuisMaj(majLe, maintenantMaj), fin: 'none', desactive: !!travail.rafraichit, onClick: () => { if (!travail.rafraichit) travail.onRafraichir(); }, attrs: { 'data-ad-rafraichir': '', 'data-ad-maj': majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu' } } : null,
-    { cle: 'menu', ic: 'menu', t: tr('v4.menu'), onClick: () => { try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }, attrs: { 'data-ad-v4-menu': '' } },
+    // (12 déc., onglets-justes P20) plus de rangée « Menu » : la grille en haut à droite y mène déjà (le même geste deux fois).
   ].filter(Boolean);
   // (20 déc., Julien : « il y a beaucoup de choses […] mieux le trier ») La feuille « ⋯ » en groupes titrés, le geste le plus courant
   // d'abord : Créer (nouvel article, une annonce déjà en ligne sur un autre site) · Plusieurs annonces (sélectionner, modifier en masse,

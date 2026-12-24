@@ -228,7 +228,7 @@ const terminees = async (pg, tel) => {
 };
 const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-toutes-vente]')].filter((r) => r.getClientRects().length).map((r) => ({
   site: r.getAttribute('data-toutes-vente'), id: r.getAttribute('data-toutes-id'), texte: r.innerText || '',
-  num: (r.querySelector('.n-plaque-numero, [data-vn-plaque]') || { textContent: '' }).textContent.trim() })));   // (10 déc.) la rangée v4 : la plaque `data-vn-plaque`
+  num: (() => { const p = r.querySelector('.n-plaque-numero, [data-vn-plaque]'); if (!p) return ''; const a = p.getAttribute('data-vt-num'); return a != null ? a : p.textContent.trim(); })() })));   // (15 déc., ventes-iphone) « N° ? » = `data-vt-num="?"` (pas connu par identité, dit)   // (10 déc.) la rangée v4 : la plaque `data-vn-plaque`
 
 (async () => {
   await new Promise((res) => srv.listen(PORT, res));
@@ -278,7 +278,10 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // (`data-v4-vers-menu`) de la feuille du « ⋯ » de Ventes. Ailleurs, la photo du compte. Le Menu est jugé pareil.
           const porteMenu = async () => {
             if (await pg.locator('[data-n-coque-compte]:not([data-v4-rond]):visible').count()) return toucher(pg, tel, '[data-n-coque-compte]:not([data-v4-rond]):visible');
+            // (12 déc., onglets-justes P20) la rangée « Menu » du « ⋯ » est retirée : la grille en haut à droite (`data-v4-grille-menu`).
+            if (await pg.locator('[data-v4-grille-menu]:visible').count()) return toucher(pg, tel, '[data-v4-grille-menu]:visible');
             await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
+            if (await pg.locator('[data-v4-grille-menu]:visible').count()) return toucher(pg, tel, '[data-v4-grille-menu]:visible');
             await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await pg.waitForTimeout(400);
             return toucher(pg, tel, '[data-v4-vers-menu]:visible');
           };
@@ -356,7 +359,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         // mesuré chez Julien avec VRM-48) — un blanc, jamais un N° que rien ne porte.
         const nums = Object.fromEntries(rows.map((r) => [r.site + ':' + r.id, r.num]));
         const numV = nums['vinted:7001'] || '';
-        dit(nums['ebay:11-0001'] === '' && nums['vestiaire:vc-1'] === '80' && (!nums['leboncoin:lbc-tx-1'] || nums['leboncoin:lbc-tx-1'] !== numV), 'D. le N° seulement par identité (référence Vestiaire ; un SKU eBay qu’aucune fiche ne porte reste blanc) — jamais par le titre d’une autre vente', JSON.stringify(nums));
+        // (15 déc., ventes-iphone — Julien : « N° ? » quand il n'est pas connu) le SKU qui ne désigne personne : un blanc ou « ? », jamais un N°.
+        dit((nums['ebay:11-0001'] === '' || nums['ebay:11-0001'] === '?') && nums['vestiaire:vc-1'] === '80' && (!nums['leboncoin:lbc-tx-1'] || nums['leboncoin:lbc-tx-1'] !== numV), 'D. le N° seulement par identité (référence Vestiaire ; un SKU eBay qu’aucune fiche ne porte : blanc ou « N° ? ») — jamais par le titre d’une autre vente', JSON.stringify(nums));
         dit(ids[0] === 'vinted:7001', 'D. triées par date, la plus récente d’abord', ids.join(' '));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();

@@ -45,7 +45,7 @@ import './achats/achats-boutons.css'; // (21 déc.) la tuile d'Achats, aussi pou
 import './designV2/argent-v2.css'; // (8 nov.) style de ./composants/SelectionSerie.jsx, gardé à sa place (son écran est chargé à la demande)
 import { estCommandePlateforme, estEcriturePlateforme, refusPanneau, ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from './actionsExtension.js';   // (20 nov., décision de Julien) aucun geste de plateforme dans l'app
 import { poserExtensionIci, poserPanneauRetard, ouvrirPanneau } from './ouvrirPanneau.js';
-import { poserFaitsAgir, poserEnvoiAgir, poserReverifAgir } from './agir/porte.js';
+import { poserFaitsAgir, poserEnvoiAgir, poserReverifAgir, agirMaintenant } from './agir/porte.js';
 import { poserSourcesSneakers } from './sneakers/sources.js';   // (28 nov., lot sneakers-cote) les lectures de la feuille Sneakers, à la demande (main-vert : le registre seul au démarrage)
 import { texteRaison as texteRaisonAgir, texteCourt as texteCourtAgir, CreerVintedAgir, publierLbcDepuisVrm, EbayLectureSeule, supprimerLbcAgir, compteLbcDe } from './agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) LA porte de tous les gestes
 // (25 nov.) `requeteConnexions` chargé À LA DEMANDE (src/connexions/connexions.js n'est plus dans le premier JS de chaque écran).
@@ -2478,7 +2478,7 @@ const EXT_ATTENDUE = '5.800.0';
 // Un geste qui commence sur un bouton, un lien, un champ ou dans une zone qui
 // défile de côté (photos, rangées de pastilles) n'est JAMAIS un changement
 // d'onglet : il appartient à ce qu'il touche (voir `slideTab`).
-// (17 oct., Julien : « quand je sélectionne Bon après-midi Shopcancale et que je
+// (17 oct., Julien : « quand je sélectionne Bon après-midi Magasinxa et que je
 // relâche, ça me met dans l'onglet Vinted »). SÉLECTIONNER UN TEXTE N'EST PAS
 // BALAYER. Trois chemins menaient à l'onglet voisin :
 //   · à la souris, glisser SUR un texte pour le surligner passait pour un
@@ -7856,7 +7856,7 @@ window.addEventListener('storage', e => {
 });
 
 // ============ COMPTES VINTED CONNECTES DIRECTEMENT (API interne) ============
-// Un compte Vinted est capture par l'extension Chrome "Shop Cancale35 - Vinted
+// Un compte Vinted est capture par l'extension Chrome "Boutique Exemple - Vinted
 // Sync" (lit le cookie de session dans le navigateur, jamais le mot de passe)
 // et pousse dans la table Supabase "vinted_accounts". L'app lit cette table
 // pour savoir quels comptes sont lies et appelle l'API Vinted via le proxy
@@ -7943,7 +7943,7 @@ const fetchVintedAccounts = async () => {
     if (!Array.isArray(list) || list.some(a=>a.owner!==owner) || AUTH.user?.id!==owner) return null; // 522 Cloudflare : c'est du HTML, pas du JSON
     // ⚠️ COMPTES SUPPRIMÉS DÉFINITIVEMENT (liste vrm_blocked_accounts) : ils ne
     // doivent JAMAIS réapparaître, même si l'extension les re-capte tant qu'ils
-    // sont connectés dans Chrome (cas shop_cancale, qui « revenait tout le
+    // sont connectés dans Chrome (cas vendeurx_j, qui « revenait tout le
     // temps »). On les retire ici ET on supprime la ligne re-créée dans la table
     // (best-effort) pour que ça reste propre à chaque chargement.
     let blocked = new Set();
@@ -8002,7 +8002,7 @@ const fetchVintedAccounts = async () => {
 // debout par ailleurs, donc l'écriture passe — repartait d'un objet VIDE et
 // **réécrivait la ligne entière avec le seul compte du moment**. Tous les
 // comptes supprimés avant lui redevenaient capturables, jetons compris : c'est
-// mot pour mot le cas `shop_cancale`, « il revenait tout le temps » — que le
+// mot pour mot le cas `vendeurx_j`, « il revenait tout le temps » — que le
 // dossier décrit comme corrigé CÔTÉ EXTENSION. L'extension ne réécrit pas cette
 // liste ; l'APP si. La moitié qui écrit n'avait jamais appris la leçon.
 // ⚠️ Le cas qui détruit n'est pas la panne totale (l'écriture échouerait aussi) :
@@ -8061,7 +8061,7 @@ const deleteVintedAccount = async (vintedUserId, login) => {
     // publique reçoit **200 avec 0 ligne supprimée** — le droit d'effacer n'est
     // pas accordé sur cette table. L'ancien code croyait donc nettoyer et
     // laissait tout en place (mesuré : 46 lignes de comptes supprimés encore en
-    // base, dont 96 annonces de shop_cancale). On VIDE les lignes à la place :
+    // base, dont 96 annonces de vendeurx_j). On VIDE les lignes à la place :
     // un upsert, lui, passe. La donnée part vraiment, et l'égress avec (§34).
     // ⚠️⚠️ (1er nov., audit point 5) PRÉFIXE EXACT, TOUTES LES PAGES. Le motif
     //    `like.harvest_35_*` attrapait `harvest_352…` (le `_` de LIKE est un
@@ -8086,7 +8086,7 @@ const deleteVintedAccount = async (vintedUserId, login) => {
 
 // ── LES DONNÉES D'UN COMPTE SUPPRIMÉ DÉFINITIVEMENT S'EFFACENT VRAIMENT ─────
 // (16 octobre) Julien : « quand je recherche une paire, il y a les annonces de
-// Shopcancale alors que j'avais demandé de supprimer ». Mesuré : une visite du
+// Magasinxa alors que j'avais demandé de supprimer ». Mesuré : une visite du
 // 19 septembre (diagnostic d'export) avait RÉÉCRIT ses lignes après la
 // suppression. L'extension 5.180 ne capte plus un compte supprimé ; ceci vide
 // ce qui reste. Uniquement les comptes de `vrm_blocked_accounts` qui ne sont
@@ -8188,7 +8188,7 @@ const harvestAgeMs = (uid, type) => { const t = _harvestSeen[`${uid}_${type}`]; 
 //   sans la recalculer (§11). La MÊME règle vit dans l'extension
 //   (`buildLbcData`, `buildEbayData`) : `audit-supprimees.cjs` compare les sorties.
 // ⚠️ Le dressing RELU après la suppression fait foi (une annonce supprimée en
-//    disparaît : mesuré, 10010415608 d'angeled92). ⚠️ « Pas su » ne cache rien :
+//    disparaît : mesuré, 10010415608 d'vendeurx_k). ⚠️ « Pas su » ne cache rien :
 //    ligne illisible ⇒ aucune annonce écartée. ⚠️ Supprimée n'est PAS vendue :
 //    rien ici n'entre dans une preuve de vente, un CA, ni « à retirer ailleurs ».
 // <supprimees-regle> — LA MÊME RÈGLE QUE L'EXTENSION (background.js), §11.
@@ -8231,7 +8231,7 @@ function dateLectureDressing(ligne) {
 //     dites à part, jamais comptées (« rien lu ne vaut pas rien », §4.1).
 // ⚠️ (2 nov., Julien : « tant que l'extension n'a pas capté depuis le compte où
 // l'annonce est, elle ne peut pas ajouter une annonce dans VRM » — le cas
-// shop_cancale) Une annonce présente dans la lecture publique mais JAMAIS dans
+// vendeurx_j) Une annonce présente dans la lecture publique mais JAMAIS dans
 // le dressing capté connecté n'est PAS ajoutée : elle attend la capture faite
 // depuis son compte. Un compte sans aucune capture connectée n'apparaît pas.
 // Une annonce ouverte dans un dressing plus ancien et ABSENTE de la lecture
@@ -8384,7 +8384,7 @@ function enLigneDesLignes(lignesL, lignesP, supp, maintenant) {
 }
 // </enligne-regle>
 // <masquees-regle> — ⚠️⚠️ 22 OCTOBRE : UNE ANNONCE MASQUÉE PAR VINTED EST UNE
-// PAIRE SUR L'ÉTAGÈRE. Mesuré (lecture seule) sur julatace35260 : son dressing
+// PAIRE SUR L'ÉTAGÈRE. Mesuré (lecture seule) sur vendeurx_d : son dressing
 // (lu le 17/10) porte 6 annonces `is_hidden: true` (ni `is_closed`, ni
 // `is_draft`, `item_closing_action` vide) — Vinted les a masquées, la paire est
 // toujours chez lui. Quatre portaient un N° (51, 52, 59, 73) redonné le 18/10 à
@@ -8532,7 +8532,7 @@ const lireEnLigneTous = async () => {
 // sans les supprimées, sans celles qu'une lecture plus récente ne montre plus, et
 // sans celles « à confirmer » (rendues à part, dans `aConfirmer`).
 // ── ANNONCES RETIRÉES POUR DE BON (26 octobre, demande de Julien) ─────────────
-// « Pour les annonces de shop_cancale, je veux pouvoir les supprimer : ce compte
+// « Pour les annonces de vendeurx_j, je veux pouvoir les supprimer : ce compte
 // est bloqué par Vinted et ses annonces ne sont plus vendables. » Effacer ses
 // lignes ne suffit pas : une re-capture (ou la relecture publique) les ramène.
 // ⇒ `vrm_annonces_retirees` = { [uid]: { at, login } } (synchronisée, posée
@@ -8608,7 +8608,7 @@ const DRESSING_FRAIS_MS = 12 * 3600 * 1000;
 const DRESSING_ACTIVITE_MARGE_MS = 10 * 60 * 1000;
 // (28 oct.) L'app fait relire les VENTES à chaque ouverture (commande `ventes`,
 // toutes les 90 s au plus) : « ventes rangées après le dressing » ne prouve plus
-// une visite sur Vinted. Mesuré : angeled92 « annonces lues il y a 24 min »
+// une visite sur Vinted. Mesuré : vendeurx_k « annonces lues il y a 24 min »
 // signalé comme ancien. La règle d'activité ne joue qu'au-delà de 2 h.
 const DRESSING_ACTIVITE_AGE_MIN_MS = 2 * 3600 * 1000;
 const MOIS_COURT_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -9625,15 +9625,15 @@ const reclassifyTrack = (d) => relireLigneSuivi(d);
 // ⚠️ « JE VEUX QUE L'APP REGARDE LES COMPTES CONNECTÉS ET LES ADRESSES MAIL
 // CONNECTÉES POUR VOIR S'IL EN MANQUE » (Julien, 23 août).
 // Mesuré ce jour-là : 8 comptes Vinted reliés, mais **2 ne reçoivent AUCUN
-// email** (`tomj606`, `angeled92`) — alors qu'`angeled92` a 4 annonces en ligne
+// email** (`vendeurx_a`, `vendeurx_k`) — alors qu'`vendeurx_k` a 4 annonces en ligne
 // et 91 € en attente. Ses emails de colis (donc ses codes de retrait) n'arrivent
 // jamais jusqu'à l'app. C'est exactement le trou qui explique les codes
 // introuvables : la boîte de ce compte ne transfère pas.
 // Lecture SCALAIRE uniquement (compte + date), jamais le corps (§34).
 // ⚠️ UNE NOTIFICATION DE VENTE NAÎT D'UN EMAIL DE VENTE, PAS DE LA MOISSON.
 // Mesuré le 31 août : 6 ventes dans la journée, **3 emails de vente seulement** —
-// et le 11 octobre, sur les MESSAGES : `angeled92` et `tomj606` n'ont JAMAIS
-// envoyé un email à VRM (ni vente, ni bordereau, ni message), `arthuror2` plus
+// et le 11 octobre, sur les MESSAGES : `vendeurx_k` et `vendeurx_a` n'ont JAMAIS
+// envoyé un email à VRM (ni vente, ni bordereau, ni message), `vendeurx_e` plus
 // aucun depuis le 23 septembre. Leurs ventes et leurs messages ne peuvent donc
 // déclencher aucune notification, quoi qu'on fasse dans le code : c'est en
 // amont (réglages de notification de Vinted pour ce compte, ou une boîte qui
@@ -9641,7 +9641,7 @@ const reclassifyTrack = (d) => relireLigneSuivi(d);
 // ses notifications et là où il regarde ses comptes.
 //
 // ⚠️⚠️ ET L'ANCIEN COMPTE SE TROMPAIT DANS LES DEUX SENS (11 octobre) :
-//   · il ne lisait que 6 familles de lignes, pas le JOURNAL : `jujuf38`, dont
+//   · il ne lisait que 6 familles de lignes, pas le JOURNAL : `vendeurx_f`, dont
 //     9 messages sont bien arrivés, était annoncé « aucun email », en ROUGE ;
 //   · « aucun email » ne prouve rien pour un compte qui n'a rien vendu : rien
 //     n'avait à arriver. On ne parle de compte muet que sur une PREUVE — des
@@ -10138,7 +10138,7 @@ const fetchWalletEscrow = async (uidsVivants) => {
     // faut ignorer plutôt que compter pour zéro.
     for (const r of rows) {
       // ⚠️ UN COMPTE SUPPRIMÉ N'A PLUS D'ARGENT CHEZ TOI. Mesuré : le total
-      // affiché (561,23 €) comptait 57,23 € appartenant à shop_cancale, effacé
+      // affiché (561,23 €) comptait 57,23 € appartenant à vendeurx_j, effacé
       // depuis 16 jours. Même règle que partout ailleurs (§5.20) : un compte
       // existe s'il a des jetons. Sans liste de comptes (appel au démarrage),
       // on ne filtre rien plutôt que de tout jeter.
@@ -14557,7 +14557,7 @@ const autresPresents = () => {
 const fichesStockToutes = (fiches) => {
   // (29 oct.) La vue 3D (« Ma pièce », sa liste « À ranger ») passe par la
   // MÊME règle des comptes écartés que « Mes meubles » et « En photos » (§11) :
-  // elle ne l'appliquait pas, et les fiches de shop_cancale y revenaient.
+  // elle ne l'appliquait pas, et les fiches de vendeurx_j y revenaient.
   const horsCompte = comptesStockEcartes();
   const vint = Object.values(fiches || {}).filter((f) => f && !horsCompte(f));
   const autres = autresPresents(); const parCle = new Map(autres.map((a) => [cleNum(a.numero), a]));
@@ -18035,8 +18035,8 @@ const jourClef = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,
    Deux erreurs possibles, et aucune n'est dans le code :
     · un TRANSPORTEUR dont les emails n'arrivent plus ;
     · un COMPTE Vinted dont la boîte ne transfère pas — mesuré ce jour-là :
-      `tomj606` et `angeled92` n'ont JAMAIS reçu le moindre email, alors
-      qu'`angeled92` a 4 annonces en ligne et 91 € en attente. Ses codes de
+      `vendeurx_a` et `vendeurx_k` n'ont JAMAIS reçu le moindre email, alors
+      qu'`vendeurx_k` a 4 annonces en ligne et 91 € en attente. Ses codes de
       retrait ne pouvaient donc pas arriver.
    ⚠️ Ouvert par défaut, et les trois transporteurs nommés sont TOUJOURS
    affichés même à zéro : « aucun email reçu » est l'information utile.
@@ -20089,7 +20089,16 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   // onglets validés : le « + » est en tête de Gestion du Menu (le « ⋯ » de la barre l'ouvre) ; Messages reste la bulle d'Aujourd'hui
   // (maquettes 01 et 23 : le Menu du téléphone ne le porte pas, rien en double avec la barre du haut).
   const nouveauV4 = { cle: 'nouveau-v4', libelle: tr('v4.nouveau'), icone: <Icon name="plus" size={taille}/>, onChoisir: basculerNouveau, attrs: { 'data-n-plus-entree': 'nouveau', 'data-nv-ouvrir-menu': '' } };
-  const favoris = { cle: 'favoris-ext', libelle: tr('menu.favorisCourt'), icone: <Icon name="heart" size={taille}/>, onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'favoris' }), attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris', 'data-n-favoris': '' } };
+  // (12 déc., onglets-justes — regard extérieur P3) « Favoris » s'ouvrait seulement dans le panneau de l'extension : sans elle,
+  // un message et rien d'autre (au téléphone), la barre latérale allumée sur Aujourd'hui (à l'ordinateur). L'extension prête ⇒
+  // son panneau, comme avant (décision du 1er déc.) ; sinon l'écran Favoris de VRM (Messages › Favoris), en lecture seule, qui
+  // dit pourquoi on ne peut pas envoyer (§3 « Agir depuis l'app » : pas connectée ⇒ on voit sans agir, jamais bloqué).
+  const ouvrirFavorisMenu = () => {
+    let v = null; try { v = agirMaintenant('vinted', '*', 'favoris', 'panneau'); } catch (_) { v = null; }
+    if (v && v.ok) { ouvrirPanneau({ site: 'vinted', page: 'favoris' }); return; }
+    try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=favoris' })); } catch (_) {}
+  };
+  const favoris = { cle: 'favoris-ext', libelle: tr('menu.favorisCourt'), icone: <Icon name="heart" size={taille}/>, onChoisir: ouvrirFavorisMenu, attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris', 'data-n-favoris': '' } };
   // ⚠️⚠️ (9 déc., maquette v4 23 VALIDÉE par Julien) LE MENU DU TÉLÉPHONE : « Outils » (Photos · Stock · Favoris · E-mails ·
   // Automatismes · Extension) et « Aide » (Une question · À distance · Communauté), trois par rangée, rien d'autre. Ce qui en sort
   // reste joignable : Messages (rond d'Aujourd'hui), le « + » (ses gestes : Photos ici, Publier ailleurs dans Annonces, le scanner sur
@@ -21694,7 +21703,7 @@ function BoutonBordereau({ uid, tx, conv, login, aGenerer, pdf, onImprimer, onFa
   let raison = glob ? glob.texte : null, distingue = null, court = null;
   if (!raison && etat) {
     const ou = etat.relais ? 'dans le navigateur de ton ordinateur' : NAV.dans;
-    // (16 nov., lot ventes-clair) Sous la ligne, une PUCE courte (« Ouvre tomj606 sur vinted.fr ») ; la phrase entière
+    // (16 nov., lot ventes-clair) Sous la ligne, une PUCE courte (« Ouvre vendeurx_a sur vinted.fr ») ; la phrase entière
     // (qui est connecté, où basculer) est dite sous « Pourquoi ? » et reste le titre du bouton.
     if (!etat.vinted) { raison = `Connecte-toi sur vinted.fr avec ${login || 'ce compte'} ${ou}.`; distingue = raison; court = tr('ventes.connecteCourt', { login: login || 'ce compte' }); }
     else if (String(etat.vinted.uid) !== String(uid)) { raison = `${etat.relais ? 'Le navigateur de ton ordinateur' : NAV.Ce} est connecté sur ${etat.vinted.login || 'un autre compte'} — bascule sur ${login || 'ce compte'} sur vinted.fr${etat.relais ? ', sur l’ordinateur' : ''}.`; distingue = raison; court = tr(etat.relais ? 'ventes.basculeCourtOrdi' : 'ventes.basculeCourt', { login: login || 'ce compte' }); }
@@ -28239,7 +28248,7 @@ function AssistantRangement({ plan, planLu, ecrire, ficheParNum }) {
 // l'app — Julien : « je veux pas les annonces de shop cancale ». Une fiche porte
 // l'identifiant du compte qui l'a numérotée (`accountId`, posé par `updatePair`).
 // Elle est écartée si ce compte est masqué, retiré pour de bon, ou n'est plus
-// lié (supprimé — c'est le cas de shop_cancale). La liste des comptes liés est
+// lié (supprimé — c'est le cas de vendeurx_j). La liste des comptes liés est
 // celle que la coque range sur l'appareil (`vinted_accounts`) ; pas encore lue
 // (vide) ⇒ on n'écarte que les masqués et retirés (« pas su » ne cache rien).
 // Une fiche sans compte connu reste. Rien n'est effacé : le N° et la case
@@ -28249,7 +28258,7 @@ const comptesStockEcartes = () => {
   const retires = annoncesRetirees();
   // (29 oct.) Julien : « j'avais demandé de supprimer les annonces et elles
   // réapparaissent dans le stock » — les comptes supprimés DÉFINITIVEMENT
-  // (`vrm_blocked_accounts`, shop_cancale) sont écartés même avant que la
+  // (`vrm_blocked_accounts`, vendeurx_j) sont écartés même avant que la
   // liste des comptes liés soit lue.
   let supprimes = new Set();
   supprimes = lireSupprimes();
@@ -28793,7 +28802,7 @@ const PAS_UNE_VENTE = /annul|cancel|refus|rembours|retour|suspend|[ée]chou|[ée
 // ⚠️⚠️ 11 OCTOBRE — LA PREUVE QUI MANQUAIT À L'ANTI DOUBLE VENTE eBAY. Plainte
 // de Julien : « J'ai fait une vente hier, j'avais relié les deux paires, ça n'a
 // pas retiré la paire sur eBay, ça ne m'a même pas proposé ». Mesuré en lecture
-// seule : la N°553 (tx 23052006117, angeled92) n'avait AUCUNE ligne
+// seule : la N°553 (tx 23052006117, vendeurx_k) n'avait AUCUNE ligne
 // `harvest_*_txn_*` — elle n'arrive que quand la CONVERSATION de la vente est
 // ouverte sur vinted.fr, geste que « Générer le bordereau » depuis l'app rend
 // inutile. Sur 18 ventes en cours, 6 seulement étaient prouvées : la règle a
@@ -29127,8 +29136,8 @@ async function detailRetraitAuto(rows, bords, comptes) {
 //    donc AUCUN pont certain. On ne remplace pas la ressemblance par une autre :
 //    on lui ajoute les **contraintes réelles**, celles qui ne se devinent pas.
 //
-//   1. **Le COMPTE** — une offre reçue sur `tomj683` ne peut pas être réglée par
-//      une vente sur `angeled92`. (13 offres rendues.)
+//   1. **Le COMPTE** — une offre reçue sur `vendeurx_b` ne peut pas être réglée par
+//      une vente sur `vendeurx_k`. (13 offres rendues.)
 //   2. **La CHRONOLOGIE** — une vente ANTÉRIEURE à l'offre ne l'explique pas.
 //      La tolérance de 6 h n'est pas un réglage fin : elle absorbe le délai de
 //      classement de l'email, et mesuré à 6, 24 et 48 h le résultat est
@@ -29375,7 +29384,7 @@ const suivisRetires = (tracking, envoyes) => {
 // ⟦→ ecrans/Comptabilite.jsx #241⟧
 
 // Nettoie un « lieu » de point relais (souvent bruité par les emails Mondial
-// Relay : « ® MAISON DE LA PRESSE 40 RUE DU PORT 35260 CANCALE SUPER PRATIQUE
+// Relay : « ® MAISON DE LA PRESSE 40 RUE DU PORT 35990 CANCALE SUPER PRATIQUE
 // Retrouvez… »). Renvoie { nom, adresse, display } propres.
 // (3 nov.) `\b` ne connaît pas les lettres accentuées : « BRETONNIÈRE » devenait « BretonnièRe »,
 // « THÉ BLEU » « ThÉ Bleu ». Une majuscule seulement en début de mot (après une espace, un tiret, une apostrophe).
@@ -34821,7 +34830,7 @@ function AppCoeur() {
   const [garagePlace,setGaragePlace]=useState(null); // numéro à ranger dans une case du garage
   // Recherche globale : trouve une paire par N°, titre ou marque dans TOUS les
   // onglets (annonces en ligne, ventes, achats) + sa case au garage.
-  // (16 oct.) Vide ce qui reste des comptes supprimés définitivement (Shopcancale).
+  // (16 oct.) Vide ce qui reste des comptes supprimés définitivement (Magasinxa).
   useEffect(()=>onCloudReady(()=>{ purgerComptesSupprimes(); }),[]);
   const [gsOpen,setGsOpen]=useState(false);
   // (6 nov., v36) LA LOUPE UNIVERSELLE : le texte tapé, « Voir les N autres » et les
@@ -34866,7 +34875,7 @@ function AppCoeur() {
   useEffect(()=>{ if(!gsOpen || gsData) return; (async()=>{
     const sb=async(q)=>{ try{ const r=await fetch(`${SUPABASE_URL}/rest/v1/${q}`,{headers:sbAuth()}); return r.ok?await r.json():null; }catch(_){ return null; } };
     const online=new Set(); const sold=[]; const bought=[]; const lbc=new Set();
-    // (16 oct.) Julien : « quand je recherche, il y a les annonces de Shopcancale
+    // (16 oct.) Julien : « quand je recherche, il y a les annonces de Magasinxa
     // alors que j'avais demandé de les supprimer ». La recherche lisait les
     // lignes de TOUS les comptes jamais captés. Elle ne garde plus que ses
     // comptes LIÉS et pas masqués (`comptesRecherche`) ; liste pas encore lue ⇒
@@ -36289,7 +36298,7 @@ function AppCoeur() {
   // en lecture moissonnée (0 requête Vinted quand la donnée est déjà captée).
   // ⚠️⚠️ ET CE CALCUL-CI LISAIT AUSSI LES COMPTES EXCLUS DANS LE NAVIGATEUR.
   // Même défaut, même écran : sur un appareil neuf, `skipAcc` ne savait pas
-  // encore que `liliand653` est exclu (l'information est dans le NUAGE), et le
+  // encore que `vendeurx_p` est exclu (l'information est dans le NUAGE), et le
   // tableau de bord annonçait **64 annonces en ligne** contre **63** sur
   // l'écran Annonces. On attend donc que le nuage soit là — ce sont des
   // réglages SYNCHRONISÉS, pas des réglages d'appareil (§5.49).
@@ -36587,7 +36596,7 @@ function AppCoeur() {
       // l'estimation tant qu'aucun porte-monnaie n'a été capté.
       let enAttenteReel=enAttente;
       // Mêmes comptes que l'app : un compte supprimé ne doit pas gonfler le
-      // chiffre du widget (mesuré : 57,23 € de shop_cancale comptés en trop).
+      // chiffre du widget (mesuré : 57,23 € de vendeurx_j comptés en trop).
       const uidsVivants=new Set((vintedAccounts||[]).map(a=>String(a.vinted_user_id||'')).filter(Boolean));
       // ⚠️ On garde le porte-monnaie ENTIER (pas seulement l'attente) pour le
       //    passer au hub Vinted : « disponible » et « en attente » sont deux
@@ -36620,7 +36629,7 @@ function AppCoeur() {
           for(const row of (Array.isArray(rows)?rows:[])){ const m=/^harvest_([^_]+)_/.exec(row&&row.id||''); if(!m||!uidsVivants.has(m[1])||ecartes.has(m[1])) continue; const t=Date.parse(row.cap||''); if(!isNaN(t)&&(vieux==null||t<vieux)){ vieux=t; qui=m[1]; } }
           if(vieux!=null){ dataAgeJours=Math.max(0,Math.round((Date.now()-vieux)/86400000)); dataAgeCompte=loginDe(qui); }
           // (20 oct., audit) TOUS les comptes en retard, pas le seul plus vieux :
-          // chez Julien jujuf38 (6 j) ET julatace35260 (3 j) — seul le premier
+          // chez Julien vendeurx_f (6 j) ET vendeurx_d (3 j) — seul le premier
           // était nommé, et il ne savait pas qu'il fallait repasser sur l'autre
           // (la règle de la revue 5.165 : chaque compte nommé, avec son âge).
           // (11 déc., urgence ventes) Ces âges sont ceux de la LISTE DES VENTES (`harvest_*_orders_sold`, la seule lue ici) : chaque
@@ -38067,7 +38076,7 @@ function AppCoeur() {
             /* (17 nov., audit visuel A3) « Ajouter un achat » : plein COMPACT sur la ligne du titre (jamais posé sur la liste). */
             /* (20 nov., « téléphone bâclé ») UNE forme d'action à droite du titre : un rond 44, comme la loupe d'à côté. */
             /* (21 nov., captures iPhone de Julien : « trop vibe codé ») Plus de trois ronds (+, loupe, cube) ni de menu « Vinted
-               shop_cancale ⌄ » ni de « ? » : UN rond « ⋯ » ouvre une feuille avec les MÊMES gestes (Ajouter un achat, Retrouver un
+               vendeurx_j ⌄ » ni de « ? » : UN rond « ⋯ » ouvre une feuille avec les MÊMES gestes (Ajouter un achat, Retrouver un
                colis, Arrivée d'un colis), le choix du compte et l'aide — rien de perdu, deux touchers au plus. */
             ? (() => { const nCptA = site === 'vinted' ? (comptesChoisissables || []).length : 0;
                 const gesteA = (cle, icone, titre, faire, attrs) => <Natif.Rangee key={cle} icone={<Icon name={icone} size={22}/>} titre={titre} onClick={faire} fin={vitrineAchatsCoque && !ordi ? 'chevron' : null} attrs={{ 'data-ach-geste': cle, ...attrs }}/>;
@@ -38223,7 +38232,7 @@ function AppCoeur() {
             pertinente ? ») Non : une vente annulée n'a ni litige ni retour (la case « Retours et litiges » est juste à côté). Elle
             ne se pose plus sous « Annulées » ; partout ailleurs, inchangée. */}
         {/* (23 déc.) Dans l'espace eBay, « Retours et litiges » est un onglet de la barre : pas une carte en plus. */}
-        {t==='ventes' && !baseKO && ongletColis !== 'annulees' && !(espIci && espIci.site === 'ebay' && lireEspacePage().ids.includes('retours')) && !((natifV || lbcNatif) && !estListeVentes(ongletColis)) && !(designV2App && v2VentesColis && !estListeVentes(ongletColis) && ongletColisMontre !== 'envoyes') && <div className="vrm-entree-litiges-hote" style={{padding:'12px 16px 0'}}><EntreeLitiges ligne={aTrancherEtat && Array.isArray(aTrancherEtat.lignes) ? aTrancherEtat.lignes.find((l)=>l.cle==='litiges-en-cours') : null} onOuvrir={()=>setTab('litiges')}/></div>}
+        {t==='ventes' && !baseKO && ongletColis !== 'annulees' && !(espIci && espIci.site === 'ebay' && lireEspacePage().ids.includes('retours')) && !(natifV && ongletColis !== 'retours') && !((natifV || lbcNatif) && !estListeVentes(ongletColis)) && !(designV2App && v2VentesColis && !estListeVentes(ongletColis) && ongletColisMontre !== 'envoyes') && <div className="vrm-entree-litiges-hote" style={{padding:'12px 16px 0'}}><EntreeLitiges ligne={aTrancherEtat && Array.isArray(aTrancherEtat.lignes) ? aTrancherEtat.lignes.find((l)=>l.cle==='litiges-en-cours') : null} onOuvrir={()=>setTab('litiges')} libelle={natifV ? tr('ventes.litigesDetail') : null}/></div>}
         {site==='toutes' && t==='ventes' && !baseKO && <CacheSiV2 si={natifV || (designV2App && v2VentesColis && !estListeVentes(ongletColis))}><div className="vrm-a-venir-hote" style={{padding:'12px 16px 0'}}><ArgentAVenirCarte A={liveStatsVus && liveStatsVus.aVenir} reserve/></div></CacheSiV2>}
         {/* (6 nov., filet 2) La section d'un site tombe seule : le titre et le filtre des sites restent, on change de site. */}
         {/* (17 nov., nouveau design) Ventes : la liste des ventes est la vue « Toutes » du segmenté ; sur « À envoyer » et

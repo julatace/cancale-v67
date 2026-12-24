@@ -22,7 +22,7 @@ Demande : « Améliore tout, même l'extension pour capter les données » — l
 
 **Ton geste** : installer l'extension **5.378.0** (remplacer le dossier, ⟳ dans CHAQUE Chrome ;
 Orion : `VRM-Orion-dossier.zip`), puis **laisser vinted.fr ouvert sur le compte qui a les ventes à
-dater** (le grand compte, `199082413` : 1 741 ventes) — c'est ce temps-là qui compte. Une fois,
+dater** (le grand compte, `390000009` : 1 741 ventes) — c'est ce temps-là qui compte. Une fois,
 sur chaque compte : Porte-monnaie → Historique → toucher un mois passé (s'il y en a).
 
 ## Ce qui a été MESURÉ (base de prod, lecture seule, 15 nov.)
@@ -31,13 +31,13 @@ sur chaque compte : Porte-monnaie → Historique → toucher un mois passé (s'i
   (200), `wallet/income_reports/settings`, `users/{id}/payouts` (**404**, ou 401), `users/{id}/payouts/{id}`,
   `users/{id}/payouts/new`, `payments/public/api/payouts/{id|new}`. **Aucune adresse de relevé d'un
   mois passé n'a jamais été vue.** Les `wreq_*` ne sont que des écritures (POST/PUT) : rien d'utile ici.
-- Relevé courant (`harvest_{uid}_billing.payload`) : `history` = `[]` sur 199082413, 221546061,
-  3175765377, 3203327925 (le seul `history` non vide : 3170782324, `[{year:2026, month:7}]`, août).
+- Relevé courant (`harvest_{uid}_billing.payload`) : `history` = `[]` sur 390000009, 221546061,
+  3900000010, 3900000006 (le seul `history` non vide : 3170782324, `[{year:2026, month:7}]`, août).
   `invoice_lines` vide en novembre partout.
 - La seule ligne de relevé jamais vue est un VIREMENT (`entity_type: "payout"`, `title`, `subtitle`
   = bout d'IBAN). **La forme d'une ligne de VENTE n'a jamais été vue** : on ne sait pas encore si
   elle porte `transaction_id` ou `entity_type: "transaction"` + `entity_id`.
-- `harvest_*_txn_*` : 199082413 = 69 détails (48 finalisés, juin–juillet 2026) ; 221546061 = 10 ;
+- `harvest_*_txn_*` : 390000009 = 69 détails (48 finalisés, juin–juillet 2026) ; 221546061 = 10 ;
   16652001 = 7. Aucune ligne `harvest_*_versement_*` (la voie « conversation », 5.376, n'est installée
   nulle part : appareils vus en 5.329, 5.336, 5.368).
 - `my_orders[].date` n'est PAS la date de finalisation (vente le 6 juin, finalisée le 30 juin) : pas

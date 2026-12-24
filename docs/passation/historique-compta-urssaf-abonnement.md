@@ -139,7 +139,7 @@
 > Registre pas lu ⇒ « pas su », aucune période dite pas notée. Preuves : `audit-suivi-urssaf.cjs` (13 ; `--prouve` 3
 > rouges), banc `declare-urssaf.cjs` A (+1 contrôle par taille ; ses 5 rouges E/F le sont déjà sur `main`).
 
-> **29 octobre — shop_cancale : TOUT est retiré, ventes comprises (sa décision) :** Julien : « en vrai retire tout de ce
+> **29 octobre — vendeurx_j : TOUT est retiré, ventes comprises (sa décision) :** Julien : « en vrai retire tout de ce
 > compte » (après lui avoir dit que ses ventes sortaient alors de son CA déclaré). Un compte supprimé pour de bon
 > (`vrm_blocked_accounts`, rangé sur l'appareil `vrm_comptes_supprimes`) ne sort plus d'AUCUNE lecture :
 > `src/comptesSupprimes.js` filtre `fetch` (toute ligne `harvest_{uid}_…` de ce compte, lectures GET non paginées) et
@@ -161,11 +161,11 @@
 > sans bordereau et l'onglet « Ventes masquées » de l'écran Masqués sont RETIRÉS ; `vinted_sales_hidden` n'est plus lu
 > nulle part (`VENTES_MASQUEES_AUCUNE`, app ; widget et rappels côté serveur) — la ligne reste en base, ignorée, et une
 > vente masquée d'avant compte de nouveau partout (Vendu, Finalisé, bénéfice, colis à poster). Les ACHATS masqués restent.
-> Et « j'avais demandé de supprimer les annonces et elles réapparaissent dans le stock » (shop_cancale) : la vue 3D
+> Et « j'avais demandé de supprimer les annonces et elles réapparaissent dans le stock » (vendeurx_j) : la vue 3D
 > (`fichesStockToutes`) n'appliquait pas `comptesStockEcartes` ; elle l'applique, et celle-ci écarte aussi les comptes
 > supprimés pour de bon (`vrm_comptes_supprimes`, rangée sur l'appareil par `fetchVintedAccounts` sur une lecture réussie).
 > ⚠️ Non mesuré : sa vraie base (connecteur Supabase de la session sans le projet VRM) — la cause exacte chez lui n'est
-> pas prouvée. Preuves : bancs `stock-plateformes` (+ fiche shop_cancale), `bilan-semaine`, `audit-reel-20oct` B,
+> pas prouvée. Preuves : bancs `stock-plateformes` (+ fiche vendeurx_j), `bilan-semaine`, `audit-reel-20oct` B,
 > `audit-colis-heure` mis à la décision ; `stock-partis` ouvre « Ma pièce ».
 
 > **27 octobre (soir) — le STATUT FISCAL s'adapte à la personne, et les vrais taux :** Julien : « des gens
@@ -573,8 +573,8 @@ Quatre défauts d'une revue appuyée sur sa base, **remesurés avant de coder**.
   « Pas su » (jamais noté, plus d'une heure, une lecture ratée) garde la réserve
   entière ; plus rien à lire ⇒ les photos retrouvent les 20. Le total reste 20.
 - ⚠️⚠️ **LA BOÎTE DE RÉCEPTION ÉTAIT FIGÉE SUR UNE PAGE ANCIENNE.** Mesuré :
-  `24602614` sur la **page 5** (dernière conversation captée le 27 juillet,
-  dernière vente le 2 octobre), `3156028798` sur la page 3. `listePlusRiche`
+  `39000007` sur la **page 5** (dernière conversation captée le 27 juillet,
+  dernière vente le 2 octobre), `3900000004` sur la page 3. `listePlusRiche`
   compare des NOMBRES : une page profonde rangée en faisant défiler (50
   conversations) refusait toute page 1 fraîche (30). ⇒ `fusionnerInbox`, sur
   les deux voies d'écriture : `current_page === 1` met à jour le HAUT, une page
@@ -934,9 +934,9 @@ Chacun reproduit sur 12c6f26, corrigé, et prouvé rouge sur le build d'avant
 Chaque année, Vinted transmet aux impôts les vendeurs qui font **au moins 30
 ventes OU plus de 2 000 €** dans l'année civile (directive européenne DAC7).
 **Mesuré avant de coder** (lecture seule, sa base) : `grep DAC7` = 0 dans l'app ;
-7 comptes liés, aucun exclu ; ventes **finalisées** de 2026 — `julatace35260`
-**101 · 3 721,10 €** (les deux seuils), `llloollllaa` **49 · 1 775,70 €**,
-`tomj606` **33 · 1 433,50 €** (30 ventes), puis 27 · 20 · 16 · 0, sous les seuils.
+7 comptes liés, aucun exclu ; ventes **finalisées** de 2026 — `vendeurx_d`
+**101 · 3 721,10 €** (les deux seuils), `vendeurx_h` **49 · 1 775,70 €**,
+`vendeurx_a` **33 · 1 433,50 €** (30 ventes), puis 27 · 20 · 16 · 0, sous les seuils.
 - **Où** : Ventes → Outils → **Registre annuel**, UNE carte (`CarteSeuilsVinted`),
   pour l'année choisie. Ton informatif : aucun rouge ni ambre (§7), un seuil
   atteint se dit par le mot, en gras.
@@ -1557,7 +1557,7 @@ Le rappel du 30 septembre partait le 1er de chaque mois, sans date ni montant, q
 ### Tes colis à l'heure : le rappel du matin, le widget et l'heure limite (22 octobre, propositions 1 et 4)
 - **Mesuré (lecture seule)** : le matin du 22, `ship_reminder_dedup` = {total 0} alors que le soir du 21 en comptait 3. Deux règles à lui : il sautait un
   bordereau **imprimé** (`vinted_bords_printed`) comme un colis parti — l'app a décidé l'inverse — et ne partait que des bordereaux reçus par **email** (30 jours :
-  angeled92 0/18, tomj606 0/8, arthuror2 1/10). Le widget faisait les deux mêmes erreurs pour son urgence. Et **204 `email_bord_*` sur 205 portent l'heure**
+  vendeurx_k 0/18, vendeurx_a 0/8, vendeurx_e 1/10). Le widget faisait les deux mêmes erreurs pour son urgence. Et **204 `email_bord_*` sur 205 portent l'heure**
   (« JJ/MM/AAAA HH h MM », 90 à 10 h 00) : `api/email-inbound.js` la gardait déjà dans `dateLimite`, ce sont TOUS les lecteurs qui la jetaient (`frToIso`,
   `joursAvantLimiteFr` à 23:59:59, `bordDeadline` « Date SEULE »). Vente → limite (202 ventes reliées, jour de Paris) : **jamais avant** vente + 7 j —
   140 le jour même, **62 de 1 à 3 jours PLUS TARD** (+1 : 28, +2 : 30, +3 : 4 ; remesuré le 23 oct.). vente + 7 j est un PLANCHER, pas la limite. Les bordereaux captés par l'extension (`harvest_{uid}_label_{tx}`) ne portent **aucune** date limite (clés : url, uid, tx, item, capturedAt).
@@ -1578,7 +1578,7 @@ Le rappel du 30 septembre partait le 1er de chaque mois, sans date ni montant, q
 - **Tranché** : le seuil « 0 5 » plutôt que « 0 6 » (la proposition acceptée disait 7 h l'été, 6 h l'hiver) ; `panel_bords_done` n'entre plus dans le matin
   (1 clé, figée depuis le 31 août, plus rien ne l'écrit) ; un bordereau email SANS PDF ne donne pas sa date (la règle de l'app, inchangée).
 - **Preuves** : rejeu des VRAIES routes sur la projection de sa base (scratchpad, jamais commitée) — avant : matin **0**, widget 0/0/0 ; après : matin
-  « **1 colis à envoyer (1 demain avant 10 h)** » (tomj683, 23236225358), widget tomorrow 1 · 10:00. `audit-colis-heure.cjs` (routes exécutées, 23
+  « **1 colis à envoyer (1 demain avant 10 h)** » (vendeurx_b, 23236225358), widget tomorrow 1 · 10:00. `audit-colis-heure.cjs` (routes exécutées, 23
   contrôles) : **14 rouges sur origin/main** (copie `git archive`, lancé depuis la copie), vert après ; mutations « imprimé resauté » 3 rouges, « jour
   seul » 6+, « widget email seul » 2, « limite estimée retirée » 5. Banc `colis-heure.cjs` (port 6301, rendu, 390 + 1512 px, horloge fixée au 22 à
   8 h 10 Paris) : vert après, **12 rouges sur le build d'origin/main**, mutation « heure ignorée » dans l'app 6 rouges ; `comptes-sans-email` 4 rouges sur

@@ -97,7 +97,7 @@ const NEUTRE = '00000000-0000-0000-0000-000000000000';
   await essaie('R', async () => {
     const { fauxInbound, A } = require(path.join(R, 'scripts', '_faux-inbound.cjs'));
     const fi = fauxInbound(R);
-    const COLLECTIVE = 'vrm.vinted35@gmail.com';
+    const COLLECTIVE = 'vrm.exemple00@gmail.com';
     const vente = { from: 'Vinted <no-reply@vinted.fr>', deliveredTo: COLLECTIVE, headers: { 'delivered-to': COLLECTIVE }, source: 'gmail-shared',
       subject: "Ton article s'est vendu", text: 'acheteur_banc a acheté Article de banc 45,00 €' };
     const alertes = () => (fi.base.get(`${A}|alertes_production`) || {}).alertes || {};

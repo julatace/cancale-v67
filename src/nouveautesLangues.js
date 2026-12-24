@@ -2094,6 +2094,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Seleziona più articoli insieme', 'Abbassa, ripubblica, nascondi, modifica: mai sotto la soglia.'],
     de: ['Mehrere Artikel auf einmal wählen', 'Senken, neu einstellen, ausblenden, bearbeiten: nie unter der Grenze.'],
   },
+  'favoris-toujours': {
+    en: ['Favourites always open, even without the extension', 'Read-only; “Retry” says why, once.'],
+    es: ['Favoritos se abre siempre, incluso sin la extensión', 'Solo lectura; «Reintentar» dice por qué, una vez.'],
+    it: ['Preferiti si apre sempre, anche senza l’estensione', 'Sola lettura; «Riprova» dice perché, una volta.'],
+    de: ['Favoriten öffnet immer, auch ohne Erweiterung', 'Nur lesen; „Erneut“ sagt einmal, warum.'],
+  },
   'repub-main-galerie': {
     en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
     es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
@@ -2471,6 +2477,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Anuncios por sitio: nada cortado', 'Cada número una vez; «Por hacer» en su tarjeta.'],
     it: ['Annunci per sito: niente tagliato', 'Ogni numero una volta; «Da fare» nella sua scheda.'],
     de: ['Anzeigen je Seite: nichts abgeschnitten', 'Jede Zahl einmal; „Zu tun“ in seiner Karte.'],
+  },
+  'ventes-iphone': {
+    en: ['Sales on iPhone: right numbers and counts', 'Each Vinted sale’s No., the date first, nothing cut off.'],
+    es: ['Ventas en iPhone: N.º y cifras correctas', 'El N.º de cada venta de Vinted, la fecha primero, nada cortado.'],
+    it: ['Vendite su iPhone: N. e conteggi giusti', 'Il N. di ogni vendita Vinted, prima la data, niente tagliato.'],
+    de: ['Verkäufe auf dem iPhone: Nr. und Zahlen stimmen', 'Die Nr. jedes Vinted-Verkaufs, zuerst das Datum, nichts abgeschnitten.'],
   },
   'annonces-vc-parfait': {
     en: ['Listings: every number matches its list', 'Sites count what the table shows; clearer rows.'],

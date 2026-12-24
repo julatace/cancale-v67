@@ -52,8 +52,8 @@ const dit = (ok, nom, det) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'
 // 1. LE MESSAGE RÉELLEMENT EN BASE (Mondial Relay) : adresse, pas de code.
 {
   const r = ctx.retraitDeConversation(conv([act('Ta commande est arrivée. ',
-    'Ton colis a été livré dans le Point Relais MAISON DE LA PRESSE, 40 RUE DU PORT, 35260 CANCALE. Tu peux, dès maintenant, aller le récupérer.')]));
-  dit(!!r && /MAISON DE LA PRESSE/.test(r.lieu) && /35260 CANCALE/.test(r.lieu) && r.code === '' && r.tx === '19746253045',
+    'Ton colis a été livré dans le Point Relais MAISON DE LA PRESSE, 40 RUE DU PORT, 35990 CANCALE. Tu peux, dès maintenant, aller le récupérer.')]));
+  dit(!!r && /MAISON DE LA PRESSE/.test(r.lieu) && /35990 CANCALE/.test(r.lieu) && r.code === '' && r.tx === '19746253045',
     'message réel en base → adresse du relais, aucun code inventé', r ? `${r.lieu} | code «${r.code}»` : 'null');
 }
 // 2. LA CAPTURE D'ÉCRAN VINTED GO : adresse + code à LETTRE.
@@ -72,7 +72,7 @@ const dit = (ok, nom, det) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'
 // 4. CÔTÉ VENDEUR : « la commande est arrivée » veut dire que l'ACHETEUR l'a reçue.
 {
   const r = ctx.retraitDeConversation(conv([act('Ta commande est arrivée. ',
-    'Ton colis a été livré dans le Point Relais MAISON DE LA PRESSE, 40 RUE DU PORT, 35260 CANCALE.')], 'seller'));
+    'Ton colis a été livré dans le Point Relais MAISON DE LA PRESSE, 40 RUE DU PORT, 35990 CANCALE.')], 'seller'));
   dit(r === null, 'fil côté VENDEUR → aucun colis à retirer', r ? JSON.stringify(r) : 'null');
 }
 // 5. NI ADRESSE NI CODE → on n'invente rien.
@@ -177,23 +177,23 @@ const dit = (ok, nom, det) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'
 // 5.179 — LE TRANSPORTEUR : seulement s'il est NOMMÉ dans le message.
 {
   const sans = ctx.retraitDeConversation(conv([act('Ta commande est arrivée. ',
-    'Ton colis a été livré dans le Point Relais MAISON DE LA PRESSE, 40 RUE DU PORT, 35260 CANCALE.')]));
+    'Ton colis a été livré dans le Point Relais MAISON DE LA PRESSE, 40 RUE DU PORT, 35990 CANCALE.')]));
   dit(!!sans && sans.transporteur === '', '« point relais » seul ne nomme aucun transporteur (on ne devine pas)', sans ? `«${sans.transporteur}»` : 'null');
   const mr = ctx.retraitDeConversation(conv([act('Ton colis est arrivé !',
-    'Rends-toi au Point Relais Mondial Relay Phone Cash, 12 rue du Port, 35260 Cancale pour récupérer ta commande.')]));
+    'Rends-toi au Point Relais Mondial Relay Phone Cash, 12 rue du Port, 35990 Cancale pour récupérer ta commande.')]));
   dit(!!mr && mr.transporteur === 'mondialrelay', 'un message qui écrit « Mondial Relay » → mondialrelay', mr ? `«${mr.transporteur}»` : 'null');
   const vg = ctx.retraitDeConversation(conv([act('Ton colis est arrivé !',
     'Récupère-le au casier Vinted Go Speed Queen, 56000 Vannes. Scanne ton code de retrait ou saisis le code C49341 pour le récupérer.')]));
   dit(!!vg && vg.transporteur === 'vinted' && vg.code === 'C49341', 'un message qui écrit « Vinted Go » → vinted', vg ? `«${vg.transporteur}» ${vg.code}` : 'null');
   const deux = ctx.retraitDeConversation(conv([act('Ton colis est arrivé !',
-    'Rends-toi au relais Mondial Relay. Un casier Vinted Go est aussi proche, 35260 Cancale.')]));
+    'Rends-toi au relais Mondial Relay. Un casier Vinted Go est aussi proche, 35990 Cancale.')]));
   dit(!deux || deux.transporteur === '', 'deux transporteurs nommés → on ne choisit pas', deux ? `«${deux.transporteur}»` : 'null');
   // 5.395 — « Mondial Relay by InPost » (signature mesurée de ses e-mails) = UN réseau : Mondial Relay.
   const by = ctx.retraitDeConversation(conv([act('Ton colis est arrivé !',
-    'Rends-toi au Point Relais Phone Cash, 12 rue du Port, 35260 Cancale. L’équipe Mondial Relay by InPost.')]));
+    'Rends-toi au Point Relais Phone Cash, 12 rue du Port, 35990 Cancale. L’équipe Mondial Relay by InPost.')]));
   dit(!!by && by.transporteur === 'mondialrelay', '« Mondial Relay by InPost » → mondialrelay (un seul réseau)', by ? `«${by.transporteur}»` : 'null');
   const ip = ctx.retraitDeConversation(conv([act('Ton colis est arrivé !',
-    'Ton colis t’attend au casier InPost Carrefour, 35260 Cancale.')]));
+    'Ton colis t’attend au casier InPost Carrefour, 35990 Cancale.')]));
   dit(!!ip && ip.transporteur === 'mondialrelay', '« InPost » seul → mondialrelay (jamais une clé inpost)', ip ? `«${ip.transporteur}»` : 'null');
 }
 console.log(ko ? `\n${ko} contrôle(s) en échec` : '\nTous les contrôles passent');

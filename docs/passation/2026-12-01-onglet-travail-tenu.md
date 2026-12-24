@@ -1,7 +1,7 @@
 # 1er déc. 2026 — L'onglet de travail tenu (extension 5.479.0, `travailtenu`)
 
 ## Ce que Julien a vu
-1er déc., 14:41, compte jujuf38, extension servie 5.476.0. Dans le panneau, « Messages aux favoris » : un favori avec offre.
+1er déc., 14:41, compte vendeurx_f, extension servie 5.476.0. Dans le panneau, « Messages aux favoris » : un favori avec offre.
 Résultat : « Envoi arrêté : l'onglet de travail de VRM a été fermé », « 0 sur 1 envoyés · 1 annulé ». Il n'avait rien fermé.
 Sa demande : « corrige, elle ne marche pas ».
 

@@ -13,7 +13,7 @@ avec un seul site (une barre pleine « Vinted 100 % » qui redit le grand chiffr
 
 | avant | après | où |
 |---|---|---|
-| « 5 annonces ont disparu de shop_cancale » / « entre le 21 nov et le 23 nov » | « 5 annonces disparues » / « shop_cancale · 21–23 nov. » (phrase entière au lecteur d'écran) | `src/AlerteModeration.jsx` (`fenetreCourte`, Intl `formatRange`) |
+| « 5 annonces ont disparu de vendeurx_j » / « entre le 21 nov et le 23 nov » | « 5 annonces disparues » / « vendeurx_j · 21–23 nov. » (phrase entière au lecteur d'écran) | `src/AlerteModeration.jsx` (`fenetreCourte`, Intl `formatRange`) |
 | « **Tout est arrêté.** Aucun geste automatique ne part, sur aucun compte. » + « Reprendre » dessous | « En pause » + « Reprendre » sur une ligne (phrase entière au lecteur d'écran) | `src/Discretion.jsx`, `src/styles-discretion.css` |
 | « Ton ordinateur (Chrome · Mac) est éteint depuis 07:37 » / « Tes comptes à distance : … » | « Ordinateur éteint · 07:37 › » ; la ligne dessous seulement si des gestes attendent | `src/aDistance/LigneOrdinateur.jsx` |
 | « Vendu · 7 derniers jours » | « Vendu » (le segmenté 7 j · 30 j · Mois dit la fenêtre) | `src/natif/ecrans/Aujourdhui.jsx` (`Pilotage`) |
@@ -39,7 +39,7 @@ servaient qu'ici).
 ## Les preuves
 
 - Banc **`scripts/bancs/aujourdhui-moins-texte.cjs`** (l'app rendue, base inventée qui reproduit ses captures :
-  `shop_cancale`, 5 annonces disparues, « Tout arrêter » posé, ordinateur éteint à 07:37, vendu des 7 jours ÉGAL aux
+  `vendeurx_j`, 5 annonces disparues, « Tout arrêter » posé, ordinateur éteint à 07:37, vendu des 7 jours ÉGAL aux
   7 d'avant, reçu incomplet, 24 N° à écrire, porte-monnaie lu il y a 13 j, une paire à republier, un seul site).
   Il juge : M mots VUS (le texte réservé au lecteur d'écran ne compte pas ; un nombre = un mot) ≤ la moitié d'origin/main ;
   T aucun chiffre ni titre coupé ; Z ±0 % sans flèche ni vert ; S « Par site » absent avec un site ; D aucun montant

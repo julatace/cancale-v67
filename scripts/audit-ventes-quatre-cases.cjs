@@ -67,11 +67,12 @@ async function main() {
       { cle: 'ebay:3', site: 'ebay', etat: 'Expédiée' }, { cle: 'ebay:4', site: 'ebay', etat: 'Retour demandé', annul: { motif: 'retour', sorte: 'retour' } },
       { cle: 'vestiaire:5', site: 'vestiaire', etat: 'Non réclamée', annul: { motif: 'non-reclamee', sorte: 'retour' } }, { cle: 'vestiaire:6', site: 'vestiaire', etat: 'À envoyer' },
       { cle: 'vinted:7', site: 'vinted', etat: 'Remboursée', annul: { motif: 'litige', sorte: 'retour' } },
+      { cle: 'vinted:8', site: 'vinted', etat: 'Suspendue', annul: { motif: 'suspendue', sorte: 'annulee' } },
     ];
     const P = Q.quatreCases(L);
-    const att = { 'leboncoin:1': 'terminees', 'leboncoin:2': 'annulees', 'ebay:3': 'cours', 'ebay:4': 'retours', 'vestiaire:5': 'retours', 'vestiaire:6': 'cours', 'vinted:7': 'retours' };
+    const att = { 'leboncoin:1': 'terminees', 'leboncoin:2': 'annulees', 'ebay:3': 'cours', 'ebay:4': 'retours', 'vestiaire:5': 'retours', 'vestiaire:6': 'cours', 'vinted:7': 'retours', 'vinted:8': 'retours' };
     const faux = Object.entries(att).filter(([k, c]) => JSON.stringify(ou(P, k)) !== JSON.stringify([c])).map(([k, c]) => k + ' ⇒ ' + ou(P, k) + ' (attendu ' + c + ')');
-    dit(!faux.length, 'V4 les quatre plateformes, chacune par SON mot et SA preuve ; un litige remboursé reste dans Retours et litiges', faux);
+    dit(!faux.length, 'V4 les quatre plateformes, chacune par SON mot et SA preuve ; un litige remboursé reste dans Retours et litiges ; une transaction suspendue (430, un litige) aussi, jamais Annulées', faux);
   }
   // ── V5 ──
   {
@@ -123,7 +124,8 @@ async function main() {
 function prouver() {
   const MUT = [
     ['src/ventes/quatreCases.js', "  if (cat === 'litige') return { c: 'retours', aVerifier: false };\n", ''],
-    ['src/ventes/quatreCases.js', "a.sorte === 'retour' || MOTIFS_RETOUR.includes(a.motif) ? 'retours' : 'annulees'", "'annulees'"],
+    ['src/ventes/quatreCases.js', "a.sorte === 'retour' || MOTIFS_RETOUR.includes(a.motif) || a.motif === MOTIF_SUSPENDUE ? 'retours' : 'annulees'", "'annulees'"],
+    ['src/ventes/quatreCases.js', " || a.motif === MOTIF_SUSPENDUE ? 'retours'", " ? 'retours'"],
     ['src/ventes/quatreCases.js', "  if (cat === 'annulee') return { c: 'cours', aVerifier: true };", "  if (cat === 'annulee') return { c: 'annulees', aVerifier: false };"],
     ['src/ventes/quatreCases.js', "if (!l || l.cle == null || vus.has(String(l.cle))) continue;", 'if (!l) continue;'],
     ['src/ventes/quatreCases.js', "  if (cat === 'terminee') return { c: 'terminees', aVerifier: false };", "  if (cat === 'terminee') return { c: 'cours', aVerifier: false };"],

@@ -5,7 +5,7 @@ Julien, mot pour mot, sur captures iPhone du 10 nov. :
    Relay, et pareil tu n'as pas mis à jour ça dans toute l'application car il y a des endroits où c'est
    marqué transporteur inconnu. »
 2. « Enlève imprime bordereaux … Et imprimer garde tout imprimer. »
-3. « 1 colis de tomj606 : ses e-mails n'arrivent pas (bordereau, date limite, codes de retrait) — Enlève ça,
+3. « 1 colis de vendeurx_a : ses e-mails n'arrivent pas (bordereau, date limite, codes de retrait) — Enlève ça,
    car c'est déjà marqué au-dessus ou alors faire un truc plus beau. »
 4. E-mail Mondial Relay « Votre colis a changé de plan » montré livré / à retirer : « Regarde le colis a pas
    été livré c'est pas bon. » + (validé par Julien, proposition 2) une alerte AMBRE « Point relais changé »,

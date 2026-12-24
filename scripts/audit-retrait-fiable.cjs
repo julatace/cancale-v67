@@ -221,7 +221,7 @@ const MR_TEXTE = ['Bonjour,', 'Votre colis 12345678 est disponible.', '', 'POINT
       ['Mondial Relay LOCKER 24/7 (lignes vides)', 'LOCKER\n\nLOCKER 24/7 MARCHE TEST\n\nRue des Tests\n\n22100 Dinan\n\nCode', 'LOCKER 24/7 MARCHE TEST, Rue des Tests, 22100 Dinan'],
       ['InPost « Votre casier InPost : »', 'Votre casier InPost :\nInPost Locker Gare Test\n3 place de la Gare\n75010 Paris\nCode d’ouverture', 'InPost Locker Gare Test, 3 place de la Gare, 75010 Paris'],
       ['Relais Colis', 'Votre Relais Colis\nPRESSE DU TEST\n8 avenue Jean Jaurès\n69007 LYON\nHoraires d’ouverture', 'PRESSE DU TEST, 8 avenue Jean Jaurès, 69007 LYON'],
-      ['Chronopost « Votre Relais Pickup » (rue sans numéro)', 'Votre Relais Pickup\nSUPER TEST ACCUEIL\nRUE DE LA FONTAINE\n35260 CANCALE', 'SUPER TEST ACCUEIL, RUE DE LA FONTAINE, 35260 CANCALE'],
+      ['Chronopost « Votre Relais Pickup » (rue sans numéro)', 'Votre Relais Pickup\nSUPER TEST ACCUEIL\nRUE DE LA FONTAINE\n35990 CANCALE', 'SUPER TEST ACCUEIL, RUE DE LA FONTAINE, 35990 CANCALE'],
       ['UPS Access Point™', 'UPS Access Point™\nEPICERIE TEST\n5 rue Victor Hugo\n33000 BORDEAUX', 'EPICERIE TEST, 5 rue Victor Hugo, 33000 BORDEAUX'],
       ['DPD Pickup + numéro de point', 'DPD Pickup\nPoint relais n° 012345\nCAVE DU TEST\n14 bd de la Liberté\n13001 MARSEILLE', 'CAVE DU TEST, 14 bd de la Liberté, 13001 MARSEILLE'],
       ['GLS ParcelShop, nom sur la ligne de l’en-tête', 'GLS ParcelShop : TABAC TEST\n2 rue Haute\n67000 STRASBOURG', 'TABAC TEST, 2 rue Haute, 67000 STRASBOURG'],
@@ -365,7 +365,7 @@ const MR_TEXTE = ['Bonjour,', 'Votre colis 12345678 est disponible.', '', 'POINT
     base.clear();
     const T0 = Date.parse('2026-10-22T18:00:00Z');   // dernière publication de l'app
     base.set(`${A}|main`, {
-      vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {},
+      vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {},
       vrm_colis_collected: ['30000009'],
       vrm_colis_retirer: { total: 2, prets: 2, sansCode: 0, aVerifier: 0, urgents: 0, at: T0,
         colis: [['2099-01-01', T0], ['2020-01-01', T0]], vus: ['30000001', '30000002'], vusTx: ['7001'] },
@@ -393,7 +393,7 @@ const MR_TEXTE = ['Bonjour,', 'Votre colis 12345678 est disponible.', '', 'POINT
     // et le contrôle tombait tout seul avec le calendrier (vu le 31 oct.).
     const VraieDate = Date, FIXE = Date.parse('2026-10-23T12:00:00Z');
     global.Date = class extends VraieDate { constructor(...a) { if (a.length) super(...a); else super(FIXE); } static now() { return FIXE; } };
-    try { await w.default({ method: 'GET', headers: {}, query: {} }, res); } finally { global.Date = VraieDate; }
+    try { await w.default({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); } finally { global.Date = VraieDate; }
     const c = res.corps || {};
     dit(res.code === 200, 'le widget répond', `HTTP ${res.code}`);
     // (7 déc., lot serveur, audit-serveur-7dec S7) Le colis e-mail (n° de suivi) et l'achat Vinted (n° de transaction)
@@ -487,7 +487,7 @@ const MR_TEXTE = ['Bonjour,', 'Votre colis 12345678 est disponible.', '', 'POINT
   await essaie('revue — widget : les colis de la photo relus par leur identité', async () => {
     base.clear();
     const T0 = Date.parse('2026-10-23T07:00:00Z');   // la photo de l'app (09:00 à Paris)
-    base.set(`${A}|main`, { vrm_widget_token: '', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [],
+    base.set(`${A}|main`, { vrm_widget_token: 'JetonBancWidget0123456789abcd', vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_sales_hidden: [], vinted_bords_hidden: {}, vrm_colis_collected: [],
       vrm_colis_retirer: { total: 4, aVerifier: 0, urgents: 0, at: T0, colis: [['2099-01-01', T0, 'mondialrelay', 'e:38230002'], ['', T0, '', 'v:111:7001'], ['2099-01-01', T0, 'chronopost', 'e:09440000000010'], ['2099-01-01', T0, 'mondialrelay', 'e:38230003']], vus: ['38230002', '09440000000010', '38230003'], vusTx: ['7001'] } });
     // Le 24 : l'extension relit les achats de 111 (7001 n'est plus au point relais)…
     base.set(`${A}|harvest_111_orders_purchased`, { capturedAt: '2026-10-24T08:00:00Z', resume: { n: 0, at: '2026-10-24T08:00:00Z', txns: [] } });
@@ -502,13 +502,13 @@ const MR_TEXTE = ['Bonjour,', 'Votre colis 12345678 est disponible.', '', 'POINT
     const w = await importer('api/widget.js');
     const vraiNow = Date.now; Date.now = () => Date.parse('2026-10-24T10:00:00Z');
     let c = {};
-    try { const res = faireRes(); await w.default({ method: 'GET', headers: {}, query: {} }, res); c = res.corps || {}; } finally { Date.now = vraiNow; }
+    try { const res = faireRes(); await w.default({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); c = res.corps || {}; } finally { Date.now = vraiNow; }
     dit(c.pickup === 1 && c.pickupSortis === 3, 'widget : le colis retiré, le colis reparti (même n° de suivi, autre ligne) et l\'achat Vinted qui n\'est plus au point relais SORTENT du compte ; le Chronopost toujours là reste', `pickup=${c.pickup} sortis=${c.pickupSortis}`);
     dit(c.pickupPhoto === null, 'widget : tout a été relu ⇒ le nombre n\'est pas présenté comme une photo', `photo=${c.pickupPhoto}`);
     // Une publication d'AVANT (sans identité) : le nombre est celui de la photo, et le widget le DIT.
     base.get(`${A}|main`).vrm_colis_retirer = { total: 1, aVerifier: 0, at: T0, colis: [['2099-01-01', T0]], vus: [], vusTx: [] };
     Date.now = () => Date.parse('2026-10-24T10:00:00Z');
-    try { const res = faireRes(); await w.default({ method: 'GET', headers: {}, query: {} }, res); c = res.corps || {}; } finally { Date.now = vraiNow; }
+    try { const res = faireRes(); await w.default({ method: 'GET', headers: {}, query: { k: 'JetonBancWidget0123456789abcd' } }, res); c = res.corps || {}; } finally { Date.now = vraiNow; }
     dit(c.pickup === 1 && typeof c.pickupPhoto === 'string', 'widget : un colis qu\'il n\'a pas pu relire reste compté MAIS le nombre se dit « photo du … »', `pickup=${c.pickup} photo=${c.pickupPhoto}`);
   });
 

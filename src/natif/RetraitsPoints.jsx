@@ -155,7 +155,7 @@ function Contenu({ x, c, rg, photo, aides, prix, neuf, Icon = null }) {
         {/* (21 déc., Julien : « vraiment mets l'accent sur ça ») le « Nouveau » partagé (src/vu/Nouveaute.jsx, variante forte) remplace le point. */}
         <MarqueNouveau genre="retraits" id={x.cle || x.id} t={dateRangeColis(x).ms}/>{neuf ? <span className="n-lu-seul" data-rp-nouveau="">{tr('v2.passe.nouveau')}</span> : null}
         {titre ? <span className="n-rp-colis-titre v2-passe-titre" data-rp-titre="">{titre}</span> : null}
-        {/* (24 nov., capture de Julien : « Contenu pas encore lu · ouvre vinted.fr sur shop_cancale ») UNE ligne courte ; le geste
+        {/* (24 nov., capture de Julien : « Contenu pas encore lu · ouvre vinted.fr sur vendeurx_j ») UNE ligne courte ; le geste
             (ouvrir vinted.fr sur tel compte) sous « Pourquoi ? ». */}
         {pasLu ? <span className={'n-rp-pas-lu' + (titre ? '' : ' is-seul')} data-rp-pas-lu="" data-v2-contenu="pas-lu" data-v2-contenu-raison={c.raison} data-v2-contenu-compte={c.compte || undefined}>{tr('retraits.c.pasLuCourt')}</span> : null}
         {pasLu && phrase ? <span className="n-rp-pas-lu-pourquoi" data-rp-pas-lu-pourquoi=""><Pourquoi>{phrase}</Pourquoi></span> : null}

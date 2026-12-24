@@ -191,6 +191,7 @@ import { DELAI_EXPEDITION_J, limiteExpedition, lireDateLimite, echeanceLimite, t
 import { photoArticle, photoCommande, demandesPhotosVentes, photosTransactionsLues, photosVenteVintedCandidates, choisirPhotoDisponible } from '../photosArticles.js';
 import { noterPhotos } from '../photoTaille.js';   // (19 déc., photos-nettes-ventes)
 import { publierPhotosVentes, photoVentePubliee } from '../ventes/photosVentesPub.js';
+import { publierNumerosVentes } from '../ventes/numerosVentesPub.js';   // (15 déc., ventes-iphone) le N° de chaque vente Vinted, pour « Terminées » / « Annulées »
 import { ResponsiveChatPortal, telFil, useDeuxVolets } from '../ChatPortal.jsx';
 import { installerExtensionIci, estAndroid, pageExtensionsIci } from '../navigateurExtension.js';
 import { enregistrerSourceColis, ouvrirRetrouver, EV_RELIER_COLIS } from '../retrouverColis.js';
@@ -2278,7 +2279,7 @@ const lectureIncomplete = ({ registre, ventes, ventesErreur, comptesEchec, verse
 //    sans date de versement (deux bornes dans la même année) — et la carte
 //    disait « pour qu'il n'y ait jamais d'écart avec ce que tu déclares ».
 //    Mesuré sur sa base : carte 245 ventes · 9 361 € contre registre 141 ·
-//    5 226 € ; julatace35260 101 contre 42. Une phrase vraie sur un chiffre
+//    5 226 € ; vendeurx_d 101 contre 42. Une phrase vraie sur un chiffre
 //    faux (§5). Désormais, par compte, et les DEUX parties viennent du registre
 //    annuel lui-même (`declRapport`, §11 : une notion, un propriétaire — la
 //    carte ne rappelle jamais `ventesDeclarables` de son côté) :
@@ -6147,7 +6148,7 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
       <div className="vrm-jv2-periode" key={semaine ? 'sem' : jSel.iso} data-jv2-panneau="" {...(semaine ? { 'data-journal-semaine': S.lundi } : {})}>
         <div className="vrm-jv2-quand">
           <span className="vrm-fu-surtitre vrm-jv2-nom" data-jv2-nom="">{nom}</span>
-          <button type="button" className="vrm-jv2-sem" aria-pressed={semaine} data-jv2-semaine={S.lundi} onClick={() => setChoix(semaine ? null : 'sem')}>{semaine ? tr('journee.revenirJours') : S.titre}</button>
+          <button type="button" className="vrm-jv2-sem" aria-pressed={semaine} data-jv2-semaine={S.lundi} onClick={() => setChoix(semaine ? null : 'sem')} title={semaine ? undefined : S.titre}>{semaine ? tr('journee.revenirJours') : tr('journee.semPassee')}</button>
           {/* (10 nov., lot BC) L'écran « Ma semaine » (le bilan de la semaine en cours). */}
           {onSemaine ? <button type="button" className="vrm-jv2-sem vrm-jv2-ma-semaine" data-ouvre-ma-semaine="" onClick={onSemaine}>{tr('ecran.semaine')} <span aria-hidden="true">›</span></button> : null}
         </div>
@@ -8427,7 +8428,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // plus risqué, celui où rien n'a encore été écrit localement : l'écran
   // Annonces annonçait **64 en ligne** au premier passage et **63** au second,
   // et le Tableau de bord l'inverse. Une notion, deux nombres (§11) — et la
-  // cause n'était ni dans l'un ni dans l'autre : le compte `liliand653`, exclu
+  // cause n'était ni dans l'un ni dans l'autre : le compte `vendeurx_p`, exclu
   // **dans le nuage**, n'était pas encore connu du navigateur.
   // ⇒ Rattrapage par `onCloudReady`, comme les numéros et les réglages de la
   //   carte. ⚠️ Et on ne REMPLACE que ce qui est resté VIDE : sinon une
@@ -8522,7 +8523,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // ⚠️⚠️ `blockedAccts` N'ENTRE PLUS DANS CE TEST — MESURÉ LE 31 AOÛT.
   // Julien : « j'ai fait plus que 183 € aujourd'hui ». La base portait
   // **6 ventes / 400 €** ce jour-là, l'app en affichait **183 €** : les ventes
-  // de `julienf765` (87 €) et `tomj606` (130 €) étaient retirées de TOUS les
+  // de `vendeurx_n` (87 €) et `vendeurx_a` (130 €) étaient retirées de TOUS les
   // totaux. Aucune de ces deux exclusions n'était visible depuis la base —
   // `vinted_accounts_blocked` est une liste **LOCALE à l'appareil** (jamais dans
   // `SYNC_KEYS`, §5.10) et **remplie automatiquement** par une heuristique sur
@@ -9669,13 +9670,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // l'heure où l'extension l'a lu (`at`), ET l'heure où la liste des achats de
   // CE compte a été relue (`_harvestSeen`) : si Vinted disait « déposé en point
   // relais » il y a 9 jours, le colis y était déjà il y a 9 jours. Mesuré le
-  // 23 oct. : la Salomon XT6 de jujuf38 (achats relus le 14, arrivée lue le 9)
+  // 23 oct. : la Salomon XT6 de vendeurx_f (achats relus le 14, arrivée lue le 9)
   // était comptée « à retirer » quatorze jours après — sans doute repartie.
   // (revue du 23 oct.) L'ÂGE DE LA DERNIÈRE LECTURE DES ACHATS d'un compte, UNE
   // règle pour la ligne « Achats relus il y a N j sur X » (Achats) et pour la
   // mention de chaque colis : un compte nommé par la ligne ne se redit plus sous
   // chacun de ses colis (§7 — mesuré : « État lu par Vinted il y a 9 j » ×3 sous
-  // « Achats relus il y a 9 j sur jujuf38 »).
+  // « Achats relus il y a 9 j sur vendeurx_f »).
   // (revue du 23 oct.) « A encore son code ou son QR » : UNE règle pour la phrase
   // et pour chaque ligne du bloc « à vérifier » (e-mail : code ou QR lisible ;
   // vu par Vinted : code ou QR lus dans la conversation).
@@ -10239,7 +10240,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // l'onglet : « passe sur Vinted avec le bon compte » sans dire lequel, c'est
     // une consigne qu'on ne peut pas suivre (§7 : une alerte qui ne dit pas quoi
     // faire ne sert à rien). Mesuré le 7 septembre : ses 5 colis sans code sont
-    // tous sur `julatace3535` — donc UN seul compte à ouvrir, et l'app peut le
+    // tous sur `vendeurx_c` — donc UN seul compte à ouvrir, et l'app peut le
     // nommer. On rend les identifiants bruts : les noms se résolvent au rendu,
     // là où `accName` existe (un `useMemo` s'exécute immédiatement, §4.6).
     // `_acc` porte l'OBJET compte (c'est ce que `accName` attend), pas un id :
@@ -11157,11 +11158,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // ── LES COLIS À ENVOYER VIENNENT DE LA MOISSON, PAS DES EMAILS ───────────
   // Avant, l'écran Bordereaux était construit sur les lignes `email_bord_*`.
   // Deux conséquences mesurées le 17 août sur les vraies données :
-  //   • les 3 ventes qui attendaient réellement un envoi (angeled92 ×2,
-  //     julatace3535) n'avaient AUCUN email → elles n'étaient nulle part en
+  //   • les 3 ventes qui attendaient réellement un envoi (vendeurx_k ×2,
+  //     vendeurx_c) n'avaient AUCUN email → elles n'étaient nulle part en
   //     haut de l'écran, reléguées dans une seconde liste sans photo ;
   //   • le seul « bordereau à imprimer » affiché était « nike air max 1
-  //     obsidian lilac bloom », vendu le 16/07 sur `vanessa5723` — un compte
+  //     obsidian lilac bloom », vendu le 16/07 sur `leax5723` — un compte
   //     SUPPRIMÉ. Il restait parce que `bordShipped` refuse de conclure quand
   //     la vente est inconnue : donc un bordereau orphelin restait à imprimer
   //     POUR TOUJOURS.
@@ -12018,10 +12019,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // de la première liste ne dit rien de neuf sur les republications.
   const cleAnnoncesRecrees = useMemo(() => (Array.isArray(listings.items) ? listings.items.map((i) => String(i && i.id)).sort().join(',') : null), [listings.items]);
   const cleRecreesLue = useRef(undefined);
+  // (12 déc., vitesse-12dec) Une lecture n'est jetée que si une PLUS RÉCENTE est partie (ou à la sortie de l'écran).
+  // Avant, l'arrivée de la 1re liste (clé null → ids) passait par le nettoyage de l'effet (`vivant = false`) puis par le
+  // `return` sans relire : la lecture lancée à l'ouverture était jetée et `recreesNum` restait `undefined` pour toujours,
+  // la numérotation ne passait jamais et Annonces attendait sa borne de 8 s (banc ouverture, Annonces chaud ≈ 10 s).
+  const lectureRecrees = useRef(0);
+  const recreesMonte = useRef(false);
+  useEffect(() => { recreesMonte.current = true; return () => { recreesMonte.current = false; }; }, []);
   useEffect(() => {
     const avant = cleRecreesLue.current; cleRecreesLue.current = cleAnnoncesRecrees;
     if (avant === null && cleAnnoncesRecrees != null) return undefined;
-    let vivant = true;
+    const n = ++lectureRecrees.current;
+    const vivantN = () => recreesMonte.current && lectureRecrees.current === n;
     (async () => {
       try {
         // ⚠️ (7 déc., lot reglages-donnees) PAGINÉES (§4.5) : ces tables ne rétrécissent jamais ; coupées à 1 000 lignes
@@ -12030,12 +12039,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           lireTout('id=like.vinted_brouillon_*&select=id,anc:data->>ancienId,item:data->>itemId', { strict: true, memo: true }),
           lireTout('id=like.coffre_*&meta->>recreeDe=not.is.null&select=id,r:meta->>recreeDe', { strict: true, memo: true }),
         ]);
-        if (!Array.isArray(rb) || !Array.isArray(rc)) { if (vivant) setRecreesNum((v) => (v === undefined ? null : v)); return; }
+        if (!Array.isArray(rb) || !Array.isArray(rc)) { if (vivantN()) setRecreesNum((v) => (v === undefined ? null : v)); return; }
         const t = tableRecrees(rb, rc);
-        if (vivant) setRecreesNum((v) => (v && JSON.stringify(v) === JSON.stringify(t) ? v : t));
-      } catch (_) { if (vivant) setRecreesNum((v) => (v === undefined ? null : v)); }
+        if (vivantN()) setRecreesNum((v) => (v && JSON.stringify(v) === JSON.stringify(t) ? v : t));
+      } catch (_) { if (vivantN()) setRecreesNum((v) => (v === undefined ? null : v)); }
     })();
-    return () => { vivant = false; };
+    return undefined;
   }, [cleAnnoncesRecrees]);
   const takenNums = useMemo(() => {
     const taken = new Set();
@@ -12820,7 +12829,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const filtresLimiteVentes=useRef(null);
   useEffect(() => { const sig=JSON.stringify([vFilter,ordSearchDiff,periode,showHidden]);if(filtresLimiteVentes.current!==null&&filtresLimiteVentes.current!==sig)setVentesMax(60);filtresLimiteVentes.current=sig; }, [vFilter, ordSearchDiff, periode, showHidden]);
   // Un seul compte dans la liste ⇒ le nommer sur chaque carte ne distingue rien
-  // (§7 : « compte julatace3535 » ×5). Il ne reste que s'il y en a plusieurs.
+  // (§7 : « compte vendeurx_c » ×5). Il ne reste que s'il y en a plusieurs.
   // ⚠️ `_acc` est un OBJET, pas une chaîne (§ le fix #449) : `String(obj)` donne
   //    « [object Object] » pour toutes les ventes → Set de taille 1 → le compte
   //    n'était JAMAIS nommé sur une carte de vente, même avec neuf comptes. On
@@ -22154,6 +22163,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return String((bb ? numForBord(bb) : '') || (o ? ((effEntry(o) || {}).numero || '') : '') || '');
   };
   const tamponVente = (o, b) => { const l = o ? lotDeVente(o) : null; return l && l.lu ? String(l.tampon || '') : numeroVente(o, b); };
+  // (15 déc., ventes-iphone — captures de Julien : les ventes Vinted de « Terminées » et « Annulées » sans aucun N°, les Vestiaire avec)
+  // La liste (src/ecrans/VentesToutes.jsx) n'a pas les sources du N° d'une vente Vinted : elle lit la carte « transaction → N° » que
+  // CET écran publie, par `numeroVente` (la même lecture que chaque écran, identité seulement). Sources pas lues ⇒ `null` (pas su).
+  const pasLuNumV = identitesPasLues();
+  const numVenteParTx = useMemo(() => {
+    const items = Array.isArray(sales.items) ? sales.items : null;
+    if (!items || pasLuNumV) return null;
+    const m = new Map();
+    for (const o of items) { if (!o || o.transaction_id == null) continue; const n = numeroVente(o); if (n) m.set(String(o.transaction_id), n); }
+    return m;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sales.items, pasLuNumV, bordsParTxn, numeros, saleOv, txnItem, txnLink, labelsCaptes, bordLinks, numerosByPhoto, numerosByPhotoDir, buyByNum, onlineAnnonceIds, bordsVenteEmailParTx, soldByTxn, ventesEmailParTx, reglesNumeros()]);
+  useEffect(() => { publierNumerosVentes(numVenteParTx); }, [numVenteParTx]);
+  useEffect(() => () => publierNumerosVentes(undefined), []);
   // Le numéro de l'email contredit-il celui de la transaction ? On le signale au
   // lieu de choisir en silence — c'est le seul cas où la paire peut être fausse.
   const numLitige = (b) => {
@@ -23638,7 +23661,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     bordCtx.current = { numero, title };
     // ⚠️⚠️ LE DERNIER BORDEREAU CAPTÉ N'EST PAS FORCÉMENT CELUI DE CETTE VENTE.
     //    `label_latest` est la dernière capture du COMPTE : avec deux ventes à
-    //    expédier sur le même compte (cas réel, `julienf765`, 2 octobre), on
+    //    expédier sur le même compte (cas réel, `vendeurx_n`, 2 octobre), on
     //    proposait de tamponner le N° d'une paire sur le bordereau de l'AUTRE —
     //    la mauvaise chaussure part (§5). Quand on connaît la vente, on exige
     //    que le bordereau porte SA transaction ; sinon on ne propose rien.
@@ -25963,7 +25986,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // « à envoyer » : seule la vraie date limite manque (aucun e-mail de bordereau ne l'a donnée). </colis-a-verifier-inconnu>
             const fraisV = verif && !luSansDepot ? fraicheurVentesColis(o) : null;
             const quandJ = luSansDepot ? tr('journee.pasDepose', { nom: nomTransporteur(luSansDepot.carrier) }) : fraisV ? tr('envois.aConfirmer', { compte: fraisV.compte, depuis: depuisAConfirmer(fraisV.heures) }) : verif ? tr('journee.limiteInconnue') : quand;
-            const titreL = presses.length===1 ? `1 colis${verif?' :':''} ${quandJ}` : `${presses.length} colis pressés — le plus urgent${verif?' :':''} ${quandJ}`;
+            const titreL = presses.length > 1 && presses.every(t => t.limite === 'estimee') ? `${tr('journee.colisVieux', { n: presses.length })} — ${quandJ}`
+              : presses.length===1 ? `1 colis${verif?' :':''} ${quandJ}` : `${presses.length} colis pressés — le plus urgent${verif?' :':''} ${quandJ}`;
             const subL = `${num}${o.title||''}${qui?` · ${qui}`:''}${p.limite==='estimee'?' · date estimée (vente + 7 j)':''}`;
             // (15 nov., finition) La ligne de Ma journée coupait « Le plus urgent : date estimée… » : elle porte SA
             // forme courte (le nombre ; la limite du plus pressé en trois mots, `limiteCourte`), la phrase entière reste dans
@@ -27273,7 +27297,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 );
               };
               const carteDeuxFois = () => {
-                // (16 nov.) Tout sur un même compte : « 2 annonces de tomj606 sont la même paire (N°124) » · « Voir les deux ».
+                // (16 nov.) Tout sur un même compte : « 2 annonces de vendeurx_a sont la même paire (N°124) » · « Voir les deux ».
                 const t0 = texteEnLigneDeuxFois(deuxFois);
                 const t = (deuxFois.every((g) => g.memeCompte) && texteDoublonsCompte(deuxFois, { complet: deuxFois.every((g) => g.etat !== 'verifier') && t0 ? t0.complet : '' })) || t0;
                 return (
@@ -29527,7 +29551,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             plus le statut Vinted (qui n'a pas les codes). La carte est en option. */}
         {/* (23 oct.) LA FRAÎCHEUR DES ACHATS, UNE FOIS. Les achats d'un compte ne
             sont relus que quand Chrome est connecté dessus : mesuré le 23 oct.,
-            jujuf38 relu il y a 9 j, julatace35260 il y a 6 j. Un colis arrivé
+            vendeurx_f relu il y a 9 j, vendeurx_d il y a 6 j. Un colis arrivé
             depuis sur ces comptes n'est pas encore ici, et un « déposé en point
             relais » lu à l'époque a pu changer. On le dit, avec le geste. */}
         {/* (revue du 23 oct.) LES E-MAILS DE SUIVI N'ONT PAS PU ÊTRE LUS : on le
@@ -29659,7 +29683,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         {!cd && melange && !(rel && rel.lieu) && <div style={{fontSize:11,color:C.muted,marginTop:1}}>{tr('achats.codeRetraitEncore')}</div>}
                         {/* ⚠️ LE COMPTE, PARCE QU'IL EN A NEUF. Mesuré le
                             7 septembre : ses cinq colis à retirer sont TOUS sur
-                            `julatace3535`, dont la dernière capture datait de
+                            `vendeurx_c`, dont la dernière capture datait de
                             4 jours — et leurs cinq conversations n'avaient
                             JAMAIS été captées. `capterRetraits` (extension,
                             depuis le 27 août) va pourtant les chercher TOUT
@@ -30078,7 +30102,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const melange  = avecCode && pt.colis.some(o => !aCode(o));
                   // ⚠️ LE COMPTE AUSSI EST UNE PHRASE DE GROUPE QUAND IL EST LE
                   //    MÊME. Vu en capture le 8 septembre : « compte
-                  //    julatace3535 » écrit CINQ fois, sous cinq titres
+                  //    vendeurx_c » écrit CINQ fois, sous cinq titres
                   //    différents, alors que les cinq colis sont sur ce
                   //    compte-là. C'est §7 mot pour mot — la ligne ne reprend la
                   //    phrase du groupe que si le groupe est MIXTE, là seulement

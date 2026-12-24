@@ -34,7 +34,7 @@ const dit = (bon, quoi, det) => {
 };
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++; console.log(`❌ ${quoi} — a levé : ${e && e.message}`); return null; } };
 
-const UID = '3175765377';
+const UID = '3900000010';
 const APP = 'https://vrm.center';
 
 function faireCtx({ connecte = UID } = {}) {
@@ -67,7 +67,7 @@ function faireCtx({ connecte = UID } = {}) {
   vm.runInContext(src, ctx, { filename: 'background.js' });
   // (20 déc., offres 10/15/20, 5.742) le permis du SERVEUR (`permisGeste`, jugé par audit-abonnement-extension) : ici il dit oui.
   ctx.permisGeste = async () => ({ ok: true, plan: null, quota: null });
-  ctx.getStoredAccounts = async () => [{ vinted_user_id: UID, login: 'angeled92', domain: 'www.vinted.fr' }, { vinted_user_id: '999', login: 'autre', domain: 'www.vinted.fr' }];
+  ctx.getStoredAccounts = async () => [{ vinted_user_id: UID, login: 'vendeurx_k', domain: 'www.vinted.fr' }, { vinted_user_id: '999', login: 'autre', domain: 'www.vinted.fr' }];
   ctx.activeAccountId = async () => cookie;
   ctx.basculer = (u) => { cookie = u; };            // le compte du cookie Vinted
   ctx.vintedSend = async (acc, method, endpoint) => { envois.push(method + ' ' + endpoint); return { ok: true, status: 200, json: {} }; };

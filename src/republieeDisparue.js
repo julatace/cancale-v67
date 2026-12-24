@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // « ANNONCES DISPARUES → REPUBLIÉE ? » (7 déc. 2026)
 // ═══════════════════════════════════════════════════════════════════════════
-// Julien (capture « Annonces disparues · arthuror2 », N°247 nike shox r4 noir 37,5, 49 €) : une annonce qui disparaît
+// Julien (capture « Annonces disparues · vendeurx_e », N°247 nike shox r4 noir 37,5, 49 €) : une annonce qui disparaît
 // puis revient, peu après, sur le MÊME compte (republiée par lui, par Vintex, depuis son téléphone…) ne doit pas rester
 // « disparue » : VRM propose « Republiée ? → la nouvelle annonce », et SON « Oui, c'est la même » relie les deux.
 //

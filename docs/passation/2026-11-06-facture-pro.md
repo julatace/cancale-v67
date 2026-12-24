@@ -24,7 +24,7 @@ Puis sa décision : « Ça peut être VRM qui envoie et met en copie le vendeur.
 | boîte d'envoi du vendeur (`facture_boite`) | **absente** (aucune boîte connectée) |
 | fiche `vrm_pro_facture` | nom, SIRET, adresse, code postal, ville **vides** ; forme et régime de TVA **absents** ; préfixe et l'ancien `tauxTva` remplis |
 | file d'envoi de l'ancien circuit (`status=queued`, `mode=factures` du script Gmail) | **0** ligne : depuis le 2 nov. plus rien n'est mis en file ; une facture ne pouvait donc PAS partir |
-| `harvest_199082413_orders_sold` (compte Pro) | 2 000 ventes, ~190 Ko, `transaction_id` = **nombre**, `price` = `{amount, currency_code}`, `date` ISO |
+| `harvest_390000009_orders_sold` (compte Pro) | 2 000 ventes, ~190 Ko, `transaction_id` = **nombre**, `price` = `{amount, currency_code}`, `date` ISO |
 | rattachement des 10 ventes Pro | **10/10** : UNE seule vente Vinted à ce n° (tous comptes du vendeur), même compte |
 | écart « e-mail reçu − heure de la vente Vinted » | **33 à 118 s**, toujours APRÈS (médiane ≈ 70 s) |
 | montant e-mail = montant Vinted | **10/10** au centime |

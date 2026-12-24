@@ -92,7 +92,7 @@ dit(cle('47312482') === 9 && cle('01830004') === 5, '0 la clé S10 du banc retro
   dit(vaut('56' + '41235813' + '0101' + '402623166859', 'mondialrelay', '41235813'), '1a Mondial Relay / InPost (26 chiffres « 56… ») ⇒ chiffres 3 à 10');
   dit(vaut('55' + '27182818' + '0101' + '000000004242', 'mondialrelay', '27182818'), '1b « 55… » (26 chiffres) : MESURÉ le 17 nov. sur une étiquette Mondial Relay ⇒ Mondial Relay, chiffres 3 à 10');
   dit(vaut('12' + '31415926' + '5358979323846264'.slice(0, 16), 'mondialrelay', '31415926'), '1c 26 chiffres d’une autre marque : le n° reste aux chiffres 3 à 10 (forme de la spécification)');
-  dit(vaut('https://www.mondialrelay.com/public/permanent/tracking.aspx?ens=MRLBCOIN&exp=87654321&language=FR&CodePostal=35260', 'mondialrelay', '87654321'), '1d lien de suivi Mondial Relay (QR, forme mesurée Leboncoin) ⇒ `exp`');
+  dit(vaut('https://www.mondialrelay.com/public/permanent/tracking.aspx?ens=MRLBCOIN&exp=87654321&language=FR&CodePostal=35990', 'mondialrelay', '87654321'), '1d lien de suivi Mondial Relay (QR, forme mesurée Leboncoin) ⇒ `exp`');
   dit(vaut('41235813', 'mondialrelay', '41235813'), '1e 8 chiffres seuls (n° Mondial Relay, forme mesurée)');
   // Chronopost : S10 (clé vérifiée), seul, dans un code plus long, ou dans son lien.
   const chrono = s10('XW', '20262027', 'TS');
@@ -114,7 +114,7 @@ dit(cle('47312482') === 9 && cle('01830004') === 5, '0 la clé S10 du banc retro
   dit(vaut('05212345678901', null, '05212345678901'), '1o 14 chiffres seuls : le n°, transporteur pas deviné');
   // UPS : 1Z, seul ou dans un message ISO 15434 (MaxiCode / PDF417).
   dit(vaut('1Z9999W99999999999', 'ups', '1Z9999W99999999999'), '1p UPS « 1Z » + 16');
-  const iso = '[)>\x1e01\x1d96\x1d35260\x1d250\x1d001\x1d1Z9999W99999999999\x1dUPSN\x1d123456\x1d320\x1e\x04';
+  const iso = '[)>\x1e01\x1d96\x1d35990\x1d250\x1d001\x1d1Z9999W99999999999\x1dUPSN\x1d123456\x1d320\x1e\x04';
   dit(vaut(iso, 'ups', '1Z9999W99999999999'), '1q message ISO/IEC 15434 (« [)> », champs GS) : le seul champ de forme connue');
   // Vinted Go (formes mesurées).
   dit(vaut('VGS' + '1234567890123', 'vinted', 'VGS1234567890123'), '1r Vinted Go « VGS » + 13 chiffres');

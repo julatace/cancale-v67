@@ -118,7 +118,7 @@ function fabriquerDemo() {
   rows.push({ id: `harvest_${UID}_orders_purchased`, data: { capturedAt: frais(120000), nItems: achats.length, payload: { my_orders: achats } } });
   // (13 déc., achats-transport) Le suivi relevé par l'extension pour les achats en route (`harvest_{uid}_suivi_{tx}`, scalaires) : le
   // transporteur et le point relais d'ARRIVÉE (deux sur trois), des commerces INVENTÉS — la ligne du transport de chaque achat.
-  const ARRIVEES = [['Mondial Relay', 'Tabac du Port', 'Cancale', '35260'], ['Chronopost', 'Épicerie des Halles', 'Saint-Malo', '35400'], ['Vinted Go', 'Casier Gare', 'Saint-Malo', '35400'], ['Relais Colis', 'Presse du Centre', 'Dinard', '35800']];
+  const ARRIVEES = [['Mondial Relay', 'Tabac du Port', 'Cancale', '35990'], ['Chronopost', 'Épicerie des Halles', 'Saint-Malo', '35400'], ['Vinted Go', 'Casier Gare', 'Saint-Malo', '35400'], ['Relais Colis', 'Presse du Centre', 'Dinard', '35800']];
   achats.slice(0, 12).forEach((a, i) => { const [transporteur, nom, ville, cp] = ARRIVEES[i % ARRIVEES.length];
     rows.push({ id: `harvest_${UID}_suivi_${a.transaction_id}`, data: { tx: String(a.transaction_id), suivi: 'DM' + a.transaction_id, transporteur, capturedAt: frais(300000), etapes: [{ t: 'Colis pris en charge', at: iso(ilYa(1)) }], dernier: { t: 'Colis pris en charge', at: iso(ilYa(1)) },
       ...(i % 3 === 2 ? {} : { relaisNom: nom, relaisVille: ville, relaisCp: cp, relaisRue: '' }) } }); });
@@ -126,8 +126,8 @@ function fabriquerDemo() {
   const jourDans = (j) => new Date(NOW + j * J).toISOString().slice(0, 10);
   const track = (carrier, suivi, lieu, extra) => ({ id: `email_track_${carrier}_${suivi}`, data: { type: 'suivi', carrier, suivi, status: 'available', statusLabel: 'Arrivé au point de retrait',
     subject: `Votre colis ${suivi} est disponible`, receivedAt: iso(ilYa(0, 3)), emailAt: iso(ilYa(0, 3)), arriveLe: iso(ilYa(0, 3)), lieu, consigne: false, account: '', ...extra } });
-  rows.push(track('mondialrelay', '90000201', 'RELAIS TABAC DU PORT, 4 Quai Gambetta, 35260 Cancale', { code: '4821', limite: jourDans(5), artTitle: 'Nike Air Max 90 · 42' }));
-  rows.push(track('mondialrelay', '90000202', 'RELAIS TABAC DU PORT, 4 Quai Gambetta, 35260 Cancale', { code: '7730', limite: jourDans(4), artTitle: 'Adidas Samba · 41' }));
+  rows.push(track('mondialrelay', '90000201', 'RELAIS TABAC DU PORT, 4 Quai Gambetta, 35990 Cancale', { code: '4821', limite: jourDans(5), artTitle: 'Nike Air Max 90 · 42' }));
+  rows.push(track('mondialrelay', '90000202', 'RELAIS TABAC DU PORT, 4 Quai Gambetta, 35990 Cancale', { code: '7730', limite: jourDans(4), artTitle: 'Adidas Samba · 41' }));
   const qrcode = require('qrcode-generator');
   const q = qrcode(0, 'M'); q.addData('VINTEDGO-DEMO-0003'); q.make(); const u = q.createDataURL(8, 16);
   rows.push(track('vintedgo', 'VG000000203', 'LOCKER GARE, Place de la Gare, 35400 Saint-Malo', { code: null, qrB64: u.split(',')[1], qrType: u.slice(5, u.indexOf(';')), limite: jourDans(3), artTitle: 'New Balance 2002R · 43', consigne: true }));

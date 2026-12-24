@@ -45,7 +45,7 @@ session, `app_data`/`vinted_accounts` renvoient `[]`). Le trou du 12 septembre
    (l'étape qui sépare les vendeurs — déjà expliquée par la carte d'accueil et la
    fenêtre de l'extension).
 
-> ⚠️ Le Gmail perso de Julien (`vrm.vinted35@gmail.com` + `gmail-forwarder.gs`)
+> ⚠️ Le Gmail perso de Julien (`vrm.exemple00@gmail.com` + `gmail-forwarder.gs`)
 > est SON installation. Ce n'est pas le mécanisme multi-utilisateurs : chaque
 > vendeur branche SA boîte. Le script Gmail ne sert qu'à lui.
 
