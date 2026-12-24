@@ -161,7 +161,7 @@ export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer
         <div className="ecx-geste ecx-geste-feuille">
           {ok ? (
             <BoutonBlanc onClick={guideAOuvrir ? onCommencer : onFermer} attrs={{ 'data-ecx-retour-suite': guideAOuvrir ? 'guide' : 'fermer' }}>{tr(guideAOuvrir ? 'ecx.ok.commencer' : 'ecx.ok.continuer')}</BoutonBlanc>
-          ) : code !== 'cles' && onReessayer ? (
+          ) : code !== 'cles' && code !== 'un-seul-compte' && onReessayer ? (   /* (24 déc., ebay-p0) réessayer n'y changerait rien */
             <BoutonBlanc onClick={onReessayer} attrs={{ 'data-ebay-retour-reessayer': '' }}>{tr('ebay.cx.reessayer')}</BoutonBlanc>
           ) : null}
           {(ok && guideAOuvrir) || !ok ? <button type="button" className="sb-lien ecx-lien" onClick={onFermer} data-ebay-retour-fermer="">{tr(ok ? 'ecx.plusTard' : 'ecx.fermer')}</button> : null}
@@ -282,8 +282,10 @@ function FeuilleCompte({ compte, plusieurs, estDefaut, busy, enCours, onFermer, 
 // `depart` : l'état synchronisé (connexionBelle.js) ; `onDepart(nouveau)` le range. Les lectures viennent de l'écran :
 // `listings` (les annonces lues, `_compte`), `comptes`, `onImporter()` (la relecture d'eBay, Promise), `lirePolitiques()`
 // et `lireAutomatismes()` (Promise d'un objet, ou null = pas su), `onAnnonces()`, `onAutomatismes()`.
-export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, syncing = false, onImporter, lirePolitiques, lireAutomatismes, onAnnonces, onAutomatismes }) {
+// (24 déc., ebay-p0) `activerPolitiques()` : SON toucher confirmé active les règles de vente chez eBay (`politiquesactiver`) — rend la réponse.
+export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, syncing = false, onImporter, lirePolitiques, lireAutomatismes, onAnnonces, onAutomatismes, activerPolitiques = null }) {
   const [etape, setEtape] = React.useState(() => etapeSuivante(depart));
+  const [activation, setActivation] = React.useState(null);   // null · 'confirmer' · 'envoi' · { etat } · { erreur }
   const [sens, setSens] = React.useState(1);
   const [lu, setLu] = React.useState(false);
   const [pol, setPol] = React.useState(undefined);
@@ -339,6 +341,21 @@ export function GuideEbay({ depart, onDepart, onFermer, comptes, listings, synci
           {['paiement', 'retour', 'expedition'].map((pol) => <div className="ecx-r" key={pol} data-ecx-pol={pol}><span>{tr('ecx.politiques.' + pol)}</span><b className="ecx-r-long">{val(pol)}</b></div>)}
         </div>
         {p && p.activees === false ? <p className="ecx-note" data-ecx-pol-inactives="">{tr('ecx.politiques.inactives')}</p> : null}
+        {/* (24 déc., ebay-p0) Les ACTIVER en un toucher, confirmé (eBay peut mettre 24 h) — jamais au montage, jamais seul. */}
+        {p && p.activees === false && activerPolitiques ? (
+          activation === 'confirmer' ? (
+            <div className="ecx-note" data-ecx-pol-activer="confirmer">
+              <p>{tr('ebp0.pol.conf')}</p>
+              <BoutonBlanc onClick={async () => { setActivation('envoi'); let r = null; try { r = await activerPolitiques(); } catch (_) { r = null; }
+                if (r && r.ok) { setActivation({ etat: r.etat || 'demande' }); setPol(undefined); setTimeout(() => { if (lirePolitiques) Promise.resolve(lirePolitiques()).then((v) => setPol(v === undefined ? null : v), () => setPol(null)); }, 0); }
+                else setActivation({ erreur: (r && r.error) || tr('ebp0.pol.passu') }); }} attrs={{ 'data-ecx-pol-oui': '' }}>{tr('ebp0.pol.oui')}</BoutonBlanc>
+              <button type="button" className="sb-lien ecx-lien" onClick={() => setActivation(null)} data-ecx-pol-non="">{tr('ecx.fermer')}</button>
+            </div>
+          ) : activation === 'envoi' ? <p className="ecx-note" data-ecx-pol-activer="envoi">{tr('ebp0.pol.envoi')}</p>
+            : activation && activation.erreur ? <p className="ecx-note" data-ecx-pol-activer="erreur">{activation.erreur}</p>
+            : <BoutonBlanc onClick={() => setActivation('confirmer')} attrs={{ 'data-ecx-pol-activer': 'bouton' }}>{tr('ebp0.pol.activer')}</BoutonBlanc>
+        ) : null}
+        {activation && activation.etat ? <p className="ecx-note" data-ecx-pol-activer={activation.etat}>{tr(activation.etat === 'demande' ? 'ebp0.pol.demande' : 'ebp0.pol.fait')}</p> : null}
       </>
     );
     principal = <BoutonBlanc onClick={() => regler('fait')} attrs={{ 'data-ecx-suivant': 'politiques' }}>{tr('ecx.suivant')}</BoutonBlanc>;

@@ -11,7 +11,9 @@ import { tr, monnaie } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Vignette, Pourquoi } from '../natif/index.js';
 import { texteAcheteur } from './ChoixLivraisonEbay.jsx';
 
-const eur = (n) => (n == null ? '—' : monnaie(n, 'EUR'));
+// (24 déc., ebay-p0) La devise DU COMPTE (« £ » sur eBay.co.uk), jamais « € » écrit en dur.
+let _devise = 'EUR';
+const eur = (n) => (n == null ? '—' : monnaie(n, _devise));
 
 function valeurLigne(l) {
   const v = l.vars || {};
@@ -54,8 +56,9 @@ function raisonDe(b, p) {
   if (b && b.cle === 'aspectManque' && b.vars && b.vars.nom) return tr('epubl.recap.raisonChoisir', { nom: b.vars.nom });
   return tr('epubl.recap.raisonBloque', { quoi: p ? p.titre : '' });
 }
-export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, revoir = [], reglages = [], photo = '', titre = '', colisTexte = '', occupe = false, onAller, onPublier, onReessayer }) {
+export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, revoir = [], reglages = [], photo = '', titre = '', colisTexte = '', occupe = false, onAller, onPublier, onReessayer, devise = 'EUR', horsEbay = null, onNettoyer = null }) {
   if (!recap) return null;
+  _devise = /^[A-Z]{3}$/.test(String(devise || '')) ? devise : 'EUR';
   const nb = recap.blocages.length;
   const premier = nb ? phraseBlocage(recap.blocages[0]) : null;
   const enVerif = nb === 1 && recap.blocages[0].cle === 'verifEnCours';
@@ -99,6 +102,14 @@ export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, 
             attrs={{ 'data-ebay-recap-ligne': l.cle, 'data-ebay-recap-ligne-etat': l.etat }}/>
         ))}
       </Groupe>
+      {/* (24 déc., ebay-p0) Ce qu'eBay sanctionne dans la description (vente hors eBay, mots-clés abusifs) : SIGNALÉ ici, retiré
+          seulement sur SON toucher (`onNettoyer`). */}
+      {Array.isArray(horsEbay) && horsEbay.length ? (
+        <Groupe titre={tr('ebp0.hors.titre')} attrs={{ 'data-ebay-recap-groupe': 'hors-ebay', 'data-ebay-recap-hors-n': String(horsEbay.length) }}>
+          {horsEbay.map((h) => <Rangee key={h.type} titre={tr('ebp0.hors.' + h.type)} sousTitre={(h.extraits || []).join(' · ')} sousLignes={2} lignes={2} ton="ambre" attrs={{ 'data-ebay-recap-hors': h.type }}/>)}
+          {onNettoyer ? <Rangee titre={tr('ebp0.hors.retirer')} fin="chevron" onClick={onNettoyer} attrs={{ 'data-ebay-recap-nettoyer': '' }}/> : null}
+        </Groupe>
+      ) : null}
       {/* Ce que verra l'acheteur : seulement une livraison prête (bloquée, c'est le blocage en haut qui parle). */}
       {livraison && livraison.etat === 'pret' ? <Groupe titre={tr('epubl.recap.acheteur')} attrs={{ 'data-ebay-recap-groupe': 'acheteur' }}>
         <Rangee titre={texteAcheteur(livraison && livraison.ligne, livraison && livraison.politique && livraison.politique.nom)} lignes={3} sousTitre={colisTexte || undefined}

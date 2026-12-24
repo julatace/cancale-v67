@@ -412,6 +412,7 @@ import ecran_retraits22 from './it/retraits22.js';
 import ecran_ia_cinq from './it/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
 import ecran_lancement23 from './it/lancement23.js';   // (23 déc., lancement)
 import ecran_ebayErreurs from './it/ebayErreurs.js';   // (23 déc., ebay-gestion) erreurs eBay en clair
+import ecran_ebayP0 from './it/ebayP0.js';   // (24 déc., ebay-p0) eBay ouvre aux clients : les finitions P0
 import ecran_ebayGerer from './it/ebayGerer.js';
 import ecran_ebayLancement from './it/ebayLancement.js';   // (24 déc., ebay-lancement)   // (23 déc., ebay-gestion) eBay → Gérer
 import ecran_support24 from './it/support24.js';   // (24 déc.) le support, suite
@@ -3205,6 +3206,7 @@ export default {
   ...ecran_gestes_23dec,
   ...ecran_msgphoto,
   ...ecran_ebayErreurs,
+  ...ecran_ebayP0,
   ...ecran_ebayGerer,
   ...ecran_ebayLancement,
   ...ecran_argent_analyses,

@@ -616,7 +616,7 @@ const PublierDeuxSites = lazySur(() => import("./publier/PublierDeuxSites.jsx"))
 function HotePublication() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false, depart: null, n: 0 });
   React.useEffect(() => { const f = (e) => setEtat((o) => ({ monte: true, ouverte: true, depart: (e && e.detail) || {}, n: o.n + 1 })); window.addEventListener(EVT_PUBLICATION, f); return () => window.removeEventListener(EVT_PUBLICATION, f); }, []);
-  const M = React.useMemo(() => ({ load, save, chargerPublie, emettreClesRelues, creerArticleEnAttente, modifierArticleEnAttente, cleNum, STUDIO_BASE, SUPABASE_URL, sbAuth }), []);
+  const M = React.useMemo(() => ({ load, save, chargerPublie, emettreClesRelues, creerArticleEnAttente, modifierArticleEnAttente, cleNum, STUDIO_BASE, SUPABASE_URL, sbAuth, marcheEbayDeRef }), []);   // (24 déc., ebay-p0) + le site eBay d'un compte (son fuseau)
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><PublierDeuxSites key={etat.n} M={M} ouverte={etat.ouverte} depart={etat.depart} onFermer={() => { setEtat((o) => ({ ...o, ouverte: false })); try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {} }}/></React.Suspense>;
 }
@@ -24481,7 +24481,7 @@ const lireAnnoncesVintedEnLigne = async (comptes) => {
   // (16 oct.) Avec le PRIX de l'annonce en ligne (« le même prix d'une plateforme
   // à l'autre »), son COMPTE (l'extension ne lit que celui connecté dans Chrome)
   // et sa couverture — la même lecture, rien de plus n'est lu.
-  const enLigne = new Set(), nPhotos = {}, prix = {}, compte = {}, couv = {}, titre = {}, etat = {}, marque = {}, taille = {}, catalogue = {}, couleur = {}, cree = {};
+  const enLigne = new Set(), nPhotos = {}, prix = {}, compte = {}, couv = {}, titre = {}, etat = {}, etatId = {}, marque = {}, taille = {}, catalogue = {}, couleur = {}, cree = {};
   // (15 déc., relier-en-vente) Les annonces « à confirmer » de la règle (`_vrmAConfirmer` : lues il y a plus de 24 h), à
   // PART (jamais dans `enLigne` ni dans les cartes ci-dessus, que d'autres écrans lisent) : « Relier » les montre sous leur titre.
   const aConfirmer = new Set(), infoAConfirmer = {};
@@ -24513,6 +24513,8 @@ const lireAnnoncesVintedEnLigne = async (comptes) => {
       // (17 oct.) L'ÉTAT écrit par Vinted sur l'annonce (« Très bon état ») —
       // un fait capté, il sert à pré-remplir l'état eBay (jamais deviné).
       if (typeof it.status === 'string' && it.status.trim()) etat[id] = it.status.trim();
+      // (24 déc., ebay-p0) L'IDENTIFIANT d'état de Vinted (`status_id`, le même dans toutes ses langues) : l'état eBay part de lui.
+      if (Number.isInteger(Number(it.status_id)) && Number(it.status_id) > 0) etatId[id] = Number(it.status_id);
       // (17 oct., remesuré) LA MARQUE ET LA TAILLE SONT DANS LE DRESSING : `brand`
       // (372 annonces sur 373) et `size`, en texte, tels que Vinted les affiche.
       // La mesure « 0 sur 271 » cherchait `brand_title`, que ce point d'API
@@ -24531,7 +24533,7 @@ const lireAnnoncesVintedEnLigne = async (comptes) => {
       { const c = dateMiseEnLigneMs({ createdTs: Number.isFinite(it.created_at_ts) ? it.created_at_ts : (Number.isFinite(it.createdTs) ? it.createdTs : (it.photo && it.photo.high_resolution && Number.isFinite(it.photo.high_resolution.timestamp) ? it.photo.high_resolution.timestamp : null)), id }, null); if (c != null) cree[id] = c; }
     }
   });
-  return { enLigne: okAny ? enLigne : null, toutesLues: okAny && toutes, nPhotos, prix, compte, couv, titre, etat, marque, taille, catalogue, couleur, cree, aConfirmer, infoAConfirmer };
+  return { enLigne: okAny ? enLigne : null, toutesLues: okAny && toutes, nPhotos, prix, compte, couv, titre, etat, etatId, marque, taille, catalogue, couleur, cree, aConfirmer, infoAConfirmer };
 };
 // ⟦→ ecrans/Ebay.jsx #21⟧
 function jumellesParPhoto(paires, estPris) {
@@ -24581,7 +24583,7 @@ function useEbayPaires(comptes) {
       // La MÊME lecture que la coque (`lireAnnoncesVintedEnLigne`, §11).
       const lu = Array.isArray(comptes) && comptes.length ? await lireAnnoncesVintedEnLigne(comptes) : { enLigne: null, nPhotos: {} };
       const online = lu.enLigne; const nPhotosMap = lu.nPhotos || {};
-      const prixMap = lu.prix || {}, compteMap = lu.compte || {}, couvMap = lu.couv || {}, titreMap = lu.titre || {}, etatMap = lu.etat || {}, marqueMap = lu.marque || {}, tailleMap = lu.taille || {}, catMap = lu.catalogue || {}, couleurMap = lu.couleur || {}, creeMap = lu.cree || {};
+      const prixMap = lu.prix || {}, compteMap = lu.compte || {}, couvMap = lu.couv || {}, titreMap = lu.titre || {}, etatMap = lu.etat || {}, etatIdMap = lu.etatId || {}, marqueMap = lu.marque || {}, tailleMap = lu.taille || {}, catMap = lu.catalogue || {}, couleurMap = lu.couleur || {}, creeMap = lu.cree || {};
       if (!stop) setEnLigne(Array.isArray(comptes) && !comptes.length ? new Set() : online);
       if (!stop) setToutesLues(Array.isArray(comptes) && !comptes.length ? true : lu.toutesLues === true);
       const PUB = /une communaut[ée].{0,60}marques|pour chaque achat effectu|thousands of brands|politique de rembours/i;
@@ -24632,7 +24634,7 @@ function useEbayPaires(comptes) {
         const marque = String(marqueMap[String(id)] || cf.brand || '').trim();
         const etatV = String(etatMap[String(id)] || cf.etat || '').trim();
         const tailleV = String(tailleMap[String(id)] || cf.size || '').trim();
-        out.push({ id: String(id), num: n, min: f.min != null && String(f.min).trim() !== '' ? f.min : null, photoK: f.photoK || null, title: titreP, taille: tailleV || extractSize(titreP) || '', tailleVinted: tailleV, marque, etat: etatV, cover, photos, desc, nPhotos: nPhotosMap[String(id)], prix: prixMap[String(id)] ?? null, uid: compteMap[String(id)] || '',
+        out.push({ id: String(id), num: n, min: f.min != null && String(f.min).trim() !== '' ? f.min : null, photoK: f.photoK || null, title: titreP, taille: tailleV || extractSize(titreP) || '', tailleVinted: tailleV, marque, etat: etatV, ...(etatIdMap[String(id)] ? { etatId: etatIdMap[String(id)] } : {}), cover, photos, desc, nPhotos: nPhotosMap[String(id)], prix: prixMap[String(id)] ?? null, uid: compteMap[String(id)] || '',
           // (15 nov.) la catégorie Vinted lue sur la page de l'annonce est aussi rangée sous `codes.catalog_id` (mesuré : 56 fiches sur 330 l'ont, AUCUNE `catalogId`).
           catalogId: catMap[String(id)] ?? (details[id] && details[id].catalogId) ?? (details[id] && details[id].codes && details[id].codes.catalog_id != null && details[id].codes.catalog_id !== '' ? String(details[id].codes.catalog_id) : null) ?? null, couleur: couleurMap[String(id)] || '', cree: creeMap[String(id)] ?? null,
           ...(chezMoi.has(String(id)) ? { chezMoi: true, prix: prixMap[String(id)] ?? (f.price != null && f.price !== '' ? f.price : null), uid: compteMap[String(id)] || String(f.accountId || '') } : {}) });
@@ -39257,7 +39259,10 @@ function AppCoeur() {
           load={load} save={save} onCloudReady={onCloudReady}
           publication={Array.isArray(comptesEbay)&&comptesEbay.some((c)=>c&&!c.implicite)?{ appel: appelEbay, corpsCompte: corpsCompteEbay, compte: ebayVueEff,
             comptes: comptesEbay.filter((c)=>c&&!c.implicite).map((c)=>({ ref: c.ref, nom: nomCompteEbay(c) })),
-            typeCompte: ((comptesEbay.find((c)=>c&&c.ref===ebayVueEff)||comptesEbay[0]||{}).type)||'', defauts: load('vrm_ebay_publication_defaut', null) }:null}
+            typeCompte: ((comptesEbay.find((c)=>c&&c.ref===ebayVueEff)||comptesEbay[0]||{}).type)||'', defauts: load('vrm_ebay_publication_defaut', null),
+            // (24 déc., ebay-p0) « Premier article » : SON N° (article créé dans le stock, ou relié), la version de numérotation, la devise du site.
+            creerArticle: (c)=>creerArticleEnAttente({ ...c, site: 'ebay', marquer: false, photos: [], empreintes: [], photosDe: null }), numerosServis: async()=>{ const ns = await numerosServisLus(); return ns ? new Set([...[...ns.cles].map(cleNum), ...[...ns.int].map((n)=>cleNum(n))]) : null; },
+            versionNumerotation, deviseDe: (ref)=>(marcheEbayDeRef(ref)||{}).devise||'EUR', cleNum }:null}
           relie={comptesEbay===undefined?undefined:comptesEbay===null?null:comptesEbay.some((c)=>c&&!c.implicite)} onRelier={allerComptesEbay}
           compteNom={Array.isArray(comptesEbay)?(()=>{ const r=comptesEbay.filter((c)=>c&&!c.implicite); return r.length===1?nomCompteEbay(r[0]):r.length>1?(ebayVueEff==='*'?tr('ebe.comptesN',{n:r.length}):nomCompteEbay(r.find((c)=>c.ref===ebayVueEff)||r[0])):''; })():''}
           lirePolitiques={async()=>{ try { const { j } = await appelEbay({ action: 'parametres', avecCompte: true, ...corpsCompteEbay(ebayVueEff==='*'?'principal':ebayVueEff) }); if (!(j && j.ok === true && j.compte)) return null; const { politiquesLues } = await import('./ebay/connexionBelle.js'); return politiquesLues(j.compte); } catch (_) { return null; } }}/></GardeEcran>}

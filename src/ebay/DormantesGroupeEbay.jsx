@@ -17,6 +17,7 @@ import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Segmente, Bouton, Feuille, Vignette, Plaque } from '../natif/index.js';
 import { DORMANT_JOURS, DORMANT_DEFAUT, DELAIS_ENVOI, GROUPE_MAX, RECREER_MAX, TEXTE_MAX, VUES_JOURS, recreable, aDesChanges, changesNormaux, sansVueDe } from './dormantesGroupe.js';
 import './automatismes.css';
+import { symboleDevise } from './justesse.js';   // (24 déc., ebay-p0) la devise du compte, jamais « € » en dur
 
 const eur = (c, devise = 'EUR') => (Number.isInteger(c) ? monnaie(c / 100, devise || 'EUR') : '—');
 const trOu = (k, v, repli) => { const r = tr(k, v); return r === k ? repli : r; };
@@ -210,7 +211,7 @@ export default function DormantesGroupeEbay({ vue = 'dormantes', compte = 'princ
           <div className="eauto-masse">
             <Segmente libelle={tr('eauto.grp.prix')} valeur={modePrix} onChange={setModePrix}
               options={[{ cle: 'aucun', libelle: tr('eauto.grp.inchange'), attrs: { 'data-grp-prix': 'aucun' } }, { cle: 'montant', libelle: tr('eauto.grp.montant'), attrs: { 'data-grp-prix': 'montant' } }, { cle: 'pct', libelle: '%', attrs: { 'data-grp-prix': 'pct' } }]}/>
-            {modePrix !== 'aucun' ? <label className="eauto-champ"><span>{tr(modePrix === 'pct' ? 'eauto.grp.pctLib' : 'eauto.grp.montantLib')}</span>
+            {modePrix !== 'aucun' ? <label className="eauto-champ"><span>{tr(modePrix === 'pct' ? 'eauto.grp.pctLib' : 'eauto.grp.montantLib', { devise: symboleDevise((cochees[0] || annonces[0] || {}).devise || 'EUR') })}</span>
               <input value={valeurPrix} onChange={(e) => setValeurPrix(e.target.value)} inputMode={modePrix === 'pct' ? 'text' : 'decimal'} placeholder={modePrix === 'pct' ? '-10' : '49'} data-grp-valeur=""/></label> : null}
             <label className="eauto-champ"><span>{tr('eauto.grp.quantite')}</span><input value={quantite} onChange={(e) => setQuantite(e.target.value)} inputMode="numeric" placeholder={tr('eauto.grp.inchange')} data-grp-quantite=""/></label>
             <label className="eauto-champ"><span>{tr('eauto.grp.delai')}</span>

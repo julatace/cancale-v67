@@ -62,7 +62,7 @@ export default {
   "ebaySoldes.passu": "Prices and floors not read.",
   "ebaySoldes.aucune": "No live listing.",
   "ebaySoldes.plancher": "floor {plancher}",
-  "ebaySoldes.raison.sans-plancher": "Excluded: no minimum or purchase price",
+  "ebaySoldes.raison.sans-plancher": "Excluded: no minimum, no general rule",
   "ebaySoldes.raison.sous-plancher": "Excluded: would go below {plancher}",
   "ebaySoldes.raison.prix-pas-lu": "Excluded: price not read",
   "ebaySoldes.raison.planchers-pas-lus": "Excluded: floor not read",

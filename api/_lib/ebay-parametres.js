@@ -21,6 +21,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 import { lireExpedition } from '../../src/ebay/livraisonEbay.js';
+import { PAYS_OBJET } from '../../src/ebay/justesse.js';   // (24 déc., ebay-p0) la liste des pays de l'objet, la même que l'app
 
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -135,6 +136,12 @@ export function optionsPublication(it, compte = {}) {
     if (!CP.test(c)) return { err: 'Code postal illisible.' + RIEN };
     o.codePostal = c;
   }
+  // (24 déc., ebay-p0) Le PAYS de l'objet (celui du vendeur, pas celui du site) : un code de la liste de l'app, sinon refusé.
+  if (p.pays != null && p.pays !== '') {
+    const c = String(p.pays).trim().toUpperCase();
+    if (!PAYS_OBJET.includes(c)) return { err: 'Pays de l\'objet illisible.' + RIEN };
+    o.pays = c;
+  }
   // Retours : acceptés ou non, sous combien de jours, qui paie le retour.
   if (p.retours != null) {
     const r = p.retours;
@@ -212,7 +219,7 @@ export function appelTrading(options, verif) {
 
 // Les morceaux de XML, chacun VIDE quand l'option n'est pas posée.
 export function xmlOptions(o, devise) {
-  const vide = { type: null, retour: null, apresEtat: '', apresDelai: '', fin: '', lieu: null, codePostal: '', sousTitre: '', categorie2: '', colis: '' };
+  const vide = { type: null, retour: null, apresEtat: '', apresDelai: '', fin: '', lieu: null, codePostal: '', pays: '', sousTitre: '', categorie2: '', colis: '' };
   if (!o) return vide;
   const m = (n) => (Math.round(n * 100) / 100).toFixed(2);
   const x = { ...vide };
@@ -224,6 +231,7 @@ export function xmlOptions(o, devise) {
   if (o.descripteurs) x.apresEtat = '<ConditionDescriptors>' + o.descripteurs.map((d) => `<ConditionDescriptor><Name>${d.nom}</Name><Value>${d.valeur}</Value></ConditionDescriptor>`).join('') + '</ConditionDescriptors>';
   if (o.lieu) x.lieu = o.lieu;
   if (o.codePostal) x.codePostal = `<PostalCode>${esc(o.codePostal)}</PostalCode>`;
+  if (o.pays) x.pays = o.pays;
   if (o.sousTitre) x.sousTitre = `<SubTitle>${esc(o.sousTitre)}</SubTitle>`;
   if (o.categorie2) x.categorie2 = `<SecondaryCategory><CategoryID>${o.categorie2}</CategoryID></SecondaryCategory>`;
   if (o.politiques && o.politiques.retour) x.retour = '';   // la politique du compte remplace le bloc

@@ -55,6 +55,21 @@ const TABLE = Object.freeze({
   '25019': ['pasModifiable', null],           // Inventory : l'annonce ne peut pas être modifiée maintenant
   // ── Le compte ──
   '21919188': ['limite', 'limites'],          // Trading : limite de vente atteinte (nombre ou montant)
+  // ── (24 déc., ebay-p0) Les codes de l'ancienne table de src/ebay/parametres.js (`CODES`), fondus ICI : une table, un texte ──
+  '17470': ['jeton', 'reconnecter'],          // Trading : jeton expiré
+  '21916984': ['jeton', 'reconnecter'],       // Trading : jeton invalide pour ce site
+  '87': ['categorie', 'categorie'],           // Trading : catégorie pas une feuille
+  '21919136': ['categorie', 'categorie'],     // Trading : catégorie non acceptée pour ce site
+  '21919308': ['aspects', 'aspects'],         // Trading : valeur de caractéristique refusée
+  '21916884': ['etat', 'aspects'],            // Trading : état non valide pour la catégorie
+  '21917091': ['etat', 'aspects'],            // Trading : état exigé
+  '21919189': ['etat', 'aspects'],            // Trading : état non accepté
+  '21919144': ['photo', 'photo'],             // Trading : photo exigée
+  '21916589': ['photo', 'photo'],             // Trading : photo trop petite ou illisible
+  '21919165': ['limite', 'limites'],          // Trading : limite de vente (nombre d'articles)
+  '21916829': ['limite', 'limites'],          // Trading : limite de vente (montant)
+  '21920214': ['politique', 'politiques'],    // Trading : règles de vente (business policies) exigées
+  '21919151': ['politique', 'politiques'],    // Trading : règle de vente du compte invalide
 });
 
 const codeDe = (x) => {

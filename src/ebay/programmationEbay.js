@@ -10,7 +10,8 @@
 //   · au-delà de 3 semaines ⇒ « plus-tard » : rangée dans VRM « Prévue le… », envoyée programmée chez eBay quand elle entre
 //     dans la fenêtre (gratuit) ou publiée par VRM à l'heure (payant / pas su).
 //   · avant 15 minutes ⇒ « maintenant » n'est pas une programmation : refus « trop tôt », il choisit « Publier maintenant ».
-// L'heure est celle de Paris à l'écran ; VRM ne promet pas la minute quand c'est lui qui publie (« vers »).
+// L'heure est celle DU SITE eBay du compte (24 déc., ebay-p0 : eBay.co.uk ⇒ Londres ; `fuseau`, Paris par défaut) ; VRM ne
+// promet pas la minute quand c'est lui qui publie (« vers »).
 export const MIN_MS = 15 * 60e3;
 export const MAX_MS = 21 * 86400e3 - 10 * 60e3;   // la limite d'eBay moins la marge de la route `programmer`
 // Gratuité VÉRIFIÉE le 23 déc. 2026 sur les pages officielles (curl) ; ebay.co.uk, ebay.it, ebay.es injoignables d'ici ⇒ pas
@@ -48,30 +49,30 @@ export function gestePrevue({ ms, maintenant = Date.now(), gratuit = null }) {
 }
 
 // « 28 déc. · 19 h » (Paris) ; `vers` quand c'est VRM qui publie (à quelques minutes près).
-export function texteHeure(ms, { locale = 'fr-FR', vers = false } = {}) {
+export function texteHeure(ms, { locale = 'fr-FR', vers = false, fuseau = 'Europe/Paris' } = {}) {
   const t = Number(ms); if (!Number.isFinite(t)) return '';
   let jour = '', heure = '';
   try {
-    jour = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }).format(t);
-    heure = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(t);
+    jour = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: fuseau || 'Europe/Paris' }).format(t);
+    heure = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: fuseau || 'Europe/Paris' }).format(t);
   } catch (_) { return ''; }
   return { jour, heure, vers };
 }
 
 // La valeur d'un <input type="datetime-local"> (heure de Paris) ⇒ ms ; illisible ⇒ null.
-export function msDepuisSaisieParis(v) {
+export function msDepuisSaisieParis(v, fuseau = 'Europe/Paris') {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(v || ''));
   if (!m) return null;
   const [, a, mo, j, h, mi] = m.map(Number);
   const utc = Date.UTC(a, mo - 1, j, h, mi);
   // décalage de Paris à cet instant (heure d'été comprise) ; deux passes pour la bascule
-  const dec = (x) => { try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(x);
+  const dec = (x) => { try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: fuseau || 'Europe/Paris', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(x);
     const g = (k) => Number(p.find((y) => y.type === k).value); return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - x; } catch (_) { return 0; } };
   let t = utc - dec(utc); t = utc - dec(t);
   return Number.isFinite(t) ? t : null;
 }
-export function saisieParisDepuisMs(ms) {
+export function saisieParisDepuisMs(ms, fuseau = 'Europe/Paris') {
   const t = Number(ms); if (!Number.isFinite(t)) return '';
-  try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(t);
+  try { const p = new Intl.DateTimeFormat('en-GB', { timeZone: fuseau || 'Europe/Paris', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(t);
     const g = (k) => p.find((y) => y.type === k).value; return `${g('year')}-${g('month')}-${g('day')}T${g('hour')}:${g('minute')}`; } catch (_) { return ''; }
 }
