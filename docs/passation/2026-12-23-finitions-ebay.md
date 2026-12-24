@@ -59,3 +59,11 @@ raison ; la réponse publique garde SA confirmation. Audit : `scripts/audit-ebay
 
 ## Gestes de Julien
 - Relire puis appliquer `supabase/migrations/075-prevues-ebay-cron.sql` (après la 061).
+
+## Bancs (lancés en `BANC_PROPRIETAIRE=1` : eBay est « Bientôt » pour un client)
+- `ebay-prevues-echouees` (nouveau) : 28 verts à 390 clair/sombre, 360×780, 1512. Il a trouvé un vrai défaut : Réessayer et
+  Annuler coupés (« Rée », « Ann ») dans le pied aligné à droite, à toutes les largeurs. Corrigé dans
+  `src/ebay/conseil-ebay.css` (pleine largeur, l'un sous l'autre si trop étroit) ; le contrôle M3 était rouge avant.
+- `ebay-gerer` : 79 verts. Le banc d'ebay-gestion ne tournait pas : `rows()` absent, aucun compte relié, et des
+  sélecteurs de confirmation qui ne correspondaient pas à la confirmation v4 (`data-confirmer-ok`, `data-v4d-secondaire`).
+  Boutons de la feuille de saisie : 40 px à la souris, maintenant 44 px (`n-actions-cible`).
