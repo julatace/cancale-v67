@@ -100,3 +100,14 @@ l'onglet du bas est l'entrée principale (dernière précision de Julien).
 
 Contrôles : `audit-barre-racine` R1–R7 (79 contrôles, 21 mutations ; rouge sur d4755cac0), banc `barre-offre` (O1–O5),
 `audit-sites-bientot` rejugé (13/13), `audit-rouge-doublon` R8.
+
+## 3e partie — plus de page intermédiaire d'un site (24 déc., Julien après essai)
+« Quand je clique sur l'onglet Vinted, ça me met, sur le même onglet, les 11 articles, Vinted, compte, extension, machin. Ça, tu
+dégages et tu fais bien ce qu'on a dit. » ⇒ `espace_<site>` (lien, notification, ancien geste) part TOUJOURS sur l'onglet d'entrée
+de l'espace — règle : **le dernier onglet ouvert de cet espace, sinon le premier de SA barre (Annonces)** — prouvé ou non ; seul un
+site FERMÉ garde « Arrive bientôt ». La page `src/ecrans/EspaceSite.jsx` (et `EspaceEbayChoix`) n'est plus montée par la coque (le
+squelette tient la place le temps d'un rendu) ; le compte et l'extension du site sont dans le « ⋯ » de l'espace (Comptes, Réglages
+<site>). audit-barre-racine R4 (+ mutation), banc barre-offre O7 (toucher Vinted et `?tab=espace_vinted`), 22/0.
+⚠️ Les bancs qui jugeaient cette page (espace-site-carre, espace-tuiles-uniques, identite-sites, aposter-pas-su, photo-compte-vinted,
+vinted-menu-journee, rendu-sites, clic-partout, doublons-actions — ceux qui ouvrent `?tab=espace_…`) mesurent une page retirée : à
+retirer ou à réécrire sur l'espace (pas fait ici).
