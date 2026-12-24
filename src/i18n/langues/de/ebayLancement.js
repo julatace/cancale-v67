@@ -49,5 +49,6 @@ export default {
   "ebl.imp.apart": "Wird bei eBay über die eigene Taste angewendet.",
   "ebg.pol.n": {"one": "{n} Richtlinie", "other": "{n} Richtlinien"},
   "ebg.auto.allumes": {"one": "{n} an", "other": "{n} an"},
-  "ebg.auto.eteints": "Alle aus"
+  "ebg.auto.eteints": "Alle aus",
+  "ebg.actuel": "Aktuell"
 };

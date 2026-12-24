@@ -27,7 +27,7 @@ const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.join(__dirname, '..', '..', 'dist');
 const CAPT = path.join(__dirname, 'captures');
 const PORT = Number(process.env.BANC_PORT || process.env.PORT) || 7953;
 const MAINTENANT = Date.parse('2026-11-15T09:00:00.000Z');

@@ -49,5 +49,6 @@ export default {
   "ebl.imp.apart": "Appliqué chez eBay par son propre bouton.",
   "ebg.pol.n": {"one": "{n} politique", "other": "{n} politiques"},
   "ebg.auto.allumes": {"one": "{n} allumé", "other": "{n} allumés"},
-  "ebg.auto.eteints": "Tous éteints"
+  "ebg.auto.eteints": "Tous éteints",
+  "ebg.actuel": "En cours"
 };

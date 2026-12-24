@@ -27,3 +27,6 @@
 
 /* (24 déc., audit) la barre « Enregistrer » collée en bas de la feuille. */
 .ebg-barre-enreg { position: sticky; bottom: 0; z-index: 2; padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--n-fond, #F1F3F6); }
+/* (24 déc., audit 360) paliers du prix dégressif : libellé sur une ligne, champ étroit (2 chiffres) au style de l'app. */
+.ebg-champ-court { white-space: nowrap; }
+.ebg-champ-court input { width: 56px; text-align: center; font: inherit; color: inherit; background: var(--n-surface, transparent); border: 1px solid var(--n-contour, #e4e4e7); border-radius: 8px; }

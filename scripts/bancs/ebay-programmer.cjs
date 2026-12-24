@@ -35,7 +35,7 @@
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.PORT) || 4721;
 const MAINTENANT = Date.parse('2026-10-20T08:00:00.000Z');   // mardi 20 octobre, 10:00 à Paris
 

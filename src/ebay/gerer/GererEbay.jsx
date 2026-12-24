@@ -63,17 +63,17 @@ function FeuilleAnnonce({ a, compte, appel, confirm, calculs, onFermer, onFait }
         <Groupe titre={tr('ebg.g.prix')}>
           <Rangee titre={tr('ebg.prixActuel')} valeur={montant(a.prixC, a.devise)}/>
           {fixe ? <>
-            <Rangee titre={tr('ebg.offres.on')} sousTitre={tr('ebg.offres.on.d')} onClick={() => geste('gereroffres', { itemId: a.itemId, actives: true })} fin="chevron" attrs={{ 'data-ebg-geste': 'offres-on' }}/>
-            <Rangee titre={tr('ebg.offres.off')} sousTitre={tr('ebg.offres.off.d')} onClick={() => geste('gereroffres', { itemId: a.itemId, actives: false }, { title: tr('ebg.offres.off'), desc: tr('ebg.offres.off.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} fin="chevron" attrs={{ 'data-ebg-geste': 'offres-off' }}/>
-            <Rangee titre={tr('ebg.refusMini')} sousTitre={tr('ebg.refusMini.d')} onClick={() => geste('gererrefusmini', { itemId: a.itemId }, { title: tr('ebg.refusMini'), desc: tr('ebg.refusMini.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} fin="chevron" attrs={{ 'data-ebg-geste': 'refus-mini' }}/>
+            <Rangee titre={tr('ebg.offres.on')} sousTitre={tr('ebg.offres.on.d')} valeur={a.offresActives === true ? tr('ebg.actuel') : ''} onClick={() => geste('gereroffres', { itemId: a.itemId, actives: true })} fin="chevron" attrs={{ 'data-ebg-geste': 'offres-on' }}/>
+            <Rangee titre={tr('ebg.offres.off')} sousTitre={tr('ebg.offres.off.d')} valeur={a.offresActives === false ? tr('ebg.actuel') : ''} onClick={() => geste('gereroffres', { itemId: a.itemId, actives: false }, { title: tr('ebg.offres.off'), desc: tr('ebg.offres.off.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} fin="chevron" attrs={{ 'data-ebg-geste': 'offres-off' }}/>
+            <Rangee titre={tr('ebg.refusMini')} sousTitre={tr('ebg.refusMini.d')} valeur={a.refuseC != null && a.offresActives !== false ? tr('ebg.actuel') : ''} onClick={() => geste('gererrefusmini', { itemId: a.itemId }, { title: tr('ebg.refusMini'), desc: tr('ebg.refusMini.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} fin="chevron" attrs={{ 'data-ebg-geste': 'refus-mini' }}/>
           </> : <Rangee titre={tr('ebg.pasFixe')}/>}
           <Pourquoi>{tr('ebg.prix.pourquoi')}</Pourquoi>
         </Groupe>
         {fixe && (a.quantite || 0) >= 2 ? (
           <Groupe titre={tr('ebg.g.degressif')}>
             <div className="ebg-ligne-champs">
-              <label className="ebg-champ">{tr('ebg.deg.2')}<input inputMode="numeric" value={p2} onChange={(e) => setP2(e.target.value)} data-ebg-palier="2"/>%</label>
-              <label className="ebg-champ">{tr('ebg.deg.3')}<input inputMode="numeric" value={p3} onChange={(e) => setP3(e.target.value)} data-ebg-palier="3"/>%</label>
+              <label className="ebg-champ ebg-champ-court">{tr('ebg.deg.2')}<input inputMode="numeric" value={p2} onChange={(e) => setP2(e.target.value)} data-ebg-palier="2"/>%</label>
+              <label className="ebg-champ ebg-champ-court">{tr('ebg.deg.3')}<input inputMode="numeric" value={p3} onChange={(e) => setP3(e.target.value)} data-ebg-palier="3"/>%</label>
             </div>
             <Actions elements={[{ cle: 'degressif', icone: <Glyphe nom='pencil'/>, libelle: tr('ebg.deg.poser'), onClick: () => geste('gererdegressif', { itemId: a.itemId, prixVuC: a.prixC, paliers: [{ min: 2, pourcent: Number(p2) }, { min: 3, pourcent: Number(p3) }] }, { title: tr('ebg.g.degressif'), desc: tr('ebg.deg.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') }) }]}/>
             <Pourquoi>{tr('ebg.deg.pourquoi')}</Pourquoi>
@@ -157,12 +157,12 @@ function FeuilleReglages({ reglages, appel, confirm, onFermer, onFait }) {
           ) : null}
           <Pourquoi>{tr('ebl.pourquoi')}</Pourquoi>
         </Groupe>
-        {/* (24 déc., audit) « Enregistrer » COLLÉ en bas de la feuille ; il couvre les groupes au-dessus. Les impayés, dessous, ont leur propre bouton (pied du groupe). */}
+        <ImpayesEbay appel={appel} confirm={confirm}/>
+        {/* (24 déc., audit) « Enregistrer » COLLÉ en bas de la feuille ; DERNIER élément de la feuille (rien ne passe dessous) ; il couvre les réglages, les impayés ont leur propre bouton (pied du groupe). */}
         <div className="ebg-barre-enreg" data-ebg-barre-enreg="">
           <Actions elements={[{ cle: 'enregistrer', icone: <Glyphe nom='check'/>, libelle: tr('ebg.enregistrer'), plein: true, onClick: enregistrer }]}/>
           {msg ? <p className="ebg-msg" role="status">{msg}</p> : null}
         </div>
-        <ImpayesEbay appel={appel} confirm={confirm}/>
       </div>
     </Feuille>
   );

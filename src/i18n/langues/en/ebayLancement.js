@@ -49,5 +49,6 @@ export default {
   "ebl.imp.apart": "Applied on eBay with its own button.",
   "ebg.pol.n": {"one": "{n} policy", "other": "{n} policies"},
   "ebg.auto.allumes": {"one": "{n} on", "other": "{n} on"},
-  "ebg.auto.eteints": "All off"
+  "ebg.auto.eteints": "All off",
+  "ebg.actuel": "Current"
 };

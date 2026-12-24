@@ -49,5 +49,6 @@ export default {
   "ebl.imp.apart": "Applicato su eBay con il suo pulsante.",
   "ebg.pol.n": {"one": "{n} regola", "other": "{n} regole"},
   "ebg.auto.allumes": {"one": "{n} attivo", "other": "{n} attivi"},
-  "ebg.auto.eteints": "Tutti spenti"
+  "ebg.auto.eteints": "Tutti spenti",
+  "ebg.actuel": "Attuale"
 };
