@@ -41,6 +41,11 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., ext. 5.805 `litigepanneau` `reserverpour` `copiereglages`) Julien : « Litiges et réservation », puis « Copier les
+  // réglages » — le dossier de litige dans le panneau, réserver pour un acheteur, copier les automatismes vers d'autres comptes.
+  { id: 'ext-litige-panneau', date: '2026-12-24', titre: 'Tes litiges et leur dossier dans l’extension', phrase: 'Preuves rassemblées, PDF prêt ; la réponse reste la tienne.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'ext-reserver-acheteur', date: '2026-12-24', titre: 'Réserver un article pour un acheteur', phrase: 'Un toucher dans la conversation ; les automatismes l’épargnent.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'ext-copier-reglages', date: '2026-12-24', titre: 'Copier tes réglages vers tes autres comptes', phrase: 'Aperçu compte par compte, puis ta confirmation.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (24 déc., ext. 5.802 `stagpanneau` `numtuile` `imagesgardees`) Julien : « un bouton republier en un clic dans l'extension pour
   // remonter les annonces qui stagnent » ; le N° sur chaque tuile ; la grille ne clignote plus quand on la touche.
   { id: 'ext-stagnantes-panneau', date: '2026-12-24', titre: 'Republier tes annonces qui stagnent', phrase: 'Dans l’extension, en un toucher, puis ton « Lancer ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },

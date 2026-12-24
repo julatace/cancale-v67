@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ext-litige-panneau': {
+    en: ['Your disputes and their file in the extension', 'Evidence gathered, PDF ready; the reply stays yours.'],
+    es: ['Tus disputas y su expediente en la extensión', 'Pruebas reunidas, PDF listo; la respuesta sigue siendo tuya.'],
+    it: ['Le tue controversie e il loro dossier nell’estensione', 'Prove raccolte, PDF pronto; la risposta resta tua.'],
+    de: ['Deine Streitfälle und ihre Akte in der Erweiterung', 'Belege gesammelt, PDF bereit; die Antwort bleibt deine.'],
+  },
+  'ext-reserver-acheteur': {
+    en: ['Reserve an item for a buyer', 'One tap in the conversation; automations leave it alone.'],
+    es: ['Reserva un artículo para un comprador', 'Un toque en la conversación; las automatizaciones lo respetan.'],
+    it: ['Riserva un articolo per un acquirente', 'Un tocco nella conversazione; le automazioni lo lasciano stare.'],
+    de: ['Einen Artikel für einen Käufer reservieren', 'Ein Tipp im Chat; die Automatiken lassen ihn in Ruhe.'],
+  },
+  'ext-copier-reglages': {
+    en: ['Copy your settings to your other accounts', 'Preview account by account, then your confirmation.'],
+    es: ['Copia tus ajustes a tus otras cuentas', 'Vista previa cuenta por cuenta y luego tu confirmación.'],
+    it: ['Copia le tue impostazioni sugli altri account', 'Anteprima account per account, poi la tua conferma.'],
+    de: ['Deine Einstellungen auf andere Konten kopieren', 'Vorschau je Konto, dann deine Bestätigung.'],
+  },
   'ext-stagnantes-panneau': {
     en: ['Relist your stalled listings', 'In the extension, one tap, then your “Start”.'],
     es: ['Vuelve a publicar tus anuncios estancados', 'En la extensión, un toque y luego tu «Lanzar».'],

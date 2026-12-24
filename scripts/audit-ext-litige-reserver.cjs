@@ -333,7 +333,7 @@ const ecr = (f) => f.j.vinted.filter((v) => v.methode !== 'GET');
   });
   await essai('C2', async () => {
     let ko = false;
-    const f = monter({ lignes: lignesCopie(), lectureKO: (u) => ko && /vrm_reglages_auto|id=eq\.main/.test(decodeURIComponent(String(u))) });
+    const f = monter({ lignes: lignesCopie(), lectureKO: (u) => ko && /id=eq\.main(&|$)/.test(decodeURIComponent(String(u))) });
     const a = await appelC(f, { quoi: 'apercu', cibles: [AUTRE] });
     const avant = JSON.stringify(f.lignes.vrm_reglages_auto);
     ko = true;
