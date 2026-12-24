@@ -12,6 +12,7 @@
 //  « mouvement réduit » ⇒ rien ne bouge.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MentionTva } from './MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
 import { PRIX_OFFRES_CENTIMES, cleNomOffre } from './offresInclus.js';
 import { montantCourt } from './PlansSoloPro.jsx';
 import { ouvrirOffres } from './ouvrirOffres.js';
@@ -131,7 +132,7 @@ export function ProposerOffre({ raison = 'apercu', plan = null, cible: cibleForc
         <div className="po-tete-texte">
           <div className="po-titre" {...(titreAttrs || {})}>{titreDit}</div>
           {/* (23 déc.) `sansOffre` : la carte d'une PAUSE ne vend aucune offre (son prix est gelé, dit dans Abonnement). */}
-          {sansOffre ? null : <div className="po-offre" data-proposer-prix={PRIX_OFFRES_CENTIMES[cible]}><span className="po-offre-nom">{nomOffre}</span><span className="po-point" aria-hidden="true">·</span><b>{prix}</b><span className="po-par">{tr('vitrine.parMois')}</span></div>}
+          {sansOffre ? null : <div className="po-offre" data-proposer-prix={PRIX_OFFRES_CENTIMES[cible]}><span className="po-offre-nom">{nomOffre}</span><span className="po-point" aria-hidden="true">·</span><b>{prix}</b><span className="po-par">{tr('vitrine.parMois')}</span> <MentionTva/></div>}
         </div>
       </div>
       {/* (22 déc.) `compact` : le titre et le bouton seuls — la carte flottante d'un écran dont une ZONE reste nette (les colis de

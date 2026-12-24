@@ -193,6 +193,8 @@ import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connex
 import { routeLienAide, depotLienAide } from './_lib/lien-aide.js';   // (14 nov., lot 120) lien temporaire pour l'aide
 import { empreinte } from './_lib/empreinte.js';   // (11 nov.) clé d'idempotence avec les paramètres
 import { ESSAI_JOURS, ESSAI_METADONNEE, debutEssaiStripe } from './_lib/essai-regle.js';
+import { routeEssaiDessus, routeProlongerEssai, essaiDessusPossible, essaiDessusEnCours, prolongationPossible, lireProlongation, extensionALu, FENETRE_PROLONGATION_MS } from './_lib/montee-offre.js';   // (24 déc.) l'essai du dessus, la prolongation d'un essai
+import { mentionTvaDe } from './_lib/mention-tva.js';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI » à côté de chaque prix
 import { clientDeSession, decisionPays, regimeFacture, piedFacture, exemptionStripe, MOTIF_REFUS_PAYS, MENTION_293B } from './_lib/fiscalite-client.js';   // (22 déc.) pays et TVA du client   // (15 déc.) l'essai de 3 jours, une règle
 
 export const config = { api: { bodyParser: false } };
@@ -1163,8 +1165,27 @@ async function abonnement(req, res) {
   // `changer-plan` ou par le portail) — { plan, le }. (La pause : `pause` et `pausePossible` plus bas, api/_lib/pause-regle.js.)
   // Lus chez Stripe, jamais du navigateur ; pas su ⇒ null (l'écran ne promet rien).
   const prochainChangementOffre = sub && idSchedule(sub) ? await prochainChangementDe(sub).catch(() => null) : null;
+  // (24 déc., propositions 62 et 84 — api/_lib/montee-regle.js) L'ESSAI DE L'OFFRE DU DESSUS d'un abonné qui paie (une fois par
+  // compte) et LA PROLONGATION d'un essai sans carte (une fois, extension qui n'a rien lu, dernières 24 h). Lus par le serveur ;
+  // pas su ⇒ rien proposé.
+  const ouvertesClients = [ext.ouvert && 'extension', pro.ouvert && 'pro', ill.ouvert && (acc.proprietaire || illimiteOuvertAuxClients()) && 'illimite'].filter(Boolean);
+  const dessusD = essaiDessusPossible({ proprietaire: !!acc.proprietaire || !!acc.voirComme, statut: ligne === undefined ? undefined : (ligne ? String(ligne.statut || '') : ''), plan: lu ? lu.plan : (ligne && ligne.plan), ed: ps.essaiDessus === undefined ? undefined : (ps.essaiDessus || null), ouvertes: ouvertesClients });
+  const essaiDessus = { possible: dessusD.ok ? dessusD.plan : null, raison: dessusD.ok ? null : dessusD.raison,
+    enCours: ps.essaiDessus && essaiDessusEnCours(ps.essaiDessus) ? { plan: ps.essaiDessus.plan, fin: ps.essaiDessus.fin } : null };
+  let prolongation = null;
+  const finEssaiBrute = ps.essai ? Date.parse(ps.essai.fin || '') : NaN;
+  if (!acc.proprietaire && !acc.voirComme && Number.isFinite(finEssaiBrute) && Date.now() < finEssaiBrute && finEssaiBrute - Date.now() <= FENETRE_PROLONGATION_MS) {
+    const [prolonge, aLu] = await Promise.all([lireProlongation(u.id), extensionALu(u.id)]);
+    const pd = prolongationPossible({ essai: ps.essai, prolonge, aLu, abonne: !!(ligne && (abonnementActif(ligne.statut) || ligne.statut === STATUT_EN_PAUSE)) });
+    prolongation = { possible: pd.ok, raison: pd.ok ? null : pd.raison, fin: pd.ok ? pd.fin : null };
+  }
   return repondre(res, 200, {
     prochainChangementOffre,
+    essaiDessus,
+    prolongation,
+    // (24 déc., proposition 65) LA MENTION À CÔTÉ DE CHAQUE PRIX, lue dans public/legal/editeur.js (`tva`) : 'franchise'
+    // (« TVA non applicable, art. 293 B du CGI ») ou 'ttc' — pas su ⇒ 'ttc', jamais une franchise devinée.
+    mentionTva: mentionTvaDe(lues && lues.editeur),
     ok: true,
     voirComme: acc.voirComme || null,   // (23 déc.) la vue « client de ce plan » que le serveur applique, ou null
     ouverture,
@@ -3290,6 +3311,9 @@ export default async function handler(req, res) {
   if (mode === 'essai-sans-carte') return m === 'POST' ? routeEssaiSansCarte(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, ligneDe, lireVintedIds, essaiDejaUtilise, enregistrerEssai }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'liberer-place') return m === 'POST' ? routeLibererPlace(req, res) : repondre(res, 405, { erreur: 'POST seulement' });   // (21 déc.) migration 065
   if (mode === 'changer-plan') return m === 'POST' ? changerPlan(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
+  // (24 déc.) L'essai de 3 jours de l'offre du dessus (abonné qui paie, une fois) et la prolongation d'un essai (api/_lib/montee-offre.js).
+  if (mode === 'essai-dessus') return m === 'POST' ? routeEssaiDessus(req, res, await lireCorpsJson(req), { utilisateurDe, accesDe, ligneDe, ouvertes: () => ['extension', 'pro', ...(illimiteOuvertAuxClients() ? ['illimite'] : [])] }) : repondre(res, 405, { erreur: 'POST seulement' });
+  if (mode === 'prolonger-essai') return m === 'POST' ? routeProlongerEssai(req, res, { utilisateurDe, ligneDe, lireEssai: lireEssaiSansCarte }) : repondre(res, 405, { erreur: 'POST seulement' });
   if (mode === 'parrainage') return (m === 'GET' || m === 'POST') ? parrainage(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'partenaire') return (m === 'GET' || m === 'POST') ? partenaire(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (15 nov.) programme partenaire
   if (mode === 'affiliation') return (m === 'GET' || m === 'POST') ? routeAffiliation(req, res, depsAffiliation) : repondre(res, 405, { erreur: 'GET ou POST' });   // (23 déc.) tableau, codes, candidatures

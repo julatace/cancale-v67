@@ -9348,7 +9348,7 @@ function vrmVerifVisible(sel) {
         <label class="of8-case"><input type="checkbox" data-of8-acces${of8Cases.acces ? ' checked' : ''}><span>${esc(TU('of8_acces'))}</span></label>
         <a class="vt6-cta" href="#" role="button" data-vf-plein data-of8-payer="${id}"${of8Cases.cgv && of8Cases.acces && !of8EnVol ? '' : ' aria-disabled="true"'}>${esc(TU('of8_payer', { prix: prix || '' }))}</a></div>` : '';
     return `<li class="of8-o${actuel ? ' of8-actuelle' : ''}${choisie ? ' of8-choisie' : ''}" data-of8-offre="${id}" data-of8-ouvert="${ouvert ? 'oui' : 'non'}">
-      <div class="of8-oh"><span class="of8-on"><b>${esc(TU(NOMS_OFFRE8[id]))}</b><small data-of8-prix>${esc(ouvert ? (prix || '—') : TU('of8_bientot'))}</small></span>${geste}</div>
+      <div class="of8-oh"><span class="of8-on"><b>${esc(TU(NOMS_OFFRE8[id]))}</b><small data-of8-prix>${esc(ouvert ? (prix || '—') : TU('of8_bientot'))}</small>${id !== 'gratuit' && ouvert && prix ? `<small data-of8-tva="${o.mentionTva === 'franchise' ? 'franchise' : 'ttc'}">${esc(TU(o.mentionTva === 'franchise' ? 'of8_tva_franchise' : 'of8_tva_ttc'))}</small>` : ''}</span>${geste}</div>
       <ul class="vt6-b">${bienfaits8(id, g.limites).map((t) => `<li>${COCHE6}<span>${esc(t)}</span></li>`).join('')}</ul>${essai}${payer}</li>`;
   }
   function offresFeuilleHtml() {

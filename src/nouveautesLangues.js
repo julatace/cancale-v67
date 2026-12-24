@@ -54,6 +54,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['3 giorni gratis su ogni offerta', 'Senza carta, una volta per account.'],
     de: ['3 Tage gratis bei jedem Angebot', 'Ohne Karte, einmal pro Konto.'],
   },
+  'essayer-offre-dessus': {
+    en: ['Try the plan above for 3 days', 'Once, without paying anything extra.'],
+    es: ['Prueba la oferta superior 3 días', 'Una vez, sin pagar nada más.'],
+    it: ['Prova l’offerta superiore 3 giorni', 'Una volta, senza pagare nulla in più.'],
+    de: ['Teste das höhere Angebot 3 Tage', 'Einmal, ohne etwas zusätzlich zu zahlen.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

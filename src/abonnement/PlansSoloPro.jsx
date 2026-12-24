@@ -15,6 +15,7 @@
 // La règle : api/_lib/plan-regle.js. L'état : src/abonnement/planVentes.js.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MentionTva } from './MentionTva.jsx';   // (24 déc.) la mention TVA
 import { createPortal } from 'react-dom';
 import { PLATEFORMES_EXTENSION } from '../../api/_lib/plan-regle.js';   // (23 déc.) dérivées de la liste « Bientôt »
 import { comptesHorsPlan, venteHorsPlan, OFFRES, PLATEFORMES, NOMS_PLATEFORMES_SOLO, plateformeValide, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, MOIS_PAYES_ANNUEL } from '../../api/_lib/plan-regle.js';
@@ -159,7 +160,7 @@ function BlocHors({ cle, site, nom, lignes, aEnvoyer, plateforme, onPro, attrs }
           </li>
         ))}
       </ul>
-      <BoutonBase variante="secondaire" data-apercu-garde="" data-passer-pro="" onClick={onPro}>{tr('plans20.hors.pro', { prix: montant(PRIX_PRO_CENTIMES) })}</BoutonBase>
+      <BoutonBase variante="secondaire" data-apercu-garde="" data-passer-pro="" onClick={onPro}>{tr('plans20.hors.pro', { prix: montant(PRIX_PRO_CENTIMES) })} <MentionTva/></BoutonBase>
     </section>
   );
 }
@@ -250,7 +251,7 @@ export function ChoixFormule({ x, plan = 'pro', valeur, onChange, remiseMensuel 
     <div className="vrm-plan-formule" data-formule-choix={valeur}>
       <Segmente libelle={tr('formule.libelle')} valeur={valeur} onChange={onChange}
         options={[{ cle: 'mensuel', libelle: tr('formule.mensuel'), attrs: { 'data-formule': 'mensuel' } }, { cle: 'annuel', libelle: tr('formule.annuel'), attrs: { 'data-formule': 'annuel' } }]}/>
-      <div className="vrm-plan-phrase" data-formule-prix="">{tr('formule.prixAn', { prix: a.texte, n: a.moisOfferts })}</div>
+      <div className="vrm-plan-phrase" data-formule-prix="">{tr('formule.prixAn', { prix: a.texte, n: a.moisOfferts })} <MentionTva x={x}/></div>
       {valeur === 'annuel' && remiseMensuel ? <div className="vrm-plan-phrase" data-formule-remise="">{tr('formule.remiseMensuel')}</div> : null}
     </div>
   );

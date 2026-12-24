@@ -12981,13 +12981,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     for (const a of articles) enVente.add(a.cle);
     for (const a of articles) { const surVinted = clesVivants.has(a.cle); if (!surVinted) { vivants.add(a.numero); clesVivants.add(a.cle); } autres.push({ numero: a.numero, title: a.title, photo: a.photo, plateformes: a.plateformes, vinted: surVinted }); }
     const liste = [...vivants].sort((a,b)=>(+a||0)-(+b||0));
+    // (24 déc., proposition 61) Les annonces présentes et celles SANS N° (par identité d'annonce, `numeros[it.id]`) : ce que
+    // l'offre du dessus numéroterait, dit dans Abonnement (src/abonnement/montee.js `faitsOffreDessus`) — jamais estimé.
+    const enLigne = { presentes: presentes.length, sansNum: presentes.filter((it) => !String((numeros[it.id] || {}).numero || '').trim()).length };
     try {
       const avant = load('vinted_nums_physiques', null);
       const memeChose = avant && Array.isArray(avant.nums) && avant.nums.length === liste.length && avant.nums.every((x,i)=>x===liste[i])
         && JSON.stringify(avant.autres || []) === JSON.stringify(autres) && JSON.stringify(avant.sansNumero || null) === JSON.stringify(sansNumero)
         && JSON.stringify(avant.retours || []) === JSON.stringify(retoursStock) && (Number(avant.retoursANumeroter) || 0) === retoursANumeroter
-        && JSON.stringify(avant.enVente || null) === JSON.stringify([...enVente].sort());
-      if (!memeChose) save('vinted_nums_physiques', { nums: liste, autres, sansNumero, retours: retoursStock, retoursANumeroter, enVente: [...enVente].sort(), at: Date.now() });
+        && JSON.stringify(avant.enVente || null) === JSON.stringify([...enVente].sort())
+        && JSON.stringify(avant.enLigne || null) === JSON.stringify(enLigne);
+      if (!memeChose) save('vinted_nums_physiques', { nums: liste, autres, sansNumero, retours: retoursStock, retoursANumeroter, enVente: [...enVente].sort(), enLigne, at: Date.now() });
     } catch (_) {}
   }, [annoncesPresentes, sales.items, numeros, saleOv, annoncesVendues, ebayStock, lbcStock, numsRemisCle, lotsTx, lotLiens]);
   const articlesVendusFavoris=useMemo(()=>{

@@ -149,7 +149,10 @@ import { NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS, ESSAI_JOURS } from '../accueil-reglages.js';
 import { periodeEssai } from '../accueilReste/essaiBilan.js';   // (15 déc.) la durée de CET essai (3 j, ou 7 pour un essai d'avant)
 import { publierAbonnement, suivreAbonnement } from '../abonnement/etatAbonnement.js';
-import { prendreDemandeResiliation } from '../abonnement/resilierDirect.js';   // (22 déc., audit légal) « Résilier » en 3 touchers
+import { prendreDemandeResiliation } from '../abonnement/resilierDirect.js';
+import { OffreDessus, AnnuelPropose, ProlongerEssai } from '../abonnement/MonteeOffre.jsx';   // (24 déc.) l'offre du dessus, son essai, l'annuel, la prolongation
+import { offreDessous, ouvertesDe, mentionTva } from '../abonnement/montee.js';   // (24 déc.) l'offre du dessous à la résiliation, la mention TVA
+import { MentionTva } from '../abonnement/MentionTva.jsx';   // (24 déc.) la mention TVA à côté de chaque prix   // (22 déc., audit légal) « Résilier » en 3 touchers
 
 // (8 nov.) « Vérifier mon installation » : le même contrôle que le guide de démarrage (src/guideDemarrage.js).
 import { VerifierInstallationApp } from '../App.jsx';
@@ -4770,7 +4773,11 @@ function MonAbonnement() {
   const [occupe, setOccupe] = React.useState('');
   const [msg, setMsg] = React.useState('');
   // (21 déc., premier lancement) Après « Libérer cette place » : relire ce que le serveur dit (jamais supposer).
-  const relireAbo = () => { lireAbonnement({ frais: true }).then((x) => { if (x) setE(x); }).catch(() => {}); };
+  const relireAbo = () => { lireAbonnement({ frais: true }).then((x) => { if (x) { setE(x); publierAbonnement(x); } }).catch(() => {}); };
+  // (24 déc., proposition 61) Ses comptes Vinted lus (le fait « N comptes pas suivis ») : pas lus ⇒ le fait n'est pas dit.
+  const [comptesLus, setComptesLus] = React.useState(undefined);
+  const planLu = e && e.plan;
+  React.useEffect(() => { if (planLu !== 'extension') return undefined; let m = false; fetchVintedAccounts().then((l) => { if (!m) setComptesLus(Array.isArray(l) ? l : null); }).catch(() => { if (!m) setComptesLus(null); }); return () => { m = true; }; }, [planLu]);
   // (23 déc.) Un code partenaire rattaché au toucher « S'abonner » : la remise change, le prix affiché est relu.
   React.useEffect(() => { const f = () => relireAbo(); window.addEventListener('vrm-abonnement-relire', f); return () => window.removeEventListener('vrm-abonnement-relire', f); }, []);
   React.useEffect(() => {
@@ -4823,14 +4830,22 @@ function MonAbonnement() {
   const montantReprise = (pz) => (pz && pz.montant ? montantLisible(pz.montant.centimes / 100, pz.montant.devise) : (etatAbonnement(e).prixAbonnement || '—'));
   // « Plutôt faire une pause ? » — proposée UNIQUEMENT ici, dans le parcours de résiliation, à un abonnement qui y a droit.
   // Rend true si une pause a été posée (la résiliation s'arrête là), false pour continuer vers « Résilier », null = rien.
+  // (24 déc., proposition 60 — Julien : « oui ») « Plutôt l'offre du dessous ? » : à côté de la pause, l'offre juste en dessous de
+  // la sienne, ouverte (src/abonnement/montee.js `offreDessous`, le rang du serveur), son prix tel que Stripe l'écrit et la mention
+  // TVA ; choisie ⇒ la descente existante (`changer-plan`, à la fin de la période payée), CGV acceptées dans la confirmation.
   const proposerPause = async () => {
     const pp = etatAbonnement(e).pausePossible;
-    if (!pp || !pp.ok || !pp.propositions.length) return false;
-    const choix = await askChoix({ title: tr('abopause.offre.titre'), desc: tr('abopause.offre.desc'),
-      options: [...pp.propositions.map((q) => [String(q.mois), tr(q.mois === 1 ? 'abopause.offre.un' : 'abopause.offre.n', { n: q.mois, date: dateLisible(q.prelevement) })]), ['resilier', tr('abopause.offre.non')]],
+    const pauseOk = !!(pp && pp.ok && pp.propositions.length);
+    const dessous = e && e.statut === 'active' && !e.annuleFinPeriode ? offreDessous(e.plan, ouvertesDe(e)) : null;
+    const prixDessous = dessous && e.offres[dessous] && e.offres[dessous].texte ? e.offres[dessous].texte : null;
+    if (!pauseOk && !(dessous && prixDessous)) return false;
+    const optDessous = dessous && prixDessous ? [['offre:' + dessous, tr('montee.dessous.option', { nom: tr('offres.nom.' + dessous), prix: prixDessous, tva: tr('tva.mention.' + mentionTva(e)) })]] : [];
+    const choix = await askChoix({ title: tr(pauseOk ? 'abopause.offre.titre' : 'montee.dessous.titre'), desc: tr(pauseOk ? (optDessous.length ? 'montee.dessous.descPause' : 'abopause.offre.desc') : 'montee.dessous.desc'),
+      options: [...optDessous, ...(pauseOk ? pp.propositions.map((q) => [String(q.mois), tr(q.mois === 1 ? 'abopause.offre.un' : 'abopause.offre.n', { n: q.mois, date: dateLisible(q.prelevement) })]) : []), ['resilier', tr('abopause.offre.non')]],
       cancel: tr('abopause.garder') });
     if (choix == null) return null;
     if (choix === 'resilier') return false;
+    if (String(choix).startsWith('offre:')) { await changerOffre(String(choix).slice(6), { depuisResiliation: true }); return null; }
     const q = pp.propositions.find((x) => String(x.mois) === String(choix));
     if (!q) return null;
     const oui = await askConfirm({ title: tr(q.mois === 1 ? 'abopause.conf.titreUn' : 'abopause.conf.titre', { n: q.mois }),
@@ -4898,16 +4913,16 @@ function MonAbonnement() {
   // (23 déc., lancement — Julien : « si j'augmente, toutes les fonctionnalités payées ; si je redescends, je perds ce que j'avais »)
   // LA MÊME règle que le serveur (api/_lib/changement-offre.js `sensChangement`) dit, AVANT la confirmation, quand ça change :
   // monter = tout de suite (prorata payé maintenant) ; descendre = à la fin de la période payée (« tu gardes tout jusque-là »).
-  const changerOffre = async (plan) => {
+  const changerOffre = async (plan, { depuisResiliation = false } = {}) => {
     if (!['pro', 'extension', 'illimite'].includes(plan)) return;   // (22 déc.) + 25 €
     if (plan === 'illimite' && !illimiteOuvertAuxClients()) { setMsg(tr('pf.bientot')); return; }   // (23 déc.) eBay « Bientôt »
-    if (!cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de changer d'offre."); return; }
+    if (!cgv && !depuisResiliation) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de changer d'offre."); return; }
     const nom = tr('offres.nom.' + plan);
     const iv = e && e.prixAbonnement && e.prixAbonnement.intervalle;
     const sens = sensChangement({ planActuel: e && e.plan, intervalleActuel: iv, planCible: plan, intervalleCible: iv });
     const finTxt = e && e.finPeriode ? dateLisible(e.finPeriode) : '';
     const oui = await askConfirm(sens === 'descend'
-      ? { title: tr('lc.abo.descend.titre', { nom }), desc: finTxt ? tr('lc.abo.descend.desc', { nom, date: finTxt }) : tr('lc.abo.descend.descSans', { nom }), ok: tr('offres.passer', { nom }), cancel: tr('plans20.annuler') }
+      ? { title: tr('lc.abo.descend.titre', { nom }), desc: (finTxt ? tr('lc.abo.descend.desc', { nom, date: finTxt }) : tr('lc.abo.descend.descSans', { nom })) + (depuisResiliation ? ' ' + tr('montee.dessous.cgv') : ''), ok: tr('offres.passer', { nom }), cancel: tr('plans20.annuler') }
       : { title: tr('lc.abo.monte.titre', { nom }), desc: tr('lc.abo.monte.desc', { nom }), ok: tr('offres.passer', { nom }), cancel: tr('plans20.annuler') });
     if (!oui) return;
     setOccupe(plan); setMsg('');
@@ -5053,7 +5068,7 @@ function MonAbonnement() {
   const groupeFormule = intervalleAbo === 'year'
     ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.annuelleActuelle')} detail={tr('formule.changerDetail')} valeur={tr('formule.changer')} onClick={occupe ? undefined : () => agir('formule')} data-rangee-formule="annuel"/></GroupeIos>
     : intervalleAbo === 'month' && anPlan
-      ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.passerAnnuel')} detail={tr('formule.passerAnnuelDetail', { prix: anPlan.texte, n: anPlan.moisOfferts })} onClick={occupe ? undefined : () => agir('formule')} data-rangee-formule="mensuel"/></GroupeIos>
+      ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.passerAnnuel')} detail={<>{tr('formule.passerAnnuelDetail', { prix: anPlan.texte, n: anPlan.moisOfferts })} <MentionTva x={e}/></>} onClick={occupe ? undefined : () => agir('formule')} data-rangee-formule="mensuel"/></GroupeIos>
       : null;
   const groupePaiement = (
     <GroupeIos titre={tr('ia.recu.paiement')}>
@@ -5091,12 +5106,14 @@ function MonAbonnement() {
       <div data-abonnement="actif" data-abonnement-etat={et.etat} data-resilie={annule ? '' : undefined} data-essai-jours={enEssai && Number.isInteger(et.jours) ? et.jours : undefined}>
         {tete}
         {groupeOffres}
+        {!annule && !et.pause && !e.proprietaire ? <OffreDessus x={e} comptes={comptesLus} Groupe={GroupeIos} Rangee={RangeeIos} confirmer={askConfirm} dire={toast} entetes={enTeteSession} onRelire={relireAbo} occupe={occupe} setOccupe={setOccupe}/> : null}
         <IaEnLigneCompteur entetes={enTeteSession}/>
         {annule && (
           <div className="vrm-abo-actions" style={{ padding: '0 0' }}>
             <Bouton variante="primaire" plein disabled={!!occupe} onClick={() => resilierOuReprendre(true)}  style={{ marginTop: 12 }}>{occupe === 'reprendre' ? 'Un instant…' : 'Reprendre mon abonnement'}</Bouton>
           </div>
         )}
+        {!annule && !et.pause && !pc ? <AnnuelPropose x={e} factures={fx} annuel={anPlan} Groupe={GroupeIos} Rangee={RangeeIos} onPasser={occupe ? undefined : () => agir('formule')}/> : null}
         {!annule && !et.pause ? groupeFormule : null}
         {pc && !annule && !et.pause ? (
           <GroupeIos titre={tr('lc.abo.prevuTitre')} data-abo-prevu={pc.plan} data-abo-prevu-le={pc.le}>
@@ -5242,6 +5259,7 @@ function MonAbonnement() {
           {e.refusPays ? <p className="vf-note" role="status" data-refus-pays={e.refusPays}>{tr('abo.refusPays')}</p>
             : RETOUR_ABONNEMENT === 'merci' ? <p className="vf-note">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</p> : null}
           {e.essaiServeur && Date.parse(e.essaiServeur.fin) > Date.now() ? <p className="vf-note" data-essai-en-cours={e.essaiServeur.plan}>{tr('offres20.essai.enCours', { date: dateLisible(e.essaiServeur.fin) })} · {tr('offres20.essai.fin')}</p> : null}
+          <ProlongerEssai x={e} dire={toast} entetes={enTeteSession} onRelire={relireAbo} occupe={occupe} setOccupe={setOccupe} Bouton={Bouton}/>
           {/* (22 déc., 17 h 55) Les 20 premiers d'abord (−30 % à vie), puis les places à −10 % ; nombres lus par le serveur, pas su ⇒ rien. */}
           {e.lancement && e.lancement.premiers && Number.isInteger(e.lancement.premiers.restantes) && e.lancement.premiers.restantes > 0 ? <p className="vf-note" data-places-premiers={e.lancement.premiers.restantes}>{tr('vitrine.lancementPremiers', { n: e.lancement.premiers.restantes })}</p>
             : e.lancement && Number.isInteger(e.lancement.restantes) && e.lancement.restantes > 0 ? <p className="vf-note" data-places-lancement={e.lancement.restantes}>{tr('vitrine.lancement', { n: e.lancement.restantes })}</p> : null}

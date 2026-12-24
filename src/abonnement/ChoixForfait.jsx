@@ -17,6 +17,7 @@
 //  Mouvement réduit : aucun défilement animé, aucune transition.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { MentionTva } from './MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
 import { PRIX_ANNUEL_CENTIMES } from '../../api/_lib/plan-regle.js';   // (22 déc., 19 h 45) 99,99 / 199,99 / 249,99 €
 import { montantCourt, annuelDe } from './PlansSoloPro.jsx';
 import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre } from './offresInclus.js';
@@ -213,6 +214,7 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
         {actuelle === cle ? <p className="vf-actuelle" data-offre-actuelle="">{tr('forfait.actuelle')}</p> : null}
         <p className="vf-prix" data-prix={cle} data-prix-centimes={px.centimes} data-prix-formule={px.formule}><PrixRoule texte={px.texte} cle={cle}/><span>{px.par}</span></p>
         <p className="vf-an" data-prix-an={px.an ? '' : undefined}>{px.an || '\u00a0'}</p>
+        {cle !== 'gratuit' ? <p className="vf-an vf-tva"><MentionTva x={x}/></p> : null}
         <p className="vf-gain" data-forfait-gain={cle}>{tr('forfait.gain.' + cle)}</p>
         <p className="vf-tag" data-forfait-tag={cle}>{tr('forfait.tag.' + cle)}</p>
         <ul className="vf-inclus" data-inclus={cle}>

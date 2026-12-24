@@ -497,4 +497,7 @@ export default {
   "nav.integre.copie": "Link copied: paste it in {nav}.",
   "nav.integre.chrome": "Open in Chrome",
   "nav.integre.fermer": "Close",
+  // (24 déc., proposition 65) la mention à côté de chaque prix d'offre (api/_lib/mention-tva.js, src/abonnement/MentionTva.jsx)
+  "tva.mention.ttc": "incl. VAT",
+  "tva.mention.franchise": "VAT not applicable, art. 293 B of the French CGI",
 };

@@ -6,6 +6,7 @@
 // `remisePremierPaiement` de mode=checkout) et l'offre « à vie » (`x.lancement`). Aucun écran ne calcule un prix
 // à part : `audit-prix-avant-paiement` le vérifie. Offre inconnue ⇒ rien n'est dit.
 import React from 'react';
+import { MentionTva } from './MentionTva.jsx';   // (24 déc.) « TTC » ou « TVA non applicable, art. 293 B du CGI »
 import { tr } from '../i18n/index.js';
 import { recapPaiement, remisesDe } from './recapPaiement.js';
 import { montantCourt } from './PlansSoloPro.jsx';
@@ -19,5 +20,5 @@ export function RecapPaiement({ x, offre, annuel = false, style }) {
     {r.premier ? tr(r.premier.cle, { prix1: r.premier.centimes != null ? montantCourt(r.premier.centimes) : '', p: r.premier.pourcent, prix }) : tr(r.cle, { prix })}
     {r.vie ? <> {tr(r.vie.cle, { n: r.vie.places, p: r.vie.pourcent, prix: montantCourt(r.vie.centimes) })}</> : null} {tr('paiement.recap.suite')}
     {/* (24 déc., prix garanti) Un abonnement souscrit MAINTENANT serait garanti (dit par le serveur : lancement en cours, jamais abonné). */}
-    {x && x.prixGarantiNouveau === true ? <> <span data-paiement-prix-garanti="">{tr('prixGaranti.phrase')}</span></> : null}</p>;
+    {x && x.prixGarantiNouveau === true ? <> <span data-paiement-prix-garanti="">{tr('prixGaranti.phrase')}</span></> : null} <MentionTva x={x}/></p>;
 }
