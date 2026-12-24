@@ -83,14 +83,42 @@
   const lireEvenement = (e) => (LIRE_DATA ? RA(LIRE_DATA, e, []) : (e && e.data));
   let canalOrdres = null;
   const ecoutesOrdres = [];
-  try {
+  // (24 déc., banc lbc-demarrage) Le monde MAIN peut précéder le relais isolé : la remise du port (`CANCALE_LBC_CANAL`) part
+  //   alors vers une fenêtre où personne n'écoute, et le port est perdu. Le relais ACCUSE la remise par le canal privé
+  //   (`canal-ok`) ; tant qu'il ne l'a pas fait, ce qui part est gardé EN MÉMOIRE (borné, aucune persistance). Le relais dit
+  //   « prêt » sur la fenêtre à son chargement (document_start) ; sans accusé 250 ms plus tard, UN nouveau canal est remis (une
+  //   fois au plus) et ce qui était gardé y repart. Les DONNÉES ne passent jamais par `window` (constat 2 du 17 déc. tenu).
+  let canalOk = false, renvoye = false, octetsAvantOk = 0;
+  const avantOk = [];
+  const ouvrirCanal = () => {
     const mc = new MessageChannel();
     canalOrdres = mc.port1;
     if (typeof PM !== 'function') PM = Object.getPrototypeOf(canalOrdres).postMessage;   // (bancs sans `MessagePort` global : figé ici, au chargement)
-    canalOrdres.onmessage = (e) => { let d = null; try { d = lireEvenement(e); } catch (_) { return; } if (!d || typeof d !== 'object') return; for (let i = 0; i < ecoutesOrdres.length; i++) { try { ecoutesOrdres[i](d); } catch (_) {} } };
+    canalOrdres.onmessage = (e) => { let d = null; try { d = lireEvenement(e); } catch (_) { return; } if (!d || typeof d !== 'object') return;
+      if (d.__tag === 'CANCALE_LBC_RELAY' && d.kind === 'canal-ok') { canalOk = true; avantOk.length = 0; octetsAvantOk = 0; return; }
+      for (let i = 0; i < ecoutesOrdres.length; i++) { try { ecoutesOrdres[i](d); } catch (_) {} } };
     window.postMessage({ __tag: 'CANCALE_LBC_CANAL' }, location.origin, [mc.port2]);
-  } catch (_) { canalOrdres = null; }
-  const envoyerCanal = (m) => { if (!canalOrdres) return false; try { RA(PM, canalOrdres, [m]); return true; } catch (_) { return false; } };
+  };
+  try { ouvrirCanal(); } catch (_) { canalOrdres = null; }
+  const envoyerCanal = (m) => {
+    if (!canalOrdres) return false;
+    if (!canalOk && !renvoye) { let taille = 0; try { taille = JSON.stringify(m).length; } catch (_) { taille = 0; } if (taille && taille <= 1500000) { avantOk[avantOk.length] = m; octetsAvantOk += taille; while (avantOk.length > 64 || octetsAvantOk > 4000000) { const x = avantOk.shift(); try { octetsAvantOk -= JSON.stringify(x).length; } catch (_) {} } } }
+    try { RA(PM, canalOrdres, [m]); return true; } catch (_) { return false; }
+  };
+  try {
+    window.addEventListener('message', (event) => {
+      if (canalOk || renvoye || event.source !== window) return;
+      let d = null; try { d = lireEvenement(event); } catch (_) { return; }
+      if (!d || d.__tag !== 'CANCALE_LBC_RELAY' || d.kind !== 'pret') return;
+      setTimeout(() => {
+        if (canalOk || renvoye) return;
+        renvoye = true;
+        const garde = avantOk.splice(0); octetsAvantOk = 0;
+        try { ouvrirCanal(); } catch (_) { canalOrdres = null; return; }
+        for (let i = 0; i < garde.length; i++) { try { RA(PM, canalOrdres, [garde[i]]); } catch (_) {} }
+      }, 250);
+    });
+  } catch (_) {}
   const surOrdre = (fn) => { ecoutesOrdres[ecoutesOrdres.length] = fn; };
   const versRelais = (payload) => { envoyerCanal(Object.assign({ __tag: 'CANCALE_LBC' }, payload)); };
   // Le monde MAIN peut précéder le relais isolé, même à document_start : un port garde ses messages jusqu'à ce que le

@@ -52226,25 +52226,28 @@ async function commandesBoiteUn() {
       e.base = b; e.baseAt = t0;
     }
     let lus = 0;
-    const lire = async (chemin) => {
+    const lire = async (chemin, garderPlace = false) => {
       // Sous la réserve des lecteurs de COLIS (codes, preuves, suivis) ; les lecteurs d'argent (dates de versement, relevés)
       // cèdent la place : le détail lu ici date aussi le versement (450) — c'est la même lecture.
-      const refus = await gardeLecture(uid, acc, 'argent', LECTURES_MAX_HEURE - (await reserveSauf(uid, 'commandes', 'versement', 'releve')));
-      if (refus) { if (refus.code !== 'vinted-pause') noterDiag(`cmd_boite_garde_${String(refus.code || '').replace(/[^a-z-]/g, '').slice(0, 20)}`); return null; }
+      // (24 déc.) La BOÎTE ne prend jamais la dernière lecture du budget (`garderPlace`) : elle garde la place du DÉTAIL d'une
+      //   conversation qui a bougé, lu dans le MÊME passage (avant : boîte lue, détail refusé, un tour de 4 à 5 min de plus avant
+      //   de voir la vente, l'argent ou le code de retrait). Le budget (20/h) et toutes les gardes restent les mêmes.
+      const refus = await gardeLecture(uid, acc, 'argent', LECTURES_MAX_HEURE - (await reserveSauf(uid, 'commandes', 'versement', 'releve')) - (garderPlace ? 1 : 0));
+      if (refus) { refusBudget = refus.code === 'trop-de-lectures'; if (refus.code !== 'vinted-pause') noterDiag(`cmd_boite_garde_${String(refus.code || '').replace(/[^a-z-]/g, '').slice(0, 20)}`); return null; }
       lus++;
       const r = await lireParPage(acc, chemin);
       dernierLu = r;
       if (!r || !r.ok || !r.json || typeof r.json !== 'object') { noterDiag(`cmd_boite_refuse_${Number(r && r.status) || 0}`); return null; }
       return r.json;
     };
-    let dernierLu = null;
+    let dernierLu = null, refusBudget = false;
     // 1. La boîte (quand la file est vide) : les conversations qui ont bougé depuis la dernière lecture, depuis la panne.
     if (!e.file.length) {
       const p = e.fondFini ? 1 : Math.max(1, e.page || 1);
       // 5.676 (`boiteapprise`) : la boîte à l'adresse apprise de SA page ; l'ancienne morte et rien d'appris ⇒ rien ne part.
       // 5.718 (`routesadaptatives`) : par la couche des routes (une adresse morte ⇒ UNE autre, dans le même budget).
       dernierLu = null;
-      const LB = await lireBoiteAdaptee(acc.domain || 'www.vinted.fr', p, CMD_BOITE_PAR_PAGE, uid, async (a) => { await lire(a.url); return dernierLu || { status: 0, ok: false, json: null }; });
+      const LB = await lireBoiteAdaptee(acc.domain || 'www.vinted.fr', p, CMD_BOITE_PAR_PAGE, uid, async (a) => { await lire(a.url, true); return dernierLu || { status: 0, ok: false, json: null }; });
       if (LB.code === 'route-inconnue') { noterDiag('cmd_boite_route_inconnue'); await ecrireEtatCmdBoite(uid, e); return lus; }
       const j = LB.nb;
       if (!j) { if (LB.rep && LB.rep.json) noterDiag('cmd_boite_boite_forme'); await ecrireEtatCmdBoite(uid, e); return lus; }
@@ -52324,6 +52327,11 @@ async function commandesBoiteUn() {
       } else { noterDiag(`cmd_boite_ecriture_${String(res || '').replace(/[^a-z-]/g, '').slice(0, 20)}`); remettre(); }
     }
     await noterLecturesDues(uid, 'commandes', Math.min(CMD_BOITE_LECTURES_PASSAGE, e.file.length + (e.fondFini ? 0 : 1)), { attente: e.attente.length });
+    // (24 déc.) Une conversation qui a bougé attend son détail parce que le budget de LECTURE était plein : le passage suivant
+    //   (qui ne relit PAS la boîte tant que la file n'est pas vide) revient dans 1 à 1,5 min au lieu de 4 à 5 — le détail part dès
+    //   qu'une lecture se libère (la vente, l'argent, le code de retrait vus sans attendre un tour de boîte de plus). Le budget
+    //   (20/h), la garde, la file Vinted et la pause ne changent pas : un passage refusé n'envoie rien chez Vinted.
+    if (refusBudget && e.file.length) e.prochain = Math.min(Number(e.prochain) || Infinity, Date.now() + tirerEntre(60000, 90000));
     await ecrireEtatCmdBoite(uid, e);
     return lus;
   } catch (_) { try { noterDiag('cmd_boite_erreur'); } catch (__) {} return 0; }

@@ -97,8 +97,11 @@
       if(!d||d.__tag!=='CANCALE_LBC_CANAL'||!event.ports||!event.ports[0])return;
       canalOrdres=event.ports[0];
       canalOrdres.onmessage=e=>{try{traiterCanal(e&&e.data);}catch(_){}};
+      try{canalOrdres.postMessage({__tag:'CANCALE_LBC_RELAY',kind:'canal-ok'});}catch(_){}   // 24 déc. : l'accusé (le capteur cesse de garder)
     }catch(_){}
   },false);
+  // 24 déc. (banc lbc-demarrage) : « prêt » sur la fenêtre — aucune donnée ; si le capteur est passé avant nous, il remet UN canal.
+  try{window.postMessage({__tag:'CANCALE_LBC_RELAY',kind:'pret'},location.origin);}catch(_){}
   const versCapteur=m=>{if(!canalOrdres)return false;try{canalOrdres.postMessage(m);return true;}catch(_){return false;}};
   const importsEnAttente=new Map();
   const lecturesEnAttente=new Map();   // 5.537 : jeton → réponse au fond (une lecture : carte d'une personne, conversations)    // 5.365 : jeton → réponse au fond (une page de l'historique)

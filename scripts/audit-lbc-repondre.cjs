@@ -77,7 +77,8 @@ const URL_FIL = `https://api.leboncoin.fr/api/messaging/proxy/api/hal/${U1}/conv
       await p.goto('https://www.leboncoin.fr/messages/id/' + CONV);
       // 5.362 (moyennes 60, 63) : les ordres, leurs résultats et la recette passent par le CANAL PRIVÉ
       // que lbc-inject.js remet au relais (ici, ce banc joue le relais : il prend le port).
-      await p.addScriptTag({ content: 'window.__msgs=[];window.__surCanal=[];window.addEventListener("message",(e)=>{if(e.data&&e.data.__tag==="CANCALE_LBC")window.__msgs.push(e.data);if(!window.__canal&&e.data&&e.data.__tag==="CANCALE_LBC_CANAL"&&e.ports&&e.ports[0]){window.__canal=e.ports[0];window.__canal.onmessage=(m)=>{if(m.data&&m.data.__tag==="CANCALE_LBC"){window.__msgs.push(Object.assign({__canal:true},m.data));for(const f of window.__surCanal)f(m.data);}};}});' });
+      // (24 déc.) le relais imité ACCUSE la remise du port (`canal-ok`), comme lbc-relay.js.
+      await p.addScriptTag({ content: 'window.__msgs=[];window.__surCanal=[];window.addEventListener("message",(e)=>{if(e.data&&e.data.__tag==="CANCALE_LBC")window.__msgs.push(e.data);if(!window.__canal&&e.data&&e.data.__tag==="CANCALE_LBC_CANAL"&&e.ports&&e.ports[0]){window.__canal=e.ports[0];window.__canal.onmessage=(m)=>{if(m.data&&m.data.__tag==="CANCALE_LBC"){window.__msgs.push(Object.assign({__canal:true},m.data));for(const f of window.__surCanal)f(m.data);}};window.__canal.postMessage({__tag:"CANCALE_LBC_RELAY",kind:"canal-ok"});}});' });
       await p.addScriptTag({ content: inj });
       await p.evaluate(() => window.postMessage({ __tag: 'CANCALE_LBC_RELAY', kind: 'pret' }, '*'));
       return { c, p, recues, msgs: (k) => p.evaluate((kk) => window.__msgs.filter((m) => m.kind === kk), k) };
