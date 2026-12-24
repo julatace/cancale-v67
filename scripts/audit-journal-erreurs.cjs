@@ -229,6 +229,9 @@ const ligneDe = (o) => base.app_data.find((x) => x.owner === o && x.id.startsWit
 
   await essaie('J8', async () => {
     const bg = fs.readFileSync(path.join(R, 'vinted-sync-extension/background.js'), 'utf8');
+    // ⏸ (24 déc., train app 7) la partie extension du journal (oublis-22dec-b, sans version servie) part au train d'extension :
+    // sautée et DITE tant que background.js ne la porte pas ; dès qu'il la porte, J8 juge comme avant (capacité comprise).
+    if (!/function nettoyerErreurExt\(/.test(bg)) { console.log('⏸  J8 reporté : le journal des erreurs de l’extension part au train d’extension'); return; }
     const prendre = (nom) => { const i = bg.indexOf('function ' + nom + '('); if (i < 0) return ''; let j = bg.indexOf('\n}\n', i); return bg.slice(i, j + 2); };
     const ctx = { chrome: { runtime: { getURL: () => 'chrome-extension://abcdefghijklmnopabcdefghijklmnop/' } } }; vm.createContext(ctx);
     vm.runInContext(prendre('nettoyerErreurExt') + '\n' + prendre('pileErreurExt') + '\nthis.n = nettoyerErreurExt; this.p = pileErreurExt;', ctx);

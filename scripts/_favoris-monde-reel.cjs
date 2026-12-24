@@ -35,7 +35,12 @@ function appel(handler, b, url, op) {
 //   active, envoi incertain…) · vinted(e) : une réponse de Vinted à substituer (null ⇒ celle par défaut).
 async function monde(racine, opts = {}) {
   const S = path.join(racine, 'scripts');
-  const { default: handler } = await import(path.join(racine, 'api', 'compte.js') + '?r=' + Math.random());
+  const { default: handler0 } = await import(path.join(racine, 'api', 'compte.js') + '?r=' + Math.random());
+  // (train app 7, frein par vendeur de charge-24dec) l'horloge de ce monde est FIGÉE (Date.now = h.t) : le frein par vendeur y
+  // compterait toutes les demandes d'une scène comme simultanées. Il est vidé avant chaque appel — le frein lui-même est jugé
+  // par audit-debit-routes ; ici, ce sont les favoris.
+  const D = await import(path.join(racine, 'api', '_lib', 'debit-vendeur.js'));
+  const handler = (...a) => { if (D._viderDebits) D._viderDebits(); return handler0(...a); };
   process.env.SUPABASE_SERVICE_KEY = 'sb_secret_banc';
   const T0 = Date.parse('2026-11-28T11:00:00Z');
   const h = { t: T0 };

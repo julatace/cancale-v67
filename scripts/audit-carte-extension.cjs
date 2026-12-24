@@ -144,12 +144,15 @@ async function principal() {
   const { faireFond } = require(path.join(RACINE, 'scripts', '_fond-vm.cjs'));
   const mod = await import(path.join(RACINE, 'api', 'compte.js'));
   const route = appelRoute(mod.default);
+  // (train app 7, frein par vendeur de charge-24dec) chaque monde neuf repart avec le frein vide.
+  const DEB = await import(path.join(RACINE, 'api', '_lib', 'debit-vendeur.js'));
   process.env.SUPABASE_SERVICE_KEY = 'sb_secret_banc';
   const SRC = path.join(RACINE, 'vinted-sync-extension', 'background.js');
   const conv = (item, user, login) => ({ id: 300 + Number(user) - 200, opposite_user: { id: user, login }, transaction: { id: 5000 + Number(item) - 100, item_id: item, item_title: 'Article ' + item }, allow_reply: true, messages: [] });
 
   // Un fond + un monde, la fausse base branchée sur `fetch` (la route) et la route sur vrm.center.
   const monter = ({ connecte = UID, vinted, actionsDeja = 0, onglets, store = {} } = {}) => {
+    if (DEB._viderDebits) DEB._viderDebits();
     const b = faireBase(); global.fetch = b.fetch;
     monde(b, Date.now());
     const login = { 201: 'camille_b', 202: 'lea.vintage', 205: 'tom_75' };

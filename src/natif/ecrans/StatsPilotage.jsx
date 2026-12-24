@@ -12,7 +12,7 @@ import { tr, nombre } from '../../i18n/index.js';
 import { detailMarge } from './margeCouverture.js';   // (13 déc., n° 20) la couverture lue sur le total des ventes
 import { Choix } from './StatsBatons.jsx';
 import { useLarge } from './StatsGraphes.jsx';
-import { Colonnes, Colonne, Carte, Faits, Fait, Rangee, Courbe } from '../index.js';
+import { Colonnes, Colonne, Carte, Faits, Fait, Rangee, Courbe, Pourquoi } from '../index.js';
 import { FENETRES, SEGMENTS_STATS } from '../../aujourdhui/pilotage.js';
 import { ilYaCourt } from './Aujourdhui.jsx';
 import StatsTransporteurs from './StatsTransporteurs.jsx';

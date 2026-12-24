@@ -39,6 +39,9 @@ function monter(src, { offreStatus = 200, actionsDeja = 0, message = 'Bonjour {u
   } });
   const ff = f.ctx.fetch;
   f.ctx.fetch = async (url, o = {}) => {
+    // (24 déc., train app 7) depuis le 23 déc. (« achat + 10 % » RETIRÉ), une offre aux favoris exige un plancher : le prix mini
+    // de la fiche (40 €), lu comme l'extension le lit (`plancherFavori`) — sans lui, aucune offre ne part (`offre_sans_plancher`).
+    if (/\/rest\/v1\/app_data\?id=eq\.main&select=f:data->vinted_annonce_numeros/.test(decodeURIComponent(String(url)))) return { ok: true, status: 200, json: async () => [{ f: { numero: '180', min: '40' }, g: null }], text: async () => '' };
     if (String(url).startsWith('https://vrm.center/api/compte')) {
       const c = JSON.parse(o.body || '{}');
       const j = c.action === 'consommer' ? { ok: true, uid: UID, suivi: 's', travail: { itemId: '101', recipientId: '201', initiator: 'native-fixture', message, ...(offre ? { offre } : {}) } } : { ok: true, autorise: true, uid: UID };
