@@ -1,7 +1,7 @@
 // Banc : eBay → Annonces, la carte « Pas publiées » (23 déc., lot finitions-ebay — src/ecrans/Ebay.jsx `PrevuesEchouees`).
 // Rendu réel (dist/, ou BANC_DIST), base et route eBay FAUSSES, données INVENTÉES (aucune donnée réelle, aucun appel à eBay).
 // 390 px tactile clair et sombre, Samsung 360×780, 1512 px ; captures dans BANC_CAPT — à REGARDER (§6.2).
-//   flock /tmp/claude-0/verrous/banc.lock env NODE_OPTIONS="--require=./scripts/bancs/_porte-banc.cjs --require=./scripts/bancs/_garde-reseau.cjs" BANC_PORT=… node scripts/bancs/ebay-prevues-echouees.cjs
+//   flock /tmp/claude-0/verrous/banc.lock env BANC_PROPRIETAIRE=1 NODE_OPTIONS="--require=./scripts/bancs/_porte-banc.cjs --require=./scripts/bancs/_garde-reseau.cjs" BANC_PORT=… node scripts/bancs/ebay-prevues-echouees.cjs
 // On exige :
 //   P1. deux annonces « Prévues » que le serveur n'a pas pu publier (frais, refus d'eBay) sont listées, avec leur raison ;
 //       une prévue en attente (sans erreur) et une prévue déjà partie (programme.itemId) n'y sont PAS ;
@@ -29,7 +29,13 @@ const BROUILLONS = () => ({
   'b-partie': { id: 'b-partie', numero: '41', titre: 'Chaise en rotin', prix: '45', etatBrouillon: 'programmee', prevu: { ms: MAINTENANT_B, err: 'incertain' }, programme: { itemId: '110000000041', at: MAINTENANT_B - 600e3 } },
 });
 let BASE = null;
-const rows = () => [{ id: 'ebay_brouillons', data: { items: BASE, majAt: MAINTENANT_B } }];
+const rows = () => [
+  { id: 'ebay_brouillons', data: { items: BASE, majAt: MAINTENANT_B } },
+  // Un compte relié qui a déjà une annonce en ligne (sinon l'écran dit « Aucun compte eBay relié »).
+  { id: 'ebay_comptes', data: { comptes: [{ principal: true, pseudo: 'vendeur_banc', type: 'particulier', site: 'FR' }] } },
+  { id: 'ebay_listings', data: { items: [{ itemId: '110000000077', title: 'Pull en laine gris', price: '30.0', sku: 'VRM-77', depuis: iso(MAINTENANT_B - 5 * 86400e3), observateurs: 0, photo: 'https://img.test/e77.jpg' }], capturedAt: MAINTENANT_B } },
+  { id: 'ebay_programmees', data: { items: [], capturedAt: MAINTENANT_B } },
+];
 const ECRITURES = [];
 const ENVOIS = [];
 const REP = {};
@@ -92,7 +98,7 @@ async function ouvrir(b, vp, sombre) {
     const q = route.request(); let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (_) {}
     appels.push(b.action || '');
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(d) });
-    if (q.method() !== 'POST') return j({ ok: true, ready: true, canConsent: true });
+    if (q.method() !== 'POST') return j({ ready: true, canConsent: true, ...({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null }] }) });
     if (REP[b.action]) { const r = REP[b.action](b); return j(r, r && r.ok === false ? 409 : 200); }
     return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null }] });
   });
@@ -103,7 +109,8 @@ const aller = async (pg) => {
   const u = `http://localhost:${PORT}/?tab=plat_ebay&section=annonces`;
   try { await pg.goto(u, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(u, { waitUntil: 'domcontentloaded' }); }
   const okb = await pg.waitForSelector('[data-eba-bulle-ok]', { timeout: 6000 }).catch(() => null); if (okb) { await okb.click(); await pg.waitForTimeout(300); }
-  await pg.waitForSelector('[data-efin-prevues]', { timeout: 30000 });
+  try { await pg.waitForSelector('[data-efin-prevues]', { timeout: 30000 }); }
+  catch (e) { await capt(pg, 'echec-' + pg.viewportSize().width); console.log('    url : ' + pg.url() + ' · écran : ' + (await pg.evaluate(() => document.body.innerText.slice(0, 300).replace(/\n+/g, ' | ')))); throw e; }
 };
 
 (async () => {

@@ -47,6 +47,7 @@ const REP = {
   gererrepondreavis: (b) => { ENVOIS.push(b); return { ok: true }; },
   gererrayon: (b) => { ENVOIS.push(b); return { ok: true }; },
 };
+const rows = () => [];   // (23 déc., finitions-ebay) la base de ce banc est vide (le serveur eBay fictif sert tout) — manquait
 let ko = 0, okc = 0;
 const dit = (c, m, d) => { if (c) okc++; else ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + String(d).slice(0, 300) : '')); };
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (er) { dit(false, quoi, 'a levé : ' + String((er && er.message) || er).split('\n')[0].slice(0, 200)); return null; } };
