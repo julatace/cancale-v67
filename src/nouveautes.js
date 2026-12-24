@@ -42,6 +42,12 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
+  { id: 'bon-colis-deux-scans', date: '2026-12-24', titre: 'Le bon colis en deux scans', phrase: 'N° du carton, puis bordereau : OUI ou STOP.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'envoi-jumelle-meme-acheteur', date: '2026-12-24', titre: 'Article identique ou même acheteur, c’est dit', phrase: 'Sur la ligne de l’envoi, avant d’emballer.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-envoi-alerte]' },
+  { id: 'impression-relue', date: '2026-12-24', titre: 'Ventes relues juste avant d’imprimer', phrase: 'Une vente annulée entre-temps sort du PDF.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'offres-deux-sites', date: '2026-12-24', titre: 'Une offre sur deux sites : l’autre en garde', phrase: 'Accepter l’une éteint « Accepter » sur l’autre.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire'] },
+  { id: 'enchere-ebay-offres', date: '2026-12-24', titre: 'Enchère eBay en cours : offre Vinted signalée', phrase: 'Accepter serait une double vente : c’est dit.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'prix-a-verifier', date: '2026-12-24', titre: 'Prix baissé par erreur ? Remets-le', phrase: 'Sous ton mini, ×10 ou à perte : un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-pav]' },
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., lot idees-dix) eBay : tout ce qu'eBay annonce arrive en secondes (retours, litiges, avis, fin, contre-offres, messages).
