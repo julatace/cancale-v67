@@ -32,7 +32,7 @@ export function useLecturesSondes(etat) {
     let mort = false;
     setLu({ sante: undefined, reception: undefined, favoris: undefined });
     const poser = (k, v) => { if (!mort) setLu((x) => ({ ...x, [k]: v })); };
-    lireJson('/api/sante').then((j) => poser('sante', j && j.ok === true ? j : null));
+    lireJson('/api/sante', { headers: sbAuth() }).then((j) => poser('sante', j && j.ok === true ? j : null));   // (24 déc., n° 71) avec SA session : le propriétaire y lit l'état du chiffrement du jeton eBay (`config`)
     lireJson('/api/email-rattacher?mode=reception', { headers: sbAuth() }, 15000).then((j) => poser('reception', j && j.ok === true ? j : null));
     if (!Array.isArray(comptes)) poser('favoris', comptes === undefined ? undefined : null);
     else {
