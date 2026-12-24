@@ -393,8 +393,17 @@ const autresAttendus = (o) => TOUS_SITES.filter((s) => !o.sites.includes(s)).map
             const lien = await pg.$$eval('a[href*="VRM-extension"], a[href*="chromewebstore.google.com"], a[href*="VRM-Orion"], [data-ext-boutique]', (l) => l.filter((e) => e.getClientRects().length).map((e) => ({ href: e.getAttribute('href'), h: Math.round(e.getBoundingClientRect().height) })));
             const ile = await pg.$('[data-ile-offre-app]');
             note(of.id, 'extension', vue, re.tab === 'extension' && !ile, 'la page de l’extension s’ouvre (jamais l’île)', { tab: re.tab, ile: !!ile, url: re.url });
-            note(of.id, 'extension', vue, lien.length > 0 || (tel && /ordinateur|Orion|iPhone/i.test(re.texte)), 'le paquet est proposé (zip, Web Store, ou le chemin du téléphone dit)', lien.length ? lien : re.texte.slice(0, 200));
-            if (tel && lien.length) note(of.id, 'extension', vue, lien[0].h >= 44, 'le lien du paquet ≥ 44 px', lien[0].h);
+            // Le bouton plein « Installer » (data-ext-plein) télécharge le paquet : son toucher est joué, le téléchargement attendu.
+            let telecharge = '';
+            const plein = await pg.$('[data-ext-plein="installer"]');
+            if (!lien.length && plein && !tel) {
+              const dl = pg.waitForEvent('download', { timeout: 8000 }).then((d) => d.url()).catch(() => '');
+              await plein.click().catch(() => {});
+              telecharge = await dl;
+            }
+            const hPlein = plein ? await plein.evaluate((e) => Math.round(e.getBoundingClientRect().height)).catch(() => 0) : 0;
+            note(of.id, 'extension', vue, lien.length > 0 || /VRM-extension[^/]*\.zip|chromewebstore/.test(telecharge) || (tel && (plein || /ordinateur|Orion|iPhone/i.test(re.texte))), 'le paquet est proposé (« Installer » télécharge le zip, ou le Web Store ; au téléphone, le chemin dit)', { lien, telecharge, plein: !!plein, texte: re.texte.slice(0, 120) });
+            if (tel && (lien.length || plein)) note(of.id, 'extension', vue, (lien.length ? lien[0].h : hPlein) >= 44, 'le geste « Installer » ≥ 44 px', lien.length ? lien[0].h : hPlein);
             await capture(pg, of.id, vue, '08-extension');
           }
 
