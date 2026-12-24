@@ -11,6 +11,7 @@ import React from 'react';
 import { tr, localeCourante } from './i18n/index.js';
 import { fmt, load, toast, askText, askChoix, askConfirm, telechargerFichier, fetchTxnItemIds, chargeAbonnement, useBeneficeCalcul, venduEtat, ventesAilleursDe } from './App.jsx';
 import { lireInventaireAnnuel } from './inventaireAnnuel.js';
+import { jourParis, moisParis, anneeParis } from './dateParis.js';
 import {
   fraisFixesDuMois, affecterFrais, fraisParCompte, ventesSousMini, prevision30, caisseEspeces, nouveauDepot, ajouterDepot, retirerDepot,
   periodeAttestation, attestationCa, pdfAttestation, cfeDe, poserCfe, retirerCfe, stockDepuisInventaire, poserStockFinal, stockSaisi,
@@ -18,10 +19,12 @@ import {
 } from './tresorerieCas.js';
 
 const TIRET = '—';
-const ymDe = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const ymDe = (t) => moisParis(t); // le mois de PARIS (une vente à 0 h 30 le 1er n'est jamais du mois d'avant)
 const libelleMois = (ym) => { const [y, m] = String(ym).split('-').map(Number); return new Date(y, m - 1, 15).toLocaleDateString(localeCourante(), { month: 'long', year: 'numeric' }); };
 const jourCourt = (iso) => { const t = Date.parse(String(iso) + 'T12:00:00'); return Number.isFinite(t) ? new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }) : String(iso); };
 const dateCourte = (t) => new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long' });
+// Le « Fait le » de l'attestation : le jour de PARIS, écrit dans la langue de VRM.
+const jourLong = (t) => new Date(t).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
 const m = (v) => (v == null ? TIRET : fmt(v));
 const cents = (v) => (v == null ? '' : String(Math.round(Number(v) * 100)));
 const nomCompte = (x) => (x.site && x.site !== 'Vinted' ? `${x.site} · ${x.compte}` : String(x.compte || x.cle));
@@ -52,7 +55,7 @@ const Touche = ({ onClick, children, attrs }) => <button type="button" className
 
 export default function TresorerieCas({ compta, ecrire, liveStats, prevision, ventesVinted, sites }) {
   const maintenant = Date.now();
-  const annee = new Date(maintenant).getFullYear();
+  const annee = Number(anneeParis(maintenant));
   const ymNow = ymDe(maintenant);
   const C = compta && typeof compta === 'object' ? compta : {};
   const geste = (changer, ok) => {
@@ -98,7 +101,7 @@ export default function TresorerieCas({ compta, ecrire, liveStats, prevision, ve
   const deposer = async () => {
     const mt = await askText({ title: tr('treso.ce.depotTitre'), desc: tr('treso.ce.depotMontant'), numeric: true, value: '' });
     if (mt == null) return;
-    const dt = await askText({ title: tr('treso.ce.depotTitre'), desc: tr('treso.ce.depotDate'), value: new Date(maintenant).toISOString().slice(0, 10) });
+    const dt = await askText({ title: tr('treso.ce.depotTitre'), desc: tr('treso.ce.depotDate'), value: jourParis(maintenant) });
     if (dt == null) return;
     const d = nouveauDepot({ id: rid(), date: String(dt).trim(), montant: mt, maintenant });
     if (!d.ok) { toast(tr(d.raison === 'date' ? 'treso.ce.refus.date' : 'treso.ce.refus.montant')); return; }
@@ -115,7 +118,7 @@ export default function TresorerieCas({ compta, ecrire, liveStats, prevision, ve
     if (!ATT) return;
     let s = {}; try { s = load('vinted_invoice_settings', {}) || {}; } catch (_) { s = {}; }
     try {
-      const octets = await pdfAttestation(ATT, { t: tr, ident: { nom: s.companyName, siret: s.siret, adresse: s.companyAddress }, montant: (v) => fmt(v), libelleMois, maintenant });
+      const octets = await pdfAttestation(ATT, { t: tr, ident: { nom: s.companyName, siret: s.siret, adresse: s.companyAddress }, montant: (v) => fmt(v), libelleMois, jourLong, maintenant });
       telechargerFichier(new Blob([octets], { type: 'application/pdf' }), `attestation-ca-${ATT.periode.debut}-${ATT.periode.fin}.pdf`, 'application/pdf');
     } catch (_) { toast(tr('treso.att.pdfRate')); }
   };
