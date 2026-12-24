@@ -2753,6 +2753,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Gratis, luego 10, 15 o 20 €', 'Prueba de 3 días, sin tarjeta.'],
     it: ['Gratis, poi 10, 15 o 20 €', 'Prova di 3 giorni, senza carta.'],
     de: ['Kostenlos, dann 10, 15 oder 20 €', '3 Tage testen, ohne Karte.'],
+  },
   'stats-choix-calmes': {
     en: ['Stats: calmer choices', 'The period joins Sales and Purchases.'],
     es: ['Estadísticas: opciones más tranquilas', 'El periodo se une a Ventas y Compras.'],
