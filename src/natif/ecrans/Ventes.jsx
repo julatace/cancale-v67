@@ -725,7 +725,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const bordsE = React.useMemo(() => ((E && E.rangs) || []).filter((r) => r && r.bordLe), [E]);
   const nvBords = useNouveautes('expedier', React.useMemo(() => bordsE.map((r) => ({ id: r.cle, t: r.bordLe })), [bordsE]));
   const arrivees = m.onglet === 'envoyer' ? bordsE.filter((r) => nvBords.estNouveau(r.cle)).map((r) => ({ id: r.cle, t: r.bordLe, titre: r.titre, num: r.num, transporteur: r.transporteur,
-    photo: r.photo, suivi: r.bordSuivi, limite: r.echeance && r.echeance.code === 'date' ? echeanceCourte(r.echeance) : '' })) : [];
+    transporteurCle: r.transporteurCle, photo: r.photo, limite: r.echeance && r.echeance.code === 'date' ? echeanceCourte(r.echeance) : '' })) : [];
   const fg = (f) => () => { setFeuilleGestes(false); if (f) f(); };
   const surEnvoyer = m.onglet === 'envoyer', surRoute = m.onglet === 'envoyes';
   // (22 déc., saisie-serie-prix — CLAUDE.md §5 « le chiffre faux est la porte pour le corriger ») « Coût d'achat · N/M renseignés »

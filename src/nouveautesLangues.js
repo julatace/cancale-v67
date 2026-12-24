@@ -228,6 +228,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Barra in basso più leggibile', 'I nomi delle schede sono più grandi.'],
     de: ['Besser lesbare untere Leiste', 'Die Namen der Tabs sind größer.'],
   },
+  'bordereau-modele-transporteur': {
+    en: ['The label arrives in its carrier’s look', 'Mondial Relay, Chronopost, UPS… details hidden.'],
+    es: ['La etiqueta llega con el aspecto del transportista', 'Mondial Relay, Chronopost, UPS… datos ocultos.'],
+    it: ['L’etichetta arriva con l’aspetto del corriere', 'Mondial Relay, Chronopost, UPS… dati nascosti.'],
+    de: ['Das Etikett kommt im Look des Versanddienstes', 'Mondial Relay, Chronopost, UPS… Daten verborgen.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

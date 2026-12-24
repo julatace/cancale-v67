@@ -16,6 +16,8 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARG = liste('VUES', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'sombre,clair');
+// (24 déc.) Le transporteur du bordereau de 9803 (le modèle dessiné dans la scène, src/colis/modelesBordereaux.jsx) : `TRANSP`.
+const TRANSP_9803 = process.env.TRANSP || 'vinted';
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 400) : '')); } return c; };
 const attendre = async (pg, f, ms = 30000, arg) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await pg.evaluate(f, arg).catch(() => false)) return true; await pg.waitForTimeout(150); } return false; };
@@ -50,7 +52,7 @@ function laBase() {
   }
   for (const v of [...V, LITIGE]) rows.push({ id: `harvest_${v.uid}_txn_${v.tx}`, data: { capturedAt: ilYa(1), payload: { transaction: { id: v.tx, item_id: v.item, status: v === LITIGE ? 430 : 300, status_title: v === LITIGE ? 'Transaction suspendue' : 'Bordereau d’envoi envoyé au vendeur' } } } });
   for (const v of V) rows.push({ id: `email_bord_${v.tx}`, data: { type: 'bordereau', filename: `bordereau-${v.tx}.pdf`, transaction: String(v.tx), uid: v.uid, receivedAt: ilYa(Math.max(0.1, v.vente - 0.05)), modele: v.titre, article: v.titre,
-    suivi: v.suivi || '', ...(v.suiviPdf ? { suiviPdf: v.suiviPdf, transporteurPdf: 'chronopost', pdfLu: 'ok' } : { transporteur: 'vinted' }), ...(v.limite != null ? { dateLimite: ilYa(v.limite) } : {}), pdfB64: PDF } });
+    suivi: v.suivi || '', ...(v.suiviPdf ? { suiviPdf: v.suiviPdf, transporteurPdf: 'chronopost', pdfLu: 'ok' } : { transporteur: TRANSP_9803 }), ...(v.limite != null ? { dateLimite: ilYa(v.limite) } : {}), pdfB64: PDF } });
   // Ce que le SERVEUR a lu chez Chronopost (api/_lib/transporteurs-lecture.js), à la forme qu'il écrit.
   rows.push({ id: 'depart_chronopost_XW400000001TS', data: { v: 1, sens: 'sortant', suivi: 'XW400000001TS', carrier: 'chronopost', essai: ilYa(0.05), essaiRes: 'ok', essais: 0, etat: 'en_route', detail: 'prepare', etatAt: ilYa(1.1), lu: ilYa(0.05), libelle: 'Envoi en cours de préparation', derLib: 'Envoi en cours de préparation', derAt: ilYa(1.1), fini: false, clos: false } });
   rows.push({ id: 'depart_chronopost_XW400000002TS', data: { v: 1, sens: 'sortant', suivi: 'XW400000002TS', carrier: 'chronopost', essai: ilYa(0.1), essaiRes: 'ok', essais: 0, etat: 'en_route', etatAt: ilYa(1), priseAt: ilYa(2), lu: ilYa(0.1), libelle: 'Acheminement', derLib: 'Envoi en cours d’acheminement', derLieu: 'VANNES', derAt: ilYa(1), fini: true, clos: false } });
@@ -71,7 +73,7 @@ function laBase() {
       const sombre = theme === 'sombre';
       console.log(`── ${W} px · ${theme}${reduit ? ' · mouvement réduit' : ''}`);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre, b: laBase(), url: '/?tab=ventes', dsf: 2, contexte: reduit ? { reducedMotion: 'reduce' } : {} });
-      const nom = `${W}-${theme}${reduit ? '-reduit' : ''}`;
+      const nom = `${TRANSP_9803}-${W}-${theme}${reduit ? '-reduit' : ''}`;
       try {
         const vu = await attendre(pg, () => !!document.querySelector('[data-arrivee-bordereau]'), 45000);
         dit(vu, 'A la scène de l’arrivée se monte');
@@ -85,6 +87,8 @@ function laBase() {
           phrase: (document.querySelector('[data-ab-robot]') || {}).textContent || '', mail: !!document.querySelector('.vrm-ab-mail'),
           ids: [...document.querySelectorAll('[data-arrivee-id]')].map((x) => x.getAttribute('data-arrivee-id')),
           neuf: [...document.querySelectorAll('[data-nouveau="expedier"]')].map((x) => x.getAttribute('data-nouveau-id')) }));
+        const mod = await pg.evaluate(() => (document.querySelector('[data-arrivee-bordereau] [data-ab-modele]') || { getAttribute: () => null }).getAttribute('data-ab-modele'));
+        if (!reduit) dit(mod === ({ inpost: 'mondialrelay', 'mondial relay': 'mondialrelay' }[TRANSP_9803] || TRANSP_9803), 'T le modèle du transporteur du bordereau (' + TRANSP_9803 + ')', mod);
         dit(r.n === '1', 'A une seule arrivée (9803)', r.n);
         dit(/279/.test(r.phrase), 'A le robot dit « Bordereau capté · N° 279 »', r.phrase);
         dit(reduit ? !r.mail : true, 'M mouvement réduit : ni e-mail ni vol', r.mail);

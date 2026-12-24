@@ -138,6 +138,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'codes-par-video', date: '2026-12-24', titre: 'Créateurs : un code par vidéo', phrase: 'Sur ta page partenaire, les clics et inscrits de chaque code.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., finitions-22dec) « Notifications · N » en tête du Menu, le nombre sur le rond grille.
   { id: 'notifs-menu', date: '2026-12-23', titre: 'Tes notifications non lues, sur le Menu', phrase: 'Le nombre sur la grille, le centre en tête du Menu.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (24 déc., bordereau-modele) Julien : « un modèle par type de bordereau, données floutées ». src/colis/modelesBordereaux.jsx.
+  { id: 'bordereau-modele-transporteur', date: '2026-12-24', titre: 'Le bordereau arrive à l’image du transporteur', phrase: 'Mondial Relay, Chronopost, UPS… données masquées.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-arrivee-id]' },
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., lot idees-dix) eBay : tout ce qu'eBay annonce arrive en secondes (retours, litiges, avis, fin, contre-offres, messages).
