@@ -58,6 +58,10 @@ function poser({ ebayKO = new Set() } = {}) {
     }
     if (u.includes('/auth/v1/user')) return J({ id: A, email: 'a@banc.test' });
     if (u.includes('/rpc/vrm_acces_pour')) return J(true);
+    // (24 déc., bancs-ebay) LA VRAIE FORME de `rpc/vrm_acces` (un objet { obligatoire, proprietaire, acces, lecture }) :
+    // A est le propriétaire de l'installation (registre implicite). Avant, la route tombait sur le `[]` générique : depuis
+    // le 21-22 déc. (eBay dans l'offre, offre lue au serveur) `repondre` répondait 503 « pas su » et le banc mesurait la fiction.
+    if (u.includes('/rpc/vrm_acces')) return J({ obligatoire: false, proprietaire: true, acces: true, lecture: true });
     if (u.includes('/ws/api.dll')) {
       const nom = String((opts.headers || {})['X-EBAY-API-CALL-NAME'] || '');
       appelsTrading.push(nom);
@@ -66,6 +70,9 @@ function poser({ ebayKO = new Set() } = {}) {
         const ex = (id, st, jours, rep) => `<MemberMessageExchange><Item><ItemID>900</ItemID><Title>Paire 900</Title></Item><Question><MessageID>${id}</MessageID><SenderID>acheteur_secret</SenderID><Subject>Dispo ?</Subject><Body>Texte privé</Body></Question>${rep ? '<Response>Oui</Response>' : ''}<MessageStatus>${st}</MessageStatus><CreationDate>${new Date(Date.now() - jours * 86400000).toISOString()}</CreationDate></MemberMessageExchange>`;
         return new Response(`<GetMemberMessagesResponse><Ack>Success</Ack><MemberMessage>${ex('M1', 'Unanswered', 1)}${ex('M2', 'Answered', 1, true)}${ex('M3', 'Unanswered', 10)}</MemberMessage><PaginationResult><TotalNumberOfPages>1</TotalNumberOfPages></PaginationResult></GetMemberMessagesResponse>`, { status: 200 });
       }
+      // (24 déc., bancs-ebay) Depuis le 1er déc. (tout-compter-2) `relire` lit aussi SES ACHATS (GetMyeBayBuying → WonList) :
+      // la VRAIE enveloppe de cet appel, vide (avant, le faux eBay lui rendait une réponse de GetMyeBaySelling).
+      if (nom === 'GetMyeBayBuying') return new Response('<GetMyeBayBuyingResponse><Ack>Success</Ack><WonList><OrderTransactionArray></OrderTransactionArray><PaginationResult><TotalNumberOfPages>1</TotalNumberOfPages><TotalNumberOfEntries>0</TotalNumberOfEntries></PaginationResult></WonList></GetMyeBayBuyingResponse>', { status: 200 });
       if (nom === 'AddMemberMessageRTQ') return new Response('<AddMemberMessageRTQResponse><Ack>Success</Ack></AddMemberMessageRTQResponse>', { status: 200 });
       return new Response('<GetMyeBaySellingResponse><Ack>Success</Ack><ActiveList><Item><ItemID>900</ItemID><Title>Paire 900</Title><SKU>VRM-1</SKU><SellingStatus><CurrentPrice>50.00</CurrentPrice></SellingStatus></Item><PaginationResult><TotalNumberOfPages>1</TotalNumberOfPages></PaginationResult></ActiveList></GetMyeBaySellingResponse>', { status: 200 });
     }
@@ -154,7 +161,10 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
   dit(r2.code === 200 && r2.corps && r2.corps.ok === true, 'action relire : 200 ok', 'code=' + r2.code + ' ' + JSON.stringify(r2.corps).slice(0, 160));
   dit(!!(store.get(A + '|ebay_orders') || {}).orders, 'action relire : commandes rangées chez A');
   dit(!!(lst && lst.items && lst.items[0] && lst.items[0].detail && lst.items[0].detail.description === 'desc gardée'), 'action relire : le détail déjà rangé de l\'annonce est gardé');
-  dit(appelsTrading.filter((x) => x !== 'GetMemberMessages').join(',') === 'GetMyeBaySelling' && !appelsTrading.includes('GetItem'), 'action relire : GetMyeBaySelling + la page 1 des messages, aucune GetItem', appelsTrading.join(','));
+  // (24 déc., bancs-ebay) Les lectures PERMISES, toutes nommées : GetMyeBaySelling (une fois), la page 1 des messages,
+  // et ses achats (GetMyeBayBuying, depuis le 1er déc.) — aucune GetItem, aucun autre appel, aucune écriture chez eBay.
+  { const autres = appelsTrading.filter((x) => x !== 'GetMemberMessages' && x !== 'GetMyeBayBuying');
+    dit(autres.join(',') === 'GetMyeBaySelling' && !appelsTrading.includes('GetItem'), 'action relire : GetMyeBaySelling + la page 1 des messages (+ ses achats), aucune GetItem', appelsTrading.join(',')); }
   // (21 oct.) Le résumé des messages SANS RÉPONSE est rangé chez A — sans
   // aucune donnée personnelle — pour que Ma journée le lise sans appeler eBay.
   const msg = store.get(A + '|ebay_messages');
