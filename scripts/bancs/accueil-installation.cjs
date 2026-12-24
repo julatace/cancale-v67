@@ -23,7 +23,8 @@ const { lancer } = require('./_navigateur.cjs');
 const RAC = path.join(__dirname, '..', '..');
 const DIST = process.env.BANC_DIST || path.join(RAC, 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4983;
-const ORIGINE = `http://localhost:${PORT}`;
+// `BANC_DEV=http://localhost:5173` : juger le serveur de développement (vite) au lieu de dist/ (machine trop chargée pour un build).
+const ORIGINE = process.env.BANC_DEV || `http://localhost:${PORT}`;
 const SHOTS = process.env.SHOTS || path.join(__dirname, 'captures', 'accueil-installation');
 fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
@@ -367,8 +368,10 @@ async function partieInstallee(nav, sombre) {
 }
 
 (async () => {
-  if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error('dist absent : npm run build'); process.exit(2); }
-  await new Promise((r) => srv.listen(PORT, r));
+  if (!process.env.BANC_DEV) {
+    if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error('dist absent : npm run build'); process.exit(2); }
+    await new Promise((r) => srv.listen(PORT, r));
+  }
   const nav = await lancer(PW, { executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
     for (const t of THEMES) {
@@ -381,7 +384,7 @@ async function partieInstallee(nav, sombre) {
       if (PARTIES.includes('S')) await partieInstallee(nav, sombre);
     }
   } catch (e) { dit(false, 'le banc a planté', e && e.stack); }
-  await nav.close(); srv.close();
+  await nav.close(); if (!process.env.BANC_DEV) srv.close();
   console.log(`\n${nOk} OK, ${ko} KO${ko ? '\n  ' + defauts.join('\n  ') : ''}`);
   process.exit(ko ? 1 : 0);
 })();
