@@ -43,7 +43,7 @@ const pour = (d, o) => d.envoyes.filter((m) => m.a.startsWith(o.slice(0, 4)));
   const PL = await imp('src/premiereLecture.js');
   const PC = await imp('api/_lib/push-capte.js');
   const NB = await imp('api/_lib/notif-belle.js');
-  for (const [n, m] of Object.entries({ AR, LC, NI, PL })) if (m.__erreur) dit(false, `module ${n} présent`, m.__erreur.slice(0, 120));
+  for (const [n, m] of Object.entries({ BV, AR, LC, NI, PL, PC, NB })) if (m.__erreur) dit(false, `module ${n} présent`, m.__erreur.slice(0, 120));
 
   // ── A1 ──
   const passeB = async ({ comptes, ext = {}, ebay = {}, sites = {}, ouvertes = ['vinted'], deps = fauxDeps() }) => {
@@ -90,6 +90,12 @@ const pour = (d, o) => d.envoyes.filter((m) => m.a.startsWith(o.slice(0, 4)));
   const d10 = await passeN({ choix: { [B]: { lettre: true } }, maintenant: Date.parse('2027-01-10T06:00:00Z') });
   dit(d10.envoyes.length === 0, 'A3 hors du 1er au 7 : rien');
 
+  if (!AR.__erreur) {
+    dit(AR.lignesLettre('2026-12', 'de', [{ id: 'x-fr-seul', date: '2026-12-02', titre: 'Titre seulement en français', phrase: 'Phrase', pour: 'tous' }], {}).length === 0
+      && AR.lignesLettre('2026-12', 'fr', [{ id: 'x-fr-seul', date: '2026-12-02', titre: 'Titre seulement en français', phrase: 'Phrase', pour: 'tous' }], {}).length === 1, 'A3 une nouveauté sans traduction n’entre pas dans la lettre allemande (jamais du français ailleurs)');
+    dit(!AR.aEnvoyer({ owner: B, choix: { lettre: false }, maintenant: T0 }).some((e) => e.type === 'lettre-mois') && AR.aEnvoyer({ owner: B, choix: { lettre: true }, maintenant: T0 }).some((e) => e.type === 'lettre-mois'), 'A3 la règle elle-même : pas de lettre sans « lettre: true »');
+  }
+  if (BV.varianteBienvenue) dit(BV.varianteBienvenue({ sites: ['vinted'], extension: null }) === null && BV.varianteBienvenue({ sites: ['ebay'], extension: false, ebay: null, ouvertes: ['vinted', 'ebay'] }) === null, 'A1 la règle elle-même : « pas su » ⇒ aucune variante');
   // ── A4 ──
   d = fauxDeps({ lettre: { [B]: { lettre: false } } });
   await AR.passageNouvelles({ maintenant: T0, deps: d, env: {}, proprio: new Set([P]), lignes: lignesDe({ [B]: { lettre: true } }) });
@@ -159,4 +165,4 @@ const pour = (d, o) => d.envoyes.filter((m) => m.a.startsWith(o.slice(0, 4)));
 
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
-})();
+})().catch((e) => { dit(false, 'le banc a pu aller au bout', String(e && e.message || e).slice(0, 160)); console.log(`\n${ok} ✅ · ${ko} ❌`); process.exit(1); });
