@@ -253,7 +253,7 @@ const ARTICLES = [
     blocs: [
       { titre: '1. Relier ton compte', id: 'relier' },
       { etapes: [
-        'Ouvre **Paramètres → Connexions**, puis la rangée **eBay** de « Sites de vente ». (Dans l’onglet eBay, **Relier mon compte eBay** fait la même chose.)',
+        'Ouvre **Paramètres → Mes plateformes** (« Comptes et sites »), puis **Connexions** : dans « Sites de vente », rangée **eBay**, touche **Connecter**. (Dans l’onglet eBay, **Relier mon compte eBay** fait la même chose.)',
         'La page d’eBay s’ouvre : connecte-toi, puis touche **J’accepte**.',
         'De retour dans VRM, tu vois ton pseudo eBay et son site (eBay.fr, en euros). Plusieurs comptes eBay ? Relie-les un par un.',
       ] },
