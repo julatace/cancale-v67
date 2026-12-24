@@ -14,7 +14,7 @@
 //   offre(a), fait(r) } · repos (le contenu au repos : la plaque) · variante ('rangee' | 'cellule' | 'fait') · enSaisie / onSaisie
 //   (état tenu par le parent quand il doit changer d'élément — la rangée est un <button>, un champ n'y entre pas).
 import React from 'react';
-import { flushSync } from 'react-dom';
+import { flushSync, createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { cleNum } from './modeles.js';
 import './etiquetage.css';
@@ -62,6 +62,16 @@ export function ChampNumero({ a, action, onFin, largeur = 0, variante = 'rangee'
     refusPour.current = t; setRefus((r && r.refus) || 'pasSu');
     if (!parSortie) { try { ref.current.select(); } catch (_) {} }
   };
+  // Le refus : un PORTAIL en position fixe, JUSTE SOUS le champ (une liste coupe ses rangées) ; il suit le champ au défilement.
+  const [ou, setOu] = React.useState(null);
+  React.useLayoutEffect(() => {
+    if (!refus) { setOu(null); return undefined; }
+    let raf = 0;
+    const placer = () => { const el = ref.current; if (!el) return; const b = el.getBoundingClientRect(); setOu({ top: Math.round(b.bottom + 8), left: Math.round(b.left) }); };
+    const plus = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(placer); };
+    placer(); window.addEventListener('scroll', plus, true); window.addEventListener('resize', plus);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', plus, true); window.removeEventListener('resize', plus); };
+  }, [refus]);
   const texte = (typeof action.clavier === 'function' ? action.clavier(a) : action.clavier) === 'text';
   const largeurCh = Math.max(3, String(val).length + 1);
   return (
@@ -74,7 +84,7 @@ export function ChampNumero({ a, action, onFin, largeur = 0, variante = 'rangee'
         onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); valider(false); } else if (e.key === 'Escape') { e.preventDefault(); finir(null); } }}
         onKeyUp={(e) => e.stopPropagation()}
         onBlur={() => { valider(true); }}/>
-      {refus ? <span className="n-nep-refus" id={idRefus} role="alert" data-nep-refus={refus}>{texteRefus(refus)}</span> : null}
+      {refus && ou && typeof document !== 'undefined' ? createPortal(<span className="n-nep-refus" id={idRefus} role="alert" data-nep-refus={refus} style={{ top: ou.top, left: ou.left }}>{texteRefus(refus)}</span>, document.body) : null}
     </span>
   );
 }

@@ -186,9 +186,9 @@ const toucher = async (pg, tel, sel) => { const el = pg.locator(sel).locator('vi
       dit(g.sw <= g.iw + 1 && !r.errs.length, `${nom} : Q — Annonces : pas de défilement de côté, aucune erreur`, JSON.stringify({ ...g, errs: r.errs.slice(0, 2) }));
       await r.ctx.close();
       // R : « Tout sur le N° » trouve un N° à préfixe (A7, Y26-001), par identité (jamais A70).
-      r = await rendre(b, port, { tel, url: '?tab=annonces', ls: { vrm_etiquetage_depart: { choix: 'oui', at: new Date(AUJ).toISOString(), arrivee: new Date(AUJ).toISOString() },
+      r = await rendre(b, port, { tel, url: '?tab=journee', ls: { vrm_etiquetage_depart: { choix: 'oui', at: new Date(AUJ).toISOString(), arrivee: new Date(AUJ).toISOString() },
         vinted_annonce_numeros: { 8100003: { numero: 'A7', auto: true }, 8100004: { numero: 'A70', auto: true }, 8100005: { numero: 'Y26-001', auto: true } }, vinted_used_numeros: ['A7', 'A70', 'Y26001'] } });
-      await r.pg.waitForSelector('[data-ar-emplacement], [data-eg-modifier="numero"]', { timeout: 60000 }).catch(() => {});
+      await r.pg.waitForSelector('button[data-recherche-loupe], [data-recherche-champ]', { timeout: 60000 }).catch(() => {});
       for (const [q, k] of [['a7', 'A7'], ['y26001', 'Y26001']]) {
         try {
           const champ = await r.pg.$('[data-recherche-champ]');
