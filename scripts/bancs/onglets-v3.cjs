@@ -317,6 +317,7 @@ function juger({ W, sombre, onglet }) {
     const tb = document.querySelector('.n-onglets');
     if (tb && vis(tb)) { const r = tb.getBoundingClientRect(); ecart('barre d’onglets : haut', r.height - BAS_RENDU(), 54, 1); ecart('barre d’onglets : bas', innerHeight - r.bottom, 0, 0.6);
       const a = tb.querySelector('.n-onglet[aria-current="page"] .n-onglet-icone'); if (a) { const q = a.getBoundingClientRect(); ecart('onglet actif : largeur (sans pastille)', q.width, 23, 1); ecart('onglet actif : haut', q.height, 23, 1);
+        // (24 déc., onglet-actif) l'icône reste sans fond : la capsule de l'onglet actif est le ::before du BOUTON (banc onglet-actif).
         const ca = getComputedStyle(a).backgroundColor; if (!/^rgba\(0, 0, 0, 0\)$|transparent/.test(ca)) out.geo.push('onglet actif : pastille de fond ' + ca); } }
     // (21 déc.) la barre d'Argent (`data-arg-pilules`) n'est plus une pilule : son rayon (≤ 12) et sa diode sont jugés en V7 ; sa
     // hauteur peinte (36) reste jugée ici.

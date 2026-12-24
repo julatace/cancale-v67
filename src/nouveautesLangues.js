@@ -216,6 +216,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Le novità, ben evidenziate', 'Un contorno netto e un’etichetta «Nuovo», ovunque.'],
     de: ['Neues, klar umrandet', 'Ein klarer Rahmen und ein „Neu“-Etikett, überall.'],
   },
+  'onglet-actif-capsule': {
+    en: ['See where you are', 'The open tab sits on a capsule.'],
+    es: ['Ves dónde estás', 'La pestaña abierta está sobre una cápsula.'],
+    it: ['Vedi dove sei', 'La scheda aperta è su una capsula.'],
+    de: ['Du siehst, wo du bist', 'Der offene Tab liegt auf einer Kapsel.'],
+  },
   'barre-libelles-11px': {
     en: ['Easier-to-read bottom bar', 'Tab names are bigger.'],
     es: ['Barra inferior más legible', 'Los nombres de las pestañas son más grandes.'],

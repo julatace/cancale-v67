@@ -68,7 +68,7 @@ banc `scripts/bancs/typo-15.cjs`.
 **Mesures** : grille de 4 ; marges de page 16 ; contrôles DESSINÉS à 36 (rayon 8, contour 1 px `--n-bord`) dans une ZONE
 tactile de 44 (bordure transparente de 4 px en haut et en bas, `background-clip: padding-box`) ; rangées ~56 (vignette 48
 rayon 10) ; carte rayon 12 ; plaque rayon 6, 20 de haut ; étiquette pilule 20 ; case 18 rayon 5 ; interrupteur 36 × 20
-(zone 44) ; barre de titre 52 ; barre d'onglets 49 + zone sûre, l'actif = icône sur un voile 44 × 28 rayon 8.
+(zone 44) ; barre de titre 52 ; barre d'onglets 49 + zone sûre, l'actif = icône ET libellé sur une capsule neutre (≤ 72 × 49, rayon 14, `--n-v3-onglet-actif` : blanc 14 % la nuit, encre 8,5 % le jour), libellé 600, icône au trait 2 (24 déc., « sans distinction » ; banc `onglet-actif`).
 Mouvement : 200–300 ms, courbe `cubic-bezier(.32,.72,0,1)`, `prefers-reduced-motion` respecté.
 
 ## 2. La coque (`src/natif/Coque.jsx`)
