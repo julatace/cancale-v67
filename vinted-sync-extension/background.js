@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.799.0';
+const CODE_VERSION = '5.800.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -78176,7 +78176,10 @@ async function offresCompteLire() {
     annuleFinPeriode: j.annuleFinPeriode === true, peutGerer: j.peutGerer === true, proprietaire: j.proprietaire === true, configure: j.configure === true,
     paiementOuvert: j.configure === true && j.mentionsCompletes === true && j.prixConforme !== false,
     essaiDispo: j.essaiDispo === true, essaiJours: Number.isInteger(j.essaiJours) ? j.essaiJours : null, essai: j.essaiServeur || null, finEssai: j.finEssai || null,
-    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, retour };
+    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, retour,
+    // (24 déc., Julien : « une pour Vinted et une pour eBay ») les sites dont la version se paie aujourd'hui, LUS du serveur
+    // (`plateformesExtension`) ; illisible ⇒ Vinted seul (jamais eBay sur un « pas su »).
+    sites: Array.isArray(j.plateformesExtension) ? j.plateformesExtension.filter((x) => x === 'vinted' || x === 'ebay') : ['vinted'] };
 }
 async function offresCompteCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'lire');
@@ -78192,7 +78195,9 @@ async function offresCompteCarte(msg) {
     if (!OFFRES_PAYANTES_EXT.includes(plan)) return { ok: false, code: 'plan' };
     // SES deux cases, cochées par lui : sans elles rien ne part (le serveur le refuse aussi).
     if (msg.cgv !== true || msg.accesImmediat !== true) return { ok: false, code: 'cases' };
-    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, langue: langueCompte() });
+    // (24 déc.) Le SITE de la version payée (9,99 / 19,99 € : Vinted ou eBay), SON toucher ; le serveur le vérifie (`siteAuPaiement`).
+    const site = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';
+    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, langue: langueCompte(), ...(site ? { plateforme: site } : {}) });
     if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
     const url = String((r.j && r.j.url) || '');
     if (!r.ok || !RE_CHECKOUT_STRIPE.test(url)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
@@ -78211,7 +78216,8 @@ async function offresCompteCarte(msg) {
   if (quoi === 'essai') {
     const plan = String((msg && msg.plan) || 'pro');
     if (msg.confirme !== true) return { ok: false, code: 'confirme' };
-    const r = await routeCompteVrm('essai-sans-carte', 'POST', { plan });
+    const site = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';
+    const r = await routeCompteVrm('essai-sans-carte', 'POST', { plan, ...(site ? { plateforme: site } : {}) });
     if (!r.ok) return { ok: false, code: (r.j && (r.j.raison || r.j.erreur)) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
     await oublierOffrePanneau(); _tiersOffreMemo = null;
     const o = await offrePanneau({ frais: true }).catch(() => null);

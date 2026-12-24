@@ -1509,6 +1509,13 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools].of8 .of8-b { flex: 0 0 auto; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--vf-encre); border: 0; font: 600 14px/1 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   [data-offres-vtools].of8 .of8-gerer { width: 100%; margin-top: 12px; min-height: 44px; }
   [data-offres-vtools].of8 .of8-essai { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0; background: none; border: 0; color: #5EEAD4; font: 600 14px/1.2 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
+  /* 24 déc. (Julien : « 2 offres à 10 € et 2 offres à 19,99 €, une pour Vinted et une pour eBay ») : les deux versions d'un prix. */
+  [data-offres-vtools].of8 .of8-sites { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+  [data-offres-vtools].of8 .of8-site { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--vf-filet); color: var(--vf-encre); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  [data-offres-vtools].of8 .of8-site[aria-pressed="true"] { border-color: #2DD4BF; box-shadow: inset 0 0 0 1px #2DD4BF; }
+  [data-offres-vtools].of8 .of8-site[disabled] { opacity: .6; cursor: default; }
+  [data-offres-vtools].of8 .of8-site small { font-size: 11px; font-weight: 600; opacity: .85; }
+  [data-offres-vtools].of8 .of8-site:focus-visible { outline: 2px solid #5EEAD4; outline-offset: 2px; }
   [data-offres-vtools].of8 .of8-payer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vf-filet); }
   [data-offres-vtools].of8 .of8-case { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 4px 0; font-size: 13.5px; line-height: 19px; color: var(--vf-encre); cursor: pointer; }
   [data-offres-vtools].of8 .of8-case input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: #2DD4BF; }
@@ -9306,7 +9313,7 @@ function vrmVerifVisible(sel) {
     return [TU('of8_b_tout'), TU('of8_b_ia')];
   }
   const ORDRE8 = ['gratuit', 'extension', 'pro', 'illimite'];
-  let of8 = null, of8Ouverte = false, of8Choix = null, of8An = false, of8Cases = { cgv: false, acces: false }, of8Etat = null, of8EnVol = false, of8Essai = false, of8RetourVu = false;
+  let of8Site = '', of8 = null, of8Ouverte = false, of8Choix = null, of8An = false, of8Cases = { cgv: false, acces: false }, of8Etat = null, of8EnVol = false, of8Essai = false, of8RetourVu = false;
   function of8Lire() {
     of8 = undefined;
     try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; of8 = r && r.ok ? r : { ok: false }; poserFeuilleOffres8(); }); } catch (_) { of8 = { ok: false }; }
@@ -9314,9 +9321,11 @@ function vrmVerifVisible(sel) {
   function ouvrirOffres8(choix) {
     of8Ouverte = true; of8Choix = OFFRES_PAYABLES8.includes(choix) ? choix : null; of8Etat = null; of8Essai = false; of8Cases = { cgv: false, acces: false };
     upsellOuvert6 = null; try { carte.querySelectorAll(':scope > .vt6-voile').forEach((x) => x.remove()); } catch (_) {}
-    of8Lire(); poserFeuilleOffres8();
+    of8Site = ''; of8Lire(); poserFeuilleOffres8();
   }
   const OFFRES_PAYABLES8 = ['extension', 'pro', 'illimite'];
+  // Le site choisi ; s'il n'y a qu'UNE version ouverte (dit par le serveur), c'est elle — rien à choisir. Deux ⇒ son toucher.
+  const siteEff8 = () => of8Site || (of8 && Array.isArray(of8.sites) && of8.sites.length === 1 ? of8.sites[0] : '');
   function fermerOffres8() {
     of8Ouverte = false; of8Choix = null;
     if (of8 && of8.retour) { try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'retourVu' }, () => { void chrome.runtime.lastError; }); } catch (_) {} }
@@ -9343,13 +9352,24 @@ function vrmVerifVisible(sel) {
     else if (!o.paiementOuvert) geste = `<span class="of8-tag of8-bientot" data-of8-ferme>${esc(TU('of8_bientot'))}</span>`;
     else geste = `<button type="button" class="vu-btn of8-b" data-of8-choisir="${id}" aria-expanded="${choisie}">${esc(TU('of8_choisir'))}</button>`;
     const essai = !actuel && id === 'pro' && o.essaiDispo && !o.actif ? `<button type="button" class="vu-lien of8-essai" data-of8-essai>${esc(TU(of8Essai ? 'of8_essai_sur' : 'of8_essai', { n: o.essaiJours || 3 }))}</button>` : '';
+    // 24 déc. : 9,99 € et 19,99 € existent en DEUX offres, Vinted et eBay — les deux se montrent, le site se choisit avant de payer
+    // (une version dont le site est « Bientôt », dit par le serveur `sites`, ne se choisit pas ; deux ouvertes ⇒ jamais devinée).
+    const sitesOuverts = Array.isArray(o.sites) ? o.sites : ['vinted'];
+    const unSite = id === 'extension' || id === 'pro';
+    const peutChoisir = unSite && ouvert && !actuel && !o.actif && o.paiementOuvert;
+    const versions = unSite ? `<div class="of8-sites" role="${peutChoisir ? 'radiogroup' : 'list'}" aria-label="${esc(TU('of8_site_titre'))}" data-of8-versions="${id}">${['vinted', 'ebay'].map((st) => {
+      const vo = sitesOuverts.includes(st), coche = peutChoisir && choisie && siteEff8() === st, nomS = st === 'ebay' ? 'eBay' : 'Vinted';
+      const dedans = `<span>${esc(TU('of8_v', { site: nomS, prix: ouvert ? (prix || '') : '' }).replace(/ · $/, ''))}</span>${vo ? '' : `<small>${esc(TU('of8_bientot'))}</small>`}`;
+      return peutChoisir ? `<button type="button" class="of8-site" role="radio" aria-checked="${coche}" aria-pressed="${coche}" data-of8-site="${st}" data-of8-site-offre="${id}" data-version-offre="${id}:${st}"${vo ? '' : ' disabled'}>${dedans}</button>`
+        : `<span class="of8-site" role="listitem" data-version-offre="${id}:${st}">${dedans}</span>`; }).join('')}</div>` : '';
+    const siteOk = !unSite || siteEff8() !== '';
     const payer = choisie && ouvert && !o.actif && o.paiementOuvert ? `<div class="of8-payer" data-of8-payer-bloc="${id}">
         <label class="of8-case"><input type="checkbox" data-of8-cgv${of8Cases.cgv ? ' checked' : ''}><span>${esc(TU('of8_cgv'))} <a href="https://vrm.center/legal/cgv.html" target="_blank" rel="noopener">${esc(TU('of8_cgv_lien'))}</a></span></label>
         <label class="of8-case"><input type="checkbox" data-of8-acces${of8Cases.acces ? ' checked' : ''}><span>${esc(TU('of8_acces'))}</span></label>
-        <a class="vt6-cta" href="#" role="button" data-vf-plein data-of8-payer="${id}"${of8Cases.cgv && of8Cases.acces && !of8EnVol ? '' : ' aria-disabled="true"'}>${esc(TU('of8_payer', { prix: prix || '' }))}</a></div>` : '';
+        <a class="vt6-cta" href="#" role="button" data-vf-plein data-of8-payer="${id}"${of8Cases.cgv && of8Cases.acces && siteOk && !of8EnVol ? '' : ' aria-disabled="true"'}>${esc(TU('of8_payer', { prix: prix || '' }))}</a></div>` : '';
     return `<li class="of8-o${actuel ? ' of8-actuelle' : ''}${choisie ? ' of8-choisie' : ''}" data-of8-offre="${id}" data-of8-ouvert="${ouvert ? 'oui' : 'non'}">
       <div class="of8-oh"><span class="of8-on"><b>${esc(TU(NOMS_OFFRE8[id]))}</b><small data-of8-prix>${esc(ouvert ? (prix || '—') : TU('of8_bientot'))}</small></span>${geste}</div>
-      <ul class="vt6-b">${bienfaits8(id, g.limites).map((t) => `<li>${COCHE6}<span>${esc(t)}</span></li>`).join('')}</ul>${essai}${payer}</li>`;
+      ${versions}<ul class="vt6-b">${bienfaits8(id, g.limites).map((t) => `<li>${COCHE6}<span>${esc(t)}</span></li>`).join('')}</ul>${essai}${payer}</li>`;
   }
   function offresFeuilleHtml() {
     const o = of8;
@@ -9403,18 +9423,21 @@ function vrmVerifVisible(sel) {
     sur('[data-of8-creer]', () => { fermerOffres8(); ouvrirCreation(); });
     sur('[data-of8-connecter]', () => { fermerOffres8(); formulaireDemande = true; doigt = true; rendre(); });
     sur('[data-of8-an]', (b) => { of8An = b.getAttribute('data-of8-an') === 'oui'; poserFeuilleOffres8(); });
+    sur('[data-of8-site]', (b) => { if (b.disabled) return; of8Site = b.getAttribute('data-of8-site'); of8Choix = b.getAttribute('data-of8-site-offre'); of8Etat = null; poserFeuilleOffres8(); });
     sur('[data-of8-choisir]', (b) => { const id = b.getAttribute('data-of8-choisir'); of8Choix = of8Choix === id ? null : id; of8Etat = null; poserFeuilleOffres8(); });
     v.querySelectorAll('[data-of8-cgv], [data-of8-acces]').forEach((c) => c.addEventListener('change', () => { of8Cases[c.hasAttribute('data-of8-cgv') ? 'cgv' : 'acces'] = c.checked; if (of8Etat && !of8Etat.ok) of8Etat = null; poserFeuilleOffres8(); }));
     sur('[data-of8-payer]', (b) => {
-      if (b.getAttribute('aria-disabled') === 'true' || of8EnVol) { if (!of8Cases.cgv || !of8Cases.acces) { of8Etat = { ok: false, texte: TU('of8_cases') }; poserFeuilleOffres8(); } return; }
-      envoiOffres8({ quoi: 'payer', plan: b.getAttribute('data-of8-payer'), intervalle: of8An ? 'annuel' : 'mensuel', cgv: of8Cases.cgv === true, accesImmediat: of8Cases.acces === true },
+      const planP = b.getAttribute('data-of8-payer'), unS = planP === 'extension' || planP === 'pro';
+      if (b.getAttribute('aria-disabled') === 'true' || of8EnVol) { if (unS && !siteEff8()) { of8Etat = { ok: false, texte: TU('of8_site_manque') }; poserFeuilleOffres8(); } else if (!of8Cases.cgv || !of8Cases.acces) { of8Etat = { ok: false, texte: TU('of8_cases') }; poserFeuilleOffres8(); } return; }
+      envoiOffres8({ quoi: 'payer', plan: planP, ...(unS ? { plateforme: siteEff8() } : {}), intervalle: of8An ? 'annuel' : 'mensuel', cgv: of8Cases.cgv === true, accesImmediat: of8Cases.acces === true },
         (r) => { of8Etat = r.ok ? { ok: true, texte: TU('of8_onglet') } : { ok: false, texte: raisonOffre8(r) }; });
     });
     sur('[data-of8-gerer]', () => envoiOffres8({ quoi: 'gerer' }, (r) => { of8Etat = r.ok ? { ok: true, texte: TU('of8_onglet_gerer') } : { ok: false, texte: raisonOffre8(r) }; }));
     sur('[data-of8-changer]', () => envoiOffres8({ quoi: 'gerer', flux: 'formule' }, (r) => { of8Etat = r.ok ? { ok: true, texte: TU('of8_onglet_gerer') } : { ok: false, texte: raisonOffre8(r) }; }));
     sur('[data-of8-essai]', () => {
       if (!of8Essai) { of8Essai = true; poserFeuilleOffres8(); return; }   // SON 2e toucher confirme
-      envoiOffres8({ quoi: 'essai', plan: 'pro', confirme: true }, (r) => { of8Essai = false; if (r.ok) { lireOffreApres8(); of8Lire(); } else of8Etat = { ok: false, texte: raisonOffre8(r) }; });
+      if (!siteEff8()) { of8Etat = { ok: false, texte: TU('of8_site_manque') }; poserFeuilleOffres8(); return; }   // 24 déc. : le site de l'essai, le sien
+      envoiOffres8({ quoi: 'essai', plan: 'pro', plateforme: siteEff8(), confirme: true }, (r) => { of8Essai = false; if (r.ok) { lireOffreApres8(); of8Lire(); } else of8Etat = { ok: false, texte: raisonOffre8(r) }; });
     });
     sur('[data-of8-code-ok]', () => {
       const code = String((v.querySelector('[data-of8-code]') || {}).value || '').trim();
