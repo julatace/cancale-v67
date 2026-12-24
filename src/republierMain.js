@@ -165,10 +165,19 @@ export function cloreSuiviPrecedent({ x, suivis, ancienId } = {}) {
 export const FENETRE_REPUB_MAIN_MS = 72 * 3600e3;
 export const AVANCE_REPUB_MAIN_MS = 3600e3;
 const msDe = (v) => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : Date.parse(v); return Number.isFinite(n) ? (n < 1e12 ? n * 1000 : n) : null; };
-export function attenteRepubMain({ itemId, uid, creeMs, code, sans = false, suivis, reponse = null, maintenant = Date.now() } = {}) {
+// ⚠️ (24 déc., etiquetage-depart — Julien : « il faut qu'il y ait un numéro dans tous les cas ») Mesuré sur sa base : 9 articles
+//    en ligne sans N° (publiés du 21 au 22 déc., un seul compte) — trois suivis de CE compte restaient « ouverts » pour toujours :
+//    deux de plus de 8 jours (jamais republiés) et un dont la reprise était FAITE (N° 267 remis le 21 déc.) sans `nouvelId`
+//    écrit. Chaque nouvelle annonce du compte attendait alors une marque illisible jusqu'à 72 h. Désormais :
+//      · un suivi dont l'ancienne est déjà REMPLACÉE (`remplacees` : la table de reprise, nouvelle → ancienne) ne retient plus rien ;
+//      · une annonce publiée plus de 72 h APRÈS que les photos du suivi étaient prêtes n'est pas « sa » nouvelle (photos pas lues) :
+//        elle reçoit son N° tout de suite. La marque lue reste une identité (code « k… ») et la reprise tardive reste proposée
+//        (`marqueTardive`, SON toucher) : rien n'est deviné, aucun N° n'est réattribué.
+export function attenteRepubMain({ itemId, uid, creeMs, code, sans = false, suivis, reponse = null, remplacees = null, maintenant = Date.now() } = {}) {
   const u = str(uid), c = str(code);
+  const faits = remplacees instanceof Set ? remplacees : new Set(Array.isArray(remplacees) ? remplacees.map(String) : []);
   const ouverts = Object.entries(suivis && typeof suivis === 'object' ? suivis : {})
-    .filter(([anc, s]) => s && anc !== str(itemId) && (!str(s.nouvelId) || str(s.nouvelId) === str(itemId)) && str(s.num) && !s.annulee && s.marquees && marqueDe(s) != null && uidOk(u) && compteDestination(s, s.uid) === u);
+    .filter(([anc, s]) => s && anc !== str(itemId) && !faits.has(String(anc)) && (!str(s.nouvelId) || str(s.nouvelId) === str(itemId)) && str(s.num) && !s.annulee && s.marquees && marqueDe(s) != null && uidOk(u) && compteDestination(s, s.uid) === u);
   const k = /^k(\d{1,7})$/.exec(c);
   if (k) {
     return ouverts.some(([, s]) => marqueDe(s) === Number(k[1])) ? 'attendre' : null;
@@ -177,7 +186,7 @@ export function attenteRepubMain({ itemId, uid, creeMs, code, sans = false, suiv
   const t = msDe(creeMs);
   if (t == null || maintenant - t > FENETRE_REPUB_MAIN_MS) return null;
   const refus = new Set(reponse && reponse.choix === 'non' && Array.isArray(reponse.anciens) ? reponse.anciens.map(String) : []);
-  const prets = ouverts.filter(([anc, s]) => { const p = msDe(s.marqueesAt) ?? msDe(s.photosAt) ?? msDe(s.at); return !refus.has(anc) && p != null && t >= p - AVANCE_REPUB_MAIN_MS; });
+  const prets = ouverts.filter(([anc, s]) => { const p = msDe(s.marqueesAt) ?? msDe(s.photosAt) ?? msDe(s.at); return !refus.has(anc) && p != null && t >= p - AVANCE_REPUB_MAIN_MS && t - p <= FENETRE_REPUB_MAIN_MS; });
   if (!prets.length) return null;
   // ⚠️ 20 déc. (lot repub-reconnu-20dec ; règle de Julien du 11 déc., src/atelier/reconnaissance.js, et sa décision du 17 déc.,
   // src/sansFiligrane.js « N° posé tout seul ») : lue EN ENTIER sans marque ⇒ un NOUVEL article — null, la suite donne son N° neuf.
