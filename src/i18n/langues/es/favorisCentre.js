@@ -72,7 +72,7 @@ export default {
   "fc.l.favoris": {"one": "{n} favorito", "other": "{n} favoritos"},
   "fc.l.annonces": {"one": "en {n} anuncio", "other": "en {n} anuncios"},
   "fc.chercher": "Alias, artículo, N.º",
-  "fc.vue": "Ver por",
+  "fc.vueAfficher": "Ver por",
   "fc.vue.personnes": "Personas",
   "fc.vue.articles": "Artículos",
   "fc.filtres": "Filtros",

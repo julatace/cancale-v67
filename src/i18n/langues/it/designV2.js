@@ -226,8 +226,6 @@ export default {
   "v2.style.lib": "Stile",
   "v2.style.apple": "Apple",
   "v2.style.apple.desc": "Sfondo grigio chiaro, schede bianche, carattere e controlli di iPhone.",
-  "v2.style.studio": "Studio blu",
-  "v2.style.studio.desc": "Lo sfondo blu e il vetro di prima.",
   // (19 nov.) « Aujourd’hui » refait (les chiffres, les dernières ventes) et « À régler » dans chaque onglet.
   "v2.jour.pasSu": "vendite non ancora lette",
   "v2.envoyer.titre": "Da spedire",

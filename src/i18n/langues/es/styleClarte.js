@@ -2,7 +2,7 @@
 export default {
   "pil.titre": "Tus ventas · {n} días",
   "pil.fenetre": "Periodo del gráfico",
-  "pil.jours": "{n} d",
+  "pil.joursCourt": "{n} d",
   "pil.graphe": "Vendido por día, últimos {n} días",
   "pil.moyenne": "La línea de puntos es la media diaria.",
   "pil.ecart": "{s} vs los {n} días anteriores",
@@ -12,7 +12,7 @@ export default {
   "pil.cle.benefice": "Bruto",
   "pil.cle.moyenne": "Media",
   "pil.voirVentes": "Ver las ventas",
-  "pil.sites": "Por sitio · {n} días",
+  "pil.sitesJours": "Por sitio · {n} días",
   "v2.ben.prixManquentGeste": "Introducir los precios de compra",
   "v2.ben.seCalculeGeste": "Aún no calculado · abrir Ventas",
   "pil.h.titre": "Beneficio bruto · {mois}",

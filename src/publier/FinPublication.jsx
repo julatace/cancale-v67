@@ -28,8 +28,8 @@ export default function FinPublication({ M, fiche, compte, onMain, auto = false,
       const dem = demandesFile({ fiche, choix: { vinted: compte }, taches: taches || {}, avant: {}, cle, attendre: {} });   // SON choix « dès que connecté » VAUT son accord : jamais « attendre » (src/enAttente/fileAussi.js faProchaine)
       if (pl) { const { progDemande } = await import('../serie/programme.js'); for (const d of dem) d.prog = progDemande(pl, 0, 0, 'p' + Date.now().toString(36)); }
       if (!dem.length) return;
-      const r = await mettre(dem); setDit(r && r.ok ? '' : tr('fp.fileRatee')); if (r && r.ok) setProg(false);
-    } catch (_) { setDit(tr('fp.fileRatee')); }
+      const r = await mettre(dem); setDit(r && r.ok ? '' : tr('apv.fileRatee')); if (r && r.ok) setProg(false);
+    } catch (_) { setDit(tr('apv.fileRatee')); }
   };
   const refAuto = React.useRef(false);
   const [annule, setAnnule] = React.useState(false);
@@ -41,14 +41,14 @@ export default function FinPublication({ M, fiche, compte, onMain, auto = false,
   }, [auto, taches, compte]); // eslint-disable-line react-hooks/exhaustive-deps
   const annulerAuto = async () => {
     try { const { annulerFileAussi } = await import('../enAttente/fileAussiApp.js'); const r = await annulerFileAussi(M, ['vinted:' + cle(fiche.numero)]);
-      if (r && r.ok) { setAnnule(true); return tr('na.seul.annule'); } return r && r.raison === 'trop-tard' ? tr('fp.etat.en-cours') : tr('fp.fileRatee'); } catch (_) { return tr('fp.fileRatee'); }
+      if (r && r.ok) { setAnnule(true); return tr('na.seul.annule'); } return r && r.raison === 'trop-tard' ? tr('apv.etat.en-cours') : tr('apv.fileRatee'); } catch (_) { return tr('apv.fileRatee'); }
   };
   const defaut = choixParDefaut({ extConnectee: mode === 'ok' });
   const quand = (ms) => { try { return dateLocale(new Date(ms), { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
-  const libelle = e.etat === 'aucune' ? '' : tr('fp.etat.' + e.etat, { h: e.a ? quand(e.a) : '', r: e.raison || tr('fp.raisonInconnue') });
+  const libelle = e.etat === 'aucune' ? '' : tr('apv.etat.' + e.etat, { h: e.a ? quand(e.a) : '', r: e.raison || tr('apv.raisonInconnue') });
   const t = Date.parse(heure); const heureOk = Number.isFinite(t) && t > Date.now() + 60000 && t < Date.now() + 7 * 86400000;
   return (
-    <Groupe titre={tr('fp.titre')} attrs={{ 'data-fp': '', 'data-fp-etat': e.etat, 'data-fp-defaut': defaut }}>
+    <Groupe titre={tr('apv.titre')} attrs={{ 'data-fp': '', 'data-fp-etat': e.etat, 'data-fp-defaut': defaut }}>
       {auto && !annule && e.etat !== 'aucune' && e.etat !== 'annulee' ? (
         <div className="fp-seul" data-fp-seul={e.etat}>
           <p className="pm-pq fp-etat" role="status" data-na-seul="publie">{tr('na.seul.publie')}</p>
@@ -61,14 +61,14 @@ export default function FinPublication({ M, fiche, compte, onMain, auto = false,
       {annule ? <p className="pm-pq fp-etat" role="status" data-na-seul="annule">{tr('na.seul.annule')}</p> : null}
       {libelle ? <p className="pm-pq fp-etat" role="status" data-fp-libelle={e.etat}>{libelle}</p> : null}
       {e.etat === 'aucune' || e.etat === 'annulee' ? (<>
-        <Rangee icone={<Glyphe nom="send" taille={20}/>} titre={tr('fp.connecte')} sousTitre={tr('fp.connecteSous')} fin={defaut === 'connecte' ? 'coche' : 'chevron'} onClick={() => enfiler(null)} attrs={{ 'data-fp-choix': 'connecte' }}/>
-        <Rangee icone={<Glyphe nom="calendar" taille={20}/>} titre={tr('fp.programmer')} sousTitre={tr('fp.programmerSous')} fin="chevron" onClick={() => setProg((x) => !x)} attrs={{ 'data-fp-choix': 'programmer' }}/>
-        {prog ? <div className="fp-prog"><input type="datetime-local" className="fp-heure" value={heure} onChange={(x) => setHeure(x.target.value)} aria-label={tr('fp.programmer')} data-fp-heure=""/>
-          <button type="button" className="na-prop-modifier" disabled={!heureOk} onClick={() => enfiler(t)} data-fp-valider=""><Glyphe nom="check" taille={16}/><span>{tr('fp.valider')}</span></button></div> : null}
+        <Rangee icone={<Glyphe nom="send" taille={20}/>} titre={tr('apv.connecte')} sousTitre={tr('apv.connecteSous')} fin={defaut === 'connecte' ? 'coche' : 'chevron'} onClick={() => enfiler(null)} attrs={{ 'data-fp-choix': 'connecte' }}/>
+        <Rangee icone={<Glyphe nom="calendar" taille={20}/>} titre={tr('apv.programmer')} sousTitre={tr('apv.programmerSous')} fin="chevron" onClick={() => setProg((x) => !x)} attrs={{ 'data-fp-choix': 'programmer' }}/>
+        {prog ? <div className="fp-prog"><input type="datetime-local" className="fp-heure" value={heure} onChange={(x) => setHeure(x.target.value)} aria-label={tr('apv.programmer')} data-fp-heure=""/>
+          <button type="button" className="na-prop-modifier" disabled={!heureOk} onClick={() => enfiler(t)} data-fp-valider=""><Glyphe nom="check" taille={16}/><span>{tr('apv.valider')}</span></button></div> : null}
       </>) : null}
-      <Rangee icone={<Glyphe nom="link" taille={20}/>} titre={tr('fp.main')} sousTitre={tr('pm.ouvrirSous')} fin="chevron" onClick={onMain} attrs={{ 'data-fp-choix': 'main', 'data-pm-ouvrir': String(fiche && fiche.numero) }}/>
+      <Rangee icone={<Glyphe nom="link" taille={20}/>} titre={tr('apv.main')} sousTitre={tr('apm.ouvrirSous')} fin="chevron" onClick={onMain} attrs={{ 'data-fp-choix': 'main', 'data-pm-ouvrir': String(fiche && fiche.numero) }}/>
       {dit ? <p className="ea-raison" role="status">{dit}</p> : null}
-      <Pourquoi>{tr('fp.pourquoi')}</Pourquoi>
+      <Pourquoi>{tr('apv.pourquoi')}</Pourquoi>
     </Groupe>
   );
 }

@@ -30,7 +30,7 @@ export default {
   "pp.court.panneau": "In the extension",
   "pp.court.aFaire": "To change on {site}",
   "gp.titre": "Everywhere",
-  "gp.lecture": "Reading the sites…",
+  "gp.lectureSites": "Reading the sites…",
   "gp.aucune": "Not for sale on any site.",
   "gp.pasLus": "Not read: {sites}",
   "gp.annuler": "Cancel",

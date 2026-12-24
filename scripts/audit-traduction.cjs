@@ -197,6 +197,24 @@ async function principal() {
     const barre = Object.keys(fr).filter((k) => /^nav\.(journee\.court|annonces|ventes|cat_bord|plus)$/.test(k)).filter((k) => String(d[k] || '').length > 12);
     dit(!barre.length, `D8 ${l} : les libellés de la barre du bas tiennent (≤ 12 caractères)`, barre.map((k) => `${k} « ${d[k]} »`));
   }
+  // D9 (23 déc., audit indépendant du train 7) Une clé définie dans DEUX fichiers avec deux textes différents : le dernier
+  // chargé gagne, et un écran montre le texte d'un autre (« Bien démarrer sur eBay » titré « Délai d'envoi eBay »).
+  // Lu dans les SOURCES (le dictionnaire fusionné ne garde que le gagnant) : chaque fichier de la langue, clé ⇒ textes.
+  for (const l of LANGUES) {
+    const dossier = path.join(R, 'src', 'i18n', 'langues');
+    const fichiers = [...fs.readdirSync(path.join(dossier, l)).filter((n) => n.endsWith('.js')).map((n) => path.join(l, n)),
+      ...fs.readdirSync(dossier).filter((n) => n.startsWith(l) && n.endsWith('.js'))];
+    const vu = new Map();
+    for (const rel of fichiers) {
+      const src = fs.readFileSync(path.join(dossier, rel), 'utf8');
+      for (const m of src.matchAll(/^\s*"([a-z][\w-]*(?:\.[\w-]+)+)":\s*"((?:[^"\\]|\\.)*)"/gm)) {
+        if (!vu.has(m[1])) vu.set(m[1], new Map());
+        const t = vu.get(m[1]); if (!t.has(m[2])) t.set(m[2], []); t.get(m[2]).push(rel);
+      }
+    }
+    const doubles = [...vu].filter(([, t]) => t.size > 1).map(([k, t]) => `${k} : ${[...t].map(([v, f]) => `${f.join('+')} « ${v.slice(0, 40)} »`).join(' ≠ ')}`);
+    dit(!doubles.length, `D9 ${l} : aucune clé définie deux fois avec deux textes différents`, doubles.slice(0, 12));
+  }
   const plurielsKo = LANGUES.flatMap((l) => Object.entries(D[l] || {}).filter(([, v]) => v && typeof v === 'object' && (typeof v.one !== 'string' || typeof v.other !== 'string')).map(([k]) => `${l}:${k}`));
   dit(!plurielsKo.length, 'D4 chaque pluriel porte `one` et `other`', plurielsKo);
   const vidFr = cles.filter((k) => formes(fr[k]).some((x) => typeof x !== 'string' || !x.length));
@@ -598,6 +616,7 @@ if (process.argv.includes('--prouve')) {
   const copier = (rel) => { const d = path.join(tmp, rel); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.cpSync(path.join(R, rel), d, { recursive: true }); };
   const FICHIERS = ['src', 'api/_lib'];   // plan-regle.js importe plan-offres.js
   const MUTS = [
+    ['une clé redéfinie ailleurs avec un autre texte (ebd.titre dans ebayHeureDelai)', 'src/i18n/langues/fr/ebayHeureDelai.js', /("ehd\.titre": )/, '"ebd.titre": "Délai d\'envoi eBay",\n  $1', 'D9 fr'],
     ['une clé manque en allemand', 'src/i18n/langues/de.js', /\n\s*"nav\.ventes": [^\n]*/, ''],
     ['une clé de l’accueil rangée avec l’app', 'src/i18n/langues/fr-accueil.js', /\n\s*"accueil\.hero\.titre": [^\n]*/, ''],
     ['une variable renommée en italien', 'src/i18n/langues/it.js', /("auth\.fournisseur\.continuer": "[^"]*)\{nom\}/, '$1{name}'],

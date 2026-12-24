@@ -19,7 +19,7 @@ export default {
   "tuto.nom": "Deinen Artikel gut fotografieren",
   "tuto.retour": "Zurück",
   "tuto.fermer": "Schließen",
-  "tuto.passer": "Überspringen",
+  "tuto.passerCourt": "Überspringen",
   "tuto.progression": "Schritt {k} von {n}",
   "tuto.suivant": "Weiter",
   "tuto.valider": "Los geht’s",

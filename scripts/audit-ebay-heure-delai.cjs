@@ -49,11 +49,11 @@ async function sectionD() {
   const trF = (k, v) => k + (v ? ':' + JSON.stringify(v) : '');
   dit(ex.delaiEnvoiEbay(null, t0) === null && ex.texteDelaiEbay(null, trF) === '—', 'D1 aucune date lue ⇒ null, et l\'écran écrit « — »');
   const d1 = ex.delaiEnvoiEbay(t0 + J + 4 * H + 59 * 60000 + 30000, t0);
-  dit(d1 && !d1.passe && d1.j === 1 && d1.h === 4 && d1.m === 59 && ex.texteDelaiEbay(d1, trF) === 'ebd.reste.j:{"j":1,"h":4}', 'D2 1 j 4 h 59 min 30 s ⇒ « Reste 1 j 4 h » (arrondi bas, jamais plus qu\'il ne reste)', JSON.stringify(d1));
+  dit(d1 && !d1.passe && d1.j === 1 && d1.h === 4 && d1.m === 59 && ex.texteDelaiEbay(d1, trF) === 'ehd.reste.j:{"j":1,"h":4}', 'D2 1 j 4 h 59 min 30 s ⇒ « Reste 1 j 4 h » (arrondi bas, jamais plus qu\'il ne reste)', JSON.stringify(d1));
   const d2 = ex.delaiEnvoiEbay(t0 + 3 * H + 7 * 60000, t0);
-  dit(d2 && ex.texteDelaiEbay(d2, trF) === 'ebd.reste.h:{"h":3,"m":7}', 'D3 3 h 7 min ⇒ « Reste 3 h 7 min »', JSON.stringify(d2));
+  dit(d2 && ex.texteDelaiEbay(d2, trF) === 'ehd.reste.h:{"h":3,"m":7}', 'D3 3 h 7 min ⇒ « Reste 3 h 7 min »', JSON.stringify(d2));
   const d3 = ex.delaiEnvoiEbay(t0 - 1, t0);
-  dit(d3 && d3.passe && ex.texteDelaiEbay(d3, trF) === 'ebd.passe', 'D4 date passée ⇒ « Date limite eBay passée » (un fait, sans reproche)');
+  dit(d3 && d3.passe && ex.texteDelaiEbay(d3, trF) === 'ehd.passe', 'D4 date passée ⇒ « Date limite eBay passée » (un fait, sans reproche)');
   // La règle propriétaire : la limite vient de `shipByDate` SEULEMENT ; sans elle, rien d'estimé.
   const aPoster = (id, ship) => ({ orderId: id, creationDate: '2026-12-08T10:00:00Z', orderPaymentStatus: 'PAID', orderFulfillmentStatus: 'NOT_STARTED', cancelStatus: { cancelState: 'NONE_REQUESTED' },
     fulfillmentStartInstructions: [{ fulfillmentInstructionsType: 'SHIP_TO' }], lineItems: [{ title: 'Article ' + id, sku: 'VRM-' + id.length, ...(ship ? { lineItemFulfillmentInstructions: { shipByDate: ship } } : {}) }] });

@@ -273,11 +273,11 @@ export function DelaiEnvoiEbay({ colis, onOuvrir, maintenant = Date.now() }) {
   const t = useMinute(maintenant);
   if (!Array.isArray(colis) || !colis.length) return null;
   return (
-    <Groupe titre={tr('ebd.titre')} n={colis.length} pied={tr('ebd.pied')} attrs={{ 'data-ebt-groupe': 'delai', 'data-ebd-n': colis.length }}>
+    <Groupe titre={tr('ehd.titre')} n={colis.length} pied={tr('ehd.pied')} attrs={{ 'data-ebt-groupe': 'delai', 'data-ebd-n': colis.length }}>
       {colis.map((x, i) => {
         const d = delaiEnvoiEbay(x.limite, t);
-        const quand = x.limite != null ? tr('ebd.avant', { date: dateTr(x.limite, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...PARIS }) }) : tr('ebd.pasLue');
-        return <Rangee key={x.compte + ':' + x.orderId} nom={x.titre || tr('ebd.commande', { id: x.orderId })} detail={quand} valeur={texteDelaiEbay(d, tr)} gris={!d} onClick={onOuvrir}
+        const quand = x.limite != null ? tr('ehd.avant', { date: dateTr(x.limite, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...PARIS }) }) : tr('ehd.pasLue');
+        return <Rangee key={x.compte + ':' + x.orderId} nom={x.titre || tr('ehd.commande', { id: x.orderId })} detail={quand} valeur={texteDelaiEbay(d, tr)} gris={!d} onClick={onOuvrir}
           attrs={{ 'data-ebd-rang': i, 'data-ebd-commande': x.orderId, 'data-ebd-limite': x.limite == null ? 'pas-lue' : String(x.limite), 'data-ebd-reste': d ? String(d.ms) : 'pas-su', 'data-ebd-passe': d && d.passe ? '1' : undefined }}/>;
       })}
     </Groupe>

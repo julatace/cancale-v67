@@ -226,8 +226,6 @@ export default {
   "v2.style.lib": "Style",
   "v2.style.apple": "Apple",
   "v2.style.apple.desc": "Fond gris clair, cartes blanches, police et réglages d'iPhone.",
-  "v2.style.studio": "Studio bleu",
-  "v2.style.studio.desc": "Le fond bleu et le verre d'avant.",
   // (19 nov.) « Aujourd’hui » refait (les chiffres, les dernières ventes) et « À régler » dans chaque onglet.
   "v2.jour.pasSu": "ventes pas encore lues",
   "v2.envoyer.titre": "À envoyer",

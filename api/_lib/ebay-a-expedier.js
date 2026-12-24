@@ -65,10 +65,10 @@ export function delaiEnvoiEbay(limite, maintenant = Date.now()) {
 // Le texte du délai (clés `ebd.*`, src/i18n/langues/*/ebayHeureDelai.js) : `tr` est donné par l'écran.
 export function texteDelaiEbay(d, tr) {
   if (!d) return '—';
-  if (d.passe) return tr('ebd.passe');
-  if (d.j >= 1) return tr('ebd.reste.j', { j: d.j, h: d.h });
-  if (d.h >= 1) return tr('ebd.reste.h', { h: d.h, m: d.m });
-  return tr('ebd.reste.m', { m: Math.max(1, d.m) });
+  if (d.passe) return tr('ehd.passe');
+  if (d.j >= 1) return tr('ehd.reste.j', { j: d.j, h: d.h });
+  if (d.h >= 1) return tr('ehd.reste.h', { h: d.h, m: d.m });
+  return tr('ehd.reste.m', { m: Math.max(1, d.m) });
 }
 
 // ── OÙ PART CE COLIS (26 octobre) ──────────────────────────────────────────

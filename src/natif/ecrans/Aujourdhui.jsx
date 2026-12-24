@@ -293,7 +293,7 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
       // (23 nov., iPhone) au téléphone, la porte est une puce courte « Saisis 5 prix › » (le nombre de ventes sans prix d'achat
       // de la fenêtre, quand il est su) — plus de bouton pleine largeur dans le héros.
       // (27 nov., Julien : « Bénéfice — ») Le NOMBRE de prix d'achat manquants de la fenêtre, quand il est su : « 3 prix manquants ».
-      ...(benefFen == null && (manquePrix || nPrixFen > 0) && onSaisirPrix ? { pourquoi: nPrixFen > 0 ? tr('jour.prixManquantsP', { n: nPrixFen, p: f === 'mois' ? (nomMois || moisCourt) : tr('pil.jours', { n: f }) }) : telephone ? (W && W.manque > 0 ? tr('pil.t.saisisN', { n: W.manque }) : tr('pil.t.saisis')) : tr('pil.t.prixManquants'), onClick: onSaisirPrix,
+      ...(benefFen == null && (manquePrix || nPrixFen > 0) && onSaisirPrix ? { pourquoi: nPrixFen > 0 ? tr('jour.prixManquantsP', { n: nPrixFen, p: f === 'mois' ? (nomMois || moisCourt) : tr('pil.joursCourt', { n: f }) }) : telephone ? (W && W.manque > 0 ? tr('pil.t.saisisN', { n: W.manque }) : tr('pil.t.saisis')) : tr('pil.t.prixManquants'), onClick: onSaisirPrix,
         attrs: { 'data-pil-benef-fen': W ? cents(W.brut) : '', 'data-pil-couv': W && W.brutCouv ? W.brutCouv : undefined, 'data-pil-prix-manquants': nPrixFen > 0 ? String(nPrixFen) : undefined } } : {}) },
     // (25 nov., captures de Julien : « Reçu · novembre au moins 1… » coupé) « au moins » en forme courte « ≥ » (auMoinsCourt).
     { cle: 'recu', libelle: tr('pil.t.recu', { mois: moisCourt }), valeur: Rc && Rc.valeur != null ? (Rc.partiel ? auMoinsCourt(montant(Rc.valeur)) : montant(Rc.valeur)) : null, attrs: { 'data-pil-recu': Rc ? cents(Rc.valeur) : '', 'data-pil-recu-partiel': Rc && Rc.partiel ? '1' : undefined } },
@@ -303,7 +303,7 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
   if (benefFen == null && !trio[0].pourquoi) trio[0].pourquoi = '\u00a0';
   return (
     <Heros titre={titreH} valeur={hn} unite={hu} sous={sousFen}
-      action={<Segmente libelle={tr('pil.fenetre')} valeur={String(f)} onChange={(v) => { setF(v === 'mois' ? 'mois' : Number(v)); setJour(null); }} options={FENETRES.map((x) => ({ cle: String(x), libelle: x === 'mois' ? tr('pil.mois') : tr('pil.jours', { n: x }) }))}/>}
+      action={<Segmente libelle={tr('pil.fenetre')} valeur={String(f)} onChange={(v) => { setF(v === 'mois' ? 'mois' : Number(v)); setJour(null); }} options={FENETRES.map((x) => ({ cle: String(x), libelle: x === 'mois' ? tr('pil.mois') : tr('pil.joursCourt', { n: x }) }))}/>}
       trio={trio}
       // (24 nov., livrable-2) Plus de bouton « Saisir les prix d'achat » sous le héros à l'ordinateur : le « — prix d'achat
       // manquants » du trio ouvre DÉJÀ la saisie (un geste, une fois), et le bouton arrivait après les chiffres (le héros
@@ -435,7 +435,7 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
   const parts = L.map((x, i) => ({ cle: x.site, nom: NOM_SITE[x.site] || x.site, icone: <LogoSite site={x.site} taille={18}/>, valeur: x.v, ton: i + 1,
     texte: (x.vp ? tr('journee.moins') + ' ' : '') + montant(x.v) }));
   return (
-    <Carte titre={f === 'mois' ? tr('pil.sitesMois', { mois: nomMois }) : tr('pil.sites', { n: f })} attrs={{ 'data-v2-bloc': 'sites', 'data-pil-sites': L.map((x) => x.site + ':' + cents(x.v)).join(',') }}>
+    <Carte titre={f === 'mois' ? tr('pil.sitesMois', { mois: nomMois }) : tr('pil.sitesJours', { n: f })} attrs={{ 'data-v2-bloc': 'sites', 'data-pil-sites': L.map((x) => x.site + ':' + cents(x.v)).join(',') }}>
       <Repartition parts={parts} libelle={parts.map((p) => p.nom + ' ' + p.texte).join(', ')}/>
     </Carte>
   );

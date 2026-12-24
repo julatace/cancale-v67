@@ -72,7 +72,7 @@ export default {
   "fc.l.favoris": {"one": "{n} favourite", "other": "{n} favourites"},
   "fc.l.annonces": {"one": "on {n} listing", "other": "on {n} listings"},
   "fc.chercher": "Username, item, No.",
-  "fc.vue": "Show by",
+  "fc.vueAfficher": "Show by",
   "fc.vue.personnes": "People",
   "fc.vue.articles": "Items",
   "fc.filtres": "Filters",

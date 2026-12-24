@@ -21,7 +21,6 @@ export default {
   "ebt.luA": "Leído en eBay a las {h}",
   "ebt.actualiser": "Actualizar",
   "ebt.lecture": "Leyendo…",
-  "ebt.reconnecter": "Volver a conectar eBay",
   "ebt.reessayer": "Reintentar",
 
   "ebt.panne.quota": "eBay limita las solicitudes.",
