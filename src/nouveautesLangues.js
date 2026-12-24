@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'voir-comme-extension': {
+    en: ['View as a customer, in the extension', 'Free or paid: a customer’s panel, nothing changed.'],
+    es: ['Ver como un cliente, en la extensión', 'Gratis o de pago: el panel de un cliente, sin cambios.'],
+    it: ['Vedi come un cliente, nell’estensione', 'Gratis o a pagamento: il pannello di un cliente, nulla cambia.'],
+    de: ['Als Kunde ansehen, in der Erweiterung', 'Kostenlos oder bezahlt: das Panel eines Kunden, ohne Änderung.'],
+  },
   'notif-gestes-auto': {
     en: ['Notified when VRM acts alone', '€35 offer accepted: you know right away.'],
     es: ['Avisado cuando VRM actúa solo', 'Oferta de 35 € aceptada: lo sabes al instante.'],

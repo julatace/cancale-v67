@@ -9332,6 +9332,52 @@ function vrmVerifVisible(sel) {
     if (!Number.isFinite(d.getTime())) return '';
     try { return d.toLocaleDateString(U.langue ? U.langue() : 'fr', { day: 'numeric', month: 'short', timeZone: 'UTC' }); } catch (_) { return iso; }
   }
+  // ══ 5.800.0 (24 déc., train ext 18, `voircommeext`) « VOIR COMME » <voir-comme-panneau-dessin> ═══════════════════════════
+  //  Julien : « un mode gratuit, 9,99, 19,99 et 24,99 […] on est que sur mon compte administrateur ». Paramètres → L'extension
+  //  → « Voir comme un client » : montré SEULEMENT si le serveur a dit propriétaire (`etat.offre.proprietaire`), ou pendant la
+  //  vue (pour revenir). Le fond pose la vue, le SERVEUR la décide (api/_lib/voir-comme.js) ; le panneau dit si elle est
+  //  appliquée (`applique`), sinon « pas encore appliquée » (jamais une vue promise que le serveur n'a pas posée). Pendant la
+  //  vue : une bande en tête de chaque page, « Revenir à mon compte ». Aucun prix écrit ici : ceux du serveur, s'il les a lus.
+  // </voir-comme-panneau-dessin>
+  const VUES_VC8 = ['gratuit', 'extension', 'pro', 'illimite'];
+  let vc8EnVol = false, vc8Dit = '';
+  const nomVueVc8 = (vue) => { const o = offreE(); const p = o && o.prix && typeof o.prix[vue] === 'string' ? o.prix[vue] : ''; return TU(NOM_OFFRE[vue] || 'of_gratuit') + (p ? ' · ' + p : ''); };
+  function voirCommeVisible8(e) { return !!(e && (e.voirComme || (e.offre && e.offre.etat === 'lu' && e.offre.proprietaire === true))); }
+  function voirCommeHtml8(e) {
+    if (!voirCommeVisible8(e)) return '';
+    const vc = e.voirComme || null, vue = vc ? vc.vue : '';
+    const bouton = (v, lib) => `<button type="button" class="vu-btn" data-voir-comme-vue="${v}" aria-pressed="${vue === v || (!vue && v === 'moi') ? 'true' : 'false'}"${vc8EnVol ? ' disabled' : ''}>${esc(lib)}</button>`;
+    const etatTxt = vc8Dit || (vc ? TU(vc.applique ? 'vc8_applique' : 'vc8_pas_applique') : '');
+    return `<section class="grp5 vc8" data-voir-comme="${esc(vue || 'moi')}"${vc ? ` data-voir-comme-applique="${vc.applique ? 'oui' : 'non'}"` : ''}><h3>${esc(TU('vc8_titre'))}</h3><p class="note5">${esc(TU('vc8_note'))}</p>`
+      + `<div class="seg6 vc8-seg" role="group" aria-label="${esc(TU('vc8_titre'))}">${bouton('moi', TU('vc8_moi'))}${VUES_VC8.map((v) => bouton(v, nomVueVc8(v))).join('')}</div>`
+      + (etatTxt ? `<p class="note5" role="status" data-voir-comme-etat>${esc(etatTxt)}</p>` : '') + `${pq7(`<p>${esc(TU('vc8_pourquoi'))}</p>`)}</section>`;
+  }
+  function voirCommeBandeHtml8(e) {
+    const vc = e && e.voirComme;
+    if (!vc || !VUES_VC8.includes(vc.vue)) return '';
+    return `<div class="ta6 vc8-bande" role="status" data-voir-comme-bande="${esc(vc.vue)}" data-voir-comme-applique="${vc.applique ? 'oui' : 'non'}"><b>${esc(TU('vc8_bande', { nom: nomVueVc8(vc.vue) }))}</b>`
+      + `${vc.applique ? '' : `<span class="gris">${esc(TU('vc8_pas_applique'))}</span>`}<button class="lien" data-voir-comme-revenir>${esc(TU('vc8_revenir'))}</button></div>`;
+  }
+  function brancherVoirComme8(e) {
+    carte.querySelectorAll('[data-voir-comme-vue]:not([data-lie8]),[data-voir-comme-revenir]:not([data-lie8])').forEach((b) => {
+      b.setAttribute('data-lie8', '');
+      b.addEventListener('click', () => {
+        if (vc8EnVol) return;
+        const v = b.getAttribute('data-voir-comme-vue');
+        const arreter = b.hasAttribute('data-voir-comme-revenir') || v === 'moi';
+        vc8EnVol = true; vc8Dit = '';
+        const fin = (r) => {
+          vc8EnVol = false;
+          if (r && r.ok) { e.voirComme = r.vue ? { vue: r.vue, jusqua: r.jusqua, applique: r.applique === true } : null; vc8Dit = ''; }
+          else vc8Dit = TU(r && r.code === 'reserve' ? 'vc8_reserve' : 'vc8_pas_su');
+          if (r && r.code === 'reserve') e.voirComme = null;
+          rafraichir();
+        };
+        try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'voirComme', quoi: arreter ? 'arreter' : 'poser', vue: arreter ? undefined : v }, (r) => { void chrome.runtime.lastError; fin(r); }); } catch (_) { fin(null); }
+        rendre();
+      });
+    });
+  }
   // ══ 21 déc. soir (Julien : « les propositions pour passer à l'offre au-dessus, c'est moche ») — L'OFFRE AU-DESSUS, À LA
   //    VTOOLS de l'écran des offres de l'app (portée `[data-offres-vtools]`, la seule où le dégradé cyan→vert vit ; audit
   //    `audit-ext-offres-vtools`). UNE par écran (`upsell6Vu`), jamais deux : la carte (quota épuisé, site hors offre) ou la
@@ -10632,11 +10678,11 @@ function vrmVerifVisible(sel) {
     const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? '<button class="lien" data-changer-vrm>Changer de compte VRM</button>' : '', v && v.connecte ? '<button class="lien" data-rapport>Envoyer un rapport</button>' : ''].join('') + '</div>');
     const parametres5 = grand5 ? parametresHtml6(e, [
       ['compte', [parSec6('pausetout', pauseToutParamHtml()), parSec6('vacances', vacancesVrmHtml(e) + vacancesHtml(e), TU('va_titre')), parSec6('cadence', cadenceHtml()), parSec6('exclus', e && e.plateforme === 'vinted' ? membresExclusHtml6() : '', TU('ex_titre')), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
-      ['extension', [parSec6('aide', aideHtml6()), parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details')), parSec6('premierspas', `<section class="grp5"><h3>${esc(TU('pp_titre'))}</h3><div class="outils"><button type="button" class="vu-btn" data-pp-rejouer>${esc(TU('pp_revoir'))}</button></div></section>`)]],
+      ['extension', [parSec6('voircomme', voirCommeHtml8(e), TU('vc8_titre')), parSec6('aide', aideHtml6()), parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details')), parSec6('premierspas', `<section class="grp5"><h3>${esc(TU('pp_titre'))}</h3><div class="outils"><button type="button" class="vu-btn" data-pp-rejouer>${esc(TU('pp_revoir'))}</button></div></section>`)]],
     ], connecte && e.toutArrete ? '<div class="outils"><button class="lien" data-tout-reprendre>Reprendre les gestes automatiques</button></div>' : '') : '';
     if (grand5) carte.setAttribute('data-grand', ''); else carte.removeAttribute('data-grand');
     const principal = connecte && e.plateforme === 'vinted' ? favorisFileHtml(e) : '';
-    const arret6 = connecte ? arretToutHtml(e) : '';   // 5.794 (`arretvisible`) : l'arrêt en tête, sur chaque page, dit d'où il vient
+    const arret6 = (connecte ? voirCommeBandeHtml8(e) : '') + (connecte ? arretToutHtml(e) : '');   // 5.800 (`voircommeext`) : la bande de la vue en tête ; 5.794 (`arretvisible`) : l'arrêt en tête, sur chaque page, dit d'où il vient
     if (grand5) {
       // 5.410 : le panneau « comme Vintex ». Ce qui se passe maintenant (envoi en cours, version, réparation, lecture de
       // l'historique, alertes du site) reste AU-DESSUS de la page ; les listes sont la page.
@@ -10669,7 +10715,7 @@ function vrmVerifVisible(sel) {
     if (hautCarte) carte.scrollTop = hautCarte;
     reposerDefil();
     if (grand5) garderPanneau();
-    brancherReparer(); brancherBandeauTiers(carte);
+    brancherReparer(); brancherBandeauTiers(carte); brancherVoirComme8(e);
     brancherRapport();
     brancherObservation(carte);
     const det = carte.querySelector('[data-detail]');
