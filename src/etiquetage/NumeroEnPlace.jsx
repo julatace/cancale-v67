@@ -86,7 +86,7 @@ export function ChampNumero({ a, action, onFin, largeur = 0, variante = 'rangee'
   const largeurCh = Math.max(3, String(val).length + 1);
   return (
     <span className="n-nep" data-nep-variante={variante} data-nep-saisie="" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
-      <input ref={ref} className="n-nep-champ" data-nep-champ="" data-ask-champ="numero-manuel" value={val} maxLength={12} enterKeyHint="done"
+      <input ref={ref} className="n-nep-champ" data-nep-champ="" data-ask-champ="numero-manuel" value={val} maxLength={12} enterKeyHint="done" placeholder={tr('natif.plaque.prefixe')}
         inputMode={texte ? 'text' : 'numeric'} pattern={texte ? undefined : '[0-9]*'} autoCapitalize={texte ? 'characters' : 'off'} autoComplete="off" autoCorrect="off" spellCheck={false}
         aria-label={tr('edp.en.champ', { titre: (a && a.titre) || '' })} aria-invalid={refus ? 'true' : undefined} aria-describedby={refus ? idRefus : undefined} aria-busy={enCours ? 'true' : undefined}
         style={{ width: `calc(${largeurCh}ch + 18px)`, minWidth: largeur ? Math.round(largeur) + 'px' : undefined }}

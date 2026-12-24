@@ -50,7 +50,12 @@ t'appuies, il faut pas que ça zoome sur le truc, il faut que ça reste bien fix
   y26001 ; étiquette imprimée ; SKU aller-retour), mutations M8–M11.
 - Banc `scripts/bancs/etiquetage-depart.cjs` : N1 champ au même endroit sans feuille · N2 police ≥ 16 px, `visualViewport.scale` 1,
   page immobile · N3 doublon ⇒ refus sous le champ, rien écrit · N4 Échap · N5 écrit une fois · R « Tout sur le N° » A7 · C cartes.
-  Rouge sur l'avant (dist de l'emplacement à feuille) : C, N1, N2, N3.
+  P Paramètres → Étiquetage (cartes, lettre ≥ 16 px au doigt). `SEUL=N|R|P`, `CLAIR=1`.
+  Rouge sur l'avant (dist de 8b75f02, l'emplacement à feuille) : C, N1, N2, N3 ; audit sur l'arbre d'avant : 14 rouges (E5, N1–N5,
+  S0, S9–S11, M8–M11).
+- ⚠️ D4 (« Oui » ⇒ A1…A12 dans le banc) est rouge AUSSI sur le dist de 8b75f02 reconstruit le 24 déc. au soir (vert à 19 h 40) :
+  la numérotation ne passe pas dans ce banc ce soir-là, avant comme après ce lot — à regarder à part (aucune ligne de ce lot n'est
+  sur ce chemin ; la retenue du départ et `neufModele` sont inchangées).
 
 ## Geste de Julien
 Aucun.

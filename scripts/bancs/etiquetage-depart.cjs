@@ -12,7 +12,9 @@
 //   N3  un doublon tapé ⇒ refus EN LIGNE sous le champ, le champ reste ouvert, RIEN n'est écrit ;
 //   N4  Échap ⇒ rien n'est écrit, la plaque revient ;
 //   N5  un N° valide + Entrée ⇒ écrit UNE fois (fiche de CETTE annonce, N° au pool) ;
-//   R   « Tout sur le N° » trouve un N° à préfixe (A7, après « Oui » lettre A) ;
+//   R   « Tout sur le N° » trouve un N° à préfixe (A7, Y26-001 posés) ;
+//   P   Paramètres → Étiquetage : la même grille, le champ de la lettre ≥ 16 px ;
+//   `SEUL=N|R|P` : un seul bloc ; `CLAIR=1` : l'apparence claire.
 //   C   la question de départ : grandes cartes, trois N° chacune, le modèle conseillé pré-choisi, UN bouton plein « Numéroter mes 12 articles » ;
 //   Q   aucune erreur de page, aucun défilement de côté.
 // `BANC_DIST=<dist>` l'arbre jugé ; `SHOT=prefixe` les captures (à REGARDER, jamais commitées) ; `LARGEURS=390,1512`.
@@ -71,6 +73,20 @@ const shot = async (pg, nom) => { if (process.env.SHOT) await pg.screenshot({ pa
 const fiches = (pg) => pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); } catch (_) { return {}; } });
 const toucher = async (pg, tel, sel) => { const el = pg.locator(sel).locator('visible=true').first(); await el.waitFor({ state: 'visible', timeout: 15000 }); await el.evaluate((e) => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(300); if (tel) await el.tap(); else await el.click(); await pg.waitForTimeout(400); };   // au centre : jamais sous la barre du bas
 
+// P : Paramètres → Stock → Étiquetage — la même grille de cartes ; « Par lettre » ⇒ le champ de la lettre fait 16 px au moins.
+async function blocP(b, port, nom, tel) {
+  const r = await rendre(b, port, { tel, url: '?tab=settings&reglage=etiquetage' });
+  await r.pg.waitForSelector('[data-etiquetage-reglage] [data-choix-modele]', { timeout: 60000 }).catch(() => {});
+  const grille = r.pg.locator('[data-etiquetage-reglage] [data-choix-modele]').first();
+  if (await grille.count()) { await grille.evaluate((e) => e.scrollIntoView({ block: 'start' })); await r.pg.waitForTimeout(500); }
+  const n = await r.pg.$$eval('[data-etiquetage-reglage] button[data-modele]', (l) => l.length).catch(() => 0);
+  await toucher(r.pg, tel, '[data-etiquetage-reglage] button[data-modele="lettre"]').catch(() => {});
+  await r.pg.waitForTimeout(800);
+  const fs = await r.pg.evaluate(() => { const i = document.querySelector('[data-modele-lettre-champ]'); return i ? parseFloat(getComputedStyle(i).fontSize) : 0; }).catch(() => 0);
+  await shot(r.pg, nom + '-parametres');
+  dit(n === 9 && (!tel || fs >= 16), `${nom} : P — Paramètres → Étiquetage : neuf cartes, champ de la lettre ${fs} px (≥ 16 au doigt : Safari iOS ne zoome pas)`, JSON.stringify({ n, fs, errs: r.errs.slice(0, 2) }));
+  await r.ctx.close();
+}
 // R : la recherche « Tout sur le N° » (écran des ventes, comme le banc recherche-en-place).
 async function blocR(b, port, nom, tel) {
   // R : « Tout sur le N° » trouve un N° à préfixe (A7, Y26-001), par identité (jamais A70).
@@ -97,6 +113,7 @@ async function blocR(b, port, nom, tel) {
     for (const w of LARGEURS) {
       const tel = w < 800, nom = String(w);
       if (process.env.SEUL === 'R') { await blocR(b, port, nom, tel); continue; }
+      if (process.env.SEUL === 'P') { await blocP(b, port, nom, tel); continue; }
       let r;
       if (process.env.SEUL !== 'N') {
       // D1–D3 : la question, rien de donné avant, « Plus tard ».
@@ -208,7 +225,7 @@ async function blocR(b, port, nom, tel) {
       const g = await r.pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
       dit(g.sw <= g.iw + 1 && !r.errs.length, `${nom} : Q — Annonces : pas de défilement de côté, aucune erreur`, JSON.stringify({ ...g, errs: r.errs.slice(0, 2) }));
       await r.ctx.close();
-      if (process.env.SEUL !== 'N') await blocR(b, port, nom, tel);
+      if (process.env.SEUL !== 'N') { await blocR(b, port, nom, tel); await blocP(b, port, nom, tel); }
     }
   } finally { await b.close(); s.close(); }
   console.log(`\n${ko ? '❌' : '✅'} etiquetage-depart : ${ko} rouge(s)`);
