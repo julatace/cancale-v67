@@ -131,19 +131,28 @@ function juger({ W, sombre, onglet }) {
   };
 
   // V2 · au-dessus du bas de la barre : seulement la barre
+  // (23 déc., navigation « comme Boursorama ») Dans l'ESPACE d'un site, le bloc du haut est la tête de l'espace (« ‹ · Vinted · ⋯ »,
+  // collée à 0, opaque, elle porte la zone du haut) PUIS la barre du titre, collée juste dessous.
+  const bandeauV2 = tel ? [...document.querySelectorAll('[data-esp-bandeau]')].find((b) => { const r = b.getBoundingClientRect(), c = getComputedStyle(b); return r.height > 0 && c.visibility !== 'hidden' && !b.closest('[aria-hidden="true"]'); }) || null : null;
   if (tel && rb) {
     for (const y of [1, 12, 30, 46, Math.max(2, (rb.top + rb.bottom) / 2), Math.max(2, rb.bottom - 2)]) {
       if (y > rb.bottom - 1) continue;
       for (const x of [4, 60, 140, 200, 260, 330, W - 4]) {
         const e = document.elementFromPoint(x, y); if (!e) { out.dessus.push({ x, y, quoi: 'rien (trou)' }); continue; }
         if (e.closest('.n-barre-titre')) continue;
+        if (bandeauV2 && bandeauV2.contains(e)) continue;   // (23 déc.) dans un espace, la tête de l'espace fait partie du bloc du haut
         if (e.closest('.n-ile-zone,.vrm-toasts,.vrm-neuf-hote')) continue;
         out.dessus.push({ x, y: Math.round(y), quoi: nom(e) });
       }
     }
     const cs = getComputedStyle(barre); const fond = rgba(cs.backgroundColor);
     if (!fond || fond.a < 0.999) out.dessus.push({ x: 0, y: 0, quoi: `barre pas opaque (${cs.backgroundColor})` });
-    if (rb.top > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: 'barre pas collée en haut' });
+    if (bandeauV2) {
+      const rbd = bandeauV2.getBoundingClientRect(); const fb = rgba(getComputedStyle(bandeauV2).backgroundColor);
+      if (rbd.top > 0.5) out.dessus.push({ x: 0, y: Math.round(rbd.top), quoi: 'tête de l’espace pas collée en haut' });
+      if (!fb || fb.a < 0.999) out.dessus.push({ x: 0, y: 0, quoi: `tête de l’espace pas opaque (${getComputedStyle(bandeauV2).backgroundColor})` });
+      if (Math.abs(rb.top - rbd.bottom) > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: `barre pas collée sous la tête de l’espace (${Math.round(rb.top)} ≠ ${Math.round(rbd.bottom)})` });
+    } else if (rb.top > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: 'barre pas collée en haut' });
   }
   // V3 · débordement, textes rognés
   if (document.scrollingElement.scrollWidth > innerWidth + 1) out.deborde.push({ quoi: 'la page défile de côté', de: document.scrollingElement.scrollWidth - innerWidth });
