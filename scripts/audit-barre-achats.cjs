@@ -58,8 +58,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   let N = null; try { N = await import(pathToFileURL(path.join(R, 'src', 'navigation', 'espaces.js')).href); } catch (_) {}
   const d0 = N ? N.barreN1Defaut([]) : null, d2 = N ? N.barreN1Defaut(['vinted', 'ebay']) : null;
   dit(JSON.stringify(ids) === JSON.stringify(barre), 'B1 les écrans de la barre qui remplacent l\'historique : Aujourd\'hui · Annonces · Ventes · Achats · Argent', JSON.stringify(ids));
-  // (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre ») Stock n'y est plus.
-  dit(!!d0 && JSON.stringify(d0) === JSON.stringify(['journee', 'compta']) && JSON.stringify(d2) === JSON.stringify(['journee', 'vinted', 'ebay', 'compta']), 'B1 la barre dessinée par défaut (src/navigation/espaces.js) : Ma journée · sites prouvés · Argent', JSON.stringify({ d0, d2 }));
+  dit(!!d0 && JSON.stringify(d0) === JSON.stringify(['journee', 'garage', 'compta']) && JSON.stringify(d2) === JSON.stringify(['journee', 'vinted', 'ebay', 'garage', 'compta']), 'B1 la barre dessinée par défaut (src/navigation/espaces.js) : Ma journée · sites prouvés · Stock · Argent', JSON.stringify({ d0, d2 }));
   dit(/<Natif\.BarreOnglets onglets=\{ongletsNiveaux\}/.test(app) && /const idsNiv=String\(idsBarre\|\|''\)/.test(app) && !/ORDRE_NATIF/.test(app), 'B1 la barre du bas dessine `idsBarre` (le catalogue de src/navigation/espaces.js), aucune autre liste', '');
   // (17 nov., Julien, trois fois : « Le + dégueulasse ») PLUS DE DISQUE dans la barre, réglage allumé ou éteint : cinq onglets.
   dit(!/<DisqueEventail\b/.test(app), 'B1 aucun disque « + » dans la barre (cinq onglets, rien entre eux)');

@@ -5,9 +5,9 @@ require('./_porte-banc.cjs');
 //  Règle : src/navigation/espaces.js ; dessin : src/navigation/EspaceUI.jsx ; coque : App.jsx (BottomBar, LateraleNative, AppCoeur).
 //
 //  Base INVENTÉE (`design-passe.cjs`), garde réseau. Profils : vinted1 · vinted5 · vinted-ebay · ebay (eBay seul) · nouveau.
-//    N1  (390) la barre du NIVEAU 1 : Ma journée · les sites PROUVÉS · Argent (« aucun site » : Ma journée · Argent) — 24 déc., Julien :
-//        « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre » ; N0 : aucun onglet mélangé (Annonces, Ventes, Achats,
-//        Messages, Stock…) dans la barre racine ni dans la tête de la colonne ;
+//    N1  (390) la barre du NIVEAU 1 : Ma journée · les sites · Stock · Argent (« aucun site » : Ma journée · Stock · Argent) — 24 déc.,
+//        Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre » (Stock gardé, avec son filtre par site) ;
+//        N0 : aucun onglet mélangé (Annonces, Ventes, Achats, Messages…) dans la barre racine ni dans la tête de la colonne ;
 //    E1  (390) toucher Vinted : la barre DEVIENT Annonces · Ventes · Achats · Messages · Favoris et offres ; la tête de l'espace
 //        (« ‹ » nommé « Retour à Ma journée », pastille + nom, filet) ; le rond Messages RETIRÉ (un onglet Messages est visible) ;
 //    E2  (390) Ventes dans l'espace : la barre reste celle de Vinted, « Ventes » allumé, l'écran = Ventes filtré sur Vinted ;
@@ -50,15 +50,15 @@ function profil(b0, { vinted, sites = [], ebayRelie = false }) {
   return b;
 }
 const PROFILS = [
-  { id: 'vinted1', nom: 'Vinted seul, 1 compte', vinted: 1, n1: ['journee', 'vinted', 'compta'] },
-  { id: 'vinted5', nom: 'Vinted seul, 5 comptes', vinted: 5, n1: ['journee', 'vinted', 'compta'] },
-  { id: 'vinted-ebay', nom: 'Vinted + eBay', vinted: 2, sites: ['ebay'], ebayRelie: true, n1: ['journee', 'vinted', 'ebay', 'compta'] },
-  { id: 'ebay', nom: 'eBay seul', vinted: 0, sites: ['ebay'], ebayRelie: true, n1: ['journee', 'ebay', 'compta'] },
-  { id: 'nouveau', nom: 'aucun site', vinted: 0, n1: ['journee', 'compta'] },
+  { id: 'vinted1', nom: 'Vinted seul, 1 compte', vinted: 1, n1: ['journee', 'vinted', 'garage', 'compta'] },
+  { id: 'vinted5', nom: 'Vinted seul, 5 comptes', vinted: 5, n1: ['journee', 'vinted', 'garage', 'compta'] },
+  { id: 'vinted-ebay', nom: 'Vinted + eBay', vinted: 2, sites: ['ebay'], ebayRelie: true, n1: ['journee', 'vinted', 'ebay', 'garage', 'compta'] },
+  { id: 'ebay', nom: 'eBay seul', vinted: 0, sites: ['ebay'], ebayRelie: true, n1: ['journee', 'ebay', 'garage', 'compta'] },
+  { id: 'nouveau', nom: 'aucun site', vinted: 0, n1: ['journee', 'garage', 'compta'] },
 ].filter((p) => !process.env.PROFILS || process.env.PROFILS.split(',').includes(p.id));
 const VINTED = ['annonces', 'ventes', 'achats', 'messages', 'favoris'];
 // Les écrans mélangés (tous sites) : jamais une place de la barre racine (24 déc.). Les clés sont celles de la barre (`data-n-onglet`).
-const MELANGES = ['annonces', 'paires', 'ventes', 'achats', 'messages', 'garage', 'colis', 'cat_bord', 'favoris', 'stock'];
+const MELANGES = ['annonces', 'paires', 'ventes', 'achats', 'messages', 'colis', 'cat_bord', 'favoris'];   // Stock : l'exception voulue (son filtre par site)
 
 const barre = (pg) => pg.evaluate(() => { const bar = document.querySelector('[data-n-onglets]'); if (!bar || bar.hidden) return null;
   return { ids: [...bar.querySelectorAll('.n-onglet')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-n-onglet')),

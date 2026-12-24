@@ -12,7 +12,7 @@
 //   useCompteNouveaux(ecran)      le nombre de nouveautés connues d'une entrée de navigation (null = pas su).
 import React from 'react';
 import { tr } from '../i18n/index.js';
-import { CLE_CAPTES_VUS, VU_APRES_MS, ECRAN_DU_GENRE, amorcer, estAmorce, estNouveau, marquerVus, compteEcran, versMs, estFort, lireRegistre, listeACacher, journalVersGenres, comptesGenres, compteEspace } from './nouveaute.js';
+import { CLE_CAPTES_VUS, VU_APRES_MS, ECRAN_DU_GENRE, amorcer, estAmorce, estNouveau, marquerVus, compteEcran, versMs, estFort, lireRegistre, listeACacher, journalVersGenres, comptesGenres, compteEspace, genreEnVisite, comptesEnVisite, marquesFinVisite } from './nouveaute.js';
 import { planArrivee, cleArrivee } from './arrivee.js';
 import './nouveaute.css';
 
@@ -89,7 +89,20 @@ export function poserJournalCapte(entrees) {
   if (!j) return;
   journal = j; signaler();
 }
-export function comptesNouveaux() { if (brut == null) return {}; if (!listes) listes = lireListes(); return comptesGenres(brut, listes, journal); }
+export function comptesNouveaux() { if (brut == null) return {}; if (!listes) listes = lireListes(); return comptesEnVisite(comptesGenres(brut, listes, journal), visite); }
+// (24 déc.) LA VISITE D'UN ONGLET (la règle : ./nouveaute.js « LA VISITE D'UN ONGLET ») — posée par la coque à chaque changement
+// d'onglet ; quitter l'onglet note vu tout ce qui y était, arrivées pendant la visite comprises.
+let visite = null;
+export const visiteEnCours = () => visite;
+export function poserVisiteOnglet(cle, genres, maintenant = Date.now()) {
+  const g = Array.isArray(genres) ? genres.filter((x) => ECRAN_DU_GENRE[x]) : [];
+  const k = cle && g.length ? String(cle) : '';
+  if ((visite ? visite.cle : '') === k) return;
+  const avant = visite;
+  visite = k ? Object.freeze({ cle: k, genres: Object.freeze(g), debut: maintenant }) : null;
+  if (avant && brut != null) { if (!listes) listes = lireListes(); const r = marquesFinVisite(brut, listes, avant, maintenant); if (r) { ecrire(r); return; } }
+  signaler();
+}
 export function useCompteNouveaux(ecran) { useTick(); return compteEcran(comptesNouveaux(), ecran); }
 
 const normaliser = (items) => (Array.isArray(items) ? items.map((x) => (x ? { id: x.id == null ? '' : String(x.id), t: versMs(x.t) } : null)).filter((x) => x && x.id) : null);
@@ -113,6 +126,7 @@ export function retenirVu(genre, ids, oui = true) { for (const id of ids || []) 
 export function marquerOuvert(genre, id, t) {
   const tm = versMs(t);
   if (brut == null || tm == null || id == null) return;
+  if (genreEnVisite(visite, genre)) return;   // (24 déc.) l'onglet en visite garde sa surbrillance jusqu'à la sortie
   ecrire(marquerVus(brut, genre, [{ id: String(id), t: tm }]));
 }
 
@@ -177,6 +191,7 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
     h.addEventListener('click', toucher);
     return () => { h.removeEventListener('click', toucher); h.removeAttribute('data-vrm-nouveau'); };   // remis aussitôt par l'effet suivant (même image)
   }, [phase, fort, hote, genre, sid, tm]);
+  // (24 déc.) Sur l'onglet en visite, rien n'est noté vu ici : la sortie de l'onglet note tout (`poserVisiteOnglet`).
   // Vue ≥ 1 s à l'écran (page visible) ⇒ notée ; puis le fondu. (21 déc.) Pas pendant l'arrivée d'un bordereau (« moment 8 »,
   // src/colis/ArriveeBordereau.jsx, `retenirVu`) : c'est la scène qui la note vue après sa pose.
   React.useEffect(() => {
@@ -184,7 +199,7 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
     let minuteur = null;
     const arreter = observer(el, (visible) => {
       if (minuteur) { clearTimeout(minuteur); minuteur = null; }
-      if (visible && !(typeof document !== 'undefined' && document.hidden) ) minuteur = setTimeout(() => { minuteur = null; if (brut != null && !retenus.has(genre + ':' + sid)) ecrire(marquerVus(brut, genre, [{ id: sid, t: tm }])); }, VU_APRES_MS);
+      if (visible && !(typeof document !== 'undefined' && document.hidden) ) minuteur = setTimeout(() => { minuteur = null; if (brut != null && !retenus.has(genre + ':' + sid) && !genreEnVisite(visite, genre)) ecrire(marquerVus(brut, genre, [{ id: sid, t: tm }])); }, VU_APRES_MS);
     });
     return () => { if (minuteur) clearTimeout(minuteur); arreter(); };
   }, [phase, genre, sid, tm]);
@@ -212,7 +227,9 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
 export function DiodeNouveaux({ ecran, dejaN = null, place = '' }) {
   const n = useCompteNouveaux(ecran);
   if (!(n > 0)) return null;
-  const nombre = n === dejaN ? null : (n > 99 ? '99+' : String(n));
+  // (24 déc., Julien : « comme sur iPhone, des pastilles rouges avec un 1 ») Sur un onglet (barre du bas, tête de la colonne) : « 9+ » au-delà.
+  const plafond = place === 'barre' || place === 'lat' ? 9 : 99;
+  const nombre = n === dejaN ? null : (n > plafond ? plafond + '+' : String(n));
   return <><span className={'vrm-nav-nouveaux' + (place ? ' vrm-nav-nouveaux-' + place : '')} data-nav-nouveaux={ecran} data-n={String(n)} aria-hidden="true">
     <span className="vrm-nouveau-diode"/>{nombre}</span><span className="vrm-sr-seul"> · {tr('vu.nouveauxN', { n })}</span></>;
 }
@@ -224,7 +241,7 @@ export function DiodeEspace({ site, onglet = null, place = '' }) {
   if (!(n > 0)) return null;
   const cle = onglet ? site + ':' + onglet : site;
   return <><span className={'vrm-nav-nouveaux' + (place ? ' vrm-nav-nouveaux-' + place : '')} data-nav-nouveaux={cle} data-n={String(n)} aria-hidden="true">
-    <span className="vrm-nouveau-diode"/>{n > 99 ? '99+' : String(n)}</span><span className="vrm-sr-seul"> · {tr('vu.nouveauxN', { n })}</span></>;
+    <span className="vrm-nouveau-diode"/>{n > (place === 'barre' || place === 'lat' ? 9 : 99) ? (place === 'barre' || place === 'lat' ? '9+' : '99+') : String(n)}</span><span className="vrm-sr-seul"> · {tr('vu.nouveauxN', { n })}</span></>;
 }
 
 // Les marques déjà vues, pour un audit qui lit l'état sans rien écrire.

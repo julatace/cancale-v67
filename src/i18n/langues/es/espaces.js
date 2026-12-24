@@ -1,5 +1,11 @@
 // (23 déc. 2026, navigation « comme Boursorama ») Les espaces de site : la tête, les onglets, le « Plus », les réglages par site, « Modifier la barre ».
 export default {
+  // (24 déc., barre-sites) un site hors de SON offre : la feuille de montée (src/navigation/MonteeSite.jsx).
+  "esp.offre.sup": "Plan superior",
+  "esp.offre.groupe": "Con el plan superior",
+  "esp.offre.titre": "Añade {site} a tu plan",
+  "esp.offre.changer": "Cambiar de sitio en su lugar",
+  "esp.offre.changerSous": "Una vez cada 30 días.",
   "esp.retour": "Volver a Mi día",
   "esp.allerA": "Ir a {site}",
   "esp.plus": "Más — {site}",

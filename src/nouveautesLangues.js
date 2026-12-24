@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'pastilles-nouveautes': {
+    en: ['Red badges: what is new', 'Tap the tab: everything new lights up.'],
+    es: ['Globos rojos: lo nuevo', 'Toca la pestaña: todo lo nuevo se ilumina.'],
+    it: ['Badge rossi: le novità', 'Tocca la scheda: tutto il nuovo si illumina.'],
+    de: ['Rote Kennzeichen: was neu ist', 'Tippe auf den Tab: alles Neue leuchtet.'],
+  },
   'barre-par-site': {
     en: ['One tab per site at the bottom', 'Tap Vinted: its own tabs. ‹ to go back.'],
     es: ['Una pestaña por sitio abajo', 'Toca Vinted: sus propias pestañas. ‹ para volver.'],

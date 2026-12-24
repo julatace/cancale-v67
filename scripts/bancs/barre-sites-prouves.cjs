@@ -10,7 +10,7 @@ require('./_porte-banc.cjs');
 //  les sites PROUVÉS, Argent jamais perdu, aucune liste recopiée, aucun site non prouvé offert — sur la règle nouvelle.
 //  Base INVENTÉE (`design-passe.cjs`), garde réseau, le dessin ACTUEL. Pour CHAQUE profil, 390 sombre (tactile) ET 1512 sombre, avec la
 //  barre posée D'AVANT de Julien (« Aujourd'hui · Annonces · Ventes · Vinted », `vrm_onglets_barre` : plus lue) :
-//    S1  la barre du bas (390) : Ma journée · les sites PROUVÉS · Argent (24 déc. ; 5 places au plus, Argent
+//    S1  la barre du bas (390) : Ma journée · les sites PROUVÉS · Stock · Argent (24 déc. ; 5 places au plus, Stock et Argent
 //        reste) ; un site non prouvé n'y est jamais ; la barre posée d'avant ne la change pas ;
 //    S2  la colonne (1512) : la même tête (24 déc. : sans Messages) ; le groupe « Sites » SEULEMENT pour un site prouvé hors de la tête ;
 //    S3  le Menu (« Plus ») : le groupe « Sites » = les sites prouvés hors de la barre ; « Modifier la barre » n'offre aucun site
@@ -36,7 +36,7 @@ const JULIEN = ['journee', 'paires', 'ventes', 'vinted'];
 const SITES_IDS = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
 // La barre attendue : Ma journée, les sites prouvés (dans l'ordre Vinted, eBay, Leboncoin, Vestiaire), Stock, Argent ; 5 places au plus.
 // (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre ») Ma journée · sites · Argent.
-const attendueN1 = (sites) => [...['journee', ...SITES_IDS.filter((s) => sites.includes(s))].slice(0, 4), 'compta'];
+const attendueN1 = (sites) => ['journee', ...SITES_IDS.filter((s) => sites.includes(s)).slice(0, 2), 'garage', 'compta'];
 const prouves = (p) => [...(p.vinted ? ['vinted'] : []), ...(p.sites || [])];
 const copie = (b) => JSON.parse(JSON.stringify(b));
 const SITE_LIGNES = { leboncoin: ['lbc_accounts', 'lbc_listings'], vestiaire: ['vc_session', 'vc_listings'], ebay: ['ebay_orders'] };

@@ -1281,7 +1281,10 @@ import { sitesEspaces, cibleOnglet, poserContexteOnglets, contexteOnglets, annon
 // ⚠️⚠️ (23 déc., navigation « comme Boursorama » — Julien : « Vas-y, c'est incroyable ») LES ESPACES DE SITE : la règle (src/navigation/espaces.js),
 // le dessin (src/navigation/EspaceUI.jsx), les lecteurs (src/navigation/hooks.js), les réglages par site (src/navigation/reglagesSites.js).
 import { ongletDeLEcran, ID_ADMIN, poserProprietaireBarre, proprietaireDeLaBarre } from './navigation/espaces.js';
-import { aFaireSite } from './ecrans/espaceNombres.js';   // (24 déc., barre-sites) le nombre de l'onglet d'un site
+import { sitesBarreOffre, sitesAutres } from './navigation/espaces.js';   // (24 déc., barre-sites) la barre = les sites de SON offre ; les autres floutés au Menu
+import { sitesDeLOffreIci } from './abonnement/plateformeOffre.js';
+import { plateformesOuvertesIci } from './plateformesOuvertesApp.js';
+import { HoteMonteeSite, ouvrirMonteeSite } from './navigation/MonteeSite.jsx';
 import { catalogueBarre, sectionsSousOnglet, titreOngletEspace, espaceCourant, poserEspacePage, annoncerEspacePage, lireEspacePage, ongletMessagesVisible, barreDe as barreEspaceDe, ongletsEspace, ongletEspace, PLUS_ESPACE, SITES_ESPACE, sitesNiveau1, zoneDe, entreeEspace, dernierOnglet, noterDernierOnglet, ongletEntree, CLE_BARRES, idsNiveau1, horsBarreNiveau1, barreColonne } from "./navigation/espaces.js";
 import { BandeauEspace, FeuillePlusEspace, PointSite, useGlisserBord, FeuilleModifierBarre, useArcPublication } from "./navigation/EspaceUI.jsx";
 import { useSitesN1, useSitesAuMoins, useBarres } from "./navigation/hooks.js";
@@ -1350,8 +1353,8 @@ const ParcoursArrivee = aLaDemandeFeuille(() => import('./ParcoursArrivee.jsx').
 const CarteParcours = aLaDemandeDiscret(() => import('./ParcoursArrivee.jsx').then((m) => ({ default: m.CarteParcours })));
 // (14 nov.) L'accueil des nouveaux : bilan, premier colis, « Nouveau », langue, notifications (src/accueilNouveaux/).
 import { CLE_ECRANS_VUS, poserStockageEcransVus, ecranNouveau, badgeAvecNouveau, abonnerEcransVus } from "./ecransVus.js";
-import { CLE_CAPTES_VUS } from "./vu/nouveaute.js";
-import { brancherNouveautes, DiodeNouveaux, DiodeEspace, MarqueNouveau } from "./vu/Nouveaute.jsx";   // (21 déc.) « Nouveau » : tout ce qui est capté, en surbrillance tant qu'il n'est pas vu
+import { CLE_CAPTES_VUS, genresOnglet } from "./vu/nouveaute.js";
+import { brancherNouveautes, DiodeNouveaux, DiodeEspace, MarqueNouveau, poserVisiteOnglet } from "./vu/Nouveaute.jsx";   // (21 déc.) « Nouveau » : tout ce qui est capté, en surbrillance tant qu'il n'est pas vu
 import { CLE_BILAN_MINUTE } from "./clesDemarrage.js";
 import { CLE_PREMIER_COLIS, EVT_BORDEREAU_IMPRIME, bordereauxDejaImprimes } from "./premierColis.js";
 import { CLE_PREMIERE_VENTE_EBAY, premiereVenteEbay, marqueurPremiereVente } from "./ebay/premiereVente.js";   // (9 déc.) la première vente eBay, fêtée UNE fois
@@ -19529,10 +19532,10 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const idsNiv = String(idsBarre || '').split(',').filter(Boolean);
   if (!espSite && idsNiv.length) {
     const entreeTete = (id) => { const t = entreeNiveau1(id); if (!t) return null;
-      if (t.site) { const nS = badges && typeof badges['site:' + t.site] === 'number' && badges['site:' + t.site] > 0 ? badges['site:' + t.site] : 0;   /* (24 déc.) à faire sur CE site, la source de la barre du bas */
-        return { cle: 'n1-' + id, libelle: t.label, icone: <span className="vrm-n1-site-ic"><Icon name={t.icon} size={20}/><PointSite site={t.site} taille={6}/></span>, nouveaux: nS ? null : <DiodeEspace site={t.site}/>, pastille: nS || undefined, libellePastille: nS ? tr('menu.aFaire', { n: nS }) : undefined, onChoisir: () => { revenirSurOnglet(); allerEspace(t.site, ''); }, attrs: { 'data-nav-entree': id, 'data-n1-site': id, 'data-n-plus-entree': id } }; }
-      const v = badges ? badges[cleEntree(t)] : undefined;
-      return { cle: t.id, libelle: id === 'journee' ? tr('nav.journee.court') : t.label, icone: <NavigationIcon item={t} size={20}/>, nouveaux: <NouveauEcranOuDiode ecran={t.id} cle={t.id} dejaN={typeof v === 'number' ? v : null} point={v === true}/>, pastille: typeof v === 'number' && v > 0 ? v : undefined, libellePastille: typeof v === 'number' && v > 0 ? tr('menu.aFaire', { n: v }) : '',
+      // ⚠️ (24 déc., Julien : « comme sur iPhone, des pastilles rouges avec un 1 pour savoir le nombre de nouveautés ») UNE pastille par
+      // onglet de la tête : les NOUVEAUTÉS (le registre unique, src/vu/Nouveaute.jsx) ; le « à faire » reste dans l'écran.
+      if (t.site) return { cle: 'n1-' + id, libelle: t.label, icone: <span className="vrm-n1-site-ic"><Icon name={t.icon} size={20}/><PointSite site={t.site} taille={6}/></span>, nouveaux: <DiodeEspace site={t.site} place="lat"/>, onChoisir: () => { revenirSurOnglet(); allerEspace(t.site, ''); }, attrs: { 'data-nav-entree': id, 'data-n1-site': id, 'data-n-plus-entree': id } };
+      return { cle: t.id, libelle: id === 'journee' ? tr('nav.journee.court') : t.label, icone: <NavigationIcon item={t} size={20}/>, nouveaux: <NouveauEcranOuDiode ecran={t.id} cle={t.id} dejaN={null} point={false} place="lat"/>, pastille: undefined, libellePastille: '',   /* (24 déc.) la pastille = les nouveautés seules */
         onChoisir: () => { if (groupeBarre(tab, BAR_GROUPE) === t.id && ONGLETS_RETOUCHE.has(t.id)) { retoucherOnglet(t.id); return; } revenirSurOnglet(); ouvrirEntree(t, setTab); }, attrs: { 'data-nav-entree': t.id, 'data-n-plus-entree': t.id } }; };
     // ⚠️ (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre ») La tête = SA barre seule
     // (Ma journée · les sites · Argent) : Messages (tous sites) n'y est plus ajouté d'office, il est dans « Gestion » juste dessous.
@@ -19546,7 +19549,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const groupesEsp = espSite ? (() => {
     const tous = ongletsEspace(espSite).map((o) => o.id);
     const ordre = [...idsNiv.filter((id) => tous.includes(id)), ...tous.filter((id) => !idsNiv.includes(id))];
-    const ent = (o) => ({ cle: 'esp-' + o.id, libelle: tr(o.cle), icone: <Icon name={o.icone} size={20}/>, nouveaux: <DiodeEspace site={espSite} onglet={o.id}/>, onChoisir: () => { revenirSurOnglet(); allerEspace(espSite, o.id); }, attrs: { 'data-nav-entree': o.id, 'data-espace-onglet': o.id, 'data-espace-site': espSite } });
+    const ent = (o) => ({ cle: 'esp-' + o.id, libelle: tr(o.cle), icone: <Icon name={o.icone} size={20}/>, nouveaux: <DiodeEspace site={espSite} onglet={o.id} place="lat"/>, onChoisir: () => { revenirSurOnglet(); allerEspace(espSite, o.id); }, attrs: { 'data-nav-entree': o.id, 'data-espace-onglet': o.id, 'data-espace-site': espSite } });
     return [{ titre: '', entrees: ordre.map((id) => ongletEspace(espSite, id)).filter(Boolean).map(ent) },
       { titre: tr('onglets.plus'), entrees: (PLUS_ESPACE[espSite] || []).map(ent) }];
   })() : null;
@@ -19931,16 +19934,26 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   // (Argent y reste, audit de design §1.4). Téléphone : en tête du Menu (« Plus ») ; ordinateur : sous la tête de la colonne.
   // L'icône : la tuile de logo partagée (src/natif/LogoSite.jsx), 18 px.
   // (23 déc., navigation « comme Boursorama ») Un site déjà dans SA barre du niveau 1 n'est pas répété ici (rien en double).
-  const groupeSites = (() => { const t = sitesEspaces().filter((id) => !lireEspacePage().ids.includes(id)).map((id) => { const x = tuileOnglet(id); return x ? { ...x, icone: <Natif.LogoSite site={id} taille={18}/>, attrs: { ...x.attrs, 'data-groupe-sites': id } } : null; }).filter(Boolean); return t.length ? [{ titre: tr('onglets.sites.groupe'), cle: 'sites', tuiles: t }] : []; })();
+  const groupeSites = (() => { const horsOffre = new Set(sitesAutres({ offre: sitesDeLOffreIci(), ouverts: plateformesOuvertesIci() }).map((x) => x.site));   /* (24 déc.) un site hors offre est flouté plus bas */
+    const t = sitesEspaces().filter((id) => !lireEspacePage().ids.includes(id) && !horsOffre.has(id)).map((id) => { const x = tuileOnglet(id); return x ? { ...x, icone: <Natif.LogoSite site={id} taille={18}/>, attrs: { ...x.attrs, 'data-groupe-sites': id } } : null; }).filter(Boolean); return t.length ? [{ titre: tr('onglets.sites.groupe'), cle: 'sites', tuiles: t }] : []; })();
   // ⚠️ (23 déc., Julien, mot pour mot : « il vaut mieux les garder fermés… On laisse le bouton, mais on met Arrive bientôt. »)
   // LE GROUPE « ARRIVE BIENTÔT » : pour un compte à qui Leboncoin et Vestiaire Collective sont FERMÉS (fermeture du 22 déc.,
   // src/plateformesOuvertesApp.js), leur bouton d'entrée reste VISIBLE, sous le titre « Arrive bientôt », jamais caché ; le
   // toucher ouvre l'écran PlateformeBientot (« Arrive bientôt », aucun geste du site). Le propriétaire (sites ouverts) ne le voit
   // pas. La barre fixe du bas n'en porte jamais (§3 « Onglets de site »). Audit : scripts/audit-sites-bientot.cjs.
-  const groupeBientot = (() => { const t = SITES_BIENTOT_MENU.filter((id) => estBientotIci(id)).map((id) => { const nom = nomMarqueSite(id) || id; const cible = 'espace_' + id;
-    return { cle: 'bientot-' + id, libelle: nom, icone: <Natif.LogoSite site={id} taille={18}/>, actif: tab === cible, onChoisir: () => { revenirSurOnglet(); setTab(cible); },
-      attrs: { 'aria-label': nom + ' · ' + tr('pf.bientot'), 'data-n-plus-entree': 'bientot-' + id, 'data-plateforme-bientot': id, 'data-menu-bientot': id } }; });
-    return t.length ? [{ titre: tr('pf.bientot'), cle: 'bientot', tuiles: t }] : []; })();
+  // ⚠️⚠️ (24 déc., Julien : « dans le Plus, tous les autres onglets, tu les mettras floutés, avec Vestiaire Collective et Leboncoin.
+  // Quand tu appuies sur eBay, ça te proposera de passer à l'offre supérieure. Et les autres, tu mets que ça arrive bientôt. »)
+  // LES AUTRES SITES (src/navigation/espaces.js `sitesAutres`), en tuiles au logo FLOUTÉ (aucune donnée, aucun chiffre) :
+  //   · hors de SON offre mais ouvert ⇒ groupe « Offre supérieure », toucher ⇒ la feuille de montée (src/navigation/MonteeSite.jsx) ;
+  //   · fermé à ce compte ⇒ groupe « Arrive bientôt », toucher ⇒ l'écran Bientôt (comme avant : Leboncoin, Vestiaire, eBay fermé).
+  const autresSites = sitesAutres({ offre: sitesDeLOffreIci(), ouverts: plateformesOuvertesIci() });
+  const tuileAutre = ({ site: id, etat }) => { const nom = nomMarqueSite(id) || id; const cible = 'espace_' + id; const bientot = etat === 'bientot';
+    return { cle: (bientot ? 'bientot-' : 'offre-') + id, libelle: nom, icone: <span className="vrm-site-floute" aria-hidden="true"><Natif.LogoSite site={id} taille={18}/></span>, actif: bientot && tab === cible,
+      onChoisir: bientot ? () => { revenirSurOnglet(); setTab(cible); } : () => ouvrirMonteeSite(id),
+      attrs: { 'aria-label': nom + ' · ' + tr(bientot ? 'pf.bientot' : 'esp.offre.sup'), 'data-n-plus-entree': (bientot ? 'bientot-' : 'offre-') + id, 'data-site-floute': etat,
+        ...(bientot ? { 'data-plateforme-bientot': id, 'data-menu-bientot': id } : { 'data-site-offre': id }) } }; };
+  const groupeOffre = (() => { const t = autresSites.filter((x) => x.etat === 'offre').map(tuileAutre); return t.length ? [{ titre: tr('esp.offre.groupe'), cle: 'offre-sup', tuiles: t }] : []; })();
+  const groupeBientot = [...groupeOffre, ...(() => { const t = autresSites.filter((x) => x.etat === 'bientot').map(tuileAutre); return t.length ? [{ titre: tr('pf.bientot'), cle: 'bientot', tuiles: t }] : []; })()];
   // ⚠️ (1er déc., nav-favoris — Julien : « enlève les notifications, ça sert à rien, ça doit être favoris ») L'entrée
   // « Notifications » est RETIRÉE du menu et de la barre latérale ; « Favoris » prend SA place, dans Gestion (téléphone et
   // ordinateur), et ouvre ce qu'ouvrait « Messages aux favoris » (le panneau de l'extension, page favoris) — une seule entrée,
@@ -20273,8 +20286,8 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
   const espAvant=React.useRef(espSite); const [sensEsp,setSensEsp]=React.useState('');
   React.useEffect(()=>{ if(espAvant.current===espSite) return; const s0=espSite&&!espAvant.current?'entree':!espSite&&espAvant.current?'sortie':espSite?'entree':''; espAvant.current=espSite; setSensEsp(s0); const id=setTimeout(()=>setSensEsp(''),320); return ()=>clearTimeout(id); },[espSite]);
   const ongletsNiveaux=espSite
-    ? idsNiv.map((id)=>{ const o=ongletEspace(espSite,id); if(!o) return null; const nM=id==='messages'&&Number(nMessages)>0?Number(nMessages):0; /* l'onglet Messages porte LA pastille du rond qu'il remplace (une seule source) */ return { cle:id, libelle:tr(o.court||o.cle), icone:<Icon name={o.icone} size={24}/>, pastille:nM||undefined, libellePastille:nM?`${tr('nav.messages')} · ${nM}`:'', nouveaux:nM?null:<DiodeEspace site={espSite} onglet={id} place="barre"/>, attrs:{ 'data-nav-entree':id, 'data-espace-onglet':id, 'data-espace-site':espSite, 'aria-label':o.court?tr(o.cle):undefined } }; }).filter(Boolean)
-    : idsNiv.map((id)=>{ const t=entreeNiveau1(id); if(!t) return null; const cle=t.site?id:(t.id===ID_PAIRES?'annonces':t.id); const n=t.site?nb('site:'+t.site):nb(t.id);   /* (24 déc.) un site : ce qui est à faire sur CE site (aFaireSite) */
+    ? idsNiv.map((id)=>{ const o=ongletEspace(espSite,id); if(!o) return null; const nM=0; /* (24 déc., Julien : « des pastilles rouges … le nombre de nouveautés ») UNE pastille par onglet : les nouveautés (DiodeEspace) ; les non lus restent dans Messages */ /* l'onglet Messages porte LA pastille du rond qu'il remplace (une seule source) */ return { cle:id, libelle:tr(o.court||o.cle), icone:<Icon name={o.icone} size={24}/>, pastille:nM||undefined, libellePastille:nM?`${tr('nav.messages')} · ${nM}`:'', nouveaux:nM?null:<DiodeEspace site={espSite} onglet={id} place="barre"/>, attrs:{ 'data-nav-entree':id, 'data-espace-onglet':id, 'data-espace-site':espSite, 'aria-label':o.court?tr(o.cle):undefined } }; }).filter(Boolean)
+    : idsNiv.map((id)=>{ const t=entreeNiveau1(id); if(!t) return null; const cle=t.site?id:(t.id===ID_PAIRES?'annonces':t.id); const n=0;   /* (24 déc., Julien : « des pastilles rouges avec un 1 … le nombre de nouveautés ») UNE pastille par onglet = les nouveautés (DiodeEspace / DiodeNouveaux, le registre unique) ; le « à faire » reste dans l'écran */
         return { cle, libelle:t.site?t.label:(t.court||t.label), icone:t.site?<span className="vrm-n1-site-ic"><Icon name={t.icon} size={24}/><PointSite site={t.site} taille={6}/></span>:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', nouveaux:n?null:t.site?<DiodeEspace site={t.site} place="barre"/>:<DiodeNouveaux ecran={t.id} place="barre"/>,
           attrs:{ 'data-nav-entree':cle, 'data-nav-cible':t.site?'espace:'+t.site:t.id, 'data-n1-site':t.site||undefined } }; }).filter(Boolean);
   const allumeNiv=espSite?(viseEsp||espOnglet):(vise&&SITES_ESPACE.includes(vise)?vise:(idsNiv.includes(groupeMontre)?groupeMontre:(groupeMontre===ID_PAIRES&&idsNiv.includes('annonces')?'annonces':'')));
@@ -33996,7 +34009,12 @@ function AppCoeur() {
   // filtré sur un site PROUVÉ est l'espace de ce site (sa barre, sa tête) ; tout le reste est le niveau 1. La barre en cours est posée
   // pour ses lecteurs (rond Messages) DANS le rendu (idempotent), annoncée après. Les barres : SON choix (`vrm_barres`), téléphone et
   // ordinateur séparés.
-  const sitesN1 = useSitesN1();
+  // ⚠️⚠️ (24 déc., Julien : « pour les personnes qui n'ont que Vinted, il y aura que Vinted en bas ; tu mettras eBay pour ceux qui ont
+  // eBay ») Les sites de la barre = ceux de SON offre lue (et ouverts) ; offre pas sue ou propriétaire ⇒ les sites prouvés, comme avant.
+  const sitesN1Prouves = useSitesN1();
+  const aboBarre = useAbonnementLu();
+  usePlateformesOuvertes();
+  const sitesN1 = sitesBarreOffre({ prouves: sitesN1Prouves, offre: sitesDeLOffreIci(aboBarre), ouverts: plateformesOuvertesIci() });
   // (23 déc.) « Admin » proposable dans SA barre : le propriétaire, lu du serveur (posé avant le calcul de la barre). Un autre compte ne l'a jamais.
   const proprioBarre = useEstProprietaire();
   poserProprietaireBarre(proprioBarre === true);
@@ -34022,6 +34040,11 @@ function AppCoeur() {
   const idsBarreCourante = (barreEsp || barreN1).ids;
   poserEspacePage(espace, idsBarreCourante, barreN1.ids);
   const cleEspace = espace ? espace.site + ':' + espace.onglet : '';
+  // ⚠️ (24 déc., Julien : pastilles rouges des nouveautés ; « quand j'appuie sur Annonces une fois, la pastille disparaît … si je passe
+  // sur Messages et que je reviens, la surbrillance s'enlève » ; « pour tous les onglets ») LA VISITE DE L'ONGLET MONTRÉ : posée à
+  // chaque changement d'onglet (src/vu/nouveaute.js « LA VISITE D'UN ONGLET ») ; quitter l'onglet note vu tout ce qui y était.
+  const cleVisite = espace && espace.onglet ? 'esp:' + cleEspace : 'tab:' + tab;
+  React.useEffect(() => { poserVisiteOnglet(cleVisite, genresOnglet(espace && espace.onglet ? { tab, site: espace.site, onglet: espace.onglet } : { tab })); }, [cleVisite]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useLayoutEffect(() => { annoncerEspacePage(); }, [cleEspace, idsBarreCourante.join(','), barreN1.ids.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Le dernier écran du NIVEAU 1 (là où « ‹ » ramène quand le retour du navigateur ne peut pas) et le dernier onglet de chaque espace.
   const dernierN1Ref = React.useRef('journee');
@@ -35490,16 +35513,12 @@ function AppCoeur() {
   const lireRetraitsBadge=()=>{ const pub=load('vrm_colis_retirer',null); return (pub && Number.isFinite(pub.total) && Date.now()-(Number(pub.at)||0)<12*3600000) ? pub.total : null; };
   const [colisBadge,setColisBadge]=useState(lireColisBadge);
   const [retraitsBadge,setRetraitsBadge]=useState(lireRetraitsBadge);
-  // (24 déc., barre-sites) LE NOMBRE DE L'ONGLET D'UN SITE : ce qui est à faire sur CE site, des MÊMES publications que Ventes et Achats
-  // (src/ecrans/espaceNombres.js `aFaireSite` : une part pas sue ⇒ aucune pastille). Relu avec elles, jamais recompté ici.
-  const lireBadgesSites=()=>{ const pub={ aposter: load('vrm_colis_aposter',null), retirer: load('vrm_colis_retirer',null) }; const o={}; for(const s of SITES_ESPACE){ const n=aFaireSite(s,pub); if(n!=null) o['site:'+s]=n; } return o; };
-  const [badgesSites,setBadgesSites]=useState(lireBadgesSites);
   // (11 nov., ext. 5.354) La MÊME publication, recopiée dans `widget_stats.aExpedier` pour
   // le mini-résumé de la carte du logo (src/resumeCarte.js) : l'extension ne recompte rien.
   const lireColisCarte=()=>{ const a=aExpedierPourCarte(load('vrm_colis_aposter',null)); return a.n==null?'—':`${a.n}${a.auMoins?'+':''}@${a.at}`; };
   const [colisCarte,setColisCarte]=useState(lireColisCarte);
-  useEffect(()=>{ const f=(e)=>{ if(e && e.type==='vrm:save' && !(e.detail && (e.detail.k==='vrm_colis_aposter'||e.detail.k==='vrm_colis_retirer'))) return; setColisBadge(lireColisBadge()); setRetraitsBadge(lireRetraitsBadge()); setColisCarte(lireColisCarte()); setBadgesSites(lireBadgesSites()); };
-    window.addEventListener('vrm:colis',f); window.addEventListener('vrm:save',f); const stop=onCloudReady(()=>{ setColisBadge(lireColisBadge()); setRetraitsBadge(lireRetraitsBadge()); setColisCarte(lireColisCarte()); setBadgesSites(lireBadgesSites()); });
+  useEffect(()=>{ const f=(e)=>{ if(e && e.type==='vrm:save' && !(e.detail && (e.detail.k==='vrm_colis_aposter'||e.detail.k==='vrm_colis_retirer'))) return; setColisBadge(lireColisBadge()); setRetraitsBadge(lireRetraitsBadge()); setColisCarte(lireColisCarte()); };
+    window.addEventListener('vrm:colis',f); window.addEventListener('vrm:save',f); const stop=onCloudReady(()=>{ setColisBadge(lireColisBadge()); setRetraitsBadge(lireRetraitsBadge()); setColisCarte(lireColisCarte()); });
     return ()=>{ window.removeEventListener('vrm:colis',f); window.removeEventListener('vrm:save',f); if(typeof stop==='function') stop(); }; },[]);
   // (9 nov., lot Z) La pastille de l'icône de VRM = le badge de Colis (src/pastilleIcone.js) ; effacée en partant.
   useEffect(()=>{ poserPastilleIcone(colisBadge); },[colisBadge]);
@@ -37525,7 +37544,7 @@ function AppCoeur() {
   // LA NAVIGATION n'ont qu'UNE source chacune, la même sur tous les écrans : le nombre publié par l'écran propriétaire
   // (`vrm_colis_aposter` ⇒ Ventes, `vrm_colis_retirer` ⇒ Achats). Les « À régler » que l'écran COURANT ajoute (`plusRegler`,
   // lus seulement quand cet écran est monté) restent dans l'écran ; Annonces ne porte plus le nombre d'annonces (pas un geste).
-  const badgesStables={ ventes: colisBadge, achats: retraitsBadge, messages: nMessagesPastille>0 ? nMessagesPastille : undefined, ...badgesSites };
+  const badgesStables={ ventes: colisBadge, achats: retraitsBadge, messages: nMessagesPastille>0 ? nMessagesPastille : undefined };
   // (9 nov., lot AC) Le geste d'une ligne d'« À trancher » : il OUVRE l'écran propriétaire
   // (la vue d'Annonces, l'onglet de Colis) et va au bloc où il tranche — il n'écrit rien.
   const allerTrancher=(l)=>{ const g=l&&l.geste; if(!g) return; if(g.vue) demanderVue(g.vue); if(g.tab==='cat_bord'&&g.onglet) choisirOngletColis(g.onglet); setTab(g.tab); if(g.clic||g.cible) suivreCibleTrancher(g.clic,g.cible); };
@@ -38736,6 +38755,7 @@ function AppCoeur() {
         {espace ? <FeuillePlusEspace site={espace.site} ouverte={plusEspOuvert} onFermer={() => setPlusEspOuvert(false)} Icone={Icon}
           horsBarre={ongletsEspace(espace.site).map((o) => o.id).filter((id) => !idsBarreCourante.includes(id))} plus={(PLUS_ESPACE[espace.site] || []).map((o) => o.id)}
           onOuvrir={(o) => { revenirSurOnglet(); allerEspace(espace.site, o.id); }} onModifier={() => { setPlusEspOuvert(false); setModBarre(espace.site); }} onMenu={() => { setPlusEspOuvert(false); revenirSurOnglet(); setTab('menu'); }}/> : null}
+        <HoteMonteeSite/>{/* (24 déc., barre-sites) un site hors de SON offre touché au Menu : « Passer à l'offre supérieure » */}
         {modBarre ? (() => { const b = modBarre; const cour = barreEspaceDe(barresEsp.brut, { appareil: appareilBarre, barre: b, sites: sitesN1 });
           const lib = (id) => { if (b === 'n1') { const e = entreeNiveau1(id); return e ? e.label : id; } const o = ongletEspace(b, id); return o ? tr(o.cle) : id; };
           const ic = (id) => { if (b === 'n1') { const e = entreeNiveau1(id); return e ? <Icon name={e.icon} size={22}/> : null; } const o = ongletEspace(b, id); return o ? <Icon name={o.icone} size={22}/> : null; };

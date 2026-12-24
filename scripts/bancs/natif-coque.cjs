@@ -7,7 +7,7 @@ require('./_porte-banc.cjs');
 //  Base INVENTÉE (`design-passe.cjs`, 3 comptes) ET base VIDE (aucun compte, aucune ligne), garde réseau.
 //  Téléphone 390 × 844 tactile, zone sûre simulée (34 px en bas) — clair ET sombre :
 //    K1  les onglets du niveau 1 dans cet ordre — ⚠️ 23 déc. (navigation « comme Boursorama », décision de Julien) : Ma journée · les
-//        sites PROUVÉS · Argent (24 déc. : Stock, mélangé, n'y est plus ; base inventée : Vinted ; base vide : aucun site) —, de MÊME largeur (±1 px), chacun avec son
+//        sites PROUVÉS · Stock · Argent (24 déc. : rien d'autre de mélangé ; base inventée : Vinted ; base vide : aucun site) —, de MÊME largeur (±1 px), chacun avec son
 //        libellé visible et entier, cible ≥ 44 × 44 ; Annonces, Ventes, Achats, Messages sont les onglets de l'espace Vinted (K5/K6, K2) ;
 //    K2  rien sous la barre : elle touche le bas de l'écran, garde la zone sûre, et l'écran (qui défile) s'arrête au-dessus
 //        d'elle — le dernier élément de l'écran défilé jusqu'au bout reste au-dessus de la barre ;
@@ -45,7 +45,7 @@ const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 40
 // (23 déc., navigation « comme Boursorama ») Le niveau 1 par base, et chaque écran joint par la barre : { cle (data-n-onglet), ecran,
 // esp (l'espace où est l'onglet, '' = niveau 1) }. Les écrans d'avant (Annonces, Ventes, Achats) sont dans l'espace Vinted.
 // (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre ») Stock n'est plus une place.
-const N1 = { volume: ['journee', 'vinted', 'compta'], vide: ['journee', 'compta'] };
+const N1 = { volume: ['journee', 'vinted', 'garage', 'compta'], vide: ['journee', 'garage', 'compta'] };
 const ECRANS_BARRE = (nomBase) => [
   ...N1[nomBase].filter((id) => id !== 'vinted').map((id) => ({ cle: id, ecran: id, esp: '' })),
   ...(N1[nomBase].includes('vinted') ? ['annonces', 'ventes', 'achats', 'messages'].map((id) => ({ cle: id, ecran: id, esp: 'vinted' })) : []),

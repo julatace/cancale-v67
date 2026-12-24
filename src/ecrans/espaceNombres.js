@@ -210,17 +210,3 @@ export const CASES_SITE = Object.freeze({
   vestiaire: Object.freeze(['ventes', 'offres', 'annonces']),
 });
 
-// ── (24 déc., barre-sites — Julien : « un onglet Vinted en bas ») LE NOMBRE DE L'ONGLET D'UN SITE (barre du bas, tête de la colonne) :
-// la somme de ce qui est À FAIRE sur ce site, avec les règles des pastilles d'aujourd'hui (une source chacune, aucun recalcul) :
-//   à envoyer  `vrm_colis_aposter[site]` (la pastille de Ventes, sa part de CE site) ;
-//   à retirer  `vrm_colis_retirer.total` (la pastille d'Achats — Vinted seulement : Achats · Vinted montre TOUS les retraits).
-// Un total partiel ne se présente pas complet (§5) : une part pas sue (ou encore en lecture) ⇒ null (aucune pastille, jamais un 0).
-export const A_FAIRE_SITE = Object.freeze({ vinted: Object.freeze(['ventes', 'achats']), ebay: Object.freeze(['ventes']), leboncoin: Object.freeze(['ventes']), vestiaire: Object.freeze(['ventes']) });
-export function aFaireSite(site, { aposter, retirer } = {}, maintenant = Date.now()) {
-  const parts = A_FAIRE_SITE[site];
-  if (!parts) return null;
-  const n = nombresEspace(site, { aposter, retirer, pret: true }, maintenant);
-  let total = 0;
-  for (const p of parts) { const v = n[p]; if (!(typeof v === 'number' && Number.isFinite(v) && v >= 0)) return null; total += v; }
-  return total;
-}

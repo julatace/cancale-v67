@@ -45,11 +45,12 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
 const fermerMenu = async (pg) => { if (await pg.locator('[data-n-menu-fermer]').first().isVisible().catch(() => false)) { await pg.click('[data-n-menu-fermer]').catch(() => {}); await pg.waitForTimeout(900); } };
 const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(2600); };
 const SITES_IDS = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
-const DEFAUT = ['journee', 'vinted', 'ebay', 'leboncoin', 'compta'];    // base de ce banc : quatre sites prouvés, Vestiaire au Menu
+// (24 déc.) Ma journée · deux sites · Stock · Argent : Leboncoin et Vestiaire (sites en trop) au Menu.
+const DEFAUT = ['journee', 'vinted', 'ebay', 'garage', 'compta'];    // base de ce banc : quatre sites prouvés
 // (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre ») Stock n'est plus proposable : le choix
 // voulu se fait avec les SITES (Leboncoin retiré puis remis, glissé en 2e ; eBay reste hors de la barre pour K6).
 const VOULU = ['journee', 'leboncoin', 'vinted', 'compta'];
-const MELANGES = ['annonces', 'paires', 'ventes', 'achats', 'messages', 'garage', 'colis', 'cat_bord', 'favoris', 'stock'];
+const MELANGES = ['annonces', 'paires', 'ventes', 'achats', 'messages', 'colis', 'cat_bord', 'favoris'];   // Stock : l'exception voulue
 const ecranVu = (pg) => pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran'); });
 const attendreEcran = (pg, id) => pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === x; }, id, { timeout: 20000 }).catch(() => {});
 const barre = (pg) => pg.evaluate(() => {
@@ -88,11 +89,11 @@ async function telephone(nav, b, sombre, erreursTout) {
   if (entrees.length) await toucher(pg, `[data-onglets-modifier-ouvrir="${entrees[0]}"]`).catch(() => {});
   await pg.waitForSelector('[data-esp-modifier-feuille]', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(700);
   const k2 = await feuille(pg);
-  dit(k2 && k2.dans.join(',') === DEFAUT.join(',') && !k2.hors.some((x) => MELANGES.includes(x)) && !k2.hors.some((x) => SITES_IDS.includes(x) && x !== 'vestiaire'),
+  dit(k2 && k2.dans.join(',') === DEFAUT.join(',') && !k2.hors.some((x) => MELANGES.includes(x)) && !k2.hors.some((x) => SITES_IDS.includes(x) && !['leboncoin', 'vestiaire'].includes(x)),
     `K2 ${t} : « Modifier la barre » : Dans la barre = la barre ; À ajouter : aucun écran mélangé (Stock, Messages…), aucun site non prouvé`, k2);
   await pg.screenshot({ path: path.join(SHOTS, `390-${th}-2-modifier.png`) });
   // K3
-  await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="leboncoin"] .n-ordre-rond');
+  await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="garage"] .n-ordre-rond');
   await geste(pg, '[data-esp-modifier-feuille] [data-mb-dans="ebay"] .n-ordre-rond');
   const plancher = await feuille(pg);
   dit(plancher && plancher.dans.length === 3 && plancher.moinsEteints === 3, `K3 ${t} : à 3 places, chaque « − » est éteint (jamais moins de 3)`, plancher);
@@ -111,7 +112,7 @@ async function telephone(nav, b, sombre, erreursTout) {
     }
   } catch (e) { dit(false, `K3 ${t} : glisser la poignée`, String(e.message || e)); }
   const k3 = await feuille(pg);
-  dit(k3 && k3.dans.join(',') === VOULU.join(',') && k3.apercu === VOULU.join(','), `K3 ${t} : − Leboncoin, − eBay, + Leboncoin glissé en 2e (l’aperçu suit) : ${k3 && k3.dans.join(' · ')}`, k3);
+  dit(k3 && k3.dans.join(',') === VOULU.join(',') && k3.apercu === VOULU.join(','), `K3 ${t} : − Stock, − eBay, + Leboncoin glissé en 2e (l’aperçu suit) : ${k3 && k3.dans.join(' · ')}`, k3);
   await pg.screenshot({ path: path.join(SHOTS, `390-${th}-3-modifie.png`) });
   await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
   await pg.locator('[data-esp-modifier-feuille] .n-feuille-terminer, [data-esp-modifier-feuille] [data-n-feuille-fermer], [data-esp-modifier-feuille] [aria-label]').first().isVisible().then(async (v) => { if (v) await pg.locator('[data-esp-modifier-feuille] [data-n-feuille-fermer], [data-esp-modifier-feuille] .n-feuille-fermer').first().tap({ timeout: 3000 }).catch(() => {}); }).catch(() => {});

@@ -9,8 +9,10 @@
 //   · NIVEAU 1 (barre du bas, tête de la colonne) : Ma journée · <les sites PROUVÉS et OUVERTS> · Argent — ⚠️⚠️ (24 déc., Julien :
 //     « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre en bas » ; « tu fais un onglet Vinted en bas, quand on
 //     clique dessus ça réouvre d'autres onglets, ça remplace ceux actuels, et en haut à gauche on peut revenir en arrière ») AUCUN
-//     écran mélangé (tous sites) n'est une place du niveau 1 : ni Stock, ni Messages, ni Annonces/Ventes/Achats (`N1_MELANGES`) ; ils
-//     restent joignables (Menu, recherche, liens, notifications) — docs/passation/2026-12-24-barre-sites.md ;
+//     écran mélangé (tous sites) n'est une place du niveau 1 : ni Messages, ni Annonces/Ventes/Achats (`N1_MELANGES`) ; ils restent
+//     joignables (Menu, recherche, liens, notifications). Seule exception, voulue : STOCK (24 déc., Julien : « on peut mettre Stock, et là
+//     on met le filtre eBay, Leboncoin… pour les deux plateformes à chaque fois » — l'inventaire physique, commun aux sites, avec son
+//     filtre par site) — docs/passation/2026-12-24-barre-sites.md ;
 //   · ESPACE D'UN SITE : toucher Vinted ou eBay REMPLACE la barre par celle du site (ses onglets à lui) ; « ‹ » ramène au niveau 1 ;
 //     chaque onglet d'un espace est l'ÉCRAN COMMUN filtré sur le site (aucune copie de liste) — `cibleOnglet` ;
 //   · L'ESPACE MONTRÉ SE DÉDUIT DE L'ÉCRAN (`espaceCourant`) : un lien profond, une notification, le widget, le retour du navigateur
@@ -29,13 +31,13 @@ export const COULEUR_SITE = Object.freeze({ vinted: '#5EC8CF', ebay: '#8FA8D6', 
 // ── LE NIVEAU 1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Les places possibles (catalogue de « Modifier la barre ») : `messages` (tous sites) n'y est PAS par défaut mais s'ajoute
 // (recommandation n° 3).
-// (24 déc., décision de Julien) Ma journée et Argent seulement : Stock et Messages (tous sites) quittent la barre et son catalogue —
-// une barre rangée qui les porte les perd (`barreDe` ne garde que le catalogue), Stock reste au Menu (Outils), Messages au rond du haut.
-export const N1_FIXES = Object.freeze(['journee', 'compta']);
+// (24 déc., décisions de Julien) Ma journée, Stock (son filtre par site) et Argent : Messages (tous sites) quitte la barre et son
+// catalogue — une barre rangée qui le porte le perd (`barreDe` ne garde que le catalogue) ; il reste au rond du haut.
+export const N1_FIXES = Object.freeze(['journee', 'garage', 'compta']);
 export const N1_AJOUTABLES = Object.freeze([]);
 // Les écrans MÉLANGÉS (tous sites) qui ne sont JAMAIS une place du niveau 1 (scripts/audit-barre-racine.cjs le vérifie sur la règle
-// ET sur la coque) : Argent est la seule exception voulue (« à part Argent »).
-export const N1_MELANGES = Object.freeze(['annonces', 'paires', 'ventes', 'achats', 'messages', 'garage', 'colis', 'cat_bord', 'favoris', 'stock']);
+// ET sur la coque) : Argent (« à part Argent ») et Stock (son filtre par site) sont les seules exceptions voulues.
+export const N1_MELANGES = Object.freeze(['annonces', 'paires', 'ventes', 'achats', 'messages', 'colis', 'cat_bord', 'favoris']);
 // (23 déc., demande de Julien) « Admin » (`administration`) : un onglet qu'on peut poser dans la barre du NIVEAU 1, pour le PROPRIÉTAIRE
 // de l'installation SEULEMENT — décidé par le serveur (la règle propriétaire d'App.jsx, `useEstProprietaire`, posée ici par
 // `poserProprietaireBarre`). Tout autre compte : absent du catalogue, donc ignoré même si SA barre rangée le contient (`barreDe` ne
@@ -50,14 +52,39 @@ export const PLACES_MAX = 5;
 // Les sites du niveau 1, dans l'ordre fixe (Vinted d'abord). `sites` : les sites prouvés ET ouverts (tableau) ; null = pas su ⇒ aucun.
 export const sitesNiveau1 = (sites) => (Array.isArray(sites) ? SITES_ESPACE.filter((s) => sites.includes(s)) : []);
 
-// La barre par défaut : Ma journée · sites · Argent. Au-delà de 5 places (quatre sites), les sites en trop restent dans le Menu
-// (groupe « Sites ») — Argent ne sort jamais de la barre (audit de design du 19 déc. §1.4). Un seul site : Ma journée · Vinted ·
-// Argent (la même structure, simple et prévisible) ; sites pas sus : Ma journée · Argent (aucun site promis sans preuve).
-export function barreN1Defaut(sites) {
-  const s = sitesNiveau1(sites);
-  let l = ['journee', ...s, 'compta'];
-  if (l.length > PLACES_MAX) l = [...l.slice(0, PLACES_MAX - 1), 'compta'];
+// ── (24 déc., Julien : « pour les personnes qui n'ont que Vinted, il y aura que Vinted en bas ; tu mettras eBay pour ceux qui ont
+// eBay ; dans le Plus, tous les autres floutés, avec Vestiaire Collective et Leboncoin ; quand tu appuies sur eBay, ça te proposera
+// de passer à l'offre supérieure ; les autres, tu mets que ça arrive bientôt ») LES SITES DE LA BARRE ET LES AUTRES.
+//   `prouves` : les sites prouvés ET ouverts (la règle d'avant, null = pas su) ; `offre` : les sites de SON offre LUE
+//   (src/abonnement/plateformeOffre.js `sitesDeLOffreIci`), null = l'offre ne borne rien ou n'est pas sue ; `ouverts` : les
+//   plateformes ouvertes à ce compte (src/plateformesOuvertesApp.js, Leboncoin / Vestiaire / eBay « Bientôt » pour un client).
+//   · offre lue ⇒ la barre = les sites de l'offre qui sont ouverts (même sans compte encore relié : l'offre est SON choix, lu) ;
+//   · offre pas sue / propriétaire ⇒ la règle d'avant (les sites prouvés).
+export function sitesBarreOffre({ prouves = null, offre = null, ouverts = null } = {}) {
+  if (!Array.isArray(offre)) return prouves;
+  const o = Array.isArray(ouverts) ? ouverts : ['vinted'];
+  return SITES_ESPACE.filter((s) => offre.includes(s) && o.includes(s));
+}
+// Les AUTRES sites (le « Plus », en tuiles floutées) : { site, etat } —
+//   'bientot' : fermé à ce compte (« Arrive bientôt », l'écran Bientôt) ;
+//   'offre'   : ouvert mais hors de SON offre (la feuille « Passer à l'offre supérieure ») ;
+// un site de la barre (ou, offre pas sue, un site ouvert) n'y est jamais.
+export function sitesAutres({ offre = null, ouverts = null } = {}) {
+  const o = Array.isArray(ouverts) ? ouverts : ['vinted'];
+  const l = [];
+  for (const s of SITES_ESPACE) {
+    if (!o.includes(s)) l.push(Object.freeze({ site: s, etat: 'bientot' }));
+    else if (Array.isArray(offre) && !offre.includes(s)) l.push(Object.freeze({ site: s, etat: 'offre' }));
+  }
   return l;
+}
+
+// La barre par défaut : Ma journée · sites · Stock · Argent (deux sites : 5 places). Au-delà (trois sites ou plus), les sites en trop
+// restent dans le Menu (groupe « Sites ») — ni Stock ni Argent ne sortent de la barre (24 déc. ; audit de design du 19 déc. §1.4).
+// Un seul site : Ma journée · Vinted · Stock · Argent ; sites pas sus : Ma journée · Stock · Argent (aucun site promis sans preuve).
+export function barreN1Defaut(sites) {
+  const s = sitesNiveau1(sites).slice(0, PLACES_MAX - 3);
+  return ['journee', ...s, 'garage', 'compta'];
 }
 
 // ── LES ESPACES ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -173,7 +200,7 @@ export const APPAREILS = Object.freeze(['tel', 'ordi']);
 
 // Le catalogue d'une barre (ce que « Modifier » propose) et son défaut.
 export const catalogueBarre = (barre, sites) => (barre === 'n1'
-  ? ['journee', ...sitesNiveau1(sites), 'compta', ...N1_AJOUTABLES, ...(proprietaireBarre ? [ID_ADMIN] : [])]
+  ? ['journee', ...sitesNiveau1(sites), 'garage', 'compta', ...N1_AJOUTABLES, ...(proprietaireBarre ? [ID_ADMIN] : [])]
   : [...barreEspaceDefaut(barre), ...(PLUS_ESPACE[barre] || []).map((o) => o.id).filter((id) => id !== 'reglages')]);
 export const defautBarre = (barre, sites) => (barre === 'n1' ? barreN1Defaut(sites) : barreEspaceDefaut(barre));
 
