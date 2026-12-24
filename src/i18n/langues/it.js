@@ -2,6 +2,7 @@
 import ecran_affiliation from './it/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './it/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
 import ecran_plateformesBientot from './it/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
+import ecran_arriveeClient from './it/arriveeClient.js';   // (24 déc., arrivee-client)
 import ecran_pays_22dec from './it/pays.js';
 import ecran_fisc_23dec from './it/fisc.js';   // (23 déc., international-ebay) la compta par pays   // (22 déc., international-22dec) le pays du vendeur
 import ecran_captes_nouveaux from './it/captesNouveaux.js';   // (21 déc.) « Nouveau » : ce qui est capté et pas encore vu
@@ -3141,6 +3142,7 @@ export default {
   ...ecran_adminStats,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,
+  ...ecran_arriveeClient,
   ...ecran_admin_vinted,
   ...ecran_admin_emails_ia,
   ...ecran_admin_banc_ia,

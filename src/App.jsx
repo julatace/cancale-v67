@@ -2150,6 +2150,7 @@ import { EtatSite as EtatSiteSoigne, TeteSite } from "./sites/SiteSoigne.jsx";  
 import { PopEvenements } from "./natif/PopEvenements.jsx";
 import { Ile } from "./natif/Ile.jsx";   // (3 déc., popups-beaux) l'île dynamique : le seul pop-up de l'app
 import { montrerIle, dureeIle } from "./natif/ile.js";
+import { CLE_PREMIERE_LECTURE, premiereLectureADire, direPremiereLecture } from './premiereLecture.js';   // (24 déc., arrivee-client — 54)
 import OuEstLaPaireHote from "./OuEstLaPaireHote.jsx";
 import { doublonsAvecCle as doublonsOuEst } from "./ouEstDemande.js";   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
 // (27 nov., budget-vitesse) GaleriePops : chargée au premier « vrm:galerie-pops » (GaleriePopsCoque, plus bas).
@@ -4952,6 +4953,8 @@ const SYNC_KEYS = [
   'vrm_remise_refus',
   // (8 nov.) Affichage Simple / Complet et « Je vends : Sneakers / Autre » (src/profilVendeur.js) : { choix, at }.
   'vrm_affichage','vrm_je_vends',CLE_PLATEFORMES,
+  // (24 déc., arrivee-client — 54) « Première lecture finie » dite une fois par compte (src/premiereLecture.js) : { at, notif }.
+  CLE_PREMIERE_LECTURE,
   // (11 nov., lot journee-perso) SA Ma journée : l'ordre et les cartes qu'il a cachées
   // (src/journeePerso.js) : { v, ordre, choix, at } — la même sur tous ses appareils.
   CLE_JOURNEE_PERSO,
@@ -22249,9 +22252,18 @@ function CartePremiersPasApp({ comptes, comptesLus }) {
 function CarteMesSitesApp({ comptes, comptesLus }) {
   return <CarteMesSites comptesVinted={comptesLus ? comptes : undefined}/>;
 }
-function BienDemarrerApp({ comptes, comptesLus, lecture, onNav }) {
+function BienDemarrerApp({ comptes, comptesLus, lecture, lectureComplete = null, onNav }) {
   useLangue();
   const proprio = useEstProprietaire();
+  // (24 déc., arrivee-client — 54) La première lecture COMPLÈTE d'un dressing, dite UNE fois (île + notification si permise).
+  // Le nuage d'abord (`isCloudReady`) : un autre appareil qui l'a déjà dite ne la redit pas.
+  const [luDite, setLuDite] = useStateCle(CLE_PREMIERE_LECTURE, () => load(CLE_PREMIERE_LECTURE, null));
+  React.useEffect(() => {
+    if (!premiereLectureADire({ complete: lectureComplete, dite: luDite, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), pret: isCloudReady() })) return;
+    const v = direPremiereLecture({ montrerIle, ouvrir: () => { if (onNav) onNav('annonces'); },
+      textes: { t0: tr('pl.t0'), t1: tr('pl.t1'), titre: tr('pl.notifTitre'), corps: tr('pl.notifCorps') } });
+    save(CLE_PREMIERE_LECTURE, v); setLuDite(v);
+  }, [lectureComplete, luDite, proprio]);
   const ext = useExtVivante();
   const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
   const nComptes = Array.isArray(comptes) ? comptes.length : null;

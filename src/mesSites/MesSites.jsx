@@ -10,6 +10,7 @@
 //   · `SiteARelier` (l'onglet d'un site) : un site lu SANS compte montre son geste « Relier » au lieu d'un espace vide.
 // Rien n'est coché par un toucher : un toucher OUVRE (le site, la connexion eBay, l'extension, Mes comptes).
 // ═══════════════════════════════════════════════════════════════════════════
+import { PreviensCourt, siteAvecAttente } from '../attente/Previens.jsx';   // (24 déc., arrivee-client — 78)
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
@@ -162,7 +163,7 @@ export function EcranMesSites({ comptesVinted, ecarte }) {
       {autres.length ? <Groupe titre={tr('ms.g.autres')} attrs={{ 'data-ms-groupe': 'autres' }}>{autres.map(rangee)}</Groupe> : null}
       {bientot.length ? <Groupe titre={tr('pf.bientot.groupe')} attrs={{ 'data-ms-groupe': 'bientot' }}>{bientot.map((k) => <Rangee key={k}
         icone={<span className="ms-logo" data-ms-logo={k} aria-hidden="true"><MarqueSite site={k} taille={20} forme="serree" ton="encre"/></span>}
-        titre={nomMarqueSite(k)} fin={<Pastille>{tr('pf.bientot')}</Pastille>} attrs={{ 'data-ms-site': k, 'data-plateforme-bientot': k }}/>)}</Groupe> : null}
+        titre={nomMarqueSite(k)} sousTitre={siteAvecAttente(k) ? tr('pf.bientot') : ''} fin={siteAvecAttente(k) ? <PreviensCourt site={k}/> : <Pastille>{tr('pf.bientot')}</Pastille>} attrs={{ 'data-ms-site': k, 'data-plateforme-bientot': k }}/>)}</Groupe> : null}
       <Pourquoi>{tr('ms.pourquoi')}</Pourquoi>
     </Page>
   );

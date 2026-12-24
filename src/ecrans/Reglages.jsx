@@ -1910,6 +1910,46 @@ function BilanMoisSetting({ signaler } = {}) {
   );
 }
 
+// (24 déc., arrivee-client — 97, validé par Julien) LA LETTRE DES NOUVEAUTÉS : OPT-IN (éteinte tant qu'il ne l'allume pas),
+// une fois par mois (api/_lib/arrivee-mails.js), désinscription en un clic dans l'e-mail. Le serveur dit l'état
+// (`?mode=lettre`), jamais deviné ici : allumée · éteinte · « pas su » (l'interrupteur au milieu, rien ne se touche).
+function LettreMoisSetting({ signaler } = {}) {
+  const [r, setR] = useState(undefined);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { let mort = false;
+    (async () => {
+      try {
+        const x = await fetch('/api/compte?mode=lettre', { headers: enTeteSession(), cache: 'no-store' });
+        const j = x.ok ? await x.json() : null;
+        if (!mort) setR(j && j.ok ? j : null);
+      } catch (_) { if (!mort) setR(null); }
+    })();
+    return () => { mort = true; };
+  }, []);
+  const passu = r === null || (!!r && typeof r.lettre !== 'boolean');
+  useEffect(() => { if (signaler && r !== undefined) signaler('lettre', passu); }, [signaler, r, passu]);
+  if (r === undefined) return null;
+  const basculer = async () => {
+    if (busy || passu) return; setBusy(true);
+    try {
+      const x = await fetch('/api/compte?mode=lettre', { method: 'POST', headers: { ...enTeteSession(), 'Content-Type': 'application/json' }, body: JSON.stringify({ lettre: !r.lettre }) });
+      const j = x.ok ? await x.json() : null;
+      if (j && j.ok) setR({ ...r, lettre: j.lettre }); else toast(tr('lettre.rate'));
+    } catch (_) { toast(tr('lettre.rate')); }
+    setBusy(false);
+  };
+  const etat = passu ? 'passu' : r.lettre ? 'on' : 'off';
+  return (
+    <div data-lettre-mois={etat} style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'4px 14px 10px',marginTop:12,color:C.text}}>
+      <div className="vrm-np-ligne">
+        <span className="vrm-np-lib">{tr('lettre.titre')}{signaler && passu ? null : <small>{tr('lettre.sous')}</small>}</span>
+        {passu ? <InterrupteurPasSu label={tr('lettre.titre')}/>
+          : <Interrupteur on={!!r.lettre} onClick={basculer} disabled={busy} label={tr(r.lettre ? 'lettre.on' : 'lettre.off')}/>}
+      </div>
+    </div>
+  );
+}
+
 // (1er déc., lot mails-cycle) « TA SEMAINE » PAR E-MAIL (api/_lib/bilan-semaine-mail.js) : le lundi matin, ventes,
 // vendu, bénéfice (avec sa couverture), colis à envoyer et à retirer. La même forme et les mêmes trois états que le
 // résumé du mois : allumé · éteint · « — » ; le défaut est dit par le serveur (`choixEffectif`), jamais deviné ici.
@@ -1989,7 +2029,7 @@ function CarteMails() {
     <section className="vrm-np-mails" data-np-mails="" data-np-mails-passu={unPassu ? '1' : '0'}>
       <h4 className="vrm-np-titre">{tr('v4.pm.np.mails')}</h4>
       {unPassu ? <div className="vrm-np-relance vrm-np-mails-passu">{tr('reglages.bilanMois.pasSu')}</div> : null}
-      <div className="vrm-np-mails-corps" style={{color:C.text}}><BilanMoisSetting signaler={signaler}/><SemaineMailSetting signaler={signaler}/><RelancesEssaiSetting signaler={signaler}/><MailEssaiSetting/></div>
+      <div className="vrm-np-mails-corps" style={{color:C.text}}><BilanMoisSetting signaler={signaler}/><SemaineMailSetting signaler={signaler}/><RelancesEssaiSetting signaler={signaler}/><LettreMoisSetting signaler={signaler}/><MailEssaiSetting/></div>
     </section>
   );
 }

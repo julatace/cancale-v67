@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'previens-ouverture-sites': {
+    en: ['Told the day Leboncoin opens', 'My sites → Let me know: one email, on the day.'],
+    es: ['Avisado el día que abra Leboncoin', 'Mis sitios → Avísame: un solo e-mail, ese día.'],
+    it: ['Avvisato il giorno in cui apre Leboncoin', 'I miei siti → Avvisami: una sola e-mail, quel giorno.'],
+    de: ['Bescheid, sobald Leboncoin öffnet', 'Meine Seiten → Bescheid geben: eine E-Mail, am Tag.'],
+  },
+  'lettre-nouveautes-mois': {
+    en: ['Monthly news, if you want it', 'Once a month, turn it on in Settings.'],
+    es: ['La carta de novedades, si quieres', 'Una vez al mes, actívala en Ajustes.'],
+    it: ['La lettera delle novità, se vuoi', 'Una volta al mese, da attivare in Impostazioni.'],
+    de: ['Der Monatsbrief, wenn du willst', 'Einmal im Monat, in den Einstellungen einschalten.'],
+  },
+  'vente-notif-photo': {
+    en: ['The item’s photo in the notification', 'See at a glance which item sold.'],
+    es: ['La foto del artículo en la notificación', 'Ves de un vistazo qué artículo se vendió.'],
+    it: ['La foto dell’articolo nella notifica', 'Vedi subito quale articolo è partito.'],
+    de: ['Das Foto des Artikels in der Mitteilung', 'Du siehst sofort, welcher Artikel weg ist.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],
