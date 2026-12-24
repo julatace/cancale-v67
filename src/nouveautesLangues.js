@@ -1422,6 +1422,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tabella vendite più pulita', '«Stampa» si legge per intero, niente si tocca.'],
     de: ['Klarere Verkaufstabelle', '„Drucken“ ist ganz lesbar, nichts überlappt.'],
   },
+  'ebay-prix-mini-europe': {
+    en: ['eBay: your minimum price, and 4 countries', 'Relist at another price, safely.'],
+    es: ['eBay: tu precio mínimo y 4 países', 'Vuelve a vender a otro precio, protegido.'],
+    it: ['eBay: il tuo prezzo minimo e 4 paesi', 'Rimetti in vendita a un altro prezzo, protetto.'],
+    de: ['eBay: dein Mindestpreis und 4 Länder', 'Zu anderem Preis wieder einstellen, geschützt.'],
+  },
   'prix-garanti-vie': {
     en: ['Your price guaranteed for life', 'As long as you stay subscribed, without a break.'],
     es: ['Tu precio garantizado de por vida', 'Mientras sigas suscrito, sin interrupción.'],

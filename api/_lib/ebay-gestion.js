@@ -1,6 +1,7 @@
 import {etatCommandeEbay} from './ebay-etat-commande.js';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
-import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { fetchAvecDelai } from './fetch-delai.js';
+import { groupesOffres } from './ebay-offres-forme.js';   // (24 déc., ebay-finitions3) BestOfferArray (documenté) ou BestOffers   // (11 nov.) chaque appel sortant a un délai
 
 const parser=new XMLParser({ignoreAttributes:false,attributeNamePrefix:'@_',textNodeName:'#text',parseTagValue:false,trimValues:false,removeNSPrefix:true});
 const liste=v=>v==null?[]:Array.isArray(v)?v:[v];
@@ -26,13 +27,14 @@ export function messagesEbay(root) {
   }).filter(m=>m.id);
 }
 export function offresEbay(root) {
-  const groupes=[...liste(root?.ItemBestOffers),...liste(root?.ItemBestOffersArray?.ItemBestOffers)];
+  // (24 déc., ebay-finitions3) La forme DOCUMENTÉE (`BestOfferArray`, et à la racine avec un ItemID) ET l'ancienne (`BestOffers`).
+  const groupes=groupesOffres(root);
   // (24 déc., ebay-finitions2, points 19 et 21) Le prix de l'ANNONCE (Item.BuyItNowPrice, sinon SellingStatus.CurrentPrice —
   // champs que GetBestOffers rend avec l'Item) et le nombre d'évaluations de l'acheteur (Buyer.FeedbackScore) : lus, jamais
   // devinés ; absents ou illisibles ⇒ null (l'écran n'en dit rien).
   const prixAnnonce=it=>{for(const v of [it?.BuyItNowPrice,it?.SellingStatus?.CurrentPrice,it?.StartPrice]){const t=texte(v).trim();if(/^\d{1,9}(?:\.\d{1,2})?$/.test(t) && Number(t)>0)return {prix:t,devise:(v && typeof v==='object' && v['@_currencyID']) || null};}return {prix:null,devise:null};};
   const score=v=>{const t=texte(v).trim();return /^-?\d{1,9}$/.test(t)?Number(t):null;};
-  return groupes.flatMap(g=>{const pa=prixAnnonce(g.Item);return liste(g.BestOffers?.BestOffer).map(o=>({id:texte(o.BestOfferID),itemId:texte(g.Item?.ItemID),titre:texte(g.Item?.Title),buyer:texte(o.Buyer?.UserID),buyerScore:score(o.Buyer?.FeedbackScore),price:texte(o.Price),currency:o.Price?.['@_currencyID'] || null,prixAnnonce:pa.prix,deviseAnnonce:pa.devise,quantity:Number(texte(o.Quantity)),status:texte(o.Status),expiresAt:texte(o.ExpirationTime),message:texte(o.BuyerMessage)}));}).filter(o=>o.id && o.itemId);
+  return groupes.flatMap(g=>{const pa=prixAnnonce(g.item);return g.offres.map(o=>({id:texte(o.BestOfferID),itemId:texte(g.item?.ItemID),titre:texte(g.item?.Title),buyer:texte(o.Buyer?.UserID),buyerScore:score(o.Buyer?.FeedbackScore),price:texte(o.Price),currency:o.Price?.['@_currencyID'] || null,prixAnnonce:pa.prix,deviseAnnonce:pa.devise,quantity:Number(texte(o.Quantity)),status:texte(o.Status),expiresAt:texte(o.ExpirationTime),message:texte(o.BuyerMessage)}));}).filter(o=>o.id && o.itemId);
 }
 // (17 octobre) Les ÉVALUATIONS à laisser à tes acheteurs (Trading
 // `GetItemsAwaitingFeedback`). On ne garde que les ventes (un acheteur nommé) ;

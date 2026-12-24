@@ -23,12 +23,21 @@ export const MARCHES = Object.freeze({
   DE: Object.freeze({ site: 'DE', siteId: '77', marketplace: 'EBAY_DE', devise: 'EUR', pays: 'DE', domaine: 'www.ebay.de', nom: 'eBay.de', lieu: 'Deutschland', langue: 'de-DE' }),
   IT: Object.freeze({ site: 'IT', siteId: '101', marketplace: 'EBAY_IT', devise: 'EUR', pays: 'IT', domaine: 'www.ebay.it', nom: 'eBay.it', lieu: 'Italia', langue: 'it-IT' }),
   ES: Object.freeze({ site: 'ES', siteId: '186', marketplace: 'EBAY_ES', devise: 'EUR', pays: 'ES', domaine: 'www.ebay.es', nom: 'eBay.es', lieu: 'España', langue: 'es-ES' }),
+  // (24 déc., ebay-finitions3, point 35) eBay.be, .nl, .at, .ie — la zone euro (« Vendre en Europe »). SiteID, MarketplaceId et
+  // SiteCodeType : la documentation d'eBay (Trading « SiteCodeType », REST « MarketplaceIdEnum »). eBay.be est servi en deux
+  // langues : VRM prend la version FRANÇAISE (SiteID 23, befr.ebay.be) ; un compte « Belgium_Dutch » n'est pas deviné (« ? »,
+  // la route refuse de publier plutôt que de publier dans une autre langue). ⚠️ NON MESURÉ : aucun compte de ces sites relié.
+  BE: Object.freeze({ site: 'BE', siteId: '23', marketplace: 'EBAY_BE', devise: 'EUR', pays: 'BE', domaine: 'www.befr.ebay.be', nom: 'eBay.be', lieu: 'Belgique', langue: 'fr-BE' }),
+  NL: Object.freeze({ site: 'NL', siteId: '146', marketplace: 'EBAY_NL', devise: 'EUR', pays: 'NL', domaine: 'www.ebay.nl', nom: 'eBay.nl', lieu: 'Nederland', langue: 'nl-NL' }),
+  AT: Object.freeze({ site: 'AT', siteId: '16', marketplace: 'EBAY_AT', devise: 'EUR', pays: 'AT', domaine: 'www.ebay.at', nom: 'eBay.at', lieu: 'Österreich', langue: 'de-AT' }),
+  IE: Object.freeze({ site: 'IE', siteId: '205', marketplace: 'EBAY_IE', devise: 'EUR', pays: 'IE', domaine: 'www.ebay.ie', nom: 'eBay.ie', lieu: 'Ireland', langue: 'en-IE' }),
 });
 export const MARCHE_DEFAUT = MARCHES.FR;
 
 // `User.Site` (SiteCodeType) ⇒ un de nos codes, sinon '' (site que VRM ne gère
 // pas encore — jamais deviné en France).
-const SITES = { france: 'FR', uk: 'GB', unitedkingdom: 'GB', gb: 'GB', us: 'US', unitedstates: 'US', germany: 'DE', italy: 'IT', spain: 'ES' };
+const SITES = { france: 'FR', uk: 'GB', unitedkingdom: 'GB', gb: 'GB', us: 'US', unitedstates: 'US', germany: 'DE', italy: 'IT', spain: 'ES',
+  belgiumfrench: 'BE', netherlands: 'NL', austria: 'AT', ireland: 'IE' };   // (24 déc., point 35) « Belgium_Dutch » : pas deviné
 export function siteDeEbay(v) {
   const k = String(v == null ? '' : v).toLowerCase().replace(/[^a-z]/g, '');
   return SITES[k] || '';

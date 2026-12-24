@@ -96,8 +96,10 @@ export const PAS_GERER = 50;
 
 // ── 18. LE FUSEAU DU SITE eBAY ──────────────────────────────────────────────────────────────────────────────────────────
 // Une annonce programmée « à 19 h » sur eBay.co.uk part à 19 h à Londres. eBay.com : l'heure d'eBay (Pacifique).
-export const FUSEAU_SITE = Object.freeze({ FR: 'Europe/Paris', DE: 'Europe/Berlin', IT: 'Europe/Rome', ES: 'Europe/Madrid', GB: 'Europe/London', US: 'America/Los_Angeles' });
-const SITE_DE_MARKETPLACE = { EBAY_FR: 'FR', EBAY_DE: 'DE', EBAY_IT: 'IT', EBAY_ES: 'ES', EBAY_GB: 'GB', EBAY_US: 'US' };
+// (24 déc., ebay-finitions3, point 35) + eBay.be, .nl, .at, .ie.
+export const FUSEAU_SITE = Object.freeze({ FR: 'Europe/Paris', DE: 'Europe/Berlin', IT: 'Europe/Rome', ES: 'Europe/Madrid', GB: 'Europe/London', US: 'America/Los_Angeles',
+  BE: 'Europe/Brussels', NL: 'Europe/Amsterdam', AT: 'Europe/Vienna', IE: 'Europe/Dublin' });
+const SITE_DE_MARKETPLACE = { EBAY_FR: 'FR', EBAY_DE: 'DE', EBAY_IT: 'IT', EBAY_ES: 'ES', EBAY_GB: 'GB', EBAY_US: 'US', EBAY_BE: 'BE', EBAY_NL: 'NL', EBAY_AT: 'AT', EBAY_IE: 'IE' };
 export function fuseauDuSite(site) {
   const s = String(site || '').trim().toUpperCase();
   return FUSEAU_SITE[s] || FUSEAU_SITE[SITE_DE_MARKETPLACE[s]] || 'Europe/Paris';

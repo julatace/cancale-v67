@@ -426,6 +426,7 @@ import ecran_ebay_plus_22 from './fr/ebayPlus22.js';
 import ecran_publier_deux from './fr/publierDeux.js';   // (23 déc., publier-deux-sites)
 import ecran_fiche_ebay_23 from './fr/ficheEbay23.js';   // (23 déc., fiche eBay)
 import ecran_ebay_finitions2 from './fr/ebayFinitions2.js';   // (24 déc., ebay-finitions2) offres, premier article, première connexion, textes
+import ecran_ebay_finitions3 from './fr/ebayFinitions3.js';   // (24 déc., ebay-finitions3) prix mini du premier article, remise en vente à un autre prix
 import ecran_ebay_fini_22 from './fr/ebayFini22.js';   // (22 déc., ebay-fini)   // (22 déc., ebay-plus-22dec)
 import ecran_conseils from './fr/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
 import ecran_argent_analyses from './fr/argentAnalyses.js';   // (23 déc., lot argent-analyses) Argent › Analyses
@@ -3024,6 +3025,7 @@ export default {
   ...ecran_indicateur_extension,
   ...ecran_fiche_ebay_23,
   ...ecran_ebay_finitions2,
+  ...ecran_ebay_finitions3,
   ...ecran_publier_deux,
   ...ecran_ia_trois_idees,
   ...ecran_ia_cinq,

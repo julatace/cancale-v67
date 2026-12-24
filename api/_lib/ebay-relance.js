@@ -12,6 +12,9 @@
 //  quelle : même prix, même livraison (gérée par eBay), même SKU `VRM-{n°}`.
 //  VRM n'envoie AUCUN champ : rien ne peut être changé en route (§2.8 : jamais
 //  « livraison gratuite », jamais une étiquette achetée).
+//  ⚠️ (24 déc., ebay-finitions3, point 44) SEULE exception : SON nouveau prix
+//  (`<StartPrice>`), jugé AU SERVEUR par `jugerPrixRelance` (plancher relu,
+//  garde du prix, seuil d'offre d'eBay) — jamais un autre champ.
 //
 //  Avant d'envoyer, l'annonce est RELUE chez eBay (GetItem) et doit être :
 //   · terminée (`ListingStatus` Completed ou Ended), SANS vente
@@ -29,6 +32,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { motsCourants as MV } from './mots-vendeur.js';   // (11 nov.) « paire » / « article » du vendeur de la requête
 import { cleNum, numeroExterne } from './numerotation.js';
+import { gardePrixRegle } from './garde-prix-regle.js';
 
 const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
 export const ID_ANNONCE_EBAY = /^\d{1,19}$/;
@@ -51,7 +55,15 @@ export const centimes = (v) => {
 };
 
 // Le corps envoyé à eBay : l'identifiant, et RIEN d'autre (aucun champ changé).
-export const xmlRelance = (itemId) => (ID_ANNONCE_EBAY.test(String(itemId || '')) ? `<Item><ItemID>${itemId}</ItemID></Item>` : '');
+// (24 déc., ebay-finitions3, point 44) …sauf SON nouveau prix, s'il en a tapé un (`prixC`, centimes, déjà jugé par
+// `jugerPrixRelance`) : `<StartPrice currencyID>` dans la devise du compte. Aucun autre champ ne part (§2.8 : la livraison
+// reste celle de l'annonce, jamais « gratuite »).
+export const xmlRelance = (itemId, prixC = null, devise = 'EUR') => {
+  if (!ID_ANNONCE_EBAY.test(String(itemId || ''))) return '';
+  if (prixC == null) return `<Item><ItemID>${itemId}</ItemID></Item>`;
+  if (!(Number.isInteger(prixC) && prixC >= 100) || !/^[A-Z]{3}$/.test(String(devise || ''))) return '';
+  return `<Item><ItemID>${itemId}</ItemID><StartPrice currencyID="${devise}">${(prixC / 100).toFixed(2)}</StartPrice></Item>`;
+};
 
 // Ce que GetItem dit d'une annonce, pour la relance. Trois états partout :
 // une valeur lue, `null` (pas dit par eBay).
@@ -81,6 +93,9 @@ export function lireItemRelance(xml) {
     }
   }
   const rel = balise(details, 'RelistedItemID') || '';
+  // (24 déc., ebay-finitions3, point 44) Le seuil d'acceptation automatique d'eBay (ListingDetails.BestOfferAutoAcceptPrice) :
+  // une remise en vente à un prix AU NIVEAU ou SOUS ce seuil ferait accepter n'importe quelle offre — refusée (dite).
+  const accepteTxt = balise(details, 'BestOfferAutoAcceptPrice');
   return {
     itemId: balise(sansVar, 'ItemID') || '',
     sku: balise(sansVar, 'SKU') || '',
@@ -91,6 +106,7 @@ export function lireItemRelance(xml) {
     devise,
     debut: balise(details, 'StartTime') || '',
     relanceeEn: ID_ANNONCE_EBAY.test(rel) ? rel : '',
+    accepte: accepteTxt != null && centimes(accepteTxt) != null ? centimes(accepteTxt) / 100 : null,
     gratuite,
     typeLivraison,
     variantes,
@@ -139,4 +155,29 @@ export function jugerRelance(lu, demande, { mk = null, devise = 'EUR' } = {}) {
   // §2.8 : jamais de livraison gratuite.
   if (lu.gratuite === true) return refus(409, 'livraison-gratuite', "Cette annonce est en livraison gratuite : VRM ne la remet pas en vente telle quelle (l'acheteur paie le port) — fais-le sur eBay.");
   return { ok: true, sku: 'VRM-' + k, num, prix: chez / 100 };
+}
+
+// ── (24 déc., ebay-finitions3, point 44) REMETTRE EN VENTE À UN AUTRE PRIX ─────────────────────────────────────────────
+// Julien peut changer le prix au moment de la remise en vente. LA GARDE EST ICI, AU SERVEUR (jamais seulement à l'écran) :
+// le plancher (SON prix mini, relu par la route — `vrm_planchers_ebay` publié par l'app ET la ligne `vrm_prix_mini` posée à
+// côté du N° —, sinon SA règle générale, + la majoration eBay) et la garde du prix (`gardePrixRegle`, mode « main » : SON
+// geste). Sous le plancher, une chute ou une faute de frappe : confirmable au centime près (`confirmeC`), comme la
+// modification d'un prix (`handleRevise`) — c'est la règle existante. Plancher PAS SU (publication absente ou trop vieille,
+// aucune entrée à côté du N°) : « pas su » ne vaut pas « aucun plancher » ⇒ confirmation explicite aussi. Au niveau ou sous
+// le seuil d'acceptation automatique d'eBay : refusé (une offre au rabais serait acceptée seule).
+// Entrées (centimes) : `nouveauC` le prix voulu · `chezC` le prix lu chez eBay · `plancher` { c, de } | null (aucun) |
+// undefined (pas su) · `accepteC` le seuil eBay lu (null = aucun) · `confirmeC` le prix qu'il a confirmé.
+// Rend { ok: true, prixC, garde } ou { ok: false, status, body } (rien ne part).
+export function jugerPrixRelance({ nouveauC, chezC, plancher, accepteC = null, confirmeC = null } = {}) {
+  if (!(Number.isInteger(nouveauC) && nouveauC >= 100)) return refus(400, 'prix', "Nouveau prix illisible (1,00 au moins) — rien n'a été envoyé à eBay.");
+  if (Number.isInteger(accepteC) && accepteC > 0 && nouveauC <= accepteC) return refus(409, 'seuil-offre', `eBay accepte seul les offres dès ${eur(accepteC)} sur cette annonce : un prix de ${eur(nouveauC)} ferait accepter n'importe quelle offre. Change le seuil sur eBay d'abord — rien n'a été envoyé.`, { accepteC });
+  const plSu = plancher !== undefined;
+  const g = gardePrixRegle({ prixC: nouveauC, actuelC: Number.isInteger(chezC) ? chezC : null, plancher: plSu ? plancher : null, mode: 'main', confirmeC: Number.isInteger(confirmeC) ? confirmeC : null });
+  // « Pas su » : confirmable comme un plancher franchi, jamais pris pour « aucun plancher ».
+  const raisons = plSu ? g.raisons : [...g.raisons, 'plancher-pas-lu'];
+  const confirmable = !raisons.includes('zero') && !raisons.includes('actuel-inconnu');
+  const confirme = confirmable && Number.isInteger(confirmeC) && confirmeC === nouveauC;
+  const garde = { ...g, raisons, ok: raisons.length === 0 || confirme, confirme: raisons.length > 0 && confirme, aConfirmer: raisons.length > 0 && !confirme && confirmable, bloque: raisons.length > 0 && !confirme && !confirmable };
+  if (!garde.ok) return refus(409, 'garde-prix', garde.bloque ? "Ce prix ne peut pas partir — rien n'a été envoyé à eBay." : `Confirme ${eur(nouveauC)} pour qu'il parte${garde.plancherC != null && raisons.includes('plancher') ? ` (sous ton plancher de ${eur(garde.plancherC)})` : raisons.includes('plancher-pas-lu') ? " (ton prix mini n'a pas pu être relu)" : ''} — rien n'a été envoyé à eBay.`, { garde });
+  return { ok: true, prixC: nouveauC, garde };
 }

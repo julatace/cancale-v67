@@ -16,7 +16,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import { politiqueAcheteurPaie } from './europe.js';
 
-export const SITES_EURO = Object.freeze(['FR', 'DE', 'IT', 'ES']);   // (24 déc., point 45) eBay.fr en arrivée, depuis un autre site
+export const SITES_EURO = Object.freeze(['FR', 'DE', 'IT', 'ES', 'BE', 'NL', 'AT', 'IE']);   // (24 déc., ebay-finitions3, point 35) + .be, .nl, .at, .ie   // (24 déc., point 45) eBay.fr en arrivée, depuis un autre site
 export const SITES_LIVRE = Object.freeze(['GB']);
 export const MODES_EURO = Object.freeze(['meme', 'pourcent', 'montant']);
 export const POURCENT_MIN = -50, POURCENT_MAX = 100;
