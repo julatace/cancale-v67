@@ -39,6 +39,7 @@ import { chiffresSurs } from './bilan-semaine-mail.js';
 import { proprietaires as proprietairesReels } from './relances-essai.js';
 import { sitesRelies } from './sites-relies.js';
 import { stripeApi, stripePret } from './stripe.js';
+import { CLE_PRIX_PRO } from './plan-regle.js';
 import { lireMentions, mentionsManquantes } from './mentions-legales.js';
 
 // Les étapes qui promettent l'essai ou les offres : elles exigent un paiement ouvert.
@@ -132,17 +133,21 @@ async function relieReel(owner) {
   return (await sitesRelies(owner)).un;
 }
 // Le paiement est-il ouvert ? Les MÊMES portes que le checkout (api/compte.js) : Stripe posé, mentions de l'éditeur
-// complètes, prix `vrm_mensuel` conforme aux CGV (`prixConforme` du serveur, importé au besoin). true · false · null.
+// complètes, prix de « Tout VRM » conforme aux CGV (`prixConforme` du serveur, importé au besoin). true · false · null.
+// (23 déc., train app 6) Le MÊME prix que le paiement (api/compte.js `lirePrixPro`) : `STRIPE_PRIX_PRO` (identifiant `price_…` ou clé)
+// sinon `vrm_toutes_mensuel`. L'ancienne variable `STRIPE_PRICE_LOOKUP` (prix à 15 € / 20 €, archivés) n'est plus lue : posée en
+// production, elle faisait dire « offre fermée » aux e-mails d'inscription alors que le paiement est ouvert (audit-inscrits-mails).
 export async function offreOuverteReelle() {
   try {
     if (!stripePret()) return false;
     const manque = mentionsManquantes(await lireMentions());
     if (manque === null) return null;
     if (manque.length) return false;
-    const r = await stripeApi('GET', 'prices', { 'lookup_keys[]': process.env.STRIPE_PRICE_LOOKUP || 'vrm_solo_mensuel', active: 'true', limit: 1 });
+    const cle = String(process.env.STRIPE_PRIX_PRO || '').trim() || CLE_PRIX_PRO;
+    const r = /^price_/.test(cle) ? await stripeApi('GET', `prices/${encodeURIComponent(cle)}`) : await stripeApi('GET', 'prices', { 'lookup_keys[]': cle, active: 'true', limit: 1 });
     if (!r || !r.ok) return null;
-    const p = r.data && Array.isArray(r.data.data) ? r.data.data[0] : null;
-    if (!p || !p.id) return false;
+    const p = r.data && Array.isArray(r.data.data) ? r.data.data[0] : (r.data && r.data.id ? r.data : null);
+    if (!p || !p.id || p.active === false || (!/^price_/.test(cle) && p.lookup_key !== cle)) return false;
     const { prixConforme } = await import('../compte.js');
     return prixConforme({ centimes: Number.isInteger(p.unit_amount) ? p.unit_amount : null, devise: p.currency, intervalle: p.recurring && p.recurring.interval,
       nIntervalles: p.recurring && p.recurring.interval_count != null ? Number(p.recurring.interval_count) : null });

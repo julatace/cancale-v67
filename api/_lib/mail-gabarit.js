@@ -71,7 +71,7 @@
 // pdf     : (facultatif) le texte de la ligne « PDF joint · Facture F-… » — jamais sans la vraie pièce jointe.
 // code    : (facultatif) un code à saisir (sur sa plaque) ; jamais dans le préentête.
 import { VERRE, teteVerre, phraseVerre, paraVerre, noteVerre, boutonVerre, ecranVerre, aFaireVerre, codeVerre, pdfVerre, listeVerre, piedVerre, enveloppeVerre } from './mail-verre.js';
-import { tm, langueMail } from './mail-textes.js';
+import { tg as tm, langueMail } from './mail-textes-gabarit.js';   // (24 déc.) ses neuf phrases seules : plus tous les e-mails dans l'app (écran Argent)
 
 export const SITE = 'https://vrm.center';
 // Réglages → Notifications (là où vivent le bilan du mois et les e-mails de l'essai).

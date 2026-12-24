@@ -41,6 +41,9 @@ export function rangerComptesAchats(comptes) {
 // Montré ? — aucun site coché ⇒ tous ; aucun compte coché ⇒ tous. Une ligne sans compte lu n'entre dans aucun choix (la règle
 // commune `cleCompteLigne`) : avec un compte coché, elle se tait.
 export const voitSite = (sites, s) => !Array.isArray(sites) || !sites.length || sites.includes(s || 'vinted');
+// (22 déc.) Une SOURCE choisie : le site de l'achat, ou l'outil qui l'a lu (Kops, V-Tools : `t.outil`, posé par SA lecture) — un achat
+// lu sur Kops est un achat Vinted : il se voit sous « Vinted » ET sous « Kops ».
+export const voitSource = (sites, t) => !Array.isArray(sites) || !sites.length || sites.includes((t && t.site) || 'vinted') || !!(t && t.outil && sites.includes(t.outil));
 export const voitCompte = (comptes, x) => !Array.isArray(comptes) || !comptes.length || comptes.includes(cleCompteLigne(x));
 
 // Le choix d'Achats, lu par la coque, la vitrine et chaque morceau (un seul choix, retenu sur cet appareil).

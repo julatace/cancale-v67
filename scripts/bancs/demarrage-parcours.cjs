@@ -216,7 +216,8 @@ async function partieParcours(nav, W) {
   const lignes = await pg.$$eval('[data-dm-etape]', (l) => l.map((x) => x.getAttribute('data-dm-etape')));
   // (10 déc., nouveau-vendeur-parfait) Quatre étapes au plus : le premier import n'est plus une étape (dit sur « Tout est prêt »).
   // (21 déc., premier lancement) « Étape N sur 4 » : compte · offre · extension · comptes ; l'étiquetage se choisit sur « Tout est prêt ».
-  dit(lignes.join() === 'plateformes,offre,extension,comptes', `${etq} le sommaire : les quatre étapes dans l'ordre`, lignes.join());
+  // (22 déc., premier résultat) L'offre passe en dernier : compte · extension · comptes · offre.
+  dit(lignes.join() === 'plateformes,extension,comptes,offre', `${etq} le sommaire : les quatre étapes dans l'ordre`, lignes.join());
   dit(await pg.locator('[data-dm-exemple]').count() === 1, `${etq} le sommaire propose « Essayer avec des exemples »`);
   await juger(pg, etq, 'sommaire', tel); await shot(pg, `p-${W}-01-sommaire`);
 
@@ -227,10 +228,8 @@ async function partieParcours(nav, W) {
   await pg.click('[data-pn-site="leboncoin"]');
   await shot(pg, `p-${W}-02-plateformes`);
   await pg.click('[data-pn-plein]');
-  dit(await attendre(pg, async () => (await etape(pg)) === 'offre', 6000), `${etq} « Continuer » pousse « Choisis ton offre »`);
-  await juger(pg, etq, 'offre', tel); await shot(pg, `p-${W}-02b-offre`);
-  await pg.click('[data-pn-plein]');
-  dit(await attendre(pg, async () => (await etape(pg)) === 'extension', 6000), `${etq} « Continuer en Gratuit » pousse l'extension`);
+  // (22 déc.) Plus d'offre ici : elle vient après le premier résultat.
+  dit(await attendre(pg, async () => (await etape(pg)) === 'extension', 6000), `${etq} « Continuer » pousse l'extension (jamais l'offre avant le premier résultat)`, await etape(pg));
   await attendre(pg, async () => !!main(base).vrm_plateformes_affichees, 8000);
   const pf = main(base).vrm_plateformes_affichees;
   dit(pf && pf.sites && pf.sites.join() === 'vinted,leboncoin', `${etq} « Tu vends où ? » ÉCRIT dans SA base (vinted, leboncoin)`, JSON.stringify(pf));
@@ -275,7 +274,12 @@ async function partieParcours(nav, W) {
   dit(capte && /boutique_exemple/.test(txtV), `${etq} un compte Vinted capté EN DIRECT ⇒ son nom s'affiche`, txtV);
   await shot(pg, `p-${W}-07-comptes-capte`);
   await pg.click('[data-dm-passer]').catch(async () => { await pg.click('[data-pn-plein]'); });
-  dit(await attendre(pg, async () => (await etape(pg)) === 'pret', 6000), `${etq} après les comptes : « Tout est prêt »`);
+  // (22 déc.) Après les comptes : « Ton premier résultat » (rien encore lu ⇒ il attend), puis « Tout est prêt » — jamais l'offre.
+  dit(await attendre(pg, async () => (await etape(pg)) === 'resultat', 6000), `${etq} après les comptes : « Ton premier résultat »`, await etape(pg));
+  dit(await pg.locator('[data-prr-attend]').count() === 1 && await pg.locator('[data-prr-chiffre]').count() === 0, `${etq} rien de lu ⇒ le résultat attend, aucun chiffre`);
+  await juger(pg, etq, 'resultat (attend)', tel); await shot(pg, `p-${W}-07b-resultat`);
+  await pg.click('[data-pn-plein]');
+  dit(await attendre(pg, async () => (await etape(pg)) === 'pret', 6000), `${etq} puis « Tout est prêt » (l'offre reste au sommaire)`, await etape(pg));
   await pg.click('[data-dm-reste="etiquetage"]');
   dit(await attendre(pg, async () => (await etape(pg)) === 'etiquetage', 6000), `${etq} l'étiquetage s'ouvre depuis « Tout est prêt »`);
 

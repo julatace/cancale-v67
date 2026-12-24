@@ -290,7 +290,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (10 nov., lot BF) « Valeur du stock » : LUE (`vrm_valeur_stock`, propriétaire : Annonces), jamais recalculée ici.
   const valeurStk = useValeurStock((AUTH.user && AUTH.user.id) || '');
   const [emballagesR, setEmballagesR] = useStateCle(CLE_EMBALLAGES, () => load(CLE_EMBALLAGES, null));
-  const saisirPrixStock = () => { DEMANDE_SAISIE_PRIX.on = true; try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} };
+  const saisirPrixStock = () => { DEMANDE_SAISIE_PRIX.ouvrir(); };
   // Une demande venue d'ailleurs (Colis « où sont ces paires », la recherche
   // globale « Tout sur le N° ») : un seul N° remplit la recherche.
   const [demande] = React.useState(() => {

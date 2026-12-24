@@ -198,7 +198,9 @@ async function auditer(sources) {
   // ── F ── l'app
   const app = sources.app;
   dit(/actionsPossibles\(\{ selection:/.test(app) && /<ChoixAnnoncesVinted /.test(app) && /<ActionsSelectionFeuille /.test(app), 'F1 la sélection et le carré « Actions possibles » sont rendus');
-  dit(/repriseNumerosRecreation\(\{[\s\S]{0,600}?recrees: recreesEff,/.test(app) && /fusionLiensRecrees\(recreesNum, liensRepubMain\(repubMain(?:Eff)?, \{ presentes: pres, dejaRecrees: recreesNum \|\| \{\} \}\)\)/.test(app), 'F2 la table de SES liens s’ajoute à celle de l’extension (même règle de reprise), anciennes encore présentes écartées');
+  // (23 déc., train app 6) filigrane-reconnu : la table passe par `reprisesSansToucher` (un lien que la seule MARQUE dérive ne change
+  // plus un N° posé — jugé par audit-numeros-filigrane) ; c'est toujours LA MÊME table `recreesEff`, et elle seule, qui est reprise.
+  dit(/repriseNumerosRecreation\(\{[\s\S]{0,900}?recrees: (?:typeof reprisesSansToucher === 'function' \? reprisesSansToucher\(recreesEff, \{[^\n]{0,300}?\}\) : )?recreesEff,/.test(app) && /fusionLiensRecrees\(recreesNum, liensRepubMain\(repubMain(?:Eff)?, \{ presentes: pres, dejaRecrees: recreesNum \|\| \{\} \}\)\)/.test(app), 'F2 la table de SES liens s’ajoute à celle de l’extension (même règle de reprise), anciennes encore présentes écartées');
   // (25 nov., décision de Julien du 24 nov. — CLAUDE.md §3) « Republier » part DEPUIS VRM par la porte, compte par compte,
   // pour les annonces cochées (leur identité) ; refusé (pas connecté) ⇒ le panneau, gardé, sur ces mêmes annonces. Les
   // autres gestes de la sélection : le panneau (lui-même gardé par la porte, src/ouvrirPanneau.js).

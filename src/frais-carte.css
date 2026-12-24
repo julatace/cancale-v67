@@ -46,6 +46,9 @@ html body button.vrm-fc-repli, html body button.vrm-fc-fermer { align-self: flex
 @media (min-width: 900px) { .vrm-cv-carte { height: 420px; } }
 .vrm-cv-carte.is-ko { position: absolute; visibility: hidden; pointer-events: none; height: 0; }
 .vrm-cv-ko { padding: 0 4px; }
+/* (22 déc., audit légal) « Afficher la carte » : posé sur le cadre vide tant qu'il n'a pas touché (le fond n'est pas chargé). */
+.vrm-cv-afficher { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; }
+.vrm-cv-afficher p { margin: 0; max-width: 32ch; font-size: 13px; color: var(--d-gris, #6E6E73); }
 /* Une bulle : encre translucide, chiffre blanc ; la choisie porte l'accent (le geste). */
 html body button.vrm-cv-bulle { display: grid; place-items: center; padding: 0; margin: 0; border: 1.5px solid rgba(255,255,255,.9); border-radius: 50%; background: rgba(29,29,31,.78); color: #fff; font-family: var(--vrm-police, -apple-system, system-ui, sans-serif); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.18); }   /* aucune transition de transform : MapLibre place la bulle par transform */
 /* La règle des 44 px de l'app (boutons au doigt) ne GROSSIT pas une bulle — sa taille dit le nombre de ventes ;

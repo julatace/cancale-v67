@@ -12,8 +12,8 @@
 //   R1 sans session / session pas sue / sans clé ⇒ 401 / 503 / « pas branché », 0 appel ;
 //   R2 Gratuit, Extension, aucun abonnement, essai Stripe (trialing), essai sans carte, abonnement échu ⇒ 0 appel, 0 compté ;
 //   R3 Tout VRM : 25 annonces passent, la 26e est refusée (« quota », 25/25 dit) ; les réponses comptent à part ;
-//   R4 Illimité : avec 1 999 utilisées une annonce passe (la 2 000e), avec 2 000 ⇒ « usage inhabituel », aucun nombre ni
-//      dans l'état ni dans la réponse, l'Administration (propriétaire) compte le compte ;
+//   R4 Illimité : avec 1 999 utilisées une annonce passe (la 2 000e), avec 2 000 ⇒ « quota », le plafond DIT (23 déc.,
+//      correction légale : plafonné ⇒ jamais « illimité ») dans l'état et la réponse, l'Administration compte le compte ;
 //   R5 « pas su » : abonnement illisible, compteurs illisibles, réservation illisible ⇒ 503, 0 appel ;
 //   R6 plafond global : atteint ⇒ 503 « pause », 0 appel, l'Administration dit « arrêtée » ;
 //   R7 une génération = 1 crédit pour les 3 premières d'un même article ; une réponse = 1 ; 30 demandes par génération ;
@@ -183,6 +183,9 @@ async function banc(racine, base, t0 = T0) {
     rpc: async (nom, p) => { rpcs.push([nom, p]); if (pannes.rpc && nom === 'vrm_ia_prendre') return pannes.rpc; return base.rpc(nom, p); },
     articleConnu: async (o, idt) => (pannes.identite ? undefined : connus.has(`${o}|${idt.type}:${idt.valeur}`)),
     fournisseur, proprietaire: async () => PROPRIO,
+    // (22 déc., lot ia-banc-prod) le banc a dit PRÊT pour le modèle en service (la porte : scripts/audit-ia-banc-prod.cjs)
+    palier: 'payant',
+    verdictsBanc: async () => ({ 'gemini-2.5-flash': { pret: true, reel: true, complet: true, consignes: M.EMPREINTE_CONSIGNES } }),
     ...avec,
   });
   const appeler = async (owner, corps, avec) => {
@@ -238,7 +241,7 @@ async function juger(racine, bavard = true) {
       // R2
       { const cas = [['Gratuit (aucun abonnement)', null], ['Extension', actif('extension')], ['essai Stripe', { plan: 'pro', statut: 'trialing', fin_periode: FIN }],
         ['abonnement échu', { plan: 'pro', statut: 'active', fin_periode: '2026-12-01T00:00:00Z' }], ['impayé', { plan: 'illimite', statut: 'past_due', fin_periode: FIN }],
-        ['ancien Solo', actif('solo')]];
+        ['ancien Solo', actif('solo')]];   // (23 déc.) il garde l'IA du navigateur, pas l'IA en ligne (un service qui coûte)
         let i = 10;
         for (const [nom, ab] of cas) {
           const o = uid(++i); if (ab) abos.set(o, ab);
@@ -275,15 +278,16 @@ async function juger(racine, bavard = true) {
         const n0 = appels.length;
         const a = vu(await B.annonce(o, 'ill-1')); B.avance();
         const b = vu(await B.annonce(o, 'ill-2')); B.avance();
-        dit(a.code === 200 && a.corps.ok === true && b.code === 403 && b.corps.raison === 'usage-inhabituel' && /contacte-nous/.test(b.corps.message) && /Rien de plus ne te sera facturé/.test(b.corps.message) && appels.length - n0 === 1,
-          'R4 Illimité : avec 1 999 utilisées une annonce passe (la 2 000e) ; avec 2 000 ⇒ « Usage inhabituel, contacte-nous », rien facturé, 0 appel', `${a.code} ${JSON.stringify(a.corps)} · ${b.code} ${JSON.stringify(b.corps)} appels+${appels.length - n0}`);
+        // (23 déc., correction légale) 24,99 € est PLAFONNÉ : le plafond se DIT (« jusqu'à 2 000 par mois »), comme à 19,99 €.
+        dit(a.code === 200 && a.corps.ok === true && b.code === 403 && b.corps.raison === 'quota' && b.corps.utilise === 2000 && b.corps.total === 2000 && appels.length - n0 === 1,
+          'R4 Illimité : avec 1 999 utilisées une annonce passe (la 2 000e) ; avec 2 000 ⇒ « quota », 2 000/2 000 DIT, 0 appel', `${a.code} ${JSON.stringify(a.corps)} · ${b.code} ${JSON.stringify(b.corps)} appels+${appels.length - n0}`);
         const e = vu(await B.appeler(o, { action: 'etat' }));
         const tout = JSON.stringify([a.corps, b.corps, e.corps]);
-        dit(e.corps.actif === true && e.corps.illimite === true && !('annonces' in e.corps) && !('reponses' in e.corps) && !/2000|1999|20000|"total"|"utilise"/.test(tout),
-          'R4 Illimité : AUCUN nombre affiché (ni état, ni réponse) — le plafond reste caché', tout);
+        dit(e.corps.actif === true && e.corps.illimite === false && e.corps.annonces && e.corps.annonces.total === 2000 && e.corps.reponses && e.corps.reponses.total === 20000,
+          'R4 Illimité : le VRAI plafond est affiché (2 000 annonces, 20 000 réponses par mois) — jamais « illimité »', tout);
         await base.poser(o, B.periode(), 'reponse', 19999);
         const c = vu(await B.reponse(o)); B.avance(); const d = vu(await B.reponse(o)); B.avance();
-        dit(c.code === 200 && d.code === 403 && d.corps.raison === 'usage-inhabituel', 'R4 Illimité réponses : la 20 000e passe, ensuite « usage inhabituel »', `${c.code} ${d.code} ${JSON.stringify(d.corps)}`);
+        dit(c.code === 200 && d.code === 403 && d.corps.raison === 'quota' && d.corps.total === 20000, 'R4 Illimité réponses : la 20 000e passe, ensuite « quota » (20 000/20 000 dit)', `${c.code} ${d.code} ${JSON.stringify(d.corps)}`);
         const adm = vu(await B.appeler(PROPRIO, { action: 'etat' }));
         const nonProprio = vu(await B.appeler(o, { action: 'etat' }));
         dit(adm.corps.administration && adm.corps.administration.comptesUsageInhabituel >= 1 && !('administration' in nonProprio.corps),
@@ -310,14 +314,18 @@ async function juger(racine, bavard = true) {
         const v = [];
         for (const x of g) { const r = vu(await B.annonce(o, 'num:0125', x)); B.avance(); v.push([r.corps.credit, await cpt()]); }
         dit(JSON.stringify(v) === JSON.stringify([[true, 1], [false, 1], [false, 1], [true, 2]]), 'R7 même article : 3 générations = 1 crédit, la 4e en reprend un', JSON.stringify(v));
-        let r = null; for (let i = 0; i < 2; i++) { r = vu(await B.annonce(o, 'num:125', g[3], { sorte: 'categorie' })); B.avance(); }
-        dit(r.code === 200 && (await cpt()) === 2, 'R7 plusieurs demandes d’une même génération (catégorie cran par cran) : aucun crédit de plus', `${r.code} ${await cpt()}`);
+        let r = null; for (let i = 0; i < 1; i++) { r = vu(await B.annonce(o, 'num:125', g[3], { sorte: 'categorie' })); B.avance(); }
+        dit(r.code === 200 && (await cpt()) === 2, 'R7 une 2e demande d’une même génération : aucun crédit de plus', `${r.code} ${await cpt()}`);
         const autre = vu(await B.annonce(o, 'num:126', g[3])); B.avance();
         dit(autre.code === 403 && autre.corps.raison === 'generation', 'R7 une génération ne sert qu’à SON article', JSON.stringify(autre.corps));
         const g5 = B.gen(); let n = 0, fin = null;
         for (let i = 0; i < 9; i++) { const x = vu(await B.annonce(o, 'annonce:4455667788', g5)); B.avance(); if (x.code === 200) n++; else fin = x; }
-        dit(B.P.IA_DEMANDES_PAR_GENERATION.annonce === 8 && B.P.IA_DEMANDES_PAR_GENERATION.reponse === 4 && n === 8 && fin && fin.corps.raison === 'generation-finie',
-          'R7 8 demandes par génération d’annonce (constante), pas une de plus ; 4 par réponse', `${n} ${fin && JSON.stringify(fin.corps)} ${JSON.stringify(B.P.IA_DEMANDES_PAR_GENERATION)}`);
+        dit(B.P.IA_DEMANDES_PAR_GENERATION.annonce === 2 && B.P.IA_DEMANDES_PAR_GENERATION.reponse === 4 && n === 2 && fin && fin.corps.raison === 'generation-finie',
+          'R7 (22 déc., coût) 2 demandes par génération d’annonce (une, plus une sur SA demande), pas une de plus ; 4 par réponse', `${n} ${fin && JSON.stringify(fin.corps)} ${JSON.stringify(B.P.IA_DEMANDES_PAR_GENERATION)}`);
+        const g6 = B.gen(); let n6 = 0, fin6 = null;
+        for (let i = 0; i < 9; i++) { const x = vu(await B.annonce(o, 'annonce:4455667788', g6, { sorte: 'categorie' })); B.avance(); if (x.code === 200) n6++; else fin6 = x; }
+        dit(B.P.IA_DEMANDES_PAR_GENERATION.categorie === 6 && n6 === 6 && fin6 && fin6.corps.raison === 'generation-finie',
+          'R7 (22 déc.) la descente de catégorie d’un autre site garde 6 crans par génération, pas un de plus', `${n6} ${fin6 && JSON.stringify(fin6.corps)}`);
         const ro = uid(71); abos.set(ro, actif('pro'));
         const s1 = vu(await B.reponse(ro)); B.avance(); const s2 = vu(await B.reponse(ro)); B.avance();
         dit(s1.corps.credit === true && s2.corps.credit === true && (await base.compteurs(ro, pe)).reponse === 2, 'R7 une réponse proposée = une réponse comptée', ''); }
@@ -476,6 +484,8 @@ async function juger(racine, bavard = true) {
     fs.writeFileSync(path.join(dir, 'e.js'), `export * as nav from ${JSON.stringify(path.join(racine, 'src/iaNavigateur.js'))};\nexport * as el from ${JSON.stringify(path.join(racine, 'src/iaEnLigne.js'))};`);
     esbuild.buildSync({ entryPoints: [path.join(dir, 'e.js')], bundle: true, platform: 'node', format: 'cjs', outfile: path.join(dir, 'b.cjs'), logLevel: 'silent', nodePaths: [NM] });
     const { nav, el } = require(path.join(dir, 'b.cjs'));
+    // (23 déc.) « pas su » ferme l'IA de Chrome (porte du plan, audit-ia-offre-unique) : ici un plan qui la comprend (19,99 €).
+    if (typeof nav.poserPorteIA === 'function') nav.poserPorteIA(() => true);
     fs.rmSync(dir, { recursive: true, force: true });
     const credit = { ok: true, actif: true, branche: true, illimite: false, annonces: { utilise: 3, total: 25 }, reponses: { utilise: 500, total: 500 } };
     const c = [
@@ -519,10 +529,9 @@ const MUTATIONS = [
   ['api/_lib/plan-offres.js', 'pro: Object.freeze({ annonces: 25,', 'pro: Object.freeze({ annonces: 26,', 'Tout VRM : 26 annonces'],
   ['api/_lib/plan-offres.js', 'illimite: Object.freeze({ annonces: 2000,', 'illimite: Object.freeze({ annonces: 2001,', 'Illimité : plafond caché à 2 001'],
   ['api/_lib/plan-offres.js', 'export const IA_EN_LIGNE = Object.freeze({', "export const IA_EN_LIGNE = Object.freeze({\n  extension: Object.freeze({ annonces: 5, reponses: 50, illimiteAffiche: false, budgetCentimes: 50 }),", 'Extension reçoit l’IA en ligne'],
-  ['api/_lib/ia-en-ligne.js', "  const ab = await deps.lireAbonnement(u.id);\n  if (ab === undefined) return repondre(res, 503, PAS_SU);\n  const droits = droitsIa({ abonnement: ab, maintenant });\n  const total", "  const ab = await deps.lireAbonnement(u.id);\n  const droits = droitsIa({ abonnement: ab === undefined ? { plan: 'pro', statut: 'active', fin_periode: '2099-01-01' } : ab, maintenant });\n  const total", 'abonnement illisible = abonné'],
+  ['api/_lib/ia-en-ligne.js', "  const ab = await deps.lireAbonnement(u.id);\n  if (ab === undefined) return repondre(res, 503, PAS_SU);\n  const droits = droitsIa({ abonnement: ab, maintenant, proprietaire: await proprietaireDe(deps, u.id) });\n  const total", "  const ab = await deps.lireAbonnement(u.id);\n  const droits = droitsIa({ abonnement: ab === undefined ? { plan: 'pro', statut: 'active', fin_periode: '2099-01-01' } : ab, maintenant });\n  const total", 'abonnement illisible = abonné'],
   ['api/_lib/ia-en-ligne.js', "if (!pris || pris.ok !== true || !pris.data || typeof pris.data !== 'object' || typeof pris.data.ok !== 'boolean') return repondre(res, 503, PAS_SU);", "if (!pris || !pris.data) pris = { ok: true, data: { ok: true, credit: true } };", 'réservation illisible = oui'],
-  ['api/_lib/ia-en-ligne.js', "if (!droits.illimiteAffiche) { r.utilise = pris.data.utilise ?? null; r.total = total; }", "r.utilise = pris.data.utilise ?? null; r.total = total;", 'Illimité voit son plafond'],
-  ['api/_lib/ia-en-ligne.js', "if (r === 'budget' || (r === 'quota' && droits.illimiteAffiche))", "if (r === 'budget')", 'Illimité : « quota » au lieu de « usage inhabituel »'],
+  ['api/_lib/plan-offres.js', "annonces: 2000, reponses: 20000, illimiteAffiche: false", "annonces: 2000, reponses: 20000, illimiteAffiche: true", 'Illimité : le plafond de nouveau caché (« illimité » affiché)'],
   ['api/_lib/ia-en-ligne.js', "    if (pris.data.credit === true) await Promise.resolve(deps.rpc('vrm_ia_rendre',", "    if (false) await Promise.resolve(deps.rpc('vrm_ia_rendre',", 'le crédit d’une panne n’est pas rendu'],
   ['api/_lib/ia-en-ligne.js', "  if (mem.texte) texte += '\\n\\nMémoire du vendeur (ses corrections, ses règles, son ton) :\\n' + mem.texte;", "  if (mem.texte) texte += '\\n\\nMémoire du vendeur (ses corrections, ses règles, son ton) :\\n' + mem.texte + '\\nVendeur : ' + JSON.stringify(c);", 'la route ajoute des données au texte'],
   ['api/_lib/ia-en-ligne.js', "  const ctx = bloc(c.contexte, IA_BORNES.contexte), mem = bloc(c.memoire, IA_BORNES.memoire);", "  const ctx = bloc(c.contexte, 1e9), mem = bloc(c.memoire, 1e9);", 'contexte et mémoire sans borne'],
@@ -536,7 +545,8 @@ const MUTATIONS = [
   ['api/_lib/ia-en-ligne.js', "    if (v === undefined) return repondre(res, 503, PAS_SU);\n", "", 'vérification illisible ⇒ on appelle quand même'],
   ['api/_lib/ia-en-ligne.js', "const TYPES_PERMIS = { annonce: ['num', 'annonce'], categorie: ['num', 'annonce'], reponse: ['conv'] };", "const TYPES_PERMIS = { annonce: ['num', 'annonce', 'conv'], categorie: ['num', 'annonce', 'conv'], reponse: ['conv', 'num'] };", 'une conversation regroupe des annonces'],
   ['api/_lib/ia-en-ligne.js', "    if (!MOTS_SCHEMA.has(k)) return false;", "", 'le schéma peut porter une consigne (`description`)'],
-  ['api/_lib/plan-regle.js', "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 8, reponse: 4 });", "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 30, reponse: 4 });", '30 demandes par génération'],
+  ['api/_lib/plan-regle.js', "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, reponse: 4 });", "export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 8, categorie: 6, reponse: 4 });", '8 demandes par génération'],
+  ['api/_lib/ia-en-ligne.js', "p_demandes_max: IA_DEMANDES_PAR_GENERATION[d.consigne] || IA_DEMANDES_PAR_GENERATION[d.sorte],", "p_demandes_max: IA_DEMANDES_PAR_GENERATION[d.sorte],", 'la catégorie bridée à 2 crans (plafond de l’annonce)'],
   ['api/ai.js', "cleNumIa(x) === idt.valeur);", "String(x).length > 0);", 'n’importe quel N° du pool vaut celui demandé'],
   ['api/ai.js', "      return l === undefined ? undefined : l.length > 0;", "      return l === undefined ? false : l.length > 0;", 'conversation illisible = inconnue (pas « pas su »)'],
   ['src/iaNavigateur.js', "  if (etatChromeCourt(etatChrome) === 'pret') return 'chrome';", "  if (['pret', 'telechargeable', 'telechargement'].includes(etatChromeCourt(etatChrome))) return 'chrome';", 'Chrome choisi alors qu’il n’est que téléchargeable'],

@@ -15,11 +15,22 @@
 //  Sans modèle : chaque fonction a son moteur par règles (assistant guidé), et l'écran le dit.
 // ════════════════════════════════════════════════════════════════════════════
 
+// (22 déc., achats-ia ; unifié le 23 déc., train app 6) UNE règle, UNE source : `iaPermise` (plan-regle.js,
+// `OFFRE_MINIMALE.ia`) sur le plan COURANT de l'app — `iaOuverte` (src/abonnement/porteIa.js ← planVentes ← la réponse
+// du serveur), que porteIa.js POSE ici à son chargement (ce module n'importe rien : les bancs le copient seul).
+// Gratuit et Extension (10 €) sans IA ; porte pas encore posée ou plan « pas su » ⇒ FERMÉ ; le propriétaire
+// (`illimite`) et l'ancien solo gardés (audit-ia-offre-app). Aucune liste recopiée, aucun second « plan courant ».
+let _porteIA = () => false;
+export function poserPorteIA(f) { if (typeof f === 'function') _porteIA = f; }
+export const iaPermiseParOffre = () => { try { return _porteIA() === true; } catch (_) { return false; } };
 import { etatEnLigne } from './iaEnLigne.js';
 
 // L'API du modèle, ou null. `w` remplaçable (audits, bancs).
-export function apiModele(w = (typeof window !== 'undefined' ? window : null)) {
+// (22 déc.) LA PORTE DU PLAN d'abord : Gratuit et Extension (10 €) n'ont AUCUNE IA (`iaPermise`, plan-regle.js) — null,
+// comme un navigateur sans IA : chaque appelant retombe sur ses règles. `porte` remplaçable (audits).
+export function apiModele(w = (typeof window !== 'undefined' ? window : null), porte = iaPermiseParOffre) {
   try {
+    if (!porte()) return null;
     if (!w) return null;
     if (w.LanguageModel && typeof w.LanguageModel.create === 'function') return w.LanguageModel;
     const anc = w.ai && w.ai.languageModel;
@@ -37,7 +48,8 @@ const ETATS = { available: 'disponible', readily: 'disponible', downloadable: 't
 
 // L'état du modèle pour CETTE langue ; si la langue n'est pas prise en charge, l'état sans contrainte de langue
 // (la sortie est de toute façon validée, et la consigne dit la langue).
-export async function etatModele({ langue = 'fr', w } = {}) {
+export async function etatModele({ langue = 'fr', w, n } = {}) {
+  if (!chromePermisIci(n)) return 'absente';   // (22 déc. soir) l'IA de Chrome : à l'ordinateur seulement
   const api = apiModele(w);
   if (!api) return 'absente';
   try {
@@ -146,13 +158,25 @@ export function choisirMoteur({ etatChrome = 'absente', enLigne = null, sorte = 
 }
 // L'état des deux moteurs et le choix, en UNE fonction partagée (les écrans, les modules annonce / réponses).
 // `lireEnLigne` : remplaçable (audits, bancs) ; par défaut `etatEnLigne({ fetcher, entetes })` de src/iaEnLigne.js.
-export async function etatMoteurs({ sorte = 'annonce', langue = 'fr', w, entetes, fetcher, lireEnLigne } = {}) {
+// (22 déc. soir) L'IA de CHROME seulement à l'ordinateur : un téléphone ou une tablette (iPhone, iPad qui se dit Mac,
+// Android) ⇒ Chrome « absente » ; l'IA en ligne, elle, reste ouverte par le plan. Pas de navigateur lisible ⇒ pas d'appareil fermé.
+export function chromePermisIci(n = (typeof navigator !== 'undefined' ? navigator : null)) {
+  try {
+    if (!n) return true;
+    if (n.userAgentData && n.userAgentData.mobile === true) return false;
+    const ua = String(n.userAgent || '');
+    if (/iPhone|iPad|iPod|Android|Mobile/i.test(ua)) return false;
+    if (/Macintosh/.test(ua) && Number(n.maxTouchPoints) > 1) return false;
+    return true;
+  } catch (_) { return true; }
+}
+export async function etatMoteurs({ sorte = 'annonce', langue = 'fr', w, n, entetes, fetcher, lireEnLigne } = {}) {
   const lire = lireEnLigne || ((o) => etatEnLigne(o));
   const [brut, enLigneBrut] = await Promise.all([
-    etatModele({ langue, w }).catch(() => 'absente'),
+    etatModele({ langue, w, n }).catch(() => 'absente'),
     Promise.resolve().then(() => lire({ entetes, fetcher })).catch(() => null),
   ]);
-  const chrome = etatChromeCourt(brut);
+  const chrome = etatChromeCourt(brut);   // `etatModele` rend « absente » hors ordinateur (chromePermisIci)
   const enLigne = etatIaEnLigne(enLigneBrut, sorte);
   return { chrome, enLigne, moteur: choisirMoteur({ etatChrome: chrome, enLigne, sorte }), etatEnLigne: enLigneBrut == null ? null : enLigneBrut };
 }

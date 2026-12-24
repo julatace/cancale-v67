@@ -6,7 +6,7 @@
 //   ⚠️ 13 déc. (Julien, l'île revient : « c'est des pop-up comme ça. Parfait […] dans la couleur de VRM en fonction du thème ») :
 //   N1 · une île en haut : un rond à gauche (pas de robot, plus d'en-tête « VRM maintenant »), un titre en gras, UNE ligne ;
 //   N2 · une capsule OPAQUE aux couleurs du thème (carte, encre), rayon = demi-hauteur, en haut au centre, à la taille du contenu ;
-//   N3 · aucune tête de robot nulle part dans l'app (Ma journée, Ventes, avant et après la notification) ;
+//   N3 · aucune tête de robot dans l'app (Ventes, avant et après la notification ; Ma journée hors de SA zone, 22 déc. robot-ia) ;
 //   N4 · aucune place réservée : rien du robot ne prend de hauteur dans l'écran, aucune bande en tête ;
 //   N5 · elle part seule (quelques secondes) ;
 //   N6 · glisser vers le haut la renvoie ;
@@ -54,7 +54,12 @@ async function memoireServie(pg, etat) {
 // Ce que l'écran montre du robot (sa tête, sa ligne, sa place) et la notification en haut.
 const LIRE = () => {
   const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
-  const tetes = [...document.querySelectorAll('.vrm-robot, [data-robot-attitude], .vrm-robot__tete')].filter(vis).length;
+  // (23 déc.) Julien, 22 déc. : « le robot maintenant devient l'IA, l'IA du site » — SA zone, tout en bas de Ma journée
+  // (src/robot/assistant/ZoneRobot.jsx, `data-robot-ia-zone`), porte sa tête : elle y est permise, et nulle part ailleurs.
+  const toutes = [...document.querySelectorAll('.vrm-robot, [data-robot-attitude], .vrm-robot__tete')].filter(vis);
+  const dansZone = (e) => !!e.closest('[data-robot-ia-zone], [data-mentor="robot-ia"], [data-mentor="robot-ia-lundi"]');
+  const tetes = toutes.filter((e) => !dansZone(e)).length;
+  const tetesZone = toutes.filter(dansZone).length;
   const places = [...document.querySelectorAll('[data-robot-ligne], .vrm-rc-ici, .vrm-rc-ligne')].map((e) => Math.round(e.getBoundingClientRect().height));
   const n = [...document.querySelectorAll('.n-ile')].find(vis) || null;
   let carte = null;
@@ -76,7 +81,7 @@ const LIRE = () => {
         const q = c.getBoundingClientRect(); return { g: q.left, d: q.right, h: q.top, b: q.bottom, couvre: q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top }; })(),
       cibles: [...n.querySelectorAll('button')].filter(vis).map((b) => { const q = b.getBoundingClientRect(); return Math.round(Math.min(q.width, q.height)); }) };
   }
-  return { tetes, places, carte, ecran: (document.querySelector('#vrm-contenu') || {}).dataset ? document.querySelector('#vrm-contenu').dataset.ecran || '' : '' };
+  return { tetes, tetesZone, places, carte, ecran: (document.querySelector('#vrm-contenu') || {}).dataset ? document.querySelector('#vrm-contenu').dataset.ecran || '' : '' };
 };
 const attendreCarte = (pg, ms = 20000) => pg.waitForFunction(() => [...document.querySelectorAll('.n-ile[data-robot-conseil], .n-ile[data-robot-conseils]')].some((e) => e.getAttribute('data-n-ile-phase') === 'ouvert'), null, { timeout: ms }).then(() => true).catch(() => false);
 const capture = async (pg, nom) => { const f = path.join(SORTIE, nom + '.png'); await pg.screenshot({ path: f }); return f; };
@@ -122,7 +127,7 @@ const resume = (c) => c ? `« ${c.tete} » · « ${c.titre} » · « ${c.corps.s
         J.dit(vue, 'N5 · elle part seule en quelques secondes', vue1 && parti);
         await B.aller(pg, 'journee', 3000);
         const rj = await pg.evaluate(LIRE);
-        J.dit(vue, 'N3 · aucune tête de robot (Ma journée)', rj.tetes === 0, `${rj.tetes} tête(s)`);
+        J.dit(vue, 'N3 · aucune tête de robot hors de SA zone (Ma journée ; la zone du robot-IA du 22 déc. la porte)', rj.tetes === 0, `${rj.tetes} tête(s) hors zone · ${rj.tetesZone} dans la zone`);
         J.dit(vue, 'N4 · Ma journée : aucune place réservée par le robot', rj.places.every((h) => h === 0), rj.places.join(',') || 'aucune');
         await capture(pg, `${vue}-journee-apres`);
         await ctx.close(); }

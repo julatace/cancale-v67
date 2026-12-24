@@ -13,7 +13,7 @@ export default {
   "pg.m.fixe": "Fijo",
   "pg.aChoisir": "Por elegir",
   "pg.annonce": "VRM ha preparado cada sitio",
-  "pg.annonce.ia": "La IA de tu navegador ha preparado cada sitio",
+  "pg.annonce.ia": "VRM preparó cada sitio",
   "pg.annonce.encours": "Analizando tu ficha…",
   "pg.bilan": "{n} campos rellenados · {v} por revisar",
   "pg.friseDe": "Progreso",

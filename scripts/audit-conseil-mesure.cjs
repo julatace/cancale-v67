@@ -16,7 +16,7 @@
 //    G  la baisse lue (journal des prix lus, prix changés par VRM) ; eBay en proportion ;
 //       le registre ne note que les propositions NOUVELLES ;
 //    H  l'app : la fiche ET le repricing lisent la même carte (`conseilsPrix`), plus de
-//       « −15 % » ni de 12–30 %, aucun prix conseillé à la mise en ligne, jamais rouge.
+//       « −15 % » ni de 12–30 %, le prix proposé à la mise en ligne vit dans prixDepart seul (décision du 22 déc. soir), jamais rouge.
 //  `--prouve` : chaque mutation de la règle doit faire rougir au moins un contrôle.
 //  `--racine <dir>` : jouer l'audit sur un autre arbre (git archive de la branche de départ).
 // ════════════════════════════════════════════════════════════════════════════
@@ -129,7 +129,12 @@ async function controles(fichierRegle, APP, CSS, parler) {
   dit(/const c = conseilsPrix\.get\(String\(it\.id\)\); if \(!c\) continue;/.test(A), 'H3 le repricing lit la MÊME carte');
   dit(!/0\.85\)/.test(A.slice(A.indexOf('const conseil = soldBord'), A.indexOf('const conseil = soldBord') + 600)) && !/age >= 90 \? 0\.30/.test(A), 'H4 plus de « −15 % » ni de 12–30 %');
   dit(/\{conseil\.phrase\}/.test(A) && !/\{montant\(sugg\)\} conseillé/.test(A), 'H5 la fiche dit « Baisser à X € ? », plus « X € conseillé »');
-  dit(!/>Prix conseillé</.test(A) && !/lister\.reco\b/.test(A), 'H6 aucun prix conseillé à la mise en ligne (refusé le 11 oct.)');
+  // (22 déc. soir) Le refus du 11 oct. est REMPLACÉ par la décision écrite de Julien (« l'IA donne un prix cohérent… 100 % autonome ») :
+  // le prix proposé à la mise en ligne vit dans UNE règle (src/publier/prixDepart.js : SES ventes, sinon achat × SA marge, sinon
+  // estimation « à vérifier » ; jamais sous le plancher) — jamais un ancien « Prix conseillé » de la fiche ni `lister.reco`.
+  const PDs = fs.existsSync(path.join(R, 'src', 'publier', 'prixDepart.js')) ? fs.readFileSync(path.join(R, 'src', 'publier', 'prixDepart.js'), 'utf8') : '';
+  dit(!/>Prix conseillé</.test(A) && !/lister\.reco\b/.test(A) && /export function plancherPrix/.test(PDs) && /SOURCES_AUTONOMES = Object\.freeze\(\['ventes', 'marge'\]\)/.test(PDs) && /const auPlancher = \(p\) => \(plancher != null && p < plancher \? arrondiHaut\(plancher\) : p\);/.test(PDs),
+    'H6 le prix à la mise en ligne : UNE règle (prixDepart : ventes, marge, estimation « à vérifier », jamais sous le plancher), aucun autre « Prix conseillé »');
   const regleCss = (CSS.match(/\.vrm-fiche-geste-sous[^{]*\{[^}]*\}/g) || []).join(' ');
   dit(regleCss && !/#(?:e|f|d)[0-9a-f]{2}[0-9a-f]{0,3}\b|red|danger|--vrm-rouge/i.test(regleCss), 'H7 la suggestion n\'est jamais rouge (CSS)', regleCss.slice(0, 160));
   return ko;

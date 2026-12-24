@@ -291,7 +291,7 @@ function VueCoefficient({ C, libPer, owner, outils, onOuvrirAchats, onFermer }) 
     return (
       <div className="n-sa-coef" data-sa-coef="ventes-pas-lues">
         <div className="n-v4-vide">
-          <p className="n-v4-vide-titre">{tr('sa.coef.ventesPasLues')}</p>
+          <div className="n-v4-vide-titre">{tr('sa.coef.ventesPasLues')}</div>
           <p className="n-v4-vide-ligne">{tr('sa.coef.ventesPasLuesLigne')}</p>
           <BoutonBlanc onClick={ouvrirVentes} attrs={{ 'data-sa-ouvrir-ventes': '' }}>{tr('sa.coef.ouvrirVentes')}</BoutonBlanc>
         </div>

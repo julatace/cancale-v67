@@ -13,7 +13,7 @@ export default {
   "pg.m.fixe": "Imposé",
   "pg.aChoisir": "À choisir",
   "pg.annonce": "VRM a préparé chaque site",
-  "pg.annonce.ia": "L’IA de ton navigateur a préparé chaque site",
+  "pg.annonce.ia": "VRM a préparé chaque site",
   "pg.annonce.encours": "Analyse de ta fiche…",
   "pg.bilan": "{n} champs remplis · {v} à vérifier",
   "pg.friseDe": "Avancement",

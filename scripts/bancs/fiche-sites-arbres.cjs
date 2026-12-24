@@ -18,6 +18,8 @@
 //   A7  « Continuer » : la fiche enregistrée porte l'identifiant Vinted et SES choix par site ;
 //   A8  « Publier » : la tâche Leboncoin porte l'identifiant 53 et SES champs, la tâche Vestiaire son identifiant, le brouillon eBay
 //       la catégorie 15709 et SES caractéristiques, la tâche Vinted le chemin exact ;
+//   P   (22 déc., ia-categories) « Proposé » : la catégorie complète de Vinted, Leboncoin, Vestiaire et la pointure de Leboncoin
+//       proposées d'après le titre (règles : pas de modèle dans le Chromium du banc), rien de posé avant SON toucher ;
 //   B1  catalogues jamais lus ⇒ la phrase de CHAQUE site (« Ouvre Vinted une fois pour charger les catégories »), aucune liste ;
 //   B2  lecture ratée ⇒ « Pas lu pour l’instant » + Réessayer, qui relit ;
 //   cibles ≥ 44, aucun débordement, aucune erreur de page. 390 tactile et 1512, sombre et clair — captures regardées.
@@ -361,6 +363,51 @@ async function passe(nav, { largeur, hauteur, tactile, theme }, { seulB = false 
       dit(pe && pe.categorie === '15709' && pe.aspects && pe.aspects.Marque === 'Puma' && pe.aspects['Pointure EU'] === '42', `${nom} A8 le brouillon eBay : la catégorie 15709 et SES caractéristiques`, pe);
       dit(di && di.compte === '111', `${nom} A8 la tâche Vinted part (la fiche porte le chemin exact et l’identifiant 1242)`, di);
       await shot('A8-publie');
+
+      // P · (22 déc., ia-categories) « Proposé » : la catégorie COMPLÈTE de chaque site (jusqu'à la feuille) et la pointure, d'après
+      // le titre et la description — ici par les RÈGLES (le Chromium du banc n'a pas le modèle) ; rien n'est posé sans SON toucher.
+      await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}`);
+      await page.evaluate(() => { try { localStorage.clear(); localStorage.setItem('banc_store', JSON.stringify({ vrm_fiches_neuves: { efs401abc: { id: 'efs401abc', numero: '401', origine: 'en-attente', creeAt: '2026-12-16T09:00:00Z',
+        titre: 'Baskets Nike Air Max 90 homme', modele: 'Air Max 90', marque: 'Nike', taille: '42', description: 'Chaussures de sport, très bon état.', categorie: '', etat: '', couleurs: [], colis: 'moyen', prix: 65, min: '55', marquees: true,
+        depot: { photos: ['p1', 'p2', 'p3'], couverture: 'p1' } } }, vinted_buyprice_by_num: { 401: 40 }, vinted_annonce_numeros: {} })); } catch (_) {} });
+      await ouvrir('fiche');
+      const PROP = () => [...document.querySelectorAll('[data-fs-propose]')].filter((e) => e.getClientRects().length).map((e) => ({ site: e.getAttribute('data-fs-propose'), par: e.getAttribute('data-fs-propose-par'),
+        chemins: [...e.querySelectorAll('[data-fs-propose-chemin]')].map((b) => b.getAttribute('data-fs-propose-chemin')), texte: e.textContent.replace(/\s+/g, ' ').trim() }));
+      const attendreP = async (site) => { const fin = Date.now() + 8000; let p = []; while (Date.now() < fin) { p = await lire(page, PROP); if (p.some((x) => x.site === site && x.chemins.length)) break; await page.waitForTimeout(100); } return p.find((x) => x.site === site) || null; };
+      let pv = await attendreP('vinted');
+      x = await lire(page, ETAT);
+      dit(pv && pv.par === 'regles' && pv.chemins.join() === '5/1231/1242' && /Proposé/.test(pv.texte) && x.catEtat === 'vide', `${nom} P1 Vinted : « Hommes › Chaussures › Baskets » PROPOSÉE, la catégorie reste vide tant qu’il n’a pas touché`, { pv, cat: x.catEtat });
+      await auVu('[data-fs-propose="vinted"]'); await shot('P1-vinted-propose'); await visuel('P1');
+      await toucher(page, tactile, '[data-fs-propose="vinted"] [data-fs-propose-id="1242"]');
+      x = await attendre(page, (e) => e.catEtat === 'exacte');
+      dit(x.catEtat === 'exacte' && /Hommes › Chaussures › Baskets/.test(x.cat || '') && !(await lire(page, () => !!document.querySelector('[data-fs-propose="vinted"]'))), `${nom} P1 un toucher : la catégorie posée, la proposition s’efface`, x.cat);
+      // Leboncoin : la catégorie, puis la pointure dans SON formulaire.
+      await auVu('[data-fs-site="leboncoin"]'); await toucher(page, tactile, '[data-fs-site="leboncoin"]'); await attendre(page, (e) => e.haut === 'site:leboncoin');
+      const pl = await attendreP('leboncoin');
+      dit(pl && pl.chemins.join() === '8/53' && (await lire(page, () => document.querySelector('[data-fs-feuille="site:leboncoin"] [data-fs-chemin]').getAttribute('data-fs-chemin'))) === ''
+        && !(await lire(page, () => !!document.querySelector('[data-fs-feuille="site:leboncoin"] [data-fs-perimee]'))), `${nom} P2 Leboncoin : « Mode › Chaussures » proposée, rien de posé (et pas « N’existe plus » sans choix)`, pl);
+      await shot('P2-lbc-propose'); await visuel('P2');
+      await toucherDans('site:leboncoin', '[data-fs-propose-id="53"]');
+      x = await attendre(page, (e) => e.champs.some((c) => c.c === 'shoe_size'));
+      await page.waitForSelector('[data-fs-propose-attributs="leboncoin"]', { timeout: 6000 }).catch(() => {});
+      const pa = await lire(page, () => { const e = document.querySelector('[data-fs-propose-attributs="leboncoin"]'); return e ? { cles: e.getAttribute('data-fs-propose-cles'), texte: e.textContent.replace(/\s+/g, ' ').trim() } : null; });
+      dit(pa && pa.cles === 'shoe_size' && /Pointure : 42/.test(pa.texte) && x.champs.find((c) => c.c === 'shoe_size').v === '', `${nom} P3 Leboncoin : « Pointure : 42 » proposée dans SA liste (Univers jamais deviné), rien de posé`, { pa, champs: x.champs });
+      await auVu('[data-fs-propose-attributs="leboncoin"]'); await shot('P3-lbc-attributs'); await visuel('P3');
+      await toucherDans('site:leboncoin', '[data-fs-propose-valider="attributs"]');
+      x = await attendre(page, (e) => (e.champs.find((c) => c.c === 'shoe_size') || {}).v === '42');
+      dit((x.champs.find((c) => c.c === 'shoe_size') || {}).v === '42' && !(x.champs.find((c) => c.c === 'univers') || {}).v, `${nom} P3 un toucher : Pointure 42 posée, Univers laissé à lui`, x.champs);
+      await toucherDans('site:leboncoin', '[data-fs-fermer]'); await attendre(page, (e) => !e.haut);
+      // Vestiaire : univers › catégorie › sous-catégorie ; « Pourquoi ? » ne parle pas d'IA quand ce sont les règles.
+      await auVu('[data-fs-site="vestiaire"]'); await toucher(page, tactile, '[data-fs-site="vestiaire"]'); await attendre(page, (e) => e.haut === 'site:vestiaire');
+      const pc = await attendreP('vestiaire');
+      await toucherDans('site:vestiaire', '[data-fs-propose-pourquoi]');
+      const raison = await lire(page, () => { const e = document.querySelector('[data-fs-propose-raison]'); return e ? { par: e.getAttribute('data-fs-propose-raison'), t: e.textContent } : null; });
+      dit(pc && pc.chemins.join() === '2/7/70' && raison && raison.par === 'regles' && !/\bIA\b|Chrome/.test(raison.t + pc.texte), `${nom} P4 Vestiaire : « Homme › Chaussures › Baskets » proposée ; « Pourquoi ? » sans IA ici`, { pc, raison });
+      await shot('P4-vc-pourquoi'); await visuel('P4');
+      await toucherDans('site:vestiaire', '[data-fs-propose-id="70"]');
+      x = await attendre(page, (e) => e.etatSite && e.etatSite.pret === '1');
+      dit(x.etatSite && x.etatSite.pret === '1', `${nom} P4 un toucher : Vestiaire « Prête »`, x.etatSite);
+      await toucherDans('site:vestiaire', '[data-fs-fermer]'); await attendre(page, (e) => !e.haut);
     }
 
     // B1 · rien jamais lu : la phrase de chaque site

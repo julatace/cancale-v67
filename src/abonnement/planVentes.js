@@ -49,5 +49,8 @@ export function demarrerPlan(uid) {
 // Chaque réponse du serveur (une réponse illisible ne change rien : on garde
 // la dernière règle sûre plutôt que de « débrider » ou brider sur un hoquet).
 suivreAbonnement((x) => { if (x && typeof x === 'object' && x.ok !== false) poser(regleVentes(x)); });
+// (23 déc.) Une réponse déjà publiée AVANT le chargement de ce module (ordre des imports) compte aussi : sinon la règle
+// resterait « pas su » (et l'IA fermée) jusqu'à la réponse suivante.
+{ const x0 = abonnementPublie(); if (x0 && typeof x0 === 'object' && x0.ok !== false) poser(regleVentes(x0)); }
 
 export function suivrePlan(f) { _ecoutes.add(f); return () => _ecoutes.delete(f); }

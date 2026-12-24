@@ -4206,7 +4206,7 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
   // les dépenses du mois − leur URSSAF, `beneficePeriode().netConnu`), sa couverture dite par la phrase des prix à saisir
   // (« 13 prix d'achat à saisir sur 15 », la même source `Bn`). Pas su ⇒ le brut d'avant.
   const netConnu = qB.valeur == null && Bn && manquent > 0 && Bn.netConnu != null ? Bn.netConnu : null;
-  const versSaisiePrix = () => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); };
+  const versSaisiePrix = () => { DEMANDE_SAISIE_PRIX.ouvrir(); };
   // L'URSSAF : à payer (les cotisations, `P.apayer`) en grand ; « 12,4 % de 1 102 € reçus » (le CA de la période,
   // daté au versement, `P.ca`) dessous ; « J'ai déclaré » seulement quand la déclaration est ouverte (période finie)
   // et qu'un mois reste à noter — le registre n'est écrit que sur SON clic (`demanderDeclaration`).
@@ -4407,7 +4407,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   // les dépenses du mois − leur URSSAF, `beneficePeriode().netConnu`), sa couverture dite par la phrase des prix à saisir
   // (« 13 prix d'achat à saisir sur 15 », la même source `Bn`). Pas su ⇒ le brut d'avant.
   const netConnu = qB.valeur == null && Bn && manquent > 0 && Bn.netConnu != null ? Bn.netConnu : null;
-  const versSaisiePrix = () => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); };
+  const versSaisiePrix = () => { DEMANDE_SAISIE_PRIX.ouvrir(); };
   const fait = (id, l, x, onClick) => ({ id, l, onClick, cents: x && x.valeur != null ? String(Math.round(x.valeur * 100)) : '',
     v: x && x.valeur != null ? somme(x.valeur) : '—', pasSu: !(x && x.valeur != null), auMoins: !!(x && x.valeur != null && x.partiel),
     sous: x && x.valeur == null ? (raisonCourte(x) || tr('v2.ar.pasSu')) : '' });
@@ -4899,7 +4899,7 @@ function ComptaFusion({ compta, onNav }) {
       {!mois6.some((m) => m.v != null && m.n > 0) ? (
         <section className="vrm-fu-panneau vrm-fu-mois6-vide" aria-label={tr('compta.beneficeBrutVentes')} data-fu-mois6={mois6.map((m) => (m.v == null ? '' : Math.round(m.v))).join(',')} data-fu-mois6-vide="">
           <div className="vrm-fu-panneau-tete"><h3>{tr('compta.6DerniersMois')}</h3><span data-benef-notion="brut">{NOM_BENEFICE_BRUT.toLowerCase()}</span></div>
-          <p className="vrm-fu-note">{mois6.some((m) => m.n > 0) ? <>{tr('compta.encorePrixAchat')} <Bouton variante="discret" data-fu-mois6-porte="" onClick={() => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); }}>{tr('compta.saisir')}</Bouton></> : tr('compta.aucuneVenteFinalisee')}</p>
+          <p className="vrm-fu-note">{mois6.some((m) => m.n > 0) ? <>{tr('compta.encorePrixAchat')} <Bouton variante="discret" data-fu-mois6-porte="" onClick={() => { DEMANDE_SAISIE_PRIX.ouvrir(); }}>{tr('compta.saisir')}</Bouton></> : tr('compta.aucuneVenteFinalisee')}</p>
         </section>
       ) : (
       <section className="vrm-fu-panneau" aria-label={tr('compta.beneficeBrutVentes')} data-fu-mois6={mois6.map((m) => (m.v == null ? '' : Math.round(m.v))).join(',')}>
@@ -4936,7 +4936,7 @@ function BeneficeCompta({ compta, onNav, onSansDepenses, onAjouterDepense, sansC
     // (chantier E1) La raison courte écrite sous le « — » de la case (`raisonCourte`, carteChiffres.js).
     raisonCourte: regimeCarte === null ? 'statut à choisir' : 'particulier',
     attrs: { 'data-declarer-sans-statut': regimeCarte === null ? 'pas-choisi' : 'particulier' } } } : null;
-  const versSaisiePrix = () => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); };
+  const versSaisiePrix = () => { DEMANDE_SAISIE_PRIX.ouvrir(); };
   const e2 = (x) => x == null ? '' : String(Math.round(x * 100) / 100);
   const sansAchat = B ? B.n - B.nCout : 0;
   const Ligne = ({ lib, val, sous, fort, data }) => (
@@ -5324,7 +5324,7 @@ const viserCompta = (sel, ouvrirDetails = true, essai = 0) => {
 };
 const portesCloture = ({ onNav }) => ({
   // (15 nov., 5.390) Plus de porte « à dater » : l’extension récupère les dates de versement.
-  prix: () => { DEMANDE_SAISIE_PRIX.on = true; if (onNav) onNav('vinted_annonces'); },
+  prix: () => { DEMANDE_SAISIE_PRIX.ouvrir(); },
   inventaire: () => { DEMANDE_INVENTAIRE_ANNUEL.at = Date.now(); if (onNav) onNav('garage'); },
   ca: () => ouvrirRepliCompta('compta-ca'),
   urssaf: () => viserCompta('#compta-urssaf', false),

@@ -62,3 +62,10 @@ export const VC_MARQUES_RELEVEES = Object.freeze({
   presentes: L('Adidas|Asics|Autry|Brooks|Crime London|Dr. Martens|JORDAN|LUMBERJACK|Mizuno|New Balance|Nike|Nike x Nocta|Nike x Travis Scott|Onitsuka Tiger|Paraboot|Philippe Model|Puma|Salomon|Saucony|Timberland'),
   absentes: L('Nike SB|On Cloud|no marque|Nike x sacai x UNDERCOVER|Nike x Sacai|Nike x Patta|Nike x Sacai x Fragment Design|J.M. Weston|adidas Stan Smith'),
 });
+
+// (22 déc., annonce autonome) TOUTES les marques connues en UNE liste (Leboncoin + Vestiaire relevées présentes) : la dictée, la
+// lecture de l'étiquette et l'IA en ligne y cherchent une marque (jamais une marque inventée).
+// (23 déc.) Bâtie par un appel `@__PURE__` : les gardes recopiées dans l'extension (recopier-gardes-extension) ne s'en servent pas,
+// elle n'y entre donc pas (aucune modification de l'extension pour une liste de l'app).
+function marquesConnues() { return Object.freeze([...new Set([...LBC_MARQUES_CHAUSSURES, ...(VC_MARQUES_RELEVEES.presentes || [])].map((m) => String(m || '').trim()).filter(Boolean))]); }
+export const MARQUES_CONNUES = /* @__PURE__ */ marquesConnues();

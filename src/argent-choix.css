@@ -77,3 +77,24 @@
 .vrm-ac-site-n { flex: 0 0 auto; color: var(--d-gris, #6E6E73); font-size: 13px; }
 .vrm-ac-site-eur { flex: 0 0 auto; font-weight: 600; color: var(--d-encre, inherit); white-space: nowrap; }
 .vrm-ac-hors { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.4; }
+
+/* ── (22 déc.) « Photo du ticket » (src/composants/TicketPrixAchat.jsx) : les lignes lues, chacune avec sa proposition ──
+   Neutre : aucun accent sur un montant ; l'écart de total est dit en gras (aucun orange, src/CLAUDE.md). */
+.vrm-tk-champ { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.vrm-tk-fort { margin: 0; font-size: 15px; font-weight: 700; color: var(--d-encre, inherit); }
+.vrm-tk-impossible { display: flex; flex-direction: column; gap: 4px; }
+.vrm-tk-entete { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vrm-tk-total { font-size: 15px; line-height: 1.4; color: var(--d-encre, inherit); background: var(--d-remplir, rgba(118,118,128,.12)); border-radius: var(--d-r-case, 12px); padding: 10px 12px; font-variant-numeric: tabular-nums; }
+.vrm-tk-total.is-ecart { box-shadow: inset 3px 0 0 var(--d-encre, currentColor); }
+.vrm-tk-lignes { display: flex; flex-direction: column; }
+.vrm-tk-ligne { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; min-width: 0; box-sizing: border-box; }
+.vrm-tk-ligne + .vrm-tk-ligne { box-shadow: inset 0 .5px 0 var(--d-filet-indente, var(--d-filet, rgba(60,60,67,.18))); }
+.vrm-tk-haut { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.vrm-tk-gestes, .vrm-tk-relie { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.vrm-tk-cible { flex: 1 1 140px; min-width: 0; }
+.vrm-tk-choix { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vrm-tk-filtre { width: 100%; box-sizing: border-box; min-height: 44px; border: 1px solid var(--d-filet-fort, rgba(60,60,67,.29)); border-radius: var(--d-r-case, 12px); background: var(--d-carte, #fff); color: var(--d-encre, inherit); padding: 0 12px; font-size: 16px; }
+.vrm-tk-articles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 280px; overflow-y: auto; }
+.vrm-tk-articles .vrm-ac-case { gap: 8px; }
+.vrm-tk-articles .vrm-ac-titre { flex: 1 1 auto; min-width: 0; }
+.vrm-tk-article { width: 100%; justify-content: flex-start; gap: 8px; min-height: 44px; text-align: left; }

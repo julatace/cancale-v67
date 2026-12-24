@@ -27,6 +27,7 @@ import './natif/saisie.js';   // (17 déc., lot boutons-propres) le doigt ou le 
 import './natif/clavierMenus.js';   // (12 déc., lot accessibilite) les menus se parcourent aux flèches
 import './natif/fondInerte.js';   // (13 déc., cibles-entete) sous une feuille ou une page modale, la coque est inert + aria-hidden
 import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
+import BandeauCodePartenaire from './partenaires/BandeauCode.jsx';   // (22 déc.) l'accord avant de garder un code
 // (8 nov.) Les 30 dernières requêtes de la page (famille, code, durée — jamais une
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
 import { installerJournalLectures } from './lecturesRecentes.js';
@@ -223,6 +224,7 @@ const pageDeclare = () => /^\/combien-je-declare\/?$/.test(window.location.pathn
 // importé en tout premier par src/App.jsx : la page d'accueil et l'écran de démarrage
 // ne les attendent plus (101 Ko compressés qui bloquaient l'affichage d'index.html).
 import { suivreRangeesDefilantes } from './rangeesDefilantes.js';
+import './abonnement/porteIa.js';   // (23 déc.) pose la porte de l'IA (plan courant, règle unique) dans iaNavigateur
 if (typeof document !== 'undefined') { if (document.body) suivreRangeesDefilantes(); else document.addEventListener('DOMContentLoaded', suivreRangeesDefilantes); }
 
 // ⚠️ DERNIER FILET : même si l'application entière tombe (erreur AVANT que le
@@ -293,6 +295,7 @@ const veutLApp = () => {
 };
 // (15 nov.) Le code d'un partenaire est GARDÉ sur l'appareil dès l'arrivée (même règle que l'app : src/partenaires/lien.js),
 // pour survivre à un détour par la vitrine ou par « Découvrir avec des exemples » avant l'inscription.
+// (22 déc.) SEULEMENT si l'accord est déjà rangé ; sinon le bandeau (BandeauCode.jsx) le demande.
 try { garderCodePartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
 // (1er déc.) Et l'arrivée par ce lien est comptée : une fois par appareil et par jour, le nombre seulement.
 try { envoyerClicPartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
@@ -370,15 +373,16 @@ function Racine() {
   if (pageTarifs()) return <React.Suspense fallback={<FondApp />}><Tarifs /></React.Suspense>;
   if (pageDeclare()) return <React.Suspense fallback={<FondApp />}><CombienDeclare /></React.Suspense>;
   if (vue === 'accueil') {
-    return <Accueil onEntrer={(mode) => {
+    return <><BandeauCodePartenaire /><Accueil onEntrer={(mode) => {
       // (15 nov., lot site-public) La suite de l'adresse (code d'un partenaire, utm…) passe intacte
       // jusqu'au formulaire (src/accueil/lienEntree.js) : on ne la lit pas ici.
       try { window.history.pushState({}, '', lienEntree(mode === 'up' ? 'inscription' : 'connexion')); } catch (_) {}
       window.scrollTo(0, 0);
       setVue('app');
-    }} />;
+    }} /></>;
   }
   return <>
+    <BandeauCodePartenaire />
     <React.Suspense fallback={<FondApp />}><App /></React.Suspense>
     <PorteInstallation>{(p) => <>{p.maj ? <PiluleMiseAJour /> : null}{p.aide ? <AideInstallation actif={aUneSession()} /> : null}{p.installee ? <PushInstallee actif={aUneSession()} /> : null}</>}</PorteInstallation>
   </>;

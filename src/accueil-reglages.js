@@ -37,8 +37,6 @@ import { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES } fr
 const enVirgule = (c) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')}`;
 export const PRIX_EXTENSION_MOIS = enVirgule(PRIX_EXTENSION_CENTIMES);
 export const PRIX_PRO_MOIS = enVirgule(PRIX_PRO_CENTIMES);
-// (22 déc.) Illimité : 25,00 € / mois (Tout VRM + l'IA en ligne sans limite affichée).
-export const PRIX_ILLIMITE_MOIS = enVirgule(PRIX_ILLIMITE_CENTIMES);
 export const PRIX_MOIS = PRIX_PRO_MOIS;
 // (21 déc., landing-seo) L'ANNÉE et LE JOUR, dérivés de la même source — jamais écrits à la main.
 //   · l'année = `MOIS_PAYES_ANNUEL` × le mois (« 2 mois offerts », CGV « Formule annuelle » : 100,00 € et 200,00 €) ;
@@ -53,6 +51,8 @@ export const PRIX_PRO_JOUR = enVirgule(Math.ceil((PRIX_PRO_CENTIMES * 12) / 365)
 export { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES };
 // Le montant COURT d'un titre de page (« 10 € », « €10 ») : sans centimes quand il n'y en a pas, au format de la langue.
 export const montantCourt = (centimes, langue = 'fr') => new Intl.NumberFormat(langue, { style: 'currency', currency: 'EUR', minimumFractionDigits: centimes % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(centimes / 100);
+// (22 déc., grille 10 / 20 / 25 €) 20 € = une plateforme, tout VRM (`pro`) ; 25 € = Vinted et eBay (`illimite`).
+export const PRIX_ILLIMITE_MOIS = enVirgule(PRIX_ILLIMITE_CENTIMES);
 // `true` : Tout VRM se paie — son prix se cherche par la clé `vrm_toutes_mensuel` (STRIPE_PRIX_PRO facultatif) ;
 // tant que Stripe ne dit pas 20,00 € par mois, le paiement reste fermé (aucune offre n'est « bientôt » sur la page).
 export const PRO_OUVERT = true;

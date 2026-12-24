@@ -30,6 +30,26 @@ Branche `claude/admin-stats-22dec` (pas fusionnée, pas de PR — le coordinateu
   `stats` à `src/admin/EcranAdministration.jsx` qui rend `<Statistiques entetes={enTeteSession}/>` (lazy), et
   retirer la ligne de Paramètres si Julien préfère une seule entrée.
 
+## « Coûts et recettes » (ajout de Julien, 22 déc.)
+Onglet `bilan` (`src/admin/onglets/Bilan.jsx`, règles `src/admin/bilanRegles.js`, bloc `bilan` de `quoi=stats`) :
+- **Recettes du mois** : abonnements par offre (Extension 10 €, Une plateforme 15 €, Tout VRM 20 €, Illimité 25 € ;
+  mensuel et annuel ÷ 12) lus de **Stripe** (montant lu, ses propres clients écartés) sinon de la **base** (prix de l'offre,
+  « estimé ») ; essais, mode test et fins écartés ; une offre inconnue est dite, jamais devinée ; − frais Stripe (estimés au
+  tarif « à vérifier ») ; − remboursements du mois (Stripe, euros seulement, une autre devise dite) ; − gains de parrainage
+  du mois (`parrainage_gains`, migration 049 ; absente ⇒ « — » + raison).
+- **Coûts du mois** : IA en ligne (`ia_global`, migration 067 de pack-ia, micro-euros → centimes ; absente ⇒ « — »),
+  e-mails (coût pas mesuré ⇒ « — »), SES frais (onglet Coûts : Supabase, Vercel, Claude, domaine, comptable…, rangés dans SA
+  ligne `vrm_admin_couts`, côté serveur sous RLS) ; à côté, les mesures : taille de la base, sortie de données (jeton
+  Supabase), appels Vercel (jeton Vercel), e-mails reçus.
+- **Par utilisateur** : clé anonyme (« V-3fa9c2 »), taille (041), IA, ce qu'il paie, coût estimé (sa part des frais
+  « Supabase » au poids de ses données + son IA), marge ; trié par coût ; « gros consommateur » = marge négative ou plus de
+  3 fois la médiane des tailles. **« Voir les pseudos »** : `&noms=1`, même porte, le pseudo Vinted sous la clé, jamais
+  l'identifiant ni le sien, jamais mis en mémoire.
+- **Résultat** = recettes − coûts ; coûts incomplets ⇒ « au plus », recettes incomplètes ⇒ « au moins », les deux ⇒ « — » ;
+  courbe sur 12 mois tirée des relevés mensuels rangés dans `vrm_admin_couts` (un mois sans relevé = « — »).
+- Pas fait : la taille par `pg_column_size` PAR utilisateur au-delà de la 041 (elle est déjà la mesure), le coût Vercel en
+  euros (l'API de facturation ne rend ici que des quantités).
+
 ## Ce qui dépend d'un geste de Julien
 - **Migration 062** (pas appliquée) : temps passé, heures, écrans, boutons (jamais touchés compris), versions vues,
   actifs du jour ⇒ « — · en attente de ton accord (migration 062) », jamais 0 (et une alerte dans l'écran).
@@ -48,7 +68,7 @@ Branche `claude/admin-stats-22dec` (pas fusionnée, pas de PR — le coordinateu
   à un total en euros.
 
 ## Preuves
-- `node scripts/audit-admin-stats.cjs --prouve` : règles, question et route EXÉCUTÉES (faux Supabase, faux
-  Stripe) ; 19 mutations rougissent ; rouge sur `origin/main` (fichiers absents).
+- `node scripts/audit-admin-stats.cjs --prouve` : règles, coûts et recettes, question et route EXÉCUTÉES (faux Supabase,
+  faux Stripe) ; 28 mutations rougissent ; rouge sur `origin/main` (fichiers absents).
 - Banc `scripts/bancs/admin-stats.cjs` (390/1512, clair/sombre) : dix onglets, sans 062, refus, question.
 - Défaut trouvé en route : `fraisStripe(null)` rendait 0 (« pas su » devenu 0) — corrigé, mutation gardée.

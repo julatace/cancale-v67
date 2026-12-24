@@ -48,6 +48,16 @@
 .vrm-visite-suivant { background: var(--v-accent); color: #fff; }
 .vrm-visite-passer:focus-visible, .vrm-visite-suivant:focus-visible { outline: 2px solid var(--v-accent); outline-offset: 2px; }
 .vrm-visite-suivant:active, .vrm-visite-passer:active { transform: scale(.97); }
+/* (22 déc.) LES GUIDES « LA PREMIÈRE FOIS » (src/guides/premiereFois.js) : la même bulle, qui ne bloque rien.
+   Aucun toucher n'est pris hors de la bulle (le document écoute, sans avaler) ; le voile est léger ; le VRAI
+   bouton est mis en lumière par un anneau à l'encre (blanc cassé en sombre) — ni orange, ni violet, ni lueur. */
+.vrm-visite[data-visite-mode="guide"] { pointer-events: none; --v-voile: rgba(0, 0, 0, .16); --v-anneau: var(--v-encre); }
+:root[data-theme="dark"] .vrm-visite[data-visite-mode="guide"] { --v-voile: rgba(0, 0, 0, .34); }
+.vrm-visite[data-visite-mode="guide"] .vrm-visite-bulle { pointer-events: auto; }
+.vrm-visite-trou[data-guide-lumiere] { box-shadow: 0 0 0 2px var(--v-anneau), 0 0 0 200vmax var(--v-voile); }
+.vrm-visite-pourquoi { margin: -4px 0 10px; font-size: 14px; line-height: 20px; color: var(--v-doux); }
+:root[data-theme="dark"] .vrm-visite[data-visite-mode="guide"] { --v-accent: var(--v-encre); }
+:root[data-theme="dark"] .vrm-visite[data-visite-mode="guide"] .vrm-visite-suivant { color: var(--v-carte); }
 @keyframes vrm-visite-entre { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .vrm-visite-bulle, .vrm-visite-trou { animation: none !important; transition: none !important; }

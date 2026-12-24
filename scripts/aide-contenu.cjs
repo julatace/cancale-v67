@@ -179,9 +179,9 @@ const ARTICLES = [
   },
   {
     slug: 'abonnement', titre: 'L’abonnement',
-    resume: 'Gratuit, Extension 10 €, Tout VRM 20 € par mois (100 € et 200 € par an) ; 3 jours d’essai sans carte sur Tout VRM.',
-    mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement extension plateforme solo pro flou extrait quota',
-    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), l’écran Automatismes et un aperçu de VRM. **Extension : 10,00 € par mois** (100 € par an) : l’extension sans limite sur 5 comptes Vinted, et dans VRM tes colis à envoyer, tes bordereaux et tes codes de retrait. **Tout VRM : 20,00 € par mois** (200 € par an) : comptes illimités, Leboncoin, Vestiaire et eBay, Kops, les numéros VRM, la compta et les achats reliés. **3 jours d’essai gratuit, sans carte**, sur Tout VRM, une fois par compte. Sans engagement.',
+    resume: 'Gratuit ; 9,99 € une plateforme sans IA ; 19,99 € une plateforme, tout VRM ; 24,99 € Vinted et eBay ; 3 jours d’essai sans carte.',
+    mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement extension plateforme solo pro flou extrait quota lancement remise',
+    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), tes annonces actuelles lues quand tu ouvres VRM, l’écran Automatismes et un aperçu de VRM. **9,99 € par mois** (99,99 € par an) : une plateforme au choix (Vinted, ou eBay quand il ouvre), jusqu’à 5 comptes, l’extension sans limite, tes ventes, annonces et bordereaux, sans IA. **19,99 € par mois** (199,99 € par an) : une plateforme au choix, tout VRM, IA, CRM, Kops et compta compris. **24,99 € par mois** (249,99 € par an) : Vinted et eBay ensemble, tout VRM. **3 jours d’essai gratuit, sans carte**, sur chaque offre payante, un seul essai par compte. **Lancement** : −30 % à vie pour les 20 premiers abonnés payants, −10 % à vie du 21e au 100e. Sans engagement.',
     blocs: [
       'Tant que VRM est offert sur ton installation, l’écran **Paramètres → Mon compte → Mon abonnement** le dit : rien à payer.',
       { liste: [

@@ -10,7 +10,11 @@ export function siteFermeIci(site, abo = undefined) {
   if (!a || typeof a !== 'object' || a.ok === false || a.proprietaire === true) return false;
   const plan = typeof a.plan === 'string' && a.plan ? a.plan : null;
   if (plan == null) return false;
-  return plateformeDansOffre(plan, site) === false;
+  // (22 déc., grille 10 / 20 / 25 €) 10 € et 20 € : SA plateforme, lue dans la réponse du serveur (`plateformeSolo`) ;
+  // absente ⇒ Vinted (la règle du serveur sans choix).
+  const ps = a.plateformeSolo;
+  const pf = ps && typeof ps === 'object' ? ps.id : (typeof ps === 'string' ? ps : null);
+  return plateformeDansOffre({ plan, plateforme: pf }, site) === false;
 }
 // Une fonction de Tout VRM (Kops, CRM, numéros VRM, compta) : même règle d'écran, par le droit du plan LU.
 import { droitsDuPlan } from '../../api/_lib/plan-regle.js';

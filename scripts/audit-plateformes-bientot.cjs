@@ -84,7 +84,7 @@ const cles = (rel) => { const o = {}; const re = /^\s*"([\w.]+)":\s*"((?:[^"\\]|
 const AUTRES = /leboncoin|vestiaire|ebay/i;
 const BIENTOT = { fr: /bientôt|pas encore|à leur ouverture|ouverte/i, en: /coming soon|not yet|as it opens|as soon as it opens|open platform/i, es: /pronto|próximamente|todavía no|en cuanto abran|abierta/i, it: /presto|in arrivo|non ancora|appena aprono|aperta/i, de: /bald|demnächst|noch nicht|sobald sie öffnen|offenen/i };
 // Les phrases qui NOMMENT une plateforme sans rien promettre : marques des propriétaires, la question de la FAQ.
-const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.ebay.q', 'accueil.faq.vestiaire.q']);
+const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.ebay.q', 'accueil.faq.vestiaire.q', 'offres.nomCourt.illimite']);   // (23 déc.) le nom court de la tuile, rendu SEULEMENT avec « Bientôt » dessous (contrôle O ci-dessous)
 
 (async () => {
   // ── R. la règle ─────────────────────────────────────────────────────────────
@@ -170,6 +170,34 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
     const ph = String(PO.OFFRES && PO.OFFRES.pro && PO.OFFRES.pro.phrase || '');
     dit(ph && (!AUTRES.test(ph) || BIENTOT.fr.test(ph)), 'P la phrase de Tout VRM (serveur, accueil, CGV en substance) : Leboncoin, Vestiaire, eBay « bientôt »', ph);
   } catch (e) { dit(false, 'P plan-offres se charge', e.message); }
+  // (23 déc., train 6 — « personne ne paie quelque chose de fermé ») Les offres dérivées de la MÊME liste « Bientôt ».
+  try {
+    const PR = await imp('api/_lib/plan-regle.js');
+    const POv = await imp('api/_lib/plateformes-ouvertes.js');
+    const ouvertsTous = POv.PLATEFORMES_POUR_TOUS;
+    const ebayFerme = !ouvertsTous.includes('ebay');
+    dit(Array.isArray(PR.PLATEFORMES_EXTENSION) && PR.PLATEFORMES_EXTENSION.every((p) => ouvertsTous.includes(p)) && PR.PLATEFORMES_EXTENSION.includes('vinted'),
+      'O 9,99 / 19,99 : les plateformes à choisir ⊂ les plateformes ouvertes aux clients (eBay choisissable fermé ⇒ rouge)', JSON.stringify(PR.PLATEFORMES_EXTENSION));
+    dit(typeof PR.illimiteOuvertAuxClients === 'function' && PR.illimiteOuvertAuxClients() === PR.ILLIMITE_PLATEFORMES.every((p) => ouvertsTous.includes(p)) && (!ebayFerme || PR.illimiteOuvertAuxClients() === false),
+      'O 24,99 payable seulement si Vinted ET eBay sont ouverts aux clients (illimite payable avec eBay fermé ⇒ rouge)');
+    const prS = sansCommentaires(lire('api/_lib/plan-regle.js'));
+    dit(/export const PLATEFORMES_EXTENSION = Object\.freeze\(PLATEFORMES_EXTENSION_CHOIX\.filter\(\(p\) => PLATEFORMES_POUR_TOUS\.includes\(p\)\)\);/.test(prS) && /import \{ PLATEFORMES_POUR_TOUS \} from '\.\/plateformes-ouvertes\.js';/.test(prS),
+      'O une seule liste : les plateformes à choisir se DÉRIVENT de « Bientôt » (plateformes-ouvertes)');
+    const cpt = sansCommentaires(lire('api/compte.js'));
+    dit(/if \(veutIll && !illimiteOuvertAuxClients\(\)\) return repondre\(res, 409, \{ erreur: 'bientot'/.test(cpt), 'O checkout 24,99 : « bientot », aucune session Stripe, tant qu’eBay est fermé');
+    dit(/\} else if \(cible === PLAN_ILLIMITE\) \{\n\s*if \(!illimiteOuvertAuxClients\(\)\) return repondre\(res, 409, \{ erreur: 'bientot'/.test(cpt), 'O changer d’offre vers 24,99 : « bientot » tant qu’eBay est fermé');
+    dit(/illimite: \{ bientot: !illimiteOuvertAuxClients\(\) && !acc\.proprietaire, ouvert: !!ill\.ouvert && \(acc\.proprietaire \|\| illimiteOuvertAuxClients\(\)\)/.test(cpt), 'O l’état des offres : 24,99 « bientot » et pas ouvert pour un client');
+    const osv = sansCommentaires(lire('api/_lib/offres-serveur.js'));
+    dit(/if \(plan === PLAN_ILLIMITE && !illimiteOuvertAuxClients\(\)\) return repondre\(res, 409, \{ ok: false, raison: 'bientot'/.test(osv), 'O pas d’essai 24,99 tant qu’eBay est fermé');
+    const rg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
+    dit(/if \(cle === 'illimite' && !e\.proprietaire && !illimiteOuvertAuxClients\(\)\) return <Bouton className="vf-btn" disabled data-forfait-bientot=\{cle\}>\{tr\('pf\.bientot'\)\}<\/Bouton>;/.test(rg), 'O la carte 24,99 : « Bientôt », aucun bouton Payer');
+    const cf = sansCommentaires(lire('src/abonnement/ChoixForfait.jsx'));
+    const nc = cf.match(/tr\('offres\.nomCourt\.[^\n]*/g) || [];
+    dit(nc.length === 1 && /\{bientot\(cle\) \? <span className="vf-tuile-nom" data-tuile-bientot="">\{tr\('offres\.nomCourt\.' \+ cle\)\}<small className="vf-tuile-bientot">\{tr\('pf\.bientot'\)\}<\/small>/.test(cf), 'O la tuile 24,99 : le nom court seulement avec « Bientôt » dessous');
+    dit(/onEbay=\{estBientotIci\('ebay'\) \? null :/.test(sansCommentaires(lire('src/ecrans/Feuilles.jsx'))), 'O « Bien démarrer » : eBay pas proposé tant qu’il est « Bientôt »');
+    const ps = sansCommentaires(lire('src/abonnement/PlansSoloPro.jsx'));
+    dit(/const bientot = !PLATEFORMES_EXTENSION\.includes\(p\) && !coche;/.test(ps) && /disabled=\{desactive \|\| bientot \|\|/.test(ps), 'O le choix de plateforme : eBay « bientôt », ne se choisit pas');
+  } catch (e) { dit(false, 'O les règles d’offre se chargent', e.message); }
   const idx = lire('index.html');
   const meta = [...idx.matchAll(/<title>([^<]*)<\/title>|content="([^"]*)"|"description":"([^"]*)"/g)].map((x) => x[1] || x[2] || x[3] || '');
   const metaFautes = meta.filter((t) => AUTRES.test(t) && !BIENTOT.fr.test(t));

@@ -17,6 +17,8 @@ const RACINE = path.join(__dirname, '..');
 
 async function charger(racine) {
   const imp = async (rel) => { try { return await import(pathToFileURL(path.join(racine, rel)).href + '?t=' + Date.now() + Math.random()); } catch (e) { return { __erreur: String(e && e.message || e).slice(0, 200) }; } };
+  // (23 déc., intégration IA) « pas su » ferme l'IA (plan-regle.js `iaPermise`) : le banc publie une offre qui la comprend (19,99 €).
+  try { (await import(pathToFileURL(path.join(racine, 'src/iaNavigateur.js')).href)).poserPorteIA(() => true); } catch (_) {}
   return { S: await imp('src/modelesSite.js'), D: await imp('src/modelesDescription.js'), P: await imp('src/fichePhoto/regles.js') };
 }
 const lire = (racine, rel) => { try { return fs.readFileSync(path.join(racine, rel), 'utf8'); } catch (_) { return ''; } };
@@ -144,7 +146,8 @@ async function controles(racine, silencieux) {
 
   // ── B · les branchements ──
   const REG = lire(racine, 'src/fichePhoto/regles.js'), IA = lire(racine, 'src/iaNavigateur.js');
-  dit(!!REG && !/fetch\(|\/api\/|apiKey|api_key|Authorization/i.test(REG + IA), 'B1 · §2.9 : aucune clé, aucun service, rien ne part de l’appareil (regles.js, iaNavigateur.js)');
+  dit(!!REG && !/fetch\(|['"`]\/api\/|https?:\/\/[^'"`\s]*\/api\/|apiKey|api_key|Authorization/i.test(REG + IA),   // (23 déc.) un import « ../api/_lib/plan-regle.js » (la règle d'offre) n'est pas un appel réseau
+     'B1 · §2.9 : aucune clé, aucun service, rien ne part de l’appareil (regles.js, iaNavigateur.js)');
   const PF = lire(racine, 'src/depot/PreparerFiche.jsx');
   dit(/descriptionPourSite\(modeles, ficheVue, 'vinted'\)/.test(PF) && /lazySur\(\(\) => import\('\.\.\/fichePhoto\/FicheDepuisPhoto\.jsx'\)\)/.test(PF) && !/React\.lazy/.test(PF),
     'B2 · Préparer la fiche (Vinted) : modèle par défaut de Vinted, fiche depuis la photo par lazySur (jamais React.lazy)');

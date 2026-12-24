@@ -6,6 +6,7 @@
 import React from 'react';
 import { siteDansAchats } from './sitesAchats.js';   // (19 déc. soir) eBay n'entre pas dans Achats
 
+const OUTILS_LECTEURS = new Set(['kops', 'vtools']);
 const parts = new Map();   // `${site}|${source}` → n (nombre fini ≥ 0)
 const abonnes = new Set();
 let version = 0;
@@ -27,7 +28,8 @@ export function publierAchatsSite(site, source, n, o = {}) {
 // { toutes, vinted?, leboncoin?, ebay?, vestiaire? } — la forme de `nombresPlateformes` ; un site sans publication n'a pas d'entrée.
 export function nombresAchats() {
   const out = { toutes: 0 };
-  for (const [k, n] of parts) { const s = k.split('|')[0]; if (!siteDansAchats(s)) continue; out[s] = (out[s] || 0) + n; out.toutes += n; }
+  // (22 déc.) Kops et V-Tools LISENT des achats Vinted (déjà comptés sous Vinted) : leur tuile a son nombre, « Toutes » ne les recompte pas.
+  for (const [k, n] of parts) { const s = k.split('|')[0]; if (!siteDansAchats(s)) continue; out[s] = (out[s] || 0) + n; if (!OUTILS_LECTEURS.has(s)) out.toutes += n; }
   return out;
 }
 // Les sites dont un morceau n'a pas pu lire, et qu'aucun autre morceau n'a comptés.

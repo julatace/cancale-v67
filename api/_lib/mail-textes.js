@@ -16,14 +16,17 @@
 //   « 1 842,50 € », celle de api/_lib/bilan-mois.js depuis le 8 nov.) ; dans les
 //   autres langues, celle de l'app traduite (`monnaie` de src/i18n :
 //   Intl.NumberFormat de la langue, en euros). L'argent reste en euros (§3).
-// Module PUR (un seul import : les MOTS du cycle d'abonnement, données seules, api/_lib/mail-textes-cycle.js — 1er déc.) :
+// Module PUR (deux imports, données seules : les MOTS du cycle d'abonnement, api/_lib/mail-textes-cycle.js — 1er déc. ; ceux du gabarit, api/_lib/mail-textes-gabarit.js — 24 déc.) :
 // session.js et les e-mails le lisent sans détour.
 import { TEXTES_CYCLE } from './mail-textes-cycle.js';
+// (24 déc.) Les mots du GABARIT (préentête, signature, « via », « Lien », « Gérer mes e-mails ») et la langue sûre vivent dans
+// api/_lib/mail-textes-gabarit.js : le gabarit (mail-gabarit.js) ne lit qu'eux. Avant, l'aperçu d'une facture dans l'app
+// (src/facturePro/regle.js → mail-gabarit.js) emportait TOUS les e-mails dans l'écran Argent (budget-vitesse, 2 301 > 2 300 Ko).
+// Ils sont versés plus bas dans TEXTES_MAIL : `tm(l, 'g.via')` répond comme avant, audit-emails-beaux voit les mêmes clés.
+import { LANGUES_MAIL, langueMail, TEXTES_GABARIT } from './mail-textes-gabarit.js';
+export { LANGUES_MAIL, langueMail };
 
-export const LANGUES_MAIL = ['fr', 'en', 'es', 'it', 'de'];
 export const LOCALES_MAIL = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' };
-// Une langue sûre : les cinq, sinon le français (jamais une erreur).
-export const langueMail = (l) => { const x = String(l == null ? '' : l).toLowerCase().slice(0, 2); return LANGUES_MAIL.includes(x) ? x : 'fr'; };
 
 // ── Les montants ────────────────────────────────────────────────────────────
 // Le français : exactement l'ancienne règle d'api/_lib/bilan-mois.js (`euros`).
@@ -57,15 +60,7 @@ export function moisMail(ym, langue = 'fr') {
 // Conventions de clé : `_1` / `_n` = singulier / pluriel (`tmN`).
 export const TEXTES_MAIL = {
   fr: {
-    // Le gabarit (api/_lib/mail-gabarit.js)
-    'g.secours': 'Le bouton ne marche pas ? Copie cette adresse dans ton navigateur :',
-    'g.gerer': 'Gérer mes e-mails',
-    'g.signature': 'VRM.center',
-    'g.pre.compte': 'Un message au sujet de votre espace VRM.center.',
-    'g.pre.securite': 'Un message concernant la sécurité de votre compte VRM.center.',
-    'g.pre.achat': 'Un message au sujet de votre achat.',
-    'g.pre.facture': 'Votre facture est disponible en pièce jointe.',
-    'g.via': 'Envoyé via VRM.center',
+    // Le gabarit (api/_lib/mail-gabarit.js) : ses mots sont dans api/_lib/mail-textes-gabarit.js (24 déc.), versés plus bas
     'v.accueil': "Trois écrans de VRM : Colis, Aujourd’hui, Ventes",
     'v.abonnement': "L’écran Abonnement de VRM",
     'v.paiement': "L’écran Abonnement de VRM : paiement en attente",
@@ -80,7 +75,6 @@ export const TEXTES_MAIL = {
     'ch.ventes.t': "Toutes tes ventes.",
     'ch.ventes.p': "Lues sur chaque site.",
     'ch.ventes.alt': "L’écran Ventes de VRM",
-    'g.lien': 'Lien',
     'g.ouvrir': 'Ouvrir VRM',
     'g.st.abonnement': 'Abonnement',
     'g.st.paiement': 'Paiement',
@@ -225,6 +219,14 @@ export const TEXTES_MAIL = {
     'avis.p3': "Pour les garder : Mon compte → Exporter mes données, ou reprenez l’abonnement.",
     'avis.bouton': 'Ouvrir mon compte VRM',
     'avis.pied': "Vous avez eu un abonnement VRM. Seul rappel.",
+    // (22 déc.) Gratuit sans utilisation depuis ~76 jours : l'effacement dans 14 jours (api/_lib/effacement-gratuits.js)
+    'inactif.sujet': 'Tes données VRM seront effacées le {quand}',
+    'inactif.apercu': 'Tu n’as pas ouvert VRM depuis près de 3 mois : ouvre-le une fois avant le {quand} pour les garder.',
+    'inactif.p1': 'Ton compte VRM est gratuit, et tu ne l’as pas ouvert depuis près de 3 mois.',
+    'inactif.p2': 'Le {quand}, tes données (annonces lues, réglages) seront effacées. Ton compte reste, et tes numéros de rangement sont gardés.',
+    'inactif.p3': 'Pour tout garder : ouvre VRM une fois avant cette date. C’est tout.',
+    'inactif.bouton': 'Ouvrir VRM',
+    'inactif.pied': 'Compte gratuit sans utilisation. Seul rappel.',
     // Suppression demandée, 30 jours de grâce (api/_lib/suppression-differee.js)
     'demande.sujet': "Votre compte VRM sera supprimé le {quand}",
     'demande.apercu': "Vous avez 30 jours pour changer d’avis : jusque-là, rien n’est effacé.",
@@ -266,14 +268,6 @@ export const TEXTES_MAIL = {
   },
 
   en: {
-    'g.secours': 'Button not working? Copy this address into your browser:',
-    'g.gerer': 'Manage my emails',
-    'g.signature': 'VRM.center',
-    'g.pre.compte': 'A message about your VRM.center space.',
-    'g.pre.securite': 'A message about the security of your VRM.center account.',
-    'g.pre.achat': 'A message about your purchase.',
-    'g.pre.facture': 'Your invoice is attached.',
-    'g.via': 'Sent via VRM.center',
     'v.accueil': "Three VRM screens: Parcels, Today, Sales",
     'v.abonnement': "The VRM Subscription screen",
     'v.paiement': "The VRM Subscription screen: payment pending",
@@ -288,7 +282,6 @@ export const TEXTES_MAIL = {
     'ch.ventes.t': "All your sales.",
     'ch.ventes.p': "Read from every site.",
     'ch.ventes.alt': "The VRM Sales screen",
-    'g.lien': 'Link',
     'g.ouvrir': 'Open VRM',
     'g.st.abonnement': 'Subscription',
     'g.st.paiement': 'Payment',
@@ -426,6 +419,14 @@ export const TEXTES_MAIL = {
     'avis.p3': "To keep them: My account → Export my data, or resume your subscription.",
     'avis.bouton': 'Open my VRM account',
     'avis.pied': "You had a VRM subscription. Only reminder.",
+    // (22 déc.) Gratuit sans utilisation depuis ~76 jours : l'effacement dans 14 jours (api/_lib/effacement-gratuits.js)
+    'inactif.sujet': 'Your VRM data will be deleted on {quand}',
+    'inactif.apercu': 'You haven’t opened VRM for almost 3 months: open it once before {quand} to keep it.',
+    'inactif.p1': 'Your VRM account is free, and you haven’t opened it for almost 3 months.',
+    'inactif.p2': 'On {quand}, your data (listings read, settings) will be deleted. Your account stays, and your storage numbers are kept.',
+    'inactif.p3': 'To keep everything: open VRM once before that date. That’s all.',
+    'inactif.bouton': 'Open VRM',
+    'inactif.pied': 'Unused free account. Only reminder.',
     'demande.sujet': 'Your VRM account will be deleted on {quand}',
     'demande.apercu': 'You have 30 days to change your mind: until then, nothing is erased.',
     'demande.p1': "Your account will be deleted on {quand}.",
@@ -465,14 +466,6 @@ export const TEXTES_MAIL = {
   },
 
   es: {
-    'g.secours': '¿El botón no funciona? Copia esta dirección en tu navegador:',
-    'g.gerer': 'Gestionar mis correos',
-    'g.signature': 'VRM.center',
-    'g.pre.compte': 'Un mensaje sobre su espacio VRM.center.',
-    'g.pre.securite': 'Un mensaje sobre la seguridad de su cuenta VRM.center.',
-    'g.pre.achat': 'Un mensaje sobre su compra.',
-    'g.pre.facture': 'Su factura está adjunta.',
-    'g.via': 'Enviado a través de VRM.center',
     'v.accueil': "Tres pantallas de VRM: Paquetes, Hoy, Ventas",
     'v.abonnement': "La pantalla Suscripción de VRM",
     'v.paiement': "La pantalla Suscripción de VRM: pago pendiente",
@@ -487,7 +480,6 @@ export const TEXTES_MAIL = {
     'ch.ventes.t': "Todas tus ventas.",
     'ch.ventes.p': "Leídas en cada sitio.",
     'ch.ventes.alt': "La pantalla Ventas de VRM",
-    'g.lien': 'Enlace',
     'g.ouvrir': 'Abrir VRM',
     'g.st.abonnement': 'Suscripción',
     'g.st.paiement': 'Pago',
@@ -625,6 +617,14 @@ export const TEXTES_MAIL = {
     'avis.p3': "Para guardarlos: Mi cuenta → Exportar mis datos, o reanude la suscripción.",
     'avis.bouton': 'Abrir mi cuenta VRM',
     'avis.pied': "Usted tuvo una suscripción VRM. Único aviso.",
+    // (22 déc.) Gratuit sans utilisation depuis ~76 jours : l'effacement dans 14 jours (api/_lib/effacement-gratuits.js)
+    'inactif.sujet': 'Tus datos de VRM se borrarán el {quand}',
+    'inactif.apercu': 'Hace casi 3 meses que no abres VRM: ábrelo una vez antes del {quand} para conservarlos.',
+    'inactif.p1': 'Tu cuenta de VRM es gratuita y hace casi 3 meses que no la abres.',
+    'inactif.p2': 'El {quand}, tus datos (anuncios leídos, ajustes) se borrarán. Tu cuenta se queda y tus números de almacenamiento se conservan.',
+    'inactif.p3': 'Para conservarlo todo: abre VRM una vez antes de esa fecha. Nada más.',
+    'inactif.bouton': 'Abrir VRM',
+    'inactif.pied': 'Cuenta gratuita sin uso. Único aviso.',
     'demande.sujet': "Su cuenta VRM se borrará el {quand}",
     'demande.apercu': "Tiene 30 días para cambiar de opinión: hasta entonces, no se borra nada.",
     'demande.p1': "Su cuenta se borrará el {quand}.",
@@ -664,14 +664,6 @@ export const TEXTES_MAIL = {
   },
 
   it: {
-    'g.secours': 'Il pulsante non funziona? Copia questo indirizzo nel browser:',
-    'g.gerer': 'Gestisci le mie e-mail',
-    'g.signature': 'VRM.center',
-    'g.pre.compte': 'Un messaggio sul suo spazio VRM.center.',
-    'g.pre.securite': 'Un messaggio sulla sicurezza del suo account VRM.center.',
-    'g.pre.achat': 'Un messaggio sul suo acquisto.',
-    'g.pre.facture': 'La sua fattura è in allegato.',
-    'g.via': 'Inviato tramite VRM.center',
     'v.accueil': "Tre schermate di VRM: Pacchi, Oggi, Vendite",
     'v.abonnement': "La schermata Abbonamento di VRM",
     'v.paiement': "La schermata Abbonamento di VRM: pagamento in sospeso",
@@ -686,7 +678,6 @@ export const TEXTES_MAIL = {
     'ch.ventes.t': "Le tue vendite.",
     'ch.ventes.p': "Lette su ogni sito.",
     'ch.ventes.alt': "La schermata Vendite di VRM",
-    'g.lien': 'Link',
     'g.ouvrir': 'Apra VRM',
     'g.st.abonnement': 'Abbonamento',
     'g.st.paiement': 'Pagamento',
@@ -824,6 +815,14 @@ export const TEXTES_MAIL = {
     'avis.p3': "Per tenerli: Il mio account → Esporta i miei dati, o riprenda l’abbonamento.",
     'avis.bouton': 'Apra il mio account VRM',
     'avis.pied': "Ha avuto un abbonamento VRM. Unico avviso.",
+    // (22 déc.) Gratuit sans utilisation depuis ~76 jours : l'effacement dans 14 jours (api/_lib/effacement-gratuits.js)
+    'inactif.sujet': 'I tuoi dati VRM saranno cancellati il {quand}',
+    'inactif.apercu': 'Non apri VRM da quasi 3 mesi: aprilo una volta prima del {quand} per conservarli.',
+    'inactif.p1': 'Il tuo account VRM è gratuito e non lo apri da quasi 3 mesi.',
+    'inactif.p2': 'Il {quand}, i tuoi dati (annunci letti, impostazioni) saranno cancellati. Il tuo account resta e i tuoi numeri di magazzino sono conservati.',
+    'inactif.p3': 'Per conservare tutto: apri VRM una volta prima di quella data. Basta così.',
+    'inactif.bouton': 'Apri VRM',
+    'inactif.pied': 'Account gratuito non usato. Unico promemoria.',
     'demande.sujet': "Il suo account VRM sarà eliminato il {quand}",
     'demande.apercu': "Ha 30 giorni per cambiare idea: fino ad allora, niente viene cancellato.",
     'demande.p1': "Il suo account sarà eliminato il {quand}.",
@@ -863,14 +862,6 @@ export const TEXTES_MAIL = {
   },
 
   de: {
-    'g.secours': 'Der Button funktioniert nicht? Kopiere diese Adresse in deinen Browser:',
-    'g.gerer': 'Meine E-Mails verwalten',
-    'g.signature': 'VRM.center',
-    'g.pre.compte': 'Eine Nachricht zu Ihrem VRM.center-Bereich.',
-    'g.pre.securite': 'Eine Nachricht zur Sicherheit Ihres VRM.center-Kontos.',
-    'g.pre.achat': 'Eine Nachricht zu Ihrem Kauf.',
-    'g.pre.facture': 'Ihre Rechnung finden Sie im Anhang.',
-    'g.via': 'Gesendet über VRM.center',
     'v.accueil': "Drei VRM-Bildschirme: Pakete, Heute, Verkäufe",
     'v.abonnement': "Der VRM-Bildschirm Abo",
     'v.paiement': "Der VRM-Bildschirm Abo: Zahlung ausstehend",
@@ -885,7 +876,6 @@ export const TEXTES_MAIL = {
     'ch.ventes.t': "Alle deine Verkäufe.",
     'ch.ventes.p': "Von jeder Seite gelesen.",
     'ch.ventes.alt': "Der VRM-Bildschirm Verkäufe",
-    'g.lien': 'Link',
     'g.ouvrir': 'VRM öffnen',
     'g.st.abonnement': 'Abo',
     'g.st.paiement': 'Zahlung',
@@ -1023,6 +1013,14 @@ export const TEXTES_MAIL = {
     'avis.p3': "Behalten: Mein Konto → Daten exportieren, oder Abo fortsetzen.",
     'avis.bouton': 'Mein VRM-Konto öffnen',
     'avis.pied': "Sie hatten ein VRM-Abo. Einzige Erinnerung.",
+    // (22 déc.) Gratuit sans utilisation depuis ~76 jours : l'effacement dans 14 jours (api/_lib/effacement-gratuits.js)
+    'inactif.sujet': 'Deine VRM-Daten werden am {quand} gelöscht',
+    'inactif.apercu': 'Du hast VRM seit fast 3 Monaten nicht geöffnet: Öffne es einmal vor dem {quand}, um sie zu behalten.',
+    'inactif.p1': 'Dein VRM-Konto ist kostenlos, und du hast es seit fast 3 Monaten nicht geöffnet.',
+    'inactif.p2': 'Am {quand} werden deine Daten (gelesene Anzeigen, Einstellungen) gelöscht. Dein Konto bleibt, deine Lagernummern werden aufbewahrt.',
+    'inactif.p3': 'Um alles zu behalten: Öffne VRM einmal vor diesem Datum. Das ist alles.',
+    'inactif.bouton': 'VRM öffnen',
+    'inactif.pied': 'Ungenutztes Gratis-Konto. Einzige Erinnerung.',
     'demande.sujet': "Ihr VRM-Konto wird am {quand} gelöscht",
     'demande.apercu': "Sie haben 30 Tage, um es sich anders zu überlegen: Bis dahin wird nichts gelöscht.",
     'demande.p1': "Ihr Konto wird am {quand} gelöscht.",
@@ -1064,6 +1062,8 @@ export const TEXTES_MAIL = {
 
 // (1er déc., lot mails-cycle) Les e-mails du cycle d'abonnement et « Ta semaine » : mêmes clés dans les cinq langues.
 for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_CYCLE[l]);
+// (24 déc.) Les mots du gabarit, mêmes clés dans les cinq langues (api/_lib/mail-textes-gabarit.js).
+for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_GABARIT[l]);
 
 // La phrase d'une clé dans la langue (repli : le français, jamais une clé brute).
 export function tm(langue, cle, vars = {}) {

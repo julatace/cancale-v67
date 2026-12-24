@@ -23,7 +23,8 @@
 // La baisse : DOUCE (−5 %) par défaut, PLEINE (−10 %, la borne) seulement quand elle a
 // dormi trois fois son délai habituel, ou quand elle est vue sans être aimée.
 // Pas su ne vaut jamais « peu » ni « aucun » (§5) : un compteur pas lu ne compte pas.
-// Aucun prix à la MISE EN LIGNE (refusé le 11 oct.) : moins de 30 jours ⇒ rien du tout.
+// Ce module ne propose rien à la MISE EN LIGNE (ce prix-là vit dans src/publier/prixDepart.js, décision du 22 déc. soir) :
+// moins de 30 jours ⇒ rien du tout.
 //
 // Module PUR (aucune lecture, aucune écriture, `maintenant` passé). Exécuté par
 // scripts/audit-baisse-conseillee.cjs (mutations comprises).

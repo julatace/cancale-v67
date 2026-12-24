@@ -207,7 +207,7 @@ async function principal() {
   dit(!toDate.length, 'D14 en : jamais « to date » (hors « up to date ») — « à dater » se dit « no payment date »', toDate);
   try {
     const P = await import(pathToFileURL(path.join(R, 'api', '_lib', 'plan-regle.js')).href);
-    dit(fr['accueil.offre.extension.phrase'] === P.OFFRES.extension.phrase && fr['accueil.offre.pro.phrase'] === P.OFFRES.pro.phrase && fr['accueil.offre.illimite.phrase'] === P.OFFRES.illimite.phrase && !P.OFFRES.solo,   // (22 déc.) Illimité aussi   // (21 déc.) plus d'offre « Une plateforme »
+    dit(['gratuit', 'extension', 'pro', 'illimite'].every((c) => fr['accueil.offre.' + c + '.phrase'] === P.OFFRES[c].phrase),   // (22 déc.) les quatre offres vendues
       'D9 la phrase des offres en français est celle du serveur (OFFRES) : la copie ne peut pas diverger');
   } catch (e) { dit(false, 'D9 OFFRES se lit', e.message); }
 

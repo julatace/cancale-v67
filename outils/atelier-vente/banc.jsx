@@ -19,6 +19,7 @@ import { marquerPhotosCle, lireMarqueCleImage } from '../../src/enAttente/photos
 import { marquerSortiesDossier } from '../../src/sortieMarquee.js';   // (12 déc.) la porte de sortie de l'app : marquées, relues
 import { nouvelId } from '../../src/enAttente/filigraneCle.js';
 import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
+import '../../src/abonnement/porteIa.js';   // (24 déc.) la porte de l'IA, posée comme dans l'app (src/main.jsx) : l'offre publiée ci-dessous l'ouvre
 
 ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frClarte);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
