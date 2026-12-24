@@ -215,6 +215,7 @@ import ecran_vendre from './en/vendre.js';   // (15 nov., vendre plus) baisses c
 import ecran_ebayPublication from './en/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
 import ecran_ebayImport from './en/ebayImport.js';   // (9 déc.) eBay : importer de Vinted, première vente, Ma semaine
 import ecran_ebayTraduction24 from './en/ebayTraduction24.js';   // (24 déc., ebay-traduction) les anciens écrans eBay
+import ecran_ebayServeur from './en/ebayServeur.js';   // (24 déc., ebay-traduction) les échecs de la route eBay
 import ecran_ebaytableau from './en/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_chiffres_ebay from './en/chiffresEbay.js';   // (9 déc., lot ebay-chiffres) eBay → Chiffres
 import ecran_ebay_bases from './en/ebayBases.js';   // (23 déc., lot ebay-bases) eBay → bien démarrer, « eBay à jour »
@@ -2888,6 +2889,7 @@ export default {
   ...ecran_transporteur_connu,
   ...ecran_vendre,
   ...ecran_ebaytableau,
+  ...ecran_ebayServeur,
   ...ecran_ebayTraduction24,
   ...ecran_chiffres_ebay,
   ...ecran_ebay_bases,
