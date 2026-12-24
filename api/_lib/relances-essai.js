@@ -360,7 +360,7 @@ export async function passageRelances({ maintenant = Date.now(), env = process.e
     // même clé du registre `relances_essai` au moment d'envoyer (jamais deux fois) ; « l'essai se termine demain » (j6) n'a
     // plus de sens après la fin : `jusqua`.
     const finP = Date.parse(a.fin_periode || '');
-    const f = await enfiler(owner, { cle: `essai-${etape}:${owner}`, nature: `essai-${etape}`, sujet: t.sujet, texte: t.texte, html: t.html,
+    const f = await enfiler(owner, { cle: `essai-${etape}:${owner}`, nature: `relance-essai-${etape}`, sujet: t.sujet, texte: t.texte, html: t.html,
       desinscription: lien, langue: adr.langue, registre: { id: ID_ENVOIS, cle: etape }, choixId: ID_CHOIX,
       ...(etape === 'j6' && Number.isFinite(finP) ? { jusqua: finP } : {}) }, maintenant);
     const issue = f === 'en file' || f === 'déjà en file' ? 'en-file' : f;
@@ -399,7 +399,7 @@ export async function envoyerBienvenue({ owner, fin, livemode = true, maintenant
     const e = await envois(o);
     if (!e) return 'registre pas su';
     if (etapeFaite(e.envois, 'j1')) return 'deja';
-    const f = await enfiler(o, { cle: `essai-j1:${o}`, nature: 'essai-j1-bienvenue', sujet: t.sujet, texte: t.texte, html: t.html,
+    const f = await enfiler(o, { cle: `essai-j1:${o}`, nature: 'relance-essai-j1-bienvenue', sujet: t.sujet, texte: t.texte, html: t.html,
       desinscription: lien, langue: adr.langue, registre: { id: ID_ENVOIS, cle: 'j1' }, choixId: ID_CHOIX }, maintenant);
     const issue = f === 'en file' || f === 'déjà en file' ? 'en-file' : f;
     return issue;

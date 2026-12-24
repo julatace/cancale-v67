@@ -80,6 +80,8 @@ global.fetch = async (url, o = {}) => {
   if (methode === 'GET') {
     if (q.get('select') === 'owner' && q.get('limit') === '1') return rep([{ owner: JULIEN }]);
     if (id === 'main' && !owner) return rep([]);                         // aucun vendeur à rappeler
+    // (24 déc., mails-lissage) la liste des files non vides : des scalaires (`o`, `n`), la vraie forme de mails-file.js.
+    if (q.get('id') === 'like.mails_file_*') return rep([...base].filter(([kk]) => kk.startsWith(`${owner}|mails_file_`)).map(([kk, d]) => ({ id: kk.split('|')[1], o: d.owner, n: d.n == null ? null : String(d.n) })));
     // (12 nov., M92) la lecture EN LOT : owner=in.(…)&id=in.(…), select=owner,id,data — la vraie forme.
     const dans = (n) => { const m = /^in\.\((.*)\)$/.exec(q.get(n) || ''); return m ? m[1].split(',') : null; };
     if (dans('owner')) {
@@ -163,7 +165,9 @@ const decoder = (brut) => {
   const RE = await import('file://' + path.join(R, 'api', '_lib', 'relances-essai.js'));
   const cron = await import('file://' + path.join(R, 'api', 'ship-reminders.js'));
   const compte = await import('file://' + path.join(R, 'api', 'compte.js'));
-  const lancerCron = async () => { const res = faireRes(); await cron.default({ method: 'GET', query: {}, headers: { authorization: 'Bearer cron-banc' } }, res); return res; };
+  // (24 déc., mails-lissage) Les e-mails de l'essai entrent dans la FILE au passage du matin et partent au passage
+  // `?moment=groupe` (api/_lib/mails-file.js) : le banc joue les deux, dans cet ordre, comme le cron en production.
+  const lancerCron = async () => { const res = faireRes(); await cron.default({ method: 'GET', query: {}, headers: { authorization: 'Bearer cron-banc' } }, res); const rg = faireRes(); await cron.default({ method: 'GET', query: { moment: 'groupe' }, headers: { authorization: 'Bearer cron-banc' } }, rg); res.groupe = rg; return res; };
   const maintenant = Date.now();
   const essai = (owner, finDans, extra = {}) => ({ owner, statut: 'trialing', fin_periode: new Date(maintenant + finDans).toISOString(), annule_fin_periode: false, mode_test: false, ...extra });
   const monde = () => {
