@@ -151,7 +151,7 @@ const SEMIS = [
   ['comptes-lies', '/?tab=vintedaccounts'], ['achats-masques', '/?tab=masques'], ['organisation', '/?tab=organisation'],
   ['emails', '/?tab=emails'], ['semaine', '/?tab=semaine'], ['automatisations', '/?tab=automatisations'], ['messites', '/?tab=messites'],
   ['premierspas', '/?tab=premierspas'], ['parrainage', '/?tab=parrainage'], ['extension', '/?tab=extension'], ['connexions', '/?tab=connexions'],
-  ['serveur', '/?tab=serveur'], ['adistance', '/?tab=adistance'], ['espace_ebay', '/?tab=espace_ebay'], ['stockvinted', '/?tab=stockvinted'],
+  ['serveur', '/?tab=serveur'], ['adistance', '/?tab=adistance'], ['espace_ebay', '/?tab=espace_ebay' /* (24 déc.) ce lien mène désormais à l'onglet d'entrée de l'espace eBay (la page eBay intermédiaire est retirée) : jugé là où il mène */], ['stockvinted', '/?tab=stockvinted'],
   ['plat_vinted', '/?tab=plat_vinted'], ['plat_vestiaire', '/?tab=plat_vestiaire'], ['plat_leboncoin', '/?tab=plat_leboncoin'], ['plat_ebay', '/?tab=plat_ebay'],
   ['litiges', '/?tab=litiges'], ['trancher', '/?tab=trancher'], ['settings', '/?tab=settings'],
 ];
