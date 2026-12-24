@@ -43,7 +43,8 @@ const mainDe = (extra = {}) => ({ vinted_regime: 'micro', vinted_urssaf_taux: 12
 
 let ko = 0;
 const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (!c && d ? ' — ' + d : '')); };
-const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).split('\n')[0].slice(0, 160)); } };
+const SEUL = process.env.MPRO_SEUL || '';   // ex. MPRO_SEUL=M6 : un seul scénario (machine chargée)
+const essaie = async (nom, f) => { if (SEUL && !nom.startsWith(SEUL)) return; try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).split('\n')[0].slice(0, 160)); } };
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.onnx': 'application/octet-stream' };
 const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
@@ -167,6 +168,9 @@ const ouvrir = async (pg) => { await pg.goto(`http://localhost:${PORT}/?tab=jour
           dit(m && m.lignes.join() === attendu, `M6 ${cas} ${T} : précompte ${futur ? 'au FUTUR avant le 1er janv. 2027 (Paris)' : 'au PRÉSENT à partir du 1er janv. 2027 (Paris)'}`, JSON.stringify(m && m.lignes));
           dit(m && (futur ? /Dès janvier, la plateforme prélève/.test(m.texte) && !/^La plateforme prélève/m.test(m.texte) : /^La plateforme prélève/m.test(m.texte) && !/Dès janvier/.test(m.texte)), `M6 ${cas} ${T} : la phrase rendue dit ${futur ? '« Dès janvier… »' : 'le présent'}`, JSON.stringify(m && m.texte));
           const theme = await pg.evaluate(() => document.documentElement.getAttribute('data-theme'));
+          // ⚠️ (24 déc.) MESURÉ : en « clair », le choix posé dans le localStorage est effacé au montage (vrm_apparence et
+          // vinted_dark relus null) et l'app reste en sombre — défaut du banc d'avant ce lot (captures « clair » de la base
+          // aussi sombres), pas de la feuille. Rapporté, pas jugé ici.
           console.log(`    (mesure) M6 ${cas} ${T} : data-theme=${theme}`);
           await shot(pg, `m6-${S}-${cas}`);
           await sain(pg, `M6 ${cas} ${T}`, errs);
