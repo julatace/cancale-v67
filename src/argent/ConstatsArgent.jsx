@@ -10,11 +10,12 @@
 import React from 'react';
 import { tr, nombre, localeCourante } from '../i18n/index.js';
 import { montant } from '../format.js';
-import { AUTH, load, save, lireComptaSynchro, comptaChargesMois } from '../App.jsx';
+import { AUTH, load, save, lireComptaSynchro, comptaChargesMois, lireFamilleCopiee, VERSION_META } from '../App.jsx';
+import { etatOffreVinted } from '../offresVinted.js';
 import { articlesVendus } from '../statsVendeur.js';
 import { lirePubStatsAchats, CLE_STATS_ACHATS, EVT_STATS_ACHATS } from '../achats/statsAchats.js';
 import { CLE_PRIX_LUS } from '../historiquePrix.js';
-import { constatsDecisions, fixesDuMois, cleMois, CLE_BUDGET_ACHAT, CLE_STOCK_CONSTATS, lireBudget, budgetSaisi, SEUIL_LENT, FENETRE_BAISSE, MIN_CAS } from './constatsDecisions.js';
+import { constatsDecisions, fixesDuMois, cleMois, CLE_BUDGET_ACHAT, CLE_STOCK_CONSTATS, CLE_ATTENTE_VENTE, offresRefuseesDe, lireBudget, budgetSaisi, SEUIL_LENT, FENETRE_BAISSE, MIN_CAS } from './constatsDecisions.js';
 import { compteDeCle } from './analyses.js';
 import { Carte, Chiffre, Barres, Duo, SousTitre } from './AnalysesArgent.jsx';
 
@@ -23,7 +24,23 @@ const pct = (v) => (v == null ? '—' : nombre(v) + '\u00a0%');
 const jrs = (v) => (v == null ? '—' : tr('argan.jours', { n: nombre(v) }));
 const signe = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + nombre(v));
 const nomMois = (cle) => { try { const [a, m] = String(cle).split('-').map(Number); return new Date(a, m - 1, 1).toLocaleDateString(localeCourante(), { month: 'short', year: 'numeric' }); } catch (_) { return cle; } };
-const CLES_SAVE = new Set([CLE_STOCK_CONSTATS, CLE_STATS_ACHATS, CLE_PRIX_LUS, 'vinted_prix_historique', 'vrm_compta', CLE_BUDGET_ACHAT]);
+const CLES_SAVE = new Set([CLE_STOCK_CONSTATS, CLE_STATS_ACHATS, CLE_PRIX_LUS, 'vinted_prix_historique', 'vrm_compta', CLE_BUDGET_ACHAT, CLE_ATTENTE_VENTE]);
+
+// (24 déc., compta-restes, 178) LES OFFRES REFUSÉES DES CONVERSATIONS LUES : seulement les conversations côté VENDEUR dont un
+// message est une offre au statut 30 (`cs.`, la condition NÉCESSAIRE ; mesuré le 24 déc. : 581 conversations, ~820 Ko de messages),
+// gardées sur l'appareil et revalidées par leur version (`lireFamilleCopiee` : la 2e fois, le nombre de lignes et seulement celles
+// écrites depuis). Puis LA règle du fil (`etatOffreVinted`) sur chaque message. Une lecture pour la session ; ratée ⇒ null (« — »).
+const REFUS_FILTRE = 'id=like.harvest_%25_conv_%25&data->payload->conversation->messages=cs.' + encodeURIComponent(JSON.stringify([{ entity_type: 'offer_request_message', entity: { status: 30 } }]))
+  + '&data->payload->conversation->transaction->>current_user_side=eq.seller';
+const REFUS_SELECT = 'opp:data->payload->conversation->opposite_user->>id,side:data->payload->conversation->transaction->>current_user_side,item:data->payload->conversation->transaction->>item_id,msgs:data->payload->conversation->messages';
+let _refus = null;
+const lireOffresRefusees = () => {
+  if (!_refus) _refus = lireFamilleCopiee('offresrefus', REFUS_FILTRE, `${VERSION_META},${REFUS_SELECT}`)
+    .then((rows) => (Array.isArray(rows) ? rows.flatMap((r) => offresRefuseesDe(r, etatOffreVinted)) : null))
+    .catch(() => null)
+    .then((v) => { if (v === null) _refus = null; return v; });
+  return _refus;
+};
 
 // Une rangée de liste : le libellé à gauche, la valeur à droite (aucun calcul).
 function Liste({ id, lignes }) {
@@ -220,11 +237,32 @@ function CarteTempsMort({ C }) {
       chiffre={<Chiffre valeur={T && T.mediane != null ? nombre(T.mediane) : ''} unite={tr('argan.jUnite')} pasSu={!T || T.mediane == null} attrs={{ 'data-argcd-temps-mort': T && T.mediane != null ? String(T.mediane) : '' }}/>}
       ligne={T ? tr('argcd.tm.ligne', { k: T.k }) : tr('argcd.tm.pasSu')}
       pourquoi={<p>{tr('argcd.tm.pourquoi', { min: MIN_CAS })}</p>}>
-      {T && T.attente ? <Duo cases={[
-        { cle: 'attente-n', libelle: tr('argcd.tm.attente'), valeur: nombre(T.attente.n), attr: T.attente.n },
-        { cle: 'attente-v', libelle: tr('argcd.tm.valeur', { k: T.attente.nPrix }), valeur: T.attente.valeur == null ? '—' : eur(T.attente.valeur), pasSu: T.attente.valeur == null, attr: T.attente.valeur },
-      ]}/> : null}
       <Liste id="temps-mort" lignes={T ? T.mois.slice().reverse().map((m) => ({ cle: m.cle, t: nomMois(m.cle), v: jrs(m.mediane) + ' · ' + tr('argcd.tm.sur', { k: m.k }) })) : []}/>
+    </Carte>
+  );
+}
+
+// (24 déc., compta-restes, 182) L'argent qui attend d'être en vente : la règle prouvée « Achetés, pas en ligne », publiée par Achats.
+function CarteAttente({ C }) {
+  const A = C.attente;
+  const v = A && A.valeur != null ? (A.auMoins ? tr('argcd.auMoins', { v: eur(A.valeur) }) : eur(A.valeur)) : '';
+  return (
+    <Carte id="cd-attente" question={tr('argcd.att.q')}
+      chiffre={<Chiffre valeur={v} pasSu={!A || A.valeur == null} attrs={{ 'data-argcd-attente': A && A.valeur != null ? String(A.valeur) : '', 'data-argcd-attente-n': A && A.n != null ? String(A.n) : '', 'data-argcd-au-moins': A && A.auMoins ? '1' : undefined }}/>}
+      ligne={!A ? tr('argcd.att.pasSu') : A.n == null ? tr('argcd.att.doute') : A.valeur != null && A.nPrix < A.n ? tr('argcd.att.prix', { k: nombre(A.nPrix), n: nombre(A.n) }) : tr('argcd.att.ligne', { n: A.n, j: A.seuil || '—' })}
+      pourquoi={<p>{tr('argcd.att.pourquoi')}</p>}/>
+  );
+}
+
+// (24 déc., compta-restes, 178) Des offres refusées, puis la même annonce vendue moins cher (identité : l'annonce).
+function CarteRefusees({ C, enCours }) {
+  const R = C.refusees;
+  return (
+    <Carte id="cd-refusees" question={tr('argcd.ref.q')} attente={enCours}
+      chiffre={<Chiffre valeur={R ? (R.n ? tr('argcd.auMoins', { v: eur(R.ecart) }) : eur(0)) : ''} pasSu={!R} attrs={{ 'data-argcd-refusees': R ? String(R.n) : '', 'data-argcd-refusees-eur': R ? String(R.ecart) : '' }}/>}
+      ligne={R ? tr('argcd.ref.ligne', { n: R.n }) : tr('argcd.ref.pasSu')}
+      pourquoi={<p>{tr('argcd.ref.pourquoi', { v: R ? R.base.ventes : 0, k: R ? R.base.items : 0 })}</p>}>
+      {R && R.lignes.length ? <Liste id="refusees" lignes={R.lignes.map((l) => ({ cle: l.item, t: l.titre || tr('argcd.ref.sansTitre'), v: tr('argcd.ref.rangee', { o: eur(l.offre), v: eur(l.vente) }) }))}/> : null}
     </Carte>
   );
 }
@@ -252,6 +290,7 @@ function lire(owner) {
     fixesMois: fixesDuMois(compta, comptaChargesMois(compta, ym).abo),
     budget: lireBudget(load(CLE_BUDGET_ACHAT, null)),
     stockConstats: load(CLE_STOCK_CONSTATS, null),
+    attentePub: load(CLE_ATTENTE_VENTE, null),
   };
 }
 
@@ -264,9 +303,12 @@ export default function ConstatsArgent({ lignes, stockPub }) {
     return () => { window.removeEventListener('vrm:save', f); window.removeEventListener(EVT_STATS_ACHATS, f); };
   }, [owner]);
   const arts = React.useMemo(() => (lignes === undefined ? undefined : Array.isArray(lignes) ? articlesVendus(lignes) : null), [lignes]);
+  // undefined en cours · null pas su · [{ item, prix, ts }]
+  const [refus, setRefus] = React.useState(undefined);
+  React.useEffect(() => { let vivant = true; lireOffresRefusees().then((v) => { if (vivant) setRefus(v); }); return () => { vivant = false; }; }, []);
   // Le stock : `vrm_stats_stock` (âge) et `vrm_stock_constats` (modèle, compte, temps mort, mis de côté), deux publications d'Annonces.
   const stock = React.useMemo(() => { const sc = src.stockConstats && typeof src.stockConstats === 'object' ? src.stockConstats : null; return stockPub || sc ? { ...(stockPub || {}), ...(sc || {}) } : null; }, [stockPub, src.stockConstats]);
-  const C = React.useMemo(() => constatsDecisions({ arts, ...src, stockPub: stock }), [arts, stock, src]);
+  const C = React.useMemo(() => constatsDecisions({ arts, ...src, stockPub: stock, offresRefusees: refus === undefined ? null : refus }), [arts, stock, src, refus]);
   const poserBudget = (v) => { save(CLE_BUDGET_ACHAT, v == null ? null : { eur: v, at: Date.now() }); setSrc(lire(owner)); };
   if (C.etat !== 'lu') return null;
   return (
@@ -286,9 +328,11 @@ export default function ConstatsArgent({ lignes, stockPub }) {
         <CartePointMort C={C}/>
         <CarteBaisses C={C}/>
         <CarteCede C={C}/>
+        <CarteRefusees C={C} enCours={refus === undefined}/>
         <CartePremierPrix C={C}/>
         <CarteAchatModele C={C}/>
         <CarteParCompte C={C}/>
+        <CarteAttente C={C}/>
         <CarteTempsMort C={C}/>
         <CarteDeCote C={C}/>
       </div>

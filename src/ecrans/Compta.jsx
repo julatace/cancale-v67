@@ -2,8 +2,8 @@
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { chargeDesEcheances, tarifsLus, avecNouveauTarif } from '../tarifsAbonnements.js';   // (24 déc., compta-juste-2, 154)
 import { chargesFaceAbattement } from '../abattementCharges.js';   // (24 déc., compta-juste-2, 157)
-import { AbattementCarte, NoteVentesPerso } from '../comptaJuste/ComptaJuste.jsx';   // (24 déc., compta-juste-2, 157, 165)
-const DEPS_CJ2 = { load: (k, d) => load(k, d) };
+import { AbattementCarte, NoteVentesPerso, PertesSortiesCarte } from '../comptaJuste/ComptaJuste.jsx';   // (24 déc., compta-juste-2, 157, 165)
+const DEPS_CJ2 = { load: (k, d) => load(k, d), prixAchat: (n) => achatDuNumeroLu(n) };   // (24 déc., compta-restes) + le prix d'achat SAISI d'un N° (les pertes)
 import { moyenPaiementRecu } from '../moyenPaiementAchat.js';   // (24 déc., compta-juste-2, 163)
 import { CLE_VENTES_PERSO, estPersoDe } from '../ventePersonnelle.js';   // (24 déc., compta-juste-2, 165) les ventes « affaire personnelle », hors CA
 const ventesPersoLues = () => { try { return estPersoDe(load(CLE_VENTES_PERSO, null)); } catch (_) { return null; } };
@@ -60,7 +60,7 @@ import { ResumeRecusFactures } from '../mentor/RecuAchat.jsx';   // (15 déc., m
 import { justificatifsDuMois, pdfJustificatifsMois, nomFichierJustificatifs } from '../justificatifsAchat.js';   // (29 nov., lot achats-plus) le PDF des justificatifs d'achat du mois
 import { periodeBouclee, lireJustificatifs, zipExportComptable, partagerOuTelecharger } from '../exportComptableZip.js';   // (11 nov.) le zip « Pour mon comptable »
 import { lectureSeuleActive, EXPORT_FERME } from '../abonnement/etatAbonnement.js';   // (11 déc.) l'export comptable fermé sans abonnement
-import { Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, askText, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, joursAuVersement, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, useTxnItemVer, lireComptaPourEcrire } from '../App.jsx';
+import { achatDuNumeroLu, Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, askText, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, joursAuVersement, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, useTxnItemVer, lireComptaPourEcrire } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import {jaugeSeuils,optionsMicro,calendrierUrssaf,phraseRythme,seuilsDe,declarationRevenus,rappelCfe,caAnnee as caAnneeLigne} from '../microEntreprise.js';
@@ -118,7 +118,7 @@ import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » :
 import { BoutonV2, BoutonIconeV2, SegmentV2 } from '../designV2/BoutonV2.jsx';
 import { ChampRecherche } from '../composants/ChampRecherche.jsx';
 import { tauxMicro, detailTaux, AIDE_NEUTRE, SOURCES_OFFICIELLES, TAUX_ACTIVITE } from '../profilFiscal.js';
-import { CLE_DEBUT, lireDebut, etatAcre, tauxEnVigueur, varianteAcre } from '../acre.js';   // (24 déc., compta-juste) 152 · 156
+import { CLE_DEBUT, lireDebut, etatAcre, tauxEnVigueur, varianteAcre, ligneAcre } from '../acre.js';   // (24 déc., compta-juste) 152 · 156
 // (10 nov., lot T) La jauge et l'alerte du seuil de TVA, à côté des factures (src/seuilTvaFacture.js).
 const SeuilTvaFactures = aLaDemande(() => import('../SeuilTvaFactures.jsx'));
 // (11 nov., lot tva-marge) La déclaration de TVA sur marge — rendue seulement en régime « marge ».
@@ -3304,7 +3304,7 @@ function MicroEntreprise({ taux, poserTaux, officiel, vlTaux, acreTaux, activite
             <Pourquoi titre={tr('compta.acrePremiereAnnee')}>{tr('compta.acreAide')}</Pourquoi>
           </>}>
           <Segmente label={tr('compta.acre')} value={acre === 'apres' ? 'apres' : acre ? 'oui' : 'non'} onChange={(v) => poserOptions({ acre: v === 'apres' ? 'apres' : v === 'oui' })}
-            options={[{ v: 'non', l: 'Non' }, { v: 'oui', l: 'Avant juil. 2026', data: { 'data-taux-option': 'acre' } }, { v: 'apres', l: 'Depuis juil. 2026', data: { 'data-taux-option': 'acre2026' } }]} />
+            options={[{ v: 'non', l: tr('compta.acreNon') }, { v: 'oui', l: tr('compta.acreAvant'), data: { 'data-taux-option': 'acre' } }, { v: 'apres', l: tr('compta.acreApres'), data: { 'data-taux-option': 'acre2026' } }]} />
         </LigneProfil>
         <div data-statut-taux={String(taux)} style={{ borderTop: `1px solid ${C.border}`, paddingTop: 12, marginTop: 2 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
@@ -4770,6 +4770,15 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
 // quand rien n'est à noter), « Ventes à dater » et « Plafond micro » (`jaugeSeuils`, régime micro seulement), puis les mois DÉJÀ notés
 // de l'année (le registre `vrm_urssaf_declare`, écrit sur SON clic seulement). Tout le détail d'hier (copier, ouvrir l'URSSAF, mois
 // bouclé, révision, statut, exports, DAC7, comptable…) : la feuille « Déclaration », ouverte par les rangées et par le « ⋯ ».
+// (24 déc., compta-restes — Julien : « mets-le bien si la personne est là ») L'ACRE DANS « DÉCLARER » : SA réponse (`vrm_micro_options`)
+// et SA date de début (`vrm_debut_activite`), lues comme le profil URSSAF ; dite ⇒ une ligne (fin datée, finie, ou « date à dire »).
+function useLigneAcre() {
+  const [opts] = useLigneSynchro('vrm_micro_options', lireOptionsMicro);
+  const [debut] = useLigneSynchro(CLE_DEBUT, () => load(CLE_DEBUT, null));
+  return ligneAcre({ options: opts, debut, jour: new Date() });
+}
+const dateAcre = (iso) => { try { return new Date(iso + 'T12:00:00').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return iso; } };
+const texteAcre = (A) => (!A ? '' : A.etat === 'passu' ? tr('compta.acreLigneSansDebut') : A.etat === 'encours' ? tr('compta.acreLigneJusqua', { date: dateAcre(A.fin) }) : tr('compta.acreLigneFinie', { date: dateAcre(A.fin) }));
 // ⚠️⚠️ (17 déc., lot urssaf-accompagne — Julien : « un accompagnement pour la déclaration URSSAF, beau, clair, précis ; des
 // données un peu partout, mal isolé ») ARGENT → DÉCLARER = UN GUIDE EN CINQ ÉTAPES, au téléphone ET à l'ordinateur
 // (src/natif/ecrans/DeclarerGuide.jsx, chargé à la demande). Il remplace la maquette 14 (`DeclarerV4`), la carte « Déclarer
@@ -4812,8 +4821,12 @@ function GuideDeclarerCompta({ onNav, ouvrirDetail, ouvrirStatut, montant }) {
   const plafond = regime === 'micro' && J && J.plafond && J.plafond.pct != null ? Math.round(J.plafond.pct) : null;
   // Les rangées « Aussi » : le statut et le taux, le plafond micro, puis le reste (documents, suivi, DAC7) — la feuille au
   // téléphone, le détail sous le guide à l'ordinateur. Rien n'est perdu : tout ce qui n'est pas l'une des cinq étapes est là.
+  // (24 déc., compta-restes — Julien : « mets-le bien si la personne est là ») L'ACRE dans Déclarer : SA réponse et SA date de
+  // début, une rangée (fin datée, finie, ou « date à dire ») — seulement au régime micro et si l'ACRE est dite.
+  const acre = useLigneAcre();
   const plus = [
     { cle: 'statut', titre: tr('dg.plus.statut'), valeur: regime ? libelleRegime(regime) : null, onClick: ouvrirStatut },
+    regime === 'micro' && acre ? { cle: 'acre', titre: texteAcre(acre), onClick: ouvrirStatut, attrs: { 'data-dg-acre': acre.etat } } : null,
     plafond != null ? { cle: 'plafond', titre: tr('dg.plus.plafond'), valeur: nombreLoc(plafond) + ' %', onClick: ouvrirDetail, attrs: { 'data-arg-v4-plafond': String(plafond) } } : null,
     { cle: 'detail', titre: tr('dg.plus.detail'), onClick: ouvrirDetail, attrs: { 'data-dg-detail': '' } },
   ];
@@ -6109,6 +6122,8 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           {!exportDevant && <ExportComptableCarte sansTitre lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />}
           {!exportDevant && <RegistresCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />}
           <RecapComptableMensuel liveStats={liveStats} compta={data} panelOff={panelOff} accounts={accounts} onNav={onNav} />
+          {/* (24 déc., compta-restes, 151) Les pertes de l'année : articles sortis du stock sans vente, au prix d'achat saisi. */}
+          <PertesSortiesCarte d={DEPS_CJ2}/>
           {/* (10 nov., lot R) Le livre de police : un bloc isolé, statut pro seulement (src/livrePolice.js). */}
           {etranger ? null : <LivrePoliceCarte lireAchats={lireAchatsRegistre} registreDe={registreAchatsDe} panelOff={panelOff} />}
           {/* (24 déc., lot tresorerie-cas-24dec) Trésorerie et cas particuliers du micro-entrepreneur : 30 jours en trois lignes,

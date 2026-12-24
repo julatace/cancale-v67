@@ -62,7 +62,7 @@ export function quoiRepublier(annonces, reglage) {
     const k = cleDe(a);
     if (vues.has(k)) continue;
     vues.add(k);
-    base.push({ id: k, age: a.age, a });
+    base.push({ id: k, age: a.age, a, deCote: !!a.deCote });   // (24 déc., 183) mis de côté : jamais « à republier »
   }
   const d = articlesQuiDorment(base, r.jours);
   const liste = [], aVerifier = [];

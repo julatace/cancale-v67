@@ -56,13 +56,14 @@ async function verifier(EXP, ZIP, COMPTA) {
   const base = { periode: '2026-10', recettes, achats: null, ligne: null, regime: 'micro', taux: 12.4, montantPeriode: () => ({ ca: null }), aPayer: () => null };
   const d = M.donneesExportComptable({ ...base, compta });
   // D
-  dit(d.nDepenses === 3 && d.totalDepenses === 24.49, `D1 3 dépenses d'octobre (2 ponctuelles + 1 pack), total 24,49 € — ${d.nDepenses} · ${d.totalDepenses}`);
+  // (24 déc., compta-restes) l'abonnement « Outil » (10 €/mois depuis janvier, aucun nouveau prix) a SON échéance d'octobre, au tarif actuel, dite.
+  dit(d.nDepenses === 4 && d.totalDepenses === 34.49, `D1 3 dépenses d'octobre (2 ponctuelles + 1 pack) + l'échéance d'octobre de l'abonnement, total 34,49 € — ${d.nDepenses} · ${d.totalDepenses}`);
   dit(!(d.depenses || []).some((x) => x.libelle === 'Hors période' || x.libelle === 'Illisible'), 'D2 hors période et montant illisible écartés (jamais lus 0)');
-  dit((d.depenses || []).map((x) => x.iso).join(',') === '2026-10-03,2026-10-20,2026-10-31', 'D3 rangées par date');
-  dit(d.fixesNonDetailles === 2 && M.couvertureExport(d).some((c) => /2 coûts fixes ou abonnements : pas détaillés/.test(c)), 'D4 coûts fixes et abonnements NOMMÉS, pas inventés');
+  dit((d.depenses || []).map((x) => x.iso).join(',') === '2026-10-01,2026-10-03,2026-10-20,2026-10-31', 'D3 rangées par date');
+  dit(d.fixesNonDetailles === 1 && M.couvertureExport(d).some((c) => /1 coût fixe sans date : pas détaillé/.test(c)) && d.aboTarifActuel === 1 && M.couvertureExport(d).some((c) => /1 abonnement au tarif actuel/.test(c)), 'D4 coût fixe sans date NOMMÉ, abonnement au tarif actuel DIT');
   const dNull = M.donneesExportComptable({ ...base, compta: null });
   dit(dNull.nDepenses === null && dNull.totalDepenses === null && M.couvertureExport(dNull).some((c) => /dépenses notées pas lues/.test(c)), 'D5 ligne pas lue ⇒ « — » et nommé');
-  dit(M.resumeExport(dNull).some(([k, v]) => k === 'Dépenses notées' && v === '—'), 'D6 le résumé dit « — » (jamais 0,00 €)');
+  dit(M.resumeExport(dNull).some(([k, v]) => k === 'Dépenses notées et abonnements' && v === '—'), 'D6 le résumé dit « — » (jamais 0,00 €)');
   const dVide = M.donneesExportComptable({ ...base, compta: {} });
   dit(dVide.nDepenses === 0 && dVide.totalDepenses === 0, 'D7 aucune dépense notée (ligne lue) ⇒ 0 ligne');
   // P
@@ -78,10 +79,10 @@ async function verifier(EXP, ZIP, COMPTA) {
   // C
   const csv = M.csvExportComptable(d);
   dit(/REÇU PAR PLATEFORME/.test(csv) && /Leboncoin;1;;/.test(csv), 'C1 le CSV : reçu par plateforme, « — » vide pour Leboncoin');
-  dit(/DÉPENSES NOTÉES DE LA PÉRIODE/.test(csv) && /03\/10\/2026;dépense;emballage;Cartons;12,50;oui/.test(csv) && /Total;24,49/.test(csv), 'C2 le CSV : dépenses détaillées et total');
+  dit(/DÉPENSES NOTÉES ET ABONNEMENTS DE LA PÉRIODE/.test(csv) && /03\/10\/2026;dépense;emballage;Cartons;12,50;oui/.test(csv) && /01\/10\/2026;abonnement;mensuel;Outil \(tarif actuel\);10,00;/.test(csv) && /Total;34,49/.test(csv), 'C2 le CSV : dépenses détaillées et total');
   dit(!/encaiss/i.test(csv), 'C3 jamais « encaissé »');
   const F = Z.feuillesExport(d);
-  dit(F.some((f) => f.nom === 'Reçu par site') && F.some((f) => f.nom === 'Dépenses' && f.lignes.length === 5), 'C4 le classeur : feuilles « Reçu par site » et « Dépenses »');
+  dit(F.some((f) => f.nom === 'Reçu par site') && F.some((f) => f.nom === 'Dépenses' && f.lignes.length === 6), 'C4 le classeur : feuilles « Reçu par site » et « Dépenses »');
   const c = sansCommentaires(COMPTA);
   dit(/load\('vrm_compta', null\)/.test(c) && /compta = c == null \? \{\} : \(typeof c === 'object' && !Array\.isArray\(c\) \? c : null\)/.test(c) && /factures: facturesJointes, compta(?: \}\)|, )/.test(c), 'C5 Compta passe vrm_compta (illisible ⇒ null)');
   return ko;

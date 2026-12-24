@@ -99,6 +99,7 @@ const NM = (() => { try { return fs.realpathSync(path.join(R0, 'node_modules'));
     fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
     fs.writeFileSync(path.join(dir, 'prixAchatPropose.js'), PRIX); fs.copyFileSync(path.join(R0, 'src', 'modePaiement.js'), path.join(dir, 'modePaiement.js'));   // (11 nov.) importé par registres.js
     fs.writeFileSync(path.join(dir, 'dateParis.js'), lire('src/dateParis.js'));
+    fs.writeFileSync(path.join(dir, 'tarifsAbonnements.js'), lire('src/tarifsAbonnements.js'));   // (24 déc., compta-restes) importé par exportComptable.js (échéances datées)
     fs.writeFileSync(path.join(dir, 'sommeConnue.js'), lire('src/sommeConnue.js'));   // (11 nov.) importé par exportComptable.js   // (11 nov.) jour/mois de Paris, importé par registres.js
     fs.writeFileSync(path.join(dir, 'registres.js'), REG);
     // (12 déc., chiffres-alignes) le montant d'un achat vit dans src/achatsRetenus.js (importé par registres.js), qui lit les achats importés.
