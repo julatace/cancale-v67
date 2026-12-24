@@ -3527,6 +3527,91 @@ function repSessionPerimee(quoi) {
   return { status: 0, ok: false, json: null, rienParti: true, sessionPerimee: true, raison: RAISON_SESSION_PERIMEE };
 }
 // </lectures-page-regle>
+// ══ 5.804 (`controlelectures`, Julien, 24 déc. : « vas-y fais ça si ça marche ») — LE CONTRÔLE DES LECTURES <controle-lectures-regle> ══
+//  Juste après l'installation ou la mise à jour, puis une fois par jour : quand un onglet vinted.fr du compte est ouvert et
+//  INACTIF (pas l'onglet qu'il regarde), chaque lecture est essayée UNE fois — comme la page, depuis la page (`vintedPage`),
+//  une à la fois, chacune comptée dans le budget de LECTURE (`gardeLecture`, classe `controle`). Jamais pendant une pause
+//  403/429, un captcha, la prudence, « Tout arrêter », ni sur une session de page expirée. Le résultat est rangé
+//  (`vrmControleLectures`) : la fenêtre de l'extension dit « N lectures sur M marchent », le détail sous « Pourquoi ? ». Un
+//  échec entre dans `pl` (pannes de lecture de la fiche du navigateur, `noterPanneLecture`, dite dès la 1re fois) ; une
+//  lecture revenue l'efface. Une lecture qui ne peut pas être essayée (aucune vente connue pour le détail) n'est pas comptée.
+const CONTROLE_LECTURES = 'vrmControleLectures', CONTROLE_DU = 'vrmControleDu', CONTROLE_EN_COURS = 'vrmControleEnCours';
+const CONTROLE_REPRISE_MS = 6 * 3600000;   // un contrôle commencé (budget de l'heure laissé aux autres lecteurs) reprend où il s'était arrêté
+const CONTROLE_ECART_MS = 24 * 3600000;
+async function lecturesAControler(acc, uid) {
+  const dom = (acc && acc.domain) || 'www.vinted.fr';
+  const l = [{ n: 'profil', url: '/api/v2/users/current' }];
+  let pid = null; try { pid = await lastProfileId(uid); } catch (_) { pid = null; }
+  if (pid) l.push({ n: 'dressing', url: `/api/v2/wardrobe/${encodeURIComponent(pid)}/items?page=1&per_page=20` });
+  try { const b = await adresseBoite(dom, 1, 20); if (b && b.url) l.push({ n: 'boite', url: b.url }); else l.push({ n: 'boite', url: null, c: 'route-inconnue' }); } catch (_) {}
+  l.push({ n: 'porte_monnaie', url: '/api/v2/wallet/invoices/current' });
+  l.push({ n: 'cloche', url: '/inbox-notifications/v1/notifications?page=1&per_page=20' });
+  try {
+    const m = (await chrome.storage.local.get(CMD_CONNUS))[CMD_CONNUS] || {};
+    const ks = Object.keys(((m[`${uid}_orders_sold`] || {}).etats) || {}).concat(Object.keys(((m[`${uid}_orders_purchased`] || {}).etats) || {})).filter((k) => /^\d{1,20}$/.test(k));
+    if (ks.length) l.push({ n: 'detail', url: `/api/v2/transactions/${ks[ks.length - 1]}` });
+  } catch (_) {}
+  return l;
+}
+let _controleEnCours = false;
+async function controleLecturesTick(origine) {
+  if (_controleEnCours) return { saute: 'en-cours' };
+  _controleEnCours = true;
+  try { return await controleLecturesUn(origine); } catch (_) { return { saute: 'erreur' }; } finally { _controleEnCours = false; }
+}
+async function controleLecturesUn(origine) {
+  let st = {}; try { st = await chrome.storage.local.get([CONTROLE_LECTURES, CONTROLE_DU, CONTROLE_EN_COURS]); } catch (_) { return { saute: 'stockage' }; }
+  const der = st[CONTROLE_LECTURES] || null, du = Number(st[CONTROLE_DU]) || 0;
+  const t = Date.now();
+  if (!du && der && t - (Number(der.at) || 0) < CONTROLE_ECART_MS && origine !== 'forcer') return { saute: 'pas-encore' };
+  if (await toutArreteDepuis().catch(() => 0)) return { saute: 'tout-arrete' };
+  if (await pauseVinted()) return { saute: 'pause' };
+  if (!lecturePageInjectable()) return { saute: 'navigateur' };
+  let tabs = []; try { tabs = await chrome.tabs.query({ url: ONGLETS_VINTED }); } catch (_) { tabs = []; }
+  const tab = (tabs || []).find((x) => x && x.id != null && !x.discarded && x.status === 'complete');
+  if (!tab) return { saute: 'onglet' };
+  let inactif = tab.active === false;
+  if (!inactif) { try { const w = chrome.windows && chrome.windows.get ? await chrome.windows.get(tab.windowId) : null; inactif = !!(w && w.focused === false); } catch (_) { inactif = false; } }
+  if (!inactif) return { saute: 'onglet-actif' };
+  const domain = (() => { try { return new URL(tab.url).host; } catch (_) { return 'www.vinted.fr'; } })();
+  const uid = await compteConnecte(domain).catch(() => null);
+  if (!uid) return { saute: 'compte' };
+  if (await prudenceDe(String(uid)).catch(() => null)) return { saute: 'prudence' };
+  if ((await sessionPagePerimee(domain)) === true) { noterDiag('controle_session_perimee'); return { saute: 'session' }; }
+  const accts = await getStoredAccounts({ ouNull: true }).catch(() => null);
+  const acc0 = Array.isArray(accts) ? accts.find((a) => String(a.vinted_user_id) === String(uid)) : null;
+  const acc = Object.assign({}, acc0 || {}, { vinted_user_id: String(uid), domain });
+  // Les lectures déjà essayées de CE contrôle (même compte, commencé il y a moins de 6 h) ne sont pas refaites.
+  const enc = st[CONTROLE_EN_COURS];
+  const res = enc && String(enc.uid) === String(uid) && t - (Number(enc.debut) || 0) < CONTROLE_REPRISE_MS && Array.isArray(enc.res) ? enc.res.slice(0, 12) : [];
+  const debut = res.length ? Number(enc.debut) : t;
+  const garderEnCours = async () => { try { await chrome.storage.local.set({ [CONTROLE_EN_COURS]: { uid: String(uid), debut, res } }); } catch (_) {} };
+  for (const L of await lecturesAControler(acc, String(uid))) {
+    if (res.some((x) => x && x.n === L.n)) continue;
+    if (!L.url) { res.push({ n: L.n, ok: false, s: 0, c: L.c || 'route-inconnue' }); await noterPanneLecture('controle_' + L.n, L.c || 'route', '-', 1); continue; }
+    const g = await gardeLecture(String(uid), acc, 'controle');
+    if (g) { noterDiag('controle_garde_' + String(g.code || 'refus').replace(/[^a-z-]/g, '').slice(0, 20)); await garderEnCours(); return { saute: 'garde', code: g.code, partiel: res.length }; }
+    const r = await vintedPage(acc, 'GET', L.url, null, { timeoutMs: 15000, travail: false });
+    if (r && (r.pause || r.sas || r.robot)) { await garderEnCours(); return { saute: 'pause', partiel: res.length }; }
+    const s = Number(r && r.status) || 0;
+    const ok = !!(r && r.ok && r.json && typeof r.json === 'object');
+    const c = ok ? 'ok' : r && r.sessionPerimee ? 'session' : r && r.sansPage ? 'sans-page' : s ? (r.ok ? 'forme' : 'http_' + s) : 'muet';
+    res.push({ n: L.n, ok, s, c });
+    if (ok) await panneLectureRevenue('controle_' + L.n); else await noterPanneLecture('controle_' + L.n, s || c, L.url, 1);
+    if (s === 403 || s === 429) { await garderEnCours(); return { saute: 'refus', statut: s, partiel: res.length }; }   // la pause est posée (requeteVinted) : rien de plus ne part
+    await new Promise((x) => setTimeout(x, 1200 + Math.floor(Math.random() * 1800)));
+  }
+  const nOk = res.filter((x) => x.ok).length;
+  const fiche = { at: Date.now(), v: CODE_VERSION, ok: nOk, total: res.length, res, origine: String(origine || '').slice(0, 12) };
+  try { await chrome.storage.local.set({ [CONTROLE_LECTURES]: fiche }); await chrome.storage.local.remove([CONTROLE_DU, CONTROLE_EN_COURS]); } catch (_) {}
+  noterDiag(`controle_lectures_${nOk}_sur_${res.length}`);
+  return fiche;
+}
+async function controleLecturesEtat() {
+  try { const f = (await chrome.storage.local.get(CONTROLE_LECTURES))[CONTROLE_LECTURES]; return f && typeof f === 'object' ? { ok: true, controle: f } : { ok: true, controle: null }; } catch (_) { return { ok: false }; }
+}
+try { chrome.runtime.onInstalled.addListener((d) => { if (d && (d.reason === 'install' || d.reason === 'update')) { try { chrome.storage.local.set({ [CONTROLE_DU]: Date.now() }); } catch (_) {} } }); } catch (_) {}
+// </controle-lectures-regle>
 async function effacerListeCmdRefusee(type) {
   try { const s = (await chrome.storage.local.get(LISTE_CMD_REFUSEE))[LISTE_CMD_REFUSEE] || {}; if (!s[type]) return; delete s[type]; await chrome.storage.local.set({ [LISTE_CMD_REFUSEE]: s }); } catch (_) {}
 }
@@ -6609,6 +6694,10 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
   // 5.724 (`compteajoute`) : les comptes ajoutés à montrer dans le panneau, puis « vu ».
   if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'comptesAjoutes') {
     (msg.vus ? comptesAjoutesVus(msg.vus) : comptesAjoutesAMontrer()).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'controleLectures') {   // 5.804 (`controlelectures`)
+    controleLecturesEtat().then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
   if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'bilanListe') {
@@ -19752,7 +19841,7 @@ function surAlarme(a) {
   else if (a.name === TIERS_ALARME_VT) lance('tiersrelecturevt', () => tiersRelectureVtTick());   // 7 déc. : le tour entre la grande et la petite   // 5.577 : la relecture de fond de l'outil de ses comptes d'achat
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
-  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('declencheurs', () => declencheursTick()); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('txlbc', () => transactionsLbcTick('alarme')); lance('relecturefond', () => relectureFondTick('alarme')); lance('reapprendre', () => reapprentissageTick()); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('arretspush', () => arretsPushTick()); lance('bilansemaine', () => bilanSemaineTick()); lance('vacancesfile', () => vacancesFileTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
+  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('declencheurs', () => declencheursTick()); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('txlbc', () => transactionsLbcTick('alarme')); lance('relecturefond', () => relectureFondTick('alarme')); lance('reapprendre', () => reapprentissageTick()); lance('controlelectures', () => controleLecturesTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('arretspush', () => arretsPushTick()); lance('bilansemaine', () => bilanSemaineTick()); lance('vacancesfile', () => vacancesFileTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
   else if (a.name === 'vrm-lbc') lance('lbc', () => relireLbcEnFond());
   else if (a.name === 'vrm-offres') { lance('battement', () => noterBattement()); lance('offres', () => offresTick()); lance('baisses', () => baissesTick()); lance('favoriattente', () => reprendreMessagesFavoris()); lance('vcaimes', () => reprendreOffresAimesVc()); lance('lbcinteresses', () => reprendreInteressesLbc()); lance('photosvrm', () => rangerPhotosVrm()); }   // 5.372 : un message au favori qui attendait après l'offre   // 5.370 : les baisses programmées
   // 5.290 : le statut des colis chez le transporteur (voir `transpTick`).

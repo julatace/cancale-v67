@@ -66,6 +66,22 @@ const poserHtml = (el, html) => { const d = new DOMParser().parseFromString('<bo
 const PETITE = !!globalThis.VRM_KOPS_SEUL;
 const MOTS = {
   // 5.584 (`bilanlecture`) : le dernier « Ajouté à VRM » par source (lecture seule).
+  // 5.804 (`controlelectures`) : le contrôle des lectures (une ligne, le détail sous « Pourquoi ? »).
+  cl_ligne: { fr: '{n} lectures sur {m} marchent', en: '{n} of {m} reads work', es: '{n} de {m} lecturas funcionan', it: '{n} letture su {m} funzionano', de: '{n} von {m} Abrufen klappen' },
+  cl_pourquoi: { fr: 'Pourquoi ?', en: 'Why?', es: '¿Por qué?', it: 'Perché?', de: 'Warum?' },
+  cl_ok: { fr: 'lue', en: 'read', es: 'leída', it: 'letta', de: 'gelesen' },
+  cl_session: { fr: 'session vinted.fr à renouveler', en: 'vinted.fr session to renew', es: 'sesión de vinted.fr por renovar', it: 'sessione vinted.fr da rinnovare', de: 'vinted.fr-Sitzung erneuern' },
+  cl_sanspage: { fr: 'onglet vinted.fr pas prêt', en: 'vinted.fr tab not ready', es: 'pestaña vinted.fr no lista', it: 'scheda vinted.fr non pronta', de: 'vinted.fr-Tab nicht bereit' },
+  cl_route: { fr: 'adresse inconnue', en: 'unknown address', es: 'dirección desconocida', it: 'indirizzo sconosciuto', de: 'Adresse unbekannt' },
+  cl_forme: { fr: 'réponse pas comprise', en: 'answer not understood', es: 'respuesta no entendida', it: 'risposta non capita', de: 'Antwort nicht verstanden' },
+  cl_muet: { fr: 'pas de réponse', en: 'no answer', es: 'sin respuesta', it: 'nessuna risposta', de: 'keine Antwort' },
+  cl_refus: { fr: 'refusée ({s})', en: 'refused ({s})', es: 'rechazada ({s})', it: 'rifiutata ({s})', de: 'abgelehnt ({s})' },
+  cl_n_profil: { fr: 'Profil', en: 'Profile', es: 'Perfil', it: 'Profilo', de: 'Profil' },
+  cl_n_dressing: { fr: 'Annonces', en: 'Listings', es: 'Anuncios', it: 'Annunci', de: 'Anzeigen' },
+  cl_n_boite: { fr: 'Messages', en: 'Messages', es: 'Mensajes', it: 'Messaggi', de: 'Nachrichten' },
+  cl_n_porte_monnaie: { fr: 'Porte-monnaie', en: 'Wallet', es: 'Monedero', it: 'Portafoglio', de: 'Geldbörse' },
+  cl_n_cloche: { fr: 'Notifications', en: 'Notifications', es: 'Notificaciones', it: 'Notifiche', de: 'Benachrichtigungen' },
+  cl_n_detail: { fr: 'Détail d’une commande', en: 'Order detail', es: 'Detalle de un pedido', it: 'Dettaglio di un ordine', de: 'Bestelldetail' },
   bl_titre: { fr: 'Ajouté à VRM', en: 'Added to VRM', es: 'Añadido a VRM', it: 'Aggiunto a VRM', de: 'Zu VRM hinzugefügt' },
   bl_ligne: { fr: '{n} nouveaux · {m} mis à jour', en: '{n} new · {m} updated', es: '{n} nuevos · {m} actualizados', it: '{n} nuovi · {m} aggiornati', de: '{n} neu · {m} aktualisiert' },
   bl_anom: { fr: '{n} anomalies', en: '{n} anomalies', es: '{n} anomalías', it: '{n} anomalie', de: '{n} Auffälligkeiten' },
@@ -235,6 +251,7 @@ function rendre(e) {
     html = `<div class="groupe">${phrase(T('p_connecte'), 'ok')}${compte}</div>
       <div id="kopsBox" data-kops-carte></div>
       <div id="bilanBox" data-bilan-liste></div>
+      <div id="controleBox" data-controle-lectures></div>
       <button class="contour" id="vrmBtn" type="button" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button>
       <div class="actions"><button class="lien" id="outBtn" data-se-deconnecter>${esc(T('l_deconnecter'))}</button></div>`;
   } else if (etat === 'connecte') {
@@ -245,6 +262,7 @@ function rendre(e) {
       <div id="accueilBox" data-accueil-fenetre>${accueilFenetreHtml()}</div>
       <div id="transpBox" hidden></div>
       <div id="bilanBox" data-bilan-liste></div>
+      <div id="controleBox" data-controle-lectures></div>
       <button class="plein" id="panneauBtn" data-ouvrir-panneau>${esc(T('b_panneau'))}</button>
       <button class="lien" id="vrmBtn" type="button" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button>
       <div class="actions"><button class="lien" id="outBtn" data-se-deconnecter>${esc(T('l_deconnecter'))}</button></div>`;
@@ -282,7 +300,7 @@ function rendre(e) {
   if (box.querySelector('#mdpForm')) brancherFormulaire(box);
   if (etat === 'connecte' && !PETITE) lirePermisTransp(rendreTranspPermis);
   if (etat === 'connecte' && PETITE) rendreKops();
-  if (etat === 'connecte') rendreBilans();
+  if (etat === 'connecte') { rendreBilans(); rendreControle(); }
   if (etat === 'connecte' && !PETITE) lireAccueilFenetre();
   if (etat === 'connecte' && !PETITE && !CARTE && !REPARER) chargerVisite();
   // Tant qu'un état peut changer tout seul, on relit (la fenêtre reste ouverte).
@@ -462,6 +480,20 @@ async function rendreBilans() {
     return `<div data-bilan-source="${esc(x.source)}" data-bilan-anomalies="${Array.isArray(x.anomalies) ? x.anomalies.length : 0}">${rangee([NOMS_BILAN[x.source] || x.source, x.compte].filter(Boolean).join(' · '), heure(Number(x.at) || Date.now()), 'data-bilan-heure')}${phrase(val + an, '')}</div>`;
   }).join('');
   poserHtml(b, `<div class="groupe"><div class="rangee"><span class="lab fort">${esc(T('bl_titre'))}</span></div>${lignes}</div>`);
+}
+// 5.804 (`controlelectures`) : « N lectures sur M marchent » ; chaque lecture et sa cause sous « Pourquoi ? ». Rien de rangé ⇒ rien.
+const CAUSE_CL = { session: 'cl_session', 'sans-page': 'cl_sanspage', 'route-inconnue': 'cl_route', forme: 'cl_forme', muet: 'cl_muet' };
+async function rendreControle() {
+  const b = document.getElementById('controleBox'); if (!b) return;
+  const r = await demander('controleLectures', null, 5000);
+  const f = r && r.ok && r.controle;
+  if (!f || !Array.isArray(f.res) || !f.res.length) { b.replaceChildren(); return; }
+  const n = f.res.filter((x) => x && x.ok).length, m = f.res.length;
+  const det = f.res.map((x) => {
+    const c = x.ok ? T('cl_ok') : /^http_/.test(String(x.c)) ? T('cl_refus', { s: Number(x.s) || String(x.c).slice(5) }) : T(CAUSE_CL[x.c] || 'cl_muet');
+    return `<div data-controle-lecture="${esc(x.n)}" data-ok="${x.ok ? '1' : '0'}">${rangee(T('cl_n_' + x.n), c, '')}</div>`;
+  }).join('');
+  poserHtml(b, `<div class="groupe" data-controle-n="${n}" data-controle-m="${m}">${rangee(T('cl_ligne', { n, m }), heure(Number(f.at) || Date.now()), 'data-controle-heure')}<details><summary>${esc(T('cl_pourquoi'))}</summary>${det}</details></div>`);
 }
 let kopsMinut = null;
 async function rendreKops(quoi, extra) {
