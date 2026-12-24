@@ -4737,3 +4737,4 @@ Une ligne par chantier.
 - **24 déc. · Pour le train ext 19** : `?annonce=<id>&numero=modifier` ouvre CETTE annonce (`src/lienAnnonce.js`) ; archive au-delà de 300 conversations ; « Vinted a bloqué » dans Mes comptes seulement (`audit-train19-app`).
 
 - **24 déc. · Fraîcheur** : compte freiné (403) ou ventes lues par leur détail ⇒ jamais « Vinted a changé » ; « On corrige » à l'Administration · `2026-12-24-fraicheur-403.md`. « Ne pas toucher » sur la fiche (`vrm_ne_pas_toucher`, `audit-gardes-automatismes`).
+- **23 déc. · Plus jamais de carte « Recto verso » à l'impression (Julien : « Je veux jamais que ça me demande ça ; il faut jamais que ce soit recto verso »)** : « Imprimer » imprime ; PDF une face gardé ; remplace la carte du 22 déc. · `audit-impression-une-face` R · geste : aucun.
