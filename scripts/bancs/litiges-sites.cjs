@@ -142,7 +142,8 @@ if (require.main === module) (async () => {
         dit(r && ids.includes('transaction:' + A3.tx), `A2 Achats · Retours : le côté litiges de Vinted, le litige d'achat (jamais montré avant), par SON n° (${ids.join(', ')})`, { vu, r });
         dit(r && !ids.includes('transaction:' + R1.tx) && !ids.includes('transaction:' + R2.tx), 'A2 les retours déjà « À renvoyer » ne sont pas redits (une place par retour)', ids);
         const nOnglet = await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-v3-achats="retours"]')].find((x) => x.getClientRects().length); return e ? e.getAttribute('data-av-n') : null; });
-        dit(nOnglet != null && Number(nOnglet) >= 1, `A2 l'onglet Retours compte le côté litiges (${nOnglet})`);
+        const nTuiles = await pg.evaluate(() => [...document.querySelectorAll('[data-av3-liste="renvoyer"],[data-av3-liste="litiges"],[data-av3-liste="retours-autres"]')].filter((x) => x.getClientRects().length).reduce((t, x) => t + (Number(x.getAttribute('data-av-grille')) || 0), 0));
+        dit(nOnglet != null && r && Number(nOnglet) === r.lignes.length + nTuiles, `A2 l'onglet Retours dit ce qui est montré : ${nOnglet} = ${r && r.lignes.length} (côté litiges) + ${nTuiles} (rangées)`);
         await pg.evaluate(() => { const e = document.querySelector('[data-lsi="vinted:achat"]'); if (e) e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90); });
         await shot(pg, `achats-retours-${nom}`);
         const l3 = r && r.lignes.find((l) => l.id === 'transaction:' + A3.tx);

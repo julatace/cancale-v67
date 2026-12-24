@@ -21881,7 +21881,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const siteDeLEspace = () => { const e = lireEspacePage().espace; return e && e.site ? e.site : ''; };
   // Achats → la case Retours : ce que le côté achat montre (par SON n°), pour que l'onglet le compte et que la rangée ne le redise pas.
   const retoursLitigesAchats = () => {
-    const r = litigesSiteSens('achat', siteDeLEspace() || 'vinted');
+    const r = litigesSiteSens(siteDeLEspace() || 'vinted', 'achat');
     if (!r || r.etat === 'encours' || r.etat === 'jamais-vu') return null;
     return { ids: new Set(r.fiches.filter((f) => f.identite.sorte === 'transaction').map((f) => f.identite.valeur)), n: r.fiches.length };
   };

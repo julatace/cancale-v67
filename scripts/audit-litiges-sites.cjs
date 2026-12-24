@@ -157,6 +157,7 @@ async function verifier(SRC, NOUV, BR) {
   const sc = sansCommentaires(BR.compta);
   dit(/retoursBloc=\{<>\{!baseKO \? blocLitigesSites\('vente', siteDeLEspace\(\) \|\| siteColis\)/.test(sc), 'B Ventes · Retours et litiges : le côté vente du site montré');
   dit(BR.ventes.includes("{retoursBloc}</div> : null}</div><DonneesDu"), 'B le côté litiges (et les colis retour) DANS `vv-tete` : jamais caché par la section des colis sous une case de liste');
+  dit(/litigesSiteSens\(siteDeLEspace\(\) \|\| 'vinted', 'achat'\)/.test(sc) && !/litigesSiteSens\('(achat|vente)'/.test(sc), 'B litigesSiteSens(site, sens) : jamais le sens à la place du site (le nombre de l’onglet Retours était 0)');
   dit(/o\.caseA === 'retours' && !baseKO \? blocLitigesSites\('achat', siteDeLEspace\(\) \|\| 'vinted'\)/.test(sc), 'B Achats · Retours : le côté achat (Vinted et Kops)');
   dit(/onBordereau=\{sens === 'achat' \? \(c\) => imprimerRetourAchat\(c\)/.test(sc), 'B « Bordereau de retour » = le chemin des bordereaux de retour (tamponné RETOUR)');
   dit(/useNouveautes\('litiges_ebay_vente'/.test(sansCommentaires(BR.ebay)) && /MarqueNouveau genre="litiges_ebay_vente"/.test(BR.ebay), 'B eBay · Retours pose le genre « Nouveau »');
