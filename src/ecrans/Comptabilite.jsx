@@ -33061,7 +33061,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const choixNR = cochesEffectives(Lret, cochesRetours), nNR = selectionImprimable(Lret, choixNR).length, defNR = memeQueDefaut(Lret, cochesRetours == null ? null : choixNR);
                   const rangsNV = rangsEnvoyerNatif(Ltous, choixNV);
                   ventesNatifRef.current = {
-                    m: { onglet: toutesSeules ? ongletListe : onglet, vendeur: AUTH.user?.id || '', nEnv: nTete, auMoins: !!(envPartiel && nTete != null), nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
+                    m: { onglet: toutesSeules ? ongletListe : onglet, vendeur: AUTH.user?.id || '', nEnv: nTete, auMoins: !!(envPartiel && nTete != null), manque: envPartiel && nTete != null ? nomsManqueVinted(pubEnv) : [],   /* (24 déc.) le compte pas lu, NOMMÉ (il était dit par la page de l'onglet Vinted, retirée) */ nRoute: nEnvoyes, urgent: !!urgentEnv, presses: pressesTete,
                       envoyer: { lu: !voitSite('vinted') || (Array.isArray(sales.items) && !sales.loading), erreur: !!(voitSite('vinted') && sales.error && !(sales.items || []).length),
                         rangs: rangsNV, ecart: ecartNomme(rangsNV, nCochesV), plein: pleinImprimer({ nC: nCochesV, nR: nNR, occupe: !!batchBusy || !!imprBusy, total: resLot.total + Lret.length, pret: nImpr > 0 && !!sigDefaut && !!pretPour(sigDefaut) }),
                         retours: Lret.map((l) => ({ cle: l.cle, tx: l.tx, num: l.num || '', titre: l.titre || '', vendeur: l.vendeur || '', on: choixNR.has(l.cle) })),

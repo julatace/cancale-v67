@@ -7,15 +7,13 @@ require('./_porte-banc.cjs');
 //  Réglage « comme Julien » (_comme-julien.cjs : SA barre Aujourd'hui · Annonces · Ventes · Vinted · Plus, sombre, trois comptes
 //  Vinted, photos de baskets dessinées), données inventées, vrai `dist/`, 390 tactile (iPhone) et 1512, sombre.
 //
-//    V1 l'onglet Vinted porte SON titre (« Vinted ») ; à 1512 la loupe et la cloche ne couvrent plus la 1re rangée ;
-//    V2 ses rubriques sont des TUILES (celles de « Plus ») : icône ≥ 20 px, 56 px de haut au moins, trois par rangée au plus —
-//       plus une liste nue sur toute la largeur aux icônes de 16 px ;
-//    V3 chaque tuile qu'une source compte porte son nombre : Messages = la pastille de la tête (12), Ventes et Annonces = un
-//       nombre ou « — » (jamais « 0 » inventé, jamais vide) ;
-//    V4 sous les tuiles, « Mes comptes » : une rangée par compte Vinted, SA photo de profil (l'initiale sinon ; 20 déc., la photo
-//       de profil de chaque compte), l'écran n'est plus vide ;
-//    P1 SA barre porte « Plus » : aucun rond ⊞ (`data-v4-grille-menu`) en tête d'Aujourd'hui, d'Annonces, de Ventes ;
-//    P2 la page de l'onglet « Plus » s'appelle « Plus » (plus « Menu ») et aucune de ses sections ne s'appelle aussi « Plus » ;
+//    (24 déc., la page de l'onglet Vinted retirée — Julien : « ça, tu dégages ») :
+//    V1 l'ESPACE Vinted porte son nom en tête, aucune page intermédiaire ; aucun bouton ne couvre la tête ;
+//    V2 ses rubriques sont les onglets de l'espace (Annonces, Ventes, Achats, Messages, Favoris) : icône ≥ 20 px, ≥ 44 px ;
+//    V3 l'onglet Messages de l'espace remplace le rond Messages de la tête ;
+//    V4 « Mes comptes » : « ⋯ » → Comptes, une rangée par compte Vinted, SA photo de profil (l'initiale sinon) ;
+//    P1 (24 déc.) la barre n'a plus d'onglet « Plus » : le rond ⊞ (`data-v4-grille-menu`) en tête d'Aujourd'hui ouvre le Menu ;
+//    P2 (24 déc.) la page s'appelle « Menu » et aucune de ses sections ne s'appelle « Plus » ;
 //    P3 la barre d'origine (sans « Plus ») garde le ⊞ : c'est sa seule porte du Menu ; à 1512 la colonne de gauche est là ;
 //    J1 un seul site a vendu : pas de case « Ventes de la semaine par site » (elle redisait « 18 ventes ») ;
 //    J2 « En ligne » ne porte pas l'icône du cœur (celle des favoris) ;
@@ -57,82 +55,54 @@ const posertV = (o) => o.pg.addInitScript(() => { window.__V = (sel) => [...docu
     for (const W of LARGEURS) {
       const tel = W < 600, v = `${W} sombre`;
       const o = await J.ouvrir(P, nav, { W }); await posertV(o);
-      // ── VINTED ──
+      // ── VINTED ── ⚠️ (24 déc., Julien : « quand je clique sur l'onglet Vinted, ça me met les 11 articles, Vinted, compte, extension…
+      // Ça, tu dégages ») La page de l'onglet Vinted (tuiles, « Mes comptes », phrase « — ») n'est plus montée : toucher Vinted ouvre
+      // l'ESPACE Vinted. V1–V4 jugent leur intention dans l'espace ; V5–V7 (la phrase « — » sous les cases, la phrase des comptes du
+      // bloc d'identité, les nombres publiés écrits dans les cases) sont RETIRÉS : leur objet n'existe plus (les nombres vivent dans
+      // les écrans du site — aposter-pas-su juge « À envoyer » —, les comptes dans « ⋯ » → Comptes — photo-compte-vinted).
       await aller(o, 'espace_vinted', 4000);
-      await o.pg.waitForSelector('[data-espace-site-rubrique]', { timeout: 15000 }).catch(() => {});
-      await o.pg.waitForTimeout(1500);
-      const e = await o.pg.evaluate(() => {
-        const tuiles = __V('[data-espace-site-rubrique]');
+      await o.pg.waitForSelector(tel ? '[data-esp-bandeau]' : '[data-rail-natif] [data-esp-retour]', { timeout: 15000 }).catch(() => {});
+      await o.pg.waitForTimeout(1200);
+      const e = await o.pg.evaluate((tel) => {
         const r = (x) => { const q = x.getBoundingClientRect(); return { l: Math.round(q.left), t: Math.round(q.top), r: Math.round(q.right), b: Math.round(q.bottom), w: Math.round(q.width), h: Math.round(q.height) }; };
-        const titres = __V('h1, .n-v3-titre, .n-grand-titre').filter((x) => x.getBoundingClientRect().top < 200).map((x) => x.textContent.trim());
-        const main = document.querySelector('.vrm-main'); const lm = main ? main.getBoundingClientRect().width : innerWidth;
-        // l'île du haut : tout bouton visible hors des tuiles, dans les 120 premiers px
-        const ile = __V('button, a[href]').filter((b) => !b.closest('[data-espace-site-rubrique]') && !b.closest('.n-laterale, nav, [data-n-laterale]') && b.getBoundingClientRect().top < 120);
-        const couvre = [];
-        for (const b of ile) { const q = b.getBoundingClientRect(); for (const t of tuiles) { const z = t.getBoundingClientRect(); if (q.left < z.right && q.right > z.left && q.top < z.bottom && q.bottom > z.top) couvre.push((b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 20) + '→' + t.getAttribute('data-espace-site-rubrique')); } }
-        return { titres, couvre, largeurMain: Math.round(lm),
-          tuiles: tuiles.map((t) => { const svg = t.querySelector('svg'); const s = svg ? svg.getBoundingClientRect() : null; return { cle: t.getAttribute('data-espace-site-rubrique'), ...r(t), ic: s ? Math.round(Math.min(s.width, s.height)) : 0, n: t.getAttribute('data-esc-n') || (t.getAttribute('data-esc-etat') === 'passu' ? '—' : null) }; }) };
-      });
-      dire(e.titres.includes('Vinted'), `${v} · V1 l'onglet Vinted porte son titre`, e.titres);
-      dire(e.couvre.length === 0, `${v} · V1 aucun bouton du haut ne couvre une rubrique`, e.couvre);
-      const tl = e.tuiles;
-      dire(tl.length === 6 && tl.every((t) => t.ic >= 20 && t.h >= 56 && t.w <= e.largeurMain * 0.45), `${v} · V2 six TUILES (icône ≥ 20 px, ≥ 56 px de haut, trois par rangée au plus)`, tl.map((t) => `${t.cle} ${t.w}x${t.h} ic${t.ic}`));
-      const n = Object.fromEntries(tl.map((t) => [t.cle, t.n]));
-      const nombreOuTiret = (x) => typeof x === 'string' && /^(\d[\d\s\u202f\u00a0]*\+?|—)$/.test(x);
-      dire(n.messages === '12' && nombreOuTiret(n.ventes) && nombreOuTiret(n.annonces), `${v} · V3 Messages = 12, Ventes et Annonces : un nombre ou « — »`, n);
-      // V4 (revue 2) sous les tuiles, « Mes comptes » : une rangée par compte Vinted (les 3 du préréglage), son « en ligne » en
-      //    nombre ou « — » ; au téléphone l'écran n'est plus vide aux deux tiers (le bas du contenu passe la moitié de l'écran).
-      const c4 = await o.pg.evaluate(() => {
-        const g = document.querySelector('[data-espace-site-comptes]'); const grille = document.querySelector('[data-espace-site-rubriques]');
-        const rangs = g ? [...g.querySelectorAll('[data-espace-compte]')] : [];
-        return { n: rangs.length, v: rangs.map((x) => (x.querySelector('[data-v4-av]') || { getAttribute: () => '' }).getAttribute('data-v4-av')), sousGrille: !!(g && grille && g.getBoundingClientRect().top >= grille.getBoundingClientRect().bottom - 1),
-          bas: g ? Math.round(g.getBoundingClientRect().bottom) : (grille ? Math.round(grille.getBoundingClientRect().bottom) : 0), h: innerHeight,
-          cibles: rangs.map((x) => Math.round(x.getBoundingClientRect().height)),
-          contour: (() => { const k = g && g.querySelector('.n-groupe-carte'); if (!k) return null; const cs = getComputedStyle(k); return ['Top', 'Right', 'Bottom', 'Left'].some((c) => parseFloat(cs['border' + c + 'Width']) > 0 && !/rgba\(0, 0, 0, 0\)|transparent/.test(cs['border' + c + 'Color'])) || (cs.boxShadow && cs.boxShadow !== 'none'); })(),
-          bords: (() => { const k = g && g.querySelector('.n-groupe-carte'); if (!k || !grille) return null; const a = k.getBoundingClientRect(), b = grille.getBoundingClientRect(); return [Math.round(a.left - b.left), Math.round(a.right - b.right)]; })() };
-      });
-      dire(c4.n === 3 && c4.v.every((x) => x === 'photo' || x === 'initiale') && c4.sousGrille && c4.cibles.every((h) => h >= 44) && c4.contour === false && !!c4.bords && c4.bords.every((x) => Math.abs(x) <= 2) && (!tel || c4.bas >= c4.h * 0.5), `${v} · V4 « Mes comptes » sous les tuiles : 3 comptes, chacun sa photo de profil ou son initiale, carte sans contour aux bords des tuiles, plus de grand vide`, c4);
-      await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o, `${W}-sombre-vinted`);
-      // V5 (20 déc., revue) « — » dit sa raison UNE fois, collée aux cases (la phrase + « Pourquoi ? » juste sous la grille, avant
-      //    « Mes comptes ») ; aucune case ne redit « Pas encore lu » ; V6 la phrase des comptes du bloc d'identité n'est pas coupée.
-      const v5 = await o.pg.evaluate(() => {
-        const g = document.querySelector('[data-espace-site-rubriques]'), pq = document.querySelector('[data-esc-passu-une]'), mc = document.querySelector('[data-espace-site-comptes]');
-        const passu = __V('[data-espace-site-rubrique][data-esc-etat="passu"]').length;
-        const raisons = __V('[data-espace-site-rubrique] [data-esc-raison]').map((x) => x.closest('[data-espace-site-rubrique]').getAttribute('data-espace-site-rubrique'));
-        const lg = document.querySelector('.vrm-ids-ligne');
-        return { passu, une: pq ? Number(pq.getAttribute('data-esc-passu-une')) : 0, colle: !!(pq && g && mc && pq.getBoundingClientRect().top >= g.getBoundingClientRect().bottom - 1 && pq.getBoundingClientRect().bottom <= mc.getBoundingClientRect().top + 1 && pq.getBoundingClientRect().top - g.getBoundingClientRect().bottom <= 32),
-          pourquoi: !!(pq && pq.querySelector('[data-esc-pourquoi]')), raisons, ligne: lg ? { coupe: lg.scrollWidth > lg.clientWidth + 1 || lg.scrollHeight > lg.clientHeight + 1, texte: lg.textContent } : null };
-      });
-      dire((v5.passu === 0 && v5.une === 0) || (v5.une >= 1 && v5.colle && v5.pourquoi), `${v} · V5 « — » dit sa raison UNE fois, sous les cases, avec « Pourquoi ? »`, v5);
-      dire(v5.raisons.every((k) => k === 'ventes' || k === 'achats'), `${v} · V5 aucune case ne redit « Pas encore lu » (seul « Touche pour relire », un geste)`, v5.raisons);
-      dire(!!v5.ligne && !v5.ligne.coupe, `${v} · V6 la phrase des comptes n'est pas coupée`, v5.ligne);
-      // V7 les nombres PUBLIÉS par leurs propriétaires (Colis, Achats, Ma journée) s'écrivent dans leurs cases : aucun « — » quand ils
-      //    sont sus (la même page, les publications posées comme leurs propriétaires les posent, `vrm:save`).
-      await o.pg.evaluate(() => {
-        const at = Date.now(); const pose = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} try { window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k } })); } catch (_) {} };
-        pose('vrm_colis_aposter', { total: 4, vinted: 4, ebay: 0, leboncoin: 0, vestiaire: 0, enRetard: 0, at });
-        pose('vrm_colis_retirer', { total: 2, at });
-        pose('vrm_favoris_nouveaux', { n: 5, at });
-        pose('vrm_republier_proposees', { n: 3, at });
-        try { window.dispatchEvent(new CustomEvent('vrm:colis')); } catch (_) {}
-      });
-      await o.pg.waitForTimeout(800);
-      const v7 = await o.pg.evaluate(() => Object.fromEntries(__V('[data-espace-site-rubrique]').map((t) => [t.getAttribute('data-espace-site-rubrique'), t.getAttribute('data-esc-etat') + ':' + (t.getAttribute('data-esc-n') || '')])));
-      dire(v7.ventes === 'lu:4' && v7.achats === 'lu:2' && v7.favoris === 'lu:5' && v7.republier === 'lu:3', `${v} · V7 publiés ⇒ écrits : Ventes 4, Achats 2, Favoris 5, Republier 3`, v7);
-      const v7b = await o.pg.evaluate(() => ({ une: !!document.querySelector('[data-esc-passu-une]'), passu: __V('[data-espace-site-rubrique][data-esc-etat="passu"]').map((t) => t.getAttribute('data-espace-site-rubrique')) }));
-      dire(v7b.passu.length === 0 ? !v7b.une : true, `${v} · V7 tout su ⇒ aucune phrase « — »`, v7b);
-      await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o, `${W}-sombre-vinted-connu`);
+        const tete = tel ? document.querySelector('[data-esp-bandeau]') : document.querySelector('[data-rail-natif] [data-esp-retour]');
+        const onglets = tel ? __V('[data-n-onglets] .n-onglet') : __V('[data-rail-natif] [data-espace-onglet]');
+        // aucun bouton hors de la tête ne la couvre (l'île du haut d'avant couvrait la 1re rangée)
+        const couvre = []; if (tete) { const z = tete.getBoundingClientRect(); for (const b of __V('button, a[href]')) { if (tete.contains(b) || b.closest('.n-laterale, nav, [data-n-laterale], [data-rail-natif]')) continue; const q = b.getBoundingClientRect(); if (q.left < z.right && q.right > z.left && q.top < z.bottom && q.bottom > z.top) couvre.push((b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 30)); } }
+        return { tete: tete ? (tete.textContent || '').replace(/\s+/g, ' ').trim() : '', couvre, intermediaire: __V('[data-espace-site-rubrique]').length,
+          onglets: onglets.map((t) => { const svg = t.querySelector('svg'); const sv = svg ? svg.getBoundingClientRect() : null; return { cle: t.getAttribute('data-n-onglet') || t.getAttribute('data-espace-onglet'), ...r(t), ic: sv ? Math.round(Math.min(sv.width, sv.height)) : 0 }; }) };
+      }, tel);
+      dire(/Vinted/.test(e.tete) && !e.intermediaire, `${v} · V1 l'espace Vinted porte son nom en tête, aucune page intermédiaire`, e.tete);
+      dire(e.couvre.length === 0, `${v} · V1 aucun bouton ne couvre la tête de l'espace`, e.couvre);
+      const ids = e.onglets.map((t) => t.cle);
+      dire(['annonces', 'ventes', 'achats', 'messages', 'favoris'].every((k) => ids.includes(k)) && e.onglets.every((t) => t.ic >= 20 && t.h >= 44 && t.w >= 44), `${v} · V2 ses rubriques sont les onglets de l'espace (icône ≥ 20 px, ≥ 44 px)`, e.onglets.map((t) => `${t.cle} ${t.w}x${t.h} ic${t.ic}`));
+      // V3 (était : la tuile Messages porte la pastille de la tête) l'onglet Messages de l'espace remplace le rond Messages de la tête.
+      const v3 = await o.pg.evaluate(() => ({ rond: __V('[data-n-coque-messages]').length }));
+      dire(!tel || v3.rond === 0, `${v} · V3 l'onglet Messages de l'espace remplace le rond Messages`, v3);
+      await cap(o, `${W}-sombre-vinted`);
+      // V4 « Mes comptes » : dans le « ⋯ » de l'espace (« Comptes ») — une rangée par compte Vinted, SA photo ou son initiale.
+      if (tel) { await o.pg.click('[data-esp-plus]').catch(() => {}); await o.pg.waitForTimeout(900); await o.pg.click('[data-esp-plus-entree="comptes"]').catch(() => {}); }
+      else await o.pg.click('[data-rail-natif] [data-espace-onglet="comptes"]').catch(() => {});
+      await o.pg.waitForTimeout(3500);
+      const c4 = await o.pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), av: __V('.vrm-main [data-v4-av]').map((x) => x.getAttribute('data-v4-av')) }));
+      dire(c4.ecran === 'vintedaccounts' && c4.av.length >= 3 && c4.av.every((x) => x === 'photo' || x === 'initiale'), `${v} · V4 « ⋯ » → Comptes : une rangée par compte, sa photo ou son initiale`, c4);
+      await cap(o, `${W}-sombre-vinted-comptes`);
 
       // ── PLUS ──
       if (tel) {
         const grilles = {};
         for (const t of ['journee', 'paires', 'ventes']) { await aller(o, t, 2500); grilles[t] = await o.pg.evaluate(() => __V('[data-v4-grille-menu]').length); }
-        dire(Object.values(grilles).every((x) => x === 0), `${v} · P1 « Plus » dans la barre : aucun rond ⊞ en tête`, grilles);
+        // ⚠️ (24 déc., train 7 « un seul catalogue », puis barre-sites) la barre n'a plus d'onglet « Plus » (l'ancienne barre au choix du
+        // 9 déc. est retirée) : la porte du Menu est le rond ⊞ de la tête. P1 juge donc : aucun onglet « Plus » dans la barre, et le ⊞
+        // en tête d'Aujourd'hui (la seule porte du Menu au téléphone).
+        const plusOnglet = await o.pg.evaluate(() => __V('[data-n-onglets] .n-onglet').filter((x) => /^(plus|menu|__plus)$/i.test(x.getAttribute('data-n-onglet') || '')).length);
+        dire(plusOnglet === 0 && grilles.journee >= 1, `${v} · P1 aucun onglet « Plus » dans la barre ; le ⊞ en tête d'Aujourd'hui ouvre le Menu`, { plusOnglet, grilles });
         await aller(o, 'menu', 2500);
         const m = await o.pg.evaluate(() => ({
           titre: __V('.n-v3-titre, h1, .n-grand-titre, .n-barre-centre').map((x) => x.textContent.trim()).filter(Boolean).slice(0, 3),
           sections: __V('.n-grille-menu-titre').map((x) => x.textContent.trim()) }));
-        dire(m.titre[0] === 'Plus' && !m.titre.includes('Menu') && !m.sections.includes('Plus'), `${v} · P2 la page s'appelle « Plus », aucune section « Plus »`, m);
+        // (24 déc.) sans onglet « Plus », la page reste « Menu » (son nom d'avant le 9 déc.) ; aucune de ses sections ne s'appelle « Plus ».
+        dire(m.titre[0] === 'Menu' && !m.sections.includes('Plus'), `${v} · P2 la page s'appelle « Menu », aucune section « Plus »`, m);
         await cap(o, `${W}-sombre-plus`);
       } else {
         const lat = await o.pg.evaluate(() => __V('aside button, aside a, .n-laterale button, nav button').length);

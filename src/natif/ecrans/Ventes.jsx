@@ -915,7 +915,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // le nombre ne dit pas — ce qui part à l'impression, ce qui attend son bordereau, ce qui presse (« au moins » si le
   // compte est partiel, §5 : un total partiel ne se présente jamais comme complet).
   const accesVu = !!avantA && (nRegler > 0 || nRetoursAvant > 0);
-  const teteListe = joint(!filtreP && m.auMoins && m.nEnv != null ? tr('vn.auMoins', { n: m.nEnv }) : '', !filtreP && m.presses > 0 ? tr('sv.presses.envoyer', { n: m.presses }) : '', ecart, phraseP) || tr('vv.seg.expedier');
+  // (24 déc.) « au moins » NOMME le compte pas lu (« shop_x pas lu · au moins ») — la page de l'onglet Vinted qui le disait est retirée.
+  const manqueEnv = Array.isArray(m.manque) ? m.manque : [];
+  const ditManque = !filtreP && m.auMoins && m.nEnv != null && manqueEnv.length ? (manqueEnv.length === 1 ? tr('esc.i.auMoinsUn', { nom: manqueEnv[0] }) : tr('esc.i.auMoinsN', { n: manqueEnv.length })) : '';
+  const teteListe = joint(!filtreP && m.auMoins && m.nEnv != null ? tr('vn.auMoins', { n: m.nEnv }) : '', ditManque, !filtreP && m.presses > 0 ? tr('sv.presses.envoyer', { n: m.presses }) : '', ecart, phraseP) || tr('vv.seg.expedier');
   // (8 déc.) Rien d'autre à dire que le nom de l'onglet ⇒ pas d'en-tête (le segmenté le dit déjà).
   const teteSeule = teteListe === tr('vv.seg.expedier');
   // (audit d'utilité du 19 nov.) UN bouton « Filtrer » au lieu de la rangée des sites ; les gestes rares (Préparer mes colis,
@@ -1237,7 +1240,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               <NoteAConfirmer rangs={rangs}/>
               {/* (7 déc.) l'échéance commune dans la ligne d'en-tête de la liste (« 6 cochés · Date limite : à vérifier ») : aucune ligne de plus */}
               <Groupe titre={communEchTel ? joint(teteListe, tr('vt.limiteCommune', { t: communEchTel })) : pointAVerifierTel ? <>{teteSeule ? '' : teteListe + ' · '}<span className="n-vn-legende" data-vn-legende-a-verifier={String(nAVerifierTel)}><PointDit texte={tr('vn.aVerifier.point')}/>{tr('vn.aVerifier.n', { n: nAVerifierTel })}</span></> : teteSeule ? '' : teteListe}
-                niveau={teteSeule && !communEchTel && !pointAVerifierTel ? 2 : 0} action={<>{pointAVerifierTel ? <Pourquoi attrs={{ 'data-vn-pourquoi-a-verifier': '' }}>{tr('vn.aVerifier.pourquoi')}</Pourquoi> : null}<BoutonScannerColis depuis="envoyer"/></>} attrs={{ 'data-vn-limite-commune': communEchTel || undefined, 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-affiche': nEnvP == null ? '' : String(nEnvP), 'data-fp-filtre': filtreP ? effP : undefined }}>
+                niveau={teteSeule && !communEchTel && !pointAVerifierTel ? 2 : 0} action={<>{pointAVerifierTel ? <Pourquoi attrs={{ 'data-vn-pourquoi-a-verifier': '' }}>{tr('vn.aVerifier.pourquoi')}</Pourquoi> : null}<BoutonScannerColis depuis="envoyer"/></>} attrs={{ 'data-vn-limite-commune': communEchTel || undefined, 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-affiche': nEnvP == null ? '' : String(nEnvP), 'data-vn-au-moins': !filtreP && m.auMoins && m.nEnv != null ? '1' : undefined, 'data-vn-manque': manqueEnv.join(',') || undefined, 'data-fp-filtre': filtreP ? effP : undefined }}>
                 <ParPaquets items={filtreSans ? sansVus : rangs} rendre={(r) => <RangeeColis key={r.cle} r={r} g={g} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie} communEch={communEchTel} pointAVerifier={pointAVerifierTel} sansDit={nSansP > 0}/>}/>
                 {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
                 {retoursTel}
