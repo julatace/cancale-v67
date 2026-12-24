@@ -40,7 +40,7 @@ if (process.argv.includes('--prouve')) {
     ['lecture ratée prise pour vide', LIB, '  if (!Array.isArray(rows)) return null;', '  if (!Array.isArray(rows)) rows = [];'],
     ['envoi sans mémo écrit', LIB, "  if (ecrit === null || ecrit === undefined) return { fait: false, raison: 'mémo illisible ou pas écrit — rien envoyé', groupes: groupes.length };\n  if (ecrit !== true || !d || !d.neufs.length)", '  if (!d || !d.neufs.length)'],
     ['la nuit sonne', LIB, '  const discret = !!(typeof nuit === \'function\' && nuit(horloge));', '  const discret = false;'],
-    ['poussé hors du propriétaire', CRON, "contexteVendeur.run({ owner: proprietaire }, () => sendPushToAll({ ...notif, cat: 'signalement'", "contexteVendeur.run({ owner: '' }, () => sendPushToAll({ ...notif, cat: 'signalement'"],
+    ['poussé chez un vendeur', CRON, "contexteVendeur.run({ owner: proprietaire }, () => sendPushToAll({ ...notif, cat: 'signalement', url: '/?tab=settings' })", "contexteVendeur.run({ owner: '66666666-7777-4888-9999-000000000001' }, () => sendPushToAll({ ...notif, cat: 'signalement', url: '/?tab=settings' })"],
     ['passage des sondes oublié', CRON, '    try { lectures = await alerteLecturesProprio(); }', '    try { lectures = null; }'],
     ['admin : lectures oubliées', ADMIN, '[...pannesLecture(enPanne), ...pannesFraicheur]', '[...pannesFraicheur]'],
     ['admin : lecture ratée prise pour aucune panne', ADMIN, 'const pannesSite = pannesFraicheur && enPanne ?', 'const pannesSite = pannesFraicheur ?'],
@@ -190,7 +190,7 @@ const clesMemo = () => Object.keys((memo() || {}).incidents || {}).sort().join('
   try { P = await import('file://' + path.join(R, 'api', '_lib', 'push.js')); } catch (e) { dit(false, 'push.js', String(e)); }
   const passage = mod && mod._banc && mod._banc.alerteLecturesProprio;
   dit(typeof passage === 'function', 'L0 le passage est là (`_banc.alerteLecturesProprio` d’api/ship-reminders.js)');
-  if (typeof passage !== 'function') { console.log(`\n${ok} ✅ · ${ko} ❌`); process.exit(1); }
+  // Sans passage (l'arbre d'avant) : chaque scénario L lève et se compte ROUGE ; A et W jugent quand même.
   const lancer = async (t = T) => { pushes.length = 0; if (P.oublierPrefsVues) P.oublierPrefsVues(); return passage(t); };
   const auProprio = () => pushes.filter((p) => /iphone-proprio$/.test(p.a));
   const auxVendeurs = () => pushes.filter((p) => !/iphone-proprio$/.test(p.a));
@@ -348,7 +348,7 @@ const clesMemo = () => Object.keys((memo() || {}).incidents || {}).sort().join('
     const src = fs.readFileSync(CRON, 'utf8');
     const sondes = src.slice(src.indexOf("if (moment === 'sondes') {"), src.indexOf("if (moment === 'sauvegarde') {"));
     dit(/lectures = await alerteLecturesProprio\(\)/.test(sondes), 'W1 appelé à chaque passage `?moment=sondes` (pg_cron `vrm-sondes`, toutes les 10 min)');
-    dit(/contexteVendeur\.run\(\{ owner: proprietaire \}, \(\) => sendPushToAll\(\{ \.\.\.notif, cat: 'signalement'/.test(src), 'W2 envoyé dans le contexte du PROPRIÉTAIRE, catégorie `signalement`');
+    dit(/contexteVendeur\.run\(\{ owner: proprietaire \}, \(\) => sendPushToAll\(\{ \.\.\.notif, cat: 'signalement', url: '\/\?tab=settings' \}\)\)\),\n  \}\);\n\}/.test(src), 'W2 envoyé dans le contexte du PROPRIÉTAIRE, catégorie `signalement`');
     const nb = fs.readdirSync(path.join(R, 'api')).filter((f) => f.endsWith('.js')).length;
     dit(nb <= 12, `W3 aucune fonction api/ de plus (${nb} ≤ 12)`);
   });
