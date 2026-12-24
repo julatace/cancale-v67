@@ -80,7 +80,8 @@ function reglesCharges(extra = {}) {
 (async () => {
   try {
     const M = await import(tmp);
-    const RC = reglesCharges({ chargeDesEcheances: (await import('file://' + path.join(ICI, 'src', 'tarifsAbonnements.js'))).chargeDesEcheances });
+    const TA = await import('file://' + path.join(ICI, 'src', 'tarifsAbonnements.js'));   // (24 déc., compta-restes) + `echeancesDe`, déplacée là
+    const RC = reglesCharges({ chargeDesEcheances: TA.chargeDesEcheances, echeancesDe: TA.echeancesDe });
     dit(!!RC, 'la règle des charges de l\'app se lit dans src/App.jsx');
     const chargeAbo = (a, ym) => RC.chargeAbonnement(a, (x) => x === ym, ym);
 

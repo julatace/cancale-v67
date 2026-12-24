@@ -1,8 +1,8 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
-import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
 import { lireValeur } from './memoireLocale.js';
+import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
 import { fraisEbayDuMois, fraisEbayDesMois, chargerFraisHorsVenteEbay } from './ebay/fraisHorsVente.js';   // (24 déc., n° 70) frais eBay liés à aucune vente
 import { avecGpsrEbay, poserStockageGpsr } from './ebay/gpsr.js';   // (24 déc., lot ebay-europe-24dec, n° 69) GPSR par marque
 import { ONGLET_LITIGE_EBAY, demandeLitigeEbay } from './ebay/litigeCible.js';   // (24 déc., ebay-litiges)

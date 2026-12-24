@@ -88,7 +88,8 @@ function branchement() {
   const reglages = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
   const goto = (/const goto=\(search\)=>\{[\s\S]*?goto\(window\.location\.search\);/.exec(app) || [''])[0];
   dit(/const da=lireDemandeAchat\(p\); if\(da\)\{ poserDemandeAchat\(da\);/.test(goto), '`goto` lit `achat=1` et pose la demande d’achat');
-  dit(/const rq=lireRechercheLien\(p\); if\(rq\) setTimeout\(\(\)=>\{ try\{ window\.dispatchEvent\(new CustomEvent\('vrm:fiche-article',\{detail:rq\}\)\)/.test(goto), '`goto` ouvre la loupe sur `q` (le même événement que « Fiche article »)');
+  // (24 déc., train ext 19) le lien d'annonce de la tuile (`?annonce=<id>`) passe avant `q` dans la même loupe (src/lienAnnonce.js).
+  dit(/const rq=(?:rqA\?rqA\.q:)?lireRechercheLien\(p\); if\(rq\) setTimeout\(\(\)=>\{ try\{ window\.dispatchEvent\(new CustomEvent\('vrm:fiche-article',\{detail:rq\}\)\)/.test(goto), '`goto` ouvre la loupe sur `q` (le même événement que « Fiche article »)');
   dit(/if\(\(da\|\|rq\)&&!t\)\{ window\.history\.replaceState\(/.test(goto) && /setTab\(tt\); window\.history\.replaceState\(/.test(goto), 'l’adresse est effacée après lecture (avec ou sans `tab`)');
   dit(/window\.addEventListener\('vrm:fiche-article',ouvrir\)/.test(app), 'la loupe écoute `vrm:fiche-article`');
   const liens = (/const ONGLETS_LIENS=\[([^\]]*)\]/.exec(app) || ['', ''])[1];
