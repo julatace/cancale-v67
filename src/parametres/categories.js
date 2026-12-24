@@ -48,7 +48,7 @@ export const CATEGORIES = [
   ] },
   { id: 'extension', ic: 'spark', groupes: [
     { id: 'extension', titre: 'parametres.g.extension', items: ['connexionsext', 'adistance', 'capte', 'venir-de'] },   // (23 déc.) venir de Vintex ou Bleam
-    { id: 'auto', titre: 'parametres.g.auto', items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'offres-auto-sites', 'ebay-recherches'] },
+    { id: 'auto', titre: 'parametres.g.auto', items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
     { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'membresexclus', 'vacances', 'santecomptes'] },
   ] },
   // (23 déc., parametres-coherence — Julien : « des cohérences entre les boutons pour les paramètres ») « Prix et offres » : ce qui
