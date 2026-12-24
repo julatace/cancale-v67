@@ -24,8 +24,17 @@
 // La réponse du passage ne porte que des NOMBRES.
 // ════════════════════════════════════════════════════════════════════════════
 import {
-  prevueAEnvoyer, gestePrevue, echeanceMiseEnLigne, echecADire, prochaineEcheanceEbay, raisonEchec, ESSAIS_MAX_PREVUE,
+  prevueAEnvoyer, gestePrevue, echeanceMiseEnLigne, echecADire, prochaineEcheanceEbay, codeEchec, ESSAIS_MAX_PREVUE,
 } from '../../src/ebay/prevuesHorloge.js';
+// (24 déc.) La phrase du refus, en clair, pour la notification ci-dessous (déplacée de src/ebay/prevuesHorloge.js).
+const RAISONS = Object.freeze({
+  frais: 'frais d’eBay à accepter', manque: 'à compléter', refus: 'refusée par eBay', incertain: 'eBay n’a pas répondu',
+  offre: 'pas dans ton offre', bientot: 'eBay pas encore ouvert', abonnement: 'abonnement coupé', compte: 'compte eBay à reconnecter',
+});
+export function raisonEchec(err) {
+  const { code, detail } = codeEchec(err);
+  return (code === 'refus' && detail ? detail : RAISONS[code]).slice(0, 90);
+}
 
 export const LIGNE_BROUILLONS = 'ebay_brouillons';
 const objet = (x) => !!x && typeof x === 'object' && !Array.isArray(x);

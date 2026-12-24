@@ -86,11 +86,5 @@ export function codeEchec(err) {
   const [c, ...reste] = String(err || '').split(' · ');
   return { code: CODES_ECHEC.includes(c) ? c : 'refus', detail: reste.join(' · ').trim().slice(0, 160) };
 }
-const RAISONS = Object.freeze({
-  frais: 'frais d’eBay à accepter', manque: 'à compléter', refus: 'refusée par eBay', incertain: 'eBay n’a pas répondu',
-  offre: 'pas dans ton offre', bientot: 'eBay pas encore ouvert', abonnement: 'abonnement coupé', compte: 'compte eBay à reconnecter',
-});
-export function raisonEchec(err) {
-  const { code, detail } = codeEchec(err);
-  return (code === 'refus' && detail ? detail : RAISONS[code]).slice(0, 90);
-}
+// (24 déc.) `raisonEchec` (la phrase française de la notification serveur) vit dans api/_lib/ebay-prevues.js, à côté de la
+// notification qu'elle compose ; l'écran traduit le CODE (`efin.raison.{code}`).

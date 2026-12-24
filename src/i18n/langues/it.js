@@ -440,6 +440,7 @@ import ecran_support24 from './it/support24.js';   // (24 déc.) le support, sui
 import ecran_ebayFinitions from './it/ebayFinitions.js';   // (23 déc., finitions-ebay) prévues pas publiées, feuilles de Gérer
 import ecran_stats_sites from './it/statsSites.js';   // (17 déc.) statistiques de tous les sites
 import ecran_arret_visible from './it/arretVisible.js';   // (23 déc., ext. 5.794) « Tout arrêter » se voit partout
+import ecran_train_app7 from './it/trainApp7.js';   // (24 déc.) textes des modules partagés (trOu)
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3048,4 +3049,5 @@ export default {
   ...ecran_support24,
   ...ecran_ebayFinitions,
   ...ecran_arret_visible,
+  ...ecran_train_app7,
 };

@@ -354,6 +354,9 @@ export const tr = t;
 // En français, le français écrit dans le code fait foi (le même texte que le dictionnaire) : rien n'est lu — la clé peut
 // rester hors du démarrage (scripts/_francais-differe.cjs saute le premier argument de `trOu`).
 export const trOu = (cle, repli, vars) => { if (langue === 'fr') return remplir(repli, vars); const v = t(cle, vars); return v === cle ? remplir(repli, vars) : v; };
+// (24 déc., train app 7) Les modules PURS qu'un audit copie seuls (registres, livre de police, export comptable : sans ce
+// fichier à côté) traduisent par ce crochet quand l'app l'a posé (`dit` de ces modules) ; sans lui, leur français.
+try { if (typeof globalThis !== 'undefined') globalThis.__vrmTrOu = trOu; } catch (_) { /* rien */ }
 // (17 déc., squelette-a-sa-place) La clé est-elle DÉJÀ là (sans rien charger ni rien noter) ? La forme d'attente (src/Squelette.jsx)
 // écrit les noms des onglets d'état avant l'arrivée du dictionnaire de l'app : elle ne doit jamais montrer une clé.
 export const connu = (cle) => variante(cle) != null || dict[cle] != null || fr[cle] != null;

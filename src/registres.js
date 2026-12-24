@@ -50,12 +50,15 @@
 import { motsVendeur } from './profilVendeur.js';
 import { montantAchat } from './prixAchatPropose.js';
 // Le règlement d'un achat Vinted selon SON reçu (le texte du registre, tel qu'il est exporté) ; pas lu ⇒ « Paiement Vinted ».
-const REGLEMENT_VINTED = { porteMonnaie: 'Porte-monnaie Vinted', carte: 'Carte (paiement Vinted)', mixte: 'Porte-monnaie Vinted et carte', autre: 'Autre moyen (paiement Vinted)' };
+const REGLEMENT_VINTED = { porteMonnaie: 'Porte-monnaie Vinted', carte: 'Carte (paiement Vinted)', mixte: 'Porte-monnaie Vinted et carte', get autre() { return dit('t7.reg.autre', 'Autre moyen (paiement Vinted)'); } };
 // Le type du règlement (la règle de `reglementDe`, src/moyenPaiementAchat.js — gardée ici sans import : les audits du registre
 // chargent ce module seul ; audit-compta-juste-2 vérifie que les deux disent la même chose).
 const reglementMoyen = (m) => { if (!m || !m.juste) return ''; const t = new Set((m.moyens || []).filter((x) => x.centimes > 0).map((x) => x.type)); return t.size > 1 ? 'mixte' : ([...t][0] || ''); };   // (12 déc., chiffres-alignes) le coût d'un achat, celui de « Dépensé »
 import { modePaiementLu, libellePaiement } from './modePaiement.js';
 import { jourParis, moisParis } from './dateParis.js';
+// francais-differe: repli dit — (24 déc., train app 7) un texte traduit par l'app (crochet `__vrmTrOu`, src/i18n/index.js) ;
+// copié seul par un audit (sans src/i18n/), le français.
+const dit = (cle, fr, v) => { const f = typeof globalThis !== 'undefined' ? globalThis.__vrmTrOu : null; return typeof f === 'function' ? f(cle, fr, v) : (v ? String(fr).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m)) : fr); };
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 // (9 nov.) + le TRIMESTRE (« AAAA-T1 » … « AAAA-T4 ») pour « Exporter pour mon

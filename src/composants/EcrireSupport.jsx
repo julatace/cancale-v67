@@ -19,7 +19,7 @@ import { SheetShell as SheetShellBase } from './SheetShell.jsx';
 import { BoutonBase, SegmenteBase } from './Bouton.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
 import { nomEcranLisible } from '../App.jsx';
-import { normaliserDemandeAide, lignesApercuAide, posterDemandeAide, phraseRefusAide, estCaptureValable, TEXTE_AIDE_MAX, PHRASE_RIEN_DAUTRE, PHRASE_REPONSE, ACCUSE_AIDE } from '../demandeAide.js';
+import { normaliserDemandeAide, lignesApercuAide, posterDemandeAide, phraseRefusAide, estCaptureValable, TEXTE_AIDE_MAX, PHRASE_RIEN_DAUTRE, phraseRienDautre, PHRASE_REPONSE, ACCUSE_AIDE } from '../demandeAide.js';
 import { DelaiAide, FichesSuggerees, RepondreDemandeAide, AccesSupportProprio } from './SupportPlus.jsx';   // (24 déc.) 55-59, 75
 import { BoutonTraduire } from '../TraduireLocal.jsx';   // (24 déc., 59) le traducteur intégré à Chrome, local
 
@@ -87,7 +87,7 @@ export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depui
                 </div>
               ))}
             </dl>
-            <p style={{ ...S.muet, margin: '10px 2px 0' }} data-support-rien-dautre="">{PHRASE_RIEN_DAUTRE}</p>
+            <p style={{ ...S.muet, margin: '10px 2px 0' }} data-support-rien-dautre="">{phraseRienDautre()}</p>
           </section>
           {capturer ? (
             <div data-support-capture={image === undefined ? 'en-cours' : image ? (joindre ? 'jointe' : 'non') : 'impossible'} style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 12 }}>

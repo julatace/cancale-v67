@@ -227,9 +227,9 @@ export function casValide(c) {
   if (!String(c.sites || '').trim()) raisons.push('sites');
   if (!JOUR.test(String(c.accordEcritLe || ''))) raisons.push('accordEcritLe (accord écrit daté)');
   if (String(c.preuveAccord || '').trim().length < 8) raisons.push('preuveAccord (où l’accord est gardé)');
-  if (!JOUR.test(String(c.verifieLe || ''))) raisons.push('verifieLe (chiffres lus dans son compte)');
+  if (!JOUR.test(String(c.verifieLe || ''))) raisons.push('verifieLe');   // la date où les chiffres ont été lus dans son compte
   if (!String(c.periode || '').trim()) raisons.push('periode');
-  if (!Array.isArray(c.chiffres) || !c.chiffres.length || c.chiffres.some((x) => !x || !String(x.libelle || '').trim() || !String(x.valeur || '').trim())) raisons.push('chiffres (aucun vide)');
+  if (!Array.isArray(c.chiffres) || !c.chiffres.length || c.chiffres.some((x) => !x || !String(x.libelle || '').trim() || !String(x.valeur || '').trim())) raisons.push('chiffres');   // au moins un, aucun libellé ni valeur vide
   return raisons;
 }
 export function pagesCasClients(liste = CAS_CLIENTS) {

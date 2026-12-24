@@ -1,0 +1,20 @@
+// fr · (24 déc., train app 7) les textes des modules partagés avec le serveur, passés par trOu (le français en repli)
+export default {
+  "t7.aide.rienDautre": "Rien d’autre ne part : ni pseudo, ni montant, ni e-mail d’acheteur, ni jeton. La capture ne part que si sa case est cochée. Dans ton texte, les montants, e-mails, pseudos et longs numéros sont masqués.",
+  "t7.aide.jour": "Pas envoyé : 10 demandes par jour au plus. Réessaie demain.",
+  "t7.exp.fixes.1": "{n} coût fixe sans date : pas détaillé ici (historique pas connu, voir Comptabilité)",
+  "t7.exp.fixes.n": "{n} coûts fixes sans date : pas détaillés ici (historique pas connu, voir Comptabilité)",
+  "t7.exp.abo.1": "{n} abonnement au tarif actuel : aucun nouveau prix noté (Comptabilité → Abonnements)",
+  "t7.exp.abo.n": "{n} abonnements au tarif actuel : aucun nouveau prix noté (Comptabilité → Abonnements)",
+  "t7.fiche.vcColis": "le bordereau et le suivi sont sur Vestiaire",
+  "t7.fiche.vcArgent": "Argent reçu de Vestiaire",
+  "t7.imp.dejaPrix": "Déjà dans VRM : même annonce ({deja}), son prix d’achat est déjà saisi",
+  "t7.imp.deja": "Déjà dans VRM : même annonce ({deja})",
+  "t7.imp.deuxFois": "Même annonce deux fois dans le fichier",
+  "t7.lp.garde": "Gardé pour soi",
+  "t7.lp.sorti": "Sorti sans vente",
+  "t7.lp.sorties": "sorties sans vente",
+  "t7.lp.destination": "Destination (sortie sans vente)",
+  "t7.num.aucunRegle": "aucun N° selon ta règle",
+  "t7.reg.autre": "Autre moyen (paiement Vinted)",
+};

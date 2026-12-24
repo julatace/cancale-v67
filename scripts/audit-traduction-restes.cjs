@@ -29,7 +29,18 @@ const PROPS = new Set(['l', 'desc', 'titre', 'libelle', 'sous', 'phrase', 'detai
 // Les modules qui ne sont PAS de l'interface : données, règles serveur recopiées, textes envoyés tels quels ailleurs.
 // (23 déc., intégration IA — décision du coordinateur) `src/ia/consignes*.js` : les consignes envoyées au MODÈLE, le vocabulaire
 // comparé au texte des acheteurs, les messages écrits dans la langue de l'ACHETEUR, les sources citées — jamais l'interface.
-const HORS_MODULES = [/^src\/i18n\//, /^src\/nouveautes(Langues)?\.js$/, /^src\/legal\//, /\.test\.m?js$/, /^src\/ia\/consignes[A-Za-z]*\.js$/];
+// (24 déc., train app 7 — décision de Julien relayée par le coordinateur, AUCUN plafond relevé) Même logique que `src/ia/consignes` :
+// les CONSIGNES envoyées au modèle d'IA (jamais affichées) et le VOCABULAIRE DES SITES (mots officiels d'état d'eBay et de Vinted,
+// textes écrits DANS l'annonce, dans la langue du site, et comparés à ce que le site ou l'acheteur écrit) — pas l'interface.
+const TEXTE_MACHINE = ['src/ebay/publierIa/passe.js', 'src/favorisIa.js', 'src/etiquetage/lirePhoto.js', 'src/serie/vrac/verifierIA.js',
+  'src/atelier/iaFiche.js', 'src/publier/annonceVinted.js', 'src/publier/prixIA.js',
+  'src/ebay/publierIa/etatsEbay.js', 'src/ebay/justesse.js', 'src/publier/etatTolerant.js', 'src/masse/modelesAnnonce.js',
+  'src/ebay/titreRecherche.js', 'src/ebay/complet.js', 'src/ebay/faqAnnonce.js'];
+// Les phrases SOURCES traduites par une table vérifiée : src/aideEtapes.js (GÉNÉRÉ, les gestes du « ? ») est traduit phrase à
+// phrase par src/i18n/aideContenu.js, et scripts/audit-aide-langues.cjs rougit si une phrase n'y a pas ses 4 traductions.
+TEXTE_MACHINE.push('src/aideEtapes.js');
+const HORS_MODULES = [/^src\/i18n\//, /^src\/nouveautes(Langues)?\.js$/, /^src\/legal\//, /\.test\.m?js$/, /^src\/ia\/consignes[A-Za-z]*\.js$/,
+  ...TEXTE_MACHINE.map((f) => new RegExp('^' + f.replace(/[.\/]/g, (c) => '\\' + c) + '$'))];
 // (18 déc., train #2226) EXCEPTIONS APPROUVÉES PAR JULIEN le 18 déc. (question du coordinateur, réponse « Oui, ces 3 ») : plafond
 // EXACTEMENT 1, pour ces 3 fichiers seulement — des textes jamais montrés à l'écran, que le lexique prend pour du français.
 // Un plafond plus haut pour l'un d'eux, ou un autre fichier ajouté ici, est ROUGE (contrôle E plus bas).

@@ -86,11 +86,11 @@ export function entreesPropres(l) {
 
 // ── QUI RESONNE ? ──────────────────────────────────────────────────────────
 // `memo` : objet · null (jamais rien dit) · undefined (pas su ⇒ rien). `baisseDit` : le mémo de « Personne n'a vu
-// cette annonce » ({ cles: { [cle]: at } }) ou null. Rend { neuves, memoApres } ou { raison }.
+// cette annonce » ({ cles: { [cle]: at } }) ou null. Rend { neuves, memoApres } ou { raison } (un CODE, lu dans la réponse du passage : memo-illisible, aucun-article, deja-dit, deja-aujourdhui).
 export function aNotifierDort({ memo, entrees, baisseDit = null, maintenant = Date.now() }) {
-  if (memo === undefined) return { raison: 'mémo illisible — rien envoyé' };
+  if (memo === undefined) return { raison: 'memo-illisible' };
   const l = entreesPropres(entrees);
-  if (!l.length) return { raison: 'aucun article qui dort' };
+  if (!l.length) return { raison: 'aucun-article' };
   const m = objet(memo);
   const deja = {};
   for (const [k, v] of Object.entries(objet(m.articles))) { const o = objet(v); const at = Number(o.at); if (RE_CLE.test(k) && Number.isFinite(at) && maintenant - at < MEMO_JOURS * JOUR) deja[k] = { prixC: Number(o.prixC) || null, at }; }
@@ -102,30 +102,16 @@ export function aNotifierDort({ memo, entrees, baisseDit = null, maintenant = Da
     if (Number.isFinite(b) && maintenant - b < BAISSE_DIT_JOURS * JOUR) return false;   // l'autre notification l'a dit
     return true;
   });
-  if (!neuves.length) return { raison: 'déjà dit pour chaque article' };
+  if (!neuves.length) return { raison: 'deja-dit' };
   const jour = jourParis(maintenant);
-  if (m.jour === jour) return { raison: 'déjà une aujourd’hui' };
+  if (m.jour === jour) return { raison: 'deja-aujourdhui' };
   for (const e of neuves) deja[e.cle] = { prixC: e.prixC, at: maintenant };
   const gardes = Object.entries(deja).sort((a, b) => b[1].at - a[1].at).slice(0, MEMO_MAX);
   return { neuves, memoApres: { v: 1, jour, articles: Object.fromEntries(gardes), at: new Date(maintenant).toISOString() } };
 }
 
-// ── LES MOTS ───────────────────────────────────────────────────────────────
-export function phraseVerdict(e) {
-  if (!e) return '';
-  if (e.verdict === 'baisser') return `Baisser à ${euros(e.suggC)}${e.plancherC ? ` (plancher ${euros(e.plancherC)})` : ''}`;
-  if (e.verdict === 'favoris') return 'Une offre aux favoris d’abord';
-  return e.site === 'ebay' ? 'Le remettre en vente d’abord' : 'Le republier d’abord';
-}
-const nomSite = (s) => (s === 'ebay' ? 'eBay' : 'Vinted');
-export function texteDort(neuves) {
-  const l = Array.isArray(neuves) ? neuves.filter(Boolean) : [];
-  if (!l.length) return null;
-  const e = l[0];
-  const qui = `${e.num ? `N°${e.num} · ` : ''}${nomSite(e.site)}`;
-  if (l.length === 1) return { title: 'Un article dort', body: `${qui} · ${phraseVerdict(e)}. Touche pour agir.` };
-  return { title: `${l.length} articles dorment`, body: `${qui} · ${phraseVerdict(e)} · et ${l.length - 1} autre${l.length > 2 ? 's' : ''}.` };
-}
+// ── LES MOTS ─ (24 déc.) dans la langue du compte : api/_lib/dort-textes.js (la notification part du serveur).
+export { phraseVerdict, texteDort } from '../api/_lib/dort-textes.js';
 // Où mène le toucher : le geste existant. Vinted ⇒ Annonces, « Qui dorment » (la baisse conseillée, l'offre aux
 // favoris, republier) ; eBay seul ⇒ « Qui dorment » d'eBay (recréer). Construit par le serveur (lienNotif).
 export const vueDort = (neuves) => ((Array.isArray(neuves) ? neuves : []).every((e) => e && e.site === 'ebay') ? { site: 'ebay', vue: 'ebaydormantes' } : { site: 'vinted', vue: 'dorment' });

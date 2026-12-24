@@ -16,14 +16,14 @@ import { CAT_DORT, MEMO_DORT_DIT, aNotifierDort, texteDort, vueDort } from '../.
 import { MEMO_BAISSE_DIT } from '../../src/baisseProposee.js';
 import { getRowVendeur, ecrireVendeur } from './veille-chiffres.js';
 import { proprietaireCourant } from './owner.js';
-import { sendPushToAll, pushCategorieActive, prefsDuVendeur } from './push.js';
+import { sendPushToAll, pushCategorieActive, prefsDuVendeur, langueDuVendeur } from './push.js';
 import { lienNotif } from './lien-notif.js';
 
 export const dortAllume = (prefs) => !!(prefs && typeof prefs === 'object' && prefs.dort === true);
 
 // `prefs()` : push_prefs (null = pas su ⇒ le défaut : éteinte). `getRow(id)` : objet · null · undefined (pas su).
 // `ecrire(id, data)` : vrai si la base a confirmé. `pousser(notif)` : `sendPushToAll`. `active()` : la famille.
-export async function notifierDort({ entrees, prefs, getRow, ecrire, pousser, active = async () => true, maintenant = Date.now() }) {
+export async function notifierDort({ entrees, prefs, getRow, ecrire, pousser, active = async () => true, langue = async () => 'fr', maintenant = Date.now() }) {
   if (!dortAllume(await prefs())) return { envoye: false, n: 0, raison: 'désactivé par le vendeur' };
   if (!(await active())) return { envoye: false, n: 0, raison: 'désactivé par le vendeur' };
   const memo = await getRow(MEMO_DORT_DIT);
@@ -31,7 +31,9 @@ export async function notifierDort({ entrees, prefs, getRow, ecrire, pousser, ac
   const d = aNotifierDort({ memo, entrees, baisseDit: baisseDit === undefined ? null : baisseDit, maintenant });
   if (!d.neuves) return { envoye: false, n: 0, raison: d.raison };
   if (!(await ecrire(MEMO_DORT_DIT, d.memoApres))) return { envoye: false, n: 0, raison: 'mémo non écrit — rien envoyé' };
-  const txt = texteDort(d.neuves);
+  // (24 déc.) dans la langue du vendeur (api/_lib/dort-textes.js) ; `langue()` pas su ⇒ le français.
+  let lang = 'fr'; try { lang = (await langue()) || 'fr'; } catch (_) { lang = 'fr'; }
+  const txt = texteDort(d.neuves, lang);
   if (!txt) return { envoye: false, n: 0, raison: 'texte vide' };
   const v = vueDort(d.neuves);
   const envoi = await pousser({ cat: CAT_DORT, ...txt, tag: 'vrm-dort-' + d.memoApres.jour,
@@ -42,7 +44,7 @@ export async function notifierDort({ entrees, prefs, getRow, ecrire, pousser, ac
 // La version « route » (`/api/push`, action `dort`) : au nom du vendeur de la session.
 export async function notifierDortDuVendeur(body, { maintenant = Date.now() } = {}) {
   if (!proprietaireCourant()) return { status: 401, envoye: false, raison: 'vendeur inconnu' };
-  const r = await notifierDort({ entrees: body && body.entrees, prefs: prefsDuVendeur, getRow: getRowVendeur, ecrire: ecrireVendeur, pousser: sendPushToAll,
+  const r = await notifierDort({ entrees: body && body.entrees, prefs: prefsDuVendeur, getRow: getRowVendeur, ecrire: ecrireVendeur, pousser: sendPushToAll, langue: langueDuVendeur,
     active: () => pushCategorieActive(CAT_DORT), maintenant });
   return { status: /illisible|non écrit/.test(String(r.raison || '')) ? 503 : 200, ...r };
 }

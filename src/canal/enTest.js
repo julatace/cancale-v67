@@ -26,11 +26,14 @@
 // id : minuscules, chiffres, tirets (3 à 40). date : jour de mise en test. description : en français, pour le dépôt
 // (l'écran affiche la clé de traduction `canal.nv.<id>`). extension : true si la nouveauté vit AUSSI dans l'extension
 // (son état voyage alors dans la configuration distante signée, `enTestExt` de background.js).
+import { trOu } from '../i18n/index.js';
+
 export const EN_TEST = Object.freeze([
   Object.freeze({
     id: 'essai-canal',
     date: '2026-12-22',
-    description: "Essai du canal test : un encadré « Le canal test marche » en tête de Réglages, vu des testeurs seuls. À RETIRER après l'avoir vu (ne pas valider).",
+    // la description est le REPLI de la clé `canal.nv.essai-canal` (traduite dans les 5 langues, src/i18n/langues/*/canalTest.js)
+    description: trOu('canal.nv.essai-canal', "Essai du canal test : un encadré « Le canal test marche » en tête de Réglages, vu des testeurs seuls. À RETIRER après l'avoir vu (ne pas valider)."),
     extension: false,
   }),
 ]);

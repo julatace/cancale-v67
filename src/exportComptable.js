@@ -30,6 +30,9 @@ import { moisParis, moisRecents } from './dateParis.js';
 import { valeurSue } from './sommeConnue.js';
 import { echeancesDe, montantDuMois, historiqueConnu } from './tarifsAbonnements.js';   // (24 déc., compta-restes) chaque échéance à SON tarif daté
 import { beneficeReleve } from './vraiBenefice.js';
+// francais-differe: repli dit — (24 déc., train app 7) un texte traduit par l'app (crochet `__vrmTrOu`, src/i18n/index.js) ;
+// copié seul par un audit (sans src/i18n/), le français.
+const dit = (cle, fr, v) => { const f = typeof globalThis !== 'undefined' ? globalThis.__vrmTrOu : null; return typeof f === 'function' ? f(cle, fr, v) : (v ? String(fr).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m)) : fr); };
 
 export { libellePeriode };
 export const TYPES_PERIODE = [['mois', 'Mois'], ['trimestre', 'Trimestre'], ['annee', 'Année']];
@@ -315,8 +318,8 @@ export function couvertureExport(d) {
   if (!d.ligneLue) L.push('CA déclaré pas encore calculé : ouvre Ventes une fois');
   for (const m of [...(d.manqueVentes || []), ...(d.manqueAchats || [])]) L.push(`pas lu : ${m}`);
   if (d.nDepenses === null) L.push('dépenses notées pas lues (Comptabilité)');
-  if (d.fixesNonDetailles) L.push(`${d.fixesNonDetailles} coût${d.fixesNonDetailles > 1 ? 's' : ''} fixe${d.fixesNonDetailles > 1 ? 's' : ''} sans date : pas détaillé${d.fixesNonDetailles > 1 ? 's' : ''} ici (historique pas connu, voir Comptabilité)`);
-  if (d.aboTarifActuel) L.push(`${d.aboTarifActuel} abonnement${d.aboTarifActuel > 1 ? 's' : ''} au tarif actuel : aucun nouveau prix noté (Comptabilité → Abonnements)`);
+  if (d.fixesNonDetailles) L.push(d.fixesNonDetailles > 1 ? dit('t7.exp.fixes.n', '{n} coûts fixes sans date : pas détaillés ici (historique pas connu, voir Comptabilité)', { n: d.fixesNonDetailles }) : dit('t7.exp.fixes.1', '{n} coût fixe sans date : pas détaillé ici (historique pas connu, voir Comptabilité)', { n: d.fixesNonDetailles }));
+  if (d.aboTarifActuel) L.push(d.aboTarifActuel > 1 ? dit('t7.exp.abo.n', '{n} abonnements au tarif actuel : aucun nouveau prix noté (Comptabilité → Abonnements)', { n: d.aboTarifActuel }) : dit('t7.exp.abo.1', '{n} abonnement au tarif actuel : aucun nouveau prix noté (Comptabilité → Abonnements)', { n: d.aboTarifActuel }));
   for (const g of (d.parPlateforme || [])) if (g.sansMontant) L.push(`${g.plateforme} : ${g.sansMontant} vente${g.sansMontant > 1 ? 's' : ''} reçue${g.sansMontant > 1 ? 's' : ''} au montant pas lu`);
   if (d.raisonUrssaf) L.push(d.raisonUrssaf);
   if (d.totalVentes != null && d.caDeclare != null && Math.round(d.totalVentes * 100) !== Math.round(d.caDeclare * 100)) L.push('Ventes listées et CA déclaré diffèrent (vente déclarée dans un autre mois, ou Ventes relu depuis)');

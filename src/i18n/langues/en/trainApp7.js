@@ -1,0 +1,20 @@
+// en · (24 déc., train app 7) les textes des modules partagés avec le serveur, passés par trOu (le français en repli)
+export default {
+  "t7.aide.rienDautre": "Nothing else is sent: no username, no amount, no buyer email, no token. The screenshot is only sent if its box is ticked. In your text, amounts, emails, usernames and long numbers are hidden.",
+  "t7.aide.jour": "Not sent: 10 requests per day at most. Try again tomorrow.",
+  "t7.exp.fixes.1": "{n} fixed cost without a date: not detailed here (history unknown, see Accounting)",
+  "t7.exp.fixes.n": "{n} fixed costs without a date: not detailed here (history unknown, see Accounting)",
+  "t7.exp.abo.1": "{n} subscription at the current price: no new price recorded (Accounting → Subscriptions)",
+  "t7.exp.abo.n": "{n} subscriptions at the current price: no new price recorded (Accounting → Subscriptions)",
+  "t7.fiche.vcColis": "the label and tracking are on Vestiaire",
+  "t7.fiche.vcArgent": "Money received from Vestiaire",
+  "t7.imp.dejaPrix": "Already in VRM: same listing ({deja}), its purchase price is already entered",
+  "t7.imp.deja": "Already in VRM: same listing ({deja})",
+  "t7.imp.deuxFois": "Same listing twice in the file",
+  "t7.lp.garde": "Kept for yourself",
+  "t7.lp.sorti": "Removed without a sale",
+  "t7.lp.sorties": "removals without a sale",
+  "t7.lp.destination": "Destination (removed without a sale)",
+  "t7.num.aucunRegle": "no No. according to your rule",
+  "t7.reg.autre": "Other method (Vinted payment)",
+};

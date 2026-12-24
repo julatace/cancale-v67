@@ -72,6 +72,9 @@
 // JS pur, sans React ni lecture : scripts/audit-livre-police.cjs l'exécute.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// francais-differe: repli dit — (24 déc., train app 7) un texte traduit par l'app (crochet `__vrmTrOu`, src/i18n/index.js) ;
+// copié seul par un audit (sans src/i18n/), le français.
+const dit = (cle, fr, v) => { const f = typeof globalThis !== 'undefined' ? globalThis.__vrmTrOu : null; return typeof f === 'function' ? f(cle, fr, v) : (v ? String(fr).replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m)) : fr); };
 export const LIVRE_POLICE_ID = 'vrm_livre_police';
 export const A_COMPLETER = 'à compléter';
 const STATUTS_PRO = new Set(['micro', 'societe', 'marge']);
@@ -196,7 +199,7 @@ const vendeurDe = (l, pseudos) => {
 // (24 déc., compta-restes, 151) LA DESTINATION d'un objet sorti du stock SANS VENTE (perdu, volé, gardé, donné, jeté — SON toucher,
 // `vrm_sorties_sans_vente`, src/sortieSansVente.js) : par le N° de la ligne (identité, §5), jamais par un titre. `sorties` : la carte
 // LUE (undefined/null = pas lue ⇒ colonne vide et « Pas lu » nommé) ; `cle` : l'identité des N° (« 007 » = « 7 »).
-const MOTIF_DESTINATION = Object.freeze({ perdu: 'Perdu', vole: 'Volé', garde: 'Gardé pour soi', donne: 'Donné', jete: 'Jeté' });
+const MOTIF_DESTINATION = Object.freeze({ perdu: 'Perdu', vole: 'Volé', get garde() { return dit('t7.lp.garde', 'Gardé pour soi'); }, donne: 'Donné', jete: 'Jeté' });
 export function destinationDe(l, sorties, cle = (n) => String(n == null ? '' : n).trim().toUpperCase()) {
   if (!l || !sorties || typeof sorties !== 'object' || Array.isArray(sorties)) return '';
   const nums = String(l.num == null ? '' : l.num).split('+').map((x) => x.trim()).filter(Boolean);
@@ -205,7 +208,7 @@ export function destinationDe(l, sorties, cle = (n) => String(n == null ? '' : n
     const s = sorties[cle(n)];
     if (!s || typeof s !== 'object' || !MOTIF_DESTINATION[s.motif]) continue;
     const j = jourFr(Date.parse(String(s.at || '')));
-    out.push(`${nums.length > 1 ? `N° ${n} : ` : ''}Sorti sans vente · ${MOTIF_DESTINATION[s.motif]}${j ? ` le ${j}` : ''}`);
+    out.push(`${nums.length > 1 ? `N° ${n} : ` : ''}${dit('t7.lp.sorti', 'Sorti sans vente')} · ${MOTIF_DESTINATION[s.motif]}${j ? ` le ${j}` : ''}`);
   }
   return out.join(' ; ');
 }
@@ -243,7 +246,7 @@ export function livreDePolice({ registre, etat, pseudos = null, dansPeriode = ()
     vendeur: lignes.filter((l) => !l.vendeur).length,
     identite: lignes.length,   // aucune plateforme ne donne l'identité civile
   };
-  const lus = [...(Array.isArray(registre.manque) ? registre.manque : []), ...(pseudos === null ? ['pseudos des vendeurs Vinted'] : []), ...(sorties === null ? ['sorties sans vente'] : [])];
+  const lus = [...(Array.isArray(registre.manque) ? registre.manque : []), ...(pseudos === null ? ['pseudos des vendeurs Vinted'] : []), ...(sorties === null ? [dit('t7.lp.sorties', 'sorties sans vente')] : [])];
   return { type: 'police', periode: registre.periode, lignes, n: lignes.length, manque, pasLu: lus, sansDate: (registre.horsPeriode || []).length, exclues: registre.exclues || 0 };
 }
 
@@ -287,7 +290,7 @@ export const AVERTISSEMENTS = Object.freeze([
 ]);
 export const COLONNES_POLICE = Object.freeze([
   ['n', 'N° d’ordre'], ['date', 'Date d’achat'], ['description', 'Nature et description'], ['provenance', 'Provenance'],
-  ['prix', 'Prix d’achat (€)'], ['reglement', 'Règlement'], ['vendeur', 'Vendeur'], ['identite', 'Identité du vendeur'], ['destination', 'Destination (sortie sans vente)'], ['note', 'Note'],
+  ['prix', 'Prix d’achat (€)'], ['reglement', 'Règlement'], ['vendeur', 'Vendeur'], ['identite', 'Identité du vendeur'], ['destination', dit('t7.lp.destination', 'Destination (sortie sans vente)')], ['note', 'Note'],
 ]);
 const cellule = (l, k) => {
   if (k === 'n') return l.n == null ? '' : String(l.n);

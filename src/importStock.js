@@ -41,6 +41,7 @@ export { LIGNES_MAX };
 export const refVente = (v) => { const s = String(v == null ? '' : v).toUpperCase().normalize('NFKD').replace(/[^0-9A-Z]/g, ''); return s.length >= 3 && s.length <= 40 ? s : ''; };
 export const SOURCE_IMPORT = 'importe';
 import { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS } from './importStockCles.js';
+import { trOu } from './i18n/index.js';   // (24 déc., train app 7) texte traduit, le français en repli (serveur, bancs)
 export { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS };
 export const TRANCHE = 250;   // lignes par passage (l'écran respire entre deux)
 
@@ -239,16 +240,16 @@ export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris 
         const p = prixDuFichier(val(r, 'prix'));
         if (p.ok && p.prix) {
           if (String(f.prixAchat == null ? '' : f.prixAchat).trim() === '' && String(f.numero || '').trim()) {
-            if (idsFichier.has('fiche:' + f.cle)) return { ...L, etat: 'conflit', raison: 'Même annonce deux fois dans le fichier', apercu };
+            if (idsFichier.has('fiche:' + f.cle)) return { ...L, etat: 'conflit', raison: trOu('t7.imp.deuxFois', 'Même annonce deux fois dans le fichier'), apercu };
             idsFichier.add('fiche:' + f.cle);
             return { ...L, etat: 'complete', raison: '', apercu, complete: { cle: String(f.cle), numero: String(f.numero || ''), buyPrice: p.prix } };
           }
-          if (String(f.prixAchat == null ? '' : f.prixAchat).trim() !== '') return { ...L, etat: 'double', raison: `Déjà dans VRM : même annonce (${deja}), son prix d’achat est déjà saisi`, apercu, prixGarde: true };
+          if (String(f.prixAchat == null ? '' : f.prixAchat).trim() !== '') return { ...L, etat: 'double', raison: trOu('t7.imp.dejaPrix', 'Déjà dans VRM : même annonce ({deja}), son prix d’achat est déjà saisi', { deja }), apercu, prixGarde: true };
         }
       }
-      return { ...L, etat: 'double', raison: `Déjà dans VRM : même annonce (${deja})`, apercu };
+      return { ...L, etat: 'double', raison: trOu('t7.imp.deja', 'Déjà dans VRM : même annonce ({deja})', { deja }), apercu };
     }
-    for (const k of ids) if (idsFichier.has(k)) return { ...L, etat: 'conflit', raison: 'Même annonce deux fois dans le fichier', apercu };
+    for (const k of ids) if (idsFichier.has(k)) return { ...L, etat: 'conflit', raison: trOu('t7.imp.deuxFois', 'Même annonce deux fois dans le fichier'), apercu };
     ids.forEach((k) => idsFichier.add(k));
     // (22 déc.) Le catalogue : la fiche part EN BROUILLON ; le prix de vente est lu à part (jamais le prix d'achat, jamais `couts`).
     const pv = I.vente >= 0 ? prixDuFichier(val(r, 'vente')) : { ok: true, prix: '' };

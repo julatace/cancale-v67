@@ -1,0 +1,20 @@
+// it · (24 déc., train app 7) les textes des modules partagés avec le serveur, passés par trOu (le français en repli)
+export default {
+  "t7.aide.rienDautre": "Non parte nient’altro: né pseudonimo, né importo, né e-mail dell’acquirente, né token. La schermata parte solo se la sua casella è spuntata. Nel tuo testo, importi, e-mail, pseudonimi e numeri lunghi sono nascosti.",
+  "t7.aide.jour": "Non inviato: al massimo 10 richieste al giorno. Riprova domani.",
+  "t7.exp.fixes.1": "{n} costo fisso senza data: non dettagliato qui (storico sconosciuto, vedi Contabilità)",
+  "t7.exp.fixes.n": "{n} costi fissi senza data: non dettagliati qui (storico sconosciuto, vedi Contabilità)",
+  "t7.exp.abo.1": "{n} abbonamento alla tariffa attuale: nessun nuovo prezzo registrato (Contabilità → Abbonamenti)",
+  "t7.exp.abo.n": "{n} abbonamenti alla tariffa attuale: nessun nuovo prezzo registrato (Contabilità → Abbonamenti)",
+  "t7.fiche.vcColis": "l’etichetta e il tracciamento sono su Vestiaire",
+  "t7.fiche.vcArgent": "Denaro ricevuto da Vestiaire",
+  "t7.imp.dejaPrix": "Già in VRM: stesso annuncio ({deja}), il prezzo d’acquisto è già inserito",
+  "t7.imp.deja": "Già in VRM: stesso annuncio ({deja})",
+  "t7.imp.deuxFois": "Stesso annuncio due volte nel file",
+  "t7.lp.garde": "Tenuto per sé",
+  "t7.lp.sorti": "Uscito senza vendita",
+  "t7.lp.sorties": "uscite senza vendita",
+  "t7.lp.destination": "Destinazione (uscita senza vendita)",
+  "t7.num.aucunRegle": "nessun N° secondo la tua regola",
+  "t7.reg.autre": "Altro metodo (pagamento Vinted)",
+};

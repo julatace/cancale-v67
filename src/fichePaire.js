@@ -19,6 +19,9 @@ import { beneficeSiVendue, RAISON_SI_VENDUE } from './dormantes.js';
 import { beneficeArticle } from './beneficeArticle.js';
 import { montantRecuVc, vcVenteAnnulee, vcArgentVerse, dateVenteVc, etapeMotVc } from '../api/_lib/vestiaire-regle.js';   // (17 déc., audit D2) Vestiaire comme les autres sites
 import { entreeAchatNet } from './coutAchatNet.js';   // (16 déc., lot litiges-cout) le coût NET d'une indemnisation prouvée
+import { trOu } from './i18n/index.js';   // (24 déc., train app 7) texte traduit, le français en repli (serveur, bancs)
+// Les noms de lecture manquante (`rn.manques`, des IDENTIFIANTS posés par l'app) qui disent « ventes pas lues ».
+const MANQUE_VENTES = /^(tes ventes (Vinted|Leboncoin|Vestiaire)|tes commandes eBay|le lien vente → annonce de Vinted)$/;
 const RAISON_ARTICLE = { achat: 'prix d’achat pas saisi', prix: 'prix de vente illisible', illisible: 'frais illisibles', plateforme: '' };
 
 const str = (v) => String(v == null ? '' : v).trim();
@@ -146,7 +149,7 @@ export function parcoursPaire(rn, d = {}, o = {}) {
   for (const c of ebay) lignesV.push({ site: 'ebay', texte: ['eBay', o.commandeEbayEngagee && !o.commandeEbayEngagee(c) ? 'annulée ou remboursée' : 'payée'].join(' · '), date: jour(c.creationDate) });
   // Aucune vente trouvée ET une lecture de ventes a manqué : on ne sait pas si
   // elle est vendue — la vente, le colis et l'argent disent « pas su ».
-  const ventesInconnues = !lignesV.length && ['tes ventes Vinted', 'le lien vente → annonce de Vinted', 'tes ventes Leboncoin', 'tes commandes eBay', 'tes ventes Vestiaire'].some(manque);
+  const ventesInconnues = !lignesV.length && (rn.manques || []).some((x) => MANQUE_VENTES.test(String(x)));
   const siteVendu = venteV ? 'Vinted' : venteL ? 'Leboncoin' : venteE ? 'eBay' : venteC1 ? 'Vestiaire' : null;
   // (24 nov., vente-mail-annonce) Aucune vente lue, mais l'e-mail de vente désigne SON annonce (identité : son clic ou la photo
   // exacte — src/venteMailAnnonce.js) : « vendue · par e-mail, en attente de Vinted » — pas « pas su », pas « en vente ».
@@ -172,7 +175,7 @@ export function parcoursPaire(rn, d = {}, o = {}) {
     const titreC = ev.step === 4 ? 'Colis livré' : ev.step === 3 ? (/livr/i.test(ev.label) ? 'Colis livré' : 'Colis au relais') : ev.step === 2 ? 'Colis parti' : 'Colis à déposer';
     etapes.push({ cle: 'colis', etat: ev.step >= 2 ? 'fait' : 'absent', titre: titreC, tx: venteV._tx, aPoster,
       detail: [ev.step === 4 ? 'commande finalisée par l’acheteur' : (ev.label || null), b ? ETB[b.etat] : (manque('tes bordereaux') ? 'bordereaux pas lus' : null)].filter(Boolean).join(' · ') });
-  } else if (venteE || venteL || venteC1) etapes.push({ cle: 'colis', etat: 'absent', titre: 'Colis', detail: venteE ? 'l’étiquette et le suivi sont dans eBay' : venteL ? 'le bordereau et le suivi sont sur Leboncoin' : 'le bordereau et le suivi sont sur Vestiaire' });
+  } else if (venteE || venteL || venteC1) etapes.push({ cle: 'colis', etat: 'absent', titre: 'Colis', detail: venteE ? 'l’étiquette et le suivi sont dans eBay' : venteL ? 'le bordereau et le suivi sont sur Leboncoin' : trOu('t7.fiche.vcColis', 'le bordereau et le suivi sont sur Vestiaire') });
   else if (ventesInconnues) etapes.push({ cle: 'colis', etat: 'passu', titre: 'Colis', detail: 'tes ventes pas toutes lues' });
   else etapes.push({ cle: 'colis', etat: 'absent', titre: 'Colis', detail: 'rien à expédier tant qu’elle n’est pas vendue' });
 
@@ -222,7 +225,7 @@ export function parcoursPaire(rn, d = {}, o = {}) {
       venteC = Math.round(r.eur * 100);
       if (detailBenef.benefice != null) { benefice = detailBenef.benefice; benefPartiel = detailBenef.etat === 'partiel'; }
       else raisonBenef = RAISON_ARTICLE[detailBenef.etat] || 'frais illisibles';
-      etapes.push({ cle: 'argent', etat: vcArgentVerse(venteC1) ? 'fait' : 'absent', titre: vcArgentVerse(venteC1) ? 'Argent reçu de Vestiaire' : 'Argent', detail: 'commission Vestiaire déduite' });
+      etapes.push({ cle: 'argent', etat: vcArgentVerse(venteC1) ? 'fait' : 'absent', titre: vcArgentVerse(venteC1) ? trOu('t7.fiche.vcArgent', 'Argent reçu de Vestiaire') : 'Argent', detail: 'commission Vestiaire déduite' });
     } else { raisonBenef = r.raison; etapes.push({ cle: 'argent', etat: 'passu', titre: 'Argent', detail: r.raison }); }
   } else if (ventesInconnues) { raisonBenef = 'ventes pas lues'; etapes.push({ cle: 'argent', etat: 'passu', titre: 'Argent', detail: 'tes ventes pas toutes lues' }); }
   else etapes.push({ cle: 'argent', etat: 'absent', titre: 'Argent', detail: 'rien de vendu' });

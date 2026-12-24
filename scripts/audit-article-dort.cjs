@@ -107,7 +107,7 @@ function branchement() {
 
 const MUT = [
   ['article redit chaque jour', 'src/articleDort.js', "    if (d && !(d.prixC && e.prixC < d.prixC)) return false;            // déjà dit, et pas baissé depuis\n", ''],
-  ['plus d’une par jour', 'src/articleDort.js', "  if (m.jour === jour) return { raison: 'déjà une aujourd’hui' };\n", ''],
+  ['plus d’une par jour', 'src/articleDort.js', "  if (m.jour === jour) return { raison: 'deja-aujourdhui' };\n", ''],
   ['allumée par défaut', 'api/_lib/dort-notif.js', "prefs.dort === true);", "prefs.dort !== false);"],
   ['envoyée sans mémo écrit', 'api/_lib/dort-notif.js', "  if (!(await ecrire(MEMO_DORT_DIT, d.memoApres))) return { envoye: false, n: 0, raison: 'mémo non écrit — rien envoyé' };", "  await ecrire(MEMO_DORT_DIT, d.memoApres);"],
   ['doublon avec « Personne n’a vu »', 'src/articleDort.js', "    if (Number.isFinite(b) && maintenant - b < BAISSE_DIT_JOURS * JOUR) return false;   // l'autre notification l'a dit\n", ''],

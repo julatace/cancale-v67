@@ -27,6 +27,7 @@
 // Aucun import Node ici : l'app importe ce fichier.
 // ═══════════════════════════════════════════════════════════════════════════
 import { masquer, masquerPseudos, ECRANS, NAVIGATEURS, versionApp } from '../api/_lib/signalement.js';
+import { trOu } from './i18n/index.js';   // (24 déc., train app 7) texte traduit, le français en repli (serveur, bancs)
 
 export const PREFIXE_AIDE = 'demande_aide_';
 export const DEMANDES_PAR_HEURE = 5;
@@ -91,7 +92,8 @@ export function lignesApercuAide(d) {
   if (d.capture === 'oui') l.push(['Capture de l’écran', 'jointe']);
   return l;
 }
-export const PHRASE_RIEN_DAUTRE = 'Rien d’autre ne part : ni pseudo, ni montant, ni e-mail d’acheteur, ni jeton. La capture ne part que si sa case est cochée. Dans ton texte, les montants, e-mails, pseudos et longs numéros sont masqués.';
+export const phraseRienDautre = () => trOu('t7.aide.rienDautre', 'Rien d’autre ne part : ni pseudo, ni montant, ni e-mail d’acheteur, ni jeton. La capture ne part que si sa case est cochée. Dans ton texte, les montants, e-mails, pseudos et longs numéros sont masqués.');
+export const PHRASE_RIEN_DAUTRE = phraseRienDautre();   // le français (serveur, audits) ; l'écran appelle phraseRienDautre()
 export const PHRASE_REPONSE = 'La réponse arrive par e-mail, à l’adresse de ton compte VRM.';
 export const ACCUSE_AIDE = 'Reçu, réponse par e-mail.';
 
@@ -110,7 +112,7 @@ export async function posterDemandeAide(demande, { entetes = {}, fetcher = (type
 }
 export const PHRASES_REFUS_AIDE = {
   trop: (m) => `Pas envoyé : 5 demandes par heure au plus.${m ? ` Réessaie dans ${m} min.` : ''}`,
-  jour: () => 'Pas envoyé : 10 demandes par jour au plus. Réessaie demain.',
+  jour: () => trOu('t7.aide.jour', 'Pas envoyé : 10 demandes par jour au plus. Réessaie demain.'),
   session: () => 'Pas envoyé : connecte-toi à VRM, puis réessaie.',
   texte: () => 'Pas envoyé : écris ta question en quelques mots.',
   reseau: () => 'Pas envoyé : pas de connexion. Ton texte est gardé, réessaie.',
