@@ -7,7 +7,10 @@
 //   · UN geste, seulement quand il est au vendeur : « Ouvrir Vinted » (vérification, session) — un simple lien vers vinted.fr.
 //     ⚠️ Jamais de contournement : rien n'est relancé, aucun contrôle n'est passé à sa place (arrêt au captcha, CLAUDE.md §3).
 // Les boutons d'action se sont déjà éteints d'eux-mêmes (la porte `peutAgir`, avec leur raison) : ce dessin ne coupe rien.
-// La pastille part seule quand l'état vieillit (30 min pour un arrêt, 6 h pour un écart de la vigie) : « ça reprend seul ».
+// La pastille part seule quand l'état vieillit (30 min pour un arrêt) : « ça reprend seul ».
+// ⚠️ (24 déc., capture de Julien : « Vinted a changé une page » posée sur « Dernières ventes ») Un écart de LECTURE de la vigie
+// (rien à faire de son côté) ne flotte JAMAIS par-dessus le contenu : `vigie: false`. Il est dit à sa place, une fois, avec son
+// effet (« Tes ventes et achats Vinted ne se lisent plus depuis le … ») — src/secours/vigieLecture.js, src/AlerteFormeVinted.jsx.
 // Les faits viennent de la porte (`useFaitsAgir` : les lignes `ext_appareil_*` déjà lues par `SourceAgir`) — aucune lecture ici.
 import React from 'react';
 import { PastilleEtat } from '../natif/PastilleEtat.jsx';
@@ -22,7 +25,7 @@ export function BandeauSecours({ icone = null }) {
   // Le temps avance : un arrêt vieillit sans qu'aucune relecture n'arrive (la pastille doit partir seule).
   const [, setTic] = React.useState(0);
   React.useEffect(() => { const t = setInterval(() => setTic((x) => x + 1), 30000); return () => clearInterval(t); }, []);
-  const etat = etatSecours({ rows: faits ? faits.appareils : undefined, maintenant: Date.now() });
+  const etat = etatSecours({ rows: faits ? faits.appareils : undefined, maintenant: Date.now(), vigie: false });
   const t = texteSecours(etat);
   if (!etat || !t) return null;
   const action = t.geste === 'ouvrir-vinted'

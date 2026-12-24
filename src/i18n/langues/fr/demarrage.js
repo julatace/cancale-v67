@@ -120,7 +120,7 @@ export default {
   "tvb.p.donnees.sous": "Un chiffre ou un numéro à vérifier.",
   "tvb.p.passu": "Pas tout vérifié",
   "tvb.p.passu.sous": "Pas lu : {quoi}. Rien n’est affirmé pour eux.",
-  "tvb.p.forme": "Vinted a changé une page",
+  "tvb.p.forme": "Une lecture Vinted est arrêtée",
   "tvb.p.forme.sous": "Rien à faire de ton côté : VRM corrige sa lecture.",
   "tvb.g.installer": "Installer",
   "tvb.g.maj": "Mettre à jour",
