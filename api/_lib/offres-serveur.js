@@ -21,6 +21,7 @@ import {
 } from './plan-regle.js';
 import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './plateformes-ouvertes.js';   // (22 déc., Julien) « Bientôt »
 import { ESSAI_JOURS } from './essai-regle.js';
+import { lireEssaiDessus, lireProlongation, planAvecEssaiDessus, finEssaiProlonge, PROLONGATION_JOURS } from './montee-offre.js';   // (24 déc.) l'essai du dessus, la prolongation
 import { etatPlaces, COMPTE_VINTED, GEL_PLACE_JOURS } from './places-offre.js';   // (21 déc., premier lancement)
 import { accesCreateurDe } from './partenaires.js';
 import { VUES_VOIR_COMME, ligneSimulee, appliquerVoirComme } from './voir-comme.js';   // (23 déc.) « Voir comme »
@@ -87,20 +88,28 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   // (22 déc.) L'ACCÈS GRATUIT D'UN CRÉATEUR PARTENAIRE : tout, comme « Toutes les plateformes » (PLAN_PRO), tant que la
   // règle du premier mois le garde ouvert (`accesCreateurDe` = `etatAcces`, la même condition que la base). Pas su ⇒
   // rien ne change (son abonnement, s'il en a un, décide).
-  const planBase = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, maintenant });
+  // (24 déc., propositions 62 et 84) LA PROLONGATION d'un essai sans carte (077) : lue seulement quand la fin d'origine est
+  // passée depuis moins de 3 jours (sinon elle ne change rien) ; et L'ESSAI DE L'OFFRE DU DESSUS d'un abonné qui paie, lu
+  // seulement pour un abonnement `active` sous la plus haute offre. Pas su ⇒ rien ne change (api/_lib/montee-regle.js).
+  const finBrute = essai ? Date.parse(essai.fin || '') : NaN;
+  const aProlonger = Number.isFinite(finBrute) && maintenant >= finBrute && maintenant < finBrute + PROLONGATION_JOURS * JOUR_MS;
+  const essaiEff = aProlonger && (await lireProlongation(owner).catch(() => undefined)) === true ? { ...essai, fin: finEssaiProlonge(essai, true) } : essai;
+  const planBase0 = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essaiEff || null, maintenant });
+  const essaiDessus = statut === 'active' && planBase0 && planBase0 !== PLAN_ILLIMITE ? await lireEssaiDessus(owner).catch(() => undefined) : null;
+  const planBase = planAvecEssaiDessus(planBase0, statut, essaiDessus, maintenant);
   // (23 déc., Julien : « c'est 24 € ») L'offre complète (24,99 €, PLAN_ILLIMITE) dès qu'elle est ouverte aux clients ;
   // d'ici là, tout ce qui est ouvert (19,99 €, PLAN_PRO). Le passage se fait seul, le jour où elle s'ouvre.
   const plan = createur === true ? (illimiteOuvertAuxClients() ? PLAN_ILLIMITE : PLAN_PRO) : planBase;
   // (21 déc.) « Une porte qu'on ne sait pas lire n'ouvre jamais » : abonnement obligatoire et SA ligne pas lue ⇒ `pasSu`
   // (la route `permis` refuse, 503) — jamais « libre » sur un hoquet de la base.
   const pasSu = obligatoire === true && statut === undefined;
-  const pfEssai = essai && essaiEnCours(essai, maintenant) && plateformeValide(essai.plateforme) ? essai.plateforme : null;
+  const pfEssai = essaiEff && essaiEnCours(essaiEff, maintenant) && plateformeValide(essai.plateforme) ? essai.plateforme : null;
   const cv = ligne && ligne.comptes_vendeurs && typeof ligne.comptes_vendeurs === 'object' ? ligne.comptes_vendeurs : null;
   // (22 déc., grille) 10 € et 20 € portent aussi SA plateforme choisie (Vinted ou eBay), rangée par le webhook dans la
   // ligne (abonnement) ou dans l'essai sans carte (22 déc., 17 h 53 : l'essai à 10 € aussi).
   const vivant = statut && ['active', 'trialing', 'past_due'].includes(statut);
   const regle = regleVentes({ plan, plateformeSolo: (plan === PLAN_SOLO || plan === PLAN_PRO || plan === PLAN_EXTENSION) ? (vivant ? (cv && cv.plateforme) : pfEssai) : null });
-  return { plan, regle, essai, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essai, maintenant) : null, ligne, pasSu };
+  return { plan, regle, essai: essaiEff, essaiDessus: essaiDessus || null, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essaiEff, maintenant) : null, ligne, pasSu };
 }
 
 // LA COUPURE D'UN ANCIEN ABONNÉ : la fin de sa dernière période payée (ligne `abonnements` qui n'est plus vivante)

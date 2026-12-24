@@ -394,7 +394,7 @@ export async function calculerPilotage({ proprio, env = process.env, fetcher = f
     lireTout(env, fetcher, `app_data?id=like.ext_appareil_*&${pasMoi}&select=owner,at:meta->>at`),
     // Toutes les lignes : celles du propriétaire servent à écarter SES abonnements Stripe.
     lireTout(env, fetcher, `abonnements?select=owner,statut,annule_fin_periode,client_stripe,maj`),
-    lireTout(env, fetcher, `essais_gratuits?select=owner,cree`),
+    lireTout(env, fetcher, `essais_gratuits?select=owner,cree&cle=not.like.dessus:*`),   // (24 déc.) l’essai de l’offre du dessus d’un abonné n’est pas un essai
     lireTout(env, fetcher, `app_data?id=eq.${ID_SATISFACTION}&${pasMoi}&select=note:data->reponse->>note,mot:data->reponse->>mot,at:data->reponse->>at`),
     lireTout(env, fetcher, `app_data?owner=eq.${NEUTRE}&id=eq.${ID_STATUT}&select=data&limit=1`),
     listerPlantagesTerrain({ proprio, env, fetcher }),
