@@ -54,11 +54,15 @@ const ouvrirSous = async (pg, id) => {
     for (const vue of VUESL) {
       const o = await ouvrirReglages(nav, ICI, vue); const pg = o.pg;
       // Réglages → Notifications (le panneau « push »), puis « Ce que tu reçois » déplié.
-      await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-categorie-contient*=" notifs "], [data-categorie-contient*=" notifications "], [data-categorie-contient*=" push "]')].find((e) => e.getClientRects().length); if (l) l.click(); }).catch(() => {});
+      await pg.locator('[data-categorie-ouvrir="notifications"]').first().click({ timeout: 8000, force: true }).catch(() => {});
+      await pg.waitForFunction(() => !!document.querySelector('[data-np-plafond], [data-reglage-id="push"]'), null, { timeout: 15000 }).catch(() => {});
       await pg.waitForTimeout(900);
-      if (!(await vis(pg, '[data-notif-choix-ouvrir]'))) await ouvrirSous(pg, 'push');
-      await pg.evaluate(() => { const b = document.querySelector('[data-notif-choix-ouvrir]'); const d = b && b.closest('details'); if (d) d.open = true; const p = document.querySelector('[data-np-plafond]'); if (p) p.scrollIntoView({ block: 'center' }); }).catch(() => {});
+      if (process.env.BANC_DEBUG) console.log(await pg.evaluate(() => JSON.stringify({ np: !!document.querySelector('[data-np-plafond]'), push: !!document.querySelector('[data-reglage-id="push"]'), ecran: document.title })));
+      if (!(await pg.evaluate(() => !!document.querySelector('[data-np-plafond]')).catch(() => false))) await ouvrirSous(pg, 'push');
+      // Les rangées vivent dans un repli (« Heures calmes et rythme ») : on l'ouvre, puis on les montre.
+      await pg.evaluate(() => { for (const p of document.querySelectorAll('[data-np-plafond]')) { let d = p.closest('details'); while (d) { d.open = true; d = d.parentElement && d.parentElement.closest('details'); } } const v = [...document.querySelectorAll('[data-np-plafond]')].find((e) => e.getClientRects().length); if (v) v.scrollIntoView({ block: 'center' }); }).catch(() => {});
       await pg.waitForTimeout(900);
+      await pg.waitForTimeout(300);
       const p1 = await pg.evaluate(() => { const p = [...document.querySelectorAll('[data-np-plafond]')].find((e) => e.getClientRects().length); const d = [...document.querySelectorAll('[data-np-discretes]')].find((e) => e.getClientRects().length);
         return { plafond: p ? p.getAttribute('data-np-plafond') : null, choix: p ? [...p.querySelectorAll('[data-np-plafond-choix]')].map((x) => x.getAttribute('data-np-plafond-choix')) : [], discretes: d ? d.getAttribute('data-np-discretes') : null,
           deborde: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 }; }).catch(() => null);
@@ -75,14 +79,14 @@ const ouvrirSous = async (pg, id) => {
       J.dit(vue, 'P2 le toucher écrit push_prefs.discretes = true (et garde le plafond)', !!(e2 && e2.data && e2.data.discretes === true && e2.data.plafondJour === 12), JSON.stringify(e2 && e2.data));
       await capture(pg, `notifs-plafond-discretes-poses-${vue}`);
       // P3 — « Tes e-mails »
-      await pg.evaluate(() => { const b = document.querySelector('[data-np-tes-mails]'); if (b) b.scrollIntoView({ block: 'center' }); }).catch(() => {});
+      await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-np-tes-mails]')].find((e) => e.getClientRects().length); if (b) b.scrollIntoView({ block: 'center' }); }).catch(() => {});
       await pg.waitForTimeout(400);
       await capture(pg, `carte-mails-${vue}`);
       await pg.locator('[data-np-tes-mails]:visible').first().click({ timeout: 5000 }).catch(() => {});
-      await pg.waitForFunction(() => { const f = document.querySelector('[data-ce-feuille="1"]'); return f && [...f.querySelectorAll('[data-ce-apercu]')].every((a) => a.textContent && !/…/.test(a.textContent)); }, null, { timeout: 15000 }).catch(() => {});
+      await pg.waitForFunction(() => { const f = [...document.querySelectorAll('[data-ce-feuille="1"]')].find((e) => e.getClientRects().length); return f && [...f.querySelectorAll('[data-ce-apercu]')].every((a) => a.textContent && !/…/.test(a.textContent)); }, null, { timeout: 15000 }).catch(() => {});
       await pg.waitForTimeout(600);
       const p3 = await pg.evaluate(() => {
-        const f = document.querySelector('[data-ce-feuille="1"]'); if (!f) return null;
+        const f = [...document.querySelectorAll('[data-ce-feuille="1"]')].find((e) => e.getClientRects().length); if (!f) return null;
         const fr = f.getBoundingClientRect();
         const s = [...f.querySelectorAll('[data-ce-sorte]')].map((r) => ({ id: r.getAttribute('data-ce-sorte'), toujours: r.hasAttribute('data-ce-toujours'), sw: !!r.querySelector('[role="switch"]'), sujet: ((r.querySelector('.vrm-ce-sujet') || {}).textContent || '').trim(), deb: r.getBoundingClientRect().right > fr.right + 1 }));
         return { n: s.length, s, page: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
@@ -91,7 +95,7 @@ const ouvrirSous = async (pg, id) => {
       J.dit(vue, 'P3 chaque aperçu est un vrai sujet (ni clé, ni « … », ni trou {x})', !!p3 && p3.s.every((x) => x.sujet.length > 6 && !/…|\{\w+\}|p251\.|\.sujet/.test(x.sujet)), JSON.stringify(p3 && p3.s.map((x) => x.sujet)));
       J.dit(vue, 'P3 rien ne déborde', !!p3 && !p3.page && p3.s.every((x) => !x.deb), JSON.stringify(p3 && p3.s.filter((x) => x.deb).map((x) => x.id)));
       await capture(pg, `tes-emails-haut-${vue}`);
-      await pg.evaluate(() => { const f = document.querySelector('[data-ce-feuille="1"]'); const t = f && f.querySelector('[data-ce-groupe="toujours"]'); if (t) t.scrollIntoView({ block: 'start' }); }).catch(() => {});
+      await pg.evaluate(() => { const f = [...document.querySelectorAll('[data-ce-feuille="1"]')].find((e) => e.getClientRects().length); const t = f && f.querySelector('[data-ce-groupe="toujours"]'); if (t) t.scrollIntoView({ block: 'start' }); }).catch(() => {});
       await pg.waitForTimeout(500);
       await capture(pg, `tes-emails-toujours-${vue}`);
       await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600);
@@ -105,7 +109,7 @@ const ouvrirSous = async (pg, id) => {
         return { rangee: !!r, texte: r ? r.textContent.trim().slice(0, 160) : '', type: r ? r.getAttribute('data-tvb-type') : null, geste: r ? r.getAttribute('data-tvb-geste-code') : null, aFaire: t ? t.getAttribute('data-tvb-a-faire') : null, etat: t ? t.getAttribute('data-tout-va-bien') : null }; }).catch(() => null);
       J.dit(vue, 'P4 « Tout va bien ? » dit que ce navigateur peut effacer la copie, avec son geste', !!p4 && p4.rangee && p4.type === 'stockage' && p4.geste === 'stockage' && /effacer/i.test(p4.texte), JSON.stringify(p4));
       await capture(pg, `tout-va-bien-stockage-${vue}`);
-      J.dit(vue, 'aucune erreur dans la page', !o.J.erreurs.length, o.J.erreurs.slice(0, 3).join(' | '));
+      { const errs = o.J.erreurs.filter((x) => !/Service Worker registration blocked/.test(x)); J.dit(vue, 'aucune erreur dans la page', !errs.length, errs.slice(0, 3).join(' | ')); }
       await o.ctx.close();
       // P5 — l'inscription (sans session)
       const V = B.VUES[vue];

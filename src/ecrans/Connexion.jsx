@@ -934,10 +934,12 @@ function AuthScreen() {
             const sug = suggestionEmail(email);
             if (!sug || sug === suggestionRefusee) return null;
             return (
-              <div className="vrm-cx-suggestion" role="status" aria-live="polite" data-cx-suggestion-email={sug} style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'4px 10px',margin:'-4px 0 10px',fontSize:13,color:C.text,lineHeight:1.4}}>
+              <div className="vrm-cx-suggestion" role="status" aria-live="polite" data-cx-suggestion-email={sug} style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'4px 10px',margin:'-6px 0 6px',fontSize:13,color:C.text,lineHeight:1.4}}>
                 <span style={{overflowWrap:'anywhere'}}>{tr('p251.email.tuVoulais')} <b>{sug}</b>{tr('p251.email.fin')}</span>
-                <button type="button" data-cx-suggestion-oui="" disabled={busy} onClick={()=>{setEmail(sug);setSuggestionRefusee('');setErr('');}} style={{minHeight:44,padding:'0 4px',border:0,background:'transparent',color:C.accentTexte,font:'inherit',fontWeight:600,cursor:'pointer'}}>{tr('p251.email.corriger')}</button>
-                <button type="button" data-cx-suggestion-non="" disabled={busy} onClick={()=>setSuggestionRefusee(sug)} style={{minHeight:44,padding:'0 4px',border:0,background:'transparent',color:C.muted,font:'inherit',cursor:'pointer'}}>{tr('p251.email.non')}</button>
+                <span style={{display:'inline-flex',gap:12,whiteSpace:'nowrap'}}>
+                  <button type="button" data-cx-suggestion-oui="" disabled={busy} onClick={()=>{setEmail(sug);setSuggestionRefusee('');setErr('');}} style={{minHeight:44,padding:'0 4px',border:0,background:'transparent',color:C.accentTexte,font:'inherit',fontWeight:600,cursor:'pointer'}}>{tr('p251.email.corriger')}</button>
+                  <button type="button" data-cx-suggestion-non="" disabled={busy} onClick={()=>setSuggestionRefusee(sug)} style={{minHeight:44,padding:'0 4px',border:0,background:'transparent',color:C.muted,font:'inherit',cursor:'pointer'}}>{tr('p251.email.non')}</button>
+                </span>
               </div>
             );
           })()}

@@ -31,7 +31,7 @@ export function varsExemple(langue = 'fr', maintenant = Date.now()) {
   const d = new Date(maintenant);
   const moisDernier = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 15));
   let mois = '';
-  try { mois = new Intl.DateTimeFormat(loc, { month: 'long', timeZone: 'Europe/Paris' }).format(moisDernier); } catch (_) { mois = ''; }
+  try { mois = new Intl.DateTimeFormat(loc, { month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }).format(moisDernier); } catch (_) { mois = ''; }
   const deMois = langue === 'fr' ? ((/^[aeiouyàâéèêîôû]/i.test(mois) ? 'd’' : 'de ') + mois) : mois;
   const jour = (j) => { try { return new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).format(new Date(maintenant + j * 864e5)); } catch (_) { return ''; } };
   return { deMois, date: jour(3), quand: jour(30) };
