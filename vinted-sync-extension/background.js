@@ -63586,13 +63586,17 @@ let _versionsMemo = null;   // { at, p } — seulement pour les tâches d'UN ré
 //     ratée n'écrit RIEN et ne vaut jamais « rien n'a changé » ; stockage illisible ⇒ le rythme d'avant ;
 //   · aucun geste AUTOMATIQUE ne part sur des réglages relus il y a plus de 35 s (`porteFraicheur`, dans `porteDiscretion`) :
 //     les versions sont relues juste avant ; elles ont bougé ⇒ rien ne part, le moteur relit au passage suivant ; pas lues ⇒
-//     rien ne part. Ses clics (`manuel`) et les passages qui regardent seulement (`sansPrendre`) n'y passent pas ;
+//     rien ne part ; et une minute d'attente quand un changement est vu alors que le recul avait SERVI les versions d'avant
+//     (un moteur a pu lire l'ancien réglage avant qu'un autre ne relise). Ses clics (`manuel`) et les passages qui regardent
+//     seulement (`sansPrendre`) n'y passent pas ;
 //   · ni les plafonds, ni la cadence, ni les délais aléatoires ne changent : seules les relectures de la BASE s'espacent.
 // </recul-relecture-regle>
 const RECUL_RELECTURE = 'vrmReculRelecture';   // { evt }
 const VERSIONS_LUES = 'vrmVersionsLues';       // { owner, at, v } — la dernière lecture RÉUSSIE des versions
 const VERSIONS_BASE_MS = 30000;                // le tic d'avant (`vrm-relais`)
 const FRAICHEUR_GESTE_MS = 35000;              // un geste automatique : des versions relues il y a moins de 35 s
+const RECUL_CHANGE = 'vrmReculChange';         // { at } — un changement vu APRÈS que le recul a servi d'anciennes versions
+const FRAICHEUR_CHANGE_MS = 60000;             // … les gestes automatiques attendent alors une minute (le moteur relit)
 const RECUL_PALIERS = Object.freeze([[2 * 60000, 0], [10 * 60000, 60000], [30 * 60000, 120000], [Infinity, 240000]]);
 const RECUL_LIGNES = Object.freeze(['main', 'vrm_repub_programme', 'vrm_reglages_auto', 'vrm_vacances_vrm', 'vrm_prix_ref', 'vrm_reglages_ext']);
 function reculPalier(calmeMs) {
@@ -63633,7 +63637,12 @@ async function versionsLignesTravail(opts = {}) {
     // Le recul : rien n'a bougé depuis un moment ⇒ la dernière lecture RÉUSSIE, tant qu'elle a moins que le délai permis.
     if (!opts.frais && rangees) {
       const d = await delaiRelecture(VERSIONS_BASE_MS), age = t - Number(rangees.at);
-      if (d > VERSIONS_BASE_MS && age >= 0 && age < d) { noterDiag('versions_recul'); return rangees.v; }
+      if (d > VERSIONS_BASE_MS && age >= 0 && age < d) {
+        noterDiag('versions_recul');
+        // Noté : une lecture a été SERVIE par le recul (un moteur a pu prendre ses réglages sur ces versions).
+        if (!rangees.servi) { try { await chrome.storage.local.set({ [VERSIONS_LUES]: Object.assign({}, rangees, { servi: true }) }); } catch (_) {} }
+        return rangees.v;
+      }
     }
     const rows = await sbGet(`app_data?id=in.(${LIGNES_TRAVAIL.join(',')})&select=id,r:data->>rev,u:updated_at,a:data->>at`);
     if (!Array.isArray(rows)) return null;   // pas lue : rien n'est rangé, rien n'est réveillé
@@ -63645,7 +63654,11 @@ async function versionsLignesTravail(opts = {}) {
       out[id] = !x ? 'absente' : (x.r == null || x.r === '' ? null : JSON.stringify([String(x.r), x.u == null ? null : String(x.u), x.a == null ? null : String(x.a)]));
     }
     if (moi) {
-      if (rangees && JSON.stringify(rangees.v) !== JSON.stringify(out)) await reveilRelecture('change', true);
+      if (rangees && JSON.stringify(rangees.v) !== JSON.stringify(out)) {
+        // Le recul avait servi les versions d'avant : un moteur peut tenir un réglage périmé ⇒ ses gestes attendent (porteFraicheur).
+        if (rangees.servi) { try { await chrome.storage.local.set({ [RECUL_CHANGE]: { at: Date.now() } }); } catch (_) {} }
+        await reveilRelecture('change', true);
+      }
       try { await chrome.storage.local.set({ [VERSIONS_LUES]: { owner: moi, at: Date.now(), v: out } }); } catch (_) {}
     }
     return out;
@@ -63655,14 +63668,20 @@ async function versionsLignesTravail(opts = {}) {
 }
 // LA PORTE DE FRAÎCHEUR d'un geste automatique (voir <recul-relecture-regle>) : null (passe) ou un refus « attends ».
 async function porteFraicheur() {
+  const refus = (quoi, ms, error) => ({ ok: false, code: 'discretion', quoi, rienParti: true, attendreMs: ms, jusqua: Date.now() + ms, error });
+  const PHRASE_CHANGE = 'Un réglage a changé dans VRM : je le relis avant d’agir, rien n’est parti.';
+  // Un changement vu il y a moins d'une minute, alors que le recul avait servi les versions d'avant : le moteur a pu décider
+  // sur l'ancien réglage (lu avant que quelqu'un d'autre ne relise) ⇒ il attend, et relit au passage suivant.
+  let ch = null; try { ch = (await chrome.storage.local.get(RECUL_CHANGE))[RECUL_CHANGE] || null; } catch (_) { ch = null; }
+  const t0 = Date.now(), dc = ch && Number.isFinite(Number(ch.at)) ? t0 - Number(ch.at) : -1;
+  if (dc >= 0 && dc < FRAICHEUR_CHANGE_MS) { noterDiag('fraicheur_change_recent'); return refus('relire', Math.max(1000, FRAICHEUR_CHANGE_MS - dc), PHRASE_CHANGE); }
   const { v: rangees } = await versionsLuesRangees();
   if (!rangees) return null;   // rien de servi par le recul : les lectures ont été faites en direct, comme avant
   const t = Date.now(), age = t - Number(rangees.at);
   if (age >= 0 && age < FRAICHEUR_GESTE_MS) return null;
   const v = await versionsLignesTravail({ frais: true });
-  const refus = (quoi, ms, error) => ({ ok: false, code: 'discretion', quoi, rienParti: true, attendreMs: ms, jusqua: Date.now() + ms, error });
   if (v === null) { noterDiag('fraicheur_pas_lue'); return refus('relire', 60000, 'VRM n’a pas pu relire tes réglages : rien n’est parti. Je réessaie dans une minute.'); }
-  if (JSON.stringify(v) !== JSON.stringify(rangees.v)) { noterDiag('fraicheur_change'); return refus('relire', 30000, 'Un réglage a changé dans VRM : je le relis avant d’agir, rien n’est parti.'); }
+  if (JSON.stringify(v) !== JSON.stringify(rangees.v)) { noterDiag('fraicheur_change'); return refus('relire', 30000, PHRASE_CHANGE); }
   return null;
 }
 // `lire()` rend la projection (tableau de lignes) ou null (« pas su ») ; rendue telle quelle, ou rangée si la version le permet.
