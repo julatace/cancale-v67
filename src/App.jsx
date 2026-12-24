@@ -2134,6 +2134,8 @@ import { clePhotoEmpreinte, SEUIL_PHOTO } from "./photoEmpreinte.js";
 import './en-ligne-deux-fois.css'; // (8 nov.) style de ./EnLigneDeuxFois.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-deux-comptes.css'; // (8 nov.) style de ./DeuxComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import { CLE_JOURNAL_NUMEROS, evenementsNumeroFiches, ajouterAuJournal, historiqueNumero } from "./historiqueNumero.js";
+import { CLE_JOURNAL_PRIX, CLES_PRIX_JOURNAL, evenementsPrixAchat, ajouterAuJournalPrix, appareilDe } from "./journalPrixAchat.js";   // (24 déc., compta-juste-2, 160)
+import { chargeDesEcheances } from "./tarifsAbonnements.js";   // (24 déc., compta-juste-2, 154) tarifs datés
 // ⟦→ ecrans/Comptabilite.jsx #97⟧
 import { CLE_MODELES, lireModeles } from "./modelesDescription.js";
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : { MesModeles, InsererModele } (était importé en statique)
@@ -5146,6 +5148,9 @@ const SYNC_KEYS = [
   // changement de N° d'une fiche, écrite au moment du changement (`noterJournalNumeros`) ;
   // lu par la fiche d'une paire (« L'histoire du N° »). Ne change jamais un N°.
   'vrm_numeros_journal',
+  // (24 déc., compta-juste-2) Le journal du prix d'achat (160, append-only, src/journalPrixAchat.js), les sorties de stock sans
+  // vente (151, src/sortieSansVente.js), les ventes « affaire personnelle » (165, src/ventePersonnelle.js) : posés sur SON toucher.
+  'vrm_prix_achat_journal', 'vrm_sorties_sans_vente', 'vrm_ventes_perso',
   // (11 nov.) Paramètres → Importer (src/importStock.js) : le stock et les ventes passées
   // importés d'un autre outil, et le journal des imports (« Annuler » retire ce qu'un import a créé).
   'vrm_stock_importe','vrm_ventes_importees','vrm_imports',
@@ -6938,6 +6943,19 @@ const _rendreQuand = (k, ok, raison) => { const l = _saveQuand[k]; delete _saveQ
 // Append-only : rien n'y est jamais retiré, aucun N° n'y est changé. Une sauvegarde du journal
 // déjà en attente est prolongée (sinon sa ligne se perdrait sous la suivante).
 let _journalNumAttente = null;
+// (24 déc., compta-juste-2, proposition 160) LE JOURNAL DU PRIX D'ACHAT (src/journalPrixAchat.js) : APPEND-ONLY, une ligne par
+// prix d'achat qui change dans une écriture des fiches, des ventes ou de la table par N° — notée au moment de l'écriture, comme
+// le journal des N°. Rien n'est jamais écrasé sans trace ; « Revenir à l'ancien » est SON toucher (la fiche de l'article).
+let _journalPrixAttente = null;
+function noterJournalPrixAchat(k, avant, apres) {
+  try {
+    const lignes = evenementsPrixAchat(k, avant, apres, { appareil: typeof navigator !== 'undefined' ? appareilDe(navigator.userAgent) : '' });
+    if (!lignes.length) return;
+    const base = (_saveTimers[CLE_JOURNAL_PRIX] && Array.isArray(_journalPrixAttente)) ? _journalPrixAttente : (load(CLE_JOURNAL_PRIX, []) || []);
+    _journalPrixAttente = ajouterAuJournalPrix(base, lignes);
+    save(CLE_JOURNAL_PRIX, _journalPrixAttente);
+  } catch (_) {}
+}
 function noterJournalNumeros(avant, apres) {
   try {
     const lignes = evenementsNumeroFiches(avant, apres, { cle: cleNum });
@@ -7013,6 +7031,7 @@ const save = (k,v,quand) => {
     delete _saveTimers[k];
     _rendreQuand(k, true);
     if (k === 'vinted_annonce_numeros' && !r.conflit) noterJournalNumeros(_lireJson(avantTxt), r.v);
+    if (CLES_PRIX_JOURNAL.includes(k) && !r.conflit) noterJournalPrixAchat(k, _lireJson(avantTxt), r.v);
     // (20 nov., 5.410) Un réglage d'automatisation rangé par l'app est recopié dans SA ligne dédiée (la source lue par l'extension).
     if (owner && REGLAGES_AUTO_CLES.includes(k) && !r.conflit) pousserReglageAuto(owner, k, r.v);
     // (21 déc.) Gratuit et Extension : un réglage d'automatisme part AUSSI par le serveur (la base n'écrit rien pour eux).
@@ -11543,7 +11562,7 @@ const ventesAuVersement = (ventes, versements) => {
   return change ? out : ventes;
 };
 // </finalisee-versement-regle>
-const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main } = {}) => {
+const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main, perso } = {}) => {
   // (11 déc.) Une vente dont l'argent est VERSÉ est finalisée, quoi que dise une liste plus ancienne (`ventesAuVersement`).
   const vinted = ventesAuVersement(vintedListe, versements);
   const lignes = [], aDater = [], ecartees = [], vus = new Set();
@@ -11726,7 +11745,15 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     const l = { id, plateforme: 'Ailleurs', ts: t, ym: ymDeTs(t), eur, titre: m.titre || '', masquee: false };
     if (garde(l)) lignes.push(place(l));
   }
-  return { lignes, aDater, ecartees, exclues, declare: idx ? 'lu' : 'pasSu' };
+  // (24 déc., compta-juste-2, proposition 165) Une vente « affaire personnelle », sur SON choix (`perso(id)`, src/ventePersonnelle.js,
+  // par SON identité) : hors du CA déclaré, des registres et des exports — rendue à part (`personnelles`) pour être DITE.
+  const personnelles = [];
+  if (typeof perso === 'function') {
+    const horsPerso = (l) => { if (l && perso(l.id)) { personnelles.push(l); return false; } return true; };
+    const gardees = lignes.filter(horsPerso), aDaterGardees = aDater.filter(horsPerso);
+    lignes.length = 0; lignes.push(...gardees); aDater.length = 0; aDater.push(...aDaterGardees);
+  }
+  return { lignes, aDater, ecartees, exclues, declare: idx ? 'lu' : 'pasSu', personnelles };
 };
 // ⟦→ ecrans/Comptabilite.jsx #160⟧
 // ══════════════════════════════════════════════════════════════════════════════
@@ -29322,7 +29349,9 @@ const echeancesAbonnement = (a, jusqua) => {
   return out;
 };
 // Charge d'un abonnement sur les mois retenus par `filtre` : montant × échéances.
-const chargeAbonnement = (a, filtre, jusqua) => echeancesAbonnement(a, jusqua).filter(filtre).length * (Number(a && a.montant) || 0);
+// (24 déc., compta-juste-2, proposition 154) Chaque échéance à SON tarif (`tarifs` datés, src/tarifsAbonnements.js) ; sans tarifs
+// posés, le tarif actuel (l'historique n'est pas connu, c'est dit).
+const chargeAbonnement = (a, filtre, jusqua) => chargeDesEcheances(a, echeancesAbonnement(a, jusqua).filter(filtre));
 // Charges d'entreprise d'une ANNÉE, UNE seule règle (§11) : l'onglet Comptabilité
 // ET le rapport annuel la consomment. `data` = ligne `vrm_compta`. Les coûts
 // fixes (l'ancienne forme, sans date de début) sont au tarif ACTUEL × nombre de
@@ -29341,8 +29370,8 @@ const comptaChargesAnnee = (data, annee, maintenant = Date.now()) => {
   const depTotal = sum(depenses.filter(x => estAnnee(x.date)), x => x.montant);
   const packTotal = sum(packs.filter(x => estAnnee(x.date)), x => x.montant);
   const fixesTotal = fixesParMois * mois;
-  const aboLignes = abonnements.map(a => ({ a, n: echeancesAbonnement(a, jusqua).filter(estAnnee).length }))
-    .map(x => ({ ...x, total: x.n * (Number(x.a.montant) || 0) })).filter(x => x.n > 0);
+  const aboLignes = abonnements.map(a => { const ech = echeancesAbonnement(a, jusqua).filter(estAnnee); return { a, n: ech.length, total: chargeDesEcheances(a, ech) }; })
+    .filter(x => x.n > 0);
   const aboTotal = sum(aboLignes, x => x.total);
   return {
     fixesParMois, moisComptes: mois, fixesTotal, depTotal, packTotal, aboTotal,

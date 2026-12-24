@@ -1,5 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { CLE_VENTES_PERSO, estPersoDe } from '../ventePersonnelle.js';   // (24 déc., compta-juste-2, 165) les ventes « affaire personnelle », hors CA
+const ventesPersoLues = () => { try { return estPersoDe(load(CLE_VENTES_PERSO, null)); } catch (_) { return null; } };
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (23 déc., créer-une-annonce)
 import { LigneEnvoiEbay } from '../ebay/EnvoiHorsUE.jsx';   // (23 déc., ebay-innov) l'envoi à l'étranger expliqué
 import { filigraneIci } from '../abonnement/filigraneOffre.js';   // (21 déc.) le filigrane de VRM : Tout VRM seul
@@ -12060,7 +12062,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (lbcLu === undefined || ebayCmd === undefined || versements === undefined || ventesVc === undefined) return undefined;
     if (versements === null) return null;
     try {
-      return ventesDeclarables({ vinted: ventesComptees, lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], masquee: (o) => hiddenSales.has(String(o.transaction_id)), exclu: venteOffDeclareOf, excluAutre, versements, declare: declUrssaf, importees: ventesImp, main: ventesAilleursDe(ventesComptees, { lbc: lbcLu ? lbcVentes.ventes : [], ebay: ebayCmd, vestiaire: ventesVc }) });
+      return ventesDeclarables({ vinted: ventesComptees, lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], masquee: (o) => hiddenSales.has(String(o.transaction_id)), exclu: venteOffDeclareOf, excluAutre, versements, declare: declUrssaf, importees: ventesImp, main: ventesAilleursDe(ventesComptees, { lbc: lbcLu ? lbcVentes.ventes : [], ebay: ebayCmd, vestiaire: ventesVc }), perso: ventesPersoLues() });
     } catch (_) { return null; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ventesComptees, hiddenSales, hiddenAccts, panelAcctOff, lbcLu, lbcVentes, ebayCmd, versements, datesLbc, ventesVc, excluAutre, ventesImp, declUrssaf, decAilleurs, txnVer, comptesPersoS]);
@@ -12083,7 +12085,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (declarables) return { lignes: declarables.lignes, aDater: declarables.aDater, vinted: 'lu' };
     if (lbcLu === undefined || ebayCmd === undefined) return { lignes: [], aDater: [], vinted: 'encours' };
     try {
-      const r = ventesDeclarables({ lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], excluAutre, declare: declUrssaf, importees: ventesImp, main: ventesAilleursDe(null, { lbc: lbcLu ? lbcVentes.ventes : [], ebay: ebayCmd, vestiaire: ventesVc }) });
+      const r = ventesDeclarables({ lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], excluAutre, declare: declUrssaf, importees: ventesImp, main: ventesAilleursDe(null, { lbc: lbcLu ? lbcVentes.ventes : [], ebay: ebayCmd, vestiaire: ventesVc }), perso: ventesPersoLues() });
       return { lignes: r.lignes, aDater: r.aDater, vinted: 'passu' };
     } catch (_) { return { lignes: [], aDater: [], vinted: 'passu' }; }
   }, [declarables, lbcLu, lbcVentes, ebayCmd, datesLbc, declUrssaf, ventesVc, excluAutre, ventesImp, decAilleurs, txnVer]);
@@ -21028,7 +21030,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // ⚠️ Dates de versement ILLISIBLES : ses ventes Vinted ne sont pas « sans
     //    date » (on n'a pas pu les lire) — seules Leboncoin et eBay comptent ici.
     const tousADater = versements === null ? (declRapport.aDater || [])
-      : ventesDeclarables({ vinted: ventesComptees || [], lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], exclu: venteOffDeclareOf, excluAutre, versements: versements || {}, declare: declUrssaf, importees: ventesImp, main: ventesAilleursDe(ventesComptees, { lbc: lbcLu ? lbcVentes.ventes : [], ebay: ebayCmd, vestiaire: ventesVc }) }).aDater;
+      : ventesDeclarables({ vinted: ventesComptees || [], lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], exclu: venteOffDeclareOf, excluAutre, versements: versements || {}, declare: declUrssaf, importees: ventesImp, main: ventesAilleursDe(ventesComptees, { lbc: lbcLu ? lbcVentes.ventes : [], ebay: ebayCmd, vestiaire: ventesVc }), perso: ventesPersoLues() }).aDater;
     const aDater = { n: tousADater.length, ca: tousADater.reduce((t, l) => t + caLigne(l), 0) };
     // Les comptes dont les ventes n'ont pas pu être lues — sauf ceux qu'il a
     // EXCLUS (leurs ventes ne comptent jamais : leur absence ne manque à rien).

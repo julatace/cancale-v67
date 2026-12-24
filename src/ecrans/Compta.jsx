@@ -1,5 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { CLE_VENTES_PERSO, estPersoDe } from '../ventePersonnelle.js';   // (24 déc., compta-juste-2, 165) les ventes « affaire personnelle », hors CA
+const ventesPersoLues = () => { try { return estPersoDe(load(CLE_VENTES_PERSO, null)); } catch (_) { return null; } };
 import { achatsRetenus, txDesVentes } from '../achatsRetenus.js';
 import { ventilationImport } from '../importAchatsCsv.js';   // (12 déc., lot chiffres-alignes) les achats qui comptent
 import { PlaceRetenue } from '../PlaceRetenue.jsx';
@@ -1719,7 +1721,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
     const vf = ventesFaites({ vinted: ventesVendu || ventes, lbc, ebay, vestiaire, cachee: (o) => hTx.has(String(o && o.transaction_id)) || ecarte(uidDe(o)), excluAutre, importees: importeesVendu(ventesEmailSitesCa), main: ventesAilleursDe(ventesVendu || ventes, { lbc, ebay, vestiaire }), versements: versements || undefined });
     // (11 déc., lot coherence-donnees) Le VENDU du mois qu'Argent affiche, déposé pour la garde : il doit être celui de Ma journée.
     try { deposerTotal('argent', { lignes: vf.lignes, complet: lbcCoqueLu === true && Array.isArray(ebayCommandes) && Array.isArray(ventesVc) && !(ko || []).filter((uid) => !ecarte(uid)).length }); } catch (_) {}
-    const decl = ventesDeclarables({ vinted: ventes, lbc, ebay, vestiaire, masquee: (o) => hTx.has(String(o && o.transaction_id)), exclu: (o) => ecarte(uidDe(o)), excluAutre, versements: versements || {}, importees: lireVentesImportees(), main: ventesAilleursDe(ventes, { lbc, ebay, vestiaire }) });
+    const decl = ventesDeclarables({ vinted: ventes, lbc, ebay, vestiaire, masquee: (o) => hTx.has(String(o && o.transaction_id)), exclu: (o) => ecarte(uidDe(o)), excluAutre, versements: versements || {}, importees: lireVentesImportees(), main: ventesAilleursDe(ventes, { lbc, ebay, vestiaire }), perso: ventesPersoLues() });
     let finSansDate = 0;
     const finalise = [];
     for (const l of [...decl.lignes, ...decl.aDater]) {
@@ -1992,7 +1994,7 @@ const libelleYm = (ym) => { const [a, m] = String(ym).split('-'); return `${MOIS
 const declarablesCompta = ({ ventes, ko, lbc = [], ebay = [], vestiaire = [], rates = [], versements, hTx, hAcc, panelOff, excluAutre, loginDe = (u) => String(u), importees = [], main = [], declare = undefined }) => {
   const ecarte = (uid) => compteEcarte(uid, hAcc, panelOff || {});
   const uidDe = (o) => o && o._acc && o._acc.vinted_user_id;
-  const decl = ventesDeclarables({ vinted: versements ? ventes : [], lbc, ebay, vestiaire, masquee: (o) => hTx.has(String(o && o.transaction_id)), exclu: (o) => ecarte(uidDe(o)), excluAutre, versements: versements || {}, importees, main, declare });
+  const decl = ventesDeclarables({ vinted: versements ? ventes : [], lbc, ebay, vestiaire, masquee: (o) => hTx.has(String(o && o.transaction_id)), exclu: (o) => ecarte(uidDe(o)), excluAutre, versements: versements || {}, importees, main, declare, perso: ventesPersoLues() });
   // (1er nov., audits A2/A10) Vestiaire pas lu, et les ventes dont l'argent ne
   // se lit pas : NOMMÉES dans ce qui manque (jamais un total partiel complet).
   const ncER = phraseNonComptees((decl.ecartees || []).filter((x) => x && x.manque));
