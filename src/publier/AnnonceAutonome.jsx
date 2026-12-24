@@ -80,8 +80,12 @@ export function PrixPropose({ p, tape = false, onPrendre }) {
     </div>);
   // (22 déc. soir) Règle 2 (achat × SA marge) et règle 3 (estimation, « à vérifier » — le moteur jamais nommé).
   if (p.source === 'marge' || p.source === 'ia') return (
-    <div className="na-carte na-prop" data-na-prix-propose={String(p.prix)} data-na-prix-source={p.source} data-na-prix-verifier={p.aVerifier ? '1' : '0'}>
+    <div className="na-carte na-prop" data-na-prix-propose={String(p.prix)} data-na-prix-source={p.source} data-na-prix-verifier={p.aVerifier ? '1' : '0'} data-na-prix-confiance={p.confiance || ''}>
       <p className="na-prop-tete"><Glyphe nom={p.source === 'ia' ? 'info' : 'spark'} taille={14}/><span>{p.source === 'ia' ? tr('na.prix.estime', { prix: p.prix }) : tr('na.prix.marge', { prix: p.prix, x: String(p.marge).replace('.', ',') })}</span></p>
+      {/* (24 déc., ia-prix-propose) le prix choisi par l'IA : sa raison en une ligne, la fourchette, « Confiance faible » si rien ne l'étaye */}
+      {p.source === 'ia' && p.raison ? <p className="na-note" data-na-prix-raison="">{p.raison}</p> : null}
+      {p.source === 'ia' && p.max > p.min ? <p className="na-note" data-na-prix-fourchette={`${p.min}-${p.max}`}>{tr('na.cp.fourchette', { min: p.min, max: p.max })}</p> : null}
+      {p.source === 'ia' && p.confiance === 'faible' ? <p className="na-note" data-na-prix-faible="">{tr('na.cp.faible')}</p> : null}
       {!tape && onPrendre ? <Bouton variante="teinte" onClick={() => { onPrendre(p.prix); return ''; }} attrs={{ 'data-na-prix-prendre': String(p.prix) }}>{tr('na.prix.prendre', { prix: p.prix })}</Bouton> : null}
       <Pourquoi>{[p.source === 'ia' ? tr('na.prix.estimePq') : '', p.plancher ? tr('na.prix.plancherSeul', { prix: p.plancher }) : ''].filter(Boolean).join(' ')}</Pourquoi>
     </div>);

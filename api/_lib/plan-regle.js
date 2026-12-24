@@ -761,7 +761,7 @@ export const IA_SORTES = Object.freeze(['annonce', 'reponse']);
 // (22 déc., coût — Julien) annonce : UNE requête (tout en JSON), une 2e seulement si un champ obligatoire manque ET qu'il la demande.
 // La descente de catégorie (sorte « categorie », hors de l'annonce en une requête : la catégorie d'un AUTRE site, cran par cran)
 // garde son propre plafond par génération : 6 crans au plus (une descente Vinted a au plus 6 crans), comptée en annonce.
-export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, reponse: 4 });
+export const IA_DEMANDES_PAR_GENERATION = Object.freeze({ annonce: 2, categorie: 6, prix: 1, reponse: 4 });   // (24 déc.) prix : UNE demande par génération
 export const IA_DEMANDES_PAR_MINUTE = 20;
 // Le plafond GLOBAL de dépense du mois, pour TOUT VRM (Tout VRM + Illimité + tout le reste) : au-delà, plus aucun appel,
 // et l'Administration le dit. Proposé : 200 €, à confirmer par Julien.
@@ -775,6 +775,7 @@ export const IA_TARIF = Object.freeze({ entreeMicroParMillion: 300000, sortieMic
 export const IA_BORNES = Object.freeze({
   images: 6, octetsImage: 400 * 1024, caracteres: 24000, texte: 12000, contexte: 8000, memoire: 4000, schema: 12000,
   sortieAnnonce: 2048, sortieReponse: 400, delaiMs: 25000,
+  sortiePrix: 160, textePrix: 1600,   // (24 déc., lot ia-prix-propose) le prix : sortie de 160 jetons, demande de 1 600 caractères au plus
   jetonsParImage: 1290,   // borne haute (une image de 1024×1024 ; VRM envoie 768 px au plus)
 });
 

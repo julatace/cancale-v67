@@ -96,6 +96,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Creator: un codice per video', 'Nella tua pagina partner, clic e iscritti di ogni codice.'],
     de: ['Creator: ein Code pro Video', 'Auf deiner Partnerseite Klicks und Anmeldungen je Code.'],
   },
+  'ia-prix-propose': {
+    en: ['The price chosen for you, confirmed', 'Right before publishing: Publish or Change the price.'],
+    es: ['El precio elegido para ti, confirmado', 'Justo antes de publicar: Publicar o Cambiar el precio.'],
+    it: ['Il prezzo scelto per te, confermato', 'Appena prima di pubblicare: Pubblica o Cambia il prezzo.'],
+    de: ['Der Preis für dich, bestätigt', 'Kurz vor dem Veröffentlichen: Veröffentlichen oder Preis ändern.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

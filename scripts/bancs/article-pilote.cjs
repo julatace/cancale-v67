@@ -9,8 +9,9 @@
 //   H. PENDANT la génération tenue : il allume le détourage (3 photos détourées ICI, l'original gardé), écrit SON titre, SA taille
 //      (l'IA dira « 42 ») et SA description ; la requête relâchée, le robot remplit LE RESTE (catégorie, état, couleur) et ne
 //      réécrit AUCUN de ses champs ; la génération n'a pas recommencé (une seule requête) ;
-//   Q. le prix : « Tu es d'accord avec ce prix ? » (le prix de SES ventes en grand, « Oui » le seul plein) ; TANT QU'IL N'A PAS
-//      DIT OUI, RIEN n'est créé ni mis en file, même « Publier tout seul » allumé ; « Oui » ⇒ créé, son accord compté ;
+//   Q. le prix — (24 déc., ia-prix-propose : « juste avant de publier ») sur « Créer », la feuille « Prix : N € — Publier à ce prix ? »
+//      (« Publier » le seul plein de la feuille) ; TANT QU'IL N'A PAS TOUCHÉ « Publier », RIEN n'est créé ni mis en file, même
+//      « Publier tout seul » allumé ; « Publier » ⇒ créé, son accord compté ;
 //   N. 11 accords ⇒ pas de question ; le 12e ⇒ « Ne plus te demander ? » ; « Oui » éteint « Valider le prix » ; un prix CHANGÉ
 //      remet le compteur à zéro ; éteint (?valider=0) : pas de question, le prix posé seul, la fiche dit « prix posé par VRM ».
 //  `--prouve` : le code d'AVANT puis chaque MUTATION — chacun DOIT rougir. Captures : SHOTS.
@@ -56,7 +57,7 @@ const MUTATIONS = {
       { fichier: 'src/enAttente/EnAttente.jsx', de: "const saisiDe = (k) => String((refDit.current[k]) || (marques[k] ? '' : refV.current[k]) || '').trim();", vers: "const saisiDe = (k) => '';" },
       { fichier: 'src/enAttente/robotRemplit.js', de: '    if (touches.has(x.cle) || faits.has(x.cle)) continue;\n    if (s(v[x.cle]) && !refaire.has(x.cle)) continue;\n', vers: '    if (faits.has(x.cle)) continue;\n' }] },
   'sans-oui': { fichier: 'src/publier/publierSeul.js', de: "  return { geste: 'prix', champ: 'prix', raison:", vers: "  return { geste: 'publier', champ: 'prix', raison:" },
-  'sans-question': { fichier: 'src/enAttente/EnAttente.jsx', de: "  const qPrix = etape === 'prix' && prixProp", vers: "  const qPrix = false && prixProp" },
+  'sans-question': { fichier: 'src/enAttente/EnAttente.jsx', de: "    if (!publicationPermise(etatPrix()) && etatPrix().etat === 'demander') { setConfPrix(true); return ''; }", vers: '' },   // (24 déc.) la garde de la feuille retirée
   'sans-proposition': { fichier: 'src/enAttente/EnAttente.jsx', de: '      if (proposerNePlusDemander(R1)) setNePlus(true);', vers: '' },
   'change-compte': { fichier: 'src/publier/prixAccord.js', de: '  return memePrix(propose, final) ? Math.min(a + 1, 1000) : 0;', vers: '  return Math.min(a + 1, 1000);' },
   'detour-arrete': { fichier: 'src/enAttente/EnAttente.jsx', de: "    setDetour((o) => ({ ...o, encours: true, rates: 0 }));", vers: "    setDetour((o) => ({ ...o, encours: true, rates: 0 })); refAn.current += 1;" },   // le détourage « recommence » l'analyse : sa réponse est jetée, le robot ne remplit rien
@@ -109,7 +110,7 @@ const ETAT = () => {
   const val = (k) => { const e = box.querySelector(`[data-na-saisie="${k}"]`); return e ? e.value : null; };
   const choisi = (k) => { const e = box.querySelector(`[data-na-choix="${k}"][aria-checked="true"]`); return e ? e.getAttribute('data-na-valeur') : ''; };
   const fe = f && f.hasAttribute('data-ea-fait') ? f : box.querySelector('[data-ea-fait]');
-  const dt = box.querySelector('[data-na-detour]'); const q = box.querySelector('[data-na-question-prix]');
+  const dt = box.querySelector('[data-na-detour]'); const q = [...document.querySelectorAll('[data-na-question-prix]')].find(vis); const fcp = q ? (q.closest('[role="dialog"]') || q) : null;
   const R = window.__lireStore ? window.__lireStore('vrm_publier_reglages') : null;
   return {
     etape: et ? et.getAttribute('data-na-etape') : (fe ? 'fait' : null),
@@ -119,7 +120,8 @@ const ETAT = () => {
     categorie: ((box.querySelector('[data-na-ouvrir="categorie"]') || {}).textContent || '').trim(),
     detour: dt ? dt.getAttribute('data-na-detour') : null, detourees: dt ? Number(dt.getAttribute('data-na-detourees')) : 0,
     galerieDetouree: [...box.querySelectorAll('.na-galerie img')].filter((i) => /^data:image\/jpeg/.test(i.getAttribute('src') || '')).length,
-    question: q ? q.getAttribute('data-na-question-prix') : null, oui: vis(box.querySelector('[data-na-prix-oui]')),
+    question: q ? q.getAttribute('data-na-question-prix') : null, oui: !!(fcp && vis(fcp.querySelector('[data-na-prix-oui]'))),
+    pleinsFeuille: fcp ? [...fcp.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length : 0,
     pleins: [...box.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length,
     nePlus: vis(box.querySelector('[data-na-neplus]')), fait: fe ? fe.getAttribute('data-ea-fait') : null,
     prixPar: vis(box.querySelector('[data-na-prix-par="vrm"]')),
@@ -160,6 +162,16 @@ async function jusquAuPrix(C) {
   if ((await C.etat()).etape === 'details') await C.toucher('[data-na-continuer="details"]').catch(() => {});
   await C.page.waitForSelector('[data-na-question-prix], [data-na-etape="prix"]', { timeout: 8000 }).catch(() => {});
   await C.page.waitForTimeout(400);
+}
+
+// (24 déc.) Du prix à la feuille : « Continuer » (le prix proposé posé), puis « Créer » ⇒ « Publier à ce prix ? ».
+async function jusquALaFeuille(C) {
+  if ((await C.etat()).question) return;
+  if ((await C.etat()).etape === 'prix') await C.toucher('[data-na-continuer="prix"]').catch(() => {});
+  await C.page.waitForTimeout(300);
+  if (!(await C.etat()).question) await C.toucher('[data-ea-reserver]').catch(() => {});
+  await C.page.waitForSelector('[data-na-question-prix]', { timeout: 8000 }).catch(() => {});
+  await C.page.waitForTimeout(500);
 }
 
 async function passe(nav, p) {
@@ -205,13 +217,13 @@ async function passe(nav, p) {
   await photo('3-fini');
   // Q. le prix.
   if (e.etape === 'details') await toucher('[data-na-continuer="details"]').catch(() => {});
-  await page.waitForSelector('[data-na-question-prix]', { timeout: 8000 }).catch(() => {});
-  await page.waitForTimeout(400);
+  await page.waitForSelector('[data-na-etape="prix"]', { timeout: 8000 }).catch(() => {});
+  await jusquALaFeuille(C);
   e = await etat();
-  dit(e.etape === 'prix' && Number(e.question) > 0 && e.oui && e.pleins === 1, `${nom} Q. « Tu es d'accord avec ce prix ? » (${e.question} €, de SES ventes) ; « Oui » est le seul plein`, { etape: e.etape, q: e.question, oui: e.oui, pleins: e.pleins });
+  dit(e.etape === 'ou' && Number(e.question) > 0 && e.oui && e.pleinsFeuille === 1, `${nom} Q. sur « Créer » : « Prix : ${e.question} € — Publier à ce prix ? » (de SES ventes) ; « Publier » est le seul plein de la feuille`, { etape: e.etape, q: e.question, oui: e.oui, pleins: e.pleinsFeuille });
   await page.waitForTimeout(1500);   // « Publier tout seul » a eu le temps d'agir s'il le pouvait
   e = await etat();
-  dit(e.numeros === avant && !e.fait && !(e.file && JSON.stringify(e.file).includes('vinted')), `${nom} Q. « Publier tout seul » allumé : SANS son « Oui » au prix, RIEN n'est créé ni mis en file`, { avant, numeros: e.numeros, fait: e.fait, file: e.file });
+  dit(e.numeros === avant && !e.fait && !(e.file && JSON.stringify(e.file).includes('vinted')), `${nom} Q. « Publier tout seul » allumé : SANS son « Publier » au prix, RIEN n'est créé ni mis en file`, { avant, numeros: e.numeros, fait: e.fait, file: e.file });
   await photo('4-question');
   await toucher('[data-na-prix-oui]').catch(() => {});
   await page.waitForFunction(() => !!document.querySelector('[data-ea-fait]') || !!document.querySelector('[data-na-etape="ou"]'), null, { timeout: 15000 }).catch(() => {});
@@ -228,7 +240,7 @@ async function passe(nav, p) {
 // N. Le compteur, « Ne plus te demander ? », le prix changé, « Valider le prix » éteint (390, les règles, sans tenue).
 async function passeAccords(nav, p) {
   const nom = `${p.largeur}-${p.theme}`;
-  const essai = async (q, geste) => { const C = await contexte(nav, p); await C.ouvrir(q); await jusquAuPrix(C); const r = await geste(C); await C.ctx.close(); return r; };
+  const essai = async (q, geste, feuille = true) => { const C = await contexte(nav, p); await C.ouvrir(q); await jusquAuPrix(C); if (feuille) await jusquALaFeuille(C); const r = await geste(C); await C.ctx.close(); return r; };
   const r11 = await essai('&accords=10', async (C) => { await C.toucher('[data-na-prix-oui]').catch(() => {}); await C.page.waitForTimeout(700); return C.etat(); });
   dit(r11.accords === 11 && !r11.nePlus, `${nom} N. 11 accords d'affilée ⇒ pas de question « Ne plus te demander ? »`, { a: r11.accords, n: r11.nePlus });
   const r12 = await essai('&accords=11', async (C) => {
@@ -257,7 +269,7 @@ async function passeAccords(nav, p) {
     if (!a.fait) await C.toucher('[data-na-continuer="prix"]').catch(() => {});
     await C.page.waitForFunction(() => !!document.querySelector('[data-na-prix-par]') || JSON.stringify((window.__lireStore && window.__lireStore('vrm_publier_seul_journal')) || []).includes('"prixSeul":true'), null, { timeout: 20000 }).catch(() => {});
     await C.page.waitForTimeout(800); const b = await C.etat(); if (!PROUVE) await C.page.screenshot({ path: path.join(SHOTS, `7-pose-seul-${nom}.png`) }); return { a, b };
-  });
+  }, false);
   dit(!rv.a.question && (rv.b.prixPar || JSON.stringify(rv.b.seulJournal || []).includes('"prixSeul":true')), `${nom} N. « Valider le prix » éteint : pas de question, le prix posé seul, « prix posé par VRM » dit`, { q: rv.a.question, par: rv.b.prixPar, j: rv.b.seulJournal, fait: rv.b.fait, etape: rv.b.etape });
 }
 
