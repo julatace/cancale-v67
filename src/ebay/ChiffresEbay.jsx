@@ -224,12 +224,13 @@ function BlocMoisV4({ cmdTous, lectures, maintenant = Date.now() }) {
       {choix.length > 1 ? <RangeePilules defile libelle={tr('ebe.c.mois')} attrs={{ 'data-ebc-mois-choix': ym }}>
         {choix.map((m) => <Pilule key={m} actif={m === ym} onClick={() => setYm(m)} attrs={{ 'data-ebc-mois-pilule': m }}>{libMois(m)}</Pilule>)}
       </RangeePilules> : null}
-      <GrapheArgent mode="mois" points={points} total={R ? R.cRecu / 100 : null} n={R ? R.n : null} montant={monnaie}
+      <GrapheArgent mode="mois" points={points} total={R ? R.cRecu / 100 : null} n={null} montant={monnaie}
         titre={tr('ebe.c.recuEn', { mois: nomMois })} vide={R === null ? tr('ebe.c.passu') : R && !R.n ? tr('ebe.c.vide') : ''}/>
       <div className="ebc-trois" data-ebc-trois="">
         <div className="ebc-trois-c" data-ebc-chiffre="ventes" data-n={R ? R.n : ''}><b>{v(R ? nombre(R.n) : null)}</b><span>{tr('ebe.c.ventes')}</span></div>
         <div className="ebc-trois-c" data-ebc-chiffre="frais" data-c={R ? R.cFrais : ''}><b>{v(R ? eurRond(R.cFrais) : null)}</b><span>{tr('ebe.c.frais')}</span></div>
-        <div className="ebc-trois-c" data-ebc-chiffre="recu" data-c={R ? R.cRecu : ''}><b>{v(R ? eurRond(R.cRecu) : null)}</b><span>{tr('ebe.c.recu')}</span></div>
+        {/* (24 déc., audit train 7 I2) « Reçu » est le gros montant du graphique (au centime) : plus de tuile qui le redit arrondi ;
+            le nombre de ventes n'est écrit qu'ici (plus dans la tête du graphique). */}
       </div>
       <p className="ebc-v4-ligne" data-ebc-couverture={ligne ? '1' : ''}>{ligne || '\u00a0'}</p>
     </section>

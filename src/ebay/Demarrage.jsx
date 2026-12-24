@@ -102,30 +102,34 @@ export function DemarrageEbay({ relie, politiques, onRelier = null, onPolitiques
   const faits = etapes.filter((x) => x.etat === 'fait').length;
   const valeur = (x) => {
     if (x.etat === 'fait') {
-      if (x.cle !== 'importer') return tr('ebd.fait');
-      return x.depuis ? tr('ebd.importer.faitDepuis', { n: nombre(x.annonces), date: dateLangue(x.depuis) }) : tr('ebd.importer.fait', { n: nombre(x.annonces) });
+      // (24 déc., audit train 7 I4) « Fait » à droite pour les trois étapes ; le détail de l'import (« 1 200 · depuis le 1 mars 2024 »)
+      // passe SOUS le titre (`detailImport`) : à 360 il était coupé (« Importer ann… 1200 · depui… »).
+      return tr('ebd.fait');
     }
-    if (x.etat === 'passu') return '—';
+    // « Pas su » : jamais « oui » ni « non » ; l'étape « Tes règles de vente » se touche pour vérifier chez eBay.
+    if (x.etat === 'passu') return x.cle === 'politiques' ? tr('ebd.averifier') : '—';
     if (x.etat === 'encours' && x.cle === 'importer') return Number.isInteger(x.annonces) && x.annonces > 0 ? tr('ebd.importer.lues', { n: nombre(x.annonces) }) : tr('ebd.lecture');
     if (x.etat === 'encours') return <span className="n-v4-os ebd-os" aria-hidden="true"/>;
     if (x.etat === 'pause') return tr('ebd.importer.pause');
     if (x.cle === 'politiques') return tr('ebd.politiques.' + (x.manque[0] || 'retour'));
     return null;
   };
+  const detailImport = (x) => (x.cle === 'importer' && x.etat === 'fait' && Number.isInteger(x.annonces)
+    ? (x.depuis ? tr('ebd.importer.faitDepuis', { n: nombre(x.annonces), date: dateLangue(x.depuis) }) : tr('ebd.importer.fait', { n: nombre(x.annonces) })) : null);
   const geste = (x) => {
     if (x.cle === 'relier' && x.etat === 'afaire') return onRelier;
-    if (x.cle === 'politiques' && x.etat === 'afaire') return onPolitiques || onRelier;
+    if (x.cle === 'politiques' && (x.etat === 'afaire' || x.etat === 'passu')) return onPolitiques || onRelier;
     if (x.cle === 'importer' && x.etat === 'pause') return enCours ? null : reessayer;
     return null;
   };
   return (
     <section className="ebd" data-ebay-demarrage={faits} data-ebay-demarrage-import={(etapes[2] && etapes[2].etat) || ''} aria-busy={enCours ? 'true' : undefined}>
-      <div className="ebd-tete"><b>{tr('ebd.titre')}</b><small data-ebay-demarrage-progres="">{tr('ebd.progres', { n: faits })}</small></div>
+      <div className="ebd-tete"><b>{tr('ebd.demarrer.titre')}</b><small data-ebay-demarrage-progres="">{tr('ebd.progres', { n: faits })}</small></div>
       <ListeGroupee attrs={{ 'data-ebay-demarrage-etapes': '' }}>
         {etapes.map((x, i) => {
           const g = geste(x);
           return <LigneListe key={x.cle} icone={<Puce n={i + 1} etat={x.etat}/>} titre={tr('ebd.e.' + x.cle)} valeur={valeur(x)} fin={g ? 'chevron' : null} onClick={g}
-            sous={x.cle === 'importer' && x.incomplet ? tr('ebd.importer.incomplet') : x.cle === 'importer' && x.comptes > 1 ? tr('ebd.importer.comptes', { n: x.comptes }) : null}
+            sous={detailImport(x) || (x.cle === 'importer' && x.incomplet ? tr('ebd.importer.incomplet') : x.cle === 'importer' && x.comptes > 1 ? tr('ebd.importer.comptes', { n: x.comptes }) : null)}
             className={'ebd-ligne is-' + x.etat} attrsCorps={{ 'data-ebay-etape': x.cle, 'data-etat': x.etat, 'data-n': x.annonces != null ? x.annonces : undefined, 'data-depuis': x.depuis || undefined }}/>;
         })}
       </ListeGroupee>

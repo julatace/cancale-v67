@@ -69,7 +69,7 @@ async function ouvrir(b, vp, sombre) {
     let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
     envois.push(body);
     if (body.action === 'status') return j({ ok: true, connected: true, comptes: [{ cle: '', pseudo: 'banc_ebay', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' } }] });
-    if (body.action === 'autolire') return j({ ok: true, reglages, dernier: { at: Date.now() - 3600000, gestes: 2 }, journal: JOURNAL, planchers: { etat: 'ok', at: Date.now() - 2 * 3600000, n: 12 }, majoration: 0, annonces: body.annonces ? ANNONCES : null });
+    if (body.action === 'autolire') return j({ ok: true, reglages, dernier: { at: Date.now() - 3600000, gestes: 2 }, journal: JOURNAL, planchers: { etat: 'ok', at: Date.now() - 2 * 3600000, n: 12 }, majoration: 0, annonces: body.annonces ? ANNONCES : null, ...(body.sources === true ? { sourcesVinted: [] } : {}) });   // forme réelle : demandée ⇒ toujours là (null ou liste)
     if (body.action === 'autoregler') {
       const avant = reglages; const m = Object.keys(body.reglages || {})[0];
       const apres = { ...reglages, [m]: { ...reglages[m], ...body.reglages[m] } };
@@ -111,6 +111,15 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
       dit(s.etat === 'pret' && !s.mort, nom + ' : la page est rendue', JSON.stringify(s));
       dit(s.moteurs.length === 5 && s.moteurs.every(([, a]) => a === '0'), nom + ' : les cinq moteurs sont ÉTEINTS par défaut (9 déc. : + Vinted vers eBay)', JSON.stringify(s.moteurs));
       dit(s.plancher === 'ok' && s.annonces === 3 && s.journal === 3, nom + ' : plancher dit, 3 annonces (N° et plancher), journal', JSON.stringify(s));
+      // (24 déc., audit train 7 I6) aucune « Lecture… » qui reste : la page lue n'a plus aucun groupe en lecture (sources vides = « aucun ») ;
+      // la tête est celle de l'espace eBay (rond « ‹ », grand titre), plus « ‹ Retour » + titre centré.
+      await pg.waitForTimeout(1500);
+      const fin = await pg.evaluate(() => ({ lecture: [...document.querySelectorAll('[data-eauto] [data-efi-sources="lecture"], [data-eauto] [data-mv="lecture"]')].length,
+        sources: (document.querySelector('[data-efi-sources]') || { getAttribute: () => null }).getAttribute('data-efi-sources'),
+        rond: !!document.querySelector('[data-ebay-automatismes] [data-n-poussee-retour]'), centre: !!document.querySelector('[data-ebay-automatismes] .n-barre-centre'),
+        titre: (document.querySelector('[data-ebay-automatismes] .n-v3-titre-dessous') || {}).textContent || '', tes: /\bSes nouveaux articles\b/.test(document.body.innerText) }));
+      dit(fin.lecture === 0 && fin.sources !== 'lecture' && fin.rond && !fin.centre && /Automatismes/i.test(fin.titre) && !fin.tes,
+        nom + ' : aucune « Lecture… » sans fin, tête de l’espace eBay (rond ‹ + grand titre), « Tes nouveaux articles »', JSON.stringify(fin));
       dit(s.sw <= s.cw + 1, nom + ' : aucun débordement horizontal', s.sw + ' > ' + s.cw);
       await pg.screenshot({ path: path.join(CAPT, nom + '-haut.png'), fullPage: false });
       await pg.screenshot({ path: path.join(CAPT, nom + '-page.png'), fullPage: true });

@@ -4,6 +4,9 @@
    Mouvement : la puce qui passe à « fait » se remplit en 180 ms (opacité + échelle, ease-out), rien sous `reduce`. */
 @layer vrm-v3 {
   :root:root body .ebd { margin: 0 0 22px !important; }
+  /* (24 déc., audit train 7 I7) à l'ordinateur, la carte suit la colonne d'eBay (960, comme la grille et « Imprimer ») — elle prenait
+     toute la largeur (1 462 contre 1 254 px). */
+  @media (min-width: 700px) { :root:root body .vrm-ebe .ebd, :root:root body .vrm-ebe .ebd-fraiche { max-width: 960px !important; } }
   :root:root body .ebd-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 4px 8px; }
   :root:root body .ebd-tete b { font: 700 17px/22px var(--n-police); color: var(--n-v3-encre); }
   :root:root body .ebd-tete small { font-size: 13px; color: var(--n-v3-gris); font-variant-numeric: tabular-nums; white-space: nowrap; }

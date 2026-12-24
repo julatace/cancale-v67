@@ -147,7 +147,7 @@ export default {
   "ebe.c.frais": "Frais",
   "ebe.c.recu": "Reçu",
   "ebe.c.recuEn": "Reçu en {mois}",
-  "ebe.c.aPart": {"one": "{n} vente à part", "other": "{n} ventes à part"},
+  "ebe.c.aPart": {"one": "{n} vente hors du total : montant pas sûr", "other": "{n} ventes hors du total : montant pas sûr"},
   "ebe.c.vide": "Aucune vente ce mois-ci",
   "ebe.c.passu": "Ventes eBay pas lues",
   "ebe.a.relier": "Relier",

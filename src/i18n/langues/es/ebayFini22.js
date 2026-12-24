@@ -4,7 +4,7 @@ export default {
   "efi.frais.statut.pro": "Tarifas de vendedores profesionales.",
   "efi.frais.statut.particulier": "Tarifas de particulares (dirección en la UE): sin comisión en la zona euro.",
   "efi.src.titre": "Poner en eBay",
-  "efi.src.pied": "Sus artículos nuevos se publican solos. Nunca dos veces.",
+  "efi.src.pied": "Tus artículos nuevos se publican solos. Nunca dos veces.",
   "efi.src.reste": "Quedan {n} por enviar, se retoma en la próxima pasada.",
   "efi.src.compte": "Cuenta {uid}",
   "efi.src.lib": "Poner los artículos de {nom} en eBay",

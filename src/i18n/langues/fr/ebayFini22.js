@@ -4,7 +4,7 @@ export default {
   "efi.frais.statut.pro": "Barème des vendeurs professionnels.",
   "efi.frais.statut.particulier": "Barème des particuliers (adresse dans l'UE) : aucune commission en zone euro.",
   "efi.src.titre": "Mettre sur eBay",
-  "efi.src.pied": "Ses nouveaux articles partent seuls. Jamais deux fois.",
+  "efi.src.pied": "Tes nouveaux articles partent seuls. Jamais deux fois.",
   "efi.src.reste": "Encore {n} à envoyer, repris au prochain passage.",
   "efi.src.compte": "Compte {uid}",
   "efi.src.lib": "Mettre les articles de {nom} sur eBay",

@@ -147,7 +147,7 @@ export default {
   "ebe.c.frais": "Gebühren",
   "ebe.c.recu": "Erhalten",
   "ebe.c.recuEn": "Erhalten im {mois}",
-  "ebe.c.aPart": {"one": "{n} Verkauf separat", "other": "{n} Verkäufe separat"},
+  "ebe.c.aPart": {"one": "{n} Verkauf nicht in der Summe: Betrag unsicher", "other": "{n} Verkäufe nicht in der Summe: Betrag unsicher"},
   "ebe.c.vide": "Keine Verkäufe diesen Monat",
   "ebe.c.passu": "eBay-Verkäufe nicht gelesen",
   "ebe.a.relier": "Verknüpfen",
