@@ -236,7 +236,7 @@ function DetailsToutVaBien({ onComptes, etat, relire, formes }) {
   const sansAppareil = Array.isArray(appareils) && !appareils.length;
   const nFormes = formes ? formes.length : 0;
   const resume = aFaire ? (aFaire === 1 ? '1 chose à voir' : `${aFaire} choses à voir`)
-    : nFormes ? 'Vinted a changé une page'
+    : nFormes ? tr('tvb.p.forme')
     : passu.length ? 'Je n’ai pas pu tout vérifier'
     : !lignes.length ? 'Aucun compte relié'
     : sansAppareil ? 'Tes comptes sont à jour' : 'Tout est à jour';
