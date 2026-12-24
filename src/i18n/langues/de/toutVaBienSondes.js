@@ -89,7 +89,7 @@ export default {
   "tvb.s.ebay.panne": "eBay antwortet nicht",
   "tvb.s.ebay.panne.p": "Die letzten Aufrufe an eBay sind fehlgeschlagen. Nichts zu tun: VRM versucht es selbst erneut.",
   "tvb.s.ebay.proche": "eBay-Kontingent bei {pct} %: seltener Abgleich",
-  "tvb.s.ebay.proche.p": "Nahe am eBay-Limit gleicht VRM eBay nur jede dritte Stunde ab. Deine Aktionen laufen normal.",
+  "tvb.s.ebay.proche.p": "Nahe am eBay-Limit gleicht VRM eBay seltener ab: höchstens stündlich, dann jede dritte Stunde. Deine Aktionen laufen normal.",
   "tvb.s.ebay.ok": "eBay-Kontingent: {pct} % heute",
   "tvb.s.ebay.ok.direct": "Kontingent {pct} % · live an",
   "tvb.s.ebay.quota.p": "Am stärksten genutzt: {api}, {pct} % des Tageslimits.",

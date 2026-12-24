@@ -89,7 +89,7 @@ export default {
   "tvb.s.ebay.panne": "eBay non risponde",
   "tvb.s.ebay.panne.p": "Le ultime chiamate a eBay sono fallite. Niente da fare: VRM riprova da solo.",
   "tvb.s.ebay.proche": "Quota eBay al {pct}%: letture diradate",
-  "tvb.s.ebay.proche.p": "Vicino al limite di eBay, VRM rilegge eBay un’ora su tre. Le tue azioni passano normalmente.",
+  "tvb.s.ebay.proche.p": "Vicino al limite di eBay, VRM rilegge eBay meno spesso: al massimo ogni ora, poi un’ora su tre. Le tue azioni passano normalmente.",
   "tvb.s.ebay.ok": "Quota eBay: {pct}% oggi",
   "tvb.s.ebay.ok.direct": "Quota {pct}% · diretta attiva",
   "tvb.s.ebay.quota.p": "La più usata: {api}, {pct}% del limite del giorno.",

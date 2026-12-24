@@ -89,7 +89,7 @@ export default {
   "tvb.s.ebay.panne": "eBay ne répond pas",
   "tvb.s.ebay.panne.p": "Les derniers appels à eBay ont échoué. Rien à faire : VRM réessaie seul.",
   "tvb.s.ebay.proche": "Quota eBay à {pct} % : relectures espacées",
-  "tvb.s.ebay.proche.p": "Près du plafond d’eBay, VRM relit eBay une heure sur trois. Tes gestes passent normalement.",
+  "tvb.s.ebay.proche.p": "Près du plafond d’eBay, VRM relit eBay moins souvent : chaque heure au plus, puis une heure sur trois. Tes gestes passent normalement.",
   "tvb.s.ebay.ok": "Quota eBay : {pct} % aujourd’hui",
   "tvb.s.ebay.ok.direct": "Quota {pct} % · en direct allumé",
   "tvb.s.ebay.quota.p": "Le plus entamé : {api}, {pct} % du plafond du jour.",

@@ -89,7 +89,7 @@ export default {
   "tvb.s.ebay.panne": "eBay is not responding",
   "tvb.s.ebay.panne.p": "The latest calls to eBay failed. Nothing to do: VRM retries on its own.",
   "tvb.s.ebay.proche": "eBay quota at {pct}%: fewer refreshes",
-  "tvb.s.ebay.proche.p": "Close to eBay’s limit, VRM refreshes eBay one hour in three. Your actions go through as usual.",
+  "tvb.s.ebay.proche.p": "Close to eBay’s limit, VRM refreshes eBay less often: hourly at most, then one hour in three. Your actions go through as usual.",
   "tvb.s.ebay.ok": "eBay quota: {pct}% today",
   "tvb.s.ebay.ok.direct": "Quota {pct}% · live on",
   "tvb.s.ebay.quota.p": "Most used: {api}, {pct}% of today’s limit.",

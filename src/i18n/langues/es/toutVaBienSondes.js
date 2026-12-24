@@ -89,7 +89,7 @@ export default {
   "tvb.s.ebay.panne": "eBay no responde",
   "tvb.s.ebay.panne.p": "Las últimas llamadas a eBay han fallado. Nada que hacer: VRM lo reintenta solo.",
   "tvb.s.ebay.proche": "Cuota de eBay al {pct} %: lecturas espaciadas",
-  "tvb.s.ebay.proche.p": "Cerca del límite de eBay, VRM relee eBay una hora de cada tres. Tus acciones pasan con normalidad.",
+  "tvb.s.ebay.proche.p": "Cerca del límite de eBay, VRM relee eBay con menos frecuencia: cada hora como máximo, luego una hora de cada tres. Tus acciones pasan con normalidad.",
   "tvb.s.ebay.ok": "Cuota de eBay: {pct} % hoy",
   "tvb.s.ebay.ok.direct": "Cuota {pct} % · en directo activo",
   "tvb.s.ebay.quota.p": "La más usada: {api}, {pct} % del límite del día.",

@@ -15,11 +15,11 @@
 //      GARDÉ pour le versement suivant (rien n'est perdu, rien n'est effacé) ; une écriture refusée, pareil ;
 //   3. le plafond RÉEL d'eBay, quand eBay le dit (Developer Analytics `getRateLimits`, une lecture par heure au plus, jeton
 //      d'application) : `limite`, `restant`, `raz` par API — il prime sur la table documentée ;
-//   4. `niveauQuota` : 'ok' · 'proche' (≥ 80 % d'une API) · 'epuise' (≥ 98 %, ou un 429 d'eBay il y a moins d'une heure) ·
+//   4. `niveauQuota` : 'ok' · 'proche' (≥ 70 % d'une API) · 'epuise' (≥ 98 %, ou un 429 d'eBay il y a moins d'une heure) ·
 //      'inconnu' (ligne pas lue : « pas su » ne vaut pas « ok ») ; `panne` : une API qui échoue d'affilée depuis 30 min ;
 //   5. `passageAutoPermis` : près du plafond, les RELECTURES AUTOMATIQUES (veille eBay, alertes d'achat) ralentissent —
-//      'proche' ⇒ une heure sur trois (premier quart d'heure des heures UTC multiples de 3) ; 'epuise' ⇒ aucune jusqu'au
-//      jour suivant. Les GESTES du vendeur (route api/ebay.js) ne sont jamais freinés ici. « Pas su » ne freine pas.
+//      'proche' (≥ 70 %) ⇒ plus de relecture rapprochée (15 min) : la veille de chaque heure seule ; ≥ 80 % ⇒ une heure sur
+//      trois (premier quart d'heure des heures UTC multiples de 3) ; 'epuise' ⇒ aucune jusqu'au jour suivant. Les GESTES du vendeur (route api/ebay.js) ne sont jamais freinés ici. « Pas su » ne freine pas.
 // La ligne ne porte AUCUNE donnée d'un vendeur : des nombres par API. `/api/sante` en dit le niveau et le pourcentage.
 // Tenu par scripts/audit-ebay-quota.cjs (exécuté : fetchAvecDelai, garde, versement, lecture ratée ⇒ rien d'écrit).
 // ════════════════════════════════════════════════════════════════════════════
@@ -51,7 +51,8 @@ export const PLAFONDS_DOC = Object.freeze({
   'developer.analytics': 5000,
 });
 export const PLAFOND_INCONNU = 5000;
-export const SEUIL_PROCHE = 0.8;
+export const SEUIL_PROCHE = 0.7;   // (24 déc., analyse de capacité) dès 70 % : la veille s'espace
+export const SEUIL_SERRE = 0.8;    // dès 80 % : une heure sur trois
 export const SEUIL_EPUISE = 0.98;
 export const REFUS_EBAY_MS = 3600e3;       // un 429 d'eBay compte « épuisé » une heure
 export const PANNE_SUITE = 5;              // 5 échecs d'affilée…
@@ -178,9 +179,13 @@ export function niveauQuota(d, maintenant = Date.now()) {
 }
 
 // ── LE RALENTI DES RELECTURES AUTOMATIQUES (pur) ────────────────────────────────────────────────────────────────────
-export function relectureAutoPermise(n, maintenant = Date.now()) {
+// `rapide` : la relecture rapprochée (toutes les 15 min, comptes pas « en direct ») — la première à s'espacer.
+export function relectureAutoPermise(n, maintenant = Date.now(), { rapide = false } = {}) {
   if (!n || n.niveau === 'inconnu' || n.niveau === 'ok') return { ok: true, niveau: n ? n.niveau : 'inconnu' };
   if (n.niveau === 'epuise') return { ok: false, raison: 'epuise', niveau: 'epuise' };
+  if (rapide) return { ok: false, raison: 'proche', niveau: 'proche' };
+  const serre = (n.apis || []).some((a) => a.utilise >= a.limite * SEUIL_SERRE);
+  if (!serre) return { ok: true, niveau: 'proche', ralenti: true };
   const d = new Date(maintenant);
   const ok = d.getUTCHours() % 3 === 0 && d.getUTCMinutes() < 15;
   return ok ? { ok: true, niveau: 'proche', ralenti: true } : { ok: false, raison: 'proche', niveau: 'proche' };
@@ -228,10 +233,10 @@ export async function synchroniserQuota({ modifierDonnee, maintenant = Date.now(
 }
 
 // Un passage AUTOMATIQUE (cron) : relire le compteur (et verser le panier), puis décider. Rend { ok, raison?, niveau }.
-export async function passageAutoPermis({ modifierDonnee, maintenant = Date.now() } = {}) {
+export async function passageAutoPermis({ modifierDonnee, maintenant = Date.now(), rapide = false } = {}) {
   const v = await verserCompteur({ modifierDonnee, maintenant, force: true });
   const n = v && v.niveau ? v.niveau : niveauCourant(maintenant);
-  const dec = relectureAutoPermise(n, maintenant);
+  const dec = relectureAutoPermise(n, maintenant, { rapide });
   return { ...dec, pct: n.pire ? n.pire.pct : null, api: n.pire ? n.pire.api : null };
 }
 

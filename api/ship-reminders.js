@@ -1956,8 +1956,8 @@ const verserQuotaBorne = () => Promise.race([verserQuotaEbay({ modifierDonnee: m
 async function passageVeilleEbay({ rapide = false } = {}) {
   const debut = Date.now();
   // (24 déc., ebay-quota) LA VEILLE EST UNE RELECTURE AUTOMATIQUE : près du plafond d'eBay (commun à tout VRM), elle ralentit
-  // (une heure sur trois), quota épuisé elle attend le jour suivant — les gestes du vendeur passent avant elle. Dit dans la réponse.
-  const permis = await passageAutoPermis({ modifierDonnee: modifierDonneeEbay }).catch(() => ({ ok: true, niveau: 'inconnu' }));
+  // (dès 70 % plus de relecture à 15 min, dès 80 % une heure sur trois), quota épuisé elle attend le jour suivant — les gestes du vendeur passent avant elle. Dit dans la réponse.
+  const permis = await passageAutoPermis({ modifierDonnee: modifierDonneeEbay, rapide }).catch(() => ({ ok: true, niveau: 'inconnu' }));
   if (!permis.ok) return { fait: true, ralenti: permis.raison, quota: { niveau: permis.niveau, pct: permis.pct, api: permis.api }, vendeurs: 0, comptes: 0, lus: 0, echecs: 0 };
   let places = RAPIDE_COMPTES_MAX;
   const quota = () => (places-- > 0);

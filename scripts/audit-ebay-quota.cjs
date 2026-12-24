@@ -171,10 +171,19 @@ const remettre = (Q) => { base.lignes.clear(); base.lectureKO = false; base.ecri
   base.lignes.set(NEUTRE + '|ebay_tokens_quota_app', { v: 1, jours: { [jour]: { trading: 3995 } }, rev: 2 });
   for (let i = 0; i < 10; i++) await F.fetchAvecDelai(TR, { method: 'POST' });
   const v6 = await Q.verserCompteur({ modifierDonnee });
-  dit(v6.niveau.niveau === 'proche' && v6.niveau.pire.api === 'trading' && v6.niveau.pire.pct === 80, 'Q6 4 005 / 5 000 appels Trading ⇒ « proche » (80 %)', v6.niveau.pire);
+  dit(v6.niveau.niveau === 'proche' && v6.niveau.pire.api === 'trading' && v6.niveau.pire.pct === 80, 'Q6 4 005 / 5 000 appels Trading ⇒ « proche » (80 %, serré)', v6.niveau.pire);
   const h = (hh, mm) => Date.UTC(2026, 11, 24, hh, mm);
   dit(Q.relectureAutoPermise(v6.niveau, h(1, 20)).ok === false && Q.relectureAutoPermise(v6.niveau, h(3, 5)).ok === true && Q.relectureAutoPermise(v6.niveau, h(3, 20)).ok === false,
     'Q6 « proche » ⇒ la relecture automatique passe une heure sur trois (03 h 05 oui ; 01 h 20 et 03 h 20 non)');
+
+  remettre(Q);
+  base.lignes.set(NEUTRE + '|ebay_tokens_quota_app', { v: 1, jours: { [jour]: { trading: 3600 } }, rev: 2 });
+  const n70 = (await Q.verserCompteur({ modifierDonnee, force: true })).niveau;
+  dit(n70.niveau === 'proche' && Q.relectureAutoPermise(n70, h(1, 20), { rapide: true }).ok === false && Q.relectureAutoPermise(n70, h(1, 20)).ok === true,
+    'Q6 dès 70 % (3 600 / 5 000) : la relecture à 15 min s’arrête, la veille de chaque heure passe encore', n70.pire);
+  const p70 = await Q.passageAutoPermis({ modifierDonnee, rapide: true });
+  dit(p70.ok === false && p70.raison === 'proche', 'Q6 la veille rapprochée demande avec `rapide` et attend', p70);
+  dit(/passageAutoPermis\(\{ modifierDonnee: modifierDonneeEbay, rapide \}\)/.test(fs.readFileSync(path.join(RACINE, 'api', 'ship-reminders.js'), 'utf8')), 'Q6 la veille dit au compteur si elle est rapprochée');
 
   // Q7 — épuisé
   remettre(Q);
@@ -195,16 +204,16 @@ const remettre = (Q) => { base.lignes.clear(); base.lectureKO = false; base.ecri
 
   // Q9 — le plafond réel d'eBay
   remettre(Q);
-  const rep = { rateLimits: [{ apiContext: 'TradingAPI', apiName: 'TradingAPI', resources: [{ name: 'GetItem', rates: [{ count: 7000, limit: 10000, remaining: 3000, timeWindow: 86400, reset: '2026-12-25T08:00:00.000Z' }] }] },
+  const rep = { rateLimits: [{ apiContext: 'TradingAPI', apiName: 'TradingAPI', resources: [{ name: 'GetItem', rates: [{ count: 6000, limit: 10000, remaining: 4000, timeWindow: 86400, reset: '2026-12-25T08:00:00.000Z' }] }] },
     { apiContext: 'sell', apiName: 'Inventory', resources: [{ name: 'sell.inventory', rates: [{ count: 5, limit: 2000000, remaining: 1999995, timeWindow: 86400 }, { count: 2, limit: 10, remaining: 8, timeWindow: 1 }] }] }] };
   const lim = Q.limitesDeReponse(rep);
-  dit(lim.trading && lim.trading.limite === 10000 && lim.trading.restant === 3000 && lim['sell.inventory'] && lim['sell.inventory'].limite === 2000000, 'Q9 getRateLimits lu (Trading, Inventory) ; une fenêtre d’une seconde est écartée', lim);
+  dit(lim.trading && lim.trading.limite === 10000 && lim.trading.restant === 4000 && lim['sell.inventory'] && lim['sell.inventory'].limite === 2000000, 'Q9 getRateLimits lu (Trading, Inventory) ; une fenêtre d’une seconde est écartée', lim);
   const fl = await Q.rafraichirLimitesEbay({ jetonApplication: async () => 'jeton', fetcher: async (u) => repJson(/tradingapi/.test(u) ? rep : { rateLimits: [] }), force: true });
   dit(fl.lu === true, 'Q9 le plafond réel est rangé dans le panier', fl);
   base.lignes.set(NEUTRE + '|ebay_tokens_quota_app', { v: 1, jours: { [jour]: { trading: 4500 } }, rev: 1 });
   const v9 = await Q.verserCompteur({ modifierDonnee });
   dit(v9.niveau.pire && v9.niveau.pire.source === 'ebay' && v9.niveau.pire.limite === 10000 && v9.niveau.niveau === 'ok' && ligneQuota().limites && ligneQuota().limites.apis.trading,
-    'Q9 le plafond d’eBay (10 000) prime sur la table documentée (5 000) : 70 % ⇒ « ok », pas « proche »', v9.niveau.pire);
+    'Q9 le plafond d’eBay (10 000) prime sur la table documentée (5 000) : 60 % ⇒ « ok » (et non 90 % ⇒ « proche »)', v9.niveau.pire);
 
   // Q10 — /api/sante
   Q.oublierQuotaPublic(); base.lectureKO = false;
