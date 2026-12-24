@@ -19374,23 +19374,28 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (18 déc., relier-achat-suggestions) Les règles de lecture de l'app (marque, couleurs, modèle) pour les articles PROCHES de la
   // feuille (src/relier/prochesRelier.js) — une proposition seulement : c'est SON toucher sur « Relier » qui relie.
   const lectureRelier = useMemo(() => ({ marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel }), []);
+  // (24 déc., banc rendus-moteur M3) La FICHE de l'article choisi, pas toute la table `numeros` : la table change d'identité à
+  // chaque N° posé pendant l'ouverture (des dizaines de fois sur un appareil neuf) et relançait ce calcul — et ceux qui le
+  // lisent — feuille fermée. Même résultat : seule `numeros[pickerFor.id]` était lue.
+  const fichePicker = pickerFor && pickerFor.id != null ? (numeros[pickerFor.id] || null) : null;
   const ciblePickerLue = useMemo(() => {
     if (!cibleRelier) return null;
     const ref = Date.parse(cibleRelier.dateRef || '');
     // « Pas celui-ci » (synchronisé) : un achat refusé pour CET article n'est plus proposé.
     const refuses = new Set(Object.keys(liaisonRefus || {}).filter((k) => cibleRelier.key && k.startsWith(cibleRelier.key + '>')).map((k) => k.slice(cibleRelier.key.length + 1)));
     // (22 déc., lot achats-ia) la MISE EN LIGNE lue (création de l'annonce, sinon le N° posé — jamais la date de vente) et le prix.
-    const fiche = pickerFor && pickerFor.id != null ? numeros[pickerFor.id] : null;
+    const fiche = fichePicker;
     const cree = Number(pickerFor && pickerFor.created_at_ts);
     const enLigne = Number.isFinite(cree) && cree > 0 ? (cree < 1e12 ? cree * 1000 : cree) : Date.parse((fiche && fiche.numberedAt) || '');
     const px = pickerFor && pickerFor.price != null ? Number(typeof pickerFor.price === 'object' ? pickerFor.price.amount : pickerFor.price) : NaN;
     return { titre: cibleRelier.titre, marque: cibleRelier.marque, taille: cibleRelier.taille, couleur: cibleRelier.couleur, photo: cibleRelier.photo || '', avantMs: Number.isFinite(ref) ? ref : null, refuses,
       enLigneMs: Number.isFinite(enLigne) ? enLigne : null, prix: Number.isFinite(px) && px > 0 ? px : null, description: String((pickerFor && pickerFor.description) || '') };
-  }, [cibleRelier, liaisonRefus, pickerFor, numeros]);
+  }, [cibleRelier, liaisonRefus, pickerFor, fichePicker]);
   // (22 déc., lot achats-ia — Julien : « l'IA seulement sur le Chrome, sur ordinateur ; ça me coûte le moins possible ») QUAND LES
   // RÈGLES HÉSITENT, la photo départage (src/relier/departageAchat.js) : la mesure d'image sur l'appareil, puis l'IA de Chrome si
   // elle est DÉJÀ prête sur cet ordinateur. Aucune IA en ligne, aucune clé, 0 €. Un re-classement seulement : c'est SON toucher qui relie.
-  const departageurRelier = useMemo(() => async (o) => {
+  // (24 déc., banc rendus-moteur) Une fonction stable : `useCallback`, pas un calcul mémorisé compté à chaque montage.
+  const departageurRelier = React.useCallback(async (o) => {
     const [dep, ix, ep, nav] = await Promise.all([import('../relier/departageAchat.js'), import('../indexPhotos.js'), import('../empreintePhoto.js'), import('../iaNavigateur.js')]);
     const octets = new Map();
     const lire = async (u) => { if (octets.has(u)) return octets.get(u); let d = null; try { d = /^(data:image\/|blob:)/i.test(u) ? u : await chargerPhotoBoite(u); } catch (_) { d = null; } octets.set(u, d); return d; };
@@ -19631,12 +19636,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (22 déc., achats-plateformes — Julien : « relier les achats de chaque plateforme ») Depuis un achat LEBONCOIN, VESTIAIRE ou eBay
   // (`lbc:…`, `vc:…`, `ebay:…`, la forme de la feuille « Relier un achat », src/achatsAutresRelier.js) : le MÊME achat, retrouvé par SON
   // identité dans la même liste — jamais par titre. Pas lu ⇒ la feuille dit « en lecture » (aucun achat deviné).
+  // (24 déc., banc rendus-moteur M3) Les listes des autres sites ne comptent que pour un achat d'un AUTRE site ouvert dans la
+  // feuille : sinon elles ne sont pas des dépendances (chaque lecture Leboncoin / Vestiaire / eBay relançait ce calcul, feuille fermée).
+  const autreSiteDepuis = !!relierDepuis && /^(lbc|vc|ebay):/.test(String(relierDepuis.tx));
   const autreAchatDepuis = useMemo(() => {
     const tx = relierDepuis ? String(relierDepuis.tx) : '';
-    if (!/^(lbc|vc|ebay):/.test(tx)) return null;
+    if (!autreSiteDepuis) return null;
     let l = []; try { l = achatsAutresPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, ebayAchats: Array.isArray(ebayAchats) ? ebayAchats : null, annulee: lbcAnnulee }); } catch (_) { l = []; }
     return l.find((o) => String(o.transaction_id) === tx) || null;
-  }, [relierDepuis, lbcVentes, vcEtat, vcBrut, ebayAchats]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, autreSiteDepuis ? [relierDepuis, true, lbcVentes, vcEtat, vcBrut, ebayAchats] : [relierDepuis, false, null, null, null, null]);
   const achatDepuis = useMemo(() => (relierDepuis ? (buys.items || []).find((o) => String(o.transaction_id) === String(relierDepuis.tx)) || autreAchatDepuis || null : null), [relierDepuis, buys.items, autreAchatDepuis]);
   const articlesDepuis = useMemo(() => {
     if (!relierDepuis) return null;

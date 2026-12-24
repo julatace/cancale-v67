@@ -333,7 +333,8 @@ async function scenarioT(nav, W, theme) {
   dit(o.tel ? v.empile : v.cote, `${T} T2 ${o.tel ? 'les quatre l’une sous l’autre au téléphone' : 'les quatre côte à côte'}`, JSON.stringify(v));
   // (18 déc., revue des experts, B4) UNE phrase pour l'offre (src/offrePublique.js) ; ni « Gratuit pour l'instant », ni « bientôt », ni supplément.
   dit(!v.offert && !v.bientot && !v.contredit && new RegExp(String.raw`^3 jours gratuits, (sans carte, )?puis ${PX.PRO.motif}\s*€\/mois$`).test(v.offre), `${T} T3 une seule phrase : « ${v.offre} », sans « bientôt » ni « pour l'instant »`, JSON.stringify(v));
-  dit(v.cgv && v.conf && v.essai === '3' && v.rangees === 11 && v.essaiFois === 1 && v.offresJour, `${T} T4 CGV, confidentialité, l'essai de 3 jours (dit UNE fois), la comparaison (10 lignes, IA et filigrane compris, 2 offres acceptées par jour au Gratuit)`, JSON.stringify(v));
+  // (24 déc.) 12 rangées : la ligne « compta » (décision de Julien du 23 déc. 14 h 27, commit bd322a96) a rejoint le tableau ; le banc attendait encore 11.
+  dit(v.cgv && v.conf && v.essai === '3' && v.rangees === 12 && v.essaiFois === 1 && v.offresJour, `${T} T4 CGV, confidentialité, l'essai de 3 jours (dit UNE fois), la comparaison (12 lignes : IA, filigrane et « Totaux, analyses et comptabilité » du 23 déc. compris, 2 offres acceptées par jour au Gratuit)`, JSON.stringify(v));
   dit(o.journal.base === 0, `${T} T5 aucune lecture de la base (page publique)`, String(o.journal.base));
   dit(!(await deborde(o.pg)), `${T} T5 rien ne déborde`);
   const barre = await o.pg.evaluate(() => [...document.querySelectorAll('.vt-nav a')].map((a) => Math.round(a.getBoundingClientRect().height)));

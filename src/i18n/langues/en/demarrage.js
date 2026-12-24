@@ -78,6 +78,7 @@ export default {
   "dm.sommaire.faites": { one: "{n} step done", other: "{n} steps done" },
   "dm.sommaire.apres": { one: "And {n} more after.", other: "And {n} more after." },
   "dm.pas.groupe": "Step by step",
+  "dm.pas.voir": "How do I install it?",
   "dm.pas.telecharger": "Tap “Add the extension”: the file downloads.",
   "dm.pas.dezipper": "Open the file: it gives a VRM folder.",
   "dm.pas.extensions": "In {nav}, open {page} and turn on “Developer mode”.",

@@ -16,15 +16,18 @@
 //   « 1 842,50 € », celle de api/_lib/bilan-mois.js depuis le 8 nov.) ; dans les
 //   autres langues, celle de l'app traduite (`monnaie` de src/i18n :
 //   Intl.NumberFormat de la langue, en euros). L'argent reste en euros (§3).
-// Module PUR (un seul import : les MOTS du cycle d'abonnement, données seules, api/_lib/mail-textes-cycle.js — 1er déc.) :
+// Module PUR (deux imports, données seules : les MOTS du cycle d'abonnement, api/_lib/mail-textes-cycle.js — 1er déc. ; ceux du gabarit, api/_lib/mail-textes-gabarit.js — 24 déc.) :
 // session.js et les e-mails le lisent sans détour.
 import { TEXTES_CYCLE } from './mail-textes-cycle.js';
 import { TEXTES_AFFILIATION } from './affiliation-mails.js';   // (23 déc.) les virements des créateurs
+// (24 déc.) Les mots du GABARIT (préentête, signature, « via », « Lien », « Gérer mes e-mails ») et la langue sûre vivent dans
+// api/_lib/mail-textes-gabarit.js : le gabarit (mail-gabarit.js) ne lit qu'eux. Avant, l'aperçu d'une facture dans l'app
+// (src/facturePro/regle.js → mail-gabarit.js) emportait TOUS les e-mails dans l'écran Argent (budget-vitesse, 2 301 > 2 300 Ko).
+// Ils sont versés plus bas dans TEXTES_MAIL : `tm(l, 'g.via')` répond comme avant, audit-emails-beaux voit les mêmes clés.
+import { LANGUES_MAIL, langueMail, TEXTES_GABARIT } from './mail-textes-gabarit.js';
+export { LANGUES_MAIL, langueMail };
 
-export const LANGUES_MAIL = ['fr', 'en', 'es', 'it', 'de'];
 export const LOCALES_MAIL = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' };
-// Une langue sûre : les cinq, sinon le français (jamais une erreur).
-export const langueMail = (l) => { const x = String(l == null ? '' : l).toLowerCase().slice(0, 2); return LANGUES_MAIL.includes(x) ? x : 'fr'; };
 
 // ── Les montants ────────────────────────────────────────────────────────────
 // Le français : exactement l'ancienne règle d'api/_lib/bilan-mois.js (`euros`).
@@ -63,15 +66,7 @@ export const TEXTES_MAIL = {
     'part.j7.p': "Ton accès VRM offert se ferme le {date} si aucun abonné payant n’est venu par ton code d’ici là.",
     'part.j0.s': "Ton accès VRM partenaire est fermé",
     'part.j0.p': "Ton accès VRM offert est fermé aujourd’hui : aucun abonné payant n’est venu par ton code. Ce que tu as gagné reste dû.",
-    // Le gabarit (api/_lib/mail-gabarit.js)
-    'g.secours': 'Le bouton ne marche pas ? Copie cette adresse dans ton navigateur :',
-    'g.gerer': 'Gérer mes e-mails',
-    'g.signature': 'VRM.center',
-    'g.pre.compte': 'Un message au sujet de votre espace VRM.center.',
-    'g.pre.securite': 'Un message concernant la sécurité de votre compte VRM.center.',
-    'g.pre.achat': 'Un message au sujet de votre achat.',
-    'g.pre.facture': 'Votre facture est disponible en pièce jointe.',
-    'g.via': 'Envoyé via VRM.center',
+    // Le gabarit (api/_lib/mail-gabarit.js) : ses mots sont dans api/_lib/mail-textes-gabarit.js (24 déc.), versés plus bas
     'v.accueil': "Trois écrans de VRM : Colis, Aujourd’hui, Ventes",
     'v.abonnement': "L’écran Abonnement de VRM",
     'v.paiement': "L’écran Abonnement de VRM : paiement en attente",
@@ -86,7 +81,6 @@ export const TEXTES_MAIL = {
     'ch.ventes.t': "Toutes tes ventes.",
     'ch.ventes.p': "Lues sur chaque site.",
     'ch.ventes.alt': "L’écran Ventes de VRM",
-    'g.lien': 'Lien',
     'g.ouvrir': 'Ouvrir VRM',
     'g.st.abonnement': 'Abonnement',
     'g.st.paiement': 'Paiement',
@@ -285,14 +279,6 @@ export const TEXTES_MAIL = {
     'part.j7.p': "Your free VRM access ends on {date} if no paying subscriber has come through your code by then.",
     'part.j0.s': "Your VRM partner access has ended",
     'part.j0.p': "Your free VRM access ended today: no paying subscriber came through your code. What you earned is still owed to you.",
-    'g.secours': 'Button not working? Copy this address into your browser:',
-    'g.gerer': 'Manage my emails',
-    'g.signature': 'VRM.center',
-    'g.pre.compte': 'A message about your VRM.center space.',
-    'g.pre.securite': 'A message about the security of your VRM.center account.',
-    'g.pre.achat': 'A message about your purchase.',
-    'g.pre.facture': 'Your invoice is attached.',
-    'g.via': 'Sent via VRM.center',
     'v.accueil': "Three VRM screens: Parcels, Today, Sales",
     'v.abonnement': "The VRM Subscription screen",
     'v.paiement': "The VRM Subscription screen: payment pending",
@@ -307,7 +293,6 @@ export const TEXTES_MAIL = {
     'ch.ventes.t': "All your sales.",
     'ch.ventes.p': "Read from every site.",
     'ch.ventes.alt': "The VRM Sales screen",
-    'g.lien': 'Link',
     'g.ouvrir': 'Open VRM',
     'g.st.abonnement': 'Subscription',
     'g.st.paiement': 'Payment',
@@ -497,14 +482,6 @@ export const TEXTES_MAIL = {
     'part.j7.p': "Tu acceso gratuito a VRM termina el {date} si para entonces ningún suscriptor de pago ha llegado con tu código.",
     'part.j0.s': "Tu acceso de socio a VRM ha terminado",
     'part.j0.p': "Tu acceso gratuito a VRM ha terminado hoy: ningún suscriptor de pago llegó con tu código. Lo que has ganado se te sigue debiendo.",
-    'g.secours': '¿El botón no funciona? Copia esta dirección en tu navegador:',
-    'g.gerer': 'Gestionar mis correos',
-    'g.signature': 'VRM.center',
-    'g.pre.compte': 'Un mensaje sobre su espacio VRM.center.',
-    'g.pre.securite': 'Un mensaje sobre la seguridad de su cuenta VRM.center.',
-    'g.pre.achat': 'Un mensaje sobre su compra.',
-    'g.pre.facture': 'Su factura está adjunta.',
-    'g.via': 'Enviado a través de VRM.center',
     'v.accueil': "Tres pantallas de VRM: Paquetes, Hoy, Ventas",
     'v.abonnement': "La pantalla Suscripción de VRM",
     'v.paiement': "La pantalla Suscripción de VRM: pago pendiente",
@@ -519,7 +496,6 @@ export const TEXTES_MAIL = {
     'ch.ventes.t': "Todas tus ventas.",
     'ch.ventes.p': "Leídas en cada sitio.",
     'ch.ventes.alt': "La pantalla Ventas de VRM",
-    'g.lien': 'Enlace',
     'g.ouvrir': 'Abrir VRM',
     'g.st.abonnement': 'Suscripción',
     'g.st.paiement': 'Pago',
@@ -709,14 +685,6 @@ export const TEXTES_MAIL = {
     'part.j7.p': "Il tuo accesso gratuito a VRM termina il {date} se nel frattempo nessun abbonato pagante è arrivato con il tuo codice.",
     'part.j0.s': "Il tuo accesso partner a VRM è terminato",
     'part.j0.p': "Il tuo accesso gratuito a VRM è terminato oggi: nessun abbonato pagante è arrivato con il tuo codice. Quanto hai guadagnato ti resta dovuto.",
-    'g.secours': 'Il pulsante non funziona? Copia questo indirizzo nel browser:',
-    'g.gerer': 'Gestisci le mie e-mail',
-    'g.signature': 'VRM.center',
-    'g.pre.compte': 'Un messaggio sul suo spazio VRM.center.',
-    'g.pre.securite': 'Un messaggio sulla sicurezza del suo account VRM.center.',
-    'g.pre.achat': 'Un messaggio sul suo acquisto.',
-    'g.pre.facture': 'La sua fattura è in allegato.',
-    'g.via': 'Inviato tramite VRM.center',
     'v.accueil': "Tre schermate di VRM: Pacchi, Oggi, Vendite",
     'v.abonnement': "La schermata Abbonamento di VRM",
     'v.paiement': "La schermata Abbonamento di VRM: pagamento in sospeso",
@@ -731,7 +699,6 @@ export const TEXTES_MAIL = {
     'ch.ventes.t': "Le tue vendite.",
     'ch.ventes.p': "Lette su ogni sito.",
     'ch.ventes.alt': "La schermata Vendite di VRM",
-    'g.lien': 'Link',
     'g.ouvrir': 'Apra VRM',
     'g.st.abonnement': 'Abbonamento',
     'g.st.paiement': 'Pagamento',
@@ -921,14 +888,6 @@ export const TEXTES_MAIL = {
     'part.j7.p': "Dein kostenloser VRM-Zugang endet am {date}, falls bis dahin kein zahlender Abonnent über deinen Code gekommen ist.",
     'part.j0.s': "Dein VRM-Partnerzugang ist beendet",
     'part.j0.p': "Dein kostenloser VRM-Zugang ist heute beendet: Kein zahlender Abonnent kam über deinen Code. Was du verdient hast, steht dir weiterhin zu.",
-    'g.secours': 'Der Button funktioniert nicht? Kopiere diese Adresse in deinen Browser:',
-    'g.gerer': 'Meine E-Mails verwalten',
-    'g.signature': 'VRM.center',
-    'g.pre.compte': 'Eine Nachricht zu Ihrem VRM.center-Bereich.',
-    'g.pre.securite': 'Eine Nachricht zur Sicherheit Ihres VRM.center-Kontos.',
-    'g.pre.achat': 'Eine Nachricht zu Ihrem Kauf.',
-    'g.pre.facture': 'Ihre Rechnung finden Sie im Anhang.',
-    'g.via': 'Gesendet über VRM.center',
     'v.accueil': "Drei VRM-Bildschirme: Pakete, Heute, Verkäufe",
     'v.abonnement': "Der VRM-Bildschirm Abo",
     'v.paiement': "Der VRM-Bildschirm Abo: Zahlung ausstehend",
@@ -943,7 +902,6 @@ export const TEXTES_MAIL = {
     'ch.ventes.t': "Alle deine Verkäufe.",
     'ch.ventes.p': "Von jeder Seite gelesen.",
     'ch.ventes.alt': "Der VRM-Bildschirm Verkäufe",
-    'g.lien': 'Link',
     'g.ouvrir': 'VRM öffnen',
     'g.st.abonnement': 'Abo',
     'g.st.paiement': 'Zahlung',
@@ -1131,6 +1089,8 @@ export const TEXTES_MAIL = {
 // (1er déc., lot mails-cycle) Les e-mails du cycle d'abonnement et « Ta semaine » : mêmes clés dans les cinq langues.
 for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_CYCLE[l]);
 for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_AFFILIATION[l]);
+// (24 déc.) Les mots du gabarit, mêmes clés dans les cinq langues (api/_lib/mail-textes-gabarit.js).
+for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_GABARIT[l]);
 
 // La phrase d'une clé dans la langue (repli : le français, jamais une clé brute).
 export function tm(langue, cle, vars = {}) {
