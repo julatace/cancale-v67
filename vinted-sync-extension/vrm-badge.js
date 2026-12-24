@@ -8658,7 +8658,7 @@ function vrmVerifVisible(sel) {
         + li('bordereau', c.bordereau ? TU('lp_p_bord') : TU('lp_p_bord_non')) + '</ul>';
       const e = lpEtat[c.id];
       corps += (e ? `<p class="${e.ok ? 'val' : 'err'}" role="status" data-litige-pdf-etat="${e.ok ? 'ok' : e.enCours ? 'encours' : 'ko'}">${esc(e.texte)}</p>` : '')
-        + `<div class="ge5">${c.dossier ? `<button type="button" class="vu-btn vu-plein" data-litige-pdf="${esc(c.id)}"${e && e.enCours ? ' disabled' : ''}>${esc(TU('lp_pdf'))}</button>` : ''}${conv}</div>` + (c.dossier ? pq7(`<p>${esc(TU('lp_pdf_pq'))}</p>`, ' data-litige-pdf-pq') : '');
+        + `<div class="ge5">${c.dossier ? `<button type="button" class="vu-btn" data-litige-pdf="${esc(c.id)}"${e && e.enCours ? ' disabled' : ''}>${esc(TU('lp_pdf'))}</button>` : ''}${conv}</div>` + (c.dossier ? pq7(`<p>${esc(TU('lp_pdf_pq'))}</p>`, ' data-litige-pdf-pq') : '');
     } else if (c.sens === 'achat') {
       const ph = Array.isArray(c.photos) ? c.photos : [];
       corps = (ph.length ? `<p class="note5"><b>${esc(TU('lp_tes_photos'))}</b></p><div class="lp-photos" data-lp-photos="${ph.length}">${ph.map((u) => vignette(u)).join('')}</div>` : '')
@@ -8680,8 +8680,9 @@ function vrmVerifVisible(sel) {
     let h = '';
     if (v.passu) h += `<p class="note5" data-litiges="passu">${esc(TU('lp_passu'))}</p>`;
     if (cartes.length) h += `<section class="grp5 lp-grp" data-litiges="${cartes.length}" data-litiges-sens="${sens}"><h3>${esc(TU('lp_titre'))}</h3><ul class="rangs">${cartes.map((c) => lpCarteHtml(c, ici)).join('')}</ul>${sens === 'vente' && v.clos ? `<p class="note5" data-litiges-clos="${v.clos}">${esc(TU('lp_clos', { n: v.clos }))}</p>` : ''}</section>`;
-    if (rap.length) h += `<section class="grp5" data-resa-rappels="${rap.length}"><h3>${esc(TU('lp_rappel_titre'))}</h3><ul class="rangs">${rap.map((x) => `<li class="rang" data-resa-rappel="${esc(x.tx)}"><span class="mil"><span class="me">${esc(TU('lp_rappel', { t: x.depuis ? depuis(x.depuis) : '—', p: x.pour || '—' }))}</span></span></li>`).join('')}</ul></section>`;
-    return h;
+    if (rap.length) h += `<section class="grp5" data-resa-rappels="${rap.length}"><h3>${esc(TU('lp_rappel_titre'))}</h3><ul class="lp-preuves">${rap.map((x) => `<li class="lp-carte" data-resa-rappel="${esc(x.tx)}"><span>${esc(TU('lp_rappel', { t: x.depuis ? depuis(x.depuis) : '—', p: x.pour || '—' }))}</span></li>`).join('')}</ul></section>`;
+    // Une zone à elle (marges du panneau), des listes sans puces, des boutons côte à côte : jamais pleine largeur.
+    return h ? `<div class="lp-zone" data-lp-zone><style>.lp-zone{padding:4px 16px 8px}.lp-zone .grp5{margin:0 0 12px}.lp-zone .lp-carte{display:grid;gap:4px;padding:12px 16px;border-bottom:1px solid var(--vu-filet,rgba(127,127,127,.18))}.lp-zone .lp-carte p{margin:0}.lp-zone .lp-carte:last-child{border-bottom:0}.lp-zone .lp-preuves{list-style:none;margin:2px 0;padding:0;display:grid;gap:2px;font-size:13px}.lp-zone .lp-photos{display:flex;gap:8px;flex-wrap:wrap}.lp-zone .ge5{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lp-zone .ge5 .vu-btn{flex:0 0 auto;width:auto;min-height:44px}.lp-zone .rang{padding:0}.lp-zone .rangs>li{min-height:0}</style>${h}</div>` : '';
   }
   function brancherLitiges(R) {
     R.querySelectorAll('[data-litige-pdf]').forEach((b) => b.addEventListener('click', () => {
@@ -8740,7 +8741,7 @@ function vrmVerifVisible(sel) {
   }
   let cpComptes, cpCoches = {}, cpAp = null, cpEtat = null, cpEnVol = false;
   function copieHtml() {
-    if (cpComptes === undefined) { cpComptes = null; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'copieReglages', quoi: 'comptes' }, (r) => { void chrome.runtime.lastError; cpComptes = r && r.ok ? r : false; rendre(); }); } catch (_) { cpComptes = false; } }
+    if (cpComptes === undefined) { cpComptes = null; cpRelire(); }
     const v = cpComptes;
     if (v === null) return '';
     const l = v && Array.isArray(v.comptes) ? v.comptes : [];
@@ -8757,7 +8758,11 @@ function vrmVerifVisible(sel) {
       ${!l.length ? `<p class="note5" data-cp-aucun>${esc(v === false ? '— ' + TU('ra_ko') : TU('cp_aucun'))}</p>` : a ? apercu : `${coches}<div class="outils"><button type="button" class="vu-btn" data-cp-apercu-b${!n || cpEnVol ? ' disabled' : ''}>${esc(TU('cp_apercu'))}</button></div>`}
     </section>`;
   }
+  function cpRelire() { try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'copieReglages', quoi: 'comptes' }, (r) => { void chrome.runtime.lastError; cpComptes = r && r.ok && Array.isArray(r.comptes) ? r : (cpComptes || false); rendre(); }); } catch (_) { if (!cpComptes) cpComptes = false; } }
   function brancherCopie(R) {
+    // Ouvrir « Copier ces réglages vers… » relit ses comptes (un compte relié depuis l'ouverture du panneau y est) ; la liste
+    // d'avant reste affichée pendant la relecture.
+    R.querySelectorAll('[data-par-sous-b="copie"]').forEach((b) => b.addEventListener('click', () => { if (!cpEnVol) cpRelire(); }));
     R.querySelectorAll('[data-cp-case]').forEach((c) => c.addEventListener('change', () => { cpCoches[c.getAttribute('data-cp-case')] = c.checked === true; rendre(); }));
     const ap = R.querySelector('[data-cp-apercu-b]'); if (ap) ap.addEventListener('click', () => {
       const cibles = Object.keys(cpCoches).filter((k) => cpCoches[k]);

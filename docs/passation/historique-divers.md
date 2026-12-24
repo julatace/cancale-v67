@@ -4462,3 +4462,6 @@ Une ligne par chantier.
 
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 24 déc. 2026, vieilles PR d'extension : taille < 60 000 octets)
 - **24 déc. · Train ext 18 (ext. 5.800.0)** : bravo et bilan, panneau autonome, Leboncoin et Vestiaire facultatifs (`lbcvcoptionnel`), arrêt fantôme visible (`arretvisible`), design du panneau, « Réponses rapides » dit son état, plus de « meilleure heure » ; 5.791–5.799 jamais servies par ce train · `historique-vinted-extension.md` (fin) · geste : installer 5.800.0.
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 24 déc. 2026, ext. 5.805.0 litiges et réservation : taille < 60 000 octets)
+- **24 déc. · Vieilles PR d'extension dans 5.800.0** : #2159 (marque Leboncoin/Vestiaire, `marquesites`), #2160 (fiabilité D3–D7, F1–F4) et #2172 (canaux privés, bordereau par identité, file tenue) reprises ; #2042 et #2155 dépassées · `2026-12-24-vieilles-pr-ext.md` · geste : aucun.
