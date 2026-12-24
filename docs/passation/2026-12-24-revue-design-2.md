@@ -15,7 +15,7 @@ Aucune capture n'a pu être prise pendant cette session (24 déc., 9 h 50 → 13
 - le serveur de développement (`npx vite`, `BANC_URL`) a démarré en 127 s, puis son esbuild a été tué ;
 - Chromium plante dès l'ouverture d'une page (« Target crashed », même `about:blank` dépasse 300 s).
 
-Donc **aucun code de l'app n'a été changé** sur cette branche : la règle §6 (« regarder la capture fait partie du test »,
+Donc **aucun code d'écran n'a été changé à l'aveugle** sur cette branche : la règle §6 (« regarder la capture fait partie du test »,
 « un contrôle doit échouer sur le code d'avant ») ne pouvait pas être tenue, et corriger un écran sans le voir est ce que
 Julien reproche. Ce qui est livré :
 
@@ -31,6 +31,21 @@ Julien reproche. Ce qui est livré :
    même faux serveur d'abonnement qu'`etiquetage-vendeur.cjs` (Gratuit en aperçu, Extension 9,99 €). Données inventées
    seulement. Avec `BANC_URL`, chaque contexte reçoit des délais de 10 min (serveur de développement lent).
 2. Les défauts trouvés en LISANT le code (ci-dessous), à confirmer sur capture avant d'y toucher.
+
+## Fait ensuite (24 déc., à la demande du coordinateur) : propositions 1 et 2, prouvées sans capture
+
+Le texte français affiché reste le même mot pour mot ; seules les autres langues changent (le choix de langue est fermé
+aujourd'hui, `CHOIX_LANGUE_OUVERT = false`).
+- **Pluriels** : Stock (pop-up « Annonces actuelles ») et Argent (`Compta.jsx` : zip des factures, objectif, CA déclaré,
+  suivi des déclarations, URSSAF, bénéfice) passent par 12 clés `{ one, other }` (`stock.rangeeN`, `compta.venteN`…)
+  appelées `tr(clé, { n })` ; plus aucun « s » collé à un texte traduit dans ces deux fichiers.
+- **Textes du Stock** : 22 clés (`stock.hl*`, `stock.phrase*`, `stock.echangerCase`, `stock.revenusRetour`…) en fr, en,
+  es, it, de ; le bouton « Annuler » du choix de case prend `etag.annulerRien` (le même texte).
+- **Preuve** : `node scripts/audit-pluriels-stock-argent.cjs` — 4 verts ; 4 rouges sur l'arbre d'avant
+  (`--racine <git archive de 90d2c809e>`) ; `MUTATION=s` (un « s » recollé) ⇒ P1 rouge. Esbuild compile les fichiers
+  touchés. `Stock.jsx` et `Compta.jsx` ne sont PAS ajoutés à `MIGRES` d'`audit-traduction` : il y reste du texte en dur
+  (Stock l. 1357, 1420, 1985, 2013 ; Compta l. 404, 1757, 2253, 4914, 5029-5031, 5286, 5312, 5626, 5764, et d'autres),
+  le contrôle ciblé le remplace. Le pluriel « {range3}{motsStock.e}{s} » de Stock l. 1420 (genre + nombre) reste à faire.
 
 ## Propositions (trouvées dans le code, une phrase chacune)
 
