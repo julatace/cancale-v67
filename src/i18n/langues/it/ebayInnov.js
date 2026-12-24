@@ -53,7 +53,7 @@ export default {
   "ebi.hue.douane.contenu": "Descrivi l’articolo con precisione, valore {valeur} (prezzo pagato, senza spedizione) e il codice SA se lo conosci.",
   "ebi.hue.douane.contenuSans": "Descrivi l’articolo con precisione, il valore (prezzo pagato, senza spedizione) e il codice SA se lo conosci.",
   "ebi.hue.t.douane.numeroEbay": "Il numero fiscale di eBay",
-  "ebi.hue.douane.numeroEbay": "eBay ha già incassato l’imposta: copia {numeros} sulla dichiarazione.",
+  "ebi.hue.douane.numeroEbay": "eBay ha già riscosso l’imposta: copia {numeros} sulla dichiarazione.",
   "ebi.hue.t.douane.droits": "Dazi e tasse",
   "ebi.hue.douane.droits": "A carico dell’acquirente all’arrivo.",
   "ebi.hue.t.douane.delai": "Tempi",
