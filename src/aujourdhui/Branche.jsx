@@ -14,7 +14,7 @@ import LigneAVerifier from '../coherence/LigneAVerifier.jsx';   // (11 déc., lo
 import { FAMILLES as FAMILLES_COHERENCE } from '../coherence/invariants.js';
 import { AlerteGroupee } from './AlertesGroupees.jsx';   // (30 nov.) les alertes d'Aujourd'hui en une ligne   // (27 nov.) « Vestiaire pas lu depuis 5 jours », une fois
 import { poserIcone, iconePosee } from '../natif/index.js';   // les glyphes des composants = les tracés de l'app (posés ici : le morceau natif part à la demande)
-import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, pointFenetre, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
+import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, joursSemaine, pointFenetre, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
 import { useCartes } from './cartes.js';
 import { fusionner } from '../capteNotif/arrivee.js';
 import { useLectures, lignesReleve } from './lectures.js';   // (21 nov.) partagées avec Statistiques
@@ -62,6 +62,9 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
     const { p, pa } = bornesFen(jours);
     return chiffresFenetre({ V: valeurSel('vendu', p, SEL_TOUT), N: valeurSel('ventes', p, SEL_TOUT), Bb: valeurSel('brut', p, SEL_TOUT), A: valeurSel('vendu', pa, SEL_TOUT), raisonCourte });
   };
+  // (24 déc., semaine-alignee) La courbe sous « Vendu cette semaine » : lundi → dimanche, à partir du lundi DU CHIFFRE
+  // (`regles.debutPeriode`, la règle que `precedente` et `statsPeriodes` lisent) — une seule règle de semaine.
+  courbe.semaine = joursSemaine({ valeur: (id, p) => valeurSel(id, p, SEL_TOUT), debut: regles.debutPeriode(maintenant, 'semaine').getTime(), maintenant });
   courbe.fenetres = { 7: fen(7), 30: fen(30), mois: fen('mois') };
   courbe.joursMois = new Date(maintenant).getDate();   // le nombre de jours du mois écoulés (la fenêtre « Mois » du graphique)
   // REÇU CE MOIS (la règle d'Argent : date de VERSEMENT, `recu`) — pour le pied du héros ; pas su ⇒ « — ».

@@ -235,5 +235,7 @@ export default {
   "v4.ecart.memeMoment": "au même moment",
   "v4.pm.zeroLu": "Solde lu chez Vinted",
   "v4.pm.zeroIlYa": {"one": "Solde lu il y a {n} j", "other": "Solde lu il y a {n} j"},
-  "v4.courbe.auj": "aujourd’hui"
+  "v4.courbe.auj": "aujourd’hui",
+  "v4.courbe.semaine": "Vendu par jour, cette semaine, du lundi au dimanche",
+  "v4.courbe.avant": "trait pointillé : la semaine passée"
 };

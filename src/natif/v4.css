@@ -64,6 +64,10 @@
 :root:root body .n-v4-touche-val b { font-weight: 600 !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; }
 /* (24 déc., aujourdhui-finitions) Au repos, la valeur du dernier jour connu, à DROITE (au-dessus de son point) ; un toucher la remplace. */
 :root:root body .n-v4-touche-val.is-defaut { justify-content: flex-end !important; }
+/* (24 déc., semaine-alignee) La courbe de la semaine du calendrier : la valeur au repos au-dessus du point d'AUJOURD'HUI (milieu de
+   semaine), partant du point sur la première moitié, finissant au point sur la seconde (`ancre`, src/natif/v4.jsx). */
+:root:root body .n-v4-touche-val.is-defaut.is-ancre { left: var(--v4-val-g, 0px) !important; right: var(--v4-val-d, 0px) !important; }
+:root:root body .n-v4-touche-val.is-defaut.is-ancre-g { justify-content: flex-start !important; }
 :root:root body .n-v4-touche-trait { position: absolute !important; top: 0 !important; height: 90px !important; width: 1px !important; margin-left: -0.5px !important; background: var(--n-v3-faible) !important; pointer-events: none !important; }
 :root:root body .n-v4-touche-trait i { position: absolute !important; left: -4px !important; width: 9px !important; height: 9px !important; margin-top: -4.5px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; box-shadow: 0 0 0 2px var(--n-v3-fond) !important; }
 
