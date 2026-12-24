@@ -10,7 +10,7 @@ require('./_porte-banc.cjs');
 //    E1 l'accueil : la carte « Ton VRM est dans l'extension » À LA PLACE de l'écran (aucun écran de données monté) ;
 //    E2 Ventes, Achats, Annonces demandés : l'onglet NE s'ouvre PAS (la carte reste, l'adresse ne change pas d'écran) et UNE île ;
 //    E3 son toucher ouvre Réglages → Abonnement ;
-//    E4 Réglages ouvert, « Mon compte » seul ;
+//    E4 Réglages ouvert : Mon compte, Apparence (langue), Notifications seuls ;
 //    E5 19,99 € : Ventes s'ouvre, aucune île.
 //  `LARGEURS=390,1512`, `THEMES=clair,sombre`, `SHOTS=<dossier>` (captures).
 // ════════════════════════════════════════════════════════════════════════════
@@ -59,7 +59,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         await aller(pg, '?tab=settings');
         await attendre(1500);
         const e4 = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-pm-section],[data-pm-cat],[data-v2-pm-cat]')].map((x) => x.getAttribute('data-v2-pm-section') || x.getAttribute('data-pm-cat') || x.getAttribute('data-v2-pm-cat')));
-        dit(!e4.some((c) => c && !['compte', 'moi'].includes(c)), `E4 ${suf} Réglages : « Mon compte » seul`, JSON.stringify(e4));
+        dit(!e4.some((c) => c && !['compte', 'moi', 'apparence', 'notifications'].includes(c)), `E4 ${suf} Réglages : Mon compte, Apparence, Notifications seuls`, JSON.stringify(e4));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `reglages-${suf}.png`) });
       } catch (e) { dit(false, `${suf} sans exception`, e && e.message); }
       if (o.erreurs && o.erreurs.length) dit(false, `${suf} aucune erreur de page`, o.erreurs.join(' | '));
