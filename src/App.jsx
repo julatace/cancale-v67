@@ -38535,8 +38535,8 @@ function AppCoeur() {
           // annonces lues : site + identifiant) — jamais le titre. Protéger ne demande rien ; le retirer demande SA confirmation.
           const idsNpt = { numero: p && !p.double && p.num ? String(p.num) : '', annonces: [...(p && p.idFiche ? [{ site: 'vinted', id: p.idFiche }] : []), ...(Array.isArray(sitesFiche) ? sitesFiche : []).filter((x) => x && x.id != null).map((x) => ({ site: x.site, id: x.id }))] };
           const nePasToucherFiche = aUneIdentite(idsNpt) ? { actif: gaProtege(load(NE_PAS_TOUCHER_CLE, null), idsNpt), onChange: async (v) => {
-            if (v !== true && !(await askConfirm({ title: tr('ga.npt.confirmTitre'), desc: tr('ga.npt.confirmDesc'), ok: tr('ga.npt.confirmOk'), cancel: tr('ga.npt.confirmNon') }))) return;
-            save(NE_PAS_TOUCHER_CLE, avecNePasToucher(load(NE_PAS_TOUCHER_CLE, null), idsNpt, v === true)); setFicheTick((t) => t + 1); } } : null;
+            if (v !== true && !(await askConfirm({ title: tr('ga.npt.confirmTitre'), desc: tr('ga.npt.confirmDesc'), ok: tr('ga.npt.confirmOk'), cancel: tr('ga.npt.confirmNon') }))) return false;
+            save(NE_PAS_TOUCHER_CLE, avecNePasToucher(load(NE_PAS_TOUCHER_CLE, null), idsNpt, v === true)); setFicheTick((t) => t + 1); return true; } } : null;
           return <FichePaire nePasToucher={nePasToucherFiche} offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureF} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
             onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null, fermerFiche: fermer })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} calculMini={calculMiniFiche} achatParNum={achatParNumFiche}
             retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits}/> : null}

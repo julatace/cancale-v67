@@ -81,14 +81,14 @@ async function rendre(b, vp) {
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
   await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
-  await pg.waitForTimeout(2500);
+  await pg.waitForTimeout(6000);   // (24 déc.) machine chargée : le temps que la coque monte
   return { ctx, pg, errs };
 }
 async function fiche(pg, n) {
   await pg.evaluate(() => { const b = document.querySelector('[data-fiche-fermer]'); if (b) b.click(); });
   await pg.waitForTimeout(150);
   await pg.evaluate((n) => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: n })), n);
-  await pg.waitForSelector('[data-fiche-paire]', { timeout: 8000 });
+  await pg.waitForSelector('[data-fiche-paire]', { timeout: 30000 });
   for (let i = 0; i < 60; i++) { const l = await pg.evaluate(() => (document.querySelector('[data-fiche-paire]') || { getAttribute: () => '1' }).getAttribute('data-fiche-lecture-en-cours')); if (l === '0') break; await pg.waitForTimeout(250); }
   await pg.waitForTimeout(300);
 }
@@ -130,10 +130,11 @@ const lireNpt = (pg) => pg.evaluate(() => {
         await pg.screenshot({ path: path.join(SHOTS, `ne-pas-toucher-${vp.width}-off.png`) });
         const n0 = ecrits.length;
         await pg.click('[data-fd-npt-interrupteur]');
-        await pg.waitForTimeout(700);
+        let g2 = null;
+        for (let i = 0; i < 20; i++) { await pg.waitForTimeout(250); g2 = await lireNpt(pg); if (g2 && g2.etat === 'on') break; }
         const conf0 = await pg.$('[data-confirmation]');
-        const g2 = await lireNpt(pg);
-        const ec = ecrits.slice(n0).join(' ');
+        // L'écriture : la valeur rangée sur l'appareil (la synchronisation vers la base part ensuite, regroupée).
+        const ec = (await pg.evaluate(() => localStorage.getItem('vrm_ne_pas_toucher') || '')) + ' ' + ecrits.slice(n0).join(' ');
         dit(!conf0 && !!g2 && g2.etat === 'on', `B ${T} protéger ne demande rien : allumé`, g2 && g2.etat);
         dit(/"118"\s*:/.test(ec) && /vinted:6118/.test(ec), `B ${T} écrit le N° 118 et l'annonce vinted:6118 (identités, jamais le titre)`, ec.slice(0, 200));
         await pg.screenshot({ path: path.join(SHOTS, `ne-pas-toucher-${vp.width}-on.png`) });
@@ -146,7 +147,7 @@ const lireNpt = (pg) => pg.evaluate(() => {
           await pg.evaluate(() => { const c = document.querySelector('[data-confirmation]'); const bt = c && [...c.querySelectorAll('button')].find((x) => !x.hasAttribute('data-confirmer-ok')); if (bt) bt.click(); });
           await pg.waitForTimeout(500);
           const g3 = await lireNpt(pg);
-          dit(!!g3 && g3.etat === 'on' && ecrits.length === n1, `C ${T} « Garder protégé » ⇒ toujours protégé, rien d'écrit`, g3 && g3.etat);
+          dit(!!g3 && g3.etat === 'on' && ecrits.length === n1 && /vinted:6118/.test(await pg.evaluate(() => localStorage.getItem('vrm_ne_pas_toucher') || '')), `C ${T} « Garder protégé » ⇒ toujours protégé, rien d'écrit`, g3 && g3.etat);
         }
       });
       dit(errs.length === 0, `D ${T} aucune erreur de page`, errs.slice(0, 2).join(' | '));

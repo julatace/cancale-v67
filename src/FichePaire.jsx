@@ -269,13 +269,19 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   })();
   // (24 déc., proposition 212) « NE PAS TOUCHER » : l'interrupteur qui sort l'article de TOUS les automatismes (baisse, cycle, offres
   // auto, offre aux favoris, republication en série, automatismes eBay) ; posé par l'hôte (identités de l'article, SYNC_KEYS).
+  // L'état ÉCRIT (l'hôte rend true après l'écriture) se montre tout de suite ; la valeur lue reprend la main quand elle change.
+  const [nptIci, setNptIci] = React.useState(null);
+  const nptLu = nePasToucher ? nePasToucher.actif : null;
+  React.useEffect(() => { setNptIci(null); }, [nptLu, numCle]);
   const npt = (() => {
     if (!nePasToucher || typeof nePasToucher.actif !== 'boolean' || double) return null;
-    const sous = nePasToucher.actif ? tr('ga.npt.sousOn') : tr('ga.npt.sousOff');
-    const groupe = <Groupe attrs={{ 'data-fd-npt': nePasToucher.actif ? 'on' : 'off' }}>
-      <Rangee titre={tr('ga.npt.titre')} sousTitre={sous} interrupteur={{ actif: nePasToucher.actif, onChange: (v) => nePasToucher.onChange(v), attrs: { 'data-fd-npt-interrupteur': '', 'aria-label': tr('ga.npt.titre') } }}/>
+    const actif = typeof nptIci === 'boolean' ? nptIci : nePasToucher.actif;
+    const changer = (v) => { Promise.resolve(nePasToucher.onChange(v)).then((r) => { if (r === true) setNptIci(v === true); }, () => {}); };
+    const sous = actif ? tr('ga.npt.sousOn') : tr('ga.npt.sousOff');
+    const groupe = <Groupe attrs={{ 'data-fd-npt': actif ? 'on' : 'off' }}>
+      <Rangee titre={tr('ga.npt.titre')} sousTitre={sous} interrupteur={{ actif, onChange: changer, attrs: { 'data-fd-npt-interrupteur': '', 'aria-label': tr('ga.npt.titre') } }}/>
     </Groupe>;
-    return { groupe, v4: { titre: tr('ga.npt.titre'), sous, actif: nePasToucher.actif, onChange: (v) => nePasToucher.onChange(v) } };
+    return { groupe, v4: { titre: tr('ga.npt.titre'), sous, actif, onChange: changer } };
   })();
   // (15 nov., rouges-connus) La paire lue sans titre prend celui de la LIGNE touchée (la même annonce, par identité).
   const titre = A ? (A.titre || (A.p.etat === 'rien' ? 'N° jamais servi' : (depuis && depuis.titre) || 'Sans titre')) : ((depuis && depuis.titre) || tr('fiche.sansTitre'));
