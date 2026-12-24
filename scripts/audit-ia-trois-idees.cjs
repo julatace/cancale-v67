@@ -5,8 +5,7 @@
 //    A. signauxArnaque / estSuspect : vrais signaux (5 langues), messages normaux muets, ses propres messages jamais lus,
 //       une conversation suspecte ⇒ estSuspect vrai (aucune réponse automatique), un douteux écarté par l'IA de Chrome ⇒ faux ;
 //       une seule notification par conversation.
-//    H. meilleuresHeures : moins de MIN_VENTES ventes ⇒ AUCUN conseil (et c'est dit) ; un créneau qui se vend vite est trouvé
-//       avec sa preuve ; pas de date de mise en ligne ⇒ la vente n'est pas mesurée ; moment tiré au hasard DANS le créneau.
+//    H. (meilleuresHeures RETIRÉE le 23 déc. : son absence est gardée par scripts/audit-sans-meilleure-heure.cjs)
 //    P. meilleurePhoto : une photo nette, entière, sur fond uni passe devant une photo floue et coupée ; rien de proposé si la
 //       couverture est déjà la meilleure ; l'ordre d'origine n'est pas modifié en place.
 //    I. aucune IA en ligne : aucun fetch / route /api/ai dans src/iaConseils ; le second avis ne part que si le modèle de Chrome
@@ -28,13 +27,12 @@ async function controles(racine) {
   const res = [];
   const ok = (id, cond, quoi) => res.push({ id, ok: !!cond, quoi });
   const imp = async (rel) => import(pathToFileURL(path.join(racine, rel)).href + '?t=' + Date.now() + Math.random());
-  let S, H, P, A;
+  let S, P, A;
   try {
     // (23 déc.) « pas su » ferme l'IA : le banc publie un plan avec IA (19,99 €) avant de juger le modèle.
     await import(pathToFileURL(path.join(racine, 'src/abonnement/porteIa.js')).href);
     (await import(pathToFileURL(path.join(racine, 'src/abonnement/etatAbonnement.js')).href)).publierAbonnement({ ok: true, plan: 'pro', acces: true, statut: 'active' });
     S = await imp('src/iaConseils/signauxArnaque.js');
-    H = await imp('src/iaConseils/meilleuresHeures.js');
     P = await imp('src/iaConseils/meilleurePhoto.js');
     A = await imp('src/iaConseils/avisChrome.js');
     var L = await imp('src/iaConseils/litige.js');
@@ -76,29 +74,7 @@ async function controles(racine) {
   ok('A13', !!n1 && S.notificationArnaque('c1', rp, dites) === null, 'une seule notification par conversation');
   ok('A14', S.notificationArnaque('c2', un('urgent'), dites) === null, 'aucune notification pour un simple doute');
 
-  // ── H. MEILLEURE HEURE ──
-  const J = 86400000;
-  const dim19 = new Date(2026, 9, 4, 19, 0).getTime();   // dimanche 19 h (heure locale)
-  const ventes = [];
-  for (let i = 0; i < 10; i++) ventes.push({ item: 'a' + i, enLigne: dim19 + i * 7 * J, ts: dim19 + i * 7 * J + 5 * J });
-  for (let i = 0; i < 15; i++) { const pub = new Date(2026, 9, 6 + (i % 5), 9, 0).getTime() + Math.floor(i / 5) * 7 * J; ventes.push({ item: 'b' + i, enLigne: pub, ts: pub + 12 * J }); }
-  const r = H.meilleuresHeures(ventes);
-  const c0 = r.creneaux && r.creneaux[0];
-  ok('H1', r.etat === 'ok' && c0 && c0.jour === 6 && c0.debut === 18 && c0.fin === 21, `dimanche 18-21 h trouvé (lu : ${JSON.stringify(c0 || r)})`);
-  ok('H2', c0 && c0.mediane === 5 && c0.medianeAutres === 12 && c0.n === 10, 'la preuve : 5 j contre 12 j sinon, sur 10 ventes');
-  ok('H3', r.creneaux && r.creneaux.length <= 3, '3 créneaux au plus');
-  const peu = H.meilleuresHeures(ventes.slice(0, H.MIN_VENTES - 1));
-  ok('H4', peu.etat === 'peu' && !peu.creneaux && peu.min === 20, `moins de ${H.MIN_VENTES} ventes ⇒ aucun conseil, et c'est dit`);
-  ok('H5', H.meilleuresHeures(ventes.map((v) => ({ ...v, enLigne: null }))).etat === 'peu', 'sans date de mise en ligne lue, aucune vente n’est mesurée');
-  const parAnnonce = H.meilleuresHeures(ventes.map((v) => ({ item: v.item, ts: v.ts })), ventes.map((v) => ({ id: v.item, enLigne: v.enLigne })));
-  ok('H6', parAnnonce.etat === 'ok', 'la date de mise en ligne se relie par IDENTIFIANT d’annonce');
-  ok('H7', H.meilleuresHeures(undefined).etat === 'encours' && H.meilleuresHeures(null).etat === 'passu', 'en cours ≠ pas su');
-  const plat = []; for (let i = 0; i < 30; i++) { const pub = dim19 + i * 13 * 3600000; plat.push({ item: 'p' + i, enLigne: pub, ts: pub + 8 * J }); }
-  ok('H8', H.meilleuresHeures(plat).etat === 'plat', 'aucun moment ne se détache ⇒ rien d’affirmé');
-  const now = new Date(2026, 11, 22, 10, 0).getTime();
-  const tirs = [0.1, 0.5, 0.9].map((x) => H.momentDansCreneau(c0, { maintenant: now, rnd: () => x }));
-  const dans = tirs.every((t) => { const d = new Date(t); return (d.getDay() + 6) % 7 === 6 && d.getHours() >= 18 && d.getHours() < 21 && t > now; });
-  ok('H9', dans && new Set(tirs).size === 3, 'le moment est tiré au hasard DANS le créneau (trois tirages, trois heures)');
+  // ── H. (MEILLEURE HEURE : RETIRÉE le 23 déc., décision de Julien — scripts/audit-sans-meilleure-heure.cjs) ──
 
   // ── P. MEILLEURE PHOTO ── des images fictives 96 × 120
   const W = 96, Hh = 120;
@@ -162,15 +138,14 @@ async function controles(racine) {
     const heureMax = Math.max(...h.map((x) => h.filter((y) => y > x - 3600000 && y <= x).length));
     return { min: Math.min(...ecarts), distincts: new Set(ecarts).size, parJour: Math.max(...parJ.values()), heureMax, futur: h[0] > t0, okJour: Math.max(...parJ.values()) <= parJourMax };
   };
-  for (const mode of ['suite', 'date', 'etaler', 'meilleur']) {
-    const reg = { mode, date: t0 + 86400000, etaler: { jours: 7, parJour: 4 }, joursExclus: mode === 'meilleur' ? [0] : [6] };
-    const p = G.planifierGroupe({ articles: arts, reglages: reg, creneaux: r, maintenant: t0 });
+  for (const mode of ['suite', 'date', 'etaler']) {
+    const reg = { mode, date: t0 + 86400000, etaler: { jours: 7, parJour: 4 }, joursExclus: [6] };
+    const p = G.planifierGroupe({ articles: arts, reglages: reg, maintenant: t0 });
     if (!p.ok) { ok('G1', false, `${mode} : plan (${p.raison})`); continue; }
     const v = verifie(p, mode === 'etaler' ? 4 : G.PLAFOND_JOUR);
     ok('G1', v.min >= 60000 && v.heureMax <= G.PLAFOND_HEURE && v.okJour && v.futur, `${mode} : plafonds tenus (écart mini ${Math.round(v.min / 1000)} s, ${v.heureMax}/h, ${v.parJour}/jour)`);
     ok('G2', v.distincts > Math.min(5, p.plan.length - 2), `${mode} : délais au hasard (${v.distincts} écarts différents)`);
     ok('G3', p.plan.every((x) => (new Date(x.a).getDay() + 6) % 7 !== reg.joursExclus[0]), `${mode} : jour exclu respecté`);
-    if (mode === 'meilleur') ok('G3b', p.plan.every((x) => { const d = new Date(x.a); return d.getDay() === 0 && d.getHours() >= 18 && d.getHours() < 21; }), 'au meilleur moment : dans SON créneau (dimanche 18-21 h)');
   }
   const dim = new Date(2026, 11, 27, 10, 0).getTime();   // un dimanche
   const pd = G.planifierGroupe({ articles: arts, reglages: { mode: 'suite', joursExclus: [6] }, maintenant: dim });
@@ -179,7 +154,7 @@ async function controles(racine) {
   const pc = G.planifierGroupe({ articles: cent, reglages: { mode: 'suite', suite: { min: 1, max: 1 } }, maintenant: t0 });
   ok('G4', pc.ok && verifie(pc, G.PLAFOND_JOUR).heureMax <= G.PLAFOND_HEURE, 'même réglé au plus vite, jamais plus que le plafond par heure');
   ok('G5', G.planifierGroupe({ articles: arts, reglages: { mode: 'etaler', etaler: { jours: 2, parJour: 3 } }, maintenant: t0 }).raison === 'place', 'trop pour la place ⇒ refusé et dit, jamais tassé');
-  ok('G6', G.planifierGroupe({ articles: arts, reglages: { mode: 'meilleur' }, creneaux: peu, maintenant: t0 }).raison === 'sans-conseil', 'au meilleur moment sans conseil ⇒ refusé et dit');
+  ok('G6', !G.MODES.includes('meilleur') && G.reglagesValides({ mode: 'meilleur' }).mode === 'suite', '« au meilleur moment » retiré (23 déc.) : un ancien réglage retombe sur « tout de suite »');
   const pn = G.planifierGroupe({ articles: arts, reglages: { mode: 'suite' }, maintenant: new Date(2026, 11, 22, 2, 30).getTime() });
   ok('G7', pn.ok && new Date(pn.plan[0].a).getHours() === 2, 'aucun blocage nocturne imposé (sans plage posée, la nuit reste permise)');
   const pp = G.planifierGroupe({ articles: arts, reglages: { mode: 'suite', plage: { debut: 18, fin: 21 } }, maintenant: t0 });
@@ -216,8 +191,6 @@ async function controles(racine) {
 }
 
 const MUTATIONS = [
-  ['src/iaConseils/meilleuresHeures.js', 'export const MIN_VENTES = 20;', 'export const MIN_VENTES = 0;'],
-  ['src/iaConseils/meilleuresHeures.js', 'if (!(med <= FACTEUR * medA)) continue;', ''],
   ['src/iaConseils/signauxArnaque.js', "return !!r && r.niveau !== 'aucun';", 'return false;'],
   ['src/iaConseils/signauxArnaque.js', "if (!m || m.deMoi !== false) continue;", 'if (!m) continue;'],
   ['src/iaConseils/signauxArnaque.js', "const niveau = forts > 0 || faibles >= 2 ? 'prudence'", "const niveau = forts > 0 || faibles >= 1 ? 'prudence'"],

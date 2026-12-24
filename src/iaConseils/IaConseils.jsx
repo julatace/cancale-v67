@@ -2,7 +2,7 @@
 //  LES TROIS CONSEILS À L'ÉCRAN (22 déc. 2026, lot ia-trois-idees) — règles : ./signauxArnaque.js, ./meilleuresHeures.js,
 //  ./meilleurePhoto.js ; second avis : ./avisChrome.js (IA de Chrome, jamais l'IA en ligne).
 //    · <DrapeauPrudence>      un drapeau discret sur une conversation (« Prudence : … », « Pourquoi ? ») — aucune action ;
-//    · <ChoixMeilleurMoment>  « Au meilleur moment » : 2 ou 3 créneaux tirés de SES ventes, un toucher pose un moment
+//    · (« Au meilleur moment » retiré le 23 déc., décision de Julien)
 //                              au hasard dans le créneau ; le lancement reste SON clic ;
 //    · <CouvertureProposee>   « Mettre celle-ci en premier ? » avec l'aperçu ; SON toucher, ou seul en mode autonome si net.
 //  Sobre : encre et gris, aucun orange ni ambre (src/CLAUDE.md), aucun rouge.
@@ -13,7 +13,6 @@ import { Pourquoi } from '../natif/Actions.jsx';
 import { montrerIle } from '../natif/ile.js';
 import { signauxArnaque, avecAvisIA, texteSignal, notificationArnaque } from './signauxArnaque.js';
 import { avisArnaqueChrome, departagerPhotosChrome } from './avisChrome.js';
-import { momentDansCreneau } from './meilleuresHeures.js';
 import { propositionCouverture, avecDepartage, posableSeul, mesurerCouverture } from './meilleurePhoto.js';
 import { estLitige, brouillonLitige } from './litige.js';
 import { MODES, ORDRES, planifierGroupe, lireReglages, poserReglages, reglagesValides } from './publierGroupe.js';
@@ -81,51 +80,8 @@ export function notifierArnaque(cle, r, { robotDit = null, ouvrir = null, dites 
   return true;
 }
 
-// ── AU MEILLEUR MOMENT ─────────────────────────────────────────────────────────────────────────────────────────────
-const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-const libelleCreneau = (c) => {
-  const j = c.jour != null ? tr('mh.jour.' + JOURS[c.jour]) : '';
-  if (c.forme === 'jour') return tr('ia3.mm.leJour', { jour: j });
-  if (c.forme === 'plage') return tr('ia3.mm.tousLesJours', { debut: c.debut, fin: c.fin });
-  return tr('ia3.mm.jourPlage', { jour: j, debut: c.debut, fin: c.fin });
-};
-const jours = (x) => (x == null ? '—' : x < 1 ? tr('ia3.mm.moinsUnJour') : tr('ia3.mm.jours', { n: Math.round(x) }));
-
-// `r` : la sortie de `meilleuresHeures` · `onChoisir(ms)` : met le moment dans SON champ (rien ne part sans son clic).
-export function ChoixMeilleurMoment({ r, onChoisir = null, maintenant = null }) {
-  const [choisi, setChoisi] = React.useState(null);
-  if (!r || r.etat === 'encours') return null;
-  if (r.etat !== 'ok') {
-    const phrase = r.etat === 'peu' ? tr('ia3.mm.peu', { n: r.n, min: r.min }) : r.etat === 'plat' ? tr('ia3.mm.plat', { n: r.n }) : tr('ia3.mm.passu');
-    return <div className="vrm-idees vrm-mh vrm-ia3-mm" data-ia3-mm={r.etat}><p className="vrm-mh-phrase">{phrase}</p></div>;
-  }
-  return (
-    <div className="vrm-idees vrm-mh vrm-ia3-mm" data-ia3-mm="ok" data-ia3-mm-n={r.n}>
-      <p className="vrm-mh-phrase"><b>{tr('ia3.mm.titre')}</b></p>
-      <div className="vrm-ia3-creneaux" role="group" aria-label={tr('ia3.mm.titre')}>
-        {r.creneaux.map((c, i) => (
-          <button key={`${c.forme}:${c.jour ?? ''}:${c.debut ?? ''}`} type="button" className="sb-touche vrm-ia3-creneau" aria-pressed={choisi === i} data-ia3-creneau={`${c.forme}:${c.jour ?? ''}:${c.debut ?? ''}`}
-            disabled={!onChoisir}
-            onClick={() => { const t = momentDansCreneau(c, { maintenant: maintenant || Date.now() }); if (t && onChoisir) { setChoisi(i); onChoisir(t); } }}>
-            {libelleCreneau(c)}
-          </button>
-        ))}
-      </div>
-      <Pourquoi attrs={{ 'data-ia3-mm-pourquoi': '' }}>
-        <ul className="vrm-ia3-liste">
-          {r.creneaux.map((c, i) => (
-            <li key={`${c.forme}:${c.jour ?? ''}:${c.debut ?? ''}`} data-ia3-preuve={`${c.mediane}|${c.medianeAutres}|${c.n}`}>
-              {tr('ia3.mm.preuve', { quand: libelleCreneau(c), j: jours(c.mediane), autres: jours(c.medianeAutres), n: c.n })}
-              {c.favori != null ? ` ${tr('ia3.mm.favori', { j: jours(c.favori) })}` : ''}
-            </li>
-          ))}
-        </ul>
-        <p className="vrm-ia3-note">{tr('ia3.mm.note', { n: r.n })}</p>
-      </Pourquoi>
-      {choisi != null ? <span className="vrm-mh-couv" data-ia3-mm-choisi="">{tr('ia3.mm.auHasard')}</span> : null}
-    </div>
-  );
-}
+// (23 déc., finitions-ebay — décision de Julien) « Au meilleur moment » est RETIRÉ (./meilleuresHeures.js supprimé) : l'heure, c'est LUI
+// qui la choisit. `scripts/audit-sans-meilleure-heure.cjs` rougit s'il revient.
 export const momentLisible = (t) => `${dateLoc(t, { weekday: 'long', day: 'numeric', month: 'short' })} ${heureLoc(t)}`;
 
 // ── LA MEILLEURE PHOTO EN PREMIER ──────────────────────────────────────────────────────────────────────────────────
@@ -200,15 +156,15 @@ export function BrouillonLitige({ conversation, faits = {}, ton = 'vous', onUtil
   );
 }
 
-// ── PUBLIER UN GROUPE : CINQ FAÇONS, TOUT PERSONNALISABLE ─────────────────────────────────────────────────────────────
-// `compte` (défaut mémorisé par compte) · `articles` [{ id, prix }] · `creneaux` (sortie de `meilleuresHeures`) ·
+// ── PUBLIER UN GROUPE : QUATRE FAÇONS, TOUT PERSONNALISABLE ─────────────────────────────────────────────────────────────
+// `compte` (défaut mémorisé par compte) · `articles` [{ id, prix }] ·
 // `onLancer(plan, reglages)` : appelé SEULEMENT par SON toucher « Lancer » (jamais au montage, jamais seul).
 const JOURS_COURTS = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
-export function PublierGroupe({ compte = '', articles = [], creneaux = null, onLancer = null, maintenant = null }) {
+export function PublierGroupe({ compte = '', articles = [], onLancer = null, maintenant = null }) {
   const [R, setR] = React.useState(() => lireReglages(compte));
   React.useEffect(() => { setR(lireReglages(compte)); }, [compte]);
   const poser = (m) => { const n = reglagesValides({ ...R, ...m }); setR(n); poserReglages(compte, n); };
-  const plan = React.useMemo(() => planifierGroupe({ articles, reglages: R, creneaux, maintenant: maintenant || Date.now() }), [articles, R, creneaux, maintenant]);
+  const plan = React.useMemo(() => planifierGroupe({ articles, reglages: R, maintenant: maintenant || Date.now() }), [articles, R, maintenant]);
   const res = plan.ok ? plan.resume : null;
   const jour = (t) => (t ? dateLoc(t, { weekday: 'short', day: 'numeric' }) : '');
   const resume = !plan.ok ? tr('ia3.pg.refus.' + plan.raison, { tient: plan.tient ?? 0 })

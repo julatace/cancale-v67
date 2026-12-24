@@ -30,3 +30,11 @@
 /* (24 déc., audit 360) paliers du prix dégressif : libellé sur une ligne, champ étroit (2 chiffres) au style de l'app. */
 .ebg-champ-court { white-space: nowrap; }
 .ebg-champ-court input { width: 56px; text-align: center; font: inherit; color: inherit; background: var(--n-surface, transparent); border: 1px solid var(--n-contour, #e4e4e7); border-radius: 8px; }
+/* (23 déc., finitions-ebay) La saisie courte en feuille (src/ebay/gerer/FeuilleSaisie.jsx) — remplace window.prompt. */
+.efin-saisie { gap: 10px; padding: 4px 16px 16px; }
+.efin-saisie-lib { font-size: 15px; font-weight: 600; color: var(--n-texte, inherit); }
+.efin-saisie-champ { width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--n-contour, #e4e4e7);
+  background: var(--n-fond-champ, transparent); color: inherit; font: inherit; font-size: 16px; resize: vertical; }
+.efin-saisie-champ[aria-invalid="true"] { border-color: var(--n-texte, currentColor); }
+.efin-saisie-aide { margin: 0; font-size: 13px; color: var(--n-texte-2, #6b7280); font-variant-numeric: tabular-nums; }
+.efin-saisie-aide[data-efin-saisie-raison="1"] { color: var(--n-texte, inherit); font-weight: 600; }

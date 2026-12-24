@@ -27,7 +27,6 @@ import ecran_republier_main_cote from './es/republierMainCote.js';   // (14 déc
 import ecran_compte_pro_siret from './es/compteProSiret.js';   // (16 déc., lot compte-pro-siret) Bravo compte pro → SIRET → registre officiel
 import ecran_republier_simple from './es/republierSimple.js';   // (17 déc.) republier simple : confirmation, suivi, éditeur de photo
 import ecran_retouche_photos from './es/retouchePhotos.js';   // (20 déc.) retoucher ses photos avant de republier
-import ecran_vitesse_sites from './es/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './es/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_telephone_ordinateur from './es/telephoneOrdinateur.js';   // (15 déc.) l’aide « Téléphone ou ordinateur ? »
 import ecran_ordinateur_allume from './es/ordinateurAllume.js';   // (20 déc.) la ayuda «Un ordenador siempre encendido»
@@ -408,6 +407,7 @@ import ecran_lancement23 from './es/lancement23.js';   // (23 déc., lancement)
 import ecran_ebayErreurs from './es/ebayErreurs.js';   // (23 déc., ebay-gestion) erreurs eBay en clair
 import ecran_ebayGerer from './es/ebayGerer.js';
 import ecran_ebayLancement from './es/ebayLancement.js';   // (24 déc., ebay-lancement)   // (23 déc., ebay-gestion) eBay → Gérer
+import ecran_ebayFinitions from './es/ebayFinitions.js';   // (23 déc., finitions-ebay) prévues pas publiées, feuilles de Gérer
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3110,7 +3110,6 @@ export default {
   ...ecran_telephone_ordinateur,
   ...ecran_cloud_annonces,
   ...ecran_ordinateur_allume,
-  ...ecran_vitesse_sites,
   ...ecran_compte_pro_siret,
   ...ecran_mentor,
   ...ecran_espace_carre,
@@ -3170,4 +3169,5 @@ export default {
   ...ecran_ebayLancement,
   ...ecran_argent_analyses,
   ...ecran_proteger_prix,
+  ...ecran_ebayFinitions,
 };

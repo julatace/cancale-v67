@@ -14,7 +14,9 @@ import { Groupe, Rangee, Feuille, Pourquoi, Actions, Glyphe, Segmente } from '..
 import { EcranCalculsFerme } from '../../abonnement/ChiffreFerme.jsx';
 import { erreurEbayClaire } from '../erreursClaires.js';
 import { cfgFiche, ecouterCfg, oublierCfg, lireCfgPartagee, poserCfg, VIDE, migrerAncienne } from '../../facturePro/fiche.js';
-import { annulable, listePro, MOTIFS_RETOUR, PAYS_MAX, avisARepondre, IMPAYES_DELAIS } from './regles.js';
+import { annulable, listePro, MOTIFS_RETOUR, PAYS_MAX, avisARepondre, IMPAYES_DELAIS, RAYON_MAX } from './regles.js';
+import { LONGUEUR_EVALUATION } from '../../../api/_lib/ebay-crm-regle.js';
+import FeuilleSaisie from './FeuilleSaisie.jsx';   // (23 déc., finitions-ebay) les saisies en feuille VRM, plus de window.prompt
 import './gerer.css';
 
 // Les gestes de cet écran dont le journal dit le nom (les autres : leur nom d'action, tel quel).
@@ -265,6 +267,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
   const [temps, setTemps] = React.useState(undefined);
   const [ouverte, setOuverte] = React.useState(null);
   const [feuille, setFeuille] = React.useState('');
+  const [saisie, setSaisie] = React.useState(null);   // { sorte: 'avis', a } · { sorte: 'rayon', quoi, r }
   const [msg, setMsg] = React.useState('');
   const [tour, setTour] = React.useState(0);
   const relire = () => setTour((t) => t + 1);
@@ -287,15 +290,14 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
     setMsg(r && r.ok ? (r.deja ? tr('ebg.deja') : action === 'gerersuivis' ? tr('ebg.suivis.n', { n: (r.envoyes || []).length }) : tr('ebg.fait')) : (r && r.error) || tr('ebg.pasSu'));
     if (r && r.ok) relire();
   };
-  const repondreAvis = async (a) => {
-    const t = typeof window !== 'undefined' ? window.prompt(tr('ebg.avis.repondre'), '') : '';
-    if (!t || !t.trim()) return;
-    geste('gererrepondreavis', { feedbackId: a.id, texte: t.trim() }, { title: tr('ebg.avis.repondre'), desc: tr('ebg.avis.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') });
-  };
-  const rayon = async (quoi, r) => {
-    const nom = typeof window !== 'undefined' ? window.prompt(tr(quoi === 'ajouter' ? 'ebg.rayon.ajouter' : 'ebg.rayon.renommer'), r ? r.nom : '') : '';
-    if (!nom || !nom.trim()) return;
-    geste('gererrayon', { quoi, rayonId: r ? r.id : null, nom: nom.trim() });
+  // (23 déc., finitions-ebay) Répondre à un avis, nommer un rayon : une feuille VRM (FeuilleSaisie), puis SA confirmation.
+  const repondreAvis = (a) => setSaisie({ sorte: 'avis', a });
+  const rayon = (quoi, r) => setSaisie({ sorte: 'rayon', quoi, r: r || null });
+  const saisieValidee = (texte) => {
+    const s = saisie; setSaisie(null);
+    if (!s) return;
+    if (s.sorte === 'avis') geste('gererrepondreavis', { feedbackId: s.a.id, texte }, { title: tr('ebg.avis.repondre'), desc: tr('ebg.avis.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') });
+    else geste('gererrayon', { quoi: s.quoi, rayonId: s.r ? s.r.id : null, nom: texte });
   };
   const pro = listePro({ facture: facture ? { siret: facture.siret, forme: facture.forme, regimeTva: facture.tva_regime, tva: facture.tva, email: facture.email } : facture, identite });
   const liste = annonces && annonces.ok ? annonces.annonces : [];
@@ -377,6 +379,10 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
       {ouverte ? <FeuilleAnnonce a={ouverte} compte={compte} appel={appel} confirm={confirm} calculs={calculs} onFermer={() => setOuverte(null)} onFait={relire}/> : null}
       {feuille === 'reglages' && reglages && !reglages.error ? <FeuilleReglages reglages={reglages} appel={appel} confirm={confirm} onFermer={() => setFeuille('')} onFait={(r) => { setReglages(r); }}/> : null}
       {feuille === 'port' ? <FeuillePort appel={appel} confirm={confirm} onFermer={() => setFeuille('')}/> : null}
+      {saisie && saisie.sorte === 'avis' ? <FeuilleSaisie titre={tr('ebg.avis.repondre')} libelle={tr('efin.avis.libelle', { max: LONGUEUR_EVALUATION })} max={LONGUEUR_EVALUATION} multiligne
+        libelleOk={tr('efin.avis.envoyer')} icone="send" onValider={saisieValidee} onFermer={() => setSaisie(null)} attrs={{ 'data-efin-saisie-sorte': 'avis' }}/> : null}
+      {saisie && saisie.sorte === 'rayon' ? <FeuilleSaisie titre={tr(saisie.quoi === 'ajouter' ? 'ebg.rayon.ajouter' : 'ebg.rayon.renommer')} libelle={tr('efin.rayon.libelle', { max: RAYON_MAX })}
+        depart={saisie.r ? saisie.r.nom : ''} max={RAYON_MAX} libelleOk={tr('efin.rayon.enregistrer')} icone="tag" onValider={saisieValidee} onFermer={() => setSaisie(null)} attrs={{ 'data-efin-saisie-sorte': 'rayon' }}/> : null}
     </div>
   );
 }
