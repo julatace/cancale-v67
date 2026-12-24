@@ -12,6 +12,11 @@ export default {
   "installer.iphone.puis": "Then",
   "installer.iphone.ecranAccueil": "Add to Home Screen",
   "installer.ordinateur.texte": "Its own window, opened from your Dock or taskbar.",   // (23 déc., lancement)
+  "installer.iphone.safariFait": "You’re in Safari",
+  "installer.iphone.ouvre": "Open VRM in",
+  "installer.iphone.safari": "Safari",
+  "installer.iphone.copier": "Copy the link for Safari",
+  "installer.iphone.copie": "Link copied: paste it in Safari",
   "installer.android.texte": "One icon, and VRM opens full screen.",
   "installer.maj.texte": "New version of VRM.",
   "installer.maj.oui": "Update",

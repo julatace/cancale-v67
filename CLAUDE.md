@@ -469,7 +469,7 @@ sans la fonction.
 - **24 déc. · Pop-ups en île au téléphone (sous le titre depuis le 14 déc.) ; retour d'action dans l'île** · `2026-12-24-ile-en-haut.md` · geste : aucun.
 - **23 déc. · Créer : question du prix (aucun envoi sans oui), 12 oui ⇒ « Ne plus demander ? », saisie intouchable, détourage** · `2026-12-23-article-pilote.md`
 - **22 déc. · Canal test** : nouveautés risquées « en test » (registre `src/canal/enTest.js`, porte `enTest`), testeurs côté serveur, « Valider pour tous » sans déploiement ; ext. 5.799.0 + paquet test 5.799.900 (fusionné le 24 déc.) · `2026-12-22-canal-test.md` · geste : retirer l'essai après l'avoir vu.
-- **22 déc. · Sécurité, les 3 failles des SaaS faits par IA** : base fermée (80 tables RLS, migrations rejouées), routes fermées (1 128 appels), « Signaler » 10/jour · `2026-12-22-securite-rls.md` · geste : appliquer la 066 (`066-droits-restants.sql`), Security Advisor.
+- **22 déc. · iPhone : installer en 3 étapes (aussi hors de Safari), fiche au pouce, film d'accueil 30 s sur SON toucher (fusionnés le 24 déc. ; bloc IA « pas sur téléphone » écarté)** · `2026-12-22-accueil-iphone.md` · geste : glisser ailleurs ?
 
 - **24 déc. · Compte neuf : « rien lu » n'est ni 0 ni raté** (Aujourd'hui, Annonces, Argent : un état + LE geste ; Premiers pas sans ✓ non prouvé) · `2026-12-24-nouvel-utilisateur.md` · banc `compte-neuf` · geste : aucun.
 - **23 déc. · « achat + 10 % » RETIRÉ partout** (décision de Julien) : prix mini, sinon SA règle générale, sinon aucun geste auto + avertissement · `src/plancherPrix.js`, ext. 5.797.0 · geste : choisir « Comment protéger tes prix ? ».

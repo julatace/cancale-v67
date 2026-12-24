@@ -846,6 +846,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Etichette stampate su un solo lato', 'Il PDF lo chiede, senza chiederti nulla.'],
     de: ['Etiketten nur einseitig gedruckt', 'Das PDF verlangt es, ohne dich etwas zu fragen.'],
   },
+  'fiche-pouce': {
+    en: ['The item sheet, thumb-friendly', 'The next step and “⋯” at the bottom.'],
+    es: ['La ficha, al alcance del pulgar', 'El gesto del momento y «⋯» abajo.'],
+    it: ['La scheda, a portata di pollice', 'Il gesto del momento e «⋯» in basso.'],
+    de: ['Die Artikelkarte, mit dem Daumen', 'Der nächste Schritt und „⋯“ unten.'],
+  },
+  'installer-trois-etapes': {
+    en: ['VRM on your Home Screen in 3 steps', 'Safari, Share, Add to Home Screen.'],
+    es: ['VRM en tu pantalla de inicio en 3 pasos', 'Safari, Compartir, Añadir a inicio.'],
+    it: ['VRM nella schermata Home in 3 passi', 'Safari, Condividi, Aggiungi a Home.'],
+    de: ['VRM auf dem Home-Bildschirm in 3 Schritten', 'Safari, Teilen, Zum Home-Bildschirm.'],
+  },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],
     es: ['Tu empresa: se pide una sola vez', '«No, gracias» basta; todo sigue en Facturas.'],

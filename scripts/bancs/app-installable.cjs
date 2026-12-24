@@ -8,8 +8,9 @@
 // A. LA VRAIE APP (dist/, 390 × 844 tactile, Chromium ; WebKit si NAVIGATEUR=webkit) :
 //   A1. nouvelle version vue en cours d'usage ⇒ « Mettre à jour » en haut, dans
 //       l'écran, sans recharger ; × ⇒ plus jamais pour CETTE version ;
-//   A2. iPhone Safari, 2e ouverture, 20 s ⇒ aide en 2 gestes, au-dessus de la
-//       barre du bas ; rouverte ⇒ absente (une seule fois) ;
+//   A2. iPhone Safari, 2e ouverture, 20 s ⇒ aide en 3 ÉTAPES (22 déc. : Safari, déjà fait et coché →
+//       Partager → Sur l'écran d'accueil), au-dessus de la barre du bas ; rouverte ⇒ absente (une seule fois) ;
+//   A2b. (22 déc.) iPhone dans Chrome : les mêmes 3 étapes, la 1re À FAIRE, « Copier le lien » copie l'adresse de VRM ;
 //   A3. installée (navigator.standalone) ⇒ aucune aide ;
 //   A4. Android : l'invite du navigateur ⇒ « Installer » appelle prompt() ;
 //   A5. la racine refuse le rechargement au tirer (overscroll-behavior: none).
@@ -200,8 +201,8 @@ async function partieA(b) {
         const aide = await boite(pg, '[data-aide-installation]');
         const barre = await boite(pg, '[data-n-onglets]');
         const plat = await pg.evaluate(() => (document.querySelector('[data-aide-installation]') || {}).getAttribute?.('data-aide-installation'));
-        const gestes = await pg.evaluate(() => document.querySelectorAll('[data-aide-installation] .vrm-inst-gestes li').length);
-        dit(!avant && !!aide && plat === 'iphone' && gestes === 2, `A2 (${nom}) iPhone Safari, 2e ouverture : aide en 2 gestes après 20 s (pas avant)`, JSON.stringify({ avant: !!avant, aide, plat, gestes }));
+        const gestes = await pg.evaluate(() => [...document.querySelectorAll('[data-aide-installation] .vrm-inst-gestes li')].map((li) => li.getAttribute('data-inst-etape') + (li.hasAttribute('data-inst-fait') ? ':fait' : '')).join(','));
+        dit(!avant && !!aide && plat === 'iphone' && gestes === 'safari:fait,partager,ecranAccueil', `A2 (${nom}) iPhone Safari, 2e ouverture : aide en 3 étapes (Safari coché, Partager, écran d'accueil) après 20 s (pas avant)`, JSON.stringify({ avant: !!avant, aide, plat, gestes }));
         if (aide && barre) dit(aide.b <= barre.y + 1 && aide.x >= 0 && aide.r <= 390, `A2 (${nom}) l'aide ne couvre pas la barre du bas (${Math.round(aide.b)} ≤ ${Math.round(barre.y)})`, JSON.stringify({ aide, barre }));
         const cibles = await pg.evaluate(() => [...document.querySelectorAll('[data-aide-installation] button')].map((x) => { const r = x.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }));
         dit(cibles.length >= 2 && cibles.every((c) => c >= 36), `A2 (${nom}) boutons touchables (${cibles.join(', ')} px, ×  agrandi à 44 par sa zone)`, cibles.join(','));
@@ -214,6 +215,22 @@ async function partieA(b) {
         await ctx.close();
       });
     }
+    await essaie('A2b', async () => {
+      const ctx = await appareil({ ua: UA_IPHONE.replace(/Version\/[\d.]+ /, '').replace('Safari/', 'CriOS/130.0 Mobile Safari/'), local: { vrm_aide_installation: { visites: 1 } } });
+      await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+      const { pg } = await ouvrir(ctx);
+      await pg.clock.runFor(21000);
+      await pg.waitForSelector('[data-aide-installation]', { timeout: 3000 }).catch(() => {});
+      const plat = await pg.evaluate(() => (document.querySelector('[data-aide-installation]') || {}).getAttribute?.('data-aide-installation'));
+      const gestes = await pg.evaluate(() => [...document.querySelectorAll('[data-aide-installation] .vrm-inst-gestes li')].map((li) => li.getAttribute('data-inst-etape') + (li.hasAttribute('data-inst-fait') ? ':fait' : '')).join(','));
+      dit(plat === 'iphone-autre' && gestes === 'safari,partager,ecranAccueil', 'A2b iPhone dans Chrome : 3 étapes, « Ouvre VRM dans Safari » à faire', JSON.stringify({ plat, gestes }));
+      await capture(pg, 'aide-iphone-chrome');
+      await pg.tap('[data-inst-geste="copier"]').catch(() => {});
+      await pg.clock.runFor(300);
+      const lien = await pg.evaluate(() => navigator.clipboard.readText().catch(() => null));
+      dit(typeof lien === 'string' && /^http:\/\/127\.0\.0\.1:\d+\/$/.test(lien), 'A2b « Copier le lien » copie l\'adresse de VRM (sans la suite de la page)', String(lien));
+      await ctx.close();
+    });
     await essaie('A3', async () => {
       const ctx = await appareil({ ua: UA_IPHONE, standalone: true, local: { vrm_aide_installation: { visites: 5 } } });
       const { pg } = await ouvrir(ctx);
