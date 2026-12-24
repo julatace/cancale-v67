@@ -6,6 +6,10 @@
 .ebg-ligne-champs { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px; align-items: center; min-width: 0; }
 .ebg-champ { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; color: var(--n-texte, inherit); min-width: 0; }
 .ebg-champ-large { display: flex; padding: 8px 16px; }
+/* (24 déc., audit 360) l'étiquette AU-DESSUS du champ : à 360 elle passait sur deux lignes et poussait le champ hors de la carte. */
+.ebg-champ-large { flex-wrap: wrap; box-sizing: border-box; width: 100%; max-width: 100%; }
+.ebg-champ-large > input { flex: 1 1 0; min-width: 0; max-width: calc(100% - 24px); }
+@media (max-width: 420px) { .ebg-champ-large { row-gap: 6px; } .ebg-champ-large > input { flex-basis: calc(100% - 24px); } }
 .ebg-champ input, .ebg-select { min-height: 44px; min-width: 0; box-sizing: border-box; padding: 0 10px; border-radius: 8px; border: 1px solid var(--n-contour, #e4e4e7);
   background: var(--n-surface, transparent); color: inherit; font: inherit; font-size: 16px; }
 .ebg-champ input { width: 72px; }
@@ -20,3 +24,6 @@
 .ebg-q-btn { min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--n-contour, #e4e4e7); background: transparent; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
 .ebg-q-btn:disabled { opacity: .5; cursor: default; }
 .ebg-q-msg { flex-basis: 100%; font-size: 12px; color: var(--n-texte-2, #6b6b73); }
+
+/* (24 déc., audit) la barre « Enregistrer » collée en bas de la feuille. */
+.ebg-barre-enreg { position: sticky; bottom: 0; z-index: 2; padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--n-fond, #F1F3F6); }

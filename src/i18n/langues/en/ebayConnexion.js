@@ -15,7 +15,7 @@ export default {
   "ecx.pourquoi.jamais": "On eBay, the buyer pays for the label: eBay provides it, prepaid. An offer is only accepted by you, or by eBay at YOUR threshold.",
   "ecx.pourquoi.plusieurs": "Several accounts? Connect the first, then “Add an eBay account”. You can disconnect one at any time.",
   "ecx.passu": "Account status not read yet.",
-  "ecx.connecter": "Connect eBay",
+  "ecx.connecter": "Link my eBay account",
   "ecx.ouverture": "Opening eBay…",
   "ecx.sansNom": "eBay account",
   "ecx.site": "Site",

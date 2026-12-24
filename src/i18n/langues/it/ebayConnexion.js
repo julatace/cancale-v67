@@ -15,7 +15,7 @@ export default {
   "ecx.pourquoi.jamais": "Su eBay l'etichetta la paga l'acquirente: eBay la fornisce prepagata. Un'offerta la accetti solo tu, o eBay alla TUA soglia.",
   "ecx.pourquoi.plusieurs": "Più account? Collega il primo, poi «Aggiungi un account eBay». Puoi scollegarne uno in qualsiasi momento.",
   "ecx.passu": "Stato dell'account non ancora letto.",
-  "ecx.connecter": "Collega eBay",
+  "ecx.connecter": "Collega il mio account eBay",
   "ecx.ouverture": "Apertura di eBay…",
   "ecx.sansNom": "Account eBay",
   "ecx.site": "Sito",

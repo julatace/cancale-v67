@@ -4,14 +4,14 @@ export default {
   "ebl.annulation": "Accettare gli annullamenti",
   "ebl.annulation.sous": "Solo prima della spedizione",
   "ebl.enchere": "Asta senza offerte ⇒ prezzo fisso",
-  "ebl.enchere.sous": "Mai sotto il tuo minimo",
+  "ebl.enchere.sous": "Mai sotto la tua soglia",
   "ebl.enchere.prix": "Prezzo usato",
   "ebl.enchere.reserve": "Prezzo di riserva",
   "ebl.enchere.depart": "Prezzo di partenza",
   "ebl.pourquoi": "Annullamento: accettato solo se lo chiede l’acquirente, l’ordine non è partito su eBay e VRM non conosce alcuna etichetta. Asta: un’asta finita senza offerte viene rimessa una volta a prezzo fisso, al prezzo scelto, mai sotto il tuo minimo (altrimenti la tua regola generale); senza minimo noto, solo il tuo prezzo di riserva. Al massimo 5 annullamenti e 3 aste all’ora; ogni azione va nel registro e ti avvisa una volta.",
   "ebl.conf.titre": "Lasciare che VRM agisca da solo?",
   "ebl.conf.annulation": "VRM accetterà su eBay gli annullamenti chiesti prima della spedizione: l’acquirente viene rimborsato.",
-  "ebl.conf.enchereFixe": "VRM rimetterà in vendita a prezzo fisso ogni asta finita senza offerte, mai sotto il tuo minimo.",
+  "ebl.conf.enchereFixe": "VRM rimetterà in vendita a prezzo fisso ogni asta finita senza offerte, mai sotto la tua soglia (prezzo minimo, altrimenti la tua regola generale).",
   "ebl.conf.ok": "Sì, attiva",
   "ebl.imp.titre": "Mancati pagamenti",
   "ebl.imp.passu": "Non noto: eBay non ha restituito questa impostazione.",
@@ -45,5 +45,9 @@ export default {
   "ebl.br.enregistrer": "Salva come bozza",
   "ebl.br.ouvrir": "Apri la bozza {titre}",
   "ebl.br.plus": "Altre azioni",
-  "ebl.br.supprimer": "Elimina"
+  "ebl.br.supprimer": "Elimina",
+  "ebl.imp.apart": "Applicato su eBay con il suo pulsante.",
+  "ebg.pol.n": {"one": "{n} regola", "other": "{n} regole"},
+  "ebg.auto.allumes": {"one": "{n} attivo", "other": "{n} attivi"},
+  "ebg.auto.eteints": "Tutti spenti"
 };

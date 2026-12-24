@@ -15,7 +15,7 @@ export default {
   "ecx.pourquoi.jamais": "Sur eBay, c'est l'acheteur qui paie l'étiquette : eBay la fournit, prépayée. Une offre n'est acceptée que par toi, ou par eBay à TON seuil.",
   "ecx.pourquoi.plusieurs": "Plusieurs comptes ? Relie le premier, puis « Ajouter un compte eBay ». Tu peux en déconnecter un à tout moment.",
   "ecx.passu": "État du compte pas lu pour l'instant.",
-  "ecx.connecter": "Connecter eBay",
+  "ecx.connecter": "Relier mon compte eBay",
   "ecx.ouverture": "Ouverture d'eBay…",
   "ecx.sansNom": "Compte eBay",
   "ecx.site": "Site",

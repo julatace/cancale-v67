@@ -4,14 +4,14 @@ export default {
   "ebl.annulation": "Accept cancellations",
   "ebl.annulation.sous": "Only before shipping",
   "ebl.enchere": "Auction with no bids ⇒ fixed price",
-  "ebl.enchere.sous": "Never below your minimum",
+  "ebl.enchere.sous": "Never below your floor",
   "ebl.enchere.prix": "Price used",
   "ebl.enchere.reserve": "Reserve price",
   "ebl.enchere.depart": "Starting price",
   "ebl.pourquoi": "Cancellation: accepted only if the buyer asks, the order has not shipped on eBay and VRM knows no label for it. Auction: an auction that ended with no bids is relisted once at a fixed price, at the price you chose, never below your minimum (otherwise your general rule); with no known floor, only your reserve price. At most 5 cancellations and 3 auctions per hour; each action is logged and you are told once.",
   "ebl.conf.titre": "Let VRM act on its own?",
   "ebl.conf.annulation": "VRM will accept on eBay cancellations requested before shipping: the buyer is refunded.",
-  "ebl.conf.enchereFixe": "VRM will relist at a fixed price each auction that ended with no bids, never below your minimum.",
+  "ebl.conf.enchereFixe": "VRM will relist at a fixed price each auction that ended with no bids, never below your floor (minimum price, else your general rule).",
   "ebl.conf.ok": "Yes, turn on",
   "ebl.imp.titre": "Unpaid items",
   "ebl.imp.passu": "Not known: eBay did not return this setting.",
@@ -45,5 +45,9 @@ export default {
   "ebl.br.enregistrer": "Save as draft",
   "ebl.br.ouvrir": "Open the draft {titre}",
   "ebl.br.plus": "More actions",
-  "ebl.br.supprimer": "Delete"
+  "ebl.br.supprimer": "Delete",
+  "ebl.imp.apart": "Applied on eBay with its own button.",
+  "ebg.pol.n": {"one": "{n} policy", "other": "{n} policies"},
+  "ebg.auto.allumes": {"one": "{n} on", "other": "{n} on"},
+  "ebg.auto.eteints": "All off"
 };
