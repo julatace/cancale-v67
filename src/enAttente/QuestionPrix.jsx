@@ -15,7 +15,7 @@ export function QuestionPrix({ prix, source, plancher, onChanger }) {
       <p className="na-qp-prix" data-na-qp-valeur={String(prix)}><b>{String(prix).replace('.', ',')}</b><span>€</span></p>
       <p className="na-qp-dit">{d}</p>
       <div className="na-qp-gestes">
-        <Bouton variante="teinte" icone={<Glyphe nom="edit" taille={16}/>} onClick={() => { onChanger(); return ''; }} attrs={{ 'data-na-prix-changer': '' }}>{tr('na.qp.changer')}</Bouton>
+        <Bouton variante="teinte" icone={<Glyphe nom="pencil" taille={16}/>} onClick={() => { onChanger(); return ''; }} attrs={{ 'data-na-prix-changer': '' }}>{tr('na.qp.changer')}</Bouton>
       </div>
       {plancher ? <Pourquoi>{tr('na.qp.plancher', { prix: String(plancher).replace('.', ',') })}</Pourquoi> : null}
     </div>);

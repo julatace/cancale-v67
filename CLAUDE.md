@@ -465,6 +465,7 @@ sans la fonction.
 - **23 déc. · « Nouveau » entre appareils : le nombre du menu recalculé sur le registre du nuage (vu au téléphone ⇒ éteint à l'ordinateur, capté pendant l'absence ⇒ allumé par le journal, nuage illisible ⇒ rien) ; offres et favoris envoyés marqués ; la feuille « Depuis ta dernière visite » reste retirée** · `2026-12-23-nouveau-partout.md` · banc `nouveau-deux-appareils` · geste : aucun.
 - **23 déc. · Navigation « comme Boursorama » : niveau 1 Ma journée · sites · Stock · Argent, un espace par site (sa barre, ‹), réglages par site** · `2026-12-23-navigation-sites.md` · geste : aucun.
 - **24 déc. · Pop-ups en île au téléphone (sous le titre depuis le 14 déc.) ; retour d'action dans l'île** · `2026-12-24-ile-en-haut.md` · geste : aucun.
+- **23 déc. · Créer : question du prix (aucun envoi sans oui), 12 oui ⇒ « Ne plus demander ? », saisie intouchable, détourage** · `2026-12-23-article-pilote.md`
 
 - **24 déc. · Compte neuf : « rien lu » n'est ni 0 ni raté** (Aujourd'hui, Annonces, Argent : un état + LE geste ; Premiers pas sans ✓ non prouvé) · `2026-12-24-nouvel-utilisateur.md` · banc `compte-neuf` · geste : aucun.
 - **23 déc. · « achat + 10 % » RETIRÉ partout** (décision de Julien) : prix mini, sinon SA règle générale, sinon aucun geste auto + avertissement · `src/plancherPrix.js`, ext. 5.797.0 · geste : choisir « Comment protéger tes prix ? ».
@@ -478,7 +479,6 @@ vérifier par `curl https://vrm.center/api/sante`.
 ### Gestes encore attendus de Julien
 - Affiliation : appliquer la 072, poser `AFFILIATION_IBAN_CLE` sur Vercel (`2026-12-23-affiliation.md`).
 - Appliquer la migration 066 (`066-droits-restants.sql`), puis le Security Advisor (`2026-12-22-securite-rls.md`).
-- **Chrome Web Store** (15 déc.) : compte développeur (5 $), envoyer `VRM-extension-webstore.zip` en « non répertoriée » (pas à pas `docs/web-store/LISEZMOI.md`), puis donner l'adresse de la fiche à une session.
 - Installer l’extension **5.780.0** (23 déc., train ext 16 ; avant : `historique-divers.md`, « Installer l’extension — 5.771 » ; remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 - Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.

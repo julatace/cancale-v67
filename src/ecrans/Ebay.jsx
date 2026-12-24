@@ -1414,6 +1414,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const aides = useAidesIaEbay({
     ouvert, pairSel, paires, cat, titre, desc, cond, asp, prix, urls: photos.split(/\s+/).map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x)),
     modeleFrais, plancherC: (() => { const pl = pairSel ? plancherDuNum(pairSel.num) : null; if (pl) return pl.c; const m = pairSel ? Number(String(pairSel.min == null ? '' : pairSel.min).replace(',', '.')) : NaN; return Number.isFinite(m) && m > 0 ? Math.round(m * 100) : null; })(),
+    prixAchat: (() => { try { return pairSel ? prixAchatDe((load('vinted_annonce_numeros', {}) || {})[pairSel.id], load('vinted_buyprice_by_num', {}) || {}) : null; } catch (_) { return null; } })(),
     load, save, setTitre, setDesc, setCond, setAsp, setPrix, appliquerPubinfo: (j, nom, fresh) => appliquerPubinfo(j, nom, fresh, ''), chercherCategorie, lirePubinfo,
     dejaSurEbay: (x) => !!(x && x.num && dejaSurEbay && typeof dejaSurEbay.get === 'function' && dejaSurEbay.get(cleNum(x.num))), choisirPaire,
     enregistrerBrouillonObjet, rouvrirBrouillon: poserDepuisBrouillon, brouillonCourant, preparerLot: (ids) => { setLotChoix(ids); preparerLot(ids); }, entetes: enTeteSession(),
@@ -1662,6 +1663,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     if (!(opts && opts.dejaConfirme) && !(await guideAvant())) return;
     const b = buildItem(); if (b.err) { setRes({ err: b.err }); return; }
     const g = gardePublier(); if (g) { setRes({ err: g.t }); return; }
+    // (23 déc., article-pilote) Aides IA ouvertes : rien ne part tant que le prix attend SON « oui » (« Tu es d'accord avec ce prix ? »).
+    if (aides.prixBloque) { setRes({ err: tr('epia.prix.attend') }); try { const n = document.querySelector('[data-epia-prix]'); if (n) n.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} return; }
     if (!(opts && opts.verifie) && !(await verifierAvantPublication(verifEbay(b.item), { site: 'ebay' }))) return;
     // (9 octobre) Une RÈGLE D'OFFRE part avec l'annonce : eBay vendra la paire
     // sans lui demander. TOUJOURS une confirmation qui le dit (même avec un
@@ -1722,6 +1725,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       voy.retour('ebay', tr(refus ? 'voy.ebay.refus' : 'voy.ebay.incertain'), { libelle: tr('voy.act.pourquoi'), faire: pourquoi }); }
     if (j && j.ok) {
       if (plusieursPub && onCompte) onCompte(comptePub);
+      aides.noterPublie((b.item && b.item.numero) || '');
       // Ce qu'eBay a fait de la règle (relue après l'ajout), et ce qu'il signale.
       const mo = offre ? messageOffreCreation(j.offre, offre) : null;
       const avert = Array.isArray(j.avertissements) ? j.avertissements.filter(Boolean).map(String) : [];

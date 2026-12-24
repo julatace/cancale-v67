@@ -443,6 +443,8 @@ export default {
   "fs.libreOk": "The site accepts free text here",
   "fs.surChaqueSite": "On each site",
   "fs.prete": "Ready",
+  "fs.aCompleter": "To complete",
+  "fs.ailleurs": "elsewhere, {phrase}",
   "fs.laCategorie": "the category",
   "fs.lesChamps": "the fields",
   "fs.ilManque": "Missing: {champ}",
@@ -485,11 +487,11 @@ export default {
   "pubr.margeSous": "Without similar sales: cost × {x}",
   "pubr.margeMoins": "Lower the margin",
   "pubr.margePlus": "Raise the margin",
-  "pubr.seulPq": "Off by default. When on, VRM publishes without asking once every field is filled — except the price: it always asks “Are you happy with this price?” (Yes / Change), nothing goes out without your yes. Otherwise it keeps a draft and tells you the one field missing. Never below your minimum price (or your general rule). The extension publishes within its usual limits.",
+  "pubr.seulPq": "Off by default. When on, VRM publishes without asking once every field is filled. The price: VRM asks you (“Are you happy with this price?”), unless you turned off “Confirm the price”. Otherwise it keeps a draft and tells you the one field missing. Never below your minimum price, otherwise your general rule. The extension publishes within its usual limits.",
   // (23 déc., créer-une-annonce)
   "stu.importer": "Import from gallery",
   // (23 déc., article-pilote) Valider le prix
   "pubr.validerPrix": "Confirm the price",
   "pubr.validerPrixSous": "VRM asks before setting a price",
-  "pubr.validerPrixPq": "On, VRM asks “Are you happy with this price?” before each listing. Off, it sets the suggested price itself when reliable, never below your minimum price or your floor; without a reliable price, it still asks.",
+  "pubr.validerPrixPq": "On, VRM asks “Are you happy with this price?” before each listing. Off, it sets the suggested price itself when reliable, never below your minimum price or your general rule; without a reliable price, it still asks.",
 };

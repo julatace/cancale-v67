@@ -16,6 +16,7 @@ import { BoutonIaHorsOffre } from '../../abonnement/IaHorsOffre.jsx';
 import { tr } from '../../i18n/index.js';
 import { aidesActives } from './porte.js';
 import { champsDe, SCHEMAS } from './mesures.js';
+import { NePlusDemander } from '../../enAttente/QuestionPrix.jsx';
 import './publier-ia.css';
 
 const ETAPES = ['photos', 'texte', 'recherche', 'categorie', 'lecture', 'details'];
@@ -36,7 +37,7 @@ function SchemaMesures({ forme, actif }) {
 export default function AidesIaEbay({
   porte, reste = null, travail = { etat: 'repos' }, onLancer, etatEbay = null,
   mesures = null, onMesure, photos = null, onVerifierPhotos, recevras = null,
-  prixQ = null, onOuiPrix, onSemblable = null, onPlusieurs = null, voix = null, onVoix = null, onModele = null,
+  prixQ = null, onOuiPrix, nePlus = false, onNePlus = null, onSemblable = null, onPlusieurs = null, voix = null, onVoix = null, onModele = null,
 }) {
   const [mesActive, setMesActive] = React.useState('');
   if (porte === 'pas-su' || !porte) return null;
@@ -149,11 +150,13 @@ export default function AidesIaEbay({
 
         {prixQ && prixQ.etat !== 'sansPrix' ? (
           <div className={'epia-ligne epia-prix' + (prixQ.etat === 'accorde' ? ' is-accorde' : '')} data-epia-prix={prixQ.etat}>
-            <span className="epia-ligne-lib">{prixQ.etat === 'accorde' ? tr('epia.prix.accorde') : tr('epia.prix.titre')}</span>
+            <span className="epia-ligne-lib">{prixQ.etat === 'accorde' ? tr('epia.prix.accorde') : prixQ.etat === 'poseSeul' ? tr('na.qp.poseParVrm', { prix: (prixQ.prixC / 100).toFixed(2).replace('.', ',').replace(/,00$/, '') }) : prixQ.etat === 'sien' ? tr('epia.prix.sien') : tr('epia.prix.titre')}
+              {prixQ.source === 'ventes' || prixQ.source === 'marge' ? <small className="epia-note" data-epia-prix-source={prixQ.source}>{tr('na.qp.' + prixQ.source)}</small> : null}</span>
             <span className="epia-ligne-val"><b className="epia-chiffre">{eur(prixQ.prixC)}</b>
               {prixQ.etat === 'sousPlancher' ? <small className="epia-ambre">{tr('epia.prix.sous', { p: (prixQ.plancherC / 100).toFixed(2).replace('.', ',') })}</small> : null}</span>
             {prixQ.etat === 'aDemander' ? <Bouton variante="teinte" taille="compact" icone={<Glyphe nom="check" taille={16}/>} onClick={() => { onOuiPrix(); return ''; }} attrs={{ 'data-epia-prix-oui': '' }}>{tr('epia.prix.oui')}</Bouton> : null}
           </div>) : null}
+        {nePlus && onNePlus ? <NePlusDemander onRepondre={onNePlus}/> : null}
       </div>
 
       <div className="epia-actions" role="group">

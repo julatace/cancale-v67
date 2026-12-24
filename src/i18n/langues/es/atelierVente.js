@@ -443,6 +443,8 @@ export default {
   "fs.libreOk": "El sitio acepta texto libre aquí",
   "fs.surChaqueSite": "En cada sitio",
   "fs.prete": "Lista",
+  "fs.aCompleter": "Por completar",
+  "fs.ailleurs": "en otros sitios, {phrase}",
   "fs.laCategorie": "la categoría",
   "fs.lesChamps": "los campos",
   "fs.ilManque": "Falta: {champ}",
@@ -485,11 +487,11 @@ export default {
   "pubr.margeSous": "Sin ventas comparables: compra × {x}",
   "pubr.margeMoins": "Bajar el margen",
   "pubr.margePlus": "Subir el margen",
-  "pubr.seulPq": "Apagado por defecto. Encendido, VRM publica sin preguntarte cuando todos los campos están completos — salvo el precio: siempre te pregunta «¿Estás de acuerdo con este precio?» (Sí / Cambiar), nada sale sin tu sí. Si no, guarda un borrador y te dice el único campo que falta. Nunca por debajo de tu precio mínimo (o tu regla general). La extensión publica dentro de sus límites habituales.",
+  "pubr.seulPq": "Apagado por defecto. Encendido, VRM publica sin preguntarte cuando todos los campos están completos. El precio: VRM te lo pregunta («¿Estás de acuerdo con este precio?»), salvo si has apagado «Validar el precio». Si no, guarda un borrador y te dice el único campo que falta. Nunca por debajo de tu precio mínimo, si no de tu regla general. La extensión publica dentro de sus límites habituales.",
   // (23 déc., créer-une-annonce)
   "stu.importer": "Importar de la galería",
   // (23 déc., article-pilote) Valider le prix
   "pubr.validerPrix": "Validar el precio",
   "pubr.validerPrixSous": "VRM te pregunta antes de poner un precio",
-  "pubr.validerPrixPq": "Activado, VRM pregunta «¿Estás de acuerdo con este precio?» antes de cada publicación. Desactivado, pone solo el precio propuesto cuando es fiable, nunca por debajo de tu precio mínimo ni de tu suelo; sin precio fiable, pregunta igualmente.",
+  "pubr.validerPrixPq": "Activado, VRM pregunta «¿Estás de acuerdo con este precio?» antes de cada publicación. Desactivado, pone solo el precio propuesto cuando es fiable, nunca por debajo de tu precio mínimo ni de tu regla general; sin precio fiable, pregunta igualmente.",
 };

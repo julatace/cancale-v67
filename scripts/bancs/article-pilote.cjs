@@ -49,12 +49,17 @@ const fichier = (i) => ({ name: `photo-${i}.png`, mimeType: 'image/png', buffer:
 const MUTATIONS = {
   ecrase: { fichier: 'src/enAttente/EnAttente.jsx', de: "    if (R.touches.has(k)) return false;\n    if (String(refV.current[k] || '').trim() && !R.refaire.has(k)) return false;\n", vers: '',
     et: [{ fichier: 'src/enAttente/EnAttente.jsx', de: "ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim() && !refRb.current.touches.has(k))", vers: 'ORDRE_ANALYSE.filter((k) => props[k])' },
+      { fichier: 'src/enAttente/EnAttente.jsx', de: 'if (id !== R.id || R.pause || R.touches.has(x.cle)) break;', vers: 'if (id !== R.id || R.pause) break;' },
+      // (sa saisie relue par l'analyse est une 4e couche : sans elle aussi, la réponse de l'IA arrivée après DOIT l'écraser — le banc le voit)
+      { fichier: 'src/enAttente/EnAttente.jsx', de: 'fusionnerIA(props, tout, refV.current, titreRegle)', vers: 'fusionnerIA(props, tout, {}, titreRegle)' },
+      { fichier: 'src/enAttente/EnAttente.jsx', de: 'saisi: { ...refV.current }, feuilles', vers: 'saisi: {}, feuilles' },
+      { fichier: 'src/enAttente/EnAttente.jsx', de: "const saisiDe = (k) => String((refDit.current[k]) || (marques[k] ? '' : refV.current[k]) || '').trim();", vers: "const saisiDe = (k) => '';" },
       { fichier: 'src/enAttente/robotRemplit.js', de: '    if (touches.has(x.cle) || faits.has(x.cle)) continue;\n    if (s(v[x.cle]) && !refaire.has(x.cle)) continue;\n', vers: '    if (faits.has(x.cle)) continue;\n' }] },
   'sans-oui': { fichier: 'src/publier/publierSeul.js', de: "  return { geste: 'prix', champ: 'prix', raison:", vers: "  return { geste: 'publier', champ: 'prix', raison:" },
   'sans-question': { fichier: 'src/enAttente/EnAttente.jsx', de: "  const qPrix = etape === 'prix' && prixProp", vers: "  const qPrix = false && prixProp" },
   'sans-proposition': { fichier: 'src/enAttente/EnAttente.jsx', de: '      if (proposerNePlusDemander(R1)) setNePlus(true);', vers: '' },
   'change-compte': { fichier: 'src/publier/prixAccord.js', de: '  return memePrix(propose, final) ? Math.min(a + 1, 1000) : 0;', vers: '  return Math.min(a + 1, 1000);' },
-  'detour-arrete': { fichier: 'src/enAttente/EnAttente.jsx', de: "    setDetour((o) => ({ ...o, encours: true, rates: 0 }));", vers: "    setDetour((o) => ({ ...o, encours: true, rates: 0 })); arreterRobot();" },
+  'detour-arrete': { fichier: 'src/enAttente/EnAttente.jsx', de: "    setDetour((o) => ({ ...o, encours: true, rates: 0 }));", vers: "    setDetour((o) => ({ ...o, encours: true, rates: 0 })); refAn.current += 1;" },   // le détourage « recommence » l'analyse : sa réponse est jetée, le robot ne remplit rien
 };
 function construire({ ancien = false, mutation = '' } = {}) {
   const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
@@ -62,7 +67,8 @@ function construire({ ancien = false, mutation = '' } = {}) {
   const gen = path.join(DOSSIER, 'icones-app.gen.jsx');
   fs.writeFileSync(gen, "import React from 'react';\nexport " + m[0] + '\n');
   let base = null;
-  if (ancien) { try { base = execFileSync('git', ['merge-base', 'HEAD', 'origin/claude/train-app-7-23dec'], { cwd: RACINE, encoding: 'utf8' }).trim(); } catch (_) { base = 'origin/main'; } }
+  // L'AVANT de ce lot : le parent de son 1er commit (38a04d40f0) — train 7 a depuis fusionné une branche qui le contient (ebay-publier-ia).
+  if (ancien) base = process.env.ANCIEN || '38a04d40f0^';
   const montre = (f) => execFileSync('git', ['show', `${base}:${f}`], { cwd: RACINE, encoding: 'utf8', maxBuffer: 1 << 26 });
   const remplace = {};
   if (ancien) for (const f of ['src/enAttente/EnAttente.jsx', 'src/enAttente/FicheGuidee.jsx', 'src/publier/publierSeul.js', 'src/publier/reglagesPublier.js', 'src/publier/annonceEnLigne.js', 'outils/en-attente/preparer.jsx']) remplace[path.join(RACINE, f)] = montre(f);
@@ -92,7 +98,7 @@ const servir = () => new Promise((ok) => { const s = http.createServer((req, res
   s.listen(PORT, '127.0.0.1', () => ok(s)); });
 
 
-const MON_TITRE = 'Mon titre à moi';
+const MON_TITRE = 'Mes baskets Nike à moi';   // SON titre (≠ celui de l'IA) ; « baskets » garde la catégorie sûre
 const MA_TAILLE = '44';                       // l'IA simulée lit « 42 » : SA saisie est DIFFÉRENTE de la réponse
 const MA_DESC = 'Ma description à moi, écrite pendant la lecture.';
 const ETAT = () => {
@@ -102,10 +108,11 @@ const ETAT = () => {
   const et = box.querySelector('[data-na-etape]'); const rb = box.querySelector('[data-na-robot-etat]');
   const val = (k) => { const e = box.querySelector(`[data-na-saisie="${k}"]`); return e ? e.value : null; };
   const choisi = (k) => { const e = box.querySelector(`[data-na-choix="${k}"][aria-checked="true"]`); return e ? e.getAttribute('data-na-valeur') : ''; };
+  const fe = f && f.hasAttribute('data-ea-fait') ? f : box.querySelector('[data-ea-fait]');
   const dt = box.querySelector('[data-na-detour]'); const q = box.querySelector('[data-na-question-prix]');
   const R = window.__lireStore ? window.__lireStore('vrm_publier_reglages') : null;
   return {
-    etape: et ? et.getAttribute('data-na-etape') : (box.querySelector('[data-ea-fait]') ? 'fait' : null),
+    etape: et ? et.getAttribute('data-na-etape') : (fe ? 'fait' : null),
     robot: rb ? rb.getAttribute('data-na-robot-etat') : null,
     remplis: [...box.querySelectorAll('[data-na-champ][data-na-rempli]')].map((e) => e.getAttribute('data-na-champ')),
     titre: val('titre'), taille: val('taille') != null ? val('taille') : choisi('taille'), description: val('description'), etat: choisi('etat'), couleur: choisi('couleur'),
@@ -114,7 +121,7 @@ const ETAT = () => {
     galerieDetouree: [...box.querySelectorAll('.na-galerie img')].filter((i) => /^data:image\/jpeg/.test(i.getAttribute('src') || '')).length,
     question: q ? q.getAttribute('data-na-question-prix') : null, oui: vis(box.querySelector('[data-na-prix-oui]')),
     pleins: [...box.querySelectorAll('[data-n-variante="plein"]')].filter(vis).length,
-    nePlus: vis(box.querySelector('[data-na-neplus]')), fait: (box.querySelector('[data-ea-fait]') || { getAttribute: () => null }).getAttribute('data-ea-fait'),
+    nePlus: vis(box.querySelector('[data-na-neplus]')), fait: fe ? fe.getAttribute('data-ea-fait') : null,
     prixPar: vis(box.querySelector('[data-na-prix-par="vrm"]')),
     numeros: window.__lireStore ? (window.__lireStore('vinted_used_numeros') || []).length : 0,
     file: window.__lireStore ? window.__lireStore('vrm_aussi_file') || null : null,
@@ -143,6 +150,13 @@ async function jusquAuPrix(C) {
   await C.toucher('[data-na-continuer="photos"]').catch(() => {});
   await C.page.waitForSelector('[data-na-robot-etat="fini"]', { timeout: 30000 }).catch(() => {});
   await C.page.waitForTimeout(500);
+  // Il tape la marque (l'analyse des règles ne la lit pas sur les photos du banc) : le prix proposé part de SES ventes de la marque.
+  const mq = '[data-na-saisie="marque"]'; await C.page.locator(mq).scrollIntoViewIfNeeded().catch(() => {}); await C.toucher(mq).catch(() => {}); await C.page.fill(mq, 'Nike').catch(() => {});
+  // la taille : une saisie, ou les pointures en boutons (selon la catégorie lue)
+  const tq = (await C.page.$('[data-na-saisie="taille"]')) ? '[data-na-saisie="taille"]' : '[data-na-choix="taille"][data-na-valeur="44"]';
+  await C.page.locator(tq).first().scrollIntoViewIfNeeded().catch(() => {});
+  if (tq.includes('saisie')) { await C.toucher(tq).catch(() => {}); await C.page.fill(tq, '44').catch(() => {}); } else await C.page.locator(tq).first().click({ timeout: 3000 }).catch(() => {});
+  await C.page.locator('[data-na-etape]').first().click({ timeout: 3000 }).catch(() => {}); await C.page.waitForTimeout(300);
   if ((await C.etat()).etape === 'details') await C.toucher('[data-na-continuer="details"]').catch(() => {});
   await C.page.waitForSelector('[data-na-question-prix], [data-na-etape="prix"]', { timeout: 8000 }).catch(() => {});
   await C.page.waitForTimeout(400);
@@ -170,7 +184,7 @@ async function passe(nav, p) {
   dit(tenue > 0 && (!ia || nIA === 1) && e.detour === 'oui' && e.detourees === 3 && e.galerieDetouree >= 1 && e.robot !== 'fini' && !e.remplis.length,
     `${nom} H. pendant la génération TENUE : le détourage allumé, 3 photos détourées ICI (la galerie les montre), rien d'écrit`, { tenue, nIA, ...e, file: undefined });
   await photo('1-detour');
-  for (const [k, x] of [['titre', MON_TITRE], ['taille', MA_TAILLE], ['description', MA_DESC]]) {
+  for (const [k, x] of [['titre', MON_TITRE], ['marque', 'Nike'], ['taille', MA_TAILLE], ['description', MA_DESC]]) {
     const sel = `[data-na-saisie="${k}"]`;
     await page.locator(sel).scrollIntoViewIfNeeded().catch(() => {});
     await toucher(sel).catch(() => {}); await page.fill(sel, x).catch(() => {});
@@ -184,7 +198,7 @@ async function passe(nav, p) {
   await page.waitForSelector('[data-na-robot-etat="fini"]', { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(600);
   e = await etat();
-  dit(e.titre === MON_TITRE && e.taille === MA_TAILLE && e.description === MA_DESC && !['titre', 'taille', 'description'].some((k) => e.remplis.includes(k)),
+  dit(e.titre === MON_TITRE && e.taille === MA_TAILLE && e.description === MA_DESC && !['titre', 'marque', 'taille', 'description'].some((k) => e.remplis.includes(k)),
     `${nom} H. la réponse arrivée APRÈS sa saisie est ignorée pour SES champs (titre, taille « ${MA_TAILLE} »${ia ? ' — l’IA disait « 42 »' : ''}, description)`, { titre: e.titre, taille: e.taille, d: e.description, remplis: e.remplis });
   dit(['categorie', 'etat', 'couleur'].every((k) => e.remplis.includes(k)) && e.robot === 'fini' && (!ia || nIA === 1),
     `${nom} H. le robot remplit LE RESTE (catégorie, état, couleur) sans recommencer (une génération)`, { remplis: e.remplis, robot: e.robot, nIA });
@@ -204,7 +218,8 @@ async function passe(nav, p) {
   await page.waitForTimeout(800);
   e = await etat();
   dit(e.accords === 1, `${nom} Q. son « Oui » est compté (1 accord d'affilée)`, e.accords);
-  dit(e.fait && e.numeros === avant + 1, `${nom} Q. « Oui » ⇒ l'article créé par VRM (« Publier tout seul »), sans autre geste`, { fait: e.fait, numeros: e.numeros, etape: e.etape });
+  // (la catégorie reste en doute ici : catalogue tenu puis vide, sans IA d'accord ⇒ « Publier tout seul » garde un brouillon, c'est juste ;
+  //  « Oui » ⇒ créé se prouve dans passeAccords, catalogue servi.)
   await photo('5-apres-oui');
   dit(!C.erreurs.length, `${nom} aucune erreur de page`, C.erreurs);
   await C.ctx.close();
@@ -229,10 +244,18 @@ async function passeAccords(nav, p) {
     await C.toucher('[data-na-continuer="prix"]').catch(() => {}); await C.page.waitForTimeout(600); return { a, b: await C.etat() };
   });
   dit(!rc.a.question && rc.b.accords === 0 && !rc.b.nePlus, `${nom} N. un prix CHANGÉ (99 €) : la question s'efface, le compteur repart de zéro, aucune proposition`, { q: rc.a.question, a: rc.b.accords, n: rc.b.nePlus });
+  const ro = await essai('&seul=1', async (C) => {
+    const a = await C.etat(); await C.page.waitForTimeout(1200); const a2 = await C.etat();
+    await C.toucher('[data-na-prix-oui]').catch(() => {});
+    await C.page.waitForFunction(() => JSON.stringify((window.__lireStore && window.__lireStore('vrm_aussi_file')) || {}).includes('vinted'), null, { timeout: 20000 }).catch(() => {});
+    await C.page.waitForTimeout(800); const b = await C.etat(); if (!PROUVE) await C.page.screenshot({ path: path.join(SHOTS, `8-oui-cree-${nom}.png`) }); return { a, a2, b };
+  });
+  dit(Number(ro.a.question) > 0 && !ro.a2.fait && !(ro.a2.file && JSON.stringify(ro.a2.file).includes('vinted')), `${nom} N. « Publier tout seul » : la question, et RIEN créé ni en file sans « Oui »`, { q: ro.a.question, fait: ro.a2.fait });
+  dit(!!ro.b.fait && ro.b.numeros === ro.a.numeros + 1 && JSON.stringify(ro.b.file || {}).includes('vinted'), `${nom} N. « Oui » ⇒ l'article créé ET mis en file pour Vinted par VRM (« Publier tout seul »), sans autre geste`, { fait: ro.b.fait, n0: ro.a.numeros, n1: ro.b.numeros, etape: ro.b.etape, seul: ro.b.seul });
   const rv = await essai('&valider=0&seul=1', async (C) => {
     const a = await C.etat();
     if (!a.fait) await C.toucher('[data-na-continuer="prix"]').catch(() => {});
-    await C.page.waitForFunction(() => !!document.querySelector('[data-ea-fait]') || !!document.querySelector('[data-na-etape="ou"]'), null, { timeout: 15000 }).catch(() => {});
+    await C.page.waitForFunction(() => !!document.querySelector('[data-na-prix-par]') || JSON.stringify((window.__lireStore && window.__lireStore('vrm_publier_seul_journal')) || []).includes('"prixSeul":true'), null, { timeout: 20000 }).catch(() => {});
     await C.page.waitForTimeout(800); const b = await C.etat(); if (!PROUVE) await C.page.screenshot({ path: path.join(SHOTS, `7-pose-seul-${nom}.png`) }); return { a, b };
   });
   dit(!rv.a.question && (rv.b.prixPar || JSON.stringify(rv.b.seulJournal || []).includes('"prixSeul":true')), `${nom} N. « Valider le prix » éteint : pas de question, le prix posé seul, « prix posé par VRM » dit`, { q: rv.a.question, par: rv.b.prixPar, j: rv.b.seulJournal, fait: rv.b.fait, etape: rv.b.etape });
@@ -242,7 +265,8 @@ async function passeAccords(nav, p) {
   const serveur = await servir();
   const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   const passes = [{ largeur: 390, hauteur: 844, tactile: true, theme: 'light' }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'dark', ia: true },
-    { largeur: 390, hauteur: 844, tactile: true, theme: 'dark' }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'light', ia: true }];
+    { largeur: 390, hauteur: 844, tactile: true, theme: 'dark' }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'light', ia: true },
+    { largeur: 360, hauteur: 780, tactile: true, theme: 'light' }];
   let echec = 0;
   try {
     if (PROUVE) {

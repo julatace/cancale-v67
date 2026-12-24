@@ -60,6 +60,8 @@ export default {
   "epia.recevras.sansPrix": "Inserisci un prezzo",
   "epia.recevras.port": "La spedizione la paga l’acquirente.",
   "epia.prix.titre": "Sei d’accordo con questo prezzo?",
+  "epia.prix.sien": "Il tuo prezzo",
+  "epia.prix.attend": "Il prezzo aspetta il tuo «Sì» (Sei d’accordo con questo prezzo?).",
   "epia.prix.oui": "Sì",
   "epia.prix.accorde": "Prezzo confermato",
   "epia.prix.sous": "Sotto il tuo prezzo minimo ({p} €)",
