@@ -31,22 +31,22 @@ la capture d’écran avec le numéro de l’étape.
 - *Si ça rate* : envoie les deux totaux (VRM et Seller Hub). Un total plus petit sans « complète », c’est une lecture
   partielle. VRM ne doit jamais la présenter comme complète.
 
-**Étape 3 : un brouillon avec l’aide de VRM**
-1. Touche « + », puis « Nouvel article ».
-2. Ajoute 3 photos d’un article réel.
-3. Attends l’analyse animée des photos. **Tu dois voir** les champs remplis, marqués « Rempli par VRM » ou « À vérifier ».
-4. Corrige ce qui est faux, puis touche « Enregistrer le brouillon ». **Rien n’est publié à ce moment-là.**
-- *Si ça rate* : envoie la capture de l’écran d’analyse et dis quel champ est faux.
+**Étape 3 : un brouillon** (libellés copiés de l’écran, build du 24 déc.)
+1. Ouvre eBay, touche « Annonces », puis « Brouillons », puis « Vendre sur eBay ».
+2. Dans « L’article à vendre », choisis un article (N° ou titre). Ajoute des photos par « Galerie » ou « Prendre des photos ».
+3. Touche « Remplir » (« L’IA remplit l’annonce »). **Tu dois voir** la catégorie, l’état, le titre et la description remplis.
+4. Écris ton prix, puis touche « Enregistrer en brouillon ». **Tu dois voir** « ✓ Brouillon enregistré : rien n’est parti chez eBay. »
+- *Si ça rate* : envoie la capture et la phrase affichée sous le bouton.
 
-**Étape 4 : le prix et la question « Tu es d’accord ? »**
-1. Dans le brouillon, choisis eBay comme site.
-2. Écris ton prix.
-3. **Tu dois voir** la question « Tu es d’accord ? » avec le prix, les frais lus chez eBay et ce qui te reste.
-- *Si ça rate* : envoie la capture (un frais « — » veut dire « pas su », pas zéro).
+**Étape 4 : le récapitulatif « Avant de publier »**
+1. Touche « Publier sur eBay ».
+2. **Tu dois voir** la feuille « Avant de publier » : « Tout est prêt », ou bien « N choses à régler » avec la liste « À régler ».
+3. Une chose à régler : touche sa ligne, VRM t’amène au bon champ. Le bouton dit alors ce qu’il faut faire (« D’abord : … »).
+- *Si ça rate* : envoie la capture de la feuille.
 
-**Étape 5 : publier (avec ton accord)**
-1. Touche « Oui, publier ».
-2. **Tu dois voir** « Publiée » avec le numéro d’annonce eBay, et un lien « Voir sur eBay ».
+**Étape 5 : publier**
+1. Dans « Avant de publier », touche « Publier ».
+2. **Tu dois voir** l’annonce publiée avec son numéro eBay, et un lien vers eBay.
 3. Ouvre le lien : l’annonce est en ligne, avec la livraison de ta politique eBay (l’acheteur paie le port, jamais
    « livraison gratuite »).
 - *Si ça rate* : envoie le message d’erreur ; VRM affiche la phrase d’eBay et le geste à faire.
@@ -62,9 +62,9 @@ la capture d’écran avec le numéro de l’étape.
 - *Si ça rate* : envoie la ligne du journal (Gérer → Journal).
 
 **Étape 8 : programmer une annonce**
-1. Refais un brouillon (étape 3), choisis « Programmer », puis une heure dans 30 minutes.
-2. **Tu dois voir** l’annonce dans « Prévues » avec l’heure. Elle se met en ligne seule à l’heure dite (eBay.fr : gratuit).
-- *Si ça rate* : envoie la capture de « Prévues ».
+1. Refais un brouillon (étape 3). Dans « Brouillons », coche-le, puis touche « Programmer la sélection » et choisis une heure dans 30 minutes.
+2. **Tu dois voir** le bilan « 1 sur 1 programmée », puis l’annonce dans « Programmées sur eBay » avec son heure. Elle se met en ligne seule à l’heure dite.
+- *Si ça rate* : envoie la capture du bilan (une refusée y dit sa raison).
 
 **Étape 9 : la notification**
 1. Laisse VRM fermé jusqu’à l’heure programmée.
