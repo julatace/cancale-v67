@@ -119,7 +119,9 @@ async function rendre(b, vp, opts) {
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(ROWS.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // (24 déc., train app 7) Les calculs ne s'ouvrent que sur un abonnement LU (« pas su » ⇒ ni l'écran ni sa porte, useCalculsEtat) :
+  // le banc joue le propriétaire de l'installation sur `mode=abonnement`, le reste de /api/ comme avant.
+  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /[?&]mode=abonnement(&|$)/.test(r.request().url()) ? '{"ok":true,"proprietaire":true,"acces":true}' : '{"pret":true}' }));
   return { ctx, pg, errs };
 }
 const aller = async (pg, tab, repere, ms = 1500) => {
