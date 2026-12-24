@@ -10,7 +10,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MQ_ORDINATEUR } from './coque.js';
 import { createPortal } from 'react-dom';
-import { etapesPour, etapeMontrable, elementVisible, placerBulle } from './visiteBulles.js';
+import { etapesPour, etapeMontrable, elementVisible, elementPresent, placerBulle } from './visiteBulles.js';
 import { tr } from './i18n/index.js';
 
 const telephoneMaintenant = () => { try { return !window.matchMedia(MQ_ORDINATEUR).matches; } catch (_) { return true; } };
@@ -20,12 +20,15 @@ const telephoneMaintenant = () => { try { return !window.matchMedia(MQ_ORDINATEU
 // (22 déc.) `mode="guide"` : les guides « la première fois » (src/guides/premiereFois.js), LA MÊME bulle, qui ne
 // bloque rien : aucun voile ne prend les touchers (toucher ailleurs ou le bouton montré la range, sans être avalé),
 // le bouton est entouré d'un anneau, une étape porte son « Pourquoi ? » replié, la dernière dit « J'ai compris ».
-export default function VisiteBulles({ onTerminer, z = 20000, etapes: etapesDonnees = null, ecran = '', mode = 'visite', guide = '' }) {
+// (24 déc.) `pageLongue` : la visite d'une page qui défile (la page du créateur) — compter et chercher les étapes ne fait
+// pas défiler (`elementPresent`), l'étape montrée est amenée au milieu de l'écran, la bulle suit le défilement.
+export default function VisiteBulles({ onTerminer, z = 20000, etapes: etapesDonnees = null, ecran = '', mode = 'visite', guide = '', pageLongue = false }) {
   const enGuide = mode === 'guide';
+  const trouve = pageLongue ? elementPresent : elementVisible;
   const [pourquoi, setPourquoi] = useState(false);
   const cibleEl = useRef(null);
   const [etapes] = useState(() => (Array.isArray(etapesDonnees) && etapesDonnees.length ? etapesDonnees : etapesPour(telephoneMaintenant())));
-  const [i, setI] = useState(() => etapeMontrable(etapes, 0, 1));
+  const [i, setI] = useState(() => etapeMontrable(etapes, 0, 1, trouve));
   const [pos, setPos] = useState(null);       // { cote, x, y, flecheX, flecheY, trou }
   const bulle = useRef(null);
   const fini = useRef(false);
@@ -36,9 +39,9 @@ export default function VisiteBulles({ onTerminer, z = 20000, etapes: etapesDonn
   useEffect(() => { if (i < 0) { fini.current = true; onTerminer && onTerminer('rien'); } }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const etape = i >= 0 ? etapes[i] : null;
-  const suivanteI = etape ? etapeMontrable(etapes, i + 1, 1) : -1;
+  const suivanteI = etape ? etapeMontrable(etapes, i + 1, 1, trouve) : -1;
   const derniere = suivanteI < 0;
-  const montrables = etapes.map((e, k) => (k === i || !!elementVisible(e.cible) ? k : -1)).filter((k) => k >= 0);
+  const montrables = etapes.map((e, k) => (k === i || !!trouve(e.cible) ? k : -1)).filter((k) => k >= 0);
   const rang = montrables.indexOf(i);
 
   // Placer la bulle à côté de la cible ; replacer à chaque redimensionnement.
@@ -52,7 +55,10 @@ export default function VisiteBulles({ onTerminer, z = 20000, etapes: etapesDonn
     const p = placerBulle(r, window.innerWidth, window.innerHeight, b.width, b.height);
     setPos({ ...p, trou: { x: r.left - 4, y: r.top - 4, w: r.width + 8, h: r.height + 8 } });
   }, [etape, etapes, i]);
-  useLayoutEffect(() => { setPos(null); setPourquoi(false); }, [i]);
+  useLayoutEffect(() => {
+    if (pageLongue && etape) { const e0 = elementPresent(etape.cible); try { e0 && e0.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (_) {} }
+    setPos(null); setPourquoi(false);
+  }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { if (pos) setPos(null); }, [pourquoi]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { if (!pos) placer(); }, [pos, placer]);
   useEffect(() => {
@@ -60,9 +66,9 @@ export default function VisiteBulles({ onTerminer, z = 20000, etapes: etapesDonn
     window.addEventListener('resize', re);
     window.addEventListener('orientationchange', re);
     // (22 déc.) Un guide laisse défiler l'écran : la bulle suit son bouton.
-    if (enGuide) window.addEventListener('scroll', re, true);
+    if (enGuide || pageLongue) window.addEventListener('scroll', re, true);
     return () => { window.removeEventListener('resize', re); window.removeEventListener('orientationchange', re); window.removeEventListener('scroll', re, true); };
-  }, [enGuide]);
+  }, [enGuide, pageLongue]);
   // (22 déc.) Guide : un toucher hors de la bulle la range SANS être avalé — sur le bouton montré, le geste part aussi.
   useEffect(() => {
     if (!enGuide) return undefined;

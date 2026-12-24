@@ -444,6 +444,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Invia una foto, Messaggi ovunque', 'Il «+» del campo; Messaggi in alto in ogni schermata.'],
     de: ['Foto senden, Nachrichten überall', 'Das „+“ am Feld; Nachrichten oben auf jedem Bildschirm.'],
   },
+  'code-au-paiement': {
+    en: ['I have a code, at checkout too', 'Creator or referral code, checked before you pay.'],
+    es: ['Tengo un código, también al pagar', 'Código de creador o de referido, comprobado antes de pagar.'],
+    it: ['Ho un codice, anche al pagamento', 'Codice creator o di invito, verificato prima di pagare.'],
+    de: ['Ich habe einen Code, auch beim Bezahlen', 'Creator- oder Empfehlungscode, vor dem Bezahlen geprüft.'],
+  },
   'etiquetage-vendeur': {
     en: ['Your own number recognised and printed', 'Title, description or photo, from Extension.'],
     es: ['Tu propio número reconocido e impreso', 'Título, descripción o foto, desde Extensión.'],

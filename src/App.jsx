@@ -1498,6 +1498,7 @@ import { rythme, relireSiVisible } from "./rythmeLectures.js";
 import { comptesARelire } from "./sondeVentes.js";
 import { installerFiltreSupprimes, sansComptesSupprimes, lireSupprimes, CLE_SUPPRIMES } from "./comptesSupprimes.js";
 import { resiliationDirecteVisible, demanderResiliation } from './abonnement/resilierDirect.js';   // (22 déc., audit légal) « Résilier » en 3 touchers
+import { CODE_TAPE as CODE_CREATEUR_TAPE, presenterCode, codeSaisi, lireVerdictCode, phraseVerdict } from './abonnement/codePaiement.js';   // (24 déc.) « J'ai un code » au paiement
 import { etatAbonnement, rappelEssai, publierAbonnement, abonnementPublie, suivreAbonnement, installerGardeEcriture, CLE_PARRAIN, CODE_PARRAIN_RE, codeParrainDe, codeParrainDuChemin } from "./abonnement/etatAbonnement.js";
 // (13 nov., lot 54) Le parrainage clair et visible : « Offert par … » à l'inscription, la ligne du menu « Plus ».
 import { lireApercuParrain, lireParrainageOuvert, parrainageOuvertConnu, suivreParrainageOuvert } from "./parrainage/parrainage.js";
@@ -32571,18 +32572,20 @@ function useExemplesVendeur() { useProfilVendeur(); return exemplesActuels(); }
 // Ouvre Stripe (paiement ou gestion). Rend un message à afficher si ça échoue.
 // (22 déc.) « Code créateur » tapé au paiement (la voie sans traceur, CaseCgv `avecCode`) : présenté au serveur JUSTE
 // avant Stripe ; il décide (refus dit, rien de payé). Un compte déjà rattaché ne change jamais (`deja-rattache` passe).
-const CODE_CREATEUR_TAPE = { v: '' };
+// (24 déc., « que mon pote puisse comprendre absolument tout ») « J'ai un code » : le MÊME champ prend aussi un code de
+// parrainage ; le serveur dit sa sorte (`mode=affiliation&quoi=code`) et SA route le rattache (src/abonnement/codePaiement.js).
 async function ouvrirStripe(mode, extra) {
   if (refusHorsLigne('paiement')) return tr('horsligne.interdit.paiement');
   if (mode === 'checkout' && CODE_CREATEUR_TAPE.v) {
     try {
-      const rr = await fetch('/api/compte?mode=partenaire', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'rattacher', code: CODE_CREATEUR_TAPE.v }) });
-      const jj = await rr.json().catch(() => ({}));
-      if (!rr.ok && !(jj && jj.raison === 'deja-rattache')) return (jj && jj.message) || tr('partenaires.codeCreateur.refus');
+      const appeler = async (url, corps) => { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify(corps) }); return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) }; };
+      const pc = await presenterCode(CODE_CREATEUR_TAPE.v, CODE_CREATEUR_TAPE.sorte, { appeler });
+      if (pc.suite === 'refus') return tr(pc.cle);
+      const rr = { ok: pc.suite === 'relire' };
       // (23 déc., piège légal n° 5) Un code NOUVELLEMENT rattaché change la remise que le paiement posera : on ne part
       // PAS chez Stripe sur un prix qui n'est plus celui affiché. L'écran relit l'abonnement (`vrm-abonnement-relire`),
       // dit le nouveau prix, et c'est le toucher suivant qui ouvre le paiement.
-      CODE_CREATEUR_TAPE.v = '';
+      CODE_CREATEUR_TAPE.v = ''; CODE_CREATEUR_TAPE.sorte = null;
       if (rr.ok) { try { window.dispatchEvent(new Event('vrm-abonnement-relire')); } catch (_) {} return tr('paiement.codeApplique'); }
     } catch (_) { return tr('cx.reseau.coupe'); }
   }
@@ -32620,6 +32623,28 @@ function CaseCgv({ cases, onChange, avecCode }) {
   const c = cases || {};
   const [code, setCode] = React.useState(CODE_CREATEUR_TAPE.v);
   const [voirCode, setVoirCode] = React.useState(!!CODE_CREATEUR_TAPE.v);
+  // (24 déc.) « J'ai un code » : le serveur dit, pendant la frappe, si le code existe et de qui il est (créateur ou
+  // parrain) — `undefined` rien · { etat } (src/abonnement/codePaiement.js). Rattaché au toucher ⇒ « Code appliqué ».
+  const [verdict, setVerdict] = React.useState(undefined);
+  React.useEffect(() => {
+    if (!avecCode || !code) { setVerdict(undefined); CODE_CREATEUR_TAPE.sorte = null; return undefined; }
+    let mort = false;
+    setVerdict({ etat: 'verif' }); CODE_CREATEUR_TAPE.sorte = null;
+    const t = setTimeout(async () => {
+      const v = await lireVerdictCode(code);
+      if (mort) return;
+      if (v.etat === 'ok' && CODE_CREATEUR_TAPE.v === code) CODE_CREATEUR_TAPE.sorte = v.sorte;
+      setVerdict(v.etat === 'court' ? undefined : v);
+    }, 450);
+    return () => { mort = true; clearTimeout(t); };
+  }, [code, avecCode]);
+  React.useEffect(() => {
+    if (!avecCode) return undefined;
+    const relu = () => { if (code && !CODE_CREATEUR_TAPE.v) setVerdict({ etat: 'applique' }); };
+    window.addEventListener('vrm-abonnement-relire', relu);
+    return () => window.removeEventListener('vrm-abonnement-relire', relu);
+  }, [code, avecCode]);
+  const phrase = phraseVerdict(verdict);
   const pose = (k) => (ev) => onChange({ ...c, [k]: ev.target.checked });
   const ligne = { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, marginTop: 10, lineHeight: 1.45, cursor: 'pointer' };
   const boite = { marginTop: 2, width: 16, height: 16, flex: '0 0 auto' };
@@ -32633,13 +32658,16 @@ function CaseCgv({ cases, onChange, avecCode }) {
       <span>Je demande l'accès immédiat, avant la fin des 14 jours de rétractation : si je me rétracte ensuite, seule la période déjà écoulée reste due (<a href="/legal/retractation.html" target="_blank" rel="noopener noreferrer" style={{ color: C.text }}>formulaire de rétractation</a>).</span>
     </label>
     {avecCode ? (voirCode ? (
-      <label data-code-createur-paiement="" style={{ ...ligne, flexDirection: 'column', gap: 6, cursor: 'auto' }}>
-        <span>{tr('partenaires.codeCreateur.champ')} <span style={{ color: C.muted }}>{tr('auth.champ.facultatif')}</span></span>
-        <input type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={16} placeholder={tr('partenaires.codeCreateur.exemple')} value={code}
-          onChange={(ev) => { const v = ev.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16); CODE_CREATEUR_TAPE.v = v; setCode(v); }}
-          style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.border}`, background: 'transparent', color: C.text, font: 'inherit', fontSize: 16 }}/>
-      </label>
-    ) : <button type="button" className="sb-lien" style={{ minHeight: 44, marginTop: 6 }} onClick={() => setVoirCode(true)} data-code-createur-paiement-ouvrir="">{tr('partenaires.codeCreateur.ouvrir')}</button>) : null}
+      <div data-code-createur-paiement="" data-code-paiement-etat={verdict ? verdict.etat : ''} data-code-paiement-sorte={verdict && verdict.sorte ? verdict.sorte : undefined} style={{ ...ligne, flexDirection: 'column', gap: 6, cursor: 'auto' }}>
+        <label htmlFor="vrm-code-paiement">{tr('paiement.code.champ')} <span style={{ color: C.muted }}>{tr('auth.champ.facultatif')}</span></label>
+        <input id="vrm-code-paiement" type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} placeholder={tr('paiement.code.exemple')} value={code}
+          aria-describedby={phrase ? 'vrm-code-paiement-verdict' : undefined} aria-invalid={verdict && verdict.etat === 'inconnu' ? 'true' : undefined}
+          onChange={(ev) => { const v = codeSaisi(ev.target.value); CODE_CREATEUR_TAPE.v = v; CODE_CREATEUR_TAPE.sorte = null; setCode(v); }}
+          data-code-paiement-champ=""
+          style={{ minHeight: 44, padding: '0 12px', borderRadius: 10, border: `1px solid ${C.border}`, background: 'transparent', color: C.text, font: 'inherit', fontSize: 16, letterSpacing: '.06em' }}/>
+        {phrase ? <span id="vrm-code-paiement-verdict" role="status" aria-live="polite" data-code-paiement-phrase="" style={{ color: verdict.etat === 'ok' || verdict.etat === 'applique' ? C.text : C.muted, fontWeight: verdict.etat === 'ok' || verdict.etat === 'applique' ? 600 : 400, overflowWrap: 'anywhere' }}>{tr(phrase.cle, phrase.vars)}</span> : null}
+      </div>
+    ) : <button type="button" className="sb-lien" style={{ minHeight: 44, marginTop: 6 }} onClick={() => setVoirCode(true)} data-code-createur-paiement-ouvrir="">{tr('paiement.code.ouvrir')}</button>) : null}
   </>);
 }
 // ⟦→ ecrans/Reglages.jsx #40⟧

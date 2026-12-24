@@ -12,7 +12,7 @@
 //  filleuls · côté filleul (« Offert par … : −10 % … ») · côté Julien (« Parrains à verser »).
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import qrcode from 'qrcode-generator';
+import { QrLien as QrLienCommun } from '../qr/QrLien.jsx';   // (24 déc.) le QR, une seule pièce avec le kit du créateur
 import { tr, monnaie, date as dateLoc } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Page, Groupe, Rangee, Bouton, Segmente, Feuille, Heros, ActionsRondes, Tuiles, Tuile, Barres, Vide, Pourquoi } from '../natif/index.js';
@@ -99,16 +99,7 @@ async function poster(corps) {
 
 // ── Le QR code du lien, dessiné ici (qrcode-generator, MIT, aucun service) ───
 export function QrLien({ texte, taille = 208 }) {
-  const cases = React.useMemo(() => {
-    try { const q = qrcode(0, 'M'); q.addData(texte); q.make(); const n = q.getModuleCount(); const out = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) out.push(`M${x + 2} ${y + 2}h1v1h-1z`); return { n, d: out.join('') }; } catch (_) { return null; }
-  }, [texte]);
-  if (!cases) return null;
-  const c = cases.n + 4;
-  return (
-    <svg className="vrm-pr-qr" viewBox={`0 0 ${c} ${c}`} width={taille} height={taille} role="img" aria-label={tr('parrain.qr.titre')} data-parrainage-qr="">
-      <rect width={c} height={c} fill="#fff"/><path d={cases.d} fill="#111"/>
-    </svg>
-  );
+  return <QrLienCommun texte={texte} taille={taille} label={tr('parrain.qr.titre')}/>;   // (24 déc.) la pièce partagée, src/qr/QrLien.jsx
 }
 
 // ── Le squelette, à la forme finale ─────────────────────────────────────────
