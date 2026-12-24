@@ -464,6 +464,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · Lectures comme Vintex, ext. 5.804.0** · `2026-12-24-requetes-vintex.md`
 - **24 déc. · Ventes comme Vintex, ext. 5.803.0** · `2026-12-24-ventes-403-vintex.md`
 - **24 déc. · Vieilles PR d'extension dans 5.800.0** : #2159 (marque Leboncoin/Vestiaire, `marquesites`), #2160 (fiabilité D3–D7, F1–F4) et #2172 (canaux privés, bordereau par identité, file tenue) reprises ; #2042 et #2155 dépassées · `2026-12-24-vieilles-pr-ext.md` · geste : aucun.
 
