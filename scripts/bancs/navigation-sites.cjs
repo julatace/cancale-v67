@@ -5,7 +5,9 @@ require('./_porte-banc.cjs');
 //  Règle : src/navigation/espaces.js ; dessin : src/navigation/EspaceUI.jsx ; coque : App.jsx (BottomBar, LateraleNative, AppCoeur).
 //
 //  Base INVENTÉE (`design-passe.cjs`), garde réseau. Profils : vinted1 · vinted5 · vinted-ebay · ebay (eBay seul) · nouveau.
-//    N1  (390) la barre du NIVEAU 1 : Ma journée · les sites PROUVÉS · Stock · Argent (« aucun site » : Ma journée · Stock · Argent) ;
+//    N1  (390) la barre du NIVEAU 1 : Ma journée · les sites · Stock · Argent (« aucun site » : Ma journée · Stock · Argent) — 24 déc.,
+//        Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre » (Stock gardé, avec son filtre par site) ;
+//        N0 : aucun onglet mélangé (Annonces, Ventes, Achats, Messages…) dans la barre racine ni dans la tête de la colonne ;
 //    E1  (390) toucher Vinted : la barre DEVIENT Annonces · Ventes · Achats · Messages · Favoris et offres ; la tête de l'espace
 //        (« ‹ » nommé « Retour à Ma journée », pastille + nom, filet) ; le rond Messages RETIRÉ (un onglet Messages est visible) ;
 //    E2  (390) Ventes dans l'espace : la barre reste celle de Vinted, « Ventes » allumé, l'écran = Ventes filtré sur Vinted ;
@@ -16,7 +18,7 @@ require('./_porte-banc.cjs');
 //    E10 (390) l'appui long sur la barre ouvre « Modifier la barre » ;  E11 filtres d'Annonces dans Vinted : « Relié », sans Plateforme ;
 //    E5  (390) lien profond `?tab=plat_ebay&section=offres` ⇒ l'espace eBay sur Offres (vinted-ebay) ;
 //    E6  (390) « ⋯ » de l'espace ⇒ « Réglages Vinted » ⇒ Paramètres ouvert sur les réglages de Vinted, la barre de Vinted gardée ;
-//    C1  (1512) la colonne du niveau 1 : la même tête (+ Messages) ; un clic sur Vinted ⇒ la colonne de l'espace (« ‹ Vinted », ses onglets) ;
+//    C1  (1512) la colonne du niveau 1 : la même tête (sans Messages depuis le 24 déc. : il est dans « Gestion ») ; un clic sur Vinted ⇒ la colonne de l'espace (« ‹ Vinted », ses onglets) ;
 //    Z   aucune erreur de page.
 //  ROUGE sur le code d'avant (`BANC_DIST=<dist d'avant>`) : N1 (la barre était Aujourd'hui · Annonces · Ventes · Achats · Argent), E1–E6, C1.
 //  `SHOTS=dossier` garde les captures ; `PROFILS=vinted-ebay` en choisit.
@@ -55,6 +57,8 @@ const PROFILS = [
   { id: 'nouveau', nom: 'aucun site', vinted: 0, n1: ['journee', 'garage', 'compta'] },
 ].filter((p) => !process.env.PROFILS || process.env.PROFILS.split(',').includes(p.id));
 const VINTED = ['annonces', 'ventes', 'achats', 'messages', 'favoris'];
+// Les écrans mélangés (tous sites) : jamais une place de la barre racine (24 déc.). Les clés sont celles de la barre (`data-n-onglet`).
+const MELANGES = ['annonces', 'paires', 'ventes', 'achats', 'messages', 'colis', 'cat_bord', 'favoris'];   // Stock : l'exception voulue (son filtre par site)
 
 const barre = (pg) => pg.evaluate(() => { const bar = document.querySelector('[data-n-onglets]'); if (!bar || bar.hidden) return null;
   return { ids: [...bar.querySelectorAll('.n-onglet')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-n-onglet')),
@@ -72,6 +76,7 @@ async function telephone(nav, b0, p, erreursTout) {
   await pret(pg);
   const b1 = await barre(pg);
   dit(b1 && egal(b1.ids, p.n1) && !b1.espace, `N1 ${t} la barre du niveau 1 : ${p.n1.join(' · ')}`, b1);
+  dit(b1 && !b1.ids.some((id) => MELANGES.includes(id)), `N0 ${t} aucun onglet mélangé (tous sites) dans la barre racine, sauf Ma journée et Argent`, b1);
   await pg.screenshot({ path: path.join(SHOTS, `${p.id}-390-n1.png`) });
   if (p.n1.includes('vinted')) {
     await toucher(pg, 'vinted');
@@ -149,12 +154,12 @@ async function telephone(nav, b0, p, erreursTout) {
   }
   // E10 · l'APPUI LONG sur la barre ouvre « Modifier la barre » de CETTE barre ; l'onglet allumé ne change pas.
   // (24 déc.) Sans Vinted prouvé (eBay seul, aucun site), il n'y a pas d'espace Vinted : l'appui long se juge sur la barre du NIVEAU 1
-  // (« Modifier la barre » du niveau 1, sur l'onglet Stock) ; E11 (Annonces DANS Vinted) n'a pas d'objet et le dit.
+  // (« Modifier la barre » du niveau 1, sur l'onglet Argent) ; E11 (Annonces DANS Vinted) n'a pas d'objet et le dit.
   const avecVinted = p.n1.includes('vinted');
   if (await pg.$('[data-esp-retour]')) { await pg.click('[data-esp-retour]').catch(() => {}); await pg.waitForTimeout(1200); }
   if (avecVinted) await toucher(pg, 'vinted');
   const av10 = await barre(pg);
-  const cible10 = await pg.$(`[data-n-onglets] [data-n-onglet="${avecVinted ? 'achats' : 'garage'}"]`);
+  const cible10 = await pg.$(`[data-n-onglets] [data-n-onglet="${avecVinted ? 'achats' : 'compta'}"]`);
   if (cible10) { const r = await cible10.boundingBox(); await pg.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await pg.mouse.down(); await pg.waitForTimeout(800); await pg.mouse.up(); await pg.waitForTimeout(900); }
   const e10 = await pg.evaluate(() => ({ feuille: [...document.querySelectorAll('[data-esp-modifier-feuille]')].some((x) => x.getClientRects().length > 0) }));
   const ap10 = await barre(pg);
@@ -182,8 +187,9 @@ async function ordinateur(nav, b0, p, erreursTout) {
   const { ctx, pg, erreurs } = await ouvrir(nav, { W: 1512, sombre: true, b: profil(b0, p), url: '/?tab=journee' });
   await pret(pg);
   const tete = await pg.evaluate(() => { const g = document.querySelector('[data-rail-natif] .n-laterale-groupe'); return g ? [...g.querySelectorAll('[data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree')) : null; });
-  const attendu = [...p.n1, 'messages'];
+  const attendu = [...p.n1];
   dit(egal(tete, attendu), `C1 ${t} la colonne du niveau 1 : ${attendu.join(' · ')}`, tete);
+  dit(Array.isArray(tete) && !tete.some((id) => MELANGES.includes(id)), `N0 ${t} aucune entrée mélangée en tête de la colonne`, tete);
   await pg.screenshot({ path: path.join(SHOTS, `${p.id}-1512-n1.png`) });
   if (p.n1.includes('vinted')) {
     await pg.click('[data-rail-natif] [data-n1-site="vinted"]').catch(() => {}); await pg.waitForTimeout(2200);

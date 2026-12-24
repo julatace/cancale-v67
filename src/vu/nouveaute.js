@@ -272,3 +272,49 @@ export function comptesGenres(brut, listes, journal) {
   return out;
 }
 export const estFort = (genre) => GENRES_FORTS.includes(genre);
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  (24 déc.) LA VISITE D'UN ONGLET — LA règle de vie de la pastille ET de la surbrillance (une fois, ici)
+// ══════════════════════════════════════════════════════════════════════════════
+// Julien (24 déc.) : « comme sur iPhone, des pastilles rouges avec un 1 pour savoir le nombre de nouveautés » ; « quand j'appuie sur
+// Annonces une fois, la pastille disparaît ; les nouveautés restent en surbrillance pendant que je suis sur l'onglet ; si je passe sur
+// Messages et que je reviens sur Annonces, là la surbrillance s'enlève » ; « tu peux faire ça pour tous les onglets » ; (correction)
+// une arrivée PENDANT la visite ne reste pas nouvelle (« pourquoi ça reste nouveau ? bah non » ; « c'est juste une fois, ça reste le
+// temps que tu es sur la page »).
+// `visite` = { cle, genres, debut } : l'onglet montré (sa clé), les genres qu'il porte, l'heure d'entrée.
+//   · PENDANT la visite, la pastille de ses genres vaut 0 (`comptesEnVisite`) — et la somme de l'onglet de site parent baisse d'autant ;
+//     une capture qui arrive EN DIRECT pour un AUTRE onglet incrémente la pastille de celui-ci (le journal de l'extension, déjà lu
+//     en direct) ;
+//   · la surbrillance de ses lignes reste allumée toute la visite, arrivées comprises (la note « vu après 1 s » est suspendue :
+//     `genreEnVisite`) ;
+//   · en QUITTANT (`fin`), TOUT ce qui était sur l'onglet, arrivées pendant la visite comprises, est noté vu à l'heure de la sortie
+//     (`marquesFinVisite`) : au retour, plus rien ne brille.
+export const SENTINELLE_VISITE = '__visite';
+export const genreEnVisite = (visite, genre) => !!(visite && Array.isArray(visite.genres) && visite.genres.includes(genre));
+// Les comptes à montrer pendant la visite : les genres de l'onglet montré valent 0 (la pastille s'efface au toucher ; ce qui arrive
+// pendant la visite brille à l'écran et sera noté vu à la sortie) ; un genre « pas su » reste pas su.
+export function comptesEnVisite(comptes, visite) {
+  if (!visite || !comptes) return comptes;
+  const out = { ...comptes };
+  for (const g of visite.genres) if (Number.isFinite(out[g])) out[g] = 0;
+  return out;
+}
+export function marquesFinVisite(brut, listes, visite, fin = Date.now()) {
+  let r = lireRegistre(brut); if (!r || !visite) return null;
+  let change = false;
+  for (const g of visite.genres) {
+    if (!Number.isFinite(r.depuis[g])) continue;
+    const l = listes && listes[g] && Array.isArray(listes[g].items) ? listes[g].items : [];
+    const items = l.filter(([, t]) => Number(t) <= fin).map(([id, t]) => ({ id, t: Number(t) }));
+    items.push({ id: SENTINELLE_VISITE, t: fin });   // le dernier regard sur ce genre = la sortie : le journal de la visite s'éteint aussi
+    const n = marquerVus(r, g, items, fin);
+    if (n) { r = n; change = true; }
+  }
+  return change ? r : null;
+}
+// Les genres d'un onglet : dans l'espace d'un site, ceux de SON onglet (`GENRES_ESPACE`) ; ailleurs, ceux de l'écran (`ECRAN_DU_GENRE`).
+export function genresOnglet({ tab, site = '', onglet = '' } = {}) {
+  if (site && onglet) return (GENRES_ESPACE[site] && GENRES_ESPACE[site][onglet]) ? [...GENRES_ESPACE[site][onglet]] : [];
+  const cible = ALIAS_ECRAN[tab] || tab;
+  return Object.keys(ECRAN_DU_GENRE).filter((g) => ECRAN_DU_GENRE[g] === cible);
+}

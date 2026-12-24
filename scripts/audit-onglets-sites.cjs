@@ -112,20 +112,19 @@ const fin = () => { for (const f of tmp) { try { fs.unlinkSync(f); } catch (_) {
     const attEsp = p.regle === 'parSite' ? p.sites : [];
     dit(JSON.stringify(espaces) === JSON.stringify(attEsp), `${T} P3 groupe « Sites » : ${JSON.stringify(attEsp)}`, espaces);
     // ⚠️ (23 déc., navigation « comme Boursorama » ; 24 déc., un seul catalogue : src/navigation/espaces.js) La barre du NIVEAU 1 :
-    // Ma journée · chaque site PROUVÉ · Stock · Argent ; un site non prouvé n'y est jamais (ni par défaut, ni posé, ni proposé),
+    // Ma journée · chaque site PROUVÉ · Stock · Argent (24 déc. : rien d'autre de mélangé) ; un site non prouvé n'y est jamais (ni par défaut, ni posé, ni proposé),
     // « pas su » ⇒ aucun site promis.
     // l'ordre fixe des sites du niveau 1 (Vinted d'abord) ; au-delà de 5 places, Stock cède, puis les sites en trop — jamais Argent.
     const ORDRE_N1 = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
     const prouves = Array.isArray(sites) ? ORDRE_N1.filter((x) => sites.includes(x)) : [];
     const d = E.barreN1Defaut(sites);
-    let dAtt = ['journee', ...prouves, 'garage', 'compta'];
-    if (dAtt.length > 5) dAtt = dAtt.filter((x) => x !== 'garage');
-    if (dAtt.length > 5) dAtt = [...dAtt.slice(0, 4), 'compta'];
+    // (24 déc., Julien) Ma journée · sites · Stock · Argent, 5 places au plus : les sites en trop au Menu (Stock et Argent restent).
+    const dAtt = ['journee', ...prouves.slice(0, 2), 'garage', 'compta'];
     dit(JSON.stringify(d) === JSON.stringify(dAtt), `${T} P4 barre du niveau 1 par défaut ${dAtt.join(' · ')}`, d);
     const cat = E.catalogueBarre('n1', sites).filter((id) => SITES.includes(id));
     dit(JSON.stringify(cat) === JSON.stringify(prouves), `${T} P5 « Modifier la barre » n’offre que les sites prouvés (${prouves.join(', ') || 'aucun'})`, cat);
     const b2 = E.barreDe({ v: 1, tel: { n1: { ids: ['journee', 'leboncoin', 'vinted', 'ebay'], connus: SITES } } }, { sites }).ids;
-    dit(['leboncoin', 'vinted', 'ebay'].every((x) => b2.includes(x) === prouves.includes(x)) && b2.length >= 3, `${T} P6 barre posée avec trois sites ⇒ gardés : ${['leboncoin', 'vinted', 'ebay'].filter((x) => prouves.includes(x)).join(', ') || 'aucun'}`, b2);
+    dit(['leboncoin', 'vinted', 'ebay'].every((x) => b2.includes(x) === prouves.includes(x)) && b2.length >= Math.min(3, dAtt.length), `${T} P6 barre posée avec trois sites ⇒ gardés : ${['leboncoin', 'vinted', 'ebay'].filter((x) => prouves.includes(x)).join(', ') || 'aucun'}`, b2);
   }
   // Le contexte : chaque champ se pose seul (eBay ne remet pas les sites à « pas su », et l'inverse).
   O.poserContexteOnglets({ ebay: false, sites: null });

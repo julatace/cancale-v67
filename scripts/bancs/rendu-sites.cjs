@@ -62,6 +62,8 @@ const TOUS = [
   { cle: 'emails', url: '?tab=emails' },
   { cle: 'comptes', voit: true, url: '?tab=vintedaccounts' },
   { cle: 'connexions', url: '?tab=connexions' },
+  // (24 déc.) `?tab=espace_<site>` n'ouvre plus la page du site (retirée, Julien : « ça, tu dégages ») : il mène à l'onglet d'entrée de
+  // l'ESPACE du site (sa tête, sa barre, son écran Annonces). L'inventaire des marques y est donc fait là où le lien mène désormais.
   { cle: 'espace-leboncoin', url: '?tab=espace_leboncoin' },
   { cle: 'espace-ebay', url: '?tab=espace_ebay' },
   { cle: 'espace-vestiaire', url: '?tab=espace_vestiaire' },

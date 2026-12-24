@@ -84,6 +84,7 @@ function juger(depot) {
   const tous = fichiers(SRC).map((p) => path.relative(RACINE, p).split(path.sep).join('/'));
   for (const rel of Object.keys(depot)) if (rel.startsWith('src/') && !tous.includes(rel)) tous.push(rel);
   const parDette = {};
+  const pastillesRouges = [];   // (24 déc.) les lignes de la pastille rouge d'un onglet (src/vu/nouveaute.css)
   let usagesDoublon = 0;
   let usagesNatif = 0;
   const jetonsCss = lire('src/design/jetons.css');
@@ -125,12 +126,18 @@ function juger(depot) {
         if (!estRouge(rgb)) continue;
         if (m[1] && MARQUES.includes(('#' + hex6(m[1]).map((x) => x.toString(16).padStart(2, '0')).join('')).toLowerCase())) continue;
         if (MARQUEUR.test(fenetre(lignes, i))) continue;
+        // ⚠️ (24 déc., Julien : « comme sur iPhone, des pastilles ROUGES avec un 1 pour savoir le nombre de nouveautés ») LA SEULE autre
+        // exception : le rouge iOS #FF3B30 de la pastille d'un ONGLET (src/vu/nouveaute.css, sélecteur `.vrm-nav-nouveaux-barre` /
+        // `.vrm-nav-nouveaux-lat`), une ligne, ce fichier seul. Ailleurs, ou une autre teinte, ou un autre sélecteur : rouge.
+        if (rel === 'src/vu/nouveaute.css' && m[1] && hex6(m[1]).join(',') === '255,59,48' && /^\.vrm-nav-nouveaux-barre, \.vrm-nav-nouveaux-lat \{/.test(l.trim())) { pastillesRouges.push(i + 1); continue; }
         // (8 nov., démarrage léger) src/ecrans/*.jsx est du code d'App.jsx déménagé : même dette, même plafond.
         const cle = rel.startsWith('src/ecrans/') ? 'src/App.jsx' : rel;
         parDette[cle] = parDette[cle] || []; parDette[cle].push(`${cle === rel ? '' : rel.slice(4) + ':'}${i + 1}: ${m[0]}`);
       }
     });
   }
+  // R8 (24 déc.) la pastille rouge des nouveautés : UNE ligne, dans src/vu/nouveaute.css, et rien d'autre.
+  dit(pastillesRouges.length === 1, `R8 la pastille rouge d'un onglet (nouveautés, décision du 24 déc.) : une seule ligne, src/vu/nouveaute.css`, pastillesRouges);
   // R6 — une paire en ligne deux fois n'est pas « deux paires » (la carte ambre suffit).
   {
     // (21 nov.) Une mutation de `src/App.jsx` (le source assemblé) est jugée ici aussi : avant, R6 relisait le disque et ses mutations ne rougissaient que par un autre rouge.
@@ -162,6 +169,7 @@ function mutations() {
     ['R3 le rouge sur une erreur ordinaire', { 'src/App.jsx': app.replace("{err && <div data-mfa-erreur=\"\" style={{fontSize:13,color:C.danger", "{err && <div data-mfa-erreur=\"\" style={{fontSize:13,color:C.doublon") }],
     ['R4 un doublon repasse à C.danger', { 'src/App.jsx': app.replace("color:a.dv==='num'?C.doublon:C.warn", "color:a.dv==='num'?C.danger:C.warn") }],
     ['R4 la redirection des doublons des feuilles retirée', { 'src/design/jetons.css': jet.replace(/--vrm-danger:\s*var\(--vrm-doublon\)/, '--vrm-x: 0') }],
+    ['R8 le rouge de la pastille déborde sur une autre règle', { 'src/vu/nouveaute.css': lire('src/vu/nouveaute.css') + '\n.vrm-nouveau-diode { background: #FF3B30; }\n' }],
     ['R5 un rouge en dur dans une feuille de la zone', { 'src/styles-coque.css': coque + '\n.vrm-essai { color: #E5484D; }\n' }],
     ['R6 le rouge ignore la carte ambre', { 'src/App.jsx': app.replace('conflitsDeNumeros(porteursNum, groupesDeuxFois)', 'conflitsDeNumeros(porteursNum)') }],
     ['R6 « Tout sur le N° » ignore la carte ambre', { 'src/App.jsx': app.replace('conflits: (p) => conflitsDeNumeros(p, GROUPES_DEUX_FOIS),', 'conflits: conflitsDeNumeros,') }],

@@ -6,7 +6,8 @@
 //  au montage (`prendreOffreDemandee`) ou à l'évènement `vrm:offre-demandee` s'il est déjà ouvert. Jamais un paiement :
 //  seulement la carte de l'offre au centre ; payer reste SON toucher sur l'écran des offres.
 // ════════════════════════════════════════════════════════════════════════════
-export const OFFRES_DEMANDABLES = Object.freeze(['gratuit', 'extension', 'pro']);
+// (24 déc., barre-sites) + 'illimite' : la feuille de montée d'un site hors offre ouvre l'offre Vinted et eBay (l'écran la sait : `offreDe`).
+export const OFFRES_DEMANDABLES = Object.freeze(['gratuit', 'extension', 'pro', 'illimite']);
 const CLE = 'vrm_offre_demandee';
 let demandee = null;
 

@@ -35,7 +35,7 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 
 const FICHIERS = [
   'api/_lib/plateformes-ouvertes.js', 'api/_lib/plan-regle.js', 'api/_lib/offres-serveur.js', 'api/compte.js',
-  'src/App.jsx', 'src/natif/PlateformeBientot.jsx', 'src/natif/BarreLaterale.jsx', 'src/natif/GrilleMenu.jsx', 'src/ChoixPlateformes.jsx',
+  'src/App.jsx', 'src/navigation/espaces.js', 'src/natif/PlateformeBientot.jsx', 'src/natif/BarreLaterale.jsx', 'src/natif/GrilleMenu.jsx', 'src/ChoixPlateformes.jsx',
   'src/mesSites/MesSites.jsx', 'src/connexions/Connexions.jsx', 'src/abonnement/PlansSoloPro.jsx', 'src/Accueil.jsx',
   ...LANGUES.flatMap((l) => [`src/i18n/langues/${l}/plateformesBientot.js`, `src/i18n/langues/${l}-accueil.js`]),
 ];
@@ -45,10 +45,10 @@ const MUTATIONS = [
   ['étiquette : retirée de l’écran du site fermé', 'src/natif/PlateformeBientot.jsx', "<span className=\"n-plateforme-bientot-mot\">{tr('pf.bientot')}</span>", ''],
   ['étiquette : retirée du choix des plateformes', 'src/ChoixPlateformes.jsx', "<small>{tr('pf.bientot')}</small>", '<small></small>'],
   ['étiquette : retirée du groupe du Menu', 'src/App.jsx', "return t.length ? [{ titre: tr('pf.bientot'), cle: 'bientot', tuiles: t }] : [];", "return t.length ? [{ titre: '', cle: 'bientot', tuiles: t }] : [];"],
-  ['bouton : Vestiaire caché du Menu', 'src/App.jsx', "const SITES_BIENTOT_MENU = Object.freeze(['leboncoin', 'vestiaire']);", "const SITES_BIENTOT_MENU = Object.freeze(['leboncoin']);"],
+  ['bouton : Vestiaire caché du Menu', 'src/navigation/espaces.js', "    if (!o.includes(s)) l.push(Object.freeze({ site: s, etat: 'bientot' }));", "    if (!o.includes(s) && s !== 'vestiaire') l.push(Object.freeze({ site: s, etat: 'bientot' }));"],
   ['bouton : groupe absent du Menu du téléphone', 'src/App.jsx', '...v4, ...groupeBientot]', '...v4]'],
   ['bouton : groupe absent de la colonne', 'src/App.jsx', '...groupes, ...groupeBientot]', '...groupes]'],
-  ['bouton : mort (n’ouvre rien)', 'src/App.jsx', "onChoisir: () => { revenirSurOnglet(); setTab(cible); },", 'onChoisir: () => {},'],
+  ['bouton : mort (n’ouvre rien)', 'src/App.jsx', "onChoisir: bientot ? () => { revenirSurOnglet(); setTab(cible); } :", 'onChoisir: bientot ? () => {} :'],
   ['checkout : plateforme hors liste acceptée', 'api/compte.js', "  if (unePf && !PLATEFORMES_EXTENSION.includes(plateformeSolo)) return repondre(res, 400,", "  if (false) return repondre(res, 400,"],
   ['offres : Leboncoin choisissable', 'api/_lib/plan-regle.js', "export const PLATEFORMES_EXTENSION_CHOIX = Object.freeze(['vinted', 'ebay']);", "export const PLATEFORMES_EXTENSION_CHOIX = Object.freeze(['vinted', 'ebay', 'leboncoin']);"],
   ['règle : Leboncoin ouvert à tous (choisissable)', 'api/_lib/plateformes-ouvertes.js', "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);", "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'leboncoin', 'vestiaire']);"],
@@ -102,14 +102,18 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href + '?t=' +
 
   // ── B · le bouton reste ───────────────────────────────────────────────────────────────────────────────────────
   const app = sansCommentaires(lire('src/App.jsx'));
-  const liste = /const SITES_BIENTOT_MENU = Object\.freeze\(\[([^\]]*)\]\);/.exec(app);
-  const sites = liste ? liste[1].split(',').map((x) => x.trim().replace(/'/g, '')).filter(Boolean) : [];
+  // ⚠️ (24 déc., Julien : « dans le Plus, tous les autres onglets, tu les mettras floutés, avec Vestiaire Collective et Leboncoin … les
+  // autres, tu mets que ça arrive bientôt ») Le groupe se calcule par LA règle des autres sites (src/navigation/espaces.js `sitesAutres`,
+  // exécutée ici) : tout site FERMÉ à ce compte est « bientot » ; le propriétaire (tout ouvert) n'en a aucun.
+  let sites = [];
+  try { const E = await imp('src/navigation/espaces.js'); sites = E.sitesAutres({ offre: null, ouverts: ['vinted'] }).filter((x) => x.etat === 'bientot').map((x) => x.site);
+    dit(E.sitesAutres({ offre: null, ouverts: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] }).length === 0, 'B le propriétaire (tout ouvert) : aucun bouton « Arrive bientôt »'); } catch (e) { dit(false, 'B espaces.js se charge', e.message); }
   dit(sites.includes('leboncoin') && sites.includes('vestiaire'), 'B Leboncoin ET Vestiaire ont leur bouton « Arrive bientôt »', sites.join(','));
-  const grp = /const groupeBientot = \(\(\) => \{([\s\S]*?)\}\)\(\);/.exec(app);
-  const g = grp ? grp[1] : '';
-  dit(/SITES_BIENTOT_MENU\.filter\(\(id\) => estBientotIci\(id\)\)/.test(g), 'B le bouton n’apparaît que pour un site FERMÉ à ce compte (le propriétaire garde ses écrans)');
-  dit(/const cible = 'espace_' \+ id;/.test(g) && /onChoisir: \(\) => \{ revenirSurOnglet\(\); setTab\(cible\); \}/.test(g), 'B le toucher ouvre l’écran du site (PlateformeBientot), jamais un bouton mort');
-  dit(/'aria-label': nom \+ ' · ' \+ tr\('pf\.bientot'\)/.test(g), 'B chaque bouton porte « Arrive bientôt » (nom accessible, bulle de la colonne)');
+  const grp = /const autresSites = sitesAutres\(([\s\S]*?)const groupeBientot = \[\.\.\.groupeOffre, \.\.\.\(\(\) => \{([\s\S]*?)\}\)\(\)\];/.exec(app);
+  const g = grp ? grp[1] + grp[2] : '';
+  dit(/^\{ offre: sitesDeLOffreIci\(\), ouverts: plateformesOuvertesIci\(\) \}\);/.test(grp ? grp[1] : '') && /autresSites\.filter\(\(x\) => x\.etat === 'bientot'\)/.test(g), 'B le bouton n’apparaît que pour un site FERMÉ à ce compte (le propriétaire garde ses écrans)');
+  dit(/const cible = 'espace_' \+ id;/.test(g) && /onChoisir: bientot \? \(\) => \{ revenirSurOnglet\(\); setTab\(cible\); \}/.test(g), 'B le toucher ouvre l’écran du site (PlateformeBientot), jamais un bouton mort');
+  dit(/'aria-label': nom \+ ' · ' \+ tr\(bientot \? 'pf\.bientot' : 'esp\.offre\.sup'\)/.test(g), 'B chaque bouton porte « Arrive bientôt » (nom accessible, bulle de la colonne)');
   dit(/return t\.length \? \[\{ titre: tr\('pf\.bientot'\), cle: 'bientot', tuiles: t \}\] : \[\];/.test(g), 'B le groupe s’intitule « Arrive bientôt »');
   dit(/return \[(?:\.\.\.groupeProprio, )?\.\.\.groupePlus\(deja\), \.\.\.groupeSites, \.\.\.v4, \.\.\.groupeBientot\]/.test(app), 'B le Menu du téléphone porte le groupe');
   dit(/return \[\.\.\.tete, \.\.\.groupeSites, \.\.\.groupes, \.\.\.groupeBientot\]/.test(app), 'B la colonne de l’ordinateur porte le groupe');

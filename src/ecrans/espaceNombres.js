@@ -209,3 +209,4 @@ export const CASES_SITE = Object.freeze({
   leboncoin: Object.freeze(['ventes', 'annonces']),
   vestiaire: Object.freeze(['ventes', 'offres', 'annonces']),
 });
+

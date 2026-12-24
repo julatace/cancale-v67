@@ -34,7 +34,7 @@ tout et sers-toi d'eux pour faire le design »).
 - une couleur orange ou ambre apparaît (décision de Julien, lot « sauts / orange » ;
   remplace « ambre pour un geste à faire » de la racine §7) ;
 - le violet apparaît (refusé, racine §3 « Palette ») ;
-- le rouge sert à autre chose qu'à deux paires présentes sous le même N° ;
+- le rouge sert à autre chose qu'à deux paires présentes sous le même N° — **seule exception nommée (24 déc., Julien : « comme sur iPhone, des pastilles rouges avec un 1 pour savoir le nombre de nouveautés »)** : la pastille d'un ONGLET (barre du bas, tête de la colonne, onglets d'un espace), rouge iOS `#FF3B30`, une ligne de `src/vu/nouveaute.css` (`.vrm-nav-nouveaux-barre, .vrm-nav-nouveaux-lat`), le nombre des nouveautés du registre unique ; `audit-rouge-doublon` R8 refuse tout autre usage ;
 - un écran porte plus d'UNE couleur d'accent, ou l'accent n'y est plus rare ;
 - une cible au doigt fait moins de 44 px affichés ;
 - un élément cliquable n'a pas de nom accessible, ou n'a aucun anneau de focus visible ;

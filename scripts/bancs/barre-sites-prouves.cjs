@@ -10,9 +10,9 @@ require('./_porte-banc.cjs');
 //  les sites PROUVÉS, Argent jamais perdu, aucune liste recopiée, aucun site non prouvé offert — sur la règle nouvelle.
 //  Base INVENTÉE (`design-passe.cjs`), garde réseau, le dessin ACTUEL. Pour CHAQUE profil, 390 sombre (tactile) ET 1512 sombre, avec la
 //  barre posée D'AVANT de Julien (« Aujourd'hui · Annonces · Ventes · Vinted », `vrm_onglets_barre` : plus lue) :
-//    S1  la barre du bas (390) : Ma journée · les sites PROUVÉS · Stock · Argent (5 places au plus : Stock cède d'abord, Argent
+//    S1  la barre du bas (390) : Ma journée · les sites PROUVÉS · Stock · Argent (24 déc. ; 5 places au plus, Stock et Argent
 //        reste) ; un site non prouvé n'y est jamais ; la barre posée d'avant ne la change pas ;
-//    S2  la colonne (1512) : la même tête (+ Messages) ; le groupe « Sites » SEULEMENT pour un site prouvé hors de la tête ;
+//    S2  la colonne (1512) : la même tête (24 déc. : sans Messages) ; le groupe « Sites » SEULEMENT pour un site prouvé hors de la tête ;
 //    S3  le Menu (« Plus ») : le groupe « Sites » = les sites prouvés hors de la barre ; « Modifier la barre » n'offre aucun site
 //        non prouvé ;
 //    S4  (Vinted prouvé) l'écran d'un site d'avant (`?tab=espace_vinted`) ouvre l'ESPACE Vinted : sa barre, un écran COMMUN (aucune
@@ -35,7 +35,8 @@ const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 40
 const JULIEN = ['journee', 'paires', 'ventes', 'vinted'];
 const SITES_IDS = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
 // La barre attendue : Ma journée, les sites prouvés (dans l'ordre Vinted, eBay, Leboncoin, Vestiaire), Stock, Argent ; 5 places au plus.
-const attendueN1 = (sites) => { const l = ['journee', ...SITES_IDS.filter((s) => sites.includes(s))].slice(0, 4); return l.length <= 3 ? [...l, 'garage', 'compta'] : [...l, 'compta']; };
+// (24 déc., Julien : « tout ce qui est mélangé, à part Argent, tu ne le mets pas dans la barre ») Ma journée · sites · Argent.
+const attendueN1 = (sites) => ['journee', ...SITES_IDS.filter((s) => sites.includes(s)).slice(0, 2), 'garage', 'compta'];
 const prouves = (p) => [...(p.vinted ? ['vinted'] : []), ...(p.sites || [])];
 const copie = (b) => JSON.parse(JSON.stringify(b));
 const SITE_LIGNES = { leboncoin: ['lbc_accounts', 'lbc_listings'], vestiaire: ['vc_session', 'vc_listings'], ebay: ['ebay_orders'] };
@@ -97,7 +98,7 @@ async function un(nav, b0, p, W, erreursTout) {
     dit(offre !== null && offre.length >= 3 && nonProuves.length === 0, `S3 ${t} « Modifier la barre » n’offre aucun site non prouvé`, offre);
   } else {
     const tete = await colonne(pg);
-    dit(tete && tete.join(',') === [...n1, 'messages'].join(','), `S2 ${t} tête de la colonne : ${n1.join(' · ')} · Messages`, tete);
+    dit(tete && tete.join(',') === n1.join(','), `S2 ${t} tête de la colonne : ${n1.join(' · ')} (Messages, mélangé, dans « Gestion »)`, tete);
     const grp = await pg.evaluate(() => [...document.querySelectorAll('[data-n-laterale] [data-groupe-sites]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-groupe-sites')));
     dit(grp.join(',') === horsBarre.join(','), `S2 ${t} la colonne : groupe « Sites » ${horsBarre.length ? horsBarre.join(', ') : 'absent'}`, grp);
     await pg.screenshot({ path: path.join(SHOTS, `${p.id}-${W}-sombre-colonne.png`) });

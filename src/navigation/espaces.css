@@ -23,6 +23,11 @@
     border-radius: 999px; background: transparent; color: var(--n-encre-2); font: 600 13px/1 var(--n-police); cursor: pointer; position: relative; }   /* (24 déc., boutons-parfaits B3) capsule, comme ses voisins ronds ‹ et ⋯ (8 px avant) */
   .vrm-esp-autre::before { content: ''; position: absolute; inset: -8px -2px; }   /* la cible au doigt : 44 px de haut */
   .vrm-esp-ressort { flex: 1 1 auto; }
+  /* (24 déc., banc identite-sites) Le NOM du site ne cède jamais sa place : avec trois autres sites, les pilules « autre site » se
+     serraient moins que lui et « Vinted » disparaissait de sa propre tête. Ce sont les pilules qui se serrent (pastille + début du nom). */
+  .vrm-esp-nom { flex: none; }
+  .vrm-esp-autre { flex: 0 1 auto; min-width: 30px; overflow: hidden; }
+  .vrm-esp-autre > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .vrm-esp-filet { height: 2px; margin: 4px -22px 0; background: linear-gradient(90deg, var(--vrm-esp-couleur), transparent 70%); }
   .vrm-esp-bandeau[data-esp-bandeau="vinted"] { --vrm-esp-couleur: var(--vrm-site-vinted); }
   .vrm-esp-bandeau[data-esp-bandeau="ebay"] { --vrm-esp-couleur: var(--vrm-site-ebay); }
@@ -84,3 +89,11 @@
   :root:root:root[data-vrm-espace] body .vrm-esp-bandeau { position: sticky !important; top: 0 !important; z-index: 31 !important; }
   :root:root:root[data-vrm-espace] body .n-barre-titre.n-v3-tete { top: calc(env(safe-area-inset-top, 0px) + 60px) !important; }
 }
+
+/* (24 déc., barre-sites — Julien : « dans le Plus, tous les autres onglets, tu les mettras floutés ») Le logo d'un site hors de SON
+   offre ou « Arrive bientôt » : flouté, éteint ; la tuile reste lisible (son nom) et touchable (feuille de montée / écran Bientôt). */
+.vrm-site-floute { display: inline-grid; filter: blur(1.6px) saturate(.35); opacity: .6; }
+@media (prefers-reduced-transparency: reduce) { .vrm-site-floute { filter: saturate(.35); } }
+.vrm-montee-pied { display: grid; justify-items: center; gap: 4px; margin-top: 12px; }
+.vrm-montee-pied .sb-lien { color: #FFFFFF; }   /* la carte de la proposition est toujours sombre (choixForfait.css) */
+.vrm-montee-sous { font-size: 12px; color: rgba(255, 255, 255, .62); }

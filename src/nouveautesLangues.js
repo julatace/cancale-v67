@@ -276,6 +276,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['«Non toccare»: articolo protetto', 'Nessun ribasso, offerta automatica o ripubblicazione.'],
     de: ['„Nicht anfassen“: geschützter Artikel', 'Keine Senkung, kein Auto-Angebot, kein Neueinstellen.'],
   },
+  'pastilles-nouveautes': {
+    en: ['Red badges: what is new', 'Tap the tab: everything new lights up.'],
+    es: ['Globos rojos: lo nuevo', 'Toca la pestaña: todo lo nuevo se ilumina.'],
+    it: ['Badge rossi: le novità', 'Tocca la scheda: tutto il nuovo si illumina.'],
+    de: ['Rote Kennzeichen: was neu ist', 'Tippe auf den Tab: alles Neue leuchtet.'],
+  },
+  'barre-par-site': {
+    en: ['One tab per site at the bottom', 'Tap Vinted: its own tabs. ‹ to go back.'],
+    es: ['Una pestaña por sitio abajo', 'Toca Vinted: sus propias pestañas. ‹ para volver.'],
+    it: ['Una scheda per sito in basso', 'Tocca Vinted: le sue schede. ‹ per tornare.'],
+    de: ['Ein Tab pro Seite unten', 'Tippe auf Vinted: seine eigenen Tabs. ‹ zurück.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],
