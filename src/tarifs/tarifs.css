@@ -57,7 +57,7 @@
 .vt-offre { min-width: 0; }
 @supports (font-size: 1cqi) {
   .vt-offre { container-type: inline-size; }
-  .vt-montant b { font-size: clamp(36px, 27cqi, 68px); }
+  .vt-montant b { font-size: clamp(36px, 24cqi, 68px); }
 }
 /* (23 déc.) Même cause à 4 colonnes : « Recommandé » (posé en haut à droite) chevauchait « Tout VRM ». Carte étroite ⇒ la
    pastille passe AU-DESSUS du titre, dans le flux (banc tarifs-prix P5). Carte large : inchangée. */
