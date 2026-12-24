@@ -684,6 +684,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il tuo primo risultato, prima dell’offerta', 'Prima i tuoi numeri Vinted, poi l’offerta.'],
     de: ['Dein erstes Ergebnis, vor dem Angebot', 'Erst deine Vinted-Zahlen, dann das Angebot.'],
   },
+  'notifs-vinted': {
+    en: ['Vinted notifications, on VRM', 'Favourites, followers, reviews: type by type, to turn on.'],
+    es: ['Las notificaciones de Vinted, en VRM', 'Favoritos, seguidores, valoraciones: tipo por tipo, para activar.'],
+    it: ['Le notifiche di Vinted, su VRM', 'Preferiti, follower, valutazioni: tipo per tipo, da attivare.'],
+    de: ['Vinted-Benachrichtigungen in VRM', 'Favoriten, Follower, Bewertungen: einzeln einschalten.'],
+  },
+  'article-dort': {
+    en: ['Notification: an item is stuck', 'The suggested move, once per item. Turn it on.'],
+    es: ['Notificación: un artículo no se mueve', 'El gesto aconsejado, una vez por artículo. Actívala.'],
+    it: ['Notifica: un articolo è fermo', 'Il gesto consigliato, una volta per articolo. Attivala.'],
+    de: ['Benachrichtigung: Artikel liegt still', 'Der empfohlene Schritt, einmal pro Artikel. Einschalten.'],
+  },
+  'glisser-sur-le-site': {
+    en: ['Swipe a listing: open on Vinted', 'One thumb, to the left, without leaving the list.'],
+    es: ['Desliza un anuncio: abrir en Vinted', 'Con el pulgar, a la izquierda, sin salir de la lista.'],
+    it: ['Scorri un annuncio: apri su Vinted', 'Col pollice, verso sinistra, senza lasciare la lista.'],
+    de: ['Anzeige wischen: auf Vinted öffnen', 'Mit dem Daumen nach links, ohne die Liste zu verlassen.'],
+  },
   'publication-programmee': {
     en: ['Bulk listing at your chosen time', 'A day, a window, a spacing: the extension posts.'],
     es: ['Publicar en serie a tu hora', 'Un día, una franja, un intervalo: la extensión publica.'],

@@ -50,7 +50,7 @@ export default {
   "notifFam.court.communaute": "A hello from your group.",
   "notifFam.court.colisdanger": "A Vinted Go parcel not collected.",
   "notifFam.court.envois": "Your parcel arrived, then collected.",
-  "notifFam.court.pannes": "Vinted blocks the extension: you know.",
+  "notifFam.court.pannes": "Vinted blocks, or extension needs updating.",
   "notifFam.court.capteVentes": "As soon as the extension sees the sale.",
   "notifFam.court.essouffle": "At most once a day.",
   "notifFam.court.baisse": "One per listing and per period.",

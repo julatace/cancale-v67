@@ -1,0 +1,22 @@
+// en · Finitions du 22 déc. (glisser, notifications ; la question à une semaine du lot n’est pas reprise : celle du lot admin-stats existe) — src/natif/balayage.js.
+export default {
+  "bal.surSite": "On {site}",
+  "dort.notif.titre": "An item is stuck",
+  "dort.notif.court": "Once per item, off by default.",
+  "dort.notif.desc": "Listed for 30 days or more without a sale: VRM tells you the move it already suggests (lower to X €, never below your floor; an offer to likers; relist). Only once per item, unless it is still stuck after a price drop. At most one notification a day, grouped. Vinted and eBay.",
+  "flux.titre": "Vinted notifications",
+  "flux.favoriRecu": "Favourites",
+  "flux.favoriRecu.court": "At most one summary per hour.",
+  "flux.abonne": "Followers",
+  "flux.abonne.court": "Someone follows your profile.",
+  "flux.evaluation": "Reviews received",
+  "flux.evaluation.court": "A buyer reviewed you.",
+  "flux.suiviEnLigne": "Members you follow",
+  "flux.suiviEnLigne.court": "A new listing from someone you follow.",
+  "flux.baisseFavori": "Price drop on a favourite",
+  "flux.baisseFavori.court": "An item you like is cheaper.",
+  "flux.favoriVendu": "Favourite sold",
+  "flux.favoriVendu.court": "An item you like is gone.",
+  "fin22.colis.anciens": {"one": "{n} parcel sold over 7 days ago", "other": "{n} parcels sold over 7 days ago"},
+  "fin22.colis.anciensGeste": "Not sent yet · see parcels",
+};

@@ -289,6 +289,10 @@ export const NOUVEAUTES = Object.freeze([
   // (22 déc., premier-resultat) Julien applique la règle d'une vidéo : « donner un premier résultat avant de demander quoi que ce soit ».
   { id: 'premier-resultat', date: '2026-12-22', titre: 'Ton premier résultat, avant l’offre', phrase: 'Tes chiffres Vinted d’abord, l’offre ensuite.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (22 déc., publication-programmee) Julien : « à intervalle de 1 à 2 minutes, toutes les annonces publiées » ; un jour, une plage.
+  { id: 'notifs-menu', date: '2026-12-23', titre: 'Tes notifications non lues, sur le Menu', phrase: 'Le nombre sur la grille, le centre en tête du Menu.', tab: 'menu', pour: 'tous', mode: 'tous' },
+  { id: 'notifs-vinted', date: '2026-12-22', titre: 'Les notifications de Vinted, sur VRM', phrase: 'Favoris, abonnés, évaluations : type par type, à allumer.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'article-dort', date: '2026-12-22', titre: 'Notification : un article dort', phrase: 'Le geste conseillé, une fois par article. À allumer.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
+  { id: 'glisser-sur-le-site', date: '2026-12-22', titre: 'Glisser une annonce : ouvrir sur Vinted', phrase: 'D’un pouce, vers la gauche, sans quitter la liste.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'publication-programmee', date: '2026-12-22', titre: 'Publier en série à l’heure choisie', phrase: 'Un jour, une plage, un espacement : l’extension publie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
   // (22 déc., detecteur-vinted) « Vinted a changé ? » : en tête de l'Administration, propriétaire seul ; aucun e-mail.
   { id: 'vinted-a-change', date: '2026-12-22', titre: 'Administration : Vinted a changé ?', phrase: 'Un changement de Vinted, vu ici seulement.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },

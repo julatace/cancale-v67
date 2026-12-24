@@ -131,6 +131,7 @@ import ecran_notifSites from './de/notifSites.js';   // (17 déc.) « Notificati
 import ecran_notifChoix from './de/notifChoix.js';   // (20 déc.) « Tes notifications »
 import ecran_bilanPartage from './de/bilanPartage.js';   // (22 déc.) « Mon mois avec VRM »
 import ecran_pauseVacances from './de/pauseVacances.js';   // (22 déc.) « Tout en pause »
+import ecran_finitions22 from './de/finitions22.js';   // (22 déc.) finitions : question à une semaine, glisser, notifications
 import ecran_publierGuide from './de/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './de/serie.js';
 import ecran_annonce_vinted from './de/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
@@ -2854,6 +2855,7 @@ export default {
   ...ecran_notifChoix,
   ...ecran_bilanPartage,
   ...ecran_pauseVacances,
+  ...ecran_finitions22,
   ...ecran_ebayRetourVideo,
   ...ecran_ebayFaq,
   ...ecran_photoPreuve,

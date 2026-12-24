@@ -468,6 +468,7 @@ sans la fonction.
 - **24 déc. · Pop-ups en île au téléphone (sous le titre depuis le 14 déc.) ; retour d'action dans l'île** · `2026-12-24-ile-en-haut.md` · geste : aucun.
 - **23 déc. · Créer : question du prix (aucun envoi sans oui), 12 oui ⇒ « Ne plus demander ? », saisie intouchable, détourage** · `2026-12-23-article-pilote.md`
 - **22 déc. · Erreurs vues avant les clients** (`mode=erreurs`, re-nettoyées par le serveur, par signature, 200/j/vendeur ; Administration → « Erreurs récentes », JAMAIS d'e-mail ; ext. 5.748 `erreursjournal`) ; export RGPD : les PDF en entier (`pieces/`) · `2026-12-22-erreurs-rgpd.md` · geste : extension 5.748.
+- **22 déc. · Finitions + décision de Julien (19 h) : l'EXTENSION est la source des notifications (le flux de Vinted, type par type, éteint), l'e-mail n'est que le SECOURS si elle est éteinte (ventes comprises), une identité = une notification, lignes sobres** (fusionné le 24 déc. dans le train 7 sans sa « question à une semaine », doublon de celle du lot admin-stats) · `2026-12-22-finitions.md` · geste : allumer les types voulus.
 
 - **24 déc. · Compte neuf : « rien lu » n'est ni 0 ni raté** (Aujourd'hui, Annonces, Argent : un état + LE geste ; Premiers pas sans ✓ non prouvé) · `2026-12-24-nouvel-utilisateur.md` · banc `compte-neuf` · geste : aucun.
 - **23 déc. · « achat + 10 % » RETIRÉ partout** (décision de Julien) : prix mini, sinon SA règle générale, sinon aucun geste auto + avertissement · `src/plancherPrix.js`, ext. 5.797.0 · geste : choisir « Comment protéger tes prix ? ».

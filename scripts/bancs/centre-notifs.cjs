@@ -50,6 +50,48 @@ const LU = { luJusqua: 2, lus: [4] };                  // non lues : 3, 5, 6 ⇒
 const PREFS = { familles: { messages: false } };
 const RELANCES = { ok: true, configure: false, manque: ['RELANCES_SMTP_HOTE', 'RELANCES_SMTP_UTILISATEUR', 'RELANCES_SMTP_MOT_DE_PASSE', 'RELANCES_EXPEDITEUR'], proprietaire: true, essai: false, finEssai: null, abonne: true, envois: {} };
 
+
+// (22 déc.) La cloche de l'écran SERVI : la coque n'en pose plus (`sansBouton`) ; c'est le rond de la barre du haut (`data-tete-cloche`,
+// son nombre ; aucune pastille à 0 ou « pas su »). L'ancienne cloche (`data-centre-notifs-cloche`, `data-non-lues`) reste lue si elle est là.
+const CLOCHE = ':is([data-centre-notifs-cloche], [data-tete-cloche])';
+const PASTILLE = CLOCHE + ' :is(.vrm-cn-pastille, .n-tb-rond-n)';
+const lireCloche = (pg) => pg.evaluate((sel) => { const c = [...document.querySelectorAll(sel)].find((e) => e.getClientRects().length) || document.querySelector(sel); if (!c) return null; return c.hasAttribute('data-non-lues') ? c.getAttribute('data-non-lues') : c.getAttribute('data-tete-cloche'); }, CLOCHE).catch(() => null);
+const clocheVisible = (pg) => pg.locator(CLOCHE).filter({ visible: true }).first();
+// (23 déc.) Le CHEMIN RÉEL vers le centre : la cloche quand l'écran en pose une (ordinateur, barre du haut des écrans autres
+// qu'Aujourd'hui) ; au téléphone (maquette v4 : ni cloche ni entrée dans le Menu) Menu → Paramètres → Notifications →
+// « Notifications envoyées » (`data-np-voir-centre`). Rend le chemin pris et la taille de la dernière cible touchée.
+async function ouvrirCentre(pg, { parParametres = false } = {}) {
+  const c = clocheVisible(pg);
+  if (!parParametres && await c.count()) {
+    const bb = await c.boundingBox().catch(() => null); await c.click();
+    // (23 déc.) au téléphone le rond qui porte le nombre est le rond grille : il ouvre le Menu, dont la rangée en tête ouvre le centre
+    const ouvert = await pg.waitForSelector('[data-centre-notifs]', { timeout: 1500 }).then(() => true, () => false);
+    if (!ouvert) { const r = pg.locator('[data-menu-ouvrir-centre]').filter({ visible: true }).first(); await r.waitFor({ state: 'visible', timeout: 4000 }).catch(() => {}); if (await r.count()) { await r.click(); return { par: 'cloche-menu', bb }; } }
+    return { par: 'cloche', bb };
+  }
+  // chaque marche se montre après une feuille qui s'ouvre (le Menu charge son style à la demande) : on l'attend, jusqu'à 4 s
+  const vis = async (sel, attendre = 4000) => { const l = pg.locator(sel).filter({ visible: true }).first(); if (attendre) await l.waitFor({ state: 'visible', timeout: attendre }).catch(() => {}); return (await l.count()) ? l : null; };
+  let voir = await vis('[data-np-voir-centre]', 0);
+  if (!voir) {
+    // le rond « grille » de la maquette v4 (sur Ventes, le rond « ••• » porte aussi `data-v4-rond="menu"` et ouvre la feuille de l'écran)
+    const menu = (await vis('[data-v4-grille-menu]')) || (await vis('[data-v4-rond="menu"]', 0)); if (menu) { await menu.click(); await pg.waitForTimeout(700); }
+    const reg = await vis('[data-n-plus-entree="settings"]'); if (reg) { await reg.click(); await pg.waitForTimeout(900); }
+    const cat = await vis('[data-categorie-ouvrir="notifications"]'); if (cat) { await cat.click(); await pg.waitForTimeout(800); }
+    voir = await vis('[data-np-voir-centre]');
+    // Paramètres rouvre la dernière sous-page (« Sur le téléphone »…) : un retour, puis la catégorie
+    for (let k = 0; !voir && k < 3; k++) {
+      const retour = await vis(':is(.n-barre-retour, [data-v3-retour], [aria-label="Retour"])', 1500); if (!retour) break;
+      await retour.click(); await pg.waitForTimeout(700);
+      const c2 = await vis('[data-categorie-ouvrir="notifications"]', 1500); if (c2) { await c2.click(); await pg.waitForTimeout(800); }
+      voir = await vis('[data-np-voir-centre]', 1500);
+    }
+  }
+  if (!voir) return { par: null, bb: null };
+  await voir.scrollIntoViewIfNeeded().catch(() => {});
+  const bb = await voir.boundingBox().catch(() => null);
+  await voir.click();
+  return { par: 'parametres', bb };
+}
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.message || e).slice(0, 240)); } };
@@ -61,13 +103,18 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p));
 });
 
-async function ouvrir(nav, vp, { sombre = false, chemin = '/?tab=journee', journalKO = false, journal = JOURNAL, lu = LU } = {}) {
+async function ouvrir(nav, vp, { sombre = false, chemin = null, journalKO = false, journal = JOURNAL, lu = LU } = {}) {
   const mobile = vp.width < 600;
+  // (23 déc.) À l'ordinateur la cloche vit dans la barre du haut des écrans autres qu'Aujourd'hui : le banc part d'Annonces.
+  if (!chemin) chemin = mobile ? '/?tab=journee' : '/?tab=annonces';
   const ctx = await nav.newContext({ viewport: vp, locale: 'fr-FR', timezoneId: 'Europe/Paris', ...(mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
   const ecrits = [];
-  await pg.addInitScript(([s, d]) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vinted_dark', JSON.stringify(d)); localStorage.setItem('vinted_last_backup', String(Date.now())); } catch (_) {} }, [SESSION, sombre]);
+  // (23 déc.) La ligne `push_prefs` a un ÉTAT : ce qui a été écrit est ce qui se relit (l'app pose chaque réglage sur la ligne RELUE,
+  // `ecrireDifference`) — servir toujours la ligne d'origine effaçait le réglage d'avant (F11 rouge à tort : « actif » revenait).
+  let prefsLigne = JSON.parse(JSON.stringify(PREFS));
+  await pg.addInitScript(([s, d]) => { try { localStorage.setItem('vrm_design_v2', '1'); /* (22 déc.) l'écran SERVI (natif), jamais le DOM d'avant */ localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vinted_dark', JSON.stringify(d)); localStorage.setItem('vinted_last_backup', String(Date.now())); } catch (_) {} }, [SESSION, sombre]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
   await pg.route('**/rest/v1/**', (r) => {
@@ -77,11 +124,11 @@ async function ouvrir(nav, vp, { sombre = false, chemin = '/?tab=journee', journ
     if (req.method() === 'PATCH') {
       // (5 nov.) « lu » s'écrit en comparer-et-échanger : PATCH filtré sur la ligne.
       const id = (/[?&]id=eq\.([^&]+)/.exec(u) || [])[1];
-      try { const b = JSON.parse(req.postData() || '{}'); ecrits.push({ id, data: b.data }); } catch (_) {}
+      try { const b = JSON.parse(req.postData() || '{}'); ecrits.push({ id, data: b.data }); if (id === 'push_prefs' && b.data) prefsLigne = b.data; } catch (_) {}
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id }]) });
     }
     if (req.method() !== 'GET') {
-      try { for (const l of JSON.parse(req.postData() || '[]')) ecrits.push(l); } catch (_) {}
+      try { const c = JSON.parse(req.postData() || '[]'); for (const l of (Array.isArray(c) ? c : [c])) { ecrits.push(l); if (l && l.id === 'push_prefs' && l.data) prefsLigne = l.data; } } catch (_) {}
       return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
     }
     if (/select=owner/.test(u)) return j([]);
@@ -93,7 +140,7 @@ async function ouvrir(nav, vp, { sombre = false, chemin = '/?tab=journee', journ
       if (/select=n:data->n/.test(u)) return j([{ n: journal.n, ...(/depuis:data->depuis/.test(u) ? { depuis: journal.depuis } : {}) }]);
       return j([{ data: journal }]);
     }
-    if (u.includes('id=eq.push_prefs')) return j([{ data: PREFS }]);
+    if (u.includes('id=eq.push_prefs')) return j([{ data: prefsLigne }]);
     return j([]);
   });
   await pg.route('**/api/**', (r) => {
@@ -132,24 +179,27 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
   const nav = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   try {
-    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
-      for (const sombre of [false, true]) {
+    // CN_LARGEURS=1512 · CN_THEMES=sombre : rejouer une partie (par défaut : tout)
+    const LARG = (process.env.CN_LARGEURS || '390,1512').split(',').map(Number), THEMES = (process.env.CN_THEMES || 'clair,sombre').split(',').map((t) => t === 'sombre');
+    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }].filter((v) => LARG.includes(v.width))) {
+      for (const sombre of THEMES) {
         const mobile = vp.width < 600;
         const T = `${vp.width} px · ${sombre ? 'sombre' : 'clair'}`;
         console.log(`\n── ${T}`);
         await essaie(T, async () => {
           const { ctx, pg, erreurs, ecrits } = await ouvrir(nav, vp, { sombre });
           // A — la cloche
-          const cloche = pg.locator('[data-centre-notifs-cloche]');
-          await pg.waitForFunction(() => { const c = document.querySelector('[data-centre-notifs-cloche]'); return c && c.getAttribute('data-non-lues') !== ''; }, null, { timeout: 8000 }).catch(() => {});
-          const nl = await cloche.first().getAttribute('data-non-lues').catch(() => null);
-          const pastille = await pg.locator('[data-centre-notifs-cloche] .vrm-cn-pastille').first().innerText().catch(() => '');
-          dit(nl === '3' && pastille.trim() === '3', `${T} · A1 la cloche dit 3 non lues (n=6, lu jusqu’au 2, et le 4)`, `data=${nl} pastille=${pastille}`);
-          const bc = await cloche.first().boundingBox().catch(() => null);
-          if (mobile) dit(!!bc && bc.width >= 43.5 && bc.height >= 43.5, `${T} · A2 la cloche fait au moins 44 px au doigt`, bc ? `${Math.round(bc.width)}×${Math.round(bc.height)}` : 'absente');
+          await pg.waitForFunction((sel) => { const c = document.querySelector(sel); return c && (c.getAttribute('data-non-lues') || c.getAttribute('data-tete-cloche') || '') !== '' && (c.getAttribute('data-tete-cloche') || 'x') !== '0'; }, CLOCHE, { timeout: 8000 }).catch(() => {});
+          const nl = await lireCloche(pg);
+          const pastille = await pg.locator(PASTILLE).filter({ visible: true }).first().innerText().catch(() => '');
+          // (23 déc.) Au téléphone l'écran servi ne montre le nombre NULLE PART (ni cloche, ni Menu, ni Paramètres) : A1 le dit, rouge,
+          // tant que ce défaut réel n'est pas tranché — il ne se tait pas.
+          dit(nl === '3' && pastille.trim() === '3', `${T} · A1 la cloche dit 3 non lues (n=6, lu jusqu’au 2, et le 4)`, nl === null ? 'DÉFAUT RÉEL : aucun nombre de non-lues visible sur cet écran (ni cloche, ni Menu, ni Paramètres)' : `data=${nl} pastille=${pastille}`);
           if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-entete.png`) });
-          // B — la feuille
-          await cloche.first().click();
+          // B — la feuille, par le chemin réel
+          const voie = await ouvrirCentre(pg);
+          const bc = voie.bb;
+          if (mobile) dit(!!bc && bc.width >= 43.5 && bc.height >= 43.5, `${T} · A2 l’entrée du centre (${voie.par || 'aucune'}) fait au moins 44 px au doigt`, bc ? `${Math.round(bc.width)}×${Math.round(bc.height)}` : 'absente');
           await pg.waitForSelector('[data-centre-notifs][data-centre-etat="lu"]', { timeout: 6000 }).catch(() => {});
           const f = await pg.evaluate(() => {
             const s = document.querySelector('[data-centre-notifs]');
@@ -172,6 +222,9 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           dit(f && f.jours >= 2, `${T} · B3 rangées par jour`, String(f && f.jours));
           dit(f && f.calme && f.sansApp && f.envoyeeSansPuce, `${T} · B4 l’état de celles qui n’ont pas sonné est dit (heures calmes, aucun appareil), rien pour une envoyée`);
           dit(f && f.filtres.includes('ventes') && f.filtres.includes('arrives') && f.filtres.includes('doublevente') && !f.filtres.includes('messages'), `${T} · B5 filtres par type présent`, JSON.stringify(f && f.filtres));
+          // (23 déc.) le panneau de droite (ordinateur) GLISSE en entrant : mesurer une fois l'entrée finie, pas pendant
+          await pg.waitForFunction(() => { const s = document.querySelector('[data-centre-notifs]'); return !!s && s.getAnimations({ subtree: true }).every((a) => a.playState !== 'running'); }, null, { timeout: 4000 }).catch(() => {});
+          await pg.waitForTimeout(250);
           const m = await mesurer(pg, mobile, '[data-centre-notifs]');
           dit(m.deb <= 1 && m.sortie.length === 0, `${T} · B6 aucun débordement`, `${m.deb} px · dehors : ${m.sortie.slice(0, 4).join(', ')}`);
           if (mobile) dit(m.petites.length === 0, `${T} · B7 aucune cible de moins de 44 px`, m.petites.slice(0, 6).join(' · '));
@@ -192,7 +245,7 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           dit(!apres.ouverte && /ventes/.test(String(apres.ecran)), `${T} · C1 toucher la vente ferme la feuille et ouvre Ventes`, JSON.stringify(apres));
           dit(!!luEcrit && (luEcrit.data.luJusqua >= 6 || (luEcrit.data.lus || []).includes(6)), `${T} · C2 … et la marque lue (push_journal_lu écrit par l’app)`, JSON.stringify(luEcrit && luEcrit.data));
           // Tout marquer lu
-          await cloche.first().click();
+          await ouvrirCentre(pg);
           await pg.waitForSelector('[data-centre-tout-lu]', { timeout: 5000 }).catch(() => {});
           ecrits.length = 0;
           await pg.locator('[data-centre-tout-lu]').click().catch(() => {});
@@ -208,7 +261,11 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
         // F — Réglages → Notifications
         await essaie(`${T} · réglages`, async () => {
           const { ctx, pg, erreurs, ecrits } = await ouvrir(nav, vp, { sombre, chemin: '/?tab=settings' });
-          const sous = pg.locator('[data-sous-ouvrir="push"]');
+          // (22 déc.) Paramètres actuel : la tuile (ou la rangée) « Notifications » d'abord, puis la rangée qui ouvre ses réglages.
+          // (23 déc.) seulement ce qui SE VOIT : au téléphone la tuile peut être là sans être montrée (clic tenu 30 s, réglages 390 rouges).
+          const cat = pg.locator('[data-categorie-ouvrir="notifications"]').filter({ visible: true });
+          if (await cat.count()) { await cat.first().click(); await pg.waitForTimeout(700); }
+          const sous = pg.locator('[data-sous-ouvrir="push"]').filter({ visible: true });
           if (await sous.count()) { await sous.first().click(); await pg.waitForTimeout(800); }
           await pg.locator('[data-notif-choix-ouvrir]').first().waitFor({ state: 'attached', timeout: 6000 }).catch(() => {});   // (21 déc.) la rangée qui ouvre « Tes notifications »
           // (14 déc., simplifier-reglages) « Heures calmes et rythme » est replié sous UNE rangée : le banc l'ouvre, comme le doigt.
@@ -218,38 +275,40 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           // (11 nov., décision C8) L'heure du résumé du soir : défaut inchangé, réglable de 18 h à 22 h.
           // (14 nov., passe design 3) Le choix est le segmenté du système (plus un `<select>` natif) : ses segments portent
           // `data-np-soir-opt` (« Auto » = le défaut, puis 18 à 22 h) ; on touche le segment, la règle jugée est la même.
-          const sel = pg.locator('[data-np-soir-choix]');
+          // (23 déc.) au téléphone la page porte AUSSI une copie cachée de ces réglages : le doigt ne touche que ce qui se voit
+          const Vs = (q) => pg.locator(q).filter({ visible: true });
+          const sel = Vs('[data-np-soir-choix]');
           const opts = await sel.evaluate((e) => [...e.querySelectorAll('[data-np-soir-opt]')].map((o) => o.getAttribute('data-np-soir-opt'))).catch(() => []);
-          const choisir = async (v) => { await pg.locator(`[data-np-soir-choix] [data-np-soir-opt="${v}"]`).first().click().catch(() => {}); };
-          dit(await pg.locator('[data-np-soir="defaut"]').count() === 1 && opts.join(',') === ',18,19,20,21,22,off', `${T} · C8 « Résumé du soir » : Auto (20 h, Paris), puis 18 à 22 h, puis Éteint (9 déc.)`, opts.join(','));
+          const choisir = async (v) => { await Vs(`[data-np-soir-choix] [data-np-soir-opt="${v}"]`).first().click().catch(() => {}); };
+          dit(await Vs('[data-np-soir="defaut"]').count() === 1 && opts.join(',') === ',18,19,20,21,22,off', `${T} · C8 « Résumé du soir » : Auto (20 h, Paris), puis 18 à 22 h, puis Éteint (9 déc.)`, opts.join(','));
           const hSel = await sel.evaluate((e) => Math.round(Math.min(...[...e.querySelectorAll('[data-np-soir-opt]')].map((o) => o.getBoundingClientRect().height)))).catch(() => 0);
           if (mobile) dit(hSel >= 44, `${T} · C8 le choix fait 44 px`, String(hSel));
           ecrits.length = 0;
           await choisir('22'); await pg.waitForTimeout(600);
           const ps = ecrits.find((l) => l.id === 'push_prefs');
           dit(!!ps && ps.data.soirHeure === 22 && ps.data.familles && ps.data.familles.messages === false && !('soir' in ps.data && typeof ps.data.soir === 'object'), `${T} · C8 22 h ⇒ push_prefs.soirHeure:22 écrit, le reste de la ligne GARDÉ`, JSON.stringify(ps && ps.data));
-          dit(await pg.locator('[data-np-soir-calme]').count() === 1, `${T} · C8 22 h tombe dans les heures calmes (22 h → 8 h) : dit en une phrase`);
-          if (SHOTS) await pg.locator('[data-np-reglages]').screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-soir.png`) }).catch(() => {});
+          dit(await Vs('[data-np-soir-calme]').count() === 1, `${T} · C8 22 h tombe dans les heures calmes (22 h → 8 h) : dit en une phrase`);
+          if (SHOTS) await Vs('[data-np-reglages]').screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-soir.png`) }).catch(() => {});
           ecrits.length = 0;
           await choisir(''); await pg.waitForTimeout(600);
           const pd = ecrits.find((l) => l.id === 'push_prefs');
-          dit(!!pd && !('soirHeure' in pd.data) && await pg.locator('[data-np-soir-calme]').count() === 0, `${T} · C8 revenir au défaut retire l’heure choisie`, JSON.stringify(pd && pd.data));
+          dit(!!pd && !('soirHeure' in pd.data) && await Vs('[data-np-soir-calme]').count() === 0, `${T} · C8 revenir au défaut retire l’heure choisie`, JSON.stringify(pd && pd.data));
           // (9 déc., lot resume-soir-20h) « Éteint » : push_prefs.soirActif = false (lu par le serveur), rallumé ⇒ la clé part.
           ecrits.length = 0;
           await choisir('off'); await pg.waitForTimeout(600);
           const po = ecrits.find((l) => l.id === 'push_prefs');
-          dit(!!po && po.data.soirActif === false && await pg.locator('[data-np-soir="eteint"]').count() === 1, `${T} · « Résumé du soir » · Éteint ⇒ push_prefs.soirActif:false écrit`, JSON.stringify(po && po.data));
+          dit(!!po && po.data.soirActif === false && await Vs('[data-np-soir="eteint"]').count() === 1, `${T} · « Résumé du soir » · Éteint ⇒ push_prefs.soirActif:false écrit`, JSON.stringify(po && po.data));
           ecrits.length = 0;
           await choisir(''); await pg.waitForTimeout(600);
           const pr = ecrits.find((l) => l.id === 'push_prefs');
-          dit(!!pr && !('soirActif' in pr.data) && await pg.locator('[data-np-soir="defaut"]').count() === 1, `${T} · Auto rallume le résumé (soirActif retiré)`, JSON.stringify(pr && pr.data));
+          dit(!!pr && !('soirActif' in pr.data) && await Vs('[data-np-soir="defaut"]').count() === 1, `${T} · Auto rallume le résumé (soirActif retiré)`, JSON.stringify(pr && pr.data));
           ecrits.length = 0;
-          const calme = pg.locator('[data-np-calme] [role="switch"]');
+          const calme = Vs('[data-np-calme] [role="switch"]');
           dit(await calme.count() === 1, `${T} · F2 l’interrupteur « Heures calmes » est là`);
           // (8 nov.) Allumées PAR DÉFAUT (22 h → 8 h) sans rien posé : les heures se voient
           // d'emblée ; le toucher les COUPE et l'écrit, le reste de la ligne gardé.
-          const heures = await pg.locator('[data-np-heures] input[type="time"]').count();
-          const avant = await pg.locator('[data-np-calme]').getAttribute('data-np-calme').catch(() => null);
+          const heures = await Vs('[data-np-heures] input[type="time"]').count();
+          const avant = await Vs('[data-np-calme]').getAttribute('data-np-calme').catch(() => null);
           dit(heures === 2 && avant === 'on', `${T} · F4 heures calmes allumées par défaut, début et fin visibles`, `${heures} ${avant}`);
           await calme.first().click().catch(() => {});
           await pg.waitForTimeout(500);
@@ -257,44 +316,44 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           dit(!!p && p.data.calme && p.data.calme.actif === false && p.data.familles && p.data.familles.messages === false, `${T} · F3 heures calmes coupées ⇒ push_prefs.calme.actif:false écrit, le reste de la ligne GARDÉ`, JSON.stringify(p && p.data));
           // (11 nov., lot `notifs-groupees`) Regrouper : Non · 15 · 30 · 60 min (15 par défaut).
           // Chaque choix écrit la ligne entière.
-          const fen0 = await pg.locator('[data-np-fenetre]').getAttribute('data-np-fenetre').catch(() => null);
-          const choix = await pg.locator('[data-np-fenetre-choix]').evaluateAll((l) => l.map((e) => e.getAttribute('data-np-fenetre-choix')));
+          const fen0 = await Vs('[data-np-fenetre]').getAttribute('data-np-fenetre').catch(() => null);
+          const choix = await Vs('[data-np-fenetre-choix]').evaluateAll((l) => l.map((e) => e.getAttribute('data-np-fenetre-choix')));
           dit(fen0 === '15' && choix.join(',') === 'non,15,30,60', `${T} · F5 « Regrouper » : 15 min par défaut ; Non · 15 · 30 · 60`, `${fen0} · ${choix}`);
           ecrits.length = 0;
-          await pg.locator('[data-np-fenetre-choix="30"]').click().catch(() => {});
+          await Vs('[data-np-fenetre-choix="30"]').click().catch(() => {});
           await pg.waitForTimeout(500);
           const g30 = ecrits.filter((l) => l.id === 'push_prefs').pop();
           dit(!!g30 && g30.data.groupe && g30.data.groupe.fenetre === 30 && g30.data.regrouper === true && g30.data.familles && g30.data.familles.messages === false
-            && await pg.locator('[data-np-fenetre="30"]').count() === 1, `${T} · F5b « 30 min » ⇒ push_prefs.groupe.fenetre:30, le reste GARDÉ`, JSON.stringify(g30 && g30.data));
-          await pg.locator('[data-np-fenetre-choix="non"]').click().catch(() => {});
+            && await Vs('[data-np-fenetre="30"]').count() === 1, `${T} · F5b « 30 min » ⇒ push_prefs.groupe.fenetre:30, le reste GARDÉ`, JSON.stringify(g30 && g30.data));
+          await Vs('[data-np-fenetre-choix="non"]').click().catch(() => {});
           await pg.waitForTimeout(500);
           const gnon = ecrits.filter((l) => l.id === 'push_prefs').pop();
-          dit(!!gnon && gnon.data.regrouper === false && await pg.locator('[data-np-regrouper="off"]').count() === 1, `${T} · F5c « Non » ⇒ regrouper:false (chaque notification seule)`, JSON.stringify(gnon && gnon.data));
+          dit(!!gnon && gnon.data.regrouper === false && await Vs('[data-np-regrouper="off"]').count() === 1, `${T} · F5c « Non » ⇒ regrouper:false (chaque notification seule)`, JSON.stringify(gnon && gnon.data));
           // (11 nov.) Jours calmes : week-end, jours cochés, congés — la ligne `calme` gardée entière.
           ecrits.length = 0;
-          dit(await pg.locator('[data-np-weekend="off"]').count() === 1 && await pg.locator('[data-np-jour]').count() === 7, `${T} · F10 « Week-end calme » éteint par défaut, sept jours à cocher`);
-          await pg.locator('[data-np-weekend] [role="switch"]').click().catch(() => {});
+          dit(await Vs('[data-np-weekend="off"]').count() === 1 && await Vs('[data-np-jour]').count() === 7, `${T} · F10 « Week-end calme » éteint par défaut, sept jours à cocher`);
+          await Vs('[data-np-weekend] [role="switch"]').click().catch(() => {});
           await pg.waitForTimeout(500);
           const we = ecrits.filter((l) => l.id === 'push_prefs').pop();
           dit(!!we && we.data.calme && JSON.stringify(we.data.calme.jours) === '["sam","dim"]' && we.data.calme.actif === false && we.data.familles && we.data.familles.messages === false
-            && await pg.locator('[data-np-jour="sam"][aria-pressed="true"]').count() === 1, `${T} · F11 week-end calme ⇒ calme.jours [sam, dim], heures calmes et types GARDÉS`, JSON.stringify(we && we.data));
-          await pg.locator('[data-np-jour="mer"]').click().catch(() => {});
+            && await Vs('[data-np-jour="sam"][aria-pressed="true"]').count() === 1, `${T} · F11 week-end calme ⇒ calme.jours [sam, dim], heures calmes et types GARDÉS`, JSON.stringify(we && we.data));
+          await Vs('[data-np-jour="mer"]').click().catch(() => {});
           await pg.waitForTimeout(500);
           const me = ecrits.filter((l) => l.id === 'push_prefs').pop();
           dit(!!me && JSON.stringify(me.data.calme.jours) === '["sam","dim","mer"]', `${T} · F12 cocher mercredi l’ajoute`, JSON.stringify(me && me.data.calme));
-          await pg.locator('[data-np-conges-du]').fill('2026-12-20').catch(() => {});
+          await Vs('[data-np-conges-du]').fill('2026-12-20').catch(() => {});
           await pg.waitForTimeout(400);
-          await pg.locator('[data-np-conges-au]').fill('2026-12-27').catch(() => {});
+          await Vs('[data-np-conges-au]').fill('2026-12-27').catch(() => {});
           await pg.waitForTimeout(500);
           const cg = ecrits.filter((l) => l.id === 'push_prefs').pop();
-          dit(!!cg && cg.data.calme.conges && cg.data.calme.conges.du === '2026-12-20' && cg.data.calme.conges.au === '2026-12-27' && await pg.locator('[data-np-conges="2026-12-20_2026-12-27"]').count() === 1,
+          dit(!!cg && cg.data.calme.conges && cg.data.calme.conges.du === '2026-12-20' && cg.data.calme.conges.au === '2026-12-27' && await Vs('[data-np-conges="2026-12-20_2026-12-27"]').count() === 1,
             `${T} · F13 congés du 20 au 27 déc. écrits`, JSON.stringify(cg && cg.data.calme));
-          if (SHOTS) await pg.locator('[data-np-reglages]').screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-jours.png`) }).catch(() => {});
-          await pg.locator('[data-np-conges-effacer]').click().catch(() => {});
+          if (SHOTS) await Vs('[data-np-reglages]').screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-jours.png`) }).catch(() => {});
+          await Vs('[data-np-conges-effacer]').click().catch(() => {});
           await pg.waitForTimeout(500);
           const ef = ecrits.filter((l) => l.id === 'push_prefs').pop();
           dit(!!ef && ef.data.calme.conges === null && JSON.stringify(ef.data.calme.jours) === '["sam","dim","mer"]', `${T} · F14 « Effacer » retire les congés, les jours restent`, JSON.stringify(ef && ef.data.calme));
-          await pg.locator('[data-np-fenetre-choix="15"]').click().catch(() => {});
+          await Vs('[data-np-fenetre-choix="15"]').click().catch(() => {});
           await pg.waitForTimeout(400);
           const rel = await pg.evaluate(() => { const e = document.querySelector('[data-relances-essai]'); return e ? { etat: e.getAttribute('data-relances-essai'), codes: e.querySelectorAll('code').length } : null; });
           dit(!!rel && rel.etat === 'non-configure' && rel.codes === 4, `${T} · F6 e-mails de l’essai : « pas configurés » et ce qui manque (au propriétaire)`, JSON.stringify(rel));
@@ -308,9 +367,12 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           }
           // « Voir les notifications envoyées » ouvre la feuille.
           await pg.setViewportSize(vp);
-          await pg.locator('[data-np-voir-centre]').first().click().catch(() => {});
-          await pg.waitForTimeout(800);
-          dit(await pg.locator('[data-centre-notifs]').count() === 1, `${T} · F9 « Voir les notifications envoyées » ouvre le centre`);
+          // (23 déc.) la rangée vit dans la liste de la catégorie, pas dans la sous-page : le chemin réel (ouvrirCentre) la retrouve.
+          const v9 = await ouvrirCentre(pg, { parParametres: true }).catch((e) => ({ par: 'erreur ' + String(e && e.message).slice(0, 80) }));
+          await pg.waitForSelector('[data-centre-notifs]', { timeout: 5000 }).catch(() => {});
+          const n9 = await pg.locator('[data-centre-notifs]').count();
+          dit(n9 >= 1 && v9.par === 'parametres', `${T} · F9 « Notifications envoyées » ouvre le centre`, `par=${v9.par} centres=${n9}`);
+          await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
           // (21 nov., ext. 5.422, `pushcapte`) « Ce que l'extension capte » : trois interrupteurs, vente et offre allumées
           // par défaut, message éteint ; un toucher pose `push_prefs.capte` en gardant le reste de la ligne.
           const capte = await pg.locator('[data-np-capte]').evaluateAll((l) => l.map((e) => e.getAttribute('data-np-capte') + ':' + e.getAttribute('data-np-capte-etat')));
@@ -323,6 +385,16 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           const hC = await pg.locator('[data-np-capte] [role="switch"]').evaluateAll((l) => Math.round(Math.min(...l.map((e) => e.getBoundingClientRect().height)))).catch(() => 0);
           if (mobile) dit(hC >= 24, `${T} · P3 les interrupteurs sont rendus`, String(hC));
           if (SHOTS) { await pg.locator('[data-notif-capte]').scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-capte.png`) }).catch(() => {}); }
+          // (22 déc., finitions) « Les notifications de Vinted » : six interrupteurs, TOUS éteints par défaut ; un toucher pose
+          // `push_prefs.vintedFlux.<type> = true` en gardant le reste de la ligne.
+          const flux = await pg.locator('[data-np-flux]').evaluateAll((l) => l.map((e) => e.getAttribute('data-np-flux') + ':' + e.getAttribute('data-np-flux-etat')));
+          dit(flux.length === 6 && flux.every((x) => /:off$/.test(x)), `${T} · P4 « Les notifications de Vinted » : six types, tous éteints`, flux.join(','));
+          ecrits.length = 0;
+          await pg.evaluate(() => { const d = document.querySelector('[data-notif-flux]'); const det = d && d.closest('details'); if (det) det.open = true; const b = document.querySelector('[data-np-flux="favoriRecu"] [role="switch"]'); if (b) b.click(); });
+          await pg.waitForTimeout(600);
+          const pf = ecrits.find((l) => l.id === 'push_prefs');
+          dit(!!pf && pf.data.vintedFlux && pf.data.vintedFlux.favoriRecu === true && Object.keys(pf.data.vintedFlux).length === 1, `${T} · P5 « Favoris » allumé ⇒ push_prefs.vintedFlux.favoriRecu:true seul`, JSON.stringify(pf && pf.data.vintedFlux));
+          if (SHOTS) { await pg.locator('[data-notif-flux]').scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(SHOTS, `centre-${vp.width}-${sombre ? 'sombre' : 'clair'}-flux.png`) }).catch(() => {}); }
           dit(erreurs.length === 0, `${T} · réglages : aucune erreur d’app`, erreurs.join(' | ').slice(0, 200));
           await ctx.close();
         });
@@ -341,20 +413,22 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
       await essaie(`${T} · purge`, async () => {
         const PURGE = { n: 40, depuis: 37, rev: 'r9', entrees: [40, 39, 38, 37].map((seq, i) => ({ seq, at: ilYa(10 + i * 30), famille: 'ventes', cat: 'vente', titre: '💸 Vendu !', texte: `Article de banc ${seq}`, url: `/?tab=ventes&site=vinted&cible=vente&tx=9000${seq}`, etat: 'envoyee' })) };
         const { ctx, pg } = await ouvrir(nav, vp, { journal: PURGE, lu: {} });
-        await pg.waitForFunction(() => { const c = document.querySelector('[data-centre-notifs-cloche]'); return c && c.getAttribute('data-non-lues') !== ''; }, null, { timeout: 8000 }).catch(() => {});
-        const nl = await pg.locator('[data-centre-notifs-cloche]').first().getAttribute('data-non-lues').catch(() => null);
-        await pg.locator('[data-centre-notifs-cloche]').first().click().catch(() => {});
+        await pg.waitForFunction((sel) => { const c = document.querySelector(sel); return c && (c.getAttribute('data-non-lues') || c.getAttribute('data-tete-cloche') || '') !== '' && (c.getAttribute('data-tete-cloche') || 'x') !== '0'; }, CLOCHE, { timeout: 8000 }).catch(() => {});
+        const nl = await lireCloche(pg);
+        await ouvrirCentre(pg).catch(() => {});
         await pg.waitForSelector('[data-centre-notifs][data-centre-etat="lu"]', { timeout: 6000 }).catch(() => {});
         const liste = await pg.locator('[data-centre-entree][data-non-lue="1"]').count();
-        dit(nl === '4' && liste === 4, `${T} · G1 33 anciennes purgées par le serveur : la cloche dit 4, comme la liste (jamais 40)`, `cloche=${nl} liste=${liste}`);
+        // sans cloche (téléphone) : aucun nombre affiché ne peut dire 40 ; la liste, elle, doit dire 4
+        dit((nl === '4' || (nl === null && vp.width < 600)) && liste === 4, `${T} · G1 33 anciennes purgées par le serveur : la cloche dit 4, comme la liste (jamais 40)`, `cloche=${nl} liste=${liste}`);
         await ctx.close();
       });
       await essaie(`${T} · pas su`, async () => {
         const { ctx, pg } = await ouvrir(nav, vp, { journalKO: true });
-        const nl = await pg.locator('[data-centre-notifs-cloche]').first().getAttribute('data-non-lues').catch(() => null);
-        const past = await pg.locator('[data-centre-notifs-cloche] .vrm-cn-pastille').count();
-        dit(nl === '' && past === 0, `${T} · E1 liste illisible : aucune pastille (jamais « 0 » inventé)`, `data=${nl} pastilles=${past}`);
-        await pg.locator('[data-centre-notifs-cloche]').first().click().catch(() => {});
+        const nl = await lireCloche(pg);
+        const past = await pg.locator(PASTILLE).filter({ visible: true }).count();
+        // le rond de la barre du haut porte « 0 » en interne pour « rien à montrer » : ce qui compte est qu'AUCUNE pastille ne se voie
+        dit((nl === '' || nl === '0' || (nl === null && vp.width < 600)) && past === 0, `${T} · E1 liste illisible : aucune pastille (jamais « 0 » inventé)`, `data=${nl} pastilles=${past}`);
+        await ouvrirCentre(pg).catch(() => {});
         await pg.waitForTimeout(800);
         const etat = await pg.locator('[data-centre-notifs]').first().getAttribute('data-centre-etat').catch(() => null);
         dit(etat === 'passu' && await pg.locator('[data-centre-passu]').count() === 1, `${T} · E2 la feuille dit « — », pas « aucune notification »`, String(etat));

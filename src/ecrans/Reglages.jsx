@@ -214,6 +214,7 @@ import { grouperAppareils } from '../appareilsGroupes.js';
 // ⟦← App.jsx #4⟧
 // (9 nov.) Le profil fiscal (src/profilFiscal.js) : la famille « Rappels » dit si l'URSSAF en fait partie.
 import { useExemplesVendeur, vendActuel } from '../App.jsx';   // (11 nov., lot DJ2) exemples selon ce qu'il vend
+import {TYPES_VRM as TYPES_FLUX_VRM,typeAllume as typeFluxAllume} from '../../api/_lib/vinted-flux.js';
 import {FAMILLES as FAMILLES_NOTIF,familleActive as familleNotifActive,reglageCalme,heureValide,reglageSoir,HEURES_SOIR,resumeSoirActif,reglageJours,JOURS_SEMAINE,jourCalme,CAPTE_TYPES,capteActif} from '../../api/_lib/notif-textes.js';
 import {reglageSeuilAvis,SEUILS_AVIS,SEUIL_AVIS_DEFAUT,avisTousAllume} from '../avisNegatif.js';   // (11 nov.) le seuil « avis négatif » (push_prefs.avisSeuil)
 import { useOrdreSites, poserOrdreSites, SITES_ACCUEIL } from '../accueilSites.js';   // (17 déc.) « Accueil personnalisé » : l'ordre des sites
@@ -2137,6 +2138,19 @@ function PushPrefsSetting({ comptes, onMuets }) {
             <div style={{fontSize:12,color:C.muted,lineHeight:1.4,padding:'6px 0 2px'}} data-np-capte-note=""><PourquoiNatif>{tr('reglages.push.capte.note')}</PourquoiNatif></div>
           </div>
         </section>
+        {/* (22 déc., finitions-22dec — Julien : « les mêmes notifs que Vinted ») Le flux de notifications de Vinted capté par
+            l'extension : un interrupteur par type, ÉTEINT par défaut (seul `push_prefs.vintedFlux[type] === true` allume),
+            lu par le serveur avant d'envoyer (api/_lib/vinted-flux.js). Les favoris : un résumé par heure au plus. */}
+        <section className="vrm-notif-groupe" data-notif-flux="">
+          <h4 className="vrm-notif-groupe-titre">{tr('flux.titre')}</h4>
+          <div className="vrm-notif-groupe-corps" style={{padding:'0 12px'}}>
+            {TYPES_FLUX_VRM.map(t => { const on = typeFluxAllume(prefs, t); const nom = tr(`flux.${t}`); return (
+              <div key={t} className="vrm-np-ligne" data-np-flux={t} data-np-flux-etat={on ? 'on' : 'off'}>
+                <span className="vrm-np-lib">{nom}<small>{tr(`flux.${t}.court`)}</small></span>
+                <Interrupteur on={on} onClick={() => { const v = { ...((prefs && prefs.vintedFlux) || {}) }; if (on) delete v[t]; else v[t] = true; ecrirePrefs({ ...(prefs || {}), vintedFlux: v }, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'reglages.push.capte.on' : 'reglages.push.capte.off', { quoi: nom })}/>
+              </div>); })}
+          </div>
+        </section>
         {/* (19 déc., extension-etat-visible) « Compte déconnecté » PAR COMPTE : `push_prefs.decoComptes[uid] === false` coupe
             (défaut : allumé). Une fois par panne, ne sonne que si quelque chose attend, jamais la nuit (api/_lib/deco-notif.js). */}
         <NotifDecoComptes prefs={prefs} busy={busy} ecrirePrefs={ecrirePrefs}/>
@@ -2160,6 +2174,13 @@ function PushPrefsSetting({ comptes, onMuets }) {
               <div className="vrm-np-ligne" data-np-essouffle={on ? 'on' : 'off'} style={{borderTop:0}}>
                 <span className="vrm-np-lib">{nom}<small>{tr('notifFam.court.essouffle')}</small></span>
                 <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), essouffle: !on }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
+              </div>); })()}
+            {/* (22 déc., finitions-22dec — Julien : « alerte sur les articles qui stagnent ») « Un article dort » : ÉTEINTE par défaut
+                (seul `push_prefs.dort === true` l'allume), une par article, une par jour au plus — décidé par le serveur (api/_lib/dort-notif.js). */}
+            {(() => { const on = !!(prefs && prefs.dort === true); const nom = tr('dort.notif.titre'); return (
+              <div className="vrm-np-ligne" data-np-dort={on ? 'on' : 'off'}>
+                <span className="vrm-np-lib">{nom}<small>{tr('dort.notif.court')}</small><PourquoiNatif attrs={{ 'data-notif-pourquoi': 'dort' }}>{tr('dort.notif.desc')}</PourquoiNatif></span>
+                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) delete suite.dort; else suite.dort = true; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
               </div>); })()}
             {/* (1er déc., lot baisse-notif) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? » : ALLUMÉE par défaut
                 (seul `push_prefs.baisse === false` l'éteint), une par annonce et par période — décidé par le serveur (api/_lib/baisse-notif.js). */}

@@ -1,0 +1,22 @@
+// fr · Finitions du 22 déc. (glisser, notifications ; la question à une semaine du lot n’est pas reprise : celle du lot admin-stats existe) — src/natif/balayage.js.
+export default {
+  "bal.surSite": "Sur {site}",
+  "dort.notif.titre": "Un article dort",
+  "dort.notif.court": "Une fois par article, éteinte par défaut.",
+  "dort.notif.desc": "En ligne depuis 30 jours ou plus sans vente : VRM te dit le geste déjà conseillé (baisser à X €, jamais sous ton plancher ; une offre aux favoris ; republier). Une seule fois par article, sauf s’il dort encore après une baisse. Au plus une notification par jour, qui regroupe. Vinted et eBay.",
+  "flux.titre": "Les notifications de Vinted",
+  "flux.favoriRecu": "Favoris",
+  "flux.favoriRecu.court": "Un résumé par heure au plus.",
+  "flux.abonne": "Abonnés",
+  "flux.abonne.court": "Quelqu’un suit ton profil.",
+  "flux.evaluation": "Évaluations reçues",
+  "flux.evaluation.court": "Un acheteur t’a évalué.",
+  "flux.suiviEnLigne": "Membres suivis",
+  "flux.suiviEnLigne.court": "Une nouvelle annonce d’un membre suivi.",
+  "flux.baisseFavori": "Baisse d’un favori",
+  "flux.baisseFavori.court": "Un article que tu aimes baisse.",
+  "flux.favoriVendu": "Favori vendu",
+  "flux.favoriVendu.court": "Un article que tu aimes est parti.",
+  "fin22.colis.anciens": {"one": "{n} colis vendu il y a plus de 7 j", "other": "{n} colis vendus il y a plus de 7 j"},
+  "fin22.colis.anciensGeste": "Pas encore partis · voir les colis",
+};

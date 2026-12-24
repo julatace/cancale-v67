@@ -27,6 +27,7 @@ import { lienAnnonce } from './ebay-marches.js';
 import { planchersDit, plancherEbay, majorationDe } from '../../src/ebay/automatismes.js';
 import { dormantesDe, joursDormant, ligneGroupe, blocTexte, dejaAjoute } from '../../src/ebay/dormantesGroupe.js';
 import { ouvrirPrixRef } from './prix-reference.js';   // (23 déc.) le prix de référence de SA règle générale
+import { entreeEbay } from '../../src/articleDort.js';   // (22 déc.) « Un article dort »
 
 const PAGES_MAX = 5;
 const BLOQUE_MS = 24 * 3600000;
@@ -103,6 +104,12 @@ export function creerDormantesEbay(d) {
       return { itemId: a.itemId, titre: a.titre, prixC: centimes(a.prix), devise: a.devise || '', num, observateurs: a.observateurs, photo: /^https:\/\/i\.ebayimg\.com\//.test(a.photo || '') ? a.photo : '',
         debut: a.debut, jours: a.jours, vendus: a.vendus, dort: a.dort, raisonDort: a.raisonDort, plancherC: pl ? pl.c : null, url: lienAnnonce(d.marche(), a.itemId) };
     });
+    // (22 déc., finitions-22dec) « Un article dort » : SES dormantes (0 vente LUE, en euros) à la notification — éteinte par
+    // défaut, une par article, une par jour au plus (api/_lib/dort-notif.js) ; une panne de la notification ne change rien ici.
+    if (typeof d.notifierDort === 'function') {
+      const entrees = liste.filter((a) => a.dort === true && (!a.devise || a.devise === 'EUR') && a.prixC).map((a) => entreeEbay({ itemId: a.itemId, prix: a.prixC / 100, dort: true, num: a.num })).filter(Boolean);
+      if (entrees.length) { try { await d.notifierDort(entrees); } catch (_) { /* la liste reste rendue */ } }
+    }
     return { status: 200, body: { ok: true, jours, annonces: liste, enLigne: toutes.length, complet, planchers: pd || 'ok', numerotation: lv.mk === undefined ? 'pas-su' : 'ok' } };
   }
 
