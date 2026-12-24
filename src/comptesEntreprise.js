@@ -150,8 +150,12 @@ export function paysDuDomaineVinted(domaine) {
 // Les lignes « ce qui change » du moment, selon le pays : la France (le compte ET le pays où il déclare : `urssafPour` de
 // src/pays.js, la règle de l'agent international) ⇒ URSSAF, précompte, factures Pro ; ailleurs ou pas su ⇒ neutres, aucun
 // organisme nommé, aucun calcul promis. `urssafIci` = urssafPour(pays déclaré), passé par l'appelant (une seule règle).
-export function lignesMomentPro(paysComptes, urssafIci) {
+// ⚠️ (24 déc., Julien en prod) `precompte` = le précompte a COMMENCÉ (`precompteCommence` de src/urssafPrecompte.js, la date
+// unique, heure de Paris) : avant le 1er janvier 2027, « Dès janvier, la plateforme prélève… » et « Argent séparera… » — le
+// découpage « déjà payé / reste » n'existe dans Argent qu'à partir des mois concernés (src/UrssafPrecompte.jsx).
+export function lignesMomentPro(paysComptes, urssafIci, precompte = false) {
   const p = Array.isArray(paysComptes) ? paysComptes : [];
   const toutFrance = p.length > 0 && p.every((x) => x === 'FR') && urssafIci === true;
-  return toutFrance ? ['cpro.c1', 'cpro.c2', 'cpro.c3'] : ['cpro.n1', 'cpro.n2', 'cpro.n3'];
+  if (!toutFrance) return ['cpro.n1', 'cpro.n2', 'cpro.n3'];
+  return precompte === true ? ['cpro.c1', 'cpro.c2', 'cpro.c3'] : ['cpro.c1Bientot', 'cpro.c2Bientot', 'cpro.c3'];
 }

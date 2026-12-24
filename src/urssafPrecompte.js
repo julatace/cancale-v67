@@ -38,6 +38,23 @@ export const DEBUT_PRECOMPTE = Object.freeze({ eBay: '2027-01', Vinted: '2027-01
 // Où la ligne publiée range le CA du mois PAR COMPTE, plateforme par plateforme.
 const DETAIL = Object.freeze({ eBay: 'ebay', Vinted: 'vinted' });
 export const PLATEFORMES_PRECOMPTE = Object.freeze(Object.keys(DEBUT_PRECOMPTE));
+// (24 déc.) Le précompte a-t-il COMMENCÉ ? Le mois de `maintenant` À PARIS atteint le premier mois de DEBUT_PRECOMPTE (la
+// même source que la carte et le reste à déclarer) : avant, l'écran dit « Dès janvier… », jamais le présent. Une date
+// illisible ⇒ false (on ne promet pas au présent ce qu'on ne sait pas dater).
+export const PREMIER_MOIS_PRECOMPTE = Object.values(DEBUT_PRECOMPTE).sort()[0];
+export function moisAParis(maintenant = Date.now()) {
+  const d = new Date(maintenant);
+  if (!Number.isFinite(d.getTime())) return '';
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).formatToParts(d);
+    const y = (parts.find((x) => x.type === 'year') || {}).value, m = (parts.find((x) => x.type === 'month') || {}).value;
+    return y && m ? `${y}-${m}` : '';
+  } catch (_) { return ''; }
+}
+export function precompteCommence(maintenant = Date.now()) {
+  const ym = moisAParis(maintenant);
+  return YM.test(ym) && ym >= PREMIER_MOIS_PRECOMPTE;
+}
 
 const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
 const estCentimes = (c) => Number.isSafeInteger(c) && c >= 0;
