@@ -966,6 +966,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tre piani: Gratis, Essenziale, Tutto VRM', 'Gratis, 9,99 € Essenziale, 19,99 € tutto VRM.'],
     de: ['Drei Tarife: Kostenlos, Basis, VRM komplett', 'Kostenlos, 9,99 € Basis, 19,99 € VRM komplett.'],
   },
+  'ebay-observateurs-pas-vues': {
+    en: ['eBay: watchers, never counted as views', 'eBay does not give views in its list.'],
+    es: ['eBay: seguidores, nunca contados como visitas', 'eBay no da las visitas en su lista.'],
+    it: ['eBay: osservatori, mai contati come visite', 'eBay non dà le visite nel suo elenco.'],
+    de: ['eBay: Beobachter, nie als Aufrufe gezählt', 'eBay liefert in seiner Liste keine Aufrufe.'],
+  },
   'un-seul-point': {
     en: ['One dot only: what is new', 'Unread is in bold; the menu counts what is new.'],
     es: ['Un solo punto: lo nuevo', 'No leído va en negrita; el menú cuenta lo nuevo.'],

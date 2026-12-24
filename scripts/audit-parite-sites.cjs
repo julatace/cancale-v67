@@ -50,7 +50,10 @@ const MUTATIONS = {
   servi: ['articles/numerosSites.js', "if (!cle(n) || servis.has(cle(n))) return", "if (!cle(n)) return"],
   pasSuNumero: ['articles/numerosSites.js', "if (!L.leboncoin || !L.ebay || !F || typeof prochainLibre", "if (typeof prochainLibre"],
   renumerote: ['articles/numerosSites.js', "if (deja != null && (typeof deja !== 'object' ? String(deja).trim() : (deja.pairId || deja.numero))) continue;", ""],
-  limite: ['articles/modele.js', "  vestiaire: ['depuis', 'vues', 'messages', 'offreAuto'],", "  vestiaire: ['vues', 'messages', 'offreAuto'],"],
+  // (22 déc., plateformes-visuel) L'ancre d'avant (« vestiaire: ['depuis', … »)
+  // n'existait plus dans modele.js depuis que Vestiaire donne la date : la mutation ne mordait plus. Elle vise
+  // maintenant la limite qui compte : les observateurs d'eBay (WatchCount) remis sous « vues ».
+  limite: ['articles/sources.js', "favoris: observateursAnnonce(x), vues: null,", "favoris: observateursAnnonce(x), vues: nb(x.vues),"],
   doublon: ['articles/modele.js', "const doublon = [...parSiteCompte.values()].some((n) => n > 1);", "const doublon = false;"],
   miroir: ['articles/modele.js', "if (achat == null && k && !doublon && rempli(", "if (achat == null && k && rempli("],
 };
