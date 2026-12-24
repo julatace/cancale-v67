@@ -463,6 +463,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · « À distance » ouvert à 9,99 € Vinted** (Julien : « on fait ça, hein ») : écran réduit pour agir, entrée sur l'accueil ; eBay inchangé ; CGV complétées, v10 non montée · `2026-12-24-adistance-999.md` · geste : version des CGV.
 - **24 déc. · Train app 7 (PR #2418)** : un récit par branche dans `docs/passation/2026-12-24-*.md` ; ancien §9 : `historique-divers.md`. Extension servie telle quelle, le reste au train ext (`2026-12-24-train-app-7-extension-reportee.md`).
 - **24 déc. · Décisions de Julien du jour** : surbrillance « Nouveau » LUMINEUSE teal VALIDÉE (« très bien ») = exception assumée à « une seule couleur d'accent » (§7) ; ROUGE permis pour les pastilles de nouveautés (nombre sur l'onglet, comme sur iPhone) ; offre **9,99 €** = Vinted dans l'extension seule, eBay en app restreinte, 10 annonces IA offertes, Parrainage ouvert (son argent) ; avis clients proposés à TOUS (`NOTE_MIN_AVIS_PUBLIC = 0`) ; essai 3 j partout ; prix garanti à vie au lancement ; CGV v10 (accès immédiat, fin de période sans remboursement).
 - **24 déc. · Serveur** : e-mails non vitaux en FILE (1/j, 3/sem., regroupés) ; frein par vendeur (429 dit) ; erreurs du jour ; support (« Mes demandes », idées) ; export du jour par pg_cron (077).
@@ -472,8 +473,6 @@ sans la fonction.
 - **24 déc. · Compta et interface** : compta juste, trésorerie, restes (pertes, argent qui attend, ACRE) ; Déclarer = guide en 5 étapes ; Messages 60 par compte + « Voir plus » ; onglet actif en capsule ; nettoyage (659 clés).
 - **24 déc. · Migrations** : 077 sauvegarde-cron · **078 studio-stockage APPLIQUÉE le 24 déc.** (seau `studio` privé ; une photo n'y part que si l'extension sait relire `stockage:`, capacité `studiostockage` du train ext) · 079 consentement-paiement · 080 essai-prolongé (après la 076) — les autres PAS appliquées.
 - **24 déc. · Reportés** : coffre v2 et durcissement du 12 déc. (boîte collective, clé en en-tête, widget) tant que manquent `VRM_COFFRE_CLE` / `VITE_VRM_BOITE_COLLECTIVE` (`2026-12-24-*-reporte.patch`, `2026-12-12-nettoyage-durcissement.md`).
-- **24 déc. · Fraîcheur** : compte freiné (403) ou ventes lues par leur détail ⇒ jamais « Vinted a changé » ; « On corrige » à l'Administration · `2026-12-24-fraicheur-403.md`. « Ne pas toucher » sur la fiche (`vrm_ne_pas_toucher`, `audit-gardes-automatismes`).
-- **24 déc. · Pour le train ext 19** : `?annonce=<id>&numero=modifier` ouvre CETTE annonce (`src/lienAnnonce.js`) ; archive au-delà de 300 conversations ; « Vinted a bloqué » dans Mes comptes seulement (`audit-train19-app`).
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
