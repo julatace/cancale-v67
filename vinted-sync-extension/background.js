@@ -4983,7 +4983,9 @@ const VIGIE_POINTS = Object.freeze([
   { p: 'boite', c: '/api/v2/inbox', f: 'conversations', re: /^\/api\/v2\/inbox$/, liste: ['conversations'], champs: [[['id'], 'id']] },
   { p: 'conversation', c: '/api/v2/conversations/:id', f: 'conversations', re: /^\/api\/v2\/conversations\/:(?:n|uuid)$/, objet: 'conversation', racine: true, parObjet: true, champs: [[['messages'], 'liste']] },
   { p: 'transaction', c: '/api/v2/transactions/:id', f: 'transactions', re: /^\/api\/v2\/transactions\/:n$/, objet: 'transaction', parObjet: true, champs: [[['status'], 'nombre']] },
-  { p: 'commandes', c: '/api/v2/my_orders', f: 'transactions', re: /^\/api\/v2\/my_orders$/, liste: ['my_orders'], champs: [[['transaction_id'], 'id']] },
+  // 5.802 (24 déc., bulle-forme) le point `commandes` (`/api/v2/my_orders`) est RETIRÉ : cette adresse répond 404 depuis le 23 nov.
+  //   (état connu, la lecture passe par `commandes_escrow` depuis la 5.510) ; son essai quotidien faisait une FAUSSE alerte de forme.
+  //   Un événement déjà rangé pour lui n'est plus publié (filtre par `VIGIE_POINTS`) — ne pas le remettre.
   { p: 'commandes_escrow', c: '/escrow-orders/api/v2/current-user/escrow-orders', f: 'transactions', re: /^\/escrow-orders\/api\/v2\/current-user\/escrow-orders$/, liste: ['my_orders', 'orders', 'escrow_orders'], champs: [[['transaction_id', 'transactionId', 'id'], 'id']] },
   { p: 'annonces', c: '/api/v2/wardrobe/:id/items', f: 'dressing', re: /^\/api\/v2\/wardrobe\/:n\/items$/, liste: ['items'], champs: [[['id'], 'id'], [['price'], 'prix'], [['title'], 'texte']] },
   { p: 'annonce', c: '/api/v2/items/:id', f: 'dressing', re: /^\/api\/v2\/items\/:n$/, objet: 'item', racine: true, parObjet: true, champs: [[['id'], 'id'], [['photos'], 'liste']] },
@@ -5176,7 +5178,8 @@ const COUPEES_MS = 2 * 3600000;
 async function vigieEvenements() {
   let st; try { st = (await chrome.storage.local.get(VIGIE_STORE))[VIGIE_STORE] || {}; } catch (_) { return null; }
   const e = st && st.e && typeof st.e === 'object' ? st.e : {};
-  return Object.entries(e).filter(([, x]) => x && typeof x === 'object').map(([k, x]) => Object.assign({}, x, { cle: k, f: (VIGIE_POINTS.find((y) => y.p === x.p) || {}).f || '' }));
+  // 5.802 : un point retiré de la table (`commandes`) ne compte plus, même déjà rangé.
+  return Object.entries(e).filter(([, x]) => x && typeof x === 'object' && VIGIE_POINTS.some((pt) => pt.p === x.p)).map(([k, x]) => Object.assign({}, x, { cle: k, f: (VIGIE_POINTS.find((y) => y.p === x.p) || {}).f || '' }));
 }
 // La fonction arrêtée est notée sur l'événement (le signal de l'Administration la porte) — une fois.
 async function marquerCoupeVigie(cle, f) {
@@ -18388,7 +18391,7 @@ const BILAN_MAX = 24;
 const BILAN_SOURCES = ['vinted', 't1', 't2', 't3', 't4'];
 const BILAN_VUES = ['achats', 'ventes', 'comptes', 'annonces'];
 const BILAN_ANOMALIES = ['ecartes', 'plus-petite', 'lecture-404', 'lecture-403', 'lecture-autre', 'forme-inconnue', 'a-verifier', 'prix-non-pose', 'ecriture-ratee', 'lecture-ratee',
-  'prix-pas-lu', 'lecture-partielle', 'compte-partiel', 'deja-ailleurs'];   // 5.785 (`botstout`)
+  'prix-pas-lu', 'lecture-partielle', 'compte-partiel', 'deja-ailleurs', 'compte-autre'];   // 5.802 : + `compte-autre` (<tiers-lignes-regle>)   // 5.785 (`botstout`)
 const BILAN_RAISONS = ['vente', 'pas-un-achat', 'autre-devise', 'sans-identite'];
 const RE_BILAN_COMPTE = /^[\p{L}\p{N}._ -]{0,40}$/u;
 const bilanEntier = (v) => (v === null ? null : Number.isSafeInteger(v) && v >= 0 ? Math.min(v, 99999) : undefined);
@@ -77047,7 +77050,7 @@ async function tiersRangerDiscussions(code, l) {
   const tourIci = await tiersBattement(code);
   if (!(tourIci && tourIci.lis)) { o.base = false; tout[code] = o; try { await chrome.storage.local.set({ [TIERS_MSGS]: tout }); } catch (_) {} return { ok: true, ecrit: false, tais: true, code: 'autre-lit' }; }
   const data = { type: 'messages_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, lecteur: tiersQui(), n: Object.keys(o.conv).length, conversations: o.conv };
-  const r = await supabaseUpsert('app_data', [{ id, data }], 'id');
+  const r = await tiersEcrire(id, data);   // 5.802 (<tiers-lignes-regle>)
   noterDiag(r === false ? 'tiers_msgs_rates' : 'tiers_msgs_ranges');
   if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_MSGS]: tout }); } catch (_) {} }
   return { ok: true, ecrit: r !== false, code: r === false ? 'ecriture' : '', n: Object.keys(o.conv).length, nouvelles: r === false ? 0 : nouvelles };
@@ -77133,7 +77136,7 @@ async function tiersRangerDetails(code, l) {
     const avant = lu[0] && lu[0].d && typeof lu[0].d === 'object' ? tiersDetailNet(lu[0].d) || {} : null;
     const f = tiersDetailFusion(avant, n);
     const data = { type: 'conv_tiers', outil: code, v: 1, capturedAt: new Date().toISOString(), version: CODE_VERSION, ...f };
-    const r = await supabaseUpsert('app_data', [{ id, data }], 'id');
+    const r = await tiersEcrire(id, data);   // 5.802 (<tiers-lignes-regle>)
     if (r === false) rates++; else ecrits++;
   }
   // 2. Le résumé : retours (par n° de transaction) et état des conversations (par n°).
@@ -77160,7 +77163,7 @@ async function tiersRangerDetails(code, l) {
   const ids = Object.keys(convs); if (ids.length > 3000) for (const k of ids.sort((x, y) => String(convs[y].maj || '').localeCompare(String(convs[x].maj || ''))).slice(3000)) delete convs[k];
   if (!change) return { ok: true, ecrit: false, ecrits, rates };
   const data = { type: 'retours_tiers', outil: code, v: 1, capturedAt: maj, version: CODE_VERSION, n: Object.keys(retours).length, retours, convs };
-  const r = await supabaseUpsert('app_data', [{ id: idR, data }], 'id');
+  const r = await tiersEcrire(idR, data);   // 5.802 (<tiers-lignes-regle>)
   noterDiag(r === false ? 'tiers_retours_rates' : 'tiers_retours_ranges');
   return { ok: true, ecrit: r !== false, ecrits, rates };
 }
@@ -77186,7 +77189,7 @@ async function tiersRecevoirRetourPdf(msg, sender) {
   if (r.point) data.point = tiersTexte(r.point, 80);
   if (RE_TIERS_PSEUDO.test(String(r.compte || ''))) data.account = String(r.compte);
   if (RE_TIERS_HTTPS.test(String(r.lien || ''))) data.lien = String(r.lien);
-  const w = await supabaseUpsert('app_data', [{ id: `harvest_${owner}_bordretour_tiers_${tx}`, data }], 'id');
+  const w = await tiersEcrire(`harvest_${owner}_bordretour_tiers_${tx}`, data);   // 5.802 (<tiers-lignes-regle>)
   noterDiag(w === false ? 'tiers_bordretour_rate' : 'tiers_bordretour_range');
   return { ok: w !== false };
 }
@@ -77364,13 +77367,93 @@ async function tiersRangerAchats(code, q) {
   // reprendre la main entre-temps) — jamais deux lectrices qui s'écrasent la ligne.
   const tourIci = await tiersBattement(code);
   if (!(tourIci && tourIci.lis)) { o.base = false; tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} return { ok: true, ecrit: false, tais: true, code: 'autre-lit' }; }
-  const r = await supabaseUpsert('app_data', [{ id, data }], 'id');
+  const r = await tiersEcrire(id, data);   // 5.802 (<tiers-lignes-regle>)
   noterDiag(r === false ? 'tiers_achats_rates' : 'tiers_achats_ranges');
   // 5.724 (`compteajoute`) : un compte nouveau dans la ligne de l'outil, ligne ÉCRITE ⇒ « Ajouté depuis Kops » dans le panneau.
   if (r !== false && trace.comptesNouveaux.length) noterComptesAjoutes(trace.comptesNouveaux.map((x) => ({ site: 'vinted', id: x.id || '', nom: x.pseudo || ((o.comptes || {})['id:' + x.id] || {}).pseudo || '', source: 'outil', via: VIA_OUTIL[code] || 'outil' }))).catch(() => {});
   if (r !== false) { o.ecrit = Date.now(); tout[code] = o; try { await chrome.storage.local.set({ [TIERS_ACHATS]: tout }); } catch (_) {} }
   return { ok: true, ecrit: r !== false, n: Object.keys(o.achats).length, comptes: Object.keys(o.comptes).length, bilan: tiersBilan(code, o, q, trace, r === false ? 'ecriture-ratee' : '') };
 }
+// ══ 5.802 (24 déc., `tierslignes` — Julien, 23 déc. : « un compte Vinted par compte VRM ») <tiers-lignes-regle> ═══════════════
+//  Ce que l'extension lit chez Kops / V-Tools / Souk ne s'écrit PLUS en direct dans la base (`supabaseUpsert`, sous RLS) : il passe
+//  par `POST /api/compte?mode=lignes-tiers { lignes: [{ id, data }] }` (api/_lib/tiers-comptes.js), qui retire chaque compte Vinted
+//  déjà relié à un AUTRE compte VRM (la porte des gestes, `decisionServeur`, une seule règle) avant d'écrire.
+//   · 200 ⇒ `acceptees` écrites ; une ligne `refusees` (raison `compte-autre`) n'est plus renvoyée ; `comptesRefuses` ⇒ ces comptes
+//     sont RETIRÉS des tampons locaux (achats, comptes, conversations) et DITS une fois (anomalie `compte-autre` du bilan) ;
+//   · 503 / réseau / route absente (400-404 : un serveur d'avant le train app 7) ⇒ RIEN d'écrit, le tampon reste, on réessaie au
+//     paquet suivant (« pas su », jamais une erreur) ; 403 ⇒ le refus d'offre déjà dit ; 429 ⇒ attendre `Retry-After` ;
+//   · JAMAIS de repli en écriture directe (ce serait le trou que la route ferme). `forme_tiers` et `tiers_suivi` restent directs.
+// </tiers-lignes-regle>
+const TIERS_LIGNES_API = 'https://vrm.center/api/compte?mode=lignes-tiers';
+const TIERS_LIGNES_PAUSE = 'vrmTiersLignesPause';   // { jusqua } — 429 : rien ne part avant
+const TIERS_REFUSES = 'vrmTiersRefuses';            // { owner, comptes: { 'id:N' | 'p:pseudo': at }, dits: { … } }
+const RE_TIERS_LIGNE_ID = /^harvest_[0-9a-f-]{20,40}_(achats_tiers_|messages_tiers_|retours_tiers_|convtiers_|bordretour_tiers_)/;
+async function tiersEcrireLignes(lignes) {
+  const l = (Array.isArray(lignes) ? lignes : []).filter((x) => x && RE_TIERS_LIGNE_ID.test(String(x.id || '')) && x.data && typeof x.data === 'object');
+  if (!l.length) return { ok: false, code: 'forme' };
+  try { const p = (await chrome.storage.local.get(TIERS_LIGNES_PAUSE))[TIERS_LIGNES_PAUSE]; if (p && Number(p.jusqua) > Date.now()) return { ok: false, code: 'attends' }; } catch (_) {}
+  const s = await loadSession().catch(() => null);
+  if (!s || !s.user_id || !s.access_token) return { ok: false, code: 'pas-connecte' };
+  let r = null, j = null;
+  try {
+    r = await fetch(TIERS_LIGNES_API, { method: 'POST', cache: 'no-store', headers: { Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lignes: l.map((x) => ({ id: x.id, data: x.data })) }), signal: signalDelai(20000) });
+    j = await r.json().catch(() => null);
+  } catch (_) { return { ok: false, code: 'reseau' }; }
+  if (r.status === 429) {
+    const sec = Math.max(30, Math.min(3600, Number(r.headers && r.headers.get && r.headers.get('retry-after')) || 60));
+    try { await chrome.storage.local.set({ [TIERS_LIGNES_PAUSE]: { jusqua: Date.now() + sec * 1000 } }); } catch (_) {}
+    return { ok: false, code: 'attends' };
+  }
+  if (!r.ok) return { ok: false, code: r.status === 503 ? 'indisponible' : r.status === 403 ? 'offre' : (r.status === 400 || r.status === 404 || r.status === 405) ? 'route-absente' : 'serveur', status: r.status };
+  if (!j || typeof j !== 'object' || !Array.isArray(j.acceptees)) return { ok: false, code: 'forme-reponse' };   // réponse illisible ⇒ pas su
+  const acceptees = new Set(j.acceptees.map(String));
+  const refusees = new Set((Array.isArray(j.refusees) ? j.refusees : []).map(String));
+  const comptesRefuses = (Array.isArray(j.comptesRefuses) ? j.comptesRefuses : []).filter((c) => c && c.raison === 'compte-autre')
+    .map((c) => ({ id: /^\d{1,20}$/.test(String(c.id || '')) ? String(c.id) : '', pseudo: RE_TIERS_PSEUDO.test(String(c.pseudo || '')) ? String(c.pseudo) : '' }))
+    .filter((c) => c.id || c.pseudo);
+  const neufs = comptesRefuses.length ? await tiersOublierComptes(String(s.user_id), comptesRefuses) : 0;
+  const raisons = j.raisons && typeof j.raisons === 'object' ? j.raisons : {};
+  return { ok: true, acceptees, refusees, raisons, comptesRefuses, neufs };
+}
+// Les comptes refusés sortent des tampons locaux : leurs achats, leurs comptes, leurs conversations (jamais renvoyés). Rend le
+// nombre de comptes refusés NOUVEAUX (pas encore dits) — dits une fois, pas à chaque paquet.
+async function tiersOublierComptes(owner, comptes) {
+  let reg = {}; try { reg = (await chrome.storage.local.get(TIERS_REFUSES))[TIERS_REFUSES] || {}; } catch (_) { reg = {}; }
+  if (reg.owner !== owner) reg = { owner, comptes: {}, dits: {} };
+  reg.comptes = reg.comptes || {}; reg.dits = reg.dits || {};
+  let neufs = 0;
+  for (const c of comptes) {
+    const k = c.id ? 'id:' + c.id : 'p:' + c.pseudo.toLowerCase();
+    reg.comptes[k] = Date.now(); if (c.pseudo) reg.comptes['p:' + c.pseudo.toLowerCase()] = Date.now();
+    if (!reg.dits[k]) { reg.dits[k] = Date.now(); neufs++; }
+  }
+  try { await chrome.storage.local.set({ [TIERS_REFUSES]: reg }); } catch (_) {}
+  const est = (cid, ps) => (cid && reg.comptes['id:' + cid]) || (ps && reg.comptes['p:' + String(ps).toLowerCase()]);
+  try {
+    const st = await chrome.storage.local.get([TIERS_ACHATS, TIERS_MSGS]);
+    const a = st[TIERS_ACHATS]; const m = st[TIERS_MSGS];
+    if (a && a.owner === owner) for (const code of Object.keys(a)) { const o = a[code]; if (!o || typeof o !== 'object' || code === 'owner') continue;
+      for (const [k, c] of Object.entries(o.comptes || {})) if (est(c && c.id, c && c.pseudo)) delete o.comptes[k];
+      for (const [k, x] of Object.entries(o.achats || {})) if (est(x && x.compteId, x && x.compte)) delete o.achats[k]; }
+    if (m && m.owner === owner) for (const code of Object.keys(m)) { const o = m[code]; if (!o || typeof o !== 'object' || code === 'owner') continue;
+      for (const [k, x] of Object.entries(o.conv || {})) if (est(x && x.compteId, x && x.compte)) delete o.conv[k]; }
+    await chrome.storage.local.set({ ...(a ? { [TIERS_ACHATS]: a } : {}), ...(m ? { [TIERS_MSGS]: m } : {}) });
+  } catch (_) {}
+  return neufs;
+}
+// UNE ligne : rend `false` (rien d'écrit : on réessaie, comme un upsert raté), `true` (écrite) ou 'refusee' (le compte est à un
+// autre compte VRM : la ligne ne repart plus). `neufs` > 0 ⇒ l'appelant le dit (bilan, anomalie `compte-autre`).
+let _tiersRefusesNeufs = 0;
+async function tiersEcrire(id, data) {
+  const w = await tiersEcrireLignes([{ id, data }]);
+  if (!w.ok) { noterDiag('tiers_lignes_' + w.code); return false; }
+  if (w.neufs) _tiersRefusesNeufs += w.neufs;
+  if (w.acceptees.has(id)) return true;
+  if (w.refusees.has(id)) { noterDiag('tiers_lignes_refusee_' + String(w.raisons[id] || 'autre').replace(/[^a-z-]/g, '').slice(0, 20)); return 'refusee'; }
+  noterDiag('tiers_lignes_muette'); return false;
+}
+function tiersRefusesNeufsPris() { const n = _tiersRefusesNeufs; _tiersRefusesNeufs = 0; return n; }
 // 5.584 (<bilan-lecture>) : le bilan d'UNE passe de l'outil, tiré du résultat de l'écriture. `rate` : la base n'a pas
 // répondu (« lecture-ratee ») ou a refusé (« ecriture-ratee ») ⇒ nouveaux et mis à jour « pas su » (rien n'est dans VRM).
 function tiersBilan(code, o, q, trace, rate) {
@@ -77379,6 +77462,7 @@ function tiersBilan(code, o, q, trace, rate) {
   const aDes = (c) => achats.some((a) => (c.id && a.compteId === c.id) || (c.pseudo && a.compte && a.compte.toLowerCase() === c.pseudo.toLowerCase()));
   const anomalies = [];
   if (rate) anomalies.push({ code: rate });
+  { const n = tiersRefusesNeufsPris(); if (n) anomalies.push({ code: 'compte-autre', n }); }   // 5.802 (<tiers-lignes-regle>) dit une fois
   if (q.inconnue) anomalies.push({ code: 'forme-inconnue' });
   const prix = q.achats.filter((a) => a.montantIncertain === true).length;
   if (prix) anomalies.push({ code: 'prix-non-pose', n: prix });
