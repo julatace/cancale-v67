@@ -18717,7 +18717,8 @@ async function vintedGetCookie(domain, endpoint) {
     const actif = await compteConnecte(domain).catch(() => null);
     if (!actif) { noterDiag('lecture_page_sans_compte'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'compte' }; }
     noterDiag('lecture_par_page');
-    return vintedPage({ domain, vinted_user_id: String(actif) }, 'GET', endpoint, null, { timeoutMs: 30000, travail: false });
+    const accPage = { domain, vinted_user_id: String(actif) };
+    return vintedPage(accPage, 'GET', endpoint, null, { timeoutMs: 30000, travail: false });
   }
   if ((await sessionPagePerimee(domain)) === true) return repSessionPerimee('cookie');
   const cible = abs ? String(endpoint) : `https://${domain}${endpoint}`;

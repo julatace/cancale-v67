@@ -230,7 +230,7 @@ const pageForme = (x) => x.origine === 'page' && h(x).accept === 'application/js
   });
 
   console.log('\nR10. Le contrôle des lectures (`controlelectures`) : après la mise à jour, chaque lecture une fois, depuis la page');
-  const DU = { vrmControleDu: Date.now() - 60000, vrmCmdConnus: { [`${UID}_orders_sold`]: { complet: false, etats: { 7101: 'completed|450' } } } };
+  const DU = { __controle: true, vrmControleDu: Date.now() - 60000, vrmCmdConnus: { [`${UID}_orders_sold`]: { complet: false, etats: { 7101: 'completed|450' } } } };
   await essaie('R10', async () => {
     const m = monter({ cookie: 'frais', ongletActif: false, store: DU });
     m.f.ctx.reserveLectures = async () => 0;   // aucun autre lecteur n'attend dans l'heure

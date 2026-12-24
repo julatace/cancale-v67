@@ -108,6 +108,10 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
   // ex. audit-requetes-vintex).
   if (store.vrmLectureChemin === undefined && !store.__lecturesPage) store.vrmLectureChemin = 'jeton';
   delete store.__lecturesPage;
+  // 5.804 (`controlelectures`) : le contrôle des lectures (une fois par jour, dans le budget de lecture) est jugé par
+  // audit-requetes-vintex ; pour les autres audits, un contrôle du jour est déjà rangé (il ne prend rien à leur budget).
+  if (store.vrmControleLectures === undefined && !store.__controle) store.vrmControleLectures = { at: Date.now(), v: 'banc', ok: 0, total: 0, res: [] };
+  delete store.__controle;
   const messagerieNouvelle = !!store.__favorisVintex;   // ces audits servent la NOUVELLE messagerie (inquiries, uuid) : la fausse page l'emploie
   delete store.__favorisVintex;
   if (store.vrmSession === undefined && !store.__sansSession) store.vrmSession = { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() + 365*864e5 };
