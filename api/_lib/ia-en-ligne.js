@@ -190,6 +190,20 @@ function bloc(x, max) {
 }
 
 // La demande validée, ou { erreur }. Rien n'est envoyé au fournisseur sans passer ici.
+// (24 déc., revue sécurité) Le schéma de sortie du PRIX est fixé ICI, jamais pris du navigateur (un schéma venu du client
+// pouvait peser 12 000 caractères de plus dans une demande voulue compacte). Le même que src/publier/prixIA.js
+// `SCHEMA_PRIX_IA` (scripts/audit-ia-prix.cjs vérifie qu'ils sont identiques).
+export const SCHEMA_PRIX = Object.freeze({
+  type: 'object',
+  properties: {
+    prix: { type: 'integer', minimum: 0, maximum: 5000 },
+    min: { type: 'integer', minimum: 0, maximum: 5000 },
+    max: { type: 'integer', minimum: 0, maximum: 5000 },
+    confiance: { type: 'string', enum: ['faible', 'moyenne', 'forte'] },
+    raison: { type: 'string', maxLength: 120 },
+  },
+  required: ['prix', 'min', 'max', 'confiance', 'raison'],
+});
 export function lireDemande(corps) {
   const c = corps && typeof corps === 'object' ? corps : {};
   const sorte = String(c.sorte || '');
@@ -216,6 +230,7 @@ export function lireDemande(corps) {
     if (!schemaAccepte(c.schema) || JSON.stringify(c.schema).length > IA_BORNES.schema) return { erreur: 'schema' };
     schema = c.schema;
   }
+  if (sorte === 'prix') schema = SCHEMA_PRIX;
   const caracteres = systeme.length + texte.length + (schema ? JSON.stringify(schema).length : 0);
   if (caracteres > IA_BORNES.caracteres) return { erreur: 'taille' };
   const brutes = Array.isArray(c.images) ? c.images : [];

@@ -44,6 +44,7 @@ const MUTATIONS = {
   'ebay-estimation-sous-plancher': ['src/ebay/publierIa/prix.js', '{ plancher: mini, nComparables', '{ plancher: null, nComparables'],
   'serveur-sortie': ['api/_lib/ia-en-ligne.js', "const sortieMax = sorte === 'prix' ? IA_BORNES.sortiePrix :", "const sortieMax = sorte === 'prix' ? IA_BORNES.sortieAnnonce :"],
   'serveur-photos': ['api/_lib/ia-en-ligne.js', "  if (sorte === 'prix' && (brut.length > IA_BORNES.textePrix", "  if (false && sorte === 'prix' && (brut.length > IA_BORNES.textePrix"],
+  'serveur-schema-client': ['api/_lib/ia-en-ligne.js', "  if (sorte === 'prix') schema = SCHEMA_PRIX;", ''],
   'serveur-gratuit': ['api/_lib/ia-en-ligne.js', "  if (total < 1) return repondre(res, 403, { ok: false, raison: 'non-abonne'", "  if (total < 1 && d.consigne !== 'prix') return repondre(res, 403, { ok: false, raison: 'non-abonne'"],
   'ecran-sans-garde': ['src/enAttente/EnAttente.jsx', "    if (!publicationPermise(etatPrix()) && etatPrix().etat === 'demander') { setConfPrix(true); return ''; }", ''],
 };
@@ -177,6 +178,13 @@ async function passe(mutation) {
       SV.lireDemande({ sorte: 'prix', article: 'brouillon:abcdefgh12', generation: 'gen12345', texte: 'x'.repeat(5000) }),
     ];
     dit(refus.every((r) => r && r.erreur), 'S une photo, un contexte, ou un texte de 5 000 caractères pour le prix ⇒ refusé (peu de jetons)', refus);
+    // (24 déc., revue sécurité) Le schéma de sortie du prix est CELUI DU SERVEUR : un schéma gonflé (12 000 caractères) ou autre
+    // venu du navigateur n'entre jamais dans la demande (jetons, forme de la réponse).
+    const gros = { type: 'object', properties: Object.fromEntries(Array.from({ length: 120 }, (_, k) => ['champ' + k, { type: 'string', description: 'x'.repeat(60) }])) };
+    const dg = SV.lireDemande({ sorte: 'prix', article: 'brouillon:abcdefgh12', generation: 'gen12345', texte, schema: gros });
+    const ds = SV.lireDemande({ sorte: 'prix', article: 'brouillon:abcdefgh12', generation: 'gen12345', texte });
+    const egal = (x) => !!x && !x.erreur && JSON.stringify(x.schema) === JSON.stringify(PI.SCHEMA_PRIX_IA);
+    dit((dg.erreur || egal(dg)) && egal(ds) && egal(d), 'S le schéma du prix est celui du serveur (gonflé ⇒ ignoré ou refusé ; absent ⇒ celui du serveur, identique à SCHEMA_PRIX_IA)', { dg: dg.erreur || JSON.stringify(dg.schema).length, ds: ds.erreur || (ds.schema ? 'schema' : null) });
     dit(PL.IA_DEMANDES_PAR_GENERATION.prix === 1, 'S une seule demande de prix par génération', PL.IA_DEMANDES_PAR_GENERATION);
     const OWNER = '11111111-1111-1111-1111-111111111111';
     const planOffert = Object.keys(PL.IA_EN_LIGNE).find((k) => PL.IA_EN_LIGNE[k] && PL.IA_EN_LIGNE[k].offertes === true);
