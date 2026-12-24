@@ -24,5 +24,22 @@ export default {
   "pres.offres.favoris": "Gratis: {q} messaggi al mese · {nom}: senza limiti",
   "pres.offres.favorisTout": "Già compreso in Gratis ({q} messaggi al mese)",
   "pres.rien": "Niente fermo, niente in attesa",
-  "pres.rienSous": "Pubblica un annuncio: VRM lo segue appena è online."
+  "pres.rienSous": "Pubblica un annuncio: VRM lo segue appena è online.",
+  // (24 déc., proposition 51) le premier résultat eBay
+  "pres.phraseEbay": "Letto sui tuoi annunci eBay importati.",
+  "pres.phraseDeux": "Letto sul tuo Vinted e sul tuo eBay.",
+  "pres.attendSousEbay": "I tuoi annunci eBay si stanno importando: i tuoi numeri arriveranno qui.",
+  "pres.sur": "{n} su {sur}",
+  "pres.e.enLigne": "Online",
+  "pres.e.aExpedier": "Da spedire",
+  "pres.e.offres": "Offerte ricevute",
+  "pres.e.numeros": "Con un N° VRM",
+  "pres.art.groupe": "Un articolo, due siti",
+  "pres.art.deux": "Su Vinted ed eBay",
+  "pres.art.numero": "N° {n}",
+  "pres.art.sansTitre": "Articolo senza titolo",
+  "pres.a.ebayExpedier": {"one": "{n} vendita eBay da spedire: VRM la mette in Pacchi", "other": "{n} vendite eBay da spedire: VRM le mette in Pacchi"},
+  "pres.a.ebayNumeros": {"one": "{n} annuncio eBay senza N°: VRM può dargliene uno", "other": "{n} annunci eBay senza N°: VRM può dargliene uno"},
+  "pres.a.ebayRelier": {"one": "{n} annuncio eBay senza N°: VRM ti aiuta a collegarlo", "other": "{n} annunci eBay senza N°: VRM ti aiuta a collegarli"},
+  "pres.a.ebayOffres": {"one": "{n} offerta ricevuta: VRM può impostare il tuo prezzo di accettazione", "other": "{n} offerte ricevute: VRM può impostare il tuo prezzo di accettazione"}
 };

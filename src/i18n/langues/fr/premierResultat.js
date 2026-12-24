@@ -24,5 +24,22 @@ export default {
   "pres.offres.favoris": "Gratuit : {q} messages par mois · {nom} : sans limite",
   "pres.offres.favorisTout": "Déjà compris dans Gratuit ({q} messages par mois)",
   "pres.rien": "Rien ne dort, rien n’attend",
-  "pres.rienSous": "Publie une annonce : VRM la suit dès qu’elle est en ligne."
+  "pres.rienSous": "Publie une annonce : VRM la suit dès qu’elle est en ligne.",
+  // (24 déc., proposition 51) le premier résultat eBay
+  "pres.phraseEbay": "Lu sur tes annonces eBay importées.",
+  "pres.phraseDeux": "Lu sur ton Vinted et ton eBay.",
+  "pres.attendSousEbay": "Tes annonces eBay s’importent : tes chiffres arrivent ici.",
+  "pres.sur": "{n} sur {sur}",
+  "pres.e.enLigne": "En ligne",
+  "pres.e.aExpedier": "À expédier",
+  "pres.e.offres": "Offres reçues",
+  "pres.e.numeros": "Avec un N° VRM",
+  "pres.art.groupe": "Un article, deux sites",
+  "pres.art.deux": "Sur Vinted et eBay",
+  "pres.art.numero": "N° {n}",
+  "pres.art.sansTitre": "Article sans titre",
+  "pres.a.ebayExpedier": {"one": "{n} vente eBay à expédier : VRM la range dans Colis", "other": "{n} ventes eBay à expédier : VRM les range dans Colis"},
+  "pres.a.ebayNumeros": {"one": "{n} annonce eBay sans N° : VRM peut lui en donner un", "other": "{n} annonces eBay sans N° : VRM peut leur en donner un"},
+  "pres.a.ebayRelier": {"one": "{n} annonce eBay sans N° : VRM t’aide à la relier", "other": "{n} annonces eBay sans N° : VRM t’aide à les relier"},
+  "pres.a.ebayOffres": {"one": "{n} offre reçue : VRM peut poser ton seuil d’acceptation", "other": "{n} offres reçues : VRM peut poser ton seuil d’acceptation"}
 };

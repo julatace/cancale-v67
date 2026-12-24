@@ -24,5 +24,22 @@ export default {
   "pres.offres.favoris": "Free: {q} messages a month · {nom}: unlimited",
   "pres.offres.favorisTout": "Already included in Free ({q} messages a month)",
   "pres.rien": "Nothing idle, nothing waiting",
-  "pres.rienSous": "Post a listing: VRM follows it as soon as it is online."
+  "pres.rienSous": "Post a listing: VRM follows it as soon as it is online.",
+  // (24 déc., proposition 51) le premier résultat eBay
+  "pres.phraseEbay": "Read from your imported eBay listings.",
+  "pres.phraseDeux": "Read from your Vinted and your eBay.",
+  "pres.attendSousEbay": "Your eBay listings are importing: your numbers will show here.",
+  "pres.sur": "{n} of {sur}",
+  "pres.e.enLigne": "Live",
+  "pres.e.aExpedier": "To ship",
+  "pres.e.offres": "Offers received",
+  "pres.e.numeros": "With a VRM No.",
+  "pres.art.groupe": "One item, two sites",
+  "pres.art.deux": "On Vinted and eBay",
+  "pres.art.numero": "No. {n}",
+  "pres.art.sansTitre": "Untitled item",
+  "pres.a.ebayExpedier": {"one": "{n} eBay sale to ship: VRM puts it in Parcels", "other": "{n} eBay sales to ship: VRM puts them in Parcels"},
+  "pres.a.ebayNumeros": {"one": "{n} eBay listing without a No.: VRM can give it one", "other": "{n} eBay listings without a No.: VRM can give them one"},
+  "pres.a.ebayRelier": {"one": "{n} eBay listing without a No.: VRM helps you link it", "other": "{n} eBay listings without a No.: VRM helps you link them"},
+  "pres.a.ebayOffres": {"one": "{n} offer received: VRM can set your auto-accept price", "other": "{n} offers received: VRM can set your auto-accept price"}
 };

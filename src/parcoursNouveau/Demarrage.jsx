@@ -264,32 +264,53 @@ function PageComptes({ sites, captes, ouOuvrir, onEbay, donnees = null }) {
 // (src/premierResultat/regle.js) : « pas su » ⇒ « — », jamais un chiffre inventé ; puis ce que VRM peut en faire, avec SES
 // nombres et ce que l'offre Gratuit en fait déjà. Aucun prix, aucun bouton de paiement ici : le seul geste est le plein du bas.
 const CHIFFRES_PAGE = [['enLigne', 'pres.c.enLigne', false], ['vendu', 'pres.c.vendu', true], ['dorment', 'pres.c.dorment', false], ['favoris', 'pres.c.favoris', false], ['attente', 'pres.c.attente', true]];
-function PageResultat({ r, lecture = 'attend' }) {
+// (24 déc., proposition 51) eBay : le même moment, lu sur SES données eBay déjà importées (src/premierResultat/regle.js
+// `resumerEbay`) — en ligne, à expédier (la règle de Colis), offres reçues, N° VRM posé (« 12 sur 20 »).
+const CHIFFRES_EBAY = [['enLigne', 'pres.e.enLigne'], ['aExpedier', 'pres.e.aExpedier'], ['offres', 'pres.e.offres'], ['numeros', 'pres.e.numeros']];
+function TuilesChiffres({ liste, c, site, titre = '' }) {
+  const fmt = { fmtNombre: (n) => nombre(n), fmtMontant: (e) => monnaie(e), tr };
+  return (
+    <Tuiles titre={titre} attrs={{ 'data-prr-chiffres': site, 'aria-live': 'polite' }}>
+      {liste.map(([cle, lib, montant = false]) => {
+        const t = texteChiffre(c[cle], { ...fmt, montant });
+        return <Tuile key={cle} libelle={tr(lib)} valeur={t.etat === 'lu' ? t.texte : null} enCours={t.etat === 'lecture' ? true : null}
+          detail={t.etat === 'passu' ? tr('pres.passu') : ''} attrs={{ 'data-prr-chiffre': cle, 'data-prr-site': site, 'data-prr-etat': t.etat, 'data-valeur': c[cle] ? String(montant ? c[cle].eur : c[cle].n) : '', 'data-sur': c[cle] && Number.isInteger(c[cle].sur) ? String(c[cle].sur) : undefined, 'data-au-moins': c[cle] && c[cle].auMoins ? '1' : undefined }}/>;
+      })}
+    </Tuiles>
+  );
+}
+function PageResultat({ r, lecture = 'attend', sites = ['vinted'] }) {
+  const aVinted = sites.includes('vinted'), aEbay = sites.includes('ebay');
   if (lecture !== 'lu') {
     return (
       <Groupe attrs={{ 'data-prr-attend': lecture }}>
-        <Rangee titre={tr(lecture === 'passu' ? 'dm.etat.passu' : 'pres.attend')} sousTitre={lecture === 'passu' ? '' : tr('pres.attendSous')} sousLignes={2}
+        <Rangee titre={tr(lecture === 'passu' ? 'dm.etat.passu' : 'pres.attend')} sousTitre={lecture === 'passu' ? '' : tr(aVinted ? 'pres.attendSous' : 'pres.attendSousEbay')} sousLignes={2}
           icone={lecture === 'passu' ? null : <span className="pl-pouls is-actif" aria-hidden="true"/>} attrs={{ role: 'status' }}/>
       </Groupe>
     );
   }
-  const c = (r && r.chiffres) || {};   // r absent : la lecture de SES chiffres est en route (des squelettes, jamais 0)
-  const fmt = { fmtNombre: (n) => nombre(n), fmtMontant: (e) => monnaie(e), tr };
+  // r absent : la lecture de SES chiffres est en route (des squelettes, jamais 0)
+  const deux = aVinted && aEbay;
+  const art = r ? r.articles : undefined;
   return (
     <>
-      <Tuiles attrs={{ 'data-prr-chiffres': '', 'aria-live': 'polite' }}>
-        {CHIFFRES_PAGE.map(([cle, lib, montant]) => {
-          const t = texteChiffre(c[cle], { ...fmt, montant });
-          return <Tuile key={cle} libelle={tr(lib)} valeur={t.etat === 'lu' ? t.texte : null} enCours={t.etat === 'lecture' ? true : null}
-            detail={t.etat === 'passu' ? tr('pres.passu') : ''} attrs={{ 'data-prr-chiffre': cle, 'data-prr-etat': t.etat, 'data-valeur': c[cle] ? String(montant ? c[cle].eur : c[cle].n) : '', 'data-au-moins': c[cle] && c[cle].auMoins ? '1' : undefined }}/>;
-        })}
-      </Tuiles>
+      {aVinted ? <TuilesChiffres liste={CHIFFRES_PAGE} c={(r && r.chiffres) || {}} site="vinted" titre={deux ? NOM_SITE.vinted : ''}/> : null}
+      {aEbay ? <TuilesChiffres liste={CHIFFRES_EBAY} c={(r && r.chiffresEbay) || {}} site="ebay" titre={deux ? NOM_SITE.ebay : ''}/> : null}
+      {/* Un article, plusieurs sites : réunis par IDENTITÉ (N°, lien posé), jamais par titre (§5). */}
+      {deux ? <Groupe titre={tr('pres.art.groupe')} attrs={{ 'data-prr-articles': art === undefined ? 'lecture' : art === null ? 'passu' : String(art.deux.n) }}>
+        <Rangee titre={tr('pres.art.deux')} valeur={art === undefined ? '…' : art === null ? '—' : texteChiffre(art.deux, { fmtNombre: (n) => nombre(n), tr }).texte} valeurForte={!!art}
+          attrs={{ 'data-prr-deux': art ? String(art.deux.n) : '', 'data-au-moins': art && art.deux.auMoins ? '1' : undefined }}/>
+        {art && art.exemples.map((x, k) => (
+          <Rangee key={k} titre={x.titre || tr('pres.art.sansTitre')} sousTitre={(x.numero ? tr('pres.art.numero', { n: x.numero }) + ' · ' : '') + NOM_SITE.vinted + ' · ' + NOM_SITE.ebay}
+            attrs={{ 'data-prr-article': x.numero || '' }}/>
+        ))}
+      </Groupe> : null}
       {r ? <Groupe titre={tr('pres.peut.groupe')} attrs={{ 'data-prr-actions': (r.actions || []).length }}>
         {(r.actions || []).length ? r.actions.map((a) => (
           <Rangee key={a.cle} titre={tr('pres.a.' + a.cle, { n: a.n })} lignes={2} sousLignes={2}
-            sousTitre={tr('pres.offres.' + a.cle + (a.n <= a.quota ? 'Tout' : ''), { q: a.quota, n: a.n, nom: tr(cleNomOffre('extension')) })}
+            sousTitre={a.quota != null ? tr('pres.offres.' + a.cle + (a.n <= a.quota ? 'Tout' : ''), { q: a.quota, n: a.n, nom: tr(cleNomOffre('extension')) }) : ''}
             attrs={{ 'data-prr-action': a.cle, 'data-n': a.n, 'data-gratuit': a.gratuit }}/>
-        )) : <Rangee titre={tr('pres.rien')} sousTitre={tr('pres.rienSous')} sousLignes={2} attrs={{ 'data-prr-action': 'rien' }}/>}
+        )) : <Rangee titre={tr('pres.rien')} sousTitre={tr(aVinted ? 'pres.rienSous' : 'pres.rienSousEbay')} sousLignes={2} attrs={{ 'data-prr-action': 'rien' }}/>}
       </Groupe> : null}
     </>
   );
@@ -444,7 +465,7 @@ export default function Demarrage({
     else if (inst.mode === 'orion-app') plein = { libelle: tr('dm.ext.installerOrion'), href: inst.lien, nouvel: true };
   }
   // (22 déc.) Sa première lecture a abouti : LE geste de la page est de voir ce qu'elle a ramené.
-  if (etape === 'comptes' && lectureResultat === 'lu' && sites.includes('vinted')) plein = { libelle: tr('pres.voir'), faire: () => aller('resultat'), attrs: { 'data-prr-voir': '' } };
+  if (etape === 'comptes' && lectureResultat === 'lu' && (sites.includes('vinted') || sites.includes('ebay'))) plein = { libelle: tr('pres.voir'), faire: () => aller('resultat'), attrs: { 'data-prr-voir': '' } };
   else if (etape === 'comptes' && ouOuvrir) {
     const manque = sites.find((s) => s !== 'ebay' && captes[s] && captes[s].etat === 'afaire');
     if (manque) plein = { libelle: tr('dm.comptes.ouvrir', { domaine: DOMAINE[manque] }), href: LIEN_SITE[manque], nouvel: true };
@@ -460,7 +481,7 @@ export default function Demarrage({
     : etape === 'pret' ? tr(A_FAIRE.every((e) => fait(etats[e])) ? 'dm.pret.titre' : 'dm.pret.titrePresque')
       : etape === 'comptes' && ebaySeul ? tr('dm.comptes.titreEbay') : etape === 'offre' ? tr('pl.offre.titre') : etape === 'resultat' ? tr('pres.titre') : tr('dm.' + etape + '.titre');
   const phrase = !etape ? tr('dm.phrase', { n: A_FAIRE.length }) : etape === 'pret' ? ''
-    : etape === 'comptes' && ebaySeul ? tr('dm.comptes.phraseEbay') : etape === 'offre' ? '' : etape === 'resultat' ? (lectureResultat === 'lu' ? tr('pres.phrase') : '') : tr('dm.' + etape + '.phrase');
+    : etape === 'comptes' && ebaySeul ? tr('dm.comptes.phraseEbay') : etape === 'offre' ? '' : etape === 'resultat' ? (lectureResultat === 'lu' ? tr(!sites.includes('vinted') ? 'pres.phraseEbay' : sites.includes('ebay') ? 'pres.phraseDeux' : 'pres.phrase') : '') : tr('dm.' + etape + '.phrase');
   // « Passer » : toujours là sur une étape (jamais bloquant), sauf quand le plein fait déjà la même chose (« Continuer »).
   const passer = etape && etape !== 'pret' && (plein.href || plein.geste || (etape === 'extension' && navExt && navExt.geste === 'brancher') || (etape === 'plateformes'))
     ? <Bouton variante="texte" onClick={() => aller(suivante)} attrs={{ 'data-pn-continuer': '', 'data-dm-passer': '' }}>{etape === 'plateformes' ? tr('dm.passer') : fait(etats[etape]) || (etape === 'extension' && fait(ext)) ? tr('dm.continuer') : etape === 'extension' && sites.some((x) => x === 'leboncoin' || x === 'vestiaire') ? tr('dm.plusTard') : tr('dm.passer')}</Bouton>
@@ -495,7 +516,7 @@ export default function Demarrage({
           {etape === 'offre' && erreur ? <p className="dm-erreur" role="alert">{erreur}</p> : null}
           {etape === 'extension' ? <PageExtension sites={sites} ext={ext} navExt={navExt} inst={inst} pageExt={pageExt} onBrancher={onBrancher} onDetails={onDetailsExtension} onEbay={onEbay} onImporter={onImporter}/> : null}
           {etape === 'comptes' ? <PageComptes sites={sites} captes={captes} ouOuvrir={ouOuvrir} onEbay={onEbay} donnees={donnees}/> : null}
-          {etape === 'resultat' ? <PageResultat r={resultat} lecture={lectureResultat}/> : null}
+          {etape === 'resultat' ? <PageResultat r={resultat} lecture={lectureResultat} sites={sites}/> : null}
           {etape === 'etiquetage' ? <div className="dm-etiquetage" data-dm-etiquetage={etats.etiquetage ? etats.etiquetage.etat : ''}>{etiquetage}</div> : null}
           {etape === 'historique' ? <PageHistorique h={etats.historique}/> : null}
           {etape === 'pret' ? <PagePret etats={{ ...etats, extension: ext }} aFaire={A_FAIRE} onAller={aller} onImporter={onImporter} telephone={telephone} sites={sites} onGeste={onGeste}/> : null}
