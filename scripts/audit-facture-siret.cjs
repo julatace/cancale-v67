@@ -74,7 +74,8 @@ async function verifier(racine, { muet = false } = {}) {
 
   // ── H : la recherche à la validation, arrêtée à 8 s ──
   const re = fs.readFileSync(path.join(racine, 'src', 'RechercheEntreprise.jsx'), 'utf8');
-  const fp = fs.readFileSync(path.join(racine, 'src', 'FacturePro.jsx'), 'utf8');
+  // (24 déc., vitesse) les données des factures (relecture à 60 s, `relireFactures`) vivent dans src/facturePro/donnees.js.
+  const fp = fs.readFileSync(path.join(racine, 'src', 'FacturePro.jsx'), 'utf8') + '\n' + fs.readFileSync(path.join(racine, 'src', 'facturePro', 'donnees.js'), 'utf8');
   dit(E.DELAI_RECHERCHE_MS === 8000 && /setRep\(\{ etat: 'lent' \}\)/.test(re) && /lent: 'Pas trouvé à temps\. Remplis à la main/.test(re), 'H1 arrêt à 8 s ⇒ « Pas trouvé à temps. Remplis à la main »');
   dit(/lance\.ch !== ch \|\| !lance\.n\) return undefined;/.test(re) && /if \(e\.key === 'Enter'\) \{ e\.preventDefault\(\); recherche\.lancer\(\); \}/.test(fp) && /onBlur=\{\(\) => recherche\.lancerUneFois\(\)\}/.test(fp), 'H2 rien ne part avant sa validation (Entrée, sortie du champ, « Rechercher »)');
   dit(/data-ent-oui/.test(re) && /data-ent-non/.test(re) && /C’est bien toi \?/.test(re) && /<CarteMentionsForme /.test(fp), 'H3 la carte « C’est bien toi ? » (Oui / Non) et la carte du statut sont branchées');

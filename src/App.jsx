@@ -1080,7 +1080,23 @@ const ParcoursNouveauApp = aLaDemande(() => import('./ecrans/Feuilles.jsx').then
 const RangerSheet = aLaDemande(() => import('./ecrans/Feuilles.jsx').then((m) => ({ default: m.RangerSheet })), true);
 const FeuilleGestesHL = aLaDemande(() => import('./ecrans/Feuilles.jsx').then((m) => ({ default: m.FeuilleGestesHL })), true);
 const PlaceurTamponFeuille = aLaDemande(() => import('./ecrans/Feuilles.jsx').then((m) => ({ default: m.PlaceurTamponFeuille })), true);
-const HoteLienVc = aLaDemande(() => import('./ecrans/Feuilles.jsx').then((m) => ({ default: m.HoteLienVc })), true);
+// (24 déc., vitesse) L'hôte de `vrm:lien-vc` vit ici : monté à CHAQUE ouverture, il ne fait qu'écouter (et ouvrir « Relier mes
+// annonces », src/liaisonEtat.js) — il tirait tout le morceau ecrans/Feuilles (18 Ko compressés) à chaque ouverture, sur chaque écran.
+// Même code ; la feuille (LienVcOuvert) reste à la demande.
+const LienVcOuvert = aLaDemande(() => import('./ecrans/Feuilles.jsx').then((m) => ({ default: m.LienVcOuvert })), true);
+function HoteLienVc({ comptes }) {
+  const [cible, setCible] = React.useState(null);
+  React.useEffect(() => {
+    // (19 nov.) Le sens inverse (« Relier à Vestiaire » depuis la fiche Vinted) : LE parcours « Relier mes annonces », sur Vestiaire,
+    // cet article proposé en tête de chaque annonce (son N° tapé) — les mêmes gardes, SON toucher relie. L'ancienne feuille n'est plus ouverte.
+    const f = (e) => { const d = e && e.detail; if (!d || d.sens !== 'vinted' || d.id == null) return; ouvrirLiaison({ site: 'Vestiaire', article: { id: String(d.id), numero: String(d.num || '') } }); };   // (19 nov.) sens 'vc' : le parcours « Relier mes annonces » (LiaisonCoque)
+    window.addEventListener('vrm:lien-vc', f);
+    return () => window.removeEventListener('vrm:lien-vc', f);
+  }, []);
+  if (!cible) return null;
+  return <>{<FermeAuRetour fermer={() => setCible(null)}/>}<LienVcOuvert key={cible.sens + cible.id} cible={cible} comptes={comptes} onFermer={() => setCible(null)}/></>;
+}
+
 const AuthScreen = aLaDemande(() => import('./ecrans/Connexion.jsx').then((m) => ({ default: m.AuthScreen })));
 const PorteMfa = aLaDemande(() => import('./ecrans/Connexion.jsx').then((m) => ({ default: m.PorteMfa })));
 const PorteNouveauOAuth = aLaDemande(() => import('./ecrans/Connexion.jsx').then((m) => ({ default: m.PorteNouveauOAuth })));
