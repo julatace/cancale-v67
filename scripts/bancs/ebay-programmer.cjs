@@ -333,7 +333,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
       // ── 1. ENREGISTRER EN BROUILLON ───────────────────────────────────────
       await essaie('enregistrer en brouillon', async () => {
         await pg.click('[data-poster="ebay"]');
-        await pg.locator('button', { hasText: /N°\s?21\b/ }).first().click({ timeout: 8000 });
+        await pg.locator('[data-choix-paire=\"21\"]').first().click({ timeout: 8000 });
         // (17 oct.) Choisir la paire lance l'analyse eBay tout seul ; le bouton ne sert plus qu'en repli.
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 4000 }).catch(() => pg.getByRole('button', { name: 'Trouver la catégorie eBay' }).click({ timeout: 5000 }));
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 8000 });
@@ -642,10 +642,10 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
       await essaie('D', async () => {
         await versAnnonces(pg);
         await pg.click('[data-poster="ebay"]');
-        await pg.waitForSelector('button:text-matches(\"N°\\s?21\\b\")', { timeout: 8000 });
-        const marque = await pg.$eval('button:text-matches(\"N°\\s?21\\b\")', (e) => { const b = e.querySelector('[data-paire-deja-ebay]'); return b ? b.getAttribute('data-paire-deja-ebay') + ' · ' + b.textContent : ''; }).catch(() => '');
+        await pg.waitForSelector('[data-choix-paire=\"21\"]', { timeout: 8000 });
+        const marque = await pg.$eval('[data-choix-paire=\"21\"]', (e) => { const b = e.querySelector('[data-paire-deja-ebay]'); return b ? b.getAttribute('data-paire-deja-ebay') + ' · ' + b.textContent : ''; }).catch(() => '');
         dit(/^programmee/.test(marque) && /déjà programmée sur eBay/.test(marque), 'le choix de la paire dit « déjà programmée sur eBay » pour la N°21 (pas seulement les annonces en ligne)', marque);
-        await pg.locator('button', { hasText: /N°\s?21\b/ }).first().click();
+        await pg.locator('[data-choix-paire=\"21\"]').first().click();
         // (17 oct.) Choisir la paire lance l'analyse eBay tout seul ; le bouton ne sert plus qu'en repli.
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 4000 }).catch(() => pg.getByRole('button', { name: 'Trouver la catégorie eBay' }).click({ timeout: 5000 }));
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 8000 });
@@ -677,7 +677,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         // L'autre sens : une paire libre se publie toujours (écran rouvert à neuf).
         await versAnnonces(pg);
         await pg.click('[data-poster="ebay"]');
-        await pg.locator('button', { hasText: /N°\s?25\b/ }).first().click({ timeout: 8000 });
+        await pg.locator('[data-choix-paire=\"25\"]').first().click({ timeout: 8000 });
         // (17 oct.) Choisir la paire lance l'analyse eBay tout seul ; le bouton ne sert plus qu'en repli.
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 4000 }).catch(() => pg.getByRole('button', { name: 'Trouver la catégorie eBay' }).click({ timeout: 5000 }));
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 8000 });
@@ -754,7 +754,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         dit(e.etat === 'pas-su' && /pas pu lire tes brouillons/.test(e.t), 'brouillons illisibles ⇒ « je n\'ai pas pu lire », jamais « aucun brouillon »', e.etat);
         // Il prépare une annonce et l'enregistre pendant la panne.
         await pg.click('[data-poster="ebay"]');
-        await pg.locator('button', { hasText: /N°\s?21\b/ }).first().click({ timeout: 8000 });
+        await pg.locator('[data-choix-paire=\"21\"]').first().click({ timeout: 8000 });
         await pg.fill('input[placeholder="ex. 74"]', '95').catch(() => {});
         await pg.click('[data-publier-brouillon]');
         await pg.waitForSelector('[data-brouillon-msg]', { timeout: 8000 });
