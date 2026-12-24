@@ -78296,6 +78296,38 @@ async function premiersPasCarte(msg, sender) {
 function premiersPasInstalle(d) { if (d && d.reason === 'install') return premiersPasPoser({ aOuvrir: Date.now(), passe: null, fini: null }); return Promise.resolve(null); }
 try { chrome.runtime.onInstalled.addListener((d) => { sansRejet(premiersPasInstalle(d), 'premiers_pas'); }); } catch (_) {}
 
+// ══ (24 déc., Chrome Web Store) PREMIÈRE INSTALLATION ET DÉSINSTALLATION <installation-regle> ═════════════════════════
+// · Installée pour la première fois (`reason === 'install'`, jamais une mise à jour ni une mise à jour de Chrome) ⇒ la
+//   page « Connecte l'extension à VRM » s'ouvre TOUTE SEULE, UNE fois : c'est le panneau de connexion sur vinted.fr
+//   (`ouvrirPanneauConnexion`, le même que l'icône pas connectée — jamais vrm.center, décision du 27 nov.). Le drapeau
+//   est posé AVANT d'ouvrir (deux `onInstalled` ⇒ un seul onglet) ; stockage illisible ⇒ rien n'est ouvert (jamais deux
+//   fois) ; déjà connecté (session rangée) ⇒ rien.
+// · Désinstallée ⇒ Chrome ouvre `vrm.center/extension-desinstallee.html` (page publique : tes données restent dans VRM,
+//   réinstaller, « pourquoi tu pars ? » facultatif, envoyé seulement par SON e-mail). L'adresse ne porte que la version
+//   de l'extension : aucun identifiant, aucun compte.
+const BIENVENUE_CLE = 'vrmBienvenueOuverte';
+async function bienvenueInstalle(d) {
+  if (!d || d.reason !== 'install') return null;
+  let deja;
+  try { deja = (await chrome.storage.local.get(BIENVENUE_CLE))[BIENVENUE_CLE]; } catch (_) { return null; }
+  if (deja) return { ok: false, code: 'deja' };
+  try { await chrome.storage.local.set({ [BIENVENUE_CLE]: Date.now() }); } catch (_) { return null; }
+  const s = await loadSession().catch(() => null);
+  if (s && !s.mort && s.refresh_token) return { ok: false, code: 'connecte' };
+  noterDiag('bienvenue_installation');
+  return ouvrirPanneauConnexion(null);
+}
+try { chrome.runtime.onInstalled.addListener((d) => { sansRejet(bienvenueInstalle(d), 'bienvenue'); }); } catch (_) {}
+const PAGE_DESINSTALLEE = APP_URL_VRM + '/extension-desinstallee.html';
+function poserPageDesinstallation() {
+  let v = '';
+  try { v = String((chrome.runtime.getManifest() || {}).version || ''); } catch (_) {}
+  const url = PAGE_DESINSTALLEE + (/^\d+(?:\.\d+){0,3}$/.test(v) ? '?v=' + v : '');
+  try { const p = chrome.runtime.setUninstallURL(url, () => { try { void chrome.runtime.lastError; } catch (_) {} }); if (p && typeof p.catch === 'function') p.catch(() => {}); return url; } catch (_) { return ''; }
+}
+poserPageDesinstallation();
+// </installation-regle>
+
 // ══ (23 déc., Julien, 16 h 05 : « tout doit pouvoir se faire directement depuis l'extension, le paiement, absolument tout »)
 //    SON OFFRE, SON PAIEMENT, DANS L'EXTENSION <offres-extension-regle> ════════════════════════════════════════════════
 //  Les MÊMES routes que l'app (api/compte.js), au nom de SA session VRM (jamais un identifiant écrit ici) :

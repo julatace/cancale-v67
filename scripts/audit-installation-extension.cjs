@@ -1,0 +1,126 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  audit-installation-extension — PREMIÈRE INSTALLATION ET DÉSINSTALLATION (24 déc., Chrome Web Store)
+//
+//  On EXÉCUTE le vrai `background.js` (`_fond-vm.cjs`) :
+//   I1 · un écouteur `onInstalled` appelle `bienvenueInstalle` ;
+//   I2 · première installation, pas connecté ⇒ UN onglet, le panneau de connexion sur vinted.fr (`/?vrm=panneau`) ;
+//   I3 · un second `onInstalled` « install » (Chrome le rejoue) ⇒ aucun deuxième onglet ;
+//   I4 · une mise à jour (`update`) ou une mise à jour de Chrome ⇒ aucun onglet ;
+//   I5 · déjà connecté ⇒ aucun onglet (le drapeau est posé) ;
+//   I6 · stockage illisible ⇒ aucun onglet (jamais deux fois) ;
+//   D1 · au démarrage du service worker, `setUninstallURL` vers vrm.center/extension-desinstallee.html, avec la version seule ;
+//   D2 · la page existe dans public/, dit « tes données restent dans VRM », un lien « Réinstaller », le champ FACULTATIF
+//        « Pourquoi tu pars ? », AUCUN envoi réseau (ni fetch, ni XHR, ni sendBeacon, ni formulaire) : un mailto seulement ;
+//   D3 · aucune nouvelle fonction `api/` (12 au plus) ;
+//   C1 · l'accord pour la session Vinted (carte du logo ET fenêtre) dit CE qui part (« jetons de connexion »), OÙ
+//        (« ton espace VRM ») et « Rien ne part sans ton accord », avec le lien de confidentialité.
+//  `--src chemin` : sur une autre copie de background.js (preuve sur le code d'avant, §6.1).
+//  `--mutation` : réaffaiblit la règle (le drapeau n'est plus lu) ⇒ l'audit DOIT être rouge.
+// ════════════════════════════════════════════════════════════════════════════
+const fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm');
+const { faireFond, cheminSource } = require('./_fond-vm.cjs');
+
+const RACINE = path.join(__dirname, '..');
+const EXT = path.join(RACINE, 'vinted-sync-extension');
+const MUTATION = process.argv.includes('--mutation');
+let src = cheminSource();
+if (MUTATION) {
+  const t = fs.readFileSync(src, 'utf8');
+  const m = t.replace("if (deja) return { ok: false, code: 'deja' };", '');
+  if (m === t) { console.error('mutation introuvable'); process.exit(2); }
+  src = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'inst-')), 'background.js');
+  fs.writeFileSync(src, m);
+}
+
+let ko = 0;
+const dit = (ok, quoi, detail) => { console.log((ok ? '  ✅ ' : '  ❌ ') + quoi + (ok || detail === undefined ? '' : '  — ' + detail)); if (!ok) ko++; };
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function monter({ session = null, stockageKO = false } = {}) {
+  const f = faireFond({ src, onglets: [] });
+  const { ctx, j } = f;
+  ctx.loadSession = async () => session;
+  if (stockageKO) {
+    const sl = ctx.chrome.storage.local;
+    const get0 = sl.get.bind(sl);
+    sl.get = (k, cb) => { const cles = Array.isArray(k) ? k : [k]; if (cles.includes('vrmBienvenueOuverte')) return Promise.reject(new Error('stockage')); return get0(k, cb); };
+  }
+  return f;
+}
+async function installer(f, details) {
+  const ecoutes = (f.j.surInstalle || []).filter((fn) => /bienvenueInstalle/.test(String(fn)));
+  for (const fn of ecoutes) fn(details);
+  await attendre(40);
+  return ecoutes.length;
+}
+const panneaux = (f) => (f.j.ongletsCrees || []).filter((t) => /^https:\/\/www\.vinted\.fr\/\?vrm=panneau$/.test(t.url));
+
+(async () => {
+  console.log('Première installation');
+  {
+    const f = monter();
+    const n = await installer(f, { reason: 'install' });
+    dit(n === 1, 'I1 · un écouteur onInstalled appelle bienvenueInstalle', String(n));
+    dit(panneaux(f).length === 1 && (f.j.ongletsCrees || []).length === 1, 'I2 · première installation, pas connecté : UN onglet, le panneau de connexion sur vinted.fr', JSON.stringify(f.j.ongletsCrees));
+    await installer(f, { reason: 'install' });
+    dit((f.j.ongletsCrees || []).length === 1, 'I3 · un second onInstalled « install » : aucun deuxième onglet', JSON.stringify(f.j.ongletsCrees));
+  }
+  {
+    const f = monter();
+    await installer(f, { reason: 'update', previousVersion: '5.790.0' });
+    await installer(f, { reason: 'chrome_update' });
+    dit(!(f.j.ongletsCrees || []).length, 'I4 · mise à jour (extension ou Chrome) : aucun onglet', JSON.stringify(f.j.ongletsCrees));
+  }
+  {
+    const f = monter({ session: { access_token: 'a', refresh_token: 'r-invente', user_id: 'u-invente' } });
+    await installer(f, { reason: 'install' });
+    dit(!(f.j.ongletsCrees || []).length && !!f.store.vrmBienvenueOuverte, 'I5 · déjà connecté : aucun onglet, drapeau posé', JSON.stringify(f.j.ongletsCrees));
+  }
+  {
+    const f = monter({ stockageKO: true });
+    await installer(f, { reason: 'install' });
+    dit(!(f.j.ongletsCrees || []).length, 'I6 · stockage illisible : aucun onglet', JSON.stringify(f.j.ongletsCrees));
+  }
+
+  console.log('Désinstallation');
+  {
+    const f = faireFond({ src, manifeste: { version: '5.800.0' } });
+    const u = (f.j.desinstallation || [])[0] || '';
+    dit(u === 'https://vrm.center/extension-desinstallee.html?v=5.800.0', 'D1 · setUninstallURL au démarrage, la version seule dans l’adresse', JSON.stringify(f.j.desinstallation));
+  }
+  const html = fs.readFileSync(path.join(RACINE, 'public', 'extension-desinstallee.html'), 'utf8');
+  const js = fs.readFileSync(path.join(RACINE, 'public', 'extension-desinstallee.js'), 'utf8');
+  const sansCommentaires = (t) => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  const page = sansCommentaires(html) + '\n' + sansCommentaires(js);
+  dit(/data-t="donnees"/.test(html) && /restent dans VRM/.test(html) && /id="reinstaller"[^>]*href="\/aide\/extension"/.test(html), 'D2a · « tes données restent dans VRM » et « Réinstaller » (vers /aide/extension)');
+  dit(/<textarea id="pourquoi"/.test(html) && /facultatif/.test(html) && !/required/.test(html), 'D2b · « Pourquoi tu pars ? » facultatif');
+  dit(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|<form\b|\.submit\s*\(|navigator\.sendBeacon|new\s+Image\s*\(/.test(page), 'D2c · aucun envoi réseau depuis la page');
+  dit(/'mailto:'\s*\+\s*email/.test(js) && /VRM_EDITEUR/.test(js) && /\/legal\/editeur\.js/.test(html), 'D2d · un mailto vers l’adresse de contact de /legal/editeur.js');
+  for (const l of ['fr', 'en', 'es', 'it', 'de']) dit(new RegExp('\\b' + l + ':\\s*\\{\\s*titre:').test(js), 'D2e · textes en ' + l);
+  // Le vrai script, dans un faux document : le mailto porte SON texte et la version ; vide ⇒ rien.
+  {
+    const el = {}; const mk = (id, attrs = {}) => (el[id] = { id, attrs: Object.assign({}, attrs), hidden: false, value: '', textContent: '', ecoutes: {}, setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k] == null ? null : this.attrs[k]; }, addEventListener(t, fn) { this.ecoutes[t] = fn; } });
+    mk('pourquoi'); mk('envoyer', { href: '#', 'aria-disabled': 'true' }); const body = mk('body');
+    const ctx = { window: { VRM_EDITEUR: { email: 'contact@exemple.invalid' } }, navigator: { languages: ['fr-FR'] }, location: { search: '?v=5.800.0' }, URLSearchParams,
+      document: { documentElement: {}, body, querySelectorAll: () => [], querySelector: () => null, getElementById: (id) => el[id] } };
+    ctx.window.VRM_EDITEUR.email = 'contact@exemple.fr';
+    vm.createContext(ctx); vm.runInContext(js, ctx);
+    const b = el.envoyer;
+    const vide = b.getAttribute('aria-disabled') === 'true' && b.getAttribute('href') === '#';
+    el.pourquoi.value = 'Trop de notifications'; el.pourquoi.ecoutes.input();
+    const h = b.getAttribute('href') || '';
+    dit(vide && h.startsWith('mailto:contact@exemple.fr?subject=') && decodeURIComponent(h.split('&body=')[1] || '').includes('Trop de notifications') && decodeURIComponent(h).includes('5.800.0') && b.getAttribute('aria-disabled') === 'false', 'D2f · vide ⇒ bouton éteint ; écrit ⇒ mailto avec SON texte et la version', h);
+  }
+  const fonctions = fs.readdirSync(path.join(RACINE, 'api')).filter((x) => x.endsWith('.js'));
+  dit(fonctions.length <= 12, 'D3 · 12 fonctions api/ au plus', String(fonctions.length));
+
+  console.log('Accord pour la session Vinted');
+  const badge = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
+  const popup = fs.readFileSync(path.join(EXT, 'popup.js'), 'utf8');
+  const clair = (t) => /jetons de connexion Vinted/.test(t) && /ton espace VRM/.test(t) && /Rien ne part sans ton accord/.test(t) && /vrm\.center\/legal\/extension\.html/.test(t);
+  dit(clair(badge), 'C1a · carte du logo : quoi, où, « rien ne part sans ton accord », lien confidentialité');
+  dit(clair(popup), 'C1b · fenêtre de l’extension : pareil');
+
+  console.log(ko ? `\n❌ ${ko} contrôle(s) en échec` : '\n✅ tout est vert');
+  process.exit(ko ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

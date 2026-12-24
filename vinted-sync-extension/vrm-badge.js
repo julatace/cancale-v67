@@ -217,6 +217,7 @@ function vrmVerifVisible(sel) {
   .b.sec:hover { background: var(--survol); }
   .b:disabled { opacity: .6; cursor: default; }
   .q { font-size: 14px; font-weight: 600; margin: 2px 0 4px; }
+  [data-jetons-quoi] a { color: inherit; text-decoration: underline; }
   .q b { font-weight: 700; }
   .err { margin-top: 8px; font-size: 12px; color: var(--ambre); }
   /* 5.329 : le formulaire est DANS la carte (shadow root fermée), sous l'état. */
@@ -10802,7 +10803,7 @@ function vrmVerifVisible(sel) {
     poserHtml(question, `<button class="fermer" data-jetons-plus-tard title="Plus tard" aria-label="Plus tard">×</button>
       <div class="tete"><b>VRM</b></div>
       <div class="q" data-jetons-question>Partager ta session Vinted avec VRM ?</div>
-      <div class="val gris">Pour lire tes comptes depuis l'app VRM.</div>
+      <div class="val gris" data-jetons-quoi>Tes jetons de connexion Vinted iront dans ton espace VRM, pour agir depuis l'app. Rien ne part sans ton accord. <a href="https://vrm.center/legal/extension.html" target="_blank" rel="noopener">Confidentialité</a></div>
       <button class="b" data-jetons="oui">Autoriser</button>
       <button class="b sec" data-jetons="non">Refuser</button>
       ${jetonsErreur ? `<div class="err">${esc(jetonsErreur)}</div>` : ''}`);

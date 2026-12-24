@@ -41,6 +41,9 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., ext. 5.800 `bienvenueinstall` `pagedesinstall`) Chrome Web Store : la connexion s'ouvre seule à l'installation,
+  // une page à la désinstallation ; l'accord pour la session Vinted dit ce qui part, où, et rien avant SON accord.
+  { id: 'ext-installation-claire', date: '2026-12-24', titre: 'L’extension s’installe et se connecte seule', phrase: 'Ta session Vinted part seulement après ton accord.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., ext. 5.791) Julien : « quand je fais des envois de messages aux favoris […] je voudrais bien une petite notif » :
   // UNE notification par lot fini (favoris, série de republications), les nombres du bilan serveur.
   { id: 'notif-gestes-auto', date: '2026-12-23', titre: 'Notifié quand VRM agit seul', phrase: 'Offre de 35 € acceptée : tu le sais aussitôt.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
