@@ -23556,6 +23556,41 @@ const NOTIF_FOND = {
   ex_toutes: { fr: 'Toutes les photos connues sont là.', en: 'All known photos are here.', es: 'Están todas las fotos conocidas.', it: 'Ci sono tutte le foto conosciute.', de: 'Alle bekannten Fotos sind da.' },
   ex_sansdesc: { fr: '{n} description(s) pas encore lue(s) par l’extension : colonne « description » vide.', en: '{n} description(s) not yet read by the extension: column “description” empty.', es: '{n} descripción(es) aún no leída(s) por la extensión: columna « description » vacía.', it: '{n} descrizione/i non ancora letta/e dall’estensione: colonna « description » vuota.', de: '{n} Beschreibung(en) noch nicht von der Erweiterung gelesen: Spalte „description“ leer.' },
 };
+// ══ 5.802 (24 déc., proposition 259, `notifdiscretes`) <notif-discretes-regle> Les notifications de BUREAU de l'extension
+//    (garde de prix, agent, relance acceptée, modération Vestiaire) suivent SON réglage `push_prefs.discretes` (éteint par
+//    défaut, Réglages → Notifications de l'app) : allumé, le titre ne dit que la SORTE, le corps « Ouvre VRM pour voir le
+//    détail. » — ni montant, ni pseudo, ni titre d'article, ni texte de message, ni image. Les textes = `TEXTES_DISCRETS`
+//    (api/_lib/notif-discrete.js). Réglage pas lu ⇒ le dernier lu (mémoire 10 min) ; jamais lu ⇒ éteint (comme le défaut).
+// </notif-discretes-regle>
+const NOTIF_DISCRETES = 'vrmNotifDiscretes';
+const TEXTES_DISCRETS_EXT = {
+  fr: { corps: 'Ouvre VRM pour voir le détail.', autre: 'Nouvelle notification', f: { offres: 'Nouvelle offre', messages: 'Nouveau message', pannes: 'À vérifier dans VRM' } },
+  en: { corps: 'Open VRM to see the details.', autre: 'New notification', f: { offres: 'New offer', messages: 'New message', pannes: 'To check in VRM' } },
+  es: { corps: 'Abre VRM para ver el detalle.', autre: 'Nueva notificación', f: { offres: 'Nueva oferta', messages: 'Nuevo mensaje', pannes: 'Por revisar en VRM' } },
+  it: { corps: 'Apri VRM per vedere i dettagli.', autre: 'Nuova notifica', f: { offres: 'Nuova offerta', messages: 'Nuovo messaggio', pannes: 'Da controllare in VRM' } },
+  de: { corps: 'Öffne VRM, um die Details zu sehen.', autre: 'Neue Benachrichtigung', f: { offres: 'Neues Angebot', messages: 'Neue Nachricht', pannes: 'In VRM prüfen' } },
+};
+const FAMILLE_NOTIF_BUREAU = [[/^vrm-ra-/, 'offres'], [/^vrm-agent-/, 'messages'], [/^vrm-garde-/, 'pannes'], [/^vrm-vc-mod-/, 'pannes']];
+async function notifDiscretesActives() {
+  let m = null; try { m = (await chrome.storage.local.get(NOTIF_DISCRETES))[NOTIF_DISCRETES] || null; } catch (_) { m = null; }
+  if (m && Date.now() - Number(m.at || 0) < 600000 && Number(m.at) <= Date.now() + 60000) return m.on === true;
+  let rows = null; try { rows = await sbGet('app_data?id=eq.push_prefs&select=d:data->discretes'); } catch (_) { rows = null; }
+  if (!Array.isArray(rows)) return !!(m && m.on === true);   // pas lu : le dernier lu, sinon éteint
+  const on = !!(rows[0] && rows[0].d === true);
+  try { await chrome.storage.local.set({ [NOTIF_DISCRETES]: { on, at: Date.now() } }); } catch (_) {}
+  return on;
+}
+function optsDiscretes(id, opts, l) {
+  const L = TEXTES_DISCRETS_EXT[l] || TEXTES_DISCRETS_EXT.fr;
+  const fam = (FAMILLE_NOTIF_BUREAU.find(([re]) => re.test(String(id))) || [])[1];
+  const { imageUrl: _i, items: _it, contextMessage: _c, ...reste } = opts || {};
+  return Object.assign({}, reste, { type: 'basic', title: (fam && L.f[fam]) || L.autre, message: L.corps });
+}
+async function creerNotifBureau(id, opts, cb) {
+  let o = opts;
+  try { if (await notifDiscretesActives()) { let l = 'fr'; try { l = await langueFond(); } catch (_) {} o = optsDiscretes(id, opts, l); } } catch (_) { o = opts; }
+  try { chrome.notifications.create(id, o, cb || (() => { void chrome.runtime.lastError; })); } catch (_) {}
+}
 function tFond(cle, vars, l) {
   const m = NOTIF_FOND[cle]; const lg = l || langueFond();
   const s = m ? (m[lg] || m.fr) : String(cle);
@@ -23615,7 +23650,7 @@ async function notifierGardeBloquee({ site, uid, id, num, sorte, g }) {
     const titre = tFond(sorte === 'prix' ? 't_prix' : 't_offre', null, l) + (qui ? ' · ' + qui : '');
     const ph = gardePhraseLangue(g, l);
     const message = [(quoi ? quoi + ' — ' : '') + ph + '.', tFond('rien', null, l), gardeGesteLangue(g, l), tFond('toucher', null, l)].filter(Boolean).join(' ');
-    chrome.notifications.create('vrm-garde-' + site + '-' + String(id || '').slice(-12), { type: 'basic', iconUrl: 'icon-128.png', title: titre, message }, () => { void chrome.runtime.lastError; });
+    creerNotifBureau('vrm-garde-' + site + '-' + String(id || '').slice(-12), { type: 'basic', iconUrl: 'icon-128.png', title: titre, message }, () => { void chrome.runtime.lastError; });
   } catch (_) {}
 }
 // LA GARDE. `sorte` : 'prix' | 'offre' | 'lot' ; `mode` : 'main' (SON geste) | 'auto' ; `plancher` absent ⇒ lu ici.
@@ -56401,7 +56436,7 @@ async function agentArreter(uid, raison) {
       const l = langueFond();
       let qui = ''; try { qui = String(await loginDe(String(uid), { attendreMs: 800 }) || ''); } catch (_) { qui = ''; }
       const pourquoi = tFond(raison === 'robot' ? 'ag_robot' : raison === 'pause' ? 'ag_pause' : raison === 'compte-bloque' ? 'ag_bloque' : 'ag_frein', null, l);
-      chrome.notifications.create('vrm-agent-' + uid, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('ag_titre', { qui: qui || 'Vinted' }, l), message: [pourquoi, tFond('ag_suite', null, l), tFond('toucher', null, l)].join(' ') }, () => { void chrome.runtime.lastError; });
+      creerNotifBureau('vrm-agent-' + uid, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('ag_titre', { qui: qui || 'Vinted' }, l), message: [pourquoi, tFond('ag_suite', null, l), tFond('toucher', null, l)].join(' ') }, () => { void chrome.runtime.lastError; });
     }
   } catch (_) {}
 }
@@ -56747,7 +56782,7 @@ async function raPrevenir(uid, e, resume, langueV = null) {
     if (chrome.notifications && chrome.notifications.create) {
       const l = RAC_LANGUES.includes(langueV) ? langueV : langueFond();   // ce que voit le VENDEUR : SA langue VRM
       let qui = ''; try { qui = String(await loginDe(String(uid), { attendreMs: 800 }) || ''); } catch (_) { qui = ''; }
-      chrome.notifications.create('vrm-ra-' + conv, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('ra_titre', { qui: qui || 'Vinted' }, l), message: [String(resume || ''), tFond('toucher', null, l)].filter(Boolean).join(' ') }, () => { void chrome.runtime.lastError; });
+      creerNotifBureau('vrm-ra-' + conv, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('ra_titre', { qui: qui || 'Vinted' }, l), message: [String(resume || ''), tFond('toucher', null, l)].filter(Boolean).join(' ') }, () => { void chrome.runtime.lastError; });
     }
   } catch (_) {}
   return true;
@@ -67231,7 +67266,7 @@ function annoncerModerationVc(evts) {
     for (const e of (evts || []).slice(0, 5)) {
       const t = VC_MOD_TEXTES[e.vers]; if (!t) continue;
       const l = langueFond(), titre = String(e.titre || '').replace(/\s+/g, ' ').trim().slice(0, 90) || VC_MOD_SANS_TITRE[l];
-      if (chrome.notifications && chrome.notifications.create) chrome.notifications.create('vrm-vc-mod-' + String(e.id).slice(-12) + '-' + e.vers, { type: 'basic', iconUrl: 'icon-128.png', title: 'VRM', message: `${t[l]} : ${titre}` }, () => { void chrome.runtime.lastError; });
+      if (chrome.notifications && chrome.notifications.create) creerNotifBureau('vrm-vc-mod-' + String(e.id).slice(-12) + '-' + e.vers, { type: 'basic', iconUrl: 'icon-128.png', title: 'VRM', message: `${t[l]} : ${titre}` }, () => { void chrome.runtime.lastError; });
     }
   } catch (_) {}
 }

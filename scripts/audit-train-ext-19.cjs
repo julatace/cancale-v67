@@ -39,6 +39,7 @@ const MUTATIONS = {
   'reapprendre-sans-delai': ["!(t - Number(c[n].visite || 0) < REAPPRENDRE_VISITE_MS)", "true"],
   'config-routes-libres': ["    if (!v.table) return { raison: 'routes' };\n    config.routes = o.routes;", "    config.routes = o.routes;"],
   'ancienne-vendue-dite': ["  if (vp.vendus && vp.vendus.has(String(a))) return false;\n", ""],
+  'discretes-ignore': ["  try { if (await notifDiscretesActives()) {", "  try { if (false) {"],
   'site-sans-confirme': ["async function changerSiteOffre(msg) {\n  const pf = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';\n  if (!pf) return { ok: false, code: 'plateforme' };\n  if (msg.confirme !== true) return { ok: false, code: 'confirme' };", "async function changerSiteOffre(msg) {\n  const pf = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';\n  if (!pf) return { ok: false, code: 'plateforme' };"],
 };
 if (process.argv.includes('--prouve')) {
@@ -266,6 +267,20 @@ const monter = (o = {}) => faireFond(Object.assign({ src: SRC, store: Object.ass
     dit(/const enLigne = \(a\) => enLigneNonVendueExt\(vp, comptes, a\);/.test(fs.readFileSync(SRC, 'utf8')), 'K0 le robot juge « encore en ligne » par cette garde');
     const a = await essai([], false), b = await essai(['900'], false), c = await essai([], true);
     dit(a === true && b === false && c === null, 'K1 ancienne en ligne ⇒ dite ; PROUVÉE vendue ⇒ jamais « encore en ligne » ; ventes pas lues ⇒ pas su', { a, b, c });
+  }
+  // ── L : notifications de bureau discrètes (proposition 259) ──────────────────────────────────────────────
+  {
+    for (const on of [true, false]) {
+      const F = monter({ lignes: { push_prefs: { discretes: on } }, notifications: true });
+      const crees = [];
+      F.ctx.chrome.notifications = { create: (id, o, cb) => { crees.push([id, o]); if (cb) cb(); } };
+      await ev(F, 'creerNotifBureau')('vrm-ra-123', { type: 'basic', iconUrl: 'icon-128.png', title: 'acheteuse_7 a accepté', message: 'Offre de 45 € acceptée sur Nike Dunk 42', imageUrl: 'https://images1.vinted.net/x.jpg' });
+      const o = crees[0] && crees[0][1];
+      if (on) dit(o && o.title === 'Nouvelle offre' && o.message === 'Ouvre VRM pour voir le détail.' && !o.imageUrl && !/acheteuse|45|Nike/.test(JSON.stringify(o)), 'L1 réglage allumé : la sorte seule — ni pseudo, ni montant, ni titre, ni image', o);
+      else dit(o && /acheteuse_7/.test(o.title) && /45 €/.test(o.message), 'L2 réglage éteint (défaut) : la notification entière, comme avant', o);
+    }
+    const src = fs.readFileSync(SRC, 'utf8');
+    dit(!/chrome\.notifications\.create\('vrm-(?:ra|agent|garde|vc-mod)-/.test(src), 'L3 les notifications à pseudo ou montant (relance, agent, garde, Vestiaire) passent toutes par la règle discrète');
   }
   console.log(`\n${ko ? '❌' : '✅'} audit-train-ext-19 : ${ok} verts, ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
