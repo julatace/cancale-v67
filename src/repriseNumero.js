@@ -144,3 +144,36 @@ export function reprisesRecouvertes({ enLigneIds, numeros, numeroVente, reprenab
   }
   return out;
 }
+
+// ── (24 déc., republication-filigrane) LA FICHE CONTINUÉE : L'ACHAT DE L'ANCIENNE SUIT SA REPUBLICATION ───────────────────────
+// Julien (24 déc.) : « tu reprends l'ancien achat qui correspondait à l'ancienne annonce et tu le relies à la nouvelle — c'est le
+// même numéro, donc tu fais tout le lien, tu continues la fiche ». `repriseNumerosRecreation` copie déjà toute la fiche de
+// l'ancienne ; les AUTRES chemins qui posent `recreeDe` (photo fabriquée par VRM, N° écrit dans la description, reprise d'une fiche
+// « En attente ») ne posaient que le N° : l'achat relié (`buyFromId`), le prix d'achat et le prix mini restaient sur l'ancienne.
+// Règle (PURE) : la nouvelle (présente) dit elle-même qui elle remplace (`recreeDe`, une IDENTITÉ posée par VRM — jamais un titre,
+// jamais une ressemblance) ET porte le MÊME N° que l'ancienne (`cle`) : elle prend ce qui lui MANQUE de l'ancienne —
+//   · l'achat relié (`buyFromId`, `buyFrom`) si elle n'en a aucun (un autre achat posé sur elle reste : sa saisie) ;
+//   · le prix d'achat (et sa source) s'il est vide chez elle (une saisie, même « 0 », n'est jamais touchée) ;
+//   · le prix mini (`min`, `minAt`) si elle n'en a jamais eu.
+// N° différent, ancienne inconnue, `recreeDe` vers elle-même ⇒ rien. Rend { id: champs à poser } ({} : rien — la passe converge).
+export function ficheContinuee({ presents, numeros, cle } = {}) {
+  const out = {};
+  const k = cle || cleNum;
+  const N = numeros && typeof numeros === 'object' ? numeros : {};
+  const s = (v) => String(v == null ? '' : v).trim();
+  const tx = (v) => (/^\d{6,}$/.test(s(v)) ? s(v) : '');
+  const vide = (v) => v == null || s(v) === '';
+  for (const id0 of (presents || [])) {
+    const id = s(id0); const f = N[id];
+    if (!f || typeof f !== 'object' || !s(f.numero)) continue;
+    const a = s(f.recreeDe); if (!a || a === id) continue;
+    const anc = N[a];
+    if (!anc || typeof anc !== 'object' || !s(anc.numero) || k(anc.numero) !== k(f.numero)) continue;
+    const p = {};
+    if (!tx(f.buyFromId) && vide(f.buyFromId) && tx(anc.buyFromId)) { p.buyFromId = tx(anc.buyFromId); if (anc.buyFrom && typeof anc.buyFrom === 'object') p.buyFrom = anc.buyFrom; }
+    if (vide(f.buyPrice) && !vide(anc.buyPrice)) { p.buyPrice = anc.buyPrice; if (anc.buyPriceSource) p.buyPriceSource = anc.buyPriceSource; if (anc.buyPriceRecuTx) p.buyPriceRecuTx = anc.buyPriceRecuTx; }
+    if (vide(f.minAt) && vide(f.min) && !vide(anc.min)) { p.min = s(anc.min); if (anc.minAt) p.minAt = anc.minAt; }
+    if (Object.keys(p).length) out[id] = { ...p, continueeDe: a };
+  }
+  return out;
+}

@@ -36,7 +36,7 @@ export function evenementsDe({ reconnues = [], conflits = [], repub = [], numero
     if (!r || !str(r.id) || !str(r.item) || !str(r.numero)) continue;
     const ancienne = !!str(r.ancien);
     out.push({ id: str(r.id), ...(ancienne && str(r.idReconnu) ? { vus: [str(r.idReconnu)] } : {}), sorte: ancienne ? 'ancienne' : 'repub', numero: str(r.numero), item: str(r.item),
-      de: '', vers: str(r.uid), deNom: '', versNom: nomCompte(r.uid) || '', ancien: str(r.ancien), compteAncien: str(r.uidAncien) || str(r.uid), siteAncien: str(r.siteAncien) || 'vinted', fiche: '', photo: r.photo || null, titre: str(r.titre).slice(0, 80), at });
+      de: '', vers: str(r.uid), deNom: '', versNom: nomCompte(r.uid) || '', ancien: str(r.ancien), compteAncien: str(r.uidAncien) || str(r.uid), siteAncien: str(r.siteAncien) || 'vinted', fiche: '', photo: r.photo || null, titre: str(r.titre).slice(0, 80), ...(r.achat && !ancienne ? { achat: true } : {}), at });
   }
   for (const r of Array.isArray(reconnues) ? reconnues : []) {
     if (!r || r.par !== 'marque' || r.sorte !== 'annonce' || !str(r.numero)) continue;
@@ -65,7 +65,8 @@ export function textesEvenement(e) {
   if (e.sorte === 'conflit') return { t0: tr('rec.conflit'), t1: tr('rec.numero', { n }), t2: tr('rec.conflitSous') };
   // (20 déc.) Sans l'extension prête pour CE compte : la phrase de Julien (« supprime-la toi-même »), jamais un bouton qui n'agit pas.
   if (e.sorte === 'ancienne') return { t0: tr('rec.ancienne'), t1: tr('rec.numero', { n }), t2: e.voie === 'toi' ? phraseToi(e.siteAncien) : tr('rec.ancienneSous') };
-  if (e.sorte === 'repub') return { t0: tr('rec.republiee', { compte: vers }), t1: tr('rec.numero', { n }), t2: '' };
+  // (24 déc., republication-filigrane) l'achat de l'ancienne a suivi (la reprise copie sa fiche) : « Fiche continuée, achat repris ».
+  if (e.sorte === 'repub') return { t0: tr('rec.republiee', { compte: vers }), t1: tr('rec.numero', { n }), t2: e.achat ? tr('rec.ficheContinuee') : '' };
   return { t0: tr('rec.publiee', { compte: vers }), t1: tr('rec.numero', { n }), t2: '' };
 }
 

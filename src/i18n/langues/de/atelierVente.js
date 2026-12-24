@@ -379,6 +379,7 @@ export default {
   "rel.titre": "Warum diese Nr.",
   "rec.republiee": "Neu eingestellt bei {compte}",
   "rec.garde": "Nr. {n} behalten",
+  "rec.ficheContinuee": "Karteikarte fortgeführt, Kauf übernommen",
   "rec.publiee": "Eingestellt bei {compte}",
   "rec.aussi": "Auch eingestellt bei {compte}",
   "rec.numero": "Nr. {n}",

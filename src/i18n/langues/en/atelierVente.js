@@ -379,6 +379,7 @@ export default {
   "rel.titre": "Why this No.",
   "rec.republiee": "Relisted on {compte}",
   "rec.garde": "No. {n} kept",
+  "rec.ficheContinuee": "Record continued, purchase carried over",
   "rec.publiee": "Listed on {compte}",
   "rec.aussi": "Also listed on {compte}",
   "rec.numero": "No. {n}",

@@ -1,5 +1,9 @@
 // es · Republiée dans l'app Vinted (15 nov.) — src/republieTelephone.js.
 export default {
+  // (24 déc., republication-filigrane) la fiche continuée (src/repriseNumero.js `ficheContinuee`)
+  "fc.un": "N°{numero} republicado · ficha continuada",
+  "fc.plusieurs": {"one": "{n} artículo republicado · ficha continuada · {numeros}", "other": "{n} artículos republicados · fichas continuadas · {numeros}"},
+  "fc.geste": "compra vinculada y precio de compra retomados del anuncio anterior",
   "rt.reconnu.un": "N°{numero} reconocido por su foto",
   "rt.reconnu.plusieurs": {"one": "{n} N° reconocido por su foto · {numeros}", "other": "{n} N° reconocidos por su foto · {numeros}"},
   "rt.reconnu.geste": "republicado en la app de Vinted, la caja no cambia",

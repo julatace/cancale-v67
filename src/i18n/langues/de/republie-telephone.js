@@ -1,5 +1,9 @@
 // de · Republiée dans l'app Vinted (15 nov.) — src/republieTelephone.js.
 export default {
+  // (24 déc., republication-filigrane) la fiche continuée (src/repriseNumero.js `ficheContinuee`)
+  "fc.un": "Nr. {numero} neu eingestellt · Karteikarte fortgeführt",
+  "fc.plusieurs": {"one": "{n} Artikel neu eingestellt · Karteikarte fortgeführt · {numeros}", "other": "{n} Artikel neu eingestellt · Karteikarten fortgeführt · {numeros}"},
+  "fc.geste": "verknüpfter Kauf und Einkaufspreis aus der alten Anzeige übernommen",
   "rt.reconnu.un": "Nr. {numero} am Foto erkannt",
   "rt.reconnu.plusieurs": {"one": "{n} Nr. am Foto erkannt · {numeros}", "other": "{n} Nr. an ihrem Foto erkannt · {numeros}"},
   "rt.reconnu.geste": "in der Vinted-App neu eingestellt, der Karton bleibt gleich",

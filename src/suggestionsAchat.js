@@ -91,12 +91,21 @@ export function tailleDuTitre(titre) {
 
 // ── Combien d'articles sont reliés à chaque achat ───────────────────────────
 // `numeros` (fiches) et `saleOv` (ventes sans fiche) : Map tx → nombre de liens.
+// (24 déc., republication-filigrane) UN ARTICLE = UN N° : l'annonce republiée continue la fiche de l'ancienne (même N°, même achat,
+// `ficheContinuee`) et la vente porte le N° de sa fiche — deux lignes au même achat ET au même N° comptent pour UN article (comme
+// `prixAPoser`). Une ligne sans N° compte seule.
+const cleNumLien = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 export function liensParAchat(numeros, saleOv) {
-  const m = new Map();
+  const vus = new Map();
+  let i = 0;
   for (const src of [numeros, saleOv]) for (const e of Object.values(src || {})) {
     if (!e || e.buyFromId == null || String(e.buyFromId) === '') continue;
-    const k = String(e.buyFromId); m.set(k, (m.get(k) || 0) + 1);
+    const k = String(e.buyFromId); const n = cleNumLien(e.numero);
+    if (!vus.has(k)) vus.set(k, new Set());
+    vus.get(k).add(n ? 'n:' + n : 'l:' + (i++));
   }
+  const m = new Map();
+  for (const [k, s] of vus) m.set(k, s.size);
   return m;
 }
 // L'achat peut-il encore être relié ? `curTx` : celui déjà relié à CET article.

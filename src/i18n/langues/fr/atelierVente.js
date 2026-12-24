@@ -379,6 +379,7 @@ export default {
   "rel.titre": "Pourquoi ce N°",
   "rec.republiee": "Republiée sur {compte}",
   "rec.garde": "N° {n} gardé",
+  "rec.ficheContinuee": "Fiche continuée, achat repris",
   "rec.publiee": "Publiée sur {compte}",
   "rec.aussi": "Publiée aussi sur {compte}",
   "rec.numero": "N° {n}",

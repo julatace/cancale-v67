@@ -444,6 +444,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Invia una foto, Messaggi ovunque', 'Il «+» del campo; Messaggi in alto in ogni schermata.'],
     de: ['Foto senden, Nachrichten überall', 'Das „+“ am Feld; Nachrichten oben auf jedem Bildschirm.'],
   },
+  'republiee-fiche-continuee': {
+    en: ['Relisted: the record carries on', 'Same number, same purchase, same purchase price.'],
+    es: ['Republicado: la ficha continúa', 'Mismo número, misma compra, mismo precio de compra.'],
+    it: ['Ripubblicato: la scheda continua', 'Stesso numero, stesso acquisto, stesso prezzo d’acquisto.'],
+    de: ['Neu eingestellt: die Karteikarte läuft weiter', 'Gleiche Nummer, gleicher Kauf, gleicher Einkaufspreis.'],
+  },
   'etiquetage-vendeur': {
     en: ['Your own number recognised and printed', 'Title, description or photo, from Extension.'],
     es: ['Tu propio número reconocido e impreso', 'Título, descripción o foto, desde Extensión.'],

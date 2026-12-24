@@ -379,6 +379,7 @@ export default {
   "rel.titre": "Por qué este N.º",
   "rec.republiee": "Republicado en {compte}",
   "rec.garde": "N.º {n} conservado",
+  "rec.ficheContinuee": "Ficha continuada, compra retomada",
   "rec.publiee": "Publicado en {compte}",
   "rec.aussi": "Publicado también en {compte}",
   "rec.numero": "N.º {n}",

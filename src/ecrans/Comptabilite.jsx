@@ -88,7 +88,7 @@ import { souvenir, retenir } from '../memoireEcrans.js';
 import { TeteStudio, BoutonPlein, Rond, TuilesFiltres } from '../design/StudioVentes.jsx';
 import { statutRetourneExpediteur, cleReparti } from '../../api/_lib/colis-non-retire.js';
 import { sortiParSuivis, sortiParSuivi, suiviDeLigne, lienSuivi, codePostalLu, nouvelleVinted, transporteurDeForme, colisInternational, suiviValide, TRANSPORTEURS_SAISIE, normaliserCodePostal, idSuiviManuel, finDeCommandeAchat, txAchatsEnRetour, achatEnRetour, fusionTransporteur, ligneDuTransporteur, ligneDeSuiviTransporteur, leverGarde, incidentDeSuivis, incidentDeLigne, repartiAffichable, nomTransporteurSuivi } from '../../api/_lib/suivi-colis.js';
-import { repriseNumerosRecreation, tableRecrees, archivesAEcrire, reprisesRecouvertes } from '../repriseNumero.js';
+import { repriseNumerosRecreation, tableRecrees, archivesAEcrire, reprisesRecouvertes, ficheContinuee } from '../repriseNumero.js';
 import { ecouterSauvegarde } from '../ecouteCles.js';
 import { etatAnnonceVinted, raisonPasSelectionnable, actionsPossibles, raisonCommune, ACTIONS_TUILES, ETATS_ANNONCE, liensRepubMain, fusionLiensRecrees, candidatsNouvelle, etatSuiviMain, minisSelection, ecritureMini } from '../annoncesActions.js';
 import { phraseJournee as phraseATrancher, photosJournee as photosATrancher, typesJournee as typesATrancher, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher, attendSesCartes as attendSesCartesTrancher, JOB_SOURCE as JOB_SOURCE_TRANCHER } from '../aTrancher.js';
@@ -2972,6 +2972,15 @@ function direNumerosReconnus(liste) {
     const titre = l.length === 1 ? tr('rt.reconnu.un', { numero: String(l[0].numero) }) : tr('rt.reconnu.plusieurs', { n: l.length, numeros: listeNumeros(l.map((x) => x.numero)) });
     accompagner('numero.reconnu', { vars: { mot: titre } }).fini();   // (accompagnement) la pilule `numero.reconnu`
     alerteLocale(titre, tr('rt.reconnu.geste'), '?tab=journee').catch(() => {});
+  } catch (_) {}
+}
+// (24 déc., republication-filigrane) « N° 12 · fiche continuée » : l'achat de l'ancienne annonce suit sa republication (`ficheContinuee`).
+function direFichesContinuees(liste) {
+  try {
+    const l = (Array.isArray(liste) ? liste : []).filter((x) => x && String(x.numero || '').trim());
+    if (!l.length) return;
+    const titre = l.length === 1 ? tr('fc.un', { numero: String(l[0].numero) }) : tr('fc.plusieurs', { n: l.length, numeros: listeNumeros(l.map((x) => x.numero)) });
+    alerteLocale(titre, tr('fc.geste'), '?tab=annonces').catch(() => {});
   } catch (_) {}
 }
 // ⟦← App.jsx #184⟧
@@ -16784,6 +16793,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const sv = typeof repubMainEff !== 'undefined' && repubMainEff ? repubMainEff[String(id)] : null;
       return sv && lectureCompleteAnnonce({ _acc: { vinted_user_id: String(sv.uid || '') } }, listings) ? false : null;
     };
+    // (24 déc., republication-filigrane) « Supprimer l'ancienne » seulement pour une ancienne PROUVÉE NON VENDUE : une vente prouvée par
+    // identité (transaction de CETTE annonce) ou marquée vendue par Vinted ⇒ aucune carte « encore en ligne » (jamais un bouton qui
+    // supprimerait la trace d'une vente) — l'ancienne vendue est l'affaire de la double vente, pas d'une suppression.
+    const ancienneVendueRC = (id) => !!(numVentesParIdentite && numVentesParIdentite.parItem && numVentesParIdentite.parItem[String(id)]) || !!(venduesVinted && venduesVinted.has(String(id)));
+    const enLigneNonVendueRC = (id) => (ancienneVendueRC(id) ? null : enLigneRC(id));
     const presentsRep = new Set([...items, ...(listings.aConfirmer || []), ...(listings.brouillons || [])].map((x) => String(x && x.id)));
     const vusRep = lireObjet(VUS_EN_LIGNE), decisionsRep = lireObjet(CYCLE_DECISIONS);
     const registreRep = lireObjet(CLE_PHOTOS_VRM), memRep = lireObjet(CLE_EMPREINTES_FICHES), reponsesRep = lireObjet(CLE_REPUB_REPONSES), attenteRep = lireObjet(CLE_REPUB_ATTENTE);
@@ -16833,7 +16847,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const itRC = items.find((x) => String(x.id) === String(nid));
           if (sRC && sRC.par === 'marque' && String(sRC.nouvelId || '') === String(nid) && itRC && reprises[nid] && String(reprises[nid].numero || '').trim()) {
             const idRC = idReconnuRC(nid, reprises[nid].numero, cleNum);
-            repubReconnus.push({ id: idRC, idReconnu: idRC, item: String(nid), uid: String(itRC._acc?.vinted_user_id ?? ''), numero: String(reprises[nid].numero), par: 'repub', ancien: '', titre: itRC.title || '', photo: itRC.photo || null });
+            repubReconnus.push({ id: idRC, idReconnu: idRC, item: String(nid), uid: String(itRC._acc?.vinted_user_id ?? ''), numero: String(reprises[nid].numero), par: 'repub', ancien: '', titre: itRC.title || '', photo: itRC.photo || null, achat: !!String(reprises[nid].buyFromId || '').trim() });
           }
         }
       }
@@ -16987,7 +17001,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // ligne · Supprime-la » avec « Voir l'ancienne ». Pas su ⇒ aucun avertissement. Rien n'est supprimé d'ici (§3).
           const codeRC = (eaMarques && eaMarques[String(it.id)]) || '';
           if (codeRC && typeof aDireRC === 'function') {
-            const dRC = aDireRC({ itemId: it.id, uid: String(it._acc?.vinted_user_id ?? ''), code: codeRC, suivis: repubMainEff, fiches: load(CLE_FICHES_EA, {}) || {}, numeros: nextNum, enLigne: enLigneRC, cle: cleNum });
+            const dRC = aDireRC({ itemId: it.id, uid: String(it._acc?.vinted_user_id ?? ''), code: codeRC, suivis: repubMainEff, fiches: load(CLE_FICHES_EA, {}) || {}, numeros: nextNum, enLigne: enLigneNonVendueRC, cle: cleNum });
             if (dRC && dRC.par === 'repub') repubReconnus.push({ ...dRC, uidAncien: dRC.ancien ? String(((repubMainEff || {})[dRC.ancien] || {}).uid || '') : '', titre: it.title || '', photo: it.photo || null });
             filigraneEtats[String(it.id)] = dRC && dRC.numero ? (dRC.ancien ? { etat: 'ancienne', numero: dRC.numero, ancien: dRC.ancien } : { etat: 'reconnu', numero: dRC.numero }) : { etat: 'lecture' };
           } else filigraneEtats[String(it.id)] = { etat: 'lecture' };
@@ -17072,6 +17086,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (Object.keys(h).length) { nextNum[it.id] = { ...e, ...h }; changed = true; }
       }
     }
+    // (24 déc., republication-filigrane — src/repriseNumero.js `ficheContinuee`) <fiche-continuee> LA REPUBLICATION CONTINUE LA FICHE :
+    // une annonce qui dit elle-même qui elle remplace (`recreeDe`, identité posée par VRM) et porte le MÊME N° prend l'achat relié, le
+    // prix d'achat et le prix mini de l'ancienne quand ils lui manquent (rien d'écrasé). Dit une fois : « N° 12 · fiche continuée ».
+    const continuees = [];
+    {
+      const fc = ficheContinuee({ presents: items.map((x) => x.id), numeros: nextNum, cle: cleNum });
+      for (const id of Object.keys(fc)) { nextNum[id] = { ...nextNum[id], ...fc[id] }; changed = true; if (fc[id].buyFromId || fc[id].buyPrice != null) continuees.push({ id, numero: String(nextNum[id].numero || '') }); }
+    }
+    // </fiche-continuee>
     // (15 nov.) L'attente « republiée ? » (la première fois vue sans N°, synchronisée : la borne de 24 h vaut
     // pour tous ses appareils) et les propositions de Ma journée.
     { const att = majAttenteRepub(attenteRep, { attendent: republieAttente, numerotees: items.filter((x) => String((nextNum[x.id] || {}).numero || '').trim()).map((x) => String(x.id)) });
@@ -17100,6 +17123,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (nouveauxNum.length) direNouveauxNumeros(nouveauxNum);
       // (15 nov.) « N°42 reconnu par sa photo » — une fois, par l'appareil qui l'a repris.
       if (reconnusNum.length) direNumerosReconnus(reconnusNum);
+      if (continuees.length) direFichesContinuees(continuees);
     }
   // ⚠️ `numVentesParIdentite` DOIT être dans les dépendances : les ventes
   // arrivent souvent APRÈS les annonces. Sans elle, une annonce déjà rendue
