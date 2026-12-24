@@ -139,7 +139,9 @@ async function texteDuPdf(octets) {
     'commandeEbayEngagee', 'montantRecuEbay', 'compteEcarteChoix', 'compteEcarteRegle', 'compteEcarte', 'phraseNonComptees', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables', 'declarablesCompta'];
   const ctx = { Date, Math, Number, String, Object, Array, JSON, Map, Set, isFinite, parseFloat, isNaN, console, RAISON_NON_COMPTEE: {},
     // (9 nov.) `compteEcarte` = `compteEcarteRegle(…, reglePlanCourante())` (offre Solo) : règle « pas sue » ⇒ rien bridé.
-    venteHorsPlan: () => false, reglePlanCourante: () => null };
+    venteHorsPlan: () => false, reglePlanCourante: () => null,
+    // (24 déc., compta-juste-2, 165) les ventes « affaire personnelle » : aucune posée dans ce jeu (null = rien n'est sorti).
+    ventesPersoLues: () => null };
   Object.assign(ctx, { vcVenteAnnulee: V.vcVenteAnnulee, montantRecuVc: V.montantRecuVc, caBrutVc: V.caBrutVc, dateVersementVc: V.dateVersementVc, etapeMotVc: V.etapeMotVc, dateVenteVc: V.dateVenteVc });
   vm.createContext(ctx);
   const absents = [];

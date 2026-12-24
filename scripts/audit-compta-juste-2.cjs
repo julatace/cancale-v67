@@ -188,7 +188,14 @@ const pur = (nom) => { const t = sansCommentaires(fs.existsSync(path.join(SRC, n
     verif(rr.depenses.proposes.some((p) => p.ligne.id === 'b2' && p.achat.id === 'vinted:2'), 'un achat mixte est proposé sur SA part carte (20,35 €)');
   } else verif(false, 'src/banque/rapprochement.js ne se charge pas');
   const rg = sansCommentaires(lire('src/registres.js'));
-  verif(/reglement: REGLEMENT_VINTED\[reglementDe\(moyenV\)\] \|\| 'Paiement Vinted'/.test(rg) && /moyenDe: \(tx, vent\) => \{ const r = tx \? index\.get\(String\(tx\)\) : null; return r \? moyenPaiementRecu\(r\.texte, \{ paye:/.test(compta), 'registre et livre de police : le règlement LU sur le reçu de CET achat (par SON n°)');
+  // Le registre garde SA copie de `reglementDe` (sans import) : les deux doivent dire la même chose, sur les trois formes mesurées.
+  const corpsRM = (/const reglementMoyen = (\(m\) => \{[\s\S]*?\});/.exec(rg) || [])[1];
+  if (M && corpsRM) {
+    const rm = eval(corpsRM);
+    const formes = [M.moyenPaiementRecu('*Mode de paiement* le porte-monnaie Vinted (6,20 €)', { paye: 620 }), M.moyenPaiementRecu('*Mode de paiement* Visa, **9640 (13,66 €)', { paye: 1366 }), M.moyenPaiementRecu('*Mode de paiement* Porte-monnaie Vinted (2,77 €) MasterCard, **4203 (20,35 €)', { paye: 2312 }), null];
+    verif(formes.every((m) => rm(m) === M.reglementDe(m)), 'registre : sa copie du type de règlement = `reglementDe`');
+  } else verif(false, 'src/registres.js : `reglementMoyen` introuvable');
+  verif(/reglement: REGLEMENT_VINTED\[reglementMoyen\(moyenV\)\] \|\| 'Paiement Vinted'/.test(rg) && /moyenDe: \(tx, vent\) => \{ const r = tx \? index\.get\(String\(tx\)\) : null; return r \? moyenPaiementRecu\(r\.texte, \{ paye:/.test(compta), 'registre et livre de police : le règlement LU sur le reçu de CET achat (par SON n°)');
 
   // ── G. 164 ──
   console.log('G. Douane à l’achat (164)');

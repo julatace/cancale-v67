@@ -174,7 +174,9 @@ const NM = (() => { try { return fs.realpathSync(path.join(R0, 'node_modules'));
     'moisPeriodeUrssaf', 'minuitParisMs', 'montantPeriodeUrssaf', 'tauxDe', 'aPayerUrssaf', 'regimeValide', 'REGIMES_FISCAUX', 'CLES_REGIMES', 'trRegime', 'libelleRegime', 'TAUX_URSSAF_DEFAUT'];
   const ctx = { Date, Math, Number, String, Object, Array, JSON, Map, Set, Intl, isFinite, parseFloat, isNaN, console, RAISON_NON_COMPTEE: {},
     // (9 nov.) `compteEcarte` = `compteEcarteRegle(…, reglePlanCourante())` (offre Solo) : règle « pas sue » ⇒ rien bridé.
-    venteHorsPlan: () => false, reglePlanCourante: () => null };
+    venteHorsPlan: () => false, reglePlanCourante: () => null,
+    // (24 déc., compta-juste-2, 165) les ventes « affaire personnelle » : aucune posée dans ce jeu (null = rien n'est sorti).
+    ventesPersoLues: () => null };
   if (V) Object.assign(ctx, { vcVenteAnnulee: V.vcVenteAnnulee, montantRecuVc: V.montantRecuVc, caBrutVc: V.caBrutVc, dateVersementVc: V.dateVersementVc, etapeMotVc: V.etapeMotVc, dateVenteVc: V.dateVenteVc });
   vm.createContext(ctx);
   const absents = [];
