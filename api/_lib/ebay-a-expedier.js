@@ -118,6 +118,18 @@ const expediee = (o) => ['FULFILLED', 'SHIPPED'].includes(String((o && o.orderFu
 //   { aPoster, nePasPoster, horsEnvoi, aVerifier }
 // chaque entrée : { orderId, compte, pseudo, titre, sku, itemId, creationDate,
 //   articles, limite (ms|null), jours (int|null), authentification }
+// (24 déc., lot ebay-lancement) LE POINT RELAIS : eBay range le service choisi par l'acheteur dans
+// `fulfillmentStartInstructions[].shippingStep.shippingServiceCode` (Fulfillment API, getOrder). Un code de service
+// de retrait (relais, point, consigne, casier) ⇒ { relais: true, service } ; un code lu qui n'en est pas un ⇒ false ;
+// aucun code lu ⇒ null (« pas su », rien n'est dit). Jamais le nom ni l'adresse : le CODE du service seulement.
+const RELAIS_CODE = /relay|relais|pick ?up|pickup|parcel ?shop|shop2shop|point|locker|consigne|packstation|inpost|mondial|chronopost.?relais|colissimo.?(?:point|relais)|dpd.?pickup|ups.?access/i;
+export function relaisEbay(o) {
+  const f = o && Array.isArray(o.fulfillmentStartInstructions) ? o.fulfillmentStartInstructions : [];
+  const codes = f.map((x) => String((x && x.shippingStep && x.shippingStep.shippingServiceCode) || '').trim()).filter(Boolean);
+  if (!codes.length) return { relais: null, service: null };
+  const c = codes.find((x) => RELAIS_CODE.test(x));
+  return c ? { relais: true, service: c.slice(0, 60) } : { relais: false, service: codes[0].slice(0, 60) };
+}
 export function colisEbay(orders, maintenant = Date.now()) {
   if (!Array.isArray(orders)) return null;
   const aPoster = [], nePasPoster = [], horsEnvoi = [], aVerifier = [], vus = new Set();
@@ -137,6 +149,7 @@ export function colisEbay(orders, maintenant = Date.now()) {
       authentification: li.some((l) => !!(l && l.program && l.program.authenticityVerification)),
       destination: destinationEbay(o),
       envoi: envoiHorsUE(destinationEbay(o), o),
+      relais: relaisEbay(o),
       ordre: o,                                       // la commande rangée (l'app y lit le N° par le SKU)
     };
     const cancel = String((o.cancelStatus && o.cancelStatus.cancelState) || '').toUpperCase();

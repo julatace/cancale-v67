@@ -25,6 +25,8 @@
 //   C. Chiffres · Le mois : le graphique d'Argent (total écrit = somme des barres), TROIS nombres (Ventes · Frais · Reçu), ni « au
 //      moins » ni « ≥ ».
 process.env.BANC_CONSEILS = '1';   // (12 déc.) ce banc juge les conseils : _porte-banc.cjs ne les tait pas
+// (24 déc., audit I1) au téléphone, le lien « ‹ eBay » est caché : le rond de la coque est LE retour.
+const toucherRetourEbay = async (pg, sel) => { const v = await pg.$(sel); if (v && await v.isVisible()) return v.click(); return pg.click('[data-v3-retour]'); };
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -131,6 +133,7 @@ async function ouvrir(b, vp, sombre) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (24 déc.) eBay est fermé à tous : le banc joue le propriétaire (sites ouverts)
   await pg.route('**/api/ebay**', async (route) => {
     const req = route.request();
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(d) });
@@ -199,11 +202,11 @@ const textesLongs = (pg) => pg.evaluate(() => {
 });
 const interdits = () => envois.filter((b) => /etiquette|label|shipping/i.test(String(b.action || '')) || b.applyFreeShipping === true || b.freeShipping === true || b.action === 'repondreoffre');
 const ouvrirRubrique = async (pg, cle) => { await pg.click(`[data-ebe-rubrique="${cle}"]`); await attendre(pg, `[data-espace-ebay="${cle}"]`); };
-const retour = async (pg) => { await pg.click('[data-ebe-retour]'); await attendre(pg, '[data-espace-ebay="jour"]'); };
+const retour = async (pg) => { await toucherRetourEbay(pg, '[data-ebe-retour]'); await attendre(pg, '[data-espace-ebay="jour"]'); };
 
 const partie = async (pg, k) => { await pg.click(`[data-ebe-partie-choix="${k}"]`); await attendre(pg, `[data-ebe-partie="${k}"]`); };
 // (11 déc. nuit) L'accueil d'abord : les cases, UN plein « Publier un article », puis les rangées ; une partie a « ‹ eBay ».
-const accueil = async (pg) => { if (await pg.$('[data-ebe-accueil-retour]')) await pg.click('[data-ebe-accueil-retour]'); await attendre(pg, '[data-ebe-parties="accueil"][data-ebe-accueil]'); };
+const accueil = async (pg) => { if (await pg.$('[data-ebe-accueil-retour]')) await toucherRetourEbay(pg, '[data-ebe-accueil-retour]'); await attendre(pg, '[data-ebe-parties="accueil"][data-ebe-accueil]'); };
 async function parcours(b, vp, sombre, nom) {
   remettre();
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
@@ -393,8 +396,8 @@ async function parcours(b, vp, sombre, nom) {
         trois: [...document.querySelectorAll('[data-ebc-trois] > [data-ebc-chiffre]')].map((x) => x.getAttribute('data-ebc-chiffre') + '=' + x.querySelector('b').textContent.trim()),
         auMoins: /au moins|≥/i.test(zone ? zone.innerText : ''), blocs: document.querySelectorAll('[data-ebe-partie="chiffres"] [data-ebc-bloc]').length };
     });
-    dit(c.graphe && c.total !== '' && c.total === c.somme && c.trois.length === 3 && c.trois[0].startsWith('ventes=') && c.trois[1].startsWith('frais=') && c.trois[2].startsWith('recu=') && !c.auMoins && c.blocs === 1,
-      `C1 ${nom} : Chiffres · Le mois = le graphique d'Argent (total = somme des barres) et TROIS nombres, sans « au moins » ni « ≥ »`, JSON.stringify(c));
+    dit(c.graphe && c.total !== '' && c.total === c.somme && c.trois.length === 2 && c.trois[0].startsWith('ventes=') && c.trois[1].startsWith('frais=') && !c.auMoins && c.blocs === 1,
+      `C1 ${nom} : Chiffres · Le mois = le graphique d'Argent (total = somme des barres) et DEUX nombres (le reçu est le montant du graphique, écrit une fois), sans « au moins » ni « ≥ »`, JSON.stringify(c));
     const tlC = await textesLongs(pg); dit(!tlC.length, `T4 ${nom} : Chiffres, aucun texte de plus de 12 mots`, tlC.join(' | '));
     await capt(pg, nom + '-chiffres-mois');
     await pg.click('[data-ebe-chiffres-choix="commandes"]');
@@ -470,7 +473,7 @@ async function neuf(b, vp, sombre, nom) {
 // COMPTE eBAY RELIÉ : registre vide (la forme projetée `comptes:data->comptes` rend `[{comptes: []}]`).
 //   P1 la page dit ce qu'eBay apporte (≥ 3 points) et porte UN plein « Relier mon compte eBay », rien d'autre de plein ;
 //   P2 aucun texte visible de plus de 8 mots hors « Pourquoi ? » ; P3 le plein ≥ 44 px ;
-//   P4 le toucher mène à la connexion eBay (Comptes eBay : `data-ebay-relier` ou la section compte), sans erreur de page.
+//   P4 le toucher demande UNE adresse de connexion eBay (`authurl`) tout de suite (24 déc. : plus de détour par Comptes et sites).
 async function pasRelie(b, vp, sombre, nom) {
   remettre(); PAS_RELIE = true;
   rows = rows.map((r) => (r.id === 'ebay_comptes' ? { id: 'ebay_comptes', data: { comptes: [] } } : r)).filter((r) => !/^ebay_(listings|orders|messages)$/.test(r.id));
@@ -511,9 +514,13 @@ async function pasRelie(b, vp, sombre, nom) {
     dit(p.h >= 44, `P3 ${nom} : le plein fait au moins 44 px`, p.h);
     await capt(o.pg, nom + '-pas-relie-accueil');
     if (p.plein) {
+      // (24 déc., audit qualité) le toucher demande TOUT DE SUITE l'adresse de connexion d'eBay (`authurl`, une fois) — plus de détour par
+      // « Comptes et sites » où il fallait encore toucher « Connecter ».
+      const avantAuth = envois.filter((e) => e && e.action === 'authurl').length;
       await o.pg.click('[data-ebe-relier-plein]');
-      const ok = await o.pg.waitForSelector('[data-ebay-compte-section]', { timeout: 15000 }).then(() => true, () => false);
-      dit(ok, `P4 ${nom} : le toucher mène à la connexion eBay`);
+      const ok = await o.pg.waitForFunction((n) => true, avantAuth, { timeout: 100 }).then(async () => { for (let k = 0; k < 30; k++) { if (envois.filter((e) => e && e.action === 'authurl').length === avantAuth + 1) return true; await o.pg.waitForTimeout(300); } return false; }, () => false);
+      if (!ok) await capt(o.pg, nom + '-pas-relie-apres-toucher');   // un banc rapporte : où le toucher a mené
+      dit(ok, `P4 ${nom} : le toucher mène à la connexion eBay`, ok ? '' : await o.pg.evaluate(() => location.search + ' · ' + document.body.innerText.slice(0, 160).replace(/\s+/g, ' ')));
     } else dit(false, `P4 ${nom} : le toucher mène à la connexion eBay`, 'aucun plein');
   });
   dit(!o.errs.length, `P5 ${nom} : aucune erreur de page`, o.errs.join(' | '));
@@ -574,7 +581,7 @@ async function moisPlein(b, vp, sombre, nom) {
     await capt(pg, nom + '-plein-ventes');
     await pg.click('[data-ebe-partie-choix="chiffres"]'); await attendre(pg, '[data-ebc-bloc="mois-v4"][data-etat="lu"]');
     await pg.click('[data-ebc-mois-pilule="2026-11"]'); await attendre(pg, '[data-ebc-bloc="mois-v4"][data-ebc-mois="2026-11"]');
-    const c = await pg.evaluate(() => { const g = document.querySelector('[data-ebc-bloc="mois-v4"] [data-arg-graphe]'); return { total: g.getAttribute('data-arg-graphe-total'), somme: g.getAttribute('data-arg-graphe-somme'), jours: g.getAttribute('data-arg-graphe-n'), barres: g.querySelectorAll('.n-v4a-gr-barres > span.is-plein').length, recu: document.querySelector('[data-ebc-chiffre="recu"]').getAttribute('data-c'), n: document.querySelector('[data-ebc-chiffre="ventes"]').getAttribute('data-n') }; });
+    const c = await pg.evaluate(() => { const g = document.querySelector('[data-ebc-bloc="mois-v4"] [data-arg-graphe]'); return { total: g.getAttribute('data-arg-graphe-total'), somme: g.getAttribute('data-arg-graphe-somme'), jours: g.getAttribute('data-arg-graphe-n'), barres: g.querySelectorAll('.n-v4a-gr-barres > span.is-plein').length, recu: document.querySelector('[data-ebc-bloc="mois-v4"]').getAttribute('data-ebc-recu'), n: document.querySelector('[data-ebc-chiffre="ventes"]').getAttribute('data-n') }; });
     dit(c.total === c.somme && c.total === c.recu && c.n === '46' && c.barres === joursVendus.size, `F3 ${nom} : novembre plein — 46 ventes, une barre par jour vendu, total écrit = somme des barres = Reçu`, JSON.stringify({ ...c, joursVendus: joursVendus.size }));
     await capt(pg, nom + '-plein-chiffres');
   });

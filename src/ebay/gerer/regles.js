@@ -5,7 +5,7 @@
 // appel, aucune date prise en douce (`maintenant` est un paramètre).
 // Règles de Julien qui tiennent ici :
 //   · §2.8 : sur eBay l'ACHETEUR paie le port — aucun tarif à 0, jamais « livraison gratuite » (`politiqueParPays`) ;
-//   · plancher (prix mini, sinon achat + 10 %) jamais franchi par un geste de VRM (`paliersDegressifs`, `refusDepuisPlancher`,
+//   · plancher (prix mini, sinon SA règle générale — sans-achat-10, 23 déc. : le prix d’achat ne sert jamais de plancher) jamais franchi par un geste de VRM (`paliersDegressifs`, `refusDepuisPlancher`,
 //     `offreQuestion`) ; plancher PAS SU (undefined) ⇒ refusé, jamais deviné ;
 //   · §5 : identité seulement (n° de commande, n° d'annonce, n° de suivi) — jamais le titre (`suivisAEnvoyer`) ;
 //   · §3 : un automatisme est ÉTEINT par défaut (`REGLE_RETOUR_DEFAUT.actif === false`) ;
@@ -86,7 +86,7 @@ export function historiqueOffres(offres, itemId) {
 
 // ── 15. REFUS AUTOMATIQUE NATIF (MinimumBestOfferPrice) RÉGLÉ DEPUIS SON PRIX MINIMUM ──────────────────────────────────
 // eBay refuse SEUL toute offre sous ce montant (doc Trading : ListingDetails.MinimumBestOfferPrice). Le montant est SON
-// plancher (prix mini, sinon achat + 10 %, `plancherEbay`) — jamais tapé au hasard. Il doit rester sous le prix et sous le
+// plancher (prix mini, sinon sa règle générale (jamais le prix d’achat), `plancherEbay`) — jamais tapé au hasard. Il doit rester sous le prix et sous le
 // seuil d'acceptation (eBay refuse sinon).
 export function refusDepuisPlancher({ plancher, prixC, accepteC = null } = {}) {
   if (plancher === undefined) return { ok: false, raison: 'plancher-pas-su' };
@@ -383,4 +383,86 @@ export function cleEnvoiEbay(item, compte, maintenant) {
   const it = item && typeof item === 'object' ? item : {};
   const jour = Number.isFinite(maintenant) ? jourParis(maintenant) : '';   // (24 déc.) le jour de Paris (src/dateParis.js), heure d'été comprise
   return ['ebay-publier', String(compte || 'principal'), String(it.numero || it.sku || ''), String(it.title || ''), String(it.price ?? ''), String(it.categoryId || ''), String((Array.isArray(it.photos) && it.photos[0]) || ''), jour].join('|');
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  (24 déc., lot ebay-lancement — Julien : « ajoute des automatisations, plein de choses ») TROIS AUTOMATISMES D'APRÈS-VENTE,
+//  ÉTEINTS PAR DÉFAUT (§3), chacun réglé par compte dans `ebay_gerer` et passé par le cron horaire (api/_lib/ebay-gerer.js).
+// ════════════════════════════════════════════════════════════════════════════
+
+// ── 50. ANNULATION DEMANDÉE PAR L'ACHETEUR, ACCEPTÉE SEULE SI RIEN N'EST PARTI ───────────────────────────────────────────
+// Doc Post-Order v2 : cancellation/search (role=SELLER) rend `cancelState` (CANCEL_REQUESTED / CANCEL_PENDING = eBay attend
+// SA décision), `requestorType` (BUYER / SELLER), `legacyOrderId` ; cancellation/{id}/approve. Doc Fulfillment getOrder :
+// `orderFulfillmentStatus` NOT_STARTED = rien d'expédié, `fulfillmentHrefs` = les envois déjà déclarés.
+// La règle n'accepte QUE : une demande de l'ACHETEUR, qu'eBay attend, sur une commande LUE à l'instant chez eBay comme non
+// expédiée (aucun envoi déclaré), et dont AUCUN bordereau n'est connu de VRM (il a peut-être déjà emballé ou déposé).
+// Jamais refuser seule ; « pas su » (commande pas lue, état inconnu) ⇒ rien.
+export const REGLE_ANNULATION_DEFAUT = Object.freeze({ actif: false });
+export const ANNULATIONS_PAR_PASSAGE = 5;
+export const regleAnnulationPropre = (r) => ({ actif: !!(r && typeof r === 'object' && r.actif === true) });
+export function decisionAnnulationAuto(annulation, commande, regle, { bordereaux = null } = {}) {
+  if (!regleAnnulationPropre(regle).actif) return { ok: false, raison: 'eteint' };
+  if (!annulation || typeof annulation !== 'object' || !/^\d{1,19}$/.test(String(annulation.cancelId || ''))) return { ok: false, raison: 'illisible' };
+  if (!/^(CANCEL_REQUESTED|CANCEL_PENDING)$/i.test(String(annulation.etat || ''))) return { ok: false, raison: 'pas-attendue' };
+  if (String(annulation.demandeur || '').toUpperCase() !== 'BUYER') return { ok: false, raison: 'pas-acheteur' };
+  const orderId = String(annulation.orderId || '');
+  if (!orderId) return { ok: false, raison: 'sans-commande' };
+  if (!commande || typeof commande !== 'object') return { ok: false, raison: 'commande-pas-lue' };
+  if (String(commande.orderId || '') !== orderId && String(commande.legacyOrderId || '') !== orderId) return { ok: false, raison: 'commande-autre' };
+  if (String(commande.orderFulfillmentStatus || '').toUpperCase() !== 'NOT_STARTED') return { ok: false, raison: 'deja-parti' };
+  if (Array.isArray(commande.fulfillmentHrefs) && commande.fulfillmentHrefs.length) return { ok: false, raison: 'deja-parti' };
+  if (!Array.isArray(bordereaux)) return { ok: false, raison: 'bordereaux-pas-lus' };
+  if (bordereaux.some((b) => String(b || '') === orderId || String(b || '') === String(commande.orderId || ''))) return { ok: false, raison: 'bordereau' };
+  return { ok: true, cancelId: String(annulation.cancelId), orderId };
+}
+
+// ── 51. ENCHÈRE FINIE SANS OFFRE ⇒ REMISE EN VENTE À PRIX FIXE ───────────────────────────────────────────────────────────
+// Doc Trading GetMyeBaySelling (UnsoldList : les annonces finies invendues), GetItem (ListingType `Chinese` = enchère,
+// SellingStatus.BidCount, ReservePrice — rendu au vendeur —, ListingDetails.RelistedItemID = déjà remise en vente),
+// AddFixedPriceItem (ListingDuration GTC). SON choix du prix : `reserve` (le prix de réserve qu'il avait posé — avec le lot
+// « enchère à départ bas », c'est SON prix mini) ou `depart` (le prix de départ). Le prix choisi n'est JAMAIS sous le plancher
+// (prix mini, sinon SA règle générale — sans-achat-10, 23 déc. : le prix d’achat ne sert jamais de plancher) ; plancher PAS SU (undefined) ⇒ rien ; aucun plancher connu (null) ⇒ seulement `reserve`
+// (posée par lui) ; ni réserve ni plancher ⇒ rien. Aucun prix conseillé (§3) : c'est un prix qu'il a lui-même posé.
+export const PRIX_ENCHERE_FIXE = Object.freeze(['reserve', 'depart']);
+export const REGLE_ENCHERE_FIXE_DEFAUT = Object.freeze({ actif: false, prix: 'reserve' });
+export const ENCHERES_FIXE_PAR_PASSAGE = 3;
+export const ENCHERE_FIXE_FENETRE_MS = 7 * 864e5;   // finie depuis 7 jours au plus (au-delà, il a sans doute décidé autre chose)
+export const regleEnchereFixePropre = (r) => {
+  const x = r && typeof r === 'object' ? r : {};
+  return { actif: x.actif === true, prix: PRIX_ENCHERE_FIXE.includes(x.prix) ? x.prix : 'reserve' };
+};
+export function enchereVersPrixFixe(annonce, regle, { plancherC, devise, maintenant } = {}) {
+  const r = regleEnchereFixePropre(regle);
+  if (!r.actif) return { ok: false, raison: 'eteint' };
+  const a = annonce && typeof annonce === 'object' ? annonce : null;
+  if (!a || !ID.test(String(a.itemId || ''))) return { ok: false, raison: 'illisible' };
+  if (a.type !== 'Chinese') return { ok: false, raison: 'pas-enchere' };
+  if (a.statut === 'Active') return { ok: false, raison: 'pas-finie' };
+  if (a.encheres !== 0) return { ok: false, raison: a.encheres == null ? 'encheres-pas-lues' : 'a-des-encheres' };
+  if (a.relisteId) return { ok: false, raison: 'deja-remise' };
+  const fin = ms(a.fin);
+  if (fin == null || !Number.isFinite(maintenant) || fin > maintenant) return { ok: false, raison: 'fin-pas-lue' };
+  if (maintenant - fin > ENCHERE_FIXE_FENETRE_MS) return { ok: false, raison: 'trop-ancienne' };
+  if (!a.devise || a.devise !== devise) return { ok: false, raison: 'devise' };
+  if (plancherC === undefined) return { ok: false, raison: 'plancher-pas-su' };
+  const choisi = r.prix === 'depart' ? a.departC : a.reserveC;
+  if (!Number.isInteger(choisi) || choisi <= 0) return { ok: false, raison: r.prix === 'depart' ? 'sans-depart' : 'sans-reserve' };
+  if (plancherC === null && r.prix !== 'reserve') return { ok: false, raison: 'sans-plancher' };
+  if (Number.isInteger(plancherC) && choisi < plancherC) return { ok: false, raison: 'sous-plancher', plancherC };
+  return { ok: true, prixC: choisi, mode: r.prix };
+}
+
+// ── 52. IMPAYÉS : LE RÉGLAGE NATIF D'eBAY (Unpaid Item Preferences) ──────────────────────────────────────────────────────
+// Doc : developer.ebay.com/api-docs/user-guides/static/trading-user-guide/unpaid-item-prefs.html (lue le 24 déc. 2026) —
+// SetUserPreferences / GetUserPreferences, conteneur `UnpaidItemAssistancePreferences` : `OptInStatus` (annulation auto),
+// `DelayBeforeOpeningDispute` (jours, « de 4 à 30 »), `AutoRelist` (eBay remet l'article en vente après l'annulation ; une
+// annonce à quantité multiple voit sa quantité rajustée par eBay). C'est eBay qui annule et remet en vente, pas VRM : VRM lit,
+// montre, change sur SON toucher et relit. Les délais proposés restent dans la plage documentée.
+export const IMPAYES_DELAIS = Object.freeze([4, 7, 14, 30]);
+export function impayesAutoVoulu(v) {
+  if (!v || typeof v !== 'object' || typeof v.actif !== 'boolean') return null;
+  if (!v.actif) return { actif: false, delai: null, remettre: false };
+  const d = Number(v.delai);
+  if (!IMPAYES_DELAIS.includes(d) || typeof v.remettre !== 'boolean') return null;
+  return { actif: true, delai: d, remettre: v.remettre };
 }

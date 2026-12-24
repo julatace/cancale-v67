@@ -358,6 +358,11 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 @layer vrm-v3 {
   :root:root body .vrm-ebe [data-ebe-tuiles].n-v4-duo { margin-top: 14px !important; }
   :root:root body .vrm-ebe-titre-ordi { display: none !important; }
+  /* (24 déc., audit train 7 I1) Au téléphone, le rond « ‹ » de la coque est LE retour (il ramène à l'accueil d'eBay) : le lien
+     « ‹ eBay » est un doublon, caché. À l'ordinateur (aucun rond), il reste. */
+  @media (max-width: 899px) {
+    :root:root body .vrm-ebe .vrm-ebe-retour, :root:root body .vrm-ebe [data-ebe-retour] { display: none !important; }
+  }
   @media (min-width: 900px) {
     :root:root body .vrm-ebe-titre-ordi { display: flex !important; align-items: baseline !important; gap: 14px !important; margin: 8px 0 22px !important; }
     :root:root body .vrm-ebe-titre-ordi h1 { margin: 0 !important; font: 700 34px/41px var(--n-police) !important; color: var(--n-v3-encre) !important; letter-spacing: -.01em; }
@@ -620,7 +625,8 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
     transition: background-color 120ms ease-out, color 120ms ease-out !important; }
   @media (hover: hover) { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet:hover { background: color-mix(in srgb, var(--n-v3-encre) 5%, transparent) !important; color: var(--n-v3-encre) !important; } }
   html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet[aria-pressed="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-encre) !important; }
-  html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet[aria-pressed="true"]::after { content: "" !important; position: absolute !important; top: auto !important; right: auto !important; left: 50% !important; bottom: 5px !important; width: 4px !important; height: 4px !important; margin-left: -2px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
+  /* (24 déc., audit train 7 I3) la diode tombait SUR le mot (« En c•urs ») : retirée, la tuile choisie est déjà plus claire et en gras. */
+  html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet[aria-pressed="true"]::after { content: none !important; display: none !important; }
   html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 1px !important; }
   html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-onglet .n-v3-icone { opacity: .85 !important; }
   @media (max-width: 520px) {
@@ -644,7 +650,8 @@ textarea.ebt-europe-saisie { resize: vertical; min-height: 120px; }
   html:root:root:root:root:root:root body .vrm-ebe .n-v3-compteur { border-radius: var(--vrm-ebe-r) !important; position: relative !important; }
   html:root:root:root:root:root:root body .vrm-ebe .n-v3-compteur[aria-checked="true"] { background: var(--n-v3-actif) !important; color: var(--n-v3-encre) !important; box-shadow: none !important; }
   html:root:root:root:root:root:root body .vrm-ebe .n-v3-compteur[aria-checked="true"] .n-v3-compteur-n { color: var(--n-v3-encre) !important; }
-  html:root:root:root:root:root:root body .vrm-ebe .n-v3-compteur[aria-checked="true"]::after { content: "" !important; position: absolute !important; top: auto !important; right: auto !important; left: 50% !important; bottom: 5px !important; width: 4px !important; height: 4px !important; margin-left: -2px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; }
+  /* (24 déc., audit train 7 I3) la diode tombait SUR le mot (« En c•urs ») : retirée, la tuile choisie est déjà plus claire et en gras. */
+  html:root:root:root:root:root:root body .vrm-ebe .n-v3-compteur[aria-checked="true"]::after { content: none !important; display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { .vrm-ebe .vrm-ebe-onglet { transition: none !important; } }
 @layer vrm-v3 { html:root:root:root:root:root:root body .vrm-ebe .vrm-ebe-publier-neuf { margin: 0 0 24px !important; } }

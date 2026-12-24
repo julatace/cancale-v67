@@ -147,7 +147,7 @@ export default {
   "ebe.c.frais": "Frais",
   "ebe.c.recu": "Reçu",
   "ebe.c.recuEn": "Reçu en {mois}",
-  "ebe.c.aPart": {"one": "{n} vente à part", "other": "{n} ventes à part"},
+  "ebe.c.aPart": {"one": "{n} vente hors du total : montant pas sûr", "other": "{n} ventes hors du total : montant pas sûr"},
   "ebe.c.vide": "Aucune vente ce mois-ci",
   "ebe.c.passu": "Ventes eBay pas lues",
   "ebe.a.relier": "Relier",
@@ -229,7 +229,7 @@ export default {
   "ebe.pasrelie.annonces": "Publier tes articles sur eBay",
   "ebe.pasrelie.ventes": "Ventes et étiquettes prépayées",
   "ebe.pasrelie.echanges": "Offres et messages au même endroit",
-  "ebe.pasrelie.chiffres": "L'argent reçu, frais déduits",
+  "ebe.pasrelie.chiffres": "L’argent reçu, frais déduits",
   "ebe.pasrelie.pourquoi": "Tu te connectes sur le site d'eBay : VRM ne voit jamais ton mot de passe. eBay fournit l'étiquette prépayée, payée par l'acheteur. Tu peux délier ton compte à tout moment dans Paramètres → Connexions → Comptes eBay.",
   // (20 déc., refonte de l’onglet) la grille des parties, comme les autres sites
   "ebe.g.ventes": "Ventes",

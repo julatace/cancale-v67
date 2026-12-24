@@ -131,7 +131,7 @@ async function verifier(mutation) {
   // de ce « ? », pas à l'écran d'arrivée.
   const sousQ = ((/<details[\s\S]*<\/details>/.exec(html) || [''])[0]).replace(/<[^>]+>/g, ' ');
   dit(jam.join(',') === 'etiquette,gratuite,accepter' && /étiquette/i.test(sousQ) && /livraison gratuite/i.test(sousQ) && /offre sans toi/i.test(sousQ) && /data-ecx-jamais-ligne/.test((/<details[\s\S]*<\/details>/.exec(html) || [''])[0]), 'B1 accueil : ce qu’il ne fera JAMAIS — acheter une étiquette, poser la livraison gratuite, accepter sans toi (sous « ? »)', jam.join(','));
-  dit(compte(html, /class="n-v4-plein[ "]/g) === 1 && /data-ebay-connecter=""/.test(html) && /Connecter eBay/.test(vu), 'B1 accueil : UN seul bouton plein (le blanc de la v4), « Connecter eBay »', String(compte(html, /class="n-v4-plein[ "]/g)));
+  dit(compte(html, /class="n-v4-plein[ "]/g) === 1 && /data-ebay-connecter=""/.test(html) && /Relier mon compte eBay/.test(vu), 'B1 accueil : UN seul bouton plein (le blanc de la v4), « Connecter eBay »', String(compte(html, /class="n-v4-plein[ "]/g)));
   dit(/ecx-titre/.test(html) && /<details/.test(html), 'B1 accueil : un titre, une phrase, le reste sous « Pourquoi ? »');
   const CPT = [
     { principal: true, cle: 'a'.repeat(16), pseudo: 'vendeur_pro', relie: true, type: 'pro', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr' }, jeton: { etat: 'ok', expireLe: Date.parse('2028-01-01'), joursRestants: 700 } },

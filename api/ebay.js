@@ -3059,6 +3059,9 @@ async function handleApp(req, res) {
       venteexigences: (ctx) => reglagesVente.exigences(b, ctx),
       venteretour: (ctx) => reglagesVente.politiqueRetour(b, ctx),
       venteappliquer: (ctx) => reglagesVente.appliquerRetour(b, ctx),
+      // (24 déc., ebay-lancement) le réglage NATIF des impayés d'eBay (annulation auto, délai, remise en vente par eBay).
+      impayeslire: (ctx) => reglagesVente.impayesLire(b, ctx),
+      impayesregler: (ctx) => reglagesVente.impayesRegler(b, ctx),
       encherefrais: (ctx) => reglagesVente.enchereFrais(b, ctx),
       encherelancer: (ctx) => reglagesVente.enchereLancer(b, ctx),
       faqapercu: (ctx) => faqEbay.apercu(b, ctx),
@@ -3086,7 +3089,7 @@ async function handleApp(req, res) {
         :'Je n\'ai pas pu relire sur quel site eBay ton compte est inscrit — rien n\'a été envoyé. Réessaie dans un moment.'});
       return;
     }
-    const commerciales=new Set(['etiquetteretour','etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','retourrevendre',...COMMERCIALES_GERER,'gererrepondreavis','annulervendeur','expeditionmodifier','expeditioncreer']);
+    const commerciales=new Set(['etiquetteretour','etiqacheter','etiqannuler','facturemessage','crmecrire','crmrepondreavis','crmcontester','corrigeraspects','completeraspects','lierproduit','ajouterphotos','photosannonce','poserremise','retirerremise','expedier','messageacheteur','repondre','repondreoffre','modifierannonce','terminerannonce','evaluer','deciderretour','rembourserretour','decannulation','annulerimpaye','promouvoir','changertaux','arreterpromo','venteexigences','venteretour','venteappliquer','impayesregler','encherelancer','pubarreter','absenceregler','codecreer','codearreter','rembourserpartiel','videorattacher','europepublier','reclamationsuivi','reclamationrembourser','retourrecu','retourrevendre',...COMMERCIALES_GERER,'gererrepondreavis','annulervendeur','expeditionmodifier','expeditioncreer']);
     // (2 nov., audit « plateformes » P12) Publier et changer un prix ENGAGENT
     // (une annonce mise en vente, un prix qui vend) : comme `programmer`,
     // `retirer`, `regleoffre` et `modifierannonce`, le serveur exige la

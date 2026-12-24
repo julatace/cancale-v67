@@ -437,7 +437,7 @@ export function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
           </> : <Fait libelle={tr('vv.fiche.vendu')} valeur={tr('v4v.montantPasLu')} attrs={{ 'data-vn-montant': 'pas-lu' }}/>}
           {!route && r.echeance ? <Fait libelle={tr('vv.col.limite')} valeur={texteEcheance(r.echeance) || null} ton={r.echeance && r.echeance.ambre ? 'ambre' : 'neutre'} detail={r.echeance && r.echeance.sorte === 'estimee' ? tr('vv.ech.estimee') : ''}/> : null}
           {/* (9 déc., lot ebay-heure-delai) eBay : le compte à rebours jusqu'à SA date limite lue ; pas lue ⇒ « — ». */}
-          {!route && r.delai ? <Fait libelle={tr('ebd.titre')} valeur={r.delai.lu ? r.delai.texte : null} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
+          {!route && r.delai ? <Fait libelle={tr('ehd.titre')} valeur={r.delai.lu ? r.delai.texte : null} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
           {!route && textePlace(r.place) ? <Fait libelle={tr('vv.col.ou')} valeur={textePlace(r.place)} attrs={{ 'data-vn-ou': `${r.place.nom || ''}|${r.place.rangee}|${r.place.colonne}` }}/> : null}
           <Fait libelle={tr('vv.col.transport')} valeur={r.transporteur || null} detail={route ? (r.envoi ? '' : r.suivi) : texteBordereau(r.bordereau)}/>   {/* (24 nov.) la piste dit le n° (un nombre une fois, §7) */}
           {/* (11 déc., vestiaire-egalite) Vestiaire : la photo de profil de l'acheteur (sinon ses initiales) devant son pseudo, par SON identifiant. */}
@@ -650,7 +650,7 @@ function DetailVenteV4({ r, g, Icon, Logo, Photo, Generer, onRetour }) {
         {/* (11 déc., revue de la fiche Vestiaire) Aucune date limite lue ni estimée : la rangée se tait (jamais « — » seul). */}
         {!route && r.echeance ? <LigneListe titre={tr('v4v.envoyerAvant')} valeur={!r.echeance ? '—' : r.echeance.sorte === 'estimee' ? tr('v2v.versLe', { date: r.echeance.texte }) : r.echeance.texte} fin="chevron" onClick={ouvrirPlus} attrs={{ 'data-vn-v4-echeance': r.echeance ? r.echeance.sorte : '' }}/> : null}
         {/* (9 déc., lot ebay-heure-delai) eBay : le temps qui reste avant SA date limite lue ; pas lue ⇒ « — ». */}
-        {!route && r.delai ? <LigneListe titre={tr('ebd.titre')} valeur={r.delai.lu ? r.delai.texte : '—'} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
+        {!route && r.delai ? <LigneListe titre={tr('ehd.titre')} valeur={r.delai.lu ? r.delai.texte : '—'} attrs={{ 'data-vn-delai-ebay': r.delai.lu ? String(r.delai.ms) : 'pas-lue' }}/> : null}
         <LigneListe titre={tr('ac.filtre.transporteur')} valeur={r.transporteur || '—'} fin="chevron" onClick={ouvrirPlus}/>
         {/* (11 déc., vestiaire-egalite — Julien : « la pp de l'acheteur n'apparaît pas ») Vestiaire : la photo de profil de l'acheteur,
             trouvée par SON identifiant (sinon ses initiales) ; acheteur inconnu ⇒ « — » sans visage, jamais deviné. */}

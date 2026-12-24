@@ -5,11 +5,13 @@ export default {
   "tarifs.surtitre": "Tarifs",
   "tarifs.titre": "Gratuit, puis trois abonnements. Aucune surprise.",
   "tarifs.chapo": "{e} l’essentiel sur une plateforme. {p} tout VRM, avec l’IA. {i} tout VRM sur 2 plateformes (eBay bientôt).",
+  "tarifs.chapo@ebayOuvert": "{e} l’essentiel sur une plateforme. {p} tout VRM, avec l’IA. {i} tout VRM sur 2 plateformes, eBay compris.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.etat.ferme": "Le paiement n’est pas encore ouvert.",
   "tarifs.pro.pourQui": "Pour tout gérer sur une seule plateforme, avec tous tes comptes.",
   "tarifs.solo.pourQui": "Pour vendre sur une seule plateforme, avec tous tes comptes.",
   "tarifs.inclus.solo1": "Une plateforme au choix, tous ses comptes vendeurs",
   "tarifs.inclus.pro1": "Vinted (eBay bientôt), tous ses comptes vendeurs",
+  "tarifs.inclus.pro1@ebayOuvert": "Vinted ou eBay, tous ses comptes vendeurs",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.inclus.commun1": "Comptes d’achat illimités",
   "tarifs.inclus.commun2": "Ventes, colis, bordereaux et numéros de rangement",
   "tarifs.inclus.commun3": "Comptabilité et chiffre d’affaires à déclarer",
@@ -24,6 +26,7 @@ export default {
   "tarifs.cmp.oui": "Oui",
   "tarifs.cmp.sites": "Plateformes",
   "tarifs.cmp.sites.valeur": "Vinted · Leboncoin, eBay, Vestiaire : bientôt",
+  "tarifs.cmp.sites.valeur@ebayOuvert": "Vinted, eBay · Leboncoin, Vestiaire : bientôt",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.essai.titre": "{n} jours d’essai gratuit",
   "tarifs.essai.j1": "Jour 1",
   "tarifs.essai.debut.titre": "Tu commences",
@@ -50,12 +53,16 @@ export default {
   "tarifs.meta": "Les offres de VRM : {nomGratuit} (0 €), {nomExt} à {ext} par mois et {nomPro} à {pro} par mois, ou à l’année. Essai gratuit, sans engagement au mois.",
   "tarifs.extension.pourQui": "Pour republier et relancer sans limite, sur une seule plateforme.",
   "tarifs.illimite.pourQui": "Pour vendre sur Vinted et eBay (bientôt) en même temps.",
+  "tarifs.illimite.pourQui@ebayOuvert": "Pour vendre sur Vinted et eBay en même temps.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.inclus.ext1": "Vinted (eBay bientôt), au choix",
+  "tarifs.inclus.ext1@ebayOuvert": "Vinted ou eBay, au choix",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.inclus.ext2": "Republications, offres, favoris sans limite",
   "tarifs.inclus.ext3": "Bordereaux. Sans IA",
   "tarifs.inclus.ill1": "Vinted et eBay (bientôt), tous tes comptes",
+  "tarifs.inclus.ill1@ebayOuvert": "Vinted et eBay, tous tes comptes",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.cmp.sites.une": "1 au choix",
   "tarifs.cmp.sites.deux": "Vinted + eBay (bientôt)",
+  "tarifs.cmp.sites.deux@ebayOuvert": "Vinted + eBay",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "tarifs.cmp.gestes": "Republier, offres, favoris",
   "tarifs.cmp.ia": "IA",
   "tarifs.cmp.non": "—",

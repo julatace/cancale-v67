@@ -6,7 +6,7 @@ require('./_porte-banc.cjs');
 //  la MÊME base qui grandit (les lignes à la forme que la route eBay les range — voir scripts/bancs/ebay-seul.cjs) :
 //   P1 compte neuf (rien de relié) : l'accueil ne parle ni de Vinted ni d'extension, la barre est celle d'aujourd'hui, et relier
 //      eBay est joignable (l'onglet eBay dit « Relier mon compte eBay ») ;
-//   P2 eBay relié (`ebay_comptes`) : la barre du bas porte eBay (Aujourd'hui · Annonces · Ventes · Achats · eBay), Argent passe
+//   P2 eBay relié (`ebay_comptes`) : niveau 1 Ma journée · eBay · Stock · Argent (§3, 23 déc. « comme Boursorama »), puis la barre de l'espace eBay ; ancien :
 //      dans le Menu ; l'onglet eBay montre ses quatre cases et ses quatre parties ; aucun mot « Vinted » imposé ;
 //   P3 première annonce (`ebay_listings`, SKU VRM-1) : « En ligne 1 » ; Annonces la montre ; le Stock connaît le N° 1 ;
 //   P4 première vente (`ebay_orders`, SKU VRM-1, à expédier) : Aujourd'hui et Ventes la montrent, l'onglet eBay → Ventes · En
@@ -47,9 +47,12 @@ const aller = async (pg, tab) => {
   await ecranPret(pg, '', { max: 8000 });
 };
 // Les bulles d'aide de la première fois (src/ebay/Accompagnement.jsx) : il les lit et les passe, comme un vendeur.
-const passerBulles = async (pg) => { for (let k = 0; k < 8; k++) { await pg.waitForTimeout(1100); const b = await pg.$('[data-eba-bulle-ok]'); if (!b) return; await b.click().catch(() => {}); } };
+// (24 déc.) + la feuille « … est relié à VRM » (src/CompteRelie.jsx, train 7) : il la lit et la ferme, comme un vendeur.
+const passerBulles = async (pg) => { for (let k = 0; k < 8; k++) { await pg.waitForTimeout(1100); const f = await pg.$('[data-compte-relie-feuille] [data-cr-fermer]'); if (f) { await f.click().catch(() => {}); continue; } const b = await pg.$('[data-eba-bulle-ok]'); if (!b) return; await b.click().catch(() => {}); } };
 const recharger = async (pg) => { await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForSelector('.vrm-main', { timeout: 25000 }).catch(() => {}); await pg.waitForTimeout(1500); };
 const barre = (pg) => pg.$$eval('[data-barre-native] [data-nav-entree]', (l) => l.filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-nav-entree')));
+const barreN = (pg) => pg.evaluate(() => { const bar = document.querySelector('[data-n-onglets]'); if (!bar || bar.hidden) return null;
+  return { ids: [...bar.querySelectorAll('.n-onglet')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-n-onglet')), espace: bar.getAttribute('data-barre-espace') || '' }; });
 const colonne = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-nav-entree]')].filter((x) => x.getClientRects().length && !x.closest('[data-barre-native]')).map((x) => x.getAttribute('data-nav-entree')));
 const motsInterdits = async (pg) => {
   const t = await S.textes(pg);
@@ -63,6 +66,7 @@ async function parcours(nav, { W, sombre }) {
   const o = await S.ouvrir(nav, { W, sombre, base });
   const { pg, journal, tel } = o;
   // Le statut eBay suit la base (rien de relié ⇒ aucun compte) : la route la plus récente passe en premier (§6.6).
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (24 déc.) eBay est fermé à tous : le banc joue le propriétaire
   await pg.route('**/api/ebay**', async (route) => {
     const req = route.request();
     let b = {}; try { b = JSON.parse(req.postData() || '{}'); } catch (_) {}
@@ -89,7 +93,8 @@ async function parcours(nav, { W, sombre }) {
   let m = await motsInterdits(pg);
   dit(!m.vinted.length, `${T} P1 accueil d'un compte neuf : le mot « Vinted » n'est pas imposé`, m.vinted.join(' ¦ '));
   dit(!m.ext.length, `${T} P1 accueil : aucun « installe l'extension »`, m.ext.join(' ¦ '));
-  if (tel) { const b = await barre(pg); dit(b.join(',') === 'journee,paires,ventes,achats,compta', `${T} P1 sans eBay relié : la barre d'aujourd'hui, inchangée`, b.join(',')); }
+  // (24 déc.) §3, 23 déc. « comme Boursorama » : aucun site prouvé ⇒ Ma journée · Stock · Argent.
+  if (tel) { const b = await barreN(pg); dit(b && !b.espace && b.ids.join(',') === 'journee,garage,compta', `${T} P1 sans eBay relié : niveau 1 sans site (Ma journée · Stock · Argent)`, b); }
   await capt(pg, W, sombre, 'p1-accueil-neuf');
   await aller(pg, 'ebay'); await passerBulles(pg);
   dit(!!(await pg.$('[data-ebe-relie="0"] [data-ebe-relier]')), `${T} P1 l'onglet eBay guide : « Relier mon compte eBay »`);
@@ -100,14 +105,21 @@ async function parcours(nav, { W, sombre }) {
   await recharger(pg);
   await aller(pg, 'journee');
   if (tel) {
-    const b = await barre(pg);
-    dit(b.join(',') === 'journee,paires,ventes,achats,ebay', `${T} P2 eBay relié : la barre du bas porte eBay (Aujourd'hui · Annonces · Ventes · Achats · eBay)`, b.join(','));
-    await aller(pg, 'menu');
-    const menu = await pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText);
-    dit(/Argent/.test(menu), `${T} P2 Argent reste joignable (Menu)`, menu.slice(0, 200).replace(/\s+/g, ' '));
+    // (24 déc.) CLAUDE.md §3 « Onglets de site », 23 déc. (« comme Boursorama ») : niveau 1 = Ma journée · les sites PROUVÉS ·
+    // Stock · Argent ; eBay relié = prouvé ⇒ eBay au niveau 1 (jamais Vinted, aucun compte Vinted) ; le toucher REMPLACE la
+    // barre par celle de l'espace eBay, avec « ‹ » pour revenir.
+    const n1 = await barreN(pg);
+    dit(n1 && !n1.espace && n1.ids.join(',') === 'journee,ebay,garage,compta', `${T} P2 eBay relié : niveau 1 = Ma journée · eBay · Stock · Argent`, n1);
+    await passerBulles(pg);   // la feuille « relié à VRM » d'abord (elle mangerait le toucher)
+    await pg.click('[data-n-onglets] [data-n-onglet="ebay"]').catch(() => {}); await pg.waitForTimeout(1800); await passerBulles(pg);
+    const e1 = await barreN(pg);
+    const retour = await pg.evaluate(() => { const r = document.querySelector('[data-esp-retour]'); return !!r && r.getClientRects().length > 0; });
+    dit(e1 && e1.espace === 'ebay' && e1.ids.length >= 3 && !e1.ids.includes('ebay') && retour, `${T} P2 toucher eBay : la barre devient celle de l'espace eBay, « ‹ » pour revenir`, JSON.stringify({ e1, retour }));
+    await capt(pg, W, sombre, 'p2-espace-ebay');
+    await aller(pg, 'journee');
   } else {
     const c = await colonne(pg);
-    dit(c.includes('ebay') && c.includes('compta'), `${T} P2 ordinateur : eBay ET Argent dans la colonne`, c.join(','));
+    dit(c.includes('compta') && !c.includes('vinted'), `${T} P2 ordinateur : Argent dans la colonne, pas de Vinted`, c.join(','));
   }
   m = await motsInterdits(pg);
   await aller(pg, 'journee'); m = await motsInterdits(pg);

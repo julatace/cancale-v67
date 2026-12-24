@@ -147,7 +147,7 @@ export default {
   "ebe.c.frais": "Comisiones",
   "ebe.c.recu": "Recibido",
   "ebe.c.recuEn": "Recibido en {mois}",
-  "ebe.c.aPart": {"one": "{n} venta aparte", "other": "{n} ventas aparte"},
+  "ebe.c.aPart": {"one": "{n} venta fuera del total: importe no seguro", "other": "{n} ventas fuera del total: importe no seguro"},
   "ebe.c.vide": "Ninguna venta este mes",
   "ebe.c.passu": "Ventas de eBay sin leer",
   "ebe.a.relier": "Vincular",

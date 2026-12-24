@@ -10,11 +10,11 @@
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
 import { appelerEbay } from '../../ebayRequetes.js';
-import { Groupe, Rangee, Feuille, Pourquoi, Actions, Glyphe } from '../../natif/index.js';
+import { Groupe, Rangee, Feuille, Pourquoi, Actions, Glyphe, Segmente } from '../../natif/index.js';
 import { EcranCalculsFerme } from '../../abonnement/ChiffreFerme.jsx';
 import { erreurEbayClaire } from '../erreursClaires.js';
 import { cfgFiche, ecouterCfg, oublierCfg, lireCfgPartagee, poserCfg, VIDE, migrerAncienne } from '../../facturePro/fiche.js';
-import { annulable, listePro, MOTIFS_RETOUR, PAYS_MAX, avisARepondre } from './regles.js';
+import { annulable, listePro, MOTIFS_RETOUR, PAYS_MAX, avisARepondre, IMPAYES_DELAIS } from './regles.js';
 import './gerer.css';
 
 // Les gestes de cet écran dont le journal dit le nom (les autres : leur nom d'action, tel quel).
@@ -63,17 +63,17 @@ function FeuilleAnnonce({ a, compte, appel, confirm, calculs, onFermer, onFait }
         <Groupe titre={tr('ebg.g.prix')}>
           <Rangee titre={tr('ebg.prixActuel')} valeur={montant(a.prixC, a.devise)}/>
           {fixe ? <>
-            <Rangee titre={tr('ebg.offres.on')} sousTitre={tr('ebg.offres.on.d')} onClick={() => geste('gereroffres', { itemId: a.itemId, actives: true })} fin="chevron" attrs={{ 'data-ebg-geste': 'offres-on' }}/>
-            <Rangee titre={tr('ebg.offres.off')} sousTitre={tr('ebg.offres.off.d')} onClick={() => geste('gereroffres', { itemId: a.itemId, actives: false }, { title: tr('ebg.offres.off'), desc: tr('ebg.offres.off.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} fin="chevron" attrs={{ 'data-ebg-geste': 'offres-off' }}/>
-            <Rangee titre={tr('ebg.refusMini')} sousTitre={tr('ebg.refusMini.d')} onClick={() => geste('gererrefusmini', { itemId: a.itemId }, { title: tr('ebg.refusMini'), desc: tr('ebg.refusMini.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} fin="chevron" attrs={{ 'data-ebg-geste': 'refus-mini' }}/>
+            <Rangee titre={tr('ebg.offres.on')} sousTitre={tr('ebg.offres.on.d')} valeur={a.offresActives === true ? tr('ebg.actuel') : ''} onClick={() => geste('gereroffres', { itemId: a.itemId, actives: true })} fin="chevron" attrs={{ 'data-ebg-geste': 'offres-on' }}/>
+            <Rangee titre={tr('ebg.offres.off')} sousTitre={tr('ebg.offres.off.d')} valeur={a.offresActives === false ? tr('ebg.actuel') : ''} onClick={() => geste('gereroffres', { itemId: a.itemId, actives: false }, { title: tr('ebg.offres.off'), desc: tr('ebg.offres.off.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} fin="chevron" attrs={{ 'data-ebg-geste': 'offres-off' }}/>
+            <Rangee titre={tr('ebg.refusMini')} sousTitre={tr('ebg.refusMini.d')} valeur={a.refuseC != null && a.offresActives !== false ? tr('ebg.actuel') : ''} onClick={() => geste('gererrefusmini', { itemId: a.itemId }, { title: tr('ebg.refusMini'), desc: tr('ebg.refusMini.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} fin="chevron" attrs={{ 'data-ebg-geste': 'refus-mini' }}/>
           </> : <Rangee titre={tr('ebg.pasFixe')}/>}
           <Pourquoi>{tr('ebg.prix.pourquoi')}</Pourquoi>
         </Groupe>
         {fixe && (a.quantite || 0) >= 2 ? (
           <Groupe titre={tr('ebg.g.degressif')}>
             <div className="ebg-ligne-champs">
-              <label className="ebg-champ">{tr('ebg.deg.2')}<input inputMode="numeric" value={p2} onChange={(e) => setP2(e.target.value)} data-ebg-palier="2"/>%</label>
-              <label className="ebg-champ">{tr('ebg.deg.3')}<input inputMode="numeric" value={p3} onChange={(e) => setP3(e.target.value)} data-ebg-palier="3"/>%</label>
+              <label className="ebg-champ ebg-champ-court">{tr('ebg.deg.2')}<input inputMode="numeric" value={p2} onChange={(e) => setP2(e.target.value)} data-ebg-palier="2"/>%</label>
+              <label className="ebg-champ ebg-champ-court">{tr('ebg.deg.3')}<input inputMode="numeric" value={p3} onChange={(e) => setP3(e.target.value)} data-ebg-palier="3"/>%</label>
             </div>
             <Actions elements={[{ cle: 'degressif', icone: <Glyphe nom='pencil'/>, libelle: tr('ebg.deg.poser'), onClick: () => geste('gererdegressif', { itemId: a.itemId, prixVuC: a.prixC, paliers: [{ min: 2, pourcent: Number(p2) }, { min: 3, pourcent: Number(p3) }] }, { title: tr('ebg.g.degressif'), desc: tr('ebg.deg.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') }) }]}/>
             <Pourquoi>{tr('ebg.deg.pourquoi')}</Pourquoi>
@@ -81,7 +81,7 @@ function FeuilleAnnonce({ a, compte, appel, confirm, calculs, onFermer, onFait }
         ) : null}
         <Groupe titre={tr('ebg.g.hist')}>
           <Lecture etat={hist}>{(h) => h.total === 0 ? <Rangee titre={tr('ebg.hist.vide')}/> : <>
-            <Rangee titre={tr('ebg.hist.resume', { n: h.total, a: h.acceptees, r: h.refusees })} valeur={h.meilleureC != null ? montant(h.meilleureC) : TIRET} attrs={{ 'data-ebg-hist': h.total }}/>
+            <Rangee titre={[tr('ebg.hist.offres', { n: h.total }), tr('ebg.hist.acceptees', { n: h.acceptees }), tr('ebg.hist.refusees', { n: h.refusees })].join(' · ')} valeur={h.meilleureC != null ? montant(h.meilleureC) : TIRET} attrs={{ 'data-ebg-hist': h.total }}/>
             {h.offres.slice(0, 8).map((o) => <Rangee key={o.id} titre={montant(o.prixC, o.devise || 'EUR')} valeur={tr('ebg.etat.' + o.etat)} attrs={{ 'data-ebg-offre': o.etat }}/>)}
           </>}</Lecture>
         </Groupe>
@@ -109,15 +109,24 @@ function FeuilleAnnonce({ a, compte, appel, confirm, calculs, onFermer, onFait }
 }
 
 // ── La feuille des réglages : suivi auto, enchères, retour auto (éteint par défaut) ─────────────────────────────────────
-function FeuilleReglages({ reglages, appel, onFermer, onFait }) {
-  const [r, setR] = React.useState(reglages);
+// (24 déc., audit) l'état RÉEL des automatismes sur la rangée (« 2 allumés », « Tous éteints ») — plus un tiret sans raison.
+function compteAllumes(g) {
+  const x = g || {};
+  return [x.suivi === true, x.encheres === true, !!(x.retour && x.retour.actif === true), !!(x.annulation && x.annulation.actif === true), !!(x.enchereFixe && x.enchereFixe.actif === true)].filter(Boolean).length;
+}
+function nbAllumes(g) { const n = compteAllumes(g); return n ? tr('ebg.auto.allumes', { n }) : tr('ebg.auto.eteints'); }
+function FeuilleReglages({ reglages, appel, confirm, onFermer, onFait }) {
+  const [r, setR] = React.useState({ annulation: { actif: false }, enchereFixe: { actif: false, prix: 'reserve' }, ...reglages });
   const [max, setMax] = React.useState(reglages.retour.montantMaxC != null ? String(reglages.retour.montantMaxC / 100) : '');
   const [msg, setMsg] = React.useState('');
   const poser = (x) => setR((v) => ({ ...v, ...x }));
   const motif = (m) => setR((v) => ({ ...v, retour: { ...v.retour, motifs: v.retour.motifs.includes(m) ? v.retour.motifs.filter((y) => y !== m) : [...v.retour.motifs, m] } }));
   const enregistrer = async () => {
     const corps = { ...r, retour: { ...r.retour, montantMaxC: centimesDe(max) } };
-    const x = await appel('gererregler', { reglages: corps }, true);
+    // (24 déc., ebay-lancement) Allumer ce qui agit chez eBay sans lui : SA confirmation d'abord (le serveur l'exige aussi).
+    const allume = ['annulation', 'enchereFixe'].filter((k) => corps[k] && corps[k].actif && !(reglages[k] && reglages[k].actif));
+    if (allume.length && typeof confirm === 'function' && !(await confirm({ title: tr('ebl.conf.titre'), desc: allume.map((k) => tr('ebl.conf.' + k)).join(' '), ok: tr('ebl.conf.ok'), cancel: tr('ebg.non') }))) return;
+    const x = await appel('gererregler', { reglages: corps, ...(allume.length ? { confirme: true } : {}) }, true);
     setMsg(x && x.ok ? tr('ebg.fait') : (x && x.error) || tr('ebg.pasSu'));
     if (x && x.ok) onFait(x.reglages);
   };
@@ -136,10 +145,55 @@ function FeuilleReglages({ reglages, appel, onFermer, onFait }) {
             <label className="ebg-champ ebg-champ-large">{tr('ebg.r.max')}<input inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} data-ebg-max=""/>€</label>
           </Groupe>
         ) : null}
-        <Actions elements={[{ cle: 'enregistrer', icone: <Glyphe nom='check'/>, libelle: tr('ebg.enregistrer'), plein: true, onClick: enregistrer }]}/>
-        {msg ? <p className="ebg-msg" role="status">{msg}</p> : null}
+        {/* (24 déc., ebay-lancement) Après la vente, seul — éteints par défaut, chacun SON interrupteur et SON « Pourquoi ? ». */}
+        <Groupe titre={tr('ebl.g.apres')}>
+          <Rangee titre={tr('ebl.annulation')} sousTitre={tr('ebl.annulation.sous')} interrupteur={{ actif: r.annulation.actif, onChange: (v) => poser({ annulation: { actif: v } }), libelle: tr('ebl.annulation'), attrs: { 'data-ebg-reglage': 'annulation' } }}/>
+          <Rangee titre={tr('ebl.enchere')} sousTitre={tr('ebl.enchere.sous')} interrupteur={{ actif: r.enchereFixe.actif, onChange: (v) => poser({ enchereFixe: { ...r.enchereFixe, actif: v } }), libelle: tr('ebl.enchere'), attrs: { 'data-ebg-reglage': 'enchereFixe' } }}/>
+          {r.enchereFixe.actif ? (
+            <div className="ebg-champ ebg-champ-large" data-ebg-enchere-prix={r.enchereFixe.prix}>
+              <Segmente libelle={tr('ebl.enchere.prix')} valeur={r.enchereFixe.prix} onChange={(v) => poser({ enchereFixe: { ...r.enchereFixe, prix: v } })}
+                options={[{ cle: 'reserve', libelle: tr('ebl.enchere.reserve') }, { cle: 'depart', libelle: tr('ebl.enchere.depart') }]}/>
+            </div>
+          ) : null}
+          <Pourquoi>{tr('ebl.pourquoi')}</Pourquoi>
+        </Groupe>
+        <ImpayesEbay appel={appel} confirm={confirm}/>
+        {/* (24 déc., audit) « Enregistrer » COLLÉ en bas de la feuille ; DERNIER élément de la feuille (rien ne passe dessous) ; il couvre les réglages, les impayés ont leur propre bouton (pied du groupe). */}
+        <div className="ebg-barre-enreg" data-ebg-barre-enreg="">
+          <Actions elements={[{ cle: 'enregistrer', icone: <Glyphe nom='check'/>, libelle: tr('ebg.enregistrer'), plein: true, onClick: enregistrer }]}/>
+          {msg ? <p className="ebg-msg" role="status">{msg}</p> : null}
+        </div>
       </div>
     </Feuille>
+  );
+}
+
+// ── (24 déc., ebay-lancement) LES IMPAYÉS : le réglage d'eBay lui-même (lu chez eBay ; changé sur SON toucher, relu) ────────
+function ImpayesEbay({ appel, confirm }) {
+  const [lu, setLu] = React.useState(undefined);          // undefined en cours · null pas su · { actif, delai, remettre }
+  const [v, setV] = React.useState(null);
+  const [msg, setMsg] = React.useState('');
+  React.useEffect(() => { let m = true; appel('impayeslire', {}).then((x) => { if (!m) return; const i = x && x.ok ? x.impayes || null : null; setLu(i); if (i) setV({ actif: i.actif === true, delai: IMPAYES_DELAIS.includes(i.delai) ? i.delai : 7, remettre: i.remettre === true }); }); return () => { m = false; }; }, [appel]);
+  const change = !!(lu && v && (v.actif !== (lu.actif === true) || (v.actif && (v.delai !== lu.delai || v.remettre !== (lu.remettre === true)))));
+  const appliquer = async () => {
+    if (typeof confirm === 'function' && !(await confirm({ title: tr('ebl.imp.titre'), desc: tr('ebl.imp.conf'), ok: tr('ebl.imp.appliquer'), cancel: tr('ebg.non') }))) return;
+    const x = await appel('impayesregler', { impayes: v, confirme: true }, true);
+    setMsg(x && x.ok ? tr('ebg.fait') : (x && x.error) || tr('ebg.pasSu'));
+    if (x && x.impayes) setLu(x.impayes);
+  };
+  return (
+    <Groupe titre={tr('ebl.imp.titre')} pied={tr('ebl.imp.apart')} attrs={{ 'data-ebg-impayes': lu === undefined ? 'attente' : lu === null ? 'pas-su' : 'lu' }}>
+      {lu === undefined ? <Rangee titre={tr('ebg.lecture')} indisponible/> : lu === null ? <Rangee titre={tr('ebl.imp.passu')} attrs={{ 'data-ebg-etat': 'pas-su' }}/> : (<>
+        <Rangee titre={tr('ebl.imp.auto')} interrupteur={{ actif: v.actif, onChange: (x) => setV((y) => ({ ...y, actif: x })), libelle: tr('ebl.imp.auto'), attrs: { 'data-ebg-reglage': 'impayes' } }}/>
+        {v.actif ? (<>
+          <div className="ebg-champ ebg-champ-large"><Segmente libelle={tr('ebl.imp.delai')} valeur={String(v.delai)} onChange={(d) => setV((y) => ({ ...y, delai: Number(d) }))} options={IMPAYES_DELAIS.map((d) => ({ cle: String(d), libelle: tr('ebl.imp.jours', { n: d }) }))}/></div>
+          <Rangee titre={tr('ebl.imp.remettre')} interrupteur={{ actif: v.remettre, onChange: (x) => setV((y) => ({ ...y, remettre: x })), libelle: tr('ebl.imp.remettre'), attrs: { 'data-ebg-reglage': 'impayesRemettre' } }}/>
+        </>) : null}
+        {change ? <Actions elements={[{ cle: 'impayes', icone: <Glyphe nom='check'/>, libelle: tr('ebl.imp.appliquer'), onClick: appliquer }]}/> : null}
+      </>)}
+      <Pourquoi>{tr('ebl.imp.pourquoi')}</Pourquoi>
+      {msg ? <p className="ebg-msg" role="status">{msg}</p> : null}
+    </Groupe>
   );
 }
 
@@ -246,26 +300,29 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
   const pro = listePro({ facture: facture ? { siret: facture.siret, forme: facture.forme, regimeTva: facture.tva_regime, tva: facture.tva, email: facture.email } : facture, identite });
   const liste = annonces && annonces.ok ? annonces.annonces : [];
   const encheres = annonces && annonces.ok ? annonces.encheresFin : [];
+  const finEnchere = new Map((encheres || []).map((x) => [x.itemId, x]));
   const aRepondre = Array.isArray(avis) ? avisARepondre(avis) : null;
 
   return (
     <div className="ebg" data-ebg-ecran="" data-ebg-compte={compte}>
       <Groupe titre={tr('ebg.g.annonces')} attrs={{ 'data-ebg-groupe': 'prix' }}>
         <Lecture etat={annonces}>{() => liste.length ? liste.slice(0, 50).map((a) => (
-          <Rangee key={a.itemId} titre={a.titre || a.itemId} sousTitre={a.encheres != null ? tr('ebg.encheresN', { n: a.encheres }) : (a.quantite != null ? tr('ebg.quantite', { n: a.quantite }) : '')}
-            valeur={montant(a.prixC, a.devise)} fin="chevron" onClick={() => setOuverte(a)} attrs={{ 'data-ebg-annonce': a.itemId }}/>
+          // (24 déc., audit) l'enchère qui finit est dite SUR sa rangée (« Fin dans 30 min · 3 enchères »), une seule fois, ici :
+          // ce n'est ni une vente ni un envoi.
+          <Rangee key={a.itemId} titre={a.titre || a.itemId} sousTitre={[finEnchere.has(a.itemId) ? tr('ebg.enchereFin', { n: finEnchere.get(a.itemId).minutes }) : '', a.encheres != null ? tr('ebg.encheresN', { n: a.encheres }) : (a.quantite != null ? tr('ebg.quantite', { n: a.quantite }) : '')].filter(Boolean).join(' · ')}
+            valeur={montant(a.prixC, a.devise)} fin="chevron" onClick={() => setOuverte(a)} attrs={{ 'data-ebg-annonce': a.itemId, 'data-ebg-enchere': finEnchere.has(a.itemId) ? a.itemId : undefined }}/>
         )) : <Rangee titre={tr('ebg.annonces.vide')}/>}</Lecture>
+        {(encheres || []).filter((x) => !liste.slice(0, 50).some((a) => a.itemId === x.itemId)).map((x) => <Rangee key={x.itemId} titre={x.titre} sousTitre={[tr('ebg.enchereFin', { n: x.minutes }), x.encheres != null ? tr('ebg.encheresN', { n: x.encheres }) : ''].filter(Boolean).join(' · ')} attrs={{ 'data-ebg-enchere': x.itemId }}/>)}
         {annonces && annonces.ok && !annonces.complet ? <p className="ebg-note">{tr('ebg.annonces.partiel')}</p> : null}
         <Pourquoi>{tr('ebg.annonces.pourquoi')}</Pourquoi>
       </Groupe>
 
       <Groupe titre={tr('ebg.g.ventes')} attrs={{ 'data-ebg-groupe': 'ventes' }}>
         <Rangee titre={tr('ebg.suivis')} sousTitre={tr('ebg.suivis.d')} fin="chevron" onClick={() => geste('gerersuivis', {}, { title: tr('ebg.suivis'), desc: tr('ebg.suivis.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} attrs={{ 'data-ebg-geste': 'suivis' }}/>
-        {encheres.map((x) => <Rangee key={x.itemId} titre={x.titre} sousTitre={tr('ebg.enchereFin', { n: x.minutes })} valeur={x.encheres == null ? TIRET : String(x.encheres)} attrs={{ 'data-ebg-enchere': x.itemId }}/>)}
-        <Rangee titre={tr('ebg.reglages')} valeur={reglages && !reglages.error ? (reglages.retour && reglages.retour.actif ? tr('ebg.retourAuto') : TIRET) : TIRET} fin="chevron" onClick={() => reglages && !reglages.error && setFeuille('reglages')} indisponible={!reglages || !!reglages.error} attrs={{ 'data-ebg-geste': 'reglages' }}/>
+        <Rangee titre={tr('ebg.reglages')} valeur={reglages && !reglages.error ? nbAllumes(reglages) : TIRET} fin="chevron" onClick={() => reglages && !reglages.error && setFeuille('reglages')} indisponible={!reglages || !!reglages.error} attrs={{ 'data-ebg-geste': 'reglages', 'data-ebg-auto-allumes': reglages && !reglages.error ? String(compteAllumes(reglages)) : 'pas-su' }}/>
         <Rangee titre={tr('ebg.port')} fin="chevron" onClick={() => setFeuille('port')} attrs={{ 'data-ebg-geste': 'port' }}/>
         <Lecture etat={politiques}>{(p) => <>
-          {['expedition', 'paiement', 'retour'].map((pol) => <Rangee key={pol} titre={tr('ebg.pol.' + pol)} valeur={Array.isArray(p[pol]) ? String(p[pol].length) : TIRET} sousTitre={Array.isArray(p[pol]) ? p[pol].map((x) => x.nom).slice(0, 3).join(' · ') : ''} attrs={{ 'data-ebg-politique': pol }}/>)}
+          {['expedition', 'paiement', 'retour'].map((pol) => <Rangee key={pol} titre={tr('ebg.pol.' + pol)} valeur={Array.isArray(p[pol]) ? tr('ebg.pol.n', { n: p[pol].length }) : TIRET} sousTitre={Array.isArray(p[pol]) ? p[pol].map((x) => x.nom).slice(0, 3).join(' · ') : ''} attrs={{ 'data-ebg-politique': pol }}/>)}
         </>}</Lecture>
         <Pourquoi>{tr('ebg.ventes.pourquoi')}</Pourquoi>
       </Groupe>
@@ -289,6 +346,9 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
         {pro.lignes.filter((l) => l.etat !== 'ok').map((l) => <Rangee key={l.cle} titre={tr('ebg.pro.' + l.cle)} valeur={l.etat === 'manque' ? tr('ebg.manque') : TIRET} attrs={{ 'data-ebg-pro-ligne': l.cle, 'data-ebg-pro-etat': l.etat }}/>)}
         <Lecture etat={copies}>{(c) => c.map((x) => <Rangee key={x.itemId} titre={x.titre || x.itemId} sousTitre={tr('ebg.copie')} valeur={montant(x.prixC)} fin="chevron"
           onClick={() => geste('gererremettre', { itemId: x.itemId }, { title: tr('ebg.remettre'), desc: tr('ebg.remettre.conf'), ok: tr('ebg.oui'), cancel: tr('ebg.non') })} attrs={{ 'data-ebg-copie': x.itemId }}/>)}</Lecture>
+        {/* (24 déc., ebay-lancement) Ce qu'eBay ne donne à aucun outil : la page exacte, d'un toucher. */}
+        <Rangee titre={tr('ebl.lien.releves')} sousTitre={tr('ebl.lien.surEbay')} href={`https://${domaine}/sh/fin`} fin="chevron" attrs={{ 'data-ebg-lien': 'releves' }}/>
+        <Rangee titre={tr('ebl.lien.brouillons')} sousTitre={tr('ebl.lien.surEbay')} href={`https://${domaine}/sh/lst/drafts`} fin="chevron" attrs={{ 'data-ebg-lien': 'brouillons' }}/>
         <Pourquoi>{tr('ebg.compte.pourquoi')}</Pourquoi>
       </Groupe>
 
@@ -315,7 +375,7 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
 
       {msg ? <p className="ebg-msg" role="status" data-ebg-msg="">{msg}</p> : null}
       {ouverte ? <FeuilleAnnonce a={ouverte} compte={compte} appel={appel} confirm={confirm} calculs={calculs} onFermer={() => setOuverte(null)} onFait={relire}/> : null}
-      {feuille === 'reglages' && reglages && !reglages.error ? <FeuilleReglages reglages={reglages} appel={appel} onFermer={() => setFeuille('')} onFait={(r) => { setReglages(r); }}/> : null}
+      {feuille === 'reglages' && reglages && !reglages.error ? <FeuilleReglages reglages={reglages} appel={appel} confirm={confirm} onFermer={() => setFeuille('')} onFait={(r) => { setReglages(r); }}/> : null}
       {feuille === 'port' ? <FeuillePort appel={appel} confirm={confirm} onFermer={() => setFeuille('')}/> : null}
     </div>
   );

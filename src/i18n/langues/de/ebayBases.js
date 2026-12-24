@@ -5,6 +5,7 @@ export default {
   "ebd.e.relier": "eBay-Konto verbinden",
   "ebd.e.politiques": "Deine Verkaufsrichtlinien",
   "ebd.e.importer": "Angebote und Verkäufe importieren",
+  "ebd.averifier": "Zu prüfen",
   "ebd.fait": "Erledigt",
   "ebd.lecture": "Wird gelesen…",
   "ebd.importer.fait": "Angebote: {n}",

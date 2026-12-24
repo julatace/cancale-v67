@@ -5,6 +5,7 @@ export default {
   "ebd.e.relier": "Vincular tu cuenta eBay",
   "ebd.e.politiques": "Tus políticas de venta",
   "ebd.e.importer": "Importar anuncios y ventas",
+  "ebd.averifier": "Por comprobar",
   "ebd.fait": "Hecho",
   "ebd.lecture": "Leyendo…",
   "ebd.importer.fait": "Anuncios: {n}",

@@ -5,6 +5,7 @@ export default {
   "ebd.e.relier": "Relier ton compte eBay",
   "ebd.e.politiques": "Tes règles de vente",
   "ebd.e.importer": "Importer annonces et ventes",
+  "ebd.averifier": "À vérifier",
   "ebd.fait": "Fait",
   "ebd.lecture": "Lecture…",
   "ebd.importer.fait": "Annonces : {n}",

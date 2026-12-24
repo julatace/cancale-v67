@@ -28,19 +28,22 @@ import {
   offreQuestion, suivisAEnvoyer, politiqueParPays, corpsSansGratuit, encheresBientotFinies, aNotifierEncheres,
   regleRetourPropre, decisionRetourAuto, politiquesResume, rayonsDe, xmlRayon, copieAnnonce, copieRepubliable,
   courbeAnnonce, METRIQUES_COURBE, tempsReponse, uuidPublication,
+  regleAnnulationPropre, decisionAnnulationAuto, ANNULATIONS_PAR_PASSAGE, regleEnchereFixePropre, enchereVersPrixFixe, ENCHERES_FIXE_PAR_PASSAGE, ENCHERE_FIXE_FENETRE_MS,
 } from '../../src/ebay/gerer/regles.js';
+import { lectureVendeur, numDeAnnonce } from './ebay-automatismes.js';   // (24 déc., ebay-lancement) le plancher, la même lecture que les moteurs
+import { planchersDit, plancherEbay, majorationDe } from '../../src/ebay/automatismes.js';
 import { erreursEbayClaires } from '../../src/ebay/erreursClaires.js';
 
 export const ACTIONS_GERER = Object.freeze(['gererannonces', 'gererdegressif', 'gererdegressifarreter', 'gereroffreshist', 'gererrefusmini', 'gereroffres',
   'gereroffrequestion', 'gerersuivis', 'gererpolitiques', 'gererpolitiqueport', 'gererreglages', 'gererregler', 'gererrepondrepublic', 'gererboutique',
-  'gererrayon', 'gererjournal', 'gerercopier', 'gerercopies', 'gererremettre', 'gererpro', 'gerercourbe', 'gerertempsreponse']);
+  'gererrayon', 'gererjournal', 'gerercopier', 'gerercopies', 'gererremettre', 'gererpro', 'gerercourbe', 'gerertempsreponse', 'gererencherefixe']);
 // Les écritures chez eBay : confirmées et journalisées par la route (`executerAvecJournal`, verrou de 10 min par entité).
 export const COMMERCIALES_GERER = Object.freeze(['gererdegressif', 'gererdegressifarreter', 'gererrefusmini', 'gereroffres', 'gereroffrequestion', 'gerersuivis',
-  'gererpolitiqueport', 'gererrepondrepublic', 'gererrayon', 'gererremettre']);
+  'gererpolitiqueport', 'gererrepondrepublic', 'gererrayon', 'gererremettre', 'gererencherefixe']);
 // Les analyses et sommes : Tout VRM (19,99 €) — la route lit `droitsDuPlan(plan).compta`.
 export const ACTIONS_GERER_COMPTA = Object.freeze(['gerercourbe', 'gerertempsreponse']);
 // Créent une annonce : le marché du compte doit être connu (la garde `creeAnnonce` de la route).
-export const CREENT_ANNONCE_GERER = Object.freeze(['gererremettre']);
+export const CREENT_ANNONCE_GERER = Object.freeze(['gererremettre', 'gererencherefixe']);
 
 // ── (23 déc., grille de Julien) LES SOMMES DE L'ARGENT eBAY FERMÉES À 9,99 € ─────────────────────────────────────────────
 // 9,99 € = les ventes EN DÉTAIL (chaque commande : son net, ses frais, son versement), SANS sommes ; les totaux (frais hors vente
@@ -57,7 +60,10 @@ export function fermerSommesArgent(body) {
 
 export const LIGNE_GERER = 'ebay_gerer';            // SES réglages (par vendeur, par compte) + `actif` (le passage le lit)
 export const PREFIXE_COPIE = 'ebay_copie_';          // une ligne par annonce copiée (`ebay_copie_{itemId}`), jamais un gros tableau
-export const REGLAGES_DEFAUT = Object.freeze({ suivi: true, encheres: true, retour: Object.freeze({ actif: false, motifs: Object.freeze([]), montantMaxC: null }) });
+export const REGLAGES_DEFAUT = Object.freeze({ suivi: true, encheres: true, retour: Object.freeze({ actif: false, motifs: Object.freeze([]), montantMaxC: null }),
+  // (24 déc., ebay-lancement) éteints par défaut (§3) : annulation acceptée si rien n'est parti ; enchère sans offre ⇒ prix fixe.
+  annulation: Object.freeze({ actif: false }), enchereFixe: Object.freeze({ actif: false, prix: 'reserve' }) });
+export const LIGNE_FIXE = 'ebay_gerer_fixe';         // (24 déc.) une enchère remise à prix fixe : notée « en cours » AVANT, « fait » après (par compte)
 
 const ID = /^\d{1,19}$/;
 const echec = (status, reason, error, plus) => ({ status, body: { ok: false, reason, error, ...(plus || {}) } });
@@ -68,9 +74,10 @@ const xmlEsc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(
 const refDe = (ctx) => (ctx && ctx.compte && !ctx.compte.principal && ctx.compte.cle ? String(ctx.compte.cle) : 'principal');
 export function reglagesPropres(r) {
   const x = r && typeof r === 'object' ? r : {};
-  return { suivi: x.suivi !== false, encheres: x.encheres !== false, retour: regleRetourPropre(x.retour) };
+  return { suivi: x.suivi !== false, encheres: x.encheres !== false, retour: regleRetourPropre(x.retour), annulation: regleAnnulationPropre(x.annulation), enchereFixe: regleEnchereFixePropre(x.enchereFixe) };
 }
-const actifDe = (comptes) => Object.values(comptes || {}).some((c) => c && (c.retour && c.retour.actif === true));
+// Le passage horaire ne visite QUE les vendeurs dont une règle est allumée (toutes éteintes par défaut).
+export const actifDe = (comptes) => Object.values(comptes || {}).some((c) => c && ((c.retour && c.retour.actif === true) || (c.annulation && c.annulation.actif === true) || (c.enchereFixe && c.enchereFixe.actif === true)));
 
 // Les erreurs d'une écriture Trading, en clair (point 45) : le texte d'eBay reste, le geste s'ajoute.
 const refusTrading = (r, defaut) => echec(r.status >= 400 ? r.status : 422, 'refus', r.err || defaut, { erreurs: erreursEbayClaires((r.erreurs || []).map((e) => ({ ErrorCode: e.code, SeverityCode: e.severite }))) });
@@ -111,6 +118,8 @@ export function creerGererEbay(d) {
       vendus: Number(texte(ss.QuantitySold)) || 0, offresActives: texte(bo.BestOfferEnabled) === 'true' ? true : texte(bo.BestOfferEnabled) === 'false' ? false : null,
       accepteC: enCentimes(texte(ld.BestOfferAutoAcceptPrice)), refuseC: enCentimes(texte(ld.MinimumBestOfferPrice)),
       encheres: /^\d+$/.test(texte(ss.BidCount)) ? Number(texte(ss.BidCount)) : null, fin: texte(ld.EndTime),
+      // (24 déc.) l'enchère : SON prix de départ, SA réserve (rendue au vendeur), et la remise en vente déjà faite (RelistedItemID).
+      departC: enCentimes(texte(it.StartPrice)), reserveC: enCentimes(texte(it.ReservePrice)), relisteId: /^\d{1,19}$/.test(texte(ld.RelistedItemID)) ? texte(ld.RelistedItemID) : null,
       ...(details ? {
         description: texte(it.Description), photos: liste(it.PictureDetails && it.PictureDetails.PictureURL).map(texte), categorieId: texte(it.PrimaryCategory && it.PrimaryCategory.CategoryID),
         etatId: texte(it.ConditionID), caracteristiques: liste(it.ItemSpecifics && it.ItemSpecifics.NameValueList).map((n) => ({ nom: texte(n.Name), valeurs: liste(n.Value).map(texte) })),
@@ -281,6 +290,12 @@ export function creerGererEbay(d) {
   }
   async function regler(b, ctx) {
     const ref = refDe(ctx), neuf = reglagesPropres(b.reglages);
+    // (24 déc., ebay-lancement) ALLUMER un automatisme qui agit chez eBay sans lui (annulation, enchère ⇒ prix fixe) exige SA
+    // confirmation (§3) ; éteindre, jamais. Réglages d'avant pas lus ⇒ on exige la confirmation (« pas su » n'allume rien).
+    const avant = await d.lireDonnee(LIGNE_GERER, ctx.owner);
+    const r0 = avant === undefined ? null : reglagesPropres(avant && avant.comptes && avant.comptes[ref]);
+    const allume = (k) => neuf[k].actif && !(r0 && r0[k].actif);
+    if ((allume('annulation') || allume('enchereFixe')) && b.confirme !== true) return echec(400, 'confirmation', 'Confirme d’abord : rien n’a été allumé.');
     const w = await d.modifierDonnee(LIGNE_GERER, ctx.owner, (x) => { if (x === undefined) return undefined; const comptes = { ...((x && x.comptes) || {}), [ref]: neuf }; return { ...(x || {}), comptes, actif: actifDe(comptes), capturedAt: maintenant() }; });
     if (w !== true) return echec(503, 'pas-su', 'Tes réglages n’ont pas pu être enregistrés — rien n’a changé.');
     return succes({ reglages: neuf });
@@ -346,6 +361,17 @@ export function creerGererEbay(d) {
     if (!Array.isArray(l)) return echec(503, 'pas-su', 'Je n’ai pas pu relire tes copies.');
     return succes({ copies: l.filter((c) => c && (c.compte || 'principal') === refDe(ctx)) });
   }
+  // L'annonce à prix fixe bâtie d'une COPIE lue chez eBay (ses politiques : l'acheteur paie le port, §2.8 — aucun champ de livraison).
+  const xmlCopie = (c, prixC) => {
+      const specs = c.caracteristiques.map((s) => `<NameValueList><Name>${xmlEsc(s.nom)}</Name>${s.valeurs.map((v) => `<Value>${xmlEsc(v)}</Value>`).join('')}</NameValueList>`).join('');
+      const item = `<Item><Title>${xmlEsc(c.titre)}</Title><Description>${xmlEsc(c.description)}</Description><PrimaryCategory><CategoryID>${c.categorieId}</CategoryID></PrimaryCategory>`
+        + `<StartPrice currencyID="${c.devise}">${(prixC / 100).toFixed(2)}</StartPrice><ConditionID>${c.etatId}</ConditionID><Country>${xmlEsc(d.marche().pays || 'FR')}</Country><Currency>${c.devise}</Currency>`
+        + `<ListingDuration>GTC</ListingDuration><ListingType>FixedPriceItem</ListingType><Quantity>${c.quantite}</Quantity>${c.sku ? `<SKU>${xmlEsc(c.sku)}</SKU>` : ''}`
+        + `<Location>${xmlEsc(d.marche().lieu || 'France')}</Location><PictureDetails>${c.photos.map((u) => `<PictureURL>${xmlEsc(u)}</PictureURL>`).join('')}</PictureDetails>`
+        + (specs ? `<ItemSpecifics>${specs}</ItemSpecifics>` : '')
+        + `<SellerProfiles><SellerShippingProfile><ShippingProfileID>${xmlEsc(c.politiques.expedition)}</ShippingProfileID></SellerShippingProfile><SellerReturnProfile><ReturnProfileID>${xmlEsc(c.politiques.retour)}</ReturnProfileID></SellerReturnProfile><SellerPaymentProfile><PaymentProfileID>${xmlEsc(c.politiques.paiement)}</PaymentProfileID></SellerPaymentProfile></SellerProfiles>`;
+    return item;
+  };
   async function remettre(b, ctx) {
     if (!ID.test(String(b.itemId || ''))) return echec(400, 'annonce', 'Annonce eBay invalide.');
     const c = await d.lireDonnee(PREFIXE_COPIE + b.itemId, ctx.owner);
@@ -359,13 +385,7 @@ export function creerGererEbay(d) {
     if (pl && pl.c > c.prixC) return echec(409, 'sous-plancher', 'Le prix de la copie est sous ton prix minimum — rien n’a été envoyé.');
     const a = await jeton(ctx); if (a.ko) return a.ko;
     const uuid = uuidPublication(['ebay-remettre', refDe(ctx), c.itemId, c.at]);
-    const specs = c.caracteristiques.map((s) => `<NameValueList><Name>${xmlEsc(s.nom)}</Name>${s.valeurs.map((v) => `<Value>${xmlEsc(v)}</Value>`).join('')}</NameValueList>`).join('');
-    const item = `<Item><Title>${xmlEsc(c.titre)}</Title><Description>${xmlEsc(c.description)}</Description><PrimaryCategory><CategoryID>${c.categorieId}</CategoryID></PrimaryCategory>`
-      + `<StartPrice currencyID="${c.devise}">${(c.prixC / 100).toFixed(2)}</StartPrice><ConditionID>${c.etatId}</ConditionID><Country>${xmlEsc(d.marche().pays || 'FR')}</Country><Currency>${c.devise}</Currency>`
-      + `<ListingDuration>GTC</ListingDuration><ListingType>FixedPriceItem</ListingType><Quantity>${c.quantite}</Quantity>${c.sku ? `<SKU>${xmlEsc(c.sku)}</SKU>` : ''}`
-      + `<Location>${xmlEsc(d.marche().lieu || 'France')}</Location><PictureDetails>${c.photos.map((u) => `<PictureURL>${xmlEsc(u)}</PictureURL>`).join('')}</PictureDetails>`
-      + (specs ? `<ItemSpecifics>${specs}</ItemSpecifics>` : '')
-      + `<SellerProfiles><SellerShippingProfile><ShippingProfileID>${xmlEsc(c.politiques.expedition)}</ShippingProfileID></SellerShippingProfile><SellerReturnProfile><ReturnProfileID>${xmlEsc(c.politiques.retour)}</ReturnProfileID></SellerReturnProfile><SellerPaymentProfile><PaymentProfileID>${xmlEsc(c.politiques.paiement)}</PaymentProfileID></SellerPaymentProfile></SellerProfiles>`;
+    const item = xmlCopie(c, c.prixC);
     const w = await d.trading(a.token, 'AddFixedPriceItem', item + `<UUID>${uuid}</UUID></Item>`);
     if (!w || w.status === 0 || !w.ack) return incertain('l’annonce est remise en ligne');
     if (!w.ok) {
@@ -374,6 +394,44 @@ export function creerGererEbay(d) {
       return refusTrading(w, 'eBay a refusé la remise en ligne.');
     }
     return succes({ itemId: (/<ItemID>(\d{1,19})<\/ItemID>/.exec(w.xml || '') || [])[1] || null, uuid });
+  }
+
+  // ── 51. (24 déc., ebay-lancement) UNE ENCHÈRE FINIE SANS OFFRE, REMISE EN VENTE À PRIX FIXE ─────────────────────────
+  // SON toucher confirmé (route) ou SA règle allumée (passage horaire, `b.auto`). L'annonce est RELUE chez eBay (finie, enchère,
+  // zéro enchère, pas déjà remise), le prix vient de SA règle (`reserve` ou `depart`), jamais sous le plancher ; le geste est
+  // noté « en cours » AVANT l'appel (note ratée ⇒ rien ne part), puis « fait » / « refuse » / « incertain » ; une note
+  // « en cours » ou « incertain » bloque toute reprise automatique. UUID tiré de l'annonce : un second envoi n'en crée pas deux.
+  async function enchereFixe(b, ctx) {
+    if (!ID.test(String(b.itemId || ''))) return echec(400, 'annonce', 'Annonce eBay invalide.');
+    const ligne = d.ligneDe(LIGNE_FIXE, ctx);
+    const deja = await d.lireDonnee(ligne, ctx.owner);
+    if (deja === undefined) return echec(503, 'pas-su', 'Je n’ai pas pu relire ce qui a déjà été remis en vente — rien n’a été envoyé.');
+    const note0 = deja && deja.items && deja.items[b.itemId];
+    if (note0 && (note0.etat === 'fait' || note0.etat === 'en-cours' || (ctx && ctx.passage === true && note0.etat === 'incertain'))) return succes({ deja: true, etat: note0.etat, nouvelle: note0.nouvelle || null });
+    const a = await jeton(ctx); if (a.ko) return a.ko;
+    const an = await lireAnnonce(a.token, b.itemId, true);
+    if (!an) return echec(503, 'pas-su', 'Je n’ai pas pu relire l’enchère chez eBay — rien n’a été envoyé.');
+    // Le plancher donné par le PASSAGE seul (`ctx.passage`, jamais un champ venu du navigateur) ; sinon relu ici.
+    const auto = !!(ctx && ctx.passage === true && b.auto === true);
+    const pl = auto && b.plancherC !== undefined ? b.plancherC : await (async () => { const x = await d.plancherDeSku(an.sku, ctx, an.itemId); return x === undefined ? undefined : x && Number.isInteger(x.c) ? x.c : null; })();
+    const dec = enchereVersPrixFixe(an, { actif: true, prix: b.prix }, { plancherC: pl, devise: d.marche().devise, maintenant: maintenant() });
+    if (!dec.ok) return echec(409, dec.raison, 'Cette enchère ne peut pas repartir à prix fixe telle quelle — rien n’a été envoyé.', dec.plancherC != null ? { plancherC: dec.plancherC } : undefined);
+    const c = copieAnnonce({ ...an, prix: dec.prixC, quantite: 1 }, maintenant());
+    const rp = copieRepubliable(c);
+    if (!rp.ok) return echec(409, rp.raison, rp.raison === 'politiques' ? 'Cette enchère n’a pas ses politiques eBay : remets-la depuis eBay.' : 'L’enchère lue est incomplète : rien n’a été envoyé.');
+    const noter = (etat, plus) => d.modifierDonnee(ligne, ctx.owner, (x) => { if (x === undefined) return undefined; const items = { ...((x && x.items) || {}) }; items[b.itemId] = { etat, at: maintenant(), prixC: dec.prixC, devise: c.devise, sku: c.sku || '', ...(plus || {}) }; const garde = Object.fromEntries(Object.entries(items).sort((p, q) => (q[1].at || 0) - (p[1].at || 0)).slice(0, 300)); return { ...(x || {}), items: garde }; });
+    if ((await noter('en-cours')) !== true) return echec(503, 'note', 'Je n’ai pas pu noter le geste avant de l’envoyer — rien n’a été envoyé.');
+    const uuid = uuidPublication(['ebay-enchere-fixe', refDe(ctx), an.itemId]);
+    const w = await d.trading(a.token, 'AddFixedPriceItem', xmlCopie(c, dec.prixC) + `<UUID>${uuid}</UUID></Item>`);
+    if (!w || w.status === 0 || !w.ack) { await noter('incertain'); return incertain('l’enchère repart à prix fixe'); }
+    if (!w.ok) {
+      if ((w.erreurs || []).some((e) => e.code === '488')) { await noter('fait', { doublon: true }); return succes({ deja: true, uuid, prixC: dec.prixC }); }
+      await noter('refuse', { raison: String((w.err || '')).slice(0, 120) });
+      return refusTrading(w, 'eBay a refusé la remise en vente à prix fixe.');
+    }
+    const nouvelle = (/<ItemID>(\d{1,19})<\/ItemID>/.exec(w.xml || '') || [])[1] || null;
+    await noter('fait', { nouvelle });
+    return succes({ itemId: nouvelle, uuid, prixC: dec.prixC, devise: c.devise, mode: dec.mode, sku: c.sku || '' });
   }
 
   // ── 38. Ce qu'eBay sait du compte pro (Trading GetUser : SellerBusinessType, VATStatus) ────────────────────────────
@@ -417,7 +475,7 @@ export function creerGererEbay(d) {
     gererannonces: annonces, gererdegressif: degressif, gererdegressifarreter: degressifArreter, gereroffreshist: offresHist, gererrefusmini: refusMini,
     gereroffres: offres, gereroffrequestion: offreQuestionAction, gerersuivis: suivis, gererpolitiques: politiques, gererpolitiqueport: politiquePort,
     gererreglages: reglages, gererregler: regler, gererrepondrepublic: repondrePublic, gererboutique: boutique, gererrayon: rayon, gererjournal: journal,
-    gerercopier: copier, gerercopies: copies, gererremettre: remettre, gererpro: pro, gerercourbe: courbe, gerertempsreponse: tempsReponseAction,
+    gerercopier: copier, gerercopies: copies, gererremettre: remettre, gererpro: pro, gerercourbe: courbe, gerertempsreponse: tempsReponseAction, gererencherefixe: enchereFixe,
   };
   // Une écriture chez eBay n'a lieu que sur SON toucher confirmé (`confirme: true` : la route la journalise alors, verrou de 10 min).
   for (const k of COMMERCIALES_GERER) { const f = actions[k]; actions[k] = (b, ctx) => (b && b.confirme === true ? f(b, ctx) : Promise.resolve(echec(400, 'confirmation', 'Confirme d’abord : rien n’a été envoyé.'))); }
@@ -438,7 +496,7 @@ export async function passageGererEbay(d) {
   const horloge = d.horloge || (() => Date.now()), debut = horloge(), budgetMs = d.budgetMs || 40000;
   const rows = await d.lire(`app_data?id=eq.${LIGNE_GERER}&data->>actif=eq.true&select=owner`);
   if (!Array.isArray(rows)) return { fait: false, raison: 'pas-su' };
-  const b = { fait: true, vendeurs: rows.length, retours: 0, suivis: 0, encheres: 0, echecs: 0, budgetAtteint: false };
+  const b = { fait: true, vendeurs: rows.length, retours: 0, suivis: 0, encheres: 0, annulations: 0, encheresFixe: 0, notifies: 0, echecs: 0, budgetAtteint: false };
   const pousser = d.pousser || ((owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)));
   for (const row of rows) {
     if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
@@ -446,6 +504,14 @@ export async function passageGererEbay(d) {
     if (d.acces && (await d.acces(owner)) === false) continue;
     const [reg, regl] = await Promise.all([d.lireComptes(owner), d.lireDonnee(LIGNE_GERER, owner)]);
     if (reg === undefined || regl === undefined) { b.echecs++; continue; }
+    // (24 déc., ebay-lancement) Ce que les règles ont fait SEULES chez ce vendeur : son journal, puis UNE notification « fait seul »
+    // (le registre `vrm_auto_dit`, api/_lib/gestes-auto-notif.js — chaque geste une fois).
+    const faits = [];
+    // Le plancher (prix mini, sinon SA règle générale — sans-achat-10, 23 déc. : le prix d’achat ne sert jamais de plancher) : la lecture des moteurs eBay (`lectureVendeur`), une fois par vendeur, seulement
+    // si une enchère peut repartir à prix fixe. Pas lu ⇒ undefined partout (« pas su » : rien ne part).
+    let lv = null;
+    const enchereAllumee = Object.values((regl && regl.comptes) || {}).some((c) => c && c.enchereFixe && c.enchereFixe.actif === true);
+    if (enchereAllumee && typeof d.lireReglageVendeur === 'function') { try { lv = await lectureVendeur({ owner, lireReglageVendeur: d.lireReglageVendeur }); } catch (_) { lv = null; } }
     for (const compte of d.comptesActifs(reg)) {
       if (horloge() - debut > budgetMs) { b.budgetAtteint = true; break; }
       const ctx = { owner, compte };
@@ -461,7 +527,45 @@ export async function passageGererEbay(d) {
           else for (const x of lus) {
             const dec = decisionRetourAuto(x, r.retour); if (!dec || !dec.returnId) continue;
             const w = await outils.apresVente.deciderRetour({ returnId: dec.returnId, decision: 'ACCEPT', confirme: true }, ctx);
-            if (w && w.body && w.body.ok) b.retours++; else b.echecs++;
+            if (w && w.body && w.body.ok) { b.retours++; faits.push({ moteur: 'retour', etat: 'fait', at: horloge(), itemId: String(x.itemId || ''), entite: dec.returnId, compte: refDe(ctx) }); } else b.echecs++;
+          }
+        }
+        // (24 déc.) 50. ANNULATION DEMANDÉE PAR L'ACHETEUR, ACCEPTÉE SEULE SI RIEN N'EST PARTI (éteinte par défaut).
+        if (r.annulation.actif) {
+          const l = await outils.apresVente.annulations({}, ctx);
+          const lues = l && l.status === 200 && l.body && l.body.ok && Array.isArray(l.body.annulations) ? l.body.annulations : null;
+          if (!lues) b.echecs++;
+          else {
+            const etiq = lues.some((x) => /^(CANCEL_REQUESTED|CANCEL_PENDING)$/i.test(String(x.etat || ''))) ? await d.lireProjection(owner, CHEMIN_ETIQUETTES) : [];
+            const bordereaux = Array.isArray(etiq) ? etiq.map((e) => String((e && e.orderId) || '')).filter(Boolean) : null;
+            let n = 0;
+            for (const x of lues) {
+              if (n >= ANNULATIONS_PAR_PASSAGE || horloge() - debut > budgetMs) break;
+              if (!/^(CANCEL_REQUESTED|CANCEL_PENDING)$/i.test(String(x.etat || '')) || String(x.demandeur || '').toUpperCase() !== 'BUYER') continue;
+              const commande = await outils.commande(ctx, x.orderId);
+              const dec = decisionAnnulationAuto(x, commande, r.annulation, { bordereaux });
+              if (!dec.ok) continue;
+              n++;
+              const w = await outils.apresVente.deciderAnnulation({ cancelId: dec.cancelId, orderId: dec.orderId, decision: 'accepter', confirme: true }, ctx);
+              if (w && w.body && w.body.ok) { b.annulations++; faits.push({ moteur: 'annulation', etat: 'fait', at: horloge(), entite: dec.cancelId, orderId: dec.orderId, compte: refDe(ctx) }); } else b.echecs++;
+            }
+          }
+        }
+        // (24 déc.) 51. ENCHÈRE FINIE SANS OFFRE ⇒ PRIX FIXE, au prix de SA règle, jamais sous le plancher (éteinte par défaut).
+        if (r.enchereFixe.actif) {
+          const fins = await outils.encheresFinies(ctx);
+          if (!fins) b.echecs++;
+          else {
+            let n = 0;
+            for (const it of fins) {
+              if (n >= ENCHERES_FIXE_PAR_PASSAGE || horloge() - debut > budgetMs) break;
+              const plancherC = plancherPassage(lv, it, refDe(ctx), horloge());
+              if (plancherC === undefined) continue;   // pas su : rien
+              n++;
+              const w = await outils.g.actions.gererencherefixe({ itemId: it.itemId, prix: r.enchereFixe.prix, auto: true, plancherC, confirme: true }, { ...ctx, passage: true });
+              if (w && w.body && w.body.ok && !w.body.deja) { b.encheresFixe++; faits.push({ moteur: 'enchereFixe', etat: 'fait', at: horloge(), itemId: it.itemId, nouvelle: w.body.itemId || '', apresC: w.body.prixC, devise: w.body.devise, num: numSku(w.body.sku), compte: refDe(ctx) }); }
+              else if (!(w && w.body && (w.body.ok || w.status === 409))) b.echecs++;
+            }
           }
         }
         if (r.suivi) { const s = await outils.g.actions.gerersuivis({ auto: true, confirme: true }, ctx); if (s && s.body && s.body.ok) b.suivis += s.body.envoyes.length; }
@@ -479,8 +583,24 @@ export async function passageGererEbay(d) {
         }
       });
     }
+    if (faits.length) {
+      // Le journal des gestes faits seuls (le même que « Ce qu'ils ont fait » de Gérer), puis la notification « fait seul ».
+      await d.modifierDonnee('ebay_agent_journal', owner, (x) => (x === undefined ? undefined : { ...(x || {}), items: [...faits.map((f) => ({ id: `auto:${f.moteur}:${f.entite || f.itemId}`, action: 'auto-' + f.moteur, entityId: String(f.entite || f.itemId || ''), etat: 'fait', at: f.at, valeur: f.apresC != null ? String(f.apresC) : null })), ...((x && Array.isArray(x.items)) ? x.items : [])].slice(0, 300) })).catch(() => false);
+      if (typeof d.notifierGestes === 'function') { try { const nv = await d.notifierGestes(owner, faits); if (nv && nv.envoye) b.notifies++; } catch (_) { /* une notification ratée ne défait rien */ } }
+    }
   }
   return b;
+}
+// Le N° d'un SKU VRM (`VRM-12` ⇒ « 12 ») — une identité, pour la notification ; sinon rien.
+const numSku = (s) => { const m = /^VRM-([A-Za-z0-9]{1,12})$/i.exec(String(s || '')); return m ? m[1] : ''; };
+// Le plancher d'une enchère pour le passage : centimes · null (aucun connu : sans N°, ou N° sans prix mini ni règle générale) · undefined
+// (pas su : publication des planchers absente ou périmée, numérotation pas lue).
+export function plancherPassage(lv, it, ref, maintenant) {
+  if (!lv || planchersDit(lv.planchers, maintenant) || lv.mk === undefined) return undefined;
+  const num = numDeAnnonce({ sku: it.sku, itemId: it.itemId, debut: it.debut }, lv.mk);
+  if (!num) return null;
+  const pl = plancherEbay(lv.planchers, num, majorationDe(lv.majoration, ref));
+  return pl && Number.isInteger(pl.c) ? pl.c : null;
 }
 // La notification d'une enchère qui finit (la langue du vendeur n'est pas lue ici : le titre de SON annonce, et des nombres).
 export const notifEnchere = (n) => ({ cat: 'action', title: (n.titre || 'eBay').slice(0, 60), body: n.encheres == null ? `eBay · fin dans ${n.minutes} min` : `eBay · fin dans ${n.minutes} min · ${n.encheres} ${n.encheres > 1 ? 'enchères' : 'enchère'}`, tag: 'ebay-enchere-' + n.itemId, url: '/?tab=ebay' });
@@ -505,6 +625,27 @@ function outilsServeur(d, horloge) {
     transporteurs: (b, ctx) => gestion.transporteurs(b, ctx), expedier: (b, ctx) => gestion.expedier(b, ctx),
     lireEtiquettes: async (ctx) => { const r = await d.lireProjection(ctx.owner, CHEMIN_ETIQUETTES); return Array.isArray(r) ? r : null; },
     listerCopies: async () => null });
-  return { g, apresVente };
+  // (24 déc.) LA COMMANDE lue à l'instant chez eBay (Fulfillment getOrder) : null si pas lue (jamais devinée).
+  const commande = async (ctx, orderId) => {
+    if (!/^[0-9A-Za-z-]{5,40}$/.test(String(orderId || ''))) return null;
+    const tk = await jetonCtx(ctx); const token = tk && (tk.token || (typeof tk === 'string' ? tk : ''));
+    if (!token) return null;
+    const r = await ebayJson(`${API}/sell/fulfillment/v1/order/${encodeURIComponent(orderId)}`, token);
+    return r && r.ok && r.data && typeof r.data === 'object' ? r.data : null;
+  };
+  // (24 déc.) LES ENCHÈRES FINIES SANS OFFRE des 7 derniers jours (GetMyeBaySelling UnsoldList, une page de 200) ; null si pas lu.
+  const encheresFinies = async (ctx) => {
+    const tk = await jetonCtx(ctx); const token = tk && (tk.token || (typeof tk === 'string' ? tk : ''));
+    if (!token) return null;
+    const r = await trading(token, 'GetMyeBaySelling', `<UnsoldList><Include>true</Include><DurationInDays>7</DurationInDays><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>1</PageNumber></Pagination></UnsoldList>`);
+    if (!r || !r.ok) return null;
+    const c = /<UnsoldList>([\s\S]*?)<\/UnsoldList>/.exec(r.xml || '');
+    if (!c) return /<UnsoldList\s*\/>/.test(r.xml || '') || !/<UnsoldList/.test(r.xml || '') ? [] : null;
+    return [...c[1].matchAll(/<Item>([\s\S]*?)<\/Item>/g)].map((m) => {
+      const x = m[1], v = (tag) => { const k = new RegExp('<' + tag + '(?:\\s[^>]*)?>([^<]*)</' + tag + '>').exec(x); return k ? k[1] : ''; };
+      return { itemId: v('ItemID'), type: v('ListingType'), sku: v('SKU'), encheres: /^\d+$/.test(v('BidCount')) ? Number(v('BidCount')) : null, debut: v('StartTime') };
+    }).filter((a) => /^\d{1,19}$/.test(a.itemId) && a.type === 'Chinese' && a.encheres !== null && a.encheres === 0);
+  };
+  return { g, apresVente, commande, encheresFinies };
 }
 export const CHEMIN_ETIQUETTES = 'app_data?or=(id.like.email_bordebay_*,id.like.ebay_label_*)&select=orderId:data->>orderId,suivi:data->>suiviPdf,transporteur:data->>transporteurPdf&order=updated_at.desc&limit=300';

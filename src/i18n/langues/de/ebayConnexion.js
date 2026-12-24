@@ -15,7 +15,7 @@ export default {
   "ecx.pourquoi.jamais": "Bei eBay zahlt der Käufer das Etikett: eBay stellt es vorausbezahlt bereit. Ein Angebot nimmst nur du an, oder eBay bei DEINER Schwelle.",
   "ecx.pourquoi.plusieurs": "Mehrere Konten? Verbinde das erste, dann „eBay-Konto hinzufügen“. Du kannst jederzeit eines trennen.",
   "ecx.passu": "Kontostatus noch nicht gelesen.",
-  "ecx.connecter": "eBay verbinden",
+  "ecx.connecter": "Mein eBay-Konto verbinden",
   "ecx.ouverture": "eBay wird geöffnet…",
   "ecx.sansNom": "eBay-Konto",
   "ecx.site": "Website",

@@ -15,7 +15,7 @@ export default {
   "ecx.pourquoi.jamais": "En eBay, el comprador paga la etiqueta: eBay la proporciona, prepagada. Una oferta solo la aceptas tú, o eBay con TU umbral.",
   "ecx.pourquoi.plusieurs": "¿Varias cuentas? Conecta la primera y luego «Añadir una cuenta de eBay». Puedes desconectar una cuando quieras.",
   "ecx.passu": "Estado de la cuenta aún no leído.",
-  "ecx.connecter": "Conectar eBay",
+  "ecx.connecter": "Vincular mi cuenta de eBay",
   "ecx.ouverture": "Abriendo eBay…",
   "ecx.sansNom": "Cuenta de eBay",
   "ecx.site": "Sitio",

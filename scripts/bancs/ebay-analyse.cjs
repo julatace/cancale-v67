@@ -21,7 +21,7 @@ const { pathToFileURL } = require('url');
 const { metaVersData } = require('./_meta.cjs');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const RACINE = path.join(__dirname, '..', '..');
-const DIST = path.join(RACINE, 'dist');
+const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.join(RACINE, 'dist');
 const CAPT = process.env.BANC_CAPT || path.join(__dirname, 'captures');
 const PORT = Number(process.env.BANC_PORT || process.env.PORT) || 7961;
 const PROPRIO = '11111111-1111-1111-1111-111111111111';
@@ -200,6 +200,7 @@ async function ouvrir(b, vp, sombre) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (24 déc.) eBay est fermé à tous : le banc joue le propriétaire (sites ouverts)
   await pg.route('**/api/ebay**', async (route) => {
     const req = route.request();
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(d) });

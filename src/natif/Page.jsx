@@ -42,6 +42,8 @@ import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { cx, focusables, mouvementReduit, portailNatif, useDernier, useEntree } from './outils.js';
 import { Glyphe } from './icones.jsx';
+import { BoutonIcone } from './Bouton.jsx';
+import { IconeV3 } from './v3.jsx';
 import { motsInsecables } from '../motsInsecables.jsx';
 // (15 déc., zéro défaut) Un grand titre ne se coupe jamais au trait d'union (« Import des e-/mails Vinted ») : le texte ne change pas.
 const titreInsecable = (t) => (typeof t === 'string' ? motsInsecables(t) : t);
@@ -304,7 +306,9 @@ export function Page({ titre = '', actions = null, recherche = null, avantRecher
 const DUREE_SORTIE = 300;
 const BORD = 24;   // px depuis le bord gauche : la zone du balayage « retour »
 
-export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetour = '', actions = null, plein = null, className = '', attrs = null, children }) {
+// (24 déc., audit train 7 I6) `v4` : la tête des pages v4 (le rond « ‹ » à gauche, le GRAND titre entier dessous), comme l'espace eBay
+// — au lieu de « ‹ Retour » + un titre centré. Même retour (`retour`), mêmes gestes (balayage, Échap).
+export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetour = '', actions = null, plein = null, className = '', attrs = null, v4 = false, children }) {
   const coque = React.useContext(ContexteCoque);
   const volet = coque && coque.voletDetail ? coque.voletDetail : null;
   const ref = React.useRef(null), geste = React.useRef(null), avant = React.useRef(null);
@@ -402,7 +406,9 @@ export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetou
       {...(attrs || {})}
     >
       {ouverte && !volet ? <FermeAuRetourUi fermer={retour}/> : null}
-      <header className="n-barre-titre" data-n-reduit="">
+      {v4 ? <TetePage v3 titreDessous titre={titre} actions={actions} attrs={{ 'data-n-poussee-v4': '' }}
+        gauche={<BoutonIcone libelle={libelleRetour ? tr('natif.retourVers', { ecran: libelleRetour }) : tr('natif.retour')} icone={<IconeV3 nom="retour" taille={16}/>} onClick={retour} attrs={{ 'data-n-poussee-retour': '' }}/>}/> : null}
+      {v4 ? null : <header className="n-barre-titre" data-n-reduit="">
         <div className="n-barre-gauche">
           <button type="button" className="n-barre-retour" onClick={retour} aria-label={libelleRetour ? tr('natif.retourVers', { ecran: libelleRetour }) : tr('natif.retour')}>
             <Glyphe nom="chevron" taille={22} className="n-barre-retour-fleche"/>
@@ -411,7 +417,7 @@ export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetou
         </div>
         <h1 className="n-barre-centre">{titre}</h1>
         <div className="n-barre-droite">{actions}</div>
-      </header>
+      </header>}
       <ContexteCoque.Provider value={{ titreRendu: true, voletDetail: volet }}>
         <div className="n-page-contenu" onKeyDown={fleches}>{children}</div>
       </ContexteCoque.Provider>

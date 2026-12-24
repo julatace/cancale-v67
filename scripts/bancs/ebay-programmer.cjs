@@ -35,7 +35,7 @@
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST ? path.resolve(process.env.BANC_DIST) : path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.PORT) || 4721;
 const MAINTENANT = Date.parse('2026-10-20T08:00:00.000Z');   // mardi 20 octobre, 10:00 à Paris
 
@@ -205,6 +205,23 @@ async function ouvrir(b, vp, opts = {}) {
     const u = decodeURIComponent(metaVersData(route.request().url()));
     const j = (d, st) => route.fulfill({ status: st || 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
     if (route.request().method() === 'GET') lectures.push(u);
+    // (24 déc., ebay-lancement) Depuis le 12 nov., `ebay_brouillons` s'écrit par COMPARER-ET-ÉCHANGER (src/ligneCas.js) :
+    // PATCH `?id=eq.X&data->>rev=eq.N` (ou `is.null`) avec `{ data, updated_at }`, `Prefer: return=representation`. Le faux
+    // serveur d'avant rendait `[]` à tout PATCH ⇒ l'app se croyait devancée 5 fois ⇒ « L'enregistrement a échoué » (36 KO) :
+    // un banc périmé, pas une panne. Il sert maintenant la vraie forme (la garde sur `rev` comprise).
+    if (route.request().method() === 'PATCH') {
+      const idp = (/[?&]id=eq\.([^&]*)/.exec(u) || [])[1];
+      const cond = (/data->>rev=([^&]*)/.exec(u) || [])[1];
+      let corps = null; try { corps = JSON.parse(route.request().postData() || 'null'); } catch (_) {}
+      const i = rows.findIndex((r) => r.id === idp);
+      if (i < 0 || !corps || !corps.data) return j([]);
+      const revLu = rows[i].data && rows[i].data.rev;
+      const tient = cond == null || (cond === 'is.null' ? revLu == null : String(revLu) === cond.replace(/^eq\./, ''));
+      if (!tient) return j([]);
+      rows[i] = { id: idp, data: corps.data };
+      ecritures.push({ id: idp, data: JSON.parse(JSON.stringify(corps.data)) });
+      return j([{ id: idp }]);
+    }
     if (route.request().method() !== 'GET') {
       try {
         for (const l of [].concat(JSON.parse(route.request().postData() || 'null') || [])) {
@@ -214,7 +231,7 @@ async function ouvrir(b, vp, opts = {}) {
           if (i >= 0) rows[i] = { id: l.id, data: l.data }; else rows.push({ id: l.id, data: l.data });
         }
       } catch (_) {}
-      return j([]);
+      return j(/return=representation/.test(route.request().headers()['prefer'] || '') ? [].concat(JSON.parse(route.request().postData() || '[]') || []).map((l) => ({ id: l && l.id })) : []);
     }
     if (/select=owner/.test(u)) return j({ m: 1 }, 400);
     if (panneBrouillons && /ebay_brouillons/.test(u)) return j({ message: 'timeout' }, 500);
@@ -230,6 +247,7 @@ async function ouvrir(b, vp, opts = {}) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await require('./_ebay-ouvert.cjs').ebayOuvertBanc(pg);   // (24 déc.) eBay fermé à tous : le banc sert le propriétaire
   // ⚠️ enregistré APRÈS le fourre-tout → Playwright le prend en PREMIER (§6.6).
   // Un faux eBay qui répond comme la VRAIE route (formes de `api/ebay.js`).
   await pg.route('**/api/ebay**', (route) => {
@@ -315,7 +333,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
       // ── 1. ENREGISTRER EN BROUILLON ───────────────────────────────────────
       await essaie('enregistrer en brouillon', async () => {
         await pg.click('[data-poster="ebay"]');
-        await pg.locator('button', { hasText: 'N°21' }).first().click({ timeout: 8000 });
+        await pg.locator('[data-choix-paire=\"21\"]').first().click({ timeout: 8000 });
         // (17 oct.) Choisir la paire lance l'analyse eBay tout seul ; le bouton ne sert plus qu'en repli.
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 4000 }).catch(() => pg.getByRole('button', { name: 'Trouver la catégorie eBay' }).click({ timeout: 5000 }));
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 8000 });
@@ -372,7 +390,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         dit(l1.length === 4 && hh === '2' && l1.map((x) => x.paris).join('|') === '2026-11-07 19:00|2026-11-07 19:30|2026-11-08 19:00|2026-11-08 19:30',
           'départ le samedi 7 novembre : 4 heures planifiées, et les 2 dernières (mardi 10, au-delà de 3 semaines) RESTENT des brouillons — dit à l\'écran', `${l1.map((x) => x.paris).join(' | ')} · hors horizon ${hh}`);
         const exclues = await pg.$eval('[data-planif-exclues]', (e) => e.textContent).catch(() => '');
-        dit(/N°27/.test(exclues) && /déjà en vente sur eBay/.test(exclues), 'la N°27, déjà en vente sur eBay, est écartée AVEC sa raison', exclues.trim().slice(0, 120));
+        dit(/N°\s?27/.test(exclues) && /déjà en vente sur eBay/.test(exclues), 'la N°27, déjà en vente sur eBay, est écartée AVEC sa raison', exclues.trim().slice(0, 120));
         // Le vrai départ : le vendredi 23 octobre, 19:00.
         await pg.fill('[data-planif-depart-date]', '2026-10-23');
         await pg.waitForTimeout(300);
@@ -438,7 +456,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         dit(p.every((e) => e.confirme === true && typeof e.fraisVus === 'number' && e.item && /^2[1-6]$/.test(String(e.item.numero))) && p.map((e) => e.item.numero).join(',') === '21,22,23,24,25,26',
           '`confirme:true`, les frais VUS et le N° de chaque paire partent avec', p.map((e) => `${e.item.numero}:${e.fraisVus}`).join(' '));
         const bl = await pg.$eval('[data-planif-bilan]', (e) => ({ p: e.getAttribute('data-programmees'), r: e.getAttribute('data-refusees'), t: e.innerText }));
-        dit(bl.p === '4' && bl.r === '2' && /4 sur 6 programmées/.test(bl.t) && /N°24 — Les frais ont changé/.test(bl.t) && /N°25 — La catégorie ne convient pas/.test(bl.t),
+        dit(bl.p === '4' && bl.r === '2' && /4 sur 6 programmées/.test(bl.t) && /N°\s?24 — Les frais ont changé/.test(bl.t) && /N°\s?25 — La catégorie ne convient pas/.test(bl.t),
           'le bilan : « 4 sur 6 programmées · 2 refusées », chaque refus avec SA raison — rien ne s\'arrête en silence', bl.t.replace(/\s+/g, ' ').slice(0, 200));
         const ligne = rows.find((r) => r.id === 'ebay_brouillons');
         const etats = Object.values((ligne && ligne.data && ligne.data.items) || {}).reduce((m, d) => { m[d.numero] = d.etatBrouillon + (d.programme && d.programme.itemId ? ':' + d.programme.itemId : '') + (d.envoi && d.envoi.ok === false ? ':échec' : ''); return m; }, {});
@@ -513,13 +531,13 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         await pg.waitForFunction(() => !document.querySelector('[data-planif-ventes-en-cours]'), null, { timeout: 10000 }).catch(() => {});
         const exclues = await pg.$eval('[data-planif-exclues]', (e) => e.textContent).catch(() => '');
         const lignes = await pg.$$eval('[data-planif-ligne]', (els) => els.map((e) => e.getAttribute('data-planif-ligne')));
-        dit(/N°22 \(déjà vendue sur eBay\)/.test(exclues), 'N°22, vendue sur eBay (commande VRM-22) : écartée, avec sa raison', exclues.replace(/\s+/g, ' ').slice(0, 260));
-        dit(/N°23 \(déjà vendue sur Leboncoin\)/.test(exclues), 'N°23, vendue sur Leboncoin (reliée par son annonce, réf VRM-23) : écartée');
-        dit(/N°24 \(déjà vendue sur Vinted\)/.test(exclues), 'N°24, revendue sur Vinted sous une AUTRE annonce du même N° : écartée');
-        dit(/N°26 \(déjà vendue sur Vinted\)/.test(exclues), 'N°26, vendue sur Vinted, brouillon SANS pairId : écartée');
-        dit(/N°25 \(un autre brouillon du même article/.test(exclues) && lignes.filter((x) => /^b-25/.test(x)).length === 1, 'deux brouillons de la N°25 (« 25 » et « 025 ») : UN dans le lot, l\'autre écarté avec sa raison', JSON.stringify(lignes));
-        dit(/N°27 \(déjà en vente sur eBay\)/.test(exclues), 'N°27 en vente sur eBay sous « vrm-027 » : reconnue (forme canonique du SKU)');
-        dit(/N°28 \(déjà programmée sur eBay/.test(exclues), 'N°28 programmée sur eBay sous « VRM 028 » : reconnue');
+        dit(/N°\s?22 \(déjà vendue sur eBay\)/.test(exclues), 'N°22, vendue sur eBay (commande VRM-22) : écartée, avec sa raison', exclues.replace(/\s+/g, ' ').slice(0, 260));
+        dit(/N°\s?23 \(déjà vendue sur Leboncoin\)/.test(exclues), 'N°23, vendue sur Leboncoin (reliée par son annonce, réf VRM-23) : écartée');
+        dit(/N°\s?24 \(déjà vendue sur Vinted\)/.test(exclues), 'N°24, revendue sur Vinted sous une AUTRE annonce du même N° : écartée');
+        dit(/N°\s?26 \(déjà vendue sur Vinted\)/.test(exclues), 'N°26, vendue sur Vinted, brouillon SANS pairId : écartée');
+        dit(/N°\s?25 \(un autre brouillon du même article/.test(exclues) && lignes.filter((x) => /^b-25/.test(x)).length === 1, 'deux brouillons de la N°25 (« 25 » et « 025 ») : UN dans le lot, l\'autre écarté avec sa raison', JSON.stringify(lignes));
+        dit(/N°\s?27 \(déjà en vente sur eBay\)/.test(exclues), 'N°27 en vente sur eBay sous « vrm-027 » : reconnue (forme canonique du SKU)');
+        dit(/N°\s?28 \(déjà programmée sur eBay/.test(exclues), 'N°28 programmée sur eBay sous « VRM 028 » : reconnue');
         dit(lignes.includes('b-21'), 'N°21 : une ancienne annonce vendue, mais la paire est REVENUE (une autre annonce en vente, pas vendue) ⇒ elle part', JSON.stringify(lignes));
         await photo(pg, '[data-planif-exclues]', 'ebay-planif-exclues-1512');
         dit(lectures.some((u) => /lbc_listings/.test(u)), 'les annonces Leboncoin ne sont lues que parce qu\'une vente ne se reliait pas sans elles');
@@ -607,24 +625,27 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         await pg.waitForSelector('button:has-text("Publier sur eBay")', { timeout: 8000 });
         await pg.waitForFunction(() => !document.querySelector('[data-publier-garde="en-cours"]'), null, { timeout: 10000 }).catch(() => {});
         const g = await pg.$eval('[data-publier-garde]', (e) => ({ k: e.getAttribute('data-publier-garde'), t: e.textContent })).catch(() => ({ k: null, t: '' }));
-        const dis = await pg.$eval('button:has-text("Publier sur eBay")', (e) => e.disabled).catch(() => null);
+        // (24 déc.) BoutonNatif `indisponible` pose aria-disabled, pas l'attribut disabled : lire ce qu'il pose vraiment.
+        const dis = await pg.$eval('button:has-text("Publier sur eBay")', (e) => e.disabled || e.getAttribute('aria-disabled') === 'true').catch(() => null);
         await pg.locator('button:has-text("Publier sur eBay")').click({ force: true, timeout: 3000 }).catch(() => {});
         // (11 nov., ebay-rouges) Depuis le 3 nov., une annonce qui a un point à revoir (ici « 2 photos
         //  seulement ») passe par la feuille de vérification avant toute publication : le banc répond
         //  comme Julien, « Publier quand même » (`data-verif-publier`). Les paires bloquées doivent
         //  RESTER bloquées même après ce oui — le contrôle n'en est que plus dur.
         let verif = null;
-        try { await pg.waitForSelector('[data-verif-publier]', { timeout: 3000 }); verif = await pg.$$eval('[data-verif-probleme]', (els) => els.map((e) => e.getAttribute('data-verif-probleme'))); await pg.click('[data-verif-publier]'); } catch (_) {}
+        try { await pg.waitForSelector('[data-verif-publier]', { timeout: 3000 }); verif = await pg.$$eval('[data-verif-probleme]', (els) => els.map((e) => e.getAttribute('data-verif-probleme'))); await pg.click('[data-verif-publier]'); } catch (_) { /* pas de feuille de vérification */ }
+        // (24 déc.) « Publier sur eBay » ouvre le récapitulatif « Avant de publier » : sa touche « Publier » envoie (si elle est permise).
+        try { await pg.waitForSelector('[data-ebay-recap-publier]', { timeout: 3000 }); if (await pg.$('[data-ebay-recap-publier="1"]')) await pg.click('[data-ebay-recap-publier="1"]'); else await pg.keyboard.press('Escape'); } catch (_) {}
         await pg.waitForTimeout(500);
         return { g, dis, verif };
       };
       await essaie('D', async () => {
         await versAnnonces(pg);
         await pg.click('[data-poster="ebay"]');
-        await pg.waitForSelector('button:has-text("N°21")', { timeout: 8000 });
-        const marque = await pg.$eval('button:has-text("N°21")', (e) => { const b = e.querySelector('[data-paire-deja-ebay]'); return b ? b.getAttribute('data-paire-deja-ebay') + ' · ' + b.textContent : ''; }).catch(() => '');
+        await pg.waitForSelector('[data-choix-paire=\"21\"]', { timeout: 8000 });
+        const marque = await pg.$eval('[data-choix-paire=\"21\"]', (e) => { const b = e.querySelector('[data-paire-deja-ebay]'); return b ? b.getAttribute('data-paire-deja-ebay') + ' · ' + b.textContent : ''; }).catch(() => '');
         dit(/^programmee/.test(marque) && /déjà programmée sur eBay/.test(marque), 'le choix de la paire dit « déjà programmée sur eBay » pour la N°21 (pas seulement les annonces en ligne)', marque);
-        await pg.locator('button', { hasText: 'N°21' }).first().click();
+        await pg.locator('[data-choix-paire=\"21\"]').first().click();
         // (17 oct.) Choisir la paire lance l'analyse eBay tout seul ; le bouton ne sert plus qu'en repli.
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 4000 }).catch(() => pg.getByRole('button', { name: 'Trouver la catégorie eBay' }).click({ timeout: 5000 }));
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 8000 });
@@ -656,7 +677,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         // L'autre sens : une paire libre se publie toujours (écran rouvert à neuf).
         await versAnnonces(pg);
         await pg.click('[data-poster="ebay"]');
-        await pg.locator('button', { hasText: 'N°25' }).first().click({ timeout: 8000 });
+        await pg.locator('[data-choix-paire=\"25\"]').first().click({ timeout: 8000 });
         // (17 oct.) Choisir la paire lance l'analyse eBay tout seul ; le bouton ne sert plus qu'en repli.
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 4000 }).catch(() => pg.getByRole('button', { name: 'Trouver la catégorie eBay' }).click({ timeout: 5000 }));
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 8000 });
@@ -688,7 +709,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         await pg.waitForTimeout(300);
         const exclues = await pg.$eval('[data-planif-exclues]', (e) => e.textContent).catch(() => '');
         const lignes = await pg.$$eval('[data-planif-ligne]', (els) => els.map((e) => e.getAttribute('data-planif-ligne')).sort());
-        dit(/N°23 \(Règle d'offre : moins de la moitié/.test(exclues) && JSON.stringify(lignes) === '["b-22","b-24"]', 'N°23 (dès 30 € pour 120 €) SANS la case : écartée, avec sa raison ; N°22 et N°24 partent', `${JSON.stringify(lignes)} · ${exclues.replace(/\s+/g, ' ').slice(0, 160)}`);
+        dit(/N°\s?23 \(Règle d'offre : moins de la moitié/.test(exclues) && JSON.stringify(lignes) === '["b-22","b-24"]', 'N°23 (dès 30 € pour 120 €) SANS la case : écartée, avec sa raison ; N°22 et N°24 partent', `${JSON.stringify(lignes)} · ${exclues.replace(/\s+/g, ' ').slice(0, 160)}`);
         await pg.click('[data-planif-verifier]');
         await pg.waitForFunction(() => document.querySelectorAll('[data-planif-frais]').length === 2, null, { timeout: 15000 });
         const v = envois.filter((e) => e.action === 'pubverify');
@@ -733,13 +754,14 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         dit(e.etat === 'pas-su' && /pas pu lire tes brouillons/.test(e.t), 'brouillons illisibles ⇒ « je n\'ai pas pu lire », jamais « aucun brouillon »', e.etat);
         // Il prépare une annonce et l'enregistre pendant la panne.
         await pg.click('[data-poster="ebay"]');
-        await pg.locator('button', { hasText: 'N°21' }).first().click({ timeout: 8000 });
+        await pg.locator('[data-choix-paire=\"21\"]').first().click({ timeout: 8000 });
         await pg.fill('input[placeholder="ex. 74"]', '95').catch(() => {});
         await pg.click('[data-publier-brouillon]');
         await pg.waitForSelector('[data-brouillon-msg]', { timeout: 8000 });
         const msg = await pg.$eval('[data-brouillon-msg]', (x) => x.textContent);
         const w = ecritures.filter((x) => x.id === 'ebay_brouillons');
-        dit(w.length === 0 && /rien n'a été enregistré/.test(msg) && /intacts/.test(msg),
+        const raison = await pg.$eval('[data-brouillon-msg]', (x) => x.getAttribute('data-brouillon-raison')).catch(() => null);
+        dit(w.length === 0 && raison === 'lecture',
           'la relecture échoue ⇒ RIEN n\'est écrit (ses six brouillons ne sont pas remplacés par un seul) — et on le dit', `${w.length} écriture(s) · ${msg.trim()}`);
         dit(errs.length === 0, 'aucune erreur de page', errs.join(' | ').slice(0, 160));
       });
