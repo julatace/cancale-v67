@@ -267,8 +267,10 @@
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree .n-laterale-icone { flex: 0 0 20px !important; width: 20px !important; height: 20px !important; color: var(--n-v3-gris) !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree .n-laterale-icone svg { width: 20px !important; height: 20px !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree:is(:hover, :active) { background: var(--lat-survol) !important; }
-  html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree:is([aria-current="page"], .is-actif) { background: var(--n-v3-surface) !important; font-weight: 600 !important;
-    box-shadow: none !important; }   /* (17 déc., sans-bordures) l'entrée active : un aplat calme, plus de filet #26262B */
+  html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree:is([aria-current="page"], .is-actif) { background: var(--n-v3-onglet-actif) !important; font-weight: 600 !important;
+    box-shadow: none !important; }   /* (17 déc., sans-bordures) l'entrée active : un aplat calme, plus de filet #26262B.
+    (24 déc., onglet-actif) l'aplat est la capsule de la barre du bas (--n-v3-onglet-actif) : la carte #17171A sur #0B0B0D (1,10:1)
+    ne se voyait pas ; le survol (6 %) reste plus léger que l'actif. Banc onglet-actif O1. */
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree:is([aria-current="page"], .is-actif) .n-laterale-icone { color: var(--n-v3-encre) !important; }
   html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-entree:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; }
   /* Le nombre : 13/500, chiffres alignés, collé au bord droit (une colonne pour tous) ; à l'encre sur l'entrée active. */
