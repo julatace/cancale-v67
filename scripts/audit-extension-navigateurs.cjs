@@ -75,7 +75,10 @@ const lire = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (_) { ret
       .filter((f) => !fs.existsSync(path.join(fx, f)) || !fs.readFileSync(path.join(fx, f)).equals(fs.readFileSync(path.join(EXT, f))));
     dit(diff.length === 0, 'Firefox : le code est celui de la source, octet pour octet', diff.join(', '));
     // Ce qui doit rester pareil : permissions, hôtes, version.
-    dit(JSON.stringify(mFx.permissions) === JSON.stringify(mSrc.permissions) && JSON.stringify(mFx.host_permissions) === JSON.stringify(mSrc.host_permissions) && mFx.version === mSrc.version,
+    // (23 déc., 5.793 `lbcvcoptionnel`) Firefox garde Leboncoin et Vestiaire DÉCLARÉS (`manifesteDeclare`) : ses hôtes sont ceux du
+    // manifeste complet (source + `SCRIPTS_SITES`, scripts/_sites-facultatifs.cjs), le reste comme Chromium.
+    let mDecl = mSrc; try { mDecl = require(path.join(RACINE, 'scripts', '_sites-facultatifs.cjs')).manifesteComplet(EXT); } catch (_) {}
+    dit(JSON.stringify(mFx.permissions) === JSON.stringify(mSrc.permissions) && JSON.stringify(mFx.host_permissions) === JSON.stringify(mDecl.host_permissions) && mFx.version === mSrc.version,
       'Firefox : mêmes permissions, mêmes sites, même version que Chromium');
   }
 
@@ -231,7 +234,11 @@ const lire = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (_) { ret
     f.ctx.setTimeout = (fn, ms) => setTimeout(fn, (ms || 0) >= 20000 ? 2000 : Math.min(ms || 0, 2));
     const repondre = async (m) => {
       f.ctx.location = new URL('https://www.vinted.fr/');
-      const r = await f.ctx.fetch(m.p, { credentials: 'include', headers: m.h || {} });
+      // (24 déc., 5.794) une adresse ENTIÈRE (la boîte sur api.vinted.fr) part elle aussi de LA PAGE : notée « page », comme la
+      // fonction injectée de Chrome (`__dansPage`), jamais « fond ».
+      f.ctx.__dansPage = (f.ctx.__dansPage || 0) + 1;
+      let pr; try { pr = Promise.resolve(f.ctx.fetch(m.p, { credentials: 'include', headers: m.h || {} })); } finally { f.ctx.__dansPage--; }
+      const r = await pr;
       let json = null; try { json = await r.json(); } catch (_) {}
       // 5.361 : la boîte aux lettres est ADRESSÉE — content.js répond avec SON onglet (celui visé).
       return { id: m.id, tab: m.tab, status: r.status, ok: r.ok, json, origine: 'https://www.vinted.fr' };

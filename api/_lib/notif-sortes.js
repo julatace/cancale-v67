@@ -9,6 +9,8 @@
 import { CORPS_MAX, NOM_COURT_MAX, PLATEFORME_COURTE, TITRE_MAX, TXT, avantClair, couperMot, dateClaire, dureeLangue, espaces, heureTexte, joindre, langueNotif, montantClair, nomCourt, partsParis, sansIdentifiant, str } from './notif-redaction.js';
 import { redigerBilanMois, redigerSeuil, redigerBilanSemaine } from './argent-notif.js';   // (15 nov., lot argent-plus) · (7 déc.) + la semaine
 import { redigerColisMatin, redigerResumeSoir } from './colis-rappel-textes.js';   // (7 déc., lot notifs-serveur)
+import { redigerFinFavoris, redigerFinLot } from './fin-lot-textes.js';   // (23 déc., ext. 5.791) la fin d'un lot
+import { redigerGestesAuto } from './gestes-auto-textes.js';   // (23 déc.) ce que VRM a fait seul
 
 // Un titre « fait · objet » : l'objet n'y entre que s'il tient en 40 caractères ;
 // sinon le fait seul (l'objet descend dans le corps). `brut` (le titre de l'annonce) :
@@ -212,6 +214,10 @@ const SORTE_controleNuit = (d, T) => {
 // limite d'une session du 15 nov., jamais une décision de Julien : le 11 nov., « VRM se traduit »).
 // Chaque émetteur garde son texte français en repli ; `sendPushToAll` le refait ici.
 const SORTE_colisMatin = (d, T, ctx) => redigerColisMatin(d, ctx.langue);
+// (23 déc., ext. 5.791) La fin d'un LOT d'automatisation : les favoris (nombres du bilan serveur), une série de republications.
+const SORTE_finFavoris = (d, T, ctx) => redigerFinFavoris(d, ctx.langue);
+const SORTE_finLot = (d, T, ctx) => redigerFinLot(d, ctx.langue);
+const SORTE_gestesAuto = (d, T, ctx) => redigerGestesAuto(d, ctx.langue);   // (23 déc.) ce que VRM a fait seul
 const SORTE_resumeSoir = (d, T, ctx) => redigerResumeSoir(d, ctx.langue);
 const T2 = {
   fr: {
@@ -406,7 +412,7 @@ const SORTES_SUIVI = new Set(['retrait']);
 // (24 déc., allègement du démarrage) Les sortes sont réunies ici en UN objet, jamais complétées après coup
 // (`SORTES.x = …`) : une affectation après coup est un effet que le bundler ne sait pas retirer — l'app,
 // qui n'appelle pas `rediger`, embarquait alors au démarrage toutes les sortes et leurs textes (~70 Ko).
-const SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, test: SORTE_test, venteRevient: SORTE_venteRevient };
+const SORTES = { ...SORTES_BASE, controleNuit: SORTE_controleNuit, colisMatin: SORTE_colisMatin, finFavoris: SORTE_finFavoris, finLot: SORTE_finLot, gestesAuto: SORTE_gestesAuto, resumeSoir: SORTE_resumeSoir, retrait: SORTE_retrait, arrivee: SORTE_arrivee, verification: SORTE_verification, arret: SORTE_arret, retraitsRetard: SORTE_retraitsRetard, test: SORTE_test, venteRevient: SORTE_venteRevient };
 
 export const SORTES_NOTIF = Object.keys(SORTES);
 

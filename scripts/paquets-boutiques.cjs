@@ -60,7 +60,7 @@ function preparerDossier(moteur, source, dest) {
   for (const f of HORS_PAQUET) fs.rmSync(path.join(dest, f), { force: true });
   if (moteur === 'firefox') {
     fs.copyFileSync(path.join(__dirname, 'extension-firefox', Z.COMPAT), path.join(dest, Z.COMPAT));
-    const m = JSON.parse(fs.readFileSync(path.join(dest, 'manifest.json'), 'utf8'));
+    const m = Z.manifesteDeclare(dest);   // (5.793) Leboncoin et Vestiaire déclarés (scripts/_sites-facultatifs.cjs)
     fs.writeFileSync(path.join(dest, 'manifest.json'), JSON.stringify(Z.manifesteFirefox(m), null, 2) + '\n');
     Z.compatDansPopup(dest);
   }

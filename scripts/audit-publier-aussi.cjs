@@ -171,7 +171,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
     const D = sans(fs.readFileSync(path.join(R, 'vinted-sync-extension/vrm-depot-aussi.js'), 'utf8'));
     const interdits = [/\bfetch\s*\(/, /XMLHttpRequest/, /sendBeacon/, /\bWebSocket\b/, /isTrusted\s*[:=]/, /Object\.defineProperty\([^)]*isTrusted/, /chrome\.debugger/, /new\s+MouseEvent\s*\(/, /new\s+PointerEvent\s*\(/].filter((re) => re.test(D)).map(String);
     dit(!interdits.length, 'S1 — vrm-depot-aussi.js : aucune requête (fetch, XHR, beacon), aucun maquillage (isTrusted, debugger, souris inventée)', interdits.join(' · '));
-    const M = JSON.parse(fs.readFileSync(path.join(R, 'vinted-sync-extension/manifest.json'), 'utf8'));
+    const M = require(path.join(__dirname, '_sites-facultatifs.cjs')).manifesteComplet(path.join(R, 'vinted-sync-extension'));   // 5.793 : déclaré + `SCRIPTS_SITES` (Leboncoin, Vestiaire à la demande)
     const ou = M.content_scripts.filter((c) => c.js.includes('vrm-depot-aussi.js'));
     dit(ou.length === 2 && ou.every((c) => c.all_frames === false && !c.world) && ou.some((c) => c.matches.some((m) => /leboncoin/.test(m))) && ou.some((c) => c.matches.some((m) => /vestiairecollective/.test(m))), 'S2 — chargé sur leboncoin.fr et vestiairecollective.com, cadre principal, monde isolé', JSON.stringify(ou.map((c) => c.matches))); }
 

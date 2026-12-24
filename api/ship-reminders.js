@@ -61,7 +61,8 @@ import { sbCle } from './_lib/cle.js';
 import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
 import { lireProjection as lireProjectionEbay, comptesActifs, normaliserRegistre, lireDonnee as lireDonneeEbay, modifierDonnee as modifierDonneeEbay, jetonApplication, oublierJetonApplication, lireComptes as lireComptesEbay, lireReglageVendeur as lireReglageEbay, accessToken as jetonEbayVendeur } from './_lib/ebay.js';
-import { passageAutomatismesEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes)
+import { passageAutomatismesEbay } from './_lib/ebay-automatismes.js';
+import { notifierGestesEbay } from './_lib/gestes-auto-notif.js';   // (23 déc., ext. 5.791) ce que VRM a fait seul sur eBay   // (28 nov., lot ebay-automatismes)
 import { passageEncoreEbay } from './_lib/ebay-encore-serveur.js';   // (11 déc., ebay-vendue-ailleurs-serveur) vendu ailleurs, encore sur eBay
 import { passageAlertesEbay, notifAlertes } from './_lib/ebay-alertes.js';
 import { colisEbay, resumeColisEbay, lireCommandesEbayServeur } from './_lib/ebay-a-expedier.js';
@@ -150,7 +151,7 @@ import { passageColisFrequent, MAX_LECTURES_VENDEUR, MAX_DEPARTS_VENDEUR, BUDGET
 import { passageSondes } from './_lib/statut-sondes.js';
 export const BAIL_SONDES_MS = 4 * 60e3;   // (17 déc., S3-3) l'espacement minimal des passages des sondes
 // (1er déc.) La sonde des captures : un type de lecture Vinted muet partout, une adresse morte (api/_lib/sonde-captures.js).
-import { passageSondeCaptures, requetesLignes, REQ_REPONSES, REQ_DIAGS, ID_SONDE, NEUTRE as NEUTRE_SONDE } from './_lib/sonde-captures.js';
+import { passageSondeCaptures, requetesLignes, REQ_REPONSES, REQ_DIAGS, ID_SONDE, NEUTRE as NEUTRE_SONDE, reqArretsLignes, reqArretTout } from './_lib/sonde-captures.js';
 import { jourParis as jourParisSonde } from '../src/mesuresTerrain.js';
 import { groupeProduction, SIGNAUX as SIGNAUX_PROD, ECHECS_COLIS, refusEnSerie, purgerErreursAnciennes } from './_lib/alertes-production.js';
 import { pushConfigure } from './_lib/push.js';
@@ -2185,6 +2186,13 @@ async function sondeDesCaptures(maintenant = Date.now()) {
     lireLignes: async () => { const parts = await Promise.all(requetesLignes().map((q) => fetchPaginated(q))); return parts.some((p) => !Array.isArray(p)) ? null : parts.flat(); },
     lireReponses: () => fetchPaginated(REQ_REPONSES),
     lireDiags: () => fetchPaginated(REQ_DIAGS),
+    // (23 déc., arrêt fantôme) « Tout arrêter » du PROPRIÉTAIRE (le seul à qui l'alerte parle) : nommé comme cause, avec « Reprendre ».
+    lireArrets: async () => {
+      if (!proprietaire) return null;
+      const [lignes, main] = await Promise.all([fetchPaginated(reqArretsLignes(proprietaire)), fetchPaginated(reqArretTout(proprietaire))]);
+      if (!Array.isArray(lignes) || !Array.isArray(main)) return null;
+      return { lignes, tout: main[0] ? main[0].tout : null };
+    },
     lireEtat: lireEtatSonde,
     ecrireEtat: ecrireEtatSonde,
     alerter: (signal) => (_bancSondeCaptures.alerter ? _bancSondeCaptures.alerter(signal, proprietaire) : alerterProduction(proprietaire, { signaux: [signal], vidange: false })),
@@ -2468,6 +2476,8 @@ async function passageDuCron(req, res, moment, bailEtat) {
       r = await passageAutomatismesEbay({
         lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, lireReglageVendeur: lireReglageEbay, accessToken: jetonEbayVendeur,
         lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: 100000,
+        // (23 déc., ext. 5.791) ce que le moteur a fait SEUL, dit au vendeur (une notification par passage, chaque geste une fois).
+        notifierGestes: (o, journal) => contexteVendeur.run({ owner: o }, () => notifierGestesEbay(journal)),
       });
     } catch (e) { r = { fait: false, raison: String((e && e.message) || e).slice(0, 200) }; }
     // (30 nov., lot ebay-complet-lecture) LA VEILLE eBAY : commandes, messages, offres, retours de CHAQUE vendeur

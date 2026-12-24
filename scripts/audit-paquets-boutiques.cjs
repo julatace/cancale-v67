@@ -30,6 +30,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs');
+const SF = require('./_sites-facultatifs.cjs');   // (5.793) Firefox garde Leboncoin et Vestiaire déclarés
 const path = require('path');
 const os = require('os');
 const { execFileSync } = require('child_process');
@@ -97,7 +98,7 @@ function juger(E, { muet = false } = {}) {
   const popupAttendu = E.servi.get('popup.html').toString('utf8').replace(/<script\b/i, `<script src="${Z.COMPAT}"></script>\n<script`);
   dit(fx.has('popup.html') && fx.get('popup.html').toString('utf8') === popupAttendu, 'D firefox : popup.html = celle servie + la compatibilité');
   let mFx = null; try { mFx = JSON.parse(fx.get('manifest.json').toString('utf8')); } catch (_) {}
-  dit(!!mFx && JSON.stringify(mFx) === JSON.stringify(Z.manifesteFirefox(mServi)), 'D firefox : manifeste = manifesteFirefox(manifeste servi)');
+  dit(!!mFx && JSON.stringify(mFx) === JSON.stringify(Z.manifesteFirefox(SF.manifesteAvecSites(mServi, SF.lireScriptsSites(E.servi.get('background.js').toString('utf8'))))), 'D firefox : manifeste = manifesteFirefox(manifeste servi, Leboncoin et Vestiaire déclarés)');
   const g = (mFx && mFx.browser_specific_settings && mFx.browser_specific_settings.gecko) || {};
   dit(g.id === 'vrm@vrm.center', 'D firefox : gecko.id = vrm@vrm.center (définitif)', g.id);
   const req = (g.data_collection_permissions || {}).required || [];

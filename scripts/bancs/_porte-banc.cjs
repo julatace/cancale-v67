@@ -39,7 +39,11 @@ const SCRIPT = `(() => {
   const SESS_BANC = { access_token: jetonBanc, refresh_token: 'r', totp: [], expires_at: Date.now() + 864e5, user: { id: '__UID_BANC__', email: 'banc@vrm.test', totp: [] } };
   // La récupération autonome ne doit recevoir ni session ni stockage du banc.
   if (location.pathname === '/recuperation.html') return;
-  const ls = window.localStorage; const poserSess = () => {
+  // (24 déc., train ext 18) Une page de l'extension (autoriser.html, tiers.html, ouvertes en fenêtre par le fond) peut refuser
+  // l'accès au stockage (« Access is denied for this document ») : la porte n'y a rien à poser, elle se retire SANS lever —
+  // sinon SA propre erreur était comptée comme une erreur de la page (extension-simulee Z).
+  let ls = null; try { ls = window.localStorage; } catch (_) { return; }
+  const poserSess = () => {
     try { if (ls.getItem('vrm_acces_direct') === '1' && !ls.getItem('vrm_session') && ls.getItem('vrm_banc_sans_session') !== '1') { Storage.prototype.setItem.call(ls, 'vrm_session', JSON.stringify(SESS_BANC)); Storage.prototype.setItem.call(ls, 'vrm_local_owner', SESS_BANC.user.id); } } catch (_) {}
   };
   try { const si = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { si.call(this, k, v); if (this === ls && k === 'vrm_acces_direct') poserSess(); }; } catch (_) {}

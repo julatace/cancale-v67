@@ -80,25 +80,30 @@
   const CSS = `
     :host { all: initial; }
     .racine { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; font: 500 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-      --ar: #3D4B5B; --fond: #FFFFFF; --texte: #16181D; --doux: #5E6673; --ligne: rgba(22,24,29,.12); --neutre: #8A919C; --ombre: 0 10px 30px rgba(22,24,29,.18); }
-    @media (prefers-color-scheme: dark) { .racine { --ar: #A9B7C6; --fond: #2A2A2F; --texte: #F4F4F5; --doux: #B5B9C1; --ligne: rgba(255,255,255,.14); --neutre: #9EA4AD; --ombre: 0 10px 30px rgba(0,0,0,.45); } }
-    .contour { position: fixed; z-index: 1; border: 2px solid var(--ar); border-radius: 10px; box-sizing: border-box; opacity: 0; transition: opacity .25s ease; }
+      /* 23 déc. (ext-design) : le noir de VRM (« Ma journée ») par défaut, comme l'app ; le clair si l'appareil est clair. Le bouton
+         plein est blanc (texte noir) ; les touches de l'app : une rangée LUE et ajoutée = sauge (fait), le jeton qui vole vers VRM =
+         glacier (bouge seul), une anomalie = sable (à regarder) — en contour, point ou jeton, jamais un aplat. */
+      --ar: #F5F5F7; --sur-ar: #000000; --fond: #17171A; --texte: #F5F5F7; --doux: #8E8E95; --ligne: #26262B; --neutre: #8E8E95; --ombre: 0 0 0 1px rgba(255,255,255,.08), 0 18px 40px rgba(0,0,0,.45);
+      --sauge: #9ED7B5; --glacier: #9BD1E1; --sable: #DAC593; --doux-m: cubic-bezier(.23, 1, .32, 1); }
+    @media (prefers-color-scheme: light) { .racine { --ar: #16181D; --sur-ar: #FFFFFF; --fond: #FFFFFF; --texte: #16181D; --doux: #6B6B73; --ligne: #E6E6EA; --neutre: #6B6B73; --ombre: 0 1px 2px rgba(22,24,29,.06), 0 14px 34px rgba(22,24,29,.16);
+      --sauge: #29734E; --glacier: #1D6E82; --sable: #6E6418; } }
+    .contour { position: fixed; z-index: 1; border: 2px solid var(--sauge); border-radius: 12px; box-sizing: border-box; opacity: 0; transition: opacity 220ms var(--doux-m); }
     .contour.on { opacity: 1; }
-    .contour .coche { position: absolute; top: -9px; right: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--ar); color: var(--fond); font: 700 11px/18px sans-serif; text-align: center; }
+    .contour .coche { position: absolute; top: -9px; right: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--sauge); color: #000; font: 700 11px/18px sans-serif; text-align: center; }
     .contour.ecarte { border: 2px dashed var(--neutre); }
     .marque { position: absolute; top: -10px; right: 8px; pointer-events: auto; cursor: help; background: var(--fond); color: var(--doux); border: 1px solid var(--ligne);
-      border-radius: 999px; padding: 1px 8px; font: 600 11px/16px inherit; white-space: nowrap; }
+      border-radius: 8px; padding: 1px 8px; font: 600 11px/16px inherit; white-space: nowrap; }
     .marque[data-ouvert] { white-space: normal; max-width: 240px; }
-    .jeton { position: fixed; z-index: 3; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 7px; background: var(--ar) center/cover no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.25);
-      transition: transform .5s cubic-bezier(.4,.0,.2,1), opacity .5s ease; }
+    .jeton { position: fixed; z-index: 3; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 8px; background: var(--glacier) center/cover no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+      transition: transform .5s cubic-bezier(.4,.0,.2,1), opacity .5s var(--doux-m); }
     .jeton.point { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; }
     .boite { position: fixed; z-index: 2; right: 16px; bottom: 16px; pointer-events: auto; background: var(--fond); color: var(--texte); border: 1px solid var(--ligne); box-shadow: var(--ombre);
-      border-radius: 999px; padding: 8px 14px 8px 10px; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); box-sizing: border-box;
-      transition: border-radius .3s ease, transform .2s ease; }
+      border-radius: 16px; padding: 8px 14px 8px 10px; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); box-sizing: border-box;
+      transition: border-radius 260ms var(--doux-m), transform 200ms var(--doux-m); }
     .boite.pouls { transform: scale(1.06); }
-    .logo { width: 30px; height: 22px; border-radius: 6px; background: var(--ar); color: var(--fond); font: 800 9px/22px sans-serif; letter-spacing: .02em; text-align: center; flex: none; }
+    .logo { width: 30px; height: 22px; border-radius: 6px; background: var(--ar); color: var(--sur-ar); font: 800 9px/22px sans-serif; letter-spacing: .02em; text-align: center; flex: none; }
     .compteur { font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .boite.carte { border-radius: 16px; display: block; width: 340px; padding: 14px 16px; }
+    .boite.carte { border-radius: 22px; display: block; width: 340px; padding: 16px 18px; }
     .tete { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
     .tete h2 { all: unset; font: 700 15px/1.2 inherit; flex: 1; }
     .qui { color: var(--doux); font-size: 12px; margin-top: 2px; }
@@ -108,10 +113,12 @@
     .ligne .v { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
     .anom { padding: 6px 0 0; border-top: 1px solid var(--ligne); color: var(--texte); }
     .anom div { padding: 3px 0 3px 14px; position: relative; font-size: 12.5px; }
-    .anom div::before { content: ''; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--ar); }
+    .anom div::before { content: ''; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--sable); }
     .rien { color: var(--doux); padding: 4px 0 2px; }
     .voir svg { width: 16px; height: 16px; flex: none; }
-    .voir { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-align: center; margin-top: 12px; background: var(--ar); color: var(--fond); border-radius: 999px; padding: 11px 14px; font-weight: 700; min-height: 22px; }
+    .voir { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-align: center; margin-top: 12px; background: var(--ar); color: var(--sur-ar); border-radius: 12px; padding: 11px 16px; font-weight: 600; min-height: 22px; transition: transform 160ms var(--doux-m); }
+    .voir:active { transform: scale(.97); }
+    @media (prefers-reduced-motion: reduce) { .voir, .boite, .contour { transition: none; } .voir:active { transform: none; } }
     @media (max-width: 480px) { .boite.carte { width: auto; left: 16px; } }
   `;
   function monter() {

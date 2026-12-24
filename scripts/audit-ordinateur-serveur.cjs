@@ -74,7 +74,7 @@ const MUTATIONS = {
   tourmemeprofil: ["  if (cur && cur.par !== app) return { refus: 'occupe', tour: cur };", "  if (cur && (cur.par !== app || cur.compte !== compte)) return { refus: 'occupe', tour: cur };"],
   tourrendu: ["    if (uid && !(r && r.code === 'tour')) { try { await tourRendre(); } catch (_) {} }", ''],
   tourligne: ["    x = srvTour(d.ecriture, { action: 'prendre',", "    x = srvTour(null, { action: 'prendre',"],
-  presence: ["rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur };", "rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {} };"],
+  presence: ["rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur,", "rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {},"],
 };
 if (args.includes('--prouve')) {
   let rates = 0;
@@ -176,6 +176,9 @@ const H = 3600000;
       onglets: onglets || [{ id: 7, url: 'https://www.vinted.fr/inbox', status: 'complete', pinned: true }],
       vinted: (e) => {
         const b = boite(etat.connecte);
+        // (24 déc., train ext 18, 5.794 `arretvisible`) la boîte d'aujourd'hui : `GET api.vinted.fr/messaging/main/inbox` (curseur,
+        // `pagination.next_cursor`), essayée d'abord par l'extension ; l'ancienne `/api/v2/inbox` reste servie (repli).
+        if (/^\/messaging\/main\/inbox(?:\?|$)/.test(e.chemin) && e.methode === 'GET') return b.statut !== 200 ? { status: b.statut, body: {} } : { status: 200, body: { conversations: JSON.parse(JSON.stringify(b.convs)), pagination: { next_cursor: null } } };
         if (/^\/api\/v2\/inbox\?/.test(e.chemin)) return b.statut !== 200 ? { status: b.statut, body: {} } : { status: 200, body: { conversations: JSON.parse(JSON.stringify(b.convs)), pagination: { current_page: 1 } } };
         const m = /^\/api\/v2\/conversations\/(\d+)$/.exec(e.chemin);
         if (m && e.methode === 'GET') return b.fils[m[1]] ? { status: 200, body: { conversation: JSON.parse(JSON.stringify(b.fils[m[1]])) } } : { status: 404, body: {} };

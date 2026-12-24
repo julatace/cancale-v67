@@ -63,7 +63,7 @@ console.log('C5. Déposé ⇒ En route');
 { const s = fs.readFileSync(SRC, 'utf8'); const i = s.indexOf('x.depose = { at: p0.at'); const bloc = i > 0 ? s.slice(i, i + 400) : '';
   dit(/x\.etat = 'en_route'; x\.bordereau = null;/.test(bloc), 'C5 · le colis déposé (preuve par SON n° de suivi) passe En route, sans bordereau', bloc.slice(0, 200)); }
 console.log('C6. Le bandeau des favoris');
-{ const b = fs.readFileSync(BADGE, 'utf8'); const m = /const extras = \[\(([^)]*)\) && e\.plateforme === 'vinted' \? '' : principal/.exec(b);
+{ const b = fs.readFileSync(BADGE, 'utf8'); const m = /const extras = \[(?:[A-Za-z_$][\w$]*, )*\(([^)]*)\) && e\.plateforme === 'vinted' \? '' : principal/.exec(b);   // (24 déc., train ext 18) d'autres cartes peuvent précéder (arret6) : la règle seule est jugée
   dit(!!m && /'ventes'/.test(m[1]) && /'favoris'/.test(m[1]), 'C6 · pas de bandeau des favoris sur Commandes', m ? m[1] : 'règle absente'); }
 console.log(ko ? `\n❌ commandes fiables : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ commandes fiables : ${ok} vert(s)`);
 process.exit(ko ? 1 : 0);

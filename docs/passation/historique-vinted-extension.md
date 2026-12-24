@@ -1773,3 +1773,14 @@ installer 5.710.0 sur Orion (`VRM-Orion-dossier.zip`), ouvrir vinted.fr sur chaq
 | `vcveille` | `veilleVentesVc` | **5.590.0** (9 déc.) | toute page Vestiaire : ventes relues par les adresses que la page a demandées, puis la frise (bordereau) des ventes en cours ; budget de lecture, 20 min — `2026-12-09-vestiaire-vente.md` |
 | `robotlu` `vcfavmessages` | `robotLu` · `envoyerVcFav` | **5.627.0** (12 déc.) | robot « Lu, dans VRM : 12 annonces (+2), 3 j’aime (+—) » après chaque écriture ACCEPTÉE (nombres, « pas su » = —, défaut « tout ») ; favoris Vestiaire : refus 400 dit par étape + geste, pseudos locaux — `2026-12-12-ext-vc-favoris-robot.md` |
 | `accueiletat` `captevol` `bilanlecture` | `accueilEtat` · `vrm-capte.js` · `bilanLecture` | **5.594.0** (10 déc.) | Accueil en un coup d'œil + « Ici, je peux » (`vrm-accueil.js`) ; robot des pages ; « Ajouté à VRM » ; iPhone (paquet Orion) en lecture, les séries depuis l'ordinateur — `2026-12-10-extension-magnifique.md` |
+
+
+### Lignes du §9 de CLAUDE.md déplacées telles quelles le 24 déc. (train ext 18)
+
+- **23 déc. · Ext. 5.793 : Leboncoin et Vestiaire en accès FACULTATIFS** (`lbcvcoptionnel`, accès gardé à la mise à jour) · `2026-12-23-lbcvc-optionnel.md` · geste : aucun.
+- **23 déc. · Arrêt fantôme (ext. 5.794 `arretvisible`) : « Tout arrêter » d'un vieux navigateur muet bloquait les favoris sans rien dire ⇒ arrêt VU partout (jour, appareil, muet, ancien), jamais levé seul, Reprendre gagne pour tous ; il arrête les gestes, pas les lectures ; boîte `api.vinted.fr/messaging/main/inbox` dans la table ; sonde sans my_orders, nomme l'arrêt** · `2026-12-23-arret-fantome.md` · geste : extension 5.794, puis rallumer « Gestes automatiques ».
+
+Ligne du §8 de CLAUDE.md déplacée telle quelle le 24 déc. :
+
+| `robotjournal` | `robotEtat` | **5.670.0** (16 déc.) | le robot dit ce qu'il fait (« Maintenant »), « Pourquoi ? » (chiffres, 20 derniers faits avec l'heure), les arrêts dits une fois ; l'app : « Maintenant » en tête de Mes comptes (`data.robot` de la présence) — `2026-12-16-robot-infos.md` |
+| `accordjetons` | `accordJetons` | **5.706.0** (19 déc.) | aucun jeton Vinted ne part sans SON accord (carte du logo, fenêtre de l'extension) ; « non » ⇒ jetons à null |
