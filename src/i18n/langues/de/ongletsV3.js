@@ -228,6 +228,8 @@ export default {
   "v4.vide.rienLu.ligne": "Die Erweiterung liest deine Vinted-Konten.",
   "v4.vide.rienLu.brancher": "Erweiterung verbinden",
   "v4.vide.rienLu.ouvrir": "Vinted öffnen",
+  "v4.vide.rienLu.ligneEbay": "VRM liest deine eBay-Verkäufe.",
+  "v4.vide.rienLu.ebay": "eBay öffnen",
   // (24 déc., aujourdhui-finitions)
   "v4.ecart.vsSem": "ggü. Vorwoche",
   "v4.ecart.memeMoment": "zum gleichen Zeitpunkt",

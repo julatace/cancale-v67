@@ -1587,7 +1587,7 @@ import { attributionPermise, noterLectureNumero } from "./abonnement/numerosOffr
 // (21 déc. nuit) LA proposition d'offre de l'app. (22 déc., train ext 11) chargée À LA DEMANDE : elle ne sert qu'à l'aperçu flouté
 // (sans abonnement) et tirait sa feuille (choixForfait.css) dans l'ouverture de CHAQUE écran (banc budget-vitesse : Achats + 16 Ko).
 const ProposerOffre = lazySur(() => import("./abonnement/ProposerOffre.jsx").then((m) => ({ default: m.ProposerOffre })));
-import { poserOffreDemandee, LIEN_OFFRES } from "./abonnement/ouvrirOffres.js";   // (21 déc. nuit) l'offre demandée
+import { poserOffreDemandee, LIEN_OFFRES, capterOffreDeLAdresse, ouvrirOffres } from "./abonnement/ouvrirOffres.js";   // (21 déc. nuit) l'offre demandée ; (24 déc., nouveau-client D3) l'offre de /tarifs portée par le lien
 import { venteHorsPlan, venteAutreHorsPlan } from "../api/_lib/plan-regle.js";
 import { VentesHorsPlan, VentesAutresHorsPlan, BandeauCompteVendeur } from "./abonnement/PlansSoloPro.jsx";
 import { lectureSeuleActive, EXPORT_FERME } from "./abonnement/etatAbonnement.js";
@@ -34748,7 +34748,11 @@ function AppCoeur() {
       // qui est rangé est la place où `setTab` mène (`cibleOngletRef` : `cat_ventes` ⇒ Ventes), jamais l'identifiant brut du lien.
       cibleOngletRef.current=null; setTab(tt); window.history.replaceState(window.history.state,'',window.location.pathname);
       try{ const c=cibleOngletRef.current; if(c) garderReprise(stockageParcours(), AUTH.user?.id||readSession()?.user?.id||'', c, ONGLETS_LIENS); }catch(_){} } }catch(_){}};
+    // (24 déc., nouveau-client D3) L'offre choisie sur /tarifs (`?offre=<cle>`) est captée AVANT de nettoyer l'adresse : posée et
+    // l'écran des offres ouvert dessus (après l'inscription, le client revient sur SON offre). Jamais un paiement : SON toucher reste.
+    let offreCaptee=null; try{ offreCaptee=capterOffreDeLAdresse(); }catch(_){ offreCaptee=null; }
     goto(window.location.search);
+    if(offreCaptee){ setTimeout(()=>{ try{ ouvrirOffres(offreCaptee); }catch(_){} }, 0); }
     const onMsg=(e)=>{ if(e.data&&e.data.type==='open-url'&&e.data.url){ try{ goto(new URL(e.data.url,window.location.origin).search); }catch(_){}} };
     if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',onMsg);
     // (31 oct.) Un écran qui n'a pas `setTab` (le journal des emails) y mène par

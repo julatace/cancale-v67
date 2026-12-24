@@ -18,7 +18,7 @@ import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Actions, Pourquoi } from '../natif/index.js';
 import { Icon, useEstProprietaire, useAbonnementLu } from '../App.jsx';
 import { exempleActif } from '../modeExemple.js';
-import { ouvrirOffres } from '../abonnement/ouvrirOffres.js';
+import { ouvrirOffres, offreDemandeeCourante } from '../abonnement/ouvrirOffres.js';   // (24 déc., nouveau-client D3) SON offre choisie sur /tarifs
 import Robot from '../mentor/Robot.jsx';
 import { etapesParcours, avecFaits, faitsARanger, feteAMontrer, resteEssai, ceQueVrmAFait, recapAMontrer } from './regle.js';
 import { usePremiersGestes } from './usePremiersGestes.js';
@@ -147,7 +147,7 @@ function FinEssaiLue() {
   if (!montrer) return null;
   const c = ceQueVrmAFait(nombres);
   const fermer = () => { setFerme(true); ranger({ recapVu: true }); };
-  const choisir = () => { fermer(); ouvrirOffres('pro'); };
+  const choisir = () => { fermer(); ouvrirOffres(offreDemandeeCourante() || 'pro'); };   // (24 déc., D3) SON offre si elle a été choisie sur /tarifs
   return createPortal(
     <div className="pe-fin-voile" role="dialog" aria-modal="true" aria-labelledby="pe-fin-titre" data-pe-fin={plan}>
       <div className="pe-fin">

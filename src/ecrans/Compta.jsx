@@ -96,7 +96,7 @@ import { questionsArgent } from '../argent.js';
 const AnalysesArgentLazy = lazySur(() => import('../argent/AnalysesArgent.jsx'), { raison: 'fond' });   // (23 déc., lot argent-analyses)
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) le nouveau design, en essai
 import { useAucunCompte } from '../aucunCompte.js';
-import { useRienLu, useGesteRienLu } from '../rienLu.js';   // (24 déc., nouvel-utilisateur)   // (10 déc., bugs iPhone)
+import { useRienLu, useGesteRienLu, texteGesteRienLu } from '../rienLu.js';   // (24 déc., nouvel-utilisateur)   // (10 déc., bugs iPhone)
 import { VideV4 } from '../natif/v4.jsx';   // (10 déc., bugs iPhone) l'état vide v4
 import ArgentMoisV2Vue from '../natif/ecrans/ArgentMois.jsx';
 import { PilulesArgentV4, poserVueArgentV4, FacturesV4 } from '../natif/ecrans/ArgentV4.jsx';   // (9 déc.) maquettes 14 et 15 au téléphone
@@ -5830,7 +5830,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
             d'Argent, comme « À régler et retours » de Ventes ; ordinateur et iPad : inchangé. */}
         {designV2 && !telV4 ? <ARegler onglet="argent" Icon={Icon}/> : null}
         {designV2 ? <ArgentMoisV2 aRegler={telV4 ? <ARegler onglet="argent" Icon={Icon} ouvertDefaut/> : null} sansCompte={videCompte ? <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>} onClick={onNav ? () => onNav('messites') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
-          : videRien ? <VideV4 titre={tr('v4.vide.rienLu.titre')} ligne={tr('v4.vide.rienLu.ligne')} bouton={tr(gesteRienLu.cle === 'ouvrir' ? 'v4.vide.rienLu.ouvrir' : 'v4.vide.rienLu.brancher')} icone={<Icon name={gesteRienLu.cle === 'ouvrir' ? 'shop' : 'link'} size={19}/>} onClick={gesteRienLu.faire} attrs={{ 'data-v4-vide': 'rien-lu', 'data-v4-rien-lu-geste': gesteRienLu.cle }}/> : null} liveStats={liveStats} onNav={onNav} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} comptesLus={comptesLus}
+          : videRien ? (() => { const g = texteGesteRienLu(gesteRienLu.cle); return <VideV4 titre={tr('v4.vide.rienLu.titre')} ligne={tr(g.ligne)} bouton={tr(g.bouton)} icone={<Icon name={g.icone} size={19}/>} onClick={gesteRienLu.faire} attrs={{ 'data-v4-vide': 'rien-lu', 'data-v4-rien-lu-geste': gesteRienLu.cle }}/>; })() : null} liveStats={liveStats} onNav={onNav} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} comptesLus={comptesLus}
           depenses={<DepensesMois etat={nuagePret ? 'lu' : 'encours'} moisLong={new Date().toLocaleDateString(localeCourante(), { month: 'long' })} chargesMois={{ total: chargesMois }}
           lignes={depensesDuMois(data, moisCle)} montant={fmt} onEnregistrer={enregistrerRapide} onRetirer={(id) => retirer('depenses', id)} onPhoto={(f) => compressImage(f, 1100, 0.7)} ouvrirDemande={demandeRapide}
           jamais={nuagePret && comptaVide(data)} onAucune={() => repondreSansDepenses(data, maj)}/>}/> : null}

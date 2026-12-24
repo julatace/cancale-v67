@@ -4,6 +4,11 @@
 // « pas su », ni une heure de mise à jour qui n'a pas eu lieu, ni un ✓ sans preuve, ni la même phrase deux fois.
 //   N1 Aujourd'hui : l'état « Rien n'est encore lu », LE plein = le premier geste (Brancher l'extension), aucun « Mis à jour »,
 //      aucun « Imprimer les bordereaux », ni porte-monnaie ni « Dernières ventes » vides, aucun graphique.
+//   (24 déc., nouveau-client D1/D2) Trois SCÉNARIOS de compte neuf (SCENARIOS=…) : `vinted` (des comptes Vinted vus, rien lu —
+//      geste « Brancher »/« Ouvrir Vinted »), `ebay` (UN compte eBay relié, AUCUNE commande lue, aucun Vinted — l'état « rien lu »
+//      PROPRE à eBay, geste « Ouvrir eBay », JAMAIS « Brancher l'extension », et surtout aucun « 0,00 € · 0 vente · CA » pris pour
+//      du réel), `vinted-ebay` (Vinted + eBay, l'offre 24,99 € — l'écran d'accueil « compte neuf », pas un Aujourd'hui rempli de
+//      faux). Avant la correction (src/rienLu.js), un compte relié sur eBay comptait comme une lecture : D1/D2 étaient rouges.
 //   N2 Annonces : UN SEUL « Pas encore lu » + SON geste ; jamais « VRM n'a pas pu lire » ; aucun « 0 », aucune heure, aucune puce « V — ».
 //   N3 Argent : « Rien n'est encore lu » + le geste ; jamais « Ouvre Ventes une fois » ; « Ventes en cours de lecture » ne le redit pas.
 //   N4 Premiers pas : « Un onglet vinted.fr par compte » n'est pas « fait » (le profil seul ne prouve pas une lecture).
@@ -29,17 +34,34 @@ const VUES = String(process.env.VUES || '390s,390c,s24,1512s,1512c').split(',').
 const UA_SAMSUNG = 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36';
 const ECRANS = [['journee', '/?tab=journee'], ['annonces', '/?tab=annonces'], ['argent', '/?tab=compta'], ['premiers', '/?tab=premierspas'], ['param', '/?tab=settings']].filter(([n]) => !process.env.ECRANS || process.env.ECRANS.split(',').includes(n));
 
+// (24 déc., nouveau-client D1/D2) Les scénarios de compte neuf (par défaut les trois). Un compte neuf avec données (`!vide`) reste
+// le scénario Vinted, comme avant (N7).
+const SCENARIOS = String(process.env.SCENARIOS || 'vinted,ebay,vinted-ebay').split(',').map((x) => x.trim()).filter(Boolean);
+const COMPTE_EBAY = { id: 'ebay_comptes', data: { comptes: [{ principal: true, pseudo: 'vendeur_essai', type: 'particulier', site: 'FR' }] } };
 // Le compte NEUF : seules les lignes de profil (comptes vus une fois), de l'appareil et de facturation restent.
-function base(vide) { const b = J.base(); if (vide) b.rows = b.rows.filter((r) => /_profile$|^ext_appareil_|_billing$/.test(r.id)); return b; }
+//   · `vinted`      : des comptes Vinted vus (profil), rien lu — l'extension lit, le geste est Vinted ;
+//   · `ebay`        : UN compte eBay relié, AUCUNE commande lue (pas de ligne `ebay_orders`), aucun Vinted, aucune extension ;
+//   · `vinted-ebay` : Vinted (profils vus) + eBay relié, rien lu — l'offre 24,99 €.
+function base(scenario, vide) {
+  const b = J.base();
+  if (scenario === 'ebay') { b.accounts = []; b.rows = [{ ...COMPTE_EBAY }]; b.main[0].data.vrm_plateformes_affichees = { sites: ['ebay'], at: new Date().toISOString() }; return b; }
+  if (vide) b.rows = b.rows.filter((r) => /_profile$|^ext_appareil_|_billing$/.test(r.id));
+  if (scenario === 'vinted-ebay') b.rows.push({ ...COMPTE_EBAY });
+  return b;
+}
 
 const juger = {
-  journee: (m, vide) => vide ? [
+  journee: (m, vide, scenario) => vide ? [
     ['N1 état « Rien n’est encore lu »', m.rienLu === 1],
-    ['N1 le plein = Brancher / Ouvrir Vinted', /^(brancher|ouvrir)$/.test(m.rienLuGeste || '')],
+    // (24 déc., D1/D2) Le geste SUIT le site : eBay seul ⇒ « Ouvrir eBay » (jamais « Brancher l’extension », faux pour eBay) ;
+    // Vinted (ou Vinted + eBay) ⇒ « Brancher »/« Ouvrir Vinted ».
+    ['N1 le plein = le geste du bon site', (scenario === 'ebay' ? /^ebay$/ : /^(brancher|ouvrir)$/).test(m.rienLuGeste || '')],
     ['N1 aucun « Mis à jour »', !/Mis à jour/.test(m.texte)],
     ['N1 aucun « Imprimer les bordereaux »', !m.imprimer],
     ['N1 ni porte-monnaie ni « Dernières ventes » vides', !m.pm && !/Dernières ventes/.test(m.texte)],
     ['N1 aucun graphique de 7 barres vides', !/barres sans donnée/.test(m.texte)],
+    // (24 déc., D1) Un compte neuf ne montre JAMAIS « 0,00 € · 0 vente · CA 0,00 € » pris pour du réel (§5 : « rien lu » ≠ 0).
+    ['N1 aucun « 0 vente » ni « 0,00 € · … · CA » faux', !/0\s*vente/i.test(m.texte) && !/CA\s*0,00/i.test(m.texte)],
   ] : [['N7 Aujourd’hui avec données : pas d’état vide', m.rienLu === 0]],
   annonces: (m, vide) => vide ? [
     ['N2 « Pas encore lu » une seule fois', (m.texte.match(/Pas encore lu/g) || []).length === 1],
@@ -64,22 +86,26 @@ const juger = {
   const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   const lignes = []; let ko = 0;
   try {
-    for (const vide of [true, false]) for (const vue of VUES) {
+    for (const vide of [true, false]) for (const scenario of SCENARIOS) for (const vue of VUES) {
+      if (!vide && scenario !== 'vinted') continue;   // avec données : seul le scénario Vinted (N7)
       if (!vide && !/^(390s|1512c)$/.test(vue)) continue;   // avec données : deux vues suffisent (N7)
       const s24 = vue === 's24'; const W = s24 ? 360 : Number(vue.replace(/[sc]$/, '')); const sombre = s24 || /s$/.test(vue);
       const contexte = s24 ? { viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, userAgent: UA_SAMSUNG, isMobile: true, hasTouch: true } : W < 600 ? J.contexte(390, pw) : null;
       for (const [nom, url] of ECRANS) {
         if (!vide && (nom === 'premiers' || nom === 'param')) continue;
+        // (24 déc., D1/D2) eBay seul et Vinted + eBay : l'audit porte sur Aujourd'hui (l'état « rien lu » du bon site) ; le scénario
+        // Vinted garde tous les écrans (N2-N6).
+        if (vide && scenario !== 'vinted' && nom !== 'journee') continue;
         for (let essai = 1; essai <= 2; essai++) {
         let o = null;
         try {
-        o = await P.ouvrir(nav, { W: s24 ? 390 : W, sombre, dsf: s24 ? 3 : 2, b: base(vide), url: '/manifest.webmanifest', api: MS.apiVolume, ls: J.ls({}), vignette: J.vignette, contexte });
+        o = await P.ouvrir(nav, { W: s24 ? 390 : W, sombre, dsf: s24 ? 3 : 2, b: base(scenario, vide), url: '/manifest.webmanifest', api: MS.apiVolume, ls: J.ls({}), vignette: J.vignette, contexte });
         try {
           await o.pg.goto(`http://localhost:${P.PORT}${url}`, { waitUntil: 'domcontentloaded' }).catch(() => {});
           await o.pg.waitForSelector('.vrm-main, main, #root > *', { timeout: 25000 }).catch(() => {});
           await o.pg.waitForTimeout(Number(process.env.ATTENTE || 6000));
           if (P.pret) await P.pret(o.pg);
-          if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${nom}-${vue}-${vide ? 'neuf' : 'donnees'}.png`) }).catch(() => {});
+          if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `${nom}-${vue}-${vide ? scenario : 'donnees'}.png`) }).catch(() => {});
           const m = await o.pg.evaluate(() => {
             const main = document.querySelector('.vrm-main') || document.body;
             const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden'; };
@@ -105,10 +131,10 @@ const juger = {
             };
           });
           if (nom === 'annonces' && vide && !m.jamais && m.texte.match(/Pas encore lu/)) m.jamais = 1;
-          const verdicts = [...(juger[nom] ? juger[nom](m, vide) : [])];
+          const verdicts = [...(juger[nom] ? juger[nom](m, vide, scenario) : [])];
           if (/^1512/.test(vue)) verdicts.push(['N6 « Créer une nouvelle annonce » dans la colonne', m.creerHors === 0]);
-          for (const [lib, ok] of verdicts) { if (!ok) ko++; lignes.push(`${ok ? '✅' : '❌'} ${nom} · ${vue} · ${vide ? 'neuf' : 'données'} · ${lib}`); }
-          if (o.erreurs && o.erreurs.length) { ko++; lignes.push(`❌ ${nom} · ${vue} · erreurs : ${o.erreurs.slice(-2).join(' | ').slice(0, 200)}`); }
+          for (const [lib, ok] of verdicts) { if (!ok) ko++; lignes.push(`${ok ? '✅' : '❌'} ${nom} · ${vue} · ${vide ? scenario : 'données'} · ${lib}`); }
+          if (o.erreurs && o.erreurs.length) { ko++; lignes.push(`❌ ${nom} · ${vue} · ${vide ? scenario : 'données'} · erreurs : ${o.erreurs.slice(-2).join(' | ').slice(0, 200)}`); }
         } finally { await o.ctx.close().catch(() => {}); }
         break;
         } catch (e) {   // une page tuée (mémoire du conteneur) : rejouée une fois, puis dite — jamais tue

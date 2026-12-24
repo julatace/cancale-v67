@@ -20,4 +20,6 @@ button.vs-v:focus-visible { outline: 2px solid currentColor; outline-offset: 2px
 .vs-passer:disabled { opacity: .5; cursor: default; }
 .vs-abonne .vs-l { grid-template-columns: 1fr; }
 .vs-note { font-size: 12px; opacity: .7; }
-@media (max-width: 360px) { .vs-l { grid-template-columns: 1fr; } }
+/* (24 déc., nouveau-client D5) Au téléphone, deux colonnes rognaient le prix en « 9,… » (`.vs-t` nowrap + ellipsis sans place) :
+   une seule colonne jusqu'à 480 px (tous les téléphones courants) — le prix ENTIER « 9,99 € · Vinted » tient, pastille ≥ 44 px. */
+@media (max-width: 480px) { .vs-l { grid-template-columns: 1fr; } }
