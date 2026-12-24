@@ -306,6 +306,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Le tue risposte annotate per ogni articolo', 'La risposta automatica le usa parola per parola.'],
     de: ['Deine notierten Antworten für jeden Artikel', 'Automatische Antworten nutzen sie Wort für Wort.'],
   },
+  'republier-stagnantes': {
+    en: ['Relist what is stalling in one click', 'Age, views and favourites read; you confirm.'],
+    es: ['Volver a publicar lo estancado en un clic', 'Antigüedad, vistas y favoritos leídos; tú confirmas.'],
+    it: ['Ripubblica in un clic ciò che è fermo', 'Anzianità, visite e preferiti letti; confermi tu.'],
+    de: ['Stockende Anzeigen mit einem Klick neu einstellen', 'Alter, Aufrufe und Favoriten gelesen; du bestätigst.'],
+  },
   'qualite-annonces': {
     en: ['Listings that don’t appeal', 'Lots of views, no favourites: change the photo.'],
     es: ['Los anuncios que no gustan', 'Muchas vistas, ningún favorito: cambia la foto.'],
