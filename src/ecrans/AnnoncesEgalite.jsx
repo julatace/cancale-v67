@@ -82,6 +82,9 @@ import AnnoncesFroides from '../qualite/AnnoncesFroides.jsx';
 // (21 nov., prio-recherche) « À republier en priorité » : LA règle (src/republierPriorite.js), la vue, et ses exclusions.
 import { republierEnPriorite, lireReglagePrio, publierPriorite, CLE_SEUIL_DORMENT, CLE_PAR_JOUR } from '../republierPriorite.js';
 import RepublierPriorite, { usePrioSelection, PleinRepublier } from '../natif/ecrans/RepublierPriorite.jsx';
+import Stagnantes from '../republier/Stagnantes.jsx';   // (24 déc., republier-stagnantes) « Ces N annonces stagnent » + « Republier ces N »
+import { annoncesStagnantes } from '../republier/stagnantes.js';
+import { CLE_REGLAGE as CLE_REGLAGE_STAG } from '../quoiRepublier.js';
 // (23 déc., finitions-ebay — décision de Julien) Les « meilleures heures » par compte sont RETIRÉES (src/meilleureHeure/ supprimé ;
 // `scripts/audit-sans-meilleure-heure.cjs`). L'heure de republication, c'est LUI qui la choisit.
 import { comptesPersonnels, CLE_ROLES_COMPTES } from '../rolesComptes.js';
@@ -739,13 +742,27 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (1er déc., agir-connecte-partout) Republier, sur CE compte : par la file (VRM) ou par le panneau — sinon éteint d'avance.
   // (14 déc., republier-main-cote) Plus éteint d'avance : « à la main » ne demande pas l'extension ; le CHOIX dit si elle peut agir.
   const porteRepub = () => null;
+  // (24 déc., republier-stagnantes — Julien : « un bouton republier en un clic pour remonter les annonces qui stagnent ») LA règle
+  // `quoiRepublier` (ancienneté, vues, favoris LUS ; son réglage `vrm_quoi_republier`), par compte, au plus le plafond du jour de
+  // l'extension. « Republier ces N » = le MÊME chemin que « Republier N » : l'atelier (ChoixRepublier), SES réglages, SA confirmation.
+  const stagnantesRes = React.useMemo(() => {
+    if (!modele) return null;
+    const roles = load(CLE_ROLES_COMPTES, {}) || {};
+    const exclus = new Set([...Object.keys(roles).filter((u) => roles[u] === 'achats' || roles[u] === 'perso'), ...(pauseCB || []), ...(bannisCB || [])].map(String));
+    let reglage = null; try { reglage = JSON.parse(localStorage.getItem(CLE_REGLAGE_STAG) || 'null'); } catch (_) { reglage = null; }
+    return annoncesStagnantes(modele.articles, { reglage, maintenant: Date.now(), comptesExclus: exclus });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modele, cleBloques]);
+  const republierStagnantes = (sel) => { if (Array.isArray(sel) && sel.length) demanderActionAnnonces('republier', sel); };
+  const blocStagnantes = <Stagnantes res={stagnantesRes} onRepublier={republierStagnantes} Icon={Icon}
+    Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>}/>;
   const priorite = {
     n: prio ? prio.liste.length : undefined,
     plein: prio && lignesPrio.length ? <PleinRepublier lignes={lignesPrio} coches={selPrio.coches} onRepublier={republierPrio} porte={porteRepub}/> : null,
-    contenu: <RepublierPriorite res={prio} lignes={lignesPrio} coches={selPrio.coches} onBasculer={selPrio.onBasculer} onTout={selPrio.onTout} onReglage={(r) => { if (r && r.plusVue != null) { poserJoursPV(r.plusVue); return; } poserRegPrio(r); }}
+    contenu: <>{blocStagnantes}<RepublierPriorite res={prio} lignes={lignesPrio} coches={selPrio.coches} onBasculer={selPrio.onBasculer} onTout={selPrio.onTout} onReglage={(r) => { if (r && r.plusVue != null) { poserJoursPV(r.plusVue); return; } poserRegPrio(r); }}
       onRepublierUne={(l) => republierPrio({ ids: [l.annonce.id], compte: l.annonce.compte })} porte={porteRepub}
       plusVue={{ jours: joursPV, de: (l) => plusVueAnnonce(l.article.annonces.find((x) => x.site === 'vinted' && String(x.id) === String(l.annonce.id)) || null), autres: plusVuesHorsPrio, republier: republierUne }}
-      Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>} Logo={logoDuSite} euros={(n) => fmt(n)} Icon={Icon}/>,
+      Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>} Logo={logoDuSite} euros={(n) => fmt(n)} Icon={Icon}/></>,
   };
   // ── (22 nov., Julien — choix n° 35) « PHOTO EN DOUBLE » ── deux annonces Vinted EN LIGNE (l'état que <enligne-regle> a
   // donné, jamais « à confirmer » ni masquées) au MÊME fichier photo (`photoKey`, ou la clé `photoK` de leur fiche). Un
