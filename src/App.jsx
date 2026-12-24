@@ -625,7 +625,12 @@ const PublierSerie = lazySur(() => import("./serie/Serie.jsx"));
 function HoteSerie() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false, fichiers: null, n: 0 });
   React.useEffect(() => { const f = (e) => setEtat((o) => ({ monte: true, ouverte: true, fichiers: (e && e.detail && e.detail.fichiers) || null, n: o.n + 1 })); window.addEventListener(EVT_SERIE, f); return () => window.removeEventListener(EVT_SERIE, f); }, []);
-  const M = React.useMemo(() => ({ load, save, chargerPublie, emettreClesRelues, creerArticleEnAttente, modifierArticleEnAttente, cleNum, STUDIO_BASE, SUPABASE_URL, sbAuth }), []);
+  // (24 déc., publier-masse) + le journal dans VRM (`AUTH`, `withOwner` : la ligne dédiée `vrm_masse_v1`), la route eBay (brouillons eBay de
+  // la série), et `stockageExtOk` : les photos dans le seau `studio` SEULEMENT si l'extension de ce navigateur sait lire `stockage:`
+  // (capacité `studiostockage` du train ext 19 : absente de EXT_CAPACITES ⇒ jamais, « pas su » ne vaut pas « oui »).
+  const M = React.useMemo(() => ({ load, save, chargerPublie, emettreClesRelues, creerArticleEnAttente, modifierArticleEnAttente, cleNum, STUDIO_BASE, SUPABASE_URL, sbAuth,
+    get AUTH() { return AUTH; }, withOwner, appelEbay: (c) => appelEbay(c), extSait,
+    stockageExtOk: () => Object.prototype.hasOwnProperty.call(EXT_CAPACITES, 'studiostockage') && extSait('studiostockage') === 'ok' }), []);
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><PublierSerie key={etat.n} M={M} ouverte={etat.ouverte} fichiers={etat.fichiers} onFermer={() => { setEtat((o) => ({ ...o, ouverte: false })); try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {} }}/></React.Suspense>;
 }

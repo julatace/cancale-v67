@@ -15,6 +15,8 @@ import frATV from '../../src/i18n/langues/fr/atelierVente.js';
 import frPG from '../../src/i18n/langues/fr/publierGuide.js';
 import frSE from '../../src/i18n/langues/fr/serie.js';
 import frMS from '../../src/i18n/langues/fr/masse.js';   // (24 déc., publier-masse)
+import frSC from '../../src/i18n/langues/fr/styleClarte.js';
+import frAV from '../../src/i18n/langues/fr/annonceVinted.js';   // (24 déc.) « Pourquoi ? » (natif.pourquoi)
 import { poserIcone } from '../../src/natif/index.js';
 import { publierAbonnement } from '../../src/abonnement/etatAbonnement.js';
 // (23 déc., photos-en-vrac) la porte de l'IA, posée comme par l'entrée de l'app (src/abonnement/porteIa.js) : sans elle, le plan
@@ -26,7 +28,7 @@ import { reprogrammer } from '../../src/serie/programme.js';
 import * as SERIE from '../../src/serie/serie.js';
 import { workerActif } from '../../src/serie/traitement.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frPG); ajouterSourceApp(frSE); ajouterSourceApp(frMS);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frATV); ajouterSourceApp(frPG); ajouterSourceApp(frSE); ajouterSourceApp(frMS); ajouterSourceApp(frSC); ajouterSourceApp(frAV);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);

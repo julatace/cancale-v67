@@ -30,6 +30,17 @@ const cleParDefaut = (v) => { let x = s(v).toUpperCase().replace(/\s+/g, ''); co
 // Une identité neuve (jamais réutilisée : horloge + hasard).
 export const nouvelId = (maintenant = Date.now(), alea = Math.random) => 'm' + Number(maintenant).toString(36) + Math.floor(alea() * 1e9).toString(36);
 
+// (24 déc., Julien : « côté eBay ») LES SITES d'un article : Vinted, eBay ou les deux — selon l'offre (src/abonnement/plateformeOffre.js).
+export const SITES_MASSE = Object.freeze(['vinted', 'ebay']);
+export const sitesDe = (a, tous = ['vinted']) => { const l = (a && Array.isArray(a.sites) && a.sites.length ? a.sites : tous).filter((x) => SITES_MASSE.includes(x)); return l.length ? [...new Set(l)] : ['vinted']; };
+// eBay : un BROUILLON eBay (`preparerEbayEnAttente` : SKU VRM-{N°}, livraison gérée par eBay, §2.8) ; la mise en ligne reste SA
+// confirmation dans ses brouillons eBay (frais annoncés). L'identité de l'annonce en ligne = l'ItemID rendu par eBay.
+export function statutEbay(a, tous = ['vinted']) {
+  if (!a || !sitesDe(a, tous).includes('ebay')) return '';
+  if (s(a.ebayItemId)) return 'publie';
+  if (s(a.ebayBrouillonId)) return 'brouillon';
+  return s(a.ficheId) ? 'cree' : 'attente';
+}
 export const destinationDe = (a, tous = DESTINATION_DEFAUT) => (a && DESTINATIONS.includes(a.destination) ? a.destination : DESTINATIONS.includes(tous) ? tous : DESTINATION_DEFAUT);
 
 // ── LE PRIX : SON accord ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -71,8 +82,14 @@ export function suivreFile(articles, jobs, cleNum = cleParDefaut) {
 // ── L'ÉTAT D'UN ARTICLE DE LA SÉRIE ──────────────────────────────────────────────────────────────────────────────────
 // `etatSaisie` : l'état de la grille (src/serie/serie.js `etatArticle` : attente · traitement · analyse · erreur · verifier ·
 // pret · envoye). Rend : publie · brouillon · enFile · cree · plusTard · pret · verifier · attente · erreur · arrete.
-export function statutMasse(a, etatSaisie = 'attente', tous = DESTINATION_DEFAUT) {
+export function statutMasse(a, etatSaisie = 'attente', tous = DESTINATION_DEFAUT, sitesTous = ['vinted']) {
   if (!a) return 'attente';
+  const sites = sitesDe(a, sitesTous);
+  if (!sites.includes('vinted')) {                     // eBay seul : sa preuve à lui
+    if (s(a.ebayItemId)) return 'publie';
+    if (s(a.ebayBrouillonId)) return 'brouillon';
+    if (s(a.ficheId)) return 'cree';
+  }
   if (s(a.itemId)) return 'publie';
   if (s(a.brouillonId)) return 'brouillon';
   const e = a.suivi && a.suivi.etat;
@@ -85,11 +102,11 @@ export function statutMasse(a, etatSaisie = 'attente', tous = DESTINATION_DEFAUT
 }
 
 // LE BILAN dit à la reprise (« 47 prêts, 3 publiés, 97 en attente — tout est gardé »). Chaque article compté UNE fois.
-export function bilanMasse(articles, etatDe = () => 'attente', tous = DESTINATION_DEFAUT) {
+export function bilanMasse(articles, etatDe = () => 'attente', tous = DESTINATION_DEFAUT, sitesTous = ['vinted']) {
   const b = { total: 0, publies: 0, brouillons: 0, enFile: 0, crees: 0, prets: 0, plusTard: 0, aVerifier: 0, enAttente: 0, arretes: 0 };
   for (const a of articles || []) {
     b.total++;
-    const st = statutMasse(a, etatDe(a), tous);
+    const st = statutMasse(a, etatDe(a), tous, sitesTous);
     if (st === 'publie') b.publies++; else if (st === 'brouillon') b.brouillons++; else if (st === 'enFile') b.enFile++; else if (st === 'cree') b.crees++;
     else if (st === 'pret') b.prets++; else if (st === 'plusTard') b.plusTard++; else if (st === 'verifier') b.aVerifier++;
     else if (st === 'arrete') b.arretes++; else b.enAttente++;
@@ -105,12 +122,21 @@ export function bilanMasse(articles, etatDe = () => 'attente', tous = DESTINATIO
 //   prixAttente : les prêts bloqués par un prix pas encore accordé ;
 //   raison  : 'file-pas-lue' | 'groupes' | ''.
 const ACTIVES = ['attente', 'en-cours', 'brouillon', 'fait', 'pas-su', 'a-choisir'];
-export function envoyables(articles, jobs, { etatDe = () => 'attente', tous = DESTINATION_DEFAUT, groupesValides = true, cleNum = cleParDefaut } = {}) {
-  const out = { creer: [], remettre: [], prixAttente: [], raison: '' };
+//   ebay    : les articles qui ont leur fiche, eBay choisi, et pas encore de brouillon eBay (jamais deux : la route refuse aussi un
+//             second brouillon pour le même N°).
+export function envoyables(articles, jobs, { etatDe = () => 'attente', tous = DESTINATION_DEFAUT, groupesValides = true, cleNum = cleParDefaut, sitesTous = ['vinted'] } = {}) {
+  const out = { creer: [], remettre: [], ebay: [], prixAttente: [], raison: '' };
   if (!groupesValides) { out.raison = 'groupes'; return out; }
   if (jobs == null || typeof jobs !== 'object') { out.raison = 'file-pas-lue'; return out; }
   for (const a of articles || []) {
-    if (!a || s(a.itemId) || s(a.brouillonId)) continue;                         // déjà en ligne / en brouillon : jamais
+    if (!a) continue;
+    const sites = sitesDe(a, sitesTous);
+    if (sites.includes('ebay') && s(a.ficheId) && s(a.numero) && !s(a.ebayBrouillonId) && !s(a.ebayItemId) && destinationDe(a, tous) !== 'plusTard') out.ebay.push(a);
+    if (!sites.includes('vinted')) {                                             // eBay seul : la fiche, puis le brouillon eBay
+      if (!s(a.ficheId) && etatDe(a) === 'pret' && destinationDe(a, tous) !== 'plusTard') { if (!prixAccorde(a)) out.prixAttente.push(a); else out.creer.push(a); }
+      continue;
+    }
+    if (s(a.itemId) || s(a.brouillonId)) continue;                         // déjà en ligne / en brouillon : jamais
     const j = tacheDe(a, jobs, cleNum);
     if (s(a.ficheId) || s(a.numero)) {
       if ((!j || !ACTIVES.includes(j.etat)) && destinationDe(a, tous) !== 'plusTard' && s(a.ficheId) && s(a.numero)) out.remettre.push(a);
@@ -126,7 +152,7 @@ export function envoyables(articles, jobs, { etatDe = () => 'attente', tous = DE
 // ── LA FUSION (deux appareils, une coupure) ──────────────────────────────────────────────────────────────────────────
 // Par IDENTITÉ d'article. Une preuve ne se perd jamais (fiche, N°, annonce, brouillon) ; pour le reste, le geste le plus récent
 // (`maj`) gagne. Un article qu'un seul côté connaît est gardé.
-const PREUVES = ['ficheId', 'numero', 'itemId', 'lien', 'brouillonId'];
+const PREUVES = ['ficheId', 'numero', 'itemId', 'lien', 'brouillonId', 'ebayBrouillonId', 'ebayItemId'];
 export function fusionnerArticles(a, b) {
   if (!a) return b; if (!b) return a;
   const recent = (Number(b.maj) || 0) > (Number(a.maj) || 0) ? b : a;
@@ -159,6 +185,7 @@ function articlePropre(a) {
   const photos = (Array.isArray(a.photos) ? a.photos : []).map(String).filter((x) => /^[\w-]{1,60}$/.test(x)).slice(0, 20);
   const out = { id: s(a.id), photos, champs, maj: Number(a.maj) || 0 };
   if (DESTINATIONS.includes(a.destination)) out.destination = a.destination;
+  if (Array.isArray(a.sites)) { const l = a.sites.filter((x) => SITES_MASSE.includes(x)); if (l.length) out.sites = [...new Set(l)]; }
   if (['saisi', 'ia', 'regle'].includes(a.prixPar)) out.prixPar = a.prixPar;
   if (num(a.prixAccord) != null) out.prixAccord = num(a.prixAccord);
   if (s(a.prixRaison)) out.prixRaison = s(a.prixRaison).slice(0, 160);
@@ -181,7 +208,8 @@ export function journalPropre(j) {
     if (!/^[\w-]{1,60}$/.test(k) || !v || typeof v !== 'object') continue;
     const ref = s(v.ref); photos[k] = ref.startsWith('stockage:studio/') ? { ref: ref.slice(0, 200) } : {};
   }
-  return { v: 1, id: s(o.id).slice(0, 40), creeAt: Number(o.creeAt) || 0, maj: Number(o.maj) || 0, compte: s(o.compte).slice(0, 64), tous: DESTINATIONS.includes(o.tous) ? o.tous : DESTINATION_DEFAUT, groupesValides: o.groupesValides === true, articles, photos };
+  const sitesTous = Array.isArray(o.sitesTous) ? o.sitesTous.filter((x) => SITES_MASSE.includes(x)) : [];
+  return { v: 1, id: s(o.id).slice(0, 40), creeAt: Number(o.creeAt) || 0, maj: Number(o.maj) || 0, compte: s(o.compte).slice(0, 64), tous: DESTINATIONS.includes(o.tous) ? o.tous : DESTINATION_DEFAUT, sitesTous: sitesTous.length ? sitesTous : ['vinted'], groupesValides: o.groupesValides === true, articles, photos };
 }
 // Ce qui part dans la ligne : propre, et sous la borne (les descriptions raccourcies d'abord, jamais une preuve perdue).
 export function allegerJournal(j) {

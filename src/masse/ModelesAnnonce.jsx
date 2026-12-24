@@ -14,7 +14,7 @@ import './masse.css';
 function Puces({ onInserer, cible }) {
   return (
     <div className="ms-mod-puces" data-ms-puces={cible}>
-      {EMPLACEMENTS.map((e) => <button key={e} type="button" className="ms-mod-puce" onMouseDown={(ev) => ev.preventDefault()} onClick={() => onInserer('{' + e + '}')} aria-label={tr('ms.mod.inserer', { e })} data-ms-puce={e}><span>{'{' + e + '}'}</span></button>)}
+      {EMPLACEMENTS.map((e) => <button key={e} type="button" className="ms-mod-puce" onMouseDown={(ev) => ev.preventDefault()} onClick={() => onInserer('{' + e + '}')} aria-label={tr('pmasse.mod.inserer', { e })} data-ms-puce={e}><span>{'{' + e + '}'}</span></button>)}
     </div>);
 }
 
@@ -39,32 +39,32 @@ export default function ModelesAnnonce({ M, ouverte = true, onFermer, familleDep
   const descAp = [(m.description && remplirDescription(m.description, ex)) || descriptionVinted(ex), ...(m.mentions ? ['', ...mentionsSures(m.mentions, ex)] : [])].join('\n').trim();
   const vide = !m.titre && !m.description && !m.mentions;
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ms.mod.titre')} detente="pleine" attrs={{ 'data-ms-modeles': famille }}>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('pmasse.mod.titre')} detente="pleine" attrs={{ 'data-ms-modeles': famille }}>
       <div className="ms-modeles">
         <div className="ms-mod-famille">
-          <Segmente forme="pilules" libelle={tr('ms.mod.famille')} valeur={famille} onChange={setFamille}
-            options={FAMILLES.map((f) => ({ cle: f, libelle: tr('ms.mod.f.' + f), attrs: { 'data-ms-famille': f, 'data-ms-rempli': v.familles[f] ? '1' : '0' } }))}/>
+          <Segmente forme="pilules" libelle={tr('pmasse.mod.famille')} valeur={famille} onChange={setFamille}
+            options={FAMILLES.map((f) => ({ cle: f, libelle: tr('pmasse.mod.f.' + f), attrs: { 'data-ms-famille': f, 'data-ms-rempli': v.familles[f] ? '1' : '0' } }))}/>
         </div>
         <div className="ms-modeles-cols">
           <div>
-            {vide ? <div className="ms-mod-bloc"><Bouton variante="teinte" icone={<Glyphe nom="gabarit" taille={18}/>} onClick={() => { const n = poserModele(poserModele(poserModele(v, famille, 'titre', MODELE_DEPART.titre), famille, 'description', MODELE_DEPART.description), famille, 'mentions', MODELE_DEPART.mentions); setV(n); if (M && M.save) M.save(CLE_MODELES_ANNONCE, n); setGarde('ok'); }} attrs={{ 'data-ms-depart': famille }}>{tr('ms.mod.depart')}</Bouton></div> : null}
-            <label className="ms-mod-bloc"><b>{tr('ms.mod.champ.titre')}</b>
+            {vide ? <div className="ms-mod-bloc"><Bouton variante="teinte" icone={<Glyphe nom="gabarit" taille={18}/>} onClick={() => { const n = poserModele(poserModele(poserModele(v, famille, 'titre', MODELE_DEPART.titre), famille, 'description', MODELE_DEPART.description), famille, 'mentions', MODELE_DEPART.mentions); setV(n); if (M && M.save) M.save(CLE_MODELES_ANNONCE, n); setGarde('ok'); }} attrs={{ 'data-ms-depart': famille }}>{tr('pmasse.mod.depart')}</Bouton></div> : null}
+            <label className="ms-mod-bloc"><b>{tr('pmasse.mod.champ.titre')}</b>
               <input ref={refs.titre} className="ms-mod-champ" value={m.titre} onChange={(e) => changer('titre', e.target.value)} placeholder={MODELE_DEPART.titre} data-ms-champ="titre"/></label>
             <div className="ms-mod-bloc"><Puces cible="titre" onInserer={(x) => inserer('titre', x)}/></div>
-            <label className="ms-mod-bloc"><b>{tr('ms.mod.champ.description')}</b>
+            <label className="ms-mod-bloc"><b>{tr('pmasse.mod.champ.description')}</b>
               <textarea ref={refs.description} className="ms-mod-champ" value={m.description} onChange={(e) => changer('description', e.target.value)} placeholder={MODELE_DEPART.description} rows={6} data-ms-champ="description"/></label>
             <div className="ms-mod-bloc"><Puces cible="description" onInserer={(x) => inserer('description', x)}/></div>
-            <label className="ms-mod-bloc"><b>{tr('ms.mod.champ.mentions')}</b>
+            <label className="ms-mod-bloc"><b>{tr('pmasse.mod.champ.mentions')}</b>
               <textarea className="ms-mod-champ" value={m.mentions} onChange={(e) => changer('mentions', e.target.value)} placeholder={MODELE_DEPART.mentions} rows={3} data-ms-champ="mentions"/></label>
           </div>
           <div>
-            <section className="ms-mod-apercu" aria-label={tr('ms.mod.apercu')} data-ms-apercu="">
-              <div className="ms-mod-apercu-tete"><span>{tr('ms.mod.apercu')}</span><span>{tr('ms.mod.exemple')}</span></div>
+            <section className="ms-mod-apercu" aria-label={tr('pmasse.mod.apercu')} data-ms-apercu="">
+              <div className="ms-mod-apercu-tete"><span>{tr('pmasse.mod.apercu')}</span><span>{tr('pmasse.mod.exemple')}</span></div>
               <p className="ms-mod-apercu-titre" data-ms-apercu-titre="">{titreAp}</p>
               <p className="ms-mod-apercu-desc" data-ms-apercu-desc="">{descAp}</p>
             </section>
-            <p className="ms-mod-etat" role="status" data-ms-garde-modele={garde || 'rien'}>{garde === 'ok' ? <><Glyphe nom="check" taille={14}/>{tr('ms.mod.garde')}</> : garde === 'rate' ? tr('ms.mod.rate') : tr('ms.mod.sous')}</p>
-            <div className="ms-mod-bloc"><Pourquoi attrs={{ 'data-ms-mod-pourquoi': '' }}>{tr('ms.mod.pourquoi')}</Pourquoi></div>
+            <p className="ms-mod-etat" role="status" data-ms-garde-modele={garde || 'rien'}>{garde === 'ok' ? <><Glyphe nom="check" taille={14}/>{tr('pmasse.mod.garde')}</> : garde === 'rate' ? tr('pmasse.mod.rate') : tr('pmasse.mod.sous')}</p>
+            <div className="ms-mod-bloc"><Pourquoi attrs={{ 'data-ms-mod-pourquoi': '' }}>{tr('pmasse.mod.pourquoi')}</Pourquoi></div>
           </div>
         </div>
       </div>
