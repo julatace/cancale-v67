@@ -145,7 +145,10 @@ async function jusquAuPrix(C) {
   await C.page.waitForTimeout(500);
   // Il tape la marque (l'analyse des règles ne la lit pas sur les photos du banc) : le prix proposé part de SES ventes de la marque.
   const mq = '[data-na-saisie="marque"]'; await C.page.locator(mq).scrollIntoViewIfNeeded().catch(() => {}); await C.toucher(mq).catch(() => {}); await C.page.fill(mq, 'Nike').catch(() => {});
-  const tq = '[data-na-saisie="taille"]'; await C.page.locator(tq).scrollIntoViewIfNeeded().catch(() => {}); await C.toucher(tq).catch(() => {}); await C.page.fill(tq, '44').catch(() => {});
+  // la taille : une saisie, ou les pointures en boutons (selon la catégorie lue)
+  const tq = (await C.page.$('[data-na-saisie="taille"]')) ? '[data-na-saisie="taille"]' : '[data-na-choix="taille"][data-na-valeur="44"]';
+  await C.page.locator(tq).first().scrollIntoViewIfNeeded().catch(() => {});
+  if (tq.includes('saisie')) { await C.toucher(tq).catch(() => {}); await C.page.fill(tq, '44').catch(() => {}); } else await C.page.locator(tq).first().click({ timeout: 3000 }).catch(() => {});
   await C.page.locator('[data-na-etape]').first().click({ timeout: 3000 }).catch(() => {}); await C.page.waitForTimeout(300);
   if ((await C.etat()).etape === 'details') await C.toucher('[data-na-continuer="details"]').catch(() => {});
   await C.page.waitForSelector('[data-na-question-prix], [data-na-etape="prix"]', { timeout: 8000 }).catch(() => {});
