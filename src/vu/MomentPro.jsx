@@ -119,7 +119,7 @@ export default function MomentPro({ deps, retenu = false }) {
         <p className="vrm-mpro-lu">{tr('cpro.lu', { site: [...new Set(comptes.map((c) => NOM_SITE[c.site]))].join(' · ') })}</p>
         <div className="vrm-mpro-change" data-mpro-change={neutre ? 'neutre' : 'fr'}>
           <b>{tr('cpro.change')}</b>
-          {lignes.map((k, i) => <span key={k} className="vrm-mpro-ligne" style={{ '--i': i }}>{tr(k)}</span>)}
+          {lignes.map((k, i) => <span key={k} className="vrm-mpro-ligne" style={{ '--i': i }} data-mpro-ligne={k}>{tr(k)}</span>)}
         </div>
         <div className="vrm-mpro-actions">
           {connue ? (tousRelies

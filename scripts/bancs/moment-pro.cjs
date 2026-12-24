@@ -11,7 +11,10 @@
 //   M2  Vinted particulier + profil « pas su » ⇒ aucun moment, aucun badge ;
 //   M3  mouvement réduit ⇒ le moment en fondus (l'animation de l'avatar est `vrm-mpro-fondu`) ;
 //   M4  Vinted pro SANS entreprise ⇒ la feuille « Bravo » seule, jamais le moment en même temps ;
-//   M5  eBay PRO (registre, type de l'API) + entreprise ⇒ le moment pour ce compte eBay.
+//   M5  eBay PRO (registre, type de l'API) + entreprise ⇒ le moment pour ce compte eBay, son PSEUDO écrit sous l'avatar ;
+//   M6  (24 déc., Julien en prod) LE NOM et LA DATE : le login Vinted lu écrit sous l'avatar (`data-mpro-nom="lu"`), sans
+//       login « ce compte Vinted » et jamais l'identifiant brut ; le précompte au FUTUR (« Dès janvier ») le 31 déc. à 23 h 30
+//       heure de Paris, au PRÉSENT le 1er janv. 2027 à 0 h 30 (horloge simulée).
 // Aux deux tailles (390 tactile, 1512), sombre (défaut) et clair. `SHOTS=dossier` : captures à REGARDER (§6.2).
 require('./_porte-banc.cjs');
 const { chromium } = require('playwright');
@@ -68,7 +71,7 @@ async function rendre(b, vp, opts) {
   const ctx = await b.newContext({ viewport: vp, timezoneId: 'Europe/Paris', ...(opts.reduit ? { reducedMotion: 'reduce' } : {}), ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
-  await pg.clock.setFixedTime(new Date(MAINTENANT));
+  await pg.clock.setFixedTime(new Date(opts.maintenant || MAINTENANT));
   await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
   if (opts.clair) await pg.addInitScript(() => { try { localStorage.setItem('vrm_apparence', JSON.stringify('clair')); } catch (_) {} });   // sinon : sombre (le défaut)
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
@@ -81,7 +84,7 @@ async function rendre(b, vp, opts) {
       return route.fulfill({ status: route.request().method() === 'PATCH' ? 200 : 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: corpsEcrit(route.request()) });
     }
     if (/select=owner&limit=1/.test(u)) return j([{ owner: 'x' }]);
-    if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
+    if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(opts.accounts || ACCOUNTS);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     const forme = (r) => (sel && !/^id,data/.test(sel)) ? projette(r, sel) : ({ ...r, updated_at: '2027-02-10T08:00:00Z', cap: r.data.capturedAt });
     const eq = /id=eq\.([^&]*)/.exec(u);
@@ -98,7 +101,8 @@ async function rendre(b, vp, opts) {
 const luhn = (base13) => { for (let d = 0; d < 10; d++) { const s = base13 + d; let t = 0; for (let i = 0; i < 14; i++) { let x = Number(s[13 - i]); if (i % 2) { x *= 2; if (x > 9) x -= 9; } t += x; } if (t % 10 === 0) return s; } return null; };
 const FICHE = { id: 'vrm_pro_facture', data: { nom: 'Atelier Banc SAS', siret: luhn('9876543210001'), adresse: '1 rue du Banc', codePostal: '75001', ville: 'Paris' } };
 const moment = (pg) => pg.evaluate(() => { const e = document.querySelector('[data-mpro]'); if (!e) return null;
-  const av = e.querySelector('.vrm-mpro-av'); return { n: e.getAttribute('data-mpro'), badges: e.querySelectorAll('[data-mpro-badge]').length, comptes: [...e.querySelectorAll('[data-mpro-compte]')].map((x) => x.getAttribute('data-mpro-compte')),
+  const av = e.querySelector('.vrm-mpro-av'); return { n: e.getAttribute('data-mpro'),
+    noms: [...e.querySelectorAll('[data-mpro-nom]')].map((x) => x.getAttribute('data-mpro-nom') + ':' + x.textContent), lignes: [...e.querySelectorAll('[data-mpro-ligne]')].map((x) => x.getAttribute('data-mpro-ligne')), texte: e.innerText, badges: e.querySelectorAll('[data-mpro-badge]').length, comptes: [...e.querySelectorAll('[data-mpro-compte]')].map((x) => x.getAttribute('data-mpro-compte')),
     anim: av ? getComputedStyle(av).animationName : null, relier: !!e.querySelector('[data-mpro-relier]'), saisir: !!e.querySelector('[data-mpro-saisir]'), bravo: !!document.querySelector('[data-cps-feuille]') }; });
 const attendreMoment = (pg, ms = 14000) => pg.waitForSelector('[data-mpro]', { timeout: ms }).catch(() => null);
 const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
@@ -145,6 +149,26 @@ const ouvrir = async (pg) => { await pg.goto(`http://localhost:${PORT}/?tab=jour
         dit(!h2, `M1 ${T} : un autre appareil (même compte) ⇒ le moment ne revient jamais`);
         await o2.ctx.close();
       });
+      // M6 — le nom et la date (compte 222 Vinted.fr, pro, entreprise saisie).
+      const ACC_222 = (login) => [ACCOUNTS[0], { id: 2, vinted_user_id: '222', ...(login ? { login } : {}), domain: 'www.vinted.fr', updated_at: '2027-02-10T08:00:00Z' }];
+      for (const [cas, maintenant, login, futur] of [['avant', '2026-12-31T23:30:00+01:00', 'atelier_boutique', true], ['apres', '2027-01-01T00:30:00+01:00', 'atelier_boutique', false], ['sansnom', '2027-01-01T00:30:00+01:00', null, false]]) {
+        await essaie(`M6 ${cas} ${T}`, async () => {
+          const opts = { maintenant, accounts: ACC_222(login), registre: REG_PARTICULIER, profils: [PROFIL('111', 'atelier_test', false), PROFIL('222', 'atelier_boutique', true)], lignes: [FICHE], main: mainDe() };
+          const { ctx, pg, errs } = await rendre(b, vp, opts);
+          await ouvrir(pg);
+          await attendreMoment(pg);
+          await pg.waitForTimeout(1200);
+          const m = await moment(pg);
+          if (login) dit(m && m.noms.join() === 'lu:' + login, `M6 ${cas} ${T} : le login du compte pro est ÉCRIT sous l'avatar`, JSON.stringify(m && m.noms));
+          else dit(m && m.noms.join() === 'passu:ce compte Vinted' && !/\b222\b/.test(m.texte), `M6 ${cas} ${T} : sans login lu ⇒ « ce compte Vinted », jamais l'identifiant brut`, JSON.stringify(m && { noms: m.noms, t: m.texte }));
+          const attendu = futur ? 'cpro.c1Bientot,cpro.c2Bientot,cpro.c3' : 'cpro.c1,cpro.c2,cpro.c3';
+          dit(m && m.lignes.join() === attendu, `M6 ${cas} ${T} : précompte ${futur ? 'au FUTUR avant le 1er janv. 2027 (Paris)' : 'au PRÉSENT à partir du 1er janv. 2027 (Paris)'}`, JSON.stringify(m && m.lignes));
+          dit(m && (futur ? /Dès janvier, la plateforme prélève/.test(m.texte) && !/^La plateforme prélève/m.test(m.texte) : /^La plateforme prélève/m.test(m.texte) && !/Dès janvier/.test(m.texte)), `M6 ${cas} ${T} : la phrase rendue dit ${futur ? '« Dès janvier… »' : 'le présent'}`, JSON.stringify(m && m.texte));
+          await shot(pg, `m6-${S}-${cas}`);
+          await sain(pg, `M6 ${cas} ${T}`, errs);
+          await ctx.close();
+        });
+      }
       if (clair) continue;   // M2–M5 : en sombre (le défaut) seulement
       await essaie(`M2 ${T}`, async () => {
         const opts = { registre: REG_PARTICULIER, profils: [PROFIL('111', 'atelier_test', false), PROFIL('333', 'atelier_doute', undefined)], lignes: [FICHE], main: mainDe() };
@@ -191,6 +215,7 @@ const ouvrir = async (pg) => { await pg.goto(`http://localhost:${PORT}/?tab=jour
         await pg.waitForTimeout(1200);
         const m = await moment(pg);
         dit(m && m.comptes.join() === 'ebay:principal' && m.relier, `M5 ${T} : eBay PRO (type de l'API) ⇒ le même moment, « Relier »`, JSON.stringify(m));
+        dit(m && m.noms.join() === 'lu:atelier_ebay', `M5 ${T} : le pseudo eBay LU est écrit sous l'avatar`, JSON.stringify(m && m.noms));
         await shot(pg, `m5-${S}-ebay-pro`);
         await sain(pg, `M5 ${T}`, errs);
         await ctx.close();
