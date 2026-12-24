@@ -20,7 +20,7 @@
 export const SITES_ESPACE = Object.freeze(['vinted', 'ebay', 'leboncoin', 'vestiaire']);
 // La couleur d'un site : un REPÈRE (pastille, filet de 2 px), jamais un aplat. eBay : bleu-gris doux (ni ambre = geste, ni bleu vif
 // interdit) — recommandation n° 5 de la passation, présentée à Julien.
-export const COULEUR_SITE = Object.freeze({ vinted: '#5EC8CF', ebay: '#8FA8D6', leboncoin: '#E8A26B', vestiaire: '#B9B4AC' });
+export const COULEUR_SITE = Object.freeze({ vinted: '#5EC8CF', ebay: '#8FA8D6', leboncoin: '#C8C392', vestiaire: '#B9B4AC' });
 
 // ── LE NIVEAU 1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Les places possibles (catalogue de « Modifier la barre ») : `messages` (tous sites) n'y est PAS par défaut mais s'ajoute
@@ -193,6 +193,17 @@ export function barreDe(brut, { appareil = 'tel', barre = 'n1', sites = null } =
   return { ids, perso: !(ids.length === defaut.length && ids.every((x, i) => x === defaut[i])) };
 }
 
+// (24 déc., coordinateur : « Admin ajouté au téléphone ⇒ présent à l'ordinateur, propriétaire seul ») La TÊTE DE LA COLONNE de
+// l'ordinateur : SA barre de l'ordinateur (téléphone et ordinateur restent deux barres, décision de Julien), PLUS « Admin » quand le
+// propriétaire l'a posé dans la barre de l'un OU de l'autre — l'outil du propriétaire ne dépend pas de l'appareil où il l'a posé.
+// Un autre compte : « Admin » n'est dans aucun catalogue (`catalogueBarre`), donc jamais ici, même rangé.
+export function barreColonne(brut, sites = null) {
+  const ordi = barreDe(brut, { appareil: 'ordi', barre: 'n1', sites }).ids;
+  if (!proprietaireBarre || ordi.includes(ID_ADMIN)) return ordi;
+  const tel = barreDe(brut, { appareil: 'tel', barre: 'n1', sites }).ids;
+  return tel.includes(ID_ADMIN) ? [...ordi, ID_ADMIN] : ordi;
+}
+
 // Poser une barre (le geste « OK » de « Modifier la barre ») ; `ids` vide ⇒ « Rétablir par défaut » (la barre n'est plus posée).
 export function poserBarre(avant, { appareil = 'tel', barre = 'n1', ids = [], sites = null, maintenant = Date.now() } = {}) {
   const b = avant && typeof avant === 'object' ? avant : {};
@@ -229,16 +240,23 @@ export function entreeEspace(zoneAvant, zoneApres) {
 // ── L'ÉTAT PARTAGÉ DE LA PAGE ───────────────────────────────────────────────────────────────────────────────────────────────────
 // La coque pose l'espace calculé (une source) ; la barre du bas, la colonne, la tête et le rond Messages le lisent. Un seul écrivain
 // (`poserEspacePage`, la coque), plusieurs lecteurs (`lireEspacePage`, l'événement `vrm:espace`).
-let page = Object.freeze({ espace: null, ids: [], collant: null });
+// `n1` : la barre du NIVEAU 1 de CET appareil (SA barre, `barreDe(…, { barre: 'n1' })`), même dans un espace — la colonne de
+// l'ordinateur, le Menu et l'onglet allumé la lisent ici ; il n'y a plus d'autre catalogue (src/ongletsChoix.js n'en exporte plus).
+let page = Object.freeze({ espace: null, ids: [], n1: [], collant: null });
 export const lireEspacePage = () => page;
-export function poserEspacePage(espace, ids) {
+export function poserEspacePage(espace, ids, n1) {
   const e = espace && espace.site ? Object.freeze({ site: espace.site, onglet: espace.onglet || '' }) : null;
   const l = Object.freeze(Array.isArray(ids) ? ids.slice() : []);
-  const meme = (page.espace === e || (page.espace && e && page.espace.site === e.site && page.espace.onglet === e.onglet)) && page.ids.join() === l.join();
+  const n = Array.isArray(n1) ? Object.freeze(n1.slice()) : (e ? page.n1 : l);
+  const meme = (page.espace === e || (page.espace && e && page.espace.site === e.site && page.espace.onglet === e.onglet)) && page.ids.join() === l.join() && page.n1.join() === n.join();
   if (meme) return false;
-  page = Object.freeze({ ...page, espace: e, ids: l });
+  page = Object.freeze({ ...page, espace: e, ids: l, n1: n });
   return true;
 }
+// La barre du niveau 1 en cours (SA barre de cet appareil, propre).
+export const idsNiveau1 = () => page.n1;
+// Le « Plus » du Menu : les écrans du niveau 1 PAR DÉFAUT qu'elle a retirés de SA barre (rien retiré ⇒ rien), dans l'ordre du défaut.
+export const horsBarreNiveau1 = (ids, sites) => barreN1Defaut(sites).filter((id) => !(Array.isArray(ids) ? ids : []).includes(id));
 export const annoncerEspacePage = () => { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('vrm:espace')); } catch (_) { /* rien */ } };
 // La page « Plus » d'un espace (Comptes, Réglages de ce site) : elle garde la barre de l'espace tant qu'elle est montrée.
 export function poserCollant(c) { page = Object.freeze({ ...page, collant: c && c.site && c.tab ? Object.freeze({ site: c.site, tab: c.tab, onglet: c.onglet || '' }) : null }); }

@@ -10,6 +10,8 @@
 //   A7 le rond Messages : retiré seulement si un onglet Messages est dans la barre en cours ;
 //   A8 le dernier onglet : celui de SA barre, sinon le premier.
 //   A9 « Admin » dans SA barre : le propriétaire seul (catalogue ET barre rangée).
+//   A10 la colonne de l'ordinateur : SA barre + « Admin » posé par le propriétaire au téléphone (jamais pour un autre compte).
+//   A11 UN SEUL catalogue de barre : src/ongletsChoix.js n'en exporte plus, personne n'en importe, la coque lit espaces.js.
 // `--prouve` : chaque règle réaffaiblie (le texte du module modifié) doit faire rougir l'audit.
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -63,11 +65,45 @@ async function juger(fichier) {
   dit(eq(E.barreDe(rangee, { sites: ['vinted'] }).ids, ['journee', 'administration', 'vinted', 'compta']), 'A9 propriétaire : « Admin » affiché à SA place');
   E.poserProprietaireBarre('oui');
   dit(!E.catalogueBarre('n1', ['vinted']).includes('administration'), 'A9 « pas su » / autre valeur que true : pas propriétaire');
+  // A10 · la tête de la colonne (ordinateur) : SA barre de l'ordinateur + « Admin » posé par le PROPRIÉTAIRE sur le téléphone.
+  const telAdmin = { v: 1, tel: { n1: { ids: ['journee', 'vinted', 'administration'], connus: ['vinted'] } } };
+  E.poserProprietaireBarre(true);
+  const col = E.barreColonne(telAdmin, ['vinted']);
+  dit(col.includes('administration') && eq(col.slice(0, 4), E.barreN1Defaut(['vinted'])), 'A10 propriétaire : « Admin » posé au téléphone ⇒ dans la colonne de l’ordinateur (après SA barre)', col);
+  dit(eq(E.barreColonne(null, ['vinted']), E.barreN1Defaut(['vinted'])), 'A10 propriétaire sans « Admin » posé : la colonne = SA barre, rien d’ajouté', E.barreColonne(null, ['vinted']));
   E.poserProprietaireBarre(false);
+  dit(!E.barreColonne(telAdmin, ['vinted']).includes('administration'), 'A10 autre compte : jamais « Admin » dans la colonne, même rangé au téléphone', E.barreColonne(telAdmin, ['vinted']));
   return r;
 }
 
+// A11 · UN SEUL CATALOGUE DE BARRE (24 déc., train 7) : src/ongletsChoix.js n'exporte plus aucun catalogue (ni liste d'onglets, ni
+// défaut, ni ordre, ni onglet allumé, ni hook de barre) et aucun fichier de src/ n'en importe un ; la coque ne lit plus que
+// src/navigation/espaces.js. Jugé sur les sources (commentaires retirés), muté sur la copie de ongletsChoix.js.
+const INTERDITS_CAT = ['IDS_ONGLETS', 'ONGLETS_DEFAUT', 'ONGLETS_DEFAUT_EBAY', 'ordreLaterale', 'ongletAllume', 'horsBarre', 'barreDe', 'useOngletsChoix', 'tabsDeBarre', 'choixCourant', 'listeChoisie', 'ongletConnu', 'ongletPermis', 'CLE_ONGLETS', 'PLACES_BARRE', 'ID_PLUS', 'defautDe', 'plusNecessaire'];
+const sansCom = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+function jugerCatalogue(oc, fichiers) {
+  const r = []; const dit = (c, m, d) => r.push({ c: !!c, m, d });
+  const exp = [...sansCom(oc).matchAll(/export\s+(?:const|function|let)\s+([A-Za-z_$][\w$]*)/g)].map((m) => m[1]);
+  const mauvais = exp.filter((x) => INTERDITS_CAT.includes(x));
+  dit(!mauvais.length, 'A11 src/ongletsChoix.js n’exporte aucun catalogue de barre (LE catalogue : src/navigation/espaces.js)', mauvais);
+  const imp = [];
+  for (const [f, t] of fichiers) for (const m of sansCom(t).matchAll(/import\s*\{([^}]*)\}\s*from\s*['"][./]*ongletsChoix\.js['"]/g)) for (const n of m[1].split(',').map((x) => x.trim().split(/\s+as\s+/)[0]).filter(Boolean)) if (INTERDITS_CAT.includes(n)) imp.push(f + ':' + n);
+  dit(!imp.length, 'A11 aucun fichier de src/ n’importe un catalogue de src/ongletsChoix.js', imp);
+  const app = sansCom((fichiers.find(([f]) => f === 'src/App.jsx') || [])[1]);
+  dit(/barreColonne\(/.test(app) && /poserEspacePage\(espace, idsBarreCourante, barreN1\.ids\)/.test(app) && /idsN1: idsNiveau1\(\)/.test(app), 'A11 la coque : colonne, Menu et barre lisent src/navigation/espaces.js (`barreColonne`, `idsNiveau1`)');
+  return r;
+}
+const MUTATIONS_CAT = [
+  ['A11 un écran réimporte l’ancienne barre', 'src/App.jsx', 'import { sitesEspaces, cibleOnglet, ', 'import { useOngletsChoix, sitesEspaces, cibleOnglet, '],
+  ['A11 la colonne relit une autre liste', 'src/App.jsx', 'barreColonne(barresEsp.brut, sitesN1)', 'barreEspaceDe(barresEsp.brut, { appareil: appareilBarre, barre: \'n1\', sites: sitesN1 }).ids'],
+  ['A11 un catalogue réexporté', 'src/ongletsChoix.js', "const SITES = Object.freeze(['ebay', 'leboncoin', 'vestiaire', 'vinted']);", "const SITES = Object.freeze(['ebay', 'leboncoin', 'vestiaire', 'vinted']);\nexport const IDS_ONGLETS = SITES;"],
+];
+const lireSrc = () => { const out = []; const tour = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'i18n') tour(f); } else if (/\.(m?js|jsx)$/.test(e.name)) out.push([path.relative(path.join(__dirname, '..'), f).split(path.sep).join('/'), fs.readFileSync(f, 'utf8')]); } }; tour(path.join(__dirname, '..', 'src')); return out; };
+
 const MUTATIONS = [
+  ['A10 « Admin » du téléphone oublié dans la colonne', "  return tel.includes(ID_ADMIN) ? [...ordi, ID_ADMIN] : ordi;", "  return ordi;"],
+  // (« Admin » à la colonne d'un autre compte : mutation ÉQUIVALENTE — la barre rangée d'un autre compte n'a déjà plus « Admin »,
+  // `barreDe` ne garde que le catalogue, A9 ; la garde de `barreColonne` est une seconde ceinture.)
   ['A9 « Admin » pour tous', "...(proprietaireBarre ? [ID_ADMIN] : [])", "ID_ADMIN"],
   ['A9 « pas su » vaut propriétaire', "export function poserProprietaireBarre(v) { proprietaireBarre = v === true; }", "export function poserProprietaireBarre(v) { proprietaireBarre = !!v; }"],
   ['A1 un site non prouvé au niveau 1', "export const sitesNiveau1 = (sites) => (Array.isArray(sites) ? SITES_ESPACE.filter((s) => sites.includes(s)) : []);", "export const sitesNiveau1 = (sites) => (Array.isArray(sites) ? SITES_ESPACE.filter((s) => sites.includes(s) || s === 'ebay') : []);"],
@@ -79,7 +115,9 @@ const MUTATIONS = [
 ];
 
 (async () => {
-  const r = await juger(SRC);
+  const fichiers = lireSrc();
+  const OC = path.join(__dirname, '..', 'src', 'ongletsChoix.js'); const oc = fs.readFileSync(OC, 'utf8');
+  const r = [...(await juger(SRC)), ...jugerCatalogue(oc, fichiers)];
   for (const x of r) console.log((x.c ? '✅ ' : '❌ ') + x.m + (x.c || x.d === undefined ? '' : ' — ' + JSON.stringify(x.d)));
   let ko = r.filter((x) => !x.c).length;
   if (process.argv.includes('--prouve')) {
@@ -90,6 +128,15 @@ const MUTATIONS = [
       fs.writeFileSync(f, src.replace(a, b));
       const rm = await juger(f);
       const rouge = rm.some((x) => !x.c);
+      console.log((rouge ? '✅' : '❌') + ' mutation « ' + nom + ' » ⇒ ' + (rouge ? 'rouge' : 'RESTÉE VERTE'));
+      if (!rouge) ko++;
+    }
+  }
+  if (process.argv.includes('--prouve')) {
+    for (const [nom, cible, a, b] of MUTATIONS_CAT) {
+      const t0 = cible === 'src/ongletsChoix.js' ? oc : ((fichiers.find(([f]) => f === cible) || [])[1] || '');
+      if (!t0.includes(a)) { console.log('❌ mutation « ' + nom + ' » : texte introuvable'); ko++; continue; }
+      const rouge = jugerCatalogue(cible === 'src/ongletsChoix.js' ? oc.replace(a, b) : oc, fichiers.map(([f, t]) => [f, f === cible ? t.replace(a, b) : t])).some((x) => !x.c);
       console.log((rouge ? '✅' : '❌') + ' mutation « ' + nom + ' » ⇒ ' + (rouge ? 'rouge' : 'RESTÉE VERTE'));
       if (!rouge) ko++;
     }
