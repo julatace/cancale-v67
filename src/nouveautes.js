@@ -116,6 +116,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'installer-trois-etapes', date: '2026-12-22', titre: 'VRM sur l’écran d’accueil en 3 étapes', phrase: 'Safari, Partager, Sur l’écran d’accueil.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., repris de plateformes-visuel-22dec, E1) eBay : les observateurs (WatchCount) ne sont plus montrés comme des vues.
   { id: 'ebay-observateurs-pas-vues', date: '2026-12-24', titre: 'eBay : observateurs, jamais comptés en vues', phrase: 'eBay ne donne pas les vues dans sa liste.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (24 déc., compte-bloque-republier) Julien : « quand ton compte est bloqué, propose de republier toutes les annonces sur un autre compte ».
+  { id: 'compte-bloque-republier-ailleurs', date: '2026-12-24', titre: 'Compte bloqué : republier sur un autre compte', phrase: 'Mêmes N°, mêmes photos, sur ton autre compte Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },

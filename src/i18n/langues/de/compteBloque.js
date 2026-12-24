@@ -12,6 +12,13 @@ export default {
   "compteBloque.remisSansN": "{nom} ist entsperrt: seine Anzeigen sind zurück",
   "compteBloque.remisTexte": "Wieder in den Summen; seine automatischen Aktionen laufen nach deinen Einstellungen weiter.",
   "compteBloque.ok": "OK",
+  // (24 déc., compte-bloque-republier) republier sur un autre compte
+  "compteBloque.republierSur": "Meine {n} Anzeigen auf {cible} neu einstellen",
+  "compteBloque.republierSur1": "Meine Anzeige auf {cible} neu einstellen",
+  "compteBloque.republierAutre1": "Meine Anzeige auf einem anderen Konto neu einstellen",
+  "compteBloque.republierSurSansN": "Meine Anzeigen auf {cible} neu einstellen",
+  "compteBloque.republierAutre": "Meine {n} Anzeigen auf einem anderen Konto neu einstellen",
+  "compteBloque.republierAutreSansN": "Meine Anzeigen auf einem anderen Konto neu einstellen",
   "compteBloque.enPause": {"one": "{n} Anzeige pausiert · Konto gesperrt ({nom})", "other": "{n} Anzeigen pausiert · Konto gesperrt ({nom})"},
   "compteBloque.enPausePlusieurs": {"one": "{n} Anzeige pausiert · Konten gesperrt", "other": "{n} Anzeigen pausiert · Konten gesperrt"},
   "compteBloque.annonce": "Hinweis von VRM",
