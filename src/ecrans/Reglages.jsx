@@ -4692,7 +4692,7 @@ function MonAbonnement() {
   const agir = async (mode) => {
     if (mode === 'checkout' && !cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
     const offre = offreDe(e, offreChoisie);
-    if (mode === 'checkout' && ['extension', 'pro'].includes(offre) && !plateforme) { setMsg(tr('os.manque')); return; }
+    if (mode === 'checkout' && ['extension', 'pro'].includes(offre) && !plateforme) { setMsg(tr('plans20.site.manque')); return; }
     setOccupe(mode); setMsg('');
     // (1er déc.) « formule » : la page de gestion de Stripe ouverte sur le changement d'offre (Mensuel ⇄ Annuel).
     const annuel = mode === 'checkout' && formule === 'annuel' && !!annuelDe(e, offre);
@@ -4705,7 +4705,7 @@ function MonAbonnement() {
   const essayer = async () => {
     const offre = offreDe(e, offreChoisie);
     if (!['extension', 'pro', 'illimite'].includes(offre)) return;   // (22 déc., 17 h 53) l'essai de 3 jours : toutes les offres payantes
-    if (['extension', 'pro'].includes(offre) && !plateforme) { setMsg(tr('os.manque')); return; }   // (24 déc.) le site de l'essai : le sien
+    if (['extension', 'pro'].includes(offre) && !plateforme) { setMsg(tr('plans20.site.manque')); return; }   // (24 déc.) le site de l'essai : le sien
     setOccupe('essai'); setMsg('');
     try {
       const r = await fetch('/api/compte?mode=essai-sans-carte', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ plan: offre, ...(siteDe(offre) ? { plateforme: siteDe(offre) } : {}) }) });
@@ -4850,7 +4850,7 @@ function MonAbonnement() {
     const ch = plateformeChoisie(e);
     // (24 déc.) Une offre à UN site (9,99 / 19,99) : passer sur l'autre version se confirme toujours (le serveur l'exige, `confirme`).
     const unSite = !!(e && ['extension', 'pro'].includes(e.plan));
-    if (ch || unSite) { const oui = await askConfirm(unSite ? { title: tr('os.conf.titre', { site: nom }), desc: tr('os.conf.desc'), ok: tr('os.conf.ok', { site: nom }), cancel: tr('plans20.annuler') } : { title: tr('plans20.conf.titre', { nom }), desc: tr('plans20.conf.desc', { nom }), ok: tr('plans20.conf.ok', { nom }), cancel: tr('plans20.annuler') }); if (!oui) return; }
+    if (ch || unSite) { const oui = await askConfirm(unSite ? { title: tr('plans20.site.conf.titre', { site: nom }), desc: tr('plans20.site.conf.desc'), ok: tr('plans20.site.conf.ok', { site: nom }), cancel: tr('plans20.annuler') } : { title: tr('plans20.conf.titre', { nom }), desc: tr('plans20.conf.desc', { nom }), ok: tr('plans20.conf.ok', { nom }), cancel: tr('plans20.annuler') }); if (!oui) return; }
     setOccupe('plateforme'); setMsg('');
     const r = await choisirPlateforme(pf, enTeteSession, { confirme: unSite });
     setOccupe('');
@@ -5119,7 +5119,7 @@ function MonAbonnement() {
     if (!cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
     setOccupe('checkout'); setMsg('');
     const annuel = formule === 'annuel' && !!annuelDe(e, cle);
-    if (['extension', 'pro'].includes(cle) && !plateforme) { setMsg(tr('os.manque')); setOccupe(''); return; }   // (24 déc.) jamais un site deviné
+    if (['extension', 'pro'].includes(cle) && !plateforme) { setMsg(tr('plans20.site.manque')); setOccupe(''); return; }   // (24 déc.) jamais un site deviné
     const m = await ouvrirStripe('checkout', { cgv: true, accesImmediat: true, plan: cle, ...(siteDe(cle) ? { plateforme: siteDe(cle) } : {}), ...(annuel ? { intervalle: 'annuel' } : {}) });
     if (m) { setMsg(m); setOccupe(''); }
   };

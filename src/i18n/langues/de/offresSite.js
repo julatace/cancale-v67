@@ -9,8 +9,4 @@ export default {
   "os.ton": "Deine Plattform: {site}",
   "os.passer": "Zu {site} wechseln",
   "os.prochain": "Nächster Wechsel am {date}",
-  "os.conf.titre": "Deinen Tarif auf {site} umstellen?",
-  "os.conf.desc": "Dein Tarif gilt für eine Plattform. Nächster Wechsel in 30 Tagen möglich.",
-  "os.conf.ok": "Zu {site} wechseln",
-  "os.manque": "Wähle deine Plattform (Vinted oder eBay) vor dem Bezahlen.",
 };

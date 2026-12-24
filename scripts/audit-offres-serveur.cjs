@@ -396,7 +396,10 @@ const req = ({ mode, jwt, corps }) => {
   await essaie('E1', async () => {
     remise();
     const t0 = Date.now();
-    const r = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro' });
+    // (24 déc., offres par site) Ici Vinted ET eBay sont ouverts : sans site choisi, l'essai est refusé (jamais deviné) — le client envoie le sien.
+    const r0 = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro' });
+    dit(r0.code === 400 && r0.corps && r0.corps.raison === 'plateforme', '(24 déc.) deux versions ouvertes, aucun site choisi : essai refusé (le site n’est jamais deviné)', JSON.stringify([r0.code, r0.corps]));
+    const r = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro', plateforme: 'vinted' });
     const e = base.essais[E];
     const duree = e ? Date.parse(e.fin) - Date.parse(e.debut) : 0;
     dit(r.code === 200 && r.corps.ok && e && e.plan === 'pro' && Math.abs(duree - 3 * 86400000) < 5000 && Date.parse(e.debut) >= t0 - 5000,
@@ -404,21 +407,21 @@ const req = ({ mode, jwt, corps }) => {
     dit(base.marques.includes('email:e@exemple.test') && base.marques.includes('vinted:7001'), '… son e-mail vérifié et son compte Vinted sont marqués « essai utilisé »', base.marques.join(','));
     const p1 = await permis('aa.bb.E', 'auto', 'vinted'), p2 = await permis('aa.bb.E', 'kops', 'vinted', { verifier: true }), p1b = await permis('aa.bb.E', 'auto', 'ebay');
     dit(p1.code === 200 && p1.corps.plan === 'pro' && p2.code === 200 && p1b.code === 403, 'pendant l’essai à 20 € : tout VRM sur SA plateforme (Vinted), Kops compris ; eBay non', JSON.stringify([p1.corps, p2.corps, p1b.code]));
-    const r2 = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro' });
+    const r2 = await appel('essai-sans-carte', 'aa.bb.E', { plan: 'pro', plateforme: 'vinted' });
     dit(r2.code === 409 && r2.corps.raison === 'essai-utilise', 'un 2e essai sur le même compte : refusé', JSON.stringify([r2.code, r2.corps]));
     base.essais[E] = { ...base.essais[E], debut: '2026-12-01T00:00:00Z', fin: '2026-12-04T00:00:00Z' };
     const p3 = await permis('aa.bb.E', 'auto', 'vinted'), p4 = await permis('aa.bb.E', 'republier', 'vinted', { cle: 'r' });
     dit(p3.code === 403 && p4.code === 200 && p4.corps.plan === 'gratuit', 'essai fini : retour seul au Gratuit, rien prélevé (aucun appel à Stripe)', JSON.stringify([p3.corps, p4.corps]));
-    const r3 = await appel('essai-sans-carte', 'aa.bb.E2', { plan: 'pro' });
+    const r3 = await appel('essai-sans-carte', 'aa.bb.E2', { plan: 'pro', plateforme: 'vinted' });
     dit(r3.code === 403 && r3.corps.raison === 'email' && !base.essais[E2], 'e-mail pas confirmé : refusé', JSON.stringify([r3.code, r3.corps]));
     base.consommes.add('email:deja@exemple.test');
-    const r4 = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'pro' });
+    const r4 = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'pro', plateforme: 'vinted' });
     dit(r4.code === 409 && r4.corps.raison === 'essai-utilise' && !base.essais[E3], 'un autre compte VRM avec un e-mail déjà utilisé : refusé', JSON.stringify([r4.code, r4.corps]));
     base.consommes.add('vinted:7003');
-    const r5 = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'pro' });
+    const r5 = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'pro', plateforme: 'vinted' });
     dit(r5.code === 409 && !base.essais[E4], 'un compte Vinted déjà utilisé pour un essai (autre e-mail) : refusé', JSON.stringify([r5.code, r5.corps]));
     base.consommes.clear(); base.pannes.registre = true;
-    const r6 = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'pro' });
+    const r6 = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'pro', plateforme: 'vinted' });
     dit(r6.code === 503 && !base.essais[E4], 'registre muet : pas d’essai (jamais un faux cadeau)', JSON.stringify([r6.code, r6.corps]));
     base.pannes.registre = false;
     // (22 déc., 17 h 53, décision de Julien) L'essai couvre TOUTES les offres payantes : l'offre à 10 € a SON essai.
@@ -435,17 +438,17 @@ const req = ({ mode, jwt, corps }) => {
     dit(r7e.code === 400 && r7.code === 200 && base.essais[T] && base.essais[T].plan === 'extension' && base.essais[T].plateforme === 'vinted' && pT.code === 200 && pT.corps.plan === 'extension' && pTe.code === 403,
       '(17 h 53) l’offre à 9,99 € A son essai de 3 jours sans carte, sur SA plateforme (Vinted ; plateforme hors liste refusée)', JSON.stringify([r7e.code, r7.code, base.essais[T], pT.code, pTe.code, pTia.code]));
     // UN essai par compte, TOUTES offres confondues : après 10 €, ni 20 € ni 25 € ; e-mail ou compte Vinted déjà marqués : refusé.
-    const r7b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' }), r7c = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'illimite' });
+    const r7b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro', plateforme: 'vinted' }), r7c = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'illimite' });
     // (23 déc., essentiel-leger) 24,99 € n'a PAS d'essai (`PLANS_ESSAI`) : refusé d'office (400), avant même le compte.
     dit(r7b.code === 409 && r7c.code === 400 && r7b.corps.raison === 'essai-utilise' && base.essais[T].plan === 'extension', 'un second essai (19,99 €, même compte) : refusé, le premier reste ; 24,99 € : jamais d’essai (400)', `${r7b.code} · ${r7c.code}`);
     base.consommes.add('email:deja@exemple.test');
-    const r7d = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'pro' });
+    const r7d = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'pro', plateforme: 'vinted' });
     dit(r7d.code === 409 && !base.essais[E3], 'un second essai à 19,99 € par un autre compte VRM au même e-mail : refusé', `${r7d.code}`);
     delete base.essais[T];
     base.abonnements[T] = { statut: 'active', fin_periode: null, plan: 'pro' };
-    const r9 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' });
+    const r9 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro', plateforme: 'vinted' });
     dit(r9.code === 409 && !base.essais[T], 'déjà abonné : pas d’essai', `${r9.code}`);
-    const r10 = await appel('essai-sans-carte', 'aa.bb.P', { plan: 'pro' });
+    const r10 = await appel('essai-sans-carte', 'aa.bb.P', { plan: 'pro', plateforme: 'vinted' });
     dit(r10.code === 409 && !base.essais[PROP], 'le propriétaire : rien à essayer', `${r10.code}`);
   });
 

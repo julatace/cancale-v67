@@ -9,8 +9,4 @@ export default {
   "os.ton": "Ton site : {site}",
   "os.passer": "Passer sur {site}",
   "os.prochain": "Prochain changement le {date}",
-  "os.conf.titre": "Passer ton offre sur {site} ?",
-  "os.conf.desc": "Ton offre couvre un seul site. Prochain changement possible dans 30 jours.",
-  "os.conf.ok": "Passer sur {site}",
-  "os.manque": "Choisis ton site (Vinted ou eBay) avant de payer.",
 };

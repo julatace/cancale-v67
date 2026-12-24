@@ -132,6 +132,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Le novità evidenziate su tutti i dispositivi', 'Visto sul telefono, spento sul computer.'],
     de: ['Neues auf all deinen Geräten hervorgehoben', 'Auf dem Handy gesehen, am Computer erloschen.'],
   },
+  'offres-par-site': {
+    en: ['Each plan in a Vinted or eBay version', 'You choose your site when paying.'],
+    es: ['Cada plan en versión Vinted o eBay', 'Eliges tu sitio al pagar.'],
+    it: ['Ogni piano in versione Vinted o eBay', 'Scegli il tuo sito al pagamento.'],
+    de: ['Jeder Tarif als Vinted- oder eBay-Version', 'Deine Plattform wählst du beim Bezahlen.'],
+  },
   'changer-offre-soi-meme': {
     en: ['Change your plan yourself', 'Upgrade right away; downgrade at period end.'],
     es: ['Cambia de plan tú mismo', 'Subir al instante; bajar al final del periodo.'],

@@ -160,4 +160,8 @@ export default {
   "op.cgv.illimite": "den Preis Vinted und eBay ({p} €)",
   "forfait.gain.illimite": "Vinted und eBay, alles inklusive",
   "forfait.tag.illimite": "Alle deine Plattformen an einem Ort",
+  "plans20.site.manque": "Wähle deine Plattform (Vinted oder eBay) vor dem Bezahlen.",   // (24 déc.) offres par site
+  "plans20.site.conf.titre": "Deinen Tarif auf {site} umstellen?",   // (24 déc.) offres par site
+  "plans20.site.conf.desc": "Dein Tarif gilt für eine Plattform. Nächster Wechsel in 30 Tagen möglich.",   // (24 déc.) offres par site
+  "plans20.site.conf.ok": "Zu {site} wechseln",   // (24 déc.) offres par site
 };

@@ -9,8 +9,4 @@ export default {
   "os.ton": "Il tuo sito: {site}",
   "os.passer": "Passa a {site}",
   "os.prochain": "Prossimo cambio il {date}",
-  "os.conf.titre": "Passare il tuo piano a {site}?",
-  "os.conf.desc": "Il tuo piano copre un solo sito. Prossimo cambio possibile tra 30 giorni.",
-  "os.conf.ok": "Passa a {site}",
-  "os.manque": "Scegli il tuo sito (Vinted o eBay) prima di pagare.",
 };

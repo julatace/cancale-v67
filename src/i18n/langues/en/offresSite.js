@@ -9,8 +9,4 @@ export default {
   "os.ton": "Your site: {site}",
   "os.passer": "Switch to {site}",
   "os.prochain": "Next switch on {date}",
-  "os.conf.titre": "Switch your plan to {site}?",
-  "os.conf.desc": "Your plan covers one site. Next switch possible in 30 days.",
-  "os.conf.ok": "Switch to {site}",
-  "os.manque": "Choose your site (Vinted or eBay) before paying.",
 };
