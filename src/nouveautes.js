@@ -42,6 +42,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., essentiel-extension) Julien : « 9,99 € = l'extension seule » ; « eBay garde l'app ». src/abonnement/porteApp.js.
+  // (24 déc., tout-faire) « Tout doit être contrôlable depuis le téléphone » : la page Extension arrête l'ordinateur à distance.
+  { id: 'tout-arreter-telephone', date: '2026-12-24', titre: 'Tout arrêter depuis ton téléphone', phrase: 'Ton extension s’arrête dans la minute.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ext-arret-distance]' },
   { id: 'essentiel-extension-seule', date: '2026-12-24', titre: 'À 9,99 €, ton VRM est dans l’extension', phrase: 'Passe à 19,99 € pour l’app complète.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },

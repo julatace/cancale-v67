@@ -36,11 +36,11 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 
 const MUTATIONS = [
-  ['9,99 € Vinted : Ventes rouvert', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'ventes']);"],
-  ['9,99 € Vinted : la page de l’extension fermée (impossible de l’installer)', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu']);"],
+  ['9,99 € Vinted : Ventes rouvert', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage', 'ventes']);"],
+  ['9,99 € Vinted : la page de l’extension fermée (impossible de l’installer)', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'parrainage']);"],
   ['la route automatismes sert l’app à 9,99 € Vinted', 'api/_lib/automatismes.js', "if (corps.par !== 'extension' && !acc.proprietaire && !routeAppOuverte(", "if (false && !routeAppOuverte("],
   ['la route automatismes refuse aussi le panneau de l’extension', 'api/_lib/automatismes.js', "if (corps.par !== 'extension' && !acc.proprietaire && !routeAppOuverte(", "if (!acc.proprietaire && !routeAppOuverte("],
-  ['9,99 € eBay : les achats ouverts', 'api/_lib/plan-regle.js', "'messites', 'vintedaccounts']);", "'messites', 'vintedaccounts', 'achats']);"],
+  ['9,99 € eBay : les achats ouverts', 'api/_lib/plan-regle.js', "'messites', 'vintedaccounts', 'parrainage']);", "'messites', 'vintedaccounts', 'parrainage', 'achats']);"],
   ['site pas su ⇒ eBay (ouvert) au lieu de Vinted (fermé)', 'api/_lib/plan-regle.js', "return site === 'ebay' ? PORTEE_EBAY : PORTEE_EXTENSION;", "return site === 'vinted' ? PORTEE_EXTENSION : PORTEE_EBAY;"],
   ['plan inconnu ⇒ app complète', 'api/_lib/plan-regle.js', "return RANG_OFFRE[plan] != null ? PORTEE_COMPLETE : PORTEE_EXTENSION;", "return PORTEE_COMPLETE;"],
   ['portée inconnue ⇒ écran ouvert', 'api/_lib/plan-regle.js', "  return false;   // portée inconnue ⇒ fermé", "  return true;"],
@@ -49,7 +49,7 @@ const MUTATIONS = [
   ['le widget sert 9,99 € Vinted', 'api/_lib/plan-regle.js', "  return portee !== PORTEE_EXTENSION;\n}", "  return true;\n}"],
   ['le widget lit avant la porte', 'api/widget.js', "if (rp && !routeAppOuverte(porteeApp(rp.plan, rp.plateforme), 'widget'))", "if (false && rp)"],
   ['la réponse d’abonnement oublie le site', 'api/compte.js', "droits: droitsDuPlan(plan, acc.proprietaire ? undefined : ((ps.regle && ps.regle.plateforme) || (lu && lu.plateforme) || undefined)),", "droits: droitsDuPlan(plan),"],
-  ['Réglages : toutes les catégories à 9,99 €', 'api/_lib/plan-regle.js', "export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'apparence', 'notifications']);", "export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'apparence', 'notifications', 'argent', 'extension']);"],
+  ['Réglages : toutes les catégories à 9,99 €', 'api/_lib/plan-regle.js', "export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'apparence', 'notifications', 'aide']);", "export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'apparence', 'notifications', 'aide', 'argent', 'extension']);"],
   ['le propriétaire bridé', 'src/abonnement/porteApp.js', "if (x.proprietaire === true) return PORTEE_COMPLETE;", ''],
   ['setTab ouvre l’onglet fermé', 'src/App.jsx', "if(porteEcranApp(porteeRef.current, r.tab)==='ferme'){ montrerIleOffreApp(porteeRef.current, r.tab); return; }", "if(porteEcranApp(porteeRef.current, r.tab)==='ferme'){ montrerIleOffreApp(porteeRef.current, r.tab); }"],
   ['l’écran fermé est monté', 'src/App.jsx', "porteEcranApp(porteeCoque, tab)==='ferme' ? <GardeEcran nom=\"offre-app-ferme\">", "false ? <GardeEcran nom=\"offre-app-ferme\">"],
