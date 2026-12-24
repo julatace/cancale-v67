@@ -26,6 +26,7 @@ export default {
   "abopause.prevue.phrase": "Rien n’est prélevé pendant la pause. Reprise le {date} : {prix}.",
   "abopause.instant": "Un instant…",
   "abopause.prixGele": "Ton prix est gelé tant que tu restes abonné.",
+  "prixGaranti.phrase": "Prix garanti à vie tant que tu restes abonné.",
   "abopause.etat": "En pause",
   "abopause.titre": "Reprise le {date}",
   "abopause.phrase": "Rien n’est prélevé, tes données restent intactes. Le {date} : {prix}.",

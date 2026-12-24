@@ -26,6 +26,7 @@ export default {
   "abopause.prevue.phrase": "Während der Pause wird nichts abgebucht. Weiter am {date}: {prix}.",
   "abopause.instant": "Einen Moment…",
   "abopause.prixGele": "Dein Preis bleibt fest, solange du abonniert bist.",
+  "prixGaranti.phrase": "Preis lebenslang garantiert, solange du abonniert bleibst.",
   "abopause.etat": "Pausiert",
   "abopause.titre": "Weiter am {date}",
   "abopause.phrase": "Es wird nichts abgebucht, deine Daten bleiben erhalten. Am {date}: {prix}.",

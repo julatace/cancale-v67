@@ -4981,7 +4981,7 @@ function MonAbonnement() {
       </Tete>;
     } else {
       tete = <Tete etat={tr('ta17.d.abo.ton')} titre={<span data-prix-abonnement={prix ? '' : undefined}>Abonné{prix ? ` · ${prix}` : ''}</span>}
-        phrase={<>{fin ? `Prochain prélèvement le ${fin}.` : 'Sans engagement, résiliable à tout moment.'} <span data-prix-gele="">{tr('abopause.prixGele')}</span></>}/>;
+        phrase={<>{fin ? `Prochain prélèvement le ${fin}.` : 'Sans engagement, résiliable à tout moment.'} {/* (24 déc., prix garanti) SON abonnement garanti (lu par le serveur, api/_lib/prix-garanti.js) ⇒ « Prix garanti à vie… ». */}{e && e.prixGaranti === true ? <span data-prix-gele="" data-prix-garanti="">{tr('prixGaranti.phrase')}</span> : <span data-prix-gele="">{tr('abopause.prixGele')}</span>}</>}/>;
     }
     return (<>
       <div data-abonnement="actif" data-abonnement-etat={et.etat} data-resilie={annule ? '' : undefined} data-essai-jours={enEssai && Number.isInteger(et.jours) ? et.jours : undefined}>
@@ -5028,7 +5028,7 @@ function MonAbonnement() {
           phrase={<span data-pause-reprise="">{e.annuleFinPeriode ? tr('abopause.phraseResilie', { date: finP || '—' }) : pz ? tr('abopause.phrase', { date: dateLisible(pz.prelevement), prix: montantReprise(pz) }) : tr('abopause.phraseSansDate')}</span>}>
           {pz && !e.annuleFinPeriode ? <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe} onClick={reprendreDePause} data-pause-reprendre="">{occupe === 'reprendre-pause' ? tr('abopause.instant') : tr('abopause.reprendre.ok')}</Bouton></div> : null}
         </Tete>
-        <div className="vrm-ios-groupe-pied" data-prix-gele="" style={{ margin: '8px 16px 0' }}>{tr('abopause.prixGele')}</div>
+        <div className="vrm-ios-groupe-pied" data-prix-gele="" data-prix-garanti={e.prixGaranti === true ? '' : undefined} style={{ margin: '8px 16px 0' }}>{e.prixGaranti === true ? tr('prixGaranti.phrase') : tr('abopause.prixGele')}</div>
         {groupePaiement}
         {!e.annuleFinPeriode && (
           <GroupeIos titre={tr('td.t.resiliation')} pied={tr('abopause.resilierPied')}>

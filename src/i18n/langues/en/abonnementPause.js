@@ -26,6 +26,7 @@ export default {
   "abopause.prevue.phrase": "Nothing is charged during the pause. Resumes on {date}: {prix}.",
   "abopause.instant": "One moment…",
   "abopause.prixGele": "Your price is locked as long as you stay subscribed.",
+  "prixGaranti.phrase": "Price guaranteed for life as long as you stay subscribed.",
   "abopause.etat": "Paused",
   "abopause.titre": "Resumes on {date}",
   "abopause.phrase": "Nothing is charged and your data stays intact. On {date}: {prix}.",

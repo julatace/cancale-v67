@@ -26,6 +26,7 @@ export default {
   "abopause.prevue.phrase": "No se cobra nada durante la pausa. Se reanuda el {date}: {prix}.",
   "abopause.instant": "Un momento…",
   "abopause.prixGele": "Tu precio está congelado mientras sigas suscrito.",
+  "prixGaranti.phrase": "Precio garantizado de por vida mientras sigas suscrito.",
   "abopause.etat": "En pausa",
   "abopause.titre": "Se reanuda el {date}",
   "abopause.phrase": "No se cobra nada y tus datos siguen intactos. El {date}: {prix}.",
