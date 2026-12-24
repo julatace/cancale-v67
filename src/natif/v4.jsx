@@ -164,6 +164,15 @@ export function titreTaille(titre, taille) {
 // (« xt-6 · 40 ») — jamais une ligne qui commence par « · » (banc nouveau-vendeur), ni « xt- » / « 6 · 40 » coupé au trait d'union.
 // Même intention qu'Annonces (#2078, espaces insécables), poussée jusqu'au dernier mot. Pour l'écran seulement : une comparaison
 // ou une recherche lit `titreTaille` (une chaîne).
+// (24 déc., offres-v3) Le titre SANS la taille qu'il écrit déjà (« Asics Gel-1130 taille 42 » ⇒ « Asics Gel-1130 ») : la petite carte
+// d'Annonces dit la taille dans sa ligne d'informations — le même nombre n'est jamais écrit deux fois. Pour l'écran seulement.
+export function titreSansTaille(titre, taille) {
+  const ti = String(titre || '').trim(); const t = taille != null ? String(taille).trim() : '';
+  if (!t || !ti) return ti;
+  const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const base = ti.replace(new RegExp('\\s*[-–—,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
+  return base || ti;
+}
 export function titreTailleColle(titre, taille) {
   const t = titreTaille(titre, taille);
   const m = /^(.*?)(\S+ · [^·]+)$/.exec(t);
