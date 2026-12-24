@@ -9,6 +9,9 @@
 //  « aucun effet » = défaut ; erreur console / exception / promesse rejetée = défaut ; puis on revient (×, Échap,
 //  retour) et on vérifie qu'on est au même endroit. Chaque feuille / sous-page ouverte devient un ÉTAT exploré à son tour.
 //  Chaque champ de saisie reçoit : très long, emoji, espaces, et pour un montant « 12,50 », « 12.50 », des lettres.
+//  (24 déc., boutons-propres) Et ce qui se VOIT : `sans-role` (div/span touchable sans rôle ni tabIndex), `icone-vide` (svg qui ne
+//  dessine rien), `texte-coupe` (libellé rogné), `forme-inconnue` (bouton dessiné hors des familles du système), `deux-pleins`,
+//  `focus-invisible` (focalisé au clavier, rien ne change). AUTOTEST pose un fautif pour chacun.
 //
 //  VUES=tel,ordi (défaut)   ECRANS=settings,menu (racines ; défaut : toutes)   SEUL=<regex sur le libellé ou la clé>
 //  PROFONDEUR=3   MAX_ETATS=400   SORTIE=<dossier : rapport JSON + tableau .md + captures>   NAVIGATEUR=webkit
@@ -32,7 +35,9 @@ const FIN = Date.now() + Number(process.env.DUREE_MAX || 6 * 3600) * 1000;   // 
 const MOTEUR = String(process.env.NAVIGATEUR || 'chromium').toLowerCase();
 const AUTOTEST = process.env.AUTOTEST === '1';
 // Les fautifs de l'autotest : posés par-dessus l'app (coin haut gauche), chacun doit donner SON défaut.
-const FAUTIFS = { 'cb-test mort': 'aucun-effet', 'cb-test petit': 'petit', 'cb-test grisé': 'grise-sans-raison', 'cb-test recouvert': 'recouvert', 'cb-test erreur': 'erreur', 'cb-test lien': 'lien-casse', 'cb-test montant': 'champ-montant', 'cb-test sain': '' };
+const FAUTIFS = { 'cb-test mort': 'aucun-effet', 'cb-test petit': 'petit', 'cb-test grisé': 'grise-sans-raison', 'cb-test recouvert': 'recouvert', 'cb-test erreur': 'erreur', 'cb-test lien': 'lien-casse', 'cb-test montant': 'champ-montant', 'cb-test sain': '',
+  // (24 déc., boutons-propres — Julien : « des bugs visuels sur certains boutons ») ce qui se VOIT sur un bouton, en plus de ce qu'il FAIT :
+  'cb-test div': 'sans-role', 'cb-test icône': 'icone-vide', 'cb-test coupé': 'texte-coupe', 'cb-test anneau': 'focus-invisible', 'cb-test plein bis': 'deux-pleins', 'cb-test forme': 'forme-inconnue' };
 const POSER_FAUTIFS = () => {
   if (document.getElementById('cb-fautifs')) return;
   const d = document.createElement('div'); d.id = 'cb-fautifs'; d.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483000;background:#fff;padding:8px;display:grid;gap:8px;width:300px';
@@ -44,8 +49,20 @@ const POSER_FAUTIFS = () => {
   b('cb-test erreur').onclick = () => { setTimeout(() => { throw new Error('cb-test : exception voulue'); }, 0); document.title = 'cb ' + Date.now(); };
   const a = document.createElement('a'); a.href = '/fichier-qui-n-existe-pas.pdf'; a.textContent = 'cb-test lien'; a.style.cssText = 'display:block;min-height:44px;line-height:44px'; d.appendChild(a);
   const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'decimal'; i.setAttribute('aria-label', 'cb-test montant'); i.style.cssText = 'min-height:44px'; i.addEventListener('input', () => { i.value = i.value.replace(/[^0-9]/g, ''); }); d.appendChild(i);
-  const sain = b('cb-test sain'); sain.setAttribute('aria-pressed', 'false'); sain.onclick = () => sain.setAttribute('aria-pressed', sain.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+  const sain = b('cb-test sain'); sain.className = 'sb-touche'; sain.setAttribute('aria-pressed', 'false'); sain.onclick = () => sain.setAttribute('aria-pressed', sain.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+  const bascule = (x) => { x.onclick = () => { x.dataset.t = x.dataset.t === '1' ? '0' : '1'; x.title = 'cb ' + x.dataset.t; }; return x; };
+  // (24 déc.) Les fautifs VISUELS : chacun marche (il a un effet), mais il se voit mal.
+  const touche = (x) => { x.className = 'sb-touche'; return x; };
+  touche(bascule(b('cb-test icône'))).insertAdjacentHTML('afterbegin', '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg>');
+  touche(bascule(b('cb-test coupé — un libellé beaucoup trop long pour sa boîte', 'width:120px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-self:start;display:block')));
+  touche(bascule(b('cb-test anneau', 'outline:none !important;box-shadow:none !important')));
+  bascule(b('cb-test plein', '')).className = 'sb-btn-plein';
+  bascule(b('cb-test plein bis', '')).className = 'sb-btn-plein';
+  bascule(b('cb-test forme', 'border:2px dotted #888;border-radius:3px;background:#eee'));
   document.body.appendChild(d);
+  // Le <div onClick> sans rôle ni tabIndex : rangé DANS l'écran (le robot ne cherche les touchables « au curseur » que là).
+  const dv = document.createElement('div'); dv.textContent = 'cb-test div'; dv.style.cssText = 'position:fixed;left:310px;top:0;z-index:2147483000;min-height:44px;min-width:120px;line-height:44px;background:#fff;cursor:pointer';
+  bascule(dv); (document.querySelector('#vrm-contenu') || document.body).appendChild(dv);
 };
 const ADMIS = (() => { try { return require('./_chaque-bouton-admis.cjs'); } catch (_) { return []; } })();
 const admis = (d) => ADMIS.find((a) => (!a.vue || a.vue === d.vue) && a.defaut === d.type && new RegExp(a.cle, 'i').test(d.cle));
@@ -184,7 +201,74 @@ const DANS_LA_PAGE = () => {
     attrs.checked = el.checked; attrs.value = 'value' in el ? String(el.value).slice(0, 80) : undefined;
     const entier = /^numeric$/.test(el.getAttribute('inputmode') || '') || el.getAttribute('step') === '1';   // (23 nov.) un compteur entier (colonnes, rangées) n'est pas un montant
     const numerique = el.tagName === 'INPUT' && ((!entier && (el.type === 'number' || /decimal/.test(el.getAttribute('inputmode') || ''))) || /prix|montant|€|price|co[uû]t|taux|%|frais|seuil|plafond/i.test(texte(el) + ' ' + (el.name || '') + ' ' + (el.id || '') + ' ' + ((el.labels && el.labels[0] && el.labels[0].innerText) || '')));
-    return { x, y, l: Math.round(b.width), h: Math.round(b.height), horsEcran, recouvert, par: recouvert ? desc(t) : '', petit, grise, raison: String(raison).slice(0, 120), attrs, numerique, editable: el.isContentEditable, lectureSeule: !!el.readOnly, options: el.tagName === 'SELECT' ? el.options.length : -1 };
+    const vu = C.visuel(el, b);
+    return { x, y, l: Math.round(b.width), h: Math.round(b.height), horsEcran, recouvert, par: recouvert ? desc(t) : '', petit, grise, vu, raison: String(raison).slice(0, 120), attrs, numerique, editable: el.isContentEditable, lectureSeule: !!el.readOnly, options: el.tagName === 'SELECT' ? el.options.length : -1 };
+  };
+  // (24 déc., boutons-propres — Julien : « des bugs visuels sur certains boutons, des trucs pas très agréables à l'œil ») CE QUI SE
+  // VOIT, mesuré sur l'élément RENDU (jamais sur son libellé) :
+  //   sans-role       un touchable « au curseur » (div, span, img…) sans rôle ni tabIndex : invisible au clavier et au lecteur d'écran
+  //                   (src/CLAUDE.md, anti-motif `<div onClick>`) ;
+  //   icone-vide      un <svg> visible du bouton qui ne dessine rien (nom absent de ICON_PATHS : rien ne se dessine, sans erreur) ;
+  //   texte-coupe     le libellé d'un bouton dessiné rogné par sa boîte (ellipse ou débordement caché) ;
+  //   forme-inconnue  un BOUTON DESSINÉ (fond ou contour) qui n'est d'aucune famille du système : ni les quatre formes `.sb-*`, ni un
+  //                   composant natif `n-*`, ni une classe d'écran (`vrm-*`, `v2*`, `nf-*`…) — un bouton « fait main » ;
+  //   deux-pleins     un second bouton PLEIN visible dans la même couche (un par écran au plus, racine §7).
+  // Le focus invisible (focus-invisible) se juge à part (C.anneau), après un appui clavier, comme au clavier.
+  const PLEIN = '.sb-btn-plein, [data-n-variante="plein"]';
+  const coucheDe = (e) => e.closest(COUCHES);
+  const rgbaA = (v) => { const m = String(v || '').match(/rgba?\(([^)]+)\)/); if (!m) return 0; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return p.length > 3 ? p[3] : 1; };
+  const dessine = (e, cs) => rgbaA(cs.backgroundColor) > 0.05 || (cs.backgroundImage && cs.backgroundImage !== 'none') || ['Top', 'Right', 'Bottom', 'Left'].every((k) => cs['border' + k + 'Style'] !== 'none' && parseFloat(cs['border' + k + 'Width']) > 0 && rgbaA(cs['border' + k + 'Color']) > 0.05);
+  const classes = (e) => String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className || '');
+  C.visuel = (el, b) => {
+    const v = { sansRole: false, iconeVide: false, coupe: '', forme: '', plein2: false };
+    const cs = getComputedStyle(el);
+    // sans-role : recensé au curseur (pas un touchable natif) et ni rôle ni tabIndex.
+    v.sansRole = !el.matches(Q) && !el.hasAttribute('role') && !el.hasAttribute('tabindex') && /^(DIV|SPAN|LI|IMG|SVG|P|TD|TR|ARTICLE|SECTION)$/i.test(el.tagName);
+    const bouton = el.matches('button, [role=button], a[href], [role=tab], [role=link]');
+    // icone-vide : un svg visible, dans le bouton, sans aucun tracé.
+    for (const s of el.querySelectorAll('svg')) {
+      const r = s.getBoundingClientRect(); if (!(r.width > 2 && r.height > 2) || getComputedStyle(s).visibility === 'hidden') continue;
+      const trace = [...s.querySelectorAll('path,circle,rect,line,polyline,polygon,use,ellipse,text,image')].some((p) => !(p.tagName.toLowerCase() === 'path' && !(p.getAttribute('d') || '').trim()));
+      if (!trace) { v.iconeVide = true; break; }
+    }
+    // texte-coupe : le bouton (ou un descendant qui rogne) est plus étroit que son texte. Une RANGÉE de liste (toute la largeur)
+    // rogne exprès un long titre d'article : jugée à part (pas ici).
+    const rangee = b.width >= 280 && b.width >= ((el.parentElement || el).getBoundingClientRect().width * 0.9);
+    if (bouton && !rangee && (el.innerText || '').trim()) {
+      for (const n of [el, ...el.querySelectorAll('*')]) {
+        const c = n === el ? cs : getComputedStyle(n);
+        if (!(/hidden|clip/.test(c.overflowX) || c.textOverflow === 'ellipsis')) continue;
+        if (!(n.innerText || '').trim()) continue;
+        if (n.scrollWidth > n.clientWidth + 1) { v.coupe = `« ${(n.innerText || '').trim().slice(0, 40)} » : ${n.scrollWidth} px de texte dans ${n.clientWidth} px`; break; }
+      }
+    }
+    // forme-inconnue : un bouton DESSINÉ « fait main » — sans aucune classe (dessiné par une règle globale ou un parent), ou dont le
+    // dessin vient de son style EN LIGNE (fond ou bord posé dans le JSX) : il n'appartient à aucune forme du système.
+    if (el.matches('button, [role=button]') && dessine(el, cs)) {
+      const c = classes(el).trim(); const st = el.getAttribute('style') || '';
+      const enLigne = /(^|;)\s*(background(-color)?|border(-color|-width|-style)?)\s*:/i.test(st) && !/(^|\s)(sb|n)-/.test(c);
+      if (!c || enLigne) v.forme = (c ? 'classe « ' + c.slice(0, 40) + ' »' : 'aucune classe') + (enLigne ? ', fond ou bord en style en ligne' : '');
+    }
+    // deux-pleins : un plein précédé, dans sa couche, d'un autre plein visible.
+    if (el.matches(PLEIN)) {
+      const ma = coucheDe(el);
+      const autres = [...document.querySelectorAll(PLEIN)].filter((x) => x !== el && visible(x) && coucheDe(x) === ma && (x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+      v.plein2 = autres.length > 0;
+    }
+    return v;
+  };
+  // focus-invisible : l'élément focalisé AU CLAVIER (le robot vient d'appuyer sur une touche : :focus-visible s'applique) dessine-t-il
+  // un anneau, une ombre, un contour ou un fond différent du repos ? Un élément qui ne prend pas le focus n'est pas jugé ici (sans-role).
+  C.anneau = () => {
+    const el = document.querySelector('[data-cb-cible]'); if (!el || el.disabled || el.matches('input, select, textarea, [contenteditable=""], [contenteditable=true]')) return null;
+    const lire = () => { const c = getComputedStyle(el); return [c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0 ? c.outlineStyle + c.outlineWidth + c.outlineColor : 'sans', c.boxShadow, c.borderColor, c.backgroundColor, c.textDecorationLine].join('|'); };
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    const repos = lire();
+    try { el.focus({ preventScroll: true }); } catch (_) {}
+    if (document.activeElement !== el) return null;
+    const focal = lire(); const visibleFocus = el.matches(':focus-visible');
+    el.blur();
+    return { change: focal !== repos, visibleFocus };
   };
   C.attrs = () => { const el = document.querySelector('[data-cb-cible]'); if (!el) return null; const attrs = {}; for (const a of ['aria-pressed', 'aria-checked', 'aria-selected', 'aria-expanded', 'aria-current', 'open', 'data-etat']) attrs[a] = el.getAttribute(a); attrs.checked = el.checked; attrs.value = 'value' in el ? String(el.value).slice(0, 80) : undefined; return attrs; };
   // Le bruit de fond (horloges, chargements) : ce qui bouge SANS qu'on touche ne compte pas comme un effet.
@@ -353,6 +437,19 @@ async function parcourir(nav, relancer, ICI, vue, R) {
         if (e.horsEcran) { await defaut('hors-ecran', `centre en ${Math.round(e.x)},${Math.round(e.y)}`); ligne.effet = 'pas touché'; R.lignes.push(ligne); R.testes++; continue; }
         if (o.lib === '(sans nom)') await defaut('sans-nom', 'rien ne dit ce que c’est (ni texte, ni aria-label, ni étiquette)');
         if (e.petit) await defaut('petit', `cible de ${e.petit} au doigt (44 px attendus)`);
+        // (24 déc., boutons-propres) ce qui se VOIT (C.visuel, C.anneau).
+        if (e.vu) {
+          if (e.vu.sansRole) await defaut('sans-role', 'touchable au curseur mais ni rôle ni tabIndex : le clavier et le lecteur d’écran ne le trouvent pas');
+          if (e.vu.iconeVide) await defaut('icone-vide', 'une icône du bouton ne dessine rien (nom absent de ICON_PATHS ?)');
+          if (e.vu.coupe) await defaut('texte-coupe', e.vu.coupe);
+          if (e.vu.forme) await defaut('forme-inconnue', `bouton dessiné hors des formes du système (${e.vu.forme})`);
+          if (e.vu.plein2) await defaut('deux-pleins', 'un second bouton plein dans la même couche (un par écran au plus)');
+        }
+        if (!e.grise && !e.vu?.sansRole) {
+          await pg.keyboard.press('Shift').catch(() => {});   // la modalité CLAVIER : :focus-visible s'applique au focus qui suit
+          const f = await P(() => window.__cb.anneau());
+          if (f && !f.change) await defaut('focus-invisible', 'focalisé au clavier, rien ne change (ni anneau, ni ombre, ni contour, ni fond)');
+        }
         if (e.grise) { ligne.effet = 'grisé' + (e.raison ? ' — raison dite' : ''); if (!e.raison) await defaut('grise-sans-raison', 'désactivé, aucune raison à côté (title, aria-describedby, phrase voisine)'); R.lignes.push(ligne); R.testes++; continue; }
         if (e.recouvert) {
           // Recouvert par le reste d'un geste d'avant (recherche ouverte, bulle) ? On referme, on se remet, on regarde encore.
