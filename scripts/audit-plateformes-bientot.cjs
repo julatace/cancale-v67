@@ -201,8 +201,9 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   } catch (e) { dit(false, 'O les règles d’offre se chargent', e.message); }
   const idx = lire('index.html');
   const meta = [...idx.matchAll(/<title>([^<]*)<\/title>|content="([^"]*)"|"description":"([^"]*)"/g)].map((x) => x[1] || x[2] || x[3] || '');
-  const metaFautes = meta.filter((t) => AUTRES.test(t) && !BIENTOT.fr.test(t));
-  dit(meta.length > 3 && metaFautes.length === 0, 'P index.html (titre, description, Open Graph, JSON-LD) : rien de disponible ailleurs que Vinted', metaFautes.join(' | '));
+  // (24 déc., OUVERTURE d'eBay) eBay est disponible : seuls Leboncoin et Vestiaire doivent rester « bientôt ».
+  const metaFautes = meta.filter((t) => /leboncoin|vestiaire/i.test(t) && !BIENTOT.fr.test(t) && !/puis Leboncoin et Vestiaire/.test(t));   // « puis » = à venir
+  dit(meta.length > 3 && metaFautes.length === 0, 'P index.html (titre, description, Open Graph, JSON-LD) : rien de disponible ailleurs que Vinted et eBay', metaFautes.join(' | '));
   const conf = lire('public/confiance.html');
   const lu = /data-affirmation="lu-comptes">([\s\S]*?)<\/li>/.exec(conf);
   dit(lu && BIENTOT.fr.test(lu[1]), 'P confiance : « les comptes que tu relies » dit Leboncoin, eBay, Vestiaire « bientôt »');
