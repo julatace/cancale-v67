@@ -130,7 +130,8 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
       return rep({}, 404);
     };
     process.env.STRIPE_SECRET_KEY = 'sk_test_banc';
-    const compte = (await import('file://' + path.join(R, 'api', 'compte.js'))).default;
+    let compte = (await import('file://' + path.join(R, 'api', 'compte.js'))).default;
+  { const __D = await import('file://' + path.join(R, 'api', '_lib', 'debit-vendeur.js')); const __c = compte; if (typeof __c === 'function') compte = (...a) => { if (__D._viderDebits) __D._viderDebits(); return __c(...a); }; }   // (train app 7, frein par vendeur de charge-24dec) le banc rejoue la route des dizaines de fois : le frein vidé avant chaque appel.
     // 22 oct. — le paiement ne s'ouvre qu'avec des mentions de l'éditeur
     // complètes (api/_lib/mentions-legales.js) : on les REMPLIT ici, avec des
     // valeurs inventées, pour juger le reste. Le refus « mentions vides » a son
@@ -144,7 +145,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     dit(r0.code === 400 && r0.corps && r0.corps.erreur === 'cgv' && !appelsStripe.some((x) => x.chemin === 'checkout/sessions'),
       'sans la case « j’accepte les CGV » cochée dans VRM : 400, aucune session de paiement', `HTTP ${r0.code} · ${r0.corps && r0.corps.erreur}`);
     appelsStripe.length = 0;
-    const r1 = await faire({ cgv: true, accesImmediat: true });
+    const r1 = await faire({ cgv: true, plateforme: 'vinted', accesImmediat: true });
     const s = appelsStripe.find((x) => x.chemin === 'checkout/sessions');
     const corps = (s && s.corps) || '';
     dit(r1.code === 200 && /consent_collection\[terms_of_service\]=required/.test(corps), 'la session de paiement exige la case « j’accepte les CGV » (required)', `HTTP ${r1.code}`);
@@ -157,7 +158,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     dit(/subscription_data\[metadata\]\[cgv_version\]=\d{4}-\d{2}-\d{2}/.test(corps) && /subscription_data\[metadata\]\[cgv_acceptees_le\]=\d{4}-\d{2}-\d{2}T/.test(corps) && vers === majIso,
       'l’acceptation est DATÉE et rangée dans l’abonnement, avec la version des CGV (= leur date de mise à jour)', `version ${vers} · CGV du ${majIso}`);
     refusCgv = true; appelsStripe.length = 0;
-    const r2 = await faire({ cgv: true, accesImmediat: true });
+    const r2 = await faire({ cgv: true, plateforme: 'vinted', accesImmediat: true });
     const re = appelsStripe.filter((x) => x.chemin === 'checkout/sessions');
     // (24 déc., claude/retractation-24dec) La case de Stripe porte le consentement complet (accès immédiat, part non
     // écoulée dans les 14 jours, fin de période sans remboursement) : sans elle, AUCUN paiement (le repli sans case est retiré).
@@ -245,7 +246,7 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     const cles = ['nom', 'forme', 'adresse', 'siret', 'rcs', 'tva', 'email', 'telephone', 'directeur', 'mediateur'];
     const executer = (remplace) => {
       const els = cles.map((k) => ({ k, textContent: '', className: '', innerHTML: '', enfants: [], getAttribute: (a) => (a === 'data-e' ? k : null), appendChild(x) { this.enfants.push(x); } }));
-      const ctx = vm.createContext({ window: {}, document: { querySelectorAll: () => els, createElement: (t) => ({ tag: t, href: '', textContent: '' }) } });
+      const ctx = vm.createContext({ window: {}, document: { documentElement: { getAttribute: () => 'fr' }, querySelectorAll: () => els, createElement: (t) => ({ tag: t, href: '', textContent: '' }) } });   // (24 déc., vitrine-langues) editeur.js lit la langue de la page
       vm.runInContext(remplace ? remplace(src) : src, ctx);
       return els;
     };

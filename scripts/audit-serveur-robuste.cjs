@@ -143,7 +143,7 @@ const faireRes = () => { const r = { code: 200, corps: null, entetes: {} }; r.st
     const restaurer = await remplirMentions(R);
     try {
       const V = M.ajouterUtilisateur(1, 'vendeuse@exemple.test');
-      const co = () => appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + V.jeton }, corps: { cgv: true, accesImmediat: true } });
+      const co = () => appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + V.jeton }, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true } });
       const sid = (r) => String((r.corps && r.corps.url) || '').split('/').pop();
       const r1 = await co(); const r2 = await co();
       dit(r1.code === 200 && r2.code === 200, 'H19 deux onglets : chacun reçoit une page de paiement', `${r1.code}/${r2.code}`);
@@ -166,14 +166,14 @@ const faireRes = () => { const r = { code: 200, corps: null, entetes: {} }; r.st
       const fetchMonde = global.fetch;
       global.fetch = (u, o) => (/api\.stripe\.com\/v1\/checkout\/sessions\?/.test(String(u)) && String((o && o.method) || 'GET').toUpperCase() === 'GET' ? Promise.resolve(rep({ error: { message: 'panne' } }, 500)) : M.fetch(u, o));
       const n2 = Object.keys(M.stripe.sessions).length;
-      const r5 = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + W.jeton }, corps: { cgv: true, accesImmediat: true } });
+      const r5 = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + W.jeton }, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true } });
       global.fetch = fetchMonde;
       dit(r5.code === 503 && Object.keys(M.stripe.sessions).length === n2, 'H19 Stripe ne dit pas les paiements en cours ⇒ 503, aucune session (jamais un double prélèvement)', `HTTP ${r5.code}`);
       // Client connu, la liste de SES abonnements ne se lit pas : rien n'ouvre non plus.
       M.base.abonnements[W.id] = { owner: W.id, statut: 'canceled', client_stripe: 'cus_W' };
       global.fetch = (u, o) => (/api\.stripe\.com\/v1\/subscriptions\?/.test(String(u)) ? Promise.resolve(rep({ error: { message: 'panne' } }, 500)) : M.fetch(u, o));
       const n3 = Object.keys(M.stripe.sessions).length;
-      const r6 = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + W.jeton }, corps: { cgv: true, accesImmediat: true } });
+      const r6 = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + W.jeton }, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true } });
       global.fetch = fetchMonde;
       dit(r6.code === 503 && Object.keys(M.stripe.sessions).length === n3, 'H19 client connu, ses abonnements chez Stripe ne se lisent pas ⇒ 503, rien d’ouvert', `HTTP ${r6.code}`);
     } finally { restaurer(); global.fetch = fetchAvant; }

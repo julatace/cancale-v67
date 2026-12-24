@@ -208,6 +208,7 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
   let compte;
   try { compte = (await import('file://' + path.join(RACINE, 'api', 'compte.js'))).default; }
   catch (e) { dit(false, 'api/compte.js se charge', e.message); console.log(`\n${ko} contrôle(s) en échec.`); process.exit(1); }
+  const __D = await import('file://' + path.join(RACINE, 'api', '_lib', 'debit-vendeur.js')); const viderFrein = () => { if (__D._viderDebits) __D._viderDebits(); };   // (train app 7, frein par vendeur de charge-24dec) vidé avant les gestes de paiement rejoués
   // Les autres routes : un module absent (code d'avant) donne des contrôles
   // ROUGES, jamais un banc qui meurt avant son bilan.
   const charge = async (rel) => { try { return await import('file://' + path.join(RACINE, ...rel.split('/'))); } catch (e) { dit(false, `${rel} se charge`, e.message); return {}; } };
@@ -286,8 +287,8 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
   await essaie('checkout A', async () => {
     reset();
     const r = faireRes();
-    const q = req({ method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer aa.bb.A', origin: 'https://site-pirate.example' }, corps: JSON.stringify({ cgv: true, accesImmediat: true, owner: B, client_reference_id: B }) });
-    q.body = { cgv: true, accesImmediat: true, owner: B, client_reference_id: B };
+    const q = req({ method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer aa.bb.A', origin: 'https://site-pirate.example' }, corps: JSON.stringify({ cgv: true, plateforme: 'vinted', accesImmediat: true, owner: B, client_reference_id: B }) });
+    q.body = { cgv: true, plateforme: 'vinted', accesImmediat: true, owner: B, client_reference_id: B };
     await compte(q, r);
     const s = appelsStripe.find((x) => x.chemin === 'checkout/sessions');
     const corps = decodeURIComponent((s && s.corps) || '');
@@ -321,9 +322,10 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
   //    La donnée déclenche (le montant que Stripe RENVOIE), jamais une phrase.
   console.log('\n── Le prix facturé est celui des CGV, sinon le paiement reste fermé');
   const payer = async () => {
+    viderFrein();
     const r = faireRes();
-    const q = req({ method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer aa.bb.A' }, corps: JSON.stringify({ cgv: true, accesImmediat: true }) });
-    q.body = { cgv: true, accesImmediat: true };
+    const q = req({ method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer aa.bb.A' }, corps: JSON.stringify({ cgv: true, plateforme: 'vinted', accesImmediat: true }) });
+    q.body = { cgv: true, plateforme: 'vinted', accesImmediat: true };
     await compte(q, r);
     return { r, session: appelsStripe.some((x) => x.chemin === 'checkout/sessions') };
   };
@@ -372,9 +374,10 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
   // ── Essai gratuit : 3 jours (15 déc., décision de Julien ; 7 avant), UNE seule fois par e-mail ET par compte Vinted ─
   console.log('\n── Essai gratuit (une fois par e-mail ET par compte Vinted)');
   const checkoutDeA = async () => {
+    viderFrein();
     const r = faireRes();
-    const q = req({ method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer aa.bb.A' }, corps: JSON.stringify({ cgv: true, accesImmediat: true }) });
-    q.body = { cgv: true, accesImmediat: true };
+    const q = req({ method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer aa.bb.A' }, corps: JSON.stringify({ cgv: true, plateforme: 'vinted', accesImmediat: true }) });
+    q.body = { cgv: true, plateforme: 'vinted', accesImmediat: true };
     await compte(q, r);
     const s = appelsStripe.find((x) => x.chemin === 'checkout/sessions');
     return { r, corps: decodeURIComponent((s && s.corps) || '') };
@@ -774,8 +777,9 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     // (1er déc., lot sonde-captures) `captures` : les lectures Vinted en panne (api/_lib/sonde-captures.js `capturesPubliques`) —
     // des types et des dates, null quand pas encore sondé. Jugé comme `statut` : jamais un secret.
     // (18 déc.) `vitrine` : la concordance page publique / base (api/_lib/vitrine-acces.js) — trois mots, jamais un secret.
-    const { etat, statut, captures, vitrine, config, ...oui } = r.corps || {};
-    const statutPropre = [statut, captures, vitrine].every((x) => x === undefined || x === null || (typeof x === 'object' && !/eyJ|sk_|rk_|whsec_|@|service_role/i.test(JSON.stringify(x))));
+    // (24 déc., ebay-quota) `ebay` : le quota eBay de tout VRM (niveau et pourcentages, api/_lib/ebay-quota.js `resumePublic`) — jugé comme `statut`.
+    const { etat, statut, captures, vitrine, config, ebay, ...oui } = r.corps || {};
+    const statutPropre = [statut, captures, vitrine, ebay].every((x) => x === undefined || x === null || (typeof x === 'object' && !/eyJ|sk_|rk_|whsec_|@|service_role/i.test(JSON.stringify(x))));
     const valeurs = Object.values(oui);
     const etatPropre = etat === undefined || (etat && typeof etat === 'object' && JSON.stringify(Object.keys(etat)) === JSON.stringify(['base', 'emails', 'notifications', 'verifieA'])
       && ['base', 'emails', 'notifications'].every((k) => ['ok', 'panne', 'inconnu'].includes(etat[k])) && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(etat.verifieA));

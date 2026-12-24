@@ -118,6 +118,16 @@ const MODES = {
   // (22 déc., erreurs-rgpd) le journal des erreurs : POST = SA session range SES erreurs (re-nettoyées, bornées) ; GET = le propriétaire seul.
   erreurs: ['libre', null, 'journal des erreurs : ses erreurs nettoyées (sa session) ; la liste, propriétaire seulement'],
   mesures: ['libre', null, 'mesures anonymes'], usage: ['libre', null, 'mesures'], visite: ['libre', null, 'mesures'], alertes: ['libre', null, 'propriétaire seulement'],
+  // (24 déc., train app 7) les modes arrivés avec les branches du 24 déc. : aucun n'agit chez un tiers ni ne rend une donnée de vente.
+  canal: ['libre', null, 'canal test : statut de testeur (sa session) ; « Valider », propriétaire seulement (22 déc.)'],
+  'compteur-public': ['libre', null, 'public : le compteur de la vitrine (nombres agrégés, prop. 94)'],
+  'essai-dessus': ['libre', null, 'l’essai de l’offre du dessus d’un abonné qui paie (une fois, lu par le serveur)'],
+  'prolonger-essai': ['libre', null, 'prolonger UNE fois un essai sans carte (080 ; sans abonnement par définition)'],
+  'passage-calculs-vu': ['libre', null, 'marque « passage à l’offre vu » sur SON compte, aucune donnée'],
+  idees: ['libre', null, 'boîte à idées : proposer et voter (support-24dec)'],
+  'statut-abonnement': ['libre', null, 'e-mail de statut de SON abonnement (comptes-confiance) : choix lu et rangé sur son compte'],
+  'statut-desabonner': ['libre', null, 'se désinscrire de ces e-mails (lien signé)'],
+  lettre: ['libre', null, 'lettre des nouveautés et « préviens-moi » : opt-in sur son compte (arrivee-client)'],
 };
 
 (async () => {

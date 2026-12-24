@@ -332,7 +332,7 @@ const MUTATIONS = [
         dit(!!ferme, `Stripe dit encore l’ancien prix à « ${k} » (${(faux / 100).toFixed(2).replace('.', ',')} €) : cette offre reste FERMÉE`);
       }
       reset();
-      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan: 'solo', plateforme: 'vinted' } });
+      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, plan: 'solo', plateforme: 'vinted' } });
       dit(r.code === 400 && sessions().length === 0, '(21 déc.) l’offre « Une plateforme » (solo) ne se vend plus : 400, aucune page de paiement', `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
       reset(); delete prix.vrm_toutes_mensuel;
       r = await appel({ mode: 'abonnement', headers: P_ });
@@ -343,14 +343,14 @@ const MUTATIONS = [
       // Les mentions légales (public/legal/editeur.js) remplies EN MÉMOIRE seulement, le temps du contrôle (jamais écrites).
       const restaurer = await require('./_monde-paiement.cjs').remplirMentions(RACINE);
       try {
-      let r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan: 'extension' } });
+      let r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, plan: 'extension' } });
       const cs = sessions().pop();
       dit(r.code === 200 && cs && cs.corps.get('line_items[0][price]') === 'price_ext' && cs.corps.get('subscription_data[metadata][vrm_plateforme_solo]') === 'vinted',
         '(22 déc.) 10 € payé : prix vrm_extension_mensuel, SA plateforme rangée (Vinted sans choix)', cs ? cs.corps.toString().slice(0, 240) : `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
       const n = sessions().length;
-      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan: 'solo', plateforme: 'leboncoin' } });
+      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, plan: 'solo', plateforme: 'leboncoin' } });
       dit(r.code === 400 && sessions().length === n, '« Une plateforme » demandée : refusée, aucune page de paiement', `HTTP ${r.code}`);
-      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, accesImmediat: true, plan: 'pro' } });
+      r = await appel({ method: 'POST', mode: 'checkout', headers: B_, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, plan: 'pro' } });
       const cp = sessions().pop();
       dit(r.code === 200 && cp && cp.corps.get('line_items[0][price]') === 'price_pro' && cp.corps.get('subscription_data[metadata][vrm_plateforme_solo]') === 'vinted', '(22 déc.) 20 € payé : prix vrm_toutes_mensuel, SA plateforme rangée (Vinted sans choix)', cp ? cp.corps.toString().slice(0, 240) : `HTTP ${r.code}`);
       } finally { restaurer(); }
@@ -389,7 +389,7 @@ const MUTATIONS = [
       reset();
       let r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro' } });
       dit(r.code === 400 && postsSub().length === 0, 'sans les CGV cochées : refusé');
-      r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true } });
+      r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true, plateforme: 'vinted' } });
       // (23 déc., lancement) une MONTÉE : tout de suite, prorata facturé et appliqué seulement s'il est payé (audit-changer-offre).
       const p = postsSub().find((x) => x.corps.get('items[0][price]'));
       dit(r.code === 200 && r.corps.plan === 'pro' && p && p.corps.get('items[0][price]') === 'price_pro' && p.corps.get('proration_behavior') === 'always_invoice',
@@ -399,7 +399,7 @@ const MUTATIONS = [
       dit(r.code === 400 && postsSub().length === k0, '(21 déc.) Tout VRM → « Une plateforme » : refusé (offre plus vendue), rien chez Stripe', `HTTP ${r.code}`);
       const k1 = postsSub().filter((x) => x.corps.get('items[0][price]')).length;
       sub.items.data[0].current_period_end = Math.floor(Date.now() / 1000) + 20 * 86400;   // la fin de la période payée
-      r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', cgv: true } });
+      r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'extension', cgv: true, plateforme: 'vinted' } });
       // (23 déc., lancement) une DESCENTE : rien ne change maintenant ; un calendrier Stripe la pose à la fin de la période payée.
       const cal = stripe.find((x) => x.m === 'POST' && x.chemin === 'subscription_schedules' && x.corps.get('from_subscription') === 'sub_A');
       dit(postsSub().filter((x) => x.corps.get('items[0][price]')).length === k1 && sub.items.data[0].price.id === 'price_pro' && !!cal, 'Tout VRM → Extension : rien ne change maintenant, un calendrier Stripe pour la fin de période', `HTTP ${r.code} ${JSON.stringify(r.corps)}`);

@@ -108,7 +108,7 @@ const fin = () => { console.log(`\n${ko ? '❌' : '✅'} audit-tva-clients : ${o
   // Un client paie, puis Stripe envoie checkout.session.completed avec SON adresse et SES n°.
   const souscrire = async (pays, ids) => {
     const U = nouveau();
-    const r = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + U.jeton }, corps: { cgv: true, accesImmediat: true, plan: 'pro' } });
+    const r = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + U.jeton }, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, plan: 'pro' } });
     const sid = Object.keys(M.stripe.sessions).pop();
     if (r.code !== 200) throw new Error(`checkout ${pays} : HTTP ${r.code} ${JSON.stringify(r.corps)}`);
     const p = M.payer(sid);
@@ -131,16 +131,16 @@ const fin = () => { console.log(`\n${ko ? '❌' : '✅'} audit-tva-clients : ${o
     dit(f['customer_update[name]'] === 'auto' && f['customer_update[address]'] === 'auto', 'T2d client passé à la session avec customer_update name/address « auto » (exigé par tax_id_collection)');
     // Un second clic du même vendeur : le MÊME client, retrouvé (e-mail + owner), pas un second.
     const Z = nouveau();
-    const ra = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + Z.jeton }, corps: { cgv: true, accesImmediat: true, plan: 'pro' } });
+    const ra = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + Z.jeton }, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, plan: 'pro' } });
     const fa = (M.stripe.sessions[Object.keys(M.stripe.sessions).pop()] || {}).f || {};
     const avant = T.creations.length;
-    const r2 = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + Z.jeton }, corps: { cgv: true, accesImmediat: true, plan: 'pro' } });
+    const r2 = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + Z.jeton }, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, plan: 'pro' } });
     const f2 = (M.stripe.sessions[Object.keys(M.stripe.sessions).pop()] || {}).f || {};
     dit(ra.code === 200 && r2.code === 200 && T.creations.length === avant && f2.customer === fa.customer && !!fa.customer, 'T2e second clic : le même client retrouvé, aucun doublon', `HTTP ${r2.code} · ${T.creations.length - avant} · ${f2.customer}`);
     // Un client Stripe au même e-mail mais d'un AUTRE compte VRM n'est jamais repris.
     const W = nouveau();
     T.crees.cus_autre = { id: 'cus_autre', email: W.email, metadata: { owner: 'un-autre-compte' }, invoice_settings: {} };
-    const r3 = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + W.jeton }, corps: { cgv: true, accesImmediat: true, plan: 'pro' } });
+    const r3 = await appeler(compte, { method: 'POST', mode: 'checkout', headers: { authorization: 'Bearer ' + W.jeton }, corps: { cgv: true, plateforme: 'vinted', accesImmediat: true, plan: 'pro' } });
     const f3 = (M.stripe.sessions[Object.keys(M.stripe.sessions).pop()] || {}).f || {};
     dit(r3.code === 200 && f3.customer && f3.customer !== 'cus_autre' && T.crees[f3.customer].metadata.owner === W.id, 'T2f un client au même e-mail mais d’un autre compte VRM n’est jamais repris', JSON.stringify({ c: f3.customer }));
   });
