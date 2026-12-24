@@ -89,7 +89,7 @@
   function messageHtml(d, lignes) {
     const b = brouillon || copieReglages(d.reglages);
     const x0 = (lignes.find((l) => sel.has(l.x.cle)) || lignes.find((l) => l.x.cochable) || lignes[0] || {}).x;
-    const autres = b.versions.length > 1 ? `<small data-vf-msg-autres="${b.versions.length - 1}">${esc(T('vf_msg_autres', { n: b.versions.length - 1 }))}</small>` : '';
+    const autres = b.versions.length > 1 ? `<small data-vf-msg-autres="${b.versions.length - 1}">${esc(b.versions.length - 1 === 1 ? T('vf_msg_autre_une') : T('vf_msg_autres', { n: b.versions.length - 1 }))}</small>` : '';
     const err = info && info.erreur ? `<p class="note5 err6" role="alert" data-vf-erreur="${esc(info.erreur)}">${esc(T(ERR[info.erreur] || 'vf_err_variable'))}</p>` : '';
     return `<section class="grp5 vf-msg" data-vf-msg-bloc><h3>${esc(T('vf_msg_titre'))}</h3>`
       + `<textarea data-vf-texte="0" data-vf-msg maxlength="1000" rows="3" aria-label="${esc(T('vf_msg_titre'))}">${esc(b.versions[0] || '')}</textarea>${autres}`

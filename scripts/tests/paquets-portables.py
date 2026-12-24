@@ -14,6 +14,8 @@ with tempfile.TemporaryDirectory(prefix='vrm-paquet-portable-') as tmp:
     for chemin in ['vinted-sync-extension', 'scripts/extension-orion', 'scripts/extension-firefox', 'vrm-kops-copieur']:
         shutil.copytree(ROOT / chemin, root / chemin)
     shutil.copy2(ROOT / 'scripts/zip-extension.cjs', root / 'scripts/zip-extension.cjs')
+    # (24 déc., train ext 18) le fabricant lit les scripts de Leboncoin et Vestiaire (accès facultatifs, `lbcvcoptionnel`).
+    shutil.copy2(ROOT / 'scripts/_sites-facultatifs.cjs', root / 'scripts/_sites-facultatifs.cjs')
     # La petite « VRM Kops » (public/VRM-Kops.zip, 8 déc. : le copieur vrm-kops-copieur/) est fabriquée par le même script.
     (root / 'node_modules').symlink_to(ROOT / 'node_modules')
     (root / 'public').mkdir()

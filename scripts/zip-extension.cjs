@@ -37,6 +37,18 @@ const orionPublic=path.join(racine,'public','VRM-Orion.xpi');
 const sansPublic = args.includes('--sans-public');
 const orion=iOrion>=0?path.resolve(args[iOrion+1]||''):(sansPublic?'':orionPublic);
 const COMPAT = 'compat-firefox.js';
+// (23 déc., 5.793 `lbcvcoptionnel`) Le manifeste commun (Chrome, Web Store) ne déclare plus Leboncoin ni Vestiaire : leurs
+// scripts sont enregistrés à la demande par background.js (`SCRIPTS_SITES`). Orion, Firefox et Safari gardent ces blocs
+// DÉCLARÉS et l'accès obligatoire (scripts/_sites-facultatifs.cjs) : Orion n'a ni `chrome.permissions` ni
+// `chrome.scripting.registerContentScripts`, Firefox et Safari posent compat-firefox.js devant chaque script du manifeste.
+// background.js le voit (`sitesDeclares`) et n'enregistre rien chez eux.
+const { lireScriptsSites, manifesteAvecSites } = require('./_sites-facultatifs.cjs');
+function manifesteDeclare(dossier) {
+  const m = JSON.parse(fs.readFileSync(path.join(dossier, 'manifest.json'), 'utf8'));
+  const defs = lireScriptsSites(fs.readFileSync(path.join(dossier, 'background.js'), 'utf8'));
+  if (!defs) throw new Error('background.js : la liste <scripts-sites> est introuvable');
+  return manifesteAvecSites(m, defs);
+}
 
 // ── LE MANIFESTE FIREFOX (Firefox 128+, ordinateur et Android) ─────────────
 // Ce qui change, et pourquoi — rien d'autre n'est touché :
@@ -216,61 +228,10 @@ function paquetWebStore(source, sortieZip) {
   } finally { fs.rmSync(t, { recursive: true, force: true }); }
 }
 
-// ── LE PAQUET DU CANAL TEST (22 déc., Julien : « une version test et une version pour tout le monde ») ───────────────
-// `public/VRM-extension-test.zip` : le MÊME code que `public/VRM-extension.zip`, dans le MÊME dossier `VRM-extension/`
-// (il remplace la version publique au même endroit : jamais deux VRM à la fois dans un Chrome), avec QUATRE changements
-// seulement, tous de numéro ou de nom :
-//   · manifest.json : `version` X.Y.(900+Z), `name` suivi de « (test) » ;
-//   · background.js `CODE_VERSION`, lbc-inject.js `CAPTEUR_VERSION`, lbc-relay.js `relaisVersion` : le même numéro.
-// Le canal se lit dans ce numéro (`CANAL_EXT`, background.js : dernier chiffre ≥ 900 ⇒ test). Le contenu du paquet test
-// découle donc du contenu public, octet pour octet : un numéro de test ne désigne jamais deux contenus tant que le
-// numéro public n'en désigne qu'un (règle des versions publiées, §6). Un numéro PUBLIC n'atteint jamais 900 (l'audit le refuse).
-// Mode d'emploi : docs/passation/2026-12-22-canal-test.md ; vérifié par scripts/audit-canal-test.cjs et audit-extension-zip §10.
-const TEST_PUBLIC = path.join(racine, 'public', 'VRM-extension-test.zip');
-const TEST_DECALAGE = 900;
-function versionTest(v) {
-  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(v || ''));
-  if (!m || Number(m[3]) >= TEST_DECALAGE) throw new Error('version publique invalide pour le canal test : ' + v);
-  return `${m[1]}.${m[2]}.${TEST_DECALAGE + Number(m[3])}`;
-}
-// Les quatre changements, appliqués à une COPIE du dossier (jamais à la source). Une ligne attendue absente ⇒ erreur.
-function versTest(dossier) {
-  const pm = path.join(dossier, 'manifest.json');
-  const m = JSON.parse(fs.readFileSync(pm, 'utf8'));
-  const vPub = m.version, vTest = versionTest(vPub);
-  const brutM = fs.readFileSync(pm, 'utf8');
-  const nM = brutM.replace(`"version": "${vPub}"`, `"version": "${vTest}"`).replace(`"name": "${m.name}"`, `"name": "${m.name} (test)"`);
-  if (nM === brutM || !nM.includes(`"version": "${vTest}"`) || !nM.includes('(test)"')) throw new Error('canal test : manifeste non modifiable');
-  fs.writeFileSync(pm, nM);
-  for (const [f, avant, apres] of [
-    ['background.js', `const CODE_VERSION = '${vPub}'`, `const CODE_VERSION = '${vTest}'`],
-    ['lbc-inject.js', `CAPTEUR_VERSION='${vPub}'`, `CAPTEUR_VERSION='${vTest}'`],
-    ['lbc-relay.js', `relaisVersion:'${vPub}'`, `relaisVersion:'${vTest}'`],
-  ]) {
-    const pf = path.join(dossier, f);
-    const t = fs.readFileSync(pf, 'utf8');
-    if (t.split(avant).length !== 2) throw new Error(`canal test : ${f} ne porte pas une fois « ${avant} »`);
-    fs.writeFileSync(pf, t.replace(avant, apres));
-  }
-  return vTest;
-}
-function paquetTest(source, sortieZip) {
-  const t = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-test-'));
-  try {
-    const d = path.join(t, 'VRM-extension');
-    fs.cpSync(source, d, { recursive: true });
-    const v = versTest(d);
-    preparerArchive(d);
-    fs.rmSync(sortieZip, { force: true });
-    execFileSync('zip', ['-qrX', sortieZip, 'VRM-extension'], { cwd: t });
-    return v;
-  } finally { fs.rmSync(t, { recursive: true, force: true }); }
-}
-
 // (8 nov.) Les fonctions de manifeste servent aussi `paquets-boutiques.cjs`
 // (paquets des boutiques, sans toucher public/) : on les exporte, et le zip
 // ne se fabrique que lorsque CE script est lancé.
-module.exports = { messageLocale, manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne, paquetWebStore, WEBSTORE_PUBLIC, WEBSTORE_HORS, versionTest, versTest, paquetTest, TEST_PUBLIC, TEST_DECALAGE };
+module.exports = { manifesteDeclare, messageLocale, manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne, paquetWebStore, WEBSTORE_PUBLIC, WEBSTORE_HORS };
 if (require.main === module) {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-zip-'));
 try {
@@ -294,9 +255,6 @@ try {
     // 15 déc. : le paquet du Chrome Web Store, même source, même version (manifest.json à la racine).
     paquetWebStore(src, WEBSTORE_PUBLIC);
     console.log('✓', path.relative(racine, WEBSTORE_PUBLIC), '(Chrome Web Store : manifest.json à la racine)');
-    // 22 déc. : le paquet du CANAL TEST, même source, numéro X.Y.(900+Z), même dossier VRM-extension/.
-    const vT = paquetTest(src, TEST_PUBLIC);
-    console.log('✓', path.relative(racine, TEST_PUBLIC), `(canal test : ${vT}, proposé aux testeurs seuls)`);
   }
   if (store) {
     // README : documentation interne, inutile à la boutique. (15 déc.) Le même paquet que public/VRM-extension-webstore.zip.
@@ -308,7 +266,7 @@ try {
     fs.cpSync(dossier, fx, { recursive: true });
     fs.rmSync(path.join(fx, 'README.md'), { force: true });
     fs.copyFileSync(path.join(__dirname, 'extension-firefox', COMPAT), path.join(fx, COMPAT));
-    const m = JSON.parse(fs.readFileSync(path.join(fx, 'manifest.json'), 'utf8'));
+    const m = manifesteDeclare(fx);
     fs.writeFileSync(path.join(fx, 'manifest.json'), JSON.stringify(manifesteFirefox(m), null, 2) + '\n');
     compatDansPopup(fx);
     preparerArchive(fx);
@@ -321,7 +279,7 @@ try {
     fs.cpSync(dossier, sa, { recursive: true });
     fs.rmSync(path.join(sa, 'README.md'), { force: true });
     fs.copyFileSync(path.join(__dirname, 'extension-firefox', COMPAT), path.join(sa, COMPAT));
-    const m = JSON.parse(fs.readFileSync(path.join(sa, 'manifest.json'), 'utf8'));
+    const m = manifesteDeclare(sa);
     fs.writeFileSync(path.join(sa, 'manifest.json'), JSON.stringify(manifesteSafari(m), null, 2) + '\n');
     compatDansPopup(sa);
     preparerArchive(sa);
@@ -337,7 +295,7 @@ try {
     // 5.361 : le capteur Vinted EN LIGNE (canal privé sûr sur Orion, voir orion-main.js) ; 5.374 : et Vestiaire.
     sourcesEnLigne(path.join(o,'orion-main.js'),o);
     if(!fs.readFileSync(path.join(o,'orion-main.js'),'utf8').includes('CANCALE_VC'))throw new Error('paquet Orion : le capteur Vestiaire n’est pas posé en ligne');
-    const m=JSON.parse(fs.readFileSync(path.join(o,'manifest.json'),'utf8'));
+    const m=manifesteDeclare(o);
     fs.writeFileSync(path.join(o,'manifest.json'),JSON.stringify(manifesteOrion(m),null,2)+'\n');fs.rmSync(path.join(o,'_locales'),{recursive:true,force:true});
     const ph=path.join(o,'popup.html');fs.writeFileSync(ph,fs.readFileSync(ph,'utf8').replace(/<script\b/i,'<script src="compat-orion.js"></script>\n<script'));
     preparerArchive(o);

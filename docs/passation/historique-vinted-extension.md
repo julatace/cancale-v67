@@ -1792,3 +1792,23 @@ installer 5.710.0 sur Orion (`VRM-Orion-dossier.zip`), ouvrir vinted.fr sur chaq
 ### §8 de CLAUDE.md déplacé au train app 7 (24 déc.) — tel quel
 ⚠️⚠️ **5 déc. (Julien : « fais comme Vintex ») : les messages aux favoris repartent par les REQUÊTES DE LA PAGE vinted.fr (5.549.0, le chemin 5.455–5.475 remis par défaut ; liste blanche de 3 écritures `ECRITURES_FAVORI`, jeton de la page sinon rien ne part, « envoyé » seulement relu ; les clics restent en réserve `vrmFavorisChemin='interface'`) — remplace « aucune requête » de `favorispage` pour les favoris seulement ; banc `audit-favoris-requetes-vintex`.**
 ⚠️⚠️ **7 déc. (Julien : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire ») : MODIFIER une annonce part par les REQUÊTES DE LA PAGE vinted.fr comme Vintex** (lu → attributs → relu → PUT en place → relu, délais au hasard ; liste blanche de 2 écritures `ECRITURES_MODIF`, corps bâti sur l'annonce relue, seuls SES champs changés ; formulaire en réserve `vrmModifChemin='interface'`) — remplace `toutinterface` pour ce geste seul ; ni coffre ni question de la garde de prix ; jamais supprimer ni créer ; `audit-modifier-annonce-vintex`.
+
+
+### Lignes du §9 de CLAUDE.md déplacées telles quelles le 24 déc. (train ext 18)
+
+- **23 déc. · Ext. 5.793 : Leboncoin et Vestiaire en accès FACULTATIFS** (`lbcvcoptionnel`, accès gardé à la mise à jour) · `2026-12-23-lbcvc-optionnel.md` · geste : aucun.
+- **23 déc. · Arrêt fantôme (ext. 5.794 `arretvisible`) : « Tout arrêter » d'un vieux navigateur muet bloquait les favoris sans rien dire ⇒ arrêt VU partout (jour, appareil, muet, ancien), jamais levé seul, Reprendre gagne pour tous ; il arrête les gestes, pas les lectures ; boîte `api.vinted.fr/messaging/main/inbox` dans la table ; sonde sans my_orders, nomme l'arrêt** · `2026-12-23-arret-fantome.md` · geste : extension 5.794, puis rallumer « Gestes automatiques ».
+
+Ligne du §8 de CLAUDE.md déplacée telle quelle le 24 déc. :
+
+| `robotjournal` | `robotEtat` | **5.670.0** (16 déc.) | le robot dit ce qu'il fait (« Maintenant »), « Pourquoi ? » (chiffres, 20 derniers faits avec l'heure), les arrêts dits une fois ; l'app : « Maintenant » en tête de Mes comptes (`data.robot` de la présence) — `2026-12-16-robot-infos.md` |
+| `accordjetons` | `accordJetons` | **5.706.0** (19 déc.) | aucun jeton Vinted ne part sans SON accord (carte du logo, fenêtre de l'extension) ; « non » ⇒ jetons à null |
+
+### 24 déc. — Extension 5.801.0 : réunion de la 5.799.0 (train app 7) et de la 5.800.0 (train ext 18, main)
+Le train app 7 servait la 5.799.0 (lignée 5.791–5.799 : `sansprixmini`, `prixreference`, `fluxlegers`, règle générale de prix au
+lieu de « achat + 10 % ») ; main a reçu la 5.800.0 (#2419, construite sur la 5.790). Aucune des deux ne contenait l'autre : la
+fusion de main dans le train réunit les deux dossiers par un vrai merge à trois (base 8ea1d7d31b). Seuls conflits : les numéros
+de version (`CODE_VERSION`, `CAPTEUR_VERSION`, `relaisVersion`, manifeste) et une ligne de l'atelier (la règle générale de prix
+`REGLE_PRIX_CLE` du train app 7 + `atelierDireFin` de la 5.800.0, gardés tous les deux). Version portée à **5.801.0** (deux contenus,
+deux numéros) ; `EXT_CAPACITES` : les capacités de la 5.799.0 absentes de la 5.800.0 publiée passent au seuil 5.801.0 ; paquets
+refaits par `node scripts/zip-extension.cjs`. Geste de Julien : installer la 5.801.0 (remplacer le dossier, ⟳ dans chaque Chrome).

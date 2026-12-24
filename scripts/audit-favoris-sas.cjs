@@ -212,7 +212,7 @@ async function serie(f, entre) {
     const lignes = Object.assign({ main: { vinted_annonce_numeros: Object.fromEntries(Array.from({ length: 12 }, (_, k) => [String(1000 + k), { numero: String(180 + k), min: '40' }])) } }, o.lignes || {});
     const store = { __commeBleamDefaut: true, __favorisVintex: true, __favorisRequetes: true, vrmServeur: { on: true, at: Date.now() }, vrmCloisonne: true, vrmSession: { access_token: 'jeton.vrm.banc', refresh_token: 'rt', expires_at: Date.now() + 3600000, user_id: '0b0b0b0b-0000-4000-8000-00000000000a', email: 'banc@exemple.fr' } };
     const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, store, onglets: [{ id: 7, url: 'https://www.vinted.fr/inbox', status: 'complete', pinned: true }],
-      vinted: (e) => (/^\/api\/v2\/inbox/.test(e.chemin) ? { status: 200, body: { conversations: [], pagination: { current_page: 1 } } } : { status: 404, body: {} }) });
+      vinted: (e) => (/^\/messaging\/main\/inbox(?:\?|$)/.test(e.chemin) ? { status: 200, body: { conversations: [], pagination: { next_cursor: null } } } : /^\/api\/v2\/inbox/.test(e.chemin) ? { status: 200, body: { conversations: [], pagination: { current_page: 1 } } } : { status: 404, body: {} }) });   // (24 déc., 5.794) la boîte d'aujourd'hui d'abord
     f.recharges = [];
     f.ctx.chrome.tabs.reload = async (id) => { f.recharges.push(id); };
     f.ctx.notifierApp = async () => {};

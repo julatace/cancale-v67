@@ -678,6 +678,36 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pausa dell’abbonamento da 1 a 3 mesi', 'Disdicendo: nessun addebito, stesso prezzo alla ripresa.'],
     de: ['Abo-Pause von 1 bis 3 Monaten', 'Beim Kündigen: keine Abbuchung, gleicher Preis danach.'],
   },
+  'notif-gestes-auto': {
+    en: ['Notified when VRM acts alone', '€35 offer accepted: you know right away.'],
+    es: ['Avisado cuando VRM actúa solo', 'Oferta de 35 € aceptada: lo sabes al instante.'],
+    it: ['Avvisato quando VRM agisce da solo', 'Offerta di 35 € accettata: lo sai subito.'],
+    de: ['Benachrichtigt, wenn VRM allein handelt', 'Angebot über 35 € angenommen: du weißt es sofort.'],
+  },
+  'notif-fin-lot': {
+    en: ['A notification when each batch ends', 'Favourites: 12 messages sent, 2 not sent and why.'],
+    es: ['Un aviso al terminar cada lote', 'Favoritos: 12 mensajes enviados, 2 sin enviar y por qué.'],
+    it: ['Una notifica alla fine di ogni lotto', 'Preferiti: 12 messaggi inviati, 2 non inviati e perché.'],
+    de: ['Eine Mitteilung am Ende jeder Serie', 'Favoriten: 12 gesendet, 2 nicht gesendet und warum.'],
+  },
+  'ext-semaine-bravo': {
+    en: ['Your week with VRM, every Monday', 'Time saved, sales, and a cheer for each sale.'],
+    es: ['Tu semana con VRM, cada lunes', 'Tiempo ahorrado, ventas y un bravo en cada venta.'],
+    it: ['La tua settimana con VRM, ogni lunedì', 'Tempo risparmiato, vendite e un bravo a ogni vendita.'],
+    de: ['Deine Woche mit VRM, jeden Montag', 'Gesparte Zeit, Verkäufe und ein Bravo pro Verkauf.'],
+  },
+  'arret-visible': {
+    en: ['See where “Stop everything” came from', 'The day, the browser; reading goes on.'],
+    es: ['Ves de dónde viene «Detener todo»', 'El día, el navegador; la lectura sigue.'],
+    it: ['Vedi da dove viene «Ferma tutto»', 'Il giorno, il browser; la lettura continua.'],
+    de: ['Du siehst, woher „Alles stoppen“ kommt', 'Der Tag, der Browser; das Lesen läuft weiter.'],
+  },
+  'extension-design-automatisations': {
+    en: ['The extension in VRM’s colours', 'One card per automation, its state at a glance.'],
+    es: ['La extensión con los colores de VRM', 'Una tarjeta por automatización, su estado de un vistazo.'],
+    it: ['L’estensione con i colori di VRM', 'Una scheda per automazione, il suo stato a colpo d’occhio.'],
+    de: ['Die Erweiterung in den Farben von VRM', 'Eine Karte pro Automatisierung, ihr Status auf einen Blick.'],
+  },
   'annonce-en-verification': {
     en: ['Under review by Vinted, shown apart', 'Neither live nor hidden: Vinted is reviewing it.'],
     es: ['En revisión por Vinted, aparte', 'Ni en línea ni oculto: Vinted lo revisa.'],
@@ -689,6 +719,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Instalar la extensión, paso a paso', 'Con imágenes, marcado en cuanto VRM la ve.'],
     it: ['Installare l’estensione, passo passo', 'Con immagini, spuntato appena VRM la vede.'],
     de: ['Die Erweiterung Schritt für Schritt installieren', 'Mit Bildern, abgehakt, sobald VRM sie sieht.'],
+  },
+  'panneau-autonome': {
+    en: ['Seats and minimum price, from the panel', 'Free an account, set a minimum price, without opening VRM.'],
+    es: ['Plazas y precio mínimo, desde el panel', 'Libera una cuenta, fija un precio mínimo, sin abrir VRM.'],
+    it: ['Posti e prezzo minimo, dal pannello', 'Libera un account, fissa un prezzo minimo, senza aprire VRM.'],
+    de: ['Plätze und Mindestpreis, im Panel', 'Konto freigeben, Mindestpreis setzen, ohne VRM zu öffnen.'],
   },
   'offres-extension': {
     en: ['Choose and pay for your plan in the extension', 'Account, plans, payment and subscription, without leaving Vinted.'],

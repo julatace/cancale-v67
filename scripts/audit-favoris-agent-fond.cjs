@@ -24,7 +24,7 @@ const { faireFond } = require('./_fond-vm.cjs');
 let BG = process.env.AUDIT_BG || path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
 let FORM = path.join(path.dirname(BG), 'vrm-formulaire.js');
 const MUTATIONS = {
-  'sans-cloche': [['    await clocheAgentSiDue(uid, st, maintenant, dernierAt);', '']],
+  'sans-cloche': [["    if (!av || av.ms > 0 || av.stop === 'tout-arrete') await clocheAgentSiDue(uid, st, maintenant, dernierAt);", '']],
   'cloche-a-chaque-tour': [["  if (!reveil && Number(c.prochain) > maintenant) return { etat: 'pas_due' };\n", '']],
   'cloche-fraiche-relue': [["  if (!reveil && Number.isFinite(cap) && maintenant - cap >= 0 && maintenant - cap < PILOTE_CLOCHE_MS[0]) {", '  if (false) {']],
   'cloche-non-bornee': [["Object.assign({ page, recharger: true }, borne ? {", 'Object.assign({ page, recharger: true }, false ? {']],

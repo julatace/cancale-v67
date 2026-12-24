@@ -1,0 +1,91 @@
+// ════════════════════════════════════════════════════════════════════════════
+// LA NOTIFICATION DE FIN D'UN LOT D'AUTOMATISATION (23 déc., ext. 5.791) — le texte, en cinq langues
+// ════════════════════════════════════════════════════════════════════════════
+// Julien (23 déc.) : « quand je fais des envois de messages aux favoris, des choses comme ça, ouais, je voudrais bien une
+// petite notif ». UNE notification par lot terminé (jamais une par message), seulement si au moins un geste est parti ou a
+// échoué ; les chiffres sont ceux du bilan serveur (`bilanFavoris`, src/favorisProgression.js ; les issues relues de
+// chaque commande d'une série) ; « pas su » ⇒ aucun chiffre inventé.
+//   · favoris : « Favoris : 12 messages envoyés · 2 non envoyés » / « texte refusé par Vinted · 1 à vérifier sur Vinted » ;
+//   · une série de republications : « 8 articles republiés, 1 pas fait » / « N°103 : … ».
+// Règles PURES (aucune lecture) : api/_lib/favoris.js et api/_lib/distance-notif.js en tirent leur repli français, et
+// api/_lib/notif-redaction.js (sortes `finFavoris`, `finLot`) le texte dans la langue du compte.
+const L = ['fr', 'en', 'es', 'it', 'de'];
+const lg = (l) => (L.includes(l) ? l : 'fr');
+const ent = (x) => (Number.isInteger(x) && x >= 0 ? x : null);
+
+// Les raisons COURTES (un mot ou deux) des refus et des sauts les plus fréquents ; une autre ⇒ le mot générique.
+const RAISONS = {
+  texte_refuse: ['texte refusé par Vinted', 'text refused by Vinted', 'texto rechazado por Vinted', 'testo rifiutato da Vinted', 'Text von Vinted abgelehnt'],
+  texte_interdit: ['texte interdit (lien, e-mail…)', 'text not allowed (link, e-mail…)', 'texto no permitido (enlace, e-mail…)', 'testo non consentito (link, e-mail…)', 'Text nicht erlaubt (Link, E-Mail…)'],
+  offre_refusee: ['offre refusée par Vinted', 'offer refused by Vinted', 'oferta rechazada por Vinted', 'offerta rifiutata da Vinted', 'Angebot von Vinted abgelehnt'],
+  vinted_robot: ['vérification anti-robot de Vinted', 'Vinted anti-bot check', 'verificación anti-robot de Vinted', 'verifica anti-robot di Vinted', 'Vinted-Robotercheck'],
+  pause_vinted: ['Vinted demande de ralentir', 'Vinted asks to slow down', 'Vinted pide ir más despacio', 'Vinted chiede di rallentare', 'Vinted bittet zu bremsen'],
+  annonce_indisponible: ['articles vendus ou indisponibles', 'items sold or unavailable', 'artículos vendidos o no disponibles', 'articoli venduti o non disponibili', 'Artikel verkauft oder nicht verfügbar'],
+  conversation_deja_contactee: ['déjà en conversation', 'already in a conversation', 'ya en conversación', 'già in conversazione', 'schon im Gespräch'],
+  offre_sous_plancher: ['offre sous le prix mini', 'offer below minimum price', 'oferta bajo el precio mínimo', 'offerta sotto il prezzo minimo', 'Angebot unter Mindestpreis'],
+  acheteur_a_repondu: ['l’acheteur a répondu', 'the buyer replied', 'el comprador respondió', 'l’acquirente ha risposto', 'Käufer hat geantwortet'],
+  favori_trop_ancien: ['favoris trop anciens', 'favourites too old', 'favoritos demasiado antiguos', 'preferiti troppo vecchi', 'Favoriten zu alt'],
+  autre: ['refusés', 'refused', 'rechazados', 'rifiutati', 'abgelehnt'],
+};
+export const raisonCourte = (code, langue) => (RAISONS[code] || RAISONS.autre)[L.indexOf(lg(langue))];
+
+const W = {
+  fr: { fav: 'Favoris', env: (n) => `${n} message${n > 1 ? 's' : ''} envoyé${n > 1 ? 's' : ''}`, non: (n) => `${n} non envoyé${n > 1 ? 's' : ''}`, verif: (n) => `${n} à vérifier sur Vinted`, stop: 'file interrompue, ouvre VRM pour voir pourquoi', fini: 'Série terminée', ok: 'Tout est parti.',
+    repub: (n) => `${n} article${n > 1 ? 's' : ''} republié${n > 1 ? 's' : ''}`, pas: (n) => `${n} pas fait${n > 1 ? 's' : ''}`, tout: 'Tout est fait, vérifié par l’extension.', voir: 'ouvre VRM pour voir pourquoi' },
+  en: { fav: 'Favourites', env: (n) => `${n} message${n > 1 ? 's' : ''} sent`, non: (n) => `${n} not sent`, verif: (n) => `${n} to check on Vinted`, stop: 'queue stopped, open VRM to see why', fini: 'Batch finished', ok: 'Everything went out.',
+    repub: (n) => `${n} item${n > 1 ? 's' : ''} relisted`, pas: (n) => `${n} not done`, tout: 'All done, checked by the extension.', voir: 'open VRM to see why' },
+  es: { fav: 'Favoritos', env: (n) => `${n} mensaje${n > 1 ? 's' : ''} enviado${n > 1 ? 's' : ''}`, non: (n) => `${n} sin enviar`, verif: (n) => `${n} por revisar en Vinted`, stop: 'cola interrumpida, abre VRM para ver por qué', fini: 'Serie terminada', ok: 'Todo ha salido.',
+    repub: (n) => `${n} artículo${n > 1 ? 's' : ''} republicado${n > 1 ? 's' : ''}`, pas: (n) => `${n} sin hacer`, tout: 'Todo hecho, comprobado por la extensión.', voir: 'abre VRM para ver por qué' },
+  it: { fav: 'Preferiti', env: (n) => `${n} messagg${n > 1 ? 'i' : 'io'} inviat${n > 1 ? 'i' : 'o'}`, non: (n) => `${n} non inviat${n > 1 ? 'i' : 'o'}`, verif: (n) => `${n} da verificare su Vinted`, stop: 'coda interrotta, apri VRM per vedere perché', fini: 'Serie terminata', ok: 'È partito tutto.',
+    repub: (n) => `${n} articol${n > 1 ? 'i' : 'o'} ripubblicat${n > 1 ? 'i' : 'o'}`, pas: (n) => `${n} non fatt${n > 1 ? 'i' : 'o'}`, tout: 'Tutto fatto, verificato dall’estensione.', voir: 'apri VRM per vedere perché' },
+  de: { fav: 'Favoriten', env: (n) => `${n} Nachricht${n > 1 ? 'en' : ''} gesendet`, non: (n) => `${n} nicht gesendet`, verif: (n) => `${n} auf Vinted prüfen`, stop: 'Warteschlange gestoppt, öffne VRM für den Grund', fini: 'Serie beendet', ok: 'Alles ist raus.',
+    repub: (n) => `${n} neu eingestellt`, pas: (n) => `${n} nicht erledigt`, tout: 'Alles erledigt, von der Erweiterung geprüft.', voir: 'öffne VRM für den Grund' },
+};
+
+// La plus fréquente d'un compte par code ({ code: n }), sinon null.
+const premiere = (o) => { const e = Object.entries(o && typeof o === 'object' ? o : {}).filter(([, n]) => Number(n) > 0).sort((a, b) => b[1] - a[1]); return e.length ? e[0][0] : null; };
+
+// Les nombres d'une file de favoris finie, tirés du bilan serveur (`fin.bilan` = bilanFavoris du lot). Sans bilan, les
+// compteurs de la fin (`envoyes`, `interrompus`, `incertains`) — lus, jamais devinés ; rien de lu ⇒ null partout.
+export function nombresFinFavoris(fin) {
+  const f = fin && typeof fin === 'object' ? fin : {};
+  const b = f.bilan && typeof f.bilan === 'object' ? f.bilan : null;
+  if (b) {
+    const envoyes = ent(b.envoyes), refuses = ent(b.refuses) || 0, sautes = ent(b.sautes) || 0, incertains = ent(b.incertains) || 0;
+    const raison = premiere(b.parRefus) || premiere(b.parSaut);
+    return { envoyes, non: refuses + sautes, echecs: refuses, incertains, raison, interrompue: f.interrompue === true };
+  }
+  const envoyes = ent(f.envoyes), interrompus = ent(f.interrompus), incertains = ent(f.incertains) || 0;
+  return { envoyes, non: interrompus, echecs: interrompus || 0, incertains, raison: null, interrompue: f.interrompue === true };
+}
+// Faut-il une notification ? Au moins un message PARTI, ou un ÉCHEC (refus, à vérifier, file interrompue avec un refus).
+// Un lot dont rien n'est parti ni n'a échoué (tout sauté, ou rien lu) ne sonne pas.
+export const finFavorisDitQuelqueChose = (n) => !!n && ((n.envoyes || 0) > 0 || (n.echecs || 0) > 0 || (n.incertains || 0) > 0);
+
+// { title, body, ligne } ou null.
+export function redigerFinFavoris(d, langue = 'fr') {
+  const n = d && d.nombres ? d.nombres : nombresFinFavoris(d);
+  if (!finFavorisDitQuelqueChose(n)) return null;
+  const T = W[lg(langue)];
+  const sep = lg(langue) === 'fr' ? ' : ' : ': ';
+  // Le titre tient en 40 caractères (« Favoris : 12 messages envoyés ») ; les « non envoyés » ouvrent le corps, avec leur raison.
+  const tete = n.envoyes == null ? '' : T.env(n.envoyes);
+  const corps = [n.non ? `${T.non(n.non)}${n.raison ? sep + raisonCourte(n.raison, langue) : ''}` : null, n.incertains ? T.verif(n.incertains) : null, n.interrompue ? T.stop : null].filter(Boolean);
+  return { title: `${n.non || n.incertains || n.interrompue ? '' : '✅ '}${T.fav}${sep}${tete || T.fini}`, body: corps.length ? corps.join(' · ') : T.ok, ligne: [tete, n.non ? T.non(n.non) : ''].filter(Boolean).join(' · ') };
+}
+
+// Une série de republications finie : `faits`, `pas` (nombres lus de chaque commande), `noms` = [{ num, raison }] (2 au plus,
+// la raison en français est dite en français seulement ; ailleurs le N° et « ouvre VRM »).
+export function redigerFinLot(d, langue = 'fr') {
+  const faits = ent(d && d.faits), pas = ent(d && d.pas);
+  if (faits == null || pas == null || faits + pas === 0) return null;
+  const l = lg(langue), T = W[l];
+  const tete = `${T.repub(faits)}${pas ? `, ${T.pas(pas)}` : ''}`;
+  if (!pas) return { title: `✅ ${tete}`, body: T.tout, ligne: tete };
+  const noms = (Array.isArray(d.noms) ? d.noms : []).slice(0, 2);
+  const nums = noms.map((x) => (x && x.num ? 'N°' + String(x.num).slice(0, 12) : null));
+  const body = l === 'fr'
+    ? noms.map((x, i) => `${nums[i] || 'un article'} : ${String((x && x.raison) || 'refusé').slice(0, 60)}`).join(' · ') + (pas > 2 ? ` · +${pas - 2}` : '')
+    : [nums.filter(Boolean).join(', '), T.voir].filter(Boolean).join(' · ');
+  return { title: tete, body, ligne: tete };
+}

@@ -102,7 +102,9 @@ jobs:
     name: Bancs principaux (Chromium, part ${{ matrix.part }}/3)
     needs: construire
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # (24 déc., train ext 18) 45 → 60 min : les trois parts tournaient déjà en 36-43 min (run 51617263056) ; un runner plus lent
+    # (run 51633963554) a fait ANNULER les parts 2 et 3 à 45 min, la 3 à deux bancs de la fin — aucun rouge, juste le temps.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

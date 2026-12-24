@@ -211,6 +211,19 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'design-partout-23dec', date: '2026-12-23', titre: 'Écrans plus nets : rien de coupé', phrase: 'Argent, Ventes, Statistiques, Aujourd’hui : alignés et lisibles.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'achats-detail-net', date: '2026-12-23', titre: 'Tes achats et ventes, un par un', phrase: 'Les sommes et analyses : dans Tout VRM.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'retraits-ou-aller', date: '2026-12-23', titre: 'À retirer : où aller, le QR', phrase: 'Itinéraire, suivi, « Afficher le QR », date estimée.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-lieu]' },
+  // (23 déc., ext. 5.791) Julien : « quand je fais des envois de messages aux favoris […] je voudrais bien une petite notif » :
+  // UNE notification par lot fini (favoris, série de republications), les nombres du bilan serveur.
+  { id: 'notif-gestes-auto', date: '2026-12-23', titre: 'Notifié quand VRM agit seul', phrase: 'Offre de 35 € acceptée : tu le sais aussitôt.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'notif-fin-lot', date: '2026-12-23', titre: 'Une notification à la fin de chaque lot', phrase: 'Favoris : 12 messages envoyés, 2 non envoyés et pourquoi.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (23 déc., ext. 5.791 `bilanplus` `bravovente`) Julien : le lundi, « ta semaine avec VRM » dans le panneau (temps gagné, CA de la
+  // semaine calculé dans l'extension) ; « Bravo pour ta vente » en bulle façon Dynamic Island.
+  { id: 'ext-semaine-bravo', date: '2026-12-23', titre: 'Ta semaine avec VRM, chaque lundi', phrase: 'Temps gagné, ventes, et un bravo à chaque vente.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (23 déc., ext-autonome, ext. 5.792) « tout commander depuis l'extension » : places des comptes, prix mini, favoris depuis l'iPhone.
+  { id: 'panneau-autonome', date: '2026-12-23', titre: 'Places et prix mini, depuis le panneau', phrase: 'Libérer un compte, fixer un prix mini, sans ouvrir VRM.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (23 déc., arrêt fantôme, ext. 5.794 `arretvisible`) « Tout arrêter » d'un vieux navigateur bloquait les favoris sans rien dire.
+  { id: 'arret-visible', date: '2026-12-23', titre: 'Tu vois d’où vient « Tout arrêter »', phrase: 'Le jour, le navigateur ; les lectures continuent.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-tout-detail]' },
+  // (23 déc., ext-design, ext. 5.798) Julien : « améliore le design de l'extension, de beaux boutons, en accord avec VRM ».
+  { id: 'extension-design-automatisations', date: '2026-12-23', titre: 'L’extension aux couleurs de VRM', phrase: 'Une carte par automatisation, son état d’un coup d’œil.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'annonce-en-verification', date: '2026-12-23', titre: 'En vérification par Vinted, à part', phrase: 'Ni en ligne ni masquée : Vinted la vérifie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'offres-extension', date: '2026-12-23', titre: 'Choisir et payer ton offre dans l’extension', phrase: 'Compte, offres, paiement et abonnement, sans quitter Vinted.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   { id: 'installer-pas-a-pas', date: '2026-12-23', titre: 'Installer l’extension, pas à pas', phrase: 'En images, coché dès que VRM la voit.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },

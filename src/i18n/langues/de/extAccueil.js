@@ -36,4 +36,10 @@ export default {
   "ebayAut.bouton": "eBay erlauben",
   "ebayAut.ouvert": "Tippe im Fenster der Erweiterung auf „eBay erlauben“.",
   "ebayAut.muette": "Die Erweiterung hat nicht geantwortet. Versuch es nochmal.",
+  "siteAut.raisonLbc": "Erlaube zuerst Leboncoin in der Erweiterung.",
+  "siteAut.raisonVc": "Erlaube zuerst Vestiaire in der Erweiterung.",
+  "siteAut.boutonLbc": "Leboncoin erlauben",
+  "siteAut.boutonVc": "Vestiaire erlauben",
+  "siteAut.ouvert": "Tippe im Fenster der Erweiterung auf „Erlauben“.",
+  "siteAut.muette": "Die Erweiterung hat nicht geantwortet. Versuch es nochmal.",
 };

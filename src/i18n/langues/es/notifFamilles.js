@@ -39,6 +39,9 @@ export default {
   "notifFam.court.capteVentes": "En cuanto la extensión ve la venta.",
   "notifFam.court.essouffle": "Como mucho una vez al día.",
   "notifFam.court.baisse": "Una por anuncio y por periodo.",
+  "notifFam.titre.automatismes": "Lo que VRM hace solo",
+  "notifFam.quoi.automatismes": "VRM aceptó o rechazó una oferta, envió una contraoferta, una respuesta o una oferta a observadores de eBay, o bajó un precio por tu regla, solo: lo que se hizo, con el precio. Agrupado.",
+  "notifFam.court.automatismes": "Oferta aceptada por VRM, con el precio.",
   "notifFam.titre.parrainage": "Apadrinamiento",
   "notifFam.court.parrainage": "Tu ahijado ha pagado: tu hucha crece.",
 };

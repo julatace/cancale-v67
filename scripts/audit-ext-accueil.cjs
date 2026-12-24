@@ -17,6 +17,7 @@
 //  V. LE MODE VACANCES EN UN CLIC
 //   V1 « Partir » (ce compte) : pause posée, le natif par la requête APPRISE depuis la page (une écriture, son profil), RELU ⇒ fait ;
 //   V2 la pause : gardeStricte, garde, porteDiscretion refusent (code vacances) ; le geste vacances lui-même passe ; sauté compté ;
+//   V2b le bordereau passe même en vacances (liste blanche `VACANCES_PERMIS`), un message non ;
 //   V3 « Tous mes comptes » : l'autre compte reste « en file » (aucune écriture) jusqu'à ce que SON onglet soit ouvert ;
 //   V4 relecture qui ne montre pas l'état ⇒ jamais « fait » ;
 //   V5 « Je suis rentré » : pause levée, natif rouvert là où VRM l'a posé seulement, déjà en vacances avant ⇒ intouché ; sautés dits ;
@@ -45,6 +46,8 @@ const MUTATIONS = {
   'pause-gardestricte': ["  if (!(opts.secu && opts.secu.sorte === 'vacances')) { const vp = await pauseVacancesVrm(uid, opts.sorte || (opts.secu && opts.secu.sorte) || 'clic'); if (vp) return vp; }\n", ''],
   'pause-garde': ["  { const vp = await pauseVacancesVrm(uid, (opts && opts.sorte) || 'auto'); if (vp) return vp; }\n", ''],
   'pause-porte': ["  { const vp = await pauseVacancesVrm(u, sorte); if (vp) return vp; }", ''],
+  'vacances-bordereau-refuse': ["const VACANCES_PERMIS = Object.freeze(['bordereau']);", "const VACANCES_PERMIS = Object.freeze([]);"],
+  'vacances-tout-permis': ["  if (VACANCES_PERMIS.includes(String(sorte || ''))) return null;", "  if (VACANCES_PERMIS.includes(String(sorte || '')) || sorte) return null;"],
   'relu-pas-exige': ["  if (r.vu !== true) return { ok: false, code: 'pas-vu', raison: \"Vinted a répondu, mais le nouvel état n'est pas encore relu : regarde tes réglages sur vinted.fr (rien ne sera renvoyé).\" };\n  await noterVacancesVues(u, voulu);\n  await noterEtatVacances(u, voulu, recette ?", "  await noterVacancesVues(u, voulu);\n  await noterEtatVacances(u, voulu, recette ?"],
   'liste-blanche': ["  if (!ecritureVacancesPermise(meth, adresse, profilId)) {", "  if (false) {"],
   'autre-profil': ["  return !n || (!!profilId && n[1] === String(profilId));", "  return true;"],
@@ -53,7 +56,7 @@ const MUTATIONS = {
   'lot-exclu-liste': ["    if (ex === true) exclus.add(rcv);", ''],
   'lot-exclu-geste': ["  { const ex = await membreExclu(o.uid, receiver, 'lot'); if (ex !== false) {", "  { const ex = false; if (ex !== false) {"],
   'lot-sans-plancher-publie': ["(g) => g && g.offre && g.offre.ok === true && !g.deja && !g.exclu", "(g) => g && !g.deja"],
-  'lot-confirmation': ["const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier', 'lot'];", "const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier'];"],
+  'lot-confirmation': ["const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier', 'lot', 'remettre'];", "const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier', 'remettre'];"],   // (24 déc.) ancre réparée : « remettre » ajouté (5.770)
   'lot-autre-compte': ["  if (String(ouvert) !== u) return { accepte: false, rienParti: true, code: 'vinted-autre'", "  if (false) return { accepte: false, rienParti: true, code: 'vinted-autre'"],
   'note-ignoree': ["      if (dNote) {\n        traitees++;", "      if (false) {\n        traitees++;"],
   'notes-pas-lues': ["    if (notesLg === null) return 0;\n", ''],
@@ -276,6 +279,13 @@ const conv = (question) => ({ capturedAt: new Date().toISOString(), payload: { c
       const g3 = await f.ctx.porteDiscretion(UID, 'favori');
       const g4 = await f.ctx.gardeStricte(UID, ACC, { secu: { sorte: 'vacances', mode: 'clic' } });
       dit(g1 && g1.code === 'vacances' && g2 && g2.code === 'vacances' && g3 && g3.code === 'vacances' && g4 === null, 'V2 en vacances : son clic, les automatismes et la porte de discrétion refusent (vacances) ; le geste vacances passe', JSON.stringify({ g1: g1 && g1.code, g2: g2 && g2.code, g3: g3 && g3.code, g4 }));
+      // V2b (24 déc., train ext 18) le bordereau passe MÊME en vacances (liste blanche `VACANCES_PERMIS`) ; rien d'autre.
+      const gb1 = await f.ctx.gardeStricte(UID, ACC, { sorte: 'bordereau' });
+      const gb2 = await f.ctx.garde(UID, ACC, { sorte: 'bordereau' });
+      const gb3 = await f.ctx.porteDiscretion(UID, 'bordereau');
+      const gm = await f.ctx.gardeStricte(UID, ACC, { sorte: 'message' });
+      dit(!(gb1 && gb1.code === 'vacances') && !(gb2 && gb2.code === 'vacances') && !(gb3 && gb3.code === 'vacances') && gm && gm.code === 'vacances',
+        'V2b en vacances : le bordereau passe (son clic, l’automatique, la porte) ; un message reste refusé', JSON.stringify({ gb1: gb1 && gb1.code, gb2: gb2 && gb2.code, gb3: gb3 && gb3.code, gm: gm && gm.code }));
       const g5 = await f.ctx.gardeStricte(UID2, ACC2, { lecture: true });
       await new Promise((ok) => setTimeout(ok, 50));
       dit(C(f, UID).sautes && C(f, UID).sautes.offre && C(f, UID).sautes.offre.n === 1, 'V2 le geste mis de côté est compté (une fois par quart d’heure et par sorte)', JSON.stringify(C(f, UID).sautes));

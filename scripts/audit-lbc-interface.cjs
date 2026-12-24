@@ -151,7 +151,7 @@ const METHODE_ECRITE = /\bmethod\s*:\s*([^,}\n]+)/g;
   const g = corpsFonction(B, 'gesteLbcInterface');
   dit(/action: 'lbcGesteUI'/.test(g) && /attendreSessionOnglet\(/.test(g) && /chrome\.tabs\.remove\(t\.id\)/.test(g) && /finally/.test(g), 'S5 — `gesteLbcInterface` : la session de CET onglet lue, `lbcGesteUI` envoyé, l’onglet refermé quoi qu’il arrive'); }
 // ── S6
-{ let man = null; try { man = JSON.parse(fs.readFileSync(path.join(path.dirname(F.ecrire), 'manifest.json'), 'utf8')); } catch (_) {}
+{ let man = null; try { man = require('./_sites-facultatifs.cjs').manifesteComplet(path.dirname(F.ecrire));   /* 5.793 : déclaré + `SCRIPTS_SITES` (Leboncoin à la demande) */ } catch (_) {}
   const cs = ((man && man.content_scripts) || []).filter((c) => (c.js || []).includes('lbc-ecrire.js'));
   dit(cs.length === 1 && cs[0].world !== 'MAIN' && cs[0].all_frames === false && (cs[0].matches || []).every((x) => /leboncoin\.fr/.test(x)), 'S6 — lbc-ecrire.js : leboncoin.fr seulement, monde ISOLÉ, cadre principal', JSON.stringify(cs)); }
 

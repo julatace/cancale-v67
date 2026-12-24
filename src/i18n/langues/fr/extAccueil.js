@@ -36,4 +36,10 @@ export default {
   "ebayAut.bouton": "Autoriser eBay",
   "ebayAut.ouvert": "Touche « Autoriser eBay » dans la fenêtre de l’extension.",
   "ebayAut.muette": "L’extension n’a pas répondu. Réessaie.",
+  "siteAut.raisonLbc": "Autorise Leboncoin dans l’extension d’abord.",
+  "siteAut.raisonVc": "Autorise Vestiaire dans l’extension d’abord.",
+  "siteAut.boutonLbc": "Autoriser Leboncoin",
+  "siteAut.boutonVc": "Autoriser Vestiaire",
+  "siteAut.ouvert": "Touche « Autoriser » dans la fenêtre de l’extension.",
+  "siteAut.muette": "L’extension n’a pas répondu. Réessaie.",
 };

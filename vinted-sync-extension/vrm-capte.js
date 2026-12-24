@@ -245,12 +245,12 @@
     .fiche .sur{display:flex;align-items:center;gap:5px;font-size:12px;color:#8E8E95;font-weight:500}
     .fiche .sur svg{width:12px;height:12px;display:block}
     .fiche .sur i{display:inline-grid;font-style:normal}
-    .fiche .sur i[data-site="vinted"]{color:#2FB4BE}.fiche .sur i[data-site="leboncoin"]{color:#FF7A3D}.fiche .sur i[data-site="vestiaire"]{color:#F5F5F7}
+    .fiche .sur i[data-site="vinted"]{color:#2FB4BE}.fiche .sur i[data-site="leboncoin"]{color:#F5F5F7}.fiche .sur i[data-site="vestiaire"]{color:#F5F5F7}
     .fiche b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
     .fiche small{font-size:14px;color:#F5F5F7;font-weight:600;font-variant-numeric:tabular-nums}
     .fiche .nb{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#F5F5F7;color:#000;font-size:12px;font-weight:700;display:grid;place-items:center}
     .acts{display:flex;gap:8px;margin-top:10px}
-    .act{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+    .act{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
     .act:active{transform:scale(.97)}
     .act.sec{background:#202024;color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
     .act:disabled{opacity:.55;cursor:default}
@@ -269,11 +269,11 @@
     .ligne .txt{display:flex;flex-direction:column;min-width:0;gap:1px;flex:1}
     .ligne .sur{display:flex;align-items:center;gap:5px;font-size:12px;color:#8E8E95;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .ligne .sur svg{width:12px;height:12px;display:block}.ligne .sur i{display:inline-grid;font-style:normal}
-    .ligne .sur i[data-site="vinted"]{color:#2FB4BE}.ligne .sur i[data-site="leboncoin"]{color:#FF7A3D}.ligne .sur i[data-site="vestiaire"]{color:#F5F5F7}
+    .ligne .sur i[data-site="vinted"]{color:#2FB4BE}.ligne .sur i[data-site="leboncoin"]{color:#F5F5F7}.ligne .sur i[data-site="vestiaire"]{color:#F5F5F7}
     .ligne b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .ligne small{font-size:13px;color:#C9C9CF;font-weight:500;font-variant-numeric:tabular-nums}
     .note{margin-top:8px;font-size:13px;color:#C9C9CF}
-    .ok{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:#F5F5F7;color:#000;vertical-align:-3px}
+    .ok{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:#9ED7B5;color:#000;vertical-align:-3px}
     .vol{position:fixed;left:0;top:0;pointer-events:none;z-index:2}
     .bandeaux{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 24px));pointer-events:none}
     .bandeau{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:22px;background:rgba(11,11,13,.94);color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.32);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);touch-action:pan-y;cursor:default}
@@ -290,6 +290,8 @@
     .fiche-rj .x::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#202024}
     .fiche-rj .x svg{position:relative;width:16px;height:16px;display:block}
     .fiche-rj .lbl{display:block;font-size:12px;color:#8E8E95;font-weight:500;margin:0 10px 2px 0}
+    /* 23 déc. (ext-design) : « Maintenant » porte la diode glacier de l'app (ce qui bouge seul) ; le logo Leboncoin est monochrome, les boutons en rayon 12, la coche « fait » en sauge. */
+    .fiche-rj .lbl::before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:99px;background:#9BD1E1;vertical-align:middle}
     .fiche-rj .mtn{display:block;font-size:15px;line-height:1.35;font-weight:600;margin-right:10px}
     .fiche-rj .pq{align-self:flex-start;min-height:44px;margin-top:6px;padding:0 16px;border:0;border-radius:22px;background:#202024;color:#F5F5F7;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
     .fiche-rj .pq:active,.fiche-rj .x:active{transform:scale(.97)}

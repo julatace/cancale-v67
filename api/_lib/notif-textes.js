@@ -65,6 +65,9 @@ export const FAMILLES = [
   // (22 déc., Julien : « une notification quand son filleul paye ») Le parrainage : un filleul a payé (une fois par
   // facture), un gain devient disponible, un filleul prend une offre au-dessus (api/_lib/parrainage-suivi.js). Sans e-mail.
   { id: 'parrainage', titre: 'Parrainage', def: true },
+  // (23 déc., ext. 5.791, Julien : « quand VRM […] répond à une offre […], la personne doit être notifiée ») Ce que VRM a fait
+  // SEUL : offre acceptée ou refusée, contre-offre, réponse envoyée (api/_lib/gestes-auto-notif.js) — une fois par geste, regroupé.
+  { id: 'automatismes', titre: 'Ce que VRM fait seul', def: true },
 ];
 
 // Catégorie (le mot que chaque route passe à `pushCategorieActive` et à
@@ -124,6 +127,8 @@ export const FAMILLE_DE = {
   colisdanger: 'colisdanger',
   // (24 nov.) Le colis d'une vente au point de l'acheteur, puis retiré (api/_lib/suivi-envoi.js).
   envoi: 'envois',
+  // (23 déc., ext. 5.791) Un geste fait SEUL par l'extension (api/_lib/gestes-auto-notif.js).
+  gesteauto: 'automatismes',
 };
 // Un type NEUF hérite du réglage de la famille d'où il sort tant qu'il n'est pas
 // posé lui-même : il avait coupé « Ventes », la double vente reste coupée ; il

@@ -58,6 +58,7 @@ import AimesVestiaire from '../AimesVestiaire.jsx';
 import { lignesAimes, etatRecetteFavori } from '../aimesVestiaire.js';
 import { photosExigeesVc } from "../photosVestiaire.js";
 import { tr, langueCourante } from "../i18n/index.js";
+import { BoutonAutoriserSite, CODES_AUTORISATION_SITE } from '../autorisationSites.jsx';   // (23 déc., 5.793) Vestiaire : accès facultatif de l'extension
 import { OffresVestiaireMessages, PhotoOffreVc } from './OffresVestiaireMessages.jsx';   // (8 déc.) sortie pour Messages (budget-vitesse)
 import { ficheDuNumero } from './ficheDuNumero.js';   // (8 déc.) sortie pour Messages (budget-vitesse)
 import { dateEnLigneVc, phraseEnLigneVc } from '../dateMiseVc.js';   // (20 nov., 5.410) depuis quand l'article est en ligne
@@ -513,6 +514,7 @@ function PublierVestiaire({ comptes }) {
       <div data-vc-auto={auto ? 'oui' : 'non'} style={{ fontSize: 13, color: C.muted, lineHeight: 1.5, marginBottom: 10 }}>
         {/* (15 déc., revue B) Une phrase courte (≤ 8 mots) ; la raison entière de la porte sous « Pourquoi ? ». */}
         {glob ? <div data-vc-raison={glob.code} style={{ color: C.warn, marginTop: 6 }}>{tr('vcp.extCourt')} <Pourquoi>{glob.texte}</Pourquoi></div> : null}
+        {glob && glob.code === CODES_AUTORISATION_SITE.vestiaire ? <div style={{ marginTop: 8 }}><BoutonAutoriserSite site="vestiaire" vmrCmd={vmrCmd} couleur={C.accent} /></div> : null}
         {resumeBoost ? <div data-vc-boost-resume={resumeBoost.code} style={{ marginTop: 6 }}>{resumeBoost.texte}</div> : null}
         {resumeFavoris ? <div data-vc-favoris-resume={resumeFavoris.code} data-vc-favoris-total={resumeFavoris.total == null ? undefined : String(resumeFavoris.total)} style={{ marginTop: 6 }}>{resumeFavoris.texte}</div> : null}
       </div>

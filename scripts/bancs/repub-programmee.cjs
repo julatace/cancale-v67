@@ -170,8 +170,11 @@ const montrer6 = async (pg, sel) => pg.evaluate((s) => { const e = document.getE
         const h1 = await q6(t.pg, '[data-atelier-at]');
         const l1 = await q6(t.pg, '[data-atelier-lancer]');
         dit(h1 && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(h1.t) && l1 && /Programmer|Schedule/.test(l1.t), `${T} : « Programmer à… » : le champ date et heure (pré-rempli, modifiable), le bouton « Programmer »`, JSON.stringify([h1, l1]));
-        // (23 déc., finitions-ebay) « Les meilleures heures » sous « Programmer à … » : RETIRÉES (décision de Julien), le panneau les
-        // enlève dans le train ext 18 — ce banc ne les juge plus (src/meilleureHeure/ supprimé).
+        // (24 déc., train ext 18 — décision de Julien du 23 déc.) Plus de « meilleure heure » sous « Programmer » : aucune ligne
+        // proposée, aucun bouton « Choisir », aucune demande au fond — le champ « Date et heure » est SON choix, seul.
+        await t.pg.waitForTimeout(150);
+        const mhReste = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return !!(r.querySelector('[data-mh6]') || r.querySelector('[data-atelier-mh-choisir]')); });
+        dit(!mhReste && (await env('heuresVente')).length === 0, `${T} : « Programmer » ne propose aucune « meilleure heure » (ni ligne, ni « Choisir », ni demande au fond)`, JSON.stringify({ mhReste }));
         // SON heure : ce soir 20:00 (ou demain si 20:00 est passé).
         const val = await t.pg.evaluate((ms) => { const d = new Date(ms); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }, soir);
         await t.pg.evaluate((v) => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-at]'); c.value = v; c.dispatchEvent(new Event('input')); c.dispatchEvent(new Event('change')); }, val);

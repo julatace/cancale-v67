@@ -373,7 +373,7 @@ export async function passageCompte(k) {
         const luC = lu && lu.itemId === a.itemId ? centimes(lu.prix) : null;
         const etat = luC != null && luC === der.a ? 'fait' : luC != null && luC === der.de ? 'refuse' : 'incertain';
         const raison = etat === 'fait' ? 'coupee-relue' : etat === 'refuse' ? 'coupee' : luC == null ? 'coupee-pas-relue' : 'coupee-ecart';
-        if (!(await noter((c, j) => { c.baisses[a.itemId] = { at: Number(der.at) || t, etat, de: der.de, a: der.a, ref: refC }; j({ at: t, moteur: 'baisse', itemId: a.itemId, num, avantC: der.de, apresC: der.a, plancherC: pl.c, etat, raison }); }))) break;
+        if (!(await noter((c, j) => { c.baisses[a.itemId] = { at: Number(der.at) || t, etat, de: der.de, a: der.a, ref: refC }; j({ at: t, moteur: 'baisse', itemId: a.itemId, num, devise, avantC: der.de, apresC: der.a, plancherC: pl.c, etat, raison }); }))) break;
         continue;
       }
       const depuis = Math.max(Date.parse(a.debut || '') || 0, der ? Number(der.at) || 0 : 0);
@@ -394,7 +394,7 @@ export async function passageCompte(k) {
       if (w.ok) { const apres = await relire(a.itemId); etat = apres && centimes(apres.prix) === d.vouluC ? 'fait' : 'incertain'; if (etat === 'incertain') raison = 'pas-relu'; }
       else if (w.refus) { etat = 'refuse'; raison = w.err || 'refus'; }
       else { etat = 'incertain'; raison = 'sans-reponse'; }
-      await noter((c, j) => { c.baisses[a.itemId] = { at: t, etat, de: prixC, a: d.vouluC, ref: refC }; j({ at: t, moteur: 'baisse', itemId: a.itemId, num, avantC: prixC, apresC: d.vouluC, plancherC: pl.c, etat, raison }); });
+      await noter((c, j) => { c.baisses[a.itemId] = { at: t, etat, de: prixC, a: d.vouluC, ref: refC }; j({ at: t, moteur: 'baisse', itemId: a.itemId, num, devise, avantC: prixC, apresC: d.vouluC, plancherC: pl.c, etat, raison }); });
       await fin('baisse', a.itemId, num, etat, raison);
     }
   }
@@ -448,7 +448,7 @@ export async function passageCompte(k) {
       const r = await k.client.nego('send_offer_to_interested_buyers', { method: 'POST', corps: { allowCounterOffer: false, offerDuration: { unit: 'DAY', value: 2 }, offeredItems: [{ listingId: id, discountPercentage: String(R.offres.pct), quantity: 1 }], ...(msgOffre ? { message: msgOffre } : {}) } });
       const etat = r.ok ? 'fait' : r.coupe || r.status >= 500 ? 'incertain' : 'refuse';
       const n = r.ok && obj(r.data) && Array.isArray(r.data.offers) ? r.data.offers.length : null;
-      await noter((c, j) => { c.offres[id] = { at: t, etat, pct: R.offres.pct, offreC: jg.offreCents }; j({ at: t, moteur: 'offres', itemId: id, num, avantC: jg.prixCents, apresC: jg.offreCents, plancherC: pl.c, pct: R.offres.pct, n, etat, raison: etat === 'refuse' ? 'ebay' : etat === 'incertain' ? 'sans-reponse' : '' }); });
+      await noter((c, j) => { c.offres[id] = { at: t, etat, pct: R.offres.pct, offreC: jg.offreCents }; j({ at: t, moteur: 'offres', itemId: id, num, devise, avantC: jg.prixCents, apresC: jg.offreCents, plancherC: pl.c, pct: R.offres.pct, n, etat, raison: etat === 'refuse' ? 'ebay' : etat === 'incertain' ? 'sans-reponse' : '' }); });
       if (etat !== 'refuse') await k.noterOffreJournal(noterOffre({ listingId: id, at: new Date(t).toISOString(), remise: R.offres.pct, prixCents: jg.prixCents, offreCents: jg.offreCents, envoyees: n, etat: etat === 'fait' ? 'envoyee' : 'incertaine' }));
       await fin('offres', id, num, etat);
     }
@@ -497,7 +497,7 @@ export async function passageCompte(k) {
       const phrase = R.ia.actif ? phraseContreOffre({ contreC, plancherC: pl.c, finale: !!r.finale, langue: (k.marche && k.marche.langue) || 'fr', profil: R.ia.profil, devise }) : '';   // (24 déc., point 26) la devise de l'offre
       const w = await contreOffrePalier(k.client, { itemId: o.itemId, offreId: o.id, devise, contreC, quantite: o.quantity, phrase });
       const etat = w.ok ? 'fait' : w.refus ? 'refuse' : 'incertain';
-      await noter((c, j) => { c.paliers[cle] = { joues, offres: ids, at: t, etat }; j({ at: t, moteur: 'paliers', itemId: o.itemId, num, avantC: offreC, apresC: contreC, plancherC: pl.c, palier: r.i + 1, finale: !!r.finale, etat, raison: etat === 'refuse' ? (w.err || 'refus') : etat === 'incertain' ? 'sans-reponse' : '' }); });
+      await noter((c, j) => { c.paliers[cle] = { joues, offres: ids, at: t, etat }; j({ at: t, moteur: 'paliers', itemId: o.itemId, num, devise, avantC: offreC, apresC: contreC, plancherC: pl.c, palier: r.i + 1, finale: !!r.finale, etat, raison: etat === 'refuse' ? (w.err || 'refus') : etat === 'incertain' ? 'sans-reponse' : '' }); });
       await fin('paliers', o.itemId, num, etat);
     }
   }
@@ -772,7 +772,7 @@ async function passerUnCompteBrut(deps) {
 // ── LE PASSAGE HORAIRE (api/ship-reminders.js?moment=ebayauto) ──────────────
 // Seules les lignes dont un moteur est allumé (`data->>actif=eq.true`). La réponse ne porte que des NOMBRES.
 export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee, lireReglageVendeur, accessToken, lireComptes, comptesActifs, lireProjection, acces = async () => true,
-  fetcher = (...a) => fetchAvecDelai(...a), maintenant = Date.now(), budgetMs = 100000, exclus = [], horloge = () => Date.now() } = {}) {
+  fetcher = (...a) => fetchAvecDelai(...a), maintenant = Date.now(), budgetMs = 100000, exclus = [], horloge = () => Date.now(), notifierGestes = null } = {}) {
   const debut = horloge();
   const rows = await lire(`app_data?id=eq.${ID_AUTO}&data->>actif=eq.true&select=owner`);
   if (!Array.isArray(rows)) return { fait: false, raison: 'pas-su' };
@@ -806,6 +806,9 @@ export async function passageAutomatismesEbay({ lire, lireDonnee, modifierDonnee
       for (const n of ['gestes', 'baisse', 'offres', 'paliers', 'relance', 'seuil', 'vinted', 'incertains', 'refus']) b[n] += Number(r[n]) || 0;
       if (r.raison && !['eteint'].includes(r.raison) && !r.lu) b.echecs++;
     }
+    // (23 déc., ext. 5.791) Ce que le moteur a fait SEUL pour CE vendeur (offre aux observateurs, contre-offre, baisse) : UNE
+    // notification, chaque geste une fois (api/_lib/gestes-auto-notif.js `notifierGestesEbay`, registre `vrm_auto_dit`).
+    if (notifierGestes) { try { const e = await lireDonnee(ID_AUTO, owner); if (e) await notifierGestes(owner, etatNormal(e).journal); } catch (_) {} }
   }
 }
 

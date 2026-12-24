@@ -2,6 +2,7 @@
 // ── audit-ext-conseils — « LES 8 » idées 2, 3, 7, 8 (23 déc., ext-conseils) ─────────────────────────────────────────
 // Exécute les VRAIES règles sur des données INVENTÉES dont on connaît la réponse :
 //   H  (meilleures heures par compte : RETIRÉES le 23 déc., décision de Julien — scripts/audit-sans-meilleure-heure.cjs)
+//      H7 (24 déc., train ext 18) l’extension ne propose plus aucune « meilleure heure » ; H8 « Programmer » garde le champ « Date et heure ».
 //   P  « Republier » : aucune case cochée d'avance (src/natif/ecrans/RepublierPriorite.jsx `selectionParDefaut`).
 //   I  « Venir de Vintex ou Bleam » (src/venirDe/venirDe.js) : I1 un prix mini ne vise QUE l'identifiant d'annonce du fichier —
 //      un titre identique à une annonce ne relie jamais ; I2 rien de posé n'est écrasé sans SON choix ; I3 annonces pas lues ⇒
@@ -47,6 +48,8 @@ function poserBloc(ui, corps) {
 }
 
 const MUTATIONS = {
+  'heure-revient': ['vinted-sync-extension/vrm-badge.js', "  const PROG_AVANCE_MIN = ", "  function mhLigne6(g) { return ''; }\n  const PROG_AVANCE_MIN = "],   // (24 déc.) la « meilleure heure » remise dans le panneau
+  'heure-texte': ['vinted-sync-extension/vrm-ui.js', "    g6_prog_heure: {", "    mh6_choisir: { fr: 'Choisir {q}' },\n    g6_prog_heure: {"],
   'coche-tout': ['src/natif/ecrans/RepublierPriorite.jsx', "export const selectionParDefaut = () => new Set();", "export const selectionParDefaut = (l) => new Set((l || []).map((x) => x.cle));"],
   'titre-relie': ['src/venirDe/venirDe.js', "const a = ctx.annonces.get(String(p.item));", "const a = ctx.annonces.get(String(p.item)) || [...ctx.annonces.values()].find((v) => v.titre && v.titre === p.titre);"],
   'titre-identifiant': ['src/venirDe/venirDe.js', "if (!item) { out.pasRelies.push({ ligne, raison: 'sans-identifiant', titre }); return; }", "if (!item) { out.prix.push({ ligne, item: titre, min, titre }); return; }"],
@@ -77,9 +80,18 @@ async function controler(racine, ecrire = (m) => console.log(m)) {
   const lit = (f) => { try { return fs.readFileSync(path.join(racine, f), 'utf8'); } catch (_) { return ''; } };
   try {
     const has = (o, k) => o && typeof o[k] === 'function';
-    const fond = lit('vinted-sync-extension/background.js'), badge = lit('vinted-sync-extension/vrm-badge.js');
     // ── H : les meilleures heures par compte RETIRÉES le 23 déc. (décision de Julien) — leur absence dans l'app est gardée par
     //    scripts/audit-sans-meilleure-heure.cjs ; le panneau de l'extension les retire dans le train ext 18.
+    // H7 (24 déc., train ext 18 — décision de Julien du 23 déc., « oui fais tout » : plus de « meilleure heure » sur Vinted)
+    //    L'extension ne propose plus d'heure sous « Programmer » : ni règle, ni message au fond, ni texte, ni bouton « Choisir ».
+    //    Le champ « Date et heure » reste (SON choix). Jugé sur le code SANS ses commentaires.
+    const sansComExt = (x) => String(x || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+    const fond = lit('vinted-sync-extension/background.js');   // brut : A5 y lit les constantes
+    const badge = sansComExt(lit('vinted-sync-extension/vrm-badge.js')), fondSc = sansComExt(fond), ui = sansComExt(lit('vinted-sync-extension/vrm-ui.js'));
+    const MOTS_MH = /\b(heuresVenteCarte|HEURES_VENTE_CACHE|vrmHeuresVente|vrm_heures_vente|mhCharger6|mhLigne6|prochainParis6|parisParts6)\b|data-atelier-mh-choisir|action: 'heuresVente'|msg\.action === 'heuresVente'|\bmh6_/;
+    const restesMh = [['vrm-badge.js', badge], ['background.js', fondSc], ['vrm-ui.js', ui]].map(([f, x]) => { const m = x.match(MOTS_MH); return m ? `${f} (${m[0]})` : null; }).filter(Boolean);
+    ok('H7 l’extension ne propose plus de « meilleure heure » (règle, message, texte, bouton « Choisir »)', badge.length > 0 && fondSc.length > 0 && !restesMh.length, restesMh.join(', '));
+    ok('H8 « Programmer » garde le champ « Date et heure » (SON choix)', /data-atelier-at\b/.test(badge) && /type="datetime-local"/.test(badge));
     // ── P : aucune case cochée d'avance ──
     const vue = lit('src/natif/ecrans/RepublierPriorite.jsx');
     const sd = /export const selectionParDefaut = ([^\n;]+);/.exec(vue);

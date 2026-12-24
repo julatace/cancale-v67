@@ -39,6 +39,9 @@ export default {
   "notifFam.court.capteVentes": "Sobald die Erweiterung den Verkauf sieht.",
   "notifFam.court.essouffle": "Höchstens einmal am Tag.",
   "notifFam.court.baisse": "Eine pro Anzeige und Zeitraum.",
+  "notifFam.titre.automatismes": "Was VRM allein erledigt",
+  "notifFam.quoi.automatismes": "VRM hat allein ein Angebot angenommen oder abgelehnt, ein Gegenangebot, eine Antwort oder ein Angebot an eBay-Beobachter gesendet oder einen Preis nach deiner Regel gesenkt: was getan wurde, mit Preis. Gebündelt.",
+  "notifFam.court.automatismes": "Angebot von VRM angenommen, mit Preis.",
   "notifFam.titre.parrainage": "Empfehlungen",
   "notifFam.court.parrainage": "Dein Geworbener hat bezahlt: dein Topf wächst.",
 };
