@@ -32629,6 +32629,8 @@ const prixLisible = (p) => p ? `${Number(p.montant).toLocaleString(localeCourant
 // true`, datée par le serveur). ⚠️ Ce n'est PAS une renonciation au droit de
 // rétractation (impossible pour un abonnement qui n'est pas entièrement exécuté
 // en 14 jours, L221-28 1°) : le droit reste, au prorata — article 5 des CGV.
+// (24 déc., retractation — Julien : « pas de remboursement, on résilie en fin de période ») La case dit aussi la suite :
+// après 14 jours, la résiliation arrête l'abonnement en fin de période payée, SANS remboursement. Textes par tr().
 // `cases` = { cgv, acces } ; « S'abonner » exige les deux (`casesCgvCochees`).
 const casesCgvCochees = (c) => !!(c && c.cgv && c.acces);
 function CaseCgv({ cases, onChange, avecCode }) {
@@ -32641,11 +32643,11 @@ function CaseCgv({ cases, onChange, avecCode }) {
   return (<>
     <label data-case-cgv={c.cgv ? 'cochee' : 'vide'} style={ligne}>
       <input type="checkbox" checked={!!c.cgv} onChange={pose('cgv')} style={boite}/>
-      <span>J'accepte les <a href="/legal/cgv.html" target="_blank" rel="noopener noreferrer" style={{ color: C.text }}>conditions générales de vente</a> de VRM.</span>
+      <span>{tr('abo.case.cgv.avant')} <a href="/legal/cgv.html" target="_blank" rel="noopener noreferrer" style={{ color: C.text }}>{tr('abo.case.cgv.lien')}</a> {tr('abo.case.cgv.apres')}</span>
     </label>
     <label data-case-acces-immediat={c.acces ? 'cochee' : 'vide'} style={ligne}>
       <input type="checkbox" checked={!!c.acces} onChange={pose('acces')} style={boite}/>
-      <span>Je demande l'accès immédiat, avant la fin des 14 jours de rétractation : si je me rétracte ensuite, seule la période déjà écoulée reste due (<a href="/legal/retractation.html" target="_blank" rel="noopener noreferrer" style={{ color: C.text }}>formulaire de rétractation</a>).</span>
+      <span>{tr('abo.case.acces')} (<a href="/legal/retractation.html" target="_blank" rel="noopener noreferrer" style={{ color: C.text }}>{tr('abo.case.acces.lien')}</a>).</span>
     </label>
     {avecCode ? (voirCode ? (
       <label data-code-createur-paiement="" style={{ ...ligne, flexDirection: 'column', gap: 6, cursor: 'auto' }}>

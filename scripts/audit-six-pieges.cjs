@@ -168,7 +168,8 @@ function controles() {
     dit(bloc && !manque.length, 'P5a chez Stripe, juste au-dessus de « S’abonner » : « commande avec obligation de paiement », renouvellement, résiliation, 14 jours (5 langues)', manque.join(', '));
     const s = sansCommentaires(api);
     dit(/submit: \{ message: \(MESSAGE_PAIEMENT_STRIPE\[langueStripe\] \|\| MESSAGE_PAIEMENT_STRIPE\.fr\)\(!!annuel\) \}/.test(s), 'P5b la phrase part dans CHAQUE session de paiement (custom_text.submit, mensuel ou annuel)');
-    dit(/sansCase\.custom_text = \{ submit: params\.custom_text\.submit \}/.test(s) && !/delete sansCase\.custom_text/.test(s), 'P5c sans la case CGV de Stripe, la phrase reste');
+    // (24 déc., retractation) Plus de paiement sans la case de Stripe : le repli est retiré (scripts/audit-retractation.cjs).
+    dit(!/delete\s+\w+\.consent_collection/.test(s) && /erreur: 'case-cgv-stripe'/.test(s), 'P5c sans la case CGV de Stripe, aucun paiement ne s’ouvre (refus, jamais un repli sans case)');
     const reg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
     const boutons = [...reg.matchAll(/data-sabonner=""/g)].map((m) => m.index);
     const proches = boutons.filter((i) => { const avant = reg.slice(Math.max(0, i - 700), i); const r = avant.lastIndexOf('<RecapPaiement '); const entre = avant.slice(r); return r >= 0 && (entre.match(/<Bouton\b/g) || []).length === 1 && !/<\/Bouton>|<button\b/.test(entre); });

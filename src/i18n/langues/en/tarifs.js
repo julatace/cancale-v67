@@ -44,7 +44,7 @@ export default {
   "tarifs.apres.rien.titre": "Nothing is deleted",
   "tarifs.apres.rien.texte": "Without a subscription, you see a preview of your data; the rest is kept. Resuming brings everything back.",
   "tarifs.apres.retract.titre": "14 days to withdraw",
-  "tarifs.apres.retract.texte": "If you are a consumer, you are refunded within 14 days, by the same payment method.",
+  "tarifs.apres.retract.texte": "Consumers: 14 days to withdraw, refunded pro rata for the unused part. After that, cancelling ends the subscription at the end of the period, with no refund.",
   "tarifs.offre.commencer": "Get started",
   "tarifs.offre.commencerNom": "Get started with {nom}",
   "tarifs.stripe": "Payment by Stripe: VRM never sees your card number.",

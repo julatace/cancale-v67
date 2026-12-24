@@ -160,4 +160,9 @@ export default {
   "op.cgv.illimite": "den Preis Vinted und eBay ({p} €)",
   "forfait.gain.illimite": "Vinted und eBay, alles inklusive",
   "forfait.tag.illimite": "Alle deine Plattformen an einem Ort",
+  "abo.case.cgv.avant": "Ich akzeptiere die",
+  "abo.case.cgv.lien": "Allgemeinen Verkaufsbedingungen",
+  "abo.case.cgv.apres": "von VRM.",
+  "abo.case.acces": "Ich verlange sofortigen Zugang. Widerrufe ich innerhalb von 14 Tagen, wird mir nur der nicht genutzte Teil erstattet; danach endet das Abo nach Kündigung zum Ende des bezahlten Zeitraums, ohne Erstattung",
+  "abo.case.acces.lien": "Widerrufsformular",
 };

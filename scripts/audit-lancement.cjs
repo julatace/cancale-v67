@@ -159,10 +159,10 @@ const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRec
     refusCgv = true; appelsStripe.length = 0;
     const r2 = await faire({ cgv: true, accesImmediat: true });
     const re = appelsStripe.filter((x) => x.chemin === 'checkout/sessions');
-    // 1er appel refusé (case de Stripe impossible), 2e SANS la case : il ne
-    // reste plus refusé (le banc ne refuse que ce qui demande la case).
-    dit(r2.code === 200 && r2.corps && /checkout\.stripe\.com/.test(r2.corps.url || '') && re.length === 2 && /required/.test(re[0].corps) && !/consent_collection/.test(re[1].corps) && /cgv_acceptees_le/.test(re[1].corps),
-      'Stripe ne sait pas encore afficher sa case (adresse des CGV absente) : le paiement s’ouvre quand même, les CGV ayant été acceptées dans VRM', `${re.length} appel(s)`);
+    // (24 déc., claude/retractation-24dec) La case de Stripe porte le consentement complet (accès immédiat, part non
+    // écoulée dans les 14 jours, fin de période sans remboursement) : sans elle, AUCUN paiement (le repli sans case est retiré).
+    dit(r2.code === 503 && r2.corps && r2.corps.erreur === 'case-cgv-stripe' && !r2.corps.url && re.length === 1 && /required/.test(re[0].corps),
+      'Stripe ne sait pas encore afficher sa case (adresse des CGV absente) : le paiement est REFUSÉ, jamais ouvert sans la case', `HTTP ${r2.code} · ${re.length} appel(s)`);
   });
   // ⚠️ LE PRIX DES CGV, UNE SEULE VALEUR (11 octobre : 12,99 €). Le serveur
   //    n'ouvre le paiement que si Stripe dit `PRIX_CGV` (api/compte.js) ; l'app

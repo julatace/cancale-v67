@@ -54,7 +54,7 @@ if (process.argv.includes('--prouve')) {
     // L'essai : un seul par compte.
     // Les places (CGV, décision « Ceux qui les avaient ») : le texte suit la règle.
     'gel des places changé sans les CGV': [['api/_lib/plan-offres.js', 'export const GEL_PLACE_JOURS = 7;', 'export const GEL_PLACE_JOURS = 14;']],
-    'CGV montées sans le serveur': [['api/compte.js', "const CGV_VERSION = '2026-12-23.9';", "const CGV_VERSION = '2026-12-23.5';"]],
+    'CGV montées sans le serveur': [['api/compte.js', "const CGV_VERSION = '2026-12-24.10';", "const CGV_VERSION = '2026-12-23.5';"]],
     // L'IA hors offre : visible et éteinte (coordinateur, 23 déc.).
     'IA hors offre cachée (règle)': [['src/abonnement/IaHorsOffre.jsx', '    return !iaOuverte();', '    return false;']],
     'Réponses : bouton IA retiré': [['src/automatisations/ReglagesReponses.jsx', '<BoutonIaHorsOffre ecran="reponses">', '<BoutonIaHorsOffre ecran="autre">']],
@@ -276,7 +276,7 @@ function completerMonde(M) {
     const cgv = s && s.f['subscription_data[metadata][cgv_version]'];
     const src = fs.readFileSync(path.join(RACINE, 'api', 'compte.js'), 'utf8');
     const v = (/const CGV_VERSION = '([^']+)'/.exec(src) || [])[1];
-    dit(cgv === v && /^2026-12-23\.([5-9]|\d\d)$/.test(v || '') && /^\d{4}-/.test(s.f['subscription_data[metadata][cgv_acceptees_le]'] || ''), `  CGV (${v}) acceptées et DATÉES sur l’abonnement`, JSON.stringify({ cgv, v }));
+    dit(cgv === v && /^2026-12-2[3-9]\.([5-9]|\d\d)$/.test(v || '') && /^\d{4}-/.test(s.f['subscription_data[metadata][cgv_acceptees_le]'] || ''), `  CGV (${v}) acceptées et DATÉES sur l’abonnement`, JSON.stringify({ cgv, v }));
     // Le prix dit juste avant « S'abonner » (route abonnement) = la remise que le paiement pose (piège légal n° 5).
     const coupon = s && s.f['discounts[0][coupon]'];
     const dite = a.remisePremierMois || null;
@@ -515,7 +515,7 @@ function completerMonde(M) {
     const nPlaces = offres.LIMITES_OFFRES.extension.comptesVinted;
     dit(pl.includes(`${nPlaces} comptes`) && /la gardent/.test(pl) && /reviens à l’offre à 9,99 €/.test(pl) && /en lecture/.test(pl) && /bordereaux/.test(pl) && pl.includes(`gelée ${gel} jours`) && /Aucun compte, aucune annonce et aucune donnée n’est supprimé/.test(pl),
       `  CGV « places » : les comptes qui l’avaient la gardent, les autres en lecture (bordereaux), gel de ${gel} jours, rien supprimé`, pl.slice(0, 300));
-    const vSrc = (/const CGV_VERSION = '2026-12-23\.(\d+)'/.exec(fs.readFileSync(path.join(RACINE, 'api', 'compte.js'), 'utf8')) || [])[1];
+    const vSrc = (/const CGV_VERSION = '2026-12-2[3-9]\.(\d+)'/.exec(fs.readFileSync(path.join(RACINE, 'api', 'compte.js'), 'utf8')) || [])[1];
     const vHtml = (/\(version (\d+)\)<\/p>/.exec(cgv) || [])[1];
     dit(vSrc && vSrc === vHtml && Number(vSrc) >= 7, `  CGV version ${vHtml} = celle que le serveur fait accepter (${vSrc})`, JSON.stringify({ vSrc, vHtml }));
     void fr;

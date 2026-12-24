@@ -44,7 +44,7 @@ export default {
   "tarifs.apres.rien.titre": "Rien n’est supprimé",
   "tarifs.apres.rien.texte": "Sans abonnement, tu vois un aperçu de tes données ; le reste est gardé. Reprendre rend tout, tel quel.",
   "tarifs.apres.retract.titre": "14 jours pour te rétracter",
-  "tarifs.apres.retract.texte": "Si tu es consommateur, tu es remboursé dans les 14 jours, par le même moyen de paiement.",
+  "tarifs.apres.retract.texte": "Consommateur : 14 jours pour te rétracter, remboursé au prorata de ce qui n’est pas écoulé. Ensuite, la résiliation arrête l’abonnement à la fin de la période, sans remboursement.",
   "tarifs.offre.commencer": "Commencer",
   "tarifs.offre.commencerNom": "Commencer avec {nom}",
   "tarifs.stripe": "Paiement par Stripe : VRM n’a jamais accès à ton numéro de carte.",

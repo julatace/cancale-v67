@@ -160,4 +160,9 @@ export default {
   "op.cgv.illimite": "the Vinted and eBay price ({p} €)",
   "forfait.gain.illimite": "Vinted and eBay, all included",
   "forfait.tag.illimite": "All your platforms in one place",
+  "abo.case.cgv.avant": "I accept the",
+  "abo.case.cgv.lien": "terms of sale",
+  "abo.case.cgv.apres": "of VRM.",
+  "abo.case.acces": "I request immediate access. If I withdraw within 14 days, only the unused part will be refunded; after that, cancelling ends the subscription at the end of the paid period, with no refund",
+  "abo.case.acces.lien": "withdrawal form",
 };
