@@ -376,6 +376,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ext-messages-robot', date: '2026-12-21', titre: 'Extension : messages en bulles, bordereaux annoncés', phrase: 'Le fil comme sur Vinted ; chaque bordereau capté dit une fois.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (21 déc., orion-connecte, ext. 5.739) Sur iPhone, le tout petit panneau dit « Connecté à VRM ✓ » et l’adresse, une fois.
   { id: 'orion-connecte', date: '2026-12-21', titre: 'iPhone : « Connecté à VRM ✓ »', phrase: 'Dit une fois, avec ton adresse e-mail.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (21 déc., argent-tuiles) Le coordinateur : « trois rangées de choix empilées, allège », « trois capsules arrondies restent ».
+  { id: 'stats-choix-calmes', date: '2026-12-21', titre: 'Statistiques : des choix plus calmes', phrase: 'La période rejoint Ventes et Achats.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-st2-ligne-cote]' },
+  // (20 déc., argent-stats) Julien : « une partie à gauche sur la vente, une partie à droite sur l'achat », « des graphiques en bâton, mais beaux ».
+  { id: 'stats-ventes-achats', date: '2026-12-20', titre: 'Statistiques : ventes et achats côte à côte', phrase: 'Montants, prix moyen, marques, provenance.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-st2-bloc="montants"]' },
   // (20 déc., entreprise-une-fois) Julien : « ça m'a encore proposé de renseigner mon entreprise ». Une invitation, une fois, pour de bon.
   { id: 'entreprise-une-fois', date: '2026-12-20', titre: 'Ton entreprise : demandée une seule fois', phrase: '« Non merci » suffit, tout reste dans Factures.', tab: 'invoices', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., codes-anti-robot) Julien : « empêche le spamming dans l'endroit où on remplit le code ». 8 chiffres, verrou après 5 faux.
@@ -407,10 +411,6 @@ export const NOUVEAUTES = Object.freeze([
   // (20 déc., offres 10/15/20 — remplace « Solo 20 €, Pro 25 € » du 19 déc.) Julien : « le gratuit c'est bien ; 15 € une
   // plateforme au choix ; 20 € toutes les plateformes » ; l'Extension 10 € sur Vinted ; 3 jours gratuits sans carte.
   { id: 'offres-10-15-20', date: '2026-12-20', titre: 'Gratuit, puis 10, 15 ou 20 €', phrase: 'Essai de 3 jours, sans carte bancaire.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-offres]' },
-  // (21 déc., argent-tuiles) Le coordinateur : « trois rangées de choix empilées, allège », « trois capsules arrondies restent ».
-  { id: 'stats-choix-calmes', date: '2026-12-21', titre: 'Statistiques : des choix plus calmes', phrase: 'La période rejoint Ventes et Achats.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-st2-ligne-cote]' },
-  // (20 déc., argent-stats) Julien : « une partie à gauche sur la vente, une partie à droite sur l'achat », « des graphiques en bâton, mais beaux ».
-  { id: 'stats-ventes-achats', date: '2026-12-20', titre: 'Statistiques : ventes et achats côte à côte', phrase: 'Montants, prix moyen, marques, provenance.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-st2-bloc="montants"]' },
   // (20 déc., notifications-reglages) Julien : « qu’on voit les messages qu’on va recevoir » — chacune avec son aperçu, son interrupteur.
   { id: 'notifications-apercu', date: '2026-12-20', titre: 'Tes notifications, chacune avec son aperçu', phrase: 'Vois chaque notification, garde celles que tu veux.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-choix-notifs]' },
   // (20 déc., equipe-bientot) Julien : « mets-le arrive bientôt, on le fera plus tard ». Le mode équipe est mis de côté.
