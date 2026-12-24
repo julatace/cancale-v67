@@ -444,6 +444,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Invia una foto, Messaggi ovunque', 'Il «+» del campo; Messaggi in alto in ogni schermata.'],
     de: ['Foto senden, Nachrichten überall', 'Das „+“ am Feld; Nachrichten oben auf jedem Bildschirm.'],
   },
+  'support-mes-demandes': {
+    en: ['Support’s reply, inside VRM', 'Settings → My requests, with the stated delay.'],
+    es: ['La respuesta del soporte, en VRM', 'Ajustes → Mis solicitudes, con el plazo anunciado.'],
+    it: ['La risposta del supporto, in VRM', 'Impostazioni → Le mie richieste, con i tempi indicati.'],
+    de: ['Die Antwort des Supports, in VRM', 'Einstellungen → Meine Anfragen, mit angekündigter Frist.'],
+  },
+  'support-acces-lecture': {
+    en: ['Give support 30 min read-only access', 'Nothing is changed, each view is logged.'],
+    es: ['Abre al soporte 30 min de lectura', 'Nada se modifica, cada consulta queda anotada.'],
+    it: ['Apri al supporto 30 min in lettura', 'Nulla viene modificato, ogni consultazione è annotata.'],
+    de: ['Gib dem Support 30 Min. Lesezugriff', 'Nichts wird geändert, jeder Zugriff wird notiert.'],
+  },
+  'boite-idees': {
+    en: ['Idea box: suggest and vote', 'The most voted ideas rise to the top.'],
+    es: ['Buzón de ideas: propón y vota', 'Las ideas más votadas suben arriba.'],
+    it: ['Cassetta delle idee: proponi e vota', 'Le idee più votate salgono in cima.'],
+    de: ['Ideenbox: vorschlagen und abstimmen', 'Die beliebtesten Ideen stehen oben.'],
+  },
   'etiquetage-vendeur': {
     en: ['Your own number recognised and printed', 'Title, description or photo, from Extension.'],
     es: ['Tu propio número reconocido e impreso', 'Título, descripción o foto, desde Extensión.'],
