@@ -109,6 +109,7 @@ export default {
   "po.av.pro.ia": "IA inclusa",
   "po.av.pro.kops": "Acquisti letti dai tuoi bot",
   "iaHo.raison": "Con {nom}, {prix}",
+  "iaOff.finies": "I tuoi {n} annunci IA in omaggio sono fatti. IA da {prix}",
   "iaHo.bouton": "Compila con l’IA",
   "iaHo.photo": "Proponi dalla foto",
   "iaHo.ranger": "Riordina con l’IA",

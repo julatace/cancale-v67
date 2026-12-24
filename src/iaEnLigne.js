@@ -54,6 +54,12 @@ export function texteCompteur(etat, tr = (k, v) => k) {
   if (etat.offertes) return tr('iaEnLigne.offertes', { n: Math.max(0, (Number(a.total) || 0) - (Number(a.utilise) || 0)) });
   return tr('iaEnLigne.compteur', { n: Number(a.utilise) || 0, total: Number(a.total) || 0 });
 }
+// (24 déc.) LES ANNONCES OFFERTES PAR L'IA DE CHROME (9,99 €) : avant d'ouvrir la session de Chrome, l'app PREND la place dans le
+// MÊME compteur que l'IA en ligne (route, action « chrome » : rien n'est envoyé au modèle, coût 0). Rend la réponse du serveur
+// ({ ok, credit, utilise, total } ou { ok: false, raison }) ; réseau ou réponse illisible ⇒ { ok: false, raison: 'pas-su' }.
+export async function prendreChrome({ sorte = 'annonce', article = '', generation, fetcher, entetes } = {}) {
+  return appeler({ action: 'chrome', sorte, article: court(article, 120), generation }, { fetcher, entetes });
+}
 export const enLigneActive = (etat) => !!(etat && etat.ok === true && etat.actif === true && etat.branche === true);
 
 // Un identifiant de génération (une session).

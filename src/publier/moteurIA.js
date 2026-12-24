@@ -8,8 +8,9 @@
 //  Chrome seulement téléchargeable, sans abonnement ⇒ 'telecharger' : PROPOSÉ (le téléchargement exige SON geste).
 //  Aucune clé ici : seulement l'en-tête de SA session VRM (`poserEntetesIA`, posé une fois par App.jsx).
 // ════════════════════════════════════════════════════════════════════════════
-import { apiModele, etatMoteurs, apiAvecRepli, imageDisponible } from '../iaNavigateur.js';
-import { apiEnLigne, etatEnLigne, identiteArticle } from '../iaEnLigne.js';
+import { apiModele, etatMoteurs, apiAvecRepli, imageDisponible, etatModele, etatChromeCourt } from '../iaNavigateur.js';
+import { apiEnLigne, etatEnLigne, identiteArticle, prendreChrome, nouvelleGeneration } from '../iaEnLigne.js';
+import { USAGES_IA_OFFERTE } from '../../api/_lib/plan-regle.js';
 
 let entetesIA = null;
 export function poserEntetesIA(fn) { entetesIA = typeof fn === 'function' ? fn : null; }
@@ -29,18 +30,46 @@ async function lireEnLigneMemo({ fetcher } = {}) {
 
 // LE moteur. `sorte` : 'annonce' | 'categorie' ; `numero`, `annonce` : l'identité de l'article (le serveur la vérifie).
 // Rend { moteur: 'chrome'|'en-ligne'|'telecharger'|'regles', api, image, abonne, chrome, enLigne, telecharger? }.
-export async function moteurIA({ sorte = 'annonce', numero = null, annonce = null, w, fetcher, langue = 'fr', lireEnLigne = null } = {}) {
-  const m = await etatMoteurs({ sorte, langue, w, fetcher, lireEnLigne: lireEnLigne || ((o) => lireEnLigneMemo(o)) });
+// (24 déc., Julien : « l'IA de Chrome, elle peut [l']utiliser pour les 10 annonces gratuites ») `brouillon` : l'identité de
+// l'article en création (src/iaEnLigne.js `identiteArticle`). `offerte` dans la réponse : l'état de la porte des annonces
+// offertes ('offerte' · 'epuise' · 'hors-offre' · 'pas-su' ; `null` = la porte globale décide), pour dire « dès 19,99 € ».
+export async function moteurIA({ sorte = 'annonce', numero = null, annonce = null, brouillon = null, w, fetcher, langue = 'fr', lireEnLigne = null } = {}) {
+  const lire = lireEnLigne || ((o) => lireEnLigneMemo(o));
+  const m = await etatMoteurs({ sorte, langue, w, fetcher, lireEnLigne: lire });
   const abonne = m.enLigne === 'credit';
-  const fabrique = () => apiEnLigne({ sorte, article: identiteArticle({ numero, annonce }), fetcher, entetes });
+  const article = identiteArticle({ numero, annonce, brouillon });
+  const fabrique = () => apiEnLigne({ sorte, article, fetcher, entetes });
   if (m.moteur === 'chrome') {
     let image = false; try { image = await imageDisponible({ w }); } catch (_) { image = false; }
-    return { moteur: 'chrome', api: apiAvecRepli({ apiChrome: apiModele(w), fabriqueEnLigne: fabrique, enLignePermise: abonne }), image: image || abonne, abonne, chrome: m.chrome, enLigne: m.enLigne };
+    return { moteur: 'chrome', api: apiAvecRepli({ apiChrome: apiModele(w), fabriqueEnLigne: fabrique, enLignePermise: abonne }), image: image || abonne, abonne, chrome: m.chrome, enLigne: m.enLigne, offerte: null };
   }
-  if (m.moteur === 'en-ligne') return { moteur: 'en-ligne', api: fabrique(), image: true, abonne, chrome: m.chrome, enLigne: m.enLigne };
+  // (24 déc.) 9,99 € : la porte globale ferme Chrome ; les ANNONCES offertes l'ouvrent pour CET usage (porteIaOffertes.js,
+  // règle `porteIaChrome`), la place prise au serveur dans le même compteur avant toute session.
+  let offerte = null, chromeOff = null;
+  if (USAGES_IA_OFFERTE.includes(sorte)) {
+    try {
+      const PO = await import('../abonnement/porteIaOffertes.js');
+      offerte = PO.porteChromeIci(sorte, m.etatEnLigne);
+      if (offerte === 'ouverte') offerte = null;
+      if (offerte === 'offerte') {
+        const porte = () => true;
+        const ch = etatChromeCourt(await etatModele({ langue, w, porte }).catch(() => 'absente'));
+        const generation = nouvelleGeneration();
+        const api = ch === 'absent' ? null : PO.apiChromeOfferte({ w, prendre: async () => {
+          const r = await prendreChrome({ sorte, article, generation, fetcher, entetes });
+          if (r && r.ok === true && Number.isInteger(r.utilise) && memo.etat && memo.etat.annonces) memo = { ...memo, etat: { ...memo.etat, annonces: { ...memo.etat.annonces, utilise: r.utilise } } };
+          return r;
+        } });
+        if (api) chromeOff = { api, chrome: ch, image: ch === 'pret' ? await imageDisponible({ w, porte }).catch(() => false) : false };
+      }
+    } catch (_) { offerte = 'pas-su'; chromeOff = null; }
+  }
+  if (chromeOff && chromeOff.chrome === 'pret') return { moteur: 'chrome', api: apiAvecRepli({ apiChrome: chromeOff.api, fabriqueEnLigne: fabrique, enLignePermise: abonne }), image: chromeOff.image || abonne, abonne, chrome: chromeOff.chrome, enLigne: m.enLigne, offerte };
+  if (m.moteur === 'en-ligne') return { moteur: 'en-ligne', api: fabrique(), image: true, abonne, chrome: m.chrome, enLigne: m.enLigne, offerte };
   // Chrome à télécharger, pas d'abonnement : l'API n'est rendue que pour un appel fait sous SON geste (Chrome refuse sans).
-  if (m.chrome === 'telechargeable' || m.chrome === 'telechargement') return { moteur: 'telecharger', api: apiModele(w), image: false, abonne, chrome: m.chrome, enLigne: m.enLigne, telecharger: true };
-  return { moteur: 'regles', api: null, image: false, abonne, chrome: m.chrome, enLigne: m.enLigne };
+  if (chromeOff) return { moteur: 'telecharger', api: chromeOff.api, image: false, abonne, chrome: chromeOff.chrome, enLigne: m.enLigne, telecharger: true, offerte };
+  if (m.chrome === 'telechargeable' || m.chrome === 'telechargement') return { moteur: 'telecharger', api: apiModele(w), image: false, abonne, chrome: m.chrome, enLigne: m.enLigne, telecharger: true, offerte };
+  return { moteur: 'regles', api: null, image: false, abonne, chrome: m.chrome, enLigne: m.enLigne, offerte };
 }
 
 // La phrase de Julien (« L'IA marche sur Chrome pour ordinateur. ») : JAMAIS pour un abonné (il a l'IA en ligne partout) ;

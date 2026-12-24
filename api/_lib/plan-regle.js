@@ -792,6 +792,27 @@ export function abonnementPaye(statut, finPeriode, maintenant = Date.now()) {
 // (23 déc., lot essentiel-leger) Les annonces IA OFFERTES à 9,99 € : une ligne `offertes` dans `IA_EN_LIGNE` (annonces seules).
 export const iaOfferte = (plan) => typeof plan === 'string' && plan !== PLAN_PROPRIETAIRE && !iaPermise(plan)
   && Object.prototype.hasOwnProperty.call(IA_EN_LIGNE, plan) && IA_EN_LIGNE[plan].offertes === true;
+// ── (24 déc., Julien, mot pour mot : « l'IA de Chrome, elle peut [l']utiliser pour les 10 annonces gratuites ») LA PORTE DE
+// L'IA DE CHROME, PAR USAGE. `iaPermise` (ci-dessus) reste fermée à 9,99 € ; ces annonces OFFERTES (`iaOfferte`) ouvrent
+// l'IA de Chrome SEULEMENT pour CRÉER une annonce (titre, description, catégorie, état : les usages `USAGES_IA_OFFERTE`),
+// dans la limite du MÊME compteur que l'IA en ligne (`IA_EN_LIGNE[plan].annonces`, compté par le SERVEUR : route
+// api/ai.js?mode=en-ligne, action « chrome », `vrm_ia_prendre`). Messages, négociation, réponses, lecture d'un ticket… :
+// fermés à 9,99 €. Sans l'IA de Chrome, les mêmes 10 annonces passent par l'IA en ligne (même compteur).
+// `porteIaChrome({ plan, usage, utilise })` ⇒ 'ouverte' (iaPermise : 19,99 € et plus, ancien solo, propriétaire) ·
+// 'offerte' (9,99 €, usage d'annonce, compteur lu < 10) · 'epuise' (9,99 €, compteur lu ≥ 10 : « dès 19,99 € ») ·
+// 'hors-offre' (Gratuit, 9,99 € pour un autre usage) · 'pas-su' (plan ou compteur pas lu ⇒ FERMÉE).
+// L'app (src/abonnement/porteIaOffertes.js), le serveur (action « chrome ») et l'extension (messages seuls : `iaDansOffre`,
+// fermée à 9,99 €) suivent CETTE règle (scripts/audit-ia-offertes-chrome.cjs).
+export const USAGES_IA_OFFERTE = Object.freeze(['annonce', 'categorie']);
+export const iaOfferteUsage = (plan, usage) => iaOfferte(plan) && USAGES_IA_OFFERTE.includes(String(usage == null ? '' : usage));
+export function porteIaChrome({ plan, usage, utilise } = {}) {
+  if (iaPermise(plan)) return 'ouverte';
+  if (typeof plan !== 'string' || !Object.prototype.hasOwnProperty.call(RANG_OFFRE, plan)) return 'pas-su';
+  if (!iaOfferteUsage(plan, usage)) return 'hors-offre';
+  if (!Number.isInteger(utilise) || utilise < 0) return 'pas-su';
+  return utilise < IA_EN_LIGNE[plan].annonces ? 'offerte' : 'epuise';
+}
+export const iaChromeOuverte = (x) => { const p = porteIaChrome(x); return p === 'ouverte' || p === 'offerte'; };
 // (23 déc., essentiel-leger) Ce que le catalogue AFFICHE de l'IA en ligne d'une offre : la même porte que `droitsIa`
 // (iaPermise ou iaOfferte), sans l'abonnement (une offre, pas un client). `null` ⇒ aucune IA en ligne dans cette offre.
 export function iaEnLigneDuPlan(plan) {

@@ -769,12 +769,14 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     // (22 déc., revue) LA porte unique (src/publier/moteurIA.js) : Chrome PRÊT, sinon l'IA en ligne de SON abonnement (téléphone
     // compris), sinon le modèle de Chrome à télécharger (SON « Continuer » est le geste), sinon les règles.
     let mo = { moteur: 'regles', api: null, image: false, abonne: false };
-    try { const A = await import('../serie/analyse.js'); mo = await A.moteurAnalyse(refV.current && refV.current.numero ? refV.current.numero : null); } catch (_) {}
+    try { const A = await import('../serie/analyse.js'); mo = await A.moteurAnalyse(refV.current && refV.current.numero ? refV.current.numero : null, bid()); } catch (_) {}
     if (mo.api) mode = 'ia';
     // Sans IA ici et sans abonnement : « L'IA marche sur Chrome pour ordinateur. » dite UNE fois, clairement (puis sous « Pourquoi ? »).
     try { const MI = await import('../publier/moteurIA.js'); const memo = M.load(CLE_SUGGESTION_CHROME, null);
       const horsOffre = await import('../abonnement/IaHorsOffre.jsx').then((H) => H.iaHorsOffre()).catch(() => false);   // (23 déc.) l'offre, pas l'appareil : le bouton éteint le dit
-      if (!horsOffre && MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo, mobile: await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => true) }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
+      // (24 déc.) 9,99 € : les 10 annonces IA offertes du mois sont faites ⇒ « dès 19,99 € », une ligne (porteIaOffertes.js).
+      if (mo.offerte === 'epuise') dit = await import('../abonnement/IaHorsOffre.jsx').then((H) => H.phraseOffertesFinies()).catch(() => dit);
+      else if (!horsOffre && MI.phraseSansIA({ moteur: mo.moteur, abonne: mo.abonne, memo, mobile: await import('../atelier/iaFiche.js').then((F) => F.appareilMobile()).catch(() => true) }) === 'dire') { dit = tr('na.ia.absente'); M.save(CLE_SUGGESTION_CHROME, MI.noterPhraseDite(memo)); } } catch (_) {}
     if (id !== refAn.current) return;
     setAn({ ...AN0, etat: 'encours', mode, dit, moteur: mo.moteur }); { const R = refRb.current; R.file = []; R.faits = new Set(); R.ecrits = []; etatRb({ etat: R.pause ? 'pause' : 'regarde', cle: '', texte: '', pauseSur: R.pauseSur }); } refCompleter.current = null; setCompl(null); refEstime.current = null; refSeul.current = null; setSeul(null); setSeulGo(false);
     try { await traiter(); } catch (_) {}

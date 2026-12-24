@@ -109,6 +109,7 @@ export default {
   "po.av.pro.ia": "KI inklusive",
   "po.av.pro.kops": "Einkäufe aus deinen Kauf-Bots gelesen",
   "iaHo.raison": "Mit {nom}, {prix}",
+  "iaOff.finies": "Deine {n} geschenkten KI-Anzeigen sind verbraucht. KI ab {prix}",
   "iaHo.bouton": "Mit KI ausfüllen",
   "iaHo.photo": "Aus dem Foto vorschlagen",
   "iaHo.ranger": "Mit KI ordnen",

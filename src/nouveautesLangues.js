@@ -282,6 +282,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['I tuoi annunci in piccole schede separate', 'Preferiti come filtro; la selezione dice cosa esclude.'],
     de: ['Deine Anzeigen als kleine, getrennte Karten', 'Favoriten als Filter; die Auswahl sagt, was sie auslässt.'],
   },
+  'ia-offertes-chrome': {
+    en: ['Your 10 free AI listings, on Chrome too', 'Essential: Chrome’s AI writes your free listings.'],
+    es: ['Tus 10 anuncios IA gratis, también en Chrome', 'Esencial: la IA de Chrome escribe tus anuncios gratis.'],
+    it: ['I tuoi 10 annunci IA in omaggio, anche su Chrome', 'Essenziale: l’IA di Chrome scrive i tuoi annunci in omaggio.'],
+    de: ['Deine 10 geschenkten KI-Anzeigen, auch in Chrome', 'Basis: Die KI von Chrome schreibt deine geschenkten Anzeigen.'],
+  },
   'essentiel-ia-offertes': {
     en: ['10 free AI listings every month', 'In the Essential plan, on Vinted or eBay.'],
     es: ['10 anuncios IA gratis cada mes', 'En la oferta Esencial, en Vinted o eBay.'],

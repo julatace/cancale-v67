@@ -48,9 +48,9 @@ const ETATS = { available: 'disponible', readily: 'disponible', downloadable: 't
 
 // L'état du modèle pour CETTE langue ; si la langue n'est pas prise en charge, l'état sans contrainte de langue
 // (la sortie est de toute façon validée, et la consigne dit la langue).
-export async function etatModele({ langue = 'fr', w, n } = {}) {
+export async function etatModele({ langue = 'fr', w, n, porte } = {}) {
   if (!chromePermisIci(n)) return 'absente';   // (22 déc. soir) l'IA de Chrome : à l'ordinateur seulement
-  const api = apiModele(w);
+  const api = porte ? apiModele(w, porte) : apiModele(w);   // (24 déc.) `porte` : celle des annonces offertes (src/abonnement/porteIaOffertes.js)
   if (!api) return 'absente';
   try {
     if (typeof api.availability === 'function') {
@@ -96,8 +96,8 @@ export function fermerSession(session) { try { if (session && typeof session.des
 // ── LA PHOTO (9 déc., lot modeles-fiche-photo) ──────────────────────────────────────────────────────────────────────
 // L'entrée IMAGE du Prompt API (multimodale) : DEMANDÉE à l'API, jamais supposée. true seulement si elle se dit
 // disponible ou téléchargeable ICI ; « pas su » = false.
-export async function imageDisponible({ w } = {}) {
-  const api = apiModele(w);
+export async function imageDisponible({ w, porte } = {}) {
+  const api = porte ? apiModele(w, porte) : apiModele(w);
   if (!api || typeof api.availability !== 'function') return false;
   try {
     const a = await api.availability({ expectedInputs: [{ type: 'text' }, { type: 'image' }] });
