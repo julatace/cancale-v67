@@ -15,12 +15,15 @@ import frAffiliation from './i18n/langues/fr/affiliation.js';
 import { jetonSession } from './aideInstallation.js';
 import Suivi from './partenaires/Suivi.jsx';
 import { ChoisirCode, MonIban } from './affiliation/OutilsLien.jsx';   // (23 déc.) son code, ses liens par canal, son IBAN chiffré
+import { KitCreateur, VisiteCreateur } from './affiliation/KitCreateur.jsx';   // (24 déc.) son kit (QR, textes) et la visite de sa page
+import frAccueilReste from './i18n/langues/fr/accueilReste.js';   // (24 déc.) les boutons de la bulle de visite (Suivant, Passer…)
 import './design/studio-polices.css';
 import './design/studio.css';
 import './partenaires/partenaires.css';
 
 ajouterSourceApp(frPartenaires);
 ajouterSourceApp(frAffiliation);
+ajouterSourceApp(frAccueilReste);
 const CLE_JETON = 'vrm_pp_jeton';
 const valide = (j) => /^[A-Za-z0-9_-]{43}$/.test(String(j || ''));
 // Le jeton : dans l'adresse ; au retour de Stripe (`?espace-partenaire=retour`), celui gardé dans CE navigateur.
@@ -135,12 +138,14 @@ export default function VuePartenaire() {
 
       <section className="vrm-pp-carte">
         <p className="vrm-pp-libelle">{tr('partenaires.page.tonLien')}</p>
-        <div className="vrm-pt-lien"><code data-lien-partenaire="">{R.lien}</code>
+        <div className="vrm-pt-lien" data-visite-createur="lien"><code data-lien-partenaire="">{R.lien}</code>
           <button type="button" className="sb-touche" onClick={() => copier('lien', R.lien)} aria-pressed={copie === 'lien'} data-copier="">{copie === 'lien' ? tr('partenaires.copie') : tr('partenaires.copier')}</button></div>
         <div className="vrm-pt-lien vrm-pp-code"><code data-code-partenaire="">{R.code}</code>
           <button type="button" className="sb-touche" onClick={() => copier('code', R.code)} aria-pressed={copie === 'code'} data-copier-code="">{copie === 'code' ? tr('partenaires.codeCopie') : tr('partenaires.copierCode')}</button></div>
         <p className="vrm-pp-note" data-mention-lien="">{tr('partenaires.page.mention')}</p>
       </section>
+
+      {R.type !== 'interne' ? <KitCreateur lien={R.lien} code={R.code}/> : null}
 
       <Acces R={R} j={j} recharger={() => setN((x) => x + 1)}/>
 
@@ -155,6 +160,7 @@ export default function VuePartenaire() {
 
       <p className="vrm-pp-note">{tr('partenaires.page.conditions')} <a href="/legal/partenaires.html" target="_blank" rel="noopener">{tr('partenaires.page.acces.lien')}</a></p>
       <p className="vrm-pp-note vrm-pp-loi" data-loi-influence="">{tr('partenaires.page.loi')}</p>
+      {R.type !== 'interne' ? <VisiteCreateur pret/> : null}
     </main>
   );
 }
