@@ -67,29 +67,41 @@ Origine : **page** = fonction injectée dans l'onglet vinted.fr (monde MAIN, ou 
 pause, sas des favoris, robot, freins), sauf la capture passive (aucune requête).
 
 ### Lectures
-| requête (hôte, route) | fonction | 5.803 : origine · en-têtes | 5.804 | Vintex | verdict |
-|---|---|---|---|---|---|
-| www `/api/v2/users/current` | moisson (`pageActiveFetch`) | page · accept page, csrf page, anon | inchangé ; ne part pas si la session est expirée | page, même route | **identique** (le 401 d'avance supprimé) |
-| www `/api/v2/wardrobe/{id}/items?page&per_page=100` | moisson | page · idem | idem | page, mêmes clés ; `per_page` de Vintex masqué | identique (valeur de `per_page` : **inconnu**) |
-| www `users/current`, `wardrobe` | dressing d'abord (relais Orion) | page · `accept: application/json`, sans anon | accept de la page ; anon posé par le relais | page | **corrigé** → identique |
-| www `/api/v2/my_orders?type` | moisson, import, relire les ventes, `fetchAllOrders*` | page / worker Bearer | **ne part plus** (réserve « liste ») | demandée, 404 | Vintex reçoit 404 : remplacée par boîte + détail |
-| api `/escrow-orders/api/v2/current-user/escrow-orders` | moisson (réserve « liste ») | page | ne part pas par défaut (5.803) | jamais vue | Vintex ne la fait pas : boîte + détail |
-| api `/messaging/main/inbox` (ou l'adresse apprise) | moisson, `commandesBoiteTick`, veille, boîte pour l'app | page (moisson) ; worker Bearer/cookie (veille, app) | page partout | page, `api.vinted.fr/messaging/main/inbox` | **corrigé** → identique |
-| www `/api/v2/wallet/invoices/current` | moisson | page | inchangé | page | identique |
-| www `/api/v2/transactions/{n°}` | `commandesBoiteTick`, versements (`lireParPage`), bordereaux, suivi, détails | page, ou worker Bearer (repli, bordereaux, suivi) | page partout | page | **corrigé** → identique |
-| www `/api/v2/conversations/{id}` | boîte, versements, favoris, veille | page ou worker | page partout | (messagerie : api `/messaging/main/conversations/{uuid}`, page) | origine identique ; la route v2 n'a pas de relevé Vintex : **inconnu** |
-| api `/messaging/main/conversations/{uuid}` | favoris, messages | page | inchangé | page | identique (8 déc.) |
-| www `/api/v2/transactions/{n°}/shipment/journey_summary` | suivi des colis | worker Bearer | page | pas de relevé | origine comme Vintex ; route **inconnu** |
-| www `/api/v2/escrow_orders/{id}/shipment` | suivi relais | worker Bearer (repli) | page | la page de Vinted : `core.vinted.fr/…` | **différent** (hôte) — voir « Reste » |
-| www `/api/v2/shipments/{id}/label_url`, `label_options` | bordereaux | worker Bearer | page | pas de relevé | origine comme Vintex ; route **inconnu** |
-| www `/api/v2/users/{id}`, `/api/v2/user_feedbacks…`, `user_feedbacks/summary` | profils d'acheteurs, avis | worker Bearer | page | `user_feedbacks/summary` vu (page) | **corrigé** ; les autres : **inconnu** |
-| www `/api/v2/user_addresses` | adresse d'envoi (`vintedSend` GET) | worker Bearer | page | pas de relevé | origine comme Vintex ; **inconnu** |
-| www `/api/v2/notifications` (adresse apprise) | notifications | worker Bearer + `platform`, `x-next-app` | page + les deux mêmes en-têtes | pas de relevé | origine comme la page ; **inconnu** |
-| www `/api/v2/wardrobe/{autre membre}/items` | lecture publique (`lecteurPublic`) | page · `accept: application/json` ; sans onglet : worker cookie | page · accept page, anon ; sans onglet : rien | pas de relevé | **corrigé** (forme de la page) |
-| www `/api/v2/authorization/check/phone_verification` | favoris (avant d'écrire) | page | inchangé | pas de relevé | **inconnu** |
-| www `/api/v2/item_upload/items/{id}`, `/api/v2/items/{id}`, `item_upload/attributes`, `item_upload/colors` | republication, modification | page | inchangé | page (7 déc., republier et modifier) | identique |
-| www `/items/{id}` (page HTML) | photos d'une annonce (`vintedGetHtml`) | **worker, sans cookies** | inchangé | pas de relevé | **différent / inconnu** — voir « Reste » |
-| www (page publique) | `vintedGetCookie` sans onglet (repli) | worker cookie | rien ne part | — | Vintex ne lit pas sans onglet |
+Colonnes Vintex et Bleam : ce que disent les relevés de l'Observateur (Vintex : 7, 8 et 26 nov./déc. ; Bleam : 20, 21 et 26 nov.,
+`2026-11-20-comme-bleam.md`, `2026-11-20-captcha-visible.md`, `historique-divers.md` « Rapport Bleam du 26 nov. »). « — » = pas de
+relevé (rien n'est inventé).
+
+| requête (hôte, route) | fonction | 5.803 : origine · en-têtes | 5.804 | Vintex | Bleam | verdict |
+|---|---|---|---|---|---|---|
+| www `/api/v2/users/current` | moisson (`pageActiveFetch`) | page · accept page, csrf page, anon | inchangé ; ne part pas si la session est expirée | page | — | **identique** à Vintex (le 401 d'avance supprimé) |
+| www `/api/v2/wardrobe/{id}/items?page&per_page=100` | moisson | page · idem | idem | page ; `per_page` masqué | — (son « Dressing » : écran, pas de requête relevée) | identique (valeur de `per_page` : **inconnu**) |
+| www `users/current`, `wardrobe` | dressing d'abord (relais Orion) | page · `accept: application/json`, sans anon | accept de la page ; anon posé par le relais | page | — | **corrigé** → identique |
+| www `/api/v2/my_orders?type` | moisson, import, relire les ventes, `fetchAllOrders*` | page / worker Bearer | **ne part plus** (réserve « liste ») | demandée, 404 | — | remplacée par boîte + détail |
+| api `/escrow-orders/api/v2/current-user/escrow-orders` | moisson (réserve « liste ») | page | ne part pas par défaut (5.803) | jamais vue | — | boîte + détail |
+| api `/messaging/main/inbox` (ou l'adresse apprise) | moisson, `commandesBoiteTick`, veille, boîte pour l'app | page (moisson) ; worker Bearer/cookie (veille, app) | page partout | page | — | **corrigé** → identique |
+| www `/api/v2/wallet/invoices/current` | moisson | page | inchangé | page | — | identique |
+| www `/api/v2/transactions/{n°}` | `commandesBoiteTick`, versements, bordereaux, suivi, détails | page, ou worker Bearer (repli, bordereaux, suivi) | page partout | page | — (il ÉCRIT `transactions/{n°}/offers` depuis la page) | **corrigé** → identique |
+| www `/api/v2/conversations/{id}` | boîte, versements, favoris, veille | page ou worker | page partout | (sa messagerie : api `/messaging/main/conversations/{uuid}`) | **page** (`GET /api/v2/conversations/{id}`, 26 nov.) | **corrigé** → identique à Bleam |
+| api `/messaging/main/conversations/{uuid}` | favoris, messages | page | inchangé | page | — | identique |
+| www `/inbox-notifications/v1/notifications` (la cloche) | séquence d'un favori (5.410.8) | page | inchangé | — | **page**, avant chaque favori (21 nov.) | identique à Bleam |
+| www `/api/v2/notifications` (adresse apprise) | notifications | worker Bearer + `platform`, `x-next-app` | page + les deux mêmes en-têtes | — | — (lui : la cloche ci-dessus) | origine comme la page ; route **inconnu** |
+| www `/api/v2/transactions/{n°}/shipment/journey_summary` | suivi des colis | worker Bearer | page | — | — | origine comme les deux ; route **inconnu** |
+| www `/api/v2/escrow_orders/{id}/shipment` | suivi relais | worker Bearer (repli) | page | — (la page de Vinted : `core.vinted.fr/…`) | — | **différent** (hôte) — voir « Reste » |
+| www `/api/v2/shipments/{id}/label_url`, `label_options` | bordereaux | worker Bearer | page | — | — | origine comme les deux ; route **inconnu** |
+| www `/api/v2/users/{id}`, `/api/v2/user_feedbacks…`, `user_feedbacks/summary` | profils d'acheteurs, avis | worker Bearer | page | `user_feedbacks/summary` vu (page) | — | **corrigé** ; les autres : **inconnu** |
+| www `/api/v2/user_addresses` | adresse d'envoi (`vintedSend` GET) | worker Bearer | page | — | — | origine comme les deux ; **inconnu** |
+| www `/api/v2/wardrobe/{autre membre}/items` | lecture publique (`lecteurPublic`) | page · `accept: application/json` ; sans onglet : worker cookie | page · accept page, anon ; sans onglet : rien | — | — | **corrigé** (forme de la page) |
+| www `/api/v2/authorization/check/phone_verification` | favoris (avant d'écrire) | page | inchangé | — | — | **inconnu** |
+| www `/api/v2/item_upload/items/{id}`, `/api/v2/items/{id}`, `item_upload/attributes`, `item_upload/colors` | republication, modification | page | inchangé | page (7 déc.) | lit la page « Modifier » de l'ancienne (formulaire, 20 nov.) | identique à Vintex (le chemin par défaut, décision du 7 déc.) ; formulaire de Bleam en réserve (`vrmRepubChemin`) |
+| www `/items/{id}` (page HTML) | photos d'une annonce (`vintedGetHtml`) | **worker, sans cookies** | inchangé | — | — | **différent / inconnu** — voir « Reste » |
+| www (page publique) | `vintedGetCookie` sans onglet (repli) | worker cookie | rien ne part | — | — | aucun des deux ne lit sans onglet |
+
+**Vintex et Bleam, entre eux, pour les lectures** : ils s'accordent sur la FORME — tout depuis l'onglet vinted.fr, cookies et
+jeton de la page, aucun `Authorization`, jamais depuis un service worker. C'est la forme que la 5.804 donne à toutes les
+lectures. Ils diffèrent sur la MESSAGERIE : Vintex la nouvelle (`api.vinted.fr/messaging/main/…`), Bleam l'ancienne
+(`/api/v2/conversations…`). Pour les lectures, VRM lit les deux formes là où la page les sert (l'adresse apprise de SA page
+d'abord, `routesadaptatives`) ; pour les écritures, il suit Vintex (jamais refusé depuis le 8 déc. ; les 400 de Bleam du 26 nov.
+venaient de la vérification du téléphone). Aucun maquillage (isTrusted, CDP, empreinte) : refusé par Julien, rien de tel ici.
 
 ### Écritures (inchangées en 5.804, sauf la garde de session expirée)
 | requête | fonction | origine | Vintex | verdict |
