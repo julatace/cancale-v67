@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: inizia in 3 passi', 'Tutti i tuoi annunci importati, anche oltre 1000.'],
     de: ['eBay: in 3 Schritten starten', 'Alle Angebote importiert, auch über 1.000.'],
   },
+  'ebay-quota-tout-va-bien': {
+    en: ['The eBay quota in “All good?”', 'And the live status of your accounts.'],
+    es: ['La cuota de eBay en «¿Todo bien?»', 'Y el estado en directo de tus cuentas.'],
+    it: ['La quota eBay in «Tutto bene?»', 'E lo stato in diretta dei tuoi account.'],
+    de: ['Das eBay-Kontingent in „Alles gut?“', 'Und der Live-Status deiner Konten.'],
+  },
   'ebay-tout-en-direct': {
     en: ['eBay: everything arrives in seconds', 'Messages, offers, returns, disputes, feedback.'],
     es: ['eBay: todo llega en segundos', 'Mensajes, ofertas, devoluciones, disputas, valoraciones.'],
