@@ -739,4 +739,11 @@ export default {
   "compta.r.chargesVide": "Scatole, abbonamenti, spese: niente di annotato",
   "compta.r.packs": "Facoltativo: ciò che paghi alle piattaforme",
   "compta.r.bilan": "Venduto, ricevuto, speso, profitto, miglior account — in PDF",
+  // ── (24 déc., revue-design-2) pluriels { one, other } et textes du Stock passés par tr()
+  "compta.factureN": { one: "fattura", other: "fatture" },
+  "compta.venteN": { one: "vendita", other: "vendite" },
+  "compta.vendueN": { one: "venduta", other: "vendute" },
+  "compta.encoreDateeN": { one: "non ancora datata", other: "non ancora datate" },
+  "compta.noteeN": { one: "annotata", other: "annotate" },
+  "compta.dejaNoteN": { one: "già annotato", other: "già annotati" },
 };

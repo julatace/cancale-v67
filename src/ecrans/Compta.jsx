@@ -2468,7 +2468,7 @@ function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
       {retourZip && <p role="status" data-export-zip-fin={retourZip.fin} {...(retourZip.fin === 'ko' ? { 'data-acc-echec': 'export.comptable' } : retourZip.fin === 'annule' ? {} : { 'data-acc-apres': 'export.comptable' })} data-export-zip-manque={retourZip.manque ? retourZip.manque.length : ''} style={{ margin: '8px 0 0', fontSize: 13, color: retourZip.fin === 'ko' ? C.warn : C.muted, lineHeight: 1.5 }}>
         {retourZip.fin === 'ko' ? <AccEchec geste="export.comptable" erreur={retourZip.raison} onReessayer={preparerZip}/>
           : retourZip.fin === 'annule' ? tr('compta.partageAnnuleRien')
-          : <>{retourZip.fin === 'partage' ? tr('compta.zipPartage') : tr('compta.zipTelecharge')} : {retourZip.n} {tr('compta.fichiersDont')} {retourZip.ventes} {tr('compta.facture2')}{retourZip.ventes > 1 ? 's' : ''} {tr('compta.vente2')} {retourZip.achats} {tr('compta.achat2')}
+          : <>{retourZip.fin === 'partage' ? tr('compta.zipPartage') : tr('compta.zipTelecharge')} : {retourZip.n} {tr('compta.fichiersDont')} {retourZip.ventes} {tr('compta.factureN', { n: retourZip.ventes })} {tr('compta.vente2')} {retourZip.achats} {tr('compta.achat2')}
             {retourZip.manque.length > 0 && <span data-export-zip-absents="" style={{ display: 'block', color: C.warn }}>{trj('compta.dedans', { x: retourZip.manque.join(' · ') })}</span>}</>}
       </p>}
       <details className="vrm-repli" data-export-a-part="" style={{ marginTop: 8 }}>
@@ -3195,13 +3195,13 @@ function Dac7Plateformes({ ligne, annee }) {
           : p.verdict === 'atteintSi' ? <>{tr('compta.atteint2')} {p.nAd} {tr('versement.dac7Si')}</>
           // (11 nov., restes) Aucune vente sur cette plateforme : le reste EST le seuil, déjà écrit dans
           // l'en-tête — le redire sur chaque ligne l'écrivait trois fois (§7). La jauge vide le dit.
-          : p.verdict === 'sous' ? (p.n === 0 && p.centimes === 0 ? null : <>{tr('compta.encore')} {p.reste.n} {tr('journee.vente')}{p.reste.n > 1 ? 's' : ''} {tr('annonces.texte5')} {eur(p.reste.centimes)}</>)
+          : p.verdict === 'sous' ? (p.n === 0 && p.centimes === 0 ? null : <>{tr('compta.encore')} {p.reste.n} {tr('compta.venteN', { n: p.reste.n })} {tr('annonces.texte5')} {eur(p.reste.centimes)}</>)
           : <>{tr('journee.moins')}</>;
         return (
           <div key={p.plateforme} data-dac7-plateforme={p.plateforme} data-etat={p.etat} data-n={p.n == null ? '' : p.n} data-cts={p.centimes == null ? '' : p.centimes} data-verdict={p.verdict || ''} data-a-dater={p.nAd || ''} style={{ padding: '8px 0', borderTop: `1px solid ${C.border}` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', fontSize: 13 }}>
               <span style={{ color: C.text, fontWeight: 600 }}>{p.plateforme}</span>
-              <span style={{ color: C.muted, fontVariantNumeric: 'tabular-nums' }}>{p.etat !== 'lu' ? '—' : <>{p.partiel ? tr('journee.moins3') : ''}{p.n} {tr('journee.vente')}{p.n > 1 ? 's' : ''} · {eur(p.centimes)}</>}</span>
+              <span style={{ color: C.muted, fontVariantNumeric: 'tabular-nums' }}>{p.etat !== 'lu' ? '—' : <>{p.partiel ? tr('journee.moins3') : ''}{p.n} {tr('compta.venteN', { n: p.n })} · {eur(p.centimes)}</>}</span>
             </div>
             {p.etat === 'lu' ? <div style={{ marginTop: 6 }}><JaugeBarre attr={{ 'data-dac7-jauge': p.plateforme }} pct={pct} etat="ok" /></div> : null}
             {droite == null ? null : <div style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{droite}</div>}
@@ -3332,7 +3332,7 @@ function MicroEntreprise({ taux, poserTaux, officiel, vlTaux, acreTaux, activite
         <div data-micro-seuils="lu" data-micro-ca={String(j.ca)} data-micro-partiel={j.partiel ? '1' : ''} data-micro-tva={j.tva.etat} data-micro-plafond={j.plafond.etat} data-micro-projection={j.projection == null ? '' : String(j.projection)}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
             <span style={sTitre}>{trj('compta.seuils2', { annee: j.annee })}</span>
-            <span style={{ fontSize: 13, color: C.muted }}>{tr('journee.recu')} {j.annee} : <b className="vrm-display" style={{ color: C.text, fontSize: 17 }}>{am}{eurMicro(j.ca)}</b><SourceChiffre id="seuils-ca">{tr('compta.sommeMois')} {j.annee} {tr('compta.chiffreAffairesDeclare')}{j.mois} {tr('compta.moisPortentVentes')}{j.aDaterSur ? <>{tr('compta.plus3')} {j.aDaterSur.n} {tr('journee.vente')}{j.aDaterSur.n > 1 ? 's' : ''} {tr('compta.vendue')}{j.aDaterSur.n > 1 ? 's' : ''} {tr('compta.texte3')} {j.annee} {tr('compta.encoreDatee')}{j.aDaterSur.n > 1 ? 's' : ''} ({eurMicro(j.aDaterSur.ca)})</> : null}.</SourceChiffre></span>
+            <span style={{ fontSize: 13, color: C.muted }}>{tr('journee.recu')} {j.annee} : <b className="vrm-display" style={{ color: C.text, fontSize: 17 }}>{am}{eurMicro(j.ca)}</b><SourceChiffre id="seuils-ca">{tr('compta.sommeMois')} {j.annee} {tr('compta.chiffreAffairesDeclare')}{j.mois} {tr('compta.moisPortentVentes')}{j.aDaterSur ? <>{tr('compta.plus3')} {j.aDaterSur.n} {tr('compta.venteN', { n: j.aDaterSur.n })} {tr('compta.vendueN', { n: j.aDaterSur.n })} {tr('compta.texte3')} {j.annee} {tr('compta.encoreDateeN', { n: j.aDaterSur.n })} ({eurMicro(j.aDaterSur.ca)})</> : null}.</SourceChiffre></span>
           </div>
           {j.aDaterSur ? <div data-micro-adater-sur={String(j.aDaterSur.n)} style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{trj('compta.dontVentesVendues', { n: j.aDaterSur.n, annee: j.annee, eurMicro: eurMicro(j.aDaterSur.ca) })}</div> : null}
           {j.partiel ? <div data-micro-partiel-texte="" style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{trj('compta.minimum', { x: j.raisons.join(' · ') })}</div> : null}
@@ -3483,7 +3483,7 @@ function SuiviUrssaf({ onNav, sansTitre = false }) {
             : a.periodes === 1 ? <>{a.annee} : {freq === 'mensuel' ? tr('compta.1MoisNote') : tr('compta.1PeriodeNotee')} {tr('compta.detailJusteDessous')}</>
             : <>{a.annee} : <b style={{ color: C.text }}>{eur(a.ca)}</b> {tr('compta.declares2')} {a.n} {tr('compta.mois')} {a.paye != null ? <>{tr('compta.cotisationsPayees')} <b style={{ color: C.text }}>{eur(a.paye)}</b></> : <>{tr('compta.cotisations')} <b style={{ color: C.text }}>{eur(a.estime)}</b> {tr('compta.estimeesNoteAs')}</>}</>}
         </div>
-        {suivi.enRetard > 0 ? <div data-suivi-retard-texte="" style={{ fontSize: 13, color: C.text, marginTop: 8, lineHeight: 1.5 }}>{suivi.enRetard === 1 ? tr('compta.1PeriodePassee') : tr('compta.periodesPasseesSont', { enRetard: String(suivi.enRetard) })} {tr('compta.notee')}{suivi.enRetard > 1 ? 's' : ''} {tr('compta.declaree')}{(() => { const n = suivi.lignes.filter((l) => l.etat === 'a_declarer').length; return n ? <span data-suivi-a-declarer={n}> {tr('compta.texte5')} {n === 1 ? tr('compta.1Autre') : tr('compta.autresSont', { x: String(n) })} {tr('compta.declarerMaintenant')}</span> : null; })()}.{suivi.enRetard > 1 ? tr('compta.asDejaDeclarees') : tr('compta.asDejaDeclaree')} {tr('compta.declarationRetardPeut')}</div> : null}
+        {suivi.enRetard > 0 ? <div data-suivi-retard-texte="" style={{ fontSize: 13, color: C.text, marginTop: 8, lineHeight: 1.5 }}>{suivi.enRetard === 1 ? tr('compta.1PeriodePassee') : tr('compta.periodesPasseesSont', { enRetard: String(suivi.enRetard) })} {tr('compta.noteeN', { n: suivi.enRetard })} {tr('compta.declaree')}{(() => { const n = suivi.lignes.filter((l) => l.etat === 'a_declarer').length; return n ? <span data-suivi-a-declarer={n}> {tr('compta.texte5')} {n === 1 ? tr('compta.1Autre') : tr('compta.autresSont', { x: String(n) })} {tr('compta.declarerMaintenant')}</span> : null; })()}.{suivi.enRetard > 1 ? tr('compta.asDejaDeclarees') : tr('compta.asDejaDeclaree')} {tr('compta.declarationRetardPeut')}</div> : null}
         {(() => {
           const aNoter = suivi.lignes.filter((l) => l.etat === 'en_retard' || l.etat === 'a_declarer').flatMap((l) => l.aNoter);
           return aNoter.length >= 2 ? (
@@ -3770,7 +3770,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
                       {ymsDue.length > 1 ? tr('compta.noterMaDeclaration3', { nomYm: String(nomYm(aNoter[0])) }) : tr('compta.noterMaDeclaration2')}
                     </button>
                   )}
-                  <span style={{fontSize:11,color:C.muted,lineHeight:1.4,flex:'1 1 160px'}}>{tr('compta.estimation2')}{String(tauxUrssaf()).replace('.',',')}{tr('compta.chiffreOfficielSaisit')}{finie && aNoter.length > 0 ? <> {tr('compta.foisDeclareNote')}</> : null}{finie && ymsDue.length > 1 && aNoter.length > 0 && aNoter.length < ymsDue.length ? <> {ymsDue.length - aNoter.length} {tr('compta.mois2')} {ymsDue.length} {tr('compta.dejaNote')}{ymsDue.length - aNoter.length > 1 ? 's' : ''}.</> : null}</span>
+                  <span style={{fontSize:11,color:C.muted,lineHeight:1.4,flex:'1 1 160px'}}>{tr('compta.estimation2')}{String(tauxUrssaf()).replace('.',',')}{tr('compta.chiffreOfficielSaisit')}{finie && aNoter.length > 0 ? <> {tr('compta.foisDeclareNote')}</> : null}{finie && ymsDue.length > 1 && aNoter.length > 0 && aNoter.length < ymsDue.length ? <> {ymsDue.length - aNoter.length} {tr('compta.mois2')} {ymsDue.length} {tr('compta.dejaNoteN', { n: ymsDue.length - aNoter.length })}.</> : null}</span>
                 </div>
                 )}
               </div>
@@ -3787,8 +3787,8 @@ function CarteUrssafMois({ liveStats, onNav }) {
           <p className="vrm-compta-phrase" data-compta-phrase="urssaf-mois">
             {moisCourantCA==null
               ? <>{tr('compta.encoreCalcule')}</>
-              : <span data-urssaf-declare={decl} data-urssaf-mois-n={moisCourantN}>{tr('journee.mettreCote')}{montantEnHaut ? tr('compta.montantHaut') : ''} : {String(tauxUrssaf()).replace('.',',')}{tr('compta.argentRecu')} {moisCourant.nom}{tr('compta.toutesPlateformes')}{ncInfo && ncInfo.n > 0 ? tr('compta.moinsVoirCi') : ''} (<b style={{color:'inherit',fontWeight:600}}><Mt v={moisCourantCA}/></b>{moisCourantN>0 ? <>, {moisCourantN} {tr('journee.vente')}{moisCourantN>1?'s':''}</> : null})
-                {nA > 0 && <span data-urssaf-ailleurs={Math.round(caA*100)} data-urssaf-ailleurs-n={nA}>{tr('compta.hors')} {nA} {tr('journee.vente')}{nA>1?'s':''} (<Mt v={caA}/>{tr('compta.dejaDansDeclaration')}{ou ? <> {tr('annonces.texte7')} {ou}</> : null}</span>}
+              : <span data-urssaf-declare={decl} data-urssaf-mois-n={moisCourantN}>{tr('journee.mettreCote')}{montantEnHaut ? tr('compta.montantHaut') : ''} : {String(tauxUrssaf()).replace('.',',')}{tr('compta.argentRecu')} {moisCourant.nom}{tr('compta.toutesPlateformes')}{ncInfo && ncInfo.n > 0 ? tr('compta.moinsVoirCi') : ''} (<b style={{color:'inherit',fontWeight:600}}><Mt v={moisCourantCA}/></b>{moisCourantN>0 ? <>, {moisCourantN} {tr('compta.venteN', { n: moisCourantN })}</> : null})
+                {nA > 0 && <span data-urssaf-ailleurs={Math.round(caA*100)} data-urssaf-ailleurs-n={nA}>{tr('compta.hors')} {nA} {tr('compta.venteN', { n: nA })} (<Mt v={caA}/>{tr('compta.dejaDansDeclaration')}{ou ? <> {tr('annonces.texte7')} {ou}</> : null}</span>}
                 .
                 {decl === 'pasSu' && <span style={{color:C.warn}}> {tr('compta.declarationsPasseesAi')} <b>{tr('historiqueSites.type.ventes')}</b> {tr('compta.mettreJour')}</span>}
               </span>}
@@ -4958,7 +4958,7 @@ function BeneficeCompta({ compta, onNav, onSansDepenses, onAjouterDepense, sansC
   // URSSAF et les dépenses du mois (§7 : un nombre, une fois).
   const titreNet = B && B.depenses === 'jamais' ? 'Net avant tes dépenses' : 'Ton bénéfice';
   const phrase = !B ? null
-    : B.raison === 'achats' ? <>{tr('compta.manquePrixAchat')} {sansAchat} {tr('journee.vente')}{sansAchat > 1 ? 's' : ''} {tr('journee.texte2')} {B.n} {tr('compta.sansLuiVrm')}</>
+    : B.raison === 'achats' ? <>{tr('compta.manquePrixAchat')} {sansAchat} {tr('compta.venteN', { n: sansAchat })} {tr('journee.texte2')} {B.n} {tr('compta.sansLuiVrm')}</>
     : B.raison === 'frais' ? <>{tr('compta.fraisEbaySont')}</>
     : B.raison === 'cotisations' ? <>{tr('compta.attenteChiffreAffaires')}</>
     : B.raison === 'rien' ? <>{tr('compta.aucuneVenteFinalisee2')}</>
