@@ -30637,7 +30637,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // l'appareil : ~800 achats × 3 lectures à chaque rendu d'Achats, ~0,1 s au processeur ×1). Même règle, même résultat.
             const nomsCpt = new Map();
             const nomCpt = (acc) => { const k = String(acc.vinted_user_id) + '\u0001' + String(acc.login || ''); if (!nomsCpt.has(k)) nomsCpt.set(k, accNameOf(acc)); return nomsCpt.get(k); };
-            const cpts = [...new Set(buysBase.map((o) => (o._acc ? nomCpt(o._acc) : '')).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
             const depuis = { tout: null, j7: 7, j30: 30 }[filtreAchatsT.periode];
             // (1er déc., lot achats-colis — Julien : « il y a 3 Super U, ça ne suffit pas », « le transporteur n'est même pas mis »,
             // « réorganise comme les Annonces ») Chaque ligne porte le POINT EXACT (nom, rue, code postal, ville, identifiant du point
@@ -30672,10 +30671,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const lignesA = Array.isArray(lignesF) ? rangerAchats(lignesF) : lignesF;
             // « Compte » et « Statut » restent visibles ; le reste (période, marque, taille, couleur, prix, vendeur, transporteur, point)
             // vit sous « Filtres », avec un badge du nombre de filtres posés. Chaque option dit le nombre de lignes qu'elle montrerait.
-            const filtresA = [
-              ...(cpts.length > 1 ? [{ cle: 'compte', libelle: tr('tableau.filtre.compte'), valeur: filtreAchatsT.compte || 'tous', onChange: (v) => setFiltreAchatsT((f) => ({ ...f, compte: v === 'tous' ? '' : v })),
-                options: [{ cle: 'tous', libelle: tr('tableau.tousComptes') }, ...cpts.map((x) => ({ cle: x, libelle: x }))] }] : []),
-            ];
+            // ⚠️ (24 déc. soir, design-restes — revue des captures : « deux choix de compte à l'écran ») Plus de filtre « Compte » DANS le
+            // tableau : LE choix de compte d'Achats est celui de la rangée Plateformes · Comptes (src/achats/FiltreAchats.jsx, la même forme
+            // que Ventes et Annonces, « Tous les comptes » dedans), qui filtre déjà ces lignes (`compteAchatVu`). Deux choix ⇒ deux vérités.
+            const filtresA = [];
             const poserChoixF = (cle, v) => setFiltresAchatsArt((f) => { const choix = { ...(f.choix || {}) }; if (!v || choix[cle] === v) delete choix[cle]; else choix[cle] = v; const n = { ...f, choix }; ecrireChoixFiltres('achats', n); return n; });
             const libelleOption = (cle, v) => {
               if (v === VIDE_FILTRE) return tr('ac.filtre.pasLu');
@@ -30737,7 +30736,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const uidsDe = (l) => [...new Set(l.map((o) => (o && o._acc && o._acc.vinted_user_id ? String(o._acc.vinted_user_id) : '')).filter(Boolean))];
             const luDe = (x) => { const v = Number(_harvestSeen[`${x}_orders_purchased`]); return Number.isFinite(v) && v > 0 ? v : null; };
             const lusDe = (u) => u.map(luDe).filter((x) => x != null);
-            const enCoursA = buysBase.filter((o) => o && (!filtreAchatsT.compte || (o._acc && nomCpt(o._acc) === filtreAchatsT.compte)) && (o.transaction_user_status === 'waiting' || o.transaction_user_status === 'needs_action'));
+            const enCoursA = buysBase.filter((o) => o && compteAchatVu(o) && (o.transaction_user_status === 'waiting' || o.transaction_user_status === 'needs_action'));
             const uEnCours = uidsDe(enCoursA);
             const lusEnCours = lusDe(uEnCours), lusTous = lusDe(uidsDe(buysBase));
             const statutsLusLe = !Array.isArray(lignesA) ? achatsLusLe : lusEnCours.length ? Math.min(...lusEnCours) : lusTous.length ? Math.max(...lusTous) : achatsLusLe;
@@ -30801,7 +30800,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 txRetours={baseKO ? null : new Set([...(annulesRetoursD ? annulesRetoursD.lignes.filter((l) => l.sorte === 'retour' && l.etat !== 'rembourse' /* (14 déc., Julien) remboursé ⇒ Annulés */).map((l) => String(l.tx)) : []), ...(txRetourAchat ? [...txRetourAchat].map(String) : [])])}
                 argent={(o) => <AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)} garder={(o && o.garder) || null} sansNombre={!!(o && o.sansNombre)} caseA={(o && o.caseA) || ''} quandRetour={(tx) => (pickupUnion.txRepartisAt && pickupUnion.txRepartisAt.get(tx)) || null}/>}/></>;
             }
-            return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}
+            return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<MentorRecuFiche lignes={lignesP}/><ArriveAFiche lignes={lignesP} Icon={Icon}/><AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={null} majLe={statutsLusLe} haut={hautA}
               onRafraichir={() => { try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} onOuvrir={ouvrirA} onCode={(l) => { if (l.tk) openQrView(l.tk); }} Icon={Icon}
               peutRelier={peutRelierA} lireFrise={lireFriseA} onExporter={exporterA}
               onRelier={(l) => setRelierDepuis({ tx: String(l.o.transaction_id) })}

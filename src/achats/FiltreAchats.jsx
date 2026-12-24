@@ -11,6 +11,7 @@ import { useFiltreSites, useFiltreComptes, BarreSitesComptes, RangeeComptes } fr
 import { ORDRE_CHOIX, sitesEffectifs, optionsComptes, comptesEffectifs, filtrerSites, cleCompteLigne } from '../filtrePlateforme.js';
 import { useNombresAchats, usePasLusAchats, useLignesComptesAchats } from './nombresAchatsSites.js';
 import { useTuilesSites } from './tuilesAchatsSites.js';
+import { lireEspacePage } from '../navigation/espaces.js';   // (24 déc. soir) l'espace d'un site (module pur, sans import)
 import { AvatarCompte } from '../natif/CompteV4.jsx';   // (21 déc.) la photo du compte (l'initiale sinon) dans « Comptes »
 import './achats-boutons.css';   // (20 déc.) les mêmes boutons sur toute la rangée d'Achats
 // (5 déc.) Le vendeur (sa session VRM) : donné par la coque (`poserVendeurAchats`), jamais un import d'App.jsx — la vitrine et ce
@@ -46,8 +47,24 @@ export const voitSite = (sites, s) => !Array.isArray(sites) || !sites.length || 
 export const voitSource = (sites, t) => !Array.isArray(sites) || !sites.length || sites.includes((t && t.site) || 'vinted') || !!(t && t.outil && sites.includes(t.outil));
 export const voitCompte = (comptes, x) => !Array.isArray(comptes) || !comptes.length || comptes.includes(cleCompteLigne(x));
 
+// ⚠️ (24 déc. soir, design-restes — barre par site) DANS L'ESPACE D'UN SITE (« Vinted › Achats »), Achats est déjà l'écran de CE site :
+// « Comptes » ne propose que SES comptes (Vinted : aussi ceux lus par Kops et V-Tools — leurs achats sont des achats Vinted), et un
+// compte d'un autre site choisi ailleurs ne filtre rien ici (il resterait invisible et viderait la liste). Hors espace : tous les comptes.
+const SOURCES_ESPACE = Object.freeze({ vinted: ['vinted', 'kops', 'vtools'], leboncoin: ['leboncoin'], vestiaire: ['vestiaire'], ebay: ['ebay'] });
+export const siteEspaceAchats = (p) => { const e = p && p.espace; return e && SOURCES_ESPACE[e.site] ? e.site : ''; };
+export function comptesDeLEspace(comptes, site) {
+  const ok = SOURCES_ESPACE[site]; if (!ok) return Array.isArray(comptes) ? comptes : [];
+  return (Array.isArray(comptes) ? comptes : []).filter((c) => { const g = String((c && c.cle) || '').split(':')[0]; return ok.includes(g) || (!OUTIL_NOM[g] && ok.includes((c && c.site) || g)); });
+}
+function useSiteEspace() {
+  const [site, poser] = React.useState(() => siteEspaceAchats(lireEspacePage()));
+  React.useEffect(() => { const f = () => poser(siteEspaceAchats(lireEspacePage())); f(); window.addEventListener('vrm:espace', f); return () => window.removeEventListener('vrm:espace', f); }, []);
+  return site;
+}
+
 // Le choix d'Achats, lu par la coque, la vitrine et chaque morceau (un seul choix, retenu sur cet appareil).
 export function useChoixAchats() {
+  const siteEsp = useSiteEspace();
   let vendeur = ''; try { vendeur = String(lireVendeur() || ''); } catch (_) { vendeur = ''; }
   const [choixS, poserSites] = useFiltreSites('achats');
   const [choixC, poserComptes] = useFiltreComptes('achats', vendeur);
@@ -58,11 +75,11 @@ export function useChoixAchats() {
   const optSites = optionsSitesAchats(nombres, pasLus);
   const sites = sitesEffectifs(choixS.join(','), optSites);
   const lignesC = [...lignesV, ...tuiles.map((t) => ({ site: t.site, compte: t.compte || '', compteCle: t.compteCle || '' }))];
-  const tousComptes = optionsComptes(lignesC);
+  const tousComptes = comptesDeLEspace(optionsComptes(lignesC), siteEsp);
   const comptes = comptesEffectifs(choixC, tousComptes);
   // (21 déc., Julien : « une liste dégueulasse ») LES COMPTES D'ACHAT, RANGÉS : ceux de Vinted d'abord, puis ceux de Kops, puis
   // V-Tools, puis les autres sites — par nom dans chaque groupe ; un compte Kops se dit « · Kops » (ses achats sont des achats Vinted).
-  const optComptes = rangerComptesAchats(optionsComptes(filtrerSites(lignesC, sites)));
+  const optComptes = rangerComptesAchats(comptesDeLEspace(optionsComptes(filtrerSites(lignesC, sites)), siteEsp));
   return { sites, comptes, optSites, optComptes, poserSites, poserComptes, total: Number.isFinite(nombres.toutes) ? nombres.toutes : null };
 }
 
