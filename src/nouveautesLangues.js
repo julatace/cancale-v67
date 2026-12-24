@@ -168,6 +168,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: tutte le tue statistiche', 'Traffico, vendite, utile vero, pubblicità, Vinted a confronto.'],
     de: ['eBay: alle deine Statistiken', 'Traffic, Verkäufe, echter Gewinn, Werbung, Vinted im Vergleich.'],
   },
+  'ebay-stock-outils': {
+    en: ['eBay: stock, bulk, second chance', 'Estimated stock-out, edit by CSV, ad cap.'],
+    es: ['eBay: stock, masivo, segunda oportunidad', 'Rotura estimada, editar por CSV, tope de anuncios.'],
+    it: ['eBay: stock, massa, seconda possibilità', 'Esaurimento stimato, modifica via CSV, tetto pubblicità.'],
+    de: ['eBay: Bestand, Massen, zweite Chance', 'Geschätzter Ausverkauf, per CSV ändern, Werbelimit.'],
+  },
   'ebay-prix-choix': {
     en: ['eBay: choose your price', 'Same price, same net as Vinted, or + X %.'],
     es: ['eBay: elige tu precio', 'Mismo precio, mismo neto que Vinted, o + X %.'],

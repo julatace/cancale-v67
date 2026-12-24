@@ -164,6 +164,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-comptes-sources', date: '2026-12-22', titre: 'Choisis les comptes qui vont sur eBay', phrase: 'Un interrupteur par compte Vinted, tout éteint au départ.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (22 déc., ebay-stats) Julien : « des statistiques de ouf sur eBay », « pareil, mais en mieux ». src/ebay/stats/StatsEbay.jsx
   { id: 'ebay-stats', date: '2026-12-22', titre: 'eBay : toutes tes statistiques', phrase: 'Trafic, ventes, vrai bénéfice, pub, Vinted comparé.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (22 déc., ebay-complet) Julien a validé la liste : gros volumes, seconde chance, colis multiples, plafond de pub, niveau vendeur.
+  { id: 'ebay-stock-outils', date: '2026-12-22', titre: 'eBay : stock, masse, seconde chance', phrase: 'Rupture estimée, modifier par CSV, plafond de pub.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebay-complet]' },
   // (22 déc., ebay-plus-22dec) Julien : « c'est un choix du vendeur » — même prix, même net, + X %, ou à chaque fois.
   { id: 'ebay-prix-choix', date: '2026-12-22', titre: 'eBay : choisis ton prix', phrase: 'Même prix, même net que Vinted, ou + X %.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (22 déc., ebay-plus-22dec) Retours eBay : la date limite dite, l'étiquette de retour donnée depuis VRM.
