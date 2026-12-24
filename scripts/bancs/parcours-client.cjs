@@ -75,14 +75,16 @@ const TOUS_SITES = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
 // ── Le tableau : offre × étape, une case = la PIRE des vues (un rouge sur une vue rougit la case), raison gardée ────────────────
 const tableau = {};   // tableau[offre][etape] = { ok, n, raisons: [] }
 let ko = 0, ok = 0;
-function note(offre, etape, vue, bon, quoi, det) {
+// `constat` : un écart RAPPORTÉ (⚠️) sans rougir le banc — une décision de produit à prendre, décrite dans la passation.
+function note(offre, etape, vue, bon, quoi, det, { constat = false } = {}) {
   const t = (tableau[offre] = tableau[offre] || {});
-  const c = (t[etape] = t[etape] || { ok: true, n: 0, raisons: [], sansObjet: false });
+  const c = (t[etape] = t[etape] || { ok: true, n: 0, raisons: [], constats: [], sansObjet: false });
   c.n++;
-  if (bon) ok++; else { ko++; c.ok = false; c.raisons.push(`${vue} ${quoi}${det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 260) : ''}`); }
-  console.log(`${bon ? '  ✅' : '  ❌'} [${offre} · ${vue}] ${etape} · ${quoi}${!bon && det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 400) : ''}`);
+  const d = det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 260) : '';
+  if (bon) ok++; else if (constat) { if (!c.constats.includes(quoi + d)) c.constats.push(quoi + d); } else { ko++; c.ok = false; c.raisons.push(`${vue} ${quoi}${d}`); }
+  console.log(`${bon ? '  ✅' : constat ? '  ⚠️' : '  ❌'} [${offre} · ${vue}] ${etape} · ${quoi}${!bon && det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 400) : ''}`);
 }
-const sansObjet = (offre, etape, pourquoi) => { const t = (tableau[offre] = tableau[offre] || {}); t[etape] = t[etape] || { ok: true, n: 0, raisons: [], sansObjet: true, pourquoi }; };
+const sansObjet = (offre, etape, pourquoi) => { const t = (tableau[offre] = tableau[offre] || {}); t[etape] = t[etape] || { ok: true, n: 0, raisons: [], constats: [], sansObjet: true, pourquoi }; };
 
 // ── Les bases inventées ────────────────────────────────────────────────────────────────────────────────────────────────────
 const copie = (x) => JSON.parse(JSON.stringify(x));
@@ -118,7 +120,9 @@ async function regard(pg, { connecte = true } = {}) {
   return pg.evaluate((connecte) => {
     const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
     const main = document.querySelector('.vrm-main') || document.querySelector('main') || document.body;
-    const texte = (main.innerText || '').replace(/\s+/g, ' ').trim();
+    // Le texte de l'écran : la colonne principale, ou la page entière quand l'écran vit dans une feuille (Abonnement, portail).
+    const texteMain = (main.innerText || '').replace(/\s+/g, ' ').trim();
+    const texte = texteMain.length >= 40 ? texteMain : (document.body.innerText || '').replace(/\s+/g, ' ').trim();
     const garde = [...document.querySelectorAll('[data-garde-ecran]')].filter(vis).map((e) => e.getAttribute('data-garde-ecran') + ':' + ((e.querySelector('[data-garde-erreur]') || {}).textContent || '').slice(0, 80));
     const connexion = connecte && [...document.querySelectorAll('[data-connexion], #vrm-cx-password')].some(vis);
     const tab = (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran');
@@ -250,6 +254,7 @@ const autresAttendus = (o) => TOUS_SITES.filter((s) => !o.sites.includes(s)).map
             if (!c) continue;
             if (of.prix) note(of.id, 'tarifs', vue, c.texte.includes(of.prix.virgule), `son prix (${of.prix.virgule} €, la source)`, c.texte.slice(0, 160));
             note(of.id, 'tarifs', vue, /inscription/.test(c.href || ''), 'son geste mène à l’inscription', c.href);
+            if (of.plan !== 'gratuit') note(of.id, 'tarifs', vue, new RegExp('[?&]offre=' + of.plan + '\\b').test(c.href || ''), 'le choix de l’offre suit l’inscription (retrouvé après le compte créé)', c.href, { constat: true });
             if (tel) note(of.id, 'tarifs', vue, c.h >= 44, 'son geste ≥ 44 px', c.h);
           }
           const href = (cartes.find((x) => x.offre === 'pro') || cartes[0] || {}).href || '/?inscription';
@@ -370,7 +375,6 @@ const autresAttendus = (o) => TOUS_SITES.filter((s) => !o.sites.includes(s)).map
           const rd = await regard(pg); juger(of.id, vue, 'demarrage', rd, o.erreurs, { min: 20 });
           const portee = porteeAttendue(of);
           if (portee === 'extension') note(of.id, 'demarrage', vue, !!(await pg.$('[data-offre-app-ferme]')), '9,99 € Vinted : la carte « Ton VRM est dans l’extension »');
-          else if (portee === 'apercu') note(of.id, 'demarrage', vue, !!(await pg.$('[data-carte-apercu], [data-apercu]')), 'Gratuit : l’aperçu (carte nette, flou)');
           else {
             const neuf = await pg.$('[data-v4-rien-lu], [data-pps-accueil], [data-parcours-nouveau], [data-pe-essai], [data-eg-jamais-lu]');
             const zero = /\b0,00 €/.test(rd.texte);
@@ -421,7 +425,9 @@ const autresAttendus = (o) => TOUS_SITES.filter((s) => !o.sites.includes(s)).map
 
           // ── annonces : selon l'offre ──
           await pg.goto(ORIGINE + `/?tab=annonces&site=${site}`, { waitUntil: 'domcontentloaded' });
-          await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {}); await pause(ATTENTE + 1500);
+          await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {}); await pause(ATTENTE);
+          await pg.waitForFunction(() => /\d,\d\d\s?€/.test((document.querySelector('.vrm-main') || document.body).innerText) || document.querySelector('[data-offre-app-ferme], [data-apercu], [data-ile-offre-app]'), null, { timeout: 30000 }).catch(() => {});
+          await pause(800);
           const ra = await regard(pg); juger(of.id, vue, 'annonces', ra, o.erreurs, { min: 20 });
           const ap = await pg.evaluate(() => {
             const r = document.querySelector('[data-apercu]');
@@ -432,9 +438,9 @@ const autresAttendus = (o) => TOUS_SITES.filter((s) => !o.sites.includes(s)).map
               ferme: !!document.querySelector('[data-offre-app-ferme]'), iles: document.querySelectorAll('[data-ile-offre-app]').length,
               ileTexte: (document.querySelector('[data-ile-offre-app]') || {}).innerText || '' };
           });
-          if (portee === 'apercu') note(of.id, 'annonces', vue, ap.apercu && ap.floutes > 0 && ap.inertes && ap.nettes === 0 && ap.carte, 'Gratuit : tout flouté, `inert`, AUCUNE ligne nette, la carte nette', ap);
-          else if (portee === 'extension') note(of.id, 'annonces', vue, ap.ferme && !ap.apercu && /19,99/.test(ap.ileTexte + ' ' + ra.texte), '9,99 € Vinted : l’écran reste fermé (carte), l’offre 19,99 € proposée', ap);
-          else note(of.id, 'annonces', vue, !ap.apercu && !ap.ferme && ap.iles === 0 && ra.longueur > 60, 'ses annonces sont nettes (ni flou, ni carte, ni île)', { ...ap, texte: ra.texte.slice(0, 120) });
+          if (portee === 'extension') note(of.id, 'annonces', vue, ap.ferme && !ap.apercu && /19,99/.test(ap.ileTexte + ' ' + ra.texte), '9,99 € Vinted : l’écran reste fermé (carte), l’offre 19,99 € proposée', ap);
+          // Gratuit compris : ses annonces sont du DÉTAIL, nettes (src/abonnement/offresApp.js `ECRANS_DETAIL_GRATUIT`, CLAUDE.md §3 « Offres »).
+          else note(of.id, 'annonces', vue, !ap.apercu && !ap.ferme && ap.iles === 0 && /\d,\d\d\s?€/.test(ra.texte), 'ses annonces sont nettes, prix lisibles (ni flou, ni carte, ni île)', { ...ap, texte: ra.texte.slice(0, 120) });
           await capture(pg, of.id, vue, '11-annonces');
 
           // ── menu : les autres sites ──
@@ -484,9 +490,15 @@ const autresAttendus = (o) => TOUS_SITES.filter((s) => !o.sites.includes(s)).map
             const rmo = await regard(pg); juger(of.id, vue, 'montee', rmo, o.erreurs, { min: 20 });
             await capture(pg, of.id, vue, '13-montee');
           } else {
+            // Gratuit : le Stock (hors offre) en aperçu ou fermé, une offre proposée ; Argent : aucune somme réelle (faux gabarit).
+            await aller(pg, '?tab=garage'); await pause(3000);
+            const st = await pg.evaluate(() => { const fl = [...document.querySelectorAll('[data-apercu-floute]')]; const rang = [...document.querySelectorAll('[data-apercu-liste][data-apercu-rang]')];
+              return { apercu: !!document.querySelector('[data-apercu]'), ferme: !!document.querySelector('[data-stock-ferme], [data-calculs-ferme], [data-carte-apercu]'), nettes: rang.filter((e) => !e.closest('[data-apercu-floute]')).length, inertes: fl.every((e) => e.hasAttribute('inert')), offre: /19,99|9,99|Tout VRM/.test(document.body.innerText) }; });
+            note(of.id, 'montee', vue, (st.apercu || st.ferme) && st.nettes === 0 && st.inertes && st.offre, 'Stock (hors offre) : flouté ou fermé, aucune ligne nette, une offre proposée', st);
+            await capture(pg, of.id, vue, '13-montee-stock');
             await aller(pg, '?tab=compta'); await pause(2500);
-            const x = await pg.evaluate(() => ({ apercu: !!document.querySelector('[data-apercu]'), carte: !!document.querySelector('[data-carte-apercu]') }));
-            note(of.id, 'montee', vue, x.apercu && x.carte, 'Argent : l’aperçu et la carte qui propose une offre', x);
+            const x = await pg.evaluate(() => ({ ferme: document.querySelectorAll('[data-calculs-ferme], [data-calculs-ferme-offre], [data-chiffre-ferme], [data-carte-apercu], [data-apercu], .vrm-chiffre-ferme').length, offre: /Tout VRM|19,99/.test(document.body.innerText) }));
+            note(of.id, 'montee', vue, x.ferme > 0 && x.offre, 'Argent : les sommes fermées (faux gabarit), Tout VRM proposé', x);
             const rmo = await regard(pg); juger(of.id, vue, 'montee', rmo, o.erreurs, { min: 20 });
             await capture(pg, of.id, vue, '13-montee');
           }
@@ -505,10 +517,13 @@ const autresAttendus = (o) => TOUS_SITES.filter((s) => !o.sites.includes(s)).map
   console.log('offre'.padEnd(larg) + ' │ ' + ETAPES.map((e) => e.slice(0, 9).padEnd(9)).join(' '));
   for (const of of OFFRES) {
     const t = tableau[of.id] || {};
-    console.log(of.id.padEnd(larg) + ' │ ' + ETAPES.map((e) => { const c = t[e]; return (c ? (c.sansObjet && !c.n ? ' —' : c.ok ? ' ✅' : ' ❌') : ' ·').padEnd(9); }).join(' '));
+    console.log(of.id.padEnd(larg) + ' │ ' + ETAPES.map((e) => { const c = t[e]; return (c ? (c.sansObjet && !c.n ? ' —' : !c.ok ? ' ❌' : c.constats.length ? ' ⚠️' : ' ✅') : ' ·').padEnd(9); }).join(' '));
   }
   console.log('\nRaisons des rouges :');
   for (const of of OFFRES) for (const e of ETAPES) { const c = (tableau[of.id] || {})[e]; if (c && !c.ok) console.log(`  ${of.id} · ${e} : ${c.raisons.slice(0, 3).join(' ‖ ')}${c.raisons.length > 3 ? ` (+${c.raisons.length - 3})` : ''}`); }
+  console.log('\nConstats (⚠️, non bloquants — décisions à prendre) :');
+  const vus = new Set();
+  for (const of of OFFRES) for (const e of ETAPES) { const c = (tableau[of.id] || {})[e]; for (const k of (c && c.constats) || []) { const cle = e + k; if (vus.has(cle)) continue; vus.add(cle); console.log(`  ${e} : ${k}`); } }
   if (process.env.SORTIE_JSON) fs.writeFileSync(process.env.SORTIE_JSON, JSON.stringify(tableau, null, 1));
   console.log(ko ? `\n❌ parcours-client : ${ko} en échec, ${ok} vert(s).` : `\n✅ parcours-client : ${ok} verts.`);
   process.exit(ko ? 1 : 0);

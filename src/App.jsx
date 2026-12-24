@@ -32934,7 +32934,8 @@ function CaseCgv({ cases, onChange, avecCode }) {
   }, [code, avecCode]);
   const phrase = phraseVerdict(verdict);
   const pose = (k) => (ev) => onChange({ ...c, [k]: ev.target.checked });
-  const ligne = { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, marginTop: 10, lineHeight: 1.45, cursor: 'pointer' };
+  // (24 déc., parcours-client) Chaque case se touche au doigt sur toute sa ligne : 44 px au moins (la 1re faisait 38 px à 390).
+  const ligne = { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, marginTop: 10, lineHeight: 1.45, cursor: 'pointer', minHeight: 44, boxSizing: 'border-box' };
   const boite = { marginTop: 2, width: 16, height: 16, flex: '0 0 auto' };
   return (<>
     <label data-case-cgv={c.cgv ? 'cochee' : 'vide'} style={ligne}>
