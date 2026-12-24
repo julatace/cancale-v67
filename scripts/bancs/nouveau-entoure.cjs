@@ -7,8 +7,8 @@ require('./_porte-banc.cjs');
 //  clair, bien entouré ») — réglage « comme Julien » (_comme-julien.cjs), données INVENTÉES, vrai `dist/`, 390 tactile et 1512,
 //  clair et sombre ; Colis à retirer (Achats), Annonces, Ventes, Messages ; registre amorcé hier, « vu » gelé (IntersectionObserver
 //  sans effet) pour que la capture montre la marque.
-//    E1 la rangée / carte hôte (data-vrm-nouveau) : un anneau fin DEDANS (1 à 2 px) et la teinte ; une ligne de tableau : aucune
-//       boîte, la teinte sur chaque cellule, la barre de 3 px à gauche (2ᵉ jet, 24 déc.) ;
+//    E1 la rangée / carte hôte (data-vrm-nouveau) : un anneau fin DEDANS (1 à 2 px) et la teinte ; une suite collée (liste) : la barre
+//       de 3 px à gauche et la teinte ; une ligne de tableau : aucune boîte, la teinte sur chaque cellule, la barre de 3 px à gauche (2ᵉ jet, 24 déc.) ;
 //    E2 la pastille « Nouveau » a un fond (≠ transparent) et son texte contraste ≥ 4,5:1 avec lui ;
 //    E3 aucune couleur orange ni rouge calculée sur l'hôte ni la pastille.
 //  `SHOTS=<dossier>` : les captures. `BANC_DIST=<dist d'avant>` pour prouver le rouge (d4755cac0 : E1, E2 rouges).
@@ -46,6 +46,7 @@ const MESURE = (g) => {
     let contour = false;
     if (tr) { const td = h.querySelector('td'); const b = td ? getComputedStyle(td, '::before') : null; const tds = [...h.children];
       contour = !!b && parseFloat(b.width) === 3 && b.content !== 'none' && tds.length > 0 && tds.every((c) => /gradient/.test(getComputedStyle(c).backgroundImage)) && cs.boxShadow === 'none' && cs.outlineStyle === 'none'; }
+    else if (h.getAttribute('data-vrm-nouveau-suite') === '1') contour = /gradient/.test(cs.backgroundImage) && /\b3px 0px 0px 0px inset/.test(cs.boxShadow);   // une suite collée : barre + teinte
     else contour = ep >= 1 && ep <= 2 && /gradient/.test(cs ? cs.backgroundImage : '');
     const fond = rgb(cm.backgroundColor), texte = rgb(cm.color);
     const plein = fond.length >= 3 && (fond.length < 4 || fond[3] > 0.9);

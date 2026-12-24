@@ -12,6 +12,20 @@ a interdit tout nouveau build ou navigateur. Ce lot ne contient donc que des cor
 deux bancs écrits mais **pas encore lancés**, et des propositions tirées de la lecture du code. Il faut regarder les captures
 avant de fusionner.
 
+## 2ᵉ jet de « Nouveau » (après les captures de l'orchestrateur)
+
+Ce que le 1er jet donnait, une fois capturé : en clair, l'accent est l'encre noire, donc le contour de 2 px faisait un cadre noir épais autour de chaque carte. Messages n'avait aucune surbrillance, parce que les couches `@layer` de la rangée battaient la feuille partagée. Dans le tableau d'Annonces, le contour s'arrêtait avant « … » et doublait entre deux rangées.
+
+Ce que fait le 2ᵉ jet :
+- **Cartes** : un fond teinté de l'accent (6 %, 9 % pour la variante forte), posé en image par-dessus la couleur de la carte, et un anneau fin de 1,5 px, de l'accent à 40 %, dans les coins de la carte.
+- **Pose** : `MarqueNouveau` pose ce fond et cet anneau en style de l'élément, avec `!important` (`peindreHote`), en lisant les jetons de la feuille. Plus aucune couche d'écran ne les recouvre.
+- **Tableau** : aucune boîte. La teinte va sur chaque cellule, « … » compris, et une barre d'accent de 3 px, arrondie, se place à gauche.
+- **Suite de rangées collées** (liste de conversations, colis d'un même point) : même traitement qu'un tableau, teinte et barre, jamais des boîtes empilées.
+- **Messages** : la rangée rattrape le retrait de 14 px de la liste, pour que la teinte parte du bord.
+- **Ventes 390, Asics Gel-1130** : l'épais cadre noir est la sélection (coche), pas la marque « Nouveau ».
+
+Vérification : `scripts/bancs/nouveau-entoure.cjs` est vert sur les 16 vues (65 contrôles) et `audit-nouveau-entoure --mutation` est vert (12 mutations tuées).
+
 ## Ce qui est corrigé
 
 1. **« Nouveau » bien entouré, partout** (une seule feuille : `src/vu/nouveaute.css`, posée par `MarqueNouveau`). Avant : un

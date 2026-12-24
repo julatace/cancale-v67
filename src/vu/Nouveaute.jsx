@@ -158,19 +158,32 @@ function arriver(hote, marque, genre, id) {
 // l'élément avec `!important` : les écrans repeignent leurs rangées dans des couches (`@layer`) dont les `!important` battaient
 // la feuille partagée (Messages : aucune teinte, aucun anneau). Les VALEURS restent dans src/vu/nouveaute.css (jetons
 // `--vrm-nouveau-*`, selon le thème) ; ici, seulement « où ». Une ligne de tableau n'est pas peinte ici : ses cellules le sont
-// par la feuille (fond sur toute la rangée, barre à gauche). Deux hôtes voisins collés : le second n'a pas d'arête du haut
-// (`data-vrm-nouveau-suite`) — rien ne double. Effacé à la fin (vu ⇒ le fondu de la feuille).
+// par la feuille (fond sur toute la rangée, barre à gauche). Des hôtes voisins collés (une liste) : la barre à gauche au lieu de
+// l'anneau (`data-vrm-nouveau-suite`) — rien ne s'empile, rien ne double. Effacé à la fin (vu ⇒ le fondu de la feuille).
 function peindreHote(h, allume) {
   if (!allume || !h || !h.style || h.tagName === 'TR') return () => {};
-  const prec = h.previousElementSibling;
-  let suite = false;
-  try { suite = !!(prec && prec.hasAttribute('data-vrm-nouveau') && Math.abs(prec.getBoundingClientRect().bottom - h.getBoundingClientRect().top) < 1.5); } catch (_) { /* rien */ }
-  if (suite) h.setAttribute('data-vrm-nouveau-suite', '1');
+  // Une SUITE de rangées nouvelles collées (une liste) : ni boîtes empilées ni arêtes doublées — chacune prend la barre à gauche
+  // (comme une ligne de tableau), la première aussi. Mesuré après la mise en page (l'image suivante, puis un peu après : une liste
+  // se pose en plusieurs fois) ; des cartes espacées (≥ 2 px) gardent chacune leur anneau.
+  const collee = () => {
+    try {
+      const prec = h.previousElementSibling;
+      if (!h.isConnected || !prec || !prec.hasAttribute('data-vrm-nouveau') || prec.getAttribute('data-vrm-nouveau') === 'vu') return;
+      const a = prec.getBoundingClientRect(), b = h.getBoundingClientRect();
+      if (a.height > 0 && b.height > 0 && Math.abs(b.top - a.bottom) < 1.5) { h.setAttribute('data-vrm-nouveau-suite', '1'); prec.setAttribute('data-vrm-nouveau-suite', '1'); }
+    } catch (_) { /* rien */ }
+  };
+  collee();
+  let image = 0, minuteur = 0;
+  try { image = requestAnimationFrame(collee); } catch (_) { /* rien */ }
+  minuteur = setTimeout(collee, 400);
   // Le fond : une IMAGE (un dégradé plein de la teinte) posée PAR-DESSUS la couleur de la carte — jamais sa couleur remplacée.
   const avant = { bg: h.style.getPropertyValue('background-image'), bgp: h.style.getPropertyPriority('background-image'), bs: h.style.getPropertyValue('box-shadow'), bsp: h.style.getPropertyPriority('box-shadow') };
   h.style.setProperty('background-image', 'linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote))', 'important');
   h.style.setProperty('box-shadow', 'var(--vrm-nouveau-ombre-hote)', 'important');
   return () => {
+    try { cancelAnimationFrame(image); } catch (_) { /* rien */ }
+    clearTimeout(minuteur);
     h.removeAttribute('data-vrm-nouveau-suite');
     if (avant.bg) h.style.setProperty('background-image', avant.bg, avant.bgp); else h.style.removeProperty('background-image');
     if (avant.bs) h.style.setProperty('box-shadow', avant.bs, avant.bsp); else h.style.removeProperty('box-shadow');

@@ -6,7 +6,7 @@
 // MarqueNouveau, src/vu/Nouveaute.jsx), pour toute l'app. Ce que l'audit exige, sur le CSS (lecture seule, aucun navigateur) :
 //   N1 la rangée / carte hôte : un anneau FIN (1 à 2 px) DEDANS, de l'accent du thème EN TRANSPARENCE (30 à 50 %), posé en style de
 //      l'élément par MarqueNouveau (`peindreHote`, `!important` : aucune couche d'écran ne le recouvre) avec les jetons de la feuille ;
-//      deux hôtes collés : le second sans arête du haut (`data-vrm-nouveau-suite`, rien ne double) ;
+//      une suite d'hôtes collés (une liste) : la barre de 3 px à gauche au lieu de l'anneau (`data-vrm-nouveau-suite`, rien ne s'empile) ;
 //   N2 un fond teinté de l'accent, léger (≤ 12 %), en IMAGE par-dessus la couleur de la carte (jamais sa couleur remplacée) ;
 //   N3 une pastille « Nouveau » : pleine à l'accent, arrondie, texte à la couleur du fond ;
 //   N4 une ligne de tableau : AUCUNE boîte (ni ombre ni outline sur <tr>), le fond sur chaque cellule, une barre d'accent de 3 px
@@ -40,8 +40,8 @@ function juger(src) {
   const ombreHote = varDe('vrm-nouveau-ombre-hote');
   const regleSuite = regles.find((r) => /\[data-vrm-nouveau-suite="1"\]/.test(r.sel));
   dit(ep >= 1 && ep <= 2 && tp >= 30 && tp <= 50 && /var\(--vrm-nouveau-anneau\)/.test(ombreHote) && peint
-    && regleSuite && /--vrm-nouveau-ombre-hote\s*:\s*var\(--vrm-nouveau-anneau-suite\)/.test(regleSuite.decl) && !/inset 0 1\.?5?px/.test(suite) && /data-vrm-nouveau-suite/.test(jsx),
-    `N1 anneau fin dedans (${ep} px), accent à ${tp} %, posé en style de l'hôte, sans arête doublée entre voisins`);
+    && regleSuite && /--vrm-nouveau-ombre-hote\s*:\s*var\(--vrm-nouveau-anneau-suite\)/.test(regleSuite.decl) && /^inset 3px 0 0 var\(--n-accent/.test(suite) && /prec\.setAttribute\('data-vrm-nouveau-suite'/.test(jsx),
+    `N1 anneau fin dedans (${ep} px), accent à ${tp} %, posé en style de l'hôte, une suite collée en barre + teinte (rien d'empilé)`);
   const teinte = varDe('vrm-nouveau-teinte'), teinteF = varDe('vrm-nouveau-teinte-fort');
   const pc = (t) => Number((t.match(/var\(--n-accent[^)]*\)\s*(\d+)%/) || [])[1]);
   dit(pc(teinte) > 0 && pc(teinte) <= 12 && pc(teinteF) > 0 && pc(teinteF) <= 12 && /h\.style\.setProperty\('background-image',\s*'linear-gradient\(var\(--vrm-nouveau-fond-hote\)/.test(jsx) && !/setProperty\('background-color'/.test(jsx),
@@ -94,6 +94,7 @@ if (process.argv.includes('--mutation')) {
     'cadre épais opaque (1er jet)': { ...SRC, nouveaute: SRC.nouveaute.replace(/--vrm-nouveau-trait:[^;]+;/, '--vrm-nouveau-trait: var(--n-accent, #3D4B5B);').replace(/inset 0 0 0 1\.5px var\(--vrm-nouveau-trait\)/, 'inset 0 0 0 2px var(--vrm-nouveau-trait)') },
     'pas posé en style de l\'hôte': { ...SRC, jsx: SRC.jsx.replace("h.style.setProperty('box-shadow', 'var(--vrm-nouveau-ombre-hote)', 'important');", '') },
     'voisins doublés': { ...SRC, nouveaute: SRC.nouveaute.replace('[data-vrm-nouveau-suite="1"] { --vrm-nouveau-ombre-hote: var(--vrm-nouveau-anneau-suite); }', '') },
+    'suite en boîtes empilées': { ...SRC, nouveaute: SRC.nouveaute.replace(/--vrm-nouveau-anneau-suite:[^;]+;/, '--vrm-nouveau-anneau-suite: var(--vrm-nouveau-anneau);') },
     'couleur de la carte remplacée': { ...SRC, jsx: SRC.jsx.replace("h.style.setProperty('background-image', 'linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote))', 'important');", "h.style.setProperty('background-color', 'var(--vrm-nouveau-fond-hote)', 'important');") },
     'filet à gauche remis': { ...SRC, listes: SRC.listes.replace(/box-shadow: var\(--vrm-nouveau-ombre-hote[^;]*;/, 'box-shadow: inset 3px 0 0 var(--n-accent, #3D4B5B), inset 0 0 0 1px var(--n-v3-trait) !important;') },
     'pastille sans fond': { ...SRC, nouveaute: SRC.nouveaute.replace(/(\.vrm-nouveau \{[^}]*?)background: var\(--n-accent, #3D4B5B\);/, '$1') },

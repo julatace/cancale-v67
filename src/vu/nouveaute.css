@@ -1,19 +1,19 @@
 /* « NOUVEAU » (21 déc. 2026, src/vu/nouveaute.js) — ce qui est capté et pas encore vu. UNE feuille, UN composant (MarqueNouveau,
    src/vu/Nouveaute.jsx), pour toute l'app.
    (24 déc., Julien : « je voudrais une vraie surbrillance » ; « beau, clair, bien entouré ; là, c'est dégueulasse ») UNE SURBRILLANCE
-   DOUCE ET NETTE : la rangée ou la carte hôte prend un fond teinté de l'accent (7 %, 10 % pour la variante forte) et un anneau fin
+   DOUCE ET NETTE : la rangée ou la carte hôte prend un fond teinté de l’accent (6 %, 9 % pour la variante forte) et un anneau fin
    (1,5 px) de l'accent en transparence (40 %), dans SES coins ; la force est dans la pastille « Nouveau », pleine. Dans un tableau,
    aucune boîte : le fond teinté sur TOUTES les cellules de la rangée (« … » compris) et une barre d'accent de 3 px, arrondie, à
-   gauche. Deux rangées nouvelles collées ne doublent rien (la seconde n'a pas d'arête du haut). Ni orange, ni rouge (réservé au
+   gauche ; de même pour une SUITE de rangées nouvelles collées (une liste) : teinte + barre, jamais des boîtes empilées. Ni orange, ni rouge (réservé au
    doublon de N°). Vue ou touchée ⇒ fondu (la même règle). L'arrivée : src/vu/arrivee.js (translate + opacité, mouvement réduit
    respecté) ; ici aucune animation qui fait attendre. Le fond et l'anneau de l'hôte sont posés en style de l'élément par
    MarqueNouveau (`peindreHote`) avec les jetons ci-dessous : aucune couche d'écran ne les recouvre. */
 :root, [data-vrm-nouveau] {
   --vrm-nouveau-trait: color-mix(in srgb, var(--n-accent, #3D4B5B) 40%, transparent);
-  --vrm-nouveau-teinte: color-mix(in srgb, var(--n-accent, #3D4B5B) 7%, transparent);
-  --vrm-nouveau-teinte-fort: color-mix(in srgb, var(--n-accent, #3D4B5B) 10%, transparent);
+  --vrm-nouveau-teinte: color-mix(in srgb, var(--n-accent, #3D4B5B) 6%, transparent);
+  --vrm-nouveau-teinte-fort: color-mix(in srgb, var(--n-accent, #3D4B5B) 9%, transparent);
   --vrm-nouveau-anneau: inset 0 0 0 1.5px var(--vrm-nouveau-trait);
-  --vrm-nouveau-anneau-suite: inset 1.5px 0 0 var(--vrm-nouveau-trait), inset -1.5px 0 0 var(--vrm-nouveau-trait), inset 0 -1.5px 0 var(--vrm-nouveau-trait);
+  --vrm-nouveau-anneau-suite: inset 3px 0 0 var(--n-accent, #3D4B5B), inset 0 -1px 0 color-mix(in srgb, var(--n-accent, #3D4B5B) 12%, transparent);
   --vrm-nouveau-fond-hote: var(--vrm-nouveau-teinte);
   --vrm-nouveau-ombre-hote: var(--vrm-nouveau-anneau);
 }
