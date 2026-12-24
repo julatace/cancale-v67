@@ -99,7 +99,7 @@ export default {
   // (19 nov.) Ventes « VRM natif » (src/natif/ecrans/Ventes.jsx)
   "vn.titre": "Verkäufe",
   "vn.perime": "Verkäufe nicht aktuell seit {date}",
-  "vn.perime.n": "{n} Konten nicht aktuell seit {date}",
+  "vn.perime.n": {"one": "{n} Konto nicht aktuell seit {date}", "other": "{n} Konten nicht aktuell seit {date}"},
   "vn.perime.titre": "Deine Verkäufe sind nicht aktuell",
   "vn.perime.pourquoi": "Öffne deine Verkäufe auf Vinted mit aktiver Erweiterung: VRM liest sie neu und diese Zeile verschwindet.",
   "vn.detail": "Verkauf",

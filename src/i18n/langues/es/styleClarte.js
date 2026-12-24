@@ -144,7 +144,7 @@ export default {
   "pm.dispo": "Disponible",
   "pm.luAuj": "leído hoy",
   "pm.luIlYa": {"one": "leído hace {n} d", "other": "leído hace {n} d"},
-  "pm.comptes": "{n} de {m} cuentas leídas",
+  "pm.comptes": {"one": "{n} de {m} cuentas leídas", "other": "{n} de {m} cuentas leídas"},
   "pm.ouvrir": "Abre tu monedero de Vinted",
   "vt.nEtat": "{n}: {etat}",
   "vt.sansAFaire": {"one": "Por hacer · {n} sin etiqueta", "other": "Por hacer · {n} sin etiqueta"},
