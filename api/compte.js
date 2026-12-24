@@ -128,6 +128,7 @@ import { recevoirUsage, routeUsageAdmin, effacerUsage } from './_lib/usage-pilot
 import { routeAdmin } from './_lib/admin-comptes.js';
 import { routeTableauAdmin, FONCTIONS_API } from './_lib/admin-tableau.js';
 import { routeEmailsIaAdmin } from './_lib/admin-emails-ia.js';   // (22 déc., lot emails-ia) « E-mails à mieux lire » : les gabarits de l'IA de secours, propriétaire seul
+import { routeErreursDuJour } from './_lib/erreurs-du-jour.js';   // (24 déc., props 49-50) « Erreurs du jour » : erreurs des clients par cause + e-mails du jour, propriétaire seul
 import { routeVintedAdmin } from './_lib/admin-vinted.js';   // (22 déc.) « Vinted a changé ? » : les écarts vus par les extensions, propriétaire seul   // (7 déc.) Administration lot 3 : « tout ce qui se passe »
 import { routeTechniqueAdmin } from './_lib/admin-technique.js';   // (19 déc.) « Technique et statistiques » : base, services, comptes, produit, limites
 import { routeStatsAdmin } from './_lib/admin-stats.js';   // (22 déc., lot admin-stats) Statistiques : ventes anonymes, retours, visites, départs, place
@@ -3168,6 +3169,8 @@ export default async function handler(req, res) {
   // (22 déc.) `&quoi=vinted` : « Vinted a changé ? » (api/_lib/admin-vinted.js) — lecture seule, aucun e-mail, aucune notification.
   // (19 déc.) `&quoi=technique` : la base, Supabase, Vercel, e-mails, notifications, extension, plantages, comptes, produit
   // et limites (api/_lib/admin-technique.js), même garde ; `SUPABASE_PAT` / `VERCEL_TOKEN` lus ici seulement, côté serveur.
+  // (24 déc., props 49-50) `&quoi=erreurs-jour` : les erreurs des clients des dernières 24 h par cause, vendeurs touchés (identifiant
+  // court seulement), première et dernière fois, geste ; e-mails du jour / 300 (api/_lib/erreurs-du-jour.js), même garde.
   // (23 déc.) `&quoi=extension` : interrupteurs, déploiement, retour, pannes (api/_lib/pilotage-extension.js) — propriétaire seul.
   if (mode === 'pilotage' && req.query && req.query.quoi === 'extension') {
     if (m !== 'GET' && m !== 'POST') return repondre(res, 405, { erreur: 'GET ou POST' });
@@ -3185,7 +3188,7 @@ export default async function handler(req, res) {
     // (15 nov.) `&quoi=parcours` : Réglages → Nouveaux comptes (api/_lib/parcours-comptes.js), même garde.
     // (22 déc., lot admin-stats) `&quoi=stats` dans la même chaîne : api/_lib/admin-stats.js, même garde.
     const quoi = req.query && req.query.quoi;
-    const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'stats' ? await routeStatsAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1'), noms: !!(req.query && req.query.noms === '1') }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : quoi === 'emails-ia' ? await routeEmailsIaAdmin({ utilisateur }) : quoi === 'tableau' ? await routeTableauAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'vinted' ? await routeVintedAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'usage' ? await routeUsageAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'stats' ? await routeStatsAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'technique' ? await routeTechniqueAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1'), fonctions: FONCTIONS_API.length, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } }) : await routePilotage({ utilisateur, prix: { extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CGV.centimes } });
+    const r = quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : quoi === 'stats' ? await routeStatsAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1'), noms: !!(req.query && req.query.noms === '1') }) : quoi === 'admin' ? await routeAdmin({ utilisateur }) : quoi === 'emails-ia' ? await routeEmailsIaAdmin({ utilisateur }) : quoi === 'tableau' ? await routeTableauAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'vinted' ? await routeVintedAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'erreurs-jour' ? await routeErreursDuJour({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'usage' ? await routeUsageAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'stats' ? await routeStatsAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1') }) : quoi === 'technique' ? await routeTechniqueAdmin({ utilisateur, frais: !!(req.query && req.query.frais === '1'), fonctions: FONCTIONS_API.length, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } }) : await routePilotage({ utilisateur, prix: { extension: PRIX_EXTENSION_CENTIMES, pro: PRIX_PRO_CGV.centimes } });
     return repondre(res, r.code, r.corps);
   }
   if (mode === 'mesures') return (m === 'GET' || m === 'POST') ? mesures(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });

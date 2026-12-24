@@ -175,9 +175,11 @@ export async function recevoirPannes({ utilisateur, corps, env = process.env, fe
   const n = await r.json().catch(() => null);
   return { code: 200, corps: { ok: true, ranges: Number.isInteger(n) ? n : null } };
 }
-// Les pannes des 7 jours, groupées : { etat: 'lu', groupes } · { etat: 'migration-070' } · { etat: 'pas-su' }.
-export async function lirePannes7j({ env, fetcher, maintenant = Date.now() }) {
+// Les lignes brutes des 7 jours (24 déc., erreurs-du-jour : la carte « Erreurs du jour » les relit sur 24 h ET 7 j) :
+// { etat: 'lu', lignes } · { etat: 'migration-070' } · { etat: 'pas-su' }. Une page ratée ⇒ « pas su » (jamais une partie).
+export async function lirePannesLignes7j({ env, fetcher, maintenant = Date.now() }) {
   const { url, service } = cfg(env);
+  if (!service) return { etat: 'pas-su' };
   const depuis = new Date(maintenant - 7 * 864e5).toISOString();
   const out = [];
   for (let p = 0; p < 50; p++) {
@@ -189,9 +191,14 @@ export async function lirePannes7j({ env, fetcher, maintenant = Date.now() }) {
     const j = await r.json().catch(() => null);
     if (!Array.isArray(j)) return { etat: 'pas-su' };
     out.push(...j);
-    if (j.length < 1000) return { etat: 'lu', groupes: grouperPannes(out, { maintenant }) };
+    if (j.length < 1000) return { etat: 'lu', lignes: out };
   }
-  return out.length ? { etat: 'lu', groupes: grouperPannes(out, { maintenant }) } : { etat: 'pas-su' };
+  return out.length ? { etat: 'lu', lignes: out } : { etat: 'pas-su' };
+}
+// Les pannes des 7 jours, groupées : { etat: 'lu', groupes } · { etat: 'migration-070' } · { etat: 'pas-su' }.
+export async function lirePannes7j({ env, fetcher, maintenant = Date.now() }) {
+  const l = await lirePannesLignes7j({ env, fetcher, maintenant });
+  return l.etat === 'lu' ? { etat: 'lu', groupes: grouperPannes(l.lignes, { maintenant }) } : l;
 }
 
 // ── L'ADMINISTRATION (propriétaire seul) ──────────────────────────────────────────────────────────────────────────────
