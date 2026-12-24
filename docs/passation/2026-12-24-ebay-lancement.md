@@ -17,8 +17,8 @@ Un geste par ligne. **Rien n’est publié sans ton toucher.** Si une étape ne 
 la capture d’écran avec le numéro de l’étape.
 
 **Étape 1 : relier le compte**
-1. Ouvre VRM, touche « Plus » (barre du bas), puis eBay dans le groupe « Sites ». Ce groupe n’apparaît qu’avec deux
-   sites prouvés ; sinon : « Plus » → Réglages → « Connexions » → eBay.
+1. Ouvre VRM et touche eBay dans la barre du bas (niveau 1 : Ma journée · tes sites · Stock · Argent). Tant qu’eBay
+   n’est pas relié, il n’y est pas : ouvre Réglages → « Connexions » → eBay.
 2. Touche « Relier mon compte eBay » (le même mot partout : onglet eBay, espace eBay, Réglages).
 3. eBay s’ouvre : connecte-toi, puis touche « J’accepte ».
 4. Tu reviens dans VRM. **Tu dois voir** ton pseudo eBay et le site (eBay.fr, euros).
