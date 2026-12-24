@@ -44,7 +44,7 @@ const MUTATIONS = {
   'annuel-une-facture': ['api/_lib/montee-regle.js', "Number(f.montant) > 0).length >= 2", "Number(f.montant) > 0).length >= 1"],
   'annuel-chaque-fois': ['api/_lib/montee-regle.js', "if (dejaPropose || String(statut", "if (String(statut"],
   'tva-franchise-devinee': ['api/_lib/mention-tva.js', "return /293\\s*B/i.test(t) && /non\\s+applicable/i.test(t) ? 'franchise' : 'ttc';", "return /293\\s*B/i.test(t) || !t ? 'franchise' : 'ttc';"],
-  'faits-inventes': ['src/abonnement/montee.js', "if (!plan || !cible) return [];", "if (!plan || !cible) return [{ cle: 'sansNum', n: 37 }];"],
+  'faits-inventes': ['src/abonnement/montee.js', "&& enLigne && Number.isInteger(enLigne.sansNum) && enLigne.sansNum > 0) {\n    faits.push({ cle: 'sansNum', n: enLigne.sansNum });", ") {\n    faits.push({ cle: 'sansNum', n: (enLigne && enLigne.sansNum) || 37 });"],
   'faits-sans-plafond': ['src/abonnement/montee.js', "comptes > lim && c &&", "c &&"],
   'mention-retiree-carte': ['src/abonnement/ChoixForfait.jsx', "<MentionTva x={x}/>", ""],
   'mention-retiree-recap': ['src/abonnement/RecapPaiement.jsx', "<MentionTva x={x}/>", ""],
@@ -70,7 +70,7 @@ async function controles() {
   try {
   dit(regle.offreDessous('illimite', T) === 'pro' && regle.offreDessous('pro', T) === 'extension' && regle.offreDessous('extension', T) === null, '60 l’offre du dessous suit le rang (24,99 → 19,99 → 9,99 → rien)');
   dit(regle.offreDessous('illimite', ['extension', 'illimite']) === 'extension' && regle.offreDessous('pro', ['pro']) === null, '60 une offre fermée n’est jamais proposée (on saute à l’offre ouverte suivante, sinon rien)');
-  dit(/offreDessous\(e\.plan, ouvertesDe\(e\)\)/.test(reg) && /\['offre:' \+ dessous/.test(reg) && /changerOffre\(String\(choix\)\.slice\(6\), \{ depuisResiliation: true \}\)/.test(reg), '60 « Résilier » propose l’offre du dessous à côté de la pause, la descente passe par changerOffre');
+  dit(/offreDessous\(e\.plan, ouvertesDe\(e\)\)/.test(reg) && /const optDessous = dessous && prixDessous \? \[\['offre:' \+ dessous/.test(reg) && /options: \[\.\.\.optDessous, /.test(reg) && /changerOffre\(String\(choix\)\.slice\(6\), \{ depuisResiliation: true \}\)/.test(reg), '60 « Résilier » propose l’offre du dessous à côté de la pause, la descente passe par changerOffre');
   dit(/mode=changer-plan[^\n]*body: JSON\.stringify\(\{ plan, cgv: true/.test(reg) && /depuisResiliation \? ' ' \+ tr\('montee\.dessous\.cgv'\)/.test(reg), '60 depuis la résiliation : CGV dites dans la confirmation, la route existante `changer-plan` (fin de période)');
   } catch (e) { dit(false, 'section « 60 » exécutée', String(e && e.message || e)); }
 
