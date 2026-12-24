@@ -192,6 +192,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['La quota eBay in «Tutto bene?»', 'E lo stato in diretta dei tuoi account.'],
     de: ['Das eBay-Kontingent in „Alles gut?“', 'Und der Live-Status deiner Konten.'],
   },
+  'ebay-litiges-dans-vrm': {
+    en: ['eBay: returns and disputes handled in VRM', 'Accept, refund, contest, without opening eBay.'],
+    es: ['eBay: devoluciones y disputas resueltas en VRM', 'Aceptar, reembolsar, impugnar, sin abrir eBay.'],
+    it: ['eBay: resi e contestazioni gestiti in VRM', 'Accetta, rimborsa, contesta, senza aprire eBay.'],
+    de: ['eBay: Rücknahmen und Fälle in VRM erledigen', 'Akzeptieren, erstatten, widersprechen, ohne eBay.'],
+  },
+  'ebay-livraison-pays': {
+    en: ['eBay: add a carrier, exclude countries', 'Selling settings → Shipping, the buyer pays shipping.'],
+    es: ['eBay: añade un transportista, excluye países', 'Ajustes de venta → Envío, el comprador paga el envío.'],
+    it: ['eBay: aggiungi un corriere, escludi paesi', 'Impostazioni di vendita → Spedizione, paga l’acquirente.'],
+    de: ['eBay: Versanddienst hinzufügen, Länder ausschließen', 'Verkaufseinstellungen → Versand, der Käufer zahlt.'],
+  },
   'ebay-tout-en-direct': {
     en: ['eBay: everything arrives in seconds', 'Messages, offers, returns, disputes, feedback.'],
     es: ['eBay: todo llega en segundos', 'Mensajes, ofertas, devoluciones, disputas, valoraciones.'],

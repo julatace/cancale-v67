@@ -4,6 +4,7 @@
 import { fraisEbayDuMois, fraisEbayDesMois, chargerFraisHorsVenteEbay } from './ebay/fraisHorsVente.js';   // (24 déc., n° 70) frais eBay liés à aucune vente
 import { avecGpsrEbay, poserStockageGpsr } from './ebay/gpsr.js';   // (24 déc., lot ebay-europe-24dec, n° 69) GPSR par marque
 import { lireValeur } from './memoireLocale.js';
+import { ONGLET_LITIGE_EBAY, demandeLitigeEbay } from './ebay/litigeCible.js';   // (24 déc., ebay-litiges)
 import { etatAutorisationEbay, CODE_AUTORISATION_EBAY, demanderAutorisationEbay } from './autorisationEbay.js';   // (23 déc.) eBay : autorisation facultative de l'extension
 import { EVT_CHOIX_NOTIFS } from './notifications/ouvrir.js';   // (20 déc.) « Tes notifications »
 import { ecouterSauvegarde } from './ecouteCles.js';
@@ -17859,7 +17860,7 @@ function TitreMessages({ titre = '' }) {
 }
 // (22 déc., cloud-annonces) « Cloud » (les annonces gardées, « Remettre en vente ») : une feuille d'Annonces (src/cloud/FeuilleCloud.jsx).
 const VUES_DEPLACEES = { republier: ['cat_annonces', 'republier'], favoris: ['cat_msg', 'favoris'], cloud: ['cat_annonces', 'cloud'] };
-const ONGLETS_LIENS=['menu','premierspas','messites','administration','espace_ebay','espace_vinted','espace_leboncoin','espace_vestiaire','extension','connexions','adistance','etiquetage','serveur',...Object.keys(CHEMINS_ARGENT),'litiges','republier','cloud','favoris','ventes','annonces','messages','achats','retraits','journee','trancher','semaine','collectif','plat_vinted','plat_leboncoin','plat_ebay','plat_vestiaire','ebay','prixmarche','dashboard','compta','cat_annonces','cat_ventes','cat_achats','cat_bord','colis','cat_msg','cat_expedition','garage','organisation','communaute','parrainage','emails','invoices','masques','automatisations','settings','vintedaccounts','catalog','sales','stockvinted','leboncoin','ebay_annonces','ebay_ventes','ebay_agent','ebay_messages','vinted_annonces','inventory'];
+const ONGLETS_LIENS=['menu','premierspas','messites','administration','espace_ebay','espace_vinted','espace_leboncoin','espace_vestiaire','extension','connexions','adistance','etiquetage','serveur',...Object.keys(CHEMINS_ARGENT),'litiges','republier','cloud','favoris','ventes','annonces','messages','achats','retraits','journee','trancher','semaine','collectif','plat_vinted','plat_leboncoin','plat_ebay','plat_vestiaire','ebay','prixmarche','dashboard','compta','cat_annonces','cat_ventes','cat_achats','cat_bord','colis','cat_msg','cat_expedition','garage','organisation','communaute','parrainage','emails','invoices','masques','automatisations','settings','vintedaccounts','catalog','sales','stockvinted','leboncoin','ebay_annonces','ebay_ventes','ebay_litige','ebay_agent','ebay_messages','vinted_annonces','inventory'];
 const ONGLETS_DEPLACES = {
   // (15 déc., revue-parfaite-a) `?tab=inventory` (l'ancien écran Inventaire, retiré du menu au lot DJ4, 11 nov.) ouvrait Aujourd'hui :
   // un ancien lien mène au Stock, qui l'a remplacé. L'écran reste dans le code (rien supprimé), joignable par aucun lien.
@@ -35648,6 +35649,11 @@ function AppCoeur() {
     const d=DEMANDE_EBAY_CIBLE;
     if(d.id && Date.now()-d.at<30000){ setEbayVue(d.compte||'principal'); setEbayCible({compte:d.compte||'principal',section:'ventes',id:String(d.id),itemId:null}); }
     d.id=null; subVoulue.current='ventes'; setTab('plat_ebay'); },[tab]);
+  // (24 déc., ebay-litiges) « Répondre » à un retour / litige eBay que VRM sait traiter : eBay › Clients, sur SON compte ; la
+  // demande (src/ebay/litigeCible.js) est prise par ClientsEbay, qui ouvre la feuille de CE litige.
+  React.useEffect(()=>{ if(tab!==ONGLET_LITIGE_EBAY)return;
+    const d=demandeLitigeEbay(); if(d&&Array.isArray(comptesEbay)&&comptesEbay.length>=2&&comptesEbay.some((c)=>c.ref===d.compte)){ setEbayVueBrut(d.compte); }
+    subVoulue.current='clients'; setTab('plat_ebay'); },[tab]);
   const [ebayVue,setEbayVueBrut]=useState(()=>{ const v=load('vrm_ebay_vue','*'); return (typeof v==='string'&&v)?v:'*'; });
   useEffect(()=>onCloudReady(()=>setEbayVueBrut((v)=>v==='*'?((()=>{ const n=load('vrm_ebay_vue','*'); return (typeof n==='string'&&n)?n:'*'; })()):v)),[]);
   const setEbayVue=(v)=>{ const n=(typeof v==='string'&&v)?v:'*'; setEbayCible(null); setEbayVueBrut(n); save('vrm_ebay_vue',n); };

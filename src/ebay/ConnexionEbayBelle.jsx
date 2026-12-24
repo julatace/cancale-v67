@@ -24,6 +24,7 @@ import { LogoSite } from '../natif/LogoSite.jsx';
 import { cx } from '../natif/outils.js';
 import { etatCompte, raisonConnexion } from './parametres.js';
 import { MOTEURS, reglagesCompte } from './automatismes.js';
+import EnDirectEbay from './EnDirectEbay.jsx';   // (24 déc., ebay-litiges) « Ventes eBay en direct » proposé dès la connexion
 import './connexion-ebay.css';   // le dessin (section « La connexion eBay, belle »)
 import {
   refCompte, cleType, marcheLu, initiales, compteDefaut, compteDuRetour, ETAPES, etapesDe, departDepuis, avecEtape, etapeSuivante,
@@ -119,7 +120,7 @@ const depuisLe = (c) => { const t = Number((c && c.jeton && c.jeton.enregistreLe
 
 // ═══ AU RETOUR D'eBAY : la feuille ══════════════════════════════════════════
 // `retour` : { statut, raison, compte, nouveau } lu dans l'adresse ; `comptes` : la route `status` (undefined en lecture).
-export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer, guideAOuvrir = false, listings = null }) {
+export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer, guideAOuvrir = false, listings = null, headers = null }) {
   const code = raisonConnexion(retour && retour.statut, retour && retour.raison);
   const ok = code === 'connecte';
   const pseudo = (retour && retour.compte) || '';
@@ -157,6 +158,10 @@ export function RetourEbay({ retour, comptes, onReessayer, onFermer, onCommencer
             <div className="ecx-r"><span>{tr('efi.cx.annonces')}</span><b>{nbRetour == null ? '—' : nombre(nbRetour)}</b></div>
           </div>
         ) : null}
+        {/* (24 déc., ebay-litiges) « VENTES eBAY EN DIRECT » PROPOSÉ ICI, juste après la connexion (avant : seulement dans Réglages →
+            eBay) : l'état RELU chez eBay pour CE compte et SON interrupteur (src/ebay/EnDirectEbay.jsx, « fait » seulement relu).
+            Serveur pas prêt (clé de signature absente) ⇒ rien n'est montré (jamais un interrupteur qui ne fait rien). */}
+        {ok && lu && headers ? <div className="ecx-direct" data-ecx-direct={refCompte(lu)}><EnDirectEbay compte={refCompte(lu)} headers={headers} titre={tr('elit.direct.titre')} sansDerniers/></div> : null}
         {!ok && code === 'autre' && retour && retour.raison ? <Pourquoi><p>{tr('ebay.cx.err.detail', { detail: String(retour.raison).slice(0, 120) })}</p></Pourquoi> : null}
         <div className="ecx-geste ecx-geste-feuille">
           {ok ? (

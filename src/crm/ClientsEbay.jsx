@@ -12,6 +12,7 @@ import { Groupe, Rangee, Segmente, Feuille, Bouton, Attente, ChampRecherche, Cha
 import { tr, monnaie, date as dateLangue, dateRelative } from '../i18n/index.js';
 import { appelCrm, oublierModeles, variablesDe, VARIABLES, LONGUEUR_EVALUATION, LONGUEUR_MESSAGE, TEXTES_MAX, cleExclusion, SITES_EXCLUSION } from './api.js';
 import FicheAcheteur, { ZoneTexte } from './FicheAcheteur.jsx';
+import { prendreLitigeEbay } from '../ebay/litigeCible.js';   // (24 déc., ebay-litiges) « Répondre » ouvre CE litige ici
 import './crm.css';
 
 const jour = (iso) => (iso ? dateLangue(iso, { day: 'numeric', month: 'short' }) : '—');
@@ -170,12 +171,31 @@ function Exclus({ headers, compte, confirm }) {
   </>;
 }
 
-function Suivi({ headers, compte, confirm, domaine }) {
+// (24 déc., ebay-litiges) Un litige de PAIEMENT : ce qu'eBay permet, relu à l'ouverture de sa feuille (`crmlitige`).
+// « Accepter » n'existe que si eBay le propose SANS pièce demandée ; sinon la raison, et le geste reste chez eBay.
+export const RAISON_ACCEPTER = { etat: 'elit.raison.etat', choix: 'elit.raison.choix', pieces: 'elit.raison.pieces', revision: 'elit.raison.revision' };
+
+function Suivi({ headers, compte, confirm, domaine, cible = null }) {
   const [avis, setAvis] = React.useState(undefined), [lit, setLit] = React.useState(undefined), [err, setErr] = React.useState('');
   const [rep, setRep] = React.useState(null), [geste, setGeste] = React.useState(null);
+  const [detail, setDetail] = React.useState(undefined);   // le détail relu du litige de paiement ouvert : undefined · null (pas su) · { … }
+  const [introuvable, setIntrouvable] = React.useState(null);
+  const ouvrirGeste = React.useCallback((x) => {
+    setGeste({ x, note: '' }); setDetail(undefined);
+    if (x.sorte === 'paiement') appelCrm('crmlitige', { sorte: 'paiement', id: x.id }, headers, compte).then((j) => setDetail(j && j.litige ? j.litige : null)).catch(() => setDetail(null));
+  }, [compte, headers]);
   const lireAvis = React.useCallback(async () => { setAvis(undefined); try { setAvis((await appelCrm('crmavis', {}, headers, compte)).avis); } catch (e) { setErr(e.message); setAvis(null); } }, [compte]);
   const lireLit = React.useCallback(async () => { setLit(undefined); try { setLit(await appelCrm('crmlitiges', {}, headers, compte)); } catch (e) { setErr(e.message); setLit(null); } }, [compte]);
   React.useEffect(() => { lireAvis(); lireLit(); }, [compte]);
+  // (24 déc., ebay-litiges) LE litige demandé (sa sorte et SON n° chez eBay, jamais un titre) : sa feuille s'ouvre dès la liste lue ;
+  // absent de la liste d'eBay ⇒ dit, avec le lien vers eBay (jamais un autre litige à sa place).
+  const cibleVue = React.useRef(false);
+  React.useEffect(() => {
+    if (!cible || cibleVue.current || !lit || !Array.isArray(lit.litiges)) return;
+    cibleVue.current = true;
+    const x = lit.litiges.find((y) => y.sorte === cible.sorte && String(y.id) === String(cible.id));
+    if (x && x.ouvert) ouvrirGeste(x); else setIntrouvable(cible);
+  }, [cible, lit, ouvrirGeste]);
   const publier = async () => {
     if (!await confirm({ title: tr('crm.avis.confirmer.titre'), desc: rep.texte, ok: tr('crm.avis.confirmer.ok'), cancel: tr('crm.annuler') })) return undefined;
     try { await appelCrm('crmrepondreavis', { feedbackId: rep.avis.id, texte: rep.texte, confirme: true }, headers, compte, true); setAvis((l) => l.map((a) => (a.id === rep.avis.id ? { ...a, reponse: rep.texte } : a))); setRep(null); return undefined; }
@@ -183,6 +203,18 @@ function Suivi({ headers, compte, confirm, domaine }) {
   };
   // Un geste sur un retour ou un litige : l'action EXISTANTE de la route pour un retour (deciderretour,
   // rembourserretour), `crmcontester` pour un litige de paiement ou une réclamation. Toujours confirmé.
+  // (24 déc., ebay-litiges) ACCEPTER un litige de paiement : la confirmation dit les conséquences (l'acheteur est remboursé de CE
+  // montant, pris sur tes ventes eBay ; plus de contestation possible ; il garde l'article). Le montant VU part avec la demande.
+  const accepter = async () => {
+    const x = geste.x, d = detail;
+    if (!d || !d.acceptable || !d.montant) return undefined;
+    const m = monnaie(Number(d.montant.value), d.montant.currency);
+    if (!await confirm({ title: tr('elit.accepter.titre', { montant: m }), desc: tr('elit.accepter.desc', { montant: m }), ok: tr('elit.accepter.ok'), cancel: tr('crm.annuler'), danger: true, irreversible: true })) return undefined;
+    try {
+      const j = await appelCrm('crmaccepter', { id: x.id, montantVu: d.montant, confirme: true }, headers, compte, true);
+      setGeste(null); lireLit(); return j && j.verifie ? tr('elit.accepter.fait') : tr('elit.accepter.envoye');
+    } catch (e) { throw new Error(tr('crm.erreur', { raison: e.message })); }
+  };
   const faire = async (quoi) => {
     const x = geste.x;
     const libelle = quoi === 'accepter' ? tr('crm.geste.accepter') : quoi === 'refuser' ? tr('crm.geste.refuser') : quoi === 'rembourser' ? tr('crm.geste.rembourser', { montant: monnaie(Number(x.montant.value), x.montant.currency) }) : tr('crm.geste.contester');
@@ -204,8 +236,12 @@ function Suivi({ headers, compte, confirm, domaine }) {
     {lit === undefined ? <Attente forme="rangees" n={3}/> : lit === null ? <PasSu onRelire={lireLit} raison={err}/> :
       <Groupe titre={tr('crm.litiges.titre')} pied={[tr('crm.litiges.pied'), lit.manque && lit.manque.length ? tr('crm.litiges.manque', { quoi: lit.manque.map((k) => tr(MANQUE[k])).join(', ') }) : '', lit.scopePaiement ? tr('crm.litiges.scope') : ''].filter(Boolean).join(' ')} attrs={{ 'data-crm-litiges': l.length }}>
         {l.length ? l.map((x) => <Rangee key={x.sorte + x.id} titre={tr(SORTE[x.sorte] || 'crm.sorte.cas')} sousTitre={x.ouvert ? (x.limite ? tr('crm.litiges.avant', { date: jour(x.limite) }) : tr('crm.litiges.sansDate')) : tr('crm.litiges.clos')} ton={x.ouvert && x.limite && Date.parse(x.limite) - Date.now() < 3 * 86400000 ? 'ambre' : 'neutre'}
-          valeur={x.montant ? monnaie(Number(x.montant.value), x.montant.currency) : null} detailValeur={x.titre || ''} fin={x.ouvert ? 'chevron' : null} onClick={x.ouvert ? () => setGeste({ x, note: '' }) : null} attrs={{ 'data-crm-litige': x.sorte + ':' + x.id }}/>) : <Rangee titre={tr('crm.litiges.vide')}/>}
+          valeur={x.montant ? monnaie(Number(x.montant.value), x.montant.currency) : null} detailValeur={x.titre || ''} fin={x.ouvert ? 'chevron' : null} onClick={x.ouvert ? () => ouvrirGeste(x) : null} attrs={{ 'data-crm-litige': x.sorte + ':' + x.id }}/>) : <Rangee titre={tr('crm.litiges.vide')}/>}
       </Groupe>}
+    {introuvable ? <Groupe attrs={{ 'data-crm-litige-introuvable': introuvable.sorte + ':' + introuvable.id }}>
+      <Rangee titre={tr('elit.introuvable')} sousTitre={tr(SORTE[introuvable.sorte] || 'crm.sorte.cas')} fin="chevron"
+        onClick={() => { try { window.open(`https://${domaine}/sh/ord/?filter=status:RETURNS`, '_blank', 'noopener'); } catch (_) {} }}/>
+    </Groupe> : null}
     <Feuille ouverte={!!rep} onFermer={() => setRep(null)} titre={rep ? tr('crm.avis.feuille', { acheteur: rep.avis.de }) : ''} detente="auto"
       pied={<Bouton variante="plein" indisponible={!rep || !rep.texte.trim()} onClick={publier} attrs={{ 'data-crm-avis-publier': '' }}>{tr('crm.avis.confirmer.ok')}</Bouton>}>
       {rep ? <><p className="crm-pied">« {rep.avis.texte} »</p><ZoneTexte libelle={tr('crm.avis.repondre')} valeur={rep.texte} max={LONGUEUR_EVALUATION} lignes={2} onChange={(v) => setRep((r) => ({ ...r, texte: v }))}/><p className="crm-pied">{tr('crm.avis.pied')}</p></> : null}
@@ -216,6 +252,10 @@ function Suivi({ headers, compte, confirm, domaine }) {
           {geste.x.sorte === 'retour' && geste.x.etat === 'RETURN_REQUESTED' ? <Rangee titre={tr('crm.geste.accepter')} fin="chevron" onClick={() => faire('accepter')} attrs={{ 'data-crm-geste': 'accepter' }}/> : null}
           {geste.x.sorte === 'retour' && geste.x.montant && !geste.x.rembourse ? <Rangee titre={tr('crm.geste.rembourser', { montant: monnaie(Number(geste.x.montant.value), geste.x.montant.currency) })} fin="chevron" onClick={() => faire('rembourser')} attrs={{ 'data-crm-geste': 'rembourser' }}/> : null}
           {geste.x.sorte === 'retour' && geste.x.etat === 'RETURN_REQUESTED' ? <Rangee titre={tr('crm.geste.refuser')} fin="chevron" indisponible={!geste.note.trim()} raison={tr('crm.geste.note')} onClick={() => faire('refuser')} attrs={{ 'data-crm-geste': 'refuser' }}/> : null}
+          {geste.x.sorte === 'paiement' && detail === undefined ? <Rangee titre={tr('elit.lecture')} attrs={{ 'data-crm-accepter': 'lecture' }}/> : null}
+          {geste.x.sorte === 'paiement' && detail && detail.acceptable && detail.montant ? <Rangee titre={tr('elit.accepter.ligne')} valeur={monnaie(Number(detail.montant.value), detail.montant.currency)} fin="chevron" onClick={accepter} attrs={{ 'data-crm-geste': 'accepter-litige' }}/> : null}
+          {geste.x.sorte === 'paiement' && detail && !detail.acceptable ? <Rangee titre={tr('elit.accepter.ligne')} indisponible raison={tr(RAISON_ACCEPTER[detail.raison] || 'elit.raison.etat')} sousTitre={tr(RAISON_ACCEPTER[detail.raison] || 'elit.raison.etat')} attrs={{ 'data-crm-accepter': 'non:' + detail.raison }}/> : null}
+          {geste.x.sorte === 'paiement' && detail === null ? <Rangee titre={tr('elit.passu')} attrs={{ 'data-crm-accepter': 'passu' }}/> : null}
           {geste.x.sorte === 'paiement' || geste.x.sorte === 'reclamation' ? <Rangee titre={tr('crm.geste.contester')} fin="chevron" indisponible={!geste.note.trim()} raison={tr('crm.geste.note')} onClick={() => faire('contester')} attrs={{ 'data-crm-geste': 'contester' }}/> : null}
           <Rangee titre={tr('crm.geste.surEbay')} fin="chevron" onClick={() => { try { window.open(geste.x.orderId ? `https://${domaine}/sh/ord/details?orderid=${encodeURIComponent(geste.x.orderId)}` : `https://${domaine}/sh/ord`, '_blank', 'noopener'); } catch (_) {} }}/>
         </Groupe>
@@ -226,7 +266,8 @@ function Suivi({ headers, compte, confirm, domaine }) {
 }
 
 export default function ClientsEbay({ compte = 'principal', headers, confirm, domaine = 'www.ebay.fr' }) {
-  const [vue, setVue] = React.useState(() => { try { const v = sessionStorage.getItem('vrm_crm_vue'); return ['acheteurs', 'auto', 'exclus', 'suivi'].includes(v) ? v : 'acheteurs'; } catch (_) { return 'acheteurs'; } });
+  const [cible] = React.useState(() => prendreLitigeEbay(compte));   // (24 déc.) une fois, pour CE compte
+  const [vue, setVue] = React.useState(() => { if (cible) return 'suivi'; try { const v = sessionStorage.getItem('vrm_crm_vue'); return ['acheteurs', 'auto', 'exclus', 'suivi'].includes(v) ? v : 'acheteurs'; } catch (_) { return 'acheteurs'; } });
   const [fiche, setFiche] = React.useState(null);
   const choisir = (v) => { setVue(v); try { sessionStorage.setItem('vrm_crm_vue', v); } catch (_) {} };
   const opts = [['acheteurs', 'crm.vue.acheteurs'], ['auto', 'crm.vue.auto'], ['exclus', 'crm.vue.exclus'], ['suivi', 'crm.vue.suivi']].map(([cle, k]) => ({ cle, libelle: tr(k) }));
@@ -236,7 +277,7 @@ export default function ClientsEbay({ compte = 'principal', headers, confirm, do
     {/* Quatre vues (cinq ne tiennent pas à 390 px) : les modèles de réponse vivent sous les automatismes. */}
     {vue === 'auto' ? <><Automatismes headers={headers} compte={compte} confirm={confirm}/><Reponses headers={headers} compte={compte}/></> : null}
     {vue === 'exclus' ? <Exclus headers={headers} compte={compte} confirm={confirm}/> : null}
-    {vue === 'suivi' ? <Suivi headers={headers} compte={compte} confirm={confirm} domaine={domaine}/> : null}
+    {vue === 'suivi' ? <Suivi headers={headers} compte={compte} confirm={confirm} domaine={domaine} cible={cible}/> : null}
     <FicheAcheteur acheteur={fiche || ''} compte={compte} headers={headers} confirm={confirm} ouverte={!!fiche} onFermer={() => setFiche(null)}/>
   </section>;
 }

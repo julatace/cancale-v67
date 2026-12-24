@@ -110,6 +110,23 @@ export function litigesPaiementLus(d) {
     sorte: 'paiement', id: String((x && x.paymentDisputeId) || ''), orderId: String((x && x.orderId) || ''), itemId: '', acheteur: String((x && x.buyerUsername) || ''),
     etat, ouvert: !/^(CLOSED)$/.test(etat), date: dateIso(x && x.openDate), limite: dateIso(x && x.respondByDate), montant: montant(x && x.amount), motif: String((x && x.reason) || ''), titre: '' }; }).filter((x) => ID_LITIGE.test(x.id));
 }
+// (24 déc., ebay-litiges) LE DÉTAIL D'UN LITIGE DE PAIEMENT (Fulfillment `getPaymentDispute`) — PUR, exécuté par
+// scripts/audit-ebay-litiges-24dec.cjs. Ce qu'eBay PERMET (`availableChoices` : ACCEPT, CONTEST), les pièces qu'il DEMANDE
+// (`evidenceRequests` : absent = aucune demandée, la doc d'eBay), sa version (`revision`). « Accepter depuis VRM » n'existe
+// que si eBay attend le vendeur (ACTION_NEEDED), propose ACCEPT, ne demande AUCUNE pièce, et donne sa version ; sinon
+// `raison` dit pourquoi (le geste reste chez eBay). Forme illisible ⇒ null (« pas su »), jamais « acceptable ».
+export function detailLitigePaiement(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  const id = String(d.paymentDisputeId || '');
+  if (!ID_LITIGE.test(id)) return null;
+  const etat = String(d.paymentDisputeStatus || '').toUpperCase();
+  const choix = Array.isArray(d.availableChoices) ? d.availableChoices.map((c) => String(c).toUpperCase()) : [];
+  const pieces = d.evidenceRequests == null ? 0 : Array.isArray(d.evidenceRequests) ? d.evidenceRequests.length : null;
+  const revision = d.revision != null && Number.isInteger(Number(d.revision)) ? Number(d.revision) : null;
+  const raison = etat !== 'ACTION_NEEDED' ? 'etat' : !choix.includes('ACCEPT') ? 'choix' : pieces !== 0 ? 'pieces' : revision == null ? 'revision' : '';
+  return { id, etat, choix, pieces, revision, montant: montant(d.amount), motif: String(d.reason || '').slice(0, 60), limite: dateIso(d.respondByDate),
+    orderId: String(d.orderId || ''), reponse: String(d.sellerResponse || '').toUpperCase(), acceptable: !raison, raison };
+}
 // Les blocages des automatismes : TOUT retour ou litige (ouvert OU clos) — une commande
 // qui a connu un retour ne reçoit plus de « merci » ni de demande d'évaluation.
 export function blocagesDe(listes) {
@@ -344,6 +361,44 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
     return w.coupure || w.status >= 500 ? echec('eBay n’a pas répondu — je ne sais pas si la demande est partie. Regarde sur eBay.', 504, 'incertain') : echec('eBay a refusé de porter cette réclamation devant eBay.', w.status >= 400 ? w.status : 422, 'refus');
   }
 
+  // (24 déc., ebay-litiges) LE DÉTAIL d'un litige de paiement, relu chez eBay (lecture seule) : l'écran ne montre
+  // « Accepter » que si eBay le permet sans pièce (`detailLitigePaiement`).
+  async function litigeDetail(b, ctx) {
+    const id = String(b.id || '');
+    if (String(b.sorte || '') !== 'paiement' || !ID_LITIGE.test(id)) return echec('Litige invalide.', 400);
+    const a = await jeton(ctx); if (a.ko) return a.ko;
+    const v = await json(`${apizOrigin}/sell/fulfillment/v1/payment_dispute/${encodeURIComponent(id)}`, a.token);
+    if (v.status === 401 || v.status === 403) return echec('eBay n’a pas autorisé VRM à lire ce litige : reconnecte ton compte eBay.', 200, 'scope');
+    const d = v.ok ? detailLitigePaiement(v.data) : null;
+    if (!d) return echec('Ce litige n’a pas pu être relu chez eBay.', 503, 'pas-su');
+    return succes({ litige: d });
+  }
+  // (24 déc., ebay-litiges) « ACCEPTER » un litige de PAIEMENT (Fulfillment `acceptPaymentDispute`) — SON clic, confirmé.
+  // Relu juste avant : eBay attend le vendeur, propose ACCEPT, ne demande AUCUNE pièce ; le montant qu'IL a vu est celui
+  // d'eBay (changé ⇒ rien). Aucune adresse de retour n'est envoyée (l'acheteur garde l'article : c'est ce que dit la
+  // confirmation). « Fait » seulement relu (`verifie`) ; une réponse perdue ⇒ « incertain », jamais renvoyée seule.
+  async function accepterPaiement(b, ctx) {
+    if (b.confirme !== true) return echec('Confirme : rien n’a été envoyé.', 400, 'confirmation');
+    const id = String(b.id || '');
+    if (!ID_LITIGE.test(id)) return echec('Litige invalide.', 400);
+    const vu = montant(b.montantVu);
+    if (!vu) return echec('Le montant que tu as vu manque : rien n’a été envoyé.', 400, 'montant');
+    const a = await jeton(ctx); if (a.ko) return a.ko;
+    const url = `${apizOrigin}/sell/fulfillment/v1/payment_dispute/${encodeURIComponent(id)}`;
+    const v = await json(url, a.token);
+    if (v.status === 401 || v.status === 403) return echec('eBay n’a pas autorisé VRM à lire ce litige : reconnecte ton compte eBay.', 200, 'scope');
+    const d = v.ok ? detailLitigePaiement(v.data) : null;
+    if (!d) return echec('Ce litige n’a pas pu être relu chez eBay — rien n’a été envoyé.', 409, 'pas-relu');
+    if (!d.montant || d.montant.value !== vu.value || d.montant.currency !== vu.currency) return echec('Le montant de ce litige a changé chez eBay : relis-le — rien n’a été envoyé.', 409, 'montant-change');
+    if (d.raison === 'pieces') return echec('eBay demande des pièces pour ce litige : réponds sur eBay — rien n’a été envoyé.', 409, 'pieces');
+    if (d.raison) return echec(`eBay ne propose pas d’accepter ce litige ici (état : ${d.etat || 'inconnu'}) — rien n’a été envoyé.`, 409, d.raison);
+    const w = await json(`${url}/accept`, a.token, { methode: 'POST', corps: { revision: d.revision } });
+    if (!w.ok) return w.coupure || w.status >= 500 ? echec('eBay n’a pas répondu — je ne sais pas si le litige est accepté. Regarde sur eBay avant de recommencer.', 504, 'incertain') : echec('eBay a refusé d’accepter ce litige.', w.status >= 400 ? w.status : 422, 'refus');
+    const apres = await json(url, a.token);
+    const r = apres.ok ? detailLitigePaiement(apres.data) : null;
+    return succes({ accepte: true, verifie: !!r && (r.reponse === 'ACCEPT' || r.etat !== 'ACTION_NEEDED') });
+  }
+
   // ═══ C3 + C4 : LE PASSAGE ═════════════════════════════════════════════════════
   // Appelé par la relecture de l'app (~10 min, app ouverte) et par le cron du matin et du
   // soir (app fermée). Rien n'est envoyé si UNE lecture qui protège (exclusions, retours,
@@ -438,7 +493,7 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
     return bilan;
   }
 
-  return { acheteurs, fiche, reglages, regler, exclusLire, exclure, reintegrer, ecrireAcheteur, avis, repondreAvis, litiges, contester, passer, lireLitiges };
+  return { acheteurs, fiche, reglages, regler, exclusLire, exclure, reintegrer, ecrireAcheteur, avis, repondreAvis, litiges, contester, litigeDetail, accepterPaiement, passer, lireLitiges };
 }
 
 // Toutes les commandes rangées d'un vendeur (tous ses comptes eBay actifs), `_compte`

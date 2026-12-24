@@ -88,6 +88,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-frais-hors-vente', date: '2026-12-24', titre: 'Frais eBay hors vente dans le bénéfice', phrase: 'Boutique, insertion, publicité : lus chez eBay.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebc-frais-hors-vente]' },
   // (24 déc., ebay-quota) « Tout va bien ? » dit le quota eBay de tout VRM et « en direct » ; relectures espacées près du plafond.
   { id: 'ebay-quota-tout-va-bien', date: '2026-12-24', titre: 'Le quota eBay dans « Tout va bien ? »', phrase: 'Et l’état « en direct » de tes comptes.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (24 déc., ebay-litiges) « Répondre » ouvre le retour / le litige DANS VRM ; litige de paiement accepté sans pièce ; « Ventes eBay en
+  // direct » proposé à la connexion ; transporteur ajouté et pays exclus dans « Livraison ».
+  { id: 'ebay-litiges-dans-vrm', date: '2026-12-24', titre: 'eBay : retours et litiges réglés dans VRM', phrase: 'Accepter, rembourser, contester, sans ouvrir eBay.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-livraison-pays', date: '2026-12-24', titre: 'eBay : ajoute un transporteur, exclus des pays', phrase: 'Réglages de vente → Livraison, l’acheteur paie le port.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },

@@ -734,6 +734,7 @@ import { RETIRER_CLE, RETIRER_REGLAGE_CLE, listeRetirerPartout } from '../retire
 import { aRepondreEbay, encoreSurEbay } from '../ebay/apresVente.js';   // (11 déc., lot ebay-apres-vente) « Ce matin » eBay
 import { journalEbayParId } from '../../api/_lib/retrait-guide.js';
 import { FeuilleARepondreEbay, FeuilleEncoreSurEbay } from '../ebay/ApresVenteFeuilles.jsx';
+import { lienGeste, libelleGeste, gesteDansVrm } from '../ebay/gesteLitige.js';   // (24 déc., ebay-litiges) un retour eBay se traite dans VRM
 import { lireVenduDirect, appliquerVenduDirect } from '../ebay/venduDirect.js';   // (11 déc.) la vente eBay vue en secondes, lue par l'app
 import { LIGNE_VENDU_EMAIL, fusionnerVenduEmail } from '../../api/_lib/vendu-retirer.js';   // (18 déc.) la vente vue par E-MAIL, jointe à « Retirée partout »
 import { NUM_RETRAIT_LIEN, EBAY_ENCORE_LIEN } from '../retrait/lien.js';   // (22 nov., intégration finale ; 11 déc. : la notification eBay)
@@ -26622,7 +26623,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             <button type="button" className="vrm-day-task-ouvrir" aria-label={plein.replace(/\n/g, ' — ')} onClick={()=>{ if (l.tx) poserCible({ type: l.sens === 'achat' ? 'achat' : 'vente', tx: l.tx }, l.sens === 'achat' ? 'achats' : 'ventes'); if (onNav) onNav(j.tab); }}>
               {corpsTache(j, x)}
             </button>
-            <Bouton variante="secondaire" className="vrm-b-petit vrm-day-task-geste" href={l.geste.url} target="_blank" rel="noreferrer" title={l.geste.libelle + ' ↗'} aria-label={l.geste.libelle} data-litige-geste={l.geste.url}>{mot} ↗</Bouton>
+            <Bouton variante="secondaire" className="vrm-b-petit vrm-day-task-geste" {...lienGeste(l.geste)} title={libelleGeste(l.geste) + (gesteDansVrm(l.geste) ? '' : ' ↗')} aria-label={libelleGeste(l.geste)} data-litige-geste={l.geste.url}>{gesteDansVrm(l.geste) ? libelleGeste(l.geste) : mot + ' ↗'}</Bouton>
           </div>
         ); };
         const tache = (j, i) => { if (j.cycle) return tacheCycle(j, i); if (j.litige) return tacheLitige(j, i); if (Array.isArray(j.lbcSuppr) && j.lbcSuppr.length && saitSupprLbc) return tacheLbc(j, i); if (!(j.urssaf && Array.isArray(j.urssaf.aNoter) && j.urssaf.aNoter.length > 0)) return tacheSimple(j, i);
@@ -28567,7 +28568,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   {pre.litige && !pre.litige.ancien ? (() => { const l = pre.litige; const lim = texteLimiteLitige(l); return (
                     <div className="vrm-recap-litige" data-recap-litige={l.genre} data-litige-limite={l.limite || ''} data-litige-cle={l.cle}>
                       <p className="vrm-recap-issue"><strong>{LIBELLE_LITIGE[l.genre] || tr('ventes.litige')}</strong>{' · '}{lim ? tr('ventes.avant2', { lim: String(lim) }) : raisonSansDelai(l) === 'vinted-aucun' ? tr('litige.sansDelaiVinted') : raisonSansDelai(l) === 'suspendue' ? tr('litige.suspendue.detail') : tr('ventes.delaiNonLu')}</p>
-                      <Bouton variante="secondaire" className="vrm-b-petit" href={l.geste.url} target="_blank" rel="noreferrer" data-litige-geste={l.geste.url}>{l.geste.libelle} ↗</Bouton>
+                      <Bouton variante="secondaire" className="vrm-b-petit" {...lienGeste(l.geste)} data-litige-geste={l.geste.url}>{libelleGeste(l.geste)}{gesteDansVrm(l.geste) ? '' : ' ↗'}</Bouton>
                     </div>); })() : null}
                   {/* (10 nov., lot BE) LA FRISE PROUVÉE : sept étapes, chacune seulement si SA preuve est lue
                       (src/friseProuvee.js) — jamais déduite ; litige / retour / annulation en bifurcation.

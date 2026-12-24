@@ -18,6 +18,7 @@ import { texteTauxRetours } from './argentPrixTextes.js';   // (14 nov., lot arg
 import './styles-litiges.css';
 import './argent-prix.css';
 import { BoutonPasAPas } from './RetoursLitiges.jsx';
+import { lienGeste, libelleGeste, gesteDansVrm, clicGeste } from './ebay/gesteLitige.js';   // (24 déc., ebay-litiges)
 import { tr } from './i18n/index.js';
 import { trj } from './i18n/react.js';
 import { ListeGroupee, LigneListe } from './natif/v3.jsx';   // (9 déc., v4 maquette 46) la liste des retours au téléphone
@@ -31,7 +32,7 @@ function LigneV4({ c, onPasAPas }) {
   const ph = c.preuves && c.preuves.photo && c.preuves.photo.etat === 'ok' ? c.preuves.photo.src : '';
   const sous = <>{c.num ? <span className="n-v3-n" data-litige-v4-num={c.num}>{c.num}</span> : null}<span className="vrm-lit-v4-etat">{c.etape || c.libelle}</span></>;
   return <LigneListe image={<VignetteV4 src={ph || null}/>} titre={c.titre ? titreTaille(c.titre) : (c.num ? 'N°' + c.num : tr('ventes.sans'))} sous={sous}
-    onClick={onPasAPas ? () => onPasAPas(c) : (c.geste && c.geste.url ? () => { try { window.open(c.geste.url, '_blank', 'noopener'); } catch (_) {} } : undefined)}
+    onClick={onPasAPas ? () => onPasAPas(c) : gesteDansVrm(c.geste) ? clicGeste(c.geste) : (c.geste && c.geste.url ? () => { try { window.open(c.geste.url, '_blank', 'noopener'); } catch (_) {} } : undefined)}
     attrs={{ 'data-litige-carte': c.cle, 'data-litige-v4': '', 'data-litige-genre': c.genre, 'data-litige-num': c.num || '' }}/>;
 }
 function LigneAchatV4({ l }) {
@@ -93,7 +94,7 @@ function Carte({ c, Photo, onDossier = null, onPasAPas = null }) {
       </div>
       {c.titre ? <p className="vrm-lit-titre" title={c.titre}>{c.titre}</p> : null}
       {c.geste && c.geste.url ? (
-        <a className="vrm-lit-geste" href={c.geste.url} target="_blank" rel="noreferrer" data-litige-geste={c.geste.url}>{c.geste.libelle} ↗</a>
+        <a className="vrm-lit-geste" {...lienGeste(c.geste)} {...(gesteDansVrm(c.geste) ? { href: '#', role: 'button' } : {})} data-litige-geste={c.geste.url}>{libelleGeste(c.geste)}{gesteDansVrm(c.geste) ? '' : ' ↗'}</a>
       ) : null}
       {onPasAPas ? <BoutonPasAPas c={c} onOuvrir={onPasAPas}/> : null}
       {onDossier ? <Dossier c={c} onDossier={onDossier}/> : null}
