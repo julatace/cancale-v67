@@ -49808,6 +49808,37 @@ function offreRepart(cle) {
   return null;
 }
 const entierOuNull = (x) => (Number.isInteger(x) && x >= 0 ? x : null);
+// ══ 5.802 (24 déc., `apercuapp` — fin-essai et essentiel-extension, décisions de Julien) <apercu-app-regle> ══════════════════
+//  9,99 € Vinted = l'extension seule : le serveur dit la PORTÉE de l'app (`droits.app` : 'apercu' · 'extension' · 'ebay' ·
+//  'complete' ; absente ⇒ null, « pas su » — rien n'est fermé ni promis sur une supposition) et, à la portée `extension`
+//  seulement, un APERÇU NEUTRE de l'app complète (`apercuApp`, api/_lib/apercu-app.js : le même pour tous, rien du vendeur).
+//  Gardé ici seulement s'il a SA forme (version 1, tuiles {cle, forme} connues, textes objet) ; sinon null ⇒ le panneau ne
+//  montre rien (jamais un défaut inventé). Le panneau n'y met JAMAIS un chiffre de l'extension (ventes, stock, bénéfice).
+// </apercu-app-regle>
+const PORTEES_APP = ['apercu', 'extension', 'ebay', 'complete'];
+const APERCU_CLES = ['benefice', 'stock', 'statistiques'], APERCU_FORMES = ['chiffre', 'liste', 'courbe'];
+function porteeAppDe(j) { const p = j && j.droits && typeof j.droits === 'object' ? j.droits.app : null; return PORTEES_APP.includes(p) ? p : null; }
+function apercuAppDe(j) {
+  const a = j && j.apercuApp;
+  if (!a || typeof a !== 'object' || a.version !== 1 || !Array.isArray(a.tuiles) || !a.tuiles.length || a.tuiles.length > 6 || !a.textes || typeof a.textes !== 'object') return null;
+  const tuiles = [];
+  for (const t of a.tuiles) {
+    if (!t || !APERCU_CLES.includes(t.cle) || !APERCU_FORMES.includes(t.forme)) return null;
+    const x = { cle: t.cle, forme: t.forme };
+    if (t.forme === 'liste') x.lignes = Number.isInteger(t.lignes) && t.lignes >= 1 && t.lignes <= 5 ? t.lignes : 3;
+    if (t.forme === 'courbe') { const p = Array.isArray(t.points) ? t.points.filter((v) => Number.isFinite(v) && v >= 0 && v <= 1).slice(0, 12) : []; if (p.length < 2) return null; x.points = p; }
+    tuiles.push(x);
+  }
+  const textes = {};
+  for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+    const t = a.textes[l]; if (!t || typeof t !== 'object') continue;
+    const o = {}; for (const k of ['titre', 'passer', 'pourquoi', ...APERCU_CLES]) if (typeof t[k] === 'string' && t[k].length <= 80) o[k] = t[k];
+    if (o.titre && o.passer) textes[l] = o;
+  }
+  if (!textes.fr) return null;
+  const lien = typeof a.lien === 'string' && /^https:\/\/vrm\.center\/[^\s"'<>]*$/.test(a.lien) ? a.lien : 'https://vrm.center/?tab=settings&reglage=abonnement';
+  return { version: 1, tuiles, textes, lien, cible: a.cible === 'pro' ? 'pro' : 'pro' };
+}
 // La réponse du serveur, mise à la forme du panneau. Une forme inattendue ⇒ null (pas su), jamais un défaut inventé.
 function offreDeReponse(j, at) {
   if (!j || typeof j !== 'object' || j.ok !== true) return null;
@@ -49837,7 +49868,9 @@ function offreDeReponse(j, at) {
   const ouvertes = Array.isArray(j.ouvertes) ? j.ouvertes.map(String).filter((x) => ['vinted', 'leboncoin', 'vestiaire', 'ebay'].includes(x)) : null;
   // 5.800 (`voircommeext`) : la vue que le SERVEUR a appliquée (absente ⇒ null : il ne l'a pas appliquée).
   const voirComme = typeof j.voirComme === 'string' && VUES_VOIR_COMME_EXT.includes(j.voirComme) ? j.voirComme : null;
-  return { etat: 'lu', plan, quotas, comptes, droits, prix, at, proprietaire: j.proprietaire === true, ouvertes, voirComme };
+  // 5.802 (`apercuapp`) la portée de l'app et son aperçu neutre (à la portée `extension` seulement).
+  const portee = porteeAppDe(j), apercuApp = portee === 'extension' ? apercuAppDe(j) : null;
+  return { etat: 'lu', plan, quotas, comptes, droits, prix, at, proprietaire: j.proprietaire === true, ouvertes, voirComme, portee, apercuApp };
 }
 // (24 déc., train ext 18, `arrivebientot` — Julien : « si on la connecte à Vestiaire Collective ou Le Bon Coin, le robot met
 //    "J'arrive bientôt", qu'on puisse quand même se connecter ») Un site FERMÉ à ce compte : seulement si le serveur l'a DIT
@@ -79175,7 +79208,7 @@ async function offresCompteLire() {
     annuleFinPeriode: j.annuleFinPeriode === true, peutGerer: j.peutGerer === true, proprietaire: j.proprietaire === true, configure: j.configure === true,
     paiementOuvert: j.configure === true && j.mentionsCompletes === true && j.prixConforme !== false,
     essaiDispo: j.essaiDispo === true, essaiJours: Number.isInteger(j.essaiJours) ? j.essaiJours : null, essai: j.essaiServeur || null, finEssai: j.finEssai || null,
-    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, places: await placesDe(j), mentionTva: mentionTvaExt(j), retour };
+    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, places: await placesDe(j), mentionTva: mentionTvaExt(j), portee: porteeAppDe(j), apercuApp: porteeAppDe(j) === 'extension' ? apercuAppDe(j) : null, retour };
 }
 // ══ (23 déc., ext-autonome) LES PLACES DES COMPTES VINTED, DANS LE PANNEAU <places-panneau-regle> ═══════════════════════════
 //  La MÊME règle que l'app (src/abonnement/places.js `lignesPlaces` / `issueLiberation`, recopiées ici à l'identique et
@@ -79215,6 +79248,18 @@ async function libererPlaceExt(msg) {
   const i = issueLiberationExt(r.status, r.j);
   if (i.issue !== 'ko') { await oublierOffrePanneau(); await offrePanneau({ frais: true }).catch(() => null); }
   return { ok: i.issue === 'ok', issue: i.issue, libreLe: i.libreLe || null };
+}
+// 5.802 (`gestesite`, offres-par-site) CHANGER DE SITE à 9,99 € / 19,99 € : SON toucher confirmé ; le serveur décide de tout
+//    (une fois tous les 30 jours, version ouverte) ; la réponse est rendue telle quelle (code, message, prochain changement).
+async function changerSiteOffre(msg) {
+  const pf = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';
+  if (!pf) return { ok: false, code: 'plateforme' };
+  if (msg.confirme !== true) return { ok: false, code: 'confirme' };
+  const r = await routeCompteVrm('compte-vendeur', 'POST', { plateforme: pf, confirme: true });
+  if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
+  if (!r.ok || !(r.j && r.j.ok)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '', prochainChangement: (r.j && r.j.prochainChangement) || null };
+  await oublierOffrePanneau(); _tiersOffreMemo = null;
+  return { ok: true, plateformeSolo: r.j.plateformeSolo || null };
 }
 async function offresCompteCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'lire');
@@ -79263,16 +79308,7 @@ async function offresCompteCarte(msg) {
   //   { action: 'offresCompte', quoi: 'site', plateforme: 'vinted' | 'ebay', confirme: true } (SON toucher confirmé)
   //   ⇒ POST ?mode=compte-vendeur ; rend { ok: true, plateformeSolo } ou { ok: false, code, message, prochainChangement }.
   //   Le serveur décide de tout (offre à un site, version ouverte, une fois tous les 30 jours, effet immédiat) ; ici rien n'est deviné.
-  if (quoi === 'site') {
-    const pf = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';
-    if (!pf) return { ok: false, code: 'plateforme' };
-    if (msg.confirme !== true) return { ok: false, code: 'confirme' };
-    const r = await routeCompteVrm('compte-vendeur', 'POST', { plateforme: pf, confirme: true });
-    if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
-    if (!r.ok || !(r.j && r.j.ok)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '', prochainChangement: (r.j && r.j.prochainChangement) || null };
-    await oublierOffrePanneau(); _tiersOffreMemo = null;
-    return { ok: true, plateformeSolo: r.j.plateformeSolo || null };
-  }
+  if (quoi === 'site') return changerSiteOffre(msg);   // 5.802 (`gestesite`)
   if (quoi === 'parrain') {
     const code = String((msg && msg.code) || '').trim();
     if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) return { ok: false, code: 'forme' };

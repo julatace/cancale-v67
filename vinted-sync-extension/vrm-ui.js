@@ -636,6 +636,14 @@
     sa_r_bon: { fr: "Rien à signaler.", en: "Nothing to report.", es: "Nada que señalar.", it: "Niente da segnalare.", de: "Nichts zu melden." },
     sa_r_passu: { fr: "Le compteur d’actions n’a pas pu être lu.", en: "The action counter couldn’t be read.", es: "No se pudo leer el contador de acciones.", it: "Il contatore delle azioni non è stato letto.", de: "Der Aktionszähler konnte nicht gelesen werden." },
     // 5.802 (<compte-bloque-discret-regle>) la marque discrète d'un compte bloqué, seulement sur sa ligne de « Mes comptes ».
+    // 5.802 (`gestesite`) l'offre rangée sur un autre site : revenir sur Vinted (aucun autre site nommé).
+    st8_titre: { fr: "Site de ton offre", en: "Your plan's site", es: "Sitio de tu oferta", it: "Sito della tua offerta", de: "Seite deines Angebots" },
+    st8_dit: { fr: "Ton offre est sur un autre site.", en: "Your plan is on another site.", es: "Tu oferta está en otro sitio.", it: "La tua offerta è su un altro sito.", de: "Dein Angebot gilt für eine andere Seite." },
+    st8_passer: { fr: "Passer sur Vinted", en: "Switch to Vinted", es: "Pasar a Vinted", it: "Passa a Vinted", de: "Zu Vinted wechseln" },
+    st8_conf_q: { fr: "Passer ton offre sur Vinted ?", en: "Switch your plan to Vinted?", es: "¿Pasar tu oferta a Vinted?", it: "Passare la tua offerta a Vinted?", de: "Dein Angebot auf Vinted umstellen?" },
+    st8_conf_note: { fr: "Effet immédiat. Un changement tous les 30 jours.", en: "Takes effect now. One change every 30 days.", es: "Efecto inmediato. Un cambio cada 30 días.", it: "Effetto immediato. Un cambio ogni 30 giorni.", de: "Sofort wirksam. Ein Wechsel alle 30 Tage." },
+    st8_ok: { fr: "C’est fait : ton offre est sur Vinted.", en: "Done: your plan is on Vinted.", es: "Hecho: tu oferta está en Vinted.", it: "Fatto: la tua offerta è su Vinted.", de: "Erledigt: dein Angebot gilt für Vinted." },
+    st8_trop_tot: { fr: "Prochain changement possible le {d}.", en: "Next change possible on {d}.", es: "Próximo cambio posible el {d}.", it: "Prossimo cambio possibile il {d}.", de: "Nächster Wechsel möglich am {d}." },
     cp8_bloque: { fr: "Bloqué par Vinted", en: "Blocked by Vinted", es: "Bloqueada por Vinted", it: "Bloccato da Vinted", de: "Von Vinted gesperrt" },
     sa_r_bloque: { fr: "Vinted a bloqué ce compte.", en: "Vinted blocked this account.", es: "Vinted bloqueó esta cuenta.", it: "Vinted ha bloccato questo account.", de: "Vinted hat dieses Konto gesperrt." },
     sa_r_restreint: { fr: "Vinted a restreint ce compte jusqu’au {d}.", en: "Vinted restricted this account until {d}.", es: "Vinted restringió esta cuenta hasta el {d}.", it: "Vinted ha limitato questo account fino al {d}.", de: "Vinted hat dieses Konto bis {d} eingeschränkt." },

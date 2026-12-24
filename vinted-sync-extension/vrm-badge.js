@@ -966,6 +966,15 @@ function vrmVerifVisible(sel) {
   }
   .grille5 { list-style: none; margin: 0; padding: 8px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
   .grille5 li { position: relative; }
+  /* 5.802 (apercuapp) l'aperçu de l'app complète : flouté, inerte, aucun chiffre. */
+  .ap19-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; filter: blur(6px); user-select: none; pointer-events: none; margin: 8px 0; }
+  .ap19-t { background: var(--n-carte-2); border-radius: 12px; padding: 10px; min-height: 76px; display: flex; flex-direction: column; gap: 8px; color: var(--n-encre-2); }
+  .ap19-t small { font-size: 12px; }
+  .ap19-ch { display: block; height: 22px; width: 70%; border-radius: 6px; background: currentColor; opacity: .35; }
+  .ap19-li { display: grid; gap: 5px; } .ap19-li i { display: block; height: 7px; border-radius: 4px; background: currentColor; opacity: .3; }
+  .ap19-li i:nth-child(2) { width: 80%; } .ap19-li i:nth-child(3) { width: 60%; }
+  .ap19-co { width: 100%; height: 34px; opacity: .55; }
+  .ap19-b { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 4px; text-decoration: none; }
   .grille5 .case5 { position: absolute; top: 4px; left: 4px; z-index: 1; background: rgb(255 255 255/.85); border-radius: 10px; }
   /* 5.802 (vidéo de Julien) : la tuile choisie = la coche + un anneau fin, la photo TOUJOURS visible ; jamais de voile sur les autres. */
   .grille5 li[data-coche] > .carte5 { box-shadow: 0 0 0 2px var(--n-encre); }
@@ -7184,7 +7193,7 @@ function vrmVerifVisible(sel) {
       + `${fait5('p_depuis', x.jours != null ? TU('p_jours', { n: x.jours }) : null, 'depuis')}${fait5('p_favoris', x.favoris != null ? String(x.favoris) : null, 'favoris')}${fait5('p_vues', x.vues != null ? String(x.vues) : null, 'vues')}${fait5('p_place', x.place || null, 'place')}</div>`
       + (x.description ? `<p class="desc5" data-desc>${esc(x.description)}</p>` : '')
       + (/vinted\./.test(String(ici || '')) && /^\d{4,15}$/.test(String(x.id || '')) ? courbeHtml(String(x.id)) : '')
-      + `<div class="ge5">${/^\d{4,15}$/.test(String(x.id)) && /(^|\.)vinted\./.test(String(location.hostname || '')) && x.statut !== 'vendu' && x.statut !== 'ferme' && x.statut !== 'brouillon' ? `<button type="button" class="vu-btn vu-sec" data-repub-direct-b="${esc(x.id)}">${esc(TU('rd_bouton'))}</button>` : ''}${listes && listes.plateforme === 'vinted' ? `<button type="button" class="vu-btn vu-sec" data-aussi-un="${esc(x.id)}">${esc(TU('ac_aussi'))}</button>` : ''}<a class="vu-btn vu-sec" href="${esc(lien)}" target="_top" data-geste="ouvrir">${esc(TU('p_ouvrir_vinted'))}</a><a class="vu-btn vu-sec" href="https://vrm.center/?tab=annonces&site=vinted" target="_blank" rel="noopener" data-geste="vrm">${esc(TU('p_gerer_vrm'))}</a></div></div>`;
+      + `<div class="ge5">${/^\d{4,15}$/.test(String(x.id)) && /(^|\.)vinted\./.test(String(location.hostname || '')) && x.statut !== 'vendu' && x.statut !== 'ferme' && x.statut !== 'brouillon' ? `<button type="button" class="vu-btn vu-sec" data-repub-direct-b="${esc(x.id)}">${esc(TU('rd_bouton'))}</button>` : ''}${listes && listes.plateforme === 'vinted' ? `<button type="button" class="vu-btn vu-sec" data-aussi-un="${esc(x.id)}">${esc(TU('ac_aussi'))}</button>` : ''}<a class="vu-btn vu-sec" href="${esc(lien)}" target="_top" data-geste="ouvrir">${esc(TU('p_ouvrir_vinted'))}</a>${porteeApp6() === 'extension' ? '' : `<a class="vu-btn vu-sec" href="https://vrm.center/?tab=annonces&site=vinted" target="_blank" rel="noopener" data-geste="vrm">${esc(TU('p_gerer_vrm'))}</a>`}</div></div>`;
   }
   function ficheVenteHtml(x, ici) {
     const conv = /^[1-9]\d{0,19}$/.test(String(x.conv || '')) ? x.conv : '';
@@ -7192,7 +7201,7 @@ function vrmVerifVisible(sel) {
       + (x.photo ? `<div class="ph5" data-photos="1"><img src="${esc(x.photo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>` : '')
       + `<div class="g5">${fait5('p_num', x.num || null, 'num')}${fait5('p_prix', Number(x.prix) > 0 ? eurosL(x.prix) : null, 'prix')}${fait5('p_etat_vente', ETAT_VENTE[x.etat] || null, 'etat')}`
       + `${fait5('p_bordereau', x.bordereau === true ? TU('p_pret') : x.bordereau === false ? TU('p_pas_la') : null, 'bordereau')}${fait5('p_date', x.date ? depuis(x.date) : null, 'date')}${fait5('p_transporteur', x.transporteur || null, 'transporteur')}${fait5('p_suivi', x.suivi || null, 'suivi')}${fait5('c6_limite', x.limite || null, 'limite')}</div>`
-      + `<div class="ge5">${imprimable(x) ? boutonImp6(x) : ''}${conv ? `<a class="vu-btn vu-sec" href="${esc(ici + '/inbox/' + conv)}" target="_top" data-geste="conv">${esc(TU('p_ouvrir_conv'))}</a>` : ''}<a class="vu-btn vu-sec" href="https://vrm.center/?tab=ventes&site=vinted&cible=vente&tx=${encodeURIComponent(x.tx)}" target="_blank" rel="noopener" data-geste="vrm">${esc(TU('p_gerer_vrm'))}</a></div></div>`;
+      + `<div class="ge5">${imprimable(x) ? boutonImp6(x) : ''}${conv ? `<a class="vu-btn vu-sec" href="${esc(ici + '/inbox/' + conv)}" target="_top" data-geste="conv">${esc(TU('p_ouvrir_conv'))}</a>` : ''}${porteeApp6() === 'extension' ? '' : `<a class="vu-btn vu-sec" href="https://vrm.center/?tab=ventes&site=vinted&cible=vente&tx=${encodeURIComponent(x.tx)}" target="_blank" rel="noopener" data-geste="vrm">${esc(TU('p_gerer_vrm'))}</a>`}</div></div>`;
   }
   // ══ 5.409 — MESSAGES : les conversations du compte de l'onglet (la boîte rangée), du plus récent ═════════
   // Toucher une conversation l'ouvre sur Vinted (la réponse part de Vinted : la carte n'envoie pas encore).
@@ -9590,7 +9599,7 @@ function vrmVerifVisible(sel) {
     const ferme = !o.paiementOuvert && !o.actif ? `<p class="of8-dit" data-of8-paiement-ferme>${esc(TU('of8_paiement_ferme'))}</p>` : '';
     const etat = of8Etat ? `<p class="of8-r" role="status" data-of8-etat="${of8Etat.ok ? 'ok' : 'ko'}">${esc(of8Etat.texte)}</p>` : '';
     const parrain = !o.actif && o.paiementOuvert ? `<details class="of8-parrain" data-of8-parrain><summary>${esc(TU('of8_parrain'))}</summary><div class="of8-pl"><input type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="${esc(TU('of8_parrain'))}" data-of8-code><button type="button" class="vu-btn of8-b" data-of8-code-ok>${esc(TU('of8_valider'))}</button></div></details>` : '';
-    return tete + retourHtml8(o) + etat + fin + abonnementHtml8(o) + bascule + lanc + ferme + `<ul class="of8-l">${ORDRE8.map((id) => carteOffre8(o, id)).join('')}</ul>` + gerer + placesHtml8(o) + comptesHtml8(o) + parrain;
+    return tete + retourHtml8(o) + etat + fin + abonnementHtml8(o) + siteHtml8(o) + bascule + lanc + ferme + `<ul class="of8-l">${ORDRE8.map((id) => carteOffre8(o, id)).join('')}</ul>` + gerer + placesHtml8(o) + comptesHtml8(o) + parrain;
   }
   // (23 déc., ext-autonome, <places-panneau-regle> du fond) LES COMPTES QUI ONT UNE PLACE : chaque compte Vinted qui tient une
   //    place de SON offre, « Libérer » (SA confirmation, ce qui s'arrête pour ce compte), et chaque place gelée avec le jour où
@@ -9647,6 +9656,18 @@ function vrmVerifVisible(sel) {
     }
     const etatL = o.actif && o.annuleFinPeriode ? '' : o.actif && fin ? `<p class="of8-dit" data-of8-prochain>${esc(TU(essai ? 'ab8_fin_essai' : 'ab8_prochain', { d: fin }))}</p>` : '';
     return `<section class="of8-pl8 of8-ab8" data-of8-abonnement="${o.actif ? (o.annuleFinPeriode ? 'resilie' : 'actif') : 'fini'}"><h3>${esc(TU('ab8_titre'))}</h3>${etatL}${geste}${facturesHtml8()}</section>`;
+  }
+  // 5.802 (`gestesite`, offres-par-site) Ton offre (9,99 € ou 19,99 €) est rangée sur un AUTRE site que Vinted : le panneau
+  //    (l'outil de Vinted) propose seulement « Passer sur Vinted », sur SA confirmation ; le serveur décide (une fois tous les
+  //    30 jours, la date dite s'il refuse). Aucun nom d'autre site (règle du 23 déc.) ; pas su ⇒ rien.
+  let of8Site = false;
+  function siteHtml8(o) {
+    if (!o || !o.actif || o.proprietaire || !['extension', 'pro'].includes(o.plan)) return '';
+    const pf = o.droits && Array.isArray(o.droits.plateformes) ? o.droits.plateformes : null;
+    if (!pf || pf.includes('vinted')) return '';
+    const conf = of8Site ? `<div class="of8-plc" role="alertdialog" aria-label="${esc(TU('st8_conf_q'))}" data-of8-site-confirme><p><b>${esc(TU('st8_conf_q'))}</b></p><p>${esc(TU('st8_conf_note'))}</p>
+      <div class="outils"><button type="button" class="vu-btn" data-of8-site-non>${esc(TU('ab8_garder'))}</button><button type="button" class="vu-btn vu-plein" data-of8-site-oui${of8EnVol ? ' disabled' : ''}>${esc(TU('st8_passer'))}</button></div></div>` : '';
+    return `<section class="of8-pl8 of8-st8" data-of8-site="autre"><h3>${esc(TU('st8_titre'))}</h3><p class="of8-dit">${esc(TU('st8_dit'))}</p>${of8Site ? conf : `<button type="button" class="vu-btn of8-b" data-of8-site aria-expanded="false"${of8EnVol ? ' disabled' : ''}>${esc(TU('st8_passer'))}</button>`}</section>`;
   }
   function facturesHtml8() {
     const bouton = `<button type="button" class="vu-lien of8-fx-b" data-of8-factures aria-expanded="${of8FxOuvert}">${esc(TU('ab8_factures'))}</button>`;
@@ -9771,6 +9792,14 @@ function vrmVerifVisible(sel) {
     sur('[data-of8-carte-changer]', () => envoiOffres8({ quoi: 'gerer' }, (r) => { of8Etat = r.ok ? { ok: true, texte: TU('of8_onglet_gerer') } : { ok: false, texte: raisonOffre8(r) }; }));
     sur('[data-of8-cadence]', () => { fermerOffres8(); ongletListe = 'parametres'; parSous = 'cadence'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); });
     sur('[data-of8-achats]', () => { fermerOffres8(); ongletListe = 'achats'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); });
+    sur('[data-of8-site]', () => { of8Site = true; poserFeuilleOffres8(); });
+    sur('[data-of8-site-non]', () => { of8Site = false; poserFeuilleOffres8(); });
+    sur('[data-of8-site-oui]', () => envoiOffres8({ quoi: 'site', plateforme: 'vinted', confirme: true }, (r) => {
+      of8Site = false;
+      const quand = r && r.prochainChangement ? dateRepart(String(r.prochainChangement).slice(0, 10)) : '';
+      of8Etat = r.ok ? { ok: true, texte: TU('st8_ok') } : { ok: false, texte: r.code === 'trop-tot' && quand ? TU('st8_trop_tot', { d: quand }) : raisonOffre8(r) };
+      if (r.ok) { of8Lire(); lireOffreApres8(); }
+    }));
     sur('[data-of8-delier]', () => { of8Delier = !of8Delier; poserFeuilleOffres8(); });
     sur('[data-of8-delier-non]', () => { of8Delier = false; poserFeuilleOffres8(); });
     sur('[data-of8-delier-oui]', (b) => {
@@ -9830,6 +9859,26 @@ function vrmVerifVisible(sel) {
     if (!o || toutPlan(o.plan) || !o.droits || o.droits[quoi] === true) return '';
     return upsellRangeeHtml(quoi, quoi);
   }
+  // ══ 5.802 (`apercuapp`, <apercu-app-regle> du fond) — 9,99 € Vinted : l'app complète vue en APERÇU, floutée et inerte ═══════
+  //  Seulement à la portée `extension` ET quand le serveur a rendu l'aperçu (sinon rien). Trois tuiles DESSINÉES (un rectangle
+  //  gris, 3 barres, une courbe fixe du serveur) : jamais un nombre, jamais une donnée de l'extension ; `inert`, `aria-hidden`,
+  //  aucun focus. UN bouton : « Passer à 19,99 € » ouvre l'écran des offres de l'app (payer reste SON toucher là-bas).
+  function porteeApp6() { const o = offreE(); return o && o.etat === 'lu' && typeof o.portee === 'string' ? o.portee : null; }
+  function apercuAppHtml6(o) {
+    const a = o && o.portee === 'extension' && o.apercuApp && typeof o.apercuApp === 'object' ? o.apercuApp : null;
+    if (!a || !Array.isArray(a.tuiles)) return '';
+    const l = (() => { try { return U.langue ? U.langue() : 'fr'; } catch (_) { return 'fr'; } })();
+    const t = (a.textes && (a.textes[l] || a.textes.fr)) || null;
+    if (!t || !t.titre || !t.passer) return '';
+    const dessin = (x) => x.forme === 'chiffre' ? '<i class="ap19-ch"></i>'
+      : x.forme === 'liste' ? `<span class="ap19-li">${'<i></i>'.repeat(Math.max(1, Math.min(5, Number(x.lignes) || 3)))}</span>`
+      : `<svg class="ap19-co" viewBox="0 0 100 40" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${(x.points || []).map((v, i, L) => `${Math.round(i * 100 / Math.max(1, L.length - 1))},${Math.round(38 - v * 34)}`).join(' ')}"/></svg>`;
+    const tuiles = a.tuiles.map((x) => `<div class="ap19-t" data-apercu-app-tuile="${esc(x.cle)}" data-forme="${esc(x.forme)}"><small>${esc(t[x.cle] || '')}</small>${dessin(x)}</div>`).join('');
+    return `<section class="sec6 ap19" data-apercu-app="extension"><h3>${esc(t.titre)}</h3>
+      <div class="ap19-g" inert aria-hidden="true" data-apercu-app-flou>${tuiles}</div>
+      ${t.pourquoi ? `<p class="note5" data-apercu-app-pourquoi>${esc(t.pourquoi)}</p>` : ''}
+      <a class="vu-btn vu-plein ap19-b" href="${esc(a.lien)}" target="_blank" rel="noopener" data-apercu-app-passer>${esc(t.passer)}</a></section>`;
+  }
   // L'Accueil : SON offre, ce qui reste (Gratuit), les comptes (Gratuit, Extension), ce que Tout VRM ajoute. `libre` : rien.
   function offreAccueilHtml() {
     const o = offreE();
@@ -9853,7 +9902,7 @@ function vrmVerifVisible(sel) {
       ${o.ancien ? `<p class="of6-dit">${esc(TU('of_pas_relu'))}</p>` : ''}
       ${o.quotas || comptes ? `<div class="of6-ms">${o.quotas ? OFFRE_ACTIONS6.map(quota).join('') : ''}${comptes}</div>` : ''}
       <button type="button" class="vu-lien of6-voir" data-offres-ouvrir="">${esc(TU('of8_voir'))}</button>
-      </section>${toutPlan(o.plan) ? '' : (() => {
+      </section>${apercuAppHtml6(o)}${toutPlan(o.plan) ? '' : (() => {
         // UNE proposition : un quota épuisé ⇒ SA carte (le jour où ça repart) ; sinon la rangée vers l'offre au-dessus.
         const z = o.quotas ? OFFRE_ACTIONS6.find((a) => o.quotas[a] && o.quotas[a].reste === 0) : null;
         if (z) return upsellCarteHtml(z, { titre: TU('of_0_' + z) });   // le jour où ça repart est déjà sous SA jauge
