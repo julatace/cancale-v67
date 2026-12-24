@@ -462,6 +462,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · Charge : frein par vendeur sur les routes coûteuses (429 qui dit quand réessayer, jamais un webhook) ; l'extension espace ses relectures au calme (539 → 219 req/h, porte de fraîcheur avant tout geste auto) ; plan et script du test à 1 000 vendeurs (projet de TEST seul)** · `2026-12-24-charge.md` · geste : le test sur un projet de test ; extension au train.
 - **24 déc. · eBay prêt pour le lancement : automatismes après la vente (éteints, plancher), Gérer, brouillons, feuille d'essai en 9 étapes ; ouverture à tous sur `claude/ebay-ouverture-24dec`** · `2026-12-24-ebay-lancement.md` · geste : suivre la feuille d'essai.
 - **23 déc. · « Nouveau » entre appareils : le nombre du menu recalculé sur le registre du nuage (vu au téléphone ⇒ éteint à l'ordinateur, capté pendant l'absence ⇒ allumé par le journal, nuage illisible ⇒ rien) ; offres et favoris envoyés marqués ; la feuille « Depuis ta dernière visite » reste retirée** · `2026-12-23-nouveau-partout.md` · banc `nouveau-deux-appareils` · geste : aucun.
 - **23 déc. · Navigation « comme Boursorama » : niveau 1 Ma journée · sites · Stock · Argent, un espace par site (sa barre, ‹), réglages par site** · `2026-12-23-navigation-sites.md` · geste : aucun.
