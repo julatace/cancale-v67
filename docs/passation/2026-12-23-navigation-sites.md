@@ -138,6 +138,13 @@ d'extension à inventer). La branche part donc de `origin/claude/vinted-ebay-arc
     l'ORDINATEUR (la tête de la colonne, `appareilBarre`), description « Choisis et range les onglets de la colonne. »
     (`onglets.reglage.descOrdi`, 5 langues) ; la feuille porte `data-esp-modifier-feuille="ordi|tel"`. Banc parametres-propres M
     (1512) rejugé : présent ET ouvre la feuille de l'ordinateur (il exigeait l'absence).
+  - banc messages-partout (6 rouges à 390 signalés par l'intendant sur 0bc1eaceca) : défaut du BANC, pas de l'app. Dans l'espace
+    Vinted, Messages est un ONGLET de la barre : passer d'un onglet à l'autre REMPLACE l'entrée de l'historique (`entreeEspace`, règle
+    des espaces) — le `goBack` du banc quittait donc l'espace. Rejugé : l'entrée est remplacée (`history.length` inchangé) et toucher
+    l'onglet d'avant y ramène ; 62/0 (4 formes). Le rond Messages (écrans sans onglet Messages) garde son retour « ‹ » jugé tel quel ;
+  - bancs sur le build de la branche : barre-des-la-premiere-image 5/0 (B3 juge l'onglet allumé de l'app : Ventes n'est plus une place
+    du niveau 1), parametres-propres M vert aux 2 tailles (rouge restant T « journal-vrm » : titre, fichiers non touchés ici),
+    navigation-sites 65/0, onglets-choix 48/0 (K7 rouge une fois en clair, vert au 2e passage : à surveiller), barre-sites-prouves 69/0.
 - Rouges d'avant ce lot (identiques sur main, non touchés) : natif-coque K2 (v4.css lit `env()` en direct : la zone sûre simulée du banc
   ne s'applique pas) et K3 (`.n-barre-centre` absent de la tête v4) ; audit-onglets-d C3.
 - Étape 5 : bancs E1–E11 de `navigation-sites` (une ligne du tableau chacun) + audits ; à compléter si une ligne manque.
