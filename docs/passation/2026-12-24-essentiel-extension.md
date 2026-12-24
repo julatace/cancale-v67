@@ -20,7 +20,7 @@ offertes, flux hors offre) ne change pas.
 | offre | portée de l'app | ouvert dans l'app |
 |---|---|---|
 | Gratuit | `apercu` | inchangé (aperçu, CLAUDE.md §3) |
-| **9,99 € Vinted** (ou site pas su) | `extension` | **Réglages → Mon compte** (profil, abonnement, connexion, sortir) et le **Menu**. Tout autre onglet : l'île « Passer à 19,99 € » |
+| **9,99 € Vinted** (ou site pas su) | `extension` | **Réglages → Mon compte** (profil, abonnement, connexion, lien de parrain, sortir), **Apparence** (langue), **Notifications**, le **Menu**, la **page de l'extension** et **Connexions** (installer, relier l'extension). Tout autre onglet (Aujourd'hui, Annonces, Ventes et Achats avec leurs colis, Automatismes, Comptes Vinted, pilotage à distance, premiers pas, écran parrainage…) : l'île « Passer à 19,99 € » |
 | **9,99 € eBay** | `ebay` | Réglages (sans Extension et automatismes, Prix, Stock, Argent, Données), Menu, **Annonces, Ventes (et bordereaux), Messages (offres), espace eBay, comptes**. Fermés : Aujourd'hui, Achats, Stock, Compta, Statistiques, Automatismes… |
 | 19,99 €, 24,99 €, ancien solo, paiements pas exigés (plan `null`) | `complete` | inchangé |
 | Propriétaire de l'installation | `complete` | jamais bridé |
@@ -35,6 +35,12 @@ offertes, flux hors offre) ne change pas.
 - Route eBay (`decisionEbayPlan`) : à 9,99 € eBay, `ACTIONS_EBAY_AUTOMATISMES` (`autoregler`, `autolancer`, `crmregler`,
   `crmpasser`) refusées (402 `offre`). Annonces, ventes, offres, bordereaux restent permis.
 - Widget de l'iPhone : 9,99 € Vinted ⇒ 403 `offre-extension`, AVANT toute lecture (exécuté : `audit-abonnement` « widget 9,99 € »).
+- Route `automatismes` : à 9,99 € Vinted, ce qui vient de l'APP ⇒ 403 `offre-extension` ; ce que le panneau de l'extension règle
+  (`par: 'extension'`, `reglagesAutoParServeur`) passe : c'est l'offre elle-même. `par` est déclaré par l'appelant : c'est une
+  borne d'écran, pas une barrière de sécurité (les mêmes réglages sont permis à ce plan par l'extension).
+- Route `lignes-geste` : GARDÉE ouverte à 9,99 € Vinted, contrairement à la demande relayée du 24 déc. soir. Seule l'extension
+  l'appelle (`lignesGesteParServeur`, background.js) : ce sont les lignes de travail de ses automatisations (offres acceptées,
+  favoris, bordereaux…). La fermer arrêterait ce que l'abonné à 9,99 € paie. À trancher par Julien si l'intention était autre.
 - ⚠️ Pas fait : les lignes `app_data` lues par l'app directement (PostgREST, RLS `vrm_acces_pour`) ne sont pas fermées en base.
   L'écran fermé ne les lit pas (il n'est pas monté), mais la coque (`AppCoeur`) charge encore ses données au démarrage. Fermer en
   base demande une migration (non écrite ici) ; l'extension écrit ces mêmes lignes.

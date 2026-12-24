@@ -36,7 +36,10 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 
 const MUTATIONS = [
-  ['9,99 € Vinted : Ventes rouvert', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'ventes']);"],
+  ['9,99 € Vinted : Ventes rouvert', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'ventes']);"],
+  ['9,99 € Vinted : la page de l’extension fermée (impossible de l’installer)', 'api/_lib/plan-regle.js', "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions']);", "export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu']);"],
+  ['la route automatismes sert l’app à 9,99 € Vinted', 'api/_lib/automatismes.js', "if (corps.par !== 'extension' && !acc.proprietaire && !routeAppOuverte(", "if (false && !routeAppOuverte("],
+  ['la route automatismes refuse aussi le panneau de l’extension', 'api/_lib/automatismes.js', "if (corps.par !== 'extension' && !acc.proprietaire && !routeAppOuverte(", "if (!acc.proprietaire && !routeAppOuverte("],
   ['9,99 € eBay : les achats ouverts', 'api/_lib/plan-regle.js', "'messites', 'vintedaccounts']);", "'messites', 'vintedaccounts', 'achats']);"],
   ['site pas su ⇒ eBay (ouvert) au lieu de Vinted (fermé)', 'api/_lib/plan-regle.js', "return site === 'ebay' ? PORTEE_EBAY : PORTEE_EXTENSION;", "return site === 'vinted' ? PORTEE_EXTENSION : PORTEE_EBAY;"],
   ['plan inconnu ⇒ app complète', 'api/_lib/plan-regle.js', "return RANG_OFFRE[plan] != null ? PORTEE_COMPLETE : PORTEE_EXTENSION;", "return PORTEE_COMPLETE;"],
@@ -46,7 +49,7 @@ const MUTATIONS = [
   ['le widget sert 9,99 € Vinted', 'api/_lib/plan-regle.js', "  return portee !== PORTEE_EXTENSION;\n}", "  return true;\n}"],
   ['le widget lit avant la porte', 'api/widget.js', "if (rp && !routeAppOuverte(porteeApp(rp.plan, rp.plateforme), 'widget'))", "if (false && rp)"],
   ['la réponse d’abonnement oublie le site', 'api/compte.js', "droits: droitsDuPlan(plan, acc.proprietaire ? undefined : ((ps.regle && ps.regle.plateforme) || (lu && lu.plateforme) || undefined)),", "droits: droitsDuPlan(plan),"],
-  ['Réglages : toutes les catégories à 9,99 €', 'api/_lib/plan-regle.js', "export const REGLAGES_APP_EXTENSION = Object.freeze(['compte']);", "export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'argent', 'extension']);"],
+  ['Réglages : toutes les catégories à 9,99 €', 'api/_lib/plan-regle.js', "export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'apparence', 'notifications']);", "export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'apparence', 'notifications', 'argent', 'extension']);"],
   ['le propriétaire bridé', 'src/abonnement/porteApp.js', "if (x.proprietaire === true) return PORTEE_COMPLETE;", ''],
   ['setTab ouvre l’onglet fermé', 'src/App.jsx', "if(porteEcranApp(porteeRef.current, r.tab)==='ferme'){ montrerIleOffreApp(porteeRef.current, r.tab); return; }", "if(porteEcranApp(porteeRef.current, r.tab)==='ferme'){ montrerIleOffreApp(porteeRef.current, r.tab); }"],
   ['l’écran fermé est monté', 'src/App.jsx', "porteEcranApp(porteeCoque, tab)==='ferme' ? <GardeEcran nom=\"offre-app-ferme\">", "false ? <GardeEcran nom=\"offre-app-ferme\">"],
@@ -57,7 +60,10 @@ const MUTATIONS = [
 
 if (process.argv.includes('--prouve')) {
   let attrapees = 0;
-  for (const [nom, fichier, avant, apres] of MUTATIONS) {
+  // `MUTATIONS_DE=a-b` (indices, depuis 0) : une partie seulement (machine chargée) ; le bilan compte les mutations jouées.
+  const [de, a] = String(process.env.MUTATIONS_DE || '').split('-').map((x) => (x === '' || x == null ? NaN : Number(x)));
+  const jouees = MUTATIONS.filter((_, i) => !(Number.isFinite(de) && (i < de || i > (Number.isFinite(a) ? a : de))));
+  for (const [nom, fichier, avant, apres] of jouees) {
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'essentiel-ext-'));
     for (const d of ['api', 'src/abonnement', 'src/i18n', 'src/automatisations', 'src/natif/ile.js', 'src/App.jsx', 'src/ecrans/Reglages.jsx']) fs.cpSync(path.join(RACINE_DEPOT, d), path.join(t, d), { recursive: true });
     fs.copyFileSync(path.join(RACINE_DEPOT, 'package.json'), path.join(t, 'package.json'));
@@ -71,8 +77,8 @@ if (process.argv.includes('--prouve')) {
     if (rouge) attrapees++;
     fs.rmSync(t, { recursive: true, force: true });
   }
-  console.log(`${attrapees === MUTATIONS.length ? '✅' : '❌'} audit-essentiel-extension --prouve : ${attrapees}/${MUTATIONS.length} mutations attrapées`);
-  process.exit(attrapees === MUTATIONS.length && ko === 0 ? 0 : 1);
+  console.log(`${attrapees === jouees.length ? '✅' : '❌'} audit-essentiel-extension --prouve : ${attrapees}/${jouees.length} mutations attrapées`);
+  process.exit(attrapees === jouees.length && ko === 0 ? 0 : 1);
 }
 
 const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
@@ -85,9 +91,10 @@ const ATTENDU_PORTEE = [
   ['pro', 'vinted', 'complete'], ['pro', 'ebay', 'complete'], ['illimite', undefined, 'complete'], ['solo', 'vinted', 'complete'],
   [null, undefined, 'complete'], ['proprietaire', undefined, 'complete'], ['inconnu', 'vinted', 'extension'],
 ];
-const OUVERTS_VINTED = ['settings', 'menu'];
+// (24 déc., soir, Julien) + la page de l'extension et Connexions (installer, relier l'extension).
+const OUVERTS_VINTED = ['settings', 'menu', 'extension', 'connexions'];
 const OUVERTS_EBAY = ['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts'];
-const REGLAGES_VINTED = ['compte'];
+const REGLAGES_VINTED = ['compte', 'apparence', 'notifications'];
 const REGLAGES_EBAY = ['compte', 'plateformes', 'ventes', 'apparence', 'notifications', 'aide', 'site-ebay'];
 const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide', 'site-vinted', 'site-ebay', 'site-leboncoin', 'site-vestiaire'];
 
@@ -121,9 +128,10 @@ const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes
     if (a !== true) fautes2.push(`aperçu ${tab} : ${a}`);
   }
   console.log(tableau.join('\n'));
-  dit(fautes2.length === 0, `S2a ${ONGLETS.length} onglets : à 9,99 € Vinted seuls Réglages et Menu ; à 9,99 € eBay + annonces, ventes, messages (offres), bordereaux, espace eBay, comptes ; 19,99 €, 24,99 €, Gratuit : inchangés`, fautes2.join(' | '));
+  dit(fautes2.length === 0, `S2a ${ONGLETS.length} onglets : à 9,99 € Vinted seuls Réglages, Menu, la page de l’extension et Connexions ; à 9,99 € eBay + annonces, ventes, messages (offres), bordereaux, espace eBay, comptes ; 19,99 €, 24,99 €, Gratuit : inchangés`, fautes2.join(' | '));
   dit(R.ecranAppOuvert('extension', 'nouvel-ecran-inconnu') === false && R.ecranAppOuvert('ebay', 'nouvel-ecran-inconnu') === false && R.ecranAppOuvert('portee-inconnue', 'settings') === false, 'S2b liste FERMÉE : un écran inconnu, une portée inconnue ⇒ fermé (« pas su » ferme)');
-  dit(['achats', 'garage', 'compta', 'dashboard', 'automatisations', 'journee'].every((t) => !R.ecranAppOuvert('ebay', t)), 'S2c 9,99 € eBay : achats, stock, compta, statistiques, automatismes, Aujourd’hui fermés « dès 19,99 € »');
+  dit(['achats', 'garage', 'compta', 'dashboard', 'automatisations', 'journee', 'extension', 'connexions'].every((t) => !R.ecranAppOuvert('ebay', t)), 'S2c 9,99 € eBay : achats, stock, compta, statistiques, automatismes, Aujourd’hui, l’extension Vinted fermés');
+  dit(['automatisations', 'vintedaccounts', 'ventes', 'achats', 'adistance', 'premierspas', 'parrainage'].every((t) => !R.ecranAppOuvert('extension', t)), 'S2d 9,99 € Vinted : Automatismes, Comptes, Ventes et Achats (zones colis), pilotage à distance, premiers pas, écran parrainage fermés');
 
   // ── S3 ─────────────────────────────────────────────────────────────────────
   console.log('\n── S3 Réglages');
@@ -133,7 +141,7 @@ const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes
     if (R.reglageAppOuvert('ebay', c) !== REGLAGES_EBAY.includes(c)) fautes3.push('ebay ' + c);
     if (R.reglageAppOuvert('complete', c) !== true || R.reglageAppOuvert('apercu', c) !== true) fautes3.push('complète/aperçu ' + c);
   }
-  dit(fautes3.length === 0, 'S3 Réglages : 9,99 € Vinted = Mon compte seul (profil, abonnement, connexion) ; 9,99 € eBay sans Extension et automatismes, Prix, Stock, Argent, Données ; autres offres : tout', fautes3.join(' | '));
+  dit(fautes3.length === 0, 'S3 Réglages : 9,99 € Vinted = Mon compte (profil, abonnement, connexion, parrain), Apparence (langue), Notifications ; 9,99 € eBay sans Extension et automatismes, Prix, Stock, Argent, Données ; autres offres : tout', fautes3.join(' | '));
 
   // ── S4 ─────────────────────────────────────────────────────────────────────
   console.log('\n── S4 Le serveur');
@@ -147,6 +155,15 @@ const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes
   dit(base.every((a) => R.decisionEbayPlan(reE, a).ok === true), 'S4d route eBay à 9,99 € eBay : annonces, ventes, offres, bordereaux permis', base.filter((a) => !R.decisionEbayPlan(reE, a).ok).join(','));
   dit(autos.every((a) => R.decisionEbayPlan(reP, a).ok === true) && R.decisionEbayPlan(reV, 'sync').ok === false, 'S4e 19,99 € eBay : automatismes permis ; 9,99 € Vinted : eBay refusé (autre plateforme)');
   dit(R.routeAppOuverte('extension', 'widget') === false && R.routeAppOuverte('ebay', 'widget') === true && R.routeAppOuverte('complete', 'widget') === true && R.routeAppOuverte('apercu', 'widget') === true, 'S4f widget : refusé à 9,99 € Vinted seulement');
+  try {
+    const A = await imp('api/_lib/automatismes.js');
+    const appel = async (plan, site, par) => { const r = { code: 0, corps: null }; const res = { status: (c) => { r.code = c; return { json: (o) => { r.corps = o; return r; } }; }, setHeader() {} };
+      await A.routeAutomatismes({ headers: {} }, res, { cle: 'vinted_offres_auto', valeur: { on: false }, ...(par ? { par } : {}) }, { utilisateurDe: async () => ({ id: 'u-banc-' + plan + site + par }), accesDe: async () => ({ proprietaire: false }), planDe: async () => ({ plan, regle: R.regleVentes({ plan, plateformeSolo: site }) }) });
+      return r; };
+    const appV = await appel('extension', 'vinted', ''), extV = await appel('extension', 'vinted', 'extension'), appP = await appel('pro', 'vinted', ''), appE = await appel('extension', 'ebay', '');
+    dit(appV.code === 403 && appV.corps.raison === 'offre-extension' && !(extV.corps && extV.corps.raison === 'offre-extension') && !(appP.corps && appP.corps.raison === 'offre-extension') && !(appE.corps && appE.corps.raison === 'offre-extension'),
+      'S4j route `automatismes` (EXÉCUTÉE) : 9,99 € Vinted depuis l’app ⇒ 403 offre-extension ; depuis le panneau de l’extension, à 19,99 € et à 9,99 € eBay ⇒ jamais ce refus', JSON.stringify([appV, extV, appP, appE].map((x) => [x.code, x.corps && x.corps.raison])));
+  } catch (e) { dit(false, 'S4j route automatismes exécutée', e && e.message); }
   const w = sansCommentaires(lire('api/widget.js'));
   const iGarde = w.search(/routeAppOuverte\(porteeApp\(rp\.plan, rp\.plateforme\), 'widget'\)\) \{ res\.status\(403\)/), iLecture = w.indexOf('await contexteVendeur.run({ owner }');
   dit(iGarde > 0 && iLecture > iGarde, 'S4g api/widget.js : la porte (403 offre-extension) passe AVANT toute lecture des données (route exécutée : audit-abonnement « widget 9,99 € »)', `garde ${iGarde} · lecture ${iLecture}`);

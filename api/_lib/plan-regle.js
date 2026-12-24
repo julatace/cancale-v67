@@ -437,11 +437,13 @@ export const PORTEES_APP = Object.freeze([PORTEE_COMPLETE, PORTEE_APERCU, PORTEE
 export const OFFRE_CIBLE_APP = PLAN_PRO;
 // Les onglets de l'app ouverts à 9,99 € Vinted : Réglages (profil, Mon compte, abonnement) et le Menu (la navigation : chaque
 // tuile mène à l'île).
-export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu']);
+// (24 déc., soir, Julien) + la page de l'extension et Connexions : sans elles, un client ne peut ni installer ni relier l'extension.
+export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions']);
 // À 9,99 € eBay : + les écrans eBay de base (annonces, ventes et bordereaux, messages et offres, l'espace eBay) et ses comptes.
-export const ECRANS_APP_EBAY = Object.freeze([...ECRANS_APP_EXTENSION, 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts']);
+export const ECRANS_APP_EBAY = Object.freeze(['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts']);
 // Les catégories de Réglages ouvertes (src/parametres/categories.js, et `site-ebay` : les réglages du site eBay).
-export const REGLAGES_APP_EXTENSION = Object.freeze(['compte']);
+// (24 déc., soir) + Apparence (langue, thème) et Notifications : régler l'essentiel ; le lien de parrain est dans Mon compte.
+export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'apparence', 'notifications']);
 export const REGLAGES_APP_EBAY = Object.freeze(['compte', 'plateformes', 'ventes', 'apparence', 'notifications', 'aide', 'site-ebay']);
 // Les actions de la route eBay fermées à 9,99 € eBay : les AUTOMATISMES (réglage et passage des automatismes eBay, des relances
 // et de l'évaluation automatiques). Les lire reste permis (l'écran dit « dès 19,99 € »).
@@ -471,7 +473,8 @@ export const AVANTAGES_APP = Object.freeze(['stock', 'compta', 'ia'].filter((k) 
 // LES ROUTES DE DONNÉES DE L'APP (le widget de l'iPhone : colis à envoyer, ventes du jour). À la portée `extension`, aucune n'est
 // servie ; à la portée `ebay`, elles servent ses données eBay (ses ventes, ses colis : les écrans de base) ; la route eBay a sa
 // propre porte (`decisionEbayPlan`, automatismes fermés).
-export const ROUTES_APP = Object.freeze(['widget']);
+// (24 déc.) + `automatismes` : l'écran Automatismes de l'app (la route laisse passer ce que l'extension règle, `par: 'extension'`).
+export const ROUTES_APP = Object.freeze(['widget', 'automatismes']);
 export function routeAppOuverte(portee, route) {
   if (!ROUTES_APP.includes(String(route || ''))) return true;
   return portee !== PORTEE_EXTENSION;

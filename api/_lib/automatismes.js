@@ -21,6 +21,7 @@ import { fetchAvecDelai } from './fetch-delai.js';
 import { modifierLigneCas } from './cas.js';
 import { prendreDebit, refuserTropVite } from './debit-vendeur.js';
 import { PLANS_LIGNES_GESTE } from './lignes-geste.js';
+import { porteeApp, routeAppOuverte } from './plan-regle.js';   // (24 déc.) 9,99 € Vinted : l'écran Automatismes de l'APP est fermé
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 import { CLE_FICHES, LIGNE_AUTO, CLES_MAIN, CLES_LIGNE, CLES_AUTOMATISMES, CHAMPS_FICHE } from './automatismes-cles.js';
@@ -86,6 +87,10 @@ export async function routeAutomatismes(req, res, corps, deps) {
   if (acc === undefined) return repondre(503, { ok: false, raison: 'pas-su' });
   const p = await deps.planDe(u.id, acc);
   if (!p || p.plan === undefined) return repondre(503, { ok: false, raison: 'pas-su' });
+  // (24 déc., Julien : « 9,99 € = l'extension seule ») À 9,99 € Vinted, l'écran Automatismes de l'APP est fermé : la route refuse ce
+  // qui vient de l'app. Ce que l'EXTENSION règle dans SON panneau (`par: 'extension'`, background.js `reglagesAutoParServeur`) passe
+  // toujours : c'est l'offre elle-même (ses automatisations sans limite). Le propriétaire n'a jamais de plan bridé.
+  if (corps.par !== 'extension' && !acc.proprietaire && !routeAppOuverte(porteeApp(p.plan, p.regle && p.regle.plateforme), 'automatismes')) return repondre(403, { ok: false, raison: 'offre-extension' });
   const d = decisionAutomatismes({ acc, plan: p.plan, cle, valeur: corps.valeur });
   if (!d.ok) return repondre(d.status, { ok: false, raison: d.raison });
   const S = deps.cleService !== undefined ? deps.cleService : (process.env.SUPABASE_SERVICE_KEY || '');
