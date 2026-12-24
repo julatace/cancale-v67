@@ -79,4 +79,8 @@
   /* (23 déc.) La zone sûre du haut est dans la tête de l'espace (au-dessus) : la barre du titre ne la reprend pas (onglets-v3 V8).
      Dans la couche vrm-v3 (déclarée AVANT vrm-natif, index.html) : son !important est celui de v4.css, la spécificité départage. */
   :root:root:root[data-vrm-espace] body .n-barre-titre.n-v3-tete { height: 66px !important; padding-top: 17px !important; }
+  /* Page défilée : la barre du titre (collante) ne porte plus la zone sûre — la tête de l'espace RESTE en haut (collante, au-dessus)
+     et la barre se colle juste dessous (tête = zone sûre + 6 + 54 de contenu). Sans ça, la barre défilée passait sous l'encoche. */
+  :root:root:root[data-vrm-espace] body .vrm-esp-bandeau { position: sticky !important; top: 0 !important; z-index: 31 !important; }
+  :root:root:root[data-vrm-espace] body .n-barre-titre.n-v3-tete { top: calc(env(safe-area-inset-top, 0px) + 60px) !important; }
 }
