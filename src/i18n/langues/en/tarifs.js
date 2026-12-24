@@ -3,8 +3,8 @@
 export default {
   "tarifs.titrePage": "VRM pricing: {nomGratuit}, {nomExt} {ext}, {nomPro} {pro}/month",
   "tarifs.surtitre": "Pricing",
-  "tarifs.titre": "Three plans. No surprises.",
-  "tarifs.chapo": "{e} all of VRM without AI on one platform. {p} with AI. {i} all of VRM on Vinted and eBay (coming soon).",
+  "tarifs.titre": "Free, then three plans. No surprises.",
+  "tarifs.chapo": "{e} the essentials on one platform. {p} all of VRM, with AI. {i} all of VRM on 2 platforms (eBay coming soon).",
   "tarifs.etat.ferme": "Payment is not open yet.",
   "tarifs.pro.pourQui": "To manage everything on a single platform, with all your accounts.",
   "tarifs.solo.pourQui": "To sell on one platform, with all your accounts.",

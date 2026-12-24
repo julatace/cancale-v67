@@ -114,3 +114,12 @@
 .vt-rassure { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; font-size: 15px; font-weight: 600; color: var(--vt-encre, inherit); }
 .vt-rassure li + li::before { content: "·"; margin: 0 10px; color: var(--vt-gris); font-weight: 400; }
 .vt-an { text-align: center; }
+/* (24 déc., audit) à 390 et en 360 × 780, « Essayer VRM gratuitement » restait coupé au bord droit : le bouton du haut se resserre
+   et ne passe jamais à la ligne ; la marque garde sa place. */
+@media (max-width: 420px) {
+  .vt-nav { gap: 8px; }
+  .vt-nav-droite { gap: 10px; min-width: 0; }
+  .vt-nav-droite .vt-btn-petit { white-space: nowrap; padding-inline: 12px; font-size: 13px; }
+  .vt-nav-droite .vt-lien { white-space: nowrap; font-size: 13px; }
+}
+@media (max-width: 370px) { .vt-marque b { display: none; } }

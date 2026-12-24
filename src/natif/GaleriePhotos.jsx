@@ -50,14 +50,17 @@ export function VisionneusePhotos({ photos = [], depart = 0, onFermer, attrs = n
 
   React.useLayoutEffect(() => { const el = bande.current; if (el) el.scrollLeft = i * el.clientWidth; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
+    // Phase de capture + arrêt : Échap et les flèches n'atteignent jamais la feuille du dessous (seule la couche du dessus se ferme).
     const k = (e) => {
       if (e.key === 'ArrowRight') aller(i + 1);
       else if (e.key === 'ArrowLeft') aller(i - 1);
       else if (e.key === 'Escape') fermer();
+      else return;
+      e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
     };
-    window.addEventListener('keydown', k);
+    window.addEventListener('keydown', k, true);
     const avant = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = avant; };
+    return () => { window.removeEventListener('keydown', k, true); document.body.style.overflow = avant; };
   }, [i, aller, fermer]);
 
   const surDefile = () => { const el = bande.current; if (!el || !el.clientWidth || zoom.s > 1) return; const k = Math.round(el.scrollLeft / el.clientWidth); if (k !== i) setI(k); };

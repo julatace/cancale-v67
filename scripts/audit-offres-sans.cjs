@@ -26,4 +26,15 @@ for (const k of DROITS_SANS) {
 const reel = ligneSans('extension');
 const attendus = DROITS_SANS.filter((k) => LIMITES_OFFRES.extension[k] === false).length;
 dit(attendus === 0 ? reel === '' : !!reel, `S4 la vraie règle (${attendus} droit(s) à false) ⇒ ${reel || '(pas de ligne)'}`);
+// S5 (24 déc.) les icônes des offres hors de l'app (/tarifs) : chaque tracé est IDENTIQUE à celui d'ICON_PATHS de l'app.
+{
+  const app = fs.readFileSync(path.join(racine, 'src/App.jsx'), 'utf8');
+  const bloc = app.slice(app.indexOf('const ICON_PATHS = {'), app.indexOf('\n};', app.indexOf('const ICON_PATHS = {')));
+  const pub = fs.readFileSync(path.join(racine, 'src/abonnement/iconesOffres.jsx'), 'utf8');
+  const entrees = [...pub.matchAll(/^  ([A-Za-z0-9]+): (.+)$/gm)];
+  const ecarts = entrees.filter(([, n, d]) => !bloc.includes('\n  ' + n + ': ' + d)).map(([, n]) => n);
+  dit(entrees.length >= 10 && ecarts.length === 0, `S5 ${entrees.length} icônes des offres, chacune identique à l'app`, ecarts);
+  const ts = fs.readFileSync(path.join(racine, 'src/tarifs/Tarifs.jsx'), 'utf8');
+  dit(/poserIcone\(IconeOffres\)/.test(ts), 'S6 /tarifs pose ces icônes (sans app, les ronds étaient vides)');
+}
 console.log(rouges ? `❌ audit-offres-sans : ${rouges} rouge(s)` : '✅ audit-offres-sans : vert'); process.exit(rouges ? 1 : 0);

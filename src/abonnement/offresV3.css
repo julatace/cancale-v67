@@ -89,7 +89,7 @@
 .o3-compacte[disabled] { cursor: default; }
 .o3-compacte-g { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .o3-compacte-g b { font-size: 17px; line-height: 22px; font-weight: 700; color: var(--o3-encre); }
-.o3-compacte-p { margin-left: 8px; font-weight: 600; color: var(--o3-gris); }
+.o3-compacte-p { margin-left: 8px; white-space: nowrap; font-size: 15px; font-weight: 600; color: var(--o3-gris); }
 .o3-compacte-g small { font-size: 14px; line-height: 19px; color: var(--o3-gris); }
 .o3-compacte:focus-visible { outline: 2px solid var(--o3-encre); outline-offset: 2px; }
 .o3-note { margin: 4px 4px 0; font-size: 13.5px; color: var(--o3-gris); text-align: center; }
@@ -244,3 +244,7 @@
 @media (min-width: 900px) { .o3 .o3-ordi-suite { margin-top: 16px; } .o3 .o3-offre[data-o3-offre="gratuit"] .o3-offre-pied { padding-bottom: 28px; } }
 .o3 .o3-fond { align-items: baseline; } .o3 .o3-fond .o3-point { transform: translateY(-2px); }
 
+/* (23 déc., audit) « 2 mois offerts » tient sur UNE ligne au téléphone (390, Galaxy S24). */
+.o3-remise { white-space: nowrap; flex: none; }
+.o3-periode button { white-space: nowrap; gap: 6px; padding-inline: 8px; }
+@media (max-width: 400px) { .o3-remise { font-size: 11px; padding: 0 6px; } }
