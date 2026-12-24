@@ -4464,3 +4464,7 @@ Une ligne par chantier.
 ### À lire en premier — 24 déc. (déplacé tel quel de CLAUDE.md §9, taille)
 
 **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin).
+
+## Ligne de §9 déplacée telle quelle (24 déc., CLAUDE.md sous 60 Ko)
+
+- **24 déc. · Fraîcheur : compte freiné (403) ou ventes lues par leur détail ⇒ jamais « Vinted a changé » ; « On corrige » non poussé, à l'Administration** · `2026-12-24-fraicheur-403.md`
