@@ -214,3 +214,20 @@
 /* (22 déc., « améliore tout ») Vue d'ensemble : les cohortes ont 4 colonnes ; « mois par mois », 5 (la règle de .n-adst-sim). */
 :root:root body .n-adst-coh > div { grid-template-columns: minmax(56px, .9fr) repeat(3, minmax(0, 1fr)) !important; }
 :root:root body [data-adst-place="partenaires"]:empty { display: none !important; }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   (24 déc. — MAQUETTE À VALIDER, lot admin/stock) Finitions « tableau de bord » :
+   les quatre cases du haut deviennent de vraies tuiles (contour fin, ombre douce,
+   dégradé discret, appui), et les onglets de section passent en segments à contour
+   (seul l'actif est plein) — plus lisibles d'un coup d'œil. Portée .n-tec seulement.
+   ════════════════════════════════════════════════════════════════════════════ */
+:root:root body .n-tec .n-v4-duo > .n-v4-case {
+  border: 1px solid var(--n-v3-bord) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--n-v3-surface) 90%, var(--n-v3-encre)), var(--n-v3-surface)) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 10px 26px rgba(0,0,0,.06) !important;
+  transition: transform .12s ease, box-shadow .15s ease !important; }
+:root:root body .n-tec .n-v4-duo > button.n-v4-case:active { transform: scale(.985) !important; }
+:root:root body .n-tec-onglet { background: transparent !important; border: 1px solid var(--n-v3-bord) !important; }
+:root:root body .n-tec-onglet[aria-selected="true"] { background: var(--n-v3-actif) !important; border-color: var(--n-v3-actif) !important; }
+/* Le contrat / repère « à faire » : un vrai bandeau ambre discret plutôt qu'une ligne nue. */
+:root:root body .n-tec-contrat[data-tec-contrat="1"] { margin: 2px 0 20px !important; padding: 9px 12px !important; border-radius: 12px !important; background: var(--n-ambre-fond) !important; color: var(--n-ambre) !important; }

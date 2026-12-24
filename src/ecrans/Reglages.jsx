@@ -6817,18 +6817,37 @@ function SecuriteSetting() {
   const PAS_SU = tr('rg17.sec.pasSu');
   // Un état « OK » s'écrit à l'encre, sans couleur (§7) : INV_STATUS.online.color est le vert
   // #0F8A6A de l'ancienne palette menthe (banc formes-communes, 22 oct.).
-  const Ligne = ({ t, ok, etat, d, action }) => (
-    <div style={{display:'flex',alignItems:'flex-start',gap:10,padding:'9px 0',borderTop:`1px solid ${C.border}`}}>
-      <span style={{flexShrink:0,marginTop:2,display:'inline-flex',color: ok == null ? C.muted : ok ? C.text : C.warn}}>
-        <Icon name={ok == null ? 'clock' : ok ? 'check' : 'alert'} size={14}/>
-      </span>
-      <div style={{minWidth:0,flex:'1 1 140px'}}>
-        <div style={{fontSize:13,fontWeight:600,color:C.text}}>{t} <span style={{fontWeight:400,color: ok == null ? C.muted : ok ? C.text : C.warn}}>· {etat}</span></div>
-        <div style={{fontSize:12,color:C.muted,lineHeight:1.45,marginTop:2}}>{d}</div>
-        {action}
+  // (24 déc., maquette) Un tableau de bord qui se LIT d'un coup d'œil : une pastille de sévérité (vert = vérifié,
+  //   ambre = à régler, gris = pas su), le nom, un badge d'état à droite ; le détail (vocabulaire technique assumé, §6)
+  //   et le geste repliés sous « Pourquoi ? » pour ne plus noyer l'écran sous des paragraphes gris.
+  const sev = (ok) => ok == null
+    ? { c: C.muted, chip: C.card2 }
+    : ok
+      ? { c: 'var(--n-v3-vert)', chip: 'color-mix(in srgb, var(--n-v3-vert) 16%, transparent)' }
+      : { c: 'var(--n-ambre)', chip: 'var(--n-ambre-fond)' };
+  const Ligne = ({ t, ok, etat, d, action }) => {
+    const S = sev(ok);
+    return (
+      <div style={{display:'flex',alignItems:'flex-start',gap:11,padding:'12px 0',borderTop:`1px solid ${C.border}`}}>
+        <span style={{flexShrink:0,width:28,height:28,borderRadius:9,display:'inline-flex',alignItems:'center',justifyContent:'center',background:S.chip,color:S.c}}>
+          <Icon name={ok == null ? 'clock' : ok ? 'check' : 'alert'} size={15}/>
+        </span>
+        <div style={{minWidth:0,flex:'1 1 auto'}}>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <span style={{minWidth:0,fontSize:14,fontWeight:600,color:C.text,lineHeight:1.3}}>{t}</span>
+            <span style={{marginLeft:'auto',flexShrink:0,fontSize:11,fontWeight:600,color:S.c,background:S.chip,borderRadius:999,padding:'2px 9px',whiteSpace:'nowrap'}}>{etat}</span>
+          </div>
+          {(d || action) ? (
+            <details style={{marginTop:5}}>
+              <summary style={{listStyle:'none',cursor:'pointer',display:'inline-flex',alignItems:'center',minHeight:30,fontSize:12,fontWeight:600,color:C.muted}}>{tr('tec.pourquoi')}</summary>
+              <div style={{fontSize:12.5,color:C.muted,lineHeight:1.5,marginTop:4}}>{d}</div>
+              {action}
+            </details>
+          ) : null}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
   const s = st || {};
   // ⚠️ LE VERDICT PORTE SUR LES QUATRE, pas sur la lecture seule : une base
   // qu'on peut encore ÉCRIRE, ou dont les jetons Vinted se lisent, n'est pas
@@ -6839,16 +6858,22 @@ function SecuriteSetting() {
   const sondeInconnue = s.colonne == null || s.lisibleSansCompte == null
     || s.ecritureSansCompte == null || s.jetonsLisibles == null;
   return (<>
-    <div style={{border:`1px solid ${proteges || sondeInconnue ? C.border : C.warn + '66'}`,background:C.card,borderRadius:12,padding:'12px 14px'}}>
-      <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:2}}>
-        {/* Le titre du sous-écran (téléphone) le dit déjà : caché là par CSS (§7) ;
-            le verdict à côté reste. Sur ordinateur, c'est le seul titre du panneau. */}
-        <div className="vrm-titre-panneau" style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('rg17.sec.titre')}</div>
-        <span style={{fontSize:11,fontWeight:600,color:sondeInconnue?C.muted:proteges?C.text:C.warn,background:(sondeInconnue?C.muted:proteges?C.text:C.warn)+'18',borderRadius:12,padding:'1px 8px'}}>
-          {st === null ? tr('rg17.sec.verif') : sondeInconnue ? tr('rg17.sec.pasVerifie') : proteges ? tr('rg17.sec.cloisonnees') : tr('rg17.sec.partagees')}
-        </span>
+    <div style={{border:`1px solid ${proteges || sondeInconnue ? C.border : 'var(--n-ambre-bord)'}`,background:C.card,borderRadius:16,padding:'16px 16px 6px',boxShadow:'0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05)'}}>
+      {/* (24 déc., maquette) Le verdict en TÊTE, lisible d'un coup : une grande pastille de sévérité, le verdict, une ligne. */}
+      <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:10}}>
+        {(() => { const S = sev(st === null ? null : sondeInconnue ? null : proteges); return (
+          <span style={{flexShrink:0,width:40,height:40,borderRadius:13,display:'inline-flex',alignItems:'center',justifyContent:'center',background:S.chip,color:S.c}}>
+            <Icon name={proteges ? 'shield' : sondeInconnue || st === null ? 'clock' : 'alert'} size={22}/>
+          </span>); })()}
+        <div style={{minWidth:0,flex:'1 1 auto'}}>
+          {/* Le titre du sous-écran (téléphone) le dit déjà : caché là par CSS (§7). Sur ordinateur, c'est le seul titre. */}
+          <div className="vrm-titre-panneau" style={{fontSize:13,fontWeight:600,color:C.muted,marginBottom:1}}>{tr('rg17.sec.titre')}</div>
+          <div style={{fontSize:17,fontWeight:700,color:sondeInconnue||st===null?C.text:proteges?'var(--n-v3-vert)':'var(--n-ambre)',letterSpacing:'-0.01em'}}>
+            {st === null ? tr('rg17.sec.verif') : sondeInconnue ? tr('rg17.sec.pasVerifie') : proteges ? tr('rg17.sec.cloisonnees') : tr('rg17.sec.partagees')}
+          </div>
+        </div>
       </div>
-      <div style={{fontSize:12,color:C.muted,marginBottom:4,lineHeight:1.45}}>
+      <div style={{fontSize:12.5,color:C.muted,marginBottom:2,lineHeight:1.5}}>
         {tr('rg17.sec.direct')}
       </div>
       <Ligne t={tr('rg17.sec.prop')} ok={s.colonne}

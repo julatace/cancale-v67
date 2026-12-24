@@ -1132,8 +1132,8 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
                   <td style={{padding:'8px',color:C.muted,fontSize:11}}>{inv.buyerName||'—'}</td>
                   <td style={{padding:'8px',textAlign:'right',whiteSpace:'nowrap'}}>
                     <Btn small onClick={()=>generatePDF(inv,entForInvoice(inv,entreprises,activeEnt,invoiceSettings))} color={C.blue} style={{marginRight:4}} aria-label={tr('compta.imprimerFacture')} title={tr('compta.imprimerFacture')}><Icon name="printer" size={15}/></Btn>
-                    <Btn small onClick={()=>generateFacturXPdf(inv,entForInvoice(inv,entreprises,activeEnt,invoiceSettings))} color={C.muted} style={{marginRight:4}} title={tr('compta.factureElectroniqueFactur')}>🧾</Btn>
-                    <Btn small onClick={()=>deleteInvoice(inv.id)} color={C.danger}>🗑</Btn>
+                    <Btn small onClick={()=>generateFacturXPdf(inv,entForInvoice(inv,entreprises,activeEnt,invoiceSettings))} color={C.muted} style={{marginRight:4}} aria-label={tr('compta.factureElectroniqueFactur')} title={tr('compta.factureElectroniqueFactur')}><Icon name="receipt" size={15}/></Btn>
+                    <Btn small onClick={()=>deleteInvoice(inv.id)} color={C.muted} aria-label={tr('compta.supprimerFacture')||'Supprimer'} title={tr('compta.supprimerFacture')||'Supprimer'}><Icon name="trash" size={15}/></Btn>
                   </td>
                 </tr>
               );
