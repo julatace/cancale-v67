@@ -62,10 +62,13 @@ const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { co
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
-    // ── D0 l'ordinateur la veille : Messages ouvert un instant, l'état de l'appareil gardé (rien n'est vu : < 1 s) ──
+    // ── D0 l'ordinateur la veille : Messages ouvert en arrière-plan, l'état de l'appareil gardé (rien n'est vu) ──
     let etatOrdi;
     {
       const o = await ouvrir(nav, { W: 1512, tab: 'journee' });
+      // Un coup d'œil sans regard : la page est « cachée » (onglet en arrière-plan) — rien n'est noté vu, quelle que soit la
+      // lenteur de la machine (la règle ne note jamais vu une page cachée).
+      await o.pg.addInitScript(() => { try { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); } catch (_) {} });
       await o.pg.goto(`${URL()}/?tab=messages`, { waitUntil: 'domcontentloaded' }).catch(() => {});
       await o.pg.waitForSelector('[data-nouveau="messages"]', { timeout: 25000 }).catch(() => {});
       etatOrdi = await o.ctx.storageState();

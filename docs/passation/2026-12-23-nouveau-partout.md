@@ -35,6 +35,6 @@ retrait, messages aux favoris, messages, annonce captée, vente, achat, nouveau 
   « non lue » synchronisée) ; pas de marque « Nouveau » de plus (ce serait un second registre).
 
 ## Preuves
-- `node scripts/audit-nouveautes-captees.cjs --mutation` : H1-H19 + 17 mutations rouges.
+- `node scripts/audit-nouveautes-captees.cjs --mutation` : H1-H20 + 18 mutations rouges.
 - `scripts/bancs/nouveau-deux-appareils.cjs` (deux contextes, même nuage servi, forme réelle de `main` et du journal) : vert sur
   la branche ; sur le code d'avant (246ea1237f) A1, B1, C et D (nuage illisible à l'ouverture) rouges.

@@ -224,6 +224,8 @@ export function compteGenre(brut, genre, liste, journal, soeurs = []) {
     const indexer = (g, l) => { if (!l || !Array.isArray(l.items)) return; for (const [id, t] of l.items) { const cle = g + '#' + id; const neuf = g === genre ? comptes.has(cle) : estNouveau(r, g, id, t); for (const x of morceaux(id)) { if (!index.has(x)) index.set(x, []); index.get(x).push({ cle, neuf }); } } };
     indexer(genre, liste);
     for (const [g, l] of soeurs) indexer(g, l);
+    // Un morceau porté par PLUSIEURS lignes n'est pas une identité (le n° d'un compte, ici ou d'un autre compte) : il ne relie rien.
+    for (const [x, l] of [...index]) if (new Set(l.map((y) => y.cle)).size > 1) index.delete(x);
     for (const e of journal) {
       if (e.genre !== genre || !(e.t > plancher)) continue;
       // Jamais le n° du COMPTE (commun à toutes ses lignes) : seule l'identité de l'élément relie.
