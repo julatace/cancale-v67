@@ -103,7 +103,7 @@ export default {
   "beau.pris": "Sending…",
   "beau.envoye": "Sent",
   "beau.echec": "Failed",
-  "beau.reessayer": "Retry",
+  "beau.reessayer": "Try again",
   "beau.doute": "Not sure · check before retrying",
   "beau.perime": "Not sent within 24 h",
   "beau.annule": "Cancelled",

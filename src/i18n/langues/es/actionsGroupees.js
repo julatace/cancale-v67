@@ -12,7 +12,7 @@ export default {
   "ag.aucun": "Toca artículos",
   "ag.pasPour": "Ningún artículo elegido sirve",
   "ag.geste.baisser": "Bajar",
-  "ag.geste.republier": "Republicar",
+  "ag.geste.republier": "Volver a publicar",
   "ag.geste.masquer": "Ocultar",
   "ag.geste.modifier": "Editar",
   "ag.demasquer": "Mostrar",

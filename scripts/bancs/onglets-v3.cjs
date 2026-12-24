@@ -131,19 +131,28 @@ function juger({ W, sombre, onglet }) {
   };
 
   // V2 · au-dessus du bas de la barre : seulement la barre
+  // (23 déc., navigation « comme Boursorama ») Dans l'ESPACE d'un site, le bloc du haut est la tête de l'espace (« ‹ · Vinted · ⋯ »,
+  // collée à 0, opaque, elle porte la zone du haut) PUIS la barre du titre, collée juste dessous.
+  const bandeauV2 = tel ? [...document.querySelectorAll('[data-esp-bandeau]')].find((b) => { const r = b.getBoundingClientRect(), c = getComputedStyle(b); return r.height > 0 && c.visibility !== 'hidden' && !b.closest('[aria-hidden="true"]'); }) || null : null;
   if (tel && rb) {
     for (const y of [1, 12, 30, 46, Math.max(2, (rb.top + rb.bottom) / 2), Math.max(2, rb.bottom - 2)]) {
       if (y > rb.bottom - 1) continue;
       for (const x of [4, 60, 140, 200, 260, 330, W - 4]) {
         const e = document.elementFromPoint(x, y); if (!e) { out.dessus.push({ x, y, quoi: 'rien (trou)' }); continue; }
         if (e.closest('.n-barre-titre')) continue;
+        if (bandeauV2 && bandeauV2.contains(e)) continue;   // (23 déc.) dans un espace, la tête de l'espace fait partie du bloc du haut
         if (e.closest('.n-ile-zone,.vrm-toasts,.vrm-neuf-hote')) continue;
         out.dessus.push({ x, y: Math.round(y), quoi: nom(e) });
       }
     }
     const cs = getComputedStyle(barre); const fond = rgba(cs.backgroundColor);
     if (!fond || fond.a < 0.999) out.dessus.push({ x: 0, y: 0, quoi: `barre pas opaque (${cs.backgroundColor})` });
-    if (rb.top > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: 'barre pas collée en haut' });
+    if (bandeauV2) {
+      const rbd = bandeauV2.getBoundingClientRect(); const fb = rgba(getComputedStyle(bandeauV2).backgroundColor);
+      if (rbd.top > 0.5) out.dessus.push({ x: 0, y: Math.round(rbd.top), quoi: 'tête de l’espace pas collée en haut' });
+      if (!fb || fb.a < 0.999) out.dessus.push({ x: 0, y: 0, quoi: `tête de l’espace pas opaque (${getComputedStyle(bandeauV2).backgroundColor})` });
+      if (Math.abs(rb.top - rbd.bottom) > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: `barre pas collée sous la tête de l’espace (${Math.round(rb.top)} ≠ ${Math.round(rbd.bottom)})` });
+    } else if (rb.top > 0.5) out.dessus.push({ x: 0, y: Math.round(rb.top), quoi: 'barre pas collée en haut' });
   }
   // V3 · débordement, textes rognés
   if (document.scrollingElement.scrollWidth > innerWidth + 1) out.deborde.push({ quoi: 'la page défile de côté', de: document.scrollingElement.scrollWidth - innerWidth });
@@ -236,6 +245,11 @@ function juger({ W, sombre, onglet }) {
     const t = w('borderTop'), bo = w('borderBottom'), l = w('borderLeft'), ri = w('borderRight');
     return { left: r.left + l, right: r.right - ri, top: r.top + t, bottom: r.bottom - bo, width: r.width - l - ri, height: r.height - t - bo }; };
   const ecart = (quoi, v, attendu, tol = 1) => { if (v == null || Math.abs(v - attendu) > tol) out.geo.push(`${quoi} ${v == null ? '—' : Math.round(v * 10) / 10} (v4 ${attendu})`); };
+  // (23 déc., navigation « comme Boursorama ») Dans l'ESPACE d'un site, la tête de l'espace (« ‹ · Vinted · ⋯ », `data-esp-bandeau`)
+  // est AU-DESSUS de la barre du titre : la barre se mesure sous elle (au lieu de la zone du haut), et le Menu est porté par SON « ⋯ »
+  // (aucun rond Menu dans la barre du titre). Le reste de la géométrie est le même.
+  const bandeau = [...document.querySelectorAll('[data-esp-bandeau]')].find(vis) || null;
+  const hautRef = () => (bandeau ? bandeau.getBoundingClientRect().bottom : HAUT_RENDU());
   if (tel) {
     if (!barre) out.geo.push('aucune barre du haut');
     else {
@@ -260,14 +274,15 @@ function juger({ W, sombre, onglet }) {
         if (h1.scrollWidth > h1.clientWidth + 1) out.geo.push(`titre coupé (${h1.scrollWidth} > ${h1.clientWidth})`);
         ecart('titre : gauche', tx.left, G4, 1.5);
         if (dessous) ecart('titre (sous-page) : haut, 4 sous la barre', r.top - rb.bottom, 4, 1.5);
-        else ecart('titre : haut (sous la zone du haut)', r.top - rb.top - HAUT_RENDU(), 17, 1.5);
+        else ecart('titre : haut (sous la zone du haut)', r.top - rb.top - (bandeau ? 0 : HAUT_RENDU()), 17, 1.5);
         const ics = [...barre.querySelectorAll('.n-barre-droite button')].filter(vis);
         if (!ics.length) out.geo.push('aucune icône dans la barre');
         else {
           const ri = ics.map(dessin);
           // (10 déc., Julien : « en haut, je n'ai plus l'onglet pour voir tous les onglets ») Un onglet de la barre du bas porte, en DERNIER
           // à droite, le rond qui ouvre le Menu (`data-v4-rond="grille"`) : 3 ronds au plus (les 2 de la maquette + le Menu).
-          if (!dessous && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
+          if (!dessous && !bandeau && !ics[ics.length - 1].matches('[data-v4-rond="grille"]')) out.geo.push('le rond du Menu n’est pas le dernier à droite');
+          if (bandeau && ics.some((b) => b.matches('[data-v4-rond="grille"], [data-v4-rond="menu"]'))) out.geo.push('espace : un rond Menu en double du « ⋯ » de la tête');
           if (ri.length > (dessous ? 2 : 3)) out.geo.push(`${ri.length} ronds (${dessous ? 2 : 3} au plus)`);
           for (const q of ri) { ecart('icône : côté', q.width, 38, 0.6); ecart('icône : haut', q.height, 38, 0.6); }
           if (dessous) { const rr = [...barre.querySelectorAll('.n-barre-gauche > button')].filter(vis).map(dessin)[0]; if (!rr) out.geo.push('sous-page : aucun rond de retour'); else { ecart('retour : côté', rr.width, 38, 0.6); ecart('retour : bord gauche', rr.left, G4, 0.6); ecart('retour : centre / icônes', (rr.top + rr.bottom) / 2 - (ri[0].top + ri[0].bottom) / 2, 0, 1); } }
@@ -275,7 +290,7 @@ function juger({ W, sombre, onglet }) {
           for (let i = 1; i < ri.length; i++) ecart('icônes : écart', ri[i].left - ri[i - 1].right, 10, 0.6);   // (8 déc.) 8, pas 6 : les zones de 44 ne se chevauchent pas
           ecart('dernière icône : bord droit', innerWidth - ri[ri.length - 1].right, G4, 0.6);
         }
-        ecart('barre : bas (sous la zone du haut)', rb.bottom - HAUT_RENDU(), 66, 1.5);
+        ecart(bandeau ? 'barre : bas (sous la tête de l’espace)' : 'barre : bas (sous la zone du haut)', rb.bottom - hautRef(), 66, 1.5);
       }
     }
     const tb = document.querySelector('.n-onglets');

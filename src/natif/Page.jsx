@@ -221,10 +221,12 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
   React.useLayoutEffect(() => {
     const h = refH1.current; if (!h) return undefined;
     const ajuster = () => {
-      h.removeAttribute('data-v3-serre');
+      // (24 déc.) Le palier est aussi posé sur la tête (`data-v3-serre-tete`) : la barre de droite s'y resserre sans `:has()` non-sujet.
+      const tete = h.closest('.n-v3-tete');
+      h.removeAttribute('data-v3-serre'); if (tete) tete.removeAttribute('data-v3-serre-tete');
       // (23 déc., messages-design) Un 3ᵉ palier dans la barre : à 375 px, « Annonces » à côté de cinq ronds était encore coupé à 22 px.
       const paliers = titreDessous ? ['1', '2', '3', '4'] : ['1', '2', '3'];
-      for (const p of paliers) { if (h.scrollWidth <= h.clientWidth + 1) break; h.setAttribute('data-v3-serre', p); }
+      for (const p of paliers) { if (h.scrollWidth <= h.clientWidth + 1) break; h.setAttribute('data-v3-serre', p); if (tete) tete.setAttribute('data-v3-serre-tete', p); }
     };
     ajuster();
     let ro = null; try { ro = new ResizeObserver(() => ajuster()); ro.observe(h.parentElement); } catch (_) { ro = null; }

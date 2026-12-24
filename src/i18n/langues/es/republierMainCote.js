@@ -1,6 +1,6 @@
 // es · « Republier » : un bouton, le choix extension / à la main ; filigrane animé, galerie (14 déc., republier-main-cote)
 export default {
-  "choixRepub.titre": "Republicar",
+  "choixRepub.titre": "Volver a publicar",
   "choixRepub.titreN": "Republicar · {n}",
   "choixRepub.question": "¿Cómo quieres republicar?",
   "choixRepub.ext.titre": "Con la extensión",

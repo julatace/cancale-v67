@@ -335,7 +335,7 @@ export default {
   "annonces.metsJourDepuis": ". Update it from",
   "annonces.parametresEtatConnexions": "Settings → Help → All good? → Connection status",
   "annonces.cochesBougent": "— your ticks stay as they are.",
-  "annonces.publierAussiAilleurs": "Publish elsewhere too",
+  "annonces.publierAussiAilleurs": "Publish elsewhere",
   "annonces.publier2": "Publish",
   "annonces.selection": "Selection for {nom}",
   "annonces.vrmDit": "VRM says",

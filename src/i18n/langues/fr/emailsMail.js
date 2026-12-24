@@ -47,7 +47,7 @@ export default {
   "mail.panne.lecture": "VRM n’a pas pu lire ta boîte.",
   "mail.vide.rechercheDetail": "Essaie le nom de l’article, un code de retrait, un n° de suivi ou l’expéditeur.",
   "mail.vide.effacer": "Effacer la recherche",
-  "mail.vide.voirTout": "Voir tout",
+  "mail.vide.voirTout": "Tout voir",
   "mail.vide.rienATraiter": "Rien à traiter",
   "mail.vide.rienATraiterDetail": "Tous tes e-mails sont rangés.",
   "mail.vide.compte": "Aucun e-mail reçu sur {compte}",

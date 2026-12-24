@@ -12,7 +12,7 @@ export default {
   "loupe.num.ventes": "Ventas",
   "loupe.num.annonces": "Anuncios",
   "loupe.act.baisser": "Bajar",
-  "loupe.act.republier": "Republicar",
+  "loupe.act.republier": "Volver a publicar",
   "loupe.act.partout": "Publicar en todas",
   "loupe.act.stock": "En el Stock",
   "loupe.act.venteMain": "Vendido en mano",

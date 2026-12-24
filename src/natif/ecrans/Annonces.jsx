@@ -73,6 +73,9 @@ import { FeuilleFiltres, FeuilleCompte, FeuillePlus, FeuilleV4, GroupeV4, RangV4
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) la maquette v4 au téléphone (02, 03, 04, 24)
 import { Lab, BoutonBlanc } from '../v4.jsx';
 import { trierParPrix, trierParCompte, trierParPlateforme, nombreChoix, SECTIONS as SECTIONS_F, NON as NON_F } from '../../articles/facettes.js';   // (17 déc., annonces-filtres)
+import { lireEspacePage, sitesNiveau1 } from '../../navigation/espaces.js';
+import { contexteOnglets } from '../../ongletsChoix.js';
+import { filtrerRelie, comptesRelie } from '../../navigation/relie.js';
 import { useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau »
 // (17 déc., annonces-filtres) La feuille « Filtrer » (Plateforme · Compte · Marque · Taille · Couleur) arrive à la demande : jamais dans
 // l'ouverture d'Annonces (budget de vitesse).
@@ -261,7 +264,16 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const [replis, setReplis] = React.useState(lireReplis);   // (20 nov.) les comptes repliés (cet appareil)
   const basculerRepli = (cle) => setReplis((r) => { const n = new Set(r); if (n.has(cle)) n.delete(cle); else n.add(cle); ecrireReplis(n); return n; });
   React.useEffect(() => { setMax(PAR_PAGE); }, [filtre.site, filtre.etat, recherche]);
-  const liste = Array.isArray(articles) ? articles : [];
+  // (23 déc., navigation « comme Boursorama ») Dans l'espace d'un site, avec un autre site prouvé : « Seulement sur <site> » / « Sur les
+  // deux » (src/navigation/relie.js). Hors espace, ou un seul site : rien ne change.
+  const espRelie = lireEspacePage().espace;
+  // les AUTRES sites PROUVÉS du vendeur (la même source que la barre du niveau 1), jamais ceux d'un filtre d'écran
+  const autresRelie = sitesNiveau1(contexteOnglets().sites).filter((k) => !espRelie || k !== espRelie.site);
+  const relieActif = !!(espRelie && espRelie.site && autresRelie.length);
+  const [relieChoix, setRelieChoix] = React.useState('');
+  const liste0 = Array.isArray(articles) ? articles : [];
+  const liste = relieActif && relieChoix ? filtrerRelie(liste0, relieChoix, espRelie.site, autresRelie) : liste0;
+  const relie = relieActif ? { site: espRelie.site, autres: autresRelie, choix: relieChoix, onChoix: setRelieChoix, n: comptesRelie(liste0, espRelie.site, autresRelie) } : null;
   useNouveautes('annonces', Array.isArray(articles) ? articles.map((a) => ({ id: a.cle, t: a.depuis })) : null);   // (21 déc.) le nombre pour le menu
   const visibles = liste.slice(0, max);
   // (20 nov., Julien : « divise par comptes ») Un groupe par compte, au site choisi ; seuls les groupes qui ont un résultat.
@@ -283,7 +295,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const setTri = onTriTel || setTriPropre;
   // (17 déc., annonces-filtres) Combien de filtres sont posés : Marque · Taille · Couleur, et les sites et comptes cochés (la pastille de « Filtrer »).
   const nFacettes = facettes ? nombreChoix(facettes.choix) : 0;
-  const nFiltres = nFacettes + (sc ? (sc.choixSites || []).length + (sc.choixComptes || []).length : 0);
+  const nFiltres = nFacettes + (sc ? (sc.choixSites || []).length + (sc.choixComptes || []).length : 0) + (relie && relie.choix ? 1 : 0);
   const [filtresOrdi, setFiltresOrdi] = React.useState(false);
   const [menuTri, setMenuTri] = React.useState(false);
   // (9 déc., maquette v4) Au téléphone : les deux ronds du haut (filtre, « ⋯ ») ouvrent les feuilles 03 et 04 ; « Compte › » la 24.
@@ -617,7 +629,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
             {nFiltres ? <Bouton variante="texte" onClick={() => { if (sc) { sc.onSites([]); sc.onComptes([]); } facettes.onChoix({}); }} attrs={{ 'data-af-effacer-ordi': '' }}>{tr('v4a.effacer')}</Bouton> : null}
             <Bouton variante="plein" large onClick={() => setFiltresOrdi(false)} attrs={{ 'data-af-voir-ordi': '' }}>{tr('v4a.voirAttente')}</Bouton></div>}>
           <React.Suspense fallback={<div className="n-af-attente" aria-busy="true"/>}><SectionsFiltres choix={facettes.choix} onChoix={facettes.onChoix} options={facettes.options}
-            sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}}/></React.Suspense>
+            sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}} relie={relie}/></React.Suspense>
         </Feuille> : null}
         <FeuilleFait cible={saisie} euros={euros} onFait={onFait} onFermer={(ok) => { const s = saisie; setSaisie(null); if (ok && s) setDit({ id: Date.now(), message: tr('egalite.enregistre', { quoi: tr('egalite.col.' + (s.champ === 'min' ? 'prixMini' : 'achat')) }) }); }}/>
         <FicheArticle liaison={liaison} a={articleOuvertT} ouverte={!!articleOuvertT} cote onRetour={() => setOuvert('')} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} onSaisir={saisir}
@@ -963,7 +975,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       photo={filtre.etat === 'photodouble'} onPhoto={photoDouble ? () => onFiltre({ ...filtre, etat: filtre.etat === 'photodouble' ? 'enligne' : 'photodouble' }) : null}
       n={Array.isArray(articles) ? listeVue.length : null} onEffacer={effacerV4}
       facettes={facettes && v4Filtres ? <React.Suspense fallback={<div className="n-af-attente" aria-busy="true"/>}><SectionsFiltres choix={facettes.choix} onChoix={facettes.onChoix} options={facettes.options}
-        sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}}/></React.Suspense> : null}/>
+        sites={facettes.sites} choixSites={sc ? sc.choixSites || [] : []} onSites={sc ? sc.onSites : () => {}} comptes={facettes.comptes} choixComptes={sc ? sc.choixComptes || [] : []} onComptes={sc ? sc.onComptes : () => {}} relie={relie}/></React.Suspense> : null}/>
     <FeuilleCompte ouverte={v4Compte} onFermer={() => setV4Compte(false)} comptes={sc ? (sc.comptes || []).map((c) => ({ cle: c.cle, site: c.site, uid: c.uid, login: c.login, libelle: c.libelle, n: c.n })) : []} valeur={compteV4}
       onChoisir={(c) => { if (sc) sc.onComptes(c ? [c] : []); setV4Compte(false); }}/>
     <FeuillePlus ouverte={v4Plus} onFermer={() => setV4Plus(false)} groupes={plusGroupes}/>
@@ -974,7 +986,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       {!ordinateur ? (selV4 || pageV4) : <Page titre={tr('egalite.titre')} plein={plein} avantRecherche={barreSites && !A ? <div className="n-fsc-colle" data-fsc-haut="">{barreSites}</div> : null} attrs={{ 'data-eg-ecran': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': ordinateur ? 'tableau' : 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste' }}
         recherche={ordinateur || cherche || recherche ? barreHaut : null}>
         {tete}
-        {fp && !A && !ordinateur ? <FiltrePlateformes ecran="annonces" options={fp.options} valeur={fp.valeur} onChange={fp.onChange}/> : null}
+        {/* (23 déc.) Dans l'ESPACE d'un site, la plateforme EST l'espace : pas de rangée des sites (navigation-sites E11). */}
+        {fp && !A && !ordinateur && !(lireEspacePage().espace && lireEspacePage().espace.site) ? <FiltrePlateformes ecran="annonces" options={fp.options} valeur={fp.valeur} onChange={fp.onChange}/> : null}
         {/* Pendant la lecture, la rangée des puces est déjà là (même hauteur) : rien ne saute à l'arrivée. */}
         {false ? <div className="n-ad-puces" aria-hidden="true" data-ad-puces-os="">{[96, 84, 110].map((w) => <span key={'os-' + w} className="n-ad-puce"><span className="n-ad-puce-pilule n-os" style={{ width: w }}/></span>)}</div> : null}
         {/* (30 nov., apparition fluide — vidéo de Julien) Une puce vide (« Sans N° 0 ») ne paraît que si C'EST elle qui est choisie :
@@ -1050,6 +1063,14 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           {gestesParRaison(gestesOuverts).map((gr) => <Groupe key={gr.cle} titre={gr.raison} attrs={{ 'data-ad-gestes-groupe': gr.cle }}>{gr.gestes.map((x) => <Rangee key={x.cle} icone={Icon && x.icone ? <Icon name={x.icone} size={22}/> : null} titre={x.libelle} ton={x.ambre ? 'ambre' : 'neutre'} fin={x.porte ? undefined : 'chevron'}
             indisponible={!!x.porte} raison={x.porte && !gr.raison ? x.porte.raison : ''} onClick={x.porte ? undefined : () => { setGestesDe(''); x.onClick(); }}
             attrs={{ 'data-ad-geste': x.cle, ...(x.porte ? { 'data-agir': 'lecture', 'data-agir-raison': x.porte.code || '', 'aria-disabled': 'true', title: x.porte.long || '' } : {}) }}/>)}</Groupe>)}
+          {/* (23 déc., navigation « comme Boursorama ») Dans l'espace Vinted ou eBay, un article en ligne ici et pas sur l'autre : « Publier aussi
+              sur <l'autre> » ouvre la double publication (point d'entrée convenu : l'évènement `vrm:publication`, src/publier/ouvrirPublication.js
+              de l'agent « publier-deux-sites »), l'autre site coché ; son arc part de la vignette (`vrm:publication-lancee`). */}
+          {relie && Array.isArray(articleGestes.sites) && articleGestes.sites.includes(relie.site) ? relie.autres.filter((x) => (x === 'vinted' || x === 'ebay') && (relie.site === 'vinted' || relie.site === 'ebay') && !articleGestes.sites.includes(x)).map((x) => (
+            <Groupe key={'aussi-' + x}><Rangee icone={Icon ? <Icon name="plus" size={22}/> : null} titre={tr('esp.publierAussi', { site: x === 'ebay' ? 'eBay' : 'Vinted' })} fin="chevron"
+              onClick={() => { const a = articleGestes; const v = document.querySelector(`[data-tt-ligne="${a.cle}"] img, [data-ad-cle="${a.cle}"] img`); const r = v ? v.getBoundingClientRect() : null; setGestesDe('');
+                try { window.dispatchEvent(new CustomEvent('vrm:publication', { detail: { ficheId: a.ficheId ? String(a.ficheId) : '', sites: [x], depuis: 'publier-aussi', sourceRect: r ? { x: r.x, y: r.y, width: r.width, height: r.height } : null } })); } catch (_) {} }}
+              attrs={{ 'data-ad-geste': 'publier-aussi', 'data-publier-aussi': x }}/></Groupe>)) : null}
           <Groupe><Rangee icone={Icon ? <Icon name="doc" size={22}/> : null} titre={tr(articleGestes.numero && onFiche ? 'egalite.touteLaFiche' : 'egalite.d.ouvrir')} fin="chevron"
             onClick={() => { const a = articleGestes; setGestesDe(''); ouvrir(a); }} attrs={{ 'data-ad-geste': 'fiche' }}/></Groupe>
         </> : null}

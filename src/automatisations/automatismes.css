@@ -40,3 +40,13 @@
 .n-rac-prop-sous { font-size: 13px; color: var(--n-encre-2); }
 .n-rac-prop-gestes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .n-rac-prop .n-pourquoi { margin-top: 2px; }
+/* (23 déc., parametres-coherence — gabarit Ma journée) UNE CARTE PAR AUTOMATISME : les sections ont leur titre hors de la carte, les cartes
+   anthracite se suivent avec de l'air (12 px), la rangée d'état (ce qu'il a fait, « Régler ») est plus calme que la rangée du nom. */
+.n-auto-section { margin: 0 0 24px; }
+.n-auto-section-titre { margin: 0 0 8px; padding: 0 var(--n-marge, 16px); font-size: 15px; line-height: 20px; font-weight: 700; color: var(--n-encre); }
+.n-auto-section > .n-auto-carte { margin-bottom: 12px; }
+.n-auto-section > .n-auto-carte:last-child { margin-bottom: 0; }
+.n-auto-vivant .n-rangee-titre { font-size: 14px; font-weight: 400; color: var(--n-encre-2); }
+.n-auto-vivant .n-rangee-valeur { color: var(--n-encre); font-weight: 600; }
+.n-auto-carte[data-auto-ferme] .n-rangee-titre { color: var(--n-encre-2); }
+.n-auto-protection { margin: 0 0 24px; }

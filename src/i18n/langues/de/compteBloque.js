@@ -21,7 +21,7 @@ export default {
   "compteRestreint.suspendu": "Vinted hat {nom} gesperrt",
   "compteRestreint.texte": "Nichts Automatisches bis zur Aufhebung.",
   "compteRestreint.leve": "{nom}: Einschränkung aufgehoben",
-  "compteRestreint.leveTexte": "Die Automatik läuft nach deinen Einstellungen weiter.",
+  "compteRestreint.leveTexte": "Die Automatisierung läuft nach deinen Einstellungen weiter.",
   "compteRestreint.rangee.restreint": "Von Vinted eingeschränkt bis {date}",
   "compteRestreint.rangee.restreintSansDate": "Von Vinted eingeschränkt",
   "compteRestreint.rangee.suspendu": "Von Vinted gesperrt",

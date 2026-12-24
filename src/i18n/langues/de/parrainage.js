@@ -72,7 +72,7 @@ export default {
   "parrain.choix.plusAbonneRefus": "Ohne laufendes Abo kommen deine Einnahmen per Überweisung.",
   "parrain.choix.pret": "Bereit zur Überweisung",
   "parrain.choix.seuil": "Schwelle",
-  "parrain.choix.modifier": "Ändern",
+  "parrain.choix.modifier": "Bearbeiten",
   "parrain.choix.fait": "Wahl gespeichert",
   "parrain.filleuls.titre": "Deine Geworbenen",
   "parrain.filleuls.ligne": "Geworbene {n}",

@@ -12,7 +12,7 @@ export default {
   "rg.ficheRatee": "Ficha no leída: título y precio del armario, falta la descripción.",
   "rg.etape.surN": "Paso {i} de {n}",
   "rg.mot.photos": "Fotos",
-  "rg.mot.supprimer": "Borrar",
+  "rg.mot.supprimer": "Eliminar",
   "rg.mot.creer": "Crear",
   "rg.mot.fini": "Listo",
   "rg.titre.photos.republier": "Tus fotos en tu galería",

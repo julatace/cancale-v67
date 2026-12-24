@@ -153,7 +153,7 @@ export default {
   "auto.nego.tranchesBientot": "Marge nach Preisspanne und Bündelbonus: noch nicht in der Engine. Nichts wird gespeichert, bis sie es anwenden kann.",
   "auto.baisse.extLbc": "Leboncoin: Erweiterung {v} oder neuer nötig.",
   "tableau.msg.relireEbay": "eBay-Nachrichten neu laden",
-  "auto.titre": "Automatik",
+  "auto.titre": "Automatisierungen",
   "auto.desc": "Nachrichten an Favoriten, Angebote, Senkungen, Neueinstellen",
   "auto.etat.on": "Aktiv",
   "auto.etat.off": "Aus",

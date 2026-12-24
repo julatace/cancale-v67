@@ -6,7 +6,7 @@ export default {
   "auto.g.apresvente": "Nach dem Verkauf",
   "auto.e.on": "An",
   "auto.e.off": "Aus",
-  "auto.e.vide": "Keine Automatik eingeschaltet",
+  "auto.e.vide": "Keine Automatisierung eingeschaltet",
   "auto.e.videDetail": "Sie werden in der Erweiterung eingestellt.",
   "auto.e.passu": "—: von der Erweiterung noch nicht gelesen.",
   "auto.e.passuTous": "Von der Erweiterung noch nicht gelesen.",

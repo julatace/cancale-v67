@@ -67,7 +67,7 @@ export const SOUS_SECTIONS = {
   // (28 nov., lot ebay-crm) + Clients : le CRM eBay (fiche acheteur, automatismes, réponses, exclus, avis et litiges).
   'ventes.ebay': [['ventes', 'Commandes'], ['tableau', 'Tableau'], ['agent', 'À traiter'], ['offres', 'Offres'], ['clients', 'Clients'], ['argent', 'Argent'], ['chiffres', 'Chiffres'], ['sante', 'Santé']],   // (9 déc., lot ebay-chiffres) + Chiffres
   // (28 nov., lot ebay-automatismes) + Automatismes (baisse par règle, offres, paliers, remise en vente, masse).
-  'annonces.ebay': [['annonces', 'Annonces'], ['trafic', 'Trafic'], ['promo', 'Promotion'], ['auto', 'Automatismes']],
+  'annonces.ebay': [['annonces', 'Annonces'], ['trafic', 'Trafic'], ['promo', 'Promotion'], ['auto', 'Automatisations']],
 };
 export const sousSections = (tab, site) => SOUS_SECTIONS[tab + '.' + site] || null;
 

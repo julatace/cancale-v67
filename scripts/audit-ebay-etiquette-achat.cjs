@@ -31,8 +31,8 @@ if (MUT) {
   if (MUT === 'permis') remplace('api/_lib/fetch-delai.js', "if (estAchatEtiquette(url) && !(", "if (false && estAchatEtiquette(url) && !(");
   if (MUT === 'prix') remplace(M, "if (t.prixC !== x.prixVuC) return", "if (false) return");
   if (MUT === 'num-reclame') remplace('src/ventes/modeleVentes.js', "numAttendu: !str(f.num) && f.numAttendu !== false,", "numAttendu: !str(f.num),");
-  if (MUT === 'sans-bouton-ebay') remplace('src/natif/ecrans/Ventes.jsx', "{surEnvoyer && E.lu && !boutonImprimerVu && ebaySansEtiquette.length ?", "{false ?");
-  if (MUT === 'sans-bouton-ebay-bureau') remplace('src/natif/ecrans/VentesBureau.jsx', "{!(P.n > 0 || P.occupe) && ebaySansEtiquette.length ?", "{false ?");
+  if (MUT === 'sans-bouton-ebay') remplace('src/natif/ecrans/Ventes.jsx', "{surEnvoyer && E.lu && ebaySansEtiquette.length ?", "{false ?");
+  if (MUT === 'sans-bouton-ebay-bureau') remplace('src/natif/ecrans/VentesBureau.jsx', "{ebaySansEtiquette.length ? <Bouton ", "{false ? <Bouton ");
   if (MUT === 'plancher-perdu') remplace('src/ebay/AutomatismesEbay.jsx', "trOu('eauto.raison.' + x.raison, { p: eur(x.plancherC) }, x.raison)", "trOu('eauto.raison.' + x.raison, {}, x.raison)");
   RACINE = tmp;
   process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {} });
@@ -170,15 +170,16 @@ const PDF = Buffer.from('%PDF-1.4\n% faux\n%%EOF');
   const sansNum = MV.rangeeEnvoyer({ cle: 'e1', site: 'ebay', num: '', numAttendu: false });
   const avecOffre = MV.rangeeEnvoyer({ cle: 'e2', site: 'ebay', num: '' });
   const NO = await import(path.join(RACINE, 'src', 'abonnement', 'numerosOffre.js'));
-  dit(sansNum.numAttendu === false && avecOffre.numAttendu === true && NO.attributionPermise('gratuit') === false && NO.attributionPermise('gratuit', { moi: true }) === true && NO.attributionPermise('extension') === true,   // (23 déc., train 6) les N° VRM dès 9,99 € : l'offre sans numéros est le Gratuit
+  dit(sansNum.numAttendu === false && avecOffre.numAttendu === true && NO.attributionPermise('gratuit') === false && NO.attributionPermise('gratuit', { moi: true }) === true && NO.attributionPermise('extension') === false && NO.attributionPermise('pro') === true,   // (24 déc., train 7, offre Essentiel) 9,99 : SON N°, pas de N° VRM ; 19,99 : N° VRM
+        // (23 déc., train 6) les N° VRM dès 9,99 € : l'offre sans numéros est le Gratuit
     'E18 sans N° de VRM (offre sans numéros, il ne numérote pas) : aucune vente ne réclame « N° à poser » ; sinon comme avant', JSON.stringify([sansNum.numAttendu, avecOffre.numAttendu]));
   const comp = fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8');
   const vtx = fs.readFileSync(path.join(RACINE, 'src', 'natif', 'ecrans', 'Ventes.jsx'), 'utf8');
   dit(/numAttendu: numeroAttenduAutreSite\(\)/.test(comp) && /const numeroAttenduAutreSite = \(\) => \{ try \{ return attributionPermise\(/.test(comp),
     'E18 l’écran passe la règle des numéros aux ventes Leboncoin, Vestiaire, eBay', '');
-  dit(/\{surEnvoyer && E\.lu && !boutonImprimerVu && ebaySansEtiquette\.length \?/.test(vtx) && /sorte === 'etiquette-ebay'/.test(vtx) && /\/sh\/ord\/\?filter=status:AWAITING_SHIPMENT/.test(vtx)
-    && /!\(P\.n > 0 \|\| P\.occupe\) && ebaySansEtiquette\.length \?/.test(fs.readFileSync(path.join(RACINE, 'src', 'natif', 'ecrans', 'VentesBureau.jsx'), 'utf8')),
-    'E19 À envoyer (téléphone ET ordinateur) sans PDF à imprimer, des ventes eBay sans étiquette : « Étiquettes sur eBay · N » mène chez eBay (une : SA page, plusieurs : à expédier)', '');
+  dit(/\{surEnvoyer && E\.lu && ebaySansEtiquette\.length \?/.test(vtx) && /!r\.bordExiste && r\.gestes && r\.gestes\.lien && r\.gestes\.lien\.sorte === 'etiquette-ebay'/.test(vtx) && /sorte === 'etiquette-ebay'/.test(vtx) && /\/sh\/ord\/\?filter=status:AWAITING_SHIPMENT/.test(vtx)
+    && /\{ebaySansEtiquette\.length \? <Bouton /.test(fs.readFileSync(path.join(RACINE, 'src', 'natif', 'ecrans', 'VentesBureau.jsx'), 'utf8')),
+    'E19 À envoyer (téléphone ET ordinateur), les ventes eBay sans étiquette rangée (528538a04d, eBay parité 5/n : à côté de « Imprimer N »), des ventes eBay sans étiquette : « Étiquettes sur eBay · N » mène chez eBay (une : SA page, plusieurs : à expédier)', '');
 
   // E20 (23 déc., capture du banc vinted-vers-ebay : « N°44 · sous le plancher ({p}) ») le plancher suit la ligne « À compléter ».
   const RP = await import(path.join(RACINE, 'src', 'ebay', 'recapPublier.js'));

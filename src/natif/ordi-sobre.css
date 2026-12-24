@@ -318,5 +318,9 @@
   html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus .n-laterale-plus-disque { display: flex !important; flex: 0 0 26px !important; width: 26px !important; height: 26px !important; }
   html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-plus .n-laterale-plus-libelle { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }
   html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-reduire { order: 2 !important; flex: none !important; width: 40px !important; min-width: 40px !important; height: 40px !important; }
+  /* (24 déc., audit du train 7) « Créer une nouvelle annonce » (23 déc.) a SA ligne sous la tête : la ligne du haut garde marque · voyant ·
+     ⊕ · Réduire (ils tiennent dans 216 px, rien ne passe dessous) ; seul ce bouton, à 100 %, passe à la ligne. Avant : nowrap ⇒ coupé net. */
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete { flex-wrap: wrap !important; row-gap: 10px !important; }
+  html:root:root:root:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-creer { order: 10 !important; flex: 1 0 100% !important; box-sizing: border-box !important; max-width: 100% !important; min-width: 0 !important; }
 }
 }

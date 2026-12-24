@@ -6,7 +6,7 @@ export default {
   "ebayFaq.rienSur": "No sure answer in the listing.",
   "ebayFaq.ajouter": "Add to listing",
   "ebayFaq.remplacer": "Replace the block",
-  "ebayFaq.reessayer": "Retry",
+  "ebayFaq.reessayer": "Try again",
   "ebayFaq.panne": "Couldn't read. Try again.",
   "ebayFaq.incertain": "eBay didn't answer clearly: reopen the listing.",
   "ebayFaq.fait": "Added, re-read on eBay.",

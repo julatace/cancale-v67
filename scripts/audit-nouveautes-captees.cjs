@@ -90,15 +90,61 @@ async function verifier(cheminModule, { silencieux = false } = {}) {
   const app = fs.readFileSync(path.join(RACINE, 'src/App.jsx'), 'utf8');
   const sync = app.slice(app.indexOf('const SYNC_KEYS = ['), app.indexOf('];', app.indexOf('const SYNC_KEYS = [')));
   ok(/\bCLE_CAPTES_VUS\b/.test(sync), 'G1 la clé du registre est dans SYNC_KEYS (vu sur un appareil, éteint partout)');
-  ok(/brancherNouveautes\(\{\s*load,\s*save,\s*onCloudReady\s*\}\)/.test(app), 'G2 la coque branche le registre après la lecture du nuage');
+  ok(/brancherNouveautes\(\{\s*load,\s*save,\s*onCloudReady\b/.test(app), 'G2 la coque branche le registre après la lecture du nuage');
   const marques = {
     'src/natif/ecrans/Ventes.jsx': 'genre="ventes"', 'src/natif/ecrans/AnnoncesCartes.jsx': 'genre="annonces"', 'src/BoiteEmails.jsx': 'genre="emails"',
     'src/ecrans/Comptabilite.jsx': "genre:'messages'", 'src/favorisPilote/Centre.jsx': 'genre="favoris"', 'src/natif/RetraitsPoints.jsx': 'genre="retraits"',
     'src/ecrans/Leboncoin.jsx': 'genre="leboncoin"', 'src/ecrans/Vestiaire.jsx': 'genre="vestiaire"', 'src/ecrans/Ebay.jsx': 'genre="ebay"',
     'src/ecrans/FilsTous.jsx': 'genre="messages"', 'src/natif/ecrans/AchatsV3.jsx': 'genre="retraits"',
+    'src/natif/ecrans/OffresSansReponse.jsx': 'genre="offres"', 'src/messages/FavorisMessages.jsx': 'genre="favenvois"',
   };
   for (const [f2, m] of Object.entries(marques)) ok(fs.readFileSync(path.join(RACINE, f2), 'utf8').includes(m), `G3 ${f2} porte la marque ${m}`);
   ok(M.GENRES_FORTS.includes('emails') && M.GENRES_FORTS.includes('retraits'), 'G4 e-mails et retraits ont la variante forte (Julien : « mets l’accent sur ça »)');
+
+  // H. (23 déc.) le nombre du menu se calcule sur le registre du NUAGE (jamais un nombre gardé par l'appareil)
+  {
+    const R0 = { v: 1, depuis: { messages: H, ventes: H, annonces: H }, vus: {} };
+    const L = M.listeACacher(R0, 'messages', [{ id: 'c1', t: H + min }, { id: 'c2', t: H + 2 * min }, { id: 'vieux', t: H - min }], H + 3 * min);
+    ok(L && L.items.length === 2 && !L.items.some((x) => x[0] === 'vieux'), 'H1 la liste gardée ne contient que ce qui peut encore être nouveau (après l’amorce)');
+    ok(M.compteGenre(R0, 'messages', L, null) === 2, 'H2 deux conversations nouvelles ⇒ 2');
+    const Rvu = M.marquerVus(R0, 'messages', [{ id: 'c1', t: H + min }], H + 4 * min);
+    ok(M.compteGenre(Rvu, 'messages', L, null) === 1, 'H3 vue sur l’AUTRE appareil (registre du nuage) ⇒ le nombre gardé ici tombe à 1');
+    ok(M.compteGenre(null, 'messages', L, null) === null && M.compteGenre(undefined, 'messages', L, []) === null, 'H4 registre pas lu ⇒ pas su (aucune diode)');
+    ok(M.compteGenre(R0, 'messages', null, null) === null, 'H5 ni liste ni journal ⇒ pas su');
+    const J = M.journalVersGenres([
+      { p: 'vinted', c: '1', s: 'ventes', id: '9001', t: H + 10 * min },
+      { p: 'vinted', c: '1', s: 'messages', id: '77@1', t: H + 11 * min }, { p: 'vinted', c: '1', s: 'messages', id: '77@2', t: H + 12 * min },
+      { p: 'vinted', c: '1', s: 'refus', id: 'x', t: H + 13 * min }, { p: 'leboncoin', c: 'a', s: 'ventes', id: 'L1', t: H + 13 * min },
+    ]);
+    ok(J.filter((e) => e.genre === 'messages').length === 1, 'H6 trois messages d’une conversation = UNE ligne (par identité)');
+    ok(!J.some((e) => e.id.includes('|x')) && J.some((e) => e.genre === 'leboncoin'), 'H7 un refus n’allume rien ; une vente Leboncoin va à Leboncoin');
+    ok(M.compteGenre(R0, 'ventes', null, J) === 1, 'H8 vente captée pendant l’absence, jamais calculée ici ⇒ comptée par le journal');
+    ok(M.compteGenre(R0, 'ventes', { at: H + 20 * min, items: [] }, J) === 0, 'H9 une liste calculée APRÈS la capture la contient déjà : pas comptée deux fois');
+    const Rv2 = M.marquerVus(R0, 'ventes', [{ id: 'autre', t: H + 15 * min }], H + 30 * min);
+    ok(M.compteGenre(Rv2, 'ventes', null, J) === 0, 'H10 regardé ailleurs APRÈS la capture ⇒ éteint (jamais allumé sur un doute)');
+    ok(M.compteGenre(R0, 'messages', L, J) === 3, 'H11 liste gardée + journal plus récent s’additionnent (2 + 1)');
+    ok(M.compteEcran({ annonces: 4 }, 'paires') === 4, 'H12 l’onglet « Annonces » de la barre (identifiant « paires ») porte le nombre des annonces');
+    ok(M.ECRAN_DU_GENRE.offres === 'messages' && M.ECRAN_DU_GENRE.favenvois === 'messages', 'H13 offres reçues et messages aux favoris envoyés comptent dans Messages');
+    // H15-H17 (revue qualité du 23 déc.) : l'UNION par identité — jamais deux fois le même élément dans le menu.
+    const Lc = M.listeACacher(R0, 'messages', [{ id: 'v:3150000000:40001234', t: H + min }], H + 5 * min);
+    const Jc = M.journalVersGenres([{ p: 'vinted', c: '3150000000', s: 'messages', id: '40001234@9', t: H + 30 * min }]);
+    ok(M.compteGenre(R0, 'messages', Lc, Jc) === 1, 'H15 conversation déjà listée (pas vue) + nouveau message au journal ⇒ 1, pas 2');
+    const Rcv = M.marquerVus(R0, 'messages', [{ id: 'v:3150000000:40001234', t: H + min }], H + 6 * min);
+    ok(M.compteGenre(Rcv, 'messages', Lc, Jc) === 1, 'H16 conversation vue puis nouveau message ⇒ elle se rallume (1)');
+    const Jo = M.journalVersGenres([{ p: 'vinted', c: '1', s: 'offres', id: '55556666:o1', t: H + 30 * min }, { p: 'vinted', c: '1', s: 'messages', id: '55556666@3', t: H + 31 * min }]);
+    ok(Jo.length === 1, 'H17 une offre ET un message d’une même conversation = 1 « nouveau »');
+    const Ro = { v: 1, depuis: { messages: H, offres: H }, vus: {} };
+    const tot = M.comptesGenres(Ro, { offres: { at: H + 5 * min, items: [['v:1:55556666:o1', H + 2 * min]] } }, Jo);
+    ok((tot.offres || 0) + (tot.messages || 0) === 1, 'H18 une offre listée dans « offres » et rangée par le journal en « messages » compte UNE fois dans Messages (' + JSON.stringify(tot) + ')');
+    const L3 = M.listeACacher(R0, 'messages', [{ id: 'v:3150000000:40000001', t: H + min }], H + 5 * min);
+    const J3 = M.journalVersGenres([{ p: 'vinted', c: '3150000000', s: 'messages', id: '3150000000@1', t: H + 30 * min }]);
+    ok(M.compteGenre(R0, 'messages', L3, J3) === 2, 'H19 une conversation listée + une entrée de journal dont l’identité vaut le n° du COMPTE ⇒ 2 (jamais fondue)');
+    const Lx = M.listeACacher(R0, 'messages', [{ id: 'v:3150000011:40000001', t: H + min }, { id: 'v:3150000011:40000002', t: H + min }], H + 5 * min);
+    const Jx = M.journalVersGenres([{ p: 'vinted', c: '3150000000', s: 'messages', id: '3150000011@1', t: H + 30 * min }]);
+    ok(M.compteGenre(R0, 'messages', Lx, Jx) === 3, 'H20 une entrée dont l’identité vaut le n° d’un AUTRE compte ne se fond avec aucune de ses lignes ⇒ 3');
+    const NJ = fs.readFileSync(path.join(RACINE, 'src/vu/Nouveaute.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
+    ok(!/localStorage\.(get|set)Item\(\s*['"]vrm_captes_n['"]/.test(NJ) && /comptesGenres\(/.test(NJ), 'H14 le menu ne lit plus un nombre gardé par l’appareil (vrm_captes_n) : il recalcule sur le registre');
+  }
 
   if (!silencieux) {
     if (echecs.length) { console.log('✗ audit-nouveautes-captees : ' + echecs.length + ' échec(s)'); for (const e of echecs) console.log('  · ' + e); }
@@ -116,6 +162,16 @@ const MUTATIONS = [
   ['élagage sans relever l’amorce', 'const depuis = Math.max(Number(r.depuis[genre]) || 0, plafond);', 'const depuis = Number(r.depuis[genre]) || 0;'],
   ['pas d’élagage', 'if (ids.length <= max) return r;', 'return r;'],
   ['avenir accepté', 'if (ms < PLANCHER_MS || ms > maintenant + AVENIR_TOLERE_MS) return null;', ''],
+  ['nombre du menu sans le registre', "if (aListe) for (const [id, t] of liste.items) if (estNouveau(r, genre, id, t)) comptes.add(genre + '#' + id);", "if (aListe) for (const [id] of liste.items) comptes.add(genre + '#' + id);"],
+  ['registre pas lu ⇒ zéro au lieu de pas su', "const r = lireRegistre(brut); if (!r || !Number.isFinite(r.depuis[genre])) return null;\n  const aListe", "const r = lireRegistre(brut) || { v: 1, depuis: { [genre]: 0 }, vus: {} };\n  const aListe"],
+  ['journal sans plancher', 'if (e.genre !== genre || !(e.t > plancher)) continue;', 'if (e.genre !== genre) continue;'],
+  ['journal sans le dernier regard', 'aListe ? Number(liste.at) || 0 : 0, dernierVu(r, genre));', 'aListe ? Number(liste.at) || 0 : 0);'],
+  ['alias « paires » retiré', 'const cible = ALIAS_ECRAN[ecran] || ecran;', 'const cible = ecran;'],
+  ['messages comptés un par un', "const k = g + '|' + e.p + '|' + e.c + '|' + ident;", "const k = g + '|' + e.p + '|' + e.c + '|' + id;"],
+  ['sans dédoublonnage liste / journal', "String(e.ident) !== String(e.c) ? index.get(String(e.ident)) : null;", "false ? index.get(String(e.ident)) : null;"],
+  ['le n° du compte relie', "String(e.ident).length >= 4 && String(e.ident) !== String(e.c) ?", "String(e.ident).length >= 4 ?"],
+  ['morceau partagé relie', "for (const [x, l] of [...index]) if (new Set(l.map((y) => y.cle)).size > 1) index.delete(x);", ""],
+  ['sœurs ignorées', "for (const [g, l] of soeurs) indexer(g, l);", ""],
 ];
 
 (async () => {

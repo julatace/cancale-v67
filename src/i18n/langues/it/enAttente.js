@@ -271,7 +271,7 @@ export default {
   "ea.trt.numero": "N. {n}",
   "ea.trt.etape.dossier": "Mettere nella cartella",
   "ea.trt.etape.marque": "Marchio invisibile",
-  "ea.trt.etape.enreg": "Salvare",
+  "ea.trt.etape.enreg": "Salva",
   "ea.trt.sansMarqueCourt": "Senza",
   "ea.trt.marqueImpossible": "Non su un N. con lettere",
   "ea.trt.resumeDossier": "Prenotazione del N.…",

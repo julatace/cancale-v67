@@ -105,5 +105,5 @@ export default {
   "aidext.passu.q": "«—» en lugar de una cifra",
   "aidext.passu.r": "«—» quiere decir «no leído»: la lectura no se pudo hacer (pestaña cerrada, sesión caducada…). Nunca es cero. El motivo está al lado; abre vinted.fr para volver a leer.",
   "aidext.importer.q": "Venir de otra herramienta",
-  "aidext.importer.r": "En VRM: Ajustes → Automatismos → Venir de otra herramienta. Pega tus mensajes tipo, o da un archivo CSV o JSON. Un precio mínimo solo apunta al anuncio indicado por su identificador de Vinted, nunca por el título. Lo ves todo antes de escribir; nada ya puesto se reemplaza sin tu elección.",
+  "aidext.importer.r": "En VRM: Ajustes → Automatizaciones → Venir de otra herramienta. Pega tus mensajes tipo, o da un archivo CSV o JSON. Un precio mínimo solo apunta al anuncio indicado por su identificador de Vinted, nunca por el título. Lo ves todo antes de escribir; nada ya puesto se reemplaza sin tu elección.",
 };

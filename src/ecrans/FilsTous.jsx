@@ -639,7 +639,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           {/* (4 déc., audit-site-3 — capture de Julien, Safari 1440 sombre) L'EN-TÊTE DU VOLET (statut, sites, comptes,
               recherche, « À faire ») est UN bloc : à l'ordinateur il reste en haut du volet, seule la liste défile dessous —
               avant, tout le volet défilait et la rangée des sites était coupée à moitié par son bord (banc messages-etat-frais). */}
-          <div className="vrm-ms-tete-liste" data-msg-tete-liste="">
+          <div className="vrm-ms-tete-liste" data-msg-tete-liste="" data-msg-outils={(fils.length || chargement) && (!telV4 || chercheV4 || cherche) ? '1' : undefined}>
             {/* (5 déc., Messages en deux volets) À l'ordinateur, l'état de l'extension est UNE pastille dans la barre du haut de
                 l'écran (à côté de la cloche) — plus une ligne en tête de la liste. Au téléphone, il reste ici. */}
             {extInutile ? null : slotBarre ? (montreEcran ? createPortal(<StatutExtensionMessages pastille/>, slotBarre) : null) : telV4 ? null : <StatutExtensionMessages/>}

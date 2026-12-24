@@ -106,5 +106,5 @@ export default {
   "aidext.passu.q": "« — » au lieu d’un chiffre",
   "aidext.passu.r": "« — » veut dire « pas lu » : la lecture n’a pas pu se faire (onglet fermé, session expirée…). Ce n’est jamais zéro. La raison est à côté ; ouvre vinted.fr pour relire.",
   "aidext.importer.q": "Venir d’un autre outil",
-  "aidext.importer.r": "Dans VRM : Paramètres → Automatismes → Venir d’un autre outil. Colle tes messages types, ou donne un fichier CSV ou JSON. Un prix mini ne vise que l’annonce désignée par son identifiant Vinted, jamais par le titre. Tu vois tout avant d’écrire ; rien de déjà posé n’est remplacé sans ton choix.",
+  "aidext.importer.r": "Dans VRM : Paramètres → Automatisations → Venir d’un autre outil. Colle tes messages types, ou donne un fichier CSV ou JSON. Un prix mini ne vise que l’annonce désignée par son identifiant Vinted, jamais par le titre. Tu vois tout avant d’écrire ; rien de déjà posé n’est remplacé sans ton choix.",
 };

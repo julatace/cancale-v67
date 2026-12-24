@@ -28,7 +28,7 @@ export default {
   "ap.offres.contreEtAccepte": "Offerte: accettata da {min}, controfferta fino a {prix}",
   "ap.offres.contreEtAccepteMin": "Offerte: accettata da {prix}, controfferta sotto",
   "ap.offres.accepte": "Offerte: accettata da {prix}",
-  "ap.offres.eteint": "Offerte: prezzo minimo {prix}, automatismi spenti",
+  "ap.offres.eteint": "Offerte: prezzo minimo {prix}, automazioni spente",
   "ap.feuille.titre": "Collega a un acquisto",
   "ap.feuille.chercher": "Cerca un acquisto",
   "ap.feuille.lecture": "Leggo i tuoi acquisti…",

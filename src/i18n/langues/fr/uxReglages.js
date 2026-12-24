@@ -21,7 +21,7 @@ export default {
   "uxr.vide.notifsDetail": "Une vente, une offre ou un colis arrivé s’affichera ici.",
   "uxr.nouveau.titre": "Nouveau",
   "uxr.nouveau.plusTard": "Plus tard",
-  "uxr.nouveau.voirTout": "Voir tout",
+  "uxr.nouveau.voirTout": "Tout voir",
   // (8 déc., nouveautes-surbrillance) la nouveauté touchée, entourée sur son écran — src/SurbrillanceNouveaute.jsx
   "uxr.surb.nouveau": "Nouveau",
   "uxr.bd.titre": "Bien démarrer",

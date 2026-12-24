@@ -136,7 +136,7 @@ export default {
   "p2.heure.prevue": "Vorgemerkt · {jour} gegen {heure}",
   "p2.heure.progQui": "eBay stellt sie selbst online, kostenlos.",
   "p2.heure.prevueQui": "VRM veröffentlicht sie pünktlich.",
-  "p2.heure.modifier": "Ändern",
+  "p2.heure.modifier": "Bearbeiten",
   "p2.heure.maintenant": "Jetzt veröffentlichen",
   "p2.heure.annuler": "Abbrechen",
   "p2.heure.valider": "Bestätigen",

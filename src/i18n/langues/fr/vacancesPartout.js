@@ -66,7 +66,7 @@ export default {
   "vacp.absence.seul.sous": "Le {au}, à l’ouverture de VRM",
   "vacp.conf.pause": "Tout se met en pause : offres, baisses, favoris, publications programmées.",
   "vacp.conf.absence": "Vinted : un acheteur qui écrit reçoit ton message d’absence, une fois.",
-  "vacp.confr.pause": "Les automatismes reprennent.",
+  "vacp.confr.pause": "Les automatisations reprennent.",
   "vacp.bilan.titre": "Ton retour",
   "vacp.bilan.annonces": "Annonces remises en ligne",
   "vacp.bilan.vinted": "Comptes Vinted rouverts",

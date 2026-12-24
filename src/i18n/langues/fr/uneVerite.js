@@ -6,7 +6,7 @@ export default {
   "auto.g.apresvente": "Après-vente",
   "auto.e.on": "Allumé",
   "auto.e.off": "Éteint",
-  "auto.e.vide": "Aucun automatisme allumé",
+  "auto.e.vide": "Aucune automatisation allumée",
   "auto.e.videDetail": "Ils se règlent dans l’extension.",
   "auto.e.passu": "— : pas encore lu par l’extension.",
   "auto.e.passuTous": "Pas encore lu par l’extension.",

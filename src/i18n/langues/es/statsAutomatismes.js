@@ -1,8 +1,8 @@
 // es · « Mes automatismes » : ce que font les automatismes, par compte (22 déc. 2026) — src/statsAutomatismes.js
 export default {
-  "sva.titre": "Mis automatismos",
-  "sva.phrase": "Lo que han logrado tus automatismos",
-  "sva.periode": "Periodo de los automatismos",
+  "sva.titre": "Mis automatizaciones",
+  "sva.phrase": "Lo que han logrado tus automatizaciones",
+  "sva.periode": "Periodo de las automatizaciones",
   "sva.p": "{n} d",
   "sva.compte": "Cuenta",
   "sva.depuis": "En los últimos {n} días",

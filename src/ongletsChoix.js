@@ -88,15 +88,20 @@ export const ONGLETS_DEFAUT_EBAY = Object.freeze(['journee', 'paires', 'ventes',
 // (un seul endroit sait si eBay est relié ; chaque lecteur de la barre — barre du bas, Menu, colonne, tête — le suit).
 // (19 déc.) + { sites } : les sites prouvés (tableau) ou null (pas su) — posé par App.jsx `useSitesBarre`. Chaque champ se pose seul :
 // `poserContexteOnglets({ ebay })` ne touche pas aux sites, et l'inverse.
-let contexte = Object.freeze({ ebay: false, sites: null });
+// (23 déc., navigation « comme Boursorama ») + { auMoins } : les sites DÉJÀ prouvés pendant que d'autres lectures ne sont pas revenues
+// (ex. Vinted : ses comptes lus, Leboncoin pas encore) — l'ESPACE d'un écran de Vinted s'ouvre dès que Vinted est prouvé, sans
+// attendre ; la BARRE du niveau 1 attend `sites` (elle se dessine en entier, une fois). Jamais un site deviné.
+let contexte = Object.freeze({ ebay: false, sites: null, auMoins: null });
 export const contexteOnglets = () => contexte;
 const memesSites = (a, b) => (a === b) || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]));
 export function poserContexteOnglets(c) {
   const ebay = c && Object.prototype.hasOwnProperty.call(c, 'ebay') ? !!(c.ebay === true) : contexte.ebay;
   const sites = c && Object.prototype.hasOwnProperty.call(c, 'sites')
     ? (Array.isArray(c.sites) ? Object.freeze([...new Set(c.sites.map(String).filter((x) => SITES_ONGLETS.includes(x)))].sort()) : null) : contexte.sites;
-  if (ebay === contexte.ebay && memesSites(sites, contexte.sites)) return false;
-  contexte = Object.freeze({ ebay, sites });
+  const auMoins = c && Object.prototype.hasOwnProperty.call(c, 'auMoins')
+    ? (Array.isArray(c.auMoins) ? Object.freeze([...new Set(c.auMoins.map(String).filter((x) => SITES_ONGLETS.includes(x)))].sort()) : null) : contexte.auMoins;
+  if (ebay === contexte.ebay && memesSites(sites, contexte.sites) && memesSites(auMoins, contexte.auMoins)) return false;
+  contexte = Object.freeze({ ebay, sites, auMoins });
   try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('vrm:onglets-contexte')); } catch (_) { /* rien */ }
   return true;
 }

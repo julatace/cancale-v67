@@ -379,6 +379,7 @@ import ecran_parametresV4 from './es/parametresV4.js';   // (9 déc.) Paramètre
 import ecran_v4Argent from './es/v4Argent.js';
 import ecran_statsQuestions from './es/statsQuestions.js';
 import ecran_ongletsChoix from './es/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
+import ecran_espaces from './es/espaces.js';   // (23 déc.) les espaces de site (navigation « comme Boursorama »)
 import ecran_ebayConnexion from './es/ebayConnexion.js';
 import ecran_urssafPrecompte from './es/urssafPrecompte.js';
 import ecran_comptePro from './es/comptePro.js';
@@ -828,7 +829,7 @@ export default {
   "auth.lienAide.confirmer": "Confirmar con este enlace",
   "code.titre": "Revisa tu correo",
   "code.envoye": "Código enviado a",
-  "code.modifier": "Cambiar",
+  "code.modifier": "Editar",
   "code.retour": "Atrás",
   "code.champ": "Código del correo",
   "code.rienRecu": "¿No llegó nada?",
@@ -1477,7 +1478,7 @@ export default {
   "favoris.recap.espace": "Espaciados como elegiste; el primero sale enseguida.",
   "favoris.recap.garantie": "Sin garantía contra un bloqueo de Vinted.",
   "favoris.recap.onglet": "Deja vinted.fr abierto en esta cuenta y VRM en pantalla hasta el final.",
-  "favoris.recap.modifier": "Modificar",
+  "favoris.recap.modifier": "Editar",
   "favoris.recap.envoyer": { one: "Enviar {n} mensaje", other: "Enviar {n} mensajes" },
   "favoris.recap.preparation": "Preparando…",
   "favoris.suivi.autoAllumer": "Modo automático: activar",
@@ -2585,7 +2586,7 @@ export default {
   // (11 nov., lot lbc-plus) Leboncoin : baisser le prix, remise en main propre, Republier.
   "lbcplus.annuler": "Cancelar",
   "lbcplus.garder": "Conservar",
-  "lbcplus.modifier": "Modificar",
+  "lbcplus.modifier": "Editar",
   "lbcplus.baisse.titre": "Bajar el precio en Leboncoin",
   "lbcplus.baisse.ouvrir": "Elegir anuncios…",
   "lbcplus.baisse.proposees": {one: "{n} anuncio sin favoritos en {j} días: −5 % propuesto", other: "{n} anuncios sin favoritos en {j} días: −5 % propuesto"},
@@ -2800,7 +2801,7 @@ export default {
   "rp.notif.titre": "La republicación de las {heure} no salió",
   "rp.carte.attente": "Republicación programada · {quand}",
   "rp.carte.detail": {"one": "{n} anuncio · {compte}", "other": "{n} anuncios · {compte}"},
-  "rp.carte.modifier": "Modificar",
+  "rp.carte.modifier": "Editar",
   "rp.carte.annuler": "Cancelar",
   "rp.carte.annulerQ": "¿Cancelar la programación?",
   "rp.carte.annulerDesc": "No saldrá nada {quand}.",
@@ -3058,6 +3059,7 @@ export default {
   ...ecran_v4Argent,
   ...ecran_statsQuestions,
   ...ecran_ongletsChoix,
+  ...ecran_espaces,
   ...ecran_ebayConnexion,
   ...ecran_urssafPrecompte,
   ...ecran_comptePro,

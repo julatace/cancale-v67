@@ -34,10 +34,11 @@ import { depuisVinted } from '../publier/tables.js';
 import { faEntree, faCle } from '../enAttente/fileAussi.js';
 import { lireFileAussi, mettreEnFileAussi, annulerFileAussi, demanderEnLigneAussi } from '../enAttente/fileAussiApp.js';
 import { replierModifsFiches } from '../publier/fichesModifsApp.js';
+import { lireEspacePage } from '../navigation/espaces.js';   // (23 déc.) le « + » d'un espace : prérempli sur ce site
 import { CLE_PUBLIER_REGLAGES, lireReglagesPublier, sitesParDefaut } from '../publier/reglagesPublier.js';
 import { useComptesBloques } from '../compteBloqueEtat.js';
 import { emplacementDe } from '../paireASortir.js';
-import { SITES_PUB, CLE_SITES_ATV, lignesComptes, choixParDefaut, basculer, memoDuChoix, centimes, etatSite, compteEnLigne, reconnuePartout, demandesFile, vusEnLigne,
+import { SITES_PUB, CLE_SITES_ATV, lignesComptes, choixParDefaut, choixDansEspace, basculer, memoDuChoix, centimes, etatSite, compteEnLigne, reconnuePartout, demandesFile, vusEnLigne,
   plusTardPossible, modeCompte, libellePublier, annulable, lienAnnonce, ETAPES_PUBLIER, verrouOffre, choixPermis, friseSite, suitePublication } from './publier.js';
 // (21 déc., publier-refonte) Le parcours guidé : les étapes, les marques, le suivi en frise (src/atelier/PublierGuide.jsx) ; la porte
 // de l'offre (api/_lib/plan-regle.js, la même au serveur et dans l'extension) ; les VRAIS arbres des sites (src/publier/FicheSites.jsx).
@@ -146,6 +147,9 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   // offre (Gratuit : 1, Extension : 5 — vrai seulement quand c'est SÛR). Un site verrouillé n'est jamais choisi, jamais envoyé.
   const plan = (reglePlanCourante() || {}).plan;
   const verrou = (site, uid) => verrouOffre(plateformeDansOffre, plan, site, uid, venteHorsPlanUid);
+  // (23 déc.) Ouvert depuis l'espace d'un site (le « + » de Vinted ou d'eBay) : l'article est préparé pour CE site (choixDansEspace).
+  const siteEspace = (() => { try { const e = lireEspacePage().espace; return e && e.site ? e.site : ''; } catch (_) { return ''; } })();
+  const dansEspace = (c) => choixDansEspace(c, siteEspace, lignes, (s, u) => modeDe(s, u) !== '' && !verrou(s, u));
   React.useEffect(() => {
     if (choix || comptes === undefined) return;
     const deja = pub.sites && typeof pub.sites === 'object' ? Object.fromEntries(Object.entries(pub.sites).map(([s, x]) => [s, x && x.compte])) : null;
@@ -156,9 +160,9 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     if (Object.keys(R.sites).length) {
       const sd = sitesParDefaut(R, (site, uid) => (!lignes.some((x) => x.site === site && x.uid === uid) ? 'absent'
         : site === 'vinted' && cb.bloques && cb.bloques.has(uid) ? 'restreint' : site === 'vinted' && cb.pause && cb.pause.has(uid) ? 'pause' : modeDe(site, uid) === '' ? 'porte' : ''));
-      setEcartes(sd.ecartes); setChoix(choixPermis(sd.coches, verrou)); return;
+      setEcartes(sd.ecartes); setChoix(dansEspace(choixPermis(sd.coches, verrou))); return;
     }
-    setChoix(choixParDefaut(lignes, lireLocal(CLE_SITES_ATV), (s, u) => modeDe(s, u) !== '' && !verrou(s, u)));
+    setChoix(dansEspace(choixParDefaut(lignes, lireLocal(CLE_SITES_ATV), (s, u) => modeDe(s, u) !== '' && !verrou(s, u))));
   }, [comptes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // La file (relue toutes les 6 s pendant la publication) et ce qui est vu en ligne (toutes les 20 s).

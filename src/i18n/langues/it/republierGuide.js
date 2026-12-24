@@ -12,7 +12,7 @@ export default {
   "rg.ficheRatee": "Scheda non letta: titolo e prezzo dal guardaroba, manca la descrizione.",
   "rg.etape.surN": "Passo {i} di {n}",
   "rg.mot.photos": "Foto",
-  "rg.mot.supprimer": "Eliminare",
+  "rg.mot.supprimer": "Elimina",
   "rg.mot.creer": "Creare",
   "rg.mot.fini": "Fatto",
   "rg.titre.photos.republier": "Le tue foto nella galleria",

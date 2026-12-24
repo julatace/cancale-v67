@@ -7,6 +7,7 @@ import React from 'react';
 import { Groupe, Rangee, Vignette, Pastille, Vide, Attente, LogoSite } from '../index.js';
 import { tr } from '../../i18n/index.js';
 import { offreFace } from '../../offresSansReponse.js';
+import { MarqueNouveau, useNouveautes } from '../../vu/Nouveaute.jsx';   // (23 déc.) une offre reçue pas encore vue : « Nouveau »
 
 const NOMS = { vinted: 'Vinted', vestiaire: 'Vestiaire', ebay: 'eBay', leboncoin: 'Leboncoin' };
 export const ageTexte = (age) => tr('osr.age.' + ((age && age.cle) || 'inconnu'), { n: (age && age.n) || 0 });
@@ -14,6 +15,8 @@ export const ageTexte = (age) => tr('osr.age.' + ((age && age.cle) || 'inconnu')
 // (1er déc., agir-connecte-partout) `porte(ligne)` : null (le compte de CETTE offre passe la porte) ou { raison (la ligne courte),
 // code, long } — la rangée est alors éteinte d'avance (rien ne s'ouvre), la ligne courte à la place du chevron.
 export default function OffresSansReponse({ res, euros = (x) => String(x), onOuvrir = null, Note = null, Icon = null, porte = null }) {
+  const lignesLues = res && res.etat === 'lu' && Array.isArray(res.lignes) ? res.lignes : null;
+  useNouveautes('offres', React.useMemo(() => (lignesLues ? lignesLues.map((l) => ({ id: l.cle, t: l.ts })) : null), [lignesLues]));
   if (!res || res.etat === 'encours') return <Groupe titre={tr('osr.titre')} attrs={{ 'data-osr': 'lecture', 'aria-busy': 'true' }}><Attente forme="rangees" n={2} vignette={44}/></Groupe>;
   if (res.etat === 'passu') return <Groupe titre={tr('osr.titre')} attrs={{ 'data-osr': 'passu' }}><Vide icone={Icon ? <Icon name="alert" size={32}/> : null} phrase={tr('osr.pasSu')}/></Groupe>;
   const pied = tr('osr.pied', { sites: (res.nonLus || []).map((s) => NOMS[s] || s).join(', ') });
@@ -25,7 +28,7 @@ export default function OffresSansReponse({ res, euros = (x) => String(x), onOuv
         const sous = [ageTexte(l.age), l.prix != null ? tr('osr.prix', { x: euros(l.prix) }) : '', l.mini != null ? tr('osr.mini', { x: euros(l.mini) }) : '', l.plancher != null ? tr('osr.plancher', { x: euros(l.plancher) }) : ''].filter(Boolean).join(' · ');
         const refus = onOuvrir && porte ? porte(l) : null;
         return (
-          <Rangee key={l.cle} vignette={<Vignette src={l.photo || ''} alt="" taille={44}/>} titre={l.titre || (NOMS[l.site] || l.site)} lignes={2}
+          <Rangee key={l.cle} vignette={<Vignette src={l.photo || ''} alt="" taille={44}/>} titre={<><MarqueNouveau genre="offres" id={l.cle} t={l.ts} hote="[data-osr-ligne]"/>{l.titre || (NOMS[l.site] || l.site)}</>} lignes={2}
             indisponible={!!refus} raison={refus ? refus.raison : ''}
             plaque={<LogoSite site={l.site} taille={16} nom={NOMS[l.site] || l.site}/>}
             sousTitre={sous} sousLignes={2} note={face === 'sous' || (Note && l.note) ? <>{face === 'sous' ? <Pastille ton="ambre">{tr('osr.sous')}</Pastille> : null}{Note && l.note ? <> <Note u={l.note}/></> : null}</> : null}

@@ -126,6 +126,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pubblica su Vinted ed eBay insieme', 'Due colonne; ogni sito parte da sé.'],
     de: ['Auf Vinted und eBay zugleich veröffentlichen', 'Zwei Spalten; jede Seite läuft für sich.'],
   },
+  'nouveau-tous-appareils': {
+    en: ['What’s new highlighted on all your devices', 'Seen on your phone, cleared on your computer.'],
+    es: ['Lo nuevo resaltado en todos tus dispositivos', 'Visto en el móvil, apagado en el ordenador.'],
+    it: ['Le novità evidenziate su tutti i dispositivi', 'Visto sul telefono, spento sul computer.'],
+    de: ['Neues auf all deinen Geräten hervorgehoben', 'Auf dem Handy gesehen, am Computer erloschen.'],
+  },
   'changer-offre-soi-meme': {
     en: ['Change your plan yourself', 'Upgrade right away; downgrade at period end.'],
     es: ['Cambia de plan tú mismo', 'Subir al instante; bajar al final del periodo.'],
@@ -137,6 +143,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Escribe a VRM, con una captura', 'Toca «?», luego «Escribir a VRM».'],
     it: ['Scrivi a VRM, con uno screenshot', 'Tocca «?», poi «Scrivi a VRM».'],
     de: ['An VRM schreiben, mit einem Screenshot', 'Tippe „?“, dann „An VRM schreiben“.'],
+  },
+  'navigation-sites': {
+    en: ['One space per site, its own bar', 'Tap Vinted or eBay: their tabs, ‹ to go back.'],
+    es: ['Un espacio por sitio, su barra', 'Toca Vinted o eBay: sus pestañas, ‹ para volver.'],
+    it: ['Uno spazio per sito, la sua barra', 'Tocca Vinted o eBay: le loro schede, ‹ per tornare.'],
+    de: ['Ein Bereich pro Seite, eigene Leiste', 'Tippe auf Vinted oder eBay: ihre Tabs, ‹ zurück.'],
   },
   'ebay-etiquettes': {
     en: ['eBay: your labels from VRM', 'Turn it on yourself, paid on your eBay account.'],

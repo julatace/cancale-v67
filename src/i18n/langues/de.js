@@ -379,6 +379,7 @@ import ecran_parametresV4 from './de/parametresV4.js';   // (9 déc.) Paramètre
 import ecran_v4Argent from './de/v4Argent.js';
 import ecran_statsQuestions from './de/statsQuestions.js';
 import ecran_ongletsChoix from './de/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
+import ecran_espaces from './de/espaces.js';   // (23 déc.) les espaces de site (navigation « comme Boursorama »)
 import ecran_ebayConnexion from './de/ebayConnexion.js';
 import ecran_urssafPrecompte from './de/urssafPrecompte.js';
 import ecran_comptePro from './de/comptePro.js';
@@ -521,8 +522,8 @@ export default {
   "oa.garde.garde-perimee": "öffne VRM, um die anderen Seiten zu prüfen",
   "oa.garde.garde-incomplete": "eine Seite nicht neu gelesen",
   "oa.apercu": "Vorschau: von hier wird nichts gesendet.",
-  "oa.apercu.pourquoi": "Die Automatik läuft in der Erweiterung, mit dem im vinted.fr-Tab geöffneten Konto. Ein Angebot über „Annehmen ab“ wird {de} bis {a} Min. nach dem Sehen angenommen, zufällig, höchstens {n} pro Besuch, innerhalb der 50 Aktionen pro Stunde. Unter „Ablehnen unter“ wird es abgelehnt (mit deiner Nachricht, falls vorhanden). Dazwischen verhandelst du. Ein anderswo verkauftes Paar wird nie angenommen.",
-  "oa.apercu.pourquoi.art": "Die Automatik läuft in der Erweiterung, mit dem im vinted.fr-Tab geöffneten Konto. Ein Angebot über „Annehmen ab“ wird {de} bis {a} Min. nach dem Sehen angenommen, zufällig, höchstens {n} pro Besuch, innerhalb der 50 Aktionen pro Stunde. Unter „Ablehnen unter“ wird es abgelehnt (mit deiner Nachricht, falls vorhanden). Dazwischen verhandelst du. Ein anderswo verkaufter Artikel wird nie angenommen.",
+  "oa.apercu.pourquoi": "Die Automatisierung läuft in der Erweiterung, mit dem im vinted.fr-Tab geöffneten Konto. Ein Angebot über „Annehmen ab“ wird {de} bis {a} Min. nach dem Sehen angenommen, zufällig, höchstens {n} pro Besuch, innerhalb der 50 Aktionen pro Stunde. Unter „Ablehnen unter“ wird es abgelehnt (mit deiner Nachricht, falls vorhanden). Dazwischen verhandelst du. Ein anderswo verkauftes Paar wird nie angenommen.",
+  "oa.apercu.pourquoi.art": "Die Automatisierung läuft in der Erweiterung, mit dem im vinted.fr-Tab geöffneten Konto. Ein Angebot über „Annehmen ab“ wird {de} bis {a} Min. nach dem Sehen angenommen, zufällig, höchstens {n} pro Besuch, innerhalb der 50 Aktionen pro Stunde. Unter „Ablehnen unter“ wird es abgelehnt (mit deiner Nachricht, falls vorhanden). Dazwischen verhandelst du. Ein anderswo verkaufter Artikel wird nie angenommen.",
   "oa.allumees.art": { one: "An · {n} Artikel eingestellt", other: "An · {n} Artikel eingestellt" },
   "oa.paires.titre.art": "Deine Artikel",
   "oa.paires.filtre.art": "Artikel",
@@ -608,7 +609,7 @@ export default {
   "magasin.reluJ": "vor {n} T. gelesen",
   "commun.masquer": "Ausblenden",
   "commun.pasPuEnregistrer": "Nicht gespeichert — nochmal versuchen.",
-  "commun.reessayer": "Nochmal",
+  "commun.reessayer": "Erneut versuchen",
   "commun.retour": "Zurück",
   // ── visuels (11 nov., lot visuels-reseaux)
   "visuels.titre": "Social-Bild",
@@ -828,7 +829,7 @@ export default {
   "auth.lienAide.confirmer": "Mit diesem Link bestätigen",
   "code.titre": "Prüfe deine E-Mails",
   "code.envoye": "Code gesendet an",
-  "code.modifier": "Ändern",
+  "code.modifier": "Bearbeiten",
   "code.retour": "Zurück",
   "code.champ": "Code aus der E-Mail",
   "code.rienRecu": "Nichts erhalten?",
@@ -1477,7 +1478,7 @@ export default {
   "favoris.recap.espace": "Mit deinem Abstand; die erste sofort.",
   "favoris.recap.garantie": "Keine Garantie gegen eine Vinted-Sperre.",
   "favoris.recap.onglet": "Lass vinted.fr mit diesem Konto offen und VRM bis zum Ende im Blick.",
-  "favoris.recap.modifier": "Ändern",
+  "favoris.recap.modifier": "Bearbeiten",
   "favoris.recap.envoyer": { one: "{n} Nachricht senden", other: "{n} Nachrichten senden" },
   "favoris.recap.preparation": "Vorbereitung…",
   "favoris.suivi.autoAllumer": "Automodus: einschalten",
@@ -2585,7 +2586,7 @@ export default {
   // (11 nov., lot lbc-plus) Leboncoin : baisser le prix, remise en main propre, Republier.
   "lbcplus.annuler": "Abbrechen",
   "lbcplus.garder": "Behalten",
-  "lbcplus.modifier": "Ändern",
+  "lbcplus.modifier": "Bearbeiten",
   "lbcplus.baisse.titre": "Preis auf Leboncoin senken",
   "lbcplus.baisse.ouvrir": "Anzeigen wählen…",
   "lbcplus.baisse.proposees": {one: "{n} Anzeige ohne Favorit in {j} Tagen: −5 % vorgeschlagen", other: "{n} Anzeigen ohne Favorit in {j} Tagen: −5 % vorgeschlagen"},
@@ -2800,7 +2801,7 @@ export default {
   "rp.notif.titre": "Neueinstellung um {heure} nicht gestartet",
   "rp.carte.attente": "Neueinstellung geplant · {quand}",
   "rp.carte.detail": {"one": "{n} Anzeige · {compte}", "other": "{n} Anzeigen · {compte}"},
-  "rp.carte.modifier": "Ändern",
+  "rp.carte.modifier": "Bearbeiten",
   "rp.carte.annuler": "Abbrechen",
   "rp.carte.annulerQ": "Planung abbrechen?",
   "rp.carte.annulerDesc": "{quand} startet nichts.",
@@ -3058,6 +3059,7 @@ export default {
   ...ecran_v4Argent,
   ...ecran_statsQuestions,
   ...ecran_ongletsChoix,
+  ...ecran_espaces,
   ...ecran_ebayConnexion,
   ...ecran_urssafPrecompte,
   ...ecran_comptePro,
