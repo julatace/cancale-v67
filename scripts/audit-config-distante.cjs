@@ -39,7 +39,9 @@ const base = (o = {}) => Object.assign({ format: 1, nom: 'vrm-config-extension',
   statuts: [{ contient: 'wrapped up nicely', fr: "Commande finalisée - l'acheteur a validé la commande" }],
   versionsMin: { commandes: '5.583.0', futur: '9.0.0' } }, o);
 // (22 déc., canal test, ext. 5.748) le fond demande la configuration AVEC l'état du canal test (`&canal=1`).
-const URL_CONFIG = 'https://vrm.center/api/compte?mode=config-extension&canal=1';
+// (24 déc., train app 7) Le canal test part au train ext : l'extension SERVIE (5.799.0) demande encore l'adresse sans `&canal=1`.
+// Le banc suit l'adresse que le fond écrit (l'une ou l'autre), jamais une troisième.
+const URL_CONFIG = /mode=config-extension&canal=1/.test(fs.readFileSync(path.join(__dirname, '..', 'vinted-sync-extension', 'background.js'), 'utf8')) ? 'https://vrm.center/api/compte?mode=config-extension&canal=1' : 'https://vrm.center/api/compte?mode=config-extension';
 
 function avecCleBanc(src) {
   const s = fs.readFileSync(src, 'utf8');
