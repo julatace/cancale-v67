@@ -2100,6 +2100,8 @@ function livraisonDomicile(ex) {
       //   exactement ce que fait la fonction injectée sur Chrome (monde MAIN, 5.583) ; rien de la page ⇒ celui du fond.
       const jeton = jetonDeLaPage();
       if (jeton) { for (const k of Object.keys(h)) if (/^x-csrf-token$/i.test(k)) delete h[k]; h['x-csrf-token'] = jeton; }
+      // 5.804 (<lectures-page-regle>) : le `x-anon-id` de SA page (son cookie), comme les lectures de la page et Vintex.
+      try { const ma = /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); if (ma) h['x-anon-id'] = decodeURIComponent(ma[1]); } catch (_) {}
       let out = { status: 0, ok: false, json: null };
       try {
         const r = await window.fetch(p, { credentials: 'include', headers: h });

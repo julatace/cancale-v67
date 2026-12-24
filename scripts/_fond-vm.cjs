@@ -103,6 +103,11 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
   // le défaut (`__cmdVintex`, ex. audit-ventes-comme-vintex).
   if (store.vrmCmdChemin === undefined && !store.__cmdVintex) store.vrmCmdChemin = 'liste';
   delete store.__cmdVintex;
+  // 5.804 (<lectures-page-regle>) : par défaut, toute lecture part de SA page (comme Vintex) ; les audits d'avant jugent le chemin
+  // par jeton (gardé en réserve, `vrmLectureChemin: 'jeton'`) — sauf ceux qui demandent le défaut (`__lecturesPage`,
+  // ex. audit-requetes-vintex).
+  if (store.vrmLectureChemin === undefined && !store.__lecturesPage) store.vrmLectureChemin = 'jeton';
+  delete store.__lecturesPage;
   const messagerieNouvelle = !!store.__favorisVintex;   // ces audits servent la NOUVELLE messagerie (inquiries, uuid) : la fausse page l'emploie
   delete store.__favorisVintex;
   if (store.vrmSession === undefined && !store.__sansSession) store.vrmSession = { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() + 365*864e5 };

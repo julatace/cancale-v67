@@ -149,6 +149,8 @@ export function typeEnTete(l) {
 // La partie droite d'un type : « 1 240 sur 2 160 », « 3 pages lues · encore… », « 2 160 ✓ ».
 export function texteType(t, { suivant = false } = {}) {
   if (!t) return '—';
+  // 5.804 (comme Vintex) : les commandes viennent de la boîte puis du détail — l'import ne les lit pas, il ne dit aucun chiffre.
+  if (t.parBoite) return 'Par tes messages';
   if (t.fini) return `${fr(t.lus)} ✓`;
   { const c = chiffreEstime(t); if (c) return c; }
   if (t.total !== null && t.total > 0) return `${fr(Math.min(t.lus, t.total))} sur ${fr(t.total)}`;
@@ -167,6 +169,7 @@ export function phraseImport(l, maintenant = Date.now()) {
 }
 // 5.375 : la phrase d'une ligne v 2 (≤ 12 mots par phrase). Le souci d'abord : il dit quoi faire.
 export function phrasePasse(l, maintenant = Date.now()) {
+  if (l.etat === 'fini' && ((l.ventes && l.ventes.parBoite) || (l.achats && l.achats.parBoite))) return 'Annonces importées ✓ Ventes et achats : par tes messages.';
   if (l.etat === 'fini') return l.horizonMois ? `Ton passé est importé (${l.horizonMois} mois) ✓` : 'Tout ton historique est importé ✓';
   if (l.souci === 'deconnecte') return 'Compte pas ouvert sur vinted.fr. L’import reprend seul dès qu’il l’est.';
   if (l.souci === 'prudence') return 'Vinted a freiné ce compte. L’import reprend seul dans 24 h.';

@@ -3482,6 +3482,51 @@ const CMD_CHEMIN = 'vrmCmdChemin';
 async function cheminCommandes() {
   try { return (await chrome.storage.local.get(CMD_CHEMIN))[CMD_CHEMIN] === 'liste' ? 'liste' : 'vintex'; } catch (_) { return 'vintex'; }
 }
+// ══ 5.804 (24 déc., Julien : « on doit lire tout comme Vintex […] on ne doit pas subir de limites ») — <lectures-page-regle> ══
+//  MESURÉ (compteurs `diag` des `ext_appareil_*`, 5.790, lecture seule) : `import_refuse_401` jusqu'à 69/jour,
+//  `lecture_profil_echec` jusqu'à 48/jour, `lecture_dressing_echec_401` jusqu'à 38/jour, `import_refuse_404` jusqu'à 39/jour,
+//  `lecture_orders_sold_404`. Les causes, dans le code :
+//   1. `vintedGet` / `vintedSend` partaient du SERVICE WORKER avec `Authorization: Bearer <jeton rangé>` et `credentials: 'omit'`
+//      — une forme que Vintex n'emploie JAMAIS (il lit tout depuis l'onglet vinted.fr, cookies de la page). Le jeton rangé d'un
+//      compte qui n'est pas celui de l'onglet n'est jamais renouvelé (`refreshIfActive` : compte actif seulement) : il expire ⇒ 401
+//      à chaque lecture (l'import, les détails, les bordereaux, les conversations…). `vintedGetCookie` partait aussi du worker.
+//   2. La moisson dans la page part avec les cookies de la page : un 401 y veut dire que la session de la page (`access_token_web`)
+//      a EXPIRÉ et que la page ne l'a pas encore renouvelée (onglet resté derrière) — la requête était refusée d'avance.
+//   3. `my_orders` (404 depuis le 23 nov.) restait demandée par la moisson (avant la liste) et par l'import.
+//  ⇒ PAR DÉFAUT (`page`) : toute LECTURE part de SA page vinted.fr (`vintedPage` : cookies et jeton de la page, `x-anon-id` de SON
+//    cookie, accept de la page, aucun `Authorization`) ; sans onglet de CE compte, RIEN ne part (comme Vintex, comme Republier).
+//    Une session de page expirée (jeton `access_token_web` daté, lu par `chrome.cookies`) ⇒ rien ne part, c'est dit, la page
+//    la renouvelle elle-même quand il navigue (jamais un `auth/refresh` fabriqué, 5.414). Le repli de la moisson par le worker
+//    (`activeFetchActiveAccount`) ne tourne plus. `my_orders` n'est plus demandée (commandes comme Vintex : boîte puis détail).
+//    L'ancien chemin reste en réserve : `vrmLectureChemin = 'jeton'` (comme `vrmRepubChemin`, `vrmCmdChemin`) ; même là, un jeton
+//    rangé expiré ne part plus (relu dans le cookie du compte de l'onglet, sinon rien).
+//  Les garde-fous ne bougent pas : une requête à la fois, pause sur tout 403/429, captcha, prudence, compte de l'onglet, budgets.
+const LECTURE_CHEMIN = 'vrmLectureChemin';
+async function cheminLectures() {
+  try { return (await chrome.storage.local.get(LECTURE_CHEMIN))[LECTURE_CHEMIN] === 'jeton' ? 'jeton' : 'page'; } catch (_) { return 'page'; }
+}
+// La page peut-elle porter la lecture (monde MAIN de Chrome) ? Sinon (relais d'Orion), l'ancien chemin, gardé par le jeton.
+const lecturePageInjectable = () => !!(CAP && CAP.scripting && !CAP_MAIN_REFUSE);
+// Un jeton JWT expiré (ou qui expire dans la marge) : true · false (frais) · null (pas su : pas un JWT, sans `exp`, absent).
+const SESSION_PAGE_MARGE_MS = 30000;
+function jetonVintedPerime(tok, maintenant = Date.now()) {
+  if (!tok || typeof tok !== 'string') return null;
+  const p = jwtPayload(tok); const exp = p && Number(p.exp);
+  if (!Number.isFinite(exp) || exp <= 0) return null;
+  return exp * 1000 <= maintenant + SESSION_PAGE_MARGE_MS;
+}
+// La session de la PAGE (cookie `access_token_web`, lu par `chrome.cookies`) est-elle expirée ? « Pas su » ne bloque rien.
+async function sessionPagePerimee(domain) {
+  if (!CAP || !CAP.cookies) return null;
+  let tok = null; try { tok = await getCookie(domain || 'www.vinted.fr', 'access_token_web'); } catch (_) { tok = null; }
+  return jetonVintedPerime(tok);
+}
+const RAISON_SESSION_PERIMEE = "Ta session vinted.fr est à renouveler : touche l'onglet vinted.fr (ou recharge-le), VRM relira ensuite. Rien n'est parti.";
+function repSessionPerimee(quoi) {
+  try { noterDiag(`lecture_session_perimee_${String(quoi || 'page').replace(/[^a-z]/gi, '').slice(0, 12)}`); } catch (_) {}
+  return { status: 0, ok: false, json: null, rienParti: true, sessionPerimee: true, raison: RAISON_SESSION_PERIMEE };
+}
+// </lectures-page-regle>
 async function effacerListeCmdRefusee(type) {
   try { const s = (await chrome.storage.local.get(LISTE_CMD_REFUSEE))[LISTE_CMD_REFUSEE] || {}; if (!s[type]) return; delete s[type]; await chrome.storage.local.set({ [LISTE_CMD_REFUSEE]: s }); } catch (_) {}
 }
@@ -11011,6 +11056,18 @@ async function vintedGet(acc, endpoint, options = {}) {
   // 5.676 (`boiteapprise`) : une adresse ABSOLUE d'un hôte de Vinted (la boîte apprise) part telle quelle ; toute autre est refusée.
   const absG = /^https:\/\/(?:www|api)\.vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)\//.test(String(endpoint || ''));
   if (/^https?:/i.test(String(endpoint || '')) && !absG) return { status: 0, ok: false, json: null };
+  // 5.804 (<lectures-page-regle>) : comme Vintex, la lecture part de SA page vinted.fr (cookies et jeton de la page, aucun
+  //   `Authorization`) ; sans onglet de CE compte, rien ne part. Réserve : `vrmLectureChemin = 'jeton'` ; relais (Orion) : ci-dessous.
+  if ((await cheminLectures()) === 'page' && lecturePageInjectable()) {
+    noterDiag('lecture_par_page');
+    return vintedPage(acc || {}, 'GET', endpoint, null, { timeoutMs: options.timeoutMs || 30000, travail: false, ...(options.notifications ? { entetesPage: { platform: 'web', 'x-next-app': 'marketplace-web' } } : {}) });
+  }
+  // 5.804 : même par l'ancien chemin, un jeton rangé EXPIRÉ ne part plus (401 assuré) : relu dans le cookie du compte de l'onglet
+  //   (`refreshIfActive`, aucune requête), sinon rien ne part et c'est dit.
+  if (acc && acc.access_token && !absG && jetonVintedPerime(acc.access_token) === true) {
+    const frais = await refreshIfActive(acc).catch(() => null);
+    if (!frais || jetonVintedPerime(frais.access_token) === true) return repSessionPerimee('jeton');
+  }
   // ⚠️ 5.716 (19 déc., banc extension-gestes B, rouge sur la 5.706) : SA réponse « Non » aux jetons (`accordjetons`) laisse les
   //    comptes SANS `access_token` (la base ne les garde plus) — la lecture par jeton partait « Bearer undefined » ⇒ 401 à
   //    chaque fois : le PDF d'un bordereau commandé n'arrivait JAMAIS (« Vinted n'expose pas encore l'expédition », faux),
@@ -11103,6 +11160,12 @@ async function refreshIfActive(acc) {
 async function vintedSend(acc, method, endpoint, body, options = {}) {
   // 5.414 (`toutinterface`) : plus aucune écriture par requête — seulement les lectures (GET).
   if (String(method || 'POST').toUpperCase() !== 'GET') { noterDiag('ecriture_requete_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', ecritureRefusee: true, raison: RAISON_ECRITURE_REQUETE }; }
+  // 5.804 (<lectures-page-regle>) : la lecture part de SA page, comme Vintex (réserve `vrmLectureChemin = 'jeton'`).
+  if ((await cheminLectures()) === 'page' && lecturePageInjectable()) { noterDiag('lecture_par_page'); return vintedPage(acc || {}, 'GET', endpoint, null, { timeoutMs: options.timeoutMs || 30000, travail: false }); }
+  if (acc && acc.access_token && jetonVintedPerime(acc.access_token) === true) {
+    const frais = await refreshIfActive(acc).catch(() => null);
+    if (!frais || jetonVintedPerime(frais.access_token) === true) return repSessionPerimee('jeton');
+  }
   const domain = acc.domain || 'www.vinted.fr';
   const payload = (body != null && String(method).toUpperCase() !== 'GET')
     ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined;
@@ -16211,8 +16274,10 @@ async function lecteurPublic(domain) {
             const origine = String((L && L.origin) || '');
             if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
             try {
-              const h = { accept: 'application/json' };
+              // 5.804 (<lectures-page-regle>) : l'accept et le `x-anon-id` des lectures de la page (Chrome ; le relais : ceux de la page).
+              const h = { accept: 'application/json, text/plain, */*' };
               if (csrfTok) h['x-csrf-token'] = csrfTok;
+              if (!__relais) try { const ma = typeof document !== 'undefined' && /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); if (ma) h['x-anon-id'] = decodeURIComponent(ma[1]); } catch (_) {}
               const r = await fetch(p, { credentials: 'include', headers: h });
               let json = null; try { json = await r.json(); } catch (_) {}
               return { status: r.status, ok: r.ok, json, origine };
@@ -18558,6 +18623,14 @@ async function vintedGetCookie(domain, endpoint) {
   //    pour le compte de `domain` (pause, prudence, compte de l'onglet) ; seul un hôte de Vinted est accepté.
   const abs = /^https:\/\/(?:www|api)\.vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)\//.test(String(endpoint || ''));
   if (/^https?:/i.test(String(endpoint || '')) && !abs) return { status: 0, ok: false, json: null };
+  // 5.804 (<lectures-page-regle>) : plus depuis le worker — la lecture part de SA page, pour le compte de l'onglet (comme Vintex).
+  if ((await cheminLectures()) === 'page' && lecturePageInjectable()) {
+    const actif = await compteConnecte(domain).catch(() => null);
+    if (!actif) { noterDiag('lecture_page_sans_compte'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'compte' }; }
+    noterDiag('lecture_par_page');
+    return vintedPage({ domain, vinted_user_id: String(actif) }, 'GET', endpoint, null, { timeoutMs: 30000, travail: false });
+  }
+  if ((await sessionPagePerimee(domain)) === true) return repSessionPerimee('cookie');
   const cible = abs ? String(endpoint) : `https://${domain}${endpoint}`;
   return requeteVinted('cookie', async () => {
     try {
@@ -18774,7 +18847,8 @@ async function dressingParLaPage(tabId, domain, csrf, knownPid, activeUid0) {
           dernierStatut = 0;
           if (frein) { dernierStatut = frein; return null; }
           try {
-            const h = { accept: 'application/json' };
+            // 5.804 (<lectures-page-regle>) : l'accept des lectures de la page (la page de Vinted pose le reste par le relais).
+            const h = { accept: 'application/json, text/plain, */*' };
             if (jetonPage || csrfTok) h['x-csrf-token'] = jetonPage || csrfTok;
             const r = await fetch(p, { credentials: 'include', headers: h });
             dernierStatut = (r && Number(r.status)) || 0;
@@ -18827,6 +18901,9 @@ async function pageActiveFetch() {
   const activeUid0 = await activeUidForDomain(domain);
   // 5.165 : aucun compte connecté dans ce Chrome ⇒ rien à ranger, rien ne part.
   if (!activeUid0) return false;
+  // 5.804 (<lectures-page-regle>) : la session de la page a expiré (onglet resté derrière) ⇒ profil et dressing seraient refusés
+  //   (401) : rien ne part ; la page la renouvelle elle-même dès qu'il y revient (aucun `auth/refresh` fabriqué).
+  if ((await sessionPagePerimee(domain)) === true) { noterDiag('lecture_session_perimee_moisson'); return false; }
   // 5.648 (<dressing-pages>) : par le relais de la page (Orion), la série ne part que si la page RÉPOND et se voit — iOS
   //   gèle l'onglet passé derrière (mesuré le 14 déc. : `lus 0`, ni profil ni dressing). Muette ⇒ rien ne part chez Vinted.
   if (relaisDeLaPage()) {
@@ -18924,6 +19001,7 @@ async function pageActiveFetch() {
         };
         // 5.710 : le profil déjà lu avec le dressing d'abord (relais) n'est pas redemandé (les mêmes requêtes que Chrome).
         const who = (incArg && incArg.dressingDeja && incArg.who) ? incArg.who : await get('/api/v2/users/current');
+        const profilStatut = who ? 200 : dernierStatut;   // 5.804 : la cause d'un profil pas lu (401, 403, 0…)
         const pid = (who && who.user && who.user.id) || knownPidArg; // repli sur l'id connu
         // ⚠️ TOUTES LES PAGES, pas seulement la premiere. Constate en base : un
         // compte annoncait 604 articles sur 7 pages et l'app n'en voyait que 96
@@ -18962,6 +19040,8 @@ async function pageActiveFetch() {
         const toutesCommandes = async (type, inc) => {
           const MAX = 10; let out = null;
           if (incArg && incArg.saute && incArg.saute[type]) { fin[type] = 'saute'; return null; }   // 5.485
+          // 5.804 (<lectures-page-regle>) : comme Vintex, `my_orders` (404 depuis le 23 nov.) n'est plus demandée.
+          if (incArg && incArg.cheminCmd === 'vintex') { fin[type] = 'vintex'; return null; }
           const vus = new Set();
           const etat = (o) => String((o && o.transaction_user_status) || '') + '|' + String((o && o.status) || '');
           let suite = 0;   // 5.728 : la marge de recouvrement (règle recopiée de `assezLuCommandes`, CMD_RECOUVREMENT = 20)
@@ -19124,7 +19204,7 @@ async function pageActiveFetch() {
         };
         const commandesDe = async (type, inc) => {
           const r = await toutesCommandes(type, inc);
-          if (r || frein || (fin[type] !== 'absente' && fin[type] !== 'saute')) return r;
+          if (r || frein || (fin[type] !== 'absente' && fin[type] !== 'saute' && fin[type] !== 'vintex')) return r;
           return await nouvelleListe(type, inc);
         };
         const sold = await commandesDe('sold', incArg && incArg.sold);
@@ -19146,12 +19226,13 @@ async function pageActiveFetch() {
         //    (toujours UN appel, le même que la page) — le relevé du mois en cours
         //    (`storeReleve`), et le solde s'il le porte.
         const wallet = await get('/api/v2/wallet/invoices/current');
-        return { who: who || null, listings: listings || null, listingsComplet, dressingEchec, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, boiteStatut, wallet: wallet || null, frein, freinDe, fin, nouv, casse: casse.slice(0, 4) };
+        return { who: who || null, profilStatut, listings: listings || null, listingsComplet, dressingEchec, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, boiteStatut, wallet: wallet || null, frein, freinDe, fin, nouv, casse: casse.slice(0, 4) };
       }, [csrf, knownPid, incPage], 'moisson-de-visite', (o) => {   // 5.557 : la série lue dans la page (ventes, achats, boîte…) nommée
     if (o && Array.isArray(o.casse)) for (const c of o.casse) if (Array.isArray(c)) noterCasseCommandes(c[0], c[1]);   // 5.502 (#1601)
     // 5.648 : le dressing pas lu se COMPTE (par navigateur, publié dans `ext_appareil_{id}`) — `0` = la page n'a rien rendu (relais muet).
     if (o && o.dressingEchec) noterDiag(`lecture_dressing_echec_${Number(o.dressingEchec.statut) || 0}${relaisDeLaPage() ? '_relais' : ''}`);
     if (o && !o.who) noterDiag(`lecture_profil_echec${relaisDeLaPage() ? '_relais' : ''}`);
+    if (o && !o.who) noterDiag(`lecture_profil_statut_${Number(o.profilStatut) || 0}`);   // 5.804 : la cause, nommée
   });
   const out = rep && rep.out;
   if (!out) return !!(dressingTot && dressingTot.stored);   // 5.710 : le dressing rangé d'abord compte, même si la suite s'est tue
@@ -19490,6 +19571,8 @@ async function runActiveUnPassage() {
   // Le compte a changé en route : rien rangé, pas de repli.
   if (p === 'abandon') return false;
   if (await pauseVinted()) return false;
+  // 5.804 (<lectures-page-regle>) : comme Vintex, rien depuis le worker — la moisson est celle de la page, ou rien.
+  if ((await cheminLectures()) === 'page') { noterDiag('moisson_repli_fond_saute'); return false; }
   // (5.165 : plus de `activeFetchAll` — jamais tous les comptes d'un coup, §3.)
   const c = await activeFetchActiveAccount();
   if (c === 'base') { await poserReculBase(); return 'base'; }
@@ -20855,7 +20938,7 @@ async function rafraichirVentes(uid) {
   if (!acc) return { ok: false, ecrit: false, raison: 'compte' };
   const suivi = { pagesLues: 0 };
   // 5.477 : la liste a répondu 404 il y a moins de 6 h ⇒ elle n'est pas redemandée ; le détail de chaque vente prend le relais.
-  if (await listeVentes404Recente(uid)) {
+  if ((await listeVentes404Recente(uid)) || (await cheminCommandes()) === 'vintex') {   // 5.804 : comme Vintex, le détail de chaque vente
     noterDiag('ventes_liste_404_sautee');
     const d = await relireVentesParDetail(uid, acc);
     return d.ecrits ? { ok: true, ecrit: true, raison: 'detail' } : { ok: true, ecrit: false, raison: 'liste-404', garder: true };
@@ -24859,6 +24942,12 @@ async function vintedPage(acc, method, endpoint, body, options = {}) {
   // 5.410.5 : chaque ENVOI (et les lectures d'une séquence d'envoi, `travail: true`) part de l'onglet de travail VRM,
   // comme chez Bleam ; les autres lectures, de SON onglet comme avant. `travail: false` force son onglet.
   const travail = options.travail === true || (options.travail !== false && String(method || 'POST').toUpperCase() !== 'GET');
+  // 5.804 (<lectures-page-regle>) : la session de la page est expirée ⇒ la lecture serait refusée (401) : rien ne part, c'est dit.
+  const sessionEtat = await sessionPagePerimee(domain);
+  if (sessionEtat === true) return repSessionPerimee('page');
+  // Les deux en-têtes que la page ajoute à ses lectures des notifications (liste fermée), rien d'autre.
+  const entetesPage = {};
+  if (options.entetesPage && typeof options.entetesPage === 'object') for (const k of ['platform', 'x-next-app']) if (typeof options.entetesPage[k] === 'string') entetesPage[k] = options.entetesPage[k].slice(0, 40);
   return requeteVinted('api', async () => {
     let pg = options.favori === true ? await pageFavoriPour(acc) : await pageVintedPour(acc);   // 5.568 : les lectures d'un favori partent du MÊME onglet que ses écritures (comme Vintex : un seul onglet)
     if (!pg.refus && travail) {
@@ -24868,18 +24957,21 @@ async function vintedPage(acc, method, endpoint, body, options = {}) {
     }
     if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, sansPage: pg.refus === 'travail-ferme' ? 'onglet' : pg.refus, travailFerme: pg.refus === 'travail-ferme' }; }
     try {
-      const res = await executerMain(pg.tabId, async (m, chemin, corps, csrfFond, delai) => {
+      const res = await executerMain(pg.tabId, async (m, chemin, corps, csrfFond, delai, enPlus) => {
         const L = (typeof location !== 'undefined') ? location : null;
         const hote = String((L && L.hostname) || ''), origine = String((L && L.origin) || '');
         if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hote)) return { status: 0, ok: false, json: null, horsVinted: true, origine };
         let csrf = '';
         try { const mt = typeof document !== 'undefined' && document.querySelector('meta[name="csrf-token"]'); csrf = (mt && mt.getAttribute('content')) || ''; } catch (_) {}
+        // 5.804 (<jeton-page-regle>) : la balise meta a disparu de vinted.fr — la config de la page (`CSRF_TOKEN`) avant celui du fond.
+        if (!csrf) try { const re = /\\?["']CSRF_TOKEN\\?["']\s*:\s*\\?["']([A-Za-z0-9_\-+/=.:]{16,300})\\?["']/; for (const sc of typeof document !== 'undefined' && document.scripts ? document.scripts : []) { const mm = re.exec(String(sc.textContent || '')); if (mm) { csrf = mm[1]; break; } } } catch (_) {}
         if (!csrf) csrf = csrfFond || '';
         let anon = '';
         try { const mm = typeof document !== 'undefined' && /(?:^|;\s*)anon_id=([^;]+)/.exec(document.cookie || ''); anon = mm ? decodeURIComponent(mm[1]) : ''; } catch (_) {}
         const h = { accept: 'application/json, text/plain, */*' };
         if (csrf) h['x-csrf-token'] = csrf;
         if (anon) h['x-anon-id'] = anon;
+        if (enPlus && typeof enPlus === 'object') for (const k of ['platform', 'x-next-app']) if (typeof enPlus[k] === 'string') h[k] = enPlus[k];
         let b;
         void corps; void b;   // 5.414 : une lecture n'a pas de corps
         try {
@@ -24898,12 +24990,14 @@ async function vintedPage(acc, method, endpoint, body, options = {}) {
           let json = null; try { json = brut ? JSON.parse(brut) : null; } catch (_) {}
           return { status: r.status, ok: r.ok, json, origine, entetes: ent, texte: json == null ? String(brut || '').slice(0, 3000) : '' };
         } catch (_) { return { status: 0, ok: false, json: null, origine }; }
-      }, [String(method || 'POST').toUpperCase(), endpoint, body == null ? null : body, lastCsrfByDomain[domain] || '', Number(options.timeoutMs) || 60000]);
+      }, [String(method || 'POST').toUpperCase(), endpoint, body == null ? null : body, lastCsrfByDomain[domain] || '', Number(options.timeoutMs) || 60000, entetesPage]);
       const o = res && res[0] && res[0].result;
       if (!o || typeof o !== 'object') return { status: 0, ok: false, json: null };
       let hote = ''; try { hote = new URL(String(o.origine || '')).hostname; } catch (_) {}
       if (o.horsVinted || !VINTED_HOTE.test(hote)) { noterDiag('page_hors_vinted'); return { status: 0, ok: false, json: null, horsVinted: true, sansPage: 'onglet' }; }
       const ent = o.entetes && typeof o.entetes === 'object' ? o.entetes : {};
+      // 5.804 : un 401 de la page dit sa cause (session de la page lue fraîche, ou pas sue) — jamais un frein de sanction.
+      if (Number(o.status) === 401) noterDiag(`lecture_refus_401_page_${sessionEtat === false ? 'session_fraiche' : 'session_passu'}`);
       await secuObserver('vinted', acc && acc.vinted_user_id, { status: o.status, json: o.json, texte: o.texte, entetes: ent });
       // 5.420 (`favorisreponses`) : un fil RELU par l'extension (séquence, moteur d'offres) dit aussi la 1re réponse d'un favori.
       if (o.ok && o.json && o.json.conversation && /^\/api\/v2\/conversations\/\d{1,20}$/.test(String(endpoint || ''))) sansRejet(noterReponsesFavori(acc && acc.vinted_user_id, o.json.conversation), 'favori_reponse');
@@ -52823,7 +52917,7 @@ function resumeImport(st, maintenant = Date.now()) {
     const total = Number(t.total) > 0 ? Number(t.total) : (t.fini ? Math.max(0, Number(t.lus) || 0) : null);
     const est = estimeTypeImport(t, tout, maintenant);
     types[nom] = { lus: Math.max(0, Number(t.lus) || 0), total, estime: est, pages: Math.max(0, Number(t.page || 1) - 1),
-      pagesEstimees: est !== null && est !== undefined ? Math.max(1, Math.ceil(est / IMPORT_PER_PAGE)) : null, fini: !!t.fini, horizon: !!t.horizon };
+      pagesEstimees: est !== null && est !== undefined ? Math.max(1, Math.ceil(est / IMPORT_PER_PAGE)) : null, fini: !!t.fini, horizon: !!t.horizon, ...(t.parBoite ? { parBoite: true } : {}) };
   }
   const a = st.annonces;
   const annonces = a ? { lus: Math.max(0, Number(a.lus) || 0), total: Number(a.total) >= 0 && a.total !== null && a.total !== undefined ? Number(a.total) : null, fini: !!a.fini, partiel: !!a.partiel } : null;
@@ -52895,6 +52989,10 @@ async function importerHistoriqueUn(uid, opts) {
     const ty = st[k];
     const p = Math.max(1, Number(ty.page) || 1);
     if (p > IMPORT_PAGES_MAX) { ty.fini = true; noterDiag(`import_garde_fou_${nom}`); continue; }
+    // 5.804 (<lectures-page-regle>) : comme Vintex, les commandes viennent de la boîte puis du détail (`commandesBoiteTick`) —
+    //   `my_orders` (404 depuis le 23 nov.) n'est plus demandée ; le type est rendu « par tes messages » (`parBoite`), jamais « lu ».
+    if ((await cheminCommandes()) === 'vintex') { ty.fini = true; ty.parBoite = true; noterDiag(`import_vintex_${nom}`); continue; }
+    if (await commandesEnPause(k)) { st.souci = { cause: 'echec', at: Date.now() }; noterDiag(`import_pause_404_${nom}`); break; }
     const lus = await importLusHeure(uid);
     if (lus === null) { noterDiag('import_compteur_muet'); break; }
     if (lus.length >= IMPORT_MAX_HEURE) { st.pause = { jusqua: Math.min(...lus) + 3600000, cause: 'rythme' }; noterDiag('import_plafond_heure'); break; }
@@ -52958,7 +53056,7 @@ async function importerHistoriqueUn(uid, opts) {
   if (importFini(st) && !st.fin) {
     st.fin = st.at;
     const r = resumeImport(st);
-    logActivity(`📥 ${st.tout ? 'Historique Vinted récupéré' : 'Ton passé Vinted importé (12 mois)'} : ${r.ventes.lus} vente${r.ventes.lus > 1 ? 's' : ''}, ${r.achats.lus} achat${r.achats.lus > 1 ? 's' : ''}${r.annonces ? `, ${r.annonces.lus} annonce${r.annonces.lus > 1 ? 's' : ''}` : ''}`);
+    logActivity(`📥 ${st.tout ? 'Historique Vinted récupéré' : 'Ton passé Vinted importé (12 mois)'} : ${r.ventes.parBoite ? 'ventes par tes messages' : `${r.ventes.lus} vente${r.ventes.lus > 1 ? 's' : ''}`}, ${r.achats.parBoite ? 'achats par tes messages' : `${r.achats.lus} achat${r.achats.lus > 1 ? 's' : ''}`}${r.annonces ? `, ${r.annonces.lus} annonce${r.annonces.lus > 1 ? 's' : ''}` : ''}`);
   }
   await noterLecturesDues(uid, 'import', importFini(st) ? 0 : Math.min(IMPORT_PAGES_PAR_PASSAGE, pagesRestantesImport(st)));
   // « Tout récupérer » cliqué PENDANT ce passage : sa reprise gagne, rien n'est réécrit par-dessus.
