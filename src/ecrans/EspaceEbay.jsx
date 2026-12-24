@@ -440,7 +440,9 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
       <ListeGroupee attrs={{ 'data-ebe-etat': 'pas-relie', 'aria-label': tr('ebe.pasrelie.libelle') }}>
         {APPORTS.map((k) => <LigneListe key={k} icone={<IconeV3 nom={ICONE_PARTIE[k]}/>} titre={tr('ebe.pasrelie.' + k)} attrsCorps={{ 'data-ebe-apport': k }}/>)}
       </ListeGroupee>
-      <div className="vrm-ebe-publier" data-ebe-relier-zone=""><Bouton variante="plein" onClick={onRelier || undefined} attrs={{ 'data-ebe-relier': '', 'data-ebe-relier-plein': '' }}>{tr('ebe.relier')}</Bouton></div>
+      {/* (24 déc., audit qualité) « Relier mon compte eBay » ouvre la connexion d'eBay TOUT DE SUITE (route `authurl`, comme Réglages →
+          Connexions) ; avant, il menait à « Comptes et sites » où il fallait encore toucher « Connecter ». Repli : les réglages d'eBay. */}
+      <div className="vrm-ebe-publier" data-ebe-relier-zone=""><Bouton variante="plein" onClick={() => import('../mesSites/MesSites.jsx').then((m) => m.relierEbay()).catch(() => { if (onRelier) onRelier(); })} attrs={{ 'data-ebe-relier': '', 'data-ebe-relier-plein': '' }}>{tr('ebe.relier')}</Bouton></div>
       <Pourquoi attrs={{ 'data-ebe-relier-pourquoi': '' }}>{tr('ebe.pasrelie.pourquoi')}</Pourquoi>
     </div>
   );

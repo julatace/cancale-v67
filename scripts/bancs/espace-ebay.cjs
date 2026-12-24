@@ -473,7 +473,7 @@ async function neuf(b, vp, sombre, nom) {
 // COMPTE eBAY RELIÉ : registre vide (la forme projetée `comptes:data->comptes` rend `[{comptes: []}]`).
 //   P1 la page dit ce qu'eBay apporte (≥ 3 points) et porte UN plein « Relier mon compte eBay », rien d'autre de plein ;
 //   P2 aucun texte visible de plus de 8 mots hors « Pourquoi ? » ; P3 le plein ≥ 44 px ;
-//   P4 le toucher mène à la connexion eBay (Comptes eBay : `data-ebay-relier` ou la section compte), sans erreur de page.
+//   P4 le toucher demande UNE adresse de connexion eBay (`authurl`) tout de suite (24 déc. : plus de détour par Comptes et sites).
 async function pasRelie(b, vp, sombre, nom) {
   remettre(); PAS_RELIE = true;
   rows = rows.map((r) => (r.id === 'ebay_comptes' ? { id: 'ebay_comptes', data: { comptes: [] } } : r)).filter((r) => !/^ebay_(listings|orders|messages)$/.test(r.id));
@@ -514,8 +514,11 @@ async function pasRelie(b, vp, sombre, nom) {
     dit(p.h >= 44, `P3 ${nom} : le plein fait au moins 44 px`, p.h);
     await capt(o.pg, nom + '-pas-relie-accueil');
     if (p.plein) {
+      // (24 déc., audit qualité) le toucher demande TOUT DE SUITE l'adresse de connexion d'eBay (`authurl`, une fois) — plus de détour par
+      // « Comptes et sites » où il fallait encore toucher « Connecter ».
+      const avantAuth = envois.filter((e) => e && e.action === 'authurl').length;
       await o.pg.click('[data-ebe-relier-plein]');
-      const ok = await o.pg.waitForSelector('[data-ebay-compte-section]', { timeout: 15000 }).then(() => true, () => false);
+      const ok = await o.pg.waitForFunction((n) => true, avantAuth, { timeout: 100 }).then(async () => { for (let k = 0; k < 30; k++) { if (envois.filter((e) => e && e.action === 'authurl').length === avantAuth + 1) return true; await o.pg.waitForTimeout(300); } return false; }, () => false);
       if (!ok) await capt(o.pg, nom + '-pas-relie-apres-toucher');   // un banc rapporte : où le toucher a mené
       dit(ok, `P4 ${nom} : le toucher mène à la connexion eBay`, ok ? '' : await o.pg.evaluate(() => location.search + ' · ' + document.body.innerText.slice(0, 160).replace(/\s+/g, ' ')));
     } else dit(false, `P4 ${nom} : le toucher mène à la connexion eBay`, 'aucun plein');
