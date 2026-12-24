@@ -15309,6 +15309,13 @@ async function pourquoiIci(url, tabId) {
   const k = GARDES_APP.clesPourquoi(p);
   return { ok: true, dire: true, id: p.id, item, num: p.numero, raison: p.raison, conseil: p.conseil, t0: k.t0, t1: k.t1, maj: majDue };
 }
+// 5.802 : « encore en ligne » d'une ancienne = lue en ligne ET pas prouvée vendue ; ventes pas lues ou compte pas lu ⇒ null (pas su).
+function enLigneNonVendueExt(vp, comptes, a) {
+  if (!vp || vp.echec) return null;
+  if (vp.vendus && vp.vendus.has(String(a))) return false;
+  const s = comptes.get(String(a));
+  return s === undefined || s === null ? null : s.has(String(a));
+}
 async function reconnuApresMarque({ id, uid, code } = {}) {
   if (!/^k\d{1,7}$/.test(String(code || '')) || !/^\d{4,15}$/.test(String(id || ''))) return false;
   const m = await lireMain(['vrm_repub_main', 'vrm_fiches_neuves', 'vinted_annonce_numeros']);
@@ -15316,7 +15323,10 @@ async function reconnuApresMarque({ id, uid, code } = {}) {
   const suivis = m.vrm_repub_main || {}, numeros = m.vinted_annonce_numeros || {};
   // Le compte de chaque ancienne : le suivi le dit ; une fiche, la fiche d'annonce (`accountId`). Inconnu ⇒ pas su.
   const comptes = new Map();
-  const enLigne = (a) => { const s = comptes.get(String(a)); return s === undefined || s === null ? null : s.has(String(a)); };
+  // 5.802 (24 déc., la garde de l'app `enLigneNonVendueRC`, republication-filigrane) : une ancienne PROUVÉE vendue (<preuve-vente-regle>,
+  //    par identité) n'est jamais « encore en ligne » (c'est une double vente, pas une suppression) ; ventes pas lues ⇒ pas su (rien dit).
+  const vp = await lireVentesProuvees().catch(() => ({ echec: true }));
+  const enLigne = (a) => enLigneNonVendueExt(vp, comptes, a);
   const d0 = GARDES_APP.dossierReconnu({ itemId: id, uid, code, suivis, fiches: m.vrm_fiches_neuves || {}, numeros, cle: cleNum });
   if (!d0) return false;
   for (const a of d0.anciens.slice(0, 6)) {

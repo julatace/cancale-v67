@@ -38,6 +38,7 @@ const MUTATIONS = {
   'reapprendre-onglet-actif': ["if (!tab || tab.active || tab.discarded) return { fait: false, raison: 'pas-d-onglet-libre' };", "if (!tab || tab.discarded) return { fait: false, raison: 'pas-d-onglet-libre' };"],
   'reapprendre-sans-delai': ["!(t - Number(c[n].visite || 0) < REAPPRENDRE_VISITE_MS)", "true"],
   'config-routes-libres': ["    if (!v.table) return { raison: 'routes' };\n    config.routes = o.routes;", "    config.routes = o.routes;"],
+  'ancienne-vendue-dite': ["  if (vp.vendus && vp.vendus.has(String(a))) return false;\n", ""],
   'site-sans-confirme': ["async function changerSiteOffre(msg) {\n  const pf = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';\n  if (!pf) return { ok: false, code: 'plateforme' };\n  if (msg.confirme !== true) return { ok: false, code: 'confirme' };", "async function changerSiteOffre(msg) {\n  const pf = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';\n  if (!pf) return { ok: false, code: 'plateforme' };"],
 };
 if (process.argv.includes('--prouve')) {
@@ -256,6 +257,15 @@ const monter = (o = {}) => faireFond(Object.assign({ src: SRC, store: Object.ass
     dit(app && ext && ids(app) === ids(ext) && ids(ext) === '501' && ext.pasSu === app.pasSu, 'J1 la règle empaquetée = celle de l’app (même liste, même « pas su »)', { app: ids(app), ext: ids(ext), p: [app.pasSu, ext.pasSu] });
     const src = fs.readFileSync(SRC, 'utf8');
     dit(/annonces\.stagnantes = st \? \{/.test(src) && /reste = Math\.max\(0, plafondJ - Math\.max\(loc\.length, base\.length\)\)/.test(src), 'J2 le fond borne N au reste du plafond du jour (local et base, le plus grand)');
+  }
+  // ── K : « l'ancienne est encore en ligne » seulement pour une ancienne NON vendue (garde de l'app `enLigneNonVendueRC`) ──
+  {
+    const F = monter();
+    const comptes = new Map([['900', new Set(['900'])]]);
+    const essai = async (vendus, echec) => ev(F, 'enLigneNonVendueExt')(echec ? { echec: true, vendus: new Set() } : { echec: false, vendus: new Set(vendus) }, comptes, '900');
+    dit(/const enLigne = \(a\) => enLigneNonVendueExt\(vp, comptes, a\);/.test(fs.readFileSync(SRC, 'utf8')), 'K0 le robot juge « encore en ligne » par cette garde');
+    const a = await essai([], false), b = await essai(['900'], false), c = await essai([], true);
+    dit(a === true && b === false && c === null, 'K1 ancienne en ligne ⇒ dite ; PROUVÉE vendue ⇒ jamais « encore en ligne » ; ventes pas lues ⇒ pas su', { a, b, c });
   }
   console.log(`\n${ko ? '❌' : '✅'} audit-train-ext-19 : ${ok} verts, ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
