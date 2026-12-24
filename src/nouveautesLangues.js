@@ -246,6 +246,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Schermate più pulite: niente tagliato', 'Soldi, Vendite, Statistiche, Oggi: allineati e leggibili.'],
     de: ['Klarere Bildschirme: nichts abgeschnitten', 'Geld, Verkäufe, Statistiken, Heute: ausgerichtet und lesbar.'],
   },
+  'passage-calculs-robot': {
+    en: ['Switch to Tout VRM: all recalculated', 'The robot redoes your numbers, step by step.'],
+    es: ['Paso a Tout VRM: todo recalculado', 'El robot rehace tus cifras, paso a paso.'],
+    it: ['Passaggio a Tout VRM: tutto ricalcolato', 'Il robot rifà i tuoi numeri, passo dopo passo.'],
+    de: ['Wechsel zu Tout VRM: alles neu berechnet', 'Der Roboter rechnet deine Zahlen Schritt für Schritt neu.'],
+  },
   'achats-detail-net': {
     en: ['Your purchases and sales, one by one', 'Totals and analyses: in Tout VRM.'],
     es: ['Tus compras y ventas, una a una', 'Sumas y análisis: en Tout VRM.'],

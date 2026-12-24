@@ -347,7 +347,8 @@ import ecran_une_question from './es/uneQuestion.js';   // (1er déc.) « Une qu
 import ecran_avis_clients from './es/avisClients.js';   // (1er déc.) avis de vrais clients
 import ecran_formule_annuelle from './es/formuleAnnuelle.js';
 import ecran_abonnement_pause from './es/abonnementPause.js';   // (23 déc.) la pause d'abonnement, le prix gelé
-import ecran_calculs_offre from './es/calculsOffre.js';   // (23 déc.) sommes hors offre, bots d'achat
+import ecran_calculs_offre from './es/calculsOffre.js';
+import ecran_passage_calculs from './es/passageCalculs.js';   // (24 déc.) le robot du passage à l'offre   // (23 déc.) sommes hors offre, bots d'achat
 import ecran_voir_comme from './es/voirComme.js';   // (23 déc.) « Voir comme »
 import ecran_offres_detail from './es/offresDetail.js';   // (23 déc.) le détail des offres et le comparatif
 import ecran_offres_2025 from './es/offres2025.js';   // (19 déc.) offres 20 / 25   // (1er déc.) formule annuelle « 2 mois offerts »
@@ -2996,6 +2997,7 @@ export default {
   ...ecran_offres_2025,
   ...ecran_abonnement_pause,
   ...ecran_calculs_offre,
+  ...ecran_passage_calculs,
   ...ecran_voir_comme,
   ...ecran_offres_detail,
   ...ecran_ameliorations27,
