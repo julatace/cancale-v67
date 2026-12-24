@@ -25,6 +25,7 @@
   <url><loc>https://vrm.center/aide/tout-va-bien</loc><priority>0.5</priority></url>
   <url><loc>https://vrm.center/nouveautes</loc><priority>0.5</priority></url>
   <url><loc>https://vrm.center/confiance</loc><priority>0.5</priority></url>
+  <url><loc>https://vrm.center/securite</loc><priority>0.3</priority></url>
   <url><loc>https://vrm.center/statut</loc><priority>0.3</priority></url>
   <url><loc>https://vrm.center/legal/mentions-legales.html</loc><lastmod>2026-09-30</lastmod><priority>0.3</priority></url>
   <url><loc>https://vrm.center/legal/cgv.html</loc><lastmod>2026-12-23</lastmod><priority>0.3</priority></url>
