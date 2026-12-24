@@ -78,6 +78,7 @@ export default {
   "dm.sommaire.faites": { one: "{n} Schritt erledigt", other: "{n} Schritte erledigt" },
   "dm.sommaire.apres": { one: "Danach noch {n}.", other: "Danach noch {n}." },
   "dm.pas.groupe": "Schritt für Schritt",
+  "dm.pas.voir": "Wie installiere ich sie?",
   "dm.pas.telecharger": "Tippe auf „Erweiterung hinzufügen“: die Datei wird geladen.",
   "dm.pas.dezipper": "Öffne die Datei: sie ergibt einen VRM-Ordner.",
   "dm.pas.extensions": "Öffne in {nav} {page} und schalte „Entwicklermodus“ ein.",

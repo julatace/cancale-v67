@@ -16,7 +16,7 @@ import { pageExtensionsIci } from '../navigateurExtension.js';   // (23 déc.) l
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, Pastille, Progression, Tuiles, Tuile } from '../natif/index.js';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
-import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree, avantOffre, pasInstallation, sommaireVisible, premiersGestes } from './regle.js';
+import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree, avantOffre, pasInstallation, pasReplies, sommaireVisible, premiersGestes } from './regle.js';
 import { texteChiffre } from '../premierResultat/regle.js';   // (22 déc.) « Ton premier résultat » : « pas su » ⇒ « — »
 import { cleNomOffre } from '../abonnement/offresInclus.js';   // (21 déc.) la source des offres
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc.) le MÊME composant que Paramètres → Abonnement
@@ -186,7 +186,17 @@ function PasImage({ cle }) {
   return <svg className="dm-pi" viewBox="0 0 160 100" role="img" aria-hidden="true" data-dm-pas-image={cle}>{dessins[cle] || fen}</svg>;
 }
 function PasAPas({ pas, nav }) {
+  const replie = pasReplies(pas);
+  const [ouvert, setOuvert] = React.useState(false);
   if (!pas || !pas.length) return null;
+  // (24 déc.) Le zip : le pas-à-pas technique se replie derrière un geste ; « Ajouter l’extension » (le plein) reste LE geste.
+  if (replie && !ouvert) {
+    return (
+      <Groupe attrs={{ 'data-dm-pas': pas.join(','), 'data-dm-pas-replie': '' }}>
+        <Rangee titre={tr('dm.pas.voir')} fin="chevron" onClick={() => setOuvert(true)} attrs={{ 'data-dm-pas-ouvrir': '', 'aria-expanded': 'false' }}/>
+      </Groupe>
+    );
+  }
   return (
     <Groupe titre={tr('dm.pas.groupe')} attrs={{ 'data-dm-pas': pas.join(',') }}>
       {pas.map((k, i) => <div key={k} className="dm-pas" data-dm-pas-etape={k}>

@@ -78,6 +78,7 @@ export default {
   "dm.sommaire.faites": { one: "{n} passaggio fatto", other: "{n} passaggi fatti" },
   "dm.sommaire.apres": { one: "E {n} altro dopo.", other: "E altri {n} dopo." },
   "dm.pas.groupe": "Passo passo",
+  "dm.pas.voir": "Come installarla?",
   "dm.pas.telecharger": "Tocca «Aggiungi l’estensione»: il file si scarica.",
   "dm.pas.dezipper": "Apri il file: dà una cartella VRM.",
   "dm.pas.extensions": "In {nav}, apri {page} e attiva «Modalità sviluppatore».",

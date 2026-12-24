@@ -96,7 +96,12 @@ async function partieX(nav, W) {
     // (23 déc., ext-accueil — Julien : « vu que je vais mettre sur le Chrome Store, prépare le tuto quand même ») remplace la
     // décision du 12 déc. : tant que la fiche de la boutique n'est PAS posée, le zip est servi AVEC son pas-à-pas en images
     // (quatre pas, une image chacun) ; posée ⇒ aucun pas (audit-premier-lancement §D).
-    dit(m.pasNumerotes === 1 && R_PAS.test(m.texte), `${T} X1 fiche de la boutique pas posée : le pas-à-pas du zip, en images`, { pas: m.pasNumerotes });
+    // (24 déc., parcours-inconnu) Ses pas nomment des choix techniques : REPLIÉS derrière « Comment l’installer ? », ouverts sur ce geste.
+    dit(m.pasNumerotes === 1 && !R_PAS.test(m.texte), `${T} X1 fiche de la boutique pas posée : le pas-à-pas du zip est là, replié (aucun choix technique d’abord)`, { pas: m.pasNumerotes });
+    await o.pg.click('[data-dm-pas-ouvrir]').catch(() => {});
+    await o.pg.waitForSelector('[data-dm-pas-image]', { timeout: 5000 }).catch(() => {});
+    const ouvertPas = await o.pg.evaluate(() => { const R = document.querySelector('[data-parcours-nouveau]'); return { images: R.querySelectorAll('[data-dm-pas-image]').length, texte: R.innerText }; });
+    dit(ouvertPas.images === 4 && R_PAS.test(ouvertPas.texte), `${T} X1 « Comment l’installer ? » ouvre le pas-à-pas du zip, en images`, { images: ouvertPas.images });
     dit(!/VRM-extension\b/.test(m.texte), `${T} X1 aucun nom de fichier technique à l’écran`);
     const b = m.boutons;
     dit(b.length === 1, `${T} X1 UN SEUL bouton « Ajouter l'extension »`, b);
