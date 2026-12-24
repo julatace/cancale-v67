@@ -2635,7 +2635,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const [autresSitesHisto, setAutresSitesHisto] = React.useState(undefined);
   React.useEffect(() => { let mort = false; lireSitesPresents(lireTout).then((r) => { if (!mort) setAutresSitesHisto(r); }, () => { if (!mort) setAutresSitesHisto(null); }); return () => { mort = true; }; }, []);
   const historiqueUtile = !(autresSitesHisto && !autresSitesHisto.leboncoin && !autresSitesHisto.vestiaire && !(autresSitesHisto.ebay || []).length);
-  const ordiR = useOrdiReglages();          // (12 déc., parametres-propres) pas de barre du bas à l'ordinateur : pas d'« Onglets de la barre »
+  const ordiR = useOrdiReglages();          // (24 déc.) à l'ordinateur, « Onglets de la barre » modifie la tête de la COLONNE (sa barre de l'ordinateur)
   const sansSourisR = useSansSourisReglages(); // ni de « Raccourcis clavier » sur un écran sans souris (téléphone)
   const streamOn = useStream();
   const presentationOn = usePresentation();
@@ -3036,7 +3036,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // Ma journée (et de chaque carte qui la montre) lit CE réglage (`vrm_objectif_mois`, synchronisé).
       // (11 nov., lot journee-perso) Ma journée : montrer, cacher, ranger ses cartes (src/journeePerso.js) — synchronisé.
       // (9 déc., onglets-au-choix) Les onglets de la barre du bas (téléphone) et l'ordre de la colonne (ordinateur) : la feuille « Modifier ».
-      !ordiR && { id:'onglets-barre', type:'action', ic:'ongletsBas', lib:tr('onglets.reglage.lib'), desc:tr('onglets.reglage.desc'), onClick:()=>{ try { window.dispatchEvent(new CustomEvent('vrm:barre-modifier', { detail: { barre: 'n1' } }));   /* (24 déc.) « Modifier la barre » du niveau 1 (src/navigation/espaces.js) */ } catch (_) {} }, data:{ 'data-onglets-modifier-ouvrir':'reglages' } },
+      // (24 déc., coordinateur : « Modifier la barre » joignable depuis les Réglages à l'ordinateur) Téléphone : la barre du bas ; ordinateur :
+      // la tête de la colonne — la même feuille, SA barre de CET appareil (App.jsx `appareilBarre`, téléphone et ordinateur séparés).
+      { id:'onglets-barre', type:'action', ic:'ongletsBas', lib:tr('onglets.reglage.lib'), desc:tr(ordiR ? 'onglets.reglage.descOrdi' : 'onglets.reglage.desc'), onClick:()=>{ try { window.dispatchEvent(new CustomEvent('vrm:barre-modifier', { detail: { barre: 'n1' } }));   /* (24 déc.) « Modifier la barre » du niveau 1 (src/navigation/espaces.js) */ } catch (_) {} }, data:{ 'data-onglets-modifier-ouvrir':'reglages' } },
       { id:'ma-journee', type:'panneau', nu:false,   /* (15 déc., zéro défaut) ses listes sont déjà des cartes : sans carte autour, le nom tient sur une ligne */ ic:'soleilLevant', lib:tr('reglages.ma-journee.lib'), desc:tr('reglages.ma-journee.desc'), data:{ 'data-reglage-journee-perso':'' }, el:<JourneePersoSetting/> },
       // (17 déc., accueil-perso) L'ordre des sites d'Aujourd'hui : automatique (là où il vend le plus, 90 jours) ou à la main (src/accueilSites.js).
       { id:'ordre-sites', type:'panneau', nu:false, ic:'plateformes', lib:tr('ordreSites.lib'), desc:tr('ordreSites.desc'), val: ordreSitesR.source === 'choix' ? tr('ordreSites.main') : tr('ordreSites.auto'), data:{ 'data-reglage-ordre-sites': ordreSitesR.source === 'choix' ? 'main' : 'auto' }, el:<OrdreSitesSetting/> },

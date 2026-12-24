@@ -9,16 +9,20 @@
 //  de l'app (src/i18n/langues/<l>.js + <l>-accueil.js, les MÊMES clés que la tête de l'écran et la barre d'onglets).
 //  Il tourne juste après la forme d'attente d'index.html (avant le premier dessin) et y écrit ce qui ne dépend d'aucune
 //  donnée : le vrai titre de l'écran du lien, ses ronds (retour, chercher, menu…), et la barre d'onglets du téléphone
-//  (icônes + libellés) quand elle est SÛRE (rien de choisi, aucun compte eBay gardé sur l'appareil). Ce qui dépend des
-//  données reste gris : les lignes, les chiffres, les pastilles.
+//  (icônes + libellés) quand elle est SÛRE : celle que l'app a dessinée la dernière fois, pour SES barres d'aujourd'hui
+//  (`vrm_barres`). Ce qui dépend des données reste gris : les lignes, les chiffres, les pastilles.
 //
 //  Contrôles (exécutés, aucun libellé jugé) :
 //   E1 · le fichier servi est celui que fabriquent les dictionnaires d'aujourd'hui (une clé changée ⇒ rouge) ;
 //   E2 · chaque texte de la table existe dans les 5 langues (aucun repli inventé) ;
-//   E3 · exécuté (bac à sable) : ?tab=ventes, session, français ⇒ titre « Ventes », 3 ronds, barre réelle, Ventes allumé ;
+//   E3 · exécuté (bac à sable) : ?tab=ventes, session, français ⇒ titre « Ventes », 3 ronds ; rien de noté ⇒ la barre GRISE
+//        (24 déc. : la barre par défaut dépend des sites prouvés, inconnus avant l'app — plus de barre écrite en dur) ;
 //   E4 · sans forme posée (pas de session, autre lien) ⇒ rien n'est écrit ;
 //   E5 · langue choisie (`vrm_langue` = "de") ⇒ le titre allemand ; langue notée (`vrm_langue_detectee`) ⇒ la sienne ;
-//   E6 · une barre CHOISIE (`vrm_onglets_barre`) ou un compte eBay gardé (`vrm_barre_ebay:*` = 1) ⇒ la barre reste grise ;
+//   E6 · (24 déc., navigation « comme Boursorama ») la barre notée ne vaut que pour SES barres d'aujourd'hui : notée sous d'autres
+//        barres du téléphone (`vrm_barres`.tel changé ici ou ailleurs, « Rétablir ») ou notée avant la navigation à deux niveaux
+//        (copie v1 : l'ancienne barre Annonces · Ventes · Achats) ⇒ grise, jamais l'ancienne barre qui clignote ; l'ancien choix
+//        `vrm_onglets_barre` n'est plus lu ;
 //   E7 · un écran inconnu (?tab=settings : pas de forme) ⇒ rien ; ?tab=messages ⇒ le titre sous la barre (forme « d ») ;
 //   E8 · index.html charge le script dans <head> (après le thème) ; il pose la forme dès que l'analyseur l'a écrite (observateur,
 //        avant toute peinture : une page peinte à moitié n'a jamais la forme sans son titre) ; il ne lit jamais la session ;
@@ -49,15 +53,8 @@ const ECRANS = {
   emails: { k: 'nav.emails', d: 70, b: ['points'], o: null },
   garage: { k: 'nav.garage', d: 68, b: ['loupe', 'plus'], o: { y: 28, c: 880 } },
 };
-// La barre d'onglets d'aujourd'hui (src/ongletsChoix.js ONGLETS_DEFAUT) : clé du libellé, icône (App.jsx ICON_PATHS).
-const BARRE = [
-  { id: 'journee', k: 'nav.journee.court', i: 'soleilLevant' },
-  { id: 'annonces', k: 'nav.annonces', i: 'box' },
-  { id: 'ventes', k: 'nav.ventes', i: 'bag' },
-  { id: 'achats', k: 'nav.achats', i: 'cart' },
-  { id: 'compta', k: 'nav.compta', i: 'euro' },
-];
-// Les traceIcones : ceux de la tête v3 (src/natif/v3.jsx TRACES_V3, trait 1,7) et de la barre (App.jsx ICON_PATHS, trait 1,5).
+// Les traceIcones des ronds de la tête v3 (src/natif/v3.jsx TRACES_V3). La barre du bas, elle, n'est redessinée que d'après SA copie
+// notée (src/barreDessin.js) : aucune icône de barre écrite ici.
 const TRACES = {
   retour: '<path d="M15 5l-7 7 7 7"/>',
   loupe: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
@@ -66,11 +63,6 @@ const TRACES = {
   message: '<path d="M4 5h16v11H9l-5 4z"/>',
   filtre: '<path d="M4 7h16M7 12h10M10 17h4"/>',   // le rond « Filtres » d'Annonces (App.jsx, `data-ad-v4-rond-filtres`)
   grille: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
-  soleilLevant: '<path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/>',
-  box: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/>',
-  bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
-  cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
-  euro: '<path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/>',
 };
 // La condition « ordinateur » de la coque (index.html, src/natif/natif.css).
 const ORDI = '(min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none)';
@@ -88,11 +80,11 @@ async function dictionnaires() {
 // (17 déc., squelette-a-sa-place) Les noms des onglets d'état, écrits dans la forme d'attente (index.html `data-bs-texte`) : les
 // MÊMES clés que l'écran (Ventes.jsx `CASES_V`, AchatsV3.jsx `LIB`, Annonces.jsx `optionsV4`) — leurs nombres restent gris.
 const ONGLETS_ETAT = ['vq.cours', 'vq.terminees', 'vq.annulees', 'vq.retours', 'a3.cours', 'a3.finalises', 'a3.annules', 'a3.retoursCourt', 'egalite.etat.enligne', 'v4a.brouillons', 'v4a.toutes', 'fsc.toutesCourt'];
-function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...BARRE.map((x) => x.k), ...ONGLETS_ETAT])].sort(); }
+function cles() { return [...new Set([...Object.values(ECRANS).map((e) => e.k), ...ONGLETS_ETAT])].sort(); }
 
 // La partie EXÉCUTÉE (copiée telle quelle dans le fichier servi) : aucune dépendance, ES5, rien d'écrit dans le stockage.
 function corps() {
-  /* global TEXTES, ECRANS, BARRE, TRACES, ORDI, ONGLETS_ETAT */
+  /* global TEXTES, ECRANS, TRACES, ORDI, ONGLETS_ETAT */
   var h = document.documentElement;
   if (!h.hasAttribute('data-vrm-boot-forme')) return;
   var sq = document.querySelector('#vrm-demarrage .vrm-boot-sq');
@@ -140,20 +132,17 @@ function corps() {
     tete.appendChild(titre);
     sq.appendChild(tete);
     h.setAttribute('data-vrm-boot-entete', E.d ? 'd' : 'o');
-    // La barre d'onglets : SÛRE seulement sans choix posé (ou le choix = la barre d'aujourd'hui) et sans compte eBay
-    // gardé sur l'appareil (src/ongletsChoix.js `barreDe`, App.jsx `useEbayRelieBarre`). Sinon : grise (« pas su »).
-    var sure = true;
-    try {
-      var c = lire('vrm_onglets_barre');
-      if (c) { var o = JSON.parse(c); var l = o && Array.isArray(o.barre) ? o.barre : null; if (l && l.length) { var connus = ['journee', 'paires', 'ventes', 'achats', 'compta', 'garage', 'messages', 'emails', 'ebay', 'leboncoin', 'vestiaire', 'vinted', 'communaute', 'extension', 'adistance'], vus = []; for (var a = 0; a < l.length; a++) { var id = String(l[a] || ''); if (connus.indexOf(id) >= 0 && vus.indexOf(id) < 0) vus.push(id); } if (vus.length && vus.join() !== 'journee,paires,ventes,achats,compta') sure = false; } }
-      for (var b = 0; ls && sure && b < ls.length; b++) { var k = ls.key(b); if (k && k.indexOf('vrm_barre_ebay:') === 0 && ls.getItem(k) === '1') sure = false; }
-    } catch (e) { sure = false; }
+    // La barre d'onglets (24 déc., navigation « comme Boursorama ») : SÛRE seulement d'après la copie que l'app a notée, et pour SES
+    // barres du téléphone d'aujourd'hui (`vrm_barres`.tel, src/navigation/espaces.js `CLE_BARRES` ; la même lecture que
+    // src/barreDessin.js `signatureBarres`). Sans copie juste : grise (« pas su ») — la barre par défaut dépend des sites prouvés.
+    var sigBarres = 'null';
+    try { var bx = JSON.parse(lire('vrm_barres') || 'null'); sigBarres = JSON.stringify(bx && typeof bx === 'object' && bx.v === 1 && bx.tel && typeof bx.tel === 'object' ? bx.tel : null); } catch (e) { sigBarres = ''; }
     var cases = sq.querySelectorAll('.bs-onglets > span');
     // SA barre telle que l'app l'a dessinée la dernière fois sur cet appareil (src/barreDessin.js, `vrm_barre_dessin`) : la même
     // langue, de 2 à 6 onglets, chaque libellé un texte ; le traceIcone de chaque icône relu par une liste blanche (balises et
     // attributs de dessin, valeurs sans guillemet ni parenthèse ni deux-points), jamais injecté tel quel — sinon l'icône reste grise.
     var vue = null;
-    try { var dv = JSON.parse(lire('vrm_barre_dessin') || 'null'); if (dv && dv.v === 1 && dv.L === L && Array.isArray(dv.cases) && dv.cases.length >= 2 && dv.cases.length <= 6) { vue = dv.cases; for (var q0 = 0; q0 < vue.length; q0++) { var c0 = vue[q0]; if (!c0 || typeof c0.l !== 'string' || !c0.l || c0.l.length > 40) { vue = null; break; } } } } catch (e) { vue = null; }
+    try { var dv = JSON.parse(lire('vrm_barre_dessin') || 'null'); if (dv && dv.v === 2 && dv.L === L && sigBarres && dv.b === sigBarres && Array.isArray(dv.cases) && dv.cases.length >= 2 && dv.cases.length <= 6) { vue = dv.cases; for (var q0 = 0; q0 < vue.length; q0++) { var c0 = vue[q0]; if (!c0 || typeof c0.l !== 'string' || !c0.l || c0.l.length > 40) { vue = null; break; } } } } catch (e) { vue = null; }
     var sur = function (v) { return typeof v === 'string' && v.length <= 2000 && /^[-#0-9a-zA-Z .,%]*$/.test(v); };
     var traceIcone = function (c) {
       var ATT = { viewBox: 1, fill: 1, stroke: 1, 'stroke-width': 1, 'stroke-linecap': 1, 'stroke-linejoin': 1, 'fill-rule': 1, 'clip-rule': 1 };
@@ -192,16 +181,7 @@ function corps() {
           if (vue[v1].t && vue[v1].t === tab) cases[v1].setAttribute('data-bs-actif', '');
         }
         h.setAttribute('data-vrm-boot-barre', 'vue');
-        sure = false;
       }
-    }
-    if (sure && cases.length === BARRE.length) {
-      for (var m = 0; m < BARRE.length; m++) {
-        cases[m].innerHTML = svg(BARRE[m].i, 23, 1.5) + '<em></em>';
-        cases[m].lastChild.textContent = D[BARRE[m].k] || TEXTES.fr[BARRE[m].k];
-        if (BARRE[m].id === (tab === 'favoris' ? '' : tab)) cases[m].setAttribute('data-bs-actif', '');
-      }
-      h.setAttribute('data-vrm-boot-barre', '');
     }
   } else if (E.o && mm(ORDI)) {
     var vw = window.innerWidth || document.documentElement.clientWidth || 0;
@@ -226,7 +206,6 @@ function fabriquer(D) {
 (function () {
   var TEXTES = ${JSON.stringify(textes)};
   var ECRANS = ${JSON.stringify(ECRANS)};
-  var BARRE = ${JSON.stringify(BARRE)};
   var TRACES = ${JSON.stringify(TRACES)};
   var ORDI = ${JSON.stringify(ORDI)};
   var ONGLETS_ETAT = ${JSON.stringify(ONGLETS_ETAT)};
@@ -292,6 +271,7 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
 
 (async () => {
   const D = await dictionnaires();
+  const { signatureBarres } = await import(path.join(R, 'src/barreDessin.js'));
   const attendu = fabriquer(D);
   if (process.argv.includes('--ecrire')) { fs.writeFileSync(SORTIE, attendu); console.log('écrit', path.relative(R, SORTIE), attendu.length, 'octets'); return; }
   let rouges = 0, verts = 0;
@@ -303,18 +283,46 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   const code = servi || attendu;
   const session = { vrm_session: '{"x":1}' };
   const v = executer(code, { ls: session, search: '?tab=ventes' });
-  dit(v.titre === D.fr['nav.ventes'] && v.ronds === 3 && v.attrs['data-vrm-boot-entete'] === 'o' && 'data-vrm-boot-barre' in v.attrs && v.cases.map((c) => c.txt).join() === BARRE.map((x) => D.fr[x.k]).join() && v.cases.findIndex((c) => c.actif) === 2,
-    'E3 ?tab=ventes ⇒ « Ventes », 3 ronds, la barre réelle, Ventes allumé', v);
+  dit(v.titre === D.fr['nav.ventes'] && v.ronds === 3 && v.attrs['data-vrm-boot-entete'] === 'o' && !('data-vrm-boot-barre' in v.attrs) && v.cases.length === 5 && v.cases.every((c) => !c.txt && !c.actif),
+    'E3 ?tab=ventes ⇒ « Ventes », 3 ronds ; rien de noté ⇒ la barre grise (aucun libellé inventé, aucun onglet allumé)', v);
   const rien = executer(code, { ls: session, search: '?tab=ventes', forme: null });
   dit(!rien.tete && !('data-vrm-boot-entete' in rien.attrs), 'E4 sans forme posée ⇒ rien n’est écrit', rien.attrs);
   const de = executer(code, { ls: { ...session, vrm_langue: '"de"' }, search: '?tab=ventes' });
   const it = executer(code, { ls: { ...session, vrm_langue_detectee: '{"l":"it"}' }, search: '?tab=achats', nav: ['en-US'] });
   dit(de.titre === D.de['nav.ventes'] && it.titre === D.it['nav.achats'], 'E5 la langue choisie, puis notée', { de: de.titre, it: it.titre });
-  const choisie = executer(code, { ls: { ...session, vrm_onglets_barre: JSON.stringify({ v: 1, barre: ['journee', 'messages', 'ventes'] }) }, search: '?tab=ventes' });
-  const ebay = executer(code, { ls: { ...session, 'vrm_barre_ebay:abc': '1' }, search: '?tab=ventes' });
-  const meme = executer(code, { ls: { ...session, vrm_onglets_barre: JSON.stringify({ v: 1, barre: ['journee', 'paires', 'ventes', 'achats', 'compta'] }) }, search: '?tab=ventes' });
-  dit(!('data-vrm-boot-barre' in choisie.attrs) && !('data-vrm-boot-barre' in ebay.attrs) && 'data-vrm-boot-barre' in meme.attrs && choisie.titre === D.fr['nav.ventes'],
-    'E6 une barre choisie ou un compte eBay gardé ⇒ la barre reste grise (le titre, lui, s’écrit)', { choisie: choisie.attrs, ebay: ebay.attrs });
+  // E6 · (24 déc.) SES barres d'aujourd'hui (`vrm_barres`.tel) décident si la copie notée vaut encore.
+  const telJ = { n1: { ids: ['journee', 'vinted', 'ebay', 'garage', 'compta'], connus: ['vinted', 'ebay'] } };
+  const barresJ = JSON.stringify({ v: 1, tel: telJ, ordi: {}, rev: 3, at: 1 });
+  const casesJ = [{ l: 'Ma journée', t: 'journee' }, { l: 'Vinted', t: 'espace:vinted' }, { l: 'eBay', t: 'espace:ebay' }, { l: 'Stock', t: 'garage' }, { l: 'Argent', t: 'compta' }];
+  const copie = (b, v = 2, cases = casesJ) => JSON.stringify({ v, L: 'fr', b, cases });
+  const e6 = {
+    juste: executer(code, { ls: { ...session, vrm_barres: barresJ, vrm_barre_dessin: copie(JSON.stringify(telJ)) }, search: '?tab=garage' }),
+    sansChoix: executer(code, { ls: { ...session, vrm_barre_dessin: copie('null') }, search: '?tab=garage' }),
+    changee: executer(code, { ls: { ...session, vrm_barres: JSON.stringify({ v: 1, tel: { n1: { ids: ['journee', 'messages', 'garage'], connus: [] } }, rev: 4, at: 2 }), vrm_barre_dessin: copie(JSON.stringify(telJ)) }, search: '?tab=garage' }),
+    retablie: executer(code, { ls: { ...session, vrm_barres: JSON.stringify({ v: 1, tel: {}, rev: 5, at: 3 }), vrm_barre_dessin: copie(JSON.stringify(telJ)) }, search: '?tab=garage' }),
+    posee: executer(code, { ls: { ...session, vrm_barres: barresJ, vrm_barre_dessin: copie('null') }, search: '?tab=garage' }),
+    illisible: executer(code, { ls: { ...session, vrm_barres: '{', vrm_barre_dessin: copie('') }, search: '?tab=garage' }),
+    versionAvant: executer(code, { ls: { ...session, vrm_barre_dessin: copie('null', 1) }, search: '?tab=garage' }),
+    sansB: executer(code, { ls: { ...session, vrm_barre_dessin: JSON.stringify({ v: 2, L: 'fr', cases: casesJ }) }, search: '?tab=garage' }),
+    // la copie notée AVANT la navigation à deux niveaux (v1, l'ancienne barre) : jamais redessinée, même sans choix
+    ancienne: executer(code, { ls: { ...session, vrm_barre_dessin: JSON.stringify({ v: 1, L: 'fr', cases: [{ l: 'Aujourd’hui', t: 'journee' }, { l: 'Annonces', t: 'annonces' }, { l: 'Ventes', t: 'ventes' }, { l: 'Achats', t: 'achats' }, { l: 'Argent', t: 'compta' }] }) }, search: '?tab=ventes' }),
+    // l'ancien choix (`vrm_onglets_barre`) n'est plus lu : il ne grise ni ne dessine rien
+    ancienChoix: executer(code, { ls: { ...session, vrm_onglets_barre: JSON.stringify({ v: 1, barre: ['journee', 'messages', 'ventes'] }), vrm_barre_dessin: copie('null') }, search: '?tab=garage' }),
+    ancienSeul: executer(code, { ls: { ...session, vrm_onglets_barre: JSON.stringify({ v: 1, barre: ['journee', 'paires', 'ventes', 'achats', 'compta'] }) }, search: '?tab=ventes' }),
+  };
+  const dessinee = (r) => r.attrs['data-vrm-boot-barre'] === 'vue' && r.cases.map((c) => c.txt).join('|') === casesJ.map((c) => c.l).join('|') && r.cases.findIndex((c) => c.actif) === 3;
+  const grise = (r) => !('data-vrm-boot-barre' in r.attrs) && r.cases.every((c) => !c.txt) && r.titre === D.fr[r === e6.ancienne || r === e6.ancienSeul ? 'nav.ventes' : 'nav.garage'];
+  // La lecture de l'app (src/barreDessin.js `signatureBarres`) et celle de la forme d'attente sont la MÊME : une copie notée par l'app
+  // sous des barres données est redessinée sous ces mêmes barres (ordre des clés, valeurs absentes, autre version, illisible).
+  const parite = [null, barresJ, JSON.stringify({ tel: telJ, v: 1 }), JSON.stringify({ v: 1, tel: { ebay: { ids: ['annonces', 'offres', 'commandes'] }, n1: { ids: ['journee', 'compta', 'garage'] } }, rev: 1 }), JSON.stringify({ v: 2, tel: telJ }), JSON.stringify({ v: 1, tel: [] }), '"x"', '{'].map((brut) => {
+    const st = brut == null ? {} : { vrm_barres: brut };
+    const sig = signatureBarres({ getItem: (k) => (k in st ? st[k] : null) });
+    const r = executer(code, { ls: { ...session, ...st, vrm_barre_dessin: copie(sig) }, search: '?tab=garage' });
+    return { brut, sig, ok: sig ? dessinee(r) : grise(r) };
+  }).filter((x) => !x.ok);
+  dit(dessinee(e6.juste) && dessinee(e6.sansChoix) && dessinee(e6.ancienChoix) && grise(e6.changee) && grise(e6.retablie) && grise(e6.posee) && grise(e6.illisible) && grise(e6.sansB) && grise(e6.versionAvant) && grise(e6.ancienne) && grise(e6.ancienSeul) && !parite.length,
+    'E6 la copie notée ne vaut que sous SES barres d’aujourd’hui (`vrm_barres`) : changées, rétablies, illisibles ou copie d’avant ⇒ grise ; l’ancien choix n’est plus lu ; même lecture que l’app',
+    { ...Object.fromEntries(Object.entries(e6).map(([k, r]) => [k, r.attrs['data-vrm-boot-barre'] === undefined ? 'grise' : r.cases.map((c) => c.txt + (c.actif ? '*' : '')).join('|')])), parite });
   const reg = executer(code, { ls: session, search: '?tab=settings' });
   const msg = executer(code, { ls: session, search: '?tab=messages' });
   dit(!reg.tete && msg.titre === D.fr['nav.messages'] && msg.attrs['data-vrm-boot-entete'] === 'd' && msg.top === '70px' && msg.ronds === 3 && !msg.cases.some((c) => c.actif),
@@ -330,13 +338,12 @@ function executer(code, { ls = {}, search = '', forme = 'liste', largeur = 390, 
   // E10 · SA barre dessinée la dernière fois (src/barreDessin.js `vrm_barre_dessin`) : redessinée dès la première image ; une icône
   //       hors liste blanche reste grise (son libellé écrit) ; une autre langue ou rien de noté ⇒ la règle d'avant.
   const icone = (d) => ({ a: { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5' }, s: '<path d="' + d + '"></path><circle cx="8" cy="21" r="1"></circle>' });
-  const julien = { v: 1, L: 'fr', cases: [
+  const julien = { v: 2, L: 'fr', b: 'null', cases: [
     { l: 'Aujourd’hui', t: 'journee', ...icone('M12 2v8') }, { l: 'Annonces', t: 'annonces', ...icone('M3 6h18') }, { l: 'Ventes', t: 'ventes', ...icone('M6 2 3 6v14') },
     { l: 'Vinted', t: 'espace_vinted', a: { viewBox: '0 0 24 24' }, s: '<path d="M1 1" onload="alert(1)"></path>' }, { l: 'Plus', t: '', a: { viewBox: '0 0 24 24' }, s: '<script>alert(1)</script>' }] };
-  const barreJ = JSON.stringify({ v: 1, barre: ['journee', 'paires', 'ventes', 'vinted'] });
-  const vu = executer(code, { ls: { ...session, vrm_onglets_barre: barreJ, vrm_barre_dessin: JSON.stringify(julien) }, search: '?tab=ventes', tard: true });
-  const sansCopie = executer(code, { ls: { ...session, vrm_onglets_barre: barreJ }, search: '?tab=ventes' });
-  const autreL = executer(code, { ls: { ...session, vrm_onglets_barre: barreJ, vrm_langue: '"de"', vrm_barre_dessin: JSON.stringify(julien) }, search: '?tab=ventes' });
+  const vu = executer(code, { ls: { ...session, vrm_barre_dessin: JSON.stringify(julien) }, search: '?tab=ventes', tard: true });
+  const sansCopie = executer(code, { ls: { ...session }, search: '?tab=ventes' });
+  const autreL = executer(code, { ls: { ...session, vrm_langue: '"de"', vrm_barre_dessin: JSON.stringify(julien) }, search: '?tab=ventes' });
   const quatre = executer(code, { ls: { ...session, vrm_barre_dessin: JSON.stringify({ ...julien, cases: julien.cases.slice(0, 4) }) }, search: '?tab=annonces' });
   const toutHtml = vu.cases.map((c) => c.html).join('');
   dit(vu.attrs['data-vrm-boot-barre'] === 'vue' && vu.cases.map((c) => c.txt).join('|') === julien.cases.map((c) => c.l).join('|') && vu.cases.findIndex((c) => c.actif) === 2 && vu.cases.filter((c) => c.actif).length === 1

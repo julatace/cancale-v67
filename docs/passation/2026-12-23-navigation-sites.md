@@ -121,7 +121,23 @@ d'extension à inventer). La branche part donc de `origin/claude/vinted-ebay-arc
   - le lien `dist` commis par erreur au merge nouveau-partout (08aa462f15) est retiré ; `/dist` ajouté à .gitignore ;
   - reste : la forme d'attente du démarrage (public/, audit-demarrage-titres) lit encore `vrm_onglets_barre` pour dessiner la barre
     grise de la 1re image — à rebrancher sur `vrm_barres` (dessin seulement, aucun geste) ; « Onglets de la barre » n'est pas proposé
-    dans les Réglages de l'ordinateur (`!ordiR`, d'avant ce lot).
+    dans les Réglages de l'ordinateur (`!ordiR`, d'avant ce lot). → les deux faits en 6e passe, ci-dessous.
+- 6e passe (24 déc., même branche) — LES DEUX RESTES :
+  - forme d'attente du démarrage (public/demarrage-titres.js, fabriqué par audit-demarrage-titres `--ecrire`) : elle ne lit plus
+    `vrm_onglets_barre` ni `vrm_barre_ebay:*`, et ne dessine plus aucune barre écrite en dur (l'ancienne Aujourd'hui · Annonces · Ventes ·
+    Achats · Argent : c'était elle qui clignotait avant la nouvelle). Elle redessine SEULEMENT la copie notée par l'app
+    (src/barreDessin.js), désormais v2 et portant `b` = SES barres du téléphone (`vrm_barres`.tel) au moment de la noter : la copie
+    ne vaut que si `vrm_barres`.tel est le même (changé ici ou ailleurs, « Rétablir », illisible ⇒ grise) ; une copie v1 (d'avant la
+    navigation à deux niveaux) n'est jamais redessinée. Sans copie juste : grise (la barre par défaut dépend des sites prouvés, inconnus
+    avant l'app). L'app renote la copie quand `vrm_barres` change sans changer le dessin (BottomBar, `signatureBarres`).
+    audit-demarrage-titres : E3 (rien de noté ⇒ grise), E6 réécrit (10 cas + parité de lecture app/forme d'attente sur 8 formes de
+    `vrm_barres`), E10 sur une copie v2 ; rouge sur la forme d'attente d'avant (E3, E6, E10) et sur 4 mutations (lecture de `vrm_barres`
+    retirée, copie v1 acceptée, version de `vrm_barres` ignorée côté forme d'attente puis côté app). Banc barre-des-la-premiere-image :
+    `vrm_barres` posé + une copie v1 à la 1re visite (B1 grise, B2 copie v2 notée, B3 redessinée) ;
+  - « Onglets de la barre » proposé aussi dans les Réglages de l'ordinateur (Apparence) : il ouvre « Modifier la barre » de
+    l'ORDINATEUR (la tête de la colonne, `appareilBarre`), description « Choisis et range les onglets de la colonne. »
+    (`onglets.reglage.descOrdi`, 5 langues) ; la feuille porte `data-esp-modifier-feuille="ordi|tel"`. Banc parametres-propres M
+    (1512) rejugé : présent ET ouvre la feuille de l'ordinateur (il exigeait l'absence).
 - Rouges d'avant ce lot (identiques sur main, non touchés) : natif-coque K2 (v4.css lit `env()` en direct : la zone sûre simulée du banc
   ne s'applique pas) et K3 (`.n-barre-centre` absent de la tête v4) ; audit-onglets-d C3.
 - Étape 5 : bancs E1–E11 de `navigation-sites` (une ligne du tableau chacun) + audits ; à compléter si une ligne manque.

@@ -20,6 +20,7 @@ export default {
   "onglets.apercu": "Anteprima della barra: {liste}",
   "onglets.reglage.lib": "Schede della barra",
   "onglets.reglage.desc": "Scegli e ordina le schede in basso.",
+  "onglets.reglage.descOrdi": "Scegli e ordina le schede della colonna.",
   "onglets.site.ebay": "eBay",
   "onglets.site.leboncoin": "Leboncoin",
   "onglets.site.vestiaire": "Vestiaire",
