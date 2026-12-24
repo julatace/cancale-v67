@@ -177,18 +177,21 @@ function CarteDepart({ n, archive, comptes, enCours, onRepondre }) {
   const [modele, setModele] = React.useState(() => lireModele(OUTILS.load(CLE_MODELE, null), OUTILS.load('vrm_num_prefixe', '')));
   const [refus, setRefus] = React.useState(null);
   const choisir = (choix) => { const r = ecrituresModele(choix, { archive }); setRefus(r.refus); if (!r.refus) setModele(lireModele(r.ecritures[0].valeur)); };
+  // (24 déc., etiquetage-design — « pas très compréhensible ») Évident en un coup d'œil : la question, UNE phrase, les modèles en
+  // grandes cartes (trois vrais N° chacun), UN bouton plein qui dit ce qu'il fait (« Numéroter mes 12 articles »), « Plus tard » en lien ;
+  // le détail sous « Pourquoi ? ».
   return (
     <section className="vrm-ar-section" data-depart-etiquetage="" data-depart-n={n} aria-labelledby="vrm-ar-depart-t">
       <h2 id="vrm-ar-depart-t" className="vrm-ar-titre">{tr('edp.titre')}</h2>
-      <div className="vrm-ar-carte">
-        <p className="vrm-ar-ligne1">{tr('edp.ligne', { n })}</p>
-        <ChoixModele valeur={modele} onChange={choisir} archive={archive} comptes={comptes}/>
-        {refus ? <p className="vrm-ar-note" role="alert" data-depart-refus={refus}>{tr('edp.refus.' + refus, { l: archive })}</p> : null}
-        <Pourquoi>{tr('edp.pourquoi')}</Pourquoi>
-        <div className="vrm-ar-gestes">
-          <BoutonBase variante="primaire" data-depart-oui="" disabled={enCours} onClick={() => onRepondre(true, modele)}>{tr('edp.oui')}</BoutonBase>
+      <div className="vrm-ar-carte etq-depart">
+        <p className="etq-depart-phrase">{tr('edp.phrase', { n })}</p>
+        <ChoixModele valeur={modele} onChange={choisir} archive={archive} comptes={comptes} titre={false}/>
+        {refus ? <p className="etq-refus" role="alert" data-depart-refus={refus}>{tr('edp.refus.' + refus, { l: archive })}</p> : null}
+        <div className="etq-depart-gestes">
+          <BoutonBase variante="primaire" data-depart-oui="" disabled={enCours} onClick={() => onRepondre(true, modele)}>{tr('edp.numeroterN', { n })}</BoutonBase>
           <BoutonBase variante="discret" data-depart-plus-tard="" disabled={enCours} onClick={() => onRepondre(false, null)}>{tr('edp.plusTard')}</BoutonBase>
         </div>
+        <Pourquoi>{tr('edp.pourquoi')}</Pourquoi>
       </div>
     </section>
   );

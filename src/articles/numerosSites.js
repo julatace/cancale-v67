@@ -83,7 +83,8 @@ export function annoncesSitesANumeroter({ annonces, mode = 'vrm', aVinted = null
 // Donne un N° NEUF à chaque annonce de `ids`. `pris` (entiers) et `prisCles` (clés) : TOUS les N° déjà servis.
 // `cartes` : { lbc, ebay, faits } relues à l'instant — une carte `null` ⇒ { refus: 'pas-su' }, rien n'est donné.
 // Rend { ops, nouveaux: [{ site, id, numero }] } ; l'app ajoute les N° au pool (append-only) avant de jouer `ops`.
-export function attribuerNumerosSites({ ids, pris, prisCles, pref = '', prochainLibre, cle = cleDefaut, cartes, maintenant = new Date().toISOString() } = {}) {
+// (24 déc.) `articleDe(x)` (facultatif) : { titre, taille } de l'annonce, pour SON modèle de N° (catégorie) ; absent ⇒ null.
+export function attribuerNumerosSites({ ids, pris, prisCles, pref = '', prochainLibre, cle = cleDefaut, cartes, articleDe = null, maintenant = new Date().toISOString() } = {}) {
   const C = cartes || {};
   const L = { leboncoin: objet(C.lbc), ebay: objet(C.ebay) }, F = objet(C.faits);
   if (!L.leboncoin || !L.ebay || !F || typeof prochainLibre !== 'function' || !(pris instanceof Set) || !(prisCles instanceof Set)) return { refus: 'pas-su' };
@@ -95,7 +96,7 @@ export function attribuerNumerosSites({ ids, pris, prisCles, pref = '', prochain
     // Jamais renumérotée : un lien, un N° déjà posé (même par un autre appareil, relu à l'instant).
     if (deja != null && (typeof deja !== 'object' ? String(deja).trim() : (deja.pairId || deja.numero))) continue;
     const servis = new Set(prisCles);                       // avant l'appel : `prochainLibre` y ajoute lui-même un N° à lettres
-    const n = String(prochainLibre(pris, prisCles, pref));
+    const n = String(prochainLibre(pris, prisCles, pref, typeof articleDe === 'function' ? articleDe(x) : null));
     if (!cle(n) || servis.has(cle(n))) return { refus: 'numero' };   // un N° déjà servi ne se redonne JAMAIS : rien n'est écrit
     prisCles.add(cle(n)); if (/^\d+$/.test(cle(n))) pris.add(Number(cle(n)));
     ops.push({ k: CLE_LIENS_SITE[x.site], type: 'cle', id, apres: x.site === 'leboncoin' ? n : { numero: n, propre: true, at: maintenant }, avant: deja });

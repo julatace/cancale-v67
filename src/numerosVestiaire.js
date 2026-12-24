@@ -76,12 +76,13 @@ export function produitsANumeroter({ items, ventes, liens, auto, cleNum, etatRet
 // Donne un numéro NEUF à chaque produit de `ids`. `pris` (entiers) et `prisCles`
 // (clés texte) sont TOUS les numéros déjà servis ; `prochainLibre` les complète
 // lui-même (c'est la règle d'App.jsx). Rend la carte complète et les nouveaux.
-export function attribuerNumerosVc({ ids, auto, pris, prisCles, pref, prochainLibre, cleNum, maintenant = new Date().toISOString() }) {
+// (24 déc.) `articleDe(id)` (facultatif) : { titre, … } de l'annonce — SON modèle de N° (catégorie) en a besoin ; absent ⇒ null.
+export function attribuerNumerosVc({ ids, auto, pris, prisCles, pref, prochainLibre, cleNum, articleDe = null, maintenant = new Date().toISOString() }) {
   const out = { ...(objet(auto) || {}) };
   const nouveaux = [];
   for (const id of ids || []) {
     if (cleNum(numeroDeCarte(out, id))) continue;   // jamais renuméroté
-    const n = String(prochainLibre(pris, prisCles, pref));
+    const n = String(prochainLibre(pris, prisCles, pref, typeof articleDe === 'function' ? articleDe(String(id)) : null));
     // `prochainLibre` ajoute l'entier (sans préfixe) ; la clé aussi, pour qu'un
     // numéro à lettres et le même en chiffres restent pris tous les deux.
     prisCles.add(cleNum(n));

@@ -476,7 +476,7 @@ sans la fonction.
 - **24 déc. · Fraîcheur** : compte freiné (403) ou ventes par leur détail ⇒ jamais « Vinted a changé » ; lecture en panne chez 2 vendeurs en 1 h ⇒ 1 push au propriétaire (`2026-12-24-alerte-proprio.md`) ; « Ne pas toucher » sur la fiche (`vrm_ne_pas_toucher`).
 - **24 déc. · Train ext 19, côté app** : lien `?annonce=<id>&numero=modifier`, archive des conversations, « Vinted a bloqué » dans Mes comptes (`audit-train19-app`).
 - **24 déc. · Barre par site EN LIGNE ; litiges par site** · `2026-12-24-barre-sites.md`, `…-litiges-sites.md`
-- **24 déc. · Étiquetage** : un N° par article, 9 modèles · `2026-12-24-etiquetage-depart.md`.
+- **24 déc. · Étiquetage** : un N° par article, tapé EN PLACE, 9 modèles · `2026-12-24-etiquetage-*.md`.
 - **24 déc. · Propositions 101-113, vitesse** · `2026-12-24-propositions-101.md`, `…-vitesse.md`.
 - **24 déc. · Ext. 5.801.0 = 5.799.0 + 5.800.0** · `historique-vinted-extension.md`.
 

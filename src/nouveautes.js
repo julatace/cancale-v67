@@ -52,6 +52,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'offres-deux-sites', date: '2026-12-24', titre: 'Une offre sur deux sites : l’autre en garde', phrase: 'Accepter l’une éteint « Accepter » sur l’autre.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire'] },
   { id: 'enchere-ebay-offres', date: '2026-12-24', titre: 'Enchère eBay en cours : offre Vinted signalée', phrase: 'Accepter serait une double vente : c’est dit.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'prix-a-verifier', date: '2026-12-24', titre: 'Prix baissé par erreur ? Remets-le', phrase: 'Sous ton mini, ×10 ou à perte : un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-pav]' },
+  // (24 déc., etiquetage-design) Le N° se tape là où il est (plus de feuille), sans zoom à l'iPhone.
+  { id: 'numero-en-place', date: '2026-12-24', titre: 'Touche un N°, tape le nouveau', phrase: 'Il change sur place, sans fenêtre.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'ebay'], cible: '[data-ar-emplacement]' },
   // (24 déc., etiquetage-depart) Un N° pour chaque article, neuf modèles au choix, modifiable au toucher (src/etiquetage/modeles.js).
   { id: 'etiquetage-modeles', date: '2026-12-24', titre: 'Un N° pour chaque article, à ton modèle', phrase: 'Neuf modèles ; touche un N° pour le changer.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ar-emplacement]' },
   // (24 déc., litiges-sites) Julien : « pour les ventes ET les achats, un côté litiges, dans chaque plateforme » ; « sur Kops, les bordereaux des retours ».

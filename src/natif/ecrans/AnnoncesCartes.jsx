@@ -6,6 +6,7 @@
 // Une VUE : aucune lecture, aucune règle. Les articles viennent de src/articles/modele.js ; le conseil « dort » est calculé par
 // l'écran avec la règle du segment « Dorment » (`dortDe`) — jamais un conseil inventé : pas de donnée ⇒ pas d'étiquette.
 // Aucun geste de plateforme ici : le « ⋯ » ouvre la feuille des gestes EXISTANTS de l'écran (les mêmes que « Actions »).
+import NumeroEnPlace from '../../etiquetage/NumeroEnPlace.jsx';   // (24 déc., etiquetage-design) le N° se tape en place
 import React from 'react';
 import { VignetteV4, titreSansTaille } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
 import { tr, localeCourante } from '../../i18n/index.js';
@@ -101,18 +102,15 @@ export const comptesDe = (a) => {
 export const idCarteAnnonce = (a) => { const v = a && Array.isArray(a.annonces) ? a.annonces.find((x) => x && x.site === 'vinted' && x.id != null) : null; return v ? String(v.id) : undefined; };
 // (24 déc., etiquetage-depart — Julien : « un emplacement dédié pour chaque article, même s'il n'y a pas de numéro ; on peut le
 // modifier à la main en cliquant dessus ») L'EMPLACEMENT N° : toujours là sur la rangée — le N°, ou « N° — » quand il n'en a pas
-// encore. Le toucher ouvre la saisie (`onNumero`, src/etiquetage/numeroManuelApp.js) ; il n'ouvre pas la rangée.
-// En sélection (Actions) ou sans `onNumero` : affiché seulement. Aucune invitation à « écrire » le N° (11 déc.) : un emplacement, pas un rappel.
-export function EmplacementN({ a, selection = null, onNumero = null }) {
+// encore. (24 déc., etiquetage-design — « directement cliquer dessus et modifier ») Le toucher le change EN PLACE en champ
+// (src/etiquetage/NumeroEnPlace.jsx) : plus de feuille. `onNumero` = l'action { permis, clavier, poser, offre, fait }.
+// En sélection (Actions) ou sans action : affiché seulement. Aucune invitation à « écrire » le N° (11 déc.) : un emplacement, pas un rappel.
+export function EmplacementN({ a, selection = null, onNumero = null, enSaisie, onSaisie }) {
   const vide = !a.numero;
   const corps = a.numero ? (a.doublon || selection ? <Plaque numero={a.numero} doublon={!!a.doublon}/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>)
     : <span className="n-v3-n n-ar-etiq n-ar-etiq-vide" data-ar-num-vide="" aria-hidden="true">{tr('natif.plaque.prefixe')} —</span>;
-  if (!onNumero || selection) return vide && selection ? null : corps;
-  const agir = (e) => { e.stopPropagation(); e.preventDefault(); onNumero(a); };
-  return (
-    <span role="button" tabIndex={0} className="n-ar-emplacement" data-ar-emplacement={vide ? 'vide' : 'n'} aria-label={vide ? tr('edp.num.vide') + ' · ' + tr('edp.num.titre') : tr('edp.num.titre') + ' · ' + a.numero}
-      onClick={agir} onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') agir(e); }}>{corps}</span>
-  );
+  if (!onNumero || typeof onNumero !== 'object' || selection) return vide && selection ? null : corps;
+  return <NumeroEnPlace a={a} action={onNumero} repos={corps} variante="rangee" enSaisie={enSaisie} onSaisie={onSaisie}/>;
 }
 export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, euros, nomSite, dort = null, plusVue = null, Photo = null, attrs = null, Icon = null, revele = null, taillePhoto = 360, groupe = false, etatDit = null }) {   // (22 nov., choix 27) plusVue : jours mesurés (src/plusVue.js) ou null
   // (25 nov.) `etatDit` : l'état déjà dit par l'en-tête du groupe — la carte ne le répète pas (src/natif/ecrans/Annonces.jsx `etatGroupe`).
@@ -201,6 +199,10 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
   const W = rap ? rap.length * 84 : 0;
   const [ouvert, setOuvert] = React.useState(false);
   const corpsRef = React.useRef(null), geste = React.useRef(null), avale = React.useRef(false);
+  // (24 déc., etiquetage-design) Le N° en saisie : la rangée cesse d'être un <button> (un champ n'entre pas dans un bouton) —
+  // même classe, même place ; elle redevient un bouton à la fin de la saisie.
+  const [saisieN, setSaisieN] = React.useState(false);
+  const Corps = saisieN ? 'div' : 'button';
   React.useEffect(() => {
     if (!ouvert) return undefined;
     const fermer = (e) => { if (corpsRef.current && corpsRef.current.parentElement && !corpsRef.current.parentElement.contains(e.target)) setOuvert(false); };
@@ -228,7 +230,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
   const clic = () => { if (avale.current) { avale.current = false; return; } if (ouvert) { setOuvert(false); return; } if (selection) { if (selection.cochable) selection.onBascule(); return; } onOuvrir(a); };
   return (
     <div {...(revele || {})} className={cx('n-ar', revele && revele.className)} style={revele ? revele.style : undefined} data-ad-forme={forme} data-ad-rangee="" data-carte-annonce={idCarteAnnonce(a)} data-ad-etat={a.etat} data-ad-grise={grise ? '1' : undefined}
-      data-inv-photo={a.photo || ''} data-ad-ouvert={ouvert ? '1' : undefined} {...(attrs || {})}>
+      data-inv-photo={a.photo || ''} data-ad-ouvert={ouvert ? '1' : undefined} data-ad-saisie={saisieN ? '1' : undefined} {...(attrs || {})}>
       {rap ? <span className="n-ar-rapides" aria-hidden={ouvert ? undefined : 'true'} style={{ width: W }}>
         {rap.map((x) => <button key={x.cle} type="button" className="n-ar-rapide" data-ad-rapide={x.cle} tabIndex={ouvert ? 0 : -1}
           {...(x.gestes ? { 'data-ad-gestes': a.cle } : {})}
@@ -236,7 +238,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
           onClick={(e) => { e.stopPropagation(); if (x.porte) return; setOuvert(false); x.onClick(); }}>{Icon && x.icone ? <Icon name={x.icone} size={20}/> : null}<span>{x.libelle}</span>{x.porte ? <small className="vrm-agir-pc" data-agir-pc="">{x.porte.raison}</small> : null}</button>)}
       </span> : null}
       <span className="n-ar-glisse" data-nouveau-hote="" ref={corpsRef} style={rap ? { touchAction: 'pan-y' } : undefined} onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
-        <button type="button" className="n-ar-corps" data-n-famille="rangee" onClick={clic}
+        <Corps {...(saisieN ? { role: 'group', 'data-ar-saisie': '' } : { type: 'button', onClick: clic })} className="n-ar-corps" data-n-famille="rangee"
           onContextMenu={plusG ? (e) => { e.preventDefault(); setOuvert(false); onGestes(a); } : undefined} aria-pressed={selection ? (selection.cochee ? 'true' : 'false') : undefined} aria-disabled={grise ? 'true' : undefined}>
           {selection ? <span className="n-ar-coche" data-ad-coche={selection.cochee ? '1' : '0'} aria-hidden="true">{selection.cochee ? <Glyphe nom="check" taille={16}/> : null}</span> : null}
           <span className="n-ar-photo">{v4 ? <VignetteV4 src={a.photo || ''} taille={50} rayon={14}/> : <PhotoCadre a={a} Photo={Photo} taille={20}/>}</span>
@@ -250,7 +252,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
                   (« Adidas Samba blanche ·… » coupait la taille). */}
               <span className="n-ar-titre"><MarqueNouveau genre="annonces" id={a.cle} t={a.depuis}/>{a.titre ? titreSansTaille(a.titre, a.taille) : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
-                <EmplacementN a={a} selection={selection} onNumero={onNumero}/>
+                <EmplacementN a={a} selection={selection} onNumero={onNumero} enSaisie={saisieN} onSaisie={setSaisieN}/>
                 {/* (23 déc., offres-v3 — Julien : « le 37 jours, j'aime pas », « le 47 favoris, mets-le en filtre ») La petite carte dit
                     « N° · taille · logos » ; l'âge et les favoris sont des filtres et des tris (et la fiche, « Statistiques »). */}
                 {a.taille ? <span className="n-ar-v4-lieu" data-ar-taille={String(a.taille)}>{tr('listes.phrase.taille', { v: a.taille })}</span> : null}
@@ -273,7 +275,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
             <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
               {(!groupe || a.sites.length > 1) ? a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>) : null}
               {/* (8 déc., onglets v3) La plaque N° de la v3 (le chiffre seul, sans l'étiquette à encoche — « le crochet bizarre »). */}
-              <EmplacementN a={a} selection={selection} onNumero={onNumero}/>
+              <EmplacementN a={a} selection={selection} onNumero={onNumero} enSaisie={saisieN} onSaisie={setSaisieN}/>
               <MotFiligrane f={a.filigrane}/>
               {b && b !== 'bloque' ? <span className="n-ad-etiquette" data-ad-bandeau={b} title={b === 'verification' ? tr('egalite.verif.pourquoi') : undefined}>{tr('tableau.etat.' + b)}</span> : null}
               {grise && selection.raison ? <span className="n-ad-etiquette" data-ad-raison="">{selection.raison}</span> : null}
@@ -282,7 +284,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               <span className="n-ar-stats">{bouts}</span>
             </span>
           </span>}
-        </button>
+        </Corps>
         {onGestes && !selection && !plusG ? <BoutonPlus a={a} onGestes={onGestes} className="n-ar-plus"/> : null}
       </span>
     </div>

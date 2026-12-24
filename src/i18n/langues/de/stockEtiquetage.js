@@ -134,5 +134,21 @@ export default {
   "edp.refus.site": "Diese Nr. änderst du auf seiner Seite.",
   "edp.num.offre": "Die VRM-Etikettierung ist ab 19,99 € enthalten",
   "edp.num.voirOffres": "Angebote ansehen",
-  "edp.num.fait": "Nr. {n} gespeichert"
+  "edp.num.fait": "Nr. {n} gespeichert",
+  "edp.phrase": {"one": "{n} Artikel wartet auf seine Nr.", "other": "{n} Artikel warten auf ihre Nr."},
+  "edp.numeroterN": {"one": "{n} Artikel nummerieren", "other": "Meine {n} Artikel nummerieren"},
+  "edp.conseille": "Empfohlen",
+  "edp.fam.chaussures": "Schuhe",
+  "edp.fam.vetements": "Kleidung",
+  "edp.fam.accessoires": "Accessoires",
+  "edp.compteN": "Konto {n}",
+  "edp.en.champ": "Nr. von {titre}",
+  "edp.en.toucher": "zum Ändern tippen",
+  "edp.en.doublon": "Schon auf einem anderen Artikel.",
+  "edp.en.servi": "Schon vergeben, nie wieder.",
+  "edp.en.archive": "Buchstabe {l} gehört alten Nummern.",
+  "edp.en.forme": "Buchstaben, dann Ziffern, z. B. A12.",
+  "edp.en.pasSu": "Nummern noch nicht geladen, erneut.",
+  "edp.en.site": "Über die Artikelseite ändern.",
+  "edp.en.offre": "Ab 19,99 € enthalten."
 };

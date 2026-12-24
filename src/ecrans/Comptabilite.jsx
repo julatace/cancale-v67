@@ -957,7 +957,8 @@ import { suggestionsAllumees, SUGG_CLE } from '../messages/suggestionsSites.js';
 import { plancherDe } from '../reponseAcheteurApp.js';   // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 import { argentVenteEbayLigne } from '../ebayPariteVentes.js';   // (22 déc., ebay-niveau) le montant d'une vente eBay à envoyer / en route = celui de « Toutes »   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 import { attributionPermise } from '../abonnement/numerosOffre.js';
-import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '../etiquetage/modeles.js';   // (24 déc.) modèles de N° et départ de l'étiquetage
+import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '../etiquetage/modeles.js';
+import { prochainSelonModele } from '../App.jsx';   // (24 déc., etiquetage-design) le N° neuf selon SON modèle, tous sites   // (24 déc.) modèles de N° et départ de l'étiquetage
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
@@ -13312,7 +13313,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     for (const x of a) {
       const it = tous.find((y) => String(y.id) === x.id); if (!it) continue;
       DOUBLONS_FAITS.add(x.id + ':' + cleNum(x.ancien));
-      const neuf = prochainLibre(pris, prisK, prefNum);
+      const neuf = typeof prochainSelonModele === 'function' ? prochainSelonModele(pris, prisK, prefNum, { titre: it.title || '', uid: String(it._acc?.vinted_user_id ?? '') }) : prochainLibre(pris, prisK, prefNum);   // (24 déc.) SON modèle
       updatePair(it, { numero: neuf, auto: true, numberedAt: now, cartonVerifie: null, reattribue: { de: x.ancien, vers: neuf, at: now } });
       recordUsed(neuf);
       faits.push(`N°${x.ancien} → N°${neuf}`);
@@ -15603,7 +15604,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           } else {
           // </en-attente-vente>
           // (11 nov.) Hors ligne : pas de N° neuf (serveur seul) — la vente le reçoit au retour du réseau.
-          const cand = prochainLibre(dejaPris, dejaPrisK, prefNum);
+          const cand = typeof prochainSelonModele === 'function' ? prochainSelonModele(dejaPris, dejaPrisK, prefNum, { titre: o.title || '', uid: String(o._acc?.vinted_user_id ?? '') }) : prochainLibre(dejaPris, dejaPrisK, prefNum);   // (24 déc.) SON modèle de N°, comme les annonces
           ovNext[tid] = { ...(cur||{}), numero: String(cand), autoAssigned: true, autoShip: true };
           nouveauxVente.push(String(cand));
           changed = true;
@@ -17029,7 +17030,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const vendu = (k) => Object.values(saleOv || {}).some((o) => o && cleNum(o.numero) === k);
           const c2 = nextNum[it.id];
           if (c2.enAttente && c2.enAttente.par === 'marque' && typeof refuseePourRC === 'function' && refuseePourRC(reconnuRefus, it.id, c2.enAttente.fiche) && !vendu(cleNum(c2.numero))) {
-            const n2 = prochainLibre(taken, takenK, prefNum); const at = new Date().toISOString();
+            const n2 = typeof neufModele === 'function' ? neufModele(it) : prochainLibre(taken, takenK, prefNum); const at = new Date().toISOString();   // (24 déc.) le N° neuf suit SON modèle
             const { enAttente: _ea, ...reste } = c2; void _ea;
             nextNum[it.id] = marquerNouveau({ ...reste, numero: String(n2), auto: true, numberedAt: at, lienDefait: { de: String(c2.numero), fiche: String(c2.enAttente.fiche), at }, ...tRC('neuf') });
             nouveauxNum.push({ id: String(it.id), numero: String(n2), title: it.title || '', uid: String(it._acc?.vinted_user_id ?? '') });

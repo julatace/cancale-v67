@@ -294,6 +294,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Una scheda per sito in basso', 'Tocca Vinted: le sue schede. ‹ per tornare.'],
     de: ['Ein Tab pro Seite unten', 'Tippe auf Vinted: seine eigenen Tabs. ‹ zurück.'],
   },
+  'numero-en-place': {
+    en: ['Tap a No., type the new one', 'It changes in place, no window.'],
+    es: ['Toca un N.º, escribe el nuevo', 'Cambia en su sitio, sin ventana.'],
+    it: ['Tocca un N., scrivi il nuovo', 'Cambia sul posto, senza finestra.'],
+    de: ['Tippe auf eine Nr., gib die neue ein', 'Sie ändert sich direkt, ohne Fenster.'],
+  },
   'etiquetage-modeles': {
     en: ['A No. for every item, your way', 'Nine patterns; tap a No. to change it.'],
     es: ['Un N.º para cada artículo, a tu modo', 'Nueve modelos; toca un N.º para cambiarlo.'],

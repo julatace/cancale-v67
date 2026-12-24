@@ -134,5 +134,21 @@ export default {
   "edp.refus.site": "Change this No. from its page.",
   "edp.num.offre": "VRM labelling is included from €19.99",
   "edp.num.voirOffres": "See plans",
-  "edp.num.fait": "No. {n} saved"
+  "edp.num.fait": "No. {n} saved",
+  "edp.phrase": {"one": "{n} item is waiting for its No.", "other": "{n} items are waiting for their No."},
+  "edp.numeroterN": {"one": "Number {n} item", "other": "Number my {n} items"},
+  "edp.conseille": "Recommended",
+  "edp.fam.chaussures": "Shoes",
+  "edp.fam.vetements": "Clothing",
+  "edp.fam.accessoires": "Accessories",
+  "edp.compteN": "Account {n}",
+  "edp.en.champ": "No. of {titre}",
+  "edp.en.toucher": "tap to change",
+  "edp.en.doublon": "Already on another item.",
+  "edp.en.servi": "Already used, never given again.",
+  "edp.en.archive": "Letter {l} is for old numbers.",
+  "edp.en.forme": "Letters then digits, e.g. A12.",
+  "edp.en.pasSu": "Numbers not reloaded yet, retry.",
+  "edp.en.site": "Change it from its item page.",
+  "edp.en.offre": "Included at €19.99."
 };

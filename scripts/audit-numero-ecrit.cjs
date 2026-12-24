@@ -145,7 +145,8 @@ const lire = (f) => { try { return fs.readFileSync(path.join(RACINE, f), 'utf8')
   dit(/if \(numeroEcritActif\(\)\) return;/.test(effDbl), 'doublons : allumé, aucun N° neuf (le rouge reste, il corrige son annonce)');
   const iVc = APP.indexOf('async function numeroterVestiaire'), vc = iVc > 0 ? APP.slice(iVc, APP.indexOf('produitsANumeroter(', iVc)) : '';
   dit(/if \(numeroEcritActif\(\)\) return 0;/.test(vc), 'Vestiaire : allumé, aucun N° donné');
-  const iVente = APP.indexOf('const cand = prochainLibre(dejaPris, dejaPrisK, prefNum);'), avVente = iVente > 0 ? APP.slice(iVente - 1500, iVente) : '';
+  const iVente = Math.max(APP.indexOf('const cand = prochainLibre(dejaPris, dejaPrisK, prefNum);'), APP.indexOf('const cand = typeof prochainSelonModele === \'function\' ? prochainSelonModele(dejaPris, dejaPrisK, prefNum,')),   // (24 déc.) le N° neuf d'une vente par SON modèle
+    avVente = iVente > 0 ? APP.slice(iVente - 1500, iVente) : '';
   dit(/!== ''\) && numeroEcritActif\(\)\) \{[\s\S]*lireNumeroEcrit\(\{ titre:[\s\S]*\} else if/.test(avVente), 'vente à expédier : allumé, le N° écrit dans le titre, jamais un N° neuf');
   dit(/numeroEcritActif\(\)/.test(APP.slice(APP.indexOf('const numeroVcIdentite'), APP.indexOf('const numeroVcIdentite') + 900)) && /numeroEcritLbc\(ad\)/.test(APP) && /skuEcrit\(\)/.test(APP), 'Vestiaire (titre), Leboncoin (référence, description, titre), eBay (SKU) lisent la même règle');
   const BG = sansCommentaires(lire('vinted-sync-extension/background.js'));

@@ -134,5 +134,21 @@ export default {
   "edp.refus.site": "Ce N° se modifie depuis sa fiche.",
   "edp.num.offre": "L’étiquetage VRM est inclus à 19,99 €",
   "edp.num.voirOffres": "Voir les offres",
-  "edp.num.fait": "N° {n} enregistré"
+  "edp.num.fait": "N° {n} enregistré",
+  "edp.phrase": {"one": "{n} article attend son N°.", "other": "{n} articles attendent leur N°."},
+  "edp.numeroterN": {"one": "Numéroter {n} article", "other": "Numéroter mes {n} articles"},
+  "edp.conseille": "Conseillé",
+  "edp.fam.chaussures": "Chaussures",
+  "edp.fam.vetements": "Vêtements",
+  "edp.fam.accessoires": "Accessoires",
+  "edp.compteN": "Compte {n}",
+  "edp.en.champ": "N° de {titre}",
+  "edp.en.toucher": "toucher pour changer",
+  "edp.en.doublon": "Déjà sur un autre article.",
+  "edp.en.servi": "Déjà servi, jamais redonné.",
+  "edp.en.archive": "Lettre {l} réservée aux anciens N°.",
+  "edp.en.forme": "Lettres puis chiffres, ex. A12.",
+  "edp.en.pasSu": "N° pas encore relus, réessaie.",
+  "edp.en.site": "Se change depuis sa fiche.",
+  "edp.en.offre": "Inclus à 19,99 €."
 };
