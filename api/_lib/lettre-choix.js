@@ -105,17 +105,22 @@ export async function ecrireLigneLettre(owner, data, { fetcher = fetchAvecDelai,
     return Array.isArray(j) && j.length === 1;
   } catch (_) { return false; }
 }
-// Toutes les lignes (le passage du matin) : [{ owner, data }] ou null (pas su). Petites lignes : `data` est sûr ici.
+// Toutes les lignes (le passage du matin) : [{ owner, data }] ou null (pas su).
+// ⚠️ (24 déc., revue sécurité) La ligne est écrite par le CLIENT aussi (RLS) : jamais `select=data` (une ligne gonflée pèserait
+// sur l'égress et la mémoire du cron) — des scalaires projetés, bornés, et `data` refait avec ce que `lireChoixLettre` lit.
+const SELECT_LETTRE = 'owner,lettre:data->>lettre,lb:data->attente->>leboncoin,vc:data->attente->>vestiaire';
+const courte = (v) => (typeof v === 'string' && v.length <= 40 ? v : undefined);
+export const ligneLettreProjetee = (x) => ({ owner: x && x.owner, data: { lettre: !!x && x.lettre === 'true', attente: { ...(courte(x && x.lb) ? { leboncoin: x.lb } : {}), ...(courte(x && x.vc) ? { vestiaire: x.vc } : {}) } } });
 export async function listerLignesLettre({ fetcher = fetchAvecDelai, service = SERVICE() } = {}) {
   if (!service) return null;
   const out = [];
   for (let de = 0; de < 20000; de += 1000) {
     try {
-      const r = await fetcher(`${SUPABASE_URL()}/rest/v1/app_data?id=eq.${ID_LETTRE}&select=owner,data&order=owner.asc`, { headers: { ...sbCle(service), Range: `${de}-${de + 999}` } });
+      const r = await fetcher(`${SUPABASE_URL()}/rest/v1/app_data?id=eq.${ID_LETTRE}&select=${SELECT_LETTRE}&order=owner.asc`, { headers: { ...sbCle(service), Range: `${de}-${de + 999}` } });
       if (!r.ok) return null;
       const j = await r.json();
       if (!Array.isArray(j)) return null;
-      out.push(...j);
+      out.push(...j.map(ligneLettreProjetee));
       if (j.length < 1000) return out;
     } catch (_) { return null; }
   }
