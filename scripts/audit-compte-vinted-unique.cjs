@@ -26,7 +26,9 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '✅ ' : '�
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); } };
 
 const MUTATIONS = [
-  ['compte d’un autre accepté', "    if (chez && chez !== String(owner)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-autre', message: PHRASES.compteAutre };", ''],
+  ['compte d’un autre accepté', "    if (verdictCompteVinted(owner, chez) === 'autre') return { ok: false, status: 403, plan: p.plan, raison: 'compte-autre', message: PHRASES.compteAutre };", ''],
+  // (24 déc.) La règle elle-même (partagée avec les captures de Kops, api/_lib/tiers-comptes.js) réaffaiblie.
+  ['la règle dit toujours « libre »', "export const verdictCompteVinted = (owner, chez) => (chez === undefined ? undefined : (chez && chez !== String(owner) ? 'autre' : 'libre'));", "export const verdictCompteVinted = (owner, chez) => (chez === undefined ? undefined : 'libre');"],
   ['quota du compte Vinted jamais pris', '  const nV = ownerV ? await prendreQuota(ownerV, d.quota, maintenant, cleOk) : 0;', '  const nV = 0;'],
   ['vérification sans le compteur Vinted', '    const lu = luO === null || luV === null ? null : Math.max(luO, luV);', '    const lu = luO;'],
   ['essai déjà pris ailleurs ignoré', '        if (ailleurs === true) { planGeste = horsEssai; regle = regleVentes({ plan: horsEssai }); }', ''],

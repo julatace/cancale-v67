@@ -38,7 +38,7 @@ export function AlerteDejaRelie({ lire, comptes, contact = '', onChangerCompte, 
   return (
     <div data-deja-relie-liste={montrer.length} data-deja-relie-ou={ou || undefined}>
       {montrer.map((l) => {
-        const t = textesRelie(l, lu.pseudos && lu.pseudos[l.vid]);
+        const t = textesRelie(l, (lu.pseudos && lu.pseudos[l.vid]) || l.pseudo);   // (24 déc.) le pseudo lu du profil, sinon celui du litige (Kops)
         return (
           <div key={l.vid} className="vrm-cl-alerte" role="status" data-deja-relie={l.vid} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
             <span>{t.titre}</span>
