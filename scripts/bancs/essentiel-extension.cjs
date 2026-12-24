@@ -59,7 +59,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         await aller(pg, '?tab=settings');
         await attendre(1500);
         const e4 = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-pm-section],[data-pm-cat],[data-v2-pm-cat]')].map((x) => x.getAttribute('data-v2-pm-section') || x.getAttribute('data-pm-cat') || x.getAttribute('data-v2-pm-cat')));
-        dit(!e4.some((c) => c && !['compte', 'moi', 'apparence', 'notifications'].includes(c)), `E4 ${suf} Réglages : Mon compte, Apparence, Notifications seuls`, JSON.stringify(e4));
+        dit(!e4.some((c) => c && !['compte', 'moi', 'apparence', 'notifications', 'aide'].includes(c)), `E4 ${suf} Réglages : Mon compte, Apparence, Notifications, Aide (réduite, 24 déc. « tout faire ») seuls`, JSON.stringify(e4));
         if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `reglages-${suf}.png`) });
       } catch (e) { dit(false, `${suf} sans exception`, e && e.message); }
       if (o.erreurs && o.erreurs.length) dit(false, `${suf} aucune erreur de page`, o.erreurs.join(' | '));
