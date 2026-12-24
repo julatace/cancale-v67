@@ -373,7 +373,7 @@ const oauthRelier = async provider => {
 // les deux liens ne sont pas ouverts, l'ancienne reste la bonne. On le dit.
 const authSetEmail = async (email) => {
   const tok = AUTH.session && AUTH.session.access_token;
-  if (!tok) return { ok: false, error: 'Reconnecte-toi avant de changer ton email.' };
+  if (!tok) return { ok: false, error: tr('cc.email.reconnecte') };
   try {
     // Le lien de validation de la nouvelle adresse ramène sur l'app (`avecRetour`).
     const res = await fetch(`${SUPABASE_URL}/auth/v1/${avecRetour('user')}`, {
@@ -383,8 +383,52 @@ const authSetEmail = async (email) => {
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) { const brut = j.msg || j.message || `Erreur ${res.status}`; return { ok: false, error: mapMailError(brut), attente: delaiDemandeEmail(brut) }; }
-    return { ok: true };
-  } catch (_) { return { ok: false, error: 'Pas de connexion internet.' }; }
+    // (24 déc., lot comptes-confiance) Supabase garde l'ANCIENNE adresse tant que le lien envoyé à la nouvelle n'est pas
+    // ouvert (`new_email` = l'adresse en attente) : l'écran le dit, jamais « c'est changé » avant la confirmation.
+    return { ok: true, enAttente: typeof j.new_email === 'string' && j.new_email ? j.new_email : String(email).trim().toLowerCase() };
+  } catch (_) { return { ok: false, error: tr('cc.email.reseau') }; }
+};
+// (24 déc., lot comptes-confiance) ÊTRE PRÉVENU DES PANNES (vrm.center/statut) — opt-in, par e-mail, au début et à la fin
+// d'un incident ; chaque e-mail porte « ne plus être prévenu » en un clic (api/_lib/statut-abonnes.js).
+// Trois états : undefined en cours · null pas su · true / false lu.
+function useAboStatut() {
+  const [abo, setAbo] = React.useState(undefined);
+  const [occupe, setOccupe] = React.useState(false);
+  React.useEffect(() => {
+    let vivant = true;
+    if (!AUTH.user) { setAbo(null); return undefined; }
+    fetch('/api/compte?mode=statut-abonnement', { headers: enTeteSession(), cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { if (vivant) setAbo(j && j.ok && typeof j.abonne === 'boolean' ? j.abonne : null); })
+      .catch(() => { if (vivant) setAbo(null); });
+    return () => { vivant = false; };
+  }, []);
+  const basculer = async () => {
+    if (occupe || typeof abo !== 'boolean') return;
+    const voulu = !abo;
+    setOccupe(true);
+    let ok = false;
+    try {
+      const r = await fetch('/api/compte?mode=statut-abonnement', { method: 'POST', headers: { ...enTeteSession(), 'Content-Type': 'application/json' }, body: JSON.stringify({ abonne: voulu }) });
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      ok = !!(j && j.ok && j.abonne === voulu);
+    } catch (_) { ok = false; }
+    setOccupe(false);
+    if (ok) { setAbo(voulu); toast(tr(voulu ? 'cc.statut.active' : 'cc.statut.coupe')); }
+    else toast(tr('cc.statut.pasEnregistre'));
+  };
+  return { abo, occupe, basculer };
+}
+// L'adresse qui attend sa confirmation (`new_email` de Supabase) : '' aucune · null pas su (jamais « aucune » sur une lecture ratée).
+const lireEmailEnAttente = async () => {
+  const tok = AUTH.session && AUTH.session.access_token;
+  if (!tok) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${tok}` }, cache: 'no-store' });
+    if (!res.ok) return null;
+    const j = await res.json().catch(() => null);
+    if (!j || typeof j !== 'object' || !j.id) return null;
+    return typeof j.new_email === 'string' ? j.new_email : '';
+  } catch (_) { return null; }
 };
 // ⟦← App.jsx #20⟧
 function SignalerProblemeFeuille({ ecran, ...props }) {
@@ -2486,6 +2530,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // sur iPhone il s'affiche comme une alerte système au milieu de rien — c'est
   // exactement ce qui fait « page web bricolée » au lieu d'« application ».
   const [acct, setAcct] = React.useState(null);   // { mode:'email'|'pw'|'out', val, err, busy }
+  // (24 déc., lot comptes-confiance) L'adresse de connexion qui attend sa confirmation : undefined en cours · null pas su · '' aucune.
+  const [emailAttente, setEmailAttente] = React.useState(undefined);
+  const aboStatut = useAboStatut();   // (24 déc.) être prévenu des pannes
+  React.useEffect(() => { let vivant = true; if (AUTH.user) lireEmailEnAttente().then((v) => { if (vivant) setEmailAttente(v); }); return () => { vivant = false; }; }, []);
   // Fenêtre d'action sur le compte (email / mot de passe / déconnexion).
   const AcctSheet = () => {
     // 22 oct. : un changement d'adresse redemandé trop tôt (« after N seconds »)
@@ -2495,7 +2543,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     const resteCode = useSecondesRestantes((acct && acct.finCode) || 0);
     if (!acct) return null;
     const M = acct.mode;
-    const titre = M==='email' ? 'Changer mon e-mail' : M==='pw' ? 'Changer mon mot de passe' : 'Se déconnecter';
+    const titre = M==='email' ? tr('cc.email.titre') : M==='pw' ? 'Changer mon mot de passe' : 'Se déconnecter';
     const close = () => setAcct(null);
     const valider = async () => {
       setAcct(a => ({ ...a, busy:true, err:'' }));
@@ -2520,11 +2568,13 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         close(); toast(tr('td.motPasseChange'));
         return;
       }
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(acct.val.trim())) { setAcct(a=>({...a,busy:false,err:'Adresse e-mail invalide.'})); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(acct.val.trim())) { setAcct(a=>({...a,busy:false,err:tr('pmc.err.email')})); return; }
+      if (AUTH.user && String(AUTH.user.email || '').trim().toLowerCase() === acct.val.trim().toLowerCase()) { setAcct(a=>({...a,busy:false,err:tr('cc.email.meme')})); return; }
       if (resteEmail > 0) { setAcct(a=>({...a,busy:false})); return; }
       const r = await authSetEmail(acct.val);
       if (!r.ok) { setAcct(a=>({...a,busy:false,err:r.attente?'':r.error,finAttente:r.attente?Date.now()+r.attente*1000:0})); return; }
-      close(); toast(tr('td.demandeEnvoyeeOuvreLien'));
+      setEmailAttente(r.enAttente || '');
+      close(); toast(tr('cc.email.envoye', { a: r.enAttente || acct.val.trim() }));
     };
     // ⚠️ 30 sept. (Julien) : « le bouton Se déconnecter est trop bas, la barre
     // Leboncoin/Vestiaire passe dessus ». Rendue DANS l'écran, la fenêtre était
@@ -2540,7 +2590,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     return (
       <SheetShell onClose={close} titre={titre} z={10000} data-feuille-compte={M}
         sousTitre={<span data-texte-net="" style={{color:C.muted,lineHeight:1.5,fontFeatureSettings:'"kern" 1, "cv11" 1',fontVariantNumeric:'normal'}}>
-            {M==='email' ? <>Un lien de validation t’est envoyé. <b style={{color:C.text}}>Ton adresse actuelle marche tant qu’il n’est pas ouvert.</b></>
+            {M==='email' ? <span data-email-aide="">{tr('cc.email.aide')} <b style={{color:C.text}}>{tr('cc.email.aideGras')}</b>{AUTH.user && AUTH.user.email ? <span style={{display:'block',marginTop:4}} data-email-actuelle="">{tr('cc.email.actuelle', { a: AUTH.user.email })}</span> : null}</span>
              : M==='pw'  ? <span data-mdp-aide={MDP_MIN}>{tr('reglages.mdp.aide', { n: MDP_MIN })}</span>
              : <>Tes données restent dans ton compte. Seul <b style={{color:C.text}}>ce navigateur</b> est vidé.</>}
         </span>}>
@@ -2551,7 +2601,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
             <input id="vrm-acct-champ" autoFocus type={M==='pw'?'password':'email'} inputMode={M==='email'?'email':undefined}
               autoComplete={M==='pw'?'new-password':'email'} autoCapitalize="none"
               aria-describedby="vrm-acct-vive"
-              placeholder={M==='email'?'nouvelle@adresse.com':undefined}
+              placeholder={M==='email'?tr('cc.email.exemple'):undefined}
               value={acct.val} onChange={e=>setAcct(a=>({...a,val:e.target.value,err:''}))}
               onKeyDown={e=>{ if(e.key==='Enter') valider(); }} className="vrm-fs-champ"
               style={{width:'100%',boxSizing:'border-box',marginTop:6,padding:'13px 14px',fontSize:17,minHeight:44,color:C.text,fontFamily:'inherit'}}/>
@@ -2604,7 +2654,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // `ongletsCompte` reste le nom de « il y a un compte VRM » (le texte « Données et conditions » le lit).
   const ongletsCompte = MULTI_USER && !!AUTH.user;
   // La catégorie ouverte (téléphone) : null = le premier écran. Le retour de Stripe ouvre l'abonnement.
-  const [cat, setCat] = React.useState(() => (RETOUR_ABONNEMENT || RETOUR_VUE === 'abonnement') ? 'compte' : RETOUR_VUE === 'compte' ? 'compte' : null);   /* (6 déc.) l'abonnement est rentré dans « Mon compte » */   // (4 déc., A4) l'abonnement a sa catégorie
+  const [cat, setCat] = React.useState(() => (RETOUR_ABONNEMENT || RETOUR_VUE === 'abonnement') ? 'compte' : RETOUR_VUE === 'compte' ? 'compte' : RETOUR_VUE === 'notifications' ? 'notifications' : null);   /* (6 déc.) l'abonnement est rentré dans « Mon compte » */   // (4 déc., A4) l'abonnement a sa catégorie
   const [catActive, setCatActive] = React.useState(null);
   // (23 déc., navigation « comme Boursorama ») Les réglages d'UN site (`site-<site>`) : ouverts par le « ⋯ » de son espace (la demande
   // `demandeReglagesSite`, lue au montage et sur `vrm:reglages-site`) ou par sa rangée du général.
@@ -2977,6 +3027,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // quand l'app est OUVERTE (ventes comptabilisées, factures reçues).
       // (10 nov., lot H) Les échéances LUES dans le calendrier du téléphone (lien .ics secret).
       AUTH.user && { id:'agenda', type:'panneau', ic:'target', lib:tr('reglages.agenda.lib'), desc:tr('reglages.agenda.desc'), data:{ 'data-reglage-agenda':'' }, el:<AgendaEcheances enTete={enTeteSession} toast={toast} confirmer={askConfirm}/> },
+      // (24 déc., lot comptes-confiance) Être prévenu des pannes de vrm.center/statut, par e-mail (opt-in, désinscription en un clic).
+      AUTH.user && { id:'statut-abo', type:'switch', ic:'bell2', lib:tr('cc.statut.lib'),
+        desc: aboStatut.abo === null ? tr('cc.statut.pasSu') : tr('cc.statut.desc'),
+        on: aboStatut.abo === true, onClick: aboStatut.basculer,
+        data:{ 'data-reglage-statut-abo': aboStatut.abo === true ? 'on' : aboStatut.abo === false ? 'off' : aboStatut.abo === null ? 'pas-su' : 'lecture' } },
       { id:'alertes', type:'switch', ic:'alert', lib:tr('reglages.alertes.lib'), desc:tr('reglages.alertes.desc'), on:!!notifEnabled, onClick:onToggleNotif, data:{ 'data-reglage-alertes': notifEnabled ? 'on' : 'off' } },
       // (14 nov., ext. 5.377) « L'extension a capté » : le petit message sur le site et ici — le même réglage que la carte du logo.
       // (11 déc., lot decisions-expliquees) « VRM a décidé » : la feuille qui dit chaque décision automatique, une fois.
@@ -3244,7 +3299,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       { id:'equipe', type:'panneau', ic:'invite', lib:tr('reglages.equipe.lib'), desc:tr('reglages.equipe.desc'), el:<EquipeSetting/>, bientot: !modeEquipeOuvert() },
     ]},
     { id:'connexion', titre:tr('reglages.groupe.connexion'), items:[
-      AUTH.user && { id:'email', type:'nav', ic:'arobase', lib:tr('reglages.email.lib'), onClick:()=>{ setAcct({ mode:'email', val:'', err:'', busy:false }); } },
+      AUTH.user && { id:'email', type:'nav', ic:'arobase', lib:tr('reglages.email.lib'),
+        // (24 déc., lot comptes-confiance) L'adresse en attente de confirmation est DITE (le lien part à la nouvelle adresse).
+        desc: emailAttente ? tr('cc.email.enAttente', { a: emailAttente }) : undefined,
+        data: { 'data-email-en-attente': emailAttente ? '1' : emailAttente === null ? 'pas-su' : '0' },
+        onClick:()=>{ setAcct({ mode:'email', val:'', err:'', busy:false }); } },
       AUTH.user && { id:'motdepasse', type:'nav', ic:'key', lib:tr('reglages.motdepasse.lib'), onClick:()=>{ setAcct({ mode:'pw', val:'', err:'', busy:false }); } },
       // Double vérification (TOTP) — facultative, sur SON clic (16 octobre).
       // (4 nov.) Les appareils où VRM est ouvert, et « Se déconnecter partout ».

@@ -180,7 +180,8 @@ import { reponseLiberation } from './_lib/places-offre.js';
 import { routeLecturePonctuelle } from './_lib/lecture-ponctuelle.js';   // (22 déc.) Gratuit : mis à jour seulement à l'ouverture
 import { lireEssaiSansCarte, planServeur, routePermis, routeEssaiSansCarte, quotasDe, comptesOffreDe, remiseLancement, placesLancement, couponBienvenue, remisePremierPaiement, PLACES_LANCEMENT, REMISE_LANCEMENT_POURCENT, PLACES_PREMIERS, REMISE_PREMIERS_POURCENT } from './_lib/offres-serveur.js';
 import { routeParcours } from './_lib/parcours-essai.js';   // (23 déc., accueil-parcours) le parcours de démarrage : son état, une fois, au serveur
-import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { fetchAvecDelai } from './_lib/fetch-delai.js';
+import { ID_ABONNEMENT as ID_STATUT_ABO, routeStatutAbonnement, lireJetonDesabonnement } from './_lib/statut-abonnes.js';   // (24 déc.) être prévenu des pannes   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
 import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
 import { routeLienAide, depotLienAide } from './_lib/lien-aide.js';   // (14 nov., lot 120) lien temporaire pour l'aide
@@ -2687,6 +2688,48 @@ const pageRelance = (res, code, titre, texte, bouton, langue = 'fr') => {
     + (bouton ? `<form method="post" action="${e(bouton)}" style="margin:0 0 20px"><button type="submit" style="font:inherit;font-weight:600;color:#fff;background:#0071e3;border:0;border-radius:12px;min-height:44px;padding:10px 20px;cursor:pointer">${e(tm(L, 'desinsc.bouton'))}</button></form>` : '')
     + `<a href="${APP_URL}" style="color:#0071e3">${e(tm(L, 'desinsc.ouvrir'))}</a></main></body></html>`);
 };
+// ── (24 déc., lot comptes-confiance) ÊTRE PRÉVENU DES PANNES (api/_lib/statut-abonnes.js) ──────────────────
+//   GET/POST ?mode=statut-abonnement (session)   son choix, depuis Réglages → Notifications (opt-in) ;
+//   GET  ?mode=statut-desabonner&d=<jeton>        la page « ne plus être prévenu » (un bouton : un GET ne désinscrit pas tout seul) ;
+//   POST ?mode=statut-desabonner&d=<jeton>        le « un clic » de la messagerie (RFC 8058) ou le bouton de la page.
+const cleServiceAbo = () => process.env.SUPABASE_SERVICE_KEY || '';
+async function lireAboStatut(owner) {
+  if (!cleServiceAbo()) return null;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${encodeURIComponent(owner)}&id=eq.${ID_STATUT_ABO}&select=data&limit=1`, { headers: sbCle(cleServiceAbo()) });
+    if (!r.ok) return null;
+    const j = await r.json().catch(() => null);
+    if (!Array.isArray(j)) return null;
+    return (j[0] && j[0].data && typeof j[0].data === 'object') ? j[0].data : {};
+  } catch (_) { return null; }
+}
+async function ecrireAboStatut(owner, data) {
+  if (!cleServiceAbo()) return false;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=owner,id`, {
+      method: 'POST', headers: { ...sbCle(cleServiceAbo()), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: JSON.stringify([{ owner, id: ID_STATUT_ABO, data, updated_at: new Date().toISOString() }]) });
+    if (!r.ok) return false;
+    const j = await r.json().catch(() => null);
+    return Array.isArray(j) && j.length === 1;
+  } catch (_) { return false; }
+}
+async function statutAbonnement(req, res) {
+  const corps = req.method === 'POST' ? await lireCorpsJson(req) : null;
+  const r = await routeStatutAbonnement(req, corps, { utilisateurDe, lire: lireAboStatut, ecrire: ecrireAboStatut, pret: configurationRelances().pret });
+  return repondre(res, r.code, r.corps);
+}
+async function statutDesabonner(req, res) {
+  const m = req.method, d = String((req.query && req.query.d) || '');
+  const owner = lireJetonDesabonnement(d, cleServiceAbo());
+  if (!owner) return m === 'GET' ? pageDesinscription(res, 400, langueNavigateurReq(req), 'pannes', 'inconnu') : repondre(res, 400, { ok: false });
+  if (m === 'GET') return pageDesinscription(res, 200, await langueDeLaPage(owner, req), 'pannes', 'question', `/api/compte?mode=statut-desabonner&d=${encodeURIComponent(d)}&page=1`);
+  if (m !== 'POST') return repondre(res, 405, { ok: false });
+  const ok = await ecrireAboStatut(owner, { abonne: false, at: new Date().toISOString(), par: 'lien' });
+  if (String((req.query && req.query.page) || '') !== '1') return repondre(res, ok ? 200 : 503, { ok });
+  const L = await langueDeLaPage(owner, req);
+  return ok ? pageDesinscription(res, 200, L, 'pannes', 'fait') : pageDesinscription(res, 503, L, 'pannes', 'echec');
+}
 async function relances(req, res) {
   const m = req.method;
   const d = String((req.query && req.query.d) || '');
@@ -3228,6 +3271,8 @@ export default async function handler(req, res) {
   if (mode === 'journal') return m === 'GET' ? journalVrm(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   // (5 nov.) Les e-mails de l'essai gratuit : état, choix, lien de désinscription.
   if (mode === 'relances') return (m === 'GET' || m === 'POST') ? relances(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  if (mode === 'statut-abonnement') return (m === 'GET' || m === 'POST') ? statutAbonnement(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (24 déc.)
+  if (mode === 'statut-desabonner') return (m === 'GET' || m === 'POST') ? statutDesabonner(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   // (8 nov.) Le bilan du mois par e-mail : état, choix, lien « ne plus recevoir ».
   if (mode === 'bilan-mois') return (m === 'GET' || m === 'POST') ? bilanMois(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'mail-essai') return m === 'POST' ? mailEssaiRoute(req, res) : repondre(res, 405, { erreur: 'POST seulement' });

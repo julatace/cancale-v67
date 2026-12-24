@@ -6,6 +6,30 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'import-annonce-reconnue': {
+    en: ['Your spreadsheet fills in purchase prices', 'Matched by the listing link or number.'],
+    es: ['Tu hoja completa tus precios de compra', 'Reconocido por el enlace o n.º de anuncio.'],
+    it: ['Il tuo foglio completa i prezzi d’acquisto', 'Riconosciuto dal link o n° dell’annuncio.'],
+    de: ['Deine Tabelle ergänzt Einkaufspreise', 'Erkannt am Link oder an der Anzeigennummer.'],
+  },
+  'changer-email-connexion': {
+    en: ['Change your sign-in email', 'Confirmed by a link to the new address.'],
+    es: ['Cambia tu correo de inicio de sesión', 'Confirmado con un enlace a la nueva dirección.'],
+    it: ['Cambia l’e-mail di accesso', 'Confermata da un link al nuovo indirizzo.'],
+    de: ['Ändere deine Anmelde-E-Mail', 'Bestätigt per Link an die neue Adresse.'],
+  },
+  'prevenu-des-pannes': {
+    en: ['Get told about outages', 'An email when it starts and ends.'],
+    es: ['Recibe avisos de incidencias', 'Un correo al empezar y al terminar.'],
+    it: ['Ricevi gli avvisi di guasto', 'Un’e-mail all’inizio e alla fine.'],
+    de: ['Erfahre von Störungen', 'Eine E-Mail zu Beginn und am Ende.'],
+  },
+  'economiseur-donnees': {
+    en: ['Data Saver respected', 'Lighter photos, nothing loaded ahead.'],
+    es: ['Ahorro de datos respetado', 'Fotos más ligeras, nada cargado antes.'],
+    it: ['Risparmio dati rispettato', 'Foto più leggere, niente caricato prima.'],
+    de: ['Datensparmodus beachtet', 'Leichtere Fotos, nichts vorab geladen.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

@@ -23,6 +23,7 @@
 // taille dans une liste quand 310 suffit) ; sinon la plus grande connue ; jamais plus petit
 // que celle qu'on a.
 import { clePhoto, noterTaillesAvec } from './visionneuse.js';
+import { economiseDonnees } from './economieDonnees.js';   // (24 déc.) l'économiseur de données du téléphone
 
 export const FACTEUR_RETINA = 2;
 // Une pleine taille (`/tc/…`, `full_size_url`) : sa largeur n'est pas écrite dans l'adresse.
@@ -75,6 +76,7 @@ export function ecouterTailles(f) { if (typeof f !== 'function') return () => {}
 // Les pixels réels par point de CET écran : 2 au moins (la règle), 3 sur un iPhone récent (mesuré : une vignette de 56 pt
 // y veut 168 px, la 150x210 de « Mes ventes » n'y suffit pas). Plafonné à 3 (au-delà, aucun écran ne le montre).
 export function facteurEcran() {
+  if (economiseDonnees()) return 1;   // (24 déc.) économiseur de données : 1 pixel par point, aucune haute définition
   let d = 0; try { d = Number(globalThis.devicePixelRatio) || 0; } catch (_) {}
   return Math.max(FACTEUR_RETINA, Math.min(3, d));
 }
@@ -103,6 +105,9 @@ export function photoPour(url, besoin) {
   const u = String(url || '');
   const w0 = largeurPhoto(u);
   if (!u || !w0) return u;
+  // (24 déc., lot comptes-confiance) Économiseur de données allumé : jamais une taille PLUS GRANDE que celle reçue
+  // (ni affichée, ni préchargée — l'appelant ne précharge que ce que cette fonction lui rend de différent).
+  if (economiseDonnees()) return u;
   const L = taillesConnues(u).filter((t) => t.largeur > w0);
   if (!L.length || !(besoin > w0)) return u;
   const assez = L.find((t) => t.largeur >= besoin);

@@ -1120,6 +1120,8 @@ const Sales = aLaDemande(() => import('./ecrans/Compta.jsx').then((m) => ({ defa
 let _ongletsPrecharges = false;
 function prechargerOnglets(apresGeste) {
   if (_ongletsPrecharges || typeof window === 'undefined') return;
+  // (24 déc., lot comptes-confiance) Économiseur de données du téléphone : aucun écran téléchargé d'avance (src/economieDonnees.js).
+  if (economiseDonnees()) return;
   _ongletsPrecharges = true;
   const liste = [ARegler, VentesNatif, AchatsTableau, RetoursVentes, AnnoncesEgaliteLazy, RetraitsPoints, RienARetirer, ComptaPro, FilsTous];   // (22 nov.) + « À régler » (en tête de Ventes, Achats, Annonces)
   const repos = (f) => { try { (window.requestIdleCallback || ((g) => setTimeout(g, 200)))(f, { timeout: 4000 }); } catch (_) { setTimeout(f, 200); } };
@@ -2260,6 +2262,7 @@ import "./design/studio-polices.css";
 import "./design/studio.css";
 import "./design/fiche-d.css";   // (15 nov., Julien choisit la direction D « fiche produit ») la fiche d'un article en UN écran — `@layer vrm-verre` (la couche décide, pas l'ordre ; 16 nov. : juste APRÈS studio.css, toujours avant studio-verre.css dans la couche, audit-studio S3), classes `fd-*` : docs/passation/2026-11-15-fiche-d.md
 import "./design/studio-parametres.css";   // (15 nov.) Paramètres en dix catégories — après studio.css et studio-reste.css
+import { economiseDonnees } from "./economieDonnees.js";   // (24 déc.) économiseur de données : ni préchargement, ni haute définition
 import "./design/polices.js";   // le préchargement des deux polices, avec le morceau de l'app seulement
 import "./design/studio-paires.css";   // (14 nov., « Studio bleu clair ») Paires : Annonces, Stock, Inventaire, la fiche — EN DERNIER (docs/passation/2026-11-14-studio-paires.md)
 import "./design/studio-achats-relier.css";

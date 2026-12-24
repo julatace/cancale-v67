@@ -208,7 +208,11 @@ export const eurDe = (p) => { const s = String(p == null ? '' : p).trim(); if (!
 //                 refsImportees : Set des `refVente` déjà importées ;
 //                 avecSansRef : il a coché « importer aussi celles sans n° ».
 // Chaque ligne : { n, etat: 'ok'|'conflit'|'double'|'averifier'|'ecartee', raison, notes:[], rec }.
-export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris = null, archive = '', refsLues = null, refsImportees = null, avecSansRef = false, identitesPrises = null, numerosNeufs = false } = {}) {
+// (24 déc., lot comptes-confiance — Julien, proposition 72) `fichePrise(cle d'identité)` ⇒ { cle, prixAchat } : l'ARTICLE de VRM
+// que désigne CETTE identité (lien ou n° d'annonce, jamais un titre), ou null. Une ligne « déjà dans VRM » dont l'article
+// n'a AUCUN prix d'achat et dont le fichier en donne un lisible devient « à compléter » (`complete`) : SON clic
+// « Importer » pose ce prix-là, si le prix est toujours vide au moment d'écrire (jamais écrasé, jamais deviné).
+export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris = null, archive = '', refsLues = null, refsImportees = null, avecSansRef = false, identitesPrises = null, numerosNeufs = false, fichePrise = null } = {}) {
   const corps = (Array.isArray(rows) ? rows : []).slice(1, LIGNES_MAX + 1);
   const col = (champ) => (colonnes || []).indexOf(champ);
   const I = {}; for (const c of champsDe(mode)) I[c] = col(c);
@@ -229,7 +233,20 @@ export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris 
     if (!brut && !titre && !ids.length) return { ...L, etat: 'ecartee', raison: 'Ligne vide', apercu };
     for (const k of ids) {
       const deja = identitesPrises ? identitesPrises.get(k) : '';
-      if (deja) return { ...L, etat: 'double', raison: `Déjà dans VRM : même annonce (${deja})`, apercu };
+      if (!deja) continue;
+      const f = typeof fichePrise === 'function' ? fichePrise(k) : null;
+      if (f && f.cle && I.prix >= 0) {
+        const p = prixDuFichier(val(r, 'prix'));
+        if (p.ok && p.prix) {
+          if (String(f.prixAchat == null ? '' : f.prixAchat).trim() === '') {
+            if (idsFichier.has('fiche:' + f.cle)) return { ...L, etat: 'conflit', raison: 'Même annonce deux fois dans le fichier', apercu };
+            idsFichier.add('fiche:' + f.cle);
+            return { ...L, etat: 'complete', raison: '', apercu, complete: { cle: String(f.cle), numero: String(f.numero || ''), buyPrice: p.prix } };
+          }
+          return { ...L, etat: 'double', raison: `Déjà dans VRM : même annonce (${deja}), son prix d’achat est déjà saisi`, apercu, prixGarde: true };
+        }
+      }
+      return { ...L, etat: 'double', raison: `Déjà dans VRM : même annonce (${deja})`, apercu };
     }
     for (const k of ids) if (idsFichier.has(k)) return { ...L, etat: 'conflit', raison: 'Même annonce deux fois dans le fichier', apercu };
     ids.forEach((k) => idsFichier.add(k));
@@ -326,6 +343,7 @@ export function resume(lignes) {
   const ok = L.filter((l) => l.etat === 'ok');
   return {
     total: L.length, ok: ok.length, conflits: c('conflit'), doubles: c('double'), averifier: c('averifier'), ecartees: c('ecartee'),
+    completes: c('complete'),   // (24 déc.) reconnues par lien ou n° d'annonce : prix d'achat à poser (vide dans VRM)
     avecNote: ok.filter((l) => l.notes && l.notes.length).length,
     aDater: ok.filter((l) => l.rec && 'versement' in l.rec && !l.rec.versement).length,
     sansPrix: ok.filter((l) => l.rec && !l.rec.prix).length,
@@ -340,7 +358,7 @@ export function resume(lignes) {
 // (1er déc.) `depart` : le premier N° NEUF (le plus haut N° servi + 1, relu par l'app) ; les lignes sans
 // N° le reçoivent dans l'ordre du fichier, à la suite, sans trou. Sans `depart`, elles ne partent pas.
 export function ecritures(mode, lignes, { nouvelId, importId, nom = '', maintenant = new Date().toISOString(), coutExiste = () => false, depart = null } = {}) {
-  const items = [], couts = {}, numeros = [], neufs = [];
+  const items = [], couts = {}, numeros = [], neufs = [], completes = [];
   let suivant = Number.isInteger(depart) && depart > 0 ? depart : null;
   // (11 déc., accueil-vendeurs) Un N° NEUF part aussi au-dessus des N° du FICHIER : « 8 » écrit sur une ligne et une ligne
   // sans N° avec un départ à 8 donnaient DEUX articles N°8 dans le même import (le seul risque irréversible, §5).
@@ -349,6 +367,7 @@ export function ecritures(mode, lignes, { nouvelId, importId, nom = '', maintena
     if (/^\d+$/.test(n) && Number(n) >= suivant) suivant = Number(n) + 1;
   }
   for (const l of Array.isArray(lignes) ? lignes : []) {
+    if (mode !== 'ventes' && l && l.etat === 'complete' && l.complete && l.complete.cle && l.complete.buyPrice) { completes.push({ ...l.complete }); continue; }
     if (!l || l.etat !== 'ok' || !l.rec) continue;
     if (l.neuf && suivant == null) continue;
     const rec = { id: nouvelId(), importId, source: SOURCE_IMPORT, createdAt: maintenant };
@@ -360,8 +379,39 @@ export function ecritures(mode, lignes, { nouvelId, importId, nom = '', maintena
       if (rec.prix && !coutExiste(rec.numero) && !(rec.numero in couts)) couts[rec.numero] = rec.prix;
     }
   }
-  const journal = { id: importId, at: maintenant, type: mode === 'ventes' ? 'ventes' : 'stock', nom: texte(nom, 80), n: items.length, ids: items.map((x) => x.id), couts, numeros, ...(neufs.length ? { neufs } : {}) };
-  return { items, couts, numeros, neufs, journal };
+  const journal = { id: importId, at: maintenant, type: mode === 'ventes' ? 'ventes' : 'stock', nom: texte(nom, 80), n: items.length + completes.length, ids: items.map((x) => x.id), couts, numeros, ...(neufs.length ? { neufs } : {}), ...(completes.length ? { completes } : {}) };
+  return { items, couts, numeros, neufs, completes, journal };
+}
+
+// (24 déc.) Poser les prix d'achat « à compléter » sur les fiches RELUES au moment d'écrire : seulement là où le prix est
+// TOUJOURS vide (sur la fiche ET au N°) — une saisie arrivée entre l'aperçu et le clic gagne. Rend les nouvelles valeurs
+// et la liste de ce qui a vraiment été posé (le journal de l'import, pour « Annuler »).
+export function poserCompletes(completes, { fiches = {}, couts = {}, importId = '' } = {}) {
+  const F = { ...(fiches || {}) }, C = { ...(couts || {}) }, poses = [];
+  const vide = (v) => v == null || String(v).trim() === '';
+  for (const c of Array.isArray(completes) ? completes : []) {
+    const f = c && F[c.cle];
+    if (!f || typeof f !== 'object' || !c.buyPrice) continue;
+    const n = String(f.numero == null ? '' : f.numero).trim();
+    if (!vide(f.buyPrice) || (n && !vide(C[n]))) continue;
+    F[c.cle] = { ...f, buyPrice: String(c.buyPrice), buyPriceSource: SOURCE_IMPORT, buyPriceImportId: importId };
+    if (n) C[n] = String(c.buyPrice);
+    poses.push({ cle: String(c.cle), numero: n, buyPrice: String(c.buyPrice) });
+  }
+  return { fiches: F, couts: C, poses };
+}
+// « Annuler » : retire un prix posé par CET import seulement s'il vaut encore ce que l'import a posé.
+export function retirerCompletes(poses, { fiches = {}, couts = {}, importId = '' } = {}) {
+  const F = { ...(fiches || {}) }, C = { ...(couts || {}) };
+  let n = 0;
+  for (const p of Array.isArray(poses) ? poses : []) {
+    const f = p && F[p.cle];
+    if (!f || f.buyPriceSource !== SOURCE_IMPORT || f.buyPriceImportId !== importId || String(f.buyPrice) !== String(p.buyPrice)) continue;
+    const { buyPrice, buyPriceSource, buyPriceImportId, ...reste } = f;   // eslint-disable-line no-unused-vars
+    F[p.cle] = reste; n++;
+    if (p.numero && C[p.numero] === p.buyPrice) delete C[p.numero];
+  }
+  return { fiches: F, couts: C, retires: n };
 }
 
 // ── Annuler un import : tout ce qu'il a créé, rien d'autre ────────────────────
