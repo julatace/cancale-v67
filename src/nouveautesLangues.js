@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ne-pas-toucher': {
+    en: ['“Don’t touch”: a protected item', 'No price drop, auto offer or repost on it.'],
+    es: ['«No tocar»: artículo protegido', 'Ni bajada, ni oferta automática, ni republicación.'],
+    it: ['«Non toccare»: articolo protetto', 'Nessun ribasso, offerta automatica o ripubblicazione.'],
+    de: ['„Nicht anfassen“: geschützter Artikel', 'Keine Senkung, kein Auto-Angebot, kein Neueinstellen.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],
