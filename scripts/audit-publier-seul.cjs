@@ -105,8 +105,8 @@ async function passe(mutation) {
   // S6 le branchement (lecture du code, commentaires retirés)
   const net = (p) => lire(p).replace(/\/\/[^\n]*/g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
   const EA = net('src/enAttente/EnAttente.jsx'), FP = net('src/publier/FinPublication.jsx'), RG = net('src/publier/ReglagesPublier.jsx');
-  dit(/decisionPublierSeul\(\{ offre: publierSeulDansOffre\(/.test(EA) && /if \(d\.geste === 'publier'\) \{ refPrixSeul\.current = d\.raison === 'prix-seul' \|\| \(d\.raison === 'oui' && refPrixSeul\.current === true\); allerA\('ou'\); setSeulGo\(true\); \}/.test(EA) && /if \(d\.geste === 'prix'\) allerA\('prix'\);/.test(EA)
-    && /if \(!seulGo \|\| etape !== 'ou' \|\| phase !== 'photos'\) return; setSeulGo\(false\); reserver\(\);/.test(EA), 'S6 « Créer » lancé par VRM seulement sur « publier », une fois, au rendu suivant');
+  dit(/decisionPublierSeul\(\{ offre: publierSeulDansOffre\(/.test(EA) && /if \(d\.geste === 'publier'\) \{ refPrixSeul\.current = d\.raison === 'prix-seul' \|\| \(d\.raison === 'oui' && refPrixSeul\.current === true\); allerA\('ou'\); setSeulGo\(true\); \}/.test(EA) && /if \(d\.geste === 'prix'\) \{ allerA\('ou'\); setConfPrix\(true\); \}/.test(EA)   /* (24 déc., ia-prix-propose) « prix » ⇒ la feuille « Publier à ce prix ? » juste avant de publier */
+    && /if \(!seulGo \|\| etape !== 'ou' \|\| phase !== 'photos'\) return; setSeulGo\(false\); reserver\(\);/.test(EA), 'S6 « Créer » lancé par VRM seulement sur « publier », une fois, au rendu suivant ; « prix » ⇒ la feuille « Publier à ce prix ? » (24 déc.)');
   dit(/auto=\{!!\(seul && seul\.geste === 'publier'\)\}/.test(EA) && /if \(job\) \{ refAuto\.current = true; return; \}/.test(FP) && /annulerFileAussi\(M, \['vinted:' \+ cle\(fiche\.numero\)\]\)/.test(FP) && /demandesFile\(/.test(FP),
     'S6 la file EXISTANTE (jamais deux tâches), « Annuler » en un toucher');
   dit(/publierSeulDansOffre\(/.test(RG) && /indisponible=\{!offreSeul\.ok\}/.test(RG), 'S6 Réglages : l’interrupteur fermé hors offre à 20 €');
