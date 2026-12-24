@@ -7,7 +7,7 @@ export default {
   "pt.note": "Todas las cuentas, todos los sitios. VRM sigue leyendo.",
   "pt.lectures": "No se escribe nada. La lectura continúa.",
   "pt.sautees": {"one": "{n} cosa omitida durante la pausa", "other": "{n} cosas omitidas durante la pausa"},
-  "pt.pourquoi.quoi": "La extensión del ordenador ya no escribe nada: ni la cola, ni las republicaciones programadas, ni los automatismos. La acción en curso termina primero.",
+  "pt.pourquoi.quoi": "La extensión del ordenador ya no escribe nada: ni la cola, ni las republicaciones programadas, ni las automatizaciones. La acción en curso termina primero.",
   "pt.pourquoi.reprendre": "«Reanudar» lo deja todo como antes. Nada se relanza solo: la lista de lo omitido está en el panel de la extensión.",
   "ag.plafond": {"one": "Al menos {n} esperará a la hora siguiente ({max} por hora y por cuenta).", "other": "Al menos {n} esperarán a la hora siguiente ({max} por hora y por cuenta)."},
 };

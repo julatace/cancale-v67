@@ -423,7 +423,7 @@ export default {
   "accueil.demo.chiffres.benefice": "Beneficio real",
   "accueil.demo.chiffres.urssaf": "Cotizaciones",
   "accueil.demo.chiffres.pied": "Una cifra desconocida se muestra «—», nunca 0.",
-  "accueil.demo.republier.onglet": "Republicar",
+  "accueil.demo.republier.onglet": "Volver a publicar",
   "accueil.demo.republier.titre": "Republicar sin rehacerlo todo.",
   "accueil.demo.republier.texte": "Eliges los artículos y lanzas. VRM conserva el número y deja un tiempo al azar entre cada uno.",
   "accueil.demo.repub.coffre": "Fotos guardadas",

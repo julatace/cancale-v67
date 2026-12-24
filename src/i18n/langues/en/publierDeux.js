@@ -136,7 +136,7 @@ export default {
   "p2.heure.prevue": "Planned · {jour} around {heure}",
   "p2.heure.progQui": "eBay puts it live by itself, free.",
   "p2.heure.prevueQui": "VRM will publish it on time.",
-  "p2.heure.modifier": "Change",
+  "p2.heure.modifier": "Edit",
   "p2.heure.maintenant": "Publish now",
   "p2.heure.annuler": "Cancel",
   "p2.heure.valider": "Confirm",

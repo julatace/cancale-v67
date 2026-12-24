@@ -9,7 +9,7 @@ export default {
     "other": "Relanzada: +{v} visitas en 3 d · según {n} republicaciones"
   },
   "ess.gainPasSu": "Relanzada: — · ninguna republicación leída en esta cuenta",
-  "ess.republier": "Republicar",
+  "ess.republier": "Volver a publicar",
   "ess.pourquoi": "Su curva, día leído tras día leído: como mucho 1 visita al día y ningún favorito desde hace {n} días. La ganancia es la media de visitas de tus anuncios de esta cuenta 3 días después de una republicación hecha por VRM; un día no leído nunca se adivina. Nada sale sin tu «Sí».",
   "prio.exclue.reservee": {
     "one": "{n} reservada",

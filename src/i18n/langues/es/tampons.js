@@ -99,7 +99,7 @@ export default {
   },
   // (17 nov., lot tampon-qr)
   "tampons.statut.auto2": "Colocación automática",
-  "tampons.modifier": "Modificar",
+  "tampons.modifier": "Editar",
   "tampons.exemple": "Ejemplo",
   "tampons.exemple.phrase": "Ejemplo: aún no has recibido ninguna etiqueta de este transportista. Los datos son inventados.",
   "tampons.mention.toujours": "«Créé par vrm.center» se imprime siempre, justo encima del código QR: visible incluso bajo la cinta.",

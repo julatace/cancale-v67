@@ -29,6 +29,6 @@ export default {
   "verre2.msg.offreDe": "Angebot über {m}",
   "verre2.msg.propose": "{qui} bietet",
   "verre2.fiche.histoire": "Verlauf",
-  "verre2.fiche.toutVoir": "Alles ansehen",
+  "verre2.fiche.toutVoir": "Alle ansehen",
   "verre2.msg.aRepondre": "Zu beantworten",
 };

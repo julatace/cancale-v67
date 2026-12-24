@@ -24,7 +24,7 @@ export default {
   "compta.premierePage": "You are on the first page",
   "compta.dernierePage": "You are on the last page",
   "compta.ajouterManque": "First type a number and a purchase price",
-  "compta.voirTout": "See all",
+  "compta.voirTout": "View all",
   "compta.affichageCompletArticles": "📋 Full view — {fullListN} items",
   "compta.revenirPagination": "Back to pages",
   "compta.supprimerVente": "Delete this sale?",

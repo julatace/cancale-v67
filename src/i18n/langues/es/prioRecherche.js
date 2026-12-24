@@ -1,6 +1,6 @@
 // es · « À republier en priorité » et la recherche partout (21 nov., lot prio-recherche) : src/republierPriorite.js, src/natif/ecrans/RepublierPriorite.jsx, src/rechercheUnique.js.
 export default {
-  "egalite.etat.arepublier": "Republicar",
+  "egalite.etat.arepublier": "Volver a publicar",
   "egalite.vide.arepublier": "Ningún anuncio que republicar con prioridad.",
   "prio.raison.jours": "{n} d",
   "prio.raison.vues": {

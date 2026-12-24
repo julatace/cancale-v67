@@ -33,7 +33,7 @@ export default {
   "sm.dansCase": "In a slot · {n}",
   "sm.venduesSansCase": "Sold, no slot · {n}",
   "vsc.titre": "Sold, to ship",
-  "vsc.ou": "Where is it? We don’t know.",
+  "vsc.ou": "Where is the item? We don’t know.",
   "vsc.pourquoi": "It never had a slot in your furniture.",
   "vsc.fiche": "See the item",
   "vsc.fermer": "Close",

@@ -12,5 +12,5 @@ export default {
   "accueil.moment.comptes.point1": "Ein Angebot entscheidest du in VRM: annehmen, ablehnen oder Gegenangebot.",
   "accueil.moment.comptes.point2": "Du klickst; VRM handelt im Namen des Kontos, das auf deinem Computer offen ist.",
   "accueil.moment.extension.point1": "Sie handelt nur für das Konto in deinem Tab, höchstens 50 Aktionen pro Stunde.",
-  "accueil.moment.extension.point2": "Kein Löschen ohne deine Bestätigung; ihre Automatiken bleiben aus, bis du sie einschaltest.",
+  "accueil.moment.extension.point2": "Kein Löschen ohne deine Bestätigung; ihre Automatisierungen bleiben aus, bis du sie einschaltest.",
 };

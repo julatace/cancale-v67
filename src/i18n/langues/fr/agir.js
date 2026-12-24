@@ -128,7 +128,7 @@ export default {
   "agir.court.arret": "Actions arrêtées : reprends-les",
   "agir.court.lecture": "Vérification de l’extension…",
   "agir.court.ebay": "eBay pas connecté sur ce compte",
-  "modif.titre": "Éditer les annonces",
+  "modif.titre": "Modifier les annonces",
   "modif.sous": "Articles : {n} · titre, description, prix et taille",
   "modif.champ": "Champ",
   "modif.champ.titre": "Titre",

@@ -123,6 +123,6 @@ export default {
   "agent.envoi.vinted": "Vinted : brouillon créé — publie-le depuis tes brouillons Vinted.",
   "agent.envoi.vintedQuestion": "Vinted demande {champ} : réponds, puis « Publier ».",
   "agent.ebayAjuste.titre": "+{pct} % sur eBay",
-  "agent.ebayAjuste.sous": "Ton réglage eBay (eBay › Automatismes), sur le brouillon eBay seulement",
+  "agent.ebayAjuste.sous": "Ton réglage eBay (eBay › Automatisations), sur le brouillon eBay seulement",
   "agent.ebayAjuste.pied": "Vinted, Leboncoin et Vestiaire gardent le prix de la fiche. Le plancher ne change pas."
 };

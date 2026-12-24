@@ -51,7 +51,7 @@ export default {
   "ac.f.joursN": "{n} d",
   "ac.f.comptes": "Accounts",
   "ac.a.offres.t": "Accept offers",
-  "ac.a.offres.court": "Offer above the floor: accepted",
+  "ac.a.offres.court": "Offer ≥ min. price or rule: accepted",
   "ac.a.offres.fait": "An offer at least equal to your minimum price is accepted on its own, 3 to 20 min later.",
   "ac.a.offres.pq": "Without a minimum price, no offer is accepted on that item. The delay is random. A “precious” account, a low buyer rating or a Vinted pause stops everything.",
   "ac.a.offres.g1": "Never below your minimum price",
@@ -340,4 +340,10 @@ export default {
   "ac.a.repondreAcheteurs.g1": "It only bothers you when blocked",
   "ac.a.repondreAcheteurs.g2": "Never below your floor",
   "ac.a.repondreAcheteurs.g3": "Dispute, return, bundle: yours",
+  // (23 déc., parametres-coherence) une carte par automatisme
+  "acc.faitJour": {"one": "Done today: {nb}", "other": "Done today: {nb}"},
+  "acc.ferme": "Locked",
+  "acc.voirOffre": "See plan",
+  "acc.ouvrir": "Open",
+  "acc.regler": "Adjust",
 };

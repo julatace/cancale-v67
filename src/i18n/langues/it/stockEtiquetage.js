@@ -33,7 +33,7 @@ export default {
   "sm.dansCase": "In un posto · {n}",
   "sm.venduesSansCase": "Vendute, senza posto · {n}",
   "vsc.titre": "Venduta, da spedire",
-  "vsc.ou": "Dov’è? Non lo sappiamo.",
+  "vsc.ou": "Dov’è l’articolo? Non lo sappiamo.",
   "vsc.pourquoi": "Non ha mai avuto un posto nei tuoi mobili.",
   "vsc.fiche": "Vedi la scheda",
   "vsc.fermer": "Chiudi",

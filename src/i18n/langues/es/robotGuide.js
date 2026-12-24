@@ -52,7 +52,7 @@ export default {
   "rg.republier.t0": "Consejo",
   "rg.republier.t1": "Vuelve a publicar tus anuncios con un toque.",
   "rg.republier.p": "Nunca abriste Republicar. Tú eliges los artículos y el ritmo.",
-  "rg.republier.g": "Republicar",
+  "rg.republier.g": "Volver a publicar",
   "rg.favoris.t0": "Consejo",
   "rg.favoris.t1": "Escribe a quien te puso en favoritos.",
   "rg.favoris.p": "Nunca abriste Favoritos. Un mensaje con una oferta, con tu clic.",
@@ -99,6 +99,6 @@ export default {
   "rg.nom.relier-vestiaire": "Vincular Vestiaire",
   "rg.nom.relier-ebay": "Vincular eBay",
   "rg.nom.particulier": "Particular",
-  "rg.nom.republier": "Republicar",
+  "rg.nom.republier": "Volver a publicar",
   "rg.nom.favoris": "Favoritos",
 };

@@ -62,7 +62,7 @@ export default {
     "other": "{n} numeri inviati."
   },
   "ebg.enchereFin": "Termina tra {n} min",
-  "ebg.reglages": "Automatismi",
+  "ebg.reglages": "Automazioni",
   "ebg.retourAuto": "Reso auto",
   "ebg.port": "Spedizione per paese",
   "ebg.pol.expedition": "Regole di spedizione",

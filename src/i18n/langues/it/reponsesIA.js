@@ -71,7 +71,7 @@ export default {
   "rac.ia.telecharger": "Scarica l’IA",
   "rac.pq.ia": "VRM scrive la risposta, senza chiave. La regola decide e filtra ogni testo.",
   "rac.pq.nego": "L’importo viene sempre dalla regola: prezzo → scaglioni → ultimo prezzo (il minimo), mai sotto, mai sotto la proposta dell’acquirente. Un importo scritto è tenuto solo se IA e regola leggono lo stesso.",
-  "rac.pq.journal": "Il registro (pannello dell’estensione, Automatismi) mostra ogni risposta: «Avrei inviato» in prova, inviata o a te.",
+  "rac.pq.journal": "Il registro (pannello dell’estensione, Automazioni) mostra ogni risposta: «Avrei inviato» in prova, inviata o a te.",
   "rac.pq.memoire": "Ciò che l’IA impara resta nel TUO spazio, mai presso un altro venditore; un esempio si dimentica dopo 180 giorni; «Cancella» svuota tutto.",
   "rac.mem.titre": "Cosa ha imparato l’IA",
   "rac.mem.passu": "Memoria non letta: niente imparato né scritto.",

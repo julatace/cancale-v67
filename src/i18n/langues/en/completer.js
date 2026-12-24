@@ -50,7 +50,7 @@ export default {
   "cpl.efface": "Delete",
   "cpl.virgule": "Decimal point",
   "cpl.annuler": "Undo",
-  "cpl.reessayer": "Retry",
+  "cpl.reessayer": "Try again",
   "cpl.annulation": "Undoing…",
   "cpl.annule": "Undone",
   "cpl.pasEnregistre": "Not saved",

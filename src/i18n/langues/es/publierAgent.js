@@ -135,6 +135,6 @@ export default {
   "agent.envoi.vinted": "Vinted: borrador creado — publícalo desde tus borradores de Vinted.",
   "agent.envoi.vintedQuestion": "Vinted pide {champ}: responde y luego «Publicar».",
   "agent.ebayAjuste.titre": "+{pct} % en eBay",
-  "agent.ebayAjuste.sous": "Tu ajuste de eBay (eBay › Automatismos), solo en el borrador de eBay",
+  "agent.ebayAjuste.sous": "Tu ajuste de eBay (eBay › Automatizaciones), solo en el borrador de eBay",
   "agent.ebayAjuste.pied": "Vinted, Leboncoin y Vestiaire mantienen el precio de la ficha. El mínimo no cambia."
 };

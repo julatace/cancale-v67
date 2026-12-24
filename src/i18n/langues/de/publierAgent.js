@@ -135,6 +135,6 @@ export default {
   "agent.envoi.vinted": "Vinted: Entwurf erstellt — veröffentliche ihn aus deinen Vinted-Entwürfen.",
   "agent.envoi.vintedQuestion": "Vinted fragt nach {champ}: antworte, dann „Veröffentlichen“.",
   "agent.ebayAjuste.titre": "+{pct} % auf eBay",
-  "agent.ebayAjuste.sous": "Deine eBay-Einstellung (eBay › Automatiken), nur auf dem eBay-Entwurf",
+  "agent.ebayAjuste.sous": "Deine eBay-Einstellung (eBay › Automatisierungen), nur auf dem eBay-Entwurf",
   "agent.ebayAjuste.pied": "Vinted, Leboncoin und Vestiaire behalten den Preis des Artikels. Die Untergrenze ändert sich nicht."
 };

@@ -87,7 +87,7 @@ export default {
   "ebst.g.annonces": "Anuncios",
   "ebst.g.acheteurs": "Compradores",
   "ebst.g.sante": "Salud",
-  "ebst.g.auto": "Automatismos",
+  "ebst.g.auto": "Automatizaciones",
   "ebst.t.impressions": "Impresiones",
   "ebst.t.vues": "Visitas",
   "ebst.t.clic": "Tasa de clics",

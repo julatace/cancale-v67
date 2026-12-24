@@ -155,7 +155,7 @@ export default {
   "fd.sites.voirSur": "Ver en {site}",
   "fd.sites.pasLus": "No leído: {sites}",
   "fd.gestes.titre": "Acciones",
-  "fd.tuile.republier": "Republicar",
+  "fd.tuile.republier": "Volver a publicar",
   "fd.h.vendeur": "a {nom}",
   "fd.h.replier": "Ocultar",
   "fd.photo.fermer": "Cerrar la foto",

@@ -50,7 +50,7 @@ export default {
   "ms.g.installer": "Install",
   "ms.g.relier": "Link",
   "ms.g.ouvrir": "Open",
-  "ms.g.relire": "Retry",
+  "ms.g.relire": "Try again",
   "ms.age.instant": "just now",
   "ms.age.min": "{n} min ago",
   "ms.age.h": "{n} h ago",

@@ -71,7 +71,7 @@ export default {
   "rac.ia.telecharger": "Descargar la IA",
   "rac.pq.ia": "VRM escribe la respuesta, sin clave. La regla decide y filtra cada texto.",
   "rac.pq.nego": "El importe siempre viene de la regla: precio → tramos → último precio (el mínimo), nunca por debajo, nunca bajo la propuesta del comprador. Un importe escrito solo se retiene si la IA y la regla leen lo mismo.",
-  "rac.pq.journal": "El registro (panel de la extensión, Automatismos) muestra cada respuesta: «Habría enviado» en prueba, enviada o para ti.",
+  "rac.pq.journal": "El registro (panel de la extensión, Automatizaciones) muestra cada respuesta: «Habría enviado» en prueba, enviada o para ti.",
   "rac.pq.memoire": "Lo que aprende la IA queda en TU espacio, nunca con otro vendedor; un ejemplo se olvida a los 180 días; «Borrar» lo vacía todo.",
   "rac.mem.titre": "Lo que aprendió la IA",
   "rac.mem.passu": "Memoria no leída: no se aprende ni escribe nada.",

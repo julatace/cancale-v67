@@ -27,7 +27,7 @@ export default {
   "ss.ret.etatInconnu": "stato sconosciuto",
   "ss.ret.fait": "Fatto, confermato da eBay.",
   "ss.ret.incertain": "Non so se è partito: controlla su eBay prima di riprovare.",
-  "ss.tete.auto": "Automatismi eBay",
+  "ss.tete.auto": "Automazioni eBay",
   "ss.tete.auto.ligne": "Ribassi, offerte e rimesse in vendita, sopra il tuo prezzo minimo.",
   "ss.tete.clients": "Clienti eBay",
   "ss.tete.clients.ligne": "I tuoi acquirenti, le risposte, i feedback e le controversie.",

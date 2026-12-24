@@ -9,7 +9,7 @@
 // de rangées, comme « Connexion et sécurité » dans « Mon compte »). Une rangée de la catégorie qu'aucune page v4 ne nomme
 // n'est JAMAIS perdue : elle part dans un dernier groupe de sa catégorie (`dispositionV4`). Rendu : src/ecrans/Reglages.jsx.
 // La catégorie `securite-donnees` est la fusion « Sécurité des données » + données (Reglages.jsx, `catsV2`).
-export const ORDRE_V4 = ['plateformes', 'extension', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
+export const ORDRE_V4 = ['plateformes', 'extension', 'prix', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
 // La valeur dite à droite d'une catégorie sur le premier écran v4 (maquette 25) : celle d'UNE rangée, telle qu'elle est dite sur sa ligne.
 export const VALEUR_V4 = { extension: 'automatisations-ext', apparence: 'apparence' };
 // (14 déc., simplifier-reglages — Julien : « vraiment tout le nécessaire ») Plus de rangée SEULE dans sa carte en bas de page
@@ -30,7 +30,7 @@ export const PAGES_V4 = {
   ],
   // (21 déc., parametres-clairs) « Automatismes » d'abord (l'écran des automatismes en tête), puis l'extension qui les fait, puis la prudence.
   extension: [
-    { items: ['automatismes-ecran', 'automatisations-ext', 'offres-auto-sites', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
+    { items: ['automatismes-ecran', 'automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
     { titre: 'pmc.g.extension', items: ['connexionsext', 'adistance', 'capte', 'venir-de'] },   // (23 déc.) venir de Vintex ou Bleam
     { items: ['@prudence'] },
   ],
@@ -42,6 +42,8 @@ export const PAGES_V4 = {
     { titre: 'v4.pm.g.stock', items: ['numeros', 'etiquetage', 'je-vends', 'organisation-v4'] },
     { titre: 'v4.pm.g.annonces', items: ['publier-reglages', 'modeles'] },
   ],
+  // (23 déc., parametres-coherence) « Prix et offres » : « Comment protéger tes prix ? » en tête, puis les offres acceptées seules.
+  prix: [{ items: ['proteger-prix', 'offres-auto-sites'] }],
   argent: [{ items: ['regime', 'objectif-mois', 'prixachat', 'masques'] }],
   notifications: [{ items: ['push', 'alertes', 'decisions', 'centre-notifs', 'rappels', 'agenda'] }],
   apparence: [
@@ -79,7 +81,7 @@ export const SOUS_PAGES_V4 = {
   'aide-revoir': { cat: 'aide', ic: 'revoir', titre: 'v4.pm.l.aide-revoir', groupes: [{ items: ['configuration', 'bien-demarrer', 'guides-revoir', 'bilan-minute', 'premier-colis', 'aides-accueil', 'conseils'] }] },
   'equipe-aide': { cat: 'compte', ic: 'users', titre: 'pp.l.equipe-aide', groupes: [{ items: ['equipe', 'lien-aide', 'aidant'] }] },
   'obtenir-aide': { cat: 'aide', ic: 'chat', titre: 'pp.l.obtenir-aide', groupes: [{ items: ['depannage', 'telephone-ordinateur', 'ordinateur-allume', 'centre-aide', 'support', 'signaler', 'mes-signalements'] }] },
-  'aide-admin': { cat: 'aide', ic: 'key', titre: 'v4.pm.l.aide-admin', groupes: [{ items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'galerie-pops', 'demo'] }] },
+  'aide-admin': { cat: 'aide', ic: 'key', titre: 'v4.pm.l.aide-admin', groupes: [{ items: ['pilotage', 'nouveaux-comptes', 'paiements', 'signalements', 'demandes-aide', 'avis-clients', 'simulation-compte', 'voir-comme', 'galerie-pops', 'demo'] }] },
 };
 // Sous un panneau, ses rangées sœurs (maquette 45 : « Tout va bien ? » puis les quatre vérifications).
 // « État des actions » (l'ancienne tuile du Menu, son panneau monté dans la coque) les suit.

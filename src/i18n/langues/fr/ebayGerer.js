@@ -62,7 +62,7 @@ export default {
     "other": "{n} n° de suivi envoyés."
   },
   "ebg.enchereFin": "Fin dans {n} min",
-  "ebg.reglages": "Automatismes",
+  "ebg.reglages": "Automatisations",
   "ebg.retourAuto": "Retour auto",
   "ebg.port": "Port par pays",
   "ebg.pol.expedition": "Politiques d’expédition",

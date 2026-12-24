@@ -205,7 +205,7 @@ export default {
   "stock.chargerAnnonces": "Charger les annonces",
   "stock.aucuneAnnonceLigne3": "Aucune annonce en ligne sur ce compte.",
   "stock.associee": "✓ Associée",
-  "stock.associer": "Associer",
+  "stock.associer": "Relier",
   "stock.inventaireVideAjoute": "Ton inventaire est vide. Ajoute un article ou importe tes annonces en ligne.",
   "stock.aucunArticleFiltre": "Aucun article pour ce filtre.",
   "stock.voirDansStock": "Voir dans le stock",

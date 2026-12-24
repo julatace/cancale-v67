@@ -33,7 +33,7 @@ export default {
   "sm.dansCase": "En un hueco · {n}",
   "sm.venduesSansCase": "Vendidas, sin hueco · {n}",
   "vsc.titre": "Vendida, por enviar",
-  "vsc.ou": "¿Dónde está? No lo sabemos.",
+  "vsc.ou": "¿Dónde está el artículo? No lo sabemos.",
   "vsc.pourquoi": "Nunca tuvo un hueco en tus muebles.",
   "vsc.fiche": "Ver la ficha",
   "vsc.fermer": "Cerrar",

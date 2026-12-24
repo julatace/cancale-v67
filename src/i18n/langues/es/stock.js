@@ -205,7 +205,7 @@ export default {
   "stock.chargerAnnonces": "Cargar anuncios",
   "stock.aucuneAnnonceLigne3": "Ningún anuncio en línea en esta cuenta.",
   "stock.associee": "✓ Asociado",
-  "stock.associer": "Asociar",
+  "stock.associer": "Vincular",
   "stock.inventaireVideAjoute": "Tu inventario está vacío. Añade un artículo o importa tus anuncios en línea.",
   "stock.aucunArticleFiltre": "Ningún artículo para este filtro.",
   "stock.voirDansStock": "Ver en el stock",

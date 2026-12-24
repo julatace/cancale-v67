@@ -27,7 +27,7 @@ export default {
   "ss.ret.etatInconnu": "unbekannter Status",
   "ss.ret.fait": "Erledigt, von eBay bestätigt.",
   "ss.ret.incertain": "Ich weiß nicht, ob es durchging: schau bei eBay nach, bevor du es erneut versuchst.",
-  "ss.tete.auto": "eBay-Automatiken",
+  "ss.tete.auto": "eBay-Automatisierungen",
   "ss.tete.auto.ligne": "Preissenkungen, Angebote und Wiedereinstellungen, immer über deinem Mindestpreis.",
   "ss.tete.clients": "eBay-Kunden",
   "ss.tete.clients.ligne": "Deine Käufer, deine Antworten, Bewertungen und Streitfälle.",

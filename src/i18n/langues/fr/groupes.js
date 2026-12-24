@@ -118,7 +118,7 @@ export default {
   "grp.inviter.discordKo": "Ce lien n’est pas un lien Discord : colle une invitation (discord.gg/…) ou l’adresse d’un salon (discord.com/channels/…).",
   "grp.inviter.discordPose": "Le lien Discord du groupe est enregistré.",
   "grp.inviter.discordRetire": "Le lien Discord du groupe est retiré.",
-  "grp.inviter.discordBientot": "Lier un serveur Discord : bientôt disponible.",
+  "grp.inviter.discordBientot": "Relier un serveur Discord : bientôt disponible.",
   "grp.nMembres": {"one": "{n} membre", "other": "{n} membres"},
   "grp.aValider": {"one": "{n} à valider", "other": "{n} à valider"},
   "grp.plusAria": "Plus d’options pour « {nom} »",

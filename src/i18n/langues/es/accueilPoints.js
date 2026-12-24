@@ -12,5 +12,5 @@ export default {
   "accueil.moment.comptes.point1": "Una oferta se decide desde VRM: aceptar, rechazar o proponer un precio.",
   "accueil.moment.comptes.point2": "Tú haces clic; VRM actúa en nombre de la cuenta abierta en tu ordenador.",
   "accueil.moment.extension.point1": "Solo actúa en nombre de la cuenta abierta en tu pestaña, 50 acciones por hora como máximo.",
-  "accueil.moment.extension.point2": "Ninguna eliminación sin tu confirmación; sus automatismos siguen apagados hasta que los actives.",
+  "accueil.moment.extension.point2": "Ninguna eliminación sin tu confirmación; sus automatizaciones siguen apagadas hasta que las actives.",
 };

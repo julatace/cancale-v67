@@ -253,7 +253,7 @@ export default {
   "ea.grille.role": "photo to reorder",
   "ea.grille.aide": "Arrow keys to move it",
   "ea.grille.pied": "Long-press and drag to reorder. The first is the cover.",
-  "ea.grille.reessayer": "Retry",
+  "ea.grille.reessayer": "Try again",
   "ea.grille.etat.analyse": "analysing",
   "ea.grille.etat.pret": "ready",
   "ea.grille.etat.erreur": "unreadable",

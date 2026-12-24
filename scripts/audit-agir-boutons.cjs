@@ -25,6 +25,10 @@ const SRC = process.env.AGIR_SRC || path.join(RACINE, 'src');
 
 // [nom, fichier, porte (texte exact qui éteint le bouton), remplacement qui RETIRE la porte (la mutation)]
 const BOUTONS = [
+  // (24 déc., train 7, etiquetage-app) Le N° du vendeur : retirer la photo-étiquette et poser le N° dans le champ choisi passent par
+  // `envoyerGeste` seulement si la porte de CE compte dit oui (`agirMaintenant('vinted', a.uid, 'modifier', 'file')`).
+  ['Étiquetage : retirer la photo-étiquette', 'etiquetage/EcranEtiquetage.jsx', "if (dp.action === 'retirer' && modifs < MODIFS_PAR_VISITE && agirMaintenant('vinted', a.uid, 'modifier', 'file').ok && a.prix)", "if (dp.action === 'retirer' && modifs < MODIFS_PAR_VISITE && a.prix)"],
+  ['Étiquetage : poser le N° dans le titre ou la description', 'etiquetage/EcranEtiquetage.jsx', "if (valeur && reglage.ou !== 'vrm' && modifs < MODIFS_PAR_VISITE && a.prix && agirMaintenant('vinted', a.uid, 'modifier', 'file').ok)", "if (valeur && reglage.ou !== 'vrm' && modifs < MODIFS_PAR_VISITE && a.prix)"],
   // (23 déc., intégration IA) « Envoyer avec l'offre de X € » de la réponse proposée : éteint d'avance par la porte de CE compte.
   ['Réponse proposée : « Envoyer avec l’offre »', 'messages/ReponseProposee.jsx', "if (!vOffre.ok) return;\n", ''],
   ['Réponse proposée : bouton éteint', 'messages/ReponseProposee.jsx', "disabled={!vOffre.ok || offreEtape === 'envoi'", "disabled={offreEtape === 'envoi'"],
@@ -121,15 +125,18 @@ const BOUTONS = [
   ['Mode vacances partout : relance des favoris au retour', 'vacances/VacancesPartout.jsx', ".filter((u) => !_relanceEnVol.has(u) && agirMaintenant('vinted', u, 'favoris', 'file').ok)", '.filter((u) => !_relanceEnVol.has(u))'],
   // (11 déc., echecs-rassurants) La bulle du robot après un geste raté : « Reprendre » / « Réessayer » rouvre le panneau de
   // l'extension SEULEMENT si la porte (par le panneau) dit oui ; sinon bouton éteint et la ligne courte (« Connecter » excepté).
-  ['Bulle du robot : Reprendre / Réessayer', 'retourAction/RetoursAction.jsx', "onClick={libre ? () => onGeste(x) : undefined}", 'onClick={() => onGeste(x)}'],
-  ['Bulle du robot : la porte', 'retourAction/RetoursAction.jsx', "const libre = r.geste === 'connecter' || v.ok;", 'const libre = true;'],
-  ['Bulle du robot : la ligne courte', 'retourAction/RetoursAction.jsx', "{libre ? null : <PasConnectee verdict={v}/>}", '{null}'],
+  // (24 déc., ile-en-haut) Le retour passe par l'ÎLE (`ileDesRetours`) : le geste est `eteint` (aucun départ) tant que la porte dit non,
+  // sa raison courte à côté ; la porte est lue par retour (`VerdictRetour`).
+  ['Île du retour : Reprendre / Réessayer', 'retourAction/RetoursAction.jsx', "eteint: !libre, raison: libre ? '' : (verdict && verdict.court) || ''", "eteint: false, raison: ''"],
+  ['Île du retour : la porte', 'retourAction/RetoursAction.jsx', "const libre = x.r.geste === 'connecter' || !!(verdict && verdict.ok);", 'const libre = true;'],
+  ['Île du retour : la porte lue par retour', 'retourAction/RetoursAction.jsx', "const ok = r.geste === 'connecter' || !!(v && v.ok);", 'const ok = true;'],
   // (22 déc., cloud-annonces) « Remettre en vente » du Cloud : envoyé seulement si la porte de CE compte dit oui.
   ['Cloud : « Remettre en vente »', 'cloud/FeuilleCloud.jsx', 'const ok = j.ok && !envoi;', 'const ok = !envoi;'],
 ];
 // Les départs comptés par fichier (src/agir/porte.js et src/ouvrirPanneau.js, qui les DÉFINISSENT, sont hors compte). Un appel
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
 const DEPARTS = {
+  'etiquetage/EcranEtiquetage.jsx': 2,   /* (24 déc.) le N° du vendeur : retirer la photo-étiquette, poser le N° (porte de CE compte) */
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1, 'agir/BrouillonsAValider.jsx': 1,
   'ecrans/AnnoncesEgalite.jsx': 8,   /* (22 déc.) supprimer plusieurs annonces, une à une */   /* (17 déc.) la série « Baisser N » des articles qui dorment */ 'ecrans/GestesDifferes.js': 1,   /* (17 déc., demarrage-leger) « Retirer partout » (retirerUnSiteRA) déplacé d'App.jsx tel quel */ 'ecrans/Comptabilite.jsx': 13,   /* (22 déc.) « Remettre en vente » un retour */   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) ; (17 déc.) + `envoyer` de la feuille (republierDansApp, la porte) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'messages/ReponseProposee.jsx': 2,   /* (23 déc.) « Envoyer avec l'offre » : l'offre puis le message */ 'agir/ActionsGroupees.jsx': 2, 'agir/PauseTout.jsx': 1,   /* (23 déc.) Tout mettre en pause · Reprendre (envoyerGeste, la porte) */ 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,

@@ -11,7 +11,7 @@ export default {
   "fsc.nSites": {"one": "{n} sito", "other": "{n} siti"},
   "fsc.toutesPlateformes": "Tutte le piattaforme",
   "fsc.tousComptes": "Tutti gli account",
-  "fsc.toutVoir": "Mostra tutto",
+  "fsc.toutVoir": "Vedi tutto",
   "fsc.caches.envoyer": {"one": "{n} altro pacco da spedire nascosto dal filtro", "other": "{n} altri pacchi da spedire nascosti dal filtro"},
   "fsc.caches.ventes": {"one": "{n} altra vendita nascosta dal filtro", "other": "{n} altre vendite nascoste dal filtro"},
   "fsc.aucunCompte": "Nessun account letto su queste vendite",

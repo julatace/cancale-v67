@@ -29,7 +29,7 @@ export default {
   "rsf.annonce": "Annonce",
   "rsf.dejaN": "déjà relié · N°{n}",
   "rsf.deja": "déjà relié",
-  "rsf.voirTout": "Voir tout ({n})",
+  "rsf.voirTout": "Tout voir ({n})",
   "rsf.q.enLigne": "en ligne le {date}",
   "rsf.q.enLigneAuj": "en ligne aujourd'hui",
   "rsf.q.vendu": "vendu le {date}",
