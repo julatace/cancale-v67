@@ -197,7 +197,9 @@ async function un(nav, site, variante, W, th) {
       dit(x.chiffre == null || /^[\d\u202f\s]+$/.test(x.chiffre) || (x.chiffre === '—' && x.raison.length > 4), `${T} I5 le grand chiffre est un nombre lu, ou « — » avec sa raison (jamais 0 deviné)`, x);
       // I9 (18 déc. soir, revue des planches : « Leboncoin : le pseudo et un grand logo vide ») : l'enseigne dit toujours SON chiffre
       // une fois la lecture finie — le nombre, ou « — » et sa raison.
-      if (x.variante === 'a') dit(x.chiffre != null && x.chiffre.trim() !== '', `${T} I9 l'enseigne porte son chiffre (ou « — » et sa raison)`, x);
+      if (x.variante === 'a' && site !== 'ebay') dit(x.chiffre != null && x.chiffre.trim() !== '', `${T} I9 l'enseigne porte son chiffre (ou « — » et sa raison)`, x);
+      // (24 déc., propositions 27 et 29) eBay : « en ligne » est dans la bande en haut de l'onglet (le même nombre une fois) — l'enseigne ne le redit pas.
+      if (x.variante === 'a' && site === 'ebay') { const bd = await pg.$eval('[data-ebe-bande-case="enligne"]', (e) => e.getAttribute('data-n')).catch(() => null); dit(x.chiffre == null && !!bd && bd !== 'en-cours', `${T} I9 eBay : « en ligne » dans la bande (${bd}), pas redit dans l'enseigne`, { x, bd }); }
     }
   }
   // I8 (18 déc. soir, « Achats et Annonces ont l'air vides ») : en A, aucune case sans contenu — la case Annonces (chiffre dans le bloc)
