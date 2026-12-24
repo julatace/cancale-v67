@@ -77,6 +77,8 @@ export default {
   "sup.id.st.faite": "Faite",
   "sup.id.st.non": "Pas prévue",
   "sup.id.refus": "Pas enregistré : réessaie.",
+  "sup.id.refusRecent": "Proposer une idée : dès demain (compte de plus de 24 h).",
+  "sup.id.refusVite": "Trop de demandes d’un coup. Réessaie dans une minute.",
   "sup.id.refusJour": "3 idées par jour au plus.",
   "sup.id.refusTexte": "Écris ton idée en quelques mots.",
   "sup.id.lecture": "Lecture des idées…",

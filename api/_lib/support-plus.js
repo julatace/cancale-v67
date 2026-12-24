@@ -83,16 +83,28 @@ export async function repondreDemande({ utilisateur, corps, env = process.env, f
 }
 function sceauValableFil(owner, idR, d, service) { return !!d && egal(sceauFil(owner, idR, d.fil, service), d.sceau); }
 
-// Les réponses rangées, jointes à la liste du propriétaire (une lecture, projetée).
+// Les réponses rangées, jointes à la liste du propriétaire.
+// ⚠️ (24 déc., revue sécurité) Le client peut poser des lignes `aide_reponse_*` à la main (RLS) et les gonfler : on ne balaie
+// plus le préfixe. Seules les lignes de réponse des demandes LISTÉES (déjà scellées) sont lues, par paires (owner, id) exactes,
+// 40 par requête ; une réponse posée à côté n'est jamais lue.
+const PAIRES_PAR_LECTURE = 40;
 export async function joindreReponses(demandes, { env = process.env, fetcher = fetchAvecDelai } = {}) {
   const { url, service } = cfg(env);
-  const rows = await lireJson(fetcher, `${url}/rest/v1/app_data?id=like.${PREFIXE_REPONSE}*&select=owner,id,fil:data->fil,sceau:data->>sceau&limit=1000`, sbCle(service));
+  const liste = Array.isArray(demandes) ? demandes : [];
+  const paires = [...new Map(liste.filter((d) => d && UUID.test(String(d.de || '')) && ID_AIDE.test(String(d.id || '')))
+    .map((d) => { const o = String(d.de).toLowerCase(), i = idReponse(d.id); return [`${o}:${i}`, [o, i]]; })).values()];
   const par = new Map();
-  for (const x of rows || []) {
-    const o = String(x.owner || '').toLowerCase();
-    if (UUID.test(o) && sceauValableFil(o, x.id, x, service)) par.set(`${o}:${x.id}`, filPropre(x.fil));
+  let lu = true;
+  for (let k = 0; k < paires.length; k += PAIRES_PAR_LECTURE) {
+    const ou = paires.slice(k, k + PAIRES_PAR_LECTURE).map(([o, i]) => `and(owner.eq.${o},id.eq.${encodeURIComponent(i)})`).join(',');
+    const rows = await lireJson(fetcher, `${url}/rest/v1/app_data?or=(${ou})&select=owner,id,fil:data->fil,sceau:data->>sceau&limit=${PAIRES_PAR_LECTURE}`, sbCle(service));
+    if (!rows) { lu = false; break; }
+    for (const x of rows) {
+      const o = String(x.owner || '').toLowerCase();
+      if (UUID.test(o) && sceauValableFil(o, x.id, x, service)) par.set(`${o}:${x.id}`, filPropre(x.fil));
+    }
   }
-  return (demandes || []).map((d) => ({ ...d, reponses: rows ? (par.get(`${d.de}:${idReponse(d.id)}`) || []) : null }));
+  return liste.map((d) => ({ ...d, reponses: lu ? (par.get(`${String(d.de || '').toLowerCase()}:${idReponse(d.id)}`) || []) : null }));
 }
 
 // ── 55 + 56 · LE CLIENT LIT SES DEMANDES ET LEURS RÉPONSES ─────────────────────

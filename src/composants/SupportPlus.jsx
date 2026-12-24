@@ -256,7 +256,7 @@ export function AccesSupportProprio({ entetes, Bouton = BoutonBase, fetcher = fe
 }
 
 // ── 100 · LA BOÎTE À IDÉES ──────────────────────────────────────────────────
-const RAISONS_IDEE = { jour: 'sup.id.refusJour', texte: 'sup.id.refusTexte' };
+const RAISONS_IDEE = { jour: 'sup.id.refusJour', texte: 'sup.id.refusTexte', 'compte-recent': 'sup.id.refusRecent', 'trop-vite': 'sup.id.refusVite' };
 export function BoiteIdees({ entetes, Bouton = BoutonBase, fetcher = fetchOk() }) {
   const [etat, setEtat] = React.useState(undefined);   // { idees, proprietaire }
   const [texte, setTexte] = React.useState('');

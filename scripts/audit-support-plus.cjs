@@ -20,6 +20,7 @@ const PROUVE = process.argv.includes('--prouve');
 let ko = 0, ok = 0, silencieux = false;
 const dit = (c, m, d) => { if (c) ok++; else ko++; if (!silencieux) console.log((c ? '✅ ' : '❌ ') + m + (d && !c ? ' — ' + d : '')); };
 
+const ABO = '44444444-4444-4444-8444-444444444444', NEUF = '55555555-5555-4555-8555-555555555555', VIEUX = '2026-11-01T00:00:00Z';
 const C = '22222222-2222-4222-8222-222222222222', P = '99999999-9999-4999-8999-999999999999', X = '33333333-3333-4333-8333-333333333333';
 const env = { SUPABASE_SERVICE_KEY: 'sb_secret_banc', SUPABASE_URL: 'https://base.exemple.test', VRM_OWNER_UID: P };
 
@@ -27,6 +28,7 @@ const env = { SUPABASE_SERVICE_KEY: 'sb_secret_banc', SUPABASE_URL: 'https://bas
 function baseSimulee() {
   const base = new Map();   // `${owner}|${id}` → data
   const journalReq = [];    // { methode, owner, id }
+  const lectures = [];      // la requête de chaque lecture (filtres et projection)
   let panneEcriture = null; // (ownerId) => true ⇒ l'écriture de cette ligne échoue
   const valeur = (data, src) => {
     if (src === 'data') return data;
@@ -40,6 +42,8 @@ function baseSimulee() {
     if (own) rows = rows.filter((r) => r.owner === own);
     if (idq.startsWith('like.')) { const pre = idq.slice(5).replace(/\*$/, ''); rows = rows.filter((r) => r.id.startsWith(pre)); }
     if (idq.startsWith('eq.')) rows = rows.filter((r) => r.id === decodeURIComponent(idq.slice(3)));
+    const ou = q.get('or');
+    if (ou) { const paires = [...ou.matchAll(/and\(owner\.eq\.([0-9a-f-]+),id\.eq\.([^)]+)\)/g)].map((m) => `${m[1]}|${decodeURIComponent(m[2])}`); rows = rows.filter((r) => paires.includes(`${r.owner}|${r.id}`)); }
     const rev = q.get('data->>rev');
     if (rev === 'is.null') rows = rows.filter((r) => r.data.rev == null);
     else if (rev && rev.startsWith('eq.')) rows = rows.filter((r) => String(r.data.rev) === decodeURIComponent(rev.slice(3)));
@@ -49,6 +53,7 @@ function baseSimulee() {
     const u = new URL(String(url));
     const methode = (o.method || 'GET').toUpperCase();
     if (u.pathname.startsWith('/auth/v1/admin/users/')) { const id = u.pathname.split('/').pop(); return new Response(JSON.stringify({ email: id === P ? 'julien@exemple.test' : 'client@exemple.test' }), { status: 200 }); }
+    if (u.pathname === '/rest/v1/abonnements') return new Response(JSON.stringify((u.searchParams.get('owner') || '') === 'eq.' + ABO ? [{ statut: 'active' }] : []), { status: 200 });
     if (u.pathname !== '/rest/v1/app_data') return new Response('[]', { status: 200 });
     const q = u.searchParams;
     if (methode === 'POST') {
@@ -74,12 +79,13 @@ function baseSimulee() {
     }
     if (methode === 'DELETE') { journalReq.push({ methode, owner: q.get('owner'), id: q.get('id') }); return new Response('[]', { status: 200 }); }
     const rows = filtrer(q);
+    lectures.push(q.toString());
     for (const r of rows) journalReq.push({ methode: 'GET', owner: r.owner, id: r.id });
     const sel = q.get('select') || 'id';
     const out = rows.map((r) => { const o2 = {}; for (const part of sel.split(',')) { const i = part.indexOf(':'); const [al, src] = i > 0 ? [part.slice(0, i), part.slice(i + 1)] : [part, part]; o2[al] = src === 'id' ? r.id : src === 'owner' ? r.owner : src === 'updated_at' ? '2026-12-01T00:00:00.000Z' : valeur(r.data, src); } return o2; });
     return new Response(JSON.stringify(out), { status: 200 });
   };
-  return { base, fetcher, journalReq, panne: (f) => { panneEcriture = f; } };
+  return { base, fetcher, journalReq, lectures, panne: (f) => { panneEcriture = f; } };
 }
 
 async function controles(racine) {
@@ -130,6 +136,12 @@ async function controles(racine) {
   const liste = await DA.listerDemandesAide({ utilisateur: { id: P }, ...o, adresseDe: async () => null });
   const jointes = await SP.joindreReponses(liste.corps.demandes, o);
   dit(jointes[0] && jointes[0].reponses.length === 1 && jointes[0].traitee === true, 'R11 la liste du propriétaire porte la réponse et « Traitée »');
+  // (24 déc., revue sécurité) Des lignes `aide_reponse_*` posées à la main (le client le peut, RLS) : leur `fil` n'est même pas lu.
+  for (let k = 0; k < 30; k++) B.base.set(`${X}|aide_reponse_bidon_${k}`, { fil: [{ texte: 'x'.repeat(5000), at: new Date(T0).toISOString() }], sceau: 'faux' });
+  const avantJ = B.lectures.length;
+  const jointes2 = await SP.joindreReponses(liste.corps.demandes, o);
+  const lus = B.lectures.slice(avantJ).filter((l) => /fil/.test(decodeURIComponent(l)));
+  dit(jointes2[0] && jointes2[0].reponses.length === 1 && lus.length >= 1 && lus.every((l) => !/id=like/.test(decodeURIComponent(l)) && /or=/.test(decodeURIComponent(l))), 'R12 les réponses jointes ne lisent `fil` QUE des lignes des demandes listées (jamais un balayage aide_reponse_*)', lus.map(decodeURIComponent).join(' | ').slice(0, 300));
 
   // ── 75 · l'accès en lecture seule ──
   B.base.set(`${C}|vinted_ventes`, { nItems: 3, capturedAt: '2026-12-22T08:00:00Z', payload: [{ id: 1 }] });
@@ -194,31 +206,42 @@ async function controles(racine) {
 
   // ── 100 · la boîte à idées ──
   const B2 = baseSimulee(); const o2 = { env, fetcher: B2.fetcher };
-  const p1 = await BI.agirIdee({ utilisateur: { id: C }, corps: { action: 'proposer', texte: 'Exporter mes ventes, écris-moi à jean@exemple.test' }, ...o2, maintenant: T0 });
+  const p1 = await BI.agirIdee({ utilisateur: { id: C, created_at: VIEUX }, corps: { action: 'proposer', texte: 'Exporter mes ventes, écris-moi à jean@exemple.test' }, ...o2, maintenant: T0 });
   const i1 = p1.corps.idees && p1.corps.idees[0];
   dit(p1.code === 200 && i1 && i1.votes === 1 && i1.jaiVote && i1.mienne, 'I1 proposer : l’idée part avec SON vote');
   dit(i1 && !/jean@/.test(i1.texte), 'I2 le texte est masqué (e-mail)', i1 && i1.texte);
-  const v1 = await BI.agirIdee({ utilisateur: { id: X }, corps: { action: 'voter', id: i1.id }, ...o2 });
-  const v2 = await BI.agirIdee({ utilisateur: { id: X }, corps: { action: 'voter', id: i1.id }, ...o2 });
+  const v1 = await BI.agirIdee({ utilisateur: { id: X, created_at: VIEUX }, corps: { action: 'voter', id: i1.id }, ...o2 });
+  const v2 = await BI.agirIdee({ utilisateur: { id: X, created_at: VIEUX }, corps: { action: 'voter', id: i1.id }, ...o2 });
   dit(v1.corps.idees[0].votes === 2 && v2.corps.idees[0].votes === 2, 'I3 un vote par compte (voter deux fois ne compte qu’une)');
-  const v3 = await BI.agirIdee({ utilisateur: { id: X }, corps: { action: 'voter', id: i1.id, vote: false }, ...o2 });
+  const v3 = await BI.agirIdee({ utilisateur: { id: X, created_at: VIEUX }, corps: { action: 'voter', id: i1.id, vote: false }, ...o2 });
   dit(v3.corps.idees[0].votes === 1 && v3.corps.idees[0].jaiVote === false, 'I4 retirer son vote');
   const brut = JSON.stringify([v1.corps, v2.corps, v3.corps, p1.corps]);
   dit(!brut.includes(C) && !brut.includes(X) && !brut.includes(P), 'I5 aucun identifiant de compte (auteur, votants) dans les réponses');
-  await BI.agirIdee({ utilisateur: { id: C }, corps: { action: 'proposer', texte: 'Deuxième idée utile' }, ...o2, maintenant: T0 });
-  await BI.agirIdee({ utilisateur: { id: C }, corps: { action: 'proposer', texte: 'Troisième idée utile' }, ...o2, maintenant: T0 });
-  const p4 = await BI.agirIdee({ utilisateur: { id: C }, corps: { action: 'proposer', texte: 'Quatrième idée utile' }, ...o2, maintenant: T0 });
+  await BI.agirIdee({ utilisateur: { id: C, created_at: VIEUX }, corps: { action: 'proposer', texte: 'Deuxième idée utile' }, ...o2, maintenant: T0 });
+  await BI.agirIdee({ utilisateur: { id: C, created_at: VIEUX }, corps: { action: 'proposer', texte: 'Troisième idée utile' }, ...o2, maintenant: T0 });
+  const p4 = await BI.agirIdee({ utilisateur: { id: C, created_at: VIEUX }, corps: { action: 'proposer', texte: 'Quatrième idée utile' }, ...o2, maintenant: T0 });
   dit(p4.code === 429, 'I6 3 idées par jour et par compte au plus');
-  const stX = await BI.agirIdee({ utilisateur: { id: X }, corps: { action: 'statut', id: i1.id, statut: 'prevue' }, ...o2 });
-  const stP = await BI.agirIdee({ utilisateur: { id: P }, corps: { action: 'statut', id: i1.id, statut: 'prevue' }, ...o2 });
+  const stX = await BI.agirIdee({ utilisateur: { id: X, created_at: VIEUX }, corps: { action: 'statut', id: i1.id, statut: 'prevue' }, ...o2 });
+  const stP = await BI.agirIdee({ utilisateur: { id: P, created_at: VIEUX }, corps: { action: 'statut', id: i1.id, statut: 'prevue' }, ...o2 });
   dit(stX.code === 403 && stP.code === 200 && stP.corps.idees.find((i) => i.id === i1.id).statut === 'prevue' && stP.corps.proprietaire === true, 'I7 le statut : propriétaire seul');
-  const retX = await BI.agirIdee({ utilisateur: { id: X }, corps: { action: 'retirer', id: i1.id }, ...o2 });
+  const retX = await BI.agirIdee({ utilisateur: { id: X, created_at: VIEUX }, corps: { action: 'retirer', id: i1.id }, ...o2 });
   dit(retX.code === 403, 'I8 retirer l’idée d’un autre : refusé');
-  const lst2 = await BI.listerIdees({ utilisateur: { id: X }, ...o2 });
+  const lst2 = await BI.listerIdees({ utilisateur: { id: X, created_at: VIEUX }, ...o2 });
   dit(lst2.code === 200 && lst2.corps.idees.length === 3 && lst2.corps.proprietaire === false, 'I9 la liste, pour un client');
   const ecritsIdees = B2.journalReq.filter((r) => r.methode !== 'GET');
   dit(ecritsIdees.every((r) => r.owner === P && r.id === 'boite_idees'), 'I10 les idées vivent dans UNE ligne du propriétaire, écrite par le serveur');
 
+  // (24 déc., revue sécurité) Un compte jetable ne remplit pas la boîte : proposer demande un compte de 24 h au moins, ou abonné.
+  const B3 = baseSimulee(); const o3 = { env, fetcher: B3.fetcher };
+  const neuf = await BI.agirIdee({ utilisateur: { id: NEUF, created_at: new Date(T0 - 3600e3).toISOString() }, corps: { action: 'proposer', texte: 'Idée de compte neuf' }, ...o3, maintenant: T0 });
+  const sansDate = await BI.agirIdee({ utilisateur: { id: NEUF }, corps: { action: 'proposer', texte: 'Idée sans date' }, ...o3, maintenant: T0 });
+  const abo = await BI.agirIdee({ utilisateur: { id: ABO, created_at: new Date(T0 - 3600e3).toISOString() }, corps: { action: 'proposer', texte: 'Idée d’un abonné neuf' }, ...o3, maintenant: T0 });
+  const vieux = await BI.agirIdee({ utilisateur: { id: X, created_at: VIEUX }, corps: { action: 'proposer', texte: 'Idée d’un compte ancien' }, ...o3, maintenant: T0 });
+  dit(neuf.code === 403 && neuf.corps.raison === 'compte-recent' && sansDate.code === 403 && abo.code === 200 && vieux.code === 200, 'I11 compte de moins de 24 h (ou âge pas su) sans abonnement : ne propose pas ; abonné ou ancien : oui', [neuf.code, sansDate.code, abo.code, vieux.code].join(','));
+  // Le frein par compte du mode idées (lecture et action) : une boucle reçoit 429.
+  const FREIN = '66666666-6666-4666-8666-666666666666'; let dernier = null;
+  for (let k = 0; k < 40; k++) dernier = await BI.listerIdees({ utilisateur: { id: FREIN, created_at: VIEUX }, ...o3, maintenant: T0 + k });
+  dit(dernier && dernier.code === 429, 'I12 le mode idées a son frein par compte (40 lectures en une minute ⇒ 429)', String(dernier && dernier.code));
   // ── Le câblage ──
   const compte = fs.readFileSync(path.join(racine, 'api', 'compte.js'), 'utf8');
   dit(/vue === 'miennes'/.test(compte) && /vue === 'lire'/.test(compte) && /action === 'acces-ouvrir'/.test(compte) && /action === 'repondre'/.test(compte) && /mode === 'idees'/.test(compte), 'C1 api/compte.js route les vues et actions (mode aide, mode idees)');
@@ -248,6 +271,9 @@ const MUTATIONS = [
   ['api/_lib/support-plus.js', "if (id !== null && LIGNE_SECRETE.test(id)) return { code: 403, corps: { ok: false, raison: 'secrete' } };", ""],
   ['api/_lib/support-plus.js', "x.id !== ID_ACCES && !LIGNE_SECRETE.test(String(x.id || ''))", "x.id !== ID_ACCES"],
   ['src/supportRegle.js', "export const LIGNE_SECRETE = /^ebay_tokens/i;", "export const LIGNE_SECRETE = /^ebay_tokens$/;"],
+  ['api/_lib/boite-idees.js', "if (action === 'proposer' && !c.estProprio && !(await peutProposer(c, utilisateur, maintenant, fetcher)))", "if (false)"],
+  ['api/_lib/boite-idees.js', "if (!frein.ok) return", "if (false) return"],
+  ['api/_lib/support-plus.js', "`${url}/rest/v1/app_data?or=(${ou})&select=", "`${url}/rest/v1/app_data?id=like.${PREFIXE_REPONSE}*&or=(${ou})&select="],
 ];
 
 (async () => {

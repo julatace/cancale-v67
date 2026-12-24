@@ -77,6 +77,8 @@ export default {
   "sup.id.st.faite": "Fatta",
   "sup.id.st.non": "Non prevista",
   "sup.id.refus": "Non salvato: riprova.",
+  "sup.id.refusRecent": "Potrai proporre un’idea da domani (account di oltre 24 h).",
+  "sup.id.refusVite": "Troppe richieste insieme. Riprova tra un minuto.",
   "sup.id.refusJour": "Al massimo 3 idee al giorno.",
   "sup.id.refusTexte": "Scrivi la tua idea in poche parole.",
   "sup.id.lecture": "Lettura delle idee…",
