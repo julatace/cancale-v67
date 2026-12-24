@@ -234,7 +234,7 @@ export function EcranAutomatismes({ load, save = null, owner = '', entetes = nul
             })}
           </section>
         ))}
-        {refus ? <p className="n-auto-refus" role="status" data-auto-refus={refus}>{tr('ac.refus.' + (['confirmation', 'forme', 'bornes', 'lecture'].includes(refus) ? refus : 'autre'))}</p> : null}
+        {refus ? <p className="n-auto-refus" role="status" data-auto-refus={refus}>{tr('ac.refus.' + (['confirmation', 'forme', 'bornes', 'lecture', 'conflitCycle'].includes(refus === 'conflit-cycle' ? 'conflitCycle' : refus) ? (refus === 'conflit-cycle' ? 'conflitCycle' : refus) : 'autre'))}</p> : null}
         <Groupe titre={tr('ac.journal')} attrs={{ 'data-auto-journal': journal === undefined ? 'lecture' : journal === null ? 'passu' : String(journal.length) }}>
           {journal === undefined ? <Rangee titre={'\u00a0'} sousTitre={'\u00a0'} attrs={{ 'aria-hidden': 'true' }}/> : null}
           {journal === null ? <Rangee titre={tr('ac.journal.passu')} sousTitre={tr('ac.journal.passuSous')} lignes={2}/> : null}

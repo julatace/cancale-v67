@@ -85,6 +85,8 @@ import RepublierPriorite, { usePrioSelection, PleinRepublier } from '../natif/ec
 // (23 déc., ext-conseils, idée 2 de « Les 8 ») Les meilleures heures PAR COMPTE (heure de Paris, ses ventes prouvées), sous chaque
 // compte de « Republier », et publiées pour le panneau (« Programmer à … ») — src/meilleureHeure/publier.js.
 import { useHeuresComptes } from '../meilleureHeure/publier.js';
+import { NE_PAS_TOUCHER_CLE, negociationsPubliees, raisonSelection, cleRaisonSelection, gaProtege } from '../gardesAutomatismes.js';   // (24 déc., propositions 201-212)
+import { CLE_PUB_OSR } from '../offresSansReponse.js';
 import { LiveStatsCarte as LiveStatsHeures, sbAuth as sbAuthHeures, withOwner as withOwnerHeures } from '../App.jsx';
 const DEP_HEURES = { base: SUPABASE_URL, headers: () => sbAuthHeures(), owner: () => AUTH.user?.id, withOwner: (r) => withOwnerHeures(r) };
 import { comptesPersonnels, CLE_ROLES_COMPTES } from '../rolesComptes.js';
@@ -853,12 +855,19 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     gesteVrm(tr('egalite.enregistre', { quoi: tr('egalite.col.' + (champs.min !== undefined ? 'prixMini' : 'achat')) }), r.ops, {}, () => setTic((t) => t + 1));
     return { ok: true };
   };
+  // (24 déc., propositions 201, 202, 212) LES GARDES d'un article (src/gardesAutomatismes.js) : sa clé de raison, ou ''.
+  const nptA = load(NE_PAS_TOUCHER_CLE, null);
+  const negosA = (() => { try { return negociationsPubliees(JSON.parse(localStorage.getItem(CLE_PUB_OSR) || 'null'), { owner: AUTH.user?.id || '' }); } catch (_) { return null; } })();
+  const gardeArticle = (a) => { const v = vintedDe(a);
+    return cleRaisonSelection(raisonSelection({ it: v ? { reservee: v.reservee === true } : null, site: v ? 'vinted' : '', id: v ? v.id : '', numero: a.numero || '', nePasToucher: nptA,
+      negociations: negosA })) || (gaProtege(nptA, { numero: a.numero || '', annonces: a.annonces }) ? 'ga.raison.nePasToucher' : ''); };
   const actions = ACTIONS.map((A) => ({
     cle: A.cle, libelle: tr(A.libelle), icone: A.icone, courante: !!A.courante, phrase: A.cle === 'agent' ? tr('agent.action.phrase') : A.cle === 'supprimer' ? tr('sm.phrase', { n: SUPPRESSION_MAX }) : A.cle === 'masquer' ? tr('ag.action.masquer.phrase') : tr('egalite.action.' + cleActionTr[A.cle] + '.phrase'),
     // (27 nov., banc annonces-actions S — règle du 5 nov., src/annoncesActions.js `raisonPasSelectionnable`) une annonce que Vinted
     // VÉRIFIE (lu, jamais deviné) ne se coche pour aucune action Vinted, et la raison est dite sur sa rangée.
-    pour: (a) => (A.sites ? a.annonces.some((x) => x.etat === 'enligne' && A.sites.includes(x.site) && !x.verif) : A.tousSites ? !!a.numero && a.annonces.some((x) => x.etat === 'enligne') : (() => { const v = vintedDe(a); return !!v && A.etats.includes(v.etat) && !v.verif; })()),
-    raisonLigne: A.tousSites ? null : (a) => { const v = vintedDe(a); return v && v.verif ? tr('egalite.action.verifVinted') + ' — ' + tr('egalite.verif.pourquoi') : ''; },
+    pour: (a) => (A.sites ? a.annonces.some((x) => x.etat === 'enligne' && A.sites.includes(x.site) && !x.verif) && !gardeArticle(a) : A.tousSites ? !!a.numero && a.annonces.some((x) => x.etat === 'enligne') : (() => { const v = vintedDe(a); return !!v && A.etats.includes(v.etat) && !v.verif && !gardeArticle(a); })()),
+    // (24 déc., propositions 201, 202, 212) réservée (lu), « Ne pas toucher », une offre qui attend : la raison sur la rangée.
+    raisonLigne: A.tousSites ? null : (a) => { const v = vintedDe(a); if (v && v.verif) return tr('egalite.action.verifVinted') + ' — ' + tr('egalite.verif.pourquoi'); const g = gardeArticle(a); return g ? tr(g) : ''; },
     juger: (sel) => {
       if (!sel.length) return { ok: false, raison: tr('egalite.selection.aucune') };
       // (25 nov., e2e-extension-vert) Un geste du panneau, et l'extension d'ici ne sait pas ouvrir le panneau : fermé, dit.

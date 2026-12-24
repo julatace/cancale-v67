@@ -17,7 +17,8 @@ import { ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from '../actionsExtension.js'
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { avatarPersonne } from '../messages/avatarPersonne.js';   // (28 nov., messages-parfaits) la photo de profil de l'en-tête du fil (jamais la photo de l'article)
 // (22 nov., choix n° 33 et 35 de Julien) Les offres reçues restées sans réponse, la même photo sur deux annonces en ligne.
-import { offresSansReponse, publierOffresSansReponse } from '../offresSansReponse.js';
+import { offresSansReponse, publierOffresSansReponse, CLE_PUB_OSR, EVT_OSR } from '../offresSansReponse.js';
+import { NE_PAS_TOUCHER_CLE, negociationsPubliees, raisonSelection, cleRaisonSelection } from '../gardesAutomatismes.js';   // (24 déc., propositions 201-212)
 import { joursBenefice, jourVente } from '../ventesJours.js';   // (30 nov., lot benefices-jours) le bénéfice jour par jour, au jour de Paris
 import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
@@ -13607,8 +13608,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       </div>
     </>);
   };
+  // (24 déc., propositions 201, 202, 212) Les gardes d'une annonce (src/gardesAutomatismes.js) : réservée pour un acheteur (lu),
+  // « Ne pas toucher » (SON toucher, par identité), une offre qui attend sa réponse (publiée par Messages) — elle ne se coche pas,
+  // la raison est dite sur sa rangée. Relu quand l'une des deux sources change.
+  const [gardesTick, setGardesTick] = useState(0);
+  useEffect(() => { const f = (e) => { if (!e || !e.detail || e.type === EVT_OSR || e.detail.k === NE_PAS_TOUCHER_CLE) setGardesTick((n) => n + 1); };
+    window.addEventListener('vrm:save', f); window.addEventListener(EVT_OSR, f); const fin = onCloudReady(() => setGardesTick((n) => n + 1));
+    return () => { window.removeEventListener('vrm:save', f); window.removeEventListener(EVT_OSR, f); if (typeof fin === 'function') fin(); }; }, []);
   const annSelectionnables = useMemo(() => {
     const out = []; const vus = new Set();
+    const nptG = load(NE_PAS_TOUCHER_CLE, null);
+    const negosG = (() => { try { return negociationsPubliees(JSON.parse(localStorage.getItem(CLE_PUB_OSR) || 'null'), { owner: AUTH.user?.id || '' }); } catch (_) { return null; } })();
     const nomAcc = (acc, uid) => (acc && acc.vinted_user_id ? accNameOf(acc) : '') || (uid ? `compte ${uid}` : 'compte inconnu');
     const prixNum = (p) => { const v = p && typeof p === 'object' ? p.amount : p; const n = Number(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
     const ajoute = (it, etatForce) => {
@@ -13620,7 +13630,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const prix = prixNum(i && i.prix != null && i.prix !== '' ? i.prix : it.price);
       const nph = i && i.nph != null && i.nph !== '' ? Number(i.nph) : (Number.isFinite(it.photoCount) ? it.photoCount : undefined);
       out.push({ id, uid, compte: nomAcc(it._acc, uid), domain: (it._acc && it._acc.domain) || 'www.vinted.fr', etat,
-        raisonPas: raisonPasSelectionnable(etat), titre, prix, photo: it.photo || '', numero: e.numero ? String(e.numero) : '',
+        raisonPas: raisonPasSelectionnable(etat) || (() => { const c = cleRaisonSelection(raisonSelection({ it, site: 'vinted', id, numero: e.numero || '', nePasToucher: nptG, negociations: negosG })); return c ? tr(c) : ''; })(), titre, prix, photo: it.photo || '', numero: e.numero ? String(e.numero) : '',
         // (15 nov., « je veux TOUTES les photos ») Les photos que la lecture porte (fiche de la page d'abord),
         // et combien Vinted en annonce : « Republier à la main » les prend toutes, et dit s'il en manque.
         photos: (Array.isArray(it.photosDetail) && it.photosDetail.length ? it.photosDetail : (Array.isArray(it.photos) ? it.photos : [])).map((p) => (typeof p === 'string' ? p : ((p && (p.full_size_url || p.url)) || ''))).filter(Boolean).slice(0, 20),
@@ -13656,7 +13666,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     for (const b of (brVinted.liste || [])) ajoute(b, 'brouillon');
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [annBase, annMasquees, brVinted.liste, numeros, buyByNum]);
+  }, [annBase, annMasquees, brVinted.liste, numeros, buyByNum, gardesTick]);
   // Une sélection qui ne correspond plus à rien de lu (vendue, plus sur Vinted) se nettoie.
   useEffect(() => {
     if (!selAnn.length) return;

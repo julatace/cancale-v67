@@ -27,7 +27,7 @@ function ApercuBaisse({ uids, regle, load, lireDressing }) {
     let vif = true; setRes(undefined);
     if (typeof lireDressing !== 'function' || !uids.length) { setRes(null); return undefined; }
     const fiches = load('vinted_annonce_numeros', {}) || {}, achats = load('vinted_buyprice_by_num', {}) || {};
-    Promise.all(uids.map((u) => Promise.resolve(lireDressing(u)).then((items) => (Array.isArray(items) ? baissesPrevues({ items, fiches, achatParNum: achats, cmds: [], regle, uid: u, maintenant: Date.now() }) : null), () => null)))
+    Promise.all(uids.map((u) => Promise.resolve(lireDressing(u)).then((items) => (Array.isArray(items) ? baissesPrevues({ items, fiches, achatParNum: achats, cmds: [], regle, uid: u, maintenant: Date.now(), nePasToucher: load('vrm_ne_pas_toucher', null) }) : null), () => null)))
       .then((ls) => { if (!vif) return; const ok = ls.filter(Array.isArray); setRes(ok.length ? resumeBaisse(ok.flat()) : null); });
     return () => { vif = false; };
   }, [uids.join(','), regle.pct, regle.jours]);   // eslint-disable-line react-hooks/exhaustive-deps

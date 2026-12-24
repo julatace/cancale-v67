@@ -16,6 +16,7 @@
 // sur Leboncoin, allumé par défaut depuis le 9 déc. — `rpReglageDe`, la règle de l'extension). Le plancher (prix mini, sinon
 // ta règle générale) n'est jamais franchi : `apercuBaisse` le prouve ligne par ligne (scripts/audit-automatismes-clairs.cjs).
 import { plancherBaisse, baisseDue, centimesPoses, regleDuCompte, REGLE_CLE } from '../reglesAuto.js';
+import { gaMoteursPrix, gaRaisonGeste } from '../gardesAutomatismes.js';   // (24 déc., propositions 201, 206, 212)
 import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { rpReglageDe } from '../retirerPartout.js';
 import { rjLu } from '../robotJournal.js';
@@ -150,7 +151,7 @@ export function effetAutomatisme(a, { load } = {}) {
 // <apercu-baisse-regle>
 const miseEnLigne = (it) => { const ms = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (n < 1e11 ? n * 1000 : n) : 0; };
   return it ? (ms(it.created_at_ts) || ms(it.photo && it.photo.high_resolution && it.photo.high_resolution.timestamp)) : 0; };
-export function baissesPrevues({ items, fiches, achatParNum, cmds, regle, uid, maintenant }) {
+export function baissesPrevues({ items, fiches, achatParNum, cmds, regle, uid, maintenant, nePasToucher = null }) {
   const t = Number.isFinite(maintenant) ? maintenant : Date.now();
   const out = [], u = String(uid || '');
   if (!regle || !Array.isArray(items)) return out;
@@ -165,6 +166,9 @@ export function baissesPrevues({ items, fiches, achatParNum, cmds, regle, uid, m
     if (devise !== 'EUR') continue;
     const num = String(fiche.numero || '').slice(0, 12);
     const prixC = centimesPoses(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
+    // (24 déc., propositions 201 et 212) réservée pour un acheteur (lu) ou « Ne pas toucher » : jamais baissée (src/gardesAutomatismes.js).
+    const garde = gaRaisonGeste({ it, site: 'vinted', id, numero: fiche.numero || '', auto: false, negociations: new Set(), nePasToucher });
+    if (garde) { out.push({ id, num, prixC, non: garde }); continue; }
     const lies = cs.filter((c) => c && c.cle === cle);
     if (lies.some((c) => c.etat === 'attente' || c.etat === 'pris')) { out.push({ id, num, prixC, non: 'attente' }); continue; }
     const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
@@ -238,6 +242,14 @@ export function demandeBascule(a, actif, { uids = [], actuelle = null, regle = n
 export function ecrireBascule({ a, actif, uids, regle = null, confirme = false, load, save, maintenant = Date.now() }) {
   const d = demandeBascule(a, actif, { uids, actuelle: load(a.reglage, null), regle });
   if (!d || !d.demandes.length) return 'rien';
+  // (24 déc., proposition 206) UN SEUL MOTEUR DE PRIX PAR COMPTE : allumer la baisse par règle sur un compte dont le CYCLE (réglé
+  // dans l'extension, `vinted_bleam.comptes[uid].cycle`) est allumé est refusé, et dit — rien n'est écrit (aucun compte). Le cycle
+  // ne s'éteint pas d'ici : c'est SON réglage, dans le panneau de l'extension. Une lecture ratée de `vinted_bleam` n'écrit rien.
+  if (a.reglage === REGLE_CLE && actif === true) {
+    let bleam; try { bleam = load('vinted_bleam', null); } catch (_) { return 'lecture'; }
+    if (bleam === undefined) return 'lecture';
+    if (d.demandes.some((dem) => dem && gaMoteursPrix(null, bleam, dem.uid).cycle)) return 'conflit-cycle';
+  }
   let actuelle = load(d.cle, null);
   for (const dem of d.demandes) {
     const r = reglageAutoNormalise(d.cle, dem, actuelle, confirme === true, maintenant);

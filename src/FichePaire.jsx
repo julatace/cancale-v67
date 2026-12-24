@@ -178,7 +178,7 @@ const dateFd = (t) => { const d = new Date(t); if (!Number.isFinite(d.getTime())
 const ICONE_TUILE = { note: 'pencil', photos: 'camera', certificat: 'doc', prix: 'tag', publier: 'shop', republier: 'sync', dupliquer: 'copy', taille: 'grid', bordereau: 'printer', numero: 'journal' };
 const ATTRS_TUILE = { prix: { 'data-fiche-prix': '' }, publier: { 'data-fiche-publier-ailleurs': '' }, republier: { 'data-fiche-republier': '' }, dupliquer: { 'data-fiche-dupliquer': '' } };
 
-export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, onRelierAchat = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, partout = null, offresAuto = null }) {
+export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, onRelierAchat = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null, partout = null, offresAuto = null, nePasToucher = null }) {
   const calculsOuverts = useCalculsOuverts();   // (23 déc.) gratuit et 9,99 € : la courbe (vues, favoris) est une analyse
   const [vueFiche, setVueFiche] = useVueFiche();
   const slotCtx = React.useCallback((el) => poserSlot('contexte', el), []);
@@ -266,6 +266,16 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     </Groupe>;
     // Au téléphone, la fiche v4 le montre sur sa page même (sous les sites), pas derrière « ⋯ » : les mêmes faits, sa rangée v4.
     return { groupe, v4: { titre: tr('oaf.titre'), sous, actif: offresAuto.actif, onChange: (v) => offresAuto.onChange(v), aria: tr('oaf.interrupteur'), mini: fm.cents == null ? '' : String(fm.cents) } };
+  })();
+  // (24 déc., proposition 212) « NE PAS TOUCHER » : l'interrupteur qui sort l'article de TOUS les automatismes (baisse, cycle, offres
+  // auto, offre aux favoris, republication en série, automatismes eBay) ; posé par l'hôte (identités de l'article, SYNC_KEYS).
+  const npt = (() => {
+    if (!nePasToucher || typeof nePasToucher.actif !== 'boolean' || double) return null;
+    const sous = nePasToucher.actif ? tr('ga.npt.sousOn') : tr('ga.npt.sousOff');
+    const groupe = <Groupe attrs={{ 'data-fd-npt': nePasToucher.actif ? 'on' : 'off' }}>
+      <Rangee titre={tr('ga.npt.titre')} sousTitre={sous} interrupteur={{ actif: nePasToucher.actif, onChange: (v) => nePasToucher.onChange(v), attrs: { 'data-fd-npt-interrupteur': '', 'aria-label': tr('ga.npt.titre') } }}/>
+    </Groupe>;
+    return { groupe, v4: { titre: tr('ga.npt.titre'), sous, actif: nePasToucher.actif, onChange: (v) => nePasToucher.onChange(v) } };
   })();
   // (15 nov., rouges-connus) La paire lue sans titre prend celui de la LIGNE touchée (la même annonce, par identité).
   const titre = A ? (A.titre || (A.p.etat === 'rien' ? 'N° jamais servi' : (depuis && depuis.titre) || 'Sans titre')) : ((depuis && depuis.titre) || tr('fiche.sansTitre'));
@@ -436,6 +446,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
           return l.length ? <>{l.map((x) => <CourbeAutreSite key={x.site + ':' + x.id} site={x.site} id={String(x.id)} lire={lireAutreAnnonce}/>)}</> : null; })(),
         lecture: p && lecture ? <Herite nu attrs={{ 'data-fiche-lecture': '' }}>{tr('fpx.lectureEnCours')}</Herite> : null,
         miniAuto: miniAuto ? miniAuto.groupe : null, miniAutoV4: miniAuto ? miniAuto.v4 : null,
+        nePasToucher: npt ? npt.groupe : null, nePasToucherV4: npt ? npt.v4 : null,
       }}/>
   );
 }

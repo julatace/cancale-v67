@@ -67,6 +67,10 @@ if (MUT) {
   if (MUT === 'tracecle') remplace('api/_lib/securite-compte.js', "const cleAuto = CLE_MOTEUR_EBAY[e.moteur] || null;", "const cleAuto = e.moteur ? 'ebay' : null;");
   if (MUT === 'traceprojection') remplace('api/_lib/securite-compte.js', 'select=journal:data->journal,comptes:data->comptes', 'select=data');
   if (MUT === 'sku') remplace(L, "etat = l2 && l2.itemId === neuf && l2.sku === j.sku &&", 'etat = l2 && l2.itemId === neuf &&');
+  // (24 déc., propositions 211 et 212) offre en attente · offres pas lues · « Ne pas toucher ».
+  if (MUT === 'offreattente') remplace(L, "if (enOffre.has(String(a.itemId))) { await saute('baisse', a.itemId, num, 'offre-en-attente'); continue; }", '');
+  if (MUT === 'offrespassu') remplace(L, 'enOffre = complet ? ids : null;', 'enOffre = ids;');
+  if (MUT === 'npt') remplace(L, "{ const pr = protege(a.itemId, num); if (pr) { await saute('baisse', a.itemId, num, pr); continue; } }\n      if (enOffre === null)", 'if (enOffre === null)');
   RACINE = tmp;
 }
 
@@ -110,7 +114,7 @@ const remettreBase = (main = {}) => {
 
 // ── le faux eBay ──
 let messagesRecus = [];   // (22 déc., lot ebay-poli) les questions d'acheteurs servies par GetMemberMessages
-let items = {}, eligibles = [], offresRecues = [], journal = [], frais = '0.00', compteurNeuf = 900;
+let items = {}, eligibles = [], offresRecues = [], journal = [], frais = '0.00', compteurNeuf = 900, boEnPanne = false;
 const debut = (jours) => new Date(T0 - jours * JOUR).toISOString();
 const remettreEbay = () => {
   items = {
@@ -121,7 +125,7 @@ const remettreEbay = () => {
     '120000000005': { sku: 'VRM-52', prix: '70.00', statut: 'Completed', debut: debut(70), obs: 0, invendu: true },   // présente : relancée
     '120000000006': { sku: 'VRM-77', prix: '70.00', statut: 'Completed', debut: debut(70), obs: 0, invendu: true },   // pas prouvée chez lui
   };
-  eligibles = []; offresRecues = []; messagesRecus = []; journal = []; frais = '0.00'; compteurNeuf = 900;
+  eligibles = []; offresRecues = []; messagesRecus = []; journal = []; frais = '0.00'; compteurNeuf = 900; boEnPanne = false;
 };
 const XML_OK = (appel, inner) => `<?xml version="1.0" encoding="UTF-8"?><${appel}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack>${inner || ''}</${appel}Response>`;
 const ITEM = (id, a, plein = true) => `<Item><ItemID>${id}</ItemID><Title>Paire inventée ${id.slice(-2)}</Title>${a.sku ? `<SKU>${a.sku}</SKU>` : ''}<Currency>EUR</Currency><StartPrice currencyID="EUR">${a.prix}</StartPrice>`
@@ -161,6 +165,7 @@ global.fetch = async (url, opts = {}) => {
     if (appel === 'VerifyRelistFixedPriceItem') return xmlRep(XML_OK('VerifyRelistFixedPriceItem', `<ItemID>0</ItemID><Fees><Fee><Name>InsertionFee</Name><Fee currencyID="EUR">${frais}</Fee></Fee><Fee><Name>ListingFee</Name><Fee currencyID="EUR">${frais}</Fee></Fee></Fees>`));
     if (appel === 'RelistFixedPriceItem') { const a = items[id]; const neuf = '1200000009' + (compteurNeuf++); items[neuf] = { ...a, statut: 'Active', invendu: false, debut: new Date().toISOString(), sku: MUT === 'sku' ? 'AUTRE' : a.sku }; a.relanceeEn = neuf; a.invendu = false; return xmlRep(XML_OK('RelistFixedPriceItem', `<ItemID>${neuf}</ItemID><Fees></Fees>`)); }
     if (appel === 'GetBestOffers') {
+      if (boEnPanne) return new Response('panne', { status: 500 });
       const par = {};
       for (const o of offresRecues) (par[o.itemId] = par[o.itemId] || []).push(o);
       const g = Object.entries(par).map(([iid, l]) => `<ItemBestOffers><Item><ItemID>${iid}</ItemID></Item><BestOfferArray><BestOffer><BestOfferID>x</BestOfferID></BestOffer></BestOfferArray><BestOffers>${l.map((o) => `<BestOffer><BestOfferID>${o.id}</BestOfferID><Buyer><UserID>${o.buyer}</UserID></Buyer><Price currencyID="EUR">${o.prix}</Price><Quantity>1</Quantity><Status>Active</Status><ExpirationTime>${new Date(T0 + 2 * JOUR).toISOString()}</ExpirationTime></BestOffer>`).join('')}</BestOffers></ItemBestOffers>`).join('');
@@ -341,6 +346,31 @@ const tousLesCorps = [];
     p = await passer(T0);
     b = etatAuto().comptes.principal.baisses['120000000001'] || {};
     dit(b.etat === 'en-cours' && revisesDe(p, '120000000001') === 0 && etatAuto().journal.some((e) => e.etat === 'saute' && e.raison === 'en-cours'), '« en-cours » depuis 5 min ⇒ ni tranchée ni refaite, mais DITE (« en-cours » au journal des sautés)', JSON.stringify(b));
+  });
+  await essaie('U. (24 déc.) 211 offre en attente, 212 « Ne pas toucher »', async () => {
+    remettreBase(); remettreEbay();
+    offresRecues = [{ itemId: '120000000001', id: 'bo-u1', buyer: 'acheteur_u', prix: '85.00' }];
+    await allumer({ baisse: { actif: true, pct: 10, jours: 14 } });
+    let p = await passer(T0);
+    let rev = p.journal.filter((x) => x.appel === 'ReviseInventoryStatus').map((x) => balise(x.corps, 'ItemID'));
+    dit(!rev.includes('120000000001') && rev.includes('120000000002'), 'U1 une offre en attente sur 01 ⇒ PAS de baisse sur 01 ; 02 (sans offre) baisse', rev.join(','));
+    const sautes = JSON.stringify(etatAuto());
+    dit(/offre-en-attente/.test(sautes), 'U1b le saut est dit (« offre-en-attente »)', sautes.slice(0, 200));
+    remettreBase(); remettreEbay(); boEnPanne = true;
+    await allumer({ baisse: { actif: true, pct: 10, jours: 14 } });
+    p = await passer(T0);
+    rev = p.journal.filter((x) => x.appel === 'ReviseInventoryStatus');
+    dit(rev.length === 0, 'U2 les offres pas lues (GetBestOffers en panne) ⇒ AUCUNE baisse (pas su)', String(rev.length));
+    remettreBase({ vrm_ne_pas_toucher: { v: 1, nums: { 41: T0 }, annonces: {} } }); remettreEbay();
+    await allumer({ baisse: { actif: true, pct: 10, jours: 14 } });
+    p = await passer(T0);
+    rev = p.journal.filter((x) => x.appel === 'ReviseInventoryStatus').map((x) => balise(x.corps, 'ItemID'));
+    dit(!rev.includes('120000000001') && rev.includes('120000000002'), 'U3 « Ne pas toucher » sur le N° 41 ⇒ son annonce eBay (VRM-41) jamais baissée ; les autres oui', rev.join(','));
+    remettreBase({ vrm_ne_pas_toucher: { v: 1, nums: {}, annonces: { 'ebay:120000000002': T0 } } }); remettreEbay();
+    await allumer({ baisse: { actif: true, pct: 10, jours: 14 } });
+    p = await passer(T0);
+    rev = p.journal.filter((x) => x.appel === 'ReviseInventoryStatus').map((x) => balise(x.corps, 'ItemID'));
+    dit(!rev.includes('120000000002') && rev.includes('120000000001'), 'U4 « Ne pas toucher » posé sur l’annonce ebay:…02 ⇒ elle seule épargnée', rev.join(','));
   });
   await essaie('D. E2 offre aux observateurs', async () => {
     remettreBase(); remettreEbay();
