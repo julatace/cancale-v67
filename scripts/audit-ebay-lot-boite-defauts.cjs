@@ -287,7 +287,10 @@ function extraire(src, nom) {
   // ═══ B · BRANCHEMENT ═════════════════════════════════════════════════════
   const EB = lire('src/ecrans/Ebay.jsx');
   dit(/composerDescription\(\{ texte: descriptionEbayPropre\(d\.description\)/.test(EB) && /conditionDescription: comp\.conditionDescription/.test(EB) && /lot: lotN/.test(EB), 'B1 le formulaire (vérifier, publier, programmer) compose la description par LA règle et envoie le lot');
-  dit(/if \(b\.item\.lot && !\(opts && opts\.dejaConfirme\)\) \{\s*const ok = await askConfirm\(/.test(EB) && /b\.item\.lot\.map\(\(n\) => 'N°' \+ n\)/.test(EB), 'B2 le lot ne part qu\'après SA confirmation, qui nomme chaque N°');
+  dit(/if \(b\.item\.lot && !\(opts && opts\.dejaConfirme\)\) \{\s*const ok = await askConfirm\(/.test(EB) && /b\.item\.lot\.map\(\(n\) => 'N°(?:\\u00a0| )?' \+ n\)/.test(EB), 'B2 le lot ne part qu\'après SA confirmation, qui nomme chaque N°');
+  // (24 déc.) Depuis le récapitulatif « Avant de publier » (`dejaConfirme`), c'est LUI qui nomme chaque N° du lot.
+  { const RC = lire('src/ebay/RecapPublierEbay.jsx');
+    dit(/case 'lot': return tr\('epubl\.ligne\.lot\.v', \{ liste: \(v\.liste \|\| \[\]\)\.map\(\(n\) => 'N°' \+ n\)/.test(RC), 'B2b le récapitulatif avant de publier (qui vaut confirmation) nomme chaque N° du lot'); }
   dit(/aspectsAvecAccessoires\(asp, cat\.accAspects/.test(EB) && /DetailsArticleEbay/.test(EB) && /PlancherLotEbay/.test(EB), 'B3 cases, défauts et plancher sont à l\'écran et branchés');
   dit(/'vrm_ebay_details',/.test(lire('src/App.jsx')), 'B4 le registre des cases et défauts est synchronisé (SYNC_KEYS), écrit sur SON geste');
   const COMPOSANT = lire('src/ebay/LotDetailsEbay.jsx');

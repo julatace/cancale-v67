@@ -53,7 +53,7 @@ export default {
   "ebi.hue.douane.contenu": "Décris l’article précisément, valeur {valeur} (le prix payé, sans le port), et son code SH si tu le connais.",
   "ebi.hue.douane.contenuSans": "Décris l’article précisément, sa valeur (le prix payé, sans le port) et son code SH si tu le connais.",
   "ebi.hue.t.douane.numeroEbay": "Le numéro de taxe d’eBay",
-  "ebi.hue.douane.numeroEbay": "eBay a déjà encaissé la taxe : recopie {numeros} sur la déclaration.",
+  "ebi.hue.douane.numeroEbay": "eBay a déjà perçu la taxe : recopie {numeros} sur la déclaration.",
   "ebi.hue.t.douane.droits": "Droits et taxes",
   "ebi.hue.douane.droits": "À la charge de l’acheteur à l’arrivée.",
   "ebi.hue.t.douane.delai": "Délai",

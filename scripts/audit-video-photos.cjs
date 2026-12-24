@@ -65,7 +65,10 @@ async function navigateur() {
       if (f.startsWith(path.join(RACINE, 'src')) && fs.existsSync(f)) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(f) });
       return route.fulfill({ status: 404, body: '' });
     }
-    if (u.host === 'autre.local') return route.fulfill({ contentType: 'image/png', body: PNG });   // sans Access-Control-Allow-Origin
+    // Un site qui ne permet PAS la lecture par une autre origine. (24 déc.) Playwright ajoute de lui-même
+    // `Access-Control-Allow-Origin` à une réponse servie par `fulfill` qui n'en a pas : l'absence ne se simule plus, on pose
+    // donc une origine AUTRE que celle de la page (ce que fait un vrai serveur qui n'autorise que les siens).
+    if (u.host === 'autre.local') return route.fulfill({ contentType: 'image/png', body: PNG, headers: { 'access-control-allow-origin': 'https://seulement-lui.local' } });
     return route.abort();
   });
   await page.goto('http://banc.local/');

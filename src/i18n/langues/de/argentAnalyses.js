@@ -88,7 +88,7 @@ export default {
   "argan.off.r20": "10 bis 20 %",
   "argan.off.r30": "20 bis 30 %",
   "argan.off.r30plus": "Über 30 %",
-  "argan.off.pourquoi": "Ein Verkauf per Angebot: ein Endpreis unter dem ausgeschriebenen Preis, mit dem Käufer verhandelt (Vinted vermerkt es in der Transaktion). Nachlass = ausgeschriebener Preis − Endpreis, als Anteil am ausgeschriebenen Preis. Ein Bündel oder eine ungelesene Transaktion wird nicht bewertet.",
+  "argan.off.pourquoi": "Ein Verkauf per Angebot: ein Endpreis unter dem angezeigten Preis, mit dem Käufer verhandelt (Vinted vermerkt es in der Transaktion). Nachlass = angezeigter Preis − Endpreis, als Anteil am angezeigten Preis. Ein Bündel oder eine ungelesene Transaktion wird nicht bewertet.",
   "argan.ou.q": "Meine Verkäufe nach Plattform?",
   "argan.ou.ligne": "des Umsatzes auf {site}",
   "argan.ou.pourquoi": "Der Anteil am verkauften Betrag (abgeschlossene Verkäufe mit bekanntem Betrag), pro Plattform und pro Konto. Ein von den Summen ausgeschlossenes Konto fehlt.",
