@@ -126,7 +126,9 @@ export default function Tarifs() {
             (src/abonnement/OffresV3.jsx), mêmes prix (règle du serveur, api/_lib/plan-regle.js) ; chaque geste est un lien vers
             l'inscription (`lien`). Le comparatif et l'essai restent ceux de cette page (pas de doublon). */}
         <section className="vt-offres" data-offres-vtools="" data-offres-v3-page="" aria-label={tr('tarifs.offres.titre')}>
-          <OffresV3 titre={false} lien={() => (connecte ? LIEN_GERER : '/?inscription')} bientot={() => false} comparatif={false} bas={false} theme="sombre"/>
+          {/* (24 déc., nouveau-client D3) Le lien d'une offre porte SON offre (`?offre=<cle>`) : captée à l'inscription
+              (src/abonnement/ouvrirOffres.js `capterOffreDeLAdresse`), l'écran des offres s'ouvre ensuite sur la bonne. */}
+          <OffresV3 titre={false} lien={(offre) => (connecte ? LIEN_GERER : '/?inscription' + (offre && offre !== 'gratuit' ? '&offre=' + offre : ''))} bientot={() => false} comparatif={false} bas={false} theme="sombre"/>
         </section>
         {/* (21 déc., landing-seo — conseils #67, #24) Sous les cartes, sans toucher à leur style : la réassurance (vraie) et
             l'année (MOIS_PAYES_ANNUEL × le mois, CGV « Formule annuelle »). Les mêmes clés que la page d'accueil. */}

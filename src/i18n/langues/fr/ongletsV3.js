@@ -228,6 +228,8 @@ export default {
   "v4.vide.rienLu.ligne": "L’extension lit tes comptes Vinted.",
   "v4.vide.rienLu.brancher": "Brancher l’extension",
   "v4.vide.rienLu.ouvrir": "Ouvrir Vinted",
+  "v4.vide.rienLu.ligneEbay": "VRM lit tes ventes eBay.",
+  "v4.vide.rienLu.ebay": "Ouvrir eBay",
   // (24 déc., aujourdhui-finitions)
   "v4.ecart.vsSem": "vs sem. passée",
   "v4.ecart.memeMoment": "au même moment",

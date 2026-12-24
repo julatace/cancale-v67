@@ -25,6 +25,7 @@ import { Anneau, TuilePaire, CaseInventaire, useArrive } from '../Jeu.jsx';   //
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) le logo du site de chaque colis
 const NOM_SITE_VUES = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
+import { texteGesteRienLu } from '../../rienLu.js';   // (24 déc., nouveau-client) les mots/l'icône du geste « rien lu » (eBay compris)
 import { Pourquoi, Actions, Glyphe, Page, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Vide, Segmente, Colonnes, Colonne, Carte, Tuiles, Tuile, TuileUne, Pastille, Faits, Fait, Feuille, Courbe, Progression, Champ, ListeOrdonnee, Editable, Toast, useOrdinateur, GrapheJours, Etincelle, Repartition, Heros, ActionsRondes, CasesChiffres, LienEntete } from '../index.js';
 import { CARTES_AUJOURDHUI, CARTES_DEFAUT, cartesChoisies } from '../../aujourdhui/modele.js';
 import { lignesCeMatin } from '../../aujourdhui/ceMatin.js';
@@ -1021,10 +1022,12 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
         <div className="n-v4-journee" data-v4-rien-lu-corps="">
           {coqueOrdi ? <header className="n-tb-tete" data-tb-tete-tablette=""><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1></div>{teteDroite}</header> : null}
           {ordinateur ? <div data-tb="alertes"><LigneAlertes Icon={Icon}/></div> : null}
-          <VideV4 titre={tr('v4.vide.rienLu.titre')} ligne={tr('v4.vide.rienLu.ligne')}
-            bouton={tr(gesteRienLu && gesteRienLu.cle === 'ouvrir' ? 'v4.vide.rienLu.ouvrir' : 'v4.vide.rienLu.brancher')}
-            icone={<Icon name={gesteRienLu && gesteRienLu.cle === 'ouvrir' ? 'shop' : 'link'} size={19}/>}
+          {(() => { const g = texteGesteRienLu(gesteRienLu ? gesteRienLu.cle : ''); return (
+          <VideV4 titre={tr('v4.vide.rienLu.titre')} ligne={tr(g.ligne)}
+            bouton={tr(g.bouton)}
+            icone={<Icon name={g.icone} size={19}/>}
             onClick={gesteRienLu ? gesteRienLu.faire : null} attrs={{ 'data-v4-vide': 'rien-lu', 'data-v4-rien-lu-geste': gesteRienLu ? gesteRienLu.cle : '' }}/>
+          ); })()}
           <Groupe><Rangee icone={<Icon name="camera" size={22}/>} titre={tr('v2.creerAnnonce')} fin="chevron" onClick={() => ouvrirPreparerPhotos()} attrs={{ 'data-na-creer': 'aujourdhui' }}/></Groupe>
         </div>
       </Page>

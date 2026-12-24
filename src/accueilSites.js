@@ -135,6 +135,13 @@ export function poserOrdreSites(ordre) {
   prevenir();
 }
 export const ordreSitesCourant = () => affiche();
+// (24 déc., nouveau-client) Les sites où un compte est relié, pour choisir LE geste d'un état vide (src/rienLu.js) : `undefined`
+// pas su · `null` lecture ratée · la liste des sites. Rien n'est recompté — c'est la même source que l'ordre (reliesPublies).
+export const sitesReliesCourant = () => (Array.isArray(reliesPublies) ? [...reliesPublies] : reliesPublies);
+export function useSitesRelies() {
+  const v = React.useSyncExternalStore((f) => { abonnes.add(f); return () => abonnes.delete(f); }, () => version, () => version);
+  return React.useMemo(() => (Array.isArray(reliesPublies) ? [...reliesPublies] : reliesPublies), [v]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 // Un choix posé sur un autre appareil (reçu du nuage) ou un autre onglet : relu à chaque écriture de l'app (`vrm:save`) et du
 // navigateur (`storage`) ; on ne prévient que si le choix a vraiment changé.
 let choixVu = null, ecoute = false;

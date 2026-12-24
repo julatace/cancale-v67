@@ -32,3 +32,22 @@ export function ouvrirOffres(cle = 'pro') {
   try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: LIEN_OFFRES })); } catch (_) {}
   return c;
 }
+// (24 déc., nouveau-client D3) L'offre choisie sur /tarifs est PERDUE à l'inscription : chaque geste menait à `/?inscription`
+// sans l'offre. Elle est maintenant portée par le lien (`?offre=<cle>`), captée UNE fois au premier démarrage, posée (l'écran
+// des offres s'ouvre alors sur SON offre), et le paramètre est effacé de l'adresse. 'gratuit' ne pose rien (aucune offre à ouvrir).
+export function capterOffreDeLAdresse() {
+  let cle = '';
+  try {
+    const u = new URL(window.location.href);
+    cle = String(u.searchParams.get('offre') || '').toLowerCase();
+    if (u.searchParams.has('offre')) { u.searchParams.delete('offre'); window.history.replaceState(window.history.state, '', u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash); }
+  } catch (_) { cle = ''; }
+  if (!OFFRES_DEMANDABLES.includes(cle) || cle === 'gratuit') return null;
+  return poserOffreDemandee(cle);
+}
+// L'offre demandée SANS l'effacer (pour un libellé « Commencer l'essai de <offre> » ou un geste qui la rejoue).
+export function offreDemandeeCourante() {
+  let c = demandee;
+  if (!c) { try { c = sessionStorage.getItem(CLE); } catch (_) { c = null; } }
+  return OFFRES_DEMANDABLES.includes(c) ? c : null;
+}

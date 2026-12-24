@@ -47,9 +47,16 @@ const MESURER = () => {
     debordePage: document.documentElement.scrollWidth > window.innerWidth + 1,
     versions: vs.map((v) => {
       const r = v.getBoundingClientRect(), c = v.closest('.o3-offre, .o3-heros, .vf-carte') || v.parentElement, rc = c.getBoundingClientRect();
+      // (24 déc., nouveau-client D5) Le PRIX : l'étiquette `.vs-t` (« 9,99 € · Vinted ») ne doit pas être rognée (ellipsis) — c'est
+      // elle qui coupait « 9,… » à deux colonnes, pas la pastille entière.
+      const t = v.querySelector('.vs-t');
       return { cle: v.getAttribute('data-version-offre'), prix: Number(v.getAttribute('data-version-prix')), ouverte: v.getAttribute('data-version-ouverte'), bientot: !!v.querySelector('[data-version-bientot]'),
-        texte: v.textContent.trim(), visible: r.width > 0 && r.height > 0 && getComputedStyle(v).visibility !== 'hidden', dedans: r.left >= rc.left - 0.5 && r.right <= rc.right + 0.5, coupe: v.scrollWidth > v.clientWidth + 1 };
+        texte: v.textContent.trim(), prixTexte: t ? t.textContent.trim() : '', prixTronque: t ? t.scrollWidth > t.clientWidth + 1 : false,
+        visible: r.width > 0 && r.height > 0 && getComputedStyle(v).visibility !== 'hidden', dedans: r.left >= rc.left - 0.5 && r.right <= rc.right + 0.5, coupe: v.scrollWidth > v.clientWidth + 1 };
     }),
+    // (24 déc., nouveau-client D3) Chaque geste d'une offre PAYANTE porte SON offre vers l'inscription (`?offre=<cle>`) : sinon
+    // l'offre choisie sur /tarifs est perdue à l'inscription.
+    ctas: [...document.querySelectorAll('[data-offre-cta]')].map((a) => ({ offre: a.getAttribute('data-offre-cta'), href: a.getAttribute('href') || '' })),
   };
 };
 (async () => {
@@ -80,6 +87,12 @@ const MESURER = () => {
         dit(bt.length === 0, `${etq} V2 « Bientôt » sur une version fermée seulement ; la version Vinted ouverte`, JSON.stringify(bt));
         const hors = m.versions.filter((v) => !v.dedans || v.coupe);
         dit(hors.length === 0 && !m.debordePage, `${etq} V3 rien ne déborde`, JSON.stringify(hors));
+        // (24 déc., nouveau-client D5) Le prix de chaque version est ENTIER (pas de « 9,… ») : `.vs-t` non rogné et le montant présent.
+        const tronque = m.versions.filter((v) => v.prixTronque || !/\d/.test(v.prixTexte));
+        dit(tronque.length === 0, `${etq} V4 le prix de chaque version est entier (pas « 9,… »)`, JSON.stringify(tronque.map((v) => ({ cle: v.cle, t: v.prixTexte, rogne: v.prixTronque }))));
+        // (24 déc., nouveau-client D3) Chaque offre payante porte son offre vers l'inscription.
+        const sansOffre = m.ctas.filter((c) => c.offre !== 'gratuit' && !new RegExp('[?&]offre=' + c.offre + '(?:&|$)').test(c.href));
+        dit(m.ctas.length > 0 && sansOffre.length === 0, `${etq} V5 le lien d'une offre porte « ?offre=<cle> » vers l'inscription`, JSON.stringify(m.ctas));
       } catch (e) { dit(false, `${etq} la page des tarifs s'ouvre`, e.message); }
       await ctx.close();
     }
