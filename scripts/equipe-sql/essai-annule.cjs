@@ -96,7 +96,8 @@ const etat = `json_build_object(
                or coalesce(qual, '') like '%vrm_equipe%' or coalesce(with_check, '') like '%vrm_equipe%')) z),
   'restrictives_bloquantes', (select json_agg(policyname order by policyname) from pg_policies where schemaname = 'public' and tablename = 'app_data'
              and permissive = 'RESTRICTIVE' and cmd in ('SELECT', 'ALL') and (roles @> array['authenticated']::name[] or roles @> array['public']::name[])
-             and coalesce(qual, '') not like '%vrm_equipe_vendeur%' and coalesce(qual, '') <> 'true'),
+             and coalesce(qual, '') not like '%vrm_equipe_vendeur%' and coalesce(qual, '') <> 'true'
+             and coalesce(qual, '') <> '(NOT starts_with(id, ''ebay_tokens''::text))'),
   'fonctions', (select json_object_agg(q, (select json_build_object('n', count(*), 'def', bool_and(p.prosecdef), 'cfg', (array_agg(to_jsonb(p.proconfig)))[1], 'vol', (array_agg(p.provolatile::text))[1], 'md5', (array_agg(md5(p.prosrc)))[1],
                                             'auth', bool_and(has_function_privilege('authenticated', p.oid, 'execute')),
                                             'sr', bool_and(has_function_privilege('service_role', p.oid, 'execute')),

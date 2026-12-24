@@ -43,6 +43,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., revue-design-3) Julien : « je voudrais une vraie surbrillance », « bien entouré ». src/vu/nouveaute.css : contour 2 px, pastille.
   { id: 'nouveau-bien-entoure', date: '2026-12-24', titre: 'Ce qui est nouveau, bien entouré', phrase: 'Un contour net et une pastille « Nouveau », partout.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (24 déc., onglet-actif) Julien : « la barre des onglets en bas sans distinction ». Capsule derrière l'onglet actif (src/natif/v4.css), aplat net à l'ordinateur.
+  { id: 'onglet-actif-capsule', date: '2026-12-24', titre: 'Tu vois où tu es', phrase: 'L’onglet ouvert est posé sur une capsule.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (24 déc., equipe-ecritures-libelles) Julien : libellés de la barre du bas plus grands (10,5 ⇒ 11 px, src/natif/jetons.css, v3.css, v4.css).
+  { id: 'barre-libelles-11px', date: '2026-12-24', titre: 'Barre du bas plus lisible', phrase: 'Les noms des onglets sont plus grands.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },

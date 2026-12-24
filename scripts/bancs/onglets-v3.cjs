@@ -296,6 +296,7 @@ function juger({ W, sombre, onglet }) {
     const tb = document.querySelector('.n-onglets');
     if (tb && vis(tb)) { const r = tb.getBoundingClientRect(); ecart('barre d’onglets : haut', r.height - BAS_RENDU(), 54, 1); ecart('barre d’onglets : bas', innerHeight - r.bottom, 0, 0.6);
       const a = tb.querySelector('.n-onglet[aria-current="page"] .n-onglet-icone'); if (a) { const q = a.getBoundingClientRect(); ecart('onglet actif : largeur (sans pastille)', q.width, 23, 1); ecart('onglet actif : haut', q.height, 23, 1);
+        // (24 déc., onglet-actif) l'icône reste sans fond : la capsule de l'onglet actif est le ::before du BOUTON (banc onglet-actif).
         const ca = getComputedStyle(a).backgroundColor; if (!/^rgba\(0, 0, 0, 0\)$|transparent/.test(ca)) out.geo.push('onglet actif : pastille de fond ' + ca); } }
     const pil = [...main.querySelectorAll('.n-v3-pilules > .n-v3-pilule')].filter(vis);
     for (const p of pil.slice(0, 6)) { const r = dessin(p); ecart('pilule : haut', r.height, 36, 0.6); ecart('pilule : rayon', parseFloat(getComputedStyle(p).borderTopLeftRadius) >= 18 ? 18 : 0, 18, 0); }

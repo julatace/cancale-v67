@@ -60,7 +60,7 @@ chiffre d'affiche 34/40 700 (`--n-t-affiche`, approche -0,02 em) · titre d'écr
 l'ordinateur** (`--n-t-grand`, -0,02 em) · chiffre de case 22/28 600 (`--n-t-chiffre`) · titre de section 17/24 600
 (`--n-t-section`, en minuscules, encre, -0,01 em) · titre de barre 17/22 600 (`--n-t-barre`) · **corps 15/22 400**
 (`--n-t-corps` ; 600 pour un prix, `-fort`) · contrôle 15/20 500 (`--n-t-controle`) · légende 13/18 (`--n-t-second`) ·
-en-tête de groupe 13/18 600 gris EN MINUSCULES (`--n-t-groupe`) · méta 12/16 (`--n-t-legende`) · libellé d'onglet 10,5/12 500
+en-tête de groupe 13/18 600 gris EN MINUSCULES (`--n-t-groupe`) · méta 12/16 (`--n-t-legende`) · libellé d'onglet 11/12 500 (24 déc. ; 10,5/12 avant)
 (hors échelle). Interlignes au pas de 2, hauteurs de bloc au pas de 4. **Jamais de capitales** (`text-transform: uppercase`
 seulement sur la plaque du N° et le champ où l'on tape un N°). Gardes : `scripts/audit-design-md.cjs` (D5 l'échelle),
 banc `scripts/bancs/typo-15.cjs`.
@@ -68,7 +68,7 @@ banc `scripts/bancs/typo-15.cjs`.
 **Mesures** : grille de 4 ; marges de page 16 ; contrôles DESSINÉS à 36 (rayon 8, contour 1 px `--n-bord`) dans une ZONE
 tactile de 44 (bordure transparente de 4 px en haut et en bas, `background-clip: padding-box`) ; rangées ~56 (vignette 48
 rayon 10) ; carte rayon 12 ; plaque rayon 6, 20 de haut ; étiquette pilule 20 ; case 18 rayon 5 ; interrupteur 36 × 20
-(zone 44) ; barre de titre 52 ; barre d'onglets 49 + zone sûre, l'actif = icône sur un voile 44 × 28 rayon 8.
+(zone 44) ; barre de titre 52 ; barre d'onglets 49 + zone sûre, l'actif = icône ET libellé sur une capsule neutre (≤ 72 × 49, rayon 14, `--n-v3-onglet-actif` : blanc 14 % la nuit, encre 8,5 % le jour), libellé 600, icône au trait 2 (24 déc., « sans distinction » ; banc `onglet-actif`).
 Mouvement : 200–300 ms, courbe `cubic-bezier(.32,.72,0,1)`, `prefers-reduced-motion` respecté.
 
 ## 2. La coque (`src/natif/Coque.jsx`)
