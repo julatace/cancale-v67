@@ -43984,6 +43984,33 @@ async function carteListes(msg, sender) {
         }
       } catch (_) { annonces.deuxFois = null; }
     }
+    // ══ 5.802 (24 déc., `stagpanneau` — Julien : « un bouton republier en un clic dans l'extension pour remonter les annonces qui
+    //    stagnent ») <stagnantes-panneau-regle> LA MÊME règle que l'app (GARDES_APP.annoncesStagnantes = src/republier/stagnantes.js,
+    //    elle-même `quoiRepublier`) sur les annonces EN VENTE de CE compte (jamais réservée, en vérification, masquée, à confirmer) ;
+    //    ancienneté, vues et favoris LUS, réglage par défaut (30 j, ≤ 25 vues, ≤ 1 favori). N montré ≤ ce qui RESTE du plafond du jour
+    //    de republication (le plus grand des compteurs local et base, comme `gardeJourRepub`) ; base muette ⇒ reste « pas su » (le
+    //    bouton éteint, dit). Lecture « à confirmer » ⇒ null. Le bouton n'ouvre QUE l'atelier (`republierDirect6`) : rien ne part sans
+    //    SON « Lancer » confirmé, l'ordre coffre → brouillon → suppression → mise en ligne et les plafonds restent ceux du fond.
+    annonces.stagnantes = null;
+    if (!aConfirmer) {
+      try {
+        const enVente2 = toutes.filter((x) => x.statut === 'en_vente');
+        const arts = enVente2.map((x) => ({ numero: x.num || '', titre: x.titre, photo: x.photo, annonces: [{ site: 'vinted', id: String(x.id), compte: String(u), etat: 'enligne', depuis: x.depuis, vues: x.vues, favoris: x.favoris, titre: x.titre, photo: x.photo }] }));
+        const st = GARDES_APP.annoncesStagnantes(arts, { maintenant, plafond: REPUB_PAR_JOUR_MAX });
+        let reste = null, plafondJ = null;
+        try {
+          plafondJ = await plafondRepubJour(String(u));
+          const loc = await repubAujourdhui(String(u)); const base = await republieesEnBase(String(u));
+          if (base !== null) reste = Math.max(0, plafondJ - Math.max(loc.length, base.length));
+        } catch (_) { reste = null; }
+        const g = st && st.groupes && st.groupes[0];
+        const toutes2 = g ? g.lignes : [];
+        const montre = reste == null ? toutes2 : toutes2.slice(0, reste);
+        annonces.stagnantes = st ? { n: st.n, liste: montre.slice(0, 50).map((x) => ({ id: x.id, titre: x.titre, photo: x.photo, num: x.numero, jours: x.age, vues: x.vues, favoris: x.favoris })),
+          reste, plafond: plafondJ, autres: Math.max(0, st.n - montre.length), pasSu: st.pasSu, reglage: st.reglage } : null;
+      } catch (_) { annonces.stagnantes = null; }
+    }
+    // </stagnantes-panneau-regle>
     // 5.409 (colonne « Place ») : la place au stock du N° (`vrm_slots` → `vrm_meubles`, la règle `ouDansMeubles` de
     // l'app : « Meuble · rangée r, colonne c ») ; pas de place connue ⇒ rien (« — »).
     try {
@@ -57569,10 +57596,12 @@ var __gardesApp = (() => {
     SITES_AUSSI: () => SITES_AUSSI,
     SITES_COUPABLES: () => SITES_COUPABLES,
     SOLIDE_FONCTIONS: () => SOLIDE_FONCTIONS,
+    STAGNANTES_PLAFOND: () => PLAFOND_UN_COUP,
     aDireReconnu: () => aDire,
     adresseMarquesApprise: () => adresseMarquesApprise,
     annonceEnLigneAussi: () => annonceEnLigneAussi,
     annoncesFroides: () => annoncesFroides,
+    annoncesStagnantes: () => annoncesStagnantes,
     apercuRepub: () => apercuRepub,
     appliquerPlanPhotos: () => appliquerPlanPhotos,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
@@ -57690,6 +57719,7 @@ var __gardesApp = (() => {
     santeADire: () => santeADire,
     santeDue: () => santeDue,
     santeVerdict: () => santeVerdict,
+    selectionStagnantes: () => selectionStagnantes,
     tailleOk: () => tailleOk,
     urlMarques: () => urlMarques,
     validerAutoFavoris: () => validerAutoFavoris,
@@ -63989,9 +64019,9 @@ ${desc}`);
     for (let i = 0, j = 0; i < n; i++, j += 4) g[i] = 0.299 * rgba[j] + 0.587 * rgba[j + 1] + 0.114 * rgba[j + 2];
     return g;
   }
-  var centile = (arr5, p) => {
-    if (!arr5.length) return 0;
-    const s2 = Float32Array.from(arr5).sort();
+  var centile = (arr6, p) => {
+    if (!arr6.length) return 0;
+    const s2 = Float32Array.from(arr6).sort();
     return s2[Math.min(s2.length - 1, Math.max(0, Math.round(p * (s2.length - 1))))];
   };
   function reduireGris(g, w, h, cote = COTE_QUALITE) {
@@ -64086,6 +64116,160 @@ ${desc}`);
       if (mots.length) aRevoir.push({ i, mots, w: q.taille ? q.taille.w : null, h: q.taille ? q.taille.h : null });
     });
     return { aRevoir, mesurees, pasSu, enCours };
+  }
+
+  // src/quiDorment.js
+  var SEUILS_QUI_DORMENT = [30, 60, 90];
+  var seuilValide = (s2) => SEUILS_QUI_DORMENT.includes(Number(s2)) ? Number(s2) : 30;
+  var articlesQuiDorment = (annonces, seuil = 30) => {
+    if (!Array.isArray(annonces)) return null;
+    const s2 = seuilValide(seuil);
+    let total = 0, datesConnues = 0;
+    const liste = [];
+    for (const a of annonces) {
+      if (!a) continue;
+      total += 1;
+      const age = a.age == null ? NaN : Number(a.age);
+      if (!Number.isFinite(age)) continue;
+      datesConnues += 1;
+      if (age >= s2) liste.push(a);
+    }
+    liste.sort((x, y) => Number(y.age) - Number(x.age) || (String(x.id) < String(y.id) ? -1 : String(x.id) > String(y.id) ? 1 : 0));
+    return { total, datesConnues, n: liste.length, seuil: s2, liste };
+  };
+
+  // src/vendrePlus.js
+  var compteurLu2 = (v2) => {
+    if (v2 == null || v2 === "" || typeof v2 === "boolean") return null;
+    const n = Number(v2);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+
+  // src/quoiRepublier.js
+  var SEUILS_FAVORIS_MAX = [0, 1, 2, 5];
+  var SEUILS_VUES_MAX = [10, 25, 50, 100];
+  var REGLAGE_DEFAUT2 = Object.freeze({ jours: 30, favoris: 1, vues: 25 });
+  var dans = (liste, v2, defaut) => liste.includes(Number(v2)) ? Number(v2) : defaut;
+  function lireReglage(brut) {
+    const b = brut && typeof brut === "object" && !Array.isArray(brut) ? brut : {};
+    return {
+      jours: b.jours == null ? REGLAGE_DEFAUT2.jours : seuilValide(b.jours),
+      favoris: dans(SEUILS_FAVORIS_MAX, b.favoris, REGLAGE_DEFAUT2.favoris),
+      vues: dans(SEUILS_VUES_MAX, b.vues, REGLAGE_DEFAUT2.vues)
+    };
+  }
+  function ageDepuis(date, maintenant = Date.now()) {
+    if (date == null || date === "") return null;
+    const t = typeof date === "number" ? date < 1e12 ? date * 1e3 : date : Date.parse(String(date));
+    if (!Number.isFinite(t) || t > maintenant) return null;
+    return Math.floor((maintenant - t) / 864e5);
+  }
+  var cleDe = (a) => String(a && (a.cle != null && a.cle !== "" ? a.cle : a.id));
+  function quoiRepublier(annonces, reglage) {
+    if (!Array.isArray(annonces)) return null;
+    const r = lireReglage(reglage);
+    const vues = /* @__PURE__ */ new Set();
+    const base = [];
+    for (const a of annonces) {
+      if (!a || a.id == null || a.id === "") continue;
+      const k = cleDe(a);
+      if (vues.has(k)) continue;
+      vues.add(k);
+      base.push({ id: k, age: a.age, a });
+    }
+    const d = articlesQuiDorment(base, r.jours);
+    const liste = [], aVerifier = [];
+    let marchent = 0;
+    for (const x of d.liste) {
+      const a = x.a;
+      const f = compteurLu2(a.favoris), v2 = compteurLu2(a.vues);
+      if (f != null && f > r.favoris || v2 != null && v2 > r.vues) {
+        marchent += 1;
+        continue;
+      }
+      const ligne = { ...a, cle: x.id, age: Number(x.age), favoris: f, vues: v2 };
+      if (f == null || v2 == null) aVerifier.push(ligne);
+      else liste.push(ligne);
+    }
+    return { total: d.total, sansDate: d.total - d.datesConnues, anciennes: d.n, marchent, n: liste.length, liste, aVerifier, reglage: r };
+  }
+
+  // src/republier/stagnantes.js
+  var PLAFOND_UN_COUP = 30;
+  var PLAFOND_MAX = 50;
+  var str13 = (v2) => v2 == null ? "" : String(v2).trim();
+  var arr5 = (a) => Array.isArray(a) ? a : [];
+  function annoncesStagnantes(articles, { reglage = null, maintenant = Date.now(), comptesExclus = null, plafond = PLAFOND_UN_COUP } = {}) {
+    if (!Array.isArray(articles)) return null;
+    const exclus = comptesExclus instanceof Set ? comptesExclus : new Set(arr5(comptesExclus).map(String));
+    const exclues = { vendue: 0, reservee: 0, verification: 0, compte: 0 };
+    const base = [];
+    for (const art of articles) {
+      if (!art) continue;
+      const ann = arr5(art.annonces);
+      const enLigne = ann.filter((x) => x && x.site === "vinted" && x.etat === "enligne");
+      if (!enLigne.length) continue;
+      if (ann.some((x) => x && x.etat === "vendue")) {
+        exclues.vendue += enLigne.length;
+        continue;
+      }
+      for (const x of enLigne) {
+        const id = str13(x.id), compte = str13(x.compte);
+        if (!id || !compte) continue;
+        if (x.reservee === true) {
+          exclues.reservee += 1;
+          continue;
+        }
+        if (str13(x.verif)) {
+          exclues.verification += 1;
+          continue;
+        }
+        if (exclus.has(compte)) {
+          exclues.compte += 1;
+          continue;
+        }
+        const vues = Number(x.vues) === 0 && Number(x.favoris) > 0 ? null : x.vues;
+        base.push({
+          cle: compte + ":" + id,
+          id,
+          compte,
+          pseudo: str13(x.pseudo),
+          age: ageDepuis(x.depuis, maintenant),
+          vues,
+          favoris: x.favoris,
+          titre: str13(x.titre) || str13(art.titre),
+          photo: x.photo || art.photo || null,
+          numero: str13(art.numero)
+        });
+      }
+    }
+    const r = quoiRepublier(base, reglage);
+    const p = Number.isInteger(Number(plafond)) && Number(plafond) >= 1 ? Math.min(Number(plafond), PLAFOND_MAX) : PLAFOND_UN_COUP;
+    const groupes = [];
+    for (const l of r.liste) {
+      let g = groupes.find((x) => x.compte === l.compte);
+      if (!g) {
+        g = { compte: l.compte, pseudo: l.pseudo, toutes: [] };
+        groupes.push(g);
+      }
+      g.toutes.push(l);
+    }
+    const sortie = groupes.map((g) => ({ compte: g.compte, pseudo: g.pseudo, n: g.toutes.length, lignes: g.toutes.slice(0, p), reste: Math.max(0, g.toutes.length - p) })).sort((a, b) => b.n - a.n || a.compte.localeCompare(b.compte));
+    return { n: r.n, groupes: sortie, pasSu: r.aVerifier.length, sansDate: r.sansDate, exclues, reglage: r.reglage, plafond: p };
+  }
+  function selectionStagnantes(groupe) {
+    if (!groupe || !str13(groupe.compte)) return [];
+    const uid = str13(groupe.compte);
+    const vus = /* @__PURE__ */ new Set();
+    const out = [];
+    for (const l of arr5(groupe.lignes)) {
+      const id = str13(l && l.id);
+      if (!id || vus.has(id) || l.compte != null && str13(l.compte) !== uid) continue;
+      vus.add(id);
+      out.push({ uid, id });
+      if (out.length >= PLAFOND_MAX) break;
+    }
+    return out;
   }
 
   // src/publier/pretRobot.js
