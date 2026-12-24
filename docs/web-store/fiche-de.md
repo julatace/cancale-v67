@@ -29,7 +29,7 @@ Was sie für dich tut
 • Sie liest die Abholcodes deiner Pakete und ihren Status beim Versanddienst.
 • Auf deinen Klick in VRM: eine Anzeige auf Leboncoin oder Vestiaire Collective ausfüllen oder veröffentlichen, eine Vinted-Anzeige neu einstellen oder bearbeiten, einen Preis senken oder zurücksetzen, eine Anzeige ausblenden oder zeigen, den Urlaubsmodus setzen, auf eine Nachricht antworten, ein Angebot annehmen, ablehnen oder machen, ein Versandetikett erstellen.
 • Nur wenn du sie in VRM einschaltest (standardmäßig aus): Vinted-Angebote über deinem Mindestpreis annehmen, Angebote in Stufen beantworten, ohne je unter deine Untergrenze zu gehen, einen Preis nach DEINER Regel nach einigen Tagen ohne Verkauf senken, auf Vinted eine Anzeige ausblenden, deren Verkauf auf einer anderen Seite belegt ist, deine Nachricht an Leute senden, die deine Anzeige favorisieren.
-• Während sie auf der Seite für dich handelt, zeigt ein Bildschirm das an, mit « Alles stoppen ».
+• Für manche Aktionen (neu einstellen, das Formular einer Anzeige ausfüllen) klickt sie selbst in der Seite der Website, auf deinen Wunsch und vor deinen Augen. Während sie auf der Seite für dich handelt, zeigt ein Bildschirm das an, mit « Alles stoppen ».
 
 Ihre Schutzmechanismen
 • Sie handelt nur für das im Tab angemeldete Konto, nie für ein anderes.
@@ -37,7 +37,7 @@ Ihre Schutzmechanismen
 • Sie liest nie das Passwort deiner Verkäuferkonten und nie deinen Browserverlauf.
 • Was sie liest, geht nur in DEIN VRM-Konto. Nichts wird verkauft, nichts dient der Werbung.
 
-Ein VRM-Konto ist erforderlich (vrm.center); die VRM-App ist vorerst auf Französisch. Was die Erweiterung liest und sendet: https://vrm.center/legal/extension.html
+Vinted und eBay sind für alle offen; Leboncoin und Vestiaire Collective kommen bald. Ein VRM-Konto ist erforderlich (vrm.center); die VRM-App ist vorerst auf Französisch. Was die Erweiterung liest und sendet: https://vrm.center/legal/extension.html
 
 VRM ist ein unabhängiges Werkzeug, weder verbunden mit noch unterstützt von Vinted, Leboncoin oder Vestiaire Collective.
 <!-- /description -->

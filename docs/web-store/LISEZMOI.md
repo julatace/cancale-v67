@@ -240,7 +240,7 @@ l'étape 4.
 > (all are off by default). It acts only for the account signed in to the current tab, sends one request at a time, is
 > capped at 50 actions per hour per account by default, pauses on any 403/429 from the site, and stops completely at the
 > first captcha or anti-bot check. While it acts, an on-page screen says so with a "Stop everything" button. It does not
-> scrape other users, does not create accounts, does not fake clicks to bypass protections, and does not share or sell
+> scrape other users, does not create accounts, does not disguise its clicks (for some actions, such as reposting or filling in a listing form, it clicks in the site's own page, visibly, on the user's order; no debugger, no faked trusted events, nothing to bypass protections), and does not share or sell
 > any data. Everything it reads goes only to the user's own VRM account.
 
 ### « Code distant »
