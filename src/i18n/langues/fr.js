@@ -385,6 +385,7 @@ import ecran_stockV4 from './fr/stockV4.js';
 import ecran_parametresV4 from './fr/parametresV4.js';   // (9 déc.) Paramètres et Menu au dessin v4
 import ecran_v4Argent from './fr/v4Argent.js';
 import ecran_statsQuestions from './fr/statsQuestions.js';
+import ecran_declarerGuide from './fr/declarerGuide.js';   // (17 déc., urssaf-accompagne) Argent → Déclarer, pas à pas
 import ecran_ongletsChoix from './fr/ongletsChoix.js';   // (9 déc.) la barre d'onglets au choix
 import ecran_espaces from './fr/espaces.js';   // (23 déc.) les espaces de site (navigation « comme Boursorama »)
 import ecran_ebayConnexion from './fr/ebayConnexion.js';
@@ -3068,6 +3069,7 @@ export default {
   ...ecran_parametresV4,
   ...ecran_v4Argent,
   ...ecran_statsQuestions,
+  ...ecran_declarerGuide,
   ...ecran_ongletsChoix,
   ...ecran_espaces,
   ...ecran_ebayConnexion,

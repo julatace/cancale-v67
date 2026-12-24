@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'declarer-guide': {
+    en: ['Declare: a step-by-step guide', 'The amount, what’s missing, contributions, where, “I’ve declared”.'],
+    es: ['Declarar: una guía paso a paso', 'El importe, lo que falta, las cotizaciones, dónde, «He declarado».'],
+    it: ['Dichiarare: una guida passo passo', 'L’importo, cosa manca, i contributi, dove, «Ho dichiarato».'],
+    de: ['Melden: Schritt für Schritt', 'Der Betrag, was fehlt, die Beiträge, wo, „Ich habe gemeldet“.'],
+  },
   'montant-a-envoyer': {
     en: ['The value of what’s left to send', 'To send · 18 · €612: the total of items to ship.'],
     es: ['El importe de lo que queda por enviar', 'Por enviar · 18 · 612 €: la suma de los artículos.'],

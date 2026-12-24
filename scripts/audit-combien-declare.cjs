@@ -275,9 +275,10 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
     ok(s.filter((x) => x.etat === 'lu').reduce((a, x) => a + x.centimes, 0) === Math.round((150 + 30.5) * 100), 'A2', 'Par site : la somme des sites n’est pas le montant de la période');
     ok(DS.sitesDeclarer({ ligne: null, yms: ['2026-11'] }) === null, 'A2', 'Par site : sans ligne publiée, un résultat est inventé');
   } catch (e) { ko('A2', `src/declare/declareSites.js ne se charge pas : ${e.message}`); }
-  const compta = sansCommentaires(lire('src/ecrans/Compta.jsx')), argentV4 = sansCommentaires(lire('src/natif/ecrans/ArgentV4.jsx'));
-  ok(/sites: P\.etat === 'lu' \? sitesDeclarer\(\{ ligne, yms: mois \}\)/.test(compta) && /<SitesDeclarer D=\{D\}/.test(argentV4) && /<LogoSite site=/.test(argentV4), 'A2', 'Argent → Déclarer ne montre pas le montant par site (lu dans la ligne publiée, chaque site à sa marque)');
-  { const bloc = (argentV4.match(/function SitesDeclarer[\s\S]*?\n\}/) || [''])[0];
+  // (17 déc., urssaf-accompagne) Le montant par site vit dans le guide « Déclarer » (étape 1, replié sous le montant).
+  const compta = sansCommentaires(lire('src/ecrans/Compta.jsx')), guideDg = sansCommentaires(lire('src/natif/ecrans/DeclarerGuide.jsx'));
+  ok(/sites: P\.etat === 'lu' \? \(?sitesDeclarer\(\{ ligne, yms: mois \}\)/.test(compta) && /\{sites\.length \? <>/.test(guideDg) && /data-dg-site=\{s\.site\}/.test(guideDg) && /<(?:LogoSite|MarqueSite) site=/.test(guideDg), 'A2', 'Argent → Déclarer ne montre pas le montant par site (lu dans la ligne publiée, chaque site à sa marque)');
+  { const bloc = (guideDg.match(/<ul className=\{?[^>]*n-dg-sites[\s\S]*?<\/ul>/) || [''])[0];
     ok(bloc && !/<input|Champ|onChange/.test(bloc), 'A2', 'Par site : un champ à remplir est apparu dans l’app'); }
 
   // ── P1 : servie ──
@@ -321,7 +322,7 @@ const MUTATIONS = [
   ['lien vers VRM retiré', { [PAGE]: (s) => s.replace(`href="/?inscription" data-cta="inscription-declare">{tr('cd.essayer')}`, `href="/" data-cta="inscription-declare">{tr('cd.essayer')}`) }],
   ['un seuil écrit dans les textes', { 'src/i18n/langues/fr/declare.js': (s) => s.replace('{n} ventes ou plus de {montant}', '30 ventes ou plus de 2 000 €') }],
   ['Par site : un site pas lu compté à 0', { 'src/declare/declareSites.js': (s) => s.replace("out.push({ site: p, etat: 'pasLu', n: null, centimes: null }); continue;", "out.push({ site: p, etat: 'lu', n: 0, centimes: 0 }); continue;") }],
-  ['Par site : retiré d’Argent → Déclarer', { 'src/natif/ecrans/ArgentV4.jsx': (s) => s.replace('<SitesDeclarer D={D} montant={montant}/>', '') }],
+  ['Par site : retiré d’Argent → Déclarer', { 'src/natif/ecrans/DeclarerGuide.jsx': (s) => s.replace('{sites.length ? <>', '{false ? <>') }],
   ['source des frais non citée', { [PAGE]: (s) => s.replace('.map((x) => <Source key={x.url} s={x}/>)', '.map(() => null)') }],
   ['page non servie', { 'vercel.json': (s) => s.replace('"source": "/combien-je-declare"', '"source": "/combien-declare"') }],
   ['la page range la saisie', { [PAGE]: (s) => s.replace('const poser = (site, champ) => (v) =>', 'const poser = (site, champ) => (v) => (localStorage.setItem(site, v), 0) ||') }],

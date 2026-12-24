@@ -200,7 +200,8 @@ const juge = (cs, quoi) => {
         await pg.waitForSelector('[data-suivi-urssaf="lu"]', { timeout: 8000 }).catch(() => {});
         const su = await pg.evaluate(() => { const c = document.querySelector('[data-suivi-urssaf]'); if (!c) return null; const l = c.querySelector('[data-suivi-periode="septembre 2026"]'); return { etat: c.getAttribute('data-suivi-urssaf'), sept: l && l.getAttribute('data-suivi-etat'), noter: l && !!l.querySelector('[data-suivi-noter="2026-09"]') }; });
         dit(!!su && su.etat === 'lu' && su.sept === 'a_declarer' && su.noter, `A ${T} : le suivi URSSAF montre septembre « à déclarer », avec « C'est déclaré »`, JSON.stringify(su));
-        if (process.env.SHOTS) { const el = await pg.$('[data-suivi-urssaf]'); if (el) await el.screenshot({ path: `${process.env.SHOTS}/suivi-${T.replace(/\W+/g, '')}.png` }); }
+        // (17 déc., urssaf-accompagne) le suivi est rangé derrière « Documents, suivi, DAC7 » : capturé seulement s'il se voit.
+        if (process.env.SHOTS) { const el = await pg.$('[data-suivi-urssaf]'); if (el && await el.isVisible()) await el.screenshot({ path: `${process.env.SHOTS}/suivi-${T.replace(/\W+/g, '')}.png` }); }
         await sain(pg, `Comptabilité ${T}`);
         await allerSegment(pg, 'resume', { attendre: 8000 });
         if (bt.length) {
