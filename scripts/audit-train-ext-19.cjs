@@ -40,6 +40,7 @@ const MUTATIONS = {
   'config-routes-libres': ["    if (!v.table) return { raison: 'routes' };\n    config.routes = o.routes;", "    config.routes = o.routes;"],
   'ancienne-vendue-dite': ["  if (vp.vendus && vp.vendus.has(String(a))) return false;\n", ""],
   'discretes-ignore': ["  try { if (await notifDiscretesActives()) {", "  try { if (false) {"],
+  'parrain-devine': ["const code = typeof r.j.code === 'string' && CODE_PARRAIN_RE_EXT.test(r.j.code) ? r.j.code : null;", "const code = typeof r.j.code === 'string' ? r.j.code : null;"],
   'site-sans-confirme': ["async function changerSiteOffre(msg) {\n  const pf = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';\n  if (!pf) return { ok: false, code: 'plateforme' };\n  if (msg.confirme !== true) return { ok: false, code: 'confirme' };", "async function changerSiteOffre(msg) {\n  const pf = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';\n  if (!pf) return { ok: false, code: 'plateforme' };"],
 };
 if (process.argv.includes('--prouve')) {
@@ -281,6 +282,18 @@ const monter = (o = {}) => faireFond(Object.assign({ src: SRC, store: Object.ass
     }
     const src = fs.readFileSync(SRC, 'utf8');
     dit(!/chrome\.notifications\.create\('vrm-(?:ra|agent|garde|vc-mod)-/.test(src), 'L3 les notifications à pseudo ou montant (relance, agent, garde, Vestiaire) passent toutes par la règle discrète');
+  }
+  // ── M : SON lien de parrain (tout-faire 3.1) et « Écrire au support » (3.2) ──────────────────────────────
+  {
+    let rep = { status: 200, body: { ok: true, installe: true, code: 'ABCD2345' } };
+    const F = monter({ vrm: async (e) => (e.mode === 'parrainage' ? rep : null) });
+    const r1 = await ev(F, 'parrainLienExt')();
+    rep = { status: 200, body: { ok: true, installe: true, code: 'abc' } }; const r2 = await ev(F, 'parrainLienExt')();
+    rep = { status: 503, body: { ok: false } }; const r3 = await ev(F, 'parrainLienExt')();
+    const g = F.j.vrmApi.filter((e) => e.mode === 'parrainage');
+    dit(r1.ok && r1.lien === 'https://vrm.center/r/ABCD2345' && r2.ok && r2.lien === null && r3.ok === false && g.every((e) => e.methode === 'GET'), 'M1 le lien vrm.center/r/<code> seulement pour un code à SA forme ; lecture ratée ⇒ pas su (GET, sa session)', { r1, r2, r3 });
+    const b = fs.readFileSync(path.join(R, 'vinted-sync-extension', 'vrm-badge.js'), 'utf8');
+    dit(/data-aide6-support/.test(b) && /href="https:\/\/vrm\.center\/\?tab=settings&reglage=support"/.test(b) && /data-of8-mon-lien/.test(b), 'M2 « Écrire au support » dans l’aide, « Ton lien de parrain » dans la feuille des offres');
   }
   console.log(`\n${ko ? '❌' : '✅'} audit-train-ext-19 : ${ok} verts, ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

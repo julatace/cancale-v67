@@ -319,7 +319,7 @@ const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img"
         await t2.ctx.close();
       });
       await essaie(T + ' offres', async () => {
-        const pre = `window.__envoyesO = []; window.__rep = { offresCompte: (m) => { window.__envoyesO.push(m); if (m.quoi === 'site') return m.confirme === true ? { ok: true, plateformeSolo: { id: 'vinted' } } : { ok: false, code: 'confirme' }; return { ok: true, connecte: true, plan: 'extension', actif: true, statut: 'active', finPeriode: '2027-01-24', annuleFinPeriode: false, peutGerer: true, proprietaire: false, configure: true, paiementOuvert: true, essaiDispo: false, droits: { plateformes: ['ebay'], app: 'ebay' }, mentionTva: 'ttc', portee: 'ebay', apercuApp: null,
+        const pre = `window.__envoyesO = []; window.__rep = { offresCompte: (m) => { window.__envoyesO.push(m); if (m.quoi === 'parrainLien') return { ok: true, code: 'ABCD2345', lien: 'https://vrm.center/r/ABCD2345' }; if (m.quoi === 'site') return m.confirme === true ? { ok: true, plateformeSolo: { id: 'vinted' } } : { ok: false, code: 'confirme' }; return { ok: true, connecte: true, plan: 'extension', actif: true, statut: 'active', finPeriode: '2027-01-24', annuleFinPeriode: false, peutGerer: true, proprietaire: false, configure: true, paiementOuvert: true, essaiDispo: false, droits: { plateformes: ['ebay'], app: 'ebay' }, mentionTva: 'ttc', portee: 'ebay', apercuApp: null,
           grille: { gratuit: { id: 'gratuit', ouvert: true, texte: null, limites: null }, extension: { id: 'extension', ouvert: true, texte: '9,99 € / mois', annuel: { ouvert: false }, limites: null }, pro: { id: 'pro', ouvert: true, texte: '19,99 € / mois', annuel: { ouvert: false }, limites: null }, illimite: { id: 'illimite', ouvert: false, texte: null, annuel: { ouvert: false }, limites: null } }, places: undefined }; } };`;
         const t = await ouvrir(nav, { scheme, largeur, hauteur, mobile, pre, E: sansNumOffre({ plan: 'extension', plateformes: ['ebay'], portee: 'ebay' }) });
         await montrer(t.pg, mobile);
@@ -330,6 +330,8 @@ const imgs = (pg) => sr(pg, 'return Array.from(r.querySelectorAll(".grille5 img"
         dit(o && o.tva.length >= 2 && o.tva.every((x) => /^ttc:TTC$/.test(x)), `${T} O1 « TTC » à côté de chaque prix d’offre payante`, JSON.stringify(o && o.tva));
         dit(o && o.versions.includes('extension:vinted') && o.versions.includes('pro:vinted'), `${T} O2 le panneau vend la version Vinted (dite sur la carte)`, JSON.stringify(o && o.versions));
         dit(o && o.site && !o.ebay, `${T} O3 offre rangée sur un autre site : « Passer sur Vinted » proposé, aucun autre site nommé`, JSON.stringify(o));
+        const ml = await t.pg.evaluate(() => { const v = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-of8-mon-lien]'); return v ? { e: v.getAttribute('data-of8-mon-lien'), t: (v.querySelector('[data-of8-lien-texte]') || {}).innerText, c: !!v.querySelector('[data-of8-copier]'), f: (v.querySelector('[data-of8-filleuls]') || {}).href } : null; });
+        dit(ml && ml.e === 'lu' && ml.t === 'https://vrm.center/r/ABCD2345' && ml.c && /tab=parrainage/.test(ml.f || ''), `${T} O6 « Ton lien de parrain » : le lien lu, « Copier », « Voir mes filleuls »`, JSON.stringify(ml));
         await cap(t.pg, N('offres-site'));
         await t.pg.evaluate(() => { const v = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-of8-site]'); if (v) v.click(); });
         await t.pg.waitForTimeout(300);

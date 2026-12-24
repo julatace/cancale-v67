@@ -659,6 +659,12 @@
     nt_modifier: { fr: "N° {n} : le modifier dans VRM", en: "No. {n}: change it in VRM", es: "N.º {n}: cambiarlo en VRM", it: "N. {n}: modificalo in VRM", de: "Nr. {n}: in VRM ändern" },
     nt_poser: { fr: "Pas encore de N° : le poser dans VRM", en: "No number yet: set it in VRM", es: "Aún sin N.º: ponerlo en VRM", it: "Ancora nessun N.: impostalo in VRM", de: "Noch keine Nr.: in VRM festlegen" },
     rp19_reparation: { fr: "Lecture en réparation…", en: "Reading being repaired…", es: "Lectura en reparación…", it: "Lettura in riparazione…", de: "Lesen wird repariert…" },
+    // 5.802 (`parrainlien`, tout-faire 3.1-3.2)
+    of8_mon_lien: { fr: "Ton lien de parrain", en: "Your referral link", es: "Tu enlace de padrino", it: "Il tuo link di invito", de: "Dein Empfehlungslink" },
+    of8_copier: { fr: "Copier", en: "Copy", es: "Copiar", it: "Copia", de: "Kopieren" },
+    of8_copie: { fr: "Copié", en: "Copied", es: "Copiado", it: "Copiato", de: "Kopiert" },
+    of8_filleuls: { fr: "Voir mes filleuls", en: "See my referrals", es: "Ver mis ahijados", it: "Vedi i miei invitati", de: "Meine Empfehlungen ansehen" },
+    aide6_support: { fr: "Écrire au support", en: "Write to support", es: "Escribir al soporte", it: "Scrivi all’assistenza", de: "Support kontaktieren" },
     cp8_bloque: { fr: "Bloqué par Vinted", en: "Blocked by Vinted", es: "Bloqueada por Vinted", it: "Bloccato da Vinted", de: "Von Vinted gesperrt" },
     sa_r_bloque: { fr: "Vinted a bloqué ce compte.", en: "Vinted blocked this account.", es: "Vinted bloqueó esta cuenta.", it: "Vinted ha bloccato questo account.", de: "Vinted hat dieses Konto gesperrt." },
     sa_r_restreint: { fr: "Vinted a restreint ce compte jusqu’au {d}.", en: "Vinted restricted this account until {d}.", es: "Vinted restringió esta cuenta hasta el {d}.", it: "Vinted ha limitato questo account fino al {d}.", de: "Vinted hat dieses Konto bis {d} eingeschränkt." },

@@ -79681,6 +79681,17 @@ async function changerSiteOffre(msg) {
   await oublierOffrePanneau(); _tiersOffreMemo = null;
   return { ok: true, plateformeSolo: r.j.plateformeSolo || null };
 }
+// 5.802 (`parrainlien`, tout-faire 3.1) SON lien de parrain : le code lu chez VRM (GET ?mode=parrainage, sa session) ; le lien
+//    `https://vrm.center/r/<code>` seulement si le code a SA forme (`CODE_PARRAIN_RE` de l'app) — jamais un lien deviné ;
+//    lecture ratée ⇒ { ok: false } (pas su, aucun lien).
+const CODE_PARRAIN_RE_EXT = /^[A-HJ-NP-Z2-9]{8}$/;
+async function parrainLienExt() {
+  const r = await routeCompteVrm('parrainage', 'GET', null);
+  if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
+  if (!r.ok || !r.j || r.j.ok !== true) return { ok: false, code: r.code || 'serveur' };
+  const code = typeof r.j.code === 'string' && CODE_PARRAIN_RE_EXT.test(r.j.code) ? r.j.code : null;
+  return { ok: true, code, lien: code ? `https://vrm.center/r/${code}` : null };
+}
 async function offresCompteCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'lire');
   if (quoi === 'lire') return offresCompteLire();
@@ -79729,6 +79740,7 @@ async function offresCompteCarte(msg) {
   //   ⇒ POST ?mode=compte-vendeur ; rend { ok: true, plateformeSolo } ou { ok: false, code, message, prochainChangement }.
   //   Le serveur décide de tout (offre à un site, version ouverte, une fois tous les 30 jours, effet immédiat) ; ici rien n'est deviné.
   if (quoi === 'site') return changerSiteOffre(msg);   // 5.802 (`gestesite`)
+  if (quoi === 'parrainLien') return parrainLienExt();   // 5.802 (`parrainlien`, tout-faire 3.1)
   if (quoi === 'parrain') {
     const code = String((msg && msg.code) || '').trim();
     if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) return { ok: false, code: 'forme' };

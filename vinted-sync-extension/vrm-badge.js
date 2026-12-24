@@ -5260,7 +5260,7 @@ function vrmVerifVisible(sel) {
       <label class="aide6-ch"><span>${esc(A.t.chercher || '')}</span><input type="search" data-aide6-chercher value="${esc(aide6Q)}" placeholder="${esc(A.t.exemple || '')}" enterkeyhint="search" autocomplete="off"></label>
       <div class="aide6-l" data-aide6-liste data-aide6-n="${vues.length}">${q}</div>
       <p class="note5" data-aide6-vide${vues.length ? ' hidden' : ''}>${esc(A.t.vide || '')}</p>
-      <p class="aide6-delai" data-aide6-delai="${Number(A.delai) || ''}"><b>${esc(String(A.t.delai || '').replace('{h}', String(A.delai)))}</b></p>${discord}</section>`;
+      <p class="aide6-delai" data-aide6-delai="${Number(A.delai) || ''}"><b>${esc(String(A.t.delai || '').replace('{h}', String(A.delai)))}</b></p>${discord}<a class="rg5" href="https://vrm.center/?tab=settings&reglage=support" target="_blank" rel="noopener" data-aide6-support><span>${esc(TU('aide6_support'))}</span><i aria-hidden="true">›</i></a></section>`;
   }
   const PROG_AVANCE_MIN = 2 * 60000, PROG_AVANCE_MAX = 30 * 86400000;   // 23 déc. (`repub30j`) : 30 jours (le fond garde la même borne)
   // 5.423 : les lignes de la feuille Avant | Après — ce que le panneau a LU (dressing rangé, contrôle avant départ) et ce que
@@ -9575,7 +9575,7 @@ function vrmVerifVisible(sel) {
     try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'lire' }, (r) => { void chrome.runtime.lastError; of8 = r && r.ok ? r : { ok: false }; poserFeuilleOffres8(); }); } catch (_) { of8 = { ok: false }; }
   }
   function ouvrirOffres8(choix) {
-    of8Ouverte = true; of8Choix = OFFRES_PAYABLES8.includes(choix) ? choix : null; of8Etat = null; of8Essai = false; of8Cases = { cgv: false, acces: false }; of8Res = false; of8Delier = false; of8Cpt = undefined; of8FxOuvert = false; of8Fx = undefined;
+    of8Ouverte = true; of8Choix = OFFRES_PAYABLES8.includes(choix) ? choix : null; of8Etat = null; of8Essai = false; of8Cases = { cgv: false, acces: false }; of8Res = false; of8Delier = false; of8Cpt = undefined; of8Lien = undefined; of8LienCopie = false; of8FxOuvert = false; of8Fx = undefined;
     upsellOuvert6 = null; try { carte.querySelectorAll(':scope > .vt6-voile').forEach((x) => x.remove()); } catch (_) {}
     of8Lire(); poserFeuilleOffres8();
   }
@@ -9637,12 +9637,27 @@ function vrmVerifVisible(sel) {
     const ferme = !o.paiementOuvert && !o.actif ? `<p class="of8-dit" data-of8-paiement-ferme>${esc(TU('of8_paiement_ferme'))}</p>` : '';
     const etat = of8Etat ? `<p class="of8-r" role="status" data-of8-etat="${of8Etat.ok ? 'ok' : 'ko'}">${esc(of8Etat.texte)}</p>` : '';
     const parrain = !o.actif && o.paiementOuvert ? `<details class="of8-parrain" data-of8-parrain><summary>${esc(TU('of8_parrain'))}</summary><div class="of8-pl"><input type="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="${esc(TU('of8_parrain'))}" data-of8-code><button type="button" class="vu-btn of8-b" data-of8-code-ok>${esc(TU('of8_valider'))}</button></div></details>` : '';
-    return tete + retourHtml8(o) + etat + fin + abonnementHtml8(o) + siteHtml8(o) + bascule + lanc + ferme + `<ul class="of8-l">${ORDRE8.map((id) => carteOffre8(o, id)).join('')}</ul>` + gerer + placesHtml8(o) + comptesHtml8(o) + parrain;
+    return tete + retourHtml8(o) + etat + fin + abonnementHtml8(o) + siteHtml8(o) + bascule + lanc + ferme + `<ul class="of8-l">${ORDRE8.map((id) => carteOffre8(o, id)).join('')}</ul>` + gerer + placesHtml8(o) + monLienHtml8(o) + comptesHtml8(o) + parrain;
   }
   // (23 déc., ext-autonome, <places-panneau-regle> du fond) LES COMPTES QUI ONT UNE PLACE : chaque compte Vinted qui tient une
   //    place de SON offre, « Libérer » (SA confirmation, ce qui s'arrête pour ce compte), et chaque place gelée avec le jour où
   //    elle resservira. Pas su ⇒ une ligne, AUCUN bouton. Sans limite (`undefined`) ⇒ rien. Même règle et mêmes textes que l'app.
   let of8Lib = null;   // le compte dont la confirmation est ouverte
+  // 5.802 (`parrainlien`) « Ton lien de parrain » : le lien lu chez VRM (jamais deviné), « Copier », « Voir mes filleuls ».
+  let of8Lien, of8LienCopie = false;
+  function lireLien8() {
+    if (of8Lien !== undefined) return; of8Lien = null;
+    try { chrome.runtime.sendMessage({ from: LISTES ? 'cancale-popup' : 'vrm-badge', action: 'offresCompte', quoi: 'parrainLien' }, (r) => { void chrome.runtime.lastError; of8Lien = r && r.ok ? r : false; poserFeuilleOffres8(); }); } catch (_) { of8Lien = false; }
+  }
+  function monLienHtml8(o) {
+    if (!o || o.connecte === false) return '';
+    lireLien8();
+    const tete = `<h3>${esc(TU('of8_mon_lien'))}</h3>`;
+    if (of8Lien === null) return `<section class="of8-pl8" data-of8-mon-lien="charge">${tete}<p class="of8-dit" role="status">${esc(TU('of8_charge'))}</p></section>`;
+    const lien = of8Lien && typeof of8Lien.lien === 'string' && /^https:\/\/vrm\.center\/r\/[A-HJ-NP-Z2-9]{8}$/.test(of8Lien.lien) ? of8Lien.lien : '';
+    return `<section class="of8-pl8" data-of8-mon-lien="${lien ? 'lu' : 'pas-su'}">${tete}<p class="of8-dit" data-of8-lien-texte>${lien ? esc(lien) : '—'}</p>`
+      + `<div class="outils">${lien ? `<button type="button" class="vu-btn of8-b" data-of8-copier="${esc(lien)}">${esc(TU(of8LienCopie ? 'of8_copie' : 'of8_copier'))}</button>` : ''}<a class="vu-lien" href="https://vrm.center/?tab=parrainage" target="_blank" rel="noopener" data-of8-filleuls>${esc(TU('of8_filleuls'))}</a></div></section>`;
+  }
   function placesHtml8(o) {
     const l = o.places;
     if (l === undefined || (l && !l.places.length && !l.gelees.length)) return '';
@@ -9831,6 +9846,7 @@ function vrmVerifVisible(sel) {
     sur('[data-of8-cadence]', () => { fermerOffres8(); ongletListe = 'parametres'; parSous = 'cadence'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); });
     sur('[data-of8-achats]', () => { fermerOffres8(); ongletListe = 'achats'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); });
     sur('[data-of8-site]', () => { of8Site = true; poserFeuilleOffres8(); });
+    sur('[data-of8-copier]', (b) => { const l = b.getAttribute('data-of8-copier') || ''; try { navigator.clipboard.writeText(l).then(() => { of8LienCopie = true; poserFeuilleOffres8(); }, () => {}); } catch (_) {} });
     sur('[data-of8-site-non]', () => { of8Site = false; poserFeuilleOffres8(); });
     sur('[data-of8-site-oui]', () => envoiOffres8({ quoi: 'site', plateforme: 'vinted', confirme: true }, (r) => {
       of8Site = false;
