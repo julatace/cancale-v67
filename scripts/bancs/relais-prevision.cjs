@@ -164,10 +164,15 @@ async function cas(nav, { W, sombre }) {
     const b = [...document.querySelectorAll('[data-ach-plus]')].find((e) => e.getBoundingClientRect().width > 0); if (!b) return { absent: true };
     b.click(); await new Promise((r) => setTimeout(r, 500));
     const f = document.querySelector('[data-ach-plus-feuille]'); if (!f) return { feuille: false };
-    return { feuille: true, gestes: [...f.querySelectorAll('[data-ach-geste]')].map((e) => e.getAttribute('data-ach-geste')), compte: !!f.querySelector('[data-ach-compte]') };
+    // (24 déc. soir, design-restes) LE choix de compte d'Achats est la rangée « Comptes » (`[data-fsc-ouvrir="comptes"]`) : dans la feuille au
+    // téléphone (`ComptesAchatsRangee`), sur la page à l'ordinateur (la rangée Plateformes · Comptes). Le 2e « Tous les comptes »
+    // (`[data-ach-compte]`, le compte Vinted des AUTRES écrans) est retiré. Un compte se choisit toujours : la même exigence.
+    const vu = (e) => !!e && e.getClientRects().length > 0;
+    const compte = !!f.querySelector('[data-fsc-ouvrir="comptes"]') || [...document.querySelectorAll('[data-fsc="achats"] [data-fsc-ouvrir="comptes"]')].some(vu);
+    return { feuille: true, gestes: [...f.querySelectorAll('[data-ach-geste]')].map((e) => e.getAttribute('data-ach-geste')), compte, ancien: !!f.querySelector('[data-ach-compte]') };
   });
   await pg.screenshot({ path: path.join(SHOTS, `achats-${th.replace(' ', '-')}-feuille.png`) });
-  dit(g.feuille && ['ajouter', 'retrouver', 'arrivee'].every((x) => (g.gestes || []).includes(x)) && g.compte, `G ${th} : la feuille « ⋯ » porte Ajouter un achat, Retrouver un colis, Arrivée d'un colis et le compte`, g);
+  dit(g.feuille && ['ajouter', 'retrouver', 'arrivee'].every((x) => (g.gestes || []).includes(x)) && g.compte && !g.ancien, `G ${th} : la feuille « ⋯ » porte Ajouter un achat, Retrouver un colis, Arrivée d'un colis ; le compte se choisit (UN choix)`, g);
   await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
   dit(!r.petits.length, `G ${th} : cibles ≥ 44 px`, r.petits);
   dit(!r.deborde.length, `G ${th} : rien ne déborde`, r.deborde);

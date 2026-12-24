@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc. soir, design-restes) Achats : un seul choix de compte (la rangée Plateformes · Comptes), comme Ventes et Annonces.
+  { id: 'achats-un-choix-compte', date: '2026-12-24', titre: 'Achats : un seul choix de compte', phrase: 'Comptes, en haut, comme dans Ventes.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-fsc-ouvrir="comptes"]' },
   // (24 déc., etiquetage-depart) Un N° pour chaque article, neuf modèles au choix, modifiable au toucher (src/etiquetage/modeles.js).
   { id: 'etiquetage-modeles', date: '2026-12-24', titre: 'Un N° pour chaque article, à ton modèle', phrase: 'Neuf modèles ; touche un N° pour le changer.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ar-emplacement]' },
   // (24 déc., barre-sites) Julien : « comme sur iPhone, des pastilles rouges avec un 1 » ; la surbrillance tient le temps de la visite.

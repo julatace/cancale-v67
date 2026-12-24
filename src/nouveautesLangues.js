@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'achats-un-choix-compte': {
+    en: ['Purchases: one account picker', 'Accounts, at the top, like in Sales.'],
+    es: ['Compras: una sola elección de cuenta', 'Cuentas, arriba, como en Ventas.'],
+    it: ['Acquisti: una sola scelta di account', 'Account, in alto, come in Vendite.'],
+    de: ['Einkäufe: eine einzige Kontowahl', 'Konten, oben, wie bei Verkäufe.'],
+  },
   'previens-ouverture-sites': {
     en: ['Told the day Leboncoin opens', 'My sites → Let me know: one email, on the day.'],
     es: ['Avisado el día que abra Leboncoin', 'Mis sitios → Avísame: un solo e-mail, ese día.'],
