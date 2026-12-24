@@ -409,6 +409,7 @@ import ecran_lancement23 from './en/lancement23.js';   // (23 déc., lancement)
 import ecran_ebayErreurs from './en/ebayErreurs.js';   // (23 déc., ebay-gestion) erreurs eBay en clair
 import ecran_ebayGerer from './en/ebayGerer.js';
 import ecran_ebayLancement from './en/ebayLancement.js';   // (24 déc., ebay-lancement)   // (23 déc., ebay-gestion) eBay → Gérer
+import ecran_stats_sites from './en/statsSites.js';   // (17 déc.) statistiques de tous les sites
 export default {
   ...ecran_decisions,
   ...ecran_retrait_guide,
@@ -3135,6 +3136,7 @@ export default {
   ...ecran_kops_retours,
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,
+  ...ecran_stats_sites,
   ...ecran_automatismes_clairs,
   ...reponses_ia,
   ...ia_en_ligne,

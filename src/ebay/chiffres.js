@@ -52,7 +52,7 @@ export function debutsEbay(lignes) {
 // debuts : { itemId: ms } ; liens : `vrm_ebay_liens` ({ itemId: { pairId } }) ; items : les annonces Vinted
 // lues (`lireExtrasRepartition().items`, { id: { brand, size } }) ; engagee : `commandeEbayEngagee` ;
 // cles : `clesVenteStats` (App.jsx) — la même clé de modèle et de taille que Statistiques.
-export function lignesEbayVendues(commandes, { debuts = null, liens = null, items = null, engagee = null, cles = null } = {}) {
+export function lignesEbayVendues(commandes, { debuts = null, liens = null, items = null, engagee = null, cles = null, marques = null } = {}) {
   if (commandes === undefined) return undefined;
   if (!Array.isArray(commandes)) return null;
   const out = [];
@@ -69,7 +69,7 @@ export function lignesEbayVendues(commandes, { debuts = null, liens = null, item
       const it = lien && lien.pairId && items ? items[str(lien.pairId)] || null : null;
       const titre = str(li && li.title);
       const k = typeof cles === 'function' ? cles(titre, it) : { modele: '', taille: '' };
-      out.push({ plateforme: 'eBay', id: 'ebay:' + str(o.orderId) + ':' + itemId, itemId, sku: str(li && li.sku), compte: str(o._compte) || 'principal', ts, enLigne: d != null && d <= ts ? d : null, titre, modele: k.modele || '', taille: k.taille || '', marqueLue: str(it && it.brand) });
+      out.push({ plateforme: 'eBay', id: 'ebay:' + str(o.orderId) + ':' + itemId, itemId, sku: str(li && li.sku), compte: str(o._compte) || 'principal', ts, enLigne: d != null && d <= ts ? d : null, titre, modele: k.modele || '', taille: k.taille || '', marqueLue: str(it && it.brand) || str(o._marqueEbay) || (marques && typeof marques[itemId] === 'string' ? str(marques[itemId]) : '') });
     }
   }
   return out;

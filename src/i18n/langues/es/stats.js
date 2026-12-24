@@ -276,7 +276,7 @@ export default {
   "stats.periodeComptesSelectionnes2": "En el periodo, cuentas seleccionadas · solo las cuentas con al menos una venta · beneficio: ventas finalizadas con precio de compra conocido · tiempo para vender: mediana, solo Vinted · tasa: vendidos ÷ (vendidos + en línea hoy), solo Vinted · cesta: a partir de {MIN_DONNEES} ventas.",
   "stats.nonComptees": { one: " · {n} no contada", other: " · {n} no contadas" },
   // ── src/ComptesVinted.jsx (13 nov., lot 36-27)
-  "stats.cv.titre": "Tus cuentas de Vinted",
+  "stats.cv.titre": "Tus cuentas, todos los sitios",
   "stats.cv.j30": "30 d",
   "stats.cv.j90": "90 d",
   "stats.cv.annee": "Año",

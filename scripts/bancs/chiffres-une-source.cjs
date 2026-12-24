@@ -161,7 +161,7 @@ const capture = (o, nom) => o.pg.screenshot({ path: path.join(CAPT, `chiffres-un
             const t2 = [...document.querySelectorAll('[data-ps-ventes]')].find(vis), mg2 = [...document.querySelectorAll('[data-ps-marge]')].find(vis);
             const T = t ? t.getAttribute('data-sa-tuile-v') : t2 ? t2.getAttribute('data-ps-ventes') : null;
             const M = mg || mg2;
-            return { total: T, n: M ? (M.getAttribute('data-sa-marge-n') || M.getAttribute('data-ps-marge-n')) : null, texte: M ? (M.innerText || '').replace(/\s+/g, ' ') : '' };
+            return { total: T, n: M ? (M.getAttribute('data-sa-marge-n') || M.getAttribute('data-ps-marge-n')) : null, texte: M ? ((M.innerText || '') + ' ' + ((document.querySelector('[data-sa-marge-pourquoi], [data-ps-marge-pourquoi]') || {}).textContent || '')).replace(/\s+/g, ' ') : '' };   // (17 déc.) l'écart des finalisées est sous « Pourquoi ? »
           });
           await capture(o, `${vue}-stats`);
           const nb = (x) => Number(x).toLocaleString('fr-FR').replace(/[\s  ]/g, '');

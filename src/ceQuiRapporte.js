@@ -191,7 +191,7 @@ export const classementRapporte = (lignes, axe = 'modele') => {
 // (centimes), achat (centimes|null), item]] (src/venteLot.js) — rangés en [10] de SA ligne, la vente
 // reste UNE ligne (CA, frais, compte inchangés) ; `eclaterReleveLots` en fait une ligne par article
 // pour les marges par modèle / marque / taille.
-export const releveVentes = ({ vinted = [], estMasquee = () => false, estFinalisee = () => false, montant, achat, frais, compte, numero = () => '', versement = () => '', autres = [], titreDe = {}, an0, articles = () => null, fraisDetail = () => null, drapeaux = () => '' }) => {
+export const releveVentes = ({ vinted = [], estMasquee = () => false, estFinalisee = () => false, montant, achat, frais, compte, numero = () => '', versement = () => '', autres = [], titreDe = {}, marqueDe = {}, an0, articles = () => null, fraisDetail = () => null, drapeaux = () => '' }) => {
   const out = [];
   for (const o of (Array.isArray(vinted) ? vinted : [])) {
     if (!o || estMasquee(o) || !estFinalisee(o)) continue;
@@ -216,6 +216,10 @@ export const releveVentes = ({ vinted = [], estMasquee = () => false, estFinalis
     if (!x || !isFinite(x.ts) || new Date(x.ts).getFullYear() < an0) continue;
     const l = [x.plateforme, '', x.id, x.ts, x.eur, x.achat, x.frais, String(titreDe[x.id] || '').slice(0, 90), String(x.num || ''), new Date(x.ts).toISOString()];
     if (x.dr) l.push(null, null, String(x.dr));   // (27 nov.) [12] les drapeaux de SA fiche (frais confirmés, reçu)
+    // (17 déc., stats-tous-sites) [13] la marque LUE dans le champ structuré du site (eBay : la caractéristique
+    // « Marque » de SON annonce, par le n° d'annonce) — seulement quand il y en a une ; jamais devinée du titre.
+    const mq = typeof marqueDe[x.id] === 'string' ? marqueDe[x.id].trim().slice(0, 60) : '';
+    if (mq) { while (l.length < 13) l.push(null); l.push(mq); }
     out.push(l);
   }
   return out;

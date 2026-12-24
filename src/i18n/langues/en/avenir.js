@@ -48,7 +48,7 @@ export default {
   "avenir.fraisEbay": "eBay fees to deduct",
   "avenir.compteSans": "unnamed account",
   "avenir.ouvrir": "Open money on the way",
-  "avenir.court.envoyer": "{n} to ship",
+  "avenir.court.envoyer": "money from {n} sales to ship",
   "avenir.court.route": "{n} on the way",
   "avenir.court.livree": { one: "{n} delivered", other: "{n} delivered" },
   "avenir.court.versement": "{n} pending",

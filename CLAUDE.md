@@ -462,6 +462,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · Report de #2167 (contient #2153, 17 déc.) : Statistiques sur les QUATRE sites (en ligne `src/enLigneSites.js`, vues/favoris et comptes par site, marque LUE `src/marqueLue.js`, `ebay_marques`), courbe sous « Vendu » et « 12 mois » ; le téléphone garde Statistiques « comme Ma journée » (18 déc.)** · `2026-12-17-stats-tous-sites.md` · geste : aucun.
 - **24 déc. · Report de #2165 (urssaf-accompagne, 17 déc.) : Argent → Déclarer = UN guide en 5 étapes (montant + case BIC + Copier, ce qui manque, cotisations, où, « J'ai déclaré ») ; hors de France le pays reste (DeclarerPays) ; le précompte eBay dit sous le montant** · `2026-12-17-urssaf-accompagne.md` · geste : aucun.
 - **24 déc. · Report de #2154 (places-fixes, 17 déc.) : « À envoyer · 18 · 612 € » sur Ventes et Ma journée (`montantAExpedier`, jamais ≥, compte pas lu ⇒ pas de montant) ; la pilule noire était déjà réglée le 18 déc.** · `2026-12-17-places-fixes-icones.md` · geste : aucun.
 - **24 déc. · eBay prêt pour le lancement : automatismes après la vente (éteints, plancher), Gérer, brouillons, feuille d'essai en 9 étapes ; ouverture à tous sur `claude/ebay-ouverture-24dec`** · `2026-12-24-ebay-lancement.md` · geste : suivre la feuille d'essai.

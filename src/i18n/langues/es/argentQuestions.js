@@ -21,6 +21,7 @@ export default {
   "v2.ps.seg.apercu": "Resumen",
   "sa.mois.titre": "Vendido, mes a mes",
   "sa.mois.note": "El día de la venta, todos los sitios.",
+  "sa.marge.base": {"one": "sobre {k} venta con precio de compra conocido", "other": "sobre {k} ventas con precio de compra conocido"},
   "sa.mois.vide": "Ninguna venta leída en estos seis meses.",
   "sa.sites.titre": "De dónde viene el dinero",
   "sa.comptes.titre": "Qué cuenta vende",

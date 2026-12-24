@@ -21,6 +21,7 @@ export default {
   "v2.ps.seg.apercu": "Overview",
   "sa.mois.titre": "Sold, month by month",
   "sa.mois.note": "On the day of sale, all sites.",
+  "sa.marge.base": {"one": "on {k} sale with a known purchase price", "other": "on {k} sales with a known purchase price"},
   "sa.mois.vide": "No sales read over these six months.",
   "sa.sites.titre": "Where the money comes from",
   "sa.comptes.titre": "Which account sells",

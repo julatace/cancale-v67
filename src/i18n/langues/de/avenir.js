@@ -48,7 +48,7 @@ export default {
   "avenir.fraisEbay": "eBay-Gebühren abzuziehen",
   "avenir.compteSans": "Konto ohne Namen",
   "avenir.ouvrir": "Geld unterwegs öffnen",
-  "avenir.court.envoyer": "{n} zu versenden",
+  "avenir.court.envoyer": "Geld aus {n} Verkäufen zum Versand",
   "avenir.court.route": "{n} unterwegs",
   "avenir.court.livree": { one: "{n} zugestellt", other: "{n} zugestellt" },
   "avenir.court.versement": "{n} ausstehend",

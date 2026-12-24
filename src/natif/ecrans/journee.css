@@ -42,3 +42,10 @@
 @layer vrm-v3 {
   :root:root body .vrm-main .n-v4-journee .n-groupe[data-reprendre-configuration] { margin: 34px 0 0 !important; grid-column: 1 / -1; }
 }
+
+/* (17 déc., lot stats-tous-sites) Vues : la part de chaque site, sous les deux chiffres. Une ligne par site, chiffres tabulaires,
+   places fixes (rien ne bouge quand une valeur arrive). */
+.n-v2-vues-sites { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--n-trait); display: grid; gap: 6px; }
+.n-v2-vues-sites li { display: grid; grid-template-columns: 18px minmax(56px, auto) 1fr; align-items: center; gap: 8px; min-height: 24px; font-size: 13px; }
+.n-v2-vues-site-val { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--n-texte); text-align: right; }
+.n-v2-vues-site-dit { color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

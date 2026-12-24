@@ -113,7 +113,9 @@
 :root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case[data-carte-chiffre="vendu"] { order: 1 !important; }
 :root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case[data-carte-chiffre="recu"] { order: 2 !important; }
 :root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case[data-carte-chiffre="benefice"] { order: 3 !important; padding-right: 30px !important; }
-:root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case:nth-child(3), :root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case:last-child { padding-right: 30px !important; }
+/* (17 déc., stats-design — « Reçu · mois 443,80 » au « € » coupé à 390) La 3e case du DOM est « Reçu » (benefice, vendu, recu), placée
+   AU MILIEU par `order` : les 30 px du crayon lui revenaient (53 px utiles pour 75). Ils restent à la case visuellement dernière. */
+:root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case:is(:nth-child(3), :last-child):not([data-carte-chiffre="vendu"]):not([data-carte-chiffre="recu"]) { padding-right: 30px !important; }
 :root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case > span:not(.vrm-sr-seul) { order: -1 !important; margin: 0 !important; font: 650 12px/1.25 Inter, system-ui, sans-serif !important; color: var(--sv-encre-2) !important; white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; }
 :root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case > b { font: 700 19px/1.15 Inter, system-ui, sans-serif !important; letter-spacing: -.03em !important; margin-top: 3px !important; color: var(--sv-encre) !important; font-variant-numeric: tabular-nums !important; }
 :root:root:root:root:root:root body .sj-journee .sj-t-mois .vrm-fu-case > b.is-vide { color: var(--sv-encre-2) !important; }
