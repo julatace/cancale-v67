@@ -332,9 +332,11 @@ html[data-scan-retrouver] body .vrm-app-shell { visibility: hidden !important; }
 .vrm-bon-colis-mot { margin: 0; font-size: clamp(40px, 13vw, 64px); line-height: 1; font-weight: 850; letter-spacing: -.02em; }
 .vrm-bon-colis.is-oui { background: var(--rtv-vert-fond); box-shadow: 0 0 0 2px var(--rtv-vert-bord) inset, 0 18px 50px rgb(0 0 0 / .38); }
 .vrm-bon-colis.is-oui .vrm-bon-colis-mot { color: var(--rtv-vert); }
-.vrm-bon-colis.is-stop { background: var(--rtv-encre); color: var(--rtv-clair); }
-.vrm-bon-colis.is-stop .vrm-rtv-msg-sous, .vrm-bon-colis.is-stop small { color: var(--rtv-clair-2); }
-.vrm-bon-colis.is-stop .vrm-rtv-plein { background: var(--rtv-clair); color: var(--rtv-encre); }
+/* Des valeurs FIXES (clair comme sombre) : les variables du scanner s'inversent en sombre, le STOP doit rester encre pleine. */
+.vrm-bon-colis.is-stop { background: #16181D; color: #FFFFFF; box-shadow: 0 0 0 2px #FFFFFF inset, 0 18px 50px rgb(0 0 0 / .45); }
+.vrm-bon-colis.is-stop .vrm-bon-colis-mot { color: #FFFFFF; }
+.vrm-bon-colis.is-stop .vrm-rtv-msg-sous, .vrm-bon-colis.is-stop small, .vrm-bon-colis.is-stop b { color: #E5E8EC; }
+.vrm-bon-colis.is-stop .vrm-rtv-plein { background: #FFFFFF; color: #16181D; }
 .vrm-bon-colis.is-doute, .vrm-bon-colis.is-pasSu { background: var(--rtv-ambre-fond); box-shadow: 0 0 0 2px var(--rtv-ambre-bord) inset, 0 18px 50px rgb(0 0 0 / .38); }
 .vrm-bon-colis.is-doute .vrm-bon-colis-mot, .vrm-bon-colis.is-pasSu .vrm-bon-colis-mot { color: var(--rtv-ambre); font-size: clamp(30px, 9vw, 44px); }
 .vrm-bon-colis-vente { display: flex; gap: 12px; align-items: center; }
