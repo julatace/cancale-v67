@@ -254,3 +254,5 @@
 .na-qp-neplus { margin-bottom: 12px; }
 .na-prix-par { display: flex; align-items: center; gap: 6px; margin: 8px var(--n-marge); color: var(--n-encre-2); }
 @media (prefers-reduced-motion: reduce) { .na-qp { animation: none; } }
+/* (23 déc., audit) « Changer » garde un fond visible sur le dégradé de la carte, en clair comme en sombre. */
+.na-qp-gestes [data-n-variante="teinte"] { background: color-mix(in srgb, var(--n-encre) 10%, transparent); }

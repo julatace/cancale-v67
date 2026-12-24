@@ -241,15 +241,15 @@ async function passeAccords(nav, p) {
   const ro = await essai('&seul=1', async (C) => {
     const a = await C.etat(); await C.page.waitForTimeout(1200); const a2 = await C.etat();
     await C.toucher('[data-na-prix-oui]').catch(() => {});
-    await C.page.waitForFunction(() => !!document.querySelector('[data-ea-fait]'), null, { timeout: 15000 }).catch(() => {});
+    await C.page.waitForFunction(() => JSON.stringify((window.__lireStore && window.__lireStore('vrm_aussi_file')) || {}).includes('vinted'), null, { timeout: 20000 }).catch(() => {});
     await C.page.waitForTimeout(800); const b = await C.etat(); if (!PROUVE) await C.page.screenshot({ path: path.join(SHOTS, `8-oui-cree-${nom}.png`) }); return { a, a2, b };
   });
   dit(Number(ro.a.question) > 0 && !ro.a2.fait && !(ro.a2.file && JSON.stringify(ro.a2.file).includes('vinted')), `${nom} N. « Publier tout seul » : la question, et RIEN créé ni en file sans « Oui »`, { q: ro.a.question, fait: ro.a2.fait });
-  dit(!!ro.b.fait && ro.b.numeros === ro.a.numeros + 1, `${nom} N. « Oui » ⇒ l'article créé par VRM (« Publier tout seul »), sans autre geste`, { fait: ro.b.fait, n0: ro.a.numeros, n1: ro.b.numeros, etape: ro.b.etape, seul: ro.b.seul });
+  dit(!!ro.b.fait && ro.b.numeros === ro.a.numeros + 1 && JSON.stringify(ro.b.file || {}).includes('vinted'), `${nom} N. « Oui » ⇒ l'article créé ET mis en file pour Vinted par VRM (« Publier tout seul »), sans autre geste`, { fait: ro.b.fait, n0: ro.a.numeros, n1: ro.b.numeros, etape: ro.b.etape, seul: ro.b.seul });
   const rv = await essai('&valider=0&seul=1', async (C) => {
     const a = await C.etat();
     if (!a.fait) await C.toucher('[data-na-continuer="prix"]').catch(() => {});
-    await C.page.waitForFunction(() => !!document.querySelector('[data-ea-fait]') || !!document.querySelector('[data-na-etape="ou"]'), null, { timeout: 15000 }).catch(() => {});
+    await C.page.waitForFunction(() => !!document.querySelector('[data-na-prix-par]') || JSON.stringify((window.__lireStore && window.__lireStore('vrm_publier_seul_journal')) || []).includes('"prixSeul":true'), null, { timeout: 20000 }).catch(() => {});
     await C.page.waitForTimeout(800); const b = await C.etat(); if (!PROUVE) await C.page.screenshot({ path: path.join(SHOTS, `7-pose-seul-${nom}.png`) }); return { a, b };
   });
   dit(!rv.a.question && (rv.b.prixPar || JSON.stringify(rv.b.seulJournal || []).includes('"prixSeul":true')), `${nom} N. « Valider le prix » éteint : pas de question, le prix posé seul, « prix posé par VRM » dit`, { q: rv.a.question, par: rv.b.prixPar, j: rv.b.seulJournal, fait: rv.b.fait, etape: rv.b.etape });

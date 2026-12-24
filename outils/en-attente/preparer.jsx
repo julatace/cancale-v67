@@ -67,6 +67,10 @@ const deps = {
   load: (k, d) => (store[k] === undefined ? d : store[k]), save: (k, v) => { store[k] = v; window.__ecrits = [...(window.__ecrits || []), k]; },
   emettreClesRelues: () => {}, cleNum, STUDIO_BASE: { url: location.origin, auth: () => ({}) },
   // Le N° : le plus haut des N° servis + 1 (jamais un trou, jamais redonné : le pool ne fait que grandir).
+  // (23 déc., article-pilote) la file « dès que connecté » de la base inventée : ce que VRM met en file se lit dans store.vrm_aussi_file.
+  mettreEnFileAussi: async (dem) => { const L = store.vrm_aussi_file && store.vrm_aussi_file.jobs ? store.vrm_aussi_file : { v: 1, jobs: {} };
+    for (const d of dem || []) L.jobs[d.site + ':' + String(d.numero).toUpperCase()] = { etat: 'attente', at: Date.now(), site: d.site, numero: d.numero, compte: d.compte };
+    store.vrm_aussi_file = { ...L, at: Date.now() }; return { ok: true }; },
   creerArticleEnAttente: async (c) => {
     const n = String(Math.max(0, ...store.vinted_used_numeros.map((x) => parseInt(x, 10)).filter(Number.isFinite)) + 1);
     store.vinted_used_numeros = [...store.vinted_used_numeros, n];
