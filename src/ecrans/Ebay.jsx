@@ -3564,7 +3564,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
           <button type="button" data-brouillons-verifier={coches.length} disabled={busy || !coches.length || connected !== true} onClick={verifierSelection}
             style={{ ...btn, flex: '1 1 160px', maxWidth: 320, padding: '11px 14px', opacity: (busy || !coches.length || connected !== true) ? 0.5 : 1 }}>{busy ? 'eBay vérifie…' : `Vérifier la sélection${coches.length ? ` (${coches.length})` : ''}`}</button>
           <button type="button" data-brouillons-programmer={coches.length} disabled={busy || !coches.length || connected !== true} onClick={() => onPlanifier && onPlanifier(coches)}
-            style={{ ...btn, flex: '1 1 160px', maxWidth: 320, padding: '11px 14px', border: 'none', background: E.accent, color: '#fff', opacity: (busy || !coches.length || connected !== true) ? 0.5 : 1 }}>{`Programmer la sélection${coches.length ? ` (${coches.length})` : ''}`}</button>
+            style={{ ...btn, flex: '1 1 160px', maxWidth: 320, padding: '11px 14px', border: 'none', background: E.accent, color: '#fff', opacity: (busy || !coches.length || connected !== true) ? 0.5 : 1 }}>{tr('ebl.br.programmerSel') + (coches.length ? ` (${coches.length})` : '')}</button>
           <button type="button" data-brouillons-publier={coches.length} disabled={busy || !coches.length || connected !== true} onClick={() => publierBrouillons(liste.filter((d) => choix.has(d.id)))}
             style={{ ...btn, flex: '1 1 160px', maxWidth: 320, padding: '11px 14px', opacity: (busy || !coches.length || connected !== true) ? 0.5 : 1 }}>{tr('eimp.pub.selection', { n: coches.length })}</button>
           {coches.length >= 2 && <button type="button" data-brouillons-variantes={coches.length} disabled={busy || connected !== true} onClick={() => setVariantes(true)}
@@ -3848,7 +3848,7 @@ function EbayPlanificateur({ brouillons = [], annoncesEbay, programmees, ventes,
   return (
     <div data-planif="1" style={{ background: E.card, border: `1px solid ${E.accent}`, borderRadius: 14, padding: '14px', marginTop: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-        <span style={{ flex: 1, fontSize: 17, fontWeight: 700, color: E.text }}>Programmer la sélection ({brouillons.length})</span>
+        <span style={{ flex: 1, fontSize: 17, fontWeight: 700, color: E.text }}>{tr('ebl.br.programmerSel')} ({brouillons.length})</span>
         <button type="button" onClick={onFermer} aria-label={tr('fd.fermer')} style={{ border: 'none', background: 'transparent', color: E.muted, fontSize: 20, cursor: 'pointer', lineHeight: 1 }}>×</button>
       </div>
       <div style={{ fontSize: 12, color: E.muted, lineHeight: 1.5, marginBottom: 10 }}>eBay les met en ligne à tes heures, même VRM fermé (± 15 min).</div>

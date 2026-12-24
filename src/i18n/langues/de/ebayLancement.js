@@ -43,6 +43,7 @@ export default {
   "ebl.br.encours": "Speichern…",
   "ebl.br.maj": "Entwurf aktualisieren",
   "ebl.br.enregistrer": "Als Entwurf speichern",
+  "ebl.br.programmerSel": "Auswahl planen",
   "ebl.br.ouvrir": "Entwurf {titre} öffnen",
   "ebl.br.plus": "Weitere Aktionen",
   "ebl.br.supprimer": "Löschen",

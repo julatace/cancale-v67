@@ -43,6 +43,7 @@ export default {
   "ebl.br.encours": "Saving…",
   "ebl.br.maj": "Update the draft",
   "ebl.br.enregistrer": "Save as draft",
+  "ebl.br.programmerSel": "Schedule selected",
   "ebl.br.ouvrir": "Open the draft {titre}",
   "ebl.br.plus": "More actions",
   "ebl.br.supprimer": "Delete",
