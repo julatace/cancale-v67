@@ -200,10 +200,7 @@ import { friseVenteFusion, friseColisFusion } from '../design/friseFusion.js';
 import { joursAttente, texteAttente as texteAttenteVente, titreEnGrand, groupesTournee } from '../colisEnvoi.js';
 import { ouvrirLigne, lireLigne, toucheLeCorps, attrsFicheLigne } from '../ficheLigne.js';
 import DansFiche, { useLigneIci } from '../DansFiche.jsx';
-import { CLE_PRIX_LUS, noterPrixLus, centimesPrixAnnonce } from '../historiquePrix.js';
-import { prixAVerifier, marquerVu as marquerVuPrix, CLE_PRIX_VERIFIES } from '../prixAVerifier.js';   // (24 déc., proposition 113) prix à vérifier
-import PrixAVerifier from '../PrixAVerifier.jsx';
-import { gardeCentimes as centimesMiniPav } from '../gardePrix.js';
+import { CLE_PRIX_LUS, noterPrixLus } from '../historiquePrix.js';
 import { croiserOffres, publierCroisees, publierRetenues } from '../offresCroisees.js';   // (24 déc., proposition 108) la même offre sur deux sites
 import { avecAlertesEnvoi } from '../envoiAlertes.js';   // (24 déc., propositions 102 et 103) jumelle présente, même acheteur
 import { ciblesRelecture, requetesRelecture, verdictRelecture, sansAnnulees, RELECTURE_ATTENTE_MS } from '../relectureImpression.js';   // (24 déc., proposition 104) relire avant d'imprimer
@@ -14814,17 +14811,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (15 nov.) La feuille « Baisses conseillées » : chaque annonce en ligne ≥ 30 j avec SA décision (identité :
   // compte + identifiant de l'annonce, jamais le titre), rangée par `classerConseils`.
   const [bcOuvert, setBcOuvert] = useState(false);
-  // (24 déc., proposition 113) « PRIX À VÉRIFIER » : une baisse LUE sur Vinted que VRM n'a pas faite, sous le prix mini, ×10 (faute de
-  // frappe) ou sous le prix d'achat (une information) — src/prixAVerifier.js. « Remettre » : SON toucher confirmé ; « C'est voulu » : rangé.
-  const [pavVus, setPavVus] = useStateCle(CLE_PRIX_VERIFIES, () => load(CLE_PRIX_VERIFIES, {}) || {});
-  useEffect(() => onCloudReady(() => setPavVus((local) => ({ ...(load(CLE_PRIX_VERIFIES, {}) || {}), ...(local || {}) }))), []);
-  const prixAVerifierListe = useMemo(() => {
-    if (only !== 'annonces' || !Array.isArray(listings.items) || listings.error) return [];
-    const annonces = annBase.map((it) => ({ id: String(it.id), uid: String((it._acc && it._acc.vinted_user_id) || ''), num: String((numeros[it.id] || {}).numero || ''), titre: it.title || '', photo: photoArticle(it) || null, prixC: centimesPrixAnnonce(it) }));
-    return prixAVerifier({ annonces, journal: load(CLE_PRIX_LUS, null), vrm: load('vinted_prix_historique', []) || [],
-      miniDe: (id) => centimesMiniPav((numeros[id] || {}).min), achatDe: (id) => { const a = prixAchatDe(numeros[id] || null, buyByNum); return a == null ? null : Math.round(Number(a) * 100); }, vus: pavVus || {} });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [only, annBase, listings.items, listings.error, numeros, buyByNum, pavVus, prixHistorique]);
   const nBaissesConseillees = useMemo(() => { let n = 0; for (const d of decisionsBaisse.values()) if (d.decision === 'baisser') n++; return n; }, [decisionsBaisse]);
   const lignesBc = useMemo(() => {
     if (!bcOuvert) return undefined;
@@ -31289,8 +31275,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             sur vinted.fr (VRM ne supprime rien, §3). */}
         {/* (15 nov., lot deux-comptes) « Deux comptes, une paire » : une ligne dans « À faire », la feuille porte le geste. */}
         {deuxComptesTexte && <VersAFaire><DeuxComptesAlerte res={deuxComptes} texte={deuxComptesTexte} onOuvrir={()=>setFeuilleDeuxComptes(true)}/></VersAFaire>}
-        {prixAVerifierListe.length ? <VersAFaire><PrixAVerifier liste={prixAVerifierListe} Photo={PhotoVinted} toast={toast} confirmer={(q) => askConfirm({ title: tr('pav.confirmerTitre'), desc: q, ok: tr('pav.confirmerOk') })}
-          onVu={(x) => { const n = marquerVuPrix(pavVus, x.id, x.at); setPavVus(n); save(CLE_PRIX_VERIFIES, n); }}/></VersAFaire> : null}
         {(()=>{ const g = enLigneDeux ? deuxFoisADire : [];
           return g.length > 0 ? <VersAFaire><EnLigneDeuxFoisAlerte groupes={g} manque={enLigneDeux.manque} PhotoVinted={PhotoVinted} Feuille={SheetShell}/></VersAFaire> : null; })()}
         {listings.loading && !listings.items && !designV2 && <Skeleton variant="card" count={6}/>}

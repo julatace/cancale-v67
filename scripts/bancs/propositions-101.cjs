@@ -35,13 +35,17 @@ function laBase() {
   const aEnv = ventes.filter((o) => o.transaction_user_status === 'needs_action');
   const o1 = aEnv[0], o2 = aEnv[1];
   o1.user_login = 'lea_b'; o2.user_login = 'lea_b';
+  // Un modèle que l'app RECONNAÎT (`extractModel`) : « New Balance xt-6 » n'a aucun mot de modèle de 3 lettres, la règle (prudente)
+  // n'y voit pas une jumelle — c'est voulu (une ressemblance douteuse ne se dit pas).
+  o1.title = 'Nike Dunk Low Panda taille 40';
+  const f1 = fiches[String(o1.item_id)]; if (f1) { f1.title = o1.title; f1.size = '40'; }
   const num1 = String((fiches[String(o1.item_id)] || {}).numero || '');
   const bord1 = b.rows.find((r) => r.id === 'email_bord_' + o1.transaction_id);
   const suivi1 = bord1 ? String(bord1.data.suivi || '') : '';
   const L = b.rows.find((r) => /_listings$/.test(r.id)).data;
   const uid = String(b.rows.find((r) => /_listings$/.test(r.id)).id.split('_')[1]);
-  const taille = (/taille\s+(\d+)/i.exec(o1.title) || [])[1] || '';
-  const jumelle = { id: 7999999001, title: o1.title, brand_title: (o1.title.match(/^(New Balance|Nike|Adidas|Asics|Puma|Salomon|Vans|Converse|Jordan)/i) || [''])[0], size_title: taille, status: 'Très bon état',
+  const taille = '40';
+  const jumelle = { id: 7999999001, title: o1.title, brand_title: 'Nike', size_title: taille, status: 'Très bon état',
     price: { amount: '60.0', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, favourite_count: 0, view_count: 3, created_at_ts: '2026-12-20T12:00:00.000Z', photo: { url: 'https://images1.vinted.net/t/7999999001/f800/p.jpeg?s=abc' } };
   L.payload.items.push(jumelle);
   fiches['7999999001'] = { numero: '777', numberedAt: '2026-12-20T12:00:00.000Z', title: jumelle.title, size: taille, accountId: uid };
