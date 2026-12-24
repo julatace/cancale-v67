@@ -179,3 +179,4 @@
 :root body .vrm-rt-faits dd .vrm-rt-suivi { margin: 0; }
 :root body .vrm-rt-h2-ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 :root body .vrm-rt-voir-retours { min-height: 44px; font: 600 14px/20px var(--n-police, system-ui, sans-serif); color: var(--n-encre, #1D1D1F); background: none; border: 0; padding: 0 2px; cursor: pointer; }
+:root body .vrm-rt-court > .vrm-rt-droite:has(+ .vrm-rt-prochain)::after { content: none; }
