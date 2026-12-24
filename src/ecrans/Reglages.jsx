@@ -184,6 +184,8 @@ import { etatExtensionAffichage, etatDerniereLecture } from '../etatConnexions.j
 import { filtrerReglages } from '../rechercheReglages.js';
 // (15 nov.) Paramètres rangés par ce que le vendeur veut faire : dix catégories (src/parametres/categories.js).
 import { rangerParCategorie, rangeeDuLien, VALEUR_DE_CATEGORIE, SECTIONS_PARAMETRES } from '../parametres/categories.js';
+import { usePorteeApp } from '../abonnement/usePorteeApp.js';   // (24 déc.) la portée de l'app (9,99 €)
+import { reglageOuvertIci } from '../abonnement/porteApp.js';
 // (23 déc., navigation « comme Boursorama ») Les réglages PAR SITE : une rangée de site sort du général et vit dans « Réglages Vinted »
 // / « Réglages eBay » (src/navigation/reglagesSites.js, scripts/audit-reglages-sites.cjs) ; les réponses suggérées, un interrupteur par site.
 import { estReglageDeSite, idsDuSite, SITES_REGLAGES, EVT_REGLAGES_SITE, demandeReglagesSite } from '../navigation/reglagesSites.js';
@@ -2465,6 +2467,8 @@ function ActionsReglages({comptes,onOuvrir}) {
 }
 
 function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dark, toggleDark, apparence = null, onApparence = null, notifEnabled, onToggleNotif, ebayCompte = null, ouvrir = null, onOuvert }) {
+  // (24 déc.) 9,99 € Vinted : seul « Mon compte » (profil, abonnement, connexion) ; 9,99 € eBay : sans automatismes ni stock (porteeApp).
+  const porteeReg = usePorteeApp((AUTH.user && AUTH.user.id) || '');
   // (1er nov., VRM vendu à d'autres) « Import des emails Vinted · Date de début »
   // n'agit que sur la boîte du PROPRIÉTAIRE de l'installation : la réception
   // collective (le script Gmail) ne lit pas la date d'un autre vendeur
@@ -3327,7 +3331,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     const connus = ORDRE_V2.map((id) => par.get(id)).filter(Boolean);
     const restes = categories.filter((c) => !ORDRE_V2.includes(c.id) && c.id !== 'securite-comptes' && c.id !== 'donnees');
     // (23 déc.) Les réglages de chaque site : joignables (page, recherche) mais jamais dans la liste du général (`ordreV4`).
-    return [...connus, ...restes, ...catsSite];
+    return [...connus, ...restes, ...catsSite].filter((c) => reglageOuvertIci(porteeReg, c.id));
   })();
   const idV2 = (id) => (id === 'securite-comptes' || id === 'donnees' ? 'securite-donnees' : id);
   const sectionDeRangee = (id) => { const c = catsV2.find((x) => Array.isArray(x.ids) && x.ids.includes(id)); return c ? c.id : null; };

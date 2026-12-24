@@ -468,12 +468,13 @@ export function reglageAppOuvert(portee, categorie) {
 }
 // Les 3 avantages de 19,99 € dits sur la carte : les fonctions que `OFFRE_MINIMALE` réserve à l'offre cible, dans cet ordre.
 export const AVANTAGES_APP = Object.freeze(['stock', 'compta', 'ia'].filter((k) => OFFRE_MINIMALE[k] === OFFRE_CIBLE_APP));
-// LES ROUTES DE DONNÉES DE L'APP : l'iPhone (widget), l'assistant de l'app. À la portée `extension`, aucune n'est servie.
-export const ROUTES_APP = Object.freeze(['widget', 'ebay']);
+// LES ROUTES DE DONNÉES DE L'APP (le widget de l'iPhone : colis à envoyer, ventes du jour). À la portée `extension`, aucune n'est
+// servie ; à la portée `ebay`, elles servent ses données eBay (ses ventes, ses colis : les écrans de base) ; la route eBay a sa
+// propre porte (`decisionEbayPlan`, automatismes fermés).
+export const ROUTES_APP = Object.freeze(['widget']);
 export function routeAppOuverte(portee, route) {
-  if (portee === PORTEE_EXTENSION) return false;
-  if (portee === PORTEE_EBAY) return route === 'ebay';
-  return true;
+  if (!ROUTES_APP.includes(String(route || ''))) return true;
+  return portee !== PORTEE_EXTENSION;
 }
 // (21 déc.) LE COMPTE VINTED d'un geste est-il dans l'offre ? `rang` : sa place parmi les comptes Vinted que le serveur a
 // vus pour ce compte VRM (1 = le premier ; migration 064 `vrm_compte_offre_prendre`), `-1` = plus de place, `null` = pas su.
