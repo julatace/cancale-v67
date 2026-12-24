@@ -1109,7 +1109,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
           if (voir) ouvrirOffres('pro');
           return;
         }
-        const v = await askText({ title: tr('edp.num.titre'), desc: a.titre || '', value: a.numero || '', ok: tr('edp.num.poser') });
+        const v = await askText({ title: tr('edp.num.titre'), desc: a.titre || '', value: a.numero || '', placeholder: tr('edp.num.champ'), data: 'numero-manuel', max: 12, ok: tr('edp.num.poser') });
         if (v == null || String(v).trim() === '') return;
         const r = await poserNumeroManuel(a, v);
         if (r.ok) toast(tr('edp.num.fait', { n: r.numero }));

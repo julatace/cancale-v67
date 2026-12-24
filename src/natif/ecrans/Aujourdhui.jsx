@@ -52,7 +52,10 @@ const ZoneRobot = lazySur(() => import('../../robot/assistant/ZoneRobot.jsx'), {
 const NoteVentesPasRelues = lazySur(() => import('../../ventes/NoteVentesPasRelues.jsx'));
 const AujourdhuiV4Plus = lazySur(() => import('./AujourdhuiV4Plus.jsx'), { raison: 'fond' });   // (9 déc.) Ce mois, bénéfice, par site, la liste   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
 const AchatsJournee = lazySur(() => import('./AchatsJournee.jsx'), { raison: 'fond' });   // (15 déc. soir) la section « Achats » (coefficient, coût moyen, marques)
-import { PlaceAchats } from './AchatsJourneePlace.jsx';   // sa place, tenue avant l'arrivée (rien ne saute)
+import { PlaceAchats } from './AchatsJourneePlace.jsx';
+// Le morceau ne se charge que si la question PEUT se poser (aucun N° au pool, aucune réponse rangée) : un vendeur qui numérote déjà ne le charge jamais.
+const departPossible = () => { try { const p = JSON.parse(localStorage.getItem('vinted_used_numeros') || '[]'); const d = JSON.parse(localStorage.getItem('vrm_etiquetage_depart') || 'null'); return !(Array.isArray(p) && p.length) && !(d && d.choix); } catch (_) { return false; } };
+const DepartEtiquetage = lazySur(() => import('../../accueilReste/AccueilReste.jsx').then((m) => ({ default: m.DepartEtiquetageJournee })));   // (24 déc.) le départ de l'étiquetage   // sa place, tenue avant l'arrivée (rien ne saute)
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 // « 1 107 € » ⇒ [« 1 107 », « € »] : l'unité est posée à côté du chiffre par <Affiche>.
@@ -1001,6 +1004,8 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
               prouvée encore en ligne ailleurs : SA carte, en tête, seulement tant qu'il y a quelque chose à retirer (connue dès la
               première image : rien ne pousse l'écran après coup). Sinon, rien de plus que la maquette. */}
           {retrait}
+          {/* (24 déc., etiquetage-depart) « Commencer avec l’étiquetage VRM ? » : une fois, ≥ 19,99 €, aucun N° encore (rien sinon). */}
+          {departPossible() ? <React.Suspense fallback={null}><DepartEtiquetage/></React.Suspense> : null}
           <div className="n-v4-j-gauche">
           <GrandChiffre libelle={tr('v4.vendu.semaine')} valeur={valeurV} unite={uV} coin={<PastilleMontants Icon={Icon}/>}
             sous={[nbV != null ? tr('v4.ventes', { n: nbV }) : '', manqueV].filter(Boolean).join(' · ')} ecart={manqueV ? null : ecart}

@@ -194,6 +194,39 @@ function CarteDepart({ n, archive, comptes, enCours, onRepondre }) {
   );
 }
 
+// (24 déc.) Le départ, posé SEUL dans Aujourd'hui (src/natif/ecrans/Aujourdhui.jsx, le design v4) : les mêmes règles que dans
+// « Ma journée » d'hier, lues par les outils de l'app (OUTILS). Rien ne s'affiche tant que la question ne se pose pas.
+export function DepartEtiquetageJournee() {
+  const departBrut = useCle(CLE_DEPART, null);
+  const reglageEcrit = useCle(CLE_NUMERO_ECRIT, null);
+  const pool = useCle('vinted_used_numeros', []);
+  const fiches = useCle('vinted_annonce_numeros', {});
+  const ventes = useCle('vinted_sale_overrides', {});
+  const [, setTic] = React.useState(0);
+  React.useEffect(() => { const f = (e) => { const k = e && e.detail && e.detail.k; if (k && k !== CLE_PUB_SANS_NUMERO) return; setTic((t) => t + 1); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
+  const [enCours, setEnCours] = React.useState(false);
+  const avecN = (o) => Object.values(o && typeof o === 'object' ? o : {}).some((e) => e && String(e.numero || '').trim());
+  const poolVide = !(Array.isArray(pool) && pool.length) && !avecN(fiches) && !avecN(ventes);
+  const uid = typeof OUTILS.uid === 'function' ? OUTILS.uid() : '';
+  const sansNum = uid ? lireSansNumero(localStorage, uid) : null;
+  const n = sansNum && Number.isInteger(Number(sansNum.n)) ? Number(sansNum.n) : null;
+  const droit = (() => { try { return numerosVrmPermis((reglePlanCourante() || {}).plan); } catch (_) { return false; } })();
+  const voir = !OUTILS.exemple() && departAPoser({ droit, depart: departBrut, poolVide, sansNumero: n, moi: lireReglageNumeroEcrit(reglageEcrit).actif });
+  React.useEffect(() => { if (!voir) return; const a = arriveeDepart(OUTILS.load(CLE_DEPART, null)); if (a) OUTILS.save(CLE_DEPART, a); }, [voir]);
+  if (!voir) return null;
+  const comptes = (OUTILS.load('vinted_accounts', []) || []).map((c) => ({ uid: String((c && c.vinted_user_id) || ''), nom: (c && c.login) || '' }));
+  const repondre = (oui, modele) => {
+    setEnCours(true);
+    try {
+      if (oui && modele) { const r = ecrituresModele(modele, { archive: 'B' }); if (!r.refus) for (const w of r.ecritures) OUTILS.save(w.cle, w.valeur); }
+      OUTILS.save(CLE_DEPART, reponseDepart(oui, OUTILS.load(CLE_DEPART, null)));
+      window.dispatchEvent(new Event('vrm-prefixe'));
+    } catch (_) {}
+    setTimeout(() => setEnCours(false), 600);
+  };
+  return <div className="vrm-ar-journee" data-depart-v4=""><CarteDepart n={n} archive="B" comptes={comptes} enCours={enCours} onRepondre={repondre}/></div>;
+}
+
 // ── 133 · CE QUE VRM A TROUVÉ CHEZ TOI ──────────────────────────────────────
 const MOT_LIGNE = { 'colis-retard': 'aexpedier', 'ventes-a-dater': 'versement', 'sans-numero': 'numero' };
 function CarteTrouve({ r, mode, onAller, onNoter }) {

@@ -32369,6 +32369,7 @@ function lireAbonnement({ frais = false } = {}) {
 // (14 nov., accueil, le reste) Les outils de l'app prêtés aux cartes de src/accueilReste/ (sans import
 // circulaire d'App.jsx) : lectures et écritures par les mêmes chemins que le reste de l'app.
 poserOutilsAccueil({ load, save, onCloudReady, lireTout: (q) => lireTout(q), lireAbonnement, creeLe: () => String((AUTH.user && AUTH.user.created_at) || ''), exemple: () => exempleActif(),
+  uid: () => String((AUTH.user && AUTH.user.id) || ''),   // (24 déc.) le départ de l'étiquetage lit la publication « sans N° » de CE compte
   aller: (t) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + encodeURIComponent(t) })); } catch (_) {} } });
 // ── QUI EST LE PROPRIÉTAIRE DE L'INSTALLATION ? (1er nov., VRM vendu à d'autres) ──
 // Les CONSIGNES D'ADMINISTRATEUR (redémarrer le projet Supabase, poser une

@@ -51,6 +51,7 @@ async function rendre(b, port, { tel, url, ls = {} }) {
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j([{ id: 1, vinted_user_id: '111', login: 'compte_banc', domain: 'www.vinted.fr', created_at: new Date().toISOString(), updated_at: new Date().toISOString() }]);
     if (/id=eq\.main/.test(u)) return j([{ id: 'main', data: B.main }]);
     if (/id=like\.harvest_\*_listings/.test(u) || /id=eq\.harvest_111_listings/.test(u)) return j(B.listings);
+    if (/id=like\.harvest_\*/.test(u)) return j(B.listings.map((r) => ({ ...r, captured: r.data.capturedAt, meta: { capturedAt: r.data.capturedAt } })));   // les captures (« rien lu » ne vaut pas « rien »)
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
@@ -64,7 +65,7 @@ const toucher = async (pg, tel, sel) => { const el = pg.locator(sel).locator('vi
 
 (async () => {
   const s = await serveur(); const port = s.address().port;
-  const b = await chromium.launch({ executablePath: fs.existsSync(CHROMIUM + '/chrome') ? CHROMIUM + '/chrome' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const b = await chromium.launch({ executablePath: fs.existsSync(CHROMIUM) ? CHROMIUM : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     for (const w of LARGEURS) {
       const tel = w < 800, nom = String(w);
@@ -101,13 +102,15 @@ const toucher = async (pg, tel, sel) => { const el = pg.locator(sel).locator('vi
       await r.ctx.close();
       // D5 : l'emplacement N° sur Annonces (une vendeuse qui a dit « Plus tard » : des articles sans N° ⇒ « N° — »).
       r = await rendre(b, port, { tel, url: '?tab=annonces', ls: { vrm_etiquetage_depart: { choix: 'plus-tard', at: new Date(AUJ).toISOString(), arrivee: new Date(AUJ).toISOString() } } });
-      await r.pg.waitForSelector('[data-ar-emplacement]', { timeout: 60000 }).catch(() => {});
+      await r.pg.waitForSelector('[data-ar-emplacement], [data-eg-modifier="numero"]', { timeout: 60000 }).catch(() => {});
       await r.pg.waitForTimeout(800);
       await shot(r.pg, nom + '-annonces-emplacement');
-      const n = await r.pg.$$eval('[data-ar-emplacement]', (l) => l.filter((x) => x.getClientRects().length).length).catch(() => 0);
+      const n = await r.pg.$$eval('[data-ar-emplacement], [data-eg-modifier="numero"]', (l) => l.filter((x) => x.getClientRects().length).length).catch(() => 0);
       dit(n > 0, `${nom} : D5 — l’emplacement N° est sur les rangées (${n})`);
       if (n) {
-        await toucher(r.pg, tel, '[data-ar-emplacement]');
+        await toucher(r.pg, tel, tel ? '[data-ar-emplacement]' : '[data-eg-modifier="numero"]');
+        const champ = await r.pg.$('[data-ask-champ="numero-manuel"]');
+        dit(!!champ, `${nom} : D5 — toucher l’emplacement ouvre la saisie du N° (champ visible)`);
         await r.pg.waitForTimeout(800);
         await shot(r.pg, nom + '-annonces-saisie');
       }
