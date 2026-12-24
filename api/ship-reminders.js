@@ -151,7 +151,7 @@ import { passageColisFrequent, MAX_LECTURES_VENDEUR, MAX_DEPARTS_VENDEUR, BUDGET
 import { passageSondes } from './_lib/statut-sondes.js';
 export const BAIL_SONDES_MS = 4 * 60e3;   // (17 déc., S3-3) l'espacement minimal des passages des sondes
 // (1er déc.) La sonde des captures : un type de lecture Vinted muet partout, une adresse morte (api/_lib/sonde-captures.js).
-import { passageSondeCaptures, requetesLignes, REQ_REPONSES, REQ_DIAGS, ID_SONDE, NEUTRE as NEUTRE_SONDE } from './_lib/sonde-captures.js';
+import { passageSondeCaptures, requetesLignes, REQ_REPONSES, REQ_DIAGS, ID_SONDE, NEUTRE as NEUTRE_SONDE, reqArretsLignes, reqArretTout } from './_lib/sonde-captures.js';
 import { jourParis as jourParisSonde } from '../src/mesuresTerrain.js';
 import { groupeProduction, SIGNAUX as SIGNAUX_PROD, ECHECS_COLIS, refusEnSerie, purgerErreursAnciennes } from './_lib/alertes-production.js';
 import { pushConfigure } from './_lib/push.js';
@@ -2186,6 +2186,13 @@ async function sondeDesCaptures(maintenant = Date.now()) {
     lireLignes: async () => { const parts = await Promise.all(requetesLignes().map((q) => fetchPaginated(q))); return parts.some((p) => !Array.isArray(p)) ? null : parts.flat(); },
     lireReponses: () => fetchPaginated(REQ_REPONSES),
     lireDiags: () => fetchPaginated(REQ_DIAGS),
+    // (23 déc., arrêt fantôme) « Tout arrêter » du PROPRIÉTAIRE (le seul à qui l'alerte parle) : nommé comme cause, avec « Reprendre ».
+    lireArrets: async () => {
+      if (!proprietaire) return null;
+      const [lignes, main] = await Promise.all([fetchPaginated(reqArretsLignes(proprietaire)), fetchPaginated(reqArretTout(proprietaire))]);
+      if (!Array.isArray(lignes) || !Array.isArray(main)) return null;
+      return { lignes, tout: main[0] ? main[0].tout : null };
+    },
     lireEtat: lireEtatSonde,
     ecrireEtat: ecrireEtatSonde,
     alerter: (signal) => (_bancSondeCaptures.alerter ? _bancSondeCaptures.alerter(signal, proprietaire) : alerterProduction(proprietaire, { signaux: [signal], vidange: false })),

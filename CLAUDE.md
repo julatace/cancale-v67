@@ -467,6 +467,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **23 déc. · Ext. 5.793 : Leboncoin et Vestiaire en accès FACULTATIFS** (`lbcvcoptionnel`, accès gardé à la mise à jour) · `2026-12-23-lbcvc-optionnel.md` · geste : aucun.
+- **23 déc. · Arrêt fantôme (ext. 5.794 `arretvisible`) : « Tout arrêter » d'un vieux navigateur muet bloquait les favoris sans rien dire ⇒ arrêt VU partout (jour, appareil, muet, ancien), jamais levé seul, Reprendre gagne pour tous ; il arrête les gestes, pas les lectures ; boîte `api.vinted.fr/messaging/main/inbox` dans la table ; sonde sans my_orders, nomme l'arrêt** · `2026-12-23-arret-fantome.md` · geste : extension 5.794, puis rallumer « Gestes automatiques ».
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

@@ -23,6 +23,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Tu semana con VRM, cada lunes', 'Tiempo ahorrado, ventas y un bravo en cada venta.'],
     it: ['La tua settimana con VRM, ogni lunedì', 'Tempo risparmiato, vendite e un bravo a ogni vendita.'],
     de: ['Deine Woche mit VRM, jeden Montag', 'Gesparte Zeit, Verkäufe und ein Bravo pro Verkauf.'],
+  'arret-visible': {
+    en: ['See where “Stop everything” came from', 'The day, the browser; reading goes on.'],
+    es: ['Ves de dónde viene «Detener todo»', 'El día, el navegador; la lectura sigue.'],
+    it: ['Vedi da dove viene «Ferma tutto»', 'Il giorno, il browser; la lettura continua.'],
+    de: ['Du siehst, woher „Alles stoppen“ kommt', 'Der Tag, der Browser; das Lesen läuft weiter.'],
   },
   'annonce-en-verification': {
     en: ['Under review by Vinted, shown apart', 'Neither live nor hidden: Vinted is reviewing it.'],

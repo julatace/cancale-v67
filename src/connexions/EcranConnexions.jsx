@@ -21,6 +21,8 @@ import { Icon, AUTH, EXT_ATTENDUE, EXT_CAPACITES, lireTout, lireCapturesDetail, 
 import './connexions.css';
 
 export const RELIRE_MS = 60000;
+// 5.794 (`arretvisible`) : « Tout arrêter » posé (ici, dans VRM, ou par un autre navigateur, même muet) se voit en tête de la page.
+const ToutArreterLazy = React.lazy(() => import('../Discretion.jsx').then((m) => ({ default: m.ToutArreter })));
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion', brave: 'Brave', arc: 'Arc', safari: 'Safari' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
@@ -177,6 +179,7 @@ export default function EcranConnexions({ comptesVinted, ecarte = () => false, f
   const etat = N === undefined ? 'lecture' : N === null ? 'pas-su' : String(N.length);
   return (
     <Page titre={tr('cnx.titre')} attrs={{ 'data-ecran-connexions': '', 'data-cnx-etat': etat, 'data-cnx-alerte': vue.alerte ? vue.alerte.code : '' }}>
+      {Array.isArray(f.actions) ? <React.Suspense fallback={null}><ToutArreterLazy rows={f.actions} variante="alerte"/></React.Suspense> : null}
       <Groupe titre={tr('cnx.groupe.navigateurs')} pied={N && N.length ? tr('cnx.pied.relu', { age: ilYa(maintenant, Date.now()) || tr('cnx.maintenant') }) : ''} attrs={{ 'data-cnx-groupe': 'navigateurs' }}>
         {N === undefined ? <Attente forme="rangees" n={3}/>
           : N === null ? <>

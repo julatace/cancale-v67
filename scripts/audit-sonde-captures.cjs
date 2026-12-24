@@ -43,6 +43,12 @@ const MUTATIONS = {
   'etat-illisible-ignore': ['api/_lib/sonde-captures.js', "  if (precedent === undefined) return {", "  if (precedent === undefined && false) return {"],
   'public-perime': ['api/_lib/sonde-captures.js', "  if (!perime) for (const type of Object.keys(TYPES)) {", "  for (const type of Object.keys(TYPES)) {"],
   'cron-debranche': ['api/ship-reminders.js', "    lireReponses: () => fetchPaginated(REQ_REPONSES),", "    lireReponses: async () => [],"],
+  // (23 déc., arrêt fantôme) my_orders (morte depuis le 23 nov.) n'est plus un signal ; « Tout arrêter » est nommé comme cause.
+  'my-orders-revient': ['api/_lib/sonde-captures.js', "export const ADRESSES_RETIREES = Object.freeze(['GET /api/v2/my_orders']);", "export const ADRESSES_RETIREES = Object.freeze([]);"],
+  'diag-my-orders': ['api/_lib/sonde-captures.js', "export const DIAG_ADRESSE = Object.freeze({});", "export const DIAG_ADRESSE = Object.freeze({ lecture_commandes_absentes_sold: 'GET /api/v2/my_orders', lecture_commandes_absentes_purchased: 'GET /api/v2/my_orders' });"],
+  'arret-tu': ['api/_lib/sonde-captures.js', "  if (arret) for (const p of problemes) p.arret = arret;", ""],
+  'arret-cron': ['api/ship-reminders.js', "      if (!proprietaire) return null;\n", "      return null;\n"],
+  'arret-plus-recent': ['api/_lib/sonde-captures.js', "  const d = c.sort((a, b) => b.at - a.at)[0];\n  return d.on ? { at: d.at", "  const d = c.find((x) => x.on) || c[0];\n  return d.on ? { at: d.at"],
 };
 if (process.argv.includes('--prouve')) {
   let rouges = 0; const n = Object.keys(MUTATIONS).length;
@@ -196,7 +202,8 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   const corps = pousses[0] ? String(pousses[0].notif.body || '') : '';
   dit(/ventes/.test(corps) && /achats/.test(corps) && /23 nov\./.test(corps) && /Ouvre « Mes commandes »/.test(corps), 'S1 le texte dit quoi, depuis quand et QUOI FAIRE', corps);
   dit(!/404|my_orders|\/api\//.test(corps), 'S1 la cause technique n’est PAS dans la notification', corps);
-  dit(mails[0] && /Pourquoi \?/.test(mails[0].texte) && /my_orders répond 404 sur 3 comptes/.test(mails[0].texte), 'S1 la cause est dans l’e-mail, sous « Pourquoi ? »', mails[0] && mails[0].texte);
+  // (23 déc.) `my_orders` (morte depuis le 23 nov., ventes et achats lus par escrow-orders) n'est plus une cause annoncée.
+  dit(mails[0] && /Pourquoi \?/.test(mails[0].texte) && !/my_orders/.test(mails[0].texte), 'S1 l’e-mail a son « Pourquoi ? », sans « my_orders » (adresse retirée, plus un signal)', mails[0] && mails[0].texte);
   dit(pousses[0] && pousses[0].notif.cat === 'signalement' && /tab=settings/.test(pousses[0].notif.url || ''), 'S1 rangée dans sa cloche, ouvre Paramètres', pousses[0] && pousses[0].notif);
   dit(mails.length === 1 && /ventes/.test(mails[0].texte) && mails[0].proprio === JULIEN, 'S1 UN e-mail au propriétaire (canal configuré)', mails);
   const journal = base.get(`${JULIEN}|alertes_production`);
@@ -251,12 +258,20 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   r = await passe(MATIN);
   dit(pousses.length === 0 && mails.length === 0, 'S8 adresse en 404 mais commandes reçues depuis : muet (rien ne manque)', pousses[0] && pousses[0].notif);
   const d8 = sc.capturesProprietaire(base.get(`${NEUTRE}|sonde_captures`), MATIN + H);
-  dit(d8 && d8.adresses.some((a) => a.cle === 'GET /api/v2/my_orders' && a.st === 404), 'S8 l’adresse en 404 reste visible dans « Tout va bien ? »', d8);
+  dit(d8 && !d8.adresses.some((a) => a.cle === 'GET /api/v2/my_orders'), 'S8 (23 déc.) my_orders en 404 n’est plus jugée (retirée : absente de « Tout va bien ? »)', d8);
   // S8b — l'adresse meurt et plus aucune commande n'arrive depuis (encore « ok » : moins de 24 h) : l'alerte précoce sonne.
   remise(); baseType({ commandes: new Date(MATIN - 5 * H).toISOString(), my404: true });
   r = await passe(MATIN);
-  dit(pousses.length === 1 && /Ouvre « Mes commandes »/.test(String(pousses[0] && pousses[0].notif.body)) && mails[0] && /my_orders répond 404/.test(mails[0].texte), 'S8b adresse en 404 et plus rien reçu depuis : sonne, même avant 24 h (cause dans l’e-mail)', pousses[0] && pousses[0].notif);
+  dit(pousses.length === 0 && mails.length === 0, 'S8b (23 déc.) my_orders en 404, commandes reçues il y a 5 h : plus d’alerte « une adresse a changé »', pousses[0] && pousses[0].notif);
+  // S8c — une adresse SUIVIE (la boîte) meurt et plus rien n'arrive depuis (moins de 24 h) : l'alerte précoce sonne toujours.
+  remise(); baseType({ commandes: null, my404: false, boite: new Date(MATIN - 5 * H).toISOString(), inbox404: true });
+  r = await passe(MATIN);
+  dit(pousses.length === 1 && mails[0] && /\/api\/v2\/inbox répond 404/.test(mails[0].texte), 'S8c une adresse suivie en 404 et plus rien reçu depuis : sonne, même avant 24 h (cause dans l’e-mail)', pousses[0] && pousses[0].notif);
 
+  // S8d — une adresse SUIVIE (la boîte) en 404, mais les messages arrivent APRÈS sa première erreur (autre route) : muet.
+  remise(); baseType({ commandes: null, my404: false, inbox404: true });
+  r = await passe(MATIN);
+  dit(pousses.length === 0 && mails.length === 0, 'S8d adresse suivie en 404 mais données reçues depuis : muet (rien ne manque)', pousses[0] && pousses[0].notif);
   // S9 — l'état n'a pas pu être écrit : rien envoyé (sinon à chaque passage).
   remise(); baseType(); refuserEcriture = true;
   r = await passe(MATIN);
@@ -271,7 +286,8 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   remise(); baseType({ my404: false });
   for (const id of ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb']) base.set(`${JULIEN}|ext_appareil_${id}`, { atMs: MATIN - H, diag: { auj: { jour: '2026-12-01', n: { lecture_commandes_absentes_sold: 3 } } } });
   r = await passe(MATIN);
-  dit(pousses.length === 1 && mails[0] && /my_orders/.test(mails[0].texte), 'S10b « commandes absentes » et ventes muettes : sonne avec l’adresse (dans « Pourquoi ? »)', pousses[0] && pousses[0].notif);
+  dit(pousses.length === 1 && mails[0] && !/my_orders/.test(mails[0].texte), 'S10b « commandes absentes » et ventes muettes : sonne (les ventes manquent), sans nommer my_orders', pousses[0] && pousses[0].notif);
+  { const e10 = base.get(`${NEUTRE}|sonde_captures`); dit(e10 && !(e10.adresses || []).some((x) => /my_orders/.test(x.cle)) && !(e10.problemes || []).some((x) => x.sorte === 'adresse'), 'S10b (23 déc.) les compteurs « commandes absentes » ne désignent plus my_orders comme adresse morte', e10 && { a: e10.adresses, p: e10.problemes }); }
 
   // S11 — la projection publique (/api/sante) : la panne dite à tous, puis rien quand c'est périmé.
   remise(); baseType(); await passe(MATIN);
@@ -283,7 +299,7 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   const vieux = sc.capturesPubliques(d, MATIN + 40 * H);
   dit(vieux && vieux.perime && vieux.pannes.length === 0, 'S11 état de plus de 36 h : périmé, il ne dit plus rien', vieux);
   const pro = sc.capturesProprietaire(d, MATIN + H);
-  dit(pro && pro.types.find((t) => t.type === 'ventes').etat === 'panne' && pro.adresses.some((a) => a.cle === 'GET /api/v2/my_orders' && a.st === 404 && a.comptes === 3), 'S11 le propriétaire voit chaque type et l’adresse en 404', pro);
+  dit(pro && pro.types.find((t) => t.type === 'ventes').etat === 'panne' && !pro.adresses.some((a) => a.cle === 'GET /api/v2/my_orders'), 'S11 le propriétaire voit chaque type ; my_orders n’y est plus (retirée)', pro);
 
   // S12 — (16 déc.) LA PANNE DE LA BOÎTE : `/api/v2/inbox` répond 404 sur 3 comptes, messages figés au 14 déc.
   //   Julien a reçu l'alerte DEUX fois par canal. Exigé : une fois par incident et par canal ; le geste en mots simples ;
@@ -322,6 +338,48 @@ function baseType({ maintenant = MATIN, comptes = ['101', '202', '303'], command
   await passe(T0 + 160 * H);
   dit(pousses.length === 1 && mails.length === 1 && /Les messages ne sont plus lus/.test(String(pousses[0] && pousses[0].notif.body)), 'S12 une NOUVELLE panne après le retour est redite, une fois', pousses.map((p) => p.notif.body));
   garderEtat = false;
+
+  // S13 — (23 déc., arrêt fantôme) Chez Julien : favoris et messages plus lus depuis le 21 déc. ; un « Tout arrêter » posé à
+  //   21:45 par un ANCIEN navigateur (5.743, muet depuis) restait dans SA ligne `actions_compte_*`. La sonde doit le NOMMER
+  //   comme cause, en tête, avec le geste (« Reprendre ») : « Tu as touché « Tout arrêter » le 21 déc. à 22:45 sur Chrome · Mac ».
+  const T13 = Date.parse('2026-12-23T05:10:00Z'), FIGE13 = '2026-12-21T21:47:06.000Z', TA = Date.parse('2026-12-21T21:45:28.342Z');
+  const poserArrets = ({ app = null, autreOn = true } = {}) => {
+    base.set(`${JULIEN}|actions_compte_101_aaaaaaaaaaaaaaaa`, { uid: '101', nav: 'aaaaaaaaaaaaaaaa', at: '2026-12-22T11:32:46.724Z', v: '5.743.0', ta: { on: autreOn, at: TA }, ap: { nav: 'chrome', systeme: 'mac' } });
+    base.set(`${JULIEN}|actions_compte_101_bbbbbbbbbbbbbbbb`, { uid: '101', nav: 'bbbbbbbbbbbbbbbb', at: new Date(T13 - H).toISOString(), v: '5.794.0', ap: { nav: 'edge', systeme: 'windows' } });
+    base.set(`${VENDEUR2}|actions_compte_303_cccccccccccccccc`, { uid: '303', at: new Date(T13 - H).toISOString(), ta: { on: true, at: TA + 1000 } });
+    base.set(`${JULIEN}|main`, { vinted_discretion: app ? { tout: app } : {} });
+  };
+  const figer = () => { for (const uid of ['101', '202']) { base.set(`${JULIEN}|harvest_${uid}_notifications`, { capturedAt: FIGE13, payload: {} }); base.set(`${JULIEN}|harvest_${uid}_inbox`, { capturedAt: FIGE13, payload: {} }); } base.set(`${VENDEUR2}|harvest_303_notifications`, { capturedAt: FIGE13, payload: {} }); base.set(`${VENDEUR2}|harvest_303_inbox`, { capturedAt: FIGE13, payload: {} }); };
+  remise(); base = new Map();
+  baseType({ maintenant: T13, commandes: null, my404: true }); figer(); poserArrets();
+  r = await passe(T13);
+  const b13 = pousses[0] ? String(pousses[0].notif.body || '') : '';
+  dit(pousses.length === 1 && /^Tu as touché « Tout arrêter » le 21 déc\. à 22:45 sur Chrome · Mac : touche « Reprendre »/.test(b13), 'S13 « Tout arrêter » d’un ancien navigateur : nommé EN TÊTE (le jour, l’heure de Paris, l’appareil) avec « Reprendre »', b13);
+  dit(/favoris/.test(b13) && /messages/.test(b13) && /21 déc\./.test(b13), 'S13 la panne elle-même reste dite (favoris et messages, depuis le 21 déc.)', b13);
+  dit(!/my_orders|adresse de Vinted a changé/i.test(b13 + ' ' + String(pousses[0] && pousses[0].notif.title) + ' ' + (mails[0] ? mails[0].texte : '')), 'S13 aucune « adresse changée » sur my_orders (morte depuis le 23 nov.)', { b13, mail: mails[0] && mails[0].texte });
+  const e13 = base.get(`${NEUTRE}|sonde_captures`);
+  dit(e13 && e13.arret && e13.arret.at === TA && e13.arret.ou === 'extension', 'S13 l’arrêt est rangé dans l’état de la sonde (propriétaire seul)', e13 && e13.arret);
+  // L'arrêt d'un AUTRE vendeur ne parle jamais au propriétaire.
+  remise(); base = new Map();
+  baseType({ maintenant: T13, commandes: null, my404: false }); figer(); poserArrets({ autreOn: false });
+  r = await passe(T13);
+  const b13b = pousses[0] ? String(pousses[0].notif.body || '') : '';
+  dit(pousses.length === 1 && !/Tout arrêter/.test(b13b), 'S13 l’arrêt levé chez lui (et posé chez un autre vendeur) : rien de dit sur « Tout arrêter »', b13b);
+  // Levé dans VRM APRÈS l'arrêt du vieux navigateur : la plus récente gagne, rien de dit.
+  remise(); base = new Map();
+  baseType({ maintenant: T13, commandes: null, my404: false }); figer(); poserArrets({ app: { on: false, at: TA + 60000 } });
+  r = await passe(T13);
+  dit(pousses.length === 1 && !/Tout arrêter/.test(String(pousses[0] && pousses[0].notif.body)), 'S13 « Reprendre » dans VRM après l’arrêt : l’arrêt n’est plus dit (la plus récente gagne)', pousses[0] && pousses[0].notif.body);
+  // Posé dans VRM : « dans VRM ».
+  remise(); base = new Map();
+  baseType({ maintenant: T13, commandes: null, my404: false }); figer(); poserArrets({ app: { on: true, at: TA + 60000 } });
+  r = await passe(T13);
+  dit(/« Tout arrêter » le 21 déc\. à 22:46 dans VRM/.test(String(pousses[0] && pousses[0].notif.body)), 'S13 posé dans VRM : « dans VRM »', pousses[0] && pousses[0].notif.body);
+  // La lecture de l'arrêt ratée : le reste est jugé, l'arrêt n'est pas dit (pas su ≠ rien).
+  remise(); base = new Map();
+  baseType({ maintenant: T13, commandes: null, my404: false }); figer(); poserArrets(); pannes = ['actions_compte_'];
+  r = await passe(T13);
+  dit(pousses.length === 1 && !/Tout arrêter/.test(String(pousses[0] && pousses[0].notif.body)), 'S13 lecture de l’arrêt ratée : la panne est dite, l’arrêt n’est pas inventé', pousses[0] && pousses[0].notif.body);
 
   console.log(`\n${ok} OK, ${ko} KO`);
   process.exit(ko ? 1 : 0);

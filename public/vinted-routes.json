@@ -1,9 +1,14 @@
 {
  "v": 1,
- "version": 1,
+ "version": 2,
  "notions": {
   "boite": {
    "routes": [
+    {
+     "id": "messagerie-inbox",
+     "hote": "api",
+     "chemin": "/messaging/main/inbox"
+    },
     {
      "id": "inbox-v2",
      "hote": "www",
