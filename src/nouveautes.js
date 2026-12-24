@@ -42,6 +42,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., propositions 201-212) « Ne pas toucher » sur la fiche ; réservée / offre en attente jamais cochée ; eBay : pas de baisse pendant une offre.
+  // (24 déc., train app 7 pour le train ext 19) Au-delà de 300 conversations par compte : l'archive (src/messages/archiveBoite.js).
+  { id: 'conversations-anciennes', date: '2026-12-24', titre: 'Tes conversations les plus anciennes aussi', phrase: 'Au-delà de 300 par compte, rien n’est perdu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'ne-pas-toucher', date: '2026-12-24', titre: '« Ne pas toucher » : article protégé', phrase: 'Aucune baisse, offre auto ni republication sur lui.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., publier-masse) Julien : « je mets mes 150 photos… l'IA fait toutes mes annonces… tout est gardé dans VRM ».
   { id: 'publier-masse', date: '2026-12-24', titre: 'Publier en masse, tout est gardé', phrase: 'Photos, articles, annonces, en ligne : reprends où tu étais.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-n-plus]' },

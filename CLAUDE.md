@@ -471,12 +471,13 @@ sans la fonction.
 - **24 déc. · eBay** : Europe (GPSR), quota compté, litiges dans VRM, écran refait et traduit, ouvert à tous · `2026-12-24-ebay-*.md` · geste : `EBAY_JETON_CLE` sur Vercel, appliquer la 075.
 - **24 déc. · Compta et interface** : compta juste, trésorerie ; Déclarer = guide en 5 étapes ; Messages 60 par compte + « Voir plus » ; onglet actif en capsule ; nettoyage (659 clés).
 - **24 déc. · Migrations** : 077 sauvegarde-cron · **078 studio-stockage APPLIQUÉE le 24 déc.** (seau `studio` privé ; une photo n'y part que si l'extension sait relire `stockage:`, capacité `studiostockage` du train ext) · 079 consentement-paiement · 080 essai-prolongé (après la 076) — les autres PAS appliquées.
-- **24 déc. · Reportés** : coffre v2 (#2016) tant que `VRM_COFFRE_CLE` manque sur Vercel (`2026-12-24-coffre-v2-reporte.patch`) (les CGV v10 sont traduites en en/es/it/de et signées).
+- **24 déc. · Reportés** : coffre v2 et durcissement du 12 déc. (boîte collective, clé en en-tête, widget) tant que manquent `VRM_COFFRE_CLE` / `VITE_VRM_BOITE_COLLECTIVE` (`2026-12-24-*-reporte.patch`, `2026-12-12-nettoyage-durcissement.md`).
+- **24 déc. · Fraîcheur** : compte freiné (403) ou ventes lues par leur détail ⇒ jamais « Vinted a changé » ; « On corrige » à l'Administration · `2026-12-24-fraicheur-403.md`. « Ne pas toucher » sur la fiche (`vrm_ne_pas_toucher`, `audit-gardes-automatismes`).
+- **24 déc. · Pour le train ext 19** : `?annonce=<id>&numero=modifier` ouvre CETTE annonce (`src/lienAnnonce.js`) ; archive au-delà de 300 conversations ; « Vinted a bloqué » dans Mes comptes seulement (`audit-train19-app`).
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-- **24 déc. · Fraîcheur : compte freiné (403) ou ventes lues par leur détail ⇒ jamais « Vinted a changé » ; « On corrige » non poussé, à l'Administration** · `2026-12-24-fraicheur-403.md`
 **Extension servie : 5.799.0** (24 déc., train app 7 ; versions d'avant : `historique-divers.md`). **À lire en premier : `docs/passation/2026-12-23-nuit-en-cours.md`** (23 déc. nuit : trains, branches, migrations, gestes) puis `2026-12-23-demandes-julien.md` (ses demandes des 21–23 déc. et leur état) ; les plus anciennes : `historique-divers.md`, « À lire en premier ». **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 

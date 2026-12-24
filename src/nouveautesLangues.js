@@ -1404,6 +1404,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Tre piani: Gratis, Essenziale, Tutto VRM', 'Gratis, 9,99 € Essenziale, 19,99 € tutto VRM.'],
     de: ['Drei Tarife: Kostenlos, Basis, VRM komplett', 'Kostenlos, 9,99 € Basis, 19,99 € VRM komplett.'],
   },
+  'conversations-anciennes': {
+    en: ['Your oldest conversations too', 'Beyond 300 per account, nothing is lost.'],
+    es: ['También tus conversaciones más antiguas', 'Más allá de 300 por cuenta, nada se pierde.'],
+    it: ['Anche le tue conversazioni più vecchie', 'Oltre 300 per account, nulla va perso.'],
+    de: ['Auch deine ältesten Unterhaltungen', 'Über 300 pro Konto geht nichts verloren.'],
+  },
   'prix-garanti-vie': {
     en: ['Your price guaranteed for life', 'As long as you stay subscribed, without a break.'],
     es: ['Tu precio garantizado de por vida', 'Mientras sigas suscrito, sin interrupción.'],
