@@ -137,7 +137,7 @@ const lire = (f) => { try { return fs.readFileSync(path.join(RACINE, f), 'utf8')
   console.log('— 3. L’app et l’extension');
   const sync = (/const SYNC_KEYS = \[([\s\S]*?)\];/.exec(APP) || [])[1] || '';
   dit(/'vrm_numero_ecrit'/.test(sync), 'le réglage est synchronisé (SYNC_KEYS), jamais un drapeau du navigateur seul');
-  const iOn = APP.indexOf('if (ecritOn) {'), iNeuf = APP.indexOf('num = prochainLibre(taken, takenK, prefNum)');
+  const iOn = APP.indexOf('if (ecritOn) {'), iNeuf = Math.max(APP.indexOf('num = prochainLibre(taken, takenK, prefNum)'), APP.indexOf('if (!num) num = neufModele(it);'));   // (24 déc.) le N° neuf par SON modèle
   const bloc = iOn >= 0 && iNeuf > iOn ? APP.slice(iOn, iNeuf) : '';
   dit(bloc && /decisionEcrite\(/.test(bloc) && /if \(!dec\) continue;/.test(bloc) && /\n\s*continue;\n\s*\}/.test(bloc) && !/prochainLibre/.test(bloc), 'annonces : allumé, la décision vient de `decisionEcrite` et s’arrête AVANT `prochainLibre` (ni N° réservé, ni N° neuf)');
   dit(/const ecritOn = numeroEcritActif\(\);/.test(APP), 'annonces : le réglage est relu à chaque passage');

@@ -488,7 +488,8 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
   // est la même. On exige que la réutilisation précède `prochainLibre`.
   const mi = /let num = (numeroReprenable\()?numVentesParIdentite/.exec(SRC);
   const i = mi ? mi.index : -1;
-  const neuf = i >= 0 ? SRC.indexOf('if (!num) num = prochainLibre(', i) : -1;
+  // (24 déc., etiquetage-depart) le N° neuf passe par SON modèle (`neufModele` ⇒ `numeroNeuf` ou `prochainLibre`) : même règle d'ordre.
+  const neuf = i >= 0 ? Math.max(SRC.indexOf('if (!num) num = prochainLibre(', i), SRC.indexOf('if (!num) num = neufModele(', i)) : -1;
   // (15 nov.) la borne suit le bloc (la republication dans l'app Vinted s'insère avant le N° neuf) : l'ORDRE est la règle.
   // (29 nov., lot en-attente) + l'article en attente (lien, référence, marque, proposition) avant le N° neuf : borne 6000.
   // (14 déc., numeros-partout) + la garde de 24 h des questions d'identité : borne 7000.

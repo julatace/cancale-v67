@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'etiquetage-modeles': {
+    en: ['A No. for every item, your way', 'Nine patterns; tap a No. to change it.'],
+    es: ['Un N.º para cada artículo, a tu modo', 'Nueve modelos; toca un N.º para cambiarlo.'],
+    it: ['Un N. per ogni articolo, a modo tuo', 'Nove modelli; tocca un N. per cambiarlo.'],
+    de: ['Eine Nr. für jeden Artikel, nach deinem Muster', 'Neun Muster; tippe auf eine Nr., um sie zu ändern.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],
