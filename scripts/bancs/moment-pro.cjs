@@ -159,6 +159,8 @@ const ouvrir = async (pg) => { await pg.goto(`http://localhost:${PORT}/?tab=jour
           await attendreMoment(pg, 30000);
           await pg.waitForTimeout(1200);
           const m = await moment(pg);
+          const coupe = await pg.evaluate(() => [...document.querySelectorAll('[data-mpro-nom]')].some((x) => x.scrollWidth > x.clientWidth + 1));
+          dit(!coupe, `M6 ${cas} ${T} : le nom d'un compte seul n'est jamais coupé`);
           if (login) dit(m && m.noms.join() === 'lu:' + login, `M6 ${cas} ${T} : le login du compte pro est ÉCRIT sous l'avatar`, JSON.stringify(m && m.noms));
           else dit(m && m.noms.join() === 'passu:ce compte Vinted' && !/\b222\b/.test(m.texte), `M6 ${cas} ${T} : sans login lu ⇒ « ce compte Vinted », jamais l'identifiant brut`, JSON.stringify(m && { noms: m.noms, t: m.texte }));
           const attendu = futur ? 'cpro.c1Bientot,cpro.c2Bientot,cpro.c3' : 'cpro.c1,cpro.c2,cpro.c3';

@@ -105,7 +105,7 @@ export default function MomentPro({ deps, retenu = false }) {
   return (
     <Feuille ouverte={!retenu} onFermer={() => fermer('croix')} titre={comptes.length > 1 ? tr('cpro.titrePlus', { n: comptes.length }) : tr('cpro.titre')} z={deps.z} attrs={{ 'data-mpro': String(comptes.length) }}>
       <div className="vrm-mpro" data-mpro-scene="">
-        <div className="vrm-mpro-avatars">
+        <div className="vrm-mpro-avatars" data-mpro-n={String(Math.min(comptes.length, 3))}>
           {comptes.slice(0, 3).map((c, i) => (
             <span key={c.cle} className="vrm-mpro-av" style={{ '--i': i }} data-mpro-compte={c.cle}>
               <span className="vrm-mpro-photo">
