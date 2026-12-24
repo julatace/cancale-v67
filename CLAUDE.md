@@ -462,6 +462,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · Revues design 1, 2, 4 et Samsung regardées sur capture (design-captures-24dec)** : tableau de Ventes qui tient, anneau « ≈ », Stock hors connexion en une ligne, « Reçu » à 360 px ; admis et raisons : `2026-12-24-design-captures.md`. Geste : aucun.
 - **24 déc. · « Nouveau » lumineux (revue-design-3)** : SA demande (« une vraie surbrillance », puis « lumineuse ») : lumière = teal (`--n-teal`, cyan #6ED6D6 la nuit), halo 18 px + anneau net + teinte 12 % posés sur l'hôte par MarqueNouveau ; liste/tableau : barre lumineuse + teinte ; pastille avec éclat (une pulsation) ; `audit-nouveau-entoure`, banc `nouveau-entoure`. `2026-12-24-revue-design-3.md`. Geste : aucun.
 - **24 déc. · Onglet actif sur une capsule (onglet-actif-24dec)** : « barre des onglets sans distinction » ⇒ capsule neutre derrière l'onglet actif (`--n-v3-onglet-actif`, `src/natif/v4.css`), même aplat dans la colonne de l'ordinateur ; banc `onglet-actif`. Détail : `historique-interface-stock.md`. Geste : aucun.
 - **24 déc. · eBay prêt pour le lancement : automatismes après la vente (éteints, plancher), Gérer, brouillons, feuille d'essai en 9 étapes ; ouverture à tous sur `claude/ebay-ouverture-24dec`** · `2026-12-24-ebay-lancement.md` · geste : suivre la feuille d'essai.
