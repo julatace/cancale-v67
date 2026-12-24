@@ -479,6 +479,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ext-messages-robot', date: '2026-12-21', titre: 'Extension : messages en bulles, bordereaux annoncés', phrase: 'Le fil comme sur Vinted ; chaque bordereau capté dit une fois.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (21 déc., orion-connecte, ext. 5.739) Sur iPhone, le tout petit panneau dit « Connecté à VRM ✓ » et l’adresse, une fois.
   { id: 'orion-connecte', date: '2026-12-21', titre: 'iPhone : « Connecté à VRM ✓ »', phrase: 'Dit une fois, avec ton adresse e-mail.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (21 déc., argent-tuiles) Le coordinateur : « trois rangées de choix empilées, allège », « trois capsules arrondies restent ».
+  { id: 'stats-choix-calmes', date: '2026-12-21', titre: 'Statistiques : des choix plus calmes', phrase: 'La période rejoint Ventes et Achats.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-st2-ligne-cote]' },
+  // (20 déc., argent-stats) Julien : « une partie à gauche sur la vente, une partie à droite sur l'achat », « des graphiques en bâton, mais beaux ».
+  { id: 'stats-ventes-achats', date: '2026-12-20', titre: 'Statistiques : ventes et achats côte à côte', phrase: 'Montants, prix moyen, marques, provenance.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-st2-bloc="montants"]' },
   // (20 déc., entreprise-une-fois) Julien : « ça m'a encore proposé de renseigner mon entreprise ». Une invitation, une fois, pour de bon.
   { id: 'entreprise-une-fois', date: '2026-12-20', titre: 'Ton entreprise : demandée une seule fois', phrase: '« Non merci » suffit, tout reste dans Factures.', tab: 'invoices', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (20 déc., codes-anti-robot) Julien : « empêche le spamming dans l'endroit où on remplit le code ». 8 chiffres, verrou après 5 faux.

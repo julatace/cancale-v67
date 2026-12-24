@@ -29711,7 +29711,7 @@ const lireExtrasRepartitionNeuve = async (owner) => {
     // Le pays n'est pas dans `meta` : cette lecture décompresse le détail de
     // transaction — partagée avec les analyses de l’accueil, une fois
     // par dix minutes (§4.4 : jamais `select=data`, on projette le seul champ).
-    lireTout('id=like.harvest_%25_txn_%25&select=tx:meta->>id,cc:data->payload->transaction->buyer->>country_code,by:data->payload->transaction->buyer->>id').catch(() => null),   // (21 nov., ext. 5.420) `by` : l'acheteur (identité, « même acheteur » des ventes obtenues par les favoris)
+    lireTout('id=like.harvest_%25_txn_%25&select=tx:meta->>id,cc:data->payload->transaction->buyer->>country_code,by:data->payload->transaction->buyer->>id,bt:data->payload->transaction->item->>brand_title').catch(() => null),   // (21 nov., ext. 5.420) `by` : l'acheteur (identité, « même acheteur » des ventes obtenues par les favoris)
     lireItemsDressings(owner).catch(() => null),   // (21 nov., 5.429) `id` : le compte de chaque annonce (Boosts du mois) ; (17 déc.) gardés sur l'appareil
     fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_listing_dates&select=data`, { headers: sbAuth() })
       .then((r) => (r.ok ? r.json() : null)).then((j) => (Array.isArray(j) ? ((j[0] && j[0].data) || {}) : null)).catch(() => null),
@@ -29722,6 +29722,9 @@ const lireExtrasRepartitionNeuve = async (owner) => {
     for (const r of txnItems) if (r && r.tx) (txn[String(r.tx)] = txn[String(r.tx)] || {}).item = r.item ? String(r.item) : null;
     for (const r of pays) if (r && r.tx && r.cc) (txn[String(r.tx)] = txn[String(r.tx)] || {}).cc = String(r.cc).toUpperCase();
     for (const r of pays) if (r && r.tx && r.by != null && /^\d{1,20}$/.test(String(r.by))) (txn[String(r.tx)] = txn[String(r.tx)] || {}).acheteur = String(r.by);
+    // (21 déc., argent-stats) la marque de l'article de LA transaction, quand Vinted la donne (`item.brand_title`) : le 2ᵉ recours de
+    // « Par marque » (src/statsComparees.js `marquesVendues`), après l'annonce reliée par son item_id. Jamais le titre.
+    for (const r of pays) if (r && r.tx && typeof r.bt === 'string' && r.bt.trim()) (txn[String(r.tx)] = txn[String(r.tx)] || {}).marque = r.bt.trim();
   }
   let idx = null;
   if (Array.isArray(items)) {

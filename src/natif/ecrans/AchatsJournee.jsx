@@ -138,7 +138,10 @@ function Choix({ valeurs, valeur, onChoix, libelle, attr }) {
 // (16 déc., « fais plus qualitatif ») LES VENTES DE STATISTIQUES (le relevé de Ventes, `vrm_stats_ventes`) en lignes de Statistiques
 // (`lignesReleve` : la marque LUE de l'annonce reliée par SA transaction, le prix d'achat RELIÉ, la date de mise en ligne lue). Lu une
 // fois pour la section (les trois colonnes de l'ordinateur le partagent). undefined = en lecture ; null = relevé pas publié ici.
-function useLignesVentes() {
+export function useLignesVentes() { return useVentesEtExtras().lignes; }
+// (21 déc., argent-stats) les mêmes lectures, avec l'index des annonces et des transactions (`lireExtrasRepartition`) : « Par marque »
+// de Statistiques lit la marque de l'annonce reliée par identité (transaction → item_id → annonce), même sans relevé.
+export function useVentesEtExtras() {
   const outils = outilsAchats();
   const [x, setX] = React.useState(undefined);
   const [tic, setTic] = React.useState(0);
@@ -149,13 +152,14 @@ function useLignesVentes() {
     return () => { vivant = false; };
   }, [outils]);
   React.useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === 'vrm_stats_ventes') setTic((t) => t + 1); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
-  return React.useMemo(() => {
+  const lignes = React.useMemo(() => {
     if (x === undefined) return undefined;
     const rel = outils && typeof outils.lireReleveVentes === 'function' ? outils.lireReleveVentes() : null;
     if (!rel || !Array.isArray(rel.l)) return null;
     return lignesReleve(rel.l, x, outils.dateMiseEnLigneMs);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [x, outils, tic]);
+  return { lignes, extras: x };
 }
 
 // LE DÉTAIL PAR MARQUE (src/achats/detailMarques.js, aucune règle ici) : un tableau aligné — marque (vendues · achetées), achat moyen
