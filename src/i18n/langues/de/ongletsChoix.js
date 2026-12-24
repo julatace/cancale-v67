@@ -20,6 +20,7 @@ export default {
   "onglets.apercu": "Vorschau der Leiste: {liste}",
   "onglets.reglage.lib": "Tabs der Leiste",
   "onglets.reglage.desc": "Untere Tabs wählen und ordnen.",
+  "onglets.reglage.descOrdi": "Tabs der Seitenleiste wählen und ordnen.",
   "onglets.site.ebay": "eBay",
   "onglets.site.leboncoin": "Leboncoin",
   "onglets.site.vestiaire": "Vestiaire",

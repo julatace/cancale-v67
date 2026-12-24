@@ -9,7 +9,8 @@
 //    · 1512 : « Messages » est une entrée fixe de la tête de la colonne de gauche, visible ; un clic l'ouvre.
 //    ⚠️ 23 déc. (navigation « comme Boursorama », décision de Julien) : dans l'espace d'un site dont la barre porte un onglet
 //      Messages (Vinted : Annonces, Ventes, Achats), le rond est RETIRÉ — l'onglet Messages le remplace : visible, ≥ 44 px, LA même
-//      pastille (une source), un toucher ouvre Messages, le retour ramène à l'écran d'avant. Jamais les deux, jamais aucun.
+//      pastille (une source), un toucher ouvre Messages ; c'est un ONGLET : l'entrée de l'historique est remplacée (règle des
+//      onglets d'un espace, src/navigation/espaces.js `entreeEspace`) et toucher l'onglet d'avant y ramène. Jamais les deux, jamais aucun.
 //  Clair et sombre. ROUGE sur origin/main (le rond n'était rendu que sur Aujourd'hui) et par mutation (le rond redevenu
 //  limité à `journee`).
 //    npm run build && BANC_CAPTURE=/tmp/x node scripts/bancs/messages-partout.cjs [--forme 390-clair]
@@ -181,12 +182,18 @@ const lireRail = () => {
             pastilles.push(O.pastille);
             dit(!rond && O.h >= 44 && O.w >= 44, `${nom} ${ecran} : l’onglet Messages de l’espace remplace le rond (≥ 44 px, plus de rond)`, JSON.stringify({ O, rond }));
             const actifAvant = await pg.evaluate(() => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b ? b.getAttribute('data-n-onglet') : ''; });
+            const histAvant = await pg.evaluate(() => history.length);
             await pg.click('[data-n-onglets] [data-n-onglet="messages"]').catch(() => {});
             const ouvert = await attendreQue(pg, () => /tab=messages/.test(location.search) || document.querySelector('[data-fils-tous]') ? true : null, null, 15000);
             dit(!!ouvert, `${nom} ${ecran} : UN toucher ouvre Messages`);
-            await pg.goBack().catch(() => {});
-            const retour = await attendreQue(pg, (e) => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b && b.getAttribute('data-n-onglet') === e ? true : null; }, actifAvant, 8000);
-            dit(!!actifAvant && !!retour, `${nom} ${ecran} : le retour ramène à l’écran d’avant (${actifAvant})`);
+            // (24 déc.) Dans un espace, Messages est un ONGLET de sa barre : passer d'un onglet à l'autre REMPLACE l'entrée de l'historique
+            // (src/navigation/espaces.js `entreeEspace`, spéc. docs/passation/2026-12-23-vinted-ebay-archi.md §6 — comme entre deux onglets du
+            // niveau 1) ; le retour à l'écran d'avant est l'onglet d'avant, touché une fois. Le retour du navigateur, lui, quitte l'espace.
+            const apresM = await attendreQue(pg, () => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b && b.getAttribute('data-n-onglet') === 'messages' ? { h: history.length } : null; }, null, 8000);
+            await pg.click(`[data-n-onglets] [data-n-onglet="${actifAvant}"]`).catch(() => {});
+            const retour = await attendreQue(pg, (e) => { const b = document.querySelector('[data-n-onglet][aria-current="page"]'); return b && b.getAttribute('data-n-onglet') === e && !/tab=messages/.test(location.search) ? true : null; }, actifAvant, 8000);
+            const etat = await pg.evaluate(() => ({ url: location.search, h: history.length, actif: (document.querySelector('[data-n-onglet][aria-current="page"]') || { getAttribute: () => '' }).getAttribute('data-n-onglet') }));
+            dit(!!actifAvant && !!apresM && apresM.h === histAvant && !!retour && etat.h === histAvant, `${nom} ${ecran} : onglet Messages de l’espace : l’entrée est remplacée, toucher l’onglet d’avant y ramène (${actifAvant})`, JSON.stringify({ histAvant, apresM, etat }));
             continue;
           }
           const T = await attendreQue(pg, (f) => { const t = (new Function('return ' + f))()(); return t.m && t.pastille ? t : null; }, lireTete.toString(), 25000) || await pg.evaluate(lireTete);

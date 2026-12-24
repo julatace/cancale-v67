@@ -20,6 +20,7 @@ export default {
   "onglets.apercu": "Vista de la barra: {liste}",
   "onglets.reglage.lib": "Pestañas de la barra",
   "onglets.reglage.desc": "Elige y ordena las pestañas de abajo.",
+  "onglets.reglage.descOrdi": "Elige y ordena las pestañas de la columna.",
   "onglets.site.ebay": "eBay",
   "onglets.site.leboncoin": "Leboncoin",
   "onglets.site.vestiaire": "Vestiaire",

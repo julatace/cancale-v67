@@ -107,7 +107,7 @@ export function FeuilleModifierBarre({ ouverte, onFermer, titre, appareil, ids, 
   const libelles = { retirer: (n) => tr('esp.mod.retirer', { nom: n }), ajouter: (n) => tr('esp.mod.ajouter', { nom: n }), deplacer: (n) => tr('esp.mod.deplacer', { nom: n }),
     monter: tr('esp.mod.monterCourt'), descendre: tr('esp.mod.descendreCourt') };
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre || tr('esp.mod.titre')} detente="pleine" attrs={{ 'data-esp-modifier-feuille': '' }}>
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={titre || tr('esp.mod.titre')} detente="pleine" attrs={{ 'data-esp-modifier-feuille': appareil === 'ordi' ? 'ordi' : 'tel' }}>
       <div className="n-onglets-apercu" role="img" aria-label={tr('esp.mod.apercu', { liste: ids.map(libelle).join(', ') })} data-esp-mb-apercu={ids.join(',')} style={{ '--n-onglets-n': ids.length }}>
         {ids.map((id) => <span key={id} className="n-onglets-apercu-place"><span className="n-onglets-apercu-icone" aria-hidden="true">{icone(id)}</span><span className="n-onglets-apercu-libelle">{libelle(id)}</span></span>)}
       </div>
