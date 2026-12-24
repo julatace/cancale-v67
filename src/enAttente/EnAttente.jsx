@@ -984,7 +984,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // « Publier » dans la feuille : SON accord vaut pour CE prix ; l'annonce part (ou « Publier tout seul » reprend sa décision).
   const publierAuPrix = () => { setConfPrix(false); const avant = refSeul.current; direOuiPrix(); if (refSeul.current && refSeul.current.geste === 'publier' && refSeul.current !== avant) return ''; return reserver(); };   // « Publier tout seul » repris ⇒ c'est lui qui crée (une fois)
   // « Changer le prix » : la saisie du prix, ouverte ; son prix tapé sera le sien (aucune 2e confirmation).
-  const changerPrixFeuille = () => { setConfPrix(false); allerA('prix'); setPrixOuvert(true); setTimeout(() => changerPrix0(), 60); return ''; };
+  const changerPrixFeuille = () => { setConfPrix(false); try { const R0 = lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null)); M.save(CLE_PUBLIER_REGLAGES, changerReglagePublier(R0, 'accords', 0)); } catch (_) {} allerA('prix'); setPrixOuvert(true); setTimeout(() => changerPrix0(), 60); return ''; };   // un prix changé : la série d'accords repart de zéro
   const direOuiPrix = () => {
     const pd = prixPour(refV.current);
     let final = String(refV.current.prix || '').trim();
