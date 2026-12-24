@@ -40,3 +40,8 @@
 .ecx-pays-sous { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .ecx-pays-barre { flex: 0 0 64px; height: 6px; border-radius: 3px; background: var(--n-trait, rgba(127,127,127,.25)); overflow: hidden; }
 .ecx-pays-barre > span { display: block; height: 100%; border-radius: 3px; background: var(--n-texte, currentColor); opacity: .55; }
+/* (23 déc., finitions-ebay) « Pas publiées sur eBay » : Réessayer et Annuler prennent toute la largeur du pied (le pied
+   aligné à droite écrasait la grille à 0 : « Rée », « Ann » coupés au téléphone comme à l'ordinateur). */
+[data-efin-prevue] > .n-rangee-pied { justify-content: stretch; flex-wrap: wrap; }
+[data-efin-prevue] > .n-rangee-pied > .n-actions { flex: 1 1 100%; padding: 8px 0 0; }
+@media (min-width: 1024px) { [data-efin-prevue] > .n-rangee-pied > .n-actions { flex: 0 1 360px; margin-left: auto; } }

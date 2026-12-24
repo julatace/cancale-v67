@@ -117,7 +117,8 @@ const capt = async (pg, nom) => { try { await pg.waitForTimeout(700); fs.mkdirSy
 const aller = async (pg) => {
   const u = `http://localhost:${PORT}/?tab=ebay`;
   try { await pg.goto(u, { waitUntil: 'domcontentloaded' }); } catch (_) { await pg.waitForTimeout(500); await pg.goto(u, { waitUntil: 'domcontentloaded' }); }
-  await pg.waitForSelector('[data-ebe-reglages]', { timeout: 30000 });
+  try { await pg.waitForSelector('[data-ebe-reglages]', { timeout: 30000 }); }
+  catch (e) { await capt(pg, 'echec-' + pg.viewportSize().width); console.log('    écran : ' + (await pg.evaluate(() => document.body.innerText.slice(0, 300).replace(/\n+/g, ' | ')))); throw e; }
   await pg.click('[data-ebe-reglages]');
   await pg.click('[data-ebe-rubrique="gerer"]', { timeout: 15000 });
   await pg.waitForSelector('[data-ebg-ecran]', { timeout: 30000 });

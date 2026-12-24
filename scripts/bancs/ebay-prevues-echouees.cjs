@@ -22,9 +22,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR
 const MAINTENANT_B = MAINTENANT;
 const BROUILLONS = () => ({
   'b-frais': { id: 'b-frais', numero: '12', titre: 'Veste en laine bleu marine, taille M', prix: '89', etatBrouillon: 'brouillon', item: { title: 'Veste en laine bleu marine, taille M' },
-    prevu: { ms: MAINTENANT_B + 2 * 86400e3, at: MAINTENANT_B - 3600e3, compte: 'principal', item: { title: 'Veste en laine bleu marine, taille M' }, err: 'frais:0.35', errAt: MAINTENANT_B - 600e3, errNotifie: true } },
+    prevu: { ms: MAINTENANT_B + 2 * 86400e3, at: MAINTENANT_B - 3600e3, compte: 'principal', item: { title: 'Veste en laine bleu marine, taille M' }, err: 'frais · 0,35 €', errAt: MAINTENANT_B - 600e3, errNotifie: true } },
   'b-refus': { id: 'b-refus', numero: '31', titre: 'Appareil photo argentique avec objectif 50 mm et sacoche d’origine en cuir', prix: '40', etatBrouillon: 'brouillon',
-    prevu: { ms: MAINTENANT_B - 120e3, at: MAINTENANT_B - 7200e3, compte: 'principal', item: { title: 'Appareil photo argentique' }, err: 'refus:La catégorie choisie n’accepte pas cet état.', errAt: MAINTENANT_B - 60e3, errNotifie: true } },
+    prevu: { ms: MAINTENANT_B - 120e3, at: MAINTENANT_B - 7200e3, compte: 'principal', item: { title: 'Appareil photo argentique' }, err: 'refus · La catégorie choisie n’accepte pas cet état.', errAt: MAINTENANT_B - 60e3, errNotifie: true } },
   'b-attente': { id: 'b-attente', numero: '40', titre: 'Lampe de bureau', prix: '25', etatBrouillon: 'brouillon', prevu: { ms: MAINTENANT_B + 86400e3, at: MAINTENANT_B - 3600e3, compte: 'principal', item: { title: 'Lampe de bureau' } } },
   'b-partie': { id: 'b-partie', numero: '41', titre: 'Chaise en rotin', prix: '45', etatBrouillon: 'programmee', prevu: { ms: MAINTENANT_B, err: 'incertain' }, programme: { itemId: '110000000041', at: MAINTENANT_B - 600e3 } },
 });
@@ -128,7 +128,9 @@ const aller = async (pg) => {
           const lignes = [...g.querySelectorAll('[data-efin-prevue]')].map((x) => ({ id: x.getAttribute('data-efin-prevue'), code: x.getAttribute('data-efin-code'), t: x.textContent }));
           const boutons = [...g.querySelectorAll('[data-efin-reessayer], [data-efin-annuler]')].map((x) => Math.round(x.getBoundingClientRect().height));
           const pleins = [...g.querySelectorAll('[data-efin-reessayer], [data-efin-annuler]')].filter((x) => /plein/.test(x.className) || x.getAttribute('data-variante') === 'plein').length;
-          return { n: g.getAttribute('data-efin-prevues'), lignes, boutons, pleins, horiz: document.documentElement.scrollWidth - window.innerWidth };
+          // (bouton coupé : « Rée », « Ann ») le texte entier tient dans le bouton, le bouton fait au moins 44 px de large
+          const coupes = [...g.querySelectorAll('[data-efin-reessayer], [data-efin-annuler]')].filter((x) => x.scrollWidth > x.clientWidth + 1 || x.getBoundingClientRect().width < 44).map((x) => x.textContent + ':' + x.clientWidth + '/' + x.scrollWidth);
+          return { n: g.getAttribute('data-efin-prevues'), lignes, boutons, pleins, coupes, horiz: document.documentElement.scrollWidth - window.innerWidth };
         });
         const ids = r.lignes.map((l) => l.id).sort().join(',');
         dit(r.n === '2' && ids === 'b-frais,b-refus', `P1. ${nom} : les deux prévues pas publiées, ni l’attente ni celle déjà partie`, JSON.stringify(r.lignes.map((l) => l.id)));
@@ -136,6 +138,7 @@ const aller = async (pg) => {
         dit(fr && fr.code === 'frais' && rf && rf.code === 'refus' && /catégorie choisie/.test(rf.t), `P1. ${nom} : la raison de chacune (frais ; la phrase d’eBay)`, JSON.stringify(r.lignes));
         dit(r.boutons.length === 4 && r.boutons.every((h) => h >= 44) && r.pleins <= 1, `P2. ${nom} : Réessayer / Annuler sur chaque ligne, ≥ 44 px, un seul plein`, JSON.stringify({ b: r.boutons, p: r.pleins }));
         dit(r.horiz <= 0, `M1. ${nom} : aucun défilement horizontal`, String(r.horiz));
+        dit(!r.coupes.length, `M3. ${nom} : Réessayer et Annuler lisibles en entier (rien de coupé)`, JSON.stringify(r.coupes));
         await capt(pg, nom);
         await pg.click('[data-efin-annuler="b-frais"]');
         await pg.waitForFunction(() => document.querySelector('[data-efin-prevues]') && document.querySelector('[data-efin-prevues]').getAttribute('data-efin-prevues') === '1', null, { timeout: 8000 }).catch(() => null);
