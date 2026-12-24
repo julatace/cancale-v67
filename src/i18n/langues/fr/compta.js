@@ -844,4 +844,11 @@ export default {
   "cj2.ret.sansDate": {"one": "{n} sans date", "other": "{n} sans date"},
   "cj2.ret.aide": "Un article non revenu (remboursé, pas reçu depuis plus de 45 jours) est une perte à son prix d’achat saisi, par son N°. Un article revenu et remis en stock ne coûte rien de plus. « Rendu aux acheteurs » est le prix des ventes remboursées : il n’est déjà plus dans ton CA. Les frais de retour ne comptent que s’ils sont lus ; sinon « — ». Le mois est celui du retour lu, sinon de sa réception.",
   "cj2.banque.horsBanque": {"one": "{n} achat payé par le porte-monnaie : jamais sur ton relevé.", "other": "{n} achats payés par le porte-monnaie : jamais sur ton relevé."},
+  // ── (24 déc., revue-design-2) pluriels { one, other } et textes du Stock passés par tr()
+  "compta.factureN": { one: "facture", other: "factures" },
+  "compta.venteN": { one: "vente", other: "ventes" },
+  "compta.vendueN": { one: "vendue", other: "vendues" },
+  "compta.encoreDateeN": { one: "pas encore datée", other: "pas encore datées" },
+  "compta.noteeN": { one: "pas notée", other: "pas notées" },
+  "compta.dejaNoteN": { one: "déjà noté", other: "déjà notés" },
 };

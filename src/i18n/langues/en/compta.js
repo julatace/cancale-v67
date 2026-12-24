@@ -844,4 +844,11 @@ export default {
   "cj2.ret.sansDate": {"one": "{n} without date", "other": "{n} without date"},
   "cj2.ret.aide": "An item not returned (refunded, not received for over 45 days) is a loss at its entered purchase price, by its number. An item returned and back in stock costs nothing more. “Refunded to buyers” is the price of refunded sales: it is already out of your sales. Return costs only count if read; otherwise “—”. The month is that of the return read, otherwise of its receipt.",
   "cj2.banque.horsBanque": {"one": "{n} purchase paid from the Vinted wallet: never on your statement.", "other": "{n} purchases paid from the Vinted wallet: never on your statement."},
+  // ── (24 déc., revue-design-2) pluriels { one, other } et textes du Stock passés par tr()
+  "compta.factureN": { one: "invoice", other: "invoices" },
+  "compta.venteN": { one: "sale", other: "sales" },
+  "compta.vendueN": { one: "sold", other: "sold" },
+  "compta.encoreDateeN": { one: "not dated yet", other: "not dated yet" },
+  "compta.noteeN": { one: "recorded", other: "recorded" },
+  "compta.dejaNoteN": { one: "already recorded", other: "already recorded" },
 };

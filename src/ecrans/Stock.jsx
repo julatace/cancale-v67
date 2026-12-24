@@ -806,8 +806,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       const fo = unSeul ? ficheParCle[pc.autres[0]] : null;
       const mAncien = ancien ? meubles.find((x) => x.id === ancien.m) : null;
       const options = choixPlaces(pc.n).map((n) => ['places' + n, tr('cap.aCote', { n })]);
-      if (fo && ancien && mAncien) options.push(['echanger', `Échanger : N°${fo.numero} va dans l'ancienne case de N°${f ? f.numero : cle} (${ici(mAncien, ancien.i)})`]);
-      if (fo) { options.push(['choisir', `Je choisis maintenant la nouvelle case de N°${fo.numero}`]); options.push(['aranger', `N°${fo.numero} repart dans « À ranger » (il sort de cette case)`]); }
+      if (fo && ancien && mAncien) options.push(['echanger', tr('stock.echangerCase', { a: String(fo.numero), b: String(f ? f.numero : cle), ici: String(ici(mAncien, ancien.i)) })]);
+      if (fo) { options.push(['choisir', tr('stock.choisirNouvelleCase', { num: String(fo.numero) })]); options.push(['aranger', tr('stock.repartARanger', { num: String(fo.numero) })]); }
       if (unSeul && !fo) options.push(['liberer', tr('etag.caseNoteeLiberer', { num: String(pc.autres[0]) })]);
       // (15 nov., étagères) Une case qui porte un N° PAS MONTRÉ ici (compte écarté, lecture pas encore arrivée) n'est pas
       // libre : la libérer est SON clic (une sortie qu'il prouve), le N° de l'autre ne change jamais.
@@ -815,7 +815,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       const choix = await askChoix({
         title: fo ? tr('stock.contientDeja', { ici: String(ici(m, i)), numero: String(fo.numero) }) : notee ? tr('etag.caseNotee', { num: String(pc.autres[0]) }) : tr('cap.pleine', { ici: String(ici(m, i)), nums }),
         desc: notee ? tr('etag.caseNoteeDesc', { num: String(pc.autres[0]) }) : tr('cap.pleineDesc', { num: String(f ? f.numero : cle), nums }),
-        options, cancel: fo ? 'Annuler — ne rien changer' : tr('etag.annulerRien'),
+        options, cancel: tr('etag.annulerRien'),
       });
       if (choix == null) { toast(fo ? tr('stock.rienChangeReste', { numero: String(fo.numero), ici: String(ici(m, i)) }) : tr('etag.rienChange')); return false; }
       const mp = /^places(\d+)$/.exec(String(choix));
@@ -823,8 +823,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       else if (choix === 'liberer') { if (ancien) u[pc.autres[0]] = ancien; else delete u[pc.autres[0]]; }
       else if (fo) {
         const occ1 = pc.autres[0];
-        if (choix === 'echanger' && ancien && mAncien) { u[occ1] = ancien; suite = `N°${fo.numero} est maintenant dans ${ici(mAncien, ancien.i)}.`; }
-        else { delete u[occ1]; suite = choix === 'choisir' ? `Touche la case où tu poses N°${fo.numero}.` : `N°${fo.numero} est dans « À ranger ».`; if (choix === 'choisir') setPlace(occ1); }
+        if (choix === 'echanger' && ancien && mAncien) { u[occ1] = ancien; suite = tr('stock.maintenantDans', { num: String(fo.numero), ici: String(ici(mAncien, ancien.i)) }); }
+        else { delete u[occ1]; suite = choix === 'choisir' ? tr('stock.toucheCaseOuPoser', { num: String(fo.numero) }) : tr('stock.estDansARanger', { num: String(fo.numero) }); if (choix === 'choisir') setPlace(occ1); }
       }
     }
     u[cle] = { m: mid, i };
@@ -1269,10 +1269,10 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       <span aria-hidden="true" style={{ display: 'flex', color: C.muted, flexShrink: 0, marginTop: 1 }}><Icon name="cloudOff" size={18} /></span>
       <span style={{ fontSize: 13, color: C.text, lineHeight: 1.45, minWidth: 0 }}>
         {Number.isFinite(etatHl.at)
-          ? <><b style={{ fontWeight: 600 }}>Hors connexion — dernier état du {quandEtat(etatHl.at)}.</b> Cherche un N°, fais l’inventaire : ce que tu notes part au retour du réseau.</>
-          : <><b style={{ fontWeight: 600 }}>Hors connexion — le Stock n’a jamais été lu sur cet appareil.</b> Ouvre-le une fois avec du réseau : il marchera ensuite sans.</>}
-        <span data-hl-refuse="stock" style={{ display: 'block', color: C.muted, marginTop: 4 }}>Changer un N° ou publier une annonce demande le réseau : à faire au retour.</span>
-        {etatStockVieux(etatHl.at) ? <span data-stock-hl-vieux="" style={{ display: 'block', marginTop: 6, padding: '6px 10px', borderRadius: 10, border: `1px solid ${C.warn}66`, background: `${C.warn}12` }}>Ce dernier état a plus d’un jour : un article a pu se vendre depuis — vérifie au retour du réseau.</span> : null}
+          ? <><b style={{ fontWeight: 600 }}>{tr('stock.hlDernierEtat', { quand: String(quandEtat(etatHl.at)) })}</b> {tr('stock.hlDernierEtatSuite')}</>
+          : <><b style={{ fontWeight: 600 }}>{tr('stock.hlJamais')}</b> {tr('stock.hlJamaisSuite')}</>}
+        <span data-hl-refuse="stock" style={{ display: 'block', color: C.muted, marginTop: 4 }}>{tr('stock.hlRefuse')}</span>
+        {etatStockVieux(etatHl.at) ? <span data-stock-hl-vieux="" style={{ display: 'block', marginTop: 6, padding: '6px 10px', borderRadius: 10, border: `1px solid ${C.warn}66`, background: `${C.warn}12` }}>{tr('stock.hlVieux')}</span> : null}
       </span>
     </div>) : null;
   // (14 nov., refonte — AJOUT 3) Plus de carte : une BANDE de chiffres (en ligne · rangées · à ranger)
@@ -1322,16 +1322,16 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
                nSansNum + sansNumAutres + vcSansNum.length > 0 ? { texte: tr('stock.sans', { x: String(nSansNum + sansNumAutres + vcSansNum.length) }) } : null,
                { texte: tr('natif.pourquoi') }].filter(Boolean).slice(0, 3)
             : [{ texte: tr('stock.aucuneAnnonceLue') }, pucePasLu, puceLu].filter(Boolean).slice(0, 3)}
-          phrase={aa.manque.length > 0 ? 'Une lecture manque : ouvre ce site avec l’extension.' : nAConf > 0 ? 'À confirmer : repasse sur ce compte pour le relire.' : nAffiche - nRangees - nSansNum > 0 ? `Range ${motsStock.chaque.toLowerCase()} : touche « Ranger » dans la liste.` : 'Tout ce qui est en ligne est rangé.'}>
+          phrase={aa.manque.length > 0 ? tr('stock.phraseLectureManque') : nAConf > 0 ? tr('stock.phraseAConfirmer') : nAffiche - nRangees - nSansNum > 0 ? tr('stock.phraseRange', { chaque: motsStock.chaque.toLowerCase() }) : tr('stock.phraseToutRange')}>
         <div data-stock-resume-detail="">
-          {nAffiche > 0 ? <><b>{nRangees}</b> {tr('stock.rangee3')}{nRangees > 1 ? 's' : ''} · <b>{nAffiche - nRangees - nSansNum}</b> {tr('stock.encoreRangee')}{nAffiche - nRangees - nSansNum > 1 ? 's' : ''}</> : tr('stock.aucuneAnnonceLigne')}
+          {nAffiche > 0 ? <><b>{nRangees}</b> {tr('stock.rangeeN', { n: nRangees })} · <b>{nAffiche - nRangees - nSansNum}</b> {tr('stock.encoreRangeeN', { n: nAffiche - nRangees - nSansNum })}</> : tr('stock.aucuneAnnonceLigne')}
           {nAConf > 0 && <span data-stock-a-confirmer-noms=""> {tr('stock.part')} <b>{nAConf}</b> {tr('stock.confirmer2')}{aConfTxt} — {aConfGeste})</span>}
           {aa.vcVieille && !aConfVoir.some((c) => c.plateforme === 'vestiaire') && <span data-stock-vc-vieille="">{trj('stock.vestiaireOuvreMes', { depuisQuand: depuisQuand(aa.vcVieille.lu) })}</span>}
-          {nMasq > 0 && <> {tr('stock.part')} <b>{nMasq}</b> {tr('stock.masquee')}{nMasq > 1 ? 's' : ''} {tr('stock.vintedToujoursChez')}</>}
+          {nMasq > 0 && <> {tr('stock.part')} <b>{nMasq}</b> {tr('stock.masqueeN', { n: nMasq })} {tr('stock.vintedToujoursChez')}</>}
           {nSansNum > 0 && <> · <b>{nSansNum}</b> {tr('stock.sansDonneLeur')}</>}
           {aa.manque.length > 0 && <span data-stock-manque="">{trj('stock.lu', { manqueTxt: manqueTxt })}</span>}
-          {sansNumAutres > 0 && <> · {sansNumAutres} {tr('annonces.annonce')}{sansNumAutres > 1 ? 's' : ''} {aa.sansNumero.leboncoin && aa.sansNumero.ebay ? tr('ventes.leboncoinEbay') : (aa.sansNumero.leboncoin ? 'Leboncoin' : 'eBay')} {tr('stock.sansComptee')}{sansNumAutres > 1 ? 's' : ''} {tr('stock.rienDit')} {motsStock.quelle} {tr('stock.texte2')}</>}
-          {vcSansNum.length > 0 && <span data-stock-vc-sans-numero={vcSansNum.length}> · {vcSansNum.length} {tr('annonces.annonce')}{vcSansNum.length > 1 ? 's' : ''} {tr('stock.vestiaireSansComptee')}{vcSansNum.length > 1 ? 's' : ''} : {vcSansNum.slice(0, 4).map((x) => `« ${x.titre || 'sans titre lu'} »`).join(', ')}{vcSansNum.length > 4 ? '…' : ''} {tr('stock.arriveQuandVrm')}</span>}
+          {sansNumAutres > 0 && <> · {sansNumAutres} {tr('stock.annonceN', { n: sansNumAutres })} {aa.sansNumero.leboncoin && aa.sansNumero.ebay ? tr('ventes.leboncoinEbay') : (aa.sansNumero.leboncoin ? 'Leboncoin' : 'eBay')} {tr('stock.sansCompteeN', { n: sansNumAutres })} {tr('stock.rienDit')} {motsStock.quelle} {tr('stock.texte2')}</>}
+          {vcSansNum.length > 0 && <span data-stock-vc-sans-numero={vcSansNum.length}> · {vcSansNum.length} {tr('stock.annonceN', { n: vcSansNum.length })} {tr('stock.vestiaireSansCompteeN', { n: vcSansNum.length })} : {vcSansNum.slice(0, 4).map((x) => `« ${x.titre || tr('stock.sansTitreLu')} »`).join(', ')}{vcSansNum.length > 4 ? '…' : ''} {tr('stock.arriveQuandVrm')}</span>}
           {vcNonDites.length > 0 && <span data-stock-vc-non-dites={vcNonDites.length}>{trj('stock.annoncesVestiaireEtat', { n: vcNonDites.length })}</span>}
         </div></InfoPop>}
         {barreSC}
@@ -1386,9 +1386,9 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const blocRetours = (revenus.length || retoursANumeroter) ? (
     <Card style={{ padding: '12px 13px' }}>
       <div data-stock-retours={revenus.length} data-stock-retours-a-numeroter={retoursANumeroter || undefined}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 4 }}>{revenus.length + retoursANumeroter > 1 ? `${revenus.length + retoursANumeroter} articles revenus d’un retour` : 'Un article revenu d’un retour'}</div>
-        {revenus.map((f) => ligneRangee(f, <Bouton variante="secondaire" data-stock-remettre-en-ligne={cleDeFiche(f)} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=cat_bord' })); } catch (_) {} }}>Remettre en ligne</Bouton>, libelleRetour(f.retour)))}
-        {retoursANumeroter > 0 && <p data-stock-retours-sans-num="" style={{ fontSize: 13, color: C.muted, margin: '6px 0 0', lineHeight: 1.45 }}>{retoursANumeroter > 1 ? `${retoursANumeroter} sans N° connu : à numéroter` : 'Un sans N° connu : à numéroter'} — {retoursANumeroter > 1 ? 'ils recevront' : 'il recevra'} un N° à la remise en ligne.</p>}
+        <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 4 }}>{revenus.length + retoursANumeroter > 1 ? tr('stock.revenusRetour', { n: revenus.length + retoursANumeroter }) : tr('stock.revenuRetourUn')}</div>
+        {revenus.map((f) => ligneRangee(f, <Bouton variante="secondaire" data-stock-remettre-en-ligne={cleDeFiche(f)} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=cat_bord' })); } catch (_) {} }}>{tr('stock.remettreEnLigne')}</Bouton>, libelleRetour(f.retour)))}
+        {retoursANumeroter > 0 && <p data-stock-retours-sans-num="" style={{ fontSize: 13, color: C.muted, margin: '6px 0 0', lineHeight: 1.45 }}>{retoursANumeroter > 1 ? tr('stock.retoursSansNum', { n: retoursANumeroter }) : tr('stock.retourSansNumUn')}</p>}
       </div>
     </Card>) : null;
   // (16 nov., lot retirer-case-compact — Julien : « enlever la paire de sa case ça prend trop de place », puis « la case

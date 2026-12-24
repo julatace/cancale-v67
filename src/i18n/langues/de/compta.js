@@ -844,4 +844,11 @@ export default {
   "cj2.ret.sansDate": {"one": "{n} ohne Datum", "other": "{n} ohne Datum"},
   "cj2.ret.aide": "Ein nicht zurückgekommener Artikel (erstattet, seit über 45 Tagen nicht erhalten) ist ein Verlust zu seinem eingegebenen Einkaufspreis, über seine Nr. Ein zurückgekommener, wieder eingelagerter Artikel kostet nichts weiter. „An Käufer erstattet“ ist der Preis erstatteter Verkäufe: er ist schon nicht mehr im Umsatz. Rücksendekosten zählen nur, wenn sie gelesen wurden; sonst „—“. Der Monat ist der der gelesenen Rücksendung, sonst ihres Eingangs.",
   "cj2.banque.horsBanque": {"one": "{n} Kauf mit dem Guthaben bezahlt: nie auf deinem Kontoauszug.", "other": "{n} Käufe mit dem Guthaben bezahlt: nie auf deinem Kontoauszug."},
+  // ── (24 déc., revue-design-2) pluriels { one, other } et textes du Stock passés par tr()
+  "compta.factureN": { one: "Rechnung", other: "Rechnungen" },
+  "compta.venteN": { one: "Verkauf", other: "Verkäufe" },
+  "compta.vendueN": { one: "verkauft", other: "verkauft" },
+  "compta.encoreDateeN": { one: "noch nicht datiert", other: "noch nicht datiert" },
+  "compta.noteeN": { one: "notiert", other: "notiert" },
+  "compta.dejaNoteN": { one: "schon notiert", other: "schon notiert" },
 };

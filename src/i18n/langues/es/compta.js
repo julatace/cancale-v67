@@ -844,4 +844,11 @@ export default {
   "cj2.ret.sansDate": {"one": "{n} sin fecha", "other": "{n} sin fecha"},
   "cj2.ret.aide": "Un artículo no devuelto (reembolsado, no recibido desde hace más de 45 días) es una pérdida a su precio de compra introducido, por su N°. Un artículo devuelto y de vuelta en stock no cuesta nada más. «Devuelto a los compradores» es el precio de las ventas reembolsadas: ya no está en tu facturación. Los gastos de devolución solo cuentan si se leen; si no, «—». El mes es el de la devolución leída, si no el de su recepción.",
   "cj2.banque.horsBanque": {"one": "{n} compra pagada con el monedero: nunca en tu extracto.", "other": "{n} compras pagadas con el monedero: nunca en tu extracto."},
+  // ── (24 déc., revue-design-2) pluriels { one, other } et textes du Stock passés par tr()
+  "compta.factureN": { one: "factura", other: "facturas" },
+  "compta.venteN": { one: "venta", other: "ventas" },
+  "compta.vendueN": { one: "vendida", other: "vendidas" },
+  "compta.encoreDateeN": { one: "aún sin fechar", other: "aún sin fechar" },
+  "compta.noteeN": { one: "anotada", other: "anotadas" },
+  "compta.dejaNoteN": { one: "ya anotado", other: "ya anotados" },
 };

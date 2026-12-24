@@ -844,4 +844,11 @@ export default {
   "cj2.ret.sansDate": {"one": "{n} senza data", "other": "{n} senza data"},
   "cj2.ret.aide": "Un articolo non rientrato (rimborsato, non ricevuto da oltre 45 giorni) è una perdita al prezzo d’acquisto inserito, per il suo N°. Un articolo rientrato e rimesso in stock non costa nulla in più. «Rimborsato agli acquirenti» è il prezzo delle vendite rimborsate: è già fuori dal fatturato. Le spese di reso contano solo se lette; altrimenti «—». Il mese è quello del reso letto, altrimenti della sua ricezione.",
   "cj2.banque.horsBanque": {"one": "{n} acquisto pagato col portafoglio: mai sul tuo estratto.", "other": "{n} acquisti pagati col portafoglio: mai sul tuo estratto."},
+  // ── (24 déc., revue-design-2) pluriels { one, other } et textes du Stock passés par tr()
+  "compta.factureN": { one: "fattura", other: "fatture" },
+  "compta.venteN": { one: "vendita", other: "vendite" },
+  "compta.vendueN": { one: "venduta", other: "vendute" },
+  "compta.encoreDateeN": { one: "non ancora datata", other: "non ancora datate" },
+  "compta.noteeN": { one: "annotata", other: "annotate" },
+  "compta.dejaNoteN": { one: "già annotato", other: "già annotati" },
 };
