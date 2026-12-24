@@ -60,6 +60,7 @@ function restes() {
   try {
     fs.cpSync(path.join(R, 'src', 'i18n'), path.join(tmp, 'i18n'), { recursive: true });
     fs.writeFileSync(path.join(tmp, 'i18n', 'index.js'), texte('src/i18n/index.js'));
+    require('./_i18n-copie.cjs').pointerServeurI18n(path.join(tmp, 'i18n', 'index.js'));   // (24 déc.) l'import du serveur, vers le vrai module
     fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
     globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
     const I = await import(pathToFileURL(path.join(tmp, 'i18n', 'index.js')).href);

@@ -60,6 +60,8 @@ if (arg.includes('--prouve')) {
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
   fs.mkdirSync(path.join(dir, 'src'));
   fs.cpSync(path.join(RACINE, 'src', 'i18n'), path.join(dir, 'src', 'i18n'), { recursive: true });
+  // (24 déc., ebay-lancement) i18n/index.js lit la liste ouverte chez le serveur (../../api/_lib/plateformes-ouvertes.js) : le vrai module.
+  fs.mkdirSync(path.join(dir, 'api', '_lib'), { recursive: true }); fs.copyFileSync(path.join(RACINE, 'api', '_lib', 'plateformes-ouvertes.js'), path.join(dir, 'api', '_lib', 'plateformes-ouvertes.js'));
   let appSrc = require('./_source-app.cjs').sourceApp(RACINE);   // (23 nov.) App.jsx et ses écrans découpés, recollés
   const sources = {};
   for (const f of FICHIERS) { const p = path.join(RACINE, f); if (!fs.existsSync(p)) { dit(false, f + ' existe'); process.exit(1); } sources[f] = fs.readFileSync(p, 'utf8'); }

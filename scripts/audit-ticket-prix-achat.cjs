@@ -79,6 +79,8 @@ const sansCommentaires = (t) => String(t).replace(/\/\*[\s\S]*?\*\//g, '').repla
         fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), src); file.push(rel);
       }
     } }
+  // (24 déc.) i18n/index.js lit la liste ouverte chez le serveur (hors de src/) : l'import pointe sur le vrai module.
+  if (fs.existsSync(path.join(dir, 'i18n', 'index.js'))) require('./_i18n-copie.cjs').pointerServeurI18n(path.join(dir, 'i18n', 'index.js'));
   const T = await import('file://' + path.join(dir, 'ticketPrixAchat.js'));
   const LEC = await import('file://' + path.join(dir, 'ticketLecture.js'));
   // (23 déc., train app 6) L'IA de Chrome n'est ouverte qu'aux offres qui la portent (`iaPermise`, porte posée par src/abonnement/porteIa.js) :

@@ -26,6 +26,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '
 
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-rsrc-'));
 fs.cpSync(path.join(R, 'src'), path.join(T, 'src'), { recursive: true, filter: (s) => !/\.(png|jpe?g|webp|mp4|onnx|woff2?)$/i.test(s) });
+require('./_i18n-copie.cjs').pointerServeurI18n(path.join(T, 'src', 'i18n', 'index.js'));   // (24 déc.) l'import du serveur, vers le vrai module
 fs.writeFileSync(path.join(T, 'package.json'), '{"type":"module"}');
 const MUTS = {
   taux: ['src/rentabiliteSource.js', 'Math.round((revendus / articles) * 100)', 'Math.round((revendus / Math.max(1, revendus)) * 100)'],

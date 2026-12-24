@@ -26,6 +26,8 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 (async () => {
   // Une copie de src/ : la mutation ne touche jamais l'arbre de travail.
   fs.cpSync(path.join(R, 'src'), path.join(T, 'src'), { recursive: true });
+  // (24 déc.) i18n/index.js lit la liste ouverte chez le serveur (../../api/_lib/plateformes-ouvertes.js) : le vrai module, à sa place.
+  fs.mkdirSync(path.join(T, 'api', '_lib'), { recursive: true }); fs.copyFileSync(path.join(R, 'api', '_lib', 'plateformes-ouvertes.js'), path.join(T, 'api', '_lib', 'plateformes-ouvertes.js'));
   if (MUT) {
     const m = MUTS[MUT];
     if (!m) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); }
