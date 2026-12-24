@@ -200,7 +200,11 @@ import { friseVenteFusion, friseColisFusion } from '../design/friseFusion.js';
 import { joursAttente, texteAttente as texteAttenteVente, titreEnGrand, groupesTournee } from '../colisEnvoi.js';
 import { ouvrirLigne, lireLigne, toucheLeCorps, attrsFicheLigne } from '../ficheLigne.js';
 import DansFiche, { useLigneIci } from '../DansFiche.jsx';
-import { CLE_PRIX_LUS, noterPrixLus } from '../historiquePrix.js';
+import { CLE_PRIX_LUS, noterPrixLus, centimesPrixAnnonce } from '../historiquePrix.js';
+import { prixAVerifier, marquerVu as marquerVuPrix, CLE_PRIX_VERIFIES } from '../prixAVerifier.js';   // (24 déc., proposition 113) prix à vérifier
+import PrixAVerifier from '../PrixAVerifier.jsx';
+import { gardeCentimes as centimesMiniPav } from '../gardePrix.js';
+import { croiserOffres, publierCroisees } from '../offresCroisees.js';   // (24 déc., proposition 108) la même offre sur deux sites
 import { avecAlertesEnvoi } from '../envoiAlertes.js';   // (24 déc., propositions 102 et 103) jumelle présente, même acheteur
 import { ciblesRelecture, requetesRelecture, verdictRelecture, sansAnnulees, RELECTURE_ATTENTE_MS } from '../relectureImpression.js';   // (24 déc., proposition 104) relire avant d'imprimer
 import { CLE_EMBALLAGES, colisFaits as colisFaitsEmb } from '../emballages.js';
@@ -11646,7 +11650,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const prixPar = new Map((Array.isArray(listings.items) ? listings.items : []).map((it) => [String(it && it.id), it]));
     const comptesOk = new Set([...accountUids].filter((u) => !acctOff(u)));
     const vc = vcEtat === undefined ? undefined : vcEtat === null ? { etat: 'passu' } : offresVestiaire(vcEtat.offres);
-    return offresSansReponse({ vinted: offresConv, confirmees: offresConfirmees.current, ouverte: (o, u) => offreOuverte(o, u, lectureOffres), vestiaire: vc, comptes: comptesOk,
+    // (24 déc., proposition 108) Une offre Vestiaire porte le N° de SON produit (identité : `numerosVcEffectifs`, jamais le titre) —
+    // c'est ce qui la croise avec une offre Vinted sur le même article (src/offresCroisees.js).
+    let numVc = {}; try { numVc = numerosVcEffectifs() || {}; } catch (_) { numVc = {}; }
+    const r0 = offresSansReponse({ vinted: offresConv, confirmees: offresConfirmees.current, ouverte: (o, u) => offreOuverte(o, u, lectureOffres), vestiaire: vc, comptes: comptesOk,
       ficheDe: (uid, item) => {
         if (item == null || item === '') return null;
         const it = prixPar.get(String(item)) || null, f = numeros[String(item)] || null;
@@ -11656,8 +11663,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         return { prix: Number.isFinite(p) && p > 0 ? p : null, mini: Number.isFinite(mini) && mini > 0 ? mini : null, plancher: pl && (pl.etat === 'ok' || pl.etat === 'partiel') && Number.isFinite(pl.plancher) ? pl.plancher : null,
           numero: f && f.numero ? String(f.numero) : '', photo: it && it.photo && it.photo.url ? it.photo.url : (f && f.photo) || null };
       } });
+    if (!r0 || !Array.isArray(r0.lignes)) return r0;
+    const lignes = r0.lignes.map((l) => (l && l.site === 'vestiaire' && !l.numero && l.item && numVc[String(l.item)] ? { ...l, numero: String(numVc[String(l.item)]) } : l));
+    const croisees = croiserOffres(lignes, { cleNum });
+    return { ...r0, lignes: lignes.map((l) => (croisees.has(l.cle) ? { ...l, autresSites: croisees.get(l.cle) } : l)), croisees };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offresConv, lectureOffres, vcEtat, listings.items, numeros, accountUids, hiddenAccts, panelAcctOff]);
+  useEffect(() => { if (offresSR && offresSR.etat === 'lu') publierCroisees(offresSR.croisees || new Map()); }, [offresSR]);
   // (11 déc., robot-conseiller) Le NOMBRE publié pour le robot qui conseille (src/conseils/regles.js, « offres-attente ») :
   // la même liste, rien de recompté. En cours ⇒ rien ; pas su ⇒ null.
   useEffect(() => {
@@ -14802,6 +14814,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (15 nov.) La feuille « Baisses conseillées » : chaque annonce en ligne ≥ 30 j avec SA décision (identité :
   // compte + identifiant de l'annonce, jamais le titre), rangée par `classerConseils`.
   const [bcOuvert, setBcOuvert] = useState(false);
+  // (24 déc., proposition 113) « PRIX À VÉRIFIER » : une baisse LUE sur Vinted que VRM n'a pas faite, sous le prix mini, ×10 (faute de
+  // frappe) ou sous le prix d'achat (une information) — src/prixAVerifier.js. « Remettre » : SON toucher confirmé ; « C'est voulu » : rangé.
+  const [pavVus, setPavVus] = useStateCle(CLE_PRIX_VERIFIES, () => load(CLE_PRIX_VERIFIES, {}) || {});
+  useEffect(() => onCloudReady(() => setPavVus((local) => ({ ...(load(CLE_PRIX_VERIFIES, {}) || {}), ...(local || {}) }))), []);
+  const prixAVerifierListe = useMemo(() => {
+    if (only !== 'annonces' || !Array.isArray(listings.items) || listings.error) return [];
+    const annonces = annBase.map((it) => ({ id: String(it.id), uid: String((it._acc && it._acc.vinted_user_id) || ''), num: String((numeros[it.id] || {}).numero || ''), titre: it.title || '', photo: photoArticle(it) || null, prixC: centimesPrixAnnonce(it) }));
+    return prixAVerifier({ annonces, journal: load(CLE_PRIX_LUS, null), vrm: load('vinted_prix_historique', []) || [],
+      miniDe: (id) => centimesMiniPav((numeros[id] || {}).min), achatDe: (id) => { const a = prixAchatDe(numeros[id] || null, buyByNum); return a == null ? null : Math.round(Number(a) * 100); }, vus: pavVus || {} });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [only, annBase, listings.items, listings.error, numeros, buyByNum, pavVus, prixHistorique]);
   const nBaissesConseillees = useMemo(() => { let n = 0; for (const d of decisionsBaisse.values()) if (d.decision === 'baisser') n++; return n; }, [decisionsBaisse]);
   const lignesBc = useMemo(() => {
     if (!bcOuvert) return undefined;
@@ -31265,6 +31288,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             sur vinted.fr (VRM ne supprime rien, §3). */}
         {/* (15 nov., lot deux-comptes) « Deux comptes, une paire » : une ligne dans « À faire », la feuille porte le geste. */}
         {deuxComptesTexte && <VersAFaire><DeuxComptesAlerte res={deuxComptes} texte={deuxComptesTexte} onOuvrir={()=>setFeuilleDeuxComptes(true)}/></VersAFaire>}
+        {prixAVerifierListe.length ? <VersAFaire><PrixAVerifier liste={prixAVerifierListe} Photo={PhotoVinted} toast={toast} confirmer={(q) => askConfirm({ title: tr('pav.confirmerTitre'), desc: q, ok: tr('pav.confirmerOk') })}
+          onVu={(x) => { const n = marquerVuPrix(pavVus, x.id, x.at); setPavVus(n); save(CLE_PRIX_VERIFIES, n); }}/></VersAFaire> : null}
         {(()=>{ const g = enLigneDeux ? deuxFoisADire : [];
           return g.length > 0 ? <VersAFaire><EnLigneDeuxFoisAlerte groupes={g} manque={enLigneDeux.manque} PhotoVinted={PhotoVinted} Feuille={SheetShell}/></VersAFaire> : null; })()}
         {listings.loading && !listings.items && !designV2 && <Skeleton variant="card" count={6}/>}

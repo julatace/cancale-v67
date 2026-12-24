@@ -5175,6 +5175,8 @@ const SYNC_KEYS = [
   // pour retrouver son travail sur un autre appareil.
   'vinted_annonce_drafts',
   'vinted_prix_historique',
+  // (24 déc., proposition 113) « Prix à vérifier » : les baisses lues qu'il a dites voulues (src/prixAVerifier.js), sur tous ses appareils.
+  'vrm_prix_a_verifier_vus',
   // (10 nov., lot L) LES PRIX LUS dans le dressing (src/historiquePrix.js) : une ligne par
   // prix CHANGÉ, datée par SA lecture ; écrits au chargement des annonces, lus par la fiche.
   // (10 nov., lot L) LE STOCK D'EMBALLAGES (src/emballages.js) : écrit sur SON clic seulement.
