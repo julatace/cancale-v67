@@ -33,7 +33,7 @@ export default {
   "sm.dansCase": "Dans une case · {n}",
   "sm.venduesSansCase": "Vendues, sans case · {n}",
   "vsc.titre": "Vendue, à envoyer",
-  "vsc.ou": "Où est-elle ? On ne sait pas.",
+  "vsc.ou": "Où est l’article ? On ne sait pas.",
   "vsc.pourquoi": "Elle n’a jamais eu de case dans tes meubles.",
   "vsc.fiche": "Voir la fiche",
   "vsc.fermer": "Fermer",

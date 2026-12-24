@@ -106,7 +106,7 @@ export default {
   "tvb.parametres": "Alles in den Einstellungen ansehen",
   "rl.avantLe": "vor dem {d}",
   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » : le N° et sa place en très grand (src/OuEstLaPaire.jsx).
-  "oe.bouton": "Wo ist sie?",
+  "oe.bouton": "Wo ist der Artikel?",
   "oe.dialogue": "Wo ist Nr. {num}",
   "oe.rangee": "Reihe",
   "oe.case": "Fach",

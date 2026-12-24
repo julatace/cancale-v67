@@ -106,7 +106,7 @@ export default {
   "tvb.parametres": "Vedi tutto nelle Impostazioni",
   "rl.avantLe": "entro il {d}",
   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » : le N° et sa place en très grand (src/OuEstLaPaire.jsx).
-  "oe.bouton": "Dov’è?",
+  "oe.bouton": "Dov’è l’articolo?",
   "oe.dialogue": "Dov’è il N°{num}",
   "oe.rangee": "Ripiano",
   "oe.case": "Casella",
@@ -115,7 +115,7 @@ export default {
   "oe.depuisBas": "dal basso",
   "oe.voirStock": "Vedi nello Stock",
   "oe.ranger": "Sistema nello Stock",
-  "oe.pasRangee": "Non sistemata",
+  "oe.pasRangee": "Non sistemato",
   "oe.rienRange": "Il tuo Stock non ha ancora mobili: sistema gli articoli per ritrovarli con un tocco.",
   "oe.fermer": "Chiudi",
   "oe.plan": "Pianta del mobile, la casella evidenziata",

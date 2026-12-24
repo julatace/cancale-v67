@@ -29,7 +29,7 @@ const VENTE_OUVERTE = () => [...document.querySelectorAll('#vrm-contenu [aria-cu
       if (vue === 'ordi') {   // E1
         await pg.locator('tr', { hasText: 'New Balance xt-6' }).first().locator('td').nth(2).click().catch(() => {}); await pg.waitForTimeout(1200);
         const ouverte = await pg.evaluate(VENTE_OUVERTE);
-        const ou = pg.locator('button', { hasText: 'Où est-elle ?' }).first();
+        const ou = pg.locator('button', { hasText: 'Où est l’article ?' }).first();
         if (!ouverte || !(await ou.count())) J.dit(vue, 'E1 · Échap ferme « Où est le N° », la vente reste ouverte', false, 'vente pas ouverte dans le volet ou « Où est-elle ? » absent');
         else {
           await ou.click(); await pg.waitForTimeout(1200);

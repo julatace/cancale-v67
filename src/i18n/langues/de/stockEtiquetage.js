@@ -33,7 +33,7 @@ export default {
   "sm.dansCase": "In einem Fach · {n}",
   "sm.venduesSansCase": "Verkauft, ohne Fach · {n}",
   "vsc.titre": "Verkauft, zu versenden",
-  "vsc.ou": "Wo ist es? Wir wissen es nicht.",
+  "vsc.ou": "Wo ist der Artikel? Wir wissen es nicht.",
   "vsc.pourquoi": "Es hatte nie ein Fach in deinen Möbeln.",
   "vsc.fiche": "Artikel ansehen",
   "vsc.fermer": "Schließen",
