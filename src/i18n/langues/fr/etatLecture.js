@@ -34,5 +34,11 @@ export default {
   "lecture.pro.type.favoris": "Favoris",
   "lecture.alerte.titre": "Lectures de Vinted",
   "lecture.alerte.detail": "Une lecture muette partout, une adresse morte.",
-  "lecture.ouvrir": "Ouvrir Vinted"
+  "lecture.ouvrir": "Ouvrir Vinted",
+  "litige.pro.titre": "Litiges Stripe",
+  "litige.pro.pied": "Un client conteste un paiement. Rien n’est coupé : tu décides dans Stripe.",
+  "litige.pro.client": "Client {client}",
+  "litige.pro.clientPasSu": "Client —",
+  "litige.pro.ouvrir": "Ouvrir dans Stripe",
+  "litige.pro.passu": "Litiges Stripe : pas su."
 };

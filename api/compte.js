@@ -138,7 +138,8 @@ import { etatPublic, emailsUniques } from './_lib/etat-public.js';   // (22 déc
 import { statutPourSante, relancerSondesSiVieilles, oublierStatutPublic } from './_lib/statut-sondes.js';
 // (1er déc.) La sonde des captures : ce que /api/sante en dit à tous (des types et des dates), le détail au propriétaire.
 import { lireSondeCaptures, capturesPubliques, capturesProprietaire } from './_lib/sonde-captures.js';
-import { sendPushToAll, pushConfigure } from './_lib/push.js';
+import { sendPushToAll, pushConfigure, langueDuVendeur } from './_lib/push.js';
+import { alerterLitige, listerLitiges } from './_lib/litiges-stripe.js';   // (24 déc., D6) un litige ⇒ alerte au propriétaire
 import { contexteVendeur } from './_lib/owner.js';
 import { prendreDebitPublic, refuserTropVite } from './_lib/debit-vendeur.js';   // (16 nov.) liens publics à jeton
 import { verrouCheckout, MESSAGES_VERROU } from './_lib/checkout-unique.js';   // (16 nov., H19)
@@ -955,6 +956,16 @@ async function webhook(req, res) {
     const ag = await annulerGains(type, obj);   // (25 nov.) et le gain de parrainage de cette facture
     if (!a.ok) return repondre(res, 503, { erreur: 'annulation partenaire non rangée', reessayer: true });
     if (!ag.ok) return repondre(res, 503, { erreur: 'annulation de parrainage non rangée', reessayer: true });
+    // (24 déc., D6) UN LITIGE : le PROPRIÉTAIRE est prévenu (carte dans Paramètres → Tout va bien ?, une notification) avec
+    // l'identifiant du client Stripe, le montant et le lien du litige. Rien n'est coupé : c'est LUI qui décide. Pas rangé ⇒
+    // 503 (Stripe rejoue ; les annulations ci-dessus sont idempotentes, la notification ne sonne qu'au premier passage).
+    if (type === 'charge.dispute.created') {
+      const proprio = await proprioAlertes().catch(() => null);
+      const al = await alerterLitige({ obj, livemode: ev.livemode !== false, proprio, stripeApi,
+        langue: () => contexteVendeur.run({ owner: proprio }, () => langueDuVendeur()).catch(() => 'fr'),
+        pousser: (n, p) => contexteVendeur.run({ owner: p }, () => sendPushToAll(n)) });
+      if (!al.ok) return repondre(res, 503, { erreur: 'litige non rangé', reessayer: true });
+    }
     return repondre(res, 200, { recu: true });
   } else {
     // Les autres (invoice.finalized…) : acquittés sans effet ; le statut qui compte arrive par customer.subscription.updated.
@@ -3217,6 +3228,8 @@ export default async function handler(req, res) {
     const r = await routeAlertes({ methode: m, utilisateur, corps, proprio: await proprioAlertes() });
     // (1er déc.) Au propriétaire seul (routeAlertes l'a vérifié : 200) : l'état de chaque type de lecture Vinted.
     if (r.code === 200 && r.corps && r.corps.ok) { const sonde = await lireSondeCaptures().catch(() => null); r.corps.captures = sonde ? capturesProprietaire(sonde) : null; }
+    // (24 déc., D6) Les litiges Stripe (api/_lib/litiges-stripe.js) : `null` = pas su.
+    if (r.code === 200 && r.corps && r.corps.ok && m === 'GET') r.corps.litiges = await listerLitiges({ proprio: utilisateur.id }).catch(() => null);
     return repondre(res, r.code, r.corps);
   }
   // (4 nov.) Paramètres → Mon compte : « Appareils connectés » et « Ce que VRM a fait ».
