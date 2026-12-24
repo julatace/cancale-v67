@@ -10,6 +10,7 @@ import React from 'react';
 import { tr, monnaie } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton, Vignette, Pourquoi } from '../natif/index.js';
 import { texteAcheteur } from './ChoixLivraisonEbay.jsx';
+import GpsrEbay from './GpsrEbay.jsx';   // (24 déc., lot ebay-europe-24dec, n° 69) sécurité des produits (UE), retenue par marque
 
 const eur = (n) => (n == null ? '—' : monnaie(n, 'EUR'));
 
@@ -104,6 +105,8 @@ export default function RecapPublierEbay({ ouverte, onFermer, recap, livraison, 
         <Rangee titre={texteAcheteur(livraison && livraison.ligne, livraison && livraison.politique && livraison.politique.nom)} lignes={3} sousTitre={colisTexte || undefined}
           onClick={() => onAller && onAller('livraison')} fin="chevron" attrs={{ 'data-ebay-recap-acheteur': (livraison && livraison.ligne && livraison.ligne.cle) || '' }}/>
       </Groupe> : null}
+      {/* (24 déc., n° 69) La sécurité des produits (GPSR) de la marque : ce qui partira, à toucher pour la remplir. */}
+      <GpsrEbay recap={recap}/>
       {/* Ses réglages eBay qui partent avec l'annonce (offres, retours…) et ce qu'ils coûtent (sponsorisée) : dits ici. */}
       {reglages.length ? (
         <Groupe titre={tr('epubl.recap.reglages')} attrs={{ 'data-ebay-recap-groupe': 'reglages' }}>

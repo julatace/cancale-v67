@@ -1,6 +1,8 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
+import { fraisEbayDuMois, fraisEbayDesMois, chargerFraisHorsVenteEbay } from './ebay/fraisHorsVente.js';   // (24 déc., n° 70) frais eBay liés à aucune vente
+import { avecGpsrEbay, poserStockageGpsr } from './ebay/gpsr.js';   // (24 déc., lot ebay-europe-24dec, n° 69) GPSR par marque
 import { lireValeur } from './memoireLocale.js';
 import { etatAutorisationEbay, CODE_AUTORISATION_EBAY, demanderAutorisationEbay } from './autorisationEbay.js';   // (23 déc.) eBay : autorisation facultative de l'extension
 import { EVT_CHOIX_NOTIFS } from './notifications/ouvrir.js';   // (20 déc.) « Tes notifications »
@@ -23677,6 +23679,8 @@ const eurEbay = (n) => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') 
 // réseau coupé (la requête a pu arriver), `j` null = réponse illisible (une
 // page d'erreur de Vercel n'est pas du JSON).
 async function appelEbay(corps) {
+  // (24 déc., lot ebay-europe-24dec, n° 69) la sécurité des produits (GPSR) retenue pour la MARQUE de l'article (src/ebay/gpsr.js)
+  try { corps = avecGpsrEbay(corps); } catch (_) { /* rien : l'article part comme avant */ }
   try {
     // La version de numérotation qu'a lue CET écran (migration 013) : le serveur
     // refuse de publier ou programmer sous un numéro d'avant la remise à zéro.
@@ -23693,6 +23697,9 @@ async function appelEbay(corps) {
     return { code: r.status, j };
   } catch (_) { return { code: 0, j: null }; }
 }
+poserStockageGpsr({ load, save });
+// (24 déc., n° 70) Les frais eBay liés à aucune vente, relus après la session (lecture projetée, une par compte eBay actif).
+onCloudReady(() => { chargerFraisHorsVenteEbay(lireEbayParCompte); });   // (24 déc., n° 69) les fiches GPSR par marque, gardées comme ses réglages
 // ── PLUSIEURS COMPTES eBAY PAR VENDEUR (9 octobre) ──────────────────────────
 // Julien (6 octobre) : « je veux que l'on puisse sélectionner le compte dans
 // l'onglet eBay, ou alors les deux comptes en même temps, tous les trois s'il y
@@ -29331,9 +29338,12 @@ const comptaChargesAnnee = (data, annee, maintenant = Date.now()) => {
   const aboLignes = abonnements.map(a => ({ a, n: echeancesAbonnement(a, jusqua).filter(estAnnee).length }))
     .map(x => ({ ...x, total: x.n * (Number(x.a.montant) || 0) })).filter(x => x.n > 0);
   const aboTotal = sum(aboLignes, x => x.total);
+  // (24 déc., n° 70) les frais eBay liés à aucune vente, mois par mois (la règle de `comptaChargesMois`)
+  const ebay = typeof fraisEbayDesMois === 'function' ? fraisEbayDesMois(Array.from({ length: mois }, (_, i) => `${annee}-${String(i + 1).padStart(2, '0')}`)) : { etat: 'aucun', euros: null, couvert: false };
+  const ebayTotal = ebay.etat === 'lu' ? ebay.euros : 0;
   return {
-    fixesParMois, moisComptes: mois, fixesTotal, depTotal, packTotal, aboTotal,
-    total: fixesTotal + depTotal + packTotal + aboTotal,
+    fixesParMois, moisComptes: mois, fixesTotal, depTotal, packTotal, aboTotal, ebay, ebayTotal,
+    total: fixesTotal + depTotal + packTotal + aboTotal + ebayTotal,
     depLignes: depenses.filter(x => estAnnee(x.date)),
     packLignes: packs.filter(x => estAnnee(x.date)),
     aboLignes,
@@ -29342,12 +29352,17 @@ const comptaChargesAnnee = (data, annee, maintenant = Date.now()) => {
 };
 // Charges d'un MOIS (AAAA-MM), même règle : fixes + dépenses + packs du mois +
 // échéances d'abonnement du mois.
+// (24 déc., lot ebay-europe-24dec, n° 70) + LES FRAIS eBAY LIÉS À AUCUNE VENTE du mois (abonnement Boutique, insertion,
+// publicité), lus chez eBay (src/ebay/fraisHorsVente.js) : le montant LU est retiré (« au moins » si le mois n'est pas
+// couvert), un mois pas lu ne retire rien et le dit (`ebay.etat`, « — » à l'écran) — jamais un 0 inventé.
+// (`typeof` : un audit qui exécute cette règle seule, sans le module, la garde telle qu'avant.)
 const comptaChargesMois = (data, ym) => {
   const d = (data && typeof data === 'object') ? data : {};
   const sum = (arr, f) => arr.reduce((s, x) => s + (Number(f(x)) || 0), 0);
   const duMois = (x) => String(x || '').slice(0, 7) === ym;
   const abo = sum(d.abonnements || [], a => chargeAbonnement(a, (m) => m === ym, ym));
-  return { abo, total: sum(d.fixes || [], x => x.montant) + sum((d.depenses || []).filter(x => duMois(x.date)), x => x.montant) + sum((d.packs || []).filter(x => duMois(x.date)), x => x.montant) + abo };
+  const ebay = typeof fraisEbayDuMois === 'function' ? fraisEbayDuMois(ym) : { etat: 'aucun', euros: null, couvert: false };
+  return { abo, ebay, total: sum(d.fixes || [], x => x.montant) + sum((d.depenses || []).filter(x => duMois(x.date)), x => x.montant) + sum((d.packs || []).filter(x => duMois(x.date)), x => x.montant) + abo + (ebay.etat === 'lu' ? ebay.euros : 0) };
 };
 // (21 nov., lot transp-depenses — « + Dépense » en deux touchers) Les DÉPENSES PONCTUELLES d'UN jour (AAAA-MM-JJ, le jour
 // local où il l'a notée) : la même liste que `comptaChargesMois` (`depenses`), découpée au jour — une dépense est dans UN

@@ -41,6 +41,11 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., lot ebay-europe-24dec) Julien a validé les propositions 67 à 70 : src/ebay/VigilanceEbay.jsx, GpsrEbay.jsx, fraisHorsVente.js.
+  { id: 'ebay-retiree-par-ebay', date: '2026-12-24', titre: 'Prévenu quand eBay retire une annonce', phrase: 'La raison et quoi faire, dans Ma journée.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-journee-ebay-vigilance="retirees"]' },
+  { id: 'ebay-avis-repondre', date: '2026-12-24', titre: 'Répondre à une évaluation eBay négative', phrase: 'Signalée dans Ma journée ; ta réponse, sur ton toucher.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-journee-ebay-vigilance="avis"]' },
+  { id: 'ebay-gpsr-marque', date: '2026-12-24', titre: 'Sécurité des produits eBay, par marque', phrase: 'Fabricant et responsable UE, tapés une fois.', tab: 'annonces', pour: 'pro', mode: 'tous', sites: ['ebay'], cible: '[data-ebay-gpsr]' },
+  { id: 'ebay-frais-hors-vente', date: '2026-12-24', titre: 'Frais eBay hors vente dans le bénéfice', phrase: 'Boutique, insertion, publicité : lus chez eBay.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebc-frais-hors-vente]' },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },

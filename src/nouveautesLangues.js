@@ -6,6 +6,30 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ebay-retiree-par-ebay': {
+    en: ['Alerted when eBay removes a listing', 'The reason and what to do, in My day.'],
+    es: ['Aviso cuando eBay retira un anuncio', 'El motivo y qué hacer, en Mi día.'],
+    it: ['Avvisato quando eBay rimuove un annuncio', 'Il motivo e cosa fare, in La mia giornata.'],
+    de: ['Hinweis, wenn eBay ein Angebot entfernt', 'Grund und was zu tun ist, in Mein Tag.'],
+  },
+  'ebay-avis-repondre': {
+    en: ['Reply to negative eBay feedback', 'Flagged in My day; your reply, on your tap.'],
+    es: ['Responder a una valoración negativa de eBay', 'Señalada en Mi día; tu respuesta, con tu toque.'],
+    it: ['Rispondere a un feedback eBay negativo', 'Segnalato in La mia giornata; la tua risposta, con un tocco.'],
+    de: ['Auf negative eBay-Bewertungen antworten', 'In Mein Tag gemeldet; deine Antwort, per Tipp.'],
+  },
+  'ebay-gpsr-marque': {
+    en: ['eBay product safety, per brand', 'Manufacturer and EU responsible person, typed once.'],
+    es: ['Seguridad de productos en eBay, por marca', 'Fabricante y responsable UE, escritos una vez.'],
+    it: ['Sicurezza dei prodotti eBay, per marca', 'Produttore e responsabile UE, scritti una volta.'],
+    de: ['eBay-Produktsicherheit, pro Marke', 'Hersteller und EU-Verantwortlicher, einmal eingegeben.'],
+  },
+  'ebay-frais-hors-vente': {
+    en: ['eBay fees without a sale in the profit', 'Store, insertion, ads: read from eBay.'],
+    es: ['Tarifas de eBay sin venta en el beneficio', 'Tienda, inserción, publicidad: leídas en eBay.'],
+    it: ['Commissioni eBay senza vendita nel profitto', 'Negozio, inserzione, pubblicità: lette su eBay.'],
+    de: ['eBay-Gebühren ohne Verkauf im Gewinn', 'Shop, Einstellung, Werbung: bei eBay gelesen.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],
