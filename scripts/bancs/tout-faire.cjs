@@ -40,10 +40,17 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
       // ── 9,99 € Vinted ──
       {
         const b = J.base(); b.abonnement = reponse('extension', 'vinted');
-        const o = await P.ouvrir(nav, { W, sombre, dsf: 2, b, url: '/?tab=settings&reglage=support', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(W) });
+        const o = await P.ouvrir(nav, { W, sombre, dsf: 2, b, url: '/?tab=settings', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(W) });
         const pg = o.pg;
         try {
-          const vu = await pg.waitForSelector('[data-reglage-support]', { timeout: 30000 }).then(() => true).catch(() => false);
+          // La catégorie « Aide » (sa tuile `data-pm-cat`), puis la sous-page « Obtenir de l'aide » (`data-sous-ouvrir`).
+          await pg.waitForSelector('[data-pm-cat="aide"]', { timeout: 30000 }).catch(() => {});
+          await attendre(600);
+          await pg.evaluate(() => { const t = document.querySelector('[data-pm-cat="aide"]'); const b = t && t.closest('button,[role="button"],a,li'); (b || t).click(); });
+          await attendre(1200);
+          await photo(pg, `aide-cat-999v-${suf}`);
+          await pg.evaluate(() => { const b = document.querySelector('[data-sous-ouvrir="obtenir-aide"]'); if (b) b.click(); });
+          const vu = await pg.waitForSelector('[data-reglage-support]', { timeout: 15000 }).then(() => true).catch(() => false);
           await attendre(900);
           const t1 = await pg.evaluate(() => ({ support: !!document.querySelector('[data-reglage-support]'), signaler: !!document.querySelector('[data-reglage-signaler]'),
             toutvabien: !!document.querySelector('[data-reglage-toutvabien]'), depannage: !!document.querySelector('[data-reglage-depannage]'), ile: document.querySelectorAll('[data-ile-offre-app]').length }));
@@ -74,9 +81,11 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         const o = await P.ouvrir(nav, { W, sombre, dsf: 2, b, url: '/?tab=annonces', api: B.apiVolume, ls: J.ls(), vignette: J.vignette, contexte: J.contexte(W) });
         const pg = o.pg;
         try {
-          await attendre(5000);
+          await pg.waitForSelector('[data-vrm-app-shell],.vrm-app-shell,main', { timeout: 30000 }).catch(() => {});
+          await attendre(6000);
           await pg.evaluate(() => window.dispatchEvent(new Event('vrm:ebay-automatismes')));
-          const ile = await pg.waitForSelector('[data-ile-offre-app]', { timeout: 8000 }).then(() => true).catch(() => false);
+          // La file unique des îles : une île « Mis à jour » peut passer avant (20 s).
+          const ile = await pg.waitForSelector('[data-ile-offre-app]', { timeout: 20000 }).then(() => true).catch(() => false);
           await attendre(600);
           const t4 = await pg.evaluate(() => ({ page: !!document.querySelector('[data-ebay-automatismes]'), iles: document.querySelectorAll('[data-ile-offre-app]').length, ecran: (document.querySelector('[data-ile-offre-app]') || { getAttribute: () => '' }).getAttribute('data-ile-offre-ecran') }));
           dit(ile && !t4.page && t4.iles === 1 && t4.ecran === 'ebay-automatismes', `T4 ${suf} 9,99 € eBay : eBay › Automatismes ⇒ l’île, la page n’est pas montée`, JSON.stringify(t4));
