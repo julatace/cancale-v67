@@ -1,4 +1,5 @@
 import './_lib/sans-bruit.js';
+import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (24 déc., prop. 43 « charge ») le frein par vendeur de la route
 import {creerLectureCommandesEbay} from './_lib/ebay-commandes-pages.js';
 import {creerHistoriqueEbay} from './_lib/ebay-historique.js';
 import {creerImportAnnoncesEbay,fusionListePartielle,IMPORT_PAR_PAGE} from './_lib/ebay-import-annonces.js';   // (23 déc., ebay-bases) toutes les annonces, au-delà de 1 000
@@ -2672,6 +2673,8 @@ async function handleApp(req, res) {
   // (« Pas su » sur la base = on la suppose cloisonnée : filtrer sur le vendeur
   // fait au pire échouer la lecture ; ne pas filtrer mélangerait les boutiques.)
   const owner = u.id;
+  // (24 déc., prop. 43 « charge ») le frein PAR VENDEUR de la route (accès et offre relus à chaque requête) — avant tout appel à eBay.
+  { const d = prendreDebit('ebay', owner); if (!d.ok) return refuserTropVite(res, d); }
   poserVendeurAppels(owner);   // (22 déc., ebay-poli) dès ici, chaque appel à eBay de cette requête compte pour CE vendeur
   const cloison = await baseCloisonnee();
   if (!cloison && proprioEbay() && owner !== proprioEbay()) { res.status(403).json({ ok: false, reason: 'pas-proprietaire', error: "Ce compte eBay n'est pas relié à ton compte VRM." }); return; }

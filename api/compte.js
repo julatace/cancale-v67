@@ -140,7 +140,7 @@ import { statutPourSante, relancerSondesSiVieilles, oublierStatutPublic } from '
 import { lireSondeCaptures, capturesPubliques, capturesProprietaire } from './_lib/sonde-captures.js';
 import { sendPushToAll, pushConfigure } from './_lib/push.js';
 import { contexteVendeur } from './_lib/owner.js';
-import { prendreDebitPublic, refuserTropVite } from './_lib/debit-vendeur.js';   // (16 nov.) liens publics à jeton
+import { prendreDebitPublic, refuserTropVite, porteDebitCompte } from './_lib/debit-vendeur.js';   // (16 nov.) liens publics à jeton
 import { verrouCheckout, MESSAGES_VERROU } from './_lib/checkout-unique.js';   // (16 nov., H19)
 import { freinFork } from './_lib/frein-fork.js';   // (12 nov., M54)
 import { lireJetonBilan, lireChoixBilan, ecrireChoixBilan, lireEnvoisBilan, choixEffectif } from './_lib/bilan-mois.js';
@@ -3052,6 +3052,10 @@ export default async function handler(req, res) {
     const v = appliquerVoirComme(req, await accesBrut(req));
     if (v.refus) return repondre(res, v.status, { ok: false, erreur: v.raison, raison: v.raison, message: MESSAGE_REFUS_VOIR_COMME });
   }
+  // (24 déc., prop. 43 « charge ») Le frein PAR VENDEUR des modes coûteux (api/_lib/debit-vendeur.js, `DEBITS_COMPTE`) : un
+  // vendeur qui boucle reçoit un 429 qui dit quand réessayer, les autres sont servis. Jamais le webhook Stripe, jamais un
+  // lien public ; sans session lisible, rien n'est compté (la route répond elle-même).
+  if (await porteDebitCompte(req, res, mode, { utilisateurDe, jetonDe })) return;
   // (17 déc., urgence-ecran) UN FICHIER DU BUILD QUI N'EXISTE PAS (vercel.json : la réécriture `/assets/(.*)` ne s'applique
   // QUE si aucun fichier ne correspond). Avant, Vercel répondait son 404 avec l'en-tête de la règle `/assets/(.*)` —
   // `public, max-age=31536000, immutable` : un navigateur pouvait garder ce 404 un an (mise en ligne en cours de propagation,

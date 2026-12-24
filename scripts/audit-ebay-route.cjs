@@ -535,7 +535,12 @@ const RA = {};
   let route;
   await essaie('chargement', async () => { route = await import('file://' + path.join(RACINE, 'api', 'ebay.js')); });
   if (!route) { console.log('\n❌ audit-ebay-route : la route n\'a pas pu être chargée'); process.exit(1); }
+  // (24 déc., prop. 43) Le frein PAR VENDEUR de la route (api/_lib/debit-vendeur.js, `ebay` : 120 / min) : ce banc joue des
+  // centaines de scénarios pour les mêmes vendeurs fictifs dans le même processus — vidé avant chaque appel (il a son propre
+  // banc : audit-debit-routes R7).
+  let viderDebits = () => {}; try { viderDebits = (await import('file://' + path.join(RACINE, 'api', '_lib', 'debit-vendeur.js')))._viderDebits || viderDebits; } catch (_) {}
   const app = async (jwt, corps) => {
+    viderDebits();
     journal.length = 0;
     const res = faireRes();
     await route.default({ method: 'POST', query: {}, headers: jwt ? { authorization: 'Bearer ' + jwt } : {}, body: corps }, res);
@@ -2282,7 +2287,7 @@ const RA = {};
         // contrôle tombait une fois sur quelques-unes sur un code intact).
         await new Promise((r) => setTimeout(r, 3));
         const res = faireRes();
-        await route.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer ' + JWT_J }, body: POSE('110000000301', 72, 80, NUL) }, res);
+        viderDebits(); await route.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer ' + JWT_J }, body: POSE('110000000301', 72, 80, NUL) }, res);
         fini(); await pL; global.fetch = f0;
         const e = (offresDe(J) || {})['110000000301'], eb = RA_('110000000301').regle;
         dit(res.code === 200 && eb.accepte != null && !!e && e.lu === true && e.accepte === 72, `[R-course] ${variante} : sa lecture de la Nike part AVANT une pose et revient APRÈS ⇒ la base garde la règle posée (eBay accepte dès ${eb.accepte}), jamais « aucune »`, JSON.stringify(e));
@@ -2300,7 +2305,7 @@ const RA = {};
       await pret2;
       const res2 = faireRes();
       const itemP = { title: 'Nike Air Max 1 bleu taille 44', categoryId: '15709', price: '74', conditionId: '3000', photos: ['https://img.test/1.jpg'], aspects: { Marque: 'Nike' }, ebayGere: true, numero: '77', offre: { accepte: 66 } };
-      await route.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer ' + JWT_J }, body: { action: 'publish', confirme: true, item: itemP } }, res2);
+      viderDebits(); await route.default({ method: 'POST', query: {}, headers: { authorization: 'Bearer ' + JWT_J }, body: { action: 'publish', confirme: true, item: itemP } }, res2);
       const id = res2.corps && res2.corps.itemId;
       fini2(); const sy = await pS; global.fetch = f0;
       const e2 = id ? (offresDe(J) || {})[String(id)] : null;

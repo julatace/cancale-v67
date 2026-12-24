@@ -30,6 +30,7 @@
 //    chaque réponse.
 
 import './_lib/sans-bruit.js';
+import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (24 déc., prop. 43)
 import { vendeurExige, lireCommeVendeur, modifierCommeVendeur, insererCommeVendeur, entetesVendeur, URL_SUPABASE_SESSION } from './_lib/session.js';
 import { renouvelerSousBail, bailRenouv } from './_lib/renouvellement-vinted.js';   // (16 nov., H21)
 import { prendrePlaceServeur } from './_lib/frein-relais-serveur.js';
@@ -155,6 +156,8 @@ export default async function handler(req, res) {
   }
   const u = await vendeurExige(req, res);
   if (!u) return;
+  // (24 déc., prop. 43 « charge ») le frein PAR VENDEUR : une boucle ferait bannir l'adresse de Vercel chez Vinted, pour tous.
+  { const d = prendreDebit('vinted-proxy', u.id); if (!d.ok) return refuserTropVite(res, d); }
 
   const { uid, endpoint, host, method, body } = req.body || {};
   if ((method && String(method).toUpperCase() !== 'GET') || body != null) {
