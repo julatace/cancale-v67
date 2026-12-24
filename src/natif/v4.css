@@ -880,6 +880,9 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
 .n-af-creer { padding: 4px var(--n-marge, 16px) 8px; }
 
 /* (24 déc., aujourdhui-finitions) « Créer une nouvelle annonce » sous LE bouton : la même largeur que lui (au téléphone elle était
-   rentrée de 22 px de chaque côté ; à l'ordinateur elle débordait le bouton, borné à 380 px). */
-html:root:root:root body .n-v4-journee .n-groupe.n-v4-creer { margin-left: 0 !important; margin-right: 0 !important; }
-@media (min-width: 1024px) { html:root:root:root body .n-v4-journee .n-groupe.n-v4-creer { max-width: 380px !important; } }
+   rentrée de 22 px de chaque côté ; à l'ordinateur elle débordait le bouton, borné à 380 px).
+   Dans la couche vrm-v3 : la marge de 22 px des groupes (plus haut, dans cette couche) l'emporterait sur une règle hors couche. */
+@layer vrm-v3 {
+  html:root:root:root body .vrm-main .n-v4-journee .n-groupe.n-v4-creer { margin-left: 0 !important; margin-right: 0 !important; }
+  @media (min-width: 1024px) { html:root:root:root body .vrm-main .n-v4-journee .n-groupe.n-v4-creer { max-width: 380px !important; } }
+}

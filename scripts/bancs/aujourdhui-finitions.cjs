@@ -13,7 +13,9 @@ require('./_porte-banc.cjs');
 //    F2 les deux cases du porte-monnaie s'écrivent dans le MÊME format (les deux avec centimes, ou les deux sans) ;
 //    F3 un disponible à 0 LU dit d'où vient le 0 (sa ligne `.n-v4-case-s` non vide) ; les deux cases gardent la même hauteur ;
 //    F4 la courbe dit au repos la valeur du dernier jour connu (`[data-v4-val-defaut]` : un montant en €, à droite) ;
-//    F5 une copie de l'écran prise dans la MINUTE même ne dit pas « Vu à <l'heure du téléphone> » (« Mise à jour… »).
+//    F5 une copie de l'écran prise dans la MINUTE même ne dit pas « Vu à <l'heure du téléphone> » (« Mise à jour… ») ;
+//    F6 « Créer une nouvelle annonce » (sous LE bouton) a la largeur du bouton.
+//  F1 se juge sur UN compte tout lu : un total partiel (« il manque 2 comptes ») n'a pas d'écart, par règle.
 //  `BANC_DIST=…` (avant/après), `LARGEURS=390,1512`, `THEMES=sombre,clair`, `SHOTS=<dossier>`.
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path');
@@ -57,6 +59,7 @@ const lire = (o) => o.pg.evaluate(() => {
     ecart: g ? g.getAttribute('data-v4-ecart') : null, sous: g ? (g.querySelector('.n-v4-sous') || {}).textContent : '',
     suite: suite ? suite.textContent.replace(/\s+/g, ' ').trim() : '',
     cases,
+    creer: (() => { const c = R.querySelector('[data-na-creer]'), b = R.querySelector('.n-v4-plein'); if (!c || !b) return null; const g = c.closest('.n-groupe') || c; const x = g.getBoundingClientRect(), y = b.getBoundingClientRect(); return { g: [Math.round(x.left), Math.round(x.right)], b: [Math.round(y.left), Math.round(y.right)] }; })(),
     defaut: d ? { txt: d.textContent.replace(/\s+/g, ' ').trim(), aDroite: !!(fr && dr && fr.right - dr.right < 60) } : null,
   };
 });
@@ -86,6 +89,8 @@ const lire = (o) => o.pg.evaluate(() => {
       dire(!!dispo && !!dispo.s && /\p{L}/u.test(dispo.s) && !!att && att.h === dispo.h, `${v} · F3 le disponible à 0 dit d'où il vient, cases à la même hauteur (${JSON.stringify(e.cases)})`);
       // F4
       dire(!!e.defaut && /\d/.test(e.defaut.txt) && /€/.test(e.defaut.txt) && e.defaut.aDroite, `${v} · F4 la courbe dit au repos la valeur du dernier jour connu, à droite (${JSON.stringify(e.defaut)})`);
+      // F6
+      dire(!!e.creer && Math.abs(e.creer.g[0] - e.creer.b[0]) <= 1 && Math.abs(e.creer.g[1] - e.creer.b[1]) <= 1, `${v} · F6 « Créer une nouvelle annonce » à la largeur du bouton (${JSON.stringify(e.creer)})`);
       await o.pg.evaluate(() => window.scrollTo(0, 0)); await o.pg.waitForTimeout(300); await cap(o, `${W}-${T}-aujourdhui`);
       if (W < 600) { await o.pg.evaluate(() => window.scrollTo(0, 560)); await o.pg.waitForTimeout(400); await cap(o, `${W}-${T}-aujourdhui-bas`); }
       // F5 : la copie de l'écran (rangée par l'app) remontrée dans la même minute, pendant une relecture TENUE (la base retient ses réponses).
