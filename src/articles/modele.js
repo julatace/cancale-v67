@@ -60,7 +60,7 @@ const entier = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? M
 // (21 nov., Julien : « quand un compte est ban je veux quand même voir les annonces qu'il y avait dessus ») `bloque` : la DERNIÈRE
 // annonce connue d'un compte Vinted bloqué (lue avant le blocage, ou sa fiche) — jamais « en ligne », hors de tout total.
 // (22 nov.) + la modération de Vestiaire (`corriger`, `attente`, `refusee` : présentes, PAS en ligne — api/_lib/vestiaire-regle.js).
-const RANG = { enligne: 0, masquee: 1, pause: 2, aconfirmer: 3, bloque: 4, corriger: 4.2, attente: 4.4, refusee: 4.6, brouillon: 5, vendue: 6, retiree: 7 };
+const RANG = { enligne: 0, verification: 0.5, masquee: 1, pause: 2, aconfirmer: 3, bloque: 4, corriger: 4.2, attente: 4.4, refusee: 4.6, brouillon: 5, vendue: 6, retiree: 7 };
 
 // ── CE QUE CHAQUE SITE PERMET (le tableau de parité : une seule source pour l'écran, le récit et l'audit) ──
 // 'oui' · 'lecture' (VRM le lit quand le site le donne) · 'extension' (geste joué par l'extension, capacité nommée) ·
@@ -220,9 +220,9 @@ export function construireArticles({ annonces, fiches = null, faits = null, acha
 // (15 déc., annonces-vc-parfait — CLAUDE.md §5 « En ligne » : plus de 24 h ⇒ « à confirmer », HORS des totaux) Une annonce
 // « à confirmer » n'est plus comptée dans « En ligne » (ni la pilule, ni le statut coché par défaut du tableau) : elle reste dans
 // « Toutes » et sous son statut « À confirmer », rien n'est retiré.
-export const ETATS_FILTRE = { enligne: ['enligne', 'masquee', 'pause'], apublier: ['brouillon', 'corriger', 'attente', 'refusee'], dorment: ['enligne'], bloque: ['bloque'], vendues: ['vendue'], retirees: ['retiree'],
+export const ETATS_FILTRE = { enligne: ['enligne', 'verification', 'masquee', 'pause'], apublier: ['brouillon', 'corriger', 'attente', 'refusee'], dorment: ['enligne'], bloque: ['bloque'], vendues: ['vendue'], retirees: ['retiree'],
   // (9 déc., maquette v4 « Toutes ») : en ligne OU à publier — jamais vendues, retirées ni bloquées (elles ont leur filtre).
-  toutes: ['enligne', 'masquee', 'pause', 'aconfirmer', 'brouillon', 'corriger', 'attente', 'refusee'] };
+  toutes: ['enligne', 'verification', 'masquee', 'pause', 'aconfirmer', 'brouillon', 'corriger', 'attente', 'refusee'] };
 // Les segments de l'écran (audit d'utilité du 19 nov. : « En ligne · À publier · Dorment ») ; vendues / retirées restent
 // filtrables (la fiche, la recherche), pas en segment.
 export const SEGMENTS = ['enligne', 'apublier', 'dorment'];
@@ -260,7 +260,7 @@ export function compterArticles(articles, opts = {}) {
 // (19 nov. soir, le tableau de travail) L'état d'un article pour le site et le compte choisis : le MEILLEUR état de SES annonces
 // de ce site / de ce compte (l'ordre RANG, celui de `construireArticles`) ; aucune annonce ⇒ null (l'article n'y est pas).
 // Cocher En ligne · Masquée · En pause · À confirmer = le segment « En ligne » (`filtrerArticles` etat 'enligne') : même nombre.
-export const STATUTS_TABLEAU = ['enligne', 'masquee', 'pause', 'aconfirmer', 'bloque', 'corriger', 'attente', 'refusee', 'brouillon', 'vendue', 'retiree'];
+export const STATUTS_TABLEAU = ['enligne', 'verification', 'masquee', 'pause', 'aconfirmer', 'bloque', 'corriger', 'attente', 'refusee', 'brouillon', 'vendue', 'retiree'];
 export const STATUTS_EN_LIGNE = ETATS_FILTRE.enligne;
 export function statutTableau(a, { site = 'tous', compte = '' } = {}) {
   const ann = arr(a && a.annonces).filter((x) => (site === 'tous' || x.site === site) && (!compte || str(x.compte) === str(compte)));

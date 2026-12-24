@@ -343,3 +343,42 @@ export function donneesArrivees(arrivee) {
   const etat = ['fait', 'afaire', 'attente', 'encours'].includes(e.etat) ? e.etat : 'passu';
   return { etat, annonces: nombreOuNul(e.n), ventes: nombreOuNul(e.ventes), achats: nombreOuNul(e.achats) };
 }
+
+// ── (23 déc., ext-accueil — Julien : l'extension va au Chrome Web Store, « prépare le tuto quand même ») ─────────────────
+// Remplace, pour la page « Installe l'extension » seulement, la décision « pas de tutos » du 12 déc. : tant que la fiche de la
+// boutique n'est pas posée (EXTENSION_STORE_URL vide, src/extensionLien.js), le zip est servi ET son pas-à-pas en images est
+// montré ; dès qu'elle est posée, la boutique fait tout (aucun pas). Orion (iPhone) a le sien. Une phrase par pas.
+export const PAS_INSTALLATION = Object.freeze({
+  zip: Object.freeze(['telecharger', 'dezipper', 'extensions', 'charger']),
+  orion: Object.freeze(['fichier', 'autoriser', 'revenir']),
+  'orion-app': Object.freeze(['appstore', 'ouvrirVrm', 'fichier']),
+});
+export function pasInstallation(inst, ext) {
+  if (!inst || (ext && (ext.etat === 'fait' || ext.etat === 'inutile'))) return [];
+  return (PAS_INSTALLATION[inst.mode] || []).slice();
+}
+// TROIS ÉTAPES VISIBLES AU PLUS : le sommaire montre la courante et les deux suivantes à faire ; les faites se disent en
+// une ligne (« 2 faites »), jamais recomptées comme à faire. Rien n'est caché qui reste à faire au-delà : « et N autres ».
+export const VISIBLES_MAX = 3;
+export function sommaireVisible(aFaire, etats) {
+  const l = Array.isArray(aFaire) ? aFaire : [];
+  const estFaite = (e) => !!(etats && etats[e] && (etats[e].etat === 'fait' || etats[e].etat === 'inutile'));
+  const faites = l.filter(estFaite);
+  const reste = l.filter((e) => !estFaite(e));
+  return { faites, montrees: reste.slice(0, VISIBLES_MAX), apres: Math.max(0, reste.length - VISIBLES_MAX) };
+}
+// LES PREMIERS GESTES UTILES (« Tout est prêt ») : trois au plus, selon SES sites et l'appareil — jamais un geste que l'appareil
+// ne sait pas faire (au téléphone sans extension : rien qui passe par elle). Chaque geste ouvre l'écran qui le fait.
+export const GESTES_PREMIERS = Object.freeze({
+  expedier: { tab: 'journee', sites: null, ext: false },
+  republier: { tab: 'annonces', sites: ['vinted'], ext: true },
+  favoris: { tab: 'favoris', sites: ['vinted'], ext: true },
+  ebay: { tab: 'plat_ebay', sites: ['ebay'], ext: false },
+  annonces: { tab: 'annonces', sites: null, ext: false },
+});
+export function premiersGestes({ sites = [], extensionLa = false } = {}) {
+  const s = Array.isArray(sites) && sites.length ? sites : ['vinted'];
+  const ordre = ['expedier', 'republier', 'favoris', 'ebay', 'annonces'];
+  return ordre.filter((g) => { const d = GESTES_PREMIERS[g]; return (!d.sites || d.sites.some((x) => s.includes(x))) && (!d.ext || extensionLa === true); })
+    .slice(0, VISIBLES_MAX).map((g) => ({ cle: g, tab: GESTES_PREMIERS[g].tab }));
+}

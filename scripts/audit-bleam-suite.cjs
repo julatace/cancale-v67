@@ -24,7 +24,8 @@ const BG0 = cheminSource();
 const MUTATIONS = {
   litige: ["      if (litige) { e[d] = 'litige'; continue; }                      // litige ⇒ RIEN, jamais\n", ''],
   passe: ["      if (premier) { e[d] = 'avant'; continue; }                     // le passé : noté, jamais envoyé\n", ''],
-  deuxFois: ["  if (!(await marquer(t))) return { saute: 'stockage' };\n  const r = a.sorte === 'stock'", "  const r = a.sorte === 'stock'"],
+  // (23 déc.) recalée sur le code d'aujourd'hui (la ligne porte la relance « à retirer » depuis 5.6xx) : le marquage AVANT le geste retiré.
+  deuxFois: ["  if (!(await marquer(t))) { if (a.sorte === 'relais') await relanceRetirer(uid, a.tx, 'relais', t); if (regMotif) await relanceRetirer(uid, a.tx, regMotif, t); return { saute: 'stockage' }; }\n  const r = a.sorte === 'stock'", "  const r = a.sorte === 'stock'"],
   delaiRelais: ["      if (attend) continue;                                          // pas encore l'heure : rien noté, il viendra\n", ''],
   eteint: ["  if (!allume) return { saute: 'eteint' };", "  if (false) return { saute: 'eteint' };"],
   appris: ["  if (!appris) { noterDiag('bleam_eval_pas_appris'); return { ok: false, code: 'pas-appris' }; }", "  const appris0 = appris || { methode: 'POST', chemin: '/api/v2/feedbacks', enveloppe: '', note: 'rating', texte: 'feedback', tx: 'transaction_id' };\n  { const appris = appris0;"],
@@ -54,7 +55,8 @@ if (mut) {
   if (!s.includes(a)) { console.log('mutation introuvable : ' + mut); process.exit(2); }
   s = s.replace(a, b);
   if (mut === 'appris') s = s.replace("  await noterJournal(uid, 'evaluation', { x: a.tx, auto: true });\n  return { ok: true };\n}", "  await noterJournal(uid, 'evaluation', { x: a.tx, auto: true });\n  return { ok: true };\n  }\n}");
-  BG = path.join(path.dirname(BG0), `.mut-bleam-${mut}-${process.pid}.js`);
+  // (23 déc.) la copie mutée va dans le dossier temporaire, JAMAIS dans vinted-sync-extension/ : en CI (audits en parallèle) elle entrait dans les zips refaits par audit-web-store.
+  BG = path.join(require('os').tmpdir(), `.mut-bleam-${mut}-${process.pid}.js`);
   fs.writeFileSync(BG, s);
   process.on('exit', () => { try { fs.unlinkSync(BG); } catch (_) {} });
 }
@@ -74,6 +76,9 @@ function monde({ ventes = [], txn = {}, main = {}, connecte = UID, store = {}, l
     [`harvest_${UID}_orders_sold`]: { capturedAt: iso(T0 - 60000), nItems: ventes.length, payload: { my_orders: ventes } },
   }, plus);
   for (const [tx, d] of Object.entries(txn)) lignes[`harvest_${UID}_txn_${tx}`] = Object.assign({ capturedAt: iso(T0 - 60000) }, d);
+  // (23 déc., 5.781 `exclumembre`) l'après-vente juge l'ACHETEUR de la conversation (liste d'exclusion) : chaque vente du banc
+  // (n° 500 à 1199, conversation « 9 » + n°) a sa conversation captée, l'acheteur n° 7000 + n° (jamais exclu ici).
+  for (let tx = 500; tx < 1200; tx++) { const k = `harvest_${UID}_conv_9${tx}`; if (!(k in lignes)) lignes[k] = { capturedAt: iso(T0 - 60000), payload: { conversation: { id: Number('9' + tx), opposite_user: { id: 7000 + tx, feedback_reputation: 1, feedback_count: 10 } } } }; }
   store.vrmCloisonne = true;
   const f = faireFond({ src: BG, lignes, store, connecte, vinted: vinted || (() => ({ status: 200, body: { code: 0 } })) });
   f.ctx.attendreEcriture = async () => ({ ok: true });
@@ -94,7 +99,8 @@ const avancer = async (f, tx, champ, depuis) => { const m = (await f.ctx.chrome.
     const e0 = await tick(f0); await tick(f0);
     const memo0 = (await f0.ctx.chrome.storage.local.get('vrmBleamMemo')).vrmBleamMemo;
     dit(ecrits(f0).length === 0 && f0.j.vinted.length === 0 && e0 && e0.saute === 'eteint' && !memo0, 'après-vente ÉTEINT par défaut ⇒ aucune requête Vinted, rien lu ni noté', JSON.stringify([e0, memo0]));
-    const f = monde({ ventes: [vente(501)], main: { vinted_bleam: bleam(msgOn) } });
+    // (23 déc.) la vente d'AVANT est PROUVÉE (détail de transaction lu) : seul « le passé est noté » la protège (mutation « passe »).
+    const f = monde({ ventes: [vente(501)], txn: { 501: txnRow({ status: '200', status_title: 'Le paiement a été validé' }) }, main: { vinted_bleam: bleam(msgOn) } });
     await tick(f);
     dit(replies(f).length === 0, '1er passage : la vente d’AVANT est notée, aucun message aux acheteurs du passé', JSON.stringify(replies(f)));
     // (25 nov., 5.450) « vendue » se PROUVE (§5, `lireVentesProuvees`) : une vente de la liste sans détail de transaction

@@ -402,6 +402,10 @@ const COUPLES = {
   'src/premiersPas/regle.js|www.vestiairecollective.com': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Vestiaire » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
   'src/premiersPas/regle.js|kops.gg': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Kops » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
   'src/outilSuivi.js|v-tools.com': ['lien', LIEN + ' — « Ouvrir VTools » du suivi de connexion (5.578, un onglet à lui, jamais appelé par VRM)'],
+  'src/bots.js|kops.gg': ['lien', LIEN + ' — la liste unique des outils d’achat (`origine` : où OUVRIR l’outil, sur SON toucher ; jamais appelé par VRM — 23 déc., ext. 5.785 `botstout`)'],
+  'src/bots.js|v-tools.com': ['lien', LIEN + ' — la liste unique des outils d’achat (`origine` : où OUVRIR l’outil, sur SON toucher ; jamais appelé par VRM — 23 déc., ext. 5.785 `botstout`)'],
+  'src/bots.js|souk.to': ['lien', LIEN + ' — la liste unique des outils d’achat (`origine` : où OUVRIR l’outil, sur SON toucher ; jamais appelé par VRM — 23 déc., ext. 5.785 `botstout`)'],
+  'src/ecrans/AnnoncesEgalite.jsx|www.vinted.fr': ['lien', LIEN + ' — une annonce SANS N° touchée dans Annonces : sa page Vinted ouverte dans un onglet, sur SON toucher (23 déc., annonces froides)'],
   'src/outilSuivi.js|souk.to': ['lien', LIEN + ' — « Ouvrir Souk » du suivi de connexion (21 déc., ext. 5.753 `soukcapte`, un onglet à lui, jamais appelé par VRM)'],
   // (24 oct.) Le SERVEUR lit le statut public des colis (api/_lib/transporteurs-lecture.js).
   'api/_lib/transporteurs-lecture.js|ws.chronopost.fr': ['politique', 'transp'],

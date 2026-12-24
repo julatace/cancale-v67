@@ -25,7 +25,7 @@ const TETE = `// api/_lib/masquees-regle.js — ⚠️ NE PAS MODIFIER À LA MAI
 // \`node scripts/_recopie-masquees.cjs --recopie\` ; \`scripts/audit-fiabilite-auto.cjs\` exige
 // qu'elle soit identique et l'exécute à côté de l'originale.
 import { cleNum } from './numerotation.js';
-import { supprimeeApres } from './enligne-regle.js';
+import { supprimeeApres, enVerificationLue } from './enligne-regle.js';
 // <copie>
 `;
 const PIED = `// </copie>

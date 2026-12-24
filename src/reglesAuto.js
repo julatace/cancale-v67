@@ -7,6 +7,8 @@
 // 2. VENDUE AILLEURS ⇒ MASQUÉE sur Vinted : l'app publie la liste (`vinted_masquer_ailleurs`),
 //    l'extension masque (réversible, jamais une suppression), démasque si la vente est annulée.
 // Le bloc <regles-auto-regle> est le MÊME ici et dans l'extension (audit-regles-auto --recopie).
+// (23 déc.) « en vérification par Vinted ⇒ jamais démasquée » : la règle partagée <verification-regle> (déjà dans l'extension).
+import { demasquableLue } from './verificationVinted.js';
 // <regles-auto-regle> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-regles-auto.cjs --recopie).
 const REGLE_PCT = [3, 30];                 // % d'une baisse : bornes
 const REGLE_JOURS = [3, 90];               // jours sans vente entre deux baisses : bornes
@@ -99,6 +101,7 @@ function masquerAFaire({ liste, dressing, registre, uid, maintenant }) {
       if (!r || String(r.uid) !== u || r.etat !== 'masquee' || dans.has(id)) continue;
       const it = parId.get(id);
       if (!it || it.is_hidden !== true || it.is_closed) continue;
+      if (!demasquableLue(it)) continue;   // 5.748 : en vérification par Vinted ⇒ jamais démasquée
       out.demasquer.push(id);
     }
   }

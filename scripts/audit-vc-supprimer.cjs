@@ -240,9 +240,10 @@ const faits = (f) => (f.ctx.chrome.storage.local.__store || f.store || {}).vrmVc
     dit(d && d.appris === true && !/"sig"|"tag"|"texte"|items\//.test(JSON.stringify(d)), 'S11e en base : « appris » oui/non, jamais une signature ni une adresse', JSON.stringify(l));
   });
   await essai('S12', async () => {
+    // (23 déc.) un BROUILLON Vinted porte `brouillon: true` (sa suppression, 5.78x) : admis tel quel, rien d'autre — « sans retour » reste interdit.
     const s = fs.readFileSync(BADGE_SRC, 'utf8');
     const dem = /function demanderSuppression6\(ids\) \{([\s\S]*?)\n  \}/.exec(s);
-    dit(!!dem && /action: actionSupprimer6\(\)[^}]*confirme: true \}/.test(dem[1]) && !/sansRetour/.test(dem[1]) && /code === 'sans-retour'/.test(dem[1]),
+    dit(!!dem && /action: actionSupprimer6\(\)[^}]*confirme: true(?:, \.\.\.\(x\.statut === 'brouillon' && actionSupprimer6\(\) === 'supprimerVintedCarte' \? \{ brouillon: true \} : \{\}\))? \}/.test(dem[1]) && !/sansRetour/.test(dem[1]) && /code === 'sans-retour'/.test(dem[1]),
       'S12 le premier envoi du panneau ne porte PAS « sans retour » : le fond rend SA confirmation d’abord', dem && dem[1].slice(0, 400));
     dit(/pf === 'vestiaire' \? 'supprimerVcCarte'/.test(s), 'S12b sur vestiairecollective.com, « Supprimer » du panneau va à la suppression Vestiaire');
   });

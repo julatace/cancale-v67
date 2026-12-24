@@ -16,11 +16,16 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), os = requi
 const R = path.join(__dirname, '..');
 const F_SRC = path.join(R, 'src/reponsesRapides.js'), F_BG = path.join(R, 'vinted-sync-extension/background.js');
 const DEB = '// <reponses-rapides-regle>', FIN = '// </reponses-rapides-regle>';
+// (23 déc., train ext 17) les MOTS reconnus (données de langue, jamais affichés) : bloc <reponses-rapides-mots> de
+// src/i18n/reponsesRapidesMots.js, recopié lui aussi, juste avant la règle.
+const F_MOTS = path.join(R, 'src/i18n/reponsesRapidesMots.js'), DEB_M = '// <reponses-rapides-mots>', FIN_M = '// </reponses-rapides-mots>';
 const bloc = (t, a = DEB, b = FIN) => { const i = t.indexOf(a), j = t.indexOf(b); return i < 0 || j < 0 ? null : t.slice(i, j + b.length); };
 if (process.argv.includes('--recopie')) {
   const b = bloc(fs.readFileSync(F_SRC, 'utf8')); let bg = fs.readFileSync(F_BG, 'utf8'); const vieux = bloc(bg);
   if (!b || !vieux) { console.log('❌ bloc introuvable'); process.exit(1); }
-  fs.writeFileSync(F_BG, bg.replace(vieux, () => b)); console.log('✅ bloc <reponses-rapides-regle> recopié dans background.js'); process.exit(0);
+  bg = bg.replace(vieux, () => b);
+  const bm = bloc(fs.readFileSync(F_MOTS, 'utf8'), DEB_M, FIN_M), vieuxM = bloc(bg, DEB_M, FIN_M); if (!bm || !vieuxM) { console.log('❌ bloc <reponses-rapides-mots> introuvable'); process.exit(1); }
+  fs.writeFileSync(F_BG, bg.replace(vieuxM, () => bm)); console.log('✅ blocs <reponses-rapides-mots> <reponses-rapides-regle> recopiés dans background.js'); process.exit(0);
 }
 const argSrc = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? path.resolve(process.argv[i + 1]) : F_BG; })();
 const BG = fs.readFileSync(argSrc, 'utf8');
@@ -29,17 +34,18 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++
 
 function charger() {
   const b = bloc(BG); if (!b) throw new Error('bloc absent de background.js');
-  const ctx = {}; vm.runInNewContext(b + '\n;globalThis.__f = { rrQuestions, rrLangue, rrRemplir, rrReglage, rrPropositions, rrQuestionEnAttente, rrErreurTexte, RR_DEFAUTS };', ctx);
+  const ctx = {}; vm.runInNewContext((bloc(BG, DEB_M, FIN_M) || '') + '\n' + b + '\n;globalThis.__f = { rrQuestions, rrLangue, rrRemplir, rrReglage, rrPropositions, rrQuestionEnAttente, rrErreurTexte, RR_DEFAUTS };', ctx);
   return ctx.__f;
 }
 let F; try { F = charger(); } catch (e) { console.log('❌ R0 le bloc ne s’exécute pas : ' + e.message); process.exit(1); }
-dit(argSrc !== F_BG || bloc(fs.readFileSync(F_SRC, 'utf8')) === bloc(BG), 'R1 les deux copies du bloc sont identiques (src ⇄ background.js)');
+dit(argSrc !== F_BG || (bloc(fs.readFileSync(F_SRC, 'utf8')) === bloc(BG) && bloc(fs.readFileSync(F_MOTS, 'utf8'), DEB_M, FIN_M) === bloc(BG, DEB_M, FIN_M)), 'R1 les deux copies des blocs (règle et mots) sont identiques (src ⇄ background.js)');
 
 // ── R2 : le corpus (inventé) ──
 const C = [
   ['Bonjour, est-ce toujours disponible ?', ['dispo']], ['Salut, c’est encore dispo ?', ['dispo']], ['Hi, is this still available?', ['dispo']],
   ['Hola, ¿sigue disponible?', ['dispo']], ['Ciao, è ancora disponibile?', ['dispo']], ['Hallo, ist das noch verfügbar?', ['dispo']],
-  ['Elles taillent normalement ? Je chausse du 43', ['taille']], ['Quelle pointure exactement ?', ['taille']], ['Do they run small or true to size?', ['taille']],
+  // (23 déc., « les suggestions sont pas ouf ») une question de COUPE n'appelle pas la réponse « taille » (hors sujet) : rien ici.
+  ['Elles taillent normalement ? Je chausse du 43', []], ['Quelle pointure exactement ?', ['taille']], ['Do they run small or true to size?', []], ['Vous les avez en 43 ?', ['taille']],
   ['¿Qué talla es?', ['taille']], ['Che taglia è? La calzata?', ['taille']], ['Welche Größe ist das?', ['taille']],
   ['Tu envoies sous combien de temps ?', ['envoi']], ['C’est combien pour les deux ?', ['prix', 'lot']], ['Quel délai de livraison ?', ['envoi']], ['When can you ship?', ['envoi']],
   ['¿Cuándo haces el envío?', ['envoi']], ['Quando spedisci?', ['envoi']], ['Wann ist der Versand?', ['envoi']],

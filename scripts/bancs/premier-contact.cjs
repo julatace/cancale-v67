@@ -3,7 +3,8 @@
 //  Julien : « si on arrive sur le site, on puisse se comprendre sans avoir besoin de m'appeler ».
 //  Un compte NEUF, sur une base INVENTÉE (_ux-harnais : rien ne sort, aucune donnée réelle), 390 tactile et 1512, sombre :
 //   X  l'extension, page « Installe l'extension » de Bien démarrer :
-//      X1 (Chrome d'ordinateur, le zip) — 12 déc., Julien : « ne fais pas ces tutos pour installer l'extension, je vais
+//      X1 (Chrome d'ordinateur, le zip) — ⚠️ 23 déc. : le pas-à-pas en images est REVENU tant que la fiche n'est pas posée
+//         (voir X1 dans le code) ; ce qui suit est la décision d'avant — 12 déc., Julien : « ne fais pas ces tutos pour installer l'extension, je vais
 //         bientôt la mettre dans Google Chrome » : AUCUN pas à pas (ni image, ni pas numéroté, ni « dézippe / mode
 //         développeur / charger »), UN SEUL bouton « Ajouter l'extension » (src/extensionLien.js : la boutique si
 //         EXTENSION_STORE_URL est posée, sinon le zip téléchargé), 44 px ;
@@ -73,6 +74,7 @@ const API_NOUVEAU = (u) => (/mode=abonnement/.test(u) ? { body: { ok: true, prop
   : /mode=proprietaire/.test(u) ? { body: { ok: true, proprietaire: false } } : null);
 
 // ── X. L'EXTENSION : UN BOUTON, AUCUN TUTO ─────────────────────────────────────────────────
+const R_PAS = /chrome:\/\/extensions/;   // (23 déc.) un mot du pas-à-pas du zip
 async function partieX(nav, W) {
   const tel = W < 600;
   const T = `[X ${W}]`;
@@ -91,9 +93,11 @@ async function partieX(nav, W) {
   });
   if (!tel) {
     dit(m.mode === 'zip', `${T} X1 Chrome d'ordinateur, aucune fiche de boutique posée : le zip`, m.mode);
-    dit(m.images === 0 && m.pasNumerotes === 0, `${T} X1 aucun tuto : ni image, ni pas numéroté`, { images: m.images, pas: m.pasNumerotes });
-    const jargon = (m.texte.match(/d[ée]zipp|d[ée]compress|mode d[ée]veloppeur|non empaquet|chrome:\/\/extensions|charger l.extension|VRM-extension\b/gi) || []);
-    dit(!jargon.length, `${T} X1 aucun mot du pas à pas (dézippe, mode développeur, charger…)`, jargon);
+    // (23 déc., ext-accueil — Julien : « vu que je vais mettre sur le Chrome Store, prépare le tuto quand même ») remplace la
+    // décision du 12 déc. : tant que la fiche de la boutique n'est PAS posée, le zip est servi AVEC son pas-à-pas en images
+    // (quatre pas, une image chacun) ; posée ⇒ aucun pas (audit-premier-lancement §D).
+    dit(m.pasNumerotes === 1 && R_PAS.test(m.texte), `${T} X1 fiche de la boutique pas posée : le pas-à-pas du zip, en images`, { pas: m.pasNumerotes });
+    dit(!/VRM-extension\b/.test(m.texte), `${T} X1 aucun nom de fichier technique à l’écran`);
     const b = m.boutons;
     dit(b.length === 1, `${T} X1 UN SEUL bouton « Ajouter l'extension »`, b);
     dit(b.length === 1 && b[0].tag === 'A' && b[0].texte === 'Ajouter l’extension' && b[0].quoi === 'paquet' && /^\/VRM-extension\.zip$/.test(b[0].href) && b[0].download, `${T} X1 il télécharge le zip (aucune adresse de boutique inventée)`, b);

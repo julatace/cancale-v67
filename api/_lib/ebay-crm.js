@@ -32,7 +32,7 @@ import { marcheCourant } from './ebay-marches.js';
 import { sbCle } from './cle.js';
 import {
   cleAcheteur, acheteurMasque, acheteurDeCommande, memeAcheteur, AUTOMATISMES, AUTO_MESSAGE, LONGUEUR_EVALUATION, LONGUEUR_MESSAGE, LONGUEUR_SUJET,
-  ENVOIS_PAR_PASSAGE, ENVOIS_PAR_JOUR, prenomAcheteur, lienExterne, normaliserReglages, normaliserExclus, cleExclusion, estExclu, exclusDuSite, texteValide, choisirTexte,
+  ENVOIS_PAR_PASSAGE, ENVOIS_PAR_JOUR, prenomAcheteur, lienExterne, normaliserReglages, normaliserExclus, cleExclusion, estExclu, exclusDuSite, exclusionCompte, texteValide, choisirTexte,
   jugerAutomatisme, raisonBlocage, commandesDeAcheteur, resumeAchats, annuaireAcheteurs, fideliteAcheteur, TEXTES_MAX, DELAI_MAX_J,
 } from './ebay-crm-regle.js';
 
@@ -248,14 +248,18 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
     const site = String(b.site || ''), id = cleExclusion(site, b.id);
     if (!id) return echec(site === 'vinted' ? 'Colle le lien du profil Vinted (…/member/123…) ou son numéro de membre.' : 'Identifiant de compte illisible — jamais un nom.', 400, 'identifiant');
     if (b.confirme !== true) return echec('Confirme l’exclusion.', 400, 'confirmation');
-    const r = await modifierDonnee(LIGNE_EXCLUS, owner, (d) => { const n = normaliserExclus(d); if (n.liste.some((e) => e.site === site && e.id === id)) return undefined; n.liste.unshift({ site, id, note: String(b.note || '').slice(0, 120), le: maintenant() }); return normaliserExclus(n); });
+    // (23 déc., ext-mesure) `portee` : le n° du compte Vinted (« sur ce compte ») ; absent ⇒ sur tous ses comptes.
+    const compte = exclusionCompte(site, b.portee);
+    if (b.portee != null && b.portee !== '' && !compte) return echec('Compte Vinted illisible.', 400, 'portee');
+    const r = await modifierDonnee(LIGNE_EXCLUS, owner, (d) => { const n = normaliserExclus(d); if (n.liste.some((e) => e.site === site && e.id === id && (e.compte || '') === compte)) return undefined; n.liste.unshift({ site, id, ...(compte ? { compte } : {}), note: String(b.note || '').slice(0, 120), le: maintenant() }); return normaliserExclus(n); });
     if (r !== true) return echec('Exclusion pas enregistrée (base injoignable).', 503, 'base');
     return exclusLire(b, owner);
   }
   async function reintegrer(b, owner) {
     const site = String(b.site || ''), id = cleExclusion(site, b.id);
     if (!id) return echec('Identifiant illisible.', 400);
-    const r = await modifierDonnee(LIGNE_EXCLUS, owner, (d) => { const n = normaliserExclus(d); const l = n.liste.filter((e) => !(e.site === site && e.id === id)); return l.length === n.liste.length ? undefined : { ...n, liste: l }; });
+    const compte = exclusionCompte(site, b.portee);
+    const r = await modifierDonnee(LIGNE_EXCLUS, owner, (d) => { const n = normaliserExclus(d); const l = n.liste.filter((e) => !(e.site === site && e.id === id && (e.compte || '') === compte)); return l.length === n.liste.length ? undefined : { ...n, liste: l }; });
     if (r !== true) return echec('Pas enregistré (base injoignable).', 503, 'base');
     return exclusLire(b, owner);
   }

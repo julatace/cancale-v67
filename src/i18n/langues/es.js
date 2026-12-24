@@ -128,6 +128,7 @@ import ecran_pauseVacances from './es/pauseVacances.js';   // (22 déc.) « Tout
 import ecran_publierGuide from './es/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './es/serie.js';
 import ecran_annonce_vinted from './es/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
+import ecran_qualite_annonces from './es/qualiteAnnonces.js';   // (23 déc., ext-qualite) photos avant de publier, annonces qui ne plaisent pas, publiée deux fois
 import ecran_atelierVente from './es/atelierVente.js';   // (9 déc., lot atelier-vente)   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_photoPreuve from './es/photoPreuve.js';   // (9 déc., lot photo-preuve)
 import ecran_parcoursAttente from './es/parcoursAttente.js';   // (3 déc., lot photos-parcours)
@@ -165,7 +166,8 @@ import ecran_styleClarte from './es/styleClarte.js';
 import ecran_moinsTexte from './es/moinsTexte.js';
 import ecran_revueUx from './es/revueUx.js';   // (23 nov.) revue UX   // (22 nov.) style et clarté : tableau de bord, état de l’extension
 import ecran_lotachat from './es/lotAchat.js';   // (22 nov.) achats en lot : diviser un achat
-import ecran_ext5438 from './es/ext5438.js';   // (22 nov.) ext. 5.438
+import ecran_ext5438 from './es/ext5438.js';
+import ecran_ext5779 from './es/ext5779.js';   // (23 déc.) ext. 5.779 : bilan de la semaine, membres exclus   // (22 nov.) ext. 5.438
 import ecran_visuelAnnonces from './es/visuelAnnonces.js';   // (24 nov.) l'inventaire Annonces / Stock
 import ecran_stats_vendeur from './es/statsVendeur.js';
 import ecran_stats_automatismes from './es/statsAutomatismes.js';   // (22 déc.) « Mes automatismes »   // (19 déc., stats-vendeur) « Mes chiffres »
@@ -375,6 +377,7 @@ import ecran_recap_pdf_entree from './es/recapPdfEntree.js';   // (17 déc.) la 
 import ecran_retrait_lieu_exact from './es/retraitLieuExact.js';   // (22 déc., retrait-lieu-exact) le lieu exact d’un point
 import ecran_retraits23 from './es/retraits23.js';   // (23 déc.) cartes à retirer : où aller, le QR, la date estimée
 import ecran_indicateur_extension from './es/indicateurExtension.js';   // (20 déc., logo-extension-sites) le voyant de l’extension
+import ecran_ext_accueil from './es/extAccueil.js';
 import ecran_ebay_plus_22 from './es/ebayPlus22.js';
 import ecran_ebay_fini_22 from './es/ebayFini22.js';   // (22 déc., ebay-fini)   // (22 déc., ebay-plus-22dec)
 import ecran_conseils from './es/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
@@ -2815,6 +2818,7 @@ export default {
   ...ecran_avant_publier,
   ...ecran_enAttente,
   ...ecran_ebayFicheTexte,
+  ...ecran_qualite_annonces,
   ...ecran_atelierVente,
   ...ecran_publierGuide,
   ...ecran_serie,
@@ -2888,6 +2892,7 @@ export default {
   ...ecran_ext5428,
   ...ecran_lotachat,
   ...ecran_ext5438,
+  ...ecran_ext5779,
   ...ecran_moderationCarte,
   ...ecran_visuelJeu,
   ...ecran_visuelAnnonces,
@@ -3108,6 +3113,7 @@ export default {
   ...ecran_ia_cinq,
   ...ecran_retrait_lieu_exact,
   ...ecran_retraits23,
+  ...ecran_ext_accueil,
   ...ecran_ebay_plus_22,
   ...ecran_ebay_fini_22,
   ...ecran_conseils,

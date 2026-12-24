@@ -34,6 +34,7 @@ import { gardePrixRegle, gardePhrase } from './_lib/garde-prix-regle.js';
 import {creerGestionEbay,lireXmlEbay} from './_lib/ebay-gestion.js';
 import {creerApresVenteEbay,annulerCommandeRangee} from './_lib/ebay-apres-vente.js';
 import { vendeurExige, baseCloisonnee } from './_lib/session.js';
+import { corsExtension } from './_lib/cors-extension.js';   // (23 déc.) Orion : préalable des appels de l'extension
 import { accesVendeur } from './_lib/abonnement.js';
 import { accesDeRequete, planServeur } from './_lib/offres-serveur.js';   // (21 déc., offres finales) le CRM ; (22 déc.) l'offre à 10 € sur eBay
 import { droitsDuPlan, plateformeDansOffre, deuxPlateformesDansOffre, PLAN_GRATUIT, decisionEbayPlan } from './_lib/plan-regle.js';
@@ -2691,6 +2692,13 @@ async function handleApp(req, res) {
     res.status(200).json({ ok: true, direct: r0 ? { masquer: Array.isArray(r0.masquer) ? r0.masquer : [], retirer: Array.isArray(r0.retirer) ? r0.retirer : [] } : null });
     return;
   }
+  // (23 déc., ext-mesure) AVANT la vérification des clés eBay : exclure un membre Vinted n'a besoin ni d'eBay ni de ses clés.
+  // (28 nov., lot ebay-crm, C6) La liste d'exclusion est celle du VENDEUR, toutes plateformes : aucun compte eBay n'est exigé.
+  if (action === 'crmexclus' || action === 'crmexclure' || action === 'crmreintegrer') {
+    try { const r = action === 'crmexclus' ? await crmEbay.exclusLire(b, owner) : action === 'crmexclure' ? await crmEbay.exclure(b, owner) : await crmEbay.reintegrer(b, owner);
+    res.status(r.status).json(r.body); } catch (_) { res.status(503).json({ ok: false, error: 'Liste d’exclusion indisponible.' }); }
+    return;
+  }
   // (22 déc., Julien : « eBay reste fermé tant qu'il n'est pas validé ») eBay n'est OUVERT qu'au propriétaire de l'installation
   // (api/_lib/plateformes-ouvertes.js) : un client ne RELIE pas de compte eBay et ne crée aucune annonce (« Bientôt »). Ce qui
   // protège une vente déjà faite (état, commandes, envoi, argent, retirer) reste ouvert : un colis caché est un colis perdu.
@@ -2722,12 +2730,6 @@ async function handleApp(req, res) {
     }
     if (action === 'alertes') {
       const r = await alertesEbay.route(b, owner);
-      res.status(r.status).json(r.body);
-      return;
-    }
-    // (28 nov., lot ebay-crm, C6) La liste d'exclusion est celle du VENDEUR, toutes plateformes : aucun compte eBay n'est exigé.
-    if (action === 'crmexclus' || action === 'crmexclure' || action === 'crmreintegrer') {
-      const r = action === 'crmexclus' ? await crmEbay.exclusLire(b, owner) : action === 'crmexclure' ? await crmEbay.exclure(b, owner) : await crmEbay.reintegrer(b, owner);
       res.status(r.status).json(r.body);
       return;
     }
@@ -3040,5 +3042,8 @@ export default async function handler(req, res) {
   if (mode === 'callback') return handleCallback(req, res);
   // (4 déc., lot ebay-temps-reel) eBay PRÉVIENT (Platform Notifications, signées) : api/_lib/ebay-direct-route.js.
   if (mode === 'direct') return handleDirect(req, res);
+  // (23 déc., train ext 17) Orion : préalable CORS des appels de l'extension (membres exclus, `crmexclure`, 5.781) — les routes
+  // appelées par eBay lui-même (deletion, callback, direct) restent au-dessus, sans CORS.
+  if (corsExtension(req, res)) return;
   return _quotaEbay.run({ quota: false }, () => avecAppelsEbay(null, () => handleApp(req, resAvecQuota(res))));
 }

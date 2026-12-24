@@ -495,6 +495,8 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
       onAller={aller}
       onPlusTard={fermerPlusTard}
       onFin={() => { save(CLE_PARCOURS_NOUVEAU, positionParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null), 'fin')); noterMesure('fini'); if (onFermer) onFermer('fin'); }}
+      // (23 déc.) Un premier geste utile depuis « Tout est prêt » : le parcours est FINI (jamais réimposé), puis l'écran du geste.
+      onGeste={(tab) => { save(CLE_PARCOURS_NOUVEAU, positionParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null), 'fin')); noterMesure('fini'); if (onFermer) onFermer('fin'); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + tab })); } catch (_) {} }}
       onChoisirPlateformes={(s) => { const v = reglagePlateformes(s); return v ? ecrire(CLE_PLATEFORMES, v) : Promise.resolve(false); }}
       onBrancher={navExt && navExt.geste === 'brancher' ? () => { brancherExtensionApp(); setTimeout(() => setTour((t) => t + 1), 1500); } : null}
       onExemple={bacASableEtape() ? null : () => entrerModeExemple()}

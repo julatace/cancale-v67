@@ -16,7 +16,6 @@
 // Module PUR : la coque (src/DemandePrixAchat.jsx), le serveur et
 // `scripts/audit-prix-achat-vente.cjs` l'exécutent tel quel.
 
-import { rediger } from '../api/_lib/notif-redaction.js';
 
 // Une vente de moins de 3 jours seulement : « le jour de la vente », pas l'arriéré
 // (l'arriéré a déjà sa porte : « Coût d'achat · 1/184 renseigné »).
@@ -80,18 +79,6 @@ export function ventesSansPrix({ paires, ventes, fiches, prixDe, annulee, montan
   return out.sort((a, b) => b.ts - a.ts);
 }
 
-// Le texte de la notification (et de la carte) : une vente, ou plusieurs.
-// (15 nov.) La règle de rédaction (api/_lib/notif-redaction.js) : « Vendu 62 € · Nike
-// Air Max 1 » / « N°215 · touche pour saisir ton prix d'achat. » ; `redaction` le fait
-// refaire dans la langue du compte au moment d'envoyer.
-export function texteDemande(liste) {
-  const l = Array.isArray(liste) ? liste.filter(Boolean) : [];
-  if (!l.length) return null;
-  const redaction = { sorte: 'prixAchat', ventes: l.slice(0, MAX_GROUPE).map((v) => ({ num: str(v.num), eur: v.eur != null && Number.isFinite(Number(v.eur)) ? Number(v.eur) : null, titre: str(v.titre).slice(0, 80) })) };
-  if (l.length > MAX_GROUPE) redaction.ventes.push(...l.slice(MAX_GROUPE).map((v) => ({ num: str(v.num), eur: null, titre: '' })));
-  const r = rediger(redaction);
-  return r ? { title: r.title, body: r.body, redaction } : null;
-}
 
 // L'adresse ouverte par le toucher : Ma journée, la feuille des prix de CES ventes
 // (identités : les n° de transaction, au plus `MAX_GROUPE`).

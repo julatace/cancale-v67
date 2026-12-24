@@ -71,7 +71,8 @@ else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); 
     for (const f of fs.readdirSync(path.join(R, 'api', '_lib'))) if (f.endsWith('.js')) fs.writeFileSync(path.join(dossier, f), f === 'ebay-automatismes.js' ? AUTO : lire('api/_lib/' + f));
     fs.mkdirSync(path.join(tmp, 'src'), { recursive: true });
     fs.symlinkSync(path.join(R, 'node_modules'), path.join(tmp, 'node_modules'));
-    for (const f of ['reglesAuto.js', 'cleNum.js']) { try { fs.writeFileSync(path.join(tmp, 'src', f), lire('src/' + f)); } catch (_) {} }
+    for (const f of ['reglesAuto.js', 'cleNum.js', 'verificationVinted.js'])   // (23 déc.) reglesAuto importe <verification-regle>
+    { try { fs.writeFileSync(path.join(tmp, 'src', f), lire('src/' + f)); } catch (_) {} }
     // les autres imports de src/ suivis tels quels
     const copierSrc = (rel) => { const d = path.join(tmp, 'src', rel); if (fs.existsSync(d)) return; fs.mkdirSync(path.dirname(d), { recursive: true }); fs.writeFileSync(d, rel === 'pauseVacances.js' ? REGLE : lire('src/' + rel)); };
     const suivre = (txt, base) => { for (const m of txt.matchAll(/from '((?:\.\.\/)+src\/[^']+|\.\/[^']+|\.\.\/[^']+)'/g)) {

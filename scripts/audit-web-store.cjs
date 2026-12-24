@@ -68,7 +68,14 @@ const SRC = path.join(RACINE, 'vinted-sync-extension');
     try { sortie = execFileSync(process.execPath, [path.join(arbre, 'scripts', 'zip-extension.cjs')], { cwd: arbre, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { sortie = 'ÉCHEC ' + String(e.stderr || e.message).slice(0, 300); }
     const refait = path.join(arbre, 'public', 'VRM-extension-webstore.zip');
     const pareil = fs.existsSync(refait) && Buffer.compare(fs.readFileSync(refait), buf) === 0;
-    dit(pareil, 'C `node scripts/zip-extension.cjs` refait public/VRM-extension-webstore.zip, octet pour octet (le zip livré est celui du code)', pareil ? '' : (fs.existsSync(refait) ? 'zip livré PÉRIMÉ — node scripts/zip-extension.cjs' : 'la chaîne ne le fabrique pas : ' + sortie.slice(-200)));
+    // (23 déc.) Le diagnostic NOMME les entrées qui diffèrent (contenu, en trop, en moins) : « PÉRIMÉ » seul ne disait pas
+    // quoi (en CI, une copie mutée d'un autre audit entrait dans le dossier de l'extension). Le verdict ne change pas.
+    let ecarts = '';
+    if (!pareil && fs.existsSync(refait)) { try { const a = W.lireZip(fs.readFileSync(refait)), b = W.lireZip(buf), e = [];
+      for (const n of Object.keys(a)) if (!b[n]) e.push(n + ' (en trop dans le refait)'); else if (Buffer.compare(a[n], b[n]) !== 0) e.push(n);
+      for (const n of Object.keys(b)) if (!a[n]) e.push(n + ' (absent du refait)');
+      ecarts = e.length ? ' · écarts : ' + e.slice(0, 12).join(', ') : ' · mêmes contenus (dates ou attributs)'; } catch (_) {} }
+    dit(pareil, 'C `node scripts/zip-extension.cjs` refait public/VRM-extension-webstore.zip, octet pour octet (le zip livré est celui du code)', pareil ? '' : (fs.existsSync(refait) ? 'zip livré PÉRIMÉ — node scripts/zip-extension.cjs' + ecarts : 'la chaîne ne le fabrique pas : ' + sortie.slice(-200)));
     dit(fs.existsSync(path.join(arbre, 'public', 'VRM-extension.zip')) && fs.existsSync(path.join(arbre, 'public', 'VRM-Kops.zip')) && fs.existsSync(path.join(arbre, 'public', 'VRM-Orion-dossier.zip')), 'C le zip « un dossier », Kops et Orion sont toujours fabriqués à côté (§2.6 : le zip reste)');
   }
 

@@ -1,0 +1,10 @@
+{
+  "nom": {
+    "message": "VRM — outil du revendeur",
+    "description": "Nom de l'extension (boutique, chrome://extensions)"
+  },
+  "description": {
+    "message": "Relie tes comptes Vinted, Leboncoin et Vestiaire à VRM : annonces, ventes, colis et bordereaux, depuis ton navigateur.",
+    "description": "Résumé de la fiche (132 caractères au plus)"
+  }
+}

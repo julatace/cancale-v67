@@ -69,6 +69,7 @@ export default {
     "other": "{n} Anzeigen löschen?"
   },
   "sm.desc": "Auf Vinted endgültig. Die Erweiterung löscht sie einzeln und hält beim kleinsten Kontosignal an.",
+  "sm.brouillons": "Die gewählten Entwürfe verschwinden aus deinen Vinted-Entwürfen.",
   "sm.enTrop": "{n} weitere warten: höchstens {max} auf einmal.",
   "sm.sautees": "{n} übersprungen: Ihr Konto ist nicht mit der Erweiterung geöffnet.",
   "sm.ok": {

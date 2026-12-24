@@ -33,7 +33,7 @@ const MUTATIONS = {
   'sonne-sans-attente': ['api/_lib/deco-notif.js', "const sonner = Number.isInteger(attente) && attente > 0 && !estNuitParis(maintenant);", "const sonner = !estNuitParis(maintenant);"],
   'sonne-la-nuit': ['api/_lib/deco-notif.js', "const sonner = Number.isInteger(attente) && attente > 0 && !estNuitParis(maintenant);", "const sonner = Number.isInteger(attente) && attente > 0;"],
   'interrupteur': ['api/_lib/deco-notif.js', "  if (!decoCompteAllume(prefs, uid)) return { dire: false,", "  if (false) return { dire: false,"],
-  'sans-duree': ['api/_lib/notif-redaction.js', "    const duree = dureeLangue(d.depuisMs, ctx.langue) || str(d.depuis).slice(0, 12);", "    const duree = '';"],
+  'sans-duree': ['api/_lib/notif-sortes.js', "    const duree = dureeLangue(d.depuisMs, ctx.langue) || str(d.depuis).slice(0, 12);", "    const duree = '';"],
   'jour-francais': ['api/_lib/notif-redaction.js', "  return `${Math.round(x / 86400000)} ${JOUR_COURT[langue] || 'j'}`;", "  return `${Math.round(x / 86400000)} j`;"],
 };
 if (process.argv.includes('--mutations')) {

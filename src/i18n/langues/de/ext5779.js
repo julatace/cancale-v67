@@ -1,0 +1,27 @@
+// de · « Ext. 5.779 » : bilan de la semaine, membres exclus (23 déc.) — docs/passation/2026-12-23-ext-mesure.md
+export default {
+  "bs.titre": "Diese Woche",
+  "bs.phrase": "{r} Neueinstellungen, {m} Nachrichten an Favoriten, {v} Verkäufe, davon {x} nach einer Nachricht oder Neueinstellung",
+  "bs.phraseAuMoins": "Mindestens: {r} Neueinstellungen, {m} Nachrichten an Favoriten, {v} Verkäufe, davon {x} nach einer Nachricht oder Neueinstellung",
+  "bs.auMoins": "mindestens {n}",
+  "bs.passu": "— : Die Erweiterung hat die Bilanz dieser Woche noch nicht erstellt.",
+  "bs.pq": "Ein Verkauf zählt als „danach“, wenn es dieselbe Anzeige ist, verkauft an das Mitglied mit der Nachricht, oder die neue Anzeige einer Neueinstellung, in den {j} Tagen vor dem Verkauf. Nie nach Ähnlichkeit.",
+  "bs.sur": "Gezählt für {k} von {n} Konten (die anderen haben keine aktuelle Bilanz).",
+  "bs.aVerifier": {"one": "{n} Verkauf ohne gelesenen Käufer: nicht gezählt.", "other": "{n} Verkäufe ohne gelesenen Käufer: nicht gezählt."},
+  "excl.titre": "Ausgeschlossene Mitglieder",
+  "excl.bouton": "Dieses Mitglied ausschließen",
+  "excl.feuille.titre": "Dieses Mitglied ausschließen?",
+  "excl.feuille.texte": "Keine Nachrichten an Favoriten, automatischen Angebote, Erinnerungen oder automatischen Antworten mehr.",
+  "excl.tous": "Auf allen meinen Konten",
+  "excl.ceCompte": "Nur auf diesem Konto",
+  "excl.fait": "Mitglied ausgeschlossen",
+  "excl.reintegrer": "Wieder zulassen",
+  "excl.vide": "Kein ausgeschlossenes Mitglied",
+  "excl.portee.tous": "Alle Konten",
+  "excl.portee.compte": "Konto {nom}",
+  "excl.erreur": "Nicht gespeichert: versuche es erneut.",
+  "excl.membre": "Mitglied Nr. {id}",
+  "excl.pq": "Von dir gewählt, umkehrbar. Erkannt an der Vinted-Mitgliedsnummer, nie am Benutzernamen.",
+  "excl.reglages.desc": "Sie erhalten nichts Automatisches mehr.",
+  "excl.dejaExclu": "Bereits ausgeschlossen"
+};

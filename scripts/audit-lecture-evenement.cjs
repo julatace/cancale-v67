@@ -170,7 +170,9 @@ async function journee({ src, heures = 10, convs = [], soldes = [], refus = null
     comptes: [{ vinted_user_id: UID, login: 'compte_banc', domain: 'www.vinted.fr', access_token: 'jeton' }],
     onglets: [{ id: 7, url: 'https://www.vinted.fr/member/' + PID, status: 'complete' }],
     vinted: vintedDuJour(etat) });
-  vm.runInContext('(function(){ var r = Date.now; Date.now = function(){ return r() + (globalThis.__decalage || 0); }; var D = Date; })();', f.ctx);
+  // (23 déc.) L'horloge du banc = le temps simulé (`__decalage`) + le temps réel écoulé DANS le pas en cours seulement : avant, tout le
+  // temps réel du banc s'ajoutait (1 200 pas ; sur une CI lente, plus d'une minute de dérive — « 11 min » au lieu de 10).
+  vm.runInContext('(function(){ var r = Date.now; var b = r(); globalThis.__pasDebut = b; Date.now = function(){ return b + (globalThis.__decalage || 0) + (r() - globalThis.__pasDebut); }; var D = Date; })();', f.ctx);
   f.ctx.__decalage = 0;
   f.ctx.domaineVintedOuvert = async () => 'www.vinted.fr';
   // Les mesures : quand le porte-monnaie neuf est RANGÉ, quand les codes de retrait et le PDF sont DEMANDÉS.
@@ -181,7 +183,7 @@ async function journee({ src, heures = 10, convs = [], soldes = [], refus = null
   f.ctx.runActive = (...a) => { m.moissons++; const p = Promise.resolve(ra(...a)); pend.push(p); return p; };
   const pas = 30000;
   for (let t = 0; t <= heures * H; t += pas) {
-    etat.decalage = t; f.ctx.__decalage = t;
+    etat.decalage = t; f.ctx.__decalage = t; f.ctx.__pasDebut = Date.now();
     await f.ctx.commandesBoiteTick('banc');
     if (typeof f.ctx.declencheursTick === 'function') await f.ctx.declencheursTick();
     if (t % (20 * MIN) === 0) { f.ctx.surAlarme({ name: 'cancale-active' }); await new Promise((r) => setTimeout(r, 30)); await Promise.all(pend.splice(0)); }
