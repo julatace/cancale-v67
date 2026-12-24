@@ -22,6 +22,7 @@ import { PRIX_ANNUEL_CENTIMES } from '../../api/_lib/plan-regle.js';   // (22 d�
 import { montantCourt, annuelDe } from './PlansSoloPro.jsx';
 import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre } from './offresInclus.js';
 import ComparatifOffres from './ComparatifOffres.jsx';   // (23 déc.) le comparatif détaillé
+import { VersionsSite } from './VersionsSite.jsx';   // (24 déc., Julien) 9,99 € et 19,99 € : une version Vinted, une version eBay
 import { tr } from '../i18n/index.js';
 import './choixForfait.css';
 
@@ -144,7 +145,9 @@ function Dessous({ bientot = null }) {
 // bascule, rendue par l'appelant) ; `geste(cle, choisie)` : le pied de chaque carte ; `avant` / `apres` : lignes de l'appelant.
 // (21 déc., premier lancement) `actuelle` : l'offre que le SERVEUR montre aujourd'hui (jamais devinée ; null = pas su) — une
 // marque discrète « Ton offre actuelle » sur sa carte et sa tuile, au lieu d'une ligne à part qui redisait le nom.
-export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl = null, geste, avant = null, apres = null, actuelle = null }) {
+// (24 déc.) `site` / `onSite` : le site choisi avant de payer (les deux versions de 9,99 € et 19,99 €, VersionsSite) ; sans
+// `onSite`, les deux versions sont seulement dites (démarrage).
+export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl = null, geste, avant = null, apres = null, actuelle = null, site = '', onSite = null }) {
   const piste = React.useRef(null);
   const depuisDefil = React.useRef(false);
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
@@ -215,6 +218,7 @@ export function ChoixForfait({ x, choix, onChoix, formule = 'mensuel', formuleEl
         <p className="vf-prix" data-prix={cle} data-prix-centimes={px.centimes} data-prix-formule={px.formule}><PrixRoule texte={px.texte} cle={cle}/><span>{px.par}</span></p>
         <p className="vf-an" data-prix-an={px.an ? '' : undefined}>{px.an || '\u00a0'}</p>
         {cle !== 'gratuit' ? <p className="vf-an vf-tva"><MentionTva x={x}/></p> : null}
+        <VersionsSite offre={cle} nom={tr(cleNomOffre(cle))} valeur={site} onChange={typeof onSite === 'function' ? (s) => { onSite(s); if (!choisie && onChoix) onChoix(cle); } : null}/>
         <p className="vf-gain" data-forfait-gain={cle}>{tr('forfait.gain.' + cle)}</p>
         <p className="vf-tag" data-forfait-tag={cle}>{tr('forfait.tag.' + cle)}</p>
         <ul className="vf-inclus" data-inclus={cle}>

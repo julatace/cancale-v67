@@ -165,4 +165,8 @@ export default {
   "abo.case.cgv.apres": "de VRM.",
   "abo.case.acces": "Je demande l’accès immédiat. Si je me rétracte dans les 14 jours, seule la part non écoulée me sera remboursée ; ensuite, une résiliation arrête l’abonnement à la fin de la période payée, sans remboursement",
   "abo.case.acces.lien": "formulaire de rétractation",
+  "plans20.site.manque": "Choisis ton site (Vinted ou eBay) avant de payer.",   // (24 déc.) offres par site
+  "plans20.site.conf.titre": "Passer ton offre sur {site} ?",   // (24 déc.) offres par site
+  "plans20.site.conf.desc": "Ton offre couvre un seul site. Prochain changement possible dans 30 jours.",   // (24 déc.) offres par site
+  "plans20.site.conf.ok": "Passer sur {site}",   // (24 déc.) offres par site
 };

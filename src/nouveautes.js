@@ -60,6 +60,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'prix-garanti-vie', date: '2026-12-24', titre: 'Ton prix garanti à vie', phrase: 'Tant que tu restes abonné, sans interruption.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., propositions 60, 61, 62, 65, 81, 84 — Julien : « fais tout ») L'offre du dessus essayée 3 jours, une fois ; l'offre du dessous en résiliant ; l'annuel après deux mois ; la mention TVA.
   { id: 'essayer-offre-dessus', date: '2026-12-24', titre: 'Essaie l’offre du dessus 3 jours', phrase: 'Une fois, sans rien payer de plus.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },
+  // (24 déc., Julien : « 2 offres à 10 € et 2 offres à 19,99 €, une pour Vinted et une pour eBay ») les deux versions de chaque prix.
+  { id: 'offres-par-site', date: '2026-12-24', titre: 'Chaque offre en version Vinted ou eBay', phrase: 'Ton site se choisit au paiement.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },

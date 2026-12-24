@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.799.0';
+const CODE_VERSION = '5.800.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -78195,7 +78195,9 @@ async function offresCompteCarte(msg) {
     if (!OFFRES_PAYANTES_EXT.includes(plan)) return { ok: false, code: 'plan' };
     // SES deux cases, cochées par lui : sans elles rien ne part (le serveur le refuse aussi).
     if (msg.cgv !== true || msg.accesImmediat !== true) return { ok: false, code: 'cases' };
-    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, langue: langueCompte() });
+    // (24 déc., Julien : « une pour Vinted et une pour eBay ») 9,99 et 19,99 € : le panneau vend la version VINTED (l'extension est
+    // l'outil de Vinted) — le site part TOUJOURS avec le paiement, jamais laissé au serveur ; le serveur le vérifie (`siteAuPaiement`).
+    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, langue: langueCompte(), ...(plan === 'extension' || plan === 'pro' ? { plateforme: 'vinted' } : {}) });
     if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
     const url = String((r.j && r.j.url) || '');
     if (!r.ok || !RE_CHECKOUT_STRIPE.test(url)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
@@ -78214,12 +78216,26 @@ async function offresCompteCarte(msg) {
   if (quoi === 'essai') {
     const plan = String((msg && msg.plan) || 'pro');
     if (msg.confirme !== true) return { ok: false, code: 'confirme' };
-    const r = await routeCompteVrm('essai-sans-carte', 'POST', { plan });
+    const r = await routeCompteVrm('essai-sans-carte', 'POST', { plan, ...(plan === 'extension' || plan === 'pro' ? { plateforme: 'vinted' } : {}) });   // (24 déc.) la version Vinted
     if (!r.ok) return { ok: false, code: (r.j && (r.j.raison || r.j.erreur)) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
     await oublierOffrePanneau(); _tiersOffreMemo = null;
     const o = await offrePanneau({ frais: true }).catch(() => null);
     try { await chrome.storage.local.set({ [PAIEMENT_RETOUR]: { owner: r.owner, etat: 'essai', plan, vu: o && o.etat === 'lu' ? o.plan : null, at: Date.now() } }); } catch (_) {}
     return { ok: true, essai: true, plan: o && o.etat === 'lu' ? o.plan : null };
+  }
+  // (24 déc., Julien : « une pour Vinted et une pour eBay ») CHANGER DE SITE à 9,99 € / 19,99 € — geste `site` :
+  //   { action: 'offresCompte', quoi: 'site', plateforme: 'vinted' | 'ebay', confirme: true } (SON toucher confirmé)
+  //   ⇒ POST ?mode=compte-vendeur ; rend { ok: true, plateformeSolo } ou { ok: false, code, message, prochainChangement }.
+  //   Le serveur décide de tout (offre à un site, version ouverte, une fois tous les 30 jours, effet immédiat) ; ici rien n'est deviné.
+  if (quoi === 'site') {
+    const pf = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';
+    if (!pf) return { ok: false, code: 'plateforme' };
+    if (msg.confirme !== true) return { ok: false, code: 'confirme' };
+    const r = await routeCompteVrm('compte-vendeur', 'POST', { plateforme: pf, confirme: true });
+    if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
+    if (!r.ok || !(r.j && r.j.ok)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '', prochainChangement: (r.j && r.j.prochainChangement) || null };
+    await oublierOffrePanneau(); _tiersOffreMemo = null;
+    return { ok: true, plateformeSolo: r.j.plateformeSolo || null };
   }
   if (quoi === 'parrain') {
     const code = String((msg && msg.code) || '').trim();

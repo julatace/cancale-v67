@@ -1509,6 +1509,9 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools].of8 .of8-b { flex: 0 0 auto; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--vf-encre); border: 0; font: 600 14px/1 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   [data-offres-vtools].of8 .of8-gerer { width: 100%; margin-top: 12px; min-height: 44px; }
   [data-offres-vtools].of8 .of8-essai { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0; background: none; border: 0; color: #5EEAD4; font: 600 14px/1.2 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
+  /* 24 déc. (Julien : « 2 offres à 10 € et 2 offres à 19,99 €, une pour Vinted et une pour eBay ») : le panneau vend la version VINTED
+     (« l'extension ne va pas dans eBay », 23 déc.) — dite sur la carte ; l'autre version se prend dans l'app. */
+  [data-offres-vtools].of8 .of8-version { display: inline-flex; align-items: center; min-height: 28px; margin-top: 8px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--vf-filet); color: var(--vf-encre); font-size: 12.5px; font-weight: 600; }
   [data-offres-vtools].of8 .of8-payer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vf-filet); }
   [data-offres-vtools].of8 .of8-case { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 4px 0; font-size: 13.5px; line-height: 19px; color: var(--vf-encre); cursor: pointer; }
   [data-offres-vtools].of8 .of8-case input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: #2DD4BF; }
@@ -9343,13 +9346,18 @@ function vrmVerifVisible(sel) {
     else if (!o.paiementOuvert) geste = `<span class="of8-tag of8-bientot" data-of8-ferme>${esc(TU('of8_bientot'))}</span>`;
     else geste = `<button type="button" class="vu-btn of8-b" data-of8-choisir="${id}" aria-expanded="${choisie}">${esc(TU('of8_choisir'))}</button>`;
     const essai = !actuel && id === 'pro' && o.essaiDispo && !o.actif ? `<button type="button" class="vu-lien of8-essai" data-of8-essai>${esc(TU(of8Essai ? 'of8_essai_sur' : 'of8_essai', { n: o.essaiJours || 3 }))}</button>` : '';
+    // 24 déc. (Julien : « 2 offres à 10 € et 2 offres à 19,99 €, une pour Vinted et une pour eBay ») : 9,99 € et 19,99 € existent
+    // chacun en version Vinted et en version eBay. L'extension est l'outil de Vinted (« l'extension ne va pas dans eBay », 23 déc.) :
+    // ce panneau vend la version VINTED, dite sur la carte, et le site part avec le paiement (jamais laissé au serveur).
+    const unSite = id === 'extension' || id === 'pro';
+    const versions = unSite ? `<span class="of8-version" data-version-offre="${id}:vinted">${esc(TU('of8_version_vinted'))}</span>` : '';
     const payer = choisie && ouvert && !o.actif && o.paiementOuvert ? `<div class="of8-payer" data-of8-payer-bloc="${id}">
         <label class="of8-case"><input type="checkbox" data-of8-cgv${of8Cases.cgv ? ' checked' : ''}><span>${esc(TU('of8_cgv'))} <a href="https://vrm.center/legal/cgv.html" target="_blank" rel="noopener">${esc(TU('of8_cgv_lien'))}</a></span></label>
         <label class="of8-case"><input type="checkbox" data-of8-acces${of8Cases.acces ? ' checked' : ''}><span>${esc(TU('of8_acces'))}</span></label>
         <a class="vt6-cta" href="#" role="button" data-vf-plein data-of8-payer="${id}"${of8Cases.cgv && of8Cases.acces && !of8EnVol ? '' : ' aria-disabled="true"'}>${esc(TU('of8_payer', { prix: prix || '' }))}</a></div>` : '';
     return `<li class="of8-o${actuel ? ' of8-actuelle' : ''}${choisie ? ' of8-choisie' : ''}" data-of8-offre="${id}" data-of8-ouvert="${ouvert ? 'oui' : 'non'}">
       <div class="of8-oh"><span class="of8-on"><b>${esc(TU(NOMS_OFFRE8[id]))}</b><small data-of8-prix>${esc(ouvert ? (prix || '—') : TU('of8_bientot'))}</small>${id !== 'gratuit' && ouvert && prix ? `<small data-of8-tva="${o.mentionTva === 'franchise' ? 'franchise' : 'ttc'}">${esc(TU(o.mentionTva === 'franchise' ? 'of8_tva_franchise' : 'of8_tva_ttc'))}</small>` : ''}</span>${geste}</div>
-      <ul class="vt6-b">${bienfaits8(id, g.limites).map((t) => `<li>${COCHE6}<span>${esc(t)}</span></li>`).join('')}</ul>${essai}${payer}</li>`;
+      ${versions}<ul class="vt6-b">${bienfaits8(id, g.limites).map((t) => `<li>${COCHE6}<span>${esc(t)}</span></li>`).join('')}</ul>${essai}${payer}</li>`;
   }
   function offresFeuilleHtml() {
     const o = of8;

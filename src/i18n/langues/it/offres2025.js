@@ -165,4 +165,8 @@ export default {
   "abo.case.cgv.apres": "di VRM.",
   "abo.case.acces": "Chiedo l’accesso immediato. Se recedo entro 14 giorni, mi sarà rimborsata solo la parte non goduta; dopo, la disdetta chiude l’abbonamento alla fine del periodo pagato, senza rimborso",
   "abo.case.acces.lien": "modulo di recesso",
+  "plans20.site.manque": "Scegli il tuo sito (Vinted o eBay) prima di pagare.",   // (24 déc.) offres par site
+  "plans20.site.conf.titre": "Passare il tuo piano a {site}?",   // (24 déc.) offres par site
+  "plans20.site.conf.desc": "Il tuo piano copre un solo sito. Prossimo cambio possibile tra 30 giorni.",   // (24 déc.) offres par site
+  "plans20.site.conf.ok": "Passa a {site}",   // (24 déc.) offres par site
 };

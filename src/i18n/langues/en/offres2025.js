@@ -165,4 +165,8 @@ export default {
   "abo.case.cgv.apres": "of VRM.",
   "abo.case.acces": "I request immediate access. If I withdraw within 14 days, only the unused part will be refunded; after that, cancelling ends the subscription at the end of the paid period, with no refund",
   "abo.case.acces.lien": "withdrawal form",
+  "plans20.site.manque": "Choose your site (Vinted or eBay) before paying.",   // (24 déc.) offres par site
+  "plans20.site.conf.titre": "Switch your plan to {site}?",   // (24 déc.) offres par site
+  "plans20.site.conf.desc": "Your plan covers one site. Next switch possible in 30 days.",   // (24 déc.) offres par site
+  "plans20.site.conf.ok": "Switch to {site}",   // (24 déc.) offres par site
 };

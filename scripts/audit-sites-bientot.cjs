@@ -127,13 +127,15 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href + '?t=' +
     }
   } catch (e) { dit(false, 'O plan-regle se charge', e.message); }
   const cpt = sansCommentaires(lire('api/compte.js'));
-  const iRefus = cpt.indexOf("  if (unePf && !PLATEFORMES_EXTENSION.includes(plateformeSolo)) return repondre(res, 400, { erreur: 'plateforme'");
+  // (24 déc., offres par site) la porte du site au paiement est `siteAuPaiement` (plan-regle.js : une version OUVERTE seulement,
+  // jamais devinée entre deux) — rejouée par scripts/audit-offres-par-site.cjs.
+  const iRefus = cpt.indexOf("  if (unePf && !site.ok) return repondre(res, 400, { erreur: 'plateforme'");
   const iStripe = cpt.indexOf("stripeApi('POST', 'checkout/sessions'");
   dit(iRefus > 0 && iStripe > iRefus, 'O checkout : une plateforme hors liste (Leboncoin, Vestiaire) est refusée (400) AVANT toute session Stripe', `${iRefus} / ${iStripe}`);
-  dit(/const plateformeSolo = unePf \? String\(corps\.plateforme \|\| PLATEFORMES_EXTENSION\[0\]\) : '';/.test(cpt), 'O checkout : la plateforme vient de SON choix, jamais devinée');
+  dit(/const site = siteAuPaiement\(veutExt \? PLAN_EXTENSION : PLAN_PRO, unePf \? corps\.plateforme : ''\);/.test(cpt) && /const plateformeSolo = unePf && site\.ok \? site\.plateforme : '';/.test(cpt), 'O checkout : la plateforme vient de SON choix, jamais devinée');
   dit(/if \(unePf && !PLATEFORMES_EXTENSION\.includes\(plateforme\)\) return repondre\(res, 409, \{ erreur: 'extension'/.test(cpt), 'O changer de plateforme vers Leboncoin / Vestiaire : refusé');
   const osv = sansCommentaires(lire('api/_lib/offres-serveur.js'));
-  dit(/if \(unePf && !PLATEFORMES_EXTENSION\.includes\(plateforme\)\) return repondre\(res, 400, \{ ok: false, raison: 'plateforme'/.test(osv), 'O essai gratuit sur Leboncoin / Vestiaire : refusé');
+  dit(/const site = siteAuPaiement\(plan, unePf/.test(osv) && /if \(unePf && !site\.ok\) return repondre\(res, 400, \{ ok: false, raison: 'plateforme'/.test(osv), 'O essai gratuit sur Leboncoin / Vestiaire : refusé');
 
   // ── A · les anciens abonnés ───────────────────────────────────────────────────────────────────────────────────
   try {

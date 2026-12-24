@@ -165,4 +165,8 @@ export default {
   "abo.case.cgv.apres": "von VRM.",
   "abo.case.acces": "Ich verlange sofortigen Zugang. Widerrufe ich innerhalb von 14 Tagen, wird mir nur der nicht genutzte Teil erstattet; danach endet das Abo nach Kündigung zum Ende des bezahlten Zeitraums, ohne Erstattung",
   "abo.case.acces.lien": "Widerrufsformular",
+  "plans20.site.manque": "Wähle deine Plattform (Vinted oder eBay) vor dem Bezahlen.",   // (24 déc.) offres par site
+  "plans20.site.conf.titre": "Deinen Tarif auf {site} umstellen?",   // (24 déc.) offres par site
+  "plans20.site.conf.desc": "Dein Tarif gilt für eine Plattform. Nächster Wechsel in 30 Tagen möglich.",   // (24 déc.) offres par site
+  "plans20.site.conf.ok": "Zu {site} wechseln",   // (24 déc.) offres par site
 };

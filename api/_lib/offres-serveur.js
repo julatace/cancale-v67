@@ -15,7 +15,7 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { entetesVendeur } from './session.js';
 import {
-  PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLAN_ILLIMITE, PLATEFORMES_EXTENSION, illimiteOuvertAuxClients, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
+  PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLAN_ILLIMITE, PLATEFORMES_EXTENSION, siteAuPaiement, illimiteOuvertAuxClients, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
   planEffectif, statutVivant, planValide, regleVentes, decisionGeste, periodeQuota, plateformeValide, plateformeDe, essaiEnCours,
   droitsDuPlan, decisionCompte, uidValide, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES,
 } from './plan-regle.js';
@@ -474,8 +474,10 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   if (plan === PLAN_ILLIMITE && !illimiteOuvertAuxClients()) return repondre(res, 409, { ok: false, raison: 'bientot', message: 'L’offre à 24,99 € (Vinted et eBay) arrive avec eBay, bientôt.' });
   // (22 déc., grille) 10 € et 20 € : UNE plateforme choisie parmi celles ouvertes aux clients (`PLATEFORMES_EXTENSION`).
   const unePf = plan === PLAN_PRO || plan === PLAN_EXTENSION;
-  const plateforme = unePf ? String((corps && corps.plateforme) || 'vinted') : '';
-  if (unePf && !PLATEFORMES_EXTENSION.includes(plateforme)) return repondre(res, 400, { ok: false, raison: 'plateforme', message: 'Choisis ta plateforme parmi celles proposées.' });
+  // (24 déc., Julien : « une pour Vinted et une pour eBay ») Le site de l'essai : la même règle que le paiement (`siteAuPaiement`).
+  const site = siteAuPaiement(plan, unePf ? corps && corps.plateforme : '');
+  const plateforme = unePf && site.ok ? site.plateforme : '';
+  if (unePf && !site.ok) return repondre(res, 400, { ok: false, raison: 'plateforme', message: site.raison === 'bientot' ? 'Ce site arrive bientôt : choisis la version Vinted.' : 'Choisis ton site (Vinted ou eBay) pour commencer l’essai.' });
   if (!u.emailConfirme) return repondre(res, 403, { ok: false, raison: 'email', message: 'Confirme ton adresse e-mail (le lien reçu à l’inscription) pour commencer l’essai.' });
   const S = service();
   if (!S) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'L’essai n’est pas encore ouvert. Réessaie plus tard.' });

@@ -3361,6 +3361,7 @@
     of8_ton_offre: { fr: "Ton offre", en: "Your plan", es: "Tu oferta", it: "La tua offerta", de: "Dein Angebot" },
     of8_bientot: { fr: "Bientôt", en: "Soon", es: "Pronto", it: "Presto", de: "Bald" },
     of8_changer: { fr: "Changer", en: "Switch", es: "Cambiar", it: "Cambia", de: "Wechseln" },
+    of8_version_vinted: { fr: "Version Vinted", en: "Vinted version", es: "Versión Vinted", it: "Versione Vinted", de: "Vinted-Version" },
     of8_choisir: { fr: "Choisir", en: "Choose", es: "Elegir", it: "Scegli", de: "Wählen" },
     of8_essai: { fr: "Essayer {n} jours sans carte", en: "Try {n} days, no card", es: "Probar {n} días sin tarjeta", it: "Prova {n} giorni senza carta", de: "{n} Tage ohne Karte testen" },
     of8_essai_sur: { fr: "Commencer l’essai de {n} jours", en: "Start the {n}-day trial", es: "Empezar la prueba de {n} días", it: "Inizia la prova di {n} giorni", de: "{n}-Tage-Test starten" },
