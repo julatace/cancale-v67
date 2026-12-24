@@ -249,7 +249,7 @@ export default {
   "stock.hlDernierEtatSuite": "Cerca un N°, fai l’inventario: ciò che annoti parte al ritorno della rete.",
   "stock.hlJamais": "Offline — lo Stock non è mai stato letto su questo dispositivo.",
   "stock.hlJamaisSuite": "Aprilo una volta con la rete: poi funzionerà anche senza.",
-  "stock.hlRefuse": "Cambiare un N° o pubblicare un annuncio richiede la rete: fallo al ritorno.",
+  "stock.hlRefuse": "N° e pubblicazione: al ritorno della rete.",
   "stock.hlVieux": "Quest’ultimo stato ha più di un giorno: un articolo può essere stato venduto — verifica al ritorno della rete.",
   "stock.phraseLectureManque": "Manca una lettura: apri questo sito con l’estensione.",
   "stock.phraseAConfirmer": "Da confermare: ripassa su questo account per rileggerlo.",

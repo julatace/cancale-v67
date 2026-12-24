@@ -249,7 +249,7 @@ export default {
   "stock.hlDernierEtatSuite": "Busca un N°, haz el inventario: lo que anotes se envía al volver la red.",
   "stock.hlJamais": "Sin conexión — el Stock nunca se ha leído en este dispositivo.",
   "stock.hlJamaisSuite": "Ábrelo una vez con red: luego funcionará sin ella.",
-  "stock.hlRefuse": "Cambiar un N° o publicar un anuncio necesita red: hazlo al volver.",
+  "stock.hlRefuse": "N° y publicación: al volver la red.",
   "stock.hlVieux": "Este último estado tiene más de un día: un artículo puede haberse vendido — compruébalo al volver la red.",
   "stock.phraseLectureManque": "Falta una lectura: abre este sitio con la extensión.",
   "stock.phraseAConfirmer": "Por confirmar: vuelve a esta cuenta para releerla.",

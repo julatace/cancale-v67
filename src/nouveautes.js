@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., design-captures) revues 1, 2, 4 et Samsung regardées sur capture : tableau de Ventes qui tient, anneau « ≈ » lisible, cibles de 44 px.
+  { id: 'design-captures-nets', date: '2026-12-24', titre: 'Tableau des ventes plus net', phrase: '« Imprimer » se lit en entier, rien ne se touche.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., revue-design-3) Julien : « je voudrais une vraie surbrillance », « bien entouré ». src/vu/nouveaute.css : contour 2 px, pastille.
   { id: 'nouveau-bien-entoure', date: '2026-12-24', titre: 'Ce qui est nouveau, bien entouré', phrase: 'Un contour net et une pastille « Nouveau », partout.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., onglet-actif) Julien : « la barre des onglets en bas sans distinction ». Capsule derrière l'onglet actif (src/natif/v4.css), aplat net à l'ordinateur.

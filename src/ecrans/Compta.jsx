@@ -3989,13 +3989,15 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
 }
 // ⟦← App.jsx #33⟧
 
+// (24 déc., revue design 2, proposition 4) « supprimer » : le rond du système (`.sb-rond`, 44 px), plus un inline-flex posé à la main
+// avec une marge de -10 px qui le faisait sortir de la carte.
 function ComptaLigne({ gauche, droite, onDel, extra, attrs }) {
   return (
     <div className="vrm-set-ligne" {...(attrs || {})}>
       <span className="vrm-set-lib">{gauche}</span>
       <span className="vrm-display" style={{ fontSize: 15, fontWeight: 600, color: C.text, whiteSpace: 'nowrap', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{droite}</span>
       {extra}
-      <button type="button" onClick={onDel} title={tr('journee.supprimer')} aria-label={tr('journee.supprimer')} data-compta-supprimer="" style={{ border: 'none', background: 'transparent', color: C.muted, cursor: 'pointer', flexShrink: 0, lineHeight: 1, padding: 0, minHeight: 44, minWidth: 44, marginRight: -10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={16} /></button>
+      <button type="button" onClick={onDel} title={tr('journee.supprimer')} aria-label={tr('journee.supprimer')} data-compta-supprimer="" className="sb-rond" style={{ color: C.muted }}><Icon name="close" size={16} /></button>
     </div>
   );
 }

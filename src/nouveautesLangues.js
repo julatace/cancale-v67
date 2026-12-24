@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'design-captures-nets': {
+    en: ['A cleaner sales table', '“Print” reads in full, nothing overlaps.'],
+    es: ['Tabla de ventas más clara', '«Imprimir» se lee entero, nada se toca.'],
+    it: ['Tabella vendite più pulita', '«Stampa» si legge per intero, niente si tocca.'],
+    de: ['Klarere Verkaufstabelle', '„Drucken“ ist ganz lesbar, nichts überlappt.'],
+  },
   'nouveau-bien-entoure': {
     en: ['What’s new, clearly outlined', 'A sharp outline and a “New” badge, everywhere.'],
     es: ['Lo nuevo, bien rodeado', 'Un contorno nítido y una etiqueta «Nuevo», en todas partes.'],

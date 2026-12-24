@@ -12,7 +12,7 @@ require('./_porte-banc.cjs');
 //  BANC_LENT), `erreur` (base en 503, BANC_PANNE). `fiche` : la première rangée de la liste touchée (fiche d'annonce,
 //  détail d'une vente), puis la capture de la feuille.
 //
-//  Variables : `SHOTS=<dossier>` (obligatoire), `ECRANS=journee,paires,ventes`, `ETATS=plein,vide,chargement,erreur`,
+//  Variables : `SHOTS=<dossier>` (obligatoire), `ECRANS=journee,annonces,ventes`, `ETATS=plein,vide,chargement,erreur`,
 //  `LARGEURS=390,1512`, `THEMES=clair,sombre`, `PLEINE=1` (aussi la page entière), `FICHE=1` (la feuille d'une rangée),
 //  `ATTENTE=ms` (après le premier rendu, 4000 par défaut), `BANC_DIST=…` (avant/après).
 //  Une capture déjà écrite n'est pas refaite (reprise après une coupure), sauf `REFAIRE=1`.
@@ -28,7 +28,7 @@ const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim
 const OUT = process.env.SHOTS;
 if (!OUT) { console.log('SHOTS=<dossier> manque'); process.exit(2); }
 fs.mkdirSync(OUT, { recursive: true });
-const ECRANS = liste('ECRANS', 'journee,paires,ventes');
+const ECRANS = liste('ECRANS', 'journee,annonces,ventes');  // (24 déc.) « paires » n'ouvre aucun écran (resté sur Aujourd'hui) : l'onglet est « annonces »
 const ETATS = liste('ETATS', 'plein,vide,chargement,erreur');
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');

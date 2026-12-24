@@ -18,6 +18,12 @@
 :root:root body .n-delai.is-grand .n-delai-u { margin-left: 2px !important; font-weight: 600 !important; opacity: 0.72 !important; }
 :root:root body .n-delai.is-grand .n-delai-env { margin-right: 1px !important; font-weight: 600 !important; opacity: 0.72 !important; }
 :root:root body .n-delai.is-grand.is-estime .n-delai-n { font-size: 12px !important; }
+/* (24 déc., revue design 1 sur capture) « ≈6j » touchait l'anneau en pointillés des deux côtés (capture Ventes 1512) : l'estimée se
+   resserre (≈ et j plus petits, sans marge) et reste DANS le cercle ; les pointillés et le « ≈ » disent toujours « estimée ». */
+:root:root body .n-delai.is-grand.is-estime .n-delai-texte { max-width: 24px !important; letter-spacing: -0.04em !important; }
+:root:root body .n-delai.is-grand.is-estime .n-delai-n { font-size: 11px !important; }
+:root:root body .n-delai.is-grand.is-estime .n-delai-env { margin-right: 0 !important; font-size: 9px !important; }
+:root:root body .n-delai.is-grand.is-estime .n-delai-u { margin-left: 1px !important; font-size: 9px !important; }
 :root:root body .n-delai.is-grand.is-presse { color: var(--n-accent) !important; }
 :root:root body .n-delai.is-grand.is-presse .n-delai-texte { color: var(--n-accent) !important; font-weight: 700 !important; }
 :root:root body .n-delai.is-grand.is-presse .n-delai-u { opacity: 1 !important; font-weight: 700 !important; }
