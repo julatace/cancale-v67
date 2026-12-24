@@ -230,14 +230,15 @@ async function ordiSites(nav, b, sombre, erreursTout) {
   const { ctx, pg, erreurs } = await ouvrir(nav, { W: 1512, sombre, b, url: '/?tab=journee', dsf: DSF });
   await pret(pg);
   const actifs = () => pg.evaluate(() => [...document.querySelectorAll('[data-rail-natif] [aria-current="page"]')].map((x) => x.getAttribute('data-espace-onglet') || x.getAttribute('data-nav-entree')));
-  for (const site of ['leboncoin', 'ebay']) {
+  // (24 déc.) La tête de la colonne : Ma journée · Vinted · eBay · Stock · Argent (Leboncoin et Vestiaire, sites en trop, au groupe « Sites »).
+  for (const site of ['vinted', 'ebay']) {
     await pg.click(`[data-rail-natif] [data-n1-site="${site}"]`).catch(() => {}); await pg.waitForTimeout(2000);
     const esp = await pg.evaluate(() => (document.querySelector('[data-rail-natif]') || { getAttribute: () => '' }).getAttribute('data-lat-espace'));
     const cible = site === 'ebay' ? 'commandes' : 'ventes';
     await pg.click(`[data-rail-natif] [data-espace-onglet="${cible}"]`).catch(() => {}); await pg.waitForTimeout(1800);
     const r = { esp, actifs: await actifs(), ecran: await ecranVu(pg) };
     dit(r.esp === site && r.ecran === 'ventes' && r.actifs.join() === cible, `N6 ${t} : ${site} ⇒ la colonne de son espace ; ${cible} s’allume, lui seul`, r);
-    if (site === 'leboncoin') await pg.screenshot({ path: path.join(SHOTS, `1512-${sombre ? 'sombre' : 'clair'}-n6-leboncoin.png`) });
+    if (site === 'vinted') await pg.screenshot({ path: path.join(SHOTS, `1512-${sombre ? 'sombre' : 'clair'}-n6-vinted.png`) });
     await pg.click('[data-rail-natif] [data-esp-retour]').catch(() => {}); await pg.waitForTimeout(1500);
   }
   erreursTout.push(...erreurs); await ctx.close();

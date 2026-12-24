@@ -19978,7 +19978,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, id
   // Argent, ce Menu le porte EN TÊTE (« Modifier » à côté) : un écran hors de la barre reste à deux touchers.
   const groupePlus = (dejaLa) => {
     // (24 déc.) Les écrans du niveau 1 PAR DÉFAUT qu'elle a retirés de SA barre (src/navigation/espaces.js `horsBarreNiveau1`).
-    const hors = ordi ? [] : horsBarreNiveau1(idsN1, contexteOnglets().sites);
+    // (24 déc.) Un site hors de SON offre n'y est jamais une tuile normale : il est flouté plus bas (« Avec l'offre supérieure »).
+    const horsOffre = new Set(sitesAutres({ offre: sitesDeLOffreIci(), ouverts: plateformesOuvertesIci() }).map((x) => x.site));
+    const hors = ordi ? [] : horsBarreNiveau1(idsN1, contexteOnglets().sites).filter((id) => !horsOffre.has(id));
     return hors.length ? [{ titre: tr('onglets.plus.groupe'), cle: 'plus', action: 'modifier', tuiles: hors.map((id) => { const t = tuileOnglet(id); return t && !dejaLa.has(t.cle) ? t : null; }).filter(Boolean) }] : [];
   };
   const ouvrirAutomatismes = () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' });
