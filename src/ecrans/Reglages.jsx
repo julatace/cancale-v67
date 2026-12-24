@@ -100,7 +100,8 @@ function OuJenSuisParcours() {
   const etape = o.etape ? tr('dm.court.' + o.etape) : '';
   return <span data-pn-ou={o.cle} data-pn-ou-etape={o.etape || ''}>{tr('dm.reglage.ou.' + o.cle, { etape })}</span>;
 }   // (15 nov.) l'onglet « Nouveaux comptes » du propriétaire
-import { DemandesAideRecues, ConfigDiscordAide } from '../composants/EcrireSupport.jsx';   // (13 nov., lot 55) « Demandes d'aide » (propriétaire)
+import { DemandesAideRecues, ConfigDiscordAide } from '../composants/EcrireSupport.jsx';
+import { MesDemandesAide, BoiteIdees } from '../composants/SupportPlus.jsx';   // (24 déc.) 55 « Mes demandes » + accès du support (75) · 100 la boîte à idées   // (13 nov., lot 55) « Demandes d'aide » (propriétaire)
 import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';
 import { PLATEFORMES_COMPTES, etatCompteLie, ageLecture, nomCompteLie, LIBELLE_ETAT } from '../comptesLies.js';
 import { contactEmail, CONTACT_A_VENIR } from '../contact.js';
@@ -3233,6 +3234,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       AUTH.user && !proprioInst && { id:'mon-avis', type:'panneau', nu:true, ic:'avisBulle', lib:tr('avis.mien.lib'), desc:tr('avis.mien.desc'), data:{ 'data-reglage-mon-avis':'' }, el:<MonAvisApp/> },
       proprioInst && { id:'avis-clients', type:'panneau', nu:true, ic:'avisListe', lib:tr('avis.proprio.lib'), desc:tr('avis.proprio.desc'), data:{ 'data-reglage-avis-clients':'' }, el:<AvisProprioApp/> },
       proprioInst && { id:'demandes-aide', type:'panneau', nu:true, ic:'more', lib:tr('reglages.demandesAide.lib'), desc:tr('reglages.demandesAide.desc'), data:{ 'data-reglage-demandes-aide':'' }, el:<><ConfigDiscordAide entetes={enTeteSession}/><DemandesAideRecues entetes={enTeteSession} Bouton={Bouton} PanneEl={EtatPanne}/></> },
+      // (24 déc., 55 · 56 · 75) SES demandes, les réponses de VRM, et l'accès du support en lecture seule (30 min, journal, révocable).
+      AUTH.user && !proprioInst && { id:'mes-demandes', type:'panneau', nu:true, ic:'chat', lib:tr('sup.mes.lib'), desc:tr('sup.mes.desc'), data:{ 'data-reglage-mes-demandes':'' }, el:<MesDemandesAide entetes={enTeteSession} Bouton={Bouton}/> },
+      // (24 déc., 100) La boîte à idées : chacun propose et vote ; le propriétaire pose un statut.
+      AUTH.user && { id:'boite-idees', type:'panneau', nu:true, ic:'ampoule', lib:tr('sup.id.lib'), desc:tr('sup.id.desc'), data:{ 'data-reglage-boite-idees':'' }, el:<BoiteIdees entetes={enTeteSession} Bouton={Bouton}/> },
       // (11 nov., agent2-cloisonnement) Le parcours d'un nouveau vendeur joué sur des comptes FICTIFS (src/simulationCompte.js) : propriétaire seul.
       // (15 nov.) « Ce que voit un nouveau » : l'aperçu en bac à sable et où s'arrêtent les vrais inscrits (403 à tout autre compte).
       proprioInst && { id:'nouveaux-comptes', type:'panneau', nu:true, ic:'nouveauCompte', lib:tr('nc.lib'), desc:tr('nc.desc'), data:{ 'data-reglage-nouveaux-comptes':'' }, el:<NouveauxComptes entetes={enTeteSession}/> },

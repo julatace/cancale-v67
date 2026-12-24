@@ -20,6 +20,8 @@ import { BoutonBase, SegmenteBase } from './Bouton.jsx';
 import { tr, localeCourante } from '../i18n/index.js';
 import { nomEcranLisible } from '../App.jsx';
 import { normaliserDemandeAide, lignesApercuAide, posterDemandeAide, phraseRefusAide, estCaptureValable, TEXTE_AIDE_MAX, PHRASE_RIEN_DAUTRE, PHRASE_REPONSE, ACCUSE_AIDE } from '../demandeAide.js';
+import { DelaiAide, FichesSuggerees, RepondreDemandeAide, AccesSupportProprio } from './SupportPlus.jsx';   // (24 déc.) 55-59, 75
+import { BoutonTraduire } from '../TraduireLocal.jsx';   // (24 déc., 59) le traducteur intégré à Chrome, local
 
 const S = {
   muet: { color: 'var(--vrm-muted)', fontSize: 13, lineHeight: 1.45 },
@@ -52,7 +54,7 @@ export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depui
     let r;
     try { r = await envoyer(apercu, { entetes: entetes ? entetes() : {}, discord: relaisDiscord && discord, capture: avecImage ? image : null }); } catch (_) { r = { envoye: false, raison: 'reseau' }; }
     if (!vivant.current) return;
-    if (r && r.envoye === true) setEtat({ phase: 'recu', id: r.id });
+    if (r && r.envoye === true) setEtat({ phase: 'recu', id: r.id, at: new Date().toISOString() });
     else setEtat({ phase: 'refus', phrase: phraseRefusAide(r) });
   };
   return (
@@ -60,7 +62,9 @@ export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depui
       {etat.phase === 'recu' ? (
         <div data-support-etat="recu" data-support-id={etat.id} role="status">
           <p style={{ fontSize: 17, fontWeight: 600, margin: '4px 0 6px', color: 'var(--vrm-ink)' }}>{ACCUSE_AIDE}</p>
-          <p style={{ ...S.muet, margin: '0 0 16px' }}>{PHRASE_REPONSE}</p>
+          <p style={{ ...S.muet, margin: 0 }}>{PHRASE_REPONSE}</p>
+          <DelaiAide at={etat.at}/>
+          <p style={{ ...S.muet, margin: '6px 0 16px' }} data-support-ou-lire="">{tr('sup.mes.ouLire')}</p>
           <Bouton variante="primaire" plein onClick={onClose}>Fermer</Bouton>
         </div>
       ) : (
@@ -70,7 +74,9 @@ export function EcrireSupportFeuille({ onClose, contexte, entetes, masque, depui
             placeholder={tr('td.exCommentRelierMon')}
             onChange={(e) => { setTexte(e.target.value); if (etat.phase === 'refus') setEtat({ phase: 'ecrire' }); }}
             style={{ width: '100%', boxSizing: 'border-box', minHeight: 112, resize: 'vertical', fontSize: 17, lineHeight: 1.4, padding: '12px 14px', borderRadius: 12, border: '1px solid var(--vrm-line)', background: 'var(--vrm-surface)', color: 'var(--vrm-ink)', fontFamily: 'inherit', outline: 'none' }}/>
-          <p style={{ ...S.muet, margin: '6px 2px 12px' }}>{PHRASE_REPONSE}</p>
+          <FichesSuggerees texte={texte} onAller={onClose}/>
+          <p style={{ ...S.muet, margin: '6px 2px 0' }}>{PHRASE_REPONSE}</p>
+          <div style={{ marginBottom: 12 }}><DelaiAide/></div>
           <section data-support-apercu="" aria-label={tr('td.quiPartAvecQuestion')}>
             <h3 style={{ fontSize: 13, fontWeight: 600, color: 'var(--vrm-muted)', margin: '0 0 8px' }}>Ce qui part, exactement</h3>
             <dl style={{ ...S.carte, margin: 0, padding: '4px 14px' }}>
@@ -183,6 +189,7 @@ export function DemandesAideRecues({ entetes, Bouton = BoutonBase, fetcher = (ty
   const montres = vue === 'atraiter' ? aTraiter : liste;
   return (
     <div data-demandes-aide={liste.length} data-demandes-aide-a-traiter={aTraiter.length}>
+      <AccesSupportProprio entetes={entetes} Bouton={Bouton} fetcher={fetcher}/>
       <SegmenteBase label={tr('adm3.demandesAide')} value={vue} onChange={setVue} style={{ marginBottom: 12 }}
         options={[{ v: 'atraiter', l: 'À traiter', n: aTraiter.length || null }, { v: 'toutes', l: 'Toutes', n: liste.length || null }]}/>
       {msg && <p role="alert" style={{ ...S.muet, color: 'var(--vrm-warn)' }}>{msg}</p>}
@@ -197,6 +204,7 @@ export function DemandesAideRecues({ entetes, Bouton = BoutonBase, fetcher = (ty
               </div>
               <p style={{ margin: '6px 0 8px', fontSize: 15, lineHeight: 1.45, color: 'var(--vrm-ink)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{d.texte}</p>
               <p style={{ ...S.muet, margin: 0 }}>App {d.version || '—'} · extension {d.extension || 'pas connue'}{d.extEtat ? ` (${d.extEtat})` : ''} · {d.navigateur}{d.langue ? ` · ${d.langue}` : ''}{d.plan ? ` · ${d.plan}` : ''} · compte {d.de.slice(0, 8)}</p>
+              <BoutonTraduire texte={d.texte}/>
               {d.capture === 'oui' ? <CaptureDemande d={d} entetes={entetes} fetcher={fetcher} Bouton={Bouton}/> : null}
               <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 {d.repondre
@@ -206,6 +214,7 @@ export function DemandesAideRecues({ entetes, Bouton = BoutonBase, fetcher = (ty
                   {d.traitee ? 'Rouvrir' : 'Traitée'}
                 </Bouton>
               </div>
+              <RepondreDemandeAide d={d} entetes={entetes} Bouton={Bouton} fetcher={fetcher} onRepondu={(x, r) => setListe((l) => (Array.isArray(l) ? l.map((y) => (y.de === x.de && y.id === x.id ? { ...y, traitee: true, reponses: [...(y.reponses || []), r] } : y)) : l))}/>
             </li>
           ))}
         </ul>

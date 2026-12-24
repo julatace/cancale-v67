@@ -120,6 +120,8 @@ import { envoyerSignalement, listerSignalements, marquerTraite, repondreSignalem
 import { routeParcoursComptes } from './_lib/parcours-comptes.js';   // (15 nov.) Réglages → Nouveaux comptes : où les inscrits s'arrêtent (anonyme)
 // (13 nov., lot 55) « Écrire au support » : la question, cinq faits techniques, rangée chez LUI (api/_lib/demande-aide.js).
 import { envoyerDemandeAide, listerDemandesAide, marquerDemandeTraitee, configAide, lireCaptureAide, mailerSmtp } from './_lib/demande-aide.js';
+import { repondreDemande, joindreReponses, mesDemandes, ouvrirAcces, fermerAcces, monAcces, accesOuverts, lireCommeSupport } from './_lib/support-plus.js';   // (24 déc.) 55 réponse dans VRM · 75 accès du support en lecture seule
+import { listerIdees, agirIdee } from './_lib/boite-idees.js';   // (24 déc.) 100 la boîte à idées
 import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies, ecrirePublies, tousLesAvis, avisPublics } from './_lib/avis-clients.js';   // (1er déc., lot avis-clients)
 import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.js';   // (12 nov., ext. 5.371) « Envoyer un rapport »
 import { routeAlertes } from './_lib/alertes-production.js';
@@ -2869,11 +2871,33 @@ async function demandeAide(req, res) {
   // (1er déc., lot aide-question) `vue=config` : le lien de la communauté Discord et « le relais existe » (oui/non).
   if (req.method === 'GET' && req.query && req.query.vue === 'config') return repondre(res, 200, configAide());
   if (req.method === 'GET' && req.query && req.query.capture) { const r = await lireCaptureAide({ utilisateur, cle: String(req.query.capture) }); return repondre(res, r.code, r.corps); }
-  if (req.method === 'GET') { const r = await listerDemandesAide({ utilisateur }); return repondre(res, r.code, r.corps); }
+  // (24 déc., 55 · 75) Le client : SES demandes et leurs réponses ; SON accès du support. Le propriétaire : les accès
+  // ouverts, et la lecture pendant l'accès (journalisée chez le client, api/_lib/support-plus.js).
+  const vue = String((req.query && req.query.vue) || '');
+  if (req.method === 'GET' && vue === 'miennes') { const r = await mesDemandes({ utilisateur }); return repondre(res, r.code, r.corps); }
+  if (req.method === 'GET' && vue === 'mon-acces') { const r = await monAcces({ utilisateur }); return repondre(res, r.code, r.corps); }
+  if (req.method === 'GET' && vue === 'acces') { const r = await accesOuverts({ utilisateur }); return repondre(res, r.code, r.corps); }
+  if (req.method === 'GET' && vue === 'lire') { const r = await lireCommeSupport({ utilisateur, de: req.query.de, ligne: req.query.ligne }); return repondre(res, r.code, r.corps); }
+  if (req.method === 'GET') { const r = await listerDemandesAide({ utilisateur }); if (r.code === 200) r.corps.demandes = await joindreReponses(r.corps.demandes); return repondre(res, r.code, r.corps); }
   const corps = await lireCorpsJson(req);
   if (!corps || typeof corps !== 'object') return repondre(res, 400, { ok: false, raison: 'corps' });
   if (corps.action === 'traitee') { const r = await marquerDemandeTraitee({ utilisateur, corps }); return repondre(res, r.code, r.corps); }
+  if (corps.action === 'repondre') { const r = await repondreDemande({ utilisateur, corps, mailer: mailerSmtp(), pousser: (notif, owner) => contexteVendeur.run({ owner }, () => sendPushToAll(notif)) }); return repondre(res, r.code, r.corps); }
+  if (corps.action === 'acces-ouvrir') { const r = await ouvrirAcces({ utilisateur }); return repondre(res, r.code, r.corps); }
+  if (corps.action === 'acces-fermer') { const r = await fermerAcces({ utilisateur }); return repondre(res, r.code, r.corps); }
   const r = await envoyerDemandeAide({ utilisateur, corps, mailer: mailerSmtp(), pousser: (notif, proprio) => contexteVendeur.run({ owner: proprio }, () => sendPushToAll(notif)) });
+  return repondre(res, r.code, r.corps);
+}
+
+// ── LA BOÎTE À IDÉES (24 déc., proposition 100, api/_lib/boite-idees.js) ─────────────────────────────────────────
+async function boiteIdees(req, res) {
+  const utilisateur = await vendeurExige(req, res);
+  if (!utilisateur) return;
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'GET') { const r = await listerIdees({ utilisateur }); return repondre(res, r.code, r.corps); }
+  const corps = await lireCorpsJson(req);
+  if (!corps || typeof corps !== 'object') return repondre(res, 400, { ok: false, raison: 'corps' });
+  const r = await agirIdee({ utilisateur, corps });
   return repondre(res, r.code, r.corps);
 }
 
@@ -3192,6 +3216,7 @@ export default async function handler(req, res) {
   }
   if (mode === 'signalement') return (m === 'GET' || m === 'POST') ? signalement(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'aide') return (m === 'GET' || m === 'POST') ? demandeAide(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  if (mode === 'idees') return (m === 'GET' || m === 'POST') ? boiteIdees(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (24 déc., 100) la boîte à idées
   if (mode === 'avis') return (m === 'GET' || m === 'POST') ? avisClients(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (1er déc., lot avis-clients)
   // (23 déc.) Les signaux de panne ANONYMES de l'extension (migration 070 ; absente ⇒ 503 `migration-070`).
   if (mode === 'rapport-extension' && req.query && req.query.quoi === 'panne') {

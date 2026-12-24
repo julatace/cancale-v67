@@ -53,7 +53,7 @@ export function sceauDemande(owner, id, d, service) {
   const corps = [String(owner).toLowerCase(), id, d.at || '', ...CHAMPS_AIDE_V1.map((c) => (d[c] == null ? '' : String(d[c]))), ...diag].join('\u0001');
   return b64url(crypto.createHmac('sha256', cle).update(corps).digest()).slice(0, 32);
 }
-function sceauValable(owner, id, d, service) {
+export function sceauValable(owner, id, d, service) {
   const attendu = sceauDemande(owner, id, d, service);
   const lu = String((d && d.sceau) || '');
   if (!attendu || lu.length !== attendu.length) return false;
@@ -223,11 +223,11 @@ export async function adresseCompte(owner, { env = process.env, fetcher = fetchA
   } catch (_) { return null; }
 }
 
-async function lireJson(fetcher, adresse, entetes) {
+export async function lireJson(fetcher, adresse, entetes) {
   try { const r = await fetcher(adresse, { headers: entetes }); if (!r.ok) return null; const j = await r.json().catch(() => null); return Array.isArray(j) ? j : null; }
   catch (_) { return null; }
 }
-async function exigerProprio({ utilisateur, env, fetcher }) {
+export async function exigerProprio({ utilisateur, env, fetcher }) {
   if (!cfg(env).service) return { code: 503, corps: { ok: false, raison: 'non-configure' } };
   const proprio = await proprietaireInstallation({ env, fetcher });
   if (!proprio) return { code: 503, corps: { ok: false, raison: 'destinataire-inconnu' } };
@@ -236,7 +236,7 @@ async function exigerProprio({ utilisateur, env, fetcher }) {
 }
 
 // ── GET (session, PROPRIÉTAIRE seulement) : la liste ─────────────────────────
-const SELECT_LISTE = ['owner', 'id', ...CHAMPS_AIDE.map((c) => `${c}:data->>${c}`), 'at:data->>at', 'sceau:data->>sceau'].join(',');
+export const SELECT_LISTE = ['owner', 'id', ...CHAMPS_AIDE.map((c) => `${c}:data->>${c}`), 'at:data->>at', 'sceau:data->>sceau'].join(',');
 export async function listerDemandesAide({ utilisateur, env = process.env, fetcher = fetchAvecDelai, adresseDe = null }) {
   const p = await exigerProprio({ utilisateur, env, fetcher });
   if (!p.proprio) return p;
