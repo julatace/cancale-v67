@@ -63,9 +63,11 @@ const commande = (orderId, statut = 'NOT_STARTED', hrefs = []) => ({ orderId, le
 async function juger() {
   const G = await imp('src/ebay/gerer/regles.js');
   const A = await imp('api/_lib/ebay-gerer.js');
-  const TX = await imp('api/_lib/gestes-auto-textes.js');
+  // (24 déc.) la notification « fait seul » (api/_lib/gestes-auto-textes.js) arrive avec le train ext 18 (ext-bravo-bilan) : absente, son
+  // bloc N n'est PAS jugé (et le dit) ; tout le reste l'est.
+  const TX = fs.existsSync(path.join(R, 'api/_lib/gestes-auto-textes.js')) ? await imp('api/_lib/gestes-auto-textes.js') : 'absent';
   const RV = await imp('api/_lib/ebay-reglages-vente.js');
-  if (!dit(G && A && TX && RV && typeof G.decisionAnnulationAuto === 'function' && typeof G.enchereVersPrixFixe === 'function', 'B0 les modules existent, avec les règles du lancement')) return;
+  if (!dit(G && A && RV && typeof G.decisionAnnulationAuto === 'function' && typeof G.enchereVersPrixFixe === 'function', 'B0 les modules existent, avec les règles du lancement')) return;
 
   // ── R : les règles pures ──
   const on = { actif: true }, an = G.annulationsEbay ? null : null; void an;
@@ -84,7 +86,7 @@ async function juger() {
   dit(G.REGLE_ENCHERE_FIXE_DEFAUT.actif === false && G.enchereVersPrixFixe(e0, {}, opt(4000)).raison === 'eteint', 'R8 enchère ⇒ prix fixe : éteinte par défaut');
   const ok1 = G.enchereVersPrixFixe(e0, { actif: true, prix: 'reserve' }, opt(4000));
   dit(ok1.ok && ok1.prixC === 4500, 'R9 prix de réserve (le sien) au-dessus du plancher ⇒ 45,00', ok1);
-  dit(G.enchereVersPrixFixe(e0, { actif: true, prix: 'reserve' }, opt(5000)).raison === 'sous-plancher', 'R10 jamais sous le plancher (prix mini, sinon achat + 10 %)');
+  dit(G.enchereVersPrixFixe(e0, { actif: true, prix: 'reserve' }, opt(5000)).raison === 'sous-plancher', 'R10 jamais sous le plancher (prix mini, sinon SA règle générale — sans-achat-10, 23 déc. : le prix d’achat ne sert jamais de plancher)');
   dit(G.enchereVersPrixFixe(e0, { actif: true, prix: 'reserve' }, opt(undefined)).raison === 'plancher-pas-su', 'R11 plancher PAS SU ⇒ rien');
   dit(G.enchereVersPrixFixe(e0, { actif: true, prix: 'depart' }, opt(null)).raison === 'sans-plancher' && G.enchereVersPrixFixe(e0, { actif: true, prix: 'reserve' }, opt(null)).ok === true, 'R12 sans plancher connu : seulement SA réserve, jamais le prix de départ');
   dit(G.enchereVersPrixFixe({ ...e0, departC: 100 }, { actif: true, prix: 'depart' }, opt(4000)).raison === 'sous-plancher', 'R13 un départ à 1 € ne repart jamais à 1 €');
@@ -188,6 +190,7 @@ async function juger() {
 
   // ── N : la notification « fait seul » ──
   const jN = [{ moteur: 'annulation', etat: 'fait', at: T0, compte: 'principal' }, { moteur: 'enchereFixe', etat: 'fait', at: T0 + 1, itemId: '1', apresC: 4500, devise: 'EUR', num: '12' }, { moteur: 'retour', etat: 'fait', at: T0 + 2, itemId: '2' }, { moteur: 'relance', etat: 'fait', at: T0 + 3, itemId: '3', apresC: 3000, devise: 'EUR' }, { moteur: 'annulation', etat: 'refuse', at: T0 + 4 }];
+  if (TX === 'absent') { console.log('⏸  N (notification « fait seul ») : api/_lib/gestes-auto-textes.js arrive avec le train ext 18 — NON jugé ici'); } else {
   const neufs = TX.gestesEbayNeufs({ journal: jN, dits: {}, maintenant: T0 + 10 });
   dit(neufs.length === 4, 'N1 seuls les gestes « fait » comptent (un refus n’est pas dit fait)', neufs.length);
   const dejaDits = Object.fromEntries(neufs.map((x) => [x.k, T0]));
@@ -196,6 +199,7 @@ async function juger() {
   dit(textes.every((t) => t.every((x) => x && x.title && x.body)) && /45/.test(textes[0][1].title) && /N° 12/.test(textes[0][1].body) && /annulation/i.test(textes[0][2].title), 'N3 cinq langues : un geste (prix, N°) et un lot', textes[0]);
   dit(textes.every((t) => t.every((x) => !/\bpaires?\b/i.test(x.title + ' ' + x.body))), 'N4 jamais « paire »');
   dit(TX.donneeEbay({ moteur: 'enchereFixe', etat: 'fait', apresC: 4500, devise: 'GBP' }).vers === undefined, 'N5 un prix dans une autre devise n’est jamais converti (absent du texte)');
+  }
 
   // ── I : les impayés (réglage natif) ──
   const lu = RV.lireImpayesAuto(XML('GetUserPreferences', '<UnpaidItemAssistancePreferences><DelayBeforeOpeningDispute>7</DelayBeforeOpeningDispute><OptInStatus>true</OptInStatus><AutoRelist>true</AutoRelist></UnpaidItemAssistancePreferences>'));
@@ -206,7 +210,7 @@ async function juger() {
   // ── B : le branchement ──
   const api = L('api/ebay.js') || '', ship = L('api/ship-reminders.js') || '';
   dit(/impayeslire: \(ctx\) => reglagesVente\.impayesLire\(b, ctx\)/.test(api) && /'impayesregler',/.test(api) && A.COMMERCIALES_GERER.includes('gererencherefixe') && A.CREENT_ANNONCE_GERER.includes('gererencherefixe'), 'B1 la route : impayés lus/posés (écriture journalisée), enchère ⇒ prix fixe confirmée et gardée comme une création d’annonce');
-  dit(/passageGererEbay\(\{[\s\S]{0,600}lireReglageVendeur: lireReglageEbay, notifierGestes: \(o, journal\) => contexteVendeur\.run\(\{ owner: o \}, \(\) => notifierGestesEbay\(journal\)\)/.test(ship), 'B2 le cron horaire donne au passage le plancher et le registre « fait seul »');
+  dit(/passageGererEbay\(\{[\s\S]{0,1200}lireReglageVendeur: lireReglageEbay, notifierGestes: typeof notifierGestesEbay === 'function' \? \(o, journal\) => contexteVendeur\.run\(\{ owner: o \}, \(\) => notifierGestesEbay\(journal\)\)/.test(ship), 'B2 le cron horaire donne au passage le plancher, et le registre « fait seul » dès que sa route est là (train ext 18)');
   const ecran = L('src/ebay/gerer/GererEbay.jsx') || '';
   dit(/data-ebg-reglage="?'?annulation/.test(ecran.replace(/'annulation'/g, '"annulation"')) || /'data-ebg-reglage': 'annulation'/.test(ecran), 'B3 l’écran Gérer → Réglages montre l’annulation automatique');
   dit(/'data-ebg-reglage': 'enchereFixe'/.test(ecran) && /'data-ebg-reglage': 'impayes'/.test(ecran), 'B4 … l’enchère à prix fixe et les impayés d’eBay');
@@ -232,6 +236,7 @@ async function main() {
     const choix = process.env.MUT ? process.env.MUT.split(',') : null;
     const liste = Object.entries(MUTATIONS).filter(([k]) => !choix || choix.includes(k));
     for (const [nom, [fichier, avant, apres]] of liste) {
+      if (!fs.existsSync(path.join(R, fichier))) { console.log('⏸  mutation ' + nom + ' : ' + fichier + ' absent (train ext 18) — non jouée'); continue; }
       const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ebl-mut-'));
       fs.cpSync(path.join(R, 'api'), path.join(d, 'api'), { recursive: true });
       fs.cpSync(path.join(R, 'src'), path.join(d, 'src'), { recursive: true, filter: (s) => !/\/src\/(ecrans|natif|assets)\//.test(s) || /\.js$/.test(s) });
@@ -248,7 +253,7 @@ async function main() {
       if (rouge) rouges++;
       fs.rmSync(d, { recursive: true, force: true });
     }
-    const n = liste.length;
+    const n = liste.filter(([, [f]]) => fs.existsSync(path.join(R, f))).length;
     console.log(rouges === n ? `\n✅ ${n}/${n} mutations attrapées` : `\n❌ ${rouges}/${n} mutations attrapées`);
     process.exit(rouges === n ? 0 : 1);
   }

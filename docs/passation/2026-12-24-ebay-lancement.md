@@ -6,7 +6,7 @@ plein de choses. » Il fait l’essai sur son VRAI compte eBay le 24 au matin. L
 d’OUVERTURE seulement après cet essai.
 
 Règles tenues : aucune écriture dans la base de production, aucun appel réel à eBay (toutes les preuves passent par des
-doublures aux formes officielles), jamais d’achat d’étiquette (§2.8), jamais sous le plancher (prix mini, sinon achat + 10 %),
+doublures aux formes officielles), jamais d’achat d’étiquette (§2.8), jamais sous le plancher (prix mini, sinon SA règle générale — sans-achat-10, 23 déc. : le prix d’achat ne sert jamais de plancher),
 rien qui cible d’anciens acheteurs, aucune promotion au clic (coût sur son eBay, son refus).
 
 ---

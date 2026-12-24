@@ -507,7 +507,7 @@ export async function passageGererEbay(d) {
     // (24 déc., ebay-lancement) Ce que les règles ont fait SEULES chez ce vendeur : son journal, puis UNE notification « fait seul »
     // (le registre `vrm_auto_dit`, api/_lib/gestes-auto-notif.js — chaque geste une fois).
     const faits = [];
-    // Le plancher (prix mini, sinon achat + 10 %) : la lecture des moteurs eBay (`lectureVendeur`), une fois par vendeur, seulement
+    // Le plancher (prix mini, sinon SA règle générale — sans-achat-10, 23 déc. : le prix d’achat ne sert jamais de plancher) : la lecture des moteurs eBay (`lectureVendeur`), une fois par vendeur, seulement
     // si une enchère peut repartir à prix fixe. Pas lu ⇒ undefined partout (« pas su » : rien ne part).
     let lv = null;
     const enchereAllumee = Object.values((regl && regl.comptes) || {}).some((c) => c && c.enchereFixe && c.enchereFixe.actif === true);
@@ -593,7 +593,7 @@ export async function passageGererEbay(d) {
 }
 // Le N° d'un SKU VRM (`VRM-12` ⇒ « 12 ») — une identité, pour la notification ; sinon rien.
 const numSku = (s) => { const m = /^VRM-([A-Za-z0-9]{1,12})$/i.exec(String(s || '')); return m ? m[1] : ''; };
-// Le plancher d'une enchère pour le passage : centimes · null (aucun connu : sans N°, ou N° sans prix mini ni achat) · undefined
+// Le plancher d'une enchère pour le passage : centimes · null (aucun connu : sans N°, ou N° sans prix mini ni règle générale) · undefined
 // (pas su : publication des planchers absente ou périmée, numérotation pas lue).
 export function plancherPassage(lv, it, ref, maintenant) {
   if (!lv || planchersDit(lv.planchers, maintenant) || lv.mk === undefined) return undefined;

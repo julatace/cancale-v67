@@ -129,6 +129,7 @@ export default {
   "accueil.cta.exemple": "Scopri con degli esempi",
   "accueil.hero.pour": "Per chi rivende: ogni articolo, uno o più account.",
   "accueil.offres.chapo": "Gratis; 9,99 € Essenziale, Vinted o eBay a scelta; 19,99 € Tutto VRM, Vinted o eBay a scelta; 24,99 € Vinted ed eBay (in arrivo).",
+  "accueil.offres.chapo@ebayOuvert": "Gratis; 9,99 € Essenziale, Vinted o eBay a scelta; 19,99 € Tutto VRM, Vinted o eBay a scelta; 24,99 € Vinted ed eBay.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offres.gratuitLong": "Gratis per ora: finché l’abbonamento non è richiesto, VRM non costa nulla.",
   // ── accueil · le temps que VRM te fait gagner (lot temps-gagne)
   "accueil.temps.titre": "Il tempo che VRM ti fa guadagnare",
@@ -343,8 +344,10 @@ export default {
   "accueil.offre.illimite.court@ebayOuvert": "Vinted ed eBay insieme, tutto VRM.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.gratuit.phrase": "1 account Vinted, 5 ripubblicazioni e 10 messaggi ai preferiti al mese. I tuoi annunci attuali, letti quando apri VRM.",
   "accueil.offre.extension.phrase": "Vinted o eBay, a scelta (eBay a breve), fino a 5 account: le tue vendite, acquisti, messaggi, preferiti e messaggi ai preferiti, pacchi, etichette e codici di ritiro, tutte le automazioni senza limiti, 10 annunci scritti dall’IA in omaggio al mese. Il tuo numero sulle etichette. Stock, numerazione VRM, acquisti collegati, contabilità, statistiche, CRM e il resto dell’IA: a 19,99 €.",
+  "accueil.offre.extension.phrase@ebayOuvert": "Vinted o eBay, a scelta, fino a 5 account: le tue vendite, acquisti, messaggi, preferiti e messaggi ai preferiti, pacchi, etichette e codici di ritiro, tutte le automazioni senza limiti, 10 annunci scritti dall’IA in omaggio al mese. Il tuo numero sulle etichette. Stock, numerazione VRM, acquisti collegati, contabilità, statistiche, CRM e il resto dell’IA: a 19,99 €.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.solo.phrase": "Una piattaforma a scelta, tutti i tuoi account: tutto VRM, senza limiti, contabilità inclusa.",
   "accueil.offre.pro.phrase": "Vinted o eBay a scelta (eBay in arrivo), account illimitati: tutto VRM — magazzino e numerazione VRM, acquisti collegati e profitto, contabilità, statistiche, CRM, lettura dei bot d’acquisto e IA.",
+  "accueil.offre.pro.phrase@ebayOuvert": "Vinted o eBay a scelta, account illimitati: tutto VRM — magazzino e numerazione VRM, acquisti collegati e profitto, contabilità, statistiche, CRM, lettura dei bot d’acquisto e IA.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.illimite.phrase": "Vinted ed eBay insieme, in arrivo (poi Leboncoin e Vestiaire): tutto VRM, IA inclusa, account illimitati.",
   "accueil.offre.illimite.phrase@ebayOuvert": "Vinted ed eBay insieme (poi Leboncoin e Vestiaire): tutto VRM, IA inclusa, account illimitati.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.nom.extension": "Essenziale",
@@ -356,6 +359,7 @@ export default {
   "offres.court.pro": " · Vinted o eBay a scelta, tutto VRM, IA inclusa",
   "offres.court.illimite": " · Tout VRM, più l’IA online",
   "offres.inclus.unePlateforme": "Vinted o eBay, a scelta (eBay in arrivo)",
+  "offres.inclus.unePlateforme@ebayOuvert": "Vinted o eBay, a scelta",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.inclus.sansIa": "Senza IA",
   "offres.inclus.iaOffertes": "{n} annunci IA in omaggio al mese",
   "offres.cmp.stock": "Magazzino e numeri VRM",

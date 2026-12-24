@@ -8,7 +8,7 @@ export default {
   "ebl.enchere.prix": "Precio usado",
   "ebl.enchere.reserve": "Precio de reserva",
   "ebl.enchere.depart": "Precio de salida",
-  "ebl.pourquoi": "Cancelación: aceptada solo si el comprador la pide, el pedido no ha salido en eBay y VRM no conoce ninguna etiqueta. Subasta: una subasta terminada sin pujas se vuelve a publicar una vez a precio fijo, al precio elegido, nunca por debajo de tu mínimo (si no, compra + 10 %); sin mínimo conocido, solo tu precio de reserva. Como máximo 5 cancelaciones y 3 subastas por hora; cada gesto va al registro y se te avisa una vez.",
+  "ebl.pourquoi": "Cancelación: aceptada solo si el comprador la pide, el pedido no ha salido en eBay y VRM no conoce ninguna etiqueta. Subasta: una subasta terminada sin pujas se vuelve a publicar una vez a precio fijo, al precio elegido, nunca por debajo de tu mínimo (si no, tu regla general); sin mínimo conocido, solo tu precio de reserva. Como máximo 5 cancelaciones y 3 subastas por hora; cada gesto va al registro y se te avisa una vez.",
   "ebl.conf.titre": "¿Dejar que VRM actúe solo?",
   "ebl.conf.annulation": "VRM aceptará en eBay las cancelaciones pedidas antes del envío: el comprador recibe el reembolso.",
   "ebl.conf.enchereFixe": "VRM volverá a publicar a precio fijo cada subasta terminada sin pujas, nunca por debajo de tu mínimo.",

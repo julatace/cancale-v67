@@ -124,7 +124,7 @@ export function DemarrageEbay({ relie, politiques, onRelier = null, onPolitiques
   };
   return (
     <section className="ebd" data-ebay-demarrage={faits} data-ebay-demarrage-import={(etapes[2] && etapes[2].etat) || ''} aria-busy={enCours ? 'true' : undefined}>
-      <div className="ebd-tete"><b>{tr('ebd.demarrer.titre')}</b><small data-ebay-demarrage-progres="">{tr('ebd.progres', { n: faits })}</small></div>
+      <div className="ebd-tete"><b>{tr('ebd.titre')}</b><small data-ebay-demarrage-progres="">{tr('ebd.progres', { n: faits })}</small></div>
       <ListeGroupee attrs={{ 'data-ebay-demarrage-etapes': '' }}>
         {etapes.map((x, i) => {
           const g = geste(x);

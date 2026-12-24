@@ -8,7 +8,7 @@ export default {
   "ebl.enchere.prix": "Price used",
   "ebl.enchere.reserve": "Reserve price",
   "ebl.enchere.depart": "Starting price",
-  "ebl.pourquoi": "Cancellation: accepted only if the buyer asks, the order has not shipped on eBay and VRM knows no label for it. Auction: an auction that ended with no bids is relisted once at a fixed price, at the price you chose, never below your minimum (otherwise purchase + 10%); with no known floor, only your reserve price. At most 5 cancellations and 3 auctions per hour; each action is logged and you are told once.",
+  "ebl.pourquoi": "Cancellation: accepted only if the buyer asks, the order has not shipped on eBay and VRM knows no label for it. Auction: an auction that ended with no bids is relisted once at a fixed price, at the price you chose, never below your minimum (otherwise your general rule); with no known floor, only your reserve price. At most 5 cancellations and 3 auctions per hour; each action is logged and you are told once.",
   "ebl.conf.titre": "Let VRM act on its own?",
   "ebl.conf.annulation": "VRM will accept on eBay cancellations requested before shipping: the buyer is refunded.",
   "ebl.conf.enchereFixe": "VRM will relist at a fixed price each auction that ended with no bids, never below your minimum.",

@@ -13,7 +13,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const R = process.env.VRM_RACINE || path.join(__dirname, '..');
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
-const BIENTOT = { fr: /bient[oô]t/i, en: /(?<!as )\bsoon\b(?! as)/i, es: /\bpronto\b/i, it: /in arrivo|\bpresto\b/i, de: /\bbald\b/i };
+const BIENTOT = { fr: /bient[oô]t/i, en: /(?<!as )\bsoon\b(?! as)/i, es: /\bpronto\b|pr[oó]ximamente/i, it: /in arrivo|\bpresto\b|a breve/i, de: /\bbald\b/i };
 // « in arrivo » dit aussi de l'ARGENT en route (pas une plateforme à venir) : ces clés-là ne parlent pas d'ouverture.
 const HORS_SUJET = new Set(['ebt.journee.enRoute', 'ebe.g.u.avenir']);
 const SUF = '@ebayOuvert';

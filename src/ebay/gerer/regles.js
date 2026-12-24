@@ -5,7 +5,7 @@
 // appel, aucune date prise en douce (`maintenant` est un paramètre).
 // Règles de Julien qui tiennent ici :
 //   · §2.8 : sur eBay l'ACHETEUR paie le port — aucun tarif à 0, jamais « livraison gratuite » (`politiqueParPays`) ;
-//   · plancher (prix mini, sinon achat + 10 %) jamais franchi par un geste de VRM (`paliersDegressifs`, `refusDepuisPlancher`,
+//   · plancher (prix mini, sinon SA règle générale — sans-achat-10, 23 déc. : le prix d’achat ne sert jamais de plancher) jamais franchi par un geste de VRM (`paliersDegressifs`, `refusDepuisPlancher`,
 //     `offreQuestion`) ; plancher PAS SU (undefined) ⇒ refusé, jamais deviné ;
 //   · §5 : identité seulement (n° de commande, n° d'annonce, n° de suivi) — jamais le titre (`suivisAEnvoyer`) ;
 //   · §3 : un automatisme est ÉTEINT par défaut (`REGLE_RETOUR_DEFAUT.actif === false`) ;
@@ -85,7 +85,7 @@ export function historiqueOffres(offres, itemId) {
 
 // ── 15. REFUS AUTOMATIQUE NATIF (MinimumBestOfferPrice) RÉGLÉ DEPUIS SON PRIX MINIMUM ──────────────────────────────────
 // eBay refuse SEUL toute offre sous ce montant (doc Trading : ListingDetails.MinimumBestOfferPrice). Le montant est SON
-// plancher (prix mini, sinon achat + 10 %, `plancherEbay`) — jamais tapé au hasard. Il doit rester sous le prix et sous le
+// plancher (prix mini, sinon sa règle générale (jamais le prix d’achat), `plancherEbay`) — jamais tapé au hasard. Il doit rester sous le prix et sous le
 // seuil d'acceptation (eBay refuse sinon).
 export function refusDepuisPlancher({ plancher, prixC, accepteC = null } = {}) {
   if (plancher === undefined) return { ok: false, raison: 'plancher-pas-su' };
@@ -420,7 +420,7 @@ export function decisionAnnulationAuto(annulation, commande, regle, { bordereaux
 // SellingStatus.BidCount, ReservePrice — rendu au vendeur —, ListingDetails.RelistedItemID = déjà remise en vente),
 // AddFixedPriceItem (ListingDuration GTC). SON choix du prix : `reserve` (le prix de réserve qu'il avait posé — avec le lot
 // « enchère à départ bas », c'est SON prix mini) ou `depart` (le prix de départ). Le prix choisi n'est JAMAIS sous le plancher
-// (prix mini, sinon achat + 10 %) ; plancher PAS SU (undefined) ⇒ rien ; aucun plancher connu (null) ⇒ seulement `reserve`
+// (prix mini, sinon SA règle générale — sans-achat-10, 23 déc. : le prix d’achat ne sert jamais de plancher) ; plancher PAS SU (undefined) ⇒ rien ; aucun plancher connu (null) ⇒ seulement `reserve`
 // (posée par lui) ; ni réserve ni plancher ⇒ rien. Aucun prix conseillé (§3) : c'est un prix qu'il a lui-même posé.
 export const PRIX_ENCHERE_FIXE = Object.freeze(['reserve', 'depart']);
 export const REGLE_ENCHERE_FIXE_DEFAUT = Object.freeze({ actif: false, prix: 'reserve' });

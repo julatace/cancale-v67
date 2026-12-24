@@ -8,7 +8,7 @@ export default {
   "ebl.enchere.prix": "Prix remis",
   "ebl.enchere.reserve": "Prix de réserve",
   "ebl.enchere.depart": "Prix de départ",
-  "ebl.pourquoi": "Annulation : acceptée seulement si l’acheteur la demande, que la commande n’est pas partie chez eBay et qu’aucun bordereau n’est connu de VRM. Enchère : une enchère finie sans aucune offre est remise une fois à prix fixe, au prix choisi, jamais sous ton prix mini (sinon achat + 10 %) ; sans plancher connu, seulement ton prix de réserve. Au plus 5 annulations et 3 enchères par heure ; chaque geste va au journal et te prévient une fois.",
+  "ebl.pourquoi": "Annulation : acceptée seulement si l’acheteur la demande, que la commande n’est pas partie chez eBay et qu’aucun bordereau n’est connu de VRM. Enchère : une enchère finie sans aucune offre est remise une fois à prix fixe, au prix choisi, jamais sous ton prix mini (sinon ta règle générale) ; sans plancher connu, seulement ton prix de réserve. Au plus 5 annulations et 3 enchères par heure ; chaque geste va au journal et te prévient une fois.",
   "ebl.conf.titre": "Laisser VRM agir seul ?",
   "ebl.conf.annulation": "VRM acceptera chez eBay les annulations demandées avant l’envoi : l’acheteur est remboursé.",
   "ebl.conf.enchereFixe": "VRM remettra en vente à prix fixe chaque enchère finie sans offre, jamais sous ton prix mini.",

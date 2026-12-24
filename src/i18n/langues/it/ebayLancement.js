@@ -8,7 +8,7 @@ export default {
   "ebl.enchere.prix": "Prezzo usato",
   "ebl.enchere.reserve": "Prezzo di riserva",
   "ebl.enchere.depart": "Prezzo di partenza",
-  "ebl.pourquoi": "Annullamento: accettato solo se lo chiede l’acquirente, l’ordine non è partito su eBay e VRM non conosce alcuna etichetta. Asta: un’asta finita senza offerte viene rimessa una volta a prezzo fisso, al prezzo scelto, mai sotto il tuo minimo (altrimenti acquisto + 10 %); senza minimo noto, solo il tuo prezzo di riserva. Al massimo 5 annullamenti e 3 aste all’ora; ogni azione va nel registro e ti avvisa una volta.",
+  "ebl.pourquoi": "Annullamento: accettato solo se lo chiede l’acquirente, l’ordine non è partito su eBay e VRM non conosce alcuna etichetta. Asta: un’asta finita senza offerte viene rimessa una volta a prezzo fisso, al prezzo scelto, mai sotto il tuo minimo (altrimenti la tua regola generale); senza minimo noto, solo il tuo prezzo di riserva. Al massimo 5 annullamenti e 3 aste all’ora; ogni azione va nel registro e ti avvisa una volta.",
   "ebl.conf.titre": "Lasciare che VRM agisca da solo?",
   "ebl.conf.annulation": "VRM accetterà su eBay gli annullamenti chiesti prima della spedizione: l’acquirente viene rimborsato.",
   "ebl.conf.enchereFixe": "VRM rimetterà in vendita a prezzo fisso ogni asta finita senza offerte, mai sotto il tuo minimo.",

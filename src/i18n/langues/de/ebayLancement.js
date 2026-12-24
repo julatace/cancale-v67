@@ -8,7 +8,7 @@ export default {
   "ebl.enchere.prix": "Verwendeter Preis",
   "ebl.enchere.reserve": "Mindestpreis der Auktion",
   "ebl.enchere.depart": "Startpreis",
-  "ebl.pourquoi": "Stornierung: nur angenommen, wenn der Käufer sie anfragt, die Bestellung bei eBay nicht versendet ist und VRM kein Versandetikett dafür kennt. Auktion: eine ohne Gebote beendete Auktion wird einmal zum Festpreis neu eingestellt, zum gewählten Preis, nie unter deinem Mindestpreis (sonst Einkauf + 10 %); ohne bekannten Mindestpreis nur zu deinem Mindestpreis der Auktion. Höchstens 5 Stornierungen und 3 Auktionen pro Stunde; jede Aktion steht im Verlauf und du wirst einmal benachrichtigt.",
+  "ebl.pourquoi": "Stornierung: nur angenommen, wenn der Käufer sie anfragt, die Bestellung bei eBay nicht versendet ist und VRM kein Versandetikett dafür kennt. Auktion: eine ohne Gebote beendete Auktion wird einmal zum Festpreis neu eingestellt, zum gewählten Preis, nie unter deinem Mindestpreis (sonst deine allgemeine Regel); ohne bekannten Mindestpreis nur zu deinem Mindestpreis der Auktion. Höchstens 5 Stornierungen und 3 Auktionen pro Stunde; jede Aktion steht im Verlauf und du wirst einmal benachrichtigt.",
   "ebl.conf.titre": "VRM automatisch handeln lassen?",
   "ebl.conf.annulation": "VRM nimmt bei eBay vor dem Versand angefragte Stornierungen an: der Käufer wird erstattet.",
   "ebl.conf.enchereFixe": "VRM stellt jede ohne Gebote beendete Auktion zum Festpreis neu ein, nie unter deinem Mindestpreis.",
