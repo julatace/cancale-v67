@@ -2,6 +2,9 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import handler from '../../api/compte.js';
 import {effacerFavorisDe} from '../../api/_lib/favoris-confidentialite.js';
 import {PROPRIETAIRE_NEUTRE} from '../../api/_lib/proprietaire-email.js';
+// (24 déc.) le frein par vendeur (api/_lib/debit-vendeur.js) compterait les dizaines d'appels de ce banc : vidé à chaque appel,
+// ce test juge la file, pas le frein (audit-anti-abus juge le frein).
+import {_viderDebits} from '../../api/_lib/debit-vendeur.js';
 const U='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',V='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const json=(j,status=200)=>new Response(JSON.stringify(j),{status});
 test('route réelle : session, RLS, CAS sous concurrence, autorisation unique et refus inter-propriétaire',async()=>{
@@ -41,6 +44,7 @@ test('route réelle : session, RLS, CAS sous concurrence, autorisation unique et
   return json(lignes);
  };
  const call=async(action,extra={},token='fixture.session.jwt')=>{
+  _viderDebits();
   let code,body;const res={setHeader(){},status(v){code=v;return this;},json(v){body=v;return this;}};
   await handler({method:action?'POST':'GET',query:{uid:'123',mode:'favoris'},headers:{authorization:token?'Bearer '+token:''},body:action?{action,...(action==='consommer'?{version:'5.561.0'}:{}),...(action==='lancer'?{reglages:captures[2]}:{}),...extra}:undefined},res);return {code,body};
  };
