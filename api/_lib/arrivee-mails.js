@@ -76,7 +76,7 @@ export function aEnvoyer({ owner, choix, envois = {}, maintenant = Date.now(), o
 
 // ── LE PASSAGE DU MATIN ─────────────────────────────────────────────────────
 export async function passageNouvelles({ maintenant = Date.now(), env = process.env, deps = depsReelles(env), proprio,
-  lignes = listerLignesLettre, langueDe = null, jusqua = Infinity, horloge = Date.now } = {}) {
+  lignes = listerLignesLettre, langueDe = null, ouvertes = PLATEFORMES_POUR_TOUS, jusqua = Infinity, horloge = Date.now } = {}) {
   if (!nouvellesAllumees(env)) return { allume: false, envoyes: 0 };
   if (!deps.cfg.pret) return { pret: false, manque: deps.cfg.manque, envoyes: 0 };
   const p = proprio === undefined ? await proprietairesReels() : proprio;
@@ -89,10 +89,10 @@ export async function passageNouvelles({ maintenant = Date.now(), env = process.
     const owner = String((l && l.owner) || '').toLowerCase();
     if (!UUID.test(owner)) { ign('identifiant'); continue; }
     if (p.has(owner)) { ign('proprietaire'); continue; }
-    if (!aEnvoyer({ owner, choix: l.data, maintenant }).length) { ign('rien aujourd’hui'); continue; }
+    if (!aEnvoyer({ owner, choix: l.data, maintenant, ouvertes }).length) { ign('rien aujourd’hui'); continue; }
     const envois = await deps.lireEnvois(owner);
     if (envois === undefined) { ign('registre pas su'); continue; }
-    for (const e of aEnvoyer({ owner, choix: l.data, envois, maintenant })) {
+    for (const e of aEnvoyer({ owner, choix: l.data, envois, maintenant, ouvertes })) {
       if (envoyes >= MAX_PAR_PASSAGE) { ign('plafond'); break; }
       if (horloge() >= jusqua) { ign('temps'); break; }
       const vars = { ...e.vars };

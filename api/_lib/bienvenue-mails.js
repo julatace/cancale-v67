@@ -70,8 +70,7 @@ export const sansMontants = (plan) => !OFFRES_AVEC_MONTANTS.has(String(plan || '
 //   eBay ⇒ `bvn-j0e` (relier eBay, importer, 1re annonce) si eBay n'est PAS relié (lu `false`) ;
 //   les deux, chacun à faire ⇒ `bvn-j0d`. Un site qu'un client ne peut pas encore utiliser (`plateformesOuvertes`) ne compte pas.
 //   « Pas su » ne vaut jamais « à faire » : rien pour ce site-là. Rend le type, ou null (rien à dire).
-export function varianteBienvenue({ sites = null, extension = null, ebay = null } = {}) {
-  const ouvertes = plateformesOuvertes({ proprietaire: false });
+export function varianteBienvenue({ sites = null, extension = null, ebay = null, ouvertes = plateformesOuvertes({ proprietaire: false }) } = {}) {
   const choisis = Array.isArray(sites) ? sites.filter((x) => ouvertes.includes(x)) : null;
   const veutEbay = !!(choisis && choisis.includes('ebay'));
   const veutVinted = !choisis || !choisis.length || choisis.includes('vinted') || !veutEbay;
@@ -128,7 +127,7 @@ async function essaisQuiFinissent(maintenant) {
 // ── LE PASSAGE DU MATIN (api/ship-reminders.js) ─────────────────────────────
 export async function passageBienvenue({ maintenant = Date.now(), env = process.env, deps = depsReelles(env), proprio,
   crees = comptesCrees, extension = extensionReliee, abonnement = abonnementDe, essais = essaisQuiFinissent,
-  choisis = sitesChoisis, ebay = ebayRelie,
+  choisis = sitesChoisis, ebay = ebayRelie, ouvertes = plateformesOuvertes({ proprietaire: false }),
   semaineDe = async () => null, jusqua = Infinity, horloge = Date.now } = {}) {
   if (!bienvenueAllume(env)) return { allume: false, envoyes: 0 };
   if (!deps.cfg.pret) return { pret: false, manque: deps.cfg.manque, envoyes: 0 };
@@ -158,10 +157,10 @@ export async function passageBienvenue({ maintenant = Date.now(), env = process.
     if (etape.type === 'bvn-j0') {
       // (24 déc.) Le site choisi décide de la variante (même clé `bvn-j0:` : une seule part). Sites pas sus ⇒ Vinted, comme avant.
       const sites = await choisis(owner);
-      const veutEbay = Array.isArray(sites) && sites.includes('ebay') && plateformesOuvertes({ proprietaire: false }).includes('ebay');
+      const veutEbay = Array.isArray(sites) && sites.includes('ebay') && ouvertes.includes('ebay');
       faits.extension = await extension(owner);
       if (veutEbay) faits.ebay = await ebay(owner);
-      const t = varianteBienvenue({ sites: sites === undefined ? null : sites, extension: faits.extension, ebay: veutEbay ? faits.ebay : null });
+      const t = varianteBienvenue({ sites: sites === undefined ? null : sites, extension: faits.extension, ebay: veutEbay ? faits.ebay : null, ouvertes });
       if (t) etape.type = t;
     }
     if (etape.type === 'bvn-j2') {
