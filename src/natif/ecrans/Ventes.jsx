@@ -1076,7 +1076,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           {barre && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
           {momentVente}
           <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
-          <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>{notePrixAchat}
+          {/* (24 déc., onglets-v3 V1) « Coût d'achat · N/M renseignés » arrive APRÈS le bouton (il attend les prix) : posé au-dessus, il
+              poussait « Imprimer N bordereaux » de 86 px sous le doigt. Il vient SOUS le geste du jour (rien de ce qui est déjà là ne bouge). */}
+          <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/><NoteAnnuleesParToi lieu="ventes"/>{surEnvoyer && boutonImprimerVu ? null : notePrixAchat}
           {surEnvoyer && boutonImprimerVu ? <div className="n-v4-col">
             {/* (9 déc.) Le bouton est là dès la 1re image (rien ne saute) ; ses nombres n'existent qu'une fois Ventes lu (« pas su » ≠ 0). */}
             <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={peutImprimer ? (fp.imprimer || g.imprimer) : null}
@@ -1090,6 +1092,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
             <BoutonBlanc icone={<IconeV3 nom="imprimer"/>} onClick={() => (ebaySansEtiquette.length > 1 ? setFeuilleBordEbay(true) : (() => { try { window.open(lienEbaySansEtiquette, '_blank', 'noopener'); } catch (_) {} })())}
               attrs={{ 'data-vn-ebay-etiquettes': String(ebaySansEtiquette.length), 'data-href': lienEbaySansEtiquette }}>{tr('vn.ebayEtiquettesN', { n: ebaySansEtiquette.length })}</BoutonBlanc>
           </div> : null}
+          {surEnvoyer && boutonImprimerVu ? notePrixAchat : null}
           {feuilleBordEbay ? <React.Suspense fallback={null}><BordereauxEbaySuite rangs={liste} onFermer={() => setFeuilleBordEbay(false)}/></React.Suspense> : null}
           {surEnvoyer || surRoute ? <LigneEtatVentes rangs={surEnvoyer && E.rangs.length ? rangs : null}/> : null}
           {surEnvoyer && nEmailSites ? emailSites.noeud : null}

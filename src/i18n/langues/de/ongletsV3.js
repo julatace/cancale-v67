@@ -225,5 +225,9 @@ export default {
   "qrv.agenceQr": "Zeige diesen QR am Empfang der Filiale.",
   "qrv.agenceCode": "Gib diesen Code am Empfang der Filiale ab, mit deinem Ausweis.",
   "qrv.qr": "Zeige diesen QR: Scannen genügt.",
-  "qrv.code": "Zeige diesen Code mit deinem Ausweis."
+  "qrv.code": "Zeige diesen Code mit deinem Ausweis.",
+  "v4.vide.rienLu.titre": "Noch nichts gelesen",
+  "v4.vide.rienLu.ligne": "Die Erweiterung liest deine Vinted-Konten.",
+  "v4.vide.rienLu.brancher": "Erweiterung verbinden",
+  "v4.vide.rienLu.ouvrir": "Vinted öffnen"
 };

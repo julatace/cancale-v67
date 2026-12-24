@@ -9,6 +9,7 @@ import { tr, nombre } from '../i18n/index.js';
 import { BoutonIcone } from '../natif/index.js';
 import { ecouterLue, derniereLue } from '../tempsReel.js';
 import { suivreNotifsNonLues, notifsNonLues } from '../notifsCompte.js';
+import { useRienLu } from '../rienLu.js';
 
 const envoyer = (nom) => { try { window.dispatchEvent(new Event(nom)); } catch (_) { /* rien */ } };
 
@@ -22,7 +23,11 @@ export function ilYaLu(at, maintenant = Date.now()) {
 }
 
 // (12 déc., premier-contact) `sansCompte` : aucun compte relié ⇒ ni « Mis à jour à l'instant » ni « Relire » (rien à lire).
-export default function TeteDroite({ Icon, sansCompte = false }) {
+// (24 déc., nouvel-utilisateur) Rien n'a jamais été lu (src/rienLu.js, PROUVÉ) : « Mis à jour à l'instant » disait une mise à jour
+// qui n'a pas eu lieu (seule la veille avait répondu). L'heure et « Relire » se taisent, comme sans compte.
+export default function TeteDroite({ Icon, sansCompte: sansCompte0 = false }) {
+  const rienLu = useRienLu();
+  const sansCompte = sansCompte0 || rienLu === true;
   const [lue, setLue] = React.useState(() => derniereLue());
   const [n, setN] = React.useState(() => notifsNonLues());
   const [, tic] = React.useReducer((x) => x + 1, 0);

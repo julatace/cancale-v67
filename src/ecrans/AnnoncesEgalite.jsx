@@ -45,6 +45,8 @@ import { planPairesDorment, selectCourbesPlan } from '../pairesDorment.js';
 import { EntreePairesDorment, FeuillePairesDorment } from '../natif/ecrans/PairesDorment.jsx';
 import { issueTexte as issueTexteAgir } from '../agir/Agir.jsx';
 import { BoutonBlanc } from '../natif/v4.jsx';
+import { Bouton } from '../natif/index.js';
+import { useGesteRienLu } from '../rienLu.js';   // (24 déc., nouvel-utilisateur) le geste de « Pas encore lu »
 import { useAucunCompte } from '../aucunCompte.js';   // (17 déc., vendeur-neuf) « Relier un compte » : le MÊME plein blanc que Ventes, Achats, Messages
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
@@ -185,7 +187,7 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
       const uid = String(acc.vinted_user_id);
       let r; try { r = await borneLecture(fetchVintedListings(acc, 1, {})); } catch (_) { r = null; }
       const bl = bloqueDe(uid);
-      if (!r || !r.ok) return { uid, pseudo: String(acc.login || acc.username || ''), ok: false, bloque: bl };
+      if (!r || !r.ok) return { uid, pseudo: String(acc.login || acc.username || ''), ok: false, bloque: bl, jamais: !!(r && r.jamais) };
       return { uid, pseudo: String(acc.login || acc.username || ''), ok: true, lu: Number.isFinite(r.lu) ? r.lu : null, enLigne: r.items || [], aConfirmer: r.aConfirmer || [], masquees: r.masquees || [], brouillons: r.brouillons || [],
         bloque: bl, autres: r.autres || [], capte: Number.isFinite(r.capte) ? r.capte : null, soldIds: r.soldIds || [], vendusDressing: r.vendusDressing || [],
         // (22 nov.) « Retirée » : ce que Vinted ne montre plus et qui n'est PAS une vente (fermée sans « sold », absente d'une
@@ -209,7 +211,10 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
   ]);
   const journal = load('vrm_liaison_sites', {}) || {};
   const out = [];
-  if (vinted.some((c) => !c.ok && !c.bloque)) manque.push('vinted');
+  // (24 déc., nouvel-utilisateur) Un dressing JAMAIS lu (aucune ligne) n'est pas une lecture ratée : il va dans `jamais` (ses
+  // pseudos), l'écran dit « Pas encore lu » et le geste. Une seule lecture vraiment ratée ⇒ « manque », comme avant.
+  if (vinted.some((c) => !c.ok && !c.bloque && !c.jamais)) manque.push('vinted');
+  const jamais = vinted.filter((c) => !c.ok && !c.bloque && c.jamais).map((c) => c.pseudo || ('#' + c.uid));
   out.push(...annoncesVinted(vinted.map((c) => {
     if (!c.bloque) return c;
     const t = (ms) => (Number.isFinite(ms) ? ms : null);
@@ -266,7 +271,7 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
   } else manque.push('vestiaire');
   // (22 nov.) Les ventes Vinted (second temps, après les preuves) : les comptes lus et leurs annonces fermées « vendue ».
   const vendusCtx = { comptes: Object.fromEntries(vinted.filter((c) => c.ok || c.bloque).map((c) => [c.uid, c.pseudo])), dressing: Object.fromEntries(vinted.map((c) => [c.uid, c.vendusDressing || []])) };
-  return { annonces: out, manque, bloques, vendusCtx };
+  return { annonces: out, manque, bloques, vendusCtx, jamais };
 }
 
 // (21 nov.) La DERNIÈRE TRACE d'un compte bloqué, second temps : SES fiches (`vinted_annonce_numeros`, même `accountId`) qu'aucune
@@ -797,6 +802,16 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const nomSite = (s) => NOM_SITE[s] || s;
   const limites = limitesDe(sites).map((l) => tr('egalite.limite.' + l.quoi, { site: nomSite(l.site) }));
   const manque = lu && lu.manque && lu.manque.length && lu.manque.some((s) => sites.includes(s) || s === 'vinted') ? tr('egalite.pasSu') : '';
+  // (24 déc., nouvel-utilisateur) Des comptes Vinted dont AUCUN dressing n'a jamais été lu, rien d'autre de lu, aucune lecture
+  // ratée : « Pas encore lu » et LE geste (`src/rienLu.js` : Ouvrir Vinted si l'extension répond ici, sinon Brancher l'extension).
+  // Quelques comptes jamais lus à côté d'une liste : nommés une fois, en pied (jamais « VRM n'a pas pu lire »).
+  const gesteJamais = useGesteRienLu();
+  const nJamais = lu && Array.isArray(lu.jamais) ? lu.jamais.length : 0;
+  const jamaisLu = nJamais > 0 && !manque && !!modele && Array.isArray(modele.articles) && modele.articles.length === 0
+    ? { phrase: tr('egalite.jamaisLu'), ligne: tr('egalite.jamaisLu.ligne'),
+      action: <Bouton variante="teinte" onClick={gesteJamais.faire} attrs={{ 'data-eg-jamais-geste': gesteJamais.cle }}>{tr(gesteJamais.cle === 'ouvrir' ? 'v4.vide.rienLu.ouvrir' : 'v4.vide.rienLu.brancher')}</Bouton> }
+    : null;
+  const piedJamais = nJamais > 0 && !jamaisLu ? tr('egalite.jamaisLu.pied', { noms: lu.jamais.join(', ') }) : '';
 
   // Écrire un fait : les cartes RELUES maintenant ; `null` (pas lue) ⇒ rien n'est écrit.
   const onFait = async (article, champs) => {
@@ -930,7 +945,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const tableau = {
     site: siteT,   // (20 nov.) le site du tableau : les intertitres par compte s'y rangent
     statuts: statutsT, onStatuts: (l) => setStatutsT(Array.isArray(l) ? l : []),
-    articles: lignesT, majLe, rafraichit: relit, onRafraichir: () => { setRelit(true); setTic((t) => t + 1); },
+    articles: jamaisLu ? null : lignesT, majLe: jamaisLu ? null : majLe, rafraichit: relit, onRafraichir: () => { setRelit(true); setTic((t) => t + 1); },
     compte: null,   // (5 déc.) un seul contrôle des comptes : « Comptes » de la rangée du haut
     // (20 nov., précision de Julien) Plus d'entrée « Automatisations » dans Annonces : elles vivent dans l'extension.
     filtres: [
@@ -1026,7 +1041,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   return (
     <>
     <VueAnnonces dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} ventesMailSeules={seulesMail} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} sansCompte={aucunCpt === true ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
-      onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} comptes={comptes} filtre={filtre} onFiltre={setFiltre} barreSites={barreSC} sites={sites} recherche={q} onRecherche={setQ}
+      onCompleter={(sujet) => { try { window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet, num: '', lot: false, at: Date.now() } })); } catch (_) {} }} liaison={liaison} travail={tableau} articles={liste} jamaisLu={jamaisLu} piedJamais={piedJamais} comptes={comptes} filtre={filtre} onFiltre={setFiltre} barreSites={jamaisLu ? null : barreSC} sites={sites} recherche={q} onRecherche={setQ}
       triTel={triAnnoncesVersTel(triVue)} onTriTel={(t) => setTriVue(triTelVersAnnonces(t))} triTableau={triAnnoncesVersColonne(triVue)} onTriTableau={(t) => setTriVue(triColonneVersAnnonces(t))}
       actions={actions} onAction={onAction} onFait={onFait}
       onPrix={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:prix-partout', { detail: String(a.numero) })); } catch (_) {} } }}

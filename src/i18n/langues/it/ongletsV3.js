@@ -225,5 +225,9 @@ export default {
   "qrv.agenceQr": "Mostra questo QR all’accoglienza dell’agenzia.",
   "qrv.agenceCode": "Dai questo codice all’accoglienza dell’agenzia, con un documento d’identità.",
   "qrv.qr": "Mostra questo QR: basta la scansione.",
-  "qrv.code": "Mostra questo codice con un documento d’identità."
+  "qrv.code": "Mostra questo codice con un documento d’identità.",
+  "v4.vide.rienLu.titre": "Ancora niente letto",
+  "v4.vide.rienLu.ligne": "L’estensione legge i tuoi account Vinted.",
+  "v4.vide.rienLu.brancher": "Collega l’estensione",
+  "v4.vide.rienLu.ouvrir": "Apri Vinted"
 };

@@ -10,6 +10,7 @@
 // UNE phrase, sans couleur de reproche (neutre ; ambre seulement quand il y a un geste
 // à faire chez lui : ouvrir Vinted sur ce compte, §7).
 // ════════════════════════════════════════════════════════════════════════════
+import { useRienLu } from './rienLu.js';
 import React from 'react';
 import { tr, date as dateI18n } from './i18n/index.js';
 import { Actions } from './natif/Actions.jsx';
@@ -180,7 +181,10 @@ export function EtatLecture({ ecran, comptes, lire, tard = false, fetcher = (typ
   const couverte = useFeuilleOuverte(flotte);
   const refFlotte = React.useRef(null);
   useEspaceFlottant(refFlotte, !!(flotte && etat && !couverte));
-  if (!etat) return null;
+  // (24 déc., nouvel-utilisateur) Sur Argent, RIEN n'est encore lu (src/rienLu.js, PROUVÉ) : l'écran le dit déjà en grand, avec LE
+  // geste (« Rien n'est encore lu · Brancher l'extension ») — « Ventes en cours de lecture » au-dessus le redisait.
+  const rienLu = useRienLu(ecran === 'compta');
+  if (!etat || (ecran === 'compta' && rienLu === true && etat.cle === 'jamais')) return null;
   // (8 déc., onglets v3 validés par Julien) UNE ligne cerclée : l'icône, la raison (« Pas relues depuis le 23 nov. ») et
   // « Pourquoi › » (src/natif/v3.jsx `LigneAlerte`). Le toucher déplie la phrase entière (les comptes nommés) et le geste
   // « Ouvrir Vinted » quand il y en a un — rien n'est perdu de l'ancienne carte, rien n'est écrit en plus.

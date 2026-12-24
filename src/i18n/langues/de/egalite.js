@@ -140,5 +140,8 @@ export default {
   "egm.mini.unParUn": "Einzeln",
   "egm.mini.aConfirmer": {"one": "{n} zu bestätigen", "other": "{n} zu bestätigen"},
   "egm.mini.pourquoi": "Warum",
-  "egm.mini.aConfirmerPourquoi": "Vor mehr als 24 h gelesen: weder gezählt noch aufgeführt. Öffne deinen Kleiderschrank auf vinted.fr, um sie neu zu lesen."
+  "egm.mini.aConfirmerPourquoi": "Vor mehr als 24 h gelesen: weder gezählt noch aufgeführt. Öffne deinen Kleiderschrank auf vinted.fr, um sie neu zu lesen.",
+  "egalite.jamaisLu": "Noch nicht gelesen",
+  "egalite.jamaisLu.ligne": "Öffne deinen Vinted-Kleiderschrank: Die Erweiterung liest ihn.",
+  "egalite.jamaisLu.pied": "Noch nicht gelesen: {noms}"
 };
