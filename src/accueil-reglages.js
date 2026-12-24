@@ -44,11 +44,15 @@ export const PRIX_MOIS = PRIX_PRO_MOIS;
 //     la page ne dit jamais un prix par jour plus bas que le vrai (20,00 € ⇒ 0,66 €, car 0,6575 → 0,66).
 import { MOIS_PAYES_ANNUEL } from '../api/_lib/plan-regle.js';
 export { MOIS_PAYES_ANNUEL };
-export const PRIX_EXTENSION_AN = enVirgule(PRIX_EXTENSION_CENTIMES * MOIS_PAYES_ANNUEL);
-export const PRIX_PRO_AN = enVirgule(PRIX_PRO_CENTIMES * MOIS_PAYES_ANNUEL);
+// (24 déc., prix-public) L'ANNÉE est celle de Stripe et des CGV, écrite UNE fois dans api/_lib/plan-offres.js
+// (`PRIX_ANNUEL_CENTIMES` : 99,99 / 199,99 / 249,99 €) — plus « 10 × le mois » (99,90 / 199,90 €, des prix qui n'existent pas).
+import { PRIX_ANNUEL_CENTIMES } from '../api/_lib/plan-offres.js';
+export const PRIX_EXTENSION_AN = enVirgule(PRIX_ANNUEL_CENTIMES.extension);
+export const PRIX_PRO_AN = enVirgule(PRIX_ANNUEL_CENTIMES.pro);
+export const PRIX_ILLIMITE_AN = enVirgule(PRIX_ANNUEL_CENTIMES.illimite);
 export const MOIS_OFFERTS_AN = 12 - MOIS_PAYES_ANNUEL;
 export const PRIX_PRO_JOUR = enVirgule(Math.ceil((PRIX_PRO_CENTIMES * 12) / 365));
-export { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES };
+export { PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES };
 // Le montant COURT d'un titre de page (« 10 € », « €10 ») : sans centimes quand il n'y en a pas, au format de la langue.
 export const montantCourt = (centimes, langue = 'fr') => new Intl.NumberFormat(langue, { style: 'currency', currency: 'EUR', minimumFractionDigits: centimes % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(centimes / 100);
 // (22 déc., grille 10 / 20 / 25 €) 20 € = une plateforme, tout VRM (`pro`) ; 25 € = Vinted et eBay (`illimite`).
