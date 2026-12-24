@@ -14,6 +14,7 @@ import { tr, localeCourante } from '../i18n/index.js';
 import { lazySur } from '../chargementSur.js';
 import { useLangue } from '../i18n/react.js';
 import { AdminComptes } from './AdminComptes.jsx';
+import { BlocErreursDuJour } from '../admin/BlocErreursDuJour.jsx';   // (24 déc., props 49-50) « Erreurs du jour » : en tête, propriétaire seul (la route refuse tout autre compte)
 import { BlocVinted } from '../admin/BlocVinted.jsx';   // (22 déc.) « Vinted a changé ? » : en tête, propriétaire seul (la route refuse tout autre compte)
 import { BlocEmailsIa } from '../admin/BlocEmailsIa.jsx';
 import { BlocBancIa } from '../admin/BlocBancIa.jsx';   // (22 déc., lot ia-banc-prod) « Tester l’IA » : le banc qualité côté serveur, propriétaire seul   // (22 déc., lot emails-ia) « E-mails à mieux lire » : les gabarits de l'IA de secours
@@ -153,6 +154,8 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
           <p style={S.muet}>{tr('tp.sous')}</p>
         </header>
       )}
+      {/* (24 déc., props 49-50) « Erreurs du jour » EN TÊTE : les erreurs des clients par cause et les e-mails du jour / 300. */}
+      <BlocErreursDuJour entetes={entetes} fetcher={fetcher}/>
       {/* (22 déc.) « Vinted a changé ? » EN TÊTE : « Tout est normal » ou les changements en cours (api/_lib/admin-vinted.js). */}
       <BlocVinted entetes={entetes} fetcher={fetcher}/>
       {/* (22 déc., lot emails-ia) « E-mails à mieux lire » : ce que les règles n'ont pas su lire, le plus fréquent d'abord. */}
