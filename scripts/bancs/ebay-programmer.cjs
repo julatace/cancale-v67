@@ -635,8 +635,18 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         let verif = null;
         try { await pg.waitForSelector('[data-verif-publier]', { timeout: 3000 }); verif = await pg.$$eval('[data-verif-probleme]', (els) => els.map((e) => e.getAttribute('data-verif-probleme'))); await pg.click('[data-verif-publier]'); } catch (_) { /* pas de feuille de vérification */ }
         // (24 déc.) « Publier sur eBay » ouvre le récapitulatif « Avant de publier » : sa touche « Publier » envoie (si elle est permise).
-        try { await pg.waitForSelector('[data-ebay-recap-publier]', { timeout: 3000 }); if (await pg.$('[data-ebay-recap-publier="1"]')) await pg.click('[data-ebay-recap-publier="1"]'); else await pg.keyboard.press('Escape'); } catch (_) {}
-        await pg.waitForTimeout(500);
+        // La vérification d'eBay tourne DANS le récapitulatif (« vérification en cours ») : on attend qu'elle finisse — prêt, ou bloqué
+        // par autre chose qu'elle — avant de juger (§6.5 : l'état, pas un délai fixe).
+        try {
+          await pg.waitForSelector('[data-ebay-recap-publier]', { timeout: 3000 });
+          await pg.waitForFunction(() => { const b = document.querySelector('[data-ebay-recap-publier]'); const f = document.querySelector('[data-ebay-recap]');
+            return b && (b.getAttribute('data-ebay-recap-publier') === '1' || (f && f.getAttribute('data-ebay-recap') === 'bloque' && !/eBay vérifie/.test(document.body.innerText))); }, null, { timeout: 15000 }).catch(() => {});
+          if (process.env.BANC_DIAG) console.log('DIAG recap :', await pg.evaluate(() => { const f = document.querySelector('[data-ebay-recap]'); return f ? f.getAttribute('data-ebay-recap') + ' · ' + f.innerText.slice(0, 400).replace(/\s+/g, ' ') : 'pas de recap'; }));
+          if (await pg.$('[data-ebay-recap-publier="1"]')) await pg.click('[data-ebay-recap-publier="1"]'); else await pg.keyboard.press('Escape');
+        } catch (_) {}
+        await pg.waitForTimeout(1500);
+        if (process.env.BANC_DIAG) console.log('DIAG après :', await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"], .vrm-confirmation, [data-confirmation]')].map((e) => e.innerText.slice(0, 300).replace(/\s+/g, ' ')).join(' ¦ ')));
+        if (process.env.BANC_DIAG) console.log('DIAG publier :', JSON.stringify({ g, dis, verif }), await pg.evaluate(() => [...document.querySelectorAll('[data-ebay-recap-publier], [data-recap-bloque], [data-ebay-recap]')].map((e) => e.outerHTML.slice(0, 200)).join(' ¦ ') + ' ¦ ' + document.body.innerText.slice(0, 300).replace(/\s+/g, ' ')));
         return { g, dis, verif };
       };
       await essaie('D', async () => {
@@ -682,6 +692,15 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 4000 }).catch(() => pg.getByRole('button', { name: 'Trouver la catégorie eBay' }).click({ timeout: 5000 }));
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 8000 });
         await pg.fill('input[placeholder="ex. 74"]', '70');
+        // (24 déc., article-pilote dans le train) le prix demande SON « Oui » : le banc répond comme Julien.
+        if (await pg.$('[data-epia-prix-oui]')) {
+          await pg.locator('button:has-text("Publier sur eBay")').click({ force: true, timeout: 3000 }).catch(() => {});
+          await pg.waitForSelector('[data-ebay-recap]', { timeout: 5000 }).catch(() => {});
+          const avantOui = await pg.$eval('[data-ebay-recap]', (e) => e.getAttribute('data-ebay-recap') + ':' + (document.querySelector('[data-ebay-recap-publier]') || { getAttribute: () => '' }).getAttribute('data-ebay-recap-publier')).catch(() => '∅');
+          dit(avantOui === 'bloque:0', 'le prix qui attend son « Oui » : le récapitulatif le dit (bloqué, « Publier » éteint) — jamais « Tout est prêt » pour rien', avantOui);
+          await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+        }
+        await pg.click('[data-epia-prix-oui]', { timeout: 3000 }).catch(() => {});
         r = await essayerPublier();
         await pg.waitForTimeout(500);
         dit(r.g.k === null && r.dis === false && publies().length === 1 && String(publies()[0].item.numero) === '25', 'l\'autre sens : la N°25, libre, se publie (on ne bloque pas tout)', `${r.g.k} · ${publies().map((x) => x.item && x.item.numero).join(',')}`);

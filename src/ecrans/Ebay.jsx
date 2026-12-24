@@ -1832,10 +1832,12 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       categorie: cat ? { id: cat.categoryId, nom: cat.categoryName } : null, aspects, problemes: problemesAspects(), livraison: choixLiv,
       site: { code: (m && m.site) || '', nom: (m && (m.domaine || m.nom || m.site)) || 'eBay' }, compte: plusieursPub ? nomComptePub : '',
       offre: it && it.offre ? it.offre : null, numero: it && it.numero ? String(it.numero) : '', lot: it && Array.isArray(it.lot) ? it.lot : null,
-      garde: gardePublier(), verif: verifRecap.cle === cleRecap ? verifRecap.v : undefined,
+      // (24 déc.) le prix qui attend SON « Oui » bloque AUSSI le récapitulatif : avant, « Tout est prêt » s'affichait et « Publier »
+      // ne faisait rien (le refus restait caché derrière la feuille).
+      garde: gardePublier() || (aides.prixBloque ? { k: 'prix-attend', t: tr('epia.prix.attend') } : null), verif: verifRecap.cle === cleRecap ? verifRecap.v : undefined,
       faits: { marque: val(/^(marque|brand)$/i) || (pairSel && pairSel.marque) || '', modele: val(/^(mod[eè]le|model)$/i), taille: val(/pointure|taille|size/i) || (pairSel && pairSel.taille) || '' },
     });
-  }, [recapOuvert, itemRecap && JSON.stringify(itemRecap), verifRecap, urls.join('|'), titre, prix, cond, cat, comptePub, choixLiv.etat, ventes, dejaSurEbay, envois]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [recapOuvert, itemRecap && JSON.stringify(itemRecap), verifRecap, urls.join('|'), titre, prix, cond, cat, comptePub, choixLiv.etat, ventes, dejaSurEbay, envois, aides.prixBloque]);   // eslint-disable-line react-hooks/exhaustive-deps
   const revoirRecap = React.useMemo(() => {
     if (!(recap && itemRecap && itemRecap.item)) return [];
     // (comme l'ancienne confirmation) ce qu'eBay signale à la vérification à blanc, puis les remarques de VRM.
