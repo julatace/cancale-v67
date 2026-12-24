@@ -462,6 +462,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · Passage à 19,99 € : le serveur dit le passage UNE fois (`passageCalculs`, marque `vrm_passage_calculs`), l'app se remonte et le robot refait les calculs étape par étape (lignes publiées, « — » sinon)** · `2026-12-24-passage-1999.md` · audit `audit-passage-calculs`, banc `passage-calculs` · geste : aucun.
 - **24 déc. · eBay prêt pour le lancement : automatismes après la vente (éteints, plancher), Gérer, brouillons, feuille d'essai en 9 étapes ; ouverture à tous sur `claude/ebay-ouverture-24dec`** · `2026-12-24-ebay-lancement.md` · geste : suivre la feuille d'essai.
 - **23 déc. · « Nouveau » entre appareils : le nombre du menu recalculé sur le registre du nuage (vu au téléphone ⇒ éteint à l'ordinateur, capté pendant l'absence ⇒ allumé par le journal, nuage illisible ⇒ rien) ; offres et favoris envoyés marqués ; la feuille « Depuis ta dernière visite » reste retirée** · `2026-12-23-nouveau-partout.md` · banc `nouveau-deux-appareils` · geste : aucun.
 - **23 déc. · Navigation « comme Boursorama » : niveau 1 Ma journée · sites · Stock · Argent, un espace par site (sa barre, ‹), réglages par site** · `2026-12-23-navigation-sites.md` · geste : aucun.
