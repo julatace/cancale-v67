@@ -60,7 +60,8 @@ const MOTS_ETAT_LONGS = [...MOTS_ETAT].sort((a, b) => b.length - a.length);
 export function neutraliserExemple(texte, fiche = {}, { couleurs = [], matieres = [] } = {}) {
   let t = String(texte == null ? '' : texte).replace(/\r/g, '');
   // 1. Les phrases retirées entières (une phrase = jusqu'à . ! ? ou fin de ligne).
-  const phrases = t.split(/(?<=[.!?])\s+|\n+/).map((p) => p.trim()).filter(Boolean);
+  // Sans lookbehind (Safari < 16.4) : la fin de phrase est marquée d'un saut de ligne, puis on coupe sur les sauts.
+  const phrases = t.replace(/([.!?])\s+/g, '$1\n').split(/\n+/).map((p) => p.trim()).filter(Boolean);
   t = phrases.filter((p) => !PHRASE_RETIREE.some((re) => re.test(sansAccent(p)) || re.test(p))).join(' ');
   // 2. Emojis, hashtags, puces décoratives.
   t = t.replace(/#\S+/g, ' ').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, ' ');

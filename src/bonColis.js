@@ -20,7 +20,8 @@
 
 const str = (v) => String(v == null ? '' : v).trim();
 const arr = (a) => (Array.isArray(a) ? a : []);
-const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+// L'identité d'un N° (§5 : « 007 » = « 7 », « B007 » = « B7 ») — la même règle que cleNum (api/_lib/numerotation.js).
+const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 const SORTES_ENVOI = new Set(['vente', 'colis']);
 
 // Le RÔLE d'un résultat du scanner ({ etat, trouve?, trouves?, numero? }) : { role: 'carton', cles } · { role: 'envoi',

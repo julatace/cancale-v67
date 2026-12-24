@@ -212,7 +212,8 @@ function juger(t) {
   const gestesMsg = new Set([...msg.matchAll(/distGeste: '(\w+)'|partir\('(\w+)'/g)].map((m) => m[1] || m[2]));
   const PERMIS_MSG = ['repondre', 'refuser', 'accepter', 'contreOffre'];
   verif(msg && gestesMsg.size === PERMIS_MSG.length && PERMIS_MSG.every((g) => gestesMsg.has(g)), `M1 la messagerie de l'app dépose EXACTEMENT ${PERMIS_MSG.join(', ')} (vu : ${[...gestesMsg].join(', ') || 'rien'})`);
-  verif((msg.match(/partir\('accepter'/g) || []).length === 1 && /pied=\{<Bouton variante="plein" onClick=\{\(\) => \{ setConfirmer\(false\); partir\('accepter'/.test(msg) && /onClick=\{enCours \? undefined : \(\) => setConfirmer\(true\)\} attrs=\{\{ 'data-agir-accepter'/.test(msg)
+  verif((msg.match(/partir\('accepter'/g) || []).length === 1 && /pied=\{<Bouton variante="plein" onClick=\{\(\) => \{ setConfirmer\(false\); partir\('accepter'/.test(msg) && /onClick=\{enCours(?: \|\| gardeSite)? \? undefined : \(\) => setConfirmer\(true\)\} attrs=\{\{ 'data-agir-accepter'/.test(msg)
+    // (24 déc., barre-sites) le geste de site en cours (`gardeSite`) bloque aussi l'ouverture : plus strict, toujours SA confirmation.
     // (29 nov., 5.463 `accepteroffre`) la feuille dit « Accepter vend la paire à X € », et le geste a SA capacité (`accepter`).
     && /tr\('agir\.offre\.vend', \{ prix: eur\(prix\) \}\)/.test(msg) && /<BoutonAgir \{\.\.\.base\} geste="accepter"/.test(msg) && /\{confirmer && vAccepter\.ok \?/.test(msg),
     'M2 Accepter une offre ne part qu\'après SA confirmation (« accepter vend la paire à X € »), par la capacité `accepteroffre`');

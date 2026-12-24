@@ -13,7 +13,8 @@
 import React from 'react';
 
 const str = (v) => String(v == null ? '' : v).trim();
-const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+// L'identité d'un N° (§5 : « 007 » = « 7 », « B007 » = « B7 ») — la même règle que cleNum (api/_lib/numerotation.js).
+const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 
 // `lignes` : [{ site, cle, oid, numero, offre }]. Rend Map cle → [les offres d'un AUTRE site sur le même N°].
 export function croiserOffres(lignes, { cleNum = cleDefaut } = {}) {
