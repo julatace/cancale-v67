@@ -78,7 +78,7 @@ const faireRes = () => { const r = { code: 0, corps: null, setHeader() {}, statu
   let racine = R;
   if (MUTER) {
     racine = fs.mkdtempSync(path.join(os.tmpdir(), 'frein-serveur-'));
-    for (const f of ['api/vinted-proxy.js', 'api/_lib/frein-relais-serveur.js', 'api/_lib/session.js', 'api/_lib/sans-bruit.js', 'src/freinRelaisVinted.js']) {
+    for (const f of ['api/vinted-proxy.js', 'api/_lib/frein-relais-serveur.js', 'api/_lib/session.js', 'api/_lib/sans-bruit.js', 'api/_lib/debit-vendeur.js', 'src/freinRelaisVinted.js']) {
       fs.mkdirSync(path.dirname(path.join(racine, f)), { recursive: true });
       let t = fs.readFileSync(path.join(R, f), 'utf8');
       if (MUTER === 'sans-frein' && f === 'api/vinted-proxy.js') t = t.replace('const place = await prendrePlaceServeur(', 'const place = { ok: true } || await prendrePlaceServeur(');
@@ -89,7 +89,11 @@ const faireRes = () => { const r = { code: 0, corps: null, setHeader() {}, statu
     fs.writeFileSync(path.join(racine, 'package.json'), '{"type":"module"}');
   }
   const route = (await import('file://' + path.join(racine, 'api', 'vinted-proxy.js'))).default;
-  const appel = async (uid, jeton = 'x.y.vendeur') => { const r = faireRes(); await route({ method: 'POST', headers: { authorization: 'Bearer ' + jeton }, body: { uid, endpoint: '/api/v2/inbox?page=1' } }, r); return r; };
+  // (24 déc., prop. 43) Le frein PAR VENDEUR en mémoire (api/_lib/debit-vendeur.js, 30 / min) passe AVANT la réserve en base :
+  // ce banc juge la RÉSERVE DU COMPTE (24 / 30 min, en base) ; le frein en mémoire est vidé avant chaque appel
+  // (il a son propre banc : audit-debit-routes R7).
+  let viderDebits = () => {}; try { viderDebits = (await import('file://' + path.join(racine, 'api', '_lib', 'debit-vendeur.js')))._viderDebits || viderDebits; } catch (_) {}
+  const appel = async (uid, jeton = 'x.y.vendeur') => { viderDebits(); const r = faireRes(); await route({ method: 'POST', headers: { authorization: 'Bearer ' + jeton }, body: { uid, endpoint: '/api/v2/inbox?page=1' } }, r); return r; };
 
   console.log('1. Trois appareils, 10 appuis chacun sur le même compte');
   {
