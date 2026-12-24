@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'aujourdhui-chiffres-clairs': {
+    en: ['Today: every figure says its source', 'Change vs last week, the day’s value on the curve.'],
+    es: ['Hoy: cada cifra dice su origen', 'Cambio vs semana pasada, valor del día en la curva.'],
+    it: ['Oggi: ogni cifra dice la sua fonte', 'Scarto vs settimana scorsa, valore del giorno sulla curva.'],
+    de: ['Heute: jede Zahl nennt ihre Quelle', 'Abstand ggü. Vorwoche, Tageswert auf der Kurve.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

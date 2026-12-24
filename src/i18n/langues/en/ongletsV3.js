@@ -229,5 +229,11 @@ export default {
   "v4.vide.rienLu.titre": "Nothing read yet",
   "v4.vide.rienLu.ligne": "The extension reads your Vinted accounts.",
   "v4.vide.rienLu.brancher": "Connect the extension",
-  "v4.vide.rienLu.ouvrir": "Open Vinted"
+  "v4.vide.rienLu.ouvrir": "Open Vinted",
+  // (24 déc., aujourdhui-finitions)
+  "v4.ecart.vsSem": "vs last week",
+  "v4.ecart.memeMoment": "at the same point",
+  "v4.pm.zeroLu": "Balance read on Vinted",
+  "v4.pm.zeroIlYa": {"one": "Balance read {n} day ago", "other": "Balance read {n} days ago"},
+  "v4.courbe.auj": "today"
 };

@@ -954,17 +954,32 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
     // inchangé, et ce qui manque NOMMÉ dessous (« 3 ventes sans montant », « second_compte pas lu ») — plus « pas tout lu » (§5).
     const manqueV = V && V.partiel ? texteManque(V.manque) : '';
     const signe = (x) => (x > 0 ? '+' : x < 0 ? '\u2212' : '\u00b1') + nombre(Math.abs(x)) + ' %';
-    const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0 } : null;
+    // (24 déc., aujourdhui-finitions — capture de Julien : « 6 ventes · −59 % », −59 % par rapport à quoi ?) L'écart DIT à quoi il
+    // se compare : la semaine passée coupée au MÊME MOMENT (`statsPeriodes`, `precedente`) — « vs sem. passée » à l'œil, la phrase
+    // entière au lecteur d'écran. Un chiffre qu'on ne peut pas vérifier est invendable (CLAUDE.md §2.7).
+    const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0, suite: <>{tr('v4.ecart.vsSem')}<span className="n-lu-seul">{' ' + tr('v4.ecart.memeMoment')}</span></> } : null;
     const joursC = courbe && Array.isArray(courbe.jours) ? courbe.jours.slice(-7) : null;
     const pm = porteMonnaie || null;
     const pmPartiel = !!pm && pm.m != null && pm.n < pm.m;
     // (10 déc., bugs iPhone) Jamais « ≥ » devant un montant : la couverture est NOMMÉE dans le libellé (« En attente · 2/3 comptes »).
-    const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : montant(v));
+    // (24 déc., aujourdhui-finitions — capture de Julien : « 2 447 € » à côté de « 0,00 € ») Les deux cases s'écrivent dans le MÊME
+    // format : la règle des montants d'Aujourd'hui (`chiffres.montant`, Comptabilite.jsx : sans centimes dès 1 000 €) décide pour la
+    // PAIRE — une case à 1 000 € ou plus ⇒ les deux sans centimes (« 2 447 € · 0 € »), sinon les deux avec.
+    const pmEntier = !!pm && [pm.attente, pm.dispo].some((v) => v != null && Math.abs(Number(v)) >= 1000);
+    const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : montant(v, pmEntier ? { entier: true } : undefined));
     // (17 déc., finitions) Le libellé reste COURT (« En attente », « Disponible ») et la couverture passe en 2ᵉ ligne, discrète
     // (« 1 compte sur 2 ») : à 390 px, « En attente · 1/2 comptes » sur une ligne était coupé (« 1/2 co… »). La case garde sa
     // hauteur (97 px) : rien ne bouge en dessous quand la ligne arrive.
     const libPm = (cle) => tr(cle);
     const sousPm = pmPartiel ? tr('v4.pm.surComptes', { n: pm.n, m: pm.m }) : undefined;
+    // (24 déc., aujourdhui-finitions — « 0,00 € Disponible ») Un disponible à 0 LU chez Vinted (le solde `balance`/`main` de chaque
+    // porte-monnaie lu, src/App.jsx `fetchWalletEscrow`) n'est pas un « pas su » (lui s'écrit « — ») : la case dit d'où vient le 0
+    // (« Solde lu chez Vinted », ou « lu il y a 3 j » quand la plus vieille lecture date). La case voisine garde sa ligne vide : même
+    // hauteur, rien ne bouge. Une couverture partielle (« 1 compte sur 2 ») passe avant.
+    const dispoZero = !!pm && pm.dispo != null && Number(pm.dispo) === 0;
+    const sousZero = dispoZero ? (Number.isFinite(pm.jours) && pm.jours >= 1 ? tr('v4.pm.zeroIlYa', { n: pm.jours }) : tr('v4.pm.zeroLu')) : undefined;
+    const sousAttente = sousPm !== undefined ? sousPm : sousZero !== undefined ? '' : undefined;
+    const sousDispo = sousPm !== undefined ? sousPm : sousZero;
     // (13 déc., chiffres incohérents n° 15) Ces deux cases sont le PORTE-MONNAIE lu chez Vinted : « En attente » et « Disponible », les
     // noms du porte-monnaie d'Argent (sur Argent, « En attente » nommait AUSSI l'argent à venir des ventes en cours : renommé là-bas
     // « Argent à venir »). Toucher ouvre ce porte-monnaie, où les deux montants se retrouvent compte par compte (src/argentRepli.js).
@@ -1008,7 +1023,7 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           {/* (17 déc., lot-annule) « Peut-être faux » sous le vendu de la semaine : le chiffre ne change pas, la ligne le dit. */}
           <AvertAnnulation debut={debutSemaineLocale()} lieu="journee"/>
           {manqueV && nomsManque(V.manque).length ? <Pourquoi attrs={{ 'data-v4-manque-pourquoi': nomsManque(V.manque).length }}><span className="vrm-sensible">{tr('v4.manque.pourquoi', { noms: nomsManque(V.manque).join(', ') })}</span></Pourquoi> : null}
-          <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>
+          <CourbeSept jours={joursC} libelle={tr('v4.courbe')} valeurDefaut/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
             attrs={{ 'data-v2-geste-jour': 'qr', 'data-v2-qr': String(envoisQr.length), 'data-v2-qr-ouvrir': '', 'data-v2-qr-rien': '1', 'aria-label': tr('envoiQr.montrer') + ' · ' + tr('envoiQr.rien', { n: envoisQr.length }) }}>
@@ -1027,8 +1042,8 @@ export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = nu
           </div>
           <div className="n-v4-j-droite">
           {sansPm ? null : <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
-            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), sous: sousPm, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
-            { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), sous: sousPm, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
+            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), sous: sousAttente, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
+            { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), sous: sousDispo, onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-zero': dispoZero ? '1' : undefined, 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
           ]}/>}
           <Lab>{tr('v2.dv.titre')}</Lab>
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>

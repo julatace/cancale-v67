@@ -136,6 +136,10 @@ function useMentionLibre(hote, conteneur, place, setPlace, portee) {
 
 function Mention({ place, pasAJour, age, t = 0, onReessayer, rappel = false }) {
   const heure = heureCopie(t);
+  // (24 déc., aujourdhui-finitions — capture de Julien à 14:32 : « Vu à 14:32 » et la roue) Une copie de la MINUTE MÊME n'a pas
+  // d'heure à dire (« vu à » l'heure qu'affiche le téléphone) : la roue et « Mise à jour… » seulement. L'heure reste portée par
+  // `data-copie-heure` (banc chargement-sans-vide C5) et revient dès que la minute a tourné.
+  const maMinute = !!heure && heure === heureCopie(Date.now());
   return (
     <div className={'vrm-ce-mention' + (place ? ' is-pose' : '') + (place && place.dans === 'aucune' ? ' is-bas' : '')} data-copie-mention={place ? place.dans : ''} style={place && place.dans !== 'aucune' ? { top: place.top } : undefined}>
       {pasAJour ? <>
@@ -144,7 +148,7 @@ function Mention({ place, pasAJour, age, t = 0, onReessayer, rappel = false }) {
         <button type="button" className="vrm-ce-reessayer" data-copie-reessayer="" onClick={() => { if (onReessayer) onReessayer(); }}>{tr('natif.copie.reessayer')}</button>
       </> : <>
         <span className="vrm-ce-roue" aria-hidden="true"/>
-        <span data-copie-rappel={rappel ? '' : undefined} data-copie-heure={!rappel && heure ? heure : undefined}>{rappel ? tr('natif.copie.relecture') : heure ? tr('natif.copie.vuA', { heure }) : tr('natif.copie.misAJour', { age: ageCopieTexte(age) })}</span>
+        <span data-copie-rappel={rappel ? '' : undefined} data-copie-heure={!rappel && heure ? heure : undefined} data-copie-minute={!rappel && maMinute ? '' : undefined}>{rappel ? tr('natif.copie.relecture') : maMinute ? tr('natif.copie.miseAJour') : heure ? tr('natif.copie.vuA', { heure }) : tr('natif.copie.misAJour', { age: ageCopieTexte(age) })}</span>
       </>}
     </div>
   );

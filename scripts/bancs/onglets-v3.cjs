@@ -445,7 +445,7 @@ async function jouerGraphe(pg, onglet) {
   const etat = () => pg.evaluate((s) => { const g = document.querySelector(s); const v = g.querySelector('.n-v4-touche-val'); const t = g.querySelector('.n-v4-touche-trait');
     const barres = [...g.querySelectorAll(':scope > div i, .n-v4a-gr-barres > span i')].map((i) => getComputedStyle(i).backgroundColor);
     const futur = !!g.querySelector('.n-v4a-gr-barres > span.touche.is-futur');   // (10 déc.) un jour sans donnée (à venir, pas su) n'a pas de barre à blanchir
-    return { i: g.getAttribute('data-v4-touche'), val: v ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres, futur }; }, sel);
+    return { i: g.getAttribute('data-v4-touche'), val: v && !v.hasAttribute('data-v4-val-defaut') ? v.textContent.trim() : null, h: v ? Math.round(v.getBoundingClientRect().height) : 0, trait: !!t, barres, futur }; }, sel);
   const e0 = await etat();
   if (e0.i !== '0') pb.push(`le premier point n’est pas choisi (data-v4-touche=${e0.i})`);
   if (!e0.val) pb.push('aucune valeur écrite au-dessus');
@@ -459,6 +459,8 @@ async function jouerGraphe(pg, onglet) {
   if (pendant !== avant) pb.push('un bloc a bougé pendant le toucher');
   await pg.mouse.move(r.x + r.w / 2, r.y - 200); await pg.waitForTimeout(150);
   const e2 = await etat();
+  // (24 déc., aujourdhui-finitions) Au repos, la courbe d'Aujourd'hui dit la valeur du DERNIER jour connu (`data-v4-val-defaut`) :
+  // ce n'est pas la valeur touchée — `val` ne lit que celle-ci.
   if (e2.i !== '' || e2.val) pb.push('la souris partie, la valeur reste');
   if (process.env.BANC_TRACE) console.log('   sonde avant', JSON.stringify(await pg.evaluate((s) => { const z = document.querySelector(s); return z ? { html: z.outerHTML.slice(0, 200), inert: !!z.closest('[inert]') } : null; }, sel)));
   await pg.focus(sel); await pg.keyboard.press('ArrowLeft'); await pg.waitForTimeout(100);

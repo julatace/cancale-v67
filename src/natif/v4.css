@@ -62,6 +62,8 @@
 :root:root body .n-v4-barres .n-v4-touche-val { top: -24px !important; height: 18px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 :root:root body .n-v4-touche-val span, :root:root body .n-v4-barres .n-v4-touche-val span { height: auto !important; font: inherit !important; color: inherit !important; }
 :root:root body .n-v4-touche-val b { font-weight: 600 !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; }
+/* (24 déc., aujourdhui-finitions) Au repos, la valeur du dernier jour connu, à DROITE (au-dessus de son point) ; un toucher la remplace. */
+:root:root body .n-v4-touche-val.is-defaut { justify-content: flex-end !important; }
 :root:root body .n-v4-touche-trait { position: absolute !important; top: 0 !important; height: 90px !important; width: 1px !important; margin-left: -0.5px !important; background: var(--n-v3-faible) !important; pointer-events: none !important; }
 :root:root body .n-v4-touche-trait i { position: absolute !important; left: -4px !important; width: 9px !important; height: 9px !important; margin-top: -4.5px !important; border-radius: 50% !important; background: var(--n-v3-encre) !important; box-shadow: 0 0 0 2px var(--n-v3-fond) !important; }
 

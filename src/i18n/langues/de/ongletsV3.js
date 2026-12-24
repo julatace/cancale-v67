@@ -229,5 +229,11 @@ export default {
   "v4.vide.rienLu.titre": "Noch nichts gelesen",
   "v4.vide.rienLu.ligne": "Die Erweiterung liest deine Vinted-Konten.",
   "v4.vide.rienLu.brancher": "Erweiterung verbinden",
-  "v4.vide.rienLu.ouvrir": "Vinted öffnen"
+  "v4.vide.rienLu.ouvrir": "Vinted öffnen",
+  // (24 déc., aujourdhui-finitions)
+  "v4.ecart.vsSem": "ggü. Vorwoche",
+  "v4.ecart.memeMoment": "zum gleichen Zeitpunkt",
+  "v4.pm.zeroLu": "Saldo bei Vinted gelesen",
+  "v4.pm.zeroIlYa": {"one": "Saldo vor {n} Tag gelesen", "other": "Saldo vor {n} Tagen gelesen"},
+  "v4.courbe.auj": "heute"
 };

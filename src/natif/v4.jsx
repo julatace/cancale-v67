@@ -59,7 +59,9 @@ export function GrandChiffre({ libelle = '', valeur, unite = '', sous = '', ecar
 // quand le graphique a le focus) choisit un point ; la valeur (13/600, encre) et sa date (gris) s'écrivent AU-DESSUS du graphique,
 // dans un emplacement de hauteur fixe pris sur l'écart qui existait déjà (rien ne bouge) ; relâcher = retour à l'état normal.
 // Aucune infobulle, aucune animation ; le défilement vertical reste libre (touch-action: pan-y, un défilement annule le geste).
-const valeurTexte = (v) => (v == null ? '—' : monnaie(Number(v), 'EUR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
+// (24 déc., aujourdhui-finitions) « 46,6 € » au toucher à côté de « 46,60 € » sous la photo : un montant à centimes s'écrit avec
+// ses DEUX décimales (« 46,60 € »), un montant rond sans (« 30 € ») — comme `montantCourt` (src/accueil-reglages.js).
+const valeurTexte = (v) => { if (v == null || !Number.isFinite(Number(v))) return '—'; const n = Number(v); const cts = Math.round(n * 100) % 100 !== 0; return monnaie(n, 'EUR', { minimumFractionDigits: cts ? 2 : 0, maximumFractionDigits: 2 }); };
 // (10 déc. après-midi) `colonnes` : des barres posées chacune dans SA colonne (le graphique d'Argent, 31 jours) — le point est la
 // colonne sous le doigt (et non le point le plus proche d'une courbe, où le premier et le dernier sont aux bords).
 export function useToucheGraphe(n, colonnes = false) {
@@ -86,13 +88,16 @@ export function useToucheGraphe(n, colonnes = false) {
   };
   return { i, attrs };
 }
-export function EmplacementValeur({ valeur = '', date = '' }) {
-  return <span className="n-v4-touche-val" aria-hidden="true">{valeur ? <><b>{valeur}</b>{date ? <span>{date}</span> : null}</> : null}</span>;
+export function EmplacementValeur({ valeur = '', date = '', defaut = false }) {
+  return <span className={cx('n-v4-touche-val', defaut && 'is-defaut')} aria-hidden="true" data-v4-val-defaut={defaut && valeur ? '' : undefined}>{valeur ? <><b>{valeur}</b>{date ? <span>{date}</span> : null}</> : null}</span>;
 }
 
 // LA COURBE DES 7 JOURS : une ligne blanche de 2 px, un dégradé à 14 % dessous ; un jour pas su (v null) coupe la ligne.
 // La boîte (90 + 8 + 15) est la même, lue ou pas : rien ne bouge quand la série arrive.
-export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
+// (24 déc., aujourdhui-finitions — capture de Julien : « V S D L M M J » et une ligne, aucune valeur lisible sans toucher) `valeurDefaut` :
+// au repos, l'emplacement de la valeur (déjà réservé au-dessus du graphique : rien ne bouge) dit le DERNIER JOUR CONNU, à droite,
+// au-dessus de son point (« 30 € aujourd’hui ») ; un toucher le remplace par le jour touché. Aucun jour connu ⇒ rien.
+export function CourbeSept({ jours = null, libelle = '', attrs = null, valeurDefaut = false }) {
   const L = Array.isArray(jours) ? jours.slice(-7) : [];
   const W = 346, H = 90, haut = 8, bas = 58;
   const vals = L.map((j) => (j && j.v != null && Number.isFinite(Number(j.v)) ? Number(j.v) : null));
@@ -110,14 +115,17 @@ export function CourbeSept({ jours = null, libelle = '', attrs = null }) {
   const tj = ti != null ? L[ti] : null;
   const tVal = tj ? valeurTexte(vals[ti]) : '';
   const tDate = tj ? dateLoc(tj.de, { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  const iDer = (() => { for (let k = vals.length - 1; k >= 0; k--) if (vals[k] != null) return k; return -1; })();
+  const dJ = valeurDefaut && !tj && iDer >= 0 ? L[iDer] : null;
+  const dDate = dJ ? (new Date(dJ.de).toDateString() === new Date().toDateString() ? tr('v4.courbe.auj') : dateLoc(dJ.de, { weekday: 'long' })) : '';
   return (
-    <figure className={cx('n-v4-graphe', tj && 'is-touche')} role="img" aria-label={tj ? libelle + ' · ' + tVal + ' · ' + tDate : libelle} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')} {...(attrs || {})}>
+    <figure className={cx('n-v4-graphe', tj && 'is-touche')} role="img" aria-label={tj ? libelle + ' · ' + tVal + ' · ' + tDate : dJ ? libelle + ' · ' + valeurTexte(vals[iDer]) + ' · ' + dDate : libelle} {...tAttrs} data-v4-courbe={vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')} {...(attrs || {})}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <defs><linearGradient id={'g' + id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".14"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
         {aire ? <path d={aire} fill={`url(#g${id})`}/> : null}
         {ligne ? <path d={ligne} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"/> : null}
       </svg>
-      <EmplacementValeur valeur={tVal} date={tDate}/>
+      {dJ ? <EmplacementValeur valeur={valeurTexte(vals[iDer])} date={dDate} defaut/> : <EmplacementValeur valeur={tVal} date={tDate}/>}
       {tj ? <span className="n-v4-touche-trait" aria-hidden="true" style={{ left: (x(ti) / W) * 100 + '%' }}>{vals[ti] != null ? <i style={{ top: y(vals[ti]) + 'px' }}/> : null}</span> : null}
       {/* (17 déc., revue) Chaque jour a SA place, sous SON point : un repère par jour à x(i) ; un jour pas su (`null`, p. ex.
           aujourd'hui quand des comptes manquent) n'est jamais tracé à 0 (§5) — un petit trait sur la ligne de base dit « pas su »,

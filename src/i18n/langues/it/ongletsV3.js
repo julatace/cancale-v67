@@ -229,5 +229,11 @@ export default {
   "v4.vide.rienLu.titre": "Ancora niente letto",
   "v4.vide.rienLu.ligne": "L’estensione legge i tuoi account Vinted.",
   "v4.vide.rienLu.brancher": "Collega l’estensione",
-  "v4.vide.rienLu.ouvrir": "Apri Vinted"
+  "v4.vide.rienLu.ouvrir": "Apri Vinted",
+  // (24 déc., aujourdhui-finitions)
+  "v4.ecart.vsSem": "vs sett. scorsa",
+  "v4.ecart.memeMoment": "allo stesso momento",
+  "v4.pm.zeroLu": "Saldo letto su Vinted",
+  "v4.pm.zeroIlYa": {"one": "Saldo letto {n} giorno fa", "other": "Saldo letto {n} giorni fa"},
+  "v4.courbe.auj": "oggi"
 };
