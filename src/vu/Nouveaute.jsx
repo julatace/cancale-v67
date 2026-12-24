@@ -154,6 +154,28 @@ function arriver(hote, marque, genre, id) {
     if (el && typeof el.animate === 'function') { try { el.animate(p.images, p.options); } catch (_) { /* rien */ } }
   }
 }
+// (24 déc., revue-design-3 — Julien : « une vraie surbrillance », « bien entouré ») LA SURBRILLANCE DE L'HÔTE, posée en style de
+// l'élément avec `!important` : les écrans repeignent leurs rangées dans des couches (`@layer`) dont les `!important` battaient
+// la feuille partagée (Messages : aucune teinte, aucun anneau). Les VALEURS restent dans src/vu/nouveaute.css (jetons
+// `--vrm-nouveau-*`, selon le thème) ; ici, seulement « où ». Une ligne de tableau n'est pas peinte ici : ses cellules le sont
+// par la feuille (fond sur toute la rangée, barre à gauche). Deux hôtes voisins collés : le second n'a pas d'arête du haut
+// (`data-vrm-nouveau-suite`) — rien ne double. Effacé à la fin (vu ⇒ le fondu de la feuille).
+function peindreHote(h, allume) {
+  if (!allume || !h || !h.style || h.tagName === 'TR') return () => {};
+  const prec = h.previousElementSibling;
+  let suite = false;
+  try { suite = !!(prec && prec.hasAttribute('data-vrm-nouveau') && Math.abs(prec.getBoundingClientRect().bottom - h.getBoundingClientRect().top) < 1.5); } catch (_) { /* rien */ }
+  if (suite) h.setAttribute('data-vrm-nouveau-suite', '1');
+  // Le fond : une IMAGE (un dégradé plein de la teinte) posée PAR-DESSUS la couleur de la carte — jamais sa couleur remplacée.
+  const avant = { bg: h.style.getPropertyValue('background-image'), bgp: h.style.getPropertyPriority('background-image'), bs: h.style.getPropertyValue('box-shadow'), bsp: h.style.getPropertyPriority('box-shadow') };
+  h.style.setProperty('background-image', 'linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote))', 'important');
+  h.style.setProperty('box-shadow', 'var(--vrm-nouveau-ombre-hote)', 'important');
+  return () => {
+    h.removeAttribute('data-vrm-nouveau-suite');
+    if (avant.bg) h.style.setProperty('background-image', avant.bg, avant.bgp); else h.style.removeProperty('background-image');
+    if (avant.bs) h.style.setProperty('box-shadow', avant.bs, avant.bsp); else h.style.removeProperty('box-shadow');
+  };
+}
 export const _arriveesPourBanc = () => [...arrivees];
 
 export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
@@ -172,10 +194,11 @@ export function MarqueNouveau({ genre, id, t, forte, hote, className = '' }) {
     const h = hoteDe(el, hote);
     if (!h) return undefined;
     h.setAttribute('data-vrm-nouveau', phase === 'vu' ? 'vu' : (fort ? 'fort' : '1'));
+    const efface = peindreHote(h, phase === 'oui');   // (24 déc.) la surbrillance, en style de l'hôte (aucune couche d'écran ne la recouvre)
     if (phase === 'oui') arriver(h, el, genre, sid);   // (22 déc.) la ligne arrive en mouvement (une fois par ouverture)
     const toucher = () => marquerOuvert(genre, sid, tm);
     h.addEventListener('click', toucher);
-    return () => { h.removeEventListener('click', toucher); h.removeAttribute('data-vrm-nouveau'); };   // remis aussitôt par l'effet suivant (même image)
+    return () => { h.removeEventListener('click', toucher); efface(); h.removeAttribute('data-vrm-nouveau'); };   // remis aussitôt par l'effet suivant (même image)
   }, [phase, fort, hote, genre, sid, tm]);
   // Vue ≥ 1 s à l'écran (page visible) ⇒ notée ; puis le fondu. (21 déc.) Pas pendant l'arrivée d'un bordereau (« moment 8 »,
   // src/colis/ArriveeBordereau.jsx, `retenirVu`) : c'est la scène qui la note vue après sa pose.

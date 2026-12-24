@@ -7,7 +7,8 @@ require('./_porte-banc.cjs');
 //  clair, bien entouré ») — réglage « comme Julien » (_comme-julien.cjs), données INVENTÉES, vrai `dist/`, 390 tactile et 1512,
 //  clair et sombre ; Colis à retirer (Achats), Annonces, Ventes, Messages ; registre amorcé hier, « vu » gelé (IntersectionObserver
 //  sans effet) pour que la capture montre la marque.
-//    E1 la rangée / carte hôte (data-vrm-nouveau) a un contour de 2 px DEDANS (box-shadow inset … 2px, ou outline 2px pour <tr>) ;
+//    E1 la rangée / carte hôte (data-vrm-nouveau) : un anneau fin DEDANS (1 à 2 px) et la teinte ; une ligne de tableau : aucune
+//       boîte, la teinte sur chaque cellule, la barre de 3 px à gauche (2ᵉ jet, 24 déc.) ;
 //    E2 la pastille « Nouveau » a un fond (≠ transparent) et son texte contraste ≥ 4,5:1 avec lui ;
 //    E3 aucune couleur orange ni rouge calculée sur l'hôte ni la pastille.
 //  `SHOTS=<dossier>` : les captures. `BANC_DIST=<dist d'avant>` pour prouver le rouge (d4755cac0 : E1, E2 rouges).
@@ -38,7 +39,14 @@ const MESURE = (g) => {
   const ms = [...document.querySelectorAll(`[data-nouveau="${g}"]`)].filter((m) => m.getAttribute('data-nouveau-phase') === 'oui');
   return ms.slice(0, 6).map((m) => {
     const h = m.closest('[data-vrm-nouveau]'); const cs = h ? getComputedStyle(h) : null; const cm = getComputedStyle(m);
-    const contour = !!cs && ((/inset/.test(cs.boxShadow) && /\b2px\b/.test(cs.boxShadow)) || (cs.outlineStyle === 'solid' && parseFloat(cs.outlineWidth) >= 2));
+    // (24 déc., 2ᵉ jet) Une carte ou une rangée : un anneau fin DEDANS (1 à 2 px), de l'accent en transparence ; une ligne de tableau :
+    // aucune boîte, la teinte sur chaque cellule et la barre d'accent de 3 px à gauche (::before de la première cellule).
+    const tr = h && h.tagName === 'TR';
+    const ep = cs ? Math.max(0, ...[...cs.boxShadow.matchAll(/(?:^|,)\s*(?:rgba?\([^)]*\)|color\([^)]*\))?\s*(-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px[^,]*inset/g)].map((x) => Math.max(Math.abs(+x[1]), Math.abs(+x[2]), Math.abs(+x[4])))) : 0;
+    let contour = false;
+    if (tr) { const td = h.querySelector('td'); const b = td ? getComputedStyle(td, '::before') : null; const tds = [...h.children];
+      contour = !!b && parseFloat(b.width) === 3 && b.content !== 'none' && tds.length > 0 && tds.every((c) => /gradient/.test(getComputedStyle(c).backgroundImage)) && cs.boxShadow === 'none' && cs.outlineStyle === 'none'; }
+    else contour = ep >= 1 && ep <= 2 && /gradient/.test(cs ? cs.backgroundImage : '');
     const fond = rgb(cm.backgroundColor), texte = rgb(cm.color);
     const plein = fond.length >= 3 && (fond.length < 4 || fond[3] > 0.9);
     const couleurs = cs ? [rgb(cs.backgroundColor), rgb(cm.backgroundColor), rgb(cm.color)] : [];
@@ -64,7 +72,7 @@ const MESURE = (g) => {
       const m = await o.pg.evaluate(MESURE, genre);
       if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `nouveau-${tab}-${W}-${th}.png`) }).catch(() => {});
       dire(m.length > 0, `${v} · des rangées portent « Nouveau » (${m.length})`);
-      dire(m.length > 0 && m.every((x) => x.contour), `${v} · E1 l'hôte est entouré de 2 px dedans ${JSON.stringify(m.slice(0, 1).map((x) => x.ombre))}`);
+      dire(m.length > 0 && m.every((x) => x.contour), `${v} · E1 l'hôte est surligné (anneau fin + teinte, ou barre + teinte en tableau) ${JSON.stringify(m.slice(0, 1).map((x) => x.ombre))}`);
       dire(m.length > 0 && m.every((x) => x.plein && x.contraste >= 4.5), `${v} · E2 pastille pleine, texte ≥ 4,5:1 (${m.map((x) => x.contraste).join(', ')})`);
       dire(m.every((x) => !x.chaud), `${v} · E3 ni orange ni rouge`);
       if (o.erreurs.length) dire(false, `${v} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);

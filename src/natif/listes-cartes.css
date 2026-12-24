@@ -26,10 +26,10 @@
 }
 
 /* (23 déc.) La marque « Nouveau » (src/vu/nouveaute.css) teinte la carte hôte : sa teinte se pose PAR-DESSUS la surface de la
-   carte (un dégradé plein de la teinte), jamais effacée par le fond de la carte ; (24 déc.) les deux variantes portent le contour de 2 px de src/vu/nouveaute.css. */
+   carte (un dégradé plein de la teinte), jamais effacée par le fond de la carte ; (24 déc.) les deux variantes portent l'anneau fin de src/vu/nouveaute.css. */
 @layer vrm-v3 {
-  html:root:root:root:root:root:root body .vrm-main :is([data-vn="ventes"] .n-v3-liste, .n-v3-liste[data-av3-liste]) > .n-v3-ligne[data-vrm-nouveau="1"] { background: linear-gradient(var(--vrm-nouveau-teinte), var(--vrm-nouveau-teinte)) var(--n-v3-surface) !important;
-    box-shadow: var(--vrm-nouveau-anneau, inset 0 0 0 2px var(--n-accent, #3D4B5B)) !important; }
-  html:root:root:root:root:root:root body .vrm-main :is([data-vn="ventes"] .n-v3-liste, .n-v3-liste[data-av3-liste]) > .n-v3-ligne[data-vrm-nouveau="fort"] { background: linear-gradient(var(--vrm-nouveau-teinte-fort), var(--vrm-nouveau-teinte-fort)) var(--n-v3-surface) !important;
-    box-shadow: var(--vrm-nouveau-anneau, inset 0 0 0 2px var(--n-accent, #3D4B5B)) !important; }
+  html:root:root:root:root:root:root body .vrm-main :is([data-vn="ventes"] .n-v3-liste, .n-v3-liste[data-av3-liste]) > .n-v3-ligne[data-vrm-nouveau="1"] { background: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) var(--n-v3-surface) !important;
+    box-shadow: var(--vrm-nouveau-ombre-hote, var(--vrm-nouveau-anneau)) !important; }
+  html:root:root:root:root:root:root body .vrm-main :is([data-vn="ventes"] .n-v3-liste, .n-v3-liste[data-av3-liste]) > .n-v3-ligne[data-vrm-nouveau="fort"] { background: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) var(--n-v3-surface) !important;
+    box-shadow: var(--vrm-nouveau-ombre-hote, var(--vrm-nouveau-anneau)) !important; }
 }

@@ -1,27 +1,40 @@
-/* « NOUVEAU » (21 déc. 2026, src/vu/nouveaute.js) — ce qui est capté et pas encore vu. UNE classe, UNE feuille, pour toute l'app.
-   (24 déc., Julien : « je voudrais une vraie surbrillance » ; « ça doit être beau, clair, bien entouré ; là, c'est dégueulasse »)
-   La rangée ou la carte hôte (data-vrm-nouveau, posé par MarqueNouveau) : un CONTOUR net de 2 px à l'accent du thème (dedans :
-   jamais rogné par la carte qui l'entoure), un fond légèrement teinté, des coins arrondis ; la marque : une pastille « Nouveau »
-   pleine à l'accent, son texte à la couleur du fond (contraste du plein). La variante « forte » (e-mails, retraits) : le même
-   contour, une teinte un peu plus nette. Ni orange, ni rouge (réservé au doublon de N°). Vue ou touchée ⇒ fondu (la même règle).
-   L'arrivée : src/vu/arrivee.js (translate + opacité, 320 ms, mouvement réduit respecté) ; ici, aucune animation qui fait attendre. */
+/* « NOUVEAU » (21 déc. 2026, src/vu/nouveaute.js) — ce qui est capté et pas encore vu. UNE feuille, UN composant (MarqueNouveau,
+   src/vu/Nouveaute.jsx), pour toute l'app.
+   (24 déc., Julien : « je voudrais une vraie surbrillance » ; « beau, clair, bien entouré ; là, c'est dégueulasse ») UNE SURBRILLANCE
+   DOUCE ET NETTE : la rangée ou la carte hôte prend un fond teinté de l'accent (7 %, 10 % pour la variante forte) et un anneau fin
+   (1,5 px) de l'accent en transparence (40 %), dans SES coins ; la force est dans la pastille « Nouveau », pleine. Dans un tableau,
+   aucune boîte : le fond teinté sur TOUTES les cellules de la rangée (« … » compris) et une barre d'accent de 3 px, arrondie, à
+   gauche. Deux rangées nouvelles collées ne doublent rien (la seconde n'a pas d'arête du haut). Ni orange, ni rouge (réservé au
+   doublon de N°). Vue ou touchée ⇒ fondu (la même règle). L'arrivée : src/vu/arrivee.js (translate + opacité, mouvement réduit
+   respecté) ; ici aucune animation qui fait attendre. Le fond et l'anneau de l'hôte sont posés en style de l'élément par
+   MarqueNouveau (`peindreHote`) avec les jetons ci-dessous : aucune couche d'écran ne les recouvre. */
 :root, [data-vrm-nouveau] {
-  --vrm-nouveau-trait: var(--n-accent, #3D4B5B);
-  --vrm-nouveau-teinte: color-mix(in srgb, var(--n-accent, #3D4B5B) 8%, transparent);
-  --vrm-nouveau-teinte-fort: color-mix(in srgb, var(--n-accent, #3D4B5B) 12%, transparent);
-  --vrm-nouveau-anneau: inset 0 0 0 2px var(--vrm-nouveau-trait);
+  --vrm-nouveau-trait: color-mix(in srgb, var(--n-accent, #3D4B5B) 40%, transparent);
+  --vrm-nouveau-teinte: color-mix(in srgb, var(--n-accent, #3D4B5B) 7%, transparent);
+  --vrm-nouveau-teinte-fort: color-mix(in srgb, var(--n-accent, #3D4B5B) 10%, transparent);
+  --vrm-nouveau-anneau: inset 0 0 0 1.5px var(--vrm-nouveau-trait);
+  --vrm-nouveau-anneau-suite: inset 1.5px 0 0 var(--vrm-nouveau-trait), inset -1.5px 0 0 var(--vrm-nouveau-trait), inset 0 -1.5px 0 var(--vrm-nouveau-trait);
+  --vrm-nouveau-fond-hote: var(--vrm-nouveau-teinte);
+  --vrm-nouveau-ombre-hote: var(--vrm-nouveau-anneau);
 }
+[data-vrm-nouveau="fort"] { --vrm-nouveau-fond-hote: var(--vrm-nouveau-teinte-fort); }
+[data-vrm-nouveau-suite="1"] { --vrm-nouveau-ombre-hote: var(--vrm-nouveau-anneau-suite); }
 
-[data-vrm-nouveau="1"], [data-vrm-nouveau="fort"], [data-vrm-nouveau="vu"] {
-  transition: background-color .5s ease, box-shadow .5s ease, outline-color .5s ease;
+[data-vrm-nouveau="1"], [data-vrm-nouveau="fort"], [data-vrm-nouveau="vu"],
+tr[data-vrm-nouveau] > td, tr[data-vrm-nouveau] > td:first-child::before {
+  transition: box-shadow .5s ease, opacity .5s ease;
 }
-html:root:root:root:root:root:root body [data-vrm-nouveau="1"], html:root:root:root:root:root:root body [data-vrm-nouveau="fort"] {
-  background-color: var(--vrm-nouveau-teinte) !important; box-shadow: var(--vrm-nouveau-anneau) !important; border-radius: 12px; }
-html:root:root:root:root:root:root body [data-vrm-nouveau="fort"] { background-color: var(--vrm-nouveau-teinte-fort) !important; }
-/* Une ligne de tableau ne dessine ni ombre ni coins : le contour par `outline`, dedans. */
+/* Sans script de l'hôte (un écran qui ne passe pas par MarqueNouveau) : la même surbrillance par la feuille. */
+html:root:root:root:root:root:root body [data-vrm-nouveau="1"]:not(tr), html:root:root:root:root:root:root body [data-vrm-nouveau="fort"]:not(tr) {
+  background-image: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) !important; box-shadow: var(--vrm-nouveau-ombre-hote) !important; }
+/* Une ligne de tableau : aucune boîte ; le fond sur chaque cellule (« … » compris, même collante), la barre à gauche. */
 html:root:root:root:root:root:root body tr[data-vrm-nouveau="1"], html:root:root:root:root:root:root body tr[data-vrm-nouveau="fort"] {
-  box-shadow: none !important; outline: 2px solid var(--vrm-nouveau-trait); outline-offset: -2px; }
-/* L'arrivée en mouvement : UN mouvement pour toutes les lignes « Nouveau » (src/vu/arrivee.js, posé par MarqueNouveau). */
+  outline: none; box-shadow: none !important; background-color: transparent !important; }
+html:root:root:root:root:root:root body tr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) > td {
+  background-image: linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote)) !important; }
+html:root:root:root:root:root:root body tr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) > td:first-child { position: relative; }
+html:root:root:root:root:root:root body tr:is([data-vrm-nouveau="1"], [data-vrm-nouveau="fort"]) > td:first-child::before {
+  content: ""; position: absolute; left: 3px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--n-accent, #3D4B5B); pointer-events: none; }
 
 /* La pastille « Nouveau » : pleine, à l'accent ; le texte à la couleur du fond de la page (le contraste du plein, clair et sombre). */
 .vrm-nouveau { display: inline-flex; align-items: center; gap: 0; box-sizing: border-box; height: 18px; margin-right: 6px; padding: 0 7px; border-radius: 999px;
@@ -31,11 +44,11 @@ html:root:root:root:root:root:root body tr[data-vrm-nouveau="1"], html:root:root
 .vrm-nouveau > .vrm-nouveau-diode { display: none; }
 .vrm-nouveau-diode { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--n-accent, #3D4B5B); flex: none; }
 
-/* Une rangée de conversation est serrée (pseudo, compte, heure sur UNE ligne) : un point de 8 px à l'accent, le mot reste dit au
-   lecteur d'écran (le contour de la rangée dit déjà « nouveau ») — jamais un pseudo coupé en « achete… » à cause du mot. */
-.vrm-kr-1 .vrm-nouveau:not(.is-fort), .v2m-l1 .vrm-nouveau:not(.is-fort) { width: 8px; height: 8px; padding: 0; margin-right: 7px; }
-.vrm-kr-1 .vrm-nouveau:not(.is-fort) .vrm-nouveau-mot, .v2m-l1 .vrm-nouveau:not(.is-fort) .vrm-nouveau-mot {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+/* Une rangée de conversation est serrée (pseudo, compte, heure sur UNE ligne) : la rangée entourée suffit, la pastille se tait à
+   l'œil et reste dite au lecteur d'écran — jamais un pseudo coupé en « achete… » à cause du mot, jamais un second point à côté du
+   point « non lu ». */
+.vrm-kr-1 .vrm-nouveau:not(.is-fort), .v2m-l1 .vrm-nouveau:not(.is-fort) {
+  position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 
 /* Le menu et la barre : le nombre de nouveautés, discret (diode + chiffre à l'accent, sans fond). */
 .vrm-nav-nouveaux { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: 11px; font-weight: 650;
