@@ -71,6 +71,7 @@ export default function MomentPro({ deps, retenu = false }) {
         const lignes = lignesMomentPro(montres.map((c) => (pays && pays[c.cle]) || null), typeof deps.urssafIci === 'function' ? deps.urssafIci() === true : false, precompteCommence(Date.now()));
         const lus = typeof deps.logins === 'function' ? await Promise.resolve().then(() => deps.logins()).catch(() => null) : null;
         if (mort || fermeCetteSession) return;
+        if (occupe()) { t = setTimeout(essai, DELAI_MS); return; }   // (24 déc.) un geste ouvert pendant la lecture des noms : on attend
         setEtat({ comptes: montres, nom, connue, nuage, lignes, logins: lus && typeof lus === 'object' ? lus : {} });
       } catch (_) {}
     };
