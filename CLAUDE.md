@@ -462,6 +462,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · Étiquetage : le N° se tape EN PLACE (plus de feuille, 16 px, aucun zoom), modèles en grandes cartes, le modèle des N° neufs pour tous les sites, saisie en place Leboncoin / eBay sans Vinted** · `2026-12-24-etiquetage-design.md` · geste : aucun.
 - **24 déc. · Étiquetage : N° pour chaque article, départ, 9 modèles, N° au toucher (etiquetage-depart-24dec)** : 9 articles sans N° depuis le 21 déc. = suivis « republier à la main » jamais clos qui retenaient 72 h (`attenteRepubMain` corrigé) ; « Commencer avec l’étiquetage VRM ? » une fois (≥ 19,99 €) ; modèles pour les N° NEUFS ; emplacement N° modifiable. IA d’étiquetage : refusée (« on ne fait pas »). `2026-12-24-etiquetage-depart.md`. Geste : aucun.
 - **24 déc. · eBay prêt pour le lancement : automatismes après la vente (éteints, plancher), Gérer, brouillons, feuille d'essai en 9 étapes ; ouverture à tous sur `claude/ebay-ouverture-24dec`** · `2026-12-24-ebay-lancement.md` · geste : suivre la feuille d'essai.
 - **23 déc. · « Nouveau » entre appareils : le nombre du menu recalculé sur le registre du nuage (vu au téléphone ⇒ éteint à l'ordinateur, capté pendant l'absence ⇒ allumé par le journal, nuage illisible ⇒ rien) ; offres et favoris envoyés marqués ; la feuille « Depuis ta dernière visite » reste retirée** · `2026-12-23-nouveau-partout.md` · banc `nouveau-deux-appareils` · geste : aucun.
