@@ -39,7 +39,7 @@ n'était pas gardé. Il le sera désormais.
 - **Comme Vintex** : par défaut (`vrmCmdChemin` absent = `vintex`), la moisson ne demande plus la liste. Les ventes et
   les achats viennent de la boîte, puis du détail (`commandesBoiteTick`, inchangé). La liste que SA page charge quand il
   ouvre « Mes commandes » reste captée en passant, sans aucune requête. L'ancien chemin reste en réserve
-  (`vrmCmdChemin = 'liste'`, comme `vrmRepubChemin`). Diag : `lecture_commandes_vintex_{sold|purchased}`.
+  (`vrmCmdChemin = 'liste'`, comme `vrmRepubChemin`). Diag : `lecture_commandes_boite_detail_{sold|purchased}`.
 - **En-têtes des lectures de la série** = ceux des lectures « de la page » de VRM (`vintedPage`) :
   `accept: application/json, text/plain, */*`, jeton de la page, `x-anon-id` lu dans SON cookie (Chrome ; par le relais
   d'Orion, la page pose les siens). Aucun `Authorization`.

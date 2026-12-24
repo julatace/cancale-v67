@@ -19230,7 +19230,7 @@ async function pageActiveFetch() {
     //   mis de côté ; sinon les achats, pas encore essayés, la redemandaient à la visite suivante et montaient le palier.
     if (e && e.refus === 403) { await noterListeCmdRefusee('sold', 403); await noterListeCmdRefusee('purchased', 403); }
     if (e && e.modele === 'refusee') { noterDiag(`lecture_commandes_refusee_${cle}`); continue; }   // 5.803 : rien n'est parti (mise de côté 24 h)
-    if (e && e.modele === 'vintex') { noterDiag(`lecture_commandes_vintex_${cle}`); continue; }   // 5.803 : comme Vintex, la boîte puis le détail
+    if (e && e.modele === 'vintex') { noterDiag(`lecture_commandes_boite_detail_${cle}`); continue; }   // 5.803 : comme Vintex, la boîte puis le détail
     if (e && e.modeles === 0 && e.modele !== 'absent' && !(lu && lu._nouvelleListe)) noterDiag(`lecture_commandes_modele_absent_${cle}`);
     if (lu && lu._nouvelleListe) {
       out[k] = commandesDeLaNouvelleListe(lu);
