@@ -34397,7 +34397,7 @@ function AppCoeur() {
   // geste) part TOUJOURS sur l'onglet d'entrée de l'espace (le dernier ouvert, sinon le premier de SA barre : Annonces) — prouvé ou
   // non ; seul un site FERMÉ à ce compte garde l'écran « Arrive bientôt ». Le compte et l'extension du site sont dans le « ⋯ » de
   // l'espace (Comptes, Réglages <site>).
-  React.useEffect(() => { const m = /^espace_(vinted|ebay|leboncoin|vestiaire)$/.exec(tab); if (m && !estBientotIci(m[1])) NAV_ESPACE.aller(m[1], ''); }, [tab]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { const m = /^espace_(vinted|ebay|leboncoin|vestiaire)$/.exec(tab); if (m && !estBientotIci(m[1])) annoncerSiteEnCours(m[1]); if (m && !estBientotIci(m[1])) NAV_ESPACE.aller(m[1], ''); }, [tab]);   /* annoncer : le site reste allumé (barre et colonne) sur l'écran posé ensuite, comme le faisait la page retirée */   // eslint-disable-line react-hooks/exhaustive-deps
   const histoRef=React.useRef({ tab, sub:platSub, depuisRetour:false, minuteur:0, init:false });
   const retourScanRef=React.useRef(null);   // (4 déc., A4) l'écran d'où le scanner a été ouvert, quand il a passé la coque à Ventes
   histoRef.current.tab=tab; histoRef.current.sub=platSub; _histoOnglet.tab=tab; _histoOnglet.sub=platSub;

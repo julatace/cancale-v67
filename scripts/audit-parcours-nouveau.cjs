@@ -241,6 +241,10 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
   dit(!/Réglages →/.test(tout), 'aucun « Réglages → » : l’écran s’appelle Paramètres');
   const fr = await imp('src/i18n/langues/fr/parametres.js');
   const cats = Object.entries(fr.default).filter(([k]) => /^parametres\.cat\.[a-z-]+$/.test(k)).map(([, v]) => v);
+  // (24 déc.) Le menu de Paramètres montré (v4) nomme ses catégories `v4.pm.cat.*` (« Données et sécurité », « Comptes et sites ») :
+  // un chemin peut nommer l'une ou l'autre, tant qu'elle existe.
+  const frV4 = await imp('src/i18n/langues/fr/parametresV4.js');
+  cats.push(...Object.entries(frV4.default).filter(([k]) => /^v4\.pm\.cat\.[a-z-]+$/.test(k)).map(([, v]) => v));
   // (6 déc.) Un nom de catégorie peut porter une virgule (« Ventes, colis et stock ») : chaque chemin doit COMMENCER par le nom
   // entier d'une catégorie qui existe, suivi d'une fin de mot — pas d'un morceau coupé à la première virgule.
   const chemins = [...tout.matchAll(/Paramètres → /g)].map((x) => tout.slice(x.index + x[0].length, x.index + x[0].length + 80));

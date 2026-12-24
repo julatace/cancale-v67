@@ -2521,7 +2521,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (24 déc., mails-lissage) LA FILE DES E-MAILS NON VITAUX : budget du jour (VRM_MAILS_BUDGET_JOUR, 200), 1 par jour et
     // par personne (3 par semaine), regroupés, de 8 h à 21 h de Paris. Un compteur muet ⇒ rien ne part (dit dans `mails`).
     let mails = null;
-    try { mails = await passageFile({ maintenant: Date.now(), jusqua: finGroupe }); } catch (e) { mails = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    try { mails = await passageFile({ maintenant: Date.now(), heure: instantNotif(), jusqua: finGroupe }); } catch (e) { mails = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     // (22 déc., finitions-22dec) Le flux de notifications de Vinted (éteint par défaut) : le même passage de 15 min.
     let fluxVinted = null;
     try { fluxVinted = await passageFluxVinted(Date.now(), { jusqua: finGroupe }); } catch (e) { fluxVinted = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }

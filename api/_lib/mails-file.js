@@ -204,8 +204,11 @@ export function depsFile(env = process.env) {
 export const choixRefuse = (c) => !!(c && (c.desinscrit === true || c.actif === false));
 
 // ── LE PASSAGE (api/ship-reminders.js, `?moment=groupe`) ────────────────────
-export async function passageFile({ maintenant = Date.now(), env = process.env, deps = depsFile(env), jusqua = Infinity, horloge = Date.now, toutesHeures = false } = {}) {
-  if (!toutesHeures && !dansHeuresEnvoi(maintenant)) return { fait: true, saute: 'hors des heures d’envoi', envoyes: 0 };
+// `heure` : l'instant qui décide des heures d'envoi (par défaut `maintenant`). Le cron passe `instantNotif()` : l'heure réelle
+// en production, midi de Paris dans les bancs (VRM_NOTIF_HORLOGE, scripts/_horloge-notif.cjs) — un banc qui juge autre chose
+// que les heures d'envoi ne doit pas être vert le jour et rouge le soir.
+export async function passageFile({ maintenant = Date.now(), heure = maintenant, env = process.env, deps = depsFile(env), jusqua = Infinity, horloge = Date.now, toutesHeures = false } = {}) {
+  if (!toutesHeures && !dansHeuresEnvoi(heure)) return { fait: true, saute: 'hors des heures d’envoi', envoyes: 0 };
   if (!deps.cfg.pret) return { fait: true, pret: false, envoyes: 0 };
   const budget = budgetJour(env);
   const jour = jourParis(maintenant);

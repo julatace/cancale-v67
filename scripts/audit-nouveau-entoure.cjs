@@ -68,7 +68,10 @@ function juger(src) {
   const barre = trR.find((r) => /td:first-child::before/.test(r.sel) && /width\s*:\s*3px/.test(r.decl) && /border-radius\s*:\s*[1-9]/.test(r.decl) && /background\s*:\s*var\(--vrm-nouveau-lumiere\)/.test(r.decl) && /box-shadow\s*:\s*0\s+0\s+\d+px/.test(r.decl));
   dit(trBoite.length && trBoite.every((r) => /box-shadow\s*:\s*none/.test(r.decl) && /outline\s*:\s*none/.test(r.decl)) && tdFond && barre && /tagName === 'TR'/.test(jsx),
     'N4 tableau : aucune boîte, le fond sur chaque cellule, barre lumineuse de 3 px arrondie à gauche');
-  const interdit = css.match(/#(?:F97316|FB923C|EA580C|C2410C|FF9500|FF9F0A|F59E0B|D97706|FF3B30|FF453A|DC2626|EF4444|8B5CF6|7C3AED|AF52DE)\b|\b(?:orange|red|purple|violet)\b/i);
+  // (24 déc., Julien : « des pastilles ROUGES comme sur iPhone ») la pastille d'un onglet (`.vrm-nav-nouveaux-barre, .vrm-nav-nouveaux-lat`)
+  // est LA seule exception au rouge, tenue par audit-rouge-doublon : retirée ici avant de chercher, rien d'autre.
+  const cssN5 = css.replace(/\.vrm-nav-nouveaux-barre, \.vrm-nav-nouveaux-lat \{[^}]*\}/, '');
+  const interdit = cssN5.match(/#(?:F97316|FB923C|EA580C|C2410C|FF9500|FF9F0A|F59E0B|D97706|FF3B30|FF453A|DC2626|EF4444|8B5CF6|7C3AED|AF52DE)\b|\b(?:orange|red|purple|violet)\b/i);
   dit(!interdit, 'N5 ni orange, ni rouge, ni violet' + (interdit ? ` (« ${interdit[0]} »)` : ''));
   const reduit = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^@]*\[data-vrm-nouveau\][^}]*transition:\s*none/.test(css);
   // Une animation sur la marque ou l'hôte : UNE fois (« 1 »), ≤ 1,2 s ; jamais `infinite` ni 2+ ; mouvement réduit ⇒ `animation: none`.

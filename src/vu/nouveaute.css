@@ -95,7 +95,7 @@ html body .vrm-inbox-row.is-nonlu .vrm-msg-time { font-weight: 600 !important; }
 /* ⚠️⚠️ (24 déc., Julien : « comme sur iPhone, des pastilles ROUGES avec un 1 pour savoir le nombre de nouveautés ») LA PASTILLE D'UN
    ONGLET (barre du bas, tête de la colonne de l'ordinateur, onglets d'un espace) : rond rouge iOS, chiffre blanc, « 9+ » au-delà ;
    le nombre = les nouveautés du registre unique (src/vu/Nouveaute.jsx). SEULE exception au rouge réservé aux doublons de N°
-   (src/CLAUDE.md, scripts/audit-pastille-rouge.cjs) : aucun autre usage. */
+   (CLAUDE.md §7, scripts/audit-rouge-doublon.cjs) : aucun autre usage. */
 .vrm-nav-nouveaux-barre, .vrm-nav-nouveaux-lat { background: #FF3B30; color: #FFFFFF; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 18px; gap: 0; }
 .vrm-nav-nouveaux-barre .vrm-nouveau-diode, .vrm-nav-nouveaux-lat .vrm-nouveau-diode { display: none; }
 .vrm-nav-nouveaux-barre { top: 0; right: calc(50% - 24px); }
