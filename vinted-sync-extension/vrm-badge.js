@@ -7360,6 +7360,13 @@ function vrmVerifVisible(sel) {
   function autoEtat8(x) {
     if (x.on == null) return { k: 'pas-su', t: '—' };
     if (x.id === 'retirer') return { k: 'on', t: TU('acx_toujours') };
+    // 24 déc. (train ext 18, revue qualité du panneau) « Réponses rapides » est une LISTE, pas un interrupteur : son état est ce
+    //    qu'elle contient (« 3 réponses prêtes », « Aucune réponse »), jamais « Éteint ». Les versions vides ne comptent pas.
+    if (x.id === 'reponses') {
+      const m = (listes && listes.automatisations && listes.automatisations.reponsesRapides && listes.automatisations.reponsesRapides.modeles) || {};
+      const n = Object.values(m).reduce((a, l) => a + (Array.isArray(l) ? l.filter((v) => String(v || '').trim()).length : 0), 0);
+      return n > 0 ? { k: 'on', t: TU(n === 1 ? 'acx_rr_une' : 'acx_rr_n', { n }) } : { k: 'vide', t: TU('acx_rr_aucune') };
+    }
     if (x.on !== true) return { k: 'off', t: TU('acx_off'), simple: true };
     if (['favoris', 'offres', 'paliers', 'cycle'].includes(x.id) && listes && listes.automatisations && listes.automatisations.bleam && bmVal('precieux').actif === true) return { k: 'pause', t: TU('acx_pause_precieux') };
     if (x.id === 'favoris') {
