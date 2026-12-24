@@ -176,7 +176,7 @@ export function plancherEnchere(serveurC, appC) {
 export function jugerEnchere({ departC, reserveC, plancherC, prixMiniC = null }) {
   if (!Number.isInteger(departC) || departC < 100) return { ok: false, raison: 'depart', err: 'Prix de départ illisible (1 € au moins).' + RIEN };
   if (reserveC != null && !Number.isInteger(reserveC)) return { ok: false, raison: 'reserve', err: 'Prix de réserve illisible.' + RIEN };
-  if (!Number.isInteger(plancherC)) return { ok: false, raison: 'sans-plancher', err: 'Aucun plancher (ni prix mini, ni prix d\'achat) : VRM ne met pas cette annonce aux enchères. Pose son prix mini ou son prix d\'achat.' + RIEN };
+  if (!Number.isInteger(plancherC)) return { ok: false, raison: 'sans-plancher', err: 'Aucun plancher (ni prix mini, ni ta règle générale) : VRM ne met pas cette annonce aux enchères. Pose son prix mini ou ta règle générale.' + RIEN };
   if (departC < plancherC) {
     const mini = Number.isInteger(prixMiniC) && prixMiniC > 0 ? prixMiniC : null;
     if (mini == null) return { ok: false, raison: 'depart-sous-plancher', plancherC, err: `Prix de départ sous ton plancher (${montant(plancherC)} €). Pour un départ bas, pose le prix mini de l'article : il deviendra la réserve.` + RIEN };
