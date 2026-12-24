@@ -2753,6 +2753,17 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Gratis, luego 10, 15 o 20 €', 'Prueba de 3 días, sin tarjeta.'],
     it: ['Gratis, poi 10, 15 o 20 €', 'Prova di 3 giorni, senza carta.'],
     de: ['Kostenlos, dann 10, 15 oder 20 €', '3 Tage testen, ohne Karte.'],
+  'stats-choix-calmes': {
+    en: ['Stats: calmer choices', 'The period joins Sales and Purchases.'],
+    es: ['Estadísticas: opciones más tranquilas', 'El periodo se une a Ventas y Compras.'],
+    it: ['Statistiche: scelte più calme', 'Il periodo si unisce a Vendite e Acquisti.'],
+    de: ['Statistik: ruhigere Auswahl', 'Der Zeitraum steht bei Verkäufe und Käufe.'],
+  },
+  'stats-ventes-achats': {
+    en: ['Stats: sales and purchases side by side', 'Amounts, average price, brands, origin.'],
+    es: ['Estadísticas: ventas y compras lado a lado', 'Importes, precio medio, marcas, origen.'],
+    it: ['Statistiche: vendite e acquisti affiancati', 'Importi, prezzo medio, marche, provenienza.'],
+    de: ['Statistik: Verkäufe und Käufe nebeneinander', 'Beträge, Durchschnittspreis, Marken, Herkunft.'],
   },
   'notifications-apercu': {
     en: ['Your notifications, each with its preview', 'See every notification, keep the ones you want.'],

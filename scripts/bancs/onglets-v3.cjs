@@ -27,7 +27,8 @@
 //    V13 · en sombre, aucune grande surface d'ardoise BLEUTÉE (B − R ≥ 6) : chaque surface est sur les gris `--n-v3-*` ;
 //    V1T · (vrai téléphone) une copie d'écran d'une version d'avant rangée, la base en trois vagues : chaque bloc à sa place finale dès sa première image ;
 //    V12 · le thème choisi tient du premier rendu à la fin (la racine ne porte jamais l'autre ; le fond de la page le suit) ;
-//    V7 · la pilule ou le choix ACTIF est une tuile éclaircie + diode (20 déc. ; avant : plein d'encre), texte ≥ 4,5:1 ;
+//    V7 · la pilule ou le choix ACTIF est une tuile éclaircie + diode (20 déc. ; avant : plein d'encre), texte ≥ 4,5:1 ; la barre
+//         d'Argent (21 déc.) : sa tuile à diode, rayon ≤ 12, graisse ≥ 600, jamais un aplat (sa propre règle, voir la boucle) ;
 //    V8 · la géométrie de la v3 : barre (titre 32/700 s’il tient, sinon 26 puis 21, jamais coupé, à 16 px, SUR la ligne des icônes de 36, écart 8, dernière à 16 px du
 //         bord) ; pilules 32 de haut, rondes, 6 px entre deux ; capsule 40 (choix 32) ; héros rayon 20 ; tuiles rayon 18 ;
 //         liste groupée rayon 18 à 16 px des bords ; barre d'onglets 84 (50 + la zone du bas), icône active dans 56 × 34 ;
@@ -204,6 +205,26 @@ function juger({ W, sombre, onglet }) {
     const actif = p.getAttribute('aria-pressed') === 'true' || p.getAttribute('aria-checked') === 'true' || p.classList.contains('is-actif');
     const cs = getComputedStyle(p); const b = rgba(cs.backgroundColor), c = rgba(cs.color);
     const plein = b && b.a > 0.5;
+    // ⚠️ (21 déc., décision de Julien : « les boutons arrondis comme ça, j'aime pas trop » ; décision 2 du coordinateur) V7 « plein
+    // d'encre » RETIRÉ le 21 déc. pour la SEULE barre d'Argent (`data-arg-pilules`, `data-arg-nav-large`) : elle est devenue une tuile à
+    // diode (ordi-sobre.css 5b). À sa place, plus strict que le plein : la page prise est une tuile (rayon ≤ 12, jamais un aplat blanc
+    // ni un aplat d'encre), porte une DIODE visible (6 px, opaque), son texte est en graisse ≥ 600 et lisible (≥ 4,5:1 sur le fond de
+    // la page) ; une page au repos n'a ni diode ni aplat.
+    if (p.closest('[data-arg-pilules], [data-arg-nav-large]') && !p.matches('.n-v3-grand')) {
+      // Le rayon PEINT : B21 (boutons-parfaits.css, 20 déc.) pose 14 avec un bord transparent de 4 (la cible de 44) ⇒ 10 à l'œil ;
+      // le fond est coupé au bord intérieur (background-clip: padding-box), son rayon = rayon − bord.
+      const bordT = /rgba?\([^)]*,\s*0\)|transparent/.test(cs.borderTopColor) ? parseFloat(cs.borderTopWidth) || 0 : 0;
+      const av = getComputedStyle(p, '::before'); const rad = Math.max(0, (parseFloat(cs.borderTopLeftRadius) || 0) - (cs.backgroundClip === 'padding-box' ? bordT : 0));
+      const diode = av && av.content !== 'none' && parseFloat(av.width) >= 5 && parseFloat(av.width) <= 8 && Number(av.opacity) === 1 && (rgba(av.backgroundColor) || { a: 0 }).a > 0.5;
+      let fondPage = null; for (let x = p.parentElement; x && !fondPage; x = x.parentElement) { const f = rgba(getComputedStyle(x).backgroundColor); if (f && f.a > 0.5) fondPage = f; }
+      fondPage = fondPage || { r: 255, g: 255, b: 255, a: 1 };
+      const ratio = c ? (Math.max(lum(fondPage), lum(c)) + 0.05) / (Math.min(lum(fondPage), lum(c)) + 0.05) : 0;
+      if (actif) {
+        const blanc = b && b.a > 0.5 && lum(b) > 0.85, encre = b && b.a > 0.5 && lum(b) < 0.02;
+        if (rad > 12 || blanc || encre || !diode || Number(cs.fontWeight) < 600 || ratio < 4.5) out.encre.push({ quoi: nom(p), fond: `tuile à diode attendue : rayon ${rad}, fond ${cs.backgroundColor}, diode ${diode}, graisse ${cs.fontWeight}, texte ${ratio.toFixed(2)}:1` });
+      } else if (diode || plein || rad > 12) out.encre.push({ quoi: nom(p), fond: `page au repos : diode ${diode}, fond ${cs.backgroundColor}, rayon ${rad}` });
+      continue;
+    }
     if (actif && !p.matches('.n-v3-grand')) {
       // (20 déc., logo-extension-sites — Julien : plus de capsule pleine) l'actif est UNE TUILE ÉCLAIRCIE d'un cran (l'encre à 8–35 %
       // sur le fond) portant une DIODE (radial-gradient du fond) ; avant : pleine d'encre. Le texte reste lisible : ≥ 4,5:1 sur la tuile
@@ -297,8 +318,11 @@ function juger({ W, sombre, onglet }) {
     if (tb && vis(tb)) { const r = tb.getBoundingClientRect(); ecart('barre d’onglets : haut', r.height - BAS_RENDU(), 54, 1); ecart('barre d’onglets : bas', innerHeight - r.bottom, 0, 0.6);
       const a = tb.querySelector('.n-onglet[aria-current="page"] .n-onglet-icone'); if (a) { const q = a.getBoundingClientRect(); ecart('onglet actif : largeur (sans pastille)', q.width, 23, 1); ecart('onglet actif : haut', q.height, 23, 1);
         const ca = getComputedStyle(a).backgroundColor; if (!/^rgba\(0, 0, 0, 0\)$|transparent/.test(ca)) out.geo.push('onglet actif : pastille de fond ' + ca); } }
+    // (21 déc.) la barre d'Argent (`data-arg-pilules`) n'est plus une pilule : son rayon (≤ 12) et sa diode sont jugés en V7 ; sa
+    // hauteur peinte (36) reste jugée ici.
     const pil = [...main.querySelectorAll('.n-v3-pilules > .n-v3-pilule')].filter(vis);
-    for (const p of pil.slice(0, 6)) { const r = dessin(p); ecart('pilule : haut', r.height, 36, 0.6); ecart('pilule : rayon', parseFloat(getComputedStyle(p).borderTopLeftRadius) >= 18 ? 18 : 0, 18, 0); }
+    for (const p of pil.filter((x) => x.closest('[data-arg-pilules], [data-arg-nav-large]')).slice(0, 6)) ecart('barre d’Argent : haut', dessin(p).height, 36, 0.6);
+    for (const p of pil.filter((x) => !x.closest('[data-arg-pilules], [data-arg-nav-large]')).slice(0, 6)) { const r = dessin(p); ecart('pilule : haut', r.height, 36, 0.6); ecart('pilule : rayon', parseFloat(getComputedStyle(p).borderTopLeftRadius) >= 18 ? 18 : 0, 18, 0); }
     const rg = [...main.querySelectorAll('.n-v3-pilules')].filter(vis)[0];
     if (rg) { const ps = [...rg.children].filter(vis); for (let i = 1; i < Math.min(ps.length, 4); i++) ecart('pilules : écart', dessin(ps[i]).left - dessin(ps[i - 1]).right, 8, 0.6);
       if (ps[0]) ecart('pilules : première à gauche', ps[0].getBoundingClientRect().left + (rg.scrollLeft || 0), G4, 0.6); }
