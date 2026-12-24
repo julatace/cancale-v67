@@ -19,9 +19,7 @@ const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
 const { prouver } = require('./_mutations-audit.cjs');
 
 const MUTATIONS = {
-  'coffre : repli sur la clé de service pour écrire': [['api/_lib/coffre.js', "const cleDediee = () => String(process.env.VRM_COFFRE_CLE || '');", "const cleDediee = () => String(process.env.VRM_COFFRE_CLE || process.env.SUPABASE_SERVICE_KEY || '');"]],
-  'coffre : ancien chiffré illisible': [['api/_lib/coffre.js', "for (const b of basesAnciennes()) { const v = ouvrir(deriver(b, usage), owner, p); if (v !== null) return v; }", '']],
-  'coffre : écrit sous la clé de service': [['api/_lib/coffre.js', "return b ? deriver(b, usage) : null;", "return b ? deriver(process.env.SUPABASE_SERVICE_KEY || b, usage) : null;"]],
+  // (24 déc., train app 7) Les trois mutations du coffre v2 sont REPORTÉES avec lui (docs/passation/2026-12-24-coffre-v2-reporte.patch).
   'clé des e-mails lue dans l’adresse': [['api/email-inbound.js', "const key = String(req.headers?.['x-vrm-email-key'] || '');", "const key = String(req.headers?.['x-vrm-email-key'] || (req.query && req.query.key) || '');"]],
   'boîte collective non configurée acceptée': [['api/email-inbound.js', "corpsBrut?.source==='gmail-shared' && !boiteCollectiveConfiguree()", "corpsBrut?.source==='gmail-shared' && false"]],
   'boîte collective écrite en dur': [['api/_lib/proprietaire-email.js', "  const ref = lireConfig();\n  if (!ref) return false;", "  const ref = lireConfig() || 'vrm.exemple00@gmail.com';"]],
@@ -42,6 +40,10 @@ const reponse = () => { const r = { code: 0, corps: null, entetes: {} }; r.statu
     process.env.SUPABASE_SERVICE_KEY = 'cle-de-service-du-banc';
     delete process.env.VRM_COFFRE_CLE;
     const K = await imp('api/_lib/coffre.js');
+    // ⛔ (24 déc., train app 7) Le coffre v2 (#2016 : clé dédiée VRM_COFFRE_CLE, sans repli) n'est PAS dans ce train : la
+    // variable est ABSENTE sur Vercel (vérifié le 24 déc.) et son arrivée ferait répondre 503 à tout rangement de secret. Il
+    // revient tel quel (docs/passation/2026-12-24-coffre-v2-reporte.patch) quand Julien l'aura posée. Section K sautée, DITE.
+    if (typeof K.rechiffrerCoffre !== 'function') { console.log('⏸  K reporté : coffre v2 hors du train (VRM_COFFRE_CLE absente sur Vercel)'); } else {
     // Un chiffré « v1 » fabriqué avec l'ANCIENNE règle (HKDF de la clé de service), indépendamment du module.
     const ancien = (() => {
       const k = Buffer.from(crypto.hkdfSync('sha256', Buffer.from('cle-de-service-du-banc', 'utf8'), Buffer.from('vrm-coffre'), Buffer.from('usage-du-banc'), 32));
@@ -67,6 +69,7 @@ const reponse = () => { const r = { code: 0, corps: null, entetes: {} }; r.statu
     dit(K.dechiffrerCoffre('usage-du-banc', OWNER, neuf) === null && K.dechiffrerCoffre('usage-du-banc', OWNER, re) === null, 'K10 sans la clé dédiée, un v2 ne se lit pas (aucun repli)');
     process.env.VRM_COFFRE_CLE = cleDuBanc;
     delete process.env.VRM_COFFRE_CLE;
+    }
   }
 
   // ── E. La route des e-mails ──────────────────────────────────────────────
