@@ -106,7 +106,7 @@ const JETONS_IMAGE = 258;
     for (const c of cas.emails.cas) {
       casCourant = c.id;
       await lireParIa({ owner: ownerDe(c.id), from: c.from, subject: c.subject, texte: c.texte, connus: {}, recuLe: cas.emails.recuLe }, {
-        allumee: true, cle: 'mesure-sans-cle', palier: 'payant', modele: 'gemini-2.5-flash', fournisseur, verdictsBanc: async () => ({ 'gemini-2.5-flash': verdict }),
+        allumee: true, cle: 'mesure-sans-cle', palier: 'payant', modele: 'gemini-2.5-flash', fournisseur, cache, verdictsBanc: async () => ({ 'gemini-2.5-flash': verdict }),
         lireAbonnement: async () => ({ plan: 'pro', statut: 'active', fin_periode: FIN }), prendrePlafond: async () => ({ ok: true }), lireGabarit: async () => null,
         consigner: async () => {}, maintenant: () => Date.parse(cas.emails.recuLe) }).catch(() => null);
     }
