@@ -3578,6 +3578,7 @@ async function apprendreRouteBoite(adresse, brut) {
   const t = conversationsDeBoite(brut);
   try { await chrome.storage.local.set({ [BOITE_ROUTE]: Object.assign(r, { at: Date.now(), liste: t ? t.chemin : '', forme: empreinteForme(brut, 24) }) }); } catch (_) { return false; }
   if (!avant || avant.chemin !== r.chemin || avant.hote !== r.hote) { noterDiag('lecture_boite_apprise'); panneLectureRevenue('boite').catch(() => {}); }
+  try { const uidB = await activeAccountId('www.vinted.fr'); if (uidB) await finReapprentissage('boite', String(uidB)); } catch (_) {}   // 5.802 (<reapprendre-regle>)
   return true;
 }
 async function oublierRouteBoite() { try { await chrome.storage.local.remove(BOITE_ROUTE); } catch (_) {} }
@@ -3804,6 +3805,8 @@ async function tableRoutes({ attendre = false } = {}) {
     try { g = (await chrome.storage.local.get(ROUTES_STOCK))[ROUTES_STOCK] || null; } catch (_) { g = null; }
   }
   let servie = null;
+  // 5.802 (<reapprendre-regle>) la table SIGNÉE de la configuration distante d'abord (signature vérifiée au chargement).
+  try { const cf = await configDistante(); if (cf && cf.routes) { let n = 0; try { n = JSON.stringify(cf.routes).length; } catch (_) {} const vs = validerTableRoutes(cf.routes, n); if (vs.table) return fusionTablesRoutes(vs.table); } } catch (_) {}
   if (g && g.table) { let n = 0; try { n = JSON.stringify(g.table).length; } catch (_) { n = 0; } const v = validerTableRoutes(g.table, n); servie = v.table || null; if (!servie) noterDiag('routes_table_rangee_refusee_' + v.raison); }
   return fusionTablesRoutes(servie);
 }
@@ -3936,6 +3939,7 @@ async function apprendreRoute(nom, uid, route) {
     return avant !== cleRoute(route);
   });
   if (neuve) noterDiag('route_apprise_' + nom);
+  await finReapprentissage(nom, uid).catch(() => {});   // 5.802 (<reapprendre-regle>) une adresse adoptée par sa forme
   return !!neuve;
 }
 // Les routes à essayer, dans l'ordre : promue, apprise(s), table ; celles mises de côté (pause) retirées.
@@ -4016,6 +4020,7 @@ async function routeReussie(nom, uid, r, avant) {
     if (avant && e.mortes && e.mortes[cleRoute(avant.r)]) e.mortes[cleRoute(avant.r)].repli = true;   // une autre a pris le relais : 7 j
   });
   if (avant) { noterDiag('route_reprise_' + nom); await noterDerive(nom, avant.r.chemin, r.chemin, avant.st, true); }
+  await finReapprentissage(nom, uid).catch(() => {});   // 5.802 (<reapprendre-regle>)
   if (nom === 'boite' && r.id === BOITE_NOUVELLE.id) { try { await chrome.storage.local.remove(BOITE_NOUVELLE_MORTE); } catch (_) {} }
   if (nom === 'boite' && (r.id === 'inbox-v2' || r.id === BOITE_NOUVELLE.id)) await effacerBoiteAbsente(); else panneLectureRevenue(nom).catch(() => {});
 }
@@ -4046,11 +4051,80 @@ async function lireNotion(nom, { uid, domaine = 'www.vinted.fr', page = 1, parPa
   }
   if (premier) {
     await noterDerive(nom, premier.r.chemin, null, premier.st, false);
+    await demanderReapprentissage(nom, uid).catch(() => {});   // 5.802 (<reapprendre-regle>)
     // Rien n'a repris : la boîte ⇒ UN geste simple pour lui (l'app le dit une fois, jamais la nuit) ; le reste ⇒ au propriétaire.
     if (nom === 'boite') noterPanneLecture('boite', 'geste', '/inbox', 1).catch(() => {});
     else noterPanneLecture('lecture_' + nom, premier.st, premier.r.chemin).catch(() => {});
   }
   return { ok: false, passu: true, code: premier ? 'route-morte' : 'route-inconnue', ...(nom === 'boite' ? { raison: PHRASE_BOITE_INCONNUE } : {}) };
+}
+// ══ 5.802 (24 déc., `reapprendre` — Julien : « Les extensions doivent être capables de tout lire, même si les adresses
+//    changent », puis « on fait ça ») <reapprendre-regle> L'AUTO-RÉPARATION DES LECTURES, sans jamais deviner ni écrire :
+//   · une notion de lecture dont TOUTES les routes essayées sont mortes (400/404/410 ou forme qui ne porte pas les champs
+//     requis — `lireNotion`, code `route-morte`) passe « en réapprentissage » pour CE compte (`vrmReapprendre`, storage) ;
+//   · l'apprentissage passif existant (formes des réponses que SA page reçoit : `recevoirFormeLecture`, la boîte par
+//     `noteBoitePage`) adopte une adresse par sa FORME — jamais par ressemblance — et la notion sort du réapprentissage ;
+//   · si aucune page ne l'a montrée, UNE visite par notion et par 24 h : l'ONGLET DE TRAVAIL déjà tenu (jamais un onglet
+//     qu'il regarde : inactif seulement), sur le site et connecté sur CE compte, va sur la page Vinted de la notion
+//     (`PAGES_REAPPRENDRE`) — la page fait elle-même sa requête, VRM n'en invente aucune ; jamais pendant une pause 403/429
+//     ni « Tout arrêter » (le captcha pose la pause) ; un compte à la fois (celui de l'onglet) ;
+//   · la correction à distance : une table de routes SIGNÉE dans la configuration distante (`routes`, toutes les notions :
+//     boîte, annonces, commandes, transactions, favoris, bordereaux, profil) passe avant la table non signée ;
+//   · « pas su » ne vaut pas « oui » : tant que rien n'est réappris, la lecture reste `null` (rien n'est écrit). Le PROPRIÉTAIRE
+//     est alerté (dérive notée, `vrmDerives` → fiche du navigateur → Administration) ; le vendeur ne voit au plus que
+//     « Lecture en réparation… » (`reparationEnCours`).
+// </reapprendre-regle>
+const REAPPRENDRE = 'vrmReapprendre';
+const REAPPRENDRE_VISITE_MS = 24 * 3600000, REAPPRENDRE_OUBLI_MS = 7 * 24 * 3600000;
+const PAGES_REAPPRENDRE = Object.freeze({
+  boite: { chemin: '/inbox', re: /^\/inbox(\/|$)/ },
+  annonces: { chemin: '/member/{uid}', re: /^\/member\/\d+/ },
+  commandes: { chemin: '/my_orders/sold', re: /^\/my_orders/ },
+  transactions: { chemin: '/my_orders/sold', re: /^\/my_orders/ },
+  bordereaux: { chemin: '/my_orders/sold', re: /^\/my_orders/ },
+  profil: { chemin: '/member/{uid}', re: /^\/member\/\d+/ },
+  favoris: { chemin: '/member/notifications', re: /^\/member\/notifications/ },
+});
+async function lireReapprendre() { try { const m = (await chrome.storage.local.get(REAPPRENDRE))[REAPPRENDRE]; return m && typeof m === 'object' ? m : {}; } catch (_) { return null; } }
+async function poserReapprendre(maj) {
+  const m = await lireReapprendre(); if (m === null) return null;
+  const t = Date.now();
+  for (const u of Object.keys(m)) { for (const n of Object.keys(m[u] || {})) if (!(t - Number(m[u][n].depuis || 0) < REAPPRENDRE_OUBLI_MS)) delete m[u][n]; if (!Object.keys(m[u] || {}).length) delete m[u]; }
+  maj(m);
+  try { await chrome.storage.local.set({ [REAPPRENDRE]: m }); } catch (_) { return null; }
+  return m;
+}
+async function demanderReapprentissage(nom, uid) {
+  if (!ROUTES_NOTIONS.includes(nom) || !/^\d{1,20}$/.test(String(uid || ''))) return;
+  await poserReapprendre((m) => { const c = m[String(uid)] = m[String(uid)] || {}; if (!c[nom]) { c[nom] = { depuis: Date.now(), visite: 0 }; noterDiag('reapprendre_' + nom); } });
+}
+async function finReapprentissage(nom, uid) {
+  const m = await lireReapprendre(); if (!m || !m[String(uid)] || !m[String(uid)][nom]) return;
+  await poserReapprendre((x) => { if (x[String(uid)]) { delete x[String(uid)][nom]; if (!Object.keys(x[String(uid)]).length) delete x[String(uid)]; } });
+  noterDiag('reapprendre_fini_' + nom);
+}
+// Les notions en réparation pour CE compte (le panneau dit « Lecture en réparation… », rien d'autre).
+async function reparationEnCours(uid) { const m = await lireReapprendre(); return m && m[String(uid)] ? Object.keys(m[String(uid)]) : []; }
+// UNE visite au plus par passage : la notion la plus ancienne en réparation du compte de l'onglet, son onglet de travail inactif.
+async function reapprentissageTick() {
+  const m = await lireReapprendre(); if (!m || !Object.keys(m).length) return { fait: false, raison: 'rien' };
+  if (await pauseVinted()) return { fait: false, raison: 'pause' };
+  try { if (await toutArreteDepuis(null) > 0) return { fait: false, raison: 'arrete' }; } catch (_) {}
+  let mem = null; try { mem = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { mem = null; }
+  let tab = null; if (mem && mem.tabId != null) { try { tab = await chrome.tabs.get(mem.tabId); } catch (_) { tab = null; } }
+  if (!tab || tab.active || tab.discarded) return { fait: false, raison: 'pas-d-onglet-libre' };
+  let dom = ''; try { dom = new URL(String(tab.url || '')).hostname.toLowerCase(); } catch (_) { dom = ''; }
+  if (!/^www\.vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/.test(dom)) return { fait: false, raison: 'onglet-autre-site' };
+  const uid = String((await activeAccountId(dom).catch(() => null)) || '');   // le compte de L'ONGLET, et lui seul
+  const c = uid ? m[uid] : null; if (!c) return { fait: false, raison: 'autre-compte' };
+  const t = Date.now();
+  const nom = Object.keys(c).filter((n) => PAGES_REAPPRENDRE[n] && !(t - Number(c[n].visite || 0) < REAPPRENDRE_VISITE_MS)).sort((a, b) => Number(c[a].depuis) - Number(c[b].depuis))[0];
+  if (!nom) return { fait: false, raison: 'deja-visite' };
+  const p = PAGES_REAPPRENDRE[nom];
+  await poserReapprendre((x) => { if (x[uid] && x[uid][nom]) x[uid][nom].visite = t; });
+  const ok = await naviguerTravail(tab.id, `https://${dom}${p.chemin.replace('{uid}', uid)}`, p.re);
+  noterDiag('reapprendre_visite_' + nom + (ok ? '' : '_ratee'));
+  return { fait: ok, nom };
 }
 // La boîte lue par la couche : { rep, nb } — `nb` = `{ conversations }` (comprise) · null (pas su, rien rangé).
 async function lireBoiteAdaptee(domaine, page, parPage, uid, faire) {
@@ -4413,7 +4487,7 @@ const CONFIG_STOCK = 'vrmConfigDistante';
 const CONFIG_PAGE = 'vrmConfigPage';   // le seul morceau remis aux pages Vinted : les chemins où apprendre
 const CONFIG_MS = 6 * 3600000, CONFIG_ESSAI_MS = 15 * 60000;
 const CONFIG_CLES_PUBLIQUES = Object.freeze({ c1: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEr4qSNwfQJsJTzxgo+CdnIXWt6WhgCNriuuBz11dK8vrbosUU44OLp1cI6VM1qXYk+VTkRNF6iCrciNHyLlK7A==' });
-const CONFIG_CLES = Object.freeze(['format', 'nom', 'version', 'emise', 'expire', 'apprendre', 'champs', 'statuts', 'versionsMin']);
+const CONFIG_CLES = Object.freeze(['format', 'nom', 'version', 'emise', 'expire', 'apprendre', 'champs', 'statuts', 'versionsMin', 'routes']);   // 5.802 : + `routes` (<reapprendre-regle>)
 // Les champs d'une commande que lisent les règles du code (`commandeDeLaNouvelleListe`, `coteEscrow`) : rien d'autre.
 const CONFIG_CHAMPS_COMMANDE = Object.freeze(['transaction_id', 'status', 'title', 'date', 'transaction_user_status', 'conversation_id', 'price', 'photo_url', 'current_user_side', 'user_side']);
 // Un segment de chemin : un mot, `{n}` (un nombre) ou `v{n}` (une version d'API). Jamais « .. », « ? », « // », ni hôte libre.
@@ -4458,6 +4532,16 @@ function formeConfig(o) {
     if ((Date.parse(o.expire) - Date.parse(o.emise)) > 200 * 86400000) return { raison: 'expire' };   // une configuration ne vit pas plus de 200 jours
   }
   const config = { version: o.version, emise: o.emise, expire: o.expire || null, apprendre: { commandes: [] }, champs: { commande: {}, listeCommandes: [] }, statuts: [], versionsMin: {} };
+  // 5.802 (<reapprendre-regle>) LA TABLE DES ROUTES DE SECOURS, SIGNÉE, pour TOUTES les notions de lecture (boîte, annonces,
+  //    commandes, transactions, favoris, bordereaux, profil) : la même forme stricte que /vinted-routes.json (`validerTableRoutes` :
+  //    des données, aucun hôte libre, aucun code). Adoptée seulement dans une configuration à la signature vérifiée, elle passe
+  //    AVANT la table non signée. Mauvaise ⇒ TOUTE la configuration est refusée.
+  if (o.routes !== undefined) {
+    let n = 0; try { n = JSON.stringify(o.routes).length; } catch (_) { return { raison: 'routes' }; }
+    const v = validerTableRoutes(o.routes, n);
+    if (!v.table) return { raison: 'routes' };
+    config.routes = o.routes;
+  }
   const ap = o.apprendre === undefined ? {} : o.apprendre;
   if (!estObjetSimple(ap)) return { raison: 'apprendre' };
   for (const k of Object.keys(ap)) if (k !== 'commandes') return { raison: 'apprendre_inconnu' };
@@ -19499,7 +19583,7 @@ function surAlarme(a) {
   else if (a.name === TIERS_ALARME_VT) lance('tiersrelecturevt', () => tiersRelectureVtTick());   // 7 déc. : le tour entre la grande et la petite   // 5.577 : la relecture de fond de l'outil de ses comptes d'achat
   else if (a.name === OBS_ALARME) lance('observation', () => arreterObservation('delai'));   // 5.440.3 : « Observer Vinted », 10 min passées
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
-  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('declencheurs', () => declencheursTick()); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('txlbc', () => transactionsLbcTick('alarme')); lance('relecturefond', () => relectureFondTick('alarme')); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('arretspush', () => arretsPushTick()); lance('bilansemaine', () => bilanSemaineTick()); lance('vacancesfile', () => vacancesFileTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
+  else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('declencheurs', () => declencheursTick()); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('boitelbc', () => boiteLbcTick('alarme')); lance('txlbc', () => transactionsLbcTick('alarme')); lance('relecturefond', () => relectureFondTick('alarme')); lance('reapprendre', () => reapprentissageTick()); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('arretspush', () => arretsPushTick()); lance('bilansemaine', () => bilanSemaineTick()); lance('vacancesfile', () => vacancesFileTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
   else if (a.name === 'vrm-lbc') lance('lbc', () => relireLbcEnFond());
   else if (a.name === 'vrm-offres') { lance('battement', () => noterBattement()); lance('offres', () => offresTick()); lance('baisses', () => baissesTick()); lance('favoriattente', () => reprendreMessagesFavoris()); lance('vcaimes', () => reprendreOffresAimesVc()); lance('lbcinteresses', () => reprendreInteressesLbc()); lance('photosvrm', () => rangerPhotosVrm()); }   // 5.372 : un message au favori qui attendait après l'offre   // 5.370 : les baisses programmées
   // 5.290 : le statut des colis chez le transporteur (voir `transpTick`).
