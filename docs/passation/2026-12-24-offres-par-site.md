@@ -29,3 +29,19 @@ fois, une pour Vinted et une pour eBay. »
 - `node scripts/audit-offres-par-site.cjs` : règle + vrai `api/compte.js` exécuté, dans l'arbre du dépôt (eBay « Bientôt ») ET
   une copie où eBay est ouvert ; `--prouve` : 9 mutations ⇒ rouge. Sur le code d'avant (d4755cac0) : rouge.
 - `scripts/bancs/tarifs-versions.cjs` : /tarifs à 390 et 1512 px (vrai build).
+
+## Contrat pour le panneau de l'extension : le geste `site` (changer de site à 9,99 € / 19,99 €)
+- Message : `chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'offresCompte', quoi: 'site', plateforme: 'vinted' | 'ebay', confirme: true })`
+  (`confirme: true` = SON toucher confirmé ; sans lui : `{ ok: false, code: 'confirme' }`, rien n'est envoyé).
+- Le fond appelle `POST /api/compte?mode=compte-vendeur { plateforme, confirme: true }` et rend :
+  - `{ ok: true, plateformeSolo: { id, le, prochainChangement } }` — rangé tout de suite sur l'abonnement Stripe (effet immédiat,
+    relu par le webhook puis par `planServeur`) ; le cache d'offre du panneau est oublié ;
+  - `{ ok: false, code, message, prochainChangement }` : `trop-tot` (HTTP 429 : une fois tous les 30 jours,
+    `JOURS_CHANGEMENT_VENDEUR`, la date dite), `extension` (409 : site « Bientôt » ou hors des versions), `confirmation`, `plan`
+    (abonnement sans offre à un site), `pas-connecte`, `serveur`.
+- Le premier choix (aucun site rangé) ne pose pas de date ; chaque CHANGEMENT la pose. Changer la règle des 30 jours : une ligne
+  (`JOURS_CHANGEMENT_VENDEUR`, api/_lib/plan-regle.js).
+- Rappel (23 déc., audit-ext-paiement G) : aucun texte du panneau ne nomme eBay ; brancher ce geste demandera la décision de
+  Julien sur cette règle.
+- Vérifié : le paiement 9,99 € range bien le site (`vrm_plateforme_solo`, audit B·1/2) et `compte-vendeur` accepte le
+  changement à 9,99 € (audit B·8a/8b) — sur cette branche.

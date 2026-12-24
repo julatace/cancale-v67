@@ -78220,6 +78220,20 @@ async function offresCompteCarte(msg) {
     try { await chrome.storage.local.set({ [PAIEMENT_RETOUR]: { owner: r.owner, etat: 'essai', plan, vu: o && o.etat === 'lu' ? o.plan : null, at: Date.now() } }); } catch (_) {}
     return { ok: true, essai: true, plan: o && o.etat === 'lu' ? o.plan : null };
   }
+  // (24 déc., Julien : « une pour Vinted et une pour eBay ») CHANGER DE SITE à 9,99 € / 19,99 € — geste `site` :
+  //   { action: 'offresCompte', quoi: 'site', plateforme: 'vinted' | 'ebay', confirme: true } (SON toucher confirmé)
+  //   ⇒ POST ?mode=compte-vendeur ; rend { ok: true, plateformeSolo } ou { ok: false, code, message, prochainChangement }.
+  //   Le serveur décide de tout (offre à un site, version ouverte, une fois tous les 30 jours, effet immédiat) ; ici rien n'est deviné.
+  if (quoi === 'site') {
+    const pf = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';
+    if (!pf) return { ok: false, code: 'plateforme' };
+    if (msg.confirme !== true) return { ok: false, code: 'confirme' };
+    const r = await routeCompteVrm('compte-vendeur', 'POST', { plateforme: pf, confirme: true });
+    if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
+    if (!r.ok || !(r.j && r.j.ok)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '', prochainChangement: (r.j && r.j.prochainChangement) || null };
+    await oublierOffrePanneau(); _tiersOffreMemo = null;
+    return { ok: true, plateformeSolo: r.j.plateformeSolo || null };
+  }
   if (quoi === 'parrain') {
     const code = String((msg && msg.code) || '').trim();
     if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) return { ok: false, code: 'forme' };

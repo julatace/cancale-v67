@@ -185,7 +185,14 @@ async function controlesServeur(racine, ebayOuvert) {
     reset({ plan: 'extension', site: 'vinted', prixCle: 'vrm_extension_mensuel' });
     r = await appel({ method: 'POST', mode: 'changer-plan', headers: A_, corps: { plan: 'pro', cgv: true, plateforme: 'ebay' } });
     dit(r.code === 409 && ecritsSub().length === 0, `${pre} 7 9,99 Vinted → 19,99 en demandant eBay : refusé (changer de site d'abord, 30 jours), rien chez Stripe`, `HTTP ${r.code}`);
-    // B8 : changer de site (abonné) : la route `compte-vendeur`, confirmation exigée.
+    // B8 : changer de site (abonné, 9,99 € comme 19,99 €) : la route `compte-vendeur`, confirmation exigée, une fois tous les 30 jours.
+    reset({ plan: 'extension', site: 'vinted', prixCle: 'vrm_extension_mensuel' });
+    r = await appel({ method: 'POST', mode: 'compte-vendeur', headers: A_, corps: { plateforme: 'ebay', confirme: true } });
+    if (ebayOuvert) {
+      dit(r.code === 200 && sub.metadata.vrm_plateforme_solo === 'ebay', `${pre} 8a 9,99 € Vinted → eBay confirmé : rangé tout de suite sur l'abonnement`, `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
+      r = await appel({ method: 'POST', mode: 'compte-vendeur', headers: A_, corps: { plateforme: 'vinted', confirme: true } });
+      dit(r.code === 429 && sub.metadata.vrm_plateforme_solo === 'ebay' && !!(r.corps && r.corps.prochainChangement), `${pre} 8b 9,99 € : un 2e changement avant 30 jours est refusé, la date dite`, `HTTP ${r.code}`);
+    } else dit(r.code === 409 && sub.metadata.vrm_plateforme_solo === 'vinted', `${pre} 8a 9,99 € : passer sur eBay alors qu'il est « Bientôt » : refusé`, `HTTP ${r.code}`);
     reset({ plan: 'pro', site: 'vinted' });
     r = await appel({ method: 'POST', mode: 'compte-vendeur', headers: A_, corps: { plateforme: 'ebay' } });
     if (ebayOuvert) {
@@ -227,6 +234,8 @@ function controlesEcrans() {
   const bloc = (fond.split('async function offresCompteCarte')[1] || '').split('\nasync function ')[0];
   dit(/routeCompteVrm\('checkout', 'POST', \{[^}]*plan === 'extension' \|\| plan === 'pro' \? \{ plateforme: 'vinted' \}/.test(bloc) && /routeCompteVrm\('essai-sans-carte', 'POST', \{ plan, \.\.\.\(plan === 'extension' \|\| plan === 'pro' \? \{ plateforme: 'vinted' \}/.test(bloc),
     'C9 panneau de l’extension : paiement et essai envoient la version Vinted, nommée sur la carte');
+  dit(/if \(quoi === 'site'\) \{[\s\S]{0,400}routeCompteVrm\('compte-vendeur', 'POST', \{ plateforme: pf, confirme: true \}\)/.test(bloc) && /if \(msg\.confirme !== true\) return \{ ok: false, code: 'confirme' \}/.test(bloc),
+    'C11 extension : le geste `site` (offresCompte) change de site par la route du serveur, sur SON toucher confirmé');
   dit(/data-version-offre="\$\{id\}:vinted"/.test(lire('vinted-sync-extension/vrm-badge.js')), 'C10 panneau : la carte dit « Version Vinted »');
   const dicos = ['fr', 'en', 'es', 'it', 'de'].map((l) => lire(`src/i18n/langues/${l}/offresSite.js`));
   dit(dicos.every((d) => /"os\.choisir"/.test(d) && /"os\.version"/.test(d)), 'C8 les textes des versions, dans les 5 langues');
@@ -250,6 +259,7 @@ const MUTATIONS = [
   ['changement-sans-site', 'api/compte.js', 'const s = siteAuPaiement(cible, corps.plateforme);', "const s = { ok: true, plateforme: 'vinted' };"],
   ['ecran-sans-versions', 'src/abonnement/OffresV3.jsx', '      <VersionsSite offre={offre} nom={nomOffre(offre)}/>\n      {reco ?', '      {reco ?'],
   ['panneau-sans-site', 'vinted-sync-extension/background.js', "langue: langueCompte(), ...(plan === 'extension' || plan === 'pro' ? { plateforme: 'vinted' } : {}) });", 'langue: langueCompte() });'],
+  ['ext-site-sans-confirmation', 'vinted-sync-extension/background.js', "    if (msg.confirme !== true) return { ok: false, code: 'confirme' };\n    const r = await routeCompteVrm('compte-vendeur'", "    const r = await routeCompteVrm('compte-vendeur'"],
   ['ecran-paye-sans-site', 'src/ecrans/Reglages.jsx', "plan: cle, ...(siteDe(cle) ? { plateforme: siteDe(cle) } : {}),", 'plan: cle,'],
 ];
 
