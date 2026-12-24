@@ -59,15 +59,23 @@ const aller = async (pg, url, attente) => { await pg.goto(`http://localhost:${P.
   try {
     for (const [W, sombre] of [[390, true], [390, false], [1512, true], [1512, false]]) {
       const mode = `${W}-${sombre ? 'sombre' : 'clair'}`;
+      if (process.env.MODES && !process.env.MODES.split(',').includes(mode)) continue;
       console.log(`── ${mode}`);
       const ls = { vrm_attente_vente: JSON.stringify({ v: 1, n: 3, cent: 12000, nPrix: 2, doute: false, seuil: 14, at: Date.now() }), vrm_micro_options: JSON.stringify(OPTIONS), vrm_debut_activite: JSON.stringify('2026-03-10'),
-        vrm_sorties_sans_vente: JSON.stringify(SORTIES), vinted_regime: JSON.stringify('micro'), vinted_urssaf_freq: JSON.stringify('mensuel') };
+        vrm_sorties_sans_vente: JSON.stringify(SORTIES), vinted_regime: JSON.stringify('micro'), vinted_urssaf_freq: JSON.stringify('mensuel'),
+        // Le relevé de Ventes tel que Ventes le publie (`vrm_stats_ventes`) : sans lui, Analyses et Constats disent « pas su ».
+        vrm_stats_ventes: JSON.stringify({ v: 1, at: Date.now(), l: [
+          ['Vinted', 'atelier_sneakers', '81001', Date.now() - 2 * 86400000, 120, 45, null, 'Nike Dunk Low inventée taille 42', '31', null],
+          ['Vinted', 'atelier_sneakers', '81002', Date.now() - 5 * 86400000, 85, null, null, 'Adidas Samba inventée taille 40', '32', null],
+          ['Vinted', 'atelier_sneakers', '81003', Date.now() - 9 * 86400000, 95, 40, null, 'Asics Gel-1130 inventée taille 43', '33', null],
+        ] }) };
       const { ctx, pg, erreurs } = await P.ouvrir(nav, { W, sombre, b: base(), url: '/?tab=journee', ls });
       try {
         await P.pret(pg);
         await aller(pg, '/?tab=compta', () => !!document.querySelector('[data-argcd-attente]'));
         await pg.waitForFunction(() => { const r = document.querySelector('[data-argan-carte="cd-refusees"]'); return r && r.getAttribute('aria-busy') !== 'true'; }, null, { timeout: 20000 }).catch(() => {});
         let L = await lire(pg);
+        if (process.env.DIAG) console.log(await pg.evaluate(() => ({ argan: (document.querySelector('[data-argan]') || {}).getAttribute ? document.querySelector('[data-argan]').getAttribute('data-argan') : null, garde: [...document.querySelectorAll('[data-garde-ecran], [data-garde-erreur], .vrm-garde')].map((e) => e.outerHTML.slice(0, 200)) })));
         dit(L.constats, 'R0 la section « Constats » est rendue', await pg.evaluate(() => (document.querySelector('.vrm-main') || document.body).innerText.slice(0, 200)));
         dit(L.attente && L.attente.v === '120' && L.attente.n === '3' && L.attente.auMoins === '1', 'R1 l’argent qui attend : au moins 120 € sur 3 articles', L.attente);
         dit(L.refusees && L.refusees.busy !== 'true' && L.refusees.n != null, 'R2 la carte des offres refusées est lue', L.refusees);
