@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.800.0';
+const CODE_VERSION = '5.799.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4295,14 +4295,12 @@ function verifFormeObjet(type, parsed, id) {
 //    les cases sont traduites ici), lire une propriété héritée.
 //  Refusée (signature fausse, clé inconnue, forme fausse, version plus ancienne que celle rangée, périmée) ou absente
 //  (vrm.center injoignable, clé pas posée ⇒ 503) ⇒ les VALEURS INTÉGRÉES, rien de cassé ; étiquettes `config_*` au diagnostic.
-// 5.799 (22 déc., canal test, fusionné le 24 déc.) `&canal=1` : la même configuration, plus l'état des nouveautés en test (`canal`). Le serveur ne
-// l'ajoute qu'à qui le demande : une extension plus ancienne reçoit toujours la configuration d'avant.
-const CONFIG_URL = 'https://vrm.center/api/compte?mode=config-extension&canal=1';
+const CONFIG_URL = 'https://vrm.center/api/compte?mode=config-extension';
 const CONFIG_STOCK = 'vrmConfigDistante';
 const CONFIG_PAGE = 'vrmConfigPage';   // le seul morceau remis aux pages Vinted : les chemins où apprendre
 const CONFIG_MS = 6 * 3600000, CONFIG_ESSAI_MS = 15 * 60000;
 const CONFIG_CLES_PUBLIQUES = Object.freeze({ c1: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEr4qSNwfQJsJTzxgo+CdnIXWt6WhgCNriuuBz11dK8vrbosUU44OLp1cI6VM1qXYk+VTkRNF6iCrciNHyLlK7A==' });
-const CONFIG_CLES = Object.freeze(['format', 'nom', 'version', 'emise', 'expire', 'apprendre', 'champs', 'statuts', 'versionsMin', 'canal']);
+const CONFIG_CLES = Object.freeze(['format', 'nom', 'version', 'emise', 'expire', 'apprendre', 'champs', 'statuts', 'versionsMin']);
 // Les champs d'une commande que lisent les règles du code (`commandeDeLaNouvelleListe`, `coteEscrow`) : rien d'autre.
 const CONFIG_CHAMPS_COMMANDE = Object.freeze(['transaction_id', 'status', 'title', 'date', 'transaction_user_status', 'conversation_id', 'price', 'photo_url', 'current_user_side', 'user_side']);
 // Un segment de chemin : un mot, `{n}` (un nombre) ou `v{n}` (une version d'API). Jamais « .. », « ? », « // », ni hôte libre.
@@ -4346,7 +4344,7 @@ function formeConfig(o) {
     if (!CONFIG_DATE.test(String(o.expire)) || o.expire < o.emise) return { raison: 'expire' };
     if ((Date.parse(o.expire) - Date.parse(o.emise)) > 200 * 86400000) return { raison: 'expire' };   // une configuration ne vit pas plus de 200 jours
   }
-  const config = { version: o.version, emise: o.emise, expire: o.expire || null, apprendre: { commandes: [] }, champs: { commande: {}, listeCommandes: [] }, statuts: [], versionsMin: {}, canal: {} };
+  const config = { version: o.version, emise: o.emise, expire: o.expire || null, apprendre: { commandes: [] }, champs: { commande: {}, listeCommandes: [] }, statuts: [], versionsMin: {} };
   const ap = o.apprendre === undefined ? {} : o.apprendre;
   if (!estObjetSimple(ap)) return { raison: 'apprendre' };
   for (const k of Object.keys(ap)) if (k !== 'commandes') return { raison: 'apprendre_inconnu' };
@@ -4386,34 +4384,7 @@ function formeConfig(o) {
       config.versionsMin[k] = String(v);
     }
   }
-  // 5.799 (22 déc., canal test, fusionné le 24 déc.) `canal` : { id: 'test'|'tous'|'retire' } — l'état des nouveautés EN TEST de l'extension.
-  // Ne peut qu'ALLUMER ou ÉTEINDRE un morceau de code déjà livré derrière `enTestExt(id)` : jamais une écriture, un hôte,
-  // une garde ou un plafond. Un identifiant ou un état hors forme ⇒ configuration refusée entière.
-  if (o.canal !== undefined) {
-    if (!estObjetSimple(o.canal) || Object.keys(o.canal).length > 40) return { raison: 'canal' };
-    for (const [k, v] of Object.entries(o.canal)) {
-      if (!/^[a-z][a-z0-9-]{2,39}$/.test(k) || CONFIG_INTERDIT.test(k) || (v !== 'test' && v !== 'tous' && v !== 'retire')) return { raison: 'canal' };
-      config.canal[k] = v;
-    }
-  }
   return { config };
-}
-// ══ 5.799 (22 déc., canal test — docs/passation/2026-12-22-canal-test.md) ══════════════════════════════════════════════
-//  DEUX PAQUETS, UN SEUL CODE : public/VRM-extension.zip (canal PUBLIC, version X.Y.Z) et public/VRM-extension-test.zip
-//  (canal TEST, version X.Y.(900+Z), fabriquée par scripts/zip-extension.cjs à partir de la même source : seuls les numéros
-//  et le nom changent). Le canal se lit dans le numéro du code : un dernier chiffre de 900 ou plus ⇒ TEST.
-//  `enTestExt(id)` : LA porte des nouveautés en test de l'extension, lue dans la configuration distante SIGNÉE —
-//    · 'tous'   ⇒ allumée dans les deux paquets (« Valider pour tous » dans Administration, sans nouveau paquet) ;
-//    · 'test'   ⇒ allumée dans le paquet TEST seul ;
-//    · 'retire' ⇒ éteinte partout ;
-//    · pas de configuration, ou id inconnu (« pas su ») ⇒ ÉTEINTE (le comportement public d'avant).
-const CANAL_EXT = Number(String(CODE_VERSION).split('.')[2]) >= 900 ? 'test' : 'public';
-function enTestExt(id, c = _config) {
-  if (!c || !c.canal || !Object.prototype.hasOwnProperty.call(c.canal, id)) return false;
-  const e = c.canal[id];
-  if (e === 'tous') return true;
-  if (e === 'test') return CANAL_EXT === 'test';
-  return false;
 }
 // LA SIGNATURE puis LA FORME : rien n'est lu d'une charge dont la signature est fausse.
 async function verifierConfig(env) {
@@ -19358,7 +19329,6 @@ function surAlarme(a) {
   // faut-il qu'il PARTE un jour. Sans ce réveil, un tampon posé juste avant
   // une longue période calme attendrait la prochaine capture pour être écrit.
   lance('tampon', () => majTampon(() => {}));
-  lance('journalerreurs', () => viderJournalErreurs());   // 5.799 (venu de la branche erreurs-rgpd, 5.748 jamais servie) : le journal des erreurs du propriétaire
   // 5.165 : une suppression vue mais pas encore rangée (base muette, pas de
   // session) repart ici — la file vit dans `chrome.storage.local`.
   lance('suppressions', () => viderSuppressions());
@@ -19381,87 +19351,8 @@ try {
     self.addEventListener('unhandledrejection', (e) => {
       try { if (e && typeof e.preventDefault === 'function') e.preventDefault(); } catch (_) {}
       try { noterDiag('promesse_non_attrapee'); } catch (_) {}
-      try { const r = e && e.reason; if (r instanceof Error) noterErreurJournal({ source: 'extension-fond', message: r.message, pile: r.stack }); } catch (_) {}
-    });
-    // 5.799 : une erreur levée hors de toute promesse, dans le service worker.
-    self.addEventListener('error', (e) => {
-      try { const r = e && e.error; noterErreurJournal({ source: 'extension-fond', message: (r && r.message) || (e && e.message) || '', pile: (r && r.stack) || (e && e.filename ? `at ${e.filename}:${e.lineno || 0}:${e.colno || 0}` : '') }); } catch (_) {}
     });
   }
-} catch (_) {}
-// ── LE JOURNAL DES ERREURS DU PROPRIÉTAIRE (5.799 ; écrit en 5.748 le 22 déc., jamais servie ; api/_lib/journal-erreurs.js) ──
-// Les erreurs non attrapées du service worker et des scripts de page (vrm-erreurs.js) vont,
-// NETTOYÉES ICI d'abord (e-mails, jetons, adresses, chiffres, valeurs citées), dans une file
-// de `chrome.storage.local` (un worker meurt en 30 s, §4.9), au plus 20, une même erreur
-// comptée une fois par heure ; elle part au réveil suivant vers `/api/compte?mode=erreurs`
-// avec SA session (le serveur re-nettoie, regroupe et borne). Jamais d'e-mail ni de notification.
-const JOURNAL_ERREURS_STORE = 'vrmJournalErreurs';
-const JOURNAL_ERREURS_API = 'https://vrm.center/api/compte?mode=erreurs';
-function nettoyerErreurExt(t) {
-  return String(t == null ? '' : t).slice(0, 600)
-    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '{email}')
-    .replace(/eyJ[\w-]{6,}\.[\w-]{6,}(\.[\w-]+)?/g, '{jeton}')
-    .replace(/\b(?:https?|wss?):\/\/[^\s'")]+/gi, '{adresse}')
-    .replace(/\b(Bearer|Basic)\s+\S+/gi, '$1 {jeton}')
-    .replace(/((?:\w*_)?(?:token|apikey|api_key|key|csrf|secret|password|session|auth|code)\w*)(\s*[=:]\s*)[^\s'"&,;)]+/gi, '$1$2{jeton}')
-    .replace(/(['"`])([^'"`\n]{0,300})\1/g, (m, q, v) => (/^[A-Za-z_$][A-Za-z_$]{0,23}$/.test(v) ? m : q + '{valeur}' + q))
-    .replace(/\d+/g, '#').slice(0, 240);
-}
-// La pile : seulement les cadres de l'extension (fichier:ligne:colonne), rien d'une page.
-function pileErreurExt(p) {
-  let nous = ''; try { nous = chrome.runtime.getURL(''); } catch (_) { nous = ''; }
-  return String(p == null ? '' : p).split('\n').map((l) => l.trim().replace(/\?[^\s):]*(?=:\d+:\d+)/, '')).filter((l) => !!nous && l.indexOf(nous) >= 0 && /(chrome|moz|safari-web)-extension:\/\/[a-z0-9-]+\/[\w./-]+\.js:\d+:\d+/i.test(l)).slice(0, 6).map((l) => l.slice(0, 200)).join('\n');
-}
-function familleNavExt() {
-  try { const u = String(navigator.userAgent || ''); return (/Android/.test(u) ? 'Android ' : /Mac/.test(u) ? 'Mac ' : /Windows/.test(u) ? 'Windows ' : /Linux/.test(u) ? 'Linux ' : '') + (/Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Vivaldi/.test(u) ? 'Vivaldi' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Orion' : 'autre'); } catch (_) { return 'autre'; }
-}
-let _journalErreurs = Promise.resolve();
-function noterErreurJournal(e) {
-  const message = nettoyerErreurExt(e && e.message);
-  if (!message) return _journalErreurs;
-  const source = e && e.source === 'extension-page' ? 'extension-page' : 'extension-fond';
-  const ecran = /^[a-z][\w-]{0,39}$/i.test(String((e && e.ecran) || '')) ? String(e.ecran) : null;
-  const pile = pileErreurExt(e && e.pile);
-  _journalErreurs = _journalErreurs.then(async () => {
-    let l = []; try { l = (await chrome.storage.local.get(JOURNAL_ERREURS_STORE))[JOURNAL_ERREURS_STORE]; } catch (_) { return; }
-    l = Array.isArray(l) ? l : [];
-    const cle = source + '|' + message + '|' + (pile.split('\n')[0] || '').replace(/:\d+:\d+$/, '');
-    if (l.some((x) => x && x.cle === cle && Date.now() - Number(x.at) < 3600000)) return;
-    l.push({ cle, source, message, pile, ecran, version: CODE_VERSION, navigateur: familleNavExt(), at: Date.now() });
-    try { await chrome.storage.local.set({ [JOURNAL_ERREURS_STORE]: l.slice(-20) }); } catch (_) {}
-  }).catch(() => {});
-  return _journalErreurs;
-}
-async function viderJournalErreurs() {
-  let l = []; try { l = (await chrome.storage.local.get(JOURNAL_ERREURS_STORE))[JOURNAL_ERREURS_STORE]; } catch (_) { return 0; }
-  const file = (Array.isArray(l) ? l : []).filter((x) => x && !x.envoye).slice(0, 10);
-  if (!file.length) return 0;
-  const session = await authToken().catch(() => null);
-  if (!session || !session.access_token) return 0;                  // pas de session : la file attend
-  let code = 0;
-  try {
-    const r = await fetch(JOURNAL_ERREURS_API, { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ erreurs: file.map(({ source, message, pile, ecran, version, navigateur }) => ({ source, message, pile, ecran, version, navigateur })) }), signal: signalDelai(12000) });
-    code = r ? r.status : 0;
-  } catch (_) { code = 0; }
-  if (code !== 200 && code !== 429 && code !== 400) return 0;          // 503, réseau : gardées, rejouées
-  // Envoyées (ou refusées pour de bon) : marquées, gardées une heure pour la règle « une fois par heure ».
-  const partis = new Set(file.map((x) => x.cle + '|' + x.at));
-  _journalErreurs = _journalErreurs.then(async () => {
-    let m = []; try { m = (await chrome.storage.local.get(JOURNAL_ERREURS_STORE))[JOURNAL_ERREURS_STORE]; } catch (_) { return; }
-    m = (Array.isArray(m) ? m : []).map((x) => (x && partis.has(x.cle + '|' + x.at) ? { ...x, envoye: true } : x)).filter((x) => x && (!x.envoye || Date.now() - Number(x.at) < 3600000));
-    try { await chrome.storage.local.set({ [JOURNAL_ERREURS_STORE]: m }); } catch (_) {}
-  }).catch(() => {});
-  await _journalErreurs;
-  return file.length;
-}
-// Les erreurs des scripts de page (vrm-erreurs.js) : un message à part, rien d'autre ne passe par ici.
-try {
-  chrome.runtime.onMessage.addListener((msg, sender) => {
-    if (!msg || msg.type !== 'vrm_erreur_page') return false;
-    if (!sender || sender.id !== chrome.runtime.id) return false;
-    noterErreurJournal({ source: 'extension-page', message: msg.message, pile: msg.pile, ecran: msg.ecran });
-    return false;
-  });
 } catch (_) {}
 // ── LE RATTRAPAGE « QUAND JE REVIENS SUR VINTED » (31 octobre, 5.294) ───────
 // Julien (iPhone, Orion) : « fais le rattrapage quand je reviens sur Vinted ».
@@ -39817,8 +39708,7 @@ async function versionServieConnue({ attendre = false } = {}) {
         const r = await avecDelai(fetch(URL_VERSION_SERVIE, { cache: 'no-store', credentials: 'omit' }), 5000, null);
         if (!r || !r.ok) { noterDiag('version_servie_pas_lue'); return null; }
         let j = null; try { j = await r.json(); } catch (_) { j = null; }
-        // 5.799 (canal test) : le paquet TEST compare au numéro du paquet test servi (`test`), le public à `version`.
-        const v = CANAL_EXT === 'test' && j && typeof j.test === 'string' && VERSION_RE.test(j.test) ? j.test : (j && typeof j.version === 'string' ? j.version : '');
+        const v = j && typeof j.version === 'string' ? j.version : '';
         if (!VERSION_RE.test(v)) { noterDiag('version_servie_forme'); return null; }
         try { await chrome.storage.local.set({ vrmVersionServie: { v, at: Date.now() } }); } catch (_) {}
         return v;
@@ -78275,9 +78165,6 @@ function grilleDe(j) {
     annuel: { ouvert: an.ouvert === true, texte: an.ouvert === true && typeof an.texte === 'string' ? an.texte : null, moisOfferts: Number.isInteger(an.moisOfferts) ? an.moisOfferts : null }, limites: lim[id] || null }; };
   return { gratuit: { id: 'gratuit', ouvert: true, texte: null, limites: lim.gratuit || null }, extension: une('extension'), pro: une('pro'), illimite: une('illimite') };
 }
-// (24 déc., proposition 65) « TTC » ou « TVA non applicable, art. 293 B du CGI » à côté de chaque prix : la mention que le
-// serveur a lue dans public/legal/editeur.js (`mentionTva`, api/_lib/mention-tva.js) ; rien de lu ⇒ « TTC », jamais une franchise devinée.
-function mentionTvaExt(j) { return j && j.mentionTva === 'franchise' ? 'franchise' : 'ttc'; }
 async function offresCompteLire() {
   const r = await routeCompteVrm('abonnement', 'GET', null);
   if (r.code === 'pas-connecte') return { ok: true, connecte: false };
@@ -78289,7 +78176,7 @@ async function offresCompteLire() {
     annuleFinPeriode: j.annuleFinPeriode === true, peutGerer: j.peutGerer === true, proprietaire: j.proprietaire === true, configure: j.configure === true,
     paiementOuvert: j.configure === true && j.mentionsCompletes === true && j.prixConforme !== false,
     essaiDispo: j.essaiDispo === true, essaiJours: Number.isInteger(j.essaiJours) ? j.essaiJours : null, essai: j.essaiServeur || null, finEssai: j.finEssai || null,
-    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, mentionTva: mentionTvaExt(j), retour };
+    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, retour };
 }
 async function offresCompteCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'lire');
@@ -78305,9 +78192,7 @@ async function offresCompteCarte(msg) {
     if (!OFFRES_PAYANTES_EXT.includes(plan)) return { ok: false, code: 'plan' };
     // SES deux cases, cochées par lui : sans elles rien ne part (le serveur le refuse aussi).
     if (msg.cgv !== true || msg.accesImmediat !== true) return { ok: false, code: 'cases' };
-    // (24 déc., Julien : « une pour Vinted et une pour eBay ») 9,99 et 19,99 € : le panneau vend la version VINTED (l'extension est
-    // l'outil de Vinted) — le site part TOUJOURS avec le paiement, jamais laissé au serveur ; le serveur le vérifie (`siteAuPaiement`).
-    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, langue: langueCompte(), ...(plan === 'extension' || plan === 'pro' ? { plateforme: 'vinted' } : {}) });
+    const r = await routeCompteVrm('checkout', 'POST', { plan, intervalle, cgv: true, accesImmediat: true, langue: langueCompte() });
     if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
     const url = String((r.j && r.j.url) || '');
     if (!r.ok || !RE_CHECKOUT_STRIPE.test(url)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
@@ -78326,26 +78211,12 @@ async function offresCompteCarte(msg) {
   if (quoi === 'essai') {
     const plan = String((msg && msg.plan) || 'pro');
     if (msg.confirme !== true) return { ok: false, code: 'confirme' };
-    const r = await routeCompteVrm('essai-sans-carte', 'POST', { plan, ...(plan === 'extension' || plan === 'pro' ? { plateforme: 'vinted' } : {}) });   // (24 déc.) la version Vinted
+    const r = await routeCompteVrm('essai-sans-carte', 'POST', { plan });
     if (!r.ok) return { ok: false, code: (r.j && (r.j.raison || r.j.erreur)) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '' };
     await oublierOffrePanneau(); _tiersOffreMemo = null;
     const o = await offrePanneau({ frais: true }).catch(() => null);
     try { await chrome.storage.local.set({ [PAIEMENT_RETOUR]: { owner: r.owner, etat: 'essai', plan, vu: o && o.etat === 'lu' ? o.plan : null, at: Date.now() } }); } catch (_) {}
     return { ok: true, essai: true, plan: o && o.etat === 'lu' ? o.plan : null };
-  }
-  // (24 déc., Julien : « une pour Vinted et une pour eBay ») CHANGER DE SITE à 9,99 € / 19,99 € — geste `site` :
-  //   { action: 'offresCompte', quoi: 'site', plateforme: 'vinted' | 'ebay', confirme: true } (SON toucher confirmé)
-  //   ⇒ POST ?mode=compte-vendeur ; rend { ok: true, plateformeSolo } ou { ok: false, code, message, prochainChangement }.
-  //   Le serveur décide de tout (offre à un site, version ouverte, une fois tous les 30 jours, effet immédiat) ; ici rien n'est deviné.
-  if (quoi === 'site') {
-    const pf = msg && (msg.plateforme === 'vinted' || msg.plateforme === 'ebay') ? msg.plateforme : '';
-    if (!pf) return { ok: false, code: 'plateforme' };
-    if (msg.confirme !== true) return { ok: false, code: 'confirme' };
-    const r = await routeCompteVrm('compte-vendeur', 'POST', { plateforme: pf, confirme: true });
-    if (r.code === 'pas-connecte') return { ok: false, code: 'pas-connecte' };
-    if (!r.ok || !(r.j && r.j.ok)) return { ok: false, code: (r.j && r.j.erreur) || r.code || 'serveur', message: typeof (r.j && r.j.message) === 'string' ? r.j.message.slice(0, 300) : '', prochainChangement: (r.j && r.j.prochainChangement) || null };
-    await oublierOffrePanneau(); _tiersOffreMemo = null;
-    return { ok: true, plateformeSolo: r.j.plateformeSolo || null };
   }
   if (quoi === 'parrain') {
     const code = String((msg && msg.code) || '').trim();

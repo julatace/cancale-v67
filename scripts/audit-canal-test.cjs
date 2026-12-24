@@ -249,7 +249,12 @@ async function lancer(R, { bavard = true } = {}) {
       return (expr) => { try { return vm.runInContext(expr, F.ctx); } catch (x) { return { __erreur: String(x && x.message) }; } };
     };
   } catch (x) { dit(false, 'E0 le fond se charge', String(x && x.message).slice(0, 200)); }
-  if (fond) {
+  // ⏸ (24 déc., train app 7) La partie EXTENSION du canal test (CANAL_EXT, enTestExt, `&canal=1`, le zip test) n'a pas de version
+  // montée : elle part avec le prochain train d'extension (une extension non versionnée n'entre jamais dans un train d'app, §6).
+  // Tant que le background.js servi ne la porte pas, E1–E7 et F sont SAUTÉS ET DITS ; dès qu'il la porte, ils jugent comme avant.
+  const extCanal = fs.existsSync(BG) && /const CANAL_EXT\b/.test(fs.readFileSync(BG, 'utf8'));
+  if (!extCanal) console.log('⏸  E1–E7 et F reportés : la partie extension du canal test part au train d’extension (background.js sans CANAL_EXT)');
+  if (fond && extCanal) {
     const pub = fond(null);
     const cv = pub('CODE_VERSION');
     const test = fond(String(cv).replace(/\.(\d+)$/, (m, z) => '.' + (900 + Number(z))));
@@ -284,8 +289,8 @@ async function lancer(R, { bavard = true } = {}) {
   // ── F. LES VERSIONS ─────────────────────────────────────────────────────────
   if (bavard) console.log('\nF. Deux paquets, versions immuables');
   const ZP = path.join(R, 'public/VRM-extension.zip'), ZT = path.join(R, 'public/VRM-extension-test.zip');
-  dit(fs.existsSync(ZT), 'F1 public/VRM-extension-test.zip est livré à côté du zip public');
-  if (fs.existsSync(ZT) && fs.existsSync(ZP)) {
+  if (extCanal) dit(fs.existsSync(ZT), 'F1 public/VRM-extension-test.zip est livré à côté du zip public');
+  if (extCanal && fs.existsSync(ZT) && fs.existsSync(ZP)) {
     const zp = lireZip(fs.readFileSync(ZP)), zt = lireZip(fs.readFileSync(ZT));
     const fp = Object.keys(zp).filter((n) => !n.endsWith('/')).sort(), ft = Object.keys(zt).filter((n) => !n.endsWith('/')).sort();
     dit(ft.length > 0 && ft.every((n) => n.startsWith('VRM-extension/') && !n.includes('..') /* (24 déc.) le train a ajouté _locales/ : UN dossier de tête, ses sous-dossiers permis */), 'F2 le zip test se dézippe en UN dossier VRM-extension/ (il remplace la publique au même endroit)');

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_nom__",
   "default_locale": "fr",
-  "version": "5.800.0",
+  "version": "5.799.0",
   "description": "__MSG_description__",
   "homepage_url": "https://vrm.center",
   "minimum_chrome_version": "111",
@@ -84,7 +84,6 @@
         "https://*.vinted.hr/*"
       ],
       "js": [
-        "vrm-erreurs.js",
         "content.js"
       ],
       "run_at": "document_start",
@@ -136,7 +135,6 @@
         "https://*.vinted.hr/*"
       ],
       "js": [
-        "vrm-erreurs.js",
         "vrm-ui.js",
         "vrm-mots.js",
         "vinted-capture.js"
@@ -164,7 +162,6 @@
         "https://*.vinted.hr/*"
       ],
       "js": [
-        "vrm-erreurs.js",
         "vrm-ui.js",
         "vrm-mots.js",
         "vrm-regles-achat.js",
@@ -182,7 +179,6 @@
         "https://vrm.center/*"
       ],
       "js": [
-        "vrm-erreurs.js",
         "bridge.js"
       ],
       "run_at": "document_idle",
@@ -193,7 +189,6 @@
         "https://vrm.center/*"
       ],
       "js": [
-        "vrm-erreurs.js",
         "oauth-retour.js"
       ],
       "run_at": "document_start",
@@ -215,7 +210,6 @@
         "https://*.leboncoin.fr/*"
       ],
       "js": [
-        "vrm-erreurs.js",
         "lbc-relay.js"
       ],
       "run_at": "document_start",
@@ -226,7 +220,6 @@
         "https://*.leboncoin.fr/*"
       ],
       "js": [
-        "vrm-erreurs.js",
         "lbc-ecrire.js",
         "vrm-depot-aussi.js"
       ],
@@ -238,7 +231,6 @@
         "https://*.leboncoin.fr/*"
       ],
       "js": [
-        "vrm-erreurs.js",
         "vrm-ui.js",
         "vrm-mots.js",
         "lbc.js",
@@ -263,7 +255,6 @@
         "https://*.vestiairecollective.com/*"
       ],
       "js": [
-        "vrm-erreurs.js",
         "vc.js"
       ],
       "run_at": "document_start",
@@ -274,7 +265,6 @@
         "https://*.vestiairecollective.com/*"
       ],
       "js": [
-        "vrm-erreurs.js",
         "vrm-ui.js",
         "vrm-mots.js",
         "vrm-action.js",
@@ -299,7 +289,6 @@
         "https://vintedgo.com/*"
       ],
       "js": [
-        "vrm-erreurs.js",
         "transp-page.js"
       ],
       "run_at": "document_idle",
@@ -327,7 +316,6 @@
         "https://*.vestiairecollective.com/*"
       ],
       "js": [
-        "vrm-erreurs.js",
         "vrm-ui.js",
         "vrm-mots.js",
         "vrm-depot.js",
