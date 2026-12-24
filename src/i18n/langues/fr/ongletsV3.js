@@ -227,5 +227,11 @@ export default {
   "v4.vide.rienLu.titre": "Rien n’est encore lu",
   "v4.vide.rienLu.ligne": "L’extension lit tes comptes Vinted.",
   "v4.vide.rienLu.brancher": "Brancher l’extension",
-  "v4.vide.rienLu.ouvrir": "Ouvrir Vinted"
+  "v4.vide.rienLu.ouvrir": "Ouvrir Vinted",
+  // (24 déc., aujourdhui-finitions)
+  "v4.ecart.vsSem": "vs sem. passée",
+  "v4.ecart.memeMoment": "au même moment",
+  "v4.pm.zeroLu": "Solde lu chez Vinted",
+  "v4.pm.zeroIlYa": {"one": "Solde lu il y a {n} j", "other": "Solde lu il y a {n} j"},
+  "v4.courbe.auj": "aujourd’hui"
 };

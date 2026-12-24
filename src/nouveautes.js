@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., aujourdhui-finitions) Capture de Julien : « −59 % » sans repère, « 2 447 € » à côté de « 0,00 € », la courbe muette.
+  { id: 'aujourdhui-chiffres-clairs', date: '2026-12-24', titre: 'Aujourd’hui : chaque chiffre dit sa source', phrase: 'Écart vs semaine passée, valeur du jour sur la courbe.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-journee]' },
   // (24 déc., propositions-101) bon colis en deux scans, jumelle et même acheteur, ventes relues avant impression, offres sur deux sites, enchère eBay, prix à vérifier.
   { id: 'bon-colis-deux-scans', date: '2026-12-24', titre: 'Le bon colis en deux scans', phrase: 'N° du carton, puis bordereau : OUI ou STOP.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'envoi-jumelle-meme-acheteur', date: '2026-12-24', titre: 'Article identique ou même acheteur, c’est dit', phrase: 'Sur la ligne de l’envoi, avant d’emballer.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-envoi-alerte]' },

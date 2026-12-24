@@ -6239,7 +6239,9 @@ function AujourdhuiAvecChiffresV2({ liveStats, onNav, baseKO = false, ...reste }
     // (le héros dit « — »), plus un squelette blanc qui attend sans fin sous la carte de panne.
     etatVendu: baseKO && venduEtat(live) === 'encours' ? 'pasSu' : venduEtat(live), sansCompte: !!S.sansCompte, maintenant, raisonCourte, questions: questionsArgent, chiffreBrut,
     mois: new Date(maintenant).toLocaleDateString(localeCourante(), { month: 'short' }) });
-  const somme = (x) => (Math.abs(Number(x)) < 1000 ? montant(x) : montant(x, { centimes: 'jamais' }));
+  // (24 déc., aujourdhui-finitions) `{ entier: true }` : sans centimes même sous 1 000 € — pour écrire DEUX montants voisins dans le
+  // même format (les cases du porte-monnaie d'Aujourd'hui : « 2 447 € · 0 € », jamais « 2 447 € · 0,00 € »).
+  const somme = (x, o) => (Math.abs(Number(x)) < 1000 && !(o && o.entier) ? montant(x) : montant(x, { centimes: 'jamais' }));
   const chiffres = { etat: M.etat, raison: M.raison, montant: somme,
     mois: { nom: new Date(maintenant).toLocaleDateString(localeCourante(), { month: 'long' }) } };
   // Jour · Semaine · Mois (19 nov.) et les cartes en plus : calculés DANS le morceau d'Aujourd'hui (src/aujourdhui/Branche.jsx).

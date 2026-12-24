@@ -330,6 +330,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
     de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
   },
+  'aujourdhui-chiffres-clairs': {
+    en: ['Today: every figure says its source', 'Change vs last week, the day’s value on the curve.'],
+    es: ['Hoy: cada cifra dice su origen', 'Cambio vs semana pasada, valor del día en la curva.'],
+    it: ['Oggi: ogni cifra dice la sua fonte', 'Scarto vs settimana scorsa, valore del giorno sulla curva.'],
+    de: ['Heute: jede Zahl nennt ihre Quelle', 'Abstand ggü. Vorwoche, Tageswert auf der Kurve.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],
