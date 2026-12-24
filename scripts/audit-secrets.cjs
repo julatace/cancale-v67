@@ -33,16 +33,15 @@ const fichiers = [];
 const CIBLES = fichiers.filter(f => DOSSIERS.some(d => f.startsWith(path.join(R, d))));
 
 // Chaque règle : [nom, motif, pourquoi c'est interdit]
-// (12 déc.) L'adresse de contact publique est reconnue par EMPREINTE (scripts/_identites-proprietaire.cjs).
-const IDENTITES = require('./_identites-proprietaire.cjs');
 const REGLES = [
   ['aucune clé privée VAPID', /VAPID_PRIVATE(_KEY)?\s*=\s*process\.env\.[A-Z_]+\s*\|\|\s*['"][A-Za-z0-9_-]{20,}['"]/,
     'une clé privée en repli dans le code = tout le monde peut notifier les téléphones du vendeur'],
-  // (12 déc.) La boîte COLLECTIVE n'est plus écrite dans le code (configuration).
-  // Seule exception : (31 oct., décision de Julien) l'adresse de CONTACT publique, la même boîte
+  // Seule exception : la boîte COLLECTIVE du service (vers laquelle les vendeurs font
+  // suivre leurs emails Vinted) — une adresse publique de VRM, pas une personne.
+  // Et (31 oct., décision de Julien) son adresse de CONTACT publique, la même boîte
   // avec le suffixe « +contact » (mentions légales, CGV, point de contact DSA) —
   // CETTE adresse exacte seulement, aucun autre suffixe.
-  ['aucun email personnel', { test: (l) => (l.match(/(?<![a-z0-9._%+-])[a-z0-9._%+-]+@(gmail|icloud|outlook|hotmail|yahoo|orange|free|laposte|wanadoo)\.[a-z]{2,}/gi) || []).some((a) => !IDENTITES.estContactPublic(a)) },
+  ['aucun email personnel', /(?<![a-z0-9._%+-])(?!vrm\.vinted35(?:\+contact)?@gmail\.com)[a-z0-9._%+-]+@(gmail|icloud|outlook|hotmail|yahoo|orange|free|laposte|wanadoo)\.[a-z]{2,}/i,
     'donnée personnelle publiée dans un dépôt ouvert'],
   ['aucun SIRET en dur', /\bsiret\s*:\s*['"]\d{9,}['"]/i,
     "l'identité d'entreprise ne doit pas être une valeur par défaut : un nouveau vendeur la trouverait sur ses factures"],
@@ -80,7 +79,7 @@ for (const [nom, motif, pourquoi] of REGLES) {
       // C. conso L111-1) — son SIRET et son adresse sont publics par la loi — dans public/legal/editeur.js SEULEMENT, champs
       // `siret:` et `adresse:` de l'objet VRM_EDITEUR. Les contrôles ci-dessous vérifient qu'ils n'en sortent pas.
       if (EDITEUR_PERMIS(f, nom, l)) continue;
-      if (motif.test(l) && !(motif instanceof RegExp && /Exemple|Ville-Test|exemple\.test/.test((l.match(motif) || [''])[0]))) trouves.push(path.relative(R, f) + ':' + (i + 1));
+      if (motif.test(l) && !/Exemple|Ville-Test|exemple\.test/.test((l.match(motif) || [''])[0])) trouves.push(path.relative(R, f) + ':' + (i + 1));
     }
   }
   trouves.length ? nok(nom, pourquoi + ' → ' + trouves.slice(0, 4).join(', ')) : ok(nom);

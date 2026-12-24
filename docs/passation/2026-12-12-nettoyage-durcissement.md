@@ -68,3 +68,15 @@ Branche `claude/securite-nettoyage-12dec`. Récit court ; le « pourquoi » de c
 - En recollant `scripts/gmail-forwarder.gs` (geste déjà attendu) : ajouter aussi la propriété du
   script **`VRM_BOITE_COLLECTIVE`** = l'adresse de la boîte collective (la même que sur Vercel).
 - Rien d'autre : les variables Vercel sont posées.
+
+## 24 déc. — train app 7 : le durcissement côté serveur est REPORTÉ (pas livré)
+
+Arrivé par `vieilles-pr-c`, il casse la production tant que Julien n'a pas posé la configuration : sans
+`VITE_VRM_BOITE_COLLECTIVE` (Vercel ET propriété du script Gmail), tout e-mail du script collectif répond 503 ;
+la clé `?key=` refusée casse un script Gmail qui l'envoie encore dans l'adresse ; un widget sans clé rangée tombe en 401 ;
+`VRM_COFFRE_CLE` est absente. Retirés : coffre v2 (`2026-12-24-coffre-v2-reporte.patch`), boîte collective par
+configuration, clé en en-tête seule, widget sans transition, et `audit-durcissement-12dec.cjs`
+(`2026-12-24-durcissement-12dec-reporte.patch`, à réappliquer par `git apply` quand la configuration est posée).
+Le nettoyage des données personnelles du même lot avait remplacé l'adresse RÉELLE de la boîte collective par un exemple
+dans `api/_lib/proprietaire-email.js`, les deux scripts Gmail, `apps-script.gs` et un essai SQL : les vraies valeurs du
+train de départ sont remises (un exemple à cet endroit casse la réception des e-mails).

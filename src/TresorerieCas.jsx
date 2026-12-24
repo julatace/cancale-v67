@@ -11,8 +11,8 @@ import React from 'react';
 import { tr, localeCourante, date as dateTr } from './i18n/index.js';
 import { fmt, load, toast, askText, askChoix, askConfirm, telechargerFichier, fetchTxnItemIds, chargeAbonnement, useBeneficeCalcul, venduEtat, ventesAilleursDe } from './App.jsx';
 import { lireInventaireAnnuel } from './inventaireAnnuel.js';
-import {
 import { jourParis } from './dateParis.js';   // (24 déc.) le jour de Paris, jamais le jour UTC
+import {
   fraisFixesDuMois, affecterFrais, fraisParCompte, ventesSousMini, prevision30, caisseEspeces, nouveauDepot, ajouterDepot, retirerDepot,
   periodeAttestation, attestationCa, pdfAttestation, cfeDe, poserCfe, retirerCfe, stockDepuisInventaire, poserStockFinal, stockSaisi,
   retirerStockFinal, variationStock,

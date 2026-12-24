@@ -1,0 +1,384 @@
+commit fb00ee432e27156ab22c0e8d3c7b67b463ce1670
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Dec 12 09:55:25 2026 +0000
+
+    Durcissement : coffre à clé dédiée, clé des e-mails en en-tête, widget avec clé, détourage réservé, boîte collective configurée
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01RazZCGFaH8QxRds32iRuxF
+
+diff --git a/api/_lib/proprietaire-email.js b/api/_lib/proprietaire-email.js
+index b6e3156699..8f3b46a35e 100644
+--- a/api/_lib/proprietaire-email.js
++++ b/api/_lib/proprietaire-email.js
+@@ -195,12 +195,39 @@ function regNormalise(registre) {
+ // appartient au premier. Un nouvel utilisateur peut ne pas avoir fini son setup.
+ export function repliInstallation(_registre, _defaut) { return false; }
+ 
+-export const ADRESSE_COLLECTRICE = 'vrm.exemple00@gmail.com';
++// (12 déc., nettoyage) L'adresse de la boîte collective n'est plus écrite dans le
++// dépôt : elle vient de la configuration (`VITE_VRM_BOITE_COLLECTIVE`, la même
++// variable pour le serveur — `process.env` — et pour l'app — posée au build par
++// Vite). Non configurée ⇒ '' : aucune adresse n'est « la boîte collective », et la
++// route des e-mails REFUSE (503, rejoué) ce qui vient du script collectif au lieu
++// de le ranger (api/email-inbound.js) — jamais une adresse devinée.
++const lireConfig = () => {
++  let v = '';
++  try { v = import.meta.env.VITE_VRM_BOITE_COLLECTIVE || ''; } catch (_) { v = ''; }
++  if (!v) { try { v = (typeof process !== 'undefined' && process.env && process.env.VITE_VRM_BOITE_COLLECTIVE) || ''; } catch (_) { v = ''; } }
++  const n = normAdresse(v);
++  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(n) ? n : '';
++};
++// Lue à CHAQUE appel côté serveur (une variable posée après le chargement compte).
++export const adresseCollectrice = () => lireConfig();
++export const boiteCollectiveConfiguree = () => !!lireConfig();
++// Pour l'affichage (app) : la valeur au chargement du module.
++export const ADRESSE_COLLECTRICE = lireConfig();
++// La forme comparable d'une adresse Gmail : sans points, sans « +étiquette »,
++// googlemail = gmail. Ailleurs : l'adresse normalisée sans étiquette.
++const formeComparable = (adresse) => {
++  const a = normAdresse(adresse), i = a.lastIndexOf('@');
++  if (i < 0) return '';
++  let domaine = a.slice(i + 1), local = a.slice(0, i).split('+')[0];
++  if (domaine === 'googlemail.com') domaine = 'gmail.com';
++  if (domaine === 'gmail.com') local = local.replace(/\./g, '');
++  return local + '@' + domaine;
++};
+ export function estAdresseCollectrice(adresse) {
+-  const a=normAdresse(adresse),i=a.lastIndexOf('@');
+-  if(i<0)return false;
+-  const domaine=a.slice(i+1),local=a.slice(0,i).split('+')[0].replace(/\./g,'');
+-  return ['gmail.com','googlemail.com'].includes(domaine)&&local==='vrmexemple00';
++  const ref = lireConfig();
++  if (!ref) return false;
++  const a = formeComparable(adresse);
++  return !!a && a === formeComparable(ref);
+ }
+ 
+ export function resoudreProprietaire(adresses, registre, defaut, conflits) {
+diff --git a/api/email-inbound.js b/api/email-inbound.js
+index 8eeec270ef..5731a33a19 100644
+--- a/api/email-inbound.js
++++ b/api/email-inbound.js
+@@ -48,7 +48,7 @@ import { motsArticle } from '../src/profilVendeur.js';
+ import { modifierLigneCas } from './_lib/cas.js';   // (11 nov.) le journal par comparer-et-échanger
+ // (9 nov.) Solo : la vente d'un compte hors offre ne sonne pas (api/_lib/plan-regle.js).
+ import { venteHorsPlanServeur } from './_lib/plan-vendeur.js';
+-import { adressesDeLivraison, enveloppeDeLivraison, estAdresseCollectrice, normAdresse, sansEtiquette, resoudreProprietaire, fusionnerRegistres as fusionnerRegistresLib, PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
++import { adressesDeLivraison, enveloppeDeLivraison, estAdresseCollectrice, boiteCollectiveConfiguree, normAdresse, sansEtiquette, resoudreProprietaire, fusionnerRegistres as fusionnerRegistresLib, PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
+ import { retenue, cleLiens, jetonLien, lienConfirmation, emailConfirmation, retirerLiensPreuve, PREFIXE_PREUVE, ID_LIENS_JOUR, liensRestants, compterEnvoi, MAX_ECHECS_ENVOI } from './_lib/preuve-adresse.js';
+ import { modifierNeutre } from './_lib/neutre-cas.js';
+ import { normaliserEntrant, formeRecue, demasquerRelais } from './_lib/lire-email.js';
+@@ -2359,7 +2359,8 @@ export async function notifierRetraitConversation(tx) {
+ // laisse deviner la clé caractère par caractère).
+ function cleValide(req) {
+   const secret = process.env.EMAIL_INBOUND_SECRET || '';
+-  const key = String(req.headers?.['x-vrm-email-key'] || (req.query && req.query.key) || '');
++  // (12 déc., durcissement) La clé ne se lit que dans l'en-tête — jamais dans l'adresse (journaux, historiques).
++  const key = String(req.headers?.['x-vrm-email-key'] || '');
+   if (!secret) return null;                       // pas de clé posée sur le serveur
+   const a = crypto.createHash('sha256').update(key).digest();
+   const b = crypto.createHash('sha256').update(secret).digest();
+@@ -2762,6 +2763,9 @@ export async function traiterEmail(req, res) {
+   try {
+     corpsBrut = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+     if(!req.__ownerForce && ['gmail-shared','gmail-v2'].includes(corpsBrut?.source) && cleValide(req)===null){res.status(503).json({ok:false,error:'cle-non-configuree',message:'Configure la même clé de réception dans VRM et le script Gmail collectif.'});return;}
++    // (12 déc., durcissement) La boîte collective vient de la configuration : sans elle, rien de ce que le script
++    // collectif envoie n'est rangé (503, rejoué) — jamais une boîte collective prise pour l'adresse d'un vendeur.
++    if(!req.__ownerForce && corpsBrut?.source==='gmail-shared' && !boiteCollectiveConfiguree()){res.status(503).json({ok:false,error:'boite-collective-non-configuree',message:'La boîte collective (VITE_VRM_BOITE_COLLECTIVE) n’est pas configurée sur le serveur.'});return;}
+     mail = normalizeInbound(corpsBrut);
+     const contexte = contexteVendeur.getStore();if(contexte){contexte.messageId=mail.messageId || '';contexte.empreinteEmail=empreinteEmail(corpsBrut);}
+   }
+diff --git a/api/widget.js b/api/widget.js
+index 7ed738bf84..f8d5bc05e8 100644
+--- a/api/widget.js
++++ b/api/widget.js
+@@ -126,8 +126,7 @@ function memeToken(a, b) {
+ //   • base NON cloisonnée → '' : une seule boutique, comportement d'aujourd'hui
+ //     (la clé reste vérifiée plus bas, sur la ligne `main` globale) ;
+ //   • cloisonnée → la clé DOIT correspondre à celle d'un vendeur ; sinon fermé.
+-// Transition : un vendeur unique qui n'a pas encore de clé (avant d'avoir rouvert
+-// l'app) est servi, sinon son widget tomberait avant qu'il récupère l'adresse.
++// (12 déc.) Plus de transition : sans clé valide, fermé (401).
+ // Rend `null` APRÈS avoir répondu lui-même (503/401) quand il faut s'arrêter.
+ export const CLE_WIDGET = /^[A-Za-z0-9_-]{4,64}$/;
+ async function ownerDuToken(req, res) {
+@@ -143,18 +142,9 @@ async function ownerDuToken(req, res) {
+   // un anonyme). L'app fabrique des clés de 28 signes [A-Za-z0-9] ; jamais un
+   // signe qui changerait le filtre (&, virgule, parenthèse…).
+   if (given && !CLE_WIDGET.test(given)) { res.status(401).json({ error: 'cle invalide' }); return null; }
+-  // Transition d'avant (une seule boutique, pas encore de clé) : servie SANS clé,
+-  // mais en lisant DEUX lignes au plus — jamais toutes.
+-  if (!given) {
+-    let deux = null;
+-    try {
+-      const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=eq.main&select=owner,vrm_widget_token:data->>vrm_widget_token&limit=2`, { headers: HEADERS });
+-      const j = r.ok || r.status === 206 ? await r.json() : null; deux = Array.isArray(j) ? j.slice(0, 2) : null;
+-    } catch (_) { deux = null; }
+-    if (deux === null) { res.status(503).json({ erreur: 'base-injoignable', message: "Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui échoue." }); return null; }
+-    if (deux.length === 1 && !deux[0].vrm_widget_token) return deux[0].owner || '';
+-    res.status(401).json({ error: 'cle invalide' }); return null;
+-  }
++  // (12 déc., durcissement) Sans clé, la route ne répond plus — même à une boutique seule
++  // (la transition « vendeur unique sans clé » est retirée : chaque `main` porte sa clé).
++  if (!given) { res.status(401).json({ error: 'cle invalide' }); return null; }
+   // (7 nov., audit « 1 000 vendeurs ») L'INDEX DES JETONS (api/_lib/jeton-index.js) :
+   //    une ligne lue par sa clé exacte au lieu de TOUTES les lignes `main`.
+   //    L'index ne fait jamais foi seul : le jeton est re-comparé (durée
+@@ -834,10 +824,7 @@ export default async function handler(req, res) {
+   // Elle exige désormais une CLÉ personnelle (?k=…), générée par l'app et
+   // rangée dans tes données. Le widget iPhone la porte dans son URL.
+   //
+-  // Transition : tant qu'aucune clé n'existe dans la base (donc avant que tu
+-  // aies rouvert l'app une fois), la route continue de répondre — sinon ton
+-  // widget tomberait en panne avant même que tu aies pu récupérer la nouvelle
+-  // adresse. Dès que la clé existe, la route est fermée sans clé valide.
++  // (12 déc.) Sans clé valide, la route est fermée — plus de période de transition.
+   res.setHeader('Cache-Control', 'no-store');
+   res.setHeader('Referrer-Policy', 'no-referrer');
+   // (7 nov.) Sans clé de service, la clé publique ne voit rien sous RLS : 503 dit, jamais « rien à faire ».
+@@ -898,7 +885,9 @@ export default async function handler(req, res) {
+     }
+ 
+     const expected = m && m.vrm_widget_token ? String(m.vrm_widget_token) : '';
+-    if (expected) {
++    // (12 déc., durcissement) Aucune clé rangée ⇒ fermé (plus de réponse sans clé).
++    if (!expected) { res.status(401).json({ error: 'cle invalide' }); return; }
++    {
+       const given = String((req.query && (req.query.k || req.query.key)) || req.headers['x-vrm-key'] || '');
+       // Comparaison à durée constante : une comparaison classique s'arrête au
+       // premier caractère différent, ce qui laisse deviner la clé lettre par
+diff --git a/public/VRM-gmail-forwarder.gs b/public/VRM-gmail-forwarder.gs
+index ae2a4d438f..96584927e3 100644
+--- a/public/VRM-gmail-forwarder.gs
++++ b/public/VRM-gmail-forwarder.gs
+@@ -9,7 +9,8 @@
+ // Installation (une fois) :
+ //   1. script.google.com (connecté avec le Gmail qui reçoit les mails)
+ //   2. Nouveau projet → coller ce fichier → 💾 Enregistrer
+-//   3. Propriétés du script : EMAIL_INBOUND_SECRET (la même clé que Vercel).
++//   3. Propriétés du script : EMAIL_INBOUND_SECRET (la même clé que Vercel)
++//      et VRM_BOITE_COLLECTIVE (l'adresse de cette boîte, la même que Vercel).
+ //   4. Exécuter verifierInstallationVRM, puis installerVRM → autoriser Google.
+ //   5. Vérifier le premier passage ; aucun mot de passe à coller dans le code.
+ // ════════════════════════════════════════════════════════════════════
+@@ -75,6 +76,10 @@ const CLEANUP_MIN_AGE_DAYS = 6;   // Julien : « tous les mails de plus de 6 jou
+ const BOITE_PARTAGEE = true;
+ const MAX_PAR_PASSAGE = 100;
+ const BUDGET_TRANSFERT_MS = 180000;
++// (12 déc.) L'adresse de la boîte collective n'est plus écrite ici : propriété du script VRM_BOITE_COLLECTIVE.
++// Absente ou mal formée ⇒ le script collectif s'arrête et le dit (il ne devine aucune boîte).
++function boiteCollectiveVRM(){const v=String(PropertiesService.getScriptProperties().getProperty('VRM_BOITE_COLLECTIVE')||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))throw Error('Propriété du script VRM_BOITE_COLLECTIVE absente : renseigne l’adresse de la boîte collective.');return v;}
++function contactVRM(){return boiteCollectiveVRM().replace('@','+contact@');}
+ function secretVRM(){return PropertiesService.getScriptProperties().getProperty('EMAIL_INBOUND_SECRET') || SECRET;}
+ function gmailVRM(chemin,methode,corps){
+  const r=UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/'+chemin,{method:methode||'get',headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},contentType:'application/json',...(corps?{payload:JSON.stringify(corps)}:{}),muteHttpExceptions:true});
+@@ -145,13 +150,13 @@ function forwardVintedEmails() {
+  const debut=Date.now(),bilan={debut:new Date().toISOString(),confirmes:0,aVerifier:0,aReessayer:0,classementEchoue:0};
+  try{
+   if(!secretVRM())throw Error('Renseigne EMAIL_INBOUND_SECRET dans les propriétés du script.');
+-  if(BOITE_PARTAGEE && String(gmailVRM('profile').emailAddress||'').toLowerCase()!=='vrm.exemple00@gmail.com')throw Error('Ce script collectif doit être installé dans vrm.exemple00@gmail.com.');
++  if(BOITE_PARTAGEE && String(gmailVRM('profile').emailAddress||'').toLowerCase()!==boiteCollectiveVRM())throw Error('Ce script collectif doit être installé dans la boîte collective (VRM_BOITE_COLLECTIVE).');
+   compteVerifie=true;signalerPassageVRM('debut');
+   const traite=labelVRM(LABEL),preuve=labelVRM(LABEL_PREUVE),erreur=labelVRM('vrm-a-reessayer');
+   confirmationTransfertVRM();
+-  // (31 oct.) L'adresse de CONTACT de VRM (vrm.exemple00+contact@gmail.com, pages légales,
++  // (31 oct.) L'adresse de CONTACT de VRM (la boîte collective + « +contact », pages légales,
+   // Réglages) n'entre jamais dans la réception des colis : ce sont des clients qui écrivent.
+-  const query='{from:(vinted OR mondialrelay OR chronopost OR privaterelay OR icloudmail OR leboncoin OR ebay OR colissimo OR laposte OR dpd OR gls OR ups OR relaiscolis) subject:(vinted OR vendu OR bordereau OR colis OR offre OR message OR achat OR commande OR facture)} -label:'+LABEL+' -label:vrm-configuration -to:(vrm.exemple00+contact@gmail.com) -in:spam -in:trash -in:sent after:'+getStartDate();
++  const query='{from:(vinted OR mondialrelay OR chronopost OR privaterelay OR icloudmail OR leboncoin OR ebay OR colissimo OR laposte OR dpd OR gls OR ups OR relaiscolis) subject:(vinted OR vendu OR bordereau OR colis OR offre OR message OR achat OR commande OR facture)} -label:'+LABEL+' -label:vrm-configuration '+(BOITE_PARTAGEE?'-to:('+contactVRM()+') ':'')+'-in:spam -in:trash -in:sent after:'+getStartDate();
+   // (22 oct.) `-in:sent` : ce que CETTE boîte envoie (factures, liens de
+   // confirmation d'adresse — l'expéditeur contient « vinted ») n'est pas un
+   // email reçu, il ne repart pas vers VRM.
+@@ -341,7 +346,7 @@ function resetLabels() {
+ function verifierInstallationVRM(){
+  if(!secretVRM())throw Error('Ajoute EMAIL_INBOUND_SECRET aux propriétés du script.');
+  const profil=gmailVRM('profile');
+- if(BOITE_PARTAGEE && String(profil.emailAddress||'').toLowerCase()!=='vrm.exemple00@gmail.com')throw Error('Mauvais compte Google : utilise la boîte collective.');
++ if(BOITE_PARTAGEE && String(profil.emailAddress||'').toLowerCase()!==boiteCollectiveVRM())throw Error('Mauvais compte Google : utilise la boîte collective.');
+  const r=appVRM('reception-diagnostic');
+  if(!r.ok || r.data.accuses!==2 || (BOITE_PARTAGEE && r.data.boitePartagee!==true))throw Error('La réception VRM ne confirme pas le protocole v2 ('+r.code+').');
+  Logger.log('Compte Gmail et réception VRM v2 vérifiés. Aucun email transféré ni envoyé.');
+diff --git a/scripts/audit-durcissement-12dec.cjs b/scripts/audit-durcissement-12dec.cjs
+new file mode 100644
+index 0000000000..cfb41b6884
+--- /dev/null
++++ b/scripts/audit-durcissement-12dec.cjs
+@@ -0,0 +1,126 @@
++// ═════════════════════════════════════════════════════════════════════════════
++//  DURCISSEMENT DU 12 DÉCEMBRE — node scripts/audit-durcissement-12dec.cjs [--prouve]
++// ═════════════════════════════════════════════════════════════════════════════
++//  On EXÉCUTE le vrai code (§4.10), données inventées :
++//   K. Le coffre (api/_lib/coffre.js) : une clé DÉDIÉE (VRM_COFFRE_CLE) pour écrire,
++//      aucun repli ; sans elle, rien n'est chiffré (null), jamais sous la clé de
++//      service. Un chiffré d'avant (`v1`, dérivé de la clé de service) se LIT encore
++//      et se réécrit en `v2` ; un `v2` ne se lit qu'avec la clé dédiée.
++//   P. Le détourage sur la clé du serveur : le propriétaire seul, quel que soit
++//      `PHOTOROOM_POUR` (§2.9).
++//   E. La route des e-mails : la clé partagée se lit dans l'EN-TÊTE seulement ;
++//      la boîte collective non configurée ⇒ 503 pour le script collectif.
++//   W. Le widget : sans clé, 401 — même avec une seule ligne `main` sans clé.
++//  `--prouve` : chaque mutation (l'ancien comportement remis) rougit.
++// ═════════════════════════════════════════════════════════════════════════════
++'use strict';
++const path = require('path'), crypto = require('crypto');
++const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
++const { prouver } = require('./_mutations-audit.cjs');
++
++const MUTATIONS = {
++  'coffre : repli sur la clé de service pour écrire': [['api/_lib/coffre.js', "const cleDediee = () => String(process.env.VRM_COFFRE_CLE || '');", "const cleDediee = () => String(process.env.VRM_COFFRE_CLE || process.env.SUPABASE_SERVICE_KEY || '');"]],
++  'coffre : ancien chiffré illisible': [['api/_lib/coffre.js', "for (const b of basesAnciennes()) { const v = ouvrir(deriver(b, usage), owner, p); if (v !== null) return v; }", '']],
++  'coffre : écrit sous la clé de service': [['api/_lib/coffre.js', "return b ? deriver(b, usage) : null;", "return b ? deriver(process.env.SUPABASE_SERVICE_KEY || b, usage) : null;"]],
++  'détourage ouvert à tous': [['api/_lib/detourage.js', "return !!proprio && String(uid) === proprio;", "return (!!proprio && String(uid) === proprio) || String(process.env.PHOTOROOM_POUR || '') === 'tous';"]],
++  'clé des e-mails lue dans l’adresse': [['api/email-inbound.js', "const key = String(req.headers?.['x-vrm-email-key'] || '');", "const key = String(req.headers?.['x-vrm-email-key'] || (req.query && req.query.key) || '');"]],
++  'boîte collective non configurée acceptée': [['api/email-inbound.js', "corpsBrut?.source==='gmail-shared' && !boiteCollectiveConfiguree()", "corpsBrut?.source==='gmail-shared' && false"]],
++  'boîte collective écrite en dur': [['api/_lib/proprietaire-email.js', "  const ref = lireConfig();\n  if (!ref) return false;", "  const ref = lireConfig() || 'vrm.exemple00@gmail.com';"]],
++  'widget servi sans clé': [['api/widget.js', "  if (!given) { res.status(401).json({ error: 'cle invalide' }); return null; }", "  if (!given) return 'A';"],
++    ['api/widget.js', "    if (!expected) { res.status(401).json({ error: 'cle invalide' }); return; }", '']],
++};
++if (process.argv.includes('--prouve')) prouver(__filename, R, MUTATIONS);
++
++let ko = 0;
++const dit = (c, m, d) => { if (!c) ko++; console.log((c ? '✅ ' : '❌ ') + m + (!c && d ? ' — ' + d : '')); };
++const imp = (f) => import('file://' + path.join(R, f));
++const reponse = () => { const r = { code: 0, corps: null, entetes: {} }; r.status = (c) => { r.code = c; return r; }; r.json = (j) => { r.corps = j; return r; }; r.setHeader = (k, v) => { r.entetes[k] = v; }; r.end = () => r; return r; };
++
++(async () => {
++  // ── K. Le coffre ─────────────────────────────────────────────────────────
++  {
++    const OWNER = 'aaaaaaaa-0000-4000-8000-0000000000c1', AUTRE = 'aaaaaaaa-0000-4000-8000-0000000000c2';
++    process.env.SUPABASE_SERVICE_KEY = 'cle-de-service-du-banc';
++    delete process.env.VRM_COFFRE_CLE;
++    const K = await imp('api/_lib/coffre.js');
++    // Un chiffré « v1 » fabriqué avec l'ANCIENNE règle (HKDF de la clé de service), indépendamment du module.
++    const ancien = (() => {
++      const k = Buffer.from(crypto.hkdfSync('sha256', Buffer.from('cle-de-service-du-banc', 'utf8'), Buffer.from('vrm-coffre'), Buffer.from('photoroom-v1'), 32));
++      const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', k, iv); c.setAAD(Buffer.from(OWNER));
++      const ct = Buffer.concat([c.update(JSON.stringify({ cle: 'sk_banc_ancienne' }), 'utf8'), c.final()]);
++      return ['v1', iv.toString('base64'), c.getAuthTag().toString('base64'), ct.toString('base64')].join('.');
++    })();
++    dit(K.coffrePret() === false, 'K1 sans VRM_COFFRE_CLE, le coffre se dit NON configuré (la clé de service ne compte pas)');
++    dit(K.chiffrerCoffre('photoroom-v1', OWNER, { cle: 'x' }) === null, 'K2 sans VRM_COFFRE_CLE, rien n’est chiffré (null : l’appelant ne range rien)');
++    const lu = K.dechiffrerCoffre('photoroom-v1', OWNER, ancien);
++    dit(lu && lu.cle === 'sk_banc_ancienne', 'K3 un chiffré d’avant (clé de service) se lit encore', JSON.stringify(lu));
++    dit(K.dechiffrerCoffre('photoroom-v1', AUTRE, ancien) === null, 'K4 recopié chez un autre vendeur, il ne se lit pas');
++    dit(K.rechiffrerCoffre('photoroom-v1', OWNER, ancien) === null, 'K5 sans clé dédiée, on ne le réécrit pas');
++    process.env.VRM_COFFRE_CLE = crypto.randomBytes(32).toString('base64');
++    const neuf = K.chiffrerCoffre('photoroom-v1', OWNER, { cle: 'sk_banc_neuve' });
++    dit(/^v2\./.test(String(neuf)), 'K6 avec la clé dédiée, un chiffré neuf est en v2', String(neuf).slice(0, 3));
++    dit((K.dechiffrerCoffre('photoroom-v1', OWNER, neuf) || {}).cle === 'sk_banc_neuve', 'K7 il se relit');
++    const re = K.rechiffrerCoffre('photoroom-v1', OWNER, ancien);
++    dit(/^v2\./.test(String(re)) && (K.dechiffrerCoffre('photoroom-v1', OWNER, re) || {}).cle === 'sk_banc_ancienne' && K.estChiffreAncien(ancien) && !K.estChiffreAncien(re), 'K8 l’ancien se réécrit en v2, même secret');
++    const parService = (() => { try { const p = neuf.split('.'); const k = Buffer.from(crypto.hkdfSync('sha256', Buffer.from('cle-de-service-du-banc'), Buffer.from('vrm-coffre'), Buffer.from('photoroom-v1'), 32)); const d = crypto.createDecipheriv('aes-256-gcm', k, Buffer.from(p[1], 'base64')); d.setAAD(Buffer.from(OWNER)); d.setAuthTag(Buffer.from(p[2], 'base64')); return d.update(Buffer.from(p[3], 'base64')) + d.final(); } catch (_) { return null; } })();
++    dit(parService === null, 'K9 un chiffré neuf ne s’ouvre PAS avec la clé de service');
++    const cleDuBanc = process.env.VRM_COFFRE_CLE; delete process.env.VRM_COFFRE_CLE;
++    dit(K.dechiffrerCoffre('photoroom-v1', OWNER, neuf) === null && K.dechiffrerCoffre('photoroom-v1', OWNER, re) === null, 'K10 sans la clé dédiée, un v2 ne se lit pas (aucun repli)');
++    process.env.VRM_COFFRE_CLE = cleDuBanc;
++    delete process.env.VRM_COFFRE_CLE;
++  }
++
++  // ── P. Le détourage sur la clé du serveur ────────────────────────────────
++  {
++    process.env.VRM_OWNER_UID = '11111111-1111-4111-8111-111111111111';
++    process.env.PHOTOROOM_POUR = 'tous';
++    const D = await imp('api/_lib/detourage.js');
++    dit(await D.autorise('11111111-1111-4111-8111-111111111111') === true, 'P1 le propriétaire détoure avec la clé du serveur');
++    dit(await D.autorise('22222222-2222-4222-8222-222222222222') === false, 'P2 un autre vendeur : non, même avec PHOTOROOM_POUR=tous (§2.9)');
++    delete process.env.PHOTOROOM_POUR;
++  }
++
++  // ── E. La route des e-mails ──────────────────────────────────────────────
++  {
++    process.env.EMAIL_INBOUND_SECRET = 'secret-du-banc-12dec';
++    process.env.SUPABASE_SERVICE_KEY = 'cle-de-service-du-banc';
++    delete process.env.VITE_VRM_BOITE_COLLECTIVE;
++    const appels = [];
++    global.fetch = async (u) => { appels.push(String(u)); return { ok: false, status: 599, json: async () => null, text: async () => '' }; };
++    const E = await imp('api/email-inbound.js');
++    const P = await imp('api/_lib/proprietaire-email.js');
++    let r = reponse();
++    await E.default({ method: 'GET', query: { mode: 'mode-inexistant-du-banc', key: 'secret-du-banc-12dec' }, headers: {} }, r);
++    dit(r.code === 401, 'E1 la clé dans l’adresse (?key=) est refusée', `HTTP ${r.code}`);
++    r = reponse();
++    await E.default({ method: 'GET', query: { mode: 'mode-inexistant-du-banc' }, headers: { 'x-vrm-email-key': 'secret-du-banc-12dec' } }, r);
++    dit(r.code !== 401 && !(r.corps && /cle/.test(String(r.corps.error || ''))) && r.code > 0, 'E2 la clé dans l’en-tête est acceptée', `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
++    dit(P.boiteCollectiveConfiguree() === false && P.estAdresseCollectrice('vrm.exemple00@gmail.com') === false, 'E3 boîte collective non configurée : aucune adresse n’est « la boîte collective »');
++    r = reponse();
++    const corps = { source: 'gmail-shared', messageId: '<banc-12dec@exemple.test>', from: 'no-reply@exemple.test', to: 'vrm.exemple00@gmail.com', subject: 'Banc', text: 'banc', deliveredTo: 'vrm.exemple00@gmail.com' };
++    await E.traiterEmail({ method: 'POST', query: {}, headers: { 'x-vrm-email-key': 'secret-du-banc-12dec' }, body: corps }, r);
++    dit(r.code === 503 && r.corps && r.corps.error === 'boite-collective-non-configuree', 'E4 non configurée : le script collectif reçoit 503 (rejoué), rien n’est rangé', `HTTP ${r.code} ${JSON.stringify(r.corps)}`);
++    process.env.VITE_VRM_BOITE_COLLECTIVE = 'vrm.exemple00@gmail.com';
++    dit(P.estAdresseCollectrice('V.R.M.Exemple00+x@googlemail.com') === true && P.estAdresseCollectrice('autre@gmail.com') === false, 'E5 configurée : la boîte collective est reconnue (points, étiquette, googlemail)');
++    delete process.env.VITE_VRM_BOITE_COLLECTIVE;
++  }
++
++  // ── W. Le widget ─────────────────────────────────────────────────────────
++  {
++    process.env.SUPABASE_SERVICE_KEY = 'cle-de-service-du-banc';
++    const lus = [];
++    global.fetch = async (u) => {
++      const url = String(u); lus.push(url);
++      const corps = /select=owner&limit=1$/.test(url) ? [{ owner: 'A' }]
++        : /id=eq\.main&select=owner,vrm_widget_token/.test(url) ? [{ owner: 'aaaaaaaa-0000-4000-8000-0000000000a1', vrm_widget_token: null }] : [];
++      return { ok: true, status: 200, headers: { get: () => null }, json: async () => corps, text: async () => JSON.stringify(corps) };
++    };
++    const W = await imp('api/widget.js');
++    const r = reponse();
++    await W.default({ method: 'GET', query: {}, headers: { 'x-forwarded-for': '203.0.113.9' } }, r);
++    dit(r.code === 401, 'W1 sans clé, le widget répond 401 — même avec une seule ligne `main` sans clé', `HTTP ${r.code} ${JSON.stringify(r.corps).slice(0, 80)}`);
++  }
++
++  console.log(ko ? `\n❌ ${ko} contrôle(s) en échec` : '\n✅ durcissement du 12 décembre tenu');
++  process.exit(ko ? 1 : 0);
++})().catch((e) => { console.log('❌ exception — ' + (e && e.stack || e)); process.exit(1); });
+diff --git a/scripts/gmail-forwarder.gs b/scripts/gmail-forwarder.gs
+index ae2a4d438f..96584927e3 100644
+--- a/scripts/gmail-forwarder.gs
++++ b/scripts/gmail-forwarder.gs
+@@ -9,7 +9,8 @@
+ // Installation (une fois) :
+ //   1. script.google.com (connecté avec le Gmail qui reçoit les mails)
+ //   2. Nouveau projet → coller ce fichier → 💾 Enregistrer
+-//   3. Propriétés du script : EMAIL_INBOUND_SECRET (la même clé que Vercel).
++//   3. Propriétés du script : EMAIL_INBOUND_SECRET (la même clé que Vercel)
++//      et VRM_BOITE_COLLECTIVE (l'adresse de cette boîte, la même que Vercel).
+ //   4. Exécuter verifierInstallationVRM, puis installerVRM → autoriser Google.
+ //   5. Vérifier le premier passage ; aucun mot de passe à coller dans le code.
+ // ════════════════════════════════════════════════════════════════════
+@@ -75,6 +76,10 @@ const CLEANUP_MIN_AGE_DAYS = 6;   // Julien : « tous les mails de plus de 6 jou
+ const BOITE_PARTAGEE = true;
+ const MAX_PAR_PASSAGE = 100;
+ const BUDGET_TRANSFERT_MS = 180000;
++// (12 déc.) L'adresse de la boîte collective n'est plus écrite ici : propriété du script VRM_BOITE_COLLECTIVE.
++// Absente ou mal formée ⇒ le script collectif s'arrête et le dit (il ne devine aucune boîte).
++function boiteCollectiveVRM(){const v=String(PropertiesService.getScriptProperties().getProperty('VRM_BOITE_COLLECTIVE')||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))throw Error('Propriété du script VRM_BOITE_COLLECTIVE absente : renseigne l’adresse de la boîte collective.');return v;}
++function contactVRM(){return boiteCollectiveVRM().replace('@','+contact@');}
+ function secretVRM(){return PropertiesService.getScriptProperties().getProperty('EMAIL_INBOUND_SECRET') || SECRET;}
+ function gmailVRM(chemin,methode,corps){
+  const r=UrlFetchApp.fetch('https://gmail.googleapis.com/gmail/v1/users/me/'+chemin,{method:methode||'get',headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},contentType:'application/json',...(corps?{payload:JSON.stringify(corps)}:{}),muteHttpExceptions:true});
+@@ -145,13 +150,13 @@ function forwardVintedEmails() {
+  const debut=Date.now(),bilan={debut:new Date().toISOString(),confirmes:0,aVerifier:0,aReessayer:0,classementEchoue:0};
+  try{
+   if(!secretVRM())throw Error('Renseigne EMAIL_INBOUND_SECRET dans les propriétés du script.');
+-  if(BOITE_PARTAGEE && String(gmailVRM('profile').emailAddress||'').toLowerCase()!=='vrm.exemple00@gmail.com')throw Error('Ce script collectif doit être installé dans vrm.exemple00@gmail.com.');
++  if(BOITE_PARTAGEE && String(gmailVRM('profile').emailAddress||'').toLowerCase()!==boiteCollectiveVRM())throw Error('Ce script collectif doit être installé dans la boîte collective (VRM_BOITE_COLLECTIVE).');
+   compteVerifie=true;signalerPassageVRM('debut');
+   const traite=labelVRM(LABEL),preuve=labelVRM(LABEL_PREUVE),erreur=labelVRM('vrm-a-reessayer');
+   confirmationTransfertVRM();
+-  // (31 oct.) L'adresse de CONTACT de VRM (vrm.exemple00+contact@gmail.com, pages légales,
++  // (31 oct.) L'adresse de CONTACT de VRM (la boîte collective + « +contact », pages légales,
+   // Réglages) n'entre jamais dans la réception des colis : ce sont des clients qui écrivent.
+-  const query='{from:(vinted OR mondialrelay OR chronopost OR privaterelay OR icloudmail OR leboncoin OR ebay OR colissimo OR laposte OR dpd OR gls OR ups OR relaiscolis) subject:(vinted OR vendu OR bordereau OR colis OR offre OR message OR achat OR commande OR facture)} -label:'+LABEL+' -label:vrm-configuration -to:(vrm.exemple00+contact@gmail.com) -in:spam -in:trash -in:sent after:'+getStartDate();
++  const query='{from:(vinted OR mondialrelay OR chronopost OR privaterelay OR icloudmail OR leboncoin OR ebay OR colissimo OR laposte OR dpd OR gls OR ups OR relaiscolis) subject:(vinted OR vendu OR bordereau OR colis OR offre OR message OR achat OR commande OR facture)} -label:'+LABEL+' -label:vrm-configuration '+(BOITE_PARTAGEE?'-to:('+contactVRM()+') ':'')+'-in:spam -in:trash -in:sent after:'+getStartDate();
+   // (22 oct.) `-in:sent` : ce que CETTE boîte envoie (factures, liens de
+   // confirmation d'adresse — l'expéditeur contient « vinted ») n'est pas un
+   // email reçu, il ne repart pas vers VRM.
+@@ -341,7 +346,7 @@ function resetLabels() {
+ function verifierInstallationVRM(){
+  if(!secretVRM())throw Error('Ajoute EMAIL_INBOUND_SECRET aux propriétés du script.');
+  const profil=gmailVRM('profile');
+- if(BOITE_PARTAGEE && String(profil.emailAddress||'').toLowerCase()!=='vrm.exemple00@gmail.com')throw Error('Mauvais compte Google : utilise la boîte collective.');
++ if(BOITE_PARTAGEE && String(profil.emailAddress||'').toLowerCase()!==boiteCollectiveVRM())throw Error('Mauvais compte Google : utilise la boîte collective.');
+  const r=appVRM('reception-diagnostic');
+  if(!r.ok || r.data.accuses!==2 || (BOITE_PARTAGEE && r.data.boitePartagee!==true))throw Error('La réception VRM ne confirme pas le protocole v2 ('+r.code+').');
+  Logger.log('Compte Gmail et réception VRM v2 vérifiés. Aucun email transféré ni envoyé.');
