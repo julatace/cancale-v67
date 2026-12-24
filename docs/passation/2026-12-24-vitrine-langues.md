@@ -31,7 +31,7 @@ avec la raison (pages officielles d'eBay pas joignables depuis la session le 24 
 avec leur date ou « pas encore vérifiée ». `public/vitrine/calcul.js` n'a AUCUN barème : il lit les `data-*` de la page.
 
 ## 91 — « VRM ou un autre outil ? » : des faits sur VRM, des questions à poser à tout outil, AUCUN autre outil nommé (audit V5).
-## 92 — avis public après une bonne note : `src/avisClients/avisPublics.js` (liens VIDES ⇒ rien ne s'affiche ; seuil 9).
+## 92 — avis public après la réponse à « Tu recommanderais VRM ? » : `src/avisClients/avisPublics.js` (liens VIDES ⇒ rien ne s'affiche ; seuil 0 = tous les clients, décision de Julien du 24 déc. « Tous les clients », conforme aux règles de Google et Trustpilot).
 ⚠️ Les règles de Google et de Trustpilot interdisent d'inviter SEULEMENT les clients satisfaits : `NOTE_MIN_AVIS_PUBLIC = 0` invite tout le monde. Choix de Julien.
 ## 93 — cas client : `src/vitrine/casClients.js` VIDE (modèle documenté). Une entrée sans accord écrit daté, preuve rangée, chiffres lus et datés ⇒ le générateur casse.
 ## 94 — compteur public : `GET /api/compte?mode=compteur-public` (`api/_lib/compteur-public.js`) : comptes VRM distincts ayant un compte relié, neutre écarté, arrondi vers le bas à la dizaine, rien sous 20, cache 1 h + `s-maxage=3600`. Affiché (`public/vitrine/compteur.js`) sur /en… /de, la comparaison et le kit ; PAS sur l'accueil React français (budget de l'accueil, pas touché).

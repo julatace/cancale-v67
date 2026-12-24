@@ -14,7 +14,7 @@ import { tr, date as dateLoc } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, BoutonIcone, Glyphe, Interrupteur } from '../natif/index.js';
 import './avis-clients.css';
-import { liensAvisPublics, proposerAvisPublic } from './avisPublics.js';   // (24 déc., prop. 92) l'avis public après une bonne note
+import { liensAvisPublics, proposerAvisPublic } from './avisPublics.js';   // (24 déc., prop. 92) l’avis public après la réponse, quelle que soit la note (Julien : « Tous les clients »)
 
 const NOTES = Array.from({ length: 11 }, (_, i) => i);
 async function appel(enTete, methode, corps, query = '') {
