@@ -3,10 +3,10 @@
    des maquettes validées (teal Vinted #5EC8CF, eBay #8FA8D6) ; jour : les mêmes, foncées pour tenir 3:1 sur le gris clair. */
 @layer vrm-natif {
   :root {
-    --vrm-site-vinted: #0E8E97; --vrm-site-ebay: #4E6CA6; --vrm-site-leboncoin: #7D7A52; --vrm-site-vestiaire: #7A746B;
+    --vrm-site-vinted: #0E8E97; --vrm-site-ebay: #4E6CA6; --vrm-site-leboncoin: var(--n-encre-2, #555555);   /* (24 déc., Julien : aucun orange, « lbc » monochrome) */ --vrm-site-vestiaire: #7A746B;
   }
   :root[data-theme="dark"] {
-    --vrm-site-vinted: #5EC8CF; --vrm-site-ebay: #8FA8D6; --vrm-site-leboncoin: #C8C392; --vrm-site-vestiaire: #B9B4AC;
+    --vrm-site-vinted: #5EC8CF; --vrm-site-ebay: #8FA8D6; --vrm-site-leboncoin: var(--n-encre-2, #A1A1A6); --vrm-site-vestiaire: #B9B4AC;
   }
   .vrm-esp-point { display: inline-block; flex: none; border-radius: 50%; }
 

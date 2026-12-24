@@ -20,7 +20,7 @@
 export const SITES_ESPACE = Object.freeze(['vinted', 'ebay', 'leboncoin', 'vestiaire']);
 // La couleur d'un site : un REPÈRE (pastille, filet de 2 px), jamais un aplat. eBay : bleu-gris doux (ni ambre = geste, ni bleu vif
 // interdit) — recommandation n° 5 de la passation, présentée à Julien.
-export const COULEUR_SITE = Object.freeze({ vinted: '#5EC8CF', ebay: '#8FA8D6', leboncoin: '#C8C392', vestiaire: '#B9B4AC' });
+export const COULEUR_SITE = Object.freeze({ vinted: '#5EC8CF', ebay: '#8FA8D6', leboncoin: '#9A9A9A', vestiaire: '#B9B4AC' });
 
 // ── LE NIVEAU 1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // Les places possibles (catalogue de « Modifier la barre ») : `messages` (tous sites) n'y est PAS par défaut mais s'ajoute
