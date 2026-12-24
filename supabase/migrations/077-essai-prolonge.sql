@@ -15,6 +15,8 @@
 --    d'effacé, des lignes de compta sautées).
 -- Annulation (à la main) : réappliquer `vrm_acces_pour` de la 069, puis
 --   drop table if exists public.essais_prolonges;
+--   drop trigger if exists vrm_extension_vue on public.app_data; drop function if exists public.vrm_extension_vue();
+--   drop table if exists public.extension_vue;
 -- ════════════════════════════════════════════════════════════════════════════
 
 create table if not exists public.essais_prolonges (
@@ -25,6 +27,38 @@ create table if not exists public.essais_prolonges (
 alter table public.essais_prolonges enable row level security;
 revoke all on table public.essais_prolonges from public, anon, authenticated;
 grant select, insert on table public.essais_prolonges to service_role;
+
+-- 1 bis. (24 déc., revue sécurité) LA PREUVE SERVEUR « l'extension a déjà écrit pour ce compte ». Une ligne `harvest_*` absente
+--    ne prouve rien : le client peut effacer SES lignes (RLS) et rouvrir la prolongation. `extension_vue` : l'owner y est posé
+--    par un déclencheur à la 1re ligne `harvest_*` ou `ext_appareil_*` (le test `exists` évite toute écriture ensuite) ;
+--    aucun rôle client ne la lit, ne l'écrit ni ne l'efface ; la route `prolonger-essai` la lit (api/_lib/montee-offre.js
+--    `extensionALu`). Rattrapage des comptes déjà lus. Contrôle : node scripts/audit-extension-vue-sql.cjs.
+create table if not exists public.extension_vue (
+  owner    uuid primary key,
+  premiere timestamptz not null default now()
+);
+alter table public.extension_vue enable row level security;
+revoke all on table public.extension_vue from public, anon, authenticated;
+grant select, insert on table public.extension_vue to service_role;
+
+create or replace function public.vrm_extension_vue()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.owner is not null and not exists (select 1 from public.extension_vue v where v.owner = new.owner) then
+    insert into public.extension_vue (owner) values (new.owner) on conflict do nothing;
+  end if;
+  return new;
+end $$;
+revoke all on function public.vrm_extension_vue() from public, anon, authenticated;
+drop trigger if exists vrm_extension_vue on public.app_data;
+create trigger vrm_extension_vue after insert on public.app_data
+  for each row when (starts_with(new.id, 'harvest_') or starts_with(new.id, 'ext_appareil_'))
+  execute function public.vrm_extension_vue();
+
+insert into public.extension_vue (owner)
+  select distinct a.owner from public.app_data a
+   where a.owner is not null and (starts_with(a.id, 'harvest_') or starts_with(a.id, 'ext_appareil_'))
+  on conflict do nothing;
 
 -- `vrm_acces_pour` : la 069 telle quelle, la borne de l'essai prolongée d'une prolongation rangée.
 create or replace function public.vrm_acces_pour(u uuid)

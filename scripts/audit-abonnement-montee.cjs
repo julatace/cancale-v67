@@ -40,6 +40,7 @@ const MUTATIONS = {
   'prolonge-sans-077': ['api/_lib/montee-regle.js', "  if (prolonge === undefined) return { ok: false, raison: 'pas-ouvert' };\n", ''],
   'prolonge-malgre-lecture': ['api/_lib/montee-regle.js', "  if (aLu === true) return { ok: false, raison: 'deja-lu' };\n", ''],
   'prolonge-pas-su-oui': ['api/_lib/montee-regle.js', "  if (aLu === undefined) return { ok: false, raison: 'pas-su' };\n", ''],
+  'preuve-harvest-seule': ['api/_lib/montee-offre.js', "  if ((vue && vue.l && vue.l.length) || (h && h.l && h.l.length)) return true;", "  if (h && h.l && h.l.length) return true;"],
   'prolonge-deux-fois': ['api/_lib/montee-regle.js', "  if (prolonge === true) return { ok: false, raison: 'deja-prolonge' };\n", ''],
   'annuel-une-facture': ['api/_lib/montee-regle.js', "Number(f.montant) > 0).length >= 2", "Number(f.montant) > 0).length >= 1"],
   'annuel-chaque-fois': ['api/_lib/montee-regle.js', "if (dejaPropose || String(statut", "if (String(statut"],
@@ -105,7 +106,7 @@ async function controles() {
   try {
   process.env.SUPABASE_SERVICE_KEY = 'service-banc';
   const OWNER = '11111111-2222-4333-8444-555555555555';
-  const base = { essais: new Map(), prolonges: new Set(), harvest: false, table077: true, panne: false };
+  const base = { essais: new Map(), prolonges: new Set(), harvest: false, vue: false, table077: true, panne: false };
   const ecrits = [];
   const fetcher = async (url, opt = {}) => {
     const u = decodeURIComponent(String(url)); const m = (opt.method || 'GET').toUpperCase();
@@ -114,6 +115,7 @@ async function controles() {
     if (/essais_gratuits/.test(u) && m === 'GET') { const k = /cle=eq\.([^&]+)/.exec(u)[1]; const l = base.essais.get(k); return rep(200, l ? [l] : []); }
     if (/essais_gratuits/.test(u) && m === 'POST') { const l = JSON.parse(opt.body)[0]; ecrits.push(['essais_gratuits', l]); if (base.essais.has(l.cle)) return rep(201, []); base.essais.set(l.cle, l); return rep(201, [l]); }
     if (/essais_prolonges/.test(u)) { if (!base.table077) return rep(404, { code: '42P01' }); if (m === 'GET') return rep(200, base.prolonges.has(OWNER) ? [{ owner: OWNER }] : []); const l = JSON.parse(opt.body)[0]; ecrits.push(['essais_prolonges', l]); if (base.prolonges.has(l.owner)) return rep(409, {}); base.prolonges.add(l.owner); return rep(201, null); }
+    if (/extension_vue/.test(u)) { if (!base.table077) return rep(404, { code: '42P01' }); return rep(200, base.vue ? [{ owner: OWNER }] : []); }
     if (/app_data/.test(u)) return rep(200, base.harvest ? [{ id: 'harvest_1_billing' }] : []);
     return rep(404, {});
   };
@@ -156,7 +158,12 @@ async function controles() {
   base.table077 = true; base.harvest = true;
   r = await appel((q, s, d) => route.routeProlongerEssai(q, s, d), depsP);
   dit(r.code === 409 && r.corps.raison === 'deja-lu' && !base.prolonges.size, '84 route : une ligne `harvest_*` ⇒ refusé');
-  base.harvest = false;
+  // (24 déc., revue sécurité) Le client peut effacer SES lignes `harvest_*` (RLS) : la preuve est la table SERVEUR
+  // `extension_vue` (077, posée par un déclencheur à la 1re ligne de l'extension, jamais effaçable par le client).
+  base.harvest = false; base.vue = true;
+  r = await appel((q, s, d) => route.routeProlongerEssai(q, s, d), depsP);
+  dit(r.code === 409 && r.corps.raison === 'deja-lu' && !base.prolonges.size, '84 route : harvest_* effacées par le client mais `extension_vue` (serveur) ⇒ refusé', JSON.stringify(r));
+  base.vue = false;
   r = await appel((q, s, d) => route.routeProlongerEssai(q, s, d), depsP);
   dit(r.code === 200 && base.prolonges.has(OWNER) && Date.parse(r.corps.fin) === Date.parse(essai.fin) + 3 * J, '84 route : prolongé, la ligne `essais_prolonges` écrite, la fin dite', JSON.stringify(r));
   r = await appel((q, s, d) => route.routeProlongerEssai(q, s, d), depsP);
