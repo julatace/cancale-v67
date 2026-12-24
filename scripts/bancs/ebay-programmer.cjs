@@ -333,7 +333,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
       // ── 1. ENREGISTRER EN BROUILLON ───────────────────────────────────────
       await essaie('enregistrer en brouillon', async () => {
         await pg.click('[data-poster="ebay"]');
-        await pg.locator('button', { hasText: 'N°21' }).first().click({ timeout: 8000 });
+        await pg.locator('button', { hasText: /N°\s?21\b/ }).first().click({ timeout: 8000 });
         // (17 oct.) Choisir la paire lance l'analyse eBay tout seul ; le bouton ne sert plus qu'en repli.
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 4000 }).catch(() => pg.getByRole('button', { name: 'Trouver la catégorie eBay' }).click({ timeout: 5000 }));
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 8000 });
@@ -390,7 +390,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         dit(l1.length === 4 && hh === '2' && l1.map((x) => x.paris).join('|') === '2026-11-07 19:00|2026-11-07 19:30|2026-11-08 19:00|2026-11-08 19:30',
           'départ le samedi 7 novembre : 4 heures planifiées, et les 2 dernières (mardi 10, au-delà de 3 semaines) RESTENT des brouillons — dit à l\'écran', `${l1.map((x) => x.paris).join(' | ')} · hors horizon ${hh}`);
         const exclues = await pg.$eval('[data-planif-exclues]', (e) => e.textContent).catch(() => '');
-        dit(/N°27/.test(exclues) && /déjà en vente sur eBay/.test(exclues), 'la N°27, déjà en vente sur eBay, est écartée AVEC sa raison', exclues.trim().slice(0, 120));
+        dit(/N°\s?27/.test(exclues) && /déjà en vente sur eBay/.test(exclues), 'la N°27, déjà en vente sur eBay, est écartée AVEC sa raison', exclues.trim().slice(0, 120));
         // Le vrai départ : le vendredi 23 octobre, 19:00.
         await pg.fill('[data-planif-depart-date]', '2026-10-23');
         await pg.waitForTimeout(300);
@@ -456,7 +456,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         dit(p.every((e) => e.confirme === true && typeof e.fraisVus === 'number' && e.item && /^2[1-6]$/.test(String(e.item.numero))) && p.map((e) => e.item.numero).join(',') === '21,22,23,24,25,26',
           '`confirme:true`, les frais VUS et le N° de chaque paire partent avec', p.map((e) => `${e.item.numero}:${e.fraisVus}`).join(' '));
         const bl = await pg.$eval('[data-planif-bilan]', (e) => ({ p: e.getAttribute('data-programmees'), r: e.getAttribute('data-refusees'), t: e.innerText }));
-        dit(bl.p === '4' && bl.r === '2' && /4 sur 6 programmées/.test(bl.t) && /N°24 — Les frais ont changé/.test(bl.t) && /N°25 — La catégorie ne convient pas/.test(bl.t),
+        dit(bl.p === '4' && bl.r === '2' && /4 sur 6 programmées/.test(bl.t) && /N°\s?24 — Les frais ont changé/.test(bl.t) && /N°\s?25 — La catégorie ne convient pas/.test(bl.t),
           'le bilan : « 4 sur 6 programmées · 2 refusées », chaque refus avec SA raison — rien ne s\'arrête en silence', bl.t.replace(/\s+/g, ' ').slice(0, 200));
         const ligne = rows.find((r) => r.id === 'ebay_brouillons');
         const etats = Object.values((ligne && ligne.data && ligne.data.items) || {}).reduce((m, d) => { m[d.numero] = d.etatBrouillon + (d.programme && d.programme.itemId ? ':' + d.programme.itemId : '') + (d.envoi && d.envoi.ok === false ? ':échec' : ''); return m; }, {});
@@ -531,13 +531,13 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         await pg.waitForFunction(() => !document.querySelector('[data-planif-ventes-en-cours]'), null, { timeout: 10000 }).catch(() => {});
         const exclues = await pg.$eval('[data-planif-exclues]', (e) => e.textContent).catch(() => '');
         const lignes = await pg.$$eval('[data-planif-ligne]', (els) => els.map((e) => e.getAttribute('data-planif-ligne')));
-        dit(/N°22 \(déjà vendue sur eBay\)/.test(exclues), 'N°22, vendue sur eBay (commande VRM-22) : écartée, avec sa raison', exclues.replace(/\s+/g, ' ').slice(0, 260));
-        dit(/N°23 \(déjà vendue sur Leboncoin\)/.test(exclues), 'N°23, vendue sur Leboncoin (reliée par son annonce, réf VRM-23) : écartée');
-        dit(/N°24 \(déjà vendue sur Vinted\)/.test(exclues), 'N°24, revendue sur Vinted sous une AUTRE annonce du même N° : écartée');
-        dit(/N°26 \(déjà vendue sur Vinted\)/.test(exclues), 'N°26, vendue sur Vinted, brouillon SANS pairId : écartée');
-        dit(/N°25 \(un autre brouillon du même article/.test(exclues) && lignes.filter((x) => /^b-25/.test(x)).length === 1, 'deux brouillons de la N°25 (« 25 » et « 025 ») : UN dans le lot, l\'autre écarté avec sa raison', JSON.stringify(lignes));
-        dit(/N°27 \(déjà en vente sur eBay\)/.test(exclues), 'N°27 en vente sur eBay sous « vrm-027 » : reconnue (forme canonique du SKU)');
-        dit(/N°28 \(déjà programmée sur eBay/.test(exclues), 'N°28 programmée sur eBay sous « VRM 028 » : reconnue');
+        dit(/N°\s?22 \(déjà vendue sur eBay\)/.test(exclues), 'N°22, vendue sur eBay (commande VRM-22) : écartée, avec sa raison', exclues.replace(/\s+/g, ' ').slice(0, 260));
+        dit(/N°\s?23 \(déjà vendue sur Leboncoin\)/.test(exclues), 'N°23, vendue sur Leboncoin (reliée par son annonce, réf VRM-23) : écartée');
+        dit(/N°\s?24 \(déjà vendue sur Vinted\)/.test(exclues), 'N°24, revendue sur Vinted sous une AUTRE annonce du même N° : écartée');
+        dit(/N°\s?26 \(déjà vendue sur Vinted\)/.test(exclues), 'N°26, vendue sur Vinted, brouillon SANS pairId : écartée');
+        dit(/N°\s?25 \(un autre brouillon du même article/.test(exclues) && lignes.filter((x) => /^b-25/.test(x)).length === 1, 'deux brouillons de la N°25 (« 25 » et « 025 ») : UN dans le lot, l\'autre écarté avec sa raison', JSON.stringify(lignes));
+        dit(/N°\s?27 \(déjà en vente sur eBay\)/.test(exclues), 'N°27 en vente sur eBay sous « vrm-027 » : reconnue (forme canonique du SKU)');
+        dit(/N°\s?28 \(déjà programmée sur eBay/.test(exclues), 'N°28 programmée sur eBay sous « VRM 028 » : reconnue');
         dit(lignes.includes('b-21'), 'N°21 : une ancienne annonce vendue, mais la paire est REVENUE (une autre annonce en vente, pas vendue) ⇒ elle part', JSON.stringify(lignes));
         await photo(pg, '[data-planif-exclues]', 'ebay-planif-exclues-1512');
         dit(lectures.some((u) => /lbc_listings/.test(u)), 'les annonces Leboncoin ne sont lues que parce qu\'une vente ne se reliait pas sans elles');
@@ -642,10 +642,10 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
       await essaie('D', async () => {
         await versAnnonces(pg);
         await pg.click('[data-poster="ebay"]');
-        await pg.waitForSelector('button:has-text("N°21")', { timeout: 8000 });
-        const marque = await pg.$eval('button:has-text("N°21")', (e) => { const b = e.querySelector('[data-paire-deja-ebay]'); return b ? b.getAttribute('data-paire-deja-ebay') + ' · ' + b.textContent : ''; }).catch(() => '');
+        await pg.waitForSelector('button:text-matches(\"N°\\s?21\\b\")', { timeout: 8000 });
+        const marque = await pg.$eval('button:text-matches(\"N°\\s?21\\b\")', (e) => { const b = e.querySelector('[data-paire-deja-ebay]'); return b ? b.getAttribute('data-paire-deja-ebay') + ' · ' + b.textContent : ''; }).catch(() => '');
         dit(/^programmee/.test(marque) && /déjà programmée sur eBay/.test(marque), 'le choix de la paire dit « déjà programmée sur eBay » pour la N°21 (pas seulement les annonces en ligne)', marque);
-        await pg.locator('button', { hasText: 'N°21' }).first().click();
+        await pg.locator('button', { hasText: /N°\s?21\b/ }).first().click();
         // (17 oct.) Choisir la paire lance l'analyse eBay tout seul ; le bouton ne sert plus qu'en repli.
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 4000 }).catch(() => pg.getByRole('button', { name: 'Trouver la catégorie eBay' }).click({ timeout: 5000 }));
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 8000 });
@@ -677,7 +677,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         // L'autre sens : une paire libre se publie toujours (écran rouvert à neuf).
         await versAnnonces(pg);
         await pg.click('[data-poster="ebay"]');
-        await pg.locator('button', { hasText: 'N°25' }).first().click({ timeout: 8000 });
+        await pg.locator('button', { hasText: /N°\s?25\b/ }).first().click({ timeout: 8000 });
         // (17 oct.) Choisir la paire lance l'analyse eBay tout seul ; le bouton ne sert plus qu'en repli.
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 4000 }).catch(() => pg.getByRole('button', { name: 'Trouver la catégorie eBay' }).click({ timeout: 5000 }));
         await pg.waitForSelector('text=Catégorie eBay', { timeout: 8000 });
@@ -709,7 +709,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         await pg.waitForTimeout(300);
         const exclues = await pg.$eval('[data-planif-exclues]', (e) => e.textContent).catch(() => '');
         const lignes = await pg.$$eval('[data-planif-ligne]', (els) => els.map((e) => e.getAttribute('data-planif-ligne')).sort());
-        dit(/N°23 \(Règle d'offre : moins de la moitié/.test(exclues) && JSON.stringify(lignes) === '["b-22","b-24"]', 'N°23 (dès 30 € pour 120 €) SANS la case : écartée, avec sa raison ; N°22 et N°24 partent', `${JSON.stringify(lignes)} · ${exclues.replace(/\s+/g, ' ').slice(0, 160)}`);
+        dit(/N°\s?23 \(Règle d'offre : moins de la moitié/.test(exclues) && JSON.stringify(lignes) === '["b-22","b-24"]', 'N°23 (dès 30 € pour 120 €) SANS la case : écartée, avec sa raison ; N°22 et N°24 partent', `${JSON.stringify(lignes)} · ${exclues.replace(/\s+/g, ' ').slice(0, 160)}`);
         await pg.click('[data-planif-verifier]');
         await pg.waitForFunction(() => document.querySelectorAll('[data-planif-frais]').length === 2, null, { timeout: 15000 });
         const v = envois.filter((e) => e.action === 'pubverify');
@@ -754,7 +754,7 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         dit(e.etat === 'pas-su' && /pas pu lire tes brouillons/.test(e.t), 'brouillons illisibles ⇒ « je n\'ai pas pu lire », jamais « aucun brouillon »', e.etat);
         // Il prépare une annonce et l'enregistre pendant la panne.
         await pg.click('[data-poster="ebay"]');
-        await pg.locator('button', { hasText: 'N°21' }).first().click({ timeout: 8000 });
+        await pg.locator('button', { hasText: /N°\s?21\b/ }).first().click({ timeout: 8000 });
         await pg.fill('input[placeholder="ex. 74"]', '95').catch(() => {});
         await pg.click('[data-publier-brouillon]');
         await pg.waitForSelector('[data-brouillon-msg]', { timeout: 8000 });
