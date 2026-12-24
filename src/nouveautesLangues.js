@@ -396,6 +396,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['La quota eBay in «Tutto bene?»', 'E lo stato in diretta dei tuoi account.'],
     de: ['Das eBay-Kontingent in „Alles gut?“', 'Und der Live-Status deiner Konten.'],
   },
+  'litiges-par-site': {
+    en: ['Returns and disputes in every site', 'Sales and Purchases: deadline, action, label.'],
+    es: ['Devoluciones y disputas en cada sitio', 'Ventas y Compras: plazo, gesto, etiqueta.'],
+    it: ['Resi e controversie in ogni sito', 'Vendite e Acquisti: scadenza, azione, etichetta.'],
+    de: ['Rücksendungen und Konflikte je Website', 'Verkäufe und Käufe: Frist, Schritt, Etikett.'],
+  },
   'ebay-litiges-dans-vrm': {
     en: ['eBay: returns and disputes handled in VRM', 'Accept, refund, contest, without opening eBay.'],
     es: ['eBay: devoluciones y disputas resueltas en VRM', 'Aceptar, reembolsar, impugnar, sin abrir eBay.'],

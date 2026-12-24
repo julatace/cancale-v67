@@ -206,6 +206,7 @@ import ecran_achats_plateformes from './de/achatsPlateformes.js';   // (22 déc.
 import ecran_arrive_a from './de/arriveA.js';   // (19 déc.) la case « Arrive à » d'un achat
 import ecran_kops_messages from './de/kopsMessages.js';   // (18 déc.) Messages : Kops par compte
 import ecran_kops_retours from './de/kopsRetours.js';   // (21 déc.) Kops : litiges, retours, bordereaux de retour
+import ecran_litiges_sites from './de/litigesSites.js';   // (24 déc.) Retours et litiges dans l'espace d'un site
 import ecran_kops_capte from './de/kops.js';   // (7 déc.) Kops : comptes et achats lus
 import ecran_venteArrivee from './de/venteArrivee.js';   // (9 déc.) la vente qui arrive
 import ecran_vestiaireTout from './de/vestiaireTout.js';   // (11 déc.) le compte Vestiaire en entier
@@ -2996,6 +2997,7 @@ export default {
   ...ecran_etat_extension,
   ...ecran_kops_messages,
   ...ecran_kops_retours,
+  ...ecran_litiges_sites,
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,
   ...ecran_stats_sites,

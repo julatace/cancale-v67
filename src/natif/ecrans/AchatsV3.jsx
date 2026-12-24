@@ -447,7 +447,10 @@ function TeteRetraits({ retirer, points, ouvrirGuichet, nb }) {
 
 export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, vintedVu, groupesPoints, lignes, aucunAchat = false, nomTransp, nomPoint, Logo,
   Photo, toucher, ouvrirGuichet, q, setQ, tri, setTri, ordi = false, argent = null, rembourses = null, txBloc = null, retirer = null, attente = false,
-  lecture = null, nNouveaux = 0, sourceVide = '' }) {
+  lecture = null, nNouveaux = 0, sourceVide = '', retoursLitiges: retoursLitigesBrut = null }) {
+  // (24 déc.) une FONCTION (appelée ici, au même rendu que le côté litiges dessiné par `argent`) : le nombre de l'onglet et la liste
+  // montrée viennent du même calcul, jamais d'un rendu plus ancien.
+  const retoursLitiges = typeof retoursLitigesBrut === 'function' ? (() => { try { return retoursLitigesBrut(); } catch (_) { return null; } })() : retoursLitigesBrut;
   // (19 déc. soir, Julien : « un onglet à retirer, à confirmer… terminés, annulés ») LES ONGLETS (src/achats/ongletsAchats.js) :
   // À retirer · En route · À confirmer · Terminés · Annulés (· Retours s'il y en a). Chaque achat dans UN onglet, par son état prouvé ;
   // « À retirer » s'ouvre d'abord dès que quelque chose attend. Le choix vaut pour la visite (jamais gardé : il rouvrirait un onglet
@@ -466,6 +469,11 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   // ⚠️ (20 déc., Julien : « laisse en liste tout le temps, mais pas de photo ») À l'ordinateur, TOUJOURS le tableau (aucun choix).
   const enTableau = ordi;
   const choisir = (v) => { setChoixVisite(v); setVoir(PAR_PAGE); };
+  // (24 déc., litiges-sites) « Retours et litiges › » du bloc « À renvoyer » (src/RetoursLitiges.jsx) ouvre la case Retours, et la montre.
+  React.useEffect(() => {
+    const f = (e) => { if (e && e.detail === 'retours') { choisir('retours'); try { requestAnimationFrame(() => { const el = document.querySelector('[data-av3]'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); } catch (_) { /* rien */ } } };
+    window.addEventListener('vrm:achats-case', f); return () => window.removeEventListener('vrm:achats-case', f);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // Retoucher l'onglet Achats (SON geste) ramène à l'onglet d'ouverture, comme les autres onglets reviennent en haut.
   React.useEffect(() => {
     const f = (e) => { if (e && e.detail === 'achats') choisir(null); };
@@ -512,7 +520,10 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const horsBloc = trier((P.annules || []).filter((t) => !(t.ligne && txBloc && txBloc.has(String(t.cle)))).filter(trouve));
   const garderBloc = new Set((P.annules || []).filter((t) => t.ligne).map((t) => String(t.cle)));
   const garderRetours = new Set((P.retours || []).filter((t) => t.ligne).map((t) => String(t.cle)));
-  const retHors = trier((P.retours || []).filter((t) => !(t.ligne && txBloc && txBloc.has(String(t.cle)))).filter(trouve));
+  // (24 déc., litiges-sites) UNE place par retour : un achat que le côté « Retours et litiges » (au-dessus, avec SA date limite, SON
+  // bordereau) montre déjà, par SON n° de transaction, n'est pas redit en rangée dessous ; l'onglet compte les deux, chacun une fois.
+  const dejaLitige = (t) => !!(retoursLitiges && retoursLitiges.ids instanceof Set && retoursLitiges.ids.has(String(t.cle)));
+  const retHors = trier((P.retours || []).filter((t) => !(t.ligne && txBloc && txBloc.has(String(t.cle)))).filter((t) => !dejaLitige(t)).filter(trouve));
   const retRenvoyer = retHors.filter((t) => t.ligne && sorteRetour(t.ligne) === 'renvoyer'), retLitiges = retHors.filter((t) => t.ligne && sorteRetour(t.ligne) === 'litige');
   const retAutres = retHors.filter((t) => !retRenvoyer.includes(t) && !retLitiges.includes(t));
 
@@ -541,9 +552,11 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const libTri = { recent: tr('av.tri.achat'), finalise: tr('av.tri.finalise'), arrive: tr('av.tri.arrive'), ancien: tr('av.tri.ancien'), 'prix-haut': tr('av.tri.prixHaut'), 'prix-bas': tr('av.tri.prixBas') };
   const optionsTri = ['recent', 'finalise', 'arrive', 'ancien', 'prix-haut', 'prix-bas'].map((cle) => ({ cle, libelle: libTri[cle] }));
   // Les nombres des onglets : ceux du partage (la somme = le total) ; « À retirer » et « En route » attendent la lecture des colis.
-  const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer, termines: O.n.termines + (O.n.probables || 0), annules: O.n.annules, retours: O.n.retours };
+  const nRetoursLitiges = retoursLitiges && Number.isFinite(retoursLitiges.n) ? retoursLitiges.n : 0;
+  const nRetoursCase = O.n.retours - (P.retours || []).filter(dejaLitige).length + nRetoursLitiges;
+  const casesN = { retirer: nCours == null ? null : O.n.retirer, route: nCours == null ? null : O.n.route, confirmer: O.n.confirmer, termines: O.n.termines + (O.n.probables || 0), annules: O.n.annules, retours: nRetoursCase };
   const LIB = { retirer: tr('a3.o.retirer'), route: tr('a3.o.route'), confirmer: tr('a3.o.confirmer'), termines: tr('a3.o.termines'), annules: tr('a3.annules'), retours: tr('a3.retoursCourt') };
-  const ONGLETS = ongletsMontres(O.n, vue);
+  const ONGLETS = ongletsMontres({ ...O.n, retours: nRetoursCase }, vue);
   const attrsCase = (cle) => ({ 'data-av-pastille': cle, 'data-v3-achats': cle, 'data-av-n': casesN[cle] == null ? '' : String(casesN[cle]) });
 
   // (21 déc.) « Nouveau » : le nombre de colis à retirer pas encore vus, publié pour le menu (Achats).
@@ -634,7 +647,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
     {groupeRet(retLitiges, 'litiges', 'a3.litiges')}
     {groupeRet(retAutres, 'retours-autres', blocRetours || retRenvoyer.length || retLitiges.length ? 'a3.autresRetours' : 'a3.retoursN')}
     {plus(Math.max(retRenvoyer.length, retLitiges.length, retAutres.length))}
-    {!P.n.retours ? vide('a3.rienRetour') : null}
+    {!P.n.retours && !nRetoursLitiges ? vide('a3.rienRetour') : null}
   </>);
   // (21 déc., Julien : « j'ai vu 5 achats, puis mes 1 800 sont apparus ») UNE LISTE PAS FINIE SE DIT : « en cours » (ou le compte
   // pas encore lu) et ce qui est déjà lu — jamais montrée comme complète (trois états, §5 « Les chiffres »).

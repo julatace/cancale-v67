@@ -29,6 +29,7 @@ import {useBrouillonCommande} from './brouillonsCommandesEbay.js';
 import {useConversationFocus} from './conversationFocus.js';
 import {createPortal} from 'react-dom';
 import React,{useEffect,useState,useRef} from 'react';
+import { useNouveautes, MarqueNouveau } from './vu/Nouveaute.jsx';   // (24 déc., litiges-sites) un nouveau retour / une nouvelle annulation = « Nouveau » sur eBay · Retours
 import { retourAControler } from './ebay/retourControle.js';   // (9 déc., lot ebay-retour-video) « Contrôler la paire » d'un retour arrivé
 import { lazySur } from './chargementSur.js';
 // (11 déc., lot ebay-tout-dans-vrm) « rien à faire sur eBay » : objet non reçu, retour reçu, annulation par le vendeur.
@@ -377,6 +378,10 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
  const ouverts=Array.isArray(ret)?ret.filter(r=>!/^(CLOSED|RETURN_CLOSED|REFUND_ISSUED|CLOSED_WITH_REFUND)$/i.test(r.etat)):ret;
  const aDecider=Array.isArray(ann)?ann.filter(c=>/^(CANCEL_REQUESTED|CANCEL_PENDING)$/i.test(c.etat)):ann;
  const desListes=Array.isArray(ouverts) && Array.isArray(aDecider) && (ouverts.length>0 || aDecider.length>0);
+ // (24 déc., litiges-sites) LE REGISTRE UNIQUE des nouveautés (src/vu/nouveaute.js), genre `litiges_ebay_vente` : la pastille de l'onglet
+ // Retours de l'espace eBay. Identité : SON n° chez eBay (retour, annulation) ; temps : la date de la demande lue (sinon « pas su » : rien).
+ const itemsNouv=React.useMemo(()=>(Array.isArray(ouverts)&&Array.isArray(aDecider)?[...ouverts.map(r=>({id:'r:'+r.returnId,t:r.date||null})),...aDecider.map(c=>({id:'c:'+c.cancelId,t:c.date||null}))]:null),[ret,ann]);// eslint-disable-line react-hooks/exhaustive-deps
+ useNouveautes('litiges_ebay_vente',itemsNouv);
  const actualiser=actualiserIci?<Bouton variante="texte" onClick={charger} chargement={busy}>{trEbt('ss.cx.actualiser')}</Bouton>:null;
  return <section data-ebay-retours={ouverts===undefined?'en-cours':ouverts===null?'pas-su':ouverts.length} data-ebay-annulations={aDecider===undefined?'en-cours':aDecider===null?'pas-su':aDecider.length}>
   {/* (28 nov., sites soignés) L'état des demandes en liste groupée native : plus de lignes de texte nu. */}
@@ -396,7 +401,7 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
       de cartes bordées d'avant. Une rangée par demande (ce qui est demandé, qui, combien), ses gestes en pied (jamais un
       bouton dans un bouton), le motif d'un refus dans un champ natif. Aucun geste ni texte de confirmation ne change. */}
   {(aDecider||[]).length>0 && <Groupe titre={trEbt('ss.ret.annulations')} action={actualiser} attrs={{'data-ss-annulations':String(aDecider.length)}}>
-   {aDecider.map(c=>{const k='c:'+c.cancelId,f=faits[k];return <Rangee key={k} titre={trEbt('ss.ret.annul.titre',{id:String(c.orderId)})} lignes={2}
+   {aDecider.map(c=>{const k='c:'+c.cancelId,f=faits[k];return <Rangee key={k} titre={<><MarqueNouveau genre="litiges_ebay_vente" id={k} t={c.date||null}/>{trEbt('ss.ret.annul.titre',{id:String(c.orderId)})}</>} lignes={2}
     sousTitre={[c.acheteur?trEbt('ss.ret.acheteur',{nom:c.acheteur}):'',c.montant?trEbt('ss.ret.aRembourser',{montant:euros(c.montant)}):'',c.date?heureCourte(c.date):''].filter(Boolean).join(' · ')} sousLignes={2}
     attrs={{'data-ebay-annulation':c.cancelId}}
     pied={issueTexte(f,C) || <span className="ss-ret-gestes">
@@ -405,7 +410,7 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
     </span>}/>;})}
   </Groupe>}
   {(ouverts||[]).length>0 && <Groupe titre={trEbt('ss.ret.retours')} action={(aDecider||[]).length?null:actualiser} attrs={{'data-ss-retours-liste':String(ouverts.length)}}>
-   {ouverts.map(r=>{const k='r:'+r.returnId,f=faits[k],attend=String(r.etat).toUpperCase()==='RETURN_REQUESTED';return <Rangee key={k} titre={trEbt('ss.ret.retour.titre',{titre:r.titre || trEbt('ss.ret.retour.annonce',{id:String(r.itemId)})})} lignes={2}
+   {ouverts.map(r=>{const k='r:'+r.returnId,f=faits[k],attend=String(r.etat).toUpperCase()==='RETURN_REQUESTED';return <Rangee key={k} titre={<><MarqueNouveau genre="litiges_ebay_vente" id={k} t={r.date||null}/>{trEbt('ss.ret.retour.titre',{titre:r.titre || trEbt('ss.ret.retour.annonce',{id:String(r.itemId)})})}</>} lignes={2}
     sousTitre={[r.rembourse?'':etatRetourMots(r.etat),r.acheteur?trEbt('ss.ret.acheteur',{nom:r.acheteur}):'',r.motif?(MOTIFS_RETOUR[r.motif] || r.motif):'',r.remboursementPrevu?trEbt('ss.ret.aRembourser',{montant:euros(r.remboursementPrevu)}):'',limiteRetourTexte(r)].filter(Boolean).join(' · ')} sousLignes={2}
     note={r.commentaire?`« ${r.commentaire} »`:''}
     attrs={{'data-ebay-retour':r.returnId}}

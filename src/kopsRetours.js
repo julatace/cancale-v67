@@ -15,7 +15,9 @@ export const MOTIF_BORDRETOUR_TIERS = 'harvest_*_bordretour_tiers_*';
 export const SELECT_BORDRETOUR_TIERS = 'id,transaction:meta->>transaction,pdf:meta->>_pdf,receivedAt:meta->>receivedAt';
 
 const str = (v) => String(v == null ? '' : v);
-const viaDe = (id) => (/_tiers_t2$/.test(str(id)) ? 'vtools' : /_tiers_t[13]$/.test(str(id)) ? 'kops' : '');
+// (24 déc., litiges-sites) t4 = Souk (souk.to, ext. 5.753 `VIA_OUTIL`) : ses retours rangés par la même règle de l'extension étaient
+// écartés ici sans un mot (`via` vide) — un bordereau de retour jamais montré. Inconnu ⇒ toujours écarté (jamais deviné).
+const viaDe = (id) => (/_tiers_t2$/.test(str(id)) ? 'vtools' : /_tiers_t[13]$/.test(str(id)) ? 'kops' : /_tiers_t4$/.test(str(id)) ? 'souk' : '');
 const RE_HTTPS = /^https:\/\/[^\s"'<>]{4,600}$/i;
 const RE_JOUR = /^\d{4}-\d{2}-\d{2}$/;
 // La fin du jour limite à Paris (23 h 59, heure d'hiver comme d'été au plus tard) — le jour LU, jamais une heure inventée plus tôt.
