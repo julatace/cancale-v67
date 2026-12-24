@@ -85,7 +85,8 @@ import { valeurChiffre, raisonCourte, sansCompteSur } from '../design/carteChiff
 import { questionsArgent } from '../argent.js';
 const AnalysesArgentLazy = lazySur(() => import('../argent/AnalysesArgent.jsx'), { raison: 'fond' });   // (23 déc., lot argent-analyses)
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) le nouveau design, en essai
-import { useAucunCompte } from '../aucunCompte.js';   // (10 déc., bugs iPhone)
+import { useAucunCompte } from '../aucunCompte.js';
+import { useRienLu, useGesteRienLu } from '../rienLu.js';   // (24 déc., nouvel-utilisateur)   // (10 déc., bugs iPhone)
 import { VideV4 } from '../natif/v4.jsx';   // (10 déc., bugs iPhone) l'état vide v4
 import ArgentMoisV2Vue from '../natif/ecrans/ArgentMois.jsx';
 import { DeclarerV4, PilulesArgentV4, poserVueArgentV4, FacturesV4 } from '../natif/ecrans/ArgentV4.jsx';   // (9 déc.) maquettes 14 et 15 au téléphone
@@ -5673,6 +5674,11 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   // (12 déc., premier-contact) Aussi à l'ordinateur : « Ce calcul part de tes ventes Vinted » + « Ouvre Ventes une fois » ne disaient
   // pas quoi faire à un compte neuf ; l'état vide v4 (un titre, une ligne, LE plein « Relier un compte ») partout.
   const videCompte = designV2 && aucunCpt === true;
+  // (24 déc., nouvel-utilisateur) Des comptes mais RIEN DE LU (src/rienLu.js, PROUVÉ) : « Ouvre Ventes une fois » (12 phrases) ne
+  // disait pas la vraie cause — il n'y a encore rien à calculer. UN état clair à la place, et LE geste (Brancher · Ouvrir Vinted).
+  const rienLuArgent = useRienLu();
+  const gesteRienLu = useGesteRienLu(onNav || null);
+  const videRien = designV2 && !videCompte && rienLuArgent === true;
   // (14 déc., chiffres-coherents — audit visuel #27, CLS Déclarer 0,50 à l'ordinateur) À Factures, la liste (src/ecrans/Compta.jsx
   // `Invoices`, montée À CÔTÉ) est posée AU-DESSUS de cette page ; en la quittant, la même page remontait de 900 px dans la même
   // image. Une page neuve quand on entre ou sort de Factures (`key`) : elle APPARAÎT à sa place, elle ne saute pas.
@@ -5685,7 +5691,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
       {vue !== 'factures' ? <PlaceRobot ecran="compta"/> : null}
       {/* (23 nov., revue UX #15) Sur « Mois », la carte du reçu dit elle-même « Reçu en novembre : ouvre Ventes › » (une ligne ambre) : pas deux fois. */}
       {/* (12 déc., revue d'Argent) Au téléphone, Déclarer dit lui-même pourquoi et porte LE geste (DeclarerV4) : pas deux fois. */}
-      {vue !== 'factures' && !videCompte && (vue !== 'resume' || sansCompteVinted) && !(vue === 'declarer' && telV4 && !sansCompteVinted) && !ligneComptaPub && !pubEnLecture && <div data-compta-pas-calcule="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12, background: 'var(--vrm-b-teinte)', fontSize: 13, color: C.text }}>
+      {vue !== 'factures' && !videCompte && !videRien && (vue !== 'resume' || sansCompteVinted) && !(vue === 'declarer' && telV4 && !sansCompteVinted) && !ligneComptaPub && !pubEnLecture && <div data-compta-pas-calcule="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12, background: 'var(--vrm-b-teinte)', fontSize: 13, color: C.text }}>
         {/* (2 nov.) Un compte neuf, sans compte Vinted : « ouvre Ventes » ne menait
             nulle part (Ventes n'a rien à publier). La cause vraie et son geste —
             seulement quand la liste des comptes est LUE (pas su ≠ aucun). */}
@@ -5704,7 +5710,8 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
             d'Aujourd'hui, il poussait tout l'écran de 72 px (et sa gouttière de 38 n'était pas celle de la v4). Il est dans le « ⋯ »
             d'Argent, comme « À régler et retours » de Ventes ; ordinateur et iPad : inchangé. */}
         {designV2 && !telV4 ? <ARegler onglet="argent" Icon={Icon}/> : null}
-        {designV2 ? <ArgentMoisV2 aRegler={telV4 ? <ARegler onglet="argent" Icon={Icon} ouvertDefaut/> : null} sansCompte={videCompte ? <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>} onClick={onNav ? () => onNav('messites') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/> : null} liveStats={liveStats} onNav={onNav} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} comptesLus={comptesLus}
+        {designV2 ? <ArgentMoisV2 aRegler={telV4 ? <ARegler onglet="argent" Icon={Icon} ouvertDefaut/> : null} sansCompte={videCompte ? <VideV4 titre={tr('v4.vide.compte.titre')} ligne={tr('v4.vide.compte.ligne')} bouton={tr('commun.relierCompte')} icone={<Icon name="link" size={19}/>} onClick={onNav ? () => onNav('messites') : null} attrs={{ 'data-v4-vide': 'sans-compte' }}/>
+          : videRien ? <VideV4 titre={tr('v4.vide.rienLu.titre')} ligne={tr('v4.vide.rienLu.ligne')} bouton={tr(gesteRienLu.cle === 'ouvrir' ? 'v4.vide.rienLu.ouvrir' : 'v4.vide.rienLu.brancher')} icone={<Icon name={gesteRienLu.cle === 'ouvrir' ? 'shop' : 'link'} size={19}/>} onClick={gesteRienLu.faire} attrs={{ 'data-v4-vide': 'rien-lu', 'data-v4-rien-lu-geste': gesteRienLu.cle }}/> : null} liveStats={liveStats} onNav={onNav} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} comptesLus={comptesLus}
           depenses={<DepensesMois etat={nuagePret ? 'lu' : 'encours'} moisLong={new Date().toLocaleDateString(localeCourante(), { month: 'long' })} chargesMois={{ total: chargesMois }}
           lignes={depensesDuMois(data, moisCle)} montant={fmt} onEnregistrer={enregistrerRapide} onRetirer={(id) => retirer('depenses', id)} onPhoto={(f) => compressImage(f, 1100, 0.7)} ouvrirDemande={demandeRapide}
           jamais={nuagePret && comptaVide(data)} onAucune={() => repondreSansDepenses(data, maj)}/>}/> : null}
@@ -5714,7 +5721,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
         {/* (23 déc., lot argent-analyses — Julien : « beaucoup plus d'analyses poussées, bien encadré ») La section « Analyses » :
             une carte par question (panier moyen, bénéfice par article, stock, rotation, offres, jours, sites, pays eBay), sur les
             règles existantes (src/argent/analyses.js). Chargée à part, sous la ligne de flottaison. */}
-        {videCompte ? null : <React.Suspense fallback={null}><AnalysesArgentLazy liveStats={liveStats} ebayCommandes={ebayCommandes} onNav={onNav}/></React.Suspense>}
+        {videCompte || videRien ? null : <React.Suspense fallback={null}><AnalysesArgentLazy liveStats={liveStats} ebayCommandes={ebayCommandes} onNav={onNav}/></React.Suspense>}
         {(() => { const anciens = (<>
         {/* Les quatre réponses : vendu, reçu, bénéfice, à déclarer. Toucher = le détail. */}
         <ArgentQuestions liveStats={liveStats} onNav={onNav} allerVue={allerVue} />

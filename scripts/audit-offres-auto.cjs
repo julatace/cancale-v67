@@ -232,7 +232,11 @@ essaie('eBay', () => {
     return !/BestOfferAutoAcceptPrice/.test(hors.replace(/\/\/[^\n]*/g, '')) && /R\.seuil\.actif/.test(bloc) && /seuilMiniEbay\(k\.planchers, num, k\.maj\)/.test(bloc)
       && /<BestOfferAutoAcceptPrice currencyID="\$\{devise\}">\$\{montantXml\(voulu\)\}<\/BestOfferAutoAcceptPrice>/.test(bloc) && (bloc.match(/<BestOfferAutoAcceptPrice /g) || []).length === 1;
   };
-  const ailleurs = lus.filter((f) => !/^api[\\/]ebay\.js$/.test(f.rel) && /BestOfferAutoAcceptPrice/.test(f.code) && !e7Ok(f)).map((f) => f.rel);
+  // (24 déc., train 7) LIRE le seuil qu'eBay renvoie (GetItem : `ld.BestOfferAutoAcceptPrice`, api/_lib/ebay-gerer.js) n'est pas
+  // l'écrire : une LECTURE de propriété (jamais suivie de « = ») est retirée avant de chercher ; une balise XML, une clé d'objet ou une
+  // affectation reste interdite hors d'api/ebay.js et du bloc E7.
+  const sansLectures = (c) => c.replace(/\b[A-Za-z_$][\w$]*\.BestOfferAutoAcceptPrice\b(?!\s*=[^=])/g, '');
+  const ailleurs = lus.filter((f) => !/^api[\\/]ebay\.js$/.test(f.rel) && /BestOfferAutoAcceptPrice/.test(sansLectures(f.code)) && !e7Ok(f)).map((f) => f.rel);
   dit(ailleurs.length === 0, "le seuil d'acceptation ne s'écrit que dans api/ebay.js", ailleurs.join(', '));
   const eb = (lus.find((f) => /^api[\\/]ebay\.js$/.test(f.rel)) || {}).code || '';
   dit(/BestOfferAutoAcceptPrice/.test(eb) && /ReviseFixedPriceItem/.test(eb), "l'autre sens : la route pose bien le seuil natif d'eBay (sur SON clic, par ReviseFixedPriceItem)");

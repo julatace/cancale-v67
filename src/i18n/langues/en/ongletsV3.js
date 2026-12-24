@@ -225,5 +225,9 @@ export default {
   "qrv.agenceQr": "Show this QR at the depot front desk.",
   "qrv.agenceCode": "Give this code at the depot front desk, with your ID.",
   "qrv.qr": "Show this QR: scanning is enough.",
-  "qrv.code": "Show this code with your ID."
+  "qrv.code": "Show this code with your ID.",
+  "v4.vide.rienLu.titre": "Nothing read yet",
+  "v4.vide.rienLu.ligne": "The extension reads your Vinted accounts.",
+  "v4.vide.rienLu.brancher": "Connect the extension",
+  "v4.vide.rienLu.ouvrir": "Open Vinted"
 };

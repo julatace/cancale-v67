@@ -14203,6 +14203,9 @@ const fetchVintedListings = async (account, page = 1, opts = {}) => {
     const h = await fetchHarvest(account.vinted_user_id, 'listings', opts.force ? { force: true } : undefined);
     // Lecture de NOTRE base en échec : pas su — jamais le relais serveur.
     if (h === undefined) return { ok: false, error: 'lecture', items: [], pagination: null, source: 'harvest-ko' };
+    // (24 déc., nouvel-utilisateur) `null` = AUCUNE ligne : ce dressing n'a jamais été lu. Si le repli échoue aussi, la réponse
+    // le dit (`jamais`) : l'écran écrit « Pas encore lu » et le geste, jamais « VRM n'a pas pu lire » (un échec qui n'a pas eu lieu).
+    if (h === null) opts = { ...opts, _jamais: true };
     // ⚠️ Une moisson VIDE n'est pas une réponse. Zéro annonce moissonnée voulait
     // dire « rien capté », pas « plus rien en ligne » — et l'app le prenait pour
     // argent comptant : d'où les bandeaux « compte muet » et « annonces
@@ -14253,7 +14256,7 @@ const fetchVintedListings = async (account, page = 1, opts = {}) => {
   if (opts.harvestOnly) return { ok: true, items: [], pagination: null, source: 'harvest' };
   // `moissonSeule` (revue 5.165) : relecture sur SIGNAL de l'extension — voir
   // `fetchVintedOrders`. Ligne absente ou illisible ⇒ on garde ce qu'on montrait.
-  if (opts.moissonSeule) return { ok: false, error: 'moisson-absente', items: [], pagination: null, source: 'moisson-absente' };
+  if (opts.moissonSeule) return { ok: false, error: 'moisson-absente', items: [], pagination: null, source: 'moisson-absente', jamais: !!opts._jamais };
   // 2) Repli : proxy. La penderie utilise l'ID DE PROFIL (celui du /member/…),
   //    différent du vinted_user_id (account_id du token) — sinon 0 annonce.
   let profileId = account._vintedProfileId;
@@ -14262,7 +14265,7 @@ const fetchVintedListings = async (account, page = 1, opts = {}) => {
     profileId = who?.data?.user?.id;
     if (profileId) account._vintedProfileId = profileId;
   }
-  if (!profileId) return { ok: false, error: 'Profil Vinted introuvable', items: [], pagination: null };
+  if (!profileId) return { ok: false, error: 'Profil Vinted introuvable', items: [], pagination: null, jamais: !!opts._jamais };
   // ⚠️ TOUTES LES PAGES. Avant : une seule page de 40 articles. Constaté en
   // base, un compte annonçait 604 articles sur 7 pages — l'app n'en voyait
   // qu'une poignée, et prenait le reste pour des « annonces disparues ».
@@ -14274,7 +14277,7 @@ const fetchVintedListings = async (account, page = 1, opts = {}) => {
   let brut = []; let pagination = null; let okUn = false; let complet = false;
   for (let pg = page; pg < page + MAX_PAGES; pg++) {
     const res = await vintedApiCall(account, `/api/v2/wardrobe/${profileId}/items?page=${pg}&per_page=100&order=relevance`);
-    if (!res.ok) { if (pg === page) return { ok: false, error: res.status || res.error, items: [], pagination: null }; break; }
+    if (!res.ok) { if (pg === page) return { ok: false, error: res.status || res.error, items: [], pagination: null, jamais: !!opts._jamais }; break; }
     okUn = true;
     const lot = res.data?.items || [];
     brut = brut.concat(lot);
@@ -19544,7 +19547,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
         <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" aria-label={tr('nv.nouveau')} data-bulle={tr('nv.nouveau')} onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button>
         {/* (23 déc., créer-une-annonce — Julien : « je vois pas où est l'endroit pour publier ») À l'ordinateur, en tête de la colonne :
             « Créer une nouvelle annonce », nommé, sur sa ligne (réduite : la colonne garde le « + » seul). */}
-        {!reduite ? <button type="button" className="n-laterale-creer" onClick={() => ouvrirPreparerPhotos()} data-na-creer="colonne"><Icon name="camera" size={16}/><span>{tr('ea.nouveau')}</span></button> : null}</div></>}
+        {!reduite ? <button type="button" className="n-laterale-creer" onClick={() => ouvrirPreparerPhotos()} data-na-creer="colonne" data-bulle={tr('ea.nouveau')}><Icon name="camera" size={16}/><span>{tr('ea.nouveau')}</span></button> : null}</div></>}
       pied={uid ? (<div className="n-laterale-carte" data-n-carte-compte="">
         {etat}
         <button ref={carteRef} type="button" className="n-laterale-compte" data-nav-compte="" data-nav-compte-ouvre="menu" aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} aria-controls={menu ? 'vrm-menu-compte' : undefined}

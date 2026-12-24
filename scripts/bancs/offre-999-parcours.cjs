@@ -37,7 +37,13 @@ if (process.argv.includes('--prouve')) {
     // Ce qui n'est PAS compris.
     'Kops ouvert à 9,99 €': [['api/_lib/plan-offres.js', "extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: false,", "extension: Object.freeze({ comptesVinted: 5, republications: null, favoris: null, offresJour: null, kops: true,"]],
     'IA ouverte à 9,99 €': [['api/_lib/plan-regle.js', '  ia: PLAN_PRO,                    // l', '  ia: PLAN_EXTENSION,                    // l']],
-    'CRM ouvert à 9,99 €': [['api/_lib/plan-offres.js', "offresJour: null, kops: false, crm: false, app: 'complete'", "offresJour: null, kops: false, crm: true, app: 'complete'"]],
+    // (24 déc.) Relier un achat : Tout VRM (23 déc.) — la route le refusait pas à 9,99 €.
+    'achat relié ouvert à 9,99 €': [['api/_lib/plan-regle.js', "    if (r.plan === PLAN_EXTENSION && sorte === 'achat' && droitsDuPlan(PLAN_EXTENSION).achatsRelies !== true) return Object.freeze({ ok: false, quota: null, raison: 'plan' });", '']],
+    'réponses IA ouvertes à 9,99 €': [['api/_lib/plan-offres.js', "extension: Object.freeze({ annonces: 10, reponses: 0,", "extension: Object.freeze({ annonces: 10, reponses: 50,"]],
+    'CGV : l’IA en ligne refusée à 9,99 € (contredit les 10 annonces)': [['public/legal/cgv.html', "l’offre à 9,99 € n’en comprend que les 10 annonces offertes par mois décrites plus haut.", "ni dans l’offre à 9,99 €."]],
+    // (24 déc.) La descente à la fin de la période payée (23 déc., Julien) : jamais tout de suite.
+    'descente immédiate': [['api/_lib/changement-offre.js', "  // DESCENTE : à la fin de la période payée.\n", "  // DESCENTE : à la fin de la période payée.\n  return { ok: true, effet: 'immediat', sub: { ...sub, items: { data: [{ ...sub.items.data[0], price: { id: cible.prixId } }] } } };\n"]],
+    'CRM ouvert à 9,99 €': [['api/_lib/plan-offres.js', "offresJour: null, kops: false, crm: false, compta: false, app: 'complete'", "offresJour: null, kops: false, crm: true, compta: false, app: 'complete'"]],
     // Le retour à 9,99 € : rien de supprimé, les places d'avant gardées.
     'places effacées au changement d’offre': [['api/compte.js', 'async function changerPlan(req, res) {', "async function changerPlan(req, res) {\n  try { await fetch(`${process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co'}/rest/v1/comptes_offre?owner=eq.x`, { method: 'DELETE', headers: { apikey: process.env.SUPABASE_SERVICE_KEY } }); } catch (_) {}"]],
     'comptes sans place jamais nommés': [['src/abonnement/places.js', '  if (l.places.length + l.gelees.length < plafond) return [];', '  return [];']],
@@ -145,7 +151,55 @@ function completerMonde(M) {
         return rep(s);
       }
     }
+    // (24 déc.) LA DESCENTE À LA FIN DE LA PÉRIODE (23 déc., lancement — Julien : « si je redescends, je perds ce que j'avais » :
+    // la descente part à la fin de la période payée, par un calendrier Stripe — api/_lib/changement-offre.js). Le calendrier, à la
+    // forme de Stripe (`subscription_schedules`) : créé depuis l'abonnement, ses deux phases posées, relâché ; `X.finDePeriode()`
+    // joue la bascule de Stripe (la 2e phase : son prix et ses metadata) et la prévient par webhook.
+    X.calendriers = X.calendriers || {};
+    const chemin = brut.split('?')[0];
+    if (chemin === 'https://api.stripe.com/v1/subscription_schedules' && m === 'POST') {
+      const f = formulaire(opts.body || ''); const s = M.stripe.subs[f.from_subscription];
+      if (!s) return rep({ error: { message: 'No such subscription' } }, 400);
+      if (s.schedule) return rep({ error: { message: 'You cannot migrate a subscription that is already attached to a schedule' } }, 400);
+      const id = M.id('sub_sched'), debut = Math.floor(Date.now() / 1000) - 864e2, fin = s.items.data[0].current_period_end;
+      X.calendriers[id] = { id, object: 'subscription_schedule', subscription: s.id, status: 'active', current_phase: { start_date: debut, end_date: fin }, phases: [{ start_date: debut, end_date: fin, items: [{ price: s.items.data[0].price.id, quantity: 1 }] }] };
+      s.schedule = id;
+      return rep(X.calendriers[id]);
+    }
+    const cx = /^https:\/\/api\.stripe\.com\/v1\/subscription_schedules\/([^/]+)(\/release)?$/.exec(chemin);
+    if (cx) {
+      const c = X.calendriers[decodeURIComponent(cx[1])];
+      if (!c) return rep({ error: { message: 'No such subscription_schedule' } }, 404);
+      if (cx[2] && m === 'POST') { c.status = 'released'; const s = M.stripe.subs[c.subscription]; if (s && s.schedule === c.id) s.schedule = null; return rep(c); }
+      if (m === 'POST') {
+        const f = formulaire(opts.body || '');
+        const phases = [];
+        for (const [k, v] of Object.entries(f)) {
+          const mm = /^phases\[(\d+)\]\[(.+)\]$/.exec(k); if (!mm) continue;
+          const i = Number(mm[1]); phases[i] = phases[i] || { items: [], metadata: {} };
+          let q;
+          if ((q = /^items\]\[(\d+)\]\[price$/.exec(mm[2])) || (q = /^items\[(\d+)\]\[price$/.exec(mm[2]))) phases[i].items[Number(q[1])] = { price: v, quantity: 1 };
+          else if ((q = /^metadata\]\[(.+)$/.exec(mm[2])) || (q = /^metadata\[(.+)$/.exec(mm[2]))) phases[i].metadata[q[1].replace(/\]$/, '')] = v;
+          else if (mm[2] === 'start_date' || mm[2] === 'end_date') phases[i][mm[2]] = Number(v);
+        }
+        if (phases.length < 2 || !phases[1].items[0] || !M.stripe.prix.find((x) => x.id === phases[1].items[0].price)) return rep({ error: { message: 'phases invalides' } }, 400);
+        c.phases = phases;
+        return rep(c);
+      }
+      return rep(c);
+    }
     return avant(url, opts);
+  };
+  X.finDePeriode = (subId) => {
+    const s = M.stripe.subs[subId]; const c = s && s.schedule ? X.calendriers[s.schedule] : null;
+    if (!c || !c.phases[1]) return false;
+    const p = M.stripe.prix.find((x) => x.id === c.phases[1].items[0].price);
+    s.items.data[0].price = p;
+    s.items.data[0].current_period_end = Math.floor(Date.now() / 1000) + 30 * 86400;
+    Object.assign(s.metadata, c.phases[1].metadata);
+    c.status = 'released'; s.schedule = null;
+    M.file.push(['customer.subscription.updated', JSON.parse(JSON.stringify(s))]);
+    return true;
   };
   return X;
 }
@@ -260,19 +314,25 @@ function completerMonde(M) {
   await essaie('R5', async () => {
     // Chaque fonction promise (page des offres, CGV), avec l'extension connectée : jamais un quota.
     const GESTES = [['republier', 'republication'], ['favori', 'message aux favoris'], ['offre', 'offre acceptée seule', (i) => ({ cle: `accepte:${9000 + i}` })], ['offre', 'refus sous SON seuil', (i) => ({ cle: `refuse:${9100 + i}` })],
-      ['offre', 'contre-offre par paliers', (i) => ({ cle: `contre:${9200 + i}` })], ['clic', 'son geste à la main (répondre, accepter)'], ['baisse_prix', 'baisse de prix par règle'], ['bordereau', 'bordereau'], ['achat', 'relier un achat'], ['auto', 'automatisme (remise en vente)'], ['filigrane', 'filigrane (ancienne annonce reconnue)']];
+      ['offre', 'contre-offre par paliers', (i) => ({ cle: `contre:${9200 + i}` })], ['clic', 'son geste à la main (répondre, accepter)'], ['baisse_prix', 'baisse de prix par règle'], ['bordereau', 'bordereau'], ['auto', 'automatisme (remise en vente)']];
+    // (23 déc., Julien, relayé par le coordinateur : l'Essentiel n'a « ni numérotation VRM, ni achats reliés, ni filigrane » — Tout VRM)
+    // relier un achat et le filigrane sont REFUSÉS par la route à 9,99 €, sans quota, avec leur raison.
     for (const [sorte, nom, extra] of GESTES) {
       let tous = true, d = '';
       for (let i = 0; i < 30; i++) { const p = await permis(sorte, COMPTES[i % 5][0], extra ? extra(i) : { cle: `${sorte}_${i}` }); if (!(p.code === 200 && p.corps.ok === true && p.corps.quota == null)) { tous = false; d = JSON.stringify(p); break; } }
       dit(tous, `R5 · ${nom} : 30 de suite sur ses 5 comptes, aucun quota`, d);
     }
+    const pa = await permis('achat', '111', { cle: 'achat_1' }), pf = await permis('filigrane', '111', { cle: 'filigrane_1' });
+    dit(pa.code === 403 && pa.corps.raison === 'plan' && pf.code === 403 && pf.corps.raison === 'filigrane' && /Tout VRM/.test(pa.corps.message || '') && /Tout VRM/.test(pf.corps.message || ''),
+      'R5 · relier un achat et le filigrane : refusés à 9,99 € (403), « Tout VRM » dit', JSON.stringify({ pa, pf }));
     const q = Object.keys(X.quotas).filter((k) => k.startsWith(N.id + '|'));
     dit(q.length === 0, '  aucun compteur de quota n’a bougé pour elle', JSON.stringify(q));
     const lbc = await route('permis', { sorte: 'republier', site: 'leboncoin' });
     dit(lbc.code === 403 && ['bientot', 'plateforme'].includes(lbc.corps.raison), '  Leboncoin : « Bientôt » (une plateforme, Vinted), rien ne part', JSON.stringify(lbc));
     const d = plan.droitsDuPlan('extension');
-    dit(d.compta && d.export && d.statistiques && d.automatismes && d.numerosVrm && d.achatsRelies && d.filigrane && d.app === 'complete' && d.quotas === null && d.historique && d.captureFond,
-      '  dans l’app : compta, export, stats, automatismes, N° VRM, achats reliés, filigrane, tout VRM net, historique', JSON.stringify(d));
+    // (23 déc., Julien) Essentiel : ni compta, ni totaux, ni stats, ni export, ni stock, ni N° VRM, ni achats reliés, ni filigrane ; le détail net, l'historique entier.
+    dit(!d.compta && !d.export && !d.statistiques && d.automatismes && !d.numerosVrm && !d.achatsRelies && !d.filigrane && !d.stock && d.app === 'complete' && d.quotas === null && d.historique && d.captureFond,
+      '  dans l’app : automatismes, détail net, historique entier ; ni compta, export, stats, stock, N° VRM, achats reliés, filigrane', JSON.stringify(d));
   });
   await essaie('R6', async () => {
     const k = await permis('kops', '111');
@@ -285,13 +345,20 @@ function completerMonde(M) {
       verdictsBanc: async () => ({ [iaLib.MODELE_DEFAUT]: { pret: true, reel: true, complet: true, consignes: iaLib.EMPREINTE_CONSIGNES } }),
       rpc: async () => { rpc++; return { ok: false }; }, fournisseur: () => { fournisseur++; return async () => ({ ok: false }); }, proprietaire: async () => M.proprio, articleConnu: async () => false };
     const { faireRes, requete } = require(path.join(__dirname, '..', '_monde-paiement.cjs'));
+    // (23 déc., Julien : « les 10 annonces IA offertes par mois à 9,99 € restent, un avant-goût ; toutes les autres aides IA à
+    // 19,99 € ») : une RÉPONSE IA forcée est refusée avant tout crédit ou appel ; une annonce, elle, passe la porte de l'offre (le
+    // compteur est consulté — ici la base du banc ne réserve rien : 503, rien compté, aucun appel au fournisseur).
     const r = faireRes();
-    await iaLib.routeIaEnLigne(requete({ method: 'POST', headers: N.h }), r, { action: 'demande', sorte: 'annonce', generation: 'gen_banc_0001', texte: 'Baskets blanches taille 42' }, deps);
-    dit(r.code === 403 && r.corps.raison === 'non-abonne' && rpc === 0 && fournisseur === 0 && /19,99 €/.test(r.corps.message || ''), 'R6 · IA en ligne forcée (route directe) : refusée (403), aucun crédit pris, aucun appel au fournisseur', JSON.stringify({ code: r.code, corps: r.corps, rpc, fournisseur }));
+    await iaLib.routeIaEnLigne(requete({ method: 'POST', headers: N.h }), r, { action: 'demande', sorte: 'reponse', article: 'conv:1', generation: 'gen_banc_0001', texte: 'L’acheteur : « dispo ? »' }, deps);
+    dit(r.code === 403 && r.corps.raison === 'reponses-hors-offre' && rpc === 0 && fournisseur === 0, 'R6 · réponse IA forcée (route directe) : refusée (403 « reponses-hors-offre »), aucun crédit pris, aucun appel au fournisseur', JSON.stringify({ code: r.code, corps: r.corps, rpc, fournisseur }));
+    const ra = faireRes();
+    await iaLib.routeIaEnLigne(requete({ method: 'POST', headers: N.h }), ra, { action: 'demande', sorte: 'annonce', article: 'brouillon:banc999abcd', generation: 'gen_banc_0002', texte: 'Baskets blanches taille 42' }, deps);
+    dit(ra.code !== 403 && rpc === 1 && fournisseur === 0, 'R6 · une annonce IA (offerte) : la porte de l’offre la laisse passer jusqu’au compteur ; rien réservé ⇒ aucun appel', JSON.stringify({ code: ra.code, corps: ra.corps, rpc, fournisseur }));
     const e = faireRes();
     await iaLib.routeIaEnLigne(requete({ method: 'POST', headers: N.h }), e, { action: 'etat' }, deps);
-    dit(e.code === 200 && e.corps.actif === false, '  son état IA : « hors offre » (actif faux)', JSON.stringify(e.corps));
-    dit(plan.iaPermise('extension') === false && plan.offreOuvre('extension', 'ia') === false, '  l’IA de Chrome : porte fermée à 9,99 € (`iaPermise`, la même pour l’app et l’extension)');
+    dit(e.code === 200 && e.corps.actif === true && e.corps.offertes === true && e.corps.annonces && e.corps.annonces.total === 10 && e.corps.reponses && e.corps.reponses.total === 0,
+      '  son état IA : 10 annonces offertes, 0 réponse', JSON.stringify(e.corps));
+    dit(plan.iaPermise('extension') === false && plan.offreOuvre('extension', 'ia') === false, '  aucune autre IA à 9,99 €, ni celle de Chrome (`iaPermise`, la même pour l’app et l’extension)');
     // Le CRM eBay forcé par sa route : refusé (eBay n'est pas sa plateforme, et le CRM n'est pas dans l'offre).
     const eb = (await import('file://' + path.join(RACINE, 'api', 'ebay.js'))).default;
     const rr = faireRes();
@@ -313,10 +380,17 @@ function completerMonde(M) {
     dit(k.code === 200 && plan.droitsIa({ abonnement: { plan: 'pro', statut: 'active', fin_periode: new Date(Date.now() + 20 * 864e5).toISOString() } }).annonces > 0, '  Kops et l’IA s’ouvrent à 19,99 €', JSON.stringify(k));
   });
   await essaie('R8', async () => {
+    // (23 déc., lancement — Julien : « si je redescends, je perds ce que j'avais ») la descente part à la FIN de la période payée :
+    // jusque-là, Tout VRM reste entier ; puis Stripe bascule (calendrier) et le webhook range l'Essentiel.
     const r = await route('changer-plan', { plan: 'extension', cgv: true, accesImmediat: true });
     await livrer(compte, M, M.enAttente());
+    const a0 = await abo();
+    dit(r.code === 200 && r.corps.effet === 'fin-periode' && r.corps.prochainChangement && r.corps.prochainChangement.plan === 'extension' && a0.plan === 'pro',
+      'R8 · retour à 9,99 € demandé : prévu à la fin de la période payée, Tout VRM gardé jusque-là', JSON.stringify({ r: r.corps, plan: a0.plan }));
+    const bascule = X.finDePeriode(pay.sub);
+    await livrer(compte, M, M.enAttente());
     const a = await abo();
-    dit(r.code === 200 && a.plan === 'extension' && a.prixAbonnement && a.prixAbonnement.texte === PX.EXTENSION.texte, `R8 · retour à 9,99 € : « ${PX.EXTENSION.texte} »`, JSON.stringify({ r: r.corps, plan: a.plan }));
+    dit(bascule && a.plan === 'extension' && a.prixAbonnement && a.prixAbonnement.texte === PX.EXTENSION.texte, `R8 · à la fin de la période : retour à 9,99 € (« ${PX.EXTENSION.texte} »)`, JSON.stringify({ bascule, plan: a.plan, prix: a.prixAbonnement }));
     dit(nbVinted() === 7 && X.supprimes === 0, '  avec 7 comptes reliés : rien supprimé, rien masqué', `${nbVinted()} comptes, ${X.supprimes} suppression(s)`);
     const res = [];
     for (const [id] of COMPTES) res.push([id, (await permis('favori', id, { cle: 'retour_' + id })).corps.raison || 'ok']);
@@ -375,16 +449,19 @@ function completerMonde(M) {
     const inclus = await import('file://' + path.join(RACINE, 'src', 'abonnement', 'offresInclus.js'));
     const L = offres.LIMITES_OFFRES.extension;
     const lignes = inclus.inclusDe('extension').map(([k]) => k);
-    dit(lignes.includes('offres.inclus.comptesJusqua') && lignes.includes('offres.inclus.sansIa') && lignes.includes('offres.inclus.unePlateforme') && lignes.includes('offres.inclus.automatisations') && !lignes.includes('offres.inclus.bots') && !lignes.includes('offres.inclus.crm'),
-      'T · la carte 9,99 € promet : toutes les automatisations sans limite, jusqu’à 5 comptes, une plateforme, sans IA ; ni bots d’achat ni CRM promis (23 déc. : plus de ligne « Kops »)', lignes.join(','));
+    // (23 déc., Julien, relayé par le coordinateur) Essentiel : sans stock, sans compta, SON N° sur les bordereaux, 10 annonces IA offertes.
+    dit(lignes.includes('offres.inclus.comptesJusqua') && lignes.includes('offres.inclus.iaOffertes') && !lignes.includes('offres.inclus.sansIa') && lignes.includes('offres.inclus.unePlateforme') && lignes.includes('offres.inclus.automatisations')
+      && lignes.includes('offres.inclus.sansStock') && lignes.includes('offres.inclus.sansCompta') && lignes.includes('offres.inclus.tonNumero') && !lignes.includes('offres.inclus.bots') && !lignes.includes('offres.inclus.crm'),
+      'T · la carte 9,99 € promet : toutes les automatisations sans limite, jusqu’à 5 comptes, une plateforme, SON N°, 10 annonces IA offertes ; sans stock ni compta ; ni bots d’achat ni CRM', lignes.join(','));
     dit(L.comptesVinted === 5 && L.republications === null && L.favoris === null && L.offresJour === null && L.ia === false && L.crm === false && L.kops === false && L.plateformes === 'une',
       '  chaque promesse a sa règle (5 comptes · sans limite · sans IA · sans CRM ni Kops · une plateforme) — jugée par R4–R6', JSON.stringify(L));
     const cmp = inclus.lignesComparaison((k, p) => k + (p && p.n != null ? ':' + p.n : ''));
     const col = Object.fromEntries(cmp.map((x) => [x[0], x[1 + offres.OFFRES_VENDUES.indexOf('extension')]]));
-    dit(col.comptes === '5' && col.republications === 'offres.cmp.illimite' && col.favoris === 'offres.cmp.illimite' && col.offres === 'offres.cmp.illimite' && col.ia === 'offres.cmp.non' && col.crm === 'offres.cmp.non' && col.kops === 'offres.cmp.non' && col.numeros === 'offres.cmp.oui',
-      '  le tableau côte à côte dit la même chose (5 · sans limite ×3 · N° oui · IA, CRM, Kops non)', JSON.stringify(col));
+    dit(col.comptes === '5' && col.republications === 'offres.cmp.illimite' && col.favoris === 'offres.cmp.illimite' && col.offres === 'offres.cmp.illimite' && col.ia === 'offres.cmp.iaOffertes:10' && col.crm === 'offres.cmp.non' && col.kops === 'offres.cmp.non'
+      && col.numeros === 'offres.cmp.non' && col.stock === 'offres.cmp.non' && col.compta === 'offres.cmp.non' && col.filigrane === 'offres.cmp.non',
+      '  le tableau côte à côte dit la même chose (5 · sans limite ×3 · 10 annonces IA · N° VRM, stock, compta, filigrane, CRM, Kops non)', JSON.stringify(col));
     const langues = ['fr', 'en', 'es', 'it', 'de'];
-    const cles = ['offres.confExtension.titre', 'offres.confExtension.desc', 'iaEnLigne.sansIa', 'pl.places.sans.groupe', 'pl.places.sans.pied', 'po.av.pro.ia', 'po.av.pro.kops', 'plans20.confPro.desc', 'pubr.seulOffre', ...lignes];
+    const cles = ['offres.confExtension.titre', 'lc.abo.descend.desc', 'lc.abo.descend.descSans', 'iaEnLigne.sansIa', 'pl.places.sans.groupe', 'pl.places.sans.pied', 'po.av.pro.ia', 'po.av.pro.kops', 'plans20.confPro.desc', 'pubr.seulOffre', ...lignes];
     for (const lg of langues) {
       if (typeof i18n.chargerLangue === 'function') await i18n.chargerLangue(lg).catch(() => {});
       if (typeof i18n.poserLangue === 'function') i18n.poserLangue(lg);
@@ -399,8 +476,12 @@ function completerMonde(M) {
     let manque = [];
     for (const lg of langues) for (const k of cles) if ((await lireCle(lg, k)) == null) manque.push(lg + ':' + k);
     dit(!manque.length, `  chaque texte de ce parcours existe dans les 5 langues (${cles.length} clés)`, manque.join(' '));
-    const desc = await lireCle('fr', 'offres.confExtension.desc');
-    dit(!/ni compta/.test(desc) && /5 comptes/.test(desc) && /rien n’est supprimé/.test(desc) && /sans IA/.test(desc) && /gardent leur place/.test(desc), '  « Passer à Essentiel ? » dit juste : compta comprise, 5 comptes, les actifs gardent leur place, rien supprimé, sans IA', desc);
+    // (23 déc., lancement — Julien : « si je redescends, je perds ce que j'avais ») « Passer à Essentiel ? » (lc.abo.descend.*, l'écran
+    // depuis le 23 déc. ; l'ancien offres.confExtension.desc n'est plus affiché) : la date, tout gardé jusque-là, puis ce que comprend
+    // l'offre, rien supprimé. Les places (les 5 actifs gardent la leur) : la CGV #places, jugée plus bas, et R8/A3.
+    const desc = await lireCle('fr', 'lc.abo.descend.desc'), descSans = await lireCle('fr', 'lc.abo.descend.descSans');
+    dit(/\{nom\}/.test(desc) && /\{date\}/.test(desc) && /tu gardes tout jusque-là/.test(desc) && /Rien n’est supprimé/.test(desc) && /plus que ce que comprend/.test(desc) && /tu gardes tout jusque-là/.test(descSans) && /Rien n’est supprimé/.test(descSans),
+      '  « Passer à Essentiel ? » dit juste : à la fin de la période (sa date), tout gardé jusque-là, puis ce que comprend Essentiel, rien supprimé', desc + ' | ' + descSans);
     const titre = await lireCle('fr', 'offres.confExtension.titre'), nom = await lireCle('fr', 'offres.nom.extension');
     dit(titre && nom && titre.includes(nom), `  le titre porte le nom de l’offre (« ${nom} »)`, titre);
     const pro = await lireCle('fr', 'plans20.confPro.desc');
@@ -408,9 +489,15 @@ function completerMonde(M) {
     const seul = await lireCle('fr', 'pubr.seulOffre');
     dit(seul.includes(`${PX.PRO.virgule} €`), `  « Publier tout seul » (IA) : « ${seul} »`, seul);
     const cgv = fs.readFileSync(path.join(RACINE, 'public', 'legal', 'cgv.html'), 'utf8');
-    const art = (/<p><b>Offre à 9,99 € par mois[\s\S]*?<\/p>/.exec(cgv) || [''])[0];
-    dit(/jusqu’à 5 comptes/.test(art) && /aucune intelligence artificielle/.test(art) && /ni celle du navigateur/.test(art) && /ni le CRM/.test(art) && /ni Kops/.test(art) && /sans limite de nombre/.test(art) && /comptabilité/.test(art),
-      '  CGV : l’article 9,99 € promet la même chose (5 comptes, sans limite, compta, aucune IA ni celle du navigateur, ni CRM ni Kops)', art.slice(0, 200));
+    const art = (/<p id="essentiel">[\s\S]*?<\/p>/.exec(cgv) || [''])[0];
+    // (23 déc., Julien) l'article Essentiel : 5 comptes, sans limite, SON N°, ni stock, ni N° VRM, ni achats reliés, ni compta, ni CRM, ni Kops,
+    // aucune autre IA que 10 annonces offertes (payé seulement, jamais pendant l'essai, aucune réponse, ni celle du navigateur au-delà).
+    // Et l'article de l'IA en ligne ne le contredit pas (24 déc. : il disait « ni dans l'offre à 9,99 € » sans les 10 annonces).
+    const iaArt = (/<p id="ia-en-ligne">[\s\S]*?<\/p>/.exec(cgv) || [''])[0];
+    dit(/jusqu’à 5 comptes/.test(art) && /sans limite de nombre/.test(art) && /ton propre numéro/.test(art) && /ni le stock/.test(art) && /ni la numérotation de VRM/.test(art) && /ni les achats reliés/.test(art) && /ni le filigrane/.test(art)
+      && /ni les totaux, les analyses et la comptabilité/.test(art) && /aucune autre intelligence artificielle/.test(art) && /10 annonces offertes par mois/.test(art) && /jamais pendant l’essai/.test(art) && /aucune réponse/.test(art)
+      && /ni celle du navigateur/.test(art) && /ni le CRM/.test(art) && /Kops/.test(art) && !/ni dans l’offre à 9,99 €/.test(iaArt) && /10 annonces offertes/.test(iaArt),
+      '  CGV : l’article 9,99 € promet la même chose (5 comptes, sans limite, SON N°, ni stock ni compta, 10 annonces IA offertes et rien d’autre, ni CRM ni Kops) ; l’article IA en ligne d’accord', art.slice(0, 200));
     // (23 déc., coordinateur) L'INVENTAIRE des fonctions IA de l'app : chacune montre, hors offre, LE bouton éteint commun
     // (src/abonnement/IaHorsOffre.jsx) avec son écran — jamais « absente sur cet appareil » pour une raison d'offre.
     const INV = [['src/enAttente/FicheGuidee.jsx', 'nouvel-article'], ['src/serie/Serie.jsx', 'serie'], ['src/fichePhoto/FicheDepuisPhoto.jsx', 'fiche-photo'],
@@ -520,8 +607,10 @@ function completerMonde(M) {
           const r = c && c.querySelector('[data-paiement-recap]');
           return { t: c ? c.innerText.replace(/\s+/g, ' ') : '', inclus: c ? [...c.querySelectorAll('[data-inclus-ligne]')].map((e) => e.getAttribute('data-inclus-ligne')) : [], recap: r ? { t: r.innerText.replace(/\s+/g, ' '), c: Number(r.getAttribute('data-paiement-recap-centimes')), p: r.getAttribute('data-paiement-premier-centimes') } : null, essai: !!(c && c.querySelector('[data-essai-sans-carte]')), sab: !!(c && c.querySelector('[data-sabonner]')) };
         });
-        dit(x.t.includes(PX.EXTENSION.virgule) && x.inclus.includes('offres.inclus.comptesJusqua') && x.inclus.includes('offres.inclus.sansIa') && !x.inclus.includes('offres.inclus.bots') && /5 comptes/.test(x.t) && !erreurs.length,
-          `A1 (${largeur}${sombre ? ' sombre' : ''}) · la carte Essentiel : ${PX.EXTENSION.virgule} €, jusqu’à 5 comptes, sans IA, sans CRM ni Kops`, JSON.stringify(x) + erreurs.join('|'));
+        dit(x.t.includes(PX.EXTENSION.virgule) && x.inclus.includes('offres.inclus.comptesJusqua') && x.inclus.includes('offres.inclus.iaOffertes') && !x.inclus.includes('offres.inclus.sansIa') && x.inclus.includes('offres.inclus.sansStock') && x.inclus.includes('offres.inclus.sansCompta')
+          && !x.inclus.includes('offres.inclus.bots') && !x.inclus.includes('offres.inclus.crm') && /5 comptes/.test(x.t) && /10 annonces/.test(x.t) && !erreurs.length,
+          // (23 déc., Julien) Essentiel : 10 annonces IA offertes, sans stock ni compta, ni CRM ni Kops.
+          `A1 (${largeur}${sombre ? ' sombre' : ''}) · la carte Essentiel : ${PX.EXTENSION.virgule} €, jusqu’à 5 comptes, 10 annonces IA offertes, sans stock ni compta, sans CRM ni Kops`, JSON.stringify(x) + erreurs.join('|'));
         const prem = offres.prixRemise(PX.EXTENSION.centimes, 10);
         dit(x.recap && x.recap.c === PX.EXTENSION.centimes && Number(x.recap.p) === prem && x.recap.t.includes(PX.virgule(prem)) && x.essai && x.sab,
           `  avant « S’abonner » : ${PX.virgule(prem)} € le 1er mois, puis ${PX.EXTENSION.virgule} € (la remise que Stripe pose) ; l’essai sans carte proposé`, JSON.stringify(x.recap));
@@ -549,14 +638,17 @@ function completerMonde(M) {
           return { etat: w && w.getAttribute('data-abonnement-etat'), t: w ? w.innerText.replace(/\s+/g, ' ') : '', comptes: q ? q.getAttribute('data-quota-utilise') + '|' + (q.hasAttribute('data-quota-plein') ? 'plein' : '') : null,
             places: document.querySelector('[data-places]') ? document.querySelector('[data-places]').getAttribute('data-places-n') : null,
             sans: [...document.querySelectorAll('[data-place-sans]')].map((e) => e.innerText.trim()), sansPied: (document.querySelector('[data-places-sans-pied]') || {}).innerText || '',
-            ia: ia ? { etat: ia.getAttribute('data-ia-en-ligne'), chrome: ia.getAttribute('data-ia-chrome'), t: ia.closest('section, div') ? (ia.parentElement || ia).innerText.replace(/\s+/g, ' ') : '' } : null,
+            ia: ia ? { etat: ia.getAttribute('data-ia-en-ligne'), chrome: ia.getAttribute('data-ia-chrome'), offertes: (ia.querySelector('[data-ia-offertes]') || { getAttribute: () => null }).getAttribute('data-ia-offertes'), t: ia.closest('section, div') ? (ia.parentElement || ia).innerText.replace(/\s+/g, ' ') : '' } : null,
             po: po ? po.innerText.replace(/\s+/g, ' ') : '', passer: !!document.querySelector('[data-limite-passer="pro"]') };
         });
         dit(x.etat === 'actif' && x.t.includes(`Abonné · ${PX.EXTENSION.virgule}`) && !erreurs.length, `A2 (${largeur}${sombre ? ' sombre' : ''}) · « Abonné · ${PX.EXTENSION.virgule} € / mois »`, x.t.slice(0, 200) + erreurs.join('|'));
         dit(x.comptes === '5|plein' && x.places === '5', '  « Comptes Vinted 5/5 », les 5 comptes qui ont une place', JSON.stringify({ c: x.comptes, p: x.places }));
         dit(x.sans.length === 1 && /boutique_f/.test(x.sans[0]) && /Rien n’est supprimé/.test(x.sansPied), '  le 6e compte NOMMÉ « sans place », et que rien n’est supprimé', JSON.stringify({ sans: x.sans, pied: x.sansPied }));
         dit(x.passer && x.po.includes(PX.PRO.virgule) && /Tout VRM/.test(x.po), `  « Passer à Tout VRM » (${PX.PRO.virgule} €), la carte de l’offre suivante`, x.po);
-        dit(x.ia && x.ia.etat === 'hors-offre' && x.ia.chrome === 'fermee' && /aucune IA, ni celle de Chrome/.test(x.ia.t) && !/reste gratuite/.test(x.ia.t) && /19,99 €/.test(x.ia.t), '  IA : « hors offre » — « Ton offre n’a aucune IA, ni celle de Chrome », comprise dès 19,99 €', JSON.stringify(x.ia));
+        // (23 déc., Julien : « les 10 annonces IA offertes/mois à 9,99 € restent ; toutes les autres aides IA = 19,99 € ») : le compteur
+        // des 10 offertes (0/10), Chrome FERMÉ (jamais « reste gratuite »), et le reste dit dans Tout VRM.
+        dit(x.ia && x.ia.etat === 'compte' && x.ia.chrome === 'fermee' && x.ia.offertes === '0' && /10 annonces IA offertes/.test(x.ia.t) && /0\/10/.test(x.ia.t) && !/reste gratuite/.test(x.ia.t) && /Tout VRM/.test(x.ia.t),
+          '  IA : « 10 annonces IA offertes ce mois-ci » (0/10), l’IA de Chrome fermée, le reste dans Tout VRM', JSON.stringify(x.ia));
         dit((await debord(pg)) <= 0, '  rien ne déborde');
         await capture(pg, `a2-abonnee-999-${largeur}${sombre ? '-sombre' : ''}`);
         await bloc(pg, '[data-places-sans]', `a2-sans-place-${largeur}${sombre ? '-sombre' : ''}`);
@@ -589,7 +681,10 @@ function completerMonde(M) {
         await b.click(); await pg.waitForTimeout(700);
         conf = await pg.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], .vrm-confirm, [data-confirmation]')].pop(); return d ? d.innerText.replace(/\s+/g, ' ') : document.body.innerText.match(/Passer à Essentiel \?[\s\S]{0,300}/)?.[0] || ''; });
       }
-      dit(conf && /Passer à Essentiel \?/.test(conf) && /5 comptes/.test(conf) && /rien n’est supprimé/.test(conf) && !/ni compta/.test(conf), 'A3 · depuis 19,99 € : « Passer à Essentiel ? » dit les 5 comptes et que rien n’est supprimé (et plus « ni compta »)', conf || 'bouton « Passer à Essentiel » introuvable');
+      // (23 déc., lancement — Julien : « si je redescends, je perds ce que j'avais ») la descente part à la fin de la période : la
+      // confirmation dit SA date, tout gardé jusque-là, puis ce que comprend Essentiel, rien supprimé.
+      dit(conf && /Passer à Essentiel \?/.test(conf) && /le \d{1,2} \S+ \d{4}/.test(conf) && /tu gardes tout jusque-là/.test(conf) && /plus que ce que comprend Essentiel/.test(conf) && /Rien n’est supprimé/.test(conf),
+        'A3 · depuis 19,99 € : « Passer à Essentiel ? » dit la date de la fin de période, tout gardé jusque-là, puis Essentiel, rien supprimé', conf || 'bouton « Passer à Essentiel » introuvable');
       dit(!appels.some((a) => a.mode === 'changer-plan'), '  rien ne part avant la confirmation');
       await capture(pg, 'a3-confirmation-essentiel-1512', false);
       await ctx.close();

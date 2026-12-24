@@ -901,10 +901,10 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Verkauf mit Kops-Kauf verknüpfen', 'Deine Kops-Käufe in „Kauf verknüpfen“, als Kops markiert.'],
   },
   'offres-finales': {
-    en: ['Three plans: Free, Extension, All of VRM', 'Free, €10 the extension, €20 all of VRM with Kops.'],
-    es: ['Tres planes: Gratis, Extensión, Todo VRM', 'Gratis, 10 € la extensión, 20 € todo VRM con Kops.'],
-    it: ['Tre piani: Gratis, Estensione, Tutto VRM', 'Gratis, 10 € l’estensione, 20 € tutto VRM con Kops.'],
-    de: ['Drei Tarife: Kostenlos, Erweiterung, VRM komplett', 'Kostenlos, 10 € die Erweiterung, 20 € VRM komplett mit Kops.'],
+    en: ['Three plans: Free, Essential, All of VRM', 'Free, €9.99 Essential, €19.99 all of VRM.'],
+    es: ['Tres planes: Gratis, Esencial, Todo VRM', 'Gratis, 9,99 € Esencial, 19,99 € todo VRM.'],
+    it: ['Tre piani: Gratis, Essenziale, Tutto VRM', 'Gratis, 9,99 € Essenziale, 19,99 € tutto VRM.'],
+    de: ['Drei Tarife: Kostenlos, Basis, VRM komplett', 'Kostenlos, 9,99 € Basis, 19,99 € VRM komplett.'],
   },
   'captes-en-surbrillance': {
     en: ['New items highlighted', 'What arrives stays highlighted until you see it.'],

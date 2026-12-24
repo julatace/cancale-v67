@@ -33,6 +33,9 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '${path.join(RACINE, 'src/natif/jetons.css').replace(/\\/g, '/')}';
 import GaleriePhotos from '${path.join(RACINE, 'src/natif/GaleriePhotos.jsx').replace(/\\/g, '/')}';
+import { ajouterTextes } from '${path.join(RACINE, 'src/i18n/index.js').replace(/\\/g, '/')}';
+import fr from '${path.join(RACINE, 'src/i18n/langues/fr.js').replace(/\\/g, '/')}';
+ajouterTextes({ fr });   // les textes de l'app (l'app les charge au démarrage ; le banc monte le composant seul)
 const q = new URLSearchParams(location.search);
 const n = Number(q.get('n') || 8), ko = q.get('ko');
 const photos = Array.from({ length: n }, (_, i) => '/photo/' + (String(i) === ko ? 'absente' : i) + '.svg');
@@ -78,7 +81,7 @@ const vis = () => { const v = document.querySelector('body > .gp-vis'); if (!v) 
       const ouvrir = async (qs) => { await p.goto(`http://127.0.0.1:${PORT}/?${qs}${t.tel ? '' : '&ordi=1'}`); await p.waitForSelector('.gp'); await p.waitForTimeout(250); return p.evaluate(mesure); };
       let m = await ouvrir('n=8');
       dit(m.photos === 8 && m.compteur === '1/8', `G1 ${t.nom} : 8 photos, compteur 1/8`, m);
-      if (t.tel) dit(m.points === 8 && m.point && m.point.h >= 44, `G1 ${t.nom} : 8 points, cible ${m.point && m.point.h} px`, m);
+      if (t.tel) dit(m.points === 8 && m.point && m.point.h >= 44 && m.point.w >= 34, `G1 ${t.nom} : 8 points, cible ${m.point && m.point.h} px`, m);
       else dit(m.vignettes === 8 && m.points === 0, `G1 ${t.nom} : 8 vignettes, aucun point`, m);
       dit(m.cadre.w > 0 && (Math.abs(m.cadre.w - m.cadre.h) <= 2 || m.cadre.h >= 300), `G1 ${t.nom} : la photo en grand (${m.cadre.w}×${m.cadre.h})`, m.cadre);
       await p.screenshot({ path: path.join(SHOTS, `${t.nom}-8.png`) });

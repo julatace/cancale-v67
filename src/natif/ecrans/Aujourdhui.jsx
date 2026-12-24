@@ -450,7 +450,7 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
 // Avec un retour, la forme courte (« Imprimer 4 · dont 1 retour ») : la longue était coupée au téléphone (« … dont 1 ret… »).
 const texteImprimer = (plein) => { const nR = Number(plein && plein.nRetours) || 0; return libelleImprimer(tr, nR > 0 ? 'v2v.imprimerCourt' : 'v2.imprimer', Math.max(0, (Number(plein && plein.n) || 0) - nR), nR); };
 
-export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
+export default function Aujourdhui({ titre, rienLu = undefined, gesteRienLu = null, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
   stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, premiersPas = null, retrait = null, bas = null, suggestion = null, teteDroite = null, onRelier = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null, pretsSu = undefined, allerBordereaux = null, baseKO = false, envoisQr = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
@@ -922,6 +922,26 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   // PhotosQuatre, AujourdhuiV4Plus), posés en deux colonnes (le chiffre, la courbe et LE bouton blanc à gauche ; le porte-monnaie
   // et les dernières ventes à droite). L'ancienne grille de cartes de l'ordinateur ne se montre plus (elle reste plus bas, pour
   // l'état sans compte). Les nombres viennent des mêmes sources : rien n'est recalculé.
+  // (24 déc., nouvel-utilisateur — audit du parcours d'un compte neuf) DES COMPTES, MAIS RIEN DE LU (aucun dressing, aucune vente,
+  // aucun achat rangé, aucun autre site : src/rienLu.js, PROUVÉ) : « — » partout, deux graphiques vides, des cases sans valeur et
+  // « Imprimer les bordereaux » avec 0 bordereau ne disaient rien d'utile. L'état vide v4, comme sans compte : un titre, une ligne,
+  // LE plein = le premier geste utile (Brancher l'extension, ou Ouvrir Vinted si elle répond ici), et « Créer une nouvelle
+  // annonce » (créer ne dépend d'aucune lecture). La 1re lecture rangée ramène l'écran habituel (rienLu relu au signal).
+  if (rienLu === true && aucunCpt !== true) {
+    return (
+      <Page titre={titre} attrs={{ 'data-v2-ecran': 'aujourdhui', 'data-espace': 'journee', 'data-v3-journee': '', 'data-v4-journee': '', 'data-v4-rien-lu': '' }}>
+        <div className="n-v4-journee" data-v4-rien-lu-corps="">
+          {coqueOrdi ? <header className="n-tb-tete" data-tb-tete-tablette=""><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1></div>{teteDroite}</header> : null}
+          {ordinateur ? <div data-tb="alertes"><LigneAlertes Icon={Icon}/></div> : null}
+          <VideV4 titre={tr('v4.vide.rienLu.titre')} ligne={tr('v4.vide.rienLu.ligne')}
+            bouton={tr(gesteRienLu && gesteRienLu.cle === 'ouvrir' ? 'v4.vide.rienLu.ouvrir' : 'v4.vide.rienLu.brancher')}
+            icone={<Icon name={gesteRienLu && gesteRienLu.cle === 'ouvrir' ? 'shop' : 'link'} size={19}/>}
+            onClick={gesteRienLu ? gesteRienLu.faire : null} attrs={{ 'data-v4-vide': 'rien-lu', 'data-v4-rien-lu-geste': gesteRienLu ? gesteRienLu.cle : '' }}/>
+          <Groupe><Rangee icone={<Icon name="camera" size={22}/>} titre={tr('v2.creerAnnonce')} fin="chevron" onClick={() => ouvrirPreparerPhotos()} attrs={{ 'data-na-creer': 'aujourdhui' }}/></Groupe>
+        </div>
+      </Page>
+    );
+  }
   if (!ordinateur || aucunCpt !== true) {
     const v4 = lignesV.slice(0, 4);
     const lu = !!(chiffres && chiffres.etat === 'lu' && chiffres.stats && chiffres.stats.semaine);

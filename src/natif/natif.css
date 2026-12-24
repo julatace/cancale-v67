@@ -802,6 +802,13 @@
     .n-laterale-groupe { margin-bottom: 10px; }
     .n-laterale-entree { margin-bottom: 1px; }
   }
+  /* (24 déc., nouvel-utilisateur — audit : l'appareil photo coupé en haut de la colonne à 1512 × 950) Sur une seule ligne, « Créer
+     une nouvelle annonce » (flex 100 %) ne pouvait pas passer dessous : il débordait de la colonne. Sous 961 px de haut, c'est un
+     carré de 44 px au bout de la ligne (l'appareil photo), son nom gardé pour les lecteurs d'écran et dans la bulle. */
+  @media (max-height: 960px) {
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-creer { order: 3; flex: 0 0 44px; width: 44px; min-width: 44px; padding: 0; margin-inline-start: 4px; }
+    .n-laterale:not([data-n-reduite="1"]) .n-laterale-tete .n-laterale-creer > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  }
   /* Fenêtre basse (Safari en demi-écran, ~1000 × 650) : tout se serre d'un cran, la liste entière se voit ou presque. */
   @media (max-height: 820px) {
     .n-laterale { padding-block: 8px; }
