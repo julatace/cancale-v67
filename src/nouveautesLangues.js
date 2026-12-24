@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'onglet-actif-capsule': {
+    en: ['See where you are', 'The open tab sits on a capsule.'],
+    es: ['Ves dónde estás', 'La pestaña abierta está sobre una cápsula.'],
+    it: ['Vedi dove sei', 'La scheda aperta è su una capsula.'],
+    de: ['Du siehst, wo du bist', 'Der offene Tab liegt auf einer Kapsel.'],
+  },
   'barre-libelles-11px': {
     en: ['Easier-to-read bottom bar', 'Tab names are bigger.'],
     es: ['Barra inferior más legible', 'Los nombres de las pestañas son más grandes.'],

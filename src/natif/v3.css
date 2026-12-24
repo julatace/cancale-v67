@@ -46,7 +46,7 @@
   --n-v3-onglets: rgb(242 242 244 / .92);
   --n-v3-onglets-bord: #E4E4E8;
   --n-v3-onglet: #6E6E76;
-  --n-v3-onglet-actif: transparent;
+  --n-v3-onglet-actif: rgb(22 24 29 / .085);   /* (24 déc., onglet-actif) la capsule de l'onglet actif : 1,2:1 face à la barre claire */
   --n-v3-barre-trace: #D4D4DA;       /* la barre neutre d'une tuile, les mois passés d'Argent */
   --n-v3-split-2: #8E8E96;
   --n-v3-split-3: #C4C4CB;
@@ -87,7 +87,7 @@
   --n-v3-onglets: rgb(11 11 13 / .92);
   --n-v3-onglets-bord: #18181B;
   --n-v3-onglet: #9A9AA1;            /* (9 déc.) libellés des onglets ≥ 4,5:1 sur #0B0B0D (accessibilite@390 : #5C5C63 = 2,96:1) */
-  --n-v3-onglet-actif: transparent;
+  --n-v3-onglet-actif: rgb(255 255 255 / .14);  /* (24 déc., onglet-actif) la capsule de l'onglet actif : 1,4:1 face à la barre noire */
   --n-v3-barre-trace: #2A2A30;
   --n-v3-split-2: #8E8E95;
   --n-v3-split-3: #3A3A40;

@@ -4768,3 +4768,21 @@ Preuves : `scripts/audit-recherche-ecrans.cjs` (`--prouve` : 10 mutations rouges
 ### Déplacé tel quel de CLAUDE.md §3 le 24 déc. (remplacé par la ligne « Onglets de site » du 23 déc., « comme Boursorama »)
 
 | **Onglets de site** | 19 déc. (« pour les personnes qui ont que Vinted, faire un truc global ; plusieurs plateformes, des onglets de plateforme ») + audit design §1.4 : la barre est FIXE (Aujourd'hui · Annonces · Ventes · Achats · Argent), un site n'y entre JAMAIS (un site posé est retiré, Argent revient) ; 2 sites PROUVÉS ou plus ⇒ un groupe « Sites » en tête de Plus et de la colonne (`sitesEspaces`, `src/sitesUtilises.js`) ; l'écran d'un site ne recopie aucune liste, il ouvre l'écran commun filtré ; « en ligne » lu chez Annonces (`audit-onglets-sites`). |
+
+## 24 déc. — L'onglet actif se voit (lot onglet-actif-24dec)
+
+Julien, capture iPhone en sombre (Aujourd'hui) : « Regarde, il y a encore la barre des onglets en bas sans distinction ».
+La v4 (9 déc.) avait retiré toute pastille : l'actif ne se lisait qu'à un blanc #FFF contre le gris #9A9AA1 des autres,
+même graisse 400. Mesuré sur l'arbre d'avant (banc `scripts/bancs/onglet-actif.cjs`) : fond actif / fond inactif = 1,00:1,
+graisse 400 = 400 ; la colonne de l'ordinateur posait la carte #17171A sur #0B0B0D (1,10:1, invisible).
+
+Fait :
+- jeton `--n-v3-onglet-actif` (src/natif/v3.css, jusqu'ici `transparent`) : blanc 14 % la nuit, encre #16181D 8,5 % le jour ;
+- `src/natif/v4.css` (barre du téléphone) : capsule = `::before` du bouton, en position absolue (aucune boîte ne bouge),
+  ≤ 72 × 49, rayon 14, tenue dans la barre ; libellé 600 à l'encre, icône au trait 2 ; fondu 120 ms, aucun sous mouvement réduit.
+  Les inactifs inchangés (gris ≥ 4,5:1) ;
+- `src/natif/v4-ordinateur.css` : l'entrée active de la colonne prend le même jeton (survol 6 % reste plus léger).
+- Mesuré après : fond 1,4:1 (sombre) / 1,2:1 (clair) face aux inactifs, icône et libellé ≥ 15:1, aucun décalage, cible 44.
+- Contrôle : banc `onglet-actif` (T1 fond ≥ 1,15:1, T2 contrastes et graisse, T3 un actif et aucun décalage, T4 cible et
+  capsule dans la barre ; O1 la colonne) — rouge sur l'arbre d'avant (18 ❌), vert après.
+- `onglets-v3.cjs` juge toujours que l'ICÔNE n'a pas de fond (vrai : la capsule est sur le bouton).
