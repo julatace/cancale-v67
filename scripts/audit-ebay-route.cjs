@@ -667,11 +667,13 @@ const RA = {};
     const jb = lignes.find((x) => x.owner === B && x.id === 'ebay_tokens');
     dit(!jb, 'et B n\'a toujours aucun eBay relié', jb ? JSON.stringify(jb.data) : 'aucun');
   });
-  await essaie('B client : eBay « Bientôt »', async () => {
+  // (24 déc., OUVERTURE d'eBay — PLATEFORMES_POUR_TOUS = ['vinted', 'ebay']) un client relie eBay comme le propriétaire ; la porte
+  // reste jugée par audit-vinted-seul et audit-plateformes-bientot sur Leboncoin et Vestiaire.
+  await essaie('B client : eBay ouvert', async () => {
     remettreBase(); remettre();
     B_CLIENT.v = true;
     const d = await app(JWT_B, { action: 'authurl' });
-    dit(d.code === 403 && d.corps && d.corps.reason === 'bientot', '(22 déc.) un CLIENT ne relie pas eBay tant qu’il est « Bientôt » (403 bientot, aucune adresse eBay)', `HTTP ${d.code} ${JSON.stringify(d.corps)}`);
+    dit(d.code === 200 && d.corps && d.corps.ok === true && /^https:\/\/auth\.(sandbox\.)?ebay\.com\//.test(String(d.corps.url || '')), '(24 déc.) eBay ouvert : un CLIENT reçoit l’adresse de connexion eBay', `HTTP ${d.code} ${JSON.stringify(d.corps).slice(0, 160)}`);
     EBAY_OUVERT_B.v = true; B_CLIENT.v = false;
   });
   await essaie('B relie SON eBay', async () => {
