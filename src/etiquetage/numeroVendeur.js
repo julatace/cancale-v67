@@ -32,7 +32,9 @@ import { droitsDuPlan } from '../../api/_lib/plan-regle.js';
 // l'offre (`droitsDuPlan(plan).numerosVrm`, lu dans `LIMITES_OFFRES` — Gratuit non, 9,99 € et au-dessus oui) — AUCUNE ligne
 // d'offre de plus, aucune liste recopiée. `undefined` (offre pas encore lue) ⇒ non ; `null` (abonnement pas exigé) ⇒ comme
 // `droitsDuPlan(null)` (tout). L'IA (la lecture « étiquette seule » d'une photo) a SA porte, `iaPermise` (src/etiquetage/lirePhoto.js).
-export const etiquetagePermis = (plan) => { if (plan === undefined) return false; try { return droitsDuPlan(plan).numerosVrm === true; } catch (_) { return false; } };
+// (24 déc.) SON numéro à lui reste à 9,99 € (Essentiel, décision de Julien du 23 déc. 22 h 30 : « à 9,99 : pas de numérotation VRM »,
+// mais le N° du vendeur, sa règle, oui) : la porte suit l'app COMPLÈTE (Gratuit = aperçu), plus `numerosVrm` (fermé à 9,99 depuis).
+export const etiquetagePermis = (plan) => { if (plan === undefined) return false; try { return droitsDuPlan(plan).app === 'complete'; } catch (_) { return false; } };
 
 export const CLE_REGLAGE_NUMERO_VENDEUR = 'vrm_numero_vendeur';
 export const CLE_NUMEROS_VENDEUR = 'vrm_numeros_vendeur';

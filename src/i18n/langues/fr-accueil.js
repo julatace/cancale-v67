@@ -248,7 +248,7 @@ export default {
   "accueil.prix.soloNom": "Solo {prix}/mois",
   "accueil.prix.soloLigne": " · une plateforme, tous ses comptes",
   "accueil.prix.proNom": "{prix}/mois",
-  "accueil.prix.proLigne": " · Vinted ou eBay au choix, tout VRM",
+  "accueil.prix.proLigne": " · Vinted ou eBay (bientôt) au choix, tout VRM",
   "accueil.offre.essaiPrix": { one: "{n} jour gratuit, puis {prix}/mois", other: "{n} jours gratuits, puis {prix}/mois" },
   "accueil.offre.essaiPrixSansCarte": { one: "{n} jour gratuit, sans carte, puis {prix}/mois", other: "{n} jours gratuits, sans carte, puis {prix}/mois" },
   "accueil.offre.achatsIllimites": "Comptes d’achat illimités.",
@@ -265,7 +265,7 @@ export default {
   "accueil.comment.3": "Ventes, colis et compta, rangés pour toi.",
   "accueil.comment.besoin": "Ce qu’il te faut",
   "accueil.offre.solo.court": "Une plateforme, tous tes comptes.",
-  "accueil.offre.pro.court": "Vinted ou eBay au choix, tout VRM, IA comprise.",
+  "accueil.offre.pro.court": "Vinted ou eBay (bientôt) au choix, tout VRM, IA comprise.",
   // (21 déc. 2026, décision finale de Julien) Les trois offres : Gratuit, Extension, Tout VRM (src/abonnement/offresInclus.js).
   "offres.nom.gratuit": "Gratuit",
   "offres.prixGratuit": "0 €",
@@ -335,10 +335,10 @@ export default {
   "partenaires.bandeau.refuser": "Refuser",
   "partenaires.bandeau.savoir": "En savoir plus",
   "accueil.prix.extensionNom": "{prix}/mois",
-  "accueil.prix.extensionLigne": " · Vinted ou eBay au choix, sans IA",
+  "accueil.prix.extensionLigne": " · Vinted ou eBay (bientôt) au choix, sans IA",
   "accueil.prix.illimiteNom": "{prix}/mois",
   "accueil.prix.illimiteLigne": " · Vinted et eBay (bientôt), tout VRM",
-  "accueil.offre.extension.court": "Vinted ou eBay au choix, automatisations sans limite, 10 annonces IA offertes. Jusqu’à 5 comptes. Stock, compta et CRM : 19,99 €.",
+  "accueil.offre.extension.court": "Vinted ou eBay (bientôt) au choix, automatisations sans limite, 10 annonces IA offertes. Jusqu’à 5 comptes. Stock, compta et CRM : 19,99 €.",
   "accueil.prix.illimiteLigne@ebayOuvert": " · Vinted et eBay, tout VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.illimite.court": "Vinted et eBay ensemble, bientôt, tout VRM.",
   "accueil.offre.illimite.court@ebayOuvert": "Vinted et eBay ensemble, tout VRM.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
@@ -356,7 +356,7 @@ export default {
   "offres.nom.illimite@ebayOuvert": "Tout VRM 2 plateformes",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.nomCourt.illimite": "Tout VRM 2 plateformes",
   "offres.court.extension": " · automatisations sans limite, {n} comptes",
-  "offres.court.pro": " · Vinted ou eBay au choix, tout VRM, IA comprise",
+  "offres.court.pro": " · Vinted ou eBay (bientôt) au choix, tout VRM, IA comprise",
   "offres.court.illimite": " · Tout VRM, plus l’IA en ligne",
   "offres.inclus.unePlateforme": "Vinted ou eBay, au choix (eBay bientôt)",
   "offres.inclus.unePlateforme@ebayOuvert": "Vinted ou eBay, au choix",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
@@ -372,14 +372,14 @@ export default {
   "offres.inclus.deuxPlateformes": "Vinted et eBay ensemble, bientôt, puis Leboncoin et Vestiaire",
   "offres.inclus.deuxPlateformes@ebayOuvert": "Vinted et eBay ensemble, puis Leboncoin et Vestiaire",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.plateformes": "Plateformes",
-  "offres.cmp.unePlateforme": "Vinted ou eBay",
+  "offres.cmp.unePlateforme": "Vinted ou eBay (bientôt)",
   "offres.cmp.court.iaOffertes": "{n} annonces/mois",
   "offres.cmp.iaOffertes": "{n} annonces/mois",
   "offres.cmp.toutes": "Vinted et eBay (bientôt)",
   "offres.cmp.toutes@ebayOuvert": "Vinted et eBay",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.vinted": "Vinted",
   "offres.cmp.ia": "IA",
-  "offres.confExtension.desc": "Vinted ou eBay au choix, jusqu’à 5 comptes, sans stock, numérotation VRM, achats reliés, compta, CRM ni IA. Tes numéros restent tels quels. Tes 5 comptes déjà actifs gardent leur place ; les autres restent en lecture, rien n’est supprimé. Stripe calcule la différence au prorata.",
+  "offres.confExtension.desc": "Vinted ou eBay (bientôt) au choix, jusqu’à 5 comptes, sans stock, numérotation VRM, achats reliés, compta, CRM ni IA. Tes numéros restent tels quels. Tes 5 comptes déjà actifs gardent leur place ; les autres restent en lecture, rien n’est supprimé. Stripe calcule la différence au prorata.",
   "offres.inclus.essentiel": "Le détail de tes ventes et de tes achats",
   "offres.inclus.sansCompta": "Totaux, analyses et compta dès 19,99 €",
   "offres.inclus.extensionTout": "Toutes les automatisations, sans limite",

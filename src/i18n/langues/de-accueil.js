@@ -248,7 +248,7 @@ export default {
   "accueil.prix.soloNom": "Solo {prix}/Monat",
   "accueil.prix.soloLigne": " · eine Plattform, alle ihre Konten",
   "accueil.prix.proNom": "{prix}/Monat",
-  "accueil.prix.proLigne": " · Vinted oder eBay nach Wahl, ganz VRM",
+  "accueil.prix.proLigne": " · Vinted oder eBay (bald) nach Wahl, ganz VRM",
   "accueil.offre.essaiPrix": { one: "{n} Tag kostenlos, dann {prix}/Monat", other: "{n} Tage kostenlos, dann {prix}/Monat" },
   "accueil.offre.essaiPrixSansCarte": { one: "{n} Tag kostenlos, ohne Karte, dann {prix}/Monat", other: "{n} Tage kostenlos, ohne Karte, dann {prix}/Monat" },
   "accueil.offre.achatsIllimites": "Unbegrenzte Einkaufskonten.",
@@ -265,7 +265,7 @@ export default {
   "accueil.comment.3": "Verkäufe, Pakete und Buchhaltung, für dich sortiert.",
   "accueil.comment.besoin": "Was du brauchst",
   "accueil.offre.solo.court": "Eine Plattform, alle deine Konten.",
-  "accueil.offre.pro.court": "Vinted oder eBay nach Wahl, ganz VRM, KI inklusive.",
+  "accueil.offre.pro.court": "Vinted oder eBay (bald) nach Wahl, ganz VRM, KI inklusive.",
   // (21 déc. 2026, décision finale de Julien) Les trois offres : Gratuit, Extension, Tout VRM (src/abonnement/offresInclus.js).
   "offres.nom.gratuit": "Kostenlos",
   "offres.prixGratuit": "0 €",
@@ -335,10 +335,10 @@ export default {
   "partenaires.bandeau.refuser": "Ablehnen",
   "partenaires.bandeau.savoir": "Mehr erfahren",
   "accueil.prix.extensionNom": "{prix}/Monat",
-  "accueil.prix.extensionLigne": " · Vinted oder eBay nach Wahl, ohne KI",
+  "accueil.prix.extensionLigne": " · Vinted oder eBay (bald) nach Wahl, ohne KI",
   "accueil.prix.illimiteNom": "{prix}/Monat",
   "accueil.prix.illimiteLigne": " · Vinted und eBay (bald), ganz VRM",
-  "accueil.offre.extension.court": "Vinted oder eBay nach Wahl, Automatisierungen ohne Limit, 10 KI-Anzeigen geschenkt. Bis zu 5 Konten. Lager, Buchhaltung und CRM: 19,99 €.",
+  "accueil.offre.extension.court": "Vinted oder eBay (bald) nach Wahl, Automatisierungen ohne Limit, 10 KI-Anzeigen geschenkt. Bis zu 5 Konten. Lager, Buchhaltung und CRM: 19,99 €.",
   "accueil.prix.illimiteLigne@ebayOuvert": " · Vinted und eBay, ganz VRM",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.offre.illimite.court": "Vinted und eBay zusammen, bald, ganz VRM.",
   "accueil.offre.illimite.court@ebayOuvert": "Vinted und eBay zusammen, ganz VRM.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
@@ -356,7 +356,7 @@ export default {
   "offres.nom.illimite@ebayOuvert": "Ganz VRM, 2 Plattformen",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.nomCourt.illimite": "Ganz VRM, 2 Plattformen",
   "offres.court.extension": " · unbegrenzte Automatisierungen, {n} Konten",
-  "offres.court.pro": " · Vinted oder eBay nach Wahl, ganz VRM, KI inklusive",
+  "offres.court.pro": " · Vinted oder eBay (bald) nach Wahl, ganz VRM, KI inklusive",
   "offres.court.illimite": " · Tout VRM, plus Online-KI",
   "offres.inclus.unePlateforme": "Vinted oder eBay, nach Wahl (eBay bald)",
   "offres.inclus.unePlateforme@ebayOuvert": "Vinted oder eBay, nach Wahl",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
@@ -372,14 +372,14 @@ export default {
   "offres.inclus.deuxPlateformes": "Vinted und eBay zusammen, bald, dann Leboncoin und Vestiaire",
   "offres.inclus.deuxPlateformes@ebayOuvert": "Vinted und eBay zusammen, dann Leboncoin und Vestiaire",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.plateformes": "Plattformen",
-  "offres.cmp.unePlateforme": "Vinted oder eBay",
+  "offres.cmp.unePlateforme": "Vinted oder eBay (bald)",
   "offres.cmp.court.iaOffertes": "{n} Anzeigen/Monat",
   "offres.cmp.iaOffertes": "{n} Anzeigen/Monat",
   "offres.cmp.toutes": "Vinted und eBay (bald)",
   "offres.cmp.toutes@ebayOuvert": "Vinted und eBay",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.cmp.vinted": "Vinted",
   "offres.cmp.ia": "KI",
-  "offres.confExtension.desc": "Vinted oder eBay nach Wahl, bis zu 5 Konten, ohne Lager, VRM-Nummerierung, verknüpfte Käufe, Buchhaltung, CRM und KI. Deine Nummern bleiben, wie sie sind. Deine 5 bereits aktiven Konten behalten ihren Platz; die anderen bleiben lesbar, nichts wird gelöscht. Stripe rechnet die Differenz anteilig ab.",
+  "offres.confExtension.desc": "Vinted oder eBay (bald) nach Wahl, bis zu 5 Konten, ohne Lager, VRM-Nummerierung, verknüpfte Käufe, Buchhaltung, CRM und KI. Deine Nummern bleiben, wie sie sind. Deine 5 bereits aktiven Konten behalten ihren Platz; die anderen bleiben lesbar, nichts wird gelöscht. Stripe rechnet die Differenz anteilig ab.",
   "offres.inclus.essentiel": "Die Einzelheiten deiner Verkäufe und Einkäufe",
   "offres.inclus.sansCompta": "Summen, Analysen und Buchhaltung ab 19,99 €",
   "offres.inclus.extensionTout": "Alle Automatisierungen, unbegrenzt",

@@ -191,8 +191,10 @@ const GESTES = [
 ];
 // ⚠️ `clic` (son geste à la main dans l'extension : répondre, accepter ou contre-offrir à la main, marquer envoyé) est
 // REFUSÉ au Gratuit (règle du 12 déc. « sans abonnement, aucune action, même un clic », reprise par `decisionGeste`) :
-// la grille du 21 déc. ne le dit pas — question posée à Julien (docs/qa/matrice.md, Q1). Le banc tient la règle en place.
-const GRATUIT_ATT = { republier: 'quota', favori: 'quota', offreAuto: 'quota', refusAuto: 'ok', contreAuto: 'offre', baisse: 'offre', repubAuto: 'offre', relierAchat: 'offre', bordereau: 'ok', clic: 'offre', lbcRepub: 'offre', lbcBord: 'offre', vcFavori: 'offre', ebayClic: 'offre' };
+// la grille du 21 déc. ne le dit pas — question posée à Julien (docs/qa/matrice.md, Q1).
+// ⚠️ (23 déc., arbitrage n° 2 de Julien, lot essentiel-leger, `decisionGeste` d'api/_lib/plan-regle.js) : au Gratuit, les gestes
+// FAITS À LA MAIN sont PERMIS, sans quota ; seules les automatisations restent fermées. `clic` : 'ok'.
+const GRATUIT_ATT = { republier: 'quota', favori: 'quota', offreAuto: 'quota', refusAuto: 'ok', contreAuto: 'offre', baisse: 'offre', repubAuto: 'offre', relierAchat: 'offre', bordereau: 'ok', clic: 'ok', lbcRepub: 'offre', lbcBord: 'offre', vcFavori: 'offre', ebayClic: 'offre' };
 const VINTED_SEUL = Object.fromEntries(GESTES.map((g) => [g.k, g.site === 'vinted' ? 'ok' : 'offre']));
 const TOUT = Object.fromEntries(GESTES.map((g) => [g.k, 'ok']));
 // (22 déc.) 20 € : SA plateforme seule, mais le BORDEREAU d'une vente faite ailleurs reste permis (obligation d'envoi, la
