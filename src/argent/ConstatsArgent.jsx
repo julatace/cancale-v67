@@ -249,7 +249,7 @@ function CarteAttente({ C }) {
   return (
     <Carte id="cd-attente" question={tr('argcd.att.q')}
       chiffre={<Chiffre valeur={v} pasSu={!A || A.valeur == null} attrs={{ 'data-argcd-attente': A && A.valeur != null ? String(A.valeur) : '', 'data-argcd-attente-n': A && A.n != null ? String(A.n) : '', 'data-argcd-au-moins': A && A.auMoins ? '1' : undefined }}/>}
-      ligne={!A ? tr('argcd.att.pasSu') : A.n == null ? tr('argcd.att.doute') : tr(A.n === 1 ? 'argcd.att.ligne1' : 'argcd.att.ligne', { n: nombre(A.n), j: A.seuil || '—' }) + (A.valeur != null && A.nPrix < A.n ? ' · ' + tr('argcd.att.prix', { k: A.nPrix }) : '')}
+      ligne={!A ? tr('argcd.att.pasSu') : A.n == null ? tr('argcd.att.doute') : A.valeur != null && A.nPrix < A.n ? tr('argcd.att.prix', { k: nombre(A.nPrix), n: nombre(A.n) }) : tr('argcd.att.ligne', { n: A.n, j: A.seuil || '—' })}
       pourquoi={<p>{tr('argcd.att.pourquoi')}</p>}/>
   );
 }
@@ -260,8 +260,8 @@ function CarteRefusees({ C, enCours }) {
   return (
     <Carte id="cd-refusees" question={tr('argcd.ref.q')} attente={enCours}
       chiffre={<Chiffre valeur={R ? (R.n ? tr('argcd.auMoins', { v: eur(R.ecart) }) : eur(0)) : ''} pasSu={!R} attrs={{ 'data-argcd-refusees': R ? String(R.n) : '', 'data-argcd-refusees-eur': R ? String(R.ecart) : '' }}/>}
-      ligne={R ? tr(R.n === 1 ? 'argcd.ref.ligne1' : 'argcd.ref.ligne', { n: nombre(R.n), k: nombre(R.base.items) }) : tr('argcd.ref.pasSu')}
-      pourquoi={<p>{tr('argcd.ref.pourquoi', { v: R ? R.base.ventes : 0 })}</p>}>
+      ligne={R ? tr('argcd.ref.ligne', { n: R.n }) : tr('argcd.ref.pasSu')}
+      pourquoi={<p>{tr('argcd.ref.pourquoi', { v: R ? R.base.ventes : 0, k: R ? R.base.items : 0 })}</p>}>
       {R && R.lignes.length ? <Liste id="refusees" lignes={R.lignes.map((l) => ({ cle: l.item, t: l.titre || tr('argcd.ref.sansTitre'), v: tr('argcd.ref.rangee', { o: eur(l.offre), v: eur(l.vente) }) }))}/> : null}
     </Carte>
   );

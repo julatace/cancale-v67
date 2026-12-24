@@ -204,13 +204,14 @@ const J = 86400000;
   console.log('I. Textes');
   const langues = ['fr', 'en', 'es', 'it', 'de'];
   const charge = async (l, f) => { try { return (await import(pathToFileURL(path.join(SRC, 'i18n/langues', l, f)).href + '?t=' + Date.now())).default; } catch (_) { return null; } };
-  const CLES_AA = ['argcd.att.q', 'argcd.att.pasSu', 'argcd.att.doute', 'argcd.att.ligne', 'argcd.att.ligne1', 'argcd.att.prix', 'argcd.att.pourquoi', 'argcd.ref.q', 'argcd.ref.pasSu', 'argcd.ref.ligne', 'argcd.ref.ligne1', 'argcd.ref.rangee', 'argcd.ref.sansTitre', 'argcd.ref.pourquoi'];
+  const CLES_AA = ['argcd.att.q', 'argcd.att.pasSu', 'argcd.att.doute', 'argcd.att.ligne', 'argcd.att.prix', 'argcd.att.pourquoi', 'argcd.ref.q', 'argcd.ref.pasSu', 'argcd.ref.ligne', 'argcd.ref.rangee', 'argcd.ref.sansTitre', 'argcd.ref.pourquoi'];
   const CLES_C = ['compta.acreLigneSansDebut', 'compta.acreLigneJusqua', 'compta.acreLigneFinie', 'compta.acreNon', 'compta.acreAvant', 'compta.acreApres', 'cj2.pertes.titre', 'cj2.pertes.n', 'cj2.pertes.n1', 'cj2.pertes.sansPrix', 'cj2.pertes.pasSu', 'cj2.pertes.aide'];
   for (const l of langues) {
     const aa = await charge(l, 'argentAnalyses.js'), cc = await charge(l, 'compta.js');
     const manque = [...CLES_AA.filter((k) => !aa || !aa[k]), ...CLES_C.filter((k) => !cc || !cc[k])];
     verif(!manque.length, `${l} : clés présentes (${manque.slice(0, 3).join(', ')})`);
-    const longues = aa ? Object.entries(aa).filter(([k]) => k.startsWith('argcd.') && !/pourquoi/.test(k)).filter(([, v]) => String(v).replace(/\{[^}]+\}/g, 'X').split(/\s+/).filter(Boolean).length > 8) : [['?', '']];
+    const formes = (v) => (v && typeof v === 'object' ? Object.values(v) : [v]);
+    const longues = aa ? Object.entries(aa).filter(([k]) => k.startsWith('argcd.') && !/pourquoi/.test(k)).filter(([, v]) => formes(v).some((x) => String(x).replace(/\{[^}]+\}/g, 'X').split(/\s+/).filter(Boolean).length > 8)) : [['?', '']];
     verif(!longues.length, `${l} : lignes visibles des constats ≤ 8 mots (${longues.slice(0, 2).map((x) => x[0]).join(', ')})`);
   }
   const fr = await charge('fr', 'argentAnalyses.js');
