@@ -52,15 +52,14 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // B1
   const mB = /const BARRE_DU_BAS=\[([^\]]*)\]/.exec(app);
   const ids = mB ? mB[1].split(',').map((x) => x.trim().replace(/'/g, '')).map((x) => (x === 'ID_PAIRES' ? 'paires' : x)) : [];
-  const mO = /const ORDRE_NATIF=\[([^\]]*)\]/.exec(app);
-  let ordre = mO ? mO[1].split(',').map((x) => x.trim().replace(/'/g, '')).map((x) => (x === 'ID_PAIRES' ? 'paires' : x)) : [];
-  // (9 déc., onglets-au-choix) La barre suit SON choix (src/ongletsChoix.js) : rien posé ⇒ ONGLETS_DEFAUT, qui doit être cette barre.
-  if (!mO && /const ORDRE_NATIF=barreChoisie\.ids/.test(app)) {
-    const oc = (() => { try { return fs.readFileSync(path.join(R, 'src', 'ongletsChoix.js'), 'utf8'); } catch (_) { return ''; } })();
-    const mD = /export const ONGLETS_DEFAUT = Object\.freeze\(\[([^\]]*)\]\)|export const ONGLETS_DEFAUT = \[([^\]]*)\]/.exec(oc);
-    ordre = mD ? (mD[1] || mD[2]).split(',').map((x) => x.trim().replace(/'/g, '')).filter(Boolean) : [];
-  }
-  dit(JSON.stringify(ids) === JSON.stringify(barre) && JSON.stringify(ordre) === JSON.stringify(barre), 'B1 la barre = Aujourd\'hui · Annonces · Ventes · Achats · Argent', JSON.stringify({ ids, ordre }));
+  // (24 déc., train 7 — un seul catalogue) La barre DESSINÉE est celle du niveau en cours, posée par la coque depuis
+  // src/navigation/espaces.js (`idsBarre` ⇐ `barreDe`) : rien posé ⇒ Ma journée · les sites prouvés · Stock · Argent (Argent en
+  // dernier, Ma journée en tête) ; `BARRE_DU_BAS` reste la liste des écrans qui REMPLACENT l'historique (H1, ci-dessus).
+  let N = null; try { N = await import(pathToFileURL(path.join(R, 'src', 'navigation', 'espaces.js')).href); } catch (_) {}
+  const d0 = N ? N.barreN1Defaut([]) : null, d2 = N ? N.barreN1Defaut(['vinted', 'ebay']) : null;
+  dit(JSON.stringify(ids) === JSON.stringify(barre), 'B1 les écrans de la barre qui remplacent l\'historique : Aujourd\'hui · Annonces · Ventes · Achats · Argent', JSON.stringify(ids));
+  dit(!!d0 && JSON.stringify(d0) === JSON.stringify(['journee', 'garage', 'compta']) && JSON.stringify(d2) === JSON.stringify(['journee', 'vinted', 'ebay', 'garage', 'compta']), 'B1 la barre dessinée par défaut (src/navigation/espaces.js) : Ma journée · sites prouvés · Stock · Argent', JSON.stringify({ d0, d2 }));
+  dit(/<Natif\.BarreOnglets onglets=\{ongletsNiveaux\}/.test(app) && /const idsNiv=String\(idsBarre\|\|''\)/.test(app) && !/ORDRE_NATIF/.test(app), 'B1 la barre du bas dessine `idsBarre` (le catalogue de src/navigation/espaces.js), aucune autre liste', '');
   // (17 nov., Julien, trois fois : « Le + dégueulasse ») PLUS DE DISQUE dans la barre, réglage allumé ou éteint : cinq onglets.
   dit(!/<DisqueEventail\b/.test(app), 'B1 aucun disque « + » dans la barre (cinq onglets, rien entre eux)');
   // B2

@@ -103,6 +103,25 @@ d'extension à inventer). La branche part donc de `origin/claude/vinted-ebay-arc
     onglets-v3 Ventes : V2 et V8 verts ; reste V1 = le squelette de Ventes ne tient pas la place du bouton « Imprimer N bordereaux »
     (78 px insérés entre « Coût d'achat » et « À envoyer » à l'arrivée des données) — contenu de l'écran, pas la navigation ;
     l'agent du design (offres-v3) dit que ce n'est pas son lot non plus : à confier.
+- 5e passe (24 déc., train 7, branche claude/navigation-catalogue-unique-24dec) — UN SEUL CATALOGUE DE BARRE :
+  - src/navigation/espaces.js est LE catalogue : la barre du téléphone, la tête de la colonne de l'ordinateur (`barreColonne`), le
+    Menu (« Plus » = les écrans du défaut qu'elle a retirés, `horsBarreNiveau1`), la tête (`tabsBarreN1` ⇐ `idsNiveau1`) et l'entrée
+    allumée lisent SA barre du niveau 1, posée par la coque (`poserEspacePage(espace, ids, n1)`) ;
+  - « Admin » posé par le PROPRIÉTAIRE au téléphone est aussi en tête de la colonne de l'ordinateur (téléphone et ordinateur restent
+    deux barres ; seul l'outil du propriétaire suit d'un appareil à l'autre) ; un autre compte ne l'a jamais (A9, A10) ;
+  - src/ongletsChoix.js ne garde que le contexte (sites prouvés, eBay) et le site en cours ; l'ancienne barre du 9 déc.
+    (`vrm_onglets_barre`, « Plus », src/onglets/ModifierBarre.jsx, src/onglets/edition.js, `HoteModifierOnglets`) est RETIRÉE — la
+    clé reste dans SYNC_KEYS (rien perdu), plus lue ; Réglages → « Onglets de la barre » ouvre « Modifier la barre » des espaces
+    (avant : l'ancienne feuille, l'autre catalogue) ;
+  - audit-espaces A10 (Admin du téléphone dans la colonne) + A11 (un seul catalogue : aucune exportation ni importation de l'ancien,
+    la coque lit espaces.js), 4 mutations rouges ; audit-onglets-choix réécrit sur `vrm_barres` + le site en cours (4 mutations) ;
+    audit-onglets-sites P4–P6 et audit-barre-achats B1 rejugés sur la barre du 23 déc. (Ma journée · sites prouvés · Stock · Argent) ;
+  - Leboncoin : la couleur de son espace est l'encre secondaire (`--n-encre-2`), monochrome comme le « lbc » des marques — aucun orange
+    (audit-style-vintex S6 vert, l'audit n'est pas affaibli) ;
+  - le lien `dist` commis par erreur au merge nouveau-partout (08aa462f15) est retiré ; `/dist` ajouté à .gitignore ;
+  - reste : la forme d'attente du démarrage (public/, audit-demarrage-titres) lit encore `vrm_onglets_barre` pour dessiner la barre
+    grise de la 1re image — à rebrancher sur `vrm_barres` (dessin seulement, aucun geste) ; « Onglets de la barre » n'est pas proposé
+    dans les Réglages de l'ordinateur (`!ordiR`, d'avant ce lot).
 - Rouges d'avant ce lot (identiques sur main, non touchés) : natif-coque K2 (v4.css lit `env()` en direct : la zone sûre simulée du banc
   ne s'applique pas) et K3 (`.n-barre-centre` absent de la tête v4) ; audit-onglets-d C3.
 - Étape 5 : bancs E1–E11 de `navigation-sites` (une ligne du tableau chacun) + audits ; à compléter si une ligne manque.
