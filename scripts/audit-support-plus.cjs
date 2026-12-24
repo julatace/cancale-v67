@@ -7,7 +7,8 @@
 //   L  56 · délai : 24 h en semaine, 48 h le week-end (heure de Paris) ;
 //   A  75 · l'accès : ouvert par le CLIENT seul ; 30 min ; le propriétaire seul lit (403 sinon) ; sans accord ⇒ 403 ;
 //         chaque lecture est d'abord journalisée chez le client (journal pas écrit ⇒ rien lu) ; fermé ⇒ 403 ; expiré ⇒ 403 ;
-//         accès forgé par le client (sans sceau) ⇒ 403 ; ligne lourde refusée ; AUCUNE écriture hors du journal ;
+//         accès forgé par le client (sans sceau) ⇒ 403 ; ligne lourde refusée ; jetons eBay (`ebay_tokens*`) jamais lus
+//         ni listés ; AUCUNE écriture hors du journal ;
 //   I  100 · idées : proposer (masqué), voter une fois par compte, retirer son vote ; 3 par jour ; statut au propriétaire
 //         seul ; jamais l'identifiant de l'auteur ni des votants dans la réponse ;
 //   C  le câblage : api/compte.js route ces vues et actions, aucune fonction api/ ajoutée.
@@ -159,6 +160,16 @@ async function controles(racine) {
   const quoi = mon.corps.journal.map((e) => e.quoi);
   dit(mon.code === 200 && quoi.filter((q) => q === 'liste').length === 1 && quoi.filter((q) => q === 'ligne').length === 1 && quoi.includes('ouvert'), 'A11 le client voit chaque consultation dans SON journal', JSON.stringify(quoi));
   dit(mon.corps.journal.some((e) => e.quoi === 'ligne' && e.id === 'vinted_ventes'), 'A12 le journal nomme la ligne lue');
+  // (24 déc., revue sécurité) Les jetons eBay (`ebay_tokens*`) : la RLS les cache au navigateur du CLIENT lui-même (058) ; l'accès
+  // « ce que le client voit » ne les lit JAMAIS (refresh_token = 18 mois de droit de vendre en son nom), ni ne les liste.
+  B.base.set(`${C}|ebay_tokens`, { refresh_token: 'v^1.1#SECRET-REFRESH' });
+  B.base.set(`${C}|ebay_tokens_acces`, { access: 'v^1.1#SECRET-ACCES' });
+  B.base.set(`${C}|ebay_tokens_0123456789abcdef`, { refresh_token: 'v^1.1#SECRET-2' });
+  const jet = [];
+  for (const l of ['ebay_tokens', 'ebay_tokens_acces', 'ebay_tokens_0123456789abcdef', 'EBAY_TOKENS']) jet.push(await SP.lireCommeSupport({ utilisateur: { id: P }, de: C, ligne: l, ...o, maintenant: T0 + 3 * 60e3 }));
+  dit(jet.every((r) => r.code !== 200 && !/SECRET/.test(JSON.stringify(r.corps))), 'A9b un jeton eBay du client (ebay_tokens*) n’est JAMAIS lu par le support', jet.map((r) => r.code).join(','));
+  const lstJ = await SP.lireCommeSupport({ utilisateur: { id: P }, de: C, ...o, maintenant: T0 + 3 * 60e3 });
+  dit(lstJ.code === 200 && !lstJ.corps.lignes.some((l) => /^ebay_tokens/i.test(l.id)), 'A9c les lignes des jetons eBay ne sont même pas listées');
   // Journal pas écrit ⇒ rien n'est lu.
   B.panne((w, id) => w === C && id === 'support_acces');
   const avantPanne = B.journalReq.filter((r) => r.methode === 'GET' && r.id === 'vinted_ventes').length;
@@ -233,6 +244,10 @@ const MUTATIONS = [
   ['api/_lib/boite-idees.js', "if (!c.estProprio) { refus = { code: 403, raison: 'proprietaire' }; return undefined; }", ""],
   ['src/supportRegle.js', "const heures = /^(Sat|Sun)/.test(jourParis(t)) ? DELAI_WEEKEND_H : DELAI_SEMAINE_H;", "const heures = DELAI_SEMAINE_H;"],
   ['src/supportRegle.js', "return { id: i.id, texte: i.texte, at: i.at,", "return { de: i.de, id: i.id, texte: i.texte, at: i.at,"],
+  // (24 déc., revue sécurité) les jetons eBay du client jamais lus ni listés par le support
+  ['api/_lib/support-plus.js', "if (id !== null && LIGNE_SECRETE.test(id)) return { code: 403, corps: { ok: false, raison: 'secrete' } };", ""],
+  ['api/_lib/support-plus.js', "x.id !== ID_ACCES && !LIGNE_SECRETE.test(String(x.id || ''))", "x.id !== ID_ACCES"],
+  ['src/supportRegle.js', "export const LIGNE_SECRETE = /^ebay_tokens/i;", "export const LIGNE_SECRETE = /^ebay_tokens$/;"],
 ];
 
 (async () => {

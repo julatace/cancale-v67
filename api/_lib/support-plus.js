@@ -22,7 +22,7 @@ import { modifierLigneCas } from './cas.js';
 import { proprietaireInstallation } from './signalement.js';
 import { sceauValable, lireJson, exigerProprio, adresseCompte, marquerDemandeTraitee, SELECT_LISTE } from './demande-aide.js';
 import { normaliserDemandeAide, PREFIXE_AIDE, ID_AIDE, CHAMPS_AIDE } from '../../src/demandeAide.js';
-import { PREFIXE_REPONSE, REPONSES_PAR_FIL, normaliserReponse, delaiReponse, ID_ACCES, DUREE_ACCES_MS, accesOuvert, journalPropre, JOURNAL_MAX, LIGNE_LOURDE, TAILLE_LIGNE_MAX } from '../../src/supportRegle.js';
+import { PREFIXE_REPONSE, REPONSES_PAR_FIL, normaliserReponse, delaiReponse, ID_ACCES, DUREE_ACCES_MS, accesOuvert, journalPropre, JOURNAL_MAX, LIGNE_LOURDE, LIGNE_SECRETE, TAILLE_LIGNE_MAX } from '../../src/supportRegle.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID_LIGNE = /^[a-z0-9_.:-]{1,120}$/i;
@@ -204,6 +204,8 @@ export async function lireCommeSupport({ utilisateur, de, ligne = null, env = pr
   if (!UUID.test(owner) || owner === p.proprio) return { code: 400, corps: { ok: false, raison: 'id' } };
   const id = ligne == null || ligne === '' ? null : String(ligne);
   if (id !== null && (!ID_LIGNE.test(id) || LIGNE_LOURDE.test(id))) return { code: 400, corps: { ok: false, raison: id && ID_LIGNE.test(id) ? 'lourde' : 'id' } };
+  // (24 déc., revue sécurité) Les jetons eBay du client (058 les cache à SA propre session) : jamais lus, refusés AVANT le journal.
+  if (id !== null && LIGNE_SECRETE.test(id)) return { code: 403, corps: { ok: false, raison: 'secrete' } };
   const { url, service } = cfg(env);
   const h = sbCle(service);
   const at = new Date(maintenant).toISOString();
@@ -217,7 +219,7 @@ export async function lireCommeSupport({ utilisateur, de, ligne = null, env = pr
   if (id === null) {
     const rows = await lireJson(fetcher, `${url}/rest/v1/app_data?owner=eq.${owner}&select=id,updated_at,capturedAt:data->>capturedAt,n:data->>nItems&order=id.asc&limit=1000`, h);
     if (!rows) return { code: 503, corps: { ok: false, raison: 'base' } };
-    return { code: 200, corps: { ok: true, lignes: rows.filter((x) => x.id !== ID_ACCES).map((x) => ({ id: String(x.id), lourde: LIGNE_LOURDE.test(String(x.id)), capturedAt: iso(x.capturedAt) || null, n: x.n == null ? null : Number(x.n), creeeLe: iso(x.updated_at) })) } };
+    return { code: 200, corps: { ok: true, lignes: rows.filter((x) => x.id !== ID_ACCES && !LIGNE_SECRETE.test(String(x.id || ''))).map((x) => ({ id: String(x.id), lourde: LIGNE_LOURDE.test(String(x.id)), capturedAt: iso(x.capturedAt) || null, n: x.n == null ? null : Number(x.n), creeeLe: iso(x.updated_at) })) } };
   }
   const rows = await lireJson(fetcher, `${url}/rest/v1/app_data?owner=eq.${owner}&id=eq.${encodeURIComponent(id)}&select=data&limit=1`, h);
   if (!rows) return { code: 503, corps: { ok: false, raison: 'base' } };

@@ -44,6 +44,11 @@ export const JOURNAL_MAX = 200;
 // et ses propres lignes de support.
 export const LIGNE_LOURDE = /^(main$|label_|aide_capture_|bordereau|pdf|transactions?|commandes?|support_acces$)/i;
 export const TAILLE_LIGNE_MAX = 512 * 1024;
+// ⚠️ (24 déc., revue sécurité) Ce que l'accès ne lit NI ne liste JAMAIS : les lignes que la base cache au navigateur du
+// client LUI-MÊME (migration 058 : `ebay_tokens*` — son refresh_token eBay, 18 mois de droit de vendre en son nom, et son
+// jeton d'accès). « Ce que le client voit » ne va jamais au-delà de ce que SA session lirait. La clé de service, elle, les lit :
+// le refus est donc ICI, avant toute lecture (insensible à la casse : jamais un contournement par l'orthographe).
+export const LIGNE_SECRETE = /^ebay_tokens/i;
 export const QUOI_JOURNAL = ['ouvert', 'ferme', 'liste', 'ligne'];
 // L'accès est ouvert si : posé par le serveur (sceau vérifié ailleurs), commencé, pas fini, pas fermé.
 export function accesOuvert(d, maintenant = Date.now()) {
