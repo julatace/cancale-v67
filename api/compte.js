@@ -144,6 +144,7 @@ import { prendreDebitPublic, refuserTropVite } from './_lib/debit-vendeur.js';  
 import { verrouCheckout, MESSAGES_VERROU } from './_lib/checkout-unique.js';   // (16 nov., H19)
 import { freinFork } from './_lib/frein-fork.js';   // (12 nov., M54)
 import { lireJetonBilan, lireChoixBilan, ecrireChoixBilan, lireEnvoisBilan, choixEffectif } from './_lib/bilan-mois.js';
+import { lireJetonLettre, lireLigneLettre, ecrireLigneLettre, lireChoixLettre, appliquerDemande, toutCoupe } from './_lib/lettre-choix.js';   // (24 déc.) lettre des nouveautés, « préviens-moi »
 import { envoyerMailEssai } from './_lib/mail-essai.js';
 import { configurationRelances, lireJeton as lireJetonRelance, ecrireChoix as ecrireChoixRelance, lireChoix as lireChoixRelance, lireEnvois as lireEnvoisRelance, envoyerBienvenue, adresseDuCompte } from './_lib/relances-essai.js';
 import { tm, langueMail, eurosMail, moisMail } from './_lib/mail-textes.js';
@@ -2732,6 +2733,43 @@ async function relances(req, res) {
   });
 }
 
+// ── LES NOUVELLES DEMANDÉES (24 déc., arrivee-client, api/_lib/lettre-choix.js) ─
+//   GET  ?d=<jeton>        le lien « ne plus recevoir » : N'ÉCRIT RIEN, une page avec UN bouton (un antivirus ouvre les liens) ;
+//   POST ?d=<jeton>&page=1 ce bouton : lettre éteinte, attentes closes ;
+//   POST ?d=<jeton>        le « un clic » du logiciel de messagerie (RFC 8058) ;
+//   GET  (session)         { lettre: bool|null, attente: { leboncoin: bool, vestiaire: bool }|null, configure } ;
+//   POST (session) { lettre?: bool, attente?: { site: bool } } : lu, fusionné, réécrit — une lecture ratée n'écrit RIEN.
+async function lettreRoute(req, res) {
+  const m = req.method;
+  const d = String((req.query && req.query.d) || '');
+  if (d) {
+    const owner = lireJetonLettre(d);
+    if (!owner) return m === 'GET' ? pageDesinscription(res, 400, langueNavigateurReq(req), 'lettre', 'inconnu') : repondre(res, 400, { ok: false });
+    if (m === 'GET') return pageDesinscription(res, 200, await langueDeLaPage(owner, req), 'lettre', 'question', `/api/compte?mode=lettre&d=${encodeURIComponent(d)}&page=1`);
+    if (m !== 'POST') return repondre(res, 405, { ok: false });
+    const ok = await ecrireLigneLettre(owner, toutCoupe());
+    if (String((req.query && req.query.page) || '') !== '1') return repondre(res, ok ? 200 : 503, { ok });
+    const L = await langueDeLaPage(owner, req);
+    return ok ? pageDesinscription(res, 200, L, 'lettre', 'fait') : pageDesinscription(res, 503, L, 'lettre', 'echec');
+  }
+  const u = await utilisateurDe(req);
+  if (u === undefined) return repondre(res, 503, { ok: false, raison: 'connexion-injoignable' });
+  if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
+  if (!process.env.SUPABASE_SERVICE_KEY) return repondre(res, 503, { ok: false, raison: 'non-configure' });
+  const lue = await lireLigneLettre(u.id);
+  const vue = (x) => { const c = lireChoixLettre(x); return { lettre: c.lettre, attente: { leboncoin: !!c.attente.leboncoin, vestiaire: !!c.attente.vestiaire } }; };
+  if (m === 'GET') {
+    if (lue === undefined) return repondre(res, 200, { ok: true, lettre: null, attente: null, configure: configurationRelances().pret });
+    return repondre(res, 200, { ok: true, ...vue(lue), configure: configurationRelances().pret });
+  }
+  const corps = await lireCorpsJson(req);
+  if (lue === undefined) return repondre(res, 503, { ok: false, raison: 'lecture' });
+  const nouvelle = appliquerDemande(lue, corps);
+  if (!nouvelle) return repondre(res, 400, { ok: false, raison: 'corps' });
+  const ok = await ecrireLigneLettre(u.id, nouvelle);
+  return repondre(res, ok ? 200 : 503, ok ? { ok: true, ...vue(nouvelle) } : { ok: false });
+}
+
 // ── LE BILAN DU MOIS PAR E-MAIL (8 nov., api/_lib/bilan-mois.js) ─────────────
 //   GET  ?d=<jeton>        le lien « ne plus recevoir ce bilan » : N'ÉCRIT RIEN,
 //                          une page avec UN bouton (un antivirus ouvre les liens) ;
@@ -3230,6 +3268,8 @@ export default async function handler(req, res) {
   if (mode === 'relances') return (m === 'GET' || m === 'POST') ? relances(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   // (8 nov.) Le bilan du mois par e-mail : état, choix, lien « ne plus recevoir ».
   if (mode === 'bilan-mois') return (m === 'GET' || m === 'POST') ? bilanMois(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  // (24 déc., arrivee-client) La lettre des nouveautés (opt-in) et « Préviens-moi quand Leboncoin / Vestiaire ouvre ».
+  if (mode === 'lettre') return (m === 'GET' || m === 'POST') ? lettreRoute(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'mail-essai') return m === 'POST' ? mailEssaiRoute(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
   // (1er déc., lot mails-cycle) Le bouton d'un e-mail du cycle : lien SIGNÉ ⇒ 302 vers Stripe (portail de CE client,
   // page de SA facture ouverte) ou la page Abonnement. Aucune session exigée : le lien ne fait qu'ouvrir une page Stripe.
