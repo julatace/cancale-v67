@@ -15,7 +15,7 @@
 //     l'app d'un abonné à 19,99 € (la règle « pas su ne bride pas un abonné », CLAUDE.md §5) ; le serveur, lui, refuse seul.
 // Pur, hors `memoire` (localStorage, injectable pour les audits).
 // ═══════════════════════════════════════════════════════════════════════════
-import { porteeApp, ecranAppOuvert, reglageAppOuvert, PORTEES_APP, PORTEE_COMPLETE, PORTEE_EXTENSION, PORTEE_EBAY, OFFRE_CIBLE_APP, AVANTAGES_APP } from '../../api/_lib/plan-regle.js';
+import { porteeApp, ecranAppOuvert, reglageAppOuvert, reglageRangeeOuverte, PORTEES_APP, PORTEE_COMPLETE, PORTEE_EXTENSION, PORTEE_EBAY, OFFRE_CIBLE_APP, AVANTAGES_APP } from '../../api/_lib/plan-regle.js';
 
 export { PORTEE_COMPLETE, PORTEE_EXTENSION, PORTEE_EBAY, OFFRE_CIBLE_APP, AVANTAGES_APP };
 export const CLE_PORTEE = 'vrm_portee_app';
@@ -54,6 +54,11 @@ export function porteEcranApp(portee, tab) {
 }
 // Une catégorie de Réglages est-elle ouverte ?
 export const reglageOuvertIci = (portee, categorie) => reglageAppOuvert(portee, categorie);
+// (24 déc., « tout faire ») Une rangée de Réglages : la catégorie, puis la liste fermée de l'aide à 9,99 € Vinted (`reglageRangeeOuverte`).
+export const rangeeOuverteIci = (portee, categorie, id) => reglageRangeeOuverte(portee, categorie, id);
 // L'onglet où poser quelqu'un qui arrive sur un écran fermé : Vinted reste où il est (la carte d'accueil le remplace) ;
 // eBay part sur ses annonces (un écran ouvert).
+// (24 déc., « tout faire ») La page eBay › Automatismes à 9,99 € eBay : le serveur refuse chaque réglage (`ACTIONS_EBAY_AUTOMATISMES`,
+// `decisionEbayPlan` ⇒ raison « plan ») ; la page ne s'ouvre plus sur des interrupteurs qui échouent : l'île « Passer à 19,99 € ».
+export const automatismesEbayFermes = (portee) => portee === PORTEE_EBAY;
 export const ongletDeRepli = (portee) => (portee === PORTEE_EBAY ? 'annonces' : null);

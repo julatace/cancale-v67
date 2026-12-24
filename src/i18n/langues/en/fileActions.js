@@ -28,5 +28,10 @@ export default {
   "ext.direct.s.apresvente": "After-sale",
   "ext.direct.s.pause": "Pause the listing",
   "ext.direct.s.retrait": "Withdraw the listing",
-  "ext.direct.s.autre": "Action"
+  "ext.direct.s.autre": "Action",
+  "ext.arret.titre": "Stop all automatic actions",
+  "ext.arret.sous": "Your computer stops within a minute.",
+  "ext.arret.bouton": "Stop everything",
+  "ext.arret.fait": "Stop requested: your extension stops within a minute.",
+  "ext.arret.pourquoi": "From this phone, the stop is saved in your VRM account. The extension on your computer reads it within a minute, finishes the current action, then starts no other. Nothing is sent to Vinted. “Resume” appears here to start again."
 };

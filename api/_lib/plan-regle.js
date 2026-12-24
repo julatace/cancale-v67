@@ -438,12 +438,20 @@ export const OFFRE_CIBLE_APP = PLAN_PRO;
 // Les onglets de l'app ouverts à 9,99 € Vinted : Réglages (profil, Mon compte, abonnement) et le Menu (la navigation : chaque
 // tuile mène à l'île).
 // (24 déc., soir, Julien) + la page de l'extension et Connexions : sans elles, un client ne peut ni installer ni relier l'extension.
-export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions']);
+// (24 déc., « tout faire » — Julien : « tout doit être contrôlable depuis le téléphone et l'ordinateur… pour chaque abonnement ») + le
+// PARRAINAGE : la rangée « Parrainage » de Mon compte menait à l'île, le lien de parrain n'était joignable nulle part à 9,99 € (l'écran
+// ne montre que le programme de parrainage, aucune donnée de vente). Matrice : docs/passation/2026-12-24-tout-faire.md.
+export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions', 'parrainage']);
 // À 9,99 € eBay : + les écrans eBay de base (annonces, ventes et bordereaux, messages et offres, l'espace eBay) et ses comptes.
-export const ECRANS_APP_EBAY = Object.freeze(['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts']);
+export const ECRANS_APP_EBAY = Object.freeze(['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts', 'parrainage']);
 // Les catégories de Réglages ouvertes (src/parametres/categories.js, et `site-ebay` : les réglages du site eBay).
 // (24 déc., soir) + Apparence (langue, thème) et Notifications : régler l'essentiel ; le lien de parrain est dans Mon compte.
-export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'apparence', 'notifications']);
+// (24 déc., « tout faire ») + « Aide », RÉDUITE à ce qui aide sans montrer aucune donnée (`AIDE_APP_EXTENSION`) : écrire au support,
+// signaler un souci et suivre ses signalements, le centre d'aide, l'aide de l'extension, les nouveautés, la version. Avant, un abonné à
+// 9,99 € Vinted ne pouvait joindre le support nulle part dans l'app (« Tout va bien ? », les vérifications et le dépannage restent fermés :
+// ils lisent ses comptes et ses colis).
+export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'apparence', 'notifications', 'aide']);
+export const AIDE_APP_EXTENSION = Object.freeze(['aide-extension', 'centre-aide', 'support', 'signaler', 'mes-signalements', 'quoi-de-neuf', 'mon-avis', 'version', 'telephone-ordinateur']);
 export const REGLAGES_APP_EBAY = Object.freeze(['compte', 'plateformes', 'ventes', 'apparence', 'notifications', 'aide', 'site-ebay']);
 // Les actions de la route eBay fermées à 9,99 € eBay : les AUTOMATISMES (réglage et passage des automatismes eBay, des relances
 // et de l'évaluation automatiques). Les lire reste permis (l'écran dit « dès 19,99 € »).
@@ -467,6 +475,14 @@ export function reglageAppOuvert(portee, categorie) {
   if (portee === PORTEE_EXTENSION) return REGLAGES_APP_EXTENSION.includes(c);
   if (portee === PORTEE_EBAY) return REGLAGES_APP_EBAY.includes(c);
   return false;
+}
+// Une RANGÉE de Réglages est-elle ouverte ? `categorie` : sa catégorie (src/parametres/categories.js `categorieDe`). À la portée
+// `extension`, la catégorie « aide » n'ouvre que `AIDE_APP_EXTENSION` (liste FERMÉE : une rangée d'aide nouvelle reste fermée tant
+// qu'elle n'y est pas ajoutée) ; ailleurs, la catégorie décide seule (`reglageAppOuvert`).
+export function reglageRangeeOuverte(portee, categorie, id) {
+  if (!reglageAppOuvert(portee, categorie)) return false;
+  if (portee === PORTEE_EXTENSION && String(categorie || '') === 'aide') return AIDE_APP_EXTENSION.includes(String(id == null ? '' : id));
+  return true;
 }
 // Les 3 avantages de 19,99 € dits sur la carte : les fonctions que `OFFRE_MINIMALE` réserve à l'offre cible, dans cet ordre.
 export const AVANTAGES_APP = Object.freeze(['stock', 'compta', 'ia'].filter((k) => OFFRE_MINIMALE[k] === OFFRE_CIBLE_APP));

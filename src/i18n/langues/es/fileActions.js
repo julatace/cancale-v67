@@ -28,5 +28,10 @@ export default {
   "ext.direct.s.apresvente": "Posventa",
   "ext.direct.s.pause": "Pausar el anuncio",
   "ext.direct.s.retrait": "Retirar el anuncio",
-  "ext.direct.s.autre": "Acción"
+  "ext.direct.s.autre": "Acción",
+  "ext.arret.titre": "Detener todas las acciones automáticas",
+  "ext.arret.sous": "Tu ordenador se detiene en un minuto.",
+  "ext.arret.bouton": "Detener todo",
+  "ext.arret.fait": "Parada solicitada: tu extensión se detiene en un minuto.",
+  "ext.arret.pourquoi": "Desde este teléfono, la parada se guarda en tu cuenta VRM. La extensión de tu ordenador la lee en un minuto, termina la acción en curso y no empieza ninguna otra. No se envía nada a Vinted. «Reanudar» aparece aquí para volver a empezar."
 };

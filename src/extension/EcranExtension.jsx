@@ -182,6 +182,13 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
 
   const reprendre = (uid) => ecrire(avecReprise(brut && typeof brut === 'object' ? brut : {}, uid));
   const reprendreTout = () => { ecrire(avecToutArrete(brut && typeof brut === 'object' ? brut : {}, false, Date.now())); try { vmrCmd({ cmd: 'toutArreter', on: false }); } catch (_) {} };
+  // (24 déc., « tout faire » — Julien : « tout doit être contrôlable depuis le téléphone ») « TOUT ARRÊTER » D'AILLEURS QUE L'ORDINATEUR :
+  // le même réglage synchronisé que la ligne « En direct » (`vinted_discretion.tout`, la plus récente des trois sources gagne côté
+  // extension, `toutArreteDepuis`), lu par l'extension de l'ordinateur dans la minute. Montré quand l'extension n'est PAS dans ce
+  // navigateur (le téléphone, un autre ordinateur) — là où « En direct » ne peut pas le dire — et que rien n'est déjà arrêté
+  // (« Reprendre » est alors l'état en tête). Aucune confirmation : un arrêt n'a aucun risque (règle 10). Rien n'est envoyé à Vinted.
+  const [arretDemande, setArretDemande] = React.useState(false);
+  const arreterTout = () => { ecrire(avecToutArrete(brut && typeof brut === 'object' ? brut : {}, true, Date.now())); try { vmrCmd({ cmd: 'toutArreter', on: true }); } catch (_) {} setArretDemande(true); };
   const inst = installerExtensionIci();
   // LE geste d'un bouton (verdict ou étape) : chacun mène là où l'ancienne page menait — rien de neuf n'est écrit.
   const ouvrir = (u) => { try { window.open(u, '_blank', 'noopener'); } catch (_) {} };
@@ -227,6 +234,13 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
       {/* (5 déc., sante-comptes) « ÉTAT DES COMPTES » : la santé de chaque compte (ext. 5.420 `santecomptes`, repliée avant
           dans « Détails », Vinted seul) étendue à Vinted, Leboncoin, Vestiaire et eBay — branché où, lu quand, pause ou
           vérification Vinted, envois face aux plafonds, et LE geste qui répare. Règle : src/brancher/tableauComptes.js. */}
+      {!chargement && Array.isArray(comptesVinted) && comptesVinted.length > 0 && !(faits.ext && faits.ext.present) && !(faits.toutArrete && faits.toutArrete.on) ? (
+        <Groupe attrs={{ 'data-ext-groupe': 'arret-distance', 'data-ext-arret-demande': arretDemande ? '1' : '0' }}>
+          <Rangee titre={tr('ext.arret.titre')} sousTitre={tr(arretDemande ? 'ext.arret.fait' : 'ext.arret.sous')} sousLignes={2} lignes={2}
+            valeur={arretDemande ? null : tr('ext.arret.bouton')} valeurForte onClick={arretDemande ? null : arreterTout} attrs={{ 'data-ext-arret-distance': '' }}/>
+          <Pourquoi cle="ext.arret.pourquoi" id="arret-distance"/>
+        </Groupe>
+      ) : null}
       {!chargement ? <TableauComptes br={br} onGeste={gesteTableau}/> : null}
       {!chargement ? <BilansLecture/> : null}
 

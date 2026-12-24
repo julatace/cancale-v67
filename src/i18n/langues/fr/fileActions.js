@@ -28,5 +28,10 @@ export default {
   "ext.direct.s.apresvente": "Après-vente",
   "ext.direct.s.pause": "Mettre en pause",
   "ext.direct.s.retrait": "Retirer l’annonce",
-  "ext.direct.s.autre": "Action"
+  "ext.direct.s.autre": "Action",
+  "ext.arret.titre": "Arrêter tous les gestes automatiques",
+  "ext.arret.sous": "Ton ordinateur s’arrête dans la minute.",
+  "ext.arret.bouton": "Tout arrêter",
+  "ext.arret.fait": "Arrêt demandé : ton extension s’arrête dans la minute.",
+  "ext.arret.pourquoi": "Depuis ce téléphone, l’arrêt est posé dans ton compte VRM. L’extension de ton ordinateur le lit dans la minute, finit l’action en cours puis n’en commence plus aucune. Rien n’est envoyé à Vinted. « Reprendre » apparaît ici pour relancer."
 };

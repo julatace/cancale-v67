@@ -183,9 +183,9 @@ import { etatExtensionAffichage, etatDerniereLecture } from '../etatConnexions.j
 // ⟦← App.jsx #2⟧
 import { filtrerReglages } from '../rechercheReglages.js';
 // (15 nov.) Paramètres rangés par ce que le vendeur veut faire : dix catégories (src/parametres/categories.js).
-import { rangerParCategorie, rangeeDuLien, VALEUR_DE_CATEGORIE, SECTIONS_PARAMETRES } from '../parametres/categories.js';
+import { rangerParCategorie, rangeeDuLien, VALEUR_DE_CATEGORIE, SECTIONS_PARAMETRES, categorieDe, CATEGORIE_PAR_DEFAUT } from '../parametres/categories.js';
 import { usePorteeApp } from '../abonnement/usePorteeApp.js';   // (24 déc.) la portée de l'app (9,99 €)
-import { reglageOuvertIci } from '../abonnement/porteApp.js';
+import { reglageOuvertIci, rangeeOuverteIci } from '../abonnement/porteApp.js';
 // (23 déc., navigation « comme Boursorama ») Les réglages PAR SITE : une rangée de site sort du général et vit dans « Réglages Vinted »
 // / « Réglages eBay » (src/navigation/reglagesSites.js, scripts/audit-reglages-sites.cjs) ; les réponses suggérées, un interrupteur par site.
 import { estReglageDeSite, idsDuSite, SITES_REGLAGES, EVT_REGLAGES_SITE, demandeReglagesSite } from '../navigation/reglagesSites.js';
@@ -3304,7 +3304,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // ⚠️ (23 déc., navigation « comme Boursorama » — Julien : « toutes les fonctionnalités d'eBay dans eBay ») UN RÉGLAGE À UN SEUL
   // ENDROIT : une rangée de site (src/navigation/reglagesSites.js) sort du général et n'est rendue que dans les réglages de SON site
   // (`site-<site>`), la MÊME rangée (son id, son composant, ses clés : rien n'est réécrit). Audit : audit-reglages-sites (R4).
-  const groupes = groupesTous.map((g) => ({ ...g, items: g.items.filter((it) => !estReglageDeSite(it.id)) }));
+  // (24 déc., « tout faire ») À 9,99 € Vinted, « Aide » ne garde que ce qui aide sans montrer de données (support, signaler, centre
+  // d'aide…) : la règle est `reglageRangeeOuverte` (api/_lib/plan-regle.js) ; les autres offres ne changent pas.
+  const groupes = groupesTous.map((g) => ({ ...g, items: g.items.filter((it) => !estReglageDeSite(it.id) && rangeeOuverteIci(porteeReg, categorieDe(it.id, g.id) || CATEGORIE_PAR_DEFAUT, it.id)) }));
   const catsSite = (() => {
     const par = new Map(); for (const g of groupesTous) for (const it of g.items) if (it && estReglageDeSite(it.id) && !par.has(it.id)) par.set(it.id, it);
     return SITES_REGLAGES.map((site) => { const items = idsDuSite(site).map((id) => par.get(id)).filter(Boolean);

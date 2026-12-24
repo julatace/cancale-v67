@@ -28,5 +28,10 @@ export default {
   "ext.direct.s.apresvente": "Nach dem Verkauf",
   "ext.direct.s.pause": "Pausieren",
   "ext.direct.s.retrait": "Anzeige zurückziehen",
-  "ext.direct.s.autre": "Aktion"
+  "ext.direct.s.autre": "Aktion",
+  "ext.arret.titre": "Alle automatischen Aktionen stoppen",
+  "ext.arret.sous": "Dein Computer stoppt innerhalb einer Minute.",
+  "ext.arret.bouton": "Alles stoppen",
+  "ext.arret.fait": "Stopp angefordert: Deine Erweiterung stoppt innerhalb einer Minute.",
+  "ext.arret.pourquoi": "Von diesem Handy aus wird der Stopp in deinem VRM-Konto gespeichert. Die Erweiterung auf deinem Computer liest ihn innerhalb einer Minute, beendet die laufende Aktion und startet keine weitere. An Vinted wird nichts gesendet. „Fortsetzen“ erscheint hier, um neu zu starten."
 };

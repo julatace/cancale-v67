@@ -28,5 +28,10 @@ export default {
   "ext.direct.s.apresvente": "Post-vendita",
   "ext.direct.s.pause": "Metti in pausa",
   "ext.direct.s.retrait": "Ritira l’annuncio",
-  "ext.direct.s.autre": "Azione"
+  "ext.direct.s.autre": "Azione",
+  "ext.arret.titre": "Ferma tutte le azioni automatiche",
+  "ext.arret.sous": "Il tuo computer si ferma entro un minuto.",
+  "ext.arret.bouton": "Ferma tutto",
+  "ext.arret.fait": "Arresto richiesto: la tua estensione si ferma entro un minuto.",
+  "ext.arret.pourquoi": "Da questo telefono, l’arresto viene salvato nel tuo account VRM. L’estensione del tuo computer lo legge entro un minuto, finisce l’azione in corso e non ne inizia altre. Niente viene inviato a Vinted. «Riprendi» appare qui per ripartire."
 };

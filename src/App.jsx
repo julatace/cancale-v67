@@ -1512,7 +1512,7 @@ import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js
 import { useCalculsOuverts, useCalculsEtat, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 import { useStockOuvert, EcranStockFerme } from "./abonnement/StockFerme.jsx";   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM (gratuit et 9,99 € : fermé, rien de monté)
 import { usePorteeApp } from "./abonnement/usePorteeApp.js";   // (24 déc.) 9,99 € Vinted = l'extension seule ; 9,99 € eBay = app restreinte (porteeApp, plan-regle.js)
-import { porteEcranApp, ongletDeRepli } from "./abonnement/porteApp.js";
+import { porteEcranApp, ongletDeRepli, automatismesEbayFermes } from "./abonnement/porteApp.js";
 import { EcranOffreExtension } from "./abonnement/OffreExtensionSeule.jsx";
 import { montrerIleOffreApp } from "./abonnement/ileOffre.js";
 import { ECRANS_STOCK } from "./abonnement/stockOffre.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
@@ -35474,7 +35474,8 @@ function AppCoeur() {
   const [ebayVente, setEbayVente] = useState(false);   // (9 déc., lot ebay-reglages-vente) la page eBay › Réglages de vente
   React.useEffect(() => { const f = () => setEbayVente(true); window.addEventListener('vrm:ebay-vente', f); return () => window.removeEventListener('vrm:ebay-vente', f); }, []);
   const [ebayAuto, setEbayAuto] = useState(false);   // (28 nov., lot ebay-automatismes) la page eBay › Automatismes
-  React.useEffect(() => { const f = () => setEbayAuto(true); window.addEventListener('vrm:ebay-automatismes', f); return () => window.removeEventListener('vrm:ebay-automatismes', f); }, []);
+  // (24 déc., « tout faire ») 9,99 € eBay : sans automatismes (le serveur les refuse) ⇒ l'île « Passer à 19,99 € », pas une page qui échoue.
+  React.useEffect(() => { const f = () => { if (automatismesEbayFermes(porteeRef.current)) { montrerIleOffreApp(porteeRef.current, 'ebay-automatismes'); return; } setEbayAuto(true); }; window.addEventListener('vrm:ebay-automatismes', f); return () => window.removeEventListener('vrm:ebay-automatismes', f); }, []);
   const [ebayDormantes, setEbayDormantes] = useState(null);   // (9 déc., lot ebay-dormantes-groupe) null · 'dormantes' · 'groupe'
   React.useEffect(() => { const f = (e) => setEbayDormantes(e && e.detail && e.detail.vue === 'groupe' ? 'groupe' : 'dormantes'); window.addEventListener('vrm:ebay-dormantes', f); return () => window.removeEventListener('vrm:ebay-dormantes', f); }, []);
   React.useEffect(() => { const f = () => setEbayRecherches(true); window.addEventListener('vrm:ebay-recherches', f); return () => window.removeEventListener('vrm:ebay-recherches', f); }, []);

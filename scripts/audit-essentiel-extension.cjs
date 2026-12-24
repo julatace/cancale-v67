@@ -92,9 +92,10 @@ const ATTENDU_PORTEE = [
   [null, undefined, 'complete'], ['proprietaire', undefined, 'complete'], ['inconnu', 'vinted', 'extension'],
 ];
 // (24 déc., soir, Julien) + la page de l'extension et Connexions (installer, relier l'extension).
-const OUVERTS_VINTED = ['settings', 'menu', 'extension', 'connexions'];
-const OUVERTS_EBAY = ['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts'];
-const REGLAGES_VINTED = ['compte', 'apparence', 'notifications'];
+// (24 déc., « tout faire ») + le parrainage (son lien n'était joignable nulle part à 9,99 €) : docs/passation/2026-12-24-tout-faire.md.
+const OUVERTS_VINTED = ['settings', 'menu', 'extension', 'connexions', 'parrainage'];
+const OUVERTS_EBAY = ['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts', 'parrainage'];
+const REGLAGES_VINTED = ['compte', 'apparence', 'notifications', 'aide'];   // (24 déc., « tout faire ») + Aide RÉDUITE (support) : audit-tout-faire
 const REGLAGES_EBAY = ['compte', 'plateformes', 'ventes', 'apparence', 'notifications', 'aide', 'site-ebay'];
 const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes', 'rangement', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide', 'site-vinted', 'site-ebay', 'site-leboncoin', 'site-vestiaire'];
 
@@ -131,7 +132,7 @@ const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes
   dit(fautes2.length === 0, `S2a ${ONGLETS.length} onglets : à 9,99 € Vinted seuls Réglages, Menu, la page de l’extension et Connexions ; à 9,99 € eBay + annonces, ventes, messages (offres), bordereaux, espace eBay, comptes ; 19,99 €, 24,99 €, Gratuit : inchangés`, fautes2.join(' | '));
   dit(R.ecranAppOuvert('extension', 'nouvel-ecran-inconnu') === false && R.ecranAppOuvert('ebay', 'nouvel-ecran-inconnu') === false && R.ecranAppOuvert('portee-inconnue', 'settings') === false, 'S2b liste FERMÉE : un écran inconnu, une portée inconnue ⇒ fermé (« pas su » ferme)');
   dit(['achats', 'garage', 'compta', 'dashboard', 'automatisations', 'journee', 'extension', 'connexions'].every((t) => !R.ecranAppOuvert('ebay', t)), 'S2c 9,99 € eBay : achats, stock, compta, statistiques, automatismes, Aujourd’hui, l’extension Vinted fermés');
-  dit(['automatisations', 'vintedaccounts', 'ventes', 'achats', 'adistance', 'premierspas', 'parrainage'].every((t) => !R.ecranAppOuvert('extension', t)), 'S2d 9,99 € Vinted : Automatismes, Comptes, Ventes et Achats (zones colis), pilotage à distance, premiers pas, écran parrainage fermés');
+  dit(['automatisations', 'vintedaccounts', 'ventes', 'achats', 'adistance', 'premierspas'].every((t) => !R.ecranAppOuvert('extension', t)), 'S2d 9,99 € Vinted : Automatismes, Comptes, Ventes et Achats (zones colis), pilotage à distance, premiers pas fermés (le parrainage est ouvert depuis le 24 déc., « tout faire »)');
 
   // ── S3 ─────────────────────────────────────────────────────────────────────
   console.log('\n── S3 Réglages');
