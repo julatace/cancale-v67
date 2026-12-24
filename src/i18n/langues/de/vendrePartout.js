@@ -1,5 +1,7 @@
 // de · „Überall verkaufen“ (17. Dez.)
 export default {
+  // (24 déc., rendu-sites M0) le site visé, sous le titre de « Publier ailleurs »
+  "pa.vers": "Nach",
   "vp.titre": "Überall verkaufen",
   "vp.sites": "Auf jeder Seite",
   "vp.deja": "Bereits online",

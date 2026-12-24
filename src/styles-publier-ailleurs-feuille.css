@@ -130,3 +130,7 @@
 .vrm-pac-squelette .vrm-pac-photo { background: var(--n-squelette, rgb(118 118 128 / .16)); }
 .vrm-pac-squelette .vrm-pac-txt i { display: block; height: 10px; width: 70%; border-radius: 5px; background: var(--n-squelette, rgb(118 118 128 / .16)); }
 .vrm-pac-squelette .vrm-pac-txt i + i { width: 40%; }
+
+/* (24 déc., rendu-sites M0) « Vers ● Leboncoin » sous le titre : le site visé, marque de 16 px (échelle des marques), encre secondaire. */
+.vrm-pa-vers { display: flex; align-items: center; gap: 6px; margin: 0 16px 8px; font-size: 14px; color: var(--n-encre-2, #6E6E76); }
+.vrm-pa-vers .vrm-logo-site { flex: none; }

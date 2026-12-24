@@ -129,6 +129,8 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
           {paire ? <span className="vrm-ao-num">N°{paire.num}</span> : null}
           <BoutonIconeNatif libelle="Fermer" icone={<GlypheNatif nom="close"/>} className="vrm-ao-x" onClick={onFermer} attrs={{ 'data-pa-fermer': "" }}/>
         </header>
+        {/* (24 déc., rendu-sites M0) Le site VISÉ se voit dès le choix de l'article (« Vers ● Leboncoin ») : la feuille ne disait pas où elle publie. */}
+        {!paire && !choix && siteDemande ? <p className="vrm-pa-vers" data-pa-vers={siteDemande}>{tr('pa.vers')}<LogoSite site={siteDemande}/>{nomPlateforme(siteDemande)}</p> : null}
         {!paire && choix ? <ChoixAnnonce annonces={choix.annonces} pasLus={choix.pasLus} cle={choix.cle} onChoisir={choix.onChoisir} Photo={Photo}/>
         : !paire ? (
           <div className="vrm-pa-choix" data-pa-choix-liste={Array.isArray(paires) ? liste.length : ''}>

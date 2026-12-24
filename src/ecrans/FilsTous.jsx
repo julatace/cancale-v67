@@ -759,7 +759,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                                 : <AvatarPersonne photo={avatar} nom={nomF} taille={telV4 ? 44 : 46} Photo={PhotoVinted} sensible={sensible} deux/>}
                               {/* (23 déc., messages-design) La pastille du site sur le coin de la personne (comme WhatsApp Business / Vinted) :
                                   le site se lit d'un coup d'œil, l'étiquette du compte reste sous l'aperçu. */}
-                              {nommee ? <span className="vrm-kr-site" data-fil-site-pastille={f.plateformes[0]}><LogoSite site={f.plateformes[0]} taille={11}/></span> : null}
+                              {nommee ? <span className="vrm-kr-site" data-fil-site-pastille={f.plateformes[0]}><LogoSite site={f.plateformes[0]} taille={12}/></span> : null}
                             </span>
                             <span className="vrm-kr-mid">
                               <span className="vrm-kr-1">

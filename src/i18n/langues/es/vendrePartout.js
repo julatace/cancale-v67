@@ -1,5 +1,7 @@
 // es · «Vender en todas partes» (17 dic.)
 export default {
+  // (24 déc., rendu-sites M0) le site visé, sous le titre de « Publier ailleurs »
+  "pa.vers": "Hacia",
   "vp.titre": "Vender en todas partes",
   "vp.sites": "En cada sitio",
   "vp.deja": "Ya publicado",

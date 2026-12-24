@@ -1,5 +1,7 @@
 // it · «Vendi ovunque» (17 dic.)
 export default {
+  // (24 déc., rendu-sites M0) le site visé, sous le titre de « Publier ailleurs »
+  "pa.vers": "Verso",
   "vp.titre": "Vendi ovunque",
   "vp.sites": "Su ogni sito",
   "vp.deja": "Già online",
