@@ -14,7 +14,7 @@
 //      d'abonnement qui porte le site ;
 //   S5 l'APP : la portée lue dans la réponse (`porteeDeLaReponse`, `porteeAppLue`, mémoire de l'appareil), la porte de chaque onglet,
 //      `setTab` qui refuse l'onglet fermé AVANT `setTabBrut`, le rendu qui ne monte PAS l'écran fermé, Réglages filtré ;
-//   S6 l'ÎLE (module exécuté, empaqueté par esbuild) : une seule île même touchée trois fois, son toucher ouvre la montée d'offre
+//   S6 l'ÎLE (module exécuté) : une seule île même touchée trois fois, son toucher ouvre la montée d'offre
 //      sur 19,99 € ; la carte : 3 avantages lus dans la règle, UN bouton plein ;
 //   S7 les offres (cartes, comparatif) lisent la portée ; les textes existent dans les 5 langues, sans « paire ».
 //  `--prouve` : chaque mutation (règle affaiblie) doit rendre l'audit ROUGE.
@@ -50,8 +50,8 @@ const MUTATIONS = [
   ['le propriétaire bridé', 'src/abonnement/porteApp.js', "if (x.proprietaire === true) return PORTEE_COMPLETE;", ''],
   ['setTab ouvre l’onglet fermé', 'src/App.jsx', "if(porteEcranApp(porteeRef.current, r.tab)==='ferme'){ montrerIleOffreApp(porteeRef.current, r.tab); return; }", "if(porteEcranApp(porteeRef.current, r.tab)==='ferme'){ montrerIleOffreApp(porteeRef.current, r.tab); }"],
   ['l’écran fermé est monté', 'src/App.jsx', "porteEcranApp(porteeCoque, tab)==='ferme' ? <GardeEcran nom=\"offre-app-ferme\">", "false ? <GardeEcran nom=\"offre-app-ferme\">"],
-  ['l’île s’empile (une clé par toucher)', 'src/abonnement/OffreExtensionSeule.jsx', "    cle: CLE_ILE_OFFRE,\n", "    cle: CLE_ILE_OFFRE + ':' + String(ecran) + ':' + Math.random(),\n"],
-  ['l’île ouvre l’offre 9,99 €', 'src/abonnement/OffreExtensionSeule.jsx', "ouvrir: () => { ouvrirOffres(OFFRE_CIBLE_APP); },", "ouvrir: () => { ouvrirOffres('extension'); },"],
+  ['l’île s’empile (une clé par toucher)', 'src/abonnement/ileOffre.js', "    cle: CLE_ILE_OFFRE,\n", "    cle: CLE_ILE_OFFRE + ':' + String(ecran) + ':' + Math.random(),\n"],
+  ['l’île ouvre l’offre 9,99 €', 'src/abonnement/ileOffre.js', "ouvrir: () => { ouvrirOffres(OFFRE_CIBLE_APP); },", "ouvrir: () => { ouvrirOffres('extension'); },"],
   ['les cartes promettent encore le détail dans l’app', 'src/abonnement/offresInclus.js', "    ['offres.inclus.appVinted', {}],\n", "    ['offres.inclus.essentiel', {}],\n"],
 ];
 
@@ -59,7 +59,7 @@ if (process.argv.includes('--prouve')) {
   let attrapees = 0;
   for (const [nom, fichier, avant, apres] of MUTATIONS) {
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'essentiel-ext-'));
-    for (const d of ['api', 'src', 'public/legal']) fs.cpSync(path.join(RACINE_DEPOT, d), path.join(t, d), { recursive: true });
+    for (const d of ['api', 'src/abonnement', 'src/i18n', 'src/automatisations', 'src/natif/ile.js', 'src/App.jsx', 'src/ecrans/Reglages.jsx']) fs.cpSync(path.join(RACINE_DEPOT, d), path.join(t, d), { recursive: true });
     fs.copyFileSync(path.join(RACINE_DEPOT, 'package.json'), path.join(t, 'package.json'));
     const f = path.join(t, fichier);
     const src = fs.readFileSync(f, 'utf8');
@@ -153,6 +153,11 @@ const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes
   const c = sansCommentaires(lire('api/compte.js'));
   dit(/droits: droitsDuPlan\(plan, acc\.proprietaire \? undefined : \(\(ps\.regle && ps\.regle\.plateforme\) \|\| \(lu && lu\.plateforme\) \|\| undefined\)\)/.test(c), 'S4h /api/compte?mode=abonnement : `droits` calculés AVEC le site de l’offre (rangé par VRM sur l’abonnement, `META_PLATEFORME`)');
 
+  { const sub = (cgv, cle = 'vrm_extension_mensuel') => ({ items: { data: [{ id: 'si_1', quantity: 1, price: { id: 'price_1', lookup_key: cle } }] }, metadata: { cgv_version: cgv, vrm_plateforme_solo: 'vinted' } });
+    const avant = R.planDeLAbonnement(sub('2026-12-15')), apres = R.planDeLAbonnement(sub('2026-12-23.9'));
+    dit(avant.plan === null && avant.raison === 'cgv-anterieures' && R.porteeApp(avant.plan, avant.plateforme) === 'complete' && apres.plan === 'extension' && R.porteeApp(apres.plan, apres.plateforme) === 'extension',
+      'S4i CGV antérieures : un abonnement Extension souscrit avant le 20 déc. n’est jamais bridé (plan `null` ⇒ app complète) ; après, la nouvelle grille', JSON.stringify([avant, apres])); }
+
   // ── S5 ─────────────────────────────────────────────────────────────────────
   console.log('\n── S5 L’app');
   let P = null; try { P = await imp('src/abonnement/porteApp.js'); } catch (e) { dit(false, 'src/abonnement/porteApp.js se charge', e.message); }
@@ -195,28 +200,23 @@ const TOUTES_CATEGORIES = ['compte', 'plateformes', 'extension', 'prix', 'ventes
   console.log('\n── S6 L’île et la carte (module exécuté)');
   let M = null;
   try {
-    const esbuild = require(path.join(RACINE_DEPOT, 'node_modules', 'esbuild'));
-    const sortie = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'esx-ile-')), 'ile.cjs');
-    const entree = path.join(RACINE, 'src', 'abonnement', '_banc-ile-entree.js');
-    fs.writeFileSync(entree, "export * from './OffreExtensionSeule.jsx';\nexport { lireIle, viderIle } from '../natif/ile.js';\nexport { ajouterSourceApp } from '../i18n/index.js';\nexport { default as frEsx } from '../i18n/langues/fr/essentielExtension.js';\n");
-    try {
-      esbuild.buildSync({ entryPoints: [entree], bundle: true, platform: 'node', format: 'cjs', outfile: sortie, jsx: 'transform', loader: { '.js': 'jsx', '.css': 'empty', '.svg': 'text', '.png': 'empty' }, nodePaths: [path.join(RACINE_DEPOT, 'node_modules')], logLevel: 'silent', define: { 'import.meta.env': '{}' } });
-    } finally { try { fs.unlinkSync(entree); } catch (_) {} }
     const evts = [];
     global.window = { dispatchEvent: (e) => { evts.push(e); return true; }, addEventListener() {}, removeEventListener() {}, location: { search: '' } };
     global.CustomEvent = class { constructor(type, o) { this.type = type; this.detail = o && o.detail; } };
     global.sessionStorage = { setItem() {}, getItem() { return null; }, removeItem() {} };
-    M = require(sortie);
-    M.ajouterSourceApp(M.frEsx);
-    M.viderIle();
+    M = await imp('src/abonnement/ileOffre.js');
+    const F = await imp('src/natif/ile.js');
+    const I18 = await imp('src/i18n/index.js');
+    I18.ajouterSourceApp((await imp('src/i18n/langues/fr/essentielExtension.js')).default);
+    F.viderIle();
     M.montrerIleOffreApp('extension', 'ventes'); M.montrerIleOffreApp('extension', 'achats'); M.montrerIleOffreApp('extension', 'journee');
-    const file = M.lireIle();
+    const file = F.lireIle();
     dit(file.length === 1 && file[0].attrs && file[0].attrs['data-ile-offre-app'] === 'extension', 'S6a trois onglets touchés à la suite ⇒ UNE île (jamais empilées)', `${file.length} île(s)`);
-    dit(file.length === 1 && /19[,.]99/.test(file[0].t1) && typeof file[0].duree === 'number' && file[0].duree >= 5000, 'S6b son texte dit 19,99 €, elle se referme seule (durée bornée, ≥ 5 s avec un geste)', file[0] && `${file[0].t0} · ${file[0].t1} · ${file[0].duree}`);
+    dit(file.length === 1 && /19[,.]99/.test(file[0].t1) && typeof file[0].duree === 'number' && file[0].duree >= 5000 && file[0].duree <= 10000, 'S6b son texte dit 19,99 €, elle se referme seule (durée bornée, 5 à 10 s)', file[0] && `${file[0].t0} · ${file[0].t1} · ${file[0].duree}`);
     evts.length = 0; if (file[0] && file[0].ouvrir) file[0].ouvrir();
     const dem = evts.find((e) => e.type === 'vrm:offre-demandee'), aller = evts.find((e) => e.type === 'vrm:aller');
     dit(!!dem && dem.detail === 'pro' && !!aller && /tab=settings&reglage=abonnement/.test(aller.detail), 'S6c son toucher ouvre la montée d’offre : Réglages → Abonnement, l’offre 19,99 € au centre', JSON.stringify(evts.map((e) => [e.type, e.detail])));
-  } catch (e) { dit(false, 'S6 le module de l’île s’empaquette et s’exécute', e && e.message); }
+  } catch (e) { dit(false, 'S6 le module de l’île se charge et s’exécute', e && e.message); }
   const carte = sansCommentaires(lire('src/abonnement/OffreExtensionSeule.jsx'));
   dit(R.AVANTAGES_APP && R.AVANTAGES_APP.length === 3 && R.AVANTAGES_APP.every((k) => R.OFFRE_MINIMALE[k] === R.OFFRE_CIBLE_APP) && R.OFFRE_CIBLE_APP === 'pro', 'S6d la carte : 3 avantages LUS dans la règle (réservés à l’offre cible, 19,99 €)', JSON.stringify(R.AVANTAGES_APP));
   dit((carte.match(/className="vrm-offre-ext-btn"/g) || []).length === 1 && /AVANTAGES_APP\.map/.test(carte) && /data-offre-app-extension/.test(carte), 'S6e la carte : UN bouton plein, la liste des avantages, un lien discret « Ouvrir l’extension »');

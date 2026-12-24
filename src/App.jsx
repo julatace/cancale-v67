@@ -1513,7 +1513,8 @@ import { useCalculsOuverts, useCalculsEtat, EcranCalculsFerme } from "./abonneme
 import { useStockOuvert, EcranStockFerme } from "./abonnement/StockFerme.jsx";   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM (gratuit et 9,99 € : fermé, rien de monté)
 import { usePorteeApp } from "./abonnement/usePorteeApp.js";   // (24 déc.) 9,99 € Vinted = l'extension seule ; 9,99 € eBay = app restreinte (porteeApp, plan-regle.js)
 import { porteEcranApp, ongletDeRepli } from "./abonnement/porteApp.js";
-import { EcranOffreExtension, montrerIleOffreApp } from "./abonnement/OffreExtensionSeule.jsx";
+import { EcranOffreExtension } from "./abonnement/OffreExtensionSeule.jsx";
+import { montrerIleOffreApp } from "./abonnement/ileOffre.js";
 import { ECRANS_STOCK } from "./abonnement/stockOffre.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes

@@ -9,29 +9,13 @@
 // 3 avantages LUS dans la règle (`AVANTAGES_APP`), UN bouton plein, un lien discret « Ouvrir l'extension ».
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { montrerIle, dureeIle } from '../natif/ile.js';
 import { ouvrirOffres } from './ouvrirOffres.js';
 import { lienPanneau } from '../ouvrirPanneau.js';
-import { PRIX_PRO_CENTIMES } from '../../api/_lib/plan-regle.js';
 import { OFFRE_CIBLE_APP, AVANTAGES_APP, PORTEE_EBAY } from './porteApp.js';
-import { tr, localeCourante } from '../i18n/index.js';
+import { tr } from '../i18n/index.js';
 
-export const CLE_ILE_OFFRE = 'offre-app-19';
-export const prixCible = () => (PRIX_PRO_CENTIMES / 100).toLocaleString(localeCourante(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0€';
-
-// L'île : UNE clé ⇒ un second toucher remplace (ou rafraîchit) la même île, jamais une pile.
-export function montrerIleOffreApp(portee, ecran = '') {
-  const prix = prixCible();
-  return montrerIle({
-    cle: CLE_ILE_OFFRE,
-    t0: tr(portee === PORTEE_EBAY ? 'esx.ile.t0Ebay' : 'esx.ile.t0'),
-    t1: tr('esx.ile.t1', { prix }),
-    icone: 'spark',
-    duree: dureeIle(tr('esx.ile.t1', { prix }), { action: true }),
-    ouvrir: () => { ouvrirOffres(OFFRE_CIBLE_APP); },
-    attrs: { 'data-ile-offre-app': portee, 'data-ile-offre-ecran': String(ecran || '') },
-  });
-}
+export { CLE_ILE_OFFRE, prixCible, montrerIleOffreApp } from './ileOffre.js';
+import { prixCible } from './ileOffre.js';
 
 const ICONE = (
   <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
