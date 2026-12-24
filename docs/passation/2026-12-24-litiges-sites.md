@@ -63,6 +63,26 @@ l'extension, étaient écartés par l'app sans un mot (`viaDe` ne connaissait qu
 - **Souk** : `src/kopsRetours.js` `viaDe` t4 ⇒ `souk` ; « Ouvrir dans Souk ».
 - Textes : `src/i18n/langues/{fr,en,es,it,de}/litigesSites.js` (`lsi.*`, 74 clés) ; « Quoi de neuf » : `litiges-par-site`.
 
+## 2e partie — « Pour les achats c'est atroce » (Julien, production, 24 déc. 20 h 33, iPhone)
+Sa capture : « À renvoyer 1 », « compte shop_cancale · nom lu dans l'e-mail Vinted », « À déposer d'ici le jeu. 31 déc. », une frise de
+5 ronds sans légende, UN gros bouton blanc « ↗ Vinted », et « Retours 4 » plus bas sans lien. **La carte « À renvoyer » est refaite**
+(src/RetoursLitiges.jsx `CarteRenvoyer`, la carte d'avant reprise — pas une nouvelle) :
+- sous l'état, **LE prochain geste** en une phrase (≤ 8 mots, `rt.p.*`) : « Imprime le bordereau, puis dépose le colis » · « Ouvre le
+  bordereau dans Kops » · « Télécharge le bordereau sur Vinted » · « Attends le suivi du transporteur » · « Rien à faire : le colis
+  roule » · « Remboursement attendu sous 2 jours » · « Délai passé : regarde sur Vinted » ; le détail (et d'où vient le compte) sous
+  « Pourquoi ? » — plus de « nom lu dans l'e-mail Vinted » sur la carte ;
+- **trois faits** : À récupérer (remboursé prouvé, sinon ce qu'il a payé lu sur SA commande — `c.montantPaye`, `montantCommandeLu` —,
+  sinon « — ») · Où déposer (transporteur et point LUS, sinon « — ») · Suivi (le n° copiable, sinon « — ») ;
+- **la frise NOMMÉE** : Bordereau · Déposé · En route · Reçu · Remboursé (avant : 5 ronds muets) ;
+- les gestes : le bouton plein seulement pour un VRAI geste (Imprimer, Ouvrir dans Kops/V-Tools/Souk, **Télécharger sur Vinted** quand
+  le bordereau n'est pas arrivé) ; « Voir sur Vinted » n'est plus qu'un lien ;
+- **« Retours et litiges › »** dans l'en-tête « À renvoyer » ouvre la case Retours d'Achats (événement `vrm:achats-case`, AchatsV3) ;
+  la case Retours montre le côté litiges du site SANS redire les cartes « À renvoyer » (par SON n°), et son nombre = ce qui y est montré.
+- **Ventes** : le bloc de la case « Retours et litiges » (côté litiges + colis retour `RetoursVentes`) était monté mais JAMAIS VU au
+  téléphone : sous une case de liste, `.vrm-colis-section[data-vv-toutes="1"]` cache tout ce qui n'est pas dans `.vv-tete`
+  (src/design/ventes-verre.css). Il est posé dans `vv-tete` (src/natif/ecrans/Ventes.jsx).
+- La feuille d'un litige : le cas en titre, LE prochain geste dessous (`lsi.p.{sens}.{cas}`), jamais un champ « État » qui redit le titre.
+
 ## Les retours d'achat : ce que l'extension lit, ce qui reste
 - **Kops (t1/t3) et V-Tools (t2)** : lus depuis 5.761 (`kopsretours`) — la page de la conversation de l'achat, en passant, sans
   requête de plus : `retour = { tx, conv, limite (AAAA-MM-JJ lue), lien (https du bordereau), transporteur, point, statut, litige,
