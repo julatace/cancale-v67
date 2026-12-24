@@ -61,6 +61,33 @@ VRM : rien à y gagner.
    session_passu` (un 401 de la page, avec ce qu'on savait de la session). La pause sur tout 403/429 (12 nov.) et le
    `<frein-de-regle>` de la 5.803 sont inchangés.
 
+## Ajouts du même jour (Julien : « vas-y fais ça si ça marche »)
+
+### (1) Lecture guidée par les notifications — PAS FAITE, exprès (pas prouvé que ça marche)
+Mesuré dans le dépôt (code et relevés de forme, `2026-10-24-liste-favoris.md`, `2026-10-26-favoris-lien-natif.md`) : un
+élément de la cloche (`/inbox-notifications/v1/notifications`) porte `id` (texte), `body` (le TEXTE affiché, en français),
+`link`, `user_id`, `updated_at`. **Aucun champ machine ne dit le type** (vente, message, offre, favori, avis). Le seul lien
+mesuré est celui des favoris (`/items/{article}/want_it/new?offering_id=…`) ; la forme du lien d'une vente, d'une offre ou
+d'un avis n'a jamais été relevée. Les MESSAGES ne passent pas par la cloche (ils vivent dans la boîte). Le type ne se
+lirait donc que dans le texte (règle sur des mots, que §5 refuse pour une identité) et rien ne garantit que chaque
+changement y soit. ⇒ la lecture guidée n'est pas livrée. Ce qui guide déjà les lectures, par identité : la BOÎTE (chaque
+conversation modifiée porte son n° de transaction ; `commandesBoiteTick` ne lit que le détail de celles qui ont changé).
+À refaire si l'Observateur relève des liens de cloche avec `transactions/{n°}` pour chaque sorte d'évènement.
+
+### (2) Contrôle des lectures (`controlelectures`, capacité 5.804.0) — LIVRÉ
+`controleLecturesTick` (alarme `vrm-relais`) : juste après l'installation ou la mise à jour (`onInstalled` install/update ⇒
+`vrmControleDu`), puis une fois par jour, quand un onglet vinted.fr du compte est ouvert et INACTIF (pas l'onglet
+regardé, ou fenêtre sans le focus) : profil, annonces (1re page), messages (l'adresse de la boîte), porte-monnaie, cloche
+et le détail d'une commande connue sont lus UNE fois chacun, depuis la page (`vintedPage`), une à la fois, chacun dans le
+budget de LECTURE (`gardeLecture` classe `controle`, sous la réserve de l'argent et des colis). Jamais pendant une pause
+403/429, un captcha, la prudence, « Tout arrêter », une session de page expirée. Budget pris par d'autres ⇒ il reprend
+au passage suivant là où il s'était arrêté (6 h au plus), sans refaire une lecture. Résultat rangé (`vrmControleLectures`) :
+la fenêtre de l'extension (popup) dit « N lectures sur M marchent », chaque lecture et sa cause sous « Pourquoi ? »
+(5 langues). Un échec entre dans `pl` (`noterPanneLecture`, seuil 1), une lecture revenue l'efface.
+Preuves : `audit-requetes-vintex` R10–R10d (14 verts : 6/6, une requête par lecture depuis la page, une fois par jour,
+5/6 avec la cloche en 404 ⇒ `controle_cloche` 404 dans `pl`, reprise sans doublon, rien sur onglet regardé / Tout arrêter /
+pause / session expirée) ; mutations `controle-actif`, `controle-pl`, `controle-arret` rouges.
+
 ## Inventaire — chaque requête de l'extension vers Vinted
 Origine : **page** = fonction injectée dans l'onglet vinted.fr (monde MAIN, ou relais d'`inject.js` sur Orion) ;
 **worker** = service worker ; **xhr page** = XMLHttpRequest depuis la page. Toutes passent par `requeteVinted` (une à la fois,
@@ -117,10 +144,10 @@ venaient de la vérification du téléphone). Aucun maquillage (isTrusted, CDP, 
 
 ## Preuves
 `scripts/audit-requetes-vintex.cjs` (vrai `background.js`, `_fond-vm.cjs`, valeurs factices ; le faux Vinted refuse comme le
-vrai : `Authorization` au jeton expiré ⇒ 401, `my_orders` ⇒ 404, liste des commandes ⇒ 403) : **26 verts**.
+vrai : `Authorization` au jeton expiré ⇒ 401, `my_orders` ⇒ 404, liste des commandes ⇒ 403) : **40 verts** (dont 14 du contrôle des lectures).
 - Sur 5.803 (`origin/claude/ventes-403-24dec`) : **17 rouges**, dont la reproduction de l'incident de l'import (détail lu par
   le worker au jeton expiré ⇒ 401) et le repli de la moisson par le worker sans onglet.
-- Mutations **8/8 rouges** : chemin, session, repli, myorders, import, perime, ecriture, anon.
+- Mutations **11/11 rouges** : chemin, session, repli, myorders, import, perime, ecriture, anon, controle-actif, controle-pl, controle-arret.
 - `_fond-vm.cjs` pose la réserve « jeton » sauf `__lecturesPage` : les audits d'avant jugent l'ancien chemin, inchangé.
 
 ## Reste (dit, pas deviné)
