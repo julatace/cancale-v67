@@ -52,19 +52,22 @@ async function refuser(pg, refus) {
   });
 }
 const lirePub = (pg) => pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_colis_aposter') || 'null'); } catch (_) { return null; } });
+let dernierDelaiPub = null;   // (24 déc.) le temps MESURÉ jusqu'à la publication lisible (ms), null = pas arrivée dans DELAI
 async function attendrePub(pg, ok) {
-  const t0 = Date.now(); let p = null;
-  while (Date.now() - t0 < DELAI * 1000) { p = await lirePub(pg).catch(() => null); if (ok(p)) break; await pg.waitForTimeout(500); }
+  const t0 = Date.now(); let p = null; dernierDelaiPub = null;
+  while (Date.now() - t0 < DELAI * 1000) { p = await lirePub(pg).catch(() => null); if (ok(p)) { dernierDelaiPub = Date.now() - t0; break; } await pg.waitForTimeout(500); }
   return p;
 }
 const caseVentes = (pg) => pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0;
   const seg = [...document.querySelectorAll('[data-vq-sous="envoyer"]')].find(vis) || null; const l = [...document.querySelectorAll('[data-vn-liste="envoyer"]')].find(vis) || null;
-  const tete = l ? ((l.querySelector('.n-groupe-titre, .n-groupe-tete, h2, h3') || l).textContent || '') : '';
+  // « au moins » et le compte nommé : sur l'en-tête de la liste « À envoyer » (téléphone v4 : la section `data-vn-v4-section`), ou sur la liste
+  const am = [...document.querySelectorAll('[data-vn-au-moins]')].find(vis) || null;
+  const tete = am ? (am.textContent || '') : l ? ((l.querySelector('.n-groupe-titre, .n-groupe-tete, h2, h3') || l).textContent || '') : '';
   // tous les nombres « à envoyer » montrés (segment, en-tête de section, liste) : aucun ne doit valoir « 0 » quand rien n'est lu
   const nombres = [...document.querySelectorAll('[data-vq-envoyer-n], [data-vn-affiche]')].filter(vis).map((x) => x.getAttribute('data-vq-envoyer-n') ?? x.getAttribute('data-vn-affiche'));
   const corps = (document.querySelector('.vrm-main') || document.body).innerText || '';
   return { seg: seg ? { n: seg.getAttribute('data-vq-envoyer-n'), texte: (seg.textContent || '').trim() } : null, nombres, zeroDit: /(À envoyer|à envoyer)\s*·?\s*0(\D|$)|(^|\D)0\s+à envoyer/.test(corps),
-    auMoins: l ? l.getAttribute('data-vn-au-moins') : null, manque: l ? l.getAttribute('data-vn-manque') : null, auMoinsTexte: /au moins/i.test(corps),
+    auMoins: am ? am.getAttribute('data-vn-au-moins') : null, manque: am ? am.getAttribute('data-vn-manque') : null, auMoinsTexte: /au moins/i.test(corps),
     tete: tete.replace(/\s+/g, ' ').trim().slice(0, 160), espace: (document.querySelector('[data-n-onglets]') || document.querySelector('[data-rail-natif]') || { getAttribute: () => '' }).getAttribute(document.querySelector('[data-n-onglets]') ? 'data-barre-espace' : 'data-lat-espace'),
     ecran: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran') }; });
 // L'espace Vinted, onglet Ventes : toucher Vinted (barre du bas, colonne), puis Ventes.
@@ -87,7 +90,7 @@ async function ongletVinted(pg) {
     for (const W of LARGEURS) {
       const v = `${W} sombre`;
       // ── A : tout refusé ──
-      {
+      if (!process.env.SCENARIOS || process.env.SCENARIOS.split(',').includes('A')) {
         const o = await J.ouvrir(P, nav, { W, b: baseLue() });
         await refuser(o.pg, () => true);
         await o.pg.goto(`${URL()}/?tab=journee`, { waitUntil: 'domcontentloaded' }).catch(() => {});
@@ -109,7 +112,7 @@ async function ongletVinted(pg) {
         await o.ctx.close().catch(() => {});
       }
       // ── B : un compte refusé ──
-      {
+      if (!process.env.SCENARIOS || process.env.SCENARIOS.split(',').includes('B')) {
         const o = await J.ouvrir(P, nav, { W, b: baseLue() });
         await refuser(o.pg, (u) => u === REFUSE_UN.uid);
         await o.pg.goto(`${URL()}/?tab=journee`, { waitUntil: 'domcontentloaded' }).catch(() => {});
@@ -119,18 +122,28 @@ async function ongletVinted(pg) {
         dire(!!pub && Number.isFinite(pub.total) && Number.isFinite(pub.vinted) && m.length === 1 && m[0].uid === REFUSE_UN.uid && m[0].nom === REFUSE_UN.login,
           `${v} · B1 un compte refusé : le total connu, le compte manquant nommé`, pub && { total: pub.total, vinted: pub.vinted, manque: m });
         const c = await ongletVinted(o.pg);
+        if (process.env.DEBUG_B2) console.log(JSON.stringify(await o.pg.evaluate(() => { const l = document.querySelector('[data-vn-liste="envoyer"]'); let p = null; try { p = JSON.parse(localStorage.getItem('vrm_colis_aposter') || 'null'); } catch (_) {}
+          return { attrs: l ? Object.fromEntries([...l.attributes].filter((a) => a.name.startsWith('data-')).map((a) => [a.name, a.value])) : null, pub: p && { total: p.total, vinted: p.vinted, manque: p.vintedManque, at: p.at } }; })));
         // Au téléphone la liste « À envoyer » NOMME le compte ; à l'ordinateur l'écran Ventes dit « au moins » et « Pas encore lu » (sa règle d'avant).
         dire(!!c && c.espace === 'vinted' && (W < 600 ? (c.auMoins === '1' && String(c.manque || '').split(',').includes(REFUSE_UN.login) && c.tete.includes(REFUSE_UN.login)) : c.auMoinsTexte), `${v} · B2 espace Vinted · Ventes : « au moins »${W < 600 ? ' et le nom du compte pas lu, lisible' : ''}`, c);
         await o.pg.evaluate(() => window.scrollTo(0, 0)); await cap(o.pg, `${W}-sombre-un-refuse-vinted`);
         await o.ctx.close().catch(() => {});
       }
       // ── B3 : tout lu ──
-      {
+      if (!process.env.SCENARIOS || process.env.SCENARIOS.split(',').includes('B3')) {
         const o = await J.ouvrir(P, nav, { W, b: baseLue() });
+        // MESURE (pas de délai allongé) : chaque écriture de `vrm_colis_aposter` est notée avec son heure et l'écran montré.
+        await o.pg.addInitScript(() => { const T0 = performance.now(); window.__pubs = []; const s = Storage.prototype.setItem;
+          Storage.prototype.setItem = function (k, v) { if (String(k).endsWith('vrm_colis_aposter')) { let t = null; try { t = JSON.parse(v).total; } catch (_) {} window.__pubs.push({ ms: Math.round(performance.now() - T0), total: t, ecran: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran') }); } return s.apply(this, arguments); }; });
         await o.pg.goto(`${URL()}/?tab=journee`, { waitUntil: 'domcontentloaded' }).catch(() => {});
         await P.pret(o.pg);
-        const pub = await attendrePub(o.pg, (p) => !!p && Number.isFinite(p.total));
+        const pubAujourdhui = await attendrePub(o.pg, (p) => !!p && Number.isFinite(p.total));
+        const delaiAujourdhui = dernierDelaiPub;
         const c = await ongletVinted(o.pg);
+        // La publication appartient à l'écran qui compte les colis (Ventes) : relue APRÈS son passage.
+        const pub = Number.isFinite(pubAujourdhui && pubAujourdhui.total) ? pubAujourdhui : await attendrePub(o.pg, (p) => !!p && Number.isFinite(p.total));
+        const pubs = await o.pg.evaluate(() => window.__pubs || []);
+        console.log(`   (mesure ${v} · B3) publication lisible sur Aujourd'hui après ${delaiAujourdhui == null ? '> ' + DELAI * 1000 : delaiAujourdhui} ms (après « prêt ») ; écritures vues pendant la page : ${JSON.stringify(pubs)}`);
         dire(!!pub && Number.isFinite(pub.total) && !(Array.isArray(pub.vintedManque) && pub.vintedManque.length) && !!c && c.nombres.some((x) => /^\d+$/.test(String(x))) && !c.auMoins,
           `${v} · B3 tout lu : le nombre, sans « au moins »`, { total: pub && pub.total, manque: pub && pub.vintedManque, c });
         await o.ctx.close().catch(() => {});
