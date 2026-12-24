@@ -77,6 +77,7 @@ import { lireEspacePage, sitesNiveau1 } from '../../navigation/espaces.js';
 import { contexteOnglets } from '../../ongletsChoix.js';
 import { filtrerRelie, comptesRelie } from '../../navigation/relie.js';
 import { useNouveautes } from '../../vu/Nouveaute.jsx';   // (21 déc.) « Nouveau »
+import { lienAnnonce } from '../../reconnu/supprimerAncienne.js';   // (22 déc., finitions) « Sur Vinted » au glisser : le lien de SON annonce, par identité
 // (17 déc., annonces-filtres) La feuille « Filtrer » (Plateforme · Compte · Marque · Taille · Couleur) arrive à la demande : jamais dans
 // l'ouverture d'Annonces (budget de vitesse).
 const SectionsFiltres = lazySur(() => import('./AnnoncesFacettes.jsx'), { raison: 'fond' });
@@ -693,6 +694,13 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
       const j0 = x.juger ? x.juger([a]) : { ok: true };
       out.push({ cle, libelle: cle === 'baisser' ? tr('inv.rapide.baisser') : tr('inv.rapide.republier'), icone: x.icone || (cle === 'baisser' ? 'tag' : 'sync'), porte: j0 && !j0.ok && j0.porte ? j0 : null,
         onClick: () => { const j = x.juger ? x.juger([a]) : { ok: true }; if (j && j.ok) onAction(x.cle, [a]); else setDit({ id: Date.now(), message: (j && j.raison) || tr('egalite.selection.aucune') }); } });
+    }
+    // (22 déc., finitions-22dec — « glisser une ligne pour ouvrir sur le site ») L'annonce EN LIGNE sur UN seul site : « Sur Vinted »
+    // ouvre SA page (lien bâti sur son identifiant, jamais sur un titre). Rien n'est écrit : sans risque. Deux sites ⇒ rien (lequel ?).
+    const enLigne = (a.annonces || []).filter((y) => y && y.etat === 'enligne' && y.site !== 'vestiaire' && lienAnnonce(y.id, y.site));   // Vestiaire : pas de page d'annonce par identifiant
+    if (out.length < 2 && enLigne.length === 1) {
+      const y = enLigne[0], url = lienAnnonce(y.id, y.site);
+      out.push({ cle: 'site', libelle: tr('bal.surSite', { site: nomSite(y.site) }), icone: 'link', onClick: () => { try { window.open(url, '_blank', 'noopener'); } catch (_) {} } });
     }
     return out.length ? out : null;
   };

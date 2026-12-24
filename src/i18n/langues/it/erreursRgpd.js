@@ -1,0 +1,23 @@
+// it · « Erreurs récentes » (Administration) et l’export RGPD (22 déc.)
+export default {
+  "er.titre": "Errori recenti",
+  "er.sous": "App ed estensione, senza dati personali · 14 giorni",
+  "er.pourquoi": "Niente via e-mail: la lista si legge qui.",
+  "er.lecture": "Caricamento…",
+  "er.pasSu": "— Non ancora noto. {raison}",
+  "er.reserve": "Riservato al proprietario.",
+  "er.panne": "Il server non ha restituito la lista.",
+  "er.reseau": "Nessuna connessione.",
+  "er.reessayer": "Riprova",
+  "er.aucune": "Nessun errore negli ultimi 14 giorni.",
+  "er.fois": {"one": "{n} volta", "other": "{n} volte"},
+  "er.comptes": {"one": "{n} account", "other": "{n} account"},
+  "er.premiere": "prima {quand}",
+  "er.derniere": "ultima {quand}",
+  "er.version": "versione {v}",
+  "er.ecran": "schermata {e}",
+  "er.ou": "Dove nel codice",
+  "er.source.app": "App",
+  "er.source.extension-fond": "Estensione, in background",
+  "er.source.extension-page": "Estensione, su una pagina",
+};

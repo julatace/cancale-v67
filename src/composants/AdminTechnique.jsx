@@ -261,8 +261,8 @@ export default function AdminTechnique({ entetes = () => ({}), proprio = false }
 
         {!lecture && onglet === 'limites' ? <>
           <Lab>{tr('tec.l.titre')}</Lab>
-          <div className="n-tec-limites" data-tec-limites={d.limites.length}>
-            {[...d.limites].sort((x, y) => (x.casseA == null) - (y.casseA == null) || (x.casseA || 0) - (y.casseA || 0)).map((l) => (
+          <div className="n-tec-limites" data-tec-limites={(d.limites || []).length}>
+            {[...(d.limites || [])].sort((x, y) => (x.casseA == null) - (y.casseA == null) || (x.casseA || 0) - (y.casseA || 0)).map((l) => (
               <div key={l.cle} className={'n-tec-limite' + (pr && pr.cle === l.cle ? ' is-premiere' : '')} data-tec-limite={l.cle} data-casse={l.casseA == null ? '' : l.casseA}>
                 <div className="n-tec-limite-tete">
                   <span className="n-tec-limite-nom">{nomLimite(l.cle)}<small>{tr('tec.l.sorte.' + l.sorte)}</small></span>

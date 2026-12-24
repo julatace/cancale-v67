@@ -91,7 +91,8 @@ import ecran_choix_compte from './it/choixCompte.js';   // (4 déc., lot selecte
 import ecran_cloture_simple from './it/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_argent_simple from './it/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './it/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
-import ecran_admin_tout from './it/adminTout.js';   // (7 déc.) Administration lot 3
+import ecran_admin_tout from './it/adminTout.js';
+import ecran_erreurs_rgpd from './it/erreursRgpd.js';   // (22 déc.) Erreurs récentes, export RGPD   // (7 déc.) Administration lot 3
 import ecran_import_autre_outil from './it/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_notif_familles from './it/notifFamilles.js';   // (7 déc.) Paramètres → Notifications, les familles
 import ecran_installer from './it/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
@@ -133,6 +134,7 @@ import ecran_notifSites from './it/notifSites.js';   // (17 déc.) « Notificati
 import ecran_notifChoix from './it/notifChoix.js';   // (20 déc.) « Tes notifications »
 import ecran_bilanPartage from './it/bilanPartage.js';   // (22 déc.) « Mon mois avec VRM »
 import ecran_pauseVacances from './it/pauseVacances.js';   // (22 déc.) « Tout en pause »
+import ecran_finitions22 from './it/finitions22.js';   // (22 déc.) finitions : question à une semaine, glisser, notifications
 import ecran_publierGuide from './it/publierGuide.js';   // (21 déc., lot publier-refonte)
 import ecran_serie from './it/serie.js';
 import ecran_annonce_vinted from './it/annonceVinted.js';   // (22 déc., lot annonce-complete)   // (21 déc., lot publier-serie)
@@ -2895,6 +2897,7 @@ export default {
   ...ecran_notifChoix,
   ...ecran_bilanPartage,
   ...ecran_pauseVacances,
+  ...ecran_finitions22,
   ...ecran_ebayRetourVideo,
   ...ecran_ebayFaq,
   ...ecran_photoPreuve,
@@ -3090,6 +3093,7 @@ export default {
   ...ecran_avis_recus,
   ...ecran_tableau_entreprise,
   ...ecran_admin_tout,
+  ...ecran_erreurs_rgpd,
   ...ecran_import_autre_outil,
   ...ecran_installer,
   ...ecran_accueil_film,

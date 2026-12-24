@@ -120,6 +120,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vrm-ou-autre-outil', date: '2026-12-24', titre: 'VRM ou un autre outil ? Les faits', phrase: 'Ce que VRM fait et ne fait pas : vrm.center/vrm-ou-autre-outil.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'kit-createur-public', date: '2026-12-24', titre: 'Le kit créateur à télécharger', phrase: 'Logos, images et textes prêts : vrm.center/kit-createur.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'codes-par-video', date: '2026-12-24', titre: 'Créateurs : un code par vidéo', phrase: 'Sur ta page partenaire, les clics et inscrits de chaque code.', tab: 'parrainage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (23 déc., finitions-22dec) « Notifications · N » en tête du Menu, le nombre sur le rond grille.
+  { id: 'notifs-menu', date: '2026-12-23', titre: 'Tes notifications non lues, sur le Menu', phrase: 'Le nombre sur la grille, le centre en tête du Menu.', tab: 'menu', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., lot idees-dix) eBay : tout ce qu'eBay annonce arrive en secondes (retours, litiges, avis, fin, contre-offres, messages).
@@ -370,6 +372,13 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'inscription-paiement-clairs', date: '2026-12-22', titre: 'Inscription et paiement plus clairs', phrase: 'Case 18 ans, prix et renouvellement avant de payer.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (22 déc., premier-resultat) Julien applique la règle d'une vidéo : « donner un premier résultat avant de demander quoi que ce soit ».
   { id: 'premier-resultat', date: '2026-12-22', titre: 'Ton premier résultat, avant l’offre', phrase: 'Tes chiffres Vinted d’abord, l’offre ensuite.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'notifs-vinted', date: '2026-12-22', titre: 'Les notifications de Vinted, sur VRM', phrase: 'Favoris, abonnés, évaluations : type par type, à allumer.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'article-dort', date: '2026-12-22', titre: 'Notification : un article dort', phrase: 'Le geste conseillé, une fois par article. À allumer.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
+  { id: 'glisser-sur-le-site', date: '2026-12-22', titre: 'Glisser une annonce : ouvrir sur Vinted', phrase: 'D’un pouce, vers la gauche, sans quitter la liste.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (22 déc., erreurs-rgpd) L'export « Exporter mes données » porte aussi les PDF en entier (bordereaux, factures, pièces jointes).
+  { id: 'export-pdf-entiers', date: '2026-12-22', titre: 'Mes données : les PDF aussi', phrase: 'Bordereaux, factures et pièces jointes, en entier.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (22 déc., erreurs-rgpd) Administration → « Erreurs récentes » : le propriétaire seul, jamais par e-mail.
+  { id: 'erreurs-recentes', date: '2026-12-22', titre: 'Administration : les erreurs récentes', phrase: 'App et extension, sans donnée personnelle.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'], cible: '[data-erreurs-recentes]' },
   // (22 déc., publication-programmee) Julien : « à intervalle de 1 à 2 minutes, toutes les annonces publiées » ; un jour, une plage.
   { id: 'publication-programmee', date: '2026-12-22', titre: 'Publier en série à l’heure choisie', phrase: 'Un jour, une plage, un espacement : l’extension publie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-n-plus]' },
   // (22 déc., detecteur-vinted) « Vinted a changé ? » : en tête de l'Administration, propriétaire seul ; aucun e-mail.

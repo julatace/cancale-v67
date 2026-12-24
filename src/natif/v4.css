@@ -234,6 +234,8 @@
   :root:root body .n-v3-tete .n-v3-titre { font: 700 34px/49px var(--n-police) !important; letter-spacing: -.85px !important; }
   :root:root body .n-v3-tete .n-v3-titre[data-v3-serre="1"] { font-size: 28px !important; letter-spacing: -.6px !important; }
   :root:root body .n-v3-tete .n-v3-titre[data-v3-serre="2"] { font-size: 22px !important; letter-spacing: -.4px !important; }
+  /* (22 déc., finitions — texte agrandi au plus grand : « Aujour… » coupé à côté des trois ronds) le 3e palier : le mot entier, plus petit. */
+  :root:root body .n-v3-tete .n-v3-titre[data-v3-serre="3"] { font-size: 17px !important; letter-spacing: -.2px !important; }
   :root:root body .n-v3-tete .n-barre-droite { gap: 4px !important; margin: 0 -3px 0 0 !important; }
   /* (23 déc., messages-design) 3ᵉ palier : le titre à 19 px et les ronds serrés (0 entre deux, chacun garde ses 44 px au doigt) —
      « Annonc… » à 375 px avec cinq ronds (voyant, +, Messages, ⋯, menu). Jamais coupé. */
@@ -876,3 +878,12 @@ html body .n-segmente[data-n-seg-aucun] .n-segmente-curseur { display: none !imp
 :root:root body .n-v4-pastille ~ .n-v4-pastille, :root:root body .vrm-maj ~ .n-v4-pastille[data-secours] { bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important; }
 @media (min-width: 1024px) { :root:root body .n-v4-pastille ~ .n-v4-pastille, :root:root body .vrm-maj ~ .n-v4-pastille[data-secours] { bottom: 88px !important; } }
 .n-af-creer { padding: 4px var(--n-marge, 16px) 8px; }
+
+/* (22 déc., finitions — texte agrandi : « Imprimer 14 bordere… » coupé) Le bouton blanc d'Aujourd'hui passe à la ligne au lieu de couper :
+   son libellé n'est plus centré par un décalage absolu (fait pour UNE ligne), le bouton grandit avec lui. Dans la couche des règles
+   qu'il remplace (`vrm-v3`, !important) : hors couche, il perdait. */
+@layer vrm-v3 {
+  html[data-grand-texte]:root body .n-v4-plein { height: auto !important; min-height: 54px !important; padding-top: 10px !important; padding-bottom: 10px !important; }
+  html[data-grand-texte]:root body .n-v4-plein-centre { position: static !important; translate: none !important; max-width: 100% !important; }
+  html[data-grand-texte]:root body .n-v4-plein-txt { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; text-align: center !important; }
+}

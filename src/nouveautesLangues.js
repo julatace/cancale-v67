@@ -948,6 +948,30 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il tuo primo risultato, prima dell’offerta', 'Prima i tuoi numeri Vinted, poi l’offerta.'],
     de: ['Dein erstes Ergebnis, vor dem Angebot', 'Erst deine Vinted-Zahlen, dann das Angebot.'],
   },
+  'notifs-menu': {
+    en: ['Your unread notifications, on the Menu', 'The number on the grid, the centre at the top of the Menu.'],
+    es: ['Tus notificaciones sin leer, en el Menú', 'El número en la cuadrícula, el centro arriba del Menú.'],
+    it: ['Le notifiche non lette, nel Menu', 'Il numero sulla griglia, il centro in cima al Menu.'],
+    de: ['Deine ungelesenen Mitteilungen im Menü', 'Die Zahl auf dem Raster, die Zentrale oben im Menü.'],
+  },
+  'notifs-vinted': {
+    en: ['Vinted notifications, on VRM', 'Favourites, followers, reviews: type by type, to turn on.'],
+    es: ['Las notificaciones de Vinted, en VRM', 'Favoritos, seguidores, valoraciones: tipo por tipo, para activar.'],
+    it: ['Le notifiche di Vinted, su VRM', 'Preferiti, follower, valutazioni: tipo per tipo, da attivare.'],
+    de: ['Vinted-Benachrichtigungen in VRM', 'Favoriten, Follower, Bewertungen: einzeln einschalten.'],
+  },
+  'article-dort': {
+    en: ['Notification: an item is stuck', 'The suggested move, once per item. Turn it on.'],
+    es: ['Notificación: un artículo no se mueve', 'El gesto aconsejado, una vez por artículo. Actívala.'],
+    it: ['Notifica: un articolo è fermo', 'Il gesto consigliato, una volta per articolo. Attivala.'],
+    de: ['Benachrichtigung: Artikel liegt still', 'Der empfohlene Schritt, einmal pro Artikel. Einschalten.'],
+  },
+  'glisser-sur-le-site': {
+    en: ['Swipe a listing: open on Vinted', 'One thumb, to the left, without leaving the list.'],
+    es: ['Desliza un anuncio: abrir en Vinted', 'Con el pulgar, a la izquierda, sin salir de la lista.'],
+    it: ['Scorri un annuncio: apri su Vinted', 'Col pollice, verso sinistra, senza lasciare la lista.'],
+    de: ['Anzeige wischen: auf Vinted öffnen', 'Mit dem Daumen nach links, ohne die Liste zu verlassen.'],
+  },
   'publication-programmee': {
     en: ['Bulk listing at your chosen time', 'A day, a window, a spacing: the extension posts.'],
     es: ['Publicar en serie a tu hora', 'Un día, una franja, un intervalo: la extensión publica.'],
@@ -1121,6 +1145,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['VRM en tu pantalla de inicio en 3 pasos', 'Safari, Compartir, Añadir a inicio.'],
     it: ['VRM nella schermata Home in 3 passi', 'Safari, Condividi, Aggiungi a Home.'],
     de: ['VRM auf dem Home-Bildschirm in 3 Schritten', 'Safari, Teilen, Zum Home-Bildschirm.'],
+  },
+  'export-pdf-entiers': {
+    en: ['My data: PDFs too', 'Labels, invoices and attachments, in full.'],
+    es: ['Mis datos: también los PDF', 'Etiquetas, facturas y adjuntos, completos.'],
+    it: ['I miei dati: anche i PDF', 'Etichette, fatture e allegati, completi.'],
+    de: ['Meine Daten: auch die PDFs', 'Etiketten, Rechnungen und Anhänge, vollständig.'],
+  },
+  'erreurs-recentes': {
+    en: ['Administration: recent errors', 'App and extension, no personal data.'],
+    es: ['Administración: errores recientes', 'App y extensión, sin datos personales.'],
+    it: ['Amministrazione: errori recenti', 'App ed estensione, senza dati personali.'],
+    de: ['Verwaltung: letzte Fehler', 'App und Erweiterung, ohne persönliche Daten.'],
   },
   'entreprise-une-fois': {
     en: ['Your business: asked only once', '“No thanks” is enough; it all stays in Invoices.'],

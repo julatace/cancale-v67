@@ -2,7 +2,7 @@
 // « EXPORTER MES DONNÉES » — LA PARTIE COMPLÈTE, ASSEMBLÉE (12 nov., RGPD)
 // ═══════════════════════════════════════════════════════════════════════════
 // Le SERVEUR décide de ce qui part (api/_lib/export-rgpd.js : toutes ses lignes,
-// sans secrets ni PDF lourds) et le rend page par page (`suite`). Ici on ne fait
+// sans secrets ; les PDF en entier, une pièce par page — 22 déc.) et le rend page par page (`suite`). Ici on ne fait
 // que coller les morceaux d'un même fichier, dans l'ordre — rien n'est ajouté,
 // rien n'est retiré. Une page ratée ⇒ `{ ok:false }` : jamais un export qui
 // aurait l'air complet sans l'être (« rien lu » ≠ « rien »).

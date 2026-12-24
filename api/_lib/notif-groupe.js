@@ -27,7 +27,7 @@
 //    total d'écran qu'il ne connaît pas.
 // Pur : aucune lecture, aucune écriture — l'app (Paramètres) l'importe aussi.
 // ────────────────────────────────────────────────────────────────────────────
-import { regrouper } from './notif-textes.js';
+import { regrouper, familleDe } from './notif-textes.js';
 import { GENRES, genreDe, couper, sansEmoji, TITRE_MAX, CORPS_MAX } from './notif-belle.js';
 import { phraseResume, corpsGroupe, langueNotif, libelleAction } from './notif-redaction.js';
 
@@ -67,13 +67,33 @@ export function jourDeParis(t = Date.now()) {
 const norm = (s) => sansEmoji(s).toLowerCase().replace(/\d+(?:[.,]\d+)?\s*€/g, '€').slice(0, 60);
 // La clé d'idempotence : objet + jour. Sans objet nommé (ni `cle`, ni `tag`) ⇒
 // `null` : rien à comparer, la notification n'est pas dédoublonnée ici.
-export function cleDuJour({ cle = '', tag = '', title = '' } = {}, t = Date.now()) {
-  const jour = jourDeParis(t);
-  if (!jour) return null;
+// (22 déc., finitions-22dec — « jamais deux fois le même événement, dédoublonnage par identité d'événement ») UN ÉVÉNEMENT
+// N'A PAS DE JOUR. Une vente, un compte relié, un avis, un coucou, une étape d'envoi… arrivent UNE fois : relue le lendemain
+// (une capture, un e-mail rejoué, un passage du cron après minuit), la même identité ne resonne plus. La clé perd alors le
+// jour (`evt|…`) :
+//   · l'émetteur nomme l'objet (`cle`) et la catégorie n'est pas un RAPPEL (familles `rappels`, `bilan`, `pannes` : un
+//     rappel du soir, un bilan, une panne qui revient peuvent légitimement sonner chaque jour) ;
+//   · ou la catégorie est un événement par nature (`CATS_EVENEMENT_TAG`) et son étiquette nomme l'objet (`sale-tx…`,
+//     `vrm-coucou-…`, l'étape de l'envoi…).
+// Un message, une offre sans `cle` gardent « objet + jour » : un 2e message de la même conversation la semaine suivante n'est
+// pas le même événement. La mémoire est celle de la cloche (`push_journal` : 150 entrées, 30 jours).
+export const CATS_EVENEMENT_TAG = new Set(['vente', 'argent', 'compte', 'avis', 'coucou', 'envoi']);
+export const FAMILLES_RAPPEL = new Set(['rappels', 'bilan', 'pannes']);
+export function estEvenement({ cle = '', tag = '', cat = null } = {}) {
+  const fam = familleDe(cat);
+  if (!fam || FAMILLES_RAPPEL.has(fam)) return false;
+  if (String(cle || '').trim()) return true;
+  return !!String(tag || '').trim() && CATS_EVENEMENT_TAG.has(cat);
+}
+export function cleDuJour({ cle = '', tag = '', title = '', cat = null } = {}, t = Date.now()) {
   const c = String(cle || '').trim();
   const g = String(tag || '').trim();
   const objet = c || (g ? `${g}|${norm(title)}` : '');
-  return objet ? `${jour}|${objet}`.slice(0, 160) : null;
+  if (!objet) return null;
+  if (estEvenement({ cle: c, tag: g, cat })) return `evt|${objet}`.slice(0, 160);
+  const jour = jourDeParis(t);
+  if (!jour) return null;
+  return `${jour}|${objet}`.slice(0, 160);
 }
 
 // ── LE TEXTE DU RÉSUMÉ ──────────────────────────────────────────────────────

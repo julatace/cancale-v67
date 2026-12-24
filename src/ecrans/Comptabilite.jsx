@@ -582,6 +582,7 @@ import { conseilBaisse, derniereBaisseLue, baisseProportion, noterConseils, fusi
 import { regleGeneraleApp } from "../plancherPrix.js";
 // (15 nov., vendre plus) La baisse intelligente (règle pure), sa feuille, la relance des favoris au bon moment.
 import { baisseConseillee, indexComparables, comparablesDe, ventesComparablesDuReleve, commeConseil, classerConseils } from "../baisseConseillee.js";
+import { entreeVinted, jourParis as jourParisDort, MAX_ENTREES as MAX_ENTREES_DORT } from "../articleDort.js";   // (22 déc.) « Un article dort »
 import { AnnoncesCacheesCtx } from '../annoncesCachees.js';
 import { cartesRelance, datesFavorisParAnnonce } from "../relanceFavoris.js";
 import RelanceFavorisCarte from "../RelanceFavorisCarte.jsx";
@@ -14840,6 +14841,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return { cle: uid + ':' + String(it.id), id: String(it.id), uid, it, numero: e.numero ? String(e.numero) : '', titre: it.title || '', photo: photoArticle(it) || '', age: listedAgeDays(it), d: decisionsBaisse.get(String(it.id)) }; }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bcOuvert, decisionsBaisse, annBase, listings.items, numeros]);
+  // (22 déc., finitions-22dec — Julien : « alerte sur les articles qui stagnent ») « UN ARTICLE DORT » : les verdicts DÉJÀ rendus
+  // par `baisseConseillee` (baisser, offre aux favoris, republier — src/articleDort.js `entreeVinted`, rien recalculé), sur Annonces
+  // une fois les ventes comparables lues (sinon le verdict serait autre que celui de l'écran), au plus un appel par jour et par
+  // appareil. Identité + prix lu + N°, jamais un titre ; le serveur décide (éteinte par défaut, une par article, une par jour).
+  useEffect(() => {
+    if (only !== 'annonces' || extrasBc === undefined || !decisionsBaisse.size || !AUTH.user?.id || !(AUTH.session && AUTH.session.access_token)) return;
+    const entrees = [];
+    for (const it of annBase) { const d = decisionsBaisse.get(String(it.id)); if (!d) continue; const e = entreeVinted({ compte: it._acc && it._acc.vinted_user_id, id: it.id, prix: it.price && typeof it.price === 'object' ? it.price.amount : it.price, d, num: (numeros[it.id] || {}).numero || '' }); if (e) entrees.push(e); }
+    if (!entrees.length) return;
+    const jour = jourParisDort(), cleJ = 'vrm_dort_appel';
+    try { if (localStorage.getItem(cleJ) === jour) return; localStorage.setItem(cleJ, jour); } catch (_) { return; }
+    try { fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${AUTH.session.access_token}` }, body: JSON.stringify({ action: 'dort', entrees: entrees.slice(0, MAX_ENTREES_DORT) }) }).catch(() => {}); } catch (_) {}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [only, extrasBc, decisionsBaisse]);
   // Une proposition NOUVELLE est notée (sa date ouvre les 14 jours) ; rien d'autre n'est écrit.
   useEffect(() => {
     if (![...conseilsPrix.values()].some((c) => c.nouveau)) return;
@@ -25891,8 +25906,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // forme courte (le nombre ; la limite du plus pressé en trois mots, `limiteCourte`), la phrase entière reste dans
             // l'infobulle et le nom du bouton (`plein`). Même source, aucun mot inventé.
             // (14 déc., audit #23) « 63 colis pressés · Date limite inconnue » se contredisait : sans date LUE, ils sont « à vérifier », pas pressés.
-            const courtL = presses.length===1 ? tr('fin17.colis.un') : verif && !luSansDepot && !fraisV ? tr('fin17.colis.verifier', { n: presses.length }) : tr('fin17.colis.presses', { n: presses.length });
-            const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : fraisV ? tr('envois.aConfirmerCourt') : verif ? tr('journee.limiteInconnueCourt') : limiteCourte(quand);
+            // (22 déc., finitions — regard revendeur n° 8 : « 27 colis à vérifier · Date limite inconnue », héros vague, sans geste) Sans date
+            // LUE et vente + 7 j dépassé : on dit ce qui est SU (vendus il y a plus de 7 j, pas encore partis) et le geste (la ligne ouvre Colis).
+            const sansDateLue = !!(verif && !luSansDepot && !fraisV);
+            const courtL = presses.length===1 && !sansDateLue ? tr('fin17.colis.un') : sansDateLue ? tr('fin22.colis.anciens', { n: presses.length }) : tr('fin17.colis.presses', { n: presses.length });
+            const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : fraisV ? tr('envois.aConfirmerCourt') : verif ? tr('fin22.colis.anciensGeste') : limiteCourte(quand);
             jobs.push({ id:'colis-limite', n:presses.length, icon:'truck', color:C.warn, urgent:!!p.depasse,
               title: titreL, sub: subL, court: courtL, detail: quandC ? quandC.charAt(0).toUpperCase() + quandC.slice(1) : '', plein: `${titreL} — ${subL}`,
               tab:'cat_bord', prio:p.depasse?0.15:0.6, limiteHeure:p.heure||'',
@@ -27990,7 +28008,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // ── PRIX À BAISSER (les conseils de prix, la liste d'Annonces).
               const xP = Tc('prix');
               // (9 déc., ebay-seul) « Prix à baisser » lit les annonces VINTED : sans Vinted, la case se tait (jamais une brique qui attend).
-              if (xP && visT('prix').montree && !sansAchatsVinted) {
+              // (22 déc., finitions — regard revendeur n° 11 : « Prix à baisser · 0 », une tuile sans geste, un ovale vide à 2560) Rien à baisser
+              // (lu, 0) ⇒ la tuile se tait ; « pas su » reste dit (—). La liste complète reste dans Annonces.
+              if (xP && visT('prix').montree && !sansAchatsVinted && (xP.pasSu || nDe(xP) > 0)) {
                 const n = nDe(xP);
                 out.simples.push({ id: 'prix', lib: tr('sj.l.prixBaisser'), aria: tr('sj.aria.prixBaisser', { n: xP.pasSu ? '—' : n }), attrs: attrsCase(xP), vide: !xP.pasSu && n === 0,
                   tasse: { n: xP.pasSu ? '—' : String(n), l: tr('sj.t.prixBaisser') },

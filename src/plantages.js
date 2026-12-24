@@ -212,6 +212,7 @@ export function noterPlantage(err, contexte = {}) {
       at: new Date(maintenant).toISOString(),
       nAppareil,
     };
+    mettreAuJournal(entree);
     const file = lire(FILE, []);
     file.push(entree);
     ecrire(FILE, file.slice(-MAX_ATTENTE));
@@ -316,4 +317,39 @@ export function ecouterViolationsCspDans(doc, contexte) {
 }
 export function ecouterViolationsCsp(contexte) {
   try { ecouterViolationsCspDans(document, contexte); } catch (_) {}
+}
+
+// ── LE JOURNAL DES ERREURS DU PROPRIÉTAIRE (22 déc., api/_lib/journal-erreurs.js) ──
+// Chaque plantage noté part AUSSI vers `POST /api/compte?mode=erreurs` : le serveur le
+// re-nettoie (pseudos, chiffres, adresses), le regroupe par signature, le borne par jour,
+// et Julien le voit dans Administration → « Erreurs récentes » (jamais par e-mail).
+// File sur l'appareil (au plus 20) : 200 ⇒ retirées ; 429 (plafond du jour) ⇒ retirées
+// (elles seraient refusées encore) ; autre chose ⇒ gardées, rejouées plus tard.
+const JOURNAL = 'vrm_journal_erreurs_attente';
+export const JOURNAL_MAX = 20;
+function mettreAuJournal(e) {
+  try {
+    const l = lire(JOURNAL, []);
+    const liste = Array.isArray(l) ? l : [];
+    liste.push({ source: 'app', message: e.message, pile: e.pile, ecran: e.ecran, version: e.version, navigateur: e.navigateur, at: e.at });
+    ecrire(JOURNAL, liste.slice(-JOURNAL_MAX));
+  } catch (_) {}
+}
+let journalEnCours = false;
+export async function viderJournal(poster) {
+  if (journalEnCours) return 0;
+  const l = lire(JOURNAL, []);
+  const file = Array.isArray(l) ? l.slice(0, 10) : [];
+  if (!file.length) return 0;
+  journalEnCours = true;
+  try {
+    let code = 0;
+    try { code = Number(await poster({ erreurs: file })) || 0; } catch (_) { code = 0; }
+    if (code === 200 || code === 429 || code === 400) {
+      const partis = new Set(file.map((x) => x.at + '|' + x.message));
+      ecrire(JOURNAL, (lire(JOURNAL, []) || []).filter((x) => !partis.has(x.at + '|' + x.message)));
+      return file.length;
+    }
+    return 0;
+  } finally { journalEnCours = false; }
 }

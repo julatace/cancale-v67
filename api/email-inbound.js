@@ -34,7 +34,8 @@ import { texteArrivee, lieuCourtNotif, codeAffichable } from './_lib/notif-texte
 import { colisPerdu, normaliserSuivi, sujetHorsColis } from './_lib/etat-colis-email.js';
 import { DESTINATIONS, conversationDeLEmail } from './_lib/lien-notif.js';
 import { serveurDejaSonne } from './_lib/push-serveur.js';
-import { pushEmailDecide } from './_lib/extension-allumee.js';   // (19 déc.) l'extension allumée sur ce compte sonne déjà : l'e-mail se tait (rangé quand même)   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
+import { pushEmailDecide } from './_lib/extension-allumee.js';
+import { avecAvertissement } from './_lib/vinted-flux.js';   // (22 déc.) « ⚠️ Lien suspect, n’ouvre pas »   // (19 déc.) l'extension allumée sur ce compte sonne déjà : l'e-mail se tait (rangé quand même)   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
 import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, CAT_LBC_SUPPRESSION, FAMILLE_LBC_SUPPRESSION } from './_lib/lbc-suppression.js';
 // (5 nov.) Les textes des notifications : fabriqués là où l'aperçu de Paramètres → Notifications les lit.
 import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse, texteVenduSite } from './_lib/notif-apercus.js';
@@ -4053,7 +4054,10 @@ export async function traiterEmail(req, res) {
       // Notif push : vente en temps réel, même app fermée et ordi éteint.
       // (9 nov.) Solo : la vente d'un compte qui n'est pas le compte vendeur est
       // rangée (rien n'est jeté) mais ne sonne pas ; pas su ⇒ elle sonne.
-      if (!(await venteHorsPlanServeur(proprietaireCourant(), acc.uid))) try { await pushOnce({ ...texteVendu({ article: data.designation, prix: data.prix, compte: acc.login, verification: !!data.verification }), tag: `sale-${key}`, url: DESTINATIONS.vente({ tx: data.transaction }), evt: 'vente', site: 'vinted', ...(data.photo ? { photo: { url: data.photo, preuve: 'meme-email' } } : {}) }, 'vente'); } catch (_) {}
+      // (22 déc., décision de Julien) L'e-mail n'est que le SECOURS de l'extension : allumée sur ce compte ⇒ il se tait
+      // (api/_lib/extension-allumee.js) ; sans transaction, il ne sonne que si l'extension est prouvée éteinte.
+      const decisionVente = await pushEmailDecide({ sorte: 'vente', uid: acc.uid, tx: data.transaction });
+      if (decisionVente && decisionVente.sonner && !(await venteHorsPlanServeur(proprietaireCourant(), acc.uid))) try { await pushOnce({ ...texteVendu({ article: data.designation, prix: data.prix, compte: acc.login, verification: !!data.verification }), tag: `sale-${key}`, url: DESTINATIONS.vente({ tx: data.transaction }), evt: 'vente', site: 'vinted', ...(data.photo ? { photo: { url: data.photo, preuve: 'meme-email' } } : {}) }, 'vente'); } catch (_) {}
       await retirerDEbayServeur({ site: 'vinted', numeroLu: numeroSuites, tx: data.transaction, uid: acc.uid || '', venteMs: Date.parse(now) });
       await notifierDoubleVente(numeroSuites, data.designation, 'vinted', { tx: data.transaction, uid: acc.uid || '', cle: /^\d{3,20}$/.test(String(data.transaction || '')) ? 'vinted-' + data.transaction : '' });
       // Vente PRO (la mention de Vinted) avec l'e-mail de l'acheteur et sa
@@ -4231,7 +4235,7 @@ export async function traiterEmail(req, res) {
       const dejaServeur = await serveurDejaSonne(conversationDeLEmail(mail), Date.now()).catch(() => false);
       const decisionMsg = dejaServeur ? null : await pushEmailDecide({ sorte: 'message', uid: acc.uid, conv: conversationDeLEmail(mail) });
       if (!dejaServeur && (!decisionMsg || decisionMsg.sonner)) try { await pushOnce({
-        ...texteMessage({ paire, qui, compte: acc.login, extrait }),
+        ...((t) => ({ ...t, body: avecAvertissement(t.body, extrait) }))(texteMessage({ paire, qui, compte: acc.login, extrait })),   // (22 déc.) lien suspect ⇒ dit en tête
         tag: cleEmail || `msg-${cleEntiere}`, url: DESTINATIONS.message({ conv: conversationDeLEmail(mail), compte: acc.uid }),
         _cat: 'message',
       }, null, aliasAncien); } catch (_) {}

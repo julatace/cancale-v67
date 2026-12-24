@@ -173,6 +173,7 @@ import { gabaritMail as gabaritMailAff } from './_lib/mail-gabarit.js';   // (7 
 import { mailDuWebhook, routeStripeLien } from './_lib/cycle-mails.js';
 import { routeBilanSemaineMail, lireJetonSemaine } from './_lib/bilan-semaine-mail.js';
 import { corsExtension } from './_lib/cors-extension.js';
+import { recevoirErreurs, listerErreurs } from './_lib/journal-erreurs.js';   // (22 déc.) le journal des erreurs, sans donnée personnelle, jamais par e-mail
 import { codeDe, suiviDe, parrainageOuvert, rattacher, factureFilleulPayee, apercuCode, poserNom, nomDe, filleulsDe, filleulDetail } from './_lib/parrainage.js';
 // (15 nov.) LE PROGRAMME PARTENAIRE : 3 € par mois et par client payant (api/_lib/partenaires.js, migration 043).
 // (25 nov.) LE PARRAINAGE À 20 % : −10 % le 1er mois du filleul, 20 % de chaque facture payée au parrain
@@ -3438,6 +3439,16 @@ export default async function handler(req, res) {
     const utilisateur = await vendeurExige(req, res);
     if (!utilisateur) return;
     const r = await recevoirPannes({ utilisateur, corps: await lireCorpsJson(req) });
+    return repondre(res, r.code, r.corps);
+  }
+  // (22 déc.) Le journal des erreurs (api/_lib/journal-erreurs.js) : POST = SA session range ses erreurs (re-nettoyées,
+  // bornées) ; GET = le propriétaire de l'installation seul lit la liste regroupée. Aucun e-mail, aucune notification.
+  if (mode === 'erreurs') {
+    if (m !== 'GET' && m !== 'POST') return repondre(res, 405, { erreur: 'GET ou POST' });
+    const u = await utilisateurDe(req);
+    if (u === undefined) return repondre(res, 503, { ok: false, raison: 'session-pas-su' });
+    if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
+    const r = m === 'GET' ? await listerErreurs({ utilisateur: u }) : await recevoirErreurs({ utilisateur: u, corps: await lireCorpsJson(req) });
     return repondre(res, r.code, r.corps);
   }
   if (mode === 'rapport-extension') return (m === 'GET' || m === 'POST') ? rapportExtension(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
