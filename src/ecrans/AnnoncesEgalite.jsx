@@ -43,6 +43,10 @@ import { CLE_LIEN_NUMERO } from '../lienAnnonce.js';   // (24 déc., train ext 1
 import { ouvrirOffres } from '../abonnement/ouvrirOffres.js';
 import { askText } from '../App.jsx';
 import { BrouillonsAValider } from '../agir/BrouillonsAValider.jsx';   // (15 déc., republier-modes) « Brouillon prêt · à valider »
+import { prixAVerifier, marquerVu as marquerVuPrix, CLE_PRIX_VERIFIES } from '../prixAVerifier.js';   // (24 déc., proposition 113) prix à vérifier
+import PrixAVerifier from '../PrixAVerifier.jsx';
+import { CLE_PRIX_LUS } from '../historiquePrix.js';
+import { gardeCentimes as gardeCentimesPav } from '../gardePrix.js';   // (15 déc., republier-modes) « Brouillon prêt · à valider »
 // (29 nov., lot en-attente) le dossier « En attente de publication » : chargé à la demande, en tête de la liste.
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (1er déc., lot debutant-1) « Publier un article » = un nouvel article
 const DossierEnAttente = lazySur(() => import('../enAttente/EnAttente.jsx'));
@@ -735,6 +739,26 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (1er déc., agir-connecte-partout) « Baisser à X € » éteint d'avance quand l'extension n'est pas connectée à CE compte :
   // la même porte que le geste (`agirOuPanneau` ⇒ `agirMaintenant(..., 'file')`), la ligne courte sous le bouton.
   const jugerBaisse = (p) => agirMaintenant('vinted', p.compte, 'baisser', 'file');
+  // (24 déc., proposition 113) « PRIX À VÉRIFIER » : une baisse LUE sur Vinted (journal `vrm_prix_lus`) que VRM n'a pas faite, sous le
+  // prix mini, ×10 (faute de frappe) ou sous le prix d'achat (une information, jamais un plancher) — src/prixAVerifier.js. « Remettre » :
+  // SON toucher confirmé, par la porte (commande `modifier`) ; « C'est voulu » : rangé (`vrm_prix_a_verifier_vus`, tous ses appareils).
+  const [pavVus, setPavVus] = React.useState(() => load(CLE_PRIX_VERIFIES, {}) || {});
+  const prixAVerifierListe = React.useMemo(() => {
+    if (!modele) return [];
+    const F = load('vinted_annonce_numeros', {}) || {};
+    const annonces = [], achats = {};
+    for (const a of modele.articles) for (const x of a.annonces) {
+      if (!x || x.site !== 'vinted' || x.etat !== 'enligne') continue;
+      annonces.push({ id: x.id, uid: x.compte, num: a.numero || x.numero || '', titre: a.titre, photo: x.photo || a.photo || null, prixC: Number.isFinite(x.prix) && x.prix > 0 ? Math.round(x.prix * 100) : null });
+      if (Number.isFinite(a.achat) && a.achat > 0) achats[x.id] = Math.round(a.achat * 100);
+    }
+    return prixAVerifier({ annonces, journal: load(CLE_PRIX_LUS, null), vrm: load('vinted_prix_historique', []) || [], miniDe: (id) => gardeCentimesPav((F[id] || {}).min),
+      achatDe: (id) => (achats[id] != null ? achats[id] : null), vus: pavVus || {} });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modele, pavVus, tic]);
+  const cartePrixAVerifier = prixAVerifierListe.length ? <PrixAVerifier liste={prixAVerifierListe} Photo={PhotoVinted} toast={dire}
+    confirmer={(q) => askConfirm({ title: tr('pav.confirmerTitre'), desc: q, ok: tr('pav.confirmerOk') })}
+    onVu={(x) => { const n = marquerVuPrix(load(CLE_PRIX_VERIFIES, {}) || {}, x.id, x.at); save(CLE_PRIX_VERIFIES, n); setPavVus(n); }}/> : null;
   const carteBaisses = baisses.length ? <BaissesProposees propositions={baisses} euros={(n) => fmt(n)} onBaisser={baisserPropose} onJamais={jamaisPropose}
     juger={jugerBaisse} texteRaison={texteCourt} texteLong={texteRaison}/> : null;
   // La recherche tapée s'affiche tout de suite (`q`) ; les listes suivent en arrière-plan (`qListe`, interruptible).
@@ -1154,7 +1178,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // (17 déc., ci-vrai-design D3) « À régler » publié par Aujourd'hui pour Annonces (« Publiée sans filigrane : un N° ? », …) : l'écran
       // d'hier qui le rendait (App.jsx, `rendreTache('annonces')`) est caché derrière cette liste — la question n'était montrée nulle part.
       // Un créneau à lui (pas `enAttente`, que la page v4 du téléphone ne pose que sous « À publier »).
-      aReglerV2={<ARegler onglet="annonces" Icon={Icon} Photo={PhotoVinted}/>}
+      // (24 déc., proposition 113) « Prix à vérifier » vit dans CE créneau (posé au téléphone et à l'ordinateur, quel que soit le filtre).
+      aReglerV2={<>{cartePrixAVerifier}<ARegler onglet="annonces" Icon={Icon} Photo={PhotoVinted}/></>}
       enAttente={<>{carteBaisses}<BrouillonsAValider lireTout={lireTout} askConfirm={askConfirm} euros={(n) => fmt(n)}/><React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
       sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }} facettes={facettesVue}
       baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil}

@@ -294,6 +294,42 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Un N. per ogni articolo, a modo tuo', 'Nove modelli; tocca un N. per cambiarlo.'],
     de: ['Eine Nr. für jeden Artikel, nach deinem Muster', 'Neun Muster; tippe auf eine Nr., um sie zu ändern.'],
   },
+  'bon-colis-deux-scans': {
+    en: ['The right parcel in two scans', 'Box number, then label: YES or STOP.'],
+    es: ['El paquete correcto en dos escaneos', 'N.º de la caja y etiqueta: SÍ o STOP.'],
+    it: ['Il pacco giusto in due scansioni', 'N° della scatola, poi etichetta: SÌ o STOP.'],
+    de: ['Das richtige Paket in zwei Scans', 'Karton-Nr., dann Etikett: JA oder STOPP.'],
+  },
+  'envoi-jumelle-meme-acheteur': {
+    en: ['Identical item or same buyer, flagged', 'On the shipment line, before packing.'],
+    es: ['Artículo idéntico o mismo comprador, avisado', 'En la línea del envío, antes de embalar.'],
+    it: ['Articolo identico o stesso acquirente, segnalato', 'Sulla riga della spedizione, prima di imballare.'],
+    de: ['Gleicher Artikel oder gleicher Käufer, gemeldet', 'In der Versandzeile, vor dem Verpacken.'],
+  },
+  'impression-relue': {
+    en: ['Sales re-read right before printing', 'A sale cancelled meanwhile leaves the PDF.'],
+    es: ['Ventas releídas justo antes de imprimir', 'Una venta cancelada entretanto sale del PDF.'],
+    it: ['Vendite rilette prima di stampare', 'Una vendita annullata nel frattempo esce dal PDF.'],
+    de: ['Verkäufe direkt vor dem Drucken neu gelesen', 'Ein inzwischen stornierter Verkauf fliegt aus dem PDF.'],
+  },
+  'offres-deux-sites': {
+    en: ['An offer on two sites: the other on hold', 'Accepting one turns off “Accept” on the other.'],
+    es: ['Una oferta en dos sitios: la otra en espera', 'Aceptar una apaga «Aceptar» en la otra.'],
+    it: ['Un’offerta su due siti: l’altra in sospeso', 'Accettarne una spegne «Accetta» sull’altra.'],
+    de: ['Ein Angebot auf zwei Seiten: das andere zurückgestellt', 'Eines annehmen schaltet „Annehmen“ beim anderen aus.'],
+  },
+  'enchere-ebay-offres': {
+    en: ['eBay auction running: Vinted offer flagged', 'Accepting would be a double sale: it says so.'],
+    es: ['Subasta de eBay en curso: oferta de Vinted avisada', 'Aceptar sería una venta doble: se dice.'],
+    it: ['Asta eBay in corso: offerta Vinted segnalata', 'Accettare sarebbe una doppia vendita: è detto.'],
+    de: ['eBay-Auktion läuft: Vinted-Angebot gemeldet', 'Annehmen wäre ein Doppelverkauf: das wird gesagt.'],
+  },
+  'prix-a-verifier': {
+    en: ['Price lowered by mistake? Restore it', 'Below your minimum, ÷10 or at a loss: one tap.'],
+    es: ['¿Precio bajado por error? Restáuralo', 'Bajo tu mínimo, ÷10 o con pérdida: un toque.'],
+    it: ['Prezzo abbassato per errore? Ripristinalo', 'Sotto il minimo, ÷10 o in perdita: un tocco.'],
+    de: ['Preis versehentlich gesenkt? Zurücksetzen', 'Unter Mindestpreis, ÷10 oder mit Verlust: ein Tipp.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

@@ -1,4 +1,5 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_propositions101 from './de/propositions101.js';   // (24 déc.) propositions 101 à 113 : colis, impression, offres, prix
 import ecran_affiliation from './de/affiliation.js';   // (23 déc.) l'affiliation
 import ecran_adminStats from './de/adminStats.js';   // (22 déc., lot admin-stats) Statistiques de l'Administration
 import ecran_plateformesBientot from './de/plateformesBientot.js';   // (22 déc.) Leboncoin, Vestiaire et eBay « Bientôt »
@@ -3004,6 +3005,7 @@ export default {
   ...ebay_publier_ia,
   ...ecran_vueEnsemble,
   ...ecran_adminStats,
+  ...ecran_propositions101,
   ...ecran_affiliation,
   ...ecran_plateformesBientot,
   ...ecran_arriveeClient,

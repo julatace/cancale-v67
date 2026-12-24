@@ -41,6 +41,13 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., propositions-101) bon colis en deux scans, jumelle et même acheteur, ventes relues avant impression, offres sur deux sites, enchère eBay, prix à vérifier.
+  { id: 'bon-colis-deux-scans', date: '2026-12-24', titre: 'Le bon colis en deux scans', phrase: 'N° du carton, puis bordereau : OUI ou STOP.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'envoi-jumelle-meme-acheteur', date: '2026-12-24', titre: 'Article identique ou même acheteur, c’est dit', phrase: 'Sur la ligne de l’envoi, avant d’emballer.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-envoi-alerte]' },
+  { id: 'impression-relue', date: '2026-12-24', titre: 'Ventes relues juste avant d’imprimer', phrase: 'Une vente annulée entre-temps sort du PDF.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'offres-deux-sites', date: '2026-12-24', titre: 'Une offre sur deux sites : l’autre en garde', phrase: 'Accepter l’une éteint « Accepter » sur l’autre.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted', 'vestiaire'] },
+  { id: 'enchere-ebay-offres', date: '2026-12-24', titre: 'Enchère eBay en cours : offre Vinted signalée', phrase: 'Accepter serait une double vente : c’est dit.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'prix-a-verifier', date: '2026-12-24', titre: 'Prix baissé par erreur ? Remets-le', phrase: 'Sous ton mini, ×10 ou à perte : un toucher.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-pav]' },
   // (24 déc., etiquetage-depart) Un N° pour chaque article, neuf modèles au choix, modifiable au toucher (src/etiquetage/modeles.js).
   { id: 'etiquetage-modeles', date: '2026-12-24', titre: 'Un N° pour chaque article, à ton modèle', phrase: 'Neuf modèles ; touche un N° pour le changer.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ar-emplacement]' },
   // (24 déc., barre-sites) Julien : « comme sur iPhone, des pastilles rouges avec un 1 » ; la surbrillance tient le temps de la visite.

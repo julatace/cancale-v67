@@ -8,6 +8,7 @@
 //   <GesteContreOffre site compte offre …/>                 la contre-offre (5.472), trois sites
 // Un bouton éteint ne cache RIEN et n'envoie RIEN : le toucher ne fait que dire la raison (lecteur d'écran compris).
 // Tout ce qui part passe par `envoyerGeste` (src/agir/porte.js) ⇒ la file `cmd_dist_*` exécutée par l'extension.
+import { useCroisees, enGarde, useRetenue } from '../offresCroisees.js';   // (24 déc., proposition 108) la même offre sur deux sites
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Bouton, Feuille, Glyphe } from '../natif/index.js';
@@ -385,6 +386,20 @@ export function useOffreTranchee(oid) {
   React.useEffect(() => { ABONNES_TRANCHEES.add(maj); return () => { ABONNES_TRANCHEES.delete(maj); }; }, []);
   return oid != null ? TRANCHEES.get(String(oid)) || null : null;
 }
+// (24 déc., proposition 108) Toutes les offres tranchées ici, pour CE rendu : rend `(oid) => true` si elle a été ACCEPTÉE (relue
+// « fait »). Une offre acceptée met en garde la même offre d'un autre site (src/offresCroisees.js).
+export function useOffresAcceptees() {
+  const [, maj] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => { ABONNES_TRANCHEES.add(maj); return () => { ABONNES_TRANCHEES.delete(maj); }; }, []);
+  return React.useCallback((oid) => ((TRANCHEES.get(String(oid == null ? '' : oid)) || {}).geste === 'accepter'), [TRANCHEES.size]);   // eslint-disable-line react-hooks/exhaustive-deps
+}
+// La même offre en attente sur un autre site : « aussi en attente » ; une autre acceptée ici : « en garde ». Une ligne, ou rien.
+export function LigneOffreCroisee({ autres, garde }) {
+  if (garde) return <p className="vrm-mp-offre-raison" data-offre-en-garde={garde.site}>{tr('ofc.enGarde', { site: NOMS_SITES_OFFRE[garde.site] || garde.site })}</p>;
+  if (Array.isArray(autres) && autres.length) return <p className="vrm-mp-offre-raison" data-offre-croisee={autres.map((a) => a.site).join(',')}>{tr('ofc.aussi', { sites: [...new Set(autres.map((a) => NOMS_SITES_OFFRE[a.site] || a.site))].join(', ') })}</p>;
+  return null;
+}
+export const NOMS_SITES_OFFRE = { vinted: 'Vinted', vestiaire: 'Vestiaire', leboncoin: 'Leboncoin', ebay: 'eBay' };
 // Rendu conditionnel dans une boucle (le fil) : `children(t)` reçoit l'offre tranchée ici, sinon null.
 export function OffreTrancheeIci({ oid, children }) { const t = useOffreTranchee(oid); return children(t); }
 // (7 déc., revue n° 51) LE FILET : l'extension a refusé le geste par SA garde du prix (« garde-confirmer » : un seuil ou
@@ -417,14 +432,21 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
   const aConfirmer = !gardeA.ok && gardeA.aConfirmer === true;
   const ecartPct = Number(affiche) > 0 && Number(prix) > 0 && Number(prix) < Number(affiche) ? Math.round((1 - Number(prix) / Number(affiche)) * 100) : null;
   const ids = { tx: String(tx), oid: String(oid), ...(conv != null ? { conv: String(conv) } : {}) };
+  // (24 déc., proposition 108) La même offre en attente sur un autre site (même N°) : dit ; l'une acceptée ici ⇒ celle-ci en garde.
+  const autresSites = useCroisees(`v:${compte}:${tx}:${oid}`);
+  const accepteeDe = useOffresAcceptees();
+  const gardeSite = fini ? null : enGarde(autresSites, accepteeDe);
+  const retenue = useRetenue(item);   // (24 déc., proposition 109) en enchère sur eBay avec enchérisseurs : dit (l'automatique s'arrête)
   return (
     <div className="vrm-agir-offre vrm-mp-gestes" data-agir-offre={String(oid)} data-mb-tranchee={fini ? dernier : undefined} data-mp-contre={!fini && (vContre.ok || vOffre.ok) ? '' : undefined}>
       {fini ? null : <div className="vrm-mp-gestes-l">
         <BoutonAgir {...base} par="file" variante="teinte" className="vrm-mp-refuser" onClick={() => partir('refuser', ids)} attrs={{ 'data-agir-refuser': '' }}>{tr('agir.offre.refuser')}</BoutonAgir>
-        <BoutonAgir {...base} geste="accepter" decrit={vOffre.ok ? '' : decrit} par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(ecartPct != null ? { 'data-agir-ecart': String(ecartPct) } : {}), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
+        <BoutonAgir {...base} geste="accepter" decrit={vOffre.ok ? '' : decrit} par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} bloque={!!gardeSite} onClick={enCours || gardeSite ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(ecartPct != null ? { 'data-agir-ecart': String(ecartPct) } : {}), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
       </div>}
       {/* (16 déc., repris de #2031) Gestes éteints par la porte (extension pas à jour, pas connectée…) ⇒ UNE ligne SUR la carte
           dit pourquoi : la raison du champ de réponse est en bas de l'écran, loin des boutons gris (banc messages-justes). */}
+      {!fini ? <LigneOffreCroisee autres={autresSites} garde={gardeSite}/> : null}
+      {!fini && retenue ? <p className="vrm-mp-offre-raison" data-offre-retenue={retenue.motif} data-offre-retenue-n={String(retenue.n)}>{tr('ofc.enchere', { n: retenue.n })}</p> : null}
       {!fini && !vOffre.ok ? <p className="vrm-mp-offre-raison" data-agir-offre-raison={vOffre.raison || 'passu'}><PasConnectee verdict={vOffre}/></p> : null}
       {/* (30 nov., 5.472 `contreoffrepage`) La contre-offre : CETTE offre (`oid`), son prix VU (`vuC`), l'article, SA confirmation du
           chiffre sous la garde — l'extension relit le fil, tape SON prix, touche « Proposer », la VOIT partie. */}
@@ -439,6 +461,8 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
         <p className="vrm-agir-feuille-p" data-agir-vend={String(prixC)}><b>{tr('agir.offre.vend', { prix: eur(prix) })}</b></p>
         {aConfirmer ? <p className="vrm-agir-feuille-p" data-agir-garde-raison={gardeA.raisons.join(' ')}>{gardeA.raisons.includes('plancher') && gardeA.plancherC ? tr('agir.offre.sousPlancher', { plancher: eur(gardeA.plancherC / 100) }) : tr('agir.offre.chute', { n: gardeA.chutePct != null ? gardeA.chutePct : '—' })}</p> : null}
         {avisNote}
+        {retenue ? <p className="vrm-agir-feuille-p" data-agir-retenue={retenue.motif}><b>{tr('ofc.enchere', { n: retenue.n })}</b></p> : null}
+        {autresSites && autresSites.length ? <p className="vrm-agir-feuille-p" data-agir-croisee={autresSites.map((a) => a.site).join(',')}><b>{tr('ofc.confirmer', { sites: [...new Set(autresSites.map((a) => NOMS_SITES_OFFRE[a.site] || a.site))].join(', ') })}</b></p> : null}
         <p className="vrm-agir-feuille-p" data-agir-fait-par="">{tr('agir.offre.faitPar')}</p>
       </Feuille> : null}
     </div>

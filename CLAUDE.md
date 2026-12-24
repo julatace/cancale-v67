@@ -469,13 +469,14 @@ sans la fonction.
 - **24 déc. · Offres** : versions Vinted / eBay à 9,99 et 19,99 €, site choisi avant de payer ; montée, prolongation d'essai (080), fin d'essai, créateurs, vitrine en 5 langues.
 - **24 déc. · IA** : jetons économisés, IA de Chrome d'abord, prix proposé par l'IA (confirmé avant publication), messages aux favoris écrits par l'IA dès 19,99 € ; ⚠️ « prix » et « favori » changent l'empreinte ⇒ l'IA en ligne reste FERMÉE aux clients jusqu'à ce que Julien relance le banc qualité (Administration)
 - **24 déc. · eBay** : Europe (GPSR, .be/.nl/.at/.ie), prix mini au 1er article, autre prix gardé au serveur, quota compté, litiges dans VRM, écran refait et traduit, ouvert à tous · `2026-12-24-ebay-*.md` · geste : `EBAY_JETON_CLE` sur Vercel, appliquer la 075.
-- **24 déc. · Compta et interface** : compta juste, trésorerie, restes (pertes, argent qui attend, ACRE) ; Déclarer = guide en 5 étapes ; Messages 60 par compte + « Voir plus » ; onglet actif en capsule ; nettoyage (659 clés).
+- **24 déc. · Compta et interface** : compta juste, trésorerie, restes ; Déclarer = guide en 5 étapes ; Messages 60 par compte + « Voir plus » ; nettoyage (659 clés).
 - **24 déc. · Migrations** : 077 sauvegarde-cron · **078 studio-stockage APPLIQUÉE le 24 déc.** (seau `studio` ; une photo n'y part que si l'extension a `studiostockage`) · 079 consentement-paiement · 080 essai-prolongé (après la 076) — les autres PAS appliquées.
 - **24 déc. · Reportés** : coffre v2 et durcissement du 12 déc. (boîte collective, clé en en-tête, widget) tant que manquent `VRM_COFFRE_CLE` / `VITE_VRM_BOITE_COLLECTIVE` (`2026-12-24-*-reporte.patch`, `2026-12-12-nettoyage-durcissement.md`).
 - **24 déc. · Fraîcheur** : compte freiné (403) ou ventes par leur détail ⇒ jamais « Vinted a changé » ; lecture en panne chez 2 vendeurs en 1 h ⇒ 1 push au propriétaire (`2026-12-24-alerte-proprio.md`) ; « Ne pas toucher » sur la fiche (`vrm_ne_pas_toucher`).
 - **24 déc. · Pour le train ext 19** : `?annonce=<id>&numero=modifier` ouvre CETTE annonce (`src/lienAnnonce.js`) ; archive au-delà de 300 conversations ; « Vinted a bloqué » dans Mes comptes seulement (`audit-train19-app`).
-- **24 déc. · Barre par site EN LIGNE** (Ma journée · sites de SON offre · Stock · Argent) · `2026-12-24-barre-sites.md`.
+- **24 déc. · Barre par site EN LIGNE** · `2026-12-24-barre-sites.md`.
 - **24 déc. · Étiquetage** : un N° par article, 9 modèles · `2026-12-24-etiquetage-depart.md`.
+- **24 déc. · Propositions 101-113** (bon colis en 2 scans…) · `2026-12-24-propositions-101.md`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

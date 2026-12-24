@@ -36,8 +36,39 @@ export function gardeOffres(data, calcul, maintenant = Date.now()) {
     complet: !!data && manques.length === 0,
     manques,
     ambigus: Number((calcul && calcul.ambigus) || 0),
+    // (24 déc., proposition 109) Les annonces Vinted RETENUES (pas vendues : l'article est engagé ailleurs) — un champ À PART de
+    // `items` (qui veut dire « vendue ailleurs ») : l'extension qui le connaît n'accepte ni ne contre-offre seule, et le dit
+    // (docs/passation/2026-12-24-propositions-101.md) ; une plus ancienne l'ignore (rien ne change pour elle).
+    retenues: retenuesEnchere(data),
   };
 }
+
+// (24 déc., proposition 109) UNE ENCHÈRE eBAY AVEC ENCHÉRISSEURS ENGAGE L'ARTICLE : son annonce Vinted (même N°, une IDENTITÉ,
+// jamais le titre — le N° eBay vient du SKU `VRM-{n°}` par `numEbayLu`, la remise à zéro du 11 oct. comprise) est RETENUE tant que
+// l'enchère court. `data.annonces` : la sortie de `chargerRetraitsMulti` (eBay : `type`, `encheres` lus dans la liste du vendeur,
+// api/_lib/ebay-encheres.js). Une enchère sans enchère lue, ou un nombre pas lu, ne retient rien (« pas su » n'invente pas).
+// Rend { [id Vinted]: { motif: 'enchere', n, ebay } } (objet vide si rien).
+const cleNumGarde = (v) => { let t = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(t)) t = String(parseInt(t, 10)); else t = t.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return t; };
+export function retenuesEnchere(data, cleNum = cleNumGarde) {
+  const out = {};
+  const A = (data && Array.isArray(data.annonces)) ? data.annonces : [];
+  const encheres = new Map();
+  for (const a of A) {
+    if (!a || a.plateforme !== 'eBay' || a.active === false || a.type !== 'Chinese' || !Number.isInteger(a.encheres) || a.encheres <= 0) continue;
+    const k = a.numero != null && String(a.numero).trim() ? cleNum(a.numero) : '';
+    if (k) encheres.set(k, { n: a.encheres, ebay: String(a.id || '') });
+  }
+  if (!encheres.size) return out;
+  for (const a of A) {
+    if (!a || a.plateforme !== 'Vinted' || a.active === false || a.id == null) continue;
+    const k = a.numero != null && String(a.numero).trim() ? cleNum(a.numero) : '';
+    const e = k ? encheres.get(k) : null;
+    if (e) out[String(a.id)] = { motif: 'enchere', n: e.n, ebay: e.ebay };
+  }
+  return out;
+}
+// La retenue d'une annonce Vinted (ou null) : la garde la porte, la confirmation d'acceptation à la main la DIT.
+export const retenueDe = (garde, item) => (garde && garde.retenues && item != null && garde.retenues[String(item)]) || null;
 
 // La MÊME décision que l'extension (copie dans background.js, `offreGardeDit`,
 // comparée par `audit-offres-garde.cjs`) : peut-on accepter une offre sur `item` ?

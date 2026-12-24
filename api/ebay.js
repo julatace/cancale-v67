@@ -1,5 +1,6 @@
 import './_lib/sans-bruit.js';
 import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (24 déc., prop. 43 « charge ») le frein par vendeur de la route
+import { encheresDeItem } from './_lib/ebay-encheres.js';   // (24 déc., proposition 109) enchère et enchérisseurs
 import {creerLectureCommandesEbay} from './_lib/ebay-commandes-pages.js';
 import { avecCodeTexte } from './_lib/ebay-textes.js';   // (24 déc., ebay-traduction) le code de la phrase d'un échec
 import {creerHistoriqueEbay} from './_lib/ebay-historique.js';
@@ -321,6 +322,9 @@ function extraireItem(blk) {
     // (22 déc., ebay-stats) La catégorie, quand eBay la rend dans la liste : le filtre « catégorie » des Statistiques. Absente ⇒ '' (le filtre se tait).
     categorie: (/<PrimaryCategory>[\s\S]*?<CategoryID>(\d{1,10})<\/CategoryID>/.exec(sansVariantes) || [])[1] || '',
     categorieNom: ((/<PrimaryCategory>[\s\S]*?<CategoryName>([\s\S]*?)<\/CategoryName>/.exec(sansVariantes) || [])[1] || '').trim().slice(0, 120),
+    // (24 déc., proposition 109) Le type d'annonce (« Chinese » = enchère) et le nombre d'enchères : une enchère avec enchérisseurs
+    // arrête l'acceptation automatique des offres Vinted pour cet article (api/_lib/ebay-encheres.js). Pas lu ⇒ null.
+    ...encheresDeItem(blk),
   };
 }
 // Le contenu d'un conteneur (<ActiveList>…</ActiveList>), ou null s'il est absent.
