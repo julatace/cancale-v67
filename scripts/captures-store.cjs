@@ -9,11 +9,17 @@
 //   · capture-1…4 (1280 × 800) : la VRAIE app (dist/, copié puis retouché), en MODE EXEMPLE (src/exempleDonnees.js : données
 //     inventées, photos libres de public/exemple/), apparence PAR DÉFAUT (sombre, aucun choix posé), le bandeau
 //     « Exemple » retiré de l'image (la légende dit « Données d'exemple ») ;
-//   · capture-5-extension : le VRAI panneau de l'extension (vrm-ui.js, vrm-mots.js, vrm-accueil.js, vrm-badge.js…) relié
+//   · capture-5-extension : le VRAI panneau (onglet Ventes) de l'extension (vrm-ui.js, vrm-mots.js, vrm-accueil.js, vrm-badge.js…) relié
 //     au VRAI background.js (scripts/_fond-vm.cjs, via scripts/bancs/_pont-panneau.cjs), base inventée, comptes
 //     neutres, sur une page de dressing INVENTÉE sans aucune marque de site ;
 //   · tuile-440x280.png, tuile-1400x560.png ; icone-128.png vérifiée (contenu 96 px centré, marge transparente de
 //     16 px, comme Google le conseille) et refaite seulement si elle ne l'est pas.
+//
+//  Retouches du 24 déc. (après avoir REGARDÉ les images) : un écran encore en squelette arrête le script ; le voyant
+//  « Extension éteinte » et la bande « Extension jamais vue » (vrais pour la machine du banc, faux pour le produit) sont
+//  retirés de l'image, jamais remplacés par un faux « connectée » ; Ventes montre « Toutes » (Vinted ET eBay) avec les
+//  colonnes essentielles ; le panneau s'ouvre sur SES ventes (comptes déjà acceptés, titres tirés de SA photo), rendu à ×2,
+//  dans le même cadre que les écrans de l'app (légende en haut, image entière).
 //
 //  VINTED ET eBAY, JAMAIS LEBONCOIN NI VESTIAIRE. Le 24 déc., Julien a dit « Oui, ouvre eBay » ; le réglage
 //  (`PLATEFORMES_POUR_TOUS`, api/_lib/plateformes-ouvertes.js) est peut-être encore sur sa branche. Le build des captures
@@ -58,8 +64,8 @@ const TEXTES = {
       { tab: 'annonces', titre: 'Tes annonces en ligne, compte par compte.', sous: 'Prix, articles qui dorment, offres : tout est rangé.' },
     ],
     exemple: 'Données d’exemple',
-    carteTitre: 'Sur Vinted,<br>un panneau.<br>Rien de plus.',
-    carteSous: 'Touche le logo VRM : l’extension lit tes ventes, tes annonces et tes messages. Elle n’agit que pour le compte ouvert, au plus 50 actions par heure, une requête à la fois.',
+    carteTitre: 'Sur Vinted, un panneau. Rien de plus.',
+    carteSous: 'Touche le logo VRM : ventes, annonces, messages. VRM n’agit que pour le compte ouvert, 50 actions par heure au plus.',
     illustration: 'Page de démonstration — données inventées',
     dressing: 'Mon dressing', articles: '8 articles',
     tuileSous: 'L’outil du revendeur.', tuileSites: 'Vinted et eBay',
@@ -72,8 +78,8 @@ const TEXTES = {
       { tab: 'annonces', titre: 'Your live listings, account by account.', sous: 'Prices, slow movers, offers: all sorted.' },
     ],
     exemple: 'Sample data',
-    carteTitre: 'On Vinted,<br>one panel.<br>Nothing more.',
-    carteSous: 'Tap the VRM logo: the extension reads your sales, listings and messages. It only acts for the open account, 50 actions per hour at most, one request at a time.',
+    carteTitre: 'On Vinted, one panel. Nothing more.',
+    carteSous: 'Tap the VRM logo: sales, listings, messages. VRM only acts for the open account, 50 actions per hour at most.',
     illustration: 'Demo page — invented data',
     dressing: 'My wardrobe', articles: '8 items',
     tuileSous: 'The reseller’s toolkit.', tuileSites: 'Vinted and eBay',
@@ -88,8 +94,8 @@ const TEXTES = {
       { tab: 'annonces', titre: 'Tus anuncios en línea, cuenta por cuenta.', sous: 'Precios, artículos parados, ofertas: todo ordenado.' },
     ],
     exemple: 'Datos de ejemplo',
-    carteTitre: 'En Vinted,<br>un panel.<br>Nada más.',
-    carteSous: 'Toca el logo de VRM: la extensión lee tus ventas, tus anuncios y tus mensajes. Solo actúa para la cuenta abierta, 50 acciones por hora como máximo, una petición a la vez.',
+    carteTitre: 'En Vinted, un panel. Nada más.',
+    carteSous: 'Toca el logo de VRM: ventas, anuncios, mensajes. VRM solo actúa para la cuenta abierta, 50 acciones por hora como máximo.',
     illustration: 'Página de demostración — datos inventados',
     dressing: 'Mi armario', articles: '8 artículos',
     tuileSous: 'La herramienta del revendedor.', tuileSites: 'Vinted y eBay',
@@ -102,8 +108,8 @@ const TEXTES = {
       { tab: 'annonces', titre: 'I tuoi annunci online, account per account.', sous: 'Prezzi, articoli fermi, offerte: tutto in ordine.' },
     ],
     exemple: 'Dati di esempio',
-    carteTitre: 'Su Vinted,<br>un pannello.<br>Niente di più.',
-    carteSous: 'Tocca il logo VRM: l’estensione legge le tue vendite, i tuoi annunci e i tuoi messaggi. Agisce solo per l’account aperto, al massimo 50 azioni all’ora, una richiesta alla volta.',
+    carteTitre: 'Su Vinted, un pannello. Niente di più.',
+    carteSous: 'Tocca il logo VRM: vendite, annunci, messaggi. VRM agisce solo per l’account aperto, al massimo 50 azioni all’ora.',
     illustration: 'Pagina dimostrativa — dati inventati',
     dressing: 'Il mio armadio', articles: '8 articoli',
     tuileSous: 'Lo strumento del rivenditore.', tuileSites: 'Vinted ed eBay',
@@ -116,8 +122,8 @@ const TEXTES = {
       { tab: 'annonces', titre: 'Deine Online-Anzeigen, Konto für Konto.', sous: 'Preise, Ladenhüter, Angebote: alles sortiert.' },
     ],
     exemple: 'Beispieldaten',
-    carteTitre: 'Auf Vinted,<br>ein Panel.<br>Mehr nicht.',
-    carteSous: 'Tippe auf das VRM-Logo: Die Erweiterung liest deine Verkäufe, Anzeigen und Nachrichten. Sie handelt nur für das geöffnete Konto, höchstens 50 Aktionen pro Stunde, eine Anfrage nach der anderen.',
+    carteTitre: 'Auf Vinted, ein Panel. Mehr nicht.',
+    carteSous: 'Tippe auf das VRM-Logo: Verkäufe, Anzeigen, Nachrichten. Nur für das offene Konto, höchstens 50 Aktionen pro Stunde.',
     illustration: 'Demoseite — erfundene Daten',
     dressing: 'Mein Kleiderschrank', articles: '8 Artikel',
     tuileSous: 'Das Werkzeug für Wiederverkäufer.', tuileSites: 'Vinted und eBay',
@@ -208,10 +214,22 @@ const servir = (DIST) => http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p));
 });
 // Le bandeau « Exemple » et le cadre hachuré servent dans l'app ; sur l'image, la légende dit « Données d'exemple ».
-const SANS_BANDEAU = '.vrm-exemple-bandeau,.vrm-exemple-cadre{display:none!important}';
+// (24 déc.) Le mode exemple n'a AUCUNE extension : le voyant du pied de colonne (« Extension éteinte · jamais vue ici ») et
+// la bande de fraîcheur (« Extension jamais vue sur tes comptes ») parleraient de la machine du banc, pas du produit — ils
+// sont retirés de l'image (jamais remplacés par un faux « connectée »).
+// Le badge « Lecture seule » des tableaux dit la même chose (pas d'extension dans le mode exemple) : retiré aussi.
+const CACHER = '.vrm-exemple-bandeau,.vrm-exemple-cadre,.vrm-fraicheur-hote,.n-voyant[data-voyant-forme="pied"],.vrm-agir-badge[data-agir-badge="lecture"]';
+// Avant la photo d'un écran : Ventes montre TOUTES ses ventes (Vinted et eBay), pas le seul filtre « à envoyer ».
+const AVANT = { ventes: '[data-colis-onglet-choix="toutes"]' };
+// Et ses colonnes réduites à l'essentiel (le geste « Colonnes » de l'app) : article, site, prix, date, statut — sinon les
+// titres et les statuts sont coupés à 1024 px.
+const COLONNES_CACHEES = { ventes: ['achat', 'numero', 'net', 'transporteur'], annonces: ['prixMini', 'achat', 'vues'] };
+// La rangée « En attente de publication » (vide dans l'exemple) laisse sa place aux annonces.
+const CACHER_ECRAN = { annonces: 'section[data-ea-dossier]' };
+const SANS_BANDEAU = CACHER + '{display:none!important}';
 
 async function capturesApp(nav, externes) {
-  const ctx = await nav.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: 'dark' });
+  const ctx = await nav.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: 'dark', bypassCSP: true });   // la feuille SANS_BANDEAU est un <style> en ligne : la CSP de l'app la refuserait
   const pg = await ctx.newPage();
   pg.setDefaultTimeout(600000); pg.setDefaultNavigationTimeout(600000);   // une machine chargée : patience plutôt qu'un échec
   const erreurs = [];
@@ -225,10 +243,21 @@ async function capturesApp(nav, externes) {
     await pg.waitForSelector('[data-exemple-bandeau]', { timeout: 600000 });
     await pg.addStyleTag({ content: SANS_BANDEAU });
     await pg.waitForTimeout(4000);
+    if (AVANT[e.tab]) { await pg.locator(AVANT[e.tab]).first().click(); await pg.waitForTimeout(1500); }
+    // Un écran encore en squelette (formes grises qui pulsent) ne se capture pas : on attend ses données.
+    const sq = await pg.waitForFunction(() => ![...document.querySelectorAll('.vrm-sq-barre, [data-squelette], [aria-busy="true"]')].some((e) => e.getClientRects().length), null, { timeout: 60000 }).then(() => null, async () =>
+      pg.evaluate(() => [...document.querySelectorAll('[data-attente]')].map((e) => `${e.getAttribute('data-attente-ecran')}:${e.getAttribute('data-attente')}:${e.getAttribute('data-attente-manque') || ''}`).join(' ')));
+    if (sq !== null) throw new Error(`captures-store : ${e.tab} reste en squelette (${sq})`);
     await pg.evaluate(() => document.fonts && document.fonts.ready);
     // Rien ne dépasse à droite (un texte coupé par le bord se verrait sur l'image).
     const deborde = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (deborde > 1) console.log(`  ⚠ ${e.tab} : la page déborde de ${deborde} px à droite`);
+    // Les règles de l'app vivent dans des couches CSS (@layer) : un !important en couche bat celui d'une feuille ajoutée.
+    // Le style EN LIGNE !important gagne toujours : posé juste avant la photo.
+    const cacher = [CACHER, ...(CACHER_ECRAN[e.tab] ? [CACHER_ECRAN[e.tab]] : []), ...(COLONNES_CACHEES[e.tab] || []).map((c) => `[data-tt-col="${c}"],[data-tt-th="${c}"]`)].join(',');
+    await pg.evaluate((sel) => { for (const el of document.querySelectorAll(sel)) el.style.setProperty('display', 'none', 'important'); }, cacher);
+    await pg.waitForTimeout(300);
+    if (process.env.CAPTURES_DUMP) fs.writeFileSync(path.join(os.tmpdir(), `captures-${e.tab}.html`), await pg.content());
     brutes[e.tab] = await pg.screenshot({ type: 'png', timeout: 180000 });
     console.log(`  · ${e.tab} capturé`);
   }
@@ -247,8 +276,18 @@ async function mondeNeutre() {
   // Le monde de _pont-panneau.cjs, avec des comptes au nom NEUTRE (aucun pseudo qui ressemble à quelqu'un).
   const T0 = Date.now();
   const base = P.baseInventee(T0);
+  // Chaque article du panneau porte le titre de SA photo (public/exemple/, photos libres) : jamais « Puma bleue » sur une
+  // photo de New Balance. Les vignettes sont servies par la route vinted.net de capturePanneau (p<k>.jpg = PHOTOS[k]).
+  const photoDe = (i) => `https://images1.vinted.net/banc/p${i % PHOTOS.length}.jpg`;
+  const habiller = (o, i, taille) => { const k = (i * 5 + 2) % PHOTOS.length; o.title = `${titrePhoto(k)} ${taille}`; o.photo = { url: photoDe(k) }; if (Array.isArray(o.photos)) o.photos = [{ url: photoDe(k) }]; if (o.brand_title !== undefined) o.brand_title = titrePhoto(k).split(' ')[0]; };
+  for (const [cle, l] of Object.entries(base.lignes)) {
+    const pl = l && l.payload; if (!pl) continue;
+    if (/_listings$/.test(cle)) (pl.items || []).forEach((o, i) => habiller(o, i + (cle.includes('222') ? 10 : 0), o.size_title || ''));
+    if (/_orders_sold$/.test(cle)) (pl.my_orders || []).forEach((o, i) => habiller(o, i + (cle.includes('222') ? 17 : 0) + 11, '42'));
+    if (/_inbox$/.test(cle)) (pl.conversations || []).forEach((o, i) => { o.item_photos = [{ url: photoDe((i * 5 + 13) % PHOTOS.length) }]; });
+  }
   const sv = await P.serveurVrm(base, T0);
-  const f = faireFond({ src: path.join(P.EXT, 'background.js'), connecte: P.UID, lignes: base.lignes, store: { vrmAccordJetons: { choix: 'oui', at: T0 } }, vrm: sv.vrm,
+  const f = faireFond({ src: path.join(P.EXT, 'background.js'), connecte: P.UID, lignes: base.lignes, store: { vrmSession: { access_token: 'jeton.exemple', refresh_token: 'r', user_id: 'owner-banc', email: 'toi@exemple.fr', expires_at: T0 + 365 * 864e5 }, vrmAccordJetons: { choix: 'oui', at: T0 }, vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'boutique_exemple', at: T0 }, 222: { choix: 'oui', login: 'second_compte', at: T0 } } }, vrm: sv.vrm,
     vinted: () => ({ status: 404, body: {} }), onglets: [{ id: 7, url: 'https://www.vinted.fr/member/111', status: 'complete', active: true, windowId: 1 }],
     comptes: [{ vinted_user_id: P.UID, login: 'boutique_exemple', domain: 'www.vinted.fr' }, { vinted_user_id: '222', login: 'second_compte', domain: 'www.vinted.fr' }] });
   f.ctx.compteConnecte = async () => P.UID;
@@ -262,16 +301,24 @@ const pageDressing = (t) => {
   <h1 style="font:600 22px system-ui;margin:28px 0 4px">${t.dressing}</h1><div style="color:#777;font:13px system-ui;margin-bottom:18px">${t.articles}</div>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px;max-width:900px">${Array.from({ length: 8 }, (_, i) => carte(i)).join('')}</div>`;
 };
-const photoExemple = (n) => fs.readFileSync(path.join(RACINE, 'public', 'exemple', PHOTOS[(n * 3 + 1) % PHOTOS.length]));
+const photoExemple = (n) => fs.readFileSync(path.join(RACINE, 'public', 'exemple', PHOTOS[n % PHOTOS.length]));
+// « nike-air-max-90-blanche-400.webp » ⇒ « Nike Air Max 90 » (marque et modèle ; la couleur se voit sur la photo).
+const MAJ = { og: 'OG', rs: 'RS', nmd: 'NMD', r1: 'R1', ltd: 'LTD', '00s': '00s', '1906r': '1906R' };
+const COULEURS = /^(blanche|noire|grise|rouge|bleue?|marine|marron|argent|rose|bordeaux|creme)$/;
+const titrePhoto = (k) => PHOTOS[k].replace(/-400\.webp$/, '').split('-').filter((m) => !COULEURS.test(m)).map((m) => MAJ[m] || (m[0].toUpperCase() + m.slice(1))).join(' ');
 async function capturePanneau(nav, langue) {
   const m = await mondeNeutre();
-  const t = await P.ouvrir(nav, m, { largeur: 1280, hauteur: 800, scheme: 'dark', langue, url: 'https://www.vinted.fr/member/111', corps: pageDressing(TEXTES[langue]) });
+  // Rendu net : le contexte du banc est ouvert à ×2 (l'image est réduite à 1024 px de large dans la composition).
+  const nav2 = { newContext: (o) => nav.newContext({ ...o, deviceScaleFactor: 2 }) };
+  const t = await P.ouvrir(nav2, m, { largeur: 1280, hauteur: 800, scheme: 'dark', langue, url: 'https://www.vinted.fr/member/111', corps: pageDressing(TEXTES[langue]) });
   t.pg.setDefaultTimeout(600000);
   // Les vignettes du panneau : les photos LIBRES du mode exemple (public/exemple/, CREDITS.md). Route posée APRÈS celle
   // du banc : Playwright prend la dernière en premier (§6.6).
-  await t.ctx.route(/vinted\.net\//, (r) => { const n = Number((/\/[a-z](\d+)\.jpg/.exec(r.request().url()) || [])[1] || 0); return r.fulfill({ status: 200, contentType: 'image/webp', body: photoExemple(n) }); });
+  await t.ctx.route(/vinted\.net\//, (r) => { const m = /\/([a-z])(\d+)\.jpg/.exec(r.request().url()) || []; const n = Number(m[2] || 0); return r.fulfill({ status: 200, contentType: 'image/webp', body: photoExemple(m[1] === 'p' ? n : n * 3 + 1) }); });
   if (!(await t.montrer())) throw new Error('panneau : le logo VRM est introuvable');
   await t.pg.waitForTimeout(2500);
+  // L'onglet Ventes du panneau : ce que l'extension a lu, ligne par ligne (l'Accueil d'un compte d'exemple est presque vide).
+  await t.pg.locator('#vrm-badge [data-onglet-b="ventes"]').first().click(); await t.pg.waitForTimeout(2500);
   const png = await t.pg.screenshot({ type: 'png', timeout: 180000 });
   if (t.erreurs.length) console.log('  erreurs de page (panneau) :', t.erreurs.slice(0, 5));
   await t.fermer();
@@ -312,13 +359,8 @@ const cadreEcran = (e, t) => `
   </div>
   <img src="${b64(e.png)}" style="position:absolute;left:128px;top:128px;width:1024px;height:640px;border-radius:14px;box-shadow:0 0 0 1px ${FILET},0 24px 60px rgba(0,0,0,.55)">
   <div data-texte class="t" style="position:absolute;right:132px;top:${128 + 640 + 7}px;font-size:12px;color:#71717A">${t.exemple}</div>`;
-const cadrePanneau = (t, png) => `
-  <div style="position:absolute;left:64px;top:0;bottom:0;width:380px;display:flex;flex-direction:column;justify-content:center">
-    <div data-texte style="font-size:38px;font-weight:650;letter-spacing:-0.02em;line-height:1.15">${t.carteTitre}</div>
-    <div data-texte style="margin-top:20px;font-size:17px;line-height:1.55;color:${ENCRE2}">${t.carteSous}</div>
-    <div data-texte style="margin-top:20px;font-size:12px;color:#71717A">${t.exemple}</div>
-  </div>
-  <img src="${b64(png)}" style="position:absolute;right:48px;top:${(800 - 544) / 2}px;width:${Math.round(544 * 1.6)}px;height:544px;border-radius:12px;box-shadow:0 0 0 1px ${FILET},0 24px 60px rgba(0,0,0,.55)">`;
+// Le panneau : même cadre que les écrans de l'app (légende en haut, image 1024 × 640 entière), le panneau en sombre.
+const cadrePanneau = (t, png) => cadreEcran({ titre: t.carteTitre, sous: t.carteSous, png }, t);
 const ICONE512 = path.join(RACINE, 'public', 'vrm-icon-v4-512.png');
 const tuile = (t, l, h, ic, ti, st, si) => `
   <div style="width:${l}px;height:${h}px;display:flex;align-items:center;justify-content:center;gap:${Math.round(ic * 0.26)}px;background:radial-gradient(120% 90% at 30% 20%, #1D1D22 0%, ${FOND} 70%)">
