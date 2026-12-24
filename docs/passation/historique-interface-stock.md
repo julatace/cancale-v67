@@ -4827,3 +4827,8 @@ expédiée, annulée, retour, remise en ligne, Vinted sans preuve, preuve pas lu
 `scripts/bancs/stock-sans-vendus.cjs` (1512 sombre, 390 sombre, 390 clair ; images de l'animation arrêtées à 0/120/240/330/420 ms
 par Web Animations) : rouge sur le build d'origin/main (`BANC_DIST`). Reste : un RETOUR sans case dont l'annonce est fermée
 n'apparaît que par `vinted_nums_physiques` (publication d'Annonces, clé de l'appareil) — même famille de cause, pas traitée ici.
+
+### Palette (§3 de CLAUDE.md) — sous-décisions déplacées au train app 7 (24 déc.), telles quelles
+- ⚠️⚠️ **23 nov. (Julien : « j'aime pas le noir, je veux du gris clair », « pas d'orange ») : GRIS CLAIR ÉTAGÉ par défaut** (page #DFE1E5, cartes presque blanches, accent ardoise #3D4B5B rare), aucun aplat noir, aucun orange ; gris foncé de vrm.center = mode sombre optionnel.
+- ⚠️⚠️ **22 nov. (Julien : « j'aime bien en noir ») : l'ACCENT EST L'ENCRE NOIRE** (#16181D, nuit #F4F4F5 ; héros d'Aujourd'hui à l'encre, vert seulement pour un écart positif, ambre = geste) — `2026-11-22-style-clarte.md`.
+- ⚠️⚠️ **23 nov. (Julien : « le gris de l'écran d'accueil ») : le gris-ardoise de vrm.center est l'apparence PAR DÉFAUT** (sans choix posé : nuit #1C1C20 en dégradé, cartes #2A2A2F, texte blanc, héros ardoise #3D4B5B ; « Clair » reste au choix dans Apparence ; banc `contraste-gris`).
