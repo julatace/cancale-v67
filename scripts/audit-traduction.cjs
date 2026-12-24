@@ -50,6 +50,7 @@ const MIGRES = [
   ['src/notifications/ChoixNotifs.jsx', ['*']],   // (21 déc., notifications-reglages) « Tes notifications » (remplace LigneFamilleNotif) : aperçus compris
   ['src/natif/ecrans/StatsAchats.jsx', ['*']],   // (13 déc., stats-achats) Statistiques d'achats
   ['src/composants/CaParAnnee.jsx', ['*']],   // (13 déc., compta-estimation) ventes par année, estimation au mois de la vente
+  ['src/ecrans/Ebay.jsx', ['*']],   // (24 déc., ebay-traduction) l'écran eBay entier : publication, annonces, règles d'offre, programmation
   ['src/ebay/Accompagnement.jsx', ['*']],   // (9 déc., ebay-accompagnement) assistant, aperçu acheteur, bulles d'aide
   ['src/atelier/Atelier.jsx', ['*']],   // (9 déc., atelier-vente) l'atelier de mise en vente
   // (7 déc., revue textes/boutons) écrans qui échappaient à l'audit : leurs textes passent par tr() (clés `rt.*`, revueTextes.js)
