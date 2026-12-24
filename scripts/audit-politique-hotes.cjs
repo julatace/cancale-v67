@@ -195,6 +195,19 @@ const COUPLES = {
   'src/App.jsx|lgonxzrzjcqthjtbdpzo.supabase.co': ['politique', 'base'],
   // (19 déc., ventes-rapide) les lectures de l'ouverture (src/lecturesAvance.js) partent de main.jsx vers LA même base.
   'src/main.jsx|lgonxzrzjcqthjtbdpzo.supabase.co': ['politique', 'base'],
+  // (24 déc., train 7) la même base, pour les petites pièces rendues hors de l'app (src/AppInstallable.jsx, 23 déc., lancement).
+  'src/baseSupabase.js|lgonxzrzjcqthjtbdpzo.supabase.co': ['politique', 'base'],
+  // (24 déc., train 7) eBay (23 déc.) : des sources officielles citées, ouvertes d'un clic, rien ne part tout seul.
+  'src/ebay/horsUE.js|www.laposte.fr': ['lien', LIEN + ' — envoi hors UE : la source officielle (La Poste, CN23)'],
+  'src/ebay/horsUE.js|www.douane.gouv.fr': ['lien', LIEN + ' — envoi hors UE : la source officielle (douane)'],
+  'src/ebay/horsUE.js|www.ebay.fr': ['lien', LIEN + ' — envoi hors UE : l’aide eBay citée comme source'],
+  'src/ebay/horsUE.js|www.gov.uk': ['lien', LIEN + ' — envoi hors UE : la source officielle (Royaume-Uni, TVA)'],
+  'src/ebay/horsUE.js|www.cbp.gov': ['lien', LIEN + ' — envoi hors UE : la source officielle (États-Unis, douane)'],
+  'src/ebay/programmationEbay.js|www.ebay.fr': ['lien', LIEN + ' — la page officielle des frais eBay citée comme source de la gratuité vérifiée'],
+  'src/ebay/programmationEbay.js|www.ebay.de': ['lien', LIEN + ' — la page officielle des frais eBay citée comme source de la gratuité vérifiée'],
+  'src/ebay/programmationEbay.js|www.ebay.com': ['lien', LIEN + ' — la page officielle des frais eBay citée comme source de la gratuité vérifiée'],
+  'src/ebay/publierIa/etatsEbay.js|www.ebay.fr': ['lien', LIEN + ' — la page officielle des états d’objet eBay citée comme source'],
+  'src/rienLu.js|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Vinted » quand rien n’a été lu (window.open sur SON toucher)'],
   'src/App.jsx|vrm.center': ['vrm', 'VRM lui-même'],
   // (22 déc. soir, train eBay) ce que les branches fusionnées écrivent :
   'src/accueil/mesureParcours.js|www.clarity.ms': ['eteint', 'mesure de la page publique : aucun identifiant posé (src/accueil-reglages.js), consentement exigé, CSP fermée — la politique devra citer Microsoft Clarity le jour où il l’allume'],

@@ -13,6 +13,7 @@
 // ⚠️ NON MESURÉ : les formes d'eBay viennent de la documentation officielle (pages citées à chaque règle) ; aucun appel réel.
 // ════════════════════════════════════════════════════════════════════════════
 
+import { jourParis } from '../../dateParis.js';
 const ID = /^\d{1,19}$/;
 const COMMANDE = /^\d{2}-\d{5}-\d{5}$/;
 const entier = (v) => (Number.isInteger(v) ? v : (typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v.trim()) : null));
@@ -380,6 +381,6 @@ export function uuidPublication(cle) {
 }
 export function cleEnvoiEbay(item, compte, maintenant) {
   const it = item && typeof item === 'object' ? item : {};
-  const jour = Number.isFinite(maintenant) ? new Date(maintenant + 3600000).toISOString().slice(0, 10) : '';
+  const jour = Number.isFinite(maintenant) ? jourParis(maintenant) : '';   // (24 déc.) le jour de Paris (src/dateParis.js), heure d'été comprise
   return ['ebay-publier', String(compte || 'principal'), String(it.numero || it.sku || ''), String(it.title || ''), String(it.price ?? ''), String(it.categoryId || ''), String((Array.isArray(it.photos) && it.photos[0]) || ''), jour].join('|');
 }

@@ -42,6 +42,8 @@ async function lancer(mut) {
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
   for (const f of fs.readdirSync(path.join(R, 'src'))) if (f.endsWith('.js')) fs.copyFileSync(path.join(R, 'src', f), path.join(dir, 'src', f));
   for (const f of fs.readdirSync(path.join(R, 'api', '_lib'))) if (f.endsWith('.js')) fs.copyFileSync(path.join(R, 'api', '_lib', f), path.join(dir, 'api', '_lib', f));
+  // (24 déc., train 7) api/_lib/ebay-a-expedier.js lit la règle hors UE dans src/ebay/ : le dossier entier, tel quel.
+  fs.mkdirSync(path.join(dir, 'src', 'ebay'), { recursive: true }); for (const f of fs.readdirSync(path.join(R, 'src', 'ebay'))) if (f.endsWith('.js')) fs.copyFileSync(path.join(R, 'src', 'ebay', f), path.join(dir, 'src', 'ebay', f));
   if (mut) { const M = MUTATIONS[mut]; const p = path.join(dir, M.f); const a = fs.readFileSync(p, 'utf8'); const b = M.m(a); if (a === b) throw new Error('mutation sans effet : ' + mut); fs.writeFileSync(p, b); }
   let P, G, V, A;
   try {
