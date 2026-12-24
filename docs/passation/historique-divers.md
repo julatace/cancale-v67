@@ -4614,3 +4614,7 @@ saisie vocale · traduction des messages · mode équipe — les fonctions payan
 - **23 déc. · Budget de vitesse en mesure juste (Julien : « ok ») ; plafonds = poids réel, à redescendre par l'allègement** · `budget-vitesse.json` (`releves`) · geste : aucun.
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, fusion de main (#2405) dans le train ext 17 : taille < 60 000 octets)
 - **23 déc. · Train ext 17 (ext. 5.790.0)** : qualité des annonces (5.782), compte/offres/paiement DANS le panneau, eBay facultatif (5.783), photos dans une conversation + mesure (5.784, 5.781), bots lus jusqu'au bout (5.785), « en vérification » ≠ masquée (5.786), fiche Web Store en 5 langues (`_locales`) · lignes de chaque lot telles quelles dans `historique-divers.md` (« Train ext 17 ») · geste : installer 5.790.0.
+
+### Lignes de §9 (déplacées telles quelles de CLAUDE.md le 24 déc. 2026, report des vieilles PR #2154/#2165/#2167/#2158 : taille < 60 000 octets)
+- **24 déc. · Compte neuf : « rien lu » n'est ni 0 ni raté** (Aujourd'hui, Annonces, Argent : un état + LE geste ; Premiers pas sans ✓ non prouvé) · `2026-12-24-nouvel-utilisateur.md` · banc `compte-neuf` · geste : aucun.
+- **23 déc. · « achat + 10 % » RETIRÉ partout** (décision de Julien) : prix mini, sinon SA règle générale, sinon aucun geste auto + avertissement · `src/plancherPrix.js`, ext. 5.797.0 · geste : choisir « Comment protéger tes prix ? ».

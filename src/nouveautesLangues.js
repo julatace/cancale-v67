@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'aide-onglets': {
+    en: ['A “?” next to the title', 'This screen’s help, in one tap.'],
+    es: ['Un «?» junto al título', 'La ayuda de la pantalla, con un toque.'],
+    it: ['Un «?» accanto al titolo', 'L’aiuto della schermata, con un tocco.'],
+    de: ['Ein „?“ neben dem Titel', 'Die Hilfe zum Bildschirm, mit einem Tipp.'],
+  },
   'stats-courbe-12mois': {
     en: ['Statistics: curve and “12 months”', 'Sales step by step, over a rolling 12 months too.'],
     es: ['Estadísticas: curva y «12 meses»', 'Lo vendido paso a paso, también en 12 meses móviles.'],

@@ -462,6 +462,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · #2158 (accompagnement-app, 17 déc.) : DÉPASSÉE pour l'essentiel** (Premiers pas « Tes premiers gestes » et étape « écran d'accueil » ⇒ parcours de démarrage du 23 déc. `src/parcoursEssai/`, Installer VRM après le 1er geste `src/aideInstallation.js`) ; reportés : le « ? » des onglets (`data-v3-aide`) et l'extension à mettre à jour jamais « Fait » · geste : aucun.
 - **24 déc. · Report de #2167 (contient #2153, 17 déc.) : Statistiques sur les QUATRE sites (en ligne `src/enLigneSites.js`, vues/favoris et comptes par site, marque LUE `src/marqueLue.js`, `ebay_marques`), courbe sous « Vendu » et « 12 mois » ; le téléphone garde Statistiques « comme Ma journée » (18 déc.)** · `2026-12-17-stats-tous-sites.md` · geste : aucun.
 - **24 déc. · Report de #2165 (urssaf-accompagne, 17 déc.) : Argent → Déclarer = UN guide en 5 étapes (montant + case BIC + Copier, ce qui manque, cotisations, où, « J'ai déclaré ») ; hors de France le pays reste (DeclarerPays) ; le précompte eBay dit sous le montant** · `2026-12-17-urssaf-accompagne.md` · geste : aucun.
 - **24 déc. · Report de #2154 (places-fixes, 17 déc.) : « À envoyer · 18 · 612 € » sur Ventes et Ma journée (`montantAExpedier`, jamais ≥, compte pas lu ⇒ pas de montant) ; la pilule noire était déjà réglée le 18 déc.** · `2026-12-17-places-fixes-icones.md` · geste : aucun.
@@ -471,8 +472,6 @@ sans la fonction.
 - **24 déc. · Pop-ups en île au téléphone (sous le titre depuis le 14 déc.) ; retour d'action dans l'île** · `2026-12-24-ile-en-haut.md` · geste : aucun.
 - **23 déc. · Créer : question du prix (aucun envoi sans oui), 12 oui ⇒ « Ne plus demander ? », saisie intouchable, détourage** · `2026-12-23-article-pilote.md`
 
-- **24 déc. · Compte neuf : « rien lu » n'est ni 0 ni raté** (Aujourd'hui, Annonces, Argent : un état + LE geste ; Premiers pas sans ✓ non prouvé) · `2026-12-24-nouvel-utilisateur.md` · banc `compte-neuf` · geste : aucun.
-- **23 déc. · « achat + 10 % » RETIRÉ partout** (décision de Julien) : prix mini, sinon SA règle générale, sinon aucun geste auto + avertissement · `src/plancherPrix.js`, ext. 5.797.0 · geste : choisir « Comment protéger tes prix ? ».
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 

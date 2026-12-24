@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (17 déc., accompagnement-app #2158, reporté le 24 déc.) le « ? » à côté du grand titre des onglets, au téléphone.
+  { id: 'aide-onglets', date: '2026-12-24', titre: 'Un « ? » à côté du titre', phrase: 'L’aide de l’écran, en un toucher.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v3-aide]' },
   // (17 déc., stats-design) la petite courbe sous « Vendu » (src/statsPanorama.js `serieTuile`) et la fenêtre « 12 mois ».
   { id: 'stats-courbe-12mois', date: '2026-12-24', titre: 'Statistiques : courbe et « 12 mois »', phrase: 'Le vendu pas à pas, sur 12 mois glissants aussi.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., stats-tous-sites) docs/passation/2026-12-17-stats-tous-sites.md : en ligne, vues, comptes et marques sur les quatre sites.
