@@ -16,13 +16,14 @@ import { vueConnexions, requeteConnexions, SANTE_DEPUIS } from './connexions.js'
 import { lireLignesActions } from '../JaugeActions.jsx';
 import { jaugeDuCompte } from '../jaugeActions.js';
 import { installerExtensionIci } from '../navigateurExtension.js';
+import { lazySur } from '../chargementSur.js';   // un chargement à la demande qui survit à une nouvelle version (audit-ouverture)
 import { nomCompteLie } from '../comptesLies.js';
 import { Icon, AUTH, EXT_ATTENDUE, EXT_CAPACITES, lireTout, lireCapturesDetail, useComptesAutresSites, faitsExtensionApp, useSansSouris } from '../App.jsx';
 import './connexions.css';
 
 export const RELIRE_MS = 60000;
 // 5.794 (`arretvisible`) : « Tout arrêter » posé (ici, dans VRM, ou par un autre navigateur, même muet) se voit en tête de la page.
-const ToutArreterLazy = React.lazy(() => import('../Discretion.jsx').then((m) => ({ default: m.ToutArreter })));
+const ToutArreterLazy = lazySur(() => import('../Discretion.jsx').then((m) => ({ default: m.ToutArreter })));
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion', brave: 'Brave', arc: 'Arc', safari: 'Safari' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
