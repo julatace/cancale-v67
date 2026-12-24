@@ -574,7 +574,7 @@ if (!bloc || !/caUrssafParMois/.test(bloc)) {
     const run = (declarables, lbcLu, ebayCmd) => {
       // (1er nov.) + `ventesVc` (les ventes Vestiaire, lues à part) : aucune ici.
       c.__arg = { declarables, lbcLu, lbcVentes: { ventes: [{ txId: 'A', isSeller: true, price: 7500, stepLabel: 'Paiement effectué', dateVente: '2026-10-02T10:00:00+02:00', title: 'lbc' }] }, ebayCmd, declUrssaf: {}, ventesVc: [], excluAutre: null, ventesImp: [] };   // (11 nov.) + les ventes importées (Paramètres → Importer) : aucune ici   // (3 nov.) aucun compte d'un autre site écarté
-      return vm.runInContext(STUB_COMPTE + `(() => { const { declarables, lbcLu, lbcVentes, ebayCmd, declUrssaf, ventesVc, excluAutre, ventesImp } = __arg; const datesLbc = {}; const avecDatesLbc = (v) => v; const ventesAilleursDe = () => []; /* (12 nov.) « vendu ailleurs » : aucune ici */ return (${corps})(); })()`, c);
+      return vm.runInContext(STUB_COMPTE + `(() => { const { declarables, lbcLu, lbcVentes, ebayCmd, declUrssaf, ventesVc, excluAutre, ventesImp } = __arg; const datesLbc = {}; const avecDatesLbc = (v) => v; const ventesAilleursDe = () => []; /* (12 nov.) « vendu ailleurs » : aucune ici */ const ventesPersoLues = () => null; /* (24 déc., compta-juste-2) aucune vente personnelle ici */ return (${corps})(); })()`, c);
     };
     const EB = [{ orderId: 'E1', orderPaymentStatus: 'PAID', creationDate: '2026-10-03T10:00:00.000Z', pricingSummary: { total: { value: '72.00', currency: 'EUR' } }, paymentSummary: { totalDueSeller: { value: '66.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '6.00', currency: 'EUR' } }];
     const pasSu = run(null, true, EB);

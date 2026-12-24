@@ -7,7 +7,7 @@
 // ratée n'écrit rien). Les dépendances de l'app arrivent par `d` (aucun import d'App.jsx : pas de cycle).
 // « pas su » = « — » ; un total partiel = « au moins » avec le manque nommé ; une phrase visible courte, le reste sous « Pourquoi ? ».
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, monnaie, date as dateLangue } from '../i18n/index.js';
 import { Groupe, Rangee, Bouton, Pourquoi } from '../natif/index.js';
 import { CLE_SORTIES_SANS_VENTE, MOTIFS_SORTIE, opSortie, opAnnulerSortie, sortiSansVente } from '../sortieSansVente.js';
 import { CLE_JOURNAL_PRIX, historiquePrix, opsRevenir } from '../journalPrixAchat.js';
@@ -15,9 +15,9 @@ import { douaneDe, patchDouane } from '../douaneAchat.js';
 import { CLE_VENTES_PERSO, identiteVente, opVentePerso } from '../ventePersonnelle.js';
 import { ABATTEMENT_VENTE } from '../abattementCharges.js';
 
-const eurC = (c) => (c == null ? '—' : (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0€');
+const eurC = (c) => (c == null ? '—' : monnaie(c / 100));
 const eurT = (t) => { const n = Number(String(t == null ? '' : t).replace(',', '.')); return String(t == null ? '' : t).trim() !== '' && Number.isFinite(n) ? eurC(Math.round(n * 100)) : tr('cj2.journal.vide'); };
-const jour = (iso) => { const t = Date.parse(String(iso || '')); return Number.isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—'; };
+const jour = (iso) => { const t = Date.parse(String(iso || '')); return Number.isFinite(t) ? dateLangue(new Date(t), { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—'; };
 
 // Relire quand une des clés change (la sauvegarde de l'app émet `vrm:save`).
 function useCles(cles) {
@@ -52,11 +52,11 @@ export function ComptaArticle({ numero, idFiche = '', d }) {
     if (!motif) return;
     const op = opSortie({ carte: lire(d, CLE_SORTIES_SANS_VENTE, {}), num: numero, motif, vendu: d.vendu ? d.vendu(numero) : null, cle: d.cleNum });
     if (!op) { d.toast(tr(d.vendu && d.vendu(numero) === true ? 'cj2.sortie.vendu' : 'cj2.sortie.pasSu'), 'err'); return; }
-    d.geste(tr('cj2.sortie.fait', { num: numero, motif: tr('cj2.motif.' + motif) }), [op], {}, null, 'stock.sortieSansVente');
+    d.geste(tr('cj2.sortie.fait', { num: numero, motif: tr('cj2.motif.' + motif) }), [op], {}, null, '');
   };
   const annulerSortie = () => {
     const op = opAnnulerSortie({ carte: lire(d, CLE_SORTIES_SANS_VENTE, null), num: numero, cle: d.cleNum });
-    if (op) d.geste(tr('cj2.sortie.annule', { num: numero }), [op], {}, null, 'stock.sortieAnnulee');
+    if (op) d.geste(tr('cj2.sortie.annule', { num: numero }), [op], {}, null, '');
   };
   const saisirDouane = async () => {
     if (!fiche) return;
@@ -66,12 +66,12 @@ export function ComptaArticle({ numero, idFiche = '', d }) {
     if (tva == null) return;
     const patch = patchDouane({ droits, tva });
     if (!patch) { d.toast(tr('cj2.douane.illisible'), 'err'); return; }
-    d.geste(tr('cj2.douane.fait', { num: numero }), [{ k: 'vinted_annonce_numeros', type: 'champs', id: String(idFiche), apres: patch, avant: { douaneDroits: fiche.douaneDroits, douaneTva: fiche.douaneTva } }], {}, null, 'achat.douane');
+    d.geste(tr('cj2.douane.fait', { num: numero }), [{ k: 'vinted_annonce_numeros', type: 'champs', id: String(idFiche), apres: patch, avant: { douaneDroits: fiche.douaneDroits, douaneTva: fiche.douaneTva } }], {}, null, 'prix.achat');
   };
   const revenir = (l) => {
     const ops = opsRevenir(l, { fiches: lire(d, 'vinted_annonce_numeros', {}), ventes: lire(d, 'vinted_sale_overrides', {}), parNum: lire(d, 'vinted_buyprice_by_num', {}) });
     if (!ops) return;
-    d.geste(tr('cj2.journal.revenu', { prix: eurT(l.de) }), ops, {}, null, 'achat.prixRevenir');
+    d.geste(tr('cj2.journal.revenu', { prix: eurT(l.de) }), ops, {}, null, 'prix.achat');
   };
 
   return (
@@ -113,7 +113,7 @@ export function VentePerso({ depuis, d }) {
   const basculer = async () => {
     if (!est && !(await d.askConfirm({ title: tr('cj2.perso.question'), desc: tr('cj2.perso.desc'), ok: tr('cj2.perso.oui'), cancel: tr('cj2.annuler') }))) return;
     const op = opVentePerso({ carte: lire(d, CLE_VENTES_PERSO, {}), id, perso: !est });
-    if (op) d.geste(tr(est ? 'cj2.perso.retire' : 'cj2.perso.fait'), [op], {}, null, 'vente.perso');
+    if (op) d.geste(tr(est ? 'cj2.perso.retire' : 'cj2.perso.fait'), [op], {}, null, '');
   };
   return (
     <div className="vrm-cj2-perso" data-vente-perso={est ? '1' : '0'} data-vente-perso-id={id}>

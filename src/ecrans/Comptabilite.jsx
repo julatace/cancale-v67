@@ -2,8 +2,9 @@
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { coutRetoursMois } from '../coutRetours.js';   // (24 déc., compta-juste-2, 162)
 import { CoutRetoursCarte } from '../comptaJuste/ComptaJuste.jsx';
+import { date as dateLangueCR } from '../i18n/index.js';
 const ymCourantRetours = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
-const moisCourantLibelle = () => { try { return new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }); } catch (_) { return ymCourantRetours(); } };
+const moisCourantLibelle = () => { try { return dateLangueCR(new Date(), { month: 'long', year: 'numeric' }); } catch (_) { return ymCourantRetours(); } };
 import { CLE_SORTIES_SANS_VENTE, sortiSansVente } from '../sortieSansVente.js';   // (24 déc., compta-juste-2, 151) sortis sans vente : hors de l'inventaire
 // (24 déc., 151) Un article sorti du stock SANS vente (perdu, volé, gardé, donné, jeté — SON toucher, par SON N°) n'est plus dans
 // l'inventaire au 31 décembre ni dans sa valeur ; carte pas lue ⇒ rien n'est retiré (« pas su » ne retire jamais).

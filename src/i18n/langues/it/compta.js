@@ -762,7 +762,7 @@ export default {
   "vad.depassePrec": "Superata nel {annee}: IVA del paese dell’acquirente quest’anno, da verificare.",
   "vad.proche": "Ancora {reste} prima della soglia.",
   "vad.sous": "Sotto la soglia: IVA francese.",
-  "vad.inconnus": "{n} vendita/e senza paese noto: totale minimo.",
+  "vad.inconnus": {"one": "{n} vendita senza paese noto: totale minimo.", "other": "{n} vendite senza paese noto: totale minimo."},
   "vad.aide": "La vendita di un articolo spedito a un privato di un altro paese UE resta con IVA francese finché queste vendite, tutti i paesi UE insieme, non superano 10 000 € IVA esclusa nell’anno in corso e nel precedente; oltre, si applica l’IVA del paese dell’acquirente, dichiarabile con lo sportello unico OSS (direttiva 2006/112/CE art. 59 quater; BOFiP BOI-TVA-CHAMP-20-20-30; l’art. 258 A del CGI è stato ricodificato dall’ordinanza del 17 dicembre 2025). VRM conta le vendite di Venduto con paese letto (Vinted: paese dell’acquirente; eBay: indirizzo di spedizione), senza sapere se l’acquirente è un privato né l’importo esatto IVA esclusa: decide un commercialista.",
   "saisie.suspect.virgule": "N. {num}: {montant} per una vendita a {ref}. Manca una virgola?",
   "saisie.suspect.vente": "N. {num}: {montant}, oltre 3 volte la vendita ({ref}). È giusto?",

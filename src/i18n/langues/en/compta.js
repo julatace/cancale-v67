@@ -762,7 +762,7 @@ export default {
   "vad.depassePrec": "Passed in {annee}: buyer’s country VAT this year, to be checked.",
   "vad.proche": "{reste} left before the threshold.",
   "vad.sous": "Below the threshold: French VAT.",
-  "vad.inconnus": "{n} sale(s) with no known country: total is a minimum.",
+  "vad.inconnus": {"one": "{n} sale with no known country: total is a minimum.", "other": "{n} sales with no known country: total is a minimum."},
   "vad.aide": "A sale of an item shipped to a private buyer in another EU country stays under French VAT as long as these sales, all EU countries together, do not exceed €10,000 excl. VAT in the current and previous year; above that, the buyer’s country VAT applies, declarable via the OSS one-stop shop (directive 2006/112/EC art. 59c; BOFiP BOI-TVA-CHAMP-20-20-30; CGI art. 258 A was recodified by the ordinance of 17 December 2025). VRM counts sales from the Sold tile whose country is read (Vinted: buyer’s country; eBay: shipping address), without knowing whether the buyer is private or the exact amount excl. VAT: an accountant decides.",
   "saisie.suspect.virgule": "No. {num}: {montant} for a sale at {ref}. A missing decimal point?",
   "saisie.suspect.vente": "No. {num}: {montant}, over 3 times the sale ({ref}). Is that right?",
