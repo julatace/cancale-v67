@@ -5,7 +5,7 @@ require('./_porte-banc.cjs');
 //  l'onglet Vinted, ça me met les 11 articles, Vinted, compte, extension… Ça, tu dégages ») La page du site et son « enseigne »
 //  (src/ecrans/IdentiteSite.jsx) ne sont plus montées : l'identité d'un site est désormais LA TÊTE DE SON ESPACE (« ‹ · pastille de
 //  sa couleur · son nom », le filet de sa couleur) et, à l'ordinateur, « ‹ · pastille · nom » en tête de colonne. Intentions gardées :
-//   I1 la tête est là, porte SON site : son nom, sa pastille de SA couleur (`--vrm-site-<site>`, src/navigation/espaces.js), son filet ;
+//   I1 la tête est là, porte SON site : son nom VISIBLE en entier (jamais avalé par les pilules des autres sites), sa pastille de SA couleur (`--vrm-site-<site>`, src/navigation/espaces.js), son filet ;
 //   I2 elle ne déborde pas de l'écran ; I3 aucun bouton plein dans la tête, chaque cible ≥ 44 px ;
 //   I4 le nom du site ≥ 4,5:1 sur son fond ; I6 aucune erreur de page.
 //  RETIRÉS, leur objet n'existe plus : I5/I8/I8d/I9 (le grand chiffre de l'enseigne, les cases et leurs photos, « — » et sa raison
@@ -51,6 +51,9 @@ async function un(nav, b, site, sombre) {
     const lum = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return 0; const [r, g, b] = m.slice(0, 3).map((x) => { const v = Number(x) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     const fond = (el) => { for (let x = el; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; const m = String(c).match(/[\d.]+/g); if (m && (m.length < 4 || Number(m[3]) > 0.5)) return c; } return getComputedStyle(document.body).backgroundColor; };
     const nom = h.querySelector('[data-esp-nom]');
+    // le nom VISIBLE en entier (jamais avalé par les pilules des autres sites, jamais coupé en « Vin… »)
+    const nomTxt = nom ? nom.querySelector('span:last-child') : null;
+    const nomEntier = !!nomTxt && nomTxt.getBoundingClientRect().width > 20 && nomTxt.scrollWidth <= nomTxt.clientWidth + 1;
     const point = h.querySelector('[data-esp-point]');
     const filet = h.querySelector('.vrm-esp-filet');
     const r = h.getBoundingClientRect();
@@ -58,12 +61,14 @@ async function un(nav, b, site, sombre) {
     const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
     const cibles = [...h.querySelectorAll('button')].filter(vis).map((b) => { const z = b.getBoundingClientRect(); return { w: Math.round(z.width), h: Math.round(z.height), plein: b.classList.contains('sb-btn-plein') }; });
     const couleurVoulue = getComputedStyle(document.documentElement).getPropertyValue('--vrm-site-' + site).trim();
-    return { tete: true, site: h.getAttribute('data-esp-bandeau'), nom: nom ? nom.textContent.trim() : '', point: point ? { site: point.getAttribute('data-esp-point'), fond: getComputedStyle(point).backgroundColor } : null,
+    const rects = [...h.querySelectorAll('.vrm-esp-ligne > *, [data-esp-nom] > *')].map((x) => { const q = x.getBoundingClientRect(); return [(x.className && x.className.baseVal === undefined ? x.className : x.tagName), Math.round(q.left), Math.round(q.width), x.scrollWidth, x.clientWidth, (x.textContent || '').trim().slice(0, 10), getComputedStyle(x).opacity, getComputedStyle(x).color]; });
+    return { tete: true, site: h.getAttribute('data-esp-bandeau'), nom: nom ? nom.textContent.trim() : '', nomEntier, rects, point: point ? { site: point.getAttribute('data-esp-point'), fond: getComputedStyle(point).backgroundColor } : null,
       couleurVoulue, filet: vis(filet), deborde: r.left < 0 || r.right > window.innerWidth + 1, ratio: Math.round(ratio * 10) / 10, cibles,
       ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), intermediaire: document.querySelectorAll('[data-ids-site], [data-espace-site-rubrique]').length };
   }, site);
+  if (process.env.DEBUG_TETE) console.log(JSON.stringify(e.rects));
   await pg.screenshot({ path: path.join(SHOTS, `${site}-390-${sombre ? 'sombre' : 'clair'}.png`) });
-  dit(e.tete && e.site === site && e.nom.includes(NOMS[site]) && e.point && e.point.site === site && e.filet && !e.intermediaire, `I1 ${t} la tête de l’espace porte SON site (nom, pastille, filet), aucune page intermédiaire`, e);
+  dit(e.tete && e.site === site && e.nom.includes(NOMS[site]) && e.nomEntier && e.point && e.point.site === site && e.filet && !e.intermediaire, `I1 ${t} la tête de l’espace porte SON site (nom, pastille, filet), aucune page intermédiaire`, e);
   dit(e.tete && !e.deborde, `I2 ${t} la tête ne déborde pas`, e);
   dit(e.tete && e.cibles.length >= 2 && e.cibles.every((c) => c.w >= 44 && c.h >= 44 && !c.plein), `I3 ${t} aucun bouton plein, chaque cible ≥ 44 px`, e.cibles);
   dit(e.tete && e.ratio >= 4.5, `I4 ${t} le nom du site lisible (${e.ratio}:1)`, e.ratio);
