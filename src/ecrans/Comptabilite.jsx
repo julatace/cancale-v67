@@ -922,6 +922,7 @@ import { suggestionsAllumees, SUGG_CLE } from '../messages/suggestionsSites.js';
 import { plancherDe } from '../reponseAcheteurApp.js';   // (22 déc., ia-reponses-22dec) « Réponse proposée » au-dessus du champ   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 import { argentVenteEbayLigne } from '../ebayPariteVentes.js';   // (22 déc., ebay-niveau) le montant d'une vente eBay à envoyer / en route = celui de « Toutes »   // (21 déc., aposter-pas-su) « à envoyer » : ce qui a été lu
 import { attributionPermise } from '../abonnement/numerosOffre.js';
+import { lireModele, numeroNeuf, retenuDepart, CLE_MODELE, CLE_DEPART } from '../etiquetage/modeles.js';   // (24 déc.) modèles de N° et départ de l'étiquetage
 import { reglePlanCourante } from '../abonnement/planVentes.js';   // (22 déc. soir, regard revendeur) N° attendu seulement si VRM en donne
 // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
 // phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
@@ -16752,6 +16753,25 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const eaAttente = [], eaReconnues = [];
     // (src/sansFiligrane.js) SES réponses d'avant le 17 déc. à l'ancienne question (« oui, le 300 ») : SA saisie, jamais écrasée.
     const sfReponses = typeof CLE_SANS_FILIGRANE !== 'undefined' ? lireObjet(CLE_SANS_FILIGRANE) : {};
+    // (24 déc., src/etiquetage/modeles.js) SON MODÈLE de numérotation (pour les N° NEUFS seulement : un N° donné ne change jamais) et
+    // le DÉPART : les articles déjà là à l'arrivée attendent SON « Oui » (« Tu veux commencer avec l'étiquetage VRM ? ») ; ceux publiés
+    // après reçoivent leur N° tout seuls. Le modèle « simple » (et l'ancienne lettre) garde `prochainLibre` tel quel.
+    // Un audit qui exécute ce passage sans ces règles (typeof) garde la numérotation de toujours.
+    const modeleNum = typeof lireModele === 'function' ? lireModele(load(CLE_MODELE, null), prefNum) : null;
+    const departNum = typeof CLE_DEPART !== 'undefined' ? load(CLE_DEPART, null) : null;
+    const retenuDepartAnnonce = typeof retenuDepart !== 'function' ? null : (it, { taken, nextUsed, nextNum }) => {
+      const poolVide = nextUsed.size === 0 && taken.size === 0 && !Object.values(nextNum).some((e) => e && String(e.numero || '').trim());
+      return retenuDepart({ depart: departNum, poolVide, creeMs: dateMiseEnLigneMs(it, listingDates) });
+    };
+    const neufSelonModele = !modeleNum ? null : (it, { taken, takenK, nextUsed, nextNum }) => {
+      if (modeleNum.id === 'simple' || (modeleNum.id === 'lettre' && !modeleNum.choisi)) return prochainLibre(taken, takenK, prefNum);
+      const pris = new Set(takenK); for (const n of taken) pris.add(String(n)); for (const x of nextUsed) pris.add(cleNum(x));
+      for (const e of Object.values(nextNum)) if (e && String(e.numero || '').trim()) pris.add(cleNum(e.numero));
+      const r = numeroNeuf({ modele: modeleNum, article: { uid: String(it._acc?.vinted_user_id ?? ''), famille: familleArticle({ titre: it.title, taille: it.size, marque: it.brand }).famille }, pris, archive: archiveNumeros() || 'B' });
+      if (r.refus) return prochainLibre(taken, takenK, prefNum);   // préfixe refusé (archive) : la série de toujours, jamais un N° faux
+      takenK.add(r.cle); if (/^\d+$/.test(r.cle)) taken.add(Number(r.cle));
+      return r.numero;
+    };
     // (15 nov., src/numerosNouvelles.js) <numerotation-passage> — `scripts/audit-numeros-nouvelles.cjs`
     // EXÉCUTE ce bloc tel quel (de cette balise à la balise fermante) : ne pas renommer ses variables.
     const nouveauxNum = [];
@@ -16874,6 +16894,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return { ...d, sans };
     };
     const neufPermis = (it) => numeroNeufPermis({ mode: ecritOn ? 'moi' : 'vrm', complet: lectureCompleteAnnonce(it, listings) });
+    // (24 déc., src/etiquetage/modeles.js) Le modèle de N° et le départ (définis AVANT ce bloc ; absents ⇒ la règle de toujours).
+    const neufModele = (it) => (typeof neufSelonModele === 'function' ? neufSelonModele(it, { taken, takenK, nextUsed, nextNum }) : prochainLibre(taken, takenK, prefNum));
+    const retenuDepartIci = (it) => typeof retenuDepartAnnonce === 'function' && retenuDepartAnnonce(it, { taken, nextUsed, nextNum });
     for (const it of sorted) {
       const cur = nextNum[it.id];
       const pk = photoKey(it.photo);
@@ -17003,7 +17026,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // pas. C'est voulu — elle compte les paires passées, pas le stock.
       // (11 nov.) Hors ligne : jamais un N° neuf (réservé au serveur seul) — l'annonce le reçoit au retour.
       if (!num && horsLigneMaintenant()) continue;
-      if (!num && retenueCartons && !echuQ(it)) continue;   // (14 nov., 134) il n'a pas encore dit si ses cartons portent déjà leurs N° (24 h au plus)
+      if (!num && retenueCartons && !echuQ(it)) continue;
+      if (!num && retenuDepartIci(it)) continue;   // (24 déc.) déjà là à l'arrivée : SON « Oui » d'abord (src/etiquetage/modeles.js)   // (14 nov., 134) il n'a pas encore dit si ses cartons portent déjà leurs N° (24 h au plus)
       const neuf = !num;
       if (neuf && !neufPermis(it) && !echuQ(it)) continue;   // (14 déc.) lecture partielle : 24 h au plus
       // (15 nov., <republie-telephone>) Avant un N° neuf : republiée dans l'app Vinted ?
@@ -17032,7 +17056,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (dsf.action === 'poser') { num = dsf.numero; choisiSF = true; }
       }
       // </sans-filigrane>
-      if (!num) num = prochainLibre(taken, takenK, prefNum);
+      if (!num) num = neufModele(it);
       nextNum[it.id] = { ...(cur || {}), numero: String(num), title: it.title, photo: it.photo || null, photoK: pk || (cur && cur.photoK) || null, price: it.price ?? null, size: it.size ?? (cur && cur.size) ?? null, accountId: it._acc?.vinted_user_id, numberedAt: (cur && cur.numberedAt) || new Date().toISOString(), auto: true };
       if (eaDec && eaDec.action === 'relier' && cleNum(num) === cleNum(eaDec.numero)) { const at = new Date().toISOString(); nextNum[it.id] = { ...nextNum[it.id], auto: false, enAttente: { fiche: String(eaDec.fiche.id), par: eaDec.par, at },
         // (29 nov., en-attente-3) La reprise d'une annonce d'un compte bloqué EST sa recréation (identité de la fiche) : le

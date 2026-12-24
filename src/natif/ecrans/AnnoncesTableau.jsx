@@ -77,7 +77,7 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
     { cle: 'site', libelle: tr('tableau.col.site'), titreCourt: true, tri: (l) => l.a.sites.join(','),
       rendu: (l) => <span className="n-eg-logos" data-eg-logos={l.a.sites.join(',')}>{l.a.sites.map((x) => <LogoSite key={x} site={x} taille={18} nom={nomSite(x)}/>)}</span> },
     { cle: 'numero', libelle: tr('egalite.col.numero'), tri: (l) => l.a.numero || null,
-      rendu: (l) => (l.a.numero ? <Plaque numero={l.a.numero} doublon={l.a.doublon}/> : modifiable(l, 'numero', null, onNumero ? () => onNumero(l.a) : null)) },
+      rendu: (l) => modifiable(l, 'numero', l.a.numero ? <Plaque numero={l.a.numero} doublon={l.a.doublon}/> : null, onNumero ? () => onNumero(l.a) : null) },   // (24 déc.) le N° se modifie toujours au toucher
     { cle: 'prix', libelle: tr('egalite.col.prix'), num: true, tri: (l) => l.a.prix, rendu: (l) => modifiable(l, 'prix', l.a.prix != null ? euros(l.a.prix) : null, onPrix ? () => onPrix(l.a) : null) },
     { cle: 'prixMini', libelle: tr('egalite.col.prixMini'), num: true, replieVide: true, priorite: 3, tri: (l) => l.a.prixMini, rendu: (l) => modifiable(l, 'prixMini', l.a.prixMini != null ? euros(l.a.prixMini) : null, () => saisir(l.a, 'min')) },
     { cle: 'achat', libelle: tr('egalite.col.achat'), num: true, replieVide: true, priorite: 2, tri: (l) => l.a.achat, rendu: (l) => modifiable(l, 'achat', l.a.achat != null ? euros(l.a.achat) : null, () => saisir(l.a, 'buyPrice')) },

@@ -9,23 +9,38 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee } from '../natif/index.js';
-import { methodeDe, ecrituresMethode, FORMATS, lettreDe } from './methode.js';
+import { methodeDe, ecrituresMethode, FORMATS } from './methode.js';
+import { lireModele, ecrituresModele, lireDepart, reponseDepart } from './modeles.js';   // (24 déc.) les modèles de N° et le départ
+import ChoixModele from './ChoixModele.jsx';
+import { numerosVrmPermis } from '../abonnement/numerosOffre.js';
+import { reglePlanCourante } from '../abonnement/planVentes.js';
 import './etiquetage.css';
 
 export default function EtiquetageReglage({ lire, archive = '', ecrire, onNumeros = null, onImprimer = null }) {
   const [brut, setBrut] = React.useState(() => lire());
   const m = methodeDe(brut);
-  const [serieVue, setSerieVue] = React.useState(m.serie);      // « Avec une lettre » s'ouvre avant que la lettre soit tapée
-  const [lettre, setLettre] = React.useState(m.lettre);
   const [refus, setRefus] = React.useState(null);
   const [rate, setRate] = React.useState(false);
-  // Une lettre enregistrée (ici ou sur un autre appareil) ouvre la série « lettre ».
-  React.useEffect(() => { if (methodeDe(brut).serie === 'lettre') setSerieVue('lettre'); }, [brut]);
   const appliquer = async (choix) => {
     const { ecritures, refus: r } = ecrituresMethode(brut, choix, { archive });
     setRefus(r);
     if (!ecritures.length) return;
     const ok = await ecrire(ecritures);
+    setRate(!ok);
+    if (ok) setBrut(lire());
+  };
+  const [refusModele, setRefusModele] = React.useState(null);
+  const permisNum = (() => { try { return numerosVrmPermis((reglePlanCourante() || {}).plan); } catch (_) { return false; } })();
+  const choisirModele = async (choix) => {
+    const r = ecrituresModele(choix, { archive: archive || 'B' });
+    setRefusModele(r.refus);
+    if (r.refus) return;
+    const ok = await ecrire(r.ecritures);
+    setRate(!ok);
+    if (ok) setBrut(lire());
+  };
+  const numeroterMaintenant = async () => {
+    const ok = await ecrire([{ cle: 'vrm_etiquetage_depart', valeur: reponseDepart(true, brut.depart) }]);
     setRate(!ok);
     if (ok) setBrut(lire());
   };
@@ -51,18 +66,17 @@ export default function EtiquetageReglage({ lire, archive = '', ecrire, onNumero
           <Rangee titre={tr('etq.qui.moi')} sousTitre={tr('etq.qui.moi.sous')} sousLignes={2} fin={coche(m.qui === 'moi')} onClick={() => appliquer({ qui: 'moi' })} attrs={{ 'data-etiquetage-choix': 'qui:moi', 'aria-pressed': m.qui === 'moi' ? 'true' : 'false' }}/>
         </Groupe>
       )}
-      {m.qui !== 'moi' ? (
-        <Groupe titre={tr('etq.serie.titre')} pied={tr('etq.pied')}>
-          <Rangee titre={tr('etq.serie.chiffres')} fin={coche(serieVue === 'chiffres')} onClick={() => { setSerieVue('chiffres'); appliquer({ serie: 'chiffres' }); }} attrs={{ 'data-etiquetage-choix': 'serie:chiffres' }}/>
-          <Rangee titre={tr('etq.serie.lettre', { l: lettre || (archive === 'C' ? 'D' : 'C') })} fin={coche(serieVue === 'lettre')} onClick={() => setSerieVue('lettre')} attrs={{ 'data-etiquetage-choix': 'serie:lettre' }}/>
-          {serieVue === 'lettre' ? (
-            <label className="etq-champ" data-etiquetage-lettre="">
-              <span className="etq-champ-nom">{tr('etq.serie.laLettre')}</span>
-              <input className="etq-entree" value={lettre} maxLength={3} autoCapitalize="characters" autoComplete="off" aria-label={tr('etq.serie.laLettre')}
-                onChange={(e) => setLettre(lettreDe(e.target.value))} onBlur={() => { if (lettre) appliquer({ serie: 'lettre', lettre }); }}
-                onKeyDown={(e) => { if (e.key === 'Enter' && lettre) { e.preventDefault(); appliquer({ serie: 'lettre', lettre }); } }} data-etiquetage-lettre-champ=""/>
-            </label>) : null}
+      {/* (24 déc., etiquetage-depart) LA PANOPLIE des modèles (src/etiquetage/ChoixModele.jsx) remplace « chiffres / lettre » : la lettre
+          reste un modèle (et écrit toujours `vrm_num_prefixe`) ; un modèle ne vaut que pour les N° NEUFS. Puis « Numéroter mes articles
+          maintenant » : SA réponse au départ (« Oui »), si elle n'a pas encore été donnée — aucun N° écrit ici. */}
+      {m.qui !== 'moi' ? <ChoixModele valeur={lireModele(brut.modele, brut.prefixe)} archive={archive || 'B'} onChange={choisirModele}/> : null}
+      {m.qui !== 'moi' && permisNum ? (
+        <Groupe titre={tr('edp.reglage.titre')}>
+          {lireDepart(brut.depart).choix === 'oui'
+            ? <Rangee titre={tr('edp.reglage.deja')} fin="coche" attrs={{ 'data-depart-reglage': 'oui' }}/>
+            : <Rangee titre={tr('edp.reglage.numeroter')} fin="chevron" onClick={numeroterMaintenant} attrs={{ 'data-depart-reglage': lireDepart(brut.depart).choix || 'aucun' }}/>}
         </Groupe>) : null}
+      {refusModele ? <p className="etq-refus" role="alert" data-modele-refus-reglage={refusModele}>{tr('edp.refus.' + refusModele, { l: archive || 'B' })}</p> : null}
       {refus ? <p className="etq-refus" role="alert" data-etiquetage-refus={refus}>{tr('etq.refus.' + refus, { l: archive })}</p> : null}
       <Groupe titre={tr('etq.support.titre')}>
         <Rangee titre={tr('etq.support.main')} sousTitre={tr('etq.support.main.sous')} sousLignes={2} fin={coche(m.support === 'main')} onClick={() => appliquer({ support: 'main' })} attrs={{ 'data-etiquetage-choix': 'support:main' }}/>

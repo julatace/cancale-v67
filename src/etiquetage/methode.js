@@ -20,7 +20,8 @@ export const CLE_ETIQUETAGE = 'vrm_etiquetage';
 export const CLE_PREFIXE = 'vrm_num_prefixe';
 export const CLE_QUI = 'vrm_numero_ecrit';
 // Les seules clés que ce module peut écrire (l'audit le vérifie, mutation comprise).
-export const CLES_METHODE = Object.freeze([CLE_QUI, CLE_PREFIXE, CLE_ETIQUETAGE]);
+// (24 déc., etiquetage-depart) + le MODÈLE des N° neufs et la réponse au départ (src/etiquetage/modeles.js) : deux réglages, aucun N°.
+export const CLES_METHODE = Object.freeze([CLE_QUI, CLE_PREFIXE, CLE_ETIQUETAGE, 'vrm_modele_numeros', 'vrm_etiquetage_depart']);
 
 export const QUI = ['vrm', 'moi'];
 export const SERIES = ['chiffres', 'lettre'];

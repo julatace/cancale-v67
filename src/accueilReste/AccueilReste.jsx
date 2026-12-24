@@ -16,6 +16,12 @@ import { trj } from '../i18n/react.js';
 import { OUTILS, useAides, useCle } from './deps.js';
 import { aideActive, basculerAide, noterVisiteVue, oublierVisites, noterTrouveVu, fermerConseil, lireAides } from './aides.js';
 import { propositionCartons, reponseCartons } from './cartonsNumeros.js';
+import { departAPoser, lireDepart, reponseDepart, arriveeDepart, lireModele, ecrituresModele, CLE_DEPART, CLE_MODELE } from '../etiquetage/modeles.js';   // (24 déc.) « Commencer avec l’étiquetage VRM ? »
+import ChoixModele from '../etiquetage/ChoixModele.jsx';
+import { numerosVrmPermis } from '../abonnement/numerosOffre.js';
+import { reglePlanCourante } from '../abonnement/planVentes.js';
+import { lireReglageNumeroEcrit } from '../numeroEcrit.js';
+import { Pourquoi } from '../natif/Actions.jsx';
 import { lignesTrouve, carteTrouve, lireSansNumero, importPret, CLE_PUB_SANS_NUMERO } from './trouveChezToi.js';
 import { conseilDuJour, jourLocal } from './conseilDuJour.js';
 import { estMot, cleMot, cleDef, entreesGlossaire } from './glossaire.js';
@@ -162,6 +168,32 @@ function CarteCartons({ p, onRepondre, enCours }) {
   );
 }
 
+// ── (24 déc.) « TU VEUX COMMENCER AVEC L'ÉTIQUETAGE VRM ? » ─────────────────────────────────────────────────────────────
+// Une seule fois (src/etiquetage/modeles.js `departAPoser`) : offre avec la numérotation (19,99 € et 24,99 €, la porte
+// `numerosVrm`), aucun N° jamais donné, des articles présents sans N°. « Oui » ⇒ SON modèle s'écrit et la numérotation donne un
+// N° à chaque article déjà là (du plus ancien au plus récent, compte par compte) ; « Plus tard » ⇒ rien n'est numéroté, la
+// question ne revient pas (Paramètres → Stock → Étiquetage). Les articles publiés ensuite reçoivent leur N° tout seuls.
+function CarteDepart({ n, archive, comptes, enCours, onRepondre }) {
+  const [modele, setModele] = React.useState(() => lireModele(OUTILS.load(CLE_MODELE, null), OUTILS.load('vrm_num_prefixe', '')));
+  const [refus, setRefus] = React.useState(null);
+  const choisir = (choix) => { const r = ecrituresModele(choix, { archive }); setRefus(r.refus); if (!r.refus) setModele(lireModele(r.ecritures[0].valeur)); };
+  return (
+    <section className="vrm-ar-section" data-depart-etiquetage="" data-depart-n={n} aria-labelledby="vrm-ar-depart-t">
+      <h2 id="vrm-ar-depart-t" className="vrm-ar-titre">{tr('edp.titre')}</h2>
+      <div className="vrm-ar-carte">
+        <p className="vrm-ar-ligne1">{tr('edp.ligne', { n })}</p>
+        <ChoixModele valeur={modele} onChange={choisir} archive={archive} comptes={comptes}/>
+        {refus ? <p className="vrm-ar-note" role="alert" data-depart-refus={refus}>{tr('edp.refus.' + refus, { l: archive })}</p> : null}
+        <Pourquoi>{tr('edp.pourquoi')}</Pourquoi>
+        <div className="vrm-ar-gestes">
+          <BoutonBase variante="primaire" data-depart-oui="" disabled={enCours} onClick={() => onRepondre(true, modele)}>{tr('edp.oui')}</BoutonBase>
+          <BoutonBase variante="discret" data-depart-plus-tard="" disabled={enCours} onClick={() => onRepondre(false, null)}>{tr('edp.plusTard')}</BoutonBase>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ── 133 · CE QUE VRM A TROUVÉ CHEZ TOI ──────────────────────────────────────
 const MOT_LIGNE = { 'colis-retard': 'aexpedier', 'ventes-a-dater': 'versement', 'sans-numero': 'numero' };
 function CarteTrouve({ r, mode, onAller, onNoter }) {
@@ -293,9 +325,27 @@ export function AccueilResteJournee({ apercu, poolVide, reprenable, porteurs, ui
     try { window.dispatchEvent(new Event('vrm-numero-ecrit')); window.dispatchEvent(new Event('vrm-cartons')); } catch (_) {}
     setTimeout(() => setEnCours(false), 600);
   };
+  // (24 déc.) Le départ de l'étiquetage : la porte de l'offre (`numerosVrm`, plan `null` = tout), « je numérote moi-même » exclu.
+  const departBrut = useCle(CLE_DEPART, null);
+  const sansNum = lireSansNumero(localStorage, uid);
+  const nSansNum = sansNum && Number.isInteger(Number(sansNum.n)) ? Number(sansNum.n) : null;
+  const droitNum = (() => { try { return numerosVrmPermis((reglePlanCourante() || {}).plan); } catch (_) { return false; } })();
+  const voirDepart = !exemple && departAPoser({ droit: droitNum, depart: departBrut, poolVide, sansNumero: nSansNum, moi: lireReglageNumeroEcrit(reglageEcrit).actif });
+  React.useEffect(() => { if (!voirDepart) return; const a = arriveeDepart(OUTILS.load(CLE_DEPART, null)); if (a) OUTILS.save(CLE_DEPART, a); }, [voirDepart]);
+  const repondreDepart = (oui, modele) => {
+    setEnCours(true);
+    try {
+      if (oui && modele) { const r = ecrituresModele(modele, { archive: 'B' }); if (!r.refus) for (const w of r.ecritures) OUTILS.save(w.cle, w.valeur); }
+      OUTILS.save(CLE_DEPART, reponseDepart(oui, OUTILS.load(CLE_DEPART, null)));
+      window.dispatchEvent(new Event('vrm-prefixe'));
+    } catch (_) {}
+    setTimeout(() => setEnCours(false), 600);
+  };
+  void lireDepart;
   const aller = (g) => { if (g && g.cible && !g.tab) { try { const el = document.querySelector(g.cible); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} return; } if (onAller) onAller(g); };
   return (
     <div className="vrm-ar-journee" data-accueil-reste="">
+      {voirDepart && p.etat !== 'question' ? <CarteDepart n={nSansNum} archive="B" comptes={(Array.isArray(comptes) ? comptes : []).map((c) => ({ uid: String((c && c.vinted_user_id) || ''), nom: (c && c.login) || '' }))} enCours={enCours} onRepondre={repondreDepart} /> : null}
       {p.etat === 'question' ? <CarteCartons p={p} onRepondre={repondre} enCours={enCours} /> : null}
       {modeTrouve === 'liste' || modeTrouve === 'rien' ? <CarteTrouve r={r} mode={modeTrouve} onAller={aller} onNoter={() => ecrire((x) => noterTrouveVu(x))} /> : null}
       {!exemple ? <CarteEssai bilan={bilan} appel={appel} /> : null}
