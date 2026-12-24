@@ -60,4 +60,16 @@ rouges, 31 rouges sur l'arbre d'avant (a0b081041, `CR_RACINE=<arbre>`). Banc : `
 - ⚠️ Rouges HÉRITÉS de `claude/tresorerie-cas-24dec` (pas de ce lot, non corrigés) : audit-argent-recu T1 (textes `treso.*`
   qui disent « versement » / payout / Auszahlung / versamento) et audit-dates-paris (`toISOString().slice` dans
   src/TresorerieCas.jsx).
+- `npm run build` vert (sous le verrou ; un premier essai tué par la mémoire de la machine partagée, relancé).
+- Banc `compta-restes` (base démo v4 inventée, vrai `dist/`, 390 tactile et 1512, clair et sombre) : **30 verts, 0 rouge** ;
+  sur le build de l'arbre d'avant (a0b081041) : 7 rouges (R1 argent qui attend, R2 offres refusées, R3 ACRE, R4 pertes).
+  Captures regardées : cartes « argent qui attend » (« au moins 120,00 € · Prix d'achat connu : 2 sur 3 »), « offres
+  refusées » (0,00 € · 0 article vendu moins cher), Déclarer téléphone (rangée ACRE « Taux réduit jusqu'au 31 décembre 2026 »),
+  Déclarer ordinateur (rangée ACRE sous les cotisations, « Sorties sans vente en 2026 · au moins 45,00 € · Perdu 45,00 € · Donné — »).
+- Bancs d'Argent demandés : `argent-analyses` 0/5 et `achats-fiche` 6 rouges (attente de 10 s dépassée) — IDENTIQUES sur le
+  build d'avant : ces bancs ne montent plus leur écran sur cette machine (Argent reste sur « Porte-monnaie en cours de lecture »
+  avec leur base minimale), pas une régression de ce lot. `argent-ecrans` : 6 rouges ici (C1 ×2 « Choisis ton statut… » au lieu
+  de « Ouvre Ventes une fois », T1 « Récap comptable mensuel » compté comme un 2e titre « comptable », DAC7 / F1 / D2 à 1512) ;
+  sur le build d'avant, 12–14 rouges (la Déclaration ne s'ouvre même pas à 390) : DAC7 / F1 / D2 à 1512 rouges aussi ; C1 et T1
+  pas mesurables avant. Aucun ne lit un élément de ce lot (la carte des pertes ne porte pas « comptable » dans son titre).
 - Base : lectures seules (mesure des conversations à offre refusée). Aucune écriture.
