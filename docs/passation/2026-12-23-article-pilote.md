@@ -29,12 +29,24 @@ question » (12 accords d'affilée, décision relayée).
 - **Une génération par article** (porte des 10 annonces offertes, lot essentiel-leger) : un identifiant de brouillon (`bid`, gardé
   dans le brouillon) passé à `annonceEnLigneIci({ brouillon })` ⇒ `identiteArticle({ numero, brouillon })`.
 
+- **eBay : le même module de prix** (fusion de `claude/ebay-publier-ia-23dec` ee40fbaefc) : `src/ebay/publierIa/prix.js`
+  `prixProposeEbay` (le même `prixDepart` : ses ventes, sinon achat × sa marge ; jamais un prix demandé à l'IA) pose le prix dans un
+  champ vide qu'il n'a pas touché ; `questionPrixEbay` : « Tu es d'accord avec ce prix ? » (aDemander), `sien` (tapé par lui),
+  `poseSeul` (« Valider le prix » éteint, sûr, jamais sous le prix minimum), `sousPlancher` ; `publier` (Ebay.jsx) s'arrête avant
+  « publish » tant que `prixBloque` ; « Ne plus te demander ? » après 12 accords (mêmes réglages que Vinted) ; journal au succès.
+- **« Oui » refait la décision** « Publier tout seul » sur la fiche d'aujourd'hui (`deciderSeul`) ; une question du plan qu'il a
+  réglée lui-même (marque, taille…) ne bloque plus (`questionOuverte`) ; un doute dit « Pas publié seul : confirme … ».
+- Finitions d'audit : prix écrit une fois (« Changer » ouvre la saisie, « Oui, d’accord »), Où : une phrase commune en tête
+  (« ailleurs, il manque … »), « Le compte », « Langue du site Vinted », « Vestiaire Collective », apostrophes ’.
+
 ## Preuves
 - `scripts/audit-prix-accord.cjs` (A1–A7) vert ; `--prouve` : 9 mutations rougissent.
 - `scripts/audit-publier-seul.cjs` mis à jour (S3 : sans oui ⇒ question ; oui périmé ; estimation) vert ; `--prouve` vert.
 - `scripts/bancs/article-pilote.cjs` : H (génération TENUE — `/banc/ia-tenue` et le catalogue — détourage + titre/taille/description
   tapés pendant ; relâchée : ses champs gardés, le reste rempli, une seule génération), Q (question, rien créé sans oui, oui ⇒ créé et
-  compté), N (11/12 accords, oui éteint, prix changé ⇒ zéro, valider=0 ⇒ posé seul et dit). Résultats : voir le rapport du lot.
+  compté), N (11/12 accords, oui éteint, prix changé ⇒ zéro, « Oui » ⇒ créé ET en file, valider=0 ⇒ posé seul et dit) :
+  47 verts / 0 rouge sur 390 clair, 1512 sombre IA, 390 sombre, 1512 clair IA, 360×780 ; captures regardées.
+- `audit-prix-accord` A8 (eBay) + 4 mutations eBay.
 
 ## Pas fait / à suivre
 - eBay : la publication eBay par l'IA est le lot `ebay-publier-ia` (agent a2bbe3b0dbbc4f64d) ; il réutilise `prixAccord.js`,
