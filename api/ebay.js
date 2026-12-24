@@ -1,6 +1,7 @@
 import './_lib/sans-bruit.js';
 import { prendreDebit, refuserTropVite } from './_lib/debit-vendeur.js';   // (24 déc., prop. 43 « charge ») le frein par vendeur de la route
 import {creerLectureCommandesEbay} from './_lib/ebay-commandes-pages.js';
+import { avecCodeTexte } from './_lib/ebay-textes.js';   // (24 déc., ebay-traduction) le code de la phrase d'un échec
 import {creerHistoriqueEbay} from './_lib/ebay-historique.js';
 import {creerImportAnnoncesEbay,fusionListePartielle,IMPORT_PAR_PAGE} from './_lib/ebay-import-annonces.js';   // (23 déc., ebay-bases) toutes les annonces, au-delà de 1 000
 import {preparerAgentEbay,executerAvecJournal} from './_lib/ebay-agent.js';
@@ -142,7 +143,8 @@ const fetchEbay = async (...a) => { const r = await fetchAvecDelai(...a); try { 
 function resAvecQuota(res) {
   if (!res || typeof res.json !== 'function') return res;
   const json = res.json.bind(res);
-  res.json = (o) => { const s = _quotaEbay.getStore(); return json(corpsAvecQuota(o, !!(s && s.quota))); };
+  // (24 déc., ebay-traduction) un échec porte le CODE de sa phrase (`codeTexte`) : l'app le dit dans la langue du vendeur.
+  res.json = (o) => { const s = _quotaEbay.getStore(); return json(avecCodeTexte(corpsAvecQuota(o, !!(s && s.quota)))); };
   return res;
 }
 async function ebayJson(url, token, extra) {

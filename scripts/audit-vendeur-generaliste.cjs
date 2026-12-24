@@ -92,6 +92,11 @@ const PERMIS = [
   ['src/publierPartout.js', /^'Pointure'$/, 'nom du champ Leboncoin, seulement quand la catégorie LBC est une catégorie chaussure (`/chaussure/` sur la même ligne)'],
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/publierAgent.js`, /^"agent\.(type\.[\w-]+|champ\.pointure)"/, 'nom d’une catégorie VRM (famille chaussures parmi les autres) et le champ « Pointure » d’un article de cette catégorie (PublierAgent ne le liste hors Sneakers que si l’article en porte une)', 'ligne']),
   ...['fr', 'en', 'es', 'it', 'de'].map((l) => [`src/i18n/langues/${l}/arrivee.js`, /^"arr\.cat\.baskets"/, 'une des catégories proposées à l’arrivée d’un achat (Baskets, Vêtements, Sacs, Accessoires, Autre) : un choix, comme « Sneakers » dans Réglages', 'ligne']),
+  // (24 déc., ebay-traduction) l'écran eBay traduit : « Pointure {t} » n'est montré que sous `vendActuel() === 'sneakers'` (sinon
+  // « Taille {t} ») ; « Tape le modèle (et la pointure). » est la phrase de la route pour la recherche eBay par modèle (la cote
+  // Sneakers, api/_lib/ebay-recherche.js), recopiée mot pour mot par scripts/ebay-textes-serveur.cjs.
+  ['src/i18n/langues/fr/ebayTraduction24.js', /^"ebm\.choix\.pointure"/, 'la pointure d’un article, affichée sous la garde vendActuel() === sneakers (Ebay.jsx)', 'ligne'],
+  ['src/i18n/langues/fr/ebayServeur.js', /^"ebs\.tapeModelePointure"/, 'phrase de la route eBay pour la recherche par modèle (cote Sneakers), recopiée par scripts/ebay-textes-serveur.cjs', 'ligne'],
   ['src/i18n/langues/fr/avantPublier.js', /^"fa\.champ\.pointure"/, 'nom du champ pointure que le site demande (PublierAussi, liste des champs à choisir), montré seulement quand l’annonce porte ce champ (catégorie chaussure)', 'ligne'],
   ['src/i18n/langues/fr/correspondances.js', /^"corr\.champ\.pointure(EU)?"/, 'nom du champ pointure d’une correspondance, montré seulement quand la fiche porte ce champ (catégorie chaussure)', 'ligne'],
   ['src/i18n/langues/fr/plus.js', /^"plus\.(aide\.manque\.semelle|sujet\.mesures)"/, 'clés appelées par leur nom calculé : AideReponse.jsx écarte la semelle hors Sneakers (`sn`) et dit « mesures ? » (`.neutre`)', 'ligne'],
