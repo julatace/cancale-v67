@@ -59,15 +59,16 @@ const SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const ATTENTE = Number(process.env.ATTENTE || 3500);
 const ORIGINE = `http://localhost:${P.PORT}`;
+const VERSION_EXT = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'manifest.json'), 'utf8')).version;
 
-// ── Les offres : la règle vient du serveur (plan-regle.js), ici seulement ce qu'on joue ─────────────────────────────────────────
+// ── Les offres : ce qu'on joue, et la portée de l'app que la décision de Julien leur donne ─────────────────────────────────────────
 const OFFRES = [
-  { id: 'gratuit', plan: 'gratuit', site: null, sites: ['vinted'], prix: null },
-  { id: '999-vinted', plan: 'extension', site: 'vinted', sites: ['vinted'], prix: PX.EXTENSION },
-  { id: '999-ebay', plan: 'extension', site: 'ebay', sites: ['ebay'], prix: PX.EXTENSION },
-  { id: '1999-vinted', plan: 'pro', site: 'vinted', sites: ['vinted'], prix: PX.PRO },
-  { id: '1999-ebay', plan: 'pro', site: 'ebay', sites: ['ebay'], prix: PX.PRO },
-  { id: '2499', plan: 'illimite', site: null, sites: ['vinted', 'ebay'], prix: PX.ILLIMITE },
+  { id: 'gratuit', plan: 'gratuit', site: null, sites: ['vinted'], prix: null, portee: 'apercu' },
+  { id: '999-vinted', plan: 'extension', site: 'vinted', sites: ['vinted'], prix: PX.EXTENSION, portee: 'extension' },
+  { id: '999-ebay', plan: 'extension', site: 'ebay', sites: ['ebay'], prix: PX.EXTENSION, portee: 'ebay' },
+  { id: '1999-vinted', plan: 'pro', site: 'vinted', sites: ['vinted'], prix: PX.PRO, portee: 'complete' },
+  { id: '1999-ebay', plan: 'pro', site: 'ebay', sites: ['ebay'], prix: PX.PRO, portee: 'complete' },
+  { id: '2499', plan: 'illimite', site: null, sites: ['vinted', 'ebay'], prix: PX.ILLIMITE, portee: 'complete' },
 ].filter((o) => !process.env.BANC_OFFRE || process.env.BANC_OFFRE.split(',').includes(o.id));
 const ETAPES = ['accueil', 'tarifs', 'inscr', 'offre', 'essai', 'paiement', 'demarrage', 'extension', 'relie', 'annonces', 'menu', 'montee'];
 const TOUS_SITES = ['vinted', 'ebay', 'leboncoin', 'vestiaire'];
@@ -97,6 +98,8 @@ function baseReliee(sites) {
   delete m.vrm_onglets_barre; delete m.vrm_barres;
   m.vrm_plateformes_affichees = { sites: sites.slice(), at: new Date().toISOString() };
   if (!sites.includes('vinted')) { b.accounts = []; b.rows = b.rows.filter((r) => !/^harvest_|^ext_appareil_/.test(r.id)); }
+  // L'extension installée À JOUR (la version servie : son manifeste), vue il y a une minute — un client relié vient de l'installer.
+  for (const r of b.rows) if (/^ext_appareil_/.test(r.id)) { r.data.ver = VERSION_EXT; r.data.code = VERSION_EXT; r.data.atMs = Date.now() - 60000; }
   if (sites.includes('ebay')) {
     const now = Date.now();
     b.rows.push({ id: 'ebay_comptes', data: { comptes: [{ ref: 'principal', principal: true, pseudo: 'vendeur_essai' }] } });
@@ -108,7 +111,8 @@ function baseReliee(sites) {
 // Le compte NEUF (compte-neuf.cjs) : seules les lignes de profil, d'appareil et de facturation ; aucun parcours fait.
 function baseNeuve(sites) {
   const b = baseReliee(sites);
-  b.rows = b.rows.filter((r) => /_profile$|^ext_appareil_|_billing$/.test(r.id) || r.id === 'ebay_comptes');
+  // Un client NEUF n'a pas encore installé l'extension : aucune ligne d'appareil (l'étape « extension » la lui propose).
+  b.rows = b.rows.filter((r) => /_profile$|_billing$/.test(r.id) || r.id === 'ebay_comptes');
   const m = b.main[0].data;
   for (const k of ['vrm_parcours', 'vrm_configuration', 'vrm_bilan_minute']) delete m[k];
   return b;
@@ -201,7 +205,9 @@ async function brancher(pg, ctx, qui, journal) {
 }
 
 // ── Les juges propres à une offre ─────────────────────────────────────────────────────────────────────────────────────────
-const porteeAttendue = (o) => R.porteeApp(o.plan, o.site || undefined);
+// La portée ATTENDUE est la DÉCISION (CLAUDE.md §3 « Offres », 23–24 déc.), écrite ici : la tirer de `porteeApp` rendrait le banc
+// incapable d'échouer (une règle cassée se jugerait contre elle-même — prouvé le 24 déc. par mutation).
+const porteeAttendue = (o) => o.portee;
 const barreAttendue = (o) => ['journee', ...o.sites, 'garage', 'compta'];
 // Le Menu : les autres sites, chacun son état (barre-sites §3 : hors offre ouvert ⇒ « offre », fermé ⇒ « bientot »).
 const autresAttendus = (o) => TOUS_SITES.filter((s) => !o.sites.includes(s)).map((s) => [s, ['vinted', 'ebay'].includes(s) ? 'offre' : 'bientot']);
@@ -478,6 +484,15 @@ const autresAttendus = (o) => TOUS_SITES.filter((s) => !o.sites.includes(s)).map
               await pg.click('[data-ile-offre-app]').catch(() => {});
               const ab = await attendreSel(pg, '[data-abonnement]', 15000);
               note(of.id, 'montee', vue, ab, 'son toucher ouvre l’écran des offres');
+            }
+            // Ce qui reste OUVERT à 9,99 € (plan-regle.js `ECRANS_APP_EXTENSION` / `ECRANS_APP_EBAY`) : jamais l'île.
+            for (const t of (portee === 'extension' ? ['adistance', 'parrainage', 'connexions'] : ['parrainage', 'vintedaccounts'])) {
+              if (!R.ecranAppOuvert(portee, t)) continue;
+              await aller(pg, '?tab=journee'); await pause(800);
+              await pg.evaluate(() => document.querySelectorAll('[data-ile-offre-app]').forEach((e) => e.remove())).catch(() => {});
+              await aller(pg, '?tab=' + t); await pause(2500);
+              const x = await pg.evaluate(() => ({ tab: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran'), iles: document.querySelectorAll('[data-ile-offre-app]').length, ferme: !!document.querySelector('[data-offre-app-ferme]') }));
+              note(of.id, 'montee', vue, x.iles === 0 && !x.ferme, `${t} (compris à 9,99 €) : ouvert, aucune île`, x);
             }
             const rmo = await regard(pg); juger(of.id, vue, 'montee', rmo, o.erreurs, { min: 20 });
           } else if (portee === 'complete' && of.plan === 'pro') {
