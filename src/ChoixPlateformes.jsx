@@ -29,7 +29,7 @@ export default function ChoixPlateformes({ valeur, relies = {}, pret, onChoix, i
     setModifie(true); setChoix(n);
     if (!initial) enregistrer(n);
   };
-  return <section className="vrm-choix-plateformes" data-choix-plateformes={initial ? 'demarrage' : 'reglages'} aria-label={tr('parametres.cat.plateformes')}>
+  return <section className="vrm-choix-plateformes" data-choix-plateformes={initial ? 'demarrage' : 'reglages'} aria-label={tr('v4.pm.cat.plateformes')}>
     <div className="vrm-cp-tete"><div>{initial ? <h2>{tr('l13.cp.ouVends')}</h2> : null}<p>{tr('l13.cp.phrase')}</p></div></div>
     {/* (22 déc., Julien) Une plateforme FERMÉE à ce compte (src/plateformesOuvertesApp.js) : sa marque, « Bientôt », AUCUN geste. */}
     <div className="vrm-cp-grille">{PLATEFORMES.map(p => pf.estBientot(p.id) ? <div key={p.id} className="vrm-cp-bientot" data-choix-plateforme={p.id} data-plateforme-bientot="">
