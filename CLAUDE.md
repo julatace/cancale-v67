@@ -462,6 +462,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · Comptes et confiance (comptes-confiance-24dec)** : import reconnu par lien/n° d'annonce (prix d'achat vide complété au N°), e-mail de connexion en attente dit, pannes par e-mail (opt-in, désinscription en un clic), économiseur de données, security.txt + /securite, autorisations de l'extension sur /confiance lues dans le manifeste. `2026-12-24-comptes-confiance.md`. Geste : « Secure email change » dans Supabase.
 - **24 déc. · eBay prêt pour le lancement : automatismes après la vente (éteints, plancher), Gérer, brouillons, feuille d'essai en 9 étapes ; ouverture à tous sur `claude/ebay-ouverture-24dec`** · `2026-12-24-ebay-lancement.md` · geste : suivre la feuille d'essai.
 - **23 déc. · « Nouveau » entre appareils : le nombre du menu recalculé sur le registre du nuage (vu au téléphone ⇒ éteint à l'ordinateur, capté pendant l'absence ⇒ allumé par le journal, nuage illisible ⇒ rien) ; offres et favoris envoyés marqués ; la feuille « Depuis ta dernière visite » reste retirée** · `2026-12-23-nouveau-partout.md` · banc `nouveau-deux-appareils` · geste : aucun.
 - **23 déc. · Navigation « comme Boursorama » : niveau 1 Ma journée · sites · Stock · Argent, un espace par site (sa barre, ‹), réglages par site** · `2026-12-23-navigation-sites.md` · geste : aucun.
