@@ -109,7 +109,10 @@ async function main() {
             const { pg, ctx, errs } = await A.ouvrir(b, { largeur, sombre, tab: F.tab, url: F.url, attente: F.attente });
             const avant = await dialogues(pg);
             await F.ouvrir(pg);
-            await pg.waitForTimeout(1500);
+            // (24 déc., CI du train ext 19 : « Nouvel achat » 1512 sombre jugé à 1,5 s sur un runner chargé) l'ÉTAT prêt de la feuille,
+            //   au plus 15 s, pas un délai fixe (§6.5) ; sans règle `pret`, la même attente qu'avant.
+            if (F.pret) { const t0 = Date.now(); while (Date.now() - t0 < 15000 && !(await F.pret(pg).catch(() => false))) await pg.waitForTimeout(250); }
+            else await pg.waitForTimeout(1500);
             const ouverte = F.pret ? await F.pret(pg) : (await dialogues(pg)) > avant;
             dit(ouverte, `${T} C ${F.nom} s'ouvre`);
             await A.capture(pg, `feuille-${F.id}-${largeur}-${sombre ? 'sombre' : 'clair'}`);
