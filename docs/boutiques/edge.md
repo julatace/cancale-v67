@@ -116,7 +116,7 @@ Il faut un compte VRM (vrm.center). Une offre gratuite permet d'utiliser l'exten
 
 VRM est un outil indépendant, ni affilié ni approuvé par Vinted, eBay, Leboncoin ou Vestiaire Collective.
 <!-- /description -->
-- **Extension logo** ⚠️ (carré, 300 × 300 conseillé, 128 × 128 minimum) : `docs/boutiques/visuels/logo-300x300.png`.
+- **Extension logo** ⚠️ (carré, 300 × 300 conseillé, 128 × 128 minimum) : `docs/web-store/images/logo-300x300.png` (copie dans `docs/boutiques/visuels/`).
 - **Small promotional tile** 440 × 280 : `docs/boutiques/visuels/tuile-440x280.png`.
 - **Large promotional tile** 1400 × 560 (facultatif) : `docs/boutiques/visuels/tuile-1400x560.png`.
 - **Screenshots** ⚠️ (6 au plus, 1280 × 800 ou 640 × 480) : les 5 `capture-*.png` de `docs/boutiques/visuels/`.
