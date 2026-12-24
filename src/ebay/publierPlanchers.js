@@ -17,7 +17,7 @@ export async function publierPlanchersEbay({ load, save, userId, maintenant = Da
     const fiches = load('vinted_annonce_numeros', null);
     if (!fiches || typeof fiches !== 'object' || !Object.keys(fiches).length) return false;
     const { planchersAPublier, memesPlanchers, PLANCHERS_CLE } = await import('./automatismes.js');
-    const neuf = planchersAPublier(fiches, load('vinted_buyprice_by_num', {}) || {}, load('vinted_nums_physiques', null));
+    const neuf = planchersAPublier(fiches, load('vinted_buyprice_by_num', {}) || {}, load('vinted_nums_physiques', null), maintenant, load('vrm_regle_prix', null));
     const avant = load(PLANCHERS_CLE, null);
     if (avant && memesPlanchers(avant, neuf) && maintenant - Number(avant.at || 0) < 12 * 3600000) return false;
     save(PLANCHERS_CLE, neuf);

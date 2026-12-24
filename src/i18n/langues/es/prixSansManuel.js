@@ -63,7 +63,7 @@ export default {
   "prixPartout.regle.pct": "Bajada",
   "prixPartout.regle.jours": "Sin venta desde",
   "prixPartout.regle.joursOpt": "{n} d",
-  "prixPartout.regle.pied": "Nunca por debajo de tu precio mínimo; sin él, nunca por debajo de la compra + 10 %; sin ninguno, no baja nada. La extensión lo hace sola, dentro de sus límites, y lo anota en «Lo que hizo VRM».",
+  "prixPartout.regle.pied": "Nunca por debajo de tu precio mínimo; sin él, nunca por debajo tu regla general; sin ninguno, no baja nada. La extensión lo hace sola, dentro de sus límites, y lo anota en «Lo que hizo VRM».",
   // 5.432 (prix partout, garde du prix)
   "prixPartout.tousCourt": "En todos los sitios",
   "prixPartout.tous": "En todos los sitios donde está publicado",

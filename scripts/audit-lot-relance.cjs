@@ -26,13 +26,16 @@ const argSrc = (() => { const i = process.argv.indexOf('--src'); return i > 0 ? 
 const BG = fs.readFileSync(argSrc, 'utf8');
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d ? '  → ' + d : '')); } };
-const ctx0 = {}; try { vm.runInNewContext(bloc(BG) + '\n;globalThis.__f = { lrOffreLot, lrGroupesLot, lrOffreRatee, lrRelances, lrPlancher };', ctx0); } catch (e) { console.log('❌ L0 bloc absent ou cassé : ' + e.message); process.exit(1); }
+const ctx0 = {}; try { vm.runInNewContext((bloc(BG, '// <plancher-prix-regle>', '// </plancher-prix-regle>') || '') + '\n' + bloc(BG) + '\n;globalThis.__f = { lrOffreLot, lrGroupesLot, lrOffreRatee, lrRelances, lrPlancher };', ctx0); } catch (e) { console.log('❌ L0 bloc absent ou cassé : ' + e.message); process.exit(1); }
 const F = ctx0.__f;
 dit(argSrc !== F_BG || bloc(fs.readFileSync(F_SRC, 'utf8')) === bloc(BG), 'L1 les deux copies du bloc sont identiques');
 
 // ── L2 ──
-let r = F.lrOffreLot([{ itemId: '1', prix: 60, mini: 40 }, { itemId: '2', prix: 40, achat: 20 }], 10);
-dit(r.ok && r.somme === 10000 && r.prix === 9000 && r.plancher === 4000 + 2200 && !r.remontee, 'L2 lot de 60 + 40 à −10 % = 90 € (planchers 40 + 22)', JSON.stringify(r));
+// (23 déc.) le 2e article sans prix mini : SA règle générale (55 % de 40 € = 22 €) ; son prix d'achat seul ne vaut plus rien.
+let r = F.lrOffreLot([{ itemId: '1', prix: 60, mini: 40 }, { itemId: '2', prix: 40, achat: 20, regle: { v: 1, pct: 55 } }], 10);
+dit(r.ok && r.somme === 10000 && r.prix === 9000 && r.plancher === 4000 + 2200 && !r.remontee, 'L2 lot de 60 + 40 à −10 % = 90 € (planchers 40 + 22, prix mini et règle générale)', JSON.stringify(r));
+const rA = F.lrOffreLot([{ itemId: '1', prix: 60, mini: 40 }, { itemId: '2', prix: 40, achat: 20 }], 10);
+dit(!rA.ok && rA.raison === 'plancher_inconnu', 'L2b un article avec son seul prix d’achat ⇒ pas de plancher ⇒ pas d’offre de lot', JSON.stringify(rA));
 r = F.lrOffreLot([{ itemId: '1', prix: 60, mini: 58 }, { itemId: '2', prix: 40, mini: 38 }], 20);
 dit(r.ok && r.prix === 9600 && r.remontee, 'L2 sous la somme des planchers ⇒ REMONTÉ à 96 €', JSON.stringify(r));
 r = F.lrOffreLot([{ itemId: '1', prix: 60, mini: 60 }, { itemId: '2', prix: 40, mini: 40 }], 20);
@@ -164,7 +167,7 @@ function prouver() {
     plancherLot: ['if (prix < plancher) { prix = plancher; remontee = true; }', 'if (false) {}'],
     sansPlancher: ["if (sansPlancher.length) return { ok: false, raison: 'plancher_inconnu', items: sansPlancher };", ''],
     identite: ["if (!f || f.enVente !== true) continue;", 'if (!f) continue;'],
-    relancePlancher: ['const prix = Math.max(pl.c, r.offre, cible);', 'const prix = cible;'],
+    relancePlancher: ["const prix = r.etat === 'acceptee' ? Math.max(pl.c, r.offre) : Math.max(pl.c, r.offre, cible);", "const prix = r.etat === 'acceptee' ? r.offre : cible;"],
     deja: ["if (deja.has(k) || r.relanceVue) { ligne.raison = 'deja'; out.push(ligne); continue; }", ''],
     enVente: ["if (ea !== 'en_vente') {", "if (ea === 'vendu') {"],
     confirme: ["if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’est parti : confirme d’abord la relance.' };", ''],

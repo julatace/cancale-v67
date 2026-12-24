@@ -397,6 +397,7 @@ import ecran_ebay_fini_22 from './de/ebayFini22.js';   // (22 déc., ebay-fini) 
 import ecran_conseils from './de/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
 import ecran_argent_analyses from './de/argentAnalyses.js';   // (23 déc., lot argent-analyses) Argent › Analyses
 import ecran_gestes_23dec from './de/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
+import ecran_proteger_prix from './de/protegerPrix.js';   // (23 déc., sans-achat-10) « Comment protéger tes prix ? »
 import ecran_retraits22 from './de/retraits22.js';
 import ecran_ia_cinq from './de/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
 import ecran_lancement23 from './de/lancement23.js';   // (23 déc., lancement)
@@ -1352,9 +1353,9 @@ export default {
   "favoris.sansVente.remise": "Rabatt",
   "favoris.sansVente.remiseAria": "Rabatt in % für {titre}",
   "favoris.sansVente.offre": "Angebot zu {apres} (−{pct} %)",
-  "favoris.sansVente.offreLimitee": "Angebot zu {apres} (−{pct} %): nie unter deinem Einkauf + 10 % ({plancher})",
+  "favoris.sansVente.offreLimitee": "Angebot zu {apres} (−{pct} %): nie unter deiner allgemeinen Regel ({plancher})",
   "favoris.sansVente.achatInconnu": "Einkaufspreis nicht eingetragen: VRM schlägt nichts vor, gib deinen Rabatt ein.",
-  "favoris.sansVente.auPlancher": "Kein Rabatt möglich: nie unter deinem Einkauf + 10 % ({plancher}).",
+  "favoris.sansVente.auPlancher": "Kein Rabatt möglich: nie unter deiner allgemeinen Regel ({plancher}).",
   "favoris.sansVente.remiseInvalide": "Rabatt: eine ganze Zahl von 1 bis 99.",
   "favoris.sansVente.proposer": { one: "{n} Favorit ein Angebot machen", other: "Den {n} Favoriten ein Angebot machen" },
   "favoris.sansVente.personne": "Niemand zum Anschreiben",
@@ -1370,7 +1371,7 @@ export default {
   "favoris.sansVente.pasLu": "Anzeigen nicht gelesen: öffne vinted.fr auf diesem Konto.",
   "favoris.sansVente.vide": "Keine Anzeige seit {j} Tagen online mit mindestens {n} Favoriten.",
   "favoris.sansVente.prepare": { one: "Angebot vorbereitet für {titre}: {n} Favorit angehakt. Prüfe die Nachricht, dann „Senden“.", other: "Angebot vorbereitet für {titre}: {n} Favoriten angehakt. Prüfe die Nachricht, dann „Senden“." },
-  "favoris.sansVente.refusPlancher": "Ein Angebot liegt unter deinem Einkauf + 10 % ({plancher}): erhöhe es vor dem Senden.",
+  "favoris.sansVente.refusPlancher": "Ein Angebot liegt unter deiner allgemeinen Regel ({plancher}): erhöhe es vor dem Senden.",
   "favoris.qui.titre": "Wer",
   "favoris.qui.resume": "{a} Anzeigen · {n} Personen",
   "favoris.qui.aide": "Tippe eine Anzeige an, um denen zu schreiben, die sie mögen. VRM zeigt nie, wer.",
@@ -3158,4 +3159,5 @@ export default {
   ...ecran_ebayErreurs,
   ...ecran_ebayGerer,
   ...ecran_argent_analyses,
+  ...ecran_proteger_prix,
 };

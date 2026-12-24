@@ -485,7 +485,7 @@ export default {
   "pubr.margeSous": "Sans ventes comparables : achat × {x}",
   "pubr.margeMoins": "Baisser la marge",
   "pubr.margePlus": "Monter la marge",
-  "pubr.seulPq": "Éteint par défaut. Allumé, VRM publie sans te demander quand tous les champs sont remplis — sauf le prix : il te demande toujours « Tu es d'accord avec ce prix ? » (Oui / Changer), rien ne part sans ton oui. Sinon, il garde un brouillon et te dit le seul champ qui manque. Jamais sous ton prix mini (sinon ton achat + 10 %). L’extension publie dans ses limites habituelles.",
+  "pubr.seulPq": "Éteint par défaut. Allumé, VRM publie sans te demander quand tous les champs sont remplis — sauf le prix : il te demande toujours « Tu es d'accord avec ce prix ? » (Oui / Changer), rien ne part sans ton oui. Sinon, il garde un brouillon et te dit le seul champ qui manque. Jamais sous ton prix mini (sinon ta règle générale). L’extension publie dans ses limites habituelles.",
   // (23 déc., créer-une-annonce)
   "stu.importer": "Importer de la galerie",
   // (23 déc., article-pilote) Valider le prix

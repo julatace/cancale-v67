@@ -160,7 +160,7 @@ export default {
   "adist.prix.nouveau": "Nuevo precio",
   "adist.prix.envoyer": "Pasar de {avant} a {apres}",
   "adist.prix.plancherMini": "Tu precio mínimo: {prix}",
-  "adist.prix.plancherAchat": "Suelo (compra + 10 %): {prix}",
+  "adist.prix.plancherAchat": "Suelo (tu regla general): {prix}",
   "adist.prix.sansPlancher": "Ningún precio mínimo para este anuncio",
   "adist.prix.r.illisible": "Escribe un precio",
   "adist.prix.r.minimum": "1 € como mínimo",

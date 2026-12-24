@@ -4,7 +4,7 @@
 //
 // Une promotion « prix barré » (Marketing API, `item_price_markdown`) sur les annonces QU'IL choisit, à SON % et pour
 // SA durée. Le prix barré ne descend JAMAIS sous le plancher — la règle de src/reglesAuto.js (`plancherBaisse` : prix
-// mini, sinon achat + 10 %), remontée de la majoration eBay (`plancherEbay`, src/ebay/automatismes.js). Ni l'un ni
+// mini, sinon ta règle générale), remontée de la majoration eBay (`plancherEbay`, src/ebay/automatismes.js). Ni l'un ni
 // l'autre ⇒ la paire est EXCLUE et dite (jamais « sans plancher = sans limite »). Le prix soldé est estimé PAR DÉFAUT
 // (arrondi au centime INFÉRIEUR) : le prix qu'eBay affichera n'est jamais plus bas que celui qu'on a comparé.
 // Puis la garde de prix (src/gardePrix.js) : une chute au-delà de SON seuil ou une faute de frappe demande SA

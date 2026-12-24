@@ -485,7 +485,7 @@ export default {
   "pubr.margeSous": "Senza vendite simili: acquisto × {x}",
   "pubr.margeMoins": "Abbassa il margine",
   "pubr.margePlus": "Alza il margine",
-  "pubr.seulPq": "Spento per impostazione predefinita. Acceso, VRM pubblica senza chiederti quando tutti i campi sono compilati — tranne il prezzo: ti chiede sempre «Sei d'accordo con questo prezzo?» (Sì / Cambia), niente parte senza il tuo sì. Altrimenti tiene una bozza e ti dice l’unico campo che manca. Mai sotto il tuo prezzo minimo (o il tuo acquisto + 10 %). L’estensione pubblica nei suoi limiti abituali.",
+  "pubr.seulPq": "Spento per impostazione predefinita. Acceso, VRM pubblica senza chiederti quando tutti i campi sono compilati — tranne il prezzo: ti chiede sempre «Sei d'accordo con questo prezzo?» (Sì / Cambia), niente parte senza il tuo sì. Altrimenti tiene una bozza e ti dice l’unico campo che manca. Mai sotto il tuo prezzo minimo (o la tua regola generale). L’estensione pubblica nei suoi limiti abituali.",
   // (23 déc., créer-une-annonce)
   "stu.importer": "Importa dalla galleria",
   // (23 déc., article-pilote) Valider le prix

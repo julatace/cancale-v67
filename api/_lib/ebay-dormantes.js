@@ -26,6 +26,7 @@ import { clientEbay, annoncesDe, numDeAnnonce, lectureVendeur, surCompte, etatNo
 import { lienAnnonce } from './ebay-marches.js';
 import { planchersDit, plancherEbay, majorationDe } from '../../src/ebay/automatismes.js';
 import { dormantesDe, joursDormant, ligneGroupe, blocTexte, dejaAjoute } from '../../src/ebay/dormantesGroupe.js';
+import { ouvrirPrixRef } from './prix-reference.js';   // (23 déc.) le prix de référence de SA règle générale
 
 const PAGES_MAX = 5;
 const BLOQUE_MS = 24 * 3600000;
@@ -94,9 +95,11 @@ export function creerDormantesEbay(d) {
     }
     const pd = lv.planchers === undefined ? 'pas-su' : planchersDit(lv.planchers);
     const maj = majorationDe(lv.majoration, refDe(ctx.compte));
+    // (23 déc.) la base de SA règle générale : le prix de référence de CETTE annonce (ligne synchronisée `vrm_prix_ref`).
+    const pr = await ouvrirPrixRef({ lireDonnee: d.lireDonnee, owner: ctx.owner });
     const liste = dormantesDe(toutes, { jours, maintenant: now() }).map((a) => {
       const num = lv.mk === undefined ? '' : numDeAnnonce(a, lv.mk);
-      const pl = num && !pd ? plancherEbay(lv.planchers, num, maj) : null;
+      const pl = num && !pd ? plancherEbay(lv.planchers, num, maj, pr.de('ebay:' + String(a.itemId), centimes(a.prix))) : null;
       return { itemId: a.itemId, titre: a.titre, prixC: centimes(a.prix), devise: a.devise || '', num, observateurs: a.observateurs, photo: /^https:\/\/i\.ebayimg\.com\//.test(a.photo || '') ? a.photo : '',
         debut: a.debut, jours: a.jours, vendus: a.vendus, dort: a.dort, raisonDort: a.raisonDort, plancherC: pl ? pl.c : null, url: lienAnnonce(d.marche(), a.itemId) };
     });
@@ -190,9 +193,10 @@ export function creerDormantesEbay(d) {
   }
 
   // Le plancher de CE N° (et l'état de la publication des planchers).
-  const plancherDe = (lv, ref, num) => {
+  // (23 déc.) `refC` : le prix de référence de CETTE annonce (base de SA règle générale quand il n'y a pas de prix mini).
+  const plancherDe = (lv, ref, num, refC = null) => {
     const pd = lv.planchers === undefined ? 'pas-su' : planchersDit(lv.planchers);
-    return { etat: pd || 'ok', plancher: num && !pd ? plancherEbay(lv.planchers, num, majorationDe(lv.majoration, ref)) : null };
+    return { etat: pd || 'ok', plancher: num && !pd ? plancherEbay(lv.planchers, num, majorationDe(lv.majoration, ref), refC) : null };
   };
   const vueLigne = (g, num, pl) => ({ itemId: g.itemId, titre: g.titre, num, prixC: g.prixC, devise: g.devise, quantite: g.quantite, delai: g.delai,
     finDescription: typeof g.description === 'string' ? g.description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(-140) : null, descriptionLue: typeof g.description === 'string',
@@ -210,7 +214,9 @@ export function creerDormantesEbay(d) {
     if (g.variantes) return { ko: refus(409, 'variantes', 'Une annonce à variantes se modifie sur eBay.') };
     if (g.devise && g.devise !== d.marche().devise) return { ko: refus(409, 'devise', 'Cette annonce n\'est pas dans la devise de ton compte — modifie-la sur eBay.') };
     const num = lv.mk === undefined ? '' : numDeAnnonce(g, lv.mk);
-    return { lv, client: c.client, g, num, pl: plancherDe(lv, refDe(ctx.compte), num) };
+    const pr = await ouvrirPrixRef({ lireDonnee: d.lireDonnee, owner: ctx.owner });
+    const refC = pr.de('ebay:' + String(g.itemId), Number.isInteger(g.prixC) && g.prixC > 0 ? g.prixC : null);
+    return { lv, client: c.client, g, num, pl: plancherDe(lv, refDe(ctx.compte), num, refC) };
   }
 
   // L'APERÇU d'UNE annonce (lecture seule) : ce qu'eBay tient, et la règle appliquée à SES changements.

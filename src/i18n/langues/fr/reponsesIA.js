@@ -21,7 +21,7 @@ export default {
   "rac.style.equilibre": "Équilibré",
   "rac.style.ferme": "Ferme",
   "rac.tours": "Paliers avant le dernier prix",
-  "rac.plancher": "Plancher sans prix mini : achat +",
+  "rac.plancher": "Plancher sans prix mini : ta règle générale",
   "rac.marches": "Exemple : 60 € avec un plancher à 45 €",
   "rac.essai.titre": "Essayer sur un message",
   "rac.essai.message": "Le message de l’acheteur",

@@ -101,7 +101,7 @@ export default {
   "aidext.offres.q": "Accept offers automatically",
   "aidext.offres.r": "Off by default. When on, it accepts an offer at least equal to your minimum price, after a random delay of 3 to 20 min, one offer at a time. Without a minimum price, nothing is accepted.",
   "aidext.baisse.q": "Automatic price drop",
-  "aidext.baisse.r": "Off by default, set per account (−5, −10 or −15 % after 7, 14 or 30 days without a sale). Never below your minimum price, otherwise below purchase + 10 %; with neither, no drop.",
+  "aidext.baisse.r": "Off by default, set per account (−5, −10 or −15 % after 7, 14 or 30 days without a sale). Never below your minimum price, otherwise below your general rule; with neither, no drop.",
   "aidext.passu.q": "“—” instead of a number",
   "aidext.passu.r": "“—” means “not read”: the reading couldn’t happen (tab closed, session expired…). It is never zero. The reason is next to it; open vinted.fr to read again.",
   "aidext.importer.q": "Coming from another tool",

@@ -90,7 +90,7 @@ export default {
   "snk.masse.valeur.marque": "Marque (dans VRM)",
   "snk.masse.valeur.pointure": "Pointure (dans VRM)",
   "snk.masse.valeur.ref": "Référence (dans VRM)",
-  "snk.masse.notePrix": "Jamais sous le plancher : le prix mini, sinon l’achat + 10 %. eBay part par l’API ; Vinted, Leboncoin et Vestiaire par l’extension, au nom du compte de chaque annonce.",
+  "snk.masse.notePrix": "Jamais sous le plancher : le prix mini, sinon ta règle générale. eBay part par l’API ; Vinted, Leboncoin et Vestiaire par l’extension, au nom du compte de chaque annonce.",
   "snk.masse.noteVRM": "Écrit sur la fiche du N° dans VRM seulement (statistiques, cote) : rien n’est changé sur les sites.",
   "snk.masse.choisir": {
     "one": "{n} annonce cochée",
@@ -137,7 +137,7 @@ export default {
   "snk.masse.etat.devise": "autre devise : ne part pas",
   "snk.masse.etat.sans-num": "sans N° : rien n’est écrit",
   "snk.masse.plancher.mini": "plancher {m} (prix mini)",
-  "snk.masse.plancher.achat": "plancher {m} (achat + 10 %)",
+  "snk.masse.plancher.achat": "plancher {m} (ta règle générale)",
   "snk.masse.res.envoi": "envoi…",
   "snk.masse.res.fait": "fait",
   "snk.masse.res.refuse": "refusé",

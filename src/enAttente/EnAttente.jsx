@@ -893,7 +893,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   };
   // (22 déc., décision de Julien — remplace le refus du 11 oct.) LE PRIX DE DÉPART : la RÈGLE sur SES ventes comparables
   // (src/publier/prixDepart.js) — (22 déc. soir) SES ventes (5 datées, même modèle sûr sinon même marque), sinon achat × SA marge,
-  // sinon l'estimation de l'IA « à vérifier » (jamais seule pour publier) ; jamais sous le plancher (prix mini, sinon achat + 10 %).
+  // sinon l'estimation de l'IA « à vérifier » (jamais seule pour publier) ; jamais sous le plancher (prix mini, sinon ta règle générale).
   const prixPour = (vv) => { try { const cleN0 = M.cleNum || ((x) => String(x == null ? '' : x).trim().toUpperCase()); return prixDepart({ marque: vv.marque, categorie: vv.categorie, taille: vv.taille, etat: vv.etat, modele: vv.modele }, ventesPourPrix(M.load, cleN0), { prixAchat: Number(vv.prixAchat) > 0 ? Number(vv.prixAchat) : null, prixMini: Number(vv.prixMini) > 0 ? Number(vv.prixMini) : null, marge: lireReglagesPublier(M.load(CLE_PUBLIER_REGLAGES, null)).marge, estimationIA: refEstime.current }); } catch (_) { return null; } };
   // SON toucher sur un défaut : « Garder » l'ajoute aux défauts (la description le dira), « Retirer » l'écarte.
   const deciderUnDefaut = (idD, statut) => {

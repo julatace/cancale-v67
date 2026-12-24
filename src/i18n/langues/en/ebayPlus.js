@@ -78,7 +78,7 @@ export default {
     "other": "Post {remise} on {n} listings"
   },
   "eplus.code.fait": "Code {code} posted on eBay.",
-  "eplus.code.pourquoi": "A public code shows on your listings; VRM sends it to no one. Each listing keeps at least its minimum price (else cost + 10%): one with neither is left out. Never free shipping.",
+  "eplus.code.pourquoi": "A public code shows on your listings; VRM sends it to no one. Each listing keeps at least its minimum price (else your general rule): one with neither is left out. Never free shipping.",
   "eplus.exclue.pas-a-toi": "Not among your live listings",
   "eplus.exclue.sans-prix": "Price not read from eBay",
   "eplus.exclue.sans-plancher": "Left out: no minimum, no cost",

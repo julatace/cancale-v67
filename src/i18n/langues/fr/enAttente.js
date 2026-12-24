@@ -486,7 +486,7 @@ export default {
   "na.prix.peu": "Pas assez de ventes comparables pour proposer un prix",
   "na.prix.preuve": "{n} ventes comparables, médiane {mediane} € (de {min} à {max} €)",
   "na.prix.jours": "vendues en {j} jours en moyenne",
-  "na.prix.plancher": "Jamais sous {prix} € (ton achat + 10 %)",
+  "na.prix.plancher": "Jamais sous {prix} € (ta règle générale)",
   "na.pret.titre": "Prêt à publier",
   "na.pret.question": "Une seule question",
   "na.pret.etiquette": "Prends l’étiquette en photo.",

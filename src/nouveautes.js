@@ -74,6 +74,8 @@ export const NOUVEAUTES = Object.freeze([
   // (23 déc., ebay-innov) Prix par pays et eBay.co.uk en livres ; note de qualité ; envoi hors UE expliqué.
   { id: 'ebay-europe-pays', date: '2026-12-23', titre: 'eBay Europe : un prix par pays', phrase: 'Ta règle par pays ; eBay.co.uk en livres.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   { id: 'ebay-hors-ue', date: '2026-12-23', titre: 'Envoi hors Union européenne expliqué', phrase: 'Les papiers, étape par étape, sur la vente.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (23 déc., sans-achat-10) « achat + 10 % » retiré : prix mini, sinon SA règle générale.
+  { id: 'proteger-prix', date: '2026-12-23', titre: 'Protège tes prix à ta façon', phrase: 'Une règle générale, ou un prix mini.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-id="proteger-prix"]' },
   { id: 'publier-deux-sites', date: '2026-12-23', titre: 'Publier sur Vinted et eBay ensemble', phrase: 'Deux colonnes ; chaque site part de son côté.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., lancement) Julien : « gérer son abonnement, upgrader, descendre » ; la montée tout de suite, la descente à la fin de la période payée.
   { id: 'changer-offre-soi-meme', date: '2026-12-23', titre: 'Changer d’offre toi-même', phrase: 'Monter tout de suite ; descendre à la fin du mois.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-abonnement]' },

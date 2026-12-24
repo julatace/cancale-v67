@@ -52,7 +52,7 @@ export default {
   "pdo.raison.partout-deja": "Schon überall",
   "pdo.raison.site": "Nicht aus VRM",
   "pdo.serieBaisse.titre": {"one": "{n} Artikel senken?", "other": "{n} Artikel senken?"},
-  "pdo.serieBaisse.desc": "Jeder auf seinen Boden (Mindestpreis, sonst Einkauf + 10 %).",
+  "pdo.serieBaisse.desc": "Jeder auf seinen Boden (Mindestpreis, sonst deine allgemeine Regel).",
   "pdo.serieBaisse.garde": {"one": "{n} große Senkung: prüfen.", "other": "{n} große Senkungen: prüfen."},
   // (17 déc., fiche de l’article : les gestes hors de la liste)
   "pdo.favorisOffre.long": "Angebot an Favoriten",

@@ -102,7 +102,7 @@ export default {
   "aidext.offres.q": "Accepter les offres automatiquement",
   "aidext.offres.r": "Éteint par défaut. Allumé, il accepte une offre au moins égale à ton prix mini, après un délai tiré au hasard de 3 à 20 min, une offre à la fois. Sans prix mini, rien n’est accepté.",
   "aidext.baisse.q": "Baisse de prix automatique",
-  "aidext.baisse.r": "Éteinte par défaut, réglée par compte (−5, −10 ou −15 % après 7, 14 ou 30 jours sans vente). Jamais sous ton prix mini, sinon sous l’achat + 10 % ; sans l’un ni l’autre, aucune baisse.",
+  "aidext.baisse.r": "Éteinte par défaut, réglée par compte (−5, −10 ou −15 % après 7, 14 ou 30 jours sans vente). Jamais sous ton prix mini, sinon sous ta règle générale ; sans l’un ni l’autre, aucune baisse.",
   "aidext.passu.q": "« — » au lieu d’un chiffre",
   "aidext.passu.r": "« — » veut dire « pas lu » : la lecture n’a pas pu se faire (onglet fermé, session expirée…). Ce n’est jamais zéro. La raison est à côté ; ouvre vinted.fr pour relire.",
   "aidext.importer.q": "Venir d’un autre outil",

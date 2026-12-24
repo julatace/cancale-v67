@@ -78,7 +78,7 @@ export default {
     "other": "Poser {remise} sur {n} annonces"
   },
   "eplus.code.fait": "Code {code} posé chez eBay.",
-  "eplus.code.pourquoi": "Un code public s’affiche sur tes annonces ; VRM ne l’envoie à personne. Chaque annonce garde au moins son prix mini (sinon achat + 10 %) : celle qui n’a ni l’un ni l’autre est exclue. Jamais de livraison gratuite.",
+  "eplus.code.pourquoi": "Un code public s’affiche sur tes annonces ; VRM ne l’envoie à personne. Chaque annonce garde au moins son prix mini (sinon ta règle générale) : celle qui n’a ni l’un ni l’autre est exclue. Jamais de livraison gratuite.",
   "eplus.exclue.pas-a-toi": "Pas parmi tes annonces en ligne",
   "eplus.exclue.sans-prix": "Prix pas lu chez eBay",
   "eplus.exclue.sans-plancher": "Exclue : ni prix mini ni achat",

@@ -485,7 +485,7 @@ export default {
   "pubr.margeSous": "Sin ventas comparables: compra × {x}",
   "pubr.margeMoins": "Bajar el margen",
   "pubr.margePlus": "Subir el margen",
-  "pubr.seulPq": "Apagado por defecto. Encendido, VRM publica sin preguntarte cuando todos los campos están completos — salvo el precio: siempre te pregunta «¿Estás de acuerdo con este precio?» (Sí / Cambiar), nada sale sin tu sí. Si no, guarda un borrador y te dice el único campo que falta. Nunca por debajo de tu precio mínimo (o tu compra + 10 %). La extensión publica dentro de sus límites habituales.",
+  "pubr.seulPq": "Apagado por defecto. Encendido, VRM publica sin preguntarte cuando todos los campos están completos — salvo el precio: siempre te pregunta «¿Estás de acuerdo con este precio?» (Sí / Cambiar), nada sale sin tu sí. Si no, guarda un borrador y te dice el único campo que falta. Nunca por debajo de tu precio mínimo (o tu regla general). La extensión publica dentro de sus límites habituales.",
   // (23 déc., créer-une-annonce)
   "stu.importer": "Importar de la galería",
   // (23 déc., article-pilote) Valider le prix

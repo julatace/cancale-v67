@@ -3,7 +3,7 @@
 //
 //  La règle est src/gardePrix.js (<garde-prix-regle>), recopiée dans background.js et
 //  api/_lib/garde-prix-regle.js par `--recopie`. On exige :
-//    R  la RÈGLE : 4,50 au lieu de 45 ⇒ suspect (frappe + chute) ; sous le prix mini / l'achat + 10 % ;
+//    R  la RÈGLE : 4,50 au lieu de 45 ⇒ suspect (frappe + chute) ; sous le prix mini / SA règle générale (23 déc. : plus l'achat + 10 %) ;
 //       plus de SON seuil % sous le prix actuel ; ≤ 0 jamais (même confirmé) ; à la main un prix suspect
 //       ne passe QUE confirmé au centime près ; automatique : jamais (même « confirmé ») ; 5 000 prix
 //       automatiques au hasard : aucun sous le plancher ne passe ;
@@ -45,12 +45,14 @@ const { faireFond } = require('./_fond-vm.cjs');
 // ── LA RÈGLE (src, et la copie du background jugé) ──
 async function chargerRegleSrc() {
   const f = path.join(os.tmpdir(), `garde-prix-${process.pid}-${Math.random().toString(36).slice(2)}.mjs`);
-  fs.writeFileSync(f, fs.readFileSync(SRC, 'utf8'));
+  fs.writeFileSync(f, require('./_plancher-import.cjs').avecPlancherAbsolu(fs.readFileSync(SRC, 'utf8')));
   try { return await import(f); } finally { try { fs.unlinkSync(f); } catch (_) {} }
 }
 function regleDeBloc(bloc) {
   if (!bloc) return null;
   const c = {}; vm.createContext(c);
+  // (23 déc.) le bloc s'appuie sur <plancher-prix-regle> (src/plancherPrix.js), recopié juste avant lui dans le fond.
+  try { const pp = /\/\/ <plancher-prix-regle>\n([\s\S]*?)\/\/ <\/plancher-prix-regle>/.exec(fs.readFileSync(path.join(RACINE, 'src', 'plancherPrix.js'), 'utf8')); if (pp) vm.runInContext(pp[1], c); } catch (_) {}
   try { vm.runInContext(bloc + '\n;globalThis.__R = { gardePrixRegle, gardeSeuil, gardePlancher, gardePhrase };', c); return c.__R; } catch (_) { return null; }
 }
 function controlesRegle(R, nom, dit) {
@@ -63,7 +65,11 @@ function controlesRegle(R, nom, dit) {
   const b = G({ prixC: 450, actuelC: 4500, mode: 'auto', confirmeC: 450 });
   dit(!b.ok && b.bloque && !b.aConfirmer, `R4 ${nom} : automatique, même « confirmé » ⇒ BLOQUÉ (jamais de confirmation)`, JSON.stringify(b));
   dit(G({ prixC: 3000, actuelC: 4000, plancher: { c: 3500, de: 'mini' }, mode: 'auto' }).raisons.join() === 'plancher', `R5 ${nom} : sous le prix mini ⇒ « plancher »`);
-  { const pl = R.gardePlancher(null, 3000); dit(pl && pl.c === 3300 && pl.de === 'achat' && G({ prixC: 3299, actuelC: 4000, plancher: pl, mode: 'auto' }).raisons.includes('plancher') && G({ prixC: 3300, actuelC: 4000, plancher: pl, mode: 'auto' }).ok, `R6 ${nom} : sans prix mini, l'achat + 10 % (33 €) est le plancher`, JSON.stringify(pl)); }
+  // (23 déc., Julien : « Prix d'achat plus 10 %, tu enlèves totalement cette règle ») un prix d'achat n'est JAMAIS un plancher ;
+  //    sans prix mini, SA règle générale (80 % de 50 € ⇒ 40 €), sinon aucun ; le prix mini gagne.
+  { const pa = R.gardePlancher(null, 3000), p0 = R.gardePlancher(null, { prixC: 5000, regle: null }), pl = R.gardePlancher(null, { prixC: 5000, regle: { v: 1, pct: 80 } }), pm = R.gardePlancher(4500, { prixC: 5000, regle: { v: 1, pct: 80 } });
+    dit(pa === null && p0 === null && pl && pl.c === 4000 && pl.de === 'regle' && pm && pm.c === 4500 && pm.de === 'mini' && G({ prixC: 3999, actuelC: 5000, plancher: pl, mode: 'auto' }).raisons.includes('plancher') && G({ prixC: 4000, actuelC: 5000, plancher: pl, mode: 'auto' }).ok,
+      `R6 ${nom} : sans prix mini, SA règle générale (40 €) est le plancher ; le prix d'achat jamais ; le mini gagne`, JSON.stringify({ pa, p0, pl, pm })); }
   dit(G({ prixC: 5900, actuelC: 10000, mode: 'auto' }).raisons.includes('chute') && G({ prixC: 6000, actuelC: 10000, mode: 'auto' }).ok && G({ prixC: 5900, actuelC: 10000, seuil: 50, mode: 'auto' }).ok, `R7 ${nom} : plus de 40 % sous le prix ⇒ « chute » ; 40 % juste ⇒ passe ; SON seuil 50 % ⇒ passe`);
   dit(!G({ prixC: 0, actuelC: 4500, mode: 'main', confirmeC: 0 }).ok && G({ prixC: 0, actuelC: 4500, mode: 'main', confirmeC: 0 }).bloque, `R8 ${nom} : 0 € ⇒ jamais, même confirmé`);
   dit(G({ prixC: 45000, actuelC: 4500, mode: 'main' }).raisons.join() === 'frappe', `R9 ${nom} : 450 € au lieu de 45 € (×10 à la hausse) ⇒ « frappe »`);
@@ -228,6 +234,8 @@ const MUTATIONS = [
   { nom: 'garde contournée dans baisserPrixVinted', a: "if (!gp.ok) return { accepte: false, code: gp.code", b: "if (false) return { accepte: false, code: gp.code" },
   { nom: 'billet non vérifié par interfaceVinted', a: "if (!ticketGardeValide(t, 'vinted', Math.round(Number(x.prix) * 100)))", b: "if (false && !ticketGardeValide(t, 'vinted', Math.round(Number(x.prix) * 100)))" },
   { nom: 'automatique confirmable', a: "const confirme = m === 'main' && confirmable", b: "const confirme = confirmable" },
+  { nom: 'achat + 10 % remis (garde)', a: "sans && typeof sans === 'object' ? sansPrixMini(sans) : null", b: "sans && typeof sans === 'object' ? sansPrixMini(sans) : Number(sans) > 0 ? { c: Math.ceil(Number(sans) * 1.1), de: 'achat' } : null" },
+  { nom: 'règle générale ignorée (garde)', a: "sans && typeof sans === 'object' ? sansPrixMini(sans) : null", b: "null" },
   { nom: 'plancher ignoré', a: "if (pl && p < pl.c) raisons.push('plancher');", b: "" },
   { nom: 'frappe ignorée', a: "if ((r >= 9.5 && r <= 10.5) || (r >= 1 / 10.5 && r <= 1 / 9.5)) raisons.push('frappe');", b: "" },
   { nom: 'garde contournée dans contreOffreAuto', a: "if (!gpO.ok) return { ok: false, code: gpO.code", b: "if (false) return { ok: false, code: gpO.code" },

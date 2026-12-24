@@ -3348,7 +3348,7 @@ function vrmVerifVisible(sel) {
   // ══ 5.419 (Julien, 21 nov. : « avant, je veux un message pré-rempli et je veux pouvoir choisir le taux de réduction
   //    que j'applique à mes articles ») — LA FEUILLE « CONFIRMER L'ENVOI » DU GRAND PANNEAU ═══════════════════════════
   //    · le TAUX : 5 / 10 / 15 / 20 % ou un autre (1 à 90), l'aperçu « 59 € → 53 € » par article coché, l'offre REMONTÉE
-  //      au plancher (prix mini, sinon achat + 10 %) dite sur sa ligne — tout calculé par le FOND (`favorisPerso · envoi`,
+  //      au plancher (prix mini, sinon ta règle générale) dite sur sa ligne — tout calculé par le FOND (`favorisPerso · envoi`,
   //      la règle de l'envoi, `offreFavoriDetail`) ; le taux choisi est gardé pour CE compte (son réglage, réécrit au
   //      lancement par le chemin gardé) ;
   //    · le MESSAGE PRÉ-REMPLI : la version qui partira, remplie pour le 1er favori (`choisirMessageFavori`, même règle
@@ -3476,7 +3476,7 @@ function vrmVerifVisible(sel) {
     const t = favEnv ? favEnv.taux : null;
     const libre = t != null && !ENV_TAUX.includes(t) ? String(t) : '';
     const prixM = favEnv && favEnv.mode === 'prix';
-    // 5.583 (Julien, 8 déc.) : l'offre de CE lot, au % ou au PRIX ; jamais sous le prix mini (sinon achat + 10 %), dit par ligne.
+    // 5.583 (Julien, 8 déc.) : l'offre de CE lot, au % ou au PRIX ; jamais sous le prix mini (sinon ta règle générale), dit par ligne.
     const modeHtml = `<div class="vu-seg env6-mode" role="group" aria-label="${esc(TU('e11_offre_mode'))}" data-fav-env-mode="${prixM ? 'prix' : 'pct'}"><button type="button" data-fav-env-mode-b="pct" aria-pressed="${!prixM}">${esc(TU('e11_mode_pct'))}</button><button type="button" data-fav-env-mode-b="prix" aria-pressed="${prixM}">${esc(TU('e11_mode_prix'))}</button></div>`;
     if (prixM) return `<div class="env6-taux" data-fav-env-taux="" data-fav-env-prix="${favEnv.prix == null ? '' : favEnv.prix}"><div class="fl-lbl">${esc(TU('e11_prix_titre'))}</div>${modeHtml}`
       + `<label class="env6-libre"><span>${esc(TU('e11_prix'))}</span><input type="number" min="1" max="99999" step="0.5" inputmode="decimal" data-fav-env-prix-v value="${esc(favEnv.prix == null ? '' : String(favEnv.prix))}" aria-label="${esc(TU('e11_prix'))}"><b>€</b></label>`
@@ -3526,7 +3526,7 @@ function vrmVerifVisible(sel) {
           + (favEnv && favEnv.etat ? `<p class="fl-note${favEnv.etat.ok ? '' : ' ambre'}" data-fav-env-etat role="status">${esc(favEnv.etat.texte)}</p>` : ''))
       + '</div>';
   }
-  // Les lignes des articles cochés : « 59 € → 53 € », la remontée au plancher dite (jamais sous le prix mini / achat + 10 %).
+  // Les lignes des articles cochés : « 59 € → 53 € », la remontée au plancher dite (jamais sous le prix mini / ta règle générale).
   // 5.583 : l'offre du lot est un % (`taux`) OU un prix (`prix`) ; aucun des deux ⇒ pas d'offre.
   const envAvecOffre = () => !!(favEnv && (favEnv.mode === 'prix' ? Number(favEnv.prix) >= 1 : favEnv.taux != null));
   function envLigneOffre(x) {
@@ -3539,7 +3539,7 @@ function vrmVerifVisible(sel) {
       return { px: esc(eurosFav(x.prix)), note: TU(muet ? 'e9_a_lenvoi' : 'e9_calcul') };
     }
     if (o.offre == null) return { px: esc(eurosFav(x.prix)), note: TU(o.raison === 'offre_sous_plancher' ? 'e9_sans_plancher' : 'e9_sans_prix'), sans: true };
-    return { px: `<s>${esc(eurosFav(x.prix))}</s> → ${esc(eurosFav(o.offre))}`, note: o.remontee ? TU(o.de === 'achat' ? 'e9_remontee_achat' : 'e9_remontee_mini', { p: eurosFav(o.offre), b: eurosFav(o.base) }) : '', remontee: !!o.remontee, offre: o.offre };
+    return { px: `<s>${esc(eurosFav(x.prix))}</s> → ${esc(eurosFav(o.offre))}`, note: o.remontee ? TU(o.de === 'regle' ? 'e9_remontee_achat' : 'e9_remontee_mini', { p: eurosFav(o.offre), b: eurosFav(o.base) }) : '', remontee: !!o.remontee, offre: o.offre };
   }
   function recapLignes(a) {
     const choisis = envoiFl(a).envoi;
@@ -3753,7 +3753,7 @@ function vrmVerifVisible(sel) {
   }
   const CONTACTE6 = new Set(['deja', 'repondu', 'envoye', 'offre', 'verifier', 'encours', 'attente']);
   const GROUPE_F6 = { deja: 'envoyes', repondu: 'envoyes', nouveau: 'nouveaux', attente: 'envoyes', encours: 'envoyes', envoye: 'envoyes', offre: 'envoyes', vendu: 'ignores', verifier: 'ignores', vinted: 'ignores' };
-  // L'offre prévue : seulement si une offre est réglée ; jamais sous le plancher (prix mini, sinon achat + 10 % — la règle
+  // L'offre prévue : seulement si une offre est réglée ; jamais sous le plancher (prix mini, sinon ta règle générale — la règle
   // que le fond revérifie à l'envoi, `plancherFavori`) ; sans plancher, pas d'offre. Le plancher pas su ici est DIT.
   function offreFav6(x, a) {
     const m = (a && a.message) || {};
@@ -4164,7 +4164,7 @@ function vrmVerifVisible(sel) {
         + fpVersionsHtml('r:' + r.id, FP_RV) + '</div>';
     }).join('') + (fpBr.regles.length < FP_REGLES ? `<button type="button" class="fp-ajout" data-fp-regle-ajouter>+ ${esc(TU('fp_regle_ajouter'))}</button>` : '');
   }
-  // L'offre prévue pour l'aperçu : la règle du fond (prix au % réglé, arrondi, REMONTÉE au plancher prix mini / achat + 10 %).
+  // L'offre prévue pour l'aperçu : la règle du fond (prix au % réglé, arrondi, REMONTÉE au plancher prix mini / ta règle générale).
   function fpOffreApercu(x) {
     const pct = Number(fpBr.offre.pct), prix = Number(x && x.prix);
     if (!(prix > 0)) return null;
@@ -4194,7 +4194,7 @@ function vrmVerifVisible(sel) {
     const ap = fpVerif && fpVerif.apercu, o = fpOffreApercu(x);
     const casTxt = !ap ? TU('fp_ap_calcul') : !ap.ok ? TU(ap.raison === 'variable' ? 'fp_ap_rien_variable' : 'fp_ap_rien_texte') : ap.cas === 'regle' ? TU('fp_ap_regle', { n: Math.max(1, fpBr.regles.findIndex((r) => r.id === ap.regle) + 1) }) : TU('fp_ap_defaut');
     const hasard = ap && ap.ok && ap.possibles > 1 ? ' · ' + TU('fp_ap_hasard', { n: ap.possibles }) : '';
-    const offreTxt = !o ? TU('fp_ap_sans_offre') : o.sans ? TU('fp_ap_sous_plancher') : o.autre ? TU('fp_ap_offre', { p: eurosFav(o.v) }) : o.remontee ? TU(o.pl && o.pl.de === 'achat' ? 'fp_ap_offre_achat' : 'fp_ap_offre_mini', { p: eurosFav(o.v) }) : TU('fp_ap_offre_pct', { p: eurosFav(o.v), pct: o.pct });
+    const offreTxt = !o ? TU('fp_ap_sans_offre') : o.sans ? TU('fp_ap_sous_plancher') : o.autre ? TU('fp_ap_offre', { p: eurosFav(o.v) }) : o.remontee ? TU(o.pl && o.pl.de === 'regle' ? 'fp_ap_offre_achat' : 'fp_ap_offre_mini', { p: eurosFav(o.v) }) : TU('fp_ap_offre_pct', { p: eurosFav(o.v), pct: o.pct });
     const lot = fpVerif && fpVerif.apercuLot && fpVerif.apercuLot.ok && fpVerif.apercuLot.cas === 'lot' ? `<small>${esc(TU('fp_ap_lot'))}</small><p class="fp-bulle" data-fp-ap-lot>${esc(fpVerif.apercuLot.texte)}</p>` : '';
     return sel + `<div class="fp-ap" data-fp-ap-cas="${esc(ap && ap.ok ? ap.cas : ap ? 'rien' : 'calcul')}" data-fp-ap-regle="${esc(ap && ap.regle || '')}" data-fp-ap-cle="${esc(ap && ap.cle || '')}"><small data-fp-ap-titre>${esc(TU('fp_ap_recevrait') + ' · ' + casTxt + hasard)}</small>`
       + `<p class="fp-bulle" data-fp-ap-texte${ap && ap.ok ? '' : ' data-vide'}>${esc(ap && ap.ok ? ap.texte : ap ? TU('fp_ap_rien_note') : '…')}</p><small data-fp-ap-offre="${o && !o.sans ? o.v : ''}">${esc(offreTxt)}</small>${lot}</div>`;
@@ -4915,8 +4915,8 @@ function vrmVerifVisible(sel) {
   //    Chacun passe par le chemin gardé du fond ; rien n'ouvre vrm.center.
   let geste6 = null, geste6Etat = null, geste6EnVol = false, offreConf = null, offreEtat = null, offreContre = {};
   const euroTxt = (n) => (Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-  // Le plancher montré (la règle du fond le revérifie) : le prix mini, sinon l'achat + 10 %, sinon « pas su ».
-  const plancher6 = (x) => (Number(x.mini) > 0 ? { v: Number(x.mini), de: 'mini' } : Number(x.achat) > 0 ? { v: Math.ceil(Number(x.achat) * 110) / 100, de: 'achat' } : null);
+  // Le plancher montré (la règle du fond le revérifie) : le prix mini, sinon ta règle générale, sinon « pas su ».
+  const plancher6 = (x) => (Number(x.mini) > 0 ? { v: Number(x.mini), de: 'mini' } : null);   // (23 déc.) l'achat + 10 % est RETIRÉ ; la règle générale, le fond la calcule
   // 5.437 (`prixminipublier`) : le prix minimum demandé AVANT de publier — proposition lue au fond (lecture seule), SES
   //    réponses rangées à côté du N° (`prixMiniCarte` · `poser`) AVANT le lancement ; une écriture ratée ⇒ rien ne part.
   const PM6 = U.PRIX_MINI;
@@ -7220,7 +7220,7 @@ function vrmVerifVisible(sel) {
     const an = racine.querySelector('[data-bm-analyser]'); if (an) an.addEventListener('click', () => { try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'analyseFavoris' }, (r) => { void chrome.runtime.lastError; bmAnalyse = r && r.ok ? r : { ko: true }; rendre(); }); } catch (_) { bmAnalyse = { ko: true }; rendre(); } });
   }
   // 5.410.4 — la négociation « comme Bleam » : tranches de prix, rester flexible, arrondi, bonus de lot, messages par
-  //    étape ({price}), délais. Le plancher absolu (prix mini / achat + 10 %) n'est PAS réglable : il est dit.
+  //    étape ({price}), délais. Le plancher absolu (prix mini / ta règle générale) n'est PAS réglable : il est dit.
   const tranchesTexte = (l) => (Array.isArray(l) ? l : []).map((x) => `${x.de}-${x.a}:${x.baisse}`).join('\n');
   const tranchesLues = (t) => String(t || '').split('\n').map((l) => /^\s*(\d+(?:[.,]\d+)?)\s*[-–à]\s*(\d+(?:[.,]\d+)?)\s*[:=]\s*(\d+(?:[.,]\d+)?)\s*$/.exec(l)).filter(Boolean).map((m) => ({ de: Number(m[1].replace(',', '.')), a: Number(m[2].replace(',', '.')), baisse: Number(m[3].replace(',', '.')) }));
   function paliersPlusHtml(pa, b0) {

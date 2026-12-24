@@ -76,10 +76,13 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
     const p2 = V.prixPourEbay({ prix: { amount: '60.0', currency_code: 'EUR' }, pct: 10, planchers: pl, num: '44', maintenant: T0 });
     const p3 = V.prixPourEbay({ prix: { amount: '60.0' }, pct: 0, planchers: pl, num: '99', maintenant: T0 });
     const p4 = V.prixPourEbay({ prix: { amount: '60.0' }, pct: 0, planchers: { ...pl, at: T0 - 80 * H }, num: '43', maintenant: T0 });
-    const p5 = V.prixPourEbay({ prix: { amount: '54.0' }, pct: 0, planchers: pl, num: '47', maintenant: T0 });
+    const p5 = V.prixPourEbay({ prix: { amount: '54.0' }, pct: 0, planchers: { ...pl, regle: { v: 1, pct: 102 } }, num: '47', maintenant: T0 });   // (23 déc.) règle hors bornes ⇒ ignorée
+    const p5a = V.prixPourEbay({ prix: { amount: '54.0' }, pct: 0, planchers: pl, num: '47', maintenant: T0 });
+    const p5r = V.prixPourEbay({ prix: { amount: '54.0' }, pct: 0, planchers: { ...pl, regle: { v: 1, pct: 90 } }, num: '47', maintenant: T0 });
+    const p5f = V.prixPourEbay({ prix: { amount: '54.0' }, pct: 0, planchers: { ...pl, regle: { v: 1, pct: 90 } }, num: '47', maintenant: T0, prixRefs: { 'vinted:5': 7000 }, cleRef: 'vinted:5' });
     const p6 = V.prixPourEbay({ prix: { amount: '60.0', currency_code: 'GBP' }, pct: 0, planchers: pl, num: '43', maintenant: T0 });
-    dit(p1.ok && p1.prixC === 6000 && !p2.ok && p2.raison === 'sous-plancher' && !p3.ok && p3.raison === 'sans-plancher' && !p4.ok && p4.raison === 'plancher-perime' && !p5.ok && p5.raison === 'sous-plancher' && !p6.ok,
-      'A4 le plancher (prix mini, sinon achat + 10 %) n’est jamais franchi ; sans plancher ou plancher pas relu ⇒ rien', JSON.stringify([p1, p2.raison, p3.raison, p4.raison, p5.raison, p6.raison]));
+    dit(p1.ok && p1.prixC === 6000 && !p2.ok && p2.raison === 'sous-plancher' && !p3.ok && p3.raison === 'sans-plancher' && !p4.ok && p4.raison === 'plancher-perime' && !p5.ok && p5.raison === 'sans-plancher' && !p5a.ok && p5a.raison === 'sans-plancher' && p5r.ok && p5r.prixC === 5400 && !p5f.ok && p5f.raison === 'sous-plancher' && p5f.plancherC === 6300 && !p6.ok,
+      'A4 le plancher (prix mini, sinon SA règle générale sur le PRIX DE RÉFÉRENCE — 70 € × 90 % ⇒ 63 € > 54 €) n’est jamais franchi ; l’achat seul, sans plancher ou plancher pas relu ⇒ rien', JSON.stringify([p1, p2.raison, p3.raison, p4.raison, p5.raison, p5a.raison, p5r, p5f, p6.raison]));
     const res = (enLigne, lu = T0) => ({ enLigne, aConfirmer: [], fermees: [], absentes: [], supprimees: [], lu });
     const it = (id, cree) => ({ id, created_at_ts: Math.round(cree / 1000) });
     const fiches = { 1: { numero: '41' }, 2: { numero: '42' }, 3: { numero: '043' }, 5: { numero: '45' }, 6: { numero: '45' } };

@@ -31,6 +31,8 @@ const MUTATIONS = {
   'marque-devinee': ['src/publier/autonomie.js', "  return { doute: true, propositions: [], question: 'etiquette' };", "  return { valeur: vi || lr[0] || '', sur: true, par: 'un' };"],
   'serie-notif-chacune': ['src/publier/autonomie.js', "notification: aRevoir.length ? { n: aRevoir.length, ids: aRevoir.map((x) => x.id) } : null", "notification: aRevoir.length ? aRevoir.map((x) => ({ n: 1, ids: [x.id] })) : null"],
   'prix-une-vente': ['src/publier/prixDepart.js', 'export const N_MIN = 5;', 'export const N_MIN = 1;'],
+  // (23 déc.) l'achat + 10 % remis comme plancher du prix de départ ⇒ rouge.
+  'prix-achat-plancher': ['src/publier/prixDepart.js', "  const pm = num(prixMini); if (pm != null && pm > 0) return Math.round(pm * 100) / 100;\n  return null;", "  const pm = num(prixMini); if (pm != null && pm > 0) return Math.round(pm * 100) / 100;\n  const pa = num(prixAchat); return pa != null && pa > 0 ? Math.ceil(pa * 110) / 100 : null;"],
   'prix-sous-plancher': ['src/publier/prixDepart.js', '  const auPlancher = (p) => (plancher != null && p < plancher ? arrondiHaut(plancher) : p);', '  const auPlancher = (p) => p;'],
   'prix-autre-marque': ['src/publier/prixDepart.js', '    const l = datees.filter((v) => cleMarque(v.marque || \'\') === bk);', '    const l = datees;'],
   'prix-non-datees': ['src/publier/prixDepart.js', ' && Number.isFinite(Number(v.ts)) && Number(v.ts) > 0);', ');'],
@@ -129,8 +131,10 @@ async function lancer(B) {
   dit(rMarque.source === 'ventes' && rMarque.niveau === 'marque' && rMarque.prix === 30, 'C sans modèle sûr : même MARQUE lue (5 ventes datées), médiane', rMarque);
   const rMix = PD.prixDepart({ marque: 'Nike', titre: 'Sweat Nike' }, [V(20, { titre: 'Nike pull' }), V(25, { titre: 'Nike tee' }), V(30, { titre: 'Nike short' }), V(35, { titre: 'Nike veste' }), V(90, { marque: 'Adidas', titre: 'Adidas sac' }), V(95, { marque: 'Adidas', titre: 'Adidas veste' })]);
   dit(rMix.prix === null, 'C 4 ventes de SA marque + 2 d’une autre marque ⇒ pas assez : aucun prix (une autre marque ne compte jamais)', rMix);
-  const rp = PD.prixDepart(art, [V(40), V(45), V(48), V(55), V(60)], { prixAchat: 60 });
-  dit(rp.prix >= 66 && rp.min >= 66, 'C jamais sous l’achat + 10 %', rp);
+  // (23 déc.) le plancher du prix de départ est SON prix mini ; le prix d'achat n'en est plus un (l'achat + 10 % est retiré).
+  const rp = PD.prixDepart(art, [V(40), V(45), V(48), V(55), V(60)], { prixMini: 66 });
+  const rpA = PD.prixDepart(art, [V(40), V(45), V(48), V(55), V(60)], { prixAchat: 60 });
+  dit(rp.prix >= 66 && rp.min >= 66 && rpA.prix < 66, 'C jamais sous SON prix mini ; le prix d’achat seul ne remonte plus le prix', [rp, rpA]);
   const rpm = PD.prixDepart(art, [V(40), V(45), V(48), V(55), V(60)], { prixAchat: 60, prixMini: 80 });
   dit(rpm.prix >= 80 && rpm.plancher === 80, 'C le prix mini posé est LE plancher (avant l’achat + 10 %)', rpm);
   const rm = PD.prixDepart(art, [V(40)], { prixAchat: 30 });

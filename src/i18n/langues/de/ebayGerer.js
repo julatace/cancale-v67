@@ -28,7 +28,7 @@ export default {
   "ebg.refusMini.d": "eBay lehnt sie selbst ab.",
   "ebg.refusMini.conf": "Die Grenze ist der Mindestpreis dieses Artikels.",
   "ebg.pasFixe": "Auktion: keine Preisvorschläge.",
-  "ebg.prix.pourquoi": "Die automatische Ablehnung setzt eBay mit deinem Mindestpreis (sonst Einkauf + 10 %). Ohne Mindestpreis wird nichts gesendet.",
+  "ebg.prix.pourquoi": "Die automatische Ablehnung setzt eBay mit deinem Mindestpreis (sonst deine allgemeine Regel). Ohne Mindestpreis wird nichts gesendet.",
   "ebg.g.degressif": "Mengenrabatt",
   "ebg.deg.2": "Ab 2",
   "ebg.deg.3": "Ab 3",

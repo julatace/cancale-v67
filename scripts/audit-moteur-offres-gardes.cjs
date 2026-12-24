@@ -20,6 +20,10 @@ const { faireFond, cheminSource } = require('./_fond-vm.cjs');
 const args = process.argv.slice(2);
 const BG0 = cheminSource();
 const MUTATIONS = {
+  // G : le seuil de la règle générale repris sur le prix du moment.
+  prixDuMoment: ["const sR = sansPrixMini({ prixC: await prixReference('vinted:' + String(o.item), pR), regle: reg.regle });", "const sR = sansPrixMini({ prixC: pR, regle: reg.regle });"],
+  // H : une notification à chaque offre (ni regroupement, ni écart de 24 h).
+  notifParOffre: ["let dire = Date.now() - derniere >= SANS_MINI_ECART_MS;", "let dire = true;"],
   // A : la garde « vendue ailleurs » redevient réservée à l'acceptation.
   contreGarde: ["      if (quoi === 'accept' || quoi === 'contre') {\n        const raison = offreGardeDit(", "      if (quoi === 'accept') {\n        const raison = offreGardeDit("],
   contreIndispo: ["if (quoi === 'accept' || quoi === 'contre') {   // (14 déc.) la contre-offre aussi", "if (quoi === 'accept') {   // (14 déc.) la contre-offre aussi"],
@@ -69,15 +73,16 @@ const chemin = (x) => String(x.chemin || x.url || x.path || '');
 const methode = (x) => String(x.methode || x.method || '').toUpperCase();
 
 // Le monde : un compte 111, une annonce 4242 à 100 € (mini 85), une offre de 70 € (paliers ⇒ contre-offre à 93 €).
-function monde({ paliers = true, actif = false, garde, items, store = {}, plus = {}, nums, vinted, stubs = true, relire = false } = {}) {
+function monde({ paliers = true, actif = false, garde, items, store = {}, plus = {}, nums, vinted, stubs = true, relire = false, regle = null, lignesPlus = {}, notifications = false } = {}) {
   const lignes = {
     main: { vinted_offres_auto: actif, vinted_offres_garde: garde !== undefined ? garde : { v: 1, at: T0, complet: true, items: [] },
       vinted_offres_paliers: Object.assign({ actif: paliers, paliers: [50, 80, 100], messages: [] }, plus),
-      vinted_annonce_numeros: nums || { 4242: { numero: '12', accountId: '111', min: 85 } }, vinted_buyprice_by_num: {} },
+      vinted_annonce_numeros: nums || { 4242: { numero: '12', accountId: '111', min: 85 } }, vinted_buyprice_by_num: {}, ...(regle ? { vrm_regle_prix: regle } : {}) },
     vinted_listing_dates: {},
     harvest_111_listings: { type: 'listings', capturedAt: iso(T0 - 600000), payload: { items: items || [{ id: 4242, title: 'Paire', price: { amount: '100.0' } }] } },
+    ...lignesPlus,
   };
-  const f = faireFond({ src: BG, connecte: '111', lignes, store, vinted: vinted || (() => ({ status: 200, body: { code: 0 } })) });
+  const f = faireFond({ src: BG, connecte: '111', lignes, store, notifications, vinted: vinted || (() => ({ status: 200, body: { code: 0 } })) });
   let offres = [{ conv: '9001', prix: 70, tx: '777', oid: '901', item: '4242', pseudo: 'acheteuse', article: 'Paire' }];
   f.ctx.offresEnAttente = async () => offres.map((o) => Object.assign({ acheteur: '555', noteBrute: { rep: '0.96', rc: '40', cap: new Date().toISOString() } }, o));
   if (stubs) {
@@ -265,14 +270,45 @@ const ecritures = (f) => f.j.vinted.filter((x) => methode(x) !== 'GET');
     dit(px.length === 1 && px[0] === 88, 'E · la nouvelle offre de l’acheteur reçoit le palier suivant (88 €), pas le même (93 €)', JSON.stringify(px));
   } catch (e) { dit(false, 'E — exception', e && e.stack); }
 
+  // ── G (23 déc., revue) — le PRIX DE RÉFÉRENCE : 100 €, règle 80 %, VRM l'a baissée à 85 € ; une offre de 70 € n'est JAMAIS
+  //    acceptée (le seuil reste 80 €, pas 85 × 80 % = 68 €). Témoin : sans référence rangée, la même offre passe (68 €).
+  try {
+    const base = { actif: true, paliers: false, nums: { 4242: { numero: '12', accountId: '111' } }, regle: { v: 1, pct: 80 }, items: [{ id: 4242, title: 'Paire', price: { amount: '85.0' } }] };
+    const accepte = (f) => f.j.vinted.some((r) => /offer_requests\/901\/accept$/.test(chemin(r)));
+    const t = monde(base); await deux(t);
+    dit(accepte(t), 'G · témoin : sans prix de référence rangé, 70 € ≥ 85 × 80 % (68 €) ⇒ acceptée');
+    const g = monde({ ...base, lignesPlus: { vrm_prix_ref: { v: 1, refs: { 'vinted:4242': 10000 } } } }); await deux(g);
+    const g1 = monde({ ...base, lignesPlus: { vrm_prix_ref: { v: 1, refs: { 'vinted:4242': 10000 } } } }); await g1.ctx.autoAccepterOffresUnPassage('111', 'v');
+    const t1 = monde(base); await t1.ctx.autoAccepterOffresUnPassage('111', 'v');
+    const pvG = (g1.store.vrmOffresPrevues || {})['901'], pvT = (t1.store.vrmOffresPrevues || {})['901'];
+    dit(pvT && !pvG, 'G · la DÉCISION elle-même (avant la garde au geste) : rien de prévu pour 70 € (témoin sans référence : prévue)', JSON.stringify({ pvG, pvT }));
+    dit(!accepte(g), 'G · le prix de référence (100 €, ligne synchronisée) tient le seuil à 80 € : l’offre de 70 € après la baisse n’est PAS acceptée', JSON.stringify(g.j.vinted.slice(-3)));
+  } catch (e) { dit(false, 'G — exception', e && e.stack); }
+
+  // ── H (23 déc., revue) — « pas de prix minimum » : UNE notification par ARTICLE, jamais une par offre ──
+  try {
+    const h = monde({ actif: true, paliers: false, nums: { 4242: { numero: '12', accountId: '111' } }, notifications: true });
+    h.poser([{ conv: '9001', prix: 70, tx: '777', oid: '901', item: '4242', pseudo: 'a', article: 'Paire' }, { conv: '9002', prix: 72, tx: '778', oid: '902', item: '4242', pseudo: 'b', article: 'Paire' }]);
+    await deux(h);
+    h.poser([{ conv: '9003', prix: 60, tx: '779', oid: '903', item: '4242', pseudo: 'c', article: 'Paire' }, { conv: '9004', prix: 50, tx: '780', oid: '904', item: '4343', pseudo: 'd', article: 'Autre' }]);
+    await deux(h);
+    const n = (h.j.notifs || []).filter((x) => /^vrm-sansmini/.test(x.id));
+    dit(n.length === 1 && !h.j.vinted.some((r) => /offer_requests\/90\d\/(accept|decline)$/.test(chemin(r))), 'H · 4 offres sur 2 articles sans protection : UNE notification (le 2e article attend le rappel groupé), rien d’accepté ni refusé', JSON.stringify(n));
+  } catch (e) { dit(false, 'H — exception', e && e.stack); }
+
   // ── F — le journal d'une acceptation « rester flexible » sans prix mini : jamais « undefined » ──
   try {
-    const f = monde({ nums: { 4242: { numero: '12', accountId: '111' } }, plus: { remiseMax: 15, flexible: { actif: true, ecart: 2 } } });
+    // (23 déc.) sans prix mini, SA règle générale (85 % de 100 €) est le plancher ; sans elle non plus, RIEN d'automatique.
+    const f0 = monde({ nums: { 4242: { numero: '12', accountId: '111' } }, plus: { remiseMax: 15, flexible: { actif: true, ecart: 2 } } });
+    f0.poser([{ conv: '9001', prix: 92, tx: '777', oid: '909', item: '4242', pseudo: 'acheteuse', article: 'Paire' }]);
+    await deux(f0);
+    dit(!f0.j.vinted.some((r) => /offer_requests\/909\/(accept|decline)$/.test(chemin(r))) && !contreOffres(f0).length, 'F0 · ni prix mini ni règle générale (même avec une marge de paliers) ⇒ ni acceptée, ni refusée, ni contre-offre', JSON.stringify(f0.j.vinted.slice(-3)));
+    const f = monde({ nums: { 4242: { numero: '12', accountId: '111' } }, plus: { remiseMax: 15, flexible: { actif: true, ecart: 2 } }, regle: { v: 1, pct: 85 } });
     f.poser([{ conv: '9001', prix: 92, tx: '777', oid: '909', item: '4242', pseudo: 'acheteuse', article: 'Paire' }]);
     await deux(f);
     const acc = f.j.vinted.filter((r) => /offer_requests\/909\/accept$/.test(chemin(r)));
     const l = f.journalTxt.filter((x) => /acceptée automatiquement/.test(x));
-    dit(acc.length === 1, 'F · témoin : 92 € pour un palier à 93 € (sans prix mini, marge 15 %) ⇒ acceptée', JSON.stringify(f.j.vinted.slice(-3)));
+    dit(acc.length === 1, 'F · témoin : 92 € pour un palier à 93 € (sans prix mini, règle générale 85 %, marge 15 %) ⇒ acceptée', JSON.stringify(f.j.vinted.slice(-3)));
     dit(l.length === 1 && !/undefined/.test(l[0]) && /plancher 85 €/.test(l[0]) && /marge flexible 2 €/.test(l[0]), 'F · le journal dit le plancher (85 €) et la marge flexible (2 €), jamais « undefined »', JSON.stringify(l));
     const g = monde({ plus: { flexible: { actif: true, ecart: 2 } } });   // mini 85 posé : l'offre de 92 € n'est pas « au-dessus de ton mini » par la règle ordinaire (éteinte)
     g.poser([{ conv: '9001', prix: 92, tx: '777', oid: '909', item: '4242', pseudo: 'acheteuse', article: 'Paire' }]);

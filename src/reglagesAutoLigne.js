@@ -85,7 +85,7 @@ function raPaliers(v) {
 //   tranches [{ de, a, baisse }] (euros : « de 20 € à 40 € : baisse max 6 € »), bonusLot (% de baisse en plus si
 //   l'acheteur prend plusieurs articles), pas (arrondi 1 € ou 0,50 €), flexible { actif, ecart } (accepter si l'écart
 //   au palier ≤ ecart €), messages par étape (accepte / contre / finale, versions tirées au hasard, {price}),
-//   delais { min, max } (minutes, tirées au hasard). Le plancher ABSOLU reste le prix mini / l'achat + 10 %.
+//   delais { min, max } (minutes, tirées au hasard). Le plancher ABSOLU reste le prix mini / ta règle générale.
 function paliersPlus(o) {
   const out = {};
   const tr = (Array.isArray(o.tranches) ? o.tranches : []).map((x) => ({ de: Number(x && x.de), a: Number(x && x.a), baisse: Number(x && x.baisse) }))

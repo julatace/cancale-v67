@@ -246,7 +246,7 @@ export default {
   "auto.baisse.pct": "Rebaja",
   "auto.baisse.pctPhrase": "Cada vez, sobre el precio actual.",
   "auto.baisse.plancher": "Suelo",
-  "auto.baisse.plancherPhrase": "El precio mínimo, si no la compra + 10 %; sin ninguno, ninguna rebaja.",
+  "auto.baisse.plancherPhrase": "El precio mínimo, si no tu regla general; sin ninguno, ninguna rebaja.",
   "auto.baisse.jours": "Sin venta desde hace",
   "auto.baisse.joursPhrase": "El tiempo entre dos rebajas de un mismo anuncio.",
   "auto.masquer.titre": "Vendida en otro sitio ⇒ oculta",

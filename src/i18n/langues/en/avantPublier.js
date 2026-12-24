@@ -22,8 +22,6 @@ export default {
   "ap.mini.sousAchat": "Below your purchase price ({achat}): you would lose money.",
   "ap.mini.confirmerTitre": "Keep {prix} as the lowest price?",
   "ap.mini.confirmerOk": "Yes, {prix}",
-  "ap.mini.indice": "Guide: purchase + 10% = {prix}.",
-  "ap.mini.sansIndice": "No known purchase price: no guide.",
   "ap.mini.pourquoi": "This is the lowest price VRM accepts for you: the offer engine, counter-offers, the VRM Agent, offers to favourites and price drops never go below it. Empty: nothing automatic sells or counter-offers.",
   "ap.offres.sansMini": "Offers: nothing automatic without a lowest price",
   "ap.offres.contre": "Offers: auto counter-offer down to {prix}",

@@ -22,8 +22,6 @@ export default {
   "ap.mini.sousAchat": "Unter deinem Einkaufspreis ({achat}): du würdest Geld verlieren.",
   "ap.mini.confirmerTitre": "{prix} als Mindestpreis behalten?",
   "ap.mini.confirmerOk": "Ja, {prix}",
-  "ap.mini.indice": "Richtwert: Einkauf + 10 % = {prix}.",
-  "ap.mini.sansIndice": "Kein Einkaufspreis bekannt: kein Richtwert.",
   "ap.mini.pourquoi": "Das ist der niedrigste Preis, den VRM für dich akzeptiert: Angebotsautomatik, Gegenangebot, VRM-Agent, Angebote an Favoriten und Preissenkung gehen nie darunter. Leer: nichts verkauft oder bietet automatisch.",
   "ap.offres.sansMini": "Angebote: nichts automatisch ohne Mindestpreis",
   "ap.offres.contre": "Angebote: automatisches Gegenangebot bis {prix}",

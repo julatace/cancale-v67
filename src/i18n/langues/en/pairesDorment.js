@@ -52,7 +52,7 @@ export default {
   "pdo.raison.partout-deja": "Already everywhere",
   "pdo.raison.site": "Not from VRM",
   "pdo.serieBaisse.titre": {"one": "Lower {n} item?", "other": "Lower {n} items?"},
-  "pdo.serieBaisse.desc": "Each to its floor (minimum price, else purchase + 10%).",
+  "pdo.serieBaisse.desc": "Each to its floor (minimum price, else your general rule).",
   "pdo.serieBaisse.garde": {"one": "{n} big drop: check it.", "other": "{n} big drops: check them."},
   // (17 déc., fiche de l’article : les gestes hors de la liste)
   "pdo.favorisOffre.long": "Offer to favourites",

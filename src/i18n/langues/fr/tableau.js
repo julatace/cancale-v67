@@ -246,7 +246,7 @@ export default {
   "auto.baisse.pct": "Baisse",
   "auto.baisse.pctPhrase": "À chaque fois, sur le prix du moment.",
   "auto.baisse.plancher": "Plancher",
-  "auto.baisse.plancherPhrase": "Le prix mini, sinon l’achat + 10 % ; sans l’un ni l’autre, aucune baisse.",
+  "auto.baisse.plancherPhrase": "Le prix mini, sinon ta règle générale ; sans l’un ni l’autre, aucune baisse.",
   "auto.baisse.jours": "Sans vente depuis",
   "auto.baisse.joursPhrase": "Le temps entre deux baisses d’une même annonce.",
   "auto.masquer.titre": "Vendue ailleurs ⇒ masquée",

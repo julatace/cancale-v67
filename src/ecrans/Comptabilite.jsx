@@ -559,6 +559,7 @@ import { cascadeVente, valeurStock, publierValeurStock } from "../coutVente.js";
 import { lignesArgentDort, publierArgentDort } from "../argentDort.js";   // (16 nov., lot aide-decision) l’argent qui dort, par meuble
 // ⟦← App.jsx #83⟧
 import { conseilBaisse, derniereBaisseLue, baisseProportion, noterConseils, fusionConseils, CLE_CONSEIL_PRIX } from "../conseilPrix.js";
+import { regleGeneraleApp } from "../plancherPrix.js";
 // (15 nov., vendre plus) La baisse intelligente (règle pure), sa feuille, la relance des favoris au bon moment.
 import { baisseConseillee, indexComparables, comparablesDe, ventesComparablesDuReleve, commeConseil, classerConseils } from "../baisseConseillee.js";
 import { AnnoncesCacheesCtx } from '../annoncesCachees.js';
@@ -14758,8 +14759,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // ── Assistant de repricing : quoi baisser, de combien, pourquoi ────────────
   // (12 nov., Julien : « on le garde, mais ça ne doit pas être abusif ») UNE règle,
   // `conseilBaisse` (src/conseilPrix.js) : en ligne depuis 30 j au moins (âge LU),
-  // −10 % au plus, une proposition par paire tous les 14 j, jamais sous l'achat
-  // + 10 %, prix d'achat inconnu ⇒ rien. La fiche et cette liste lisent la MÊME
+  // −10 % au plus, une proposition par paire tous les 14 j, jamais sous SON prix
+  // mini / SA règle générale, ni l'un ni l'autre ⇒ rien (23 déc. : l'achat + 10 % est retiré). La fiche et cette liste lisent la MÊME
   // carte. L'action reste un lien vers l'annonce — aucune écriture côté Vinted.
   const [conseilMemo, setConseilMemo] = useStateCle(CLE_CONSEIL_PRIX, () => load(CLE_CONSEIL_PRIX, null));
   useEffect(() => onCloudReady(() => setConseilMemo((local) => fusionConseils(load(CLE_CONSEIL_PRIX, null), local))), []);
@@ -14767,7 +14768,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // proposition passe par `baisseConseillee` (src/baisseConseillee.js) — SES ventes comparables (délai
   // habituel du même modèle, de la même marque lue, de la même tranche de prix), les vues, favoris et
   // offres LUS, et le plancher complet (`plancherVente` : achat + frais connus). Elle garde les bornes de
-  // `conseilBaisse` (≤ −10 %, 14 j, achat + 10 %) ; « garder » ⇒ aucune proposition dans la carte, la
+  // `conseilBaisse` (≤ −10 %, 14 j, prix mini / règle générale) ; « garder » ⇒ aucune proposition dans la carte, la
   // feuille « Baisses conseillées » dit pourquoi. Ses ventes passées : la lecture PARTAGÉE de Statistiques
   // (`lireExtrasRepartition`, 10 min de cache), seulement sur Annonces ; pas lues ⇒ sans comparables.
   const [extrasBc, setExtrasBc] = useState(undefined);
@@ -14781,7 +14782,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const memoA = conseilMemo && conseilMemo.v === 1 && conseilMemo.a ? conseilMemo.a : {};
     for (const it of annBase) {
       const id = String(it.id);
-      const c = conseilBaisse({ prix: it.price, ageJours: listedAgeDays(it), achat: prixAchatDe(numeros[it.id], buyByNum),
+      const c = conseilBaisse({ prix: it.price, ageJours: listedAgeDays(it), mini: (numeros[it.id] || {}).min ?? null, regle: regleGeneraleApp(),
         favoris: it.favourites ?? null, derniereBaisse: derniereBaisseLue(id, journal, histo), memo: memoA[id] || null });
       const d = baisseConseillee({ conseil: c, prix: it.price, ageJours: listedAgeDays(it), vues: Number.isFinite(it.views) ? it.views : null, favoris: Number.isFinite(it.favourites) ? it.favourites : null,
         offres: null, plancher: plancherVente(numeros[id] || null), comparables: indexBc ? comparablesDe({ marque: it.brand, titre: it.title, prix: it.price }, indexBc) : null });
@@ -14935,7 +14936,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return () => { stop = true; };
   }, [tipsOpen, showReprice, repriceList.length, ebayVivantes]);
   // Le prix conseillé sur eBay : la MÊME baisse (en proportion) que celle
-  // conseillée sur Vinted, appliquée au prix eBay, jamais sous l'achat + 10 %.
+  // conseillée sur Vinted, appliquée au prix eBay, jamais sous SON prix mini / SA règle générale (23 déc.).
   const baisseEbayDe = (r) => {
     const num = numeros[r.it.id]?.numero; if (!num || !(ebayVivantes instanceof Map)) return null;
     const cle = cleNum(num);
@@ -14957,8 +14958,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const prixConnu = memoEbay != null && !(Number.isFinite(capL) && Number.isFinite(Number(memo.at)) && capL > Number(memo.at)) ? memoEbay : e.prix;
     const fait = ebayBaisse[e.itemId] || (memoValable ? { etat: 'ok', prix: prixConnu, memo: true } : undefined);
     const prixActuel = fait && fait.etat === 'ok' && !fait.memo ? fait.prix : prixConnu;
-    // (12 nov.) La même règle mesurée (src/conseilPrix.js) : −10 % au plus, jamais sous l'achat + 10 %.
-    const sugg = baisseProportion(prixActuel, r.conseil, prixAchatDe(numeros[r.it.id], buyByNum)) ?? prixActuel;
+    // (12 nov.) La même règle mesurée (src/conseilPrix.js) : −10 % au plus, jamais sous SON prix mini / SA règle générale.
+    const sugg = baisseProportion(prixActuel, r.conseil, { mini: (numeros[r.it.id] || {}).min ?? null, regle: regleGeneraleApp() }) ?? prixActuel;
     // (9 octobre) La règle d'offre de l'annonce eBay : la MÊME garde que la
     // carte (`prixCompatibleRegle`, §11) — un prix à ou sous le seuil connu
     // n'est pas proposé (eBay le refuserait).
@@ -19756,6 +19757,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const t = await askText({ title: "Prix d'achat", desc: `${e.numero ? `N°${e.numero} · ` : ''}${it.title || ''}`, decimal: true, value: '', ok: VERBES.enregistrer, cancel: VERBES.annuler });
     if (t == null) return;
     ecrirePrixTape(it, t);   // la même écriture que la saisie en série et le numérotage
+  };
+  // (23 déc., sans-achat-10) « Poser » SON prix minimum d'une annonce (la même écriture que la colonne « mini » : `min` + `minAt`).
+  const saisirMiniAnnonce = async (it) => {
+    const e = numeros[it.id] || {};
+    const t = await askText({ title: tr('protp.mini.titre'), desc: `${e.numero ? `N°${e.numero} · ` : ''}${it.title || ''}`, decimal: true, value: e.min != null ? String(e.min) : '', ok: VERBES.enregistrer, cancel: VERBES.annuler });
+    if (t == null) return;
+    updatePair(it, { min: montantSeuil(t), minAt: new Date().toISOString() });
   };
   // Le prix PROPOSÉ d'une suggestion (reçu juste, sinon l'article seul ; jamais pour un lot).
   const propositionSuggestion = (a) => (a ? propositionPrixAchat({ identite: { achat: a, par: 'suggestion' }, ventilationDe: ventilationDeTx, estLot: estLotPropose }) : null);
@@ -24849,7 +24857,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       <div className="vrm-chat-offre-traiter vrm-mp-offre-fil" data-conv-offre-carte="" data-cible="offre" data-offre="attente" data-offre-au-dessus-mini={auDessusMini?String(Math.round(mini)):undefined} data-offre-mini={mini!=null?String(mini):undefined} data-offre-contre={contreMini!=null?String(contreMini):undefined}>
         <CarteOffre qui={openConv.header?.login||''} offre={off.prix} affiche={afficheCompare} mini={mini} fmt={fmtE} quand={evt&&evt.ts||null}
           plancher={<LignePlancher plancher={plancherDeItem(itemF,pc?.devise)} puce offre={off.prix} mini={mini} ambre={C.warn} onSaisir={annonceParId.get(String(itemF))?()=>saisirPrixAnnonce(annonceParId.get(String(itemF))):null}/>}
-          gestes={<div className="vrm-chat-offre-actions" data-offre-app={String(openConv.convId||'')}><GestesOffreVinted compte={String(openConv.acc?.vinted_user_id||'')} tx={off.tx} oid={off.oid} conv={openConv.convId} prix={off.prix} contre={contreMini!=null&&contreMini>=1?contreMini:null} decrit={decrit} plancher={itemF!=null&&(pc?.devise||'EUR')==='EUR'?plancherGardeApp(numeros[String(itemF)]||null):null} affiche={afficheCompare!=null?afficheCompare:(pc&&pc.prix!=null&&(pc.devise||'EUR')==='EUR'?pc.prix:null)} item={itemF!=null?String(itemF):null} avisNote={openConv.conversation?.opposite_user?<NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), uid).noteAcheteurs}/>:null}/></div>}/>
+          gestes={<div className="vrm-chat-offre-actions" data-offre-app={String(openConv.convId||'')}><GestesOffreVinted compte={String(openConv.acc?.vinted_user_id||'')} tx={off.tx} oid={off.oid} conv={openConv.convId} prix={off.prix} contre={contreMini!=null&&contreMini>=1?contreMini:null} decrit={decrit} plancher={itemF!=null&&(pc?.devise||'EUR')==='EUR'?plancherGardeApp(numeros[String(itemF)]||null,undefined,{prixC:pc&&Number(pc.prix)>0?Math.round(Number(pc.prix)*100):null,cle:'vinted:'+String(itemF)}):null} affiche={afficheCompare!=null?afficheCompare:(pc&&pc.prix!=null&&(pc.devise||'EUR')==='EUR'?pc.prix:null)} item={itemF!=null?String(itemF):null} avisNote={openConv.conversation?.opposite_user?<NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), uid).noteAcheteurs}/>:null}/></div>}/>
         {offreMsg && (offreMsg.err ? <AccEchec geste="offre.vinted" erreur={offreMsg.err}/> : <AccApres geste="offre.vinted" texte={offreMsg.ok} ensuite={null}/>)}
       </div>) };
   };
@@ -25083,7 +25091,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 {/* (22 déc., ia-reponses-22dec) La réponse proposée (IA de Chrome sinon modèle, filtrée ; l'envoi reste le champ ci-dessous). */}
                 {openConv.conversation?.allow_reply===false ? null : (()=>{ const itP = openConv.conversation?.transaction?.item_id; const annP = itP!=null ? annonceParId.get(String(itP)) : null;
                   const pP = annP && annP.price!=null && annP.price!=='' ? Number(annP.price && typeof annP.price==='object' ? annP.price.amount : annP.price) : null;
-                  // (revue du 22 déc.) UN plancher, celui de la garde : prix mini, sinon achat + 10 % (plancherDe) ; les offres DÉJÀ faites
+                  // (revue du 22 déc.) UN plancher, celui de la garde : prix mini, sinon ta règle générale (plancherDe) ; les offres DÉJÀ faites
                   // au fil (les siennes, officielles) : jamais une offre plus haute ; le drapeau lot de la transaction.
                   const plP = itP!=null ? plancherDe(numeros[String(itP)]||{}, buyByNum) : null;
                   const dejaP = (openConv.messages||[]).filter((m)=>m && m.kind==='offer' && m.offre && m.offre.sens==='envoyee' && Number(m.offre.montant) > 0).map((m)=>Math.round(Number(m.offre.montant)*100));
@@ -31403,7 +31411,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const marge = (it.price!=null && achat!=null && !isNaN(achat)) ? Math.round(Number(it.price) - achat - boost) : null;
             const ailleurs = lbcAussi.has(String(it.id));
             // (12 nov., Julien : « pas abusif ») Le conseil MESURÉ (src/conseilPrix.js, la même carte que
-            // le repricing) : 30 j en ligne, −10 % au plus, 14 j entre deux, jamais sous l'achat + 10 %.
+            // le repricing) : 30 j en ligne, −10 % au plus, 14 j entre deux, jamais sous ta règle générale.
             const conseil = soldBord ? null : conseilsPrix.get(String(it.id)) || null;
             const sugg = conseil ? conseil.sugg : null;
             // (29 oct., Julien : « augmente la taille des photos ; l'état plus
@@ -36341,7 +36349,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           onFermer={()=>setBcOuvert(false)}
           onAppliquer={(ls)=>{ const l2 = (ls||[]).filter((l)=>l && l.it && l.d && l.d.sugg > 0); if (!l2.length) return; setBcOuvert(false); setBaisseSelInit(null); setBaisseSel(l2.map((l)=>({ ...annonceBaisse(l.it), cible: l.d.sugg }))); }}
           onGeste={(l, k)=>{ setBcOuvert(false);
-            if (k === 'achat') { saisirPrixAnnonce(l.it); return; }
+            if (k === 'mini') { saisirMiniAnnonce(l.it); return; }
             if (k === 'offres') { demanderVue('offres'); onNav && onNav('cat_msg'); return; }
             const go = allerDormante({ it: l.it, geste: null }).aller[k === 'favoris' ? 'favoris' : 'republier']; if (go) go(); }}/>
       )}

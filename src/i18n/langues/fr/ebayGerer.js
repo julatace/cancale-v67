@@ -28,7 +28,7 @@ export default {
   "ebg.refusMini.d": "eBay refuse seul ces offres.",
   "ebg.refusMini.conf": "Le seuil sera ton prix minimum de cet article.",
   "ebg.pasFixe": "Enchère : pas d’offres ici.",
-  "ebg.prix.pourquoi": "Le refus automatique est réglé par eBay avec ton prix minimum (sinon achat + 10 %). Sans prix minimum, rien n’est envoyé.",
+  "ebg.prix.pourquoi": "Le refus automatique est réglé par eBay avec ton prix minimum (sinon ta règle générale). Sans prix minimum, rien n’est envoyé.",
   "ebg.g.degressif": "Prix dégressif",
   "ebg.deg.2": "Dès 2",
   "ebg.deg.3": "Dès 3",

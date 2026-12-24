@@ -6,7 +6,7 @@
 //      P2 pas de commandes / aucune aux frais lus ⇒ « pas su » (jamais un taux 0) ; table estimée VIDE, une ligne sans
 //         source officielle ignorée, une ligne officielle marquée « estimé » ;
 //      P3 le prix « même net » laisse AU MOINS le net Vinted (1 € → 3 000 €, plusieurs taux, fixe compris) ;
-//      P4 jamais sous le plancher (remonté et dit à l'écran ; gardé « sous » pour l'automatique) ;
+//      P4 jamais sous le plancher (remonté et dit à l'écran ; gardé « sous » pour l'automatique ; jamais l'achat — 23 déc.) ;
 //      P5 le choix : défaut « même prix », ancienne majoration ⇒ « + X % », UN réglage (`vrm_ebay_majoration`) :
 //         `majorationDe` se tait hors « + X % », `avecMajoration` garde le choix ;
 //      P6 la publication automatique lit le MÊME choix : « à chaque fois » ⇒ rien ne part, « même net » sans frais
@@ -104,8 +104,8 @@ const imp = (rel) => import(require('url').pathToFileURL(fichier(rel)).href);
   const sp = P.prixSelonChoix({ choix: { mode: 'net' }, prixVinted: 80, modele: m, plancher: { c: 9500, de: 'mini' } });
   const spA = P.prixSelonChoix({ choix: { mode: 'meme' }, prixVinted: 40, mini: '55', relever: false });
   const spB = P.prixSelonChoix({ choix: { mode: 'pct', pct: 10 }, prixVinted: 40, achat: '60' });
-  dit(sp.etat === 'ok' && sp.prixC === 9500 && sp.releve && spA.sousPlancher && spA.prixC === 4000 && spB.prixC === 6600,
-    'P4 jamais sous le plancher : remonté et dit (écran), gardé « sous » pour l’automatique ; achat + 10 %', [sp.prixC, spA.prixC, spB.prixC].join(','));
+  dit(sp.etat === 'ok' && sp.prixC === 9500 && sp.releve && spA.sousPlancher && spA.prixC === 4000 && spB.prixC === 4400 && !spB.sousPlancher && !spB.releve,
+    'P4 jamais sous le plancher : remonté et dit (écran), gardé « sous » pour l’automatique ; (23 déc.) le prix d’achat seul n’en est plus un', [sp.prixC, spA.prixC, spB.prixC].join(','));
   const ch = P.prixSelonChoix({ choix: { mode: 'choisir' }, prixVinted: 80, mini: 50 });
   dit(ch.etat === 'choisir' && ch.prixC === undefined && ch.plancherC === 5000, 'P4 « je choisis à chaque fois » : aucun prix pré-rempli, le plancher dit', JSON.stringify(ch));
 

@@ -28,7 +28,7 @@ export default {
   "ebg.refusMini.d": "eBay las rechaza solo.",
   "ebg.refusMini.conf": "El umbral será el precio mínimo de este artículo.",
   "ebg.pasFixe": "Subasta: sin ofertas aquí.",
-  "ebg.prix.pourquoi": "El rechazo automático lo fija eBay con tu precio mínimo (si no, compra + 10 %). Sin mínimo, no se envía nada.",
+  "ebg.prix.pourquoi": "El rechazo automático lo fija eBay con tu precio mínimo (si no, tu regla general). Sin mínimo, no se envía nada.",
   "ebg.g.degressif": "Precio por volumen",
   "ebg.deg.2": "Desde 2",
   "ebg.deg.3": "Desde 3",

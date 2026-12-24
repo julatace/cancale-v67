@@ -101,7 +101,7 @@ export default {
   "aidext.offres.q": "Accettare le offerte automaticamente",
   "aidext.offres.r": "Spento di base. Acceso, accetta un’offerta almeno pari al tuo prezzo minimo, dopo un ritardo casuale da 3 a 20 min, un’offerta alla volta. Senza prezzo minimo, non si accetta niente.",
   "aidext.baisse.q": "Ribasso automatico del prezzo",
-  "aidext.baisse.r": "Spento di base, regolato per account (−5, −10 o −15 % dopo 7, 14 o 30 giorni senza vendita). Mai sotto il tuo prezzo minimo, altrimenti sotto l’acquisto + 10 %; senza nessuno dei due, nessun ribasso.",
+  "aidext.baisse.r": "Spento di base, regolato per account (−5, −10 o −15 % dopo 7, 14 o 30 giorni senza vendita). Mai sotto il tuo prezzo minimo, altrimenti sotto la tua regola generale; senza nessuno dei due, nessun ribasso.",
   "aidext.passu.q": "«—» al posto di un numero",
   "aidext.passu.r": "«—» vuol dire «non letto»: la lettura non è riuscita (scheda chiusa, sessione scaduta…). Non è mai zero. Il motivo è accanto; apri vinted.fr per rileggere.",
   "aidext.importer.q": "Arrivare da un altro strumento",

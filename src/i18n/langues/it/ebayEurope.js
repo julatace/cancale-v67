@@ -89,7 +89,7 @@ export default {
   "ebaySoldes.arreter": "Interrompi",
   "ebaySoldes.arretee": "Saldi interrotti.",
   "ebaySoldes.arretKo": "Non interrotti: riprova.",
-  "ebaySoldes.pourquoi": "Il minimo: il tuo prezzo minimo, altrimenti acquisto + 10%. Senza nessuno dei due, l’articolo è escluso. Il server rilegge ogni prezzo su eBay prima di inviare. eBay mostra il vecchio prezzo barrato.",
+  "ebaySoldes.pourquoi": "Il minimo: il tuo prezzo minimo, altrimenti la tua regola generale. Senza nessuno dei due, l’articolo è escluso. Il server rilegge ogni prezzo su eBay prima di inviare. eBay mostra il vecchio prezzo barrato.",
   "ebayAG.titre": "Garanzia di autenticità",
   "ebayAG.sous": "Cosa dice eBay dei tuoi annunci",
   "ebayAG.lire": "Leggi da eBay",

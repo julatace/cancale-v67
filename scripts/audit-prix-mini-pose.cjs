@@ -26,7 +26,8 @@ if (args.includes('--recopie')) {
   fs.writeFileSync(BG0, bg.replace(v, b)); console.log('✅ bloc recopié'); process.exit(0);
 }
 const MUTATIONS = {
-  proposition: ["return { valeur: Math.ceil(Math.round(a * 110) / 100 - 1e-9), de: 'achat' };", "return { valeur: Math.floor(a * 1.05), de: 'achat' };"],
+  // (23 déc.) l'achat + 10 % remis comme proposition ⇒ rouge.
+  proposition: ["  if (Number.isFinite(c) && c > 0) return { valeur: c, de: 'connu' };\n  return { valeur: null, de: null };", "  if (Number.isFinite(c) && c > 0) return { valeur: c, de: 'connu' };\n  const a = pmMontant(arguments[0] && arguments[0].achat);\n  if (Number.isFinite(a) && a > 0) return { valeur: Math.ceil(Math.round(a * 110) / 100 - 1e-9), de: 'achat' };\n  return { valeur: null, de: null };"],
   recent: ['for (const c of cands) if (c.at > best.at)', 'for (const c of cands) if (true)'],
   identite: ["if (n && L.parNum[n]) cands.push(L.parNum[n]);", "for (const x of Object.values(L.parNum)) cands.push(x);"],
   lireMain: ["if (avecPm) { const pm =", "if (false) { const pm ="],
@@ -68,7 +69,7 @@ const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().
   if (P) {
     const pr = P.pmProposition;
     dit(pr({ connu: '45,5', achat: 30 }).valeur === 45.5 && pr({ connu: 45.5 }).de === 'connu', 'proposition : le prix mini déjà connu d’abord');
-    dit(pr({ achat: 49.99 }).valeur === 55 && pr({ achat: 50 }).valeur === 55 && pr({ achat: '72' }).valeur === 80, 'proposition : achat + 10 % arrondi à l’euro du dessus (49,99 → 55 ; 50 → 55 ; 72 → 80)', JSON.stringify([pr({ achat: 49.99 }), pr({ achat: 72 })]));
+    dit(pr({ achat: 49.99 }).valeur === null && pr({ achat: 50 }).valeur === null && pr({ achat: '72' }).valeur === null, '(23 déc.) proposition : un prix d’achat seul ne propose AUCUN prix mini (l’achat + 10 % est retiré)', JSON.stringify([pr({ achat: 49.99 }), pr({ achat: 72 })]));
     dit(pr({}).valeur === null && pr({ achat: '' }).valeur === null && pr({ achat: 'abc' }).valeur === null, 'proposition : sans base, RIEN (jamais deviné)');
     const N = (d) => P.pmNormalise(d, null, 1000, cleNum);
     dit(!N({ min: 40 }).ok && N({ min: 40 }).code === 'identite', 'poser : ni N° ni annonce ⇒ refusé');
@@ -101,7 +102,7 @@ const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().
     if (typeof C.prixMiniCarte !== 'function') dit(false, 'background.js : `prixMiniCarte` existe');
     else {
       const p = await C.prixMiniCarte({ quoi: 'proposer', articles: [{ num: '7', item: '5551' }, { num: '8', item: '5552' }] }, sender);
-      dit(p.ok && p.articles[0].proposition.valeur === 55 && p.articles[0].proposition.de === 'achat' && p.articles[1].proposition.valeur === null, 'proposer : N°7 acheté 49,99 ⇒ 55 € proposé ; N°8 sans achat ⇒ rien', JSON.stringify(p));
+      dit(p.ok && p.articles[0].proposition.valeur === null && p.articles[0].achat === 49.99 && p.articles[1].proposition.valeur === null, '(23 déc.) proposer : N°7 acheté 49,99 ⇒ rien proposé (son achat affiché comme repère) ; N°8 sans achat ⇒ rien', JSON.stringify(p));
       dit(!F.lignes.vrm_reglages_auto, 'proposer : rien n’est écrit');
       const s0 = await C.prixMiniCarte({ quoi: 'poser', articles: [{ num: '7', item: '5551', min: '58' }] }, sender);
       dit(!s0.ok && !F.lignes.vrm_reglages_auto, 'poser sans confirmation : rien n’est écrit', JSON.stringify(s0));

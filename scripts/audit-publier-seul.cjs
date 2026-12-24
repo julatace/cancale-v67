@@ -94,7 +94,7 @@ async function passe(mutation) {
   const a2 = PD.prixDepart({ marque: 'Nike', titre: 'Nike Air Max 90' }, v5, { prixMini: 50, prixAchat: 40 });
   const a3 = PD.prixDepart({ marque: 'Nike' }, [], { prixAchat: 40, marge: 1.1, prixMini: 60 });
   const a4 = PD.prixDepart({ marque: 'Nike' }, [], { estimationIA: 10, prixMini: 25 });
-  dit(a1.prix >= 44 && a2.prix >= 50 && a3.prix >= 60 && a4.prix >= 25, 'S4 jamais sous le plancher : achat + 10 % (44), prix mini (50, 60, 25), pour chaque règle', [a1.prix, a2.prix, a3.prix, a4.prix]);
+  dit(a1.prix < 44 && a2.prix >= 50 && a3.prix >= 60 && a4.prix >= 25, 'S4 jamais sous le plancher : prix mini (50, 60, 25), pour chaque règle ; (23 déc.) le prix d’achat seul n’en est plus un', [a1.prix, a2.prix, a3.prix, a4.prix]);
 
   // S5 le journal
   const prov = PS.provenances({ champs: { marque: 'Nike', taille: '42', prix: '45', titre: 'X' }, marques: { marque: 'sur', taille: 'verifier' }, saisis: new Set(['titre']), prixSource: 'ventes' });

@@ -14,7 +14,7 @@
 //     robot publié par l'extension (`robot.j` de la présence, src/robotJournal.js).
 // Rien ne change dans les moteurs, leurs défauts ni leurs gardes : tout est ÉTEINT par défaut, comme avant (sauf « retirée partout »
 // sur Leboncoin, allumé par défaut depuis le 9 déc. — `rpReglageDe`, la règle de l'extension). Le plancher (prix mini, sinon
-// achat + 10 %) n'est jamais franchi : `apercuBaisse` le prouve ligne par ligne (scripts/audit-automatismes-clairs.cjs).
+// ta règle générale) n'est jamais franchi : `apercuBaisse` le prouve ligne par ligne (scripts/audit-automatismes-clairs.cjs).
 import { plancherBaisse, baisseDue, centimesPoses, regleDuCompte, REGLE_CLE } from '../reglesAuto.js';
 import { bleamDe, reglageAutoNormalise } from '../reglagesAutoLigne.js';
 import { rpReglageDe } from '../retirerPartout.js';
@@ -116,7 +116,7 @@ export function etatAutomatisme(a, { load, comptes = [], serveur = null } = {}) 
 // L'EFFET EN CHIFFRES (ce que SES réglages permettent aujourd'hui, lu dans ses fiches) : { n, k } — `k` la clé de la phrase.
 //   offres   : articles avec un prix mini (une offre ≥ ce prix peut être acceptée)  — jamais sans prix mini
 //   refus    : articles avec un seuil de refus
-//   paliers  : articles avec un plancher (prix mini, sinon achat + 10 %)            — sans plancher, aucune contre-offre
+//   paliers  : articles avec un plancher (prix mini, sinon ta règle générale)            — sans plancher, aucune contre-offre
 //   baisse   : articles avec un plancher                                              — sans plancher, aucune baisse
 //   masquer / retirer : annonces en jeu dans la liste publiée ; `pasSu` (18 déc.) : la vente eBay en direct pas relue ⇒ « — »
 // `null` = pas su (fiches illisibles).

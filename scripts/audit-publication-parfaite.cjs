@@ -140,13 +140,14 @@ async function partieP() {
   // P3 confirmation d'un AUTRE prix.
   { const f = monter({ fiches: { f41: FICHE('f41', '41', { min: '70', prixSousPlancherOk: 6000 }) } }); const { l } = await publier(f);
     dit(l.fiches.f41.code === 'prix-mini' && gestes(f.j).length === 0, 'P3 la confirmation portait sur 60 € : elle ne vaut pas pour 65 €, rien ne part', l.fiches.f41); }
-  // P4 sans prix mini : l'achat + 10 % (62 € ⇒ 68,20 €).
+  // P4 (23 déc., Julien : « Prix d'achat plus 10 %, tu enlèves totalement cette règle ») sans prix mini, le prix d'achat
+  //    (62 €) n'est plus un plancher : la publication à 65 € part, et la raison ne parle jamais d'« achat + 10 % ».
   { const f = monter({ fiches: { f41: FICHE('f41', '41', { buyPrice: '62' }) } }); const { l } = await publier(f);
-    dit(l.fiches.f41.code === 'prix-mini' && /achat \+ 10 % \(68,20 €\)/.test(l.fiches.f41.raison) && gestes(f.j).length === 0, 'P4 sans prix mini, le plancher est l’achat + 10 % (68,20 €) : rien ne part', l.fiches.f41); }
-  // P5 l'achat rangé par N° (vinted_buyprice_by_num) compte aussi.
+    dit(l.fiches.f41.etape === 'fait' && l.fiches.f41.code !== 'prix-mini' && !/achat \+ 10/.test(String(l.fiches.f41.raison || '')) && seq(f.j) === 'PPPBM', 'P4 sans prix mini, le prix d’achat (62 €) ne bloque plus : la publication part', l.fiches.f41); }
+  // P5 l'achat rangé par N° (vinted_buyprice_by_num) ne bloque pas non plus.
   { const fs0 = { f41: FICHE('f41', '41') }; const f = monter({ fiches: fs0 }); f.lignes.main.vinted_buyprice_by_num = { 41: 62 };
     const { l } = await publier(f);
-    dit(l.fiches.f41.code === 'prix-mini' && gestes(f.j).length === 0, 'P5 l’achat rangé par N° (62 €) donne le plancher : rien ne part', l.fiches.f41); }
+    dit(l.fiches.f41.etape === 'fait' && seq(f.j) === 'PPPBM', 'P5 l’achat rangé par N° (62 €) ne fait plus de plancher : la publication part', l.fiches.f41); }
   // P6 le plancher pas relu : rien ne part.
   { const f = monter({ lectureKO: (u) => /vinted_buyprice_by_num/.test(u) }); const { l } = await publier(f);
     dit(l.fiches.f41.etape === 'arret' && gestes(f.j).length === 0, 'P6 le plancher n’a pas pu être relu : rien ne part', l.fiches.f41); }
@@ -292,6 +293,7 @@ const MUTATIONS = [
   ['bg', 'tache-sans-ecarts', "    if (Array.isArray(e.ecarts) && e.ecarts.length) f.ecarts =", "    if (false) f.ecarts ="],
   ['bg', 'photo-sans-geste', "code: 'photo-refusee', raison: `Vinted n’a pas accepté une photo (${o.status || 0}) — rien n’a été créé sur Vinted. Remplace-la dans le studio", "raison: `Vinted n’a pas accepté une photo (${o.status || 0}) — rien n’a été créé sur Vinted. Change-la"],
   ['regles', 'confirmation-ignoree', "  return { ok: confirme, prixC, plancherC: pl.c, de: pl.de, confirme };", "  return { ok: true, prixC, plancherC: pl.c, de: pl.de, confirme };"],
+  ['regles', 'achat-plancher-remis', "  return mini != null ? { c: mini, de: 'mini' } : null;\n}", "  const ach = centimesDe((fiche || {}).buyPrice);\n  return mini != null ? { c: mini, de: 'mini' } : ach != null ? { c: Math.ceil(ach * 1.1), de: 'achat' } : null;\n}"],
   ['regles', 'conseil-bloquant', "  if (su && n > 0) points.push({ cle: 'photosConseil', ok: n >= PHOTOS_CONSEIL, bloquant: false,", "  if (su && n > 0) points.push({ cle: 'photosConseil', ok: n >= PHOTOS_CONSEIL, bloquant: true,"],
   ['regles', 'photos-inventees', "  const su = nPhotos != null && Number.isFinite(Number(nPhotos));", "  const su = true;"],
   ['bg', 'aussi-sans-relecture', "    const rl = await relireAnnonceAussi(site, id, attendu, tClic);", "    const rl = { etat: 'ok', ecarts: [], relus: [], nonRelus: [] };"],

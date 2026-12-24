@@ -33,7 +33,7 @@ export default {
   "mparf.contre.sansPlancher": "Für dieses Paar ist keine Untergrenze bekannt (weder Mindestpreis noch Einkaufspreis).",
   "mparf.contre.sansPlancher.art": "Für diesen Artikel ist keine Untergrenze bekannt (weder Mindestpreis noch Einkaufspreis).",
   "mparf.contre.de.mini": "dein Mindestpreis",
-  "mparf.contre.de.achat": "Einkauf + 10 %",
+  "mparf.contre.de.achat": "deine allgemeine Regel",
   "mparf.contre.de.aucun": "keine",
   "mparf.contre.forcer": "Ich will diesen Preis trotzdem unter meiner Untergrenze vorschlagen",
   "mparf.contre.forcerSans": "Ich will diesen Preis ohne bekannte Untergrenze vorschlagen",

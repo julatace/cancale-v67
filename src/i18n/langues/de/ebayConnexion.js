@@ -70,7 +70,7 @@ export default {
   "ecx.politiques.inactives": "Verkaufsregeln bei eBay nicht aktiviert.",
   "ecx.etape.automatismes.titre": "Deine Automatiken",
   "ecx.etape.automatismes.phrase": "Alle aus. Du wählst, welche an sind.",
-  "ecx.etape.automatismes.pourquoi": "Jede Automatik ist standardmäßig aus und unterschreitet nie deine Untergrenze (Mindestpreis, sonst Einkauf + 10 %). Einschalten verlangt deine Bestätigung.",
+  "ecx.etape.automatismes.pourquoi": "Jede Automatik ist standardmäßig aus und unterschreitet nie deine Untergrenze (Mindestpreis, sonst deine allgemeine Regel). Einschalten verlangt deine Bestätigung.",
   "ecx.auto.allume": "An",
   "ecx.auto.eteint": "Aus",
   "ecx.auto.choisir": "Automatiken wählen",

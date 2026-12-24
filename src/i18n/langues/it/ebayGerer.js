@@ -28,7 +28,7 @@ export default {
   "ebg.refusMini.d": "eBay le rifiuta da solo.",
   "ebg.refusMini.conf": "La soglia sarà il prezzo minimo di questo articolo.",
   "ebg.pasFixe": "Asta: niente offerte qui.",
-  "ebg.prix.pourquoi": "Il rifiuto automatico è impostato da eBay con il tuo prezzo minimo (altrimenti acquisto + 10%). Senza minimo, nulla viene inviato.",
+  "ebg.prix.pourquoi": "Il rifiuto automatico è impostato da eBay con il tuo prezzo minimo (altrimenti la tua regola generale). Senza minimo, nulla viene inviato.",
   "ebg.g.degressif": "Prezzo a scalare",
   "ebg.deg.2": "Da 2",
   "ebg.deg.3": "Da 3",

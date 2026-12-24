@@ -397,6 +397,7 @@ import ecran_ebay_fini_22 from './en/ebayFini22.js';   // (22 déc., ebay-fini) 
 import ecran_conseils from './en/conseils.js';   // (23 déc., ext-conseils) meilleures heures, venir de Vintex/Bleam, aide de l'extension
 import ecran_argent_analyses from './en/argentAnalyses.js';   // (23 déc., lot argent-analyses) Argent › Analyses
 import ecran_gestes_23dec from './en/gestes23dec.js';   // (23 déc., ext. 5.778) « Tout mettre en pause », le plafond des actions groupées
+import ecran_proteger_prix from './en/protegerPrix.js';   // (23 déc., sans-achat-10) « Comment protéger tes prix ? »
 import ecran_retraits22 from './en/retraits22.js';
 import ecran_ia_cinq from './en/iaCinq.js';   // (22 déc., ia-cinq-idees) format de colis, relancer, vérifier, publié deux fois, lot
 import ecran_lancement23 from './en/lancement23.js';   // (23 déc., lancement)
@@ -1352,9 +1353,9 @@ export default {
   "favoris.sansVente.remise": "Discount",
   "favoris.sansVente.remiseAria": "Discount in % for {titre}",
   "favoris.sansVente.offre": "Offer at {apres} (−{pct} %)",
-  "favoris.sansVente.offreLimitee": "Offer at {apres} (−{pct} %): never below your cost + 10 % ({plancher})",
+  "favoris.sansVente.offreLimitee": "Offer at {apres} (−{pct} %): never below your general rule ({plancher})",
   "favoris.sansVente.achatInconnu": "Purchase price not entered: VRM suggests nothing, type your discount.",
-  "favoris.sansVente.auPlancher": "No discount possible: never below your cost + 10 % ({plancher}).",
+  "favoris.sansVente.auPlancher": "No discount possible: never below your general rule ({plancher}).",
   "favoris.sansVente.remiseInvalide": "Discount: a whole number from 1 to 99.",
   "favoris.sansVente.proposer": { one: "Offer {n} favourite a deal", other: "Offer the {n} favourites a deal" },
   "favoris.sansVente.personne": "Nobody to write to",
@@ -1370,7 +1371,7 @@ export default {
   "favoris.sansVente.pasLu": "Listings not read: open vinted.fr on this account.",
   "favoris.sansVente.vide": "No listing online for {j} days with at least {n} favourites.",
   "favoris.sansVente.prepare": { one: "Offer prepared for {titre}: {n} favourite ticked. Check the message, then “Send”.", other: "Offer prepared for {titre}: {n} favourites ticked. Check the message, then “Send”." },
-  "favoris.sansVente.refusPlancher": "An offer falls below your cost + 10 % ({plancher}): raise it before sending.",
+  "favoris.sansVente.refusPlancher": "An offer falls below your general rule ({plancher}): raise it before sending.",
   "favoris.qui.titre": "Who",
   "favoris.qui.resume": "{a} listings · {n} people",
   "favoris.qui.aide": "Tap a listing to write to the people who like it. VRM never shows who.",
@@ -3158,4 +3159,5 @@ export default {
   ...ecran_ebayErreurs,
   ...ecran_ebayGerer,
   ...ecran_argent_analyses,
+  ...ecran_proteger_prix,
 };

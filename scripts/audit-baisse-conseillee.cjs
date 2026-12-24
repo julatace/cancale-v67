@@ -4,9 +4,9 @@
 //  Les VRAIES règles (src/baisseConseillee.js sur src/conseilPrix.js, src/plancherOffre.js,
 //  src/baissePrix.js) tournent sur des annonces INVENTÉES (dépôt public, aucune donnée réelle) :
 //    A  moins de 30 j en ligne, âge ou prix pas lus, vendue ⇒ RIEN (aucun prix à la mise en ligne) ;
-//       prix d'achat pas saisi ⇒ « Prix d'achat ? », jamais un montant (§2.5) ;
+//       ni prix mini ni règle générale ⇒ « Prix minimum ? », jamais un montant (23 déc.) ;
 //    B  balayage (prix 5–600 €, achats, frais, âges, vues, favoris variés) : jamais plus de −10 %,
-//       jamais sous le plancher complet (achat + frais connus) NI sous l'achat + 10 %, toujours
+//       jamais sous le plancher complet (achat + frais connus) NI sous le prix mini, toujours
 //       un entier strictement sous le prix ; au plancher ⇒ dit (« au plancher ») ;
 //    C  ce qui passe AVANT une baisse : une offre reçue LUE ⇒ garder ; pas lue ⇒ pas un « aucune » ;
 //       des favoris LUS (≥ 3) ⇒ garder + offre aux favoris ; peu de vues LUES ⇒ garder + republier ;
@@ -43,15 +43,22 @@ async function controles(dir, parler) {
   const P = await imp('baissePrix.js');
   if (!B || !C) return ko + 1;
   const conseil = (o) => C.conseilBaisse({ maintenant: T0, ...o });
-  const D = (o) => { try { return B.baisseConseillee({ conseil: conseil({ prix: o.prix, ageJours: o.ageJours, achat: o.achat, favoris: o.favoris, derniereBaisse: o.derniereBaisse, memo: o.memo }), ...o }); } catch (e) { return { decision: 'leve:' + e.message, raisons: [] }; } };
+  // (23 déc., Julien : « Prix d'achat plus 10 %, tu enlèves totalement cette règle ») le plancher d'une proposition est le PRIX
+  //    MINI (sinon SA règle générale) — plus l'achat. Les cas d'avant gardent LEUR plancher, posé comme prix mini (achat 40 € ⇒
+  //    mini 44 €) ; `mini: null` explicite = ni prix mini ni règle (le prix d'achat, lui, ne suffit plus).
+  const MINI = (achat) => (achat == null || !(Number(achat) > 0) ? null : Math.ceil(Number(achat) * 110) / 100);
+  const D = (o) => { try { return B.baisseConseillee({ conseil: conseil({ prix: o.prix, ageJours: o.ageJours, mini: 'mini' in o ? o.mini : MINI(o.achat), regle: o.regle || null, achat: o.achat, favoris: o.favoris, derniereBaisse: o.derniereBaisse, memo: o.memo }), ...o }); } catch (e) { return { decision: 'leve:' + e.message, raisons: [] }; } };
   const cles = (d) => (d.raisons || []).map((r) => r.cle).join(' ');
 
   // A — rien à la mise en ligne, rien sans données lues
   dit(D({ prix: 100, ageJours: 10, achat: 40 }).decision === null, 'A1 10 j en ligne ⇒ rien (aucun prix à la mise en ligne)');
   dit(D({ prix: 100, ageJours: 29, achat: 40 }).decision === null && D({ prix: 100, ageJours: 30, achat: 40 }).decision === 'baisser', 'A2 la borne : 29 j ⇒ rien, 30 j ⇒ une proposition');
   dit(D({ prix: 100, ageJours: null, achat: 40 }).decision === null && D({ prix: null, ageJours: 45, achat: 40 }).decision === null, 'A3 âge ou prix pas lus ⇒ rien');
-  const dA = D({ prix: 100, ageJours: 60, achat: null });
-  dit(dA.decision === 'achat' && dA.sugg == null && /bc\.r\.achat/.test(cles(dA)), 'A4 prix d\'achat pas saisi ⇒ « Prix d\'achat ? », aucun montant', JSON.stringify(dA));
+  const dA = D({ prix: 100, ageJours: 60, achat: null }), dA2 = D({ prix: 100, ageJours: 60, achat: 40, mini: null });
+  dit(dA.decision === 'mini' && dA.sugg == null && /bc\.r\.mini/.test(cles(dA)) && dA2.decision === 'mini' && dA2.sugg == null,
+    'A4 ni prix mini ni règle générale (même avec un prix d\'achat connu) ⇒ « Prix minimum ? », aucun montant', JSON.stringify([dA, dA2]));
+  const dRg = D({ prix: 100, ageJours: 60, achat: 40, mini: null, regle: { v: 1, pct: 92 }, vues: 80 });
+  dit(dRg.decision === 'baisser' && dRg.sugg >= 92, 'A5 sans prix mini, SA règle générale (92 %) ⇒ une proposition jamais sous 92 €', JSON.stringify(dRg));
   dit(B.baisseConseillee({ conseil: { sugg: null, pourquoi: 'vendue' }, prix: 100, ageJours: 60 }).decision === null, 'A5 vendue ⇒ rien');
   dit(B.baisseConseillee({ conseil: { sugg: 90, prix: 100, plancher: 44, nouveau: true }, prix: 100, ageJours: 12, vues: 300, favoris: 0 }).decision === null, 'A6 même si on lui passe une proposition, une annonce de 12 j n\'en reçoit aucune (défense en profondeur)');
 
@@ -64,11 +71,11 @@ async function controles(dir, parler) {
     const d = D({ prix: pr, ageJours: age, achat, vues, favoris: fav, plancher: pl });
     if (d.decision !== 'baisser') continue;
     nB++;
-    const plC = Math.max(Math.ceil((achat + frais) * 100 / 100), C.plancherConseil(achat));
+    const plC = Math.max(Math.ceil((achat + frais) * 100 / 100), C.plancherConseil({ mini: MINI(achat) }));
     const ok = Number.isInteger(d.sugg) && d.sugg * 100 < Math.round(pr * 100) && d.sugg * 100 >= Math.round(pr * 100) * 0.9 - 1e-9 && d.sugg >= plC && d.pct <= 10;
     if (!ok && !pire) pire = { pr, achat, frais, age, vues, fav, d: { sugg: d.sugg, pct: d.pct } };
   }
-  dit(!pire && nB > 100, `B1 ${nB} baisses sur ${n} cas : jamais plus de −10 %, jamais sous achat + frais ni achat + 10 %, un entier sous le prix`, JSON.stringify(pire));
+  dit(!pire && nB > 100, `B1 ${nB} baisses sur ${n} cas : jamais plus de −10 %, jamais sous achat + frais ni le prix mini, un entier sous le prix`, JSON.stringify(pire));
   const dPl = D({ prix: 100, ageJours: 120, achat: 40, vues: 300, favoris: 0, plancher: { etat: 'ok', plancher: 9700 } });
   dit(dPl.decision === 'baisser' && dPl.sugg === 97 && dPl.auPlancher === true && /bc\.r\.plancherOk/.test(cles(dPl)), 'B2 −10 % passerait sous le plancher (97 €) ⇒ 97 €, « au plancher », dit', JSON.stringify(dPl));
   const dPl2 = D({ prix: 100, ageJours: 120, achat: 40, plancher: { etat: 'ok', plancher: 10000 } });
@@ -76,7 +83,7 @@ async function controles(dir, parler) {
   const dPa = D({ prix: 100, ageJours: 60, achat: 40, vues: 80, plancher: { etat: 'partiel', plancher: 4500 } });
   dit(dPa.decision === 'baisser' && dPa.plancherPartiel === true && /bc\.r\.plancherAuMoins/.test(cles(dPa)), 'B4 frais pas tous saisis ⇒ plancher « au moins », dit');
   const dMa = D({ prix: 100, ageJours: 60, achat: 40, vues: 80, plancher: { etat: 'ok', plancher: 4100 } });
-  dit(/bc\.r\.plancherMarge/.test(cles(dMa)) && dMa.plancher === 44, 'B5 le plancher dit est le plus haut, nommé : achat + 10 % (44 €) au-dessus d\'achat + frais (41 €)', JSON.stringify(dMa.raisons));
+  dit(/bc\.r\.plancherMarge/.test(cles(dMa)) && dMa.plancher === 44, 'B5 le plancher dit est le plus haut, nommé : son prix mini (44 €) au-dessus d\'achat + frais (41 €)', JSON.stringify(dMa.raisons));
 
   // C — avant une baisse
   dit(D({ prix: 100, ageJours: 60, achat: 40, offres: 2 }).decision === 'garder' && D({ prix: 100, ageJours: 60, achat: 40, offres: 2 }).geste === 'offres', 'C1 deux offres reçues lues ⇒ garder (réponds-y)');
@@ -154,7 +161,7 @@ const MUTATIONS = [
   ['pas lu = aucun favori', 'const freine = v != null && f === 0 &&', 'const freine = v != null && (f === 0 || f == null) &&'],
   ['quatre ventes suffisent', 'export const SEUIL_COMPARABLES = 5;', 'export const SEUIL_COMPARABLES = 4;'],
   ['mise en ligne conseillée', 'if (!Number.isFinite(age) || age < AGE_MIN_J) return vide(\'age\');', 'if (!Number.isFinite(age)) return vide(\'age\');'],
-  ['achat deviné', "if (c.pourquoi === 'achat' || (plancher && plancher.etat === 'achat')) return", "if (false) return"],
+  ['sans protection, une baisse quand même', "if (c.pourquoi === 'sans-plancher') return", "if (false) return"],
   ['mémo oublié', 'if (c.nouveau === false) sugg = Math.round(Number(c.sugg));', 'if (false) sugg = 0;'],
   ['comparable par titre', 'const it = itemLot ? extras.items[itemLot] || null : (t && t.item ? extras.items[t.item] || null : null);', "const it = itemLot ? extras.items[itemLot] || null : (t && t.item ? extras.items[t.item] || null : Object.values(extras.items).find((x) => x.title === r[7]) || null);"],
   ['douce = pleine', 'export const BAISSE_DOUCE_PCT = 5;', 'export const BAISSE_DOUCE_PCT = 10;'],
@@ -162,7 +169,7 @@ const MUTATIONS = [
 
 (async () => {
   const SRC = path.join(R, 'src');
-  const FICHIERS = ['baisseConseillee.js', 'conseilPrix.js', 'statsVentes.js', 'ceQuiRapporte.js', 'baissePrix.js'];
+  const FICHIERS = ['baisseConseillee.js', 'plancherPrix.js', 'conseilPrix.js', 'statsVentes.js', 'ceQuiRapporte.js', 'baissePrix.js'];
   let ko = await controles(SRC, true);
   // H — l'app (lue en texte, commentaires retirés)
   const sans = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1');

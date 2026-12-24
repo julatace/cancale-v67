@@ -4,7 +4,7 @@ export default {
     "one": "{n} price drop suggested",
     "other": "{n} price drops suggested"
   },
-  "baisseProp.pied": "Never below your floor (minimum price, otherwise purchase + 10%). Nothing goes out without your “Yes”.",
+  "baisseProp.pied": "Never below your floor (minimum price, otherwise your general rule). Nothing goes out without your “Yes”.",
   "baisseProp.autres": {
     "one": "And {n} more. Never below your floor; nothing goes out without your “Yes”.",
     "other": "And {n} more. Never below your floor; nothing goes out without your “Yes”."

@@ -17,6 +17,7 @@
 //
 // VUE PURE : elle ne lit aucune donnée et ne porte aucune règle — elle dessine l'objet de `articleFiche`
 // (src/ficheProduit.js) et les gestes que lui passe `FichePaire.jsx`. Aucun style en ligne : src/natif/fiche.css.
+import AlerteSansMini from '../../protegerPrix/AlerteSansMini.jsx';
 import React from 'react';
 import { PagePoussee, Groupe, Rangee, Plaque, Bouton, BoutonIcone, Feuille, Herite, Glyphe, useContenuLarge } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
@@ -234,6 +235,9 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
                   <span className="n-i29-pilule">{x.lib}</span></Puce>)}
               </div>
             </div> : null}
+            {/* (23 déc., Julien) Ni prix minimum ni règle générale : VRM le dit ICI, sur l'article (« Poser » ouvre le champ). */}
+            {fait('mini') && edition !== 'mini' && porteDe(fait('mini')) === 'mini' ? <AlerteSansMini miniC={Number.isInteger(fait('mini').cents) ? fait('mini').cents : null}
+              onPoser={() => setEdition('mini')} onRegle={typeof portes.regleGenerale === 'function' ? portes.regleGenerale : null}/> : null}
             {/* (20 déc.) « Accepter seul les offres » : l'interrupteur et ce qu'il fait pour CE prix mini (rangé par FichePaire.jsx). */}
             {blocs.miniAuto && edition !== 'mini' && (ordi || !blocs.miniAutoV4) ? blocs.miniAuto : null}
           </section> : null}

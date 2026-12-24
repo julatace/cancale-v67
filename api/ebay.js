@@ -104,6 +104,7 @@ import { skuLot, numerosDeSkuLot, conditionDescriptionPropre } from '../src/ebay
 import { avecMarche, marcheCourant, marcheDuCompte, MARCHE_DEFAUT, lienAnnonce } from './_lib/ebay-marches.js';
 // (9 déc., ebay-variations-quantite) Une annonce, plusieurs variantes (un N° chacune) · plusieurs exemplaires d'un N°.
 import { preparerVariations, variationsXml, aspectsSansVariante, lireVariations, lireQuantite, skusDeVariantes } from './_lib/ebay-variations.js';
+import { ouvrirPrixRef } from './_lib/prix-reference.js';   // (23 déc.) le prix de référence de SA règle générale
 
 // ── LECTURE des données eBay du vendeur (centraliser dans VRM) ───────────────
 // Julien : « capte absolument tout d'eBay ». C'est une LECTURE (comme la moisson
@@ -1649,7 +1650,8 @@ function texteOffre(m) {
   return t.length > 2000 ? null : t;
 }
 // (10 déc.) Le plancher d'une annonce eBay (centimes) : undefined = pas su · null = aucun plancher posé · { c, de }.
-async function plancherOffre(listingId, ctx) {
+// (23 déc.) `prixC` : le prix eBay vu ; sans prix mini, SA règle générale sur le PRIX DE RÉFÉRENCE (`ouvrirPrixRef`).
+async function plancherOffre(listingId, ctx, prixC = null) {
   const [d, lv] = await Promise.all([lireDonnee(ligneDe('ebay_listings', ctx), ctx.owner), lectureVendeur({ owner: ctx.owner, lireReglageVendeur }).catch(() => ({}))]);
   if (d === undefined || !lv || lv.mk === undefined || lv.planchers === undefined) return undefined;
   const x = Array.isArray(d && d.items) ? d.items.find((it) => it && String(it.itemId) === String(listingId)) : null;
@@ -1659,7 +1661,10 @@ async function plancherOffre(listingId, ctx) {
   if (pd === 'perime') return undefined;
   if (pd === 'absent') return null;
   const maj = majorationDe(lv.majoration, ctx.compte && !ctx.compte.principal && ctx.compte.cle ? String(ctx.compte.cle) : 'principal');
-  return plancherEbay(lv.planchers, num, maj) || null;
+  const pr = await ouvrirPrixRef({ lireDonnee, modifierDonnee, owner: ctx.owner });
+  const ref = pr.de('ebay:' + String(listingId), Number.isInteger(prixC) && prixC > 0 ? prixC : null);
+  await pr.fermer();
+  return plancherEbay(lv.planchers, num, maj, ref) || null;
 }
 async function handleOffre(b, ctx) {
   // ⚠️ Une offre acceptée VEND la paire : sans confirmation explicite, rien ne
@@ -1696,10 +1701,10 @@ async function handleOffre(b, ctx) {
   const jg = jugerOffre(lireItemRelance(g.xml), { listingId, prixVu: b.prixVu, remise }, { devise: marcheCourant().devise });
   if (!jg.ok) return { status: jg.status, body: jg.body };
   // ⚠️ (10 déc., Julien : « pareil pour eBay » — les messages et offres aux intéressés) LE PLANCHER : l'offre ne passe JAMAIS sous
-  //    son prix mini, sinon son prix d'achat + 10 % (la publication `vrm_planchers_ebay`, la même règle que la baisse par règle et le
-  //    code promo, majoration eBay comprise). Plancher pas relu (publication périmée, numérotation illisible) ⇒ rien ne part ;
-  //    aucun plancher posé pour ce N° (ni prix mini ni achat) ⇒ l'offre part au % qu'il a choisi (comme les favoris Vinted).
-  const pl = await plancherOffre(listingId, ctx);
+  //    son prix mini, sinon SA règle générale sur le prix de référence (23 déc. : plus l'achat + 10 % ; la publication
+  //    `vrm_planchers_ebay`, majoration eBay comprise). Plancher pas relu (publication périmée, numérotation illisible) ⇒ rien
+  //    ne part ; ni prix mini ni règle générale pour ce N° ⇒ l'offre part au % qu'il a choisi (SON clic, offre par offre).
+  const pl = await plancherOffre(listingId, ctx, jg.prixCents);
   if (pl === undefined) return { status: 503, body: { ok: false, reason: 'plancher-pas-su', error: 'Je n\'ai pas pu relire ton prix mini — rien n\'a été envoyé.' } };
   if (pl && jg.offreCents < pl.c) {
     const remiseMax = Math.floor((1 - pl.c / jg.prixCents) * 100);
@@ -2447,7 +2452,7 @@ const vacancesEbay=creerVacancesEbay({lireDonnee,modifierDonnee,
 const dormantesEbay=creerDormantesEbay({lireDonnee,modifierDonnee,lireReglageVendeur,accessToken,fetcher:fetchEbay,marche:()=>marcheCourant(),
   reviser:(b,ctx)=>handleRevise(b,ctx)});
 // (9 déc., lot ebay-plus) api/_lib/ebay-plus.js. Le code promo relit SES annonces en ligne chez eBay avec leur
-// plancher (la lecture des automatismes : prix vu, prix mini sinon achat + 10 %, majoration) — jamais sous le plancher.
+// plancher (la lecture des automatismes : prix vu, prix mini sinon ta règle générale, majoration) — jamais sous le plancher.
 const ebayPlus=creerEbayPlus({accessToken:jetonDe,jetonApplicationScope,tradingCall,apiOrigin:EBAY_API,marche:()=>marcheCourant(),
   lireAnnoncesPlancher:async(ctx)=>{const r=await automatismesEbay.lire({annonces:true},ctx);const x=r&&r.body;if(!x||!x.ok)return undefined;
     if(!Array.isArray(x.annonces))return {annonces:null,raison:x.raisonAnnonces||'pas-lu'};
@@ -2461,30 +2466,31 @@ const reglagesVente=creerReglagesVente({lireReglageVendeur,accessToken,fetcher:f
 // échanger) : elle sort aussitôt des colis à faire, sans attendre la synchro.
 // (11 nov., ebay-complet) Les REMISES (période, quantité) posées et retirées sur SON clic.
 // (9 déc., lot ebay-europe) LE PLANCHER DE CHAQUE ANNONCE EN LIGNE, relue chez eBay (prix, devise, SKU ⇒ N°) : la règle
-// `plancherEbay` (prix mini, sinon achat + 10 %, + la majoration eBay) — une remise ne passe jamais dessous. undefined = pas su.
+// `plancherEbay` (prix mini, sinon ta règle générale, + la majoration eBay) — une remise ne passe jamais dessous. undefined = pas su.
 async function planchersEnLigne(ctx, token) {
   const [l, lv] = await Promise.all([listeVendeur(token), lectureVendeur({ owner: ctx.owner, lireReglageVendeur })]);
   if (!l.ok || !l.complet || lv.mk === undefined || lv.planchers === undefined) return undefined;
   const pd = planchersDit(lv.planchers);
   const maj = majorationDe(lv.majoration, refCompteAuto(ctx.compte));
   const m = new Map();
+  const pr = await ouvrirPrixRef({ lireDonnee, owner: ctx.owner });   // (23 déc.) la base de SA règle générale (ligne synchronisée)
   for (const a of l.actives) {
     const id = String(a.itemId || ''); if (!ID_EBAY.test(id)) continue;
     const num = numDeAnnonce({ sku: a.sku, itemId: id, debut: a.depuis }, lv.mk);
     const p = Number(a.price);
     m.set(id, { prixC: Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null, devise: a.currency || marcheCourant().devise, num, titre: a.title || '', photo: a.photo || '',
-      plancherLu: !pd, plancher: num && !pd ? plancherEbay(lv.planchers, num, maj) : null });
+      plancherLu: !pd, plancher: num && !pd ? plancherEbay(lv.planchers, num, maj, pr.de('ebay:' + id, Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null)) : null });
   }
   return m;
 }
 // (9 déc., lot ebay-marketing) Chaque annonce rangée vient AVEC son prix, sa devise, son N° (SKU `VRM-{n°}` traduit par
-// la numérotation 013) et SON plancher (prix mini, sinon achat + 10 %, remonté de la majoration eBay — publié par
+// la numérotation 013) et SON plancher (prix mini, sinon ta règle générale, remonté de la majoration eBay — publié par
 // l'app, `vrm_planchers_ebay`) : `plancher` undefined = pas su (publication absente ou périmée) ⇒ l'article est écarté.
 const remisesEbay=creerRemisesEbay({fetcher:fetchEbay,accessToken:jetonDe,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,lirePlanchers:planchersEnLigne,devise:()=>'EUR',   // le plancher est en euros : une annonce dans une autre devise est écartée, jamais convertie
-  lireAnnonces:async(ctx)=>{const [d,lv]=await Promise.all([lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner),lectureVendeur({owner:ctx.owner,lireReglageVendeur})]);if(d===undefined)return undefined;
+  lireAnnonces:async(ctx)=>{const [d,lv,pr]=await Promise.all([lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner),lectureVendeur({owner:ctx.owner,lireReglageVendeur}),ouvrirPrixRef({lireDonnee,owner:ctx.owner})]);if(d===undefined)return undefined;
     const pd=lv.planchers===undefined?'pas-su':planchersDit(lv.planchers),maj=majorationDe(lv.majoration,ctx.compte&&!ctx.compte.principal&&ctx.compte.cle?String(ctx.compte.cle):'principal');
     return Array.isArray(d?.items)?d.items.map(x=>{const itemId=String(x.itemId||'');const num=lv.mk===undefined?'':numDeAnnonce({sku:x.sku,itemId,debut:x.depuis||''},lv.mk);
-      return {itemId,prixC:centimesEbay(x.price),devise:x.currency||'',num,plancher:!num?null:pd?undefined:plancherEbay(lv.planchers,num,maj)};}).filter(x=>x.itemId):[];}});
+      return {itemId,prixC:centimesEbay(x.price),devise:x.currency||'',num,plancher:!num?null:pd?undefined:plancherEbay(lv.planchers,num,maj,pr.de('ebay:'+itemId,centimesEbay(x.price)))};}).filter(x=>x.itemId):[];}});
 const europeEbay=creerEuropeEbay({accessToken:jetonDe,lireDonnee,modifierDonnee,lireReglageVendeur,fetcher:fetchEbay,apiOrigin:EBAY_API,marche:()=>marcheCourant(),listeVendeur:(t)=>listeVendeur(t)});
 const authenticiteEbay=creerAuthenticiteEbay({jetonApplication,fetcher:fetchEbay,apiOrigin:EBAY_API,marche:()=>marcheCourant(),
   lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return new Set((Array.isArray(d?.items)?d.items:[]).map(x=>String(x&&x.itemId||'')).filter(Boolean));}});

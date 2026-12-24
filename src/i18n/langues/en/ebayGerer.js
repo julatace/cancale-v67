@@ -28,7 +28,7 @@ export default {
   "ebg.refusMini.d": "eBay declines them for you.",
   "ebg.refusMini.conf": "The threshold will be this item’s minimum price.",
   "ebg.pasFixe": "Auction: no offers here.",
-  "ebg.prix.pourquoi": "Auto-decline is set on eBay from your minimum price (otherwise cost + 10%). Without a minimum, nothing is sent.",
+  "ebg.prix.pourquoi": "Auto-decline is set on eBay from your minimum price (otherwise your general rule). Without a minimum, nothing is sent.",
   "ebg.g.degressif": "Volume pricing",
   "ebg.deg.2": "From 2",
   "ebg.deg.3": "From 3",
