@@ -221,7 +221,7 @@ async function main() {
         const p73 = vus['v:7003'], r73 = p73 ? rgb(p73.couleur) : [];
         dit(!!p73 && p73.etatNum === 'a-verifier' && r73[0] > 110 && r73[2] < 90, `D ${T} un N° à vérifier sur son carton ⇒ ambre`, p73 && `${p73.etatNum} ${p73.couleur}`);
         dit(!!p117 && p117.etatNum === 'ok' && rgb(p117.couleur)[0] < 60, `D ${T} un N° sans souci reste à l'encre`, p117 && p117.couleur);
-        dit(!!p42b && p42b.emplEtat === 'pas-range' && /Pas rangée/.test(p42b.empl), `C ${T} une paire pas rangée le dit`, p42b && p42b.empl);
+        dit(!!p42b && p42b.emplEtat === 'pas-range' && /Pas rangé/.test(p42b.empl), `C ${T} une paire pas rangée le dit`, p42b && p42b.empl);
         E = await ecran(pg);
         dit(!!E && E.vue === 'fin', `F ${T} après le dernier colis : le récapitulatif`, E && E.vue);
         await pg.waitForTimeout(900); // l'écriture de l'app est différée de 500 ms

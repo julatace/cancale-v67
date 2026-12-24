@@ -106,7 +106,7 @@ export default {
   "tvb.parametres": "See everything in Settings",
   "rl.avantLe": "before {d}",
   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » : le N° et sa place en très grand (src/OuEstLaPaire.jsx).
-  "oe.bouton": "Where is it?",
+  "oe.bouton": "Where is the item?",
   "oe.dialogue": "Where is No.{num}",
   "oe.rangee": "Row",
   "oe.case": "Slot",
