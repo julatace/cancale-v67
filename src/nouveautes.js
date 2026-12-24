@@ -41,6 +41,10 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., ebay-litiges) « Répondre » ouvre le retour / le litige DANS VRM ; litige de paiement accepté sans pièce ; « Ventes eBay en
+  // direct » proposé à la connexion ; transporteur ajouté et pays exclus dans « Livraison ».
+  { id: 'ebay-litiges-dans-vrm', date: '2026-12-24', titre: 'eBay : retours et litiges réglés dans VRM', phrase: 'Accepter, rembourser, contester, sans ouvrir eBay.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-livraison-pays', date: '2026-12-24', titre: 'eBay : ajoute un transporteur, exclus des pays', phrase: 'Réglages de vente → Livraison, l’acheteur paie le port.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
