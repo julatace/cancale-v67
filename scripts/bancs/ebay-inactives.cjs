@@ -207,6 +207,14 @@ async function ouvrir(b, vp, opts = {}) {
     if (body.action === 'status') return j({ ok: true, connected: opts.connected !== false });
     if (body.action === 'offreinfo') return j({ ok: true, eligibles: [], complet: true });
     if (body.action === 'finances') return j({ ok: false, reason: 'scope', error: 'x' });
+    // (24 déc., ebay-finitions3, point 44) « À un autre prix » : la garde vit AU SERVEUR (audit-ebay-finitions3 exécute la vraie
+    // route) ; ce faux serveur rend SA forme : sous le plancher de 80 € ⇒ 409 `garde-prix` à confirmer, au centime près.
+    if ((body.action === 'relanceverif' || body.action === 'relancer') && body.nouveauPrix != null) {
+      const c = Math.round(Number(String(body.nouveauPrix).replace(',', '.')) * 100);
+      if (c < 8000 && body.gardeConfirmeC !== c) return j({ ok: false, reason: 'garde-prix', garde: { ok: false, aConfirmer: true, bloque: false, raisons: ['plancher'], prixC: c, plancherC: 8000, plancherDe: 'mini', chutePct: 26 }, error: 'Confirme' }, 409);
+      if (body.action === 'relanceverif') return j({ ok: true, num: String(body.numero), sku: 'VRM-' + body.numero, prix: c / 100, prixAvant: Number(body.prixVu), frais: { total: 0.35, devise: 'EUR' }, verifie: true });
+      return body.confirme === true ? j({ ok: true, itemId: '120000000901', ancien: body.itemId, prix: c / 100, verifie: true }) : j({ ok: false, reason: 'confirmation' }, 400);
+    }
     if (body.action === 'relanceverif') return j({ ok: true, num: String(body.numero), sku: 'VRM-' + body.numero, prix: Number(body.prixVu), frais: { total: 0, devise: 'EUR' }, verifie: true });
     if (body.action === 'relancer') return body.confirme === true ? j({ ok: true, itemId: '120000000900', ancien: body.itemId, verifie: true }) : j({ ok: false, reason: 'confirmation' }, 400);
     return j({ ok: true });
@@ -392,6 +400,8 @@ const ligne = (s, id) => s.lignes.find((l) => l.id === id) || {};
         const n0 = envois.length;
         const bouton = pg.locator('[data-ebay-inactive="120000000021"] button[data-inactive-relancer]');
         await bouton.click();
+        // (24 déc., ebay-finitions3, point 44) d'abord le choix : au même prix, ou à un autre prix.
+        await pg.waitForSelector('[data-ask-choix] [data-choix="meme"]', { timeout: 8000 }); await pg.click('[data-ask-choix] [data-choix="meme"]');
         const oui = pg.getByRole('button', { name: 'Remettre en vente', exact: true }).last();
         await pg.waitForFunction(() => /Remettre en vente N°21/.test(document.body.innerText), null, { timeout: 8000 });
         await pg.screenshot({ path: path.join(SORTIE_INA, `inactives-confirmer-${vp.width}.png`) }).catch(() => {});
@@ -401,6 +411,8 @@ const ligne = (s, id) => s.lignes.find((l) => l.id === id) || {};
         await pg.waitForTimeout(400);
         dit(!envois.slice(n0).some((x) => x.action === 'relancer'), `${T} « Annuler » : rien ne part`, envois.slice(n0).map((x) => x.action).join(','));
         await bouton.click();
+        // (24 déc., ebay-finitions3, point 44) d'abord le choix : au même prix, ou à un autre prix.
+        await pg.waitForSelector('[data-ask-choix] [data-choix="meme"]', { timeout: 8000 }); await pg.click('[data-ask-choix] [data-choix="meme"]');
         await pg.waitForFunction(() => /Remettre en vente N°21/.test(document.body.innerText), null, { timeout: 8000 });
         await oui.click();
         await pg.waitForSelector('[data-inactive-resultat="ok"]', { timeout: 8000 }).catch(() => {});
@@ -415,6 +427,46 @@ const ligne = (s, id) => s.lignes.find((l) => l.id === id) || {};
       // de terminer (paire vendue sur Vinted) s'affichait « pas reliée · Remettre
       // en vente sur eBay ». Son journal (`ebay_retraits_auto`) dit, par
       // l'identifiant de l'annonce, ce que VRM a fait : aucun « Remettre en vente ».
+      // ── P. À UN AUTRE PRIX (24 déc., ebay-finitions3, point 44) ─────────────
+      // SON prix tapé part au serveur ; sous le plancher, le serveur demande SA confirmation (au centime près) ; rien
+      // n'est remis en vente avant son dernier « oui ».
+      if (lance('P')) await essaie(T + ' P autre prix', async () => {
+        remettre({ inactives: lue([I.en_vinted]) });
+        const { ctx, pg, errs, envois } = await ouvrir(b, vp);
+        await versAnnonces(pg);
+        await pg.waitForSelector('[data-ebay-inactive="120000000021"] [data-inactive-relancer]', { timeout: 15000 });
+        const n0 = envois.length;
+        await pg.locator('[data-ebay-inactive="120000000021"] button[data-inactive-relancer]').click();
+        await pg.waitForSelector('[data-ask-choix] [data-choix="autre"]', { timeout: 8000 });
+        await pg.waitForTimeout(350);
+        await pg.screenshot({ path: path.join(SORTIE_INA, `inactives-prix-choix-${vp.width}.png`) }).catch(() => {});
+        await pg.click('[data-ask-choix] [data-choix="autre"]');
+        const champ = await pg.waitForSelector('.vrm-confirmation input, [role="dialog"] input', { timeout: 8000 });
+        await champ.fill('70');
+        await pg.waitForTimeout(250);
+        await pg.screenshot({ path: path.join(SORTIE_INA, `inactives-prix-saisie-${vp.width}.png`) }).catch(() => {});
+        await pg.keyboard.press('Enter');
+        await pg.waitForFunction(() => /70,00/.test(document.body.innerText) && /prix mini/i.test(document.body.innerText), null, { timeout: 8000 });
+        await pg.waitForTimeout(350);
+        await pg.screenshot({ path: path.join(SORTIE_INA, `inactives-prix-garde-${vp.width}.png`) }).catch(() => {});
+        const a1 = envois.slice(n0);
+        dit(a1.some((x) => x.action === 'relanceverif' && x.nouveauPrix === '70' && x.gardeConfirmeC == null) && !a1.some((x) => x.action === 'relancer'),
+          `${T} « À un autre prix » : 70 envoyé TEL QUEL au serveur, qui demande SA confirmation (sous le prix mini) ; rien remis en vente`, JSON.stringify(a1));
+        await pg.getByRole('button', { name: 'Oui, ce prix', exact: true }).last().click();
+        await pg.waitForFunction(() => /Remettre en vente N°21 \?/.test(document.body.innerText), null, { timeout: 8000 });
+        await pg.waitForTimeout(350);
+        await pg.screenshot({ path: path.join(SORTIE_INA, `inactives-prix-confirmer-${vp.width}.png`) }).catch(() => {});
+        const a2 = envois.slice(n0);
+        dit(a2.filter((x) => x.action === 'relanceverif').pop().gardeConfirmeC === 7000 && !a2.some((x) => x.action === 'relancer'), `${T} SA confirmation repart au centime près (7 000), la feuille finale dit le nouveau prix ; rien encore`, JSON.stringify(a2.map((x) => [x.action, x.nouveauPrix, x.gardeConfirmeC])));
+        await pg.getByRole('button', { name: 'Remettre en vente', exact: true }).last().click();
+        await pg.waitForSelector('[data-inactive-resultat="ok"]', { timeout: 8000 }).catch(() => {});
+        const rel = envois.slice(n0).filter((x) => x.action === 'relancer');
+        dit(rel.length === 1 && rel[0].confirme === true && rel[0].nouveauPrix === '70' && rel[0].gardeConfirmeC === 7000 && Number(rel[0].prixVu) === 95,
+          `${T} sur SON dernier oui : UNE remise en vente à 70, sa confirmation jointe (le serveur rejuge)`, JSON.stringify(rel));
+        await pg.screenshot({ path: path.join(SORTIE_INA, `inactives-prix-fait-${vp.width}.png`) }).catch(() => {});
+        dit(!errs.length, `${T} P aucune erreur de page`, errs.join(' | ').slice(0, 160));
+        await ctx.close();
+      });
       if (lance('R')) await essaie(T + ' R retirée par VRM', async () => {
         const R = ina('120000000030', 'Nike Aquatone noir T44', 'VRM-559', '85.0', jour(5));
         remettre({ inactives: lue([R, I.en_vinted]), retraits: [{ itemId: '120000000030', sku: 'VRM-559', at: Date.now() - 5 * JOUR, n: '559' }] });
