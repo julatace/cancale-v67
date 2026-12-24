@@ -18,10 +18,17 @@ const S = {
   fort: { margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--vrm-ink)', overflowWrap: 'anywhere' },
   pourquoi: { color: 'var(--vrm-accent)', fontSize: 13, cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' },
 };
-const SOURCES = ['app', 'ext', 'lecture', 'demandes'];
-const GESTES = ['ouverture', 'ecran', 'siteChange', 'refus', 'lenteur', 'extBug', 'lecture', 'session', 'rythme', 'repondre', 'regarder'];
-const RAISONS = ['base', 'migration-070'];
-const RAISONS_MAIL = ['base', 'jamais', 'pasEncore'];
+// Chaque texte fabriqué passe par une table de clés ÉCRITES (audit-traduction C1 les vérifie une à une).
+const SOURCE = { app: () => tr('edj.src.app'), ext: () => tr('edj.src.ext'), lecture: () => tr('edj.src.lecture'), demandes: () => tr('edj.src.demandes') };
+const SOURCES = Object.keys(SOURCE);
+const GESTE_TXT = {
+  ouverture: () => tr('edj.g.ouverture'), ecran: () => tr('edj.g.ecran'), siteChange: () => tr('edj.g.siteChange'), refus: () => tr('edj.g.refus'),
+  lenteur: () => tr('edj.g.lenteur'), extBug: () => tr('edj.g.extBug'), lecture: () => tr('edj.g.lecture'), session: () => tr('edj.g.session'),
+  rythme: () => tr('edj.g.rythme'), repondre: () => tr('edj.g.repondre'), regarder: () => tr('edj.g.regarder'),
+};
+const RAISON_TXT = { base: () => tr('edj.r.base'), 'migration-070': () => tr('edj.r.migration-070') };
+const RAISON_MAIL_TXT = { base: () => tr('edj.emails.r.base'), jamais: () => tr('edj.emails.r.jamais'), pasEncore: () => tr('edj.emails.r.pasEncore') };
+const texteDe = (table, k, defaut) => (Object.prototype.hasOwnProperty.call(table, k) ? table[k] : table[defaut])();
 const quand = (iso) => { try { const d = new Date(iso); if (!Number.isFinite(d.getTime())) return '—'; return d.toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return '—'; } };
 const liste = (v) => (Array.isArray(v) && v.length ? v.join(', ') : '—');
 
@@ -33,14 +40,14 @@ function Cause({ c }) {
   return (
     <li style={{ ...S.carte, listStyle: 'none' }} data-edj-cause={c.cle} data-edj-source={src} data-edj-vendeurs={c.vendeurs} data-edj-fois={c.fois} data-edj-nouveau={c.nouveau ? '1' : '0'} data-edj-geste={c.geste}>
       <p style={{ ...S.muet, fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.02em' }}>
-        {tr('edj.src.' + src)}{c.nouveau ? <> · <span style={{ color: 'var(--vrm-ink)' }} data-edj-badge-nouveau="">{tr('edj.nouveau')}</span></> : null}
+        {texteDe(SOURCE, src, 'app')}{c.nouveau ? <> · <span style={{ color: 'var(--vrm-ink)' }} data-edj-badge-nouveau="">{tr('edj.nouveau')}</span></> : null}
       </p>
       <p style={{ ...S.fort, marginTop: 2, fontFamily: src === 'demandes' ? undefined : 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: src === 'demandes' ? 15 : 13.5 }} data-edj-titre="">{titre}</p>
       <p style={{ ...S.muet, marginTop: 4 }}>
         {tr('edj.vendeurs', { n: c.vendeurs })} · {tr('edj.fois', { n: c.fois })} · {tr('edj.premier', { quand: quand(c.premier) })} · {tr('edj.dernier', { quand: quand(c.dernier) })}
       </p>
       {src === 'app' && c.bloque > 0 ? <p style={{ ...S.muet, marginTop: 2, color: 'var(--vrm-ink)' }} data-edj-bloque={c.bloque}>{tr('edj.bloque')}</p> : null}
-      <p style={{ margin: '6px 0 0', fontSize: 14, fontWeight: 600, color: 'var(--vrm-ink)' }} data-edj-geste-texte="">{tr('edj.g.' + (GESTES.includes(c.geste) ? c.geste : 'regarder'))}</p>
+      <p style={{ margin: '6px 0 0', fontSize: 14, fontWeight: 600, color: 'var(--vrm-ink)' }} data-edj-geste-texte="">{texteDe(GESTE_TXT, c.geste, 'regarder')}</p>
       <details style={{ marginTop: 2 }}>
         <summary style={S.pourquoi}>{tr('edj.pourquoi')}</summary>
         <ul style={{ margin: '0 0 4px', padding: '0 0 0 18px', ...S.muet, overflowWrap: 'anywhere' }} data-edj-detail="">
@@ -73,7 +80,7 @@ function Emails({ e }) {
         </p>
       </div>
       <p style={{ ...S.muet, marginTop: 2 }}>
-        {lu ? tr('edj.emails.sous') : tr('edj.emails.r.' + (RAISONS_MAIL.includes(e && e.raison) ? e.raison : 'base'))}
+        {lu ? tr('edj.emails.sous') : texteDe(RAISON_MAIL_TXT, e && e.raison, 'base')}
       </p>
       {pres ? <p style={{ ...S.muet, marginTop: 2, color: 'var(--vrm-ink)', fontWeight: 600 }} data-edj-emails-alerte="">{tr('edj.emails.alerte')}</p> : null}
       <details>
@@ -121,7 +128,7 @@ export function BlocErreursDuJour({ entetes, fetcher = (typeof fetch === 'functi
         )}
         {sourcesPasLues.length ? (
           <ul style={{ margin: '6px 0 0', padding: 0, listStyle: 'none' }} data-edj-pas-lues={sourcesPasLues.join(',')}>
-            {sourcesPasLues.map((k) => <li key={k} style={S.muet}>{tr('edj.srcPasSu', { source: tr('edj.src.' + k), raison: tr('edj.r.' + (RAISONS.includes(d.sources[k].raison) ? d.sources[k].raison : 'base')) })}</li>)}
+            {sourcesPasLues.map((k) => <li key={k} style={S.muet}>{tr('edj.srcPasSu', { source: texteDe(SOURCE, k, 'app'), raison: texteDe(RAISON_TXT, d.sources[k].raison, 'base') })}</li>)}
           </ul>
         ) : null}
       </div>
