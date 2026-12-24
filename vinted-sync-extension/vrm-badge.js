@@ -101,7 +101,7 @@ function vrmVerifVisible(sel) {
     try { for (const im of el.querySelectorAll('img[src]')) { if (!(im.complete && im.naturalWidth > 0)) continue; const k = im.getAttribute('src'); if (!m.has(k)) m.set(k, []); m.get(k).push(im); } } catch (_) {}
     return m;
   };
-  const garderImages = (el, avant) => {
+  function garderImages(el, avant) {
     if (!avant || !avant.size) return 0;
     let n = 0;
     try {
@@ -115,7 +115,7 @@ function vrmVerifVisible(sel) {
       }
     } catch (_) {}
     return n;
-  };
+  }
   const poserHtml = (el, html) => {
     const imgsAvant = imagesChargees(el);   // 5.802 (<images-gardees-regle>)
     let garde = null;
@@ -5026,12 +5026,12 @@ function vrmVerifVisible(sel) {
   //    VRM (`annonce=<id>&numero=modifier`) : le N° se change là, par la règle de l'app (jamais un N° déjà servi, jamais un
   //    ancien « B », doublon par `cleNum`) — l'extension n'écrit JAMAIS un N° (ni la ligne `main`). Offre sans N° de VRM
   //    (9,99 € : `numerosVrm` faux) ⇒ le N° lu seulement, sans lien (l'écran est fermé à cette offre). </num-tuile-regle>
-  const numTuile6 = (x) => {
+  function numTuile6(x) {
     const o = offreE(); const sansNum = !!(o && o.etat === 'lu' && o.droits && o.droits.numerosVrm === false);
     const vu = x.num ? `<i>N°</i>${esc(x.num)}` : `<i>N°</i>—`;
     if (sansNum || !/^\d{4,15}$/.test(String(x.id || ''))) return x.num ? `<span class="num5" data-num-tuile="${esc(x.num)}">${vu}</span>` : '';
     return `<a class="num5" href="https://vrm.center/?tab=annonces&site=vinted&annonce=${encodeURIComponent(String(x.id))}&numero=modifier" target="_blank" rel="noopener" data-num-tuile="${esc(x.num || '')}" data-num-modifier="${esc(String(x.id))}" aria-label="${esc(TU(x.num ? 'nt_modifier' : 'nt_poser', { n: x.num || '' }))}">${vu}</a>`;
-  };
+  }
   const debutN = (avecN, n) => (avecN ? (n ? plaque(n) : '<span class="sans-n" aria-hidden="true"></span>') : '');
   const nbVentes = (n) => `${Number(n).toLocaleString('fr-FR')} ${Number(n) > 1 ? 'ventes' : 'vente'}`;
   // ══ 5.409 — ANNONCES DU GRAND PANNEAU (captures « Articles » de Vintex envoyées par Julien) : « Choisir une
