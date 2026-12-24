@@ -79,7 +79,7 @@ export function litigesOuverts(litiges) {
 }
 
 // « À faire » sur eBay : chaque chose avec son geste (une clé `ebt.afaire.*` et sa section).
-// Un manque de DROIT ou de SIGNATURE est un geste aussi (reconnecter / poser la clé).
+// Un manque de DROIT est un geste aussi (reconnecter) ; la SIGNATURE, qui ne dépend que de VRM, n'y est plus (24 déc.).
 export function aFaireEbay({ tableau, aExpedier }) {
   const out = [];
   if (aExpedier > 0) out.push({ cle: 'expedier', n: aExpedier, section: 'ventes' });
@@ -93,7 +93,8 @@ export function aFaireEbay({ tableau, aExpedier }) {
   if (etatSante(tableau.sante) === 'attention') out.push({ cle: 'sante', n: null, section: 'sante' });
   const raisons = new Set([tableau.argent, tableau.trafic, tableau.sante && tableau.sante.niveau, tableau.litiges && tableau.litiges.paiement].filter((p) => p && p.ko).map((p) => p.ko.raison));
   if (raisons.has('scope')) out.push({ cle: 'reconnecter', n: null, section: 'compte' });
-  if (raisons.has('signature') || raisons.has('signature-refusee')) out.push({ cle: 'signature', n: null, section: null });
+  // (24 déc., ebay-finitions2, point 40) La signature d'eBay attend une clé de VRM, « rien à faire de ton côté » : ce n'est PAS un
+  // geste, donc plus dans « À faire » (§2.10, pas de carte de reproche). La panne reste dite sur la tuile Argent (`ebt.panne.signature`).
   return out;
 }
 

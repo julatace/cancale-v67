@@ -19,6 +19,7 @@
 import React from 'react';
 import { tr, monnaie, nombre, date as dateTr, heure as heureTr, langueCourante } from '../../i18n/index.js';
 import { useLangue } from '../../i18n/react.js';
+import { PRIX_PRO_CENTIMES } from '../../../api/_lib/plan-offres.js';   // (24 déc., ebay-finitions2, point 42) le prix de l'offre, jamais écrit à la main
 import { appelerEbay } from '../../ebayRequetes.js';
 import { RangeePilules, Pilule, PiluleMenu } from '../../natif/v3.jsx';
 import { Pourquoi } from '../../natif/Actions.jsx';
@@ -314,7 +315,7 @@ function BlocOffre({ onVoir }) {
   return (
     <Bloc cle="offre">
       <div className="ebst-offre" data-ebst-offre="">
-        <b>{tr('ebst.offre.titre')}</b>
+        <b>{tr('ebst.offre.titre', { prix: monnaie(PRIX_PRO_CENTIMES / 100, 'EUR') })}</b>
         <span>{tr('ebst.offre.phrase')}</span>
         <button type="button" className="ebt-lien" onClick={onVoir}>{tr('ebst.offre.voir')} ›</button>
       </div>

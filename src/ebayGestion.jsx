@@ -83,6 +83,9 @@ export function EbayCommande({order,ouvrir=false,costs={},onCosts,owner,compte='
    <Erreur message={message}/>{busy && <span style={{fontSize:12,color:C.muted}}>Lecture eBay…</span>}
    {data && <>
     <div className="vrm-ebay-order-state">{etat.label}</div>
+    {/* (24 déc., ebay-finitions2, point 49) La NOTE de l'acheteur au paiement (Fulfillment `buyerCheckoutNotes`) : une consigne
+        d'envoi, montée sur la commande À ENVOYER, lue à chaque ouverture et jamais gardée (l'historique la retire, ebay-historique.js). */}
+    {peutExpedier && typeof data.order.buyerCheckoutNotes==='string' && data.order.buyerCheckoutNotes.trim() ? <p className="vrm-ebay-order-note" data-ebay-note-acheteur="" style={{fontSize:13,margin:0,padding:'8px 10px',border:`1px solid ${C.border}`,borderRadius:10}}><b>{tr('ebf2.commande.note')}</b> « {data.order.buyerCheckoutNotes.trim().slice(0,500)} »</p> : null}
     <section aria-label={tr('td.articlesCommandeEbay')} className="vrm-ebay-order-items"><h3>Contenu de la commande</h3>{data.order.lineItems?.length?data.order.lineItems.map((li,i)=><div className="vrm-ebay-order-item" key={li.lineItemId || i}><div><b>{li.title || 'Article sans titre'}</b><small>{li.sku?`Référence : ${li.sku} · `:''}Quantité : {Number.isInteger(li.quantity) && li.quantity>0?li.quantity:'non fournie'}</small></div><span>{montant((li.discountedLineItemCost || (li.discounts?.length?null:li.lineItemCost))?.value,(li.discountedLineItemCost || li.lineItemCost)?.currency)}</span></div>):<p>Le détail des articles n’a pas été fourni par eBay.</p>}</section>
     {onCosts && <EbayBenefice order={data.order} costs={costs} onCosts={onCosts} theme={C}/>}
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,fontSize:12}}>

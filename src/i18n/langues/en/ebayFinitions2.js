@@ -22,4 +22,12 @@ export default {
   "ebf2.ecx.vinted.note": "They become eBay drafts, to check and then list.",
   "ebf2.ecx.vinted.bouton": "Import my Vinted listings",
   "ebf2.ecx.relier": "Link in VRM",
+  "ebf2.ventes.vide": "Your eBay sales will show up here",
+  "ebf2.ventes.vide.phrase": "List an item: each order will show here, with its shipping.",
+  "ebf2.publier": "List an item",
+  "ebf2.port.pays": "Choose a country",
+  "ebf2.boutique.pourquoi": "An eBay Store (an eBay subscription) sorts your listings into categories: without one, there are no store categories.",
+  "ebf2.tva.franchise": "VAT exemption (My invoice): leave this field empty.",
+  "ebf2.tva.franchise.erreur": "You are VAT-exempt (My invoice): a rate here is a mistake, clear the field.",
+  "ebf2.commande.note": "Buyer’s note:",
 };

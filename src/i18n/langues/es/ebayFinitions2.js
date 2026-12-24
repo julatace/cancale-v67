@@ -22,4 +22,12 @@ export default {
   "ebf2.ecx.vinted.note": "Se convierten en borradores de eBay, para revisar y luego publicar.",
   "ebf2.ecx.vinted.bouton": "Importar mis anuncios de Vinted",
   "ebf2.ecx.relier": "Vincular en VRM",
+  "ebf2.ventes.vide": "Tus ventas de eBay aparecerán aquí",
+  "ebf2.ventes.vide.phrase": "Pon un artículo a la venta: cada pedido aparecerá aquí, con su envío.",
+  "ebf2.publier": "Publicar un artículo",
+  "ebf2.port.pays": "Elige un país",
+  "ebf2.boutique.pourquoi": "Una tienda eBay (suscripción en eBay) ordena tus anuncios en secciones: sin ella, no hay secciones.",
+  "ebf2.tva.franchise": "Franquicia de IVA (Mi factura): deja este campo vacío.",
+  "ebf2.tva.franchise.erreur": "Estás en franquicia de IVA (Mi factura): un tipo aquí es un error, vacía el campo.",
+  "ebf2.commande.note": "Nota del comprador:",
 };

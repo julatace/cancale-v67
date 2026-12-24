@@ -22,4 +22,12 @@ export default {
   "ebf2.ecx.vinted.note": "Sie werden zu eBay-Entwürfen, zum Prüfen und dann Einstellen.",
   "ebf2.ecx.vinted.bouton": "Meine Vinted-Angebote importieren",
   "ebf2.ecx.relier": "In VRM verknüpfen",
+  "ebf2.ventes.vide": "Deine eBay-Verkäufe erscheinen hier",
+  "ebf2.ventes.vide.phrase": "Stell einen Artikel ein: Jede Bestellung erscheint hier, mit ihrem Versand.",
+  "ebf2.publier": "Artikel einstellen",
+  "ebf2.port.pays": "Wähle ein Land",
+  "ebf2.boutique.pourquoi": "Ein eBay-Shop (Abo bei eBay) ordnet deine Angebote in Kategorien: ohne ihn keine Shop-Kategorien.",
+  "ebf2.tva.franchise": "Umsatzsteuerbefreiung (Meine Rechnung): Lass dieses Feld leer.",
+  "ebf2.tva.franchise.erreur": "Du bist umsatzsteuerbefreit (Meine Rechnung): Ein Satz hier ist ein Fehler, leere das Feld.",
+  "ebf2.commande.note": "Notiz des Käufers:",
 };

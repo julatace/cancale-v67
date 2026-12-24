@@ -33,7 +33,7 @@ ajouterTextes({ fr, en, es, it, de });   // les textes du lot ebay-innov, chargÃ
 const eur = (c, devise = 'EUR') => (Number.isInteger(c) ? monnaie(c / 100, devise) : 'â€”');
 const numDeSku = (sku) => { const m = /^VRM-([A-Za-z]?\d{1,6})$/i.exec(String(sku || '').trim()); return m ? m[1].toUpperCase() : ''; };
 const prixC = (p) => { const n = Number(String(p == null ? '' : p).replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
-const NOMS_SITES = { DE: 'eBay.de', IT: 'eBay.it', ES: 'eBay.es', GB: 'eBay.co.uk' };
+const NOMS_SITES = { FR: 'eBay.fr', DE: 'eBay.de', IT: 'eBay.it', ES: 'eBay.es', GB: 'eBay.co.uk' };
 const GESTES_REFUS = new Set(['prix-change', 'deja', 'compte-pas-eligible', 'aspects', 'titre-long', 'prix-livres', 'choix-port-offert', 'choix-absent']);
 const MODES = ['meme', 'pourcent', 'montant'];
 

@@ -51,7 +51,7 @@ export default {
   "ebt.afaire.corriger": { "one": "{n} Angebot zu korrigieren", "other": "{n} Angebote zu korrigieren" },
   "ebt.afaire.corriger.geste": "eBay sagt, was fehlt: ergänze es, damit es besser gesehen wird.",
   "ebt.afaire.invisibles": { "one": "{n} Angebot wird nicht gesehen", "other": "{n} Angebote werden nicht gesehen" },
-  "ebt.afaire.invisibles.geste": "Weniger als 50 Impressionen in 30 Tagen: Preis, Fotos oder Titel prüfen.",
+  "ebt.afaire.invisibles.geste": "Weniger als 100 Impressionen in 30 Tagen (Schwelle von VRM): Preis, Fotos oder Titel prüfen.",
   "ebt.afaire.sante": "Dein Verkäuferstatus braucht Aufmerksamkeit",
   "ebt.afaire.sante.geste": "Sieh unter Zustand, was ihn senkt.",
   "ebt.afaire.reconnecter": "Verbinde dein eBay-Konto neu",

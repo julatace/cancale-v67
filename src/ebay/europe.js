@@ -17,8 +17,10 @@ import { MARCHES } from '../../api/_lib/ebay-marches-table.js';
 
 // (23 déc., ebay-innov chantier 7) eBay.co.uk REJOINT la liste : son prix est en LIVRES, SAISI par lui pour l'annonce
 // (src/ebay/europePrix.js `prixSurSite`) — jamais converti, aucun taux dans VRM. eBay.com (dollars) reste hors liste.
-export const SITES_EUROPE = Object.freeze(['DE', 'IT', 'ES', 'GB']);
-export const DEVISES_EUROPE = Object.freeze({ DE: 'EUR', IT: 'EUR', ES: 'EUR', GB: 'GBP' });
+// (24 déc., ebay-finitions2, point 45) eBay.fr REJOINT la liste : un compte d'origine sur eBay.de, .it ou .es peut copier vers la
+// France (la route saute toujours le site d'origine : un compte eBay.fr ne se voit jamais proposer eBay.fr).
+export const SITES_EUROPE = Object.freeze(['FR', 'DE', 'IT', 'ES', 'GB']);
+export const DEVISES_EUROPE = Object.freeze({ FR: 'EUR', DE: 'EUR', IT: 'EUR', ES: 'EUR', GB: 'GBP' });
 export const LIGNE_EUROPE = 'ebay_europe';                   // + suffixe du compte eBay (une ligne par compte)
 export const TITRE_MAX = 80;
 export const DESCRIPTION_MAX = 8000;

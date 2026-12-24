@@ -51,7 +51,7 @@ export default {
   "ebt.afaire.corriger": { "one": "{n} inserzione da correggere", "other": "{n} inserzioni da correggere" },
   "ebt.afaire.corriger.geste": "eBay dice cosa manca: aggiungilo perché si veda meglio.",
   "ebt.afaire.invisibles": { "one": "{n} inserzione non si vede", "other": "{n} inserzioni non si vedono" },
-  "ebt.afaire.invisibles.geste": "Meno di 50 visualizzazioni in 30 giorni: rivedi prezzo, foto o titolo.",
+  "ebt.afaire.invisibles.geste": "Meno di 100 visualizzazioni in 30 giorni (soglia di VRM): rivedi prezzo, foto o titolo.",
   "ebt.afaire.sante": "Il tuo livello venditore richiede attenzione",
   "ebt.afaire.sante.geste": "Guarda cosa lo abbassa in Salute.",
   "ebt.afaire.reconnecter": "Ricollega il tuo account eBay",

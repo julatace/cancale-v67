@@ -104,7 +104,7 @@ export default {
     "one": "{n} garantie",
     "other": "{n} garanties"
   },
-  "ebayAG.pourquoi": "Seul eBay dit si une annonce est couverte (chaussures, sacs, montres…) : VRM lit sa réponse et ne devine rien. Seuil connu : chaussures sur eBay.de, 100 € (presse, 2021, non vérifié dans la doc d’eBay). Toute autre catégorie ou site : seuil pas su.",
+  "ebayAG.pourquoi": "Seul eBay dit si une annonce est couverte (chaussures, sacs, montres…) : VRM lit sa réponse et ne devine rien. Aucun seuil n’est supposé : sans la réponse d’eBay, c’est « pas su ».",
   "ebayAG.parcours": "Authentification eBay",
   "ebayAG.etape.vendue": "Vendue",
   "ebayAG.etape.envoyee": "Envoyée à l’authentificateur",

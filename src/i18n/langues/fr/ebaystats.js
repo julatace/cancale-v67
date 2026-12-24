@@ -208,7 +208,7 @@ export default {
   "ebst.si.delai": "Délai avant vente",
   "ebst.releveAbsent": "Relevé de Ventes pas lu.",
   "ebst.commandesPasLues": "Commandes eBay pas lues.",
-  "ebst.offre.titre": "Statistiques complètes à partir de 20 €",
+  "ebst.offre.titre": "Statistiques complètes à partir de {prix}",
   "ebst.offre.phrase": "Trafic, argent, stock, service et offres.",
   "ebst.offre.voir": "Voir les offres",
   "ebst.pasSu.scope": "eBay demande une nouvelle autorisation.",

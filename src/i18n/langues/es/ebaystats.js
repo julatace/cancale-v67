@@ -208,7 +208,7 @@ export default {
   "ebst.si.delai": "Tiempo hasta venta",
   "ebst.releveAbsent": "Extracto de Ventas sin leer.",
   "ebst.commandesPasLues": "Pedidos eBay sin leer.",
-  "ebst.offre.titre": "Estadísticas completas desde 20 €",
+  "ebst.offre.titre": "Estadísticas completas desde {prix}",
   "ebst.offre.phrase": "Tráfico, dinero, stock, servicio y ofertas.",
   "ebst.offre.voir": "Ver los planes",
   "ebst.pasSu.scope": "eBay pide una nueva autorización.",

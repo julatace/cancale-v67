@@ -208,7 +208,7 @@ export default {
   "ebst.si.delai": "Time to sell",
   "ebst.releveAbsent": "Sales statement not read.",
   "ebst.commandesPasLues": "eBay orders not read.",
-  "ebst.offre.titre": "Full statistics from €20",
+  "ebst.offre.titre": "Full statistics from {prix}",
   "ebst.offre.phrase": "Traffic, money, stock, service and offers.",
   "ebst.offre.voir": "See plans",
   "ebst.pasSu.scope": "eBay asks for a new authorization.",

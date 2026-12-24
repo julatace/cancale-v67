@@ -31,5 +31,5 @@ export default {
   "ebs.seuil.min": "{valeur}, at least {seuil}",
   "ebs.prevu": "Projected: {niveau}",
   "ebs.pub.fermes": "Amounts in Tout VRM",
-  "ebs.pub.fermes.aide": "Cost and return: €19.99 plan."
+  "ebs.pub.fermes.aide": "Cost and return: {prix} plan."
 };

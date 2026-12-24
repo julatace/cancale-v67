@@ -104,7 +104,7 @@ export default {
     "one": "{n} garantita",
     "other": "{n} garantite"
   },
-  "ebayAG.pourquoi": "Solo eBay dice se un annuncio è coperto (scarpe, borse, orologi…): VRM legge la sua risposta e non indovina nulla. Soglia nota: scarpe su eBay.de, 100 € (stampa, 2021, non verificata nella documentazione eBay). Qualsiasi altra categoria o sito: soglia sconosciuta.",
+  "ebayAG.pourquoi": "Solo eBay dice se un annuncio è coperto (scarpe, borse, orologi…): VRM legge la sua risposta e non indovina nulla. Nessuna soglia è supposta: senza la risposta di eBay, è «non si sa».",
   "ebayAG.parcours": "Autenticazione eBay",
   "ebayAG.etape.vendue": "Venduto",
   "ebayAG.etape.envoyee": "Inviato all’autenticatore",

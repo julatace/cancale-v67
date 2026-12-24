@@ -22,4 +22,12 @@ export default {
   "ebf2.ecx.vinted.note": "Elles deviennent des brouillons eBay, à vérifier puis publier.",
   "ebf2.ecx.vinted.bouton": "Importer mes annonces Vinted",
   "ebf2.ecx.relier": "Relier dans VRM",
+  "ebf2.ventes.vide": "Tes ventes eBay arriveront ici",
+  "ebf2.ventes.vide.phrase": "Mets un article en vente : chaque commande s’affichera ici, avec son envoi.",
+  "ebf2.publier": "Publier un article",
+  "ebf2.port.pays": "Choisis un pays",
+  "ebf2.boutique.pourquoi": "Une boutique eBay (abonnement chez eBay) range tes annonces en rayons : sans elle, pas de rayons.",
+  "ebf2.tva.franchise": "Franchise de TVA (Ma facture) : laisse ce champ vide.",
+  "ebf2.tva.franchise.erreur": "Tu es en franchise de TVA (Ma facture) : un taux ici est une erreur, vide le champ.",
+  "ebf2.commande.note": "Note de l’acheteur :",
 };
