@@ -173,10 +173,24 @@ function peindreHote(h, allume) {
       if (a.height > 0 && b.height > 0 && Math.abs(b.top - a.bottom) < 1.5) { h.setAttribute('data-vrm-nouveau-suite', '1'); prec.setAttribute('data-vrm-nouveau-suite', '1'); }
     } catch (_) { /* rien */ }
   };
-  collee();
+  // Un hôte que son parent ROGNE au ras (une carte qui glisse dans sa coulisse) : le halo extérieur serait coupé en rectangle — il
+  // rayonne alors DEDANS (`data-vrm-nouveau-dedans`). Rien n'est jamais coupé.
+  const rogne = () => {
+    try {
+      const b = h.getBoundingClientRect();
+      for (let p = h.parentElement, i = 0; p && i < 3; p = p.parentElement, i++) {
+        const cs = getComputedStyle(p);
+        if (!/hidden|clip|auto|scroll/.test(cs.overflow + cs.overflowX + cs.overflowY)) continue;
+        const r = p.getBoundingClientRect();
+        if (b.left - r.left < 14 || r.right - b.right < 14 || b.top - r.top < 10 || r.bottom - b.bottom < 10) { h.setAttribute('data-vrm-nouveau-dedans', '1'); return; }
+      }
+    } catch (_) { /* rien */ }
+  };
+  const mesurer = () => { collee(); rogne(); };
+  mesurer();
   let image = 0, minuteur = 0;
-  try { image = requestAnimationFrame(collee); } catch (_) { /* rien */ }
-  minuteur = setTimeout(collee, 400);
+  try { image = requestAnimationFrame(mesurer); } catch (_) { /* rien */ }
+  minuteur = setTimeout(mesurer, 400);
   // Le fond : une IMAGE (un dégradé plein de la teinte) posée PAR-DESSUS la couleur de la carte — jamais sa couleur remplacée.
   const avant = { bg: h.style.getPropertyValue('background-image'), bgp: h.style.getPropertyPriority('background-image'), bs: h.style.getPropertyValue('box-shadow'), bsp: h.style.getPropertyPriority('box-shadow') };
   h.style.setProperty('background-image', 'linear-gradient(var(--vrm-nouveau-fond-hote), var(--vrm-nouveau-fond-hote))', 'important');
@@ -185,6 +199,7 @@ function peindreHote(h, allume) {
     try { cancelAnimationFrame(image); } catch (_) { /* rien */ }
     clearTimeout(minuteur);
     h.removeAttribute('data-vrm-nouveau-suite');
+    h.removeAttribute('data-vrm-nouveau-dedans');
     if (avant.bg) h.style.setProperty('background-image', avant.bg, avant.bgp); else h.style.removeProperty('background-image');
     if (avant.bs) h.style.setProperty('box-shadow', avant.bs, avant.bsp); else h.style.removeProperty('box-shadow');
   };

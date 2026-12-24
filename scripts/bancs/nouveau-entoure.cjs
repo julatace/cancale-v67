@@ -9,7 +9,8 @@ require('./_porte-banc.cjs');
 //  sans effet) pour que la capture montre la marque.
 //    E1 la rangée / carte hôte (data-vrm-nouveau) : un anneau fin DEDANS (1 à 2 px) et la teinte ; une suite collée (liste) : la barre
 //       de 3 px à gauche et la teinte ; une ligne de tableau : aucune boîte, la teinte sur chaque cellule, la barre de 3 px à gauche (2ᵉ jet, 24 déc.) ;
-//    E2 la pastille « Nouveau » a un fond (≠ transparent) et son texte contraste ≥ 4,5:1 avec lui ;
+//    E2 la pastille « Nouveau » a un fond (≠ transparent), un éclat (box-shadow) et son texte contraste ≥ 4,5:1 avec lui ;
+//    (3ᵉ jet) E1 mesure aussi le HALO d'une carte seule : une ombre extérieure floue ≥ 12 px, non transparente ;
 //    E3 aucune couleur orange ni rouge calculée sur l'hôte ni la pastille.
 //  `SHOTS=<dossier>` : les captures. `BANC_DIST=<dist d'avant>` pour prouver le rouge (d4755cac0 : E1, E2 rouges).
 //  `ECRANS=achats:retraits,annonces:annonces,ventes:ventes,messages:messages`, `LARGEURS`, `THEMES`.
@@ -47,11 +48,20 @@ const MESURE = (g) => {
     if (tr) { const td = h.querySelector('td'); const b = td ? getComputedStyle(td, '::before') : null; const tds = [...h.children];
       contour = !!b && parseFloat(b.width) === 3 && b.content !== 'none' && tds.length > 0 && tds.every((c) => /gradient/.test(getComputedStyle(c).backgroundImage)) && cs.boxShadow === 'none' && cs.outlineStyle === 'none'; }
     else if (h.getAttribute('data-vrm-nouveau-suite') === '1') contour = /gradient/.test(cs.backgroundImage) && /\b3px 0px 0px 0px inset/.test(cs.boxShadow);   // une suite collée : barre + teinte
-    else contour = ep >= 1 && ep <= 2 && /gradient/.test(cs ? cs.backgroundImage : '');
+    else {
+      // (3ᵉ jet, « lumineuse ») l'anneau fin ET un halo : une ombre EXTÉRIEURE (non inset) floue de 12 px au moins, non transparente.
+      const ext = [...cs.boxShadow.matchAll(/((?:rgba?|color)\([^)]*\))\s+(-?[\d.]+)px (-?[\d.]+)px ([\d.]+)px(?: (-?[\d.]+)px)?(?![^,]*inset)/g)]
+        .filter((x) => !/\/ 0\)|, 0\)$/.test(x[1]) && +x[4] >= 12);
+      // rogné au ras par son parent (`data-vrm-nouveau-dedans`) : le halo rayonne DEDANS (inset flou ≥ 12 px) — jamais coupé.
+      const dedans = h.getAttribute('data-vrm-nouveau-dedans') === '1' && [...cs.boxShadow.matchAll(/(?:rgba?|color)\([^)]*\)\s+0px 0px ([\d.]+)px[^,]*inset/g)].some((x) => +x[1] >= 12);
+      contour = ep >= 1 && ep <= 2 && (ext.length > 0 || dedans) && /gradient/.test(cs ? cs.backgroundImage : '');
+    }
     const fond = rgb(cm.backgroundColor), texte = rgb(cm.color);
     const plein = fond.length >= 3 && (fond.length < 4 || fond[3] > 0.9);
     const couleurs = cs ? [rgb(cs.backgroundColor), rgb(cm.backgroundColor), rgb(cm.color)] : [];
-    return { hote: h ? h.getAttribute('data-vrm-nouveau') : null, contour, ombre: cs && cs.boxShadow, plein, contraste: plein ? Math.round(ratio(fond, texte) * 100) / 100 : 0,
+    const cache = m.getBoundingClientRect().width <= 2;   // une rangée serrée : la pastille est dite au lecteur d'écran seulement
+    const eclat = cache || (cm.boxShadow !== 'none' && /([\d.]+)px/.test(cm.boxShadow));
+    return { hote: h ? h.getAttribute('data-vrm-nouveau') : null, contour, ombre: cs && cs.boxShadow, plein: plein && eclat, contraste: plein ? Math.round(ratio(fond, texte) * 100) / 100 : 0,
       chaud: couleurs.some((c) => c.length >= 3 && (orange(c) || rouge(c))) };
   });
 };
@@ -74,7 +84,7 @@ const MESURE = (g) => {
       if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `nouveau-${tab}-${W}-${th}.png`) }).catch(() => {});
       dire(m.length > 0, `${v} · des rangées portent « Nouveau » (${m.length})`);
       dire(m.length > 0 && m.every((x) => x.contour), `${v} · E1 l'hôte est surligné (anneau fin + teinte, ou barre + teinte en tableau) ${JSON.stringify(m.slice(0, 1).map((x) => x.ombre))}`);
-      dire(m.length > 0 && m.every((x) => x.plein && x.contraste >= 4.5), `${v} · E2 pastille pleine, texte ≥ 4,5:1 (${m.map((x) => x.contraste).join(', ')})`);
+      dire(m.length > 0 && m.every((x) => x.plein && x.contraste >= 4.5), `${v} · E2 pastille pleine avec son éclat, texte ≥ 4,5:1 (${m.map((x) => x.contraste).join(', ')})`);
       dire(m.every((x) => !x.chaud), `${v} · E3 ni orange ni rouge`);
       if (o.erreurs.length) dire(false, `${v} · erreurs de page : ${o.erreurs.slice(0, 2).join(' | ')}`);
       await o.ctx.close();

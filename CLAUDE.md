@@ -462,7 +462,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **24 déc. · « Nouveau » bien entouré (revue-design-3)** : SA demande (« une vraie surbrillance ») : teinte 6 % + anneau fin 1,5 px de l'accent à 40 % posés sur l'hôte par MarqueNouveau ; liste ou tableau : teinte + barre 3 px à gauche ; pastille pleine ; `audit-nouveau-entoure`, banc `nouveau-entoure` (vert, 16 vues). `2026-12-24-revue-design-3.md`. Geste : aucun.
+- **24 déc. · « Nouveau » lumineux (revue-design-3)** : SA demande (« une vraie surbrillance », puis « lumineuse ») : lumière = teal (`--n-teal`, cyan #6ED6D6 la nuit), halo 18 px + anneau net + teinte 12 % posés sur l'hôte par MarqueNouveau ; liste/tableau : barre lumineuse + teinte ; pastille avec éclat (une pulsation) ; `audit-nouveau-entoure`, banc `nouveau-entoure`. `2026-12-24-revue-design-3.md`. Geste : aucun.
 - **24 déc. · eBay prêt pour le lancement : automatismes après la vente (éteints, plancher), Gérer, brouillons, feuille d'essai en 9 étapes ; ouverture à tous sur `claude/ebay-ouverture-24dec`** · `2026-12-24-ebay-lancement.md` · geste : suivre la feuille d'essai.
 - **23 déc. · « Nouveau » entre appareils : le nombre du menu recalculé sur le registre du nuage (vu au téléphone ⇒ éteint à l'ordinateur, capté pendant l'absence ⇒ allumé par le journal, nuage illisible ⇒ rien) ; offres et favoris envoyés marqués ; la feuille « Depuis ta dernière visite » reste retirée** · `2026-12-23-nouveau-partout.md` · banc `nouveau-deux-appareils` · geste : aucun.
 - **23 déc. · Navigation « comme Boursorama » : niveau 1 Ma journée · sites · Stock · Argent, un espace par site (sa barre, ‹), réglages par site** · `2026-12-23-navigation-sites.md` · geste : aucun.

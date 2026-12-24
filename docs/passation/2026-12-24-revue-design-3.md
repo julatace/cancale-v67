@@ -12,6 +12,20 @@ a interdit tout nouveau build ou navigateur. Ce lot ne contient donc que des cor
 deux bancs écrits mais **pas encore lancés**, et des propositions tirées de la lecture du code. Il faut regarder les captures
 avant de fusionner.
 
+## 3ᵉ jet de « Nouveau » : lumineux
+
+Julien a d'abord validé le 2ᵉ jet, puis a demandé : « la surbrillance doit être lumineuse, refais ».
+
+La lumière est le teal du thème (`--n-teal`). La nuit, c'est le cyan clair #6ED6D6, posé en dur parce que `premium-ecrans.css` neutralise `--n-teal` en gris sur le téléphone. Ni orange, ni rouge, ni violet.
+
+- **Carte seule** : un halo extérieur flou de 18 px (la lumière à 45 %), un anneau net de 1,5 px (85 %) et une teinte de 12 % (14 % pour la variante forte).
+- **Carte rognée au ras par sa coulisse** (Annonces au téléphone) : le halo rayonne à l'intérieur (`data-vrm-nouveau-dedans`), jamais coupé en rectangle.
+- **Liste ou tableau** : une barre lumineuse de 3 px dont l'éclat reste dans la rangée, plus la teinte ; rien ne bave sur la voisine.
+- **Pastille « Nouveau »** : pleine de la lumière, avec son éclat ; elle pulse une fois en 1,1 s puis reste fixe. Rien ne bouge avec le mouvement réduit.
+- **Contraste** : pastille ≥ 4,5:1, anneau ≥ 3:1 (N8).
+
+Vérification : `audit-nouveau-entoure --mutation` est vert (17 mutations tuées, dont « sans halo », « halo qui bave », « halo coupé par la coulisse » et « nuit grise »). `nouveau-entoure` est vert sur les 16 vues ; E1 mesure le halo (ombre extérieure ≥ 12 px) et E2 l'éclat de la pastille.
+
 ## 2ᵉ jet de « Nouveau » (après les captures de l'orchestrateur)
 
 Ce que le 1er jet donnait, une fois capturé : en clair, l'accent est l'encre noire, donc le contour de 2 px faisait un cadre noir épais autour de chaque carte. Messages n'avait aucune surbrillance, parce que les couches `@layer` de la rangée battaient la feuille partagée. Dans le tableau d'Annonces, le contour s'arrêtait avant « … » et doublait entre deux rangées.
