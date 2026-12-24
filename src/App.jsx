@@ -1,6 +1,7 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
+import { NE_PAS_TOUCHER_CLE, avecNePasToucher, aUneIdentite, gaProtege } from './gardesAutomatismes.js';   // (24 déc., proposition 212)
 import { lireValeur } from './memoireLocale.js';
 import { fraisEbayDuMois, fraisEbayDesMois, chargerFraisHorsVenteEbay } from './ebay/fraisHorsVente.js';   // (24 déc., n° 70) frais eBay liés à aucune vente
 import { avecGpsrEbay, poserStockageGpsr } from './ebay/gpsr.js';   // (24 déc., lot ebay-europe-24dec, n° 69) GPSR par marque
@@ -4859,6 +4860,9 @@ const SYNC_KEYS = [
   // posés par SON toucher (Argent › Constats, fiche d'un N°), les mêmes sur tous ses appareils.
   'vrm_budget_achat',
   'vrm_de_cote',
+  // (24 déc., proposition 212) « Ne pas toucher » : les articles sortis de TOUS les automatismes (src/gardesAutomatismes.js) — lue par
+  // l'extension et le passage eBay du serveur.
+  'vrm_ne_pas_toucher',
   // (23 déc., ebay-publier-ia) SES modèles de description eBay (général, par catégorie) : l'IA écrit DEDANS, sur tous ses appareils.
   'vrm_ebay_modeles_desc',
   // (22 déc., robot-ia) Le conseil du jour du robot (src/robot/conseils/jour.js) : le conseil choisi aujourd'hui, SES réponses
@@ -38823,7 +38827,13 @@ function AppCoeur() {
           const offresAutoFiche = { actif: load('vinted_offres_auto', false) === true, onChange: async (v) => {
             if (v === true && !(await askConfirm({ title: tr('oas.confirm.titre', { site: tr('oas.site.vinted') }), desc: tr('oas.confirm.desc'), ok: tr('oas.confirm.ok'), cancel: tr('oas.confirm.non') }))) return;
             ecrireCopieLocale('vinted_offres_auto', v === true); save('vinted_offres_auto', v === true); setFicheTick((t) => t + 1); } };
-          return <FichePaire offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureEtPerso} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
+          // (24 déc., proposition 212) « Ne pas toucher » : l'article sorti de TOUS les automatismes, par SES identités (le N°, les
+          // annonces lues : site + identifiant) — jamais le titre. Protéger ne demande rien ; le retirer demande SA confirmation.
+          const idsNpt = { numero: p && !p.double && p.num ? String(p.num) : '', annonces: [...(p && p.idFiche ? [{ site: 'vinted', id: p.idFiche }] : []), ...(Array.isArray(sitesFiche) ? sitesFiche : []).filter((x) => x && x.id != null).map((x) => ({ site: x.site, id: x.id }))] };
+          const nePasToucherFiche = aUneIdentite(idsNpt) ? { actif: gaProtege(load(NE_PAS_TOUCHER_CLE, null), idsNpt), onChange: async (v) => {
+            if (v !== true && !(await askConfirm({ title: tr('ga.npt.confirmTitre'), desc: tr('ga.npt.confirmDesc'), ok: tr('ga.npt.confirmOk'), cancel: tr('ga.npt.confirmNon') }))) return false;
+            save(NE_PAS_TOUCHER_CLE, avecNePasToucher(load(NE_PAS_TOUCHER_CLE, null), idsNpt, v === true)); setFicheTick((t) => t + 1); return true; } } : null;
+          return <FichePaire nePasToucher={nePasToucherFiche} offresAuto={offresAutoFiche} partout={partoutFiche} facture={factureEtPerso} owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
             onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null, fermerFiche: fermer })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} calculMini={calculMiniFiche} achatParNum={achatParNumFiche}
             retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits}/> : null}
             onRelierAchat={relierAnnonceF}

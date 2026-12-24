@@ -59,6 +59,7 @@ import ecran_bilan_dimanche from './fr/bilanDimanche.js';   // (15 déc.) « Bil
 import ecran_robot_favoris_15dec from './fr/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_robot_journal from './fr/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_automatismes_clairs from './fr/automatismesClairs.js';   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
+import gardes_automatismes from './fr/gardesAutomatismes.js';   // (24 déc., propositions 201-212)
 import ecran_robot_ia from './fr/robotIA.js';   // (22 déc., robot-ia) le robot, visage de l'IA
 import ecran_ext_pratique from './fr/extPratique.js';   // (23 déc., ext. 5.775) l’extension pratique
 import reponses_ia from './fr/reponsesIA.js';   // (22 déc.) répondre aux acheteurs   // (13 déc. #2066 + 17 déc. #2157, fusionnés) l'écran Automatismes, accompagné, et sa trace
@@ -2947,6 +2948,7 @@ export default {
   ...ecran_une_verite,
   ...ecran_lots_achetes,
   ...ecran_automatismes_clairs,
+  ...gardes_automatismes,
   ...reponses_ia,
   ...ia_en_ligne,
   ...ebay_publier_ia,
@@ -3000,6 +3002,7 @@ export default {
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,
   ...ecran_stats_sites,
+  ...gardes_automatismes,
   ...reponses_ia,
   ...ia_en_ligne,
   ...ebay_publier_ia,

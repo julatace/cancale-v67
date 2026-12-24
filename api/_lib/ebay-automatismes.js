@@ -48,6 +48,8 @@ import { regleBaisseDe, baisseDue } from '../../src/reglesAuto.js';
 // (22 déc., bilan-vacances) Le mode vacances / « Tout arrêter » de l'app : le passage horaire ne touche pas un vendeur en pause.
 import { pauseServeur, CLE_PAUSE } from '../../src/pauseVacances.js';
 import { palierSuivant } from '../../src/negociationPaliers.js';
+// (24 déc., propositions 211 et 212) « Ne pas toucher » (par identité : le N°, ou l'annonce `ebay:id`) — la règle de l'app.
+import { gaProtege, NE_PAS_TOUCHER_CLE } from '../../src/gardesAutomatismes.js';
 import { seuilMiniEbay, jugerSeuil, seuilsARetirer, sourcesAllumees } from '../../src/ebay/automatismes.js';   // (4 déc., F1) E7 : le seuil natif = SON prix mini
 import { reglagesCompte, avecReglages, allumes, unAllume, regleBaissePour, reglagesPaliersPour, planchersDit, plancherEbay, presente, majorationDe,
   ligneMasse, MASSE_MAX, JOURNAL_MAX, PLANCHERS_CLE, MAJORATION_CLE } from '../../src/ebay/automatismes.js';
@@ -324,14 +326,38 @@ export async function passageCompte(k) {
     return Math.max(Number.isInteger(p) ? p : 0, Number.isInteger(deja) ? deja : 0) || null;
   };
   const refEtat = (id) => { const d = obj(k.etat && k.etat.baisses && k.etat.baisses[id]); return d ? Math.max(Number(d.ref) || 0, Number(d.de) || 0) || null : null; };
+  // (24 déc., proposition 212) « NE PAS TOUCHER » : un article qu'il a sorti de tous les automatismes (son N° ou cette annonce).
+  // La liste pas lue (`undefined`) ⇒ aucun geste (« pas su » ne vaut pas « personne ») ; absente ⇒ rien de protégé.
+  const npt = Object.prototype.hasOwnProperty.call(k, 'nePasToucher') ? k.nePasToucher : null;   // le passage d'un compte la pose toujours
+  const protege = (id, num) => (npt === undefined ? 'npt-pas-su' : gaProtege(npt, { numero: num, annonces: [{ site: 'ebay', id }] }) ? 'ne-pas-toucher' : '');
 
   // 2. E1 — LA BAISSE PAR RÈGLE (la même que Vinted : `baisseDue`).
   if (R.baisse.actif) {
     const regle = regleBaisseDe(regleBaissePour(R), 'ebay');
+    // (24 déc., proposition 211) UNE OFFRE (Best Offer) EN ATTENTE ⇒ PAS DE BAISSE : l'acheteur attend la réponse, VRM ne baisse
+    // pas le prix sous son nez. Les offres actives sont lues (GetBestOffers, toutes les pages, au plus 5) ; une lecture ratée ou
+    // incomplète ⇒ `null` (pas su) ⇒ aucune baisse ce passage-ci (une baisse faite à tort ne se rattrape pas).
+    let enOffre = null;
+    if (actives.length) {
+      const ids = new Set(); let complet = true;
+      for (let p = 1; p <= 5; p++) {
+        const g = await k.client.trading('GetBestOffers', `<BestOfferStatus>Active</BestOfferStatus><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>${p}</PageNumber></Pagination>`);
+        const root = g && g.ok ? lireXmlEbay(g.xml, 'GetBestOffers') : null;
+        if (!root) { complet = false; break; }
+        for (const o of offresEbay(root)) if (['Active', 'Pending'].includes(o.status) && !(o.expiresAt && !(Date.parse(o.expiresAt) > t))) ids.add(String(o.itemId));
+        const pages = Number(String((root.PaginationResult && root.PaginationResult.TotalNumberOfPages) || '1'));
+        if (!(Number.isFinite(pages) && pages > p)) break;
+        if (p === 5) complet = false;
+      }
+      enOffre = complet ? ids : null;
+    }
     for (const a of actives) {
       if (!peut('baisse')) break;
       const num = identite(a);
       if (!num) { await saute('baisse', a.itemId, '', 'sans-identite'); continue; }
+      { const pr = protege(a.itemId, num); if (pr) { await saute('baisse', a.itemId, num, pr); continue; } }
+      if (enOffre === null) { await saute('baisse', a.itemId, num, 'offres-pas-sues'); continue; }
+      if (enOffre.has(String(a.itemId))) { await saute('baisse', a.itemId, num, 'offre-en-attente'); continue; }
       if (pd) { await saute('baisse', a.itemId, num, 'plancher-' + pd); continue; }
       if (a.devise && a.devise !== devise) continue;
       const prixC = centimes(a.prix);
@@ -406,6 +432,7 @@ export async function passageCompte(k) {
       if (!a) continue;
       const num = identite(a);
       if (!num) { await saute('offres', id, '', 'sans-identite'); continue; }
+      { const pr = protege(id, num); if (pr) { await saute('offres', id, num, pr); continue; } }
       if (pd) { await saute('offres', id, num, 'plancher-' + pd); continue; }
       const pl = plancherDe(num, refPrixDe(a, refEtat(a.itemId)));
       if (!pl) { await saute('offres', id, num, 'sans-plancher'); continue; }
@@ -441,6 +468,7 @@ export async function passageCompte(k) {
       if (!a) continue;
       const num = identite(a);
       if (!num) { await saute('paliers', o.itemId, '', 'sans-identite'); continue; }
+      { const pr = protege(o.itemId, num); if (pr) { await saute('paliers', o.itemId, num, pr); continue; } }
       if (pd) { await saute('paliers', o.itemId, num, 'plancher-' + pd); continue; }
       const pl = plancherDe(num, refPrixDe(a, refEtat(a.itemId)));
       if (!pl) { await saute('paliers', o.itemId, num, 'sans-plancher'); continue; }
@@ -519,6 +547,7 @@ export async function passageCompte(k) {
       if (obj(k.etat.relances[a.itemId]) || a.relanceeEn) continue;
       const num = identite(a);
       if (!num) { await saute('relance', a.itemId, '', 'sans-identite'); continue; }
+      { const pr = protege(a.itemId, num); if (pr) { await saute('relance', a.itemId, num, pr); continue; } }
       const pr = presente(k.planchers, num, t);
       if (pr !== true) { await saute('relance', a.itemId, num, pr === null ? 'presence-pas-sue' : 'pas-prouvee'); continue; }
       if (enLigne.has(num)) { await saute('relance', a.itemId, num, 'deja-en-ligne'); continue; }
@@ -731,6 +760,8 @@ async function passerUnCompteBrut(deps) {
       if (reg === undefined) return undefined;
       return presenceEbay({ comptes: deps.comptesActifs(reg), jetonDe: (c) => ((c && c.suffixe || '') === suffixe ? at : accessToken(owner, c.suffixe || '')), fetcher, mk: lv.mk });
     } : undefined };
+  // (24 déc., proposition 212) « Ne pas toucher » : le TEXTE de `main->>vrm_ne_pas_toucher` (undefined = pas su ⇒ aucun geste).
+  { const tx = await lireReglageVendeur(NE_PAS_TOUCHER_CLE, owner).catch(() => undefined); if (tx === undefined) k.nePasToucher = undefined; else if (!tx) k.nePasToucher = null; else { try { k.nePasToucher = JSON.parse(tx); } catch (_) { k.nePasToucher = undefined; } } }
   k.prixRef = await ouvrirPrixRef({ lireDonnee, modifierDonnee, owner });
   const bilan = await passageCompte(k);
   await k.prixRef.fermer();

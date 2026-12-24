@@ -264,6 +264,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['L’importo di ciò che resta da spedire', 'Da spedire · 18 · 612 €: il totale degli articoli.'],
     de: ['Der Wert dessen, was noch zu versenden ist', 'Zu versenden · 18 · 612 €: Summe der Artikel.'],
   },
+  'ne-pas-toucher': {
+    en: ['“Don’t touch”: a protected item', 'No price drop, auto offer or repost on it.'],
+    es: ['«No tocar»: artículo protegido', 'Ni bajada, ni oferta automática, ni republicación.'],
+    it: ['«Non toccare»: articolo protetto', 'Nessun ribasso, offerta automatica o ripubblicazione.'],
+    de: ['„Nicht anfassen“: geschützter Artikel', 'Keine Senkung, kein Auto-Angebot, kein Neueinstellen.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

@@ -241,6 +241,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
             {/* (20 déc.) « Accepter seul les offres » : l'interrupteur et ce qu'il fait pour CE prix mini (rangé par FichePaire.jsx). */}
             {blocs.miniAuto && edition !== 'mini' && (ordi || !blocs.miniAutoV4) ? blocs.miniAuto : null}
           </section> : null}
+          {/* (24 déc., proposition 212) « Ne pas toucher » : l'article sorti de tous les automatismes (rangé par FichePaire.jsx). */}
+          {blocs.nePasToucher && (ordi || !blocs.nePasToucherV4) ? blocs.nePasToucher : null}
   </>;
   // (10 déc.) Le détail d'une LIGNE (la place « contexte » et ses gestes, src/DansFiche.jsx) : à l'écran de la fiche v4
   // du téléphone, il est DANS le corps (touchée depuis un colis, une vente, un retrait, on le voit) — jamais derrière « Plus ».
@@ -432,6 +434,10 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           {blocs.miniAutoV4 ? <GroupeV4 attrs={{ 'data-fd-mini-auto': blocs.miniAutoV4.actif ? 'on' : 'off', 'data-fd-mini-auto-mini': blocs.miniAutoV4.mini }}>
             <RangV4 t={<span className="n-v4f-site-t"><span>{blocs.miniAutoV4.titre}</span><small>{blocs.miniAutoV4.sous}</small></span>} sw={blocs.miniAutoV4.actif}
               onClick={() => blocs.miniAutoV4.onChange(!blocs.miniAutoV4.actif)} attrs={{ 'data-fd-mini-auto-interrupteur': '', 'aria-label': blocs.miniAutoV4.aria }}/>
+          </GroupeV4> : null}
+          {blocs.nePasToucherV4 ? <GroupeV4 attrs={{ 'data-fd-npt': blocs.nePasToucherV4.actif ? 'on' : 'off' }}>
+            <RangV4 t={<span className="n-v4f-site-t"><span>{blocs.nePasToucherV4.titre}</span><small>{blocs.nePasToucherV4.sous}</small></span>} sw={blocs.nePasToucherV4.actif}
+              onClick={() => blocs.nePasToucherV4.onChange(!blocs.nePasToucherV4.actif)} attrs={{ 'data-fd-npt-interrupteur': '', 'aria-label': blocs.nePasToucherV4.titre }}/>
           </GroupeV4> : null}
           {blocLigne}
         </div>

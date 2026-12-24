@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., propositions 201-212) « Ne pas toucher » sur la fiche ; réservée / offre en attente jamais cochée ; eBay : pas de baisse pendant une offre.
+  { id: 'ne-pas-toucher', date: '2026-12-24', titre: '« Ne pas toucher » : article protégé', phrase: 'Aucune baisse, offre auto ni republication sur lui.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., publier-masse) Julien : « je mets mes 150 photos… l'IA fait toutes mes annonces… tout est gardé dans VRM ».
   { id: 'publier-masse', date: '2026-12-24', titre: 'Publier en masse, tout est gardé', phrase: 'Photos, articles, annonces, en ligne : reprends où tu étais.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-n-plus]' },
   { id: 'modeles-annonce', date: '2026-12-24', titre: 'Mes modèles d’annonce pour l’IA', phrase: 'Ton titre, ta description, tes mentions : l’IA les suit.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-n-plus]' },
