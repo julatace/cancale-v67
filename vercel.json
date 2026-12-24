@@ -130,6 +130,22 @@
       "destination": "/combien-je-declare.html"
     },
     {
+      "source": "/(en|es|it|de)/?",
+      "destination": "/$1/index.html"
+    },
+    {
+      "source": "/(combien-je-touche|vrm-ou-autre-outil|kit-createur)",
+      "destination": "/$1.html"
+    },
+    {
+      "source": "/(en|es|it|de)/(combien-je-touche|vrm-ou-autre-outil|kit-createur)",
+      "destination": "/$1/$2.html"
+    },
+    {
+      "source": "/cas-clients/([a-z0-9-]+)",
+      "destination": "/cas-clients/$1.html"
+    },
+    {
       "source": "/apercu-nouveau",
       "destination": "/index.html"
     },

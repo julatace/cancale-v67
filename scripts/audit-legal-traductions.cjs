@@ -74,7 +74,7 @@ async function juger(mut = {}) {
       ['un hreflang retiré', { page: { 'de/cgu': page.replace(/<link rel="alternate" hreflang="it"[^>]*>/, '') } }, 'L5'],
       ['une page modifiée à la main', { page: { 'de/cgu': page.replace('Datenschutz', 'Daten') } }, 'L4'],
       ['un mot d’editeur.js différent', { editeur: lire('public/legal/editeur.js').replace("'wird benannt'", "'wird ernannt'") }, 'L6'],
-      ['une page absente du plan du site', { plan: lire('public/sitemap.xml').replace('https://vrm.center/legal/it/cgu.html', 'x') }, 'L7'],
+      ['une page absente du plan du site', { plan: lire('public/sitemap.xml').replace('<loc>https://vrm.center/legal/it/cgu.html</loc>', '<loc>x</loc>') }, 'L7'],
     ];
     let ok = 0;
     for (const [nom, mut, code] of mutations) {
