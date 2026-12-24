@@ -474,6 +474,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Invia una foto, Messaggi ovunque', 'Il «+» del campo; Messaggi in alto in ogni schermata.'],
     de: ['Foto senden, Nachrichten überall', 'Das „+“ am Feld; Nachrichten oben auf jedem Bildschirm.'],
   },
+  'tresorerie-cas-micro': {
+    en: ['Cash flow, cash, turnover certificate', 'The next 30 days in three lines, CFE and stock change.'],
+    es: ['Tesorería, efectivo, certificado de facturación', 'Los 30 días en tres líneas, CFE y variación del stock.'],
+    it: ['Tesoreria, contanti, attestato di fatturato', 'I 30 giorni in tre righe, CFE e variazione dello stock.'],
+    de: ['Liquidität, Bargeld, Umsatzbescheinigung', 'Die 30 Tage in drei Zeilen, CFE und Bestandsveränderung.'],
+  },
   'etiquetage-vendeur': {
     en: ['Your own number recognised and printed', 'Title, description or photo, from Extension.'],
     es: ['Tu propio número reconocido e impreso', 'Título, descripción o foto, desde Extensión.'],
