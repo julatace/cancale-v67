@@ -814,7 +814,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const nJamais = lu && Array.isArray(lu.jamais) ? lu.jamais.length : 0;
   const jamaisLu = nJamais > 0 && !manque && !!modele && Array.isArray(modele.articles) && modele.articles.length === 0
     ? { phrase: tr('egalite.jamaisLu'), ligne: tr('egalite.jamaisLu.ligne'),
-      action: <Bouton variante="teinte" onClick={gesteJamais.faire} attrs={{ 'data-eg-jamais-geste': gesteJamais.cle }}>{tr(gesteJamais.cle === 'ouvrir' ? 'v4.vide.rienLu.ouvrir' : 'v4.vide.rienLu.brancher')}</Bouton> }
+      action: <Bouton variante="plein" onClick={gesteJamais.faire} attrs={{ 'data-eg-jamais-geste': gesteJamais.cle }}>{tr(gesteJamais.cle === 'ouvrir' ? 'v4.vide.rienLu.ouvrir' : 'v4.vide.rienLu.brancher')}</Bouton> }
     : null;
   const piedJamais = nJamais > 0 && !jamaisLu ? tr('egalite.jamaisLu.pied', { noms: lu.jamais.join(', ') }) : '';
 
