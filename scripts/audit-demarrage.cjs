@@ -62,7 +62,8 @@ const dit = (c, m, d) => { if (c) { verts++; console.log('  ✓ ' + m); } else {
     console.log('E. Les pages');
     // (22 déc., train ext 11 — premier lancement #2391) l'OFFRE est une page, juste après les plateformes (audit-premier-lancement).
     // (22 déc., premier résultat) « Ton premier résultat » vient avant l'offre, l'offre passe après (scripts/audit-premier-resultat.cjs).
-    dit(R.ETAPES_NOUVEAU.join() === 'plateformes,extension,comptes,resultat,offre,etiquetage,historique,pret', 'plateformes → extension → comptes → premier résultat → offre → étiquetage → import → tout est prêt');
+    // (24 déc., accueil-installation) « VRM sur ton écran d'accueil » juste avant « Tout est prêt », jamais comptée (audit-accueil-installation).
+    dit(R.ETAPES_NOUVEAU.join() === 'plateformes,extension,comptes,resultat,offre,etiquetage,historique,ecran,pret', 'plateformes → extension → comptes → premier résultat → offre → étiquetage → import → écran d’accueil → tout est prêt');
     const vieux = R.lireParcoursNouveau({ etape: 'numeros', vues: ['bienvenue', 'plateformes', 'numeros'] });
     dit(vieux.etape === 'etiquetage' && vieux.vues.join() === 'plateformes,etiquetage', 'une position du 15 nov. (« numeros ») reprend à « étiquetage »', vieux);
     dit(R.lireParcoursNouveau({ etape: 'abonnement' }).etape === 'pret' && R.lireParcoursNouveau({ etape: 'bienvenue' }).etape === 'plateformes', '« abonnement » ⇒ prêt, « bienvenue » ⇒ tes sites');

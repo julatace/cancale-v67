@@ -465,8 +465,8 @@ export default function Demarrage({
   const suivante = etape ? (etape === 'pret' ? null : suivanteMontree(etape, etats)) : null;
   const aller = (e) => { if (onAller) onAller(e); };
   // (22 déc., premier résultat) « Commencer » / « Reprendre » n'ouvrent jamais l'offre avant le premier résultat LU (`avantOffre`).
-  const premiere0 = avantOffre(A_FAIRE.find((e) => !fait(etats[e])) || 'pret', etats);
-  const premiere = premiere0 === 'pret' && ecranAPousser(etats) ? 'ecran' : premiere0;   // (24 déc.) l'écran d'accueil, une fois, avant « Tout est prêt »
+  const premiere = avantOffre(A_FAIRE.find((e) => !fait(etats[e])) || 'pret', etats);
+  const premiereVue = premiere === 'pret' && ecranAPousser(etats) ? 'ecran' : premiere;   // (24 déc.) l'écran d'accueil, une fois, avant « Tout est prêt »
   const lectureResultat = etats.resultat ? (etats.resultat.etat === 'fait' ? 'lu' : etats.resultat.etat === 'passu' ? 'passu' : etats.resultat.etat === 'inutile' ? 'inutile' : 'attend') : 'attend';
   // Dès que la première lecture ABOUTIT pendant qu'il regarde ses comptes, le premier résultat s'ouvre seul (une fois).
   const vuSansLecture = React.useRef(false);
@@ -483,7 +483,7 @@ export default function Demarrage({
 
   // LE plein de la page.
   let plein = { libelle: tr('dm.continuer'), faire: () => aller(suivante) };
-  if (!etape) plein = { libelle: tr(premiere === A_FAIRE[0] && !fait(etats[A_FAIRE[0]]) ? 'dm.commencer' : 'dm.reprendre'), faire: () => aller(premiere) };
+  if (!etape) plein = { libelle: tr(premiere === A_FAIRE[0] && !fait(etats[A_FAIRE[0]]) ? 'dm.commencer' : 'dm.reprendre'), faire: () => aller(premiereVue) };
   if (etape === 'plateformes') plein = { libelle: tr('dm.continuer'), faire: async () => {
     if (!choix.length) { setErreur(tr('dm.plateformes.aucun')); return; }
     setOccupe(true); const ok = onChoisirPlateformes ? await onChoisirPlateformes(choix) : true; setOccupe(false);
