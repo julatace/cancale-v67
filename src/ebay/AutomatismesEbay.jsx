@@ -23,6 +23,7 @@ import { ChoixPrixEbay } from './ChoixPrixEbay.jsx';   // (22 déc., ebay-plus-2
 import { reglagesCompte, avecReglages, BAISSE_PCT, BAISSE_JOURS, OFFRE_PCT, OFFRE_HEURES, OFFRE_PERIODE_JOURS, PALIERS_PRESETS, RELANCE_PAR_JOUR,
   MAJORATION_PCT, MASSE_PCT, MASSE_MAX, majorationDe, avecMajoration, MAJORATION_CLE, ligneMasse, unAllume, VINTED_PCT } from './automatismes.js';
 import './automatismes.css';
+import { symboleDevise } from './justesse.js';   // (24 déc., ebay-p0) la devise du compte, jamais « € » en dur
 import MessageApresVente from './MessageApresVente.jsx';
 import SourcesEbay from './SourcesEbay.jsx';   // (22 déc. soir) les comptes sources : « Mettre ses articles sur eBay »
 import { aCompleterEbay } from './recapPublier.js';   // (11 déc., lot ebay-publier) « À compléter pour eBay · N »   // (9 déc., lot message-vente-source) le message après la vente (moteur du CRM)
@@ -216,7 +217,7 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
         <div className="eauto-masse" data-eauto-masse="">
           <Segmente libelle={tr('eauto.masse.op')} valeur={op} onChange={setOp}
             options={[...MASSE_PCT.map((v) => ({ cle: String(v), libelle: '−' + v + PCT, attrs: { 'data-eauto-op': String(v) } })), { cle: 'prix', libelle: tr('eauto.masse.prix'), attrs: { 'data-eauto-op': 'prix' } }, { cle: 'fin', libelle: tr('eauto.masse.fin'), attrs: { 'data-eauto-op': 'fin' } }]}/>
-          {op === 'prix' ? <label className="eauto-champ"><span>{tr('eauto.masse.nouveauPrix')}</span><input value={prixNeuf} onChange={(e) => setPrixNeuf(e.target.value)} inputMode="decimal" placeholder="49" data-eauto-prix=""/></label> : null}
+          {op === 'prix' ? <label className="eauto-champ"><span>{tr('eauto.masse.nouveauPrix', { devise: symboleDevise((cochees[0] || (annonces || [])[0] || {}).devise || 'EUR') })}</span><input value={prixNeuf} onChange={(e) => setPrixNeuf(e.target.value)} inputMode="decimal" placeholder="49" data-eauto-prix=""/></label> : null}
           <Bouton variante="teinte" large indisponible={!cochees.length || (op === 'prix' && !prixNeuf.trim())} raison={!cochees.length ? tr('eauto.masse.rien') : ''} onClick={revoir} attrs={{ 'data-eauto-revoir': String(cochees.length) }}>
             {tr('eauto.masse.revoir', { n: String(cochees.length) })}
           </Bouton>

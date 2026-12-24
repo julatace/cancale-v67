@@ -17,6 +17,7 @@ import { planchersAPublier, plancherEbay, majorationDe, MAJORATION_CLE } from '.
 import { DUREES, RETOURS, APPLIQUER_PAR_APPEL, finProposee, enLocal } from './reglagesVente.js';
 import ReglesExpeditionEbay from './ReglesExpeditionEbay.jsx';
 import './automatismes.css';
+import { symboleDevise } from './justesse.js';   // (24 déc., ebay-p0) la devise de l'annonce, jamais « € » en dur
 
 const eur = (c) => (Number.isInteger(c) ? monnaie(c / 100, 'EUR') : '—');
 const quand = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? dateTr(t, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + heureTr(t) : '—'; };
@@ -193,8 +194,8 @@ function FeuilleEnchere({ fiche, corpsCompte, headers, confirm, onFermer, onFait
           options={[{ cle: 'plancher', libelle: tr('evente.ench.facon.plancher') }, ...(miniC ? [{ cle: 'bas', libelle: tr('evente.ench.facon.bas') }] : [])]}/>
         {facon === 'bas' && miniC ? <p className="eauto-message" data-evente-facon-dit="">{tr('evente.ench.facon.dit', { p: eur(miniC) })}</p> : null}
         {!miniC ? <p className="eauto-message" data-evente-sans-mini="">{tr('evente.ench.facon.sansMini')}</p> : null}
-        <label className="eauto-champ"><span>{tr('evente.ench.depart')}</span><input value={depart} onChange={(e) => changer(setDepart)(e.target.value)} inputMode="decimal" placeholder={plancherC ? String(plancherC / 100) : ''} data-evente-depart=""/></label>
-        <label className="eauto-champ"><span>{tr('evente.ench.reserve')}</span><input value={reserve} onChange={(e) => changer(setReserve)(e.target.value)} inputMode="decimal" placeholder={tr('evente.ench.facultatif')} data-evente-reserve=""/></label>
+        <label className="eauto-champ"><span>{tr('evente.ench.depart', { devise: symboleDevise((a && a.devise) || 'EUR') })}</span><input value={depart} onChange={(e) => changer(setDepart)(e.target.value)} inputMode="decimal" placeholder={plancherC ? String(plancherC / 100) : ''} data-evente-depart=""/></label>
+        <label className="eauto-champ"><span>{tr('evente.ench.reserve', { devise: symboleDevise((a && a.devise) || 'EUR') })}</span><input value={reserve} onChange={(e) => changer(setReserve)(e.target.value)} inputMode="decimal" placeholder={tr('evente.ench.facultatif')} data-evente-reserve=""/></label>
         {reserve.trim() ? <p className="eauto-message" data-evente-reserve-frais="">{tr('evente.ench.reservePayante')}</p> : null}
         <Segmente libelle={tr('evente.ench.duree')} valeur={duree} onChange={(v) => { setFrais(null); setDuree(v); setFin(enLocal(finProposee(Number(v), Date.now()))); }} options={opts(DUREES, (v) => tr('evente.ench.jours', { n: String(v) }), 'data-evente-duree')}/>
         <label className="eauto-champ"><span>{tr('evente.ench.fin')}</span><input type="datetime-local" value={fin} onChange={(e) => changer(setFin)(e.target.value)} data-evente-fin=""/></label>

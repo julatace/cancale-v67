@@ -62,7 +62,7 @@ export default {
   "ebaySoldes.passu": "Prix et planchers pas lus.",
   "ebaySoldes.aucune": "Aucune annonce en ligne.",
   "ebaySoldes.plancher": "plancher {plancher}",
-  "ebaySoldes.raison.sans-plancher": "Exclue : ni prix mini ni prix d’achat",
+  "ebaySoldes.raison.sans-plancher": "Exclue : ni prix mini ni règle générale",
   "ebaySoldes.raison.sous-plancher": "Exclue : passerait sous {plancher}",
   "ebaySoldes.raison.prix-pas-lu": "Exclue : prix pas lu",
   "ebaySoldes.raison.planchers-pas-lus": "Exclue : plancher pas lu",

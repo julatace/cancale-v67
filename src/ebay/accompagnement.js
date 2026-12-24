@@ -96,7 +96,7 @@ export function choixColis(defautsStockes) {
 
 // Un montant tapé (« 74 », « 74,50 », « 1 250 ») ⇒ nombre > 0, sinon null (jamais deviné : « 1.250 » ambigu ⇒ refusé).
 export function prixLu(s) {
-  const t = String(s == null ? '' : s).replace(/[\s  €]/g, '').replace(',', '.');
+  const t = String(s == null ? '' : s).replace(/[\s  €£$]/g, '').replace(',', '.');   // (24 déc., ebay-p0) « 45 £ » aussi
   if (!/^\d{1,6}(\.\d{1,2})?$/.test(t)) return null;
   const n = Number(t);
   return n > 0 ? Math.round(n * 100) / 100 : null;

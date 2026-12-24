@@ -15,6 +15,7 @@ import { EcranCalculsFerme } from '../../abonnement/ChiffreFerme.jsx';
 import { erreurEbayClaire } from '../erreursClaires.js';
 import { cfgFiche, ecouterCfg, oublierCfg, lireCfgPartagee, poserCfg, VIDE, migrerAncienne } from '../../facturePro/fiche.js';
 import { annulable, listePro, MOTIFS_RETOUR, PAYS_MAX, avisARepondre, IMPAYES_DELAIS } from './regles.js';
+import { filtrerAnnoncesGerer, PAS_GERER } from '../justesse.js';   // (24 déc., ebay-p0) le vrai nombre, une recherche, la suite
 import './gerer.css';
 
 // Les gestes de cet écran dont le journal dit le nom (les autres : leur nom d'action, tel quel).
@@ -264,6 +265,8 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
   const [identite, setIdentite] = React.useState(undefined);
   const [temps, setTemps] = React.useState(undefined);
   const [ouverte, setOuverte] = React.useState(null);
+  const [q, setQ] = React.useState('');            // (24 déc., ebay-p0) recherche par N° ou par titre
+  const [montrees, setMontrees] = React.useState(PAS_GERER);
   const [feuille, setFeuille] = React.useState('');
   const [msg, setMsg] = React.useState('');
   const [tour, setTour] = React.useState(0);
@@ -298,7 +301,11 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
     geste('gererrayon', { quoi, rayonId: r ? r.id : null, nom: nom.trim() });
   };
   const pro = listePro({ facture: facture ? { siret: facture.siret, forme: facture.forme, regimeTva: facture.tva_regime, tva: facture.tva, email: facture.email } : facture, identite });
-  const liste = annonces && annonces.ok ? annonces.annonces : [];
+  const toutes = annonces && annonces.ok ? annonces.annonces : [];
+  // (24 déc., ebay-p0) La liste FILTRÉE (N° par le SKU `VRM-{n°}`, ou mots du titre) puis montrée par pas de 50, « Voir la suite » ;
+  // le nombre dit est celui de la liste lue (avant : 50 montrées sous « les 200 premières »).
+  const trouvees = filtrerAnnoncesGerer(toutes, q);
+  const liste = trouvees.slice(0, montrees);
   const encheres = annonces && annonces.ok ? annonces.encheresFin : [];
   const finEnchere = new Map((encheres || []).map((x) => [x.itemId, x]));
   const aRepondre = Array.isArray(avis) ? avisARepondre(avis) : null;
@@ -306,13 +313,20 @@ export default function GererEbay({ compte = 'principal', headers, confirm, calc
   return (
     <div className="ebg" data-ebg-ecran="" data-ebg-compte={compte}>
       <Groupe titre={tr('ebg.g.annonces')} attrs={{ 'data-ebg-groupe': 'prix' }}>
-        <Lecture etat={annonces}>{() => liste.length ? liste.slice(0, 50).map((a) => (
+        {toutes.length > PAS_GERER || q ? (
+          <div className="ebg-recherche" data-ebg-recherche={q ? String(trouvees.length) : ''}>
+            <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setMontrees(PAS_GERER); }} placeholder={tr('ebp0.gerer.chercher')} aria-label={tr('ebp0.gerer.chercher')} enterKeyHint="search" autoComplete="off"/>
+          </div>
+        ) : null}
+        {annonces && annonces.ok ? <p className="ebg-note" data-ebg-compte-annonces={liste.length + '/' + trouvees.length}>{tr('ebp0.gerer.compte', { vues: liste.length, n: trouvees.length })}</p> : null}
+        <Lecture etat={annonces}>{() => liste.length ? liste.map((a) => (
           // (24 déc., audit) l'enchère qui finit est dite SUR sa rangée (« Fin dans 30 min · 3 enchères »), une seule fois, ici :
           // ce n'est ni une vente ni un envoi.
           <Rangee key={a.itemId} titre={a.titre || a.itemId} sousTitre={[finEnchere.has(a.itemId) ? tr('ebg.enchereFin', { n: finEnchere.get(a.itemId).minutes }) : '', a.encheres != null ? tr('ebg.encheresN', { n: a.encheres }) : (a.quantite != null ? tr('ebg.quantite', { n: a.quantite }) : '')].filter(Boolean).join(' · ')}
             valeur={montant(a.prixC, a.devise)} fin="chevron" onClick={() => setOuverte(a)} attrs={{ 'data-ebg-annonce': a.itemId, 'data-ebg-enchere': finEnchere.has(a.itemId) ? a.itemId : undefined }}/>
-        )) : <Rangee titre={tr('ebg.annonces.vide')}/>}</Lecture>
-        {(encheres || []).filter((x) => !liste.slice(0, 50).some((a) => a.itemId === x.itemId)).map((x) => <Rangee key={x.itemId} titre={x.titre} sousTitre={[tr('ebg.enchereFin', { n: x.minutes }), x.encheres != null ? tr('ebg.encheresN', { n: x.encheres }) : ''].filter(Boolean).join(' · ')} attrs={{ 'data-ebg-enchere': x.itemId }}/>)}
+        )) : <Rangee titre={tr(q ? 'ebp0.gerer.rien' : 'ebg.annonces.vide')}/>}</Lecture>
+        {trouvees.length > liste.length ? <Rangee titre={tr('ebp0.gerer.suite', { n: Math.min(PAS_GERER, trouvees.length - liste.length) })} fin="chevron" onClick={() => setMontrees((m) => m + PAS_GERER)} attrs={{ 'data-ebg-suite': String(trouvees.length - liste.length) }}/> : null}
+        {(encheres || []).filter((x) => !liste.some((a) => a.itemId === x.itemId)).map((x) => <Rangee key={x.itemId} titre={x.titre} sousTitre={[tr('ebg.enchereFin', { n: x.minutes }), x.encheres != null ? tr('ebg.encheresN', { n: x.encheres }) : ''].filter(Boolean).join(' · ')} attrs={{ 'data-ebg-enchere': x.itemId }}/>)}
         {annonces && annonces.ok && !annonces.complet ? <p className="ebg-note">{tr('ebg.annonces.partiel')}</p> : null}
         <Pourquoi>{tr('ebg.annonces.pourquoi')}</Pourquoi>
       </Groupe>

@@ -33,6 +33,7 @@ import {
   stock as stockStats, acheteurs as acheteursStats, totalTrafic, sourcesTrafic, annoncesTrafic, sponsorisation, fraisHorsVente,
   retoursStats, offresStats, comparerSites, csvStats,
 } from './regles.js';
+import { symboleDevise } from '../justesse.js';   // (24 déc., ebay-p0) l'en-tête du CSV : la devise des chiffres (VRM compte en euros, §3)
 import '../espace-ebay.css';
 import './stats-ebay.css';
 
@@ -259,7 +260,7 @@ export default function StatsEbay({ cmdTous, comptes = null, headers = null, ach
   }, [vue, extras, donnees]);
 
   const sites = [...new Set((Array.isArray(tout) ? tout : []).map((l) => l.site).filter(Boolean))];
-  const csv = () => telechargerFichier(csvStats(L, B.de, B.a, ['date', 'commande', 'compte', 'article', 'pays', 'vente', 'recu', 'frais', 'pub', 'achat', 'benefice', 'rembourse'].map((k) => tr('ebst.csv.' + k))), `vrm-ebay-stats-${jours}j.csv`, 'text/csv;charset=utf-8');
+  const csv = () => telechargerFichier(csvStats(L, B.de, B.a, ['date', 'commande', 'compte', 'article', 'pays', 'vente', 'recu', 'frais', 'pub', 'achat', 'benefice', 'rembourse'].map((k) => tr('ebst.csv.' + k, { devise: symboleDevise('EUR') }))), `vrm-ebay-stats-${jours}j.csv`, 'text/csv;charset=utf-8');
   const aller = (x) => (onAller ? () => onAller(x) : null);
 
   // ── Les filtres : période, compte, site, catégorie ; l'export.

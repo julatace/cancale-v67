@@ -30,3 +30,6 @@
 /* (24 déc., audit 360) paliers du prix dégressif : libellé sur une ligne, champ étroit (2 chiffres) au style de l'app. */
 .ebg-champ-court { white-space: nowrap; }
 .ebg-champ-court input { width: 56px; text-align: center; font: inherit; color: inherit; background: var(--n-surface, transparent); border: 1px solid var(--n-contour, #e4e4e7); border-radius: 8px; }
+/* (24 déc., ebay-p0) La recherche des annonces (N° ou titre) : un champ plein, 44 px au doigt. */
+.ebg-recherche { margin: 8px 16px 0; }
+.ebg-recherche input { width: 100%; min-height: 44px; box-sizing: border-box; border-radius: 12px; border: 1px solid var(--n-separateur, rgba(0,0,0,.12)); background: var(--n-fond-2, transparent); color: inherit; font: inherit; padding: 0 12px; }

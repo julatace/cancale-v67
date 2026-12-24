@@ -18,7 +18,8 @@ import { argentLibereEbay } from '../friseSites.js';
 
 export const ETATS_VENTES_EBAY = Object.freeze(['encours', 'terminees', 'annulees', 'retours']);
 
-const retenueEnCours = (o) => {
+// (24 déc., ebay-p0) Exportée : « eBay garde l'argent » ne se dit que si la retenue est LUE (`paymentHolds`, argent pas libéré).
+export const retenueEnCours = (o) => {
   const pays = o && o.paymentSummary && Array.isArray(o.paymentSummary.payments) ? o.paymentSummary.payments : [];
   const holds = pays.flatMap((p) => (p && Array.isArray(p.paymentHolds) ? p.paymentHolds : []));
   if (!holds.length) return false;

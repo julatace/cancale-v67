@@ -62,7 +62,7 @@ export default {
   "ebaySoldes.passu": "Preise und Untergrenzen nicht gelesen.",
   "ebaySoldes.aucune": "Kein Angebot online.",
   "ebaySoldes.plancher": "Untergrenze {plancher}",
-  "ebaySoldes.raison.sans-plancher": "Ausgeschlossen: weder Mindest- noch Einkaufspreis",
+  "ebaySoldes.raison.sans-plancher": "Ausgeschlossen: weder Mindestpreis noch allgemeine Regel",
   "ebaySoldes.raison.sous-plancher": "Ausgeschlossen: läge unter {plancher}",
   "ebaySoldes.raison.prix-pas-lu": "Ausgeschlossen: Preis nicht gelesen",
   "ebaySoldes.raison.planchers-pas-lus": "Ausgeschlossen: Untergrenze nicht gelesen",

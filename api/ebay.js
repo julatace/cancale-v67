@@ -56,7 +56,8 @@ import { creerRemisesEbay } from './_lib/ebay-remises.js';
 import { creerGererEbay, fermerSommesArgent, CHEMIN_ETIQUETTES, COMMERCIALES_GERER, ACTIONS_GERER_COMPTA, CREENT_ANNONCE_GERER } from './_lib/ebay-gerer.js';   // (23 déc., lot ebay-gestion) les actions `gerer*`
 import { creerAutomatismesEbay, clientEbay, lectureVendeur, numDeAnnonce, refDe as refCompteAuto } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes) E1-E6 : baisse, offres, paliers, relance, masse, similaire
 import { creerVacancesEbay } from './_lib/ebay-vacances.js';   // (9 déc., lot mode-vacances) le délai d'envoi allongé pendant l'absence, puis remis
-import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international
+import { creerReglagesVente } from './_lib/ebay-reglages-vente.js';
+import { creerActivations } from './_lib/ebay-activer.js';   // (24 déc., ebay-p0) règles de vente et « en rupture de stock », sur SON clic   // (9 déc., lot ebay-reglages-vente) retours, exigences acheteurs, enchères, international
 import { creerFaqEbay } from './_lib/ebay-faq.js';   // (23 déc., lot idees-dix) « Questions fréquentes » ajoutées à la description, sur SON toucher
 // (9 déc., lot ebay-europe) Vendre en Europe (eBay.de/.it/.es), l'authenticité garantie, les soldes au plancher.
 import { creerEuropeEbay } from './_lib/ebay-europe.js';
@@ -823,7 +824,9 @@ function itemXml(it) {
     `<Quantity>${parseInt(it.quantity || 1, 10)}</Quantity>`) +
     (X.type || '<ListingType>FixedPriceItem</ListingType><ListingDuration>GTC</ListingDuration>') +
     (it.scheduleTime ? `<ScheduleTime>${esc(it.scheduleTime)}</ScheduleTime>` : '') +
-    `<Currency>${marcheCourant().devise}</Currency><Country>${marcheCourant().pays}</Country>` +
+    // (24 déc., ebay-p0) Le pays de l'OBJET (où est l'article : SON réglage, prérempli par son emplacement eBay), sinon le
+    // pays du site comme avant — un Belge sur eBay.fr ne déclare plus son article « en France ».
+    `<Currency>${marcheCourant().devise}</Currency><Country>${X.pays || marcheCourant().pays}</Country>` +
     `<Location>${esc(X.lieu || it.location || marcheCourant().lieu)}</Location>` + X.codePostal +
     `<ConditionID>${esc(it.conditionId || '3000')}</ConditionID>` + X.apresEtat +
     // (9 déc., lot ebay-lot-boite-defauts) SES défauts, mot pour mot (`conditionDescriptionPropre` relu par
@@ -1092,6 +1095,9 @@ function numerotationRefus(b, num) {
 async function handlePublish(b, ctx) {
   const it00 = b.item || {};
   if (!it00.title || !it00.categoryId || it00.price == null || it00.price === '') return { status: 400, body: { ok: false, error: 'titre, catégorie et prix requis' } };
+  // (24 déc., ebay-p0) L'ÉTAT est exigé pour TOUTE publication (avant : seulement pour programmer ; `itemXml` posait
+  // « Occasion » en silence — une paire neuve partait d'occasion).
+  if (!ETAT_OK.test(String(it00.conditionId || ''))) return { status: 400, body: { ok: false, reason: 'etat', error: 'L\'état de l\'article manque : choisis-le. Rien n\'a été envoyé à eBay.' } };
   const pp = prixEtPort(b.item || {});
   if (pp.err) return { status: 400, body: { ok: false, reason: pp.reason, error: pp.err } };
   const it0 = pp.item;
@@ -1151,7 +1157,9 @@ async function handlePublish(b, ctx) {
     const d = await confirmerDoublon(at.token, r, it, quandPub || null);
     return d.status === 200 ? { status: 200, body: { ...d.body, compte: ctx.compte.pseudo || '' } } : d;
   }
-  if (!r.ok || !r.itemId) return { status: r.status >= 400 ? r.status : 422, body: { ok: false, error: r.err || 'eBay a refusé la publication', ack: r.ack } };
+  // (24 déc., ebay-p0) La LISTE des erreurs d'eBay repart avec le refus : l'écran dit l'erreur en clair, avec son geste
+  // (src/ebay/erreursClaires.js) — avant, seul le message brut restait.
+  if (!r.ok || !r.itemId) return { status: r.status >= 400 ? r.status : 422, body: { ok: false, error: r.err || 'eBay a refusé la publication', ack: r.ack, erreurs: Array.isArray(r.erreurs) ? r.erreurs : [] } };
   // Programmée : la vérité rendue est celle d'eBay (StartTime), jamais l'heure demandée seule ; sa règle d'offre est rangée
   // comme une programmation (`rangerRegleProgrammee`).
   if (quandPub) {
@@ -1204,6 +1212,9 @@ const ETAT_OK = /^\d{3,5}$/;
 async function handleVerify(b, ctx) {
   const it00 = b.item || {};
   if (!it00.title || !it00.categoryId || it00.price == null || it00.price === '') return { status: 400, body: { ok: false, error: 'titre, catégorie et prix requis' } };
+  // (24 déc., ebay-p0) L'ÉTAT est exigé pour TOUTE publication (avant : seulement pour programmer ; `itemXml` posait
+  // « Occasion » en silence — une paire neuve partait d'occasion).
+  if (!ETAT_OK.test(String(it00.conditionId || ''))) return { status: 400, body: { ok: false, reason: 'etat', error: 'L\'état de l\'article manque : choisis-le. Rien n\'a été envoyé à eBay.' } };
   const pp = prixEtPort(b.item || {});
   if (pp.err) return { status: 400, body: { ok: false, reason: pp.reason, error: pp.err } };
   const it0 = pp.item;
@@ -1952,12 +1963,16 @@ async function handleFinances(ctx) {
 // ── MESURE pour la PUBLICATION (lecture seule) : ce qu'eBay EXIGE pour créer
 //    une annonce — la catégorie, ses attributs obligatoires, et les règles/
 //    emplacements du compte. On mesure AVANT d'écrire le publieur (§6).
+// (24 déc., ebay-p0) Les en-têtes de langue d'une lecture de catégories ou de caractéristiques : la langue du site du compte.
+const enteteLangueSite = () => { const l = (marcheCourant() && marcheCourant().langue) || 'fr-FR'; return { 'Accept-Language': l, 'Content-Language': l }; };
 async function handlePubInfo(b, ctx) {
   const at = await jetonDe(ctx);
   if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason, error: at.error } };
   const token = at.token;
   const MKT = marcheCourant().marketplace;
-  const H = { 'Accept-Language': 'fr-FR', 'Content-Language': 'fr-FR' };
+  // (24 déc., ebay-p0) La langue DU SITE (eBay.de ⇒ de-DE) : les noms de caractéristiques lus repartent tels quels dans
+  // <NameValueList> — lus en français sur eBay.de, eBay les refuserait.
+  const H = enteteLangueSite();
   const title = String(b.title || 'Nike Air Max baskets').slice(0, 80);
   // 1) Arbre de catégories FR + suggestion de catégorie pour un titre.
   const tree = await ebayJson(`${EBAY_API}/commerce/taxonomy/v1/get_default_category_tree_id?marketplace_id=${MKT}`, token, H);
@@ -2037,7 +2052,7 @@ async function handleSync(ctx) {
     relireCommandesCompte({ owner: ctx.owner, compte: ctx.compte, token }),
     // L'Inventory API exige un Accept-Language (sinon 400 « Invalid value for
     // header Accept-Language »). Ne concerne que les annonces créées par API.
-    ebayJson(`${EBAY_API}/sell/inventory/v1/inventory_item?limit=100`, token, { 'Accept-Language': 'fr-FR', 'Content-Language': 'fr-FR' }),
+    ebayJson(`${EBAY_API}/sell/inventory/v1/inventory_item?limit=100`, token, enteteLangueSite()),
     // (23 octobre) + les INACTIVES, dans le MÊME appel (`UnsoldList`).
     listeVendeur(token, { invendues: true }),
   ]);
@@ -2460,6 +2475,7 @@ const ebayPlus=creerEbayPlus({accessToken:jetonDe,jetonApplicationScope,tradingC
     return {annonces:x.annonces,planchers:x.planchers&&x.planchers.etat,enEuros:x.enEuros};}});
 // (9 déc., lot ebay-reglages-vente) Réglages de vente : la fin de l'annonce à prix fixe passe par le MÊME chemin que SON clic.
 const faqEbay=creerFaqEbay({accessToken,fetcher:fetchEbay,marche:()=>marcheCourant(),origine:EBAY_API});
+const activationsEbay=creerActivations({accessToken,fetcher:fetchEbay,marche:()=>marcheCourant(),origine:EBAY_API});
 const reglagesVente=creerReglagesVente({lireReglageVendeur,accessToken,fetcher:fetchEbay,marche:()=>marcheCourant(),origine:EBAY_API,
   terminer:async(b,ctx)=>{const r=await gestionEbay.terminerAnnonce(b,ctx);if(r.body?.ok)r.body.reglesRange=await sortirDesRegles(String(b.itemId),ctx);return r;}});
 // (17 octobre) Après la vente : retours, annulations, promotion, achats.
@@ -2608,7 +2624,9 @@ async function handleParametres(b, ctx) {
   if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason, error: at.error } };
   const token = at.token;
   const MKT = marcheCourant().marketplace;
-  const H = { 'Accept-Language': 'fr-FR', 'Content-Language': 'fr-FR' };
+  // (24 déc., ebay-p0) La langue DU SITE (eBay.de ⇒ de-DE) : les noms de caractéristiques lus repartent tels quels dans
+  // <NameValueList> — lus en français sur eBay.de, eBay les refuserait.
+  const H = enteteLangueSite();
   const q = String(b.q || b.title || '').trim().slice(0, 80);
   const categoryId = b.categoryId == null || b.categoryId === '' ? '' : String(b.categoryId);
   if (categoryId && !/^\d{1,9}$/.test(categoryId)) return { status: 400, body: { ok: false, reason: 'categorie', error: 'Catégorie illisible — rien n\'a été demandé à eBay.' } };
@@ -2993,7 +3011,10 @@ async function handleApp(req, res) {
       offre: (ctx) => handleOffre(b, ctx),
       retirer: (ctx) => handleRetirer(b, ctx),
       remettreretrait: (ctx) => handleRemettreRetrait(b, ctx),   // (9 déc.) vente annulée : la pause de VRM est levée
-      rupture: (ctx) => handleRupture(ctx),                      // (9 déc.) l'option « en rupture de stock », lue chez eBay
+      rupture: (ctx) => handleRupture(ctx),
+      // (24 déc., ebay-p0) Activer, sur SON clic confirmé : les règles de vente (program/opt_in) et « En rupture de stock ».
+      politiquesactiver: (ctx) => activationsEbay.politiquesActiver(b, ctx),
+      ruptureactiver: (ctx) => activationsEbay.ruptureActiver(b, ctx),                      // (9 déc.) l'option « en rupture de stock », lue chez eBay
       programmer: (ctx) => handleProgrammer(b, ctx),
       programmees: (ctx) => handleProgrammees(ctx),
       deprogrammer: (ctx) => handleDeprogrammer(b, ctx),

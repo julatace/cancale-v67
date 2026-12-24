@@ -15,7 +15,8 @@ import { tr, monnaie, nombre } from '../i18n/index.js';
 import { Feuille, Bouton, BoutonIcone, Glyphe, BoutonBlanc, ListeGroupee, LigneListe, Pilule, RangeePilules } from '../natif/index.js';
 import { mouvementReduit } from '../natif/outils.js';
 import { photoEnJpegBase64, estPhotoAjoutee } from '../photosEbayAjout.js';
-import { traduireErreur } from './parametres.js';
+import { traduireErreur, clesErreur } from './parametres.js';
+import { planNumeroPremier, symboleDevise } from './justesse.js';   // (24 déc., ebay-p0) l'annonce naît avec SON N° (SKU `VRM-{n°}`)
 import { ETAPES, TITRE_MAX, PHOTOS_MAX, ETATS_STANDARD, manqueEtape, premiereAFaire, itemAssistant, apercuDe, choixColis, uuidEnvoi, issuePublication, prixLu } from './accompagnement.js';
 import './espace-ebay.css';
 
@@ -97,7 +98,7 @@ export function ApercuAcheteur({ modele, attrs = null }) {
       <div className="eba-ap-corps">
         <h3 className="eba-ap-titre" data-eba-ap-titre="">{m.titre}</h3>
         <p className="eba-ap-etat">{etat}</p>
-        <p className="eba-ap-prix" data-eba-ap-prix="">{m.prix == null ? '—' : monnaie(m.prix, 'EUR')}</p>
+        <p className="eba-ap-prix" data-eba-ap-prix="">{m.prix == null ? '—' : monnaie(m.prix, m.devise || 'EUR')}</p>
         <p className="eba-ap-fixe">{tr(m.offres ? 'eba.ap.fixeOffres' : 'eba.ap.fixe')}</p>
         <dl className="eba-ap-faits">
           <div><dt>{tr('eba.ap.livraison')}</dt><dd data-eba-ap-livraison={m.livraison.geree ? 'geree' : 'autre'}>{tr('eba.ap.livraison.geree')}<span>{tr('eba.ap.envoi', { n: m.livraison.delai })}</span></dd></div>
@@ -143,8 +144,12 @@ function Choix({ choisi, onChoisir, titre, sous = '', attrs = null }) {
 
 // `appel(corps)` ⇒ { code, j } (la fonction `appelEbay` de l'app : elle ne lève jamais). `comptes` : [{ ref, nom }] ; `defauts` :
 // SES réglages de publication eBay (Paramètres › eBay) ; `onFini(itemId)` après une publication prouvée.
-export function AssistantPremierArticle({ appel, comptes = [], compte = 'principal', defauts = null, typeCompte = '', corpsCompte = () => ({}), onAnnonces = null }) {
-  const [b, setB] = React.useState(() => ({ photos: [], titre: '', categorie: null, etat: '', requis: [], aspects: {}, description: '', prix: '', colis: choixColis(defauts).defaut }));
+// (24 déc., ebay-p0) `creerArticle(champs)` : l'article créé dans SON stock, N° réservé (`creerArticleEnAttente`) ; `numerosServis()` :
+// les N° déjà servis (Set de `cleNum`, null = pas lus) ; `versionNumerotation()` : la version que le serveur exige avec un SKU ;
+// `deviseDe(ref)` : la devise du site du compte (« GBP » sur eBay.co.uk) ; `cleNum` : l'identité d'un N° (« 007 » = « 7 »).
+export function AssistantPremierArticle({ appel, comptes = [], compte = 'principal', defauts = null, typeCompte = '', corpsCompte = () => ({}), onAnnonces = null,
+  creerArticle = null, numerosServis = null, versionNumerotation = null, deviseDe = null, cleNum = undefined }) {
+  const [b, setB] = React.useState(() => ({ photos: [], titre: '', categorie: null, etat: '', requis: [], aspects: {}, description: '', prix: '', colis: choixColis(defauts).defaut, numero: '' }));
   const [etape, setEtape] = React.useState('photos');
   const [sens, setSens] = React.useState(1);
   const [envois, setEnvois] = React.useState([]);          // photos en cours d'envoi chez eBay { id, apercu, etat, raison }
@@ -154,6 +159,7 @@ export function AssistantPremierArticle({ appel, comptes = [], compte = 'princip
   const [conf, setConf] = React.useState(null);            // la feuille de confirmation : { item, frais } · 'verif' · { erreur }
   const [issue, setIssue] = React.useState(null);          // { etat: 'publiee'|'refusee'|'incertaine', url, phrase }
   const uuid = React.useRef(uuidEnvoi());
+  const numeroPris = React.useRef('');   // (24 déc., ebay-p0) le N° obtenu (relié ou créé) : un second essai ne crée pas un second article
   const file = React.useRef(Promise.resolve());
   const tete = React.useRef(null);
   const maj = (o) => setB((x) => ({ ...x, ...o }));
@@ -161,6 +167,7 @@ export function AssistantPremierArticle({ appel, comptes = [], compte = 'princip
   const manque = manqueEtape(b, etape);
   const aller = (e) => { setSens(ETAPES.indexOf(e) >= k ? 1 : -1); setEtape(e); try { if (tete.current) tete.current.scrollIntoView({ block: 'start', behavior: mouvementReduit() ? 'auto' : 'smooth' }); } catch (_) {} };
   const corps = (x) => ({ ...x, ...corpsCompte(refChoisi) });
+  const devise = (typeof deviseDe === 'function' && deviseDe(refChoisi)) || 'EUR';   // (24 déc., ebay-p0) jamais « € » sur un compte en livres
 
   // ── Les photos : envoyées chez eBay une à une (l'URL d'eBay part avec l'annonce, jamais une photo d'ailleurs).
   const ajouter = (fichiers) => {
@@ -212,17 +219,37 @@ export function AssistantPremierArticle({ appel, comptes = [], compte = 'princip
     if (!item) return;
     setConf('verif');
     const { code, j } = await appel(corps({ action: 'pubverify', item }));
-    if (!(j && j.ok)) { const t = traduireErreur(j || {}); setConf({ erreur: tr('ebay.err.' + t.cle, { nom: t.nom ? ' « ' + t.nom + ' »' : '' }), brut: (j && j.error) || (code === 0 ? tr('eba.photo.reseau') : '') }); return; }
+    if (!(j && j.ok)) { const t = traduireErreur(j || {}); setConf({ erreur: tr(clesErreur(t).phrase, { nom: t.nom ? ' « ' + t.nom + ' »' : '' }), brut: (j && j.error) || (code === 0 ? tr('eba.photo.reseau') : '') }); return; }
     const fr = j.frais && typeof j.frais.total === 'number' ? j.frais.total : (typeof j.fees === 'number' ? j.fees : null);
     setConf({ item, frais: fr });
   };
   // LE SEUL appel `publish` de l'assistant : sur le toucher « Oui, publier » de la confirmation (jamais au montage, jamais seul).
+  // (24 déc., ebay-p0) L'IDENTITÉ D'ABORD : l'annonce part avec SON N° (le serveur en fait le SKU `VRM-{n°}`, §5) — un article
+  // de son stock (le N° qu'il tape), sinon l'article est CRÉÉ dans son stock (N° réservé, jamais réattribué). Sans N° sûr,
+  // RIEN ne part (avant : l'annonce naissait sans identité, ignorée des automatismes, jamais retirée si vendue ailleurs).
+  const numeroDeLAnnonce = async (it) => {
+    if (numeroPris.current) return { numero: numeroPris.current };
+    const servis = typeof numerosServis === 'function' ? await numerosServis() : null;
+    const plan = planNumeroPremier(b.numero, servis instanceof Set ? servis : null, cleNum);
+    if (plan.mode === 'refus') return { raison: plan.raison };
+    if (plan.mode === 'relier') { numeroPris.current = plan.numero; return { numero: plan.numero }; }
+    if (typeof creerArticle !== 'function') return { raison: 'creer' };
+    const r = await creerArticle({ titre: it.title, description: b.description || '', prix: it.price, numeroSaisi: plan.mode === 'creer' ? plan.numero : '' });
+    if (!r || !r.ok || !r.numero) return { raison: r && r.raison === 'moi' ? 'moi' : 'creer' };
+    numeroPris.current = String(r.numero);
+    return { numero: numeroPris.current };
+  };
+  // LE SEUL appel `publish` de l'assistant : sur le toucher « Oui, publier » de la confirmation (jamais au montage, jamais seul).
   const publierConfirme = async () => {
-    const it = conf && conf.item; if (!it) return;
-    const { code, j } = await appel(corps({ action: 'publish', item: it, confirme: true, uuid: uuid.current }));
+    const it0 = conf && conf.item; if (!it0) return;
+    const n = await numeroDeLAnnonce(it0);
+    if (!n.numero) { setConf(null); setIssue({ etat: 'refusee', url: '', phrase: tr('ebp0.num.' + n.raison), brut: '' }); return; }
+    const it = { ...it0, numero: n.numero };
+    const v = typeof versionNumerotation === 'function' ? versionNumerotation() : null;
+    const { code, j } = await appel(corps({ action: 'publish', item: it, confirme: true, uuid: uuid.current, ...(v != null ? { numerotation: v } : {}) }));
     const etat = issuePublication(code, j);
     setConf(null);
-    setIssue({ etat, url: (j && j.url) || '', phrase: etat === 'refusee' ? (() => { const t = traduireErreur(j || {}); return tr('ebay.err.' + t.cle, { nom: t.nom ? ' « ' + t.nom + ' »' : '' }); })() : '', brut: (j && j.error) || '' });
+    setIssue({ etat, url: (j && j.url) || '', phrase: etat === 'refusee' ? (() => { const t = traduireErreur(j || {}); return tr(clesErreur(t).phrase, { nom: t.nom ? ' « ' + t.nom + ' »' : '' }); })() : '', brut: (j && j.error) || '' });
   };
 
   const nomCompte = (comptes.find((c) => c.ref === refChoisi) || {}).nom || '';
@@ -234,7 +261,7 @@ export function AssistantPremierArticle({ appel, comptes = [], compte = 'princip
           <h2>{tr('eba.reussi.titre')}</h2>
           <p>{tr('eba.reussi.sous')}</p>
         </div>
-        <ApercuAcheteur modele={apercuDe(item, { etats: info && info.etats, categorie: b.categorie && b.categorie.nom })}/>
+        <ApercuAcheteur modele={{ ...apercuDe(item, { etats: info && info.etats, categorie: b.categorie && b.categorie.nom }), devise }}/>
         <div className="eba-pied">
           {issue.url ? <a className="sb-lien eba-lien" href={issue.url} target="_blank" rel="noopener noreferrer" data-eba-voir="">{tr('eba.reussi.voir')}</a> : null}
           {onAnnonces ? <Bouton variante="texte" onClick={onAnnonces} attrs={{ 'data-eba-annonces': '' }}>{tr('eba.reussi.annonces')}</Bouton> : null}
@@ -317,9 +344,9 @@ export function AssistantPremierArticle({ appel, comptes = [], compte = 'princip
         {etape === 'prix' ? <>
           <label className="eba-champ eba-champ-prix" data-eba-champ="prix">
             <span className="eba-champ-lib">{tr('eba.champ.prix')}</span>
-            <span className="eba-prix-saisie"><input type="text" inputMode="decimal" value={b.prix} autoComplete="off" placeholder="0" onChange={(e) => maj({ prix: e.target.value })} aria-invalid={b.prix && prixLu(b.prix) == null ? 'true' : undefined}/><em>€</em></span>
+            <span className="eba-prix-saisie"><input type="text" inputMode="decimal" value={b.prix} autoComplete="off" placeholder="0" onChange={(e) => maj({ prix: e.target.value })} aria-invalid={b.prix && prixLu(b.prix) == null ? 'true' : undefined}/><em data-eba-devise={devise}>{symboleDevise(devise)}</em></span>
           </label>
-          {b.prix && prixLu(b.prix) == null ? <p className="eba-note" data-eba-prix-illisible="">{tr('eba.prix.illisible')}</p> : null}
+          {b.prix && prixLu(b.prix) == null ? <p className="eba-note" data-eba-prix-illisible="">{tr('ebp0.prix.illisible')}</p> : null}
         </> : null}
 
         {etape === 'livraison' ? <>
@@ -336,7 +363,14 @@ export function AssistantPremierArticle({ appel, comptes = [], compte = 'princip
           {comptes.length > 1 ? <RangeePilules defile libelle={tr('eba.compte')} attrs={{ 'data-eba-comptes': String(comptes.length) }}>
             {comptes.map((c) => <Pilule key={c.ref} actif={refChoisi === c.ref} onClick={() => setRefChoisi(c.ref)} attrs={{ 'data-eba-compte': c.ref }}>{c.nom || c.ref}</Pilule>)}
           </RangeePilules> : null}
-          {item ? <ApercuAcheteur modele={apercuDe(item, { etats: info && info.etats, categorie: b.categorie && b.categorie.nom })}/>
+          {/* (24 déc., ebay-p0) SON N° : celui d'un article de son stock (l'annonce s'y rattache), sinon vide — VRM crée l'article. */}
+          <label className="eba-champ" data-eba-champ="numero">
+            <span className="eba-champ-lib">{tr('ebp0.num.champ')}</span>
+            <input type="text" value={b.numero} maxLength={12} inputMode="text" autoComplete="off" placeholder={tr('ebp0.num.exemple')} disabled={!!numeroPris.current}
+              onChange={(e) => maj({ numero: e.target.value })} data-eba-numero={numeroPris.current || ''}/>
+          </label>
+          <p className="eba-note" data-eba-numero-note="">{numeroPris.current ? tr('ebp0.num.pris', { n: numeroPris.current }) : tr('ebp0.num.note')}</p>
+          {item ? <ApercuAcheteur modele={{ ...apercuDe(item, { etats: info && info.etats, categorie: b.categorie && b.categorie.nom }), devise }}/>
             : <p className="eba-note" data-eba-incomplet="">{tr('eba.incomplet')}</p>}
           {issue && issue.etat !== 'publiee' ? <p className="eba-note is-fort" role="status" data-eba-issue={issue.etat}>{issue.etat === 'incertaine' ? tr('eba.issue.incertaine') : issue.phrase}{issue.brut ? <span className="eba-brut">{issue.brut}</span> : null}</p> : null}
         </> : null}
@@ -353,8 +387,8 @@ export function AssistantPremierArticle({ appel, comptes = [], compte = 'princip
         pied={conf && conf.item ? <Bouton variante="plein" onClick={publierConfirme} attrs={{ 'data-eba-oui': '' }}>{tr('eba.conf.oui')}</Bouton> : null} attrs={{ 'data-eba-conf': conf && conf.erreur ? 'refus' : 'ok' }}>
         {conf && conf.erreur ? <p className="eba-conf-texte" data-eba-conf-erreur="">{conf.erreur}{conf.brut ? <span className="eba-brut">{conf.brut}</span> : null}</p> : conf && conf.item ? (
           <ListeGroupee plate attrs={{ 'data-eba-conf-lignes': '' }}>
-            <LigneListe titre={conf.item.title} sous={nomCompte ? tr('eba.conf.compte', { nom: nomCompte }) : null} valeur={monnaie(Number(conf.item.price), 'EUR')}/>
-            <LigneListe titre={tr('eba.conf.frais')} valeur={conf.frais == null ? '—' : monnaie(conf.frais, 'EUR')} sous={conf.frais == null ? tr('eba.conf.frais.passu') : null} attrs={{ 'data-eba-frais': conf.frais == null ? 'pas-su' : String(conf.frais) }}/>
+            <LigneListe titre={conf.item.title} sous={nomCompte ? tr('eba.conf.compte', { nom: nomCompte }) : null} valeur={monnaie(Number(conf.item.price), devise)}/>
+            <LigneListe titre={tr('eba.conf.frais')} valeur={conf.frais == null ? '—' : monnaie(conf.frais, devise)} sous={conf.frais == null ? tr('eba.conf.frais.passu') : null} attrs={{ 'data-eba-frais': conf.frais == null ? 'pas-su' : String(conf.frais) }}/>
             <LigneListe titre={tr('eba.liv.geree')} sous={tr('eba.liv.geree.sous')}/>
           </ListeGroupee>
         ) : null}

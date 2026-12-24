@@ -43,5 +43,7 @@ export default {
   "eec.pasModifiable": "eBay sperrt Änderungen gerade.",
   "eec.pasModifiable.geste": "Versuche es später erneut.",
   "eec.limite": "Dein eBay-Verkaufslimit ist erreicht.",
-  "eec.limite.geste": "Prüfe deine Limits oder beantrage mehr."
+  "eec.limite.geste": "Prüfe deine Limits oder beantrage mehr.",
+  "eec.politique": "Deine eBay-Verkaufsrichtlinien fehlen.",
+  "eec.politique.geste": "Aktiviere sie mit einem Tipp unter „Gut starten“."
 };
