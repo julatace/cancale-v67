@@ -7,7 +7,7 @@
 //         dessine la barre GRISE (aucun libellé inventé, jamais l'ancienne barre qui clignote avant la nouvelle) ;
 //    B2 · l'app, une fois sa barre dessinée, la note sur l'appareil (`vrm_barre_dessin`, src/barreDessin.js) ;
 //    B3 · visite suivante : dès la PREMIÈRE image peinte, et sur l'image de 100 ms (la première visible à partir de 100 ms), les VRAIS libellés de sa barre sont visibles, dans
-//         l'ordre de la barre de l'app, Ventes allumé (et lui seul) ;
+//         l'ordre de la barre de l'app, le même onglet allumé que l'app (aucun si l'app n'en allume aucun) ;
 //    B4 · aucune erreur JavaScript.
 //  Rouge sur le code d'avant (B2 : rien n'est noté ; B3 : la barre reste grise jusqu'à l'app). `BANC_DIST=…`, `CAPTURES=…`.
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -85,8 +85,10 @@ const SONDE = () => {
     if (CAPTURES) { fs.mkdirSync(CAPTURES, { recursive: true }); }
     const attendus = (vraie || []).map((c) => c.txt);
     console.log('   première image de la visite suivante :', JSON.stringify(v2 && v2.premiere));
-    const juge = (x) => !!(x && x.b && x.b.length === attendus.length && attendus.length >= 2 && x.b.every((c, i) => c.vu && c.txt === attendus[i]) && x.b.filter((c) => c.actif).length === 1 && x.b[attendus.indexOf('Ventes')] && x.b[attendus.indexOf('Ventes')].actif);
-    dit(juge(v2 && v2.premiere), `B3 visite suivante : SA barre (${attendus.join(' · ')}) visible dès la première image peinte, Ventes allumé`, v2 && v2.premiere);
+    // (24 déc.) L'onglet allumé est celui que l'app allume (au niveau 1, Ventes n'est plus une place de la barre : aucun ou celui de l'app).
+    const iActif = (vraie || []).findIndex((c) => c.actif);
+    const juge = (x) => !!(x && x.b && x.b.length === attendus.length && attendus.length >= 2 && x.b.every((c, i) => c.vu && c.txt === attendus[i]) && x.b.every((c, i) => c.actif === (i === iActif)));
+    dit(juge(v2 && v2.premiere), `B3 visite suivante : SA barre (${attendus.join(' · ')}) visible dès la première image peinte, l’onglet de l’app allumé (${iActif >= 0 ? attendus[iActif] : 'aucun'})`, v2 && v2.premiere);
     dit(juge(v2 && v2.a100), `B3 … et sur chaque image dès 100 ms (première image visible à ${v2 && v2.premiere ? v2.premiere.t : '—'} ms, jugée à ${v2 && v2.a100 ? v2.a100.t : '—'} ms)`, v2 && v2.a100);
     if (CAPTURES) await o.pg.screenshot({ path: path.join(CAPTURES, 'barre-visite-suivante.png') }).catch(() => {});
     dit(!o.erreurs.length, 'B4 aucune erreur JavaScript', o.erreurs.slice(0, 3));
