@@ -174,7 +174,7 @@ const lecturesMois = (f) => f.lectures.filter((u) => /widget_stats/.test(u));
     dit(aExpedierPourCarte(null, now).n === null, 'aucune publication : pas su', '');
     const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
     dit(/id: 'widget_stats', data: \{ \.\.\.data/.test(app) && /aExpedier: aExpedierPourCarte\(load\('vrm_colis_aposter', null\)\)/.test(app), 'l\'app écrit `aExpedier` dans la ligne widget_stats qu\'elle publie déjà', '');
-    const iw = app.indexOf('const lireColisCarte'), ie = app.indexOf("}, [widgetBase, liveStatsVus, colisCarte]);");
+    const iw = app.indexOf('const lireColisCarte'), ie = Math.max(app.indexOf("}, [widgetBase, liveStatsVus, colisCarte]);"), app.indexOf("}, [widgetBase, liveStatsVus, colisCarte, annoncesSitesW]);"));   // (24 déc.) + les annonces des autres sites
     dit(iw > 0 && ie > iw, 'la publication relue AVANT l\'effet qui écrit le widget (§4.6)', `${iw} < ${ie}`);
   });
 

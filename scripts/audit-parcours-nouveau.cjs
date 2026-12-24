@@ -221,7 +221,9 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
   const envoi = await SG.envoyerSignalement({ utilisateur: { id: AUTRE }, corps: { texte: 'Colis reste vide', ecran: 'colis' }, env: ENV, fetcher: fauxS, pousser: async () => ({ sent: 1 }) });
   await SG.envoyerSignalement({ utilisateur: { id: u(1) }, corps: { texte: 'Autre souci ici', ecran: 'ventes' }, env: ENV, fetcher: fauxS, maintenant: Date.now() + 1000 });
   const idS = envoi.corps.id;
-  dit(envoi.code === 200 && rows.length === 2 && rows.every((x) => x.owner === PROPRIO), 'rangé chez le propriétaire');
+  // (21 déc., emails-signaler) + UNE copie dans les données de celui qui signale (jamais chez un autre vendeur).
+  const chezP = rows.filter((x) => x.owner === PROPRIO), copies = rows.filter((x) => x.owner !== PROPRIO);
+  dit(envoi.code === 200 && chezP.length === 2 && copies.every((x) => x.owner === AUTRE || x.owner === u(1)) && copies.length <= 2, 'rangé chez le propriétaire (et sa copie chez celui qui signale)');
   const volee = await SG.repondreSignalement({ utilisateur: { id: AUTRE }, corps: { id: idS, texte: 'je me réponds' }, env: ENV, fetcher: fauxS });
   dit(volee.code === 403 && !rows.find((x) => x.id === idS).data.reponse, 'un autre compte ne répond pas (403, rien d’écrit)');
   const rep = await SG.repondreSignalement({ utilisateur: { id: PROPRIO }, corps: { id: idS, texte: 'Merci, corrigé.' }, env: ENV, fetcher: fauxS });

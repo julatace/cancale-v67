@@ -132,7 +132,10 @@ async function verifier(mutation) {
   const montantARecopier = fMt ? new Function(`${fMt}; return montantARecopier;`)() : null;
   dit(!!montantARecopier && montantARecopier(80) === '80' && montantARecopier(9.5) === '9,50' && montantARecopier(1234.56) === '1234,56' && montantARecopier(null) === '', 'R le montant à recopier : chiffres et virgule, sans espace ni « € »');
   const prev = extraire(app, 'function PrevisionUrssafCarte(', '\nfunction ComptaFusion(');
-  dit(!!prev && /P\.etat === 'statut'\) return null;/.test(prev) && !/Choisir mon statut/.test(prev), 'R la prévision URSSAF ne propose pas de choisir le statut (un seul endroit)');
+  // (24 déc., train app 7) La prévision est le GUIDE Déclarer (urssaf-accompagne) : statut pas choisi ⇒ une question dont le geste
+  // ouvre LA feuille du statut (`ouvrirStatut`, le seul endroit) — aucun sélecteur de statut à lui.
+  const guideF = extraire(texte('src/ecrans/Compta.jsx', mutation), 'function GuideDeclarerCompta(', '\nfunction ') || '';
+  dit((!!prev && /P\.etat === 'statut'\) return null;/.test(prev) && !/Choisir mon statut/.test(prev)) || (!prev && /P\.etat === 'statut'\) D = \{ etat: 'statut'[^\n]*geste: \{ libelle: tr\('dg\.statut\.geste'\), onClick: ouvrirStatut \}/.test(guideF) && !/Choisir mon statut|<select/.test(guideF)), 'R la prévision URSSAF ne propose pas de choisir le statut (un seul endroit)');
   const profil = extraire(app, 'function ProfilFiscalCarte(', '\n// ── FACTURATION ÉLECTRONIQUE');
   dit(!!profil && !/data-regime-choix/.test(profil) && !/save\('vinted_regime'/.test(profil), 'R « Ton entreprise » ne choisit plus le régime');
   const pro = extraire(app, 'function ComptaPro(', '\n/* ── Comptabilité (onglet dédié');

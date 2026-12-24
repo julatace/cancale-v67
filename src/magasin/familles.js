@@ -27,7 +27,7 @@ export const FAMILLES = Object.freeze({
   leboncoinComptes: Object.freeze({ ids: Object.freeze(['lbc_accounts']), entiere: true }),
   leboncoin: Object.freeze({
     ids: Object.freeze(['lbc_listings', 'lbc_ventes', 'lbc_publiees']),
-    cles: Object.freeze(['items', 'lectures', 'updatedAt', 'ventes', 'accounts', 'publiees']),
+    cles: Object.freeze(['items', 'lectures', 'updatedAt', 'ventes', 'accounts', 'publiees', 'marques']),   // (24 déc.) + `marques` (stats-tous-sites : la marque LUE d'une annonce Leboncoin)
   }),
   // Les paires publiées par VRM sur Leboncoin (`{ ids, limit, plan, updatedAt }`) et les comptes éteints : petites, entières.
   publieesLbc: Object.freeze({ ids: Object.freeze(['vinted_lbc_posted']), entiere: true }),

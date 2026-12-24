@@ -320,7 +320,10 @@ create schema vault; create table vault.decrypted_secrets (name text, decrypted_
     global.fetch = async () => { throw new Error('aucun appel attendu'); };
     const r1 = await route.actionEbayServeur('11111111-2222-4333-8444-555555555555', 'principal', 'programmer', { item: {} });
     const r2 = await route.actionEbayServeur('11111111-2222-4333-8444-555555555555', 'principal', 'publish', {});
-    dit(r1.status === 403 && r1.body.reason === 'bientot', 'E6 un compte qui n’a pas eBay ouvert (« Bientôt ») : refusé avant tout appel', r1);
+    // (24 déc., ebay-ouvert) eBay est ouvert à tous (PLATEFORMES_POUR_TOUS) : plus de « Bientôt » pour ce compte ; sans clé eBay au
+    // banc, la route s'arrête AVANT tout appel (le faux fetch lève s'il est touché). Fermé (« Bientôt ») ⇒ 403 comme avant.
+    const ouvertTous = /PLATEFORMES_POUR_TOUS = Object\.freeze\(\[[^\]]*'ebay'/.test(lire('api/_lib/plateformes-ouvertes.js') || '');
+    dit(ouvertTous ? (r1.status === 503 && r1.body.reason === 'no-key') : (r1.status === 403 && r1.body.reason === 'bientot'), ouvertTous ? 'E6 eBay ouvert à tous : sans clé, refusé avant tout appel' : 'E6 un compte qui n’a pas eBay ouvert (« Bientôt ») : refusé avant tout appel', r1);
     dit(r2.status === 400, 'E7 un autre geste (publish) par ce chemin : refusé', r2);
   });
 

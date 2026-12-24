@@ -254,7 +254,10 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
   dit(/sous=\{lu && valeur != null && partiel \? <LigneCouverture texte=\{couvertureRecu \|\| tr\('v4ns\.partiel'\)\}/.test(MOIS), 'Mois : un reçu partiel dit sa couverture sous le grand chiffre (la note de SA règle)');
   dit(/A\.partiel \? <LigneCouverture texte=\{A\.couverture \|\| tr\('v4ns\.partiel'\)\}/.test(V4) && /couverture: partiel \? \[/.test(COMPTA), 'Année : un reçu partiel dit sa couverture (ventes à dater, mois pas lus)');
   dit([MOIS, anneeV4].every((t) => /R\.nCout < R\.n\) lignes\[1\] = couvrir\(lignes\[1\], tr\('v4ns\.prixConnus'/.test(t) && /lignes\[2\] = couvrir\(lignes\[2\], tr\('v4ns\.fraisPasLus'/.test(t)), 'Mois et Année : Achats et Frais partiels disent « prix connu k/n », « N frais pas lus » (Achats ouvre la saisie)');
-  dit(/D\.partiel \? <LigneCouverture/.test(V4), 'Déclarer : un CA partiel dit sa couverture (ventes à dater)');
+  // (24 déc., train app 7) Déclarer est le GUIDE en cinq étapes (urssaf-accompagne, src/natif/ecrans/DeclarerGuide.jsx) : le CA
+  // partiel dit sa couverture sous le montant, le manque nommé à l'étape 2.
+  { const G = lire('src/natif/ecrans/DeclarerGuide.jsx');
+    dit(/D\.partiel \? <LigneCouverture/.test(V4) || (/D\.couverture \? <p className="n-dg-couv" data-arg-couverture=\{D\.couverture\}/.test(G) && /const couverture = ca != null && P\.partiel \?/.test(COMPTA)), 'Déclarer : un CA partiel dit sa couverture (ventes à dater)'); }
   dit(/o\.partiel \? <span data-arg-couverture/.test(VIS), 'Objectif : un pourcentage partiel dit « une partie pas encore lue »');
   dit(!/encaiss/i.test(fs.readFileSync(path.join(R, 'src/i18n/langues/fr/argentParSite.js'), 'utf8')), 'jamais « encaissé »');
 

@@ -134,7 +134,11 @@ global.fetch = async (u, o = {}) => {
   process.env.SUPABASE_SERVICE_KEY = SERVICE; delete process.env.VRM_OWNER_UID;
   let compte, assembleur, zip;
   try {
-    compte = (await import('file://' + path.join(R, 'api', 'compte.js'))).default;
+    { const brut = (await import('file://' + path.join(R, 'api', 'compte.js'))).default;
+      // (24 déc., train app 7) le frein par vendeur (api/_lib/debit-vendeur.js) compte en mémoire : le banc rejoue l'export page par
+      // page, des dizaines de fois — remis à zéro avant chaque appel (le frein a ses propres audits).
+      let vider = null; try { vider = (await import('file://' + path.join(R, 'api', '_lib', 'debit-vendeur.js')))._viderDebits; } catch (_) { vider = null; }
+      compte = (req, res) => { if (typeof vider === 'function') vider(); return brut(req, res); }; }
     assembleur = await import('file://' + path.join(R, 'src', 'exportRgpd.js'));
     zip = await import('file://' + path.join(R, 'src', 'exportDonnees.js'));
   } catch (e) { dit(false, 'les modules se chargent', e.message); return fin(); }
