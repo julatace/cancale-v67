@@ -43,6 +43,7 @@ export default {
   "ebl.br.encours": "Salvataggio…",
   "ebl.br.maj": "Aggiorna la bozza",
   "ebl.br.enregistrer": "Salva come bozza",
+  "ebl.br.programmerSel": "Programma la selezione",
   "ebl.br.ouvrir": "Apri la bozza {titre}",
   "ebl.br.plus": "Altre azioni",
   "ebl.br.supprimer": "Elimina",

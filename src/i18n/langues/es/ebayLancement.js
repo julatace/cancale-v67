@@ -43,6 +43,7 @@ export default {
   "ebl.br.encours": "Guardando…",
   "ebl.br.maj": "Actualizar el borrador",
   "ebl.br.enregistrer": "Guardar como borrador",
+  "ebl.br.programmerSel": "Programar la selección",
   "ebl.br.ouvrir": "Abrir el borrador {titre}",
   "ebl.br.plus": "Más acciones",
   "ebl.br.supprimer": "Eliminar",

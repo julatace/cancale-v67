@@ -98,6 +98,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-dans-ta-langue', date: '2026-12-24', titre: 'eBay entièrement dans ta langue', phrase: 'Écrans et messages d’eBay traduits, partout en Europe.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (24 déc., proposition 51) Le premier résultat lit aussi eBay : annonces, à expédier, offres, N° (src/premierResultat/regle.js).
   { id: 'premier-resultat-ebay', date: '2026-12-24', titre: 'Ton premier résultat, aussi sur eBay', phrase: 'Annonces, ventes à expédier, offres et N°, dès l’import.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (24 déc., ebay-ouvert) Décision de Julien « Oui, ouvre eBay » : eBay ouvert à tous les clients (PLATEFORMES_POUR_TOUS).
+  { id: 'ebay-ouvert-tous', date: '2026-12-24', titre: 'eBay est ouvert : relie ton compte', phrase: 'Annonces, ventes et étiquettes prépayées, à côté de Vinted.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },

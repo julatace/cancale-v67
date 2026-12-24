@@ -1,27 +1,27 @@
 # VRM
 
-> VRM est l’outil de gestion des revendeurs Vinted : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit. Leboncoin, eBay et Vestiaire Collective arrivent bientôt.
+> VRM est l’outil de gestion des revendeurs Vinted et eBay : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit. Leboncoin et Vestiaire Collective arrivent bientôt.
 
 Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extension relie tes comptes depuis ton ordinateur. Site : https://vrm.center/ · langue principale : français (interface aussi en anglais, espagnol, italien, allemand).
 
 ## Offres (mises à jour le 2026-12-21)
 
 - **Gratuit** (0 €) : 1 compte Vinted ; 5 republications par mois ; 10 messages aux favoris par mois ; 2 offres acceptées par jour ; Bordereaux générés à chaque vente ; VRM en aperçu, tes ventes gardées.
-- **Essentiel** (9,99 € par mois ou 99,99 € par an) : Toutes les automatisations, sans limite ; Republier, favoris, offres, prix, après-vente ; Jusqu’à 5 comptes Vinted ; Vinted ou eBay, au choix (eBay bientôt) ; Vinted : tout se gère dans l’extension ; eBay : annonces, ventes, offres et bordereaux dans l’app ; Messages, favoris, colis et codes de retrait ; Ton numéro à toi sur tes bordereaux ; Stock, numéros VRM et achats reliés dès 19,99 € ; Totaux, analyses et compta dès 19,99 € ; 10 annonces IA offertes par mois.
-- **Tout VRM** (19,99 € par mois ou 199,99 € par an) : Absolument tout VRM, sur ta plateforme ; Vinted ou eBay, au choix (eBay bientôt) ; Comptes Vinted illimités ; Stock, numéros VRM et achats reliés ; Bénéfice réel, URSSAF, factures, analyses ; Achats lus depuis tes bots d’achat ; L’IA comprise, messagerie aussi ; Une fiche et un historique par acheteur.
-- **Tout VRM 2 plateformes (bientôt)** (24,99 € par mois ou 249,99 € par an) : Absolument tout VRM ; Vinted et eBay ensemble, bientôt, puis Leboncoin et Vestiaire ; Comptes Vinted illimités ; Vendue ici, retirée partout ailleurs ; Bénéfice réel, URSSAF, factures, analyses ; Achats lus depuis tes bots d’achat ; L’IA comprise, messagerie aussi.
+- **Essentiel** (9,99 € par mois ou 99,99 € par an) : Toutes les automatisations, sans limite ; Republier, favoris, offres, prix, après-vente ; Jusqu’à 5 comptes Vinted ; Vinted ou eBay, au choix ; Vinted : tout se gère dans l’extension ; eBay : annonces, ventes, offres et bordereaux dans l’app ; Messages, favoris, colis et codes de retrait ; Ton numéro à toi sur tes bordereaux ; Stock, numéros VRM et achats reliés dès 19,99 € ; Totaux, analyses et compta dès 19,99 € ; 10 annonces IA offertes par mois.
+- **Tout VRM** (19,99 € par mois ou 199,99 € par an) : Absolument tout VRM, sur ta plateforme ; Vinted ou eBay, au choix ; Comptes Vinted illimités ; Stock, numéros VRM et achats reliés ; Bénéfice réel, URSSAF, factures, analyses ; Achats lus depuis tes bots d’achat ; L’IA comprise, messagerie aussi ; Une fiche et un historique par acheteur.
+- **Tout VRM 2 plateformes** (24,99 € par mois ou 249,99 € par an) : Absolument tout VRM ; Vinted et eBay ensemble, puis Leboncoin et Vestiaire ; Comptes Vinted illimités ; Vendue ici, retirée partout ailleurs ; Bénéfice réel, URSSAF, factures, analyses ; Achats lus depuis tes bots d’achat ; L’IA comprise, messagerie aussi.
 
-L'année = 10 mois payés. 3 jours gratuits sur chaque offre payante pour commencer. Sans engagement au mois, résiliable depuis l’app.
+L'année : environ 2 mois offerts, aux montants écrits ci-dessus. 3 jours gratuits sur chaque offre payante pour commencer. Sans engagement au mois, résiliable depuis l’app.
 
 ## Questions fréquentes
 
 ### Qu’est-ce que VRM ?
 
-VRM est l’outil de gestion des revendeurs Vinted : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit. Leboncoin, eBay et Vestiaire Collective arrivent bientôt. Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extension relie tes comptes depuis ton ordinateur.
+VRM est l’outil de gestion des revendeurs Vinted et eBay : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit. Leboncoin et Vestiaire Collective arrivent bientôt. Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extension relie tes comptes depuis ton ordinateur.
 
 ### Combien ça coûte ?
 
-Quatre offres : Gratuit (0 €), Essentiel (9,99 € par mois ou 99,99 € par an), Tout VRM (19,99 € par mois ou 199,99 € par an) et Tout VRM 2 plateformes (bientôt) (24,99 € par mois). 3 jours gratuits sur chaque offre payante pour commencer. Sans engagement au mois, résiliable depuis l’app.
+Quatre offres : Gratuit (0 €), Essentiel (9,99 € par mois ou 99,99 € par an), Tout VRM (19,99 € par mois ou 199,99 € par an) et Tout VRM 2 plateformes (24,99 € par mois). 3 jours gratuits sur chaque offre payante pour commencer. Sans engagement au mois, résiliable depuis l’app.
 
 ### Que comprend l’offre Gratuit ?
 
@@ -29,7 +29,7 @@ Sur 1 compte Vinted : 5 republications et 10 messages aux favoris par mois, 2 of
 
 ### Avec quels sites VRM marche-t-il ?
 
-Vinted, pour tous les articles : vêtements, chaussures, sacs, objets. Leboncoin, eBay et Vestiaire Collective arrivent bientôt. Essentiel : jusqu’à 5 comptes Vinted. Tout VRM : comptes Vinted illimités.
+Vinted et eBay, pour tous les articles : vêtements, chaussures, sacs, objets. Leboncoin et Vestiaire Collective arrivent bientôt. Essentiel : jusqu’à 5 comptes Vinted. Tout VRM : comptes Vinted illimités.
 
 ### Vinted peut-il bloquer mon compte à cause de VRM ?
 
@@ -37,7 +37,7 @@ Personne ne peut le garantir. VRM agit comme toi, au nom du compte ouvert dans t
 
 ### Je vends seulement sur eBay. VRM me sert ?
 
-Pas encore : eBay arrive bientôt dans VRM. Pour l’instant, VRM sert Vinted ; eBay, Leboncoin et Vestiaire arrivent bientôt.
+Oui : relie ton compte eBay dans VRM, tes annonces, ventes et colis arrivent avec ceux de Vinted. VRM sert Vinted et eBay ; Leboncoin et Vestiaire arrivent bientôt.
 
 ### Faut-il un ordinateur ?
 
@@ -61,7 +61,7 @@ Aucun autre vendeur ne voit ta boutique. Double vérification possible.
 
 ## Pages
 
-- [Accueil](https://vrm.center/) : Pour les revendeurs Vinted : colis et bordereaux, numéros de rangement, compta URSSAF au même endroit. Leboncoin, eBay et Vestiaire arrivent bientôt.
+- [Accueil](https://vrm.center/) : Pour les revendeurs Vinted et eBay : colis et bordereaux, numéros de rangement, compta URSSAF au même endroit. Leboncoin et Vestiaire arrivent bientôt.
 - [Tarifs](https://vrm.center/tarifs) : Les offres de VRM : Gratuit (0 €), Essentiel à 9,99 € par mois et Tout VRM à 19,99 € par mois, ou à l’année. Essai gratuit, sans engagement au mois.
 - [Combien je déclare ?](https://vrm.center/combien-je-declare) : Ventes sur Vinted, Leboncoin, eBay ou Vestiaire : ce que tu touches, les seuils DAC7, l’URSSAF en micro-entreprise. Gratuit, sans compte.
 - [Aide](https://vrm.center/aide) : les fiches d'aide de VRM.

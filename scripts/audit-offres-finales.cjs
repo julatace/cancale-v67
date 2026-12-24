@@ -254,9 +254,11 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
       for (const [sorte, site, compte] of gestes) for (const verifier of [false, true]) r.push([sorte, site, verifier, await S.decisionServeur(OWNER, LIBRE, sorte, site, { compte, verifier })]);
       // (22 déc. soir, train eBay) Décision de Julien « VRM se lance avec Vinted seul » (api/_lib/plateformes-ouvertes.js) :
       // pour un CLIENT, Leboncoin, Vestiaire et eBay répondent « bientot » ; le PROPRIÉTAIRE de l'installation les garde tous.
-      const attendu = (site, d) => (site === 'vinted' ? d && d.ok === true : d && d.ok === false && d.raison === 'bientot');
+      // (24 déc.) Décision de Julien « Oui, ouvre eBay » : eBay passe comme Vinted ; Leboncoin et Vestiaire restent « bientot ».
+      const OUVERTS = ['vinted', 'ebay'];
+      const attendu = (site, d) => (OUVERTS.includes(site) ? d && d.ok === true : d && d.ok === false && d.raison === 'bientot');
       const ko = r.filter((x) => !attendu(x[1], x[3])).map((x) => `${x[0]}/${x[1]}${x[2] ? '/verifier' : ''}:${x[3] && x[3].raison}`);
-      dit(ko.length === 0, 'M0 prod sans abonnement obligatoire, 063/064 absentes : chaque geste Vinted passe comme sur main ; Leboncoin, Vestiaire, eBay « bientot » pour un client', ko.join(' ; '));
+      dit(ko.length === 0, 'M0 prod sans abonnement obligatoire, 063/064 absentes : chaque geste Vinted et eBay passe ; Leboncoin, Vestiaire « bientot » pour un client', ko.join(' ; '));
       const rP = [];
       for (const [sorte, site, compte] of gestes) if (site !== 'vinted') rP.push([sorte, site, await S.decisionServeur(OWNER, { proprietaire: true, obligatoire: false }, sorte, site, { compte })]);
       const koP = rP.filter((x) => !(x[2] && x[2].ok === true)).map((x) => `${x[0]}/${x[1]}:${x[2] && x[2].raison}`);

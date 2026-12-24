@@ -113,7 +113,8 @@ async function controlesRegle(R, dire) {
   const ext = R.regleVentes({ plan: 'extension' }), gr = R.regleVentes({ plan: 'gratuit' });
   dire(ext.bride === true && ext.plateforme === 'vinted' && gr.bride === true && gr.plateforme === 'vinted' && somme(ext, vinted) === 500 && somme(ext, lbc) === 0,
     'Extension et Gratuit : Vinted seul (ses 50 comptes), aucun des 50 comptes Leboncoin', `${ext.plateforme} · ${somme(ext, vinted)} € · ${somme(ext, lbc)} €`);
-  dire(Array.isArray(R.PLATEFORMES_EXTENSION) && R.PLATEFORMES_EXTENSION.join() === 'vinted', 'la liste de l’Extension est [vinted] (Vestiaire s’y ajoutera en une ligne, pas avant)', String(R.PLATEFORMES_EXTENSION));
+  // (24 déc.) Décision de Julien « Oui, ouvre eBay » : l'offre à 9,99 € se prend sur Vinted OU eBay (PLATEFORMES_POUR_TOUS).
+  dire(Array.isArray(R.PLATEFORMES_EXTENSION) && R.PLATEFORMES_EXTENSION.join() === 'vinted,ebay', 'la liste de l’Extension est [vinted, ebay] depuis l’ouverture d’eBay (24 déc.) ; Leboncoin et Vestiaire pas avant leur ouverture', String(R.PLATEFORMES_EXTENSION));
   const dG = (sorte, site = 'vinted', o) => R.decisionGeste(gr, site, sorte, o), dE = (sorte, site = 'vinted') => R.decisionGeste(ext, site, sorte);
   dire(dG('republier').ok && dG('republier').quota === 'republication' && dG('favori').quota === 'favori' && dG('offre', 'vinted', { cle: 'accepte:1' }).quota === 'offre' && !dG('achat').ok && dG('bordereau').ok && dG('bordereau').quota === null,
     'Gratuit : republier, favori, une offre acceptée seule passent PAR LEUR QUOTA ; relier un achat non (21 déc.) ; un bordereau n’est jamais refusé');

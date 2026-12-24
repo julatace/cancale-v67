@@ -245,7 +245,8 @@ const req = ({ mode, jwt, corps }) => {
   // Vestiaire et eBay aux clients AVANT toute règle d'offre. Les règles d'offre ci-dessous jugent le jour où Julien les
   // ouvre : elles tournent sur une COPIE de l'arbre où l'interrupteur vaut les quatre plateformes (rien d'autre ne change).
   // La porte elle-même est jugée à part (« Vinted seul ») sur l'arbre réel, et par scripts/audit-vinted-seul.cjs.
-  const VS_AVANT = "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);";
+  // (24 déc., OUVERTURE d'eBay) l'arbre réel vaut ['vinted', 'ebay'] : la copie ouvre aussi Leboncoin et Vestiaire, pour juger les offres.
+  const VS_AVANT = "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay']);";
   let RACINE_PLANS = RACINE;
   {
     const f = path.join(RACINE, 'api', '_lib', 'plateformes-ouvertes.js');
@@ -440,7 +441,7 @@ const req = ({ mode, jwt, corps }) => {
     // liste est refusé ici ; eBay FERMÉ à l'essai est jugé sur l'ARBRE RÉEL juste après (PLATEFORMES_EXTENSION = ['vinted']).
     const r7e = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'extension', plateforme: 'depop' });
     const PR = await import('file://' + path.join(RACINE, 'api', '_lib', 'plan-regle.js'));
-    dit(JSON.stringify(PR.PLATEFORMES_EXTENSION) === JSON.stringify(['vinted']), 'arbre réel : l’essai à 9,99 / 19,99 € ne propose que Vinted (eBay « Bientôt », refusé)', JSON.stringify(PR.PLATEFORMES_EXTENSION));
+    dit(JSON.stringify(PR.PLATEFORMES_EXTENSION) === JSON.stringify(['vinted', 'ebay']), 'arbre réel : l’essai à 9,99 / 19,99 € propose Vinted et eBay (ouverture du 24 déc.), jamais Leboncoin ni Vestiaire', JSON.stringify(PR.PLATEFORMES_EXTENSION));
     const r7 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'extension', plateforme: 'vinted' });
     const pT = await permis('aa.bb.T', 'auto', 'vinted'), pTe = await permis('aa.bb.T', 'auto', 'ebay'), pTia = await permis('aa.bb.T', 'ia', 'vinted');
     dit(r7e.code === 400 && r7.code === 200 && base.essais[T] && base.essais[T].plan === 'extension' && base.essais[T].plateforme === 'vinted' && pT.code === 200 && pT.corps.plan === 'extension' && pTe.code === 403,
@@ -646,8 +647,8 @@ const req = ({ mode, jwt, corps }) => {
   if (RACINE_PLANS !== RACINE) {
     const OSr = await import('file://' + path.join(RACINE, 'api', '_lib', 'offres-serveur.js'));
     const cli = [];
-    for (const site of ['leboncoin', 'vestiaire', 'ebay']) cli.push(await OSr.decisionServeur('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', { proprietaire: false, obligatoire: false }, 'clic', site, {}));
-    dit(cli.every((d) => d && d.ok === false && d.raison === 'bientot'), 'Vinted seul (arbre réel) : un client ⇒ « bientot » sur Leboncoin, Vestiaire, eBay', JSON.stringify(cli.map((d) => d && d.raison)));
+    for (const site of ['leboncoin', 'vestiaire']) cli.push(await OSr.decisionServeur('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', { proprietaire: false, obligatoire: false }, 'clic', site, {}));
+    dit(cli.every((d) => d && d.ok === false && d.raison === 'bientot'), 'arbre réel : un client ⇒ « bientot » sur Leboncoin et Vestiaire (eBay ouvert le 24 déc.)', JSON.stringify(cli.map((d) => d && d.raison)));
   }
   process.exit(ko ? 1 : 0);
 })();

@@ -74,6 +74,14 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
       return Number.isInteger(cAn) && cAn > 0 && !!an && an.price === enEuros(cAn);
     }));
   dit(prixOk, 'S3 SoftwareApplication : chaque offre vendue au montant de plan-offres.js (24,99 € compris, mois et année)', appli ? JSON.stringify((appli.offers || []).map((o) => [o.name, o.price])) : 'absent');
+  // S3b (24 déc.) /llms.txt dit les mêmes montants : aucune offre payante à « 0 € », l'année écrite.
+  const llms = fs.existsSync(path.join(R, 'public/llms.txt')) ? lire('public/llms.txt') : '';
+  const v = (c) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')} €`;
+  const llmsOk = !!PO && !!PO.PRIX_ANNUEL_CENTIMES && ['extension', 'pro', 'illimite'].every((cle) => {
+    const c = cle === 'pro' ? PO.PRIX_PRO_CENTIMES : cle === 'extension' ? PO.PRIX_EXTENSION_CENTIMES : PO.PRIX_ILLIMITE_CENTIMES;
+    return llms.includes(`${v(c)} par mois ou ${v(PO.PRIX_ANNUEL_CENTIMES[cle])} par an`);
+  });
+  dit(llmsOk, 'S3b llms.txt : chaque offre payante à son mois et à son année écrite (24,99 € compris, jamais « 0 € »)', (llms.match(/^- \*\*.*$/gm) || []).map((l) => l.slice(0, 80)).join(' | '));
   dit(blocs.length >= 2 && !/aggregateRating|"review"|"Review"/i.test(JSON.stringify(blocs)), 'S3 aucun avis, aucune note dans les données structurées');
   dit(!!(faq && FQ && Array.isArray(faq.mainEntity) && faq.mainEntity.length === FQ.FAQ_IDS.length && faq.mainEntity.every((q) => q.name && q.acceptedAnswer && q.acceptedAnswer.text.length > 20)),
     'S3 FAQPage : les questions de la page, chacune avec sa réponse', faq ? String(faq.mainEntity && faq.mainEntity.length) : 'absente');

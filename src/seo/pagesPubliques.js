@@ -272,7 +272,7 @@ export function llmsTxt() {
     '',
     ...OFFRES_VENDUES.map(ligneOffre),
     '',
-    `L'année = ${MOIS_PAYES_ANNUEL} mois payés. ${reponsesFaq('prix', t, prix)[1]}`,
+    `L'année : environ ${12 - MOIS_PAYES_ANNUEL} mois offerts, aux montants écrits ci-dessus. ${reponsesFaq('prix', t, prix)[1]}`,
     '',
     '## Questions fréquentes',
     '',

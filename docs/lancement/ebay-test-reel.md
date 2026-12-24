@@ -1,8 +1,7 @@
 # eBay — le test réel de Julien, pas à pas (22 déc. 2026)
 
-eBay reste « Bientôt » pour les clients (`api/_lib/plateformes-ouvertes.js`, `PLATEFORMES_POUR_TOUS = ['vinted']`, tenu par
-`scripts/audit-vinted-seul.cjs`). Toi, propriétaire, tu vois eBay. Quand ce test est bon, une session ajoute `'ebay'` à
-`PLATEFORMES_POUR_TOUS` : c'est l'ouverture aux clients.
+(24 déc.) eBay est OUVERT à tous (`api/_lib/plateformes-ouvertes.js`, `PLATEFORMES_POUR_TOUS = ['vinted', 'ebay']`, tenu par
+`scripts/audit-vinted-seul.cjs`) ; Leboncoin et Vestiaire restent « Bientôt ». Le refermer = retirer `'ebay'` de la liste.
 
 À chaque étape : ce que tu fais, ce que tu dois voir, et quoi envoyer si ce n'est pas ça. **Pour tout souci, envoie :
 une capture de l'écran VRM, l'heure, et le n° de commande ou d'annonce eBay concerné.** Jamais ton mot de passe.

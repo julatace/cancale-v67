@@ -201,3 +201,45 @@ Preuves :
 - Archiver les messages traités : pas fait (faible valeur).
 - Cartes eBay dans l’écran Automatisations : l’entrée eBay renvoie toujours vers Paramètres → eBay automatismes. Les
   nouveaux réglages sont dans Gérer → Réglages.
+
+## 8. L’ouverture, faite (24 déc., branche `claude/ebay-ouvert-24dec`, depuis `claude/train-app-7-23dec`)
+
+Julien, par écrit le 24 déc. : « Oui, ouvre eBay ». Autre décision du même jour : l’IA reste à 19,99 €, et l’offre à
+9,99 € garde ses 10 annonces IA offertes par mois. Cette branche OUVRE eBay à tous ; elle est prête à fusionner.
+
+- **Le commit d’ouverture** (`origin/claude/ebay-ouverture-24dec`, 3 commits) repris par cherry-pick, sans conflit :
+  `PLATEFORMES_POUR_TOUS = ['vinted', 'ebay']` ; `audit-vinted-seul`, `audit-plateformes-bientot`, `audit-offres-serveur`,
+  `audit-ebay-route` réécrits ; pages publiques ; note du test réel. Ce que la liste entraîne seule : les textes
+  `@ebayOuvert` (app, /tarifs, accueil, pages publiques), la porte du 24,99 € (`illimiteOuvertAuxClients`) et l’offre à
+  9,99 € sur Vinted OU eBay (`PLATEFORMES_EXTENSION`).
+- **Deux audits qui jugeaient encore « eBay fermé »**, réécrits pour la décision : `audit-offres-finales` M0 (eBay passe
+  pour un client ; mutation « eBay refermé » ⇒ rouge) et `audit-plans-solo-pro` (Essentiel = [vinted, ebay]).
+- **Pages publiques : deux prix faux corrigés à la source** (`src/accueil-reglages.js`, `src/seo/pagesPubliques.js`) :
+  - l’année était « 10 × le mois » (99,90 / 199,90 €) alors que Stripe et les CGV disent **99,99 / 199,99 / 249,99 €**
+    (`PRIX_ANNUEL_CENTIMES`, depuis le 22 déc., 19 h 45) — accueil, /tarifs, FAQ, JSON-LD et `llms.txt` ;
+  - l’offre à 24,99 € était écrite « 0 € » dans le JSON-LD et dans `llms.txt`.
+  Juge : `audit-landing-seo` S3 (année écrite, 24,99 €) et S3b (`llms.txt`), rouges sur l’arbre d’avant.
+- **Aide** : article public « Premiers pas sur eBay » (`/aide/ebay`, `scripts/aide-contenu.cjs` → `aide-generer.cjs`) :
+  relier (page d’eBay, aucun mot de passe, pas d’extension), importer (« complète », SKU `VRM-N°`), publier (brouillon,
+  « Avant de publier », Programmer), étiquettes prépayées d’eBay (l’acheteur paie le port ; VRM n’achète jamais ; jamais
+  « livraison gratuite »), offres (seuil d’eBay lui-même ; automatismes éteints ; jamais sous le plancher). Titre traduit en 4
+  langues (`ARTICLES_AIDE`). Pas de fiche du « ? » : les fiches sont en français seul et `audit-traduction-restes`
+  plafonne `src/aideFiches.js` à 211 textes (une fiche de plus = rouge) ; l’article se trouve par la recherche de l’aide. « L’abonnement » : 9,99 € = 10 annonces IA offertes (plus « sans
+  IA »). « Combien coûte VRM ? » : Vinted et eBay ensemble à 24,99 € (plus « bientôt »). Sitemap : `/aide/ebay`.
+- **« Programmer la sélection »** était écrit en dur (Ebay.jsx, bouton et titre de la feuille) : `tr('ebl.br.programmerSel')`, 5 langues.
+- Quoi de neuf : `ebay-ouvert-tous` (« eBay est ouvert : relie ton compte »), 5 langues.
+
+### La liste du §1 à §7 vérifiée dans le code (24 déc.)
+
+- Présent : `decisionAnnulationAuto`, `enchereVersPrixFixe` (`src/ebay/gerer/regles.js`, `api/_lib/ebay-gerer.js`),
+  `gererencherefixe`, `impayeslire`/`impayesregler` (`api/ebay.js`, `GererEbay.jsx`), `passageGererEbay`
+  (`api/ship-reminders.js`), `relaisEbay` (`api/_lib/ebay-a-expedier.js`), liens `BuyerBlock`, `sh/lst/drafts`, `sh/fin`,
+  `PHRASE_BIENTOT` dérivée, `src/i18n/langues/*/ebayLancement.js`, les libellés de la feuille d’essai (Comptes et sites,
+  Sites de vente, Remplir, « Brouillon enregistré : rien n’est parti chez eBay », Avant de publier, Programmées sur eBay,
+  « N sur N programmée », Gérer → Prix et offres, « Ce que VRM a fait »).
+- **Absent de ce train** : `notifierGestesEbay`, `MOTEURS_EBAY`, `gestes-auto-textes.js` (« fait seul » des automatismes
+  eBay). `api/ship-reminders.js` ne l’appelle que s’il existe (`typeof … === 'function'`) : rien ne casse, mais la
+  notification « fait seul » ne part pas tant que le train ext 18 (`claude/train-ext-18-24dec`, qui l’a) n’est pas fusionné.
+- Le bloc `<plateformes-ouvertes-regle>` n’est pas dans `background.js` (ni ici ni sur le train ext 18) : l’extension ne
+  ferme pas eBay (eBay passe par l’API, pas par l’extension) ; rien à faire pour l’ouverture.
+- Impayés (forme de `GetUserPreferences`) et codes de point relais : toujours NON MESURÉS sur un vrai compte (§7).

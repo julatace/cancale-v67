@@ -40,7 +40,7 @@ const FICHIERS = [
 ];
 
 const MUTATIONS = [
-  ['règle : Leboncoin ouvert à tous', 'api/_lib/plateformes-ouvertes.js', "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);", "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'leboncoin']);"],
+  ['règle : Leboncoin ouvert à tous', 'api/_lib/plateformes-ouvertes.js', "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay']);", "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay', 'leboncoin']);"],
   ['règle : pas su = propriétaire', 'api/_lib/plateformes-ouvertes.js', "  if (user && typeof user === 'object' && user.proprietaire === true) return PLATEFORMES_TOUTES_PO.slice();", "  if (!user || user.proprietaire !== false) return PLATEFORMES_TOUTES_PO.slice();"],
   ['serveur : plus de porte « bientôt » aux gestes', 'api/_lib/offres-serveur.js', "  if (plateformeOuverte({ proprietaire: estProprietaireInstallation({ uid: owner, acces: acc }) }, site)) return null;", "  return null;"],
   ['serveur : la route saute la porte', 'api/_lib/offres-serveur.js', "  if (porte) { const { status: st, ...corpsP } = porte; return repondre(res, st, corpsP); }", ""],
@@ -55,7 +55,7 @@ const MUTATIONS = [
   ['offres : Tout VRM promet les plateformes', 'src/i18n/langues/fr-accueil.js', '"offres.inclus.toutesPlateformes": "Vinted ; Leboncoin, Vestiaire et eBay bientôt",', '"offres.inclus.toutesPlateformes": "Vinted, Leboncoin, Vestiaire et eBay",'],
   ['accueil (anglais) : eBay disponible', 'src/i18n/langues/en-accueil.js', '"accueil.faq.ebay.r1": "Not yet: eBay is coming soon to VRM.",', '"accueil.faq.ebay.r1": "Yes. eBay links through its own sign-in page.",'],
   ['tarifs : plateformes toutes disponibles', 'src/i18n/langues/fr/tarifs.js', '"tarifs.cmp.sites.valeur": "Vinted · Leboncoin, eBay, Vestiaire : bientôt",', '"tarifs.cmp.sites.valeur": "Vinted, Leboncoin, eBay, Vestiaire",'],
-  ['index.html : titre multi-plateformes', 'index.html', '<title>VRM — tes ventes Vinted au même endroit</title>', '<title>VRM — tes ventes Vinted, Leboncoin, eBay et Vestiaire au même endroit</title>'],
+  ['index.html : titre multi-plateformes', 'index.html', '<title>VRM — tes ventes Vinted, colis et compta au même endroit</title>', '<title>VRM — tes ventes Vinted, Leboncoin, eBay et Vestiaire au même endroit</title>'],
   ['accueil : « Bientôt » retiré des marques', 'src/Accueil.jsx', "<span className=\"av-marques-bientot-mot\">{tr('accueil.marques.bientot')}</span>", ''],
 ];
 
@@ -92,10 +92,10 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   let R = null;
   try { R = await imp('api/_lib/plateformes-ouvertes.js'); } catch (e) { dit(false, 'R la règle se charge', e.message); }
   if (R) {
-    dit(JSON.stringify(R.plateformesOuvertes({ proprietaire: false })) === '["vinted"]', 'R un client : Vinted seul', JSON.stringify(R.plateformesOuvertes({ proprietaire: false })));
-    dit(JSON.stringify(R.plateformesOuvertes(undefined)) === '["vinted"]' && JSON.stringify(R.plateformesOuvertes({})) === '["vinted"]', 'R « pas su » : Vinted seul (jamais ouvert à un client)');
+    dit(JSON.stringify(R.plateformesOuvertes({ proprietaire: false })) === '["vinted","ebay"]', 'R un client : Vinted et eBay (ouverture du 24 déc.)', JSON.stringify(R.plateformesOuvertes({ proprietaire: false })));
+    dit(JSON.stringify(R.plateformesOuvertes(undefined)) === '["vinted","ebay"]' && JSON.stringify(R.plateformesOuvertes({})) === '["vinted","ebay"]', 'R « pas su » : Vinted et eBay (jamais Leboncoin ni Vestiaire)');
     dit(R.plateformesOuvertes({ proprietaire: true }).length === 4, 'R le propriétaire garde les quatre');
-    dit(['leboncoin', 'vestiaire', 'ebay'].every((p) => R.plateformesBientot({ proprietaire: false }).includes(p)), 'R Leboncoin, Vestiaire et eBay « Bientôt » pour un client');
+    dit(['leboncoin', 'vestiaire'].every((p) => R.plateformesBientot({ proprietaire: false }).includes(p)) && !R.plateformesBientot({ proprietaire: false }).includes('ebay'), 'R Leboncoin et Vestiaire « Bientôt » pour un client ; eBay ouvert');
     dit(R.estProprietaireInstallation({ uid: 'a', acces: undefined, env: '' }) === undefined, 'R base muette, aucune variable : « pas su »');
   }
 
@@ -104,7 +104,8 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   try {
     const O = await imp('api/_lib/offres-serveur.js');
     const owner = '11111111-2222-4333-8444-555555555555';
-    for (const site of ['leboncoin', 'vestiaire', 'ebay']) {
+    dit(O.porteBientot(owner, { proprietaire: false, obligatoire: true }, 'ebay') === null && O.porteBientot(owner, undefined, 'ebay') === null, 'S eBay ouvert à un client et au « pas su » (ouverture du 24 déc.)');
+    for (const site of ['leboncoin', 'vestiaire']) {
       const d = O.porteBientot(owner, { proprietaire: false, obligatoire: true }, site);
       dit(d && d.ok === false && d.raison === 'bientot' && d.status === 403, `S porteBientot EXÉCUTÉE : un client n'a aucun geste ${site} (« bientot »)`, JSON.stringify(d));
       const pasSu = O.porteBientot(owner, undefined, site);
@@ -200,8 +201,9 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   } catch (e) { dit(false, 'O les règles d’offre se chargent', e.message); }
   const idx = lire('index.html');
   const meta = [...idx.matchAll(/<title>([^<]*)<\/title>|content="([^"]*)"|"description":"([^"]*)"/g)].map((x) => x[1] || x[2] || x[3] || '');
-  const metaFautes = meta.filter((t) => AUTRES.test(t) && !BIENTOT.fr.test(t));
-  dit(meta.length > 3 && metaFautes.length === 0, 'P index.html (titre, description, Open Graph, JSON-LD) : rien de disponible ailleurs que Vinted', metaFautes.join(' | '));
+  // (24 déc., OUVERTURE d'eBay) eBay est disponible : seuls Leboncoin et Vestiaire doivent rester « bientôt ».
+  const metaFautes = meta.filter((t) => /leboncoin|vestiaire/i.test(t) && !BIENTOT.fr.test(t) && !/puis Leboncoin et Vestiaire/.test(t));   // « puis » = à venir
+  dit(meta.length > 3 && metaFautes.length === 0, 'P index.html (titre, description, Open Graph, JSON-LD) : rien de disponible ailleurs que Vinted et eBay', metaFautes.join(' | '));
   const conf = lire('public/confiance.html');
   const lu = /data-affirmation="lu-comptes">([\s\S]*?)<\/li>/.exec(conf);
   dit(lu && BIENTOT.fr.test(lu[1]), 'P confiance : « les comptes que tu relies » dit Leboncoin, eBay, Vestiaire « bientôt »');
