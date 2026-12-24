@@ -399,10 +399,10 @@ export function droitsDuPlan(plan, site = undefined) {
   if (plan === PLAN_EXTENSION) {
     const d = droitsDuPlanBase(plan, L);
     const portee = porteeApp(plan, site);
-    return Object.freeze({ ...d, app: portee, appComplete: false, automatismes: portee === PORTEE_EBAY ? false : d.automatismes });
+    return Object.freeze({ ...d, app: portee, appComplete: false, detailApp: portee === PORTEE_EBAY && d.historique === true, automatismes: portee === PORTEE_EBAY ? false : d.automatismes });
   }
   const d = droitsDuPlanBase(plan, L);
-  return Object.freeze({ ...d, appComplete: d.app === 'complete' });
+  return Object.freeze({ ...d, appComplete: d.app === 'complete', detailApp: d.historique === true });
 }
 function droitsDuPlanBase(plan, L) {
   // (23 déc.) Kops et les autres bots : `OFFRE_MINIMALE.bots` (un ancien `solo` : non, comme avant).

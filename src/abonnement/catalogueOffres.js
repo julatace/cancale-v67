@@ -48,6 +48,9 @@ export const DROITS = Object.freeze({
   automatismes: (p) => droitsDuPlan(p).automatismes === true,
   bordereau: (p) => droitsDuPlan(p) != null,   // toutes les offres (obligation d'envoi) — rejoué par `decisionGeste` 'bordereau'
   historique: (p) => droitsDuPlan(p).historique === true,
+  // (24 déc., 9,99 € Vinted = l'extension seule) l'app VRM complète ; le détail DANS l'app (la portée du serveur, `porteeApp`).
+  appComplete: (p) => droitsDuPlan(p).appComplete === true,
+  detailApp: (p) => droitsDuPlan(p).detailApp === true,
   captureFond: (p) => droitsDuPlan(p).captureFond === true,
   numerosVrm: (p) => droitsDuPlan(p).numerosVrm === true,
   stock: (p) => droitsDuPlan(p).stock === true,   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM
@@ -94,7 +97,8 @@ export const LIGNES_OFFRES = Object.freeze([
   L('relances', 'apresvente', 'automatismes', { sorte: 'auto' }, { autos: ['av_relances'] }),
   L('stock', 'apresvente', 'automatismes', { sorte: 'auto' }, { autos: ['stock_auto'] }),
   // ── Ventes, stock, colis (dans VRM) ──
-  L('detail', 'suivi', 'historique', { droit: 'historique' }),
+  L('appVrm', 'suivi', 'appComplete', { droit: 'appComplete' }),   // (24 déc.) 9,99 € : Vinted dans l'extension, pas dans l'app
+  L('detail', 'suivi', 'detailApp', { droit: 'detailApp' }),
   L('fond', 'suivi', 'captureFond', { droit: 'captureFond' }),
   L('stockEcran', 'suivi', 'stock', { droit: 'stock' }),
   L('numeros', 'suivi', 'numerosVrm', { droit: 'numerosVrm' }),
@@ -102,7 +106,7 @@ export const LIGNES_OFFRES = Object.freeze([
   // ── Achats et bots d'achat ──
   L('botsLecture', 'achats', 'bots', { sorte: 'kops' }, { noms: NOMS_BOTS_ACHAT }),
   L('botsRelier', 'achats', 'bots', { sorte: 'kops' }),
-  L('colisRetirer', 'achats', 'historique', { droit: 'historique' }),
+  L('colisRetirer', 'achats', 'detailApp', { droit: 'detailApp' }),
   // ── Compta et analyses ──
   L('totaux', 'compta', 'compta', { offre: 'compta' }),
   L('benefice', 'compta', 'compta', { offre: 'compta' }),

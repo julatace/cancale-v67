@@ -388,6 +388,10 @@ export default {
   "offres.confExtension.desc": "Vinted oder eBay (bald) nach Wahl, bis zu 5 Konten, ohne Lager, VRM-Nummerierung, verknüpfte Käufe, Buchhaltung, CRM und KI. Deine Nummern bleiben, wie sie sind. Deine 5 bereits aktiven Konten behalten ihren Platz; die anderen bleiben lesbar, nichts wird gelöscht. Stripe rechnet die Differenz anteilig ab.",
   "offres.confExtension.desc@ebayOuvert": "Vinted oder eBay nach Wahl, bis zu 5 Konten, ohne Lager, VRM-Nummerierung, verknüpfte Käufe, Buchhaltung, CRM und KI. Deine Nummern bleiben, wie sie sind. Deine 5 bereits aktiven Konten behalten ihren Platz; die anderen bleiben lesbar, nichts wird gelöscht. Stripe rechnet die Differenz anteilig ab.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.inclus.essentiel": "Die Einzelheiten deiner Verkäufe und Einkäufe",
+  "offres.inclus.appVinted": "Vinted: alles läuft über die Erweiterung",
+  "offres.inclus.appEbay": "eBay: Anzeigen, Verkäufe, Angebote und Etiketten in der App",
+  "offres.cmp.app.extension": "Vinted: nur Erweiterung · eBay: eingeschränkt",
+  "offres.cmp.court.app.extension": "Eingeschränkt",
   "offres.inclus.sansCompta": "Summen, Analysen und Buchhaltung ab 19,99 €",
   "offres.inclus.extensionTout": "Alle Automatisierungen, unbegrenzt",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.

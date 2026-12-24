@@ -61,6 +61,8 @@ export default {
   "od.d.relances": "Ready messages: still available?, thanks after payment.",
   "od.l.stock": "Update stock on its own",
   "od.d.stock": "A sale removes the item from your stock.",
+  "od.l.appVrm": "The VRM app, every screen",
+  "od.d.appVrm": "At €9.99, Vinted is managed in the extension; eBay keeps listings, sales, offers and labels.",
   "od.l.detail": "See every sale and every purchase",
   "od.d.detail": "Amount, returns, disputes, parcels: the whole history, sorted.",
   "od.l.fond": "Read everything without thinking",

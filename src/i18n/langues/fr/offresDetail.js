@@ -65,6 +65,8 @@ export default {
   "od.d.relances": "Messages prêts : toujours disponible ?, merci après le paiement.",
   "od.l.stock": "Remettre le stock à jour seul",
   "od.d.stock": "Une vente retire l’article de ton stock.",
+  "od.l.appVrm": "L’app VRM, tous ses écrans",
+  "od.d.appVrm": "À 9,99 €, Vinted se gère dans l’extension ; eBay garde annonces, ventes, offres et bordereaux.",
   "od.l.detail": "Voir chaque vente et chaque achat",
   "od.d.detail": "Montant, retours, litiges, colis : tout l’historique, rangé.",
   "od.l.fond": "Tout lire sans y penser",
