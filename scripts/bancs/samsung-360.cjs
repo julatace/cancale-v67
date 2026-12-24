@@ -34,7 +34,7 @@ const THEMES = liste('THEMES', 'clair,sombre');
 const VOULUS = liste('ECRANS', '');
 const DETAIL = Number(process.env.DETAIL || 6);
 const UA_SAMSUNG = 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36';
-const CONTEXTE = { viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, userAgent: UA_SAMSUNG, isMobile: true, hasTouch: true };
+const CONTEXTE = { viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, userAgent: UA_SAMSUNG, isMobile: true, hasTouch: true };
 const ECRANS = [
   ['journee', '/?tab=journee'], ['annonces', '/?tab=annonces'], ['ventes', '/?tab=ventes'], ['achats', '/?tab=achats'], ['argent', '/?tab=argent'],
   ['stock', '/?tab=garage'], ['messages', '/?tab=messages'], ['favoris', '/?tab=favoris'], ['colis', '/?tab=cat_bord'],
@@ -134,6 +134,10 @@ module.exports = { mesurer, ECRANS, CONTEXTE };
 if (require.main === module) (async () => {
   await new Promise((ok) => P.srv.listen(P.PORT, ok));
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  // `BANC_URL` (un serveur de développement, quand la compilation ne tient pas en mémoire) : attentes longues.
+  const ATTENTE = process.env.BANC_URL ? 600000 : 30000;
+  const nouveau = nav.newContext.bind(nav);
+  nav.newContext = async (o) => { const c = await nouveau(o); c.setDefaultTimeout(ATTENTE); c.setDefaultNavigationTimeout(ATTENTE); return c; };
   let rouges = 0, verts = 0;
   const total = Object.fromEntries(REGLES.map(([k]) => [k, 0]));
   try {
@@ -143,8 +147,8 @@ if (require.main === module) (async () => {
       let o;
       try {
         o = await P.ouvrir(nav, { W: 360, sombre: theme === 'sombre', b: P.base(), url, sansSession: !!sansSession, contexte: CONTEXTE });
-        if (sansSession) { await o.pg.waitForSelector('#root *', { timeout: 25000 }).catch(() => {}); await o.pg.waitForTimeout(2500); }
-        else await P.pret(o.pg);
+        await o.pg.waitForSelector(sansSession ? '#root *' : '.vrm-main', { timeout: ATTENTE }).catch(() => {});
+        await o.pg.waitForTimeout(process.env.BANC_URL ? 8000 : 2800);
         await o.pg.screenshot({ path: path.join(P.SHOTS, suf + '.png') });
         for (let i = 1; i <= Number(process.env.SUITE || 0); i++) {
           const ok = await o.pg.evaluate((i) => {
