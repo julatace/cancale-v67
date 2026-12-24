@@ -50,6 +50,10 @@ const MUTATIONS = {
   ecrase: { fichier: 'src/enAttente/EnAttente.jsx', de: "    if (R.touches.has(k)) return false;\n    if (String(refV.current[k] || '').trim() && !R.refaire.has(k)) return false;\n", vers: '',
     et: [{ fichier: 'src/enAttente/EnAttente.jsx', de: "ORDRE_ANALYSE.filter((k) => props[k] && !String(refV.current[k] || '').trim() && !refRb.current.touches.has(k))", vers: 'ORDRE_ANALYSE.filter((k) => props[k])' },
       { fichier: 'src/enAttente/EnAttente.jsx', de: 'if (id !== R.id || R.pause || R.touches.has(x.cle)) break;', vers: 'if (id !== R.id || R.pause) break;' },
+      // (sa saisie relue par l'analyse est une 4e couche : sans elle aussi, la réponse de l'IA arrivée après DOIT l'écraser — le banc le voit)
+      { fichier: 'src/enAttente/EnAttente.jsx', de: 'fusionnerIA(props, tout, refV.current, titreRegle)', vers: 'fusionnerIA(props, tout, {}, titreRegle)' },
+      { fichier: 'src/enAttente/EnAttente.jsx', de: 'saisi: { ...refV.current }, feuilles', vers: 'saisi: {}, feuilles' },
+      { fichier: 'src/enAttente/EnAttente.jsx', de: "const saisiDe = (k) => String((refDit.current[k]) || (marques[k] ? '' : refV.current[k]) || '').trim();", vers: "const saisiDe = (k) => '';" },
       { fichier: 'src/enAttente/robotRemplit.js', de: '    if (touches.has(x.cle) || faits.has(x.cle)) continue;\n    if (s(v[x.cle]) && !refaire.has(x.cle)) continue;\n', vers: '    if (faits.has(x.cle)) continue;\n' }] },
   'sans-oui': { fichier: 'src/publier/publierSeul.js', de: "  return { geste: 'prix', champ: 'prix', raison:", vers: "  return { geste: 'publier', champ: 'prix', raison:" },
   'sans-question': { fichier: 'src/enAttente/EnAttente.jsx', de: "  const qPrix = etape === 'prix' && prixProp", vers: "  const qPrix = false && prixProp" },
