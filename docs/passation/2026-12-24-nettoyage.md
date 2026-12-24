@@ -25,7 +25,7 @@ prouvé mort** ; une fonction visible ou une règle n'est jamais retirée sans l
 
 | quoi | combien | octets |
 |---|---|---|
-| fichiers `src/` jamais importés | 10 : `favorisParCompte.js`, `styles-mode-vacances.css`, `design/favoris-clair.css`, `enAttente/prixPropose.js` (remplacé par `publier/AnnonceAutonome.jsx`), `natif/MiniCarte.jsx`, `annoncesInstantanee.js` + `AnnoncesInstantanee.jsx`, `communaute/CoucouCarte.jsx`, `styles-creer-vinted.css`, `designV2/ArgentMois.jsx` (remplacé par `natif/ecrans/ArgentMois.jsx`) | 83 688 − 19 692 (Tournee remise) = **63 996** |
+| fichiers `src/` jamais importés | 9 : `favorisParCompte.js`, `styles-mode-vacances.css`, `design/favoris-clair.css`, `enAttente/prixPropose.js` (remplacé par `publier/AnnonceAutonome.jsx`), `natif/MiniCarte.jsx`, `annoncesInstantanee.js` + `AnnoncesInstantanee.jsx`, `styles-creer-vinted.css`, `designV2/ArgentMois.jsx` (remplacé par `natif/ecrans/ArgentMois.jsx`) | **58 389** (Tournee et CoucouCarte remis, voir §3b) |
 | zips de test publics | 2 : `public/VRM-Favoris-Test.zip`, `public/VRM-Observateur.zip` | **32 556** |
 | clés de traduction jamais lues | **659** × 5 langues | **230 027** |
 | composants jamais rendus | 18 : App.jsx `CourbeVentes`, `EspacePlateforme`, `LigneAchat`, `BeneficeMoisCourt`, `AncreDefilement` ; `Squelette.jsx` `SqCarteMois`, `SqSegmente`, `SqPuces`, `SqGrille`, `SqTitreSection`, `SqTeteTache` ; `SecuriteComptes.jsx` `ChampHeure` ; `AchatsTableau.jsx` `PointEntier` ; `Vestiaire.jsx` `PhotoBaisseVc` ; `ComptesMails.jsx` `ToastCpm` ; `accueil-scenes.jsx` `SceneAilleurs`, `SceneMois`, `ScenePremier` (+ leurs commentaires) | ≈ **10 500** |
@@ -51,6 +51,7 @@ Ils ne se voient pas aujourd'hui. Les brancher ou les jeter ?
 
 ### 3b. Code retiré de l'app mais encore JUGÉ par un audit (le retirer = retirer aussi la partie de l'audit)
 Aucun écran ne les charge. Les supprimer demande de toucher l'audit qui les lit : à faire en un lot, avec son accord.
+- `src/communaute/CoucouCarte.jsx` — `audit-traduction` F1 (liste des fichiers migrés : un fichier absent est rouge).
 - `src/Tournee.jsx` (la tournée, retirée le 19 nov., « 4 oui ») — lu par `audit-textes-courts` (T1 exige qu'il existe), `audit-politique-hotes`, `audit-stockage-sur`.
 - `src/AlerteRelaisChange.jsx` — `audit-relais-change`, `audit-retraits-fiables`, `audit-point-verifie`.
 - `src/natif/ecrans/LierArticleGrille.jsx` — `audit-relier-attente`, `audit-relier-facile`, `audit-fiche-sites`, banc `relier-attente`.
@@ -85,4 +86,16 @@ ni de lien.
 
 ## 4. Vérifications
 
-Voir le rapport de la session (le compte des écrans montés, le build, les audits, la taille du paquet).
+- Écrans montés (`tab===`) : 84 avant, 84 après (83 dans App.jsx), 40 écrans distincts, **la même liste**.
+- Graphe d'imports depuis `main.jsx` + `api/` : 5 243 fichiers atteints avant et après ; les 4 imports relatifs non
+  résolus (cités dans des commentaires) sont les mêmes avant et après : aucun import cassé par le nettoyage.
+- Les 9 fichiers modifiés par le retrait des composants se lisent avec `@babel/parser` (JSX) ; les 5 dictionnaires se
+  chargent dans Node (33 883 + 438 clés dans chacune des cinq langues, à l'identique).
+- Audits node lancés un à un, tous verts : coherence, studio, onglets-rapides, quoi-de-neuf, extension-zip,
+  langue-lancement, textes-courts, stockage-sur, coque-tablette, favoris-clair, politique-hotes, pluriels-croises,
+  langue-hors-ligne, nouveautes-recentes, cles-demarrage, prix-accord, prix-mini-pose, traduction (61 verts).
+- **Pas fait ici** (règle machine de l'orchestrateur du 24 déc. : ni build ni Chromium en local, machine saturée) :
+  `npm run build`, la taille du paquet avant/après, `node scripts/lancer-audits.cjs` en entier et les bancs. À lancer à
+  l'intégration du train : `npm run build && node scripts/lancer-audits.cjs`, puis les bancs de rendu des écrans touchés
+  (`scripts/bancs/accueil*.cjs`, `ouverture-legere-2.cjs`, `design-v2-argent.cjs`, `relier-attente.cjs`, `app-tableaux.cjs`)
+  à 390 et 1512 px (`scripts/bancs/README.md`).
