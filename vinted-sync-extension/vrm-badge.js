@@ -89,7 +89,35 @@ function vrmVerifVisible(sel) {
   //    même rang) : il reprend le curseur et sa sélection.
   const cleChamp = (f) => f.tagName + '|' + (f.id || '') + '|' + (f.getAttribute('name') || '') + '|' + (f.getAttribute('type') || '') + '|' + Array.from(f.attributes).filter((a) => /^data-/.test(a.name)).map((a) => a.name + '=' + a.value).sort().join(',');
   const memes = (el, cle, tag) => Array.from(el.querySelectorAll(tag)).filter((x) => cleChamp(x) === cle);
+  // ══ 5.802 (24 déc., `imagesgardees` — vidéo de Julien : toucher une annonce de la grille faisait CLIGNOTER toutes les photos)
+  //    <images-gardees-regle> Chaque rendu REMPLACE les enfants (ci-dessous) : chaque <img> était RECRÉÉE, la photo rechargée,
+  //    la tuile vide (le fond clair de la carte : « un gros voile blanc sur chaque article ») le temps du chargement — à chaque
+  //    toucher, chaque coche, chaque état reçu. Une image DÉJÀ CHARGÉE de l'ancien rendu est REMISE à la place de la nouvelle de
+  //    même adresse (même `src`, dans l'ordre) : le même élément, jamais rechargé ; ses attributs sont ceux du nouveau rendu.
+  //    Une image pas encore chargée, ou d'une autre adresse, est la nouvelle. Rien d'autre ne change (un DESSIN).
+  // </images-gardees-regle>
+  const imagesChargees = (el) => {
+    const m = new Map();
+    try { for (const im of el.querySelectorAll('img[src]')) { if (!(im.complete && im.naturalWidth > 0)) continue; const k = im.getAttribute('src'); if (!m.has(k)) m.set(k, []); m.get(k).push(im); } } catch (_) {}
+    return m;
+  };
+  const garderImages = (el, avant) => {
+    if (!avant || !avant.size) return 0;
+    let n = 0;
+    try {
+      for (const neuf of Array.from(el.querySelectorAll('img[src]'))) {
+        const l = avant.get(neuf.getAttribute('src'));
+        if (!l || !l.length) continue;
+        const vieux = l.shift();
+        for (const a of Array.from(vieux.attributes)) if (!neuf.hasAttribute(a.name)) vieux.removeAttribute(a.name);
+        for (const a of Array.from(neuf.attributes)) if (vieux.getAttribute(a.name) !== a.value) vieux.setAttribute(a.name, a.value);
+        neuf.replaceWith(vieux); n++;
+      }
+    } catch (_) {}
+    return n;
+  };
   const poserHtml = (el, html) => {
+    const imgsAvant = imagesChargees(el);   // 5.802 (<images-gardees-regle>)
     let garde = null;
     try {
       const r = el.getRootNode(), f = r && r.activeElement;
@@ -99,7 +127,9 @@ function vrmVerifVisible(sel) {
         try { garde.deb = f.selectionStart; garde.fin = f.selectionEnd; } catch (_) {}
       }
     } catch (_) { garde = null; }
-    const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html'); el.replaceChildren(...Array.from(d.body.childNodes));
+    const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html');
+    garderImages(d.body, imgsAvant);   // avant d'entrer dans la page : l'image chargée y est posée telle quelle
+    el.replaceChildren(...Array.from(d.body.childNodes));
     if (!garde || garde.rang < 0) return;
     try {
       const n = memes(el, garde.cle, garde.tag)[garde.rang];
@@ -937,6 +967,10 @@ function vrmVerifVisible(sel) {
   .grille5 { list-style: none; margin: 0; padding: 8px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
   .grille5 li { position: relative; }
   .grille5 .case5 { position: absolute; top: 4px; left: 4px; z-index: 1; background: rgb(255 255 255/.85); border-radius: 10px; }
+  /* 5.802 (vidéo de Julien) : la tuile choisie = la coche + un anneau fin, la photo TOUJOURS visible ; jamais de voile sur les autres. */
+  .grille5 li[data-coche] > .carte5 { box-shadow: 0 0 0 2px var(--n-encre); }
+  .grille5 li[data-coche] > .case5 { background: rgb(255 255 255/.92); }
+  .carte5 img { background: var(--n-carte-2); }
   .carte5 { appearance: none; border: 0; width: 100%; padding: 0; background: var(--n-carte-2); border-radius: 12px; overflow: hidden; text-align: left; color: var(--n-encre); cursor: pointer; display: grid; }
   .carte5 img, .carte5 .vig { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
   .carte5 .ti { padding: 8px 10px 0; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -6401,7 +6435,7 @@ function vrmVerifVisible(sel) {
     const haut = (pubV && ['vinted', 'leboncoin', 'vestiaire'].includes(site) ? pubV.html() : '') + (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + actions + vcPasAppris + aussiIciHtml6() + miniIciHtml6() + conf + res + (site === 'leboncoin' ? lbcRepubHtml6() : '') + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + (site === 'vinted' ? qualiteHtml6(a) + exportHtml6() : '') + ligneN;
     if (!vus.length) return haut + `<div class="val gris vide6" data-annonces-filtre="0">${esc(TU('a_aucune'))}</div>`;
     if (annVue === 'grille') {
-      return haut + `<label class="tout5"><input type="checkbox" data-ann-tout${tout ? ' checked' : ''}> ${esc(TU('a_tout'))}</label><ul class="grille5" data-annonces="${vus.length}" data-vue="grille">${vus.map((x) => `<li${annSel.has(x.id) ? ' data-coche' : ''}><label class="case5"><input type="checkbox" data-ann-sel="${esc(x.id)}"${annSel.has(x.id) ? ' checked' : ''} aria-label="${esc(x.titre || '')}"></label><button type="button" class="carte5" data-annonce="${esc(x.id)}" data-fiche-b="a:${esc(x.id)}">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="vig"></span>'}<span class="ti">${esc(x.titre || '')}</span><span class="me">${x.num ? plaque(x.num) : ''} ${esc(eurosL(x.prix))} · ${etiquette5(x.statut || '', TU('s_' + (x.statut || 'a_confirmer')))}</span></button></li>`).join('')}</ul>`
+      return haut + `<label class="tout5"><input type="checkbox" data-ann-tout${tout ? ' checked' : ''}> ${esc(TU('a_tout'))}</label><ul class="grille5" data-annonces="${vus.length}" data-vue="grille">${vus.map((x) => `<li${annSel.has(x.id) ? ' data-coche' : ''}><label class="case5"><input type="checkbox" data-ann-sel="${esc(x.id)}"${annSel.has(x.id) ? ' checked' : ''} aria-label="${esc(x.titre || '')}"></label><button type="button" class="carte5" data-annonce="${esc(x.id)}" data-fiche-b="a:${esc(x.id)}">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '<span class="vig"></span>'}<span class="ti">${esc(x.titre || '')}</span><span class="me">${x.num ? plaque(x.num) : ''} ${esc(eurosL(x.prix))} · ${etiquette5(x.statut || '', TU('s_' + (x.statut || 'a_confirmer')))}</span></button></li>`).join('')}</ul>`
         + (ficheOuverte.startsWith('a:') ? (() => { const x = vus.find((y) => 'a:' + y.id === ficheOuverte); return x ? ficheAnnonceHtml(x, ici) : ''; })() : '');
     }
     const cellule = (x, c) => {
