@@ -158,12 +158,13 @@ async function telephone(nav, b0, p, erreursTout) {
   dit(e10.feuille && av10 && ap10 && ap10.actif === av10.actif && ap10.espace === 'vinted', `E10 ${t} appui long sur la barre de Vinted : « Modifier la barre », l’onglet allumé ne change pas`, { e10, av10, ap10 });
   await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600);
   // E11 · dans l'espace Vinted, les filtres d'Annonces : « Relié » (Seulement sur Vinted / Aussi sur eBay) avec un autre site prouvé,
-  // et jamais la rangée « Plateforme » (la plateforme EST l'espace) ; un seul site : pas de « Relié ».
+  // et jamais la rangée « Plateforme » (la plateforme EST l'espace : aucune PILULE de site, ni dans la feuille ni sur l'écran ; le
+  // bouton des comptes de la même rangée reste) ; un seul site : pas de « Relié ».
   await toucher(pg, 'annonces'); await pg.waitForTimeout(1200);
   await pg.click('.n-af-filtrer').catch(() => {}); await pg.waitForTimeout(1500);
   const e11 = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0;
     return { relie: [...document.querySelectorAll('[data-af-relie]')].some(vis), choix: [...document.querySelectorAll('[data-af-relie-choix]')].filter(vis).map((x) => x.getAttribute('data-af-relie-choix')),
-      plateforme: [...document.querySelectorAll('[data-fsc="annonces"]')].some(vis), feuille: [...document.querySelectorAll('[data-af-feuille]')].some(vis) }; });
+      plateforme: [...document.querySelectorAll('[data-fsc="annonces"] [data-fsc-site], [data-fsc="annonces"] [data-ad-v4-site]')].some(vis), feuille: [...document.querySelectorAll('[data-af-feuille]')].some(vis) }; });
   const deux = (p.sites || []).length > 0;
   dit(e11.feuille && !e11.plateforme && (deux ? e11.relie && e11.choix.join(',') === 'seul,deux' : !e11.relie), `E11 ${t} filtres d’Annonces dans Vinted : ${deux ? '« Relié » (Seulement sur Vinted · Aussi sur eBay)' : 'pas de « Relié » (un seul site)'}, aucune rangée Plateforme`, e11);
   if (SHOTS && deux) await pg.screenshot({ path: path.join(SHOTS, `${p.id}-390-filtres-relie.png`) });
