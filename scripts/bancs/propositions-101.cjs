@@ -52,6 +52,9 @@ function laBase() {
   const fJ = fiches[String(J0.id)] || (fiches[String(J0.id)] = { accountId: uid });
   fJ.title = J0.title; fJ.size = taille; if (!fJ.numero) fJ.numero = '777';
   const numJumelle = String(fJ.numero);
+  // La lecture publique du dressing (`harvest_{uid}_enligne`, plus fraîche) porte aussi le titre : la même annonce, le même titre.
+  const EL = b.rows.find((r) => /_enligne$/.test(r.id));
+  if (EL && Array.isArray(EL.data.items)) for (const x of EL.data.items) if (String(x.id) === String(J0.id)) x.title = J0.title;
   // 113 : une annonce passée de 190 € à 19 € (lue), prix mini 60 €.
   const P = L.payload.items[2];
   P.price = { amount: '19.0', currency_code: 'EUR' };
