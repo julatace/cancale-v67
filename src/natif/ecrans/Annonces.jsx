@@ -454,7 +454,8 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
     // (20 nov., affichage instantané) Aucun bouton d'action au-dessus d'un squelette : la liste pas encore lue, pas de « Publier ».
     // (21 nov., captures iPhone de Julien) Au téléphone, plus de grand plein « Publier un article » collé sur la barre : le geste
     // est dans « ⋯ » (et le « + » de la barre). L'ordinateur (sans tableau de travail) le garde.
-    : (onPublier && articles !== undefined && ordinateur ? <Bouton variante="plein" onClick={onPublier} attrs={{ 'data-eg-publier': '' }}>{tr('egalite.publier')}</Bouton> : null);
+    // (24 déc., finition nouvel-utilisateur) Rien de lu : LE plein est le geste de lecture (dans l'état vide) ; « Créer » passe en second.
+    : (onPublier && articles !== undefined && ordinateur ? <Bouton variante={jamaisLu ? 'teinte' : 'plein'} onClick={onPublier} attrs={{ 'data-eg-publier': '' }}>{tr('egalite.publier')}</Bouton> : null);
 
   // (8 déc., onglets v3 — « que ça ne bouge pas au chargement ») Au téléphone, la rangée garde sa forme d'attente tant que le nombre
   // de la pilule choisie n'est pas su (il élargissait sa pilule et poussait les autres) ; au plus 20 s.
@@ -895,7 +896,7 @@ export default function VueAnnonces({ articles: articlesLus, jamaisLu = null, pi
           en tête : « Créer une nouvelle annonce » (le seul plein ; l'ordinateur le porte dans la tête de la page). Dès la 1re image,
           liste lue ou non : créer n'agit pas sur la liste (la règle « aucun bouton au-dessus d'un squelette » vise les gestes SUR
           la liste), et sa place tenue dès le début, rien ne saute à l'arrivée de la liste. */}
-      {onPublier && !A ? <div className="n-af-creer" data-af-creer=""><Bouton variante="plein" large icone={<IconeV3 nom="plus"/>} onClick={onPublier} attrs={{ 'data-eg-publier': '', 'data-na-creer': 'annonces' }}>{tr('ea.nouveau')}</Bouton></div> : null}
+      {onPublier && !A ? <div className="n-af-creer" data-af-creer=""><Bouton variante={jamaisLu ? 'teinte' : 'plein'} large icone={<IconeV3 nom="plus"/>} onClick={onPublier} attrs={{ 'data-eg-publier': '', 'data-na-creer': 'annonces' }}>{tr('ea.nouveau')}</Bouton></div> : null}
       {barreSites && !A && !fusionSites ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="">{barreSites}</div> : null}
       {jamaisLu ? null : teteV4}
       {!enPrio ? parMailHaut : null}

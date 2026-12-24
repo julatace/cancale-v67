@@ -26,7 +26,7 @@ const SHOTS = process.env.SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const VUES = String(process.env.VUES || '390s,390c,s24,1512s,1512c').split(',').filter(Boolean);
 const UA_SAMSUNG = 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36';
-const ECRANS = [['journee', '/?tab=journee'], ['annonces', '/?tab=annonces'], ['argent', '/?tab=compta'], ['premiers', '/?tab=premierspas'], ['param', '/?tab=settings']];
+const ECRANS = [['journee', '/?tab=journee'], ['annonces', '/?tab=annonces'], ['argent', '/?tab=compta'], ['premiers', '/?tab=premierspas'], ['param', '/?tab=settings']].filter(([n]) => !process.env.ECRANS || process.env.ECRANS.split(',').includes(n));
 
 // Le compte NEUF : seules les lignes de profil (comptes vus une fois), de l'appareil et de facturation restent.
 function base(vide) { const b = J.base(); if (vide) b.rows = b.rows.filter((r) => /_profile$|^ext_appareil_|_billing$/.test(r.id)); return b; }
@@ -47,6 +47,7 @@ const juger = {
     ['N2 aucun « 0 » (compteurs, « 0 annonce »)', !/\b0 annonce|En ligne 0|Brouillons 0|Toutes 0/.test(m.texte) && !m.segZero],
     ['N2 aucune heure de lecture', !/À l’instant|Mis à jour/.test(m.texte)],
     ['N2 aucune puce « V — »', !m.puceTiret],
+    ['N2 un seul plein, et c’est le geste de lecture', m.pleins.length === 1 && m.pleins[0] === 'jamais'],
   ] : [['N7 Annonces avec données : pas d’état vide', m.jamais === 0]],
   argent: (m, vide) => vide ? [
     ['N3 « Rien n’est encore lu » + le geste', m.rienLuArgent === 1],
@@ -97,6 +98,7 @@ const juger = {
               rienLu: rl ? 1 : 0, rienLuGeste: (q('[data-v4-vide="rien-lu"]')[0] || { getAttribute: () => '' }).getAttribute('data-v4-rien-lu-geste'),
               rienLuArgent: vv.length ? 1 : 0, imprimer, pm: q('[data-pm-case]').length > 0,
               jamais: q('[data-eg-jamais-lu]').length + (q('[data-eg-jamais-geste]').length ? 0 : 0), jamaisGeste: (q('[data-eg-jamais-geste]')[0] || { getAttribute: () => '' }).getAttribute('data-eg-jamais-geste'),
+              pleins: q('[data-n-variante="plein"]').map((e) => (e.closest('[data-eg-jamais-geste]') || e.matches('[data-eg-jamais-geste]') || e.querySelector('[data-eg-jamais-geste]') ? 'jamais' : (e.textContent || '').trim().slice(0, 30))),
               segZero: seg.length > 0, puceTiret: puce, ppVinted: pp ? pp.getAttribute('data-pp-etat') : null,
               moiCoupe: moi.filter((e) => e.scrollWidth > e.clientWidth + 1).length, creerHors,
             };
