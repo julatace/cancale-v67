@@ -42,7 +42,9 @@ const marques = (o, genre) => o.pg.evaluate((g) => [...document.querySelectorAll
   let haut = 0, bas = innerHeight;
   for (let p = m.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(o.overflowY)) { const q = p.getBoundingClientRect(); haut = Math.max(haut, q.top); bas = Math.min(bas, q.bottom); } }
   const vu = Math.min(r.bottom, bas) - Math.max(r.top, haut);
-  return { id: m.getAttribute('data-nouveau-id'), phase: m.getAttribute('data-nouveau-phase'), visible: r.width > 0 && vu >= r.height * 0.99, cache: r.width === 0 || vu <= 0, hote: h ? h.getAttribute('data-vrm-nouveau') : '' };
+  // (24 déc.) Visible comme la règle le juge (IntersectionObserver : une partie à l'écran) : une ligne de conversation tronque son texte
+  // (`overflow: hidden`) et rogne la diode d'un pixel — « 99 % visible » disait « cachée » une marque que l'app voyait (N2 messages).
+  return { id: m.getAttribute('data-nouveau-id'), phase: m.getAttribute('data-nouveau-phase'), visible: r.width > 0 && vu >= r.height * 0.5, cache: r.width === 0 || vu <= 0, hote: h ? h.getAttribute('data-vrm-nouveau') : '' };
 }), genre);
 const registre = (o) => o.pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_captes_vus') || 'null'); } catch (_) { return null; } });
 
