@@ -462,6 +462,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · Retours et litiges dans chaque espace, ventes ET achats (litiges-sites)** : Ventes → « Retours et litiges » et Achats → « Retours » montrent le côté du site, champs ADAPTÉS au cas (achat : bordereau de retour Kops/V-Tools/Souk/e-mail, renvoyer avant, point, suivi, montant ; jamais de dossier), « Nouveau » par site et sens ; Souk t4 n'est plus écarté. `2026-12-24-litiges-sites.md`. Geste : aucun.
 - **24 déc. · Barre racine = Ma journée · sites de SON offre · Stock (filtre par site) · Argent, rien d'autre de mélangé ; autres sites floutés au Menu (montée 24,99 € / bientôt) ; pastilles ROUGES = nouveautés (exception au rouge), visite d'onglet (sortie ⇒ tout vu)** · `2026-12-24-barre-sites.md` · audit `barre-racine`, banc `barre-offre` · geste : aucun.
 - **24 déc. · eBay : « Répondre » ouvre CE retour / litige dans VRM ; litige de paiement accepté sans pièce (confirmé) ; « en direct » à la connexion ; transporteur ajouté, pays exclus** · `2026-12-24-ebay-litiges.md` · Geste : aucun.
 - **24 déc. · eBay prêt pour le lancement : automatismes après la vente (éteints, plancher), Gérer, brouillons, feuille d'essai en 9 étapes ; ouverture à tous sur `claude/ebay-ouverture-24dec`** · `2026-12-24-ebay-lancement.md` · geste : suivre la feuille d'essai.
