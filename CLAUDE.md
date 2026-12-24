@@ -462,6 +462,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **24 déc. · Compta restes** : pertes et destination (151), export aux tarifs datés (154), affaire perso eBay/Leboncoin, argent qui attend (182), mis de côté hors « dorment » (183), offres refusées puis vendu moins cher (178), ACRE dans Déclarer. `2026-12-24-compta-restes.md`. Geste : aucun.
 - **24 déc. · Compta juste (152, 153, 155, 156, 158, 161, 167)** : date de début, ACRE datée qui remonte seule, taux par période, prorata 1re année, ventes UE / 10 000 €, prix d'achat suspect, écart d'inventaire en €. `2026-12-24-compta-juste.md`. Geste : poser sa date de début.
 - **24 déc. · eBay prêt pour le lancement : automatismes après la vente (éteints, plancher), Gérer, brouillons, feuille d'essai en 9 étapes ; ouverture à tous sur `claude/ebay-ouverture-24dec`** · `2026-12-24-ebay-lancement.md` · geste : suivre la feuille d'essai.
 - **23 déc. · « Nouveau » entre appareils : le nombre du menu recalculé sur le registre du nuage (vu au téléphone ⇒ éteint à l'ordinateur, capté pendant l'absence ⇒ allumé par le journal, nuage illisible ⇒ rien) ; offres et favoris envoyés marqués ; la feuille « Depuis ta dernière visite » reste retirée** · `2026-12-23-nouveau-partout.md` · banc `nouveau-deux-appareils` · geste : aucun.
