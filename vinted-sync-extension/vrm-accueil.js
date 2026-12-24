@@ -49,6 +49,10 @@
     // 5.793 (`lbcvcoptionnel`) : Leboncoin et Vestiaire sans l'accès de Chrome — rien n'y est lu, « Autoriser » le demande.
     pas_autorise: { fr: 'Pas autorisé · rien n’est lu', en: 'Not allowed · nothing is read', es: 'No autorizado · no se lee nada', it: 'Non autorizzato · nulla viene letto', de: 'Nicht erlaubt · nichts wird gelesen' },
     autoriser: { fr: 'Autoriser', en: 'Allow', es: 'Autorizar', it: 'Consenti', de: 'Erlauben' },
+    // (24 déc., `arrivebientot`) un site fermé à ce compte : connexion possible, aucun geste.
+    bientot: { fr: 'J’arrive bientôt', en: 'Coming soon', es: 'Llego pronto', it: 'Arrivo presto', de: 'Komme bald' },
+    bientot_nom: { fr: 'Connecté · {c} · J’arrive bientôt', en: 'Signed in · {c} · Coming soon', es: 'Conectado · {c} · Llego pronto', it: 'Connesso · {c} · Arrivo presto', de: 'Angemeldet · {c} · Komme bald' },
+    bientot_peux: { fr: 'J’arrive bientôt ici. Ton compte peut déjà être connecté ; aucun geste ne part pour l’instant.', en: 'Coming here soon. Your account can already be signed in; no action is sent for now.', es: 'Llego pronto aquí. Tu cuenta ya puede estar conectada; por ahora no se envía ningún gesto.', it: 'Arrivo presto qui. Il tuo account può già essere connesso; per ora non parte nessuna azione.', de: 'Ich komme bald hierher. Dein Konto kann schon angemeldet sein; vorerst wird keine Aktion gesendet.' },
     pas_su_court: { fr: 'Pas su', en: 'Not known', es: 'No se sabe', it: 'Non noto', de: 'Unbekannt' },
     t_depuis: { fr: 'Depuis ta dernière visite', en: 'Since your last visit', es: 'Desde tu última visita', it: 'Dalla tua ultima visita', de: 'Seit deinem letzten Besuch' },
     visite_le: { fr: 'Dernière visite : {d}', en: 'Last visit: {d}', es: 'Última visita: {d}', it: 'Ultima visita: {d}', de: 'Letzter Besuch: {d}' },
@@ -156,16 +160,16 @@
       // 5.793 : l'accès refusé (Chrome le DIT : `autorise === false`) passe avant tout — pas de lien vers un site où rien ne tourne.
       if (x.autorise === false) return `<div class="ac-rg" data-ac-site="${esc(x.site)}" data-ac-autorise="non">
         <span class="ac-av-site">${logo(x.site)}</span>
-        <span class="ac-rg-m"><b>${esc(SITES[x.site])}</b><small><i class="ac-point ac-p-petit" data-ton="geste"></i><span>${esc(T('pas_autorise'))}</span></small></span>
+        <span class="ac-rg-m"><b>${esc(SITES[x.site])}</b><small><i class="ac-point ac-p-petit" data-ton="${x.bientot ? 'gris' : 'geste'}"></i><span${x.bientot ? ' data-ac-bientot' : ''}>${esc(T(x.bientot ? 'bientot' : 'pas_autorise'))}</span></small></span>
         <button type="button" class="ac-touche ac-petit" data-ac-autoriser="${esc(x.site)}">${esc(T('autoriser'))}</button></div>`;
       const ouvert = x.onglets == null ? null : x.onglets > 0;
       const nom = x.compte ? (x.compte.nom || x.compte.id) : '';
-      const sous = x.compte ? T('connecte_nom', { c: nom }) : ouvert === null ? T('pas_su_court') : ouvert ? T('ouvert_sans_compte') : T('pas_ouvert');
-      const ton = x.compte ? 'ok' : ouvert ? 'geste' : 'gris';
+      const sous = x.bientot ? (x.compte ? T('bientot_nom', { c: nom }) : T('bientot')) : x.compte ? T('connecte_nom', { c: nom }) : ouvert === null ? T('pas_su_court') : ouvert ? T('ouvert_sans_compte') : T('pas_ouvert');
+      const ton = x.bientot ? (x.compte ? 'ok' : 'gris') : x.compte ? 'ok' : ouvert ? 'geste' : 'gris';
       const photo = x.compte && /^https:\/\//.test(String(x.compte.photo || '')) ? `<img class="ac-photo" src="${esc(x.compte.photo)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : '';
       return `<a class="ac-rg" href="${esc(OUVRIR_SITE[x.site])}" target="_blank" rel="noopener" data-ac-site="${esc(x.site)}" data-ac-compte="${x.compte ? 'oui' : 'non'}" data-ac-ouvert="${ouvert === null ? 'pas-su' : ouvert ? 'oui' : 'non'}">
         <span class="ac-av-site">${photo}${logo(x.site)}</span>
-        <span class="ac-rg-m"><b>${esc(SITES[x.site])}</b><small><i class="ac-point ac-p-petit" data-ton="${ton}"></i><span${x.compte ? ' data-donnee' : ''}>${esc(x.deux ? T('deux_comptes') : sous)}</span></small></span>
+        <span class="ac-rg-m"><b>${esc(SITES[x.site])}</b><small><i class="ac-point ac-p-petit" data-ton="${ton}"></i><span${x.compte ? ' data-donnee' : ''}${x.bientot ? ' data-ac-bientot' : ''}>${esc(x.deux ? T('deux_comptes') : sous)}</span></small></span>
         ${ouvert === false && !x.compte ? `<span class="ac-touche ac-petit" aria-hidden="true">${esc(T('ouvrir'))}</span>` : `<span class="ac-ch">${ICO.chevron}</span>`}</a>`;
     };
     return `<section class="ac-sec" data-ac-sites><h3>${esc(T('t_sites'))}</h3><div class="ac-groupe">${s.map(ligne).join('')}</div></section>`;
@@ -223,6 +227,9 @@
     if (!ici || !PEUX[ici.site]) return '';
     const l = e && e.lien;
     if (!l || (l.etat !== 'connecte' && l.etat !== 'renouvellement')) return '';
+    // (24 déc., `arrivebientot`) un site fermé à ce compte : aucun geste promis, le robot dit « J'arrive bientôt ».
+    const fiche = (Array.isArray(e && e.sites) ? e.sites : []).find((x) => x && x.site === ici.site);
+    if (fiche && fiche.bientot === true) return `<section class="ac-sec" data-ac-peux="${esc(ici.site)}" data-ac-bientot><h3>${esc(T('t_peux'))}</h3><p class="ac-note">${esc(T('bientot_peux'))}</p></section>`;
     const g = peux(ici.site, !!ici.telephone);
     return `<section class="ac-sec" data-ac-peux="${esc(ici.site)}" data-ac-appareil="${ici.telephone ? 'telephone' : 'ordinateur'}"><h3>${esc(T('t_peux'))}</h3><ul class="ac-peux">${g.map((x) => `<li data-ac-peut="${x.k}" data-ici="${x.ici ? 'oui' : 'ordi'}"><span>${esc(T(x.k))}</span>${x.ici ? `<i class="ac-v" role="img" aria-label="${esc(T('p_oui'))}">${ICO.coche}</i>` : `<small>— ${esc(T('p_ordi'))}</small>`}</li>`).join('')}</ul></section>`;
   }

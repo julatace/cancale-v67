@@ -43875,6 +43875,8 @@ async function accueilEtat() {
   ];
   // 5.793 (`lbcvcoptionnel`) : Leboncoin et Vestiaire sont des accès FACULTATIFS — `autorise` false ⇒ « Pas autorisé » + « Autoriser ».
   { const acc = await autorisationsSites(); for (const x of sites) if (x.site in acc) x.autorise = acc[x.site]; }
+  // (24 déc., `arrivebientot`) un site fermé à ce compte : « J'arrive bientôt » ; la connexion reste possible, aucun geste promis.
+  { let o = null; try { o = await offrePanneau(); } catch (_) { o = null; } for (const x of sites) if (siteBientot(o, x.site)) x.bientot = true; }
   // Ce qui reste à capter (seulement avec une session : sans elle, rien ne part de toute façon).
   let reste = null;
   if (cx && cx.etat === 'connecte') {
@@ -49262,7 +49264,20 @@ function offreDeReponse(j, at) {
   const of = j.offres && typeof j.offres === 'object' ? j.offres : {};
   const prix = Object.fromEntries(['extension', 'pro', 'illimite'].map((k) => [k, of[k] && of[k].ouvert === true && typeof of[k].texte === 'string' ? of[k].texte.slice(0, 60) : null]));
   // 5.791 (`bravovente`) : le propriétaire de l'installation (le serveur le dit) — jamais une proposition d'offre.
-  return { etat: 'lu', plan, quotas, comptes, droits, prix, at, proprietaire: j.proprietaire === true };
+  // (24 déc., train ext 18, `arrivebientot`) les plateformes OUVERTES à ce compte, telles que le serveur les dit
+  //    (api/_lib/plateformes-ouvertes.js) ; absentes ⇒ null (« pas su », jamais « fermé »).
+  const ouvertes = Array.isArray(j.ouvertes) ? j.ouvertes.map(String).filter((x) => ['vinted', 'leboncoin', 'vestiaire', 'ebay'].includes(x)) : null;
+  return { etat: 'lu', plan, quotas, comptes, droits, prix, at, proprietaire: j.proprietaire === true, ouvertes };
+}
+// (24 déc., train ext 18, `arrivebientot` — Julien : « si on la connecte à Vestiaire Collective ou Le Bon Coin, le robot met
+//    "J'arrive bientôt", qu'on puisse quand même se connecter ») Un site FERMÉ à ce compte : seulement si le serveur l'a DIT
+//    (offre lue, liste `ouvertes` lue, le site n'y est pas). Pas su ⇒ false : rien n'est promis ni retiré sur une supposition
+//    (le serveur refuse de toute façon chaque geste d'un site fermé, `permisGeste`). Vinted n'est jamais « bientôt ».
+function siteBientot(o, site) {
+  if (!o || o.etat !== 'lu' || !Array.isArray(o.ouvertes)) return false;
+  const s = String(site || '');
+  if (s === 'vinted' || !['leboncoin', 'vestiaire', 'ebay'].includes(s)) return false;
+  return !o.ouvertes.includes(s);
 }
 let _offreEnVol = null;
 async function offrePanneau(opts = {}) {
