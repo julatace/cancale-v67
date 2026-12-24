@@ -678,6 +678,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Creator: monitoraggio e redditività', 'Abbonati anonimi, commissione al 20 %, risultato per creator.'],
     de: ['Creator: Verfolgung und Rentabilität', 'Anonyme Abonnenten, 20 % Provision, Ergebnis pro Creator.'],
   },
+  'premier-resultat-ebay': {
+    en: ['Your first result, on eBay too', 'Listings, sales to ship, offers and numbers, right after import.'],
+    es: ['Tu primer resultado, también en eBay', 'Anuncios, ventas por enviar, ofertas y N.º, tras la importación.'],
+    it: ['Il tuo primo risultato, anche su eBay', 'Annunci, vendite da spedire, offerte e N°, subito dopo l’importazione.'],
+    de: ['Dein erstes Ergebnis, auch auf eBay', 'Anzeigen, zu versendende Verkäufe, Angebote und Nr. nach dem Import.'],
+  },
   'premier-resultat': {
     en: ['Your first result, before the plan', 'Your Vinted numbers first, the plan after.'],
     es: ['Tu primer resultado, antes de la oferta', 'Primero tus cifras de Vinted, luego la oferta.'],

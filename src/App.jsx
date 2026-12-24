@@ -10129,6 +10129,7 @@ async function lirePremierResultat(uids) {
   if (!u.length) return { enLigne: null, commandes: null, commandesPartiel: false, wallet: null, nComptes: 0 };
   const sb = async (q) => { try { const r = await fetch(`${SUPABASE_URL}/rest/v1/${q}`, { headers: sbAuth() }); return r.ok ? await r.json() : null; } catch (_) { return null; } };
   const uidDe = (id, suf) => { const m = new RegExp(`^harvest_(\\d+)_${suf}$`).exec(String(id || '')); return m ? m[1] : null; };
+  let fichesNum = {}; try { fichesNum = load('vinted_annonce_numeros', {}) || {}; } catch (_) { fichesNum = {}; }
   const [enLigne, ventes, wallet] = await Promise.all([
     (async () => {
       const d = await lireDressings(sb, { uids: u });
@@ -10141,7 +10142,8 @@ async function lirePremierResultat(uids) {
         const c = res && res.parCompte ? res.parCompte.get(x) : null;
         if (!c) { partiel = true; continue; }
         if (Number.isFinite(c.lu)) vu = true;
-        items.push(...(c.enLigne || []));
+        // (24 déc.) Le N° de SA fiche (`_num`, la fiche fait foi) : l'identité qui réunit un article Vinted et son annonce eBay.
+        items.push(...(c.enLigne || []).map((it) => { const f = it && it.id != null ? fichesNum[String(it.id)] : null; return f && f.numero != null && String(f.numero).trim() ? { ...it, _num: String(f.numero) } : it; }));
         if ((c.aConfirmer || []).length) partiel = true;
       }
       return vu ? { items, partiel } : null;
@@ -10157,7 +10159,43 @@ async function lirePremierResultat(uids) {
   ]);
   return { enLigne, commandes: ventes ? ventes.liste : null, commandesPartiel: !!(ventes && ventes.partiel), wallet, nComptes: u.length };
 }
-export { lirePremierResultat };
+// (24 déc., proposition 51 — premier résultat eBay) CE QUE LES DONNÉES eBAY DÉJÀ IMPORTÉES DISENT, pour le même moment qu'un
+// vendeur Vinted (src/premierResultat/regle.js `etatLectureEbay`, `resumerEbay`). Aucun appel à eBay : les lignes rangées de
+// CHAQUE compte actif, par les projections partagées (`SEL_EBAY_ANNONCES`, `SEL_EBAY_COMMANDES`, jamais `select=data`), les
+// règles d'offre lues (`ebay_offres`, `offresFaites`) et l'état de l'import des annonces (`import_ebay_annonces`, `fini`).
+// Le N° de chaque annonce : `numEbayLu` (lien posé, N° donné par VRM, SKU `VRM-{n°}`) ; le lien vers Vinted : `lienEbay`.
+// Rend { etat, partiel, ebay: { annonces, annoncesPartiel, commandes, commandesPartiel } | null }. Registre illisible ⇒ 'passu'.
+async function lirePremierResultatEbay() {
+  const { etatLectureEbay } = await import('./premierResultat/regle.js');
+  const comptes = await lireComptesEbay().catch(() => null);
+  if (!Array.isArray(comptes)) return { etat: 'passu', partiel: false, ebay: null };
+  const [L, C, O, I] = await Promise.all([
+    lireEbayParCompte('ebay_listings', SEL_EBAY_ANNONCES, comptes).catch(() => null),
+    lireEbayParCompte('ebay_orders', SEL_EBAY_COMMANDES, comptes).catch(() => null),
+    lireEbayParCompte('ebay_offres', 'items:data->items', comptes).catch(() => null),
+    lireEbayParCompte('import_ebay_annonces', 'fini:data->>fini', comptes).catch(() => null),
+  ]);
+  if (!L) return { etat: 'passu', partiel: false, ebay: null };
+  const de = (X, ref) => { if (!X) return undefined; const l = X.lignes.find((y) => y.compte && y.compte.ref === ref); return l ? l.ligne : undefined; };
+  const lignes = new Map(comptes.map((c) => { const i = de(I, c.ref); return [c.ref, { annonces: de(L, c.ref), importFini: i === undefined ? undefined : i === null ? null : String(i.fini) === 'true' }]; }));
+  const e = etatLectureEbay(comptes, lignes);
+  if (e.etat !== 'lu') return { etat: e.etat, partiel: false, ebay: null };
+  const annonces = [], commandes = []; let cmdLues = 0;
+  for (const c of comptes.filter((x) => e.lus.includes(x.ref))) {
+    const regles = (() => { const r = de(O, c.ref); return r && r.items && typeof r.items === 'object' && !Array.isArray(r.items) ? r.items : null; })();
+    for (const x of marquerEbay((de(L, c.ref) || {}).items, c)) {
+      if (!x || typeof x !== 'object' || x.itemId == null) continue;
+      const id = String(x.itemId), rg = regles ? regles[id] : null, lien = lienEbay(id);
+      annonces.push({ itemId: id, compte: c.ref, titre: String(x.title || '').slice(0, 120), fin: x.fin || null, qty: x.qty ?? null, vendus: x.vendus ?? null,
+        numero: (() => { try { return numEbayLu(x.sku, id, null, x.depuis) || ''; } catch (_) { return ''; } })(), vintedId: lien ? String(lien.pairId) : '',
+        offresFaites: rg && rg.lu === true && Number.isFinite(rg.offresFaites) ? rg.offresFaites : null });
+    }
+    const o = de(C, c.ref);
+    if (o && Array.isArray(o.orders)) { cmdLues += 1; commandes.push(...marquerEbay(o.orders, c)); }
+  }
+  return { etat: 'lu', partiel: e.partiel, ebay: { annonces, annoncesPartiel: e.partiel, commandes: cmdLues ? commandes : null, commandesPartiel: e.partiel || cmdLues < e.lus.length } };
+}
+export { lirePremierResultat, lirePremierResultatEbay };
 // ⟦→ ecrans/Comptabilite.jsx #145⟧
 // Factures Pro préparées par le serveur (lignes email_invoice_*) :
 // { number, status: draft|queued|sent, designation, prix, buyerName,

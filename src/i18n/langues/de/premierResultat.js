@@ -24,5 +24,22 @@ export default {
   "pres.offres.favoris": "Kostenlos: {q} Nachrichten pro Monat · {nom}: unbegrenzt",
   "pres.offres.favorisTout": "Schon in Kostenlos enthalten ({q} Nachrichten pro Monat)",
   "pres.rien": "Nichts liegt still, nichts wartet",
-  "pres.rienSous": "Stell einen Artikel ein: VRM folgt ihm, sobald er online ist."
+  "pres.rienSous": "Stell einen Artikel ein: VRM folgt ihm, sobald er online ist.",
+  // (24 déc., proposition 51) le premier résultat eBay
+  "pres.phraseEbay": "Aus deinen importierten eBay-Anzeigen gelesen.",
+  "pres.phraseDeux": "Aus deinem Vinted und deinem eBay gelesen.",
+  "pres.attendSousEbay": "Deine eBay-Anzeigen werden importiert: deine Zahlen erscheinen hier.",
+  "pres.sur": "{n} von {sur}",
+  "pres.e.enLigne": "Online",
+  "pres.e.aExpedier": "Zu versenden",
+  "pres.e.offres": "Erhaltene Angebote",
+  "pres.e.numeros": "Mit VRM-Nr.",
+  "pres.art.groupe": "Ein Artikel, zwei Seiten",
+  "pres.art.deux": "Auf Vinted und eBay",
+  "pres.art.numero": "Nr. {n}",
+  "pres.art.sansTitre": "Artikel ohne Titel",
+  "pres.a.ebayExpedier": {"one": "{n} eBay-Verkauf zu versenden: VRM legt ihn unter Pakete ab", "other": "{n} eBay-Verkäufe zu versenden: VRM legt sie unter Pakete ab"},
+  "pres.a.ebayNumeros": {"one": "{n} eBay-Anzeige ohne Nr.: VRM kann ihr eine geben", "other": "{n} eBay-Anzeigen ohne Nr.: VRM kann ihnen eine geben"},
+  "pres.a.ebayRelier": {"one": "{n} eBay-Anzeige ohne Nr.: VRM hilft dir, sie zu verknüpfen", "other": "{n} eBay-Anzeigen ohne Nr.: VRM hilft dir, sie zu verknüpfen"},
+  "pres.a.ebayOffres": {"one": "{n} Angebot erhalten: VRM kann deinen Annahmepreis festlegen", "other": "{n} Angebote erhalten: VRM kann deinen Annahmepreis festlegen"}
 };

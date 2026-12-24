@@ -25,7 +25,7 @@ import { tr } from '../i18n/index.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau, positionApres as positionParcoursNouveau, etatsEtapes as etatsParcoursNouveau, donneesArrivees, reglagePlateformes, ETAPES_NOUVEAU, installationIci, etatExtensionDirect, comptesCaptes } from '../parcoursNouveau/regle.js';
 import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, noterEtape as noterEtapeDemarrage, tempsDejaPasse as tempsDejaPasseDemarrage, mesureCoupee as mesureDemarrageCoupee } from "../mesureDemarrage.js";   // (16 nov., satisfaction-clients) les 10 premières minutes, anonymes et coupables
 import { bacASableEtape } from '../modeExemple.js';
-import { lireAbonnement, voirAbonnement, lirePremierResultat } from '../App.jsx';   // (21 déc., premier lancement) l'étape « offre » ; (22 déc.) le premier résultat
+import { lireAbonnement, voirAbonnement, lirePremierResultat, lirePremierResultatEbay } from '../App.jsx';   // (21 déc., premier lancement) l'étape « offre » ; (22 déc.) le premier résultat
 import { etatResultat, premierResultat } from '../premierResultat/regle.js';   // (22 déc.) « Ton premier résultat », avant l'offre
 import { AUTH, Bouton, C, CARTOUCHES, EXT_CAPACITES, FURN_TYPES, FermeAuRetour, Icon, LBC_ETATS, NAV, PhotoVc, PhotoVinted, SUPABASE_URL, SheetShell, Z_CONFIRMATION, __prixSuivis, __relais, __vmrJobs, _gestesHL, aLaDemande, aLaDemandeFeuille, appelEbay, archiveNumeros, askConfirm, brancherExtensionApp, cartoucheLibre, categorieLbcDe, chercherPlaceTampon, choixTamponValide, cleNum, cmpVersion, corpsCompteEbay, depPrixAttente, descriptionDeFaits, descriptionLbcDe, dessinerPdf, ebayTitre, echelleMiniTampon, ecrireCartouche, ecrireCopieLocale, extSait, extractBrand, extractColors, extractModel, faitsExtensionApp, familleArticle, fetchVintedAccounts, fmt, groupesGestesHL, isCloudReady, lbcListingsSession, lbcTitre, lireBaseRelue, lireRelais, lireTout, load, mpChoisi, numsCase, onCloudReady, oublierLbcSession, ouvrirPageExtension, placeLibreTampon, poserLocalHL, prixAchatDe, rafraichirGestesHL, raisonExtGlobale, rechercheParNumero, rejouerGestesBientot, relaisVivant, rendrePremierePage, resultatReviseEbay, save, sbAuth, sitesPrixDe, stockGestes, tailleAffichee, toast, useComptesAutresSites, useEbayPaires, useExtVivante, useParcoursArrivee, useSansSouris, useVcLocal, vcCarte, vcPoser, vendActuel, vmrCmd, vmrExtPresent, zonesCodesTampon } from '../App.jsx';
 
@@ -432,7 +432,17 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   const numerotation = pret ? load(CLE_NUMERO_ECRIT, null) : undefined;
   // (22 déc., premier résultat) La première lecture de Vinted a-t-elle ABOUTI ? (`donneesArrivees`, les compteurs LUS.)
   const sitesChoisis = plateformes && plateformes.sites && plateformes.sites.length ? plateformes.sites : ['vinted'];
-  const resultatEtat = etatResultat(donneesArrivees(arrivee), sitesChoisis);
+  // (24 déc., proposition 51) eBay : SES données eBay déjà importées (`lirePremierResultatEbay`, App.jsx), relues avec la page
+  // (toutes les 5 s quand elle attend). `undefined` on lit · `null` pas su. Sans Vinted, c'est elle qui ouvre le premier résultat.
+  const ebayVoulu = sitesChoisis.includes('ebay');
+  const [luEbay, setLuEbay] = React.useState(undefined);
+  React.useEffect(() => {
+    if (!ebayVoulu || !(ici === null || ici === 'comptes' || ici === 'resultat')) return undefined;
+    let mort = false;
+    lirePremierResultatEbay().then((r) => { if (!mort) setLuEbay(r && typeof r === 'object' ? r : null); }).catch(() => { if (!mort) setLuEbay(null); });
+    return () => { mort = true; };
+  }, [ebayVoulu, ici, tour]); // eslint-disable-line react-hooks/exhaustive-deps
+  const resultatEtat = etatResultat(donneesArrivees(arrivee), sitesChoisis, luEbay === undefined ? undefined : luEbay ? luEbay.etat : 'passu');
   const etats = etatsParcoursNouveau({ session: !!(AUTH.user && AUTH.user.id), plateformes, arrivee, numerotation, imports, etiquetage: pret ? lireEtiquetagePN() : undefined,
     offreServeur, offre: pos ? pos.offre : null, resultat: resultatEtat });
   // Ce qu'elle a ramené, lu sur SES comptes (`lirePremierResultat`, App.jsx), dès qu'elle a abouti, puis relu toutes les 5 s
@@ -445,7 +455,8 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
     return () => { mort = true; };
   }, [resultatEtat, ici, uids, ici === 'resultat' ? tour : 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const resultat = resultatEtat === 'lu' && luResultat !== undefined
-    ? premierResultat({ lu: luResultat || { enLigne: null, commandes: null, wallet: null }, importEnCours: !!(etats.historique && etats.historique.etat === 'encours') }) : null;
+    ? premierResultat({ lu: { ...(luResultat || { enLigne: null, commandes: null, wallet: null }), ebay: luEbay === undefined ? undefined : luEbay && luEbay.etat === 'lu' ? luEbay.ebay : (luEbay && luEbay.etat === 'attend' ? undefined : null) },
+      importEnCours: !!(etats.historique && etats.historique.etat === 'encours'), sites: sitesChoisis }) : null;
   const navExt = (() => { try { return etatNavigateurPN(faitsExtensionApp(sansSouris)); } catch (_) { return null; } })();
   const ext = etatExtensionDirect(navExt, etats.extension);
   const sites = plateformes && plateformes.sites && plateformes.sites.length ? plateformes.sites : ['vinted'];

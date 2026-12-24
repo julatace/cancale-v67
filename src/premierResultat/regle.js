@@ -20,6 +20,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import { ventesFaites, ymDeTs } from '../../api/_lib/ventes-regle.js';
 import { LIMITES_OFFRES } from '../../api/_lib/plan-offres.js';
+import { colisEbay } from '../../api/_lib/ebay-a-expedier.js';   // (24 déc.) LA règle « à poster » eBay (Colis, Ma journée, widget)
+import { cleNum } from '../../api/_lib/numerotation.js';
 
 export const JOURS_DORT = 30;
 const JOUR_MS = 864e5;
@@ -86,15 +88,106 @@ export function attenteDe(w, nComptes = null) {
 }
 
 // Quand le montrer : la première lecture de Vinted a ABOUTI (`donneesArrivees(...).etat === 'fait'`, src/parcoursNouveau/
-// regle.js) — rien d'autre. Un vendeur qui ne vend pas sur Vinted : pas de premier résultat (VRM ne lit pas ici ses autres
-// sites), `inutile`.
-export function etatResultat(donnees, sites = ['vinted']) {
+// regle.js) — rien d'autre.
+// (24 déc., proposition 51 — Julien : « un vendeur qui n'a QUE eBay doit avoir le même moment ») Sans Vinted, eBay décide :
+// `ebay` = l'état de SA première lecture eBay (`etatLectureEbay`) — 'lu' · 'attend' · 'passu' · undefined (on lit). Un vendeur
+// qui a les deux : Vinted décide comme avant (ses chiffres eBay arrivent à côté, « … » tant qu'eBay n'est pas lu).
+// Ni Vinted ni eBay (Leboncoin, Vestiaire seuls) : `inutile`.
+export function etatResultat(donnees, sites = ['vinted'], ebay = undefined) {
   const s = Array.isArray(sites) && sites.length ? sites : ['vinted'];
-  if (!s.includes('vinted')) return 'inutile';
+  if (!s.includes('vinted')) {
+    if (!s.includes('ebay')) return 'inutile';
+    return ebay === 'lu' ? 'lu' : ebay === 'passu' ? 'passu' : 'attend';
+  }
   if (!donnees || typeof donnees !== 'object') return 'attend';
   if (donnees.etat === 'fait') return 'lu';
   if (donnees.etat === 'passu') return 'passu';
   return 'attend';
+}
+
+// ── eBAY (24 déc.) ─────────────────────────────────────────────────────────────────────────────────────────────
+// Tout est lu sur les données eBay DÉJÀ importées (aucun appel à eBay ici) :
+//   · `ebay_listings{suffixe}` (l'import des annonces ou la synchro) — une annonce terminée ou épuisée n'est pas en ligne ;
+//   · `ebay_orders{suffixe}` — « à expédier » = `colisEbay(...).aPoster`, LA règle de Colis (api/_lib/ebay-a-expedier.js) ;
+//   · `ebay_offres{suffixe}` — `offresFaites`, le nombre d'offres d'acheteurs qu'eBay dit sur l'annonce (BestOfferCount),
+//     seulement quand la lecture est `lu: true` (sinon pas su) ;
+//   · le N° de l'annonce : la lecture de l'app (`numEbayLu` : lien posé, N° donné par VRM, SKU `VRM-{n°}`), passée déjà lue.
+// L'état de la lecture, par compte eBay actif : `lu` = sa ligne d'annonces existe ET aucun import d'annonces n'est en cours
+// (ligne d'import absente ou `fini`). Un compte lu sur deux ⇒ « au moins ». Aucun lu ⇒ 'attend' (rien n'est montré).
+//   comptes : [{ ref, implicite }] (null = registre illisible) ;
+//   lignes  : Map ref → { annonces: objet | null | undefined, importFini: true | false | null (pas de ligne) | undefined (illisible) }
+export function etatLectureEbay(comptes, lignes) {
+  if (comptes === undefined) return { etat: undefined, lus: [], partiel: false };
+  if (!Array.isArray(comptes)) return { etat: 'passu', lus: [], partiel: false };
+  const lus = [], attendus = [];
+  for (const c of comptes) {
+    if (!c || !c.ref) continue;
+    const l = lignes && typeof lignes.get === 'function' ? lignes.get(c.ref) : undefined;
+    // Le principal sous-entendu (registre sans principal) qui n'a jamais rien rangé n'est pas un compte qu'on attend.
+    if (c.implicite && (!l || l.annonces == null)) continue;
+    attendus.push(c.ref);
+    if (l && l.annonces && typeof l.annonces === 'object' && (l.importFini === true || l.importFini === null)) lus.push(c.ref);
+  }
+  if (!lus.length) return { etat: 'attend', lus, partiel: false };
+  return { etat: 'lu', lus, partiel: lus.length < attendus.length };
+}
+
+const entierLu = (v) => { if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : null; };
+// Une annonce de la liste eBay est-elle EN LIGNE ? Terminée (fin passée) ou épuisée (vendus ≥ quantité, LUS) ⇒ non.
+export function annonceEbayEnLigne(a, maintenant = Date.now()) {
+  if (!a || typeof a !== 'object' || a.itemId == null || String(a.itemId) === '') return false;
+  const fin = Date.parse(String(a.fin || ''));
+  if (Number.isFinite(fin) && fin < maintenant) return false;
+  const q = entierLu(a.qty), v = entierLu(a.vendus);
+  if (q != null && v != null && v > 0 && q - v <= 0) return false;
+  return true;
+}
+
+// Les chiffres eBay. `e` : { annonces: [{ itemId, titre, numero, vintedId, offresFaites, fin, qty, vendus }] · null · undefined,
+// annoncesPartiel, commandes: [commandes rangées, `_compte` posé] · null · undefined, commandesPartiel }.
+// Rend { enLigne, aExpedier, offres, numeros } — chacun { n, auMoins } (numeros : + `sur`) · null (« — ») · undefined (on lit).
+export function resumerEbay(e, maintenant = Date.now()) {
+  if (e === undefined) return { enLigne: undefined, aExpedier: undefined, offres: undefined, numeros: undefined };
+  if (!e || typeof e !== 'object') return { enLigne: null, aExpedier: null, offres: null, numeros: null };
+  let enLigne = e.annonces === undefined ? undefined : null, offres = enLigne, numeros = enLigne;
+  if (Array.isArray(e.annonces)) {
+    const vus = new Set(), items = [];
+    for (const a of e.annonces) { if (!annonceEbayEnLigne(a, maintenant) || vus.has(String(a.itemId))) continue; vus.add(String(a.itemId)); items.push(a); }
+    const partiel = e.annoncesPartiel === true;
+    enLigne = { n: items.length, auMoins: partiel };
+    const avecNum = items.filter((a) => cleNum(a.numero || '')).length;
+    numeros = { n: avecNum, sur: items.length, auMoins: partiel };
+    const lues = items.filter((a) => typeof a.offresFaites === 'number' && Number.isFinite(a.offresFaites) && a.offresFaites >= 0);
+    // Des annonces dont aucune n'a sa lecture d'offres ⇒ pas su (jamais « 0 offre ») ; quelques-unes ⇒ « au moins ».
+    offres = items.length && !lues.length ? null : { n: lues.reduce((s, a) => s + a.offresFaites, 0), auMoins: partiel || lues.length < items.length };
+  }
+  let aExpedier = e.commandes === undefined ? undefined : null;
+  if (Array.isArray(e.commandes)) {
+    const c = colisEbay(e.commandes, maintenant);
+    aExpedier = c ? { n: c.aPoster.length, auMoins: e.commandesPartiel === true || (c.aVerifier || []).length > 0 } : null;
+  }
+  return { enLigne, aExpedier, offres, numeros };
+}
+
+// UN ARTICLE, PLUSIEURS SITES (§5, §2.11) : les annonces Vinted et eBay réunies par IDENTITÉ seulement — le N° (la fiche Vinted,
+// `_num` ; le N° lu de l'annonce eBay) et le lien posé (`vintedId` d'une annonce eBay = l'id de l'annonce Vinted). Jamais par
+// titre, marque ou taille. Une annonce sans identité ne rejoint rien : le nombre d'articles sur les deux sites est alors un
+// minimum (« au moins »). Rend { deux: { n, auMoins }, exemples: [{ numero, titre }] } · null (une des deux listes pas lue).
+export function regrouperArticles(vinted, ebay, maintenant = Date.now()) {
+  if (!Array.isArray(vinted) || !Array.isArray(ebay)) return null;
+  const A = [];
+  for (const it of vinted) if (it && it.id != null) A.push({ site: 'vinted', cles: ['v#' + it.id, ...(cleNum(it._num || '') ? ['n#' + cleNum(it._num)] : [])], titre: String(it.title || ''), num: cleNum(it._num || '') });
+  for (const a of ebay) if (annonceEbayEnLigne(a, maintenant)) A.push({ site: 'ebay', cles: ['e#' + a.itemId, ...(cleNum(a.numero || '') ? ['n#' + cleNum(a.numero)] : []), ...(a.vintedId ? ['v#' + a.vintedId] : [])], titre: String(a.titre || ''), num: cleNum(a.numero || '') });
+  const parent = A.map((_, i) => i);
+  const racine = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  const vu = new Map();
+  A.forEach((a, i) => { for (const k of a.cles) { if (vu.has(k)) { const r1 = racine(i), r2 = racine(vu.get(k)); if (r1 !== r2) parent[r1] = r2; } else vu.set(k, i); } });
+  const groupes = new Map();
+  A.forEach((a, i) => { const r = racine(i); if (!groupes.has(r)) groupes.set(r, []); groupes.get(r).push(a); });
+  const deux = [...groupes.values()].filter((g) => g.some((a) => a.site === 'vinted') && g.some((a) => a.site === 'ebay'));
+  const sansIdentite = A.some((a) => a.cles.length === 1);
+  const exemples = deux.slice(0, 3).map((g) => { const v = g.find((a) => a.site === 'vinted'); const n = g.find((a) => a.num); return { numero: n ? n.num : '', titre: (v && v.titre) || g[0].titre }; });
+  return { deux: { n: deux.length, auMoins: sansIdentite }, exemples };
 }
 
 // Ce que VRM peut faire de SES chiffres, et ce que chaque offre en fait (les nombres viennent de LIMITES_OFFRES, jamais
@@ -109,13 +202,35 @@ export function actionsPossibles(chiffres) {
   if (f && f.n > 0) out.push({ cle: 'favoris', n: f.n, auMoins: !!f.auMoins, gratuit: Math.min(f.n, L.favoris), quota: L.favoris, abo: LIMITES_OFFRES.extension.favoris == null ? 'tous' : LIMITES_OFFRES.extension.favoris });
   return out;
 }
+// (24 déc.) Ce que VRM fait déjà de SES chiffres eBay (des gestes qui existent : Colis, le N° donné seul ou à relier, le seuil
+// d'acceptation natif d'eBay posé sur SON clic §3). Une ligne seulement pour un chiffre LU et non nul.
+export function actionsEbay(e, { aVinted = false } = {}) {
+  const out = [];
+  const x = e && e.aExpedier;
+  if (x && x.n > 0) out.push({ cle: 'ebayExpedier', n: x.n, auMoins: !!x.auMoins });
+  const nu = e && e.numeros;
+  if (nu && nu.sur - nu.n > 0) out.push({ cle: aVinted ? 'ebayRelier' : 'ebayNumeros', n: nu.sur - nu.n, auMoins: !!nu.auMoins });
+  const o = e && e.offres;
+  if (o && o.n > 0) out.push({ cle: 'ebayOffres', n: o.n, auMoins: !!o.auMoins });
+  return out;
+}
 
 // Le premier résultat entier. `lu` : { enLigne, commandes, wallet, nComptes } (les lectures, trois états chacune) ;
 // `lu.commandesPartiel` : un compte n'a pas encore de ventes lues ; `importEnCours` (bool) : l'import du passé avance. Rend { etat, chiffres: { enLigne, vendu, dorment, favoris, attente }, actions }.
-export function premierResultat({ etat = 'lu', lu = {}, importEnCours = false, maintenant = Date.now() } = {}) {
+// (24 déc.) `sites` : SES sites (« Tu vends où ? ») ; `lu.ebay` : la lecture eBay (forme de `resumerEbay`). Rend en plus
+// `vinted` / `ebay` (montrés ou non), `chiffresEbay`, `articles` (les deux sites, réunis par identité) — même ton, mêmes états.
+export function premierResultat({ etat = 'lu', lu = {}, importEnCours = false, maintenant = Date.now(), sites = ['vinted'] } = {}) {
+  const s = Array.isArray(sites) && sites.length ? sites : ['vinted'];
+  const vinted = s.includes('vinted'), ebay = s.includes('ebay');
   const a = resumerAnnonces(lu.enLigne, maintenant);
   const chiffres = { enLigne: a.enLigne, vendu: venduDuMois(lu.commandes, { maintenant, importEnCours: !!importEnCours || lu.commandesPartiel === true }), dorment: a.dorment, favoris: a.favoris, attente: attenteDe(lu.wallet, lu.nComptes) };
-  return { etat, chiffres, actions: actionsPossibles(chiffres) };
+  const chiffresEbay = ebay ? resumerEbay(lu.ebay, maintenant) : null;
+  const annE = lu.ebay === undefined ? undefined : lu.ebay && typeof lu.ebay === 'object' ? lu.ebay.annonces : null;
+  const articles = !(vinted && ebay) ? null
+    : lu.enLigne === undefined || annE === undefined ? undefined
+      : regrouperArticles(lu.enLigne && lu.enLigne.items, annE, maintenant);
+  const actions = [...(vinted ? actionsPossibles(chiffres) : []), ...(ebay ? actionsEbay(chiffresEbay, { aVinted: vinted }) : [])];
+  return { etat, vinted, ebay, chiffres, chiffresEbay, articles, actions };
 }
 
 // Le texte d'un chiffre, pour l'écran : `undefined` ⇒ « … » (on lit) ; `null` ⇒ « — » ; sinon le nombre (ou le montant)
@@ -125,6 +240,7 @@ export function texteChiffre(c, { montant = false, fmtNombre = String, fmtMontan
   if (c === null) return { texte: '—', etat: 'passu' };
   // « Au moins 0,00 € » ne se dit jamais (§5) : un montant partiel à zéro n'est pas su.
   if (montant && c.auMoins && !(c.eur > 0)) return { texte: '—', etat: 'passu' };
-  const v = montant ? fmtMontant(c.eur) : fmtNombre(c.n);
+  // (24 déc.) « 12 sur 20 » : une part (les annonces eBay qui portent un N° VRM).
+  const v = montant ? fmtMontant(c.eur) : Number.isInteger(c.sur) ? tr('pres.sur', { n: fmtNombre(c.n), sur: fmtNombre(c.sur) }) : fmtNombre(c.n);
   return { texte: c.auMoins ? tr('pres.auMoins', { v }) : v, etat: 'lu' };
 }
