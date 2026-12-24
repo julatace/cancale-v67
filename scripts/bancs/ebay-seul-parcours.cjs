@@ -110,6 +110,7 @@ async function parcours(nav, { W, sombre }) {
     // barre par celle de l'espace eBay, avec « ‹ » pour revenir.
     const n1 = await barreN(pg);
     dit(n1 && !n1.espace && n1.ids.join(',') === 'journee,ebay,garage,compta', `${T} P2 eBay relié : niveau 1 = Ma journée · eBay · Stock · Argent`, n1);
+    await passerBulles(pg);   // la feuille « relié à VRM » d'abord (elle mangerait le toucher)
     await pg.click('[data-n-onglets] [data-n-onglet="ebay"]').catch(() => {}); await pg.waitForTimeout(1800); await passerBulles(pg);
     const e1 = await barreN(pg);
     const retour = await pg.evaluate(() => { const r = document.querySelector('[data-esp-retour]'); return !!r && r.getClientRects().length > 0; });

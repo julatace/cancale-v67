@@ -516,7 +516,8 @@ async function pasRelie(b, vp, sombre, nom) {
     if (p.plein) {
       await o.pg.click('[data-ebe-relier-plein]');
       const ok = await o.pg.waitForSelector('[data-ebay-compte-section]', { timeout: 15000 }).then(() => true, () => false);
-      dit(ok, `P4 ${nom} : le toucher mène à la connexion eBay`);
+      if (!ok) await capt(o.pg, nom + '-pas-relie-apres-toucher');   // un banc rapporte : où le toucher a mené
+      dit(ok, `P4 ${nom} : le toucher mène à la connexion eBay`, ok ? '' : await o.pg.evaluate(() => location.search + ' · ' + document.body.innerText.slice(0, 160).replace(/\s+/g, ' ')));
     } else dit(false, `P4 ${nom} : le toucher mène à la connexion eBay`, 'aucun plein');
   });
   dit(!o.errs.length, `P5 ${nom} : aucune erreur de page`, o.errs.join(' | '));

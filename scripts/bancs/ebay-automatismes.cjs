@@ -119,7 +119,7 @@ const petites = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-e
         sources: (document.querySelector('[data-efi-sources]') || { getAttribute: () => null }).getAttribute('data-efi-sources'),
         rond: !!document.querySelector('[data-ebay-automatismes] [data-n-poussee-retour]'), centre: !!document.querySelector('[data-ebay-automatismes] .n-barre-centre'),
         titre: (document.querySelector('[data-ebay-automatismes] .n-v3-titre-dessous') || {}).textContent || '', tes: /\bSes nouveaux articles\b/.test(document.body.innerText) }));
-      dit(fin.lecture === 0 && fin.sources !== 'lecture' && fin.rond && !fin.centre && /Automatismes/i.test(fin.titre) && !fin.tes,
+      dit(fin.lecture === 0 && fin.sources !== 'lecture' && fin.rond && !fin.centre && /Automatisations/i.test(fin.titre) && !fin.tes,
         nom + ' : aucune « Lecture… » sans fin, tête de l’espace eBay (rond ‹ + grand titre), « Tes nouveaux articles »', JSON.stringify(fin));
       dit(s.sw <= s.cw + 1, nom + ' : aucun débordement horizontal', s.sw + ' > ' + s.cw);
       await pg.screenshot({ path: path.join(CAPT, nom + '-haut.png'), fullPage: false });

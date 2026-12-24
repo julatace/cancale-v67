@@ -254,7 +254,7 @@ async function scenario(b, vp, sombre, nom) {
     rows.push({ id: 'import_ebay_annonces_' + K2, data: { v: 1, fini: false, lues: 0, cause: 'ebay-freine' } });
     rows.push({ id: 'ebay_listings_' + K2, data: { items: [], capturedAt: MAINTENANT } });
     await aller(pg, 'tab=ebay');
-    await attendre(pg, '[data-ebay-etape="importer"][data-etat="pause"]');
+    await attendre(pg, '[data-ebay-etape="importer"][data-etat="pause"]').catch(async (e) => { console.log('D4 vu :', await pg.evaluate(() => location.search + ' · ' + document.body.innerText.slice(0, 300).replace(/\s+/g, ' '))); throw e; });
     dit(appelsImport().length === 0, `D4 ${nom} : un compte en pause n'est pas relancé tout seul`, JSON.stringify(appelsImport()));
     await capt(pg, nom + '-pause');
     await pg.click('[data-ebay-etape="importer"]');
