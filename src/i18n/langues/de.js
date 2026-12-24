@@ -572,6 +572,7 @@ export default {
   "oa.accepterDes": "Annehmen ab",
   "oa.refuserSous": "Ablehnen unter",
   "oa.voirPlus": { one: "{n} weitere zeigen", other: "{n} weitere zeigen" },
+  "ms.voirPlus": { one: "{n} weitere Unterhaltung zeigen", other: "{n} weitere Unterhaltungen zeigen" },
   "oa.decocher": "Abwählen",
   "oa.enSerie": { one: "Gesammelt einstellen · {n}", other: "Gesammelt einstellen · {n}" },
   "oa.histo.version": "Version {n}",

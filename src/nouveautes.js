@@ -130,6 +130,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'onglet-actif-capsule', date: '2026-12-24', titre: 'Tu vois où tu es', phrase: 'L’onglet ouvert est posé sur une capsule.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., equipe-ecritures-libelles) Julien : libellés de la barre du bas plus grands (10,5 ⇒ 11 px, src/natif/jetons.css, v3.css, v4.css).
   { id: 'barre-libelles-11px', date: '2026-12-24', titre: 'Barre du bas plus lisible', phrase: 'Les noms des onglets sont plus grands.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (24 déc., messages-recents) Julien : « toutes les conversations dans les messages ». Chaque compte montre les siennes, « Voir plus ».
+  { id: 'messages-tous-comptes', date: '2026-12-24', titre: 'Messages : chaque compte, toutes ses conversations', phrase: 'Les plus récentes d’abord, puis « Voir plus ».', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'vitrine-cinq-langues', date: '2026-12-24', titre: 'VRM présenté en cinq langues', phrase: 'vrm.center/en, /es, /it, /de ; CGV et confidentialité traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'combien-je-touche', date: '2026-12-24', titre: 'Combien je touche vraiment ? Une page', phrase: 'Frais officiels cités, sans compte : vrm.center/combien-je-touche.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },

@@ -577,6 +577,7 @@ export default {
   "oa.accepterDes": "Accepter dès",
   "oa.refuserSous": "Refuser sous",
   "oa.voirPlus": { one: "Voir {n} de plus", other: "Voir {n} de plus" },
+  "ms.voirPlus": { one: "Voir {n} conversation de plus", other: "Voir {n} conversations de plus" },
   "oa.decocher": "Décocher",
   "oa.enSerie": { one: "Régler en série · {n}", other: "Régler en série · {n}" },
   "oa.histo.version": "version {n}",
