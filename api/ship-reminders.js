@@ -76,7 +76,8 @@ import { colisVentesEmailServeur, reqVentesEmail, txsDeCommandes } from './_lib/
 import { relireCommandesVendeur } from './_lib/ebay-relecture.js';
 import { passerCrmVendeur } from './_lib/ebay-crm.js';
 import { veilleEbayVendeur, vendeursAvecEbay, RAPIDE_COMPTES_MAX } from './_lib/ebay-veille.js';
-import { passageAutoPermis, verserCompteur as verserQuotaEbay, rafraichirLimitesEbay } from './_lib/ebay-quota.js';   // (24 déc., ebay-quota) le quota eBay de tout VRM : relectures auto ralenties près du plafond
+import { passageAutoPermis, verserCompteur as verserQuotaEbay, rafraichirLimitesEbay } from './_lib/ebay-quota.js';
+import { passageGrowthCheck, compterComptesEbay } from './_lib/ebay-growth-check.js';   // (24 déc.) le rappel « Growth Check » au propriétaire   // (24 déc., ebay-quota) le quota eBay de tout VRM : relectures auto ralenties près du plafond
 import { avecAppelsEbay, bilanAppels } from './_lib/ebay-appels.js';   // (22 déc., ebay-poli) les appels eBay comptés PAR VENDEUR, plafonnés   // (30 nov., lot ebay-complet-lecture) la veille eBay de chaque heure   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
 import { avecSuiviDuSujet, relireLigneMeta } from './_lib/suivi-colis.js';
 import { rappelsRetraitDuJour, texteRappelRetrait, nomTransporteurSuivi, lieuCourt, SELECT_SUIVI_META, txDuColis, liensDesLignes, finDesTransactions, txAchatsEnRetour, SELECT_TRANSP_META, ligneTranspDeMeta } from './_lib/suivi-colis.js';
@@ -2495,6 +2496,15 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // elle ne change pas le code de réponse des automatismes (sa panne se lit dans `veille`).
     // (24 déc., ebay-quota) Le plafond RÉEL d'eBay (Developer Analytics), une fois par heure au plus : il prime sur la table documentée.
     try { await rafraichirLimitesEbay({ jetonApplication }); } catch (_) {}
+    // (24 déc., ebay-quota) Le rappel « Application Growth Check » : 20 comptes eBay reliés ou 50 % du quota global 3 jours
+    // d'affilée ⇒ une carte dans l'espace du propriétaire et UNE notification à lui seul (api/_lib/ebay-growth-check.js).
+    let growthCheck = null;
+    try {
+      const proprioGc = await proprietaireInstallation();
+      const lignesGc = await fetchPaginated('app_data?or=(id.eq.ebay_tokens,id.eq.ebay_comptes)&select=owner,id,c:data->comptes');
+      growthCheck = await passageGrowthCheck({ lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, comptes: compterComptesEbay(lignesGc), proprietaire: proprioGc,
+        pousser: (n) => contexteVendeur.run({ owner: proprioGc }, () => sendPushToAll(n)) });
+    } catch (e) { growthCheck = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     let veille = null;
     try { veille = await passageVeilleEbay(); } catch (e) { veille = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     // (11 déc., ebay-vendue-ailleurs-serveur) VENDU AILLEURS, ENCORE EN VENTE SUR eBAY, app fermée (api/_lib/ebay-encore-serveur.js) :
@@ -2526,7 +2536,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     } catch (e) { gerer = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     await verserQuotaBorne();
     const { fait, ...nombres } = r || {};
-    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres, veille, encore, gerer });
+    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres, veille, encore, gerer, growthCheck: growthCheck && { fait: growthCheck.fait, etat: growthCheck.etat || growthCheck.raison, pousse: !!growthCheck.pousse } });
     return;
   }
   const soir = moment === 'soir';

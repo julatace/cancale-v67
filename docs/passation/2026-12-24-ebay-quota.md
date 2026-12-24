@@ -27,8 +27,10 @@ savait combien tout VRM avait consommé dans la journée.
    début et fin des passages `ebayauto`, `ebayveille`, `alertes`.
    Les alertes d'achat et la recherche Browse passaient par `globalThis.fetch` : elles passent maintenant par
    `fetchAvecDelai` (comptées).
-2. **Ralenti** : `passageAutoPermis` avant la veille eBay et les alertes d'achat. « proche » (≥ 80 % d'une API) ⇒ une heure
-   sur trois (premier quart d'heure des heures UTC multiples de 3) ; « épuisé » (≥ 98 %, ou un 429 d'eBay depuis moins
+2. **Ralenti** : `passageAutoPermis` avant la veille eBay et les alertes d'achat. « proche » (≥ 70 % d'une API, analyse de
+   capacité : la veille fait 2 appels Trading par compte et par passage, 5 000/jour atteints vers 26 comptes pas « en direct »)
+   ⇒ plus de veille à 15 min, la veille horaire seule ; ≥ 80 % ⇒ une heure sur trois (premier quart d'heure des heures UTC
+   multiples de 3) ; « épuisé » (≥ 98 %, ou un 429 d'eBay depuis moins
    d'une heure) ⇒ aucune relecture automatique ; « pas su » ⇒ rien n'est freiné. Les gestes du vendeur ne sont jamais
    freinés par ce module. La réponse du cron le dit (`ralenti`, `quota`).
 3. **Dit** : `/api/sante` porte `ebay` ({ niveau, panne, pct, api, ralenti, apis }) — des pourcentages, jamais un volume ni
@@ -36,6 +38,16 @@ savait combien tout VRM avait consommé dans la journée.
    pas lu ⇒ « — », proche ⇒ relectures espacées, ok ⇒ « Quota eBay : N % ») avec l'état « en direct » lu dans SA ligne
    `ebay_direct` (aucun appel à eBay) ; le robot (règle `ebay-quota`, facultative) et la ligne de fraîcheur ne disent plus
    « Tout est à jour » au-dessus d'un quota épuisé ou d'une panne d'eBay.
+
+## Rappel « Application Growth Check » (propriétaire seul)
+
+`api/_lib/ebay-growth-check.js`, passage dans le cron `ebayauto` : 20 comptes eBay reliés (registres `ebay_comptes` actifs +
+vendeurs au seul jeton) OU quota global ≥ 50 % trois jours d'affilée ⇒ ligne neutre `ebay_tokens_growth_check`, UNE
+notification push au propriétaire (mémo `pousseA` écrit avant l'envoi), carte en tête de l'Administration
+(`src/admin/RappelGrowthCheck.jsx`, montée pour `proprio === true` seulement) servie par
+`/api/compte?mode=pilotage&quoi=growthcheck` (403 à tout autre compte avant toute lecture). Chemin donné :
+developer.ebay.com → Application Keys → « Application Growth Check ». « C'est fait » pose `faitA` : plus jamais.
+Audit : `node scripts/audit-ebay-growth-check.cjs` (17 verts ; `--prouve` 4/4 mutations rouges).
 
 ## Preuves
 

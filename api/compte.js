@@ -134,6 +134,8 @@ import { routeStatsAdmin } from './_lib/admin-stats.js';   // (22 déc., lot adm
 import { recevoirVisite } from './_lib/visites-accueil.js';   // (5 déc.) Administration lot 2   // (5 déc.) Administration, lot 1
 import { recevoirMesures, listerMesures } from './_lib/mesures-terrain.js';
 import { quotaPublic } from './_lib/ebay-quota.js';   // (24 déc., ebay-quota) le quota eBay de tout VRM : un niveau et des pourcentages
+import { routeGrowthCheck } from './_lib/ebay-growth-check.js';   // (24 déc., ebay-quota) le rappel « Growth Check » d'eBay, au propriétaire seul
+import { lireDonnee as lireDonneeEbayGc, modifierDonnee as modifierDonneeEbayGc } from './_lib/ebay.js';
 import { etatPublic, emailsUniques } from './_lib/etat-public.js';   // (22 déc.) emailsUniques : la règle unique des e-mails
 // (9 nov.) L'état rangé par les sondes automatiques (projection publique, api/_lib/statut-sondes.js).
 import { statutPourSante, relancerSondesSiVieilles, oublierStatutPublic } from './_lib/statut-sondes.js';
@@ -3173,6 +3175,16 @@ export default async function handler(req, res) {
   // (19 déc.) `&quoi=technique` : la base, Supabase, Vercel, e-mails, notifications, extension, plantages, comptes, produit
   // et limites (api/_lib/admin-technique.js), même garde ; `SUPABASE_PAT` / `VERCEL_TOKEN` lus ici seulement, côté serveur.
   // (23 déc.) `&quoi=extension` : interrupteurs, déploiement, retour, pannes (api/_lib/pilotage-extension.js) — propriétaire seul.
+  // (24 déc., ebay-quota) `&quoi=growthcheck` : le rappel « Application Growth Check » d'eBay (api/_lib/ebay-growth-check.js) —
+  // propriétaire seul (403 avant toute lecture) ; GET la carte, POST { fait: true } ⇒ plus jamais.
+  if (mode === 'pilotage' && req.query && req.query.quoi === 'growthcheck') {
+    if (m !== 'GET' && m !== 'POST') return repondre(res, 405, { erreur: 'GET ou POST' });
+    const utilisateur = await vendeurExige(req, res);
+    if (!utilisateur) return;
+    res.setHeader('Cache-Control', 'no-store');
+    const r = await routeGrowthCheck({ utilisateur, methode: m, corps: m === 'POST' ? await lireCorpsJson(req) : null, lireDonnee: lireDonneeEbayGc, modifierDonnee: modifierDonneeEbayGc, proprietaire: () => proprioAlertes() });
+    return repondre(res, r.code, r.corps);
+  }
   if (mode === 'pilotage' && req.query && req.query.quoi === 'extension') {
     if (m !== 'GET' && m !== 'POST') return repondre(res, 405, { erreur: 'GET ou POST' });
     const utilisateur = await vendeurExige(req, res);

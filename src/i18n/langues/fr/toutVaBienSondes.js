@@ -97,4 +97,12 @@ export default {
   "tvb.s.ebay.direct.onJamais": "En direct : allumé · aucune annonce d’eBay reçue encore.",
   "tvb.s.ebay.direct.off": "En direct : coupé · eBay relu toutes les 15 min.",
   "tvb.s.ebay.direct.passu": "En direct : pas lu.",
+  "gc.titre": "eBay : demande le Growth Check",
+  "gc.raison.comptes": "{n} comptes eBay reliés à VRM",
+  "gc.raison.quota": "Quota eBay au-dessus de 50 % depuis {n} jours",
+  "gc.chemin": "Pour relever le plafond d’eBay : {chemin}.",
+  "gc.fait": "J’ai fait la demande",
+  "gc.fait.valeur": "C’est fait",
+  "gc.envoi": "Je range…",
+  "gc.rate": "Pas enregistré : réessaie dans un moment.",
 };

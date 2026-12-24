@@ -97,4 +97,12 @@ export default {
   "tvb.s.ebay.direct.onJamais": "Live: on · no notice from eBay received yet.",
   "tvb.s.ebay.direct.off": "Live: off · eBay refreshed every 15 min.",
   "tvb.s.ebay.direct.passu": "Live: not read.",
+  "gc.titre": "eBay: request the Growth Check",
+  "gc.raison.comptes": "{n} eBay accounts linked to VRM",
+  "gc.raison.quota": "eBay quota above 50% for {n} days",
+  "gc.chemin": "To raise eBay’s limit: {chemin}.",
+  "gc.fait": "I made the request",
+  "gc.fait.valeur": "Done",
+  "gc.envoi": "Saving…",
+  "gc.rate": "Not saved: try again in a moment.",
 };

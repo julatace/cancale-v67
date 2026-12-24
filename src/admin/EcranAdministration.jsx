@@ -25,6 +25,7 @@ import { ChoixVoirComme } from '../abonnement/VoirComme.jsx';   // (23 déc.) «
 
 const TableauProprietaire = lazySur(() => import('../composants/TableauProprietaire.jsx').then((m) => ({ default: m.TableauProprietaire })));
 const VueEnsemble = lazySur(() => import('./VueEnsemble.jsx'));
+const RappelGrowthCheck = lazySur(() => import('./RappelGrowthCheck.jsx'));   // (24 déc., ebay-quota) le rappel « Growth Check » d'eBay
 const PilotageUsage = lazySur(() => import('../composants/PilotageUsage.jsx'));
 const AdminTechnique = lazySur(() => import('../composants/AdminTechnique.jsx'));
 const OuvrirPaiements = lazySur(() => import('../composants/OuvrirPaiements.jsx').then((m) => ({ default: m.OuvrirPaiements })));
@@ -65,7 +66,8 @@ export default function EcranAdministration() {
   const etat = proprio === true ? 'oui' : proprio === false ? 'non' : proprio === null ? 'pas-su' : 'lecture';
   const montrerListe = large || !ouverte;
   const montrerPanneau = large || ouverte;
-  const liste = (
+  const liste = (<>
+    {proprio === true ? <React.Suspense fallback={null}><RappelGrowthCheck entetes={enTeteSession}/></React.Suspense> : null}
     <Groupe titre={tr('adm.onglets')} attrs={{ 'data-admin-sections': '' }}>
       {ONGLETS_ADMIN.map((k) => (
         <Rangee key={k} icone={<Icon name={ICONE_SECTION[k]} size={22}/>} titre={tr('adm.s.' + k)} sousTitre={tr('adm.s.' + k + '.sous')} fin="chevron"
@@ -74,7 +76,7 @@ export default function EcranAdministration() {
       ))}
       <Rangee icone={<Icon name="help" size={22}/>} titre={tr('adm.autres')} sousTitre={tr('adm.autres.sous')} fin="chevron" onClick={autresOutils} attrs={{ 'data-admin-autres-ouvrir': '' }}/>
     </Groupe>
-  );
+  </>);
   const panneau = (
     <div className="vrm-admin-panneau" data-admin-panneau={onglet}>
       {!large ? (

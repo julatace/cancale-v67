@@ -97,4 +97,12 @@ export default {
   "tvb.s.ebay.direct.onJamais": "Live: an · noch keine Meldung von eBay erhalten.",
   "tvb.s.ebay.direct.off": "Live: aus · eBay wird alle 15 Min. abgeglichen.",
   "tvb.s.ebay.direct.passu": "Live: nicht gelesen.",
+  "gc.titre": "eBay: Growth Check beantragen",
+  "gc.raison.comptes": "{n} eBay-Konten mit VRM verbunden",
+  "gc.raison.quota": "eBay-Kontingent seit {n} Tagen über 50 %",
+  "gc.chemin": "So hebst du das eBay-Limit an: {chemin}.",
+  "gc.fait": "Antrag gestellt",
+  "gc.fait.valeur": "Erledigt",
+  "gc.envoi": "Speichere…",
+  "gc.rate": "Nicht gespeichert: versuch es gleich noch einmal.",
 };
