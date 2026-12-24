@@ -458,6 +458,20 @@ export async function envoyerCycle({ owner, type, cle, vars = {}, maintenant = D
   return issue;
 }
 
+// (24 déc., D4) Résilié = `cancel_at_period_end` vrai OU une date `cancel_at`. Vrai seulement au PASSAGE de non à oui.
+const resilieSelon = (cape, ca) => cape === true || (typeof ca === 'number' && ca > 0);
+export function resiliationPosee(prev, obj) {
+  if (!prev || typeof prev !== 'object' || !obj || typeof obj !== 'object') return false;
+  const aCape = Object.prototype.hasOwnProperty.call(prev, 'cancel_at_period_end');
+  const aCa = Object.prototype.hasOwnProperty.call(prev, 'cancel_at');
+  if (!aCape && !aCa) return false;
+  // Le drapeau qui vient de passer à vrai sans `cancel_at` dans `previous_attributes` (forme ancienne) : la date est
+  // posée par CE même geste (Stripe la remplit avec lui) — l'ancienne règle reste vraie ; même date ⇒ même clé, un envoi.
+  const bascule = aCape && prev.cancel_at_period_end === false && obj.cancel_at_period_end === true;
+  const avant = resilieSelon(aCape ? prev.cancel_at_period_end : obj.cancel_at_period_end, aCa ? prev.cancel_at : (bascule ? null : obj.cancel_at));
+  return !avant && resilieSelon(obj.cancel_at_period_end, obj.cancel_at);
+}
+
 // ── LE WEBHOOK STRIPE (appelé par api/compte.js APRÈS que le statut est rangé) ──
 // Rend { type, issue } ou null (rien à envoyer). Ne lève jamais : un e-mail raté ne fait pas rejouer Stripe.
 export async function mailDuWebhook({ type, obj, prev = null, owner, livemode = true, maintenant = Date.now(), deps = depsReelles(), proprio }) {
@@ -482,7 +496,12 @@ export async function mailDuWebhook({ type, obj, prev = null, owner, livemode = 
       const premier = String(obj.billing_reason || '') === 'subscription_create';
       return run(Number(obj.attempt_count) > 1 ? 'regle' : (premier ? 'recu-premier' : 'recu'), `paye:${obj.id}`, { montant: c, ref: obj.id, date: Number.isFinite(paye) && paye > 0 ? paye : maintenant, offre: nomOffre(plan) });
     }
-    if (type === 'customer.subscription.updated' && prev && prev.cancel_at_period_end === false && obj.cancel_at_period_end === true) {
+    // (24 déc., D4, L215-1-1) LA RÉSILIATION CONFIRMÉE : au passage de « pas résilié » à « résilié », sous les DEUX formes de
+    // Stripe — `cancel_at_period_end` false → true (app, ancien portail) OU `cancel_at` null → une date (version d'API
+    // 2026-12-16 : le portail peut ne poser que `cancel_at`). `resiliationPosee` juge l'état d'AVANT avec les valeurs de
+    // `previous_attributes` (absentes ⇒ inchangées) : une résiliation déjà posée dont la date bouge ne renvoie rien ; les
+    // deux champs dans le même événement ⇒ un seul envoi ; la clé `resiliation:{sub}:{cancel_at}` du registre fait le reste.
+    if (type === 'customer.subscription.updated' && resiliationPosee(prev, obj)) {
       const fin = Number(obj.cancel_at || obj.trial_end || 0) * 1000;
       return run('resiliation', `resiliation:${obj.id}:${obj.cancel_at || ''}`, { date: fin > maintenant ? fin : null, essai: obj.status === 'trialing' });
     }

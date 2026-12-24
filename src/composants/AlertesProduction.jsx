@@ -72,6 +72,7 @@ export function AlertesProduction({ entetes, fetcher = (typeof fetch === 'functi
             interrupteur={{ on: reglages[t] !== false, disabled: envoi === t, label: libelle(titre), onChange: (v) => basculer(t, v), attrs: { 'data-alerte-interrupteur': t } }}/>
         ))}
       </GroupeIos>
+      <LitigesStripe litiges={etat.litiges}/>
       <LecturesVinted captures={etat.captures}/>
       <GroupeIos titre={tr('td.t.dernieresAlertes')} pied={alertes.length ? 'Gardées 30 jours.' : null}>
         {!alertes.length ? <RangeeIos titre={tr('td.t.aucuneAlerteCes30')} data-alertes-vide=""/> : alertes.map((a) => (
@@ -118,6 +119,30 @@ export function ChangementsVinted({ changements }) {
           data-changement-vinted={c.notion} data-changement-repris={c.repris ? '1' : '0'}
           detail={[c.st ? `${c.st}` : '', jourCourt(c.dernier)].filter(Boolean).join(' · ')}
           valeur={c.repris ? tr('lecture.pro.repris') : tr('lecture.pro.pasRepris')} ton={c.repris ? undefined : 'geste'}/>
+      ))}
+    </GroupeIos>
+  );
+}
+// (24 déc., D6) « LITIGES STRIPE » : un client conteste un paiement d'abonnement (`charge.dispute.created`, carte rangée par
+// api/_lib/litiges-stripe.js). Au propriétaire seul : l'identifiant du client Stripe, le montant, la date ; toucher ouvre le
+// litige dans Stripe. Rien n'est coupé par VRM : c'est lui qui décide. Aucun litige ⇒ rien ; `null` ⇒ « pas su ».
+const montantDevise = (c, devise) => {
+  if (!Number.isInteger(c) || !devise) return '—';
+  try { return new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: String(devise).toUpperCase() }).format(c / 100); } catch (_) { return '—'; }
+};
+export function LitigesStripe({ litiges }) {
+  if (litiges === undefined) return null;
+  if (litiges === null) return <GroupeIos titre={tr('litige.pro.titre')}><RangeeIos titre={tr('litige.pro.passu')} data-litiges-stripe="pas-su"/></GroupeIos>;
+  const l = Array.isArray(litiges) ? litiges.filter((x) => x && x.id) : [];
+  if (!l.length) return null;
+  return (
+    <GroupeIos titre={tr('litige.pro.titre')} pied={tr('litige.pro.pied')}>
+      {l.map((x) => (
+        <RangeeIos key={x.id} data-litige={x.id} data-litige-montant={Number.isInteger(x.montant) ? x.montant : ''}
+          titre={x.client ? tr('litige.pro.client', { client: x.client }) : tr('litige.pro.clientPasSu')}
+          detail={[jourCourt(x.cree), tr('litige.pro.ouvrir')].filter(Boolean).join(' · ')}
+          valeur={montantDevise(x.montant, x.devise)} ton="geste"
+          onClick={x.lien ? () => { try { window.open(x.lien, '_blank', 'noopener,noreferrer'); } catch (_) {} } : undefined}/>
       ))}
     </GroupeIos>
   );

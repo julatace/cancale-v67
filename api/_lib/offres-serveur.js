@@ -16,7 +16,7 @@ import { fetchAvecDelai } from './fetch-delai.js';
 import { entetesVendeur } from './session.js';
 import {
   PLAN_GRATUIT, PLAN_SOLO, PLAN_PRO, PLAN_EXTENSION, PLAN_ILLIMITE, PLATEFORMES_EXTENSION, illimiteOuvertAuxClients, PLANS_ESSAI, QUOTAS_GRATUIT, ACTIONS_QUOTA, SORTES_GESTE,
-  planEffectif, planValide, regleVentes, decisionGeste, periodeQuota, plateformeValide, plateformeDe, essaiEnCours,
+  planEffectif, statutVivant, planValide, regleVentes, decisionGeste, periodeQuota, plateformeValide, plateformeDe, essaiEnCours,
   droitsDuPlan, decisionCompte, uidValide, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES,
 } from './plan-regle.js';
 import { plateformePO, plateformeOuverte, estProprietaireInstallation, PHRASE_BIENTOT } from './plateformes-ouvertes.js';   // (22 déc., Julien) « Bientôt »
@@ -47,7 +47,9 @@ export async function ligneServeur(owner) {
     return Array.isArray(j) ? { l: j[0] || null } : { ko: 0 };
   };
   try {
-    let x = await lire('statut,fin_periode,plan,comptes_vendeurs');
+    // (24 déc., D5) + `impaye_depuis` (006) : la borne des 14 jours d'un impayé, vérifiée par le serveur (`statutVivant`).
+    let x = await lire('statut,fin_periode,plan,comptes_vendeurs,impaye_depuis');
+    if (x.ko === 400) x = await lire('statut,fin_periode,plan,comptes_vendeurs');
     if (x.ko === 400) x = await lire('statut,fin_periode');
     return 'l' in x ? x.l : undefined;
   } catch (_) { return undefined; }
@@ -87,7 +89,8 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   // (22 déc.) L'ACCÈS GRATUIT D'UN CRÉATEUR PARTENAIRE : tout, comme « Toutes les plateformes » (PLAN_PRO), tant que la
   // règle du premier mois le garde ouvert (`accesCreateurDe` = `etatAcces`, la même condition que la base). Pas su ⇒
   // rien ne change (son abonnement, s'il en a un, décide).
-  const planBase = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, maintenant });
+  const impayeDepuis = ligne && ligne.impaye_depuis ? ligne.impaye_depuis : null;
+  const planBase = planEffectif({ proprietaire, obligatoire, statut, planAbonnement, essai: essai || null, impayeDepuis, maintenant });
   // (23 déc., Julien : « c'est 24 € ») L'offre complète (24,99 €, PLAN_ILLIMITE) dès qu'elle est ouverte aux clients ;
   // d'ici là, tout ce qui est ouvert (19,99 €, PLAN_PRO). Le passage se fait seul, le jour où elle s'ouvre.
   const plan = createur === true ? (illimiteOuvertAuxClients() ? PLAN_ILLIMITE : PLAN_PRO) : planBase;
@@ -98,7 +101,7 @@ export async function planServeur(owner, { proprietaire = false, obligatoire = f
   const cv = ligne && ligne.comptes_vendeurs && typeof ligne.comptes_vendeurs === 'object' ? ligne.comptes_vendeurs : null;
   // (22 déc., grille) 10 € et 20 € portent aussi SA plateforme choisie (Vinted ou eBay), rangée par le webhook dans la
   // ligne (abonnement) ou dans l'essai sans carte (22 déc., 17 h 53 : l'essai à 10 € aussi).
-  const vivant = statut && ['active', 'trialing', 'past_due'].includes(statut);
+  const vivant = !!statut && statutVivant(statut, impayeDepuis, maintenant);
   const regle = regleVentes({ plan, plateformeSolo: (plan === PLAN_SOLO || plan === PLAN_PRO || plan === PLAN_EXTENSION) ? (vivant ? (cv && cv.plateforme) : pfEssai) : null });
   return { plan, regle, essai, finAncien: plan === PLAN_GRATUIT ? finAncienDe(ligne, essai, maintenant) : null, ligne, pasSu };
 }
@@ -110,7 +113,10 @@ export function finAncienDe(ligne, essai, maintenant = Date.now()) {
   // (23 déc., pause) En pause : la coupure est le DÉBUT de la pause (la fin du mois payé, `comptes_vendeurs.pause.debut`) —
   // pendant la pause, `fin_periode` avance avec les renouvellements annulés et dirait une date trop tardive.
   const pz = ligne && ligne.statut === 'en_pause' && ligne.comptes_vendeurs && ligne.comptes_vendeurs.pause ? Date.parse(ligne.comptes_vendeurs.pause.debut || '') : NaN;
+  // (24 déc., D5) Un impayé au-delà des 14 jours : la coupure est le PREMIER échec (la dernière période payée finit là).
+  const impayeFini = ligne && String(ligne.statut || '') === 'past_due' && !statutVivant('past_due', ligne.impaye_depuis, maintenant) ? Date.parse(ligne.impaye_depuis || '') : NaN;
   if (Number.isFinite(pz)) dates.push(pz);
+  else if (Number.isFinite(impayeFini)) dates.push(impayeFini);
   else if (ligne && ligne.statut && !['active', 'trialing', 'past_due'].includes(String(ligne.statut)) && Number.isFinite(Date.parse(ligne.fin_periode || ''))) dates.push(Date.parse(ligne.fin_periode));
   if (essai && Number.isFinite(Date.parse(essai.fin || '')) && Date.parse(essai.fin) <= maintenant) dates.push(Date.parse(essai.fin));
   if (!dates.length) return null;
@@ -353,7 +359,7 @@ export async function decisionServeur(owner, acc, sorte, site, { cle = null, ver
     if (chez === undefined && acc.obligatoire === true && sorte !== 'bordereau') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
     if (chez && chez !== String(owner)) return { ok: false, status: 403, plan: p.plan, raison: 'compte-autre', message: PHRASES.compteAutre };
     if (p.essai && essaiEnCours(p.essai, maintenant)) {
-      const horsEssai = planEffectif({ proprietaire: false, obligatoire: !!acc.obligatoire, statut: p.ligne === undefined ? undefined : (p.ligne ? String(p.ligne.statut || '') : ''), planAbonnement: p.ligne && planValide(p.ligne.plan) ? p.ligne.plan : null, essai: null, maintenant });
+      const horsEssai = planEffectif({ proprietaire: false, obligatoire: !!acc.obligatoire, statut: p.ligne === undefined ? undefined : (p.ligne ? String(p.ligne.statut || '') : ''), planAbonnement: p.ligne && planValide(p.ligne.plan) ? p.ligne.plan : null, essai: null, impayeDepuis: p.ligne ? p.ligne.impaye_depuis || null : null, maintenant });
       if (horsEssai !== p.plan) {
         const ailleurs = await essaiVintedAilleurs(compte, owner);
         if (ailleurs === undefined && acc.obligatoire === true && sorte !== 'bordereau') return { ok: false, status: 503, plan: p.plan, raison: 'pas-su', message: PHRASES.pasSu };
@@ -592,6 +598,11 @@ export async function placesLancement(stripeApi) {
 }
 // Au premier paiement réussi : prend une place (une fois par compte) et pose le coupon « à vie » sur SON abonnement.
 // Rend `{ ok, rang }` ; `ok:false` = à rejouer (Stripe rejoue le webhook). Plus de place / coupon absent ⇒ ok, rien.
+// (24 déc., D9 — CGV art. 3 « Offre de lancement » : 30 % à vie du 1er au 20e, 10 % à vie du 21e au 100e, « les abonnés
+// suivants » 10 % sur le premier mois seulement) UNE REMISE À VIE SANS SA PLACE PROUVÉE NE RESTE JAMAIS : au-delà de la
+// 100e place (la base rend `null`), rang illisible, 063 absente, coupons pas conformes, base injoignable — tout « pas su »
+// ⇒ RIEN n'est accordé : un coupon « à vie » vu sur la facture est retiré. Un « pas su » passager rend aussi `ok:false`
+// (Stripe rejoue : la place prouvée au rejeu repose SON coupon, la facture rejouée est la même).
 export async function remiseLancement(owner, facture, stripeApi) {
   const S = service();
   const montant = Number(facture && facture.amount_paid);
@@ -599,32 +610,43 @@ export async function remiseLancement(owner, facture, stripeApi) {
   // récentes) ou `subscription` (anciennes) — chaîne ou objet développé.
   const brutSub = (facture && facture.parent && facture.parent.subscription_details && facture.parent.subscription_details.subscription) || (facture && facture.subscription);
   const subId = typeof brutSub === 'string' ? brutSub : (brutSub && brutSub.id);
-  if (!S || !UUID.test(String(owner || '')) || !(montant > 0) || !subId) return { ok: true, rang: null };
-  if (!(await couponsLancementPrets(stripeApi))) return { ok: true, rang: null };
+  if (!subId) return { ok: true, rang: null };
+  // (24 déc.) La clé d'idempotence porte la FACTURE : un retrait puis une remise sur deux factures du même jour (prorata d'une
+  // montée) ne se répondent pas l'un l'autre depuis le cache de Stripe ; le rejeu d'une MÊME facture garde la même clé.
+  const fid = /^in_[A-Za-z0-9]+$/.test(String((facture && facture.id) || '')) ? `-${facture.id}` : '';
+  // Un coupon « à vie » ATTENDU au paiement (posé par `remisePremierPaiement` quand il restait des places à l'écran).
+  const posee = facture && Array.isArray(facture.discounts) ? facture.discounts : [];
+  const remises = facture && Array.isArray(facture.total_discount_amounts) ? facture.total_discount_amounts : [];
+  const vu = JSON.stringify([posee, remises, facture && facture.discount]);
+  const aVie = vu.includes(COUPON_PREMIERS_VIE) || vu.includes(COUPON_LANCEMENT_VIE);
+  // Retire le coupon « à vie » (le premier mois déjà payé reste tel quel). `rejouer` : le rang n'est pas su pour une raison
+  // passagère ⇒ `ok:false` même après le retrait (Stripe rejoue et repose la remise si la place est prouvée).
+  const retirer = async (rejouer = false) => {
+    if (!aVie) return { ok: true, rang: null };
+    let p = null;
+    try { p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: '' }, `vrm-lanc-retire-${owner}-${subId}${fid}`); } catch (_) { p = null; }
+    if (!(p && p.ok)) return { ok: false };
+    return rejouer ? { ok: false, retire: true } : { ok: true, rang: null, retire: true };
+  };
+  // Une facture à 0 € (crédit de parrain qui couvre tout) ne prend pas de place et ne touche à rien.
+  if (!UUID.test(String(owner || '')) || !(montant > 0)) return { ok: true, rang: null };
+  if (!S) return retirer(true);
+  // Coupons pas conformes (ou pas relus) : aucune place prise ; le coupon vu sur la facture est retiré, et rejoué.
+  if (!(await couponsLancementPrets(stripeApi))) return retirer(true);
   let rang;
   try {
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/rpc/vrm_lancement_place`, {
       method: 'POST', headers: { ...sbCle(S), 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_owner: owner, p_places: PLACES_LANCEMENT }),
     });
-    if (r.status === 404) return { ok: true, rang: null };   // 063 absente : l'offre reste fermée
-    if (!r.ok) return { ok: false };
+    if (r.status === 404) return retirer();   // 063 absente : l'offre reste fermée, aucune remise à vie
+    if (!r.ok) return aVie ? retirer(true) : { ok: false };
     rang = await r.json();
-  } catch (_) { return { ok: false }; }
+  } catch (_) { return aVie ? retirer(true) : { ok: false }; }
   const coupon = couponDuRang(rang);
-  if (!coupon) {
-    // (23 déc.) Un coupon « à vie » ATTENDU au paiement alors que plus aucune place n'était libre au premier paiement :
-    // il est retiré (jamais une remise à vie sans SA place). Le premier mois déjà payé reste tel quel.
-    const posee = facture && Array.isArray(facture.discounts) ? facture.discounts : [];
-    const remises = facture && Array.isArray(facture.total_discount_amounts) ? facture.total_discount_amounts : [];
-    const vu = JSON.stringify([posee, remises, facture && facture.discount]);
-    if (Number.isInteger(rang) && (vu.includes(COUPON_PREMIERS_VIE) || vu.includes(COUPON_LANCEMENT_VIE))) {
-      const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: '' }, `vrm-lanc-retire-${owner}-${subId}`);
-      return p && p.ok ? { ok: true, rang: null, retire: true } : { ok: false };
-    }
-    return { ok: true, rang: null };
-  }
+  // Plus de place (la 101e et au-delà : `null`) ou rang illisible : aucune remise à vie, celle de la facture est retirée.
+  if (!coupon) return retirer();
   // UN seul coupon (il remplace tout autre) : jamais −30 % + −10 %, ni avec le premier mois, le filleul ou un code partenaire.
-  const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: [{ coupon: coupon.id }], metadata: { vrm_lancement_rang: String(rang), vrm_lancement_remise: String(coupon.pourcent) } }, `vrm-lanc-${owner}-${subId}-${coupon.id}`);
+  const p = await stripeApi('POST', `subscriptions/${encodeURIComponent(subId)}`, { discounts: [{ coupon: coupon.id }], metadata: { vrm_lancement_rang: String(rang), vrm_lancement_remise: String(coupon.pourcent) } }, `vrm-lanc-${owner}-${subId}-${coupon.id}${fid}`);
   return p && p.ok ? { ok: true, rang, coupon: coupon.id } : { ok: false };
 }

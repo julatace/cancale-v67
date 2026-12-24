@@ -34,5 +34,11 @@ export default {
   "lecture.pro.type.favoris": "Favoriten",
   "lecture.alerte.titre": "Vinted-Lesungen",
   "lecture.alerte.detail": "Eine Lesung überall stumm, eine tote Adresse.",
-  "lecture.ouvrir": "Vinted öffnen"
+  "lecture.ouvrir": "Vinted öffnen",
+  "litige.pro.titre": "Stripe-Anfechtungen",
+  "litige.pro.pied": "Ein Kunde ficht eine Zahlung an. Nichts wird gestoppt: du entscheidest in Stripe.",
+  "litige.pro.client": "Kunde {client}",
+  "litige.pro.clientPasSu": "Kunde —",
+  "litige.pro.ouvrir": "In Stripe öffnen",
+  "litige.pro.passu": "Stripe-Anfechtungen: unbekannt."
 };
