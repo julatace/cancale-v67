@@ -38,7 +38,8 @@ import { poserArticlesSneakers, poserPreselectionSneakers } from '../sneakers/st
 import VueAnnonces, { FeuilleFait } from '../natif/ecrans/Annonces.jsx';
 // (24 déc., etiquetage-depart) L'emplacement N° de chaque article : le toucher modifie le N° (src/etiquetage/numeroManuelApp.js) ;
 // offre sans numérotation (Gratuit, 9,99 €) ⇒ la feuille propose l'offre à 19,99 € (l'écran des offres, jamais un paiement direct).
-import { poserNumeroManuel, offreNumerosOuverte } from '../etiquetage/numeroManuelApp.js';
+import { poserNumeroManuel, offreNumerosOuverte, annonceVintedDe } from '../etiquetage/numeroManuelApp.js';
+import { CLE_LIEN_NUMERO } from '../lienAnnonce.js';   // (24 déc., train ext 19 `numtuile`) ?annonce=<id>&numero=modifier
 import { ouvrirOffres } from '../abonnement/ouvrirOffres.js';
 import { askText } from '../App.jsx';
 import { BrouillonsAValider } from '../agir/BrouillonsAValider.jsx';   // (15 déc., republier-modes) « Brouillon prêt · à valider »
@@ -1098,6 +1099,28 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     lot: (ls) => { const cles = ls.filter((l) => l && l.prop && l.prop.niveau === 'sur').map((l) => `${l.site}:${l.id}`); if (cles.length) ouvrirLiaison({ vue: 'lot', cles }); },
     Photo: (src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>,
   };
+  const editerNumero = async (a) => {
+        if (!offreNumerosOuverte()) {
+          const voir = await askConfirm({ title: tr('edp.num.offre'), ok: tr('edp.num.voirOffres') });
+          if (voir) ouvrirOffres('pro');
+          return;
+        }
+        const v = await askText({ title: tr('edp.num.titre'), desc: a.titre || '', value: a.numero || '', placeholder: tr('edp.num.champ'), data: 'numero-manuel', max: 12, ok: tr('edp.num.poser') });
+        if (v == null || String(v).trim() === '') return;
+        const r = await poserNumeroManuel(a, v);
+        if (r.ok) toast(tr('edp.num.fait', { n: r.numero }));
+        else if (r.refus !== 'meme') toast(tr('edp.refus.' + r.refus, { l: 'B' }));
+      };
+  // (24 déc., train ext 19) Le lien de la tuile du panneau (`?annonce=<id>&numero=modifier`, src/lienAnnonce.js) : l'éditeur du N°
+  // de CETTE annonce (son identifiant Vinted, jamais un titre), une fois, dès qu'elle est dans la liste lue.
+  React.useEffect(() => {
+    let id = ''; try { id = sessionStorage.getItem(CLE_LIEN_NUMERO) || ''; } catch (_) { id = ''; }
+    if (!id || !Array.isArray(liste)) return;
+    const a = liste.find((x) => x && annonceVintedDe(x) === id);
+    if (!a) return;
+    try { sessionStorage.removeItem(CLE_LIEN_NUMERO); } catch (_) {}
+    editerNumero(a);
+  }, [liste]);   // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
     <VueAnnonces froides={froides} dorment={entreeDorment ? { entree: entreeDorment } : null} parMail={modele && Array.isArray(modele.articles) ? modele.articles.filter((a) => a && a.venteMail) : null} ventesMailSeules={seulesMail} priorite={priorite} photoDouble={photoDouble} plusVueDe={plusVueDe} videAction={!accounts.length ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} sansCompte={aucunCpt === true ? <div className="vrm-vide-plein" data-vide-geste="relier"><BoutonBlanc onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }} attrs={{ 'data-ux-vide-geste': 'relier' }}>{tr('commun.relierCompte')}</BoutonBlanc></div> : null} filtreSite={false} Logo={logoDuSite} dortDe={dortDe} Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
@@ -1125,18 +1148,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       onPublier={ouvrirPreparerPhotos} slotTete={ordiAE && montreAE ? slotTeteAE : null}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={ouvrirFicheArticle}
-      onNumero={async (a) => {
-        if (!offreNumerosOuverte()) {
-          const voir = await askConfirm({ title: tr('edp.num.offre'), ok: tr('edp.num.voirOffres') });
-          if (voir) ouvrirOffres('pro');
-          return;
-        }
-        const v = await askText({ title: tr('edp.num.titre'), desc: a.titre || '', value: a.numero || '', placeholder: tr('edp.num.champ'), data: 'numero-manuel', max: 12, ok: tr('edp.num.poser') });
-        if (v == null || String(v).trim() === '') return;
-        const r = await poserNumeroManuel(a, v);
-        if (r.ok) toast(tr('edp.num.fait', { n: r.numero }));
-        else if (r.refus !== 'meme') toast(tr('edp.refus.' + r.refus, { l: 'B' }));
-      }}
+      onNumero={editerNumero}
       // (9 déc., maquette v4 02-04) Au téléphone, les baisses proposées passent dans « ⋯ » (leur feuille) ; Filtres lit les sites et comptes.
       // (15 déc., republier-modes) « Brouillon prêt · à valider » : les brouillons « En ligne → brouillon » qui attendent SON « Valider ».
       // (17 déc., ci-vrai-design D3) « À régler » publié par Aujourd'hui pour Annonces (« Publiée sans filigrane : un N° ? », …) : l'écran

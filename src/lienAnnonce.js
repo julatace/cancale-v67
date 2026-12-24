@@ -10,6 +10,8 @@
 // `numero=modifier` est gardé (`modifier: true`) pour l'éditeur du N° de la fiche.
 // ════════════════════════════════════════════════════════════════════════════
 export const ID_ANNONCE = /^[0-9]{3,15}$/;
+// La demande « modifier le N° » gardée le temps qu'Annonces lise SA liste (src/ecrans/AnnoncesEgalite.jsx l'ouvre puis l'efface).
+export const CLE_LIEN_NUMERO = 'vrm_lien_numero';
 
 export function lireLienAnnonce(params) {
   try {

@@ -17,7 +17,9 @@ const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[
   dit(JSON.stringify(L.rechercheDuLien({ id: '4123456789' }, { 4123456789: { numero: 'B12' } })) === JSON.stringify({ q: 'B12', par: 'numero' }), 'L3 annonce numérotée ⇒ la fiche de SON N°');
   dit(JSON.stringify(L.rechercheDuLien({ id: '4123456789' }, { 999: { numero: '7' } })) === JSON.stringify({ q: '4123456789', par: 'annonce' }), 'L4 sans N° ⇒ son identifiant (jamais le N° d’une autre annonce)');
   const app = sansCom(lire('src/App.jsx'));
-  dit(/const la=lireLienAnnonce\(p\); const rqA=la\?rechercheDuLien\(la,/.test(app) && /const rq=rqA\?rqA\.q:lireRechercheLien\(p\)/.test(app), 'L5 branché dans la lecture des liens (la loupe s’ouvre sur la fiche)');
+  dit(/const la=lireLienAnnonce\(p\); if\(la&&la\.modifier\)\{ try\{ sessionStorage\.setItem\(CLE_LIEN_NUMERO, la\.id\); \}catch\(_\)\{\} \} const rqA=la&&!la\.modifier\?rechercheDuLien\(la,/.test(app) && /const rq=rqA\?rqA\.q:lireRechercheLien\(p\)/.test(app), 'L5 branché dans la lecture des liens : « modifier » ⇒ l’éditeur du N°, sinon la loupe sur la fiche');
+  const ae = sansCom(lire('src/ecrans/AnnoncesEgalite.jsx'));
+  dit(/onNumero=\{editerNumero\}/.test(ae) && /sessionStorage\.getItem\(CLE_LIEN_NUMERO\)/.test(ae) && /liste\.find\(\(x\) => x && annonceVintedDe\(x\) === id\)/.test(ae) && /sessionStorage\.removeItem\(CLE_LIEN_NUMERO\)/.test(ae), 'L6 Annonces ouvre l’éditeur du N° de CETTE annonce (par son identifiant), une fois');
   const A = await import('file://' + path.join(R, 'src/messages/archiveBoite.js'));
   const urls = [];
   const lireOk = async (u) => { urls.push(u); return [{ c: [{ id: 1 }, { id: 2 }, { id: null }] }]; };

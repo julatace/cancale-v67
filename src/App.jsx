@@ -503,7 +503,7 @@ import { ouvrirCompleter, EVT_COMPLETER, poserCompteurs as poserCompteursCpl, ab
 import { VOIX, ecouter, annulerVoix, arreterVoix, ecouteEnCours } from "./dicteeNavigateur.js";
 import { useEtatVoix, LigneVoix, phraseVoix, alignerLangueVoix } from "./composants/voix.jsx";   // (1er déc.) phrases traduites, langue de l'app
 import { lireDemandeAchat, lireRechercheLien, poserDemandeAchat } from "./raccourcisSiri.js";
-import { lireLienAnnonce, rechercheDuLien } from "./lienAnnonce.js";   // (24 déc., train ext 19 `numtuile`) ?annonce=<id>&numero=modifier
+import { lireLienAnnonce, rechercheDuLien, CLE_LIEN_NUMERO } from "./lienAnnonce.js";   // (24 déc., train ext 19 `numtuile`) ?annonce=<id>&numero=modifier
 import RaccourcisClavier from "./RaccourcisClavier.jsx";
 import { MQ_ORDINATEUR, MQ_TELEPHONE, MQ_TABLETTE_LARGE, MQ_TABLETTE_ETROITE, dispositionTablette } from "./coque.js";
 // ⟦→ ecrans/Comptabilite.jsx #33⟧
@@ -34598,7 +34598,7 @@ function AppCoeur() {
       if(t==='notifications'||t==='notifs'){ t='settings'; p.set('tab','settings'); p.set('section','notifications'); }
       // (10 nov., lot AH) Siri / Raccourcis (src/raccourcisSiri.js) : `achat=1` ouvre « Nouvel achat » pré-rempli de ce
       // qu'il a dit (rien d'écrit sans son clic) ; `q` ouvre la loupe sur ce N°. L'adresse est effacée ensuite.
-      { const da=lireDemandeAchat(p); if(da){ poserDemandeAchat(da); demanderVue('achats'); } const la=lireLienAnnonce(p); const rqA=la?rechercheDuLien(la, (()=>{ try{ return load('vinted_annonce_numeros',{})||{}; }catch(_){ return {}; } })()):null; const rq=rqA?rqA.q:lireRechercheLien(p); if(rq) setTimeout(()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:rq})); }catch(_){} },0); if((da||rq)&&!t){ window.history.replaceState(window.history.state,'',window.location.pathname); if(da) setTab('achats'); } }
+      { const da=lireDemandeAchat(p); if(da){ poserDemandeAchat(da); demanderVue('achats'); } const la=lireLienAnnonce(p); if(la&&la.modifier){ try{ sessionStorage.setItem(CLE_LIEN_NUMERO, la.id); }catch(_){} } const rqA=la&&!la.modifier?rechercheDuLien(la, (()=>{ try{ return load('vinted_annonce_numeros',{})||{}; }catch(_){ return {}; } })()):null; const rq=rqA?rqA.q:lireRechercheLien(p); if(rq) setTimeout(()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:rq})); }catch(_){} },0); if((da||rq)&&!t){ window.history.replaceState(window.history.state,'',window.location.pathname); if(da) setTab('achats'); } }
       // (5 nov.) Une notification touchée porte `notif=<n°>` (public/sw.js) : son entrée du centre est marquée lue.
       { const nn=Number(p.get('notif')); if(Number.isSafeInteger(nn)&&nn>0){ marquerNotifLue(nn); if(!t) window.history.replaceState(window.history.state,'',window.location.pathname); } } if(p.get('print')==='bord') _pendingBordPrint=true;
       // (5 nov.) `cloche=1` (le récapitulatif du réveil) : ouvrir la cloche — tout de suite si elle est montée, sinon à son montage.

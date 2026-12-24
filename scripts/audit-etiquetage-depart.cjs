@@ -117,7 +117,7 @@ async function juger(RM, M, mutation = '') {
   dit(/if \(!num && retenuDepartIci\(it\)\) continue;/.test(cpt), 'E3 · un article déjà là attend SON « Oui » (retenue du départ)');
   const an = lire('src/natif/ecrans/AnnoncesCartes.jsx'), ae = lire('src/ecrans/AnnoncesEgalite.jsx'), av = lire('src/natif/ecrans/Annonces.jsx');
   dit(/export function EmplacementN/.test(an) && /data-ar-num-vide/.test(an) && (an.match(/<EmplacementN /g) || []).length >= 2, 'E4 · l’emplacement N° est rendu sur chaque rangée, même sans N° (« N° — »)');
-  dit(/onNumero=\{async \(a\) =>/.test(ae) && /poserNumeroManuel\(a, v\)/.test(ae) && /onNumero=\{!A && onNumero \? onNumero : null\}/.test(av), 'E5 · toucher l’emplacement ⇒ la saisie du N° (Annonces)');
+  dit((/onNumero=\{async \(a\) =>/.test(ae) || (/onNumero=\{editerNumero\}/.test(ae) && /const editerNumero = async \(a\) =>/.test(ae))) && /poserNumeroManuel\(a, v\)/.test(ae) && /onNumero=\{!A && onNumero \? onNumero : null\}/.test(av), 'E5 · toucher l’emplacement ⇒ la saisie du N° (Annonces)');
   dit(/ouvrirOffres\('pro'\)/.test(ae) && /offreNumerosOuverte\(\)/.test(ae), 'E6 · offre sans numérotation ⇒ la feuille propose l’offre (écran des offres, jamais un paiement)');
   const ar = lire('src/accueilReste/AccueilReste.jsx');
   dit(/<CarteDepart /.test(ar) && /departAPoser\(\{ droit: droitNum/.test(ar) && /numerosVrmPermis\(/.test(ar), 'E7 · « Commencer avec l’étiquetage VRM ? » dans Aujourd’hui, derrière la porte `numerosVrm`');
