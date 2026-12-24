@@ -15,7 +15,7 @@
 //   R3. une lecture `vintedGet` (détail d'une transaction) part de la page, même avec un jeton rangé EXPIRÉ ;
 //   R4. une lecture `vintedGetCookie` part de la page (plus du worker) ;
 //   R5. aucun onglet vinted.fr de ce compte ⇒ RIEN ne part (ni page, ni worker), c'est dit ;
-//   R6. session de la page expirée (`access_token_web` daté) ⇒ RIEN ne part, ni lecture, ni moisson ; c'est dit ;
+//   R6. session de la page expirée (`access_token_web` daté) ⇒ RIEN ne part, ni lecture, ni moisson, ni écriture (R6b) ; c'est dit ;
 //   R7. réserve `vrmLectureChemin: 'jeton'` : un jeton rangé expiré ne part plus ; un jeton frais part comme avant ;
 //   R8. la moisson sans page ne se rabat plus sur le worker (aucune requête « fond ») ;
 //   R9. sur tous les scénarios par défaut : aucune requête « fond », aucun Authorization, aucun 401/404 servi.
@@ -39,6 +39,8 @@ const MUTATIONS = {
   import: ["    if ((await cheminCommandes()) === 'vintex') { ty.fini = true; ty.parBoite = true; noterDiag(`import_vintex_${nom}`); continue; }", ""],
   // la réserve enverrait un jeton expiré
   perime: ["  if (acc && acc.access_token && !absG && jetonVintedPerime(acc.access_token) === true) {", "  if (false) {"],
+  // une écriture des favoris partirait sur une session expirée
+  ecriture: ["async function vintedPageFavori(acc, adresse, corps, options = {}) {", "async function vintedPageFavori(acc, adresse, corps, options = {}) { const sessionPagePerimee = async () => null;"],
   // la page n'enverrait plus son `x-anon-id`
   anon: ["        if (anon) h['x-anon-id'] = anon;\n        if (enPlus", "        void anon;\n        if (enPlus"],
 };
@@ -190,6 +192,13 @@ const pageForme = (x) => x.origine === 'page' && h(x).accept === 'application/js
     dit(m.vus().length === 0, 'R6 la moisson ne part pas non plus', JSON.stringify(m.vus().map((y) => [y.origine, y.chemin])));
     dit(m.f.j.diags.some((d) => /^lecture_session_perimee_/.test(d)), 'R6 noté (lecture_session_perimee_*)', JSON.stringify(m.f.j.diags.filter((d) => /session/.test(d))));
     dit(!(m.f.store.vrmPauseVinted || {}).jusqua, 'R6 aucune pause posée', JSON.stringify(m.f.store.vrmPauseVinted));
+  });
+
+  console.log('\nR6b. Session de la page expirée : une écriture de la page (favori) ne part pas non plus');
+  await essaie('R6b', async () => {
+    const m = monter({ cookie: 'perime' });
+    const r = await m.f.ctx.vintedPageFavori(m.acc, 'https://api.vinted.fr/messaging/main/inquiries', { item_ids: [1], receiver_id: 2 }, {});
+    dit(m.vus().length === 0 && r && r.sessionPerimee === true && r.rienParti === true, 'R6b rien ne part, la cause est dite', JSON.stringify({ vus: m.vus().map((y) => [y.origine, y.chemin]), r }));
   });
 
   console.log('\nR7. Réserve « jeton » : un jeton rangé expiré ne part plus ; un jeton frais part comme avant');

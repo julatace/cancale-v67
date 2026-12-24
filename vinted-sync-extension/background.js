@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.803.0';
+const CODE_VERSION = '5.804.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -24049,6 +24049,7 @@ const RAISON_JETON_MODIF = "VRM n'a pas trouvé le jeton de la page vinted.fr : 
 async function vintedPageModif(acc, methode, adresse, corps, options = {}) {
   const meth = String(methode || '').toUpperCase();
   if (!ecritureModifPermise(meth, adresse)) { noterDiag('modif_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  { const sp = await sessionPagePerimee((acc && acc.domain) || 'www.vinted.fr'); if (sp === true) return repSessionPerimee('ecriture'); }   // 5.804 (<lectures-page-regle>) : session de la page expirée ⇒ 401 assuré, rien ne part
   // (7 déc., #1843) Chaque écriture passe par LA file des gestes (`auPassageFile`, `vrmFile`) : visible au panneau
   // « File d'actions », arrêtée par « Pause après celle-ci » ; dans la série d'un même compte, elle suit sans attendre.
   const idM = (/\/items\/(\d{4,15})$/.exec(String(adresse || '')) || [])[1] || String(options.itemId || '');
@@ -25124,6 +25125,7 @@ function corpsOffreFavori(prix) { return { offer: { currency: 'EUR', price: prix
 function corpsReplyFavori(texte) { return { content: String(texte == null ? '' : texte), is_personal_data_sharing_check_skipped: false }; }
 async function vintedPageFavori(acc, adresse, corps, options = {}) {
   if (!ecritureFavoriPermise(adresse)) { noterDiag(options.message === true ? 'message_req_adresse_refusee' : 'favori_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  { const sp = await sessionPagePerimee((acc && acc.domain) || 'www.vinted.fr'); if (sp === true) return repSessionPerimee('ecriture'); }   // 5.804 (<lectures-page-regle>) : session de la page expirée ⇒ 401 assuré, rien ne part
   const estMsg = options.message === true;   // 5.583 : un message ordinaire, SUR SON CLIC : en plus, SA conversation seulement (liste des messages)
   if (estMsg && !ecritureMessagePermise(adresse, options.conv)) { noterDiag('message_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
   // 5.647 (« l'observateur qui vérifie les recettes ») : l'écriture de VRM est NOTÉE pendant une observation (méthode, chemin
@@ -27938,6 +27940,7 @@ const RAISON_JETON_REPUB = "VRM n'a pas trouvé le jeton de la page vinted.fr : 
 //    `{ __photo: { b64, type, nom, temp } }` (multipart, /api/v2/photos seulement) ou null (suppression).
 async function vintedPageRepub(acc, adresse, corps, options = {}) {
   if (!ecritureRepubPermise(adresse)) { noterDiag('repub_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  { const sp = await sessionPagePerimee((acc && acc.domain) || 'www.vinted.fr'); if (sp === true) return repSessionPerimee('ecriture'); }   // 5.804 (<lectures-page-regle>) : session de la page expirée ⇒ 401 assuré, rien ne part
   const photo = !!(corps && corps.__photo);
   if (photo !== (adresse === '/api/v2/photos')) { noterDiag('repub_req_forme_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
   const methode = methodeRepub(adresse);
@@ -42763,6 +42766,7 @@ function messagePhotoDans(c, uid, avant, idMsg, n) {
 async function vintedPagePhotoMsg(acc, adresse, corps, options = {}) {
   const photo = !!(corps && corps.__photo);
   if (!ecriturePhotoMsgPermise(adresse, options.conv) || photo !== (adresse === '/api/v2/photos')) { noterDiag('photo_msg_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  { const sp = await sessionPagePerimee((acc && acc.domain) || 'www.vinted.fr'); if (sp === true) return repSessionPerimee('ecriture'); }   // 5.804 (<lectures-page-regle>) : session de la page expirée ⇒ 401 assuré, rien ne part
   const finObs = debutEcritureVrmObs('POST', adresse);
   const plein = /^https:/.test(String(adresse)) ? String(adresse) : `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`;
   return requeteVinted('message', async () => {
@@ -79442,6 +79446,7 @@ const RAISON_JETON_VACANCES = "VRM n'a pas trouvé le jeton de la page vinted.fr
 async function vintedPageVacances(acc, methode, adresse, corps, profilId) {
   const meth = String(methode || '').toUpperCase();
   if (!ecritureVacancesPermise(meth, adresse, profilId)) { noterDiag('vacances_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
+  { const sp = await sessionPagePerimee((acc && acc.domain) || 'www.vinted.fr'); if (sp === true) return repSessionPerimee('ecriture'); }   // 5.804 (<lectures-page-regle>) : session de la page expirée ⇒ 401 assuré, rien ne part
   return auPassageFile({ sorte: 'vacances', site: 'vinted', uid: String((acc && acc.vinted_user_id) || '') }, () => requeteVinted('api', async () => {
     const pg = await pageVintedPour(acc);
     if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
