@@ -83,7 +83,10 @@ async function audit() {
   }
   {
     const t0 = Date.now();
-    const r = await F.messageFavoriFinal({ travail: { messageIa: true }, modele: MODELE, itemId: '201', fav, offre, moteurs: [() => new Promise(() => {})], cache: cacheMem() });
+    // Le chien de garde garde la boucle vivante : sans borne dans le module, la promesse ne se résout jamais ⇒ « bloqué ».
+    let garde; const bloque = new Promise((v) => { garde = setTimeout(() => v({ source: 'bloque', texte: '' }), F.FAVORI_IA.delaiMs + 20000); });
+    const r = await Promise.race([F.messageFavoriFinal({ travail: { messageIa: true }, modele: MODELE, itemId: '201', fav, offre, moteurs: [() => new Promise(() => {})], cache: cacheMem() }), bloque]);
+    clearTimeout(garde);
     const ms = Date.now() - t0;
     ok(r.source === 'modele' && r.texte === MODELE && ms <= F.FAVORI_IA.delaiMs + 6000, `IA qui ne répond jamais ⇒ le modèle après ${Math.round(ms / 100) / 10} s (borne ${F.FAVORI_IA.delaiMs / 1000} s)`);
   }
@@ -114,6 +117,7 @@ async function audit() {
   {
     const long = F.donneesFavoriIa(F.faitsFavori({ titre: 'x'.repeat(5000), marque: 'y'.repeat(500), taille: '4'.repeat(100), etat: 'z'.repeat(900) }, offre), Array(20).fill('w'.repeat(5000)));
     ok(long.length <= F.FAVORI_IA.donneesMax && F.FAVORI_IA.donneesMax <= 1200, `données ≤ ${F.FAVORI_IA.donneesMax} caractères, même avec des faits démesurés`);
+    ok(long.includes('Offre jointe : oui') && (long.match(/^- /gm) || []).length <= F.FAVORI_IA.exemplesMax && F.donneesFavoriIa(F.faitsFavori(fav, null), ['v'.repeat(5000)]).split('\n').every((x) => x.length <= 2 + 220), 'chaque fait est borné (aucun n’en chasse un autre), 3 exemples au plus');
     ok(F.FAVORI_IA.exemplesMax <= 3 && F.FAVORI_IA.sortieJetons <= 150 && P.IA_BORNES.sortieFavori === F.FAVORI_IA.sortieJetons, `sortie ${P.IA_BORNES.sortieFavori} jetons (client = serveur), ≤ 3 exemples`);
     ok(F.CONSIGNE_FAVORI.length < 900, `consigne courte (${F.CONSIGNE_FAVORI.length} caractères)`);
     const d = M.lireDemande({ sorte: 'favori', generation: 'gen00000001', article: 'annonce:123', texte: don, schema: F.SCHEMA_FAVORI });
@@ -184,7 +188,9 @@ const MUTATIONS = [
   ['prix écrit accepté', 'src/favorisIa.js', "if (/€|\\$|£|\\beur(?:os?)?\\b|\\bprix\\b(?!_)/i.test(t.replace(/\\{prix_offre\\}/g, ''))) return null;", ''],
   ['le prix envoyé à l’IA', 'src/favorisIa.js', "'Taille : ' + (f.taille || '—'),", "'Taille : ' + (f.taille || '—'), 'Prix : ' + (f.prix || ''),"],
   ['le prix dans les faits', 'src/favorisIa.js', 'offre: !!(offre && Number(offre.prix) > 0),\n  };', 'offre: !!(offre && Number(offre.prix) > 0), prix: f.prix,\n  };'],
-  ['données non bornées', 'src/favorisIa.js', "return l.join('\\n').slice(0, FAVORI_IA.donneesMax);", "return l.join('\\n');"],
+  ['un fait non borné', 'src/favorisIa.js', 'titre: fiaPropre(f.titre != null ? f.titre : f.article, FAVORI_IA.faitMax),', 'titre: String(f.titre),'],
+  ['exemples non bornés', 'src/favorisIa.js', '.filter(Boolean).slice(0, FAVORI_IA.exemplesMax);', '.filter(Boolean);'],
+  ['exemple démesuré', 'src/favorisIa.js', '  exempleMax: 220,', '  exempleMax: 5000,'],
   ['délai de l’IA sans borne', 'src/favorisIa.js', 'const brut = await fiaAvecDelai(m(demande), FAVORI_IA.delaiMs);', 'const brut = await m(demande);'],
   ['sortie serveur élargie', 'api/_lib/plan-regle.js', '  sortieFavori: 120,', '  sortieFavori: 2048,'],
   ['contexte permis côté serveur', 'api/_lib/ia-en-ligne.js', "if (sorte === 'favori' && (brut.length > FAVORI_IA.donneesMax || (c.contexte != null && c.contexte !== '') || (c.memoire != null && c.memoire !== ''))) return { erreur: 'taille' };", ''],
@@ -227,6 +233,7 @@ function mutations() {
 }
 
 (async () => {
+  process.exitCode = 1;   // seul le bout du chemin dit vert : un audit coupé en route (promesse jamais résolue) reste rouge
   try { await audit(); } catch (e) { rouge++; console.log('  ✗ exception : ' + (e && e.stack || e)); }
   if (process.argv.includes('--mutation')) {
     if (rouge) { console.log(`\n${rouge} contrôle(s) rouge(s) avant les mutations.`); process.exit(1); }
