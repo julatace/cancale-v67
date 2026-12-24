@@ -49,7 +49,8 @@ import { lireMentions } from './mentions-legales.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { reserverMemo, modifierLigneCas } from './cas.js';   // (11 nov.) réservation par comparer-et-échanger
 import { sitesRelies } from './sites-relies.js';   // (7 déc.) « un site relié », n'importe lequel
-import { ESSAI_JOURS, debutEssaiDeduit } from './essai-regle.js';   // (15 déc.) l'essai de 3 jours
+import { ESSAI_JOURS, debutEssaiDeduit } from './essai-regle.js';
+import { reserverMailDuJour } from './mails-jour.js';   // (24 déc., proposition 251) un e-mail facultatif par jour, au plus   // (15 déc.) l'essai de 3 jours
 
 export const SITE = 'https://vrm.center';
 export const ID_ENVOIS = 'relances_essai';
@@ -320,7 +321,7 @@ export async function ceQuiEstRelie(owner) {
 // du matin a d'abord fait les rappels de tous les vendeurs, et une fonction
 // Vercel s'arrête à 300 s : un envoi coupé en plein milieu resterait « en
 // cours » (jamais refait). Ce qui n'est pas parti attend le lendemain.
-export async function passageRelances({ maintenant = Date.now(), env = process.env, envoyer = envoyerSmtp, jusqua = Infinity, horloge = Date.now } = {}) {
+export async function passageRelances({ maintenant = Date.now(), env = process.env, envoyer = envoyerSmtp, jusqua = Infinity, horloge = Date.now, plafondJour = reserverMailDuJour } = {}) {
   const cfg = configurationRelances(env);
   if (!cfg.pret) return { pret: false, manque: cfg.manque, envoyes: 0 };
   // (8 nov.) L'identité de l'éditeur pour le pied des e-mails (public/legal/editeur.js) ;
@@ -353,6 +354,13 @@ export async function passageRelances({ maintenant = Date.now(), env = process.e
     const lien = lienDesinscription(owner, env.SUPABASE_SERVICE_KEY);
     const t = texteRelance(etape, { fin: a.fin_periode, annule: a.annule_fin_periode === true, relie, lien, langue: adr.langue });
     if (!t || !lien) { ign('texte'); continue; }
+    // (24 déc., proposition 251) Un conseil (j3, j6) est facultatif : UN e-mail facultatif par jour au plus (api/_lib/mails-jour.js) ;
+    // la bienvenue (j1) passe toujours. Plafond atteint ⇒ l'étape n'est pas réservée (le passage du lendemain la reprend).
+    if (etape !== 'j1') {
+      const pj = await plafondJour(owner, `relance-${etape}`, { maintenant, env });
+      if (pj === false) { ign('plafond du jour'); continue; }
+      if (pj !== true) { ign('plafond du jour pas su'); continue; }
+    }
     // Réserver AVANT d'envoyer : non confirmé ⇒ rien ne part.
     // (11 nov., H15) par COMPARER-ET-ÉCHANGER (_lib/cas.js) : deux passages qui se
     // chevauchent ⇒ un seul réserve l'étape (l'autre la voit déjà prise).

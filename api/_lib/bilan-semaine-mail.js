@@ -170,7 +170,7 @@ export const lienSemaine = (owner, service) => { const t = jetonSemaine(owner, s
 // `leverRetenu`) ; absentes (un appelant d'avant) ⇒ rien n'est noté, le garde-fou retient quand même.
 // (7 déc., fix-mails-bilan-masse) `acces()` (l'abonnement : false ⇒ rien, pas su ne coupe pas) et `reserver(lundi, entree)`
 // (comparer-et-échanger) : les mêmes que le bilan du mois (api/_lib/bilan-mois.js).
-export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, reserver = null, lireDonnees, lirePub, lireMain = async () => undefined, relireRetraits = async () => null, colis = async () => null, adresse, envoyer, compteur, config, service, acces = async () => true, retenir = async () => false, lever = async () => false }) {
+export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, reserver = null, lireDonnees, lirePub, lireMain = async () => undefined, relireRetraits = async () => null, colis = async () => null, adresse, envoyer, compteur, config, service, acces = async () => true, retenir = async () => false, lever = async () => false, plafondJour = null }) {
   const sem = semainePassee(maintenant);
   if (sem.jour > JOUR_MAX) {
     // (7 déc.) Après le rattrapage du mardi, seul un e-mail RETENU par le garde-fou repart (dès qu'il est cohérent).
@@ -212,6 +212,13 @@ export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix
   const lien = lienSemaine(owner, service);
   if (!lien) return 'lien de désinscription impossible — rien';
   const t = texteSemaine(s, { lien, langue: adr.langue });
+  // (24 déc., proposition 251) UN e-mail facultatif par jour au plus (api/_lib/mails-jour.js) : plafond atteint ⇒ rien n'est
+  // réservé, le rattrapage du lendemain le reprend ; pas su ⇒ rien ne part.
+  if (typeof plafondJour === 'function') {
+    const pj = await plafondJour(`semaine-${sem.lundi}`);
+    if (pj === false) return 'plafond du jour (un e-mail facultatif) — demain';
+    if (pj !== true) return 'plafond du jour pas su — rien';
+  }
   compteur.reste -= 1;
   const base = { ...((envois && envois.semaines) || {}) };
   const enCours = { at: new Date(maintenant).toISOString(), issue: 'en-cours' };

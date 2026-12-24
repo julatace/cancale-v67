@@ -308,6 +308,7 @@ import OrdinateurAllume from '../aide/OrdinateurAllume.jsx';   // (20 déc.) Aid
 import { EVENEMENTS_SITES, SITES_NOTIF, siteNotifActif, basculerSite, evtNotifActif, basculerEvt } from '../../api/_lib/notif-sites.js';   // (17 déc.) « Notifications au choix »
 import { LogoSite } from '../natif/LogoSite.jsx';
 import { Feuille } from '../natif/Feuille.jsx';
+import { FeuilleChoixEmails } from '../emails/ChoixEmails.jsx';   // (24 déc., proposition 251) « Tes e-mails »
 import { ouvrirChoixNotifs, EVT_PREFS_NOTIFS } from '../notifications/ouvrir.js';
 import { famillesChoix, nombreActives as nombreActivesChoix } from '../../api/_lib/notif-choix.js';   // (20 déc.) « Tes notifications » : chaque type, son aperçu, son interrupteur   // (17 déc.) « Notifications au choix » : la feuille d'un événement
 import { Pourquoi as PourquoiNatif } from '../natif/Actions.jsx';   // (1er déc., lot debutant-5) les replis des Numéros de rangement
@@ -1986,9 +1987,22 @@ function CarteMails() {
   const [passu, setPassu] = useState({});
   const signaler = React.useCallback((cle, v) => setPassu((p) => (p[cle] === v ? p : { ...p, [cle]: v })), []);
   const unPassu = Object.values(passu).some(Boolean);
+  // (24 déc., proposition 251) « Tes e-mails » : chaque e-mail, son aperçu, son interrupteur (les MÊMES réglages que ci-dessous).
+  const [tesMails, setTesMails] = useState(false);
+  const rendreReglage = React.useCallback((r) => (r === 'mois' ? <BilanMoisSetting/> : r === 'semaine' ? <SemaineMailSetting/> : r === 'conseils' ? <RelancesEssaiSetting/> : null), []);
   return (
     <section className="vrm-np-mails" data-np-mails="" data-np-mails-passu={unPassu ? '1' : '0'}>
       <h4 className="vrm-np-titre">{tr('v4.pm.np.mails')}</h4>
+      <button type="button" className="vrm-notif-choix-ouvrir" data-np-tes-mails="" onClick={() => setTesMails(true)}
+        style={{display:'flex',alignItems:'center',gap:10,width:'100%',minHeight:44,padding:'8px 12px',margin:'6px 0 4px',border:`1px solid ${C.border}`,borderRadius:12,background:C.bg,color:C.text,textAlign:'left',cursor:'pointer',font:'inherit'}}>
+        <Icon name="mail" size={17}/>
+        <span style={{flex:1,minWidth:0}}>
+          <b style={{display:'block',fontSize:14,fontWeight:600}}>{tr('p251.mails.titre')}</b>
+          <small style={{display:'block',fontSize:12,color:C.muted}}>{tr('p251.mails.ouvrir')}</small>
+        </span>
+        <Icon name="chevron" size={16}/>
+      </button>
+      <FeuilleChoixEmails ouverte={tesMails} onFermer={() => setTesMails(false)} rendreReglage={rendreReglage}/>
       {unPassu ? <div className="vrm-np-relance vrm-np-mails-passu">{tr('reglages.bilanMois.pasSu')}</div> : null}
       <div className="vrm-np-mails-corps" style={{color:C.text}}><BilanMoisSetting signaler={signaler}/><SemaineMailSetting signaler={signaler}/><RelancesEssaiSetting signaler={signaler}/><MailEssaiSetting/></div>
     </section>

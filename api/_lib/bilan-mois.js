@@ -360,7 +360,7 @@ export const lienBilan = (owner, service) => { const t = jetonBilan(owner, servi
 // ne reçoit plus rien », 4 oct., la règle de `sendPushToAll`) ; null (pas su) ne coupe pas (la même porte que `sendPushToAll`).
 // `reserver(ym, entree)` : la réservation du mois par comparer-et-échanger (true · false déjà pris · null pas su) ; absente
 // (un banc d'avant) ⇒ l'écriture simple d'avant.
-export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, reserver = null, lireDonnees, lirePub, lireMain = async () => undefined, lireComptesEbay = async () => undefined, lireProfilsVinted = async () => undefined, relireRetraits = async () => null, colis = async () => null, adresse, envoyer, compteur, config, service, acces = async () => true, retenir = async () => false, lever = async () => false }) {
+export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, reserver = null, lireDonnees, lirePub, lireMain = async () => undefined, lireComptesEbay = async () => undefined, lireProfilsVinted = async () => undefined, relireRetraits = async () => null, colis = async () => null, adresse, envoyer, compteur, config, service, acces = async () => true, retenir = async () => false, lever = async () => false, plafondJour = null }) {
   const mois = moisPasse(maintenant);
   if (mois.jour > JOUR_MAX) {
     // (7 déc.) Après le 7, seul un bilan RETENU par le garde-fou repart (dès qu'il est cohérent), jusqu'à la fin du mois.
@@ -417,6 +417,13 @@ export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireCho
   const t = texteBilanMois(b, { lien, parDefaut: !pose, langue: adr.langue });
   // Le plafond se prend AVANT tout envoi (les vendeurs passent 8 à la fois).
   if (compteur.reste <= 0) return 'plafond du jour — demain';
+  // (24 déc., proposition 251) UN e-mail facultatif par jour au plus (api/_lib/mails-jour.js) : plafond atteint ⇒ rien n'est
+  // réservé, le rattrapage du lendemain le reprend ; pas su ⇒ rien ne part.
+  if (typeof plafondJour === 'function') {
+    const pj = await plafondJour(`mois-${mois.ym}`);
+    if (pj === false) return 'plafond du jour (un e-mail facultatif) — demain';
+    if (pj !== true) return 'plafond du jour pas su — rien';
+  }
   compteur.reste -= 1;
   const base = { ...((envois && envois.mois) || {}) };
   const enCours = { at: new Date(maintenant).toISOString(), issue: 'en-cours' };

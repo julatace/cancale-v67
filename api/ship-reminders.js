@@ -94,6 +94,7 @@ import { passageDisponibles as passageParrainsDisponibles } from './_lib/parrain
 import { passageCycle } from './_lib/cycle-mails.js';
 import { passageInscrits } from './_lib/inscrits-mails.js';
 import { passageBienvenue } from './_lib/bienvenue-mails.js';   // (23 déc., lancement) J+0, veille de fin d'essai, J+7
+import { reserverMailDuJour } from './_lib/mails-jour.js';   // (24 déc., proposition 251) un e-mail facultatif par jour
 import { semaineVendeur, calculerSemaine, ID_CHOIX as ID_CHOIX_SEMAINE_MAIL, ID_ENVOIS as ID_ENVOIS_SEMAINE_MAIL } from './_lib/bilan-semaine-mail.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
 import { passageClientsPartis } from './_lib/clients-partis.js';
 import { passageSuppressionsPrevues } from './_lib/suppression-differee.js';   // (13 nov., lot 51) « Supprimer mon compte » : 30 jours de grâce
@@ -1047,6 +1048,8 @@ async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDon
     ecrireEnvois: (data) => ecrireDedup(ID_ENVOIS_BILAN_MOIS, data),
     // (7 déc., fix-mails-bilan-masse) Le mois RÉSERVÉ par comparer-et-échanger (`reserverDedup`, la règle des mémos d'envoi).
     reserver: (ym, entree) => reserverMoisOuSemaine(ID_ENVOIS_BILAN_MOIS, 'mois', ym, entree),
+    // (24 déc., proposition 251) Un e-mail facultatif par jour au plus (api/_lib/mails-jour.js).
+    plafondJour: (cle) => reserverMailDuJour(owner, cle, { maintenant }),
     // (7 déc.) « Qui ne paie plus ne reçoit plus rien » (4 oct.) : la porte de `sendPushToAll`, avant toute lecture.
     acces: () => accesVendeur(owner),
     lireDonnees,
@@ -1125,6 +1128,8 @@ async function semaineMailVendeur(maintenant = Date.now(), lireDonnees = lireDon
     lireChoix: () => getRow(ID_CHOIX_SEMAINE_MAIL), lireEnvois: () => getRow(ID_ENVOIS_SEMAINE_MAIL),
     ecrireEnvois: (data) => ecrireDedup(ID_ENVOIS_SEMAINE_MAIL, data),
     reserver: (lundi, entree) => reserverMoisOuSemaine(ID_ENVOIS_SEMAINE_MAIL, 'semaines', lundi, entree),
+    // (24 déc., proposition 251) Un e-mail facultatif par jour au plus (api/_lib/mails-jour.js).
+    plafondJour: (cle) => reserverMailDuJour(owner, cle, { maintenant }),
     acces: () => accesVendeur(owner),
     lireDonnees,
     lirePub: async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; },

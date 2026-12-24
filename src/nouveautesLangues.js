@@ -6,6 +6,42 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'tes-emails': {
+    en: ['Your emails: each email, your choice', 'At most one optional email a day.'],
+    es: ['Tus e-mails: cada e-mail, tu elección', 'Como máximo un e-mail opcional al día.'],
+    it: ['Le tue e-mail: ogni e-mail, la tua scelta', 'Al massimo un’e-mail facoltativa al giorno.'],
+    de: ['Deine E-Mails: jede E-Mail, deine Wahl', 'Höchstens eine optionale E-Mail pro Tag.'],
+  },
+  'notifs-plafond-jour': {
+    en: ['At most 8 notifications a day', 'The rest waits for the next morning’s summary.'],
+    es: ['Como máximo 8 notificaciones al día', 'El resto espera al resumen de la mañana siguiente.'],
+    it: ['Al massimo 8 notifiche al giorno', 'Il resto aspetta il riepilogo del mattino dopo.'],
+    de: ['Höchstens 8 Benachrichtigungen pro Tag', 'Der Rest wartet auf die Übersicht am nächsten Morgen.'],
+  },
+  'notifs-discretes': {
+    en: ['Discreet notifications on the lock screen', 'No amount, no username, no item.'],
+    es: ['Notificaciones discretas en la pantalla bloqueada', 'Sin importe, sin usuario, sin artículo.'],
+    it: ['Notifiche discrete sulla schermata di blocco', 'Niente importo, nome utente o articolo.'],
+    de: ['Diskrete Benachrichtigungen auf dem Sperrbildschirm', 'Kein Betrag, kein Benutzername, kein Artikel.'],
+  },
+  'notifs-reglees-retirees': {
+    en: ['The lock screen tidies itself', 'Read in the bell or past due: removed.'],
+    es: ['La pantalla bloqueada se ordena sola', 'Leída en la campana o vencida: retirada.'],
+    it: ['La schermata di blocco si riordina da sola', 'Letta nella campanella o scaduta: rimossa.'],
+    de: ['Der Sperrbildschirm räumt sich selbst auf', 'In der Glocke gelesen oder abgelaufen: entfernt.'],
+  },
+  'copie-gardee': {
+    en: ['VRM asks to keep its copy', 'Your pickup codes stay there, even offline.'],
+    es: ['VRM pide conservar su copia', 'Tus códigos de recogida siguen ahí, incluso sin conexión.'],
+    it: ['VRM chiede di conservare la sua copia', 'I tuoi codici di ritiro restano lì, anche offline.'],
+    de: ['VRM bittet, seine Kopie zu behalten', 'Deine Abholcodes bleiben da, auch offline.'],
+  },
+  'premier-chiffre-mesure': {
+    en: ['Admin: time to the first figure', 'By step, and where newcomers stop.'],
+    es: ['Admin: tiempo hasta la primera cifra', 'Por etapa, y dónde se detienen los nuevos.'],
+    it: ['Admin: tempo fino alla prima cifra', 'Per fase, e dove si fermano i nuovi.'],
+    de: ['Admin: Zeit bis zur ersten Zahl', 'Pro Schritt, und wo Neue aufhören.'],
+  },
   'ebay-programmer': {
     en: ['Schedule an eBay listing', 'Now, or on a set day and time.'],
     es: ['Programar un anuncio de eBay', 'Ahora o tal día, a tal hora.'],

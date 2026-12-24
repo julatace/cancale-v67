@@ -48,7 +48,8 @@ import { reserverMemo, modifierLigneCas } from './cas.js';
 import { stripeApi as stripeReel, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { lignesSemaine, chiffresSurs } from './bilan-semaine-mail.js';
-import { ordreDuJour } from './cron-lots.js';   // (14 déc., défaut 68) l'ordre tourne chaque jour
+import { ordreDuJour } from './cron-lots.js';
+import { reserverMailDuJour } from './mails-jour.js';   // (24 déc., proposition 251) un e-mail facultatif par jour, au plus   // (14 déc., défaut 68) l'ordre tourne chaque jour
 
 export const ID_REGISTRE = 'cycle_mails';
 export const JOURS_APERCU = 14;                 // la base ferme l'accès 14 jours après le 1er échec (api/compte.js)
@@ -341,6 +342,7 @@ export function depsReelles(env = process.env) {
   return {
     env, cfg,
     adresse: adresseReelle,
+    plafondJour: (owner, cle, maintenant) => reserverMailDuJour(owner, cle, { maintenant, env }),
     reserver: async (owner, cle, maintenant) => reserverMemo({ ...ligne(owner),
       deja: (d) => fait(d && d.envois, cle),
       nouveau: (d) => ({ ...(d || {}), envois: { ...((d && d.envois) || {}), [cle]: { at: new Date(maintenant).toISOString(), issue: 'en-cours' } } }) }),
@@ -379,6 +381,7 @@ export function depsReelles(env = process.env) {
 }
 
 // Envoie UN e-mail du cycle à UN vendeur, une fois pour sa clé. Rend une issue (texte court, jamais une adresse).
+export const PLAFOND_EXEMPTS = new Set(['bvn-j0']);
 export async function envoyerCycle({ owner, type, cle, vars = {}, maintenant = Date.now(), deps }) {
   const M = MODELES[type];
   if (!M || !UUID.test(String(owner || '')) || !cle) return 'invalide';
@@ -394,6 +397,13 @@ export async function envoyerCycle({ owner, type, cle, vars = {}, maintenant = D
   const desinscription = M.desinscription ? lienDesinscription(owner, deps.service) : '';
   const m = mailCycle(type, { ...vars, langue: adr.langue, lien, desinscription });
   if (!m) return 'texte impossible (donnée manquante)';
+  // (24 déc., proposition 251) Facultatif (lien de désinscription) : UN par jour au plus (api/_lib/mails-jour.js) ; la bienvenue
+  // passe toujours. Plafond atteint ⇒ rien n'est réservé ici : le passage du lendemain le reprend. Pas su ⇒ rien ne part.
+  if (M.desinscription && !PLAFOND_EXEMPTS.has(type) && typeof deps.plafondJour === 'function') {
+    const pj = await deps.plafondJour(owner, cle, maintenant);
+    if (pj === false) return 'plafond du jour (un e-mail facultatif) — demain';
+    if (pj !== true) return 'plafond du jour pas su — rien';
+  }
   const res = await deps.reserver(owner, cle, maintenant);
   if (!res || !res.reserve) return res && res.raison === 'deja' ? 'déjà envoyé' : 'réservation non confirmée';
   let r;

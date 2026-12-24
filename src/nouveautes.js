@@ -41,6 +41,13 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., propositions 251-271) « Tes e-mails », plafond du jour, notifications discrètes, écran verrouillé rangé, copie gardée, premier chiffre mesuré.
+  { id: 'tes-emails', date: '2026-12-24', titre: 'Tes e-mails : chaque e-mail, ton choix', phrase: 'Au plus un e-mail facultatif par jour.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-np-tes-mails]' },
+  { id: 'notifs-plafond-jour', date: '2026-12-24', titre: 'Au plus 8 notifications par jour', phrase: 'Le reste attend le résumé du lendemain matin.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-np-plafond]' },
+  { id: 'notifs-discretes', date: '2026-12-24', titre: 'Notifications discrètes sur l’écran verrouillé', phrase: 'Ni montant, ni pseudo, ni article.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-np-discretes]' },
+  { id: 'notifs-reglees-retirees', date: '2026-12-24', titre: 'L’écran verrouillé se range tout seul', phrase: 'Lue dans la cloche ou passée : retirée.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'copie-gardee', date: '2026-12-24', titre: 'VRM demande à garder sa copie', phrase: 'Tes codes de retrait restent là, même hors ligne.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'premier-chiffre-mesure', date: '2026-12-24', titre: 'Admin : temps jusqu’au premier chiffre', phrase: 'Par étape, et où les nouveaux s’arrêtent.', tab: 'settings', pour: 'proprietaire', mode: 'tous', sites: ['tous'] },
   // (23 déc., ebay-bases) Julien : « eBay n'était pas utilisable ». src/ebay/Demarrage.jsx : relier, règles, tout importer (au-delà de 1 000).
   { id: 'etiquetage-vendeur', date: '2026-12-23', titre: 'Ton propre N° reconnu et imprimé', phrase: 'Titre, description ou photo, dès l’Extension.', tab: 'etiquetage', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-etq-imprimer-n]' },
   { id: 'ebay-demarrage-3-etapes', date: '2026-12-23', titre: 'eBay : bien démarrer en 3 étapes', phrase: 'Toutes tes annonces importées, même au-delà de 1 000.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
