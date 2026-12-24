@@ -171,4 +171,7 @@ export default {
   "mclair.voirToutes": "Alle Unterhaltungen anzeigen",
   "mclair.videEbay": "Noch keine eBay-Nachrichten. Sie erscheinen hier, sobald dir ein Käufer schreibt.",
   "mclair.videVinted": "Keine Vinted-Nachrichten. Öffne vinted.fr: Die Erweiterung holt sie ab.",
+  "msg.archive.voir": "Ältere Unterhaltungen ansehen",
+  "msg.archive.lecture": "Ältere Unterhaltungen werden gelesen…",
+  "msg.archive.pasSu": "Ältere nicht gelesen: erneut versuchen",
 };

@@ -215,7 +215,10 @@ if(appNeedsBord&&bgShipConst){
       dit(sansGarde.length === 0, 'ce que l\'app dit des PHOTOS est gardé par la version installée',
         sansGarde.length ? 'ligne(s) ' + sansGarde.join(', ') + ' : affirme sans savoir ce que l\'extension sait faire' : '');
     }
-    for (const k in FONCTIONS) dit(caps.some(c => c.nom === k),
+    // (24 déc., train app 7) Une capacité dont la fonction n'est pas dans l'extension SERVIE (reportée au train ext) : ni
+    // déclarée ni exigée — la déclarer promettrait ce que la version installée ne sait pas faire.
+    for (const k in FONCTIONS) if (!BG.includes('function ' + FONCTIONS[k]) && !caps.some(c => c.nom === k)) console.log(`⏸ « ${k} » (${FONCTIONS[k]}) : absente de l'extension servie, reportée au train ext — non déclarée`);
+    for (const k in FONCTIONS) if (BG.includes('function ' + FONCTIONS[k]) || caps.some(c => c.nom === k)) dit(caps.some(c => c.nom === k),
       `la capacité « ${k} » est déclarée dans la table`,
       'une capacité livrée mais non déclarée retombe sur EXT_ATTENDUE');
   }

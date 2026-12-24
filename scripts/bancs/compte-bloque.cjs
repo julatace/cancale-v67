@@ -53,7 +53,9 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p));
 });
 
-async function ouvrir(nav, { b, largeur = 390, sombre = false, panne = false, tab = 'journee' }) {
+// (24 déc., train app 7 — Julien : « dans les paramètres, comptes liés, mais pas là ») La carte vit dans Mes comptes
+// (`?tab=vintedaccounts`), plus sur la coque : le banc l'y cherche, et vérifie que Ma journée ne la montre plus (E).
+async function ouvrir(nav, { b, largeur = 390, sombre = false, panne = false, tab = 'vintedaccounts' }) {
   const mobile = largeur < 600;
   const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light', deviceScaleFactor: 1 });
   const pg = await ctx.newPage();
@@ -185,6 +187,18 @@ async function scenarioD(nav, largeur, choix, attendu) {
   } finally { await ctx.close(); }
 }
 
+async function scenarioE(nav, largeur) {
+  const nom = `E-${largeur}`;
+  console.log(`\nE · Ma journée, compte bloqué · ${nom}`);
+  const { ctx, pg, etat } = await ouvrir(nav, { b: base(), largeur, tab: 'journee' });
+  try {
+    await pg.waitForTimeout(7000);
+    dit(etat.lectures > 0 && (await pg.locator(CARTE).count()) === 0, `${nom} : Ma journée ne dit pas « Vinted a bloqué » (seulement Mes comptes)`, String(etat.lectures));
+    dit(!etat.erreurs.length, `${nom} : aucune erreur d’app`, etat.erreurs.join(' | ').slice(0, 300));
+    await capture(pg, nom);
+  } finally { await ctx.close(); }
+}
+
 (async () => {
   let nav;
   try {
@@ -197,6 +211,7 @@ async function scenarioD(nav, largeur, choix, attendu) {
     if (veut('B')) for (const l of [390, 1512]) await essaie(`B-${l}`, () => scenarioB(nav, l));
     if (veut('C')) await essaie('C', () => scenarioC(nav));
     if (veut('D')) { await essaie('D-pause', () => scenarioD(nav, 390, 'pause', 'pause')); await essaie('D-garder', () => scenarioD(nav, 1512, 'garder', 'garder')); }
+    if (veut('E')) { await essaie('E-390', () => scenarioE(nav, 390)); await essaie('E-1512', () => scenarioE(nav, 1512)); }
   } finally {
     if (nav) await nav.close();
     srv.close();

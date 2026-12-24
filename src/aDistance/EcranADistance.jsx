@@ -402,6 +402,7 @@ function FeuilleVente({ compte, v, envoyer, onFermer, dire, gestes, ordis, maint
 const ETATS_ANNONCE = ['enligne', 'pause', 'masquee', 'reservee', 'expiree'];
 // (1er déc., brancher-vrm) Les réglages du compte (l'ancien « Comptes liés » : nom, rôle, e-mail, Pro ou particulier, totaux,
 // supprimer des données ; eBay : relire, relier, délier), chargés à la demande depuis Paramètres.
+const CompteBloqueIci = lazySur(() => import('../CompteBloque.jsx'));   // (24 déc.) la carte « Vinted a bloqué » ici, plus sur la coque
 const ReglagesVinted = lazySur(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.VintedAccounts })));
 const ReglagesAutres = lazySur(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.ComptesAutresSites })));
 function ReglagesCompte({ compte, comptesVinted, setComptesVinted, baseKO, autres, relireAutres, onRetour = null }) {
@@ -959,6 +960,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
 
 
       {/* En bas : ce qui vaut pour tous les comptes (masqués, déjà reliés ailleurs, l'accueil des comptes reliés). */}
+      {/* (24 déc.) « Vinted a bloqué {compte} » : dans Mes comptes seulement (la vue globale ci-dessous la porte déjà). */}
+      {comptesV4 && Array.isArray(comptesVinted) ? <React.Suspense fallback={null}><CompteBloqueIci comptes={comptesVinted}/></React.Suspense> : null}
       {!comptesV4 && setComptesVinted && Array.isArray(comptesVinted) ? <React.Suspense fallback={null}><ReglagesVinted mode="global" accounts={comptesVinted} setAccounts={setComptesVinted} baseKO={!!baseKO}/></React.Suspense> : null}
       <PageCompte totaux={{ actif: dansTotaux, basculer: basculerTotaux }} onNav={onNav ? (t, quoi) => { setOuvert(null); onNav(t, quoi); } : null} reglages={(c) => <ReglagesCompte compte={c} comptesVinted={comptesVinted} setComptesVinted={setComptesVinted} baseKO={baseKO} autres={autres} relireAutres={relireAutres} onRetour={() => setOuvert(null)}/>} notes={notes} gestes={Array.isArray(file) ? file : []} compte={ouvert} ordis={ordis} maintenant={maintenant} envoyer={envoyer} demanderAccepter={(a) => { setToast(null); setAAccepter(a); }} calmer={() => setToast(null)} onRetour={() => setOuvert(null)} dire={(m) => setToast({ id: Date.now(), message: m })}/>
 

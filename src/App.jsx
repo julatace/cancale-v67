@@ -503,6 +503,7 @@ import { ouvrirCompleter, EVT_COMPLETER, poserCompteurs as poserCompteursCpl, ab
 import { VOIX, ecouter, annulerVoix, arreterVoix, ecouteEnCours } from "./dicteeNavigateur.js";
 import { useEtatVoix, LigneVoix, phraseVoix, alignerLangueVoix } from "./composants/voix.jsx";   // (1er déc.) phrases traduites, langue de l'app
 import { lireDemandeAchat, lireRechercheLien, poserDemandeAchat } from "./raccourcisSiri.js";
+import { lireLienAnnonce, rechercheDuLien } from "./lienAnnonce.js";   // (24 déc., train ext 19 `numtuile`) ?annonce=<id>&numero=modifier
 import RaccourcisClavier from "./RaccourcisClavier.jsx";
 import { MQ_ORDINATEUR, MQ_TELEPHONE, MQ_TABLETTE_LARGE, MQ_TABLETTE_ETROITE, dispositionTablette } from "./coque.js";
 // ⟦→ ecrans/Comptabilite.jsx #33⟧
@@ -1016,7 +1017,8 @@ function SuiviTravailCoque() {
 // ⟦→ ecrans/Comptabilite.jsx #46⟧   // (11 nov., lot import-depart) la barre « Ton historique Vinted » (ext. 5.344)   // (10 nov., lot G) « 12/50 cette heure »
 const AlerteModeration = lazySur(() => import('./AlerteModeration.jsx'));
 const MessagesKops = lazySur(() => import('./kops/MessagesKops.jsx'));   // (18 déc., ext. 5.700) « Kops » dans Messages, par compte
-const CompteBloque = lazySur(() => import('./CompteBloque.jsx'));   // (19 nov., lot compte-bloque) « Vinted a bloqué {compte} » + la question   // (11 nov., ext. 5.350) « Vinted a masqué / fait disparaître / limite »
+// (24 déc.) la carte vit dans Paramètres → Comptes liés (src/ecrans/Reglages.jsx) : plus montée ici.
+// const CompteBloque = lazySur(() => import('./CompteBloque.jsx'));   // (19 nov., lot compte-bloque) « Vinted a bloqué {compte} » + la question   // (11 nov., ext. 5.350) « Vinted a masqué / fait disparaître / limite »
 const EcranExtension = lazySur(() => import('./extension/EcranExtension.jsx'));
 const EcranConnexions = lazySur(() => import('./connexions/EcranConnexions.jsx'));   // (24 nov.) « Connexions de l'extension » : chaque navigateur, chaque compte
 const LigneConnexionsJournee = lazySur(() => import('./connexions/EcranConnexions.jsx').then((m) => ({ default: m.LigneConnexionsJournee })));
@@ -34555,7 +34557,7 @@ function AppCoeur() {
       if(t==='notifications'||t==='notifs'){ t='settings'; p.set('tab','settings'); p.set('section','notifications'); }
       // (10 nov., lot AH) Siri / Raccourcis (src/raccourcisSiri.js) : `achat=1` ouvre « Nouvel achat » pré-rempli de ce
       // qu'il a dit (rien d'écrit sans son clic) ; `q` ouvre la loupe sur ce N°. L'adresse est effacée ensuite.
-      { const da=lireDemandeAchat(p); if(da){ poserDemandeAchat(da); demanderVue('achats'); } const rq=lireRechercheLien(p); if(rq) setTimeout(()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:rq})); }catch(_){} },0); if((da||rq)&&!t){ window.history.replaceState(window.history.state,'',window.location.pathname); if(da) setTab('achats'); } }
+      { const da=lireDemandeAchat(p); if(da){ poserDemandeAchat(da); demanderVue('achats'); } const la=lireLienAnnonce(p); const rqA=la?rechercheDuLien(la, (()=>{ try{ return load('vinted_annonce_numeros',{})||{}; }catch(_){ return {}; } })()):null; const rq=rqA?rqA.q:lireRechercheLien(p); if(rq) setTimeout(()=>{ try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:rq})); }catch(_){} },0); if((da||rq)&&!t){ window.history.replaceState(window.history.state,'',window.location.pathname); if(da) setTab('achats'); } }
       // (5 nov.) Une notification touchée porte `notif=<n°>` (public/sw.js) : son entrée du centre est marquée lue.
       { const nn=Number(p.get('notif')); if(Number.isSafeInteger(nn)&&nn>0){ marquerNotifLue(nn); if(!t) window.history.replaceState(window.history.state,'',window.location.pathname); } } if(p.get('print')==='bord') _pendingBordPrint=true;
       // (5 nov.) `cloche=1` (le récapitulatif du réveil) : ouvrir la cloche — tout de suite si elle est montée, sinon à son montage.
@@ -39196,8 +39198,9 @@ function AppCoeur() {
         {/* (30 nov., « ok fais tout ») La feuille « À régler » d'Aujourd'hui, montée HORS des écrans gardés (gelés quand on change
             d'onglet : elle y restait ouverte par-dessus l'écran d'arrivée) ; elle se referme quand Aujourd'hui n'est plus montré. */}
         <GardeEcran nom="journee:alertes-feuille"><FeuilleAlertes actif={tab==='journee'||(tab==='messages'&&!ordi&&designV2App)}/></GardeEcran>
-        {/* (19 nov., lot compte-bloque) « Vinted a bloqué {compte} » : l'annonce et LA question, une fois (src/CompteBloque.jsx). */}
-        {!baseKO && !horsLigne && <GardeEcran nom="coque:compte-bloque"><Suspense fallback={null}><CompteBloque comptes={vintedAccounts}/></Suspense></GardeEcran>}
+        {/* (24 déc., Julien : « ça peut être marqué dans les paramètres, comptes liés, mais pas là ») « Vinted a bloqué {compte} » ne
+            se pose plus sur la coque au-dessus de tous les écrans : la carte et SA question vivent dans Paramètres → Comptes liés
+            (src/ecrans/Reglages.jsx), comme dans le panneau de l'extension (train ext 19, `comptebloquediscret`). */}
         <BandeauAnnonce/>
         {!baseKO && <BandeauStatut/>}
         <BandeauConfirmationAdresse onVoir={() => { ouvrirEmailsRelier('adresses'); setTab('emails'); }}/>

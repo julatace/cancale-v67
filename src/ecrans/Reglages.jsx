@@ -10,6 +10,7 @@ import { CLE_PAYS, paysLu, nomPays } from '../pays.js';
 import { useOrdinateur as useOrdiReglages, useSansSouris as useSansSourisReglages } from '../App.jsx';   // (12 déc., parametres-propres) barre du bas / clavier
 import { lazySur, versionChargee } from '../chargementSur.js';
 // (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
+const CompteBloqueReglages = lazySur(() => import('../CompteBloque.jsx'));   // (24 déc.) la carte « Vinted a bloqué » dans Comptes liés seulement
 const ToutSupprimerCompte = lazySur(() => import('../ToutSupprimerCompte.jsx'), { raison: 'fond' });
 const regleToutSupprimer = () => import('../compteToutSupprimer.js');
 import { CLE_SUPPRIMES } from '../comptesSupprimes.js';
@@ -1721,6 +1722,8 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   </>);
   const alertes = (<>
       <AlerteDejaRelie lire={lireLitigesLus} comptes={accounts} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="comptes"/>
+      {/* (24 déc.) « Vinted a bloqué {compte} » : ici seulement (plus sur la coque) — src/CompteBloque.jsx. */}
+      <React.Suspense fallback={null}><CompteBloqueReglages comptes={accounts}/></React.Suspense>
       {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{vintedPris.login || 'Ce compte Vinted'} est déjà relié à un autre compte VRM — ouvre Vinted sur un autre compte.</div>}
       {nbExclus > 0 && (
         <div className="vrm-cl-alerte">
@@ -1749,6 +1752,8 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
       <ScreenHead icon="link" title={tr('td.comptesLies')}
         right={<Bouton icone="sync" className="vrm-b-petit" onClick={()=>{ refreshAccounts(); relireAutres(); }}>{loading ? '…' : 'Actualiser'}</Bouton>}/>
       <AlerteDejaRelie lire={lireLitigesLus} comptes={accounts} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="comptes"/>
+      {/* (24 déc.) « Vinted a bloqué {compte} » : ici seulement (plus sur la coque) — src/CompteBloque.jsx. */}
+      <React.Suspense fallback={null}><CompteBloqueReglages comptes={accounts}/></React.Suspense>
       {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{vintedPris.login || 'Ce compte Vinted'} est déjà relié à un autre compte VRM — ouvre Vinted sur un autre compte.</div>}
       {nbExclus > 0 && (
         <div className="vrm-cl-alerte">
