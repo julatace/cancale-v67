@@ -14,7 +14,7 @@
 //   offre(a), fait(r) } · repos (le contenu au repos : la plaque) · variante ('rangee' | 'cellule' | 'fait') · enSaisie / onSaisie
 //   (état tenu par le parent quand il doit changer d'élément — la rangée est un <button>, un champ n'y entre pas).
 import React from 'react';
-import { flushSync } from 'react-dom';
+import { flushSync, createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { cleNum } from './modeles.js';
 import './etiquetage.css';
@@ -44,9 +44,19 @@ export function ChampNumero({ a, action, onFin, largeur = 0, variante = 'rangee'
   const ref = React.useRef(null), fini = React.useRef(false), refusPour = React.useRef(null), enVol = React.useRef(false);
   const idRefus = React.useId();
   React.useLayoutEffect(() => {
-    const el = ref.current; if (!el) return;
+    const el = ref.current; if (!el) return undefined;
+    // Les lignes des listes se coupent (overflow, en !important de couche, que seul un style posé sur l'élément dépasse) : le
+    // temps de la saisie, les parents de la RANGÉE laissent le champ entier visible ; tout est rendu à la fin.
+    const rendus = [];
+    try {
+      for (let p = el.parentElement, n = 0; p && n < 6; p = p.parentElement, n++) {
+        if (getComputedStyle(p).overflow !== 'visible') { rendus.push([p, p.style.getPropertyValue('overflow'), p.style.getPropertyPriority('overflow')]); p.style.setProperty('overflow', 'visible', 'important'); }
+        if (p.hasAttribute('data-ad-rangee') || p.tagName === 'TD' || p.classList.contains('n-fait-case')) break;
+      }
+    } catch (_) {}
     try { el.focus({ preventScroll: true }); el.select(); } catch (_) {}
     garderVisible(el);
+    return () => { for (const [p, v, pr] of rendus) { try { if (v) p.style.setProperty('overflow', v, pr); else p.style.removeProperty('overflow'); } catch (_) {} } };
   }, []);
   const finir = (r) => { if (fini.current) return; fini.current = true; onFin(r || null); };
   const valider = async (parSortie) => {
@@ -62,11 +72,21 @@ export function ChampNumero({ a, action, onFin, largeur = 0, variante = 'rangee'
     refusPour.current = t; setRefus((r && r.refus) || 'pasSu');
     if (!parSortie) { try { ref.current.select(); } catch (_) {} }
   };
+  // Le refus : un PORTAIL en position fixe, JUSTE SOUS le champ (une liste coupe ses rangées) ; il suit le champ au défilement.
+  const [ou, setOu] = React.useState(null);
+  React.useLayoutEffect(() => {
+    if (!refus) { setOu(null); return undefined; }
+    let raf = 0;
+    const placer = () => { const el = ref.current; if (!el) return; const b = el.getBoundingClientRect(); setOu({ top: Math.round(b.bottom + 8), left: Math.round(b.left) }); };
+    const plus = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(placer); };
+    placer(); window.addEventListener('scroll', plus, true); window.addEventListener('resize', plus);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', plus, true); window.removeEventListener('resize', plus); };
+  }, [refus]);
   const texte = (typeof action.clavier === 'function' ? action.clavier(a) : action.clavier) === 'text';
   const largeurCh = Math.max(3, String(val).length + 1);
   return (
     <span className="n-nep" data-nep-variante={variante} data-nep-saisie="" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
-      <input ref={ref} className="n-nep-champ" data-nep-champ="" data-ask-champ="numero-manuel" value={val} maxLength={12} enterKeyHint="done"
+      <input ref={ref} className="n-nep-champ" data-nep-champ="" data-ask-champ="numero-manuel" value={val} maxLength={12} enterKeyHint="done" placeholder={tr('natif.plaque.prefixe')}
         inputMode={texte ? 'text' : 'numeric'} pattern={texte ? undefined : '[0-9]*'} autoCapitalize={texte ? 'characters' : 'off'} autoComplete="off" autoCorrect="off" spellCheck={false}
         aria-label={tr('edp.en.champ', { titre: (a && a.titre) || '' })} aria-invalid={refus ? 'true' : undefined} aria-describedby={refus ? idRefus : undefined} aria-busy={enCours ? 'true' : undefined}
         style={{ width: `calc(${largeurCh}ch + 18px)`, minWidth: largeur ? Math.round(largeur) + 'px' : undefined }}
@@ -74,7 +94,7 @@ export function ChampNumero({ a, action, onFin, largeur = 0, variante = 'rangee'
         onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); valider(false); } else if (e.key === 'Escape') { e.preventDefault(); finir(null); } }}
         onKeyUp={(e) => e.stopPropagation()}
         onBlur={() => { valider(true); }}/>
-      {refus ? <span className="n-nep-refus" id={idRefus} role="alert" data-nep-refus={refus}>{texteRefus(refus)}</span> : null}
+      {refus && ou && typeof document !== 'undefined' ? createPortal(<span className="n-nep-refus" id={idRefus} role="alert" data-nep-refus={refus} style={{ top: ou.top, left: ou.left }}>{texteRefus(refus)}</span>, document.body) : null}
     </span>
   );
 }
