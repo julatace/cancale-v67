@@ -17,9 +17,7 @@ button.vrm-fraicheur-texte { cursor: pointer; }
 .vrm-fraicheur-site, .vrm-fraicheur-quand { color: var(--d-gris, var(--vrm-muted)); }
 .vrm-fraicheur-autres { flex: 0 0 auto; white-space: nowrap; font-size: var(--d-t-12, 12px); font-weight: 600; color: var(--d-gris, var(--vrm-muted));
   padding: 3px 8px; border-radius: 999px; background: var(--d-remplir, rgba(120,120,128,.12)); font-variant-numeric: tabular-nums; }
-/* (24 déc., revue design 4 n° 2 et samsung-360 D3) le geste ne se tasse plus : « Réglages », « Voir » gardent leur largeur (66 px de texte
-   dans 44 px avant), c'est la phrase qui s'abrège. */
-.vrm-fraicheur .vrm-bandeau-abo-geste { height: 44px; flex: 0 0 auto; }
+.vrm-fraicheur .vrm-bandeau-abo-geste { height: 44px; }
 .vrm-fraicheur-detail { margin-top: 6px; padding: 4px 0; border-radius: var(--d-r-case, 12px); background: var(--d-carte, var(--vrm-surface)); box-shadow: var(--d-ombre-carte, none);
   font-size: var(--d-t-13, 13px); line-height: 1.4; color: var(--d-encre, var(--vrm-ink)); }
 .vrm-fraicheur-rangee { display: flex; align-items: center; gap: 10px; padding: 8px 6px 8px var(--d-e-4, 16px); }
