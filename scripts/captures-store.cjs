@@ -6,7 +6,7 @@
 //  l'ancien design (tuiles, l'ancien noir, « paire »), Leboncoin et Vestiaire comme disponibles, et une capture dont
 //  le cadre dépassait le bas de l'image (le texte de l'app passait sous le bord). Ce script les refait :
 //
-//   · capture-1…4 (1280 × 800) : la VRAIE app (dist/ fabriqué ici), en MODE EXEMPLE (src/exempleDonnees.js : données
+//   · capture-1…4 (1280 × 800) : la VRAIE app (dist/, copié puis retouché), en MODE EXEMPLE (src/exempleDonnees.js : données
 //     inventées, photos libres de public/exemple/), apparence PAR DÉFAUT (sombre, aucun choix posé), le bandeau
 //     « Exemple » retiré de l'image (la légende dit « Données d'exemple ») ;
 //   · capture-5-extension : le VRAI panneau de l'extension (vrm-ui.js, vrm-mots.js, vrm-accueil.js, vrm-badge.js…) relié
@@ -17,23 +17,23 @@
 //
 //  VINTED ET eBAY, JAMAIS LEBONCOIN NI VESTIAIRE. Le 24 déc., Julien a dit « Oui, ouvre eBay » ; le réglage
 //  (`PLATEFORMES_POUR_TOUS`, api/_lib/plateformes-ouvertes.js) est peut-être encore sur sa branche. Le build des captures
-//  l'ouvre donc EN MÉMOIRE (greffon vite, aucun fichier du dépôt modifié) et ajoute au mode exemple quelques lignes
+//  l'ouvre donc dans une COPIE du build (dist/ copié puis retouché ; aucun fichier du dépôt modifié) et ajoute au mode
+//  exemple quelques lignes
 //  eBay INVENTÉES (un compte, deux commandes, trois annonces) ; Leboncoin et Vestiaire restent « Bientôt » : le mode
-//  exemple n'en a aucune ligne (`ligneDUnSiteFerme`). Le jour où eBay est ouvert sur `main`, le greffon ne change
+//  exemple n'en a aucune ligne (`ligneDUnSiteFerme`). Le jour où eBay est ouvert sur `main`, la retouche ne change
 //  rien à ce réglage-là.
 //
 //  Aucune requête ne sort : l'app est servie par localhost, tout autre hôte est coupé (et le script rougit si la base
 //  de VRM ou vrm.center est approchée) ; le panneau est servi sur place.
 //
-//    node scripts/captures-store.cjs                    (les 5 langues : fr, puis en-, es-, it-, de-)
+//    npm run build && node scripts/captures-store.cjs   (les 5 langues : fr, puis en-, es-, it-, de-)
 //    node scripts/captures-store.cjs --langue fr        (une seule)
-//    node scripts/captures-store.cjs --dist <dossier>   (un build déjà fabriqué par ce script, pour aller plus vite)
+//    node scripts/captures-store.cjs --dist <dossier>   (un autre build que dist/)
 //    node scripts/captures-store.cjs --sortie <dossier> (ailleurs que docs/web-store/images/)
 //  Chromium du banc : /opt/pw-browsers/chromium. REGARDER chaque image avant de la garder (CLAUDE.md §6.2).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
-const { pathToFileURL } = require('url');
 const RACINE = path.join(__dirname, '..');
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i >= 0 ? process.argv[i + 1] : d; };
 const TOUTES = ['fr', 'en', 'es', 'it', 'de'];
@@ -152,39 +152,48 @@ function lignesEbayCaptures(now, origine) {
     { id: 'ebay_listings', data: { rev: 1, items, total: items.length, complet: true, capturedAt: iso(0.01) } },
   ];
 }
-export function jeuExemple(now = Date.now(), o = {}) {
-  const j = jeuExempleSansEbay(now, o);
+function __jeuCaptures(now = Date.now(), o = {}) {
+  const j = __JEU__(now, o);
   const proprio = (j.lignes[0] && j.lignes[0].owner) || null;
-  const plus = lignesEbayCaptures(now, (o && o.origine) || '').filter((l) => !ligneDUnSiteFerme(l.id)).map((l) => ({ ...l, owner: proprio, updated_at: new Date(now).toISOString(), created_at: new Date(now - 30 * 86400000).toISOString() }));
+  const plus = lignesEbayCaptures(now, (o && o.origine) || '').filter((l) => !__FERME__(l.id)).map((l) => ({ ...l, owner: proprio, updated_at: new Date(now).toISOString(), created_at: new Date(now - 30 * 86400000).toISOString() }));
   return { ...j, lignes: [...j.lignes, ...plus] };
 }
 `;
-const greffonCaptures = () => ({
-  name: 'vrm-captures-store',
-  enforce: 'pre',
-  transform(code, id) {
-    const f = id.split('?')[0].replace(/\\/g, '/');
-    if (f.endsWith('/api/_lib/plateformes-ouvertes.js')) {
-      const avant = /const PLATEFORMES_POUR_TOUS = Object\.freeze\(\[([^\]]*)\]\);/;
-      const m = avant.exec(code);
-      if (!m) throw new Error('captures-store : PLATEFORMES_POUR_TOUS introuvable (la règle a changé de forme)');
-      if (/'ebay'/.test(m[1])) return null;   // déjà ouvert sur cette branche : rien à faire
-      return code.replace(avant, `const PLATEFORMES_POUR_TOUS = Object.freeze([${m[1].trim()}, 'ebay']);`);
+// Le build NORMAL (`npm run build` → dist/, ou `--dist <dossier>`) est COPIÉ dans un dossier temporaire, et la copie
+// seule est retouchée : rien du dépôt ni de dist/ ne change.
+//  · la règle `PLATEFORMES_POUR_TOUS` (minifiée : la liste des quatre sites suivie de `X=Object.freeze(["vinted"])`)
+//    reçoit 'ebay' — partout où le build l'a recopiée (l'app, la page « Combien je déclare ? ») ;
+//  · le morceau `exempleDonnees-*.js` exporte, sous le nom `jeuExemple`, le jeu d'origine PLUS les lignes eBay.
+// Chaque retouche qui ne trouve pas sa forme ARRÊTE le script (jamais une capture d'un build à moitié retouché).
+function retoucherDist(dist) {
+  const dossier = path.join(dist, 'assets');
+  let ouvertes = 0, exemple = 0;
+  const REGLE = /(Object\.freeze\(\["vinted","leboncoin","vestiaire","ebay"\]\),[\w$]+=Object\.freeze\(\[)"vinted"(\]\))/g;
+  const DEJA = /Object\.freeze\(\["vinted","leboncoin","vestiaire","ebay"\]\),[\w$]+=Object\.freeze\(\[[^\]]*"ebay"/;
+  for (const f of fs.readdirSync(dossier).filter((x) => x.endsWith('.js'))) {
+    const p = path.join(dossier, f);
+    let code = fs.readFileSync(p, 'utf8'), change = false;
+    if (DEJA.test(code)) ouvertes++;   // eBay déjà ouvert dans ce build : rien à retoucher
+    else if (REGLE.test(code)) { REGLE.lastIndex = 0; code = code.replace(REGLE, '$1"vinted","ebay"$2'); ouvertes++; change = true; }
+    REGLE.lastIndex = 0;
+    if (/^exempleDonnees-.*\.js$/.test(f)) {
+      const mJeu = /([\w$]+) as jeuExemple\b/.exec(code), mFerme = /([\w$]+) as ligneDUnSiteFerme\b/.exec(code);
+      if (!mJeu || !mFerme) throw new Error(`captures-store : ${f} n'exporte plus jeuExemple / ligneDUnSiteFerme sous cette forme`);
+      code = code.replace(mJeu[0], '__jeuCaptures as jeuExemple') + LIGNES_EBAY.split('__JEU__').join(mJeu[1]).split('__FERME__').join(mFerme[1]);
+      exemple++; change = true;
     }
-    if (f.endsWith('/src/exempleDonnees.js')) {
-      if (!/export function jeuExemple\(/.test(code)) throw new Error('captures-store : jeuExemple introuvable dans src/exempleDonnees.js');
-      return code.replace('export function jeuExemple(', 'function jeuExempleSansEbay(') + LIGNES_EBAY;
-    }
-    return null;
-  },
-});
+    if (change) fs.writeFileSync(p, code);
+  }
+  if (!ouvertes) throw new Error('captures-store : la règle PLATEFORMES_POUR_TOUS est introuvable dans le build (forme changée ?)');
+  if (exemple !== 1) throw new Error(`captures-store : ${exemple} morceau(x) exempleDonnees-*.js trouvés, 1 attendu`);
+  console.log(`  build retouché : eBay ouvert dans ${ouvertes} fichier(s), lignes eBay d’exemple ajoutées`);
+}
 async function fabriquerDist() {
-  const donne = arg('--dist', '');
-  if (donne) { const d = path.resolve(donne); if (!fs.existsSync(path.join(d, 'index.html'))) throw new Error(`--dist ${d} : index.html absent`); return d; }
+  const source = path.resolve(arg('--dist', path.join(RACINE, 'dist')));
+  if (!fs.existsSync(path.join(source, 'index.html'))) throw new Error(`${source} : index.html absent — lancer d'abord \`npm run build\` (ou --dist <dossier>)`);
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'captures-store-dist-'));
-  console.log('… build de l’app (eBay ouvert en mémoire, lignes eBay d’exemple) →', dist);
-  const vite = await import(pathToFileURL(path.join(RACINE, 'node_modules', 'vite', 'dist', 'node', 'index.js')).href);
-  await vite.build({ root: RACINE, configFile: path.join(RACINE, 'vite.config.js'), logLevel: 'warn', build: { outDir: dist, emptyOutDir: true }, plugins: [greffonCaptures()] });
+  fs.cpSync(source, dist, { recursive: true });
+  retoucherDist(dist);
   return dist;
 }
 
@@ -204,6 +213,7 @@ const SANS_BANDEAU = '.vrm-exemple-bandeau,.vrm-exemple-cadre{display:none!impor
 async function capturesApp(nav, externes) {
   const ctx = await nav.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: 'fr-FR', timezoneId: 'Europe/Paris', colorScheme: 'dark' });
   const pg = await ctx.newPage();
+  pg.setDefaultTimeout(600000); pg.setDefaultNavigationTimeout(600000);   // une machine chargée : patience plutôt qu'un échec
   const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
   // L'app en français (cf. TEXTES.es) ; aucun choix d'apparence posé : l'app s'ouvre dans SON apparence par défaut.
@@ -212,7 +222,7 @@ async function capturesApp(nav, externes) {
   const brutes = {};
   for (const e of TEXTES.fr.ecrans) {
     await pg.goto(`http://localhost:${PORT}/?tab=${e.tab}`, { waitUntil: 'domcontentloaded' });
-    await pg.waitForSelector('[data-exemple-bandeau]', { timeout: 120000 });
+    await pg.waitForSelector('[data-exemple-bandeau]', { timeout: 600000 });
     await pg.addStyleTag({ content: SANS_BANDEAU });
     await pg.waitForTimeout(4000);
     await pg.evaluate(() => document.fonts && document.fonts.ready);
@@ -256,6 +266,7 @@ const photoExemple = (n) => fs.readFileSync(path.join(RACINE, 'public', 'exemple
 async function capturePanneau(nav, langue) {
   const m = await mondeNeutre();
   const t = await P.ouvrir(nav, m, { largeur: 1280, hauteur: 800, scheme: 'dark', langue, url: 'https://www.vinted.fr/member/111', corps: pageDressing(TEXTES[langue]) });
+  t.pg.setDefaultTimeout(600000);
   // Les vignettes du panneau : les photos LIBRES du mode exemple (public/exemple/, CREDITS.md). Route posée APRÈS celle
   // du banc : Playwright prend la dernière en premier (§6.6).
   await t.ctx.route(/vinted\.net\//, (r) => { const n = Number((/\/[a-z](\d+)\.jpg/.exec(r.request().url()) || [])[1] || 0); return r.fulfill({ status: 200, contentType: 'image/webp', body: photoExemple(n) }); });
