@@ -440,7 +440,8 @@ function prouver() {
     ['cartes côte à côte : la boîte ne s’étire pas', 'src/natif/ecrans/stats.css', '.n-colonne.n-sa-paire > .n-carte > .n-carte-corps { flex: 1 1 auto; }', ''],
     ['axe en centimes', 'src/natif/ecrans/StatsApercu.jsx', "const montantAxe = (v) => (v < 0 ? '\\u2212' : '') + nombre(Math.round(Math.abs(v))) + ' €';", 'const montantAxe = (v) => montant(Math.round(v));'],
     ['marge à une décimale', 'src/natif/ecrans/StatsApercu.jsx', "nombre(Math.round(Mg.pct)) + ' %'", "nombre(Mg.pct) + ' %'"],
-    ['téléphone : deux tuiles et des liens', 'src/ecrans/Stats.jsx', '{pilotage ? <div className="vrm-stats-pilotage" data-stats-pilotage="">{pilotage}</div> : null}\n      <StatsVitrine', '<StatsVitrine'],
+    // (24 déc.) « téléphone : deux tuiles et des liens » retirée : le téléphone est StatsQuestions (18 déc.) ; on mute son rendu.
+    ['téléphone : StatsQuestions retiré', 'src/ecrans/Stats.jsx', '<StatsQuestions S={{', '<StatsVitrine S={{'],
     ['liste dès 2 mois seulement', 'src/natif/ecrans/StatsGraphes.jsx', 'export const MOIS_POUR_GRAPHIQUE = 4;', 'export const MOIS_POUR_GRAPHIQUE = 2;'],
     ['chiffre d’affaires toujours en colonnes', 'src/natif/ecrans/StatsApercu.jsx', '{moisAvecMontant(vus).length < MOIS_POUR_GRAPHIQUE', '{false'],
     ['montant sur chaque colonne', 'src/natif/ecrans/StatsGraphes.jsx', "const lib = p.v == null || (p !== plusHaut && !p.courant) ? '' : etiquette(p);", "const lib = p.v == null ? '' : etiquette(p);"],
