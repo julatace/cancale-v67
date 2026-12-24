@@ -863,19 +863,22 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
             <button type="button" className="atv-lien" onClick={() => { effacerPrises(); setRepris(0); libererTout(); refPhotos.current = []; setPhotos([]); setChoisie(''); }} data-stu-effacer="">{tr('stu.effacer')}</button></p> : null}
           {!n ? <React.Suspense fallback={null}><EnPreparation M={M} vigLocales={vigLocales.current} onReprendre={reprendre} onToutVoir={() => setEtape('articles')}/></React.Suspense> : null}
           {!n && ordinateur ? (
-            <label className="atv-depot" data-atv-depot=""
+            /* (24 déc.) UNE entrée vers la galerie : « Importer de la galerie » en haut (data-stu-geste="importer", la demande de Julien du
+               23 déc.). Le grand dépôt n'est plus qu'une zone où GLISSER des photos (aucun second sélecteur) — banc studio-qualite. */
+            <div className="atv-depot" data-atv-depot="glisser"
               onDragOver={(e) => { e.preventDefault(); }} onDrop={(e) => { e.preventDefault(); ajouter([...(e.dataTransfer.files || [])]); }}>
               <span className="atv-depot-ic"><Glyphe nom="image" taille={34}/></span>
               <b>{tr('atv.depot.titre')}</b><small>{tr('atv.depot.sous')}</small>
-              <input type="file" accept="image/*" multiple className="atv-fichier" onChange={(e) => { const l = [...(e.target.files || [])]; e.target.value = ''; ajouter(l); }}/>
-            </label>
+            </div>
           ) : (
             <div className="atv-grande" data-atv-grande="" data-atv-grande-etat={vue ? vue.etat : 'vide'}>
               {vue ? <img src={vue.img || vue.apercu} alt=""/> : (
-                <button type="button" className="atv-grande-vide stu-grande-vide" onClick={ouvrirViseur} data-atv-vide="" disabled={!cameraPossible()}>
+                /* (24 déc.) UNE entrée vers l'appareil : « Prendre des photos » en haut (`data-stu-geste="prendre"`) ; la grande case vide
+                   n'est plus qu'une image d'attente (aucun second bouton vers l'appareil) — banc studio-qualite. */
+                <div className="atv-grande-vide stu-grande-vide" data-atv-vide="">
                   <span className="atv-grande-vide-ic"><Glyphe nom="camera" taille={26}/></span>
                   <b>{tr('stu.videTitre')}</b>
-                </button>)}
+                </div>)}
               {vue && vue.etat === 'erreur' ? (
                 <button type="button" className="atv-grande-rate" onClick={() => reessayer(vue.cle)} data-atv-reessayer={vue.cle}>
                   <Glyphe nom="sync" taille={18}/><span>{tr('atv.rate.court')} · {tr('atv.reessayer')}</span>

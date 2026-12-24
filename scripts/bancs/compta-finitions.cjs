@@ -101,7 +101,7 @@ async function page(b, vp, sombre, errs) {
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(ROWS.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  await pg.route('**/api/**',(r)=>/* (24 déc., train app 7) les calculs ne s'ouvrent que sur un abonnement LU (useCalculsEtat) : le banc joue le propriétaire sur mode=abonnement */ r.fulfill({status:200,contentType:'application/json',body:/[?&]mode=abonnement(&|$)/.test(r.request().url())?'{"ok":true,"proprietaire":true,"acces":true}':'{"pret":true}'}));
   return { ctx, pg, tel, etat };
 }
 const ouvrir = (pg, tab) => pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });

@@ -2813,7 +2813,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // La catégorie qui range une rangée : lue dans le rangement du DERNIER rendu (un réglage ajouté
   // ailleurs, rangé par le filet de son groupe d'avant, se trouve aussi).
   const rangementRef = React.useRef([]);
-  const categorieDeRangee = (id) => { const c = (rangementRef.current || []).find((x) => x.ids.includes(id)); return c ? c.id : null; };
+  // (24 déc.) Un réglage d'UN site (src/navigation/reglagesSites.js) n'est rendu que dans « Réglages <site> » : son lien (`?reglage=ebay`)
+  // ouvre cette catégorie-là, jamais la catégorie générale qui le nomme encore sans le rendre (banc liens-ecrans n° 34).
+  const categorieDeRangee = (id) => { const rg = rangementRef.current || []; if (estReglageDeSite(id)) { const s = rg.find((x) => x.site && x.ids.includes(id)); if (s) return s.id; } const c = rg.find((x) => x.ids.includes(id)); return c ? c.id : null; };
   // Aller à un réglage (lien profond, conseil, cloche) : sa catégorie, puis son panneau (ou sa rangée).
   const allerAuReglage = (brut) => { const id = rangeeDuLien(brut); const c = categorieDeRangee(id) || (SOUS_PAGES_V4[id] ? SOUS_PAGES_V4[id].cat : null);   /* (22 déc., admin-visible) une sous-page v4 (« Administration ») se rejoint aussi */ setPousse({ cat: false, sous: false }); setCat(c); ouvrirSous(id, true); return id; };
   // (21 déc., parametres-clairs) « Voir mes connexions » (Aujourd'hui, premier lancement : src/connexions/Connexions.jsx) :

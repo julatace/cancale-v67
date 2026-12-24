@@ -63,7 +63,7 @@ function CarteCohortes({ C }) {
       pourquoi={<p>{tr('argcd.coh.pourquoi', { k: K ? K.relies : 0, n: K ? K.n : 0 })}</p>}>
       <Liste id="cohortes" lignes={K ? K.mois.slice().reverse().map((m) => ({ cle: m.cle,
         t: nomMois(m.cle) + ' · ' + (m.achats == null ? '—' : tr('argcd.coh.achats', { n: m.achats })),
-        v: [30, 60, 90].map((w) => tr('argcd.coh.fen', { j: w, n: m.fen[w] == null ? '—' : nombre(m.fen[w]) })).join(' · ') + ' · ' + (m.revenu == null ? '—' : (m.revenuSans ? tr('argcd.auMoins', { v: eur(m.revenu) }) : eur(m.revenu))) })) : []}/>
+        v: [30, 60, 90].map((w) => tr('argcd.coh.fen', { j: w, n: m.fen[w] == null ? '—' : nombre(m.fen[w]) })).join(' · ') + (m.vendus === 0 ? '' : ' · ' + (m.revenu == null ? '—' : (m.revenuSans ? tr('argcd.auMoins', { v: eur(m.revenu) }) : eur(m.revenu)))) })) : []}/>   {/* (24 déc.) un mois sans aucune vente ne redit pas « 0,00 € » (banc compta-claire U) : ses fenêtres disent déjà 0 */}
     </Carte>
   );
 }
@@ -119,7 +119,8 @@ function CarteFlux({ C }) {
       pourquoi={<p>{tr('argcd.flux.pourquoi')}</p>}>
       <Liste id="flux" lignes={F ? F.slice().reverse().map((m) => ({ cle: m.cle, t: nomMois(m.cle),
         v: tr('argcd.flux.rangee', { e: m.entrees == null ? '—' : nombre(m.entrees), s: nombre(m.sorties), solde: signe(m.solde) })
-          + ' · ' + tr('argcd.flux.eur', { e: m.entreesEur == null ? '—' : (m.entreesSans ? tr('argcd.auMoins', { v: eur(m.entreesEur) }) : eur(m.entreesEur)), s: m.sortiesEur == null ? '—' : (m.sortiesSans ? tr('argcd.auMoins', { v: eur(m.sortiesEur) }) : eur(m.sortiesEur)) }) })) : []}/>
+          // (24 déc.) un mois sans entrée ni sortie ne redit pas « 0,00 € » (banc compta-claire U) : la rangée du nombre le dit déjà
+          + (m.sorties === 0 && (m.entreesEur == null || m.entreesEur === 0) ? '' : ' · ' + tr('argcd.flux.eur', { e: m.entreesEur == null ? '—' : (m.entreesSans ? tr('argcd.auMoins', { v: eur(m.entreesEur) }) : eur(m.entreesEur)), s: m.sortiesEur == null ? '—' : (m.sortiesSans ? tr('argcd.auMoins', { v: eur(m.sortiesEur) }) : eur(m.sortiesEur)) })) })) : []}/>
     </Carte>
   );
 }

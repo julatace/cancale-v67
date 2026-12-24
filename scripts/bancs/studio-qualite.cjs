@@ -418,8 +418,11 @@ async function passePel(nav, { largeur, hauteur, tactile }) {
   // « Appareil » faisaient la même chose) ; la pastille du haut n'est qu'une étiquette (aucune action).
   const entrees = await page.evaluate(() => { const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 1 && b.height > 1; };
     const ecran = document.querySelector('[data-atv-ecran="photos"]');
-    const cam = [...ecran.querySelectorAll('[data-atv-vide], [data-stu-ouvrir], [data-stu-pied-appareil], [data-atv-photo-bouton], label:has([data-atv-appareil-input])')].filter(vis);
-    const gal = [...ecran.querySelectorAll('[data-atv-galerie-bouton], [data-atv-depot]')].filter(vis);
+    // (24 déc.) Depuis « Créer une nouvelle annonce » (f035f38930), les deux gestes sont EN HAUT (`data-stu-geste`) : on compte
+    // toute entrée CLIQUABLE vers l'appareil ou la galerie (la grande case vide et la zone de dépôt ne sont plus que des images).
+    const clic = (e) => e.matches('button, a, label, input, [role="button"]') || !!e.closest('button, a, label, [role="button"]');
+    const cam = [...ecran.querySelectorAll('[data-stu-geste="prendre"], [data-atv-vide], [data-stu-ouvrir], [data-stu-pied-appareil], [data-atv-photo-bouton], label:has([data-atv-appareil-input])')].filter(vis).filter(clic);
+    const gal = [...ecran.querySelectorAll('[data-stu-geste="importer"], [data-atv-galerie-bouton], [data-atv-depot]')].filter(vis).filter(clic);
     const pastille = ecran.querySelector('[data-stu-article-tete]');
     return { camera: new Set(cam).size, galerie: gal.length, pastilleAction: !!(pastille && (pastille.closest('button, a, label, [role="button"]') || pastille.onclick)) }; });
   dit(entrees.camera === 1 && entrees.galerie === 1 && !entrees.pastilleAction, `${nom} + une seule entrée vers l’appareil photo, une seule vers la galerie (${entrees.camera} / ${entrees.galerie})`, entrees);

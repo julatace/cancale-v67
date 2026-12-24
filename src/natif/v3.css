@@ -1094,6 +1094,6 @@ html:root:root:root:root:root:root:root:root body .stc-b .stc-defile > .n-fsc-fu
 
 /* (17 déc., accompagnement-app #2158, reporté le 24 déc.) Le « ? » de l'écran, juste après le grand titre : une place fixe, une cible
    de 44 px, le gris du texte secondaire (l'accent reste rare) ; le titre garde sa priorité. */
-.n-v3-tete .n-v3-aide { display: flex; align-items: center; flex: 0 0 auto; margin-left: -2px; }
+.n-v3-tete .n-v3-aide { display: flex; align-items: center; flex: 0 0 auto; margin-left: 0; }   /* (24 déc.) plus de -2 px : la cible du « ? » mordait sur le grand titre (banc titre-sous-icones T2) */
 .n-v3-tete .n-v3-aide .vrm-aide-bouton { width: 44px; height: 44px; min-width: 44px; min-height: 44px; color: var(--n-encre-2); background: none; box-shadow: none; }
 .n-v3-tete .n-v3-aide .vrm-aide-bouton svg { width: 20px; height: 20px; }
