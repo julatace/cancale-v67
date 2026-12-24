@@ -353,6 +353,11 @@ export const PAS_INSTALLATION = Object.freeze({
   orion: Object.freeze(['fichier', 'autoriser', 'revenir']),
   'orion-app': Object.freeze(['appstore', 'ouvrirVrm', 'fichier']),
 });
+// (24 déc., parcours-inconnu) Les pas du zip nomment des choix techniques (la page des extensions du navigateur, le mode
+// développeur, « non empaquetée ») : un inconnu ne les voit pas d'abord. Le pas-à-pas reste là, replié derrière UN geste
+// (« Comment l’installer ? ») ; les pas d'Orion (aucun mot technique) restent ouverts.
+export const PAS_TECHNIQUES = Object.freeze(['dezipper', 'extensions', 'charger']);
+export function pasReplies(pas) { return Array.isArray(pas) && pas.some((k) => PAS_TECHNIQUES.includes(k)); }
 export function pasInstallation(inst, ext) {
   if (!inst || (ext && (ext.etat === 'fait' || ext.etat === 'inutile'))) return [];
   return (PAS_INSTALLATION[inst.mode] || []).slice();

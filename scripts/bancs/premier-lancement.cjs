@@ -327,6 +327,11 @@ async function partieDemarrage(nav, W, sombre) {
   await pg.waitForSelector('[data-dm-pas]', { timeout: 8000 }).catch(() => {});
   const pas = await pg.getAttribute('[data-dm-pas]', 'data-dm-pas').catch(() => null);
   dit(pas === (tel ? 'appstore,ouvrirVrm,fichier' : 'telecharger,dezipper,extensions,charger'), `${etq} fiche de la boutique pas posée ⇒ le pas-à-pas ${tel ? 'd’Orion (iPhone)' : 'du zip'}, en images`, pas);
+  // (24 déc., parcours-inconnu) Le pas-à-pas du zip nomme des choix techniques : replié derrière « Comment l’installer ? »,
+  // il s'ouvre sur CE geste ; celui d'Orion (aucun mot technique) reste ouvert.
+  const replie = (await pg.locator('[data-dm-pas-replie]').count()) === 1;
+  dit(replie === !tel && (tel || (await pg.locator('[data-dm-pas-image]').count()) === 0), `${etq} ${tel ? 'Orion : le pas-à-pas ouvert' : 'zip : le pas-à-pas replié, aucune image avant le geste'}`);
+  if (replie) { await pg.click('[data-dm-pas-ouvrir]'); await pg.waitForSelector('[data-dm-pas-image]', { timeout: 5000 }).catch(() => {}); }
   dit((await pg.locator('[data-dm-pas-image]').count()) === (tel ? 3 : 4), `${etq} une image par pas`);
   if (!tel) dit((await pg.getAttribute('[data-pn-plein]', 'data-ajouter-extension').catch(() => null)) === 'paquet', `${etq} « Ajouter l’extension » télécharge le zip`);
   await pg.locator('[data-dm-pas]').scrollIntoViewIfNeeded().catch(() => {});
