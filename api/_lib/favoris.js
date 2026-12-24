@@ -363,7 +363,7 @@ export async function routeFavoris(req,res){
       }else if(c.action==='suivant'){
         // (28 nov., lot ebay-crm, C6) SA liste d'exclusion (toutes plateformes) : un membre Vinted exclu ne reçoit plus rien.
         const ex=await lireCommeVendeur(req,`app_data?owner=eq.${owner}&id=eq.vrm_crm_exclus&select=l:data->liste`);
-        const exclus=Array.isArray(ex)?exclusDuSite({liste:ex[0]?.l||[]},'vinted'):null;
+        const exclus=Array.isArray(ex)?exclusDuSite({liste:ex[0]?.l||[]},'vinted',uid):null;   // (23 déc., ext-mesure) « sur ce compte » : CE compte de la file
         const jeton=randomUUID(),suivi=randomUUID();decision=d=>reserverFile(d,{owner,maintenant,jeton,suivi,exclus});
       }else if(c.action==='terminer'){
         if(typeof c.jeton!=='string'||!/^[0-9a-f-]{36}$/.test(c.jeton))throw new RefusFavoris('Tentative invalide.',400);

@@ -12,7 +12,7 @@ Ce dont tu as besoin, tout est ici :
 | quoi | où |
 |---|---|
 | le paquet à envoyer | **https://vrm.center/VRM-extension-webstore.zip** (télécharge-le, ne l'ouvre pas) |
-| les textes à coller | `fiche-fr.md` (ce dossier) ; en anglais : `fiche-en.md` |
+| les textes à coller | `fiche-fr.md` (ce dossier) ; puis une fiche par langue : `fiche-en.md`, `fiche-es.md`, `fiche-it.md`, `fiche-de.md` |
 | les images | dossier `images/` (ce dossier) |
 
 ⚠️ N'envoie **jamais** `VRM-extension.zip` à Google : celui-là a un dossier dedans, la console le refuse. Celui de la
@@ -28,9 +28,8 @@ boutique est `VRM-extension-webstore.zip` (même code, même version, sans dossi
    cette page.
 2. **La validation en deux étapes** sur ton compte Google (https://myaccount.google.com/security → « Validation en deux
    étapes ») : la console l'exige.
-3. **Un compte VRM de démonstration** pour la personne de Google qui examine : sur vrm.center, crée un compte avec une
-   autre adresse à toi (par ex. `demo-boutique@…`), un mot de passe simple, l'accès ouvert (essai). **Aucune vraie donnée
-   dedans.** Sans lui, Google refuse souvent avec « impossible à tester ».
+3. **Le compte pour les testeurs de Google** : voir la section « Compte pour les testeurs de Google » plus bas (un vrai
+   compte VRM, vide, que TU crées). Sans lui, Google refuse souvent avec « impossible à tester ».
 
 ## Étape 1 — Créer le compte développeur (une seule fois, 5 $)
 
@@ -72,6 +71,23 @@ Ouvre `fiche-fr.md`, section 1, et colle :
 
 → **Enregistrer le brouillon**.
 
+**Les 4 autres langues** (23 déc. : le paquet porte un dossier `_locales` en français, anglais, espagnol, italien,
+allemand ; le nom et le résumé de chaque langue viennent du paquet, tu ne les tapes pas). Toujours dans « Fiche Play
+Store », en haut, le menu de la **langue** → **Ajouter une langue** → choisis-la, puis colle, depuis SA fiche :
+
+| langue | fichier | captures (dans cet ordre) | tuiles |
+|---|---|---|---|
+| Anglais | `fiche-en.md` | `en-capture-1-journee.png` → `en-capture-5-extension.png` | `en-tuile-440x280.png`, `en-tuile-1400x560.png` |
+| Espagnol | `fiche-es.md` | `es-capture-1-journee.png` → `es-capture-5-extension.png` | `es-tuile-440x280.png`, `es-tuile-1400x560.png` |
+| Italien | `fiche-it.md` | `it-capture-1-journee.png` → `it-capture-5-extension.png` | `it-tuile-440x280.png`, `it-tuile-1400x560.png` |
+| Allemand | `fiche-de.md` | `de-capture-1-journee.png` → `de-capture-5-extension.png` | `de-tuile-440x280.png`, `de-tuile-1400x560.png` |
+
+Seule la **Description** change d'une langue à l'autre (le bloc `<!-- description -->`), plus les captures et les tuiles ;
+l'icône est la même. Les légendes des captures sont traduites, l'app y reste **en français** (elle s'ouvre en français au
+lancement : la montrer dans une autre langue tromperait) — chaque description étrangère le dit (« l'app VRM est en
+français pour l'instant »). L'onglet « Pratiques de confidentialité » est UNIQUE pour toutes les langues : colle la
+version française (étape 4).
+
 ## Étape 4 — Onglet « Pratiques de confidentialité »
 
 `fiche-fr.md`, section 2 :
@@ -89,7 +105,7 @@ Ouvre `fiche-fr.md`, section 1, et colle :
 
 ## Étape 5 — Onglet « Instructions de test »
 
-Colle l'e-mail et le mot de passe du compte de démonstration (étape 0.3), puis le texte entre `<!-- test -->` et
+Colle l'e-mail et le mot de passe du compte pour les testeurs (section « Compte pour les testeurs de Google »), puis le texte entre `<!-- test -->` et
 `<!-- /test -->` de `fiche-fr.md` section 3 (il est en anglais : c'est pour la personne de Google).
 
 ## Étape 6 — Onglet « Distribution »
@@ -170,6 +186,77 @@ nouveau droit. Les sessions doivent le dire avant (la fiche `fiche-fr.md` doit d
 
 ---
 
+## Compte pour les testeurs de Google
+
+La personne de Google qui examine doit pouvoir se connecter. **C'est toi qui crées ce compte, à la main, sur
+vrm.center** — aucune session Claude ne le crée et **aucune donnée inventée n'est mise dans la base** (règle §2.3) : il
+reste vide, et c'est voulu (Google vérifie que l'extension se connecte et ce qu'elle demande, pas tes ventes).
+
+1. Crée une adresse e-mail à toi réservée à ça (par ex. un alias Gmail `ton.nom+vrmgoogle@gmail.com`).
+2. Sur **https://vrm.center**, « Créer un compte » avec cette adresse, un mot de passe que tu n'utilises nulle part
+   ailleurs (au moins 12 caractères). Confirme l'e-mail.
+3. Lance son **essai gratuit de 3 jours** (sans carte) juste avant d'envoyer pour examen. Si l'examen dure plus, le compte
+   reste utilisable en gratuit : l'extension s'installe, se connecte et montre sa fenêtre, ce qui suffit à l'examen. Si
+   Google demande plus, dis-le à une session Claude (accès ouvert pour cette seule adresse, rien d'inventé en base).
+4. Ne relie **aucun** de tes comptes Vinted dessus. Le testeur utilisera son propre compte Vinted, ou se contentera de
+   voir la connexion et la fenêtre de l'extension.
+5. Colle l'e-mail et le mot de passe dans l'onglet « Instructions de test » (étape 5).
+6. Quand la fiche est acceptée : change le mot de passe (garde le compte pour la prochaine
+   version : chaque mise à jour peut être réexaminée).
+
+---
+
+## Les réponses types (si Google pose une question ou refuse)
+
+Copie la réponse de la ligne concernée dans le formulaire de recours (« Faire appel ») ou en réponse à l'e-mail de
+Google. Elles sont en anglais (la langue des examinateurs) ; la justification courte de chaque droit est déjà collée à
+l'étape 4.
+
+### Une réponse par autorisation
+
+| autorisation | réponse type |
+|---|---|
+| `cookies` | The extension reads only three Vinted session cookies (access_token_web, refresh_token_web, anon_id) to know which Vinted account is signed in, so it never acts for another account. No other cookie of any site is read. They are stored in the user's own VRM space, protected by row-level security, and used only for actions the user orders. |
+| `storage` | Needed to keep safety state (hourly action counters, pauses, pending commands) across service-worker restarts; MV3 workers are killed after 30 s, so in-memory state would be lost. |
+| `unlimitedStorage` | A write refused because local storage is full would drop a safety pause or cap. Nothing extra is collected or sent because of it. |
+| `alarms` | Periodic reading of the user's own accounts (every 10–20 min), retrying pending photos, renewing the VRM session. |
+| `scripting` | Runs package functions in a Vinted / Leboncoin / Vestiaire Collective tab the user opened, so requests use the page's own origin and cookies. No remote or string code is ever executed (no eval, no Function, no remote script). |
+| `tabs` | Finds an already-open seller tab or VRM tab and opens the page the user asks for. Tab URLs are never stored nor sent; VRM only learns "a Vinted tab is open: yes/no". |
+| `downloads` | Recognises the shipping-label PDF the user downloads from Vinted to attach it to the sale, and saves files the user asks for (labels, settings backup). Other downloads are ignored. |
+| `contextMenus` | Two entries on the extension icon's right-click menu: "Connect to VRM", "Extension status". |
+| `power` | Keeps the computer awake only while an automation the user switched on is running AND the user's "keep awake" setting is on; released otherwise. |
+| `notifications` | Tells the user about events on their own accounts (a listing approved or rejected, an account paused for safety). No marketing. |
+| `offscreen` | Opens an invisible extension page to use Chrome's built-in on-device language model to draft a buyer reply when the user enabled it. No web page is loaded, nothing is sent to a third party. |
+| hôtes Vinted / Leboncoin / Vestiaire | The user's own seller accounts on these sites: reading their activity and carrying out the actions they order. |
+| `*.vinted.net`, `*.amazonaws.com` | Vinted's image server (photos of the user's own listings) and the Amazon S3 storage from which Vinted and Vestiaire Collective serve shipping-label PDFs. |
+| transporteurs | Public parcel status for tracking numbers the user is waiting for, at most 12 reads per hour per carrier, only when VRM's server cannot read it. |
+| `vrm.center`, base Supabase | The VRM app that drives the extension and the database where the user's own space is stored (EU). |
+| facultatifs (eBay, outils d'achat) | Optional host permissions, requested at runtime only when the user turns the feature on, and given back when it is turned off. |
+
+### L'automatisation (le vrai risque, la réponse honnête)
+
+> The extension only automates the user's OWN seller accounts, on the user's own request, from the user's own browser:
+> every action is started by the user in VRM (one click per action), or by an automation the user explicitly switched on
+> (all are off by default). It acts only for the account signed in to the current tab, sends one request at a time, is
+> capped at 50 actions per hour per account by default, pauses on any 403/429 from the site, and stops completely at the
+> first captcha or anti-bot check. While it acts, an on-page screen says so with a "Stop everything" button. It does not
+> scrape other users, does not create accounts, does not fake clicks to bypass protections, and does not share or sell
+> any data. Everything it reads goes only to the user's own VRM account.
+
+### « Code distant »
+
+> No remote code. All JavaScript ships in the package. What the extension receives from vrm.center (user commands, a
+> signed configuration) is plain JSON data checked against a fixed allow-list of gestures and read paths; it is never
+> evaluated. The package contains no eval, new Function, dynamic import, importScripts or remote <script>.
+
+### « Impossible à tester »
+
+> Please use the test account given in the test instructions (an empty VRM account created for the review). Install the
+> extension, sign in through the extension icon ("Connect to VRM"), then open vinted.fr signed in to any Vinted seller
+> account: the VRM card appears on the page and the VRM app lists that account's listings.
+
+---
+
 ## L'identifiant de l'extension (pourquoi rien n'est à changer côté app)
 
 Installée depuis la boutique, l'extension aura **un autre identifiant** (les 32 lettres) que la copie « non empaquetée »
@@ -195,9 +282,12 @@ rien ne les contrôle, et ajouterait une panne possible (oublier d'y mettre le n
   mêmes octets.
 - Vérifier : `node scripts/audit-web-store.cjs` (conformité, même code que le zip servi, mutations, lien de l'app,
   identifiant, chargement dans Chromium) et `node scripts/audit-extension-zip.cjs` (§8).
-- Une autorisation ou un site ajouté au manifeste : sa ligne dans `fiche-fr.md` ET `fiche-en.md`, son usage dans
+- Une autorisation ou un site ajouté au manifeste : sa ligne dans les 5 fiches (`fiche-fr/en/es/it/de.md`), son usage dans
   `USAGES` (`scripts/paquet-web-store.cjs`), la politique `public/legal/extension.html`.
-- Refaire les images : `npm run build` puis `node scripts/boutiques-visuels.cjs --sortie docs/web-store/images` (et
-  `--langue en`).
+- Refaire les images : `npm run build` puis `node scripts/boutiques-visuels.cjs --sortie docs/web-store/images --langue <l>`
+  pour `fr`, `en`, `es`, `it`, `de` (fichiers préfixés `en-`, `es-`, `it-`, `de-`).
+- Nom et résumé de la fiche : `vinted-sync-extension/_locales/<l>/messages.json` (`__MSG_nom__`, `__MSG_description__`) ;
+  le résumé de chaque fiche doit être mot pour mot celui de SA langue (`paquet-web-store.cjs` le vérifie). Orion les reçoit
+  en clair, sans `_locales` (`manifesteOrion`).
 - Historique : `docs/chrome-web-store/README.md` (pas à pas du 20 nov., 5.409), `docs/boutiques/` (Edge, Firefox) ;
   récit de ce lot : `docs/passation/2026-12-15-chrome-web-store.md`.

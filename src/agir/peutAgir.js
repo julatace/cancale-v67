@@ -94,7 +94,10 @@ export const GESTES_AGIR = Object.freeze({
     // 5.569 (`modifannonce`, 7 déc. — Julien : « tu fais tout pareil » que Vintex) : MODIFIER une annonce (prix, titre,
     //    description, couleurs) EN PLACE par la séquence de la page vinted.fr ; une extension plus ancienne ne le promet pas.
     modifier: { cap: 'modifannonce', dist: 'modifier', distCap: 'modifannonce' },
-    vacances: { cap: 'vacances', dist: 'vacances', distCap: 'agirtout' },
+    vacances: { cap: 'vacances', dist: 'vacances', distCap: 'agirtout' },   // 5.783 (`vacancespage`) : le même chemin que le panneau (requêtes de la page apprises, sinon l'interrupteur)
+    // 5.783 (`lotgroupe`, 23 déc. — Julien : « vas-y fais tout ») : SON « Envoyer le lot » depuis Favoris, par l'extension de CE
+    //    compte (le chemin du panneau, tout recalculé) ; une extension plus ancienne ne le promet pas.
+    lot: { cap: 'lotgroupe', dist: 'lot', distCap: 'lotgroupe', capExigee: true },
     creer: { cap: 'creervinted', dist: 'creer', distCap: 'agirtout' },
     // 5.770 (`remettreretour`, 22 déc.) : remettre en vente un RETOUR depuis le coffre (le moteur en `dupliquer`, l'annonce vendue
     //    jamais supprimée) ; une extension plus ancienne ne connaît pas la commande : jamais promis avant la 5.770.

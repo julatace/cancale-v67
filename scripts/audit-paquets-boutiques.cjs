@@ -69,6 +69,9 @@ function juger(E, { muet = false } = {}) {
   let ko = 0;
   const dit = (bon, quoi, det) => { if (!bon) ko++; if (!muet) console.log(`${bon ? '✅' : '❌'} ${quoi}${!bon && det ? ' — ' + String(det).slice(0, 300) : ''}`); };
   const mServi = JSON.parse(E.servi.get('manifest.json').toString('utf8'));
+  // (23 déc.) Nom et résumé par `_locales` : ce que la boutique affiche est le message de la langue par défaut (le français).
+  const MSG = {};
+  { const W = require('./paquet-web-store.cjs'); const ms = W.messagesDuPaquet(mServi, E.servi); dit(ms.erreurs.length === 0, 'E messages _locales du paquet servi lisibles', ms.erreurs.join(' ; ')); MSG.name = ms.defaut.name; MSG.description = ms.defaut.description; }
   // A
   const vBg = (/const CODE_VERSION = '([^']+)'/.exec(E.servi.get('background.js').toString('utf8')) || [])[1];
   const vApp = (/const EXT_ATTENDUE = '([^']+)'/.exec(E.appSrc) || [])[1];
@@ -105,7 +108,7 @@ function juger(E, { muet = false } = {}) {
   dit(mServi.manifest_version === 3, 'E Manifest V3');
   dit(!('key' in mServi) && !('update_url' in mServi), 'E ni `key` ni `update_url` (la boutique les pose)');
   dit(!hotes.some((h) => /<all_urls>|^\*:\/\/\*\/|^https?:\/\/\*\/\*$/.test(h)), 'E aucune autorisation sur tous les sites');
-  dit([...String(mServi.description || '')].length <= 132 && [...String(mServi.name || '')].length <= 75, `E description ≤ 132 car. (${[...String(mServi.description || '')].length}), nom ≤ 75`);
+  dit([...String(MSG.description || '')].length <= 132 && [...String(MSG.name || '')].length <= 75, `E description ≤ 132 car. (${[...String(MSG.description || '')].length}), nom ≤ 75`);
   const ic = (mServi.icons || {})['128'];
   const dim = tailPng(ic && E.paquets.chrome.get(ic));
   dit(!!dim && dim[0] === 128 && dim[1] === 128, 'E icône 128 × 128 dans le paquet', dim && dim.join('×'));
@@ -117,7 +120,7 @@ function juger(E, { muet = false } = {}) {
     const manque = [...(mServi.permissions || []), ...sites].filter((x) => !enCode(t, x));
     dit(manque.length === 0, `F ${b} : chaque autorisation et chaque site du manifeste est justifié`, manque.join(' '));
     const res = entre(t, 'resume');
-    dit(res === mServi.description, `F ${b} : le résumé est la description du manifeste (ce que la boutique affiche)`, res);
+    dit(res === MSG.description, `F ${b} : le résumé est la description du manifeste (ce que la boutique affiche)`, res);
     const desc = entre(t, 'description') || '';
     dit(desc.length >= 250 && desc.length <= 10000 && desc.includes('https://vrm.center/legal/extension.html'), `F ${b} : description 250–10 000 car. (${desc.length}) avec le lien de la politique`);
     dit(t.includes('https://vrm.center/legal/extension.html'), `F ${b} : URL de la politique de l'extension`);

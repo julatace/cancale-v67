@@ -69,6 +69,7 @@ export default {
     "other": "Eliminare {n} annunci?"
   },
   "sm.desc": "Su Vinted è irreversibile. L’estensione li elimina uno alla volta e si ferma al minimo segnale dell’account.",
+  "sm.brouillons": "Le bozze scelte spariscono dalle tue bozze Vinted.",
   "sm.enTrop": "Altri {n} aspetteranno: {max} al massimo alla volta.",
   "sm.sautees": "{n} saltati: il loro account non è aperto con l’estensione.",
   "sm.ok": {

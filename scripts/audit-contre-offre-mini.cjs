@@ -102,6 +102,8 @@ function extension(ok) {
     copieEnRetrait: async () => null,
     // (23 déc., ext-solide 5.774) la porte « coupée par VRM / forme de Vinted inconnue » : ici, ouverte.
     porteSolide: async () => null,
+    // (23 déc., ext-accueil 5.783 `vacancespage`) en vacances dans VRM ⇒ rien : ici, pas en vacances.
+    pauseVacancesVrm: async () => null,
     compterAction: async () => { comptees += 1; return { ok: true }; } };
   vm.createContext(ctx);
   vm.runInContext(bg.slice(i, k + 3) + '\nthis.execPermis = execPermis; this.gardeStricte = gardeStricte;', ctx);

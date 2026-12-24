@@ -7,7 +7,7 @@
 //   · rien ne sort de l'appareil ; une image illisible (photo d'un autre site sans
 //     autorisation de lecture) rend `null` — « pas su », rien n'est dit ;
 //   · un verdict se garde par source (au plus 200) : redessiner l'écran ne recalcule rien.
-import { COTE_QUALITE, qualiteDePixels } from './qualitePhoto.js';
+import { COTE_QUALITE, qualiteDePixels, jugerTaille } from './qualitePhoto.js';
 
 const CACHE = new Map();
 const MAX_CACHE = 200;
@@ -38,7 +38,7 @@ const pixels = (src) => new Promise((ok) => {
         const cx = cv.getContext('2d', { willReadFrequently: true });
         cx.imageSmoothingEnabled = true; try { cx.imageSmoothingQuality = 'high'; } catch (_) {}
         cx.drawImage(im, 0, 0, w, h);
-        ok({ px: cx.getImageData(0, 0, w, h).data, w, h });
+        ok({ px: cx.getImageData(0, 0, w, h).data, w, h, w0, h0 });
       } catch (_) { ok(null); }
     };
     im.onerror = () => ok(null);
@@ -68,6 +68,8 @@ export async function analyserPhoto(src) {
       });
       if (r === undefined) r = await surLaPage(p);
     } else r = await surLaPage(p);
+    // (23 déc., ext-qualite) la taille d'ORIGINE, jugée à part (« petite ») : le verdict flou / sombre ne change pas.
+    if (r) { const t = jugerTaille(p.w0, p.h0); if (t) r = { ...r, taille: t }; }
     if (cle) { CACHE.set(cle, r); if (CACHE.size > MAX_CACHE) CACHE.delete(CACHE.keys().next().value); }
     return r;
   } finally { if (aRendre) try { URL.revokeObjectURL(url); } catch (_) {} }

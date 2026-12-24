@@ -40,6 +40,8 @@ async function chargerApp(texte) {
   try {
     fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
     fs.writeFileSync(path.join(dir, 'r.js'), texte);
+    // (23 déc.) la règle importe <verification-regle> (src/verificationVinted.js, sans dépendance) : servie à côté, telle quelle.
+    fs.writeFileSync(path.join(dir, 'verificationVinted.js'), fs.readFileSync(path.join(__dirname, '..', 'src', 'verificationVinted.js'), 'utf8'));
     return await import(pathToFileURL(path.join(dir, 'r.js')).href);
   } finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} }
 }

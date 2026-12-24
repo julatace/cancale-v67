@@ -172,6 +172,8 @@ function faDepotIssue(fi, mode) {
     if (x.relecture === 'pas-su') return Object.assign(pub, { raison: faRaison('pas-su') });
     return pub;
   }
+  // (23 déc., 5.786) Publiée mais EN VÉRIFICATION chez Vinted : publiée, « Vinted vérifie » dit — jamais « en ligne ».
+  if (x.etape === 'fait' && x.verification === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', verification: true, id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId), raison: faRaison('brouillon') };
   // (15 déc.) Brouillon demandé (`mode`), rangé et relu par son identifiant : « en brouillon » — jamais « en ligne » (pas vu).
   if (mode === 'brouillon' && x.etape === 'fait' && x.enLigne !== true && /^\d{4,15}$/.test(String(x.draftId || ''))) return { etat: 'brouillon', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) + '/edit' };
   if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };

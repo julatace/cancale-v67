@@ -12,10 +12,11 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { pageExtensionsIci } from '../navigateurExtension.js';   // (23 déc.) la page des extensions de CE navigateur
 import { useLangue } from '../i18n/react.js';
 import { Groupe, Rangee, Bouton, Pastille, Progression } from '../natif/index.js';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
-import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree } from './regle.js';
+import { SITES_PARCOURS, LIENS_EXTENSION, etapesMontrees, etapesPourSites, suivanteMontree, pasInstallation, sommaireVisible, premiersGestes } from './regle.js';
 import { cleNomOffre } from '../abonnement/offresInclus.js';   // (21 déc.) la source des offres
 import { ChoixForfait } from '../abonnement/ChoixForfait.jsx';   // (21 déc.) le MÊME composant que Paramètres → Abonnement
 import './demarrage.css';
@@ -48,10 +49,15 @@ const CLE_COURT = { plateformes: 'pl.court.compte', offre: 'pl.court.offre' };
 const CLE_SOMMAIRE = { plateformes: 'pl.sommaire.compte', offre: 'pl.sommaire.offre' };
 const court = (e) => tr(CLE_COURT[e] || 'dm.court.' + e);
 function Sommaire({ etats, aFaire, ebaySeul = false, onAller, onExemple }) {
+  // (23 déc.) Trois étapes visibles au plus : la courante et les deux suivantes ; les faites en une ligne (`sommaireVisible`).
+  const vis = sommaireVisible(aFaire, etats);
   return (
     <>
-      <Groupe titre={tr('dm.sommaire.groupe')} attrs={{ 'data-dm-sommaire': '' }}>
-        {aFaire.map((e, i) => (
+      <Groupe titre={tr('dm.sommaire.groupe')} attrs={{ 'data-dm-sommaire': '', 'data-dm-visibles': vis.montrees.length, 'data-dm-faites': vis.faites.length }}
+        pied={vis.apres ? tr('dm.sommaire.apres', { n: vis.apres }) : ''}>
+        {vis.faites.length ? <Rangee titre={tr('dm.sommaire.faites', { n: vis.faites.length })} sousTitre={vis.faites.map(court).join(' · ')} pastille={<Pastille ton="neutre">{tr('dm.etat.fait')}</Pastille>}
+          attrs={{ 'data-dm-faites-ligne': vis.faites.join(',') }}/> : null}
+        {vis.montrees.map((e) => ({ e, i: aFaire.indexOf(e) })).map(({ e, i }) => (
           <Rangee key={e} titre={court(e)} sousTitre={tr(e === 'comptes' && ebaySeul ? 'dm.sommaire.comptesEbay' : CLE_SOMMAIRE[e] || 'dm.sommaire.' + e)} pastille={<EtatEtape x={etats[e]}/>} fin="chevron"
             icone={<span className="dm-num" aria-hidden="true">{i + 1}</span>}
             onClick={() => onAller(e)} attrs={{ 'data-dm-etape': e, 'data-etat': etats[e] ? etats[e].etat : 'afaire' }}/>
@@ -145,6 +151,7 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEb
         {navExt && navExt.geste === 'brancher' && onBrancher ? <Rangee titre={tr('dm.ext.brancher')} fin="chevron" onClick={onBrancher} attrs={{ 'data-dm-brancher': '' }}/> : null}
         {onDetails ? <Rangee titre={tr('dm.ext.details')} fin="chevron" onClick={onDetails} attrs={{ 'data-dm-ext-details': '' }}/> : null}
       </Groupe>
+      <PasAPas pas={pasInstallation(inst, ext)} nav={nom}/>
       {besoin.length ? (
         <Groupe titre={tr('dm.ext.besoin.groupe')} attrs={{ 'data-dm-ext-besoin': besoin.join(',') }}>
           {besoin.map((x) => <Rangee key={x} titre={NOM_SITE[x]} icone={<MarqueSite site={x} taille={24} forme="tuile"/>}
@@ -153,6 +160,38 @@ function PageExtension({ ext, navExt, inst, pageExt, onBrancher, onDetails, onEb
       ) : null}
       {ext.etat !== 'fait' ? <SansExtension onEbay={onEbay} onImporter={onImporter}/> : null}
     </>
+  );
+}
+
+// ── (23 déc., ext-accueil) LE PAS-À-PAS EN IMAGES (zip tant que la fiche de la boutique n'est pas posée ; Orion) ──────────────
+// Une phrase par pas, une image schématique (dessinée ici : jamais une capture d'un autre logiciel donnée pour vraie).
+// Rien ne se coche ici : l'étape se coche quand le pont VOIT l'extension (preuve en direct, `etatExtensionDirect`).
+function PasImage({ cle }) {
+  const fen = <><rect x="6" y="8" width="148" height="84" rx="9" className="dm-pi-fond"/><rect x="6" y="8" width="148" height="16" rx="9" className="dm-pi-barre"/>
+    <circle cx="16" cy="16" r="2.5" className="dm-pi-point"/><circle cx="24" cy="16" r="2.5" className="dm-pi-point"/><circle cx="32" cy="16" r="2.5" className="dm-pi-point"/></>;
+  const vise = (x, y, w, h) => <rect x={x} y={y} width={w} height={h} rx="5" className="dm-pi-vise"/>;
+  const dessins = {
+    telecharger: <>{fen}<path d="M80 36v26m-10-10 10 10 10-10" className="dm-pi-trait"/><rect x="62" y="68" width="36" height="6" rx="3" className="dm-pi-plein"/></>,
+    dezipper: <>{fen}<rect x="36" y="38" width="30" height="36" rx="4" className="dm-pi-boite"/><path d="M51 38v36" className="dm-pi-zip"/><path d="M72 56h14m-5-5 5 5-5 5" className="dm-pi-trait"/><path d="M96 44h22l6 6v24H96z" className="dm-pi-dossier"/></>,
+    extensions: <>{fen}<rect x="40" y="10" width="80" height="12" rx="6" className="dm-pi-adresse"/>{vise(118, 32, 30, 12)}<rect x="122" y="35" width="22" height="6" rx="3" className="dm-pi-plein"/><rect x="14" y="34" width="60" height="5" rx="2" className="dm-pi-ligne"/></>,
+    charger: <>{fen}{vise(12, 30, 52, 14)}<rect x="16" y="34" width="44" height="6" rx="3" className="dm-pi-plein"/><path d="M96 52h22l6 6v20H96z" className="dm-pi-dossier"/><path d="M70 37c14 0 22 6 26 15" className="dm-pi-trait"/></>,
+    fichier: <><rect x="52" y="6" width="56" height="88" rx="10" className="dm-pi-fond"/><path d="M68 30h18l6 6v24H68z" className="dm-pi-dossier"/>{vise(60, 68, 40, 12)}</>,
+    autoriser: <><rect x="52" y="6" width="56" height="88" rx="10" className="dm-pi-fond"/><rect x="58" y="36" width="44" height="30" rx="6" className="dm-pi-boite"/>{vise(64, 54, 32, 9)}</>,
+    revenir: <><rect x="52" y="6" width="56" height="88" rx="10" className="dm-pi-fond"/><path d="M92 50H68m6-6-6 6 6 6" className="dm-pi-trait"/><rect x="64" y="66" width="32" height="6" rx="3" className="dm-pi-plein"/></>,
+    appstore: <><rect x="52" y="6" width="56" height="88" rx="10" className="dm-pi-fond"/><rect x="66" y="24" width="28" height="28" rx="7" className="dm-pi-boite"/>{vise(64, 62, 32, 12)}</>,
+    ouvrirVrm: <><rect x="52" y="6" width="56" height="88" rx="10" className="dm-pi-fond"/><rect x="58" y="12" width="44" height="9" rx="4" className="dm-pi-adresse"/><rect x="62" y="30" width="36" height="5" rx="2" className="dm-pi-ligne"/><rect x="62" y="40" width="28" height="5" rx="2" className="dm-pi-ligne"/></>,
+  };
+  return <svg className="dm-pi" viewBox="0 0 160 100" role="img" aria-hidden="true" data-dm-pas-image={cle}>{dessins[cle] || fen}</svg>;
+}
+function PasAPas({ pas, nav }) {
+  if (!pas || !pas.length) return null;
+  return (
+    <Groupe titre={tr('dm.pas.groupe')} attrs={{ 'data-dm-pas': pas.join(',') }}>
+      {pas.map((k, i) => <div key={k} className="dm-pas" data-dm-pas-etape={k}>
+        <PasImage cle={k}/>
+        <p className="dm-pas-texte"><span className="dm-num" aria-hidden="true">{i + 1}</span>{tr('dm.pas.' + k, { nav: nav || 'Chrome', page: pageExtensionsIci() })}</p>
+      </div>)}
+    </Groupe>
   );
 }
 
@@ -227,13 +266,23 @@ function PageHistorique({ h }) {
 }
 
 // ── 6. Tout est prêt ───────────────────────────────────────────────────────────────────────
-function PagePret({ etats, aFaire, onAller, onImporter }) {
+function PagePret({ etats, aFaire, onAller, onImporter, sites = [], onGeste = null }) {
   const h = etats.historique;
   const import12 = h && h.etat !== 'inutile';
+  // (23 déc.) Les premiers gestes utiles : trois au plus, selon SES sites, ceux de l'extension seulement si elle répond.
+  const visP = sommaireVisible(aFaire, etats);   // trois étapes visibles au plus, ici aussi
+  const gestes = onGeste ? premiersGestes({ sites, extensionLa: !!(etats.extension && etats.extension.etat === 'fait') }) : [];
   return (
     <>
-      <Groupe titre={tr('dm.pret.groupe')} attrs={{ 'data-dm-pret': aFaire.filter((e) => !fait(etats[e])).length }}>
-        {aFaire.map((e) => (
+      {gestes.length ? (
+        <Groupe titre={tr('dm.gestes.groupe')} attrs={{ 'data-dm-gestes': gestes.map((g) => g.cle).join(',') }}>
+          {gestes.map((g) => <Rangee key={g.cle} titre={tr('dm.gestes.' + g.cle)} fin="chevron" onClick={() => onGeste(g.tab)} attrs={{ 'data-dm-geste': g.cle }}/>)}
+        </Groupe>
+      ) : null}
+      <Groupe titre={tr('dm.pret.groupe')} attrs={{ 'data-dm-pret': aFaire.filter((e) => !fait(etats[e])).length }} pied={visP.apres ? tr('dm.sommaire.apres', { n: visP.apres }) : ''}>
+        {visP.faites.length ? <Rangee titre={tr('dm.sommaire.faites', { n: visP.faites.length })} sousTitre={visP.faites.map(court).join(' · ')} pastille={<Pastille ton="neutre">{tr('dm.etat.fait')}</Pastille>}
+          attrs={{ 'data-dm-faites-ligne': visP.faites.join(',') }}/> : null}
+        {visP.montrees.map((e) => (
           <Rangee key={e} titre={court(e)} pastille={<EtatEtape x={etats[e]}/>} fin={fait(etats[e]) ? null : 'chevron'}
             onClick={fait(etats[e]) ? null : () => onAller(e)} attrs={{ 'data-dm-reste': e, 'data-etat': etats[e] ? etats[e].etat : 'afaire' }}/>
         ))}
@@ -269,7 +318,7 @@ function PagePret({ etats, aFaire, onAller, onImporter }) {
 export default function Demarrage({
   etape = null, etats, ext, navExt = null, inst, pageExt = '', captes = {}, sites = ['vinted'], telephone = false,
   plateformesDepart = [], etiquetage = null, prenom = '', accueil = false, accueilForce = false, onAccueil = null, email = '', donnees = null, abo = null,
-  onAller, onPlusTard, onFin, onChoisirPlateformes, onChoisirOffre = null, onPayer = null, onBrancher, onExemple, onEbay, onDetailsExtension, onImporter = null,
+  onAller, onPlusTard, onFin, onGeste = null, onChoisirPlateformes, onChoisirOffre = null, onPayer = null, onBrancher, onExemple, onEbay, onDetailsExtension, onImporter = null,
 }) {
   useLangue();
   const [choix, setChoix] = React.useState(() => (plateformesDepart && plateformesDepart.length ? plateformesDepart : ['vinted']));
@@ -383,7 +432,7 @@ export default function Demarrage({
           {etape === 'comptes' ? <PageComptes sites={sites} captes={captes} ouOuvrir={ouOuvrir} onEbay={onEbay} donnees={donnees}/> : null}
           {etape === 'etiquetage' ? <div className="dm-etiquetage" data-dm-etiquetage={etats.etiquetage ? etats.etiquetage.etat : ''}>{etiquetage}</div> : null}
           {etape === 'historique' ? <PageHistorique h={etats.historique}/> : null}
-          {etape === 'pret' ? <PagePret etats={{ ...etats, extension: ext }} aFaire={A_FAIRE} onAller={aller} onImporter={onImporter}/> : null}
+          {etape === 'pret' ? <PagePret etats={{ ...etats, extension: ext }} aFaire={A_FAIRE} onAller={aller} onImporter={onImporter} sites={sites} onGeste={onGeste}/> : null}
         </div>
       </div>
       <footer className="dm-pied">

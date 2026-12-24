@@ -29,7 +29,7 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d ? '  → ' + d : '')); } };
 const ctx0 = {};
 try {
-  vm.runInNewContext([bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG),
+  vm.runInNewContext([bloc(BG, '// <reponses-rapides-mots>', '// </reponses-rapides-mots>'), bloc(BG, '// <reponses-rapides-regle>', '// </reponses-rapides-regle>'), bloc(BG, '// <lot-relance-regle>', '// </lot-relance-regle>'), bloc(BG),
     'function palierContreOffre' + BG.split('function palierContreOffre')[1].split('\n}\n')[0] + '\n}', 'function reglagesPaliersExt' + BG.split('function reglagesPaliersExt')[1].split('\n}\n')[0] + '\n}',
     'const PALIERS_DEFAUT_EXT = { paliers: [50, 80, 100] };', 'function plancherAbsoluPalier' + BG.split('function plancherAbsoluPalier')[1].split('\n}\n')[0] + '\n}',
     'function plancherPalier' + BG.split('function plancherPalier')[1].split('\n}\n')[0] + '\n}', 'function prixPaliersExt' + BG.split('function prixPaliersExt')[1].split('\n}\n')[0] + '\n}',

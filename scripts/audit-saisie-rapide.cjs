@@ -70,6 +70,7 @@ async function audit(mut, bavard) {
   const dit = (c, m, d) => { if (!c) ko++; if (bavard) console.log((c ? '✅ ' : '❌ ') + m + (!c && d != null ? ' — ' + d : '')); };
   const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' — a levé', String(e && e.stack || e).split('\n').slice(0, 2).join(' ')); } };
   const P = await charger('src/prixAchatVente.js', mut);
+  const PT = await import('file://' + path.join(R, 'src', 'prixAchatTexte.js'));   // (24 déc.) le texte de la demande vit à part (budget-vitesse)
   const V = await charger('src/venteAilleurs.js', mut);
   const RV = await charger('src/rechercheVocale.js', mut);
   const G = await import('file://' + path.join(R, 'src', 'gesteAnnulable.js'));
@@ -93,11 +94,11 @@ async function audit(mut, bavard) {
     dit(JSON.stringify(l.map((v) => v.tx)) === '["7001","7002"]', 'P1 seules les ventes prouvées, sans prix, de moins de 3 jours, avec un N° (7001, 7002)', JSON.stringify(l.map((v) => v.tx)));
     const sansPreuve = P.ventesSansPrix({ ...args, paires: paires.filter((p) => p.tx !== '7001') });
     dit(!sansPreuve.some((v) => v.tx === '7001'), 'P2 une vente lue mais NON prouvée n\'est jamais demandée');
-    const t1 = P.texteDemande([l[0]]);
+    const t1 = PT.texteDemande([l[0]]);
     dit(t1 && t1.title === 'Vendu 80 € · N°124' && /saisir ton prix d[’']achat/.test(t1.body), 'P3 « Vendu 80 € · N°124 » + le geste « saisir ton prix d’achat » (15 nov.)', JSON.stringify(t1));
-    { const tp = P.texteDemande([{ num: '124', eur: 80, titre: 'Nike Air Max 1 blanche' }]);
+    { const tp = PT.texteDemande([{ num: '124', eur: 80, titre: 'Nike Air Max 1 blanche' }]);
       dit(tp && tp.title === 'Vendu 80\u00a0€ · Nike Air Max 1 blanche' && /^N°124 · /.test(tp.body) && tp.title.length <= 40 && tp.body.length <= 90, 'P3b (15 nov.) avec le nom de la paire : « Vendu 80 € · Nike Air Max 1 blanche » / « N°124 · touche pour saisir… »', JSON.stringify(tp)); }
-    const t2 = P.texteDemande(l);
+    const t2 = PT.texteDemande(l);
     dit(t2 && /^2 ventes sans prix d’achat$/.test(t2.title) && /N°124, N°B12/.test(t2.body), 'P4 deux ventes en même temps ⇒ UN texte qui les regroupe', JSON.stringify(t2));
     dit(P.estNuitParis(Date.parse(NUIT)) === true && P.estNuitParis(Date.parse('2026-11-11T06:30:00Z')) === true && P.estNuitParis(MAINT) === false && P.estNuitParis(Date.parse('2026-07-11T20:30:00Z')) === true,
       'P5 la nuit, heure de Paris (22 h – 8 h, hiver comme été)');

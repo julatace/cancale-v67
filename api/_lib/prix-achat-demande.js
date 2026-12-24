@@ -26,7 +26,8 @@ import { ordreStable, finALaFrontiere } from './ordre-stable.js';
 import { sendPushToAll, pushCategorieActive } from './push.js';
 import { classifyOrderStatus } from './ventes-regle.js';
 import { prixAchatDe } from './prix-achat-regle.js';
-import { CLE_DEMANDES, estNuitParis, texteDemande, lienDemande, aDemander, reserver, MAX_GROUPE, ventesSansPrix, corpsDemande } from '../../src/prixAchatVente.js';
+import { CLE_DEMANDES, estNuitParis, lienDemande, aDemander, reserver, MAX_GROUPE, ventesSansPrix, corpsDemande } from '../../src/prixAchatVente.js';
+import { texteDemande } from '../../src/prixAchatTexte.js';   // (24 déc.) le texte, à part (budget-vitesse)
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const cle = () => process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || '';

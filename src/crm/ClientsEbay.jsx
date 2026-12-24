@@ -142,7 +142,7 @@ function Exclus({ headers, compte, confirm }) {
   const [l, setL] = React.useState(undefined), [err, setErr] = React.useState(''), [aj, setAj] = React.useState(null);
   const charger = React.useCallback(async () => { setL(undefined); try { const j = await appelCrm('crmexclus', {}, headers, compte); setL(j.exclus); } catch (e) { setErr(e.message); setL(null); } }, []);
   React.useEffect(() => { charger(); }, []);
-  const reintegrer = async (e) => { try { const j = await appelCrm('crmreintegrer', { site: e.site, id: e.id }, headers, compte, true); setL(j.exclus); } catch (x) { setErr(tr('crm.erreur', { raison: x.message })); } };
+  const reintegrer = async (e) => { try { const j = await appelCrm('crmreintegrer', { site: e.site, id: e.id, ...(e.compte ? { portee: e.compte } : {}) }, headers, compte, true); setL(j.exclus); } catch (x) { setErr(tr('crm.erreur', { raison: x.message })); } };
   const ajouter = async () => {
     const id = cleExclusion(aj.site, aj.id);
     if (!await confirm({ title: tr('crm.exclus.confirmer.titre', { id }), desc: tr('crm.exclus.confirmer.desc', { site: NOM_SITE[aj.site] }), ok: tr('crm.exclus.confirmer.ok'), cancel: tr('crm.annuler') })) return undefined;
@@ -153,7 +153,7 @@ function Exclus({ headers, compte, confirm }) {
   if (l === null) return <PasSu onRelire={charger} raison={err}/>;
   return <>
     <Groupe titre={tr('crm.exclus.titre')} pied={tr('crm.exclus.pied')} attrs={{ 'data-crm-exclus': l.length }}>
-      {l.map((e) => <Rangee key={e.site + e.id} titre={e.id} sousTitre={`${NOM_SITE[e.site]}${e.le ? ' · ' + tr('crm.exclus.depuis', { date: jour(e.le) }) : ''}${e.note ? ' · ' + e.note : ''}`}
+      {l.map((e) => <Rangee key={e.site + e.id + (e.compte || '')} titre={e.id} sousTitre={`${NOM_SITE[e.site]}${e.compte ? ' · ' + tr('excl.portee.compte', { nom: e.compte }) : ''}${e.le ? ' · ' + tr('crm.exclus.depuis', { date: jour(e.le) }) : ''}${e.note ? ' · ' + e.note : ''}`}
         actions={[{ cle: 'reintegrer', libelle: tr('crm.exclus.reintegrer'), ton: 'neutre', onClick: () => reintegrer(e), franc: true }]} attrs={{ 'data-crm-exclu-ligne': e.site + ':' + e.id }}/>)}
       <Rangee titre={tr('crm.exclus.ajouter')} fin="chevron" onClick={() => setAj({ site: 'ebay', id: '', note: '' })} attrs={{ 'data-crm-exclure-ouvrir': '' }}/>
     </Groupe>

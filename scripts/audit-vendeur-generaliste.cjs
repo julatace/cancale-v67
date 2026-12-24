@@ -33,6 +33,7 @@ const { sourceApp } = require('./_source-app.cjs');
 
 // Les textes de chaussure PERMIS hors garde « sneakers » (fichier, motif, raison).
 const PERMIS = [
+  ['src/reponsesArticle.js', /^'semelle interieure'$/, 'RART_MOTS : un mot RECONNU dans la question d’un acheteur (normalisé, sans accent) pour le sujet « mesures » — jamais affiché (23 déc., ext-accueil 5.783)'],
   ['src/simulationCompte.js', /^'Sneakers · Solo · /, 'nom d’un scénario de la simulation de création de compte (propriétaire seul) : le profil « Sneakers » nommé'],
   ['src/App.jsx', /^'\^\(\?:chaussures|^'\(taille\|pointure/, 'expression de lecture d’un titre (aucun texte affiché)'],
   ['src/App.jsx', /^'Chaussures( enfants)?'$/, 'catégorie Leboncoin (le nom du site), choisie seulement pour un article chaussure'],
