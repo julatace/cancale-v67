@@ -136,7 +136,7 @@ export default {
   "p2.heure.prevue": "Prevista · {jour} hacia las {heure}",
   "p2.heure.progQui": "eBay la publica solo, sin coste.",
   "p2.heure.prevueQui": "VRM la publicará a la hora.",
-  "p2.heure.modifier": "Cambiar",
+  "p2.heure.modifier": "Editar",
   "p2.heure.maintenant": "Publicar ahora",
   "p2.heure.annuler": "Cancelar",
   "p2.heure.valider": "Confirmar",

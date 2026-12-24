@@ -146,8 +146,8 @@ export const TYPES_JOURNAL = {
   moderation_restreint: 'Compte limité par Vinted',
   // (13 déc., automatismes-clairs) les gestes des automatismes eBay du serveur (`ebay_tokens_automatismes.journal`) et
   // l'arrêt d'un automatisme noté par l'extension (`auto_arret` : captcha, plafond, pause 403/429, compte restreint…).
-  ebay_auto: 'Automatisme eBay',
-  auto_arret: 'Automatisme arrêté',
+  ebay_auto: 'Automatisation eBay',
+  auto_arret: 'Automatisation arrêtée',
   message_acheteur: 'Message à un acheteur',
   evaluation: 'Évaluation laissée',
   stock_auto: 'Stock remis à jour',
@@ -171,7 +171,7 @@ export const PREUVES_JOURNAL = {
   // (11 nov., 5.350) Ce que VINTED a fait, constaté par l'extension (jamais un geste de VRM).
   moderation: 'Constaté par l’extension en relisant ton dressing ou ton profil Vinted',
   // (13 déc., automatismes-clairs)
-  ebay_automatismes: 'Noté par le serveur dans le journal des automatismes eBay',
+  ebay_automatismes: 'Noté par le serveur dans le journal des automatisations eBay',
   oas: 'Noté par l’extension dans le journal des offres Leboncoin et Vestiaire',
 };
 // Ce qu'aucune ligne de la base ne note — dit tel quel à l'écran.
@@ -289,7 +289,7 @@ export function raisonAuto(r) {
 const raisonFavori = (r) => (r && r !== 'envoye' ? raisonAuto(r) : null);
 const RESULTAT_EBAY = { fait: 'ok', refuse: 'refuse', incertain: 'verifier', 'en-cours': 'en_cours', saute: 'saute' };
 const cents = (c) => (Number.isInteger(c) && c > 0 && c < 1e8 ? Math.round(c) / 100 : null);
-// Le journal des automatismes eBay (`ebay_tokens_automatismes.journal`, rangé par le serveur seul) : un geste = une ligne
+// Le journal des automatisations eBay (`ebay_tokens_automatismes.journal`, rangé par le serveur seul) : un geste = une ligne
 // { at, moteur, itemId, num, avantC, apresC, plancherC, etat, raison, compte }. Le réglage (« allumé / éteint ») est
 // SON clic, pas un geste automatique : il n'entre pas. Rien de personnel (jamais l'acheteur, jamais un titre).
 export function evenementsEbayAuto(lignes) {
@@ -489,7 +489,7 @@ export async function lireJournal({ userId, lireVendeur, lireService, neutre }) 
   const vc = await lireVendeur(`app_data?owner=eq.${userId}&id=like.journal_vc_*&select=id,e:data->e&order=meta->>at.desc.nullslast,id.asc&limit=100`);
   if (Array.isArray(vc) && Array.isArray(sources.extension)) sources.extension = [...sources.extension, ...vc];
   else if (!Array.isArray(vc)) pasLu.push('vestiaire');
-  // (13 déc., automatismes-clairs) Le journal des automatismes eBay du serveur. La ligne `ebay_tokens_automatismes` est
+  // (13 déc., automatismes-clairs) Le journal des automatisations eBay du serveur. La ligne `ebay_tokens_automatismes` est
   // invisible à SA session (migration 058 : rien de `ebay_tokens*` n'est rendu à un navigateur) ⇒ lue par la clé de
   // service, filtrée sur SON identifiant (jeton vérifié), et PROJETÉE : le journal et les seuls interrupteurs des moteurs.
   let ebayComptes = null;

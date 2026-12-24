@@ -62,7 +62,7 @@ export default {
     "other": "{n} Sendungsnummern gesendet."
   },
   "ebg.enchereFin": "Endet in {n} Min.",
-  "ebg.reglages": "Automatiken",
+  "ebg.reglages": "Automatisierungen",
   "ebg.retourAuto": "Auto-Rückgabe",
   "ebg.port": "Versand je Land",
   "ebg.pol.expedition": "Versandrichtlinien",

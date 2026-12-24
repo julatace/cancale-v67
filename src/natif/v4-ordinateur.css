@@ -508,7 +508,7 @@ html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-r
 /* (23 déc., parametres-coherence — audit qualité) « Nouveau » et « Réduire la barre » de la colonne : le dessin reste à 40 px
    (ou 32 px de haut pour la capsule « Nouveau »), la CIBLE du doigt ou de la souris fait au moins 44 × 44 (une zone invisible
    centrée, `::before`). Banc parametres-coherence C1 : rouge sous 44. */
-:root body .n-laterale-tete :is(.n-laterale-reduire, .n-laterale-plus) { position: relative; }
+html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-tete :is(.n-laterale-reduire, .n-laterale-plus) { position: relative !important; }
 :root body .n-laterale-tete :is(.n-laterale-reduire, .n-laterale-plus)::before {
   content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px);
   transform: translate(-50%, -50%); background: transparent; pointer-events: auto;

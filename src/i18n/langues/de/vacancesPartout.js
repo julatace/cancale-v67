@@ -66,7 +66,7 @@ export default {
   "vacp.absence.seul.sous": "Am {au}, beim Öffnen von VRM",
   "vacp.conf.pause": "Alles pausiert: Angebote, Preissenkungen, Favoriten, geplante Anzeigen.",
   "vacp.conf.absence": "Vinted: Wer schreibt, bekommt einmal deine Abwesenheitsnachricht.",
-  "vacp.confr.pause": "Die Automatiken laufen wieder.",
+  "vacp.confr.pause": "Die Automatisierungen laufen wieder.",
   "vacp.bilan.titre": "Deine Rückkehr",
   "vacp.bilan.annonces": "Anzeigen wieder online",
   "vacp.bilan.vinted": "Vinted-Konten wieder geöffnet",

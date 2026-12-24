@@ -218,7 +218,7 @@ export default {
   "ebst.pasSu.pas-su": "Not read.",
   "ebst.pasSu.not-connected": "eBay account not linked.",
   "ebst.reconnecter": "Reconnect",
-  "ebst.reessayer": "Retry",
+  "ebst.reessayer": "Try again",
   "ebst.relire": "Reload",
   "ebst.luA": "read at {h}",
   "ebst.compteLu": "account {c}",

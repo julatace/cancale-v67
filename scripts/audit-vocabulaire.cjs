@@ -44,6 +44,10 @@ const NOTIONS = [
   { notion: 'le prix sous lequel rien ne part seul', mot: 'prix mini', refuses: [/^Prix minimum\b/] },
   // « Réglages → … » reste juste pour un écran d'Apple (iPhone, Mac, iCloud, Orion) ; l'écran de VRM se nomme « Paramètres ».
   { notion: 'l’écran des réglages de l’app', mot: 'Paramètres', refuses: [/\bRéglages ?[→›] ?(Abonnement|Mise en ligne|Notifications|Automatismes|Apparence|Mon compte|Compte|Prix|Connexions|Aide|Données)\b/] },
+  // (23 déc., coordinateur — audit qualité) L'écran des automatisations s'appelle « Automatisations » partout (app, /tarifs, aide,
+  // extension, eBay) : « Automatismes » ne revient dans AUCUN texte visible. Le même mot dans les 5 langues (celui de l'extension).
+  { notion: 'ce qui part seul (l’écran et chaque réglage)', mot: 'Automatisations', refuses: [/\b[Aa]utomatismes?\b/],
+    parLangue: { es: /\b[Aa]utomatismos?\b/, it: /\b[Aa]utomatism[io]\b/, de: /\bAutomatik(en)?\b(?!modus)/ } },
 ];
 // Des clés dont le français est le mot d'une action mais qui disent AUTRE chose (un état, un titre) : jamais alignées.
 const HORS_TABLE = new Set([
@@ -117,6 +121,25 @@ async function juger(racine, { corriger = false } = {}) {
     const hors = Object.keys(fr).filter((k) => { const v = texte(fr[k]); return v && re.test(v); });
     dit(!hors.length, `V2 notion « ${n.notion} » : dire « ${n.mot} » (${hors.slice(0, 6).join(', ')})`);
   }
+  for (const n of NOTIONS) for (const [l, re] of Object.entries(n.parLangue || {})) {
+    const d = D[l] || {};
+    const hors = Object.keys(d).filter((k) => { const v = texte(d[k]); return v && re.test(v); });
+    dit(!hors.length, `V2 notion « ${n.notion} » en ${l} : un seul mot (${hors.slice(0, 6).join(', ')})`);
+  }
+  // V5 — les textes VISIBLES écrits hors des dictionnaires : chaînes du code (src/, api/_lib/, commentaires retirés) et pages d'aide.
+  for (const n of NOTIONS.filter((x) => x.parLangue)) {
+    const re = n.refuses[0], hors = [];
+    const fichiers = [];
+    const parcourir = (d) => { let es = []; try { es = fs.readdirSync(d, { withFileTypes: true }); } catch (_) { return; } for (const e of es) { const p = path.join(d, e.name); if (e.isDirectory()) { if (!/i18n|node_modules/.test(e.name)) parcourir(p); } else if (/\.(jsx?|html)$/.test(e.name)) fichiers.push(p); } };
+    parcourir(path.join(racine, 'src')); parcourir(path.join(racine, 'api', '_lib')); parcourir(path.join(racine, 'public', 'aide'));
+    for (const f of fichiers) {
+      let t = fs.readFileSync(f, 'utf8');
+      if (/\.html$/.test(f)) { t = t.replace(/<[^>]+>/g, ' '); if (re.test(t)) hors.push(path.relative(racine, f)); continue; }
+      t = t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+      for (const m of t.matchAll(/(['"`])((?:(?!\1)[^\\\n]|\\.){2,300}?)\1/g)) if (/\s/.test(m[2]) || /^[A-ZÀ-Ü]/.test(m[2])) { if (re.test(m[2]) && !/^[a-z0-9_./-]+$/.test(m[2])) { hors.push(path.relative(racine, f) + ' : ' + m[2].slice(0, 60)); break; } }
+    }
+    dit(!hors.length, `V5 notion « ${n.notion} » : aucun texte visible du code ni des pages d'aide ne dit l'ancien mot (${hors.slice(0, 6).join(' | ')})`);
+  }
   if (corriger) for (const [l, k, w] of corrections) reecrire(racine, l, k, w);
   return { ok, ko, corrections };
 }
@@ -131,6 +154,8 @@ async function juger(racine, { corriger = false } = {}) {
       ['fr', 'pdo.aussi', 'Publier aussi'],
       ['fr', 'ap.mini.titre', 'Prix minimum accepté'],
       ['fr', 'o3.faq.r1', 'Oui, dans Réglages → Abonnement.'],
+      ['fr', 'auto.titre', 'Automatismes'],
+      ['es', 'auto.titre', 'Automatismos'],
     ];
     let rouges = 0;
     for (const [l, k, v] of MUT) {

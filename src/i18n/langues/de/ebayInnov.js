@@ -89,7 +89,7 @@ export default {
   "ebi.q.description": "Schreib ein paar Sätze",
   "ebi.q.propose": "Vorschlag ({n}/80): {titre}",
   "ebi.q.geste.utiliser": "Übernehmen",
-  "ebi.q.geste.titre": "Ändern",
+  "ebi.q.geste.titre": "Bearbeiten",
   "ebi.q.geste.aspects": "Ausfüllen",
   "ebi.q.geste.photos": "Hinzufügen",
   "ebi.q.geste.description": "Schreiben",

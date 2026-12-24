@@ -560,7 +560,7 @@ export default {
   "na.qp.nePlusSous": "Ne plus te demander ?",
   "na.qp.nePlusOui": "Oui, ne plus demander",
   "na.qp.nePlusNon": "Continuer à demander",
-  "na.qp.nePlusPq": "VRM posera seul le prix proposé quand il est sûr (tes ventes ou ta marge), jamais sous ton prix minimum ni sous ton plancher. Sans prix sûr, il te demandera quand même. Réversible dans Réglages → Mise en ligne.",
+  "na.qp.nePlusPq": "VRM posera seul le prix proposé quand il est sûr (tes ventes ou ta marge), jamais sous ton prix minimum ni sous ton plancher. Sans prix sûr, il te demandera quand même. Réversible dans Paramètres → Mise en ligne.",
   "na.qp.poseParVrm": "Prix posé par VRM : {prix} €",
   "na.detour.titre": "Détourer les photos",
   "na.detour.sous": "Sur ton fond, l'original gardé",

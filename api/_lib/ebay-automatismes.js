@@ -796,7 +796,7 @@ export function creerAutomatismesEbay(d) {
   async function lire(b, ctx) {
     const ref = refDe(ctx.compte);
     const e = await etatDe(ctx.owner);
-    if (e === undefined) return refus(503, 'pas-su', 'Je n\'ai pas pu relire tes automatismes eBay — rien n\'a changé. Réessaie dans un moment.');
+    if (e === undefined) return refus(503, 'pas-su', 'Je n\'ai pas pu relire tes automatisations eBay — rien n\'a changé. Réessaie dans un moment.');
     const lv = await lectureVendeur({ owner: ctx.owner, lireReglageVendeur: d.lireReglageVendeur });
     const pd = lv.planchers === undefined ? 'pas-su' : planchersDit(lv.planchers);
     const maj = majorationDe(lv.majoration, ref);
@@ -842,11 +842,11 @@ export function creerAutomatismesEbay(d) {
     const ref = refDe(ctx.compte);
     if (!obj(b.reglages)) return refus(400, 'reglages', 'Réglages illisibles — rien n\'a changé.');
     const e = await etatDe(ctx.owner);
-    if (e === undefined) return refus(503, 'pas-su', 'Je n\'ai pas pu relire tes automatismes eBay — rien n\'a changé.');
+    if (e === undefined) return refus(503, 'pas-su', 'Je n\'ai pas pu relire tes automatisations eBay — rien n\'a changé.');
     const avant = e.comptes[ref] ? e.comptes[ref].reglages : reglagesCompte(null);
     const apres = avecReglages(avant, b.reglages);
     const neufs = allumes(avant, apres);
-    if (neufs.length && b.confirme !== true) return refus(400, 'confirmation', 'Confirme pour allumer cet automatisme — rien n\'a changé.', { allumes: neufs });
+    if (neufs.length && b.confirme !== true) return refus(400, 'confirmation', 'Confirme pour allumer cette automatisation — rien n\'a changé.', { allumes: neufs });
     // (9 déc., E8) Allumé : l'heure de l'allumage est posée ICI (seules les annonces Vinted mises en ligne après comptent)
     // et la photographie des annonces déjà là est refaite au prochain passage. Ce qui a déjà été tenté reste noté.
     const allumeVinted = neufs.includes('vinted');

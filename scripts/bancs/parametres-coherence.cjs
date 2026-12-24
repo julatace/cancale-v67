@@ -28,11 +28,14 @@ const capt = (pg, nom) => pg.screenshot({ path: path.join(SHOTS, nom + '.png'), 
 
 const mesurerRangees = (pg) => pg.evaluate(() => {
   const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && !e.closest('[hidden]'); };
-  const rangs = [...document.querySelectorAll('[data-parametres] [data-reglage-id], [data-parametres] [data-categorie-ouvrir]')].filter(vis);
+  // Une RANGÉE (pas un groupe de pilules `role=radiogroup` : chacune de ses pilules est mesurée comme une cible, plus bas).
+  const cible = (e) => { const b = e.getBoundingClientRect(), z = getComputedStyle(e, '::before'); const zh = z.content && z.content !== 'none' && z.position === 'absolute' ? parseFloat(z.height) || 0 : 0; return Math.max(b.height, Math.min(zh, 200)); };
+  const rangs = [...document.querySelectorAll('[data-parametres] [data-reglage-id], [data-parametres] [data-categorie-ouvrir]')].filter(vis).filter((e) => e.getAttribute('role') !== 'radiogroup');
+  const pilules = [...document.querySelectorAll('[data-parametres] [role="radiogroup"] > [role="radio"]')].filter(vis).filter((e) => cible(e) < 43.5).map((e) => 'pilule:' + (e.getAttribute('data-apparence') || '') + ':' + Math.round(cible(e)));
   const petites = rangs.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => (e.getAttribute('data-reglage-id') || e.getAttribute('data-categorie-ouvrir')) + ':' + Math.round(e.getBoundingClientRect().height) + ':' + e.className.slice(0, 40));
   const pleins = [...document.querySelectorAll('.sb-btn-plein, [data-variante="plein"], .n-bouton-plein')].filter(vis).length;
   const deborde = document.documentElement.scrollWidth > window.innerWidth + 1;
-  return { n: rangs.length, petites, pleins, deborde };
+  return { n: rangs.length, petites: petites.concat(pilules), pleins, deborde };
 });
 
 async function parametres(nav, W, theme) {
@@ -68,7 +71,7 @@ async function parametres(nav, W, theme) {
       const bord = document.elementFromPoint(cx, cy - h / 2 + 1);
       return { c: e.className, w: Math.round(w), h: Math.round(h), atteint: !!(bord && (bord === e || e.contains(bord))) };
     }));
-    const petites = cibles.filter((c) => c.w < 44 || c.h < 44 || !c.atteint);
+    const petites = cibles.filter((c) => c.w < 44 || c.h < 44 || c.w > 64 || c.h > 64 || !c.atteint);   // ≤ 64 : une zone qui déborde sur la colonne prendrait les touchers voisins
     dit(cibles.length >= 2 && !petites.length, `${nom} C1 « Nouveau » et « Réduire la barre » : cible ≥ 44 × 44, atteinte au bord`, JSON.stringify(cibles));
   }
   const erreurs = o.erreurs.filter((e) => !/ResizeObserver/.test(e));

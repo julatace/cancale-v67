@@ -71,7 +71,7 @@ export default {
   "pil.fn.messages": "Messages",
   "pil.fn.semaine": "Ma semaine",
   "pil.fn.prixmarche": "Prix du marché",
-  "pil.fn.automatisations": "Automatismes",
+  "pil.fn.automatisations": "Automatisations",
   "pil.fn.communaute": "Communauté",
   "pil.fn.emails": "E-mails",
   "pil.fn.parrainage": "Parrainage",
