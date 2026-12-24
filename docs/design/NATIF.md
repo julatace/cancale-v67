@@ -60,7 +60,7 @@ chiffre d'affiche 34/40 700 (`--n-t-affiche`, approche -0,02 em) · titre d'écr
 l'ordinateur** (`--n-t-grand`, -0,02 em) · chiffre de case 22/28 600 (`--n-t-chiffre`) · titre de section 17/24 600
 (`--n-t-section`, en minuscules, encre, -0,01 em) · titre de barre 17/22 600 (`--n-t-barre`) · **corps 15/22 400**
 (`--n-t-corps` ; 600 pour un prix, `-fort`) · contrôle 15/20 500 (`--n-t-controle`) · légende 13/18 (`--n-t-second`) ·
-en-tête de groupe 13/18 600 gris EN MINUSCULES (`--n-t-groupe`) · méta 12/16 (`--n-t-legende`) · libellé d'onglet 11/13 500 (24 déc. ; 10,5/12 avant)
+en-tête de groupe 13/18 600 gris EN MINUSCULES (`--n-t-groupe`) · méta 12/16 (`--n-t-legende`) · libellé d'onglet 11/12 500 (24 déc. ; 10,5/12 avant)
 (hors échelle). Interlignes au pas de 2, hauteurs de bloc au pas de 4. **Jamais de capitales** (`text-transform: uppercase`
 seulement sur la plaque du N° et le champ où l'on tape un N°). Gardes : `scripts/audit-design-md.cjs` (D5 l'échelle),
 banc `scripts/bancs/typo-15.cjs`.

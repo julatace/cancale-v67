@@ -99,7 +99,7 @@
     --n-t-groupe: 600 13px/18px var(--n-police);     /* l'en-tête d'un groupe (gris, en minuscules — jamais de capitales) */
     --n-t-legende: 400 12px/16px var(--n-police);    /* méta : date, compteur, étiquette */
     --n-t-legende-fort: 600 12px/16px var(--n-police);
-    --n-t-onglet: 500 11px/13px var(--n-police);   /* le libellé de la barre d’onglets, nulle part ailleurs — (24 déc., Julien) 10,5 ⇒ 11 px, plus lisible */
+    --n-t-onglet: 500 11px/12px var(--n-police);   /* le libellé de la barre d’onglets, nulle part ailleurs — (24 déc., Julien) 10,5 ⇒ 11 px, plus lisible */
     /* l'approche (letter-spacing) va avec la taille : serrée en grand, nulle au corps */
     --n-ap-affiche: -0.02em;
     --n-ap-grand: -0.02em;
