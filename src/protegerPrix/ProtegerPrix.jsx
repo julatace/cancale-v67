@@ -10,6 +10,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Segmente, Bouton } from '../natif/index.js';
 import { REGLE_PRIX_CLE, REGLE_PRIX_BORNES, regleGeneralePct } from '../plancherPrix.js';
+import './protegerPrix.css';
 
 // L'état lu : { choix: 'regle' | 'mini' | null, pct: entier | null }. `choix` null ⇒ jamais choisi (la question se pose).
 export function protectionLue(v) {
@@ -51,34 +52,34 @@ export default function ProtegerPrix({ load, save, onPoserMini = null }) {
   const choisir = (c) => { if (c === 'mini') ecrire('mini', null); else { setEtat({ choix: 'regle', pct: etat.pct }); } };
   const exemple = lu != null ? lu : null;   // sur 100 € affichés, le plancher est « lu » €
   return (
-    <div className="vrm-pp" data-proteger-prix="" data-pp-choix={etat.choix || ''} data-pp-pct={etat.pct == null ? '' : etat.pct}>
+    <div className="vrm-protp" data-proteger-prix="" data-pp-choix={etat.choix || ''} data-pp-pct={etat.pct == null ? '' : etat.pct}>
       <Groupe titre={tr('protp.titre')} pied={tr('protp.pied')}>
-        <div className="vrm-pp-corps">
+        <div className="vrm-protp-corps">
           <Segmente libelle={tr('protp.titre')} valeur={etat.choix} onChange={choisir}
             options={[{ cle: 'regle', libelle: tr('protp.choix.regle') }, { cle: 'mini', libelle: tr('protp.choix.mini') }]}/>
           {etat.choix === 'regle' ? (
-            <div className="vrm-pp-regle" data-pp-regle="">
-              <label className="vrm-pp-champ">
+            <div className="vrm-protp-regle" data-pp-regle="">
+              <label className="vrm-protp-champ">
                 <span>{tr('protp.regle.champ')}</span>
                 <input type="text" inputMode="numeric" value={saisie} placeholder="—" aria-invalid={saisie !== '' && lu == null}
                   onChange={(e) => setSaisie(e.target.value)} data-pp-saisie=""/>
                 <span aria-hidden="true">%</span>
               </label>
-              <p className="vrm-pp-note" data-pp-exemple={exemple == null ? '' : exemple}>
+              <p className="vrm-protp-note" data-pp-exemple={exemple == null ? '' : exemple}>
                 {saisie !== '' && lu == null ? tr('protp.regle.bornes', { min: REGLE_PRIX_BORNES[0], max: REGLE_PRIX_BORNES[1] })
                   : exemple != null ? tr('protp.regle.exemple', { p: exemple }) : tr('protp.regle.vide')}
               </p>
-              <div className="vrm-pp-gestes">
+              <div className="vrm-protp-gestes">
                 <Bouton onClick={() => { if (lu != null) ecrire('regle', lu); }} indisponible={lu == null || lu === etat.pct} raison={tr('protp.regle.bornes', { min: REGLE_PRIX_BORNES[0], max: REGLE_PRIX_BORNES[1] })} attrs={{ 'data-pp-poser': '' }}>{tr('protp.regle.poser')}</Bouton>
                 {etat.pct != null ? <Bouton variante="texte" onClick={() => { setSaisie(''); ecrire('mini', null); }} attrs={{ 'data-pp-eteindre': '' }}>{tr('protp.regle.eteindre')}</Bouton> : null}
               </div>
             </div>
           ) : etat.choix === 'mini' ? (
-            <div className="vrm-pp-mini" data-pp-mini="">
-              <p className="vrm-pp-note">{tr('protp.mini.note')}</p>
+            <div className="vrm-protp-mini" data-pp-mini="">
+              <p className="vrm-protp-note">{tr('protp.mini.note')}</p>
               {typeof onPoserMini === 'function' ? <Bouton onClick={onPoserMini} attrs={{ 'data-pp-poser-mini': '' }}>{tr('protp.mini.poser')}</Bouton> : null}
             </div>
-          ) : <p className="vrm-pp-note" data-pp-question="">{tr('protp.question')}</p>}
+          ) : <p className="vrm-protp-note" data-pp-question="">{tr('protp.question')}</p>}
         </div>
       </Groupe>
     </div>);

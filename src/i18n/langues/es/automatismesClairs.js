@@ -51,7 +51,7 @@ export default {
   "ac.f.joursN": "{n} d",
   "ac.f.comptes": "Cuentas",
   "ac.a.offres.t": "Aceptar ofertas",
-  "ac.a.offres.court": "Oferta por encima del mínimo: aceptada",
+  "ac.a.offres.court": "Oferta ≥ precio mín. o regla: aceptada",
   "ac.a.offres.fait": "Una oferta igual o superior a tu precio mínimo se acepta sola, de 3 a 20 min después.",
   "ac.a.offres.pq": "Sin precio mínimo, no se acepta ninguna oferta en ese artículo. El retraso es aleatorio. Una cuenta «valiosa», una nota baja del comprador o una pausa de Vinted lo detienen todo.",
   "ac.a.offres.g1": "Nunca bajo tu precio mínimo",

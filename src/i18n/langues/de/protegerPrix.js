@@ -2,8 +2,8 @@
 export default {
   "protp.titre": "Wie schützt du deine Preise?",
   "protp.pied": "Der Mindestpreis eines Artikels gilt immer zuerst. Ohne beides ändert VRM den Preis nie allein.",
-  "protp.choix.regle": "Eine allgemeine Regel",
-  "protp.choix.mini": "Ein Mindestpreis pro Artikel",
+  "protp.choix.regle": "Allgemeine Regel",
+  "protp.choix.mini": "Mindestpreis",
   "protp.question": "Wähle einen Schutz.",
   "protp.regle.champ": "Nie unter",
   "protp.regle.vide": "Gib einen Prozentsatz des angezeigten Preises ein.",
