@@ -206,7 +206,7 @@ export const lireStudio = async (base, cle) => {
 // dans la base comme avant (`rangement: 'base'`). Rend en plus `rangement` : 'stockage' · 'base' · '' (rien de neuf).
 export const modifierStudio = async (base, cle, numero, changer) => {
   const televerses = new Map();
-  let enBase = false, neuves = false;
+  let enBase = false, neuves = false, pourquoiBase = '';
   for (let tour = 0; tour < 3; tour++) {
     let photos = null, rien = false, manquants = null;
     const res = await modifierLigneCas({ base: base.url, id: ID_STUDIO(cle), entetes: (x) => base.auth(x), estampille: (o) => base.withOwner(o),
@@ -223,19 +223,25 @@ export const modifierStudio = async (base, cle, numero, changer) => {
       } });
     if (manquants) {
       neuves = true;
+      // (24 déc., train app 7 — la 078 est APPLIQUÉE) Une nouvelle photo ne part dans le seau QUE si l'extension de CE
+      // navigateur sait relire une référence `stockage:` (capacité `studiostockage`, train d'extension 19) : sinon une
+      // publication lancée depuis une extension plus ancienne sauterait la photo. Pas su, pas à jour, pas d'extension ⇒ la
+      // base, comme avant, et c'est dit (`pourquoiBase: 'extension'`).
+      if (!(typeof base.extLitStockage === 'function' && base.extLitStockage() === true)) { enBase = true; pourquoiBase = 'extension'; continue; }
       const pret = (await sonderStockage(base)) === 'pret';
-      if (!pret) { enBase = true; continue; }
+      if (!pret) { enBase = true; pourquoiBase = 'seau'; continue; }
       for (const m of manquants) {
         if (televerses.has(m.url)) continue;
         const ref = await televerser(base, String(cle).replace(/_s\d+$/, ''), m.id, m.champ, m.url);
-        if (!ref) { enBase = true; break; }
+        if (!ref) { enBase = true; pourquoiBase = 'televersement'; break; }
         televerses.set(m.url, { ref, vignette: m.champ === 'img' ? await vignetteDe(m.url) : '' });
       }
       continue;
     }
     if (!res.ok) return { ok: false, raison: res.raison === 'lecture' ? 'lecture' : 'ecriture', statut: res.statut };
     const rangement = !neuves && !televerses.size ? '' : (enBase ? 'base' : 'stockage');
-    return rien ? { ok: true, photos, rien: true, rangement } : { ok: true, photos, rangement };
+    const dit = rangement === 'base' && pourquoiBase ? { pourquoiBase } : {};
+    return rien ? { ok: true, photos, rien: true, rangement, ...dit } : { ok: true, photos, rangement, ...dit };
   }
   return { ok: false, raison: 'ecriture' };
 };

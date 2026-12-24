@@ -16,6 +16,8 @@
 //   S8  basculer « détourée choisie » sans avoir relu l'image (mémoire vide) : la référence reste (vraie), le choix change ;
 //   S9  une référence vers le dossier d'un AUTRE vendeur n'est jamais demandée ;
 //   S10 la vignette d'un dossier dont la 1re photo est dans Storage (projection `p` + `v`).
+//   S11 (24 déc., train app 7, 078 appliquée) extension PAS à jour (ou base sans `extLitStockage`) ⇒ la base, rien vers
+//       Storage, `pourquoiBase: 'extension'` ; à jour ⇒ le seau (S2).
 // `--mutation` : `versStockage` ne garde plus les anciennes photos dans la base ⇒ S3/S4 rouges (le contrôle peut échouer).
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
@@ -43,7 +45,8 @@ const code = `
   const K = await import(${U('studioStockage.js')});
   const V = await import(${U('enAttente/vignettes.js')});
   const A = '11111111-1111-4111-8111-111111111111', B = '22222222-2222-4222-8222-222222222222';
-  const base = { url: 'http://banc', auth: (x) => ({ ...(x || {}) }), withOwner: (o) => ({ ...o, owner: A }), owner: () => A };
+  let extOk = true;
+  const base = { url: 'http://banc', auth: (x) => ({ ...(x || {}) }), withOwner: (o) => ({ ...o, owner: A }), owner: () => A, extLitStockage: () => extOk };
   const lignes = {}; const objets = {}; let seau = 'absent', panneDl = false, panneUp = false; const demandes = [];
   const rep = (s, b) => ({ ok: s < 300, status: s, json: async () => b, text: async () => JSON.stringify(b), arrayBuffer: async () => b, headers: { get: () => null } });
   globalThis.fetch = async (url, o = {}) => {
@@ -72,6 +75,18 @@ const code = `
   const tailleLigne = (id) => JSON.stringify(lignes[id] || {}).length;
   const nObj = () => Object.keys(objets).length;
   const r = {};
+  // S11 — extension pas à jour, seau PRÊT : la base quand même
+  K._viderMemoire(); seau = 'pret'; extOk = false;
+  const up0 = demandes.filter((d) => d.startsWith('POST /storage/v1/object/studio/')).length;
+  const s11 = await S.modifierStudio(base, '31', '31', (l) => [...l, { id: 'n31', img: img('n31') }]);
+  const up1 = demandes.filter((d) => d.startsWith('POST /storage/v1/object/studio/')).length;
+  K._viderMemoire();
+  const { extLitStockage: _sans, ...baseSans } = base;
+  const s11b = await S.modifierStudio(baseSans, '32', '32', (l) => [...l, { id: 'n32', img: img('n32') }]);
+  const up2 = demandes.filter((d) => d.startsWith('POST /storage/v1/object/studio/')).length;
+  r.s11 = { ok: s11.ok, rangement: s11.rangement, pourquoi: s11.pourquoiBase, enBase: lignes.studio_photos_31.photos[0].img === img('n31'), uploads: up1 - up0,
+    sansFonction: { rangement: s11b.rangement, enBase: lignes.studio_photos_32.photos[0].img === img('n32'), uploads: up2 - up1 } };
+  extOk = true;
   // S1
   K._viderMemoire(); seau = 'absent';
   const s1 = await S.modifierStudio(base, '12', '12', (l) => [...l, { id: 'n1', img: img('n1') }]);
@@ -155,6 +170,8 @@ else {
   dit(r.s7.ok && r.s7.imgRefInchangee && r.s7.detoureRef && r.s7.ecranVoitImage, 'S7 détouré ajouté : part dans Storage, `img` garde sa référence, l’écran voit l’image', r.s7);
   dit(r.s8.ok && r.s8.choix === false && r.s8.detoureGardee && r.s8.imgGardee, 'S8 basculer le choix sans relire l’image : références gardées', r.s8);
   dit(r.s9.rendu === null && r.s9.demandes === 0, 'S9 jamais une demande vers le dossier d’un autre vendeur', r.s9);
+  dit(r.s11 && r.s11.ok && r.s11.rangement === 'base' && r.s11.pourquoi === 'extension' && r.s11.enBase && r.s11.uploads === 0 && r.s11.sansFonction.rangement === 'base' && r.s11.sansFonction.enBase && r.s11.sansFonction.uploads === 0,
+    'S11 extension pas à jour (ou porte absente) ⇒ la photo reste dans la base, rien vers Storage, raison dite ; à jour ⇒ le seau (S2)', r.s11);
   dit(r.s10 && r.s10['17'] === 'data:image/jpeg;base64,VIGN' && /^data:image\/jpeg/.test(r.s10['14'] || ''), 'S10 vignette : la 1re photo dans Storage se montre par sa vignette, une ancienne par son image', r.s10);
 }
 // Lecture du code : la migration du seau existe, privée, par propriétaire ; le studio dit « dans la base ».

@@ -3396,7 +3396,11 @@ brancherReprise({ ctx: () => ({ url: SUPABASE_URL, entetes: () => sbAuth(), avec
 // ── STUDIO PHOTO : la base de ses lignes `studio_photos_{N°}` ────────────────
 // (18 déc., sans-cle-detourage) Plus aucune clé de détourage : le détourage se fait dans le navigateur (src/studioPhoto.js).
 
-const STUDIO_BASE = { url: SUPABASE_URL, auth: (e) => sbAuth(e), withOwner: (r) => withOwner(r), owner: () => (AUTH.user && AUTH.user.id) || '', conflit: () => SB_CONFLICT, entete: () => enTeteSession() };
+// (24 déc., train app 7) `extLitStockage` : la photo neuve ne part dans le seau `studio` (078, appliquée) que si l'extension de CE
+// navigateur sait relire `stockage:` — capacité `studiostockage`, posée dans EXT_CAPACITES par le train d'extension qui la livre ;
+// tant qu'elle n'y est pas, ou extension absente / en retard ⇒ la base, comme avant (src/studioPhoto.js `modifierStudio`).
+const STUDIO_BASE = { url: SUPABASE_URL, auth: (e) => sbAuth(e), withOwner: (r) => withOwner(r), owner: () => (AUTH.user && AUTH.user.id) || '', conflit: () => SB_CONFLICT, entete: () => enTeteSession(),
+  extLitStockage: () => Object.prototype.hasOwnProperty.call(EXT_CAPACITES, 'studiostockage') && extSait('studiostockage') === 'ok' };
 
 // ⚠️ Vérification anti-robot (src/captcha.js) : sur les routes que GoTrue
 // protège, le jeton Turnstile part dans le corps. Clé de site vide ⇒ le corps
