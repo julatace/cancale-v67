@@ -23273,7 +23273,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // la base (transaction, liste des ventes du compte, e-mail « l'acheteur a annulé » — src/relectureImpression.js, 4 s au plus) ;
   // une vente revenue SORT du PDF et c'est dit (« N°124 a été annulée depuis »). Une source pas lue ne retire rien : c'est dit.
   const lancerImpression = (cles, format, tampons = tamponsPerso, opts = {}) => {
-    if (imprBusy) return;
     const L = lignesLotTous();
     const voulues0 = cles ? (cles instanceof Set ? cles : new Set(cles)) : null;
     const voulues = voulues0 ? new Set([...voulues0].filter((c) => !String(c).startsWith('r:'))) : null;
