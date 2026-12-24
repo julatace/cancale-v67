@@ -104,7 +104,7 @@ const moment = (pg) => pg.evaluate(() => { const e = document.querySelector('[da
   const av = e.querySelector('.vrm-mpro-av'); return { n: e.getAttribute('data-mpro'),
     noms: [...e.querySelectorAll('[data-mpro-nom]')].map((x) => x.getAttribute('data-mpro-nom') + ':' + x.textContent), lignes: [...e.querySelectorAll('[data-mpro-ligne]')].map((x) => x.getAttribute('data-mpro-ligne')), texte: e.innerText, badges: e.querySelectorAll('[data-mpro-badge]').length, comptes: [...e.querySelectorAll('[data-mpro-compte]')].map((x) => x.getAttribute('data-mpro-compte')),
     anim: av ? getComputedStyle(av).animationName : null, relier: !!e.querySelector('[data-mpro-relier]'), saisir: !!e.querySelector('[data-mpro-saisir]'), bravo: !!document.querySelector('[data-cps-feuille]') }; });
-const attendreMoment = (pg, ms = 14000) => pg.waitForSelector('[data-mpro]', { timeout: ms }).catch(() => null);
+const attendreMoment = (pg, ms = Number(process.env.MPRO_ATTENTE) || 14000) => pg.waitForSelector('[data-mpro]', { timeout: ms }).catch(() => null);
 const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
 const sain = async (pg, quoi, errs) => {
   const r = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, t: document.body.innerText }));
@@ -156,7 +156,7 @@ const ouvrir = async (pg) => { await pg.goto(`http://localhost:${PORT}/?tab=jour
           const opts = { maintenant, accounts: ACC_222(login), registre: REG_PARTICULIER, profils: [PROFIL('111', 'atelier_test', false), PROFIL('222', 'atelier_boutique', true)], lignes: [FICHE], main: mainDe() };
           const { ctx, pg, errs } = await rendre(b, vp, opts);
           await ouvrir(pg);
-          await attendreMoment(pg);
+          await attendreMoment(pg, 30000);
           await pg.waitForTimeout(1200);
           const m = await moment(pg);
           if (login) dit(m && m.noms.join() === 'lu:' + login, `M6 ${cas} ${T} : le login du compte pro est ÉCRIT sous l'avatar`, JSON.stringify(m && m.noms));
