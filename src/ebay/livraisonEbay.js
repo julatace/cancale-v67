@@ -96,6 +96,9 @@ export function lireExpedition(p) {
     portOffert: services.some((s) => s.offert),
     calcule,
     retraitMain: x.localPickup === true,
+    // (24 déc., ebay-litiges) les pays EXCLUS lus chez eBay (`shipToLocations.regionExcluded`, codes d'eBay en majuscules).
+    exclus: (Array.isArray(x.shipToLocations && x.shipToLocations.regionExcluded) ? x.shipToLocations.regionExcluded : [])
+      .map((r) => String((r && r.regionName) || '').toUpperCase()).filter((c) => /^[A-Z0-9_]{2,40}$/.test(c)).slice(0, 300),
   };
 }
 // La liste lue : `null` = pas lue (eBay muet, droit manquant) — jamais une liste vide inventée.
