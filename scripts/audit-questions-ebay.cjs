@@ -91,6 +91,8 @@ export const XMLValidator = { validate: (x) => (typeof x === 'string' && /^\s*(<
     fs.writeFileSync(path.join(tmp, 'package.json'), JSON.stringify({ type: 'module' }));
     fs.writeFileSync(path.join(tmp, 'ebay-gestion.js'), GESTION);
     fs.writeFileSync(path.join(tmp, 'ebay-etat-commande.js'), lire('api/_lib/ebay-etat-commande.js'));
+    // (24 déc., ebay-finitions3) la lecture des offres `BestOfferArray`, importée par la gestion.
+    if (fs.existsSync(path.join(R, 'api/_lib/ebay-offres-forme.js'))) fs.writeFileSync(path.join(tmp, 'ebay-offres-forme.js'), lire('api/_lib/ebay-offres-forme.js'));
     fs.writeFileSync(path.join(tmp, 'questionsEbay.js'), Q || 'export {}');
     const G = await import('file://' + path.join(tmp, 'ebay-gestion.js'));
     const QE = await import('file://' + path.join(tmp, 'questionsEbay.js'));

@@ -472,7 +472,7 @@ const ARTICLES = [
       { titre: "7. Gérer ou résilier mon abonnement", id: "q-reglages-abonnement" },
       { liste: ["Paramètres → Mon compte → Abonnement.", "Touche « Résilier » : tes données restent."] },
       { titre: "8. Télécharger toutes mes données", id: "q-faq-donnees" },
-      { liste: ["Paramètres → Sécurité des données → Exporter mes données.", "Touche « Exporter mes données ».", "Un fichier zip arrive, même sans abonnement."] },
+      { liste: ["Paramètres → Données et sécurité → Exporter mes données.", "Touche « Exporter mes données ».", "Un fichier zip arrive, même sans abonnement."] },
       { titre: "9. Supprimer mon compte", id: "q-faq-supprimer" },
       { liste: ["Paramètres → Mon compte, tout en bas.", "Tape SUPPRIMER, puis ton mot de passe.", "30 jours pour annuler, puis tout est effacé sauf tes factures."] },
       { titre: "10. J’ai un problème : prévenir VRM", id: "q-faq-probleme" },
@@ -544,7 +544,7 @@ const ETAPES_ECRANS = {
     'Donne le N° de la paire : son prix devient son coût.',
   ],
   emails: [
-    'Paramètres → Connexions → Mon adresse VRM : prends-la.',
+    'Paramètres → Comptes et sites → Mon adresse VRM : prends-la.',
     'Dans ta messagerie, fais suivre les e-mails de tes plateformes.',
     'Ils arrivent ici rangés : codes, bordereaux, ventes.',
   ],

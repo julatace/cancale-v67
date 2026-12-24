@@ -235,7 +235,9 @@ essaie('eBay', () => {
   // (24 déc., train 7) LIRE le seuil qu'eBay renvoie (GetItem : `ld.BestOfferAutoAcceptPrice`, api/_lib/ebay-gerer.js) n'est pas
   // l'écrire : une LECTURE de propriété (jamais suivie de « = ») est retirée avant de chercher ; une balise XML, une clé d'objet ou une
   // affectation reste interdite hors d'api/ebay.js et du bloc E7.
-  const sansLectures = (c) => c.replace(/\b[A-Za-z_$][\w$]*\.BestOfferAutoAcceptPrice\b(?!\s*=[^=])/g, '');
+  // (24 déc., ebay-finitions3) + la LECTURE d'une balise de la réponse de GetItem (`balise(details, 'BestOfferAutoAcceptPrice')`,
+  // api/_lib/ebay-relance.js) : on lit le seuil pour garder la remise en vente juste, on ne l'écrit pas.
+  const sansLectures = (c) => c.replace(/\b[A-Za-z_$][\w$]*\.BestOfferAutoAcceptPrice\b(?!\s*=[^=])/g, '').replace(/\bbalise\(\s*[A-Za-z_$][\w$.]*\s*,\s*'BestOfferAutoAcceptPrice'\s*\)/g, '');
   const ailleurs = lus.filter((f) => !/^api[\\/]ebay\.js$/.test(f.rel) && /BestOfferAutoAcceptPrice/.test(sansLectures(f.code)) && !e7Ok(f)).map((f) => f.rel);
   dit(ailleurs.length === 0, "le seuil d'acceptation ne s'écrit que dans api/ebay.js", ailleurs.join(', '));
   const eb = (lus.find((f) => /^api[\\/]ebay\.js$/.test(f.rel)) || {}).code || '';

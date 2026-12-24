@@ -99,7 +99,7 @@ export default {
   "edp.ligne": {"one": "{n} article sans N° · du plus ancien au plus récent", "other": "{n} articles sans N° · du plus ancien au plus récent"},
   "edp.oui": "Oui, numéroter",
   "edp.plusTard": "Plus tard",
-  "edp.pourquoi": "Chaque article présent reçoit un N° d’un coup, du plus ancien au plus récent, compte par compte, avec le modèle choisi. Toucher un N° le modifie. « Plus tard » : rien n’est numéroté ; Paramètres → Stock → Étiquetage pour le faire ensuite. Les nouveaux articles reçoivent leur N° tout seuls.",
+  "edp.pourquoi": "Chaque article présent reçoit un N° d’un coup, du plus ancien au plus récent, compte par compte, avec le modèle choisi. Toucher un N° le modifie. « Plus tard » : rien n’est numéroté ; Paramètres → Stock et numéros → Étiquetage pour le faire ensuite. Les nouveaux articles reçoivent leur N° tout seuls.",
   "edp.modele.titre": "Ton modèle de numéros",
   "edp.modele.pied": "Pour les nouveaux N° seulement. Un N° donné ne change jamais.",
   "edp.m.simple": "Simple",
