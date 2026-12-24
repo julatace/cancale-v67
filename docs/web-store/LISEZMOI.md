@@ -284,8 +284,10 @@ rien ne les contrôle, et ajouterait une panne possible (oublier d'y mettre le n
   identifiant, chargement dans Chromium) et `node scripts/audit-extension-zip.cjs` (§8).
 - Une autorisation ou un site ajouté au manifeste : sa ligne dans les 5 fiches (`fiche-fr/en/es/it/de.md`), son usage dans
   `USAGES` (`scripts/paquet-web-store.cjs`), la politique `public/legal/extension.html`.
-- Refaire les images : `npm run build` puis `node scripts/boutiques-visuels.cjs --sortie docs/web-store/images --langue <l>`
-  pour `fr`, `en`, `es`, `it`, `de` (fichiers préfixés `en-`, `es-`, `it-`, `de-`).
+- Refaire les images (24 déc. : design actuel, sombre, Vinted et eBay, Leboncoin et Vestiaire absents) :
+  `node scripts/captures-store.cjs` — il fabrique lui-même l'app (eBay ouvert en mémoire, données d'exemple inventées),
+  refait les 5 captures, les 2 tuiles des 5 langues (fichiers préfixés `en-`, `es-`, `it-`, `de-`) et vérifie l'icône
+  128 (96 px centrés, marge transparente). Regarder chaque image avant de la garder.
 - Nom et résumé de la fiche : `vinted-sync-extension/_locales/<l>/messages.json` (`__MSG_nom__`, `__MSG_description__`) ;
   le résumé de chaque fiche doit être mot pour mot celui de SA langue (`paquet-web-store.cjs` le vérifie). Orion les reçoit
   en clair, sans `_locales` (`manifesteOrion`).
