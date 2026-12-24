@@ -1326,7 +1326,7 @@ function oauthFenetrePossible() {
 // La page où l'onglet revient après Google / Discord dans le même onglet : une
 // page https d'un site où la carte est posée, rien d'autre (jamais une adresse
 // venue d'un message, ni vrm.center, ni Supabase).
-const HOTES_RETOUR_OAUTH = /^(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)|leboncoin\.fr|ebay\.fr|vestiairecollective\.com)$/i;
+const HOTES_RETOUR_OAUTH = /^(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)|leboncoin\.fr|ebay\.(?:fr|com|de|it|es)|vestiairecollective\.com)$/i;
 function retourOAuthPermis(url) {
   try {
     const u = new URL(String(url || ''));
@@ -6959,7 +6959,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'importTout') {
       (async () => {
         let dom = ''; try { dom = new URL(sender && sender.tab && sender.tab.url).hostname; } catch (_) {}
-        if (!/(^|\.)vinted\.fr$/.test(dom)) return { ok: false, raison: 'site' };
+        const pv = paysVintedDe('https://' + dom + '/');   // (24 déc.) vinted.fr ou un pays en euros ; une autre monnaie : rien
+        if (!pv || !pv.pris) return { ok: false, raison: 'site' };
         if (await sansSessionPourEcrire()) return { ok: false, code: 'sans-session', raison: 'Connecte d’abord l’extension à VRM.' };
         return demanderImportTout(String(msg.uid || ''));
       })().then(sendResponse, () => sendResponse({ ok: false, raison: 'erreur' }));
@@ -9638,6 +9639,19 @@ async function restrictionCompteDit(uid, mode, sorte) {
   noterDiag(`compte_${e.sorte}_refus_${mode === 'clic' ? 'clic' : 'auto'}`);
   return { ok: false, code: 'compte-restreint', sorte: e.sorte, jusqua: e.jusqua || null, error: phraseRestriction(e, mode) };
 }
+// (24 déc., pays en euros) Les bandeaux ne se lisent qu'en français, anglais, espagnol, italien et allemand (`CR_RE_*`).
+// Une page dans une autre langue (néerlandais, portugais, grec, finnois, slovaque, lituanien, croate…) ne prouve RIEN :
+// un bandeau qu'on ne sait pas lire n'est pas « aucun bandeau » — sa page de profil n'y lève donc jamais une restriction.
+// La langue est celle que la page déclare (`<html lang>`) ; pas déclarée ⇒ celle du pays seulement quand il n'en a
+// qu'une que VRM lit (fr, com, it, de, es, at, ie) ; sinon « pas su » ⇒ rien n'est conclu.
+const CR_LANGUES_LUES = ['fr', 'en', 'es', 'it', 'de'];
+const CR_LANGUE_DU_PAYS = { fr: 'fr', com: 'en', it: 'it', de: 'de', es: 'es', at: 'de', ie: 'en' };
+function crLangueLue(langue, url) {
+  const l = String(langue == null ? '' : langue).trim().toLowerCase().split(/[-_]/)[0];
+  if (l) return CR_LANGUES_LUES.includes(l);
+  const p = paysVintedDe(url);
+  return !!(p && p.pris && CR_LANGUE_DU_PAYS[p.pays]);
+}
 // Ce que la page a montré (vrm-restriction.js) : le texte d'un bandeau, ou « sa page de profil rendue sans bandeau ».
 // Rattaché au compte CONNECTÉ dans l'onglet ; une autre page de profil que la sienne ne lève jamais rien.
 async function restrictionVue(msg, sender) {
@@ -9652,6 +9666,7 @@ async function restrictionVue(msg, sender) {
   if (texte && !bandeau) return { ok: true, rien: true };
   const page = String((msg && msg.membre) || '') === k ? 'profil' : 'autre';
   if (!bandeau && page !== 'profil') return { ok: true, rien: true };
+  if (!bandeau && !crLangueLue(msg && msg.langue, o.url)) { noterDiag('restriction_langue_pas_lue'); return { ok: true, rien: true, code: 'langue' }; }   // 24 déc. : pas su ⇒ rien levé
   return noterRestriction(k, { bandeau, page });
 }
 function noterRestriction(uid, vu, maintenant = Date.now()) {
@@ -26604,7 +26619,7 @@ async function marquerOngletTravail(tabId, raison) {
 }
 // Le voile reposé à CHAQUE page chargée dans l'onglet de travail (une navigation efface la page, donc le voile).
 // 5.472.0 (`aussifile`) : un onglet Leboncoin ou Vestiaire qui finit de charger ⇒ une tâche de la file de CE site part peut-être (hors onglet de travail).
-try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (!info || info.status !== 'complete' || AUSSI_ONGLETS.has(tabId)) return; const u = String((tab && tab.url) || ''); const surVinted = /^https:\/\/www\.vinted\.fr\//i.test(u); if (!surVinted && !/^https:\/\/(?:[a-z0-9-]+\.)*(leboncoin\.fr|vestiairecollective\.com)\//i.test(u)) return; if (surVinted) { if (Date.now() - _faVintedLu < 60000) return; _faVintedLu = Date.now(); setTimeout(() => { aussiFileTick('onglet').catch(() => {}); }, 4000); return; } setTimeout(() => { aussiFileTick('onglet').catch(() => {}); offresAutoSitesTick('onglet').catch(() => {}); }, 4000); }); } catch (_) {}
+try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (!info || info.status !== 'complete' || AUSSI_ONGLETS.has(tabId)) return; const u = String((tab && tab.url) || ''); const pvA = paysVintedDe(u); const surVinted = !!(pvA && pvA.pris) && /^https:\/\/www\.vinted\./i.test(u); if (!surVinted && !/^https:\/\/(?:[a-z0-9-]+\.)*(leboncoin\.fr|vestiairecollective\.com)\//i.test(u)) return; if (surVinted) { if (Date.now() - _faVintedLu < 60000) return; _faVintedLu = Date.now(); setTimeout(() => { aussiFileTick('onglet').catch(() => {}); }, 4000); return; } setTimeout(() => { aussiFileTick('onglet').catch(() => {}); offresAutoSitesTick('onglet').catch(() => {}); }, 4000); }); } catch (_) {}
 try { chrome.tabs.onUpdated.addListener((tabId, info) => { if (!info || info.status !== 'complete') return; (async () => { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; if (m && m.tabId === tabId && !(Number(m.fermeAt) > 0)) await marquerOngletTravail(tabId, m.raison || ''); })().catch(() => {}); }); } catch (_) {}
 // ══ 5.479.0 (`travailtenu`, Julien, 1er déc. 14:41 : « Envoi arrêté : l'onglet de travail de VRM a été fermé », 0 sur 1, alors
 //  qu'il n'avait rien fermé — « corrige, elle ne marche pas ») — L'ONGLET DE TRAVAIL TENU, UN ENVOI NE MEURT PLUS À CAUSE DE LUI.
@@ -45844,7 +45859,7 @@ async function executerCommande(msg) {
   if (msg && msg.cmd === 'observation') { const r = await commandeObservation(msg); return r && r.ok ? Object.assign({ accepte: true, etape: 'fait' }, r) : { accepte: false, code: (r && r.code) || 'refus', raison: (r && r.raison) || 'pas fait' }; }
   // 5.538 (`etiquetteebay`) : l'étiquette eBay DÉJÀ PAYÉE par l'acheteur, sur SON clic « Bordereau » (§2.8 : rien d'acheté).
   if (msg && msg.cmd === 'etiquetteEbay') return etiquetteEbayCommande(msg);
-  if (msg && msg.cmd === 'autoriserEbay') return ouvrirAutorisationEbay();
+  if (msg && msg.cmd === 'autoriserEbay') return ouvrirAutorisationEbay(typeof msg.domaine === 'string' ? msg.domaine.slice(0, 40) : '');
   if (msg && msg.cmd === 'autoriserSites') return ouvrirAutorisationSites(String(msg.site || ''));   // 5.793 (`lbcvcoptionnel`)
   if (msg && msg.cmd === 'rapportExtension') { const r = await envoyerRapport(); return r.ok ? { accepte: true, etape: 'fait', at: r.at } : { accepte: false, code: r.code, raison: r.raison }; }
   if (msg && msg.cmd === 'fileReseauAnnuler') { const r = await annulerFileReseau(String(msg.id || '')); return r.ok ? { accepte: true, etape: 'fait' } : { accepte: false, code: r.code || 'inconnu', raison: 'ce geste n’est plus en attente' }; }
@@ -50038,16 +50053,35 @@ const ETIQ_EBAY_PAR_HEURE = 6;
 const ETIQ_EBAY_VERROU_MS = 3 * 60000;
 const ETIQ_EBAY_PAUSE_CAPTCHA_MS = 3600000;
 const ETIQ_EBAY_PDF_MAX = 5000000;
-const ETIQ_EBAY_DOMAINES = ['www.ebay.fr', 'www.ebay.com'];
+// (24 déc., décision de Julien « Oui, ajoute-les ») eBay.de, eBay.it et eBay.es en plus : l'étiquette DÉJÀ PAYÉE se récupère
+//    de la même façon (n° de commande montré par la page, garde d'achat en dur, mots d'achat en allemand, italien, espagnol
+//    déjà lus par `estAchatEtiquette`) ; l'argent ne change pas (§2.8 : VRM n'achète jamais d'étiquette).
+const ETIQ_EBAY_DOMAINES = ['www.ebay.fr', 'www.ebay.com', 'www.ebay.de', 'www.ebay.it', 'www.ebay.es'];
+// Le site eBay d'un hôte (« fr », « com », « de », « it », « es ») ou '' : un sous-domaine compte, l'hôte doit FINIR par
+// ebay.<site>. Ce que la page apprend (la forme du lien de l'étiquette) vaut pour CE site seulement.
+function siteEbayEtiquette(h) {
+  const m = /(?:^|\.)ebay\.(fr|com|de|it|es)$/i.exec(String(h || '').toLowerCase());
+  return m ? m[1].toLowerCase() : '';
+}
+// La forme apprise pour le site de `domaine` : `apprisPar[site]`, ou l'ancienne `appris` (apprise avant le 24 déc.) quand
+// son hôte est de CE site. Une forme apprise sur eBay.fr ne sert jamais sur eBay.de.
+function apprisEtiqEbay(e, domaine) {
+  const site = siteEbayEtiquette(domaine);
+  if (!site || !e || typeof e !== 'object') return null;
+  const par = e.apprisPar && typeof e.apprisPar === 'object' ? e.apprisPar[site] : null;
+  if (par && par.forme) return par;
+  const a = e.appris;
+  return a && a.forme && siteEbayEtiquette(a.forme.hote) === site ? a : null;
+}
 const ETIQ_EBAY_ORDRE = /^\d{2}-\d{5}-\d{5}$/;
 // LA GARDE D'ACHAT, EN DUR (les adresses de l'API Logistics qui ACHÈTE, de tout paiement) — jamais apprise, jamais réglée.
 const ETIQ_EBAY_URL_ACHAT = Object.freeze([/\/sell\/logistics\//i, /shipping_quote/i, /create_from_shipping_quote/i, /download_label_file/i, /createShippingLabel/i,
   /\/ship\/label\/purchase/i, /\/purchase/i, /\/checkout/i, /\/pay(?:ment)?s?\b/i, /\/buy\b/i, /\/billing/i, /paypal\./i, /adyen\./i, /braintree/i, /stripe\./i, /[?&](?:action|op)=(?:buy|purchase|pay)\b/i]);
 function etiqEbayEstAchat(u) { const s = String(u || ''); return ETIQ_EBAY_URL_ACHAT.some((re) => re.test(s)); }
-// Une adresse qu'on a le droit de LIRE : https, un hôte eBay (.fr / .com, ceux du manifeste), jamais un achat.
+// Une adresse qu'on a le droit de LIRE : https, un hôte eBay (.fr, .com, .de, .it, .es — ceux du manifeste), jamais un achat.
 function etiqEbayUrlPermise(u) {
   let x; try { x = new URL(String(u || '')); } catch (_) { return false; }
-  if (x.protocol !== 'https:' || !/^(?:[a-z0-9-]+\.)*ebay\.(?:fr|com)$/i.test(x.hostname)) return false;
+  if (x.protocol !== 'https:' || !siteEbayEtiquette(x.hostname)) return false;
   return !etiqEbayEstAchat(x.href);
 }
 // La FORME d'une adresse : hôte, chemin (le n° de commande ⇒ « {commande} », une suite de 3 chiffres ou plus ⇒ « # »,
@@ -50096,7 +50130,7 @@ async function etiquetteEbayCommande(msg) {
   const orderId = String((msg && msg.orderId) || '');
   if (!ETIQ_EBAY_ORDRE.test(orderId)) return { accepte: false, code: 'invalide', raison: 'Commande eBay inconnue.' };
   const domaine = String((msg && msg.domaine) || 'www.ebay.fr').toLowerCase();
-  if ((await ebayAutorise()) !== true) return Object.assign({ accepte: false, rienParti: true }, REFUS_EBAY);   // (23 déc.) l'autorisation eBay d'abord
+  if ((await ebayAutorise(domaine)) !== true) return Object.assign({ accepte: false, rienParti: true }, REFUS_EBAY);   // (23 déc.) l'autorisation eBay d'abord ; (24 déc.) celle de CE site
   if (!ETIQ_EBAY_DOMAINES.includes(domaine)) return { accepte: false, code: 'marche', raison: 'Ce site eBay n’est pas encore pris en charge : imprime-la sur eBay.' };
   const e = await etatEtiqEbay();
   if (e === null) return { accepte: false, code: 'stockage', raison: 'L’extension n’a pas pu lire son état : rien n’est parti.' };
@@ -50109,11 +50143,12 @@ async function etiquetteEbayCommande(msg) {
   const lignes = await sbGet(`app_data?id=in.(email_bordebay_${orderId},ebay_label_${orderId})&select=id,pdf:meta->>_pdf`);
   if (lignes === null) return { accepte: false, code: 'lecture', raison: 'VRM n’a pas relu tes étiquettes : rien n’est parti. Réessaie.' };
   if (lignes.some((l) => l && l.pdf) || (e.faits && e.faits[orderId])) return { accepte: true, etape: 'deja', jobId: 'etiqebay:' + orderId };
-  const apprendre = !(e.appris && e.appris.forme) || msg.reapprendre === true;
+  const dejaAppris = apprisEtiqEbay(e, domaine);
+  const apprendre = !dejaAppris || msg.reapprendre === true;
   const jobId = 'etiqebay:' + orderId;
   if ((await poserEtatEtiqEbay((s) => Object.assign(s, { enCours: { orderId, at: t }, heure }))) === null) return { accepte: false, code: 'stockage', raison: 'L’extension n’a pas pu noter le travail : rien n’est parti.' };
   await majCmd(jobId, { etape: apprendre ? 'apprendre' : 'file', raison: null });
-  travailEtiquetteEbay({ orderId, domaine, pseudo: String(msg.pseudo || '').slice(0, 64), apprendre, appris: apprendre ? null : e.appris, jobId }).catch(() => {});
+  travailEtiquetteEbay({ orderId, domaine, pseudo: String(msg.pseudo || '').slice(0, 64), apprendre, appris: apprendre ? null : dejaAppris, jobId }).catch(() => {});
   return { accepte: true, jobId, etape: apprendre ? 'apprendre' : 'file', apprendre };
 }
 async function travailEtiquetteEbay({ orderId, domaine, pseudo, apprendre, appris, jobId }) {
@@ -50168,7 +50203,12 @@ async function travailEtiquetteEbay({ orderId, domaine, pseudo, apprendre, appri
       const faits = Object.assign({}, s.faits || {}); faits[orderId] = t;
       for (const k of Object.keys(faits)) if (t - Number(faits[k]) > 30 * 86400000) delete faits[k];
       const n = Object.assign(s, { faits, heure: (Array.isArray(s.heure) ? s.heure : []).concat([t]).slice(-20) });
-      if (apprendre) n.appris = { forme: formeUrlEtiqEbay(url, orderId), pseudoVisible: lu.pseudoVu === true, at: t, version: CODE_VERSION };
+      if (apprendre) {
+        const a = { forme: formeUrlEtiqEbay(url, orderId), pseudoVisible: lu.pseudoVu === true, at: t, version: CODE_VERSION };
+        // (24 déc.) Une forme par site eBay ; `appris` (lue par les versions d'avant) reste celle d'eBay.fr.
+        n.apprisPar = Object.assign({}, n.apprisPar && typeof n.apprisPar === 'object' ? n.apprisPar : {}, { [siteEbayEtiquette(domaine)]: a });
+        if (siteEbayEtiquette(domaine) === 'fr') n.appris = a;
+      }
       return n;
     });
     try { noterDiag(apprendre ? 'etiq_ebay_appris' : 'etiq_ebay_fait'); } catch (_) {}
@@ -78799,14 +78839,21 @@ try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { const u = String
 //  exige un geste dans une page de l'extension). Refus ⇒ le geste se tait et le dit (`autorisation-ebay`), rien d'autre ne
 //  change ; accordé ⇒ comme avant (ebay.js injecté à la demande sur ebay.fr, plus déclaré au manifeste).
 const ORIGINES_EBAY = ['https://*.ebay.fr/*', 'https://*.ebay.com/*', 'https://i.ebayimg.com/*'];
+// (24 déc.) eBay.de, eBay.it, eBay.es : pour l'étiquette déjà payée d'une vente sur CE site. Demandés avec les trois d'avant
+// par la même carte (autoriser.js) ; ils ne sont exigés que pour un geste sur leur site : quelqu'un qui avait autorisé eBay
+// avant le 24 déc. ne perd rien sur eBay.fr et eBay.com, il est seulement invité à autoriser pour une vente eBay.de.
+const ORIGINES_EBAY_PAYS = { de: 'https://*.ebay.de/*', it: 'https://*.ebay.it/*', es: 'https://*.ebay.es/*' };
 const REFUS_EBAY = { code: 'autorisation-ebay', raison: 'Autorise eBay dans l’extension d’abord (touche « Autoriser eBay ») : rien n’est parti.' };
-async function ebayAutorise() {
+// `domaine` (facultatif) : l'hôte eBay du geste (« www.ebay.de ») — son site est alors exigé en plus des trois d'avant.
+async function ebayAutorise(domaine) {
   // Un navigateur sans API `permissions` (Orion) : le manifeste décide seul (rien à demander, Chrome refuserait la requête).
   try { if (!chrome.permissions || typeof chrome.permissions.contains !== 'function') return true; } catch (_) { return true; }
-  try { return (await chrome.permissions.contains({ origins: ORIGINES_EBAY })) === true; } catch (_) { return null; }
+  const site = typeof siteEbayEtiquette === 'function' ? siteEbayEtiquette(String(domaine || '')) : '';
+  const origins = ORIGINES_EBAY_PAYS[site] ? ORIGINES_EBAY.concat([ORIGINES_EBAY_PAYS[site]]) : ORIGINES_EBAY;
+  try { return (await chrome.permissions.contains({ origins })) === true; } catch (_) { return null; }
 }
-async function ouvrirAutorisationEbay() {
-  if ((await ebayAutorise()) === true) return { accepte: true, etape: 'deja' };
+async function ouvrirAutorisationEbay(domaine) {
+  if ((await ebayAutorise(domaine)) === true) return { accepte: true, etape: 'deja' };
   const url = chrome.runtime.getURL('autoriser.html?site=ebay');
   try { await chrome.windows.create({ url, type: 'popup', width: 440, height: 560, focused: true }); return { accepte: true, etape: 'ouvert' }; } catch (_) {}
   try { await chrome.tabs.create({ url, active: true }); return { accepte: true, etape: 'ouvert' }; } catch (_) {}

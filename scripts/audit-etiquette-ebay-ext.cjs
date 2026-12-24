@@ -63,8 +63,9 @@ async function juger({ bg, page }) {
   dit(x.r.accepte === false && x.r.code === 'plafond' && x.crees.length === 0, 'X3 six par heure ⇒ plafond', x.r);
   x = await cmd({ orderId: O }, { store: { vrmEtiqEbay: { pause: t + 600000 } } });
   dit(x.r.accepte === false && x.r.code === 'captcha' && x.crees.length === 0, 'X3 pause captcha ⇒ refus', x.r);
-  x = await cmd({ orderId: O, domaine: 'www.ebay.de' });
-  dit(x.r.accepte === false && x.crees.length === 0, 'X3 site eBay non pris en charge ⇒ refus', x.r);
+  // (24 déc., 5.800 `ebaypays`) eBay.de, .it, .es sont pris en charge ; eBay.co.uk (autre monnaie) ne l'est pas.
+  x = await cmd({ orderId: O, domaine: 'www.ebay.co.uk' });
+  dit(x.r.accepte === false && x.crees.length === 0, 'X3 site eBay non pris en charge (eBay.co.uk) ⇒ refus', x.r);
   x = await cmd({ orderId: O });
   dit(x.r.accepte === true && x.crees.length === 1 && /\/ship\/single\/12-34567-89001$/.test(x.crees[0].url), 'X3 sinon : la page d’expédition de CETTE commande s’ouvre (une fois)', x);
   // X4

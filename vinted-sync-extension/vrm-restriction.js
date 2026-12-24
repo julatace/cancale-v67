@@ -21,7 +21,9 @@
   // Le même repère que la règle (src/compteRestreint.js) : un MOT de compte, pour ne pas envoyer chaque alerte au fond.
   const MOT = /(compte|account|cuenta|konto)/i;
   const membre = () => { const m = /^\/member\/(\d{1,20})(?:[-/]|$)/.exec(location.pathname); return m ? m[1] : ''; };
-  const envoyer = (m) => { if (!vivant()) return; try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-restriction', action: 'vu', membre: membre() }, m), () => { void chrome.runtime.lastError; }); } catch (_) {} };
+  // (24 déc.) La langue que la page déclare : le fond ne conclut rien d'une page qu'il ne sait pas lire (crLangueLue).
+  const langue = () => { try { return String(document.documentElement.getAttribute('lang') || '').slice(0, 12); } catch (_) { return ''; } };
+  const envoyer = (m) => { if (!vivant()) return; try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-restriction', action: 'vu', membre: membre(), langue: langue() }, m), () => { void chrome.runtime.lastError; }); } catch (_) {} };
   function bandeaux() {
     const out = [];
     for (const el of document.querySelectorAll(SEL)) {
