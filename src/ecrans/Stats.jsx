@@ -256,7 +256,8 @@ function MonthDetail({mois,type,C,fmt,catMap,catalog,onClose}){
     <div style={{marginTop:16,padding:14,background:C.bg,borderRadius:12,border:`1px solid ${C.border}`}}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
         <span style={{fontSize:13,fontWeight:600,color:C.text}}>{trj('stats.ventes', { n: ventes.length, nomComplet: mois.nomComplet })}</span>
-        <span onClick={onClose} style={{cursor:'pointer',color:C.muted,fontSize:20,fontWeight:600,lineHeight:1}}>×</span>
+        {/* (24 déc., boutons-propres) un VRAI bouton (rond, 44 px, nommé, au clavier) — avant : un <span> de 20 px, muet au clavier. */}
+        <button type="button" className="sb-rond" data-stats-mois-fermer="" aria-label={tr('verbe.fermer')} onClick={onClose} style={{color:C.muted,fontSize:20,fontWeight:600,lineHeight:1}}>×</button>
       </div>
       <div style={{display:'flex',gap:16,marginBottom:12,fontSize:12}}>
         <span style={{color:C.text}}>{tr('stats.ca')} <b>{fmt(totalCA)}</b></span>
