@@ -54,6 +54,8 @@ const marques = (pg, genre) => pg.evaluate((g) => [...document.querySelectorAll(
   return { id: m.getAttribute('data-nouveau-id'), phase: m.getAttribute('data-nouveau-phase'), visible: r.width > 0 && vu >= r.height * 0.99, hote: h ? h.getAttribute('data-vrm-nouveau') : '' };
 }), genre);
 const diode = (pg, ecran) => pg.evaluate((e) => { const d = document.querySelector(`[data-nav-nouveaux="${e}"]`); return d ? Number(d.getAttribute('data-n')) : 0; }, ecran);
+// (24 déc., navigation par espaces) Ventes de Vinted est DANS l'espace Vinted : en tête, la diode du site (`compteEspace`).
+const diodeVentes = async (pg) => Math.max(await diode(pg, 'ventes'), await diode(pg, 'vinted'), await diode(pg, 'vinted:ventes'));
 const signalNuage = (pg) => pg.evaluate(() => { window.dispatchEvent(new CustomEvent('vrm:neuf', { detail: { quoi: [{ quoi: 'nuage' }] } })); });
 const vusMessages = () => { const r = registreNuage(); return new Set(r && r.vus && r.vus.messages ? Object.keys(r.vus.messages) : []); };
 const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { const v = await f(); if (v || Date.now() - t0 > ms) return v; await new Promise((r) => setTimeout(r, 300)); } };
@@ -102,7 +104,7 @@ const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { co
     const nMsg = await attendre(async () => { const n = await diode(o.pg, 'messages'); return n === totalConv - V.size ? n : null; }, 8000) ?? await diode(o.pg, 'messages');
     await cap(o.pg, 'deux-appareils-3-ordinateur-ouverture');
     dire(nMsg === totalConv - V.size, `A1 vu sur le téléphone ⇒ plus compté sur l'ordinateur : la diode de Messages dit ${nMsg} (attendu ${totalConv - V.size}, pas ${totalConv})`);
-    const nVentes = await attendre(async () => { const n = await diode(o.pg, 'ventes'); return n >= 1 ? n : null; }, 8000) ?? 0;
+    const nVentes = await attendre(async () => { const n = await diodeVentes(o.pg); return n >= 1 ? n : null; }, 8000) ?? 0;
     dire(nVentes >= 1, `B1 la vente rangée pendant que le téléphone était éteint allume Ventes à l'ouverture (diode ${nVentes})`);
 
     // ── C l'ordinateur reste ouvert ; le téléphone voit d'autres conversations ──
@@ -183,7 +185,7 @@ const attendre = async (f, ms = 12000) => { const t0 = Date.now(); for (;;) { co
       b.refuser = /capte_journal/;
       const x = await ouvrir(nav, { W: 1512, tab: 'journee', etat: etatOrdi });
       await x.pg.waitForTimeout(3500);
-      const nV = await diode(x.pg, 'ventes'), nM = await diode(x.pg, 'messages');
+      const nV = await diodeVentes(x.pg), nM = await diode(x.pg, 'messages');
       dire(nV === 0 && nM === totalConv - vusMessages().size, `D journal illisible : Ventes ${nV} (rien d'allumé sur un doute), Messages ${nM} (inchangé)`);
       await x.ctx.close().catch(() => {});
       b.refuser = null;

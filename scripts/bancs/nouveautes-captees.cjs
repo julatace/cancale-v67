@@ -59,7 +59,11 @@ const registre = (o) => o.pg.evaluate(() => { try { return JSON.parse(localStora
         await cap(o, `nouveautes-${tab}-${W}-avant`);
         dire(m0.length > 0, `${v} · N1 des captures d'aujourd'hui portent « Nouveau » (${m0.length})`);
         dire(m0.length > 0 && m0.every((m) => m.hote === (fort ? 'fort' : '1') || m.hote === 'vu'), `${v} · N1 la rangée hôte est teintée (${fort ? 'variante forte' : 'discrète'}) : ${JSON.stringify(m0.slice(0, 2).map((m) => m.hote))}`);
-        const vues = m0.filter((m) => m.visible).map((m) => m.id);
+        // (24 déc.) Les rangées se posent pendant la lecture (liste fenêtrée, arrivée en mouvement) : on relève les marques VISIBLES
+        // pendant 1,4 s (avant que la première vue ne s'efface : 1 s + 1,6 s), pas sur une seule image prise trop tôt.
+        const vuesSet = new Set(m0.filter((m) => m.visible).map((m) => m.id));
+        for (let i = 0; i < 7; i++) { await o.pg.waitForTimeout(200); for (const m of await marques(o, genre)) if (m.visible && m.phase === 'oui') vuesSet.add(m.id); }
+        const vues = [...vuesSet];
         // N2 : ≥ 1 s à l'écran ⇒ notée vue ; puis le fondu (1,6 s + 0,7 s).
         await o.pg.waitForTimeout(4200);
         const r = await registre(o);
@@ -71,8 +75,13 @@ const registre = (o) => o.pg.evaluate(() => { try { return JSON.parse(localStora
         await cap(o, `nouveautes-${tab}-${W}-apres`);
         // N5 : le nombre au menu (colonne de l'ordinateur) — publié par l'écran.
         if (W >= 600) {
-          const n = await o.pg.evaluate((e) => { const d = document.querySelector(`[data-nav-nouveaux="${e}"]`); return d ? Number(d.getAttribute('data-n')) : null; }, tab === 'achats' ? 'achats' : tab);
-          dire((n == null ? 0 : n) === m1.length && (m1.length === 0 || n != null), `${v} · N5 la colonne dit ${n} nouveauté(s) (= ${m1.length} encore allumées)`);
+          // (24 déc., navigation par espaces) Achats et Ventes de Vinted sont DANS l'espace Vinted : en tête de la colonne, la diode du
+          // site (src/vu/nouveaute.js `compteEspace`) ; une entrée propre à l'écran (E-mails, Messages) porte la sienne.
+          const lu = await o.pg.evaluate((e) => { const q = (k) => { const d = document.querySelector(`[data-nav-nouveaux="${k}"]`); return d ? Number(d.getAttribute('data-n')) : null; };
+            const entree = !!document.querySelector(`[data-nav-entree="${e}"]`);
+            return { n: q(e) ?? q('vinted:' + e), entree, site: q('vinted') }; }, tab);
+          if (lu.entree || lu.n != null) dire((lu.n == null ? 0 : lu.n) === m1.length && (m1.length === 0 || lu.n != null), `${v} · N5 la colonne dit ${lu.n} nouveauté(s) (= ${m1.length} encore allumées)`);
+          else dire(m1.length === 0 || (lu.site != null && lu.site >= m1.length), `${v} · N5 dans l'espace Vinted : le site en tête dit ${lu.site} nouveauté(s) (au moins les ${m1.length} encore allumées)`);
         }
         // N3 : rechargé, ce qui a été vu reste éteint.
         await o.pg.waitForTimeout(3000);   // la sauvegarde part au nuage

@@ -1347,7 +1347,7 @@ const CarteParcours = aLaDemandeDiscret(() => import('./ParcoursArrivee.jsx').th
 // (14 nov.) L'accueil des nouveaux : bilan, premier colis, « Nouveau », langue, notifications (src/accueilNouveaux/).
 import { CLE_ECRANS_VUS, poserStockageEcransVus, ecranNouveau, badgeAvecNouveau, abonnerEcransVus } from "./ecransVus.js";
 import { CLE_CAPTES_VUS } from "./vu/nouveaute.js";
-import { brancherNouveautes, DiodeNouveaux, MarqueNouveau } from "./vu/Nouveaute.jsx";   // (21 déc.) « Nouveau » : tout ce qui est capté, en surbrillance tant qu'il n'est pas vu
+import { brancherNouveautes, DiodeNouveaux, DiodeEspace, MarqueNouveau } from "./vu/Nouveaute.jsx";   // (21 déc.) « Nouveau » : tout ce qui est capté, en surbrillance tant qu'il n'est pas vu
 import { CLE_BILAN_MINUTE } from "./clesDemarrage.js";
 import { CLE_PREMIER_COLIS, EVT_BORDEREAU_IMPRIME, bordereauxDejaImprimes } from "./premierColis.js";
 import { CLE_PREMIERE_VENTE_EBAY, premiereVenteEbay, marqueurPremiereVente } from "./ebay/premiereVente.js";   // (9 déc.) la première vente eBay, fêtée UNE fois
@@ -19489,9 +19489,9 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const idsNiv = String(idsBarre || '').split(',').filter(Boolean);
   if (!espSite && idsNiv.length) {
     const entreeTete = (id) => { const t = entreeNiveau1(id); if (!t) return null;
-      if (t.site) return { cle: 'n1-' + id, libelle: t.label, icone: <span className="vrm-n1-site-ic"><Icon name={t.icon} size={20}/><PointSite site={t.site} taille={6}/></span>, onChoisir: () => { revenirSurOnglet(); allerEspace(t.site, ''); }, attrs: { 'data-nav-entree': id, 'data-n1-site': id, 'data-n-plus-entree': id } };
+      if (t.site) return { cle: 'n1-' + id, libelle: t.label, icone: <span className="vrm-n1-site-ic"><Icon name={t.icon} size={20}/><PointSite site={t.site} taille={6}/></span>, nouveaux: <DiodeEspace site={t.site}/>, onChoisir: () => { revenirSurOnglet(); allerEspace(t.site, ''); }, attrs: { 'data-nav-entree': id, 'data-n1-site': id, 'data-n-plus-entree': id } };
       const v = badges ? badges[cleEntree(t)] : undefined;
-      return { cle: t.id, libelle: id === 'journee' ? tr('nav.journee.court') : t.label, icone: <NavigationIcon item={t} size={20}/>, pastille: typeof v === 'number' && v > 0 ? v : undefined, libellePastille: typeof v === 'number' && v > 0 ? tr('menu.aFaire', { n: v }) : '',
+      return { cle: t.id, libelle: id === 'journee' ? tr('nav.journee.court') : t.label, icone: <NavigationIcon item={t} size={20}/>, nouveaux: <NouveauEcranOuDiode ecran={t.id} cle={t.id} dejaN={typeof v === 'number' ? v : null} point={v === true}/>, pastille: typeof v === 'number' && v > 0 ? v : undefined, libellePastille: typeof v === 'number' && v > 0 ? tr('menu.aFaire', { n: v }) : '',
         onChoisir: () => { if (groupeBarre(tab, BAR_GROUPE) === t.id && ONGLETS_RETOUCHE.has(t.id)) { retoucherOnglet(t.id); return; } revenirSurOnglet(); ouvrirEntree(t, setTab); }, attrs: { 'data-nav-entree': t.id, 'data-n-plus-entree': t.id } }; };
     const tete = [...idsNiv, ...(idsNiv.includes('messages') ? [] : ['messages'])].map(entreeTete).filter(Boolean);
     if (groupes.length && !groupes[0].titre) groupes[0] = { ...groupes[0], entrees: tete }; else groupes.unshift({ titre: '', entrees: tete });
@@ -19503,7 +19503,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const groupesEsp = espSite ? (() => {
     const tous = ongletsEspace(espSite).map((o) => o.id);
     const ordre = [...idsNiv.filter((id) => tous.includes(id)), ...tous.filter((id) => !idsNiv.includes(id))];
-    const ent = (o) => ({ cle: 'esp-' + o.id, libelle: tr(o.cle), icone: <Icon name={o.icone} size={20}/>, onChoisir: () => { revenirSurOnglet(); allerEspace(espSite, o.id); }, attrs: { 'data-nav-entree': o.id, 'data-espace-onglet': o.id, 'data-espace-site': espSite } });
+    const ent = (o) => ({ cle: 'esp-' + o.id, libelle: tr(o.cle), icone: <Icon name={o.icone} size={20}/>, nouveaux: <DiodeEspace site={espSite} onglet={o.id}/>, onChoisir: () => { revenirSurOnglet(); allerEspace(espSite, o.id); }, attrs: { 'data-nav-entree': o.id, 'data-espace-onglet': o.id, 'data-espace-site': espSite } });
     return [{ titre: '', entrees: ordre.map((id) => ongletEspace(espSite, id)).filter(Boolean).map(ent) },
       { titre: tr('onglets.plus'), entrees: (PLUS_ESPACE[espSite] || []).map(ent) }];
   })() : null;
@@ -20227,9 +20227,9 @@ function BottomBar({tab,setTab,sites,badges,espSite='',espOnglet='',idsBarre='',
   const espAvant=React.useRef(espSite); const [sensEsp,setSensEsp]=React.useState('');
   React.useEffect(()=>{ if(espAvant.current===espSite) return; const s0=espSite&&!espAvant.current?'entree':!espSite&&espAvant.current?'sortie':espSite?'entree':''; espAvant.current=espSite; setSensEsp(s0); const id=setTimeout(()=>setSensEsp(''),320); return ()=>clearTimeout(id); },[espSite]);
   const ongletsNiveaux=espSite
-    ? idsNiv.map((id)=>{ const o=ongletEspace(espSite,id); if(!o) return null; const nM=id==='messages'&&Number(nMessages)>0?Number(nMessages):0; /* l'onglet Messages porte LA pastille du rond qu'il remplace (une seule source) */ return { cle:id, libelle:tr(o.court||o.cle), icone:<Icon name={o.icone} size={24}/>, pastille:nM||undefined, libellePastille:nM?`${tr('nav.messages')} · ${nM}`:'', attrs:{ 'data-nav-entree':id, 'data-espace-onglet':id, 'data-espace-site':espSite, 'aria-label':o.court?tr(o.cle):undefined } }; }).filter(Boolean)
+    ? idsNiv.map((id)=>{ const o=ongletEspace(espSite,id); if(!o) return null; const nM=id==='messages'&&Number(nMessages)>0?Number(nMessages):0; /* l'onglet Messages porte LA pastille du rond qu'il remplace (une seule source) */ return { cle:id, libelle:tr(o.court||o.cle), icone:<Icon name={o.icone} size={24}/>, pastille:nM||undefined, libellePastille:nM?`${tr('nav.messages')} · ${nM}`:'', nouveaux:nM?null:<DiodeEspace site={espSite} onglet={id} place="barre"/>, attrs:{ 'data-nav-entree':id, 'data-espace-onglet':id, 'data-espace-site':espSite, 'aria-label':o.court?tr(o.cle):undefined } }; }).filter(Boolean)
     : idsNiv.map((id)=>{ const t=entreeNiveau1(id); if(!t) return null; const cle=t.site?id:(t.id===ID_PAIRES?'annonces':t.id); const n=t.site?0:nb(t.id);
-        return { cle, libelle:t.site?t.label:(t.court||t.label), icone:t.site?<span className="vrm-n1-site-ic"><Icon name={t.icon} size={24}/><PointSite site={t.site} taille={6}/></span>:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', nouveaux:n||t.site?null:<DiodeNouveaux ecran={t.id} place="barre"/>,
+        return { cle, libelle:t.site?t.label:(t.court||t.label), icone:t.site?<span className="vrm-n1-site-ic"><Icon name={t.icon} size={24}/><PointSite site={t.site} taille={6}/></span>:<NavigationIcon item={t} size={24}/>, pastille:n||undefined, libellePastille:n?tr('menu.aFaire',{n}):'', nouveaux:n?null:t.site?<DiodeEspace site={t.site} place="barre"/>:<DiodeNouveaux ecran={t.id} place="barre"/>,
           attrs:{ 'data-nav-entree':cle, 'data-nav-cible':t.site?'espace:'+t.site:t.id, 'data-n1-site':t.site||undefined } }; }).filter(Boolean);
   const allumeNiv=espSite?(viseEsp||espOnglet):(vise&&SITES_ESPACE.includes(vise)?vise:(idsNiv.includes(groupeMontre)?groupeMontre:(groupeMontre===ID_PAIRES&&idsNiv.includes('annonces')?'annonces':'')));
   // (23 déc.) Un APPUI LONG sur la barre ouvre « Modifier la barre » de CETTE barre (le niveau 1 ou l'espace) ; le toucher qui suit ne change pas d'onglet.

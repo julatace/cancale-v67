@@ -150,6 +150,24 @@ export function compteEcran(comptes, ecran) {
   return connu ? n : null;
 }
 
+// (24 déc.) LA NAVIGATION PAR ESPACES (src/navigation/espaces.js, ab4562d) : à l'ordinateur, la tête de la colonne porte les SITES
+// (Ventes, Annonces, Achats de Vinted sont DANS l'espace Vinted) — les genres d'un onglet d'espace, et d'un site entier. Le site
+// entier ne recompte pas Messages (Messages a sa propre entrée en tête : jamais le même nombre deux fois).
+export const GENRES_ESPACE = Object.freeze({
+  vinted: Object.freeze({ annonces: ['annonces'], ventes: ['ventes', 'expedier'], achats: ['achats', 'retraits'], messages: ['messages', 'offres', 'favenvois'], favoris: ['favoris'] }),
+  leboncoin: Object.freeze({ ventes: ['leboncoin'] }),
+  vestiaire: Object.freeze({ ventes: ['vestiaire'] }),
+  ebay: Object.freeze({ commandes: ['ebay'] }),
+});
+const SANS_MESSAGES = new Set(['messages', 'favoris']);
+export function compteEspace(comptes, site, onglet = null) {
+  const g = GENRES_ESPACE[site]; if (!g) return null;
+  const genres = onglet ? (g[onglet] || []) : Object.entries(g).filter(([o]) => !SANS_MESSAGES.has(o)).flatMap(([, l]) => l);
+  let n = 0, connu = false;
+  for (const x of genres) if (comptes && Number.isFinite(comptes[x])) { n += comptes[x]; connu = true; }
+  return connu ? n : null;
+}
+
 // ══════════════════════════════════════════════════════════════════════════════
 //  (23 déc.) LE NOMBRE DU MENU SE CALCULE SUR LE REGISTRE DU NUAGE — jamais un nombre gardé par l'appareil
 // ══════════════════════════════════════════════════════════════════════════════
