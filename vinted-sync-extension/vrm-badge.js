@@ -1588,7 +1588,7 @@ function vrmVerifVisible(sel) {
   [data-offres-vtools].of8 .of8-b { flex: 0 0 auto; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--vf-encre); border: 0; font: 600 14px/1 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   [data-offres-vtools].of8 .of8-gerer { width: 100%; margin-top: 12px; min-height: 44px; }
   [data-offres-vtools].of8 .of8-essai { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0; background: none; border: 0; color: #5EEAD4; font: 600 14px/1.2 -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
-  /* 24 déc. (Julien : « 2 offres à 10 € et 2 offres à 19,99 €, une pour Vinted et une pour eBay ») : le panneau vend la version VINTED
+  /* 24 déc. (Julien : deux offres par prix, « une pour Vinted et une pour eBay » ; prix lus du serveur, jamais écrits ici) : le panneau vend la version VINTED
      (« l'extension ne va pas dans eBay », 23 déc.) — dite sur la carte ; l'autre version se prend dans l'app. */
   [data-offres-vtools].of8 .of8-version { display: inline-flex; align-items: center; min-height: 28px; margin-top: 8px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--vf-filet); color: var(--vf-encre); font-size: 12.5px; font-weight: 600; }
   [data-offres-vtools].of8 .of8-payer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--vf-filet); }

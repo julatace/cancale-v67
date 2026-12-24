@@ -83,7 +83,9 @@ const cadence = async (F) => { F.decaler(4000); const m = await F.ctx.lireMain([
     dit(F.lectures.filter((x) => x.complete).length === n1 + 1, '7 plus de 10 min ⇒ relue entière');
     // 9. Ligne supprimée.
     delete F.lignes.vrm_reglages_auto;
-    F.decaler(4000);   // un autre réveil
+    // (24 déc., <recul-relecture-regle>, accord de Julien) après 11 min de calme, les versions ne sont relues qu'au palier du
+    //   recul (4 min AU PLUS) : le réveil suivant est pris APRÈS ce palier — la règle jugée (ligne supprimée ⇒ `main`) ne change pas.
+    F.decaler(4 * 60000 + 4000);   // un autre réveil, au-delà du recul
     const m = await F.ctx.lireMain(['vinted_cadence']);
     dit(m && m.vinted_cadence && m.vinted_cadence.actionsH === 1, '9 ligne supprimée ⇒ plus de réglage rangé : la valeur de `main` (comme sans ligne)', m && m.vinted_cadence);
   }

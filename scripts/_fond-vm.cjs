@@ -160,6 +160,9 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
     // (24 déc., train ext 19, `tierslignes`) Les lignes des outils tiers (`mode=lignes-tiers`) : sans réponse de l'audit, le faux
     // VRM les range comme le vrai (api/_lib/tiers-comptes.js) : chaque ligne écrite, toutes acceptées. Un audit qui répond lui-même
     // (refus, 503, 404, 429) garde SA réponse.
+    //   Une ligne dont l'écriture est refusée par l'audit (`ecritureKO`, comme pour PostgREST) ⇒ 503, rien d'écrit (le vrai
+    //   serveur ne range pas une passe à moitié).
+    if (entree.mode === 'lignes-tiers' && !r && entree.methode === 'POST' && corps && Array.isArray(corps.lignes) && corps.lignes.some((l) => l && l.id != null && ecritureKO(String(l.id)))) r = { status: 503, body: {} };
     if (entree.mode === 'lignes-tiers' && !r && entree.methode === 'POST' && corps && Array.isArray(corps.lignes)) {
       for (const l of corps.lignes) if (l && l.id != null) lignes[l.id] = copie(l.data);
       j.lignesTiers = (j.lignesTiers || []).concat([corps.lignes.map((l) => l.id)]);

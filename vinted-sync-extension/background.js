@@ -9398,14 +9398,14 @@ function estPdfB64(b64) {
 // hôte de Vinted seulement ; sinon '' (aucune identité : jamais déduite d'autre chose).
 function txDeLAdresseBordereau(url) {
   let u = null; try { u = new URL(String(url || ''), 'https://www.vinted.fr'); } catch (_) { return ''; }
-  if (!/(^|\.)vinted\.(fr|com|it|de|net)$/i.test(u.hostname)) return '';
+  if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr|net)$/i.test(u.hostname)) return '';
   const m = /\/transactions\/(\d{4,20})(?:\/|$)/.exec(u.pathname);
   return m ? m[1] : '';
 }
 // …et le n° d'EXPÉDITION (`…/shipments/{id}/…`), une autre identité (relié par la transaction rangée qui le porte).
 function shipDeLAdresseBordereau(url) {
   let u = null; try { u = new URL(String(url || ''), 'https://www.vinted.fr'); } catch (_) { return ''; }
-  if (!/(^|\.)vinted\.(fr|com|it|de|net)$/i.test(u.hostname)) return '';
+  if (!/(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr|net)$/i.test(u.hostname)) return '';
   const m = /\/shipments\/(\d{1,20})(?:\/|$)/.exec(u.pathname);
   return m ? m[1] : '';
 }
@@ -23586,6 +23586,7 @@ function optsDiscretes(id, opts, l) {
   const { imageUrl: _i, items: _it, contextMessage: _c, ...reste } = opts || {};
   return Object.assign({}, reste, { type: 'basic', title: (fam && L.f[fam]) || L.autre, message: L.corps });
 }
+// (24 déc.) Appelée avec `await` par les fonctions asynchrones : la notification est POSÉE quand la garde (ou l’agent) a fini de répondre.
 async function creerNotifBureau(id, opts, cb) {
   let o = opts;
   try { if (await notifDiscretesActives()) { let l = 'fr'; try { l = await langueFond(); } catch (_) {} o = optsDiscretes(id, opts, l); } } catch (_) { o = opts; }
@@ -23650,7 +23651,7 @@ async function notifierGardeBloquee({ site, uid, id, num, sorte, g }) {
     const titre = tFond(sorte === 'prix' ? 't_prix' : 't_offre', null, l) + (qui ? ' · ' + qui : '');
     const ph = gardePhraseLangue(g, l);
     const message = [(quoi ? quoi + ' — ' : '') + ph + '.', tFond('rien', null, l), gardeGesteLangue(g, l), tFond('toucher', null, l)].filter(Boolean).join(' ');
-    creerNotifBureau('vrm-garde-' + site + '-' + String(id || '').slice(-12), { type: 'basic', iconUrl: 'icon-128.png', title: titre, message }, () => { void chrome.runtime.lastError; });
+    await creerNotifBureau('vrm-garde-' + site + '-' + String(id || '').slice(-12), { type: 'basic', iconUrl: 'icon-128.png', title: titre, message }, () => { void chrome.runtime.lastError; });
   } catch (_) {}
 }
 // LA GARDE. `sorte` : 'prix' | 'offre' | 'lot' ; `mode` : 'main' (SON geste) | 'auto' ; `plancher` absent ⇒ lu ici.
@@ -56436,7 +56437,7 @@ async function agentArreter(uid, raison) {
       const l = langueFond();
       let qui = ''; try { qui = String(await loginDe(String(uid), { attendreMs: 800 }) || ''); } catch (_) { qui = ''; }
       const pourquoi = tFond(raison === 'robot' ? 'ag_robot' : raison === 'pause' ? 'ag_pause' : raison === 'compte-bloque' ? 'ag_bloque' : 'ag_frein', null, l);
-      creerNotifBureau('vrm-agent-' + uid, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('ag_titre', { qui: qui || 'Vinted' }, l), message: [pourquoi, tFond('ag_suite', null, l), tFond('toucher', null, l)].join(' ') }, () => { void chrome.runtime.lastError; });
+      await creerNotifBureau('vrm-agent-' + uid, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('ag_titre', { qui: qui || 'Vinted' }, l), message: [pourquoi, tFond('ag_suite', null, l), tFond('toucher', null, l)].join(' ') }, () => { void chrome.runtime.lastError; });
     }
   } catch (_) {}
 }
@@ -56782,7 +56783,7 @@ async function raPrevenir(uid, e, resume, langueV = null) {
     if (chrome.notifications && chrome.notifications.create) {
       const l = RAC_LANGUES.includes(langueV) ? langueV : langueFond();   // ce que voit le VENDEUR : SA langue VRM
       let qui = ''; try { qui = String(await loginDe(String(uid), { attendreMs: 800 }) || ''); } catch (_) { qui = ''; }
-      creerNotifBureau('vrm-ra-' + conv, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('ra_titre', { qui: qui || 'Vinted' }, l), message: [String(resume || ''), tFond('toucher', null, l)].filter(Boolean).join(' ') }, () => { void chrome.runtime.lastError; });
+      await creerNotifBureau('vrm-ra-' + conv, { type: 'basic', iconUrl: 'icon-128.png', title: tFond('ra_titre', { qui: qui || 'Vinted' }, l), message: [String(resume || ''), tFond('toucher', null, l)].filter(Boolean).join(' ') }, () => { void chrome.runtime.lastError; });
     }
   } catch (_) {}
   return true;
