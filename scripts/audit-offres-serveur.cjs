@@ -59,7 +59,9 @@ const MUTATIONS = [
   ['remise avant un paiement réussi', 'api/_lib/offres-serveur.js', "!(montant > 0) || !subId) return { ok: true, rang: null };", "!subId) return { ok: true, rang: null };"],
   ['facture lue à l’ancienne seulement', 'api/_lib/offres-serveur.js', '  const brutSub = (facture && facture.parent && facture.parent.subscription_details && facture.parent.subscription_details.subscription) || (facture && facture.subscription);', '  const brutSub = facture && facture.subscription;'],
   // (22 déc., 17 h 53) L'essai sur TOUTES les offres payantes, UN par compte.
-  ['10 € sans essai', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO]);'],
+  ['10 € sans essai', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_PRO, PLAN_ILLIMITE]);'],
+  // (24 déc., Julien : « Toutes les offres ») 24,99 € a son essai : retiré de la liste ⇒ rouge.
+  ['25 € sans essai', 'api/_lib/plan-regle.js', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);', 'export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);'],
   // (17 h 53) UN essai par compte, toutes offres confondues : trois barrières (ligne du compte, e-mail / compte Vinted marqués,
   // clé primaire `owner`). La mutation les rend TOUTES « par offre » : un second essai d'une autre offre doit être refusé.
   ['second essai possible (autre offre, même compte)', 'api/_lib/offres-serveur.js',
@@ -421,6 +423,12 @@ const req = ({ mode, jwt, corps }) => {
     const r6 = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'pro' });
     dit(r6.code === 503 && !base.essais[E4], 'registre muet : pas d’essai (jamais un faux cadeau)', JSON.stringify([r6.code, r6.corps]));
     base.pannes.registre = false;
+    // (24 déc., Julien : « Toutes les offres ») l'essai de 3 jours vaut aussi pour 24,99 € (eBay ouvert sur cette copie ;
+    // tant qu'eBay est « Bientôt », la route le dit en 409 `bientot`, jamais par `PLANS_ESSAI`).
+    const r6i = await appel('essai-sans-carte', 'aa.bb.E4', { plan: 'illimite' });
+    const ei = base.essais[E4];
+    dit(r6i.code === 200 && r6i.corps.ok === true && ei && ei.plan === 'illimite' && Math.abs(Date.parse(ei.fin) - Date.parse(ei.debut) - 3 * 86400000) < 5000,
+      'essai à 24,99 € : commence, 3 jours, rangé par le serveur (24 déc. : toutes les offres)', JSON.stringify([r6i.code, r6i.corps, ei]));
     // (22 déc., 17 h 53, décision de Julien) L'essai couvre TOUTES les offres payantes : l'offre à 10 € a SON essai.
     const r8 = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'solo', plateforme: 'leboncoin' });
     const r8b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'gratuit' });
@@ -436,8 +444,8 @@ const req = ({ mode, jwt, corps }) => {
       '(17 h 53) l’offre à 9,99 € A son essai de 3 jours sans carte, sur SA plateforme (Vinted ; plateforme hors liste refusée)', JSON.stringify([r7e.code, r7.code, base.essais[T], pT.code, pTe.code, pTia.code]));
     // UN essai par compte, TOUTES offres confondues : après 10 €, ni 20 € ni 25 € ; e-mail ou compte Vinted déjà marqués : refusé.
     const r7b = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'pro' }), r7c = await appel('essai-sans-carte', 'aa.bb.T', { plan: 'illimite' });
-    // (23 déc., essentiel-leger) 24,99 € n'a PAS d'essai (`PLANS_ESSAI`) : refusé d'office (400), avant même le compte.
-    dit(r7b.code === 409 && r7c.code === 400 && r7b.corps.raison === 'essai-utilise' && base.essais[T].plan === 'extension', 'un second essai (19,99 €, même compte) : refusé, le premier reste ; 24,99 € : jamais d’essai (400)', `${r7b.code} · ${r7c.code}`);
+    // (24 déc., Julien : « Toutes les offres ») 24,99 € A son essai : après celui à 9,99 €, refusé comme second essai (409), plus d'office (400).
+    dit(r7b.code === 409 && r7c.code === 409 && r7b.corps.raison === 'essai-utilise' && r7c.corps.raison === 'essai-utilise' && base.essais[T].plan === 'extension', 'un second essai (19,99 € ou 24,99 €, même compte) : refusé, le premier reste', `${r7b.code} · ${r7c.code}`);
     base.consommes.add('email:deja@exemple.test');
     const r7d = await appel('essai-sans-carte', 'aa.bb.E3', { plan: 'pro' });
     dit(r7d.code === 409 && !base.essais[E3], 'un second essai à 19,99 € par un autre compte VRM au même e-mail : refusé', `${r7d.code}`);
