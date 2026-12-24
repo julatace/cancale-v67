@@ -39,7 +39,7 @@ function Cause({ c }) {
   const reste = Math.max(0, (Number(c.vendeurs) || 0) - (c.ids || []).length);
   return (
     <li style={{ ...S.carte, listStyle: 'none' }} data-edj-cause={c.cle} data-edj-source={src} data-edj-vendeurs={c.vendeurs} data-edj-fois={c.fois} data-edj-nouveau={c.nouveau ? '1' : '0'} data-edj-geste={c.geste}>
-      <p style={{ ...S.muet, fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.02em' }}>
+      <p style={{ ...S.muet, fontSize: 12, fontWeight: 600 }}>
         {texteDe(SOURCE, src, 'app')}{c.nouveau ? <> · <span style={{ color: 'var(--vrm-ink)' }} data-edj-badge-nouveau="">{tr('edj.nouveau')}</span></> : null}
       </p>
       <p style={{ ...S.fort, marginTop: 2, fontFamily: src === 'demandes' ? undefined : 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: src === 'demandes' ? 15 : 13.5 }} data-edj-titre="">{titre}</p>

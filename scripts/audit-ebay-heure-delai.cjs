@@ -153,9 +153,11 @@ async function sectionC() {
   // Tout texte visible par tr() ; aucun mot « paire » / « pointure » dans les textes du lot.
   const fr = lire('src/i18n/langues/fr/ebayHeureDelai.js');
   dit(fr.length > 0 && !/paire|pointure|sneaker|basket/i.test(fr.replace(/^\/\/.*$/gm, '')), 'C6 textes du lot sans « paire », « pointure » ni exemple de chaussure');
-  const cles = [...fr.matchAll(/"(eb[dh]\.[^"]+)":/g)].map((x) => x[1]);
+  // (24 déc., train app 7) La case « meilleure heure » retirée (sans-meilleure-heure) a emporté ses clés `ebh.*` : le lot,
+  // c'est maintenant le délai d'envoi (`ehd.*`) et la programmation (`ebh.publie.*`) — toutes jugées, aucune oubliée.
+  const cles = [...fr.matchAll(/"(eb[dh]\.[^"]+|ehd\.[^"]+)":/g)].map((x) => x[1]);
   const langues = ['en', 'es', 'it', 'de'].map((l) => lire(`src/i18n/langues/${l}/ebayHeureDelai.js`));
-  dit(cles.length >= 20 && langues.every((t) => cles.every((k) => t.includes(`"${k}":`))), 'C7 chaque clé du lot existe dans les cinq langues', String(cles.length));
+  dit(cles.length >= 10 && langues.every((t) => cles.every((k) => t.includes(`"${k}":`))), 'C7 chaque clé du lot existe dans les cinq langues', String(cles.length));
   const longues = [...fr.matchAll(/"(eb[dh]\.[^"]+)": "([^"]+)"/g)].filter(([, k, v]) => v.replace(/\{[^}]+\}/g, 'x').split(/\s+/).length > 8 && !/conf\.titre|refus/.test(k));
   dit(!longues.length, 'C8 une phrase par bloc, 8 mots au plus', longues.map((x) => x[1]).join(','));
 }

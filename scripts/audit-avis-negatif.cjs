@@ -359,7 +359,10 @@ async function batterieExtension(src, noter) {
   await essaie('A', async () => {
     const app = lire('src/App.jsx').replace(/\/\/[^\n]*/g, '');
     const j = lire('src/AvisNegatifJournee.jsx');
-    dit((/\.\.\.\(avisBasListe\.length \? \[\{ el: carteAvisBas\(\) \}\] : \[\]\)/.test(app) || (/'avis-bas': avisBasListe\.length \? \[carteAvisBas\(\)\] : \[\],/.test(app) && /'avis-bas': avisBasListe\.length \? 1 : 0/.test(app))) && /\+ \(avisBasListe\.length \? 1 : 0\)/.test(app), 'A1 la carte est dans « À faire » et comptée parmi les gestes');
+    // (24 déc., train app 7) eBay Europe range ses cartes de vigilance sous la carte des avis Vinted (même case « avis-bas ») :
+    // la carte Vinted reste rendue et comptée, et chaque carte eBay est comptée elle aussi.
+    const formeEbay = /'avis-bas': \[\.\.\.\(avisBasListe\.length \? \[carteAvisBas\(\)\] : \[\]\), \.\.\.vigEbay\.cartes\.map/.test(app) && /'avis-bas': \(avisBasListe\.length \? 1 : 0\) \+ vigEbay\.cartes\.length/.test(app);
+    dit((/\.\.\.\(avisBasListe\.length \? \[\{ el: carteAvisBas\(\) \}\] : \[\]\)/.test(app) || (/'avis-bas': avisBasListe\.length \? \[carteAvisBas\(\)\] : \[\],/.test(app) && /'avis-bas': avisBasListe\.length \? 1 : 0/.test(app)) || formeEbay) && /\+ \(avisBasListe\.length \? 1 : 0\)/.test(app), 'A1 la carte est dans « À faire » et comptée parmi les gestes');
     dit((/select=a:data->alertes/.test(app) || (/lireAlertesAvisBas\(get\)/.test(app) && /select=a:data->alertes/.test(lire('src/lectureAvisBas.js')))) && /select=id,avis:data->payload->user_feedbacks/.test(app) && !/LIGNE_AVIS_BAS\}&select=data/.test(app), 'A2 lue en projection (alertes — la lecture partagée src/lectureAvisBas.js, 17 nov. —, avis, profil)');
     dit(/Lis l’avis sur Vinted\./.test(j) && /data-avis-texte-absent/.test(j), 'A3 sans texte rangé : « Lis l’avis sur Vinted. »');
     dit(/a\.vente \?/.test(j) && /lienVenteAvis\(a\.tx\)/.test(j), 'A4 « Voir la vente » seulement par le n° de transaction de l’avis');

@@ -1,7 +1,7 @@
 // it · stati di errore (17 dic.) — vedi fr/etatsErreur17dec.js
 export default {
-  "ee.journee.verseLecture": "versato: lettura…",
-  "ee.journee.versePasSu": "versato: {raison}",
+  "ee.journee.verseLecture": "ricevuto: lettura…",
+  "ee.journee.versePasSu": "ricevuto: {raison}",
   "ee.journee.baseKO": "non letto",
   "ee.journee.pasLu": "non letto",
   "ee.ventes.pasLu": "Vendite non lette per ora (vedi sopra).",

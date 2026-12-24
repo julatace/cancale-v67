@@ -478,7 +478,7 @@ export default {
   "nav.integre.titre": "Ouvre VRM dans {nav}",
   "nav.integre.pourquoi": "Dans {app}, la connexion Google, Apple Pay et l’installation échouent souvent.",
   "nav.integre.geste.instagram.ios": "Touche ⋯ en haut à droite, puis « Ouvrir dans le navigateur externe ».",
-  "nav.integre.geste.instagram.android": "Touche ⋮ en haut à droite, puis « Ouvrir dans Chrome ».",
+  "nav.integre.geste.instagram.android": "Touche ⋮ en haut à droite, puis l’option qui ouvre le navigateur.",
   "nav.integre.geste.tiktok.ios": "Touche ⋯ en haut à droite, puis « Ouvrir dans le navigateur ».",
   "nav.integre.geste.tiktok.android": "Touche ⋯ en haut à droite, puis « Ouvrir dans le navigateur ».",
   "nav.integre.geste.facebook.ios": "Touche ⋯ en haut à droite, puis « Ouvrir dans le navigateur externe ».",
@@ -487,7 +487,7 @@ export default {
   "nav.integre.geste.messenger.android": "Touche ⋮ en haut à droite, puis « Ouvrir dans le navigateur externe ».",
   "nav.integre.copier": "Copier le lien",
   "nav.integre.copie": "Lien copié : colle-le dans {nav}.",
-  "nav.integre.chrome": "Ouvrir dans Chrome",
+  "nav.integre.chrome": "Ouvrir avec Chrome",
   "nav.integre.fermer": "Fermer",
   // (24 déc., proposition 65) la mention à côté de chaque prix d'offre (api/_lib/mention-tva.js, src/abonnement/MentionTva.jsx)
   "tva.mention.ttc": "TTC",

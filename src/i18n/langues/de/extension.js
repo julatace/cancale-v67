@@ -159,4 +159,12 @@ export default {
   "ext.bilan.raison.ecriture-ratee": "Datenbank abgelehnt",
   "ext.bilan.raison.premiere": "erste Abfrage hier",
   "ext.bilan.raison.lecture-ratee": "Datenbank stumm",
+  "ext.etape.installer": "Erweiterung in diesem Browser installiert",
+  "ext.etape.brancher": "Mit deinem VRM-Konto verbunden",
+  "ext.etape.vinted": "Ein Vinted-Konto auf vinted.fr geöffnet",
+  "ext.etape.lecture": "Erstes Lesen erledigt",
+  "ext.etape.vu": "erledigt",
+  "ext.etape.attente": "noch nicht",
+  "ext.etape.encours": "wird geprüft…",
+  "ext.etape.fini": "Alles verbunden. VRM liest deine Konten jedes Mal, wenn du Vinted öffnest.",
 };

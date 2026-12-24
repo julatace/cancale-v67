@@ -159,4 +159,12 @@ export default {
   "ext.bilan.raison.ecriture-ratee": "base rechazada",
   "ext.bilan.raison.premiere": "primera lectura aquí",
   "ext.bilan.raison.lecture-ratee": "base sin respuesta",
+  "ext.etape.installer": "Extensión instalada en este navegador",
+  "ext.etape.brancher": "Conectada a tu cuenta VRM",
+  "ext.etape.vinted": "Una cuenta de Vinted abierta en vinted.fr",
+  "ext.etape.lecture": "Primera lectura hecha",
+  "ext.etape.vu": "hecho",
+  "ext.etape.attente": "todavía no",
+  "ext.etape.encours": "comprobando…",
+  "ext.etape.fini": "Todo conectado. VRM lee tus cuentas cada vez que abres Vinted.",
 };

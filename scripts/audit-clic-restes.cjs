@@ -59,7 +59,9 @@ async function juger(S) {
   dit(/panneBords \? tr\('v4\.imprimerPanne'\)/.test(auj) && /panneBords \? 'panne'/.test(auj), 'P2 … et dit pourquoi');
   dit(/allerBordereaux=\{[^\n]*\n\s*baseKO=\{!!baseKO\}/.test(sansCommentaires(S['src/ecrans/Comptabilite.jsx'])), 'P3 la coque passe l’état de la base à Aujourd’hui');
   dit(/<CacheSiV2 si=\{!baseKO && \(natifV \|\| lbcNatif \|\| \(designV2App && t === 'ventes' && v2VentesColis\)\) && !estListeVentes\(ongletColis\)\}>/.test(app), 'P4 Ventes ne cache plus sa ligne de panne quand la base ne répond pas');
-  dit(/data-ventes-panne=""><LignePanne>\{tr\('v4\.panneLecture'\)\}/.test(app), 'P5 la ligne de panne de Ventes est traduite');
+  // (24 déc., train app 7) Depuis etats-erreur (17 déc., audit F4), Ventes ne redit plus la panne sous le bloc de la coque :
+  // « — » et la raison courte par `PanneDiteEnHaut`, elle aussi par tr(). Les deux formes traduites sont acceptées, jamais du français en dur.
+  dit(/data-ventes-panne=""><LignePanne>\{tr\('v4\.panneLecture'\)\}/.test(app) || (/data-ventes-panne=""><PanneDiteEnHaut\/>/.test(app) && /function PanneDiteEnHaut\(\)[^\n]*\{tr\('ee\.liste\.pasLue'\)\}/.test(app)), 'P5 la ligne de panne de Ventes est traduite');
   // ── C : les noms et âges des comptes liés ──
   try {
     const c = await importer('src/comptesLies.js', S['src/comptesLies.js']);

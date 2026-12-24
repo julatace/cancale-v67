@@ -19,24 +19,26 @@ import { tr } from '../i18n/index.js';
 import { marqueDuTransporteur, TRANSPORTEURS, LISERE_TUILE } from '../transporteursVisuels.js';
 
 // La famille de chaque transporteur connu (TRANSPORTEURS) : sa disposition et sa marque. L'audit exige une entrée par clé.
+// Couleurs de MARQUE des transporteurs (lignes `logo-marque`, audit-style-vintex) ; aucun rouge ni violet de marque :
+// DPD, DHL, BRT et FedEx dans leur variante neutre, comme src/transporteursVisuels.js (audit-rouge-doublon, audit-violet).
 export const MODELES = Object.freeze({
-  mondialrelay: { dispo: 'relais', mot: 'Mondial Relay', sous: 'by InPost', c: '#C8105F', c2: '#F4B9CC' },
+  mondialrelay: { dispo: 'relais', mot: 'Mondial Relay', sous: 'by InPost', c: '#C8105F', c2: '#F4B9CC' }, // logo-marque
   inpost: { alias: 'mondialrelay' },
-  chronopost: { dispo: 'chrono', mot: 'chronopost', produit: 'Chrono Relais', c: '#009BDE', c2: '#006FB1' },
-  shop2shop: { dispo: 'chrono', mot: 'chronopost', produit: 'SHOP2SHOP', c: '#009BDE', c2: '#006FB1' },
-  colissimo: { dispo: 'colissimo', mot: 'colissimo', sous: 'La Poste', c: '#FFC627', c2: '#F25C19', encre: '#1D1D1F' },
-  laposte: { dispo: 'colissimo', mot: 'La Poste', sous: 'Lettre suivie', c: '#FFCD00', c2: '#003DA5', encre: '#003DA5' },
-  vinted: { dispo: 'vinted', mot: 'Vinted Go', c: '#007782', c2: '#09B1BA' },
-  relaiscolis: { dispo: 'relaiscolis', mot: 'Relais Colis', c: '#1D1D1F', c2: '#FFD200' },
-  ups: { dispo: 'ups', mot: 'UPS', produit: 'UPS STANDARD', c: '#351C15', c2: '#FFB500' },
-  dpd: { dispo: 'dpd', mot: 'dpd', produit: 'Pickup', c: '#DC0032', c2: '#414042' },
-  gls: { dispo: 'gls', mot: 'GLS', produit: 'ShopDelivery', c: '#061AB1', c2: '#FFD100' },
-  dhl: { dispo: 'dhl', mot: 'DHL', produit: 'PARCEL', c: '#FFCC00', c2: '#D40511' },
-  colisprive: { dispo: 'bande', mot: 'Colis Privé', c: '#EE7203', c2: '#FFFFFF', encre: '#FFFFFF' },
-  fedex: { dispo: 'bande', mot: 'FedEx', c: '#4D148C', c2: '#FF6200', encre: '#FFFFFF' },
-  amazon: { dispo: 'bande', mot: 'amazon', c: '#232F3E', c2: '#FF9900', encre: '#FFFFFF' },
-  brt: { dispo: 'bande', mot: 'BRT', c: '#C8102E', c2: '#FFFFFF', encre: '#FFFFFF' },
-  seur: { dispo: 'bande', mot: 'SEUR', c: '#003DA5', c2: '#FFD100', encre: '#FFFFFF' },
+  chronopost: { dispo: 'chrono', mot: 'chronopost', produit: 'Chrono Relais', c: '#009BDE', c2: '#006FB1' }, // logo-marque
+  shop2shop: { dispo: 'chrono', mot: 'chronopost', produit: 'SHOP2SHOP', c: '#009BDE', c2: '#006FB1' }, // logo-marque
+  colissimo: { dispo: 'colissimo', mot: 'colissimo', sous: 'La Poste', c: '#FFC627', c2: '#F25C19', encre: '#1D1D1F' }, // logo-marque
+  laposte: { dispo: 'colissimo', mot: 'La Poste', sous: 'Lettre suivie', c: '#FFCD00', c2: '#003DA5', encre: '#003DA5' }, // logo-marque
+  vinted: { dispo: 'vinted', mot: 'Vinted Go', c: '#007782', c2: '#09B1BA' }, // logo-marque
+  relaiscolis: { dispo: 'relaiscolis', mot: 'Relais Colis', c: '#1D1D1F', c2: '#FFD200' }, // logo-marque
+  ups: { dispo: 'ups', mot: 'UPS', produit: 'UPS STANDARD', c: '#351C15', c2: '#FFB500' }, // logo-marque
+  dpd: { dispo: 'dpd', mot: 'dpd', produit: 'Pickup', c: '#414042', c2: '#414042' }, // logo-marque
+  gls: { dispo: 'gls', mot: 'GLS', produit: 'ShopDelivery', c: '#061AB1', c2: '#FFD100' }, // logo-marque
+  dhl: { dispo: 'dhl', mot: 'DHL', produit: 'PARCEL', c: '#FFCC00', c2: '#1D1D1B' }, // logo-marque
+  colisprive: { dispo: 'bande', mot: 'Colis Privé', c: '#EE7203', c2: '#FFFFFF', encre: '#FFFFFF' }, // logo-marque
+  fedex: { dispo: 'bande', mot: 'FedEx', c: '#1D1D1F', c2: '#FF6200', encre: '#FFFFFF' }, // logo-marque
+  amazon: { dispo: 'bande', mot: 'amazon', c: '#232F3E', c2: '#FF9900', encre: '#FFFFFF' }, // logo-marque
+  brt: { dispo: 'bande', mot: 'BRT', c: '#1D1D1F', c2: '#FFFFFF', encre: '#FFFFFF' }, // logo-marque
+  seur: { dispo: 'bande', mot: 'SEUR', c: '#003DA5', c2: '#FFD100', encre: '#FFFFFF' }, // logo-marque
 });
 export const GENERIQUE = 'generique';
 

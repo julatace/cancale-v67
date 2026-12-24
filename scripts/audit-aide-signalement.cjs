@@ -156,7 +156,7 @@ const SECRETS = {
     const fuites = Object.entries(SECRETS).filter(([, v]) => txt.includes(v));
     dit(s && !fuites.length, 'aucune valeur du jeu inventé dans ce qui part (montants, pseudos, titre, e-mail, n°, adresse, uuid)', fuites.map(([k]) => k).join(', ') + ' ¦ ' + txt.slice(0, 400));
     dit(/\{montant\}/.test(s.texte) && !/\d+,\d{2}/.test(s.texte), 'les montants du message deviennent {montant}', s.texte);
-    dit(JSON.stringify(Object.keys(s)) === JSON.stringify(['texte', 'ecran', 'ecranAvant', 'version', 'extension', 'navigateur', 'ecranTaille', 'plantages', 'appareil', 'systeme', 'enLigne', 'theme', 'etatEcran', 'lectures', 'plan']), 'seuls les champs permis existent', Object.keys(s));
+    dit(JSON.stringify(Object.keys(s)) === JSON.stringify(['texte', 'ecran', 'ecranAvant', 'version', 'extension', 'navigateur', 'ecranTaille', 'plantages', 'appareil', 'systeme', 'enLigne', 'theme', 'etatEcran', 'lectures', 'plan', 'offre', 'extEtat', 'capture']), 'seuls les champs permis existent', Object.keys(s));
     dit(s.plan && s.plan.b.length === 2 && s.plan.b.every((r) => r.length === 5 && r.every(Number.isInteger)) && Object.keys(s.plan).join() === 'l,h,b', 'la capture n’est faite que de nombres (un rectangle mal formé est jeté)', s.plan);
     dit(s.etatEcran && Object.values(s.etatEcran).every((v) => typeof v === 'number' || typeof v === 'boolean' || v === null) && !('titre' in s.etatEcran), 'l’état de l’écran n’est que des nombres', s.etatEcran);
     dit(s.lectures.length === 3 && s.lectures[1].quoi === 'autre' && s.lectures[2].quoi === 'autre' && s.lectures[2].m === 'GET' && s.lectures[2].s === 0 && Object.keys(s.lectures[2]).join() === 'm,quoi,s,ms,at', 'une requête ne garde ni adresse, ni paramètre, ni contenu', s.lectures);

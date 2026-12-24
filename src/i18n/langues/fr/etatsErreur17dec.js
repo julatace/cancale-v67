@@ -1,7 +1,7 @@
 // fr · les états d'erreur (17 déc., etats-erreur — audit docs/audits/2026-12-17-erreurs.md) : panne dite une fois, la bonne cause
 export default {
-  "ee.journee.verseLecture": "versé : lecture…",
-  "ee.journee.versePasSu": "versé : {raison}",
+  "ee.journee.verseLecture": "reçu : lecture…",
+  "ee.journee.versePasSu": "reçu : {raison}",
   "ee.journee.baseKO": "pas lu",
   "ee.journee.pasLu": "pas lu",
   "ee.ventes.pasLu": "Ventes pas lues pour l’instant (voir plus haut).",

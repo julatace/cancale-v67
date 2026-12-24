@@ -195,7 +195,7 @@ export default {
   "affl.visite.chiffres.t": "I tuoi numeri",
   "affl.visite.chiffres.p": "Clic, prove, abbonati: tutto qui.",
   "affl.visite.argent.t": "I tuoi soldi",
-  "affl.visite.argent.p": "Questo mese, dovuto, in arrivo, già versato.",
+  "affl.visite.argent.p": "Questo mese, dovuto, in arrivo, già ricevuto.",
   "affl.visite.iban.t": "Il tuo IBAN",
   "affl.visite.iban.p": "Inseriscilo qui: bonifico ogni mese.",
   "affl.visite.revoir": "Rivedi la visita",

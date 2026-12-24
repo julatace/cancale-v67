@@ -195,7 +195,7 @@ export default {
   "affl.visite.chiffres.t": "Tes chiffres",
   "affl.visite.chiffres.p": "Clics, essais, abonnés : tout se suit ici.",
   "affl.visite.argent.t": "Ton argent",
-  "affl.visite.argent.p": "Ce mois, dû, à venir, déjà versé.",
+  "affl.visite.argent.p": "Ce mois, dû, à venir, déjà reçu.",
   "affl.visite.iban.t": "Ton IBAN",
   "affl.visite.iban.p": "Pose-le ici : virement chaque mois.",
   "affl.visite.revoir": "Revoir la visite",

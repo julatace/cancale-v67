@@ -52,7 +52,7 @@ export default {
   "sup.rep.traduireKo": "Traduction impossible dans ce navigateur.",
   "sup.rep.deja": "Ta réponse",
   "sup.rt.extension.titre": "Extension pas connectée",
-  "sup.rt.extension.texte": "Bonjour, l’extension n’est pas connectée à ton compte VRM. Ouvre-la dans Chrome, touche « Se connecter », puis garde un onglet vinted.fr ouvert. Tout repart seul ensuite.",
+  "sup.rt.extension.texte": "Bonjour, l’extension n’est pas connectée à ton compte VRM. Ouvre-la dans le navigateur où elle est installée, touche « Se connecter », puis garde un onglet vinted.fr ouvert. Tout repart seul ensuite.",
   "sup.rt.session.titre": "Session Vinted expirée",
   "sup.rt.session.texte": "Bonjour, ta session Vinted a expiré. Ouvre vinted.fr dans le même navigateur et reconnecte-toi : l’extension reprend seule ses lectures.",
   "sup.rt.offre.titre": "Question sur l’offre",

@@ -159,4 +159,12 @@ export default {
   "ext.bilan.raison.ecriture-ratee": "database refused",
   "ext.bilan.raison.premiere": "first read here",
   "ext.bilan.raison.lecture-ratee": "database silent",
+  "ext.etape.installer": "Extension installed in this browser",
+  "ext.etape.brancher": "Connected to your VRM account",
+  "ext.etape.vinted": "A Vinted account open on vinted.fr",
+  "ext.etape.lecture": "First read done",
+  "ext.etape.vu": "seen",
+  "ext.etape.attente": "not yet",
+  "ext.etape.encours": "checking…",
+  "ext.etape.fini": "All connected. VRM reads your accounts every time you open Vinted.",
 };
