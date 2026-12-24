@@ -10960,7 +10960,10 @@ const CHAMPS_ARTICLE = ['id','title','price','url','brand','size','brand_title',
   'catalog_id','color1','color2','color1_id','color2_id',
   // 5.748 (23 déc., `enverification`) « En vérification par Vinted » (<verification-regle>) : les deux champs que Vinted envoie
   // dans le dressing (mesurés sur les annonces non allégées) ; l'allègement les jetait, l'état n'était donc jamais lisible.
-  'is_processing','item_alert_type'];
+  'is_processing','item_alert_type',
+  // 5.802 (24 déc., ebay-p0 point 10, `etatidcapte`) L'IDENTIFIANT d'état de Vinted (`status_id`, le même dans toutes ses langues) :
+  // l'état eBay part de lui dans l'app (plus d'expression régulière sur le texte français). L'allègement le jetait.
+  'status_id'];
 
 function photoUtile(it) {
   const candidats = [it.photo,it.photo_url,it.photoUrl,it.image_url,it.imageUrl,it.item_photo,
