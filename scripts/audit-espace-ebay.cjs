@@ -117,7 +117,7 @@ async function juger(racine) {
   const tabSrc = L('src/ecrans/EspaceEbay.jsx') || '';
   const espSrc = L('src/ebay/EspaceEbay.jsx') || '';
   const listees = Array.isArray(E.RUBRIQUES) ? E.RUBRIQUES.filter((r) => r.liste).map((r) => r.cle) : [];
-  dit(JSON.stringify(listees) === JSON.stringify(['annonces', 'commandes', 'argent', 'acheteurs', 'retours', 'auto', 'analyse', 'stats', 'gerer']), 'V1 la liste : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes, Analyse (lot ebay-analyse), Statistiques (lot ebay-stats), Gérer (lot ebay-gestion, 23 déc.)', listees);
+  dit(JSON.stringify(listees) === JSON.stringify(['annonces', 'commandes', 'argent', 'acheteurs', 'retours', 'auto', 'analyse', 'stats', 'gerer', 'outils']), 'V1 la liste : Annonces, Commandes, Argent, Acheteurs, Retours, Automatismes, Analyse (lot ebay-analyse), Statistiques (lot ebay-stats), Gérer (lot ebay-gestion, 23 déc.), Stock et outils (lot ebay-complet, 22 déc.)', listees);
   const rubSrc = (tabSrc.match(/function Rubriques\([\s\S]*?\n}\n/) || [''])[0];   // (10 déc.) la règle vaut pour la LISTE des rubriques
   dit(/<LigneListe [^>]*fin="chevron"/.test(rubSrc) && !/sousTitre=|\bsous=\{/.test(rubSrc), 'V2 une rangée = une icône, UN mot, le chevron ; aucun sous-titre');
   // (11 déc. nuit, Julien : « tu peux faire encore mieux ») Chaque nombre UNE fois (§7) : à envoyer, en ligne, offres et messages
@@ -143,9 +143,11 @@ async function juger(racine) {
   const fnCase = (accueilSrc.match(/function CaseEbay\([\s\S]*?\n}\n/) || [''])[0];
   dit(/useChoixSession\('vrm_ebe_partie', 'accueil', VUES\)/.test(tabSrc) && (fnTete.match(/variante="plein"/g) || []).length === 1 && /avecPublier && onPublier/.test(fnTete) && /\{tete\(true\)\}/.test(vAcc) && /\{tete\(false\)\}/.test(vPart) && !/tete\(true\)/.test(vPart)
     && (fnAcc.match(/variante="plein"/g) || []).length === 1 && /\{neuf && onPublier \? <div className="vrm-ebe-publier[^"]*" data-ebe-publier-plein=""><Bouton variante="plein"/.test(fnAcc) && /avecPublier && onPublier && !neufVu/.test(fnTete) && (vAcc.match(/variante="plein"/g) || []).length === 0 && (vPart.match(/variante="plein"/g) || []).length === 0
-    && /rendre\('tableau'/.test(vAcc) && /<CaseEbay /.test(fnAcc) && /data-ebe-partie-choix=\{c\.partie/.test(fnCase) && /cle: 'ventes'[^\n]*r\.aExpedier/.test(fnAcc) && /cle: 'offres'[^\n]*of\.n/.test(fnAcc) && /cle: 'messages'[^\n]*ms\.n/.test(fnAcc)
-    && (fnAcc.match(/valeur=\{/g) || []).length === 1 && /data-ebe-geste/.test(fnAcc) && !/rendre\('tableau'/.test(vPart) && /data-ebe-accueil-retour/.test(vPart),
-    'V3c l’accueil par défaut : le geste du moment, la grille des parties (chaque nombre dans SA case), UN plein « Publier » dans la tête ; une partie seule avec « ‹ eBay »', { acc: vAcc.length, fn: fnAcc.length, part: vPart.length });
+    && /rendre\('tableau'/.test(vAcc) && /<CaseEbay /.test(fnAcc) && /data-ebe-partie-choix=\{c\.partie/.test(fnCase) && /cle: 'ventes'[^\n]*partie: \['ventes'\]/.test(fnAcc) && /cle: 'offres', n: pret && t\.offres/.test(L('src/ebay/EspaceEbay.jsx') || '') && /cle: 'messages'[^\n]*ms\.n/.test(fnAcc)
+    && (fnAcc.match(/valeur=\{/g) || []).length === 1 && /data-ebe-geste/.test(fnAcc) && /rendre\('tableau'/.test(vPart) && /data-ebe-accueil-retour/.test(vPart),
+    // (23 déc., ebay « bande de chiffres ») Les nombres (à envoyer, offres, messages) sont dans la BANDE en haut de l'onglet, la même sur
+    // l'accueil et dans chaque partie (`rendre('tableau'`) ; la case « Ventes » / « Offres » ouvre sa partie (« voir »).
+    'V3c l’accueil par défaut : le geste du moment, la grille des parties, la bande de chiffres (accueil et parties), UN plein « Publier » dans la tête ; une partie seule avec « ‹ eBay »', { acc: vAcc.length, fn: fnAcc.length, part: vPart.length });
   dit(/\{!opts\.aller && (?:!\(lireEspacePage\(\)[^\n]*?\) && )?\['tableau'[^\n]*<TeteSite /.test(app) && /opts\.aller\?null:<GuidesEbay ids=\{\['offre'\]\}\/>/.test(app), 'V4 dans l’onglet : ni logo ni phrase d’en-tête (TeteSite, guides), un seul titre');
 
   // (11 déc., choix de Julien) Le geste du haut de l'accueil eBay est « Imprimer le bordereau » : eBay fournit l'étiquette
