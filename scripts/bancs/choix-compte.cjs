@@ -258,12 +258,17 @@ async function partieB(nav, viewport, tactile, sombre) {
           const toucher = async () => { const b = await visible(); const el = b.asElement(); if (!el) throw new Error('le filtre de compte a disparu avant le toucher'); await el.scrollIntoViewIfNeeded(); await el.click(); return b; };
           let b;
           try { b = await toucher(); } catch (e1) {
+            // (24 déc., CI du train ext 19 : « achats 1512 — le filtre de compte a disparu avant le toucher ») MESURÉ : sur un runner
+            //   chargé, le clic de Playwright rend « Timeout … stable » alors que le toucher a PORTÉ — la feuille « Comptes » est ouverte
+            //   et son voile rend le filtre inerte, d'où le second essai impossible. Feuille de CE filtre ouverte ⇒ le toucher est fait.
+            const ouverte = await pg.waitForFunction(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"]')].some((x) => x.getClientRects().length), null, { timeout: 3000 }).then(() => true).catch(() => false);
+            if (ouverte) b = await pg.evaluateHandle(() => document.querySelector('[data-fsc-ouvrir="comptes"]'));
             // Re-rendu entre la lecture et le toucher (nœud remplacé) : on attend de nouveau l'état prêt, puis un seul second essai.
-            await attendrePret(10000); try { b = await toucher(); } catch (e2) {
+            if (!ouverte) { await attendrePret(10000); try { b = await toucher(); } catch (e2) {
               const v = await pg.evaluate(({ src, s }) => (new Function('return ' + src)())(s), { src: ETAT.toString(), s: SEL });
               await pg.screenshot({ path: path.join(CAPT, `toucher-${ecran}-${w}.png`) });
               throw new Error(`le filtre de compte ne se laisse pas toucher : ${String(e2.message).split('\n')[0]} — vu : ${JSON.stringify(v)}`);
-            }
+            } }
           }
           const fsc = await b.asElement().evaluate((x) => x.hasAttribute('data-fsc-ouvrir'));
           if (fsc) {
