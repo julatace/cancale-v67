@@ -37,7 +37,7 @@
 //    régime AVEC TVA (classique, marge) dans la même feuille.
 // ════════════════════════════════════════════════════════════════════════════
 
-import { verifierSiret, manquantsVendeur, REGIMES_TVA, emailValide } from './facturePro/regle.js';
+import { verifierSiret, manquantsVendeur, REGIMES_TVA, emailValide } from './facturePro/regleFiche.js';   // (24 déc., vitesse) la part légère : sans le gabarit des e-mails
 import { cleTvaIntra, etatRecherche, formeDeNature, rueDe, natureEI, natureSociete } from './entrepriseRecherche.js';
 import { tauxMicro } from './profilFiscal.js';
 import { trOu } from './i18n/index.js';   // (18 déc., train #2226) libellés NAF dans la langue choisie

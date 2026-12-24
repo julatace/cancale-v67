@@ -184,7 +184,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   // ── P. les pages
   {
     const main = sansCommentaires(lire('src/main.jsx'));
-    dit(/<BandeauCodePartenaire \/><Accueil/.test(main), 'P1 le bandeau est monté sur l’accueil');
+    dit(/<BandeauCodePartenaire \/>(?:<React\.Suspense fallback=\{<FondApp \/>\}>)?<Accueil/.test(main), 'P1 le bandeau est monté sur l’accueil');
     dit(/return <>\s*(?:<NavigateurIntegre \/>\s*)?<BandeauCodePartenaire \/>\s*(?:<BandeVoirComme \/>\s*)?<React\.Suspense fallback=\{<FondApp \/>\}><App \/>/.test(main), 'P2 le bandeau est monté sur l’app');
     const b = sansCommentaires(lire('src/partenaires/BandeauCode.jsx'));
     const boutons = b.match(/<button[^>]*>/g) || [];

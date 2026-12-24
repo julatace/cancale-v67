@@ -284,7 +284,8 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   // (29 nov., lot factures-acheteur) La colonne « Facture » : seulement chez un vendeur qui a un compte Pro (e-mail Vinted Pro,
   // profil « professionnel ») ou une fiche « Ma facture » avec SIRET ; la cellule ne paraît que sur une vente de ces comptes.
   const [proF, setProF] = React.useState(null);
-  React.useEffect(() => { let vivant = true; import('../FacturePro.jsx').then((m) => m.etatFacturePro(DEPS_FACTURE)).then((x) => { if (vivant) setProF(x); }).catch(() => {}); return () => { vivant = false; }; }, []);
+  // (24 déc., vitesse) `etatFacturePro` seul (src/facturePro/donnees.js) : plus tout FacturePro (≈ 43 Ko) à chaque ouverture de Ventes.
+  React.useEffect(() => { let vivant = true; import('../facturePro/donnees.js').then((m) => m.etatFacturePro(DEPS_FACTURE)).then((x) => { if (vivant) setProF(x); }).catch(() => {}); return () => { vivant = false; }; }, []);
   const factureDe = proF && (proF.siret || proF.comptes.size || proF.tx.size) ? (l, forme = 'cellule') => {
     const ok = l.site === 'vinted' ? (proF.comptes.has(String(l.compteCle || '').replace(/^vinted:/, '')) || proF.tx.has(String(l.id))) : proF.siret;
     return ok ? <CelluleFactureVente ligne={l} deps={DEPS_FACTURE} forme={forme}/> : (forme === 'cellule' ? <span data-fa-vide=""/> : null);

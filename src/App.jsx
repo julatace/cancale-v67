@@ -537,6 +537,7 @@ import { poseEgale } from "./poseEgale.js";
 // nouvelle version, sinon « Mettre à jour VRM » (src/chargementSur.js ; banc ouverture, audit-ouverture).
 import { retoursAMontrer, lireRetoursVus } from './retourAction/aMontrer.js';   // (11 déc., ext. 5.599) le retour d'une action
 import { lazySur } from "./chargementSur.js";
+import { carteConnexionEbay } from './ebay/santeConnexion.js';   // (24 déc., vitesse) la règle de la carte eBay, pour sa porte (CarteConnexionEbay)
 const AideRectoDiff = lazySur(() => import('./impression/AideRecto.jsx'));
 // Montée seulement quand la carte est ouverte (elle relit l'état ouvert en montant : `ecouterAideRecto` rend l'état courant tout de suite).
 function AideRectoSiOuverte() { const [o, setO] = React.useState(false); React.useEffect(() => ecouterAideRecto((x) => setO(!!x)), []); return o ? <Suspense fallback={null}><AideRectoDiff /></Suspense> : null; }
@@ -1092,7 +1093,23 @@ const ParcoursNouveauApp = aLaDemande(() => import('./ecrans/Feuilles.jsx').then
 const RangerSheet = aLaDemande(() => import('./ecrans/Feuilles.jsx').then((m) => ({ default: m.RangerSheet })), true);
 const FeuilleGestesHL = aLaDemande(() => import('./ecrans/Feuilles.jsx').then((m) => ({ default: m.FeuilleGestesHL })), true);
 const PlaceurTamponFeuille = aLaDemande(() => import('./ecrans/Feuilles.jsx').then((m) => ({ default: m.PlaceurTamponFeuille })), true);
-const HoteLienVc = aLaDemande(() => import('./ecrans/Feuilles.jsx').then((m) => ({ default: m.HoteLienVc })), true);
+// (24 déc., vitesse) L'hôte de `vrm:lien-vc` vit ici : monté à CHAQUE ouverture, il ne fait qu'écouter (et ouvrir « Relier mes
+// annonces », src/liaisonEtat.js) — il tirait tout le morceau ecrans/Feuilles (18 Ko compressés) à chaque ouverture, sur chaque écran.
+// Même code ; la feuille (LienVcOuvert) reste à la demande.
+const LienVcOuvert = aLaDemande(() => import('./ecrans/Feuilles.jsx').then((m) => ({ default: m.LienVcOuvert })), true);
+function HoteLienVc({ comptes }) {
+  const [cible, setCible] = React.useState(null);
+  React.useEffect(() => {
+    // (19 nov.) Le sens inverse (« Relier à Vestiaire » depuis la fiche Vinted) : LE parcours « Relier mes annonces », sur Vestiaire,
+    // cet article proposé en tête de chaque annonce (son N° tapé) — les mêmes gardes, SON toucher relie. L'ancienne feuille n'est plus ouverte.
+    const f = (e) => { const d = e && e.detail; if (!d || d.sens !== 'vinted' || d.id == null) return; ouvrirLiaison({ site: 'Vestiaire', article: { id: String(d.id), numero: String(d.num || '') } }); };   // (19 nov.) sens 'vc' : le parcours « Relier mes annonces » (LiaisonCoque)
+    window.addEventListener('vrm:lien-vc', f);
+    return () => window.removeEventListener('vrm:lien-vc', f);
+  }, []);
+  if (!cible) return null;
+  return <>{<FermeAuRetour fermer={() => setCible(null)}/>}<LienVcOuvert key={cible.sens + cible.id} cible={cible} comptes={comptes} onFermer={() => setCible(null)}/></>;
+}
+
 const AuthScreen = aLaDemande(() => import('./ecrans/Connexion.jsx').then((m) => ({ default: m.AuthScreen })));
 const PorteMfa = aLaDemande(() => import('./ecrans/Connexion.jsx').then((m) => ({ default: m.PorteMfa })));
 const PorteNouveauOAuth = aLaDemande(() => import('./ecrans/Connexion.jsx').then((m) => ({ default: m.PorteNouveauOAuth })));
@@ -1238,7 +1255,29 @@ async function photosFicheEbay(num) {
 // (30 nov., lot ebay-complet-lecture) LA CARTE « eBay ne se lit plus » (src/ebay/santeConnexion.js) : la réponse
 // `status` (chaque compte porte `lecture`, l'état de la dernière lecture des commandes rangé par le serveur), gardée
 // 5 min pour TOUS les écrans qui montrent la carte (Aujourd'hui, Ventes, Messages) — un seul appel.
-const CarteConnexionEbay = aLaDemandeDiscret(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.CarteConnexionEbay })));
+const CarteConnexionEbayLourde = aLaDemandeDiscret(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.CarteConnexionEbay })));
+// (24 déc., vitesse) LA PORTE de la carte : chez tout vendeur qui a un compte eBay, la carte (src/ebay/EspaceEbay.jsx) était montée sur
+// Aujourd'hui, Ventes et Messages et tirait TOUT l'espace eBay (≈ 31 Ko compressés) pour, presque toujours, ne rien montrer. La porte
+// fait la MÊME lecture (`lire`, réponse gardée 5 min et partagée : aucun appel de plus) et la MÊME règle (`carteConnexionEbay`,
+// src/ebay/santeConnexion.js) ; la carte n'est montée — et son morceau demandé — que si la règle dit qu'il y a une carte. Une fois
+// montée, elle reste montée (elle relit et se tait seule, comme avant).
+function CarteConnexionEbay(props) {
+  const { lire } = props;
+  const [montee, setMontee] = React.useState(false);
+  const charger = React.useCallback((force) => {
+    let vivant = true;
+    Promise.resolve(lire && lire(force)).then((j) => { if (vivant && carteConnexionEbay(j && j.ok === true && Array.isArray(j.comptes) ? j.comptes : null, Date.now())) setMontee(true); }, () => {});
+    return () => { vivant = false; };
+  }, [lire]);
+  React.useEffect(() => (montee ? undefined : charger(false)), [charger, montee]);
+  React.useEffect(() => {
+    if (montee) return undefined;
+    const f = () => charger(true);
+    window.addEventListener('vrm:ebay-maj', f); window.addEventListener('vrm:ebay-comptes', f);
+    return () => { window.removeEventListener('vrm:ebay-maj', f); window.removeEventListener('vrm:ebay-comptes', f); };
+  }, [charger, montee]);
+  return montee ? <CarteConnexionEbayLourde {...props}/> : null;
+}
 let _statutEbayCarte = null;
 function lireStatutEbayCarte(force) {
   if (force || !_statutEbayCarte || Date.now() - _statutEbayCarte.at > 5 * 60000) {

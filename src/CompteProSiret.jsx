@@ -21,7 +21,7 @@ import {
   CLE_BRAVO_LIGNE, bravoAMontrer, etatFerme, etatFait, CLE_BRAVO_ATTENTE, attenteValide, etatDepuisAttente,
 } from './compteProSiret.js';
 import { natureEnMots } from './entrepriseRecherche.js';
-import { REGIMES_TVA } from './facturePro/regle.js';
+import { REGIMES_TVA } from './facturePro/regleFiche.js';   // (24 déc., vitesse) la part légère : sans le gabarit des e-mails
 import { CLE_PAYS, horsFrance } from './pays.js';
 
 const ID_FICHE = 'vrm_pro_facture';

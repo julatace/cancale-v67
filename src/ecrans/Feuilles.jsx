@@ -597,18 +597,6 @@ function LienVcOuvert({ cible, comptes, onFermer }) {
   return <FeuilleLienVc cible={cible} candidats={candidats} suggestions={suggestions} lecture={lecture} panne={panne} onRelier={onRelier} onFermer={onFermer} Photo={PhotoLienVc}/>;
 }
 // ⟦→ ecrans/Comptabilite.jsx #226⟧
-function HoteLienVc({ comptes }) {
-  const [cible, setCible] = React.useState(null);
-  React.useEffect(() => {
-    // (19 nov.) Le sens inverse (« Relier à Vestiaire » depuis la fiche Vinted) : LE parcours « Relier mes annonces », sur Vestiaire,
-    // cet article proposé en tête de chaque annonce (son N° tapé) — les mêmes gardes, SON toucher relie. L'ancienne feuille n'est plus ouverte.
-    const f = (e) => { const d = e && e.detail; if (!d || d.sens !== 'vinted' || d.id == null) return; ouvrirLiaison({ site: 'Vestiaire', article: { id: String(d.id), numero: String(d.num || '') } }); };   // (19 nov.) sens 'vc' : le parcours « Relier mes annonces » (LiaisonCoque)
-    window.addEventListener('vrm:lien-vc', f);
-    return () => window.removeEventListener('vrm:lien-vc', f);
-  }, []);
-  if (!cible) return null;
-  return <>{<FermeAuRetour fermer={() => setCible(null)}/>}<LienVcOuvert key={cible.sens + cible.id} cible={cible} comptes={comptes} onFermer={() => setCible(null)}/></>;
-}
 // ⟦← App.jsx #17⟧
 // ══════════════════════════════════════════════════════════════════════════════
 // PUBLIER PARTOUT — DEPUIS L'ANNONCE VINTED (11 nov., règle : src/publierPartout.js)
@@ -898,4 +886,4 @@ function PlaceurTamponFeuille({ q, fin }) {
     </div>
   </div>, document.body);
 }
-export { HotePublierPartout, HotePrixPartout, ParcoursNouveauApp, RangerSheet, FeuilleGestesHL, PlaceurTamponFeuille, HoteLienVc };
+export { HotePublierPartout, HotePrixPartout, ParcoursNouveauApp, RangerSheet, FeuilleGestesHL, PlaceurTamponFeuille, LienVcOuvert };

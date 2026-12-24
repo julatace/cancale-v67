@@ -36,7 +36,7 @@
 //      « RM », sans numéro inventé ;
 //    · entreprise introuvable, fermée (cessée) ou établissement fermé ⇒ RIEN proposé, dit.
 
-import { verifierSiret, FORMES, MENTION_FRANCHISE } from './facturePro/regle.js';
+import { verifierSiret, FORMES, MENTION_FRANCHISE } from './facturePro/regleFiche.js';   // (24 déc., vitesse) la part légère : sans le gabarit des e-mails
 
 export { verifierSiret };
 
