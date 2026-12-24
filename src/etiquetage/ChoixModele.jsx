@@ -47,10 +47,14 @@ export default function ChoixModele({ valeur, onChange, archive = 'B', comptes: 
       return { n: l, texte: tr('edp.ex', { ex: l.map((x) => x.n).join(', ') + '…' }), refus: null };
     }
     if (id === 'compte') {
-      const cs = comptes.length ? comptes.slice(0, 3) : [{ uid: '1' }, { uid: '2' }, { uid: '3' }];
+      // Trois comptes ou plus : le 1er N° de chacun (CA1 · CC1 · CD1) ; moins : les trois premiers N° du premier compte (CA1 · CA2 · CA3).
+      const cs = comptes.length ? comptes.slice(0, 3) : [{ uid: '1' }];
       const pre = { ...prefixesComptes(cs, arch), ...(comptes.length ? (c.comptes || {}) : {}) };
       const mc = lireModele({ id: 'compte', comptes: pre });
-      const l = cs.map((x, i) => ({ n: (exempleModele(mc, { archive: arch, article: { uid: x.uid }, n: 1 }).exemples || [])[0] || '', sous: x.nom || tr('edp.compteN', { n: i + 1 }) }));
+      const nomDe = (x, i) => x.nom || tr('edp.compteN', { n: i + 1 });
+      const l = cs.length >= 3
+        ? cs.map((x, i) => ({ n: (exempleModele(mc, { archive: arch, article: { uid: x.uid }, n: 1 }).exemples || [])[0] || '', sous: nomDe(x, i) }))
+        : (exempleModele(mc, { archive: arch, article: { uid: cs[0].uid }, n: 3 }).exemples || []).map((n, i) => ({ n, sous: i === 0 ? nomDe(cs[0], 0) : '' }));
       return { n: l, texte: tr('edp.ex', { ex: l.map((x) => x.n).join(', ') + '…' }), refus: null };
     }
     const e = exempleModele(c, { archive: arch, article: {} });
