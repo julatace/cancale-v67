@@ -1490,6 +1490,35 @@ function vrmVerifVisible(sel) {
   .vt6-voile { position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; padding: 16px; background: rgb(0 0 0 / .45); animation: vt6-voile 200ms ease-out; }
   .vt6-voile .vt6-f { width: min(420px, 100%); animation: vt6-monte 280ms cubic-bezier(.2,.8,.2,1); }
   .vt6-voile .vt6 { margin: 0 !important; }
+  /* 5.791 (bilanplus) — la carte du lundi : une tuile de carte, le temps gagné en tête, quatre nombres, le CA (la seule somme),
+     le bénéfice FLOUTÉ (des points, aucun chiffre) et la phrase vers 19,99 € ; « OK » la range. */
+  /* (23 déc.) « Ta semaine avec VRM » : l'air de l'app (Aujourd'hui) — anthracite arrondi sur noir profond, gros chiffres blancs
+     gras, libellés gris au-dessus ; la même carte dans les deux apparences (c'est le héros du lundi). */
+  .ls7 { margin: 8px 16px 4px; padding: 20px 20px 14px !important; border-radius: 24px; background: #1C1C1F !important; color: #fff; box-shadow: none !important; animation: ls7-entre 420ms cubic-bezier(.32,.72,0,1); font-family: -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; }
+  .ls7 .ls7-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .ls7 .ls7-h h3 { margin: 0 !important; font: 600 15px/20px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif !important; color: #A1A1A6 !important; letter-spacing: 0 !important; }
+  .ls7 .ls7-h small { font: 400 13px/18px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; color: #8E8E93; }
+  .ls7 .ls7-temps { margin: 6px 0 2px; font: 800 52px/56px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; letter-spacing: -.035em; color: #fff; font-variant-numeric: tabular-nums; }
+  .ls7 .ls7-sous { margin: 0 0 16px; font: 400 15px/20px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; color: #A1A1A6; }
+  .ls7 .ls7-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .ls7 .ls7-t { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 16px; background: #2A2A2E; min-width: 0; }
+  .ls7 .ls7-t b { font: 700 24px/30px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ls7 .ls7-t span { font: 400 13px/17px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; color: #A1A1A6; }
+  .ls7 .ls7-st { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; margin-top: 18px; }
+  .ls7 .ls7-st.seul { grid-template-columns: minmax(0, 1fr); }
+  .ls7 .ls7-ca { display: flex; flex-direction: column; gap: 4px; min-width: 0; font: 400 14px/18px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; color: #A1A1A6; }
+  .ls7 .ls7-ca b { font: 800 30px/36px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; }
+  .ls7 .ls7-benef b { color: #D1D1D6; }
+  .ls7 .ls7-flou { filter: blur(7px); user-select: none; }
+  .ls7 .ls7-plus { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin-top: 14px; padding: 0 16px; border-radius: 14px; background: #2A2A2E; color: #fff; font: 600 14px/19px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; text-decoration: none; }
+  .ls7 .ls7-plus i { font-style: normal; font-size: 22px; color: #8E8E93; }
+  .ls7 .ls7-plus:focus-visible, .ls7 [data-lundi-ok]:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .ls7 .pq7, .ls7 .pq7 summary, .ls7 .pq7 p { color: #A1A1A6 !important; }
+  .ls7 .ls7-pied { display: flex; justify-content: flex-end; margin-top: 10px; }
+  .ls7 [data-lundi-ok] { min-height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: #fff !important; color: #0B0B0D !important; font: 600 15px/20px -apple-system, "SF Pro Display", Inter, system-ui, sans-serif; cursor: pointer; }
+  @media (max-width: 480px) { .ls7 .ls7-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ls7 .ls7-temps { font-size: 46px; line-height: 50px; } .ls7 .ls7-ca b { font-size: 26px; line-height: 32px; } }
+  @keyframes ls7-entre { from { opacity: 0; transform: translateY(6px); } }
+  @media (prefers-reduced-motion: reduce) { .ls7 { animation: none; } }
   @media (min-width: 761px) { .vt6-voile { align-items: center; } }
   /* (23 déc.) Les offres et le paiement dans le panneau — la même zone sombre que les propositions (exception VTools). */
   .of8-voile { overflow: auto; align-items: flex-start !important; }
@@ -9031,7 +9060,7 @@ function vrmVerifVisible(sel) {
     void nomCompte; void v;
     // 10 déc. soir — L'ACCUEIL DE L'IPHONE : le lien avec VRM, « Ici, je peux », les sites, depuis la dernière visite, ce qui reste
     //    à capter, puis les chiffres du jour et les retraits. Rien qui lance une série (republier, publier ailleurs, la file).
-    if (tel10()) return `<div class="acc6" data-accueil-page data-tel10-accueil>${accueilEtatHtml(e)}${offreAccueilHtml()}
+    if (tel10()) return `<div class="acc6" data-accueil-page data-tel10-accueil>${lundiHtml6(e)}${accueilEtatHtml(e)}${offreAccueilHtml()}
       <section class="sec6"><h3>${esc(TU('v6_aujourdhui'))}</h3><div class="tuiles6">
         ${tuile('v6_ventes_jour', ventesJour, 'ventes')}${tuile('v6_a_expedier', aExpedier, 'ventes', aExpedier ? 'ambre' : '')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}
       </div></section>
@@ -9046,6 +9075,7 @@ function vrmVerifVisible(sel) {
     return `<div class="acc6" data-accueil-page>${restrictionsAccueilHtml()}${aussiIciHtml6()}${miniIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
       ${premiersPasHtml()}
       ${geste6}
+      ${lundiHtml6(e)}
       ${accueilEtatHtml(e)}
       ${offreAccueilHtml()}
       ${e && e.plateforme === 'vinted' ? `<section class="sec6" data-accueil-sante>${noteAccueilHtml()}${(() => {
@@ -9835,6 +9865,164 @@ function vrmVerifVisible(sel) {
     const t = TU('c_semaine', { r: n(b.republications), m: n(b.messages), v, x });
     return `<p class="note5" data-accueil-semaine data-r="${esc(String(b.republications ?? ''))}" data-m="${esc(String(b.messages ?? ''))}" data-v="${esc(String(b.ventes ?? ''))}" data-x="${esc(String(b.apres ?? ''))}" title="${esc(TU('c_semaine_pq', { j: Number(b.jours) || 14 }))}">${esc(t)}</p>`;
   }
+  // ══ 5.791 (23 déc., `bilanplus`) — LA CARTE DU LUNDI : « TA SEMAINE AVEC VRM » <bilan-lundi-dessin> ═════════════════════
+  //  Les nombres du FOND (`site.lundi`, la semaine PASSÉE, `bilanLundiTick`) : republiés, messages aux favoris, offres acceptées,
+  //  ventes, le temps gagné (formule du fond, dite sous « Pourquoi ? »), et le CHIFFRE D'AFFAIRES de la semaine en clair — la
+  //  SEULE somme du panneau sous 19,99 € (décision de Julien du 23 déc.), une fois par semaine (la carte part à SON « OK »).
+  //  Sous 19,99 € (Gratuit, Extension, ou offre pas lue) : le bénéfice FLOUTÉ, SANS aucun chiffre (des points, pas une valeur
+  //  cachée), et « Pour en savoir plus (bénéfice, détail, compta), passe à … ». « — » = pas su ; « au moins » = une part manque.
+  // </bilan-lundi-dessin>
+  // Le prix de l'offre : le TEXTE du serveur (lu chez Stripe, `prixUp6`) ; pas lu ⇒ le nom de l'offre seul, jamais un prix recopié.
+  const prixAbo7 = (cible) => prixUp6(cible);
+  const euros6 = (c) => { const n = Number(c) / 100; try { return n.toLocaleString(LANGUE_P(), { style: 'currency', currency: 'EUR', minimumFractionDigits: Number(c) % 100 ? 2 : 0, maximumFractionDigits: 2 }); } catch (_) { return n.toFixed(2) + ' €'; } };
+  const tempsTexte6 = (min) => { if (!Number.isInteger(min) || min < 0) return '—'; if (min < 60) return TU('ls_min', { n: min }); const h = Math.round(min / 30) / 2; return TU('ls_h', { n: h.toLocaleString(LANGUE_P()) }); };
+  const offreBasse6 = () => { const o = offreE(); return !(o && (o.etat === 'libre' || (o.etat === 'lu' && toutPlan(o.plan)) || o.proprietaire === true)); };
+  function lundiHtml6(e) {
+    const L = e && e.site && e.site.lundi;
+    if (!L || typeof L !== 'object' || !Number.isFinite(Number(L.de))) return '';
+    const jour = (t) => { try { return new Date(Number(t)).toLocaleDateString(LANGUE_P(), { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+    const ent = (x) => (Number.isInteger(x) && x >= 0 ? x : null);
+    const r = ent(L.republications), m = ent(L.messages), o = ent(L.offres), v = ent(L.ventes);
+    const tuile = (k, n, cle, am) => `<div class="ls7-t" data-lundi-n="${k}" data-n="${n == null ? '' : n}"><b>${n == null ? '—' : (am ? TU('c_au_moins', { n: nbFr(n) }) : nbFr(n))}</b><span>${esc(TU(cle))}</span></div>`;
+    const tp = L.temps && typeof L.temps === 'object' ? L.temps : {};
+    const tTxt = tempsTexte6(tp.min);
+    const ca = L.ca && typeof L.ca === 'object' ? L.ca : null;
+    const caC = ca && Number.isInteger(ca.c) && ca.c >= 0 ? ca.c : null;
+    // Le CA : en clair, couverture dite ; rien de sûr ⇒ « — ». Jamais « au moins 0 € » (le fond rend null dans ce cas).
+    const caTxt = caC == null ? '—' : ca.auMoins ? TU('ls_au_moins', { v: euros6(caC) }) : euros6(caC);
+    const bas = offreBasse6();
+    if (bas) upsell6Vu = true;   // UNE proposition par écran : la phrase du bénéfice tient lieu de rangée « Avec … »
+    const mn = L.minutes || { republication: 4, message: 1, offre: 1 };
+    const pq = [TU('ls_pq_temps', { r: r == null ? '—' : r, mr: mn.republication, m: m == null ? '—' : m, mm: mn.message, o: o == null ? '—' : o, mo: mn.offre, t: tTxt }), TU('ls_pq_ca')]
+      .concat(ca && ca.manque ? [TU('ls_manque', { n: ca.manque })] : [], ca && ca.autres ? [TU('ls_autres', { n: ca.autres })] : []);
+    return `<section class="sec6 ls7" data-lundi data-lundi-de="${Number(L.de)}" aria-labelledby="ls7-t">
+      <div class="ls7-h"><h3 id="ls7-t">${esc(TU('ls_titre'))}</h3><small>${esc(TU('ls_du', { de: jour(L.de), a: jour(Number(L.a) - 864e5) }))}</small></div>
+      <p class="ls7-temps" data-lundi-temps="${Number.isInteger(tp.min) ? tp.min : ''}">${tp.min == null ? '—' : esc(tp.auMoins ? TU('ls_au_moins', { v: tTxt }) : tTxt)}</p>
+      <p class="ls7-sous">${esc(TU('ls_temps'))}</p>
+      <div class="ls7-g">${tuile('republications', r, 'ls_repub')}${tuile('messages', m, 'ls_msg')}${tuile('offres', o, 'ls_offres')}${tuile('ventes', v, 'ls_ventes', !!L.auMoins)}</div>
+      <div class="ls7-st${bas ? '' : ' seul'}"><div class="ls7-ca"><span>${esc(TU('ls_ca'))}</span><b data-lundi-ca="${caC == null ? '' : caC}" data-montant-clair>${esc(caTxt)}</b></div>
+      ${bas ? `<div class="ls7-ca ls7-benef" data-lundi-benef aria-hidden="true"><span>${esc(TU('ls_benef'))}</span><b class="ls7-flou">•••,•• €</b></div>` : ''}</div>
+      ${bas ? `      <a class="ls7-plus" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-lundi-passer="pro">${esc(prixAbo7('pro') ? TU('ls_plus', { prix: prixAbo7('pro') }) : TU('ls_plus', { prix: TU(NOM_OFFRE.pro) }))}<i aria-hidden="true">›</i></a>` : ''}
+      ${pq7(pq.map((x) => `<p>${esc(x)}</p>`).join(''), ' data-lundi-pq')}
+      <div class="ls7-pied"><button type="button" class="vu-btn" data-lundi-ok>${esc(TU('ls_ok'))}</button></div>
+    </section>`;
+  }
+  // « OK » : rangé au serveur (une fois par semaine) ; raté ⇒ la carte reste (rien n'est perdu, rien ne revient deux fois).
+  function lierLundi6() {
+    carte.querySelectorAll('[data-lundi-ok]:not([data-lie6])').forEach((b) => { b.setAttribute('data-lie6', ''); b.addEventListener('click', () => {
+      const L = etat && etat.site && etat.site.lundi; if (!L) return;
+      b.disabled = true;
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'lundiLu', uid: String(etat.site.id || ''), de: Number(L.de) }, (r) => { void chrome.runtime.lastError; b.disabled = false; if (r && r.ok) { etat.site.lundi = null; rendre(); } }); } catch (_) { b.disabled = false; }
+    }); });
+  }
+  // Paramètres → Affichage : « Suggestions d'offre après une vente » (lu au serveur à l'ouverture ; pas su ⇒ « — »).
+  let bravoNePlus6;   // undefined : pas encore demandé · null : pas su · true/false
+  function bravoReglageHtml6() {
+    const o = offreE();
+    if (!o || o.etat !== 'lu' || toutPlan(o.plan) || o.proprietaire === true) return '';
+    if (bravoNePlus6 === undefined) { bravoNePlus6 = null; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'bravoReglage' }, (r) => { void chrome.runtime.lastError; bravoNePlus6 = r && r.ok && typeof r.nePlus === 'boolean' ? r.nePlus : null; rendre(); }); } catch (_) {} }
+    const sw = typeof bravoNePlus6 === 'boolean' ? `<input type="checkbox" role="switch" class="sw7" data-bravo-reglage${bravoNePlus6 ? '' : ' checked'} aria-label="${esc(TU('bv_reglage'))}">` : '<span class="v6" data-bravo-reglage-pas-su>—</span>';
+    return `<section class="grp5" data-bravo-reglage-sec><h3>${esc(TU('bv_reglage_titre'))}</h3><label class="rg6 sw7-l"><span><b>${esc(TU('bv_reglage'))}</b><small>${esc(TU('bv_reglage_d'))}</small></span>${sw}</label></section>`;
+  }
+  function lierBravoReglage6() {
+    carte.querySelectorAll('[data-bravo-reglage]:not([data-lie6])').forEach((c) => { c.setAttribute('data-lie6', ''); c.addEventListener('change', () => {
+      const garder = c.checked; c.disabled = true;
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'bravoRepondre', reponse: garder ? 'reactiver' : 'nePlus' }, (r) => { void chrome.runtime.lastError; c.disabled = false; if (r && r.ok) bravoNePlus6 = !garder; else c.checked = !garder; rendre(); }); } catch (_) { c.disabled = false; }
+    }); });
+  }
+  // ══ 5.791 (23 déc., `bravovente`) — LA BULLE « BRAVO POUR TA VENTE », FAÇON DYNAMIC ISLAND <bravo-vente-dessin> ═══════════
+  //  Une pilule noire en haut de la page s'étire (ressort), se pose, s'ouvre au toucher, se referme seule. La vente vient du
+  //  FOND (`etat.bravo` : n° de transaction, titre, date — JAMAIS un montant). La proposition (`proposition` : 'pro' · 'extension'
+  //  · 'question' · null) est décidée et RÉSERVÉE par le fond (au plus une par semaine) ; ici on ne fait que la dire.
+  //  `prefers-reduced-motion` : aucun étirement, un fondu court. Un seul à la fois ; vu ⇒ retiré de la file du fond.
+  // </bravo-vente-dessin>
+  let ile6 = null;
+  const ileFaites6 = new Set();
+  const ILE_CSS6 = `
+    :host { all: initial; }
+    .ile { position: fixed; top: 10px; left: 50%; z-index: 2147483646; box-sizing: border-box; width: 120px; height: 36px; border-radius: 22px; overflow: hidden;
+      transform: translateX(-50%) scale(.86); opacity: 0; background: #000; color: #F5F5F7; pointer-events: auto; cursor: pointer;
+      box-shadow: 0 10px 34px rgb(0 0 0 / .32), inset 0 0 0 1px rgb(255 255 255 / .06); font: 500 14px/20px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
+      transition: width 560ms cubic-bezier(.32,.72,0,1), height 560ms cubic-bezier(.32,.72,0,1), border-radius 560ms cubic-bezier(.32,.72,0,1), transform 560ms cubic-bezier(.32,.72,0,1), opacity 220ms ease-out; }
+    .ile[data-etat="pilule"] { width: min(300px, calc(100vw - 24px)); height: 44px; transform: translateX(-50%) scale(1); opacity: 1; }
+    .ile[data-etat="ouverte"] { width: min(380px, calc(100vw - 24px)); border-radius: 30px; transform: translateX(-50%) scale(1); opacity: 1; cursor: default; }
+    .ile[data-etat="sortie"] { width: 120px; height: 36px; transform: translateX(-50%) scale(.86); opacity: 0; transition-duration: 380ms, 380ms, 380ms, 380ms, 260ms; }
+    .tete { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 14px 0 10px; cursor: pointer; white-space: nowrap; }
+    .tete:focus-visible { outline: 2px solid #3FD49A; outline-offset: -4px; border-radius: 22px; }
+    .logo { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 8px; }
+    .mot { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; opacity: 0; transform: translateY(3px); transition: opacity 220ms ease-out 180ms, transform 320ms cubic-bezier(.32,.72,0,1) 180ms; }
+    .ile[data-etat="pilule"] .mot, .ile[data-etat="ouverte"] .mot { opacity: 1; transform: none; }
+    .coche { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #30D158; color: #00210B; transform: scale(0); transition: transform 420ms cubic-bezier(.34,1.56,.64,1) 260ms; }
+    .ile[data-etat="pilule"] .coche, .ile[data-etat="ouverte"] .coche { transform: scale(1); }
+    .corps { padding: 2px 18px 16px; opacity: 0; transition: opacity 200ms ease-out; }
+    .ile[data-etat="ouverte"] .corps { opacity: 1; transition-delay: 160ms; }
+    .titre { margin: 0 0 10px; color: #A1A1A6; font-size: 13px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .prop { margin: 0; padding: 14px 16px; border-radius: 20px; background: #1C1C1F; }
+    .prop b { display: block; font-size: 19px; line-height: 24px; font-weight: 750; letter-spacing: -.015em; color: #fff; }
+    .prop p { margin: 4px 0 0; color: #A1A1A6; font-size: 13px; line-height: 18px; }
+    .flou { display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 8px; background: rgb(255 255 255 / .06); color: #fff; font: 800 28px/34px -apple-system, Inter, system-ui, sans-serif; filter: blur(5px); user-select: none; }
+    .gestes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .b { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 600; color: #F5F5F7; background: rgb(255 255 255 / .12); text-decoration: none; }
+    .b.plein { background: #F5F5F7; color: #000; flex: 1 1 100%; min-height: 44px; }
+    .b.lien { background: transparent; color: #A1A1A6; padding: 0 8px; font-weight: 500; }
+    .b:focus-visible { outline: 2px solid #3FD49A; outline-offset: 2px; }
+    .b:active { transform: scale(.97); }
+    @media (prefers-reduced-motion: reduce) {
+      .ile, .ile[data-etat="sortie"] { transition: opacity 160ms ease-out !important; transform: translateX(-50%) !important; }
+      .mot, .coche, .corps { transition: opacity 160ms ease-out !important; transform: none !important; }
+    }`;
+  function ileBravo6(e) {
+    if (CADRE || LISTES) return;
+    const b = e && e.bravo;
+    if (!b || typeof b !== 'object' || !/^\d{1,20}$/.test(String(b.tx || '')) || ile6 || ileFaites6.has(String(b.tx))) return;
+    ileFaites6.add(String(b.tx));
+    monterIle6(b);
+  }
+  function monterIle6(b) {
+    const hoteI = document.createElement('div');
+    hoteI.id = 'vrm-ile'; hoteI.setAttribute('data-vrm-hote', '');
+    hoteI.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;z-index:2147483646;';
+    const om = hoteI.attachShadow({ mode: 'closed' });
+    const st = document.createElement('style'); st.textContent = ILE_CSS6; om.appendChild(st);
+    const prop = ['pro', 'extension', 'question'].includes(b.proposition) ? b.proposition : null;
+    const nomO = (k) => TU(NOM_OFFRE[k] || 'of_pro');
+    const propHtml = !prop ? '' : prop === 'question'
+      ? `<div class="prop" data-bravo-prop="question"><b>${esc(TU('bv_q'))}</b><div class="gestes"><button type="button" class="b" data-bravo-r="garder">${esc(TU('bv_q_oui'))}</button><button type="button" class="b" data-bravo-r="pasGarder">${esc(TU('bv_q_non'))}</button></div></div>`
+      : `<div class="prop" data-bravo-prop="${prop}"><b>${esc(TU(prop === 'pro' ? 'bv_pro_t' : 'bv_ext_t'))}</b><p>${esc(TU(prop === 'pro' ? 'bv_pro_d' : 'bv_ext_d', { offre: nomO(prop) }))}</p>${prop === 'pro' ? '<span class="flou" aria-hidden="true" data-bravo-flou>+ ••,•• €</span>' : ''}
+        <div class="gestes"><a class="b plein" href="${OFFRE_TARIFS}" target="_blank" rel="noopener" data-bravo-passer="${prop}">${esc(prixAbo7(prop) ? TU('bv_passer', { offre: nomO(prop), prix: prixAbo7(prop) }) : TU('bv_passer_nom', { offre: nomO(prop) }))}</a><button type="button" class="b" data-bravo-r="plusTard">${esc(TU('bv_plus_tard'))}</button><button type="button" class="b lien" data-bravo-r="nePlus">${esc(TU('bv_ne_plus'))}</button></div></div>`;
+    const ile = document.createElement('div');
+    ile.className = 'ile'; ile.setAttribute('data-etat', 'repos'); ile.setAttribute('data-bravo', String(b.tx)); ile.setAttribute('data-bravo-prop-k', prop || '');
+    ile.innerHTML = `<button type="button" class="tete" aria-expanded="false" data-bravo-tete><img class="logo" alt="" src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}"><span class="mot" role="status" aria-live="polite">${esc(TU('bv_bravo'))}</span><span class="coche" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span></button>
+      <div class="corps" data-bravo-corps>${b.titre ? `<p class="titre" data-donnee>${esc(TU('bv_vendu', { titre: b.titre }))}</p>` : ''}${propHtml}</div>`;
+    om.appendChild(ile);
+    (document.body || document.documentElement).appendChild(hoteI);
+    const reduit = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
+    let minuteur = null, dedans = false;
+    const corps = ile.querySelector('[data-bravo-corps]'), tete = ile.querySelector('[data-bravo-tete]');
+    const armer = (ms) => { clearTimeout(minuteur); minuteur = setTimeout(() => { if (!dedans) fermer(); else armer(2500); }, ms); };
+    // La hauteur se mesure à la LARGEUR OUVERTE (le corps est posé à cette largeur ; mesuré dans la pilule, il serait trop haut).
+    const ouvrir = () => { corps.style.width = Math.min(380, innerWidth - 24) + 'px'; corps.style.boxSizing = 'border-box'; ile.style.height = (44 + corps.scrollHeight) + 'px'; ile.setAttribute('data-etat', 'ouverte'); tete.setAttribute('aria-expanded', 'true'); armer(prop ? 14000 : 6000); };
+    const replier = () => { ile.style.height = ''; ile.setAttribute('data-etat', 'pilule'); tete.setAttribute('aria-expanded', 'false'); armer(4000); };
+    function fermer() { clearTimeout(minuteur); ile.style.height = ''; ile.setAttribute('data-etat', 'sortie'); setTimeout(() => { try { hoteI.remove(); } catch (_) {} ile6 = null; }, reduit ? 180 : 420); }
+    ile6 = { tx: String(b.tx), fermer, ile };
+    tete.addEventListener('click', () => (ile.getAttribute('data-etat') === 'ouverte' ? replier() : ouvrir()));
+    ile.addEventListener('pointerenter', () => { dedans = true; }); ile.addEventListener('pointerleave', () => { dedans = false; });
+    ile.addEventListener('focusin', () => { dedans = true; }); ile.addEventListener('focusout', () => { dedans = false; });
+    ile.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') fermer(); });
+    ile.querySelectorAll('[data-bravo-r]').forEach((x) => x.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'bravoRepondre', reponse: x.getAttribute('data-bravo-r') }, () => { void chrome.runtime.lastError; }); } catch (_) {}
+      if (/^(nePlus|pasGarder)$/.test(x.getAttribute('data-bravo-r'))) bravoNePlus6 = true;
+      fermer();
+    }));
+    ile.querySelectorAll('[data-bravo-passer]').forEach((x) => x.addEventListener('click', () => setTimeout(fermer, 120)));
+    // Vue : retirée de la file du fond (un autre onglet ne la redit pas).
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'bravoVu', tx: String(b.tx) }, () => { void chrome.runtime.lastError; }); } catch (_) {}
+    // L'entrée : la graine s'étire en pilule (deux images : la position de départ est peinte d'abord), puis, s'il y a une
+    // proposition, s'ouvre d'elle-même ; sans proposition, elle se referme seule.
+    requestAnimationFrame(() => requestAnimationFrame(() => { ile.setAttribute('data-etat', 'pilule'); if (prop) setTimeout(() => { if (ile.getAttribute('data-etat') === 'pilule') ouvrir(); }, reduit ? 300 : 900); else armer(5000); }));
+  }
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmBravoFile && !ile6 && vivant() && !CADRE && !LISTES) { clearTimeout(globalThis.__vrmBravoRelu); globalThis.__vrmBravoRelu = setTimeout(() => { try { rafraichir(); } catch (_) {} }, 400); } }); } catch (_) {}
   function phraseReste(h) {
     const ent = (x, max) => (Number.isInteger(x) && x >= 0 && x <= max ? x : null);
     const reste = h && typeof h === 'object' ? ent(h.reste, 1000) : null, file = h && typeof h === 'object' ? ent(h.file, 10000) : null;
@@ -9943,6 +10131,7 @@ function vrmVerifVisible(sel) {
     try { if (majVu8()) rendreCarte(); decorer8(); } catch (_) {}
     poserFeuilleUpsell6();
     poserFeuilleOffres8(); retourOffres8();
+    try { lierLundi6(); lierBravoReglage6(); ileBravo6(etat); } catch (_) {}
     try { if (globalThis.VRM_ACCUEIL && ongletListe === 'accueil') globalThis.VRM_ACCUEIL.apres(contenu); } catch (_) {}
     if (CADRE) { if (!cadreDitPrete) { cadreDitPrete = true; direAuSite({ __vrmCarte: 'hauteur', h: Math.ceil(hote.getBoundingClientRect().height) + 6 }); direAuSite({ __vrmCarte: 'prete' }); } return; }
     rendreQuestion();
@@ -10314,6 +10503,7 @@ function vrmVerifVisible(sel) {
     const parAffichage6 = `<div data-par-affichage><section class="grp5"><h3>${esc(TU('r_logo'))}</h3>${pq7(`<p>${esc(TU('r_logo_note'))}</p>`)}<div class="outils">${`<button class="lien" data-mini-logo>${mini ? 'Agrandir le logo' : 'Réduire le logo'}</button>`}${`<button class="lien" data-replacer-logo>${esc(TU('r_remettre'))}</button>`}</div></section>
       <section class="grp5" data-robot-reglage="${esc(robotReglage)}"><h3>${esc(TU('ro_titre'))}</h3>${pq7(`<p>${esc(TU('ro_note'))}</p>`)}<div class="seg6" role="group" aria-label="${esc(TU('ro_titre'))}">${['tout', 'essentiel', 'ventes', 'non'].map((v) => `<button type="button" class="vu-btn" data-robot="${v}" aria-pressed="${robotReglage === v ? 'true' : 'false'}">${esc(TU('ro_' + v))}</button>`).join('')}</div></section>
       <section class="grp5"><h3>${esc(TU('r_arrivee'))}</h3><div class="outils">${e.capteCoupe === true || e.capteCoupe === false ? `<button class="lien" data-capte-reglage="${e.capteCoupe ? 'allumer' : 'couper'}">${e.capteCoupe ? 'Dire ce que VRM capte' : 'Ne plus dire ce que VRM capte'}</button>` : ''}${moisMasque ? '<button class="lien" data-mois-afficher>Afficher le résumé du mois</button>' : ''}</div></section>
+      ${bravoReglageHtml6()}
       <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}${lienVrm('?tab=settings', 'r_langue')}</section></div>`;
     const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? '<button class="lien" data-changer-vrm>Changer de compte VRM</button>' : '', v && v.connecte ? '<button class="lien" data-rapport>Envoyer un rapport</button>' : ''].join('') + '</div>');
     const parametres5 = grand5 ? parametresHtml6(e, [

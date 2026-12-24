@@ -61,7 +61,8 @@ import { sbCle } from './_lib/cle.js';
 import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
 import { lireProjection as lireProjectionEbay, comptesActifs, normaliserRegistre, lireDonnee as lireDonneeEbay, modifierDonnee as modifierDonneeEbay, jetonApplication, oublierJetonApplication, lireComptes as lireComptesEbay, lireReglageVendeur as lireReglageEbay, accessToken as jetonEbayVendeur } from './_lib/ebay.js';
-import { passageAutomatismesEbay } from './_lib/ebay-automatismes.js';   // (28 nov., lot ebay-automatismes)
+import { passageAutomatismesEbay } from './_lib/ebay-automatismes.js';
+import { notifierGestesEbay } from './_lib/gestes-auto-notif.js';   // (23 déc., ext. 5.791) ce que VRM a fait seul sur eBay   // (28 nov., lot ebay-automatismes)
 import { passageEncoreEbay } from './_lib/ebay-encore-serveur.js';   // (11 déc., ebay-vendue-ailleurs-serveur) vendu ailleurs, encore sur eBay
 import { passageAlertesEbay, notifAlertes } from './_lib/ebay-alertes.js';
 import { colisEbay, resumeColisEbay, lireCommandesEbayServeur } from './_lib/ebay-a-expedier.js';
@@ -2468,6 +2469,8 @@ async function passageDuCron(req, res, moment, bailEtat) {
       r = await passageAutomatismesEbay({
         lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, lireReglageVendeur: lireReglageEbay, accessToken: jetonEbayVendeur,
         lireComptes: lireComptesEbay, comptesActifs, lireProjection: lireProjectionEbay, acces: accesVendeur, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: 100000,
+        // (23 déc., ext. 5.791) ce que le moteur a fait SEUL, dit au vendeur (une notification par passage, chaque geste une fois).
+        notifierGestes: (o, journal) => contexteVendeur.run({ owner: o }, () => notifierGestesEbay(journal)),
       });
     } catch (e) { r = { fait: false, raison: String((e && e.message) || e).slice(0, 200) }; }
     // (30 nov., lot ebay-complet-lecture) LA VEILLE eBAY : commandes, messages, offres, retours de CHAQUE vendeur
