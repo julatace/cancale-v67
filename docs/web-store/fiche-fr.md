@@ -87,6 +87,13 @@ Relier les propres comptes de revente de l'utilisateur (Vinted ; eBay seulement 
 
 ### Autorisations d'hôte (une seule case : coller ce tableau en texte, une ligne par site)
 
+Version courte (moins de 1 000 caractères, au cas où la case limite la longueur) :
+<!-- hotes-court -->
+Vinted (vinted.fr, .com, .it, .de, .be, .nl, .es, .pt, .at, .lu, .ie, .fi, .sk, .lt, .gr, .hr) : ses comptes Vinted : lire son activité, exécuter ses actions. vinted.net : photos de ses annonces. amazonaws.com : bordereaux PDF de Vinted servis depuis Amazon S3. mondialrelay.fr, mondialrelay.be, ws.chronopost.fr, carrier.vintedgo.com : statut public des colis qu'il attend (12 lectures/h au plus) ; pages de suivi chronopost.fr et vintedgo.com : seulement le n° dans l'adresse. vrm.center : l'app VRM qui commande l'extension (données seulement, aucun code). lgonxzrzjcqthjtbdpzo.supabase.co : la base VRM où son espace est rangé (UE). Facultatifs, demandés seulement sur son « Autoriser » et rendus quand il éteint : eBay (ebay.fr, .com, .de, .it, .es, i.ebayimg.com) pour préparer une annonce et récupérer l'étiquette d'une vente ; Leboncoin et Vestiaire Collective (pas encore ouverts) ; getkops.com, kops.gg, v-tools.com, souk.to pour lire ses achats sur son outil d'achat.
+<!-- /hotes-court -->
+
+Version complète :
+
 | site | justification |
 |---|---|
 | `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*`, `https://*.vinted.be/*`, `https://*.vinted.nl/*`, `https://*.vinted.es/*`, `https://*.vinted.pt/*`, `https://*.vinted.at/*`, `https://*.vinted.lu/*`, `https://*.vinted.ie/*`, `https://*.vinted.fi/*`, `https://*.vinted.sk/*`, `https://*.vinted.lt/*`, `https://*.vinted.gr/*`, `https://*.vinted.hr/*` | Les comptes Vinted de l'utilisateur : lire son activité, exécuter ses actions. Seuls les pays Vinted en euros (plus vinted.com) : une autre monnaie n'est jamais lue ni convertie. |

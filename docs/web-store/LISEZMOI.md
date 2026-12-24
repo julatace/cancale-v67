@@ -1,5 +1,9 @@
 # Mettre l'extension VRM sur le Chrome Web Store — le pas à pas de Julien
 
+> ⚠️ **24 déc. 2026 : suivre d'abord `docs/boutiques/PAS-A-PAS-CHROME-WEB-STORE.md`** (tous les textes prêts à copier,
+> fabriqué depuis les fiches de ce dossier par `scripts/pas-a-pas-chrome-web-store.py`). Ce fichier garde le détail : réponses
+> types en anglais, risques, identifiant de l'extension.
+
 > 15 déc. 2026 · ta décision : l'extension va **aussi** sur le Chrome Web Store, en **« non répertoriée »** (seuls ceux
 > qui ont le lien la trouvent), pour qu'elle **se mette à jour toute seule**. Le zip reste (`VRM-extension.zip`), et les
 > paquets Orion et Kops ne changent pas.

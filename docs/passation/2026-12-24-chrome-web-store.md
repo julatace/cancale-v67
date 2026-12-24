@@ -339,3 +339,30 @@ Mêmes risques que pour Google (§1) ; Microsoft est en général moins strict s
 
 Toute modification de `vinted-sync-extension/` : monter la version, refaire les zips (`node scripts/zip-extension.cjs`),
 relancer `node scripts/audit-web-store.cjs`, mettre les 5 fiches à jour (CLAUDE.md §6).
+
+---
+
+## 7. Suite du 24 déc. soir — le dossier complet (branche `claude/cws-dossier-24dec`, extension 5.803.0)
+
+Partie de `claude/train-ext-19-24dec` ; `claude/chrome-web-store-24dec` fusionnée (conflits de `fiche-fr/en` : le tableau
+des sites de la branche du train, plus complet, gardé) ; images et `scripts/captures-store.cjs` repris de
+`claude/store-captures-24dec` (7 images × 5 langues, regardées). **Aucun fichier de l'extension touché.**
+
+- **Pas à pas de Julien** : `docs/boutiques/PAS-A-PAS-CHROME-WEB-STORE.md`, fabriqué par
+  `python3 -I scripts/pas-a-pas-chrome-web-store.py` depuis `docs/web-store/fiche-*.md` (refuse une autorisation ou un
+  site du manifeste sans justification, une justification > 1 000 caractères).
+- **Descriptions (5 langues + Chrome/Edge/Firefox de `docs/boutiques/`)** : Vinted ; eBay facultatif (préparer une
+  annonce, récupérer l'étiquette déjà payée) ; Leboncoin et Vestiaire Collective « pas encore ouverts : sans un accès que
+  tu accordes, rien n'y est lu ni fait » (plus de geste Leboncoin/Vestiaire promis). Objectif unique : Vinted ; eBay sur
+  autorisation facultative.
+- **Justifications** : `cookies` dit l'accord « Accepter / Refuser » avant tout envoi de jeton (5.706, `accordJetons`) ;
+  `notifications` dit les vrais usages (arrêt d'un automatisme, garde de prix, réponse prête, accès facultatif) ; donnée
+  « Activité » sans Leboncoin/Vestiaire. Tableaux de `docs/boutiques/{chrome-web-store,edge,firefox}.md` recopiés de
+  `fiche-fr.md`. Case des hôtes : version courte < 1 000 caractères (`<!-- hotes-court -->`), au cas où la console limite.
+- **Politique** `public/legal/extension.html` (24 déc.) : sites = manifeste (vinted .si/.lv/.ee retirés), eBay .de/.it/.es,
+  souk.to, Leboncoin/Vestiaire/eBay facultatifs, accord avant l'envoi des jetons. ⚠️ À mettre en production avant l'envoi.
+- `docs/boutiques/visuels/` : remplacés par les images du 24 déc. (l'ancienne tuile promettait Leboncoin et Vestiaire).
+- Vert : `audit-web-store`, `audit-paquets-boutiques`, `audit-extension-zip`, `audit-politique-hotes`, `audit-ext-boutique`,
+  `audit-rgpd-ia-tiers`.
+- ⚠️ Si la 5.804.0 change l'envoi des jetons (lecture seulement du compte de l'onglet), relire la justification
+  `cookies` et la ligne « Informations d'authentification » de `fiche-fr.md`, puis relancer le script.

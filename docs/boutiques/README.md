@@ -1,5 +1,9 @@
 # Publier l'extension VRM dans les boutiques officielles
 
+> ⚠️ **24 déc. 2026 — Chrome Web Store : `PAS-A-PAS-CHROME-WEB-STORE.md` (ce dossier) est LE pas à pas de Julien.**
+> Edge : `edge.md` · Firefox : `firefox.md` (descriptions alignées le 24 déc. : Vinted, eBay facultatif ; Leboncoin et
+> Vestiaire Collective pas encore ouverts). Les visuels de `visuels/` sont ceux de `docs/web-store/images/` (24 déc.).
+
 **Pourquoi** : installée depuis une boutique, l'extension **se met à jour toute seule**. Installée à la main
 (le zip, le fichier Orion), elle reste sur sa version jusqu'au prochain geste — le 8 novembre, l'iPhone de
 Julien tournait encore en 5.322.
