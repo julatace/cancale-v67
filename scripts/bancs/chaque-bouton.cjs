@@ -446,7 +446,9 @@ async function parcourir(nav, relancer, ICI, vue, R) {
           if (e.vu.plein2) await defaut('deux-pleins', 'un second bouton plein dans la même couche (un par écran au plus)');
         }
         if (!e.grise && !e.vu?.sansRole) {
-          await pg.keyboard.press('Shift').catch(() => {});   // la modalité CLAVIER : :focus-visible s'applique au focus qui suit
+          // (24 déc., design-captures) « Shift » ne pose pas la modalité clavier de l'app : src/natif/saisie.js n'allume les anneaux qu'à une
+          // touche de NAVIGATION (Tab, flèches…) ⇒ 'Shift' faisait dire « focus-invisible » à chaque bouton sain (Chercher : 2 px d'encre après Tab).
+          await pg.keyboard.press('Tab').catch(() => {});   // la modalité CLAVIER : :focus-visible et `data-vrm-clavier` pour le focus qui suit
           const f = await P(() => window.__cb.anneau());
           if (f && !f.change) await defaut('focus-invisible', 'focalisé au clavier, rien ne change (ni anneau, ni ombre, ni contour, ni fond)');
         }
