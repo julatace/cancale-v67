@@ -64,7 +64,9 @@ async function juger(lire) {
   };
   let langue = 'fr';
   // eslint-disable-next-line no-new-func
-  const fabrique = new Function('fetch', 'enTeteSession', 'versionNumerotation', 'reponseTraduiteEbay', 'langueCourante', 'aCleTr', 'tr', texte + '\nreturn appelEbay;');
+  // (24 déc.) le module de traduction des échecs est chargé à la demande (`await import(...)`) : le banc lui sert le vrai module.
+  const texteExec = texte.replace("await import('./ebay/erreurServeur.js')", '({ reponseTraduiteEbay })');
+  const fabrique = new Function('fetch', 'enTeteSession', 'versionNumerotation', 'reponseTraduiteEbay', 'langueCourante', 'aCleTr', 'tr', texteExec + '\nreturn appelEbay;');
   const appelEbay = fabrique(fauxFetch, () => ({ authorization: 'Bearer jeton-de-banc' }), () => 7, reponseTraduiteEbay, () => langue,
     (k) => k === 'ebt.panne.quota' || k === 'ebt.panne.quota.geste', (k) => (k === 'ebt.panne.quota' ? 'eBay limits requests.' : 'Try again later.'));
   let x = await appelEbay({ action: 'status' });
@@ -99,7 +101,7 @@ async function juger(lire) {
       ['src/ecrans/Ebay.jsx', (s) => s.replace("const { j } = await appelEbay({ action: 'finances'", "const r0 = await fetch('/api/ebay', { method: 'POST' }); const { j } = await appelEbay({ action: 'finances'"), 'un fetch direct remis'],
       ['src/ecrans/EspaceEbay.jsx', (s) => s.replace('export default function EspaceEbay(', "const sonde = () => fetch(\"/api/ebay\");\nexport default function EspaceEbay("), 'un fetch direct dans l\'onglet'],
       ['src/App.jsx', (s) => s.replace("try { const r = await fetch('/api/ebay'); let j = null;", "{ const r = await fetch('/api/ebay'); let j = null;").replace("return { code: r.status, j }; }\n    catch (_) { return { code: 0, j: null }; }", "return { code: r.status, j }; }"), 'GET qui lève sur coupure'],
-      ['src/App.jsx', (s) => s.replace('j = reponseTraduiteEbay(j,', 'j = (j) || reponseTraduiteEbay(j,'), 'échec plus traduit'],
+      ['src/App.jsx', (s) => s.replace('j = ets.reponseTraduiteEbay(j,', 'j = (j) || ets.reponseTraduiteEbay(j,'), 'échec plus traduit'],
       ['src/ecrans/Ebay.jsx', (s) => s.replace("appelEbay({action:'terminerannonce'", "fetch('/api/ebay',{action:'terminerannonce'"), 'terminer hors du chemin'],
     ];
     for (const [f, fn, nom] of MUT) {

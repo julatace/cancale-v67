@@ -2415,7 +2415,8 @@ import { RecapPaiement } from './abonnement/RecapPaiement.jsx';   // (23 déc.) 
 import { tr, trOu, listeDansLaLangue, heure as heureLangue, dateRelative as dateRelativeLangue, date as dateLangueCR, aCle as aCleTr, LANGUES, NOMS_LANGUES, choisirLangue, langueCourante, localeCourante, monnaie as monnaieI18n, ajouterSourceApp, abonnerLangue, poserVarianteArticle, langueChoisie, choixLangueOuvert } from "./i18n/index.js";
 // ⟦→ ecrans/Comptabilite.jsx #113⟧
 // La partie « app » du dictionnaire français arrive AVEC l'app (le fichier d'entrée reste léger).
-import { reponseTraduiteEbay } from "./ebay/erreurServeur.js";   // (12 déc., lot ebay)
+// (24 déc.) src/ebay/erreurServeur.js n'est chargé qu'à un ÉCHEC de la route eBay (import à la demande plus bas) : ses 568 phrases
+// traduites (`ebs.*`, lues hors français seulement) ne pèsent plus dans le démarrage.
 import { noterBarreDessinee, signatureBarres } from './barreDessin.js';
 import frApp from "./i18n/langues/fr.js";
 ajouterSourceApp(frApp);
@@ -23951,7 +23952,9 @@ async function appelEbay(corps, { methode = 'POST' } = {}) {
       ...(corps && corps.action === 'messages' ? { vrmEcritLignes: ['ebay_messages', 'ebay_tokens'] } : {}) });
     let j = null; try { j = await r.json(); } catch (_) {}
     // (12 déc., lot ebay) un échec dit dans la langue du vendeur (src/ebay/erreurServeur.js : la raison de la route, le texte ici).
-    j = reponseTraduiteEbay(j, { langue: langueCourante(), traduire: (k) => (aCleTr(k) ? tr(k) : null) });
+    if (j && typeof j === 'object' && j.ok === false) {
+      try { const ets = await import('./ebay/erreurServeur.js'); j = ets.reponseTraduiteEbay(j, { langue: langueCourante(), traduire: (k) => (aCleTr(k) ? tr(k) : null) }); } catch (_) { /* le message de la route reste */ }
+    }
     return { code: r.status, j };
   } catch (_) { return { code: 0, j: null }; }
 }
