@@ -29,7 +29,7 @@ export default {
   "pav.titre": {"one": "Prezzo da verificare · {n}", "other": "Prezzi da verificare · {n}"},
   "pav.prix": "{apres} invece di {avant}",
   "pav.r.mini": "Sotto il tuo prezzo minimo ({prix})",
-  "pav.r.frappe": "Errore di battitura? (÷10)",
+  "pav.r.frappe": "Errore di battitura? Dieci volte meno",
   "pav.r.achat": "Sotto il tuo prezzo d'acquisto ({prix}): in perdita",
   "pav.remettre": "Rimetti {prix}",
   "pav.voulu": "È voluto",

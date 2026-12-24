@@ -341,3 +341,5 @@ html[data-scan-retrouver] body .vrm-app-shell { visibility: hidden !important; }
 .vrm-bon-colis.is-doute .vrm-bon-colis-mot, .vrm-bon-colis.is-pasSu .vrm-bon-colis-mot { color: var(--rtv-ambre); font-size: clamp(30px, 9vw, 44px); }
 .vrm-bon-colis-vente { display: flex; gap: 12px; align-items: center; }
 .vrm-bon-colis-etape { text-align: center; margin: 0 auto 10px; max-width: 480px; }
+.vrm-bon-colis-vente .vrm-rtv-rangee-txt { min-width: 0; flex: 1; }
+.vrm-bon-colis-vente .vrm-rtv-rangee-txt b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

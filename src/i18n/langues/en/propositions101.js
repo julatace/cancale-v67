@@ -29,7 +29,7 @@ export default {
   "pav.titre": {"one": "Price to check · {n}", "other": "Prices to check · {n}"},
   "pav.prix": "{apres} instead of {avant}",
   "pav.r.mini": "Below your minimum price ({prix})",
-  "pav.r.frappe": "Typo? (÷10)",
+  "pav.r.frappe": "Typo? Ten times cheaper",
   "pav.r.achat": "Below your purchase price ({prix}): at a loss",
   "pav.remettre": "Restore {prix}",
   "pav.voulu": "It's intended",

@@ -7,7 +7,7 @@
 //  même baisse ne se redit plus). Extension pas connectée ⇒ le bouton est éteint et dit pourquoi (`BoutonAgir`).
 import React from 'react';
 import { tr, localeCourante } from './i18n/index.js';
-import { Groupe, Rangee, Plaque } from './natif/index.js';
+import { Groupe, Rangee, Plaque, Vignette } from './natif/index.js';
 import { BoutonAgir } from './agir/Agir.jsx';
 import { envoyerGeste } from './agir/porte.js';
 
@@ -32,7 +32,7 @@ export default function PrixAVerifier({ liste, Photo = null, confirmer, onVu, to
   return (
     <Groupe titre={tr('pav.titre', { n: liste.length })} attrs={{ 'data-pav': String(liste.length) }}>
       {liste.map((x) => (
-        <Rangee key={x.id + ':' + x.at} vignette={x.photo && Photo ? <Photo src={x.photo} alt="" loading="lazy" decoding="async"/> : null}
+        <Rangee key={x.id + ':' + x.at} vignette={<Vignette src={x.photo || ''} alt="" taille={44} image={x.photo && Photo ? <Photo src={x.photo} alt="" loading="lazy" decoding="async"/> : null}/>}
           plaque={x.num ? <Plaque numero={x.num}/> : null}
           titre={tr('pav.prix', { avant: eur(x.avantC), apres: eur(x.apresC) })}
           sousTitre={raisonsPrix(x)} sousLignes={2}

@@ -29,7 +29,7 @@ export default {
   "pav.titre": {"one": "Prix à vérifier · {n}", "other": "Prix à vérifier · {n}"},
   "pav.prix": "{apres} au lieu de {avant}",
   "pav.r.mini": "Sous ton prix mini ({prix})",
-  "pav.r.frappe": "Faute de frappe ? (÷10)",
+  "pav.r.frappe": "Faute de frappe ? Dix fois moins cher",
   "pav.r.achat": "Sous ton prix d'achat ({prix}) : à perte",
   "pav.remettre": "Remettre {prix}",
   "pav.voulu": "C'est voulu",
