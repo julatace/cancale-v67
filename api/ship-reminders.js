@@ -140,6 +140,7 @@ import { redigerColisMatin } from './_lib/colis-rappel-textes.js';   // (7 déc.
 import { comptesARelire, dernieresCaptures, dateCapture, texteComptesARelire, decisionRelecture, cleComptesRelecture, CAT_RELECTURE, ID_MEMO_RELECTURE, SELECT_CAPTURES } from './_lib/comptes-a-relire.js';
 // (6 nov., filet 4) La veille des plantages : le propriétaire prévenu d'un type JAMAIS VU (api/_lib/veille-plantages.js).
 import { passageVeillePlantages, ID_MEMO_VEILLE, passageVeilleLenteurs, ID_MEMO_LENTEURS } from './_lib/veille-plantages.js';
+import { passageErreursDuMatin, calculerErreursDuJour, ID_MEMO_ERREURS_MATIN } from './_lib/erreurs-du-jour.js';   // (24 déc., props 49-50) le résumé du matin au propriétaire
 // (8 nov.) Les alertes de plantage restées en attente pendant l'heure de repos : dites ici.
 import { vidangerAlertesPlantages } from './_lib/alertes-plantages.js';
 import { noterPilotageDuJour } from './_lib/pilotage.js';
@@ -2124,6 +2125,18 @@ async function veilleDesPlantages(maintenant = Date.now()) {
   }));
 }
 
+// (24 déc., props 49-50) « ERREURS DU JOUR » : les erreurs des clients regroupées par cause et les e-mails du jour, en UNE
+// notification au propriétaire (api/_lib/erreurs-du-jour.js) ; le mémo est écrit AVANT d'envoyer.
+async function erreursDuMatin(maintenant = Date.now()) {
+  const proprietaire = (await proprietaireInstallation()) || '';
+  return contexteVendeur.run({ owner: proprietaire }, () => passageErreursDuMatin({
+    proprietaire, maintenant,
+    calculer: () => calculerErreursDuJour({ proprio: proprietaire, maintenant }),
+    reserver: (deja, nouveau) => reserverDedup(ID_MEMO_ERREURS_MATIN, deja, nouveau),
+    envoyer: (notif) => sendPushToAll({ ...notif, cat: 'signalement' }),
+  }));
+}
+
 // (6 nov., v36) LA VEILLE DES LENTEURS : les deux derniers jours d'agrégats du
 // PROPRIÉTAIRE (deux jours, éclats compris, `h` seul projeté), un p75 qui se dégrade de
 // plus de 30 % ⇒ une notification à lui (api/_lib/veille-plantages.js).
@@ -2622,6 +2635,10 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (6 nov., filet 4) La veille des plantages.
     let veille = null;
     if (globales && !soir && !reveil) { try { veille = await veilleDesPlantages(debutCron); } catch (e) { veille = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (24 déc., props 49-50) « Erreurs du jour » : le résumé du matin au PROPRIÉTAIRE (api/_lib/erreurs-du-jour.js), une fois par
+    // jour de Paris ; les 7 premiers matins toujours, ensuite seulement s'il y a quelque chose à dire. Aucun nouveau `moment`.
+    let erreursDuJour = null;
+    if (globales && !soir && !reveil) { try { erreursDuJour = await erreursDuMatin(debutCron); } catch (e) { erreursDuJour = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (8 nov.) Les alertes de plantage groupées encore en attente (api/_lib/alertes-plantages.js).
     let alertesPlantages = null;
     if (globales && !soir && !reveil && process.env.VRM_OWNER_UID) {
@@ -2745,7 +2762,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     if (partPrise.part > 0 && compteurBilan.reste > 0) { try { await rendrePartDuPassage(partPrise, compteurBilan.reste); } catch (_) {} }
     res.status(echecs ? 500 : 200).json({ ok: !echecs, ...(bailEtat === 'pas-su' ? { bail: 'pas-su' } : {}), ...(soir ? { moment: 'soir', ...(horaire ? { passage: 'heure' } : {}) } : reveil ? { moment: 'reveil' } : {}), vendeurs: owners.length, echecs,
       lot: { traites: lot.traites, dejaFaits: lot.dejaFaits, restants: lot.restants, prioritaires: lot.prioritaires, budgetAtteint: lot.budgetAtteint, reportes: lot.reportes, curseur: lot.curseur },
-      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(pauses ? { pauses } : {}), ...(bienvenueMails ? { bienvenueMails } : {}), ...(nouvellesMails ? { nouvellesMails } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(partenairesPassage ? { partenairesPassage } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
+      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(pauses ? { pauses } : {}), ...(bienvenueMails ? { bienvenueMails } : {}), ...(nouvellesMails ? { nouvellesMails } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(parrainsDisponibles ? { parrainsDisponibles } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(erreursDuJour ? { erreursDuJour: { fait: !!erreursDuJour.fait, envoye: !!erreursDuJour.envoye, ...(erreursDuJour.deja ? { deja: true } : {}), ...(Number.isInteger(erreursDuJour.causes) ? { causes: erreursDuJour.causes } : {}), ...(erreursDuJour.raison ? { raison: erreursDuJour.raison } : {}), ...(erreursDuJour.erreur ? { erreur: erreursDuJour.erreur } : {}) } } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(effacementGratuits ? { effacementGratuits } : {}), ...(partenairesPassage ? { partenairesPassage } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
   } catch (e) {
     // Une tâche planifiée qui répond 200 sur une panne n'apparaît nulle part :
     // le tableau de bord la compte réussie, et les rappels d'expédition
