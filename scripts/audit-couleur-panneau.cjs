@@ -69,12 +69,18 @@ for (const f of FICHIERS) {
     const dansVt = selVt; if (ligne.lastIndexOf('}') > ligne.lastIndexOf('{')) selVt = false;
     if (dansVt) return;   // l'écran des offres à la VTools (décision de Julien du 21 déc.) : portée vérifiée par audit-ext-offres-vtools X1
     if (/LOGOS_TRANSP|^\s*(google|discord): '<svg/.test(ligne)) return;   // logos de marque (transporteurs, Google, Discord)
+    // 23 déc. (ext-design) : le GLACIER de l'app (src/natif/touches-couleur.css, décision de Julien du 23 déc. : « des petites touches de
+    //    couleur ») — un bleu-gris pâle, faible chroma, pour « ce qui bouge seul », en point ou diode seulement. Admis à SA définition
+    //    seule (la ligne `const TOUCHES_…` de vrm-ui.js) et à ses deux valeurs exactes ; tout autre bleu reste rouge (audit-ext-touches T2
+    //    vérifie qu'il n'est jamais un aplat).
+    const glacier = f === 'vrm-ui.js' && /^\s*const TOUCHES_(SOMBRE|CLAIR) = /.test(ligne);
     const cs = [];
     for (const m of ligne.matchAll(/#([0-9a-fA-F]{6})\b/g)) cs.push([m[0], parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)]);
     for (const m of ligne.matchAll(/#([0-9a-fA-F]{3})\b(?![0-9a-fA-F])/g)) cs.push([m[0], ...m[1].split('').map((c) => parseInt(c + c, 16))]);
     for (const m of ligne.matchAll(/rgba?\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})/g)) cs.push([m[0] + ')', +m[1], +m[2], +m[3]]);
     for (const [txt, r, g, b] of cs) {
       const c = hsl(r, g, b);
+      if (glacier && /^#(9BD1E1|1D6E82)$/i.test(txt)) continue;
       if (c.h >= 185 && c.h <= 255 && c.s >= 0.30 && c.l >= 0.12 && c.l <= 0.92) bleus.push(`${f}:${i + 1} ${txt}`);
       if (c.h > 255 && c.h <= 320 && c.s >= 0.30 && c.l >= 0.12 && c.l <= 0.92) violets.push(`${f}:${i + 1} ${txt}`);
     }

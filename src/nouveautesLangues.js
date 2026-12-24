@@ -28,6 +28,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Ves de dónde viene «Detener todo»', 'El día, el navegador; la lectura sigue.'],
     it: ['Vedi da dove viene «Ferma tutto»', 'Il giorno, il browser; la lettura continua.'],
     de: ['Du siehst, woher „Alles stoppen“ kommt', 'Der Tag, der Browser; das Lesen läuft weiter.'],
+  'extension-design-automatisations': {
+    en: ['The extension in VRM’s colours', 'One card per automation, its state at a glance.'],
+    es: ['La extensión con los colores de VRM', 'Una tarjeta por automatización, su estado de un vistazo.'],
+    it: ['L’estensione con i colori di VRM', 'Una scheda per automazione, il suo stato a colpo d’occhio.'],
+    de: ['Die Erweiterung in den Farben von VRM', 'Eine Karte pro Automatisierung, ihr Status auf einen Blick.'],
   },
   'annonce-en-verification': {
     en: ['Under review by Vinted, shown apart', 'Neither live nor hidden: Vinted is reviewing it.'],

@@ -103,7 +103,8 @@
   // (aucune image chargée : la CSP des sites n'a rien à refuser), à la couleur du site.
   const LOGOS = {
     vinted: '<svg viewBox="0.005 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.316 0c-.258 0-.571.217-1.415.953-.3.108-.627.027-1.008.613-2.15 3.09-3.825 14.648-5.255 17.984-.286-1.444-.885-10.837-1.116-13.41-.028-.477.027-1.076.027-1.43 0-2.368-.516-3.567-2.886-3.567-1.198 0-2.382.436-3.008 1.226-.299.408-.409.708-.409 1.443 0 4.915 1.171 12.973 2.478 18.228C7.132 23.688 8.603 24 9.990 24c.654 0 1.307-.081 2.233-.544 3.212-1.567 4.07-5.84 4.9-9.993.15-.749.899-4.37 1.253-6.275.476-2.6 1.02-5.54 1.347-6.617C19.833.245 19.630 0 19.317 0z"/></svg>',
-    leboncoin: '<svg viewBox="2 2 20 20" aria-hidden="true"><path d="M12 21H7.5A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3h9A4.5 4.5 0 0 1 21 7.5V12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 12h9l-9 9z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    // 23 déc. (ext-design) : le mot « lbc » monochrome, la même ressource que l'app (public/brands/leboncoin.svg), en currentColor.
+    leboncoin: '<svg viewBox="0.9 1.7 20.4 20.4" aria-hidden="true"><path d="M2.1 7V16.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 7V16.7M5.6 13.7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.03 11.4A3 3 0 1 0 20.03 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     vestiaire: '<svg viewBox="0.45 0.55 22.9 22.9" aria-hidden="true"><path d="M1.6 5.6 5.95 18.4 10.3 5.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M22.2 7.75A6.4 6.4 0 1 0 22.2 16.25" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     ebay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.056 12.132v-4.92h1.2v3.026c.59-.703 1.402-.906 2.202-.906 1.34 0 2.828.904 2.828 2.855 0 .233-.015.457-.06.668.24-.953 1.274-1.305 2.896-1.344.51-.018 1.095-.018 1.56-.018v-.135c0-.885-.556-1.244-1.530-1.244-.72 0-1.245.3-1.305.81h-1.275c.136-1.29 1.5-1.62 2.686-1.62 1.064 0 1.995.27 2.415 1.02l-.436-.84h1.41l2.055 4.125 2.055-4.126H24l-3.72 7.305h-1.346l1.07-2.04-2.33-4.38c.13.255.2.555.2.93v2.46c0 .346.01.69.04 1.005H16.8a6.543 6.543 0 01-.046-.765c-.603.734-1.32.96-2.32.96-1.48 0-2.272-.78-2.272-1.695 0-.15.015-.284.037-.405-.3 1.246-1.36 2.086-2.767 2.086-.87 0-1.694-.315-2.2-.93 0 .24-.015.494-.04.734h-1.18c.02-.39.04-.855.04-1.245v-1.05h-4.83c.065 1.095.818 1.74 1.853 1.74.718 0 1.355-.3 1.568-.93h1.24c-.24 1.29-1.61 1.725-2.79 1.725C.95 15.009 0 13.822 0 12.232c0-1.754.982-2.91 3.116-2.91 1.688 0 2.93.886 2.94 2.806v.005zm9.137.183c-1.095.034-1.770.233-1.770.95 0 .465.36.97 1.305.97 1.26 0 1.935-.69 1.935-1.814v-.13c-.45 0-.99.006-1.484.022h.012zm-6.060 1.875c1.11 0 1.876-.806 1.876-2.020s-.768-2.020-1.893-2.020c-1.11 0-1.890.806-1.890 2.020s.765 2.020 1.875 2.020h.030zm-4.350-2.514c-.044-1.125-.854-1.546-1.725-1.546-.944 0-1.694.474-1.815 1.546z"/></svg>',
   };
@@ -253,6 +254,8 @@
   }
 
   // ── LA FEUILLE (jetons v4 de vrm-ui.js : --n-fond, --n-carte, --n-carte-2, --n-encre, --n-encre-2, --n-plein) ─────────
+  // 23 déc. (ext-design) : les touches de l'app — prêt/fait en sauge, un geste en sable (points et ronds teintés, jamais un aplat),
+  //    le logo Leboncoin monochrome, plus de capsule (rayon 12) ; `--t-*` viennent de VRM_UI.CSS_TOUCHES (valeur de repli = sombre).
   const CSS = `
 .ac{display:flex;flex-direction:column;gap:28px;font-feature-settings:"tnum" 1}
 .ac h3{margin:0 0 8px;padding:0 4px;font-size:13px;font-weight:500;color:var(--n-encre-2,#8E8E95);letter-spacing:0}
@@ -260,8 +263,8 @@
 .ac-lien-t{display:flex;align-items:center;gap:10px}
 .ac-lien-t b{font-size:17px;font-weight:600;color:var(--n-encre,#F5F5F7);letter-spacing:-.01em}
 .ac-point{width:8px;height:8px;border-radius:50%;flex:none;background:var(--n-encre-3,#5C5C63)}
-.ac-point[data-ton="ok"]{background:#5BD68F}
-.ac-point[data-ton="geste"]{background:var(--n-encre,#F5F5F7)}
+.ac-point[data-ton="ok"]{background:var(--t-sauge,#9ED7B5)}
+.ac-point[data-ton="geste"]{background:var(--t-sable,#DAC593)}
 .ac-lien-s{margin:0 0 0 18px;font-size:13px;color:var(--n-encre-2,#8E8E95);overflow-wrap:anywhere}
 .ac-lien-l{margin:2px 0 0 18px;font-size:13px;line-height:1.4;color:var(--n-encre,#F5F5F7)}
 .ac-groupe{background:var(--n-carte,#17171A);border-radius:22px;overflow:hidden}
@@ -281,7 +284,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-logo{display:grid;place-items:center;width:18px;height:18px;font-style:normal}
 .ac-logo svg{width:100%;height:100%;display:block}
 .ac-logo[data-site="vinted"]{color:#2FB4BE}
-.ac-logo[data-site="leboncoin"]{color:#FF7A3D}
+.ac-logo[data-site="leboncoin"]{color:var(--n-encre,#F5F5F7)}
 .ac-logo[data-site="vestiaire"]{color:var(--n-encre,#F5F5F7)}
 .ac-logo[data-site="ebay"]{color:var(--n-encre-2,#8E8E95)}
 .ac-rg-m small{display:flex;align-items:flex-start;gap:6px}
@@ -295,10 +298,10 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-tu:active{transform:scale(.97)}
 .ac-tu-n{font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--n-encre,#F5F5F7);line-height:1.1}
 .ac-tu span{font-size:13px;color:var(--n-encre-2,#8E8E95)}
-.ac-coche{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--n-plein,#F5F5F7);color:var(--n-sur-plein,#000)}
+.ac-coche{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--t-sauge,#9ED7B5) var(--t-fond,16%),transparent);color:var(--t-sauge,#9ED7B5)}
 .ac-note{margin:0;padding:14px 16px;border-radius:22px;background:var(--n-carte,#17171A);font-size:14px;line-height:1.45;color:var(--n-encre-2,#8E8E95)}
-.ac-ok{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--n-plein,#F5F5F7);color:var(--n-sur-plein,#000)}
-.ac-touche{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--n-carte-2,#202024);color:var(--n-encre,#F5F5F7);font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;align-self:flex-start;margin:8px 0 0 18px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+.ac-ok{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--t-sauge,#9ED7B5) var(--t-fond,16%),transparent);color:var(--t-sauge,#9ED7B5)}
+.ac-touche{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--n-carte-2,#202024);color:var(--n-encre,#F5F5F7);font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;align-self:flex-start;margin:8px 0 0 18px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
 .ac-touche:active{transform:scale(.97)}
 .ac-touche.ac-petit{margin:0;flex:none;min-width:76px}
 .ac-peux{list-style:none;margin:0;padding:4px 0;background:var(--n-carte,#17171A);border-radius:22px}

@@ -52,6 +52,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'panneau-autonome', date: '2026-12-23', titre: 'Places et prix mini, depuis le panneau', phrase: 'Libérer un compte, fixer un prix mini, sans ouvrir VRM.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (23 déc., arrêt fantôme, ext. 5.794 `arretvisible`) « Tout arrêter » d'un vieux navigateur bloquait les favoris sans rien dire.
   { id: 'arret-visible', date: '2026-12-23', titre: 'Tu vois d’où vient « Tout arrêter »', phrase: 'Le jour, le navigateur ; les lectures continuent.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'], cible: '[data-tout-detail]' },
+  // (23 déc., ext-design, ext. 5.798) Julien : « améliore le design de l'extension, de beaux boutons, en accord avec VRM ».
+  { id: 'extension-design-automatisations', date: '2026-12-23', titre: 'L’extension aux couleurs de VRM', phrase: 'Une carte par automatisation, son état d’un coup d’œil.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (23 déc.) Julien : « mettre vérification si un article est en vérification sur Vinted […] pas la même chose que masqué ».
   { id: 'annonce-en-verification', date: '2026-12-23', titre: 'En vérification par Vinted, à part', phrase: 'Ni en ligne ni masquée : Vinted la vérifie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (23 déc., ext-accueil, ext. 5.783) Idées validées par Julien (« vas-y fais tout ») : premiers pas guidés, réponses de chaque

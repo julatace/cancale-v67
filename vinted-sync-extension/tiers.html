@@ -10,8 +10,8 @@
        depuis kops.gg ou v-tools.com (fenêtre de l'icône, `action.setPopup` de CET onglet) ; elle reste aussi une page. Une
        phrase, ce qui est lu, UN bouton. Le noir du v4 ; clair au choix du système. Chrome ne laisse demander un droit
        FACULTATIF que depuis une page de l'extension, dans SON geste : le bouton le demande, rien d'autre. */
-    :root { color-scheme: dark; --fond: #0B0B0D; --carte: #17171A; --encre: #F5F5F7; --encre-2: #8E8E95; --trait: #26262B; --perle: #F5F5F7; --sur-perle: #000000; --vert: #30D158; }
-    @media (prefers-color-scheme: light) { :root { color-scheme: light; --fond: #F2F2F4; --carte: #FFFFFF; --encre: #16181D; --encre-2: #6B6B73; --trait: #E6E6EA; --perle: #16181D; --sur-perle: #FFFFFF; --vert: #1F8A3B; } }
+    :root { color-scheme: dark; --fond: #0B0B0D; --carte: #17171A; --encre: #F5F5F7; --encre-2: #8E8E95; --trait: #26262B; --perle: #F5F5F7; --sur-perle: #000000; --vert: #9ED7B5; }
+    @media (prefers-color-scheme: light) { :root { color-scheme: light; --fond: #F2F2F4; --carte: #FFFFFF; --encre: #16181D; --encre-2: #6B6B73; --trait: #E6E6EA; --perle: #16181D; --sur-perle: #FFFFFF; --vert: #29734E; } }
     * { box-sizing: border-box; }
     html, body { background: var(--fond); }
     body { margin: 0 auto; width: 100%; min-width: 340px; max-width: 420px; padding: 22px 20px 20px; color: var(--encre); font: 400 15px/21px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; }
@@ -27,7 +27,13 @@
     ul.lu li { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--trait); }
     ul.lu li:last-child { border-bottom: 0; }
     ul.lu svg { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    button { width: 100%; min-height: 54px; border-radius: 27px; border: 0; font: 600 16px/1 inherit; font-family: inherit; cursor: pointer; }
+    button { width: 100%; min-height: 54px; border-radius: 12px; border: 0; font: 600 16px/1 inherit; font-family: inherit; cursor: pointer; }
+    /* 23 déc. (ext-design) : les formes et le mouvement de l'app — plus de capsule (rayon 12), « fait » en sauge, l'icône de
+       chaque ligne dans un rond calme ; appui = 97 % en 160 ms (jamais linéaire), rien sous le mouvement réduit. */
+    button { transition: transform 160ms cubic-bezier(.23, 1, .32, 1), opacity 160ms cubic-bezier(.23, 1, .32, 1); }
+    button:active:not(:disabled) { transform: scale(.97); }
+    ul.lu li > svg { box-sizing: content-box; padding: 6px; border-radius: 10px; background: color-mix(in srgb, var(--encre) 8%, transparent); }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active:not(:disabled) { transform: none; } }
     button.plein { background: var(--perle); color: var(--sur-perle); }
     button.lien { background: transparent; color: var(--encre-2); min-height: 44px; margin-top: 6px; font-weight: 500; font-size: 15px; }
     button:focus-visible { outline: 3px solid var(--encre-2); outline-offset: 2px; }

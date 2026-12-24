@@ -34,7 +34,7 @@ if (args.includes('--prouve')) {
     ['les listes reprennent une bordure', 'vrm-ui.js', (t) => t.replace('.vu-aa-l {\n    border: 0 !important; border-radius: 22px !important;', '.vu-aa-l {\n    border: 1px solid var(--n-trait) !important; border-radius: 12px !important;')],
     ['l’ardoise remise dans l’écran plein', 'vrm-action.js', (t) => t.replace('var(--n-fond, #0B0B0D)', 'var(--n-fond, #22262B)')],
     ['le bleu remis sur Vestiaire', 'vc-depot.js', (t) => t.replace('background:#F5F5F7;color:#000;border-radius:27px', 'background:#3D7BFF;color:#fff;border-radius:9px')],
-    ['la fenêtre de l’icône revient à 44 × 8', 'popup.html', (t) => t.replace('.plein, .contour { min-height: 54px; border-radius: 27px;', '.plein, .contour { min-height: 44px; border-radius: 8px;')],
+    ['la fenêtre de l’icône revient à 44 × 8', 'popup.html', (t) => t.replace('.plein, .contour { min-height: 54px; border-radius: 12px;', '.plein, .contour { min-height: 44px; border-radius: 8px;')],
     ['le gris de vrm.center remis sur tiers.html', 'tiers.html', (t) => t.replace('--fond: #0B0B0D;', '--fond: #1C1C20;')],
   ];
   let bon = 0;
@@ -103,7 +103,7 @@ for (const [f, L] of Object.entries(SURFACES)) {
 // ── V4. popup.html et tiers.html ────────────────────────────────────────────────
 console.log('\nV4. La fenêtre de l’icône et la page « autre outil »');
 const P = sans(lire('popup.html')), TI = sans(lire('tiers.html'));
-dit(/\.plein, \.contour \{ min-height: 54px; border-radius: 27px;/.test(P) && /\.groupe, \.maj, #parcours-favoris \{ border: 0; border-radius: 22px; box-shadow: none; \}/.test(P), 'popup.html : plein et touches 54 à rayon plein, groupes rayon 22 sans bordure');
+dit(/\.plein, \.contour \{ min-height: 54px; border-radius: 12px;/.test(P) && /\.groupe, \.maj, #parcours-favoris \{ border: 0; border-radius: 22px; box-shadow: none; \}/.test(P), 'popup.html : plein et touches 54 à rayon 12 (23 déc. : plus de capsule, comme le panneau), groupes rayon 22 sans bordure');
 dit(/--fond: #0B0B0D; --carte: #17171A; --encre: #F5F5F7/.test(TI) && /\.carte \{ border: 0; border-radius: 22px;/.test(TI), 'tiers.html : page #0B0B0D, carte #17171A rayon 22 sans bordure');
 
 // ── V5. Contraste ───────────────────────────────────────────────────────────────
