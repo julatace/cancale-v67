@@ -361,7 +361,11 @@ const lignesSignalements = () => rows.filter((r) => /^signalement_/.test(r.id));
     // dit-elle ce que la base applique ? (api/_lib/vitrine-acces.js, gardé 30 s comme le reste.)
     const reglage = lu0.filter((j) => /\/rest\/v1\/vrm_reglages\?cle=eq\.abonnement_obligatoire&select=valeur&limit=1$/.test(j.url));
     dit(reglage.length <= 1, 'le réglage de l’accès : une fois au plus, une valeur', reglage.map((x) => x.url));
-    const lu = lu0.filter((j) => !sondes.includes(j) && !captures.includes(j) && !reglage.includes(j));
+    // (24 déc., ebay-quota) et le compteur du quota eBay de tout VRM (`ebay_tokens_quota_app`, neutre, limit=1, PROJETÉ) : aucune
+    // donnée d'un vendeur, une ligne bornée.
+    const quota = lu0.filter((j) => /[?&]id=eq\.ebay_tokens_quota_app(&|$)/.test(j.url));
+    dit(quota.length <= 1 && quota.every((j) => j.url.includes(`owner=eq.${NEUTRE}`) && /[?&]limit=1(&|$)/.test(j.url) && !/select=data(&|$)/.test(decodeURIComponent(j.url))), 'le compteur du quota eBay : une fois au plus, chez le neutre, une ligne, projetée', quota.map((x) => x.url));
+    const lu = lu0.filter((j) => !sondes.includes(j) && !captures.includes(j) && !reglage.includes(j) && !quota.includes(j));
     dit(sondes.length <= 1 && sondes.every((j) => j.url.includes(`owner=eq.${NEUTRE}`) && /[?&]limit=1(&|$)/.test(j.url)), 'la ligne des sondes : une fois au plus, chez le neutre, une ligne', sondes.map((x) => x.url));
     dit(lu.length === 1 && lu[0].url.includes(`owner=eq.${NEUTRE}`) && /select=id,at:data->>at,etat:data->>etat/.test(lu[0].url) && !/select=data(&|$)/.test(lu[0].url), 'UNE lecture courte : deux scalaires du collecteur, chez le neutre (jamais `select=data`)', lu.map((x) => x.url));
     const fuite = Object.entries(SECRETS).filter(([, v]) => JSON.stringify(c).includes(v));

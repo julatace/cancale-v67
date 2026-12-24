@@ -37,15 +37,15 @@ export default {
   "dg.e2.phrase": "Not in the amount yet.",
   "dg.e2.pq": "VRM never guesses an amount. As soon as the information arrives (date received, price, site read), the sale joins the amount on its own.",
   "dg.m.aDater": {
-    "one": "{n} {site} sale not dated yet",
-    "other": "{n} {site} sales not dated yet"
+    "one": "{n} sale on {site} not dated yet",
+    "other": "{n} sales on {site} not dated yet"
   },
   "dg.m.aDaterVinted": "The extension fetches it with vinted.fr open.",
   "dg.m.aDaterLbc": "A date to set by hand.",
   "dg.m.aDaterSous": "Counted on the day the money is received.",
   "dg.m.nc": {
-    "one": "{n} {site} sale not counted",
-    "other": "{n} {site} sales not counted"
+    "one": "{n} sale on {site} not counted",
+    "other": "{n} sales on {site} not counted"
   },
   "dg.nc.devise": "Currency other than euro: never converted.",
   "dg.nc.frais-ebay": "eBay fees not known yet.",

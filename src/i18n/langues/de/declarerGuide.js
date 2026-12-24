@@ -37,15 +37,15 @@ export default {
   "dg.e2.phrase": "Noch nicht im Betrag.",
   "dg.e2.pq": "VRM rät nie einen Betrag. Sobald die Information da ist (Eingangsdatum, Preis, Plattform gelesen), kommt der Verkauf von selbst in den Betrag.",
   "dg.m.aDater": {
-    "one": "{n} {site}-Verkauf noch ohne Datum",
-    "other": "{n} {site}-Verkäufe noch ohne Datum"
+    "one": "{n} Verkauf auf {site} noch ohne Datum",
+    "other": "{n} Verkäufe auf {site} noch ohne Datum"
   },
   "dg.m.aDaterVinted": "Die Erweiterung holt es bei offenem vinted.fr.",
   "dg.m.aDaterLbc": "Ein Datum zum Eintragen von Hand.",
   "dg.m.aDaterSous": "Gezählt am Tag, an dem das Geld eingeht.",
   "dg.m.nc": {
-    "one": "{n} {site}-Verkauf nicht gezählt",
-    "other": "{n} {site}-Verkäufe nicht gezählt"
+    "one": "{n} Verkauf auf {site} nicht gezählt",
+    "other": "{n} Verkäufe auf {site} nicht gezählt"
   },
   "dg.nc.devise": "Andere Währung als Euro: nie umgerechnet.",
   "dg.nc.frais-ebay": "eBay-Gebühren noch unbekannt.",

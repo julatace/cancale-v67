@@ -95,7 +95,9 @@ const faireRes = () => { const x = { code: null, corps: null, entetes: {} }; x.s
     dit(JSON.stringify(Object.keys(a.corps).sort()) === JSON.stringify(PUBLIQUES), `P4 ${j} : comme sans session (aucune configuration)`, Object.keys(a.corps));
   }
   const q = await sante('a.jeton-julien.b');
-  dit(q.corps.config && JSON.stringify(Object.keys(q.corps.config).sort()) === JSON.stringify(CONFIG) && CONFIG.every((k) => typeof q.corps.config[k] === 'boolean'), 'P5 le propriétaire connecté reçoit ses 3 oui/non de configuration', q.corps.config);
+  // (24 déc., ebay-p0) + `jetonEbay` : l'état de la clé de chiffrement des jetons eBay en TROIS MOTS FERMÉS (actif · absente ·
+  // mal-formee, api/_lib/ebay-jeton-chiffre.js `etatChiffrement`) — jamais la clé ni un morceau d'elle.
+  dit(q.corps.config && JSON.stringify(Object.keys(q.corps.config).filter((k) => k !== 'jetonEbay').sort()) === JSON.stringify(CONFIG) && CONFIG.every((k) => typeof q.corps.config[k] === 'boolean') && ['actif', 'absente', 'mal-formee'].includes(q.corps.config.jetonEbay), 'P5 le propriétaire connecté reçoit ses 3 oui/non de configuration et l’état fermé de la clé des jetons eBay', q.corps.config);
   dit(q.corps.config && q.corps.config.stripeWebhook === true && !('ia' in q.corps.config), 'P5 qui disent vrai (variables posées ⇒ oui)', q.corps.config);
   dit(/private/.test(q.entetes['Cache-Control'] || '') && /no-store/.test(q.entetes['Cache-Control'] || ''), 'P5 jamais au cache partagé', q.entetes);
   const fq = Object.entries(SECRETS).filter(([, v]) => JSON.stringify(q.corps).includes(v)).map(([k]) => k);

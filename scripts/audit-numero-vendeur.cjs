@@ -45,7 +45,9 @@ async function juger(racine) {
   try { NV0 = await charger(racine, 'src/etiquetage/numeroVendeur.js'); } catch (e) { dit(false, 'P0 · numeroVendeur se charge', e.message); }
   const eP = NV0 && typeof NV0.etiquetagePermis === 'function' ? NV0.etiquetagePermis : () => 'absente';
   dit(eP('gratuit') === false && eP(undefined) === false, 'P1 · Gratuit et offre pas sue ⇒ pas d’étiquetage');
-  dit(['extension', 'pro', 'illimite', 'solo'].every((p) => eP(p) === true) && eP(null) === true, 'P2 · Extension (9,99 €) et au-dessus, l’ancien Solo, abonnement pas exigé ⇒ étiquetage');
+  // (24 déc., essentiel-extension) À 9,99 € l'app est l'extension seule : l'écran Étiquetage (le N° VRM) suit l'app complète (P3) ;
+  // SON N° au bordereau reste permis par `numeroImprime` (I1).
+  dit(['pro', 'illimite', 'solo'].every((p) => eP(p) === true) && eP(null) === true && eP('extension') === false, 'P2 · 19,99 € et au-dessus, l’ancien Solo, abonnement pas exigé ⇒ étiquetage ; 9,99 € (extension seule) ⇒ non');
   dit(P && P.droitsDuPlan && ['gratuit', 'extension', 'pro', 'illimite', 'solo', null].every((p) => eP(p) === (P.droitsDuPlan(p).app === 'complete')),
     'P3 · `etiquetagePermis` = l’app complète de `droitsDuPlan`, plan par plan (aucune ligne d’offre à lui ; 24 déc. : le N° VRM est fermé à 9,99, SON N° reste)');
   const nvS = sansCommentaires(lire('src/etiquetage/numeroVendeur.js'));

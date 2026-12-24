@@ -84,6 +84,7 @@ const cles = (rel) => { const o = {}; const re = /^\s*"([\w.]+)":\s*"((?:[^"\\]|
 const AUTRES = /leboncoin|vestiaire|ebay/i;
 const BIENTOT = { fr: /bientôt|pas encore|à leur ouverture|ouverte/i, en: /coming soon|not yet|as it opens|as soon as it opens|open platform/i, es: /pronto|próximamente|todavía no|en cuanto abran|abierta/i, it: /presto|in arrivo|non ancora|appena aprono|aperta/i, de: /bald|demnächst|noch nicht|sobald sie öffnen|offenen/i };
 // Les phrases qui NOMMENT une plateforme sans rien promettre : marques des propriétaires, la question de la FAQ.
+const EBAY_VERSION = new Set(['offres.inclus.appEbay', 'offres.cmp.app.extension']);
 const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.ebay.q', 'accueil.faq.vestiaire.q', 'offres.nomCourt.illimite']);   // (23 déc.) le nom court de la tuile, rendu SEULEMENT avec « Bientôt » dessous (contrôle O ci-dessous)
 
 (async () => {
@@ -134,7 +135,8 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   const app = sansCommentaires(lire('src/App.jsx'));
   dit(/const o=filtrerOuvertes\(s, proprioPf\);/.test(app), 'A les sites présents (filtres, colonne) sans plateforme fermée');
   dit(/return filtrerOuvertes\(r\.filter/.test(app), 'A « Plus » : pas de rangée pour une plateforme fermée');
-  dit(/\{siteBientot \? <PlateformeBientot site=\{siteBientot\}\/> :\s*\n\s*<EcransGardes/.test(app), 'A l’écran d’un site fermé : « Bientôt », rien du site monté');
+  // (24 déc., essentiel-extension) entre les deux, la porte de l'app à 9,99 € (un écran fermé n'est pas monté non plus).
+  dit(/\{siteBientot \? <PlateformeBientot site=\{siteBientot\}\/> :\s*(?:porteEcranApp\(porteeCoque, tab\)==='ferme' \? <GardeEcran nom="offre-app-ferme">[^\n]*\n)?\s*<EcransGardes/.test(app), 'A l’écran d’un site fermé : « Bientôt », rien du site monté');
   dit(/const proprioPf = !MULTI_USER \|\| proprioLuPf === true \? true : proprioLuPf === false \? false : \(proprietaireMemorise\(\(authState\.user && authState\.user\.id\) \|\| ''\) === true \? true : undefined\);/.test(app), 'A « propriétaire » à l’écran : lu, sinon la dernière réponse lue ici ; rien ⇒ client');
   const pb = sansCommentaires(lire('src/natif/PlateformeBientot.jsx'));
   dit(/<MarqueSite/.test(pb) && /tr\('pf\.bientot'\)/.test(pb) && !/onClick|<button|<Bouton|href=/.test(pb), 'A l’écran « Bientôt » : la marque, le mot, aucun geste');
@@ -157,7 +159,11 @@ const NOMME_SANS_PROMETTRE = new Set(['accueil.pied.affiliation', 'accueil.faq.e
   console.log('\n── P. aucune promesse publique de Leboncoin, Vestiaire ou eBay disponible');
   for (const l of ['fr', 'en', 'es', 'it', 'de']) {
     const k = { ...cles(`src/i18n/langues/${l}-accueil.js`), ...cles(`src/i18n/langues/${l}/tarifs.js`) };
-    const fautes = Object.entries(k).filter(([c, t]) => AUTRES.test(t) && !NOMME_SANS_PROMETTRE.has(c) && !BIENTOT[l].test(t)).map(([c]) => c);
+    // (24 déc., offres-par-site + ebay-ouvert) Les phrases de la VERSION eBAY d'une offre ne s'affichent que là où eBay est ouvert
+    // (la version n'existe pas autrement) et les formes `@ebayOuvert` aussi : eBay y est nommé sans « bientôt », Leboncoin et
+    // Vestiaire jamais.
+    const fermesSeuls = (c) => /@ebayOuvert$/.test(c) || EBAY_VERSION.has(c);
+    const fautes = Object.entries(k).filter(([c, t]) => (fermesSeuls(c) ? /leboncoin|vestiaire/i : AUTRES).test(t) && !NOMME_SANS_PROMETTRE.has(c) && !BIENTOT[l].test(t)).map(([c]) => c);
     dit(Object.keys(k).length > 50 && fautes.length === 0, `P accueil et /tarifs (${l}) : chaque phrase qui nomme Leboncoin, Vestiaire ou eBay dit « bientôt »`, fautes.join(', '));
     dit(k['accueil.marques.bientot'] && BIENTOT[l].test(k['accueil.marques.bientot']), `P le mot « Bientôt » des marques (${l})`);
   }
