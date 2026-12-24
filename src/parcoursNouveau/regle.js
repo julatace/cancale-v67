@@ -237,7 +237,7 @@ export const ecranAPousser = (etats) => !!(etats && etats.ecran && etats.ecran.e
 export function suivanteMontree(etape, etats) {
   if (etape === 'ecran') return 'pret';
   const s = suivanteSansEcran(etape, etats);
-  return s === 'pret' && ecranAPousser(etats) ? 'ecran' : s;
+  return s === 'pret' && ecranAPousser(etats) && etape !== 'etiquetage' && etape !== 'historique' ? 'ecran' : s;   // jamais au retour d'une page de « Tout est prêt »
 }
 function suivanteSansEcran(etape, etats) {
   const l = etapesMontrees(etats);
