@@ -216,6 +216,7 @@ export default {
   "ventes.plusAnciensEcheance": { one: "{n} più vecchio (scadenza passata)", other: "{n} più vecchi (scadenza passata)" },
   "ventes.vrmLit": "Cosa legge VRM",
   "ventes.litigesRetours": "Controversie e resi",
+  "ventes.litigesDetail": "Scadenze e prove",
   // ── LitigesEnCours.jsx
   "ventes.ventesRembourseesCause": { one: "{n} vendita rimborsata: causa non letta (annullamento o reso), non contata.", other: "{n} vendite rimborsate: causa non letta (annullamento o reso), non contate." },
   "ventes.plusAnciensEcheance": { one: "{n} più vecchio (scadenza passata)", other: "{n} più vecchi (scadenza passata)" },

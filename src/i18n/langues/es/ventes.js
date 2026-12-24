@@ -216,6 +216,7 @@ export default {
   "ventes.plusAnciensEcheance": { one: "{n} más antiguo (vencimiento pasado)", other: "{n} más antiguos (vencimiento pasado)" },
   "ventes.vrmLit": "Lo que VRM lee",
   "ventes.litigesRetours": "Disputas y devoluciones",
+  "ventes.litigesDetail": "Plazos y pruebas",
   // ── LitigesEnCours.jsx
   "ventes.ventesRembourseesCause": { one: "{n} venta reembolsada: causa no leída (cancelación o devolución), no contada.", other: "{n} ventas reembolsadas: causa no leída (cancelación o devolución), no contadas." },
   "ventes.plusAnciensEcheance": { one: "{n} más antiguo (vencimiento pasado)", other: "{n} más antiguos (vencimiento pasado)" },
