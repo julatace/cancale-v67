@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., adistance-999 — Julien : « Ah oui, bien sûr, ouais, on fait ça, hein. ») L'app réduite de 9,99 € Vinted garde « À distance ».
+  { id: 'a-distance-999-app', date: '2026-12-24', titre: 'À 9,99 €, pilote depuis ton téléphone', phrase: 'Réponds, tranche une offre, republie, mets en pause.', tab: 'adistance', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (24 déc., propositions 201-212) « Ne pas toucher » sur la fiche ; réservée / offre en attente jamais cochée ; eBay : pas de baisse pendant une offre.
   // (24 déc., train app 7 pour le train ext 19) Au-delà de 300 conversations par compte : l'archive (src/messages/archiveBoite.js).
   // (24 déc., design-captures) revues 1, 2, 4 et Samsung regardées sur capture : tableau de Ventes qui tient, anneau « ≈ » lisible, cibles de 44 px.

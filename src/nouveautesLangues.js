@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'a-distance-999-app': {
+    en: ['At €9.99, control from your phone', 'Reply, decide on an offer, repost, pause.'],
+    es: ['A 9,99 €, controla desde tu teléfono', 'Responde, decide una oferta, vuelve a publicar, pausa.'],
+    it: ['A 9,99 €, controlla dal telefono', 'Rispondi, decidi un’offerta, ripubblica, metti in pausa.'],
+    de: ['Für 9,99 € vom Handy aus steuern', 'Antworten, Angebot entscheiden, neu einstellen, pausieren.'],
+  },
   'previens-ouverture-sites': {
     en: ['Told the day Leboncoin opens', 'My sites → Let me know: one email, on the day.'],
     es: ['Avisado el día que abra Leboncoin', 'Mis sitios → Avísame: un solo e-mail, ese día.'],
