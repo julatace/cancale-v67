@@ -285,7 +285,7 @@ function LigneCompacte({ offre, bientot, onChoisir, lien = null }) {
   const props = Bal === 'a' ? { href: lien(offre), 'data-offre-cta': offre } : { type: 'button', disabled: bientot, onClick: () => !bientot && onChoisir && onChoisir(offre) };
   return (
     <Bal className="o3-carte o3-compacte" data-o3-offre={offre} data-offre={offre} data-bientot={bientot ? '' : undefined} {...props}>
-      <span className="o3-compacte-g"><b>{nomOffre(offre)}<span className="o3-compacte-p">{euros(PRIX_OFFRES[offre])}{PRIX_OFFRES[offre] ? tr('o3.parMois') : ''}</span></b><small>{offre === 'gratuit' ? tr('o3.g.gratuit.1') + ' · ' + tr('o3.g.gratuit.2court') : tr('o3.g.illimite.1')}</small></span>
+      <span className="o3-compacte-g"><b>{nomOffre(offre)}<span className="o3-compacte-p" data-montant={offre}>{euros(PRIX_OFFRES[offre])}{PRIX_OFFRES[offre] ? tr('o3.parMois') : ''}</span></b><small>{offre === 'gratuit' ? tr('o3.g.gratuit.1') + ' · ' + tr('o3.g.gratuit.2court') : tr('o3.g.illimite.1')}</small></span>
       {bientot ? <span className="o3-etq">{tr('o3.bientot')}</span> : <Glyphe nom="chevron" taille={16}/>}
     </Bal>
   );

@@ -6,7 +6,10 @@
 @media (max-width: 759px) {
   html:root:root:root:root:root body .vrm-main :is([data-vn="ventes"] .n-v3-liste, .n-v3-liste[data-av3-liste]) {
     display: flex !important; flex-direction: column !important; gap: 8px !important;
-    background: transparent !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; }
+    background: transparent !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important;
+    margin: 0 16px 12px !important; padding: 0 !important; border: 0 !important; }
+  /* le plan de liste des v3/v4 (fond, filet, ombre portés par un pseudo-élément) disparaît : les cartes sont seules */
+  html:root:root:root:root:root body .vrm-main :is([data-vn="ventes"] .n-v3-liste, .n-v3-liste[data-av3-liste])::before, html:root:root:root:root:root body .vrm-main :is([data-vn="ventes"] .n-v3-liste, .n-v3-liste[data-av3-liste])::after { display: none !important; }
   html:root:root:root:root:root body .vrm-main :is([data-vn="ventes"] .n-v3-liste, .n-v3-liste[data-av3-liste]) > .n-v3-ligne {
     border-radius: 16px !important; overflow: hidden !important; background: var(--n-v3-surface) !important;
     box-shadow: inset 0 0 0 1px var(--n-v3-trait), 0 1px 2px rgba(0, 0, 0, .06) !important; }

@@ -35,7 +35,7 @@ const srv = http.createServer((q, r) => {
 });
 
 const MESURER = () => {
-  const offres = [...document.querySelectorAll('.vt-offre, .o3-offre')];   // (23 déc.) les cartes de l'app (OffresV3) sur /tarifs
+  const offres = [...document.querySelectorAll('.vt-offre, .o3-offre, .o3-compacte')];   // (23 déc.) les cartes de l'app (OffresV3) sur /tarifs ; au téléphone, les offres secondaires sont des lignes compactes (.o3-compacte), chacune avec SON montant
   const inter = (a, b) => a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5;
   const reco = offres.map((c) => { const p = c.querySelector('.vf-reco, .o3-etq[data-fort]'), h = c.querySelector('h2, .o3-offre-h > b'); if (!p || !h) return null; const rp = p.getBoundingClientRect(), rh = h.getBoundingClientRect();
     const r = document.createRange(); r.selectNodeContents(h); const rt = r.getBoundingClientRect();
@@ -52,7 +52,7 @@ const MESURER = () => {
       const rb = b.getBoundingClientRect();
       const rects = [...b.getClientRects()];
       const lignes = new Set(rects.map((x) => Math.round(x.top))).size;
-      return { offre: c.getAttribute('data-offre'), texte: b.textContent, g: Math.round(rb.left * 10) / 10, d: Math.round(rb.right * 10) / 10, boiteG: Math.round(boite.g * 10) / 10, boiteD: Math.round(boite.d * 10) / 10,
+      return { offre: c.getAttribute('data-offre'), compacte: c.classList.contains('o3-compacte'), texte: b.textContent, g: Math.round(rb.left * 10) / 10, d: Math.round(rb.right * 10) / 10, boiteG: Math.round(boite.g * 10) / 10, boiteD: Math.round(boite.d * 10) / 10,
         lignes, taille: parseFloat(getComputedStyle(b).fontSize), coupe: b.scrollWidth > b.clientWidth + 1 || (b.parentElement && b.parentElement.scrollWidth > b.parentElement.clientWidth + 1) };
     }),
   };
@@ -79,13 +79,14 @@ const MESURER = () => {
         await pg.waitForTimeout(700);   // l'animation d'entrée des cartes (0,5 s) finie
         const m = await pg.evaluate(MESURER);
         await pg.locator('[data-offres-vtools]').screenshot({ path: path.join(SHOTS, `${lg}-${W}.png`) }).catch(() => {});
-        dit(m.cartes.length >= 3 && m.cartes.every((c) => !c.manque), `${etq} chaque offre a son montant`, JSON.stringify(m.cartes.map((c) => c.offre)));
+        dit(m.cartes.length >= 4 && m.cartes.every((c) => !c.manque), `${etq} chaque offre a son montant`, JSON.stringify(m.cartes.map((c) => c.offre)));
         const hors = m.cartes.filter((c) => !c.manque && (c.g < c.boiteG - 0.5 || c.d > c.boiteD + 0.5));
         dit(hors.length === 0, `${etq} P1 aucun prix ne dépasse de sa carte`, JSON.stringify(hors));
         const casse = m.cartes.filter((c) => !c.manque && (c.lignes !== 1 || c.coupe));
         dit(casse.length === 0, `${etq} P2 chaque prix sur une ligne, rien de coupé`, JSON.stringify(casse));
-        const petit = m.cartes.filter((c) => !c.manque && c.taille < 36);
-        dit(petit.length === 0, `${etq} P3 chaque prix lisible (≥ 36 px)`, JSON.stringify(petit.map((c) => [c.offre, c.taille])));
+        // une carte : 36 px au moins ; une ligne compacte (offre secondaire au téléphone) : 15 px au moins, le corps de texte de l'app
+        const petit = m.cartes.filter((c) => !c.manque && c.taille < (c.compacte ? 15 : 36));
+        dit(petit.length === 0, `${etq} P3 chaque prix lisible (≥ 36 px, ligne compacte ≥ 15 px)`, JSON.stringify(petit.map((c) => [c.offre, c.taille])));
         dit(!m.debordePage, `${etq} P4 la page ne défile pas de côté`);
         dit(m.reco.length >= 1 && m.reco.every((x) => !x.chevauche), `${etq} P5 « Recommandé » ne chevauche pas le nom de l’offre`, JSON.stringify(m.reco));
       } catch (e) { dit(false, `${etq} la page des tarifs s'ouvre`, e.message); }

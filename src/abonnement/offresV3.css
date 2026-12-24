@@ -89,7 +89,7 @@
 .o3-compacte[disabled] { cursor: default; }
 .o3-compacte-g { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .o3-compacte-g b { font-size: 17px; line-height: 22px; font-weight: 700; color: var(--o3-encre); }
-.o3-compacte-p { margin-left: 8px; font-weight: 600; color: var(--o3-gris); }
+.o3-compacte-p { margin-left: 8px; white-space: nowrap; font-size: 15px; font-weight: 600; color: var(--o3-gris); }
 .o3-compacte-g small { font-size: 14px; line-height: 19px; color: var(--o3-gris); }
 .o3-compacte:focus-visible { outline: 2px solid var(--o3-encre); outline-offset: 2px; }
 .o3-note { margin: 4px 4px 0; font-size: 13.5px; color: var(--o3-gris); text-align: center; }
