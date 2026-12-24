@@ -81,25 +81,28 @@ async function passe(memoPath, lpPath, appTexte, silencieux) {
   dit(nCap > 0, '6. un appel d\'écriture à une route fait oublier');
   // 7.
   const app = appTexte;
-  dit(/function lireCapturesDetail\(opts\) \{\s*if \(opts && opts\.force\) oublierCapturesEnVol\(\);\s*return _memoCaptures\.lire\(\(AUTH\.user && AUTH\.user\.id\) \|\| '', lireCapturesDetailUne, \{ force: !!\(opts && opts\.force\) \}\);/.test(app), '7. lireCapturesDetail passe par le memo, par vendeur');
+  dit(/function lireCapturesDetail\(opts\) \{\s*if \(opts && opts\.force\) _memoCapturesLignes\.oublier\(\);\s*return _memoCaptures\.lire\(\(AUTH\.user && AUTH\.user\.id\) \|\| '', lireCapturesDetailUne, \{ force: !!\(opts && opts\.force\) \}\);/.test(app), '7. lireCapturesDetail passe par le memo, par vendeur');
   dit(/const lireTxnPreuves = \(opts = \{\}\) => \{\s*if \(opts\.force\) _txnMeta = null;\s*return _memoPreuvesTxn\.lire\(\(AUTH\.user && AUTH\.user\.id\) \|\| '', async \(\) => \{\s*const l = await lireTxnMeta\(\);\s*return Array\.isArray\(l\) \? l\.map\(\(r\) => \(\{ id: r\.id, tx: r\.tx, it: r\.item, ti: r\.ti, at: r\.su, cap: r\.cap \}\)\) : null;/.test(app), '7. les transactions des preuves : la famille gardée (lireTxnMeta) sous les noms d\'avant, par le memo, par vendeur');
   dit(/const lirePreuvesVenteVinted = async \(opts = \{\}\) => \{[\s\S]{0,1200}const \[rows, bords\] = await Promise\.all\(\[lireTxnPreuves\(opts\), /.test(app), '7. lirePreuvesVenteVinted lit par lireTxnPreuves (avec les bordereaux, ensemble)');
   dit(/ti:meta->>status_title`;\s*const TXN_FAMILLE = 'txn2';/.test(app), '7. la copie des transactions porte `ti` et a changé de nom (aucune copie d\'avant servie)');
   dit(/lp\.abonner\('app_data\?id=like\.harvest_%25_txn_%25', \(\) => \{ _memoPreuvesTxn\.oublier\(\); _txnMeta = null; \}\)/.test(app), '7. une écriture de transaction fait oublier la mémoire de 60 s aussi');
   dit(/lp\.abonner\('app_data\?id=like\.harvest_\*', \(\) => _memoCaptures\.oublier\(\)\)/.test(app), '7. le memo des captures abonné aux vidages');
   dit(/onCloudReady\(oublierMemosLectures\)/.test(app) && /addEventListener\('vrm:ext', oublierMemosLectures\)/.test(app), '7. oubliés à onCloudReady et au signal de l\'extension');
-  // (24 déc., budget-vitesse E-mails) La lecture RÉSEAU en cours des captures est rejointe après `onCloudReady` (le nuage prêt ne
-  // change aucune ligne de la base) — mais retirée à toute écriture qui peut toucher `harvest_*`, au signal de l'extension, au
-  // retour du réseau et à `force` ; jamais gardée une fois arrivée.
-  const enVol = (/const lireCapturesLignes = \(\) => \{([\s\S]{0,900}?)\n\};/.exec(app) || [])[1] || '';
-  dit(/if \(e && e\.qui === qui\) return e\.p;/.test(enVol) && /const fin = \(\) => \{ if \(_capturesEnVol === ent\) _capturesEnVol = null; \};\s*p\.then\(fin, fin\);/.test(enVol) && /lireFamilleCopiee\('captures'/.test(enVol),
-    '7. la lecture réseau des captures EN COURS est partagée par vendeur, retirée dès son arrivée (rien de fini gardé)');
-  dit(/async function lireCapturesDetailUne\(\) \{\s*try \{\s*const rows = await lireCapturesLignes\(\);/.test(app), '7. lireCapturesDetailUne lit par cette lecture partagée');
-  dit(/lp\.abonner\('app_data\?id=like\.harvest_\*', \(\) => oublierCapturesEnVol\(\)\)/.test(app)
-    && /window\.addEventListener\('vrm:ext', f\); window\.addEventListener\('online', f\);/.test((/const f = \(\) => oublierCapturesEnVol\(\);[^\n]*/.exec(app) || [''])[0]),
-    '7. la lecture réseau en cours des captures est retirée à une écriture de `harvest_*`, au signal de l\'extension, au retour du réseau');
-  dit(!/oublierMemosLectures = \(\) => \{[^\n]*oublierCapturesEnVol/.test(app) && !/onCloudReady\([^\n]*oublierCapturesEnVol/.test(app),
-    '7. le nuage prêt ne retire pas la lecture réseau en cours (sinon elle repart deux fois à la 2ᵉ ouverture)');
+  // (24 déc., budget-vitesse E-mails, 2ᵉ ouverture) Les LIGNES lues des captures (brutes) ont leur propre memo, par vendeur, oublié à
+  // toute écriture qui peut toucher `harvest_*`, au signal de l'extension, au retour du réseau et à `force` — JAMAIS au nuage prêt
+  // (il ne change aucune ligne de la base ; sinon elles repartaient deux fois) ; la réponse, elle, reste oubliée au nuage prêt et le
+  // filtre des comptes supprimés est relu à chaque calcul.
+  dit(/const _memoCapturesLignes = creerMemoCourt\(\{ dureeMs: MEMO_LECTURES_MS \}\);/.test(app)
+    && /const lireCapturesLignes = \(\) => _memoCapturesLignes\.lire\(\(AUTH\.user && AUTH\.user\.id\) \|\| '',\s*\(\) => lireFamilleCopiee\('captures', 'id=like\.harvest_\*&meta->>supprime=is\.null', VERSION_META, \{ brut: true \}\)\);/.test(app),
+    '7. les lignes lues des captures : leur propre memo, par vendeur, lues brutes');
+  dit(/async function lireCapturesDetailUne\(\) \{\s*try \{\s*const brutes = await lireCapturesLignes\(\);\s*const rows = Array\.isArray\(brutes\) \? sansComptesSupprimes\(brutes\) : null;/.test(app)
+    && /return r\.ok \? \(opts\.brut \? r\.rows : sansComptesSupprimes\(r\.rows\)\) : null;/.test(app),
+    '7. la réponse est recalculée à chaque fois, le filtre des comptes supprimés relu');
+  dit(/lp\.abonner\('app_data\?id=like\.harvest_\*', \(\) => _memoCapturesLignes\.oublier\(\)\)/.test(app)
+    && /window\.addEventListener\('vrm:ext', f\); window\.addEventListener\('online', f\);/.test((/const f = \(\) => _memoCapturesLignes\.oublier\(\);[^\n]*/.exec(app) || [''])[0]),
+    '7. les lignes des captures oubliées à une écriture de `harvest_*`, au signal de l\'extension, au retour du réseau');
+  dit(!/oublierMemosLectures = \(\) => \{[^\n]*_memoCapturesLignes/.test(app) && !/onCloudReady\([^\n]*_memoCapturesLignes/.test(app),
+    '7. le nuage prêt n\'oublie pas les lignes lues (sinon elles repartent deux fois à la 2ᵉ ouverture)');
   dit(/lireCapturesDetail\(\{ force: !aLaCoque \}\)/.test(app) && /lireCapturesDetail\(\{ force: true \}\)/.test(app), '7. « Réessayer » et le retour du réseau forcent la relecture');
   return { ok, ko, rouges };
 }

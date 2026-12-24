@@ -8833,7 +8833,7 @@ const compterFamille = async (filtre) => {
     return m ? Number(m[1]) : null;
   } catch (_) { return null; }
 };
-const lireFamilleCopiee = async (famille, filtre, select) => {
+const lireFamilleCopiee = async (famille, filtre, select, opts = {}) => {
   const uid = AUTH.user?.id || '';
   if (!uid) return lireTout(`${filtre}&select=${select}`);
   const q = (x) => `%22${encodeURIComponent(x)}%22`;
@@ -8841,7 +8841,9 @@ const lireFamilleCopiee = async (famille, filtre, select) => {
     lireCompte: () => compterFamille(filtre),
     lireDepuis: (x) => lireTout(`${filtre}&or=(updated_at.gte.${q(x)},meta->>capturedAt.gte.${q(x)},meta->>purgedAt.gte.${q(x)})&select=${select}`, { voirSupprimes: true }),
     lireComplet: () => lireTout(`${filtre}&select=${select}`, { voirSupprimes: true }) });
-  return r.ok ? sansComptesSupprimes(r.rows) : null;
+  // (24 déc.) `brut` : les lignes SANS le filtre des comptes supprimés — l'appelant l'applique lui-même à chaque calcul
+  // (les captures : leurs lignes servies 20 s, le filtre relu à chaque réponse, voir `lireCapturesLignes`).
+  return r.ok ? (opts.brut ? r.rows : sansComptesSupprimes(r.rows)) : null;
 };
 
 // ── (11 nov., temps réel) LES VERSIONS DES LIGNES DU VENDEUR ÉCRITES DEPUIS X (src/tempsReel.js) ──
@@ -10588,13 +10590,14 @@ const lireTxnMeta = () => {
 // retour du réseau et à `onCloudReady` ; jamais servies à un autre vendeur ; un « pas su » n'est jamais gardé.
 const MEMO_LECTURES_MS = 20000;
 const _memoCaptures = creerMemoCourt({ dureeMs: MEMO_LECTURES_MS });
+const _memoCapturesLignes = creerMemoCourt({ dureeMs: MEMO_LECTURES_MS });   // (24 déc.) les LIGNES lues des captures, voir `lireCapturesLignes`
 const _memoPreuvesTxn = creerMemoCourt({ dureeMs: MEMO_LECTURES_MS });
 const oublierMemosLectures = () => { _memoCaptures.oublier(); _memoPreuvesTxn.oublier(); _memoEmailBords.oublier(); _memoRecusAchat.oublier(); };
 try {
   const lp = typeof window !== 'undefined' ? window.__vrmLecturesPartagees : null;
   if (lp && typeof lp.abonner === 'function') {
     lp.abonner('app_data?id=like.harvest_*', () => _memoCaptures.oublier());
-    lp.abonner('app_data?id=like.harvest_*', () => oublierCapturesEnVol());   // la lecture réseau en cours des captures aussi (pas `onCloudReady`)
+    lp.abonner('app_data?id=like.harvest_*', () => _memoCapturesLignes.oublier());   // les lignes lues des captures aussi (pas à `onCloudReady`)
     lp.abonner('app_data?id=like.photo_emprunte_*', () => _memoEmpreintesPhotos.oublier());
     lp.abonner(`app_data?id=like.${prefixeLike('email_bord_')}`, () => _memoEmailBords.oublier());
     lp.abonner('app_data?id=like.email_achat_*', () => _memoRecusAchat.oublier());
@@ -10603,9 +10606,9 @@ try {
     lp.abonner('app_data?id=like.harvest_%25_txn_%25', () => { _memoPreuvesTxn.oublier(); _txnMeta = null; });
   }
   if (typeof window !== 'undefined') { window.addEventListener('vrm:ext', oublierMemosLectures); window.addEventListener('online', oublierMemosLectures); }
-  // (24 déc.) La lecture réseau EN COURS des captures : retirée au signal de l'extension et au retour du réseau, PAS au nuage prêt
-  // (il ne change aucune ligne de la base ; voir `_capturesEnVol`, près de `lireCapturesDetail`).
-  if (typeof window !== 'undefined') { const f = () => oublierCapturesEnVol(); window.addEventListener('vrm:ext', f); window.addEventListener('online', f); }
+  // (24 déc.) Les LIGNES lues des captures : oubliées au signal de l'extension et au retour du réseau, PAS au nuage prêt (il ne
+  // change aucune ligne de la base ; voir `lireCapturesLignes`, près de `lireCapturesDetail`).
+  if (typeof window !== 'undefined') { const f = () => _memoCapturesLignes.oublier(); window.addEventListener('vrm:ext', f); window.addEventListener('online', f); }
   // Les empreintes de photos : oubliées au signal de l'extension et au retour du réseau, PAS à `onCloudReady` — leur lecture
   // exige la session (sans elle : refusée, rien de gardé) et le nuage prêt ne change pas ces lignes ; oubliées là, la 1re
   // lecture (avant le nuage) repartait une 2e fois à l'ouverture (banc budget-vitesse : Ventes, Achats, Messages ×2).
@@ -27994,36 +27997,26 @@ function ChoixPlanches({ cols, rows, planches, setPlanches, plateau = false, fix
 // (20 nov., lectures-legeres) Et la réponse RÉUSSIE sert 20 s aux voisins (banc iphone-rapide : 3 lectures de
 // ~124 Ko en 3 s à l'ouverture) — src/memoCourt.js : même vendeur seulement, oubliée à toute écriture qui peut
 // toucher `harvest_*`, à tout signal de l'extension, à `onCloudReady` ; `{ force: true }` relit (Réessayer).
-// (24 déc., train app 6, budget-vitesse E-mails 2ᵉ ouverture) MESURÉ (traces des appels, `main` servi 2 s plus tard) : Mes
-// sites demande les captures AVANT le nuage prêt, `onCloudReady` oublie le memo PENDANT cette lecture (sa réponse n'est pas
-// gardée, c'est voulu : le tri des comptes supprimés peut changer avec le nuage), puis `etatCapture` redemande ⇒ le nombre de
-// lignes et les lignes écrites depuis partaient DEUX fois (`select=id&limit=1` ×2, `or=(updated_at.gte…)` ×2). Le nuage prêt
-// ne change aucune ligne de la base : la lecture RÉSEAU encore EN COURS (`_capturesEnVol`) est rejointe, et la réponse est
-// recalculée pour chacun (le filtre des comptes supprimés s'applique à son arrivée, `lireFamilleCopiee`). Rien n'est gardé
-// une fois arrivé (le memo reste le seul à servir une réponse finie) ; une écriture qui peut toucher `harvest_*`, un signal
-// de l'extension, le retour du réseau et `force` (« Réessayer ») la retirent : la lecture suivante repart, neuve.
-let _capturesEnVol = null;   // { qui, p } — la lecture réseau en cours, jamais une réponse finie
-const oublierCapturesEnVol = () => { _capturesEnVol = null; };
+// (24 déc., train app 6, budget-vitesse E-mails 2ᵉ ouverture) MESURÉ (traces des appels, la ligne `main` servie 2 s plus tard
+// pour retrouver l'ordre de la CI) : Mes sites lit les captures, puis `onCloudReady` oublie le memo (pendant la lecture ou
+// juste après, selon la machine), puis `etatCapture` redemande ⇒ le nombre de lignes et les lignes écrites depuis partaient
+// DEUX fois (`select=id&limit=1` ×2, `or=(updated_at.gte…)` ×2). L'oubli au nuage prêt reste (la RÉPONSE dépend des comptes
+// supprimés, que le nuage peut changer) ; mais le nuage prêt ne change aucune ligne de la BASE : les lignes lues, BRUTES
+// (sans le filtre des comptes supprimés), sont servies 20 s par leur propre memo (`_memoCapturesLignes`), oublié à toute
+// écriture qui peut toucher `harvest_*`, au signal de l'extension, au retour du réseau et à `force` (« Réessayer ») — jamais
+// au nuage prêt — et la réponse est recalculée à chaque fois, le filtre relu (`sansComptesSupprimes`).
 function lireCapturesDetail(opts) {
-  if (opts && opts.force) oublierCapturesEnVol();
+  if (opts && opts.force) _memoCapturesLignes.oublier();
   return _memoCaptures.lire((AUTH.user && AUTH.user.id) || '', lireCapturesDetailUne, { force: !!(opts && opts.force) });
 }
-const lireCapturesLignes = () => {
-  const qui = (AUTH.user && AUTH.user.id) || '';
-  const e = _capturesEnVol;
-  if (e && e.qui === qui) return e.p;
-  // (11 nov., ouverture-legere-2) Gardée sur l'appareil, revalidée par sa version
-  // (`lireFamilleCopiee`) : ~244 Ko à chaque ouverture ⇒ le nombre et les lignes écrites depuis.
-  const p = Promise.resolve().then(() => lireFamilleCopiee('captures', 'id=like.harvest_*&meta->>supprime=is.null', VERSION_META));
-  const ent = { qui, p };
-  _capturesEnVol = ent;
-  const fin = () => { if (_capturesEnVol === ent) _capturesEnVol = null; };
-  p.then(fin, fin);
-  return p;
-};
+// (11 nov., ouverture-legere-2) Gardée sur l'appareil, revalidée par sa version (`lireFamilleCopiee`) : ~244 Ko à chaque
+// ouverture ⇒ le nombre et les lignes écrites depuis.
+const lireCapturesLignes = () => _memoCapturesLignes.lire((AUTH.user && AUTH.user.id) || '',
+  () => lireFamilleCopiee('captures', 'id=like.harvest_*&meta->>supprime=is.null', VERSION_META, { brut: true }));
 async function lireCapturesDetailUne() {
   try {
-    const rows = await lireCapturesLignes();
+    const brutes = await lireCapturesLignes();
+    const rows = Array.isArray(brutes) ? sansComptesSupprimes(brutes) : null;
     if (!rows) return null;
     const by = {}, ventes = {}, annonces = {}, achats = {};
     rows.forEach(r => {
