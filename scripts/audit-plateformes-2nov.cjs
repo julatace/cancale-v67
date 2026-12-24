@@ -43,7 +43,8 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     const lib = await import(path.join(R, 'api', '_lib', 'ebay.js'));
     const r = await lib.accessToken('00000000-0000-0000-0000-000000000001');
     dit(r && r.ok === false && r.reason === 'reconnecter', '`invalid_grant` ⇒ raison `reconnecter` (plus « refresh-failed »)', r);
-    dit(r && /Reconnecte/.test(r.error || '') && /Paramètres/.test(r.error || ''), 'le message dit le geste et où le faire', r && r.error);
+    // (24 déc., ebay-p0) le geste est le bouton « Reconnecter mon compte eBay » posé à côté de la phrase (où le faire = ce bouton).
+    dit(r && /Reconnecte/.test(r.error || '') && /Paramètres|« Reconnecter mon compte eBay »/.test(r.error || ''), 'le message dit le geste et où le faire', r && r.error);
   } catch (e) { dit(false, 'api/_lib/ebay.js se charge et s\'exécute', e.message); }
   finally { global.fetch = vrai; }
 

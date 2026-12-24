@@ -22,6 +22,8 @@ import de from '../i18n/langues/de/accueilFilm.js';
 import { useLangue } from '../i18n/react.js';
 import { useMoinsDeMouvement } from '../accueil-media.js';
 import { ROBOT_VIEWBOX, ROBOT_CORPS } from '../robot/dessin.js';
+// (24 déc.) les barres du code dessiné : une identité chacune (clé React stable).
+const BARRES_CODE = Array.from({ length: 22 }, (_, i) => ({ id: 'b' + i, w: (i * 7) % 3 + 1 }));
 
 // La page publique se charge SANS le dictionnaire de l'app : les textes du film arrivent avec lui (≈ 3 Ko les cinq langues).
 ajouterTextes({ fr, en, es, it, de });
@@ -55,14 +57,14 @@ function Ecran({ planche, etat }) {
         <div className="fl-bord">
           <div className="fl-etiquette">
             <span className="fl-lignes"><i /><i /><i /></span>
-            <span className="fl-code">{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ width: (i * 7) % 3 + 1 }} />)}</span>
+            <span className="fl-code">{BARRES_CODE.map((b) => <i key={b.id} style={{ width: b.w }} />)}</span>
             <span className="fl-tampon">{tr('accueil.film.numero', { n: 124 })}</span>
           </div>
           <div className="fl-pret"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>{tr('accueil.film.pret')}</div>
         </div>
         <div className="fl-fete">
           <span className="fl-robot"><svg viewBox={ROBOT_VIEWBOX} focusable="false" dangerouslySetInnerHTML={{ __html: ROBOT_CORPS }} /></span>
-          {CONFETTIS.map((c, i) => <i key={i} className={`fl-conf fl-conf-${c.t}`} style={{ '--dx': c.dx + 'px', '--dy': c.dy + 'px', '--r': c.r + 'deg' }} />)}
+          {CONFETTIS.map((c) => <i key={`${c.t}:${c.dx}:${c.dy}:${c.r}`} className={`fl-conf fl-conf-${c.t}`} style={{ '--dx': c.dx + 'px', '--dy': c.dy + 'px', '--r': c.r + 'deg' }} />)}
           <b className="fl-bravo">{tr('accueil.film.bravo')}</b>
         </div>
         <i className="fl-progres" />

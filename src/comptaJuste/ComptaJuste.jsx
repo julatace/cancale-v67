@@ -91,7 +91,7 @@ export function ComptaArticle({ numero, idFiche = '', d }) {
       {histo.length ? (
         <Rangee titre={tr('cj2.journal.titre')} attrs={{ 'data-journal-prix': String(histo.length) }}
           pied={<div className="vrm-cj2-journal">{histo.slice(0, 5).map((l, i) => (
-            <div key={i} className="vrm-cj2-journal-ligne" data-journal-ligne={l.src}>
+            <div key={`${l.at}:${l.de}:${l.vers}:${l.src}`} className="vrm-cj2-journal-ligne" data-journal-ligne={l.src}>
               <span>{jour(l.at)} · {tr('cj2.journal.ligne', { de: eurT(l.de), vers: eurT(l.vers) })} · {tr(l.src === 'recu' ? 'cj2.journal.recu' : 'cj2.journal.tape')}{l.ap ? ' · ' + l.ap : ''}</span>
               {String(l.de || '').trim() ? <Bouton variante="texte" taille="compact" onClick={() => revenir(l)} attrs={{ 'data-journal-revenir': '' }}>{tr('cj2.journal.revenir', { prix: eurT(l.de) })}</Bouton> : null}
             </div>))}</div>}/>

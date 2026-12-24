@@ -373,6 +373,8 @@ const COUPLES = {
   'src/prixPartout.js|fr.vestiairecollective.com': ['lien', LIEN + ' — Vestiaire, « À faire sur le site »'],
   'src/communaute/accompagnement.js|vrm.center': ['vrm', 'VRM lui-même (origine par défaut du lien d’invitation)'],
   'src/smsColis.js|vrm.center': ['vrm', 'VRM lui-même (adresse de la route SMS à coller dans Raccourcis)'],
+  'src/AppInstallable.jsx|vrm.center': ['vrm', 'VRM lui-même (repli du lien à installer quand `location` manque ; 24 déc., accueil-installation)'],
+  'src/NavigateurIntegre.jsx|vrm.center': ['vrm', 'VRM lui-même (repli du lien « ouvrir dans Safari / Chrome » ; 24 déc., arrivee-client)'],
   // (8 nov.) App.jsx découpé (src/ecrans/*.jsx) : le code a DÉMÉNAGÉ sans changer, chaque
   // couple ci-dessous a été relu à sa ligne (un <a href>, un `lien` de pied « … ↗ », une
   // table d'adresses ouverte d'un clic) — aucun n'est contacté tout seul par le navigateur.

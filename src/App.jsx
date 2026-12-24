@@ -4855,7 +4855,7 @@ const ENTREPRISE_VIDE = {
 // Compta, Vendu, Colis, widget, rappels). UNE règle pour tous les lecteurs (§11).
 const VENTES_MASQUEES_AUCUNE = () => [];
 const SYNC_KEYS = [
-  // (24 déc., lot constats-decisions) SON budget d'achat du mois ({ eur, at }) et SES articles mis de côté ({ [N°]: { motif, at } }) —
+  // (24 déc., lot constats-decisions) SON budget d'achat du mois ({ eur, at }) et SES articles mis de côté (par N° : { motif, at }) —
   // posés par SON toucher (Argent › Constats, fiche d'un N°), les mêmes sur tous ses appareils.
   'vrm_budget_achat',
   'vrm_de_cote',

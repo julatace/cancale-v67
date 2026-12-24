@@ -21,7 +21,7 @@ export default {
   "ebp0.num.archive": "Un N° « B » ne se redonne pas.",
   "ebp0.num.servis-pas-lus": "N° pas relus : réessaie.",
   "ebp0.num.creer": "Article pas créé : rien n’est parti.",
-  "ebp0.num.moi": "Tape le N° écrit sur ton carton.",
+  "ebp0.num.moi": "Tape le N° de cet article.",
   "ebp0.pays": "Pays de l’objet",
   "ebp0.pays.site": "Pays du site",
   "ebp0.pays.demande": "Dis le pays de l’objet.",

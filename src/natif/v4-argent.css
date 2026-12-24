@@ -981,7 +981,7 @@ html:root:root:root body [data-bilan-partage] .n-actions .n-bouton.n-action { mi
   :root:root body .n-dg > .n-v4-lab-section { margin: 16px 0 0 !important; }
   :root:root body .n-dg > .n-v3-liste { margin: 0 !important; }
   @media (prefers-reduced-motion: reduce) { :root:root body .n-dg-chev { transition: none !important; } }
-  @media (min-width: 760px) {
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {   /* (24 déc.) la règle de coque (src/coque.js), jamais 760 en dur */
     :root:root body .n-dg-ordi { display: block !important; padding: 4px 0 28px !important; }
     :root:root body .n-dg { max-width: 680px !important; margin: 0 !important; padding: 0 !important; gap: 14px !important; }
     :root:root body .n-dg-etape { padding: 20px 24px 8px !important; }

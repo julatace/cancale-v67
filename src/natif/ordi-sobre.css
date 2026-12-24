@@ -52,7 +52,7 @@
   /* (17 déc., revue du coordinateur — « pas de contrôle à l'étroit ») Les CINQ rubriques de Statistiques au téléphone : un rail qui
      DÉFILE à l'horizontale, chaque libellé en 15 px avec son air (plus de 12 px serrés sur une ligne) ; la choisie est pleine, sans
      contour, et vient dans la vue (StatsPilotage `barreRef`). La période n'est plus sur cette ligne (libellé du chiffre). */
-  @media (max-width: 759px) {
+  @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
     html:root:root:root body .n-ps-barre :is(.n-segmente[data-v3-forme="capsule"][data-n-seg-n]:not(.vrm-cp-regles)) {
       grid-auto-columns: max-content !important; overflow-x: auto !important; overflow-y: hidden !important; overscroll-behavior-x: contain !important;
       scrollbar-width: none !important; -webkit-mask-image: none !important;

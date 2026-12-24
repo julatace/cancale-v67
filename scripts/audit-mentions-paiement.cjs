@@ -115,7 +115,7 @@ global.fetch = async (url, o = {}) => {
   console.log('\n── 1. Mentions vides : le paiement ne s’ouvre pas');
   await essaie('vides', async () => {
     vider(); appelsStripe.length = 0; journaux.length = 0;
-    const r = await appeler('checkout', 'A', { cgv: true, accesImmediat: true });
+    const r = await appeler('checkout', 'A', { cgv: true, plateforme: 'vinted', accesImmediat: true });
     dit(r.code === 503 && r.corps && r.corps.erreur === 'mentions-legales', 'checkout refusé : 503 mentions-legales', `HTTP ${r.code} · ${r.corps && r.corps.erreur}`);
     dit(appelsStripe.length === 0, '… et RIEN ne part chez Stripe (ni prix, ni session)', `${appelsStripe.length} appel(s)`);
     const m = String((r.corps && r.corps.message) || '');
@@ -126,7 +126,7 @@ global.fetch = async (url, o = {}) => {
   await essaie('une seule vide', async () => {
     remplir(); globalThis.VRM_EDITEUR.telephone = '   ';
     appelsStripe.length = 0;
-    const r = await appeler('checkout', 'A', { cgv: true, accesImmediat: true });
+    const r = await appeler('checkout', 'A', { cgv: true, plateforme: 'vinted', accesImmediat: true });
     dit(r.code === 503 && r.corps && r.corps.erreur === 'mentions-legales' && stripeChecks() === 0, 'UNE mention vide (le téléphone, des espaces) suffit à fermer le paiement', `HTTP ${r.code}`);
   });
 
@@ -135,7 +135,7 @@ global.fetch = async (url, o = {}) => {
     remplir();
     const O = globalThis.VRM_EDITEUR_OBLIGATOIRES; globalThis.VRM_EDITEUR_OBLIGATOIRES = undefined;
     appelsStripe.length = 0;
-    const r = await appeler('checkout', 'A', { cgv: true, accesImmediat: true });
+    const r = await appeler('checkout', 'A', { cgv: true, plateforme: 'vinted', accesImmediat: true });
     const s = await appeler('abonnement', 'A');
     globalThis.VRM_EDITEUR_OBLIGATOIRES = O;
     dit(r.code === 503 && r.corps && r.corps.erreur === 'mentions-legales' && stripeChecks() === 0, 'fichier illisible : le paiement reste FERMÉ', `HTTP ${r.code}`);
@@ -162,7 +162,7 @@ global.fetch = async (url, o = {}) => {
       await compte2(req, r); return r;
     };
     appelsStripe.length = 0;
-    const r = await appeler2('checkout', 'A', { cgv: true, accesImmediat: true });
+    const r = await appeler2('checkout', 'A', { cgv: true, plateforme: 'vinted', accesImmediat: true });
     const v = await appeler2('abonnement', 'A');
     const p = await appeler2('abonnement', 'P');
     dit(r.code === 503 && r.corps && r.corps.erreur === 'mentions-legales' && stripeChecks() === 0, 'editeur.js mal écrit (apostrophe) : le paiement reste FERMÉ, rien chez Stripe', `HTTP ${r.code} · ${stripeChecks()} session(s)`);
@@ -190,13 +190,13 @@ global.fetch = async (url, o = {}) => {
   console.log('\n── 4. La demande d’accès immédiat (art. L221-25)');
   await essaie('acces', async () => {
     remplir(); appelsStripe.length = 0;
-    const r0 = await appeler('checkout', 'A', { cgv: true });
+    const r0 = await appeler('checkout', 'A', { cgv: true, plateforme: 'vinted' });
     dit(r0.code === 400 && r0.corps && r0.corps.erreur === 'acces-immediat' && stripeChecks() === 0,
       'les CGV cochées SANS l’accès immédiat : 400, aucune session de paiement', `HTTP ${r0.code} · ${r0.corps && r0.corps.erreur}`);
-    const r00 = await appeler('checkout', 'A', { cgv: true, accesImmediat: 'true' });
+    const r00 = await appeler('checkout', 'A', { cgv: true, plateforme: 'vinted', accesImmediat: 'true' });
     dit(r00.code === 400 && stripeChecks() === 0, '… et « true » en texte ne vaut pas une case cochée', `HTTP ${r00.code}`);
     appelsStripe.length = 0;
-    const r1 = await appeler('checkout', 'A', { cgv: true, accesImmediat: true });
+    const r1 = await appeler('checkout', 'A', { cgv: true, plateforme: 'vinted', accesImmediat: true });
     const s = appelsStripe.find((x) => x.chemin === 'checkout/sessions');
     const corps = (s && s.corps) || '';
     dit(r1.code === 200 && r1.corps && /checkout\.stripe\.com/.test(r1.corps.url || ''), 'les deux cases cochées et les mentions remplies : le paiement s’ouvre', `HTTP ${r1.code}`);
@@ -222,7 +222,7 @@ global.fetch = async (url, o = {}) => {
     dit(/^0[1-9](?: ?\d{2}){4}$/.test(String(VRAI.telephone || '').trim()), 'le téléphone est celui donné par Julien : un numéro français à 10 chiffres', String(VRAI.telephone));
     dit(!plein(VRAI.mediateur), 'le médiateur reste à Julien : vide dans le dépôt (jamais inventé)');
     appelsStripe.length = 0;
-    const r = await appeler('checkout', 'A', { cgv: true, accesImmediat: true });
+    const r = await appeler('checkout', 'A', { cgv: true, plateforme: 'vinted', accesImmediat: true });
     // 22 déc. (décision de Julien) : identité + téléphone posés, médiateur « en cours de désignation » ⇒ les mentions ne ferment plus le paiement.
     dit(!(r.corps && r.corps.erreur === 'mentions-legales'), 'avec le vrai fichier, les mentions légales ne ferment plus le paiement (décision du 22 déc.)', `HTTP ${r.code} · ${r.corps && r.corps.erreur}`);
     const dossier = path.join(RACINE, 'public', 'legal');

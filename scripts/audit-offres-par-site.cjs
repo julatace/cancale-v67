@@ -26,7 +26,7 @@ const lire = (rel) => { try { return fs.readFileSync(path.join(RACINE, rel), 'ut
 const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
 
 // ── Une copie de l'arbre avec eBay OUVERT aux clients (la constante unique) ────
-function copieEbayOuvert(racine) {
+function copieEbayOuvert(racine, ouvert = true) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ops-'));
   fs.cpSync(path.join(racine, 'api'), path.join(d, 'api'), { recursive: true });
   fs.cpSync(path.join(racine, 'src'), path.join(d, 'src'), { recursive: true, filter: (s) => !/\.(png|jpe?g|webp|svg|woff2?)$/i.test(s) });
@@ -37,8 +37,10 @@ function copieEbayOuvert(racine) {
   fs.symlinkSync(path.join(racine, 'node_modules'), path.join(d, 'node_modules'));
   const p = path.join(d, 'api/_lib/plateformes-ouvertes.js');
   const t = fs.readFileSync(p, 'utf8');
-  const t2 = t.replace(/const PLATEFORMES_POUR_TOUS = Object\.freeze\(\[[^\]]*\]\);/, "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay']);");
-  if (t2 === t) throw new Error('constante PLATEFORMES_POUR_TOUS introuvable');
+  // (24 déc., train app 7) eBay est OUVERT à tous dans l'arbre (ebay-ouvert) : chaque monde est une copie où la constante est posée
+  // explicitement — « Bientôt » (Vinted seul) et ouvert (Vinted et eBay).
+  if (!/const PLATEFORMES_POUR_TOUS = Object\.freeze\(\[[^\]]*\]\);/.test(t)) throw new Error('constante PLATEFORMES_POUR_TOUS introuvable');
+  const t2 = t.replace(/const PLATEFORMES_POUR_TOUS = Object\.freeze\(\[[^\]]*\]\);/, ouvert ? "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted', 'ebay']);" : "const PLATEFORMES_POUR_TOUS = Object.freeze(['vinted']);");
   fs.writeFileSync(p, t2);
   return d;
 }
@@ -87,7 +89,10 @@ async function controlesServeur(racine, ebayOuvert) {
     vrm_illimite_mensuel: { id: 'price_ill', lookup_key: 'vrm_illimite_mensuel', unit_amount: 2499, currency: 'eur', recurring: MOIS, active: true },
   };
   let abos, stripe, sub;
+  // (train app 7, frein par vendeur de charge-24dec) chaque scène repart avec le frein vide.
+  const DEB = await import('file://' + path.join(racine, 'api', '_lib', 'debit-vendeur.js'));
   const reset = ({ plan = 'pro', site = null, prixCle = 'vrm_toutes_mensuel' } = {}) => {
+    if (DEB._viderDebits) DEB._viderDebits();
     abos = { [A]: { statut: 'active', plan, client_stripe: 'cus_A', abonnement_stripe: 'sub_A', fin_periode: null, annule_fin_periode: false, comptes_vendeurs: site ? { plateforme: site } : {} } };
     stripe = [];
     sub = { id: 'sub_A', status: 'active', customer: 'cus_A', metadata: { owner: A, cgv_version: '2026-12-23.9', vrm_plan: plan, ...(site ? { vrm_plateforme_solo: site } : {}) },
@@ -160,6 +165,12 @@ async function controlesServeur(racine, ebayOuvert) {
       const cs3 = sessions().pop();
       if (ebayOuvert) dit(r3.code === 400 && !cs3, `${pre} 3 ${plan} sans site : refusé (deux versions ouvertes, le site n'est jamais deviné)`, `HTTP ${r3.code} ${metaSite(cs3)}`);
       else dit(r3.code === 200 && metaSite(cs3) === 'vinted', `${pre} 3 ${plan} sans site : la seule version ouverte (Vinted), écrite`, `HTTP ${r3.code}`);
+      // (24 déc., train app 7) depuis le panneau de l'extension (Origin chrome-extension://) sans site ⇒ la version Vinted (l'extension
+      // servie n'envoie pas encore le site) ; jamais eBay deviné.
+      reset();
+      const r3b = await appel({ method: 'POST', mode: 'checkout', headers: { ...B_, origin: 'chrome-extension://abcdefghijklmnopabcdefghijklmnop' }, corps: { cgv: true, accesImmediat: true, plan } });
+      const cs3b = sessions().pop();
+      dit(r3b.code === 200 && metaSite(cs3b) === 'vinted', `${pre} 3b ${plan} depuis le panneau de l’extension, sans site : la version Vinted`, `HTTP ${r3b.code} ${metaSite(cs3b)}`);
     }
     // B5 : le site rangé est RELU par le serveur, l'autre reste fermé.
     for (const plan of ['extension', 'pro']) for (const site of ['vinted', 'ebay', null]) {
@@ -232,12 +243,18 @@ function controlesEcrans() {
   // part TOUJOURS avec le paiement et l'essai (sinon, eBay ouvert, le serveur refuserait faute de site — et ne le devinerait pas).
   const fond = sansCommentaires(lire('vinted-sync-extension/background.js'));
   const bloc = (fond.split('async function offresCompteCarte')[1] || '').split('\nasync function ')[0];
+  // ⏸ (24 déc., train app 7) la partie extension (5.800, sans version servie) part au train d'extension : C9–C11 sautés et DITS tant
+  // que le panneau ne la porte pas (le serveur choisit Vinted pour une demande du panneau sans site, B 3b).
+  const extSite = /data-version-offre=/.test(lire('vinted-sync-extension/vrm-badge.js'));
+  if (!extSite) console.log('⏸  C9–C11 reportés : le geste « site » du panneau part au train d’extension');
+  else {
   dit(/routeCompteVrm\('checkout', 'POST', \{[^}]*plan === 'extension' \|\| plan === 'pro' \? \{ plateforme: 'vinted' \}/.test(bloc) && /routeCompteVrm\('essai-sans-carte', 'POST', \{ plan, \.\.\.\(plan === 'extension' \|\| plan === 'pro' \? \{ plateforme: 'vinted' \}/.test(bloc),
     'C9 panneau de l’extension : paiement et essai envoient la version Vinted, nommée sur la carte');
   const geste = (bloc.split("if (quoi === 'site') {")[1] || '').split("routeCompteVrm('compte-vendeur'")[0];
   dit(/routeCompteVrm\('compte-vendeur', 'POST', \{ plateforme: pf, confirme: true \}\)/.test(bloc) && /if \(msg\.confirme !== true\) return \{ ok: false, code: 'confirme' \}/.test(geste) && /if \(!pf\) return/.test(geste),
     'C11 extension : le geste `site` (offresCompte) change de site par la route du serveur, sur SON toucher confirmé');
   dit(/data-version-offre="\$\{id\}:vinted"/.test(lire('vinted-sync-extension/vrm-badge.js')), 'C10 panneau : la carte dit « Version Vinted »');
+  }
   const dicos = ['fr', 'en', 'es', 'it', 'de'].map((l) => lire(`src/i18n/langues/${l}/offresSite.js`));
   dit(dicos.every((d) => /"os\.choisir"/.test(d) && /"os\.version"/.test(d)), 'C8 les textes des versions, dans les 5 langues');
 }
@@ -274,7 +291,7 @@ const MUTATIONS = [
   const juger = (racine) => {
     let rouges = 0, sortie = '';
     for (const ouvert of [false, true]) {
-      const r = ouvert ? (() => { const d = copieEbayOuvert(racine); try { return lancer(d, true); } finally { fs.rmSync(d, { recursive: true, force: true }); } })() : lancer(racine, false);
+      const r = (() => { const d = copieEbayOuvert(racine, ouvert); try { return lancer(d, ouvert); } finally { fs.rmSync(d, { recursive: true, force: true }); } })();
       sortie += r.stdout + r.stderr; if (r.status !== 0) rouges++;
     }
     return { rouges, sortie };

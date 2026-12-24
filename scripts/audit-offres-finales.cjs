@@ -309,7 +309,7 @@ const imp = (rel) => import(pathToFileURL(path.join(RACINE, rel)).href);
   dit(/from '\.\.\/\.\.\/api\/_lib\/plan-offres\.js'/.test(inc) && !/\b\d+\s*(comptes|republications)/.test(inc), 'E2 ce que chaque offre comprend : nombres de la source, mots de tr()');
   for (const l of ['fr', 'en', 'es', 'it', 'de']) {
     const s = lire(`src/i18n/langues/${l}-accueil.js`);
-    const cles = ['offres.nom.gratuit', 'offres.nom.extension', 'offres.nom.pro', 'offres.inclus.comptes', 'offres.inclus.comptesJusqua', 'offres.inclus.sansCrmKops', 'offres.inclus.kopsCrm', 'offres.limite.quota', 'offres.limite.comptes'];
+    const cles = ['offres.nom.gratuit', 'offres.nom.extension', 'offres.nom.pro', 'offres.inclus.comptes', 'offres.inclus.comptesJusqua', 'offres.inclus.sansCrmKops', 'offres.inclus.kopsCrm']   // (24 déc.) offres.limite.* : lues nulle part, retirées par le nettoyage;
     const manque = cles.filter((k) => !s.includes(`"${k}"`) && !s.includes(`'${k}'`));
     dit(manque.length === 0, `E3 ${l} : les textes des trois offres sont traduits`, manque.join(', '));
   }

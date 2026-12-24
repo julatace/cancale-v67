@@ -57,7 +57,7 @@ export default {
   "ebx.ebayAccepteraSeulToute": "eBay accetterà da solo ogni offerta di questo importo o più: l’articolo sarà venduto a quel prezzo.",
   "ebx.fixeVolontairementPrix": "Imposto volutamente {eurEbay} — {v} % del prezzo.",
   "ebx.paiesJamaisPort": "Non paghi mai la spedizione.",
-  "ebx.transporteurMondialRelayChronopost": "Il corriere (Mondial Relay, Chronopost, Colissimo…) si sceglie su eBay, ed è eBay a fissare l’importo, incassarlo e fornirti l’etichetta di spedizione.",
+  "ebx.transporteurMondialRelayChronopost": "Il corriere (Mondial Relay, Chronopost, Colissimo…) si sceglie su eBay, ed è eBay a fissare l’importo, farlo pagare all’acquirente e fornirti l’etichetta di spedizione.",
   "ebx.ebayAccepteraitCetteAnnonce": "eBay accetterebbe questo annuncio.",
   "ebx.fraisAnnoncesEbay": "Commissioni indicate da eBay:",
   "ebx.total": "totale",

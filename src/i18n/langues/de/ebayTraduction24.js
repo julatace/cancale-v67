@@ -57,7 +57,7 @@ export default {
   "ebx.ebayAccepteraSeulToute": "eBay nimmt jeden Preisvorschlag ab diesem Betrag automatisch an: Der Artikel wird zu diesem Preis verkauft.",
   "ebx.fixeVolontairementPrix": "Ich setze bewusst {eurEbay} – {v} % des Preises.",
   "ebx.paiesJamaisPort": "Du zahlst nie den Versand.",
-  "ebx.transporteurMondialRelayChronopost": "Der Versanddienst (Mondial Relay, Chronopost, Colissimo…) wird bei eBay gewählt; eBay legt den Betrag fest, kassiert ihn und gibt dir das Versandetikett.",
+  "ebx.transporteurMondialRelayChronopost": "Der Versanddienst (Mondial Relay, Chronopost, Colissimo…) wird bei eBay gewählt; eBay legt den Betrag fest, lässt ihn den Käufer zahlen und gibt dir das Versandetikett.",
   "ebx.ebayAccepteraitCetteAnnonce": "eBay würde dieses Angebot annehmen.",
   "ebx.fraisAnnoncesEbay": "Von eBay angegebene Gebühren:",
   "ebx.total": "gesamt",

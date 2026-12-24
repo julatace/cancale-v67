@@ -16,6 +16,8 @@ import { Groupe, Rangee, Bouton, Champ, Segmente, Pourquoi, Faits, Fait, TIRET }
 import { tr, monnaie, date as dateTr } from '../i18n/index.js';
 import { lireCsv, versCsv, enLots, bilanLots, page, fraisParSorte, moisRecents, PAUSE_MS, PAR_PAGE, RAISONS_MASSE } from './complet.js';
 import './espace-ebay.css';
+let _idColis = 0;
+const nouvelIdColis = () => 'colis-' + (++_idColis);
 
 const eurC = (c) => (Number.isInteger(c) ? monnaie(c / 100, 'EUR') : TIRET);
 const jourTxt = (iso) => (iso && Number.isFinite(Date.parse(iso)) ? dateTr(Date.parse(iso), { day: 'numeric', month: 'short', year: 'numeric' }) : TIRET);
@@ -245,13 +247,13 @@ function SecondeChance({ appel, corpsCompte, confirmer }) {
 function Colis({ appel, corpsCompte, confirmer }) {
   const [cmd, setCmd] = React.useState('');
   const [lignes, setLignes] = React.useState('rien');   // 'rien' pas demandé · undefined en cours · null pas su · [...]
-  const [colis, setColis] = React.useState([]);
+  const [colis, setColis] = React.useState([]);   // (24 déc.) chaque colis a SON id (clé React stable, jamais l'index)
   const [msg, setMsg] = React.useState('');
   const lire = async () => {
     setMsg(''); setLignes(undefined);
     const { j } = await appel({ action: 'commande', orderId: cmd.trim(), ...corpsCompte() });
     const li = j && j.ok && j.order && Array.isArray(j.order.lineItems) ? j.order.lineItems.map((l) => ({ id: String(l.lineItemId), titre: String(l.title || l.lineItemId), q: Number(l.quantity) || 1 })) : null;
-    setLignes(li); setColis(li ? [0, 1].map(() => ({ suivi: '', transporteur: '', q: {} })) : []);
+    setLignes(li); setColis(li ? [0, 1].map(() => ({ id: nouvelIdColis(), suivi: '', transporteur: '', q: {} })) : []);
   };
   const maj = (i, f) => setColis((c) => c.map((x, k) => (k === i ? f(x) : x)));
   const envoyer = async () => {
@@ -266,13 +268,13 @@ function Colis({ appel, corpsCompte, confirmer }) {
       <Rangee titre={tr('ecomp.colis.lire')} onClick={lire} indisponible={cmd.trim().length < 6} raison={tr('ecomp.colis.commandeManque')}/>
       {lignes === undefined ? <Rangee titre={tr('ecomp.lecture')}/> : lignes === null ? <Rangee titre={TIRET} sousTitre={tr('ecomp.colis.pasSu')}/> : null}
       {Array.isArray(lignes) ? colis.map((c, i) => (
-        <div key={i} className="ecomp-colis" data-ecomp-colis={i + 1}>
+        <div key={c.id} className="ecomp-colis" data-ecomp-colis={i + 1}>
           <Rangee titre={tr('ecomp.colis.n', { n: i + 1 })}/>
           <Champ libelle={tr('ecomp.colis.suivi')} valeur={c.suivi} onChange={(v) => maj(i, (x) => ({ ...x, suivi: v }))}/>
           <Champ libelle={tr('ecomp.colis.transporteur')} valeur={c.transporteur} onChange={(v) => maj(i, (x) => ({ ...x, transporteur: v }))}/>
           {lignes.map((l) => <Champ key={l.id} libelle={tr('ecomp.colis.quantite', { t: l.titre.slice(0, 40), n: l.q })} valeur={c.q[l.id] || ''} inputMode="numeric" onChange={(v) => maj(i, (x) => ({ ...x, q: { ...x.q, [l.id]: v.replace(/\D/g, '') } }))}/>)}
         </div>)) : null}
-      {Array.isArray(lignes) ? <Rangee titre={tr('ecomp.colis.ajouter')} onClick={() => setColis((c) => [...c, { suivi: '', transporteur: '', q: {} }])}
+      {Array.isArray(lignes) ? <Rangee titre={tr('ecomp.colis.ajouter')} onClick={() => setColis((c) => [...c, { id: nouvelIdColis(), suivi: '', transporteur: '', q: {} }])}
         pied={<Bouton variante="teinte" onClick={envoyer} attrs={{ 'data-ecomp-colis-envoyer': '' }}>{tr('ecomp.colis.envoyer')}</Bouton>}/> : null}
       {msg ? <Rangee titre={msg}/> : null}
     </Groupe>

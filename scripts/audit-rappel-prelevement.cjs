@@ -243,7 +243,8 @@ const notifsDe = (owner) => { const j = base.get(k(owner, 'push_journal')); cons
     monde(); configurer(true); stripeOn(true);
     await lancerCron();
     dit(!recus.some((x) => /resilie\.c/.test(x.a)) && !notifsDe(C).length, 'Q1 résilié chez Stripe (la base ne le sait pas encore) : rien');
-    dit(!recus.some((x) => /proprio|test\.d/.test(x.a)) && !notifsDe(JULIEN).length && !notifsDe(D).length, 'Q2 jamais le propriétaire, jamais un abonnement en mode test');
+    // (24 déc., erreurs-du-jour) le propriétaire reçoit au matin « Erreurs du jour » (cat `signalement`) : ce n'est pas un rappel de prélèvement.
+    dit(!recus.some((x) => /proprio|test\.d/.test(x.a)) && !notifsDe(JULIEN).filter((n) => n.cat !== 'signalement').length && !notifsDe(D).length, 'Q2 jamais le propriétaire, jamais un abonnement en mode test');
     dit(!recus.some((x) => /loin\.f/.test(x.a)), 'Q3 la base dit « dans 3 jours » mais Stripe dit 10 jours : la date de Stripe décide, rien aujourd’hui');
     monde(); configurer(true); stripeOn(true);
     subs.set('sub_aaaa', { ...subs.get('sub_aaaa'), customer: 'cus_autre' });

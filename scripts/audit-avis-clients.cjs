@@ -155,7 +155,7 @@ async function app() {
   dit(/proprioInst && \{ id:'avis-clients'/.test(RG) && /AUTH\.user && !proprioInst && \{ id:'mon-avis'/.test(RG), 'V7d Paramètres : « Avis des clients » au propriétaire, « Mon avis » aux vendeurs');
   for (const l of ['fr', 'en', 'es', 'it', 'de']) {
     const t = lire(`src/i18n/langues/${l}/avisClients.js`);
-    const manque = [...J.matchAll(/tr\('(avis\.[a-zA-Z0-9.]+)'/g)].map((m) => m[1]).concat(['avis.mien.lib', 'avis.mien.desc', 'avis.proprio.lib', 'avis.proprio.desc']).filter((k) => !t.includes(`"${k}"`));
+    const manque = [...J.matchAll(/tr\('(avis\.[a-zA-Z0-9.]+)'/g)].map((m) => m[1]).filter((k) => !k.endsWith('.'))   /* (24 déc.) `'avis.public.' + l.id` : un préfixe, pas une clé */.concat(['avis.mien.lib', 'avis.mien.desc', 'avis.proprio.lib', 'avis.proprio.desc']).filter((k) => !t.includes(`"${k}"`));
     dit(!manque.length && /ecran_avis_clients/.test(lire(`src/i18n/langues/${l}.js`)), `V7e textes ${l}`, manque.join(', '));
   }
 }

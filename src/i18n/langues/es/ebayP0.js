@@ -21,7 +21,7 @@ export default {
   "ebp0.num.archive": "Un N.º «B» no se reutiliza.",
   "ebp0.num.servis-pas-lus": "N.º sin leer: inténtalo de nuevo.",
   "ebp0.num.creer": "Artículo no creado: no se envió nada.",
-  "ebp0.num.moi": "Escribe el N.º de tu caja.",
+  "ebp0.num.moi": "Escribe el N.º de este artículo.",
   "ebp0.pays": "País del artículo",
   "ebp0.pays.site": "País del sitio",
   "ebp0.pays.demande": "Indica el país del artículo.",

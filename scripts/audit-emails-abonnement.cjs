@@ -76,7 +76,8 @@ const sub = (p, extra = {}) => ({ id: 'sub_offre1', object: 'subscription', stat
     const r1 = await W('invoice.paid', fac('in_cycle1'), d);
     dit(r1 && r1.type === 'recu' && r1.issue === 'envoye', 'A4 facture de renouvellement ⇒ « reçu »', JSON.stringify(r1));
     const r2 = await W('invoice.paid', fac('in_creee01', { billing_reason: 'subscription_create' }), d);
-    dit(r2 && r2.type === 'bienvenue-payee' && r2.issue === 'envoye', 'A4 1re facture d’un abonnement payé (Extension) ⇒ « bienvenue » (avec le reçu)', JSON.stringify(r2));
+    // (24 déc., train app 7) la bienvenue de la 1re facture porte aussi l'accord donné au paiement (retractation) : type « recu-premier », mots `bp.*`.
+    dit(r2 && ['bienvenue-payee', 'recu-premier'].includes(r2.type) && r2.issue === 'envoye', 'A4 1re facture d’un abonnement payé (Extension) ⇒ « bienvenue » (avec le reçu)', JSON.stringify(r2));
     const dernier = d.envoyes[d.envoyes.length - 1] || {};
     dit(/VRM Essentiel/.test(dernier.texte || '') && /10,00/.test(dernier.texte || '') && /Bienvenue/.test(dernier.sujet || ''), 'A4 la bienvenue nomme l’offre lue sur le PRIX (« VRM Essentiel ») et le montant lu', `${dernier.sujet} · ${(dernier.texte || '').slice(0, 160)}`);
     const r3 = await W('invoice.paid', fac('in_creee01', { billing_reason: 'subscription_create' }), d);

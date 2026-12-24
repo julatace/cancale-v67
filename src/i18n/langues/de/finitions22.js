@@ -12,7 +12,7 @@ export default {
   "flux.evaluation": "Erhaltene Bewertungen",
   "flux.evaluation.court": "Ein Käufer hat dich bewertet.",
   "flux.suiviEnLigne": "Gefolgte Mitglieder",
-  "flux.suiviEnLigne.court": "Ein neues Angebot eines gefolgten Mitglieds.",
+  "flux.suiviEnLigne.court": "Eine neue Anzeige eines gefolgten Mitglieds.",
   "flux.baisseFavori": "Preissenkung eines Favoriten",
   "flux.baisseFavori.court": "Ein Artikel, den du magst, ist günstiger.",
   "flux.favoriVendu": "Favorit verkauft",

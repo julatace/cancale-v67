@@ -57,7 +57,7 @@ export default {
   "ebx.ebayAccepteraSeulToute": "eBay will automatically accept any offer at or above this amount: the item will be sold at that price.",
   "ebx.fixeVolontairementPrix": "I deliberately set {eurEbay} — {v} % of the price.",
   "ebx.paiesJamaisPort": "You never pay for shipping.",
-  "ebx.transporteurMondialRelayChronopost": "The carrier (Mondial Relay, Chronopost, Colissimo…) is chosen in eBay, and eBay sets the amount, collects it and gives you the shipping label.",
+  "ebx.transporteurMondialRelayChronopost": "The carrier (Mondial Relay, Chronopost, Colissimo…) is chosen in eBay, and eBay sets the amount, has the buyer pay it and gives you the shipping label.",
   "ebx.ebayAccepteraitCetteAnnonce": "eBay would accept this listing.",
   "ebx.fraisAnnoncesEbay": "Fees announced by eBay:",
   "ebx.total": "total",

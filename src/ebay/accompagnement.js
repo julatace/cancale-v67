@@ -58,6 +58,7 @@ export const AIDES = Object.freeze({
   analyse: [{ cible: '[data-ebe-corps]', cle: 'eba.aide.analyse' }],   // (10 déc., fusion de ebay-analyse) la rubrique Analyse
   stats: [{ cible: '[data-ebst-tuile]', cle: 'eba.aide.stats' }],   // (22 déc. soir, train eBay) la rubrique Statistiques (ebay-stats)
   gerer: [{ cible: '[data-ebg-groupe="prix"]', cle: 'eba.aide.gerer' }],   // (23 déc., lot ebay-gestion) eBay → Gérer
+  outils: [{ cible: '[data-ebe-corps]', cle: 'eba.aide.outils' }],   // (24 déc., train app 7) la rubrique Outils (ebay-complet) a sa bulle
 });
 export const ECRANS = Object.freeze(Object.keys(AIDES));
 // Les bulles à montrer : celles d'un écran pas encore vu, une fois SES réglages LUS (`pret`) — avant, rien (un autre appareil

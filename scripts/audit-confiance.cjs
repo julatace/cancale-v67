@@ -127,7 +127,9 @@ async function verifier(R, { silencieux = false } = {}) {
     // (1er déc., lot sonde-captures) `captures` : la projection publique de la sonde (types et dates seulement — scripts/audit-sonde-captures.cjs S11).
     || /^captures,$/.test(l)
     // (18 déc., revue de lancement n°5) `vitrine` : trois mots (ok/diverge/pas-su, exigé/offert) — scripts/audit-vitrine-acces.cjs.
-    || /^vitrine,$/.test(l);
+    || /^vitrine,$/.test(l)
+    // (24 déc., ebay-quota) `ebay` : le quota eBay de tout VRM (niveau, pourcentages — api/_lib/ebay-quota.js `resumePublic`, aucun jeton).
+    || /^ebay,$/.test(l);
   dit(paires.length >= 3 && paires.every(valeurOk), 'A12 /api/sante ne rend que des oui/non et `etat` (aucune valeur de variable, aucune donnée)', paires.filter((l) => !valeurOk(l)));
   const ETAT = await imp('api/_lib/etat-public.js');
   if (ETAT.__erreur || typeof ETAT.sonderEtat !== 'function') dit(false, 'A13 etat-public exécutable', ETAT.__erreur);

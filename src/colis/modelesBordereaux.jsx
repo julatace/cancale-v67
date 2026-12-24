@@ -61,7 +61,7 @@ const GRIS = '#B4BAC2', NOIR = '#16181D';
 const Masque = ({ x, y, w, h = 2.6, f = GRIS }) => <rect x={x} y={y} width={w} height={h} rx={h / 2} fill={f}/>;
 // Des lignes de données masquées (adresse : la 1re plus épaisse).
 function Lignes({ x, y, larg = [40, 34, 28], pas = 5, h = 2.6, fort = false, f }) {
-  return <>{larg.map((w, i) => <Masque key={i} x={x} y={y + i * pas} w={w} h={fort && i === 0 ? h + 1.2 : h} f={f}/>)}</>;
+  return <>{larg.map((w, i) => <Masque key={`y${y + i * pas}`} x={x} y={y + i * pas} w={w} h={fort && i === 0 ? h + 1.2 : h} f={f}/>)}</>;
 }
 // Un code-barres DÉCORATIF (flou et pâle : il ne se scanne pas).
 function CodeBarres({ x, y, w, h, graine }) {

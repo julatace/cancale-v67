@@ -494,7 +494,9 @@ export async function routeEssaiSansCarte(req, res, corps, deps) {
   // (22 déc., grille) 10 € et 20 € : UNE plateforme choisie parmi celles ouvertes aux clients (`PLATEFORMES_EXTENSION`).
   const unePf = plan === PLAN_PRO || plan === PLAN_EXTENSION;
   // (24 déc., Julien : « une pour Vinted et une pour eBay ») Le site de l'essai : la même règle que le paiement (`siteAuPaiement`).
-  const site = siteAuPaiement(plan, unePf ? corps && corps.plateforme : '');
+  // (24 déc., train app 7) depuis le panneau de l'extension (Origin chrome-extension://), sans site ⇒ la version Vinted (api/compte.js `checkout`).
+  const depuisExtension = /^(chrome|moz)-extension:\/\//.test(String((req && req.headers && req.headers.origin) || ''));
+  const site = siteAuPaiement(plan, unePf ? ((corps && corps.plateforme) || (depuisExtension ? 'vinted' : '')) : '');
   const plateforme = unePf && site.ok ? site.plateforme : '';
   if (unePf && !site.ok) return repondre(res, 400, { ok: false, raison: 'plateforme', message: site.raison === 'bientot' ? 'Ce site arrive bientôt : choisis la version Vinted.' : 'Choisis ton site (Vinted ou eBay) pour commencer l’essai.' });
   if (!u.emailConfirme) return repondre(res, 403, { ok: false, raison: 'email', message: 'Confirme ton adresse e-mail (le lien reçu à l’inscription) pour commencer l’essai.' });

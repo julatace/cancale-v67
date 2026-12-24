@@ -21,7 +21,7 @@ export default {
   "ebp0.num.archive": "A “B” No. is never reused.",
   "ebp0.num.servis-pas-lus": "Numbers not read: try again.",
   "ebp0.num.creer": "Item not created: nothing was sent.",
-  "ebp0.num.moi": "Type the No. written on your box.",
+  "ebp0.num.moi": "Type this item’s No.",
   "ebp0.pays": "Item location country",
   "ebp0.pays.site": "Site country",
   "ebp0.pays.demande": "Say where the item is.",

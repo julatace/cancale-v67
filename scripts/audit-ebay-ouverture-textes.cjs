@@ -15,7 +15,7 @@ const R = process.env.VRM_RACINE || path.join(__dirname, '..');
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 const BIENTOT = { fr: /bient[oô]t/i, en: /(?<!as )\bsoon\b(?! as)/i, es: /\bpronto\b|pr[oó]ximamente/i, it: /in arrivo|\bpresto\b|a breve/i, de: /\bbald\b/i };
 // « in arrivo » dit aussi de l'ARGENT en route (pas une plateforme à venir) : ces clés-là ne parlent pas d'ouverture.
-const HORS_SUJET = new Set(['ebt.journee.enRoute', 'ebe.g.u.avenir']);
+const HORS_SUJET = new Set(['ebt.journee.enRoute', 'ebe.g.u.avenir', 'ebm.annul.vendueBientot']);   // (24 déc.) « eBay doit la mettre en ligne bientôt » : un délai, pas une ouverture
 const SUF = '@ebayOuvert';
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('✅ ' + m); } else { ko++; console.log('❌ ' + m + (d !== undefined ? ' — ' + JSON.stringify(d).slice(0, 500) : '')); } return !!c; };

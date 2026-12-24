@@ -332,8 +332,8 @@
   .n-sg-colonne:hover .n-sg-barre { opacity: .82; }
   .n-sg-colonne[data-courant]:hover .n-sg-barre { opacity: .55; }
   /* À l'ordinateur, les trois colonnes partent du même haut (une légende sous la marge ne la fait plus monter). */
-  @media (min-width: 760px) { .n-sa-bref > .n-fait { justify-content: flex-start; } }
-  @media (max-width: 759px) {
+  @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { .n-sa-bref > .n-fait { justify-content: flex-start; } }
+  @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
     .n-faits.n-sa-bref { display: flex; flex-direction: column; gap: 0; padding: 0; }
     .n-sa-bref > .n-fait { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lib val" "det det"; align-items: center; column-gap: 12px;
       min-height: var(--n-cible); padding: 11px 16px; }

@@ -374,7 +374,7 @@
    Max 90 Essentia… » ne disait plus quelle paire c'est, à côté d'un prix et d'un geste qui, eux, tenaient. */
 .vrm-vcx-titre { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 /* (15 déc., revue B « titre tronqué ») À l'ordinateur, la place est là : TROIS lignes, le titre entier dans les cas réels ; au doigt deux, le titre entier dans la fiche. */
-@media (min-width: 768px) { .vrm-vcx-titre { -webkit-line-clamp: 3; line-clamp: 3; } }
+@media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { .vrm-vcx-titre { -webkit-line-clamp: 3; line-clamp: 3; } }
 /* (17 déc., accessibilite-17dec A-2/A-3) LE TITRE D'UNE ANNONCE LEBONCOIN / VESTIAIRE EST UN BOUTON : au clavier, Tab s'y arrête
    et Entrée ouvre LA fiche (`data-fiche-ligne-ouvre` : le même chemin que le toucher de la rangée, src/ficheLigne.js). Avant, la
    rangée ne s'ouvrait qu'au toucher (WCAG 2.1.1). Il garde l'allure du titre ; sa zone de toucher fait 44 px de haut. */

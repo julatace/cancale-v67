@@ -21,7 +21,7 @@ export default {
   "ebp0.num.archive": "Eine „B“-Nr. wird nie neu vergeben.",
   "ebp0.num.servis-pas-lus": "Nummern nicht gelesen: erneut versuchen.",
   "ebp0.num.creer": "Artikel nicht angelegt: nichts gesendet.",
-  "ebp0.num.moi": "Gib die Nr. auf deinem Karton ein.",
+  "ebp0.num.moi": "Gib die Nr. dieses Artikels ein.",
   "ebp0.pays": "Artikelstandort (Land)",
   "ebp0.pays.site": "Land der Website",
   "ebp0.pays.demande": "Gib das Land des Artikels an.",

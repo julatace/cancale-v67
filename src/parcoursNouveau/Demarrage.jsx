@@ -373,7 +373,7 @@ function PageResultat({ r, lecture = 'attend', sites = ['vinted'] }) {
         <Rangee titre={tr('pres.art.deux')} valeur={art === undefined ? '…' : art === null ? '—' : texteChiffre(art.deux, { fmtNombre: (n) => nombre(n), tr }).texte} valeurForte={!!art}
           attrs={{ 'data-prr-deux': art ? String(art.deux.n) : '', 'data-au-moins': art && art.deux.auMoins ? '1' : undefined }}/>
         {art && art.exemples.map((x, k) => (
-          <Rangee key={k} titre={x.titre || tr('pres.art.sansTitre')} sousTitre={(x.numero ? tr('pres.art.numero', { n: x.numero }) + ' · ' : '') + NOM_SITE.vinted + ' · ' + NOM_SITE.ebay}
+          <Rangee key={x.numero || x.titre || k} titre={x.titre || tr('pres.art.sansTitre')} sousTitre={(x.numero ? tr('pres.art.numero', { n: x.numero }) + ' · ' : '') + NOM_SITE.vinted + ' · ' + NOM_SITE.ebay}
             attrs={{ 'data-prr-article': x.numero || '' }}/>
         ))}
       </Groupe> : null}

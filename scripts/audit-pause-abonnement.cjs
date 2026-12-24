@@ -258,7 +258,7 @@ const form = (s) => { const o = {}; for (const [k, v] of new URLSearchParams(s |
     dit(a.corps.statut === 'en_pause' && a.corps.pause.enCours === true && a.corps.finAncien === new Date(debut * 1000).toISOString() && a.corps.pause.montant.centimes === 699,
       'W4 l’écran : en pause, les données d’AVANT la pause restent nettes (coupure = début), la reprise à 6,99 €', JSON.stringify({ s: a.corps.statut, p: a.corps.pause, f: a.corps.finAncien }));
     M.users[A.jeton].email_confirmed_at = '2026-12-01T00:00:00Z';
-    const es = await post(A, 'essai-sans-carte', { plan: 'pro' });
+    const es = await post(A, 'essai-sans-carte', { plan: 'pro', plateforme: 'vinted' });
     dit(es.code === 409 && es.corps.raison === 'deja', 'W5 pas d’essai gratuit pendant une pause (toujours abonné)', JSON.stringify([es.code, es.corps]));
     // Fermer son compte pendant la pause : l'abonnement est résilié (sinon il reprendrait — et prélèverait — après l'effacement).
     const SD = await import('file://' + path.join(RACINE, 'api', '_lib', 'suppression-differee.js'));

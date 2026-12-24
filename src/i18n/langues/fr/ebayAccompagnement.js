@@ -29,6 +29,7 @@ export default {
   "eba.aide.sante": "Ton niveau vendeur et ce qu’il faut corriger.",
   "eba.aide.stats": "Tes chiffres eBay sur 30 jours, en un coup d'œil.",
   "eba.aide.gerer": "Touche une annonce pour régler ses offres.",
+  "eba.aide.outils": "Tous les outils eBay : touche celui qu’il te faut.",
   "eba.aide.trafic": "Qui voit tes annonces, sur 30 jours.",
   "eba.aide.promo": "Soldes et mises en avant, sur ton toucher.",
   "eba.aide.analyse": "Ce qui freine tes ventes, annonce par annonce.",

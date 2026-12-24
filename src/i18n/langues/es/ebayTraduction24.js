@@ -57,7 +57,7 @@ export default {
   "ebx.ebayAccepteraSeulToute": "eBay aceptará automáticamente cualquier oferta de este importe o más: el artículo se venderá a ese precio.",
   "ebx.fixeVolontairementPrix": "Fijo a propósito {eurEbay} — {v} % del precio.",
   "ebx.paiesJamaisPort": "Nunca pagas el envío.",
-  "ebx.transporteurMondialRelayChronopost": "El transportista (Mondial Relay, Chronopost, Colissimo…) se elige en eBay, y eBay fija el importe, lo cobra y te da la etiqueta de envío.",
+  "ebx.transporteurMondialRelayChronopost": "El transportista (Mondial Relay, Chronopost, Colissimo…) se elige en eBay, y eBay fija el importe, se lo hace pagar al comprador y te da la etiqueta de envío.",
   "ebx.ebayAccepteraitCetteAnnonce": "eBay aceptaría este anuncio.",
   "ebx.fraisAnnoncesEbay": "Tarifas anunciadas por eBay:",
   "ebx.total": "total",
@@ -68,7 +68,7 @@ export default {
   "ebx.lireDonneesPerduReessaie": "No he podido leer tus datos (no se pierde nada): vuelve a intentarlo en un momento.",
   "ebx.lireVentesEbayReessaie": "No he podido leer tus ventas de eBay. Vuelve a intentarlo en un momento.",
   "ebx.expediees": "Enviados",
-  "ebx.paye": "Facturación cobrada",
+  "ebx.paye": "Facturación recibida",
   "ebx.lectureIndisponibleAutresComptes": "Lectura no disponible: {v}. Las demás cuentas siguen visibles.",
   "ebx.voirToutesCommandes": "Ver todos los pedidos",
   "ebx.lectureDirecteCommande": "Lectura directa del pedido {id}.",
@@ -230,7 +230,7 @@ export default {
     "other": "Programar {n} anuncios{v2}"
   },
   "ebx.verifieAbordFrais": "Revisa primero las tarifas",
-  "ebx.annulationVrmGarantieVrm": "«{v}»{v2} La cancelación por VRM no está garantizada: VRM la pide a eBay y te dice SU respuesta. Si eBay se niega, cancélala en el Seller Hub de eBay. La opción de programación ya cobrada probablemente no se reembolsará.",
+  "ebx.annulationVrmGarantieVrm": "«{v}»{v2} La cancelación por VRM no está garantizada: VRM la pide a eBay y te dice SU respuesta. Si eBay se niega, cancélala en el Seller Hub de eBay. La opción de programación ya facturada probablemente no se reembolsará.",
   "ebx.ebayAnnuleProgrammationVerifie": "✓ eBay ha cancelado la programación (comprobado en eBay).",
   "ebx.ebayReponduAnnuleeReverifier": "✓ eBay ha respondido «cancelada»: no he podido volver a comprobarlo, actualiza en un momento.",
   "ebx.cetteHeureExisteDeux": "Esta hora existe dos veces esa noche (cambio de hora): elige otra.",
@@ -639,7 +639,7 @@ export default {
   "ebm.lot.deA": "De {de} a {a} (hora de París, ± 15 min: eBay redondea).",
   "ebm.lot.frais": "Tarifas anunciadas por eBay: {montant}",
   "ebm.lot.dontProg": "(incluida la programación {montant})",
-  "ebm.lot.facturees": "cobradas al crearlo, no reembolsadas si cancelas.",
+  "ebm.lot.facturees": "facturadas al crearlo, no reembolsadas si cancelas.",
   "ebm.lot.progPasSu": {
     "one": "Tarifas de programación no anunciadas por eBay para {n} anuncio.",
     "other": "Tarifas de programación no anunciadas por eBay para {n} anuncios."

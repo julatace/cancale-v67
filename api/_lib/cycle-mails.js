@@ -189,7 +189,9 @@ export const MODELES = {
   // (24 déc., retractation) Le reçu du PREMIER paiement d'un abonnement (`billing_reason` = subscription_create) : le support
   // durable de l'accord donné au paiement (accès immédiat, part non écoulée dans les 14 jours, puis fin de période sans
   // remboursement — art. L221-13 et L221-25). Même sujet, même titre, même reçu ; seule la phrase d'après change.
-  'recu-premier': { k: 're', bouton: 'c.facture', action: 'facture', p2: 're.p2premier', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  // (24 déc., train app 7) UNION de deux lots : la 1re facture d'un abonnement est la BIENVENUE avec le reçu (pr-recentes, mots `bp.*` :
+  // l'offre lue sur le prix et le montant) ET le support durable de l'accord donné au paiement (retractation, `re.p2premier`).
+  'recu-premier': { k: 'bp', bouton: 'c.facture', action: 'facture', p2: 're.p2premier', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
   // (21 déc., emails-signaler) BIENVENUE d'un abonnement payé dès le 1er jour (Extension 10 €, sans essai) : c'est AUSSI
   // le reçu de la 1re facture — la MÊME clé que « reçu » (`paye:<facture>`) : jamais les deux.
   'bienvenue-payee': { k: 'bp', bouton: 'c.facture', action: 'facture', p2: 'bp.p2', pied: 'abo', transactionnel: true, visuel: 'abonnement' },

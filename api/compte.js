@@ -1425,7 +1425,11 @@ async function checkout(req, res) {
   // (24 déc., Julien : « 2 offres à 10 € et 2 offres à 19,99 €, une pour Vinted et une pour eBay ») LE SITE se choisit au
   // paiement (`siteAuPaiement`, plan-regle.js) : une version OUVERTE seulement ; jamais devinée quand il y en a deux.
   const unePf = veutPro || veutExt;
-  const site = siteAuPaiement(veutExt ? PLAN_EXTENSION : PLAN_PRO, unePf ? corps.plateforme : '');
+  // (24 déc., train app 7) Le panneau de l'extension vend la version VINTED (« l'extension ne va pas dans eBay ») ; l'extension
+  // servie (5.799) n'envoie pas encore le site (son geste arrive au train d'extension) : venue d'une page d'extension (Origin
+  // chrome-extension:// ou moz-extension://) SANS site ⇒ Vinted. Depuis l'app, sans site, deux versions ouvertes ⇒ jamais deviné.
+  const depuisExtension = /^(chrome|moz)-extension:\/\//.test(String((req.headers && req.headers.origin) || ''));
+  const site = siteAuPaiement(veutExt ? PLAN_EXTENSION : PLAN_PRO, unePf ? (corps.plateforme || (depuisExtension ? 'vinted' : '')) : '');
   const plateformeSolo = unePf && site.ok ? site.plateforme : '';
   if (unePf && !site.ok) return repondre(res, 400, { erreur: 'plateforme', raison: site.raison, message: site.raison === 'bientot' ? "Ce site arrive bientôt : choisis la version Vinted. Rien n'a été prélevé." : "Choisis ton site (Vinted ou eBay) avant de payer : rien n'a été prélevé." });
   // Un prix Stripe DIFFÉRENT des CGV n'est pas « fermé » : il va au refus `prix-cgv` plus bas, qui le journalise (le geste du propriétaire).
