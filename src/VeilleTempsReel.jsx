@@ -4,7 +4,7 @@
 // Neutre (ni ambre ni rouge : aucun geste à faire) ; elle s'efface seule.
 import React from 'react';
 import { montrerIle } from './natif/ile.js';
-import { creerVeille, ouvrirCanal, noterNeuf, noterLue, ecouterNeuf, oublierNeuf, EVENEMENT, PERIODE_MS, PERIODE_REALTIME_MS, REPRISE_FORCEE_MS, REVEIL_MIN_MS, periodeVeille, noterRealtimeVivant } from './tempsReel.js';
+import { creerVeille, ouvrirCanal, noterNeuf, noterLue, ecouterNeuf, oublierNeuf, EVENEMENT, PERIODE_MS, PERIODE_REALTIME_MS, REPRISE_FORCEE_MS, REVEIL_MIN_MS, periodeVeille, noterRealtimeVivant, tempsReelIndisponible } from './tempsReel.js';
 import { rythme } from './rythmeLectures.js';
 import { heureVu } from './copieLignes.js';
 import { trj } from './i18n/react.js';
@@ -43,7 +43,7 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
     const offPasserelle = installerPasserelleVeille(window);
     // Realtime seulement si la base le dit prête (`vrm_temps_reel()`, migration 040) : avant
     // la migration, ou dans un banc, aucune prise n'est ouverte — le sondage suffit.
-    let canal = { fermer() {}, reprendre() {}, etat: () => 'absent' }, mort = false, dejaJoint = false;
+    let canal = { fermer() {}, reprendre() {}, etat: () => 'absent', essais: () => 0 }, mort = false, dejaJoint = false;
     Promise.resolve().then(() => (pret.current ? pret.current() : false)).then((oui) => {
       if (mort || oui !== true) return;
       try {
@@ -56,6 +56,7 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
       } catch (_) {}
     }).catch(() => {});
     const R = rythme();
+    let ecart = Math.random();
     // (25 nov., Julien : « je dois fermer l'app et la rouvrir pour avoir les nouvelles infos ») Le sondage ne ralentit
     // à 2 min que si Realtime a prouvé qu'il apporte ET que sa prise est jointe MAINTENANT : une prise coupée (iPhone en
     // arrière-plan, réseau changé) remet la sonde à 15 s.
@@ -63,8 +64,9 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
       if (estCache.current && estCache.current()) return;
       const rt = !!(veille.realtimeProuve() && canal && canal.etat() === 'joint');
       noterRealtimeVivant(rt);
-      const periode = periodeVeille({ realtime: rt, depuisGeste: R.depuisGeste ? R.depuisGeste() : 0 });
-      if (R.doitLire('veille-temps-reel', periode)) veille.sonder();
+      // (24 déc., capacité) Prise refusée ou pleine : 60 s ± 20 % (écart retiré à chaque sonde), 15 s juste après un geste.
+      const periode = periodeVeille({ realtime: rt, depuisGeste: R.depuisGeste ? R.depuisGeste() : 0, indisponible: !rt && tempsReelIndisponible(canal), alea: ecart });
+      if (R.doitLire('veille-temps-reel', periode)) { ecart = Math.random(); veille.sonder(); }
     };
     // La première lecture laisse d'abord les écrans faire la leur (rien à comparer avant).
     const premier = setTimeout(() => { R.noter('veille-temps-reel'); veille.sonder(); }, 4000);

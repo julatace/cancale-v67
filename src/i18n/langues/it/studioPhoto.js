@@ -43,6 +43,7 @@ export default {
   "sp.m.illisible": "Impossibile leggere la foto: nulla è stato salvato. Riprova.",
   "sp.m.lectureKo": "La base non ha risposto: non ho salvato nulla (per non cancellare le foto già presenti). Riprova.",
   "sp.m.ecritureKo": "Impossibile salvare la foto: riprova.",
+  "sp.m.rangeeBase": "Salvata nel database: archivio non ancora pronto.",
   "sp.m.plein": "Questo paio ha già {n} foto: rimuovine una per salvarne un’altra.",
   "sp.m.plein.art": "Questo articolo ha già {n} foto: rimuovine una per salvarne un’altra.",
   "sp.m.rangee": "Foto salvata per il paio N. {num}.",
