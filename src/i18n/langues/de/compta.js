@@ -764,4 +764,11 @@ export default {
   "vad.sous": "Unter der Schwelle: französische MwSt.",
   "vad.inconnus": "{n} Verkauf/Verkäufe ohne Land: Summe mindestens.",
   "vad.aide": "Ein Verkauf eines Artikels an eine Privatperson in einem anderen EU-Land bleibt französischer MwSt. unterworfen, solange diese Verkäufe, alle EU-Länder zusammen, 10 000 € netto im laufenden und im Vorjahr nicht überschreiten; darüber gilt die MwSt. des Käuferlandes, über den OSS meldbar (Richtlinie 2006/112/EG Art. 59c; BOFiP BOI-TVA-CHAMP-20-20-30; Art. 258 A CGI wurde durch die Verordnung vom 17. Dezember 2025 neu kodifiziert). VRM zählt Verkäufe aus Verkauft mit gelesenem Land (Vinted: Land des Käufers; eBay: Lieferadresse), ohne zu wissen, ob der Käufer privat ist, noch den genauen Nettobetrag: ein Steuerberater entscheidet.",
+  "saisie.suspect.virgule": "Nr. {num}: {montant} bei einem Verkauf zu {ref}. Fehlt ein Komma?",
+  "saisie.suspect.vente": "Nr. {num}: {montant}, mehr als das 3-Fache des Verkaufs ({ref}). Stimmt das?",
+  "saisie.suspect.recu": "Nr. {num}: {montant}, mehr als der Beleg ({ref}). Stimmt das?",
+  "saisie.suspect.quandMeme": "Trotzdem speichern",
+  "confort.tournant.valeur": "{montant} zum Einkaufspreis",
+  "confort.tournant.valeurPasSu": "Einkaufspreis: —",
+  "confort.tournant.sansPrix": "{n} ohne Preis",
 };

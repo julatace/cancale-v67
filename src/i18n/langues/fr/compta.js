@@ -764,4 +764,11 @@ export default {
   "vad.sous": "Sous le seuil : TVA française.",
   "vad.inconnus": "{n} vente(s) sans pays connu : total au moins.",
   "vad.aide": "Une vente d’un article envoyé à un particulier d’un autre pays de l’UE reste soumise à la TVA française tant que ces ventes, tous pays de l’UE ensemble, ne dépassent pas 10 000 € hors taxe sur l’année en cours et l’année précédente ; au-delà, c’est la TVA du pays de l’acheteur, déclarable par le guichet unique OSS (directive 2006/112/CE art. 59 quater ; BOFiP BOI-TVA-CHAMP-20-20-30 ; l’article 258 A du CGI est recodifié depuis l’ordonnance du 17 décembre 2025). VRM compte les ventes de la tuile Vendu dont le pays est lu (Vinted : pays de l’acheteur ; eBay : adresse de livraison), sans savoir si l’acheteur est un particulier ni le montant hors taxe exact : un comptable tranche.",
+  "saisie.suspect.virgule": "N°{num} : {montant} pour une vente à {ref}. Une virgule oubliée ?",
+  "saisie.suspect.vente": "N°{num} : {montant}, plus de 3 fois la vente ({ref}). C’est bien ça ?",
+  "saisie.suspect.recu": "N°{num} : {montant}, plus que le reçu ({ref}). C’est bien ça ?",
+  "saisie.suspect.quandMeme": "Enregistrer quand même",
+  "confort.tournant.valeur": "{montant} au prix d’achat",
+  "confort.tournant.valeurPasSu": "prix d’achat : —",
+  "confort.tournant.sansPrix": "{n} sans prix",
 };

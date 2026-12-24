@@ -57,7 +57,8 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 function declarations(code, plugins) {
   const out = new Map();
   if (code == null) return out;
-  const ast = parser.parse(code, { sourceType: 'module', plugins, errorRecovery: true, tokens: true });
+  // (24 déc.) `--recopie` n'a besoin que des TEXTES : sans jetons, l'analyse tient en mémoire sur une machine chargée.
+  const ast = parser.parse(code, { sourceType: 'module', plugins, errorRecovery: true, tokens: !process.argv.includes('--recopie') });
   for (const n of ast.program.body) {
     const d0 = n.type === 'ExportNamedDeclaration' ? n.declaration : n;
     if (!d0) continue;
@@ -65,9 +66,15 @@ function declarations(code, plugins) {
     if (d0.type !== 'VariableDeclaration') continue;
     for (const v of d0.declarations) {
       if (!v.id || !v.id.name || out.has(v.id.name)) continue;
-      const jetons = ast.tokens.filter((t) => t.start >= v.start && t.end <= v.end && t.type !== 'CommentLine' && t.type !== 'CommentBlock')
-        .map((t) => (t.type && t.type.label ? t.type.label : t.type) + ':' + (t.value === undefined ? '' : String(t.value))).join(' ');
-      out.set(v.id.name, { texte: `${d0.kind} ${code.slice(v.start, v.end)};`, jetons });
+      // (24 déc.) Les jetons sont calculés À LA DEMANDE (seulement pour les noms comparés) : les calculer pour chacune des
+      // milliers de déclarations d'App.jsx prenait des minutes et faisait tuer le processus faute de mémoire. Même valeur.
+      const { start, end } = v;
+      let memo = null;
+      out.set(v.id.name, { texte: `${d0.kind} ${code.slice(v.start, v.end)};`, get jetons() {
+        if (memo == null) memo = ast.tokens.filter((t) => t.start >= start && t.end <= end && t.type !== 'CommentLine' && t.type !== 'CommentBlock')
+          .map((t) => (t.type && t.type.label ? t.type.label : t.type) + ':' + (t.value === undefined ? '' : String(t.value))).join(' ');
+        return memo;
+      } });
     }
   }
   return out;

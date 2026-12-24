@@ -10,6 +10,7 @@ import React from 'react';
 import { aujourdhui, dateValide } from './venteAilleurs.js';
 import './styles-saisie-rapide.css';
 import { tr } from './i18n/index.js';
+import { prixAchatSuspect } from './prixAchatSuspect.js';   // (24 déc., 161) une question, une fois
 
 // La lecture d'un montant tapé : « 45 », « 45,50 € » ⇒ nombre ; sinon null (rien de deviné).
 export function lireMontant(t) {
@@ -79,6 +80,10 @@ export function VenduAilleurs({ carte, deja = null, onValider, Bouton }) {
 export function FeuillePrixAchat({ ventes, onEnregistrer, onFermer, Feuille, Bouton }) {
   const [vals, setVals] = React.useState({});
   const [faux, setFaux] = React.useState({});
+  // (24 déc., compta-juste, 161) Les montants suspects déjà DEMANDÉS (tx ⇒ montant) : la question n'est posée qu'une fois ;
+  // le second « Enregistrer » garde le montant TAPÉ, tel quel (jamais corrigé).
+  const [suspects, setSuspects] = React.useState({});
+  const [questions, setQuestions] = React.useState({});
   const l = Array.isArray(ventes) ? ventes : [];
   const B = Bouton || ((p) => <button type="button" aria-label={p['aria-label']} {...p}/>);   // repli : le nom vient de l'appelant
   const valider = (e) => {
@@ -91,6 +96,12 @@ export function FeuillePrixAchat({ ventes, onEnregistrer, onFermer, Feuille, Bou
     }
     setFaux(f);
     if (Object.keys(f).length || !ok.length) return;
+    const neufs = {};
+    for (const [v, m] of ok) {
+      const q = prixAchatSuspect(m, { vente: v.eur, recu: v.recu });
+      if (q && suspects[v.tx] !== m) neufs[v.tx] = { ...q, montant: m };
+    }
+    if (Object.keys(neufs).length) { setSuspects((x) => { const n = { ...x }; for (const k of Object.keys(neufs)) n[k] = neufs[k].montant; return n; }); setQuestions(neufs); return; }
     for (const [v, m] of ok) onEnregistrer && onEnregistrer(v, m);
     onFermer && onFermer();
   };
@@ -102,13 +113,17 @@ export function FeuillePrixAchat({ ventes, onEnregistrer, onFermer, Feuille, Bou
         <span className="vrm-sr-saisie">
           <input autoFocus={i === 0} inputMode="decimal" enterKeyHint={i === l.length - 1 ? 'done' : 'next'} autoComplete="off" placeholder={tr('rv.paye')}
             aria-label={`Prix d'achat du N°${v.num}`} aria-invalid={faux[v.tx] ? 'true' : undefined} value={vals[v.tx] || ''}
-            onChange={(e) => { const t = e.target.value; setVals((s) => ({ ...s, [v.tx]: t })); }}/>
+            onChange={(e) => { const t = e.target.value; setVals((s) => ({ ...s, [v.tx]: t })); setQuestions((q) => { if (!q[v.tx]) return q; const n = { ...q }; delete n[v.tx]; return n; }); }}/>
           <b aria-hidden="true">€</b>
         </span>
       </label>
     ))}
     {Object.keys(faux).length ? <p className="vrm-sr-note" data-prix-achat-faux="">Un prix en euros, par exemple 25.</p> : null}
-    {l.length ? <B variante="primaire" type="submit" className="vrm-sr-valider" data-prix-achat-valider="">Enregistrer</B> : null}
+    {Object.keys(questions).map((tx) => { const q = questions[tx]; const v = l.find((x) => String(x.tx) === String(tx)); return v ? (
+      <p key={'q' + tx} className="vrm-sr-note" data-prix-achat-suspect={tx} data-prix-achat-raison={q.raison}>
+        {tr(q.raison === 'virgule' ? 'saisie.suspect.virgule' : q.raison === 'recu' ? 'saisie.suspect.recu' : 'saisie.suspect.vente', { num: v.num, montant: eur(q.montant), ref: eur(q.reference) })}
+      </p>) : null; })}
+    {l.length ? <B variante="primaire" type="submit" className="vrm-sr-valider" data-prix-achat-valider="" data-prix-achat-confirmer={Object.keys(questions).length ? '1' : undefined}>{Object.keys(questions).length ? tr('saisie.suspect.quandMeme') : 'Enregistrer'}</B> : null}
   </form>;
   if (!Feuille) return corps;
   return <Feuille onClose={onFermer} titre={l.length > 1 ? 'Combien tu les avais payées ?' : 'Combien tu l’avais payée ?'} className="vrm-sr-sheet">{corps}</Feuille>;

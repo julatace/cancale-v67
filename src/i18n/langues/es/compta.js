@@ -764,4 +764,11 @@ export default {
   "vad.sous": "Por debajo del umbral: IVA francés.",
   "vad.inconnus": "{n} venta(s) sin país conocido: total mínimo.",
   "vad.aide": "La venta de un artículo enviado a un particular de otro país de la UE sigue con IVA francés mientras estas ventas, todos los países de la UE juntos, no superen 10 000 € sin IVA en el año en curso y el anterior; por encima, se aplica el IVA del país del comprador, declarable por la ventanilla única OSS (directiva 2006/112/CE art. 59 quater; BOFiP BOI-TVA-CHAMP-20-20-30; el art. 258 A del CGI fue recodificado por la ordenanza del 17 de diciembre de 2025). VRM cuenta las ventas de Vendido cuyo país se lee (Vinted: país del comprador; eBay: dirección de envío), sin saber si el comprador es particular ni el importe exacto sin IVA: decide un contable.",
+  "saisie.suspect.virgule": "N.º {num}: {montant} para una venta a {ref}. ¿Falta una coma?",
+  "saisie.suspect.vente": "N.º {num}: {montant}, más de 3 veces la venta ({ref}). ¿Es correcto?",
+  "saisie.suspect.recu": "N.º {num}: {montant}, más que el recibo ({ref}). ¿Es correcto?",
+  "saisie.suspect.quandMeme": "Guardar de todos modos",
+  "confort.tournant.valeur": "{montant} a precio de compra",
+  "confort.tournant.valeurPasSu": "precio de compra: —",
+  "confort.tournant.sansPrix": "{n} sin precio",
 };
