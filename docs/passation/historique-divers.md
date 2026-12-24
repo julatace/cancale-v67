@@ -4459,3 +4459,6 @@ Une ligne par chantier.
 
 ### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 23 déc. 2026, fusion de main (#2405) dans le train ext 17 : taille < 60 000 octets)
 - **23 déc. · Train ext 17 (ext. 5.790.0)** : qualité des annonces (5.782), compte/offres/paiement DANS le panneau, eBay facultatif (5.783), photos dans une conversation + mesure (5.784, 5.781), bots lus jusqu'au bout (5.785), « en vérification » ≠ masquée (5.786), fiche Web Store en 5 langues (`_locales`) · lignes de chaque lot telles quelles dans `historique-divers.md` (« Train ext 17 ») · geste : installer 5.790.0.
+
+### Ligne de §9 (déplacée telle quelle de CLAUDE.md le 24 déc. 2026, vieilles PR d'extension : taille < 60 000 octets)
+- **24 déc. · Train ext 18 (ext. 5.800.0)** : bravo et bilan, panneau autonome, Leboncoin et Vestiaire facultatifs (`lbcvcoptionnel`), arrêt fantôme visible (`arretvisible`), design du panneau, « Réponses rapides » dit son état, plus de « meilleure heure » ; 5.791–5.799 jamais servies par ce train · `historique-vinted-extension.md` (fin) · geste : installer 5.800.0.

@@ -3419,17 +3419,28 @@ function idConvBoite(c) {
   if (id) return id;
   return typeof c.id === 'string' && RE_UUID_BOITE.test(c.id) ? c.id.toLowerCase() : null;
 }
-// La liste des conversations : `conversations`, sinon la première liste (trois niveaux au plus) dont un objet est identifié.
+// 5.681 (revue F4) : une CONVERSATION de la boîte, pas seulement un objet numéroté (des modèles de messages, une liste de
+//    fils sans personne seraient sinon appris comme la boîte) : identifiée, AVEC la personne d'en face (`opposite_user.id`, ou
+//    `opposite_users[].id` de la nouvelle messagerie) ET un champ de fil que VRM lit (`updated_at`, `unread`, `description`,
+//    `last_message`). Même règle dans inject.js (`convBoite`). Forme inconnue ⇒ null.
+function personneBoite(c) {
+  const p = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.id != null && x.id !== '';
+  return p(c.opposite_user) || (Array.isArray(c.opposite_users) && c.opposite_users.some(p));
+}
+function estConvBoite(c) {
+  return !!idConvBoite(c) && personneBoite(c) && ['updated_at', 'unread', 'description', 'last_message'].some((k) => c[k] !== undefined);
+}
+// La liste des conversations : `conversations`, sinon la première liste (trois niveaux au plus) dont un objet est une conversation.
 function conversationsDeBoite(j) {
-  if (Array.isArray(j)) return j.some(idConvBoite) ? { liste: j, chemin: '[]' } : null;
+  if (Array.isArray(j)) return j.some(estConvBoite) ? { liste: j, chemin: '[]' } : null;
   if (!j || typeof j !== 'object') return null;
-  if (Array.isArray(j.conversations)) return { liste: j.conversations, chemin: 'conversations' };
+  if (Array.isArray(j.conversations)) return !j.conversations.length || j.conversations.some(estConvBoite) ? { liste: j.conversations, chemin: 'conversations' } : null;
   const file = [[j, '', 0]];
   while (file.length) {
     const [o, ch, d] = file.shift();
     for (const k of Object.keys(o).slice(0, 40)) {
       const v = o[k], c = ch ? ch + '.' + k : k;
-      if (Array.isArray(v)) { if (v.some(idConvBoite)) return { liste: v, chemin: c.slice(0, 80) }; }
+      if (Array.isArray(v)) { if (v.some(estConvBoite)) return { liste: v, chemin: c.slice(0, 80) }; }
       else if (v && typeof v === 'object' && d < 2) file.push([v, c, d + 1]);
     }
   }
@@ -9200,6 +9211,21 @@ function estPdfB64(b64) {
   try { const t = atob(String(b64 || '').slice(0, 8)); return t.length >= 4 && t.slice(0, 4) === '%PDF'; } catch (_) { return false; }
 }
 
+// 17 déc. (constat 4) : le n° de transaction porté par l'ADRESSE d'un bordereau Vinted (`…/transactions/{tx}/…`), sur un
+// hôte de Vinted seulement ; sinon '' (aucune identité : jamais déduite d'autre chose).
+function txDeLAdresseBordereau(url) {
+  let u = null; try { u = new URL(String(url || ''), 'https://www.vinted.fr'); } catch (_) { return ''; }
+  if (!/(^|\.)vinted\.(fr|com|it|de|net)$/i.test(u.hostname)) return '';
+  const m = /\/transactions\/(\d{4,20})(?:\/|$)/.exec(u.pathname);
+  return m ? m[1] : '';
+}
+// …et le n° d'EXPÉDITION (`…/shipments/{id}/…`), une autre identité (relié par la transaction rangée qui le porte).
+function shipDeLAdresseBordereau(url) {
+  let u = null; try { u = new URL(String(url || ''), 'https://www.vinted.fr'); } catch (_) { return ''; }
+  if (!/(^|\.)vinted\.(fr|com|it|de|net)$/i.test(u.hostname)) return '';
+  const m = /\/shipments\/(\d{1,20})(?:\/|$)/.exec(u.pathname);
+  return m ? m[1] : '';
+}
 // Range le dernier bordereau (PDF) telecharge, pour que l'app le tamponne.
 // Rend true si la base l'a RANGÉ, false sinon.
 async function storeLabel(domain, url, b64) {
@@ -9207,20 +9233,33 @@ async function storeLabel(domain, url, b64) {
   const uid = await activeAccountId(domain);
   if (!uid) return false;
   // À quel colis appartient ce PDF ? Le téléchargement ne le dit pas. On ne
-  // DEVINE pas (§24) : soit on l'a envoyé télécharger CETTE vente-là (rendez-
-  // vous ci-dessus, identité certaine), soit il n'y a QU'UN SEUL colis possible
-  // pour ce compte — là ce n'est plus une supposition, c'est le seul candidat.
+  // DEVINE pas (§24, §5 identité) : soit on l'a envoyé télécharger CETTE vente-là
+  // (rendez-vous ci-dessus, identité certaine), soit l'ADRESSE du PDF porte le n°
+  // de transaction d'une vente LUE de ce compte (`/transactions/{tx}/…`).
+  // ⚠️⚠️ 17 déc. (audit extension, constat 4) — « LE SEUL CANDIDAT » EST RETIRÉ. Avant : sans rendez-vous, le PDF
+  //    était relié à la vente si elle était la SEULE « à expédier » sans bordereau — une identité par élimination
+  //    (une vente neuve pas encore lue ⇒ le PDF de la neuve relié à l'ancienne, mauvais N° tamponné), et une
+  //    lecture ratée des bordereaux déjà captés valait « aucun ». Désormais : identité de la vente ou rien ; et une
+  //    lecture ratée de la liste des ventes est « pas su » : RIEN n'est écrit (pas même `label_latest`).
   let tx = await bordereauAttendu(uid);
-  if (!tx) try {
-    // §4.4 : la liste des ventes seulement, jamais la ligne entière.
-    const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=ventes:data->payload->my_orders`);
-    const ventes = (rows && rows[0] && Array.isArray(rows[0].ventes) && rows[0].ventes) || [];
-    const dejaCapte = new Set();
-    const cur = await sbGetTout(`app_data?id=like.harvest_${uid}_label_*&select=tx:meta->>tx`); // §4.5 : un compte à fort volume dépasse 1000 bordereaux — sbGet tronquait en silence
-    for (const r of (cur || [])) if (r && r.tx) dejaCapte.add(String(r.tx));
-    const cands = ventes.filter(o => o && o.transaction_id != null && A_EXPEDIER(o) && !dejaCapte.has(String(o.transaction_id)));
-    if (cands.length === 1) tx = String(cands[0].transaction_id);
-  } catch (_) { /* sans certitude, le PDF reste simplement « le dernier capté » */ }
+  if (!tx) {
+    let txUrl = txDeLAdresseBordereau(url);
+    // L'adresse porte le n° d'EXPÉDITION (`/shipments/{id}/…`) : la transaction rangée qui porte CE n° (une seule), sinon rien.
+    const shipUrl = !txUrl ? shipDeLAdresseBordereau(url) : '';
+    if (shipUrl) {
+      const tr = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&data->payload->transaction->shipment->>id=eq.${shipUrl}&select=id`);   // §4.5 : une famille se lit paginée
+      if (tr === null) { await noterDiag('label_expedition_pas_su'); logActivity('⚠️ Bordereau lu, mais sa vente n\'a pas pu être retrouvée (base muette) : rien n\'est rangé (réessaie)'); return false; }
+      const ids = (tr || []).map((r) => /_txn_(\d{4,20})$/.exec(String((r && r.id) || ''))).filter(Boolean).map((m) => m[1]);
+      if (ids.length === 1) txUrl = ids[0];
+    }
+    if (txUrl) {
+      // §4.4 : la liste des ventes seulement, jamais la ligne entière.
+      const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=ventes:data->payload->my_orders`);
+      if (rows === null) { await noterDiag('label_ventes_pas_su'); logActivity('⚠️ Bordereau lu, mais la liste des ventes n\'a pas pu être relue : rien n\'est rangé (réessaie)'); return false; }
+      const ventes = (rows && rows[0] && Array.isArray(rows[0].ventes) && rows[0].ventes) || [];
+      if (ventes.some((o) => o && o.transaction_id != null && String(o.transaction_id) === txUrl)) tx = txUrl;
+    }
+  }
   const data = { uid, url, capturedAt: new Date().toISOString(), pdfB64: b64, ...(tx ? { tx } : {}) };
   const lignes = [{ id: `harvest_${uid}_label_latest`, data }];
   if (tx) lignes.unshift({ id: `harvest_${uid}_label_${tx}`, data });
@@ -10316,6 +10355,18 @@ async function noterUrlLabel(url, ok) {
   } catch (_) {}
 }
 
+// 17 déc. (constat 5) : d'où vient un PDF téléchargé ? 'vinted' : l'hôte EST Vinted (ancré) ; 'transporteur' : l'hôte est un
+// transporteur connu ET la page de départ est Vinted (ancré) ; sinon null (ce n'est pas un bordereau de Vinted).
+const HOTE_VINTED_BORD = /(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr|net)$/i;
+const HOTE_TRANSP_BORD = /(^|\.)(mondialrelay\.(fr|be|com|es|nl)|chronopost\.fr|vintedgo\.com|inpost\.(fr|eu|pl)|laposte\.fr|colissimo\.fr|relaiscolis\.com|dpd\.(fr|com)|ups\.com|shop2shop\.fr)$/i;
+function origineTelechargementBordereau(url, ref) {
+  let h = '', hr = '';
+  try { const u = new URL(String(url || '')); if (u.protocol !== 'https:') return null; h = u.hostname; } catch (_) { return null; }
+  try { hr = ref ? new URL(String(ref)).hostname : ''; } catch (_) { hr = ''; }
+  if (HOTE_VINTED_BORD.test(h)) return 'vinted';
+  if (hr && /(^|\.)vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)$/i.test(hr) && HOTE_TRANSP_BORD.test(h)) return 'transporteur';
+  return null;
+}
 // Un téléchargement vient de démarrer. Est-ce un bordereau Vinted ?
 async function capterTelechargement(item) {
   try {
@@ -10328,9 +10379,12 @@ async function capterTelechargement(item) {
     // Un PDF téléchargé depuis Vinted (ou par un lien venant de Vinted). Le
     // label peut être hébergé par le transporteur : on accepte aussi un
     // référent Vinted, sinon on raterait Mondial Relay / Chronopost.
+    // ⚠️ 17 déc. (audit extension, constat 5) : jugé sur l'HÔTE, ancré. Avant, `vinted\.fr` cherché N'IMPORTE OÙ
+    //    dans l'adresse ou le référent : `…/guide-vinted.fr.pdf`, une recherche Google « vinted.fr bordereau »,
+    //    `notvinted.fr` passaient pour Vinted, et leur PDF devenait « le bordereau ».
     const ref = String((item && item.referrer) || '');
-    const deVinted = /vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr|net)/i.test(url) || /vinted\.(fr|com|it|de|be|nl|es|pt|at|lu|ie|fi|sk|lt|gr|hr)/i.test(ref);
-    if (!deVinted) return;
+    const origineBord = origineTelechargementBordereau(url, ref);
+    if (!origineBord) return;
     // Un reçu / une facture n'est pas un bordereau (même distinction qu'inject.js).
     const estRecu = /invoice|receipt|facture|re[çc]u|billing/i.test(url);
     let b64 = null;
@@ -10338,9 +10392,16 @@ async function capterTelechargement(item) {
       // On relit le fichier depuis son URL, avec la session du navigateur.
       // Si le lien est à usage unique ou hors permissions, on n'insiste pas :
       // l'URL apprise sert quand même (c'est elle qui manquait).
-      const res = await fetch(url, { credentials: 'include' });
-      if (res.ok) {
-        const buf = await res.arrayBuffer();
+      // 17 déc. (constat 5) : une adresse de Vinted se relit PAR LA FILE (`requeteVinted` : une à la fois, pause
+      //    429/403, arrêt anti-robot, prudence) ; celle d'un transporteur (lien venu de Vinted) directement.
+      const relire = async () => { const res = await fetch(url, { credentials: 'include' }); let buf = null; if (res.ok) { try { buf = await res.arrayBuffer(); } catch (_) { buf = null; } } return { status: res.status, ok: res.ok, json: null, buf, retryAfter: (res.headers && typeof res.headers.get === 'function' && res.headers.get('retry-after')) || null }; };
+      let hoteBord = 'www.vinted.fr'; try { hoteBord = new URL(url).hostname; } catch (_) {}
+      const lu = origineBord === 'vinted'
+        ? await requeteVinted('bordereau', () => relire().catch(() => ({ status: 0, ok: false, json: null, buf: null })), { domain: hoteBord }, formeRequete('GET', url))
+        : await relire();
+      if (lu && lu.pause) noterDiag('label_relecture_en_pause');
+      if (lu && lu.ok && lu.buf) {
+        const buf = lu.buf;
         if (buf.byteLength && buf.byteLength < 4000000 && estPdfOctets(new Uint8Array(buf, 0, Math.min(8, buf.byteLength)))) {
           const bytes = new Uint8Array(buf);
           let bin = '';
@@ -10623,7 +10684,7 @@ let _fileRequetes = Promise.resolve();
 //    compris). Au-delà de `FILE_VINTED.maxMs` (la moisson entière : `maxMoissonMs`),
 //    la place est rendue avec une issue « incertaine » (status 0, `delai`), et
 //    c'est noté. Le minuteur est `AbortSignal.timeout` (horloge du navigateur).
-const FILE_VINTED = { maxMs: 90000, maxMoissonMs: 240000 };
+const FILE_VINTED = { maxMs: 90000, maxMoissonMs: 240000, maxTardiveMs: 300000 };   // 17 déc. : une tardive garde la place 5 min de plus au plus
 function delaiFile(p, ms) {
   return new Promise((ok, ko) => {
     let fini = false;
@@ -10685,29 +10746,49 @@ function requeteVinted(quoi, fn, qui, req) {
     //    (capture passive, aucune requête) ou SA reprise — comme avant.
     const rb = await robotDeLaRequete(qui);
     if (rb) { noterDiag('vinted_robot_refus_file'); return { status: 0, ok: false, json: null, text: '', pause: true, robot: true, raison: rb }; }
-    const r = await delaiFile(fn(), quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);
+    // ⚠️⚠️ 17 déc. (audit extension, constat 6) — UNE REQUÊTE EN RETARD GARDE SA PLACE.
+    //    Avant : au bout de `maxMs`, la place était rendue alors que la requête volait encore (rien ne l'annule) :
+    //    deux requêtes Vinted en vol (§3 « une à la fois »), et le 429/403 de la tardive n'était vu de personne
+    //    (ni pause, ni prudence, la suivante partait). Désormais l'appelant reçoit toujours « délai » (pas su) au
+    //    bout de `maxMs`, mais la FILE attend la fin réelle de la requête (bornée par `maxTardiveMs` : un onglet
+    //    gelé ne bloque pas le worker pour toujours), et sa réponse tardive passe par les MÊMES freins.
+    let enVol;
+    try { enVol = Promise.resolve(fn()); } catch (e) { enVol = Promise.reject(e); }
+    const r = await delaiFile(enVol, quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);
     if (r) vigieRequete(quoi, req, r);   // 22 déc. (`vigievinted`) : la forme de la réponse comparée à l'attendue, sans attendre, sans valeur
-    if (r && r.delai) noterDiag(`file_vinted_delai_${String(quoi || '').replace(/[^a-z]/g, '').slice(0, 12)}`);
-    if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), req || null);
-    if (r && freinVinted(r.status)) noterRefusVinted(quoi, req || null, r, qui);   // 5.568 : la forme du refus, pour en prouver la cause
-    // (Un 403 sur le dressing PUBLIC d'un autre membre parle de CE membre — profil fermé —, pas de la
-    //  session qui lit : il a sa propre règle, `vrmEnLigneFreins`. Un 429 ou un captcha, si.)
-    const surAutreMembre = quoi === 'public' && Number(r && r.status) === 403;
-    if (r && refusDeVinted(r) && !surAutreMembre) await poserPrudence(qui, Number(r.status) || 0, quoi);
-    // 5.370 (discrétion) : le carnet des 7 jours (403/429 + la pause), et l'ARRÊT NET sur une
-    //    vérification demandée (captcha) — jusqu'à SA reprise.
-    if (r && freinVinted(r.status) && !surAutreMembre) { const u = await uidDeQui(qui).catch(() => null); if (u) { noterCarnet(u, String(Number(r.status))); noterCarnet(u, 'pause'); } }
-    if (r && !surAutreMembre && estCaptchaVinted(r)) await poserCaptcha(qui, Number(r.status) || 0);
-    // (ajout validé) 6. Une requête de L'ONGLET refusée 401 : la session Vinted du compte a
-    //    expiré ⇒ arrêt de ses gestes automatiques (aucune nouvelle tentative en boucle) ;
-    //    une réponse réussie de l'onglet sur ce compte le lève.
-    if (r && r.viaPage && Number(r.status) === 401) await poserArret(qui, 'deconnecte', 401);
-    else if (r && r.viaPage && r.ok) await leverDeconnecte(qui);
+    if (r && r.delai) {
+      noterDiag(`file_vinted_delai_${String(quoi || '').replace(/[^a-z]/g, '').slice(0, 12)}`);
+      const fin = enVol.then((rt) => (rt && !rt.delai ? freinsReponseVinted(rt, quoi, qui, req) : null)).catch(() => null);
+      tardive = delaiFile(fin.then(() => ({ status: 0 })), FILE_VINTED.maxTardiveMs)
+        .then((x) => { if (x && x.delai) noterDiag('file_vinted_tardive_lachee'); }, () => {});
+      return r;
+    }
+    await freinsReponseVinted(r, quoi, qui, req);
     return r;
   };
+  let tardive = null;
   const suite = _fileRequetes.then(tour, tour);
-  _fileRequetes = suite.then(() => {}, () => {});
+  _fileRequetes = suite.then(() => tardive, () => tardive).then(() => {}, () => {});
   return suite;
+}
+// Les freins d'une réponse de Vinted (pause 429/403, prudence, carnet, captcha, session expirée) — la même règle pour une
+// réponse à l'heure et pour une réponse tardive (17 déc., constat 6).
+async function freinsReponseVinted(r, quoi, qui, req) {
+  if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), req || null);
+  if (r && freinVinted(r.status)) noterRefusVinted(quoi, req || null, r, qui);   // 5.568 : la forme du refus, pour en prouver la cause
+  // (Un 403 sur le dressing PUBLIC d'un autre membre parle de CE membre — profil fermé —, pas de la
+  //  session qui lit : il a sa propre règle, `vrmEnLigneFreins`. Un 429 ou un captcha, si.)
+  const surAutreMembre = quoi === 'public' && Number(r && r.status) === 403;
+  if (r && refusDeVinted(r) && !surAutreMembre) await poserPrudence(qui, Number(r.status) || 0, quoi);
+  // 5.370 (discrétion) : le carnet des 7 jours (403/429 + la pause), et l'ARRÊT NET sur une
+  //    vérification demandée (captcha) — jusqu'à SA reprise.
+  if (r && freinVinted(r.status) && !surAutreMembre) { const u = await uidDeQui(qui).catch(() => null); if (u) { noterCarnet(u, String(Number(r.status))); noterCarnet(u, 'pause'); } }
+  if (r && !surAutreMembre && estCaptchaVinted(r)) await poserCaptcha(qui, Number(r.status) || 0);
+  // (ajout validé) 6. Une requête de L'ONGLET refusée 401 : la session Vinted du compte a
+  //    expiré ⇒ arrêt de ses gestes automatiques (aucune nouvelle tentative en boucle) ;
+  //    une réponse réussie de l'onglet sur ce compte le lève.
+  if (r && r.viaPage && Number(r.status) === 401) await poserArret(qui, 'deconnecte', 401);
+  else if (r && r.viaPage && r.ok) await leverDeconnecte(qui);
 }
 
 // Un GET Vinted authentifie pour un compte donne (depuis le navigateur).
@@ -16150,8 +16231,9 @@ function A_EXPEDIER(o) {
 // domicile, finalisé, annulé, remboursé, retour). Lire une conversation de trop
 // est une LECTURE bornée sans risque ; en manquer une fait perdre un colis —
 // l'asymétrie penche vers l'élargissement. EXPRESSION IDENTIQUE à
-// `isAtRelayStatus` (src/App.jsx), §11 : les deux comparées par audit-coherence.
-const AT_RELAY = (s) => !!(s) && !/livr[ée]\s+(?:chez|à\s+(?:ton|votre|son)\s+domicile|à\s+domicile)/i.test(s) && !/finalis|termin|annul|rembours|retour/i.test(s) && ((/d[ée]pos[ée]|arriv[ée]/i.test(s) && /point\s+relais|bureau\s+de\s+poste|casier|consigne|locker|vinted\s*go|point\s+de\s+retrait/i.test(s)) || /pr[êe]t\s+à\s+[êe]tre\s+retir/i.test(s) || (/disponible|à\s+retirer|au\s+point\s+de\s+retrait/i.test(s) && /relais|bureau\s+de\s+poste|casier|consigne|point|retrait|locker|vinted\s*go/i.test(s)));
+// `isAtRelayStatus` (src/App.jsx), §11 : les deux comparées par audit-coherence. 5.681 (17 déc., D7) : + `cancel|refund`, qui
+// manquaient ici (le corpus élargi d'audit-coherence l'a vu).
+const AT_RELAY = (s) => !!(s) && !/livr[ée]\s+(?:chez|à\s+(?:ton|votre|son)\s+domicile|à\s+domicile)/i.test(s) && !/finalis|termin|annul|rembours|retour|cancel|refund/i.test(s) && ((/d[ée]pos[ée]|arriv[ée]/i.test(s) && /point\s+relais|bureau\s+de\s+poste|casier|consigne|locker|vinted\s*go|point\s+de\s+retrait/i.test(s)) || /pr[êe]t\s+à\s+[êe]tre\s+retir/i.test(s) || (/disponible|à\s+retirer|au\s+point\s+de\s+retrait/i.test(s) && /relais|bureau\s+de\s+poste|casier|consigne|point|retrait|locker|vinted\s*go/i.test(s)));
 // ══════════════════════════════════════════════════════════════════════════════
 // LE CODE DE RETRAIT VINTED GO EST DANS LA CONVERSATION, PAS DANS UN EMAIL
 // ══════════════════════════════════════════════════════════════════════════════
@@ -45155,6 +45237,10 @@ const RETOURS_MAX = 12, RETOURS_MS = 24 * 3600000;
 async function lireRetours() {
   try { const l = (await chrome.storage.local.get(RETOURS_CLE))[RETOURS_CLE]; return (Array.isArray(l) ? l : []).filter((x) => x && Date.now() - Number(x.at || 0) < RETOURS_MS); } catch (_) { return null; }
 }
+// 5.681 (revue F3) : les écritures de la liste passent UNE à UNE (deux retours simultanés en perdaient un), et une lecture ratée
+//    n'écrit RIEN (§5) — jamais la liste remplacée par une seule entrée. La chaîne n'est qu'un ordre d'exécution (aucune donnée).
+let _retoursChaine = Promise.resolve();
+function avecRetoursEnOrdre(fn) { const p = _retoursChaine.then(fn, fn); _retoursChaine = p.catch(() => {}); return p; }
 async function publierRetour(r, opts = {}) {
   const x = retourRange(r);
   if (!x) return null;
@@ -45163,23 +45249,31 @@ async function publierRetour(r, opts = {}) {
     origine: ['clic', 'app', 'auto'].includes(o.origine) ? o.origine : 'clic', vu: false,
     ...(/^\d{1,20}$/.test(String(o.uid || '')) ? { uid: String(o.uid) } : {}), ...(/^[\w-]{1,40}$/.test(String(o.cible || '')) ? { cible: String(o.cible) } : {}),
     ...(o.titre ? { titre: String(o.titre).slice(0, 80) } : {}), ...(o.refaire && typeof o.refaire === 'object' ? { refaire: o.refaire } : {}) });
-  try {
-    const l = (await lireRetours()) || [];
-    l.push(ent);
-    await chrome.storage.local.set({ [RETOURS_CLE]: l.slice(-RETOURS_MAX) });
-  } catch (_) { return null; }
+  const ecrit = await avecRetoursEnOrdre(async () => {
+    try {
+      const l = await lireRetours();
+      if (l === null) return false;                            // lecture ratée : rien d'écrit
+      l.push(ent);
+      await chrome.storage.local.set({ [RETOURS_CLE]: l.slice(-RETOURS_MAX) });
+      return true;
+    } catch (_) { return false; }
+  });
+  if (!ecrit) return null;
   try { Promise.resolve(notifierApp({ type: 'maj', quoi: 'retour-action', id: ent.id })).catch(() => {}); } catch (_) {}
   return ent;
 }
 async function retourVu(id) {
-  try {
-    const l = (await lireRetours()) || [];
-    const x = l.find((y) => y && y.id === String(id || ''));
-    if (!x) return { ok: false };
-    x.vu = true;
-    await chrome.storage.local.set({ [RETOURS_CLE]: l });
-    return { ok: true };
-  } catch (_) { return { ok: false }; }
+  return avecRetoursEnOrdre(async () => {
+    try {
+      const l = await lireRetours();
+      if (l === null) return { ok: false };                    // 5.681 (revue F3) : lecture ratée ⇒ rien d'écrit
+      const x = l.find((y) => y && y.id === String(id || ''));
+      if (!x) return { ok: false };
+      x.vu = true;
+      await chrome.storage.local.set({ [RETOURS_CLE]: l });
+      return { ok: true };
+    } catch (_) { return { ok: false }; }
+  });
 }
 // Pour l'app : la forme rangée, sans `refaire` (le message d'origine ne quitte pas ce navigateur).
 async function retoursPourApp() {
@@ -47228,14 +47322,20 @@ async function ecrireDistVus(vus) {
 // L'issue : notée ICI d'abord (un redémarrage ne la perd pas), puis écrite dans la ligne ; ratée ⇒ rejouée au passage suivant.
 async function finirDist(id, moi, d, etat, res, cond) {
   const data = Object.assign({}, d, { etat }, res || {}, etat === 'attente' ? {} : { finiLe: Date.now() });
-  const vus = (await lireDistVus()) || {};
-  vus[id] = Object.assign({}, vus[id] || {}, { at: (vus[id] && vus[id].at) || Date.now(), d: data, cond: cond || null, ecrit: false });
-  await ecrireDistVus(vus);
+  // 5.681 (revue F2, §5 « une lecture ratée n'écrit RIEN ») : un registre illisible n'est JAMAIS réécrit avec cette seule entrée
+  //    (il effacerait les commandes déjà prises, qui seraient alors REJOUÉES) — l'issue part seulement vers la ligne.
+  const vus = await lireDistVus();
+  if (vus !== null) {
+    vus[id] = Object.assign({}, vus[id] || {}, { at: (vus[id] && vus[id].at) || Date.now(), d: data, cond: cond || null, ecrit: false });
+    await ecrireDistVus(vus);
+  } else noterDiag('distance_registre_illisible');
   const ok = await relaisEcrire(id, moi, data, cond || null);
   if (ok === null) { noterDiag('distance_issue_ecriture_ratee'); return null; }
-  const v2 = (await lireDistVus()) || {};
-  if (etat === 'attente') delete v2[id]; else v2[id] = { at: (v2[id] && v2[id].at) || Date.now(), ecrit: true };
-  await ecrireDistVus(v2);
+  const v2 = await lireDistVus();
+  if (v2 !== null) {
+    if (etat === 'attente') delete v2[id]; else v2[id] = { at: (v2[id] && v2[id].at) || Date.now(), ecrit: true };
+    await ecrireDistVus(v2);
+  }
   if (etat !== 'attente' && etat !== 'pris') distanceAvertir(id);
   if (etat === 'fait' || etat === 'refuse') sansRejet(poserBandeau(id, etat === 'fait' ? 'ok' : 'geste', etat === 'fait' ? '' : String((res && res.raison) || '')), 'bandeau');   // 5.594 (`captevol`)
   return ok;
@@ -47248,7 +47348,8 @@ async function viderDistIssues(moi) {
     if (!v || v.ecrit !== false || !v.d || !ADIST_RE_ID.test(id)) continue;
     const ok = await relaisEcrire(id, moi, v.d, v.cond || null);
     if (ok === null) continue;
-    const v2 = (await lireDistVus()) || {};
+    const v2 = await lireDistVus();
+    if (v2 === null) return;                                   // 5.681 (revue F2) : registre illisible ⇒ rien réécrit
     if (v.d.etat === 'attente') delete v2[id]; else v2[id] = { at: v.at || Date.now(), ecrit: true };
     await ecrireDistVus(v2);
   }
@@ -47763,7 +47864,7 @@ async function distanceTickUn(source) {
   const rendreTour = async () => { if (!pilote) await tourRendre().catch(() => false); };
   const pris = await relaisEcrire(x.id, moi, dPris, 'attente');
   if (pris !== true) { issues.push(pris === null ? 'pas-su' : 'annulee'); await rendreTour(); return { lu: true, n: rows.length, issues, retenues }; }
-  { const v = (await lireDistVus()) || {}; v[x.id] = { at: Date.now() }; if (!(await ecrireDistVus(v))) { issues.push('stockage'); await rendreTour(); return { lu: true, n: rows.length, issues }; } }   // AVANT d'agir
+  { const v = await lireDistVus(); if (v !== null) v[x.id] = { at: Date.now() }; if (v === null || !(await ecrireDistVus(v))) { issues.push('stockage'); await rendreTour(); return { lu: true, n: rows.length, issues }; } }   // AVANT d'agir
   _distEnCours = x.id;
   await publierPresence(moi, true, ouverts).catch(() => {});
   noterDiag('distance_' + x.c.site + '_' + x.c.geste);
@@ -66083,6 +66184,14 @@ function rangerVcVentes(m) {
   _vcVentesChaine = run.then(() => {}, () => {});
   return run;
 }
+// 5.677.0 (17 déc., stats-tous-sites) LA MARQUE D'UNE ANNONCE OU D'UNE VENTE, LUE DANS SON CHAMP (Vestiaire `brandName`,
+// Leboncoin l'attribut `brand`) : un nom court (≤ 60, sans balise), sinon '' — jamais tirée d'un titre.
+// Leboncoin : `attributes: [{ key: 'brand', value, value_label }]` (forme mesurée de `__NEXT_DATA__`, lbc-inject.js).
+function marqueAttributLbc(ad) {
+  const a = ad && Array.isArray(ad.attributes) ? ad.attributes.find((x) => x && x.key === 'brand') : null;
+  return a ? marqueLueSite(typeof a.value_label === 'string' && a.value_label ? a.value_label : a.value) : '';
+}
+function marqueLueSite(v) { const t = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''; return t && t.length <= 60 && !/[<>{}]/.test(t) ? t : ''; }
 async function rangerVcVentesMaintenant(m) {
   const rows = await sbGet('app_data?id=eq.vc_ventes&select=data');
   if (rows === null) return false;
@@ -66117,6 +66226,8 @@ async function rangerVcVentesMaintenant(m) {
       limite: x.limite || prev.limite || '', suivi: x.suivi || prev.suivi || '', transporteur: x.transporteur || prev.transporteur || '',
       // 5.316 : le titre affiché et la photo ; et ce que la page « suivi » a appris (gardé).
       titre: x.titre || prev.titre || '', photo: x.photo || prev.photo || '',
+      // 5.677.0 (17 déc.) — la MARQUE lue à part (`brandName` de Vestiaire), gardée ; jamais tirée du titre.
+      ...(marqueLueSite(x.marque) || marqueLueSite(prev.marque) ? { marque: marqueLueSite(x.marque) || marqueLueSite(prev.marque) } : {}),
       ...(prev.bordereau ? { bordereau: prev.bordereau } : {}), ...(prev.statutVc ? { statutVc: prev.statutVc } : {}), ...(prev.paiementEstime ? { paiementEstime: prev.paiementEstime } : {}), ...(verseLeVc(prev.verseLe) ? { verseLe: verseLeVc(prev.verseLe) } : {}), ...(prev.etapesVc ? { etapesVc: prev.etapesVc } : {}),
       // 5.383 (15 nov.) — L'ÉTAT LE PLUS FRAIS GAGNE (§5) : chaque fait porte SON heure. `aExpedierAt` = la
       // dernière lecture de « à expédier » qui la LISTAIT ; `etapesAt` (posé par la frise, `rangerVcTimeline`)
@@ -69740,7 +69851,7 @@ async function storeLbcListingsUneFois(url, listings,owner) {
       //    jamais un plein. La référence ne tombe que si une description LUE ne
       //    la porte plus (il l'a retirée de son annonce).
       const _vide=(v)=>v==null||v==='';
-      for(const k of ['account','accountName','accountType','price','url','category'])if(_vide(l[k])&&!_vide(ancien[k]))n[k]=ancien[k];
+      for(const k of ['account','accountName','accountType','price','url','category','marque'])if(_vide(l[k])&&!_vide(ancien[k]))n[k]=ancien[k];
       if(_vide(l.body)){if(!_vide(ancien.body))n.body=ancien.body;if(_vide(l.ref)&&!_vide(ancien.ref))n.ref=ancien.ref;}
       // ⚠️ (22 oct., revue) LA CAPTURE LA PLUS RÉCENTE GAGNE : revue maintenant,
       //    elle n'est plus « plus vue » ; une pause posée d'ici il y a plus d'une
@@ -69768,7 +69879,11 @@ async function storeLbcListingsUneFois(url, listings,owner) {
     // (22 oct.) On garde les autres clés de la ligne — `lectures`, la date de la
     // dernière liste COMPLÈTE de chaque compte — : réécrire `{items,…}` seul les
     // effaçait à chaque annonce vue.
-    const _okFlux = await supabaseUpsert('app_data', [{ id: 'lbc_listings', data: Object.assign({}, (prevRows[0] && prevRows[0].data) || {}, { items: merged, updatedAt: new Date().toISOString(), lastUrl: url }) }], 'id',owner);
+    // 5.677.0 (17 déc.) — la carte { id d'annonce → marque } (petite, lue seule par l'app : `select=m:data->marques`) ; une
+    // marque connue reste (l'annonce vendue garde la sienne), jamais tirée du titre.
+    const _marquesLbc = Object.assign({}, ((prevRows[0] && prevRows[0].data && prevRows[0].data.marques) || {}));
+    for (const [k, v] of Object.entries(merged)) { const mq = marqueLueSite(v && v.marque); if (mq) _marquesLbc[k] = mq; }
+    const _okFlux = await supabaseUpsert('app_data', [{ id: 'lbc_listings', data: Object.assign({}, (prevRows[0] && prevRows[0].data) || {}, { items: merged, marques: _marquesLbc, updatedAt: new Date().toISOString(), lastUrl: url }) }], 'id',owner);
     await noterFlux('leboncoin', _okFlux === true);
     if(_okFlux===true)notifierApp({type:'maj',quoi:'lbc'});
     if(_okFlux===true)await capteLbc('annonces',listings,(l)=>l.account||l.lbcUser,(l)=>String(l.id),(l)=>l.publieeLe||l.first_publication_date||null);   // 5.377
@@ -72787,6 +72902,8 @@ async function handleLbcRaw(url, body, sessionPage,ownerAttendu=null) {
           accountName: aMoiParSession&&sessListe.prive?sessListe.name:String((node.owner && (node.owner.name || node.owner.pseudo)) || node.owner_name || '') || (aMoiParSession ? sessListe.name || null : null),
           platform: 'leboncoin',
           ...statsAnnonceLbc(node),
+          // 5.677.0 (17 déc.) — la MARQUE de l'attribut `brand` de l'annonce, quand sa catégorie en a un ; jamais le titre.
+          ...(marqueAttributLbc(node) ? { marque: marqueAttributLbc(node) } : {}),
         });
       }
     }

@@ -29,7 +29,11 @@
   const attentesMoi = new Map(); // jeton → résoudre
   let ordreEnCours = false;
   try {
-    window.addEventListener('message', (event) => {
+    // 17 déc. (audit extension, constat 3) : les messages de la page n'arrivent plus que par le canal privé de vc.js
+    // (`__vrmCanalVc`, monde isolé : la page ne le voit pas) ; un script de la page qui imite `CANCALE_VC` sur `window`
+    // n'est plus entendu. Pas de canal ⇒ rien n'est cru.
+    const canal = globalThis.__vrmCanalVc;
+    if (canal && typeof canal.ecouter === 'function') canal.ecouter((event) => {
       const d = event && event.data;
       if (event.source !== window || !d || d.__tag !== 'CANCALE_VC') return;
       if (d.kind === 'vcsupprimevu') {
@@ -49,7 +53,8 @@
     const j = jeton();
     const t = setTimeout(() => { if (attentesMoi.delete(j)) res(null); }, 3000);
     attentesMoi.set(j, (m) => { clearTimeout(t); res(m); });
-    window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'moietat', jeton: j }, location.origin);
+    const c = globalThis.__vrmCanalVc;   // 17 déc. : canal privé, sinon « pas su » tout de suite
+    if (!c || typeof c.envoyer !== 'function' || !c.envoyer({ __tag: 'CANCALE_VC_ORDRE', kind: 'moietat', jeton: j })) { if (attentesMoi.delete(j)) { clearTimeout(t); res(null); } }
   });
 
   function verificationVisible() {

@@ -148,12 +148,14 @@ function pageVc() {
   const posts = [];
   const reponses = {};
   const win = {
-    postMessage: (m) => posts.push(copie(m)),
+    // 17 déc. (5.677) : le capteur parle par son PORT PRIVÉ (remis par `window` au chargement) — ce qui y passe est noté ici.
+    postMessage: (m, _o, ports) => { if (ports && ports[0]) { ports[0].on('message', (x) => posts.push(copie(x))); return; } posts.push(copie(m)); },
     fetch: async (u) => { const b = reponses[u] || '{}'; return { status: 200, headers: { get: () => 'application/json' }, clone() { return this; }, text: async () => b }; },
     addEventListener() {},
   };
   const ctx = { window: win, document: { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {} }, location: { origin: 'https://fr.vestiairecollective.com', pathname: '/members/profile/', href: 'https://fr.vestiairecollective.com/members/profile/' }, history: { pushState() {}, replaceState() {} },
-    URL, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math };
+    URL, console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math,
+    MessageChannel: require('./_canal-banc.cjs').MessageChannelBanc };
   vm.createContext(ctx); vm.runInContext(INJ, ctx, { filename: 'vc-inject.js' });
   const charge = async (url, corps) => { reponses[url] = JSON.stringify(corps); await win.fetch(url); await attendre(15); return posts.filter((p) => p.__tag === 'CANCALE_VC').pop(); };
   return { charge, posts };
@@ -178,9 +180,12 @@ async function vestiaire() {
     const RELAIS = fs.readFileSync(F.relais, 'utf8');
     const envois = []; let ecoute = null;
     const win = { addEventListener: (t, f) => { if (t === 'message') ecoute = f; }, postMessage() {} };
-    const ctx = { window: win, chrome: { runtime: { id: 'banc', sendMessage: (m, cb) => { envois.push(copie(m)); if (cb) cb(); }, lastError: null } }, location: { href: 'https://fr.vestiairecollective.com/' }, URL, console, setTimeout, clearTimeout, JSON, Date, Math, Map, Set };
+    const ctx = { window: win, chrome: { runtime: { id: 'banc', sendMessage: (m, cb) => { envois.push(copie(m)); if (cb) cb(); }, lastError: null } }, location: { href: 'https://fr.vestiairecollective.com/', origin: 'https://fr.vestiairecollective.com' }, URL, console, setTimeout, clearTimeout, JSON, Date, Math, Map, Set };
     vm.createContext(ctx); vm.runInContext(RELAIS, ctx, { filename: 'vc.js' });
-    if (ecoute) ecoute({ source: win, data: d });
+    // 17 déc. (5.677) : vc.js ne croit que le port privé remis au chargement ; le message passe par SON gestionnaire de ce port.
+    const canalR = new (require('./_canal-banc.cjs').MessageChannelBanc)();
+    if (ecoute) ecoute({ source: win, origin: 'https://fr.vestiairecollective.com', data: { __tag: 'CANCALE_VC_CANAL' }, ports: [canalR.port2] });
+    if (typeof canalR.port2.onmessage === 'function') canalR.port2.onmessage({ data: copie(d) });
     const m = envois.find((x) => x && x.action === 'vcAnnonces');
     const x = m && m.items && m.items.find((y) => y.id === 'P900');
     dit(x && x.titre === 'Baskets Nike Dunk Low' && x.photo && x.prix && x.prix.valeur === 99 && x.statut === 'on_sale' && Array.isArray(m.forme) && m.forme.length > 0, 'V1 · le relais vc.js passe la fiche et sa forme au fond', JSON.stringify(x));

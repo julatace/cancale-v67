@@ -27,20 +27,36 @@
   //    la page n'a pas `canal` (fermeture) : il ne peut ni écrire au fond ni lire
   //    ce qui y part. (Sans MessageChannel — bancs en vm — on retombe sur
   //    `window.postMessage`, que content.js n'écoute plus : rien n'est relayé.)
+  // ⚠️⚠️ 17 déc. (audit extension, constat 1) — LES RÉFÉRENCES NATIVES SONT FIGÉES AU CHARGEMENT.
+  //    `canal.postMessage(m)` relisait `MessagePort.prototype.postMessage` à CHAQUE envoi : un script de la
+  //    page qui remplaçait cette méthode recevait `this` = le port privé, le gardait, et postait ensuite ce
+  //    qu'il voulait sur le canal « sûr » (faux bordereau, fausse vente). De même, lire `e.data` passait par
+  //    le getter de `MessageEvent.prototype` (remplaçable) dont l'événement donne `e.target` = le port.
+  //    Désormais (document_start, monde MAIN, AVANT tout script de la page) : `Reflect.apply`, la méthode
+  //    `postMessage` des ports et le getter `data` sont copiés UNE fois ; l'envoi et la lecture ne passent
+  //    plus que par ces copies. Ne jamais réécrire `canal.postMessage(…)` ni `e.data` sur ce canal.
+  const RA = Reflect.apply;
+  let PM = null, LIRE_DATA = null;
+  try { PM = MessagePort.prototype.postMessage; } catch (_) { PM = null; }
+  try { const ds = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'data'); LIRE_DATA = ds && typeof ds.get === 'function' ? ds.get : null; } catch (_) { LIRE_DATA = null; }
   let canal = null;
   try {
     const mc = new MessageChannel();
     canal = mc.port1;
+    if (typeof PM !== 'function') PM = Object.getPrototypeOf(canal).postMessage;   // (bancs sans `MessagePort` global : figé ici, au chargement)
     window.postMessage({ __tag: 'CANCALE_VINTED_CANAL' }, location.origin, [mc.port2]);
   } catch (_) { canal = null; }
+  const envoyerCanal = (m) => { RA(PM, canal, [m]); };
+  const lireEvenement = (e) => (LIRE_DATA ? RA(LIRE_DATA, e, []) : (e && e.data));
   const versContent = (m, origineCible) => {
-    try { if (canal) canal.postMessage(m); else window.postMessage(m, origineCible || '*'); } catch (_) {}
+    try { if (canal) envoyerCanal(m); else window.postMessage(m, origineCible || '*'); } catch (_) {}
   };
   const ecoutesCanal = [];
-  const surCanal = (fn) => { ecoutesCanal.push(fn); };
+  const surCanal = (fn) => { ecoutesCanal[ecoutesCanal.length] = fn; };
   if (canal) {
     try {
-      canal.onmessage = (e) => { const d = e && e.data; if (!d || typeof d !== 'object') return; for (const f of ecoutesCanal) { try { f(d); } catch (_) {} } };
+      // (boucle par index : un itérateur de tableau remplacé par la page ne voit pas les écoutes)
+      canal.onmessage = (e) => { let d = null; try { d = lireEvenement(e); } catch (_) { return; } if (!d || typeof d !== 'object') return; for (let i = 0; i < ecoutesCanal.length; i++) { try { ecoutesCanal[i](d); } catch (_) {} } };
     } catch (_) {}
   }
 
@@ -949,11 +965,15 @@ function clocheFavorisNative(activer=false,origine){
   const RE_SEG_BOITE = /^[a-z][a-z0-9_-]{0,39}$/;
   const RE_UUID_BOITE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const idBoite = (c) => !!c && typeof c === 'object' && !Array.isArray(c) && ((typeof c.id === 'number' && c.id > 0) || (typeof c.id === 'string' && (/^[1-9]\d{0,19}$/.test(c.id) || RE_UUID_BOITE.test(c.id))) || /^[1-9]\d{0,19}$/.test(String(c.core_id_deprecated == null ? '' : c.core_id_deprecated)));
+  // 5.681 (revue F4) : une CONVERSATION (identifiée, la personne d'en face, un champ de fil), jamais un objet numéroté quelconque
+  //    (modèles de messages…) — la même règle que le fond (`estConvBoite`).
+  const persBoite = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.id != null && x.id !== '';
+  const convBoite = (c) => idBoite(c) && (persBoite(c.opposite_user) || (Array.isArray(c.opposite_users) && c.opposite_users.some(persBoite))) && ['updated_at', 'unread', 'description', 'last_message'].some((k) => c[k] !== undefined);
   const listeBoite = (j) => {
-    if (Array.isArray(j)) return j.some(idBoite);
+    if (Array.isArray(j)) return j.some(convBoite);
     if (!j || typeof j !== 'object') return false;
     const file = [[j, 0]];
-    while (file.length) { const [o, d] = file.shift(); for (const k of Object.keys(o).slice(0, 40)) { const v = o[k]; if (Array.isArray(v)) { if (v.some(idBoite)) return true; } else if (v && typeof v === 'object' && d < 2) file.push([v, d + 1]); } }
+    while (file.length) { const [o, d] = file.shift(); for (const k of Object.keys(o).slice(0, 40)) { const v = o[k]; if (Array.isArray(v)) { if (v.some(convBoite)) return true; } else if (v && typeof v === 'object' && d < 2) file.push([v, d + 1]); } }
     return false;
   };
   const adresseBoitePage = (url) => {
