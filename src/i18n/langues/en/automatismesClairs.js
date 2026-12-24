@@ -51,7 +51,7 @@ export default {
   "ac.f.joursN": "{n} d",
   "ac.f.comptes": "Accounts",
   "ac.a.offres.t": "Accept offers",
-  "ac.a.offres.court": "Offer above the floor: accepted",
+  "ac.a.offres.court": "Offer ≥ min. price or rule: accepted",
   "ac.a.offres.fait": "An offer at least equal to your minimum price is accepted on its own, 3 to 20 min later.",
   "ac.a.offres.pq": "Without a minimum price, no offer is accepted on that item. The delay is random. A “precious” account, a low buyer rating or a Vinted pause stops everything.",
   "ac.a.offres.g1": "Never below your minimum price",

@@ -3,6 +3,7 @@
 // reproche ailleurs. « Poser » ouvre le champ du prix mini ; « Règle générale » mène au choix « Comment protéger tes prix ? »
 // (Réglages, data-reglage-id="proteger-prix") quand l'écran sait y aller, sinon le chemin est dit.
 import React from 'react';
+import './protegerPrix.css';
 import { tr } from '../i18n/index.js';
 import { Bouton } from '../natif/index.js';
 import { sansProtection, regleGeneraleApp } from '../plancherPrix.js';
@@ -17,13 +18,13 @@ export default function AlerteSansMini({ miniC = null, regle, onPoser = null, on
   const r = regle === undefined ? regleGeneraleApp() : regle;
   if (!doitAvertir(miniC, r)) return null;
   return (
-    <div className="vrm-pp-alerte" role="note" data-sans-prix-mini="">
-      <p className="vrm-pp-alerte-texte">{tr('protp.alerte')}</p>
-      <div className="vrm-pp-gestes">
+    <div className="vrm-protp-alerte" role="note" data-sans-prix-mini="">
+      <p className="vrm-protp-alerte-texte">{tr('protp.alerte')}</p>
+      <div className="vrm-protp-gestes">
         {typeof onPoser === 'function' ? <Bouton onClick={onPoser} attrs={{ 'data-sans-mini-poser': '' }}>{tr('protp.alerte.poser')}</Bouton> : null}
         {typeof onRegle === 'function'
           ? <Bouton variante="texte" onClick={onRegle} attrs={{ 'data-sans-mini-regle': '' }}>{tr('protp.alerte.regle')}</Bouton>
-          : <span className="vrm-pp-note" data-sans-mini-chemin="">{tr('protp.alerte.chemin')}</span>}
+          : <span className="vrm-protp-note" data-sans-mini-chemin="">{tr('protp.alerte.chemin')}</span>}
       </div>
     </div>);
 }

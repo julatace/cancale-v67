@@ -51,7 +51,7 @@ export default {
   "ac.f.joursN": "{n} j",
   "ac.f.comptes": "Comptes",
   "ac.a.offres.t": "Accepter les offres",
-  "ac.a.offres.court": "Offre au-dessus du plancher : acceptée",
+  "ac.a.offres.court": "Offre ≥ prix mini ou règle : acceptée",
   "ac.a.offres.fait": "Une offre au moins égale à ton prix mini est acceptée seule, 3 à 20 min après.",
   "ac.a.offres.pq": "Sans prix mini posé, aucune offre n’est acceptée sur cet article. Le délai est tiré au hasard. Un compte « précieux », une note d’acheteur trop basse ou une pause de Vinted arrêtent tout.",
   "ac.a.offres.g1": "Jamais sous ton prix mini",
