@@ -398,7 +398,7 @@ export default {
   "accueil.faq.quoi.r1@ebayOuvert": "VRM est l’outil de gestion des revendeurs Vinted et eBay : ventes, colis, bordereaux, numéros de rangement et compta URSSAF, au même endroit. Leboncoin et Vestiaire Collective arrivent bientôt.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "accueil.faq.quoi.r2": "Il s’ouvre dans le navigateur, sur ordinateur et sur téléphone. Une extension relie tes comptes depuis ton ordinateur.",
   "accueil.faq.prix.r1": "Quatre offres : {nomGratuit} (0 €), {nomExt} ({ext} par mois ou {extAn} par an), {nomPro} ({pro} par mois ou {proAn} par an) et {nomIll} ({ill} par mois).",
-  "accueil.faq.prix.r2": { one: "{n} jour gratuit sur {nomPro} pour commencer. Sans engagement au mois, résiliable depuis l’app.", other: "{n} jours gratuits sur {nomPro} pour commencer. Sans engagement au mois, résiliable depuis l’app." },
+  "accueil.faq.prix.r2": { one: "{n} jour gratuit sur chaque offre payante pour commencer. Sans engagement au mois, résiliable depuis l’app.", other: "{n} jours gratuits sur chaque offre payante pour commencer. Sans engagement au mois, résiliable depuis l’app." },
   "accueil.faq.gratuit.q": "Que comprend l’offre Gratuit ?",
   "accueil.faq.gratuit.r1": "Sur {comptes} compte Vinted : {repub} republications et {fav} messages aux favoris par mois, {offres} offres acceptées seules par jour.",
   "accueil.faq.gratuit.r2": "VRM reste en aperçu flouté, et tes nouvelles ventes Vinted continuent d’être enregistrées.",

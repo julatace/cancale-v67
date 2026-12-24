@@ -581,9 +581,11 @@ export function planEffectif({ proprietaire = false, obligatoire = false, statut
 // rien n'est prélevé. Début et fin rangés par le serveur (table `essais_sans_carte`, migration 063).
 // (21 déc.) Plus d'offre à 15 €. (22 déc., 17 h 53, décision de Julien) L'essai sans carte couvre TOUTES les offres
 // payantes : 10, 20 et 25 € — un seul par compte, toutes offres confondues (routeEssaiSansCarte, api/_lib/offres-serveur.js).
-// (23 déc., Julien, lot essentiel-leger) L'essai de 3 jours : 9,99 € et 19,99 € SEULEMENT, MÊME quand eBay ouvrira (24,99 € n'a
-// jamais d'essai : fermé ici, pas par « Bientôt »).
-export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO]);
+// (23 déc., lot essentiel-leger, REMPLACÉ) l'essai sur 9,99 € et 19,99 € seulement.
+// ⚠️ (24 déc., décision de Julien : « Toutes les offres ») L'essai de 3 jours vaut pour TOUTES les offres payantes : 9,99 €,
+// 19,99 € ET 24,99 € — toujours UN par compte, toutes offres confondues. 24,99 € reste « Bientôt » tant qu'eBay l'est
+// (`illimiteOuvertAuxClients`, route `essai-sans-carte` : 409), jamais par cette liste.
+export const PLANS_ESSAI = Object.freeze([PLAN_EXTENSION, PLAN_PRO, PLAN_ILLIMITE]);
 export function essaiEnCours(essai, maintenant = Date.now()) {
   if (!essai || typeof essai !== 'object' || !PLANS_ESSAI.includes(essai.plan)) return false;
   const d = Date.parse(essai.debut || ''), f = Date.parse(essai.fin || '');

@@ -30,7 +30,7 @@ export default {
   "tarifs.essai.titre": "{n} giorni di prova gratuita",
   "tarifs.essai.j1": "Giorno 1",
   "tarifs.essai.debut.titre": "Inizi",
-  "tarifs.essai.debut.texte": "Tutto VRM, senza pagare nulla.",
+  "tarifs.essai.debut.texte": "L’offerta scelta, senza pagare nulla.",
   "tarifs.essai.pendant": "Giorni da 1 a {n}",
   "tarifs.essai.milieu.titre": "Nessun addebito",
   "tarifs.essai.milieu.texte": "Puoi disdire in qualsiasi momento prima della fine, senza addebito.",
