@@ -120,7 +120,8 @@ export default {
   "od.v.un": "1",
   "od.v.jusqua": "Jusqu’à {n}",
   "od.v.pf.vinted": "Vinted",
-  "od.v.pf.une": "Vinted",
+  "od.v.pf.une": "Vinted ou eBay (bientôt), au choix",   // (24 déc., Julien : « une pour Vinted et une pour eBay ») deux versions par prix
+  "od.v.pf.une@ebayOuvert": "Vinted ou eBay, au choix",
   "od.v.pf.toutes": "Vinted + eBay",
   "od.v.ia": "{a} annonces · {r} réponses",
 

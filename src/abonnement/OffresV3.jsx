@@ -25,6 +25,7 @@ import ComparatifOffres, { OFFRE_RECOMMANDEE_CMP, PRIX_OFFRES } from './Comparat
 import { Feuille } from './OffresDetail.jsx';
 import { LIGNES_OFFRES, valeurOffre, formeValeur, texteValeur } from './catalogueOffres.js';
 import { Glyphe } from '../natif/icones.jsx';
+import { VersionsSite } from './VersionsSite.jsx';   // (24 déc., Julien) 9,99 € et 19,99 € : une version Vinted, une version eBay
 import fr from '../i18n/langues/fr/offresV3.js';
 import en from '../i18n/langues/en/offresV3.js';
 import es from '../i18n/langues/es/offresV3.js';
@@ -270,6 +271,7 @@ function CarteOffre({ offre, periode, bientot, onChoisir, plein, lien = null }) 
       <p className="o3-pourqui">{tr('o3.pourQui.' + offre)}</p>
       <Prix offre={offre} periode={periode} grand={reco}/>
       <SousPrix offre={offre} periode={periode}/>
+      <VersionsSite offre={offre} nom={nomOffre(offre)}/>
       {reco ? <p className="o3-enplus">{tr('o3.enPlus', { nom: nomOffre('extension') })}</p> : null}
       <Gains offre={offre}/>
       {ligneSans(offre) ? <p className="o3-sans" data-o3-sans={offre}>{ligneSans(offre)}</p> : null}
@@ -338,6 +340,7 @@ export default function OffresV3({ variante = 'a', onChoisir = null, bientot = n
             <div className="o3-heros-p"><Prix offre={offre} periode={periode} grand/></div>
             {offre !== 'gratuit' ? <div className="o3-periode-petit"><Periode periode={periode} setPeriode={setPeriode}/></div> : null}
             <SousPrix offre={offre} periode={periode}/>
+            <VersionsSite offre={offre} nom={nomOffre(offre)}/>
             {offre === 'pro' ? <p className="o3-fondateur"><span className="o3-point" data-teinte="sable"/>{tr('o3.fondateur', { prix: euros(prixRemise(PRIX_OFFRES.pro, 30)) + tr('o3.parMois') })}</p> : null}
           </div>
           {offre !== 'gratuit' ? <h3 className="o3-h o3-h-p">{tr('o3.passer', { nom: nomOffre(offre) })}</h3> : null}

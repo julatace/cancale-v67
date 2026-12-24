@@ -7,7 +7,8 @@ import React from 'react';
 import { PRIX_ANNUEL_CENTIMES } from '../../api/_lib/plan-regle.js';   // (22 déc., 19 h 45) 99,99 / 199,99 / 249,99 €
 import { montantCourt, annuelDe } from './PlansSoloPro.jsx';
 import { OFFRES_VENDUES, PRIX_OFFRES_CENTIMES, inclusDe, cleNomOffre } from './offresInclus.js';
-import { LigneQuotas } from './LigneQuotas.jsx';   // (22 déc., D8, fusion de main) les compteurs du Gratuit sur SA rangée
+import { LigneQuotas } from './LigneQuotas.jsx';
+import { VersionsSite } from './VersionsSite.jsx';   // (24 déc., Julien) 9,99 € et 19,99 € : une version Vinted, une version eBay   // (22 déc., D8, fusion de main) les compteurs du Gratuit sur SA rangée
 import './plans.css';
 import { tr } from '../i18n/index.js';
 import { BoutonBase } from '../composants/Bouton.jsx';
@@ -21,7 +22,7 @@ import { ESSAI_JOURS as ESSAI_JOURS_PUBLIC } from '../accueil-reglages.js';
 // `x` : la réponse du serveur. Avant de payer (`x.plan` absent ou Gratuit) : les deux offres payantes se TOUCHENT pour
 // choisir (`choix`, `onChoix`). Abonné : sa rangée porte « Ton offre » ; l'autre, `onChanger(plan)`.
 // `quotas` : les compteurs du Gratuit (« 3/5 ce mois-ci »), posés sous sa rangée.
-export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 'mensuel', quotas = null }) {
+export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 'mensuel', quotas = null, site = '', onSite = null }) {
   const plan = x && ['pro', 'extension', 'illimite'].includes(x.plan) ? x.plan : null;   // (22 déc.) + 25 €
   const ouverte = (cle) => cle === 'gratuit' || !!(x && x.offres && x.offres[cle] && x.offres[cle].ouvert);
   const choisir = !plan && typeof onChoix === 'function';
@@ -66,6 +67,7 @@ export function OffresSoloPro({ x, choix, onChoix, onChanger, occupe, formule = 
           {cle === 'gratuit' && gratuitActuel ? <LigneQuotas x={x}/> : null}{/* (22 déc., D8) les compteurs sans « Pourquoi ? » */}
         </div>
         {prix(cle)}
+        {choisir && payante && ok ? <VersionsSite offre={cle} nom={tr(cleNomOffre(cle))} valeur={site} onChange={typeof onSite === 'function' ? (s) => { onSite(s); if (!choisie) onChoix(cle); } : null}/> : null}
         <ul className="vrm-plan-inclus" data-inclus={cle}>
           {inclusDe(cle).map(([k, p]) => <li key={k} data-inclus-ligne={k}><Coche/>{tr(k, p)}</li>)}
         </ul>

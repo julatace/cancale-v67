@@ -170,7 +170,7 @@ import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePar
 import { lienConnectCreateur, lienConnectParrain, etatConnectParrain, reglerTransfertSuspens } from './_lib/partenaires-connect.js';   // (22 déc.) Stripe Connect
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
 // (19 déc., offres 20/25) Solo = UNE plateforme (`META_PLATEFORME`), Pro = toutes ; le compte de plus n'existe plus.
-import { illimiteOuvertAuxClients, planDeLAbonnement, plateformeDansOffre, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENSION, PLAN_GRATUIT, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, CLE_PRIX_EXTENSION, CLE_PRIX_EXTENSION_ANNUEL, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_PRO_CENTIMES, PRIX_EXTENSION_CENTIMES, PLATEFORMES_EXTENSION, droitsDuPlan, PLANS_PAYANTS, LIMITES_OFFRES, PLANS_UNE_PLATEFORME, PLAN_ILLIMITE, CLE_PRIX_ILLIMITE, CLE_PRIX_ILLIMITE_ANNUEL, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES } from './_lib/plan-regle.js';
+import { illimiteOuvertAuxClients, planDeLAbonnement, plateformeDansOffre, prochainChangement, PLAN_PRO, PLAN_SOLO, PLAN_EXTENSION, PLAN_GRATUIT, CLE_PRIX_SOLO, CLE_PRIX_PRO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, CLE_PRIX_EXTENSION, CLE_PRIX_EXTENSION_ANNUEL, MOIS_PAYES_ANNUEL, NOMS_PLATEFORMES_SOLO, META_PLATEFORME, plateformeValide, PRIX_PRO_CENTIMES, PRIX_EXTENSION_CENTIMES, PLATEFORMES_EXTENSION, droitsDuPlan, PLANS_PAYANTS, LIMITES_OFFRES, PLANS_UNE_PLATEFORME, siteAuPaiement, PLAN_ILLIMITE, CLE_PRIX_ILLIMITE, CLE_PRIX_ILLIMITE_ANNUEL, PRIX_ILLIMITE_CENTIMES, PRIX_ANNUEL_CENTIMES } from './_lib/plan-regle.js';
 // (20 déc., offres 10/15/20) Le plan effectif, les quotas du Gratuit, l'essai sans carte, l'offre de lancement : api/_lib/offres-serveur.js.
 import { routeAutomatismes } from './_lib/automatismes.js';   // (21 déc.) Gratuit et Extension : les réglages des automatismes, par le serveur
 import { routeLignesGeste, routeCommandeEtat } from './_lib/lignes-geste.js';   // (21 déc.) Gratuit et Extension : les lignes d'un geste, par le serveur
@@ -1305,9 +1305,12 @@ async function checkout(req, res) {
   // (22 déc., grille) 10 € et 20 € : la PLATEFORME est choisie par LUI avant de payer, parmi celles OUVERTES aux clients
   // (`PLATEFORMES_EXTENSION`), rangée dans les métadonnées de SON abonnement (jamais devinée ; absente ⇒ Vinted, la seule
   // proposée tant qu'eBay est fermé). Ce premier choix est libre (aucune date posée). 25 € : rien à choisir.
+  // (24 déc., Julien : « 2 offres à 10 € et 2 offres à 19,99 €, une pour Vinted et une pour eBay ») LE SITE se choisit au
+  // paiement (`siteAuPaiement`, plan-regle.js) : une version OUVERTE seulement ; jamais devinée quand il y en a deux.
   const unePf = veutPro || veutExt;
-  const plateformeSolo = unePf ? String(corps.plateforme || PLATEFORMES_EXTENSION[0]) : '';
-  if (unePf && !PLATEFORMES_EXTENSION.includes(plateformeSolo)) return repondre(res, 400, { erreur: 'plateforme', message: 'Choisis ta plateforme parmi celles proposées avant de payer.' });
+  const site = siteAuPaiement(veutExt ? PLAN_EXTENSION : PLAN_PRO, unePf ? corps.plateforme : '');
+  const plateformeSolo = unePf && site.ok ? site.plateforme : '';
+  if (unePf && !site.ok) return repondre(res, 400, { erreur: 'plateforme', raison: site.raison, message: site.raison === 'bientot' ? "Ce site arrive bientôt : choisis la version Vinted. Rien n'a été prélevé." : "Choisis ton site (Vinted ou eBay) avant de payer : rien n'a été prélevé." });
   // Un prix Stripe DIFFÉRENT des CGV n'est pas « fermé » : il va au refus `prix-cgv` plus bas, qui le journalise (le geste du propriétaire).
   if (veutPro) { const o = await offrePro(); if (!o.ouvert && o.raison !== 'prix-different') return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre à 19,99 € n'est pas encore ouverte : rien n'a été prélevé." }); }
   // (1er déc., lot formule-annuelle) « À l'année, 2 mois offerts » : le prix annuel du plan, seulement s'il est OUVERT
@@ -1602,8 +1605,22 @@ async function changerPlan(req, res) {
   // j'avais ») MONTÉE : immédiate, appliquée seulement si le prorata est PAYÉ ; DESCENTE : à la fin de la période payée
   // (calendrier Stripe) ; même offre avec une descente prévue : la descente est annulée. La règle : api/_lib/changement-offre.js.
   if (garder && lu.plan !== cible) return repondre(res, 400, { erreur: 'garder', message: "« Garder mon offre » ne change pas d'offre : rien n'a changé." });
+  // (24 déc., Julien : « 2 offres à 10 € et 2 offres à 19,99 €, une pour Vinted et une pour eBay ») Vers une offre à UN site :
+  // Essentiel ⇄ Tout VRM GARDE le site de son abonnement (changer de site : « Changer de site », une fois tous les 30 jours,
+  // route `compte-vendeur`) ; sans site rangé (venant de 24,99 €, ou d'un ancien abonnement), il le choisit ICI — une version
+  // ouverte, jamais devinée quand il y en a deux (`siteAuPaiement`). Refusé ⇒ rien n'est envoyé à Stripe.
+  let pfUne = '';
+  if (PLANS_UNE_PLATEFORME.includes(cible) && !garder) {
+    const garde = PLANS_UNE_PLATEFORME.includes(lu.plan) && lu.plateforme && PLATEFORMES_EXTENSION.includes(lu.plateforme) ? lu.plateforme : '';
+    if (garde && corps.plateforme && String(corps.plateforme) !== garde) return repondre(res, 409, { erreur: 'site', message: `Ton offre est sur ${NOMS_PLATEFORMES_SOLO[garde]} : change d'abord de site (« Changer de site »), puis d'offre. Rien n'a changé.` });
+    if (!garde) {
+      const s = siteAuPaiement(cible, corps.plateforme);
+      if (!s.ok) return repondre(res, 400, { erreur: 'plateforme', raison: s.raison, message: s.raison === 'bientot' ? "Ce site arrive bientôt : choisis la version Vinted. Rien n'a changé." : "Choisis ton site (Vinted ou eBay) : rien n'a changé." });
+      pfUne = s.plateforme;
+    }
+  }
   const intervalleCible = actuel && actuel.intervalle === 'year' ? 'year' : (actuel && actuel.intervalle) || 'month';
-  const meta = { cgv_version: CGV_VERSION, cgv_acceptees_le: le, vrm_plan: cible, vrm_plan_change_le: le, ...(pfSolo ? { [META_PLATEFORME]: pfSolo } : {}) };
+  const meta = { cgv_version: CGV_VERSION, cgv_acceptees_le: le, vrm_plan: cible, vrm_plan_change_le: le, ...(pfSolo ? { [META_PLATEFORME]: pfSolo } : {}), ...(pfUne ? { [META_PLATEFORME]: pfUne } : {}) };
   const ch = await appliquerChangement({ sub, actuel: { plan: lu.plan, prixId: lu.prixId, articleId: lu.articleId, intervalle: actuel && actuel.intervalle },
     cible: { plan: cible, prixId: prix.id }, intervalleCible, meta, stripeApi, cle: `vrm-plan-${u.id}-${cible}-${Math.floor(Date.now() / 60000)}` });
   if (!ch.ok) {

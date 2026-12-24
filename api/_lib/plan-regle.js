@@ -132,6 +132,26 @@ export const illimiteOuvertAuxClients = () => ILLIMITE_PLATEFORMES.every((p) => 
 // (22 déc., nouvelle grille) Les offres À UNE PLATEFORME choisie : 10 € et 20 € — mêmes choix, même rangement serveur.
 export const PLANS_UNE_PLATEFORME = Object.freeze(['extension', 'pro']);
 export const plateformeExtension = (choix) => (PLATEFORMES_EXTENSION_CHOIX.includes(String(choix == null ? '' : choix)) ? String(choix) : PLATEFORMES_EXTENSION[0]);
+// ⚠️⚠️ (24 déc., Julien, par écrit : « il y a 2 offres à 10 € et 2 offres à 19,99 €. Donc, à chaque fois, une pour Vinted et une
+// pour eBay ») LES OFFRES PAYANTES PAR SITE — la liste que l'écran montre et que le serveur vend : 9,99 € Vinted, 9,99 € eBay,
+// 19,99 € Vinted, 19,99 € eBay (un prix Stripe par offre, le SITE rangé sur l'abonnement : `META_PLATEFORME`), puis 24,99 € les
+// deux. Une version est OUVERTE quand son site l'est aux clients (`PLATEFORMES_EXTENSION`, dérivée de la liste « Bientôt ») ;
+// fermée, elle se montre « Bientôt » et ne se paie pas. scripts/audit-offres-par-site.cjs refuse qu'une des quatre manque.
+export const OFFRES_PAR_SITE = Object.freeze(PLANS_UNE_PLATEFORME.flatMap((plan) => PLATEFORMES_EXTENSION_CHOIX.map((site) => Object.freeze({ plan, site, cle: plan + ':' + site }))));
+export const versionsDuPlan = (plan) => OFFRES_PAR_SITE.filter((v) => v.plan === plan);
+export const versionOuverte = (plan, site, ouvertes = PLATEFORMES_EXTENSION) => PLANS_UNE_PLATEFORME.includes(plan) && PLATEFORMES_EXTENSION_CHOIX.includes(site) && ouvertes.includes(site);
+// LE SITE CHOISI AU PAIEMENT (paiement, essai, changement d'offre) d'une offre à un site. `{ ok, plateforme }` :
+//   · son choix, s'il est une version OUVERTE ⇒ ce site ;
+//   · un site fermé (« Bientôt ») ou inconnu ⇒ refusé (jamais remplacé en silence par un autre) ;
+//   · aucun choix : s'il n'existe qu'UNE version ouverte, c'est elle (rien à choisir) ; s'il y en a plusieurs ⇒ refusé :
+//     le site n'est JAMAIS deviné (« pas su » ne vaut pas « oui »).
+// Une offre qui n'est pas à un site (24,99 €) : `{ ok: true, plateforme: '' }`.
+export function siteAuPaiement(plan, choix, ouvertes = PLATEFORMES_EXTENSION) {
+  if (!PLANS_UNE_PLATEFORME.includes(plan)) return Object.freeze({ ok: true, plateforme: '' });
+  const c = String(choix == null ? '' : choix).trim();
+  if (c) return versionOuverte(plan, c, ouvertes) ? Object.freeze({ ok: true, plateforme: c }) : Object.freeze({ ok: false, plateforme: null, raison: PLATEFORMES_EXTENSION_CHOIX.includes(c) ? 'bientot' : 'plateforme' });
+  return ouvertes.length === 1 ? Object.freeze({ ok: true, plateforme: ouvertes[0] }) : Object.freeze({ ok: false, plateforme: null, raison: 'choisir' });
+}
 export const PLATEFORMES_GRATUIT = Object.freeze(['vinted']);
 // (19 déc., coordinateur) LA PLATEFORME D'UNE SOURCE DE LECTURE. Kops, V-Tools, « l'outil » de ses comptes
 // d'achat ne lisent que des comptes VINTED : ils sont rangés sous Vinted, jamais une plateforme à part (un
