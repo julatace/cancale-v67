@@ -11,7 +11,7 @@ export default {
   "ext.direct.toutArreter": "Parar todo",
   "ext.direct.pauseAttente": "Pausa pedida: la acción en curso termina y luego no sale nada más.",
   "ext.direct.pauseOui": "Cola en pausa: no sale nada antes de «Reanudar».",
-  "ext.direct.s.republier": "Republicar",
+  "ext.direct.s.republier": "Volver a publicar",
   "ext.direct.s.baisse": "Cambiar el precio",
   "ext.direct.s.prix": "Cambiar el precio",
   "ext.direct.s.masquer": "Ocultar / mostrar",

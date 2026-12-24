@@ -68,7 +68,7 @@ const vis = () => { const v = document.querySelector('body > .gp-vis'); if (!v) 
 
 (async () => {
   await new Promise((r) => serveur.listen(PORT, r));
-  const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const nav = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   const tailles = [{ nom: 'iphone', w: 390, h: 844, tel: true }, { nom: 'samsung', w: 360, h: 780, tel: true }, { nom: 'ordi', w: 1512, h: 900, tel: false }];
   try {
     for (const t of tailles) {

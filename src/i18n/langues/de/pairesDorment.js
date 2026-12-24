@@ -34,7 +34,7 @@ export default {
   "pdo.vide.art": "Kein Artikel seit mehr als {j} Tagen online.",
   "pdo.sansDate.art": {"one": "{n} Artikel ohne gelesenes Einstelldatum.", "other": "{n} Artikel ohne gelesenes Einstelldatum."},
   // (17 déc., articles-dorment) tri, sélection, « Publier aussi »
-  "pdo.aussi": "Auch einstellen",
+  "pdo.aussi": "Woanders veröffentlichen",
   "pdo.tri.libelle": "Sortieren",
   "pdo.tri.jours": "Älteste",
   "pdo.tri.argent": "Geld",
@@ -46,7 +46,7 @@ export default {
   "pdo.choisir.une": "„{t}“ auswählen",
   "pdo.serie.republier": "{n} neu einstellen",
   "pdo.serie.baisser": "{n} senken",
-  "pdo.serie.aussi": "{n} auch einstellen",
+  "pdo.serie.aussi": "{n} woanders veröffentlichen",
   "pdo.serie.aucune": "Kein Artikel bereit für diese Aktion",
   "pdo.raison.sans-numero": "Keine Nr.",
   "pdo.raison.partout-deja": "Schon überall",

@@ -828,7 +828,7 @@ export default {
   "auth.lienAide.confirmer": "Confirm with this link",
   "code.titre": "Check your email",
   "code.envoye": "Code sent to",
-  "code.modifier": "Change",
+  "code.modifier": "Edit",
   "code.retour": "Back",
   "code.champ": "Code from the email",
   "code.rienRecu": "Nothing yet?",

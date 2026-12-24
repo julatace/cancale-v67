@@ -87,8 +87,8 @@ export const LIBELLES_TYPE = {
   colis_a_verifier: 'Colis peut-être parti · à vérifier',
   lbc_pause_auto: 'Mise en pause sur Leboncoin · vendue ailleurs',
   // (13 déc., automatismes-clairs) l'écran passe ces libellés par tr() (`autoJ.type.*`) ; ici, le texte de repli
-  ebay_auto: 'Automatisme eBay',
-  auto_arret: 'Automatisme arrêté',
+  ebay_auto: 'Automatisation eBay',
+  auto_arret: 'Automatisation arrêtée',
   message_acheteur: 'Message à un acheteur',
   evaluation: 'Évaluation laissée',
   stock_auto: 'Stock remis à jour',

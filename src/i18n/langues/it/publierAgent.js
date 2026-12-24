@@ -135,6 +135,6 @@ export default {
   "agent.envoi.vinted": "Vinted: bozza creata — pubblicala dalle tue bozze Vinted.",
   "agent.envoi.vintedQuestion": "Vinted chiede {champ}: rispondi, poi «Pubblica».",
   "agent.ebayAjuste.titre": "+{pct}% su eBay",
-  "agent.ebayAjuste.sous": "La tua regolazione eBay (eBay › Automatismi), solo sulla bozza eBay",
+  "agent.ebayAjuste.sous": "La tua regolazione eBay (eBay › Automazioni), solo sulla bozza eBay",
   "agent.ebayAjuste.pied": "Vinted, Leboncoin e Vestiaire mantengono il prezzo della scheda. La soglia non cambia."
 };

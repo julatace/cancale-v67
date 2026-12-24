@@ -166,7 +166,7 @@ export default {
   "messages.lbcBoite.dernier": "Letzte Nachricht",
   "messages.lbcBoite.ouvrir": "Einmal öffnen: VRM liest alles.",
   "msg.siteLien": "Nur {site}",
-  "msg.siteLienTout": "Alle zeigen",
+  "msg.siteLienTout": "Alle ansehen",
   "msg.aucuneIci": "Hier gibt es keine Unterhaltung.",
   "mclair.voirToutes": "Alle Unterhaltungen anzeigen",
   "mclair.videEbay": "Noch keine eBay-Nachrichten. Sie erscheinen hier, sobald dir ein Käufer schreibt.",

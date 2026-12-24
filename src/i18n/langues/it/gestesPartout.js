@@ -3,7 +3,7 @@ export default {
   "gp.c.prix": "Prezzo",
   "gp.c.ecrire": "Scrivere",
   "gp.c.retirer": "Ritirare",
-  "gp.c.republier": "Ripubblicare",
+  "gp.c.republier": "Ripubblica",
   "gp.court.ouvrir-site": "{site}: aprilo con l’estensione",
   "gp.court.brancher": "{site}: estensione non collegata",
   "gp.court.mettre-a-jour": "{site}: aggiorna l’estensione",
@@ -37,7 +37,7 @@ export default {
   "gp.g.prix": "Prezzo",
   "gp.g.ecrire": "Scrivere agli interessati",
   "gp.g.retirer": "Ritirare o mettere in pausa",
-  "gp.g.republier": "Ripubblicare",
+  "gp.g.republier": "Ripubblica",
   "gp.prix.sous": {
     "one": "{n} sito · prima → dopo, poi conferma",
     "other": "{n} siti · prima → dopo, poi conferma"

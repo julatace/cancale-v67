@@ -34,7 +34,7 @@ export default {
   "pdo.vide.art": "Aucun article en ligne depuis plus de {j} jours.",
   "pdo.sansDate.art": {"one": "{n} article sans date de mise en ligne lue.", "other": "{n} articles sans date de mise en ligne lue."},
   // (17 déc., articles-dorment) tri, sélection, « Publier aussi »
-  "pdo.aussi": "Publier aussi",
+  "pdo.aussi": "Publier ailleurs",
   "pdo.tri.libelle": "Trier",
   "pdo.tri.jours": "Plus anciens",
   "pdo.tri.argent": "Argent",
@@ -46,7 +46,7 @@ export default {
   "pdo.choisir.une": "Choisir « {t} »",
   "pdo.serie.republier": "Republier {n}",
   "pdo.serie.baisser": "Baisser {n}",
-  "pdo.serie.aussi": "Publier aussi {n}",
+  "pdo.serie.aussi": "Publier ailleurs {n}",
   "pdo.serie.aucune": "Aucun article prêt pour ce geste",
   "pdo.raison.sans-numero": "Pas de N°",
   "pdo.raison.partout-deja": "Déjà partout",

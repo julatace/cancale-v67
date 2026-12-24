@@ -335,7 +335,7 @@ export default {
   "annonces.metsJourDepuis": ". Mets-la à jour depuis",
   "annonces.parametresEtatConnexions": "Paramètres → Aide → Tout va bien ? → État des connexions",
   "annonces.cochesBougent": "— tes coches ne bougent pas.",
-  "annonces.publierAussiAilleurs": "Publier aussi ailleurs",
+  "annonces.publierAussiAilleurs": "Publier ailleurs",
   "annonces.publier2": "Publier",
   "annonces.selection": "Sélection pour {nom}",
   "annonces.vrmDit": "VRM dit",

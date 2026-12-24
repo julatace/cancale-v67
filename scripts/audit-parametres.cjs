@@ -86,7 +86,11 @@ const dit = (bon, quoi, detail) => { n++; if (!bon) ko++; console.log(`${bon ? '
   dit(!absentes.length, 'chaque rangée est NOMMÉE dans une catégorie', absentes);
   const doubles = [...nommees].filter(([, k]) => k > 1).map(([id]) => id);
   dit(!doubles.length, 'une rangée n’est nommée qu’une fois', doubles);
-  const fantomes = [...nommees.keys()].filter((id) => !rangees.includes(id) && id !== 'abonnement-ouvrir');
+  // (23 déc.) « proteger-prix » n'existe que si src/protegerPrix/ProtegerPrix.jsx existe (lot sans-achat-10, import.meta.glob) : la
+  // rangée est écrite `ProtegerPrixR && { id:'proteger-prix', … }` ; quand le fichier existe, elle DOIT être lue dans le source.
+  const protegerExiste = fs.existsSync(path.join(RACINE, 'src/protegerPrix/ProtegerPrix.jsx'));
+  dit(!protegerExiste || rangees.includes('proteger-prix'), '« Comment protéger tes prix ? » a sa rangée dès que son composant existe', protegerExiste);
+  const fantomes = [...nommees.keys()].filter((id) => !rangees.includes(id) && id !== 'abonnement-ouvrir' && !(id === 'proteger-prix' && /ProtegerPrixR && \{ id:'proteger-prix'/.test(bReg)));
   dit(!fantomes.length, 'chaque nom d’une catégorie désigne une rangée qui existe', fantomes);
 
   // Une icône par rangée DANS une catégorie (deux rangées voisines au même dessin se confondent).
@@ -136,7 +140,8 @@ const dit = (bon, quoi, detail) => { n++; if (!bon) ko++; console.log(`${bon ? '
   const catDe = (id) => C.categorieDe(id);
   // (21 déc., parametres-clairs — Julien : « brouillon, on comprend pas trop ») « Ventes et colis » coupé en « Colis et bordereaux »
   // (`ventes`) et « Stock et numéros » (`rangement`) : neuf catégories + Mon compte.
-  dit(C.CATEGORIES.length === 10 && !['abonnement', 'emails', 'automatismes', 'stock', 'securite-comptes'].some((id) => C.CATEGORIES.some((c) => c.id === id)) && catDe('abonnement') === 'compte' && catDe('adresse-vrm') === 'plateformes' && catDe('adresses') === 'plateformes' && catDe('automatisations-ext') === 'extension' && catDe('offres-auto-sites') === 'extension' && catDe('numeros') === 'rangement' && catDe('imprimante') === 'ventes' && catDe('discretion') === 'extension' && catDe('verifier') === 'aide', 'huit catégories + Mon compte : abonnement, e-mails, automatismes et stock rangés par geste', C.CATEGORIES.map((c) => c.id));
+  // (23 déc., parametres-coherence) + « Prix et offres » (`prix`) : « Comment protéger tes prix ? » et les offres acceptées seules.
+  dit(C.CATEGORIES.length === 11 && C.CATEGORIES.some((c) => c.id === 'prix') && catDe('offres-auto-sites') === 'prix' && !['abonnement', 'emails', 'automatismes', 'stock', 'securite-comptes'].some((id) => C.CATEGORIES.some((c) => c.id === id)) && catDe('abonnement') === 'compte' && catDe('adresse-vrm') === 'plateformes' && catDe('adresses') === 'plateformes' && catDe('automatisations-ext') === 'extension' && catDe('numeros') === 'rangement' && catDe('imprimante') === 'ventes' && catDe('discretion') === 'extension' && catDe('verifier') === 'aide', 'huit catégories + Mon compte : abonnement, e-mails, automatismes et stock rangés par geste', C.CATEGORIES.map((c) => c.id));
   const ics = C.CATEGORIES.map((c) => c.ic);
   dit(new Set(ics).size === ics.length, 'une icône par catégorie', ics);
   const icones = (() => { const i = src.app.indexOf('const ICON_PATHS = {'); const j = src.app.indexOf('\n};', i); return src.app.slice(i, j); })();

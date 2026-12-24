@@ -67,7 +67,7 @@ const MODE={
   compte_vinted_absent:{texte:`Un message attend : ${NAV.ce} n’est pas connecté à Vinted.`,geste:`Connecte-toi à Vinted avec ce compte ${NAV.dansNu}.`},
   compte_vinted_different:{texte:`Un message attend : ${NAV.ce} est connecté à un autre compte Vinted.`,geste:'Passe sur ce compte dans l’onglet vinted.fr.'},
   extension_indisponible:{texte:'Un message attend : l’extension ne répond pas.',geste:`Recharge l’extension ${NAV.dansNu}, puis recharge VRM.`},
-  extension_version:{texte:'Le mode automatique demande une extension plus récente.',geste:'Installe la dernière extension (Paramètres → Automatismes), puis recharge-la (⟳).'},
+  extension_version:{texte:'Le mode automatique demande une extension plus récente.',geste:'Installe la dernière extension (Paramètres → Automatisations), puis recharge-la (⟳).'},
   session_extension:{texte:'Un message attend : l’extension n’est pas reliée à ton compte VRM.',geste:'Ouvre l’extension, puis Connecter.'},
 };
 const PAUSE={vinted_frein:'Vinted a demandé de ralentir',pause_vinted:'Vinted a demandé de ralentir',vinted_robot:'Vinted a parlé d’activité automatisée'};

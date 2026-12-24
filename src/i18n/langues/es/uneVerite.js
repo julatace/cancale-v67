@@ -6,7 +6,7 @@ export default {
   "auto.g.apresvente": "Posventa",
   "auto.e.on": "Activado",
   "auto.e.off": "Desactivado",
-  "auto.e.vide": "Ningún automatismo activado",
+  "auto.e.vide": "Ninguna automatización activada",
   "auto.e.videDetail": "Se configuran en la extensión.",
   "auto.e.passu": "—: la extensión aún no lo ha leído.",
   "auto.e.passuTous": "La extensión aún no lo ha leído.",

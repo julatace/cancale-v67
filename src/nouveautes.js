@@ -168,7 +168,7 @@ export const NOUVEAUTES = Object.freeze([
   // sait pas lire la marque ; une marque lue après un N° neuf ⇒ « Cette annonce est la N° X republiée », son toucher décide.
   { id: 'filigrane-lu-apres', date: '2026-12-22', titre: 'Republiée reconnue, même lue en retard', phrase: 'VRM propose de remettre son N°, tu décides.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (22 déc., stats-automatismes) Julien : « le taux de republication, les messages aux favoris, etc. » — src/statsAutomatismes.js.
-  { id: 'mes-automatismes', date: '2026-12-22', titre: 'Mes automatismes : ce qu’ils rapportent', phrase: 'Republication, favoris, offres, baisses : 7, 30 ou 90 jours.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-svd-entree]' },
+  { id: 'mes-automatismes', date: '2026-12-22', titre: 'Mes automatisations : ce qu’elles rapportent', phrase: 'Republication, favoris, offres, baisses : 7, 30 ou 90 jours.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-svd-entree]' },
   // (22 déc., ia-cinq-idees) Julien : « mets tout le temps le plus petit » — un réglage posé une fois, aucune question par annonce.
   { id: 'format-colis-petit', date: '2026-12-22', titre: 'Format de colis : le plus petit qui convient', phrase: 'Un réglage, posé une fois ; ton choix reste.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-reglage-format-colis]' },
   // (22 déc., ia-cinq-idees) Vendu sur un compte Vinted ⇒ masqué sur ses autres comptes Vinted (même photo, jamais le titre).
@@ -563,7 +563,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vente-annulee-vinted', date: '2026-12-17', titre: 'Vente annulée sur Vinted ? Un toucher', phrase: 'Elle sort des envois et du chiffre d’affaires, réversible.', tab: 'cat_ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (17 déc., tablette) docs/passation/2026-12-17-tablette.md : l'iPad en portrait, écrans et coque d'accord.
   { id: 'tablette-portrait', date: '2026-12-17', titre: 'iPad en portrait : tout tient', phrase: 'Fiche, Paramètres, Messages et Argent à la bonne largeur.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  { id: 'automatismes-clairs', date: '2026-12-17', titre: 'Automatismes : un interrupteur, une explication', phrase: 'Ce qu’il ferait maintenant, ses gardes, puis Allumer.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-auto-groupe]' },
+  { id: 'automatismes-clairs', date: '2026-12-17', titre: 'Automatisations : un interrupteur, une explication', phrase: 'Ce qu’il ferait maintenant, ses gardes, puis Allumer.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'], cible: '[data-auto-groupe]' },
   // (17 déc., squelette-entete) docs/passation/2026-12-17-squelette-entete.md : le vrai titre et la barre d'onglets dès la première image.
   { id: 'titre-des-l-ouverture', date: '2026-12-17', titre: 'Le titre et les onglets tout de suite', phrase: 'Pendant le chargement, seules les données restent grises.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (17 déc., messages-copie) docs/passation/2026-12-17-ouverture-instantanee.md §6 : Messages a enfin sa copie, rien ne bouge.
@@ -734,7 +734,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'stock-messages-favoris-nets', date: '2026-12-14', titre: 'Stock, Messages et Favoris plus nets', phrase: 'Moins de texte : une seule barre de gestes sur Favoris.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (14 déc., ext-automatismes) docs/passation/2026-12-14-ext-automatismes-*.md : sept lots de corrections des automatismes, extension 5.647.0.
   { id: 'chiffres-coherents', date: '2026-12-14', titre: 'Argent : chaque chiffre dit sa période', phrase: 'Prix manquants datés, seuils micro et DAC7 séparés, Factures stable.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'] },
-  { id: 'ext-automatismes-fiables', date: '2026-12-14', titre: 'Automatismes de l’extension plus fiables', phrase: 'Favoris, offres, baisses, republication : plus rien de bloqué.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'ext-automatismes-fiables', date: '2026-12-14', titre: 'Automatisations de l’extension plus fiables', phrase: 'Favoris, offres, baisses, republication : plus rien de bloqué.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (14 déc., comptes-par-mails) Mes comptes : les comptes Vinted vus seulement dans ses mails, à connecter (extension, Kops, VTools).
   { id: 'comptes-par-mails', date: '2026-12-14', titre: 'Tes comptes vus dans tes mails', phrase: 'Connecte-les avec l’extension, Kops ou VTools, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-cpm-groupe]' },
   // (14 déc., stock-sortie-auto — N° 213) Vendue ET expédiée prouvée par identité : la case se libère seule (src/sortieExpedition.js).
@@ -753,7 +753,7 @@ export const NOUVEAUTES = Object.freeze([
   // (13 déc., lbc-boite-categories) docs/passation/2026-12-13-lbc-boite-categories.md : extension 5.643.
   // (13 déc., compta-estimation) docs/passation/2026-12-13-compta-estimation.md : chaque année, la lecture des dates et l'estimation.
   { id: 'compta-par-annee-estimation', date: '2026-12-13', titre: 'Chaque année, même pas encore datée', phrase: 'Pas encore datées : estimées au mois de vente.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ca-par-annee]' },
-  { id: 'automatismes-tableau', date: '2026-12-13', titre: 'Automatismes : tout sur un seul écran', phrase: 'Allumé ou non, son dernier geste, pourquoi il s’arrête.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ecran-automatismes]' },
+  { id: 'automatismes-tableau', date: '2026-12-13', titre: 'Automatisations : tout sur un seul écran', phrase: 'Allumé ou non, son dernier geste, pourquoi il s’arrête.', tab: 'automatisations', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ecran-automatismes]' },
   // (13 déc., annulation-email) docs/passation/2026-12-13-annulation-email.md : l'e-mail « La transaction a été annulée » met la vente à jour.
   { id: 'annulation-email', date: '2026-12-13', titre: 'Vente annulée : à jour dès l’e-mail', phrase: 'Plus besoin de capter Vinted : l’article revient en stock.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'ile-retour', date: '2026-12-13', titre: 'Les pop-up en île reviennent', phrase: 'Fines, arrondies, aux couleurs de ton thème.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
@@ -1299,7 +1299,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'correctifs-restes', date: '2026-12-04', titre: 'Bordereaux, titre et codes plus justes', phrase: 'Retours séparés des ventes, titre lisible, QR cassé masqué.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (4 déc., chantier A4, demande de Julien) Paramètres : Abonnement, E-mails, Automatismes et offres ont leur catégorie, la même
   // au téléphone et à l'ordinateur (src/parametres/categories.js) ; rien n'est retiré, un lien suit sa rangée.
-  { id: 'parametres-13-categories', date: '2026-12-04', titre: 'Paramètres mieux rangés', phrase: 'Abonnement, e-mails, automatismes : chacun sa place.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  { id: 'parametres-13-categories', date: '2026-12-04', titre: 'Paramètres mieux rangés', phrase: 'Abonnement, e-mails, automatisations : chacun sa place.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (4 déc., chantier A4, demande de Julien relayée par le coordinateur) Paramètres → « Mon adresse VRM » en UN écran : l'adresse,
   // « Copier », « Faire l'essai », l'état (« Reçu », « En attente », « Pas reçu : quoi faire ») ; pas prête ⇒ LA chose qui manque.
   { id: 'adresse-vrm-un-ecran', date: '2026-12-04', titre: 'Mon adresse VRM, en un écran', phrase: 'Copier, faire l’essai, et voir si c’est reçu.', tab: 'settings', pour: 'tous', mode: 'tous' },

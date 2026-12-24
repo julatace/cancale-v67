@@ -504,3 +504,12 @@ html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-r
 html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-groupe[data-n-rangee] > .n-laterale-titre { flex: 0 0 100% !important; }
 html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-groupe[data-n-rangee] > .n-laterale-entree { flex: 0 0 44px !important; width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; justify-content: center !important; gap: 0 !important; }
 html:root:root:root:root:root body nav.n-laterale[data-n-laterale]:not([data-n-reduite="1"]) .n-laterale-groupe[data-n-rangee] > .n-laterale-entree > .n-laterale-libelle { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important; }
+
+/* (23 déc., parametres-coherence — audit qualité) « Nouveau » et « Réduire la barre » de la colonne : le dessin reste à 40 px
+   (ou 32 px de haut pour la capsule « Nouveau »), la CIBLE du doigt ou de la souris fait au moins 44 × 44 (une zone invisible
+   centrée, `::before`). Banc parametres-coherence C1 : rouge sous 44. */
+html:root:root:root:root body nav.n-laterale[data-n-laterale] .n-laterale-tete :is(.n-laterale-reduire, .n-laterale-plus) { position: relative !important; }
+:root body .n-laterale-tete :is(.n-laterale-reduire, .n-laterale-plus)::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px);
+  transform: translate(-50%, -50%); background: transparent; pointer-events: auto;
+}

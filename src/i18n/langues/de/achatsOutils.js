@@ -50,7 +50,7 @@ export default {
   "aox.relierNum": "Nr. verknüpfen",
   "aox.poserPrix": "Einkaufspreis setzen ({n})",
   "aox.prixAJour": "Einkaufspreis aktuell",
-  "aox.modifier": "Ändern",
+  "aox.modifier": "Bearbeiten",
   "aox.retirer": "Entfernen",
   "aox.sansTitre": "Ohne Titel",
   "aox.prixIllisible": "Preis unlesbar",

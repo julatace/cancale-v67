@@ -29,11 +29,11 @@ export default {
   "parametres.g.proprietaire": "Propriétaire",
   "parametres.g.sauvegarde": "Sauvegarde",
   // (6 déc.) Paramètres réorganisés en huit catégories (docs/passation/2026-12-06-parametres-proposition.md).
-  "parametres.cat.extension": "Extension et automatismes",
-  "parametres.cat.extension.desc": "Automatismes et prudence",
+  "parametres.cat.extension": "Extension et automatisations",
+  "parametres.cat.extension.desc": "Automatisations et prudence",
   "parametres.g.lectures": "Ce que VRM lit pour toi",
   "parametres.g.extension": "L’extension",
-  "parametres.g.auto": "Automatismes",
+  "parametres.g.auto": "Automatisations",
   "parametres.g.prudence": "Prudence",
   "parametres.g.fichiers": "Mes fichiers",
   "parametres.g.etat": "Est-ce que tout va bien ?",
@@ -46,7 +46,7 @@ export default {
   "pm6.lib.adistance": "Agir à distance",
   "pm6.lib.connexion-qr": "Connecter un ordinateur",
   "pm6.lib.adresses": "Relier ma boîte e-mail",
-  "pm6.lib.automatisations-ext": "Automatismes de l’extension",
+  "pm6.lib.automatisations-ext": "Automatisations de l’extension",
   "pm6.lib.securite-comptes": "Rythme des comptes",
   "pm6.lib.apparence": "Thème",
   "pm6.lib.ma-journee": "Cartes d’« Aujourd’hui »",
@@ -164,4 +164,7 @@ export default {
   "abo.rappel.masquer": "Masquer pour aujourd’hui",
   // (4 déc., A4) trois catégories de Paramètres : Abonnement, E-mails, Automatismes et offres.
   "auto.ext.desc": "Vinted, Leboncoin, Vestiaire : se règlent dans l’extension",
+  // (23 déc., parametres-coherence) « Prix et offres »
+  "parametres.cat.prix": "Prix et offres",
+  "parametres.cat.prix.desc": "Prix mini, règle générale, offres seules",
 };

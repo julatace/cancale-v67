@@ -6,7 +6,7 @@ export default {
   "vct.vacances": "On holiday",
   "vct.oui": "Yes",
   "vct.non": "No",
-  "vct.toutVoir": "See everything",
+  "vct.toutVoir": "View all",
   "vct.nonLus": "Unread messages",
   "vct.offres": "Offers received",
   "vct.enCours": "Sales in progress",

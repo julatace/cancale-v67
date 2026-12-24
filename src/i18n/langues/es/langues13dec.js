@@ -74,7 +74,7 @@ export default {
   "l13.cm.discordForme": "De 2 a 32 caracteres: minúsculas, cifras, «.» o «_» (como tu nombre de Discord).",
   "l13.cm.discordVisible": "Tu nombre de Discord es visible para los miembros del mapa.",
   "l13.cm.discordRetire": "Tu nombre de Discord se ha quitado.",
-  "l13.cm.modifier": "Modificar",
+  "l13.cm.modifier": "Editar",
   "l13.cm.retirer": "Quitar",
   "l13.cm.facultatif": "opcional",
   "l13.cm.afficherRelie": "Mostrar mi Discord vinculado ({nom})",

@@ -105,5 +105,5 @@ export default {
   "aidext.passu.q": "„—“ statt einer Zahl",
   "aidext.passu.r": "„—“ heißt „nicht gelesen“: das Lesen hat nicht geklappt (Tab geschlossen, Sitzung abgelaufen…). Es ist nie null. Der Grund steht daneben; öffne vinted.fr, um neu zu lesen.",
   "aidext.importer.q": "Von einem anderen Tool kommen",
-  "aidext.importer.r": "In VRM: Einstellungen → Automatiken → Von einem anderen Tool kommen. Füge deine Nachrichtenvorlagen ein oder gib eine CSV- oder JSON-Datei. Ein Mindestpreis zielt nur auf die Anzeige, die mit ihrer Vinted-ID genannt ist, nie über den Titel. Du siehst alles vor dem Schreiben; nichts bereits Gesetztes wird ohne deine Wahl ersetzt.",
+  "aidext.importer.r": "In VRM: Einstellungen → Automatisierungen → Von einem anderen Tool kommen. Füge deine Nachrichtenvorlagen ein oder gib eine CSV- oder JSON-Datei. Ein Mindestpreis zielt nur auf die Anzeige, die mit ihrer Vinted-ID genannt ist, nie über den Titel. Du siehst alles vor dem Schreiben; nichts bereits Gesetztes wird ohne deine Wahl ersetzt.",
 };
