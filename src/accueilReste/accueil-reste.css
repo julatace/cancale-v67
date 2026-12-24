@@ -103,3 +103,6 @@
   .vrm-ar-switch, .vrm-ar-switch span { transition: none; }
   .vrm-ar-fermer:active { transform: none; }
 }
+
+/* (24 déc., etiquetage-depart) « Commencer avec l'étiquetage VRM ? » : la question tient en entier (deux lignes au téléphone, jamais « VR… »). */
+[data-depart-etiquetage] .vrm-ar-titre { white-space: normal; overflow: visible; text-overflow: clip; }

@@ -55,13 +55,13 @@ async function rendre(b, port, { tel, url, ls = {} }) {
     return j([]);
   });
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
-  await pg.addInitScript(({ m }) => { try { localStorage.setItem('vrm_acces_direct', '1'); for (const k in m) localStorage.setItem(k, JSON.stringify(m[k])); localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} }, { m: { ...B.main, ...ls } });
+  await pg.addInitScript(({ m }) => { try { if (sessionStorage.getItem('banc_init')) return; sessionStorage.setItem('banc_init', '1'); localStorage.setItem('vrm_acces_direct', '1'); for (const k in m) localStorage.setItem(k, JSON.stringify(m[k])); localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); } catch (_) {} }, { m: { ...B.main, ...ls } });
   await pg.goto(`http://localhost:${port}/${url}`, { waitUntil: 'domcontentloaded' });
   return { ctx, pg, errs };
 }
 const shot = async (pg, nom) => { if (process.env.SHOT) await pg.screenshot({ path: `${process.env.SHOT}-${nom}.png`, fullPage: false }).catch(() => {}); };
 const fiches = (pg) => pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); } catch (_) { return {}; } });
-const toucher = async (pg, tel, sel) => { const el = pg.locator(sel).locator('visible=true').first(); await el.waitFor({ state: 'visible', timeout: 15000 }); await el.scrollIntoViewIfNeeded(); if (tel) await el.tap(); else await el.click(); await pg.waitForTimeout(400); };
+const toucher = async (pg, tel, sel) => { const el = pg.locator(sel).locator('visible=true').first(); await el.waitFor({ state: 'visible', timeout: 15000 }); await el.evaluate((e) => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(300); if (tel) await el.tap(); else await el.click(); await pg.waitForTimeout(400); };   // au centre : jamais sous la barre du bas
 
 (async () => {
   const s = await serveur(); const port = s.address().port;
@@ -94,11 +94,20 @@ const toucher = async (pg, tel, sel) => { const el = pg.locator(sel).locator('vi
         await toucher(r.pg, tel, '[data-depart-etiquetage] [data-modele="lettre"]');
         await shot(r.pg, nom + '-depart-lettre');
         await toucher(r.pg, tel, '[data-depart-oui]');
+        await r.pg.waitForTimeout(1500);
+        const dOui = await r.pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_etiquetage_depart') || 'null'); } catch (_) { return null; } });
+        dit(dOui && dOui.choix === 'oui', `${nom} : D4 — « Oui » est rangé (vrm_etiquetage_depart)`, JSON.stringify(dOui));
+        await r.pg.goto(`http://localhost:${port}/?tab=annonces`, { waitUntil: 'domcontentloaded' });   // la numérotation des annonces (même session)
       }
-      await r.pg.waitForFunction(() => { try { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); return Object.values(f).filter((e) => e && e.numero).length >= 12; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
+      // Une navigation de l'app peut détruire le contexte pendant l'attente : on relit jusqu'à 90 s, chaque lecture ratée réessaie.
+      for (let t0 = Date.now(); Date.now() - t0 < 90000;) {
+        const nOk = await r.pg.evaluate(() => { try { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); return Object.values(f).filter((e) => e && e.numero).length; } catch (_) { return 0; } }).catch(() => 0);
+        if (nOk >= 12) break; await new Promise((x) => setTimeout(x, 1000));
+      }
       f = await fiches(r.pg);
       const parId = Object.entries(f).filter(([, e]) => e && e.numero).sort((a, b) => Number(a[0]) - Number(b[0])).map(([, e]) => String(e.numero));
       dit(parId.length === 12 && new Set(parId).size === 12 && parId.join(',') === 'A1,A2,A3,A4,A5,A6,A7,A8,A9,A10,A11,A12', `${nom} : D4 — « Oui » : 12 N° distincts A1…A12, du plus ancien au plus récent`, parId.join(','));
+      await r.pg.waitForTimeout(1200); await shot(r.pg, nom + '-apres-oui');
       await r.ctx.close();
       // D5 : l'emplacement N° sur Annonces (une vendeuse qui a dit « Plus tard » : des articles sans N° ⇒ « N° — »).
       r = await rendre(b, port, { tel, url: '?tab=annonces', ls: { vrm_etiquetage_depart: { choix: 'plus-tard', at: new Date(AUJ).toISOString(), arrivee: new Date(AUJ).toISOString() } } });
