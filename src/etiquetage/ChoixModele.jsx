@@ -77,11 +77,18 @@ export default function ChoixModele({ valeur, onChange, archive = 'B', comptes: 
             <button key={d.id} type="button" className="etq-carte" data-modele={d.id} data-modele-exemple={a.refus ? '' : a.texte} aria-pressed={choisi ? 'true' : 'false'}
               aria-disabled={fermee ? 'true' : undefined} aria-label={tr('edp.m.' + d.id) + (conseille ? ' · ' + tr('edp.conseille') : '') + ' · ' + a.texte}
               onClick={() => { if (!a.refus) onChange(choixDe(d.id)); }}>
-              <span className="etq-carte-ex" aria-hidden="true" data-avec-sous={a.n.some((x) => x.sous) ? '1' : undefined}>
-                {a.n.length ? a.n.map((x, i) => (
-                  <span key={i} className="etq-carte-n"><span className="etq-pl">{x.n}</span>{x.sous ? <span className="etq-pl-sous">{x.sous}</span> : null}</span>))
-                  : <span className="etq-carte-refus">{a.texte}</span>}
-              </span>
+              {(() => {
+                // Une seule légende (un compte : CA1 · CA2 · CA3) : dessous la rangée, pas sous la 1ʳᵉ plaque (les plaques restent serrées).
+                const sous = a.n.filter((x) => x.sous); const une = sous.length === 1 ? sous[0].sous : '';
+                return <span className="etq-carte-ex-bloc" aria-hidden="true">
+                  <span className="etq-carte-ex" data-avec-sous={sous.length > 1 ? '1' : undefined}>
+                    {a.n.length ? a.n.map((x, i) => (
+                      <span key={i} className="etq-carte-n"><span className="etq-pl">{x.n}</span>{x.sous && !une ? <span className="etq-pl-sous">{x.sous}</span> : null}</span>))
+                      : <span className="etq-carte-refus">{a.texte}</span>}
+                  </span>
+                  {une ? <span className="etq-pl-sous">{une}</span> : null}
+                </span>;
+              })()}
               <span className="etq-carte-pied">
                 <span className="etq-carte-nom">{tr('edp.m.' + d.id)}</span>
                 {conseille ? <span className="etq-carte-conseil" data-modele-conseille="">{tr('edp.conseille')}</span> : null}

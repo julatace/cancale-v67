@@ -35,6 +35,7 @@
   .etq-carte[aria-pressed="true"] { border-color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-encre); background: var(--n-carte); }
   .etq-carte[aria-disabled="true"] { opacity: .5; cursor: default; }
   .etq-carte:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .etq-carte-ex-bloc { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .etq-carte-ex { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
   .etq-carte-ex[data-avec-sous] { gap: 14px; }
   .etq-carte-n { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
