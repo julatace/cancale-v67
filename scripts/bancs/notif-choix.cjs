@@ -26,7 +26,7 @@ const B = require('./_bt-commun.cjs');
 const J = B.journal('notif-choix');
 const VUESL = String(process.env.VUES || 'tel,ordi,tel-sombre,ordi-sombre').split(',').map((x) => x.trim()).filter(Boolean);
 const SHOTS = process.env.SHOTS || '';
-const TOTAL = 16;   // (22 déc., parrainage-stats) + « Parrainage » (un filleul qui paie) : 16 types, les libellés « 15 sur 15 » des commentaires lisent TOTAL
+const TOTAL = 17;   // (22 déc., parrainage-stats) + « Parrainage » (un filleul qui paie) ; (23 déc., train ext 18, `gestesauto`) + « Automatismes » (ce que VRM a fait seul) : 17 types, les libellés « 15 sur 15 » des commentaires lisent TOTAL
 
 // La permission et l'abonnement de l'appareil, simulés (le navigateur du banc n'a ni l'un ni l'autre).
 const SIMULER_PUSH = () => {
