@@ -1513,6 +1513,10 @@ import { porteCompta } from "./abonnement/comptaOffre.js";   // (23 déc.) totau
 import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
 import { useCalculsOuverts, useCalculsEtat, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 import { useStockOuvert, EcranStockFerme } from "./abonnement/StockFerme.jsx";   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM (gratuit et 9,99 € : fermé, rien de monté)
+import { usePorteeApp } from "./abonnement/usePorteeApp.js";   // (24 déc.) 9,99 € Vinted = l'extension seule ; 9,99 € eBay = app restreinte (porteeApp, plan-regle.js)
+import { porteEcranApp, ongletDeRepli } from "./abonnement/porteApp.js";
+import { EcranOffreExtension } from "./abonnement/OffreExtensionSeule.jsx";
+import { montrerIleOffreApp } from "./abonnement/ileOffre.js";
 import { ECRANS_STOCK } from "./abonnement/stockOffre.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 // (9 nov.) Solo / Pro : la règle des ventes par offre (api/_lib/plan-regle.js) et son état (src/abonnement/planVentes.js).
 import { CLE_ROLES_COMPTES, comptesPersonnels, comptesHorsTotaux, comptesHorsTotauxLus, CLES_HORS_TOTAUX } from './rolesComptes.js';   // (20 nov., lot bleam-suite) le rôle des comptes
@@ -33698,6 +33702,11 @@ const ECRANS_CALCULS = new Set(['dashboard', 'semaine', 'compta', 'comptabilite'
 function AppCoeur() {
   const calculsCoque = useCalculsEtat();   // (23 déc.) true · false · undefined (pas su : ni l'écran ni sa porte fermée)
   const stockCoque = useStockOuvert();   // 'oui' · 'non' · 'attente'
+  // (24 déc., Julien : « si jamais il clique sur le moindre onglet autre que son profil, ça lui met : passer à l'offre à 19,99 € »)
+  // La portée de l'app lue du serveur : un onglet fermé ne s'ouvre pas (setTab), l'île le dit ; atteint autrement, la carte le
+  // remplace (l'écran n'est pas monté). src/abonnement/porteApp.js.
+  const porteeCoque = usePorteeApp((AUTH.user && AUTH.user.id) || '');
+  const porteeRef = React.useRef(porteeCoque); porteeRef.current = porteeCoque;
   const useState = useStateEgal;
   const profilNavigation = useProfilVendeur();
   // (12 déc., premier-contact — revue) Aucun compte relié (PROUVÉ) : le scanner de la latérale ne trouverait rien, il se tait.
@@ -33913,6 +33922,8 @@ function AppCoeur() {
     // (9 nov., lot AL) « Republier » / « Favoris & offres » : l'écran qui les porte, sur leur vue.
     if(typeof v==='string'&&VUES_DEPLACEES[v]){ const [o,vue]=VUES_DEPLACEES[v]; demanderVue(vue); try{ window.dispatchEvent(new CustomEvent('vrm:vue',{detail:vue})); }catch(_){} v=o; }
     const r=redirigerOnglet(v, subVoulue.current, ONGLETS_DEPLACES);
+    // (24 déc.) 9,99 € : l'onglet fermé ne s'ouvre pas — l'île « Passer à 19,99 € » (une seule, jamais empilée), il reste où il est.
+    if(porteEcranApp(porteeRef.current, r.tab)==='ferme'){ montrerIleOffreApp(porteeRef.current, r.tab); return; }
     cibleOngletRef.current={ tab:r.tab, sub:r.sub!=null?r.sub:undefined };
     if(r.sub!=null){
       if(r.tab===tabCourant.current){ const sub=r.sub; subVoulue.current=null; setTimeout(()=>setPlatSub(sub),0); }
@@ -33922,6 +33933,8 @@ function AppCoeur() {
   },[]);
   // (9 déc., onglets-au-choix) L'onglet « eBay » sans espace eBay (pas encore livré) : Ventes · eBay, comme l'ancien chemin.
   const repliEspaceEbay=React.useCallback(()=>setTab(ONGLETS_LIENS.includes('ebay')?'ebay':'plat_ebay'),[setTab]);
+  // (24 déc.) 9,99 € eBay : arrivé sur un écran fermé (l'accueil, une reprise), il part sur ses annonces eBay (un écran ouvert).
+  React.useEffect(()=>{ const o=ongletDeRepli(porteeCoque); if(o&&porteEcranApp(porteeCoque, tab)==='ferme') setTabBrut(o); },[porteeCoque, tab]);
   setTabRegler.current=setTab;   // (19 nov.) « À régler » : le geste d'une rangée gardée ouvre son écran par CE chemin
   // L'écran où une photo Vinted a échoué en premier (le bilan `diag_photos`).
   React.useEffect(()=>{ photosVinted.ecranActuel(tab); },[tab]);
@@ -38927,6 +38940,8 @@ function AppCoeur() {
         {/* (17 nov., lot stock-rangement) Nouveau design : Stock se joint par Annonces → « ⋯ » (comme Annonces), sans la bande Annonces | Stock. */}
         {!ordi && estPaires(tab) && tab!=='annonces' && !(designV2App && tab==='garage') && <SelecteurPaires tab={tab} setTab={setTab} badges={badgesNav} sites={sitesPresents}/>}
         {siteBientot ? <PlateformeBientot site={siteBientot}/> :
+        /* (24 déc.) 9,99 € : un écran fermé (lien direct, reprise, accueil) n'est PAS monté — la carte « Passer à 19,99 € » à sa place. */
+        porteEcranApp(porteeCoque, tab)==='ferme' ? <GardeEcran nom="offre-app-ferme"><EcranOffreExtension ecran={tab} portee={porteeCoque}/></GardeEcran> :
         <EcransGardes ecran={tab} cle={(authState.user && authState.user.id) || ''} pret={subPose===tab}>
         <AttenteEcran key={tab} ecran={tab} memoire={((authState.user && authState.user.id) || '') + ':' + tab} ordi={ordi} attendus={ESSENTIELS_ECRAN[tab] || []} donnees={essentielsCoque} instantane={instantaneEcranIci} garderInstantane={copieEnPanne} plafondInstantaneMs={horsLigne ? PLAFOND_ATTENTE_MS : undefined}>
         {ECRANS_COPIE.includes(tab)&&uidInstantane&&!baseKO&&!horsLigne&&<GardeEcran nom="capture-copie"><CaptureCopie uid={uidInstantane} ecran={tab}/></GardeEcran>}

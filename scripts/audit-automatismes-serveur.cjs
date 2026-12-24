@@ -179,7 +179,11 @@ const lit = (s) => '$j$' + s + '$j$';
     const m = mainDe(G), l = ligneAuto(G);
     dit(r.code === 200 && m.vinted_offres_auto === true && m.rev === 4 && sansCles(m, 'vinted_offres_auto') === sansCles(MAIN, 'vinted_offres_auto') && l && l.cles && l.cles.vinted_offres_auto === true,
       'R1 Gratuit : « Accepter les offres » enregistré (main + ligne de l’extension), aucune autre clé de main touchée', JSON.stringify([r.code, r.body]));
-    const r2 = await appel({ u: E, plan: 'extension', corps: { cle: 'vinted_offre_accepte_msg', valeur: { v: 1, texte: 'Merci !' } } });
+    // (24 déc., « 9,99 € = l'extension seule ») à 9,99 € Vinted, ce réglage vient du panneau de l'EXTENSION (`par: 'extension'`) ;
+    // depuis l'app, la route refuse (403 offre-extension, R2b).
+    const r2b = await appel({ u: E, plan: 'extension', corps: { cle: 'vinted_offre_accepte_msg', valeur: { v: 1, texte: 'Merci !' } } });
+    dit(r2b.code === 403 && r2b.body && r2b.body.raison === 'offre-extension' && !(mainDe(E).vinted_offre_accepte_msg && mainDe(E).vinted_offre_accepte_msg.texte === 'Merci !'), 'R2b 9,99 € Vinted depuis l’app : 403 offre-extension, rien d’écrit', JSON.stringify([r2b.code, r2b.body]));
+    const r2 = await appel({ u: E, plan: 'extension', corps: { cle: 'vinted_offre_accepte_msg', valeur: { v: 1, texte: 'Merci !' }, par: 'extension' } });
     const m2 = mainDe(E), l2 = ligneAuto(E);
     dit(r2.code === 200 && m2.vinted_offre_accepte_msg.texte === 'Merci !' && sansCles(m2, 'vinted_offre_accepte_msg') === sansCles(MAIN, 'vinted_offre_accepte_msg') && l2 && l2.cles.vinted_offre_accepte_msg.texte === 'Merci !',
       'R2 Extension : le message d’acceptation enregistré, aucune autre clé de main touchée', JSON.stringify([r2.code, r2.body]));
@@ -197,7 +201,7 @@ const lit = (s) => '$j$' + s + '$j$';
     const r5b = await appel({ u: G, acc: { obligatoire: false }, corps: { cle: 'vinted_offres_auto', valeur: false } });
     dit(r5.code === 409 && r5b.code === 409 && appelsRpc.length === n0 && mainDe(P).vinted_offres_auto === false, 'R5 offre complète, ou abonnement pas obligatoire : 409 (ils écrivent eux-mêmes), rien d’écrit', JSON.stringify([r5.code, r5b.code]));
     pannes.lecture = true;
-    const r6 = await appel({ u: E, plan: 'extension', corps: { cle: 'vinted_offres_auto', valeur: true } });
+    const r6 = await appel({ u: E, plan: 'extension', corps: { cle: 'vinted_offres_auto', valeur: true, par: 'extension' } });
     pannes.lecture = false;
     dit(r6.code === 503 && appelsRpc.length === n0 && mainDe(E).vinted_offres_auto === false, 'R6 lecture de main ratée : 503, RIEN d’écrit', JSON.stringify([r6.code, r6.body]));
     const r7 = await appel({ session: false, corps: { cle: 'vinted_offres_auto', valeur: true } });

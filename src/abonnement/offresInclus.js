@@ -5,7 +5,7 @@
 //  (api/_lib/plan-offres.js `LIMITES_OFFRES`, `PRIX_*_CENTIMES`), les MOTS de tr() (clés `offres.*`, 5 langues).
 //  Pur : aucun React, aucune lecture.
 // ════════════════════════════════════════════════════════════════════════════
-import { droitsDuPlan, iaOfferte, iaEnLigneDuPlan } from '../../api/_lib/plan-regle.js';
+import { droitsDuPlan, iaOfferte, iaEnLigneDuPlan, porteeApp } from '../../api/_lib/plan-regle.js';
 import { LIMITES_OFFRES, OFFRES_VENDUES, PRIX_EXTENSION_CENTIMES, PRIX_PRO_CENTIMES, PRIX_ILLIMITE_CENTIMES } from '../../api/_lib/plan-offres.js';
 
 export { OFFRES_VENDUES, LIMITES_OFFRES };
@@ -35,7 +35,10 @@ export function inclusDe(plan) {
     ['offres.inclus.autoListe', {}],
     ['offres.inclus.comptesJusqua', { n: L.comptesVinted }],
     ['offres.inclus.unePlateforme', {}],
-    ['offres.inclus.essentiel', {}],   // « Le détail de tes ventes et de tes achats » — jamais « tout VRM » (le nom de l'offre à 19,99 €)
+    // (24 déc., Julien : « 9,99 € = l'extension seule » ; « eBay garde l'app ») plus de « détail dans VRM » : Vinted dans l'extension,
+    // eBay ses écrans de base (la portée `porteeApp`, plan-regle.js).
+    ['offres.inclus.appVinted', {}],
+    ['offres.inclus.appEbay', {}],
     ['offres.inclus.messagesColis', {}],
     ['offres.inclus.tonNumero', {}],
     ['offres.inclus.sansStock', {}],
@@ -73,6 +76,7 @@ export const DROIT_DES_LIGNES = Object.freeze({
   'offres.inclus.messagesColis': 'historique', 'offres.inclus.tonNumero': 'bordereau', 'offres.inclus.sansStock': '!stock',
   'offres.inclus.toutVrmUne': 'compta', 'offres.inclus.stockNumeros': 'stock',
   'offres.inclus.essentiel': 'historique',
+  'offres.inclus.appVinted': '!appComplete', 'offres.inclus.appEbay': '!appComplete',
   'offres.inclus.sansCompta': '!compta', 'offres.inclus.sansIa': '!ia', 'offres.inclus.iaOffertes': 'iaOffertes',
   'offres.inclus.toutVrm': 'plusieurs',
   'offres.inclus.compta': 'compta', 'offres.inclus.bots': 'bots', 'offres.inclus.iaComprise': 'ia', 'offres.inclus.crm': 'crm',
@@ -91,6 +95,8 @@ export function lignesComparaison(t, { court = false } = {}) {
   const oui = t(pre + 'oui'), non = t(pre + 'non'), ill = t(pre + 'illimite');
   const par = (v, cle) => (v == null ? ill : t(pre + cle, { n: v }));
   return [
+    // (24 déc.) L'app VRM : complète · aperçu (Gratuit) · 9,99 € : Vinted dans l'extension, eBay restreinte (`porteeApp`, site Vinted).
+    ['app', ...OFFRES_VENDUES.map((c) => { const p = porteeApp(c, 'vinted'); return p === 'extension' ? t(pre + 'app.extension') : t('offres.cmp.app.' + (p === 'apercu' ? 'apercu' : 'complete')); })],
     ['comptes', ...OFFRES_VENDUES.map((c) => (L[c].comptesVinted == null ? ill : String(L[c].comptesVinted)))],
     ['republications', ...OFFRES_VENDUES.map((c) => par(L[c].republications, 'parMois'))],
     ['favoris', ...OFFRES_VENDUES.map((c) => par(L[c].favoris, 'parMois'))],

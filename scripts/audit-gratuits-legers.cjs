@@ -88,7 +88,7 @@ async function audit() {
   dit(IA.apiModele(w, () => false) === null && IA.apiModele(w, () => true) === w.LanguageModel, 'G6 l’IA de Chrome : la porte du plan fermée ⇒ aucune session (même si le navigateur en a une)');
   const dE = P.droitsDuPlan('extension');
   // (23 déc., essentiel-leger, Julien) 9,99 € = Essentiel : ni compta, ni stock, ni N° VRM, ni achats reliés, ni IA (hors les 10 offertes), ni CRM, ni Kops.
-  dit(dE.compta === false && dE.stock === false && dE.numerosVrm === false && dE.filigrane === false && dE.achatsRelies === false && dE.app === 'complete' && dE.ia === false && dE.crm === false && dE.kops === false && dE.automatismes === true, 'G6 9,99 € (Essentiel) : automatisations ; ni compta, stock, N° VRM, achats reliés, IA, CRM ni Kops', dE);
+  dit(dE.compta === false && dE.stock === false && dE.numerosVrm === false && dE.filigrane === false && dE.achatsRelies === false && dE.app === 'extension' /* (24 déc.) 9,99 € Vinted = l’extension seule */ && dE.ia === false && dE.crm === false && dE.kops === false && dE.automatismes === true, 'G6 9,99 € (Essentiel) : automatisations ; ni compta, stock, N° VRM, achats reliés, IA, CRM ni Kops', dE);
   const ext = { ok: true, obligatoire: true, proprietaire: false, acces: true, lecture: true, plan: 'extension', statut: 'active' };
   const sql68 = lire('supabase/migrations/068-gratuits-legers.sql') || '';
   const acc68 = (sql68.split('create or replace function public.vrm_acces_pour(u uuid)')[1] || '').split('$$;')[0];

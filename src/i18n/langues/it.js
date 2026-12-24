@@ -350,6 +350,7 @@ import ecran_avis_clients from './it/avisClients.js';   // (1er déc.) avis de v
 import ecran_formule_annuelle from './it/formuleAnnuelle.js';
 import ecran_abonnement_pause from './it/abonnementPause.js';   // (23 déc.) la pause d'abonnement, le prix gelé
 import ecran_abonnement_montee from './it/abonnementMontee.js';   // (24 déc.) l'offre du dessus, l'annuel, la prolongation, la mention TVA
+import ecran_essentiel_extension from './it/essentielExtension.js';   // (24 déc.) 9,99 € Vinted = l'extension seule
 import ecran_calculs_offre from './it/calculsOffre.js';   // (23 déc.) sommes hors offre, bots d'achat
 import ecran_voir_comme from './it/voirComme.js';   // (23 déc.) « Voir comme »
 import ecran_comptes_confiance from './it/comptesConfiance.js';   // (24 déc.) e-mail, pannes, économie de données, import reconnu
@@ -3001,6 +3002,7 @@ export default {
   ...ecran_offres_2025,
   ...ecran_abonnement_pause,
   ...ecran_abonnement_montee,
+  ...ecran_essentiel_extension,
   ...ecran_calculs_offre,
   ...ecran_voir_comme,
   ...ecran_comptes_confiance,

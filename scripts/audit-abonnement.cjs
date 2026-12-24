@@ -639,6 +639,21 @@ const SUB = (owner, status = 'active', extra = {}) => ({ id: 'sub_' + owner.slic
     dit(rb.code !== 402, 'B paie → son widget répond', `HTTP ${rb.code}`);
   });
 
+  // (24 déc., Julien : « 9,99 € = l'extension seule », « on met rien » ; « eBay garde l'app ») La route du widget lit la portée de l'app
+  // (`porteeApp`, plan-regle.js) AVANT toute donnée : 9,99 € Vinted ⇒ 403 `offre-extension`, aucun chiffre ; 9,99 € eBay ⇒ répond.
+  await essaie('widget 9,99 €', async () => {
+    reset(); obligatoire = true;
+    const D = '44444444-4444-4444-8444-444444444444', E = '55555555-5555-4555-8555-555555555555';
+    mains = [{ owner: D, vrm_widget_token: 'cle-widget-D-0123456789' }, { owner: E, vrm_widget_token: 'cle-widget-E-0123456789' }];
+    base[D] = { owner: D, statut: 'active', plan: 'extension', comptes_vendeurs: { plateforme: 'vinted' } };
+    base[E] = { owner: E, statut: 'active', plan: 'extension', comptes_vendeurs: { plateforme: 'ebay' } };
+    const rd = await appelWidget('cle-widget-D-0123456789');
+    const nd = rd.corps ? Object.values(rd.corps).filter((v) => typeof v === 'number') : [];
+    dit(rd.code === 403 && rd.corps && rd.corps.erreur === 'offre-extension' && nd.length === 0, '9,99 € Vinted → le widget (une vue de l’app) ne rend AUCUNE donnée', `HTTP ${rd.code} · ${JSON.stringify(rd.corps).slice(0, 100)}`);
+    const re = await appelWidget('cle-widget-E-0123456789');
+    dit(re.code !== 403, '9,99 € eBay → son widget répond (eBay garde l’app)', `HTTP ${re.code}`);
+  });
+
   console.log('\n── L’assistant IA : la clé du serveur se paie');
   const ia = (await charge('api/ai.js')).default;
   const appelIa = async (jeton) => { const r = faireRes(); await ia({ method: 'POST', query: {}, headers: jeton ? { authorization: 'Bearer ' + jeton } : {}, body: { title: 'Nike', brand: 'Nike' } }, r); return r; };

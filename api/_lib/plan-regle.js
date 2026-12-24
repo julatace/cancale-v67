@@ -412,8 +412,19 @@ export function offreOuvre(plan, fonction) {
 // (22 déc., grille 10 / 20 / 25 €) 20 € (`pro`) = tout VRM sur UNE plateforme ; 25 € (`illimite`) = toutes ; les droits
 // « tout VRM » se lisent dans la table `OFFRE_MINIMALE` (offreOuvre).
 const limitesDe = (plan) => LIMITES_OFFRES[plan] || (plan === PLAN_SOLO || plan == null ? LIMITES_OFFRES.illimite : LIMITES_OFFRES.pro);
-export function droitsDuPlan(plan) {
+export function droitsDuPlan(plan, site = undefined) {
   const L = limitesDe(plan);
+  // (24 déc.) 9,99 € : la portée de l'app dépend du SITE de son offre (Vinted = l'extension seule ; eBay = l'app restreinte, sans
+  // automatisations) — `porteeApp`, plus bas. Sans site dit, Vinted (le plus fermé : « pas su » ferme).
+  if (plan === PLAN_EXTENSION) {
+    const d = droitsDuPlanBase(plan, L);
+    const portee = porteeApp(plan, site);
+    return Object.freeze({ ...d, app: portee, appComplete: false, detailApp: portee === PORTEE_EBAY && d.historique === true, automatismes: portee === PORTEE_EBAY ? false : d.automatismes });
+  }
+  const d = droitsDuPlanBase(plan, L);
+  return Object.freeze({ ...d, appComplete: d.app === 'complete', detailApp: d.historique === true });
+}
+function droitsDuPlanBase(plan, L) {
   // (23 déc.) Kops et les autres bots : `OFFRE_MINIMALE.bots` (un ancien `solo` : non, comme avant).
   const commun = { comptesVinted: L.comptesVinted, kops: plan === PLAN_SOLO ? false : offreOuvre(plan, 'bots'), calculs: offreOuvre(plan, 'calculs'), stock: offreOuvre(plan, 'stock'), crm: L.crm, numerosVrm: L.numerosVrm, achatsRelies: L.achatsRelies, filigrane: L.filigrane };
   if (plan === PLAN_GRATUIT) return Object.freeze({ ...commun, app: L.app, compta: false, export: false, statistiques: false, automatismes: false, offresAutoVinted: true, reglagesAutomatismes: true, quotas: QUOTAS_GRATUIT, plateformes: PLATEFORMES_GRATUIT, ia: false, historique: false, captureFond: false, totaux: false, effacementInactif: true });
@@ -421,6 +432,72 @@ export function droitsDuPlan(plan) {
   const unePf = PLANS_UNE_PLATEFORME.includes(plan);
   return Object.freeze({ ...commun, app: tout ? 'complete' : L.app, compta: tout, export: tout, statistiques: tout, automatismes: true, offresAutoVinted: true, reglagesAutomatismes: true, quotas: null,
     plateformes: unePf ? PLATEFORMES_EXTENSION : null, ia: iaPermise(plan), historique: true, captureFond: true, totaux: tout, effacementInactif: false });
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// (24 déc. 2026) 9,99 € = L'EXTENSION SEULE (Vinted) · eBay : L'APP RESTREINTE — LA RÈGLE DES ÉCRANS DE L'APP
+// ══════════════════════════════════════════════════════════════════════════════
+// Julien, écrit le 24 déc. : « est-ce qu'on priverait pas d'accès les personnes à l'application VRM pour 9,99 ? », puis
+// « Ouais, je pense qu'on va partir là-dessus » ; à la question de l'offre eBay : « eBay garde l'app » ; puis « on met rien »
+// (ni achats ni ventes) : « si jamais il clique sur le moindre onglet autre que son profil, ça lui met : passer à l'offre à
+// 19,99 € ». Remplace « l'Essentiel allégé » du 23 déc. (docs/passation/2026-12-24-essentiel-extension.md).
+//   · 9,99 € VINTED (`extension`, site vinted — ou site PAS SU) : portée `extension`. Dans l'app : Réglages (Mon compte : profil,
+//     abonnement, connexion) et le Menu ; tout autre écran est FERMÉ (non monté) : l'île « Passer à 19,99 € ».
+//   · 9,99 € eBAY (`extension`, site ebay) : portée `ebay`. Les écrans eBay de base (annonces, ventes, offres, bordereaux) et les
+//     comptes ; SANS automatisations (`droitsDuPlan(plan, 'ebay').automatismes === false`, route eBay `ACTIONS_EBAY_AUTOMATISMES`).
+//   · Gratuit : `apercu` (inchangé) · 19,99 €, 24,99 €, ancien solo, plan `null` (paiements pas exigés) : `complete` (inchangé).
+//   · Propriétaire de l'installation : jamais bridé (`PLAN_PROPRIETAIRE` ⇒ `complete` ; la route le traite avant).
+// LISTES FERMÉES : un écran absent est FERMÉ (« pas su » ferme). Changer d'avis = changer UNE liste ici.
+export const PORTEE_COMPLETE = 'complete';
+export const PORTEE_APERCU = 'apercu';
+export const PORTEE_EXTENSION = 'extension';
+export const PORTEE_EBAY = 'ebay';
+export const PORTEES_APP = Object.freeze([PORTEE_COMPLETE, PORTEE_APERCU, PORTEE_EXTENSION, PORTEE_EBAY]);
+// L'offre qui rouvre toute l'app (le bouton « Passer à 19,99 € »).
+export const OFFRE_CIBLE_APP = PLAN_PRO;
+// Les onglets de l'app ouverts à 9,99 € Vinted : Réglages (profil, Mon compte, abonnement) et le Menu (la navigation : chaque
+// tuile mène à l'île).
+// (24 déc., soir, Julien) + la page de l'extension et Connexions : sans elles, un client ne peut ni installer ni relier l'extension.
+export const ECRANS_APP_EXTENSION = Object.freeze(['settings', 'menu', 'extension', 'connexions']);
+// À 9,99 € eBay : + les écrans eBay de base (annonces, ventes et bordereaux, messages et offres, l'espace eBay) et ses comptes.
+export const ECRANS_APP_EBAY = Object.freeze(['settings', 'menu', 'annonces', 'ventes', 'messages', 'espace_ebay', 'ebay', 'ebay_annonces', 'cat_bord', 'messites', 'vintedaccounts']);
+// Les catégories de Réglages ouvertes (src/parametres/categories.js, et `site-ebay` : les réglages du site eBay).
+// (24 déc., soir) + Apparence (langue, thème) et Notifications : régler l'essentiel ; le lien de parrain est dans Mon compte.
+export const REGLAGES_APP_EXTENSION = Object.freeze(['compte', 'apparence', 'notifications']);
+export const REGLAGES_APP_EBAY = Object.freeze(['compte', 'plateformes', 'ventes', 'apparence', 'notifications', 'aide', 'site-ebay']);
+// Les actions de la route eBay fermées à 9,99 € eBay : les AUTOMATISMES (réglage et passage des automatismes eBay, des relances
+// et de l'évaluation automatiques). Les lire reste permis (l'écran dit « dès 19,99 € »).
+export const ACTIONS_EBAY_AUTOMATISMES = Object.freeze(['autoregler', 'autolancer', 'crmregler', 'crmpasser']);
+export function porteeApp(plan, site = undefined) {
+  if (plan == null || plan === PLAN_PROPRIETAIRE) return PORTEE_COMPLETE;
+  if (plan === PLAN_GRATUIT) return PORTEE_APERCU;
+  if (plan === PLAN_EXTENSION) return site === 'ebay' ? PORTEE_EBAY : PORTEE_EXTENSION;   // site pas su ⇒ Vinted (fermé)
+  return RANG_OFFRE[plan] != null ? PORTEE_COMPLETE : PORTEE_EXTENSION;                   // plan inconnu ⇒ fermé
+}
+export function ecranAppOuvert(portee, ecran) {
+  if (portee === PORTEE_COMPLETE || portee === PORTEE_APERCU) return true;
+  const e = String(ecran == null ? '' : ecran);
+  if (portee === PORTEE_EXTENSION) return ECRANS_APP_EXTENSION.includes(e);
+  if (portee === PORTEE_EBAY) return ECRANS_APP_EBAY.includes(e);
+  return false;   // portée inconnue ⇒ fermé
+}
+export function reglageAppOuvert(portee, categorie) {
+  if (portee === PORTEE_COMPLETE || portee === PORTEE_APERCU) return true;
+  const c = String(categorie == null ? '' : categorie);
+  if (portee === PORTEE_EXTENSION) return REGLAGES_APP_EXTENSION.includes(c);
+  if (portee === PORTEE_EBAY) return REGLAGES_APP_EBAY.includes(c);
+  return false;
+}
+// Les 3 avantages de 19,99 € dits sur la carte : les fonctions que `OFFRE_MINIMALE` réserve à l'offre cible, dans cet ordre.
+export const AVANTAGES_APP = Object.freeze(['stock', 'compta', 'ia'].filter((k) => OFFRE_MINIMALE[k] === OFFRE_CIBLE_APP));
+// LES ROUTES DE DONNÉES DE L'APP (le widget de l'iPhone : colis à envoyer, ventes du jour). À la portée `extension`, aucune n'est
+// servie ; à la portée `ebay`, elles servent ses données eBay (ses ventes, ses colis : les écrans de base) ; la route eBay a sa
+// propre porte (`decisionEbayPlan`, automatismes fermés).
+// (24 déc.) + `automatismes` : l'écran Automatismes de l'app (la route laisse passer ce que l'extension règle, `par: 'extension'`).
+export const ROUTES_APP = Object.freeze(['widget', 'automatismes']);
+export function routeAppOuverte(portee, route) {
+  if (!ROUTES_APP.includes(String(route || ''))) return true;
+  return portee !== PORTEE_EXTENSION;
 }
 // (21 déc.) LE COMPTE VINTED d'un geste est-il dans l'offre ? `rang` : sa place parmi les comptes Vinted que le serveur a
 // vus pour ce compte VRM (1 = le premier ; migration 064 `vrm_compte_offre_prendre`), `-1` = plus de place, `null` = pas su.
@@ -653,6 +730,8 @@ export function decisionEbayPlan(regle, action) {
   if (r.plan === PLAN_GRATUIT) return Object.freeze({ ok: false, raison: 'plateforme' });
   // 10 € et 20 € : eBay doit être SA plateforme choisie (`plateformeDansOffre`, la règle commune).
   if (PLANS_UNE_PLATEFORME.includes(r.plan) && (!plateformeDansOffre(r, 'ebay') || r.plateforme !== 'ebay')) return Object.freeze({ ok: false, raison: 'plateforme' });
+  // (24 déc., « eBay garde l'app », sans automatisations) 9,99 € eBay : les automatismes eBay sont fermés.
+  if (r.plan === PLAN_EXTENSION && ACTIONS_EBAY_AUTOMATISMES.includes(String(action || ''))) return Object.freeze({ ok: false, raison: 'plan' });
   // (22 déc. soir) 9,99 € = tout VRM sans IA : toutes les actions eBay de SA plateforme ; le CRM (`crm*`) garde sa porte
   // (`droitsDuPlan(plan).crm`, api/ebay.js). `ACTIONS_EBAY_EXTENSION` n'est plus une limite (gardée pour mémoire).
   return Object.freeze({ ok: true, raison: null });

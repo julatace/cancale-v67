@@ -388,6 +388,10 @@ export default {
   "offres.confExtension.desc": "Vinted or eBay (coming soon), your choice, up to 5 accounts, no stock, VRM numbering, linked purchases, accounting, CRM or AI. Your numbers stay as they are. Your 5 already active accounts keep their place; the others stay read-only, nothing is deleted. Stripe prorates the difference.",
   "offres.confExtension.desc@ebayOuvert": "Vinted or eBay, your choice, up to 5 accounts, no stock, VRM numbering, linked purchases, accounting, CRM or AI. Your numbers stay as they are. Your 5 already active accounts keep their place; the others stay read-only, nothing is deleted. Stripe prorates the difference.",   // (24 déc.) eBay ouvert à tous (PLATEFORMES_POUR_TOUS)
   "offres.inclus.essentiel": "The detail of your sales and purchases",
+  "offres.inclus.appVinted": "Vinted: everything is managed in the extension",
+  "offres.inclus.appEbay": "eBay: listings, sales, offers and labels in the app",
+  "offres.cmp.app.extension": "Vinted: extension only · eBay: limited",
+  "offres.cmp.court.app.extension": "Limited",
   "offres.inclus.sansCompta": "Totals, analytics and accounting from €19.99",
   "offres.inclus.extensionTout": "Every automation, unlimited",
   // (21 déc., landing-seo) Les questions factuelles (src/accueil/faq.js), l'année et le jour, la réassurance, la mesure consentie.

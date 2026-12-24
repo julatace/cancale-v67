@@ -102,6 +102,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: tutto arriva in pochi secondi', 'Messaggi, offerte, resi, contestazioni, feedback.'],
     de: ['eBay: alles kommt in Sekunden', 'Nachrichten, Angebote, Rücknahmen, Fälle, Bewertungen.'],
   },
+  'essentiel-extension-seule': {
+    en: ['At €9.99, your VRM lives in the extension', 'Upgrade to €19.99 for the full app.'],
+    es: ['Con 9,99 €, tu VRM está en la extensión', 'Pasa a 19,99 € para la app completa.'],
+    it: ['A 9,99 €, il tuo VRM è nell’estensione', 'Passa a 19,99 € per l’app completa.'],
+    de: ['Für 9,99 € ist dein VRM in der Erweiterung', 'Wechsle zu 19,99 € für die ganze App.'],
+  },
   'ebay-video-photos': {
     en: ['An eBay video made from your photos', 'eBay listing → Video → Make from photos.'],
     es: ['Un vídeo de eBay hecho con tus fotos', 'Anuncio eBay → Vídeo → Hacer con las fotos.'],
