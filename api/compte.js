@@ -182,6 +182,7 @@ import { placesOffreDe, libererPlace, quotasSimules } from './_lib/offres-serveu
 import { vueDemandee, appliquerVoirComme, ligneSimulee, MESSAGE_REFUS_VOIR_COMME } from './_lib/voir-comme.js';   // (23 déc.) « Voir comme », propriétaire seul   // (21 déc., premier lancement) libérer la place d'un compte Vinted
 import { reponseLiberation } from './_lib/places-offre.js';
 import { routeLecturePonctuelle } from './_lib/lecture-ponctuelle.js';   // (22 déc.) Gratuit : mis à jour seulement à l'ouverture
+import { marqueALaSouscription, prixGaranti, lancementEnCours, META_PRIX_GARANTI } from './_lib/prix-garanti.js';
 import { lireEssaiSansCarte, planServeur, routePermis, routeEssaiSansCarte, quotasDe, comptesOffreDe, remiseLancement, placesLancement, couponBienvenue, remisePremierPaiement, PLACES_LANCEMENT, REMISE_LANCEMENT_POURCENT, PLACES_PREMIERS, REMISE_PREMIERS_POURCENT } from './_lib/offres-serveur.js';
 import { routeParcours } from './_lib/parcours-essai.js';   // (23 déc., accueil-parcours) le parcours de démarrage : son état, une fois, au serveur
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
@@ -1036,7 +1037,7 @@ async function routeLibererPlace(req, res) {
 async function routePlacesLancement(req, res) {
   const l = stripePret() ? await placesLancement(stripeApi).catch(() => null) : null;
   try { res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300'); } catch (_) {}
-  return repondre(res, 200, { ok: true, lancement: l === null ? null : {
+  return repondre(res, 200, { ok: true, prixGaranti: lancementEnCours(), lancement: l === null ? null : {
     premiers: { places: PLACES_PREMIERS, restantes: l.restantesPremiers, pourcent: REMISE_PREMIERS_POURCENT },
     suivants: { places: PLACES_LANCEMENT, restantes: l.restantes, pourcent: REMISE_LANCEMENT_POURCENT } } });
 }
@@ -1206,6 +1207,10 @@ async function abonnement(req, res) {
     // l'abonnement » rouvre CELLE-LÀ (une cliente à 9,99 € ne se voit pas proposer de « reprendre » à 19,99 €).
     planAncien: ps.finAncien && PLANS_PAYANTS.includes(ps.ligne && ps.ligne.plan) ? ps.ligne.plan
       : (ps.finAncien && ps.essai && PLANS_PAYANTS.includes(ps.essai.plan) ? ps.essai.plan : null),
+    // (24 déc., prix garanti) SON abonnement est-il garanti (lu de SON abonnement chez Stripe, marque posée par le serveur) ;
+    // et un abonnement souscrit MAINTENANT le serait-il (lancement en cours, jamais abonné) — `null` = pas su / sans objet.
+    prixGaranti: sub ? prixGaranti(sub).garanti : null,
+    prixGarantiNouveau: acc.proprietaire ? null : (lancementEnCours() && !(ligne && ligne.client_stripe)),
     remisePremierMois: remise1 && !remise1.pasSu ? { source: remise1.source, pourcent: remise1.pourcent, premierMoisSeul: remise1.premierMoisSeul } : null,
     lancement: lancement === null ? null : { places: PLACES_LANCEMENT, restantes: lancement.restantes, pourcent: REMISE_LANCEMENT_POURCENT, premiers: { places: PLACES_PREMIERS, restantes: lancement.restantesPremiers, pourcent: REMISE_PREMIERS_POURCENT } },
     offres: {
@@ -1252,6 +1257,14 @@ export const MESSAGE_PAIEMENT_STRIPE = {
   es: (an) => `Al hacer clic en «Suscribirse», realizas un pedido con obligación de pago. La suscripción se cobra hoy y se renueva automáticamente ${an ? 'cada año' : 'cada mes'} al mismo precio hasta que la canceles (VRM → Ajustes → Suscripción → Cancelar, en cualquier momento, con efecto al final del período pagado). Derecho de desistimiento de 14 días: ver las condiciones de venta.`,
   it: (an) => `Cliccando su «Abbonati», effettui un ordine con obbligo di pagamento. L'abbonamento viene addebitato oggi e poi rinnovato automaticamente ${an ? 'ogni anno' : 'ogni mese'} allo stesso prezzo finché non lo disdici (VRM → Impostazioni → Abbonamento → Disdici, in qualsiasi momento, con effetto alla fine del periodo pagato). Diritto di recesso di 14 giorni: vedi le condizioni di vendita.`,
   de: (an) => `Mit einem Klick auf „Abonnieren“ gibst du eine zahlungspflichtige Bestellung auf. Das Abo wird heute abgebucht und danach automatisch ${an ? 'jedes Jahr' : 'jeden Monat'} zum gleichen Preis verlängert, bis du es kündigst (VRM → Einstellungen → Abo → Kündigen, jederzeit, wirksam zum Ende des bezahlten Zeitraums). 14-tägiges Widerrufsrecht: siehe AGB.`,
+};
+// (24 déc., prix garanti) La phrase ajoutée chez Stripe, sous « S'abonner », quand CET abonnement sera garanti (5 langues).
+export const PHRASE_PRIX_GARANTI_STRIPE = {
+  fr: 'Prix garanti à vie tant que tu restes abonné.',
+  en: 'Price guaranteed for life as long as you stay subscribed.',
+  es: 'Precio garantizado de por vida mientras sigas suscrito.',
+  it: 'Prezzo garantito a vita finché resti abbonato.',
+  de: 'Preis lebenslang garantiert, solange du abonniert bleibst.',
 };
 async function checkout(req, res) {
   const u = await utilisateurDe(req);
@@ -1400,6 +1413,22 @@ async function checkout(req, res) {
   const clientSession = (ligne && ligne.client_stripe) || clientPrepare;
   if (clientSession) { params.customer = clientSession; params.customer_update = { name: 'auto', address: 'auto' }; }
   else if (u.email) params.customer_email = u.email;
+  // (24 déc., prix garanti — Julien : « Oui, fais-le ») LA MARQUE « prix garanti à vie », posée ICI par le serveur sur
+  // l'abonnement (jamais lue du corps de la requête) : premier abonnement pendant le lancement ⇒ '1' ; déjà abonné une fois
+  // (sa ligne porte un client Stripe, ou Stripe montre un ancien abonnement de ce client) ⇒ '0' `reprise` : une résiliation
+  // suivie d'un nouvel abonnement fait perdre la garantie. Pas su ⇒ rien n'ouvre (503). Règle : api/_lib/prix-garanti.js.
+  {
+    let dejaAbonne = !!(ligne && ligne.client_stripe);
+    if (!dejaAbonne && clientSession) {
+      const l = await stripeApi('GET', 'subscriptions', { customer: clientSession, status: 'all', limit: 1 }).catch(() => null);
+      dejaAbonne = l && l.ok && l.data && Array.isArray(l.data.data) ? l.data.data.length > 0 : null;
+    }
+    const marque = marqueALaSouscription({ dejaAbonne });
+    if (!marque) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ton abonnement. Réessaie dans un instant." });
+    Object.assign(params.subscription_data.metadata, marque);
+    params.metadata[META_PRIX_GARANTI] = marque[META_PRIX_GARANTI];
+    if (marque[META_PRIX_GARANTI] === '1') params.custom_text.submit.message += ' ' + (PHRASE_PRIX_GARANTI_STRIPE[langueStripe] || PHRASE_PRIX_GARANTI_STRIPE.fr);
+  }
   // (15 nov.) L'AVANTAGE D'UN CODE PARTENAIRE (éteint par défaut : aucun coupon posé) : le coupon
   // que Julien a choisi pour ce partenaire, seulement pour un PREMIER abonnement. Pas su ⇒ rien n'ouvre.
   // (1er déc., lot formule-annuelle) À l'ANNÉE : ni coupon partenaire, ni −10 % du filleul. Ces remises sont écrites « sur

@@ -67,13 +67,14 @@ function useEditeur() {
 // (22 déc., 17 h 55, décision de Julien) « −30 % à vie pour les 20 premiers, il en reste N » : N lu par le SERVEUR
 // (`/api/compte?mode=places-lancement`, la base et les coupons Stripe). Trois états : `undefined` en cours, `null` pas su
 // (rien ne s'affiche), un entier lu. Zéro place ⇒ rien non plus.
-function usePlacesPremiers() {
+// (24 déc., prix garanti) `garanti` : le serveur dit si le lancement continue (`prixGaranti`, api/_lib/prix-garanti.js).
+function usePlacesPremiers(setGaranti) {
   const [n, setN] = React.useState(undefined);
   React.useEffect(() => {
     let vivant = true;
     fetch('/api/compte?mode=places-lancement', { headers: { Accept: 'application/json' } })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => { const v = j && j.lancement && j.lancement.premiers ? j.lancement.premiers.restantes : null; if (vivant) setN(Number.isInteger(v) && v >= 0 ? v : null); })
+      .then((j) => { const v = j && j.lancement && j.lancement.premiers ? j.lancement.premiers.restantes : null; if (vivant) { setN(Number.isInteger(v) && v >= 0 ? v : null); if (setGaranti) setGaranti(!!(j && j.prixGaranti === true)); } })
       .catch(() => { if (vivant) setN(null); });
     return () => { vivant = false; };
   }, []);
@@ -83,7 +84,8 @@ function usePlacesPremiers() {
 export default function Tarifs() {
   const langue = useLangue();
   const editeur = useEditeur();
-  const premiers = usePlacesPremiers();
+  const [garanti, setGaranti] = React.useState(false);
+  const premiers = usePlacesPremiers(setGaranti);
   const [connecte] = React.useState(() => !!jetonSession());
   // (21 déc., landing-seo) Le titre dit les offres et leurs montants (de la source), comme celui que le build écrit dans tarifs.html.
   const nomsOffres = () => ({ nomGratuit: tr('offres.nom.gratuit'), nomExt: tr('offres.nom.extension'), nomPro: tr('offres.nom.pro') });
@@ -113,7 +115,7 @@ export default function Tarifs() {
           <h1 className="vt-h1">{tr('tarifs.titre')}</h1>
           <p className="vt-chapo">{tr('tarifs.chapo', { e: prix(PRIX_EXTENSION_MOIS), p: prix(PRIX_PRO_MOIS), i: prix(PRIX_ILLIMITE_MOIS) })}</p>
           {/* (23 déc., Julien : « Oui ») Le prix gelé : vrai techniquement (l'abonnement garde SON prix Stripe ; CGV §2). */}
-          <p className="vt-ligne-etat" data-prix-gele="">{tr('tarifs.prixGele')}</p>
+          <p className="vt-ligne-etat" data-prix-gele="" data-prix-garanti={garanti ? '' : undefined}>{garanti ? tr('tarifs.prixGaranti') : tr('tarifs.prixGele')}</p>
           {editeur === false ? <div className="vt-ligne-etat" role="note" data-etat-paiement="ferme"><span data-paiement-ferme="">{tr('tarifs.etat.ferme')}</span></div> : null}
           {Number.isInteger(premiers) && premiers > 0 ? <p className="vt-ligne-etat" data-places-premiers={premiers}>{tr('vitrine.lancementPremiers', { n: premiers })}</p> : null}
         </section>

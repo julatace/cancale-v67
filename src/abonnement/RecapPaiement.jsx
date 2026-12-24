@@ -17,5 +17,7 @@ export function RecapPaiement({ x, offre, annuel = false, style }) {
   return <p className="vf-petit" style={style} data-paiement-recap={offre} data-paiement-recap-formule={annuel ? 'annuel' : 'mensuel'} data-paiement-recap-centimes={r.centimes}
     data-paiement-premier-centimes={r.premier && r.premier.centimes != null ? r.premier.centimes : undefined} data-paiement-vie-centimes={r.vie ? r.vie.centimes : undefined}>
     {r.premier ? tr(r.premier.cle, { prix1: r.premier.centimes != null ? montantCourt(r.premier.centimes) : '', p: r.premier.pourcent, prix }) : tr(r.cle, { prix })}
-    {r.vie ? <> {tr(r.vie.cle, { n: r.vie.places, p: r.vie.pourcent, prix: montantCourt(r.vie.centimes) })}</> : null} {tr('paiement.recap.suite')}</p>;
+    {r.vie ? <> {tr(r.vie.cle, { n: r.vie.places, p: r.vie.pourcent, prix: montantCourt(r.vie.centimes) })}</> : null} {tr('paiement.recap.suite')}
+    {/* (24 déc., prix garanti) Un abonnement souscrit MAINTENANT serait garanti (dit par le serveur : lancement en cours, jamais abonné). */}
+    {x && x.prixGarantiNouveau === true ? <> <span data-paiement-prix-garanti="">{tr('prixGaranti.phrase')}</span></> : null}</p>;
 }

@@ -23,6 +23,8 @@
 // le banc les exécute sur un Stripe simulé, aucun appel réel).
 // ══════════════════════════════════════════════════════════════════════════════
 
+import { sansMarque } from './prix-garanti.js';
+
 // Le rang d'une offre : ce qu'elle ouvre. `solo` (ancien, 15 €) = une plateforme, tout VRM ⇒ rang de `pro`.
 export const RANG_OFFRE = Object.freeze({ gratuit: 0, extension: 1, solo: 2, pro: 2, illimite: 3 });
 
@@ -152,7 +154,10 @@ function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^=
 // sub : SON abonnement relu ; cible : { plan, prixId } ; actuel : { plan, prixId, articleId, intervalle } ;
 // intervalleCible ; meta : métadonnées à poser (CGV acceptées, plan visé). Rend :
 //   { ok, effet: 'immediat' | 'fin-periode' | 'annule-prevu' | 'inchange' | 'en-attente', le?, erreur? }
-export async function appliquerChangement({ sub, actuel, cible, intervalleCible, meta = {}, stripeApi, cle }) {
+export async function appliquerChangement({ sub, actuel, cible, intervalleCible, meta: metaBrute = {}, stripeApi, cle }) {
+  // (24 déc., prix garanti) La marque « prix garanti » (api/_lib/prix-garanti.js) n'est JAMAIS réécrite par un changement d'offre :
+  // posée une fois par le serveur à la souscription, elle suit l'abonnement tant qu'il continue.
+  const meta = sansMarque(metaBrute) || {};
   // Un abonnement d'une forme ancienne (plan pas sûr : CGV d'avant, ancien prix) : changé TOUT DE SUITE, au prorata payé,
   // comme avant le 23 déc. (jamais bloqué), sauf le même prix (rien à faire).
   let sens = sensChangement({ planActuel: actuel.plan, intervalleActuel: actuel.intervalle, planCible: cible.plan, intervalleCible });
