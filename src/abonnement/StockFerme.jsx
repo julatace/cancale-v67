@@ -26,6 +26,8 @@ export function useStockOuvert() {
 }
 
 const CASES = 24;
+// (24 déc., audit-stockage-sur D) Chaque case du gabarit est nommée par sa place (rangée · colonne de 6) : une identité fixe, pas l'index.
+const CASES_GABARIT = Object.freeze(Array.from({ length: CASES }, (_, n) => `r${Math.floor(n / 6) + 1}c${(n % 6) + 1}`));
 export function EcranStockFerme({ ecran = 'garage' }) {
   const nom = tr(cleNomOffre(OFFRE_CIBLE_STOCK));
   return (
@@ -35,8 +37,8 @@ export function EcranStockFerme({ ecran = 'garage' }) {
       <h1 className="vrm-stock-ferme-titre" style={{ fontSize: 24, lineHeight: 1.2, margin: "0 0 6px", color: "var(--n-texte, inherit)" }}>{tr('stockFerme.titre')}</h1>
       <p style={{ margin: '0 0 18px', color: 'var(--n-texte-2, inherit)' }}>{tr('stockFerme.phrase', { nom })}</p>
       <div aria-hidden="true" inert="" data-stock-gabarit="" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))', gap: 8, marginBottom: 20, filter: 'blur(5px)', opacity: 0.6, userSelect: 'none', WebkitUserSelect: 'none', pointerEvents: 'none' }}>
-        {Array.from({ length: CASES }, (_, i) => (
-          <div key={i} style={{ height: 52, borderRadius: 10, background: 'var(--n-carte, rgba(127,127,127,.14))', border: '1px solid rgba(127,127,127,.18)' }}/>
+        {CASES_GABARIT.map((place) => (
+          <div key={place} style={{ height: 52, borderRadius: 10, background: 'var(--n-carte, rgba(127,127,127,.14))', border: '1px solid rgba(127,127,127,.18)' }}/>
         ))}
       </div>
       <ProposerOffre raison="stock" seule attrs={{ 'data-stock-ferme-offre': OFFRE_CIBLE_STOCK }}/>

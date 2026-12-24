@@ -107,8 +107,8 @@ function BarreActifs({ facettes, tri = null, onTri = null, attrs = null, gauche 
       {/* (23 déc., offres-v3 — Julien : « le 47 favoris, mets-le en filtre ») les pastilles de filtre AVEC leur nombre (favoris
           connus seulement : un nombre pas lu n'entre dans aucune). Toucher = filtrer, retoucher = retirer. */}
       {Array.isArray(pastilles) && pastilles.length ? <div className="n-af-pastilles" role="group" aria-label={tr('v4a.f.pastilles')}>
-        {pastilles.map((p) => <button key={p.cle} type="button" className="n-af-pastille" aria-pressed={p.presse ? 'true' : 'false'} onClick={p.onClick} data-ad-puce={p.cle} data-ad-puce-n={String(p.n)}>
-          <span className="n-af-pastille-t">{p.lib}</span><span className="n-af-pastille-c">{nombreI18n(p.n)}</span></button>)}
+        {pastilles.map((p) => <Puce key={p.cle} tuile presse={!!p.presse} className="n-af-pastille" onClick={p.onClick} attrs={{ 'data-ad-puce': p.cle, 'data-ad-puce-n': String(p.n) }}>
+          <span className="n-af-pastille-t">{p.lib}</span><span className="n-af-pastille-c">{nombreI18n(p.n)}</span></Puce>)}
       </div> : null}
       {/* (19 déc., extension-etat-visible) la ligne calme « Relu il y a … » prend la place vide à gauche du tri (même ligne de 44, rien ne bouge). */}
       {gauche && !puces.length && !(Array.isArray(pastilles) && pastilles.length) ? gauche : null}

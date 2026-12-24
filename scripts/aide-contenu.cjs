@@ -181,7 +181,7 @@ const ARTICLES = [
     slug: 'abonnement', titre: 'L’abonnement',
     resume: 'Gratuit ; 9,99 € une plateforme sans IA ; 19,99 € une plateforme, tout VRM ; 24,99 € Vinted et eBay ; 3 jours d’essai sans carte.',
     mots: 'abonnement prix payer carte stripe essai gratuit résilier facture sans engagement remboursement extension plateforme solo pro flou extrait quota lancement remise',
-    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), tes annonces actuelles lues quand tu ouvres VRM, l’écran Automatismes et un aperçu de VRM. **9,99 € par mois** (99,99 € par an) : une plateforme au choix (Vinted, ou eBay quand il ouvre), jusqu’à 5 comptes, l’extension sans limite, tes ventes, annonces et bordereaux, sans IA. **19,99 € par mois** (199,99 € par an) : une plateforme au choix, tout VRM, IA, CRM, Kops et compta compris. **24,99 € par mois** (249,99 € par an) : Vinted et eBay ensemble, tout VRM. **3 jours d’essai gratuit, sans carte**, sur chaque offre payante, un seul essai par compte. **Lancement** : −30 % à vie pour les 20 premiers abonnés payants, −10 % à vie du 21e au 100e. Sans engagement.',
+    chapo: '**Gratuit** : l’extension sur 1 compte Vinted (5 republications et 10 messages aux favoris par mois, 2 offres acceptées seules par jour), tes annonces actuelles lues quand tu ouvres VRM, l’écran Automatisations et un aperçu de VRM. **9,99 € par mois** (99,99 € par an) : une plateforme au choix (Vinted, ou eBay quand il ouvre), jusqu’à 5 comptes, l’extension sans limite, tes ventes, annonces et bordereaux, sans IA. **19,99 € par mois** (199,99 € par an) : une plateforme au choix, tout VRM, IA, CRM, Kops et compta compris. **24,99 € par mois** (249,99 € par an) : Vinted et eBay ensemble, tout VRM. **3 jours d’essai gratuit, sans carte**, sur chaque offre payante, un seul essai par compte. **Lancement** : −30 % à vie pour les 20 premiers abonnés payants, −10 % à vie du 21e au 100e. Sans engagement.',
     blocs: [
       'Tant que VRM est offert sur ton installation, l’écran **Paramètres → Mon compte → Mon abonnement** le dit : rien à payer.',
       { liste: [
@@ -261,7 +261,7 @@ const ARTICLES = [
         'Demander ou garder ton mot de passe Vinted.',
       ] },
       { titre: 'Ce qui reste un risque', id: 'risque' },
-      'Les automatismes (messages aux favoris, offres acceptées seules, baisses de prix, republication) sont **éteints par défaut**. Si tu les allumes, ce sont des gestes faits en ton nom : garde des cadences calmes, n’allume que ce qui te sert, et arrête au moindre avertissement de Vinted. VRM ne peut **rien garantir** sur la décision de Vinted.',
+      'Les automatisations (messages aux favoris, offres acceptées seules, baisses de prix, republication) sont **éteintes par défaut**. Si tu les allumes, ce sont des gestes faits en ton nom : garde des cadences calmes, n’allume que ce qui te sert, et arrête au moindre avertissement de Vinted. VRM ne peut **rien garantir** sur la décision de Vinted.',
       { note: 'Tu vends seulement sur eBay ? VRM passe par l’**API officielle d’eBay**, sur la page de connexion d’eBay : rien de tout ceci ne te concerne.', titreNote: 'eBay.' },
     ],
     voir: ['extension', 'premiers-pas'],

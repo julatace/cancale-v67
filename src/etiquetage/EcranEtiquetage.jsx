@@ -147,7 +147,7 @@ export default function EcranEtiquetage({ comptesVinted = undefined, onNav = nul
     <Page titre={tr('etqv.titre')} attrs={{ 'data-ecran-etiquetage': permis ? 'ouvert' : 'ferme', 'data-etq-imprimer': reglage.imprimer }}>
       <Groupe titre={tr('etqv.bord.titre')} pied={tr('etqv.bord.pied')} attrs={{ 'data-etq-bordereaux': liste ? liste.length : '—' }}>
         {liste === null ? <Rangee titre={tr('etqv.bord.pasSu')} sousTitre={tr('etqv.bord.pasSuSous')}/> : liste.length === 0 ? <Rangee titre={tr('etqv.bord.aucun')}/>
-          : liste.slice(0, 30).map((x, i) => <Rangee key={i} titre={String(x.nom || '') || tr('etqv.sansTitre')} valeur={imprimeDe(x)} valeurForte attrs={{ 'data-etq-bord': imprimeDe(x) }}/>)}
+          : liste.slice(0, 30).map((x) => <Rangee key={x.item ? 'item-' + x.item : [x.uid, x.num, x.jour, x.heure, x.nom].join('|')} titre={String(x.nom || '') || tr('etqv.sansTitre')} valeur={imprimeDe(x)} valeurForte attrs={{ 'data-etq-bord': imprimeDe(x) }}/>)}
       </Groupe>
       <div className="etqv-plein">
         <Bouton variante="plein" large indisponible={!permis || nLot === 0} raison={!permis ? tr('etqv.offre') : nLot === 0 ? tr('etqv.bord.aucun') : ''} onClick={imprimer} attrs={{ 'data-etq-imprimer-n': nLot == null ? '—' : String(nLot) }}>

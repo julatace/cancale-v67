@@ -209,7 +209,7 @@ function controles() {
       if (d === 'accueil' && /^film-45s/.test(n)) return /scripts\/films\/_monde\.cjs \(inventé\)/.test(lire('public/accueil/film-45s.json')) ? 'film de VRM, monde inventé' : '';
       if (d === 'accueil') return caps[n] && caps[n].modeExemple === true ? 'capture du mode exemple' : '';
       if (d === 'exemple') { const base = n.replace(/-(?:120|400)\.webp$/, ''); return new RegExp(`^\\| ${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\|[^\\n]*\\| (?:CC0 1\\.0|Domaine public|Unsplash License|Pexels License) \\|`, 'm').test(credits) ? 'photo libre (CREDITS.md)' : ''; }
-      if (d === 'brands' || d === 'marques') return ['vinted.svg', 'ebay.svg', 'leboncoin.svg', 'vestiaire.svg'].includes(n) ? 'tracé Simple Icons CC0 ou dessiné pour VRM' : '';
+      if (d === 'brands' || d === 'marques') return ['vinted.svg', 'ebay.svg', 'leboncoin.svg', 'vestiaire.svg', 'kops.svg'].includes(n) ? 'tracé Simple Icons CC0 ou dessiné pour VRM' : '';
       if (d === 'mails' || d === 'mails/neuf') return 'scène dessinée ou capture de VRM (scripts/mails-neuf)';
       if (d === 'aide/captures' || d === 'aide/videos') return 'capture de VRM (scripts/films)';
       if (d === 'demarrage') return /^vrm2-/.test(n) ? 'écran de démarrage VRM' : '';

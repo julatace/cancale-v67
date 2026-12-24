@@ -14821,7 +14821,7 @@ async function poserSkuEbayNumerotees() {
       let r = null; try { const { j } = await appelEbay({ action: 'sku', itemId: id, numero: String(l.numero), ...corpsCompteEbay(compteDe.get(id).compte) }); r = j || null; } catch (_) { r = null; }
       if (!r) break;
       const carte = { ...(load(LIENS_EBAY, {}) || {}) }; const cur = carte[id];
-      if (!cur || typeof cur !== 'object' || String(cur.numero) !== String(l.numero)) continue;
+      if (!cur || typeof cur !== 'object' || cleNum(cur.numero) !== cleNum(l.numero)) continue;
       carte[id] = { ...cur, sku: r.ok ? { pose: new Date().toISOString(), valeur: r.sku || '' } : { refus: new Date().toISOString(), raison: String(r.error || '').slice(0, 200) } };
       save(LIENS_EBAY, carte); if (r.ok) n++;
     }

@@ -88,7 +88,12 @@ const parts = [
       'const MENTION = { codes: 5 * 72 / 25.4 };',
       'const rendrePremierePage = async () => { throw Error(\'pas de pdf.js ici\'); };',
       'const zonesCodesTampon = () => [];',
-      'const tamponnerBordereau = async () => ({ mode: \'blanc\', raison: \'\' });');
+      'const tamponnerBordereau = async () => ({ mode: \'blanc\', raison: \'\' });',
+      // (24 déc., train 7) SON N° sur le bordereau (src/etiquetage/numeroVendeur.js, lot extension-etiquetage) : ici, aucun N° du
+      // vendeur ⇒ la règle rend le N° de VRM (sa vraie forme `{ quoi, valeur }`) ; le banc etiquetage-vendeur rend le sien.
+      'const reglageNumeroVendeurChoisi = () => ({ imprimer: \'vendeur\' });',
+      'const etiquetagePermisIci = () => false;',
+      'const numeroImprime = ({ numeroVrm = \'\' } = {}) => (String(numeroVrm || \'\').trim() ? { quoi: \'vrm\', valeur: String(numeroVrm).trim() } : { quoi: \'aucun\', valeur: \'\' });');
   }
 }
 let R = null;

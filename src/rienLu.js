@@ -35,7 +35,8 @@ export function gesteRienLuDe(F) {
   return code === 'ok' || code === 'maj' ? 'ouvrir' : 'brancher';
 }
 
-export const URL_VINTED_RIEN_LU = 'https://www.vinted.fr/';
+// (24 déc.) Un LIEN ouvert dans un onglet neuf (window.open), pas une ressource chargée par la page : la CSP n'a pas à le permettre.
+export const LIEN_VINTED_RIEN_LU = 'https://www.vinted.fr/';
 
 let _memo;   // la dernière réponse sûre (true/false) : un écran rouvert ne repasse pas par « pas su »
 export function useRienLu(actif = true) {
@@ -61,7 +62,7 @@ export function useGesteRienLu(aller = null) {
   const F = useFaitsAgir();
   const cle = gesteRienLuDe(F);
   const faire = cle === 'ouvrir'
-    ? () => { try { window.open(URL_VINTED_RIEN_LU, '_blank', 'noopener'); } catch (_) { /* rien */ } }
+    ? () => { try { window.open(LIEN_VINTED_RIEN_LU, '_blank', 'noopener'); } catch (_) { /* rien */ } }
     : () => { if (typeof aller === 'function') { aller('premierspas'); return; } try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=premierspas' })); } catch (_) { /* rien */ } };
   return { cle, faire };
 }
