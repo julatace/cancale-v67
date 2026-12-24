@@ -69,4 +69,10 @@ export default {
   "cnx.pourquoi.sante": "La última parada y el estado de cada sitio solo se indican desde la extensión {v}. Antes, VRM no lo sabe: no muestra nada en lugar de «ok».",
   "cl.ouvrir": "Abrir",
   "ops.description": "En equipo: tareas, artículos apartados, compras en lote, embalajes.",
+  "cnx.version.aMettre": "Por actualizar",
+  "cnx.version.ancienneMot": "Antigua",
+  "cnx.ici.titre": "Este navegador",
+  "cnx.ici.bientot": "La extensión está aquí. Aparecerá en VRM en unos minutos.",
+  "cnx.ici.relier": "La extensión está aquí. Vincúlala a tu cuenta VRM.",
+  "cnx.lecture.pourquoi": "Un candado: VRM lee esta cuenta sin actuar por ella. Para actuar, abre esta cuenta en el sitio, en un navegador con la extensión actualizada y vinculada a VRM."
 };

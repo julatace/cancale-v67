@@ -2082,6 +2082,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Portafoglio leggibile per intero', 'La copertura va sotto l’etichetta: «1 account su 2».'],
     de: ['Geldbörse vollständig lesbar', 'Die Abdeckung steht unter der Beschriftung: „1 Konto von 2“.'],
   },
+  'accessibilite-17dec': {
+    en: ['Easier to read in dark mode, all by keyboard', 'Clear field edges, readable grey text, listings open by keyboard.'],
+    es: ['Más legible en oscuro, todo con teclado', 'Campos bien marcados, grises legibles, anuncios abiertos con teclado.'],
+    it: ['Più leggibile al buio, tutto da tastiera', 'Campi ben delimitati, grigi leggibili, annunci aperti da tastiera.'],
+    de: ['Besser lesbar im Dunkeln, alles per Tastatur', 'Klare Feldränder, lesbares Grau, Anzeigen per Tastatur öffnen.'],
+  },
   'messages-offre-raison': {
     en: ['The offer says why it is greyed out', 'One line on the card; “All · Unread” filters.'],
     es: ['La oferta dice por qué está en gris', 'Una línea en la tarjeta; filtros «Todas · Sin leer».'],
@@ -2249,6 +2255,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Se abre al instante, incluso tras una actualización', 'Tus últimas cifras enseguida, luego actualizadas en su sitio.'],
     it: ['Si apre subito, anche dopo un aggiornamento', 'Le tue ultime cifre subito, poi aggiornate sul posto.'],
     de: ['Öffnet sofort, auch nach einem Update', 'Deine letzten Zahlen sofort, dann an Ort und Stelle aktualisiert.'],
+  },
+  'etats-erreur': {
+    en: ['An outage said once, with its cause', 'Too many requests: the time it resumes. Otherwise, “—”.'],
+    es: ['Una avería dicha una vez, con su causa', 'Demasiadas peticiones: la hora en que se reanuda. Si no, «—».'],
+    it: ['Un guasto detto una volta, con la causa', 'Troppe richieste: l’ora in cui riprende. Altrimenti, «—».'],
+    de: ['Eine Störung, einmal gesagt, mit Ursache', 'Zu viele Anfragen: die Uhrzeit, wann es weitergeht. Sonst „—“.'],
   },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],

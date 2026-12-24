@@ -63,5 +63,6 @@ export default {
     "other": "Non ancora collegati"
   },
   "ms.vide.phrase": "{site} non è collegato",
-  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
+  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay",
+  "mc.compteSite": "Account {site} {n}"
 };

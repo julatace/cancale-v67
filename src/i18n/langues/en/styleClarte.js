@@ -204,5 +204,7 @@ export default {
   "vieux.sv.stockVide": "Put your items in Stock: differences will show here.",
   "vieux.sv.aucun": "No N° yet.",
   "vieux.sv.n": {"one": "{n} listed N°", "other": "{n} listed N°"},
-  "vieux.sv.retirer": "Remove N° {n}"
+  "vieux.sv.retirer": "Remove N° {n}",
+  "lat.comptesTous": {"one": "{n} account", "other": "{n} accounts"},
+  "lat.sites": {"one": "{n} site", "other": "{n} sites"}
 };

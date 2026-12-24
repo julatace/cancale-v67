@@ -204,5 +204,7 @@ export default {
   "vieux.sv.stockVide": "Range tes articles dans le Stock : les écarts apparaîtront ici.",
   "vieux.sv.aucun": "Aucun N° pour le moment.",
   "vieux.sv.n": {"one": "{n} N° en ligne", "other": "{n} N° en ligne"},
-  "vieux.sv.retirer": "Retirer le N° {n}"
+  "vieux.sv.retirer": "Retirer le N° {n}",
+  "lat.comptesTous": {"one": "{n} compte", "other": "{n} comptes"},
+  "lat.sites": {"one": "{n} site", "other": "{n} sites"}
 };

@@ -63,5 +63,6 @@ export default {
     "other": "Noch nicht verbunden"
   },
   "ms.vide.phrase": "{site} ist nicht verbunden",
-  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay"
+  "ms.vide.tous": "Vinted, Leboncoin, Vestiaire, eBay",
+  "mc.compteSite": "{site}-Konto {n}"
 };

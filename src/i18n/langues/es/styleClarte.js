@@ -204,5 +204,7 @@ export default {
   "vieux.sv.stockVide": "Guarda tus artículos en el Stock: las diferencias aparecerán aquí.",
   "vieux.sv.aucun": "Ningún N.º por ahora.",
   "vieux.sv.n": {"one": "{n} N.º en línea", "other": "{n} N.º en línea"},
-  "vieux.sv.retirer": "Quitar el N.º {n}"
+  "vieux.sv.retirer": "Quitar el N.º {n}",
+  "lat.comptesTous": {"one": "{n} cuenta", "other": "{n} cuentas"},
+  "lat.sites": {"one": "{n} sitio", "other": "{n} sitios"}
 };

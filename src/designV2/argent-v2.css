@@ -72,6 +72,8 @@ html body button.v2-rangee.v2-ar-fait:nth-child(n+3)::before { content: ""; posi
 html body button.v2-rangee.v2-ar-v:active { background: rgb(54 54 60 / .06); transform: none; transition: none; }
 :root[data-theme="dark"] body button.v2-rangee.v2-ar-v:active { background: rgb(255 255 255 / .06); }
 .v2-ar-v + .v2-ar-v::before { content: ""; position: absolute; left: 20px; right: 0; top: 0; height: .5px; background: var(--v2-filet); }
+/* (17 déc., accessibilite-17dec A-18) une rangée-bouton est enveloppée par son élément de liste (`.v2-ar-li`, sans boîte) : le même filet entre deux rangées. */
+:is(.v2-ar-v, .v2-ar-li) + .v2-ar-li > .v2-ar-v::before, .v2-ar-li + .v2-ar-v::before { content: ""; position: absolute; left: 20px; right: 0; top: 0; height: .5px; background: var(--v2-filet); }
 .v2-ar-v-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .v2-ar-v-titre { font-size: 17px; line-height: 22px; font-weight: 600; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .v2-ar-v-sous { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; font-size: 13px; line-height: 16px; color: var(--v2-muet); }

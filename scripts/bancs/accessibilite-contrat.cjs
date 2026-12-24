@@ -11,12 +11,12 @@
 //     lecteur d'écran (Chrome élague l'arbre d'accessibilité) ; le message de l'île doit être lu DANS la feuille du dessus —
 //     une zone `role="status"`/`aria-live` de la feuille porte son texte, et l'arbre d'accessibilité de Chrome (CDP) le contient.
 //  I. LES GESTES PRINCIPAUX AU CLAVIER SEUL (1512) : depuis le haut de la page, Tab atteint puis Entrée FAIT : imprimer les
-//     bordereaux (Colis), ouvrir un article (Annonces), republier (Annonces, filtre « à republier »), ouvrir une conversation
+//     bordereaux (Colis), ouvrir un article (Annonces ; Leboncoin et Vestiaire depuis le 17 déc.), republier (Annonces, filtre « à republier »), ouvrir une conversation
 //     (Messages) — et le focus suit (dans l'aperçu, la fiche, le fil).
 //  J. MOUVEMENT RÉDUIT (WCAG 2.3.3, `prefers-reduced-motion: reduce`) : une fois l'écran posé, aucune animation sans fin
 //     visible (reflet, roue, pulsation) ne tourne, sur chaque écran principal et dans une feuille ouverte.
 //  BANC_MUTATION=nom|piege|retour|annonce : la PREUVE que le contrôle sait échouer (la page est sabotée après son ouverture).
-//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_SEUL=G,H,I,J (une ou plusieurs), BANC_CPU=n (H ralenti).
+//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_SEUL=G,H,I,J (une ou plusieurs), BANC_CPU=n (H ralenti), BANC_GESTES=id,id (I : quelques gestes).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const A = require('./_a11y.cjs');
@@ -158,6 +158,13 @@ async function main() {
         suite: async (pg) => { await pg.waitForTimeout(500); for (let k = 0; k < 12; k++) { if (await pg.evaluate(() => !!(document.activeElement && document.activeElement.matches('[data-tt-filtre-choix="dort:arepublier"]')))) break; await pg.keyboard.press('ArrowDown'); } await pg.keyboard.press('Enter'); await pg.waitForTimeout(1200); },
         // Le choix fait (la vue « à republier ») et le focus PAS perdu sur <body> (le menu fermé par le choix le rend).
         fait: () => { const a = document.activeElement; return { fait: !!document.querySelector('[data-eg-ecran][data-eg-etat="arepublier"]'), focus: !!(a && a !== document.body && a.getClientRects().length), actif: a ? a.tagName + '.' + String(a.className).slice(0, 30) : '' }; } },
+      // (17 déc., accessibilite-17dec A-2/A-3) Leboncoin et Vestiaire : une annonce s'ouvre au clavier. Avant, la rangée ne s'ouvrait
+      // qu'au toucher ; le seul arrêt de Tab d'une rangée était « Relier à Vinted », qui ouvre une AUTRE feuille. Le premier arrêt de
+      // Tab DANS une rangée, puis Entrée : la fiche de CETTE rangée (`data-fiche-ligne-cle` = la clé de la rangée), le focus dedans.
+      { id: 'leboncoin', nom: 'ouvrir une annonce Leboncoin (Annonces › Leboncoin)', tab: 'annonces', url: '?tab=annonces&site=leboncoin', attente: 8000, cible: 'li[data-lbc-catalog-id][data-fiche-ligne] :is(button, a[href], [tabindex="0"])',
+        fait: () => { const f = [...document.querySelectorAll('[data-fiche-paire][data-fiche-ligne-cle^="annonce:leboncoin:"]')].find((e) => e.getClientRects().length); const d = f && (f.closest('[role="dialog"]') || f); return { fait: !!f, cle: f ? f.getAttribute('data-fiche-ligne-cle') : '', focus: !!(d && d.contains(document.activeElement)) }; } },
+      { id: 'vestiaire', nom: 'ouvrir une annonce Vestiaire (Annonces › Vestiaire)', tab: 'annonces', url: '?tab=annonces&site=vestiaire', attente: 8000, cible: 'li[data-vc-annonce][data-fiche-ligne] :is(button, a[href], [tabindex="0"])',
+        fait: () => { const f = [...document.querySelectorAll('[data-fiche-paire][data-fiche-ligne-cle^="annonce:vestiaire:"]')].find((e) => e.getClientRects().length); const d = f && (f.closest('[role="dialog"]') || f); return { fait: !!f, cle: f ? f.getAttribute('data-fiche-ligne-cle') : '', focus: !!(d && d.contains(document.activeElement)) }; } },
       // Messages (ordinateur, liste + fil côte à côte) : Entrée ouvre le fil, et le Tab suivant entre DANS le fil (son en-tête, ses gestes).
       { id: 'conversation', nom: 'ouvrir une conversation (Messages)', tab: 'messages', attente: 8000, cible: '.vrm-main button', texte: 'acheteur_banc',
         suite: async (pg) => { await pg.keyboard.press('Tab'); await pg.waitForTimeout(300); },
@@ -165,8 +172,9 @@ async function main() {
     ];
     for (const G of GESTES) {
       if (saute('I') || (process.env.BANC_LARGEUR && process.env.BANC_LARGEUR !== '1512')) break;
+      if (process.env.BANC_GESTES && !process.env.BANC_GESTES.split(',').includes(G.id)) continue;   // (17 déc.) BANC_GESTES=leboncoin,vestiaire : quelques gestes seulement (par défaut : tous)
       await essaie(`🖥️ I ${G.nom}`, async () => {
-        const { pg, ctx, errs } = await A.ouvrir(b, { largeur: 1512, sombre: true, tab: G.tab, attente: G.attente || 7000 });
+        const { pg, ctx, errs } = await A.ouvrir(b, { largeur: 1512, sombre: true, tab: G.tab, url: G.url, attente: G.attente || 7000 });
         await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} window.scrollTo(0, 0); });
         let n = -1;
         for (let k = 0; k < 120; k++) {

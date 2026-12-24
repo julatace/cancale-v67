@@ -156,8 +156,12 @@ export function titreTaille(titre, taille) {
     const val = m ? m[3].replace(/\s+/g, ' ') : '';
     return majuscule(m && m[1].trim() ? m[1].trim() + ' · ' + (/^t\.?$/i.test(m[2]) ? 'T' + val : val) : ti);
   }
-  const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const base = ti.replace(new RegExp('\\s*[-–—,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
+  // (17 déc. soir, capture iPhone de Julien : « … taille 36,5 · 36.5 » ; repris de #2214 le 24 déc.) La taille se compare en NOMBRE :
+  // « 36,5 » = « 36.5 » (la virgule et le point s'échangent) ; une taille écrite nue à la FIN du titre (« … Air Max 1 36,5 ») est
+  // retirée aussi — dite une fois, après « · ».
+  const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\?[.,]/g, '[.,]');
+  const base = ti.replace(new RegExp('\\s*[-–—,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '')
+    .replace(new RegExp('\\s+[-–—,·]?\\s*' + e + '\\s*$'), '').trim();
   return majuscule(base ? base + ' · ' + t : (ti ? ti + ' · ' + t : t));
 }
 // (14 déc., finition Ventes) Le titre AFFICHÉ sur deux lignes : le dernier mot du modèle et la taille forment UN bloc insécable
@@ -169,8 +173,10 @@ export function titreTaille(titre, taille) {
 export function titreSansTaille(titre, taille) {
   const ti = String(titre || '').trim(); const t = taille != null ? String(taille).trim() : '';
   if (!t || !ti) return ti;
-  const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const base = ti.replace(new RegExp('\\s*[-–—,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
+  // (24 déc., #2214) La même comparaison en nombre que titreTaille (« 36,5 » = « 36.5 », taille nue en fin de titre).
+  const e = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\?[.,]/g, '[.,]');
+  const base = ti.replace(new RegExp('\\s*[-–—,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '')
+    .replace(new RegExp('\\s+[-–—,·]?\\s*' + e + '\\s*$'), '').trim();
   return base || ti;
 }
 export function titreTailleColle(titre, taille) {

@@ -61,6 +61,7 @@ import ia_en_ligne from './es/iaEnLigne.js';   // (23 déc.) libellés de l'IA e
 import ebay_publier_ia from './es/ebayPublierIa.js';   // (23 déc., ebay-publier-ia) l'IA aide à publier sur eBay
 import ecran_fete_vente from './es/feteVente.js';   // (21 déc., fête du robot)
 import ecran_sans_bordures from './es/sansBordures.js';   // (17 déc., sans-bordures-feuilles) le bloc des numéros périmés
+import ecran_etats_erreur_17dec from './es/etatsErreur17dec.js';   // (17 déc., etats-erreur) panne dite une fois, la bonne cause
 import ecran_une_verite from './es/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_lots_achetes from './es/lotsAchetes.js';   // (17 déc., lots-achetes) le suivi des lots achetés
 import ecran_concurrents from './es/concurrents.js';   // (22 déc., concurrents-vinted)
@@ -1050,6 +1051,10 @@ export default {
   "reglages.import.lib": "Importar e-mails de Vinted",
   "reglages.imprimante.desc": "El papel de tu impresora, para etiquetas del tamaño correcto.",
   "reglages.imprimante.lib": "Impresora y etiquetas",
+  "a11y.interrupteur.pasSu": "{label}: aún sin leer",
+  "retro.nom": "Resumen",
+  "retro.toucheContinuer": "Toca para continuar →",
+  "retro.toucheFermer": "Toca para cerrar",
   "reglages.imprimante.normale": "Normal · A4",
   "reglages.imprimante.thermique": "Térmica · {papier}",
   "reglages.je-vends.desc": "Lo que vendes: las palabras y los ejemplos se adaptan.",
@@ -3171,6 +3176,7 @@ export default {
   ...ecran_robot_favoris_15dec,
   ...ecran_robot_journal,
   ...ecran_ext_pratique,
+  ...ecran_etats_erreur_17dec,
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_telephone_ordinateur,
@@ -3199,7 +3205,6 @@ export default {
   ...ecran_kops_retours,
   ...ecran_sans_bordures,
   ...ecran_parametresPropres,
-  ...ecran_automatismes_clairs,
   ...reponses_ia,
   ...ia_en_ligne,
   ...ebay_publier_ia,

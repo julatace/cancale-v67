@@ -528,6 +528,7 @@ import "./stats-vitrine.css";
 import {appelerFavorisDirect} from './favorisTransport.js';
 // ⟦→ ecrans/Comptabilite.jsx #37⟧
 import React, { useState, useMemo, useEffect, useRef, Suspense } from "react";
+import { lireTotalComptes, phraseComptesLaterale, EVT_COMPTES_TOTAL } from './aDistance/comptesTotal.js';   // (17 déc., sites-suite #2180) « 5 comptes · 3 sites »
 import { poseEgale } from "./poseEgale.js";
 // (15 nov., chantier « ouverture ») JAMAIS `React.lazy` nu : un morceau qui rate (une mise en ligne entre-temps)
 // rendait « Cet écran a un souci » ou `undefined … default`. `lazySur` le relance, puis recharge proprement vers la
@@ -1569,7 +1570,7 @@ installerFonduPhotos();
 // (30 nov., apparition fluide) Les animations d'entrée de l'écran : un fondu court identique, jamais rejoué au retour.
 import { installerEntreesCalmes } from "./entreesCalmes.js";
 import { LigneAlertes, FeuilleAlertes, AlerteGroupee, useNombreAlertes } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
-import { poserBaseKO, relancePanne, EVT_BASE_REVENUE, poserSessionRefusee, useSessionRefusee, useBaseKO, baseKOActuel } from "./baseJoignable.js";   // (12 déc., lot « pannes ») la base revient ⇒ le bandeau part seul ; « Tout va bien » jamais sur une base muette
+import { poserBaseKO, relancePanne, EVT_BASE_REVENUE, poserSessionRefusee, useSessionRefusee, useBaseKO, baseKOActuel, causePanne, noterCausePanne, useCausePanne } from "./baseJoignable.js";   // (12 déc., lot « pannes ») la base revient ⇒ le bandeau part seul ; « Tout va bien » jamais sur une base muette
 installerEntreesCalmes();
 // (6 nov., vitesse 2) ScannerColis : à la demande ; sa feuille de style reste ICI (même ordre).
 import "./design/scanner.css";
@@ -7931,7 +7932,10 @@ const fetchVintedAccounts = async () => {
       fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?select=${SELECT_COMPTES_VINTED}${filtre}`, { headers: sbAuth() }),
       fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vrm_blocked_accounts&select=data${filtre}`, { headers: sbAuth() }),
     ]);
-    if (!res.ok) return null;                 // la base a répondu autre chose qu'une liste
+    // (17 déc., etats-erreur) La CAUSE du refus est gardée (429 ⇒ « ça reprend seul à HH:MM », quota ⇒ le vrai geste) :
+    // `BaseInjoignable` ne dit plus « vérifie ta connexion » pour tout (audit F7).
+    if (!res.ok) { let corps = ''; try { corps = await res.text(); } catch (_) {} noterCausePanne(causePanne(res.status, corps, res.headers.get('retry-after'))); return null; }
+    noterCausePanne(null);
     let list = await res.json();
     if (!Array.isArray(list) || list.some(a=>a.owner!==owner) || AUTH.user?.id!==owner) return null; // 522 Cloudflare : c'est du HTML, pas du JSON
     // ⚠️ COMPTES SUPPRIMÉS DÉFINITIVEMENT (liste vrm_blocked_accounts) : ils ne
@@ -7964,7 +7968,7 @@ const fetchVintedAccounts = async () => {
     lireComptesTiers().catch(() => null);
     garderComptesCopie(owner, list);
     return list;
-  } catch (_) { return comptesCopieHorsLigne(owner); }   // réseau coupé, DNS, CORS : on ne sait pas (hors ligne mesuré : la copie)
+  } catch (_) { noterCausePanne(null); return comptesCopieHorsLigne(owner); }   // réseau coupé, DNS, CORS : on ne sait pas (hors ligne mesuré : la copie)
 };
 
 // Retire un compte de l'app : supprime sa ligne dans Supabase "vinted_accounts".
@@ -19618,7 +19622,11 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   useProfilVendeur(); useEcransVusTick();
   const abo = useAbonnementLu();
   // (22 nov. soir, maquettes de Julien) Sous le nom : « 3 comptes Vinted · Pro » — le nombre LU de comptes Vinted, l'offre lue ; pas su ⇒ « Paramètres ».
-  const sousCompte = [Number.isInteger(nComptes) && nComptes > 0 ? tr('lat.comptes', { n: nComptes }) : '', abo && ['extension', 'pro'].includes(abo.plan) ? tr('offres.nom.' + abo.plan) : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
+  // (17 déc., sites-suite #2180, repris le 24 déc.) Tous ses sites : « 5 comptes · 3 sites », le total publié par « Mes comptes »
+  // (src/aDistance/comptesTotal.js) ; pas encore publié sur cet appareil ⇒ le nombre de comptes Vinted lu, dit comme tel.
+  const [totalComptes, setTotalComptes] = React.useState(() => lireTotalComptes(AUTH.user && AUTH.user.id));
+  React.useEffect(() => { const f = () => setTotalComptes(lireTotalComptes(AUTH.user && AUTH.user.id)); window.addEventListener(EVT_COMPTES_TOTAL, f); window.addEventListener('storage', f); return () => { window.removeEventListener(EVT_COMPTES_TOTAL, f); window.removeEventListener('storage', f); }; }, []);
+  const sousCompte = [phraseComptesLaterale(totalComptes, nComptes, tr), abo && ['extension', 'pro'].includes(abo.plan) ? tr('offres.nom.' + abo.plan) : ''].filter(Boolean).join(' · ') || tr('menu.parametres');
   const uid = (AUTH.user && AUTH.user.id) || '';
   const mail = String((AUTH.user && AUTH.user.email) || '').trim();
   // (13 déc., vidéo de Julien : le Menu disait le nom de la FACTURE — la raison sociale — et Paramètres « Julien ») Un seul nom de
@@ -21152,6 +21160,10 @@ function BaseInjoignable({ avecCopie = false }) {
   // d'envoi (src/fileEnvoi.js, par vendeur) repart à la reconnexion du MÊME vendeur ; un autre vendeur ⇒
   // `ensureLocalOwner` repart propre, comme toujours.
   const sessionKO = useSessionRefusee();
+  // (17 déc., etats-erreur — audit F7) La CAUSE du refus choisit la phrase : 429 ⇒ « ça reprend seul à HH:MM » (sans
+  // « Recharger », qui aggrave) ; quota atteint ⇒ le vrai geste (propriétaire : Supabase › Usage ; vendeur : VRM indisponible,
+  // /statut). « Vérifie ta connexion » ne reste que pour une base muette ou un autre refus.
+  const cause = useCausePanne();
   if (sessionKO) return (
     <div style={{padding:'20px 16px 8px'}} data-base-injoignable="session" data-session-expiree="">
       <div style={{borderRadius:12,border:`1px solid ${C.border}`,background:C.card,padding:'20px 18px'}}>
@@ -21180,10 +21192,33 @@ function BaseInjoignable({ avecCopie = false }) {
   //    base ne répond plus ; rien si aucun code n'est gardé (BlocCodesHorsLigne se tait).
   if (!longue) return <><span hidden data-base-injoignable="courte" data-avec-copie={avecCopie ? '1' : '0'}/><div style={{padding:'0 16px'}} data-codes-panne-courte=""><BlocCodesHorsLigne/></div></>;
   return (
+    // (17 déc., etats-erreur — revue des captures) UNE phrase visible (§7), le reste sous « Pourquoi ? » ; « Recharger » est une
+    // touche (`.sb-touche`) : l'écran garde son seul plein (« Imprimer les bordereaux » de Ma journée). Carte neutre, sans ambre.
+    cause.sorte === 'trop' || cause.sorte === 'quota' || !longue ? (
+    <div style={{padding:'20px 16px 8px'}} data-base-injoignable={cause.sorte === 'trop' || cause.sorte === 'quota' ? cause.sorte : 'courte'} data-panne-cause={cause.sorte}>
+      <div style={{borderRadius:12,border:`1px solid ${C.border}`,background:C.card,padding:'16px 18px'}}>
+        <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:4}}>{tr('ee.panne.titre')}</div>
+        <div style={{fontSize:14,color:C.text,lineHeight:1.5}} data-panne-ligne="">
+          {cause.sorte === 'trop'
+            ? <span data-panne-reprise={cause.reprise ? String(cause.reprise) : ''}>{tr('ee.panne.reprise', { h: new Date(cause.reprise || Date.now() + 60000).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) })}</span>
+            : tr('ee.panne.rienPerdu')}
+        </div>
+        <Natif.Pourquoi attrs={{ 'data-panne-pourquoi': cause.sorte, style: { padding: 0, margin: '2px 0 0' } }}>
+          {cause.sorte === 'trop' ? <>{tr('ee.panne.trop', { h: new Date(cause.reprise || Date.now() + 60000).toLocaleTimeString(localeCourante(), { hour: '2-digit', minute: '2-digit' }) })} {tr('popups.panne.rienPerdu')}{tr('popups.panne.lecture')}</>
+            : cause.sorte === 'quota' ? (proprio ? <>{tr('ee.panne.quotaProprio')}{ref ? <>{' '}<a href={`https://supabase.com/dashboard/project/${ref}/usage`} target="_blank" rel="noreferrer" data-panne-usage="" style={{color:C.accentTexte,fontWeight:600}}>{tr('ee.panne.ouvrirUsage')}</a></> : null}</>
+              : <>{tr('ee.panne.quotaVendeur')}{' '}<a href="/statut" target="_blank" rel="noreferrer" data-panne-statut="" style={{color:C.accentTexte,fontWeight:600}}>{tr('popups.statut.voir')}</a></>)
+            : <>{tr('popups.panne.serveur')} {tr('popups.panne.courte')}</>}
+        </Natif.Pourquoi>
+        {cause.sorte === 'trop' || cause.sorte === 'quota' ? null
+          : <button type="button" className="sb-touche" data-panne-recharger="" onClick={()=>window.location.reload()} style={{marginTop:4,minHeight:44,display:'flex',alignItems:'center',gap:8}}><Icon name="sync" size={16}/>{tr('popups.panne.recharger')}</button>}
+      </div>
+      <BlocCodesHorsLigne/>
+    </div>
+    ) :
     <div style={{padding:'20px 16px 8px'}} data-base-injoignable={longue ? (proprio ? 'proprio' : 'vendeur') : 'courte'}>
       <div style={{borderRadius:12,border:`1px solid ${C.warn}55`,background:`${C.warn}12`,padding:'20px 18px'}}>
         <div style={{fontSize:17,fontWeight:700,color:C.text,marginBottom:6}}>
-          {tr('popups.panne.titre')}{longue ? ` — ${depuis}` : ''}
+          {tr('ee.panne.titre')}{longue ? ` — ${depuis}` : ''}
         </div>
         <div style={{fontSize:13,color:C.text,lineHeight:1.55}}>
           {tr('popups.panne.serveur')}
@@ -21502,6 +21537,11 @@ const VUE_HL_DEDIEE = false;
 // complet ci-dessus est rendu UNE fois par la coque, au-dessus de l'écran :
 // le répéter à chaque endroit répéterait aussi son bouton et ses quatre
 // phrases. Ici on dit seulement de quoi CETTE liste-là est vide.
+// (17 déc., etats-erreur — audit F4) BASE INJOIGNABLE DANS UNE SECTION : la panne est dite UNE fois, par le bloc de la coque
+// (`BaseInjoignable`, au-dessus de l'écran, avec sa cause et son geste). Les sections (Vestiaire, eBay, ses onglets) répétaient
+// « Je n'ai pas pu lire tes données » sous ce bloc — en dur, avec un ⚠️ jaune. Elles ne redisent plus la panne.
+// Ce qui reste : « — » et la raison courte (« Liste pas lue pour l'instant (voir plus haut) »), en gris, sans ⚠️ (audit F12).
+function PanneDiteEnHaut() { return <p data-panne-dite-en-haut="" style={{margin:'4px 0',fontSize:15,lineHeight:1.4,color:C.muted}}><b aria-hidden="true" style={{color:C.text}}>—</b>{' '}{tr('ee.liste.pasLue')}</p>; }
 function LignePanne({ children }) {
   return (
     <div style={{display:'flex',alignItems:'center',gap:10,border:`1px solid ${C.warn}55`,background:`${C.warn}12`,borderRadius:12,padding:'12px 14px'}}>
@@ -30447,6 +30487,7 @@ function useSourcesCarte(liveStats) {
   const prep = useEnPreparation(CLES_PREPAREES);
   // (11 nov., états vides) Aucun compte relié, PROUVÉ par la coque : « aucun compte relié », pas « lecture… ».
   const sansCompte = React.useContext(SansCompteCarte);
+  const baseKOCarte = useBaseKO();   // (17 déc., etats-erreur) base injoignable : « en cours » ⇒ « pas lu » (sansCompteSur)
   // (24 nov., livrable-2) La coque n'a pas encore ses ventes : l'écran qui publie (Ventes, `usePreparation`) n'a pas
   // encore pu commencer — une publication absente est alors EN LECTURE, jamais « pas calculé / pas lu / ouvre Ventes »
   // (mesuré : Argent les disait 5 à 10 s à l'ouverture, puis les chiffres arrivaient). Pas su = la coque a répondu ET
@@ -30456,6 +30497,7 @@ function useSourcesCarte(liveStats) {
   const etat = pub ? 'lu' : (pret && !prep.has('vrm_benefice_jours') && !coqueEnCours ? 'passu' : 'encours');
   return React.useMemo(() => ({
     sansCompte: !!sansCompte,
+    baseKO: !!baseKOCarte,
     // (6 nov., onglets A) TROIS ÉTATS (§5) : la coque pas encore revenue (`liveStats` absent, ou
     // sans ses lignes) = `undefined`, « lecture… » ; `venduPasSu` = `null`, « pas lu ». Avant,
     // les deux disaient « pas lu » : à chaque ouverture, la carte annonçait une panne.
@@ -30465,7 +30507,7 @@ function useSourcesCarte(liveStats) {
     joursBenef: pub, etatBenef: etat, ligneUrssaf, colisAPoster, colisARetirer, dorment, live: liveStats || null,
     // (6 nov.) Une publication absente que l'écran ouvert est en train de préparer : « lecture… ».
     enPreparation: { dorment: prep.has('vrm_paires_dorment') || coqueEnCours, retirer: prep.has('vrm_colis_retirer') || coqueEnCours, urssaf: prep.has('vinted_urssaf_mois') || coqueEnCours || !pret },
-  }), [liveStats, pub, pret, etat, compta, ligneUrssaf, regime, colisAPoster, colisARetirer, dorment, prep, sansCompte, coqueEnCours]);
+  }), [liveStats, pub, pret, etat, compta, ligneUrssaf, regime, colisAPoster, colisARetirer, dorment, prep, sansCompte, coqueEnCours, baseKOCarte]);
 }
 // ⟦→ ecrans/Comptabilite.jsx #248⟧
 // (9 déc., onglets-au-choix) Les outils du choix de la barre (src/ongletsChoix.js) : le chemin des réglages synchronisés.
@@ -37860,7 +37902,7 @@ function AppCoeur() {
       {/* (11 déc., vestiaire-tout) Le compte Vestiaire en entier, en tête de l'écran Vestiaire (Ventes et Messages). */}
       {!baseKO && (t==='ventes'||t==='messages') ? <Suspense fallback={null}><CompteVestiaireLazy onNav={(x,quoi)=>{ setTab(x); if(x==='ventes'&&quoi) choisirOngletColis(quoi); }}/></Suspense> : null}
       <ExtVestiaireCompte/>
-      {baseKO ? <LignePanne>{tr('v4.panneLecture')}</LignePanne>
+      {baseKO ? <PanneDiteEnHaut/>
         : t==='ventes' ? <><CarteStatsApp page="vestiaire" aide className="vrm-fu-ecran" ici="cat_ventes" onNav={setTab} sel={{ site: 'vestiaire', compte: null, periode: null }}/><VentesVestiaire comptes={vintedAccounts}/></>
         : t==='annonces' ? <>
             {/* (14 nov.) « Publier sur Vestiaire » : le « + » de la barre de la liste (Vestiaire.jsx). */}
@@ -38147,7 +38189,7 @@ function AppCoeur() {
         {/* (10 nov., lot AB) Messages · Tous : un fil par acheteur et par paire (src/filUnique.js). */}
         {site==='toutes' && t==='messages' ? <>{!baseKO ? <OffresVestiaireMessages/> : null}{rendreVinted('messages', true)}</>
           : site==='toutes'
-          ? (baseKO ? <div style={{padding:16}} data-ventes-panne=""><LignePanne>{tr('v4.panneLecture')}</LignePanne></div>
+          ? (baseKO ? <div style={{padding:16}} data-ventes-panne=""><PanneDiteEnHaut/></div>
             : <><VentesToutes sites={sitesPresents} ventesEmail={ventesEmailSitesCoque} ventesVinted={ventesCoqueEmail} ventesKO={ventesKO} comptes={vintedAccounts} panelOff={panelOffCoque} lbcVentes={lbcVentes} lbcLu={lbcCoqueLu} ebayTous={ebayCmdTous} onPro={()=>voirAbonnement(setTab)} caseListe={t==='ventes' && (ongletColis==='annulees' || ongletColis==='terminees' || ongletColis==='retours') ? ongletColis : ''}
                 onOuvrir={(l)=>{ if(l.site==='ebay'){ DEMANDE_EBAY_CIBLE.compte=l.compteRef||null; DEMANDE_EBAY_CIBLE.id=l.id; DEMANDE_EBAY_CIBLE.at=Date.now(); setTab('ebay_ventes'); return; } setPlatSub(l.site); }}/>
           {/* (9 nov.) Solo : les ventes des comptes d'achat, en aperçu sous la liste (jamais supprimées). */}
@@ -38248,8 +38290,8 @@ function AppCoeur() {
             return (
             <PlatResume baseKO={baseKO} note={note} cases={[[`${tr('plr.caFinalise')}${ar.nRecu ? ' · ' + ar.nRecu : ''}`, ar.actives && ar.recu != null ? texteSomme(ar.recuS, e2) : null], [`${tr('plr.enAttente')}${ar.nAttente ? ' · ' + ar.nAttente : ''}`, ar.actives && ar.attente != null ? texteSomme(ar.attenteS, e2) : null, true]]}/>
           ); })()}
-          {sec==='messages'&&<div style={{padding:16}}>{baseKO?<LignePanne>{tr('v4.panneLecture')}</LignePanne>:<MessagesLeboncoin/>}</div>}
-          {sec==='ventes'&&<div style={{padding:16}}>{baseKO?<LignePanne>{tr('v4.panneLecture')}</LignePanne>:<>
+          {sec==='messages'&&<div style={{padding:16}}>{baseKO?<PanneDiteEnHaut/>:<MessagesLeboncoin/>}</div>}
+          {sec==='ventes'&&<div style={{padding:16}}>{baseKO?<PanneDiteEnHaut/>:<>
             {(() => { const ar = lbcArgent(lbcVentes); const vide = !(lbcVentes.ventes||[]).length && !lbcVentes.inconnues; const lu = !!lbcVentes.maj;
               // Jamais lu (aucune visite de « Mes transactions ») : « — », pas 0.
               const v = (n) => (vide && !lu) ? null : n;
@@ -38260,12 +38302,12 @@ function AppCoeur() {
               ]} note={vide ? "Pas encore lues : ouvre « Mes transactions » sur leboncoin.fr." : (lbcVentes.maj ? <span data-lbc-lu="">Lu sur Leboncoin {ilYaCourt(lbcVentes.maj)} <Pourquoi label={tr('td.rafraichir')}>Ouvre « Mes transactions » sur leboncoin.fr, avec l'extension à jour : tes ventes sont relues.</Pourquoi></span> : null)}/>; })()}
             {((lbcVentes.ventes||[]).length>0||lbcVentes.inconnues>0) && <VentesLeboncoin lbcVentes={lbcVentes} sansTotaux/>}
           </>}</div>}
-          {sec==='achats'&&<div data-achats-site-hote="">{baseKO?<LignePanne>{tr('v4.panneLecture')}</LignePanne>:<AchatsSiteLeboncoin lbcVentes={lbcVentes}/>}</div>}
+          {sec==='achats'&&<div data-achats-site-hote="">{baseKO?<PanneDiteEnHaut/>:<AchatsSiteLeboncoin lbcVentes={lbcVentes}/>}</div>}
           {/* ⚠️ Les quatre sous-onglets voisins se gardaient de la panne, celui-ci
               non : pendant une panne il disait sa lecture ratée en quatre
               messages, plus « ouvre leboncoin.fr » — le mauvais geste (§7). */}
           {/* (14 nov.) « Publier sur Leboncoin » : le « + » de la barre de la liste (Leboncoin.jsx), plus une carte en tête. */}
-          {sec==='annonces'&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('v4.panneLecture')}</LignePanne></div>:<><div className="vrm-liae-gouttiere"><LigneLiaison site="Leboncoin"/></div><LeboncoinScreen/></>)}
+          {sec==='annonces'&&(baseKO?<div style={{padding:16}}><PanneDiteEnHaut/></div>:<><div className="vrm-liae-gouttiere"><LigneLiaison site="Leboncoin"/></div><LeboncoinScreen/></>)}
           {/* (27 oct.) Le diagnostic est une aide en cas de souci : en bas de
               l'espace, plus une ligne en tête de chaque section. */}
           {sec==='annonces'||sec==='colis' ? <div data-diag-lbc="" style={{padding:'0 16px'}}><DiagnosticLeboncoin key={AUTH.user?.id||'sans-session'} lire={q=>lireBaseRelue(`${SUPABASE_URL}/rest/v1/${q}`)} couleurs={C}/></div> : null}
@@ -38318,7 +38360,7 @@ function AppCoeur() {
               par compte), offres, messages, versé ce mois, « À faire », argent, trafic, santé — chacun mène à sa section. */}
           {/* (24 déc., propositions 27 et 29) La bande de l'onglet eBay dans une partie : tous les comptes vus et plusieurs comptes ⇒ rien
               (la partie choisit son compte) — jamais l'invite « Choisis le compte » au-dessus de chaque partie. */}
-          {(sec==='tableau'||sec==='argent'||sec==='sante'||sec==='trafic')&&!(opts.bande&&ebayVueEff==='*'&&Array.isArray(comptesEbay)&&comptesEbay.length>1)&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('v4.panneLecture')}</LignePanne></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{
+          {(sec==='tableau'||sec==='argent'||sec==='sante'||sec==='trafic')&&!(opts.bande&&ebayVueEff==='*'&&Array.isArray(comptesEbay)&&comptesEbay.length>1)&&(baseKO?<div style={{padding:16}}><PanneDiteEnHaut/></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{
             const c=(comptesEbay||[]).find((x)=>x.ref===ref);
             const domaine=(c&&c.marche&&c.marche.domaine)||'www.ebay.fr';
             const ill=ebayCmdTous&&Array.isArray(ebayCmdTous.illisibles)&&ebayCmdTous.illisibles.some((x)=>x.ref===ref);
@@ -38336,7 +38378,7 @@ function AppCoeur() {
           {sec==='stats'&&calculsCoque&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('gp.pasSu')}</LignePanne></div>:<StatsEbay cmdTous={ebayCmdTous} comptes={comptesEbay} headers={enTeteSession} achatDe={achatPubEbay} onAller={allerSec} onReconnecter={allerComptesEbay}/>)}
           {/* (23 déc., lot ebay-gestion) eBay → GÉRER, par compte : prix et offres, ventes et envois, messages, compte et boutique ;
               les analyses du bas restent fermées sans l'offre Tout VRM (`calculsCoque`, le serveur le refuse aussi). */}
-          {sec==='gerer'&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('v4.panneLecture')}</LignePanne></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{
+          {sec==='gerer'&&(baseKO?<div style={{padding:16}}><PanneDiteEnHaut/></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{
             const c=(comptesEbay||[]).find((x)=>x.ref===ref);
             return <GererEbay key={'ge-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} calculs={!!calculsCoque} depsFacture={DEPS_FACTURE} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>;
           }}</EbayActionCompte>)}
@@ -38345,7 +38387,7 @@ function AppCoeur() {
           {sec==='chiffres'&&calculsCoque&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('gp.pasSu')}</LignePanne></div>:<ChiffresEbay cmdTous={ebayCmdTous} releveDabord={!!opts.aller} ouVendre={opts.aller?null:<OuVendreCoque annonces={[]} comptes={vintedAccounts} ebay={ebayCommandes} vc={ventesVcCoque} sansTitre/>}/>)}
 {/* (9 déc., lot ebay-analyse) L'ANALYSE : entonnoir de 30 jours, niveau vendeur, caractéristiques. La fiche d'une annonce
               est celle de SON N° (`numEbayLu`, par identité) : UNE fiche porte ce N°, sinon rien n'est rempli (§5, jamais le titre). */}
-          {sec==='analyse'&&(baseKO?<div style={{padding:16}}><LignePanne>{tr('v4.panneLecture')}</LignePanne></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{
+          {sec==='analyse'&&(baseKO?<div style={{padding:16}}><PanneDiteEnHaut/></div>:<EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{
             const c=(comptesEbay||[]).find((x)=>x.ref===ref);
             const domaine=(c&&c.marche&&c.marche.domaine)||'www.ebay.fr';
             const numDe=(a)=>numEbayLu(a&&a.sku,a&&a.itemId,null,null)||'';
@@ -38375,7 +38417,7 @@ function AppCoeur() {
         </section>); };
   // Compte eBay : un panneau des Paramètres (« Comptes eBay »), dans le skin eBay.
   const ebayCompteReglage=(
-    <div data-ebay-compte-section="" style={{ padding: 16, background: EBAY_SKIN.bg, borderRadius: 12 }}>{baseKO?<div style={{ color: EBAY_SKIN.muted, fontSize: 13 }}>Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui a échoué.</div>:<><EbayConnexion onAnnonces={()=>setTab('ebay_annonces')} vue={ebayVueEff} comptesEbay={comptesEbay} vintedRelie={Array.isArray(vintedAccounts)&&vintedAccounts.length>0}/>
+    <div data-ebay-compte-section="" style={{ padding: 16, background: EBAY_SKIN.bg, borderRadius: 12 }}>{baseKO?<PanneDiteEnHaut/>:<><EbayConnexion onAnnonces={()=>setTab('ebay_annonces')} vue={ebayVueEff} comptesEbay={comptesEbay} vintedRelie={Array.isArray(vintedAccounts)&&vintedAccounts.length>0}/>
       {/* (4 déc., lot ebay-temps-reel) « eBay en direct » : un groupe par compte eBay RELIÉ (jamais le principal sous-entendu, sans identité). */}
       {Array.isArray(comptesEbay) ? (()=>{ const l=comptesEbay.filter(c=>c && !c.implicite && c.ref); return l.map(c=><div key={'ed-'+c.ref} className="ebay-direct-hote"><EnDirectEbay compte={c.ref} pseudo={c.pseudo||''} plusieurs={l.length>1} headers={enTeteSession}/></div>); })() : null}</>}</div>
   );
