@@ -2294,6 +2294,9 @@ export function cronAutorise(authorization, env = process.env) {
   return ok;
 }
 
+// (24 déc., moment-inconnu) les seuls `?moment=` que cette route sait servir ('' = absent = le matin).
+export const MOMENTS_CONNUS = Object.freeze(['', 'matin', 'soir', 'reveil', 'sondes', 'sauvegarde', 'colis', 'factures', 'groupe', 'alertes', 'ebayauto', 'ebayveille']);
+
 export default async function handler(req, res) {
   // CRON_SECRET est obligatoire : un endpoint public ne doit pas déclencher des envois.
   // (Vercel envoie « Authorization: Bearer <CRON_SECRET> » sur les crons).
@@ -2301,6 +2304,13 @@ export default async function handler(req, res) {
   const autorise = cronAutorise(req.headers?.authorization);
   if (autorise === null) { res.status(503).json({ok:false,error:'cron-non-configure'});return; }
   if (!autorise) { res.status(401).json({error:'clé invalide'});return; }
+  // (24 déc., moment-inconnu) LISTE FERMÉE des `?moment=` : une valeur INCONNUE (`ebayprevues` avant sa route, une
+  // tâche pg_cron mal réglée, une faute de frappe) tombait dans le passage par défaut, celui du MATIN, qui écrit à
+  // TOUS les vendeurs — toutes les 5 min si la tâche tourne toutes les 5 min. Désormais : 400 `moment-inconnu`, et
+  // RIEN d'autre (aucun bail, aucune lecture de vendeur). Le matin ne part que pour `moment` absent ou `matin`.
+  // Ajouter un moment = l'ajouter ICI en même temps que sa branche (scripts/audit-moment-inconnu.cjs).
+  const momentDemande = String((req.query && req.query.moment) || '');
+  if (!MOMENTS_CONNUS.includes(momentDemande)) { res.status(400).json({ ok: false, raison: 'moment-inconnu' }); return; }
   // (7 nov.) Sans clé de service, la clé publique ne voit rien sous RLS : 503 dit, jamais « rien à faire ».
   if (repondreSansCleService(res)) return;
 
