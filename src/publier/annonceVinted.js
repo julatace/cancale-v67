@@ -191,8 +191,9 @@ export function problemesDescription(desc, v, ctx = null) {
   // (24 déc., banc usage par usage) Une TAILLE en lettres (S, M, XL…) ou de jean (W32, L34) : seulement celle du champ — un
   // « taille XL » pour un article en L passait (le contrôle des nombres ne voit pas les lettres).
   const tChamp = s(x.taille).toUpperCase().replace(/\s+/g, '');
-  for (const m of d.matchAll(/(?<![\p{L}\p{N}'’])(XXS|XS|S|M|L|XL|XXL|XXXL|[2-5]XL|W\d{2}|L\d{2})(?![\p{L}\p{N}'’]|\.\d)/gu)) {
-    const v = m[1];
+  // Sans lookbehind (Safari < 16.4 refuse de lire le fichier entier) : le caractère d'avant est capturé (groupe 1), la taille est le groupe 2.
+  for (const m of d.matchAll(/(^|[^\p{L}\p{N}'’])(XXS|XS|S|M|L|XL|XXL|XXXL|[2-5]XL|W\d{2}|L\d{2})(?![\p{L}\p{N}'’]|\.\d)/gu)) {
+    const v = m[2];
     if (!tChamp || !(tChamp === v || tChamp.split(/[\/ ]/).includes(v))) { out.push('taille:' + v); break; }
   }
   // Un défaut : seulement s'il est NOMMÉ dans le champ des défauts.

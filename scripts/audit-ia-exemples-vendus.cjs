@@ -56,7 +56,7 @@ const MUTATIONS = {
   'reprise-retiree': [{ fichier: 'src/publier/annonceVinted.js', avant: "if (nEx && repriseDExemple(texte, ex.slice(0, nEx), v).length) return null;", apres: '' }],
   'nombres-gardes': [{ fichier: 'src/publier/exemplesVendus.js', avant: "t = t.replace(/\\d+(?:[.,]\\d+)?/g, '[n]');", apres: '' }],
   'categorie-ignoree': [{ fichier: 'src/publier/exemplesVendus.js', avant: "normCat(v.categorie) === cible &&", apres: 'true &&' }],
-  'faits-gardes': [{ fichier: 'src/publier/exemplesVendus.js', avant: "for (const [v, jeton] of faits) { const m = motif(v, { accord: jeton === '[couleur]' }); if (m) t = t.replace(m, jeton); }", apres: '' }],
+  'faits-gardes': [{ fichier: 'src/publier/exemplesVendus.js', avant: "for (const [v, jeton] of faits) { const m = motif(v, { accord: jeton === '[couleur]' }); if (m) t = t.replace(m, (_, avant) => avant + jeton); }", apres: '' }],
   'phrases-gardees': [{ fichier: 'src/publier/exemplesVendus.js', avant: "t = phrases.filter((p) => !PHRASE_RETIREE.some((re) => re.test(sansAccent(p)) || re.test(p))).join(' ');", apres: "t = phrases.join(' ');" }],
   'plus-de-3': [{ fichier: 'src/publier/exemplesVendus.js', avant: 'export const EXEMPLES_MAX = 3;', apres: 'export const EXEMPLES_MAX = 5;' }, { fichier: 'src/publier/exemplesVendus.js', avant: 'export const EXEMPLES_BUDGET = 900;', apres: 'export const EXEMPLES_BUDGET = 5000;' }],
   'taille-lettres': [{ fichier: 'src/publier/annonceVinted.js', avant: "if (!tChamp || !(tChamp === v || tChamp.split(/[\\/ ]/).includes(v))) { out.push('taille:' + v); break; }", apres: '' }],

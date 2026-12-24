@@ -11,6 +11,7 @@
 //  Refusé : une vue « pliée » ou « portée » générée ; tout serveur, toute clé, toute IA payante.
 // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { lazySur } from '../chargementSur.js';
 import { Feuille, Bouton, Glyphe, Interrupteur, Pourquoi } from '../natif/index.js';
 import { titreVinted, descriptionVinted, texteAPublier, motsDeLigne, motsCles, ligneMotsCles } from '../publier/annonceVinted.js';
 import SuggestionChrome from '../publier/SuggestionChrome.jsx';
@@ -39,7 +40,7 @@ import { nouvelId, statutMasse, statutEbay, bilanMasse, envoyables, accorderPrix
 import { siteFermeIci, sourcesFermeesIci } from '../abonnement/plateformeOffre.js';
 import { ORDRE_FONDS } from './serie.js';
 import { apercuFond } from './traitement.js';
-const ModelesAnnonce = React.lazy(() => import('../masse/ModelesAnnonce.jsx'));
+const ModelesAnnonce = lazySur(() => import('../masse/ModelesAnnonce.jsx'));   // jamais React.lazy nu (audit-ouverture)
 
 const rendre = () => new Promise((ok) => setTimeout(ok, 0));
 // (24 déc., publier-masse) Un article dont le robot a une QUESTION (étiquette, défaut, catégorie : src/publier/autonomie.js) n'est

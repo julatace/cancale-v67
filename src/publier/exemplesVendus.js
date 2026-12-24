@@ -37,7 +37,9 @@ function motif(valeur, { accord = false } = {}) {
   if (!v) return null;
   const corps = [...v].map((ch) => (VARIANTES[ch] ? '[' + VARIANTES[ch] + ']' : /\s/.test(ch) ? '\\s+' : echapper(ch))).join('');
   // L'apostrophe colle au mot : « l'hiver » n'est pas la taille « L », « Levi's » ne contient pas la taille « S ».
-  return new RegExp('(?<![\\p{L}\\p{N}\'’])' + corps + (accord ? '(?:h?es?|s)?' : '') + '(?![\\p{L}\\p{N}\'’])', 'giu');
+  // (24 déc., train app 7) Sans lookbehind (Safari < 16.4 refuse de lire le fichier entier) : le caractère d'avant est CAPTURÉ
+  // (groupe 1) et rendu tel quel au remplacement (`remplacerMot`).
+  return new RegExp('(^|[^\\p{L}\\p{N}\'’])' + corps + (accord ? '(?:h?es?|s)?' : '') + '(?![\\p{L}\\p{N}\'’])', 'giu');
 }
 const contient = (texte, valeur, o) => { const m = motif(valeur, o); return !!m && m.test(String(texte || '')); };
 
@@ -71,7 +73,7 @@ export function neutraliserExemple(texte, fiche = {}, { couleurs = [], matieres 
   for (const c of couleurs || []) if (s(c).length >= 3) faits.push([s(c), '[couleur]']);
   for (const m of matieres || []) if (s(m).length >= 3) faits.push([s(m), '[matière]']);
   faits.sort((a, b) => b[0].length - a[0].length);
-  for (const [v, jeton] of faits) { const m = motif(v, { accord: jeton === '[couleur]' }); if (m) t = t.replace(m, jeton); }
+  for (const [v, jeton] of faits) { const m = motif(v, { accord: jeton === '[couleur]' }); if (m) t = t.replace(m, (_, avant) => avant + jeton); }
   // 4. Tout nombre restant (taille, mesure, année, quantité) : un fait de CET article.
   t = t.replace(/\d+(?:[.,]\d+)?/g, '[n]');
   t = t.replace(/(?:\[(?:taille|n)\]\s*){2,}/g, '[taille] ').replace(/(\[[a-zè]+\])(?:\s*\1)+/g, '$1').replace(/\s+([.,])/g, '$1').replace(/\s+/g, ' ').trim();
