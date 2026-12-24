@@ -3355,6 +3355,9 @@
     of8_parrain: { fr: "Un code de parrainage ?", en: "Got a referral code?", es: "¿Un código de referido?", it: "Un codice invito?", de: "Einen Empfehlungscode?" },
     of8_valider: { fr: "Valider", en: "Apply", es: "Validar", it: "Conferma", de: "Übernehmen" },
     of8_gratuit_prix: { fr: "0 €", en: "€0", es: "0 €", it: "0 €", de: "0 €" },
+    // (24 déc., proposition 65) la mention à côté de chaque prix d’offre (lue par le serveur dans public/legal/editeur.js)
+    of8_tva_ttc: { fr: "TTC", en: "incl. VAT", es: "IVA incl.", it: "IVA incl.", de: "inkl. MwSt." },
+    of8_tva_franchise: { fr: "TVA non applicable, art. 293 B du CGI", en: "VAT not applicable, art. 293 B of the French CGI", es: "IVA no aplicable, art. 293 B del CGI francés", it: "IVA non applicabile, art. 293 B del CGI francese", de: "MwSt. nicht anwendbar, Art. 293 B des frz. CGI" },
     of8_ton_offre: { fr: "Ton offre", en: "Your plan", es: "Tu oferta", it: "La tua offerta", de: "Dein Angebot" },
     of8_bientot: { fr: "Bientôt", en: "Soon", es: "Pronto", it: "Presto", de: "Bald" },
     of8_changer: { fr: "Changer", en: "Switch", es: "Cambiar", it: "Cambia", de: "Wechseln" },

@@ -78165,6 +78165,9 @@ function grilleDe(j) {
     annuel: { ouvert: an.ouvert === true, texte: an.ouvert === true && typeof an.texte === 'string' ? an.texte : null, moisOfferts: Number.isInteger(an.moisOfferts) ? an.moisOfferts : null }, limites: lim[id] || null }; };
   return { gratuit: { id: 'gratuit', ouvert: true, texte: null, limites: lim.gratuit || null }, extension: une('extension'), pro: une('pro'), illimite: une('illimite') };
 }
+// (24 déc., proposition 65) « TTC » ou « TVA non applicable, art. 293 B du CGI » à côté de chaque prix : la mention que le
+// serveur a lue dans public/legal/editeur.js (`mentionTva`, api/_lib/mention-tva.js) ; rien de lu ⇒ « TTC », jamais une franchise devinée.
+function mentionTvaExt(j) { return j && j.mentionTva === 'franchise' ? 'franchise' : 'ttc'; }
 async function offresCompteLire() {
   const r = await routeCompteVrm('abonnement', 'GET', null);
   if (r.code === 'pas-connecte') return { ok: true, connecte: false };
@@ -78176,7 +78179,7 @@ async function offresCompteLire() {
     annuleFinPeriode: j.annuleFinPeriode === true, peutGerer: j.peutGerer === true, proprietaire: j.proprietaire === true, configure: j.configure === true,
     paiementOuvert: j.configure === true && j.mentionsCompletes === true && j.prixConforme !== false,
     essaiDispo: j.essaiDispo === true, essaiJours: Number.isInteger(j.essaiJours) ? j.essaiJours : null, essai: j.essaiServeur || null, finEssai: j.finEssai || null,
-    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, retour };
+    lancement: j.lancement || null, grille: grilleDe(j), droits: j.droits || null, mentionTva: mentionTvaExt(j), retour };
 }
 async function offresCompteCarte(msg) {
   const quoi = String((msg && msg.quoi) || 'lire');
