@@ -8,7 +8,7 @@ import { VerificationInstallation } from '../GuideDemarrage.jsx';
 import { verifierInstallation } from '../guideDemarrage.js';
 import { mobileIci, ouExtensionIci } from '../navigateurExtension.js';
 import { carteNumerosVc } from '../numerosVestiaire.js';
-import { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS, annulerImport, refVente, poserCompletes, retirerCompletes } from '../importStock.js';
+import { CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS, annulerImport, refVente, poserCompletes } from '../importStock.js';
 import { lireEnVol } from '../lectureEnVol.js';
 import { CLE_CORBEILLE, joursRestants, nomType } from '../corbeille.js';
 import { combiner as combinerIssues } from '../gesteAnnulable.js';
@@ -368,16 +368,18 @@ const outilsImport = {
       const pris2 = w.items.filter((x) => pris.has(cleNum(x.numero)));
       if (pris2.length) return { ok: false, raison: `N°${pris2[0].numero} vient d’être servi ailleurs : rien n’a été écrit, relis l’aperçu.` };
       // (24 déc.) Les articles RECONNUS (lien ou n° d'annonce) : leur prix d'achat, seulement s'il est toujours vide, relu ICI.
-      let posesCompletes = [];
+      // Rangé AU N° de l'article (les fiches ne sont jamais réécrites) ; noté dans les coûts du journal : « Annuler » le retire.
+      let posesCompletes = {};
       if (w.completes && w.completes.length) {
-        const r = poserCompletes(w.completes, { fiches: load('vinted_annonce_numeros', {}) || {}, couts: load('vinted_buyprice_by_num', {}) || {}, importId: w.journal.id });
+        const r = poserCompletes(w.completes, { fiches: load('vinted_annonce_numeros', {}) || {}, couts: load('vinted_buyprice_by_num', {}) || {} });
         posesCompletes = r.poses;
-        if (r.poses.length) { save('vinted_annonce_numeros', r.fiches); save('vinted_buyprice_by_num', r.couts); }
+        if (Object.keys(r.poses).length) save('vinted_buyprice_by_num', r.couts);
       }
+      const nCompletes = Object.keys(posesCompletes).length;
       if (!w.items.length) {
-        save(CLE_IMPORTS, [...lireListeCle(CLE_IMPORTS), { ...w.journal, n: posesCompletes.length, completes: posesCompletes }]);
-        signalerImport(['vinted_annonce_numeros', 'vinted_buyprice_by_num', CLE_IMPORTS]);
-        return { ok: true, poses: posesCompletes.length };
+        save(CLE_IMPORTS, [...lireListeCle(CLE_IMPORTS), { ...w.journal, n: nCompletes, couts: posesCompletes }]);
+        signalerImport(['vinted_buyprice_by_num', CLE_IMPORTS]);
+        return { ok: true, poses: nCompletes };
       }
       const pool = (load('vinted_used_numeros', []) || []).slice();
       const dejaK = new Set(pool.map(cleNum));
@@ -387,9 +389,9 @@ const outilsImport = {
       const couts = { ...(load('vinted_buyprice_by_num', {}) || {}) }, poses = {};
       for (const [n, p] of Object.entries(w.couts || {})) if (couts[n] == null || String(couts[n]).trim() === '') { couts[n] = p; poses[n] = p; }
       if (Object.keys(poses).length) save('vinted_buyprice_by_num', couts);
-      save(CLE_IMPORTS, [...lireListeCle(CLE_IMPORTS), { ...w.journal, couts: poses, completes: posesCompletes }]);
-      signalerImport(['vinted_used_numeros', 'vinted_buyprice_by_num', 'vinted_annonce_numeros', CLE_STOCK_IMPORTE, CLE_IMPORTS]);
-      return { ok: true, poses: posesCompletes.length };
+      save(CLE_IMPORTS, [...lireListeCle(CLE_IMPORTS), { ...w.journal, couts: { ...posesCompletes, ...poses } }]);
+      signalerImport(['vinted_used_numeros', 'vinted_buyprice_by_num', CLE_STOCK_IMPORTE, CLE_IMPORTS]);
+      return { ok: true, poses: nCompletes };
     }
     save(CLE_VENTES_IMPORTEES, [...w.items, ...lireVentesImportees()]);
     save(CLE_IMPORTS, [...lireListeCle(CLE_IMPORTS), w.journal]);
@@ -402,15 +404,10 @@ const outilsImport = {
     if (!r) return { ok: false };
     if (imp.type === 'ventes') save(CLE_VENTES_IMPORTEES, r.ventes); else save(CLE_STOCK_IMPORTE, r.stock);
     if (r.coutsRetires) save('vinted_buyprice_by_num', r.couts);
-    // (24 déc.) Les prix posés sur des articles reconnus : retirés seulement s'ils valent encore ce que l'import a posé.
-    let retiresCompletes = 0;
-    if (Array.isArray(imp.completes) && imp.completes.length) {
-      const rc = retirerCompletes(imp.completes, { fiches: load('vinted_annonce_numeros', {}) || {}, couts: load('vinted_buyprice_by_num', {}) || {}, importId: imp.id });
-      if (rc.retires) { save('vinted_annonce_numeros', rc.fiches); save('vinted_buyprice_by_num', rc.couts); retiresCompletes = rc.retires; }
-    }
     save(CLE_IMPORTS, r.imports);
-    signalerImport([CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS, 'vinted_buyprice_by_num', 'vinted_annonce_numeros']);
-    return { ok: true, retires: r.retires + retiresCompletes };
+    signalerImport([CLE_STOCK_IMPORTE, CLE_VENTES_IMPORTEES, CLE_IMPORTS, 'vinted_buyprice_by_num']);
+    // (24 déc.) Un import qui n'a fait que compléter des prix d'achat : ce qu'il retire, ce sont ces prix.
+    return { ok: true, retires: r.retires + (Array.isArray(imp.ids) && imp.ids.length ? 0 : (Number(r.coutsRetires) || 0)) };
   },
   // Les annonces Vinted lues dans CET onglet (le cache des comptes) ; `null` = pas lues.
   annonces: () => {

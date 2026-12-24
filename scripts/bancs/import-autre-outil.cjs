@@ -270,7 +270,7 @@ async function main() {
           const pool = nums(cle('vinted_used_numeros'));
           dit(pool.includes('8') && pool.includes('9') && POOL.every((n) => pool.includes(String(n))), `${T} I pool : 8 et 9 ajoutés, rien retiré`, pool.join(','));
           { const f = (cle('vinted_annonce_numeros') || {})['4567890123'] || {}, c = cle('vinted_buyprice_by_num') || {};
-            dit(f.numero === '6' && /^20(,00)?$/.test(String(f.buyPrice || '')) && /^20(,00)?$/.test(String(c['6'] || '')) && c['5'] === '9,00', `${T} I (24 déc.) son clic pose le prix du fichier sur l’article reconnu (fiche et N°6), rien d’autre`, JSON.stringify({ f, c })); }
+            dit(f.numero === '6' && !f.buyPrice && /^20(,00)?$/.test(String(c['6'] || '')) && c['5'] === '9,00', `${T} I (24 déc.) son clic range le prix du fichier au N°6 de l’article reconnu, rien d’autre (la fiche n’est pas réécrite)`, JSON.stringify({ f, c })); }
           // Le même fichier une 2e fois : l'annonce importée est « déjà là » (par son lien, jamais par le titre).
           await deposer(pg, 'export-autre-outil.csv', AUTRE);
           const etats2 = await pg.evaluate(() => [...document.querySelectorAll('[data-imps-ligne]')].map((l) => l.getAttribute('data-imps-etat')).join(','));

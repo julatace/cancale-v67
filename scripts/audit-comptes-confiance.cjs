@@ -194,17 +194,18 @@ const imp = async (f) => { try { return await import(pathToFileURL(path.join(R, 
     const res = is.resume(L);
     dit(res.completes === 1 && res.doubles === 2, 'F6 l’aperçu compte les lignes reconnues à compléter et celles déjà là', res);
     const w = is.ecritures('stock', L, { nouvelId: (() => { let i = 0; return () => 'si_' + (++i); })(), importId: 'imp_t', depart: 100 });
-    dit(Array.isArray(w.completes) && w.completes.length === 1 && w.journal.completes && w.journal.completes.length === 1, 'F7 « Importer » emporte les prix à compléter, notés au journal de l’import');
+    dit(Array.isArray(w.completes) && w.completes.length === 1 && w.completes[0].cle === '4000000001', 'F7 « Importer » emporte le prix à compléter de la ligne reconnue');
     // Écriture : relue au moment d'écrire — une saisie arrivée entre l'aperçu et le clic gagne.
     const entre = { ...fiches, '4000000001': { numero: '12', buyPrice: '40,00' } };
-    const p0 = is.poserCompletes(w.completes, { fiches: entre, couts, importId: 'imp_t' });
-    dit(p0.poses.length === 0 && p0.fiches['4000000001'].buyPrice === '40,00', 'F8 une saisie posée entre l’aperçu et le clic gagne (prix relu, jamais écrasé)');
-    const p1 = is.poserCompletes(w.completes, { fiches, couts, importId: 'imp_t' });
-    dit(p1.poses.length === 1 && p1.fiches['4000000001'].buyPrice === '35,50' && p1.couts['12'] === '35,50' && p1.fiches['4000000002'].buyPrice === '20,00', 'F9 le prix est posé sur la fiche et au N°, rien d’autre ne change');
-    const corrige = { ...p1.fiches, '4000000001': { ...p1.fiches['4000000001'], buyPrice: '36,00', buyPriceSource: undefined } };
-    const a0 = is.retirerCompletes(p1.poses, { fiches: corrige, couts: p1.couts, importId: 'imp_t' });
-    const a1 = is.retirerCompletes(p1.poses, { fiches: p1.fiches, couts: p1.couts, importId: 'imp_t' });
-    dit(a0.retires === 0 && a1.retires === 1 && !a1.fiches['4000000001'].buyPrice && !a1.couts['12'], 'F10 « Annuler » retire le prix posé par l’import, jamais une correction de sa main');
+    const p0 = is.poserCompletes(w.completes, { fiches: entre, couts });
+    const p0b = is.poserCompletes(w.completes, { fiches, couts: { ...couts, 12: '41,00' } });
+    dit(!Object.keys(p0.poses).length && !Object.keys(p0b.poses).length && p0b.couts['12'] === '41,00', 'F8 une saisie posée entre l’aperçu et le clic gagne (fiche ou N° relus, jamais écrasés)');
+    const p1 = is.poserCompletes(w.completes, { fiches, couts });
+    dit(Object.keys(p1.poses).length === 1 && p1.couts['12'] === '35,50' && p1.couts['14'] === '9,00' && Object.keys(p1.couts).length === 2, 'F9 le prix est rangé au N° de l’article, rien d’autre ne change (les fiches et leurs N° jamais réécrits)');
+    const imp1 = { id: 'imp_t', type: 'stock', ids: [], couts: p1.poses };
+    const a0 = is.annulerImport(imp1, { stock: [], couts: { ...p1.couts, 12: '36,00' }, imports: [imp1] });
+    const a1 = is.annulerImport(imp1, { stock: [], couts: p1.couts, imports: [imp1] });
+    dit(a0.couts['12'] === '36,00' && !('12' in a1.couts) && a1.couts['14'] === '9,00', 'F10 « Annuler » retire le prix posé par l’import, jamais une correction de sa main');
   }
   const rp = lire('src/ecrans/ReglagesPanneaux.jsx');
   const appels = [...rp.matchAll(/poserCompletes\(/g)].map((m) => m.index);

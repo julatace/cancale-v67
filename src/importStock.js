@@ -238,12 +238,12 @@ export function creerApercu(mode, { rows, colonnes, numeroDe = null, numeroPris 
       if (f && f.cle && I.prix >= 0) {
         const p = prixDuFichier(val(r, 'prix'));
         if (p.ok && p.prix) {
-          if (String(f.prixAchat == null ? '' : f.prixAchat).trim() === '') {
+          if (String(f.prixAchat == null ? '' : f.prixAchat).trim() === '' && String(f.numero || '').trim()) {
             if (idsFichier.has('fiche:' + f.cle)) return { ...L, etat: 'conflit', raison: 'Même annonce deux fois dans le fichier', apercu };
             idsFichier.add('fiche:' + f.cle);
             return { ...L, etat: 'complete', raison: '', apercu, complete: { cle: String(f.cle), numero: String(f.numero || ''), buyPrice: p.prix } };
           }
-          return { ...L, etat: 'double', raison: `Déjà dans VRM : même annonce (${deja}), son prix d’achat est déjà saisi`, apercu, prixGarde: true };
+          if (String(f.prixAchat == null ? '' : f.prixAchat).trim() !== '') return { ...L, etat: 'double', raison: `Déjà dans VRM : même annonce (${deja}), son prix d’achat est déjà saisi`, apercu, prixGarde: true };
         }
       }
       return { ...L, etat: 'double', raison: `Déjà dans VRM : même annonce (${deja})`, apercu };
@@ -379,39 +379,25 @@ export function ecritures(mode, lignes, { nouvelId, importId, nom = '', maintena
       if (rec.prix && !coutExiste(rec.numero) && !(rec.numero in couts)) couts[rec.numero] = rec.prix;
     }
   }
-  const journal = { id: importId, at: maintenant, type: mode === 'ventes' ? 'ventes' : 'stock', nom: texte(nom, 80), n: items.length + completes.length, ids: items.map((x) => x.id), couts, numeros, ...(neufs.length ? { neufs } : {}), ...(completes.length ? { completes } : {}) };
+  const journal = { id: importId, at: maintenant, type: mode === 'ventes' ? 'ventes' : 'stock', nom: texte(nom, 80), n: items.length + completes.length, ids: items.map((x) => x.id), couts, numeros, ...(neufs.length ? { neufs } : {}) };
   return { items, couts, numeros, neufs, completes, journal };
 }
 
-// (24 déc.) Poser les prix d'achat « à compléter » sur les fiches RELUES au moment d'écrire : seulement là où le prix est
-// TOUJOURS vide (sur la fiche ET au N°) — une saisie arrivée entre l'aperçu et le clic gagne. Rend les nouvelles valeurs
-// et la liste de ce qui a vraiment été posé (le journal de l'import, pour « Annuler »).
-export function poserCompletes(completes, { fiches = {}, couts = {}, importId = '' } = {}) {
-  const F = { ...(fiches || {}) }, C = { ...(couts || {}) }, poses = [];
+// (24 déc.) Poser les prix d'achat « à compléter », relus au moment d'écrire : seulement là où le prix est TOUJOURS vide
+// (sur la fiche ET au N°) — une saisie arrivée entre l'aperçu et le clic gagne. Le prix est rangé AU N° de l'article
+// (`vinted_buyprice_by_num`, lu par l'app comme sa saisie) : l'import ne réécrit jamais les fiches (ni leurs N°), et
+// « Annuler » le retire comme les autres coûts de l'import (seulement s'il vaut encore ce que l'import a posé).
+export function poserCompletes(completes, { fiches = {}, couts = {} } = {}) {
+  const C = { ...(couts || {}) }, poses = {};
   const vide = (v) => v == null || String(v).trim() === '';
   for (const c of Array.isArray(completes) ? completes : []) {
-    const f = c && F[c.cle];
+    const f = c && (fiches || {})[c.cle];
     if (!f || typeof f !== 'object' || !c.buyPrice) continue;
     const n = String(f.numero == null ? '' : f.numero).trim();
-    if (!vide(f.buyPrice) || (n && !vide(C[n]))) continue;
-    F[c.cle] = { ...f, buyPrice: String(c.buyPrice), buyPriceSource: SOURCE_IMPORT, buyPriceImportId: importId };
-    if (n) C[n] = String(c.buyPrice);
-    poses.push({ cle: String(c.cle), numero: n, buyPrice: String(c.buyPrice) });
+    if (!n || !vide(f.buyPrice) || !vide(C[n]) || n in poses) continue;
+    C[n] = String(c.buyPrice); poses[n] = String(c.buyPrice);
   }
-  return { fiches: F, couts: C, poses };
-}
-// « Annuler » : retire un prix posé par CET import seulement s'il vaut encore ce que l'import a posé.
-export function retirerCompletes(poses, { fiches = {}, couts = {}, importId = '' } = {}) {
-  const F = { ...(fiches || {}) }, C = { ...(couts || {}) };
-  let n = 0;
-  for (const p of Array.isArray(poses) ? poses : []) {
-    const f = p && F[p.cle];
-    if (!f || f.buyPriceSource !== SOURCE_IMPORT || f.buyPriceImportId !== importId || String(f.buyPrice) !== String(p.buyPrice)) continue;
-    const { buyPrice, buyPriceSource, buyPriceImportId, ...reste } = f;   // eslint-disable-line no-unused-vars
-    F[p.cle] = reste; n++;
-    if (p.numero && C[p.numero] === p.buyPrice) delete C[p.numero];
-  }
-  return { fiches: F, couts: C, retires: n };
+  return { couts: C, poses };
 }
 
 // ── Annuler un import : tout ce qu'il a créé, rien d'autre ────────────────────
