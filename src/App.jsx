@@ -1530,7 +1530,7 @@ import { marquerApercu, effacerApercu, bloquerGestes } from "./abonnement/apercu
 import { porteCompta } from "./abonnement/comptaOffre.js";   // (23 déc.) totaux, analyses et compta dès 19,99 €
 import { apercuDeLEcran, netParDate, NAV_ZONES } from "./abonnement/offresApp.js";   // (20 déc.) offres 10/15/20 : Extension hors pilotage, ancien abonné
 import { useCalculsOuverts, useCalculsEtat, EcranCalculsFerme } from "./abonnement/ChiffreFerme.jsx";
-import PassageCalculs from "./robot/PassageCalculs.jsx";   // (24 déc., passage-1999) au passage à l'offre des calculs, le robot refait tout
+const PassageCalculs = lazySur(() => import("./robot/PassageCalculs.jsx"));   // (24 déc., passage-1999) au passage à l'offre des calculs, le robot refait tout
 import { generationCalculs, suivreGeneration } from "./robot/passage/relance.js";   // (23 déc., achats-sans-kops) gratuit et 9,99 € : le détail net, aucune somme
 import { useStockOuvert, EcranStockFerme } from "./abonnement/StockFerme.jsx";   // (23 déc., essentiel-leger) l'écran Stock : Tout VRM (gratuit et 9,99 € : fermé, rien de monté)
 import { usePorteeApp } from "./abonnement/usePorteeApp.js";   // (24 déc.) 9,99 € Vinted = l'extension seule ; 9,99 € eBay = app restreinte (porteeApp, plan-regle.js)
@@ -2162,7 +2162,10 @@ import { clePhotoEmpreinte, SEUIL_PHOTO } from "./photoEmpreinte.js";
 import './en-ligne-deux-fois.css'; // (8 nov.) style de ./EnLigneDeuxFois.jsx, gardé à sa place (son écran est chargé à la demande)
 import './styles-deux-comptes.css'; // (8 nov.) style de ./DeuxComptes.jsx, gardé à sa place (son écran est chargé à la demande)
 import { CLE_JOURNAL_NUMEROS, evenementsNumeroFiches, ajouterAuJournal, historiqueNumero } from "./historiqueNumero.js";
-import { ComptaArticle, VentePerso } from "./comptaJuste/ComptaJuste.jsx";   // (24 déc., compta-juste-2) fiche : sortie sans vente, douane, journal du prix, affaire personnelle
+// (24 déc., train app 7) La fiche de l'article (sortie sans vente, douane, journal du prix, affaire perso) se charge À LA DEMANDE :
+// la part du démarrage reste sous son plafond (audit-francais-differe).
+const ComptaArticle = lazySur(() => import('./comptaJuste/ComptaJuste.jsx').then((m) => ({ default: m.ComptaArticle })));
+const VentePerso = lazySur(() => import('./comptaJuste/ComptaJuste.jsx').then((m) => ({ default: m.VentePerso })));
 import { CLE_JOURNAL_PRIX, CLES_PRIX_JOURNAL, evenementsPrixAchat, ajouterAuJournalPrix, appareilDe } from "./journalPrixAchat.js";   // (24 déc., compta-juste-2, 160)
 import { chargeDesEcheances, echeancesDe } from "./tarifsAbonnements.js";   // (24 déc., compta-juste-2, 154) tarifs datés
 // ⟦→ ecrans/Comptabilite.jsx #97⟧
@@ -32998,7 +33001,7 @@ function PorteAbonnement({ uid, children }) {
   // L'invitation ne s'ouvre plus d'elle-même (21 oct. : « je ne comprends rien ») :
   // la double vérification se propose dans Réglages → Mon compte, sur son geste.
   // (24 déc.) Le robot du passage vit HORS de la clé : le remontage qu'il demande ne le démonte pas.
-  if (!bloque) return <><React.Fragment key={sigPlan + ':' + genCalculs}>{children}</React.Fragment><PassageCalculs lire={lirePassage} entetes={enTeteSession} z={Z_CONFIRMATION}/></>;
+  if (!bloque) return <><React.Fragment key={sigPlan + ':' + genCalculs}>{children}</React.Fragment><Suspense fallback={null}><PassageCalculs lire={lirePassage} entetes={enTeteSession} z={Z_CONFIRMATION}/></Suspense></>;
   return <AbonnementRequis info={info}/>;
 }
 // ── DOUBLE VÉRIFICATION PROPOSÉE AU COMPTE PROPRIÉTAIRE (21 octobre) ─────────
@@ -38695,7 +38698,7 @@ function AppCoeur() {
           // (29 nov., lot factures-acheteur) La facture de CETTE vente Vinted (par SON n° de transaction), dans sa fiche.
           const factureF = depuis && depuis.contexte === 'vente' && depuis.site === 'vinted' && /^\d{4,20}$/.test(String(depuis.tx || '')) ? <CelluleFactureVente ligne={{ site: 'vinted', id: String(depuis.tx) }} deps={DEPS_FACTURE} forme="fiche"/> : null;
           // (24 déc., compta-juste-2, 165) « Affaire personnelle » sur la fiche ouverte depuis CETTE vente (par SON identité).
-          const factureEtPerso = <>{factureF}<VentePerso depuis={depuis} d={DEPS_COMPTA_ART}/></>;
+          const factureEtPerso = <>{factureF}<Suspense fallback={null}><VentePerso depuis={depuis} d={DEPS_COMPTA_ART}/></Suspense></>;
           if (!numF) return <FichePaire facture={factureEtPerso} coutVente={coutF} forfait={forfaitF} owner={AUTH.user?.id||''} p={null} num={''} lecture={!!ligneRes && ligneRes.etat==='lecture'} ligne={depuis} ligneRes={ligneRes} onChoisirNum={choisir} onFermer={fermerF} onRetour={fermerF} Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>} Icon={Icon} Retour={FermeAuRetour}/>;
           const { rn, numeros, nomCompte, ex, p, etat, neuve } = histoirePaire(numF);
           // (9 nov., lot AF) L'HISTOIRE DU N° (src/historiqueNumero.js) : lecture seule, depuis les
@@ -38717,7 +38720,7 @@ function AppCoeur() {
             noteLue: <NotePaireCoque numero={p.num} variante="ligne"/>,
             // (15 nov., lot securite-ventes ; rangé dans la fiche D le 16 nov.) « Où vendre cet article ? » avec les infos : une paire
             // déjà VENDUE (une vente lue sous ce N°, jamais réattribué) n'a plus à choisir où se vendre.
-            infos: <><InfosPaireCoque numero={p.num}/><ComptaArticle numero={p.num} idFiche={p.idFiche || ''} d={DEPS_COMPTA_ART}/>{!(rn.ventes && [rn.ventes.vinted, rn.ventes.lbc, rn.ventes.ebay].some((l) => Array.isArray(l) && l.length)) ? <OuVendreCoque annonces={rn.annonces || []} prixC={p.resume && p.resume.siVendue ? p.resume.siVendue.prix : null} stats={numData && numData.stats ? numData.stats : null} comptes={vintedAccounts} ebay={ebayCommandes} vc={ventesVcCoque}/> : null}</>,
+            infos: <><InfosPaireCoque numero={p.num}/><Suspense fallback={null}><ComptaArticle numero={p.num} idFiche={p.idFiche || ''} d={DEPS_COMPTA_ART}/></Suspense>{!(rn.ventes && [rn.ventes.vinted, rn.ventes.lbc, rn.ventes.ebay].some((l) => Array.isArray(l) && l.length)) ? <OuVendreCoque annonces={rn.annonces || []} prixC={p.resume && p.resume.siVendue ? p.resume.siVendue.prix : null} stats={numData && numData.stats ? numData.stats : null} comptes={vintedAccounts} ebay={ebayCommandes} vc={ventesVcCoque}/> : null}</>,
             atelier: <AtelierPaireCoque num={p.num} idFiche={p.idFiche || ''} itemId={(rn.annonces || []).length === 1 ? String(rn.annonces[0].id || '') : ''}/>,
             repub: <BlocHistoriqueRepub ids={(rn.annonces || []).map((x) => String(x.id))} d={{ numeros, stats: Object.fromEntries((rn.annonces || []).map((x) => [String(x.id), { favoris: Number.isFinite(x.favourites) ? x.favourites : null, vues: Number.isFinite(x.views) ? x.views : null }])) }}/>,
             rappel: <BoutonRappel cible={{ sorte: 'article', num: p.num, item: (rn.annonces || []).length === 1 ? String(rn.annonces[0].id || '') : '' }} libelle={`N°${p.num}`}/>,
