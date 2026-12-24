@@ -29,7 +29,7 @@ Cosa fa per te
 • Legge i codici di ritiro dei tuoi pacchi e il loro stato presso il corriere.
 • Con il tuo clic in VRM: compilare o pubblicare un annuncio su Leboncoin o Vestiaire Collective, ripubblicare o modificare un annuncio Vinted, abbassare o ripristinare un prezzo, nascondere o mostrare un annuncio, attivare la modalità vacanza, rispondere a un messaggio, accettare, rifiutare o fare un'offerta, generare un'etichetta di spedizione.
 • Solo se le attivi in VRM (spente di default): accettare le offerte Vinted sopra il prezzo minimo che hai fissato, rispondere alle offerte a scaglioni senza mai scendere sotto la tua soglia, abbassare un prezzo secondo la TUA regola dopo qualche giorno senza vendite, nascondere su Vinted un annuncio la cui vendita è provata su un altro sito, inviare il tuo messaggio a chi mette il tuo annuncio tra i preferiti.
-• Mentre agisce per te sul sito, una schermata lo indica, con « Ferma tutto ».
+• Per alcune azioni (ripubblicare, compilare il modulo di un annuncio), clicca lei stessa nella pagina del sito, su tua richiesta e sotto i tuoi occhi. Mentre agisce per te sul sito, una schermata lo indica, con « Ferma tutto ».
 
 Le sue protezioni
 • Agisce solo per l'account collegato nella scheda, mai per un altro.
@@ -37,7 +37,7 @@ Le sue protezioni
 • Non legge mai la password dei tuoi account di rivendita né la tua cronologia di navigazione.
 • Ciò che legge va solo nel TUO account VRM. Niente viene venduto, niente serve alla pubblicità.
 
-Serve un account VRM (vrm.center); per ora l'app VRM è in francese. Cosa legge e invia l'estensione: https://vrm.center/legal/extension.html
+Vinted è aperto a tutti da oggi; Leboncoin e Vestiaire Collective si aprono gradualmente in VRM, eBay arriva presto. Serve un account VRM (vrm.center); per ora l'app VRM è in francese. Cosa legge e invia l'estensione: https://vrm.center/legal/extension.html
 
 VRM è uno strumento indipendente, né affiliato né approvato da Vinted, Leboncoin o Vestiaire Collective.
 <!-- /description -->
