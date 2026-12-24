@@ -195,7 +195,7 @@ export function RepondreDemandeAide({ d, entetes, Bouton = BoutonBase, fetcher =
         {etat === 'tradko' ? <p role="alert" style={S.muet}>{tr('sup.rep.traduireKo')}</p> : null}
         {etat === 'envoyee' ? <p role="status" style={S.muet} data-repondre-envoyee="">{tr('sup.rep.envoyee')}</p> : null}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-          <Bouton variante="primaire" taille="petit" occupe={etat === 'envoi'} disabled={!texte.trim()} onClick={envoyer} data-repondre-envoyer="">{tr('sup.rep.envoyer')}</Bouton>
+          <Bouton variante="secondaire" taille="petit" occupe={etat === 'envoi'} disabled={!texte.trim()} onClick={envoyer} data-repondre-envoyer="">{tr('sup.rep.envoyer')}</Bouton>
           {langue ? <Bouton variante="discret" taille="petit" occupe={etat === 'trad'} disabled={!texte.trim()} onClick={traduire} data-repondre-traduire={langue}>{tr('sup.rep.traduire', { l: langue.toUpperCase() })}</Bouton> : null}
         </div>
       </details>
