@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (24 déc., litiges-sites) Julien : « pour les ventes ET les achats, un côté litiges, dans chaque plateforme » ; « sur Kops, les bordereaux des retours ».
+  { id: 'litiges-par-site', date: '2026-12-24', titre: 'Retours et litiges dans chaque site', phrase: 'Ventes et Achats : date limite, geste, bordereau.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-lsi]' },
   // (24 déc., barre-sites) Julien : « comme sur iPhone, des pastilles rouges avec un 1 » ; la surbrillance tient le temps de la visite.
   { id: 'pastilles-nouveautes', date: '2026-12-24', titre: 'Pastilles rouges : ce qui est nouveau', phrase: 'Touche l’onglet : tout le nouveau brille.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-nav-nouveaux]' },
   // (24 déc., barre-sites) Julien : « un onglet Vinted en bas ; ça remplace les onglets ; en haut à gauche on revient ». Rien de mélangé.

@@ -54,6 +54,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['eBay: inizia in 3 passi', 'Tutti i tuoi annunci importati, anche oltre 1000.'],
     de: ['eBay: in 3 Schritten starten', 'Alle Angebote importiert, auch über 1.000.'],
   },
+  'litiges-par-site': {
+    en: ['Returns and disputes in every site', 'Sales and Purchases: deadline, action, label.'],
+    es: ['Devoluciones y disputas en cada sitio', 'Ventas y Compras: plazo, gesto, etiqueta.'],
+    it: ['Resi e controversie in ogni sito', 'Vendite e Acquisti: scadenza, azione, etichetta.'],
+    de: ['Rücksendungen und Konflikte je Website', 'Verkäufe und Käufe: Frist, Schritt, Etikett.'],
+  },
   'ebay-litiges-dans-vrm': {
     en: ['eBay: returns and disputes handled in VRM', 'Accept, refund, contest, without opening eBay.'],
     es: ['eBay: devoluciones y disputas resueltas en VRM', 'Aceptar, reembolsar, impugnar, sin abrir eBay.'],

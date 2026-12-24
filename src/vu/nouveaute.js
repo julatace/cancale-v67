@@ -37,7 +37,13 @@ export const ECRAN_DU_GENRE = Object.freeze({
   ventes: 'ventes', expedier: 'ventes', annonces: 'annonces', achats: 'achats', retraits: 'achats',
   messages: 'messages', favoris: 'messages', offres: 'messages', favenvois: 'messages', emails: 'emails', leboncoin: 'leboncoin', vestiaire: 'vestiaire',
   ebay: 'ebay', litiges: 'litiges',
+  // (24 déc., litiges-sites) Un nouveau litige ou retour est une nouveauté de l'onglet Ventes (Commandes · Retours sur eBay) ou Achats
+  // de SON site : un genre par site et par sens (`genreLitige`), posé par src/litiges/LitigesSite.jsx.
+  litiges_vinted_vente: 'ventes', litiges_vinted_achat: 'achats', litiges_ebay_vente: 'ebay',
+  litiges_leboncoin_vente: 'leboncoin', litiges_leboncoin_achat: 'achats', litiges_vestiaire_vente: 'vestiaire', litiges_vestiaire_achat: 'achats',
 });
+// Le genre « nouveau » d'un litige ou retour de CE site et de CE sens ('' : aucun genre — un site ou un sens inconnu ne s'allume pas).
+export const genreLitige = (site, sens) => { const g = `litiges_${String(site || '')}_${String(sens || '')}`; return Object.prototype.hasOwnProperty.call(ECRAN_DU_GENRE, g) ? g : ''; };
 // (23 déc.) L'identifiant d'une entrée de navigation qui n'est pas celui de l'écran : l'onglet « Annonces » de la barre du bas
 // garde l'identifiant « paires » (App.jsx `ONGLET_PAIRES`) — sa diode restait muette (aucun genre n'y menait).
 export const ALIAS_ECRAN = Object.freeze({ paires: 'annonces', retraits: 'achats', colis: 'ventes' });
@@ -154,10 +160,10 @@ export function compteEcran(comptes, ecran) {
 // (Ventes, Annonces, Achats de Vinted sont DANS l'espace Vinted) — les genres d'un onglet d'espace, et d'un site entier. Le site
 // entier ne recompte pas Messages (Messages a sa propre entrée en tête : jamais le même nombre deux fois).
 export const GENRES_ESPACE = Object.freeze({
-  vinted: Object.freeze({ annonces: ['annonces'], ventes: ['ventes', 'expedier'], achats: ['achats', 'retraits'], messages: ['messages', 'offres', 'favenvois'], favoris: ['favoris'] }),
-  leboncoin: Object.freeze({ ventes: ['leboncoin'] }),
-  vestiaire: Object.freeze({ ventes: ['vestiaire'] }),
-  ebay: Object.freeze({ commandes: ['ebay'] }),
+  vinted: Object.freeze({ annonces: ['annonces'], ventes: ['ventes', 'expedier', 'litiges_vinted_vente'], achats: ['achats', 'retraits', 'litiges_vinted_achat'], messages: ['messages', 'offres', 'favenvois'], favoris: ['favoris'] }),
+  leboncoin: Object.freeze({ ventes: ['leboncoin', 'litiges_leboncoin_vente'], achats: ['litiges_leboncoin_achat'] }),
+  vestiaire: Object.freeze({ ventes: ['vestiaire', 'litiges_vestiaire_vente'], achats: ['litiges_vestiaire_achat'] }),
+  ebay: Object.freeze({ commandes: ['ebay'], retours: ['litiges_ebay_vente'] }),
 });
 const SANS_MESSAGES = new Set(['messages', 'favoris']);
 export function compteEspace(comptes, site, onglet = null) {
