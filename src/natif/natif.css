@@ -623,9 +623,9 @@
   /* (23 déc., créer-une-annonce) « Créer une nouvelle annonce » sur sa ligne, sous la marque : contour fin, nommé, 44 px. */
   [data-n-marque] { flex-wrap: wrap; row-gap: 10px; }
   /* (24 déc.) border-box : 100 % + padding + bord débordait de la colonne à 1512 (le bouton coupé net par son bord). */
-  .n-laterale-creer { appearance: none; -webkit-appearance: none; box-sizing: border-box; max-width: 100%; min-width: 0; flex: 1 0 100%; order: 10; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px;
+  .n-laterale-creer { appearance: none; -webkit-appearance: none; box-sizing: border-box; max-width: 100%; min-width: 0; flex: 1 0 100%; order: 10; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px;
     border: 1px solid var(--n-bord); border-radius: 12px; background: var(--n-carte); color: var(--n-encre); font: 600 14px/1.2 var(--n-police); cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
-  .n-laterale-creer > span { min-width: 0; text-align: center; font-size: 13px; letter-spacing: -.1px; }   /* (24 déc. soir) 13 px : le nom tient sur une ligne dans la colonne (216 px) ; sinon il passe à la ligne, jamais coupé */
+  .n-laterale-creer > span { min-width: 0; text-align: center; font-size: 13px; letter-spacing: -.15px; }   /* (24 déc. soir) 13 px : le nom tient sur une ligne dans la colonne (216 px) ; sinon il passe à la ligne, jamais coupé */
   .n-laterale-creer:active { transform: scale(.97); }
   .n-laterale-creer:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   /* (23 déc.) La même ligne sur Aujourd'hui : nommée, pleine largeur, contour fin, 48 px. */
