@@ -42,7 +42,7 @@ export default {
   "ebt.panne.not-connected": "Nessun account eBay collegato.",
   "ebt.panne.not-connected.geste": "Collega il tuo account in Impostazioni → Connessioni → Account eBay.",
   "ebt.panne.reconnecter": "eBay ha rifiutato la connessione di questo account.",
-  "ebt.panne.reconnecter.geste": "Ricollegalo in Impostazioni → Connessioni → Account eBay.",
+  "ebt.panne.reconnecter.geste": "Basta un tocco: «Ricollega il mio account eBay», qui sotto.",
 
   "ebt.afaire.expedier": { "one": "{n} pacco da spedire", "other": "{n} pacchi da spedire" },
   "ebt.afaire.expedier.geste": "L’etichetta prepagata è su eBay (pagata dall’acquirente).",

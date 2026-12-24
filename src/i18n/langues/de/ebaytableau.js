@@ -42,7 +42,7 @@ export default {
   "ebt.panne.not-connected": "Kein eBay-Konto verbunden.",
   "ebt.panne.not-connected.geste": "Verbinde dein Konto unter Einstellungen → Verbindungen → eBay-Konten.",
   "ebt.panne.reconnecter": "eBay hat die Verbindung dieses Kontos abgelehnt.",
-  "ebt.panne.reconnecter.geste": "Verbinde es neu unter Einstellungen → Verbindungen → eBay-Konten.",
+  "ebt.panne.reconnecter.geste": "Ein Tipp genügt: „Mein eBay-Konto neu verbinden“, direkt darunter.",
 
   "ebt.afaire.expedier": { "one": "{n} Paket zu versenden", "other": "{n} Pakete zu versenden" },
   "ebt.afaire.expedier.geste": "Das vorbezahlte Etikett ist bei eBay (vom Käufer bezahlt).",

@@ -1189,7 +1189,7 @@ const recuEbayDuCompte = (ref) => {
   const raison = (c) => (c === RAISON_DEVISE.montant ? 'montant reçu inconnu' : c === RAISON_DEVISE.frais ? 'frais eBay inconnus' : c);
   return { de: (o) => { const r = recuEbayEn(o, dev); return { eur: r.montant, raison: raison(r.raison) }; }, garder: RECU_EBAY.garder };
 };
-const REPERES_OFFRES_EBAY = Object.freeze({ numDe: (id) => numEbayLu(null, id, null, null) || '', fiches: () => fichesPourEbay(), achats: () => load('vinted_buyprice_by_num', {}) || {} });
+const REPERES_OFFRES_EBAY = Object.freeze({ numDe: (id) => numEbayLu(null, id, null, null) || '', fiches: () => fichesPourEbay(), achats: () => load('vinted_buyprice_by_num', {}) || {}, photoDe: (id) => { const l = lienEbay(id); const f = l ? fichesPourEbay()[l.pairId] : null; return f && typeof f.photo === 'string' ? f.photo : ''; } });   // (24 déc., ebay-finitions2, point 20) la photo de l'article de l'offre, par le LIEN (identité), jamais le titre
 // (9 déc., lot ebay-dormantes-groupe) eBay › Qui dorment (recréer) et Modifier plusieurs : src/ebay/DormantesGroupeEbay.jsx.
 const DormantesGroupeEbay = aLaDemande(() => import('./ebay/DormantesGroupeEbay.jsx'));
 const EnDirectEbay = aLaDemande(() => import('./ebay/EnDirectEbay.jsx'));
@@ -38085,7 +38085,7 @@ function AppCoeur() {
         </section>); };
   // Compte eBay : un panneau des Paramètres (« Comptes eBay »), dans le skin eBay.
   const ebayCompteReglage=(
-    <div data-ebay-compte-section="" style={{ padding: 16, background: EBAY_SKIN.bg, borderRadius: 12 }}>{baseKO?<div style={{ color: EBAY_SKIN.muted, fontSize: 13 }}>Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui a échoué.</div>:<><EbayConnexion onAnnonces={()=>setTab('ebay_annonces')} vue={ebayVueEff} comptesEbay={comptesEbay}/>
+    <div data-ebay-compte-section="" style={{ padding: 16, background: EBAY_SKIN.bg, borderRadius: 12 }}>{baseKO?<div style={{ color: EBAY_SKIN.muted, fontSize: 13 }}>Je n'ai pas pu lire tes données — rien n'est perdu, c'est la lecture qui a échoué.</div>:<><EbayConnexion onAnnonces={()=>setTab('ebay_annonces')} vue={ebayVueEff} comptesEbay={comptesEbay} vintedRelie={Array.isArray(vintedAccounts)&&vintedAccounts.length>0}/>
       {/* (4 déc., lot ebay-temps-reel) « eBay en direct » : un groupe par compte eBay RELIÉ (jamais le principal sous-entendu, sans identité). */}
       {Array.isArray(comptesEbay) ? (()=>{ const l=comptesEbay.filter(c=>c && !c.implicite && c.ref); return l.map(c=><div key={'ed-'+c.ref} className="ebay-direct-hote"><EnDirectEbay compte={c.ref} pseudo={c.pseudo||''} plusieurs={l.length>1} headers={enTeteSession}/></div>); })() : null}</>}</div>
   );

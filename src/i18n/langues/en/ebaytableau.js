@@ -42,7 +42,7 @@ export default {
   "ebt.panne.not-connected": "No eBay account linked.",
   "ebt.panne.not-connected.geste": "Link your account in Settings → Connections → eBay accounts.",
   "ebt.panne.reconnecter": "eBay refused this account’s connection.",
-  "ebt.panne.reconnecter.geste": "Reconnect it in Settings → Connections → eBay accounts.",
+  "ebt.panne.reconnecter.geste": "One tap is enough: “Reconnect my eBay account”, just below.",
 
   "ebt.afaire.expedier": { "one": "{n} parcel to ship", "other": "{n} parcels to ship" },
   "ebt.afaire.expedier.geste": "The prepaid label is in eBay (paid by the buyer).",

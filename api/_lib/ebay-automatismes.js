@@ -466,7 +466,7 @@ export async function passageCompte(k) {
       const ids = [...(neg.offres || []), o.id].slice(-12);
       if (!(await noter((c) => { c.paliers[cle] = { joues, offres: ids, at: t, etat: 'en-cours' }; }))) break;
       // (22 déc., lot ebay-poli) La phrase du vendeur (`SellerResponse`, 250 car.) : SEUL le montant de la contre-offre, ≥ plancher.
-      const phrase = R.ia.actif ? phraseContreOffre({ contreC, plancherC: pl.c, finale: !!r.finale, langue: (k.marche && k.marche.langue) || 'fr', profil: R.ia.profil }) : '';
+      const phrase = R.ia.actif ? phraseContreOffre({ contreC, plancherC: pl.c, finale: !!r.finale, langue: (k.marche && k.marche.langue) || 'fr', profil: R.ia.profil, devise }) : '';   // (24 déc., point 26) la devise de l'offre
       const w = await contreOffrePalier(k.client, { itemId: o.itemId, offreId: o.id, devise, contreC, quantite: o.quantity, phrase });
       const etat = w.ok ? 'fait' : w.refus ? 'refuse' : 'incertain';
       await noter((c, j) => { c.paliers[cle] = { joues, offres: ids, at: t, etat }; j({ at: t, moteur: 'paliers', itemId: o.itemId, num, avantC: offreC, apresC: contreC, plancherC: pl.c, palier: r.i + 1, finale: !!r.finale, etat, raison: etat === 'refuse' ? (w.err || 'refus') : etat === 'incertain' ? 'sans-reponse' : '' }); });

@@ -2236,7 +2236,7 @@ function carteDejaSurEbay({ pris, programmees, listeProgrammees, paires }) {
 // Les raisons d'échec de la connexion eBay, dites en clair (la route renvoie
 // un code ; un code inconnu est montré tel quel plutôt que caché).
 // (11 nov.) Les raisons d'un retour de connexion raté sont traduites par `raisonConnexion` (src/ebay/parametres.js).
-function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
+function EbayConnexion({ onAnnonces, vue = '*', comptesEbay, vintedRelie = false }) {
   const C = EBAY_SKIN;   // tout l'espace eBay est au look de l'appli eBay (Julien : « je veux exactement le même visuel que dans eBay »)
   const [st, setSt] = React.useState(null);          // {ready, canConsent} | null = en cours
   const [connected, setConnected] = React.useState(undefined); // true/false/null(pas su)/undefined(en cours)
@@ -2448,7 +2448,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
         onImporter={() => synchroniser()}
         lirePolitiques={async () => { try { const j = await appelerEbayGuide('parametres', { avecCompte: true, ...corpsCompteEbay(compteDefautEbay(comptesStatut, defautMemo) || 'principal') }, enTeteSession); return j.compte || null; } catch (_) { return null; } }}
         lireAutomatismes={async () => { try { return await appelerEbayGuide('autolire', { ...corpsCompteEbay(compteDefautEbay(comptesStatut, defautMemo) || 'principal') }, enTeteSession); } catch (_) { return null; } }}
-        onAnnonces={onAnnonces}
+        onAnnonces={onAnnonces} vintedRelie={vintedRelie} onImporterVinted={() => { setGuide(false); onAnnonces(); }}
         onAutomatismes={() => { setGuide(false); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=auto' })); } catch (_) {} }}/>}
       {feuilleDefauts && <FeuilleParametresEbay Feuille={SheetShell} C={C} mode="defauts" valeurs={defautsEbay} onChange={changerDefauts} onClose={() => setFeuilleDefauts(false)} compte={compteParams} typeCompte={Array.isArray(comptesStatut) && comptesStatut.length === 1 ? (comptesStatut[0].type || '') : (Array.isArray(comptesStatut) && comptesStatut.every((c) => c.type === 'pro') && comptesStatut.length ? 'pro' : '')} onUsine={() => changerDefauts(REGLAGES_EBAY_USINE)}/>}
       {/* (28 nov., sites soignés) Chaque état dit comme la page de connexion (tuile du logo, titre, une phrase ou des
