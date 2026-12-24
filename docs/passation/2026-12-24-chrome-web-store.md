@@ -33,9 +33,10 @@ rythmé au hasard), remplissage du formulaire de Vinted par des clics de l'exten
   l'utilisateur : les messages automatiques aux favoris sont le point le plus exposé ;
 - les conditions de Vinted interdisent les robots : **Vinted peut signaler la fiche**, et Google la retirer, même après
   acceptation ;
-- la phrase des réponses types « does not fake clicks to bypass protections » est vraie (aucun maquillage `isTrusted`,
-  ni CDP), mais un relecteur qui voit `dispatchEvent` dans le code voudra une explication honnête : « clics de l'extension
-  dans le formulaire, visibles, sur son clic, écran plein "Tout arrêter" ».
+- l'extension **simule des clics** dans les pages du site depuis le 20 nov. (`vrm-formulaire.js`, séquence des
+  favoris) : clics `isTrusted:false`, visibles, sur son ordre, sans maquillage ni CDP. ✅ **Corrigé le 24 déc.** : la
+  réponse type de `LISEZMOI.md` ne dit plus « does not fake clicks » ; les 5 descriptions et `docs/boutiques/edge.md`
+  disent maintenant « pour certains gestes, elle clique elle-même dans la page du site, à ta demande et sous tes yeux ».
 
 **À changer (proposition, rien n'est fait)** : pour la version de la boutique, sortir l'envoi **automatique** aux favoris
 (le garder sur clic, chaque série confirmée) ou l'annoncer en toutes lettres dans la description comme « message que
@@ -77,6 +78,14 @@ Relevé ce soir :
 3. Le tableau des sites de `fiche-fr.md` cite `vinted.si`, `vinted.lv`, `vinted.ee`, qui **ne sont pas** dans le
    manifeste 5.790.0 (inoffensif, mais un relecteur compare).
 4. L'en-tête de `fiche-fr.md` parle encore de la 5.655.0 (les droits n'ont pas changé depuis : l'audit le confirme).
+
+✅ **Corrigé le 24 déc. dans `docs/web-store/` et `docs/boutiques/edge.md`** : 2 et 3 et 4 réglés ; pour 1, la phrase
+alignée sur le résumé est posée dans les 5 langues (« Vinted est ouvert à tous dès aujourd'hui ; Leboncoin et Vestiaire
+Collective s'ouvrent progressivement dans VRM, eBay arrive bientôt. »). Compte exact du manifeste 5.790.0 :
+**11 autorisations** (`cookies`, `storage`, `unlimitedStorage`, `alarms`, `scripting`, `tabs`, `downloads`,
+`contextMenus`, `power`, `notifications`, `offscreen`), **26 sites**, **11 sites facultatifs** (dont `kops.gg` et
+`*.kops.gg`, justifiés dans les 5 fiches et dans Edge). Les chiffres « 7 » et « 10 » venaient de l'ancien
+`docs/chrome-web-store/README.md` (novembre) : un avertissement y est posé.
 
 **Ce soir, sans toucher l'extension** : coller les descriptions du §2 ci-dessous (alignées, sans promesse contraire au
 résumé) et, dans la case « autorisations d'hôte », coller le tableau du §2.6 (exactement les sites du manifeste).
@@ -125,18 +134,18 @@ Sans compte VRM de démonstration dans « Instructions de test », refus fréque
 
 ### 2.3 Description
 
-**FR** — le bloc `<!-- description -->` de `docs/web-store/fiche-fr.md`, avec **une seule retouche** pour ne plus
-contredire le résumé : remplacer la phrase « Leboncoin, Vestiaire Collective et eBay : bientôt, ils ne sont pas encore
-ouverts. » par :
+Coller **tel quel** le bloc `<!-- description -->` de la fiche de la langue : `docs/web-store/fiche-fr.md`,
+`fiche-en.md`, `fiche-es.md`, `fiche-it.md`, `fiche-de.md` (les 5 existent ; corrigés le 24 déc. : phrase alignée sur
+le résumé, clics de l'extension dits). Les phrases posées :
 
-> Vinted est ouvert à tous dès aujourd'hui ; Leboncoin et Vestiaire Collective s'ouvrent progressivement dans VRM, eBay arrive bientôt.
+> FR : Vinted est ouvert à tous dès aujourd'hui ; Leboncoin et Vestiaire Collective s'ouvrent progressivement dans VRM, eBay arrive bientôt.
+> EN : Vinted is open to everyone today; Leboncoin and Vestiaire Collective are opening gradually in VRM, eBay is coming soon.
+> ES : Vinted está abierto a todos desde hoy; Leboncoin y Vestiaire Collective se abren progresivamente en VRM, eBay llega pronto.
+> IT : Vinted è aperto a tutti da oggi; Leboncoin e Vestiaire Collective si aprono gradualmente in VRM, eBay arriva presto.
+> DE : Vinted ist ab heute für alle offen; Leboncoin und Vestiaire Collective öffnen sich schrittweise in VRM, eBay kommt bald.
 
-(Si Julien préfère garder « pas encore ouverts », alors la phrase reste et il faudra changer le résumé et la tuile à la
-prochaine version — R4.)
-
-**EN** — le bloc `<!-- description -->` de `docs/web-store/fiche-en.md`, en ajoutant avant « A VRM account is required » :
-
-> Vinted is open to everyone today; Leboncoin and Vestiaire Collective are opening gradually in VRM, eBay is coming soon.
+> FR : Pour certains gestes (republier, remplir le formulaire d'une annonce), elle clique elle-même dans la page du site, à ta demande et sous tes yeux.
+> EN : For some actions (reposting, filling in a listing form), it clicks in the site's page itself, on your request and in front of you.
 
 Le reste des deux descriptions est juste par rapport au code (garde-fous : compte de l'onglet, 50 actions/h par défaut,
 une requête à la fois, arrêt au premier contrôle anti-robot, aucun mot de passe des sites lu, rien vendu) et finit par
@@ -268,7 +277,32 @@ Données des captures : inventées (mode exemple), aucune vraie vente.
 
 ---
 
-## 5. Propositions pour la prochaine version (aucune faite ce soir)
+## 5. Microsoft Edge Add-ons — même paquet
+
+Fiche complète prête à coller : **`docs/boutiques/edge.md`** (24 déc. : objectif, tableau des sites et description
+recopiés de `fiche-fr.md` 5.790.0 — eBay facultatif, `souk.to` ajouté, clics dits, phrase alignée).
+
+1. Ouvrir **https://partner.microsoft.com/dashboard/microsoftedge/** avec un compte Microsoft → s'inscrire au
+   programme **Microsoft Edge** : **gratuit**, compte individuel suffit (vérification d'identité possible, 1 à 3 jours).
+2. **Create new extension** → **Packages** → déposer **le même zip** : `VRM-extension-webstore.zip` (manifeste à la
+   racine ; Edge l'accepte tel quel). Pas `VRM-extension.zip` (dossier autour).
+3. **Availability** : visibilité **Hidden** au début (seuls ceux qui ont le lien), marchés : tous.
+4. **Properties** : catégorie **Productivity**, site `https://vrm.center`, contact = l'adresse de `src/contact.js`,
+   contenu adulte : non.
+5. **Privacy** : *Single purpose* (bloc `objectif` de `edge.md`), une justification par autorisation (11), le tableau des
+   sites, code distant **non**, URL de confidentialité `https://vrm.center/legal/extension.html`.
+6. **Store listing** → Français : description (bloc `description` de `edge.md`), logo `docs/boutiques/visuels/logo-300x300.png`
+   (300×300), tuile 440×280, captures 1280×800 (6 au plus), 7 mots de recherche (liste dans `edge.md`). Ajouter
+   l'anglais avec `docs/web-store/fiche-en.md` et les images `en-` de `docs/web-store/images/`.
+7. **Notes for certification** : le texte §6 de `edge.md`, plus l'identifiant et le mot de passe du même compte VRM de
+   démonstration que pour Google.
+8. **Publish**. Examen : jusqu'à 7 jours ouvrés. Une fois « In the Store » : donner l'adresse à une session (elle la pose
+   dans `LIENS_BOUTIQUES.edge`, `src/navigateursServis.js`), puis supprimer la copie installée à la main
+   (`edge://extensions`).
+
+Mêmes risques que pour Google (§1) ; Microsoft est en général moins strict sur `cookies` mais lit aussi la politique.
+
+## 6. Propositions pour la prochaine version (aucune faite ce soir)
 
 | # | quoi | réduit |
 |---|---|---|
@@ -277,7 +311,7 @@ Données des captures : inventées (mode exemple), aucune vraie vente.
 | P3 | Leboncoin, Vestiaire, Vinted hors France en `optional_host_permissions` | R3, R4 |
 | P4 | Résumé et tuile alignés sur ce qui est ouvert au lancement | R4 |
 | P5 | Envoi automatique aux favoris hors de la version boutique, ou seulement sur clic confirmé | R1 |
-| P6 | Mettre à jour `fiche-fr.md` (sites `.si/.lv/.ee` retirés, en-tête 5.790) et refaire `capture-5` | R4, R10 |
+| P6 | Refaire `capture-5` (fiches déjà corrigées le 24 déc.) | R10 |
 | P7 | Icône 128 avec 16 px de marge transparente | R10 |
 
 Toute modification de `vinted-sync-extension/` : monter la version, refaire les zips (`node scripts/zip-extension.cjs`),
