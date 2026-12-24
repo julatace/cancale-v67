@@ -17,7 +17,7 @@ Un geste par ligne. **Rien n’est publié sans ton toucher.** Si une étape ne 
 la capture d’écran avec le numéro de l’étape.
 
 **Étape 1 : relier le compte**
-1. eBay pas encore relié, il n’est pas dans la barre du bas : ouvre Réglages → « Connexions ». Sur la rangée eBay,
+1. eBay pas encore relié, il n’est pas dans la barre du bas : ouvre Réglages → « Connexions » (la page « Comptes et sites »). Dans « Sites de vente », rangée eBay,
    touche « Connecter ».
 2. (Même geste ailleurs : dans l’onglet eBay, « Relier mon compte eBay » ouvre aussi la page d’eBay, tout de suite.)
 3. eBay s’ouvre : connecte-toi, puis touche « J’accepte ».
