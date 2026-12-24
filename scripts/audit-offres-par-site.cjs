@@ -234,7 +234,8 @@ function controlesEcrans() {
   const bloc = (fond.split('async function offresCompteCarte')[1] || '').split('\nasync function ')[0];
   dit(/routeCompteVrm\('checkout', 'POST', \{[^}]*plan === 'extension' \|\| plan === 'pro' \? \{ plateforme: 'vinted' \}/.test(bloc) && /routeCompteVrm\('essai-sans-carte', 'POST', \{ plan, \.\.\.\(plan === 'extension' \|\| plan === 'pro' \? \{ plateforme: 'vinted' \}/.test(bloc),
     'C9 panneau de l’extension : paiement et essai envoient la version Vinted, nommée sur la carte');
-  dit(/if \(quoi === 'site'\) \{[\s\S]{0,400}routeCompteVrm\('compte-vendeur', 'POST', \{ plateforme: pf, confirme: true \}\)/.test(bloc) && /if \(msg\.confirme !== true\) return \{ ok: false, code: 'confirme' \}/.test(bloc),
+  const geste = (bloc.split("if (quoi === 'site') {")[1] || '').split("routeCompteVrm('compte-vendeur'")[0];
+  dit(/routeCompteVrm\('compte-vendeur', 'POST', \{ plateforme: pf, confirme: true \}\)/.test(bloc) && /if \(msg\.confirme !== true\) return \{ ok: false, code: 'confirme' \}/.test(geste) && /if \(!pf\) return/.test(geste),
     'C11 extension : le geste `site` (offresCompte) change de site par la route du serveur, sur SON toucher confirmé');
   dit(/data-version-offre="\$\{id\}:vinted"/.test(lire('vinted-sync-extension/vrm-badge.js')), 'C10 panneau : la carte dit « Version Vinted »');
   const dicos = ['fr', 'en', 'es', 'it', 'de'].map((l) => lire(`src/i18n/langues/${l}/offresSite.js`));
