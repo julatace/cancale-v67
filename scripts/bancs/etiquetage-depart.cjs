@@ -97,8 +97,10 @@ async function blocR(b, port, nom, tel) {
     for (const w of LARGEURS) {
       const tel = w < 800, nom = String(w);
       if (process.env.SEUL === 'R') { await blocR(b, port, nom, tel); continue; }
+      let r;
+      if (process.env.SEUL !== 'N') {
       // D1–D3 : la question, rien de donné avant, « Plus tard ».
-      let r = await rendre(b, port, { tel, url: '?tab=journee' });
+      r = await rendre(b, port, { tel, url: '?tab=journee' });
       await r.pg.waitForSelector('[data-depart-etiquetage]', { timeout: 60000 }).catch(() => {});
       const carte = await r.pg.$('[data-depart-etiquetage]');
       if (carte) await carte.scrollIntoViewIfNeeded();
@@ -150,6 +152,7 @@ async function blocR(b, port, nom, tel) {
       dit(parId.length === 12 && new Set(parId).size === 12 && parId.join(',') === 'A1,A2,A3,A4,A5,A6,A7,A8,A9,A10,A11,A12', `${nom} : D4 — « Oui » : 12 N° distincts A1…A12, du plus ancien au plus récent`, parId.join(','));
       await r.pg.waitForTimeout(1200); await shot(r.pg, nom + '-apres-oui');
       await r.ctx.close();
+      }
       // D5 : l'emplacement N° sur Annonces (une vendeuse qui a dit « Plus tard » : des articles sans N° ⇒ « N° — »).
       r = await rendre(b, port, { tel, url: '?tab=annonces', ls: { vrm_etiquetage_depart: { choix: 'plus-tard', at: new Date(AUJ).toISOString(), arrivee: new Date(AUJ).toISOString() },
         vinted_annonce_numeros: { 8100000: { numero: '777', auto: false, manuelAt: new Date(AUJ - 86400000).toISOString() } }, vinted_used_numeros: [777] } });
@@ -205,7 +208,7 @@ async function blocR(b, port, nom, tel) {
       const g = await r.pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
       dit(g.sw <= g.iw + 1 && !r.errs.length, `${nom} : Q — Annonces : pas de défilement de côté, aucune erreur`, JSON.stringify({ ...g, errs: r.errs.slice(0, 2) }));
       await r.ctx.close();
-      await blocR(b, port, nom, tel);
+      if (process.env.SEUL !== 'N') await blocR(b, port, nom, tel);
     }
   } finally { await b.close(); s.close(); }
   console.log(`\n${ko ? '❌' : '✅'} etiquetage-depart : ${ko} rouge(s)`);

@@ -44,9 +44,19 @@ export function ChampNumero({ a, action, onFin, largeur = 0, variante = 'rangee'
   const ref = React.useRef(null), fini = React.useRef(false), refusPour = React.useRef(null), enVol = React.useRef(false);
   const idRefus = React.useId();
   React.useLayoutEffect(() => {
-    const el = ref.current; if (!el) return;
+    const el = ref.current; if (!el) return undefined;
+    // Les lignes des listes se coupent (overflow, en !important de couche, que seul un style posé sur l'élément dépasse) : le
+    // temps de la saisie, les parents de la RANGÉE laissent le champ entier visible ; tout est rendu à la fin.
+    const rendus = [];
+    try {
+      for (let p = el.parentElement, n = 0; p && n < 6; p = p.parentElement, n++) {
+        if (getComputedStyle(p).overflow !== 'visible') { rendus.push([p, p.style.getPropertyValue('overflow'), p.style.getPropertyPriority('overflow')]); p.style.setProperty('overflow', 'visible', 'important'); }
+        if (p.hasAttribute('data-ad-rangee') || p.tagName === 'TD' || p.classList.contains('n-fait-case')) break;
+      }
+    } catch (_) {}
     try { el.focus({ preventScroll: true }); el.select(); } catch (_) {}
     garderVisible(el);
+    return () => { for (const [p, v, pr] of rendus) { try { if (v) p.style.setProperty('overflow', v, pr); else p.style.removeProperty('overflow'); } catch (_) {} } };
   }, []);
   const finir = (r) => { if (fini.current) return; fini.current = true; onFin(r || null); };
   const valider = async (parSortie) => {
