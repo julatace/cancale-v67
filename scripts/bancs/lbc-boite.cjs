@@ -95,7 +95,9 @@ const SEL_LIGNE = (c) => `button[data-fil^="leboncoin:"][data-fil$=":${c}"]`;
       dit(!/Inventé|partenaire/i.test(noms), `${L} : aucun nom d'interlocuteur (Leboncoin ne le donne pas, VRM n'en invente pas)`);
       await pg.screenshot({ path: path.join(CAP, `lbc-boite-liste-${vp.width}-${sombre ? 'sombre' : 'clair'}.png`), fullPage: false });
       await pg.click(SEL_LIGNE(NEUVE));
-      await pg.waitForSelector('[data-lbc-fil-etat]', { timeout: 8000 }).catch(() => {});
+      // « charge » est l'état d'un INSTANT (le fil se lit) : on attend l'état rendu ensuite, sinon la mesure tombe sur « … »
+      // selon la vitesse du poste (CI, 24 déc. : 1512 sombre lu en « charge »). Resté en « charge » 8 s ⇒ toujours rouge.
+      await pg.waitForSelector('[data-lbc-fil-etat]:not([data-lbc-fil-etat="charge"])', { timeout: 8000 }).catch(() => {});
       const etat = await pg.evaluate(() => { const e = document.querySelector('[data-lbc-fil-etat]'); const o = document.querySelector('[data-lbc-boite-ouvrir]'); return e ? { etat: e.getAttribute('data-lbc-fil-etat'), t: e.innerText, lien: o ? o.getAttribute('href') : '', h: o ? o.getBoundingClientRect().height : 0 } : null; });
       dit(etat && etat.etat === 'boite' && /la veste est-elle encore dispo/.test(etat.t), `${L} : ouverte, elle montre son dernier message (celui de la liste), jamais « — »`, JSON.stringify(etat && { e: etat.etat, t: etat.t.slice(0, 80) }));
       dit(etat && etat.lien === 'https://www.leboncoin.fr/messages/id/' + NEUVE && etat.h >= 44, `${L} : « Ouvrir sur Leboncoin » mène à CE fil (44 px) — l'ouvrir fait lire le fil entier`, etat && etat.lien);
