@@ -82,7 +82,7 @@ async function auditer(dossier) {
   // ── 36 : une place de la file a une durée maximale ──
   await essaie('36', async () => {
     const f = fond();
-    vm.runInContext('FILE_VINTED.maxMs = 40', f.ctx);
+    vm.runInContext('FILE_VINTED.maxMs = 40; FILE_VINTED.maxTardiveMs = 60', f.ctx);   // 17 déc. : une tardive garde la place, bornée
     const r = await Promise.race([f.ctx.requeteVinted('api', () => new Promise(() => {}), ACC), attendre(3000).then(() => 'bloque')]);
     const r2 = await Promise.race([f.ctx.requeteVinted('api', async () => ({ status: 200, ok: true }), ACC), attendre(3000).then(() => 'bloque')]);
     dit(r && r.delai === true && r.status === 0 && r2 && r2.ok === true, '36 un `executeScript` qui ne revient jamais ne bloque plus la file : place rendue (« incertain »), la requête suivante part', { r, r2 });
@@ -246,7 +246,7 @@ const MUTATIONS = [
   ['background.js', 'lectures des autres ignorées', 'const n0 = list.length + ((autres && autres.lectures) || []).length;', 'const n0 = list.length;', '33'],
   ['background.js', 'plus de verrou de moisson', "if (_moissonEnCours) { noterDiag('moisson_deja_en_cours'); return _moissonEnCours; }", '', '37'],
   ['background.js', 'moisson sans plafond', 'if (l.length >= MOISSONS_MAX_HEURE) return false;', '', '34'],
-  ['background.js', 'file sans délai', "const r = await delaiFile(fn(), quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);", 'const r = await fn();', '36'],
+  ['background.js', 'file sans délai', "const r = await delaiFile(enVol, quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);", 'const r = await enVol;', '36'],
   ['background.js', 'id navigateur non sérialisé ni relu', ['if (_idNavigateurEnCours) return _idNavigateurEnCours;', "      const relu = (await chrome.storage.local.get('vrmIdNavigateur')).vrmIdNavigateur;\n      return typeof relu === 'string' && /^[0-9a-f]{16}$/.test(relu) ? relu : '';"], ['', '      return n;'], '38'],
   ['background.js', 'écriture partagée avalée', "if (!ok) noterDiag('actions_partagees_pas_ecrites');", '', '39'],
   ['background.js', 'base muette ⇒ 50', 'const maxBase = autres === null ? Math.min(max, ACTIONS_SANS_AUTRES) : max;', 'const maxBase = max;', '40'],
