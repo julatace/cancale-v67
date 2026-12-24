@@ -81,7 +81,7 @@ function FeuilleAnnonce({ a, compte, appel, confirm, calculs, onFermer, onFait }
         ) : null}
         <Groupe titre={tr('ebg.g.hist')}>
           <Lecture etat={hist}>{(h) => h.total === 0 ? <Rangee titre={tr('ebg.hist.vide')}/> : <>
-            <Rangee titre={tr('ebg.hist.resume', { n: h.total, a: h.acceptees, r: h.refusees })} valeur={h.meilleureC != null ? montant(h.meilleureC) : TIRET} attrs={{ 'data-ebg-hist': h.total }}/>
+            <Rangee titre={[tr('ebg.hist.offres', { n: h.total }), tr('ebg.hist.acceptees', { n: h.acceptees }), tr('ebg.hist.refusees', { n: h.refusees })].join(' · ')} valeur={h.meilleureC != null ? montant(h.meilleureC) : TIRET} attrs={{ 'data-ebg-hist': h.total }}/>
             {h.offres.slice(0, 8).map((o) => <Rangee key={o.id} titre={montant(o.prixC, o.devise || 'EUR')} valeur={tr('ebg.etat.' + o.etat)} attrs={{ 'data-ebg-offre': o.etat }}/>)}
           </>}</Lecture>
         </Groupe>

@@ -1061,6 +1061,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const [brouillonId, setBrouillonId] = React.useState(null);     // null = nouvelle annonce
   const [numeroBrouillon, setNumeroBrouillon] = React.useState(''); // le N° gardé si la paire n'est plus listée
   const [brouillonMsg, setBrouillonMsg] = React.useState('');
+  const [brouillonCode, setBrouillonCode] = React.useState('');   // (24 déc.) la raison d'un échec, lue par les bancs (jamais le libellé)
   const [enregistre, setEnregistre] = React.useState(false);
   const racine = React.useRef(null);
   const [titre, setTitre] = React.useState('');
@@ -1438,8 +1439,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   // Relire-fusionner-écrire sur SA ligne `ebay_brouillons` ; une lecture ratée
   // n'écrit RIEN (sinon ses autres brouillons seraient effacés) — et on le dit.
   const enregistrerBrouillon = async () => {
-    if (!titre.trim()) { setBrouillonMsg('Mets au moins un titre pour l\'enregistrer.'); return; }
-    setEnregistre(true); setBrouillonMsg('');
+    if (!titre.trim()) { setBrouillonMsg(tr('ebl.br.titre')); return; }
+    setEnregistre(true); setBrouillonMsg(''); setBrouillonCode('');
     const id = brouillonId || idBrouillonEbay();
     const maintenant = Date.now();
     // (6 octobre) Un brouillon déjà PARTI (programmé ou publié entre-temps,
@@ -1455,9 +1456,9 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       return items;
     });
     setEnregistre(false);
-    if (r.ok && parti) { setBrouillonMsg(parti === 'programmee' ? 'Ce brouillon a été programmé sur eBay entre-temps — rien n\'a été modifié. Pour le changer, annule d\'abord sa programmation (« Programmées sur eBay »).' : 'Ce brouillon a été publié sur eBay entre-temps — rien n\'a été modifié.'); if (onBrouillon) onBrouillon(r.items); return; }
-    if (r.ok) { setBrouillonId(id); setBrouillonMsg('✓ Brouillon enregistré — rien n\'est parti chez eBay.'); if (onBrouillon) onBrouillon(r.items); }
-    else setBrouillonMsg(r.raison === 'lecture' ? tr('ebl.br.lecture') : tr('ebl.br.ecriture'));
+    if (r.ok && parti) { setBrouillonMsg(parti === 'programmee' ? tr('ebl.br.programme') : tr('ebl.br.publie')); if (onBrouillon) onBrouillon(r.items); return; }
+    if (r.ok) { setBrouillonId(id); setBrouillonMsg('✓ ' + tr('ebl.br.ok')); if (onBrouillon) onBrouillon(r.items); }
+    else { setBrouillonMsg(r.raison === 'lecture' ? tr('ebl.br.lecture') : tr('ebl.br.ecriture')); setBrouillonCode(r.raison === 'lecture' ? 'lecture' : 'ecriture'); }
   };
   // ── ROUVRIR UN BROUILLON ───────────────────────────────────────────────────
   React.useEffect(() => {
@@ -1670,7 +1671,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     // (9 déc.) UN LOT ne part JAMAIS sans SA confirmation, qui nomme chaque N° vendu ensemble.
     if (b.item.lot && !(opts && opts.dejaConfirme)) {
       const ok = await askConfirm({ title: tr('ebld.conf.titre', { n: String(b.item.lot.length) }),
-        desc: [tr('ebld.conf.desc', { liste: b.item.lot.map((n) => 'N°' + n).join(', '), prix: eurEbay(Number(String(b.item.price).replace(',', '.'))) }), plusieursPub ? tr('ebld.conf.compte', { compte: nomComptePub }) : '', offre ? tr('ebld.conf.offre', { montant: eurEbay(offre.accepte) }) : '', ...lignesReglagesConfirmation()].filter(Boolean).join('\n\n'),
+        desc: [tr('ebld.conf.desc', { liste: b.item.lot.map((n) => 'N°\u00a0' + n).join(', '), prix: eurEbay(Number(String(b.item.price).replace(',', '.'))) }), plusieursPub ? tr('ebld.conf.compte', { compte: nomComptePub }) : '', offre ? tr('ebld.conf.offre', { montant: eurEbay(offre.accepte) }) : '', ...lignesReglagesConfirmation()].filter(Boolean).join('\n\n'),
         ok: tr('ebld.conf.ok'), cancel: tr('ebld.conf.annuler') });
       if (!ok) return;
     } else if (offre && !(opts && opts.dejaConfirme)) {
@@ -1950,7 +1951,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                     <button type="button" data-choix-paire={p.num} onClick={() => { choisirPaire(p); allerEnTeteFormulaire(); }} style={{ display: 'flex', flex: 1, minWidth: 0, minHeight: 64, alignItems: 'center', gap: 11, textAlign: 'left', border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, padding: '8px 10px', cursor: 'pointer', fontFamily: 'inherit' }}>
                       {p.cover ? <PhotoVinted src={p.cover} alt="" loading="lazy" style={{ width: 46, height: 46, borderRadius: 12, objectFit: 'cover', flexShrink: 0, background: C.bg }} /> : <span style={{ width: 46, height: 46, borderRadius: 12, background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}><Icon name="image" size={20} style={{color:C.muted,opacity:.55}}/></span>}
                       <span style={{ flex: 1, minWidth: 0 }}>
-                        <span className="vrm-display" style={{ display: 'block', fontSize: 15, fontWeight: 700, color: C.accentTexte }}>N°{p.num}</span>
+                        <span className="vrm-display" style={{ display: 'block', fontSize: 15, fontWeight: 700, color: C.accentTexte }}>N°{'\u00a0'}{p.num}</span>
                         <span style={{ display: 'block', fontSize: 13, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title || 'Titre pas encore capté'}</span>
                         <span style={{ fontSize: 11, color: C.muted }}>{p.taille ? `${vendActuel() === 'sneakers' ? 'Pointure' : 'Taille'} ${p.taille} · ` : ''}{p.photos.length} photo{p.photos.length > 1 ? 's' : ''}{(() => { const k = cleNum(p.num); const ou = ventes && ventes.vendus && typeof ventes.vendus.get === 'function' ? ventes.vendus.get(k) : null; const deja = dejaSurEbay && typeof dejaSurEbay.get === 'function' ? dejaSurEbay.get(k) : null;
                           const jm = jumelles.get(String(p.id));
@@ -1965,7 +1966,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
             ) : (<>
               {/* Paire choisie : son N° et son titre ; ses photos sont dans le bloc « Photos » (5 nov.). */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                <span className="vrm-display" style={{ fontSize: 13, fontWeight: 700, color: C.accentTexte }}>N°{pairSel.num}</span>
+                <span className="vrm-display" style={{ fontSize: 13, fontWeight: 700, color: C.accentTexte }}>N°{'\u00a0'}{pairSel.num}</span>
                 <span style={{ fontSize: 13, color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pairSel.title}</span>
               </div>
               {nVinted === 0 && (
@@ -2160,7 +2161,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               <BoutonNatif variante="plein" large chargement={busy} indisponible={busy || verif || !!garde}
                 raison={garde ? '' : (verif ? tr('epubl.recap.raisonVerif') : '')}
                 onClick={() => { setRes(null); setRecapOuvert(true); }} attrs={{ 'data-publier-ebay': '1' }}>{busy ? tr('epubl.recap.publication') : tr('epubl.recap.ouvrir')}</BoutonNatif>
-              <BoutonNatif variante="texte" indisponible={verif || busy} onClick={verifier} attrs={{ 'data-ebay-verifier': '' }}>{verif ? 'eBay vérifie…' : 'Vérifier sans publier'}</BoutonNatif>
+              <BoutonNatif variante="texte" indisponible={verif || busy} onClick={verifier} attrs={{ 'data-ebay-verifier': '' }}>{verif ? tr('ebl.verif.encours') : tr('ebl.verif.sans')}</BoutonNatif>
             </div>
             {garde && <div data-publier-garde={garde.k} style={{ fontSize: 13, color: (garde.k === 'en-cours' || garde.k === 'photos-envoi') ? C.muted : C.warn, lineHeight: 1.5, textAlign: 'center' }}>{garde.t}</div>}
           </>)}
@@ -2170,10 +2171,10 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
           {titre.trim() && (
             <button type="button" data-publier-brouillon={brouillonId || 'nouveau'} onClick={enregistrerBrouillon} disabled={enregistre || busy}
               style={{ width: '100%', border: `1px solid ${C.border}`, background: 'transparent', color: C.text, borderRadius: 999, padding: '12px 16px', fontSize: 15, fontWeight: 700, cursor: (enregistre || busy) ? 'default' : 'pointer', fontFamily: 'inherit', opacity: (enregistre || busy) ? 0.6 : 1 }}>
-              {enregistre ? 'Enregistrement…' : (brouillonId ? 'Mettre à jour le brouillon' : 'Enregistrer en brouillon')}
+              {enregistre ? tr('ebl.br.encours') : (brouillonId ? tr('ebl.br.maj') : tr('ebl.br.enregistrer'))}
             </button>
           )}
-          {brouillonMsg && <div data-brouillon-msg="1" style={{ fontSize: 13, color: /^✓/.test(brouillonMsg) ? C.text : C.warn, lineHeight: 1.5 }}>{brouillonMsg}</div>}
+          {brouillonMsg && <div data-brouillon-msg="1" data-brouillon-raison={brouillonCode || undefined} style={{ fontSize: 13, color: /^✓/.test(brouillonMsg) ? C.text : C.warn, lineHeight: 1.5 }}>{brouillonMsg}</div>}
         </div>
       </>)}
       {res && res.err && (res.ebay
@@ -3191,7 +3192,7 @@ function EbayAnnonceCard({ v4 = false, it, first, onSaved, numero = '', surVinte
               style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', border: `1px solid ${E.border}`, borderRadius: 12, background: E.card, padding: '7px 9px', marginTop: 6, cursor: 'pointer', fontFamily: 'inherit' }}>
               <PhotoVente src={p.cover || (p.photos || [])[0]} size={38} />
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: E.text }}>N°{p.num}{p.memePhoto ? <span style={{ color: E.accentSoft, fontWeight: 600 }}> · même photo</span> : null}</span>
+                <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: E.text }}>N°{'\u00a0'}{p.num}{p.memePhoto ? <span style={{ color: E.accentSoft, fontWeight: 600 }}> · même photo</span> : null}</span>
                 <span style={{ display: 'block', fontSize: 12, color: E.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title || '—'}</span>
               </span>
             </button>
@@ -3527,7 +3528,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
             </label>
             <PhotoVente src={couverture(d)} size={48} />
             <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: E.text, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{d.numero ? <b>N°{cleNum(d.numero)} · </b> : null}{d.titre || '(sans titre)'}</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: E.text, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{d.numero ? <b>N°{'\u00a0'}{cleNum(d.numero)} · </b> : null}{d.titre || '(sans titre)'}</div>
               <div style={{ fontSize: 12, color: E.muted, marginTop: 2 }}>{d.prix ? eurEbay(Number(String(d.prix).replace(',', '.')) || 0) : 'prix —'}{d.categorie && d.categorie.nom ? ` · ${String(d.categorie.nom).split(':').pop()}` : ''}{plusieurs && vue === '*' && d.compte ? <span data-brouillon-compte={d.compte}>{` · ${nomCompteEbay(comptesPub.find((c) => c.ref === d.compte) || { principal: d.compte === 'principal' })}`}</span> : null}{!d.numero ? <span style={{ color: E.warn }}> · pas de N°</span> : null}{(() => { const a = montantSaisi(d.offreAccepte); return Number.isFinite(a) && a > 0 ? <span data-brouillon-offre={a.toFixed(2)}>{` · offres dès ${eurEbay(a)}`}</span> : null; })()}</div>
               {d.envoi && d.envoi.ok === false && <div data-brouillon-echec={d.id} style={{ fontSize: 12, color: E.warn, marginTop: 3, lineHeight: 1.45 }}>Échec de la programmation : {d.envoi.err}</div>}
               {b.err ? <div style={{ fontSize: 12, color: E.warn, marginTop: 3, lineHeight: 1.45 }}>{b.err}</div>
@@ -3561,8 +3562,8 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
       {pub && pub.faits && (
         <div data-brouillons-pub-bilan={pub.faits.length} data-arret={pub.arret ? pub.arret.raison : ''} role="status" style={{ fontSize: 13, color: E.text, marginTop: 8, lineHeight: 1.45 }}>
           {pub.faits.length > 0 && <div>{tr('eimp.pub.fini', { n: pub.faits.length })}</div>}
-          {(pub.refus || []).map((x, i) => <div key={'r' + i} data-brouillons-pub-refus={(x.element && x.element.id) || ''} data-raison={x.raison}><b>{tr('epubl.serie.refus', { titre: (x.element && (x.element.titre || (x.element.numero ? `N°${cleNum(x.element.numero)}` : ''))) || '—' })}</b> {x.geste}</div>)}
-          {pub.arret && <div><b>{tr('eimp.pub.arret', { titre: (pub.arret.element && (pub.arret.element.titre || (pub.arret.element.numero ? `N°${cleNum(pub.arret.element.numero)}` : ''))) || '—' })}</b> {pub.arret.geste}</div>}
+          {(pub.refus || []).map((x, i) => <div key={'r' + i} data-brouillons-pub-refus={(x.element && x.element.id) || ''} data-raison={x.raison}><b>{tr('epubl.serie.refus', { titre: (x.element && (x.element.titre || (x.element.numero ? `N°\u00a0${cleNum(x.element.numero)}` : ''))) || '—' })}</b> {x.geste}</div>)}
+          {pub.arret && <div><b>{tr('eimp.pub.arret', { titre: (pub.arret.element && (pub.arret.element.titre || (pub.arret.element.numero ? `N°\u00a0${cleNum(pub.arret.element.numero)}` : ''))) || '—' })}</b> {pub.arret.geste}</div>}
         </div>
       )}
       {variantes && <FeuilleVariantesEbay brouillons={liste.filter((d) => choix.has(d.id))} itemDe={itemDeBrouillon} onFermer={() => setVariantes(false)}
@@ -3841,13 +3842,13 @@ function EbayPlanificateur({ brouillons = [], annoncesEbay, programmees, ventes,
 
       {bilan ? (
         <div data-planif-bilan="1" data-programmees={bilan.programmees.length} data-refusees={bilan.refusees.length} data-incertaines={bilan.incertaines.length} style={{ fontSize: 13, color: E.text, lineHeight: 1.55 }}>
-          <div style={{ fontWeight: 700, fontSize: 15 }}>{bilan.programmees.length} sur {bilan.programmees.length + bilan.refusees.length + bilan.incertaines.length} programmée{bilan.programmees.length > 1 ? 's' : ''}{bilan.refusees.length ? ` · ${bilan.refusees.length} refusée${bilan.refusees.length > 1 ? 's' : ''}` : ''}{bilan.incertaines.length ? ` · ${bilan.incertaines.length} incertaine${bilan.incertaines.length > 1 ? 's' : ''}` : ''}</div>
-          {bilan.programmees.filter((x) => x.enLigne).length > 0 && <div style={{ color: E.warn, marginTop: 4 }}>⚠️ En ligne TOUT DE SUITE : {bilan.programmees.filter((x) => x.enLigne).map((x) => (x.d.numero ? `N°${cleNum(x.d.numero)}` : x.d.titre)).join(', ')}.</div>}
+          <div style={{ fontWeight: 700, fontSize: 15 }}>{tr('ebl.prog.bilan', { n: bilan.programmees.length, total: bilan.programmees.length + bilan.refusees.length + bilan.incertaines.length })}{bilan.refusees.length ? ' · ' + tr('ebl.prog.refusees', { n: bilan.refusees.length }) : ''}{bilan.incertaines.length ? ' · ' + tr('ebl.prog.incertaines', { n: bilan.incertaines.length }) : ''}</div>
+          {bilan.programmees.filter((x) => x.enLigne).length > 0 && <div style={{ color: E.warn, marginTop: 4 }}>{tr('ebl.prog.toutDeSuite')} {bilan.programmees.filter((x) => x.enLigne).map((x) => (x.d.numero ? `N°\u00a0${cleNum(x.d.numero)}` : x.d.titre)).join(', ')}</div>}
           {bilan.programmees.filter(x=>x.offre).map(x=><div key={x.d.id} data-planif-offre={x.d.id} style={{fontSize:12,color:x.offre.ok?E.muted:E.warn,marginTop:6}}>{x.d.titre} · {x.offre.msg}</div>)}
           {[...bilan.refusees.map((x) => ({ ...x, k: 'refusée' })), ...bilan.incertaines.map((x) => ({ ...x, k: 'incertaine' }))].map((x) => (
-            <div key={x.d.id} data-planif-refus={x.d.id} style={{ color: E.warn, marginTop: 4 }}>{x.d.numero ? `N°${cleNum(x.d.numero)}` : x.d.titre} — {x.err}</div>
+            <div key={x.d.id} data-planif-refus={x.d.id} style={{ color: E.warn, marginTop: 4 }}>{x.d.numero ? `N°\u00a0${cleNum(x.d.numero)}` : x.d.titre} — {x.err}</div>
           ))}
-          <button type="button" onClick={onFermer} style={{ marginTop: 10, border: `1px solid ${E.border}`, background: 'transparent', color: E.text, borderRadius: 12, padding: '9px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Terminé</button>
+          <button type="button" onClick={onFermer} style={{ marginTop: 10, border: `1px solid ${E.border}`, background: 'transparent', color: E.text, borderRadius: 12, padding: '9px 16px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{tr('ebl.prog.termine')}</button>
         </div>
       ) : (<>
         {/* (9 octobre) SUR QUEL COMPTE eBAY — seulement s'il y en a plusieurs.
@@ -3928,7 +3929,7 @@ function EbayPlanificateur({ brouillons = [], annoncesEbay, programmees, ventes,
                   return (
                     <div key={l.d.id} data-planif-ligne={l.d.id} data-heure-paris={`${l.h.date} ${l.h.heure}`} data-utc={l.h.utc} data-immediat={l.h.immediat ? '1' : '0'} style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '4px 0', flexWrap: 'wrap' }}>
                       <span className="vrm-display" style={{ fontSize: 15, fontWeight: 700, color: E.text, width: 92, flexShrink: 0 }}>{l.h.immediat ? 'tout de suite' : l.h.heure}</span>
-                      <span style={{ flex: '1 1 140px', minWidth: 0, fontSize: 13, color: E.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.d.numero ? <b>N°{cleNum(l.d.numero)} · </b> : null}{l.d.titre}</span>
+                      <span style={{ flex: '1 1 140px', minWidth: 0, fontSize: 13, color: E.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.d.numero ? <b>N°{'\u00a0'}{cleNum(l.d.numero)} · </b> : null}{l.d.titre}</span>
                       {v && v.etat === 'ok' && <span data-planif-frais={l.d.id} data-frais-total={v.fees == null ? 'pas-su' : String(v.fees)} data-frais-programmation={l.h.immediat ? 'sans' : (v.frais && v.frais.programmation != null ? String(v.frais.programmation) : 'pas-su')} style={{ flexBasis: '100%', paddingLeft: 102, fontSize: 12, color: E.muted, lineHeight: 1.45 }}>
                         {lignesFraisEbay(v.frais, !l.h.immediat).map((f) => `${f.nom} ${f.montant == null ? 'pas su' : eurEbay(f.montant)}`).join(' · ')} · total {v.fees == null ? 'pas su' : eurEbay(v.fees)}
                       </span>}
@@ -3945,7 +3946,7 @@ function EbayPlanificateur({ brouillons = [], annoncesEbay, programmees, ventes,
         )}
         {exclues.length > 0 && (
           <div data-planif-exclues={exclues.length} style={{ fontSize: 12, color: E.muted, lineHeight: 1.5, marginBottom: 10 }}>
-            <b style={{ color: E.text }}>{exclues.length} ne {exclues.length > 1 ? 'partiront' : 'partira'} pas :</b> {exclues.map((x) => `${x.d.numero ? 'N°' + cleNum(x.d.numero) : (x.d.titre || 'sans titre')} (${x.raison})`).join(' · ')}.
+            <b style={{ color: E.text }}>{exclues.length} ne {exclues.length > 1 ? 'partiront' : 'partira'} pas :</b> {exclues.map((x) => `${x.d.numero ? 'N°\u00a0' + cleNum(x.d.numero) : (x.d.titre || 'sans titre')} (${x.raison})`).join(' · ')}.
           </div>
         )}
         {ventes && Array.isArray(ventes.pasSu) && ventes.pasSu.length > 0 && <div data-planif-pas-su={ventes.pasSu.length} style={{ fontSize: 13, color: E.warn, lineHeight: 1.5, marginBottom: 10 }}>Je n'ai pas pu vérifier {ventes.pasSu.length === 1 ? ventes.pasSu[0] : ventes.pasSu.slice(0, -1).join(', ') + ' ni ' + ventes.pasSu[ventes.pasSu.length - 1]} : rien programmé (déjà vendu ?). Rouvre dans un moment.</div>}
@@ -4116,7 +4117,7 @@ function EbayProgrammees({ programmees, brouillons, onRelire, onAnnule, vue = '*
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                   <PhotoVente src={l.photo} size={44} />
                   <div style={{ flex: '1 1 auto', minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: E.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><span style={{ color: n ? E.text : E.warn, fontWeight: 700 }}>{n ? `N°${n}` : 'pas reliée'}</span> · {l.title || l.itemId}</div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: E.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}><span style={{ color: n ? E.text : E.warn, fontWeight: 700 }}>{n ? `N°\u00a0${n}` : 'pas reliée'}</span> · {l.title || l.itemId}</div>
                     <div style={{ fontSize: 12, color: s === 'pas-partie' ? E.warn : E.muted, marginTop: 2 }}>
                       {s === 'en-ligne' ? 'En ligne ✓' : s === 'pas-partie' ? `Pas partie à l'heure — prévue à ${Number.isFinite(t) ? partsParis(t).heure : '?'}. Relis chez eBay, sinon le Seller Hub.` : s === 'a-relire' ? `devrait être en ligne depuis ${Number.isFinite(t) ? partsParis(t).heure : '?'} — je relis chez eBay` : `Programmée · ${Number.isFinite(t) ? partsParis(t).heure : 'heure inconnue'}`}
                       {l.price ? ` · ${eurEbay(Number(String(l.price).replace(',', '.')) || 0)}` : ''}
@@ -4354,7 +4355,7 @@ function EbayInactives({ comptesEbay, tick, vue = '*', connected, ventes, dejaSu
             <span className="vrm-eb-ina-sous">
               {etatLigne ? <><span className="vrm-pastille-etat" data-ton={vendue || retraitAuto ? 'fin' : undefined} data-inactive-etat="1">{etatCourt}<span className="vrm-sr">{` · ${etatLigne}`}</span></span>{' '}</> : null}
               {/* « pas reliée » cède la place à la pastille (la fiche le redit dans son sous-titre). */}
-              {n ? <><span style={{ color: E.text, fontWeight: 600 }}>{`N°${n}`}</span>{' · '}</> : etatLigne ? null : <><span style={{ color: E.muted }}>pas reliée</span>{' · '}</>}
+              {n ? <><span style={{ color: E.text, fontWeight: 600 }}>{`N°\u00a0${n}`}</span>{' · '}</> : etatLigne ? null : <><span style={{ color: E.muted }}>pas reliée</span>{' · '}</>}
               {/* (revue) Le prix avec SA devise, la règle de la carte des annonces (§11). */}
               {Number.isFinite(prix) && prix > 0 ? <><span data-inactive-prix="1">{prixEbayTexte(prix, l.currency)}</span>{' · '}</> : ''}
               {finJour ? `${etatLigne ? '' : 'terminée le '}${jourParisTexte(finJour).replace(/^\S+ /, '')}` : 'date de fin inconnue'}
@@ -4430,7 +4431,7 @@ function EbayInactives({ comptesEbay, tick, vue = '*', connected, ventes, dejaSu
       {serieRelance && <FeuilleRelanceEbay lignes={aRelancer} onFermer={() => setSerieRelance(false)} appel={appelEbay} corpsCompte={corpsCompteEbay} confirmer={askConfirm}
         surFini={() => { if (onRelance) onRelance(); }}/>}
       {ficheIna && (
-        <SheetShell onClose={() => setFicheIna(null)} titre={ficheIna.l.title || ficheIna.l.itemId} sousTitre={ficheIna.n ? `N°${ficheIna.n}` : 'pas reliée à un article'} data-inactive-fiche={ficheIna.l.itemId}>
+        <SheetShell onClose={() => setFicheIna(null)} titre={ficheIna.l.title || ficheIna.l.itemId} sousTitre={ficheIna.n ? `N°\u00a0${ficheIna.n}` : 'pas reliée à un article'} data-inactive-fiche={ficheIna.l.itemId}>
           <div className="vrm-feuille-info">
             <GroupeIos>
               {Number.isFinite(ficheIna.prix) && ficheIna.prix > 0 && <RangeeIos titre={tr('accueil.nav.prix')} valeur={prixEbayTexte(ficheIna.prix, ficheIna.l.currency)} />}
@@ -5494,7 +5495,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         <div style={{ fontSize: 15, fontWeight: 700, color: E.text }}>{deuxComptesVue.length} article{deuxComptesVue.length > 1 ? 's' : ''} en vente sur deux de tes comptes eBay en même temps <Pourquoi>Deux acheteurs possibles pour un article : retire une des deux annonces.</Pourquoi></div>
         {deuxComptesVue.map((d) => (
           <div key={d.numero} data-ebay-deux-comptes-paire={d.numero} style={{ padding: '8px 0', borderTop: `1px solid ${E.border}` }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: E.text }}>N°{d.numero} · {d.annonces[0].title || d.annonces[0].itemId}</div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: E.text }}>N°{'\u00a0'}{d.numero} · {d.annonces[0].title || d.annonces[0].itemId}</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 5 }}>
               {d.annonces.map((a) => <a key={a._compte + a.itemId} href={a.url || lienItemEbay(a.itemId, a._compte)} target="_blank" rel="noreferrer" data-ebay-deux-comptes-annonce={a._compte} style={lienE}>{nomCompteEbay((comptesEbay || []).find((c) => c.ref === a._compte) || { pseudo: a._pseudo })} ↗</a>)}
             </div>
@@ -5514,7 +5515,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
             <div key={id} data-ebay-a-annuler-paire={d.numero} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderTop: `1px solid ${E.border}`, flexWrap: 'wrap' }}>
               <PhotoVente src={d.annonce.photo} size={44} />
               <div style={{ flex: '1 1 150px', minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: E.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>N°{d.numero} · {d.annonce.title || id}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: E.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>N°{'\u00a0'}{d.numero} · {d.annonce.title || id}</div>
                 <div data-ebay-a-annuler-ou={d.ou || 'Vinted'} style={{ fontSize: 11, color: E.muted }}>{d.ou || 'Vinted'} : vendue · eBay : programmée{Number.isFinite(t) ? ` le ${quandParisTexte(t)}` : ''}{surCompte(d.annonce)}{(() => { const o = offreDeProgrammee(id); return o != null ? <span data-ebay-a-annuler-offre={o.toFixed(2)} style={{ color: E.warn }}> · elle part avec une règle d'offre (dès {eurEbay(o)})</span> : null; })()}</div>
                 {etat && etat !== '…' && <div style={{ fontSize: 11, color: E.warn, marginTop: 2 }}>{etat} <a href={SELLER_HUB_PROGRAMMEES} target="_blank" rel="noreferrer" style={{ color: E.accentSoft, fontWeight: 700 }}>Seller Hub ↗</a></div>}
               </div>
@@ -5545,7 +5546,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
             <div key={id} data-ebay-doublon={d.numero} data-cible={attrCible(['doublon', 'ebay', d.numero])} data-ebay-compte={d.annonce._compte || ''} {...(raison != null ? { 'data-ebay-auto-raison': raison } : {})} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderTop: `1px solid ${E.border}`, flexWrap: 'wrap' }}>
               <PhotoVente src={d.annonce.photo} size={44} />
               <div style={{ flex: '1 1 150px', minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: E.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>N°{d.numero} · {d.annonce.title || id}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: E.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>N°{'\u00a0'}{d.numero} · {d.annonce.title || id}</div>
                 <div style={{ fontSize: 11, color: E.muted }}>Vinted : vendue · eBay : encore en vente{d.annonce.price ? ` à ${euroE(d.annonce.price)}` : ''}{surCompte(d.annonce)}{(() => { const k = regleEngage(etatDe(d.annonce)); return k ? <span data-ebay-doublon-regle={id} data-ebay-doublon-regle-k={k} style={{ color: E.warn, fontWeight: 700 }}>{k === 'oui' ? ' · elle a une règle d\'offre : eBay peut la vendre à tout moment' : ' · elle a peut-être une règle d\'offre chez eBay (pas relue) : eBay peut la vendre à tout moment'}</span> : null; })()}</div>
                 {raison && raison !== 'permis' && !commune && RAISON_RETRAIT_AUTO[raison] && <div data-ebay-auto-raison-texte={raison} style={{ fontSize: 11, color: E.muted, marginTop: 2 }}>Pas retirée toute seule : {RAISON_RETRAIT_AUTO[raison]}.</div>}
                 {inc && <div data-ebay-auto-incertain={id} style={{ fontSize: 11, color: E.warn, marginTop: 2 }}>Retrait auto du {new Date(inc.at).toLocaleDateString(localeCourante())} sans réponse claire : regarde sur eBay avant.</div>}
@@ -5566,7 +5567,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
             <div key={id} data-ebay-doublon-ailleurs={d.numero} data-cible={attrCible(['doublon', 'ebay', d.numero])} data-ebay-ailleurs-ou={d.ou} data-ebay-compte={d.annonce._compte || ''} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderTop: `1px solid ${E.border}`, flexWrap: 'wrap' }}>
               <PhotoVente src={d.annonce.photo} size={44} />
               <div style={{ flex: '1 1 150px', minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: E.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>N°{d.numero} · {d.annonce.title || id}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: E.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>N°{'\u00a0'}{d.numero} · {d.annonce.title || id}</div>
                 <div style={{ fontSize: 11, color: E.muted }}>{d.ou} : vendue · eBay : encore en vente{d.annonce.price ? ` à ${euroE(d.annonce.price)}` : ''}{surCompte(d.annonce)}{(() => { const k = regleEngage(etatDe(d.annonce)); return k ? <span data-ebay-ailleurs-regle={id} style={{ color: E.warn, fontWeight: 700 }}>{k === 'oui' ? ' · elle a une règle d\'offre : eBay peut la vendre à tout moment' : ' · elle a peut-être une règle d\'offre chez eBay (pas relue) : eBay peut la vendre à tout moment'}</span> : null; })()}</div>
                 {etat && etat !== '…' && <div data-ebay-retrait-erreur={id} style={{ fontSize: 11, color: E.warn, marginTop: 2 }}>{etat}</div>}
               </div>
@@ -5582,7 +5583,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
         {dvVue.aRetirerVinted.map((d, i) => (
           <div key={String((d.commande && d.commande.orderId) || i) + d.numero} data-ebay-vendue={d.numero} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderTop: `1px solid ${E.border}`, flexWrap: 'wrap' }}>
             <div style={{ flex: '1 1 150px', minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: E.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>N°{d.numero} · {(d.ligne && d.ligne.title) || titreDeNum.get(d.numero) || ''}</div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: E.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>N°{'\u00a0'}{d.numero} · {(d.ligne && d.ligne.title) || titreDeNum.get(d.numero) || ''}</div>
               <div style={{ fontSize: 11, color: E.muted }}>
                 eBay : {String((d.commande && d.commande.orderPaymentStatus) || '').toUpperCase() === 'PAID' ? 'payée' : 'achetée, paiement en attente'}
                 {d.vendueVinted.length > 0 && <span style={{ color: E.warn, fontWeight: 700 }}> · vendue AUSSI sur Vinted : une des deux ventes ne pourra pas partir — annule-en une</span>}

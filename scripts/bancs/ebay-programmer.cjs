@@ -625,14 +625,17 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         await pg.waitForSelector('button:has-text("Publier sur eBay")', { timeout: 8000 });
         await pg.waitForFunction(() => !document.querySelector('[data-publier-garde="en-cours"]'), null, { timeout: 10000 }).catch(() => {});
         const g = await pg.$eval('[data-publier-garde]', (e) => ({ k: e.getAttribute('data-publier-garde'), t: e.textContent })).catch(() => ({ k: null, t: '' }));
-        const dis = await pg.$eval('button:has-text("Publier sur eBay")', (e) => e.disabled).catch(() => null);
+        // (24 déc.) BoutonNatif `indisponible` pose aria-disabled, pas l'attribut disabled : lire ce qu'il pose vraiment.
+        const dis = await pg.$eval('button:has-text("Publier sur eBay")', (e) => e.disabled || e.getAttribute('aria-disabled') === 'true').catch(() => null);
         await pg.locator('button:has-text("Publier sur eBay")').click({ force: true, timeout: 3000 }).catch(() => {});
         // (11 nov., ebay-rouges) Depuis le 3 nov., une annonce qui a un point à revoir (ici « 2 photos
         //  seulement ») passe par la feuille de vérification avant toute publication : le banc répond
         //  comme Julien, « Publier quand même » (`data-verif-publier`). Les paires bloquées doivent
         //  RESTER bloquées même après ce oui — le contrôle n'en est que plus dur.
         let verif = null;
-        try { await pg.waitForSelector('[data-verif-publier]', { timeout: 3000 }); verif = await pg.$$eval('[data-verif-probleme]', (els) => els.map((e) => e.getAttribute('data-verif-probleme'))); await pg.click('[data-verif-publier]'); } catch (_) {}
+        try { await pg.waitForSelector('[data-verif-publier]', { timeout: 3000 }); verif = await pg.$$eval('[data-verif-probleme]', (els) => els.map((e) => e.getAttribute('data-verif-probleme'))); await pg.click('[data-verif-publier]'); } catch (_) { /* pas de feuille de vérification */ }
+        // (24 déc.) « Publier sur eBay » ouvre le récapitulatif « Avant de publier » : sa touche « Publier » envoie (si elle est permise).
+        try { await pg.waitForSelector('[data-ebay-recap-publier]', { timeout: 3000 }); if (await pg.$('[data-ebay-recap-publier="1"]')) await pg.click('[data-ebay-recap-publier="1"]'); else await pg.keyboard.press('Escape'); } catch (_) {}
         await pg.waitForTimeout(500);
         return { g, dis, verif };
       };
@@ -757,7 +760,8 @@ const lignesPlan = (pg) => pg.$$eval('[data-planif-ligne]', (els) => els.map((e)
         await pg.waitForSelector('[data-brouillon-msg]', { timeout: 8000 });
         const msg = await pg.$eval('[data-brouillon-msg]', (x) => x.textContent);
         const w = ecritures.filter((x) => x.id === 'ebay_brouillons');
-        dit(w.length === 0 && /rien n'a été enregistré/.test(msg) && /intacts/.test(msg),
+        const raison = await pg.$eval('[data-brouillon-msg]', (x) => x.getAttribute('data-brouillon-raison')).catch(() => null);
+        dit(w.length === 0 && raison === 'lecture',
           'la relecture échoue ⇒ RIEN n\'est écrit (ses six brouillons ne sont pas remplacés par un seul) — et on le dit', `${w.length} écriture(s) · ${msg.trim()}`);
         dit(errs.length === 0, 'aucune erreur de page', errs.join(' | ').slice(0, 160));
       });

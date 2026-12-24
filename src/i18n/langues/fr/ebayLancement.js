@@ -28,5 +28,19 @@ export default {
   "ebl.lien.surEbay": "eBay ne les donne qu’à son site",
   "ebl.br.lecture": "Je n’ai pas pu relire tes brouillons : rien n’a été enregistré, ils sont intacts. Réessaie dans un instant.",
   "ebl.br.ecriture": "L’enregistrement a échoué : réessaie dans un instant.",
-  "ebl.br.preparer": "Je n’ai pas pu préparer son envoi (la base n’a pas répondu) : rien n’est parti."
+  "ebl.br.preparer": "Je n’ai pas pu préparer son envoi (la base n’a pas répondu) : rien n’est parti.",
+  "ebl.prog.bilan": {"one": "{n} sur {total} programmée", "other": "{n} sur {total} programmées"},
+  "ebl.prog.refusees": {"one": "{n} refusée", "other": "{n} refusées"},
+  "ebl.prog.incertaines": {"one": "{n} incertaine", "other": "{n} incertaines"},
+  "ebl.prog.toutDeSuite": "En ligne tout de suite :",
+  "ebl.prog.termine": "Terminé",
+  "ebl.br.titre": "Mets au moins un titre pour l’enregistrer.",
+  "ebl.br.programme": "Ce brouillon a été programmé sur eBay entre-temps : rien n’a été modifié. Pour le changer, annule d’abord sa programmation (« Programmées sur eBay »).",
+  "ebl.br.publie": "Ce brouillon a été publié sur eBay entre-temps : rien n’a été modifié.",
+  "ebl.br.ok": "Brouillon enregistré : rien n’est parti chez eBay.",
+  "ebl.verif.encours": "eBay vérifie…",
+  "ebl.verif.sans": "Vérifier sans publier",
+  "ebl.br.encours": "Enregistrement…",
+  "ebl.br.maj": "Mettre à jour le brouillon",
+  "ebl.br.enregistrer": "Enregistrer en brouillon"
 };

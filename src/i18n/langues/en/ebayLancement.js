@@ -28,5 +28,19 @@ export default {
   "ebl.lien.surEbay": "eBay only shows these on its site",
   "ebl.br.lecture": "I couldn’t read your drafts again: nothing was saved, they are intact. Try again in a moment.",
   "ebl.br.ecriture": "Saving failed: try again in a moment.",
-  "ebl.br.preparer": "I couldn’t prepare it for sending (the database did not answer): nothing was sent."
+  "ebl.br.preparer": "I couldn’t prepare it for sending (the database did not answer): nothing was sent.",
+  "ebl.prog.bilan": {"one": "{n} of {total} scheduled", "other": "{n} of {total} scheduled"},
+  "ebl.prog.refusees": {"one": "{n} refused", "other": "{n} refused"},
+  "ebl.prog.incertaines": {"one": "{n} uncertain", "other": "{n} uncertain"},
+  "ebl.prog.toutDeSuite": "Live right away:",
+  "ebl.prog.termine": "Done",
+  "ebl.br.titre": "Add at least a title to save it.",
+  "ebl.br.programme": "This draft was scheduled on eBay in the meantime: nothing was changed. To change it, cancel its scheduling first (“Scheduled on eBay”).",
+  "ebl.br.publie": "This draft was published on eBay in the meantime: nothing was changed.",
+  "ebl.br.ok": "Draft saved: nothing was sent to eBay.",
+  "ebl.verif.encours": "eBay is checking…",
+  "ebl.verif.sans": "Check without publishing",
+  "ebl.br.encours": "Saving…",
+  "ebl.br.maj": "Update the draft",
+  "ebl.br.enregistrer": "Save as draft"
 };

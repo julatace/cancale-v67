@@ -28,5 +28,19 @@ export default {
   "ebl.lien.surEbay": "eBay li mostra solo sul suo sito",
   "ebl.br.lecture": "Non sono riuscito a rileggere le tue bozze: non è stato salvato nulla, sono intatte. Riprova tra un attimo.",
   "ebl.br.ecriture": "Salvataggio non riuscito: riprova tra un attimo.",
-  "ebl.br.preparer": "Non sono riuscito a preparare l’invio (il database non ha risposto): non è partito nulla."
+  "ebl.br.preparer": "Non sono riuscito a preparare l’invio (il database non ha risposto): non è partito nulla.",
+  "ebl.prog.bilan": {"one": "{n} su {total} programmata", "other": "{n} su {total} programmate"},
+  "ebl.prog.refusees": {"one": "{n} rifiutata", "other": "{n} rifiutate"},
+  "ebl.prog.incertaines": {"one": "{n} incerta", "other": "{n} incerte"},
+  "ebl.prog.toutDeSuite": "Online subito:",
+  "ebl.prog.termine": "Fatto",
+  "ebl.br.titre": "Metti almeno un titolo per salvarla.",
+  "ebl.br.programme": "Questa bozza è stata programmata su eBay nel frattempo: non è cambiato nulla. Per modificarla, annulla prima la programmazione («Programmate su eBay»).",
+  "ebl.br.publie": "Questa bozza è stata pubblicata su eBay nel frattempo: non è cambiato nulla.",
+  "ebl.br.ok": "Bozza salvata: non è partito nulla verso eBay.",
+  "ebl.verif.encours": "eBay sta verificando…",
+  "ebl.verif.sans": "Verifica senza pubblicare",
+  "ebl.br.encours": "Salvataggio…",
+  "ebl.br.maj": "Aggiorna la bozza",
+  "ebl.br.enregistrer": "Salva come bozza"
 };

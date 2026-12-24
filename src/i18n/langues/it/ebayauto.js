@@ -15,7 +15,7 @@ export default {
   "eauto.parJour": "{n} / giorno",
   "eauto.plancher.titre": "Il prezzo minimo",
   "eauto.plancher.pied": "Mai al di sotto: il tuo prezzo minimo, altrimenti il prezzo d'acquisto + 10 % (+ il prezzo eBay corretto). Senza minimo, un annuncio non viene mai toccato da solo.",
-  "eauto.plancher.ok": {"one": "Minimo noto per {n} numero", "other": "Minimo noto per {n} numeri"},
+  "eauto.plancher.ok": {"one": "Minimo fissato su {n} articolo", "other": "Minimo fissato su {n} articoli"} numero", "other": "Minimo noto per {n} numeri"},
   "eauto.plancher.absent": "Minimo non ancora inviato — tocca per inviarlo",
   "eauto.plancher.perime": "Minimo troppo vecchio — tocca per reinviarlo",
   "eauto.plancher.passu": "Minimo non letto — tocca per reinviarlo",
