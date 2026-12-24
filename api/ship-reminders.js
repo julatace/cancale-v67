@@ -76,6 +76,7 @@ import { colisVentesEmailServeur, reqVentesEmail, txsDeCommandes } from './_lib/
 import { relireCommandesVendeur } from './_lib/ebay-relecture.js';
 import { passerCrmVendeur } from './_lib/ebay-crm.js';
 import { veilleEbayVendeur, vendeursAvecEbay, RAPIDE_COMPTES_MAX } from './_lib/ebay-veille.js';
+import { passageAutoPermis, verserCompteur as verserQuotaEbay, rafraichirLimitesEbay } from './_lib/ebay-quota.js';   // (24 déc., ebay-quota) le quota eBay de tout VRM : relectures auto ralenties près du plafond
 import { avecAppelsEbay, bilanAppels } from './_lib/ebay-appels.js';   // (22 déc., ebay-poli) les appels eBay comptés PAR VENDEUR, plafonnés   // (30 nov., lot ebay-complet-lecture) la veille eBay de chaque heure   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
 import { avecSuiviDuSujet, relireLigneMeta } from './_lib/suivi-colis.js';
 import { rappelsRetraitDuJour, texteRappelRetrait, nomTransporteurSuivi, lieuCourt, SELECT_SUIVI_META, txDuColis, liensDesLignes, finDesTransactions, txAchatsEnRetour, SELECT_TRANSP_META, ligneTranspDeMeta } from './_lib/suivi-colis.js';
@@ -1950,8 +1951,14 @@ async function notifsVentesSites(maintenant = Date.now()) {
 // ne porte que des NOMBRES (aucun vendeur, aucun acheteur, aucun titre).
 // (4 déc., lot ebay-temps-reel) `rapide` : la relecture des 15 min — seuls les comptes PAS en direct, au plus
 // `RAPIDE_COMPTES_MAX` comptes pour tout le passage.
+// (24 déc., ebay-quota) Le versement du compteur à la fin d'un passage : 3 s au plus (une lecture ratée n'écrit rien, le panier attend).
+const verserQuotaBorne = () => Promise.race([verserQuotaEbay({ modifierDonnee: modifierDonneeEbay }).catch(() => null), new Promise((ok) => { const t = setTimeout(() => ok(null), 3000); if (t && t.unref) t.unref(); })]);
 async function passageVeilleEbay({ rapide = false } = {}) {
   const debut = Date.now();
+  // (24 déc., ebay-quota) LA VEILLE EST UNE RELECTURE AUTOMATIQUE : près du plafond d'eBay (commun à tout VRM), elle ralentit
+  // (une heure sur trois), quota épuisé elle attend le jour suivant — les gestes du vendeur passent avant elle. Dit dans la réponse.
+  const permis = await passageAutoPermis({ modifierDonnee: modifierDonneeEbay }).catch(() => ({ ok: true, niveau: 'inconnu' }));
+  if (!permis.ok) return { fait: true, ralenti: permis.raison, quota: { niveau: permis.niveau, pct: permis.pct, api: permis.api }, vendeurs: 0, comptes: 0, lus: 0, echecs: 0 };
   let places = RAPIDE_COMPTES_MAX;
   const quota = () => (places-- > 0);
   // Ids EXACTS (jamais un balayage du préfixe gardé `ebay_tokens…`, où vit aussi le compteur des recherches :
@@ -1977,7 +1984,8 @@ async function passageVeilleEbay({ rapide = false } = {}) {
       for (const c of r.comptes || []) { if (c && c.saute) { if (c.raison === 'direct') enDirect++; else enAttente++; continue; } comptes++; if (c.commandes) lus++; if (['reconnecter', 'refuse-ebay', 'refresh-failed'].includes(c.raison)) aReconnecter++; poussees += c.poussees || 0; }
     }
   }
-  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, appels, plafonnes, ...(rapide ? { rapide: true, enDirect, enAttente } : { direct }) };
+  await verserQuotaBorne();
+  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint, appels, plafonnes, quota: { niveau: permis.niveau, ralenti: !!permis.ralenti }, ...(rapide ? { rapide: true, enDirect, enAttente } : { direct }) };
 }
 async function passageVentesSites(maintenant = Date.now(), { jusqua = Infinity } = {}) {
   const debut = Date.now();
@@ -2439,12 +2447,16 @@ async function passageDuCron(req, res, moment, bailEtat) {
     try {
       const cl = await cloisonnee();
       if (!cl) { res.status(503).json({ ok: false, moment: 'alertes', raison: cl === null ? 'base injoignable' : 'cloisonnement-requis' }); return; }
+      // (24 déc., ebay-quota) Les alertes d'achat relisent eBay (Browse) toutes seules : ralenties près du plafond, comme la veille.
+      const permisAl = await passageAutoPermis({ modifierDonnee: modifierDonneeEbay }).catch(() => ({ ok: true }));
+      if (!permisAl.ok) { res.status(200).json({ ok: true, moment: 'alertes', ralenti: permisAl.raison, quota: { niveau: permisAl.niveau, pct: permisAl.pct, api: permisAl.api } }); return; }
       r = await passageAlertesEbay({
         lire: fetchPaginated, lireDonnee: lireDonneeEbay, modifierDonnee: modifierDonneeEbay, jetonApplication, oublierJetonApplication,
         notifier: (o, nv) => contexteVendeur.run({ owner: o }, () => sendPushToAll(notifAlertes(nv))),
         exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: 100000,
       });
     } catch (e) { r = { fait: false, raison: String((e && e.message) || e).slice(0, 200) }; }
+    await verserQuotaBorne();
     const { fait, ...nombres } = r || {};
     res.status(fait ? (r.echecs || r.panne ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs && !r.panne, moment: 'alertes', ...nombres });
     return;
@@ -2481,6 +2493,8 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (30 nov., lot ebay-complet-lecture) LA VEILLE eBAY : commandes, messages, offres, retours de CHAQUE vendeur
     // qui a un eBay relié, chaque heure, app fermée (api/_lib/ebay-veille.js). Un échec n'empêche rien d'autre ;
     // elle ne change pas le code de réponse des automatismes (sa panne se lit dans `veille`).
+    // (24 déc., ebay-quota) Le plafond RÉEL d'eBay (Developer Analytics), une fois par heure au plus : il prime sur la table documentée.
+    try { await rafraichirLimitesEbay({ jetonApplication }); } catch (_) {}
     let veille = null;
     try { veille = await passageVeilleEbay(); } catch (e) { veille = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     // (11 déc., ebay-vendue-ailleurs-serveur) VENDU AILLEURS, ENCORE EN VENTE SUR eBAY, app fermée (api/_lib/ebay-encore-serveur.js) :
@@ -2510,6 +2524,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
         lireReglageVendeur: lireReglageEbay, notifierGestes: typeof notifierGestesEbay === 'function' ? (o, journal) => contexteVendeur.run({ owner: o }, () => notifierGestesEbay(journal)) : undefined,
         pousser: (o, n) => contexteVendeur.run({ owner: o }, () => sendPushToAll(n)) });
     } catch (e) { gerer = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
+    await verserQuotaBorne();
     const { fait, ...nombres } = r || {};
     res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres, veille, encore, gerer });
     return;

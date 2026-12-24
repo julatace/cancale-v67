@@ -86,6 +86,7 @@ import { lireProjection, lireEtatJeton, keysReady, canConsent, ruName, authUrl, 
   lireComptes, comptesActifs, rangerConnexion, apprendrePrincipal, apprendreTypes, resoudreCompte, deconnecterCompte, suffixeCompte, normaliserRegistre, cleCompteDe,
   montantOk, valideRegleOffre, seuilTropBas } from './_lib/ebay.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { synchroniserQuota, noterQuotaRefuse } from './_lib/ebay-quota.js';   // (24 déc., ebay-quota) le compteur de tout VRM
 // (28 nov., lot ebay-crm) Le CRM eBay : fiche acheteur, messages automatiques, évaluation auto, exclusions, avis, litiges.
 import { creerCrmEbay, lecteurCommandes } from './_lib/ebay-crm.js';
 import { creerToutEbay } from './_lib/ebay-tout.js';
@@ -254,7 +255,7 @@ async function tradingCall(token, callName, inner, delaiMs = DELAI_TRADING_MS) {
     const ack = (/<Ack>([\s\S]*?)<\/Ack>/.exec(xml) || [])[1] || '';
     const ok = r.ok && /Success|Warning/i.test(ack);
     const erreurs = erreursTrading(xml);
-    if (r.status === 429 || erreurs.some((e) => e.severite === 'Error' && (e.code === '518' || texteQuotaEbay(e.message)))) noterQuotaEbay();
+    if (r.status === 429 || erreurs.some((e) => e.severite === 'Error' && (e.code === '518' || texteQuotaEbay(e.message)))) { noterQuotaEbay(); if (r.status !== 429) { try { noterQuotaRefuse('trading'); } catch (_) {} } }
     const premiereErreur = erreurs.find((e) => e.severite === 'Error' && e.message);
     const err = premiereErreur ? premiereErreur.message : (!ok && erreurs[0] ? erreurs[0].message : '');
     const avertissements = erreurs.filter((e) => e.severite === 'Warning' && e.message).map((e) => e.message);
@@ -3136,5 +3137,8 @@ export default async function handler(req, res) {
   // (23 déc., train ext 17) Orion : préalable CORS des appels de l'extension (membres exclus, `crmexclure`, 5.781) — les routes
   // appelées par eBay lui-même (deletion, callback, direct) restent au-dessus, sans CORS.
   if (corsExtension(req, res)) return;
+  // (24 déc., ebay-quota) Le compteur de TOUT VRM : ce que cette instance a compté est versé (au plus toutes les 30 s, 1,5 s
+  // d'attente au plus pour le vendeur ; une lecture ratée n'écrit rien et garde le panier — api/_lib/ebay-quota.js).
+  try { await synchroniserQuota({ modifierDonnee }); } catch (_) {}
   return _quotaEbay.run({ quota: false }, () => avecAppelsEbay(null, () => handleApp(req, resAvecQuota(res))));
 }

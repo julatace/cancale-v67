@@ -569,7 +569,8 @@ const RA = {};
   if (NON_CLOISONNEE) {
     await essaie('np propriétaire', async () => {
       const o = await app(JWT_J, { action: 'status' });
-      const lec = o.journal.filter((x) => x.ou === 'lecture' && /ebay_tokens/.test(x.u));
+      // (24 déc., ebay-quota) le compteur de TOUT VRM (`ebay_tokens_quota_app`, propriétaire NEUTRE, aucun jeton) n'est pas une lecture de jetons
+      const lec = o.journal.filter((x) => x.ou === 'lecture' && /ebay_tokens(?!_quota_app)/.test(x.u));
       dit(o.code === 200 && o.corps && o.corps.connected === true && lec.length && lec.every((x) => new URL(x.u).searchParams.get('owner') === 'eq.' + J),
         'schéma ancien : la lecture eBay reste filtrée sur son propriétaire', `HTTP ${o.code} · ${lec.map((x) => x.u).join(' ')}`);
     });

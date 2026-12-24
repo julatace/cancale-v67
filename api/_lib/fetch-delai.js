@@ -73,6 +73,10 @@ let gardeAppels = null;
 let permisAchat = null;
 export function brancherPermisAchat(f) { permisAchat = typeof f === 'function' ? f : null; }
 export function brancherAppelsEbay(f) { gardeAppels = typeof f === 'function' ? f : null; }
+// (24 déc., ebay-quota) Ce que répond un appel eBay (code HTTP, 0 = pas de réponse), BRANCHÉ par api/_lib/ebay-appels.js.
+let reponsesEbay = null;
+export function brancherReponsesEbay(f) { reponsesEbay = typeof f === 'function' ? f : null; }
+const HOTE_EBAY_REPONSE = /^https?:\/\/(api|apiz)(\.sandbox)?\.ebay\.com\//i;
 // ── (22 déc., corrections de l'audit) UNE LIGNE `app_data` A UNE TAILLE MAXIMALE ─────────────────────────────────────
 // Chaque écriture du serveur dans `app_data` (POST, PATCH, PUT) passe ici : une LIGNE dont `data` dépasse le plafond n'est
 // PAS envoyée. La réponse est celle que la base rendra quand son propre plafond sera posé (brouillon
@@ -149,7 +153,10 @@ export function fetchAvecDelai(url, options = {}, ms) {
   const signaux = [ctrl.signal];
   if (opts.signal) signaux.push(opts.signal);
   const signal = signaux.length > 1 && typeof AbortSignal.any === 'function' ? AbortSignal.any(signaux) : ctrl.signal;
-  return globalThis.fetch(url, { ...opts, signal });
+  if (!reponsesEbay || !HOTE_EBAY_REPONSE.test(String((url && url.url) || url))) return globalThis.fetch(url, { ...opts, signal });
+  // (24 déc., ebay-quota) Un appel eBay : son code de réponse est noté (0 = pas de réponse), la réponse rendue telle quelle.
+  const noter = (st) => { try { reponsesEbay(url, st); } catch (_) {} };
+  return globalThis.fetch(url, { ...opts, signal: signal }).then((r) => { noter((r && Number(r.status)) || 0); return r; }, (e) => { noter(0); throw e; });
 }
 
 // ── LECTURES MISES EN COMMUN PENDANT LE PASSAGE D'UN VENDEUR (7 déc., banc des milliers) ─────────────────────────
