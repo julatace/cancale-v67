@@ -19,6 +19,8 @@ import { fetchAvecDelai } from './fetch-delai.js';
 
 export const ID_LITIGES = 'litiges_stripe';
 export const LITIGES_MAX = 100;
+// Les audits (scripts/audit-litige-alerte.cjs) comptent les notifications ici ; jamais posé en production.
+export const _bancLitiges = { pousser: null };
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const cfg = (env) => ({ url: env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co', service: env.SUPABASE_SERVICE_KEY || '' });
 const idDe = (v) => (typeof v === 'string' ? v : (v && typeof v === 'object' && typeof v.id === 'string' ? v.id : ''));
@@ -139,10 +141,11 @@ export async function alerterLitige({ obj, livemode = true, proprio, stripeApi, 
   if (!n.ok) return { ok: false, raison: 'base' };
   if (!n.nouveau) return { ok: true, nouveau: false, notifie: false };
   let notifie = false;
-  if (typeof pousser === 'function') {
+  const envoyer = _bancLitiges.pousser || pousser;
+  if (typeof envoyer === 'function') {
     try {
       const lg = typeof langue === 'function' ? await langue() : (langue || 'fr');
-      const x = await pousser(notifLitige(litige, lg), String(proprio).toLowerCase());
+      const x = await envoyer(notifLitige(litige, lg), String(proprio).toLowerCase());
       notifie = !!(x && x.sent > 0);
     } catch (_) {}
   }
