@@ -29,7 +29,8 @@ export function partiePropre(p, quoi) {
   if (p == null || typeof p !== 'object' || Array.isArray(p)) return { partie: null };
   const x = {
     nom: champ(p.nom), rue: champ(p.rue, 180), ville: champ(p.ville, 80), codePostal: champ(p.codePostal, 20),
-    pays: champ(p.pays, 2).toUpperCase(), email: champ(p.email, 250), telephone: champ(p.telephone, 30),
+    // le pays jamais tronqué : « France » n'est pas « FR », « Germany » n'est pas « GE » (Géorgie)
+    pays: champ(p.pays, 10).toUpperCase(), email: champ(p.email, 250), telephone: champ(p.telephone, 30),
   };
   if (!Object.values(x).some(Boolean)) return { partie: null };
   if (!x.nom) return { err: `${quoi} : le nom manque — rien n'a été envoyé à eBay.` };
