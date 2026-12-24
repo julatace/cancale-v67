@@ -43,6 +43,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 export const NOUVEAUTES = Object.freeze([
   // (24 déc., propositions 201-212) « Ne pas toucher » sur la fiche ; réservée / offre en attente jamais cochée ; eBay : pas de baisse pendant une offre.
   // (24 déc., train app 7 pour le train ext 19) Au-delà de 300 conversations par compte : l'archive (src/messages/archiveBoite.js).
+  // (24 déc., design-captures) revues 1, 2, 4 et Samsung regardées sur capture : tableau de Ventes qui tient, anneau « ≈ » lisible, cibles de 44 px.
+  { id: 'design-captures-nets', date: '2026-12-24', titre: 'Tableau des ventes plus net', phrase: '« Imprimer » se lit en entier, rien ne se touche.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'conversations-anciennes', date: '2026-12-24', titre: 'Tes conversations les plus anciennes aussi', phrase: 'Au-delà de 300 par compte, rien n’est perdu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'ne-pas-toucher', date: '2026-12-24', titre: '« Ne pas toucher » : article protégé', phrase: 'Aucune baisse, offre auto ni republication sur lui.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (24 déc., publier-masse) Julien : « je mets mes 150 photos… l'IA fait toutes mes annonces… tout est gardé dans VRM ».

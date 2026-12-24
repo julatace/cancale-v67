@@ -20,7 +20,7 @@
   .vrm-esp-nom { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; line-height: 24px; font-weight: 700; color: var(--n-encre); letter-spacing: -.01em; min-width: 0; }
   .vrm-esp-nom > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .vrm-esp-autre { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; margin: 8px 0; border: 1px solid var(--n-bord);
-    border-radius: 8px; background: transparent; color: var(--n-encre-2); font: 600 13px/1 var(--n-police); cursor: pointer; position: relative; }
+    border-radius: 999px; background: transparent; color: var(--n-encre-2); font: 600 13px/1 var(--n-police); cursor: pointer; position: relative; }   /* (24 déc., boutons-parfaits B3) capsule, comme ses voisins ronds ‹ et ⋯ (8 px avant) */
   .vrm-esp-autre::before { content: ''; position: absolute; inset: -8px -2px; }   /* la cible au doigt : 44 px de haut */
   .vrm-esp-ressort { flex: 1 1 auto; }
   .vrm-esp-filet { height: 2px; margin: 4px -22px 0; background: linear-gradient(90deg, var(--vrm-esp-couleur), transparent 70%); }

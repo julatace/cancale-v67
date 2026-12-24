@@ -249,7 +249,7 @@ export default {
   "stock.hlDernierEtatSuite": "Suche eine Nr., mach Inventur: was du notierst, wird gesendet, sobald das Netz zurück ist.",
   "stock.hlJamais": "Offline — der Bestand wurde auf diesem Gerät noch nie geladen.",
   "stock.hlJamaisSuite": "Öffne ihn einmal mit Netz: danach funktioniert er auch ohne.",
-  "stock.hlRefuse": "Eine Nr. ändern oder eine Anzeige veröffentlichen braucht Netz: erledige es, wenn du wieder online bist.",
+  "stock.hlRefuse": "Nr. und Veröffentlichen: wenn du wieder online bist.",
   "stock.hlVieux": "Dieser Stand ist über einen Tag alt: ein Artikel kann inzwischen verkauft sein — prüfe es, wenn du wieder online bist.",
   "stock.phraseLectureManque": "Eine Lesung fehlt: öffne diese Seite mit der Erweiterung.",
   "stock.phraseAConfirmer": "Zu bestätigen: geh noch einmal auf dieses Konto, um es neu zu lesen.",

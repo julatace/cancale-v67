@@ -1390,17 +1390,20 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (13 nov., point 45) LA LIGNE DU DERNIER ÉTAT, sans réseau : « Hors connexion — dernier état du
   // 13 nov. à 14:02 » (le jour toujours), une fois ; plus d'un jour ⇒ une ligne ambre. Ce qui ne peut
   // pas attendre (changer un N°, publier) est DIT ici, une fois (`data-hl-refuse`) — jamais grisé en silence.
+  // (24 déc., revue design 2, proposition 3) Trois phrases dans la carte : UNE ligne visible (l'état) et ce qui demande le réseau
+  // (dit une fois, court) ; le conseil et « plus d'un jour » passent sous « Pourquoi ? ».
   const blocHorsLigne = etatHl ? (
     <div role="status" data-stock-hl-etat={Number.isFinite(etatHl.at) ? new Date(etatHl.at).toISOString() : 'jamais'}
       style={{ border: `1px solid ${C.border}`, background: C.card, borderRadius: 12, padding: '12px 14px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
       <span aria-hidden="true" style={{ display: 'flex', color: C.muted, flexShrink: 0, marginTop: 1 }}><Icon name="cloudOff" size={18} /></span>
-      <span style={{ fontSize: 13, color: C.text, lineHeight: 1.45, minWidth: 0 }}>
-        {Number.isFinite(etatHl.at)
-          ? <><b style={{ fontWeight: 600 }}>{tr('stock.hlDernierEtat', { quand: String(quandEtat(etatHl.at)) })}</b> {tr('stock.hlDernierEtatSuite')}</>
-          : <><b style={{ fontWeight: 600 }}>{tr('stock.hlJamais')}</b> {tr('stock.hlJamaisSuite')}</>}
+      <span style={{ flex: '1 1 auto', fontSize: 13, color: C.text, lineHeight: 1.45, minWidth: 0 }}>
+        <b style={{ fontWeight: 600 }}>{Number.isFinite(etatHl.at) ? tr('stock.hlDernierEtat', { quand: String(quandEtat(etatHl.at)) }) : tr('stock.hlJamais')}</b>
         <span data-hl-refuse="stock" style={{ display: 'block', color: C.muted, marginTop: 4 }}>{tr('stock.hlRefuse')}</span>
-        {etatStockVieux(etatHl.at) ? <span data-stock-hl-vieux="" style={{ display: 'block', marginTop: 6, padding: '6px 10px', borderRadius: 10, border: `1px solid ${C.warn}66`, background: `${C.warn}12` }}>{tr('stock.hlVieux')}</span> : null}
       </span>
+      <Pourquoi>
+        {etatStockVieux(etatHl.at) ? <span data-stock-hl-vieux="" style={{ display: 'block', marginBottom: 6 }}>{tr('stock.hlVieux')}</span> : null}
+        {Number.isFinite(etatHl.at) ? tr('stock.hlDernierEtatSuite') : tr('stock.hlJamaisSuite')}
+      </Pourquoi>
     </div>) : null;
   // (14 nov., refonte — AJOUT 3) Plus de carte : une BANDE de chiffres (en ligne · rangées · à ranger)
   // posée sur le fond, les puces d'état sur une ligne, puis les filtres (petites capsules, le compte en

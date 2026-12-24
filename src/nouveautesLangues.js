@@ -1416,6 +1416,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Anche le tue conversazioni più vecchie', 'Oltre 300 per account, nulla va perso.'],
     de: ['Auch deine ältesten Unterhaltungen', 'Über 300 pro Konto geht nichts verloren.'],
   },
+  'design-captures-nets': {
+    en: ['A cleaner sales table', '“Print” reads in full, nothing overlaps.'],
+    es: ['Tabla de ventas más clara', '«Imprimir» se lee entero, nada se toca.'],
+    it: ['Tabella vendite più pulita', '«Stampa» si legge per intero, niente si tocca.'],
+    de: ['Klarere Verkaufstabelle', '„Drucken“ ist ganz lesbar, nichts überlappt.'],
+  },
   'prix-garanti-vie': {
     en: ['Your price guaranteed for life', 'As long as you stay subscribed, without a break.'],
     es: ['Tu precio garantizado de por vida', 'Mientras sigas suscrito, sin interrupción.'],

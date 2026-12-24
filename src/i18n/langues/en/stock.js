@@ -249,7 +249,7 @@ export default {
   "stock.hlDernierEtatSuite": "Look up a number, take inventory: what you note is sent when the network is back.",
   "stock.hlJamais": "Offline — Stock has never been loaded on this device.",
   "stock.hlJamaisSuite": "Open it once with a connection: it will then work without one.",
-  "stock.hlRefuse": "Changing a number or publishing a listing needs the network: do it when you're back online.",
+  "stock.hlRefuse": "Numbers and publishing: once you're back online.",
   "stock.hlVieux": "This last state is over a day old: an item may have sold since — check when you're back online.",
   "stock.phraseLectureManque": "A read is missing: open this site with the extension.",
   "stock.phraseAConfirmer": "To confirm: go back to this account to re-read it.",
